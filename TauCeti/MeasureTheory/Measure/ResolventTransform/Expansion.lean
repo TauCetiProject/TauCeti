@@ -34,6 +34,8 @@ infinity, used when the moment method and the resolvent method are compared for 
   `(x - c) / (z - c)`, for `|x - c| < |z - c|`.
 * `MeasureTheory.hasSum_resolventTransform_of_ae_norm_le`: the convergent expansion in central
   moments about `c`, for a measure concentrated on `|x - c| ≤ R` and `R < |z - c|`.
+* `MeasureTheory.tendsto_resolventTransform_cobounded`: the resolvent transform of a finite measure
+  concentrated on `[-r, r]` tends to `0` at infinity.
 * `MeasureTheory.resolventTransform_add_sum_eq`: the exact expansion, with integral remainder.
 * `MeasureTheory.norm_resolventTransform_add_sum_le`: the bound on the remainder.
 * `MeasureTheory.tendsto_mul_I_pow_mul_resolventTransform_add_sum`: the sharp asymptotic of the
@@ -107,6 +109,20 @@ theorem hasSum_resolventTransform_of_ae_norm_le [IsFiniteMeasure μ] {z c : ℂ}
       ((summable_geometric_of_lt_one (by positivity) hρ).mul_right ‖z - c‖⁻¹)
   · filter_upwards [hμ] with x hx
     exact Complex.hasSum_resolvent_real (hx.trans_lt hz)
+
+/-- **Decay of the resolvent transform at infinity.** If a finite measure `μ` on `ℝ` is
+concentrated on `[-r, r]`, then `m_μ(z) → 0` as `|z| → ∞`. -/
+theorem tendsto_resolventTransform_cobounded [IsFiniteMeasure μ] {r : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ r) : Tendsto (resolventTransform μ) (Bornology.cobounded ℂ) (𝓝 0) := by
+  have hr : Tendsto (fun z : ℂ ↦ ‖z‖ - r) (Bornology.cobounded ℂ) atTop := by
+    simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-r) tendsto_norm_cobounded_atTop
+  refine squeeze_zero_norm' ?_ (by simpa using hr.inv_tendsto_atTop.mul_const (μ.real Set.univ))
+  filter_upwards [hr.eventually_gt_atTop 0] with z hz
+  rw [resolventTransform_apply]
+  refine norm_integral_le_of_norm_le_const (hμ.mono fun x hx ↦ ?_)
+  rw [resolvent_real_eq_inv, norm_inv, norm_sub_rev]
+  refine inv_anti₀ hz ((sub_le_sub_left ?_ _).trans (norm_sub_norm_le z x))
+  rwa [Complex.norm_real, Real.norm_eq_abs]
 
 /-- The geometric expansion of the real resolvent kernel in powers of `z⁻¹`. -/
 private lemma resolvent_add_sum_eq {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (r : ℕ) :

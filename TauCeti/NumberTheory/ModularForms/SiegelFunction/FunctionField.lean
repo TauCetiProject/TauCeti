@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.ModularUnit
 import Mathlib.NumberTheory.ZetaValues
@@ -13,6 +14,8 @@ import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Product
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Order
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Siegel functions as modular functions with cyclotomic Fourier coefficients
@@ -37,13 +40,24 @@ unity and the unit lies in `F_N`. This includes the units all of whose exponents
 `g₀ = g_{(0, 1/2)}`, `g₁ = g_{(1/2, 0)}` and `g₂ = g_{(1/2, 1/2)}`, satisfies the Kubert–Lang
 conditions of level `2` but is the constant `(2 ζ₈)² = 4i`, which is not in `F_2`.
 Shin's Proposition 2.1 concerns the normalized product `ζ ∏ g_r^{m(r)}`, where
-`ζ = ∏ exp (πi r₂ (1 - r₁) m(r))`; the sufficient conditions here concern the raw product.
+`ζ = ∏ exp (πi r₂ (1 - r₁) m(r))`, and this product lies in `F_N` for every `N` under the
+Kubert–Lang conditions alone: `ζ exp (πi K / N²)` is `±1` times a power of `ζ_N`. For the level-two
+unit above, `ζ = -i` and the normalized unit is `4`.
 
 The diagonal cyclotomic action `ζ_N ↦ ζ_N^d` sends the Laurent expansion of
 `g_{(a₁,a₂)/N}^{12N/gcd(6,N)}` to that of `g_{(a₁,d a₂)/N}^{12N/gcd(6,N)}`. This is a
 coefficient action, not pointwise application of a possibly discontinuous automorphism of `ℂ`
 to values of the analytic function. Each coefficient of the two infinite products is determined
 by a finite partial product, so coefficient conjugation follows without assuming continuity.
+
+The same holds for every Siegel modular unit, with the exponents `mᵢ` arbitrary: a field
+embedding `σ` of `ℂ` sending `ζ_{2N} = exp (πi / N)` to `ζ_{2N}^d` sends the Laurent expansion of
+`∏ g_{aᵢ/N}^{mᵢ}` to that of `∏ g_{(aᵢ₁, d aᵢ₂)/N}^{mᵢ}`. Here `σ` must be prescribed on `ζ_{2N}`,
+not only on `ζ_N`, because the constant `exp (πi K / N²)` is a power `ζ_{2N}^{J}`. Its image
+`ζ_{2N}^{d J}` is the constant of the new unit because the two exponents differ by
+`(d - 1) N ∑ mᵢ (sᵢ + 1)`, a multiple of `2N` since `d` is odd. On `F_N` this computes the action
+of `diag(1, d)` (`TauCeti.modularFunctionFieldDiagAction`) on the units lying in `F_N`, through
+any odd integer `e` reducing to `d`; for odd `N` an even `e` can give the wrong sign.
 
 Write `x = exp (2πiτ / N)` and `ζ = exp (2πi / N)`. Translating `a` by `N ℤ²` does not change
 `g_{a/N}^{12N / gcd(6, N)}` (`TauCeti.ModularForm.siegelFunction_add_intCast_pow_twelve_mul`), so
@@ -80,6 +94,17 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
 * `TauCeti.ModularForm.siegelMeromorphicFunction_mem_coeffSubfield` and
   `TauCeti.ModularForm.siegelMeromorphicFunction_mem_modularFunctionField`: in particular the unit
   lies in `F_N` when `12N / gcd(6, N)` divides every exponent `mᵢ`.
+* `TauCeti.ModularForm.smul_siegelMeromorphicFunction_mem_modularFunctionField` (Shin,
+  Proposition 2.1): the normalized unit `ζ ∏ g_{aᵢ/N}^{mᵢ}` lies in `F_N`; its coefficients lie in
+  every subfield containing the `N`-th roots of unity
+  (`TauCeti.ModularForm.smul_siegelMeromorphicFunction_mem_coeffSubfield`).
+* `TauCeti.ModularForm.map_laurentQExpansion_siegelMeromorphicFunction`: the diagonal cyclotomic
+  action on the Fourier coefficients of every Siegel modular unit, for an embedding sending
+  `ζ_{2N}` to `ζ_{2N}^d`; `TauCeti.ModularForm.modularFunctionCoeffAction_siegelMeromorphicFunction`
+  is the same statement for the coefficient action of the automorphisms of `ℂ` on the function
+  field of `X(N)`.
+* `TauCeti.ModularForm.coe_modularFunctionFieldDiagAction_siegelMeromorphicFunction`: `diag(1, d)`
+  sends a unit in `F_N` to the unit with numerators `(aᵢ₁, e aᵢ₂)`, for any odd `e ≡ d mod N`.
 * `TauCeti.ModularForm.siegelMeromorphicFunction_levelTwo_sq_notMem_modularFunctionField`: the unit
   `g₀² g₁² g₂² = 4i` of level `2` is not in `F_2`, although it satisfies the Kubert–Lang
   conditions (`TauCeti.ModularForm.isSiegelUnitData_levelTwo_sq`).
@@ -261,6 +286,27 @@ private theorem laurentQExpansion_siegelFunction_div_pow_eq [NeZero N]
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₁,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₂]
 
+/-- A complex field embedding sending `ζ_N` to `ζ_N^d` sends the expansion of
+`∏ (1 - ζ_N^m x^{e n})` in `x = exp (2πiτ / N)` to that of `∏ (1 - ζ_N^{d m} x^{e n})`. -/
+private theorem map_qExpansion_tprod [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (2 * π * I / N)) = cexp (2 * π * I / N) ^ d) (m : ℤ) {e : ℕ → ℕ}
+    (he : ∀ n, n ≤ e n) :
+    HahnSeries.mapRingHom σ
+      (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+        (1 - cexp (2 * π * I / N) ^ m * 𝕢 N τ ^ e n)) : LaurentSeries ℂ) =
+      (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+        (1 - cexp (2 * π * I / N) ^ (d * m) * 𝕢 N τ ^ e n)) : LaurentSeries ℂ) := by
+  have hζ (j : ℤ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
+    simp [norm_zpow, Complex.norm_exp]
+  have hmap (j : ℤ) : σ (cexp (2 * π * I / N) ^ j) =
+      cexp (2 * π * I / N) ^ (d * j) := by rw [map_zpow₀, hσ, ← zpow_mul]
+  have h := UpperHalfPlane.map_qExpansion_tprod_one_sub_mul_qParam_pow
+    (σ := σ) (Nat.cast_pos.mpr (NeZero.pos N)) (fun _ ↦ hζ m)
+    (fun _ ↦ by simpa only [hmap] using hζ (d * m)) he
+  simp only [hmap] at h
+  simpa only [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries] using
+    congrArg (fun P : PowerSeries ℂ ↦ (P : LaurentSeries ℂ)) h
+
 /-- Coefficient conjugation of the Laurent expansion with the first numerator reduced. -/
 private theorem map_laurentQExpansion_siegelFunction_div_pow [NeZero N] {σ : ℂ →+* ℂ}
     {d : ℤ} (hσ : σ (cexp (2 * π * I / N)) = cexp (2 * π * I / N) ^ d)
@@ -269,22 +315,6 @@ private theorem map_laurentQExpansion_siegelFunction_div_pow [NeZero N] {σ : �
         (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k))) =
       UpperHalfPlane.laurentQExpansion N
         (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (((d * β : ℤ) : ℝ) / N)] τ ^ (12 * k)) := by
-  have hζ (j : ℤ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
-    simp [norm_zpow, Complex.norm_exp]
-  have hmap (j : ℤ) : σ (cexp (2 * π * I / N) ^ j) =
-      cexp (2 * π * I / N) ^ (d * j) := by rw [map_zpow₀, hσ, ← zpow_mul]
-  have hprod (m : ℤ) {e : ℕ → ℕ} (he : ∀ n, n ≤ e n) :
-    HahnSeries.mapRingHom σ
-      (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
-        (1 - cexp (2 * π * I / N) ^ m * 𝕢 N τ ^ e n)) : LaurentSeries ℂ) =
-      (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
-        (1 - cexp (2 * π * I / N) ^ (d * m) * 𝕢 N τ ^ e n)) : LaurentSeries ℂ) := by
-    have h := UpperHalfPlane.map_qExpansion_tprod_one_sub_mul_qParam_pow
-      (σ := σ) (Nat.cast_pos.mpr (NeZero.pos N)) (fun _ ↦ hζ m)
-      (fun _ ↦ by simpa only [hmap] using hζ (d * m)) he
-    simp only [hmap] at h
-    simpa only [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries] using
-      congrArg (fun P : PowerSeries ℂ ↦ (P : LaurentSeries ℂ)) h
   have he₁ (n : ℕ) : n ≤ N * n + α := by nlinarith [NeZero.pos N]
   have he₂ (n : ℕ) : n ≤ N * (n + 1) - α := Nat.le_sub_of_add_le (by nlinarith)
   have hX : HahnSeries.mapRingHom σ ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) =
@@ -295,7 +325,7 @@ private theorem map_laurentQExpansion_siegelFunction_div_pow [NeZero N] {σ : �
   rw [(laurentQExpansion_siegelFunction_div_pow_eq hα β hkt).2,
     (laurentQExpansion_siegelFunction_div_pow_eq hα (d * β) hkt).2]
   simp only [map_mul, map_pow, map_zpow₀, hC, hX,
-    hprod β he₁, hprod (-β) he₂, hσ]
+    map_qExpansion_tprod hσ β he₁, map_qExpansion_tprod hσ (-β) he₂, hσ]
   simp only [mul_neg, ← zpow_mul, mul_left_comm, mul_assoc]
 
 /-- For `0 ≤ α < N` and `6k = tN`, the function `g_{(α/N, β/N)}^{12k}` is meromorphic at `∞`
@@ -452,24 +482,31 @@ private theorem siegelFunction_div_eq_exp_mul_exp_mul [NeZero N] (a : Fin 2 → 
 
 variable {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : ι → ℤ}
 
-/-- **`∏ g_{aᵢ/N}^{mᵢ}` as a product in `x = exp (2πiτ / N)`.** Under the Kubert–Lang conditions
-it is the phase `exp (πi K / N²)`, with `K = ∑ mᵢ kᵢ`, times an integral power of `x` times the
-products. The exponent `N ∑ mᵢ B₂(αᵢ/N)/2` of `x` is integral because it is the order of the unit
-at `∞` (`TauCeti.ModularForm.order_siegelMeromorphicFunction_ofCusp`). -/
-private theorem exists_prod_siegelFunction_div_zpow_eq [NeZero N] (h : IsSiegelUnitData N s a m) :
-    ∃ E : ℤ, ∀ τ : ℍ, ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i =
-      cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) *
-        (𝕢 N τ ^ E * ∏ i ∈ s, siegelTail N (a i) τ ^ m i) := by
+/-- The order `N ∑ mᵢ B₂(αᵢ/N)/2` at `∞` of a Siegel modular unit, with `αᵢ = aᵢ₁ mod N`, is an
+integer (`TauCeti.ModularForm.order_siegelMeromorphicFunction_ofCusp`). -/
+private theorem exists_intCast_eq_order [NeZero N] (h : IsSiegelUnitData N s a m) :
+    ∃ E : ℤ, (E : ℝ) =
+      N * ∑ i ∈ s, m i * (bernoulliFun 2 (((a i 0 % N).toNat : ℕ) / N : ℝ) / 2) := by
   obtain ⟨E, hE⟩ : ∃ E : ℤ, (E : ℝ) = _ := ⟨_, order_siegelMeromorphicFunction_ofCusp h 1⟩
   simp only [Matrix.SpecialLinearGroup.coe_one, Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.vecMul_one, Int.fract_div_intCast_eq_div_intCast_mod] at hE
-  refine ⟨E, fun τ ↦ ?_⟩
-  simp_rw [siegelFunction_div_eq_exp_mul_exp_mul, mul_zpow, Finset.prod_mul_distrib,
-    ← Complex.exp_intCast_mul, ← Complex.exp_sum, TauCeti.Periodic.qParam_zpow, ← mul_assoc,
-    ← Complex.exp_add]
   have hcast (i : ι) : (((a i 0 % N).toNat : ℕ) : ℝ) = ((a i 0 % N : ℤ) : ℝ) := by
     exact_mod_cast Int.toNat_of_nonneg (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne N)))
   simp_rw [← hcast] at hE
+  exact ⟨E, hE⟩
+
+/-- **`∏ g_{aᵢ/N}^{mᵢ}` as a product in `x = exp (2πiτ / N)`.** It is the phase `exp (πi K / N²)`,
+with `K = ∑ mᵢ kᵢ`, times the power `x^E` with `E = N ∑ mᵢ B₂(αᵢ/N)/2`, times the products. Under
+the Kubert–Lang conditions `E` is an integer, the order of the unit at `∞`. -/
+private theorem prod_siegelFunction_div_zpow_eq [NeZero N] {E : ℤ}
+    (hE : (E : ℝ) = N * ∑ i ∈ s, m i * (bernoulliFun 2 (((a i 0 % N).toNat : ℕ) / N : ℝ) / 2))
+    (τ : ℍ) :
+    ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i =
+      cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) *
+        (𝕢 N τ ^ E * ∏ i ∈ s, siegelTail N (a i) τ ^ m i) := by
+  simp_rw [siegelFunction_div_eq_exp_mul_exp_mul, mul_zpow, Finset.prod_mul_distrib,
+    ← Complex.exp_intCast_mul, ← Complex.exp_sum, TauCeti.Periodic.qParam_zpow, ← mul_assoc,
+    ← Complex.exp_add]
   have hEC : (E : ℂ) = N * ∑ i ∈ s, (m i : ℂ) *
       ((bernoulliFun 2 (((a i 0 % N).toNat : ℕ) / N : ℝ) : ℂ) / 2) := by
     exact_mod_cast hE
@@ -481,6 +518,21 @@ private theorem exists_prod_siegelFunction_div_zpow_eq [NeZero N] (h : IsSiegelU
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   field_simp
 
+/-- With `∑ mᵢ aᵢ₁ aᵢ₂ = N q`, the phase `exp (πi K / N²)` is the power `ζ_{2N}^{J + q}` of
+`ζ_{2N} = exp (πi / N)`, for an explicit integer `J`. -/
+private theorem exp_siegelPhase_eq_zpow [NeZero N] {q : ℤ}
+    (hq : ∑ i ∈ s, m i * (a i 0 * a i 1) = N * q) :
+    cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) =
+      cexp (π * I / N) ^
+        (∑ i ∈ s, m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N))) + q) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hK : ∑ i ∈ s, m i * siegelPhase N (a i) = N * (∑ i ∈ s,
+      m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N))) + q) := by
+    rw [mul_add, ← hq, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [siegelPhase]; ring
+  rw [← Complex.exp_intCast_mul, hK, Int.cast_mul, Int.cast_natCast]
+  congr 1
+  field_simp
 
 /-- With `∑ mᵢ aᵢ₁ aᵢ₂ = N q`, the `N`-th power of the phase `exp (πi K / N²)` is `exp (πi L)` for
 an explicit integer `L`. -/
@@ -490,11 +542,8 @@ private theorem exp_siegelPhase_pow [NeZero N] {q : ℤ}
       cexp (π * I * ((∑ i ∈ s, m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N))) + q :
         ℤ) : ℂ)) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have hK : ∑ i ∈ s, m i * siegelPhase N (a i) = N * (∑ i ∈ s,
-      m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N))) + q) := by
-    rw [mul_add, ← hq, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [siegelPhase]; ring
-  rw [← Complex.exp_natCast_mul, hK, Int.cast_mul, Int.cast_natCast]
+  rw [exp_siegelPhase_eq_zpow hq, ← zpow_natCast, ← zpow_mul, ← Complex.exp_intCast_mul,
+    Int.cast_mul, Int.cast_natCast]
   congr 1
   field_simp
 
@@ -534,18 +583,24 @@ private theorem exp_siegelPhase_pow_eq_one [NeZero N] (h : IsSiegelUnitData N s 
   push_cast
   ring
 
-
-/-- The two products of `g_{a/N}` have an analytic cusp function, and their Laurent expansion has
-its coefficients in every subfield `K` containing the `N`-th roots of unity. -/
-private theorem meromorphicAt_and_laurentQExpansion_siegelTail_mem [NeZero N] {K : Subfield ℂ}
-    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (a : Fin 2 → ℤ) :
+/-- The cusp function of the two products of `g_{a/N}` is meromorphic, and their Laurent
+expansion is the product of the expansions of the two products. -/
+private theorem laurentQExpansion_siegelTail_eq [NeZero N] (a : Fin 2 → ℤ) :
     MeromorphicAt (cuspFunction N (siegelTail N a)) 0 ∧
-      UpperHalfPlane.laurentQExpansion N (siegelTail N a) ∈
-        TauCeti.LaurentSeries.coeffSubfield K := by
+      UpperHalfPlane.laurentQExpansion N (siegelTail N a) =
+        (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+          (1 - cexp (2 * π * I / N) ^ a 1 * 𝕢 N τ ^ (N * n + (a 0 % N).toNat))) :
+            LaurentSeries ℂ) *
+          (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+            (1 - cexp (2 * π * I / N) ^ (-a 1) * 𝕢 N τ ^ (N * (n + 1) - (a 0 % N).toNat))) :
+              LaurentSeries ℂ) := by
   have hlt : (a 0 % N).toNat < N := Int.natMod_lt (NeZero.ne N)
-  obtain ⟨hP₁, hL₁⟩ := analyticAt_cuspFunction_tprod_and_mem (S := K.toSubring) hK (a 1)
+  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have hc (j : ℤ) (_ : ℕ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
+    simp [norm_zpow, Complex.norm_exp]
+  have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN (hc (a 1))
     (e := fun n ↦ N * n + (a 0 % N).toNat) (fun n ↦ by nlinarith [NeZero.pos N])
-  obtain ⟨hP₂, hL₂⟩ := analyticAt_cuspFunction_tprod_and_mem (S := K.toSubring) hK (-a 1)
+  have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN (hc (-a 1))
     (e := fun n ↦ N * (n + 1) - (a 0 % N).toNat) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))
   have hfun : siegelTail N a = (fun τ : ℍ ↦ ∏' n : ℕ,
       (1 - cexp (2 * π * I / N) ^ a 1 * 𝕢 N τ ^ (N * n + (a 0 % N).toNat))) *
@@ -555,18 +610,35 @@ private theorem meromorphicAt_and_laurentQExpansion_siegelTail_mem [NeZero N] {K
   rw [hfun, UpperHalfPlane.laurentQExpansion_mul hP₁.meromorphicAt hP₂.meromorphicAt,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₁,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₂]
-  exact ⟨UpperHalfPlane.meromorphicAt_cuspFunction_mul hP₁.meromorphicAt hP₂.meromorphicAt,
-    TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr (mul_mem hL₁ hL₂)⟩
+  exact ⟨UpperHalfPlane.meromorphicAt_cuspFunction_mul hP₁.meromorphicAt hP₂.meromorphicAt, rfl⟩
 
-/-- **A Siegel modular unit has its Fourier coefficients in `K` as soon as its phase lies in `K`**,
-for every subfield `K` of `ℂ` containing the `N`-th roots of unity. -/
-private theorem siegelMeromorphicFunction_mem_coeffSubfield_of_exp_mem [NeZero N]
-    {K : Subfield ℂ} (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (h : IsSiegelUnitData N s a m)
-    (hc : cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) ∈ K) :
-    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
-  obtain ⟨E, hE⟩ := exists_prod_siegelFunction_div_zpow_eq h
+/-- The Laurent expansion of the two products of `g_{a/N}` has its coefficients in every subfield
+`K` containing the `N`-th roots of unity. -/
+private theorem laurentQExpansion_siegelTail_mem [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (a : Fin 2 → ℤ) :
+    UpperHalfPlane.laurentQExpansion N (siegelTail N a) ∈
+      TauCeti.LaurentSeries.coeffSubfield K := by
+  have hlt : (a 0 % N).toNat < N := Int.natMod_lt (NeZero.ne N)
+  rw [(laurentQExpansion_siegelTail_eq a).2]
+  exact TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr (mul_mem
+    (analyticAt_cuspFunction_tprod_and_mem (S := K.toSubring) hK (a 1)
+      (e := fun n ↦ N * n + (a 0 % N).toNat) (fun n ↦ by nlinarith [NeZero.pos N])).2
+    (analyticAt_cuspFunction_tprod_and_mem (S := K.toSubring) hK (-a 1)
+      (e := fun n ↦ N * (n + 1) - (a 0 % N).toNat)
+      (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))).2)
+
+/-- **The Laurent expansion of a Siegel modular unit**: under the Kubert–Lang conditions, the
+expansion at `∞` of `∏ g_{aᵢ/N}^{mᵢ}` in `x = exp (2πiτ / N)` is the phase `exp (πi K / N²)` times
+`x^E` times the expansions of the products, where `E` is the order at `∞`. -/
+private theorem laurentQExpansion_siegelMeromorphicFunction_eq [NeZero N]
+    (h : IsSiegelUnitData N s a m) {E : ℤ}
+    (hE : (E : ℝ) = N * ∑ i ∈ s, m i * (bernoulliFun 2 (((a i 0 % N).toNat : ℕ) / N : ℝ) / 2)) :
+    laurentQExpansion (cuspDatumInftyGamma N) (siegelMeromorphicFunction N s a m) =
+      HahnSeries.C (cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2)) *
+        (((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ^ E *
+          ∏ i ∈ s, UpperHalfPlane.laurentQExpansion N (siegelTail N (a i)) ^ m i) := by
   set c := cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2)
-  have hT := meromorphicAt_and_laurentQExpansion_siegelTail_mem (N := N) hK
+  have hT := laurentQExpansion_siegelTail_eq (N := N)
   have hφ := UpperHalfPlane.analyticAt_cuspFunction_qParam (N : ℝ)
   have hC := UpperHalfPlane.meromorphicAt_cuspFunction_const (h := N) c
   have hφE := UpperHalfPlane.meromorphicAt_cuspFunction_zpow hφ.meromorphicAt E
@@ -577,21 +649,41 @@ private theorem siegelMeromorphicFunction_mem_coeffSubfield_of_exp_mem [NeZero N
       (siegelMeromorphicFunction N s a m).finitePart (ofQuotient (Quotient.mk _ τ))) =
         (fun _ ↦ c) * ((fun τ : ℍ ↦ 𝕢 N τ) ^ E * ∏ i ∈ s, siegelTail N (a i) ^ m i) := by
     funext τ
-    rw [finitePart_siegelMeromorphicFunction_ofQuotient_mk h, hE τ]
-    simp [Finset.prod_apply]
-  refine (mem_coeffSubfield _).mpr fun n ↦ TauCeti.LaurentSeries.mem_coeffSubfield.mp ?_ n
+    rw [finitePart_siegelMeromorphicFunction_ofQuotient_mk h, prod_siegelFunction_div_zpow_eq hE τ]
+    simp only [Pi.mul_apply, Pi.pow_apply, Finset.prod_apply, c]
   rw [laurentQExpansion_cuspDatumInftyGamma, hfun, UpperHalfPlane.laurentQExpansion_mul hC hrest,
     UpperHalfPlane.laurentQExpansion_mul hφE hP,
     UpperHalfPlane.laurentQExpansion_zpow hφ.meromorphicAt,
     UpperHalfPlane.laurentQExpansion_prod fun i _ ↦ hTm i, UpperHalfPlane.laurentQExpansion_const,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hφ,
     UpperHalfPlane.qExpansion_qParam (Nat.cast_pos.mpr (NeZero.pos N))]
+  exact congrArg _ (congrArg _ (Finset.prod_congr rfl fun i _ ↦
+    UpperHalfPlane.laurentQExpansion_zpow (hT (a i)).1 (m i)))
+
+/-- **A multiple `z ∏ g_{aᵢ/N}^{mᵢ}` of a Siegel modular unit has its Fourier coefficients in `K`
+as soon as `z` times its phase lies in `K`**, for every subfield `K` of `ℂ` containing the `N`-th
+roots of unity. -/
+private theorem smul_siegelMeromorphicFunction_mem_coeffSubfield_of_mul_exp_mem [NeZero N]
+    {K : Subfield ℂ} (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (h : IsSiegelUnitData N s a m) {z : ℂ}
+    (hc : z * cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) ∈ K) :
+    z • siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
+  obtain ⟨E, hE⟩ := exists_intCast_eq_order h
+  refine (mem_coeffSubfield _).mpr fun n ↦ TauCeti.LaurentSeries.mem_coeffSubfield.mp ?_ n
+  rw [Algebra.smul_def, map_mul, AlgHom.commutes, LaurentSeries.algebraMap_apply,
+    laurentQExpansion_siegelMeromorphicFunction_eq h hE, ← mul_assoc, ← map_mul]
   refine mul_mem (TauCeti.LaurentSeries.C_mem_coeffSubfield.mpr hc) (mul_mem ?_ (prod_mem
-    fun i _ ↦ ?_))
-  · rw [PowerSeries.coe_X, ← RatFunc.single_zpow, TauCeti.LaurentSeries.single_mem_coeffSubfield]
-    exact K.one_mem
-  · rw [UpperHalfPlane.laurentQExpansion_zpow (hT (a i)).1]
-    exact zpow_mem (hT (a i)).2 _
+    fun i _ ↦ zpow_mem (laurentQExpansion_siegelTail_mem hK (a i)) _))
+  rw [PowerSeries.coe_X, ← RatFunc.single_zpow, TauCeti.LaurentSeries.single_mem_coeffSubfield]
+  exact K.one_mem
+
+/-- **A Siegel modular unit has its Fourier coefficients in `K` as soon as its phase lies in `K`**,
+for every subfield `K` of `ℂ` containing the `N`-th roots of unity. -/
+private theorem siegelMeromorphicFunction_mem_coeffSubfield_of_exp_mem [NeZero N]
+    {K : Subfield ℂ} (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (h : IsSiegelUnitData N s a m)
+    (hc : cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) ∈ K) :
+    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
+  simpa using smul_siegelMeromorphicFunction_mem_coeffSubfield_of_mul_exp_mem hK h (z := 1)
+    (by rwa [one_mul])
 
 /-! ### Siegel modular units in `F_N` -/
 
@@ -685,6 +777,198 @@ theorem siegelMeromorphicFunction_mem_modularFunctionField [NeZero N]
     siegelMeromorphicFunction N s a m ∈ modularFunctionField N := by
   rw [modularFunctionField_def]
   exact siegelMeromorphicFunction_mem_coeffSubfield (fun _ hζ ↦ Subfield.subset_closure hζ) hm
+
+/-! ### Shin's normalized Siegel modular units -/
+
+/-- The normalized phase `ζ exp (πi K / N²)` is a sign times a power of `ζ_N`, where `ζ` is the
+normalizing constant of Shin's Proposition 2.1. -/
+private theorem exp_mul_exp_siegelPhase [NeZero N] :
+    cexp (π * I * ((∑ i ∈ s, m i * (a i 1 * (N - a i 0)) : ℤ) : ℂ) / N ^ 2) *
+        cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2) =
+      (-1) ^ (∑ i ∈ s, m i * (a i 0 / N + 1)) *
+        cexp (2 * π * I / N) ^ (-∑ i ∈ s, m i * (a i 0 / N * a i 1)) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hsum : ∑ i ∈ s, m i * (a i 1 * (N - a i 0)) + ∑ i ∈ s, m i * siegelPhase N (a i) =
+      N * (N * ∑ i ∈ s, m i * (a i 0 / N + 1) - 2 * ∑ i ∈ s, m i * (a i 0 / N * a i 1)) := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
+      Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [siegelPhase]; ring
+  simp only [← Complex.exp_pi_mul_I, ← Complex.exp_intCast_mul, ← Complex.exp_add]
+  congr 1
+  rw [← add_div, ← mul_add, ← Int.cast_add, hsum]
+  push_cast
+  field_simp
+  ring
+
+/-- **Shin's normalized Siegel modular units have Fourier coefficients in `ℚ(ζ_N)`.** Under the
+Kubert–Lang conditions of level `N`, the product `ζ ∏ g_{aᵢ/N}^{mᵢ}` with the normalizing constant
+`ζ = exp (πi ∑ mᵢ aᵢ₂ (N - aᵢ₁) / N²) = ∏ exp (πi rᵢ₂ (1 - rᵢ₁))^{mᵢ}`, `rᵢ = aᵢ / N`, has its
+Laurent coefficients at `∞` in every subfield `K` of `ℂ` containing the `N`-th roots of unity.
+Unlike the raw product, this needs no condition beyond Kubert–Lang for even `N`. When the
+Kubert–Lang conditions fail, the unit is `0` by definition. -/
+theorem smul_siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) :
+    cexp (π * I * ((∑ i ∈ s, m i * (a i 1 * (N - a i 0)) : ℤ) : ℂ) / N ^ 2) •
+        siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
+  by_cases h : IsSiegelUnitData N s a m
+  · refine smul_siegelMeromorphicFunction_mem_coeffSubfield_of_mul_exp_mem hK h ?_
+    rw [exp_mul_exp_siegelPhase]
+    exact mul_mem (zpow_mem (neg_mem K.one_mem) _) (exp_zpow_mem (S := K.toSubring) hK _)
+  · rw [siegelMeromorphicFunction_of_not h, smul_zero]
+    exact zero_mem _
+
+/-- **Shin's normalized Siegel modular units lie in `F_N`** (Shin, Proposition 2.1): under the
+Kubert–Lang conditions of level `N`, `ζ ∏ g_{aᵢ/N}^{mᵢ}`, with the normalizing constant
+`ζ = exp (πi ∑ mᵢ aᵢ₂ (N - aᵢ₁) / N²)`, is a modular function of level `N` whose Fourier expansion
+at `∞` has its coefficients in `ℚ(ζ_N)`. For the level-two unit `g₀² g₁² g₂² = 4i`, which is not in
+`F_2`, the constant is `ζ = -i` and the normalized unit is `4`. -/
+theorem smul_siegelMeromorphicFunction_mem_modularFunctionField [NeZero N] :
+    cexp (π * I * ((∑ i ∈ s, m i * (a i 1 * (N - a i 0)) : ℤ) : ℂ) / N ^ 2) •
+        siegelMeromorphicFunction N s a m ∈ modularFunctionField N := by
+  rw [modularFunctionField_def]
+  exact smul_siegelMeromorphicFunction_mem_coeffSubfield fun _ hζ ↦ Subfield.subset_closure hζ
+
+/-! ### The diagonal cyclotomic action on Siegel modular units -/
+
+/-- If a field embedding `σ` of `ℂ` sends `ζ_{2N} = exp (πi / N)` to `ζ_{2N}^d`, then `d` is prime
+to `2N`: this is `IsPrimitiveRoot.isCoprime_of_map_eq_zpow` for the primitive `2N`-th root
+`ζ_{2N}`. -/
+private theorem isCoprime_two_mul_of_map_exp [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (π * I / N)) = cexp (π * I / N) ^ d) : IsCoprime d (2 * N) := by
+  exact_mod_cast (isPrimitiveRoot_exp_pi_mul_I_div (NeZero.ne N)).isCoprime_of_map_eq_zpow
+    σ.injective (by positivity [NeZero.pos N]) hσ
+
+/-- **The diagonal action on the phase.** If `σ` sends `ζ_{2N} = exp (πi / N)` to `ζ_{2N}^d`, it
+sends the phase `exp (πi K / N²)` of `(aᵢ, mᵢ)` to the phase of `((aᵢ₁, d aᵢ₂), mᵢ)`. Both are
+powers of `ζ_{2N}`, and their exponents differ by `(d - 1) N ∑ mᵢ (⌊aᵢ₁ / N⌋ + 1)`, a multiple of
+`2N` since `d` is odd. -/
+private theorem map_exp_siegelPhase [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (π * I / N)) = cexp (π * I / N) ^ d) (h : IsSiegelUnitData N s a m) :
+    σ (cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N (a i) : ℤ) : ℂ) / N ^ 2)) =
+      cexp (π * I * ((∑ i ∈ s, m i * siegelPhase N ![a i 0, d * a i 1] : ℤ) : ℂ) / N ^ 2) := by
+  obtain ⟨q, hq⟩ := h.dvd_sum_mul
+  have hq' : ∑ i ∈ s, m i * (![a i 0, d * a i 1] 0 * ![a i 0, d * a i 1] 1) = N * (d * q) := by
+    rw [mul_left_comm, ← hq, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp only [Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one]; ring
+  -- `d` is odd, since it is prime to `2N`.
+  obtain ⟨k, hk⟩ : Odd d := Int.isCoprime_two_right.mp
+    ((isCoprime_two_mul_of_map_exp hσ).of_isCoprime_of_dvd_right (dvd_mul_right 2 (N : ℤ)))
+  -- The two exponents of `ζ_{2N}` differ by a multiple of `2N`.
+  have hi (i : ι) : d * (m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N)))) =
+      m i * (N * (![a i 0, d * a i 1] 0 / N + 1) -
+        ![a i 0, d * a i 1] 1 * (1 + 2 * (![a i 0, d * a i 1] 0 / N))) +
+      2 * N * k * (m i * (a i 0 / N + 1)) := by
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hk]
+    ring
+  have hexp : d * (∑ i ∈ s, m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N))) + q) =
+      ∑ i ∈ s, m i * (N * (![a i 0, d * a i 1] 0 / N + 1) -
+        ![a i 0, d * a i 1] 1 * (1 + 2 * (![a i 0, d * a i 1] 0 / N))) + d * q +
+      2 * N * (k * ∑ i ∈ s, m i * (a i 0 / N + 1)) := by
+    rw [mul_add, Finset.mul_sum _ _ d, Finset.sum_congr rfl fun i _ ↦ hi i,
+      Finset.sum_add_distrib, ← Finset.mul_sum]
+    ring
+  have hζ : cexp (π * I / N) ^ (2 * N : ℤ) = 1 := by
+    exact_mod_cast (isPrimitiveRoot_exp_pi_mul_I_div (NeZero.ne N)).pow_eq_one
+  rw [exp_siegelPhase_eq_zpow hq, exp_siegelPhase_eq_zpow hq', map_zpow₀, hσ, ← zpow_mul, hexp,
+    zpow_add₀ (Complex.exp_ne_zero _), zpow_mul, hζ, one_zpow, mul_one]
+
+/-- A complex field embedding sending `ζ_N` to `ζ_N^d` sends the expansion of the two products of
+`g_{a/N}` to that of `g_{(a₁, d a₂)/N}`. -/
+private theorem map_laurentQExpansion_siegelTail [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (2 * π * I / N)) = cexp (2 * π * I / N) ^ d) (a : Fin 2 → ℤ) :
+    HahnSeries.mapRingHom σ (UpperHalfPlane.laurentQExpansion N (siegelTail N a)) =
+      UpperHalfPlane.laurentQExpansion N (siegelTail N ![a 0, d * a 1]) := by
+  have hlt : (a 0 % N).toNat < N := Int.natMod_lt (NeZero.ne N)
+  have he₁ (n : ℕ) : n ≤ N * n + (a 0 % N).toNat := by nlinarith [NeZero.pos N]
+  have he₂ (n : ℕ) : n ≤ N * (n + 1) - (a 0 % N).toNat := Nat.le_sub_of_add_le (by nlinarith)
+  rw [(laurentQExpansion_siegelTail_eq a).2, (laurentQExpansion_siegelTail_eq _).2, map_mul]
+  simp only [map_qExpansion_tprod hσ (a 1) he₁, map_qExpansion_tprod hσ (-a 1) he₂,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg]
+
+/-- **The diagonal cyclotomic action on Siegel modular units.** Let `σ` be a field embedding of
+`ℂ` sending `ζ_{2N} = exp (πi / N)` to `ζ_{2N}^d`. Applying `σ` to the Fourier coefficients at
+`∞` of the modular unit `∏ g_{aᵢ/N}^{mᵢ}` gives those of `∏ g_{(aᵢ₁, d aᵢ₂)/N}^{mᵢ}`: the
+numerators are multiplied on the right by `diag(1, d)`. The exponents are arbitrary integers, not
+only multiples of `12N / gcd(6, N)` (compare
+`TauCeti.ModularForm.map_laurentQExpansion_siegelFunction_pow`). Since `σ` is prescribed on
+`ζ_{2N}`, which the raw phase of the product may involve, and not only on `ζ_N`, no
+normalization of the product is needed. When the Kubert–Lang conditions fail, both sides
+are `0`. -/
+theorem map_laurentQExpansion_siegelMeromorphicFunction [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (π * I / N)) = cexp (π * I / N) ^ d) :
+    HahnSeries.mapRingHom σ
+        (laurentQExpansion (cuspDatumInftyGamma N) (siegelMeromorphicFunction N s a m)) =
+      laurentQExpansion (cuspDatumInftyGamma N)
+        (siegelMeromorphicFunction N s (fun i ↦ ![a i 0, d * a i 1]) m) := by
+  have hdN : IsCoprime d N :=
+    (isCoprime_two_mul_of_map_exp hσ).of_isCoprime_of_dvd_right (dvd_mul_left _ _)
+  by_cases h : IsSiegelUnitData N s a m
+  · have h' := (isSiegelUnitData_diag_iff hdN).mpr h
+    obtain ⟨E, hE⟩ := exists_intCast_eq_order h
+    have hσN : σ (cexp (2 * π * I / N)) = cexp (2 * π * I / N) ^ d := by
+      have hsq : cexp (2 * π * I / N) = cexp (π * I / N) ^ 2 := by
+        rw [← Complex.exp_natCast_mul]
+        ring_nf
+      rw [hsq, map_pow, hσ, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm d]
+    have hX : HahnSeries.mapRingHom σ ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) =
+        ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) := by
+      rw [PowerSeries.coe_X, HahnSeries.mapRingHom_single, map_one]
+    rw [laurentQExpansion_siegelMeromorphicFunction_eq h hE,
+      laurentQExpansion_siegelMeromorphicFunction_eq h' (E := E) (by simpa using hE)]
+    simp only [map_mul, map_zpow₀, map_prod, hX, HahnSeries.mapRingHom_apply, HahnSeries.map_C,
+      map_exp_siegelPhase hσ h]
+    simp only [← HahnSeries.mapRingHom_apply, map_laurentQExpansion_siegelTail hσN]
+  · rw [siegelMeromorphicFunction_of_not h,
+      siegelMeromorphicFunction_of_not ((isSiegelUnitData_diag_iff hdN).not.mpr h), map_zero,
+      map_zero]
+
+/-- **The automorphisms of `ℂ` on Siegel modular units.** If `σ` sends `ζ_{2N} = exp (πi / N)` to
+`ζ_{2N}^d`, the coefficient action of `σ` on the function field of `X(N)` sends the modular unit
+`∏ g_{aᵢ/N}^{mᵢ}` to `∏ g_{(aᵢ₁, d aᵢ₂)/N}^{mᵢ}`. -/
+theorem modularFunctionCoeffAction_siegelMeromorphicFunction [NeZero N] {σ : ℂ ≃+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (π * I / N)) = cexp (π * I / N) ^ d) :
+    modularFunctionCoeffAction N σ (siegelMeromorphicFunction N s a m) =
+      siegelMeromorphicFunction N s (fun i ↦ ![a i 0, d * a i 1]) m :=
+  modularFunctionCoeffAction_apply_eq_iff.mpr
+    (map_laurentQExpansion_siegelMeromorphicFunction (σ := (σ : ℂ →+* ℂ)) hσ).symm
+
+/-- **The action of `diag(1, d)` on Siegel modular units in `F_N`.** If the modular unit
+`∏ g_{aᵢ/N}^{mᵢ}` lies in `F_N`, then `diag(1, d)` sends it to `∏ g_{(aᵢ₁, e aᵢ₂)/N}^{mᵢ}` for every
+odd integer `e` reducing to `d` modulo `N`. For even `N` every such `e` is odd. For odd `N` the
+parity matters: at `N = 3`, by `TauCeti.ModularForm.siegelFunction_add_intCast` and
+`g_{(0, -b)} = -g_{(0, b)}`, the unit `g_{(0, 1/3)} / g_{(0, 2/3)}` is the constant `1`, fixed by
+`diag(1, 2)`, while `g_{(0, 2/3)} / g_{(0, 4/3)}`, the unit for the even lift `e = 2`, is `-1`. -/
+theorem coe_modularFunctionFieldDiagAction_siegelMeromorphicFunction [NeZero N]
+    {d : (ZMod N)ˣ} {e : ℤ} (he : (e : ZMod N) = d) (he' : Odd e)
+    (hF : siegelMeromorphicFunction N s a m ∈ modularFunctionField N) :
+    (modularFunctionFieldDiagAction N d ⟨_, hF⟩ :
+        RiemannSurface.MeromorphicFunction
+          ((CongruenceSubgroup.Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
+      siegelMeromorphicFunction N s (fun i ↦ ![a i 0, e * a i 1]) m := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  -- `e` is prime to `2N`, so some automorphism of `ℂ` sends `ζ_{2N}` to `ζ_{2N}^e`.
+  have heN : IsCoprime e N :=
+    isCoprime_comm.mp ((ZMod.isUnit_intCast_iff_isCoprime e N).mp (he ▸ d.isUnit))
+  have he2N : IsCoprime e ((2 * N : ℕ) : ℤ) := by
+    push_cast
+    exact (Int.isCoprime_two_right.mpr he').mul_right heN
+  obtain ⟨σ, hσ⟩ := (ZMod.unitOfIsCoprime e he2N).exists_ringEquiv_apply_stdAddChar_one
+  rw [ZMod.coe_unitOfIsCoprime, ← Int.cast_one, ZMod.stdAddChar_coe, ZMod.stdAddChar_coe] at hσ
+  have hσ' : σ (cexp (π * I / N)) = cexp (π * I / N) ^ e := by
+    rw [← Complex.exp_intCast_mul]
+    convert hσ using 2 <;> push_cast <;> field_simp
+  -- It sends `ζ_N = ζ_{2N}²` to `ζ_N^e = ζ_N^d`.
+  have hσN : σ (ZMod.stdAddChar (1 : ZMod N)) = ZMod.stdAddChar (d : ZMod N) := by
+    have hsq (k : ℤ) : cexp (2 * π * I * k / N) = (cexp (π * I / N) ^ k) ^ 2 := by
+      rw [← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul]
+      congr 1
+      push_cast
+      ring
+    rw [← he, ← Int.cast_one, ZMod.stdAddChar_coe, ZMod.stdAddChar_coe, hsq, hsq, zpow_one,
+      map_pow, hσ']
+  rw [coe_modularFunctionFieldDiagAction_apply hσN,
+    modularFunctionCoeffAction_siegelMeromorphicFunction hσ']
 
 /-! ### Level two: the Kubert–Lang conditions alone do not give `F_N` for even `N` -/
 

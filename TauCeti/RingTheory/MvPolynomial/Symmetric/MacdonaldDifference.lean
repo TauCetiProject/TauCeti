@@ -8,10 +8,14 @@ module
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.MvPolynomial.Tower
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
-# Macdonald's difference operators: symmetry and the alternant form
+# Macdonald's difference operators: symmetry, the alternant form and the kernel identity
 
 Let `R` be a commutative domain, `q t : R`, and consider the fraction field of the polynomial
 ring in the variables `x₀, …, x_{N-1}` over `R`. The variables and their `q`-shifts are defined
@@ -30,6 +34,18 @@ by `t` multiplies `a_δ` by `t^{r(r-1)/2}` times the coefficient of `I`, where `
 `a_δ · D_N^r f = ∑ᵢ cᵢ e_r(t^j q^{dᵢ j} : j < N) a_{δ + dᵢ}`. This is the starting point for
 the triangularity of `D_N^r` on the monomial symmetric polynomials, since each quotient
 `a_{δ + dᵢ} / a_δ` is zero or a Schur polynomial up to sign.
+
+Finally, we prove the kernel identity for the first operator `D_N^1 = ∑ᵢ A_i(x; t) τ_{q, xᵢ}`, whose
+coefficients are `A_i(x; t) = ∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` (that is,
+`TauCeti.Macdonald.coefficient t {i}`), as an identity between values in a field `K`. Let
+`x₁, …, x_N` and `y₁, …, y_M` be two families of distinct elements of `K` with `t xᵢ yⱼ ≠ 1`, and
+set `S(x; y) = ∑ᵢ A_i(x; t) ∏ⱼ (1 - xᵢ yⱼ) / (1 - t xᵢ yⱼ)`. For the Cauchy kernel
+`Π(x; y) = ∏_{i, j} (t xᵢ yⱼ; q)_∞ / (xᵢ yⱼ; q)_∞` of Macdonald's `(q, t)`-scalar product, the
+`q`-shift of `xᵢ` multiplies `Π` by `∏ⱼ (1 - xᵢ yⱼ) / (1 - t xᵢ yⱼ)`, so `D_N^1` applied in the
+variables `x` sends `Π` to `S(x; y) Π`. The identity `S(x; y) = S(y; x)` for `N = M` therefore
+says that `D_N^1` acts in the same way on `Π` through either set of variables, which makes `D_N^1`
+self-adjoint for the scalar product with kernel `Π`. For alphabets of different sizes it reads
+`t^M (1 + (t - 1) S(x; y)) = t^N (1 + (t - 1) S(y; x))`.
 
 ## Main definitions
 
@@ -60,6 +76,10 @@ the triangularity of `D_N^r` on the monomial symmetric polynomials, since each q
   of `TauCeti.sum_monomial_mul_alternant` for the rescalings.
 * `TauCeti.Macdonald.algebraMap_alternant_mul_difference_sum_monomial`: for symmetric
   `f = ∑ᵢ cᵢ x^{dᵢ}`, `a_δ · D_N^r f = ∑ᵢ cᵢ e_r(t^j q^{dᵢ j} : j < N) a_{δ + dᵢ}`.
+* `TauCeti.Macdonald.pow_card_mul_one_add_sub_one_mul_sum_prod_div_comm`: the kernel identity for
+  alphabets of sizes `N` and `M`.
+* `TauCeti.Macdonald.sum_prod_div_mul_prod_div_comm`: the kernel identity `S(x; y) = S(y; x)` for
+  alphabets of the same size.
 
 ## Proof
 
@@ -81,11 +101,22 @@ renaming the variables along `w` carries `(τ_{t,J} x^α) (τ_{q,J} f)` to
 `∑_I (τ_{t,I} a_α) (τ_{q,I} f)` is the antisymmetrization of
 `∑_J (τ_{t,J} x^α) (τ_{q,J} f) = ∑ᵢ cᵢ e_r(t^{α j} q^{dᵢ j}) x^{α + dᵢ}`.
 
+For the kernel identity, `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum` gives
+`∑ᵢ A_i(x; t) = 1 + t + ⋯ + t^{N-1}`, and `Lagrange.prod_sub_mul_div_one_sub_mul` gives the
+partial fraction expansion of `∏ⱼ (t - w yⱼ) / (1 - w yⱼ)` in `w`, whose coefficients are
+expressed through the `A_j(y; t)`: for `yⱼ ≠ 0` the residue at `w = 1 / yⱼ` is
+`-(t - 1) A_j(y; t) / yⱼ`. Taking `w = t xᵢ` and summing against `A_i(x; t)` writes
+`t^M S(x; y)` as `t^M ∑ᵢ A_i(x; t)` plus `t - 1` times a double sum that is symmetric in `x` and
+`y`, so `t^M (S(x; y) - G_N) = t^N (S(y; x) - G_M)` with `G_n = 1 + t + ⋯ + t^{n-1}`. Both kernel
+identities follow from this; at `t = 0` the equal-size identity is a separate Lagrange
+interpolation at `0`.
+
 ## References
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
   1995, Chapter VI, §3, (3.4)–(3.5), pp. 315–317; the alternant form of `D_N^r` and its action on
-  monomials are the computation of the same section proving that `D_N^r` is triangular.
+  monomials are the computation of the same section proving that `D_N^r` is triangular; §2 (the
+  kernel `Π`) and §3, (3.11)–(3.12), pp. 315–318, for the kernel identity.
 -/
 
 public section
@@ -104,6 +135,12 @@ noncomputable def coordinate (i : Fin N) : FractionRing (MvPolynomial (Fin N) R)
 theorem coordinate_def (i : Fin N) :
     (coordinate i : FractionRing (MvPolynomial (Fin N) R)) =
       algebraMap (MvPolynomial (Fin N) R) _ (X i) := (rfl)
+
+/-- Distinct variables are distinct in the total fraction ring. -/
+theorem coordinate_injective [Nontrivial R] : Function.Injective
+    (coordinate : Fin N → FractionRing (MvPolynomial (Fin N) R)) := fun i j h ↦
+  X_injective (IsFractionRing.injective (MvPolynomial (Fin N) R) _
+    (by rwa [coordinate_def, coordinate_def] at h))
 
 /-- The simultaneous `q`-shift `xᵢ ↦ q xᵢ` of the variables in `I`, with values in the total
 fraction ring. -/
@@ -453,8 +490,8 @@ theorem algebraMap_rescale_alternant (t : R) (I : Finset (Fin N)) :
       algebraMap R _ (t ^ (#I * (#I - 1) / 2)) *
         algebraMap _ _ (TauCeti.alternant (Fin N) R fun j ↦ j) * coefficient t I := by
   have hx (i j : Fin N) (h : i ≠ j) :
-      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 := by
-    simpa [coordinate_def, sub_eq_zero] using h
+      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 :=
+    sub_ne_zero.2 (coordinate_injective.ne h)
   -- The factor `(t xᵢ - xⱼ) / (xᵢ - xⱼ)` of the coefficient, for `i ∈ I` and `j ∉ I`.
   set g : Fin N → Fin N → FractionRing (MvPolynomial (Fin N) R) := fun i j ↦
     if i ∈ I ∧ j ∉ I then (algebraMap R _ t * coordinate i - coordinate j) /
@@ -597,5 +634,127 @@ theorem algebraMap_alternant_mul_difference_sum_monomial (q t : R) (r : ℕ) {ι
         (c i * ((univ : Finset (Fin N)).val.map fun j : Fin N ↦ t ^ (j : ℕ) * q ^ d i j).esymm r) •
           TauCeti.alternant (Fin N) R fun j ↦ j + d i j) := by
   rw [algebraMap_alternant_mul_difference, sum_rescale_alternant_mul_rescale _ _ _ _ s d c hf]
+
+end TauCeti.Macdonald
+
+namespace TauCeti.Macdonald
+
+/-! ### The kernel identity for the first difference operator -/
+
+open Finset Polynomial Lagrange
+
+variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- Summing the partial fractions of `Lagrange.prod_sub_mul_div_one_sub_mul` at `w = t xᵢ` against
+the coefficients `A_i(x; t)`. -/
+private theorem pow_card_mul_sum_prod {s : Finset ι} {u : Finset κ} {x : ι → K} {y : κ → K}
+    (hy : Set.InjOn y u) (t : K) (hxy : ∀ i ∈ s, ∀ j ∈ u, t * x i * y j ≠ 1) :
+    t ^ #u * ∑ i ∈ s, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+        ∏ j ∈ u, (1 - x i * y j) / (1 - t * x i * y j) =
+      t ^ #u * ∑ i ∈ s, ∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k) + (t - 1) *
+        ∑ i ∈ s, ∑ j ∈ u, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+          (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) *
+            (t * x i * y j / (1 - t * x i * y j)) := by
+  rw [mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have h := prod_sub_mul_div_one_sub_mul hy t (w := t * x i) (hxy i hi)
+  have h' : ∏ j ∈ u, (t - t * x i * y j) / (1 - t * x i * y j) =
+      t ^ #u * ∏ j ∈ u, (1 - x i * y j) / (1 - t * x i * y j) := by
+    rw [← prod_const, ← prod_mul_distrib]
+    exact prod_congr rfl fun j _ ↦ by ring
+  rw [h'] at h
+  simp only [mul_assoc, ← mul_sum] at h ⊢
+  linear_combination (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) * h
+
+/-- The double sum in `pow_card_mul_sum_prod` is symmetric in the two alphabets. -/
+private theorem sum_sum_comm_alphabet (s : Finset ι) (u : Finset κ) (x : ι → K) (y : κ → K)
+    (t : K) :
+    ∑ i ∈ s, ∑ j ∈ u, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+        (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) * (t * x i * y j / (1 - t * x i * y j)) =
+      ∑ j ∈ u, ∑ i ∈ s, (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) *
+        (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+          (t * y j * x i / (1 - t * y j * x i)) := by
+  rw [sum_comm]
+  exact sum_congr rfl fun j _ ↦ sum_congr rfl fun i _ ↦ by ring
+
+/-- The common form of the kernel identities: with `G_n = 1 + t + ⋯ + t^{n-1}`,
+`t ^ #u (S(x; y) - G_{#s}) = t ^ #s (S(y; x) - G_{#u})`. -/
+private theorem pow_card_mul_sum_prod_sub_geom_sum_comm {s : Finset ι} {u : Finset κ}
+    {x : ι → K} {y : κ → K} (hx : Set.InjOn x s) (hy : Set.InjOn y u) (t : K)
+    (hxy : ∀ i ∈ s, ∀ j ∈ u, t * x i * y j ≠ 1) :
+    t ^ #u * (∑ i ∈ s, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+        ∏ j ∈ u, (1 - x i * y j) / (1 - t * x i * y j) - ∑ n ∈ range #s, t ^ n) =
+      t ^ #s * (∑ j ∈ u, (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) *
+        ∏ i ∈ s, (1 - y j * x i) / (1 - t * y j * x i) - ∑ n ∈ range #u, t ^ n) := by
+  have hyx (j : κ) (hj : j ∈ u) (i : ι) (hi : i ∈ s) : t * y j * x i ≠ 1 := by
+    rw [mul_right_comm]
+    exact hxy i hi j hj
+  have h₁ := pow_card_mul_sum_prod hy t hxy
+  have h₂ := pow_card_mul_sum_prod hx t hyx
+  rw [sum_prod_mul_sub_div_sub_eq_geom_sum hx] at h₁
+  rw [sum_prod_mul_sub_div_sub_eq_geom_sum hy] at h₂
+  linear_combination h₁ - h₂ + (t - 1) * sum_sum_comm_alphabet s u x y t
+
+/-- **Macdonald's kernel identity for alphabets of different sizes.** For distinct `x i`, `i ∈ s`,
+distinct `y j`, `j ∈ u`, and `t xᵢ yⱼ ≠ 1`, write
+`S(x; y) = ∑ᵢ A_i(x; t) ∏ⱼ (1 - xᵢ yⱼ) / (1 - t xᵢ yⱼ)` with
+`A_i(x; t) = ∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)`. Then
+`t ^ #u (1 + (t - 1) S(x; y)) = t ^ #s (1 + (t - 1) S(y; x))`. -/
+theorem pow_card_mul_one_add_sub_one_mul_sum_prod_div_comm {s : Finset ι} {u : Finset κ}
+    {x : ι → K} {y : κ → K} (hx : Set.InjOn x s) (hy : Set.InjOn y u) (t : K)
+    (hxy : ∀ i ∈ s, ∀ j ∈ u, t * x i * y j ≠ 1) :
+    t ^ #u * (1 + (t - 1) * ∑ i ∈ s, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+        ∏ j ∈ u, (1 - x i * y j) / (1 - t * x i * y j)) =
+      t ^ #s * (1 + (t - 1) * ∑ j ∈ u, (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) *
+        ∏ i ∈ s, (1 - y j * x i) / (1 - t * y j * x i)) := by
+  linear_combination (t - 1) * pow_card_mul_sum_prod_sub_geom_sum_comm hx hy t hxy +
+    t ^ #u * geom_sum_mul t #s - t ^ #s * geom_sum_mul t #u
+
+omit [DecidableEq κ] in
+/-- The kernel sum at `t = 0` for alphabets of the same size:
+`∑ᵢ ∏_{k ≠ i} (-x_k) / (xᵢ - x_k) ∏ⱼ (1 - xᵢ yⱼ) = 1 - ∏ⱼ (-yⱼ) ∏ᵢ (-xᵢ)`, by Lagrange
+interpolation of `∏ⱼ (1 - yⱼ X)` at `0`. -/
+private theorem sum_prod_div_mul_prod_div_zero {s : Finset ι} {u : Finset κ} {x : ι → K}
+    (y : κ → K) (hx : Set.InjOn x s) (hcard : #s = #u) :
+    ∑ i ∈ s, (∏ k ∈ s.erase i, (0 * x i - x k) / (x i - x k)) *
+        ∏ j ∈ u, (1 - x i * y j) / (1 - 0 * x i * y j) =
+      1 - (∏ j ∈ u, -y j) * ∏ i ∈ s, -x i := by
+  -- Subtract the multiple of the nodal polynomial with the same top coefficient.
+  have hdeg : (∏ j ∈ u, (1 - C (y j) * X) - C (∏ j ∈ u, -y j) * nodal s x).degree < #s := by
+    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt (v := x) (f := fun j ↦ 1 - C (y j) * X)
+      (fun j _ ↦ by compute_degree) hcard.symm
+    beta_reduce at h
+    rwa [show ∏ j ∈ u, (1 - C (y j) * X : K[X]).coeff 1 = ∏ j ∈ u, -y j from
+      prod_congr rfl fun j _ ↦ by rw [coeff_sub, coeff_one, coeff_C_mul_X]; simp] at h
+  have h := sum_aeval_basis_mul_algebraMap_eval hx hdeg (0 : K)
+  simp only [coe_aeval_eq_eval, Algebra.algebraMap_self, RingHom.id_apply] at h
+  have h₀ : (∏ j ∈ u, (1 - C (y j) * X) - C (∏ j ∈ u, -y j) * nodal s x).eval 0 =
+      1 - (∏ j ∈ u, -y j) * ∏ i ∈ s, -x i := by
+    simp [eval_prod, eval_nodal]
+  rw [← h₀, ← h]
+  refine sum_congr rfl fun i hi ↦ ?_
+  simp only [eval_basis, eval_sub, eval_mul, eval_C, eval_nodal_at_node hi, mul_zero, sub_zero,
+    eval_prod, eval_one, eval_X, zero_mul, zero_sub, div_one]
+  exact congrArg _ (prod_congr rfl fun _ _ ↦ by ring)
+
+/-- **Macdonald's kernel identity.** For alphabets of the same size, of distinct `x i`, `i ∈ s`,
+and distinct `y j`, `j ∈ u`, with `t xᵢ yⱼ ≠ 1`,
+`∑ᵢ A_i(x; t) ∏ⱼ (1 - xᵢ yⱼ) / (1 - t xᵢ yⱼ) = ∑ⱼ A_j(y; t) ∏ᵢ (1 - yⱼ xᵢ) / (1 - t yⱼ xᵢ)`,
+where `A_i(x; t) = ∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)`. Multiplied by the Cauchy kernel `Π`,
+the two sides are Macdonald's first difference operator applied to `Π` in the variables `x` and in
+the variables `y`. -/
+theorem sum_prod_div_mul_prod_div_comm {s : Finset ι} {u : Finset κ} {x : ι → K} {y : κ → K}
+    (hx : Set.InjOn x s) (hy : Set.InjOn y u) (hcard : #s = #u) (t : K)
+    (hxy : ∀ i ∈ s, ∀ j ∈ u, t * x i * y j ≠ 1) :
+    ∑ i ∈ s, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
+        ∏ j ∈ u, (1 - x i * y j) / (1 - t * x i * y j) =
+      ∑ j ∈ u, (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) *
+        ∏ i ∈ s, (1 - y j * x i) / (1 - t * y j * x i) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rw [sum_prod_div_mul_prod_div_zero y hx hcard, sum_prod_div_mul_prod_div_zero x hy hcard.symm,
+      mul_comm]
+  have h := pow_card_mul_sum_prod_sub_geom_sum_comm hx hy t hxy
+  rw [← hcard] at h
+  linear_combination mul_left_cancel₀ (pow_ne_zero #s ht) h
 
 end TauCeti.Macdonald

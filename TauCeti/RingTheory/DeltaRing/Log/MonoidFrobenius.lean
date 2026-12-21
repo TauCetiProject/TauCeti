@@ -95,7 +95,7 @@ theorem monoidFrobenius_apply_eq_pow_mul (D : DeltaLogStructure p α)
   have h : IsUnit.liftRight D.correction (D.isUnit_correction hp) m =
       MulEquiv.ofBijective (Units.map α) hα u :=
     Units.ext (by simp [IsUnit.coe_liftRight, hu])
-  simp only [monoidFrobenius, MonoidHom.mul_apply, powMonoidHom_apply, MonoidHom.comp_apply, h,
+  simp only [monoidFrobenius, mul_apply, powMonoidHom_apply, MonoidHom.comp_apply, h,
     MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply,
     Units.coeHom_apply]
 

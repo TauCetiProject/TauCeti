@@ -52,7 +52,9 @@ is an exact sequence of `Γ(X, 𝒪_X)`-modules (Stacks, Tag 0G6Y), with the coh
   `Scheme.Modules.exact_cohomologyOnResLinear_cohomologyWithSupportδ` and
   `Scheme.Modules.exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn`; in degree
   zero the sequence starts with the injection
-  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_zero_injective`.
+  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_zero_injective`, which on global sections is
+  the inclusion `Γ_Z(X, M) ⊆ Γ(X, M)`
+  (`Scheme.Modules.cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn`).
 * `Scheme.Modules.cohomologyWithSupportMap`: the map `H^q_Z(W, M) → H^q_Z(W, N)` induced by a
   morphism `M ⟶ N`. For a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, the coefficient long exact
   sequence gives `CategoryTheory.ShortComplex.ShortExact.cohomologyWithSupportMap_f_injective` and
@@ -314,6 +316,20 @@ theorem cohomologyWithSupportToCohomologyOn_zero_injective :
   have h := congrArg (Sheaf.H'AddEquivExt ((toSheaf X).obj M) 0 W) hab
   simp only [cohomologyWithSupportToCohomologyOn_apply, Sheaf.relativeH'.H'AddEquivExt_toH'] at h
   exact Abelian.Ext.precomp_mk₀_injective_of_epi _ _ h
+
+/-- In degree zero, forgetting the support is the inclusion of the global sections supported in
+`Z` into all global sections: the section attached to the image in `H⁰(X, M)` of a class of
+`H⁰_Z(X, M)` is the supported section attached to the class. -/
+theorem cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn
+    (x : M.cohomologyWithSupport Z ⊤ 0) :
+    M.cohomologyOnZeroEquiv ⊤ (M.cohomologyWithSupportToCohomologyOn Z ⊤ 0 x) =
+      (M.cohomologyWithSupportZeroLinearEquiv Z x : Γ(M, ⊤)) := by
+  rw [coe_cohomologyWithSupportZeroLinearEquiv_apply, Sheaf.coe_supportedHZeroEquiv_apply,
+    ← Sheaf.relativeH'.freeYonedaSheafSectionsEquiv_addEquiv₀_toH', cohomologyOnZeroEquiv_apply,
+    cohomologyWithSupportToCohomologyOn_apply]
+  -- Closes by unfolding: `cohomologyOnZeroEquiv` uses `SheafOfModules.toSheaf X.ringCatSheaf`
+  -- where the site formula uses `toSheaf X`, and `H'AddEquivExt` is the identity.
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_apply _ ⊤ _
 
 /-- The connecting map `H^q(W ∖ Z, M) → H^{q+1}_Z(W, M)` of the long exact sequence of supports is
 surjective when `H^{q+1}(W, M)` vanishes. -/

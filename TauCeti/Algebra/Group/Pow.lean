@@ -212,6 +212,11 @@ theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a
     x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
 
+/-- Raising an integral power commutes with the given natural power. -/
+theorem zpow_pow_eq_of_pow_eq {G : Type*} [DivisionMonoid G] {p q : G} {r : ℕ}
+    (hp : p ^ r = q) (k : ℤ) : (p ^ k) ^ r = q ^ k := by
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, hp]
+
 end TauCeti
 
 /-- A surjective multiplicative map preserves surjectivity of the `n`-th power map. For instance,

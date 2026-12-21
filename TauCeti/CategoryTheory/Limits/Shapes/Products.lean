@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 public import Mathlib.Data.Int.Interval
+import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Order.SuccPred.Int
 
 /-!
@@ -105,9 +106,9 @@ is a colimit whenever the resulting sigma-indexed cofan is a colimit
 reindexed along an equivalence and factor isomorphisms is a limit fan (`Fan.isLimitOfEquiv`), and a
 fan whose factors each decompose as products is a limit whenever the resulting sigma-indexed fan is
 a limit (`Fan.isLimitOfIsLimitSigma`).
-Zero summands can be dropped from a coproduct: restricting a colimit cofan to a set of indices
-outside of which every summand is a zero object gives a colimit cofan
-(`Cofan.isColimitRestrictOfIsZero`).
+Initial summands can be dropped from a coproduct. Restricting a colimit cofan to a set of indices
+outside of which every summand is initial gives a colimit cofan
+(`Cofan.isColimitRestrictOfIsInitial`).
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -425,22 +426,22 @@ def isColimitOfEquiv {C : Type*} [Category* C] {S J : Type*} {Q : S → C} {P : 
       ((Cofan.isColimitEquivOfEquiv e c) hc))
     (Cofan.ext (Iso.refl _) fun _ ↦ Category.comp_id _)
 
-/-- **Zero summands can be dropped from a coproduct.** If `c` is a colimit cofan of a family
-`X : ι → C` and `X i` is a zero object for every `i ∉ S`, then the legs of `c` indexed by `S` still
+/-- **Initial summands can be dropped from a coproduct.** If `c` is a colimit cofan of a family
+`X : ι → C` and `X i` is initial for every `i ∉ S`, then the legs of `c` indexed by `S` still
 exhibit its point as a coproduct. -/
-noncomputable def isColimitRestrictOfIsZero {C : Type*} [Category* C] {ι : Type*} {X : ι → C}
-    (c : Cofan X) (hc : IsColimit c) (S : Set ι) (hS : ∀ i ∉ S, IsZero (X i)) :
+noncomputable def isColimitRestrictOfIsInitial {C : Type*} [Category* C] {ι : Type*} {X : ι → C}
+    (c : Cofan X) (hc : IsColimit c) (S : Set ι) (hS : ∀ i ∉ S, IsInitial (X i)) :
     IsColimit (Cofan.mk (f := fun i : S ↦ X i) c.pt fun i ↦ c.inj i) := by
   classical
   refine Cofan.IsColimit.mk _
-    (fun t ↦ Cofan.IsColimit.desc hc fun i ↦ if h : i ∈ S then t.inj ⟨i, h⟩ else (hS i h).to_ _)
+    (fun t ↦ Cofan.IsColimit.desc hc fun i ↦ if h : i ∈ S then t.inj ⟨i, h⟩ else (hS i h).to _)
     (fun t i ↦ (Cofan.IsColimit.fac hc _ i.val).trans (by simp [i.property]))
     (fun t m hm ↦ Cofan.IsColimit.hom_ext hc _ _ fun i ↦ ?_)
   rw [Cofan.IsColimit.fac hc]
   by_cases h : i ∈ S
   · simp only [h, ↓reduceDIte]
     exact hm ⟨i, h⟩
-  · exact (hS i h).eq_of_src _ _
+  · exact (hS i h).hom_ext _ _
 
 /-- Converse to `Cofan.isColimitTrans`: if each `X a` is a coproduct of `Y a` via `π a` and the
 composite family `p ↦ π p.1 p.2 ≫ c.inj p.1` exhibits `c.pt` as a coproduct over `Σ a, β a`, then
@@ -510,6 +511,39 @@ def isLimitOfIsLimitSigma {C : Type*} [Category* C] {α : Type*} {β : α → Ty
 end CategoryTheory.Limits.Fan
 
 namespace CategoryTheory.Limits.Sigma
+
+/-- Reindex a finite coproduct in a specified index universe, preserving the injections. -/
+theorem exists_fintype_sigma_iso_reindex.{w} {C : Type*} [Category* C] [HasFiniteCoproducts C]
+    {ι : Type*} [Finite ι] (X : ι → C) :
+    ∃ (κ : Type w) (_ : Fintype κ) (e : κ ≃ ι) (iso : ∐ (X ∘ e) ≅ ∐ X),
+      ∀ j, Sigma.ι (X ∘ e) j ≫ iso.hom = Sigma.ι X (e j) := by
+  let e : ULift.{w} (Fin (Nat.card ι)) ≃ ι := Equiv.ulift.trans (Finite.equivFin ι).symm
+  exact ⟨_, inferInstance, e, Sigma.reindex e X, Sigma.ι_reindex_hom _ _⟩
+
+section Subtype
+
+variable {C : Type*} [Category* C] {α : Type*} (X : α → C) (p : α → Prop)
+  [HasCoproduct X] [HasCoproduct fun a : Subtype p ↦ X a.val]
+  (he : ∀ a, ¬ p a → IsInitial (X a))
+
+/-- Omitting initial summands does not change a coproduct. -/
+noncomputable def subtypeIsoOfIsInitial : (∐ fun a : Subtype p ↦ X a.val) ≅ ∐ X :=
+  (coproductIsCoproduct _).coconePointUniqueUpToIso
+    (Cofan.isColimitRestrictOfIsInitial _ (coproductIsCoproduct X) {a | p a} he)
+
+@[reassoc (attr := simp)]
+lemma ι_subtypeIsoOfIsInitial_hom (a : Subtype p) :
+    Sigma.ι (fun b : Subtype p ↦ X b.val) a ≫ (subtypeIsoOfIsInitial X p he).hom =
+      Sigma.ι X a.val :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ (Discrete.mk a)
+
+@[reassoc (attr := simp)]
+lemma ι_subtypeIsoOfIsInitial_inv (a : Subtype p) :
+    Sigma.ι X a.val ≫ (subtypeIsoOfIsInitial X p he).inv =
+      Sigma.ι (fun b : Subtype p ↦ X b.val) a := by
+  rw [Iso.comp_inv_eq, ι_subtypeIsoOfIsInitial_hom]
+
+end Subtype
 
 /-- On the summands indexed by `t`, the endomorphism `∑ j ∈ t, π_j ≫ ι_j` of a coproduct in a
 preadditive category is the identity. -/

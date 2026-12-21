@@ -12,6 +12,9 @@ public import TauCeti.RingTheory.Catenary
 
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.Noetherian.Localization
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # Universally catenary rings
@@ -37,6 +40,8 @@ localization of a quotient of a polynomial ring over `R` in finitely many variab
   type over a universally catenary ring is universally catenary; in particular so are quotients,
   localizations and polynomial rings in finitely many variables (Stacks, Lemma 10.105.4 (00NJ)
   and Lemma 10.105.7 (00NK)).
+* `TauCeti.Excellence.isUniversallyCatenary_iff_of_span_eq_top` checks universal catenarity
+  on a principal open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.isUniversallyCatenary_iff_forall_isMaximal`: a Noetherian ring is
   universally catenary if and only if its localizations at all maximal ideals are; equivalently,
   its localizations at all prime ideals are
@@ -222,5 +227,18 @@ theorem isUniversallyCatenary_iff_forall_isPrime {R : Type u} [CommRing R] [IsNo
       ∀ (q : Ideal R) [q.IsPrime], IsUniversallyCatenary (Localization.AtPrime q) :=
   ⟨fun _ _ _ => inferInstance,
     fun h => isUniversallyCatenary_iff_forall_isMaximal.2 fun m _ => h m⟩
+
+/-- Universal catenarity can be checked on a principal open cover. -/
+theorem isUniversallyCatenary_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
+    (hs : Ideal.span s = ⊤) :
+    IsUniversallyCatenary R ↔ ∀ f ∈ s, IsUniversallyCatenary (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ ?_⟩
+  have := isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing
+  refine isUniversallyCatenary_iff_forall_isPrime.mpr fun p hp ↦ ?_
+  obtain ⟨f, hf, q, rfl⟩ := p.exists_comap_away_of_span_eq_top hs
+  let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
+    (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
+  have := h f hf
+  exact e.isUniversallyCatenary
 
 end TauCeti.Excellence
