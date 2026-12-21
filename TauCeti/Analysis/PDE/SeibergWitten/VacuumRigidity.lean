@@ -71,12 +71,19 @@ constant, survives: the coarse bounds alone only give these quantities to order 
   `norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`: on a
   closed oriented Riemannian four-manifold, if `⟨[F], [ω]⟩ ≤ 0` then `|∇_a α| = 0`, `|∇β| = 0`,
   `|β| = 0` and `|α| = 1` everywhere, and `⟨[F], [ω]⟩ = 0`.
+* `TauCeti.SeibergWitten.`
+  `cov_eq_zero_and_lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_nonpos`:
+  when `α` is a smooth section of a Hermitian line `(V, J, ∇)` and `∇_a α = ∇α`, the same
+  hypotheses give that `α` is parallel of unit length, that `∇` is flat, and that the integral
+  Euler class of `V` for every orientation, in particular the first Chern class of `(V, J)`,
+  vanishes. Here `F` is an arbitrary closed form, not assumed to be the curvature of `∇`.
 
 The Kähler identity, the Dirac bound and the Weitzenböck inequality enter as hypotheses: this file
-is the absorption argument that turns them into the vacuum. Only the pointwise norms of the
-sections enter, so `α`, `β` and their derivatives are sections of arbitrary families of seminormed
-groups, and the conclusions are that their seminorms vanish. When the fibres are normed, as for a
-Hermitian vector bundle, this says that `∇_a α`, `∇β` and `β` vanish.
+is the absorption argument that turns them into the vacuum. In the two absorption theorems only
+the pointwise norms of the sections enter, so `α`, `β` and their derivatives are sections of
+arbitrary families of seminormed groups, and the conclusions are that their seminorms vanish. When
+the fibres are normed, as for a Hermitian vector bundle, this says that `∇_a α`, `∇β` and `β`
+vanish.
 
 ## References
 
@@ -359,11 +366,13 @@ theorem norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePair
 
 /-- **At large parameter, a label of nonpositive area carries only the flat trivial vacuum.** Let
 `(V, J, ∇)` be a Hermitian line over a compact boundaryless Riemannian four-manifold `M` with
-orientation `o`, standing for the twisting line `E` with the connection `a`, and let `α` be a
-smooth section of `V`, the `E`-component of a normalized spinor. Suppose that the hypotheses of
-`TauCeti.SeibergWitten.`
+orientation `o`, playing the role of the twisting line `E` with the connection `a`, and let `α`
+be a smooth section of `V`, the `E`-component of a normalized spinor. Suppose that the hypotheses
+of `TauCeti.SeibergWitten.`
 `norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos` hold with
-`∇_a α = ∇α`, in particular `⟨[F], [ω]⟩ ≤ 0`. Then:
+`∇_a α = ∇α`, in particular `⟨[F], [ω]⟩ ≤ 0`. Here `F` is an arbitrary closed 2-form: the
+statement does not assume that `F` is (minus) the curvature form `cov.lineCurvatureForm J`, and
+the flatness conclusion concerns `∇` only. Then:
 
 * `α` is parallel of unit length, and `β` and `∇β` vanish in norm;
 * the curvature form of `∇` vanishes: the connection is flat;
@@ -371,12 +380,14 @@ smooth section of `V`, the `E`-component of a normalized spinor. Suppose that th
   complex line `(V, J)`, vanishes in `H²(M; ℤ)`, torsion included, since `α` vanishes nowhere;
 * `⟨[F], [ω]⟩ = 0`.
 
-So a label whose first Chern class is a nonzero torsion class admits no such solution, although
-real Chern–Weil pairings do not distinguish it from the vacuum: for `F` the curvature of a
-connection on such a label, `⟨[F], [ω]⟩ = 2π ⟨c₁(E) ∪ [ω], [M]⟩ = 0`.
-In the unitary frame `α` the connection `∇` is the trivial connection `d`
-(`CovariantDerivative.IsHermitianLine.apply_eq_mvfderiv_inner_smul_add_of_cov_eq_zero`), so the
-solution is gauge equivalent to the canonical pair, with `E`-component `1`. -/
+So a line whose first Chern class is a nonzero torsion class admits no such solution. Informally,
+real Chern–Weil pairings do not distinguish such a label from the vacuum: when `F` is the
+curvature of a connection on it, `⟨[F], [ω]⟩ = 2π ⟨c₁(E) ∪ [ω], [M]⟩ = 0`. That identity is not
+formalized here, so `⟨[F], [ω]⟩ ≤ 0` remains a hypothesis.
+In the unitary frame `α`, `∇` acts as `d` on coordinates
+(`CovariantDerivative.IsHermitianLine.apply_eq_mvfderiv_inner_smul_add_of_cov_eq_zero`).
+Informally, the solution is then gauge equivalent to the canonical pair, with `E`-component `1`;
+no gauge equivalence is formalized here. -/
 theorem cov_eq_zero_and_lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_nonpos
     {G : Type _} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {V : M → Type _} [TopologicalSpace (TotalSpace G V)]
