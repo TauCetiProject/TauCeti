@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Topology.Algebra.ConstMulAction
 
@@ -46,16 +46,22 @@ variable (R : Type u) [CommRing R]
 variable {M N P : Type u} [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
 
+/-- A semilinear equivalence induces an isomorphism of projective spectra over the
+corresponding change of scalars. The construction is exposed so that the fiber coordinate
+calculation can reduce the underlying map to `Proj.mapIso`. -/
+@[expose] noncomputable def symmetricAlgebraMapIsoₛₗ {A B : Type u} [CommRing A] [CommRing B]
+    {V W : Type u} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module B W]
+    {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    (e : V ≃ₛₗ[σ] W) :
+    Proj (homogeneousSubmodule B W) ≅ Proj (homogeneousSubmodule A V) :=
+  mapIso e.toLinearMap.symmetricAlgebraGradedMap e.symm.toLinearMap.symmetricAlgebraGradedMap
+    e.symmetricAlgebraGradedMap_symm_rightInverse e.symmetricAlgebraGradedMap_symm_leftInverse
+
 /-- A linear equivalence induces a contravariant isomorphism of projective spectra of
 symmetric algebras. -/
 noncomputable def symmetricAlgebraMapIso (e : M ≃ₗ[R] N) :
     Proj (homogeneousSubmodule R N) ≅ Proj (homogeneousSubmodule R M) :=
-  mapIso (SymmetricAlgebra.gradedMap R e.toLinearMap)
-    (SymmetricAlgebra.gradedMap R e.symm.toLinearMap)
-    (by intro a; simpa only [SymmetricAlgebra.gradedMap_apply] using
-      SymmetricAlgebra.map_rightInverse R e.apply_symm_apply a)
-    (by intro a; simpa only [SymmetricAlgebra.gradedMap_apply] using
-      SymmetricAlgebra.map_leftInverse R e.symm_apply_apply a)
+  symmetricAlgebraMapIsoₛₗ e
 
 /-- The forward projective map pulls coordinates back by the given linear equivalence. -/
 @[simp]
@@ -64,7 +70,8 @@ theorem symmetricAlgebraMapIso_hom (e : M ≃ₗ[R] N) :
       map (SymmetricAlgebra.gradedMap R e.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
           (SymmetricAlgebra.gradedMap_surjective R e.toLinearMap e.surjective)) := by
-  rw [symmetricAlgebraMapIso, mapIso_hom]
+  simp only [symmetricAlgebraMapIso, symmetricAlgebraMapIsoₛₗ, mapIso_hom,
+    LinearMap.symmetricAlgebraGradedMap_eq_gradedMap]
 
 /-- The inverse projective map pulls coordinates back by the inverse linear equivalence. -/
 @[simp]
@@ -73,7 +80,8 @@ theorem symmetricAlgebraMapIso_inv (e : M ≃ₗ[R] N) :
       map (SymmetricAlgebra.gradedMap R e.symm.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
           (SymmetricAlgebra.gradedMap_surjective R e.symm.toLinearMap e.symm.surjective)) := by
-  rw [symmetricAlgebraMapIso, mapIso_inv]
+  simp only [symmetricAlgebraMapIso, symmetricAlgebraMapIsoₛₗ, mapIso_inv,
+    LinearMap.symmetricAlgebraGradedMap_eq_gradedMap]
 
 /-- A projective linear automorphism fixes the degree-zero structural morphism. -/
 -- Preserve this square before simplifying the isomorphism to `Proj.map`.

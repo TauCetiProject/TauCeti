@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Sections
 import TauCeti.AlgebraicGeometry.RelativeProj.Affine
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -53,13 +53,7 @@ private abbrev fiberGrading :=
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj)
 
-/-- Change from the local ring to the global sections of its spectrum in projective coordinates. -/
-private def fiberChartIso : Proj 𝒜 ≅ Proj (fiberGrading k E p) :=
-  Proj.mapIso
-    (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMap
-    (pullbackSectionsBasisEquiv k E p hr).symm.toLinearMap.symmetricAlgebraGradedMap
-    (LinearEquiv.symmetricAlgebraGradedMap_symm_rightInverse (pullbackSectionsBasisEquiv k E p hr))
-    (LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse (pullbackSectionsBasisEquiv k E p hr))
+local notation "Φ" => Proj.symmetricAlgebraMapIsoₛₗ (pullbackSectionsBasisEquiv k E p hr)
 
 /-- The graded symmetric algebra of the bundle pulled back to the local spectrum. -/
 abbrev fiberAlg :=
@@ -73,7 +67,7 @@ local notation "Ψ" => sectionsProjIso (Functor.obj (QuasicoherentSheaf.pullback
 /-- The chosen coordinates on the fiber of a projective bundle at a local-ring-valued point. -/
 def fiberIso : Proj 𝒜 ≅ projectiveBundle (Spec (.of k))
     ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj :=
-  fiberChartIso k E p hr ≪≫ Ψ ≪≫ (fiberAlg k E p).relativeProjIsoProj.symm
+  Φ ≪≫ Ψ ≪≫ (fiberAlg k E p).relativeProjIsoProj.symm
 
 /-- The map from the projective space of `k^r` to the total space over `p`. It composes the
 coordinates from an arbitrary choice of basis with the canonical base-change map. -/
@@ -87,12 +81,12 @@ theorem fiberToTotalSpace_def :
   (rfl)
 
 private theorem fiberChartIso_hom_projToSpec :
-    (fiberChartIso k E p hr).hom ≫ Proj.toSpecCoeff (fiberGrading k E p) =
+    (Φ).hom ≫ Proj.toSpecCoeff (fiberGrading k E p) =
       Proj.toSpecCoeff 𝒜 ≫
         Spec.map (CommRingCat.ofHom (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)) := by
   let e := pullbackSectionsBasisEquiv k E p hr
   have hcomp := e.toLinearMap.symmetricAlgebraGradedMap_gradedZeroRingHom_comp_algebraMap
-  rw [fiberChartIso, Proj.mapIso_hom, Proj.toSpecCoeff_def]
+  rw [Proj.symmetricAlgebraMapIsoₛₗ, Proj.mapIso_hom, Proj.toSpecCoeff_def]
   calc
     _ = Proj.toSpecZero 𝒜 ≫
         Spec.map (CommRingCat.ofHom
@@ -107,7 +101,7 @@ private theorem fiberChartIso_hom_projToSpec :
 -- against its relative Proj presentation. Record the definitional equality at this type.
 private lemma fiberIso_hom_eq :
     (fiberIso k E p hr).hom =
-      (fiberChartIso k E p hr).hom ≫ (Ψ).hom ≫
+      (Φ).hom ≫ (Ψ).hom ≫
         (fiberAlg k E p).relativeProjIsoProj.inv := (rfl)
 
 /-- The chosen parametrization of the fiber respects the projection to the local ring. -/
@@ -117,7 +111,7 @@ theorem fiberIso_hom_projection :
       ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj =
       Proj 𝒜 ↘ Spec (.of k) := by
   -- Rewriting projection_def fails to match the bundled pullback sheaf at implicit transparency.
-  change ((fiberChartIso k E p hr).hom ≫ (Ψ).hom ≫
+  change ((Φ).hom ≫ (Ψ).hom ≫
     (fiberAlg k E p).relativeProjIsoProj.inv) ≫ (fiberAlg k E p).relativeProjToBase = _
   rw [
     Category.assoc, Category.assoc, CommMon.relativeProjIsoProj_inv_relativeProjToBase,
@@ -194,7 +188,7 @@ theorem fiberIso_hom :
       Proj.map (fiberCoordMap k E p hr) (irrelevant_le_map_fiberCoordMap k E p hr) ≫
         (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ := by
   rw [fiberIso_hom_eq,
-    fiberChartIso, sectionsProjIso_hom, Proj.mapIso_hom,
+    Proj.symmetricAlgebraMapIsoₛₗ, sectionsProjIso_hom, Proj.mapIso_hom,
     CommMon.relativeProjIsoProj_inv]
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top _⟩)

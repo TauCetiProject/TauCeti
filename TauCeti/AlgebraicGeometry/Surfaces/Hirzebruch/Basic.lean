@@ -262,24 +262,13 @@ instance isClosedImmersion_infinitySection :
   (infinitySection R n).isClosedImmersion_of_comp_eq_id
     (infinitySection_projection R n)
 
-/-- The pullback of a relative twist along any line quotient of the defining bundle. -/
-@[simp]
-theorem pullback_sectionOfQuotient_twistingSheaf (L : InvertibleSheaf (projectiveLine R))
-    (q : (bundle R n).obj.obj ⟶ L.obj) [hq : Epi q] (m : ℤ) :
-    LineBundleClass.mk ((InvertibleSheaf.pullback
-      (@projectiveBundle.sectionOfQuotient (projectiveLine R)
-        ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj) L q hq)).obj
-          (twistingSheaf R n m)) = LineBundleClass.mk L ^ m :=
-  @projectiveBundle.pullback_sectionOfQuotient_twistingSheaf (projectiveLine R)
-    ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj) L q hq m
-
 /-- The infinity section pulls each twist back to the corresponding power of its quotient. -/
 @[simp]
 theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R (m * n) := by
-  rw [infinitySection_def, pullback_sectionOfQuotient_twistingSheaf R n (ℒ (n : ℤ))
-    (infinityQuotient R n)]
+  rw [infinitySection_def, twistingSheaf_def]
+  erw [projectiveBundle.pullback_sectionOfQuotient_twistingSheaf]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n * m), mul_comm m, zpow_mul]
@@ -289,7 +278,8 @@ theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
 theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R 0 := by
-  rw [zeroSection_def, pullback_sectionOfQuotient_twistingSheaf R n (ℒ 0) (zeroQuotient R n)]
+  rw [zeroSection_def, twistingSheaf_def]
+  erw [projectiveBundle.pullback_sectionOfQuotient_twistingSheaf]
   rw [← projectiveLine.twistingSheafClass_eq_mk R 0, projectiveLine.twistingSheafClass_zero,
     one_zpow]
 

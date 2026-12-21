@@ -177,6 +177,13 @@ noncomputable def _root_.LinearMap.symmetricAlgebraGradedMap (f : M →ₛₗ[φ
     (x : _root_.SymmetricAlgebra R M) :
     LinearMap.symmetricAlgebraGradedMap f x = mapₛₗ f x := (rfl)
 
+/-- For linear maps the semilinear construction agrees with the graded linear map. -/
+theorem _root_.LinearMap.symmetricAlgebraGradedMap_eq_gradedMap
+    {N' : Type*} [AddCommMonoid N'] [Module R N'] (f : M →ₗ[R] N') :
+    f.symmetricAlgebraGradedMap = SymmetricAlgebra.gradedMap R f := by
+  ext x
+  simp [_root_.SymmetricAlgebra.mapₛₗ_eq_map, SymmetricAlgebra.gradedMap_apply]
+
 /-- The underlying ring map is the symmetric algebra map induced by the semilinear map. -/
 @[simp] theorem _root_.LinearMap.symmetricAlgebraGradedMap_toRingHom (f : M →ₛₗ[φ] N) :
     (LinearMap.symmetricAlgebraGradedMap f).toRingHom = mapₛₗ f := (rfl)
