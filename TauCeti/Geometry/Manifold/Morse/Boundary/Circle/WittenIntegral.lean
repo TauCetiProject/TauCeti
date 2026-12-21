@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
 import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeZero
 
 /-!
-# The Witten comparison for `δ cos (2 (θ - r))` on the circle
+# The degree-zero Witten comparison for `δ cos (2 (θ - r))` on the circle
 
 Helffer and Sjöstrand compare Witten's deformation `d_t = e^{-t f} d e^{t f}` of the de Rham complex
 with the Morse cochain complex through the integration map `I_t(ω)(p) = ∫_{W^u(p)} e^{t f} ω`,
@@ -21,12 +21,13 @@ the critical point `p`. In degrees zero and one it is defined on every compact m
 `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne`), with values in the integral Morse cochains
 `Hom_ℤ(CM_k(f; ℤ), ℝ)` of index `k`, the terms of
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCochainComplex`, whose coboundary is
-`δa = a ∘ ∂`. This file specializes the comparison to the circle `S¹ = ℝ ⧸ 2πℤ` with the Morse
-function `f = δ cos (2 (θ - r))` (`TauCeti.circleCosTwo`), every adapted pseudo-gradient and all
-orientation data: for every `t`, `I_t` induces an isomorphism from the cohomology of `d_t` onto
-real Morse cohomology.
+`δa = a ∘ ∂`. This file proves the degree-zero comparison on the circle `S¹ = ℝ ⧸ 2πℤ` with the
+Morse function `f = δ cos (2 (θ - r))` (`TauCeti.circleCosTwo`), every adapted pseudo-gradient and
+all orientation data: for every `t`, `I_t` is injective on the kernel of `d_t` on functions and
+maps it onto the Morse cocycles of degree zero. The degree-one comparison is not restated here; it
+is the general one-dimensional theorem.
 
-* **Degree one.** For the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
+* **Degree one (pointer).** For the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
   `TauCeti.circleCosTwo δ r`, a `1`-form `α` is `d_t g` for some `g` exactly when `I_t α` is a
   coboundary, and every cochain of degree one is `I_t α` for some `α`. These are the general
   one-dimensional theorems, in the namespace `TauCeti.IsAdaptedPseudoGradient`,
@@ -50,11 +51,12 @@ real Morse cohomology.
   injectivity is the general
   `TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero`.
 
-So in both degrees, and for every `t`, `I_t` induces a bijection from the cohomology of the Witten
-complex, which is de Rham cohomology (`TauCeti.wittenCohomologyIso`), onto real Morse cohomology.
-The comparison theorems are in the namespace `TauCeti.IsAdaptedPseudoGradient`, except the
-degree-zero injectivity theorem, which only involves the orientation data and is in the namespace
-`TauCeti.MorseOrientation`.
+So for every `t`, `I_t` is injective on the kernel of `d_t` and onto the cocycles in degree zero,
+and in degree one it detects `d_t`-exactness and is surjective. The cohomology of the Witten
+complex is de Rham cohomology (`TauCeti.wittenCohomologyIso`), but the map that `I_t` induces on
+cohomology is not constructed here. The degree-zero surjectivity theorem is in the namespace
+`TauCeti.IsAdaptedPseudoGradient`; the degree-zero injectivity theorem only involves the
+orientation data and is in the namespace `TauCeti.MorseOrientation`.
 
 ## References
 
