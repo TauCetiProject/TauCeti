@@ -66,12 +66,8 @@ theorem exists_comp_eq_of_range_eq_lieAnnihilator (hB : B.lieInvariant L)
       ∀ ν ∈ (LinearMap.range (LieAlgebra.ad ℝ L p)).dualAnnihilator, ι (K' (ν ∘ₗ ι)) = K ν := by
   obtain ⟨K', hK', hK'pos, hK'K⟩ := K.exists_symm_posDef_apply_comp_eq hK hKpos hι
   refine ⟨K', hK', hK'pos, fun ν hν ↦ ?_⟩
-  -- `K` is surjective, so it is also a left inverse of `B`.
-  have hKsurj : Surjective K := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq).1 (K.injective_of_posDef hKpos)
-  have hBK (X : L) : K (B X) = X := by
-    obtain ⟨ν, rfl⟩ := hKsurj X
-    rw [hKB]
+  -- `K` is also a left inverse of `B`.
+  have hBK := (K.rightInverse_and_symm_and_posDef_of_leftInverse hK hKpos hKB).1
   -- `K ν` commutes with `p`, since `B ⁅K ν, p⁆ = ν ∘ ad p = 0`; so it is some `ι w`.
   have hmem : K ν ∈ LinearMap.range ι := by
     rw [hrange, LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator]

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Algebra.Lie.InvariantForm.Centralizer
 import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Plane
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Invariant
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.MinimallyDegenerate
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Subgroup
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.MinimalDegeneracy.Nonabelian
@@ -347,13 +348,8 @@ private theorem isMinimallyDegenerateAt_momentNormSq [CompactSpace M] (hσs : σ
       (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep]
         exact range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation d) z hz ?_
   -- `z = g • x` is critical since `x` is and `‖μ‖²` is invariant.
-  have : ContMDiffConstSMul I' ∞ G M := ⟨fun g ↦ ContMDiffSMul.contMDiff_const_smul (I := I) g⟩
-  have hcomp : momentNormSq μ K ∘ Diffeomorph.constSmul I' ∞ g = momentNormSq μ K :=
-    funext fun y ↦ by rw [comp_apply, Diffeomorph.constSmul_apply, hfG]
-  rw [hzg, ← Diffeomorph.constSmul_apply (I := I') (n := ∞),
-    ← ((Diffeomorph.constSmul I' ∞ g).isLocalDiffeomorph x).mem_criticalPoints_comp_iff (by simp),
-    hcomp]
-  exact hx
+  rw [hzg]
+  exact (smul_mem_criticalPoints_iff (J := I) (n := ∞) (by simp) (hfG g)).2 hx
 
 end TauCeti.IsRootPlaneDecomposition
 
@@ -395,11 +391,7 @@ theorem isMinimallyDegenerateAt_momentNormSq [CompactSpace M] (h : σ.IsEquivari
   let e := K.linearEquivOfInjective (K.injective_of_posDef hKpos) Subspace.dual_finrank_eq
   set B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) := e.symm.toLinearMap
   have hKB (ν : Dual ℝ (GroupLieAlgebra I G)) : B (K ν) = ν := e.symm_apply_apply ν
-  have hBK (X : GroupLieAlgebra I G) : K (B X) = X := e.apply_symm_apply X
-  have hBs : B.IsSymm := LinearMap.BilinForm.isSymm_def.2 fun X Y ↦ by
-    rw [← hBK X, ← hBK Y, hKB, hKB, hK]
-  have hpos (X : GroupLieAlgebra I G) (hX : X ≠ 0) : 0 < B X X := by
-    simpa only [hBK] using hKpos (B X) fun h ↦ hX (by rw [← hBK X, h, map_zero])
+  obtain ⟨hBK, hBs, hpos⟩ := K.rightInverse_and_symm_and_posDef_of_leftInverse hK hKpos hKB
   have hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B :=
     Representation.isInvariantForm_iff.2 fun g X Y ↦ by
       rw [← hBK X, ← hKG, hKB, hKB, coadjointRepresentation_apply, adjointRepresentation_apply,

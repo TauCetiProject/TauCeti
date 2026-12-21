@@ -265,8 +265,9 @@ theorem isEquivariantMomentMap_crossSection [CompleteSpace F]
 include hKs in
 /-- **`K` preserves the restricted form.** If every element of `K` preserves `σ`, then every element
 of `K` preserves the restriction `σ|_Y` of `σ` to the regular cross-section
-`Y = {x ∈ U | μ(x) ∈ S°}` of a `K`-invariant open set `U`, for the manifold structure on `K` of
-`contMDiffSMul_crossSection`. -/
+`Y = {x ∈ U | μ(x) ∈ S°}` of a `K`-invariant open set `U`. This holds for any manifold structure on
+`K` whose inclusion into `G` is smooth, with the smooth action of `contMDiffSMul_crossSection` and
+the submanifold structure of the cross-section. -/
 theorem mpullback_smul_mpullback_coe_crossSection
     (hσK : ∀ g ∈ K, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (k : K) :
