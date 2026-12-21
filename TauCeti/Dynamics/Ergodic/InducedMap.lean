@@ -87,19 +87,6 @@ theorem mapsTo_inducedMap (T : X → X) (A : Set X) : MapsTo (inducedMap T A) A 
   · rwa [inducedMap_eq_self_of_positiveReturnTime_eq_top h]
   · exact inducedMap_mem h
 
-/-- Where the return time to `A` is finite, the induced map is `T^[n]` at a time `n ≥ 1` at which
-the orbit is in `A` and before which it avoids `A`. -/
-theorem exists_inducedMap_eq_iterate {T : X → X} {A : Set X} {x : X}
-    (h : positiveReturnTime T A x ≠ ⊤) :
-    ∃ n, 0 < n ∧ inducedMap T A x = T^[n] x ∧ T^[n] x ∈ A ∧
-      ∀ i, 0 < i → i < n → T^[i] x ∉ A := by
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
-  have hn0 : 0 < n := Nat.pos_of_ne_zero <| by
-    rintro rfl
-    exact positiveReturnTime_ne_zero T A x (by simpa using hn.symm)
-  exact ⟨n, hn0, inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm,
-    (positiveReturnTime_eq_coe_iff hn0).1 hn.symm⟩
-
 /-- **Visits to `A` are induced iterates.** If the orbit of `x` is in `A` at time `n`, then
 `T^[n] x` is an iterate of `x` under the induced map. -/
 theorem exists_iterate_inducedMap_eq {T : X → X} {A : Set X} {n : ℕ} {x : X}

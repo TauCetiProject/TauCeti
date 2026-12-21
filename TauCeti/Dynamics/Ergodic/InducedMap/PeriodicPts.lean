@@ -29,12 +29,6 @@ namespace TauCeti
 
 variable {X : Type*} {T : X → X} {A : Set X} {x : X}
 
-/-- A periodic point of `T` in `A` returns to `A`. -/
-theorem positiveReturnTime_ne_top_of_mem_periodicPts (hx : x ∈ periodicPts T) (hxA : x ∈ A) :
-    positiveReturnTime T A x ≠ ⊤ :=
-  positiveReturnTime_ne_top_iff.2 ⟨minimalPeriod T x, minimalPeriod_pos_of_mem_periodicPts hx,
-    by rwa [(isPeriodicPt_minimalPeriod T x).eq]⟩
-
 /-- The induced map sends the periodic points of `T` in `A` to periodic points of `T` in `A`. -/
 theorem mapsTo_inducedMap_inter_periodicPts :
     MapsTo (inducedMap T A) (A ∩ periodicPts T) (A ∩ periodicPts T) := fun x hx ↦
@@ -45,8 +39,8 @@ theorem mapsTo_inducedMap_inter_periodicPts :
 in `A` is a periodic point of the induced map. -/
 theorem mem_periodicPts_inducedMap (hx : x ∈ periodicPts T) (hxA : x ∈ A) :
     x ∈ periodicPts (inducedMap T A) := by
-  obtain ⟨m, -, hm, -⟩ := exists_inducedMap_eq_iterate
-    (positiveReturnTime_ne_top_of_mem_periodicPts hx hxA)
+  set m := (positiveReturnTime T A x).toNat
+  have hm : inducedMap T A x = T^[m] x := inducedMap_def T A x
   -- Running `T` on from the first return until time `minimalPeriod T x * m` comes back to `x`.
   have hret : T^[minimalPeriod T x * m - m] (inducedMap T A x) = x := by
     rw [hm, ← iterate_add_apply,
