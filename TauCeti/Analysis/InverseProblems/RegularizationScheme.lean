@@ -40,6 +40,8 @@ parameters `a : κ` is a *regularization scheme* along a filter `l` on the param
   `α δ → l` and `δ ‖R (α δ)‖ → 0` as `δ → 0⁺` is regular.
 * `TauCeti.IsRegularizationScheme.tendsto_norm_atTop`: for complete `X`, if the range of `K` is
   not closed then every regularization scheme has `‖R a‖ → ∞` along `l`.
+* `TauCeti.continuous_generalizedInverse_of_isRegularParameterChoice`: a regular parameter choice
+  that does not use the noise level exists only when `K†` is continuous on its domain.
 * `TauCeti.isClosed_range_of_isRegularParameterChoice`: **Bakushinskii's theorem**, for complete
   `X`: a regular parameter choice that does not use the noise level exists only when the range
   of `K` is closed and `K†` is bounded.
@@ -194,6 +196,27 @@ theorem IsRegularizationScheme.tendsto_norm_atTop [CompleteSpace X]
   exact hK (isClosed_range_of_continuous_generalizedInverse
     (AddMonoidHomClass.continuous_of_bound (generalizedInverse K).toFun C hb))
 
+/-- **A noise-free regular parameter choice bounds `K†`.** If a regular parameter choice `α(yᵟ)`
+does not depend on the noise level `δ`, then `K†` is continuous on its domain. -/
+theorem continuous_generalizedInverse_of_isRegularParameterChoice (α : Y → κ)
+    (h : IsRegularParameterChoice K R (fun _ yδ ↦ α yδ)) :
+    Continuous (generalizedInverse K) := by
+  -- Exact data are noisy data at every noise level, so the choice reproduces `K†` on its domain.
+  have hexact (y : (generalizedInverse K).domain) : R (α y) y = generalizedInverse K y := by
+    refine eq_of_forall_dist_le fun ε hε ↦ ?_
+    obtain ⟨δ₀, hδ₀, hδ⟩ := h y ε hε
+    rw [dist_eq_norm]
+    exact (hδ (δ₀ / 2) (half_pos hδ₀) (half_lt_self hδ₀) y (by simpa using (half_pos hδ₀).le)).le
+  -- Data `y'` in the domain are noisy data for `y` at the noise level `‖y' - y‖`.
+  refine Metric.continuous_iff.2 fun y ε hε ↦ ?_
+  obtain ⟨δ₀, hδ₀, hδ⟩ := h y ε hε
+  refine ⟨δ₀, hδ₀, fun y' hy' ↦ ?_⟩
+  rcases eq_or_ne y' y with rfl | hne
+  · simpa using hε
+  rw [dist_eq_norm, ← hexact y']
+  rw [dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub] at hy'
+  exact hδ _ (norm_pos_iff.2 (sub_ne_zero.2 (Subtype.coe_injective.ne hne))) hy' y' le_rfl
+
 /-- **Bakushinskii's theorem.** Let `X` be complete. If a regular parameter choice `α(yᵟ)` does
 not depend on the noise level `δ`, then the range of `K` is closed and `K†` is bounded on its
 domain. -/
@@ -201,23 +224,7 @@ theorem isClosed_range_of_isRegularParameterChoice [CompleteSpace X] (α : Y →
     (h : IsRegularParameterChoice K R (fun _ yδ ↦ α yδ)) :
     IsClosed (Set.range K) ∧
       ∃ C, ∀ y : (generalizedInverse K).domain, ‖generalizedInverse K y‖ ≤ C * ‖(y : Y)‖ := by
-  -- Exact data are noisy data at every noise level, so the choice reproduces `K†` on its domain.
-  have hexact (y : (generalizedInverse K).domain) : R (α y) y = generalizedInverse K y := by
-    refine eq_of_forall_dist_le fun ε hε ↦ ?_
-    obtain ⟨δ₀, hδ₀, hδ⟩ := h y ε hε
-    rw [dist_eq_norm]
-    exact (hδ (δ₀ / 2) (half_pos hδ₀) (half_lt_self hδ₀) y (by simpa using (half_pos hδ₀).le)).le
-  -- Data `y'` in the domain are noisy data for `y` at the noise level `‖y' - y‖`, so `K†` is
-  -- continuous on its domain.
-  have hcont : Continuous (generalizedInverse K) := by
-    refine Metric.continuous_iff.2 fun y ε hε ↦ ?_
-    obtain ⟨δ₀, hδ₀, hδ⟩ := h y ε hε
-    refine ⟨δ₀, hδ₀, fun y' hy' ↦ ?_⟩
-    rcases eq_or_ne y' y with rfl | hne
-    · simpa using hε
-    rw [dist_eq_norm, ← hexact y']
-    rw [dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub] at hy'
-    exact hδ _ (norm_pos_iff.2 (sub_ne_zero.2 (Subtype.coe_injective.ne hne))) hy' y' le_rfl
+  have hcont := continuous_generalizedInverse_of_isRegularParameterChoice α h
   let B : (generalizedInverse K).domain →L[𝕜] X := ⟨(generalizedInverse K).toFun, hcont⟩
   exact ⟨isClosed_range_of_continuous_generalizedInverse hcont, ‖B‖, B.le_opNorm⟩
 
