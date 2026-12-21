@@ -296,23 +296,20 @@ theorem localHomologyMap_normalSlice_eq_inclusion
   have hdet :
       0 < ((e.normalFDerivEquiv ha hplane he hei).toContinuousLinearMap.restrictScalars ℝ).det :=
     (e.normalFDerivEquiv ha hplane he hei).toLinearEquiv.det_restrictScalars_pos
-  have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U := by
-    apply continuousOn_iff_continuous_domRestrict.mpr
-    convert g.continuous using 1
+  have hfun : U.domRestrict (fun y : N ↦ (e (a, y)).2) = ⇑g := by
     ext y
     -- The source-restricted coordinate map agrees pointwise with the original coordinate change.
     change (e (a, (y : N))).2 = (e.sourceRestrict ((i.restrictPreimage e.source) y)).2
     rw [sourceRestrict_apply]
     rfl
+  have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
+    continuousOn_iff_continuous_domRestrict.mpr (hfun ▸ g.continuous)
   have h := TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R
     hU hfU (hf.restrictScalars ℝ) (ne_of_gt hdet)
     (fun y hy h ↦ hslice y hy (h.trans hzero)) k
   simp only [sign_pos hdet, SignType.coe_one, one_zsmul] at h
-  have hg : (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g := by
-    ext y
-    change (e (a, (y : N))).2 = (e.sourceRestrict ((i.restrictPreimage e.source) y)).2
-    rw [sourceRestrict_apply]
-    rfl
+  have hg : (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g :=
+    ContinuousMap.coe_injective hfun
   -- The target point is zero; the affine comparison is the native slice inclusion.
   simp only [hzero, sub_zero, zero_add] at h
   rw [TauCeti.localHomologyMap_congr R hg] at h
