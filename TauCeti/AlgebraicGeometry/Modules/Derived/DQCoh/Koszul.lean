@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.BasicOpen
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
-public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
+import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
+import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
 public import TauCeti.RingTheory.KoszulComplex.SupportedGenerator
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
@@ -20,6 +21,9 @@ import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 On the spectrum of a commutative ring, the derived tilde of the Koszul complex of a finite
 family is a perfect object supported on the complement of the union of its basic opens.
+Its perfectness follows from `koszulDerived.isPerfect` and
+`Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj` in
+`TauCeti.AlgebraicGeometry.Modules.Perfect.Basic`.
 The object is the underlying object of the image of `koszulDerived f` under
 `(DQCoh.affineEquiv A).functor`, by `DQCoh.affineEquiv_functor_obj_obj`. It detects zero objects
 among complexes with quasi-coherent cohomology supported on that complement.
@@ -46,20 +50,13 @@ universe u w w' w''
 variable {A : CommRingCat.{u}} [HasDerivedCategory.{w} (Spec A).Modules]
   [HasDerivedCategory.{w'} (ModuleCat.{u} A)] {r : ℕ} (f : Fin r → A)
 
-/-- The Koszul object on an affine scheme is perfect. -/
-theorem isPerfect_tilde_koszulDerived :
-    Scheme.Modules.isPerfect (Spec A)
-      ((tilde.functor A).mapDerivedCategory.obj (koszulDerived f)) :=
-  Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f)
-
 /-- For the empty family, the Koszul object on the spectrum is the structure sheaf in degree
 zero. -/
 def tildeKoszulDerivedIsoSingle (f : Fin 0 → A) :
     (tilde.functor A).mapDerivedCategory.obj (koszulDerived f) ≅
       (singleFunctor (Spec A).Modules 0).obj (SheafOfModules.unit _) :=
   (tilde.functor A).mapDerivedCategory.mapIso (koszulDerived.isoSingle f) ≪≫
-    ((tilde.functor A).mapDerivedCategorySingleFunctor 0).app _ ≪≫
-    (singleFunctor (Spec A).Modules 0).mapIso tildeSelf
+    (tilde.functor A).mapDerivedUnitIso.symm
 
 section
 
@@ -104,7 +101,7 @@ theorem isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived
 /-- The unit of restriction to the union of the basic opens is invertible at an object of
 `D_QCoh(Spec A)` if and only if every map from any integer shift of the Koszul object of the
 family is zero. -/
-theorem isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero
+theorem isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero_tilde_koszulDerived
     (E : DerivedCategory (Spec A).Modules) (hE : DQCoh (Spec A) E) :
     IsIso ((⨆ i, (Spec A).basicOpen
       ((Scheme.ΓSpecIso A).inv (f i))).ι.derivedRestrictAdjunction.unit.app E) ↔
@@ -143,7 +140,8 @@ theorem isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero
     have hδ : a ≫ δ = 0 := by
       apply (forall_shift_hom_eq_zero_iff (K⟦n⟧) E (a := -1) (b := 1) (by omega)).1
       intro b
-      rw [← cancel_epi ((shiftFunctorAdd _ n (-1 : ℤ)).hom.app K), comp_zero]
+      rw [← cancel_epi ((shiftFunctorAdd' _ n (-1 : ℤ) (n - 1) (by omega)).hom.app K),
+        comp_zero]
       exact h (n - 1) _
     obtain ⟨b, rfl⟩ := Triangle.coyoneda_exact₃ _ hT a hδ
     rw [hDirect _ n b, zero_comp]
@@ -153,7 +151,7 @@ end
 omit [HasDerivedCategory (ModuleCat.{u} A)] in
 /-- The structure sheaf in degree zero detects vanishing in the derived category of
 quasi-coherent complexes on the spectrum. This is the case of an empty Koszul family. -/
-theorem isZero_iff_forall_shift_hom_eq_zero_single_unit
+theorem isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit
     (E : DerivedCategory (Spec A).Modules) (hE : DQCoh (Spec A) E) :
     IsZero E ↔ ∀ (n : ℤ)
       (a : ((singleFunctor (Spec A).Modules 0).obj
@@ -166,7 +164,7 @@ theorem isZero_iff_forall_shift_hom_eq_zero_single_unit
   have hW : W = ⊥ := iSup_of_empty _
   have : IsEmpty W.toScheme := by
     rw [hW]
-    exact ⟨fun x ↦ x.property⟩
+    exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.1 x.property⟩
   have hz : IsZero (W.ι.derivedRestrict.obj E) :=
     (isZero_iff_forall_isZero_homologyFunctor_obj _).2 fun n ↦
       Scheme.Modules.isZero_of_isEmpty _
