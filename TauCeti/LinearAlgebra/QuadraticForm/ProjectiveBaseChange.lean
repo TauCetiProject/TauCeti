@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.QuadraticForm.BaseChange
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of quadratic forms on projective modules
@@ -113,8 +114,8 @@ theorem _root_.LinearMap.BilinForm.toQuadraticMap_baseChange
     (B : LinearMap.BilinForm R M) :
     (B.baseChange A).toQuadraticMap = projectiveBaseChange A B.toQuadraticMap :=
   eq_projectiveBaseChange_iff.mpr fun m ↦ by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.BilinForm.baseChange_tmul, mul_one,
-      Algebra.smul_def, mul_one, LinearMap.BilinMap.toQuadraticMap_apply]
+    simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using
+      B.baseChange_one_tmul_one_tmul (A := A) m m
 
 /-- When two is invertible this is Mathlib's scalar extension. -/
 theorem projectiveBaseChange_eq_baseChange [Invertible (2 : R)] (Q : QuadraticForm R M) :
@@ -179,14 +180,12 @@ theorem one_tmul_mem_radical_projectiveBaseChange_iff (Q : QuadraticForm R M) (v
   have hval : Q.projectiveBaseChange A (1 ⊗ₜ v) = 0 ↔ Q v = 0 := by
     rw [projectiveBaseChange_one_tmul, map_eq_zero_iff _ hinj]
   simp only [QuadraticMap.mem_radical_iff]
-  refine and_congr hval ⟨fun h ↦ LinearMap.ext fun w ↦ ?_, fun h ↦ LinearMap.ext fun x ↦ ?_⟩
+  refine and_congr hval ⟨fun h ↦ LinearMap.ext fun w ↦ ?_,
+    fun h ↦ LinearMap.ext_one_tmul fun w ↦ ?_⟩
   · have he := DFunLike.congr_fun h (1 ⊗ₜ[R] w)
     simpa [Algebra.smul_def, map_eq_zero_iff _ hinj] using he
-  · induction x with
-    | tmul a w =>
-      have hw := DFunLike.congr_fun h w
-      simpa using congrArg (fun t : R ↦ t • a) hw
-    | add x y hx hy => simp_all
+  · rw [polarBilin_projectiveBaseChange, LinearMap.BilinForm.baseChange_one_tmul_one_tmul,
+      h, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
 
 end GroundRing
 
