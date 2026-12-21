@@ -235,8 +235,7 @@ omit [∀ U : C, IsGroupoid (F.obj (.mk (op U)))]
 include hcover in
 private lemma componentFunctor_map_injective {m n : X ⟶ Y}
     (h : (componentFunctor bF bG S x).map m = (componentFunctor bF bG S x).map n) : m = n := by
-  apply ObjectProperty.hom_ext
-  ext ⟨⟨U⟩⟩ : 2
+  refine BandedMorphism.hom_ext fun U ↦ ?_
   refine NatTrans.ext (funext fun y ↦ IsPrestack.hom_ext (hcover U y) fun T g hg ↦ ?_)
   let e := chartIso hS hg
   have hm := StrongTrans.map_app_comp_mapPullHom m.hom e.hom

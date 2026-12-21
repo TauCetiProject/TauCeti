@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Axel Delaval, Jie Xu, Shitan Xu, The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Axel Delaval, Jie Xu, Shitan Xu, The Tau Ceti contributors
 -/
 module
 
@@ -9,10 +9,16 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 public import Mathlib.Algebra.Group.Action.TransferInstance
 
 /-!
-# Transport of a torsor along an isomorphism of its underlying sheaf
+# Transport of torsor structures
 
 An isomorphism from a sheaf of sets to the underlying sheaf of a torsor endows the
-source sheaf with a torsor structure under the same group sheaf.
+source sheaf with a torsor structure under the same group sheaf. More generally, compatible
+section equivalences of the underlying sheaves and of the group sheaves transport torsors
+even between different coefficient universes.
+
+The shared constructor `ofSections` generalizes the original private `ofSections`
+in `Torsor/ULift.lean` by Axel Delaval, Jie Xu and Shitan Xu. The transport
+`ofSheafIso` specializes it to an isomorphism without universe lifting.
 -/
 
 public section
@@ -21,45 +27,68 @@ namespace CategoryTheory.Sheaf.Torsor
 
 open Opposite
 
-universe w v u
+universe w' w v u
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  {G : Sheaf J GrpCat.{w}} {P : Torsor G} {Q : Sheaf J (Type w)} (e : Q ≅ P.sheaf)
+  {G : Sheaf J GrpCat.{w}} {H : Sheaf J GrpCat.{w'}}
 
-private def sectionsEquiv (U : Cᵒᵖ) : Q.obj.obj U ≃ P.sheaf.obj.obj U :=
-  (((sheafToPresheaf J _).mapIso e).app U).toEquiv
+section Sections
 
-private lemma sectionsEquiv_naturality {U V : Cᵒᵖ} (f : U ⟶ V) (p : Q.obj.obj U) :
-    sectionsEquiv e V (Q.obj.map f p) = P.sheaf.obj.map f (sectionsEquiv e U p) :=
-  e.hom.hom.naturality_apply f p
+variable (P : Torsor H) (Q : Sheaf J (Type w))
+    (e : ∀ U : Cᵒᵖ, Q.obj.obj U ≃ P.sheaf.obj.obj U)
+    (k : ∀ U : Cᵒᵖ, G.obj.obj U ≃* H.obj.obj U)
+    (he : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (p : Q.obj.obj U),
+      e V (Q.obj.map f p) = P.sheaf.obj.map f (e U p))
+    (hk : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U),
+      k V (G.obj.map f g) = H.obj.map f (k U g))
 
-/-- Transport a torsor structure across an isomorphism of its underlying sheaf. Its body is
-exposed so that morphisms of the transported sheaf can be stated with source or target `Q`. -/
-@[expose] def ofSheafIso : Torsor G where
+/-- Transport a torsor along section equivalences of the underlying sheaves and multiplicative
+equivalences of the group sections, all compatible with restriction. The sheaf of the result
+reduces to the specified sheaf `Q`. -/
+@[expose] def ofSections : Torsor G where
   sheaf := Q
   mulAction U :=
-    let E : Q.obj.obj U ≃ P.sheaf.obj.obj U := (((sheafToPresheaf J _).mapIso e).app U).toEquiv
-    E.mulAction (G.obj.obj U)
+    letI : MulAction (G.obj.obj U) (P.sheaf.obj.obj U) :=
+      MulAction.compHom _ (k U).toMonoidHom
+    (e U).mulAction (G.obj.obj U)
   map_smul {U V} f g p := by
-    apply (sectionsEquiv e V).injective
-    simp only [Equiv.smul_def]
-    -- Express the transferred action using the section equivalences at the two site objects.
-    change sectionsEquiv e V (Q.obj.map f ((sectionsEquiv e U).symm (g • sectionsEquiv e U p))) =
-      sectionsEquiv e V ((sectionsEquiv e V).symm (G.obj.map f g •
-        sectionsEquiv e V (Q.obj.map f p)))
-    rw [sectionsEquiv_naturality, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-      sectionsEquiv_naturality, P.map_smul]
+    apply (e V).injective
+    -- Express the transported actions using the two section equivalences.
+    change e V (Q.obj.map f ((e U).symm (k U g • e U p))) =
+      e V ((e V).symm (k V (G.obj.map f g) • e V (Q.obj.map f p)))
+    rw [he, Equiv.apply_symm_apply, Equiv.apply_symm_apply, he, hk, P.map_smul]
   coversTop X := by
     refine J.superset_covering ?_ (P.coversTop X)
     rintro Y f ⟨U, ⟨g⟩⟩
-    exact ⟨⟨U.val, U.property.map (sectionsEquiv e _).symm⟩, ⟨g⟩⟩
+    exact ⟨⟨U.val, U.property.map (e _).symm⟩, ⟨g⟩⟩
   bijective U := by
-    let a := Equiv.prodCongr (Equiv.refl (G.obj.obj U)) (sectionsEquiv e U)
-    let b := Equiv.prodCongr (sectionsEquiv e U) (sectionsEquiv e U)
+    let a := Equiv.prodCongr (k U).toEquiv (e U)
+    let b := Equiv.prodCongr (e U) (e U)
     have h := b.symm.bijective.comp ((P.bijective U).comp a.bijective)
     convert h using 1
     funext x
-    exact Prod.ext rfl ((sectionsEquiv e U).symm_apply_apply x.2).symm
+    exact Prod.ext rfl ((e U).symm_apply_apply x.2).symm
+
+@[simp]
+lemma ofSections_sheaf : (ofSections P Q e k he hk).sheaf = Q :=
+  (rfl)
+
+/-- The transported action applies the original action through the section equivalences. -/
+lemma ofSections_smul (U : Cᵒᵖ) (g : G.obj.obj U)
+    (p : (ofSections P Q e k he hk).sheaf.obj.obj U) :
+    g • p = (e U).symm (k U g • e U p) :=
+  (rfl)
+
+end Sections
+
+variable {P : Torsor G} {Q : Sheaf J (Type w)} (e : Q ≅ P.sheaf)
+
+/-- Transport a torsor structure across an isomorphism of its underlying sheaf. Its body is
+exposed so that morphisms of the transported sheaf can be stated with source or target `Q`. -/
+@[expose] def ofSheafIso : Torsor G :=
+  ofSections P Q (fun U ↦ (((sheafToPresheaf J _).mapIso e).app U).toEquiv)
+    (fun _ ↦ MulEquiv.refl _) (fun f p ↦ e.hom.hom.naturality_apply f p)
+    (fun _ _ ↦ rfl)
 
 @[simp]
 lemma ofSheafIso_sheaf : (ofSheafIso e).sheaf = Q :=
@@ -72,7 +101,7 @@ lemma ofSheafIso_smul (U : Cᵒᵖ) (g : G.obj.obj U) (p : (ofSheafIso e).sheaf.
 
 /-- The given sheaf isomorphism identifies the transported torsor with the original torsor. -/
 def ofSheafIsoIso : ofSheafIso e ≅ P :=
-  isoMk e (fun U _g _p ↦ (sectionsEquiv e U).apply_symm_apply _)
+  isoMk e (fun U _g _p ↦ (((sheafToPresheaf J _).mapIso e).app U).toEquiv.apply_symm_apply _)
 
 @[simp]
 lemma ofSheafIsoIso_hom_hom : (ofSheafIsoIso e).hom.hom = e.hom :=

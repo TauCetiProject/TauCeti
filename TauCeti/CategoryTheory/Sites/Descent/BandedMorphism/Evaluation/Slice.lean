@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Evaluation.Bas
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Hom.EndpointBaseChange
 public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Sheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.ULift
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.SheafIso
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 public import Mathlib.CategoryTheory.HomCongr
 
@@ -84,8 +83,7 @@ lemma restrictModification_app {U V : C} (f : V ⟶ U) (m : over X U ⟶ over Y 
 @[simp]
 lemma restrictModification_id {U : C} (m : over X U ⟶ over Y U) :
     restrictModification (𝟙 U) m = m := by
-  apply ObjectProperty.hom_ext
-  ext ⟨⟨T⟩⟩ : 2
+  refine BandedMorphism.hom_ext fun T ↦ ?_
   rw [restrictModification_app]
   obtain ⟨T, t, rfl⟩ := Over.mk_surjective T
   let app : (T ⟶ U) → ((X.obj.app (.mk (op T))).toFunctor ⟶
@@ -97,8 +95,7 @@ lemma restrictModification_id {U : C} (m : over X U ⟶ over Y U) :
 lemma restrictModification_comp {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (m : over X U ⟶ over Y U) :
     restrictModification (g ≫ f) m = restrictModification g (restrictModification f m) := by
-  apply ObjectProperty.hom_ext
-  ext ⟨⟨T⟩⟩ : 2
+  refine BandedMorphism.hom_ext fun T ↦ ?_
   rw [restrictModification_app, restrictModification_app, restrictModification_app]
   obtain ⟨T, t, rfl⟩ := Over.mk_surjective T
   let app : (T ⟶ U) → ((X.obj.app (.mk (op T))).toFunctor ⟶
@@ -171,30 +168,29 @@ lemma modificationEvaluationEquiv_restrict {V W : C} (f : V ⟶ U) (g : W ⟶ V)
       (Y.obj.app (.mk (op W))).toFunctor ↦ n.app ((F.map (g ≫ f).op.toLoc).toFunctor.obj x))
       (congrArg app (Category.id_comp g))
   rw [modificationEvaluationEquiv_apply, modificationEvaluationEquiv_apply,
-    restrictModification_app, pullHom_eq_compIso]
-  -- Use the fixed fibre types of the two components to compare their composites.
+    restrictModification_app]
   erw [hr]
+  -- State the pullback in the fixed fibre types required by the naturality isomorphism lemma.
   change (restrictionIso (g ≫ f) X.obj x).hom ≫ mW.app _ ≫
       (restrictionIso (g ≫ f) Y.obj x).inv =
-    (G.compIso f.op g.op (g ≫ f).op op_comp.symm _).hom ≫
-      (G.map g.op.toLoc).toFunctor.map
-        ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv) ≫
-      (G.compIso f.op g.op (g ≫ f).op op_comp.symm _).inv
-  have hc (Z : HomCategory bF bG) :
-      (restrictionIso (g ≫ f) Z.obj x).hom ≫
-          (Z.obj.app (.mk (op W))).toFunctor.map c.hom =
-        (G.compIso f.op g.op (g ≫ f).op op_comp.symm _).hom ≫
-          (G.map g.op.toLoc).toFunctor.map (restrictionIso f Z.obj x).hom ≫
-          (restrictionIso g Z.obj z).hom :=
-    by simpa only [c, compIso_hom] using restrictionIso_comp_hom_comp_map_mapComp'_hom f g Z.obj x
-  rw [← cancel_mono (restrictionIso (g ≫ f) Y.obj x).hom,
-    ← cancel_mono ((Y.obj.app (.mk (op W))).toFunctor.map c.hom)]
-  simp only [Functor.map_comp, Category.assoc, Iso.inv_hom_id_assoc]
-  rw [← mW.naturality c.hom, ← Category.assoc (restrictionIso (g ≫ f) X.obj x).hom,
-    hc X, hc Y]
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, ← Functor.map_comp_assoc,
-    Iso.inv_hom_id, Functor.map_id, Category.id_comp]
-  rw [Functor.map_comp, Category.assoc, hn]
+    pullHom ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv)
+      g (g ≫ f) (g ≫ f)
+  have hp :
+      pullHom ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv)
+          g (g ≫ f) (g ≫ f) =
+        (restrictionIso (g ≫ f) X.obj x).hom ≫
+          (X.obj.app (.mk (op W))).toFunctor.map c.hom ≫
+          (restrictionIso g X.obj z).inv ≫ (G.map g.op.toLoc).toFunctor.map mV ≫
+          (restrictionIso g Y.obj z).hom ≫
+          (Y.obj.app (.mk (op W))).toFunctor.map c.inv ≫
+          (restrictionIso (g ≫ f) Y.obj x).inv := by
+    simpa only [restrictionIso_hom, restrictionIso_inv, StrongTrans.naturalityObjIso_hom,
+      StrongTrans.naturalityObjIso_inv] using
+      StrongTrans.pullHom_naturalityObjIso X.obj Y.obj f g x mV
+  rw [hp, reassoc_of% hn]
+  simp only [Iso.inv_hom_id_assoc]
+  rw [mW.naturality_assoc c.hom]
+  simp only [← Functor.map_comp_assoc, Iso.hom_inv_id, Functor.map_id, Category.id_comp]
 
 variable (X Y) in
 /-- Evaluation identifies the presheaf of modifications on the slice over `U` with the
@@ -232,11 +228,10 @@ neutralization. Its body is exposed to identify sections with modifications. -/
 @[expose] def modificationSheaf : Sheaf (J.over U) (Type (max u v u' v')) where
   obj := (Over.forget U).op ⋙ modificationPresheaf X Y
   property := (Presheaf.isSheaf_of_iso_iff (modificationPresheafIso X Y x)).2
-    ((isSheaf_iff_isSheaf_of_type (J.over U) _).2 (Presieve.isSheaf_comp_uliftFunctor (J.over U)
-      ((isSheaf_iff_isSheaf_of_type (J.over U) _).1 (G.sheafHom J
-        ((X.obj.app (.mk (op U))).toFunctor.obj x)
-        ((Y.obj.app (.mk (op U))).toFunctor.obj x)).property)))
-
+    (GrothendieckTopology.HasSheafCompose.isSheaf (J := J.over U)
+      (F := uliftFunctor.{max u v u', v'}) _
+      (G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
+        ((Y.obj.app (.mk (op U))).toFunctor.obj x)).property)
 
 variable (X Y) in
 /-- The sheaf of modifications over the slice is isomorphic to the lifted sheaf of morphisms
