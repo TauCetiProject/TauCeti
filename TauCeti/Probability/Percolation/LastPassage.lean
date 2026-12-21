@@ -14,9 +14,20 @@ import Mathlib.Algebra.BigOperators.Fin
 
 In semidiscrete last passage percolation, a path from time `x` to time `y` traverses
 finitely many lines in order, accumulating each line's increment between switching times.
-We index the lines in traversal order (the original integer levels in descending order).
-Equal switching times are allowed so that paths can skip lines or switch at the endpoints.
-The last passage value is the supremum of path weights; for continuous lines it is attained.
+For a traversal from level `k` to level `ℓ = k - n`, line `j : Fin (n + 1)` represents level
+`k - j`. The switching time `τ j` represents the time of entry into level `k - j`, denoted
+`t_(k-j)` in the references; line `j` contributes `f j (τ j.succ) - f j (τ j.castSucc)`
+with `τ` indexed by `Fin (n + 2)`. Equal switching times are allowed so that paths can skip
+lines or switch at the endpoints. The last passage value is the supremum of path weights.
+For `x ≤ y` and lines continuous on `[x, y]`, it is attained; for `y < x` it is zero by
+convention.
+
+## References
+
+* D. Dauvergne, *The 27 geodesic networks in the directed landscape*, Invent. Math. 242
+  (2025), arXiv:2302.07802v2, equation (13).
+* D. Dauvergne, J. Ortmann and B. Virág, *The directed landscape*, Acta Math. 229
+  (2022), arXiv:1812.00309v7, equation (1) and §1.
 -/
 
 public section
@@ -44,8 +55,7 @@ theorem mem_Icc_of_mem_jumpTimes {τ : Fin (n + 2) → ℝ} (hτ : τ ∈ jumpTi
 /-- Admissible times form a compact set. -/
 theorem isCompact_jumpTimes (n : ℕ) (x y : ℝ) : IsCompact (jumpTimes n x y) := by
   have hclosed : IsClosed (jumpTimes n x y) := by
-    change IsClosed ({τ : Fin (n + 2) → ℝ | τ 0 = x} ∩
-      ({τ | τ (Fin.last (n + 1)) = y} ∩ {τ | Monotone τ}))
+    rw [jumpTimes, Set.ofPred_and, Set.ofPred_and]
     exact (isClosed_eq (continuous_apply 0) continuous_const).inter
       ((isClosed_eq (continuous_apply _) continuous_const).inter isClosed_monotone)
   exact (isCompact_Icc (a := fun _ : Fin (n + 2) ↦ x) (b := fun _ ↦ y)).of_isClosed_subset
@@ -54,7 +64,7 @@ theorem isCompact_jumpTimes (n : ℕ) (x y : ℝ) : IsCompact (jumpTimes n x y) 
       fun i ↦ (mem_Icc_of_mem_jumpTimes hτ i).2⟩)
 
 /-- Switching times exist precisely when the start time does not exceed the end time. -/
-theorem jumpTimes_nonempty_iff : (jumpTimes n x y).Nonempty ↔ x ≤ y := by
+@[simp] theorem jumpTimes_nonempty_iff : (jumpTimes n x y).Nonempty ↔ x ≤ y := by
   constructor
   · rintro ⟨τ, hτ⟩
     have h := mem_Icc_of_mem_jumpTimes hτ 0
@@ -67,6 +77,10 @@ theorem jumpTimes_nonempty_iff : (jumpTimes n x y).Nonempty ↔ x ≤ y := by
     · have hi : i = 0 := le_antisymm (hj ▸ hij) (Fin.zero_le i)
       simp [hi, hj]
     · by_cases hi : i = 0 <;> simp [hi, hj, hxy]
+
+/-- The set of switching times is empty exactly when the endpoints are reversed. -/
+@[simp] theorem jumpTimes_eq_empty_iff : jumpTimes n x y = ∅ ↔ y < x := by
+  rw [← Set.not_nonempty_iff_eq_empty, jumpTimes_nonempty_iff, not_le]
 
 /-- The sum of line increments accumulated by a vector of switching times. -/
 def pathWeight (f : Fin (n + 1) → ℝ → ℝ) (τ : Fin (n + 2) → ℝ) : ℝ :=
@@ -90,6 +104,10 @@ theorem value_def (f : Fin (n + 1) → ℝ → ℝ) (x y : ℝ) :
   unfold value
   rfl
 
+/-- Reversed endpoints give the zero last passage value under the real supremum convention. -/
+theorem value_of_lt (f : Fin (n + 1) → ℝ → ℝ) (h : y < x) : value f x y = 0 := by
+  rw [value_def, jumpTimes_eq_empty_iff.mpr h, Set.image_empty, Real.sSup_empty]
+
 /-- The path weight is continuous in the switching times when the lines are continuous on
 the traversal interval. -/
 theorem continuousOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ}
@@ -103,6 +121,30 @@ theorem continuousOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ}
     ((hf i).comp (continuous_apply i.castSucc).continuousOn
       (fun _ hτ ↦ mem_Icc_of_mem_jumpTimes hτ _))
 
+/-- When the lines are continuous on the traversal interval, the path weights are bounded
+above. -/
+theorem bddAbove_image_pathWeight {f : Fin (n + 1) → ℝ → ℝ}
+    (hf : ∀ i, ContinuousOn (f i) (Icc x y)) :
+    BddAbove (pathWeight f '' jumpTimes n x y) :=
+  ((isCompact_jumpTimes n x y).image_of_continuousOn (continuousOn_pathWeight hf)).bddAbove
+
+/-- Every admissible path weight is at most the last passage value if the weights are
+bounded above. -/
+theorem pathWeight_le_value {f : Fin (n + 1) → ℝ → ℝ} {τ : Fin (n + 2) → ℝ}
+    (hτ : τ ∈ jumpTimes n x y) (hb : BddAbove (pathWeight f '' jumpTimes n x y)) :
+    pathWeight f τ ≤ value f x y := by
+  rw [value_def]
+  exact le_csSup hb ⟨τ, hτ, rfl⟩
+
+/-- An upper bound on all admissible path weights bounds the last passage value when paths
+exist. -/
+theorem value_le {f : Fin (n + 1) → ℝ → ℝ} {b : ℝ} (hxy : x ≤ y)
+    (hb : ∀ τ ∈ jumpTimes n x y, pathWeight f τ ≤ b) : value f x y ≤ b := by
+  rw [value_def]
+  exact csSup_le ((jumpTimes_nonempty_iff.mpr hxy).image _) (by
+    rintro _ ⟨τ, hτ, rfl⟩
+    exact hb τ hτ)
+
 /-- A maximizing path has weight equal to the last passage value. -/
 theorem value_eq_of_isMaxOn {f : Fin (n + 1) → ℝ → ℝ} {τ : Fin (n + 2) → ℝ}
     (hτ : τ ∈ jumpTimes n x y) (hmax : IsMaxOn (pathWeight f) (jumpTimes n x y) τ) :
@@ -112,7 +154,7 @@ theorem value_eq_of_isMaxOn {f : Fin (n + 1) → ℝ → ℝ} {τ : Fin (n + 2) 
   exact hgreat.csSup_eq
 
 /-- For continuous lines on a nonempty interval, the last passage supremum is attained. -/
-theorem exists_isMaxOn_value {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤ y)
+theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤ y)
     (hf : ∀ i, ContinuousOn (f i) (Icc x y)) :
     ∃ τ ∈ jumpTimes n x y, IsMaxOn (pathWeight f) (jumpTimes n x y) τ ∧
       value f x y = pathWeight f τ := by
@@ -131,28 +173,30 @@ theorem exists_isMaxOn_value {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤ y)
   simp only [value, show pathWeight (fun i t ↦ f i t + c i) = pathWeight f from
     funext (pathWeight_add_const f c)]
 
-/-- On a zero-length interval all paths have weight zero. -/
-@[simp] theorem value_self (f : Fin (n + 1) → ℝ → ℝ) (x : ℝ) : value f x x = 0 := by
-  have hw : ∀ τ ∈ jumpTimes n x x, pathWeight f τ = 0 := by
-    intro τ hτ
-    have ht (i : Fin (n + 2)) : τ i = x := by
-      have h := mem_Icc_of_mem_jumpTimes hτ i
-      exact le_antisymm h.2 h.1
-    simp [pathWeight, ht]
-  obtain ⟨τ, hτ⟩ := (jumpTimes_nonempty_iff (n := n)).mpr (le_refl x)
+/-- If every admissible path has the same weight, that weight is the last passage value. -/
+theorem value_eq_of_forall_pathWeight_eq {f : Fin (n + 1) → ℝ → ℝ} {a : ℝ}
+    (hxy : x ≤ y) (hw : ∀ τ ∈ jumpTimes n x y, pathWeight f τ = a) : value f x y = a := by
+  obtain ⟨τ, hτ⟩ := (jumpTimes_nonempty_iff (n := n)).mpr hxy
   rw [value_eq_of_isMaxOn hτ (isMaxOn_iff.mpr fun σ hσ ↦ by
     rw [hw σ hσ, hw τ hτ]), hw τ hτ]
+
+/-- The last passage value over a zero-length interval is zero. -/
+@[simp] theorem value_self (f : Fin (n + 1) → ℝ → ℝ) (x : ℝ) : value f x x = 0 := by
+  apply value_eq_of_forall_pathWeight_eq le_rfl
+  intro τ hτ
+  have ht (i : Fin (n + 2)) : τ i = x := by
+    have h := mem_Icc_of_mem_jumpTimes hτ i
+    exact le_antisymm h.2 h.1
+  simp [pathWeight_def, ht]
 
 /-- For one line the last passage value is its endpoint increment. -/
 theorem value_single (f : Fin 1 → ℝ → ℝ) (hxy : x ≤ y) :
     value f x y = f 0 y - f 0 x := by
-  have hw : ∀ τ ∈ jumpTimes 0 x y, pathWeight f τ = f 0 y - f 0 x := by
-    intro τ hτ
-    obtain ⟨hx, hy, _⟩ := mem_jumpTimes.mp hτ
-    simpa [pathWeight, Fin.sum_univ_one] using congrArg₂ (fun a b ↦ f 0 a - f 0 b) hy hx
-  obtain ⟨τ, hτ⟩ := (jumpTimes_nonempty_iff (n := 0)).mpr hxy
-  rw [value_eq_of_isMaxOn hτ (isMaxOn_iff.mpr fun σ hσ ↦ by
-    rw [hw σ hσ, hw τ hτ]), hw τ hτ]
+  apply value_eq_of_forall_pathWeight_eq hxy
+  intro τ hτ
+  obtain ⟨hx, hy, _⟩ := mem_jumpTimes.mp hτ
+  rw [pathWeight_def, Fin.sum_univ_one]
+  simp [← hx, ← hy]
 
 /-- A bound on the change in each line controls the change in every admissible path weight. -/
 theorem pathWeight_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ}
@@ -172,11 +216,10 @@ theorem value_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin 
     (hxy : x ≤ y) (h : ∀ i t, t ∈ Icc x y → |f i t - g i t| ≤ c i) :
     value f x y ≤ value g x y + 2 * ∑ i, c i := by
   by_cases hg : BddAbove (pathWeight g '' jumpTimes n x y)
-  · simp only [value_def]
-    refine csSup_le ((jumpTimes_nonempty_iff.mpr hxy).image _) ?_
-    rintro _ ⟨τ, hτ, rfl⟩
+  · apply value_le hxy
+    intro τ hτ
     exact (pathWeight_le_add_of_abs_sub_le hτ h).trans
-      (add_le_add_left (le_csSup hg ⟨τ, hτ, rfl⟩) _)
+      (add_le_add_left (pathWeight_le_value hτ hg) _)
   · have hf : ¬ BddAbove (pathWeight f '' jumpTimes n x y) := by
       rintro ⟨b, hb⟩
       apply hg
@@ -192,7 +235,7 @@ theorem value_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin 
 
 /-- The last passage value is stable under uniform perturbations of the lines. The error is
 at most twice the sum of the individual uniform error bounds. -/
-theorem abs_sub_value_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin (n + 1) → ℝ}
+theorem abs_value_sub_value_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin (n + 1) → ℝ}
     (hxy : x ≤ y) (h : ∀ i t, t ∈ Icc x y → |f i t - g i t| ≤ c i) :
     |value f x y - value g x y| ≤ 2 * ∑ i, c i := by
   have hfg := value_le_add_of_abs_sub_le hxy h
