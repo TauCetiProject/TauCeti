@@ -207,7 +207,8 @@ private theorem pairingSchemePointEquiv_symm_comp
       Over.homMk g.val.val g.val.property :=
   Over.OverMorphism.ext <|
     Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv_symm_apply_left_comp
-      (transitionScheme R M q s t α).hom (fun g ↦ pairingPointIdeal u v ω (Over.homMk g.val g.property))
+      (transitionScheme R M q s t α).hom
+      (fun g ↦ pairingPointIdeal u v ω (Over.homMk g.val g.property))
       (fun f _ _ h ↦ pairingPointIdeal_map f h) g
 
 /-- **The universal property.** Affine points of the pairing scheme are the families of
