@@ -136,7 +136,8 @@ theorem toExt_linearEquivOfCompat {V : Type*} [AddCommGroup V] [Module A V] (e :
   (toExt ρ).apply_symm_apply _
 
 /-- Pushforward on Ext is additive in the morphism of targets. -/
-theorem map_add (f g : Y ⟶ Y') : map ρ (n := n) (f + g) = map ρ f + map ρ g := by
+@[simp]
+protected theorem map_add (f g : Y ⟶ Y') : map ρ (n := n) (f + g) = map ρ f + map ρ g := by
   ext x
   apply (toExt ρ).injective
   simp [Ext.mk₀_add, Ext.comp_add]
@@ -166,7 +167,7 @@ theorem functor_map_hom {Y Y' : C} (f : Y ⟶ Y') : ((functor ρ n).map f).hom =
   (rfl)
 
 instance : (functor ρ n).Additive where
-  map_add {_ _ f g} := ModuleCat.hom_ext (map_add ρ f g)
+  map_add {_ _ f g} := ModuleCat.hom_ext (ExtWithSourceAction.map_add ρ f g)
 
 end Functor
 
