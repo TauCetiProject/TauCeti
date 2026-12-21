@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import TauCeti.Combinatorics.ElectricalNetwork.NashWilliams
 import TauCeti.Combinatorics.SimpleGraph.Ray
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # The Nash-Williams criterion for infinite electrical networks
@@ -88,6 +89,7 @@ private theorem exists_mem_edges_wired_of_cut [DecidableEq V] {N : ElectricalNet
     ∃ e ∈ p.edges, e ∈ cut.image (liftPair S) := by
   by_contra hno
   push Not at hno
+  -- Induct along the wired walk: every visited vertex remains reachable from `a` in `G \ cut`.
   have hloop : ∀ (w z : Option S) (q : (N.wired S).graph.Walk w z),
       z = none → (∀ e ∈ q.edges, e ∉ cut.image (liftPair S)) →
       ∀ (x : S), w = some x →
@@ -101,6 +103,7 @@ private theorem exists_mem_edges_wired_of_cut [DecidableEq V] {N : ElectricalNet
       have hne : s(some x, v₂) ∉ cut.image (liftPair S) :=
         hq _ (List.mem_cons_self ..)
       cases v₂ with
+      -- Reaching `none` yields an edge leaving `S` without crossing `cut`, contradicting `hKS`.
       | none =>
         have hpos : 0 < (N.wired S).cond (some x) none := (N.wired S).cond_pos_of_adj hstep
         obtain ⟨y, hyS, hypos⟩ := (wired_cond_some_none_pos_iff hlf S x).1 hpos
@@ -111,6 +114,7 @@ private theorem exists_mem_edges_wired_of_cut [DecidableEq V] {N : ElectricalNet
           hx.trans (SimpleGraph.Adj.reachable
             (SimpleGraph.deleteEdges_adj.2 ⟨N.graph_adj.2 ⟨hxy, hypos⟩, hnotcut⟩))
         exact hyS (hKS y hyK)
+      -- Stepping inside `S` lifts to an un-cut edge of `N`, preserving reachability from `a`.
       | some z =>
         have hstepN : N.graph.Adj x.val z.val := by
           have h := (N.wired S).graph_adj.1 hstep
@@ -130,18 +134,12 @@ private theorem exists_mem_edges_wired_of_cut [DecidableEq V] {N : ElectricalNet
 private theorem liftPair_inj [DecidableEq V] {S : Finset V} {e₁ e₂ : Sym2 V}
     (h₁ : ∀ x ∈ e₁, x ∈ S) (h₂ : ∀ x ∈ e₂, x ∈ S) (hEq : liftPair S e₁ = liftPair S e₂) :
     e₁ = e₂ := by
-  induction e₁ with | _ x₁ y₁ =>
-  induction e₂ with | _ x₂ y₂ =>
-  have hx₁ := h₁ x₁ (Sym2.mem_mk_left ..)
-  have hy₁ := h₁ y₁ (Sym2.mem_mk_right ..)
-  have hx₂ := h₂ x₂ (Sym2.mem_mk_left ..)
-  have hy₂ := h₂ y₂ (Sym2.mem_mk_right ..)
-  simp only [liftPair, Sym2.map_mk, hx₁, hy₁, hx₂, hy₂, ↓reduceDIte,
-    Sym2.eq, Sym2.rel_iff', Prod.mk.injEq,
-    Option.some.injEq, Subtype.mk.injEq] at hEq
-  rcases hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · exact Sym2.eq_swap
+  have hinj : Set.InjOn (fun x => if hx : x ∈ S then some (⟨x, hx⟩ : S) else none) (S : Set V) := by
+    intro x hx y hy h
+    have hx' : x ∈ S := hx
+    have hy' : y ∈ S := hy
+    simpa [hx', hy'] using h
+  exact hinj.sym2Map (Set.mem_sym2_iff_subset.2 h₁) (Set.mem_sym2_iff_subset.2 h₂) hEq
 
 /-- The sum of edge conductances of `cut.image (liftPair S)` in `N.wired S` equals the sum over
 `cut` in `N` when both endpoints of every pair in `cut` lie in `S`. -/
@@ -168,6 +166,7 @@ private theorem sum_inv_le_resistanceToInfty_finset {N : ElectricalNetwork V} [I
   classical
   have hKfin : ∀ k, {v | (N.graph.deleteEdges (cuts k : Set (Sym2 V))).Reachable a v}.Finite :=
     fun k => finite_reachable_deleteEdges hlf (hcut k)
+  -- Enclose every cut's finite component and endpoints inside a single finite set `S`.
   let S : Finset V :=
     insert a (F.biUnion fun k => (hKfin k).toFinset ∪ (cuts k).biUnion Sym2.toFinset)
   have haS : a ∈ S := Finset.mem_insert_self a _
@@ -178,6 +177,7 @@ private theorem sum_inv_le_resistanceToInfty_finset {N : ElectricalNetwork V} [I
   have hEnd : ∀ k ∈ F, ∀ e ∈ cuts k, ∀ x ∈ e, x ∈ S := fun k hk e he x hx =>
     Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨k, hk,
       Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨e, he, Sym2.mem_toFinset.2 hx⟩)⟩)
+  -- Push the pairwise disjoint cutsets into `N.wired S` via `liftPair S`.
   let wCuts : F → Finset (Sym2 (Option S)) := fun k => (cuts k).image (liftPair S)
   have hdisjW : Pairwise (Disjoint on wCuts) := by
     intro i j hij
@@ -191,6 +191,7 @@ private theorem sum_inv_le_resistanceToInfty_finset {N : ElectricalNetwork V} [I
     exists_mem_edges_wired_of_cut hlf (hKS k k.property) (hEnd k k.property) .rfl p
   have hsumEq : ∀ k : F, ∑ e ∈ wCuts k, (N.wired S).edgeCond e = ∑ e ∈ cuts k, N.edgeCond e :=
     fun k => sum_edgeCond_image_liftPair (hEnd k k.property)
+  -- Apply the finite Nash-Williams bound in `N.wired S` and convert to `ℝ≥0∞`.
   have hNW := (N.wired S).sum_inv_le_effResistance (N.wired_connected hlf hconn S).preconnected
     wCuts hdisjW hcutW (a := some ⟨a, haS⟩) (z := none)
   have hreal : ∑ k ∈ F, (∑ e ∈ cuts k, N.edgeCond e)⁻¹ ≤ N.wiredResistance S a := by

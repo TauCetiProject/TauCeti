@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Combinatorics.SimpleGraph.Paths
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 
 /-!
 # Infinite simple paths (rays) in locally finite graphs
@@ -34,22 +34,20 @@ namespace SimpleGraph
 
 variable {V : Type*}
 
-/-- Vertices reachable from `x` in `G` by a walk that avoids every vertex in `forbid`. -/
-private def ReachableAvoiding (G : SimpleGraph V) (forbid : Set V) (x : V) : Set V :=
-  {v | ∃ p : G.Walk x v, ∀ u ∈ p.support, u ∉ forbid}
-
 /-- One step of König's lemma: if infinitely many vertices are reachable from `x` avoiding `forbid`
 in a locally finite graph, some neighbor `y ∉ insert x forbid` has infinitely many vertices
 reachable from it avoiding `insert x forbid`. -/
 private theorem exists_adj_infinite_reachableAvoiding {G : SimpleGraph V}
     (hlf : ∀ x, {y | G.Adj x y}.Finite) {forbid : Set V} {x : V}
-    (hinf : (ReachableAvoiding G forbid x).Infinite) :
-    ∃ y, G.Adj x y ∧ y ∉ insert x forbid ∧ (ReachableAvoiding G (insert x forbid) y).Infinite := by
+    (hinf : {v | TauCeti.ReachableAvoiding G.AdjHom forbid x v}.Infinite) :
+    ∃ y, G.Adj x y ∧ y ∉ insert x forbid ∧
+      {v | TauCeti.ReachableAvoiding G.AdjHom (insert x forbid) y v}.Infinite := by
   classical
   let nbrs : Set V := {y | G.Adj x y ∧ y ∉ insert x forbid}
-  have hsub : ReachableAvoiding G forbid x \ {x} ⊆
-      ⋃ y ∈ nbrs, ReachableAvoiding G (insert x forbid) y := by
-    rintro v ⟨⟨p, hp⟩, hvx⟩
+  have hsub : {v | TauCeti.ReachableAvoiding G.AdjHom forbid x v} \ {x} ⊆
+      ⋃ y ∈ nbrs, {v | TauCeti.ReachableAvoiding G.AdjHom (insert x forbid) y v} := by
+    rintro v ⟨hv, hvx⟩
+    obtain ⟨p, hp⟩ := reachableAvoiding_adjHom_iff.1 hv
     have hvne : v ≠ x := hvx
     obtain ⟨q, hq, hqsub⟩ : ∃ q : G.Walk x v, q.IsPath ∧ ∀ u ∈ q.support, u ∈ p.support :=
       ⟨p.bypass, p.bypass_isPath, fun _ hu => p.support_bypass_subset_support hu⟩
@@ -63,7 +61,8 @@ private theorem exists_adj_infinite_reachableAvoiding {G : SimpleGraph V}
         rintro (rfl | huf)
         · exact hxnr hu
         · exact hp u (hqsub u (List.mem_cons_of_mem x hu)) huf
-      exact Set.mem_biUnion ⟨hxy, hravoid y r.start_mem_support⟩ ⟨r, hravoid⟩
+      exact Set.mem_biUnion ⟨hxy, hravoid y r.start_mem_support⟩
+        (reachableAvoiding_adjHom_iff.2 ⟨r, hravoid⟩)
   have hfin : nbrs.Finite := (hlf x).subset fun _ h => h.1
   by_contra hno
   push Not at hno
@@ -77,9 +76,11 @@ theorem exists_ray_of_infinite_reachable (G : SimpleGraph V)
     (hinf : {v | G.Reachable a v}.Infinite) :
     ∃ p : ℕ → V, p 0 = a ∧ Function.Injective p ∧ ∀ n, G.Adj (p n) (p (n + 1)) := by
   let State :=
-    {s : V × Set V // s.1 ∉ s.2 ∧ (ReachableAvoiding G s.2 s.1).Infinite}
-  have h0 : (ReachableAvoiding G ∅ a).Infinite :=
-    hinf.mono fun v hv => by obtain ⟨p⟩ := hv; exact ⟨p, fun _ _ h => h⟩
+    {s : V × Set V // s.1 ∉ s.2 ∧ {v | TauCeti.ReachableAvoiding G.AdjHom s.2 s.1 v}.Infinite}
+  have h0 : {v | TauCeti.ReachableAvoiding G.AdjHom ∅ a v}.Infinite :=
+    hinf.mono fun v hv => by
+      obtain ⟨p⟩ := hv
+      exact reachableAvoiding_adjHom_iff.2 ⟨p, fun _ _ h => h⟩
   let s0 : State := ⟨(a, ∅), Set.notMem_empty a, h0⟩
   let step : State → State := fun s =>
     let h := exists_adj_infinite_reachableAvoiding hlf s.property.2

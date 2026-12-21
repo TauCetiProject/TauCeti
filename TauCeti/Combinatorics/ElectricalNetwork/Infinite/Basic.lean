@@ -125,15 +125,10 @@ theorem wired_cond_some_none_eq_sum [DecidableEq V] {N : ElectricalNetwork V}
     (S : Finset V) (x : S) {T : Finset V}
     (hT : Function.support (N.cond x) \ (S : Set V) ⊆ (T : Set V)) :
     (N.wired S).cond (some x) none = ∑ y ∈ T with y ∉ S, N.cond x y := by
-  rw [wired_cond_some_none, finsum_mem_def]
-  have hsub : Function.support (((↑S : Set V)ᶜ).indicator (N.cond x)) ⊆
-      (T.filter fun y => y ∉ S : Finset V) := by
-    intro y hy
-    rw [Function.mem_support, Set.indicator_apply_ne_zero] at hy
-    exact Finset.mem_coe.2 (Finset.mem_filter.2 ⟨hT ⟨hy.2, hy.1⟩, hy.1⟩)
-  rw [finsum_eq_sum_of_support_subset _ hsub]
-  refine Finset.sum_congr rfl fun y hy => ?_
-  rw [Set.indicator_of_mem (Finset.mem_filter.1 hy).2]
+  rw [wired_cond_some_none]
+  exact finsum_mem_eq_sum_of_subset (N.cond x)
+    (fun y ⟨hyS, hyn⟩ => Finset.mem_coe.2 (Finset.mem_filter.2 ⟨hT ⟨hyn, hyS⟩, hyS⟩))
+    (fun y hy => (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2)
 
 /-- On a locally finite network, `(N.wired S).cond (some x) none > 0` iff `x` has a positive
 conductance to some vertex outside `S`. -/
@@ -548,18 +543,8 @@ theorem inv_resistanceToInfty {N : ElectricalNetwork V} [Infinite V] (hlf : N.Is
     · exact le_iSup_of_le S (le_iSup_of_le ha le_rfl)
     · rw [N.wiredResistance_of_notMem ha, ENNReal.ofReal_zero]
       exact zero_le
-  have hinv_iSup : (N.resistanceToInfty a)⁻¹ =
-      ⨅ (S : Finset V) (_ : a ∈ S), (ENNReal.ofReal (N.wiredResistance S a))⁻¹ := by
-    rw [hR]
-    refine le_antisymm
-      (le_iInf fun S => le_iInf fun ha =>
-        ENNReal.inv_le_inv.2 (le_iSup_of_le S (le_iSup_of_le ha le_rfl))) ?_
-    rw [← inv_inv (⨅ (S : Finset V) (_ : a ∈ S), (ENNReal.ofReal (N.wiredResistance S a))⁻¹),
-      ENNReal.inv_le_inv]
-    refine iSup_le fun S => iSup_le fun ha => ?_
-    rw [← inv_inv (ENNReal.ofReal (N.wiredResistance S a)), ENNReal.inv_le_inv]
-    exact iInf_le_of_le S (iInf_le_of_le ha le_rfl)
-  rw [hinv_iSup]
+  rw [hR]
+  simp_rw [ENNReal.inv_iSup]
   refine le_antisymm ?_ ?_
   · refine le_iInf fun f => le_iInf fun hfa => le_iInf fun hfin => ?_
     set S := insert a hfin.toFinset

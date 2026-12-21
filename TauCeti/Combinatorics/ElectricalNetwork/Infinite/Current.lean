@@ -95,6 +95,7 @@ theorem flowEnergyToInfty_neg (θ : V → V → ℝ) :
 theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V → ℝ}
     (hs : ∀ x y, N.cond x y = 0 → θ x y = 0) :
     N.flowEnergyToInfty θ = 0 ↔ θ = 0 := by
+  -- Take the supremum over all finite sets `F : Finset (V × V)` to bound `flowEnergyToInfty`.
   rw [flowEnergyToInfty_def, ENNReal.div_eq_zero_iff]
   simp only [ENNReal.ofNat_ne_top, or_false, tsum_eq_zero_iff, ENNReal.ofReal_eq_zero]
   constructor
@@ -186,17 +187,11 @@ private theorem wiredFlow_some_none_eq_sum [DecidableEq V] {N : ElectricalNetwor
     (S : Finset V) (x : S) :
     wiredFlow S θ (some x) none =
       ∑ y ∈ (N.isLocallyFinite_def.1 hlf x).toFinset with y ∉ S, θ x y := by
-  simp only [wiredFlow, finsum_mem_def]
-  have hsub : Function.support (((↑S : Set V)ᶜ).indicator (θ x)) ⊆
-      ((N.isLocallyFinite_def.1 hlf x).toFinset.filter fun y => y ∉ S : Finset V) := by
-    intro y hy
-    rw [Function.mem_support, Set.indicator_apply_ne_zero] at hy
-    have hc : N.cond x y ≠ 0 := fun h0 => hy.2 (hθ.support x y h0)
-    exact Finset.mem_coe.2
-      (Finset.mem_filter.2 ⟨(N.isLocallyFinite_def.1 hlf x).mem_toFinset.2 hc, hy.1⟩)
-  rw [finsum_eq_sum_of_support_subset _ hsub]
-  refine Finset.sum_congr rfl fun y hy => ?_
-  rw [Set.indicator_of_mem (Finset.mem_filter.1 hy).2]
+  simp only [wiredFlow]
+  exact finsum_mem_eq_sum_of_subset (θ x)
+    (fun y ⟨hyS, hyn⟩ => Finset.mem_coe.2 (Finset.mem_filter.2
+      ⟨(N.isLocallyFinite_def.1 hlf x).mem_toFinset.2 fun h0 => hyn (hθ.support x y h0), hyS⟩))
+    (fun y hy => (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2)
 
 /-- Restricting a unit flow from `a` to infinity to `N.wired S` (with `a ∈ S`) yields a finite
 unit flow from `some ⟨a, ha⟩` to `none`. -/
@@ -205,6 +200,7 @@ private theorem isUnitFlow_wiredFlow {N : ElectricalNetwork V}
     {S : Finset V} (ha : a ∈ S) :
     (N.wired S).IsUnitFlow (some ⟨a, ha⟩) none (wiredFlow S θ) := by
   classical
+  -- At every `x ∈ S`, the wired divergence matches the infinite divergence of `θ`.
   have hnode : ∀ x : S, ∑ v : Option S, wiredFlow S θ (some x) v = ∑ᶠ y, θ x y := by
     intro x
     set T := S ∪ (N.isLocallyFinite_def.1 hlf x).toFinset
@@ -219,6 +215,7 @@ private theorem isUnitFlow_wiredFlow {N : ElectricalNetwork V}
       ext y; simp only [T, Finset.mem_filter, Finset.mem_union]; tauto
     · refine Finset.sum_congr ?_ fun _ _ => rfl
       ext y; simp only [T, Finset.mem_filter, Finset.mem_union]; tauto
+  -- Verify antisymmetry, support, interior conservation, and unit strength at `some ⟨a, ha⟩`.
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro (_ | x) (_ | y)
     · simp [wiredFlow]
@@ -275,16 +272,6 @@ private theorem wiredFlow_boundary_le [DecidableEq V] {N : ElectricalNetwork V}
     _ ≤ ∑' y : V, if y ∉ S then ENNReal.ofReal (θ x y ^ 2 / N.cond x y) else 0 :=
         sum_le_tsum T
 
-/-- Splitting an `ℝ≥0∞` `tsum` over `V` into a finite sum over `S` and the complement `tsum`. -/
-private theorem tsum_eq_sum_add_tsum_notMem [DecidableEq V] (S : Finset V) (F : V → ℝ≥0∞) :
-    ∑' x : V, F x = (∑ x ∈ S, F x) + ∑' x : V, if x ∉ S then F x else 0 := by
-  have hite : F = fun x => (if x ∈ S then F x else 0) + (if x ∉ S then F x else 0) := by
-    ext x; by_cases hx : x ∈ S <;> simp [hx]
-  conv_lhs => rw [hite]
-  rw [tsum_add, tsum_eq_sum (s := S) (fun x hx => by simp [hx])]
-  congr 1
-  exact Finset.sum_congr rfl fun x hx => by simp [hx]
-
 /-- The `none`-row contribution to the wired flow energy is bounded by the `x ∉ S` contribution to
 the infinite flow energy. -/
 private theorem wiredFlow_none_row_le [DecidableEq V] {N : ElectricalNetwork V}
@@ -335,11 +322,17 @@ private theorem flowEnergy_wiredFlow_le {N : ElectricalNetwork V}
     refine Finset.sum_le_sum fun x _ => ?_
     rw [ENNReal.ofReal_sum_of_nonneg fun v _ =>
         div_nonneg (sq_nonneg _) ((N.wired S).nonneg _ v),
-      Fintype.sum_option, add_comm, tsum_eq_sum_add_tsum_notMem S, ← Finset.sum_coe_sort S]
-    simp only [wiredFlow, wired_cond_some_some]
+      Fintype.sum_option, add_comm, ← sum_add_tsum_compl S,
+      _root_.tsum_subtype (↑S : Set V)ᶜ (fun y => ENNReal.ofReal (θ x y ^ 2 / N.cond x y)),
+      ← Finset.sum_coe_sort S]
+    simp only [wiredFlow, wired_cond_some_some, Set.indicator_apply, Set.mem_compl_iff,
+      Finset.mem_coe]
     exact add_le_add le_rfl (wiredFlow_boundary_le hlf hθ S x)
-  exact (add_le_add hmem (wiredFlow_none_row_le hlf hθ S)).trans_eq
-    (tsum_eq_sum_add_tsum_notMem S _).symm
+  refine (add_le_add hmem (wiredFlow_none_row_le hlf hθ S)).trans_eq ?_
+  rw [← sum_add_tsum_compl S (fun x => ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y)),
+    _root_.tsum_subtype (↑S : Set V)ᶜ
+      (fun x => ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y))]
+  simp only [Set.indicator_apply, Set.mem_compl_iff, Finset.mem_coe]
 
 /-- **Thomson's bound at infinity**: on a locally finite network, every unit flow from `a` to
 infinity has energy at least `N.resistanceToInfty a`, in `[0, ∞]`. Neither connectivity, nor an
@@ -435,6 +428,7 @@ theorem wiredVoltage_mono {N : ElectricalNetwork V} [Infinite V] (hlf : N.IsLoca
   classical
   by_cases ha : a ∈ S; swap; · simp [ha, N.wiredVoltage_nonneg]
   by_cases hx : x ∈ S; swap; · simp [hx, N.wiredVoltage_nonneg]
+  -- Enlarge `S` by its 1-neighborhood `W` so every vertex of `S` sees all its neighbors in `W`.
   set W : Finset V := S ∪ S.biUnion fun s => (N.isLocallyFinite_def.1 hlf s).toFinset
   have hSW : S ⊆ W := Finset.subset_union_left
   have hNW : ∀ s ∈ S, (N.isLocallyFinite_def.1 hlf s).toFinset ⊆ W := fun s hs =>
@@ -447,6 +441,7 @@ theorem wiredVoltage_mono {N : ElectricalNetwork V} [Infinite V] (hlf : N.IsLoca
     let ⟨y, hy⟩ := Infinite.exists_notMem_finset S
     let ⟨p⟩ := hconn.preconnected x y
     reachable_boundary_induced hlf hSW hNW p hx hy
+  -- Both wired voltages have the same Laplacian on `S`, so their difference `f` is harmonic on `S`.
   have hharm : ∀ w : W, w ∉ B → NW.HarmonicAt f w := by
     intro w hwB
     have hwS : w.val ∈ S := Classical.not_not.1 hwB
@@ -471,6 +466,7 @@ theorem wiredVoltage_mono {N : ElectricalNetwork V} [Infinite V] (hlf : N.IsLoca
       rw [← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun z _ => by simp only [NW, inducedNetwork, f]; ring
     rw [hsub, hsumT, hsumS, sub_self]
+  -- By the discrete maximum principle, `f x` is bounded by its nonpositive values on `B = W \ S`.
   obtain ⟨b, hbB, _, hle⟩ := NW.exists_mem_le_of_harmonicAt ⟨x, hSW hx⟩ hB fun w _ => hharm w
   have hfb : f b ≤ 0 := by
     simp only [f, N.wiredVoltage_of_notMem hbB, zero_sub, neg_nonpos]
@@ -544,6 +540,7 @@ private theorem isUnitFlowToInfty_limitCurrent {N : ElectricalNetwork V} [Infini
   set v : V → ℝ := fun x => ⨆ F : Finset V, N.wiredVoltage F a x
   obtain ⟨hSmono, hScover⟩ := graphBall_mono_and_cover hlf hconn a
   set S := graphBall hlf a
+  -- Pass the finite wired Laplacian identity to the exhaustion limit to get the node divergence.
   have hnode : ∀ x : V, ∑ᶠ y, N.cond x y * (v x - v y) = if x = a then 1 else 0 := by
     intro x
     set F := (N.isLocallyFinite_def.1 hlf x).toFinset
@@ -560,6 +557,7 @@ private theorem isUnitFlowToInfty_limitCurrent {N : ElectricalNetwork V} [Infini
     have hN0 : insert a (insert x F) ⊆ S N0 := fun y hy =>
       hSmono (Finset.le_sup (f := fun y => Classical.choose (hScover y)) hy)
         (Classical.choose_spec (hScover y))
+    -- Once `S n` covers `{a, x} ∪ F`, the finite wired voltage sum equals `if x = a then 1 else 0`.
     have hev : ∀ n ≥ N0, ∑ y ∈ F,
           N.cond x y * (N.wiredVoltage (S n) a x - N.wiredVoltage (S n) a y) =
         if x = a then 1 else 0 := by
@@ -600,6 +598,7 @@ private theorem flowEnergyToInfty_limitCurrent_le {N : ElectricalNetwork V} [Inf
     rcases (N.nonneg x y).eq_or_lt with hc | hc
     · simp [← hc]
     · field_simp [hc.ne']
+  -- Bound every finite partial sum of the limiting current's energy by `2 * resistanceToInfty a`.
   have hfin_le : ∀ F : Finset (V × V),
       ∑ p ∈ F, ENNReal.ofReal (i p.1 p.2 ^ 2 / N.cond p.1 p.2) ≤ 2 * N.resistanceToInfty a := by
     intro F
