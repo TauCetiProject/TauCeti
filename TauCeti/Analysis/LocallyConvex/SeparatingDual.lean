@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -36,7 +37,8 @@ also negates (`SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive`).
 
 A basis `B` of the continuous dual whose covectors are dual to vectors `vᵢ` expands every covector
 `y` as `∑ⱼ y(vⱼ) Bⱼ` (`Module.Basis.sum_apply_smul_self_eq_of_dual`) and, when the dual separates
-points, every vector `ξ` as `∑ᵢ Bᵢ(ξ) vᵢ` (`Module.Basis.sum_apply_smul_eq_of_dual`).
+points, every vector `ξ` as `∑ᵢ Bᵢ(ξ) vᵢ` (`Module.Basis.sum_apply_smul_eq_of_dual`), so that the
+`vᵢ` and the `Bᵢ` are dual bases (`Module.Basis.dualBases_of_dual`).
 
 For two distinct lines in a subspace, an ambient continuous functional vanishes on the first
 but not the second (`Projectivization.exists_strongDual_apply_eq_zero_and_apply_ne_zero`).
@@ -116,16 +118,23 @@ namespace Module.Basis
 variable {R E ι : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   [AddCommGroup E] [TopologicalSpace E] [Module R E] [Fintype ι] [DecidableEq ι]
 
+omit [Fintype ι] in
+/-- **Coordinates in a basis of the continuous dual.** If the covectors of a basis `B` of the
+continuous dual are dual to the vectors `vᵢ`, then the coordinates of a covector `y` in `B` are its
+values `y(vⱼ)`. -/
+theorem repr_apply_of_dual [Finite ι] (B : Basis ι R (StrongDual R E)) {v : ι → E}
+    (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) (y : StrongDual R E) (j : ι) :
+    B.repr y j = y (v j) := by
+  have := Fintype.ofFinite ι
+  conv_rhs => rw [← B.sum_repr y]
+  simp [-Module.Basis.sum_repr, hB]
+
 /-- **A basis of the continuous dual expands covectors.** If the covectors of a basis `B` of the
 continuous dual are dual to the vectors `vᵢ`, then `∑ⱼ y(vⱼ) Bⱼ = y`. -/
 theorem sum_apply_smul_self_eq_of_dual (B : Basis ι R (StrongDual R E)) {v : ι → E}
     (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) (y : StrongDual R E) :
     ∑ j, y (v j) • B j = y := by
-  -- The values of a covector on the `vⱼ` are its coordinates in `B`.
-  have hcoord (j : ι) : y (v j) = B.repr y j := by
-    conv_lhs => rw [← B.sum_repr y]
-    simp [-Module.Basis.sum_repr, hB]
-  simp only [hcoord, B.sum_repr]
+  simp only [← B.repr_apply_of_dual hB, B.sum_repr]
 
 /-- **A basis of the continuous dual expands vectors.** If continuous functionals separate points
 and the covectors of a basis `B` of the continuous dual are dual to the vectors `vᵢ`, then
@@ -140,6 +149,22 @@ theorem sum_apply_smul_eq_of_dual [SeparatingDual R E] (B : Basis ι R (StrongDu
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul] at hy
   simp [map_sum, mul_comm, hy]
+
+omit [Fintype ι] in
+/-- **Dual bases from a basis of the continuous dual.** If continuous functionals separate points
+and the covectors of a basis `B` of the continuous dual are dual to the vectors `vᵢ`, then the `vᵢ`
+and the `Bᵢ` are dual bases; in particular the `vᵢ` form a basis of `E`
+(`Module.DualBases.basis`), with coordinate functionals the `Bᵢ`. -/
+theorem dualBases_of_dual [Finite ι] [SeparatingDual R E] (B : Basis ι R (StrongDual R E))
+    {v : ι → E} (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) :
+    Module.DualBases v fun i ↦ (B i : Module.Dual R E) where
+  eval_same i := by simp [hB]
+  eval_of_ne i j hij := by simp [hB, hij.symm]
+  total {ξ ξ'} h := by
+    have := Fintype.ofFinite ι
+    rw [← B.sum_apply_smul_eq_of_dual hB ξ, ← B.sum_apply_smul_eq_of_dual hB ξ']
+    simp only [ContinuousLinearMap.coe_coe] at h
+    simp only [h]
 
 end Module.Basis
 

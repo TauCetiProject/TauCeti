@@ -18,7 +18,7 @@ import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Vec
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Determinant inequalities for positive-semidefinite matrices

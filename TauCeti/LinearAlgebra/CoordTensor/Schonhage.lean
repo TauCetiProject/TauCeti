@@ -97,12 +97,9 @@ private def outputCoord (p : Fin k × Fin n ⊕ Fin m) := p.map id (fun _ => (0 
 
 private theorem tensorRank_mmRect_add_mmRect_le [CommSemiring F] (k n m : ℕ) :
     (mmRect F k 1 n + mmRect F 1 m 1).tensorRank ≤ k * n + m := by
-  have outer := hasBorderDecomposition_zero_iff.mpr (tensorRank_le_iff.mp
-    (tensorRank_mmRect_le F k 1 n))
-  have scalar := hasBorderDecomposition_zero_iff.mpr (tensorRank_le_iff.mp
-    (tensorRank_mmRect_le F 1 m 1))
+  refine (tensorRank_add_le _ _).trans ?_
   simpa only [mul_one, one_mul] using
-    tensorRank_le_iff.mpr (hasBorderDecomposition_zero_iff.mp (outer.add scalar))
+    add_le_add (tensorRank_mmRect_le F k 1 n) (tensorRank_mmRect_le F 1 m 1)
 
 -- If 1 has an additive inverse, pass to a residue field. Otherwise expand the
 -- product of all unit entries and choose a summand with no additive inverse.

@@ -30,10 +30,13 @@ semicontinuous, with values in `[-∞, ∞)` and the sub-mean-value inequality o
   compact subset of `U`, then either `u k → -∞` uniformly on each compact subset of `U`, or some
   subsequence, each term finite almost everywhere on `U`, converges in `L¹_loc(U)` to a
   subharmonic function `v` as above.
+* `TauCeti.ESubharmonicOn.eqOn_zero_of_tendsto_setLIntegral_enorm`: if a sequence tends to `0` in
+  `L¹_loc(U)` and also to a subharmonic function `v` finite almost everywhere on `U`, then `v = 0`
+  at every point of `U`.
 
-The `limsup` inequality can be strict, even on a dense set, and the passage to a subsequence
-cannot be avoided: for the constants `0, -1, 0, -2, …` neither alternative holds for the whole
-sequence (`TauCeti.Examples.HartogsConstants`).
+The `limsup` inequality can be strict, even on a dense set (`TauCeti.Examples.DenseLogPoles`),
+and the passage to a subsequence cannot be avoided: for the constants `0, -1, 0, -2, …` neither
+alternative holds for the whole sequence (`TauCeti.Examples.HartogsConstants`).
 
 The proof assembles results stated elsewhere, mostly in the sign of superharmonic functions. The
 dichotomy is `TauCeti.forall_eventually_lt_or_exists_strictMono_setLIntegral_eNorm_toReal_le`,
@@ -173,5 +176,53 @@ theorem forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegra
   filter_upwards [(ae_restrict_iff' hU.measurableSet).1 ((hs (φ (φ' j))).ae_ne_top hU)]
     with x hx hxU
   simpa [EReal.neg_eq_top_iff] using hx hxU
+
+/-- **A Hartogs limit of a sequence tending to `0` is `0`.** Let the real parts of `w j` tend to
+`0` in `L¹_loc(U)` on an open set `U`. If they also converge in `L¹_loc(U)` to the real part of a
+subharmonic function `v` finite almost everywhere on `U`, as in Hartogs' lemma
+(`TauCeti.forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub`),
+then `v = 0` at every point of `U`. The real part of `v` vanishes almost everywhere
+(`MeasureTheory.tendstoInMeasure_ae_unique`), and a subharmonic function equal to `0` almost
+everywhere is `0` (`TauCeti.ESubharmonicOn.eqOn_sub_of_ae_eq`). -/
+theorem ESubharmonicOn.eqOn_zero_of_tendsto_setLIntegral_enorm {v : E → EReal}
+    (hv : ESubharmonicOn v U) (hU : IsOpen U) (hvbot : ∀ᵐ x, x ∈ U → v x ≠ ⊥)
+    {w : ℕ → E → EReal}
+    (hw : ∀ j, AEStronglyMeasurable (fun x ↦ (w j x).toReal) (volume.restrict U))
+    (hw0 : ∀ K ⊆ U, IsCompact K → Tendsto (fun j ↦ ∫⁻ x in K, ‖(w j x).toReal‖ₑ) atTop (𝓝 0))
+    (hlim : ∀ K ⊆ U, IsCompact K →
+      Tendsto (fun j ↦ ∫⁻ x in K, ‖(w j x).toReal - (v x).toReal‖ₑ) atTop (𝓝 0)) :
+    EqOn v 0 U := by
+  intro x hx
+  obtain ⟨r, hr, hxr⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx)
+  have hB : ball x r ⊆ U := ball_subset_closedBall.trans hxr
+  -- On a closed ball about `x` in `U`, the real part of `v` vanishes almost everywhere: the real
+  -- parts of the `w j` tend in measure both to it and to `0`.
+  have hwm (j : ℕ) : AEStronglyMeasurable (fun y ↦ (w j y).toReal)
+      (volume.restrict (closedBall x r)) :=
+    (hw j).mono_measure (Measure.restrict_mono hxr le_rfl)
+  have hvm : AEStronglyMeasurable (fun y ↦ (v y).toReal) (volume.restrict (closedBall x r)) :=
+    ((hv.locallyIntegrableOn hU).integrableOn_compact_subset hxr
+      (isCompact_closedBall x r)).aestronglyMeasurable
+  have hK : (fun y ↦ (v y).toReal) =ᵐ[volume.restrict (closedBall x r)] 0 := by
+    refine tendstoInMeasure_ae_unique (f := fun j y ↦ (w j y).toReal) (u := atTop)
+      (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero ?_)
+      (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero ?_)
+    · simp_rw [eLpNorm_one_eq_lintegral_eNorm ((hwm _).sub hvm), Pi.sub_apply]
+      exact hlim _ hxr (isCompact_closedBall x r)
+    · simp_rw [sub_zero, eLpNorm_one_eq_lintegral_eNorm (hwm _)]
+      exact hw0 _ hxr (isCompact_closedBall x r)
+  -- So `v = 0 - 0` almost everywhere on `ball x r`, hence everywhere there.
+  have hae : ∀ᵐ z, z ∈ ball x r → v z = ((0 : ℝ) : EReal) - ((0 : ℝ) : EReal) := by
+    rw [← ae_restrict_iff' measurableSet_ball]
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset ball_subset_closedBall hK,
+      ae_restrict_of_ae_restrict_of_subset hB ((ae_restrict_iff' hU.measurableSet).2 hvbot),
+      ae_restrict_mem measurableSet_ball] with z hz hzbot hzB
+    rcases EReal.toReal_eq_zero_iff.1 hz with h | h | h
+    · simp [h]
+    · exact absurd h (hv.ne_top z (hB hzB))
+    · exact absurd h hzbot
+  simpa using (hv.mono hB).eqOn_sub_of_ae_eq isOpen_ball
+    (InnerProductSpace.harmonicOnNhd_const (0 : ℝ)) (isSuperharmonicOn_const 0) hae
+    (mem_ball_self hr)
 
 end TauCeti

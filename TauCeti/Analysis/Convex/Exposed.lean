@@ -227,17 +227,20 @@ theorem eq_of_subset_of_finrank_add_one {G : Set V} (hF : IsExposed 𝕜 P F)
 
 end AffineDimension
 
-section Facet
+section IntrinsicInterior
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
-  [ContinuousSMul ℝ V] {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+  [OrderTopology 𝕜] [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V]
+  [ContinuousSMul 𝕜 V] {P F : Set V}
 
 /-- If a supporting affine functional vanishes at a relative interior point of an exposed
 facet and is nonconstant along the ambient set, its zero level cuts out that facet. -/
-theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed ℝ P F) {g : V →ᵃ[ℝ] ℝ}
-    (hd : Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ P))
-    {p : V} (hp : p ∈ intrinsicInterior ℝ F) (hp₀ : g p = 0) (hg : ∀ x ∈ P, g x ≤ 0)
-    (hne : ¬ vectorSpan ℝ P ≤ g.linear.ker) : F = {x ∈ P | g x = 0} := by
+theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed 𝕜 P F) {g : V →ᵃ[𝕜] 𝕜}
+    (hd : Module.finrank 𝕜 (vectorSpan 𝕜 F) + 1 = Module.finrank 𝕜 (vectorSpan 𝕜 P))
+    {p : V} (hp : p ∈ intrinsicInterior 𝕜 F) (hp₀ : g p = 0) (hg : ∀ x ∈ P, g x ≤ 0)
+    (hne : ¬ vectorSpan 𝕜 P ≤ g.linear.ker) : F = {x ∈ P | g x = 0} := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 P) :=
+    FiniteDimensional.of_finrank_pos (by omega)
   let G := {x ∈ P | g x = 0}
   have hsub : F ⊆ G := by
     intro x hx
@@ -245,38 +248,31 @@ theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed ℝ P F) {g : V →�
       (fun y hy => by simpa using hg y (hF.subset hy)) hp (by simp [hp₀]) hx
     exact ⟨hF.subset hx, by simpa using hz⟩
   have hGP : G ⊆ P := fun _ hx => hx.1
-  have hFG : IsExposed ℝ G F := by
+  have hFG : IsExposed 𝕜 G F := by
     simpa only [Set.inter_eq_left.mpr hsub] using hF.inter_of_subset hGP
-  have hker : vectorSpan ℝ G ≤ g.linear.ker := by
+  have hker : vectorSpan 𝕜 G ≤ g.linear.ker := by
     intro v hv
     apply LinearMap.mem_ker.mpr
-    simpa using (AffineMap.linear_eqOn_vectorSpan (g := AffineMap.const ℝ V 0)
+    simpa using (AffineMap.linear_eqOn_vectorSpan (g := AffineMap.const 𝕜 V 0)
       (s := G) (fun _ hx => hx.2)) hv
-  have hspan := vectorSpan_mono ℝ hGP
-  have hlt : vectorSpan ℝ G < vectorSpan ℝ P :=
+  have hspan := vectorSpan_mono 𝕜 hGP
+  have hlt : vectorSpan 𝕜 G < vectorSpan 𝕜 P :=
     lt_of_le_of_ne hspan fun he => hne (he ▸ hker)
-  have : FiniteDimensional ℝ (vectorSpan ℝ G) :=
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
     Submodule.finiteDimensional_of_le hspan
   have hle := Submodule.finrank_lt_finrank_of_lt hlt
-  have hge := Submodule.finrank_mono (vectorSpan_mono ℝ hsub)
+  have hge := Submodule.finrank_mono (vectorSpan_mono 𝕜 hsub)
   exact hFG.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)
-
-end Facet
-
-section IntrinsicInterior
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
-  [ContinuousSMul ℝ V] {P F : Set V}
 
 /-- An exposed subset meeting the intrinsic interior of its ambient set is the whole set.
 Neither convexity nor finite dimensionality is required. -/
-theorem eq_of_mem_intrinsicInterior (hF : IsExposed ℝ P F) {x : V} (hxF : x ∈ F)
-    (hx : x ∈ intrinsicInterior ℝ P) : F = P := by
+theorem eq_of_mem_intrinsicInterior (hF : IsExposed 𝕜 P F) {x : V} (hxF : x ∈ F)
+    (hx : x ∈ intrinsicInterior 𝕜 P) : F = P := by
   exact hF.isExtreme.eq_of_mem_intrinsicInterior hxF hx
 
 /-- Every proper exposed subset lies in the relative frontier of its ambient set. -/
-theorem subset_intrinsicFrontier (hF : IsExposed ℝ P F) (hne : F ≠ P) :
-    F ⊆ intrinsicFrontier ℝ P := by
+theorem subset_intrinsicFrontier (hF : IsExposed 𝕜 P F) (hne : F ≠ P) :
+    F ⊆ intrinsicFrontier 𝕜 P := by
   exact hF.isExtreme.subset_intrinsicFrontier hne
 
 end IntrinsicInterior

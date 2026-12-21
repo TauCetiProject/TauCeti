@@ -23,6 +23,7 @@ import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
+
 /-!
 # Where a modification is an isomorphism
 
@@ -64,6 +65,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal, locally Noetherian, integral scheme
   of dimension at most two, its centre consists of closed points; when the target is Noetherian,
   it is finite.
+* `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
+  each centre point of a normal surface has dimension two.
 
 ## References
 
@@ -217,3 +220,20 @@ theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.ce
 end Normal
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+attribute [local instance] specializationOrder
+
+/-- The local ring at a centre point of a modification of a normal surface has dimension two. -/
+lemma Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre {X Y : Scheme.{u}} [IsReduced X]
+    [IsIntegral Y] [IsLocallyNoetherian Y] [IsNormalScheme Y]
+    (hY : topologicalKrullDim Y ≤ 2) (f : X ⟶ Y) [IsModification f] {y : Y} (hy : y ∈ f.centre) :
+    ringKrullDim (Y.presheaf.stalk y) = 2 := by
+  rw [ringKrullDim_stalk_eq_coheight]
+  have h2 : coheight y = 2 := le_antisymm
+    (WithBot.coe_le_coe.mp ((TauCeti.coheight_le_topologicalKrullDim y).trans hY))
+    (f.two_le_coheight_of_mem_centre hy)
+  rw [h2, WithBot.coe_ofNat]
+
+end AlgebraicGeometry

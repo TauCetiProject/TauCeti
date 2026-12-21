@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
@@ -121,18 +120,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-! ### Gluing the local formula over the levels -/
-
-omit [FiniteDimensional ℝ E] in
-/-- Vectors `Rᵢ` dual to a basis `B` of `𝔤*`, scaled by `2π`, span `𝔤`. -/
-private theorem span_range_two_pi_smul_eq_top (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0) :
-    Submodule.span ℝ (range fun i ↦ (2 * Real.pi) • R i) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun ξ ↦ ?_
-  rw [← B.sum_apply_smul_eq_of_dual hRB ξ]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  have := Submodule.smul_mem _ (B i ξ * (2 * Real.pi)⁻¹)
-    (Submodule.subset_span (R := ℝ) (mem_range_self (f := fun i ↦ (2 * Real.pi) • R i) i))
-  rwa [smul_smul, inv_mul_cancel_right₀ Real.two_pi_pos.ne'] at this
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [T2Space G]
   [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E''] in
@@ -413,8 +400,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
       funext fun a ↦ indicator_liouvilleMeasure_univ_eq_zero (J := J) hrange hπsurj hne _
     rw [hne, Measure.restrict_empty, Measure.map_zero, h0, withDensity_zero, Measure.map_zero,
       smul_zero]
-  have : CompactSpace G := compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp
-    (span_range_two_pi_smul_eq_top B hRB) hper
+  have : CompactSpace G :=
+    compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   have hdim : finrank ℝ E' = 2 * (r + finrank ℝ E) := by

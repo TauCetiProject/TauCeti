@@ -75,4 +75,19 @@ theorem repr_wedgeLeft_pullback {n : ℕ} (ω : Forms A R n) (k : ι)
         repr_pullback_exteriorPower b, Units.smul_def, zsmul_eq_mul]
   · rfl
 
+/-- When `Ω[R⁄A]` is free and `R → T` is formally étale and injective, regular forms embed
+injectively into `Forms A T n`. -/
+theorem pullbackTowerLinear_injective [Module.Free R Ω[R⁄A]]
+    (hinj : Function.Injective (algebraMap R T)) (n : ℕ) :
+    Function.Injective (pullbackTowerLinear A R T n) := by
+  let b := Module.Free.chooseBasis R Ω[R⁄A]
+  let _ : LinearOrder (Module.Free.ChooseBasisIndex R Ω[R⁄A]) :=
+    IsWellOrder.linearOrder WellOrderingRel
+  intro ω₁ ω₂ h
+  apply (b.exteriorPower n).repr.injective
+  ext I
+  apply hinj
+  rw [← repr_pullback_exteriorPower b ω₁ I, ← repr_pullback_exteriorPower b ω₂ I,
+    ← pullbackTowerLinear_apply ω₁, ← pullbackTowerLinear_apply ω₂, h]
+
 end TauCeti.DeRham
