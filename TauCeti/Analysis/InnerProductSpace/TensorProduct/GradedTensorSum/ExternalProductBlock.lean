@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.EvenToOdd
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.OddBlock
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Prod
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
@@ -57,6 +58,12 @@ into the kernels of `K` and of `K†` (`LinearPMap.kerHermitianDilationEvenEquiv
 part of `ker D`. The action on pure tensors is that of `D`
 (`HilbertBasis.coe_tmul_mem_graph_gradedTensorSum_of_isFormalAdjoint`), read through the splitting.
 
+The same holds for the transport `U' K U⁻¹` of `K` along unitaries `U` and `U'` from the even and
+odd parts onto other models, such as the `L²` sections of external tensor products: it is read from
+`D` through the splitting followed by `U ⊕ U'`, so by
+`LinearPMap.isFredholm_graphSnd_of_forall_mem_graph_iff` it is Fredholm on its graph space when `D`
+is.
+
 ## Main declarations
 
 * `HilbertBasis.externalProductBlock`: the even-to-odd block `K` of the split graded tensor sum.
@@ -74,6 +81,10 @@ part of `ker D`. The action on pure tensors is that of `D`
   `HilbertBasis.finrank_ker_adjoint_externalProductBlock`: `ker K` and `ker K†` have the dimensions
   of the even and the odd part of `ker D`, so that `dim ker K - dim ker K†` is the graded dimension
   of `ker D`.
+* `HilbertBasis.mem_graph_arrowCongr_externalProductBlock_iff`: the transport `U' K U⁻¹` of `K`
+  along unitaries is read from `D` through the splitting followed by `U ⊕ U'`.
+* `HilbertBasis.isFredholm_graphSnd_arrowCongr_externalProductBlock`: `K` and its unitary
+  transports are Fredholm on their graph spaces when `D` is.
 
 ## References
 
@@ -347,33 +358,6 @@ theorem mem_graph_externalProductBlock [CompleteSpace V₀] [CompleteSpace W₀]
     (mem_graph_externalProductBlock_inr hT hb hS hc x' y') using 1
   refine Prod.ext ?_ ?_ <;> simp [WithLp.ext_iff, sub_eq_add_neg]
 
-/-- The splitting `e` of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)` carries the vectors of the kernel of an operator
-`A` in the `r`-eigenspace of the total grading `Γ ⊗ Γ` onto the vectors of the kernel of `e A e⁻¹`
-in the `r`-eigenspace of `1 ⊕ -1`. -/
-private theorem map_ker_inf_eigenspace_evenOddIsometryCompletion
-    (A : Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) →ₗ.[𝕜]
-      Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) (r : 𝕜) :
-    (A.ker ⊓ Module.End.eigenspace (mapLCompletion
-        ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
-        ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
-          Module.End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) r).map
-        ((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toLinearEquiv :
-          _ →ₗ[𝕜] WithLp 2 (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ×
-            WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)))) =
-      (A.conj (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toLinearEquiv).ker ⊓
-        Module.End.eigenspace ((ContinuousLinearMap.id 𝕜
-          (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)))).withLpProdMap 2
-            (-ContinuousLinearMap.id 𝕜
-              (WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)))) :
-          Module.End 𝕜 (WithLp 2 (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ×
-            WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁))))) r := by
-  rw [Submodule.map_inf _ (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).injective, ← ker_conj]
-  congr 1
-  ext y
-  rw [Submodule.mem_map_equiv, Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff,
-    ← (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).injective.eq_iff]
-  simp [evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg]
-
 /-- **The kernel of the external product block** is the even part of the kernel of the graded
 tensor sum `D`: `ker K` has the dimension of the vectors of `ker D` fixed by the total grading
 `Γ ⊗ Γ`, whenever the gradings only pair basis vectors with opposite eigenvalues. -/
@@ -391,7 +375,8 @@ theorem finrank_ker_externalProductBlock [CompleteSpace V₀] [CompleteSpace V�
             Module.End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) 1) := by
   rw [(b.externalProductBlock c lam mu).kerHermitianDilationEvenEquiv.finrank_eq,
     ← conj_gradedTensorSum_eq_hermitianDilation hΓb hΓ'c,
-    ← map_ker_inf_eigenspace_evenOddIsometryCompletion, LinearEquiv.finrank_map_eq]
+    ← map_ker_inf_eigenspace_eq_ker_conj_inf_eigenspace
+      evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg, LinearEquiv.finrank_map_eq]
 
 /-- **The kernel of the adjoint of the external product block** is the odd part of the kernel of
 the graded tensor sum `D`: `ker K†` has the dimension of the vectors of `ker D` negated by the total
@@ -410,6 +395,61 @@ theorem finrank_ker_adjoint_externalProductBlock [CompleteSpace V₀] [CompleteS
             Module.End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) (-1)) := by
   rw [(b.externalProductBlock c lam mu).kerHermitianDilationOddEquiv.finrank_eq,
     ← conj_gradedTensorSum_eq_hermitianDilation hΓb hΓ'c,
-    ← map_ker_inf_eigenspace_evenOddIsometryCompletion, LinearEquiv.finrank_map_eq]
+    ← map_ker_inf_eigenspace_eq_ker_conj_inf_eigenspace
+      evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg, LinearEquiv.finrank_map_eq]
+
+/-! ### The external product block read on other models of the even and odd parts -/
+
+section ArrowCongr
+
+variable {X₀ X₁ : Type*} [NormedAddCommGroup X₀] [InnerProductSpace 𝕜 X₀]
+  [NormedAddCommGroup X₁] [InnerProductSpace 𝕜 X₁]
+  (U : WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ≃ₗᵢ[𝕜] X₀)
+  (U' : WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)) ≃ₗᵢ[𝕜] X₁)
+
+/-- **The external product block read on other models of the even and odd parts.** For unitaries
+`U` and `U'` from the even and odd parts of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)`, the transport `U' K U⁻¹` of
+the external product block sends `x` to `y` exactly when the graded tensor sum `D` sends
+`e⁻¹ (x, 0)` to `e⁻¹ (0, y)`, for the splitting `e` (`TensorProduct.evenOddIsometryCompletion`)
+followed by `U ⊕ U'`. -/
+theorem mem_graph_arrowCongr_externalProductBlock_iff
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 W₁) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) (x : X₀) (y : X₁) :
+    (x, y) ∈ ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv).graph ↔
+      (((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).trans
+          (LinearIsometryEquiv.withLpProdCongr 2 U U')).symm (WithLp.toLp 2 (x, 0)),
+        ((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).trans
+          (LinearIsometryEquiv.withLpProdCongr 2 U U')).symm (WithLp.toLp 2 (0, y))) ∈
+        (b.gradedTensorSum c lam mu ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+          (-ContinuousLinearMap.id 𝕜 V₁))).graph :=
+  mem_graph_arrowCongr_iff_of_forall_mem_graph_iff
+    (fun _ _ ↦ mem_graph_externalProductBlock_iff hΓb hΓ'c) U U' x y
+
+/-- **The external product block is Fredholm** on its graph space when the graded tensor sum `D`
+is, whenever the gradings only pair basis vectors with opposite eigenvalues, and so is its
+transport `U' K U⁻¹` along unitaries `U` and `U'`: its kernel and the kernel of its adjoint are the
+even and odd parts of `ker D`, and its range is closed. -/
+theorem isFredholm_graphSnd_arrowCongr_externalProductBlock [CompleteSpace V₀] [CompleteSpace V₁]
+    [CompleteSpace X₀] [CompleteSpace X₁]
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 W₁) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
+    (hF : (b.gradedTensorSum c lam mu ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁))).graphSnd.IsFredholm) :
+    ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+      U'.toContinuousLinearEquiv.toLinearEquiv).graphSnd.IsFredholm :=
+  isFredholm_graphSnd_of_forall_mem_graph_iff
+    (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c)
+    (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_neg
+      evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg U U')
+    (mem_graph_arrowCongr_externalProductBlock_iff U U' hΓb hΓ'c)
+    (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+      ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb) hF
+
+end ArrowCongr
 
 end HilbertBasis
