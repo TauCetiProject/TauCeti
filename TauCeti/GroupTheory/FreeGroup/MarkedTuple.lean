@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.CategoryTheory.Limits.Sifted
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
-public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 
 /-!
@@ -273,6 +272,15 @@ noncomputable def isTerminalOfBijective (X : MarkedTuple Γ) (h : Function.Bijec
     fun _ f ↦ Hom.ext <| MonoidHom.ext fun w ↦ h.1 <|
       (mark_toMonoidHom_apply f w).trans (MulEquiv.ofBijective_apply_symm_apply X.mark h).symm
 
+/-- The morphism from `Y` to a tuple with bijective mark substitutes for each word of `Y` the word
+with the same image in `Γ`. -/
+@[simp]
+theorem isTerminalOfBijective_from_toMonoidHom (X : MarkedTuple Γ) (h : Function.Bijective X.mark)
+    (Y : MarkedTuple Γ) : Hom.toMonoidHom ((isTerminalOfBijective X h).from Y) =
+      (MulEquiv.ofBijective X.mark h).symm.toMonoidHom.comp Y.mark :=
+  MonoidHom.ext fun w ↦ h.1 <| (mark_toMonoidHom_apply _ w).trans
+    (MulEquiv.ofBijective_apply_symm_apply X.mark h).symm
+
 /-- A marked tuple is terminal exactly when its mark is bijective, that is, when its letters form a
 free basis of `Γ`. -/
 theorem nonempty_isTerminal_iff (X : MarkedTuple Γ) :
@@ -314,6 +322,16 @@ identity, this is the tuple of the `n` generators. -/
 noncomputable def isTerminalOfMulEquiv {n : ℕ} (e : FreeGroup (Fin n) ≃* Γ) :
     IsTerminal (ofMulEquiv e) :=
   isTerminalOfBijective _ e.bijective
+
+/-- The morphism from `Y` to the tuple of a free basis `e` is `e⁻¹ ∘ Y.mark`. For the identity of
+`FreeGroup (Fin n)` it is the mark of `Y` itself. -/
+@[simp]
+theorem isTerminalOfMulEquiv_from_toMonoidHom {n : ℕ} (e : FreeGroup (Fin n) ≃* Γ)
+    (Y : MarkedTuple Γ) :
+    Hom.toMonoidHom ((isTerminalOfMulEquiv e).from Y) = e.symm.toMonoidHom.comp Y.mark :=
+  MonoidHom.ext fun w ↦ e.injective <|
+    (mark_toMonoidHom_apply ((isTerminalOfMulEquiv e).from Y) w).trans
+      (e.apply_symm_apply (Y.mark w)).symm
 
 variable (Γ) in
 /-- The category of marked tuples in `Γ` has a terminal object exactly when `Γ` is a free group of
