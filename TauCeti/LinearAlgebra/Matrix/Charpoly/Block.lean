@@ -44,8 +44,9 @@ those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order
 
 For an injective ranking, the characteristic polynomial of a block triangular matrix is the
 product of the diagonal factors `X - C (M i i)` (`Matrix.BlockTriangular.charpoly_eq_prod_diag`).
-Over a field, block triangular matrices for such a ranking with disjoint diagonals have coprime
-characteristic polynomials (`Matrix.BlockTriangular.isCoprime_charpoly_of_disjoint_diag`).
+Block triangular matrices for injective rankings have coprime characteristic polynomials
+when all differences between their diagonal entries are units
+(`Matrix.BlockTriangular.isCoprime_charpoly_of_isUnit_sub_diag`).
 
 ## Provenance
 
@@ -190,15 +191,16 @@ theorem BlockTriangular.charpoly_eq_prod_diag {M : Matrix n n R}
   rw [charpoly, hM.charmatrix.det_eq_prod_diag hr]
   simp only [charmatrix_apply_eq]
 
-/-- Over a field, block triangular matrices for an injective ranking have coprime
-characteristic polynomials if their diagonals are disjoint. -/
-theorem BlockTriangular.isCoprime_charpoly_of_disjoint_diag {K : Type*} [Field K]
-    {M N : Matrix n n K} (hM : M.BlockTriangular r) (hr : Function.Injective r)
-    (hN : N.BlockTriangular r) (hdisj : ∀ i j, M i i ≠ N j j) :
-    IsCoprime M.charpoly N.charpoly := by
-  rw [hM.charpoly_eq_prod_diag hr, hN.charpoly_eq_prod_diag hr]
+/-- Block triangular matrices for injective rankings have coprime characteristic polynomials
+when all differences between their diagonal entries are units. -/
+theorem BlockTriangular.isCoprime_charpoly_of_isUnit_sub_diag {m β : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder β] {r' : m → β} {M : Matrix n n R} {N : Matrix m m R}
+    (hM : M.BlockTriangular r) (hr : Function.Injective r)
+    (hN : N.BlockTriangular r') (hr' : Function.Injective r')
+    (hunit : ∀ i j, IsUnit (M i i - N j j)) : IsCoprime M.charpoly N.charpoly := by
+  rw [hM.charpoly_eq_prod_diag hr, hN.charpoly_eq_prod_diag hr']
   exact IsCoprime.prod_left fun i _ ↦ IsCoprime.prod_right fun j _ ↦
-    isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr (hdisj i j)))
+    isCoprime_X_sub_C_of_isUnit_sub (hunit i j)
 
 end BlockTriangular
 

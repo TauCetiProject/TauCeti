@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Reorder
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Solution
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -17,10 +18,9 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 preserve `BlockTriangular r` for any ranking `r` into a linear order. With an injective ranking
 and pairwise disjoint diagonals, these operations are admissible and permute the diagonals.
 
-The proofs use `Matrix.BlockTriangular.isCoprime_charpoly_of_disjoint_diag` from
-`TauCeti.LinearAlgebra.Matrix.Charpoly.Block` through the Sylvester determinant criterion,
-and `Matrix.blockTriangular_sylvesterSol` and `Matrix.sylvesterSol_diag_of_blockTriangular`
-from `TauCeti.LinearAlgebra.Matrix.SylvesterMap.Solution`.
+The proofs use the Sylvester determinant criterion `Matrix.isUnit_sylvesterDet_of_blockTriangular`,
+along with `Matrix.blockTriangular_sylvesterSol` and
+`Matrix.sylvesterSol_diag_of_blockTriangular`.
 
 ## References
 
@@ -49,25 +49,17 @@ theorem canSwap_of_blockTriangular (hr : Function.Injective r)
   intro i _; rw [sylvesterSol_diag_of_blockTriangular hr hX hY hdisj i]
   exact inv_ne_zero (sub_ne_zero.mpr (hdisj i i).symm)
 
-private theorem blockTriangular_inv_sylvesterSol (hX : X.BlockTriangular r)
-    (hY : Y.BlockTriangular r) : ((sylvesterSol Y X)⁻¹).BlockTriangular r := by
-  by_cases hdet : IsUnit (sylvesterSol Y X).det
-  · let : Invertible (sylvesterSol Y X) := invertibleOfIsUnitDet _ hdet
-    exact blockTriangular_inv_of_blockTriangular (blockTriangular_sylvesterSol hX hY)
-  · rw [nonsing_inv_apply_not_isUnit _ hdet]
-    exact BlockTriangular.zero
-
 /-- The first output of `factorSwap` of two block triangular matrices is block triangular. -/
 theorem blockTriangular_factorSwap_fst (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
     (factorSwap X Y).1.BlockTriangular r := by
   rw [factorSwap_fst]
-  exact hX.add (blockTriangular_inv_sylvesterSol hX hY)
+  exact hX.add (blockTriangular_sylvesterSol hX hY).nonsing_inv
 
 /-- The second output of `factorSwap` of two block triangular matrices is block triangular. -/
 theorem blockTriangular_factorSwap_snd (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
     (factorSwap X Y).2.BlockTriangular r := by
   rw [factorSwap_snd]
-  exact hY.sub (blockTriangular_inv_sylvesterSol hX hY)
+  exact hY.sub (blockTriangular_sylvesterSol hX hY).nonsing_inv
 
 /-- For an injective ranking `r` and `BlockTriangular r` inputs with disjoint diagonals,
 `(factorSwap X Y).1` has the diagonal of `Y`. -/
