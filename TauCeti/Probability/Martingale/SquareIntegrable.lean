@@ -43,7 +43,7 @@ surely.
   stopped at a fixed time at which its value is in `L²`
   (`MeasureTheory.Martingale.isSquareIntegrable_const_min`). When the index has a last time, a
   càdlàg martingale is square integrable exactly when its last value is in `L²`
-  (`MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_top`).
+  (`MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_two_apply_top`).
 
 ## References
 
@@ -192,7 +192,7 @@ end IsSquareIntegrable
 
 /-- When the index has a last time, a martingale with càdlàg paths is square integrable if and only
 if its last value is in `L²`. -/
-theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_top [OrderTop ι]
+theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_two_apply_top [OrderTop ι]
     [CompleteSpace E] (hX : Martingale X ℱ μ) (hc : ∀ ω, IsCadlag (X · ω)) :
     IsSquareIntegrable X ℱ μ ↔ MemLp (X ⊤) 2 μ :=
   ⟨fun h ↦ h.memLp_two ⊤, fun h ↦ hX.isSquareIntegrable_of_eLpNorm_le hc h.eLpNorm_ne_top
