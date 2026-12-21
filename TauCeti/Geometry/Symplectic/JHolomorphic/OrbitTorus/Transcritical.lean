@@ -69,8 +69,8 @@ return maps, the fixed-point indices of the `m`-th iterates and of the maps alon
 unchanged (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical_of_det_one_add_pos`,
 `TauCeti.configurationCount_insert_insert_eq_insert_insert_of_isTranscritical_of_det_one_add_pos`).
 For a family `φ s` of maps, jointly `C¹` near a fixed point `x₀` of `φ t` with such a return map
-`P`, this applies to every transcritical resonance between maps of the family whose fixed points
-and orbits lie close enough to `(t, x₀)`
+`P` that does not have the eigenvalue `-1`, this applies to every transcritical resonance between
+maps of the family whose fixed points and orbits lie close enough to `(t, x₀)`
 (`TauCeti.exists_mem_nhds_configurationCount_insert_insert_eq_insert_insert_of_isTranscritical`),
 by the continuity of the derivatives of the maps and of their `m`-th iterates
 (`TauCeti.eventually_det_one_add_fderiv_pos`, `TauCeti.eventually_det_one_add_fderiv_iterate_pos`).
@@ -96,7 +96,7 @@ operators of the orbit tori is a separate comparison.
   iterates.
 * `TauCeti.exists_mem_nhds_configurationCount_insert_insert_eq_insert_insert_of_isTranscritical`:
   invariance of the count at every transcritical resonance of a smooth family close enough to a
-  resonant fixed point.
+  resonant fixed point whose return map does not have the eigenvalue `-1`.
 
 ## References
 
