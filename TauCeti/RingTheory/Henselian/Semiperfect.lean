@@ -62,8 +62,9 @@ theorem IsSemiperfectRing.of_henselianRing (R : Type*) [CommRing R] [IsLocalRing
     rw [← (Ideal.Quotient.mkₐ R J).commutes r, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem]
     exact Ring.algebraMap_mem_jacobson ((ringJacobson_eq_maximalIdeal R).ge hr)
-  refine ⟨?_, fun e he ↦ ?_⟩
-  · -- `A ⧸ J(A)` is a finite algebra over the residue field with zero radical.
+  have : IsSemilocalRing A := by
+    -- `A ⧸ J(A)` is a finite algebra over the residue field with zero radical.
+    refine ⟨?_⟩
     let := Ideal.Quotient.field (maximalIdeal R)
     let := Ideal.Quotient.algebraQuotientOfLEComap (R := R) (P := J) fun r hr ↦ by
       rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem]; exact hB r hr
@@ -74,8 +75,9 @@ theorem IsSemiperfectRing.of_henselianRing (R : Type*) [CommRing R] [IsLocalRing
     have : IsArtinianRing (A ⧸ J) := .of_finite (R ⧸ maximalIdeal R) (A ⧸ J)
     exact ((Ideal.quotEquivOfEq (Ring.jacobson_quotient_jacobson A)).trans
       (RingEquiv.quotientBot _)).isSemisimpleRing
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective e
-    exact exists_isIdempotentElem_eq_of_isIntegral hB (Ideal.Quotient.mkₐ R J)
-      (.of_finite R x) he
+  refine ⟨fun e he ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective e
+  exact exists_isIdempotentElem_eq_of_isIntegral hB (Ideal.Quotient.mkₐ R J)
+    (.of_finite R x) he
 
 end TauCeti
