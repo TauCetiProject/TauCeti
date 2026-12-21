@@ -33,8 +33,9 @@ relatively transverse along a morphism `f : X ⟶ S` smooth of relative dimensio
 is smooth of relative dimension `n - m` over `S` for `m ≤ n`, and empty for `m > n`.
 
 The branch scheme and the ordered distinct fibre powers commute with base change
-(`branchesBaseChangeIso` and `distinctFiberPowerBaseChangeIso`). On each summand the latter
-isomorphism restricts to base change of the corresponding stratum.
+(`branchesBaseChangeIso` and `distinctFiberPowerBaseChangeIso`). On each stratum summand,
+the first projection of the distinct fibre power comparison is the stratum's subscheme map
+followed by its inclusion into the original distinct fibre power.
 
 The file closes with the empty-divisor check (`isEmpty_distinctFiberPower_of_isEmpty`) and the
 coordinate-axes check `V(xy) ⊂ 𝔸²_k`
@@ -645,8 +646,9 @@ private theorem stratum_subschemeMap_inclusion_comp {m : ℕ} (a : Fin m ↪ C.�
   rw [← cancel_mono (C.comp (a k)).subschemeι]
   simp
 
-/-- On each summand `a`, `distinctFiberPowerBaseChangeIso` restricts to the base change of the
-stratum `C.stratum (Finset.univ.map a)`. -/
+/-- On the summand indexed by `a`, the first projection of `distinctFiberPowerBaseChangeIso`
+is the stratum's subscheme map followed by its inclusion into the original distinct fibre
+power. -/
 @[reassoc] theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom_fst
     {m : ℕ} (a : Fin m ↪ C.ι) :
     (C.comap g).stratumToDistinctFiberPower a ≫

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Branches
 public import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.Topology.Sober
@@ -157,23 +156,13 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
   have hηi : (C.comp i).subschemeι η ∈ (C.comp i).support :=
     (C.comp i).range_subschemeι.le ⟨η, rfl⟩
   let x := (C.comp i).subschemeι η
-  have hx : x ∈ (C.stratum {i, j}).support := by
-    simp only [C.stratum_pair, IdealSheafData.support_sup]
-    exact ⟨hηi, hj⟩
   have h1 := hC.ringKrullDim_stalk (Finset.singleton_nonempty i)
     (x := x) (by rwa [C.stratum_singleton])
-  have h2 := hC.ringKrullDim_stalk (Finset.insert_nonempty i {j}) hx
   rw [C.stratum_singleton, Finset.card_singleton,
     ringKrullDim_eq_of_ringEquiv ((C.comp i).stalkQuotientStalkIdealEquiv η), hdim_η] at h1
-  rw [h1, Finset.card_pair hji.symm] at h2
-  have := hC.isRegularLocalRing_quotient (Finset.insert_nonempty i {j}) hx
-  have hnn : 0 ≤ ringKrullDim (X.presheaf.stalk x ⧸ (C.stratum {i, j}).stalkIdeal x) :=
-    ringKrullDim_nonneg_of_nontrivial
-  have hle : (2 : WithBot ℕ∞) ≤ 1 := calc
-    _ = 0 + (2 : WithBot ℕ∞) := (zero_add _).symm
-    _ ≤ _ := add_le_add_left hnn _
-    _ = _ := by simpa only [zero_add, Nat.cast_one, Nat.cast_ofNat] using h2.symm
-  exact (not_le_of_gt (WithBot.coe_lt_coe.mpr (ENat.natCast_lt_natCast.mpr Nat.one_lt_two))) hle
+  have hle := hC.two_le_ringKrullDim_stalk_of_mem_inter hji.symm ⟨hηi, hj⟩
+  rw [h1] at hle
+  norm_num at hle
 
 /-- For a transverse datum, the preimage of `C.nonCrossingOpen` in
 `C.branches` is dense. -/

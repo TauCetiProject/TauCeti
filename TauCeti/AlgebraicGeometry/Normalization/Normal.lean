@@ -157,22 +157,18 @@ theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z
   have : IsReduced W := isReduced_of_isOpenImmersion f
   exact f.isIso_fromNormalization_of_isDominant_section s hs
 
-private def componentOpen {Y : Scheme.{u}} [IsLocallyNoetherian Y] [IsNormalScheme Y]
-    (c : irreducibleComponents (Y : Type u)) : Y.Opens :=
-  ⟨c.val, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
-    (fun _ ↦ inferInstance) c.property⟩
-
 private lemma isIso_morphismRestrict_fromNormalization_of_irreducibleComponent
     {Y : Scheme.{u}} [IsLocallyNoetherian Y] [IsNormalScheme Y]
     (U : Y.Opens) (hU : Dense (U : Set Y))
     (c : irreducibleComponents (Y : Type u)) :
-    IsIso (U.ι.fromNormalization ∣_ componentOpen c) := by
-  let V := componentOpen c
-  have : IrreducibleSpace V.toScheme := Subtype.irreducibleSpace c.property.1
+    IsIso (U.ι.fromNormalization ∣_ componentOpen (fun _ ↦ inferInstance) c) := by
+  let V := componentOpen (fun _ ↦ inferInstance) c
+  have hV : (V : Set Y) = c := coe_componentOpen _ c
+  have : IrreducibleSpace V.toScheme := Subtype.irreducibleSpace (hV.symm ▸ c.property.1)
   have : IsIntegral V.toScheme := isIntegral_of_irreducibleSpace_of_isReduced _
   have : IsNormalScheme V.toScheme := IsNormalScheme.of_isOpenImmersion V.ι
   have hne : Nonempty (U.ι ⁻¹ᵁ V).toScheme := by
-    obtain ⟨z, hzV, hzU⟩ := hU.inter_open_nonempty (V : Set Y) V.isOpen c.property.1.1
+    obtain ⟨z, hzV, hzU⟩ := hU.inter_open_nonempty (V : Set Y) V.isOpen (hV.symm ▸ c.property.1.1)
     exact ⟨⟨⟨z, hzU⟩, hzV⟩⟩
   have hpull : IsIso (pullback.snd U.ι V.ι).fromNormalization :=
     (pullback.snd U.ι V.ι).isIso_fromNormalization_of_nonempty
@@ -191,10 +187,13 @@ subscheme. -/
 theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsLocallyNoetherian Y]
     [IsNormalScheme Y] (U : Y.Opens)
     (hU : Dense (U : Set Y)) : IsIso U.ι.fromNormalization := by
-  have hcov : ⨆ c, componentOpen (Y := Y) c = ⊤ := eq_top_iff.mpr fun y _ ↦ by
-    obtain ⟨c, hc, hyc⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible {y}
-      isIrreducible_singleton
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨c, hc⟩, hyc rfl⟩
+  have hcov : ⨆ c, componentOpen (Z := Y) (fun _ ↦ inferInstance) c = ⊤ :=
+    eq_top_iff.mpr fun y _ ↦ by
+      obtain ⟨c, hc, hyc⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible {y}
+        isIrreducible_singleton
+      refine TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨c, hc⟩, ?_⟩
+      rw [← SetLike.mem_coe, coe_componentOpen]
+      exact hyc rfl
   rw [← MorphismProperty.isomorphisms.iff]
   exact (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := .isomorphisms Scheme) _ hcov).mpr
     (isIso_morphismRestrict_fromNormalization_of_irreducibleComponent U hU)

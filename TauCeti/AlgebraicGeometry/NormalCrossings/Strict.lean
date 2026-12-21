@@ -360,6 +360,18 @@ theorem isEffectiveCartier_comp [IsLocallyNoetherian X] (hC : C.IsTransverse) (i
     rw [Ideal.span_singleton_one]
     exact (C.comp i).stalkIdeal_eq_top_of_notMem_support hx
 
+/-- The ambient stalk at a point on two distinct transverse components has dimension at least
+two. -/
+theorem two_le_ringKrullDim_stalk_of_mem_inter (hC : C.IsTransverse) {i j : C.ι} (hij : i ≠ j)
+    {x : X} (hx : x ∈ (C.comp i).support ⊓ (C.comp j).support) :
+    2 ≤ ringKrullDim (X.presheaf.stalk x) := by
+  classical
+  have hx₂ : x ∈ (C.stratum {i, j}).support := by
+    simpa only [C.stratum_pair, IdealSheafData.support_sup] using hx
+  have := hC.isRegularLocalRing_quotient (Finset.insert_nonempty i {j}) hx₂
+  rw [hC.ringKrullDim_stalk (Finset.insert_nonempty i {j}) hx₂, Finset.card_pair hij]
+  exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
+
 /-- **A repeated component is empty.** If two distinct indices of a transverse datum carry the
 same ideal sheaf, its support is empty: the intersection of the two would have codimension two,
 but it is the component itself, of codimension one. -/
