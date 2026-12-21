@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QuadraticPoint
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.ValueStabilizer
 
 /-!
 # Multiplication-matrix reciprocity at the CM point `τ_D`
@@ -36,7 +37,11 @@ in `ℚ(ζ_N)` (`TauCeti.modularFunctionFieldGLAction`), and the value `F^M(τ_D
 automorphism of `K_(N)` over `H_K` that `M` induces
 (`modularFunctionFieldGLAction_apply_ofQuotient_cmPoint_eq_of_periodMatrixArtinHom_eq`). So sending
 the automorphism `σ_M` induced by `M` to the family of values `F ↦ F^M(τ_D)`, the right-hand side of
-Shimura reciprocity, is well defined on `Gal(K_(N)/H_K)`.
+Shimura reciprocity, is well defined on `Gal(K_(N)/H_K)`. Conversely, a multiplication matrix
+fixes the value at `τ_D` of every `F ∈ F_N` exactly when it acts trivially on `K_(N)` over `H_K`
+(`forall_modularFunctionFieldGLAction_apply_cmPoint_eq_iff_mem_ker_periodMatrixArtinHom`), for
+every discriminant: both conditions say that `M` is the reduction of a unit of `𝓞 K`, including
+the four units at `D = -4` and the six at `D = -3`.
 
 On the Fricke functions `f_a`, which generate `F_N` over `ℚ(ζ_N)(j)`, this right-hand side is
 explicit: the matrix of multiplication by `x ∈ 𝓞 K` sends the value `f_a(τ_D)`, the Fricke formula
@@ -48,7 +53,8 @@ trivially on `K_(N)` over `H_K`
 (`forall_frickeModularFunction_apply_cmPoint_eq_iff_mem_ker_periodMatrixArtinHom`). For
 `D = -3, -4` every Fricke function vanishes at `τ_D`
 (`frickeModularFunction_apply_cmPoint_of_neg_four_le`), so the Fricke values do not see the
-exceptional unit kernels there.
+exceptional unit kernels there; the regularized powers `f_a² / (j - 1728)` and `f_a³ / j` do, which
+is how the statement for all of `F_N` covers these two discriminants.
 
 ## References
 
@@ -191,6 +197,28 @@ theorem unop_modularFunctionFieldGLAction_frickeModularFunction_apply_cmPoint
   rw [unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_of_quadratic
     (cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)) _ hM,
     ← (cmPointRingEquiv_apply_eq_iff hK hD0 φ).mp rfl]
+
+/-- **The values at `τ_D` see exactly the Artin kernel.** For an imaginary quadratic field `K` of
+discriminant `D`, a level-`N` multiplication matrix `M` in the basis `(τ_D, 1)` satisfies
+`F^M(τ_D) = F(τ_D)` for every `F ∈ F_N` exactly when it acts trivially on `K_(N)` over `H_K`. Both
+conditions say that `M` is the reduction of a unit of `𝓞 K`; at `D = -3, -4`, where the Fricke
+values all vanish, the regularized powers of the Fricke functions detect the exceptional units. -/
+theorem forall_modularFunctionFieldGLAction_apply_cmPoint_eq_iff_mem_ker_periodMatrixArtinHom
+    (hK : finrank ℚ K = 2) (hD0 : discr K < 0) (φ : K →+* ℂ)
+    (N : ℕ) [NeZero N] [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    {M : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod N)
+      ((-cmTraceCoeff (discr K) : ℤ) : ZMod N)} :
+    (∀ F : modularFunctionField N,
+      (unop (modularFunctionFieldGLAction N M) F :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) =
+        (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0)))) ↔
+      M ∈ (periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N).ker := by
+  rw [ker_periodMatrixArtinHom]
+  exact forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff_mem_unitPeriodMatrixSubgroup
+    (cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K))
 
 /-- **The Fricke values at `τ_D` see exactly the Artin kernel, for `D < -4`.** For an imaginary
 quadratic field `K` of discriminant `D < -4`, a level-`N` multiplication matrix `M` in the basis

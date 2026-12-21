@@ -90,7 +90,7 @@ private noncomputable def coindBil (hU : IsOpen (U : Set G))
   let _ : ContinuousSMul U Z.V := continuousSMul_subgroup U hZ
   LinearMap.mk₂ R
     (DiscreteCoind.pairing U hU (bilAddMonoidHom P) (fun u => bilAddMonoidHom_smul P u) · ·)
-    (fun x x' f ↦ by rw [map_add, AddMonoidHom.add_apply])
+    (fun x x' f ↦ by rw [map_add, add_apply])
     (fun r x f ↦ DiscreteCoind.ext fun g ↦ by
       simp [DiscreteCoind.pairing_apply, smul_comm g r x])
     (fun x f f' ↦ map_add _ f f')

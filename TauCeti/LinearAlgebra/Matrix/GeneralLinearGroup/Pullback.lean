@@ -165,7 +165,7 @@ theorem mayerVietoris_exact (h : Function.Surjective π₁ ∨ Function.Surjecti
       ((map (π₁.pullbackFst π₂)).prod (map (π₁.pullbackSnd π₂))).range := by
   refine le_antisymm ?_ ?_
   · rintro ⟨x, y⟩ hxy
-    rw [MonoidHom.mem_ker, MonoidHom.div_apply, div_eq_one] at hxy
+    rw [MonoidHom.mem_ker, div_apply, div_eq_one] at hxy
     -- Represent `x` and `y` by invertible matrices of a common size `m`.
     obtain ⟨m₁, u₀, rfl⟩ := exists_mk x
     obtain ⟨m₂, v₀, rfl⟩ := exists_mk y
@@ -192,7 +192,7 @@ theorem mayerVietoris_exact (h : Function.Surjective π₁ ∨ Function.Surjecti
           mul_inv_cancel_left])
       rwa [map_mul, elementarySubgroup_le_ker_mk k he₂, mul_one] at hmem
   · rintro _ ⟨z, rfl⟩
-    rw [MonoidHom.mem_ker, MonoidHom.div_apply, div_eq_one]
+    rw [MonoidHom.mem_ker, div_apply, div_eq_one]
     exact DFunLike.congr_fun (map_pullback_comm_sq π₁ π₂) z
 
 end TauCeti.AlgebraicK1

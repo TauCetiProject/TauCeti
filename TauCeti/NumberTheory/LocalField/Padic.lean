@@ -210,6 +210,10 @@ theorem ringChar_residueField : ringChar 𝓀[ℚ_[p]] = p := by
   simpa only [← Nat.card_eq_fintype_card, natCard_residueField] using
     Nat.cast_card_eq_zero 𝓀[ℚ_[p]]
 
+/-- The residue field of `ℚ_[p]` is a ring of characteristic `p`, as an instance. -/
+instance charP_residueField : CharP 𝓀[ℚ_[p]] p :=
+  ringChar.of_eq (ringChar_residueField p)
+
 /-- The normalized absolute value on `ℚ_[p]` agrees with Mathlib's norm. -/
 @[simp]
 theorem normalizedAbsoluteValue_eq_nnnorm (x : ℚ_[p]) :

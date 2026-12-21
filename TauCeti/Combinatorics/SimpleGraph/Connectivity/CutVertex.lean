@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Graph.Connectivity.CutVertex
 
 import TauCeti.Combinatorics.Graph.Connectivity.Walk.Maps
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!
 # Cut vertices of simple graphs
@@ -253,6 +254,47 @@ theorem Walk.IsPath.not_isCutVertex_induce_union_support (hconn : (G.induce B).C
   · exact hr y hy
 
 end Induce
+
+/-- If every neighbour of the start of a path lies on that path, then the start is not a cut
+vertex. -/
+theorem Walk.IsPath.not_isCutVertex_of_forall_adj_mem_support {G : SimpleGraph V} {u v : V}
+    {p : G.Walk u v}
+    (hp : p.IsPath) (hnbr : ∀ z, G.Adj z u → z ∈ p.support) : ¬G.IsCutVertex u := by
+  classical
+  rw [isCutVertex_iff_exists_forall_walk_mem_support]
+  rintro ⟨x, y, hxu, hyu, ⟨r₀⟩, hall⟩
+  have hru : u ∈ r₀.support := hall r₀
+  have hrx : G.Reachable x u := r₀.reachable_of_mem_support r₀.start_mem_support hru
+  have hry : G.Reachable y u := r₀.reachable_of_mem_support r₀.end_mem_support hru
+  -- Any vertex other than `u` that reaches `u` reaches `v` without passing through `u`.
+  have hreach : ∀ z, z ≠ u → G.Reachable z u → ∃ q : G.Walk z v, u ∉ q.support := by
+    intro z hzu hrz
+    obtain ⟨r, hr⟩ := hrz.symm.exists_isPath
+    cases r with
+    | nil => exact (hzu rfl).elim
+    | @cons _ w _ hadj r' =>
+      have hmem : w ∈ p.support := hnbr w hadj.symm
+      refine ⟨r'.reverse.append (p.dropUntil w hmem), ?_⟩
+      rw [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse]
+      rintro (h | h)
+      · exact hr.start_notMem_tail_support h
+      · exact hp.start_notMem_support_dropUntil hmem hadj.ne' h
+  obtain ⟨qx, hqx⟩ := hreach x hxu hrx
+  obtain ⟨qy, hqy⟩ := hreach y hyu hry
+  have := hall (qx.append qy.reverse)
+  rw [Walk.mem_support_append_iff] at this
+  rcases this with h | h
+  · exact hqx h
+  · exact hqy (by simpa using h)
+
+/-- The first vertex of a longest path is not a cut vertex. -/
+theorem Walk.IsPath.not_isCutVertex_of_forall_length_le {G : SimpleGraph V} {u v : V}
+    {p : G.Walk u v}
+    (hp : p.IsPath)
+    (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) :
+    ¬G.IsCutVertex u :=
+  hp.not_isCutVertex_of_forall_adj_mem_support fun _ hz ↦
+    hp.mem_support_of_forall_length_le_of_adj (hmax _ _) hz
 
 end SimpleGraph
 

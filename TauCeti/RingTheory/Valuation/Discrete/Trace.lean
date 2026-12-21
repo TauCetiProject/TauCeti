@@ -26,6 +26,8 @@ The additive estimate also holds for inseparable extensions because their trace 
 
 * `Valuation.exists_trace_eq_iff_le_normalizedRealAddVal`: the exact valuation criterion for
   trace preimages in finite separable extensions.
+* `Valuation.exists_trace_eq_one_le_normalizedRealAddVal`: a trace-one element with valuation
+  at least the negative different exponent.
 * `Valuation.normalizedRealAddVal_add_different_le_trace_add`: the additive trace bound with
   ramification rounding loss.
 
@@ -67,6 +69,25 @@ theorem exists_trace_eq_iff_le_normalizedRealAddVal [Algebra.IsSeparable K L] (m
   simp only [← mem_maximalIdeal_zpow_iff_le_normalizedRealAddVal]
   rw [← FractionalIdeal.mem_trace (A := v.valuationSubring),
     TauCeti.trace_maximalIdeal_zpow, ramificationIdx_eq_ideal_ramificationIdx v w]
+
+/-- A trace-one element exists whose valuation is an integer at least the negative different
+exponent, with the valuation normalized to give a uniformizer value one. -/
+theorem exists_trace_eq_one_le_normalizedRealAddVal [Algebra.IsSeparable K L] :
+    haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+    haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+    ∃ (x : L) (r : ℤ), Algebra.trace K L x = 1 ∧
+      w.normalizedRealAddVal x = ((r : ℝ) : WithTop ℝ) ∧ -(d : ℤ) ≤ r := by
+  have : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  have : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  obtain ⟨x, hx, htrace⟩ :=
+    (exists_trace_eq_iff_le_normalizedRealAddVal v w (-(d : ℤ)) 1).mpr (by simp)
+  have hxne : x ≠ 0 := by
+    intro he
+    rw [he, map_zero] at htrace
+    exact zero_ne_one htrace
+  obtain ⟨r, hr⟩ := w.exists_int_normalizedRealAddVal (w.ne_zero_iff.mpr hxne)
+  rw [hr, WithTop.coe_le_coe] at hx
+  exact ⟨x, r, htrace, hr, by exact_mod_cast hx⟩
 
 /-- In the extension's integer normalization a trace gains at least the different exponent
 with a rounding loss of at most the ramification index minus one. -/

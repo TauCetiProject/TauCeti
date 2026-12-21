@@ -26,6 +26,8 @@ Let `A` be an algebra over a commutative ring `K`, and let `R` be a linearly ord
 of `h` at those points (`Ideal.weightedQuery_mk`). When there are finitely many points, this is the
 number of points at which the representative is positive minus the number at which it is negative;
 when its signs are nonzero at infinitely many points, the sum is `0` by the convention of `finsum`.
+The query of a class does not change when an element of the ideal is added to the representative
+(`Ideal.weightedQuery_mk_add_of_mem`).
 
 When `R` is a real closed field and `A` has a finite basis `b` over `K`, the query is the
 signature of the quadratic form, over `R`, of the weighted Hermite matrix of `h` in `b` with its
@@ -163,6 +165,15 @@ theorem _root_.Ideal.weightedQuery_mk {σ k R : Type*} [Field k] [Field R] [Alge
       ∑ᶠ a : MvPolynomial.zeroLocus R I, (SignType.sign (MvPolynomial.aeval a.val g) : ℤ) := by
   rw [weightedQuery_def, ← finsum_comp_equiv (Ideal.zeroLocusEquivAlgHom I)]
   simp only [Ideal.zeroLocusEquivAlgHom_apply_mk]
+
+/-- The query of the class of `g` modulo an ideal does not change when an element of the ideal is
+added to the representative. -/
+theorem _root_.Ideal.weightedQuery_mk_add_of_mem {K S R : Type*} [CommSemiring K] [CommRing S]
+    [Algebra K S] [Semiring R] [Algebra K R] [LinearOrder R] {I : Ideal S} (g : S) {f : S}
+    (hf : f ∈ I) :
+    weightedQuery K R (Ideal.Quotient.mk I (g + f)) =
+      weightedQuery K R (Ideal.Quotient.mk I g) := by
+  rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hf, add_zero]
 
 section RealClosed
 

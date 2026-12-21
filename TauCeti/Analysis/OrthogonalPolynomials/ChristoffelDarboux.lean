@@ -49,6 +49,8 @@ to `p_0, …, p_n` (DLMF 18.2.12_5). Both follow from
   and for an orthogonality measure, and `p'_{n+1} p_n - p'_n p_{n+1} > 0` when
   `k_n / k_{n+1} > 0`.
 * `integral_mul_cdKernel`: the integral of a function against the kernel.
+* `integral_mul_cdKernel_of_natDegree_le_of_lt_encard`: for a measure with finite moments, the
+  kernel reproduces polynomials of degree at most `n` and less than the support cardinality.
 * `integral_mul_cdKernel_of_natDegree_le`: the kernel reproduces polynomials of degree at most
   `n`.
 * `integral_mul_cdKernel_of_orthogonal`: the kernel annihilates the square-integrable functions
@@ -298,23 +300,34 @@ theorem integral_mul_cdKernel {n : ℕ} {f : ℝ → ℝ}
       exact integrable_zero _ _ _
     · exact (hf ℓ (mem_range_succ_iff.1 hℓ) h0).const_mul _
 
-/-- **The reproducing property** (DLMF 18.2.12_5; Andrews–Askey–Roy, Lemma 5.6.2). For an
-orthogonal system `p` of an orthogonality measure `μ` and a polynomial `q` of degree at most
-`n`, `∫ q(y) K_n(x, y) dμ(y) = q(x)`. -/
-theorem integral_mul_cdKernel_of_natDegree_le (hμ : IsOrthogonalityMeasure μ)
-    (hp : IsOrthogonal μ p) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ n) (x : ℝ) :
+/-- **Reproducing property of the kernel (finite support).** For a measure `μ` with finite
+moments and an orthogonal system `p`, the kernel `K_n` reproduces every polynomial `q` of degree at
+most `n` and strictly less than the cardinality of the support of `μ`:
+`∫ q(y) K_n(x, y) dμ(y) = q(x)`. -/
+theorem integral_mul_cdKernel_of_natDegree_le_of_lt_encard
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) (hp : IsOrthogonal μ p) {n : ℕ}
+    {q : ℝ[X]} (hq : q.natDegree ≤ n) (hcard : (q.natDegree : ℕ∞) < μ.support.encard) (x : ℝ) :
     ∫ y, q.eval y * cdKernel μ p n x y ∂μ = q.eval x := by
   -- the members `p ℓ` with `deg q < ℓ ≤ n` are orthogonal to `q`
   have hsub : ∑ ℓ ∈ range (q.natDegree + 1), pairing μ q (p ℓ) / normSq μ p ℓ * (p ℓ).eval x =
       ∑ ℓ ∈ range (n + 1), pairing μ q (p ℓ) / normSq μ p ℓ * (p ℓ).eval x :=
     sum_subset (range_subset_range.2 (Nat.succ_le_succ hq)) fun ℓ _ hℓ ↦ by
-      rw [pairing_comm, hp.pairing_eq_zero_of_natDegree_lt hμ.integrable_pow
+      rw [pairing_comm, hp.pairing_eq_zero_of_natDegree_lt hint
         (Nat.lt_of_succ_le (not_lt.1 (mem_range.not.1 hℓ))), zero_div, zero_mul]
-  rw [integral_mul_cdKernel (fun ℓ _ _ ↦ hμ.integrable_eval_mul_eval q (p ℓ))]
+  rw [integral_mul_cdKernel (fun ℓ _ _ ↦ integrable_eval_mul_eval hint q (p ℓ))]
   simp only [← pairing_def]
   rw [← hsub]
-  conv_rhs => rw [eq_sum_pairing hμ hp q]
+  conv_rhs => rw [eq_sum_pairing_of_natDegree_lt hint hp hcard]
   simp only [eval_finsetSum, eval_mul, eval_C]
+
+/-- **The reproducing property** (DLMF 18.2.12_5; Andrews–Askey–Roy, Lemma 5.6.2). For an
+orthogonal system `p` of an orthogonality measure `μ` and a polynomial `q` of degree at most
+`n`, `∫ q(y) K_n(x, y) dμ(y) = q(x)`. -/
+theorem integral_mul_cdKernel_of_natDegree_le (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ n) (x : ℝ) :
+    ∫ y, q.eval y * cdKernel μ p n x y ∂μ = q.eval x :=
+  integral_mul_cdKernel_of_natDegree_le_of_lt_encard hμ.integrable_pow hp hq
+    (by simp [hμ.encard_support]) x
 
 /-- **The kernel annihilates the orthogonal complement** (DLMF 18.2.12_5). For a
 square-integrable `f` with `∫ f p_ℓ dμ = 0` for every `ℓ ≤ n`,

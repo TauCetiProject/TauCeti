@@ -99,7 +99,7 @@ theorem monoidHom_sq_eq_one_of_mem_of_conj_eq_inv {M : Type*} [CommMonoid M] {s 
   ext x
   have hx : x ^ 2 = 1 := Subtype.ext
       (by simpa using sq_eq_one_of_mem_of_conj_eq_inv hs hinv x.property)
-  rw [MonoidHom.pow_apply, ← map_pow, hx, map_one, MonoidHom.one_apply]
+  rw [pow_apply, ← map_pow, hx, map_one, one_apply]
 
 /-- **One inverting element outside a subgroup of index two makes every element outside it
 invert.**  If some `s ∉ N` satisfies `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`, then so does every

@@ -36,8 +36,8 @@ the coordinate spaces, under which the pair index is natural
 (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq`), which is how it is computed.
 
 The symplectomorphism `e` is required to preserve the symplectic forms, not to reverse them, so the
-index is that of Robbin and Salamon for `ω` itself and not for `-ω` (by their sign conventions,
-which are not formalized here, the index for `-ω` has the opposite sign). On `ℂⁿ` it is the pair
+index is that of Robbin and Salamon for `ω` itself and not for `-ω`, which has the opposite sign
+(`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_ofNeg`). On `ℂⁿ` it is the pair
 index whose crossings are counted by the crossing forms of `Im ⟪·, ·⟫`
 (`Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum`).
 
@@ -52,8 +52,9 @@ The following axioms carry over:
 * it vanishes when the intersections `Λ t ∩ Λ' t` keep the same dimension, the zero axiom
   (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_zero_of_finrank_eq`).
 
-The homotopy, catenation, product and localization axioms of Robbin–Salamon's Theorem 3.2 are
-not yet proved for this index.
+The product axiom is `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_prod`, in
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Prod`. The homotopy, catenation and
+localization axioms of Robbin–Salamon's Theorem 3.2 are not yet proved for this index.
 
 ## Main declarations
 
