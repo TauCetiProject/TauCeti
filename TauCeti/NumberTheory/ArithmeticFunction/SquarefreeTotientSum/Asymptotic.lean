@@ -7,7 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticFunction.SquarefreeTotientSum.Kernel
 public import TauCeti.NumberTheory.Harmonic.Remainder
-import TauCeti.Analysis.Asymptotics.Sum.Rpow
+import TauCeti.Analysis.PSeries.Tail
+import TauCeti.Analysis.PSeries.Truncated
 import TauCeti.NumberTheory.ArithmeticFunction.Defs
 import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
@@ -45,8 +46,8 @@ bounded by their Euler products, evaluated at the primes up to `17` and estimate
 * `TauCeti.abs_sum_Icc_moebius_sq_div_totient_sub_le`: the explicit asymptotic above.
 * `TauCeti.log_add_le_sum_Icc_moebius_sq_div_totient`: `log u + 1.07 ≤ S(u)` for `u ≥ 10⁹`.
 * `TauCeti.MVDiagonalFiniteRange`: the finite-range proposition `log u + 1.07 ≤ S(u)` for
-  `6 ≤ u < 10⁹`, and `TauCeti.mvDiagonalFiniteRange_iff`, its equivalence with the bound for
-  every `u ≥ 6`.
+  `6 ≤ u < 10⁹`, with its unfolding `TauCeti.mvDiagonalFiniteRange_def`, and
+  `TauCeti.mvDiagonalFiniteRange_iff`, its equivalence with the bound for every `u ≥ 6`.
 
 ## References
 
@@ -93,9 +94,19 @@ theorem sum_Icc_moebius_sq_div_totient_eq_add_tsum {u : ℝ} (hu : 0 < u) :
   have hs : Summable fun d : ℕ ↦ squarefreeTotientKernel d * harmonicRemainder (u / d) :=
     Summable.of_norm (by simpa only [norm_mul, Real.norm_eq_abs] using
       summable_abs_squarefreeTotientKernel_mul_abs_harmonicRemainder hu)
-  rw [sum_Icc_moebius_sq_div_totient_eq hu, ← hs.sum_add_tsum_nat_add (N + 1), range_eq_Ico,
-    sum_eq_sum_Ico_succ_bot (Nat.succ_pos N), Nat.cast_zero, ArithmeticFunction.map_zero,
-    zero_mul, zero_add, Nat.succ_eq_add_one, zero_add, Finset.Ico_add_one_right_eq_Icc]
+  -- Split the series after its first `N + 1` terms; the term `d = 0` vanishes.
+  have hsplit : ∑' d : ℕ, squarefreeTotientKernel d * harmonicRemainder (u / d) =
+      ∑ d ∈ Icc 1 N, squarefreeTotientKernel d * harmonicRemainder (u / d) +
+        ∑' n : ℕ, squarefreeTotientKernel (n + (N + 1)) *
+          harmonicRemainder (u / ((n + (N + 1) : ℕ) : ℝ)) := by
+    rw [← hs.sum_add_tsum_nat_add (N + 1), ← sum_filter_of_ne (p := (· ≠ 0)) fun d _ h ↦ by
+      rintro rfl
+      simp at h]
+    congr 2
+    ext d
+    simp only [mem_filter, mem_range, mem_Icc]
+    omega
+  rw [sum_Icc_moebius_sq_div_totient_eq hu, hsplit]
   -- Beyond `N = ⌊u⌋`, the harmonic sum is empty and `R₁(u / d) = log (d / u) - γ`.
   have htail (n : ℕ) : squarefreeTotientKernel (n + (N + 1)) *
       (log (((n + (N + 1) : ℕ) : ℝ) / u) - eulerMascheroniConstant) =
@@ -177,67 +188,6 @@ private theorem abs_squarefreeTotientKernel_le (n : ℕ) :
 
 /-! ### The sum over the square part -/
 
-/-- `∑_{m < j ≤ J} j^{-4/3} ≤ 3 m^{-1/3}` for every natural `m ≠ 0`. -/
-private theorem sum_Ioc_rpow_neg_four_thirds_le {m : ℕ} (hm : m ≠ 0) (J : ℕ) :
-    ∑ j ∈ Ioc m J, (j : ℝ) ^ (-(4 / 3) : ℝ) ≤ 3 * (m : ℝ) ^ (-(1 / 3) : ℝ) := by
-  have h := sum_Ioc_rpow_le_of_lt_neg_one (α := -(4 / 3)) (by norm_num) hm J
-  rw [show -(4 / 3 : ℝ) + 1 = -(1 / 3) by norm_num] at h
-  exact h.trans_eq (by ring)
-
-/-- `⌊t⌋^{-1/3} ≤ (4/3) t^{-1/3}` for every real `t ≥ 1`, since `t ≤ 2 ⌊t⌋` and
-`2^{1/3} ≤ 4/3`. -/
-private theorem natFloor_rpow_neg_one_third_le {t : ℝ} (ht1 : 1 ≤ t) :
-    (⌊t⌋₊ : ℝ) ^ (-(1 / 3) : ℝ) ≤ 4 / 3 * t ^ (-(1 / 3) : ℝ) := by
-  have ht : 0 < t := by linarith
-  have hm : (1 : ℝ) ≤ ⌊t⌋₊ := by exact_mod_cast Nat.one_le_floor_iff t |>.2 ht1
-  have htm : t ≤ 2 * ⌊t⌋₊ := by linarith [Nat.lt_floor_add_one t]
-  have hcube : (2 : ℝ) ^ (1 / 3 : ℝ) ≤ 4 / 3 := by
-    have h3 : ((2 : ℝ) ^ (1 / 3 : ℝ)) ^ (3 : ℕ) = 2 := by
-      rw [← rpow_natCast, ← rpow_mul (by norm_num)]
-      norm_num
-    nlinarith [rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) (1 / 3 : ℝ),
-      sq_nonneg ((2 : ℝ) ^ (1 / 3 : ℝ) - 4 / 3)]
-  have h1 : (2 * ⌊t⌋₊ : ℝ) ^ (-(1 / 3) : ℝ) ≤ t ^ (-(1 / 3) : ℝ) :=
-    rpow_le_rpow_of_nonpos ht htm (by norm_num)
-  rw [mul_rpow (by norm_num) (by linarith), rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
-    inv_mul_le_iff₀ (rpow_pos_of_pos (by norm_num) _)] at h1
-  nlinarith [rpow_nonneg ht.le (-(1 / 3) : ℝ)]
-
-/-- `∑_{t < j ≤ J} j^{-4/3} ≤ 4 t^{-1/3}` for every real `t > 0`. -/
-private theorem sum_Ioc_filter_lt_rpow_le {t : ℝ} (ht : 0 < t) (J : ℕ) :
-    ∑ j ∈ (Ioc 0 J).filter (fun j : ℕ ↦ t < j), (j : ℝ) ^ (-(4 / 3) : ℝ) ≤
-      4 * t ^ (-(1 / 3) : ℝ) := by
-  rcases lt_or_ge t 1 with ht1 | ht1
-  · -- every `j ≥ 1` counts, and `t^{-1/3} ≥ 1`
-    have hone : 1 ≤ t ^ (-(1 / 3) : ℝ) :=
-      one_le_rpow_of_pos_of_le_one_of_nonpos ht ht1.le (by norm_num)
-    have hsub : (Ioc 0 J).filter (fun j : ℕ ↦ t < j) ⊆ insert 1 (Ioc 1 J) := fun j hj ↦ by
-      rw [mem_filter, mem_Ioc] at hj
-      rw [mem_insert, mem_Ioc]
-      omega
-    calc ∑ j ∈ (Ioc 0 J).filter (fun j : ℕ ↦ t < j), (j : ℝ) ^ (-(4 / 3) : ℝ)
-        ≤ ∑ j ∈ insert 1 (Ioc 1 J), (j : ℝ) ^ (-(4 / 3) : ℝ) :=
-          sum_le_sum_of_subset_of_nonneg hsub fun j _ _ ↦ rpow_nonneg (Nat.cast_nonneg j) _
-      _ = 1 + ∑ j ∈ Ioc 1 J, (j : ℝ) ^ (-(4 / 3) : ℝ) := by
-          rw [sum_insert (by simp), Nat.cast_one, one_rpow]
-      _ ≤ 1 + 3 * ((1 : ℕ) : ℝ) ^ (-(1 / 3) : ℝ) := by
-          gcongr
-          exact sum_Ioc_rpow_neg_four_thirds_le one_ne_zero J
-      _ ≤ 4 * t ^ (-(1 / 3) : ℝ) := by
-          rw [Nat.cast_one, one_rpow]
-          linarith
-  · -- the terms have `j > ⌊t⌋ ≥ 1`
-    have hsub : (Ioc 0 J).filter (fun j : ℕ ↦ t < j) ⊆ Ioc ⌊t⌋₊ J := fun j hj ↦ by
-      rw [mem_filter, mem_Ioc] at hj
-      exact mem_Ioc.2 ⟨Nat.floor_lt ht.le |>.2 hj.2, hj.1.2⟩
-    calc ∑ j ∈ (Ioc 0 J).filter (fun j : ℕ ↦ t < j), (j : ℝ) ^ (-(4 / 3) : ℝ)
-        ≤ ∑ j ∈ Ioc ⌊t⌋₊ J, (j : ℝ) ^ (-(4 / 3) : ℝ) :=
-          sum_le_sum_of_subset_of_nonneg hsub fun j _ _ ↦ rpow_nonneg (Nat.cast_nonneg j) _
-      _ ≤ 3 * (⌊t⌋₊ : ℝ) ^ (-(1 / 3) : ℝ) :=
-          sum_Ioc_rpow_neg_four_thirds_le
-            (Nat.one_le_iff_ne_zero.1 (Nat.one_le_floor_iff t |>.2 ht1)) J
-      _ ≤ 4 * t ^ (-(1 / 3) : ℝ) := by linarith [natFloor_rpow_neg_one_third_le ht1]
-
 /-- The terms `j ≤ t` of the weighted sum of harmonic remainders: each is at most
 `6 / (11 t²)` by `|R₁(y)| ≤ 6 / (11 y)`, and there are at most `t` of them. -/
 private theorem sum_Ioc_filter_le_abs_harmonicRemainder_div_sq_le {t : ℝ} (ht : 0 < t) (J : ℕ) :
@@ -265,38 +215,47 @@ private theorem sum_Ioc_filter_le_abs_harmonicRemainder_div_sq_le {t : ℝ} (ht 
     _ = 6 / 11 / t := by field_simp
 
 /-- The terms `j > t` of the weighted sum of harmonic remainders: by
-`|R₁(y)| ≤ 0.9105 y^{-1/3}`, each is at most `0.9105 t^{-2/3} j^{-4/3}`, and
-`∑_{j > t} j^{-4/3} ≤ 4 t^{-1/3}`. -/
+`|R₁(y)| ≤ 0.9105 y^{-1/3}`, each is at most `0.9105 t⁻² (t / j)^{4/3}`, and
+`∑_{j ≥ t} (t / j)^{4/3} ≤ 4 t` (`TauCeti.sum_range_filter_le_div_rpow_le`). -/
 private theorem sum_Ioc_filter_lt_abs_harmonicRemainder_div_sq_le {t : ℝ} (ht : 0 < t) (J : ℕ) :
     ∑ j ∈ (Ioc 0 J).filter (fun j : ℕ ↦ t < j), |harmonicRemainder ((t / j) ^ 2)| / (j : ℝ) ^ 2 ≤
       4 * 0.9105 / t := by
   set T := (Ioc 0 J).filter (fun j : ℕ ↦ t < j)
   have hterm : ∀ j ∈ T, |harmonicRemainder ((t / j) ^ 2)| / (j : ℝ) ^ 2 ≤
-      0.9105 * t ^ (-(2 / 3) : ℝ) * (j : ℝ) ^ (-(4 / 3) : ℝ) := by
+      0.9105 / t ^ 2 * (t / j) ^ (4 / 3 : ℝ) := by
     intro j hj
     rw [mem_filter, mem_Ioc] at hj
     have hj₀ : (0 : ℝ) < j := by exact_mod_cast hj.1.1
     have h := abs_harmonicRemainder_le_rpow (pow_pos (div_pos ht hj₀) 2)
-    -- `((t / j)²)^{-1/3} / j² = t^{-2/3} j^{-4/3}`
-    have hpow : ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) / (j : ℝ) ^ 2 =
-        t ^ (-(2 / 3) : ℝ) * (j : ℝ) ^ (-(4 / 3) : ℝ) := by
+    -- `((t / j)²)^{-1/3} / j² = (t / j)^{4/3} / t²`
+    have hpow : ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) / (j : ℝ) ^ 2 = (t / j) ^ (4 / 3 : ℝ) / t ^ 2 := by
       rw [← rpow_natCast, ← rpow_mul (div_pos ht hj₀).le, div_rpow ht.le hj₀.le,
-        ← rpow_natCast (j : ℝ) 2, div_div, ← rpow_add hj₀, div_eq_mul_inv, ← rpow_neg hj₀.le]
+        div_rpow ht.le hj₀.le, ← rpow_natCast (j : ℝ), ← rpow_natCast t, div_div, div_div,
+        ← rpow_add hj₀, div_eq_div_iff (by positivity) (by positivity), mul_left_comm,
+        ← rpow_add ht, mul_comm]
       norm_num
     calc |harmonicRemainder ((t / j) ^ 2)| / (j : ℝ) ^ 2
         ≤ 0.9105 * ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) / (j : ℝ) ^ 2 := by gcongr
-      _ = 0.9105 * t ^ (-(2 / 3) : ℝ) * (j : ℝ) ^ (-(4 / 3) : ℝ) := by
-        rw [mul_div_assoc, hpow, mul_assoc]
+      _ = 0.9105 / t ^ 2 * (t / j) ^ (4 / 3 : ℝ) := by
+        rw [mul_div_assoc, hpow]
+        ring
+  -- enlarge to the indices `j ≥ t` below `J + 1`
+  have hsub : T ⊆ (range (J + 1)).filter (fun j : ℕ ↦ t ≤ j) := fun j hj ↦ by
+    rw [mem_filter, mem_Ioc] at hj
+    exact mem_filter.2 ⟨mem_range.2 (by omega), hj.2.le⟩
   calc ∑ j ∈ T, |harmonicRemainder ((t / j) ^ 2)| / (j : ℝ) ^ 2
-      ≤ ∑ j ∈ T, 0.9105 * t ^ (-(2 / 3) : ℝ) * (j : ℝ) ^ (-(4 / 3) : ℝ) := sum_le_sum hterm
-    _ = 0.9105 * t ^ (-(2 / 3) : ℝ) * ∑ j ∈ T, (j : ℝ) ^ (-(4 / 3) : ℝ) := by rw [← mul_sum]
-    _ ≤ 0.9105 * t ^ (-(2 / 3) : ℝ) * (4 * t ^ (-(1 / 3) : ℝ)) := by
+      ≤ ∑ j ∈ T, 0.9105 / t ^ 2 * (t / j) ^ (4 / 3 : ℝ) := sum_le_sum hterm
+    _ ≤ ∑ j ∈ (range (J + 1)).filter (fun j : ℕ ↦ t ≤ j), 0.9105 / t ^ 2 * (t / j) ^ (4 / 3 : ℝ) :=
+        sum_le_sum_of_subset_of_nonneg hsub fun j _ _ ↦ by positivity
+    _ = 0.9105 / t ^ 2 *
+          ∑ j ∈ (range (J + 1)).filter (fun j : ℕ ↦ t ≤ j), (t / j) ^ (4 / 3 : ℝ) := by
+        rw [← mul_sum]
+    _ ≤ 0.9105 / t ^ 2 * (4 / 3 / (4 / 3 - 1) * t) := by
         gcongr
-        exact sum_Ioc_filter_lt_rpow_le ht J
-    _ = 4 * 0.9105 * (t ^ (-(2 / 3) : ℝ) * t ^ (-(1 / 3) : ℝ)) := by ring
+        exact sum_range_filter_le_div_rpow_le (by norm_num) ht.le (J + 1)
     _ = 4 * 0.9105 / t := by
-        rw [← rpow_add ht, show -(2 / 3 : ℝ) + -(1 / 3) = -1 by norm_num, rpow_neg_one,
-          div_eq_mul_inv]
+        field_simp
+        norm_num
 
 /-- **The weighted sum of harmonic remainders over the square part.** For every real `t > 0`,
 `∑_{1 ≤ j ≤ J} |R₁((t / j)²)| / j² ≤ (6/11 + 4 · 0.9105) / t`: the terms with `j ≤ t` use
@@ -372,17 +331,18 @@ private theorem sum_Ioc_kernelMajorant_mul_abs_harmonicRemainder_le {v : ℝ} (h
 
 /-! ### Euler-product bounds -/
 
-/-- A nonnegative multiplicative function `F`, supported on the squarefree integers, with
-`F(p) ≤ (18/17) p^{-α}` at the primes `p > 17` for some `α > 1`, has partial sums at most
-`∏_{p ≤ 17} (1 + F(p)) / (1 - y)` whenever `(18/17) 17^{1-α} / (α - 1) ≤ y < 1`: by
-`∑_{n > 17} n^{-α} ≤ 17^{1-α} / (α - 1)`, the primes beyond `17` contribute a factor at most
-`exp y ≤ 1 / (1 - y)`. -/
+/-- A multiplicative function `F`, supported on the squarefree integers and nonnegative at the
+primes, with `F(p) ≤ (18/17) p^{-α}` at the primes `p > 17` for some `α > 1`, has partial sums at
+most `∏_{p ≤ 17} (1 + F(p)) / (1 - y)` whenever `(18/17) 17^{1-α} / (α - 1) ≤ y < 1`: by
+`∑_{n > 17} n^{-α} ≤ 17^{1-α} / (α - 1)` (`TauCeti.tsum_natCast_add_rpow_neg_le`), the primes
+beyond `17` contribute a factor at most `exp y ≤ 1 / (1 - y)`. -/
 private theorem sum_Ioc_le_prod_primesLE_seventeen_div {F : ArithmeticFunction ℝ}
-    (hF : F.IsMultiplicative) (hF₀ : ∀ n, 0 ≤ F n) (hsq : ∀ n, ¬Squarefree n → F n = 0)
+    (hF : F.IsMultiplicative) (hF₀ : ∀ p : ℕ, p.Prime → 0 ≤ F p)
+    (hsq : ∀ n, ¬Squarefree n → F n = 0)
     {α y : ℝ} (hα : 1 < α) (hy : 18 / 17 * (17 : ℝ) ^ (1 - α) / (α - 1) ≤ y) (hy1 : y < 1)
     (htail : ∀ p : ℕ, p.Prime → 17 < p → F p ≤ 18 / 17 * (p : ℝ) ^ (-α)) (N : ℕ) :
     ∑ n ∈ Ioc 0 N, F n ≤ (∏ p ∈ Nat.primesLE 17, (1 + F p)) / (1 - y) := by
-  have hone (p : ℕ) : 0 ≤ 1 + F p := add_nonneg zero_le_one (hF₀ p)
+  have hone (p : ℕ) (hp : p.Prime) : 0 ≤ 1 + F p := add_nonneg zero_le_one (hF₀ p hp)
   have hy0 : 0 ≤ y := le_trans (by have := sub_pos.2 hα; positivity) hy
   have hsum : ∑ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), F p ≤ y :=
     calc ∑ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), F p
@@ -395,24 +355,36 @@ private theorem sum_Ioc_le_prod_primesLE_seventeen_div {F : ArithmeticFunction �
           rw [mem_filter] at hp
           exact mem_Ioc.2 ⟨by omega, Nat.le_of_mem_primesLE hp.1⟩
       _ = 18 / 17 * ∑ n ∈ Ioc 17 N, (n : ℝ) ^ (-α) := by rw [mul_sum]
-      _ ≤ 18 / 17 * (((17 : ℕ) : ℝ) ^ (-α + 1) / -(-α + 1)) :=
-          mul_le_mul_of_nonneg_left
-            (sum_Ioc_rpow_le_of_lt_neg_one (by linarith) (by norm_num) N) (by norm_num)
-      _ = 18 / 17 * (17 : ℝ) ^ (1 - α) / (α - 1) := by
-          rw [show -α + 1 = 1 - α by ring, show -(1 - α) = α - 1 by ring, Nat.cast_ofNat,
-            mul_div_assoc]
+      _ ≤ 18 / 17 * (((17 : ℕ) : ℝ) ^ (1 - α) / (α - 1)) := by
+          gcongr
+          -- the finite sum is a partial sum of the tail series `∑_{i ≥ 0} (i + 18)^{-α}`
+          have hs : Summable fun i : ℕ ↦ ((i + 17 + 1 : ℕ) : ℝ) ^ (-α) :=
+            (summable_nat_add_iff (17 + 1)).2 (Real.summable_nat_rpow.2 (by linarith))
+          rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range]
+          refine le_trans (le_of_eq (sum_congr rfl fun i _ ↦ by rw [add_comm, ← add_assoc]))
+            ((hs.sum_le_tsum _ fun _ _ ↦ by positivity).trans ?_)
+          exact tsum_natCast_add_rpow_neg_le hα.le (by norm_num)
+      _ = 18 / 17 * (17 : ℝ) ^ (1 - α) / (α - 1) := by rw [Nat.cast_ofNat, mul_div_assoc]
       _ ≤ y := hy
+  have hexp : ∏ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), (1 + F p) ≤ 1 / (1 - y) :=
+    calc ∏ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), (1 + F p)
+        ≤ exp (∑ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), F p) :=
+          (prod_le_prod₀ (fun p hp ↦ hone p (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1))
+            fun p _ ↦ (add_comm 1 (F p)).le.trans (add_one_le_exp _)).trans (exp_sum _ _).symm.le
+      _ ≤ exp y := exp_le_exp.2 hsum
+      _ ≤ 1 / (1 - y) := exp_bound_div_one_sub_of_interval hy0 hy1
   calc ∑ n ∈ Ioc 0 N, F n ≤ ∏ p ∈ Nat.primesLE N, (1 + F p) :=
         hF.sum_Ioc_le_prod_primesLE_one_add hF₀ hsq N
     _ = (∏ p ∈ (Nat.primesLE N).filter (fun p ↦ p ≤ 17), (1 + F p)) *
           ∏ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), (1 + F p) :=
         (prod_filter_mul_prod_filter_not _ _ _).symm
     _ ≤ (∏ p ∈ Nat.primesLE 17, (1 + F p)) * (1 / (1 - y)) := by
-        refine mul_le_mul ?_ ((prod_one_add_le_exp_sum _ hF₀).trans
-          ((exp_le_exp.2 hsum).trans (exp_bound_div_one_sub_of_interval hy0 hy1)))
-          (prod_nonneg fun p _ ↦ hone p) (prod_nonneg fun p _ ↦ hone p)
-        refine prod_le_prod_of_subset_of_one_le₀ (fun p hp ↦ ?_) (fun p _ ↦ hone p)
-          fun p _ _ ↦ le_add_of_nonneg_right (hF₀ p)
+        refine mul_le_mul ?_ hexp
+          (prod_nonneg fun p hp ↦ hone p (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1))
+          (prod_nonneg fun p hp ↦ hone p (Nat.prime_of_mem_primesLE hp))
+        refine prod_le_prod_of_subset_of_one_le₀ (fun p hp ↦ ?_)
+          (fun p hp ↦ hone p (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1))
+          fun p hp _ ↦ le_add_of_nonneg_right (hF₀ p (Nat.prime_of_mem_primesLE hp))
         rw [mem_filter] at hp
         exact Nat.mem_primesLE.2 ⟨hp.2, Nat.prime_of_mem_primesLE hp.1⟩
     _ = _ := mul_one_div _ _
@@ -423,7 +395,8 @@ private theorem primesLE_seventeen : Nat.primesLE 17 = {2, 3, 5, 7, 11, 13, 17} 
 /-- `∑_{1 ≤ k ≤ K} μ(k)² / (k φ(k)) ≤ 2.045`. -/
 private theorem sum_Ioc_kernelMajorant_le (K : ℕ) : ∑ k ∈ Ioc 0 K, kernelMajorant k ≤ 2.045 := by
   refine (sum_Ioc_le_prod_primesLE_seventeen_div isMultiplicative_kernelMajorant
-    kernelMajorant_nonneg (fun n hn ↦ kernelMajorant_eq_zero_of_not_squarefree hn) (α := 2)
+    (fun p _ ↦ kernelMajorant_nonneg p) (fun n hn ↦ kernelMajorant_eq_zero_of_not_squarefree hn)
+    (α := 2)
     (y := 18 / 289) (by norm_num) ?_ (by norm_num) (fun p hp hp17 ↦ ?_) K).trans ?_
   · rw [show (1 : ℝ) - 2 = -1 by norm_num, rpow_neg_one]
     norm_num
@@ -457,7 +430,7 @@ private theorem sum_Ioc_sqrtKernelMajorant_le (A : ℕ) :
   have hsqrt (p : ℕ) : √(p : ℝ) ≤ (p + 4) / 4 :=
     sqrt_le_iff.2 ⟨by positivity, by nlinarith [sq_nonneg ((p : ℝ) - 4)]⟩
   refine (sum_Ioc_le_prod_primesLE_seventeen_div isMultiplicative_sqrtKernelMajorant
-    (fun n ↦ mul_nonneg (kernelMajorant_nonneg n) (sqrt_nonneg _))
+    (fun p _ ↦ mul_nonneg (kernelMajorant_nonneg p) (sqrt_nonneg _))
     (fun n hn ↦ by rw [sqrtKernelMajorant_apply, kernelMajorant_eq_zero_of_not_squarefree hn,
       zero_mul])
     (α := 3 / 2) (y := 0.5137) (by norm_num) ?_ (by norm_num) (fun p hp hp17 ↦ ?_) A).trans ?_
@@ -598,15 +571,22 @@ unconditionally (`TauCeti.log_add_le_sum_Icc_moebius_sq_div_totient`). -/
 def MVDiagonalFiniteRange : Prop :=
   ∀ u : ℝ, 6 ≤ u → u < 10 ^ 9 → log u + 1.07 ≤ ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q
 
+/-- Unfolding `TauCeti.MVDiagonalFiniteRange`: the bound
+`log u + 1.07 ≤ ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)` for every real `u` with `6 ≤ u < 10⁹`. -/
+theorem mvDiagonalFiniteRange_def :
+    MVDiagonalFiniteRange ↔
+      ∀ u : ℝ, 6 ≤ u → u < 10 ^ 9 → log u + 1.07 ≤ ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q :=
+  Iff.rfl
+
 /-- `TauCeti.MVDiagonalFiniteRange` is equivalent to Montgomery and Vaughan's bound
 `log u + 1.07 ≤ ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)` for every real `u ≥ 6`, since the range from `10⁹` on
 is `TauCeti.log_add_le_sum_Icc_moebius_sq_div_totient`. -/
 theorem mvDiagonalFiniteRange_iff :
     MVDiagonalFiniteRange ↔
       ∀ u : ℝ, 6 ≤ u → log u + 1.07 ≤ ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q := by
-  refine ⟨fun h u hu ↦ ?_, fun h u hu _ ↦ h u hu⟩
+  refine ⟨fun h u hu ↦ ?_, fun h ↦ mvDiagonalFiniteRange_def.2 fun u hu _ ↦ h u hu⟩
   rcases lt_or_ge u (10 ^ 9) with hlt | hge
-  · exact h u hu hlt
+  · exact mvDiagonalFiniteRange_def.1 h u hu hlt
   · exact log_add_le_sum_Icc_moebius_sq_div_totient hge
 
 end TauCeti

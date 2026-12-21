@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
-import Mathlib.Algebra.GCDMonoid.Nat
+import TauCeti.Data.Nat.Factorization.Square
 import TauCeti.Data.Nat.Interval
 
 /-!
@@ -113,15 +113,6 @@ theorem sum_Ioc_dilateSq_smul {A : Type*} [Zero R] [AddCommMonoid A] [SMulWithZe
     Nat.sum_Icc_filter_isSquare_eq]
   exact sum_congr rfl fun d _ ↦ by rw [g.dilateSq_apply_sq d]
 
-/-- A factor of a square product of coprime natural numbers is a square. -/
-private theorem isSquare_left_of_isSquare_mul {m n : ℕ} (hmn : m.Coprime n)
-    (h : IsSquare (m * n)) : IsSquare m := by
-  obtain ⟨r, hr⟩ := h
-  have hu : IsUnit (GCDMonoid.gcd m n) := by
-    simpa only [gcd_eq_nat_gcd, hmn.gcd_eq_one] using (isUnit_one : IsUnit (1 : ℕ))
-  obtain ⟨d, hd⟩ := exists_eq_pow_of_mul_eq_pow hu (hr.trans (sq r).symm)
-  exact ⟨d, hd.trans (sq d)⟩
-
 /-- **Dilation by squares preserves multiplicativity.** For coprime `m` and `n`, the product `m n`
 is a square exactly when both factors are, and then their square roots are coprime. -/
 theorem IsMultiplicative.dilateSq [MonoidWithZero R] {f : ArithmeticFunction R}
@@ -136,9 +127,9 @@ theorem IsMultiplicative.dilateSq [MonoidWithZero R] {f : ArithmeticFunction R}
       exact hf.map_mul_of_coprime
         ((Nat.coprime_pow_left_iff two_pos _ _).1 ((Nat.coprime_pow_right_iff two_pos _ _).1 hmn))
     · rw [dilateSq_apply_of_not_isSquare _ hn, mul_zero, dilateSq_apply_of_not_isSquare]
-      exact fun h ↦ hn (isSquare_left_of_isSquare_mul hmn.symm (by rwa [mul_comm]))
+      exact fun h ↦ hn (hmn.isSquare_right_of_isSquare_mul h)
   · rw [dilateSq_apply_of_not_isSquare _ hm, zero_mul, dilateSq_apply_of_not_isSquare]
-    exact fun h ↦ hm (isSquare_left_of_isSquare_mul hmn h)
+    exact fun h ↦ hm (hmn.isSquare_left_of_isSquare_mul h)
 
 section Semiring
 
