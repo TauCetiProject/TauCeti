@@ -23,6 +23,21 @@ This is the injective counterpart of `TauCeti.IsProjectiveCover`'s multiplicity 
 in `ProjectiveCover/Multiplicity.lean`. Compare the commutative cogenerator calculation
 in `Injective/Cogenerator/Basic.lean`. Here the module being counted carries no specified
 action of the coefficient ring.
+
+## Why the size bound matters
+
+Mathlib's `Module.Injective` tests extensions only in the universe of the target.
+Let `k` be a field in that universe and `K` a field extension too large for it.
+Take the upper triangular ring with diagonal `k, K` and upper-right bimodule `K`.
+Every small left module is supported at the first vertex, since a nonzero vector
+at the second would give an embedding of `K`. Thus the first simple `S = (k, 0)`
+is its own injective envelope in the small universe.
+
+In a larger universe, take the length-two module `M = (k, K)` with off-diagonal
+action `(b, y) ↦ φ(b * y)` for a nonzero `k`-linear functional `φ : K → k`.
+Its first component is a copy of `S` and the quotient is the other simple.
+Yet every map to `S` vanishes, since the off-diagonal action spans the first
+component. Thus the injective counting formula fails for this `M`.
 -/
 
 public section

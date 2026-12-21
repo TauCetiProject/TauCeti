@@ -32,12 +32,16 @@ theorem IsEssential.isIndecomposableModule_of_isAtom {R M : Type*} [Semiring R]
   by_contra! h'
   exact ha.ne_bot (le_bot_iff.mp ((le_inf (h h'.1) (h h'.2)).trans hNP.inf_eq_bot.le))
 
+/-- Every essential submodule contains the socle. -/
+theorem IsEssential.socle_le {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {S : Submodule R M} (hS : IsEssential S) : socle R M ≤ S :=
+  TauCeti.socle_le fun _ hm ↦ hS.atom_le (isSimpleModule_iff_isAtom.mp hm)
+
 /-- An essential semisimple submodule is the socle, without any chain condition. -/
 theorem IsEssential.eq_socle_of_isSemisimpleModule {R M : Type*} [Ring R] [AddCommGroup M]
     [Module R M] {S : Submodule R M} (hS : IsEssential S) (hs : IsSemisimpleModule R S) :
     S = socle R M :=
-  le_antisymm (le_socle_iff_isSemisimpleModule.mpr hs)
-    (socle_le fun _ hm ↦ hS.atom_le (isSimpleModule_iff_isAtom.mp hm))
+  le_antisymm (le_socle_iff_isSemisimpleModule.mpr hs) hS.socle_le
 
 section Semisimple
 
@@ -49,10 +53,8 @@ variable {A S I : Type*} [Ring A] [AddCommGroup S] [Module A S]
 theorem IsEssential.exists_comp_eq_of_isSemisimpleModule
     (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (f : T →ₗ[A] I) :
     ∃ g : T →ₗ[A] S, e ∘ₗ g = f := by
-  have hr : LinearMap.range f ≤ LinearMap.range e := by
-    refine le_trans (le_socle_iff_isSemisimpleModule.mpr
-      (IsSemisimpleModule.range f)) ?_
-    exact socle_le fun _ hm ↦ h.atom_le (isSimpleModule_iff_isAtom.mp hm)
+  have hr : LinearMap.range f ≤ LinearMap.range e :=
+    (le_socle_iff_isSemisimpleModule.mpr (IsSemisimpleModule.range f)).trans h.socle_le
   have hf : ∀ x, f x ∈ LinearMap.range e := fun x ↦ hr (LinearMap.mem_range_self f x)
   exact ⟨f.codLift e he hf, f.comp_codLift e he hf⟩
 
