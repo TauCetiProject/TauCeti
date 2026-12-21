@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.CoCartesianFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.BaseChange
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Algebras over an `∞`-operad in an `O`-monoidal quasicategory
@@ -185,6 +186,14 @@ lemma homEquiv_map_ι (F : HomOver q p' p'') :
       (ihomOver.homEquiv (functorsOver q p p').ι).val ≫ F.hom := by
   rw [map, Subcomplex.lift_ι, Equiv.apply_symm_apply]
 
+/-- Postcomposition of a parameterized family of algebras follows the family by the given map
+of operads. -/
+lemma homEquiv_comp_map_ι {P : SSet.{u}} (φ : P ⟶ functorsOver q p p')
+    (F : HomOver q p' p'') :
+    (ihomOver.homEquiv (φ ≫ map F ≫ (functorsOver q p p'').ι)).val =
+      (ihomOver.homEquiv (φ ≫ (functorsOver q p p').ι)).val ≫ F.hom := by
+  rw [ihomOver.homEquiv_comp_coe, homEquiv_map_ι, ihomOver.homEquiv_comp_coe, Category.assoc]
+
 /-- On vertices, postcomposition is composition of maps of operads. -/
 @[simp]
 lemma obj₀Equiv_map_app (F : HomOver q p' p'') (a : (functorsOver q p p' : SSet) _⦋0⦌) :
@@ -211,9 +220,7 @@ lemma map_comp {U : SSet.{u}} {p''' : U ⟶ O} (F : HomOver q p' p'') (G : HomOv
   rw [← cancel_mono (functorsOver q p p''').ι]
   apply ihomOver.homEquiv.injective
   apply Subtype.ext
-  rw [homEquiv_map_ι, HomOver.comp_hom, Category.assoc, ihomOver.homEquiv_comp_coe,
-    homEquiv_map_ι, ← reassoc_of% (ihomOver.homEquiv_comp_coe (map F)
-      (functorsOver q p p'').ι), homEquiv_map_ι, Category.assoc]
+  simp only [Category.assoc, homEquiv_comp_map_ι, homEquiv_map_ι, HomOver.comp_hom]
 
 /-! ### The identity -/
 
@@ -417,6 +424,13 @@ lemma obj₀Equiv_restrict_app_hom (a : (algebras q p' : SSet) _⦋0⦌) :
     Subcomplex.lift_app_coe, NatTrans.comp_app_apply]
   exact ihomOver.obj₀Equiv_pre_app_coe (f := 𝟙 _) g.hom a.val
 
+/-- Restriction of a parameterized family of algebras precomposes its uncurried map. -/
+lemma homEquiv_comp_restrict_ι {P : SSet.{u}} (φ : P ⟶ algebras q p') :
+    (ihomOver.homEquiv (φ ≫ restrict q p' g ≫ (functorsOver q g.hom p').ι)).val =
+      g.hom ▷ P ≫ (ihomOver.homEquiv (φ ≫ (algebras q p').ι)).val := by
+  rw [restrict_ι, ← Category.assoc]
+  exact ihomOver.homEquiv_comp_pre_coe (f := 𝟙 _) _ g.hom
+
 /-- Restricting an algebra and postcomposing it with a map over `O` commute on every simplex. -/
 lemma map_restrict {Y'' : SSet.{u}} {p'' : Y'' ⟶ O} (F : HomOver q p' p'') :
     functorsOver.map (p := 𝟙 O) F ≫ restrict q p'' g =
@@ -424,14 +438,8 @@ lemma map_restrict {Y'' : SSet.{u}} {p'' : Y'' ⟶ O} (F : HomOver q p' p'') :
   rw [← cancel_mono (functorsOver q g.hom p'').ι]
   apply ihomOver.homEquiv.injective
   apply Subtype.ext
-  simp only [Category.assoc]
-  rw [ihomOver.homEquiv_comp_coe (functorsOver.map F), homEquiv_restrict_ι,
-    ihomOver.homEquiv_comp_coe (restrict q p' g), functorsOver.homEquiv_map_ι,
-    whisker_exchange_assoc,
-    ← ihomOver.homEquiv_comp_coe (functorsOver.map (p := 𝟙 O) F) (algebras q p'').ι,
-    functorsOver.homEquiv_map_ι,
-    ← reassoc_of% (ihomOver.homEquiv_comp_coe (restrict q p' g) (functorsOver q g.hom p').ι),
-    homEquiv_restrict_ι, Category.assoc]
+  simp only [Category.assoc, homEquiv_comp_restrict_ι, functorsOver.homEquiv_comp_map_ι,
+    functorsOver.homEquiv_map_ι, homEquiv_restrict_ι]
 
 /-- Restriction along a monomorphism of operads into an inner fibration is an inner fibration. -/
 instance innerFibration_restrict [Mono g.hom] [InnerFibration p'] :
@@ -439,17 +447,60 @@ instance innerFibration_restrict [Mono g.hom] [InnerFibration p'] :
   have h : innerFibrations (restrict q p' g ≫ (functorsOver q g.hom p').ι) := by
     rw [restrict_ι]
     exact innerFibrations.comp_mem _ _ (mem_innerFibrations _) (mem_innerFibrations _)
-  constructor
-  intro A B i hi
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  let sq' : CommSq a i (restrict q p' g ≫ (functorsOver q g.hom p').ι)
-      (b ≫ (functorsOver q g.hom p').ι) := ⟨by rw [← Category.assoc, sq.w, Category.assoc]⟩
-  have := h _ hi
-  exact ⟨⟨⟨sq'.lift, sq'.fac_left, (cancel_mono (functorsOver q g.hom p').ι).1
-    (by rw [Category.assoc, sq'.fac_right])⟩⟩⟩
+  exact ⟨innerFibrations.of_isPullback
+    (IsPullback.of_id_snd_comp_mono (restrict q p' g) (functorsOver q g.hom p').ι).flip h⟩
 
 variable {Y' : SSet.{u}} {p₀ : Y' ⟶ O'} {t : Y' ⟶ Y}
   (sq : IsPullback t p₀ p' g.hom)
+
+include g sq in
+/-- The image in the original base of an inert coCartesian edge mapped by a section of the
+pullback is coCartesian, since the map of operads preserves such edges. -/
+private lemma isCoCartesian_map_section_to_base (s : (coherentSections p₀ : SSet) _⦋0⦌)
+    {x y : O' _⦋0⦌} (e : Edge x y) (he : e.IsCoCartesian r)
+    (hi : FinPointed.inert (e.map r).edge.hom) :
+    (((e.map (ihomOver.obj₀Equiv s).val).map t).map p').IsCoCartesian q :=
+  (g.isCoCartesian_map e he hi).of_edge_eq (by
+    rw [← Edge.map_comp]
+    exact (e.map_map_edge_of_comp_eq (by
+      rw [sq.w, ← Category.assoc, (ihomOver.obj₀Equiv s).property, Category.id_comp])).symm)
+
+/-- A relative algebra lifts to an algebra in the pullback along a map of operads. -/
+lemma mem_obj₀_of_isPullbackOver [InnerFibration p']
+    (s : (coherentSections p₀ : SSet) _⦋0⦌)
+    (hs : (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)).hom.app _ s ∈
+      (functorsOver q g.hom p').obj (op ⦋0⦌)) :
+    s ∈ (algebras r p₀).obj (op ⦋0⦌) := by
+  rw [functorsOver.mem_obj₀_iff, ihomOver.obj₀Equiv_isoOfIsPullback_hom_app_coe,
+    g.hom_comp] at hs
+  rw [mem_algebras_obj₀_iff]
+  intro x y e he hi
+  let f := e.map (ihomOver.obj₀Equiv s).val
+  have ht : ((f.map t).map p').IsCoCartesian q :=
+    isCoCartesian_map_section_to_base q p' g sq s e he hi
+  have h : (f.map t).IsCoCartesian (p' ≫ q) :=
+    (hs e he hi).of_edge_eq (e.map_map_edge_of_comp_eq rfl).symm
+  exact ((h.of_comp ht).of_isPullback sq).comp
+    (he.of_edge_eq (coherentSections.map_map_edge_obj₀Equiv s e).symm)
+
+/-- Lift relative algebras to sections of the pullback along a map of operads. -/
+noncomputable def ofIsPullbackOver [InnerFibration p'] :
+    (functorsOver q g.hom p' : SSet) ⟶ algebras r p₀ :=
+  Subcomplex.lift
+    ((functorsOver q g.hom p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)).inv)
+    (by
+      rw [algebras_eq_fullEnhancedSubcategory, range_le_fullEnhancedSubcategory_iff]
+      intro v
+      refine (mem_algebras_obj₀_iff _).1 (mem_obj₀_of_isPullbackOver q p' g sq _ ?_)
+      rw [NatTrans.comp_app_apply, Iso.inv_hom_id_app_apply]
+      exact v.property)
+
+/-- Lifting relative algebras is inverse base change of relative functors. -/
+@[reassoc (attr := simp)]
+lemma ofIsPullbackOver_ι [InnerFibration p'] :
+    ofIsPullbackOver q p' g sq ≫ (algebras r p₀).ι =
+      (functorsOver q g.hom p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)).inv :=
+  Subcomplex.lift_ι _ _
 
 /-- A section in the pullback along a map of operads preserves inert edges exactly when the
 corresponding relative functor to the original total space does. -/
@@ -472,26 +523,29 @@ lemma mem_obj₀_iff_of_isPullbackOver [CoCartesianFibration p'] [Quasicategory 
   have hf : (f.map p₀).IsCoCartesian r :=
     he.of_edge_eq (coherentSections.map_map_edge_obj₀Equiv s e).symm
   have ht : ((f.map t).map p').IsCoCartesian q :=
-    (g.isCoCartesian_map e he hi).of_edge_eq (by
-      dsimp only [f]
-      rw [← Edge.map_comp]
-      exact (e.map_map_edge_of_comp_eq (by
-        rw [sq.w, ← Category.assoc, (ihomOver.obj₀Equiv s).property, Category.id_comp])).symm)
+    isCoCartesian_map_section_to_base q p' g sq s e he hi
   rw [Edge.map_comp, Edge.isCoCartesian_comp_iff hf, Edge.isCoCartesian_comp_iff ht]
   exact Edge.isCoCartesian_iff_map_of_isPullback sq f
+
+/-- Inverse base change carries the relative algebra complex onto the algebra complex
+of the pullback. -/
+lemma preimage_isoOfIsPullbackOver_inv [CoCartesianFibration p'] [Quasicategory O] :
+    (algebras r p₀).preimage (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)).inv =
+      functorsOver q g.hom p' := by
+  rw [algebras_eq_fullEnhancedSubcategory, preimage_fullEnhancedSubcategory,
+    functorsOver_eq_fullEnhancedSubcategory]
+  congr 1
+  funext s
+  apply propext
+  rw [← mem_algebras_obj₀_iff, mem_obj₀_iff_of_isPullbackOver q p' g sq,
+    Iso.inv_hom_id_app_apply, functorsOver.mem_obj₀_iff]
 
 /-- Algebras in the base change of an operadic coCartesian fibration are relative algebras in
 the original total space, by the universal property of the pullback. -/
 noncomputable def isoOfIsPullbackOver [CoCartesianFibration p'] [Quasicategory O] :
     (algebras r p₀ : SSet) ≅ functorsOver q g.hom p' :=
-  Subcomplex.isoOfPreimageEq (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)) (by
-    rw [algebras_eq_fullEnhancedSubcategory, preimage_fullEnhancedSubcategory,
-      functorsOver_eq_fullEnhancedSubcategory]
-    congr 1
-    funext s
-    apply propext
-    rw [← mem_algebras_obj₀_iff, mem_obj₀_iff_of_isPullbackOver q p' g sq,
-      Iso.inv_hom_id_app_apply, functorsOver.mem_obj₀_iff])
+  Subcomplex.isoOfPreimageEq (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom))
+    (preimage_isoOfIsPullbackOver_inv q p' g sq)
 
 /-- The comparison of algebra complexes is the base change of relative functor complexes. -/
 @[reassoc (attr := simp)]
@@ -514,16 +568,68 @@ lemma homEquiv_isoOfIsPullbackOver_hom_ι [CoCartesianFibration p'] [Quasicatego
       (functorsOver q g.hom p').ι)).val = (ihomOver.homEquiv (algebras r p₀).ι).val ≫ t := by
   rw [isoOfIsPullbackOver_hom_ι, ihomOver.homEquiv_comp_isoOfIsPullback_hom_coe]
 
+/-- The inverse comparison is the lift of relative algebras through the pullback. -/
+lemma isoOfIsPullbackOver_inv [CoCartesianFibration p'] [Quasicategory O] :
+    (isoOfIsPullbackOver q p' g sq).inv = ofIsPullbackOver q p' g sq := by
+  rw [← cancel_mono (algebras r p₀).ι, isoOfIsPullbackOver_inv_ι, ofIsPullbackOver_ι]
+
+/-- Restrict an algebra along a map of operads and lift it to the pulled-back total space. -/
+noncomputable def restrictToPullback [InnerFibration p'] :
+    (algebras q p' : SSet) ⟶ algebras r p₀ :=
+  restrict q p' g ≫ ofIsPullbackOver q p' g sq
+
+/-- Restriction into the pullback along a monomorphism of operads is an inner fibration. -/
+instance innerFibration_restrictToPullback [Mono g.hom] [InnerFibration p'] :
+    InnerFibration (restrictToPullback q p' g sq) := by
+  have h : innerFibrations (restrictToPullback q p' g sq ≫ (algebras r p₀).ι) := by
+    rw [restrictToPullback, Category.assoc, ofIsPullbackOver_ι, ← Category.assoc]
+    exact innerFibrations.comp_mem _ _
+      (innerFibrations.comp_mem _ _ (mem_innerFibrations _) (mem_innerFibrations _))
+      (innerFibrations.of_isIso _)
+  exact ⟨innerFibrations.of_isPullback
+    (IsPullback.of_id_snd_comp_mono (restrictToPullback q p' g sq) (algebras r p₀).ι).flip h⟩
+
+/-- Under the pullback comparison, restriction to the pullback is ordinary relative
+restriction. -/
+@[reassoc (attr := simp)]
+lemma restrictToPullback_comp_isoOfIsPullbackOver_hom [CoCartesianFibration p'] [Quasicategory O] :
+    restrictToPullback q p' g sq ≫ (isoOfIsPullbackOver q p' g sq).hom = restrict q p' g := by
+  rw [restrictToPullback, ← isoOfIsPullbackOver_inv, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id]
+
+/-- The universal family of restricted algebras projects to the precomposition of the original
+family with the map of operads. -/
+lemma homEquiv_restrictToPullback_ι_comp [InnerFibration p'] :
+    (ihomOver.homEquiv (restrictToPullback q p' g sq ≫ (algebras r p₀).ι)).val ≫ t =
+      g.hom ▷ _ ≫ (ihomOver.homEquiv (algebras q p').ι).val := by
+  rw [restrictToPullback, Category.assoc, ofIsPullbackOver_ι, ← Category.assoc,
+    ihomOver.homEquiv_comp_isoOfIsPullback_inv_coe, IsPullback.lift_fst, homEquiv_restrict_ι]
+
+/-- On vertices, lifting a relative algebra gives a section projecting to that algebra. -/
+lemma obj₀Equiv_ofIsPullbackOver_app_hom_comp [InnerFibration p']
+    (a : (functorsOver q g.hom p' : SSet) _⦋0⦌) :
+    (functorsOver.obj₀Equiv ((ofIsPullbackOver q p' g sq).app _ a)).hom ≫ t =
+      (functorsOver.obj₀Equiv a).hom := by
+  have h : ((ofIsPullbackOver q p' g sq).app _ a).val =
+      (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)).inv.app _ a.val :=
+    congrArg (fun φ ↦ φ.app _ a) (ofIsPullbackOver_ι q p' g sq)
+  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, h,
+    ihomOver.obj₀Equiv_isoOfIsPullback_inv_app_coe_comp]
+
+/-- On vertices, the section of a restricted algebra projects to the precomposed section. -/
+lemma obj₀Equiv_restrictToPullback_app_hom_comp [InnerFibration p']
+    (a : (algebras q p' : SSet) _⦋0⦌) :
+    (functorsOver.obj₀Equiv ((restrictToPullback q p' g sq).app _ a)).hom ≫ t =
+      g.hom ≫ (functorsOver.obj₀Equiv a).hom := by
+  rw [restrictToPullback, NatTrans.comp_app_apply, obj₀Equiv_ofIsPullbackOver_app_hom_comp,
+    obj₀Equiv_restrict_app_hom]
+
 /-- On vertices the inverse comparison lifts the relative map through the pullback. -/
 lemma obj₀Equiv_isoOfIsPullbackOver_inv_app_hom_comp [CoCartesianFibration p'] [Quasicategory O]
     (a : (functorsOver q g.hom p' : SSet) _⦋0⦌) :
     (functorsOver.obj₀Equiv ((isoOfIsPullbackOver q p' g sq).inv.app _ a)).hom ≫ t =
       (functorsOver.obj₀Equiv a).hom := by
-  have h : ((isoOfIsPullbackOver q p' g sq).inv.app _ a).val =
-      (ihomOver.isoOfIsPullback sq (Category.id_comp g.hom)).inv.app _ a.val :=
-    congrArg (fun φ ↦ φ.app _ a) (isoOfIsPullbackOver_inv_ι q p' g sq)
-  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, h,
-    ihomOver.obj₀Equiv_isoOfIsPullback_inv_app_coe_comp]
+  rw [isoOfIsPullbackOver_inv, obj₀Equiv_ofIsPullbackOver_app_hom_comp]
 
 end Restriction
 
@@ -550,28 +656,14 @@ lemma mem_obj₀_iff_of_isPullback (sq : IsPullback t p' r q) [CoCartesianFibrat
     s ∈ (algebras q p').obj (op ⦋0⦌) ↔
       (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom.app _ s ∈
         (functorsOver (𝟙 _) q r).obj (op ⦋0⦌) := by
-  rw [mem_algebras_obj₀_iff, functorsOver.mem_obj₀_iff,
-    ihomOver.obj₀Equiv_isoOfIsPullback_hom_app_coe]
-  refine forall₂_congr fun x y ↦ forall_congr' fun e ↦ forall_congr' fun he ↦
-    forall_congr' fun _ ↦ ?_
-  rw [Edge.isCoCartesian_comp_iff_of_isPullback sq _
-    (he.of_edge_eq (coherentSections.map_map_edge_obj₀Equiv s e).symm)]
-  exact ⟨fun h ↦ h.of_edge_eq (e.map_map_edge_of_comp_eq rfl),
-    fun h ↦ h.of_edge_eq (e.map_map_edge_of_comp_eq rfl).symm⟩
+  exact mem_obj₀_iff_of_isPullbackOver (𝟙 _) r (Hom.toBase q) sq s
 
 /-- The inverse base change of relative functor complexes carries the maps of `∞`-operads from `q`
 to `r` exactly onto the `O`-algebras in `p'`. -/
 lemma preimage_isoOfIsPullback_inv (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (algebras q p').preimage (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv =
       functorsOver (𝟙 _) q r := by
-  rw [algebras, functorsOver_eq_fullEnhancedSubcategory q (𝟙 O) p',
-    preimage_fullEnhancedSubcategory]
-  conv_rhs => rw [functorsOver_eq_fullEnhancedSubcategory]
-  congr 1
-  funext s
-  refine propext (((functorsOver.mem_obj₀_iff _).symm.trans
-    (mem_obj₀_iff_of_isPullback sq _)).trans (Iff.trans ?_ (functorsOver.mem_obj₀_iff s)))
-  rw [Iso.inv_hom_id_app_apply]
+  exact preimage_isoOfIsPullbackOver_inv (𝟙 _) r (Hom.toBase q) sq
 
 /-- **Algebras from maps of `∞`-operads.** For any pullback `p' : C^⊗ ⟶ O^⊗` along `q` of a map
 `r : D^⊗ ⟶ N(Fin_*)`, the inverse base change of relative functor complexes lifts a map of
@@ -603,15 +695,14 @@ symmetric monoidal quasicategory, the `O`-algebras in `p'` are the maps of `∞`
 functor complexes restricts to them. -/
 noncomputable def isoOfIsPullback (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (algebras q p' : SSet) ≅ (functorsOver (𝟙 _) q r : SSet) :=
-  Subcomplex.isoOfPreimageEq (ihomOver.isoOfIsPullback sq (Category.id_comp q))
-    (preimage_isoOfIsPullback_inv sq)
+  isoOfIsPullbackOver (𝟙 _) r (Hom.toBase q) sq
 
 /-- The comparison of algebras is the base change of relative functor complexes. -/
 @[reassoc (attr := simp)]
 lemma isoOfIsPullback_hom_ι (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (isoOfIsPullback sq).hom ≫ (functorsOver (𝟙 _) q r).ι =
       (algebras q p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom :=
-  Subcomplex.isoOfPreimageEq_hom_ι _ _
+  isoOfIsPullbackOver_hom_ι (𝟙 _) r (Hom.toBase q) sq
 
 /-- On simplices, the comparison of algebras is the base change of relative functor complexes. -/
 @[simp]
@@ -627,7 +718,7 @@ complexes. -/
 lemma isoOfIsPullback_inv_ι (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (isoOfIsPullback sq).inv ≫ (algebras q p').ι =
       (functorsOver (𝟙 _) q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv :=
-  Subcomplex.isoOfPreimageEq_inv_ι _ _
+  isoOfIsPullbackOver_inv_ι (𝟙 _) r (Hom.toBase q) sq
 
 /-- The inverse comparison of algebras is the lift of maps of `∞`-operads to algebras. -/
 lemma isoOfIsPullback_inv (sq : IsPullback t p' r q) [CoCartesianFibration r] :

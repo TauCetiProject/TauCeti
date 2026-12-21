@@ -181,6 +181,35 @@ theorem isIso_comp_of_isPullback_of_isPullback {p : X ⟶ nerve Assoc.{u}} {t : 
   rw [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc, nerveMap_id] at h
   exact h.isIso_fst_of_isIso
 
+section SelfAlgebra
+
+variable {p : X ⟶ nerve Assoc.{u}} {q : X' ⟶ nerve LM.{u}} {t : X' ⟶ X}
+  (sq : IsPullback t q p (nerveMap LM.toAssoc.{u}))
+
+/-- The algebra-color inclusion of a monoidal quasicategory acting on itself. -/
+noncomputable def selfAlgebraInclusion : X ⟶ X' :=
+  sq.lift (𝟙 _) (p ≫ nerveMap Assoc.toLM.{u}) (by
+    rw [Category.id_comp, Category.assoc, ← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc,
+      nerveMap_id, Category.comp_id])
+
+/-- Projecting the algebra-color inclusion to the original total space gives the identity. -/
+@[reassoc (attr := simp)]
+lemma selfAlgebraInclusion_comp : selfAlgebraInclusion sq ≫ t = 𝟙 _ :=
+  sq.lift_fst _ _ _
+
+/-- The algebra-color inclusion lies over the inclusion of `Assoc` into `LM`. -/
+@[reassoc (attr := simp)]
+lemma selfAlgebraInclusion_comp_q : selfAlgebraInclusion sq ≫ q = p ≫ nerveMap Assoc.toLM.{u} :=
+  sq.lift_snd _ _ _
+
+/-- Restricting a monoidal quasicategory acting on itself to the algebra color gives the original
+monoidal quasicategory, since `Assoc ⟶ LM ⟶ Assoc` is the identity. -/
+lemma selfAlgebraPullback : IsPullback (selfAlgebraInclusion sq) p q (nerveMap Assoc.toLM.{u}) := by
+  refine IsPullback.of_right ?_ (selfAlgebraInclusion_comp_q sq) sq
+  simpa [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc] using IsPullback.id_horiz p
+
+end SelfAlgebra
+
 end MonoidalQuasicategory
 
 end SSet

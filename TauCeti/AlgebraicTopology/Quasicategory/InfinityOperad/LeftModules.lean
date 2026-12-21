@@ -92,28 +92,24 @@ lemma map_forget {q' : N ⟶ nerve LM.{u}} (F : HomOver.{u} (nerveMap LM.toFinPo
   functorsOver.map_evalVertex F _ _
 
 variable {q} {p : C ⟶ nerve Assoc.{u}} {t : C ⟶ M}
-  (sq : IsPullback t p q (nerveMap Assoc.toLM.{u})) [CoCartesianFibration q]
+  (sq : IsPullback t p q (nerveMap Assoc.toLM.{u}))
+
+section Restriction
+
+variable [InnerFibration q]
 
 /-- The map `LMod(M) ⟶ Alg(C)` forgetting the module, by restriction along the algebra-color
 inclusion and lifting through the pullback square. -/
 noncomputable def restrict : (leftModules q : SSet) ⟶ assocAlgebras p :=
-  algebras.restrict _ q Assoc.toLMOperadHom ≫
-    (algebras.isoOfIsPullbackOver (t := t) (p₀ := p) _ q Assoc.toLMOperadHom
-      (by simpa using sq)).inv
-
-/-- Under the pullback comparison, forgetting the module restricts the section to `Assoc`. -/
-@[reassoc (attr := simp)]
-lemma restrict_comp_isoOfIsPullbackOver_hom :
-    restrict sq ≫ (algebras.isoOfIsPullbackOver (t := t) (p₀ := p) _ q Assoc.toLMOperadHom
-      (by simpa using sq)).hom = algebras.restrict _ q Assoc.toLMOperadHom := by
-  simp [restrict]
+  algebras.restrictToPullback _ q Assoc.toLMOperadHom (by simpa using sq)
 
 /-- On vertices, restricting a left module object is restriction of its section to `Assoc`. -/
 lemma obj₀Equiv_restrict_app_hom_comp (a : (leftModules q : SSet) _⦋0⦌) :
     (functorsOver.obj₀Equiv ((restrict sq).app _ a)).hom ≫ t =
       nerveMap Assoc.toLM.{u} ≫ (functorsOver.obj₀Equiv a).hom := by
-  rw [restrict, NatTrans.comp_app_apply, algebras.obj₀Equiv_isoOfIsPullbackOver_inv_app_hom_comp,
-    algebras.obj₀Equiv_restrict_app_hom, Assoc.toLMOperadHom_hom]
+  rw [restrict, ← Assoc.toLMOperadHom_hom]
+  exact algebras.obj₀Equiv_restrictToPullback_app_hom_comp _ q Assoc.toLMOperadHom
+    (by simpa using sq) a
 
 /-- Forgetting the module is an inner fibration. The algebra inclusion is a split monomorphism,
 and relative restriction along it has the inner horn lifting property. -/
@@ -121,11 +117,29 @@ instance innerFibration_restrict : InnerFibration (restrict sq) := by
   have : Mono Assoc.toLMOperadHom.{u}.hom := mono_of_mono_fac
     (f := nerveMap LM.toAssoc.{u}) (h := 𝟙 _) (by
       rw [Assoc.toLMOperadHom_hom, ← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc, nerveMap_id])
-  exact ⟨innerFibrations.comp_mem _ _ (mem_innerFibrations _) (innerFibrations.of_isIso _)⟩
+  exact algebras.innerFibration_restrictToPullback _ q Assoc.toLMOperadHom (by simpa using sq)
+
+/-- The universal family of restricted modules projects to the original family restricted
+to the algebra color. -/
+lemma homEquiv_restrict_ι_comp :
+    (ihomOver.homEquiv (restrict sq ≫ (assocAlgebras p).ι)).val ≫ t =
+      nerveMap Assoc.toLM.{u} ▷ _ ≫ (ihomOver.homEquiv (leftModules q).ι).val := by
+  rw [restrict, ← Assoc.toLMOperadHom_hom]
+  exact algebras.homEquiv_restrictToPullback_ι_comp _ q Assoc.toLMOperadHom (by simpa using sq)
+
+end Restriction
+
+/-- Under the pullback comparison, forgetting the module restricts the section to `Assoc`. -/
+@[reassoc (attr := simp)]
+lemma restrict_comp_isoOfIsPullbackOver_hom [CoCartesianFibration q] :
+    restrict sq ≫ (algebras.isoOfIsPullbackOver (t := t) (p₀ := p) _ q Assoc.toLMOperadHom
+      (by simpa using sq)).hom = algebras.restrict _ q Assoc.toLMOperadHom :=
+  algebras.restrictToPullback_comp_isoOfIsPullbackOver_hom _ q Assoc.toLMOperadHom
+    (by simpa using sq)
 
 /-! ### Functoriality -/
 
-variable {q' : N ⟶ nerve LM.{u}} {p' : D ⟶ nerve Assoc.{u}} {t' : D ⟶ N}
+variable [CoCartesianFibration q] {q' : N ⟶ nerve LM.{u}} {p' : D ⟶ nerve Assoc.{u}} {t' : D ⟶ N}
   (sq' : IsPullback t' p' q' (nerveMap Assoc.toLM.{u})) [CoCartesianFibration q']
 
 /-- The map on associative algebra objects induced by an inert-preserving map of left-tensored
@@ -176,7 +190,11 @@ lemma map_restrict (F : HomOver.{u} (nerveMap LM.toFinPointed.{u}) q q') :
 end leftModules
 
 variable {q} {p : C ⟶ nerve Assoc.{u}} {t : C ⟶ M}
-  (sq : IsPullback t p q (nerveMap Assoc.toLM.{u})) [CoCartesianFibration q]
+  (sq : IsPullback t p q (nerveMap Assoc.toLM.{u}))
+
+section
+
+variable [InnerFibration q]
 
 /-- The quasicategory `LMod_A(M)` of left modules over an associative algebra `A`, the fibre
 of `LMod(M) ⟶ Alg(C)` at `A`. -/
@@ -194,20 +212,28 @@ lemma mem_leftModuleObjects_obj₀_iff (A : (assocAlgebras p : SSet) _⦋0⦌)
   · intro h
     exact mem_fiber_of_app_eq_map _ _ _ (𝟙 _) (by simpa using h)
 
+end
+
 namespace leftModuleObjects
+
+section
+
+variable [InnerFibration q]
 
 /-- The forgetful functor from left modules over `A` to the underlying module quasicategory. -/
 noncomputable def forget (A : (assocAlgebras p : SSet) _⦋0⦌) :
     (leftModuleObjects sq A : SSet) ⟶ LeftTensoredQuasicategory.moduleFiber q :=
   (leftModuleObjects sq A).ι ≫ leftModules.forget q
 
-/-- Forgetting the algebra structure on a fixed-algebra module evaluates the section at `m`. -/
+/-- Forgetting the left `A`-module structure evaluates its section at `m`. -/
 @[reassoc]
 lemma forget_def (A : (assocAlgebras p : SSet) _⦋0⦌) :
     forget sq A = (leftModuleObjects sq A).ι ≫ leftModules.forget q :=
   (rfl)
 
-variable {q' : N ⟶ nerve LM.{u}} {p' : D ⟶ nerve Assoc.{u}} {t' : D ⟶ N}
+end
+
+variable [CoCartesianFibration q] {q' : N ⟶ nerve LM.{u}} {p' : D ⟶ nerve Assoc.{u}} {t' : D ⟶ N}
   (sq' : IsPullback t' p' q' (nerveMap Assoc.toLM.{u})) [CoCartesianFibration q']
 
 /-- An inert-preserving map of left-tensored quasicategories sends modules over `A` to modules
@@ -244,7 +270,8 @@ lemma map_id (A : (assocAlgebras p : SSet) _⦋0⦌) :
       (Subcomplex.eqToIso (by rw [leftModules.mapAssoc_id]; rfl)).hom =
         𝟙 (leftModuleObjects sq A : SSet) := by
   rw [← cancel_mono (leftModuleObjects sq A).ι]
-  rw [Category.assoc, Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι, map_ι,
+  simp only [Subfunctor.toFunctor_obj, Category.assoc, Subcomplex.eqToIso_hom,
+    Subcomplex.homOfLE_ι, map_ι,
     leftModules.map, functorsOver.map_id, Category.comp_id, Category.id_comp]
 
 /-- A composite induces the composite on fixed-algebra modules, under the equality of the
@@ -258,8 +285,9 @@ lemma map_comp {P E : SSet.{u}} {q'' : P ⟶ nerve LM.{u}} [CoCartesianFibration
     map sq sq'' (F.comp G) A ≫ (Subcomplex.eqToIso (by
       rw [leftModules.mapAssoc_comp sq sq' sq'', NatTrans.comp_app_apply])).hom =
         map sq sq' F A ≫ map sq' sq'' G ((leftModules.mapAssoc sq sq' F).app _ A) := by
-  rw [← cancel_mono (leftModuleObjects sq'' _).ι, Category.assoc, Category.assoc,
-    Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι, map_ι, map_ι, map_ι_assoc,
+  rw [← cancel_mono (leftModuleObjects sq'' _).ι]
+  simp only [Subfunctor.toFunctor_obj, Category.assoc, Subcomplex.eqToIso_hom,
+    Subcomplex.homOfLE_ι, map_ι, map_ι_assoc,
     leftModules.map, functorsOver.map_comp]
 
 end leftModuleObjects
@@ -271,104 +299,111 @@ namespace leftModules
 variable {p : C ⟶ nerve Assoc.{u}} {q : M ⟶ nerve LM.{u}} {t : M ⟶ C}
   (sq : IsPullback t q p (nerveMap LM.toAssoc.{u}))
 
-/-- The algebra-color inclusion of a monoidal quasicategory acting on itself. -/
-noncomputable def selfAlgebraInclusion : C ⟶ M :=
-  sq.lift (𝟙 _) (p ≫ nerveMap Assoc.toLM.{u}) (by
-    rw [Category.id_comp, Category.assoc, ← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc,
-      nerveMap_id, Category.comp_id])
-
-/-- Projecting the algebra-color inclusion to the original total space gives the identity. -/
-@[reassoc (attr := simp)]
-lemma selfAlgebraInclusion_comp : selfAlgebraInclusion sq ≫ t = 𝟙 _ :=
-  sq.lift_fst _ _ _
-
-/-- The algebra-color inclusion lies over the inclusion of `Assoc` into `LM`. -/
-@[reassoc (attr := simp)]
-lemma selfAlgebraInclusion_comp_q : selfAlgebraInclusion sq ≫ q = p ≫ nerveMap Assoc.toLM.{u} :=
-  sq.lift_snd _ _ _
-
-/-- Restricting a monoidal quasicategory acting on itself to the algebra color gives the original
-monoidal quasicategory, since `Assoc ⟶ LM ⟶ Assoc` is the identity. -/
-lemma selfAlgebraPullback : IsPullback (selfAlgebraInclusion sq) p q (nerveMap Assoc.toLM.{u}) := by
-  refine IsPullback.of_right ?_ (selfAlgebraInclusion_comp_q sq) sq
-  simpa [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc] using IsPullback.id_horiz p
-
-variable [CoCartesianFibration p]
-
+variable [InnerFibration p] in
 /-- Pulling an algebra back along `LM ⟶ Assoc` gives its regular left module, with the same
 underlying object in the algebra and module colors. -/
 noncomputable def regularSection : (assocAlgebras p : SSet) ⟶ leftModules q :=
-  algebras.restrict _ p LM.toAssocOperadHom ≫
-    (algebras.isoOfIsPullbackOver (t := t) (p₀ := q) _ p LM.toAssocOperadHom
-      (by simpa using sq)).inv
+  algebras.restrictToPullback _ p LM.toAssocOperadHom (by simpa using sq)
+
+/-- Under the pullback comparison, the regular module is restriction along `LM ⟶ Assoc`. -/
+@[reassoc (attr := simp)]
+lemma regularSection_comp_isoOfIsPullbackOver_hom [CoCartesianFibration p] :
+    regularSection sq ≫ (algebras.isoOfIsPullbackOver (t := t) (p₀ := q) _ p LM.toAssocOperadHom
+      (by simpa using sq)).hom = algebras.restrict _ p LM.toAssocOperadHom :=
+  algebras.restrictToPullback_comp_isoOfIsPullbackOver_hom _ p LM.toAssocOperadHom
+    (by simpa using sq)
+
+variable [InnerFibration p]
 
 /-- The section of the regular left module projects to the algebra precomposed with the
 forgetful map of operads. -/
 lemma obj₀Equiv_regularSection_app_hom_comp (A : (assocAlgebras p : SSet) _⦋0⦌) :
     (functorsOver.obj₀Equiv ((regularSection sq).app _ A)).hom ≫ t =
       nerveMap LM.toAssoc.{u} ≫ (functorsOver.obj₀Equiv A).hom := by
-  rw [regularSection, NatTrans.comp_app_apply,
-    algebras.obj₀Equiv_isoOfIsPullbackOver_inv_app_hom_comp,
-    algebras.obj₀Equiv_restrict_app_hom, LM.toAssocOperadHom_hom]
+  rw [regularSection, ← LM.toAssocOperadHom_hom]
+  exact algebras.obj₀Equiv_restrictToPullback_app_hom_comp _ p LM.toAssocOperadHom
+    (by simpa using sq) A
+
+/-- The family of regular modules projects to the family of algebras precomposed with the
+forgetful map of operads. -/
+lemma homEquiv_regularSection_ι_comp :
+    (ihomOver.homEquiv (regularSection sq ≫ (leftModules q).ι)).val ≫ t =
+      nerveMap LM.toAssoc.{u} ▷ _ ≫ (ihomOver.homEquiv (assocAlgebras p).ι).val := by
+  rw [regularSection, ← LM.toAssocOperadHom_hom]
+  exact algebras.homEquiv_restrictToPullback_ι_comp _ p LM.toAssocOperadHom (by simpa using sq)
+
+/-- Taking the regular module is a section of restriction to the algebra color. -/
+@[simp]
+lemma regularSection_restrict :
+    letI := InnerFibration.of_isPullback sq
+    regularSection sq ≫ restrict (MonoidalQuasicategory.selfAlgebraPullback sq) = 𝟙 _ := by
+  let := InnerFibration.of_isPullback sq
+  rw [← cancel_mono (assocAlgebras p).ι]
+  apply ihomOver.homEquiv.injective
+  apply Subtype.ext
+  have h := congrArg (· ≫ t)
+    (homEquiv_restrict_ι_comp (MonoidalQuasicategory.selfAlgebraPullback sq))
+  simp only [Category.assoc, MonoidalQuasicategory.selfAlgebraInclusion_comp,
+    Category.comp_id] at h
+  rw [Category.id_comp, Category.assoc, ihomOver.homEquiv_comp_coe]
+  rw [h, whisker_exchange_assoc, ← Category.assoc (nerve LM.{u} ◁ regularSection sq),
+    ← ihomOver.homEquiv_comp_coe, homEquiv_regularSection_ι_comp, ← comp_whiskerRight_assoc,
+    ← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc, nerveMap_id, id_whiskerRight,
+    Category.id_comp]
 
 /-- The algebra of the regular module of `A` is `A` itself. -/
+@[simp]
 lemma restrict_regularSection_app (A : (assocAlgebras p : SSet) _⦋0⦌) :
-    letI := CoCartesianFibration.of_isPullback sq
-    (restrict (selfAlgebraPullback sq)).app _ ((regularSection sq).app _ A) = A := by
-  dsimp only
-  have := CoCartesianFibration.of_isPullback sq
-  apply functorsOver.obj₀Equiv.injective
-  apply HomOver.ext
-  have h := congrArg (· ≫ t) (obj₀Equiv_restrict_app_hom_comp (selfAlgebraPullback sq)
-    ((regularSection sq).app _ A))
-  simp only [Category.assoc, selfAlgebraInclusion_comp, Category.comp_id,
-    obj₀Equiv_regularSection_app_hom_comp] at h
-  rw [← Category.assoc, ← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc, nerveMap_id,
-    Category.id_comp] at h
-  exact h
+    letI := InnerFibration.of_isPullback sq
+    dsimp% (restrict (MonoidalQuasicategory.selfAlgebraPullback sq)).app _
+      ((regularSection sq).app _ A) = A := by
+  let := InnerFibration.of_isPullback sq
+  rw [← NatTrans.comp_app_apply, regularSection_restrict, NatTrans.id_app, id_apply]
 
 end leftModules
 
 namespace leftModuleObjects
 
 variable {p : C ⟶ nerve Assoc.{u}} {q : M ⟶ nerve LM.{u}} {t : M ⟶ C}
-  (sq : IsPullback t q p (nerveMap LM.toAssoc.{u})) [CoCartesianFibration p]
+  (sq : IsPullback t q p (nerveMap LM.toAssoc.{u})) [InnerFibration p]
 
 /-- An associative algebra, viewed as a left module over itself in the monoidal quasicategory
 left-tensored over itself. -/
 noncomputable def regular (A : (assocAlgebras p : SSet) _⦋0⦌) :
-    letI := CoCartesianFibration.of_isPullback sq
-    (leftModuleObjects (leftModules.selfAlgebraPullback sq) A : SSet) _⦋0⦌ :=
-  letI := CoCartesianFibration.of_isPullback sq
+    letI := InnerFibration.of_isPullback sq
+    (leftModuleObjects (MonoidalQuasicategory.selfAlgebraPullback sq) A : SSet) _⦋0⦌ :=
+  letI := InnerFibration.of_isPullback sq
   fiber.basePoint _ (leftModules.restrict_regularSection_app sq A)
 
 /-- The image of the regular module in the total module complex is the section obtained by
 pulling the algebra back along `LM ⟶ Assoc`. -/
 @[simp]
 lemma coe_regular (A : (assocAlgebras p : SSet) _⦋0⦌) :
-    letI := CoCartesianFibration.of_isPullback sq
+    letI := InnerFibration.of_isPullback sq
     (regular sq A).val = (leftModules.regularSection sq).app _ A :=
   fiber.coe_basePoint _ _
 
 /-- Under the identification of the module fibre with the underlying monoidal quasicategory,
 the object underlying the regular module is the object underlying the algebra. -/
+@[simp]
 lemma forget_regular (A : (assocAlgebras p : SSet) _⦋0⦌) :
-    letI := CoCartesianFibration.of_isPullback sq
-    (MonoidalQuasicategory.moduleFiberIsoOfIsPullback sq).hom.app _
-      ((forget (leftModules.selfAlgebraPullback sq) A).app _ (regular sq A)) =
+    letI := InnerFibration.of_isPullback sq
+    dsimp% (MonoidalQuasicategory.moduleFiberIsoOfIsPullback sq).hom.app _
+      ((forget (MonoidalQuasicategory.selfAlgebraPullback sq) A).app _ (regular sq A)) =
       (assocAlgebras.forget p).app _ A := by
-  dsimp only
-  have := CoCartesianFibration.of_isPullback sq
+  have := InnerFibration.of_isPullback sq
   apply Subtype.ext
-  have h := congrArg (fun f ↦ f.app _ ((forget (leftModules.selfAlgebraPullback sq) A).app _
-    (regular sq A))) (MonoidalQuasicategory.moduleFiberIsoOfIsPullback_hom_ι sq)
+  have h := congrArg (fun f ↦ f.app _
+    ((forget (MonoidalQuasicategory.selfAlgebraPullback sq) A).app _ (regular sq A)))
+    (MonoidalQuasicategory.moduleFiberIsoOfIsPullback_hom_ι sq)
   rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply] at h
   have h' : ((MonoidalQuasicategory.moduleFiberIsoOfIsPullback sq).hom.app _
-      ((forget (leftModules.selfAlgebraPullback sq) A).app _ (regular sq A))).val =
-      t.app _ (((forget (leftModules.selfAlgebraPullback sq) A).app _ (regular sq A)).val) := h
+      ((forget (MonoidalQuasicategory.selfAlgebraPullback sq) A).app _ (regular sq A))).val =
+      t.app _
+        (((forget (MonoidalQuasicategory.selfAlgebraPullback sq) A).app _ (regular sq A)).val) := h
   rw [h', forget_def, NatTrans.comp_app_apply, assocAlgebras.coe_forget_app]
   -- The fibre inclusion is the inclusion of its underlying simplices.
-  have he : ((leftModuleObjects (leftModules.selfAlgebraPullback sq) A).ι.app _
+  have he : ((leftModuleObjects (MonoidalQuasicategory.selfAlgebraPullback sq) A).ι.app _
       (regular sq A)) = (leftModules.regularSection sq).app _ A := coe_regular sq A
   rw [he, leftModules.coe_forget_app, ← NatTrans.comp_app_apply,
     leftModules.obj₀Equiv_regularSection_app_hom_comp, NatTrans.comp_app_apply,

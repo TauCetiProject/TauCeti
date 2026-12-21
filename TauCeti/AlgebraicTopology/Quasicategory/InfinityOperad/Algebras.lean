@@ -145,24 +145,19 @@ variable {O : SSet.{u}} (g : O ⟶ nerve FinPointed.{u})
 commutative algebra object, a section `N(Fin_*) ⟶ C^⊗` of `q`, with `g` gives a map of
 `∞`-operads from `g` to `q`, which sends every edge over an inert map to a `q`-coCartesian edge. -/
 noncomputable def restrict : (commAlgebras q : SSet) ⟶ functors g q :=
-  Subcomplex.lift ((commAlgebras q).ι ≫ ihomOver.pre g) ((functors.range_le_iff _).2 fun A ↦
-    ⟨(Hom.toBase g).comp (functors.obj₀Equiv A), by
-      rw [Hom.comp_hom, Hom.toBase_hom, functors.obj₀Equiv_apply_hom, NatTrans.comp_app,
-        ConcreteCategory.comp_apply]
-      exact (ihomOver.obj₀Equiv_pre_app_coe g A.val).symm⟩)
+  algebras.restrict (𝟙 _) q (Hom.toBase g)
 
 /-- Restriction of commutative algebra objects is restriction of relative functors along `g`. -/
 @[reassoc (attr := simp)]
 lemma restrict_ι : restrict q g ≫ (functors g q).ι = (commAlgebras q).ι ≫ ihomOver.pre g :=
-  Subcomplex.lift_ι _ _
+  algebras.restrict_ι (𝟙 _) q (Hom.toBase g)
 
 /-- Under the universal property, restriction along `g` precomposes the uncurried universal family
 of commutative algebra objects with `g`. -/
 lemma homEquiv_restrict_ι_coe :
     (ihomOver.homEquiv (restrict q g ≫ (functors g q).ι)).val =
       g ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val := by
-  rw [restrict_ι]
-  exact ihomOver.homEquiv_comp_pre_coe (f := 𝟙 _) _ g
+  exact algebras.homEquiv_restrict_ι (𝟙 _) q (Hom.toBase g)
 
 variable {q} in
 /-- On vertices, the restriction of a commutative algebra object `A` along `g` is the composite of
@@ -172,9 +167,10 @@ lemma obj₀Equiv_restrict_app (A : (commAlgebras q : SSet) _⦋0⦌) :
     dsimp% functors.obj₀Equiv ((restrict q g).app _ A) =
       (Hom.toBase g).comp (functors.obj₀Equiv A) :=
   Hom.ext (by
-    rw [Hom.comp_hom, Hom.toBase_hom, functors.obj₀Equiv_apply_hom, functors.obj₀Equiv_apply_hom,
-      restrict, Subcomplex.lift_app_coe, NatTrans.comp_app, ConcreteCategory.comp_apply]
-    exact ihomOver.obj₀Equiv_pre_app_coe g A.val)
+    rw [Hom.comp_hom, Hom.toBase_hom, functors.obj₀Equiv_apply_hom, functors.obj₀Equiv_apply_hom]
+    have h := algebras.obj₀Equiv_restrict_app_hom (𝟙 _) q (Hom.toBase g) A
+    rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom] at h
+    exact h)
 
 end commAlgebras
 
