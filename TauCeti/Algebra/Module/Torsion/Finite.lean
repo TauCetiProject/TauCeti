@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import Mathlib.GroupTheory.Index
 
 /-!
 # Finiteness for modules killed by a scalar
@@ -119,3 +120,43 @@ theorem isTorsion_iff_finite {R M : Type*} [CommRing R] [IsDomain R] [Infinite R
   ⟨IsTorsion.finite, fun _ ↦ isTorsion_of_finite⟩
 
 end Module
+
+namespace LinearMap
+
+/-- A surjective `R`-linear map `p : Y →ₗ[R] B` from a finite `R`-module does not increase the
+cardinality of `r`-torsion.
+
+Adapted from `New.card_torsionBy_le_of_surjective` in
+`grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem natCard_torsionBy_le_of_surjective {R Y B : Type*} [CommSemiring R]
+    [AddCommGroup Y] [AddCommGroup B] [Module R Y] [Module R B] [Finite Y]
+    (p : Y →ₗ[R] B) (hp : Function.Surjective p) (r : R) :
+    Nat.card (Submodule.torsionBy R B r) ≤ Nat.card (Submodule.torsionBy R Y r) := by
+  have : Finite B := .of_surjective p hp
+  let mulY : Y →+ Y := (r • (LinearMap.id : Y →ₗ[R] Y)).toAddMonoidHom
+  let mulB : B →+ B := (r • (LinearMap.id : B →ₗ[R] B)).toAddMonoidHom
+  have h_map : mulY.range.map p.toAddMonoidHom = mulB.range := by
+    ext b
+    constructor
+    · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
+      exact ⟨p y, by simp [mulY, mulB]⟩
+    · rintro ⟨b', rfl⟩
+      obtain ⟨y, rfl⟩ := hp b'
+      exact ⟨mulY y, ⟨y, rfl⟩, by simp [mulY, mulB]⟩
+  have h_eqY : Nat.card (Submodule.torsionBy R Y r) = Nat.card mulY.ker :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ by simp [Submodule.mem_torsionBy_iff, mulY])
+  have h_eqB : Nat.card (Submodule.torsionBy R B r) = Nat.card mulB.ker :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [Submodule.mem_torsionBy_iff, mulB])
+  have h_dvd : mulB.range.index ∣ mulY.range.index := by
+    rw [← h_map]
+    exact mulY.range.index_map_dvd hp
+  rw [h_eqB, h_eqY]
+  calc Nat.card mulB.ker
+    _ = mulB.range.index := AddSubgroup.index_range.symm
+    _ ≤ mulY.range.index :=
+      Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite) h_dvd
+    _ = Nat.card mulY.ker := AddSubgroup.index_range
+
+end LinearMap

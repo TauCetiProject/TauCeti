@@ -10,16 +10,14 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.CharacterModule
 import Mathlib.Algebra.Module.Injective
-import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Module.Torsion.Finite
 
 /-!
 # Torsion counting bounds for reductions of character-valued relations
 
-This file establishes abstract cardinality bounds for `r`-torsion submodules and reductions modulo
-`r` of submodules of character-valued functions `G → CharacterModule M`:
+This file establishes abstract Pontryagin-duality cardinality bounds for reductions modulo `r` of
+submodules of character-valued functions `G → CharacterModule M`:
 
-* `LinearMap.natCard_torsionBy_le_of_surjective`: a surjective `R`-linear map `p : Y →ₗ[R] B`
-  from a finite `R`-module satisfies `Nat.card (torsionBy R B r) ≤ Nat.card (torsionBy R Y r)`.
 * `CharacterModule.exists_extend`: any character `χ : CharacterModule A` vanishing on `f.ker`
   extends along `f : A →+ B` to a character `η : CharacterModule B`.
 * `CharacterModule.apply_eq_of_mkQ_eq`: two characters `χ, χ' : CharacterModule M` with the same
@@ -33,54 +31,19 @@ This file establishes abstract cardinality bounds for `r`-torsion submodules and
 
 ## Provenance
 
-Adapted from `New.card_torsionBy_le_of_surjective`, `New.RelationSetting.apply_eq_of_mkQ_eq`,
-and `New.RelationSetting.pow_le_card_reductions_mul` in
+Adapted from `New.RelationSetting.apply_eq_of_mkQ_eq` and
+`New.RelationSetting.pow_le_card_reductions_mul` in
 `grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from Galois cocycle relations and
-natural-number torsion `ℓ : ℕ` to arbitrary finite modules over a commutative semiring/ring `R`
-and arbitrary scalar `r : R`.
+natural-number torsion `ℓ : ℕ` to arbitrary finite modules over a commutative ring `R` and
+arbitrary scalar `r : R`.
 -/
 
 public section
 
 open Submodule
 open scoped Pointwise
-
-namespace LinearMap
-
-/-- A surjective `R`-linear map `p : Y →ₗ[R] B` from a finite `R`-module does not increase the
-cardinality of `r`-torsion. -/
-theorem natCard_torsionBy_le_of_surjective {R Y B : Type*} [CommSemiring R]
-    [AddCommGroup Y] [AddCommGroup B] [Module R Y] [Module R B] [Finite Y]
-    (p : Y →ₗ[R] B) (hp : Function.Surjective p) (r : R) :
-    Nat.card (torsionBy R B r) ≤ Nat.card (torsionBy R Y r) := by
-  have : Finite B := .of_surjective p hp
-  let mulY : Y →+ Y := (r • (LinearMap.id : Y →ₗ[R] Y)).toAddMonoidHom
-  let mulB : B →+ B := (r • (LinearMap.id : B →ₗ[R] B)).toAddMonoidHom
-  have h_map : mulY.range.map p.toAddMonoidHom = mulB.range := by
-    ext b
-    constructor
-    · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
-      exact ⟨p y, by simp [mulY, mulB]⟩
-    · rintro ⟨b', rfl⟩
-      obtain ⟨y, rfl⟩ := hp b'
-      exact ⟨mulY y, ⟨y, rfl⟩, by simp [mulY, mulB]⟩
-  have h_eqY : Nat.card (torsionBy R Y r) = Nat.card mulY.ker :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ by simp [mem_torsionBy_iff, mulY])
-  have h_eqB : Nat.card (torsionBy R B r) = Nat.card mulB.ker :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [mem_torsionBy_iff, mulB])
-  have h_dvd : mulB.range.index ∣ mulY.range.index := by
-    rw [← h_map]
-    exact mulY.range.index_map_dvd hp
-  rw [h_eqB, h_eqY]
-  calc Nat.card mulB.ker
-    _ = mulB.range.index := AddSubgroup.index_range.symm
-    _ ≤ mulY.range.index :=
-      Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite) h_dvd
-    _ = Nat.card mulY.ker := AddSubgroup.index_range
-
-end LinearMap
 
 namespace CharacterModule
 
@@ -107,7 +70,7 @@ theorem apply_eq_of_mkQ_eq {R M : Type*} [CommRing R] [AddCommGroup M] [Module R
       Submodule.Quotient.mk χ')
     {a : M} (ha : r • a = 0) : χ a = χ' a := by
   obtain ⟨η, -, hη⟩ :=
-    (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 ((Submodule.Quotient.eq _).1 h_mk)
+    (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp ((Submodule.Quotient.eq _).mp h_mk)
   have h_val : η (r • a) = χ a - χ' a := DFunLike.congr_fun hη a
   rwa [ha, map_zero, eq_comm, sub_eq_zero] at h_val
 
@@ -124,7 +87,7 @@ theorem exists_tuple_sum_eq {M C ι : Type*} [AddCommGroup M] [AddCommGroup C] [
   let χ' : CharacterModule X :=
     AddMonoidHom.comp (χ : X ⧸ f.ker →+ AddCircle (1 : ℚ)) (QuotientAddGroup.mk' f.ker)
   obtain ⟨η, hη⟩ := χ'.exists_extend f fun x hx ↦
-    (congrArg χ ((QuotientAddGroup.eq_zero_iff x).2 hx)).trans (map_zero χ)
+    (congrArg χ ((QuotientAddGroup.eq_zero_iff x).mpr hx)).trans (map_zero χ)
   let ν (i : ι) : CharacterModule M :=
     AddMonoidHom.comp (η : (ι → M) ⧸ values.range →+ AddCircle (1 : ℚ))
       ((QuotientAddGroup.mk' values.range).comp (AddMonoidHom.single (fun _ : ι ↦ M) i))
@@ -134,7 +97,7 @@ theorem exists_tuple_sum_eq {M C ι : Type*} [AddCommGroup M] [AddCommGroup C] [
     exact Finset.sum_congr rfl fun _ _ ↦ rfl
   refine ⟨ν, fun c ↦ ?_, fun x ↦ (hν_sum x.val).trans (hη x)⟩
   have hq : (QuotientAddGroup.mk (values c) : (ι → M) ⧸ values.range) = 0 :=
-    (QuotientAddGroup.eq_zero_iff (values c)).2 ⟨c, rfl⟩
+    (QuotientAddGroup.eq_zero_iff (values c)).mpr ⟨c, rfl⟩
   rw [hν_sum, hq, map_zero]
 
 end CharacterModule
@@ -175,13 +138,14 @@ theorem pow_natCard_torsionBy_le_mul {R M C ι G : Type*} [CommRing R]
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
     have h_sum : ∑ i : ι, y χ (φ i) (x.val i) = ∑ i : ι, y χ' (φ i) (x.val i) :=
       Finset.sum_congr rfl fun i _ ↦ CharacterModule.apply_eq_of_mkQ_eq (y χ (φ i)) (y χ' (φ i))
-        (congrFun (Subtype.ext_iff.1 h) (φ i))
-        (congrFun ((mem_torsionBy_iff r x.val).1 x.property) i)
+        (congrFun (Subtype.ext_iff.mp h) (φ i))
+        (congrFun ((mem_torsionBy_iff r x.val).mp x.property) i)
     exact (hy_sum χ x).symm.trans (h_sum.trans (hy_sum χ' x))
   have h_ker : Nat.card f.ker ≤ Nat.card (torsionBy R (LinearMap.range values) r) :=
     Nat.card_le_card_of_injective
-      (fun x ↦ ⟨⟨x.val.val, (QuotientAddGroup.eq_zero_iff _).1 x.property⟩,
-        (mem_torsionBy_iff r _).2 (Subtype.ext ((mem_torsionBy_iff r x.val.val).1 x.val.property))⟩)
+      (fun x ↦ ⟨⟨x.val.val, (QuotientAddGroup.eq_zero_iff _).mp x.property⟩,
+        (mem_torsionBy_iff r _).mpr
+          (Subtype.ext ((mem_torsionBy_iff r x.val.val).mp x.val.property))⟩)
       fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val.val) h))
   calc Nat.card (torsionBy R M r) ^ Fintype.card ι
     _ = Nat.card X := by
