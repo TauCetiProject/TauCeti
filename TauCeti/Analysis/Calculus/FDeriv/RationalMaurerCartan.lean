@@ -42,6 +42,24 @@ section General
 variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
 
+private theorem hasFDerivAt_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
+    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) :
+    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
+    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
+    HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
+      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) +
+        ((toSpanSingleton 𝕜 (-(p s ^ 2)⁻¹)).comp
+          (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s)).smulRight (P s)) s := by
+  intro p P
+  have hp_f : HasFDerivAt p (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s) s :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (z ^ (k : ℕ))
+  have hP_f : HasFDerivAt P (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) s :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (z ^ (k : ℕ))
+  exact ((hasFDerivAt_inv hp_ne).comp s hp_f).fun_smul hP_f
+
 private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
@@ -49,21 +67,12 @@ private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E �
     (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) (v : E) :
     let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
     let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
-    DifferentiableAt 𝕜 (fun t ↦ (p t)⁻¹ • P t) s ∧
-      rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
-        ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v) +
-          (-(p s ^ 2)⁻¹ * (∑ k : Fin d, z ^ (k : ℕ) * fderiv 𝕜 (p_c k) s v)) • P s) *
-          ((p s)⁻¹ • P s)⁻¹ʳ := by
+    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
+      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v) +
+        (-(p s ^ 2)⁻¹ * (∑ k : Fin d, z ^ (k : ℕ) * fderiv 𝕜 (p_c k) s v)) • P s) *
+        ((p s)⁻¹ • P s)⁻¹ʳ := by
   intro p P
-  have hp_f : HasFDerivAt p (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s) s := by
-    exact HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (z ^ (k : ℕ))
-  have hP_f : HasFDerivAt P (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) s :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (z ^ (k : ℕ))
-  have hB_f := ((hasFDerivAt_inv hp_ne).comp s hp_f).fun_smul hP_f
-  refine ⟨hB_f.differentiableAt, ?_⟩
-  have hf_eq := hB_f.fderiv
-  dsimp only [Function.comp_def] at hf_eq
-  rw [rightMaurerCartan_apply, hf_eq]
+  rw [rightMaurerCartan_apply, (hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).fderiv]
   simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
     toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
   rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
@@ -191,7 +200,7 @@ theorem differentiableAt_rationalFrame {d m : ℕ} (p_c : Fin d → E → 𝕜)
     DifferentiableAt 𝕜 (rationalFrame p_c P_c z) s := by
   rw [Polynomial.eval_ofFn] at hp_ne
   rw [rationalFrame_eq_inv_smul_sum]
-  exact (rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne 0).1
+  exact (hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).differentiableAt
 
 /-- Evaluation of the rational right Maurer–Cartan form agrees with the analytic form at
 `(z, s)` if all coefficients of `p` and `P` are differentiable at `s`, `p(z, s) ≠ 0`, and
@@ -215,7 +224,7 @@ theorem map_eval_rationalRightMaurerCartan_eq
   have hP_det' : (P s).det ≠ 0 := by simpa [P] using hP_det
   have hinvB : ((p s)⁻¹ • P s)⁻¹ʳ = p s • (P s)⁻¹ := by
     rw [← Matrix.nonsing_inv_eq_ringInverse, Matrix.nonsing_inv_smul, inv_inv]
-  obtain ⟨-, hmc⟩ := rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne' v
+  have hmc := rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne' v
   rw [rationalFrame_eq_inv_smul_sum, hmc, hinvB]
   have hden_ev : (rationalRightMaurerCartanCommonDenom p_c P_c s).eval z = p s * (P s).det := by
     rw [rationalRightMaurerCartanCommonDenom, Polynomial.eval_mul, ← Polynomial.coe_evalRingHom,

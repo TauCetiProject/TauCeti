@@ -31,7 +31,8 @@ of `FreeGroup.liftOfIsAbelianization expSumFinsupp isAbelianization_expSumFinsup
 `ι`, use `FreeGroup.liftOfIsAbelianization expSum isAbelianization_expSum T hT` and
 `FreeGroup.liftOfIsAbelianization_expSum_single`.
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
-formulations, time-dependent gauges, and compatibility with spatial reversal `A(z) ↦ A(q⁻¹ z)⁻¹`.
+formulations, time-dependent gauges, and compatibility with spatial reversal
+`A(t) ↦ σ⁻¹(A t)⁻¹` (`isTimeTransport_reverseFamily_iff`, `IsTimeTransport.toFunctor_reverse`).
 
 ## References
 
