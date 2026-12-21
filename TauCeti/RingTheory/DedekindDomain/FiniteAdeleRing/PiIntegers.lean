@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -23,7 +24,8 @@ product of the residue fields `∏_{v ∈ S} k_v`
 
 An element of `∏_{v ∈ S} 𝒪_v` is invertible as soon as its reduction is, since each `𝒪_v` is
 local. For a finite set `S` the reduction is locally constant, the maximal ideals of the `𝒪_v`
-being open.
+being open, and a unit of `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral
+finite idele.
 
 ## Main definitions
 
@@ -37,6 +39,8 @@ being open.
   reduction is invertible is invertible.
 * `IsDedekindDomain.FiniteAdeleRing.isLocallyConstant_piIntegersResidue`: for finite `S` the
   reduction is locally constant.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_map_mem_integralUnits`: a unit of
+  `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral finite idele.
 
 ## References
 
@@ -58,7 +62,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Al
   [IsFractionRing R K] (S : Set (HeightOneSpectrum R))
 
 /-- The component `∏_{v ∈ S} 𝒪_v → 𝒪_v` at a place `v ∈ S`. -/
-@[expose] def piIntegersEval (v : S) : piIntegers K S →+* v.val.adicCompletionIntegers K where
+def piIntegersEval (v : S) : piIntegers K S →+* v.val.adicCompletionIntegers K where
   toFun x := ⟨x.val v, mem_piIntegers.mp x.property v⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -74,7 +78,7 @@ theorem coe_piIntegersEval_apply (v : S) (x : piIntegers K S) :
 
 /-- The reduction `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v` to the residue fields at every place of
 `S`. -/
-@[expose] def piIntegersResidue :
+def piIntegersResidue :
     piIntegers K S →+* ∀ v : S, IsLocalRing.ResidueField (v.val.adicCompletionIntegers K) :=
   RingHom.pi fun v ↦ (IsLocalRing.residue _).comp (piIntegersEval K S v)
 
@@ -120,5 +124,20 @@ theorem isLocallyConstant_piIntegersResidue (hS : S.Finite) :
   refine isOpen_iInter_of_finite fun v ↦ IsOpen.preimage ?_ ?_
   · exact Continuous.subtype_mk ((continuous_apply v).comp continuous_subtypeVal) _
   · simpa using v.val.isOpen_maximalIdeal_pow_adicCompletionIntegers (K := K) 1
+
+/-- For a finite set `S` of places, the finite idele with components a unit `t` of
+`∏_{v ∈ S} 𝒪_v` at the places of `S` and `1` elsewhere is an everywhere-integral unit. -/
+theorem extendByOneUnits_map_mem_integralUnits (hS : S.Finite) (t : (piIntegers K S)ˣ) :
+    extendByOneUnits hS (Units.map (piIntegers K S).subtype.toMonoidHom t) ∈
+      integralUnits R K := by
+  refine mem_integralUnits_iff_forall_mem_adicCompletionIntegers.2 fun v ↦ ?_
+  rw [← map_inv, ← map_inv]
+  by_cases hv : v ∈ S
+  · simp only [extendByOneUnits_apply_of_mem _ _ hv, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, Subring.coe_subtype]
+    exact ⟨mem_piIntegers.mp (t : piIntegers K S).property ⟨v, hv⟩,
+      mem_piIntegers.mp ((t⁻¹ : (piIntegers K S)ˣ) : piIntegers K S).property ⟨v, hv⟩⟩
+  · simp only [extendByOneUnits_apply_of_notMem _ _ hv]
+    exact ⟨one_mem _, one_mem _⟩
 
 end IsDedekindDomain.FiniteAdeleRing
