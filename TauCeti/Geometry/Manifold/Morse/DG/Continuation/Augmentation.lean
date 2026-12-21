@@ -229,11 +229,11 @@ theorem sum_augment_chain_mul_eq_of_mem_stableSet {p : criticalPoints 𝓘(ℝ, 
   simp
 
 omit [Countable ι] in
-/-- **The chain from a minimum is its coefficient at the configuration.** Let `p` be a critical
-point of index `0` of `f₀`. Its unstable manifold is `{p}`, so a continuation space `N(p, r)` along
-`φ` has at most one point. For a configuration `u` of `N(p, r)`, the augmentation of the
-`0`-dimensional part of the chain `T(p, r)` is therefore its coefficient at `u`, over any
-coefficient ring. -/
+/-- **The augmentation of the chain from a minimum is its coefficient at the configuration.**
+Let `p` be a critical point of index `0` of `f₀`. Its unstable manifold is `{p}`, so a
+continuation space `N(p, r)` along `φ` has at most one point. For a configuration `u` of
+`N(p, r)`, the augmentation of the `0`-dimensional part of the chain `T(p, r)` is therefore its
+coefficient at `u`, over any coefficient ring. -/
 theorem augment_chain_eq_zeroEquiv_apply {p : criticalPoints 𝓘(ℝ, E) f₀}
     {r : criticalPoints 𝓘(ℝ, E') f₁} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0)
     (u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :

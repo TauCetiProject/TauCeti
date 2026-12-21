@@ -24,7 +24,10 @@ points of index `0`: at every such point `x` of `f₀`,
 
 where `Γ₀` and `Γ₁` are the cell chain systems on the Latour cells, `T` is the continuation chain
 system along `φ` and `ε` is the augmentation. Over a ring whose only unit is `1` this holds for
-chains of fundamental classes. This file derives it from orientations, over any commutative ring.
+chains of fundamental classes. This file proves it over any commutative ring for continuation
+chain systems whose `0`-chains at the minima carry the signs of orientations: along a general
+Morse–Smale map this sign condition is a hypothesis, and along the identity it is derived from the
+orientations.
 
 * A critical point `p` of index `0` of `f₀` is its own unstable manifold, so the continuation space
   `N(p, r)` along `φ` is a point when `φ p` lies in the stable manifold of `r` for `X₁`, and empty
@@ -43,11 +46,13 @@ chains of fundamental classes. This file derives it from orientations, over any 
   `φ` beyond the based map `g` it covers
   (`IsMorseSmale.homologyMap_dgMorseComplexDirectHom_eq_of_augmentationSign`), and the direct map
   of a composite `ψ ∘ φ` is the composite of the direct maps
-  (`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp_of_augmentationSign`). Over `ℤ` these
-  are the integral forms of the laws
+  (`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp_of_augmentationSign`). These laws hold
+  over any commutative ring, including `ℤ`, under the hypothesis that the continuation chain
+  systems are signed at the minima. Along a general `φ` this hypothesis is assumed; along the
+  identity it follows from `pairSign` (next item). They differ from the laws
   `IsMorseSmale.homologyMap_dgMorseComplexDirectHom_eq_of_subsingleton_units` and
-  `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp`, which hold for chains of fundamental
-  classes over a ring whose only unit is `1`, such as `ZMod 2`.
+  `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp`, which assume chains of fundamental
+  classes over a ring whose only unit is `1`, such as `ZMod 2`, in place of the sign hypothesis.
 * Along the identity of `M`, between two pseudo-gradients forming a Morse–Smale pair, the
   continuation chain systems whose `0`-chains from the critical points of index `0` count every
   rigid continuation configuration with the sign of its end for `𝔬₀` and `𝔬₁`
@@ -344,8 +349,9 @@ every configuration the product of the augmentation signs of its ends. Then, for
 maps, the direct map along `ψ ∘ φ` and `g' ∘ g`, with the coefficient morphism
 `g^* g'^* 𝓕 → (g' ∘ g)^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp`, is in homology the direct map
 along `φ` and `g` with coefficients in `g'^* 𝓕` followed by the direct map along `ψ` and `g'`. Over
-`ℤ` this is the composition law of the integral direct maps, which
-`homologyMap_dgMorseComplexDirectMap_comp` states only over rings whose only unit is `1`. -/
+`ℤ` this gives the composition law for continuation chain systems signed at the minima. Unlike
+`homologyMap_dgMorseComplexDirectMap_comp`, which assumes chains of fundamental classes over a ring
+whose only unit is `1`, it replaces those assumptions with this sign hypothesis. -/
 theorem homologyMap_dgMorseComplexDirectMap_comp_of_augmentationSign
     (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
     (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
