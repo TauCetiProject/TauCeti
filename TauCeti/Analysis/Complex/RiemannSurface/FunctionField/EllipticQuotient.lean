@@ -190,6 +190,23 @@ theorem map_rescale_eq_mul_iff_existsUnique_elliptic {A Y Y' : GL n (𝓜)}
     exact ⟨_, ⟨(mem_range_map_comapQuotientZPowers_iff q _).1 ⟨Q, rfl⟩, rfl⟩,
       fun P hP ↦ mul_left_cancel hP.2⟩
 
+/-- Replacing fundamental solutions by `Y'ⱼ = Yⱼ Dⱼ` with elliptic `D₀, DInf` transforms the
+connection matrix by `P' = DInf⁻¹ P D₀`. -/
+theorem eq_inv_mul_mul_of_map_comapQuotientZPowers
+    {Y₀ YInf Y'₀ Y'Inf : GL n 𝓜} {P P' D₀ DInf : GL n (MeromorphicFunction E)}
+    (hP : YInf⁻¹ * Y₀ =
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) P)
+    (hP' : Y'Inf⁻¹ * Y'₀ =
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) P')
+    (h0 : Y'₀ = Y₀ *
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) D₀)
+    (hi : Y'Inf = YInf *
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) DInf) :
+    P' = DInf⁻¹ * P * D₀ := by
+  apply Matrix.GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective
+  rw [AlgHom.toRingHom_eq_coe, ← hP', h0, hi]
+  simp only [map_mul, map_inv, mul_inv_rev, ← hP, mul_assoc]
+
 end Freedom
 
 end TauCeti.RiemannSurface.MeromorphicFunction

@@ -338,27 +338,17 @@ def fundamentalSolutionInfty (hq : ‖(q : ℂ)‖ < 1) : GL n 𝓜 :=
 theorem fundamentalSolutionInfty_def (hq : ‖(q : ℂ)‖ < 1) :
     d.fundamentalSolutionInfty hq = d.FInfUnits * constantFundamentalSolution q hq d.CInf := (rfl)
 
-private theorem map_rescale_mul_constantFundamentalSolution (hq : ‖(q : ℂ)‖ < 1)
-    {F B : GL n 𝓜} {C : GL n ℂ}
-    (h : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) F *
-      GeneralLinearGroup.map (algebraMap ℂ 𝓜) C = B * F) :
-    GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)
-      (F * constantFundamentalSolution q hq C) = B * (F * constantFundamentalSolution q hq C) := by
-  simpa only [mul_one] using GeneralLinearGroup.map_mul_mul_eq_mul_mul
-    (σ := (rescale q : 𝓜 →+* 𝓜)) (A := 1)
-    ((mul_one _).trans (map_rescale_constantFundamentalSolution q hq C)) h
-
 /-- The fundamental solution at zero satisfies the rational system on the punctured plane. -/
 @[simp] theorem map_rescale_fundamentalSolutionZero (hq : ‖(q : ℂ)‖ < 1) :
     GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) (d.fundamentalSolutionZero hq) =
       GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.fundamentalSolutionZero hq :=
-  map_rescale_mul_constantFundamentalSolution hq d.map_rescale_F₀Units
+  map_rescale_mul_constantFundamentalSolution q hq d.map_rescale_F₀Units
 
 /-- The fundamental solution at infinity satisfies the same rational system. -/
 @[simp] theorem map_rescale_fundamentalSolutionInfty (hq : ‖(q : ℂ)‖ < 1) :
     GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) (d.fundamentalSolutionInfty hq) =
       GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.fundamentalSolutionInfty hq :=
-  map_rescale_mul_constantFundamentalSolution hq d.map_rescale_FInfUnits
+  map_rescale_mul_constantFundamentalSolution q hq d.map_rescale_FInfUnits
 /-- The Birkhoff connection matrix `P = YInf⁻¹ Y₀` on `ℂˣ`. -/
 def connectionMatrixUnits (hq : ‖(q : ℂ)‖ < 1) : GL n 𝓜 :=
   (d.fundamentalSolutionInfty hq)⁻¹ * d.fundamentalSolutionZero hq
@@ -441,19 +431,6 @@ theorem fundamentalSolutionZero_eq_fundamentalSolutionInfty_mul_connectionMatrix
     fundamentalSolutionZero_ofConstant, inv_mul_cancel]
 
 /-! ### Section 3: Freedom `Yⱼ ↦ Yⱼ Dⱼ`, conjugation, shearing, and change of endpoint data -/
-
-/-- Replacing fundamental solutions by `Y'ⱼ = Yⱼ Dⱼ` with elliptic `D₀, DInf` transforms the
-connection matrix by `P' = DInf⁻¹ P D₀`. -/
-theorem eq_inv_mul_mul_of_map_comapQuotientZPowers [Fact (‖(q : ℂ)‖ < 1)]
-    {Y₀ YInf Y'₀ Y'Inf : GL n 𝓜} {P P' D₀ DInf : GL n (𝓔 q)}
-    (hP : YInf⁻¹ * Y₀ = GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P)
-    (hP' : Y'Inf⁻¹ * Y'₀ = GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P')
-    (h0 : Y'₀ = Y₀ * GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) D₀)
-    (hi : Y'Inf = YInf * GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) DInf) :
-    P' = DInf⁻¹ * P * D₀ := by
-  apply GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective
-  rw [AlgHom.toRingHom_eq_coe, ← hP', h0, hi]
-  simp only [map_mul, map_inv, mul_inv_rev, ← hP, mul_assoc]
 
 /-- Conjugate the constant endpoint models by constant matrices `G₀, GInf ∈ GL n ℂ`. -/
 def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
@@ -690,7 +667,7 @@ theorem exists_elliptic_of_two_endpointData [Fact (‖(q : ℂ)‖ < 1)]
   obtain ⟨DInf, hInf⟩ := ((map_rescale_eq_mul_iff_existsUnique_elliptic q
     (d.map_rescale_fundamentalSolutionInfty Fact.out)).mp
       (d'.map_rescale_fundamentalSolutionInfty Fact.out)).exists
-  exact ⟨D₀, DInf, h₀, hInf, eq_inv_mul_mul_of_map_comapQuotientZPowers
+  exact ⟨D₀, DInf, h₀, hInf, eq_inv_mul_mul_of_map_comapQuotientZPowers q
     d.map_comapQuotientZPowers_connectionMatrix.symm
     d'.map_comapQuotientZPowers_connectionMatrix.symm h₀ hInf⟩
 

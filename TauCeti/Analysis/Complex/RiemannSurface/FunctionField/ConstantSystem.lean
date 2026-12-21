@@ -338,6 +338,18 @@ theorem map_rescale_constantFundamentalSolution (C : GL n ℂ) :
   simp only [mul_assoc, hcomm.left_comm]
   rw [← mul_assoc, ← map_mul, GeneralLinearGroup.semisimplePart_mul_unipotentPart]
 
+/-- If `F` changes the constant system `C` to `B`, multiplying `F` by the constant
+fundamental solution for `C` gives a fundamental solution of `σ_q Y = B Y`. -/
+theorem map_rescale_mul_constantFundamentalSolution
+    {F B : GL n 𝓜} {C : GL n ℂ}
+    (h : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) F *
+      GeneralLinearGroup.map (algebraMap ℂ 𝓜) C = B * F) :
+    GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)
+      (F * constantFundamentalSolution q hq C) = B * (F * constantFundamentalSolution q hq C) := by
+  simpa only [mul_one] using GeneralLinearGroup.map_mul_mul_eq_mul_mul
+    (σ := (rescale q : 𝓜 →+* 𝓜)) (A := 1)
+    ((mul_one _).trans (map_rescale_constantFundamentalSolution q hq C)) h
+
 /-- The fundamental solution for the identity matrix is the identity matrix. -/
 @[simp]
 theorem constantFundamentalSolution_one :
