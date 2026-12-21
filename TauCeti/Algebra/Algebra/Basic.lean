@@ -26,6 +26,8 @@ of `R`.
 
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x * u ^ n = c ^ n • (u ^ n * x)`.
+* `TauCeti.pow_mul_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
+  `x ^ n * u = c ^ n • (u * x ^ n)`.
 * `TauCeti.mul_pow_of_mul_eq_sq_smul_mul`: `x * u = r ^ 2 • (u * x)` implies
   `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`.
 * `TauCeti.exists_pow_eq_algebraMap_mul_pow_of_modEq`: if `x ^ m` is the image of a scalar
@@ -50,16 +52,20 @@ theorem mul_pow_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x))
   have hxu : SemiconjBy x u (c • u) := by rw [SemiconjBy, smul_mul_assoc, h]
   simpa only [smul_pow, smul_mul_assoc] using (hxu.pow_right n).eq
 
+/-- If `x * u = c • (u * x)` in an `R`-algebra, then `x ^ n * u = c ^ n • (u * x ^ n)`. -/
+theorem pow_mul_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x)) (n : ℕ) :
+    x ^ n * u = c ^ n • (u * x ^ n) := by
+  have hux : SemiconjBy u (c • x) x := by rw [SemiconjBy, mul_smul_comm, h]
+  rw [← (hux.pow_right n).eq, smul_pow, mul_smul_comm]
+
 /-- If `x * u = r ^ 2 • (u * x)` in an `R`-algebra, then
 `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`. -/
 theorem mul_pow_of_mul_eq_sq_smul_mul {r : R} {u x : A} (h : x * u = r ^ 2 • (u * x))
     (n : ℕ) : (u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n) := by
-  have hux : SemiconjBy u (r ^ 2 • x) x := by rw [SemiconjBy, mul_smul_comm, h]
   induction n with
   | zero => simp
   | succ n ih =>
-    have hxnu : x ^ n * u = (r ^ 2) ^ n • (u * x ^ n) := by
-      rw [← (hux.pow_right n).eq, smul_pow, mul_smul_comm]
+    have hxnu := pow_mul_of_mul_eq_smul_mul h n
     have hexp : n * (n - 1) + 2 * n = (n + 1) * n := by cases n <;> grind
     rw [pow_succ, ih, smul_mul_assoc, mul_assoc, ← mul_assoc (x ^ n), hxnu, smul_mul_assoc,
       mul_smul_comm, smul_smul, ← pow_mul, ← pow_add, hexp, mul_assoc u (x ^ n) x, ← pow_succ x,

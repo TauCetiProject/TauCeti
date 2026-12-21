@@ -467,10 +467,8 @@ theorem k_mul_f_pow (y : Y) (i : ι) (n : ℕ) :
 
 /-- `Fᵢⁿ K_y = q^(n⟨αᵢ, y⟩) K_y Fᵢⁿ`. -/
 theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
-    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) := by
-  have h : SemiconjBy (k D q y) ((q ^ D.pairing (D.root i) y) • f D q i) (f D q i) := by
-    rw [SemiconjBy, mul_smul_comm, ← f_mul_k]
-  rw [← (h.pow_right n).eq, smul_pow, mul_smul_comm]
+    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) :=
+  pow_mul_of_mul_eq_smul_mul (f_mul_k D q y i) n
 
 end RankOne
 
