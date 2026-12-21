@@ -926,10 +926,8 @@ theorem conj_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional 
     (hG' : (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) :
     G.conj R ∈ sectionClassicalPseudodifferentialOperators m := by
-  have h := comp_mem_sectionClassicalPseudodifferentialOperators
-    (comp_mem_sectionClassicalPseudodifferentialOperators hG hR) hG'
-  rw [zero_add, add_zero] at h
-  rwa [LinearEquiv.conj_apply]
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc]
+  exact comp_comp_mem_sectionClassicalPseudodifferentialOperators hG hR hG'
 
 /-- **Powers.** If `P : Γ(E) → Γ(E)` is a classical pseudodifferential operator of order `m` on a
 bundle with finite-dimensional fibre, then `P ^ k` has order `k * m`. -/
