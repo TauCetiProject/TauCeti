@@ -57,14 +57,14 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
 
 * **The chart onto the model in weight coordinates.** Following the symplectomorphism `Φ` by the
   diffeomorphism `[g, a, v] ↦ [g, a, L v]` of balanced products
-  (`TauCeti.BalancedProduct.congrRightDiffeomorph`) gives a `G`-equivariant chart from a
-  neighbourhood of the orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on
-  `ℂⁿ` through the characters `χⱼ`, in which `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the
-  stabilizer of `x` is read off the nonzero coordinates `zⱼ`. The chart is again a
+  (`TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`) gives a `G`-equivariant chart
+  from a neighbourhood of the orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)`, with `K`
+  acting on `ℂⁿ` through the characters `χⱼ`, in which `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`
+  and the stabilizer of `x` is read off the nonzero coordinates `zⱼ`. The chart is again a
   symplectomorphism, onto the induced form of the model with the standard symplectic form of `ℂⁿ`:
   `L` is a linear symplectomorphism, so `(a, v) ↦ (a, L v)` carries the fibre form and the fibre
   map of the slice model to those of the weight model, and the induced form is natural in the fibre
-  (`TauCeti.CotangentBundle.eval₂_balancedProductInducedForm_mfderiv_trans_congrRightDiffeomorph`).
+  (`eval₂_balancedProductInducedForm_mfderiv_trans_congrRightDiffeomorphRightTranslation`).
   This is the model of `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus`, so its
   convexity charts and local cones transport to `M`.
 * **Local convexity.** For the same characters and weights, the point `p` lies in a convexity
@@ -388,11 +388,19 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
     (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))).prodCongr L
   let eD : SymplecticSliceFiber 𝔪 hσ ≃ₘ⟮𝓘(ℝ, SymplecticSliceFiber 𝔪 hσ), 𝓘(ℝ, Z)⟯ Z :=
     ContinuousLinearEquiv.toDiffeomorph (𝕜 := ℝ) e
-  have heD (y : SymplecticSliceFiber 𝔪 hσ) : eD y = (y.1, L y.2) := rfl
-  have heDs (z : Z) : eD.symm z = (z.1, L.symm z.2) := rfl
+  have heD (y : SymplecticSliceFiber 𝔪 hσ) : eD y = (y.1, L y.2) := by
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph, ContinuousLinearEquiv.prodCongr_apply,
+      ContinuousLinearEquiv.refl_apply]
+  have heD' : ⇑eD = Prod.map id L.toContinuousLinearMap := funext fun y ↦ by
+    rw [heD, Prod.map_apply, id_eq, ContinuousLinearEquiv.coe_coe]
+  have heDs (z : Z) : eD.symm z = (z.1, L.symm z.2) := by
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph_symm, ContinuousLinearEquiv.prodCongr_symm,
+      ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.refl_symm,
+      ContinuousLinearEquiv.refl_apply]
   have he (k : stabilizer G p) (y : SymplecticSliceFiber 𝔪 hσ) : eD (k • y) = k • eD y := by
     rw [heD, heD, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk, hLχ, characterRotationAction_smul_def]
-  set Ψ := BalancedProduct.congrRightDiffeomorph I F le_rfl eD he with hΨ
+  let Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl eD he
+  have hΨ : Ψ = BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl eD he := rfl
   have hΨΦ (x : M) : Φ.trans Ψ.toPartialDiffeomorph x = Ψ (Φ x) := by
     rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph, comp_apply]
   have hsrc : (Φ.trans Ψ.toPartialDiffeomorph).source = Φ.source := by
@@ -400,26 +408,28 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
       Equiv.toPartialEquiv_source, preimage_univ, inter_univ]
   refine ⟨n, χ, β, hβ, Φ.trans Ψ.toPartialDiffeomorph, hsrc ▸ hp, ?_,
     fun g x hx ↦ ?_, fun x hx v w ↦ ?_, fun x hx g a z hxz ↦ ?_⟩
-  · rw [hΨΦ, hΦp, hΨ, BalancedProduct.congrRightDiffeomorph_mk, heD, Prod.fst_zero,
-      Prod.snd_zero, map_zero, Prod.mk_zero_zero]
+  · rw [hΨΦ, hΦp, hΨ, BalancedProduct.congrRightDiffeomorphRightTranslation_mk, heD,
+      Prod.fst_zero, Prod.snd_zero, map_zero, Prod.mk_zero_zero]
   · rw [hsrc] at hx ⊢
     refine ⟨(hΦG g x hx).1, ?_⟩
-    rw [hΨΦ, hΨΦ, (hΦG g x hx).2, hΨ, BalancedProduct.coe_congrRightDiffeomorph,
+    rw [hΨΦ, hΨΦ, (hΦG g x hx).2, hΨ, BalancedProduct.coe_congrRightDiffeomorphRightTranslation,
       BalancedProduct.mapRight_smul_rightTranslation]
   · -- `Ψ` pulls the form of the weight model back to the form of the slice model.
     rw [hsrc] at hx
-    exact eval₂_balancedProductInducedForm_mfderiv_trans_congrRightDiffeomorph (I := I) (F := F)
-      eD he (fun y ↦ by
+    exact eval₂_balancedProductInducedForm_mfderiv_trans_congrRightDiffeomorphRightTranslation
+      (I := I) (F := F) eD he (fun y ↦ by
         rw [heD, localModelMap_eq_add_weightMomentMap _ _ _ (characterRotationAction_smul_def χ) hβ,
           hf]
         rfl)
-      (mpullback_prodMap_localModelForm _ L.toContinuousLinearMap hL) Φ hΦσ x hx v w
+      ((SmoothForm.mpullback_congr eD.contMDiff
+        (contDiff_id.prodMap L.toContinuousLinearMap.contDiff).contMDiff heD' _).trans
+        (mpullback_prodMap_localModelForm _ L.toContinuousLinearMap hL)) Φ hΦσ x hx v w
   · -- Back on the slice, `Φ x = [g, a, L⁻¹ z]`.
     rw [hsrc] at hx
     have hΦx : Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
         (a, L.symm z) := by
-      rw [← Ψ.symm_apply_apply (Φ x), ← hΨΦ, hxz, hΨ, BalancedProduct.congrRightDiffeomorph_symm_mk,
-        heDs]
+      rw [← Ψ.symm_apply_apply (Φ x), ← hΨΦ, hxz, hΨ,
+        BalancedProduct.congrRightDiffeomorphRightTranslation_symm_mk, heDs]
     obtain ⟨hμx, hstabx⟩ := hΦμ x hx g _ hΦx
     refine ⟨by rw [hμx, hf, L.apply_symm_apply], fun h ↦ ?_⟩
     rw [hstabx, Subgroup.mem_map]
