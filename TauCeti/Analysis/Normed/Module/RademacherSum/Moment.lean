@@ -321,7 +321,7 @@ end Scalar
 
 /-- Two equal coefficients give a necessary lower bound for every moment comparison
 at nonzero exponents on any fixed real seminormed space with nontrivial topology. -/
-theorem two_rpow_inv_sub_inv_le_of_rademacherMoment_le_mul
+theorem two_rpow_one_div_sub_one_div_le_of_rademacherMoment_le_mul
     [NormedSpace ℝ E] [NontrivialTopology E] {p q C : ℝ} (hp : p ≠ 0) (hq : q ≠ 0)
     (hC : ∀ x : E, rademacherMoment q (fun _ : Fin 2 ↦ x) ≤
       C * rademacherMoment p (fun _ : Fin 2 ↦ x)) :

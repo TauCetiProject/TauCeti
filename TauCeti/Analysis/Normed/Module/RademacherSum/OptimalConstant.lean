@@ -145,9 +145,9 @@ theorem one_le_bestSignConstant {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
 
 /-- The two-equal-coefficient lower bound for the optimal universal sign constant.
 Two equal coefficients of positive norm attain this ratio at every pair of positive exponents. -/
-theorem two_rpow_inv_sub_inv_le_bestSignConstant {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
+theorem two_rpow_one_div_sub_one_div_le_bestSignConstant {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
     (2 : ℝ) ^ (1 / p - 1 / q) ≤ bestSignConstant q p :=
-  two_rpow_inv_sub_inv_le_of_rademacherMoment_le_mul (E := ℝ) hp.ne' hq.ne'
+  two_rpow_one_div_sub_one_div_le_of_rademacherMoment_le_mul (E := ℝ) hp.ne' hq.ne'
     (fun x ↦ rademacherMoment_le_bestSignConstant_mul hp hq (fun _ : Fin 2 ↦ x))
 
 /-- When the output exponent is no larger than the input exponent, the optimal universal
