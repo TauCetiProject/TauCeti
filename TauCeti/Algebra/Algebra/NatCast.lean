@@ -136,11 +136,12 @@ theorem half_add_one_mul_self_sub_half_sub_one_mul_self {K A : Type*} [Semifield
     [Algebra K A] (h2 : (2 : K) ≠ 0) (a : A) :
     algebraMap K A 2⁻¹ * (a + 1) * (algebraMap K A 2⁻¹ * (a + 1)) -
       algebraMap K A 2⁻¹ * (a - 1) * (algebraMap K A 2⁻¹ * (a - 1)) = a := by
-  have h := algebraMap_inv_mul_ofNat (A := A) h2
-  -- The central factors `2⁻¹` collect in front of `(a + 1)² - (a - 1)² = 2 * (2 * a)`.
-  simp only [mul_assoc, Algebra.left_comm (a + 1), Algebra.left_comm (a - 1)]
-  rw [← mul_sub, ← mul_sub, show (a + 1) * (a + 1) - (a - 1) * (a - 1) = 2 * (2 * a) by
-    noncomm_ring, ← mul_assoc (algebraMap K A 2⁻¹) 2, h, one_mul, ← mul_assoc, h, one_mul]
+  -- In smul form the central factors `2⁻¹` move in front of `(a + 1)² - (a - 1)² = 2 • 2 • a`.
+  simp only [← Algebra.smul_def, smul_mul_assoc, mul_smul_comm, ← smul_sub]
+  have h4 : (a + 1) * (a + 1) - (a - 1) * (a - 1) = (2 : K) • (2 : K) • a := by
+    simp only [ofNat_smul_eq_nsmul, two_nsmul]
+    noncomm_ring
+  rw [h4, inv_smul_smul₀ h2, inv_smul_smul₀ h2]
 
 /-- In a module over a `K`-algebra `R`, the natural multiple `m • ·` cancels the scalar
 `algebraMap K R m⁻¹` applied first, provided `m` is nonzero in the semifield `K`. -/

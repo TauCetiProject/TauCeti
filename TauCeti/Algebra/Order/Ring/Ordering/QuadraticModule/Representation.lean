@@ -90,8 +90,9 @@ theorem apply_sq_mul_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0
     simpa only [← pow_add, ← two_mul] using hQ.mul_self_mul_mem (c ^ m) hq)
   have hconv (m : ℕ) : a (m + 1) ^ 2 ≤ a m * a (m + 2) := by
     have := hQ.apply_mul_mul_sq_le hφ hq (c ^ m) (c ^ (m + 2))
-    simp only [← pow_add] at this
-    convert this using 4 <;> ring
+    simp only [a]
+    rwa [← pow_add, ← pow_add, ← pow_add, show m + (m + 2) = 2 * (m + 1) by ring,
+      ← two_mul, show m + 2 + (m + 2) = 2 * (m + 2) by ring] at this
   -- The ratios `a (m + 1) / a m` increase: `a₁ * aₘ ≤ a₀ * aₘ₊₁`.
   have hrat (m : ℕ) : a 1 * a m ≤ a 0 * a (m + 1) := by
     induction m with
@@ -128,23 +129,22 @@ theorem apply_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0 ≤ φ
     have h0 (x : A) : φ x = 0 := le_antisymm
       (by simpa using hφ (-x) (hQu ▸ mem_univ _)) (hφ x (hQu ▸ mem_univ _))
     simp [h0]
+  -- A scalar bound `x ≤ t` in `Q` bounds `φ (x * c ^ (2 * m))` by `t * φ (c ^ (2 * m))`.
+  have hb {t : ℝ} {x : A} (hx : algebraMap ℝ A t - x ∈ Q) (m : ℕ) :
+      φ (x * c ^ (2 * m)) ≤ t * φ (c ^ (2 * m)) := by
+    have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hx)
+    rwa [show c ^ m * c ^ m * (algebraMap ℝ A t - x) = (algebraMap ℝ A t - x) * c ^ (2 * m) by
+        ring, LinearMap.map_algebraMap_sub_mul, Algebra.algebraMap_self_apply, sub_nonneg] at h
   have hpow (m : ℕ) : φ (c ^ (2 * m)) ≤ r ^ m * φ 1 := by
     induction m with
     | zero => simp
     | succ m ih =>
-      have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hc)
-      rw [show c ^ m * c ^ m * (algebraMap ℝ A r - c ^ 2) =
-          (algebraMap ℝ A r - c ^ 2) * c ^ (2 * m) by ring, LinearMap.map_algebraMap_sub_mul,
-        Algebra.algebraMap_self_apply, sub_nonneg] at h
       calc φ (c ^ (2 * (m + 1))) = φ (c ^ 2 * c ^ (2 * m)) := by ring_nf
-        _ ≤ r * φ (c ^ (2 * m)) := h
+        _ ≤ r * φ (c ^ (2 * m)) := hb hc m
         _ ≤ r * (r ^ m * φ 1) := mul_le_mul_of_nonneg_left ih hr
         _ = r ^ (m + 1) * φ 1 := by ring
-  have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hqs)
-  rw [show c ^ m * c ^ m * (algebraMap ℝ A s - q) = (algebraMap ℝ A s - q) * c ^ (2 * m) by
-      ring, LinearMap.map_algebraMap_sub_mul, Algebra.algebraMap_self_apply, sub_nonneg,
-    mul_comm q] at h
-  calc φ (c ^ (2 * m) * q) ≤ s * φ (c ^ (2 * m)) := h
+  calc φ (c ^ (2 * m) * q) = φ (q * c ^ (2 * m)) := by rw [mul_comm]
+    _ ≤ s * φ (c ^ (2 * m)) := hb hqs m
     _ ≤ s * (r ^ m * φ 1) := mul_le_mul_of_nonneg_left (hpow m) hs
     _ = s * φ 1 * r ^ m := by ring
 
