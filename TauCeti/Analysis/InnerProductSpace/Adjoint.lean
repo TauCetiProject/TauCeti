@@ -208,6 +208,14 @@ theorem adjoint_injective_iff_denseRange [CompleteSpace E] [CompleteSpace F] {u 
     LinearMap.coe_range, coe_coe]
   rfl
 
+/-- The domain of an injective bounded operator into a separable Hilbert space is separable,
+because the adjoint has dense range. -/
+theorem separableSpace_of_injective [CompleteSpace E] [CompleteSpace F]
+    [TopologicalSpace.SeparableSpace F] (u : E →L[𝕜] F) (hu : Function.Injective u) :
+    TopologicalSpace.SeparableSpace E := by
+  have hu' : DenseRange u.adjoint := adjoint_injective_iff_denseRange.mp (by simpa using hu)
+  exact hu'.separableSpace u.adjoint.continuous
+
 /-- The pointwise adjoint `x ↦ (f x)†` of a continuous family of operators between Hilbert spaces
 is continuous. -/
 theorem _root_.Continuous.clm_adjoint [CompleteSpace E] [CompleteSpace F] {X : Type*}

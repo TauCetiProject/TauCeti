@@ -195,7 +195,7 @@ private theorem singularChainsRepMap_coverThomPairMapOfFiberwise_comp_singularCh
           ).mapHomologicalComplex _).map (TauCeti.singularChainsRepMap k _
             (TopCat.ofHom (map (g := ContinuousMap.id B) hι hφ))
             (fun g p ↦ map_units_smul hι hφ g.down p)))
-        (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) :=
+        (ComplexShape.embeddingDownAdd (finrank ℝ F)) :=
   TopPair.singularChainsRepMap_comp_singularChainsRepCap _ _ _ _ _ _
     (TopCat.ofHom (map (g := ContinuousMap.id B) hι hφ)) (fun g p ↦ map_units_smul hι hφ g.down p)
     (coverThomPairMapOfFiberwise_fst_comp_thomPairProj (g := ContinuousMap.id B) hι hφ) _ hu
@@ -293,7 +293,7 @@ theorem thomPairTwistedChainMap_thomPairMapOfFiberwise
           (isSemiInvariantCocycle_cyclesMap_coverThomPairMapOfFiberwise hι hφ k hu) ≫
         HomologicalComplex.extendMap
           (twistedChainComplexCoefficientMap (signLocalSystemIsoOfFiberwise k hι hι hφ).inv)
-          (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) := by
+          (ComplexShape.embeddingDownAdd (finrank ℝ F)) := by
   -- The descents of the two equivariant cap products commute with the pushforwards.
   have hnat := TopPair.coinvariantsTwistedChainMap_naturality
     (isQuotientCoveringMap_coverThomPairMap_fst F E' ι hι).ulift

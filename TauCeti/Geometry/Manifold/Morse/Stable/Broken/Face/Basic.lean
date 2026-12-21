@@ -30,7 +30,9 @@ point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 * Every point of `∂L(x, y)` is the concatenation, at its first break `z`, of an unbroken
   trajectory and a broken one
   (`exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`
-  in `IsAdaptedPseudoGradient`), refining
+  in `IsAdaptedPseudoGradient`), and at its last break of a broken trajectory and an unbroken one
+  (`exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`),
+  refining
   `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_iUnion_range`. This first
   break is unique (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseBrokenTrajectorySpaceComp_eq`), so a
   corner `a ⋆ (r ⋆ b)`, broken at `z₁` and `z₂` into unbroken trajectories, lies on the faces of
@@ -99,6 +101,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`: the
   first break of a broken trajectory.
+* `exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`: the
+  last break of a broken trajectory.
 * `eq_of_morseBrokenTrajectorySpaceComp_eq`: the first break is unique.
 * `eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq`: a corner lies only on the faces of its two
   breaks.
@@ -151,7 +155,7 @@ namespace IsAdaptedPseudoGradient
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 
-/-! ### The first break of a broken trajectory -/
+/-! ### The first and last breaks of a broken trajectory -/
 
 include hc in
 /-- **A broken trajectory breaks first at a critical point.** A point of the boundary of the
@@ -204,6 +208,36 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
   by_cases h : f z < c i
   · exact concatLevelRecords_of_lt _ _ _ h
   · exact concatLevelRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 h) (hc i z))
+
+include hc in
+/-- **A broken trajectory breaks last at a critical point.** A point of the boundary of the
+trajectory space from `x` to `y` is the concatenation, at some critical point `z`, of a broken
+trajectory from `x` to `z` and an unbroken trajectory from `z` to `y`: the point `z` is the start
+of the last component. -/
+theorem exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary
+    (hf : IsMorse 𝓘(ℝ, E) f) {x y : criticalPoints 𝓘(ℝ, E) f}
+    {w : hX.morseBrokenTrajectorySpace c x y}
+    (hw : w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y) :
+    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (b : hX.morseBrokenTrajectorySpace c z y),
+      b ∉ hX.morseBrokenTrajectorySpaceBoundary c z y ∧
+        hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) = w := by
+  have := hf.finite_criticalPoints.to_subtype
+  -- Induction on the number of critical points below `x`, which drops at the first break.
+  obtain ⟨n, hn⟩ : ∃ n, {q : criticalPoints 𝓘(ℝ, E) f | f q < f x}.ncard = n := ⟨_, rfl⟩
+  induction n using Nat.strong_induction_on generalizing x with | _ n ih => ?_
+  -- Split off the first break, at `z`, and find the last break of the rest.
+  obtain ⟨z, a, w', -, rfl⟩ :=
+    hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hw
+  by_cases hw' : w' ∈ hX.morseBrokenTrajectorySpaceBoundary c z y
+  · have hzx : f z < f x := value_lt_of_mem_morseBrokenTrajectorySpace a.property
+    have hlt : {q : criticalPoints 𝓘(ℝ, E) f | f q < f z}.ncard < n :=
+      hn ▸ ncard_lt_ncard ((ssubset_iff_of_subset fun q hq ↦ lt_trans hq hzx).2
+        ⟨z, hzx, by simp⟩)
+    obtain ⟨z', a', b, hb, rfl⟩ := ih _ hlt hw' rfl
+    exact ⟨z', hX.morseBrokenTrajectorySpaceComp hc x z z' (a, a'), b, hb,
+      hX.morseBrokenTrajectorySpaceComp_assoc hc x z z' y a a' b⟩
+  · exact ⟨z, a, w', hw', rfl⟩
 
 /-- **The first break of a broken trajectory is unique.** For levels dense between the critical
 values, if the concatenation at `z` of an unbroken trajectory `a` and a broken one `b` is the

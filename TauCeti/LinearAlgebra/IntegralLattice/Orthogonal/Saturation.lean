@@ -140,4 +140,15 @@ theorem orthogonal_orthogonal_eq_saturation (L : IntegralLattice V) [L.IsNondege
   simp only [mem_orthogonal_orthogonal_iff, Submodule.mem_saturation_iff,
     mem_nonZeroDivisors_iff_ne_zero]
 
+/-- The ranks of a submodule and its orthogonal complement add up to the ambient rank. -/
+theorem finrank_orthogonal_add (L : IntegralLattice V) [L.IsNondegenerate] (S : Submodule ℤ L) :
+    Module.finrank ℤ (L.integralForm.orthogonal S) + Module.finrank ℤ S =
+      Module.finrank ℤ L := by
+  have := L.finiteDimensional
+  have h := L.form.finrank_orthogonal L.form_nondegenerate (LinearMap.range (L.restrictMap S))
+  rw [← L.range_restrictMap_orthogonal S, finrank_range_restrictMap, finrank_range_restrictMap,
+    ← L.finrank_carrier] at h
+  have := S.finrank_le
+  omega
+
 end TauCeti.IntegralLattice

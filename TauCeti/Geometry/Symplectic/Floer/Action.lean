@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Area.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Energy
 import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
@@ -152,6 +153,9 @@ convergence of the derivatives.
 * `SymplecticForm.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`: the
   loops of a map converging in `C¹` to an orbit converge, and so do their actions; the
   `_of_contDiffOn` form for a map `C¹` only on an open set containing the loops.
+* `SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`:
+  the same for the loops of a reading in a `C¹` chart converging exponentially, such as along an
+  end.
 * `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly`: the actions of the
   loops of maps converging locally uniformly in `C¹` converge.
 * `SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`: the
@@ -1011,6 +1015,30 @@ theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
         (𝓝 (ω.hamiltonianAction H y)) :=
   ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn hH
     isOpen_univ hu.contDiffOn (.of_forall fun _ _ _ ↦ mem_univ _) hy hf hb
+
+/-- **The loops of a reading converging exponentially in `C¹` to an orbit.** Let `H` be a
+continuous time-dependent Hamiltonian, `y` an orbit of `X_{H_t}`, `u` a map `C¹` on a set `U`, and
+`φ` a `C¹` chart mapping the half-plane `s > 0` into `U`, such as the chart of an end of a punctured
+surface. If for large `s` the sum of `‖u(φ(s, t)) - y(t)‖` and of the distance between
+`d(u ∘ φ)(s, t)` and the derivative `(σ, τ) ↦ τ X_{H_t}(y(t))` of the stationary cylinder over `y`
+is at most `C₀ e^{-κ₀ s}` for `t ∈ [0, 1]`, with `κ₀ > 0`, then the loops of `u ∘ φ` converge to
+`y` at the time `0` and in action. -/
+theorem tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+    (ω : SymplecticForm V) (hH : Continuous (uncurry H)) {φ : ℝ × ℝ → ℝ × ℝ}
+    (hφ : ContDiff ℝ 1 φ) {U : Set (ℝ × ℝ)} (hφU : MapsTo φ (Ioi 0 ×ˢ univ) U) {u : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u U) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
+    (huy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ φ) (s, t) - y t‖ +
+      ‖fderiv ℝ (u ∘ φ) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (y t))‖ ≤ C₀ * Real.exp (-(κ₀ * s))) :
+    Tendsto (fun s ↦ (u ∘ φ) (s, 0)) atTop (𝓝 (y 0)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t))) atTop
+        (𝓝 (ω.hamiltonianAction H y)) :=
+  -- The reading is `C¹` beyond the height `0`, which eventually contains the loops.
+  ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn hH
+    (isOpen_Ioi.prod isOpen_univ) (hu.comp hφ.contDiffOn hφU)
+    ((eventually_gt_atTop 0).mono fun _ hs t _ ↦ ⟨hs, mem_univ t⟩) hy
+    (Real.tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) huy
 
 /-- **Actions of loops converge under uniform `C¹` convergence on a slice.** Let `H` be a
 continuous time-dependent Hamiltonian, and `U` an open set containing the segment

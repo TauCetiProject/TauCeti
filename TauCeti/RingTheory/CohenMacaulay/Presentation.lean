@@ -8,10 +8,11 @@ module
 public import TauCeti.RingTheory.CohenMacaulay.Quotient
 public import TauCeti.RingTheory.CohenMacaulay.Localization
 public import TauCeti.RingTheory.KrullDimension.Presentation
+import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
-import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Cohen–Macaulay local rings of complete intersections over fields
@@ -45,32 +46,19 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
     Module.IsCohenMacaulay (Localization.AtPrime m) (Localization.AtPrime m) := by
   classical
   let : Fintype ι := Fintype.ofFinite ι
-  let : Fintype σ := Fintype.ofFinite σ
   have := P.finitePresentation_of_isFinite
   let q := m.comap (algebraMap P.Ring A)
   have : q.IsMaximal := Ideal.comap_isMaximal_of_surjective _ P.algebraMap_surjective
   let Q := Localization.AtPrime q
   let B := Localization.AtPrime m
-  have hT : q.primeCompl.map (algebraMap P.Ring A) = m.primeCompl :=
-    Ideal.map_primeCompl_comap_of_surjective _ P.algebraMap_surjective m
-  have : IsLocalization (q.primeCompl.map (algebraMap P.Ring A)) B := by
-    rw [hT]
-    infer_instance
-  let φ : Q →+* B := IsLocalization.map B (algebraMap P.Ring A)
-    (hT.symm ▸ q.primeCompl.le_comap_map)
-  let : Algebra Q B := φ.toAlgebra
-  have hφ : algebraMap Q B = φ := (rfl)
-  have hsurj : Function.Surjective (algebraMap Q B) :=
-    IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective
-  let rs : List Q := Finset.univ.toList.map (algebraMap P.Ring Q ∘ P.relation)
-  have hrels : RingHom.ker (algebraMap P.Ring A) = Ideal.span (Set.range P.relation) :=
-    P.span_range_relation_eq_ker.symm
+  let φ : Q →ₐ[k] B := Localization.localAlgHom q m (IsScalarTower.toAlgHom k P.Ring A) rfl
+  let : Algebra Q B := φ.toRingHom.toAlgebra
+  have hsurj : Function.Surjective (algebraMap Q B) := P.localAlgHom_surjective m
+  obtain ⟨rs, hrs, hspan⟩ :=
+    Ideal.exists_ofList_eq_span_range (algebraMap P.Ring Q ∘ P.relation)
   have hker : RingHom.ker (algebraMap Q B) = Ideal.ofList rs := by
-    rw [hφ, IsLocalization.ker_map (S := Q) B (algebraMap P.Ring A) hT,
-      hrels, Ideal.map_span]
-    congr 1
-    ext x
-    simp [rs]
+    rw [hspan]
+    exact P.ker_localAlgHom m
   have hB : ringKrullDim B = P.dimension := by
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height m B]
     exact le_antisymm (Ideal.height_le_ringKrullDim_of_isPrime.trans hdim)
@@ -82,8 +70,7 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   apply Module.IsCohenMacaulay.of_surjective_of_ringKrullDim_add_length_eq
     TauCeti.IsRegularLocalRing.isCohenMacaulay hsurj rs hker
   rw [hB, hQ]
-  simp only [rs, List.length_map, Finset.length_toList, Finset.card_univ,
-    ← Nat.card_eq_fintype_card, dimension]
+  rw [hrs, dimension]
   norm_cast
   omega
 

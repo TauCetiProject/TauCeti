@@ -42,8 +42,9 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   conjugate transpose over a star additive monoid.
 * `LieAlgebra.Orthogonal.apply_swap_of_mem_so`: the entries of an element of `so n R` satisfy
   `X j i = -X i j`.
-* `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty`: with no negative coordinates the Gram
-  matrix of the indefinite form is the identity matrix.
+* `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty` and
+  `LieAlgebra.Orthogonal.indefiniteDiagonal_eq_neg_one_of_isEmpty`: with no negative (respectively
+  positive) coordinates the Gram matrix of the indefinite form is `1` (respectively `-1`).
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_apply_self_ne_zero`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_eq_fromBlocks`,
@@ -52,9 +53,9 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal`,
   `LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal`,
   `LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal_mul` and
-  `LieAlgebra.Orthogonal.inv_indefiniteDiagonal`: its diagonal entries are `±1` (hence nonzero),
-  it is `fromBlocks 1 0 0 (-1)`, it is Hermitian (self-adjoint), and it squares to one, so it is
-  invertible and its own inverse.
+  `LieAlgebra.Orthogonal.inv_indefiniteDiagonal`: its diagonal entries are `±1` (hence nonzero
+  over a nontrivial ring), it is `fromBlocks 1 0 0 (-1)`, it is Hermitian (self-adjoint), and it
+  squares to one, so it is invertible and its own inverse.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_mulVec_apply` and
   `LieAlgebra.Orthogonal.vecMul_indefiniteDiagonal_apply`: it scales the coordinates of a vector by
   its diagonal entries.
@@ -136,6 +137,7 @@ theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1
   · exact isEmptyElim i
 
 /-- With no positive coordinates, the Gram matrix of the indefinite form is minus the identity. -/
+@[simp]
 theorem indefiniteDiagonal_eq_neg_one_of_isEmpty [IsEmpty p] :
     indefiniteDiagonal p q R = -1 := by
   rw [indefiniteDiagonal, ← diagonal_one, diagonal_neg]
@@ -149,7 +151,8 @@ theorem indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (i : p ⊕ q) :
     indefiniteDiagonal p q R i i = 1 ∨ indefiniteDiagonal p q R i i = -1 := by
   cases i <;> simp [indefiniteDiagonal]
 
-/-- The diagonal entries of the Gram matrix of the indefinite form are nonzero. -/
+/-- Over a nontrivial ring, the diagonal entries of the Gram matrix of the indefinite form are
+nonzero. -/
 theorem indefiniteDiagonal_apply_self_ne_zero [Nontrivial R] (i : p ⊕ q) :
     indefiniteDiagonal p q R i i ≠ 0 := by
   rcases indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (p := p) (q := q) (R := R) i
@@ -171,7 +174,7 @@ theorem isHermitian_indefiniteDiagonal [StarRing R] : (indefiniteDiagonal p q R)
 @[simp]
 theorem star_indefiniteDiagonal [StarRing R] :
     star (indefiniteDiagonal p q R) = indefiniteDiagonal p q R :=
-  isHermitian_indefiniteDiagonal
+  isHermitian_indefiniteDiagonal.star_eq
 
 variable [Fintype p] [Fintype q]
 

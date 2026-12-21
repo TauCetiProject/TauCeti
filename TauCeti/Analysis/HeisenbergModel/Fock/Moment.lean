@@ -115,11 +115,15 @@ theorem moment_zero (v : FockSpace ε) : moment 0 v = ‖v‖ₑ := by
     ofReal_integral_norm_eq_lintegral_eNorm v.integrable]
   simp
 
+/-- Moments increase with the exponent, even when they are infinite. -/
+theorem moment_mono (v : FockSpace ε) : Monotone fun N ↦ moment N v := by
+  intro m n h
+  exact lintegral_mono fun y ↦ by gcongr; simp
+
 /-- The norm is at most every moment: `‖v‖ ≤ M_N(v)`. -/
 theorem enorm_le_moment (N : ℕ) (v : FockSpace ε) : ‖v‖ₑ ≤ moment N v := by
-  -- The weight `(1 + ‖y‖) ^ N` is at least `1 = (1 + ‖y‖) ^ 0`.
   rw [← moment_zero]
-  exact lintegral_mono fun y ↦ by gcongr <;> simp
+  exact moment_mono v (Nat.zero_le N)
 
 /-- The norm is at most every finite moment: `‖v‖ ≤ M_N(v)` when `M_N(v) < ∞`. -/
 theorem norm_le_toReal_moment {N : ℕ} {v : FockSpace ε} (hv : moment N v ≠ ⊤) :
@@ -211,6 +215,9 @@ theorem hasFiniteMoments_polyVector (P : MvPolynomial ι ℂ) : HasFiniteMoments
 /-- The vacuum has finite moments. -/
 theorem hasFiniteMoments_vacuum : HasFiniteMoments (ReproducingModel.vacuum : FockSpace ε) := by
   simpa using hasFiniteMoments_polyVector (ε := ε) 1
+
+theorem hasFiniteMoments_zero : HasFiniteMoments (0 : FockSpace ε) :=
+  fun N ↦ by simp [moment]
 
 theorem HasFiniteMoments.add {v w : FockSpace ε} (hv : HasFiniteMoments v)
     (hw : HasFiniteMoments w) : HasFiniteMoments (v + w) :=
