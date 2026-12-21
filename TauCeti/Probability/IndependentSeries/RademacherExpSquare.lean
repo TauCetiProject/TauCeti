@@ -40,7 +40,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace
 
 /-- A Rademacher series converging in any positive finite moment has every exponential
 square moment. There is no upper restriction on the rate `δ`. -/
-theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_partialSum_sub_rademacherMeasure
+theorem integrable_exp_mul_norm_sq_of_hasLaw_rademacherMeasure_of_tendsto_eLpNorm_partialSum_sub
     (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) TauCeti.Probability.rademacherMeasure μ)
     (x : ℕ → E) {p : ℝ} (hp : 0 < p)

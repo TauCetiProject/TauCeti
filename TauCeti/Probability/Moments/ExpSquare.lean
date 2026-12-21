@@ -213,14 +213,10 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_of_tendsto_eLpNorm_sub
   refine AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul
     (hS.sub (hf n)) hμ (by simpa only [eLpNorm_sub_comm] using hfin.ne)
       (fun k hk ↦ ?_) ?_
-  · have ht : Tendsto (fun m ↦ eLpNorm ((f m - f n) - (S - f n)) 2 μ)
-        l (𝓝 0) := by
-      simpa only [sub_sub_sub_cancel_right] using h
-    have hbound := eLpNorm_le_mul_of_tendsto_eLpNorm_sub (q := (2 * k : ℝ≥0∞))
-      (fun m ↦ (hf m).sub (hf n)) (by norm_num)
-      (NNReal.mk √(2 * k - 1) (sqrt_nonneg _)) ht (by
-        simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hcomp n k hk)
-    simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hbound
+  · simpa only [eLpNorm_sub_comm, ENNReal.coe_nnreal_eq, NNReal.coe_mk] using
+      eLpNorm_sub_le_mul_of_increment_le_mul (q := (2 * k : ℝ≥0∞)) hf (by norm_num)
+        (NNReal.mk √(2 * k - 1) (sqrt_nonneg _)) (by
+          simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hcomp n k hk) h
   · simpa only [eLpNorm_sub_comm] using hn
 
 /-- Let `μ` have total mass at most `1`. An `L²` limit of essentially bounded functions
