@@ -114,6 +114,21 @@ theorem isoMk_inv_app (e : ∀ n, A.obj n ≅ B.obj n) (h) (n : ℕ) :
 instance isIso_app_of_isIso (f : A ⟶ B) [IsIso f] (n : ℕ) : IsIso (f.app n) :=
   ((evaluation n).mapIso (asIso f)).isIso_hom
 
+@[reassoc (attr := simp)]
+theorem hom_inv_id_app (e : A ≅ B) (n : ℕ) :
+    e.hom.app n ≫ e.inv.app n = 𝟙 (A.obj n) := by
+  rw [← comp_app, e.hom_inv_id, id_app]
+
+@[reassoc (attr := simp)]
+theorem inv_hom_id_app (e : A ≅ B) (n : ℕ) :
+    e.inv.app n ≫ e.hom.app n = 𝟙 (B.obj n) := by
+  rw [← comp_app, e.inv_hom_id, id_app]
+
+@[simp]
+theorem inv_app (f : A ⟶ B) [IsIso f] (n : ℕ) :
+    (inv f).app n = inv (f.app n) :=
+  (evaluation n).map_inv f
+
 /-- A formal homomorphism is invertible exactly when it is invertible at every level. -/
 theorem isIso_iff_forall_isIso_app (f : A ⟶ B) : IsIso f ↔ ∀ n, IsIso (f.app n) := by
   constructor
@@ -126,7 +141,7 @@ theorem isIso_iff_forall_isIso_app (f : A ⟶ B) : IsIso f ↔ ∀ n, IsIso (f.a
 def relativeDimension (A : FormalAbelianScheme 𝔖) : 𝔖.X 0 → ℕ :=
   (A.obj 0).relativeDimension
 
-theorem relativeDimension_eq (A : FormalAbelianScheme 𝔖) :
+theorem relativeDimension_def (A : FormalAbelianScheme 𝔖) :
     A.relativeDimension = (A.obj 0).relativeDimension := (rfl)
 
 /-- The relative dimension is locally constant even for a non-Noetherian formal base. -/
@@ -164,10 +179,10 @@ open AdicThickeningSystem
 
 variable {S : Scheme.{u}}
 
--- The objects must reduce to their given carriers for ofConstant_map_app.
+-- The objects must reduce to their given carriers for const_map_app.
 /-- The constant family on the constant system. Its restriction is the canonical
 identification of pullback along the identity with the original group scheme. -/
-@[expose] def ofConstant : AbelianScheme S ⥤ FormalAbelianScheme (ofScheme.obj S) where
+@[expose] def const : AbelianScheme S ⥤ FormalAbelianScheme (ofScheme.obj S) where
   obj A :=
     { obj _ := A
       iso _ := InducedCategory.isoMk
@@ -181,22 +196,29 @@ identification of pullback along the identity with the original group scheme. -/
   map_comp _ _ := hom_ext fun _ ↦ rfl
 
 @[simp]
-theorem ofConstant_obj_obj (A : AbelianScheme S) (n : ℕ) :
-    (ofConstant.obj A).obj n = A := rfl
+theorem const_obj_obj (A : AbelianScheme S) (n : ℕ) :
+    (const.obj A).obj n = A := rfl
 
 @[simp]
-theorem ofConstant_map_app {A B : AbelianScheme S} (f : A ⟶ B) (n : ℕ) :
-    (ofConstant.map f).app n = f := rfl
+theorem const_map_app {A B : AbelianScheme S} (f : A ⟶ B) (n : ℕ) :
+    (const.map f).app n = f := rfl
+
+/-- The transition isomorphisms of constant families are natural in the abelian scheme. -/
+@[reassoc]
+theorem const_obj_iso_hom_naturality {A B : AbelianScheme S} (f : A ⟶ B) (n : ℕ) :
+    (baseChangeFunctor ((ofScheme.obj S).ι n)).map f ≫ ((const.obj B).iso n).hom =
+      ((const.obj A).iso n).hom ≫ f := by
+  simpa only [const_map_app] using! (const.map f).naturality n
 
 /-- The transition of a constant family is Mathlib's identity comparison on group objects. -/
-theorem ofConstant_obj_iso (A : AbelianScheme S) (n : ℕ) :
-    ((ofConstant.obj A).iso n) = InducedCategory.isoMk
+theorem const_obj_iso (A : AbelianScheme S) (n : ℕ) :
+    ((const.obj A).iso n) = InducedCategory.isoMk
       ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk A.toOver)) :=
   (rfl)
 
 @[simp]
-theorem relativeDimension_ofConstant (A : AbelianScheme S) :
-    (ofConstant.obj A).relativeDimension = A.relativeDimension :=
+theorem relativeDimension_const (A : AbelianScheme S) :
+    (const.obj A).relativeDimension = A.relativeDimension :=
   (rfl)
 
 variable (D : FormalAbelianScheme (ofScheme.obj S))
@@ -204,16 +226,16 @@ variable (D : FormalAbelianScheme (ofScheme.obj S))
 /-- The transition between successive levels over a constant base, after identifying
 pullback along the identity with the original abelian scheme. -/
 def stepIso (n : ℕ) : D.obj (n + 1) ≅ D.obj n :=
-  (((ofConstant (S := S)).obj (D.obj (n + 1))).iso n).symm ≪≫ D.iso n
+  (((const (S := S)).obj (D.obj (n + 1))).iso n).symm ≪≫ D.iso n
 
 @[simp]
 theorem stepIso_hom (n : ℕ) :
-    (D.stepIso n).hom = (((ofConstant (S := S)).obj (D.obj (n + 1))).iso n).inv ≫ (D.iso n).hom :=
+    (D.stepIso n).hom = (((const (S := S)).obj (D.obj (n + 1))).iso n).inv ≫ (D.iso n).hom :=
   (rfl)
 
 @[simp]
 theorem stepIso_inv (n : ℕ) :
-    (D.stepIso n).inv = (D.iso n).inv ≫ (((ofConstant (S := S)).obj (D.obj (n + 1))).iso n).hom :=
+    (D.stepIso n).inv = (D.iso n).inv ≫ (((const (S := S)).obj (D.obj (n + 1))).iso n).hom :=
   (rfl)
 
 /-- Identify each level over a constant base with level zero by iterating restriction. -/
@@ -229,22 +251,27 @@ theorem levelZeroIso_succ (n : ℕ) :
 
 /-- Every family over a constant system is isomorphic to the constant family of its
 special fibre. -/
-def isoOfConstant : D ≅ (ofConstant (S := S)).obj (D.obj 0) :=
+def isoConstObjZero : D ≅ (const (S := S)).obj (D.obj 0) :=
   isoMk D.levelZeroIso fun n ↦ by
-    refine (((ofConstant (S := S)).map (D.levelZeroIso (n + 1)).hom).naturality n).trans ?_
-    -- The constant map has the same component at every index. After unfolding the
-    -- successor comparison, the two identity pullback comparisons cancel.
+    -- Each level of ofScheme.obj S reduces to S, and const has the same object at each level.
+    refine (const_obj_iso_hom_naturality (S := S) (D.levelZeroIso (n + 1)).hom n).trans ?_
     rw [levelZeroIso_succ]
-    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ (D.levelZeroIso n).hom)
-      ((((ofConstant (S := S)).obj (D.obj (n + 1))).iso n).hom_inv_id_assoc (D.iso n).hom))
+    -- The composite comparison has hom (stepIso n).hom ≫ (levelZeroIso n).hom.
+    calc
+      _ = ((((const (S := S)).obj (D.obj (n + 1))).iso n).hom ≫ (D.stepIso n).hom) ≫
+          (D.levelZeroIso n).hom := (Category.assoc _ _ _).symm
+      _ = _ := by
+        rw [stepIso_hom]
+        exact congrArg (· ≫ (D.levelZeroIso n).hom)
+          ((((const (S := S)).obj (D.obj (n + 1))).iso n).hom_inv_id_assoc (D.iso n).hom)
 
 @[simp]
-theorem isoOfConstant_hom_app (n : ℕ) :
-    D.isoOfConstant.hom.app n = (D.levelZeroIso n).hom := (rfl)
+theorem isoConstObjZero_hom_app (n : ℕ) :
+    D.isoConstObjZero.hom.app n = (D.levelZeroIso n).hom := (rfl)
 
 @[simp]
-theorem isoOfConstant_inv_app (n : ℕ) :
-    D.isoOfConstant.inv.app n = (D.levelZeroIso n).inv := (rfl)
+theorem isoConstObjZero_inv_app (n : ℕ) :
+    D.isoConstObjZero.inv.app n = (D.levelZeroIso n).inv := (rfl)
 
 /-- Over a constant base every homomorphism is determined by its special fibre. -/
 instance : (evaluation (𝔖 := ofScheme.obj S) 0).Faithful where
@@ -257,32 +284,39 @@ instance : (evaluation (𝔖 := ofScheme.obj S) 0).Faithful where
       have he : (baseChangeFunctor ((ofScheme.obj S).ι n)).map (f.app (n + 1)) =
           (baseChangeFunctor ((ofScheme.obj S).ι n)).map (g.app (n + 1)) := by
         rw [← cancel_mono (Y.iso n).hom, f.naturality, g.naturality, ih]
-      apply (cancel_epi (((ofConstant (S := S)).obj (X.obj (n + 1))).iso n).hom).mp
-      exact (((ofConstant (S := S)).map (f.app (n + 1))).naturality n).symm.trans
-        ((congrArg (· ≫ (((ofConstant (S := S)).obj (Y.obj (n + 1))).iso n).hom) he).trans
-          (((ofConstant (S := S)).map (g.app (n + 1))).naturality n))
+      -- Use S explicitly since the source and target levels both reduce to S.
+      apply (cancel_epi (((const (S := S)).obj (X.obj (n + 1))).iso n).hom).mp
+      erw [← const_obj_iso_hom_naturality (S := S),
+        ← const_obj_iso_hom_naturality (S := S), he]
 
 /-- The comparison with the constant family of the special fibre is natural. -/
-def isoOfConstantNatIso :
-    𝟭 (FormalAbelianScheme (ofScheme.obj S)) ≅ evaluation 0 ⋙ ofConstant :=
-  NatIso.ofComponents isoOfConstant fun f ↦ by
+def idIsoEvaluationZeroCompConst :
+    𝟭 (FormalAbelianScheme (ofScheme.obj S)) ≅ evaluation 0 ⋙ const (S := S) :=
+  NatIso.ofComponents isoConstObjZero fun f ↦ by
     apply (evaluation (𝔖 := ofScheme.obj S) 0).map_injective
     -- Both components of the comparison at zero are identities.
-    exact (Category.comp_id (f.app 0)).trans (Category.id_comp (f.app 0)).symm
+    simp only [Functor.id_obj, Functor.id_map, evaluation_map, comp_app, isoConstObjZero_hom_app,
+      levelZeroIso_zero, Iso.refl_hom]
+    -- The level-zero base of the constant system reduces to S.
+    erw [Functor.comp_map, const_map_app, Category.id_comp, Category.comp_id]
 
 @[simp]
-theorem isoOfConstantNatIso_app : isoOfConstantNatIso.app D = D.isoOfConstant := (rfl)
+theorem idIsoEvaluationZeroCompConst_app :
+    idIsoEvaluationZeroCompConst.app D = D.isoConstObjZero := (rfl)
 
 /-- Evaluation at zero over a constant system is an equivalence with abelian schemes
 on the base, with inverse the constant family functor. -/
 @[expose] def constantEquivalence : FormalAbelianScheme (ofScheme.obj S) ≌ AbelianScheme S where
   functor := evaluation 0
-  inverse := ofConstant
-  unitIso := isoOfConstantNatIso
+  inverse := const
+  unitIso := idIsoEvaluationZeroCompConst
   counitIso := Iso.refl (𝟭 (AbelianScheme S))
   functor_unitIso_comp A := by
-    rw [← Iso.app_hom, isoOfConstantNatIso_app]
-    exact Category.comp_id (𝟙 (A.obj 0))
+    rw [← Iso.app_hom, idIsoEvaluationZeroCompConst_app]
+    -- Evaluation lands over (ofScheme.obj S).X 0, definitionally S.
+    erw [evaluation_map, isoConstObjZero_hom_app, levelZeroIso_zero, Iso.refl_hom,
+      Iso.refl_hom, NatTrans.id_app, Category.id_comp]
+    rfl
 
 @[simp]
 theorem constantEquivalence_functor :
@@ -290,11 +324,13 @@ theorem constantEquivalence_functor :
 
 @[simp]
 theorem constantEquivalence_inverse :
-    (constantEquivalence (S := S)).inverse = ofConstant := (rfl)
+    (constantEquivalence (S := S)).inverse = const := (rfl)
 
+@[simp]
 theorem constantEquivalence_unitIso_app :
-    constantEquivalence.unitIso.app D = D.isoOfConstant := (rfl)
+    constantEquivalence.unitIso.app D = D.isoConstObjZero := (rfl)
 
+@[simp]
 theorem constantEquivalence_counitIso_app (A : AbelianScheme S) :
     constantEquivalence.counitIso.app A = Iso.refl A := (rfl)
 
