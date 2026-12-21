@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.ComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Subbundle
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
-public import TauCeti.Geometry.Symplectic.Finrank
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -105,11 +104,7 @@ theorem _root_.ContMDiffWithinAt.aeval_alternatingDerivation_sectionAlong
       | succ m ih =>
         intro β hβ
         simpa only [pow_succ, mul_apply_eq_comp] using ih (hA.alternatingDerivation_sectionAlong hβ)
-    -- `c • β` is `β` followed by multiplication by `c` on the coefficients.
-    refine ((hpow m hα).compContinuousAlternatingMap_sectionAlong
-      ((c • ContinuousLinearMap.id ℂ F).restrictScalars ℝ)).congr (fun z _ ↦ ?_) ?_ <;>
-    · refine congrArg (TotalSpace.mk' _ (b _)) (ContinuousAlternatingMap.ext fun v ↦ ?_)
-      simp [aeval_monomial, mul_apply_eq_comp]
+    simpa [aeval_monomial, mul_apply_eq_comp] using (hpow m hα).const_smul_sectionAlong c
 
 end SectionAlong
 
@@ -138,14 +133,10 @@ on `ℂᵐ`, `2m` being the dimension of `M`. -/
 theorem finrank_toEndomorphism_typeForms (x : M) :
     finrank ℝ ((J.toEndomorphism x).typeForms (F := F) p q) =
       typeFormsFinrank (finrank ℝ E / 2) F p q := by
-  let K := J.almostComplexStructureAt x
-  have hG : finrank ℝ (TangentSpace I x) = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ) := by
-    simpa only [Module.finrank_fin_fun, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
-      (Nat.two_mul_div_two_of_even K.even_finrank_real).symm
-  obtain ⟨φ, hφ⟩ := K.exists_linearEquiv_I_smul hG
+  obtain ⟨φ, hφ⟩ := J.exists_linearEquiv_I_smul x
   rw [typeFormsFinrank_def]
   exact ((ContinuousLinearMap.typeFormsCongr p q φ.toContinuousLinearEquiv fun w ↦ by
-    simpa [K] using (hφ w).symm).restrictScalars ℝ).finrank_eq
+    simpa using (hφ w).symm).restrictScalars ℝ).finrank_eq
 
 /-- **The forms of type `(p,q)` form a smooth subbundle.** On a manifold with a smooth almost
 complex structure, the complex-valued `(p + q)`-forms of type `(p,q)` have smooth local frames of a
