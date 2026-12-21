@@ -70,7 +70,7 @@ theorem exists_polynomialFamilyMap_eq_of_mem_center {a : QuiverHeckeAlgebra P n}
   let ρ := polynomialRepresentation P n P.crossingFactor
     (fun i j _ => P.crossingFactor_mul_rename_swap i j)
   have hc (b : QuiverHeckeAlgebra P n) : Commute (ρ a) (ρ b) :=
-    (show Commute a b from (Subalgebra.mem_center_iff.mp ha b).symm).map ρ
+    ((commute_iff_eq a b).mpr (Subalgebra.mem_center_iff.mp ha b).symm).map ρ
   have hE (i : Fin n → I) : Commute (ρ a)
       (LinearMap.mulLeft k (Pi.single i (1 : MvPolynomial (Fin n) k))) := by
     convert hc (e i) using 1

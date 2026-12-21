@@ -171,21 +171,19 @@ variable {n} (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
 `∑_w ψ_(ω w) f_w(y)`, linear over the invariant polynomial families. -/
 private def crossingPolynomialFamilyMap :
     (Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) →ₗ[
-      invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n where
-  toFun f := ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w)
-  map_add' f g := by simp [mul_add, Finset.sum_add_distrib]
-  map_smul' z f := by
-    rw [RingHom.id_apply, Algebra.smul_def (A := QuiverHeckeAlgebra P n),
-      algebraMap_invariantPolynomialFamilies_apply,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    rw [Pi.smul_apply, Subalgebra.smul_def, smul_eq_mul, map_mul, ← mul_assoc, ← mul_assoc,
-      (Subalgebra.mem_center_iff.mp (polynomialFamilyMap_mem_center z.property) _)]
+      invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
+  let φ : ((Fin n → I) → MvPolynomial (Fin n) k) →ₐ[
+      invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
+    { (polynomialFamilyMap P n).toRingHom with commutes' := fun _ => rfl }
+  LinearMap.lsum (invariantPolynomialFamilies I (Fin n) k) _
+    (invariantPolynomialFamilies I (Fin n) k) fun w =>
+      LinearMap.mulLeft _ ((ω w).map psi).prod ∘ₗ φ.toLinearMap
 
 private theorem crossingPolynomialFamilyMap_apply
     (f : Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) :
     crossingPolynomialFamilyMap P ω f =
-      ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) := (rfl)
+      ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) := by
+  simp [crossingPolynomialFamilyMap, LinearMap.sum_apply]
 
 variable (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
   (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
@@ -205,9 +203,10 @@ private theorem crossingPolynomialFamilyMap_bijective :
       (b.equiv (basisOfReducedWords P n ω hω hprod) e).toLinearMap := by
     refine b.ext fun x => ?_
     rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, basisOfReducedWords_apply,
-      LinearMap.restrictScalars_apply, crossingPolynomialFamilyMap_apply,
-      Finset.sum_eq_single x.1 (fun w _ hw => by simp [b, hw]) (by simp)]
-    simp [b, e, Pi.basis_apply, polynomialFamilyMap_single, mul_assoc]
+      LinearMap.restrictScalars_apply]
+    simp only [b, Pi.basis_apply]
+    rw [crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
+    simp [e, polynomialFamilyMap_single, mul_assoc]
   rw [← LinearMap.coe_restrictScalars k, h]
   exact (b.equiv (basisOfReducedWords P n ω hω hprod) e).bijective
 
@@ -226,5 +225,6 @@ def crossingPolynomialFamilyEquiv :
 theorem crossingPolynomialFamilyEquiv_apply
     (f : Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) :
     crossingPolynomialFamilyEquiv P ω hω hprod f =
-      ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) := (rfl)
+      ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) :=
+  crossingPolynomialFamilyMap_apply P ω f
 end TauCeti.KLR.QuiverHeckeAlgebra
