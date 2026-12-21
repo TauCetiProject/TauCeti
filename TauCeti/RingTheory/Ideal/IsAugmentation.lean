@@ -45,9 +45,9 @@ envelopes.
   (`AlgHom.augmentationProjection_surjective`), with kernel
   `LinearMap.range (Algebra.linearMap R A)` (`AlgHom.ker_augmentationProjection`).
 * `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
-* `AlgHom.map_mul_eq_smul_add_smul`: a linear map killing the scalars and the products of two
+* `LinearMap.map_mul_eq_smul_add_smul`: a linear map killing the scalars and the products of two
   elements of `ker ε` satisfies the `ε`-Leibniz rule `f (a * b) = ε a • f b + ε b • f a`;
-  `AlgHom.map_mul_eq_zero_of_augmentationLeibniz`: conversely, such a map vanishes on those
+  `LinearMap.map_mul_eq_zero_of_augmentationLeibniz`: conversely, such a map vanishes on those
   products.
 * `AlgHom.apply_algebraMap_eq_of_comp_augmentation` and
   `AlgHom.apply_eq_zero_of_mem_ker_of_comp_augmentation`: an algebra map `o : S →ₐ[V] k`
@@ -176,8 +176,8 @@ theorem augmentationProjection_mul {R A : Type*} [CommSemiring R] [Ring A] [Alge
 
 /-- A linear map that kills the scalars and the products of two elements of `ker ε` satisfies the
 `ε`-Leibniz rule `f (a * b) = ε a • f b + ε b • f a`. -/
-theorem map_mul_eq_smul_add_smul {R A N : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    [AddCommGroup N] [Module R N] (ε : A →ₐ[R] R) (f : A →ₗ[R] N)
+theorem _root_.LinearMap.map_mul_eq_smul_add_smul {R A N : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] [AddCommGroup N] [Module R N] (f : A →ₗ[R] N) (ε : A →ₐ[R] R)
     (hf₁ : ∀ r, f (algebraMap R A r) = 0)
     (hf₂ : ∀ x ∈ RingHom.ker (ε : A →+* R), ∀ y ∈ RingHom.ker (ε : A →+* R), f (x * y) = 0)
     (a b : A) : f (a * b) = ε a • f b + ε b • f a := by
@@ -185,14 +185,14 @@ theorem map_mul_eq_smul_add_smul {R A N : Type*} [CommSemiring R] [Ring A] [Alge
     hf₂ _ (ε.sub_algebraMap_apply_mem_ker a) _ (ε.sub_algebraMap_apply_mem_ker b)
   have h := congrArg (fun x : RingHom.ker (ε : A →+* R) => f (x : A))
     (ε.augmentationProjection_mul a b)
-  simpa only [coe_augmentationProjection, Submodule.coe_add, Submodule.coe_smul_of_tower,
+  simpa only [AlgHom.coe_augmentationProjection, Submodule.coe_add, Submodule.coe_smul_of_tower,
     _root_.map_sub, _root_.map_add, _root_.map_smul, hf₁, sub_zero, smul_eq_mul, hcross,
     add_zero] using h
 
 /-- A linear map satisfying the `ε`-Leibniz rule vanishes on the product of two elements of
 `ker ε`. -/
-theorem map_mul_eq_zero_of_augmentationLeibniz {R A M : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [AddCommMonoid M] [Module R M] (ε : A →ₐ[R] R) {D : A →ₗ[R] M}
+theorem _root_.LinearMap.map_mul_eq_zero_of_augmentationLeibniz {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] (D : A →ₗ[R] M) (ε : A →ₐ[R] R)
     (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) {a b : A} (ha : ε a = 0) (hb : ε b = 0) :
     D (a * b) = 0 := by
   rw [hD, ha, hb, zero_smul, zero_smul, zero_add]
