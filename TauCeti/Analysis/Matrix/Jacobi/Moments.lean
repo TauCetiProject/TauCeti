@@ -509,7 +509,11 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
         subst hmk
         have hi_eq : (⟨i.val, hin⟩ : Fin n) = k := Fin.ext heq
         have hi1_eq : (⟨i.val + 1, by omega⟩ : Fin (n + 1)) = k.succ := Fin.ext (by simp [heq])
-        have hset := Fin.filter_univ_val_lt_succ_eq_insert k
+        have hset : Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
+            insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
+          simpa only [Nat.lt_succ_iff, ← Fin.le_def, ← Fin.lt_def,
+            Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio] using
+            (Finset.insert_Iio k).symm
         have hself_aux (a₀ : Fin (n + 1) → ℝ) (b₀ : Fin n → ℝ) :
             (symmJacobi a₀ b₀ ^ (k.val + 1)) k.succ 0 =
               b₀ k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b₀ j := by
@@ -740,7 +744,8 @@ private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
       c ^ n * (∏ k : Fin n, (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
         ∏ k : Fin n, b k := by
     simp_rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  rw [hsplit, Fin.prod_prefix_pow_succ b 2, Fin.prod_prefix_pow b 2]
+  rw [hsplit, Fin.prod_prefix_pow_succ b 2]
+  simp only [← Fin.lt_def, Finset.filter_gt_eq_Iio, Fin.prod_prefix_pow]
   calc
     (∏ j : Fin n, b j ^ (2 * (n - j.val))) *
         (c ^ n * (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j)

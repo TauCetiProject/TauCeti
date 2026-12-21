@@ -136,14 +136,6 @@ theorem prod_filter_val_Ico_eq_mul_prod_succ_bot {M : Type*} [CommMonoid M] {n :
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
   omega
 
-/-- The indices below `k.val + 1` consist of `k` and the indices below `k.val`. -/
-theorem filter_univ_val_lt_succ_eq_insert {n : ℕ} (k : Fin n) :
-    Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
-      insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
-  ext j
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-  omega
-
 /-- Collect the factors in a product of powered prefixes, including the full prefix. -/
 theorem prod_prefix_pow_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
     ∏ k : Fin (n + 1),
@@ -156,23 +148,23 @@ theorem prod_prefix_pow_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n →
   congr 1
   have hbij : (Finset.univ.filter (fun k : Fin (n + 1) => j.val < k.val)) =
       Finset.Ioi j.castSucc := by
-    ext k; simp [Fin.lt_def]
+    change (Finset.univ.filter (fun k : Fin (n + 1) => j.castSucc < k)) = _
+    exact Finset.filter_lt_eq_Ioi
   rw [hbij, Fin.card_Ioi]
   simp
 
 /-- Collect the factors in a product of powered proper prefixes. -/
 theorem prod_prefix_pow {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
     ∏ k : Fin n,
-      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), f j) ^ p =
+      (∏ j ∈ Finset.Iio k, f j) ^ p =
       ∏ j : Fin n, f j ^ (p * (n - 1 - j.val)) := by
+  simp_rw [← Finset.filter_gt_eq_Iio]
   simp_rw [← Finset.prod_pow, Finset.prod_filter]
   rw [Finset.prod_comm]
   refine Finset.prod_congr rfl fun j _ => ?_
   rw [← Finset.prod_filter, Finset.prod_const, ← pow_mul]
   congr 1
-  have hbij : (Finset.univ.filter (fun k : Fin n => j.val < k.val)) = Finset.Ioi j := by
-    ext k; simp
-  rw [hbij, Fin.card_Ioi, mul_comm]
+  rw [Finset.filter_lt_eq_Ioi, Fin.card_Ioi, mul_comm]
 
 /-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
 theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}

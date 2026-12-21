@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!
 # The Dumitriu–Edelman spectral Jacobian and Lebesgue change of variables
@@ -468,13 +469,6 @@ private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ
         Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hclast]
       rw [hem]
 
-/-- The confluent Vandermonde determinant at multiplicity two is nonnegative. -/
-private theorem abs_det_confluentVandermonde_two (lam : Fin (n + 1) → ℝ) :
-    |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
-      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
-  rw [Matrix.det_confluentVandermonde_two, abs_of_nonneg]
-  exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
-
 /-- **Absolute Jacobian determinant of the spectral moment map**: at `(lam, q')`,
 `|(fderiv ℝ (jacobiSpectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`. -/
 theorem abs_det_fderiv_jacobiSpectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
@@ -496,7 +490,7 @@ theorem abs_det_fderiv_jacobiSpectralMomentMap (n : ℕ) (lam : Fin (n + 1) → 
   -- The resulting matrix is a permuted confluent Vandermonde times a diagonal weight matrix.
   have hBfac := augmentedSpectralJacobianMatrix_eq_confluentVandermonde n lam q
   have hprodw := prod_spectralJacobianColumnWeight n q
-  have hcv := abs_det_confluentVandermonde_two lam
+  have hcv := Matrix.abs_det_confluentVandermonde_two (n + 1) lam
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
   -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _
@@ -553,26 +547,6 @@ private theorem jacobi_div_spectral_jacobian {n : ℕ} {a : Fin (n + 1) → ℝ}
           ((∏ k : Fin (n + 1), jacobiSpectralWeight a b k) *
             ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i,
               (jacobiEigenvalues a b i - jacobiEigenvalues a b j) ^ 4) := by ring
-
-/-- Equal images give equal Jacobian-weighted integrals for injective differentiable maps. -/
-private theorem lintegral_eq_of_same_image {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-    [Measure.IsAddHaarMeasure (volume : Measure E)]
-    (f₁ f₂ : E → E) (U₁ U₂ : Set E)
-    (hU₁ : MeasurableSet U₁) (hU₂ : MeasurableSet U₂)
-    (hf₁ : ∀ x, DifferentiableAt ℝ f₁ x) (hf₂ : ∀ x, DifferentiableAt ℝ f₂ x)
-    (hinj₁ : InjOn f₁ U₁) (hinj₂ : InjOn f₂ U₂)
-    (himage : f₁ '' U₁ = f₂ '' U₂) (g : E → ℝ≥0∞) :
-    ∫⁻ x in U₁, ENNReal.ofReal |(fderiv ℝ f₁ x).det| * g (f₁ x) =
-      ∫⁻ x in U₂, ENNReal.ofReal |(fderiv ℝ f₂ x).det| * g (f₂ x) := by
-  calc
-    _ = ∫⁻ z in f₁ '' U₁, g z := by
-      symm
-      exact lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hU₁
-        (fun x _ => (hf₁ x).hasFDerivAt.hasFDerivWithinAt) hinj₁ g
-    _ = ∫⁻ z in f₂ '' U₂, g z := by rw [himage]
-    _ = _ := lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hU₂
-      (fun x _ => (hf₂ x).hasFDerivAt.hasFDerivWithinAt) hinj₂ g
 
 /-- Density on the common image of the spectral moment map, obtained from its chart inverse. -/
 private noncomputable def jacobiSpectralMomentMapDensity (n : ℕ)
@@ -735,11 +709,13 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
         simp [eJ]
   have himage : jacobiMomentMap n '' UJ = jacobiSpectralMomentMap n '' US := by
     simpa [UJ, US, eJ, eS] using image_jacobiMomentMap_eq_image_jacobiSpectralMomentMap n
-  have hBetween := lintegral_eq_of_same_image
+  have hBetween := lintegral_eq_of_same_image volume
     (f₁ := jacobiMomentMap n) (f₂ := jacobiSpectralMomentMap n)
-    (U₁ := UJ) (U₂ := US) hUJ hUS
-    (fun x => differentiable_jacobiMomentMap n x)
-    (fun x => differentiable_jacobiSpectralMomentMap n x)
+    (f₁' := fun x => fderiv ℝ (jacobiMomentMap n) x)
+    (f₂' := fun x => fderiv ℝ (jacobiSpectralMomentMap n) x)
+    (U₁ := UJ) (U₂ := US) hUJ.nullMeasurableSet hUS.nullMeasurableSet
+    (fun x _ => (differentiable_jacobiMomentMap n x).hasFDerivAt.hasFDerivWithinAt)
+    (fun x _ => (differentiable_jacobiSpectralMomentMap n x).hasFDerivAt.hasFDerivWithinAt)
     (injOn_jacobiMomentMap n) (injOn_jacobiSpectralMomentMap n) himage g
   rw [← hLHS, hBetween, hRHS]
 

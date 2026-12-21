@@ -186,7 +186,11 @@ theorem symmJacobi_pow_val_apply_self_zero [CommSemiring R] (a : Fin (n + 1) →
       · rw [symmJacobi_apply_succ_castSucc]
         have hcast : k.castSucc.val = k.val := Fin.val_castSucc k
         rw [← hcast, ih, hcast]
-        have hfilt := Fin.filter_univ_val_lt_succ_eq_insert k
+        have hfilt : Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
+            insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
+          simpa only [Nat.lt_succ_iff, ← Fin.le_def, ← Fin.lt_def,
+            Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio] using
+            (Finset.insert_Iio k).symm
         have hk_not : k ∉ Finset.univ.filter (fun j : Fin n => j.val < k.val) := by simp
         rw [hfilt, Finset.prod_insert hk_not]
       · intro j _ hjk
