@@ -571,37 +571,33 @@ theorem coe_logFormsCoordinateProjection_logFormsBasis_of_notMem [LinearOrder ι
   rw [logFormsCoordinateProjection_basis_eq, coe_targetBasisForm_of_notMem _ _ _ _ J hkJ]
 
 variable (T) in
-omit [DecidableEq ι] in
 /-- Left contraction removes a chosen coordinate with its exterior sign, or vanishes. -/
 theorem logFormsContractLeft_logFormsBasis [LinearOrder ι] {n : ℕ}
     (I : Set.powersetCard ι (n + 1)) :
-    letI : DecidableEq ι := LinearOrder.toDecidableEq
     logFormsContractLeft T b x s hs hreg hx k n
         (logFormsBasis T b x s hs hreg hx (n + 1) I) =
-        if hkI : k ∈ I.val then TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
-          logFormsBasis T b x s hs hreg hx n (Set.powersetCard.eraseOfMem I hkI)
-        else 0 := by
-      let B := logFormsBasisOne T b x s hs hreg hx
-      have hb {m : ℕ} (J : Set.powersetCard ι m) :
-          exteriorPowerLogFormsEquiv T b x s hs hreg hx m (B.exteriorPower m J) =
-            logFormsBasis T b x s hs hreg hx m J := by
-        apply (exteriorPowerLogFormsEquiv T b x s hs hreg hx m).symm.injective
-        rw [LinearEquiv.symm_apply_apply, exteriorPowerLogFormsEquiv_symm_logFormsBasis,
-          exteriorPower.basis_apply]
-      rw [logFormsContractLeft, LinearEquiv.arrowCongr_apply, ← hb I,
-        LinearEquiv.symm_apply_apply]
-      split_ifs with hkI
-      · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_mem
-          (M := logForms A R T (∏ i ∈ s, x i) 1) B hkI, map_zsmul_unit, hb]
-      · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_notMem
-          (M := logForms A R T (∏ i ∈ s, x i) 1) B hkI, map_zero]
+      if hkI : k ∈ I.val then TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
+        logFormsBasis T b x s hs hreg hx n (Set.powersetCard.eraseOfMem I hkI)
+      else 0 := by
+  obtain rfl : ‹DecidableEq ι› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  let B := logFormsBasisOne T b x s hs hreg hx
+  have hb {m : ℕ} (J : Set.powersetCard ι m) :
+      exteriorPowerLogFormsEquiv T b x s hs hreg hx m (B.exteriorPower m J) =
+        logFormsBasis T b x s hs hreg hx m J := by
+    apply (exteriorPowerLogFormsEquiv T b x s hs hreg hx m).symm.injective
+    rw [LinearEquiv.symm_apply_apply, exteriorPowerLogFormsEquiv_symm_logFormsBasis,
+      exteriorPower.basis_apply]
+  rw [logFormsContractLeft, LinearEquiv.arrowCongr_apply, ← hb I, LinearEquiv.symm_apply_apply]
+  split_ifs with hkI
+  · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_mem
+      (M := logForms A R T (∏ i ∈ s, x i) 1) B hkI, map_zsmul_unit, hb]
+  · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_notMem
+      (M := logForms A R T (∏ i ∈ s, x i) 1) B hkI, map_zero]
 
 variable (T) in
-omit [DecidableEq ι] in
 /-- Contracting a basis vector containing the coordinate erases it with the exterior sign. -/
 @[simp] theorem logFormsContractLeft_logFormsBasis_of_mem [LinearOrder ι] {n : ℕ}
     {I : Set.powersetCard ι (n + 1)} (hkI : k ∈ I.val) :
-    letI : DecidableEq ι := LinearOrder.toDecidableEq
     logFormsContractLeft T b x s hs hreg hx k n
         (logFormsBasis T b x s hs hreg hx (n + 1) I) =
       TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
@@ -675,14 +671,11 @@ theorem logFormsCoordinateContraction_logFormsBasis [LinearOrder ι]
         TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
           logFormsCoordinateProjection Tk b x s hs hreg hx π k n
             (logFormsBasis T b x s hs hreg hx n (Set.powersetCard.eraseOfMem I hkI))
-      else 0 :=
-  by
-    obtain rfl : ‹DecidableEq ι› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
-    rw [logFormsCoordinateContraction, LinearMap.comp_apply]
-    rw [logFormsContractLeft_logFormsBasis]
-    split_ifs
-    · exact map_zsmul_unit (logFormsCoordinateProjection (T := T) Tk b x s hs hreg hx π k n) _ _
-    · exact map_zero _
+      else 0 := by
+  rw [logFormsCoordinateContraction, LinearMap.comp_apply, logFormsContractLeft_logFormsBasis]
+  split_ifs
+  · exact map_zsmul_unit (logFormsCoordinateProjection (T := T) Tk b x s hs hreg hx π k n) _ _
+  · exact map_zero _
 
 variable (Tk) in
 /-- On a basis form containing the branch, contraction gives the signed projection
