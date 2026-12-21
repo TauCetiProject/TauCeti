@@ -494,15 +494,11 @@ theorem sum_finrank_quotient_of_liesOver [IsReduced (v.Completion ⊗[K] L')]
       (IsScalarTower.toAlgHom K L L').toLinearMap (algebraMap L L').injective)
   have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
   have := Fintype.ofFinite (MaximalSpectrum (v.Completion ⊗[K] L))
-  have : FiniteDimensional L L' := .right K L L'
   classical
   -- The maximal ideal of `v.Completion ⊗[K] L` below each `Q`.
   choose below hbelow using fun Q : MaximalSpectrum (v.Completion ⊗[K] L') ↦
     exists_extension_eq hv ((extension hv Q).under L)
-  have hfib (Q : MaximalSpectrum (v.Completion ⊗[K] L')) (P) :
-      (extension hv Q).LiesOver (extension hv P) ↔ below Q = P := by
-    rw [liesOver_iff, ← hbelow, extension_inj]
-  simp_rw [hfib]
+  simp_rw [liesOver_iff, ← hbelow, extension_inj]
   -- The local degrees above `P`, and the identity they satisfy at every `y ∈ L`: by the local norm
   -- formulas over `L'` and over `L`, both products are `v (N_{L'/K} y) = v (N_{L/K} y) ^ [L' : L]`.
   set a : MaximalSpectrum (v.Completion ⊗[K] L) → ℕ := fun P ↦
