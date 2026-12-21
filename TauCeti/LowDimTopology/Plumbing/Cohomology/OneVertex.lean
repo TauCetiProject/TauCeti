@@ -299,23 +299,13 @@ private theorem augmentation_apply_vtx {P : PlumbingGraph (Fin 1)} {k : P.charac
 
 variable {p : ℤ} {k : (oneVertexPlumbing (-p)).characteristicVectors}
 
-/-- On the vertex of framing `-p`, the lattice point `n E` has the weight
-`χ(n E) = (p n² - k(E) n) / 2`. -/
-private theorem two_mul_characteristicWeight_vtx (n : ℤ) :
-    2 * (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) =
-      p * n ^ 2 - k.val 0 * n := by
-  rw [PlumbingGraph.two_mul_characteristicWeight, PlumbingGraph.characteristicWeightNumerator_def,
-    PlumbingGraph.intersectionForm_apply, oneVertexPlumbing_intersectionMatrix]
-  simp only [Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val_fin_one]
-  ring
-
 /-- For `|k(E)| ≤ p` the weight does not decrease along the edge `[n, n + 1]` for `n ≥ 0`. -/
 private theorem characteristicWeight_vtx_le_add_one (hk : |k.val 0| ≤ p) {n : ℤ} (hn : 0 ≤ n) :
     (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) ≤
       (oneVertexPlumbing (-p)).characteristicWeight k ((fun _ => n) + Pi.single 0 1) := by
   rw [const_add_single_of_subsingleton]
-  have h := two_mul_characteristicWeight_vtx (k := k) n
-  have h1 := two_mul_characteristicWeight_vtx (k := k) (n + 1)
+  have h := two_mul_characteristicWeight_oneVertexPlumbing k n
+  have h1 := two_mul_characteristicWeight_oneVertexPlumbing k (n + 1)
   obtain ⟨-, hk₂⟩ := abs_le.1 hk
   nlinarith [mul_nonneg ((abs_nonneg _).trans hk) hn]
 
@@ -324,8 +314,8 @@ private theorem characteristicWeight_vtx_add_one_le (hk : |k.val 0| ≤ p) {n : 
     (oneVertexPlumbing (-p)).characteristicWeight k ((fun _ => n) + Pi.single 0 1) ≤
       (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) := by
   rw [const_add_single_of_subsingleton]
-  have h := two_mul_characteristicWeight_vtx (k := k) n
-  have h1 := two_mul_characteristicWeight_vtx (k := k) (n + 1)
+  have h := two_mul_characteristicWeight_oneVertexPlumbing k n
+  have h1 := two_mul_characteristicWeight_oneVertexPlumbing k (n + 1)
   obtain ⟨hk₁, -⟩ := abs_le.1 hk
   nlinarith [mul_nonneg ((abs_nonneg _).trans hk) (by omega : (0 : ℤ) ≤ -n - 1)]
 
@@ -539,7 +529,7 @@ private theorem jumpCochain_mem_latticeZeroCocycles (a : R) :
     · simp [jumpCochain, h0, genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, hX]
     by_cases h1 : n = 1
     · simp [jumpCochain, h1,
-        genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one (g := fun _ => 1) le_rfl, hX]
+        genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one_eq_one (g := fun _ => 1) le_rfl, hX]
     · simp [jumpCochain, h0, h1]
 
 private theorem jumpCochain_vtx_zero (a : R) : jumpCochain R a (vtx 0) = 0 := by

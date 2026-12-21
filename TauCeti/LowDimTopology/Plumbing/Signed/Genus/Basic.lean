@@ -504,7 +504,7 @@ theorem genusEdgeWeight_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ) :
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the weights `χ` of the lattice points are
 natural numbers, so the balance of the two ends of the edge `[n E, (n + 1) E]` is an identity of
 exponents of `U`. -/
-theorem genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+theorem genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_genusLowerEdgeExponent_add
     (g : Fin 1 → ℕ) (n : ℤ) :
     (oneVertexPlumbing (-1)).genusUpperEdgeExponent
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => n) 0 +
@@ -567,7 +567,7 @@ theorem genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ
 
 /-- On a `(-1)`-vertex of genus at most one with `k(E) = 1`, the edge `[E, 2 E]` weighs
 `χ(2 E) = 1`, so its lower end `[E]` carries `U`. -/
-theorem genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one {g : Fin 1 → ℕ} (hg : g 0 ≤ 1) :
+theorem genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one_eq_one {g : Fin 1 → ℕ} (hg : g 0 ≤ 1) :
     (oneVertexPlumbing (-1)).genusLowerEdgeExponent
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => 1) 0 = 1 := by
   rw [PlumbingGraph.genusLowerEdgeExponent_def,

@@ -67,6 +67,8 @@ vertex, whose boundary is the three-sphere, every characteristic covector is spi
   one-vertex plumbing of negative framing.
 * `TauCeti.oneVertexPlumbing_covectorSquare`: the rational square of a covector `k` is
   `k₀² / w`, where `k₀ = k 0`.
+* `TauCeti.two_mul_characteristicWeight_oneVertexPlumbing`: for framing `-p` the lattice point
+  `n E` has characteristic weight `(p n² - k₀ n) / 2`, where `k₀ = k 0`.
 * `TauCeti.characteristicWeight_oneVertexPlumbing_nonneg`: for framing `-p` and `|k₀| ≤ p`, where
   `k₀ = k 0`, the characteristic weights are nonnegative.
 * `TauCeti.oneVertexPlumbing_latticeCorrectionTerm`: for framing `-p < 0` and `|k₀| ≤ p`, the
@@ -465,6 +467,16 @@ theorem oneVertexPlumbing_covectorSquare (w : ℤ) (k : Fin 1 → ℤ) :
     Matrix.adjugate_fin_one, Matrix.one_mulVec, Matrix.det_fin_one_of]
   simp [dotProduct, sq]
 
+/-- On the one-vertex plumbing with framing `-p`, the lattice point `n E` has the characteristic
+weight `χ_k(n E) = (p n² - k₀ n) / 2` for a characteristic covector `k`, where `k₀ = k 0`. -/
+theorem two_mul_characteristicWeight_oneVertexPlumbing {p : ℤ}
+    (k : (oneVertexPlumbing (-p)).characteristicVectors) (n : ℤ) :
+    2 * (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) = p * n ^ 2 - k.val 0 * n := by
+  rw [PlumbingGraph.two_mul_characteristicWeight, PlumbingGraph.characteristicWeightNumerator_def,
+    PlumbingGraph.intersectionForm_apply, oneVertexPlumbing_intersectionMatrix]
+  simp only [Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val_fin_one]
+  ring
+
 /-- On the one-vertex plumbing with framing `-p`, the characteristic weight of a characteristic
 covector `k` with `|k₀| ≤ p`, where `k₀ = k 0`, is nonnegative:
 `2 χ_k(x) = p x₀² - k₀ x₀ ≥ 0`, where `x₀ = x 0`. -/
@@ -537,9 +549,7 @@ theorem two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one (n : ℤ) :
     2 * (oneVertexPlumbing (-1)).characteristicWeight
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) =
         n * (n - 1) := by
-  rw [PlumbingGraph.two_mul_characteristicWeight, PlumbingGraph.characteristicWeightNumerator_def,
-    PlumbingGraph.intersectionForm_apply, oneVertexPlumbing_intersectionMatrix]
-  simp only [Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val_fin_one]
+  rw [two_mul_characteristicWeight_oneVertexPlumbing]
   ring
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight `χ(n E) = n (n - 1) / 2` of every

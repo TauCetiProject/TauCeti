@@ -325,7 +325,7 @@ private theorem single_sub_single_one_mem_range (j : ℕ) (a : R[X]) :
         (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => (j : ℤ) + 1) 0 +
           (χ (j + 1)).toNat := by
       have h :=
-        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_genusLowerEdgeExponent_add
           (fun _ => 1) (j + 1)
       rw [hu, zero_add] at h
       exact h
@@ -354,7 +354,7 @@ private theorem single_sub_single_zero_mem_range (j : ℕ) (a : R[X]) :
         (oneVertexPlumbing (-1)).genusUpperEdgeExponent κ (fun _ => 1) (fun _ => -(j : ℤ) - 1) 0 +
           (χ (-j)).toNat := by
       have h :=
-        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_genusLowerEdgeExponent_add
           (fun _ => 1) (-j - 1)
       rw [hl, zero_add, sub_add_cancel] at h
       exact h.symm
@@ -479,7 +479,7 @@ private theorem read_comp_𝒟 : (read R).comp (𝒟 R) = 0 := by
             (χ (n + 1)).toNat =
           (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => n) 0 +
             (χ n).toNat from
-        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_genusLowerEdgeExponent_add
           _ _, sub_self]
     · -- Only the edges `[0, 1]` and `[1, 2]` meet `[1]`, and both faces carry `U` there.
       simp only [Prod.snd_sub, Prod.snd_zero, Finsupp.single_apply, vtx_injective.eq_iff]
@@ -489,7 +489,7 @@ private theorem read_comp_𝒟 : (read R).comp (𝒟 R) = 0 := by
         rw [genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, genusCorrection_one_zero,
           pow_one, Submodule.Quotient.mk_zero, sub_zero, mk_mul_X_eq_zero]
       · subst h2
-        rw [genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one le_rfl, pow_one,
+        rw [genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one_eq_one le_rfl, pow_one,
           Submodule.Quotient.mk_zero, zero_sub, mk_mul_X_eq_zero, neg_zero]
       · simp
 
