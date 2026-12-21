@@ -54,8 +54,7 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
   jets.
 * `PowerSeries.map_jet`: jets are natural in the coefficient ring.
 * `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet, and
-  `PowerSeries.jetOneUnits` is the subgroup of units with constant coefficient one;
-  `PowerSeries.mem_ker_units_map_constantCoeff_iff` describes its power-series counterpart.
+  `PowerSeries.jetOneUnits` is the subgroup of units with constant coefficient one.
 * `PowerSeries.exists_prodOneSubCMulXPow` represents a constant-one series through degree `N`
   as a finite Euler denominator product, using `PowerSeries.coeff_prodOneSubCMulXPow`
   from the finite product API; by `PowerSeries.jet_prodOneSubCMulXPow_of_le`, factors of index
@@ -189,12 +188,6 @@ noncomputable def jetOneUnits (R : Type*) [CommRing R] (N : ℕ) :
 @[simp] theorem jetConstantCoeff_val_jetOneUnits (N : ℕ) (u : jetOneUnits R N) :
     jetConstantCoeff R N (u.val : AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) = 1 :=
   (mem_jetOneUnits_iff N u.val).mp u.property
-
-/-- A unit power series lies in the kernel of the constant coefficient on units exactly when its
-constant coefficient is one. -/
-theorem mem_ker_units_map_constantCoeff_iff {u : R⟦X⟧ˣ} :
-    u ∈ (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker ↔ constantCoeff (u : R⟦X⟧) = 1 := by
-  rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, Units.val_one]
 
 section EulerProduct
 

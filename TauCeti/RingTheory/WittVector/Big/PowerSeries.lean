@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.Jet
 public import Mathlib.RingTheory.PowerSeries.Derivative
 
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -409,7 +410,8 @@ private noncomputable def eulerSeriesUnit (x : BigWittVector ⊤ R) :
     (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
   ⟨(isUnit_iff_constantCoeff.mpr
       ((constantCoeff_tprodOneSubCMulXPow x.coeff).symm ▸ isUnit_one)).unit, by
-    rw [mem_ker_units_map_constantCoeff_iff, IsUnit.unit_spec, constantCoeff_tprodOneSubCMulXPow]⟩
+    rw [Units.mem_ker_map_iff, MonoidHom.coe_ofClass, IsUnit.unit_spec,
+      constantCoeff_tprodOneSubCMulXPow]⟩
 
 private theorem coe_eulerSeriesUnit (x : BigWittVector ⊤ R) :
     ((eulerSeriesUnit x).val : R⟦X⟧) = tprodOneSubCMulXPow x.coeff :=
@@ -432,7 +434,7 @@ private theorem eulerSeriesHom_bijective : Function.Bijective (eulerSeriesHom (R
       (inv_injective (Additive.ofMul.injective h))
   obtain ⟨v, hv⟩ : ∃ v, u.toMul⁻¹ = v := ⟨_, rfl⟩
   obtain ⟨x, hx⟩ := exists_tprodOneSubCMulXPow_coeff_eq _
-    (mem_ker_units_map_constantCoeff_iff.mp v.property)
+    (Units.mem_ker_map_iff.mp v.property)
   refine ⟨x, Additive.toMul.injective (inv_injective (Subtype.ext (Units.ext ?_)))⟩
   simp only [eulerSeriesHom, AddMonoidHom.mk'_apply, toMul_ofMul, inv_inv, coe_eulerSeriesUnit,
     hx, hv]
