@@ -39,7 +39,8 @@ Hasse derivative of the determinant at `a` is moreover a unit, so that `C ^ h d_
 normalised to `C ^ h`.
 
 If `a` commutes with `b` and `a * b = 0`, the cross terms of `(a + b) ^ m` vanish, so
-`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`.
+`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`. Similarly, if `e` commutes with `a` and `e * b = 0`,
+then `e * (a + b) ^ k = e * a ^ k`.
 
 A square-zero differential commutes with any element `e` satisfying a homotopy identity
 `d * h + h * d = 1 - e`.
@@ -60,6 +61,8 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
   for `k < h`, with `dⱼ = 0` for `j < h`.
 * `Commute.add_pow_eq_pow_add_pow_of_mul_eq_zero`: `(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`
   when `a` commutes with `b` and `a * b = 0`.
+* `Commute.mul_add_pow_of_mul_eq_zero`: `e * (a + b) ^ k = e * a ^ k` when `e` commutes with `a`
+  and `e * b = 0`.
 * `TauCeti.commute_of_sq_zero_of_homotopy`: commutation of a square-zero differential with its
   homotopy projector.
 * `TauCeti.commute_mul_of_mul_eq_neg_mul`: a product of two elements anticommuting with `b`
@@ -145,6 +148,18 @@ theorem add_pow_eq_pow_add_pow_of_mul_eq_zero {A : Type*} [Semiring A] {a b : A}
       have hb : b ^ (k + 1) * a = 0 := by rw [pow_succ, mul_assoc, ← hc.eq, h, mul_zero]
       rw [pow_succ, ih hm', add_mul, mul_add, mul_add, ha, hb, add_zero, zero_add, ← pow_succ,
         ← pow_succ]
+
+/-- If `e` commutes with `a` and `e * b = 0`, then `e * (a + b) ^ k = e * a ^ k`. For instance,
+`ε * (a + ε * b) ^ k = ε * a ^ k` over the dual numbers. -/
+theorem mul_add_pow_of_mul_eq_zero {A : Type*} [Semiring A] {e a b : A}
+    (ha : Commute e a) (hb : e * b = 0) (k : ℕ) : e * (a + b) ^ k = e * a ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc e * (a + b) ^ (k + 1) = (e * a + e * b) * (a + b) ^ k := by
+          rw [pow_succ', ← mul_assoc, mul_add]
+      _ = a * (e * (a + b) ^ k) := by rw [hb, add_zero, ha.eq, mul_assoc]
+      _ = e * a ^ (k + 1) := by rw [ih, ← mul_assoc, ← ha.eq, mul_assoc, ← pow_succ']
 
 end Commute
 

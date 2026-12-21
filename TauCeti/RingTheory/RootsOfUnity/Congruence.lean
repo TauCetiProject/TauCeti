@@ -83,7 +83,10 @@ private theorem exists_mul_add_eq_zero_of_pow_eq_one {p : ℕ} (hreg : IsLeftReg
     {r : ℕ} {b : A} (hb : b ^ r = 1) {j : ℕ} {c : A} (hc : b - 1 = (p : A) ^ j * c) :
     ∃ w : A, (r : A) * c + ((r.choose 2 * p ^ j : ℕ) : A) * (c * c) +
       ((p ^ j * p ^ j : ℕ) : A) * (c * c * c * w) = 0 := by
-  obtain ⟨v, w, -, hw⟩ := exists_one_add_pow_eq_and_geom_sum_eq (b - 1) r
+  set w := ∑ i ∈ Finset.Ico 2 r, (r.choose (i + 1) : A) * (b - 1) ^ (i - 2)
+  have hw : ∑ i ∈ Finset.range r, (1 + (b - 1)) ^ i =
+      r + (r.choose 2 : ℕ) * (b - 1) + (b - 1) ^ 2 * w := by
+    simpa [Finset.sum_range_succ, w] using geom_sum_one_add_eq_sum_add_pow_mul (b - 1) r 2
   have hbS : (b - 1) * ∑ i ∈ Finset.range r, (1 + (b - 1)) ^ i = 0 := by
     rw [add_sub_cancel, mul_geom_sum, hb, sub_self]
   rw [hw, hc, mul_assoc] at hbS
