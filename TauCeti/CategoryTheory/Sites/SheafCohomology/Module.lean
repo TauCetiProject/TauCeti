@@ -77,16 +77,43 @@ namespace TauCeti
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (R : Type v) [CommRing R]
-  [HasSheafify J (ModuleCat.{v} R)]
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (R : Type v)
 
 noncomputable section
+
+section Ring
+
+variable [Ring R] [HasSheafify J (ModuleCat.{v} R)]
 
 /-- The free sheaf of `R`-modules `R_U` on an object `U` of the site: the sheafification of the free
 `R`-module presheaf on `yoneda.obj U`, functorial in `U`. -/
 def freeModuleYonedaSheafFunctor : C ⥤ Sheaf J (ModuleCat.{v} R) :=
   yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
     presheafToSheaf J (ModuleCat.{v} R)
+
+/-- The free module Yoneda functor is sheafification of the free-module representables. -/
+lemma freeModuleYonedaSheafFunctor_def :
+    freeModuleYonedaSheafFunctor J R =
+      yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
+        presheafToSheaf J (ModuleCat.{v} R) :=
+  (rfl)
+
+/-- A monomorphism of site objects induces a monomorphism between the corresponding free sheaves of
+`R`-modules. -/
+instance mono_freeModuleYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] :
+    Mono ((freeModuleYonedaSheafFunctor J R).map i) := by
+  dsimp only [freeModuleYonedaSheafFunctor, Functor.comp_map]
+  let φ := ((Functor.whiskeringRight Cᵒᵖ (Type v) (ModuleCat.{v} R)).obj
+      (ModuleCat.free R)).map (yoneda.map i)
+  -- each component of `φ` is `Finsupp.mapDomain` along the injective postcomposition with `i`
+  have (W : Cᵒᵖ) : Mono (φ.app W) := (ModuleCat.mono_iff_injective _).2 <|
+    Finsupp.mapDomain_injective fun _ _ h ↦ (cancel_mono i).1 h
+  have : Mono φ := NatTrans.mono_of_mono_app φ
+  exact Functor.map_mono _ φ
+
+end Ring
+
+variable [CommRing R] [HasSheafify J (ModuleCat.{v} R)]
 
 /-- Morphisms from the free sheaf of `R`-modules on `U` to a sheaf of `R`-modules `F` are
 `R`-linearly equivalent to the sections of `F` over `U`. -/
@@ -133,19 +160,6 @@ lemma freeModuleYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
     Functor.comp_obj, Functor.comp_map] at f ⊢
   rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_left]
   exact (yonedaEquiv_naturality _ _).symm
-
-/-- A monomorphism of site objects induces a monomorphism between the corresponding free sheaves of
-`R`-modules. -/
-instance mono_freeModuleYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] :
-    Mono ((freeModuleYonedaSheafFunctor J R).map i) := by
-  dsimp only [freeModuleYonedaSheafFunctor, Functor.comp_map]
-  let φ := ((Functor.whiskeringRight Cᵒᵖ (Type v) (ModuleCat.{v} R)).obj
-      (ModuleCat.free R)).map (yoneda.map i)
-  -- each component of `φ` is `Finsupp.mapDomain` along the injective postcomposition with `i`
-  have (W : Cᵒᵖ) : Mono (φ.app W) := (ModuleCat.mono_iff_injective _).2 <|
-    Finsupp.mapDomain_injective fun _ _ h ↦ (cancel_mono i).1 h
-  have : Mono φ := NatTrans.mono_of_mono_app φ
-  exact Functor.map_mono _ φ
 
 /-! ### The relative free sheaf -/
 

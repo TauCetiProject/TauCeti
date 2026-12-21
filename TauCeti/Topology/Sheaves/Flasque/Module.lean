@@ -173,20 +173,19 @@ instance isFlasque_of_injective_moduleCat
     rw [ModuleCat.epi_iff_surjective]
     intro s
     let J := Opens.grothendieckTopology X
-    let P : Opens X ⥤ (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R :=
-      yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R)
-    let L := P ⋙ presheafToSheaf J (ModuleCat.{u} R)
-    have : Mono (P.map i.unop) := by
-      have (W : (Opens X)ᵒᵖ) : Mono ((P.map i.unop).app W) :=
-        (ModuleCat.mono_iff_injective _).2 <|
-          Finsupp.mapDomain_injective fun _ _ h ↦ (cancel_mono i.unop).1 h
-      exact NatTrans.mono_of_mono_app _
-    have : Mono (L.map i.unop) := Functor.map_mono _ (P.map i.unop)
+    -- Use the generic sections equivalence with the canonical functor's defining presentation.
+    let L := yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
+      presheafToSheaf J (ModuleCat.{u} R)
+    have : Mono (L.map i.unop) := by
+      dsimp only [L]
+      rw [← freeModuleYonedaSheafFunctor_def]
+      infer_instance
     let e := (ModuleCat.adj R).freeYonedaSectionsEquiv J
     refine ⟨e U.unop F
       (Injective.factorThru ((e V.unop F).symm s) (L.map i.unop)), ?_⟩
     have h := (ModuleCat.adj R).freeYonedaSectionsEquiv_naturality_left J i.unop F
       (Injective.factorThru ((e V.unop F).symm s) (L.map i.unop))
+    -- Fold the generic composite into L and evaluate the forgetful image of restriction.
     change e V.unop F (L.map i.unop ≫ _) = _ at h
     rw [Injective.comp_factorThru, Equiv.apply_symm_apply] at h
     exact h.symm
