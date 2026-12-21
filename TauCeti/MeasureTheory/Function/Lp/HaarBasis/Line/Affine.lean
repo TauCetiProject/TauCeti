@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line
-import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -38,22 +38,17 @@ variables. Neither integrability nor completeness of the fibre is required. -/
 theorem haarPiece_comp_add_mul (f : ℝ → E) (a b l : ℝ) {r : ℝ} (hr : 0 < r) (x : ℝ) :
     haarPiece b l (fun t ↦ f (a + r * t)) x =
       haarPiece (a + r * b) (r * l) f (a + r * x) := by
-  let e := (MeasurableEquiv.mulLeft₀ r hr.ne').trans (MeasurableEquiv.addLeft a)
-  have he (t : ℝ) : e t = a + r * t := rfl
-  have hmap : volume.map e = ENNReal.ofReal r⁻¹ • (volume : Measure ℝ) := by
-    rw [funext he]
-    simpa only [Module.finrank_self, pow_one, smul_eq_mul,
-      abs_of_pos (inv_pos.mpr hr)] using
-      Measure.map_addHaar_const_add_smul (volume : Measure ℝ) a hr.ne'
-  have hpre (u v : ℝ) : e ⁻¹' Ico (a + r * u) (a + r * v) = Ico u v := by
+  have hpre (u v : ℝ) :
+      (fun t ↦ a + r * t) ⁻¹' Ico (a + r * u) (a + r * v) = Ico u v := by
     ext t
-    simp only [mem_preimage, he, mem_Ico, add_le_add_iff_left, add_lt_add_iff_left,
+    simp only [mem_preimage, mem_Ico, add_le_add_iff_left, add_lt_add_iff_left,
       mul_le_mul_iff_right₀ hr, mul_lt_mul_iff_right₀ hr]
   have hint (u v : ℝ) :
       ∫ t in Ico u v, f (a + r * t) =
         r⁻¹ • ∫ t in Ico (a + r * u) (a + r * v), f t := by
-    simpa only [hpre, he, ENNReal.toReal_ofReal (inv_nonneg.mpr hr.le)] using
-      setIntegral_comp_preimage_of_map_eq_smul hmap f (Ico (a + r * u) (a + r * v))
+    simpa only [smul_eq_mul, hpre, Module.finrank_self, pow_one,
+      abs_of_pos (inv_pos.mpr hr)] using
+      Measure.setIntegral_comp_add_smul volume f a r (Ico (a + r * u) (a + r * v))
   have hmid : a + r * (b + l / 2) = a + r * b + r * l / 2 := by ring
   have hend : a + r * (b + l) = a + r * b + r * l := by ring
   have hleft : a + r * x ∈ Ico (a + r * b) (a + r * b + r * l / 2) ↔
@@ -170,30 +165,27 @@ theorem eLpNorm_sum_smul_gridPiece_le_iff_affine {𝕜 ι : Type*} [SMul 𝕜 E]
     eLpNorm (fun x ↦ ∑ j ∈ s, c j •
       gridPiece (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) (i j) f x) p volume ≤
         C * eLpNorm f p volume := by
-  let r : ℝ := (2 : ℝ) ^ m
-  have hr : 0 < r := by positivity
-  let e := (MeasurableEquiv.mulLeft₀ r hr.ne').trans (MeasurableEquiv.addLeft a)
-  have he (t : ℝ) : e t = a + r * t := rfl
-  have hmap : volume.map e = ENNReal.ofReal r⁻¹ • (volume : Measure ℝ) := by
-    rw [funext he]
-    simpa only [Module.finrank_self, pow_one, smul_eq_mul,
-      abs_of_pos (inv_pos.mpr hr)] using
-      Measure.map_addHaar_const_add_smul (volume : Measure ℝ) a hr.ne'
-  have hnorm (g : ℝ → E) :
-      eLpNorm (fun t ↦ g (a + r * t)) p volume =
-        (ENNReal.ofReal r⁻¹) ^ (1 / p).toReal * eLpNorm g p volume := by
-    have h := e.measurableEmbedding.eLpNorm_map_measure (g := g) (p := p) (μ := volume)
-    rw [hmap, eLpNorm_smul_measure_of_ne_zero (by positivity)] at h
-    simpa only [Function.comp_def, he, smul_eq_mul] using h.symm
-  have hsum : (fun x ↦ ∑ j ∈ s, c j • gridPiece b ((i j).1 + m, (i j).2)
-      (fun t ↦ f (a + (2 : ℝ) ^ m * t)) x) =
-      fun x ↦ (∑ j ∈ s, c j •
-        gridPiece (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) (i j) f (a + r * x)) := by
-    funext x
-    simp only [gridPiece_comp_add_two_zpow_mul, r]
-  have hnormsum := hnorm (fun x ↦ ∑ j ∈ s, c j •
-    gridPiece (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) (i j) f x)
-  rw [hsum, hnormsum, hnorm, mul_left_comm C]
-  exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
+  simpa only [gridPiece_comp_add_two_zpow_mul] using
+    eLpNorm_comp_const_add_mul_le_iff
+      (fun x ↦ ∑ j ∈ s, c j •
+        gridPiece (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) (i j) f x)
+      f a (r := (2 : ℝ) ^ m) (by positivity) p C
+
+/-- Affine normalization at any root cell of a compatible grid preserves finite standard
+Haar multiplier bounds, for any nonnegative depths and integer cell indices. -/
+theorem IsDyadicOffset.eLpNorm_sum_smul_gridPiece_le_iff_root {𝕜 ι : Type*} [SMul 𝕜 E]
+    {b : ℤ → ℝ} (hb : IsDyadicOffset b) (f : ℝ → E) (K J : ℤ) (s : Finset ι)
+    (i : ι → ℕ × ℤ) (c : ι → 𝕜) (p C : ℝ≥0∞) :
+    (eLpNorm (fun x ↦ ∑ j ∈ s, c j • gridPiece (fun _ ↦ 0) ((i j).1, (i j).2)
+        (fun t ↦ f (dyadicGridPoint b K J + (2 : ℝ) ^ (-K) * t)) x) p volume ≤
+      C * eLpNorm (fun t ↦ f (dyadicGridPoint b K J + (2 : ℝ) ^ (-K) * t)) p volume) ↔
+    eLpNorm (fun x ↦ ∑ j ∈ s, c j • gridPiece b
+      (K + (i j).1, dyadicGridIndex b (K + (i j).1) (dyadicGridPoint b K J) + (i j).2)
+        f x) p volume ≤ C * eLpNorm f p volume := by
+  simpa only [hb.gridPiece_comp_root] using
+    eLpNorm_comp_const_add_mul_le_iff
+      (fun x ↦ ∑ j ∈ s, c j • gridPiece b
+        (K + (i j).1, dyadicGridIndex b (K + (i j).1) (dyadicGridPoint b K J) + (i j).2) f x)
+      f (dyadicGridPoint b K J) (r := (2 : ℝ) ^ (-K)) (by positivity) p C
 
 end TauCeti
