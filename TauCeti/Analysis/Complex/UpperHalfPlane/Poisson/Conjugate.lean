@@ -162,8 +162,9 @@ theorem fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel {y : ℝ} (h
     simp [ofReal_exp]
   simp_rw [he, mul_assoc (-I), ← ofReal_mul, hphase, smul_eq_mul, mul_left_comm _ (-I)]
   rw [integral_const_mul, integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs ha,
-    conjugatePoissonKernel_def, ← mul_assoc, mul_comm (-I), mul_assoc, neg_mul, I_mul_I,
-    neg_neg, mul_one]
+    conjugatePoissonKernel_def]
+  have cancel (z : ℂ) : -I * (z * I) = z := by linear_combination -z * I_sq
+  rw [cancel]
   congr 1
   field_simp
   ring
@@ -203,6 +204,6 @@ theorem fourier_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
 /-- At positive height the complex-valued conjugate Poisson kernel belongs to `L²`. -/
 theorem memLp_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
     MemLp (fun x ↦ (conjugatePoissonKernel y x : ℂ)) 2 :=
-  (fourier_conjugatePoissonKernel hy).choose
+  (fourier_conjugatePoissonKernel hy).elim fun h _ ↦ h
 
 end TauCeti
