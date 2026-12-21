@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Normalization.Integral
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.RingTheory.Localization.Reduced
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -152,37 +151,6 @@ private theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIn
     infer_instance
   exact f.isIso_fromNormalization_of_isDominant_section f.fromBaseFunctionField
     (by rw [f.fromBaseFunctionField_comp, fromSpecFunctionField_def])
-
-/-- If the relative normalization after a flat base change is trivial, then the pullback of
-the original normalization is trivial as well. -/
-theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
-    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
-    (g : S ⟶ Y) [Flat g]
-    [IsIso (pullback.snd f g).fromNormalization] :
-    IsIso (pullback.snd f.fromNormalization g) := by
-  let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
-  have hm : m = pullback.map f g f.fromNormalization g f.toNormalization
-      (𝟙 S) (𝟙 Y) (by simp) (by simp) := by
-    apply pullback.hom_ext
-    · simp only [m, Category.assoc, Hom.toNormalization_normalizationPullback_fst,
-        pullback.map, pullback.lift_fst]
-    · simp only [m, Category.assoc, Hom.normalizationPullback_snd,
-        Hom.toNormalization_fromNormalization, pullback.map, pullback.lift_snd, Category.comp_id]
-  have sq : IsPullback (pullback.fst f g) m f.toNormalization
-      (pullback.fst f.fromNormalization g) := by
-    rw [hm]
-    exact (IsPullback.pullback_map_fst (pX := f.fromNormalization) (pX' := f)
-      (iX := f.toNormalization) (by simp) (IsPullback.id_vert g)).flip
-  have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
-  have := IsSchemeTheoreticallyDominant.of_comp (pullback.snd f g).toNormalization
-    (f.normalizationPullback g)
-  have : IsIso (f.normalizationPullback g ≫ pullback.snd f.fromNormalization g) := by
-    rw [Hom.normalizationPullback_snd]
-    infer_instance
-  have := IsClosedImmersion.of_comp (f.normalizationPullback g) (pullback.snd f.fromNormalization g)
-  have : IsIso (f.normalizationPullback g) :=
-    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (f.normalizationPullback g).ker_eq_bot
-  exact IsIso.of_isIso_comp_left (f.normalizationPullback g) _
 
 /-- A normal scheme agrees with its normalization along any dominant quasi-compact
 open immersion. -/

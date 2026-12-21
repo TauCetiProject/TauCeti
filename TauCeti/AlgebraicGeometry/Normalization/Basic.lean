@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Normalization
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Functoriality of the relative normalization
@@ -41,6 +42,8 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
   `f : Y ⟶ J`, the normalization of `J` in `Y` is `Y`.
+* `AlgebraicGeometry.Scheme.Hom.isIso_pullbackSnd_fromNormalization_of_isIso`: when relative
+  normalization after flat base change is trivial, so is the pullback of the normalization.
 * `AlgebraicGeometry.Scheme.Hom.canonicallyOverNormalization`: the relative normalization of
   `f : Y ⟶ J` lies canonically over `J` through `f.fromNormalization`.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_fromNormalization`: relative normalization of a dominant
@@ -152,6 +155,37 @@ theorem isPullback_toNormalization [IsOpenImmersion f] :
     ?_ (by simp) (by simp) (by simp)
   rw [asIso_hom, Iso.refl_hom, Category.comp_id, ← cancel_epi (inv (pullback.snd _ _)),
     IsIso.inv_hom_id_assoc, h, pullback.lift_fst]
+
+/-- If the relative normalization after a flat base change is trivial, then the pullback of
+the original normalization is trivial as well. -/
+theorem isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    (g : S ⟶ Y) [Flat g]
+    [IsIso (pullback.snd f g).fromNormalization] :
+    IsIso (pullback.snd f.fromNormalization g) := by
+  let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
+  have hm : m = pullback.map f g f.fromNormalization g f.toNormalization
+      (𝟙 S) (𝟙 Y) (by simp) (by simp) := by
+    apply pullback.hom_ext
+    · simp only [m, Category.assoc, Hom.toNormalization_normalizationPullback_fst,
+        pullback.map, pullback.lift_fst]
+    · simp only [m, Category.assoc, Hom.normalizationPullback_snd,
+        Hom.toNormalization_fromNormalization, pullback.map, pullback.lift_snd, Category.comp_id]
+  have sq : IsPullback (pullback.fst f g) m f.toNormalization
+      (pullback.fst f.fromNormalization g) := by
+    rw [hm]
+    exact (IsPullback.pullback_map_fst (pX := f.fromNormalization) (pX' := f)
+      (iX := f.toNormalization) (by simp) (IsPullback.id_vert g)).flip
+  have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
+  have := IsSchemeTheoreticallyDominant.of_comp (pullback.snd f g).toNormalization
+    (f.normalizationPullback g)
+  have : IsIso (f.normalizationPullback g ≫ pullback.snd f.fromNormalization g) := by
+    rw [Hom.normalizationPullback_snd]
+    infer_instance
+  have := IsClosedImmersion.of_comp (f.normalizationPullback g) (pullback.snd f.fromNormalization g)
+  have : IsIso (f.normalizationPullback g) :=
+    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (f.normalizationPullback g).ker_eq_bot
+  exact IsIso.of_isIso_comp_left (f.normalizationPullback g) _
 
 end AlgebraicGeometry.Scheme.Hom
 
