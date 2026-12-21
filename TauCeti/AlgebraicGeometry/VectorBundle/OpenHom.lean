@@ -255,10 +255,10 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_comp_base
         (pullbackCompIsoOfCommSq a).inv.app ((pullback p).obj K) ≫
           (pullback (q.resLE V W hq)).map ((pullbackCompIsoOfCommSq b).inv.app K) ≫
           (pullbackComp (q.resLE V W hq) (p.resLE U V hp)).hom.app ((pullback (ι U)).obj K) := by
-    have hh := a.flip.pullbackCompIsoOfCommSq_vert_comp_hom_app b.flip K
-    rw [← a.pullbackCompIsoOfCommSq_inv_app_eq_flip,
-      ← b.pullbackCompIsoOfCommSq_inv_app_eq_flip] at hh
-    rw [c.pullbackCompIsoOfCommSq_inv_app_eq_flip]
+    have hh := pullbackCompIsoOfCommSq_vert_comp_hom_app a.flip b.flip K
+    rw [← pullbackCompIsoOfCommSq_inv_app_eq_flip a,
+      ← pullbackCompIsoOfCommSq_inv_app_eq_flip b] at hh
+    rw [pullbackCompIsoOfCommSq_inv_app_eq_flip c]
     exact hh
   have hn := (pullbackComp (q.resLE V W hq) (p.resLE U V hp)).hom.naturality f
   dsimp only [Functor.comp_map] at hn
@@ -313,7 +313,7 @@ lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom_of_commSq {Y 
   simp only [pullbackCompIsoOfCommSq_hom_app_hom, pullbackCompIsoOfCommSq_inv_app_hom,
     Functor.map_comp, Category.assoc]
   rw [← reassoc_of% hL, reassoc_of% hR, ← reassoc_of% hL', reassoc_of% hR']
-  have hcube := sq.pullbackCompIsoOfCommSq_conjugate_cube hr hp hq hs (toModuleHom f)
+  have hcube := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_cube sq hr hp hq hs (toModuleHom f)
   simp only [Functor.map_comp, Category.assoc] at hcube
   rw [reassoc_of% hcube]
   simp only [eqToHom_map, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]

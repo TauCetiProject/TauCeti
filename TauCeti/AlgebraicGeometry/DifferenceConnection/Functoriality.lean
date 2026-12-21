@@ -106,19 +106,14 @@ section Enlargement
 
 variable {X : Scheme.{u}} (σ : X ⟶ X)
 
-lemma enlargeIso_hom_eq_self (I : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) :
-    (enlargeIso σ (le_refl I.support.compl) E).hom = E.iso.hom := by
-  rw [enlargeIso_hom_eq_restrictOpenHom, FiniteLocallyFreeSheaf.restrictOpenHom_rfl]
-
 /-- Enlarging along the identity inclusion of pole complements is naturally isomorphic to the
 identity functor. -/
 def enlargeId (I : X.IdealSheafData) :
     enlarge σ (le_refl I.support.compl) ≅ 𝟭 (RelativeDifferenceConnection σ I) :=
   isoOfSheafEq (fun E ↦ enlarge_obj_sheaf σ (le_refl I.support.compl) E)
     (fun E ↦ by
-        have hs := enlargeIso_hom_eq_self σ I E
-        rw [enlarge_obj_iso, hs]
+        rw [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom,
+          FiniteLocallyFreeSheaf.restrictOpenHom_rfl]
         exact eq_conj_eqToHom _)
     (fun _ _ f ↦ by
       simp only [enlarge_map_hom, Functor.id_map]
@@ -136,13 +131,6 @@ def enlargeId (I : X.IdealSheafData) :
       eqToHom (enlarge_obj_sheaf σ (le_refl I.support.compl) E).symm := by
   simp only [enlargeId, isoOfSheafEq_inv]
 
-lemma enlargeIso_hom_comp {I'' I' I : X.IdealSheafData}
-    (h₁ : I'.support.compl ≤ I.support.compl) (h₂ : I''.support.compl ≤ I'.support.compl)
-    (E : RelativeDifferenceConnection σ I) :
-    (enlargeIso σ h₂ ((enlarge σ h₁).obj E)).hom = (enlargeIso σ (h₂.trans h₁) E).hom := by
-  simp only [enlargeIso_hom_eq_restrictOpenHom, enlarge_obj_iso_hom]
-  exact FiniteLocallyFreeSheaf.restrictOpenHom_trans h₁ h₂ E.iso.hom
-
 /-- Composing two divisor enlargements is naturally isomorphic to enlarging directly along the
 composite inclusion. -/
 def enlargeComp {I'' I' I : X.IdealSheafData}
@@ -150,7 +138,10 @@ def enlargeComp {I'' I' I : X.IdealSheafData}
     enlarge σ h₁ ⋙ enlarge σ h₂ ≅ enlarge σ (h₂.trans h₁) :=
   isoOfSheafEq (fun E ↦ by simp only [Functor.comp_obj, enlarge_obj_sheaf])
     (fun E ↦ by
-        have hc := enlargeIso_hom_comp σ h₁ h₂ E
+        have hc : (enlargeIso σ h₂ ((enlarge σ h₁).obj E)).hom =
+            (enlargeIso σ (h₂.trans h₁) E).hom := by
+          simp only [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom]
+          exact FiniteLocallyFreeSheaf.restrictOpenHom_trans h₁ h₂ E.iso.hom
         dsimp only [Functor.comp_obj]
         rw [enlarge_obj_iso, enlarge_obj_iso, hc]
         exact eq_conj_eqToHom _)
@@ -244,8 +235,8 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
     (E : RelativeDifferenceConnection σ I) :
     (pullbackIso h hcomm I' ((enlarge σ hle).obj E)).hom =
       (enlargeIso σ' hle' ((pullback h hcomm I).obj E)).hom := by
-  simp only [pullbackIso_hom_eq_pullbackOpenHom, enlarge_obj_iso_hom, pullback_obj_iso_hom,
-    enlargeIso_hom_eq_restrictOpenHom]
+  simp only [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
+    pullbackIso_hom_eq_pullbackOpenHom]
   dsimp only [enlarge, pullback, mk_sheaf]
   simp only [
     FiniteLocallyFreeSheaf.restrictOpenHom_comp, FiniteLocallyFreeSheaf.restrictOpenHom_map,
@@ -328,13 +319,14 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
           ((FiniteLocallyFreeSheaf.pullback σ).map
             ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)) := by
-  simp only [enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso_hom]
+  simp only [enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
+    pullbackIso_hom_eq_pullbackOpenHom]
   dsimp only [pullback, mk_sheaf]
   simp only [
     FiniteLocallyFreeSheaf.restrictOpenHom_comp,
     Scheme.Hom.restrictOpenHom_pullbackOpenHom,
     FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map,
-    σ.pullbackCompIsoOfCommSq_id_inv_app hcomm, Functor.map_comp,
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm, Functor.map_comp,
     Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.id_obj,
     CategoryTheory.Functor.map_id,
     Category.id_comp]
@@ -424,7 +416,7 @@ private theorem restrictOpenHom_pullbackOpenHom_equivariant_comp {X Y Z : Scheme
   simp only [pullbackOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_comp,
     restrictOpenHom_map, restrictOpenHom_pullbackOpenHom, Category.assoc]
   have hcomparison := congrArg ((FiniteLocallyFreeSheaf.pullback (ι W')).map)
-    (sq'.pullbackCompIsoOfCommSq_vert_comp_inv_app sq E)
+    (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_vert_comp_inv_app sq' sq E)
   simp only [Functor.map_comp] at hcomparison
   rw [hcomparison, reassoc_of% (pullbackOpenHom_comp_base p q hp (hle.trans hq) f)]
 
@@ -443,7 +435,8 @@ private lemma pullbackComp_horizontal (E : RelativeDifferenceConnection σ I) :
         (by rw [Scheme.IdealSheafData.comap_comp])).obj A).iso.hom ≫
         U.map ((FiniteLocallyFreeSheaf.pullback σ'').map f) = U.map f ≫ B.iso.hom := by
   dsimp only
-  simp only [enlarge_obj_iso_hom, pullback_obj_iso_hom]
+  simp only [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
+    pullbackIso_hom_eq_pullbackOpenHom]
   dsimp only [RelativeDifferenceConnection.enlarge, RelativeDifferenceConnection.pullback, mk_sheaf]
   exact restrictOpenHom_pullbackOpenHom_equivariant_comp
     (CommSq.mk hp.symm) (CommSq.mk hq.symm) _ _ _ E.iso.hom

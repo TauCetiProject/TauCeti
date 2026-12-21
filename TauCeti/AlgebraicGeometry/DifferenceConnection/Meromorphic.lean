@@ -59,15 +59,9 @@ namespace RelativeDifferenceConnection
 
 /-- A class of allowed pole divisors on `(X, σ)`: effective Cartier divisors containing `⊤`,
 closed under addition (`I * J`), and closed under pullback along `σ`. -/
-structure PoleClass {X : Scheme.{u}} (σ : X ⟶ X) where
-  /-- Membership predicate on ideal sheaves of `X`. -/
-  carrier : Set X.IdealSheafData
+structure PoleClass {X : Scheme.{u}} (σ : X ⟶ X) extends Submonoid X.IdealSheafData where
   /-- Every allowed pole divisor is effective Cartier. -/
   isEffectiveCartier' : ∀ {I : X.IdealSheafData}, I ∈ carrier → I.IsEffectiveCartier
-  /-- The empty divisor is allowed. -/
-  top_mem' : ⊤ ∈ carrier
-  /-- Sums (products of ideal sheaves) of allowed divisors are allowed. -/
-  mul_mem' : ∀ {I J : X.IdealSheafData}, I ∈ carrier → J ∈ carrier → (I * J) ∈ carrier
   /-- Pullback along `σ` preserves allowed divisors. -/
   comap_mem' : ∀ {I : X.IdealSheafData}, I ∈ carrier → (I.comap σ) ∈ carrier
 
@@ -76,25 +70,23 @@ namespace PoleClass
 variable {X : Scheme.{u}} {σ : X ⟶ X}
 
 instance : SetLike (PoleClass σ) X.IdealSheafData where
-  coe := PoleClass.carrier
-  coe_injective := by rintro ⟨a, _, _, _, _⟩ ⟨b, _, _, _, _⟩ h; cases h; rfl
+  coe 𝒟 := 𝒟.carrier
+  coe_injective := by
+    rintro ⟨A, _, _⟩ ⟨B, _, _⟩ h
+    obtain rfl : A = B := SetLike.coe_injective h
+    rfl
 
-@[simp] lemma mem_carrier {𝒟 : PoleClass σ} {I} : I ∈ 𝒟.carrier ↔ I ∈ 𝒟 := Iff.rfl
+instance : SubmonoidClass (PoleClass σ) X.IdealSheafData where
+  one_mem 𝒟 := 𝒟.one_mem'
+  mul_mem {𝒟} := 𝒟.mul_mem'
 
 @[ext] theorem ext {𝒟 𝒟' : PoleClass σ} (h : ∀ I, I ∈ 𝒟 ↔ I ∈ 𝒟') : 𝒟 = 𝒟' :=
   SetLike.ext h
-
-@[simp] lemma top_mem (𝒟 : PoleClass σ) : (⊤ : X.IdealSheafData) ∈ 𝒟 := 𝒟.top_mem'
 
 /-- Every divisor in the pole class is effective Cartier. -/
 theorem isEffectiveCartier (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟) :
     I.IsEffectiveCartier :=
   𝒟.isEffectiveCartier' hI
-
-/-- The product of two divisors in the pole class belongs to the pole class. -/
-theorem mul_mem (𝒟 : PoleClass σ) {I J : X.IdealSheafData} (hI : I ∈ 𝒟) (hJ : J ∈ 𝒟) :
-    I * J ∈ 𝒟 :=
-  𝒟.mul_mem' hI hJ
 
 /-- Pullback along the endomorphism preserves membership in the pole class. -/
 theorem comap_mem (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟) :
@@ -105,7 +97,10 @@ theorem comap_mem (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟)
 def effectiveCartier (σ : X ⟶ X) [Flat σ] : PoleClass σ where
   carrier := {I | I.IsEffectiveCartier}
   isEffectiveCartier' h := h
-  top_mem' := Scheme.IdealSheafData.isEffectiveCartier_top X
+  one_mem' := by
+    change (1 : X.IdealSheafData).IsEffectiveCartier
+    rw [Scheme.IdealSheafData.one_eq_top]
+    exact Scheme.IdealSheafData.isEffectiveCartier_top X
   mul_mem' := TauCeti.isEffectiveCartier_mul
   comap_mem' hI := hI.comap σ
 @[simp] lemma mem_effectiveCartier_iff (σ : X ⟶ X) [Flat σ] {I : X.IdealSheafData} :
@@ -115,7 +110,10 @@ def relativeEffectiveCartier {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat
     (hσ : σ ≫ f = f) : PoleClass σ where
   carrier := {I | I.IsRelativeEffectiveCartier f}
   isEffectiveCartier' h := h.isEffectiveCartier
-  top_mem' := Scheme.IdealSheafData.isRelativeEffectiveCartier_top f
+  one_mem' := by
+    change (1 : X.IdealSheafData).IsRelativeEffectiveCartier f
+    rw [Scheme.IdealSheafData.one_eq_top]
+    exact Scheme.IdealSheafData.isRelativeEffectiveCartier_top f
   mul_mem' := TauCeti.isRelativeEffectiveCartier_mul
   comap_mem' hI := hσ ▸ hI.comap_of_flat σ
 @[simp] lemma mem_relativeEffectiveCartier_iff {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat σ]
@@ -251,7 +249,7 @@ lemma HomRep.rel_iff_exists {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
       (h₁ : K.support.compl ≤ r₁.bound.support.compl)
       (h₂ : K.support.compl ≤ r₂.bound.support.compl),
       restrictOpenHom h₁ r₁.hom = restrictOpenHom h₂ r₂.hom := by
-  refine ⟨fun h ↦ ⟨r₁.bound * r₂.bound, 𝒟.mul_mem r₁.bound_mem r₂.bound_mem,
+  refine ⟨fun h ↦ ⟨r₁.bound * r₂.bound, mul_mem r₁.bound_mem r₂.bound_mem,
     (compl_support_mul _ _).le.trans inf_le_left,
     (compl_support_mul _ _).le.trans inf_le_right, h⟩, ?_⟩
   rintro ⟨K, hK, h₁, h₂, hEq⟩
@@ -260,7 +258,7 @@ lemma HomRep.rel_iff_exists {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
   have hL12 : L.support.compl ≤ (r₁.bound * r₂.bound).support.compl :=
     (compl_support_mul _ _).le.trans inf_le_right
   refine restrictOpenHom_injective_of_isEffectiveCartier hL12
-    (𝒟.isEffectiveCartier (𝒟.mul_mem hK (𝒟.mul_mem r₁.bound_mem r₂.bound_mem))) ?_
+    (𝒟.isEffectiveCartier (mul_mem hK (mul_mem r₁.bound_mem r₂.bound_mem))) ?_
   rw [restrictOpenHom_trans, restrictOpenHom_trans,
     ← restrictOpenHom_trans h₁ hLK, ← restrictOpenHom_trans h₂ hLK, hEq]
 
@@ -279,7 +277,7 @@ instance HomRep.setoid (E F : Meromorphic 𝒟) : Setoid (HomRep E F) where
         have hL2 : (K₁ * K₂).support.compl ≤ K₂.support.compl :=
           (compl_support_mul K₁ K₂).le.trans inf_le_right
         refine (HomRep.rel_iff_exists r₁ r₃).mpr
-          ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂, hL1.trans a₁, hL2.trans b₃, ?_⟩
+          ⟨K₁ * K₂, mul_mem hK₁ hK₂, hL1.trans a₁, hL2.trans b₃, ?_⟩
         rw [← restrictOpenHom_trans a₁ hL1, e₁, restrictOpenHom_trans,
           ← restrictOpenHom_trans b₃ hL2, ← e₂, restrictOpenHom_trans] }
 
@@ -297,13 +295,13 @@ instance HomRep.setoid (E F : Meromorphic 𝒟) : Setoid (HomRep E F) where
 -- The bound must reduce in the type of the representative's morphism.
 @[expose]
 def HomRep.comp {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F G) : HomRep E G where
-  bound := r₁.bound * r₂.bound; bound_mem := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
+  bound := r₁.bound * r₂.bound; bound_mem := mul_mem r₁.bound_mem r₂.bound_mem
   le_src := ((compl_support_mul _ _).le.trans inf_le_left).trans r₁.le_src
   le_tgt := ((compl_support_mul _ _).le.trans inf_le_right).trans r₂.le_tgt
   hom := restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_left) r₁.hom ≫
     restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_right) r₂.hom
   horizontal := by
-    have hK := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
+    have hK := mul_mem r₁.bound_mem r₂.bound_mem
     have e₁ := (r₁.restrict hK ((compl_support_mul _ _).le.trans inf_le_left)).horizontal
     have e₂ := (r₂.restrict hK ((compl_support_mul _ _).le.trans inf_le_right)).horizontal
     dsimp only [HomRep.restrict] at e₁ e₂
@@ -355,7 +353,7 @@ lemma HomRep.Rel.comp {E F G : Meromorphic 𝒟}
     simpa only [compl_support_mul] using inf_le_inf a₁ a₂
   have hb : (K₁ * K₂).support.compl ≤ (s₁.bound * s₂.bound).support.compl := by
     simpa only [compl_support_mul] using inf_le_inf b₁ b₂
-  refine (HomRep.rel_iff_exists _ _).mpr ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂, ha, hb, ?_⟩
+  refine (HomRep.rel_iff_exists _ _).mpr ⟨K₁ * K₂, mul_mem hK₁ hK₂, ha, hb, ?_⟩
   simp only [HomRep.comp, restrictOpenHom_comp, restrictOpenHom_trans]
   rw [← restrictOpenHom_trans a₁ hL1, e₁, restrictOpenHom_trans,
     ← restrictOpenHom_trans a₂ hL2, e₂, restrictOpenHom_trans]
@@ -366,11 +364,11 @@ instance : Category (Meromorphic 𝒟) where
   comp := Quotient.lift₂ (fun r₁ r₂ ↦ Quotient.mk _ (r₁.comp r₂)) fun _ _ _ _ h₁ h₂ ↦
     Quotient.sound (h₁.comp h₂)
   id_comp {E F} f := Quotient.inductionOn f fun r ↦ Quotient.sound <| by
-    refine (HomRep.rel_iff_exists _ _).mpr ⟨E.pole * r.bound, 𝒟.mul_mem E.pole_mem r.bound_mem,
+    refine (HomRep.rel_iff_exists _ _).mpr ⟨E.pole * r.bound, mul_mem E.pole_mem r.bound_mem,
       le_rfl, (compl_support_mul E.pole r.bound).le.trans inf_le_right, ?_⟩
     simp only [HomRep.comp, HomRep.id, restrictOpenHom_id, Category.id_comp, restrictOpenHom_trans]
   comp_id {E F} f := Quotient.inductionOn f fun r ↦ Quotient.sound <| by
-    refine (HomRep.rel_iff_exists _ _).mpr ⟨r.bound * F.pole, 𝒟.mul_mem r.bound_mem F.pole_mem,
+    refine (HomRep.rel_iff_exists _ _).mpr ⟨r.bound * F.pole, mul_mem r.bound_mem F.pole_mem,
       le_rfl, (compl_support_mul r.bound F.pole).le.trans inf_le_left, ?_⟩
     simp only [HomRep.comp, HomRep.id, restrictOpenHom_id, Category.comp_id, restrictOpenHom_trans]
   assoc f g h := Quotient.inductionOn₃ f g h fun r₁ r₂ r₃ ↦ Quotient.sound <| by
@@ -378,7 +376,7 @@ instance : Category (Meromorphic 𝒟) where
         (r₁.bound * (r₂.bound * r₃.bound)).support.compl := by
       simp only [compl_support_mul, inf_assoc]; exact le_rfl
     refine (HomRep.rel_iff_exists _ _).mpr ⟨r₁.bound * r₂.bound * r₃.bound,
-      𝒟.mul_mem (𝒟.mul_mem r₁.bound_mem r₂.bound_mem) r₃.bound_mem, le_rfl, hle, ?_⟩
+      mul_mem (mul_mem r₁.bound_mem r₂.bound_mem) r₃.bound_mem, le_rfl, hle, ?_⟩
     simp only [HomRep.comp, restrictOpenHom_comp, restrictOpenHom_trans, restrictOpenHom_rfl,
       Category.assoc]
 /-- Construct a meromorphic morphism from a representative. -/
@@ -443,7 +441,7 @@ def toMeromorphic (𝒟 : PoleClass σ) (I : X.IdealSheafData) (hI : I ∈ 𝒟)
     simp [HomRep.id, HomRep.ofRegular, -mkHom_id]
   map_comp f g := by
     rw [← mkHom_comp, mkHom_eq_iff, HomRep.rel_iff_exists]
-    refine ⟨I * I, 𝒟.mul_mem hI hI, (compl_support_mul I I).le.trans inf_le_left, le_rfl, ?_⟩
+    refine ⟨I * I, mul_mem hI hI, (compl_support_mul I I).le.trans inf_le_left, le_rfl, ?_⟩
     dsimp only [HomRep.comp, HomRep.ofRegular]
     simp only [restrictOpenHom_map, ← Functor.map_comp,
       ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom]
@@ -463,7 +461,7 @@ instance toMeromorphic_faithful (I : X.IdealSheafData) (hI : I ∈ 𝒟) :
     have hrel := (mkHom_eq_iff (HomRep.ofRegular hI f) (HomRep.ofRegular hI g)).mp hfg
     dsimp only [HomRep.Rel, HomRep.ofRegular] at hrel
     simp only [restrictOpenHom_map] at hrel
-    have hK := 𝒟.isEffectiveCartier (𝒟.mul_mem hI hI)
+    have hK := 𝒟.isEffectiveCartier (mul_mem hI hI)
     have : IsSchemeTheoreticallyDominant (ι (I * I).support.compl) :=
       hK.isSchemeTheoreticallyDominant_support_compl_ι
     have : IsAffineHom (ι (I * I).support.compl) :=
@@ -552,7 +550,7 @@ theorem isIso_mkHom_iff {E F : Meromorphic 𝒟} (r : HomRep E F) :
   dsimp only [HomRep.comp, HomRep.id] at a₁ w₁ e₁ a₂ w₂ e₂
   have hL1 := (compl_support_mul K₁ K₂).le.trans inf_le_left
   have hL2 := (compl_support_mul K₁ K₂).le.trans inf_le_right
-  refine ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂,
+  refine ⟨K₁ * K₂, mul_mem hK₁ hK₂,
     hL1.trans (a₁.trans ((compl_support_mul _ _).le.trans inf_le_left)),
     ⟨restrictOpenHom (hL1.trans (a₁.trans ((compl_support_mul _ _).le.trans inf_le_right))) s.hom,
       ?_, ?_⟩⟩
@@ -685,7 +683,7 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
     have hle : (r.bound * r.bound.comap σ).support.compl ≤ I.support.compl :=
       ((compl_support_mul r.bound (r.bound.comap σ)).le.trans inf_le_left).trans r.le_src
     have := pullback_homOfLE_faithful_of_isEffectiveCartier hle
-      (𝒟.isEffectiveCartier (𝒟.mul_mem r.bound_mem (𝒟.comap_mem r.bound_mem)))
+      (𝒟.isEffectiveCartier (mul_mem r.bound_mem (𝒟.comap_mem r.bound_mem)))
     have hhor := (FiniteLocallyFreeSheaf.pullback (X.homOfLE hle)).map_injective <|
       (enlarge_comm_iff σ hle f₁).mp <| by
         rw [enlargeIso_hom_eq_restrictOpenHom, enlargeIso_hom_eq_restrictOpenHom]
@@ -841,7 +839,7 @@ preserving allowed pole divisors. -/
     rw [← mkHom_comp, mkHom_eq_iff, HomRep.rel_iff_exists]
     have hle : (r₁.bound.comap h * r₂.bound.comap h).support.compl ≤
         ((r₁.bound * r₂.bound).comap h).support.compl := by simp [comap_mul]
-    refine ⟨r₁.bound.comap h * r₂.bound.comap h, 𝒟'.mul_mem (h𝒟 r₁.bound_mem) (h𝒟 r₂.bound_mem),
+    refine ⟨r₁.bound.comap h * r₂.bound.comap h, mul_mem (h𝒟 r₁.bound_mem) (h𝒟 r₂.bound_mem),
       hle, le_rfl, ?_⟩
     dsimp only [HomRep.comp, HomRep.pullback, RelativeDifferenceConnection.pullback,
       RelativeDifferenceConnection.mk_sheaf]

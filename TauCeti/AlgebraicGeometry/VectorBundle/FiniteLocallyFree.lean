@@ -280,7 +280,7 @@ variable {X Y : Scheme.{u}} {j : Y ⟶ X} {E F : FiniteLocallyFreeSheaf X}
 the corresponding pullbacks in the category of modules. -/
 def toModuleHom (f : (pullback j).obj E ⟶ (pullback j).obj F) :
     (Scheme.Modules.pullback j).obj E.obj ⟶ (Scheme.Modules.pullback j).obj F.obj :=
-  eqToHom (pullback_obj_obj j E).symm ≫ f.hom ≫ eqToHom (pullback_obj_obj j F)
+  ((pullbackCompιIso j).app E).homCongr ((pullbackCompιIso j).app F) f.hom
 
 theorem toModuleHom_def (f : (pullback j).obj E ⟶ (pullback j).obj F) :
     toModuleHom f = eqToHom (pullback_obj_obj j E).symm ≫ f.hom ≫ eqToHom (pullback_obj_obj j F) :=
@@ -288,22 +288,22 @@ theorem toModuleHom_def (f : (pullback j).obj E ⟶ (pullback j).obj F) :
 
 /-- Morphisms between pullbacks agree if their underlying module morphisms agree. -/
 theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj F}
-    (h : toModuleHom f = toModuleHom g) : f = g := ObjectProperty.hom_ext _ <| by
-  simpa [toModuleHom] using congrArg (fun k ↦ eqToHom (pullback_obj_obj j E)
-    ≫ k ≫ eqToHom (pullback_obj_obj j F).symm) h
+    (h : toModuleHom f = toModuleHom g) : f = g :=
+  ObjectProperty.hom_ext _ ((Iso.homCongr _ _).injective h)
 
 @[simp] theorem toModuleHom_id (E : FiniteLocallyFreeSheaf X) :
     toModuleHom (𝟙 ((pullback j).obj E)) = 𝟙 _ := by
-  simp [toModuleHom]
+  simp [toModuleHom_def]
 
 @[simp] theorem toModuleHom_comp {G : FiniteLocallyFreeSheaf X}
     (f : (pullback j).obj E ⟶ (pullback j).obj F)
     (g : (pullback j).obj F ⟶ (pullback j).obj G) :
-    toModuleHom (f ≫ g) = toModuleHom f ≫ toModuleHom g := by simp [toModuleHom]
+    toModuleHom (f ≫ g) = toModuleHom f ≫ toModuleHom g :=
+  Iso.homCongr_comp _ _ _ f.hom g.hom
 
 instance (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
     IsIso (toModuleHom f) := by
-  unfold toModuleHom
+  rw [toModuleHom, Iso.homCongr_apply]
   infer_instance
 
 /-- Passing to the underlying module morphism commutes with categorical inversion. -/
@@ -314,7 +314,14 @@ instance (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
 
 @[simp] theorem toModuleHom_map (f : E ⟶ F) :
     toModuleHom ((pullback j).map f) = (Scheme.Modules.pullback j).map f.hom := by
-  simp [toModuleHom, pullback_map_hom]
+  rw [toModuleHom, Iso.homCongr_apply]
+  have h := (pullbackCompιIso j).hom.naturality f
+  change ((pullback j).map f).hom ≫ (pullbackCompιIso j).hom.app F =
+    (pullbackCompιIso j).hom.app E ≫ (Scheme.Modules.pullback j).map f.hom at h
+  -- The component of the natural isomorphism supplies the same maps as its hom and inv.
+  change (pullbackCompιIso j).inv.app E ≫ ((pullback j).map f).hom ≫
+    (pullbackCompιIso j).hom.app F = _
+  rw [h, Iso.inv_hom_id_app_assoc]
 
 end ModuleHom
 
