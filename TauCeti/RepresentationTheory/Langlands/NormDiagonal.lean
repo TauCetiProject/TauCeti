@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Algebra.Ring.Subring.Units
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 
 /-!
@@ -36,35 +38,37 @@ open scoped MatrixGroups
 
 open Matrix Matrix.SpecialLinearGroup
 
+/-- The positive square-root unit, mapped into the complex numbers. -/
+private def sqrtUnit (r : Units.posSubgroup ℝ) : ℂˣ :=
+  Units.map Complex.ofRealHom.toMonoidHom
+    (Real.sqrtUnit ((Units.mem_posSubgroup _).mp r.property))
+
 /-- The determinant-one diagonal of the positive square root of a norm value. -/
 def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
-  toFun r := diag2nUnit zero_ne_one
-    (Units.mk0 (Real.sqrt (r.val : ℝ) : ℂ)
-      (Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
-        ((Units.mem_posSubgroup _).mp r.property))))
+  toFun r := diag2nUnit zero_ne_one (sqrtUnit r)
   map_one' := by
-    simp
+    have h : sqrtUnit 1 = 1 := by
+      apply Units.ext
+      simp [sqrtUnit]
+    rw [h, diag2nUnit_one]
   map_mul' r s := by
     rw [← diag2nUnit_mul]
     congr 1
     apply Units.ext
-    simp [Real.sqrt_mul ((Units.mem_posSubgroup _).mp r.property).le]
+    simp [sqrtUnit, Real.sqrt_mul ((Units.mem_posSubgroup _).mp r.property).le]
   continuous_toFun := by
     apply continuous_induced_rng.mpr
-    have h : Continuous (fun r : Units.posSubgroup ℝ ↦ (Real.sqrt (r.val : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
-        (Units.continuous_val.comp continuous_subtypeVal))
-    have hi : Continuous (fun r : Units.posSubgroup ℝ ↦ (Real.sqrt (r.val : ℝ) : ℂ)⁻¹) :=
-      h.inv₀ fun r ↦ Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
-        ((Units.mem_posSubgroup _).mp r.property))
-    -- Unfold the induced topology’s projection and the proposed bundle’s underlying function
-    -- to apply the coordinate formula for `diag2nUnit`.
+    have h : Continuous (fun r : Units.posSubgroup ℝ ↦ (sqrtUnit r : ℂ)) := by
+      simpa [sqrtUnit, Function.comp_def] using
+        Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
+          (Units.continuous_val.comp (continuous_subtypeVal :
+            Continuous (Subtype.val : Units.posSubgroup ℝ → ℝˣ))))
+    have hi : Continuous (fun r : Units.posSubgroup ℝ ↦ (sqrtUnit r : ℂ)⁻¹) :=
+      h.inv₀ fun r ↦ (sqrtUnit r).ne_zero
+    -- Unfold the induced topology’s projection and the proposed bundle’s underlying function.
     change Continuous fun r : Units.posSubgroup ℝ ↦
-      (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1)
-        (Units.mk0 (Real.sqrt (r.val : ℝ) : ℂ)
-          (Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
-            ((Units.mem_posSubgroup _).mp r.property))))).val
-    simp only [diag2nUnit_coe, Units.val_mk0, Units.val_inv_eq_inv_val]
+      (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val
+    simp only [diag2nUnit_coe, Units.val_inv_eq_inv_val]
     exact (continuous_pi fun i ↦ (h.if_const _ (hi.if_const _ continuous_const))).matrix_diagonal
 
 /-- The matrix coordinates of the norm diagonal. -/
@@ -73,9 +77,10 @@ theorem normDiagonal_val (r : Units.posSubgroup ℝ) :
     (normDiagonal r).val =
       !![(Real.sqrt (r.val : ℝ) : ℂ), 0; 0, (Real.sqrt (r.val : ℝ) : ℂ)⁻¹] := by
   -- Unfold the bundled continuous homomorphism to use the matrix formula for `diag2nUnit`.
-  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1)
-    (Units.mk0 (Real.sqrt (r.val : ℝ) : ℂ) _)).val = _
-  rw [diag2nUnit_mk0, diag2_coe']
+  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val = _
+  rw [diag2nUnit_coe]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [sqrtUnit]
 
 /-- The norm diagonal is injective on positive real units. -/
 theorem normDiagonal_injective : Function.Injective normDiagonal := by
@@ -96,11 +101,17 @@ theorem normDiagonal_eq_one_iff (r : Units.posSubgroup ℝ) : normDiagonal r = 1
 theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
     (normDiagonal r).val * !![0, 1; 0, 0] * ((normDiagonal r)⁻¹).val =
       ((r.val : ℝ) : ℂ) • (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ) := by
-  rw [← map_inv, normDiagonal_val, normDiagonal_val]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Real.sqrt_inv, Complex.ofReal_inv, ← pow_two,
-      Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le, ← Complex.ofReal_pow]
+  have hE : (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ) = single 0 1 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [hE]
+  -- Unfold the diagonal homomorphism before applying the diagonal matrix-unit formula.
+  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val * single 0 1 1 *
+    ((diag2nUnit zero_ne_one (sqrtUnit r))⁻¹).val = _
+  rw [diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe, diagonal_mul_single_mul_diagonal,
+    Matrix.smul_single]
+  simp [sqrtUnit, ← pow_two, ← Complex.ofReal_pow,
+    Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
 
 end TauCeti.Langlands
 
@@ -130,7 +141,7 @@ theorem normEmbedding_snd (norm : W →ₜ* Units.posSubgroup ℝ) (w : W) :
   rfl
 
 /-- The graph of the norm diagonal is a topological embedding. -/
-theorem normEmbedding_isEmbedding (norm : W →ₜ* Units.posSubgroup ℝ) :
+theorem isEmbedding_normEmbedding (norm : W →ₜ* Units.posSubgroup ℝ) :
     Topology.IsEmbedding norm.normEmbedding := by
   rw [normEmbedding]
   exact isEmbedding_graph (normDiagonal.comp norm).continuous
