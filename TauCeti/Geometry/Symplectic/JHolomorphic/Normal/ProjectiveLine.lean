@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Em
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Normal
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SphereIndex
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Nijenhuis
 
 /-!
@@ -35,9 +35,10 @@ is bijective (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff`). 
 of a line of `CP²` has degree `1`
 (`TauCeti.ComplexProjectiveSpace.`
 `evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so by the
-Riemann–Roch formula over the sphere
-(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two`) its
-normal operator has index `4`, and on a line bundle of degree `1` with index at least `4` the
+Riemann–Roch formula
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero`) its normal operator has index
+`χ(CP¹) + 2 = 4`, and on a line bundle of degree `1` with index at least `4` the
 augmented operator at two distinct points is bijective
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`).
 
@@ -148,13 +149,14 @@ theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
   have hdeg := evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding hA hdim
   rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hdeg
   have hχ : eulerChar (OnePoint ℂ) = 2 := by simp [Complex.finrank_real_complex]
-  have hind := IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two B
-    hD hDs hχ (p := 4) (by norm_num) (by norm_num) hdeg
+  have hind :=
+    IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero B hD
+      hDs (by rw [hχ]; norm_num) (p := 4) (by norm_num) (by norm_num) hdeg
   rw [SmoothEmbedding.normalIncidenceSign_eq f J hn hdim hJ hf x B (by norm_num) (by norm_num) hc4]
   exact IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator_of_le_index B hD hDs
     hdeg (SmoothEmbedding.isComplexLinearOperator_normalCauchyRiemannOperator (hn := hn) P ℂ
       (by simp) hdim hJ hf fun _ ↦ by simp [nijenhuis_ofComplexManifold]) (by norm_num)
-    (by norm_num) hc4 hx (by rw [hcard]; norm_num) hind.ge
+    (by norm_num) hc4 hx (by rw [hcard]; norm_num) (by linarith)
 
 end ProjectivePlane
 
