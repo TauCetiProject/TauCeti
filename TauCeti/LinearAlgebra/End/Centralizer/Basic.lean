@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Algebra.Tower
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Endomorphisms commuting with a subalgebra

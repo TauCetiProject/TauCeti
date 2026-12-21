@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Equiv
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Submonoid.MulAction
 public import Mathlib.Algebra.Module.LinearMap.End
@@ -17,6 +14,7 @@ public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
+public import Mathlib.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -76,9 +74,7 @@ A submodule invariant under two endomorphisms is invariant under their differenc
 (`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
 
 A unit of any submonoid-like substructure of `Module.End R M` acts on vectors by its underlying
-endomorphism (`Module.End.submonoid_unit_smul_apply`). For a subalgebra `A` of `Module.End B N`,
-the scalar-action homomorphism `Algebra.lsmul R B N` is the inclusion `A.val`
-(`Subalgebra.lsmul_eq_val`).
+endomorphism (`Module.End.submonoid_unit_smul_apply`).
 -/
 
 public section
@@ -306,16 +302,6 @@ theorem Module.End.submonoid_unit_smul_apply {R M S : Type*} [Semiring R] [AddCo
   -- `(m : End R M) • x` and has no named unfolding lemma (`Submonoid.smul_def` covers only
   -- `Submonoid`).
   exact Module.End.smul_def u.val.val x
-
-/-- For an `R`-subalgebra `A` of `Module.End B N`, the scalar-action homomorphism
-`Algebra.lsmul R B N` from `A` into `Module.End B N` is the subalgebra inclusion `A.val`. -/
-@[simp]
-theorem Subalgebra.lsmul_eq_val {R B N : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
-    [AddCommMonoid N] [Module R N] [Module B N] [IsScalarTower R B N]
-    (A : Subalgebra R (Module.End B N)) :
-    (Algebra.lsmul R B N : A →ₐ[R] Module.End B N) = A.val :=
-  AlgHom.ext fun _ => LinearMap.ext fun _ => by
-    rw [Algebra.lsmul_apply, Subalgebra.smul_def, Module.End.smul_def, Subalgebra.coe_val]
 
 namespace Submodule
 
