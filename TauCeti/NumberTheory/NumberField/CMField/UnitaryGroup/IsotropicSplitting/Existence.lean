@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
@@ -36,16 +37,12 @@ Witt's theorem an isometry of `V` carries the frame of this sum to `k`.
 
 ## Main results
 
-* `TauCeti.exists_equiv_comp_eq_sumElim`: if each sign occurs at least `|p|` times in
-  `s : n → ℤˣ`, then `n` is numbered by `(p ⊕ p) ⊕ Fin m` so that `s` is `1` on the first copy of
-  `p` and `-1` on the second.
 * `TauCeti.FramedHermitianSpace.exists_isotropicSplitting_k_eq`: a left-invertible isotropic
   matrix `k` is the first frame of a splitting of `V` over some space with an adelic frame.
 
 ## Attribution
 
-Ported from `New.exists_equiv_hyperbolicSigns` and `New.Space.exists_splitting` in
-`src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of
+Ported from `New.Space.exists_splitting` in `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the splitting is assembled from the
 columns of one matrix; here it is the pullback of `TauCeti.IsotropicSplitting.removePlanes`.
@@ -59,31 +56,9 @@ columns of one matrix; here it is the pullback of `TauCeti.IsotropicSplitting.re
 
 public section
 
-open Fintype Matrix NumberField
+open Matrix NumberField
 
 namespace TauCeti
-
-open scoped Classical in
-/-- **Numbering coordinates by signs.** If each sign occurs at least `|p|` times in `s : n → ℤˣ`,
-then `n` is numbered by `(p ⊕ p) ⊕ Fin m`, for some `m`, so that `s` is `1` on the first copy of
-`p` and `-1` on the second. -/
-theorem exists_equiv_comp_eq_sumElim {n p : Type*} [Fintype n] [Fintype p] {s : n → ℤˣ}
-    (h : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
-    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n),
-      s ∘ e = Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀ := by
-  obtain ⟨f⟩ : Nonempty (p ↪ s ⁻¹' {1}) := Function.Embedding.nonempty_of_card_le (h 1)
-  obtain ⟨f'⟩ : Nonempty (p ↪ s ⁻¹' {-1}) := Function.Embedding.nonempty_of_card_le (h (-1))
-  have hf (i : p) : s (f i) = 1 := (f i).property
-  have hf' (i : p) : s (f' i) = -1 := (f' i).property
-  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f i) fun i ↦ f' i
-  have hφ : φ.Injective :=
-    (Subtype.val_injective.comp f.injective).sumElim (Subtype.val_injective.comp f'.injective)
-      fun i j hij ↦ by simpa [hf, hf'] using congrArg s hij
-  let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
-    ((Equiv.ofInjective φ hφ).sumCongr (equivFin {a : n // a ∉ Set.range φ}).symm).trans
-      (Equiv.sumCompl (· ∈ Set.range φ))
-  refine ⟨_, fun i ↦ s (e (.inr i)), e, funext fun x ↦ ?_⟩
-  rcases x with (i | i) | i <;> simp [e, φ, hf, hf']
 
 namespace FramedHermitianSpace
 
@@ -124,7 +99,7 @@ theorem exists_isotropicSplitting_k_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot
       (D : IsotropicSplitting V.gram V₀.gram p), D.k = k := by
   classical
   obtain ⟨m, s₀, e, he⟩ :=
-    exists_equiv_comp_eq_sumElim (V.card_le_card_preimage_of_isotropic hk hiso)
+    exists_equiv_comp_eq_sumElim_one_neg_one (V.card_le_card_preimage_of_isotropic hk hiso)
   obtain ⟨V₀, ⟨D⟩⟩ := V.exists_nonempty_isotropicSplitting h₄ h₇ e he
   obtain ⟨L, hL⟩ := hk
   -- Witt's theorem gives `g ∈ U(V)` with `g k = D.k`; pull `D` back along `g`.
