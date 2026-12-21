@@ -89,6 +89,8 @@ topology, with no family, see `TauCeti.Geometry.Symplectic.Flux.DiagonalChart.We
   operator sends the pullback of `ω` along `(x, t) ↦ t θ_x` to `-θ`.
 * `Diffeomorph.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph`: every map of the path of
   graphs preserves `σ`.
+* `Diffeomorph.fluxForm_sub_fluxForm_trans_of_symm_section_smul_eq_graph`: the flux form of the
+  parametrization `f` minus that of `h ∘ f` is exactly `θ`.
 * `Diffeomorph.exists_fluxForm_add_eq_mextDerivₗ_of_symm_section_smul_eq_graph`: the flux form of
   the path of graphs of `t θ` is `-θ + d g`, with `g` vanishing where the parametrizing diffeotopy
   is stationary.
@@ -246,6 +248,32 @@ theorem mpullback_timeSlice_eq_of_symm_section_smul_eq_graph
   rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_smul,
     (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero θ).1 hθ, smul_zero]
 
+/-- **The flux form of the composite of a path of graphs with its parametrization.** Let
+`φ : U ≃ V` pull the canonical form `ω` of `T*M` back to `pr₂^* σ - pr₁^* σ`, let `θ` be a one-form
+whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be diffeotopies with
+`φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`. Then the flux form of `f` minus that of `h ∘ f` is exactly
+`θ`. -/
+theorem fluxForm_sub_fluxForm_trans_of_symm_section_smul_eq_graph
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    {θ : SmoothForm I M ℝ 1}
+    (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V)
+    {F G : TauCeti.Diffeotopy I ∞ M}
+    (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) :
+    F.fluxForm σ - (F.trans G).fluxForm σ = θ := by
+  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
+  refine Eq.symm ?_
+  rw [← neg_sub, ← neg_eq_iff_eq_neg]
+  apply Subtype.ext
+  rw [Submodule.coe_sub, TauCeti.Diffeotopy.coe_fluxForm, TauCeti.Diffeotopy.coe_fluxForm,
+    ← homotopyOperator_sub ((SmoothForm.mpullback _ _ σ).isSmoothForm.of_le (by simp))
+      ((SmoothForm.mpullback _ _ σ).isSmoothForm.of_le (by simp)), ← Submodule.coe_sub,
+    φ.mpullback_cylinderMap_trans_sub hφσ hV hgraph,
+    CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section, NegMemClass.coe_neg]
+
 /-- **The flux form of a path of graphs in the Weinstein chart, with its primitive.** Let
 `φ : U ≃ V` pull the canonical form `ω` of `T*M` back to `pr₂^* σ - pr₁^* σ` for a closed two-form
 `σ`, let `θ` be a closed one-form whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and let
@@ -263,22 +291,13 @@ theorem exists_fluxForm_add_eq_mextDerivₗ_of_symm_section_smul_eq_graph
     (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) :
     ∃ g : SmoothForm I M ℝ 0, (∀ x, (∀ t, F (t, x) = x) → g.val x = 0) ∧
       G.fluxForm σ + θ = mextDerivₗ I 0 g := by
-  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  -- The flux form of `h ∘ f` is the flux form of `f` minus `θ`.
-  have htrans : θ = F.fluxForm σ - (F.trans G).fluxForm σ := by
-    rw [← neg_sub, ← neg_eq_iff_eq_neg]
-    apply Subtype.ext
-    rw [Submodule.coe_sub, TauCeti.Diffeotopy.coe_fluxForm, TauCeti.Diffeotopy.coe_fluxForm,
-      ← homotopyOperator_sub ((SmoothForm.mpullback _ _ σ).isSmoothForm.of_le (by simp))
-        ((SmoothForm.mpullback _ _ σ).isSmoothForm.of_le (by simp)), ← Submodule.coe_sub,
-      φ.mpullback_cylinderMap_trans_sub hφσ hV hgraph,
-      CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section, NegMemClass.coe_neg]
-  -- The flux form of `h ∘ f` is also that of `h` plus that of `f`, up to `d g`, for `h₁^* σ = σ`.
+  -- The flux form of `h ∘ f` is that of `h` plus that of `f`, up to `d g`, for `h₁^* σ = σ`.
   obtain ⟨g, hg0, hg⟩ := F.exists_fluxForm_trans_sub_sub_eq_mextDerivₗ G hσ
   rw [TauCeti.Diffeotopy.final_def,
     φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθ hV hgraph 1] at hg
   refine ⟨-g, fun x hx ↦ by rw [NegMemClass.coe_neg, Pi.neg_apply, hg0 x hx, neg_zero], ?_⟩
-  rw [map_neg, ← hg, htrans]
+  -- The flux form of `f` minus that of `h ∘ f` is `θ`.
+  rw [map_neg, ← hg, ← φ.fluxForm_sub_fluxForm_trans_of_symm_section_smul_eq_graph hφσ hV hgraph]
   abel
 
 /-- **The flux form of a path of graphs in the Weinstein chart.** Let `φ : U ≃ V` pull the
