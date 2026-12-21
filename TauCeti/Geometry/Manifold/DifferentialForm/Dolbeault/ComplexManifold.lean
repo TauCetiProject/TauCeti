@@ -39,7 +39,7 @@ shows that the alternation of the derivative, the exterior derivative, has compo
 
 ## Main declarations
 
-* `TauCeti.SmoothForm.IsOfType.inChartAt_isOfType`: holomorphic chart coordinates preserve the
+* `TauCeti.SmoothForm.IsOfType.inChartAt`: holomorphic chart coordinates preserve the
   bidegree of a smooth form.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero_ofComplexManifold`: on a complex
   manifold, the exterior derivative of a form of type `(p,q)` has components of the types
@@ -80,7 +80,7 @@ variable {φ : SmoothForm 𝓘(ℝ, E) M F k} {p q P Q : ℕ}
 
 /-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)` for
 multiplication by `i`. -/
-theorem IsOfType.inChartAt_isOfType (hφ : φ.IsOfType (ofComplexManifold E M) p q) (x : M)
+theorem IsOfType.inChartAt (hφ : φ.IsOfType (ofComplexManifold E M) p q) (x : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target) :
     (RoughForm.inChartAt φ.val x z).IsOfType (Complex.I • ContinuousLinearMap.id ℝ E) p q := by
   have h := hφ.apply ((extChartAt 𝓘(ℝ, E) x).symm z)
@@ -115,7 +115,7 @@ theorem IsOfType.typeProjection_mextDerivₗ_eq_zero_ofComplexManifold
       ContinuousAlternatingMap.isOfType_fderivWithin
         (𝓘(ℝ, E).uniqueDiffOn.uniqueDiffWithinAt (mem_range_self _)) (mem_range_self _)
         (Filter.mem_of_superset (extChartAt_target_mem_nhdsWithin x)
-          fun _ hz ↦ hφ.inChartAt_isOfType x hz) v
+          fun _ hz ↦ hφ.inChartAt x hz) v
     simp only [coe_typeProjection, mextDerivₗ_apply, ZeroMemClass.coe_zero, Pi.zero_apply]
     rw [mextDeriv_def, extDerivWithin, toEndomorphism_ofComplexManifold]
     exact ContinuousAlternatingMap.typeProjection_alternatizeUncurryFin_eq_zero_of_forall_isOfType
