@@ -10,11 +10,10 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Kernel
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RepresentationTheory.Symmetric.Stable.ExponentialFormula
+import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedCauchy
 
 /-!
 # Macdonald's difference operators are self-adjoint for the `(q, t)`-scalar product
@@ -58,6 +57,11 @@ By the exponential formula `TauCeti.subst_exp_mk_inv_smul_eq_mk_sum_partition`,
 `∏_{i ∈ I} ∏ⱼ (1 - xᵢ yⱼ)/(1 - t xᵢ yⱼ)`. With the alternant form of `D_N^r`, the statement becomes
 the kernel identity `TauCeti.Macdonald.sum_powersetCard_prod_sub_mul_prod_ite_comm`. The infinite
 sum `Π` is handled as a power series whose variable `X` records the degree.
+
+The self-adjointness follows by the kernel criterion for adjoint maps
+`TauCeti.SymmetricFunction.rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff`, applied to the
+endomorphism of the symmetric functions of degree `n` given by `D_N^r`
+(`TauCeti.Macdonald.exists_end_algebraMap_stableSymmetricProj_eq_difference`).
 
 ## References
 
@@ -104,16 +108,6 @@ private theorem expSum_congr {a b : ℕ → A} (h : ∀ n, n ≠ 0 → a n = b n
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [h n hn]
-
-private theorem expSum_sum_pow_mul_prod {κ : Type*} (s : Finset κ) (u : κ → A) :
-    expSum (fun n ↦ ∑ k ∈ s, u k ^ n) *
-      ∏ k ∈ s, (1 - PowerSeries.C (u k) * PowerSeries.X) = 1 := by
-  have h : (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ∑ k ∈ s, u k ^ n) =
-      ∑ k ∈ s, PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • u k ^ n := by
-    ext n
-    simp [smul_sum]
-  rw [expSum, h, subst_exp_sum fun k _ ↦ hasSubst_mk _, ← prod_mul_distrib]
-  exact prod_eq_one fun k _ ↦ PowerSeries.subst_exp_mul_one_sub_C_mul_X (u k)
 
 end Exponential
 
@@ -174,9 +168,9 @@ private theorem kernel_rescale_mul_prod {q t : F} (hq : ∀ k, 0 < k → q ^ k �
         ∏ i ∈ I, ∏ j, (1 - PowerSeries.C (algebraMap F A t * φ (X i) * ψ (X j)) * PowerSeries.X) =
       kernel q t φ ψ *
         ∏ i ∈ I, ∏ j, (1 - PowerSeries.C (φ (X i) * ψ (X j)) * PowerSeries.X) := by
-  have h₁ := expSum_sum_pow_mul_prod (I ×ˢ (univ : Finset (Fin N)))
+  have h₁ := PowerSeries.subst_exp_mul_prod_one_sub_C_mul_X (I ×ˢ (univ : Finset (Fin N)))
     fun p ↦ algebraMap F A t * φ (X p.1) * ψ (X p.2)
-  have h₂ := expSum_sum_pow_mul_prod (I ×ˢ (univ : Finset (Fin N)))
+  have h₂ := PowerSeries.subst_exp_mul_prod_one_sub_C_mul_X (I ×ˢ (univ : Finset (Fin N)))
     fun p ↦ φ (X p.1) * ψ (X p.2)
   have h : kernel q t (φ.comp (rescale fun k ↦ if k ∈ I then q else 1)) ψ *
       expSum (fun n ↦ ∑ p ∈ I ×ˢ (univ : Finset (Fin N)), (φ (X p.1) * ψ (X p.2)) ^ n) =
@@ -201,7 +195,7 @@ private theorem kernel_rescale_mul_prod {q t : F} (hq : ∀ k, 0 < k → q ^ k �
     simp only [one_mul, one_pow] at hs₁
     rw [AlgHom.comp_apply, map_rescale_psum, hs, hs₁]
     linear_combination (∑ i ∈ I, φ (X i) ^ n) * ψ (psum (Fin N) F n) * hw
-  rw [prod_product] at h₁ h₂
+  rw [prod_product, ← expSum] at h₁ h₂
   linear_combination (∏ i ∈ I, ∏ j,
       (1 - PowerSeries.C (algebraMap F A t * φ (X i) * ψ (X j)) * PowerSeries.X)) *
     (∏ i ∈ I, ∏ j, (1 - PowerSeries.C (φ (X i) * ψ (X j)) * PowerSeries.X)) * h -
@@ -388,98 +382,6 @@ theorem sum_smul_tmul_comm_of_algebraMap_eq_difference {q t : F}
   simp only [PowerSeries.coeff_mk, he, ← map_smul, ← map_sum] at h
   exact e.injective h
 
-omit [CharZero F] in
-/-- `D_N^r` is linear over the constants on symmetric functions read in `N` variables. -/
-private theorem difference_stableSymmetricProj_sum_smul (q t : F) (r : ℕ) {ι : Type*}
-    (s : Finset ι) (c : ι → F) (f : ι → stableSymmetricSubmodule F n) :
-    difference q t r
-        (stableSymmetricProj F n N (∑ i ∈ s, c i • f i) : MvPolynomial (Fin N) F) =
-      ∑ i ∈ s, algebraMap F _ (c i) *
-        difference q t r (stableSymmetricProj F n N (f i) : MvPolynomial (Fin N) F) := by
-  simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul, smul_eq_C_mul,
-    difference_sum, difference_C_mul]
-
-omit [CharZero F] in
-/-- Linearity of the restriction to `N` variables, in the field of rational functions. -/
-private theorem algebraMap_stableSymmetricProj_sum_smul {ι : Type*} (s : Finset ι) (c : ι → F)
-    (f : ι → stableSymmetricSubmodule F n) :
-    algebraMap _ (FractionRing (MvPolynomial (Fin N) F))
-        (stableSymmetricProj F n N (∑ i ∈ s, c i • f i) : MvPolynomial (Fin N) F) =
-      ∑ i ∈ s, algebraMap F _ (c i) *
-        algebraMap _ _ (stableSymmetricProj F n N (f i) : MvPolynomial (Fin N) F) := by
-  simpa only [difference_zero] using difference_stableSymmetricProj_sum_smul 0 0 0 s c f
-
-omit [CharZero F] in
-/-- `D_N^r` sends the symmetric functions of degree `n`, read in `N` variables, to symmetric
-functions of degree `n`. -/
-private theorem exists_algebraMap_stableSymmetricProj_eq_difference (q t : F) (r : ℕ)
-    (f : stableSymmetricSubmodule F n) : ∃ g : stableSymmetricSubmodule F n,
-      algebraMap _ (FractionRing (MvPolynomial (Fin N) F))
-          (stableSymmetricProj F n N g : MvPolynomial (Fin N) F) =
-        difference q t r (stableSymmetricProj F n N f : MvPolynomial (Fin N) F) := by
-  choose c _ _ hc using exists_algebraMap_sum_smul_msymm_eq_difference_msymm (N := N) (n := n) q t r
-  refine ⟨∑ μ, (stableMsymmBasis F n).repr f μ • ∑ ν, c μ ν • stableMsymm F ν, ?_⟩
-  conv_rhs => rw [← (stableMsymmBasis F n).sum_repr f]
-  rw [difference_stableSymmetricProj_sum_smul, algebraMap_stableSymmetricProj_sum_smul]
-  refine sum_congr rfl fun μ _ ↦ congrArg _ ?_
-  rw [stableMsymmBasis_apply, coe_stableSymmetricProj_stableMsymm, ← hc]
-  simp
-
-/-- The expansion of a symmetric function in the power sums, with the coefficients expressed through
-the `(q, t)`-scalar product. -/
-private theorem eq_sum_macdonaldHallInner_smul {q t : F} (hq : ∀ k, 0 < k → q ^ k ≠ 1)
-    (ht : ∀ k, 0 < k → t ^ k ≠ 1) (f : stableSymmetricSubmodule F n) :
-    f = ∑ μ : n.Partition, (((zPart μ : F)⁻¹ *
-        (μ.parts.map fun k ↦ (1 - t ^ k) / (1 - q ^ k)).prod) *
-      macdonaldHallInner F q t (DirectSum.of _ n f) (DirectSum.of _ n (stablePsumPart F μ))) •
-        stablePsumPart F μ := by
-  obtain ⟨a, ha⟩ : ∃ a : n.Partition → F, f = ∑ μ, a μ • stablePsumPart F μ := by
-    let : Algebra ℚ F := DivisionRing.toRatAlgebra
-    exact ⟨_, eq_sum_smul_stablePsumPart f⟩
-  nth_rw 1 [ha]
-  refine sum_congr rfl fun μ _ ↦ ?_
-  congr 1
-  have hz : (zPart μ : F) ≠ 0 := Nat.cast_ne_zero.2 (zPart_pos μ).ne'
-  have hw : (μ.parts.map fun k ↦ (1 - t ^ k) / (1 - q ^ k)).prod *
-      (μ.parts.map fun k ↦ (1 - q ^ k) / (1 - t ^ k)).prod = 1 := by
-    rw [← Multiset.prod_map_mul]
-    refine Multiset.prod_eq_one fun c hc ↦ ?_
-    obtain ⟨k, hk, rfl⟩ := Multiset.mem_map.1 hc
-    have h₁ := sub_ne_zero.2 (hq k (μ.parts_pos hk)).symm
-    have h₂ := sub_ne_zero.2 (ht k (μ.parts_pos hk)).symm
-    field_simp
-  have hf : macdonaldHallInner F q t (DirectSum.of _ n f)
-      (DirectSum.of _ n (stablePsumPart F μ)) =
-      a μ * ((zPart μ : F) * (μ.parts.map fun k ↦ (1 - q ^ k) / (1 - t ^ k)).prod) := by
-    rw [ha, ← DirectSum.lof_eq_of F]
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, DirectSum.lof_eq_of,
-      macdonaldHallInner_of_stablePsumPart_of_stablePsumPart, smul_eq_mul, mul_ite, mul_zero,
-      sum_ite_eq', mem_univ, ↓reduceIte]
-  rw [hf]
-  field_simp
-  linear_combination -a μ * hw
-
-/-- If `P μ` is `D_N^r p_μ`, read in `N ≥ n` variables, then `D_N^r f` is
-`∑_μ w_μ ⟨f, p_μ⟩_(q,t) P μ`, where `w_μ` is the inverse of `⟨p_μ, p_μ⟩_(q,t)`. -/
-private theorem eq_sum_smul_of_algebraMap_eq_difference (hn : n ≤ N) {q t : F}
-    (hq : ∀ k, 0 < k → q ^ k ≠ 1) (ht : ∀ k, 0 < k → t ^ k ≠ 1) {r : ℕ}
-    {P : n.Partition → stableSymmetricSubmodule F n}
-    (hP : ∀ μ, algebraMap _ (FractionRing (MvPolynomial (Fin N) F))
-        (stableSymmetricProj F n N (P μ) : MvPolynomial (Fin N) F) =
-      difference q t r (stableSymmetricProj F n N (stablePsumPart F μ) : MvPolynomial (Fin N) F))
-    {f f' : stableSymmetricSubmodule F n}
-    (hf : algebraMap _ (FractionRing (MvPolynomial (Fin N) F))
-        (stableSymmetricProj F n N f' : MvPolynomial (Fin N) F) =
-      difference q t r (stableSymmetricProj F n N f : MvPolynomial (Fin N) F)) :
-    f' = ∑ μ : n.Partition, (((zPart μ : F)⁻¹ *
-        (μ.parts.map fun k ↦ (1 - t ^ k) / (1 - q ^ k)).prod) *
-      macdonaldHallInner F q t (DirectSum.of _ n f) (DirectSum.of _ n (stablePsumPart F μ))) •
-        P μ := by
-  refine stableSymmetricProj_injective hn <| Subtype.ext <|
-    IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) F)) (hf.trans ?_)
-  conv_lhs => rw [eq_sum_macdonaldHallInner_smul hq ht f]
-  simp only [difference_stableSymmetricProj_sum_smul, algebraMap_stableSymmetricProj_sum_smul, hP]
-
 /-- **Macdonald's difference operators are self-adjoint for the `(q, t)`-scalar product**:
 `⟨D_N^r f, g⟩_(q,t) = ⟨f, D_N^r g⟩_(q,t)` for symmetric functions `f` and `g` of degree `n ≤ N`,
 when neither `q` nor `t` is a root of unity. Here `D_N^r f` stands for the symmetric function `f'`
@@ -496,37 +398,25 @@ theorem macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference (hn : n ≤
       difference q t r (stableSymmetricProj F n N g : MvPolynomial (Fin N) F)) :
     macdonaldHallInner F q t (DirectSum.of _ n f') (DirectSum.of _ n g) =
       macdonaldHallInner F q t (DirectSum.of _ n f) (DirectSum.of _ n g') := by
-  -- restriction to `N` variables, and a left inverse
+  -- `D_N^r` as an endomorphism `T` of the symmetric functions of degree `n`
+  obtain ⟨T, hT⟩ := exists_end_algebraMap_stableSymmetricProj_eq_difference (N := N) (n := n) q t r
+  have hT' {x x' : stableSymmetricSubmodule F n}
+      (hx : algebraMap _ (FractionRing (MvPolynomial (Fin N) F))
+          (stableSymmetricProj F n N x' : MvPolynomial (Fin N) F) =
+        difference q t r (stableSymmetricProj F n N x : MvPolynomial (Fin N) F)) : x' = T x :=
+    stableSymmetricProj_injective hn <| Subtype.ext <|
+      IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) F)) (hx.trans (hT x).symm)
+  rw [hT' hf, hT' hg]
+  -- it is enough to compare the two actions of `T` on the kernel, in `N` variables
+  refine (rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff hq ht T T).1 ?_ f g
   let j : stableSymmetricSubmodule F n →ₗ[F] MvPolynomial (Fin N) F :=
     (symmetricHomogeneousSubmodule (Fin N) F n).subtype ∘ₗ stableSymmetricProj F n N
   have hj : Function.Injective j := Subtype.val_injective.comp (stableSymmetricProj_injective hn)
-  obtain ⟨l, hl⟩ := LinearMap.exists_leftInverse_of_injective
-    (V := stableSymmetricSubmodule F n) j (LinearMap.ker_eq_bot_of_injective hj)
-  replace hl (x) : l (j x) = x := DFunLike.congr_fun hl x
-  -- the scalar product in degree `n`
-  let B : LinearMap.BilinForm F (stableSymmetricSubmodule F n) :=
-    (macdonaldHallInner F q t).compl₁₂
-      (DirectSum.lof F ℕ (fun k ↦ stableSymmetricSubmodule F k) n)
-      (DirectSum.lof F ℕ (fun k ↦ stableSymmetricSubmodule F k) n)
-  have hB (x y) : macdonaldHallInner F q t (DirectSum.of _ n x) (DirectSum.of _ n y) = B x y := by
-    simp [B, DirectSum.lof_eq_of]
-  -- the symmetric functions `D_N^r p_μ`
-  choose P hP using fun μ : n.Partition ↦
-    exists_algebraMap_stableSymmetricProj_eq_difference (N := N) q t r (stablePsumPart F μ)
-  have key := congrArg
-    ((TensorProduct.lid F F).toLinearMap ∘ₗ TensorProduct.map (B f ∘ₗ l) (B g ∘ₗ l)) <|
-    sum_smul_tmul_comm_of_algebraMap_eq_difference hq r (n := n)
-      (g := fun μ ↦ j (P μ)) (by simpa [j] using hP)
   have hp (μ : n.Partition) : psumPart (Fin N) F μ = j (stablePsumPart F μ) := by simp [j]
-  simp only [map_sum, map_smul, LinearMap.comp_apply, TensorProduct.map_tmul, hp, hl,
-    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, smul_eq_mul] at key
-  have hsymm (x y) : B x y = B y x := by
-    rw [← hB, ← hB]; exact (isSymm_macdonaldHallInner q t).eq _ _
-  rw [hB, hB, eq_sum_smul_of_algebraMap_eq_difference hn hq ht hP hf,
-    eq_sum_smul_of_algebraMap_eq_difference hn hq ht hP hg, map_sum, map_sum, LinearMap.sum_apply]
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hB, hsymm (P _) g]
-  simp only [mul_assoc] at key ⊢
-  exact key.symm.trans (sum_congr rfl fun μ _ ↦ by ring)
+  have key := sum_smul_tmul_comm_of_algebraMap_eq_difference hq r
+    (g := fun μ : n.Partition ↦ j (T (stablePsumPart F μ))) fun μ ↦ by rw [hp]; exact hT _
+  refine TensorProduct.map_injective_of_flat_flat j j hj hj ?_
+  simpa [macdonaldCauchy_def, weightedCauchy_def, hp] using key
 
 /-- **Eigenfunctions of a difference operator with different eigenvalues are orthogonal** for the
 `(q, t)`-scalar product: here `f` and `g` are symmetric functions of degree `n` whose polynomials in
