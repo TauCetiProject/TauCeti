@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.LinearAlgebra.Matrix.SecularEquation
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -314,9 +315,8 @@ theorem sq_mul_norm_star_dotProduct_sq_mul_sum_le_one (c : ℝ) {u x : n → �
   set U := (hA.eigenvectorUnitary : Matrix n n 𝕜)
   -- In the eigenbasis of `A`, the eigenvector equation reads `(μ - λ j) x̂ j = c (uᴴ x) (Uᴴ u) j`.
   have hUA : Uᴴ * A = diagonal (RCLike.ofReal ∘ hA.eigenvalues) * Uᴴ := by
-    conv_lhs => rw [hA.spectral_theorem, conjStarAlgAut_apply]
-    rw [← star_eq_conjTranspose, ← mul_assoc, ← mul_assoc,
-      star_mul_self_of_mem hA.eigenvectorUnitary.property, one_mul]
+    rw [← hA.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary, mul_assoc _ U,
+      ← star_eq_conjTranspose, mul_star_self_of_mem hA.eigenvectorUnitary.property, mul_one]
   have hcoord (j : n) : ((μ : 𝕜) - hA.eigenvalues j) * (Uᴴ *ᵥ x) j =
       (c : 𝕜) * (star u ⬝ᵥ x) * (Uᴴ *ᵥ u) j := by
     have hAx : Uᴴ *ᵥ (A *ᵥ x) = diagonal (RCLike.ofReal ∘ hA.eigenvalues) *ᵥ (Uᴴ *ᵥ x) := by
