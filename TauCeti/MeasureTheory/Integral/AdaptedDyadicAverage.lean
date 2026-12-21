@@ -146,19 +146,18 @@ theorem dyadicDifference_smul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] 
   rw [dyadicDifference_def, dyadicDifference_def, dyadicExpectation_smul, dyadicExpectation_smul,
     smul_sub]
 
-/-- `dyadicExpectation k f` is Borel measurable, as it is constant on each measurable dyadic
-cube. -/
+/-- `dyadicExpectation k f` is measurable, as it is constant on each measurable dyadic cube. -/
 @[fun_prop]
-theorem measurable_dyadicExpectation [MeasurableSpace E] [BorelSpace E]
+theorem measurable_dyadicExpectation [MeasurableSpace E]
     (k : ℤ) (f : (ι → ℝ) → E) : Measurable (dyadicExpectation k f) := by
   refine (measurable_of_countable fun m : ι → ℤ ↦ ⨍ y in dyadicCube k m, f y ∂volume).comp ?_
   refine measurable_to_countable' fun m ↦ ?_
   rw [show dyadicIndex k ⁻¹' {m} = dyadicCube k m from Set.ext fun _ ↦ mem_dyadicCube.symm]
   exact measurableSet_dyadicCube k m
 
-/-- `dyadicDifference k f` is Borel measurable. -/
+/-- `dyadicDifference k f` is measurable. -/
 @[fun_prop]
-theorem measurable_dyadicDifference [MeasurableSpace E] [BorelSpace E] [MeasurableSub₂ E]
+theorem measurable_dyadicDifference [MeasurableSpace E] [MeasurableSub₂ E]
     (k : ℤ) (f : (ι → ℝ) → E) : Measurable (dyadicDifference k f) :=
   (measurable_dyadicExpectation k f).sub (measurable_dyadicExpectation (k + 1) f)
 
