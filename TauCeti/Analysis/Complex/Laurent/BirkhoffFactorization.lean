@@ -28,7 +28,7 @@ import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.MapCLM
 
 /-!
 # Weak left factorization of holomorphic matrices on an annulus
@@ -276,7 +276,7 @@ private def weightedVecMulCLM (ρ' : ℝ) (hρ' : 1 ≤ ρ')
     SeqSpace ι →L[ℂ] SeqSpace ι :=
   LinearMap.mkContinuous
     { toFun := fun x ↦ ⟨weightedVecMulFun ρ' A x,
-        memℓp_one_iff_summable_norm.mpr (tsum_norm_weightedVecMulFun_le hρ' hA x).1⟩
+        TauCeti.memℓp_one_iff_summable_norm.mpr (tsum_norm_weightedVecMulFun_le hρ' hA x).1⟩
       map_add' := fun x y ↦ lp.ext (funext (weightedVecMulFun_add hρ' A hA x y))
       map_smul' := fun c x ↦ lp.ext (funext (weightedVecMulFun_smul hρ' A hA c x)) }
     ((Fintype.card ι : ℝ) * ∑' r : ℤ, ‖A r‖ * ρ' ^ |r|)
@@ -347,18 +347,15 @@ private theorem evalAnnulus_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 < ρ')
     rw [hcoord, ← hsm_mul.tsum_eq,
       ← (Summable.tsum_finsetSum fun i _ ↦ (hsp i).1.mul_sub_of_summable_norm (hsp i).2 m)]
     refine tsum_congr fun k ↦ ?_
-    rw [vecMul_apply, dotProduct]
-    simp only [Matrix.col, Matrix.transpose_apply]
-    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [vecMul_apply_eq_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by
       rw [show z ^ m = z ^ k * z ^ (m - k) by rw [← zpow_add₀ hz0]; congr 1; ring]; ring
   rw [evalAnnulus_coord hρ' _ hz j]; simp_rw [unweight_weightedVecMulCLM hρ'.le hA, hinner]
   rw [Summable.tsum_finsetSum fun i _ ↦
-    (DiscreteConvolution.hasSum_tsum_mul_sub (hsp i).1 (hsp i).2).summable, vecMul_apply]
+    (DiscreteConvolution.hasSum_tsum_mul_sub (hsp i).1 (hsp i).2).summable, vecMul_apply_eq_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have ha_i : fA z i j = ∑' r : ℤ, z ^ r * A r i j := by
     simpa only [sub_zero, Matrix.smul_apply, smul_eq_mul] using
       (Matrix.hasSum_iff.mp (hfA.hasSum hz) i j).tsum_eq.symm
-  simp only [Matrix.col, Matrix.transpose_apply]
   rw [evalAnnulus_coord hρ' x hz i, ha_i]
   exact (DiscreteConvolution.hasSum_tsum_mul_sub (hsp i).1 (hsp i).2).tsum_eq
 
@@ -419,7 +416,7 @@ private theorem isCompactOperator_trunc_hankel {ρ' : ℝ} (hρ' : 1 ≤ ρ')
       · refine smul_eq_zero_of_right _ ((tsum_congr fun k ↦ ?_).trans tsum_zero)
         split_ifs <;> first | exact vecMul_zero _ | rfl | omega
       · rfl
-    let e : ℕ ↪ ℤ := ⟨Int.ofNat, Int.ofNat_injective⟩
+    let e : ℕ ↪ ℤ := Nat.castEmbedding
     have hz (m : ℤ) (hm : m ∉ (Finset.range L).map e) :
         lp.single (E := fun _ : ℤ ↦ ι → ℂ) 1 m (Ktr x m) = 0 := by
       rw [hsupp m ?_, lp.single_zero]
@@ -435,8 +432,7 @@ private theorem isCompactOperator_trunc_hankel {ρ' : ℝ} (hρ' : 1 ≤ ρ')
       calc
         _ = lp.lsingle (𝕜 := ℂ) 1 (n : ℤ) (∑ i : ι, (Ktr x n i) • Pi.single i 1) := by
           simp only [← Pi.single_smul, smul_eq_mul, mul_one, Finset.univ_sum_single,
-            lp.lsingle_apply]
-          rfl
+            lp.lsingle_apply, e, Nat.castEmbedding_apply]
         _ = _ := by simp only [map_sum, map_smul, lp.lsingle_apply]
     rw [ContinuousLinearMap.coe_coe, hsum_eq]
     exact Submodule.sum_mem _ fun n hn ↦ Submodule.sum_mem _ fun i _ ↦
@@ -738,17 +734,20 @@ private theorem exists_annulus_birkhoffFactorization_normed [DecidableEq ι]
     ((ENNReal.ofReal_lt_ofReal_iff hρ'_pos).2 ((inv_lt_one_of_one_lt₀ hρ').trans hρ'))
   have hLN' := hLN.mono (inv_anti₀ hρ'_pos hρ'ρ.le) (ENNReal.ofReal_le_ofReal hρ'ρ.le)
     ((ENNReal.ofReal_lt_ofReal_iff hρ'_pos).2 ((inv_lt_one_of_one_lt₀ hρ').trans hρ'))
-  have haM := hLM.summable_norm_mul_zpow_abs hρ'.le hρ'ρ
+  have hr := inv_strictAnti₀ hρ'_pos hρ'ρ
+  have hR := (ENNReal.ofReal_lt_ofReal_iff hρ_pos).2 hρ'ρ
+  have haM := hLM.summable_norm_mul_zpow_abs hρ'.le hr hR
+  have haN := hLN.summable_norm_mul_zpow_abs hρ'.le hr hR
   have hfin_cod := finiteDimensional_quotient_range_birkhoffOp hρ' haM
-    (hLN.summable_norm_mul_zpow_abs hρ'.le hρ'ρ) hLM' hLN' (fun z hz ↦ hNM z (hsub hz))
+    haN hLM' hLN' (fun z hz ↦ hNM z (hsub hz))
   choose g₀ hInf mi hg₀ hhInf hg₀_diag hg₀_ne heq using fun i ↦
     exists_row_factorization hρ' haM hLM' hfin_cod i
   refine ⟨fun z ↦ Matrix.of fun i j ↦ g₀ i z j, fun w ↦ Matrix.of fun i j ↦ hInf i w j, mi,
     fun i j ↦ (differentiableOn_pi.1 (hg₀ i)) j, fun i j ↦ (differentiableOn_pi.1 (hhInf i)) j,
     ?_, fun z hz ↦ Matrix.ext fun i j ↦ by
       dsimp only; rw [Matrix.mul_apply, Matrix.of_apply]
-      have hi := congrFun (heq i z hz) j; rw [vecMul_apply] at hi
-      simp only [dotProduct, Matrix.col, Matrix.transpose_apply, Pi.smul_apply, smul_eq_mul] at hi
+      have hi := congrFun (heq i z hz) j
+      simp only [vecMul_apply_eq_sum, Pi.smul_apply, smul_eq_mul] at hi
       simpa only [diagonal_mul, Matrix.of_apply, mul_assoc] using hi⟩
   dsimp only
   rw [show (Matrix.of fun i j ↦ g₀ i 0 j) = diagonal fun i ↦ g₀ i 0 i from Matrix.ext fun i j ↦ by

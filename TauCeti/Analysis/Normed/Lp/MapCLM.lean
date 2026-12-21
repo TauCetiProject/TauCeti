@@ -37,6 +37,9 @@ On Hilbert spaces and `p = 2` the direct sum is moreover compatible with adjoint
 let representations of an algebra on the summands be assembled into one on the direct sum; the
 adjoint law is in `TauCeti.Analysis.InnerProductSpace.HilbertSum`.
 
+Retaining the coordinates satisfying a predicate gives a projection of norm at most one
+(`lp.filterCLM`, `lp.filterCLM_apply`, `lp.norm_filterCLM_le`).
+
 ## Main results
 
 * `lp.eq_mapCLM_iff`: the coordinatewise characterization of the direct sum.
@@ -182,6 +185,70 @@ theorem norm_mapCLM (T : ∀ i, E i →L[𝕜] F i) {K : ℝ} (hK : 0 ≤ K) (hT
   rw [mapCLM_congr rfl hK hTK (Real.iSup_nonneg fun i ↦ norm_nonneg (T i))
     fun i ↦ le_ciSup hbdd i]
   exact norm_mapCLM_le _ _ _ _
+
+section FilterCoordinates
+
+variable {α 𝕜 : Type*} {F : α → Type*} [NontriviallyNormedField 𝕜]
+  [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)]
+  {q : ℝ≥0∞} [Fact (1 ≤ q)] (s : α → Prop) [DecidablePred s]
+
+/-- Retain precisely the coordinates satisfying `s`. -/
+noncomputable def filterCLM : lp F q →L[𝕜] lp F q :=
+  lp.mapCLM q (fun k ↦ if s k then ContinuousLinearMap.id 𝕜 (F k) else 0)
+    zero_le_one fun k ↦ by
+      split
+      · exact ContinuousLinearMap.norm_id_le
+      · simp
+
+/-- A filter is the identity on the selected coordinates and zero elsewhere. -/
+@[simp] theorem filterCLM_apply (x : lp F q) (i : α) :
+    filterCLM (𝕜 := 𝕜) s x i = if s i then x i else 0 := by
+  simp only [filterCLM, lp.coe_mapCLM_apply]
+  split <;> simp
+
+/-- Filtering coordinates has operator norm at most one. -/
+theorem norm_filterCLM_le : ‖(filterCLM s : lp F q →L[𝕜] lp F q)‖ ≤ 1 :=
+  lp.norm_mapCLM_le _ _ _ _
+
+/-- The composite of two filters keeps the coordinates satisfying both predicates. -/
+@[simp] theorem filterCLM_comp_filterCLM (t : α → Prop) [DecidablePred t] :
+    (filterCLM (𝕜 := 𝕜) (F := F) (q := q) s).comp (filterCLM t) =
+      filterCLM (fun i ↦ s i ∧ t i) := by
+  unfold filterCLM
+  rw [← mapCLM_comp _ _ _ _ _ _ zero_le_one]
+  · apply mapCLM_congr
+    funext i
+    by_cases hs : s i <;> by_cases ht : t i <;> simp [hs, ht]
+  · intro i
+    by_cases hs : s i <;> by_cases ht : t i <;>
+      simp [hs, ht, ContinuousLinearMap.norm_id_le]
+
+/-- Keeping the same coordinates twice has the same effect as doing so once. -/
+theorem filterCLM_idem :
+    (filterCLM (𝕜 := 𝕜) (F := F) (q := q) s).comp (filterCLM s) = filterCLM s := by
+  simp
+
+/-- Composition of filters for disjoint predicates vanishes. -/
+theorem filterCLM_comp_eq_zero (t : α → Prop) [DecidablePred t] (hst : ∀ i, s i → ¬ t i) :
+    (filterCLM (𝕜 := 𝕜) (F := F) (q := q) s).comp (filterCLM t) = 0 := by
+  rw [filterCLM_comp_filterCLM]
+  refine ContinuousLinearMap.ext fun x ↦ lp.ext (funext fun i ↦ ?_)
+  simp [show ¬ (s i ∧ t i) from fun h ↦ hst i h.1 h.2]
+
+/-- A filter and its complement sum to the identity. -/
+theorem filterCLM_add_filterCLM_not :
+    filterCLM (𝕜 := 𝕜) (F := F) (q := q) s + filterCLM (fun i ↦ ¬ s i) = 1 := by
+  unfold filterCLM
+  rw [← mapCLM_add _ _ _ _ _ _ zero_le_one]
+  · change _ = ContinuousLinearMap.id 𝕜 (lp F q)
+    rw [← mapCLM_id (K := 1) zero_le_one (fun _ ↦ ContinuousLinearMap.norm_id_le)]
+    apply mapCLM_congr
+    funext i
+    by_cases hi : s i <;> simp [hi]
+  · intro i
+    by_cases hi : s i <;> simp [hi, ContinuousLinearMap.norm_id_le]
+
+end FilterCoordinates
 
 section Ampliation
 

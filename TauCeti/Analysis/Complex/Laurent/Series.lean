@@ -424,19 +424,15 @@ theorem summable_norm_mul_zpow {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ :
     (by simpa only [zpow_natCast] using h.summable_norm_mul_pow hrρ hρR)
     (h.summable_norm_mul_zpow_neg_add_one hrρ hρR)
 
-/-- On a symmetric annulus, both tails are absolutely summable with the same exponential
-weight for every intermediate radius at least one. -/
-theorem summable_norm_mul_zpow_abs {f : ℂ → E} {a : ℤ → E} {c : ℂ} {ρ ρ' : ℝ}
-    (h : HasLaurentSeriesOnAnnulus f a c ρ⁻¹ (ENNReal.ofReal ρ))
-    (hρ' : 1 ≤ ρ') (hρ'ρ : ρ' < ρ) :
+/-- If the circles of radii `ρ'` and `ρ'⁻¹` lie inside the annulus and `ρ' ≥ 1`, both tails
+are absolutely summable with exponential weight `ρ' ^ |n|`. -/
+theorem summable_norm_mul_zpow_abs {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ' : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (hρ' : 1 ≤ ρ')
+    (hr : r < ρ'⁻¹) (hR : ENNReal.ofReal ρ' < R) :
     Summable fun n : ℤ ↦ ‖a n‖ * ρ' ^ |n| := by
-  have hp := zero_lt_one.trans_le hρ'
-  have hlt := hρ'.trans_lt hρ'ρ
-  have hR {x : ℝ} : ENNReal.ofReal x < ENNReal.ofReal ρ ↔ x < ρ :=
-    ENNReal.ofReal_lt_ofReal_iff (hp.trans hρ'ρ)
-  have hpos := h.summable_norm_mul_pow ((inv_lt_one_of_one_lt₀ hlt).trans_le hρ') (hR.mpr hρ'ρ)
-  have hneg := h.summable_norm_mul_zpow_neg_add_one (inv_strictAnti₀ hp hρ'ρ)
-    (hR.mpr ((inv_le_one_of_one_le₀ hρ').trans_lt hlt))
+  have hle : ρ'⁻¹ ≤ ρ' := (inv_le_one_of_one_le₀ hρ').trans hρ'
+  have hpos := h.summable_norm_mul_pow (hr.trans_le hle) hR
+  have hneg := h.summable_norm_mul_zpow_neg_add_one hr ((ENNReal.ofReal_le_ofReal hle).trans_lt hR)
   exact Summable.of_nat_of_neg_add_one
     (hpos.congr fun n ↦ by simp [abs_of_nonneg (Int.natCast_nonneg n)])
     (hneg.congr fun n ↦ by
