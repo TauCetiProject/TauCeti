@@ -167,6 +167,11 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
   rw [specHomRingHom_def, Scheme.Hom.comp_appTop, ← Category.assoc, specHomRingHom_def,
     CommRingCat.hom_comp]
 
+@[simp] theorem toSpecΓ_specHomRingHom (P : Scheme.{u}) :
+    P.toSpecΓ.specHomRingHom = RingHom.id Γ(P, ⊤) := by
+  rw [specHomRingHom_def, Scheme.toSpecΓ_appTop, CategoryTheory.Iso.inv_hom_id]
+  rfl
+
 /-- Pulling back along a composite with `Spec.map` precomposes with the given ring map. -/
 -- Use the coordinate ring map before expanding arbitrary compositions.
 @[simp↓] theorem comp_SpecMap_specHomRingHom {A B : Type u} [CommRing A] [CommRing B]

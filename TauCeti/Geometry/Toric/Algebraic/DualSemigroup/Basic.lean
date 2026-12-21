@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
-import TauCeti.LinearAlgebra.Reflection
+public import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # Dual semigroups of toric cones
@@ -308,6 +308,10 @@ noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
 @[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
     (rayProjection hi σ he a).val =
       (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a.val := (rfl)
+@[simp↓] theorem rayProjection_val_apply (σ : PointedCone ℝ V) (he : e v = 1)
+    (a : dualSemigroup hi σ) : (rayProjection hi σ he a).val v = 0 := by
+  simp [Module.preReflection_apply, he]
+
 
 /-- Projection kills every character proportional to the chosen splitting character. -/
 theorem rayProjection_eq_zero_of_zsmul (σ : PointedCone ℝ V) (he : e v = 1)
