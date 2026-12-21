@@ -128,8 +128,9 @@ def compIso {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : FiniteLo
         (Scheme.Opens.ι (I₁ * I₂.comap σ₁).support.compl)).obj
           ((FiniteLocallyFreeSheaf.pullback (σ₁ ≫ σ₂)).obj E) :=
   let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
-  let r₂ := σ₁.compRes I₁ I₂
-  let sq₂ := σ₁.compRes_commSq I₁ I₂
+  let r₂ := σ₁.resLE I₂.support.compl _ (compl_support_mul_comap_le_preimage_right σ₁ I₁ I₂)
+  let sq₂ : CommSq r₂ (Scheme.Opens.ι _) (Scheme.Opens.ι _) σ₁ :=
+    ⟨σ₁.resLE_comp_ι _⟩
   enlargeIso σ₁ h₁ (mk E e₁) ≪≫
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).symm.app E ≪≫
     (FiniteLocallyFreeSheaf.pullback r₂).mapIso e₂ ≪≫
@@ -148,8 +149,9 @@ lemma compIso_hom {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : Fi
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj
         ((FiniteLocallyFreeSheaf.pullback σ₂).obj E)) :
     let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
-    let r₂ := σ₁.compRes I₁ I₂
-    let sq₂ := σ₁.compRes_commSq I₁ I₂
+    let r₂ := σ₁.resLE I₂.support.compl _ (compl_support_mul_comap_le_preimage_right σ₁ I₁ I₂)
+    let sq₂ : CommSq r₂ (Scheme.Opens.ι _) (Scheme.Opens.ι _) σ₁ :=
+      ⟨σ₁.resLE_comp_ι _⟩
     (compIso e₁ e₂).hom =
       (enlargeIso σ₁ h₁ (mk E e₁)).hom ≫
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).inv.app E ≫
@@ -191,8 +193,9 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
         (compIso e₁F e₂F).hom := by
   let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
   let U := (I₁ * I₂.comap σ₁).support.compl
-  let r₂ := σ₁.compRes I₁ I₂
-  let sq₂ := σ₁.compRes_commSq I₁ I₂
+  let r₂ := σ₁.resLE I₂.support.compl _ (compl_support_mul_comap_le_preimage_right σ₁ I₁ I₂)
+  let sq₂ : CommSq r₂ (Scheme.Opens.ι _) (Scheme.Opens.ι _) σ₁ :=
+    ⟨σ₁.resLE_comp_ι _⟩
   let c := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂
   let d := FiniteLocallyFreeSheaf.pullbackComp σ₁ σ₂
   have hstep₁ := (enlarge_comm_iff σ₁ h₁ (E := mk E e₁E) (F := mk F e₁F) f).mpr
@@ -227,8 +230,8 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
 private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
     (J : X.IdealSheafData) (E : RelativeDifferenceConnection σ I) :
     let U := (I * J.comap σ).support.compl
-    let r₂ := σ.compRes I J
-    let sq₂ := σ.compRes_commSq I J
+    let r₂ := σ.resLE J.support.compl U (compl_support_mul_comap_le_preimage_right σ I J)
+    let sq₂ : CommSq r₂ (Scheme.Opens.ι U) (Scheme.Opens.ι _) σ := ⟨σ.resLE_comp_ι _⟩
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).inv.app E.sheaf ≫
       (FiniteLocallyFreeSheaf.pullback r₂).map (idIso J E.sheaf).hom ≫
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).hom.app
@@ -239,7 +242,8 @@ private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
         ((eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
             (Category.comp_id σ))).hom.app E.sheaf) = 𝟙 _ := by
   let U := (I * J.comap σ).support.compl
-  let sq₂ := σ.compRes_commSq I J
+  let r₂ := σ.resLE J.support.compl U (compl_support_mul_comap_le_preimage_right σ I J)
+  let sq₂ : CommSq r₂ (Scheme.Opens.ι U) (Scheme.Opens.ι _) σ := ⟨σ.resLE_comp_ι _⟩
   have h := NatIso.naturality_1 (pullbackCompIsoOfCommSq sq₂)
     ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)
   simp only [Functor.comp_map, Functor.id_obj] at h
