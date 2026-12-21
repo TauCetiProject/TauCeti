@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Propagator
 public import TauCeti.Analysis.ODE.Propagator
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Row-vector evolution as an operator propagator
@@ -39,12 +40,9 @@ theorem vecMul_propagator_eq_propagator_apply {S : Type*} [Fintype S] [Decidable
   have hL (M : Matrix S S ℝ) (x : S → ℝ) : L M x = x ᵥ* M := by
     simp only [L, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LinearMap.flip_apply, vecMulBilin_apply]
-  -- Extend by endpoint values to use the two-sided derivative at both endpoints.
-  let R := IccExtend (inf_le_sup : s ⊓ t ≤ s ⊔ t) ((Icc (s ⊓ t) (s ⊔ t)).domRestrict Q)
-  have hR : Continuous R := hQ.domRestrict.Icc_extend'
-  have he : EqOn Q R (uIcc s t) := fun r hr ↦ by
-    unfold R
-    rw [IccExtend_of_mem (inf_le_sup : s ⊓ t ≤ s ⊔ t) _ hr, domRestrict_apply]
+  -- Extend continuously to use the two-sided derivative at both endpoints.
+  obtain ⟨R, hR, he'⟩ := hQ.exists_continuous_eqOn_Icc
+  have he : EqOn Q R (uIcc s t) := he'.symm
   have hA : (fun r ↦ (Q r).vecMulLinear.toContinuousLinearMap) = L ∘ Q := by
     funext r
     ext1 x
