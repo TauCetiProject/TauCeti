@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # Maps between double-coset quotients
@@ -176,14 +176,8 @@ variable (H : Subgroup G) {K : Subgroup G} {f : G →* D}
 /-- Equality of double cosets modulo a kernel is detected by the image of the left subgroup. -/
 theorem mk_eq_mk_iff_mul_inv_mem_map (hk : f.ker = K) {a b : G} :
     mk H K a = mk H K b ↔ f b * (f a)⁻¹ ∈ H.map f := by
-  rw [eq, Subgroup.mem_map]
-  constructor
-  · rintro ⟨h, hh, k, hk', rfl⟩
-    rw [← hk, MonoidHom.mem_ker] at hk'
-    exact ⟨h, hh, by simp [hk']⟩
-  · rintro ⟨h, hh, he⟩
-    have hb : f b = f (h * a) := by rw [map_mul, eq_mul_inv_iff_mul_eq.mp he]
-    exact ⟨h, hh, (h * a)⁻¹ * b, hk ▸ (f.eq_iff.mp hb), (mul_inv_cancel_left _ _).symm⟩
+  rw [← exists_inv_mul_mul_mem_iff, ← hk, Subgroup.mem_map]
+  simp only [mul_assoc, ← f.eq_iff, map_mul, eq_mul_inv_iff_mul_eq]
 
 variable (hf : Function.Surjective f) (hk : f.ker = K)
 
