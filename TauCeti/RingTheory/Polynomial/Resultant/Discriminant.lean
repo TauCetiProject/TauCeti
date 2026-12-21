@@ -799,7 +799,6 @@ namespace Monic
 /-- For a monic polynomial over a ring embedding into a field `K` (in particular, a domain into
 its fraction field), the discriminant is nonzero exactly when the polynomial becomes separable
 over `K`. -/
-@[simp]
 theorem discr_ne_zero_iff_separable_map (K : Type*) [Field K]
     [Algebra R K] [FaithfulSMul R K] {f : R[X]} (hf : f.Monic) :
     f.discr ≠ 0 ↔ (f.map (algebraMap R K)).Separable := by
