@@ -87,7 +87,7 @@ theorem inner_add_inner_le_norm_apply_add_I_smul_apply {u v : V} (hu : ‖u‖ �
 
 /-- **The pointwise lower bound.** With `u = G / ‖G‖`, the element `ev G + i ev H` of
 `(V →L[ℝ] ℂ) →L[ℝ] ℂ` has norm at least `‖G‖ + ‖H‖ - |⟪u, H⟫|`. -/
-theorem norm_add_norm_le_norm_apply_add_I_smul_apply (G H : V) :
+theorem norm_add_norm_le_norm_apply_add_I_smul_apply_add_abs_inner (G H : V) :
     ‖G‖ + ‖H‖ ≤ ‖ContinuousLinearMap.apply ℝ ℂ G + Complex.I • ContinuousLinearMap.apply ℝ ℂ H‖ +
       |⟪‖G‖⁻¹ • G, H⟫_ℝ| := by
   set u := ‖G‖⁻¹ • G

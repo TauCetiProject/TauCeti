@@ -35,8 +35,9 @@ numbers. Comparing the two growth rates gives the ratio `2 / √2 = √2` in the
 The two deterministic estimates on the test family come from
 `TauCeti.Analysis.InnerProductSpace.Evaluation`: `TauCeti.sum_ofReal_smul_apply_single` identifies
 its real combinations with evaluations, whose norm `ContinuousLinearMap.opNorm_apply_apply_le`
-bounds by `‖g‖₂`, and `TauCeti.norm_add_norm_le_norm_apply_add_I_smul_apply` gives the lower
-bound for circular combinations. The bound on the mean of `|⟪u, h⟫|` is
+bounds by `‖g‖₂`, and
+`TauCeti.norm_add_norm_le_norm_apply_add_I_smul_apply_add_abs_inner` gives the lower bound for
+circular combinations. The bound on the mean of `|⟪u, h⟫|` is
 `TauCeti.Probability.lintegral_enorm_inner_inv_norm_smul_prod_pi_gaussianReal_le_one`.
 
 ## Main results
@@ -160,7 +161,7 @@ private theorem two_mul_eLpNorm_norm_le_of_forall_lawNorm_le (hp : 1 ≤ p) (C :
     rw [hsum, hsum, ULift.norm_def]
     simp only [ULift.add_down, ULift.smul_down]
     rw [sum_ofReal_smul_apply_single, sum_ofReal_smul_apply_single]
-    exact norm_add_norm_le_norm_apply_add_I_smul_apply _ _
+    exact norm_add_norm_le_norm_apply_add_I_smul_apply_add_abs_inner _ _
   calc
     _ ≤ ENNReal.ofReal √2 * properComplexGaussianScalar.lawNorm p x + 1 :=
       two_mul_eLpNorm_norm_le x hC hp
