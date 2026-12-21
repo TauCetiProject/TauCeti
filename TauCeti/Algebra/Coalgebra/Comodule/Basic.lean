@@ -463,20 +463,18 @@ theorem rTensor_coact_assoc (x : V ⊗[R] W) :
           (TensorProduct.assoc R V D W (t ⊗ₜ[R] w)) =
           TensorProduct.assoc R (V ⊗[R] D) D W
             ((coact (R := R) (C := D) (M := V)).rTensor D t ⊗ₜ[R] w) := by
-      induction t using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [add_tmul, map_add, hx, hy]
-      | tmul x d => simp
+      simpa only [LinearMap.rTensor_def, TensorProduct.map_id, TensorProduct.map_tmul,
+        LinearMap.id_apply] using TensorProduct.map_map_assoc
+          (coact (R := R) (C := D) (M := V)) (LinearMap.id : D →ₗ[R] D)
+          (LinearMap.id : W →ₗ[R] W) (t ⊗ₜ[R] w)
+    -- Naturality moves the coaction through the associator. Apply coassociativity on V.
     rw [LinearMap.rTensor_tmul, move, ← coassoc_symm_apply]
-    generalize coact (R := R) (C := D) (M := V) v = t
-    induction t using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
-    | tmul x d =>
-      simp only [LinearMap.lTensor_tmul, TensorProduct.assoc_tmul, LinearMap.coe_comp,
-        LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearMap.rTensor_tmul]
-      generalize Coalgebra.comul (R := R) d = y
-      induction y using TensorProduct.inductionOn with
-      | add b c hb hc => simp only [map_add, add_tmul, tmul_add, hb, hc]
-      | tmul b c => simp
+    -- The pentagon identity reassociates the result with W on the right.
+    rw [TensorProduct.assoc_tensor, LinearMap.lTensor_comp_apply]
+    simp only [LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
+      LinearEquiv.apply_symm_apply, LinearMap.lTensor_def, LinearMap.rTensor_def,
+      TensorProduct.map_map_assoc, TensorProduct.map_tmul, LinearMap.id_apply]
+    rfl
 
 end
 
