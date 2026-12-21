@@ -40,8 +40,8 @@ when there is no local datum, for instance when `A` does not lie above `ℓ`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A`: an embedding of `Ω` in `ℚ_ℓᵃˡᵍ` inducing `A`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal K L`: the map `j : D_A →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`.
 * `TauCeti.GaloisRep.decompRep K ρ A`: the restriction of `ρ` to `D_A`.
-* `TauCeti.GaloisRep.PadicPlaceEmbedding.comap`: the local datum `e ∘ c` at `c⁻¹(A)`, for an
-  automorphism `c` of `Ω`.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.comap`: the local datum `e ∘ f` at `f⁻¹(A)`, for a ring
+  homomorphism `f : Ω' →+* Ω` of fields.
 * `TauCeti.GaloisRep.JumpsRelAt`, `TauCeti.GaloisRep.HasJumpsAt`, `TauCeti.GaloisRep.OccursIn`.
 
 ## Main results
@@ -122,15 +122,16 @@ theorem complexEmbedding_apply (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃+* P
     L.complexEmbedding K ι g x = ι.symm (g.symm (L.e (algebraMap K Ω x))) :=
   (rfl)
 
-/-- The local datum `e ∘ c` at the place `c⁻¹(A)`, for a local datum `e` at `A` and an
-automorphism `c` of `Ω`. -/
-noncomputable def comap (L : PadicPlaceEmbedding ℓ A) (c : Ω ≃+* Ω) :
-    PadicPlaceEmbedding ℓ (A.comap (c : Ω →+* Ω)) where
-  e := L.e.comp c
+/-- The local datum `e ∘ f` at the place `f⁻¹(A)`, for a local datum `e` at `A` and a ring
+homomorphism `f : Ω' →+* Ω` of fields. -/
+noncomputable def comap (L : PadicPlaceEmbedding ℓ A) {Ω' : Type*} [Field Ω'] (f : Ω' →+* Ω) :
+    PadicPlaceEmbedding ℓ (A.comap f) where
+  e := L.e.comp f
   comap_eq := by rw [← ValuationSubring.comap_comap, L.comap_eq]
 
 @[simp]
-theorem comap_e (L : PadicPlaceEmbedding ℓ A) (c : Ω ≃+* Ω) : (L.comap c).e = L.e.comp c :=
+theorem comap_e (L : PadicPlaceEmbedding ℓ A) {Ω' : Type*} [Field Ω'] (f : Ω' →+* Ω) :
+    (L.comap f).e = L.e.comp f :=
   (rfl)
 
 end PadicPlaceEmbedding

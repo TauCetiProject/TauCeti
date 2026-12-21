@@ -334,8 +334,7 @@ theorem hodgeTateMaps_comp (hψ : Set.range ψ ∈ comap j (𝓝 1)) (u : ℤ) :
   ext f
   simp only [mem_hodgeTateMaps, MonoidHom.coe_comp, ← comap_comap, Function.comp_apply]
   refine forall_congr' fun x ↦ ?_
-  conv_rhs => rw [← map_comap_of_mem hψ]
-  exact Iff.rfl
+  conv_rhs => rw [← map_comap_of_mem hψ, eventually_map]
 
 /-- **Hodge–Tate jumps under a change of group.** If `ψ : Γ' →* Γ` has image containing all `g`
 near `1`, then `ρ ∘ ψ`, read along `j ∘ ψ`, has the Hodge–Tate jumps of `ρ`. -/
