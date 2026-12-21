@@ -155,9 +155,10 @@ private theorem exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt {x : M}
   obtain ⟨V, hVopen, hpV, hVW, hVle, hVlt⟩ :=
     hg.exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt hD hW
   set U := e.source ∩ e ⁻¹' V
-  have hUopen : IsOpen U := by
-    simpa only [U, e, extChartAt_source, extChartAt_coe, preimage_comp] using
-      (chartAt H x).isOpen_inter_preimage (hVopen.preimage I.continuous)
+  have hUopen : IsOpen U := isOpen_extChartAt_preimage' x hVopen
+  have hcont : ContinuousOn e.symm V :=
+    (continuousOn_extChartAt_symm x).mono (hVW.trans inter_subset_left)
+  have hfe : (f ∘ e.symm) (e x) = f x := congrArg f hexx
   have himage : ∀ {P : ℝ → Prop},
       e.symm '' (V ∩ {z | P ((f ∘ e.symm) z)}) = U ∩ {y | P (f y)} := fun {P} ↦ by
     ext y
@@ -168,12 +169,10 @@ private theorem exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt {x : M}
     · simpa only [mem_ofPred_eq, Function.comp_apply, e.left_inv hys] using hyP
   refine ⟨U, hUopen, ⟨mem_extChartAt_source x, hpV⟩, fun y ⟨hys, hyV⟩ ↦ ?_, ?_, ?_⟩
   · simpa only [mem_preimage, e.left_inv hys] using (hVW hyV).2
-  · rw [← hexx, ← himage (P := (· ≤ f (e.symm (e x))))]
-    exact hVle.image' ((continuousOn_extChartAt_symm x).mono (inter_subset_left.trans
-      (hVW.trans inter_subset_left)))
-  · rw [← hexx, ← himage (P := (· < f (e.symm (e x))))]
-    exact hVlt.image' ((continuousOn_extChartAt_symm x).mono (inter_subset_left.trans
-      (hVW.trans inter_subset_left)))
+  · rw [← himage (P := (· ≤ f x))]
+    exact (hfe ▸ hVle).image' (hcont.mono inter_subset_left)
+  · rw [← himage (P := (· < f x))]
+    exact (hfe ▸ hVlt).image' (hcont.mono inter_subset_left)
 
 /-- The strict sublevel `{f < c}` of a preconnected sublevel `{f ≤ c}` at a regular value `c` is
 preconnected, provided `f` is `C¹` at each point of the level `f⁻¹(c)` and that level lies in the
