@@ -19,14 +19,16 @@ point of `C` on this ray lies in the intrinsic frontier of `C`
 (`IsCompact.exists_lineMap_mem_intrinsicFrontier`): beyond it the ray leaves `C`, so it cannot be
 an intrinsic interior point. No convexity is needed.
 
-A nonempty convex subset of `t` with finite-dimensional span whose intrinsic interior misses that
-of `t`, such as a convex piece of the intrinsic frontier of `t`, has strictly smaller dimension
-(`TauCeti.finrank_vectorSpan_lt_of_disjoint_intrinsicInterior`): equal dimensions would force
-equal affine spans, and the intrinsic interior is monotone on sets with a common affine span
-(`TauCeti.intrinsicInterior_mono_of_affineSpan_eq`). Consequently, in a family of convex
-cells with pairwise disjoint intrinsic interiors whose intrinsic frontiers are covered by a set
-`S` and the smaller cells, every point of a cell lies in `S` or in the intrinsic interior of a
-cell contained in it (`TauCeti.mem_intrinsicInterior_or_of_mem`), and the intrinsic interior of a
+In a Hausdorff real topological vector space, every nonempty convex set with finite-dimensional
+affine span has nonempty intrinsic interior (`Convex.intrinsicInterior_nonempty`). Consequently,
+a nonempty convex subset of a set `t` whose affine span is finite-dimensional, and whose intrinsic
+interior misses that of `t` (such as a convex piece of the intrinsic frontier of `t`), has
+strictly smaller dimension (`TauCeti.finrank_vectorSpan_lt_of_disjoint_intrinsicInterior`): equal
+dimensions would force equal affine spans, and the intrinsic interior is monotone on sets with a
+common affine span (`TauCeti.intrinsicInterior_mono_of_affineSpan_eq`). Consequently, in a family
+of convex cells with pairwise disjoint intrinsic interiors whose intrinsic frontiers are covered by
+a set `S` and the smaller cells, every point of a cell lies in `S` or in the intrinsic interior of
+a cell contained in it (`TauCeti.mem_intrinsicInterior_or_of_mem`), and the intrinsic interior of a
 cell avoiding `S` meets no other cell of smaller or equal dimension
 (`TauCeti.eq_or_finrank_lt_of_mem_intrinsicInterior`).
 
@@ -66,12 +68,12 @@ intrinsic interior points of its image (`AffineMap.image_intrinsicInterior_subse
 linear part maps the direction of the affine span of the set onto that of the image and a
 surjective linear map onto a finite-dimensional space is open. For a convex set with
 finite-dimensional affine span in a Hausdorff real topological vector space this is an equality:
-the intrinsic interior of an affine or
-linear image is the image of the intrinsic interior (`AffineMap.intrinsicInterior_image`,
-`LinearMap.intrinsicInterior_image`; Rockafellar, *Convex Analysis*, Theorem 6.6). Applied to
-`(a, b) ↦ a + b` and `(a, b) ↦ a - b` on a product, it gives the intrinsic interior of a sum and
-of a difference of two convex sets (`Convex.intrinsicInterior_add`, `Convex.intrinsicInterior_sub`;
-Rockafellar, Corollary 6.6.2). These describe the relative interior of the domain of an infimal
+the intrinsic interior of an affine or linear image is the image of the intrinsic interior
+(`AffineMap.intrinsicInterior_image`, `LinearMap.intrinsicInterior_image`; Rockafellar,
+*Convex Analysis*, Theorem 6.6). Applied to `(a, b) ↦ a + b` on a product, it gives the intrinsic
+interior of a sum of two convex sets (`Convex.intrinsicInterior_add`; Rockafellar, Corollary 6.6.2),
+and combining that with the image of `t` under negation gives the intrinsic interior of a difference
+(`Convex.intrinsicInterior_sub`). These describe the relative interior of the domain of an infimal
 convolution, `dom f + dom g`, or of the value function `y ↦ ⨅ x, f x + g (A x + y)`, whose domain
 `dom g - A '' dom f` is handled by combining `Convex.intrinsicInterior_sub` with
 `LinearMap.intrinsicInterior_image`.
@@ -279,30 +281,13 @@ end AffineSpan
 
 section FiniteDimensional
 
-section Closure
-
-variable {𝕜 V P : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
-  [ContinuousSMul 𝕜 V] [T2Space V]
-  [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P]
-
-/-- Taking the closure of a set with finite-dimensional affine span preserves its affine span. -/
-@[simp] theorem affineSpan_closure (s : Set P) [FiniteDimensional 𝕜 (vectorSpan 𝕜 s)] :
-    affineSpan 𝕜 (closure s) = affineSpan 𝕜 s := by
-  have hcl : IsClosed (affineSpan 𝕜 s : Set P) := (affineSpan 𝕜 s).isClosed_direction_iff.1 <| by
-    rw [direction_affineSpan]
-    exact (vectorSpan 𝕜 s).isClosed_of_finiteDimensional
-  exact (affineSpan_le.2 (closure_minimal (subset_affineSpan 𝕜 s) hcl)).antisymm
-    (affineSpan_mono 𝕜 subset_closure)
-
-end Closure
-
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [T2Space E] {s t : Set E}
 
 /-- A nonempty convex set with finite-dimensional affine span in a Hausdorff real topological
-vector space has nonempty intrinsic interior. -/
-theorem nonempty_intrinsicInterior [FiniteDimensional ℝ (vectorSpan ℝ s)]
+vector space has nonempty intrinsic interior. Generalizes Mathlib's `Set.Nonempty.intrinsicInterior`
+(which requires a finite-dimensional normed space), following its proof. -/
+theorem _root_.Convex.intrinsicInterior_nonempty [FiniteDimensional ℝ (vectorSpan ℝ s)]
     (hs : Convex ℝ s) (hsne : s.Nonempty) : (intrinsicInterior ℝ s).Nonempty := by
   obtain ⟨p, hp⟩ := hsne
   have : Nonempty s := ⟨⟨p, hp⟩⟩
@@ -313,24 +298,24 @@ theorem nonempty_intrinsicInterior [FiniteDimensional ℝ (vectorSpan ℝ s)]
   let e : (affineSpan ℝ s).direction ≃L[ℝ]
       (Fin (Module.finrank ℝ (affineSpan ℝ s).direction) → ℝ) :=
     (Module.finBasis ℝ (affineSpan ℝ s).direction).equivFun.toContinuousLinearEquiv
-  let φA : (Fin (Module.finrank ℝ (affineSpan ℝ s).direction) → ℝ) ≃ᵃ[ℝ] affineSpan ℝ s :=
-    e.symm.toLinearEquiv.toAffineEquiv.trans (AffineEquiv.vaddConst ℝ pA)
-  let φH : (Fin (Module.finrank ℝ (affineSpan ℝ s).direction) → ℝ) ≃ₜ affineSpan ℝ s :=
-    e.symm.toHomeomorph.trans (Homeomorph.vaddConst pA)
-  have hφ : (φA : _ → affineSpan ℝ s) = φH := rfl
-  let u : Set (Fin (Module.finrank ℝ (affineSpan ℝ s).direction) → ℝ) :=
-    φA ⁻¹' ((↑) ⁻¹' s)
-  have hu : Convex ℝ u :=
-    hs.affine_preimage ((affineSpan ℝ s).subtype.comp φA.toAffineMap)
-  have hspan : affineSpan ℝ u = ⊤ := by
-    rw [← AffineSubspace.comap_span φA, affineSpan_coe_preimage_eq_top, AffineSubspace.comap_top]
+  let φ : (Fin (Module.finrank ℝ (affineSpan ℝ s).direction) → ℝ) ≃ᴬ[ℝ] affineSpan ℝ s :=
+    e.symm.toContinuousAffineEquiv.trans (ContinuousAffineEquiv.vaddConst ℝ pA)
+  have hu : Convex ℝ (φ ⁻¹' ((↑) ⁻¹' s)) :=
+    hs.affine_preimage ((affineSpan ℝ s).subtype.comp φ.toAffineMap)
+  have hspan : affineSpan ℝ (φ ⁻¹' ((↑) ⁻¹' s)) = ⊤ := by
+    rw [← ContinuousAffineEquiv.coe_coe, ← AffineSubspace.comap_span,
+      affineSpan_coe_preimage_eq_top, AffineSubspace.comap_top]
   obtain ⟨x, hx⟩ := hu.interior_nonempty_iff_affineSpan_eq_top.2 hspan
-  rw [show u = φH ⁻¹' ((↑) ⁻¹' s) by rw [← hφ], ← φH.preimage_interior] at hx
-  exact ⟨φH x, φH x, hx, rfl⟩
+  have hopen : IsOpen (φ '' interior (φ ⁻¹' ((↑) ⁻¹' s))) :=
+    φ.toHomeomorph.isOpenMap _ isOpen_interior
+  exact ⟨φ x, φ x,
+    interior_maximal ((image_mono interior_subset).trans (image_preimage_subset _ _)) hopen
+      ⟨x, hx, rfl⟩,
+    rfl⟩
 
-/-- A nonempty convex subset `s` of `t` whose intrinsic interior is disjoint from that of `t`
-(for instance a nonempty convex subset of the intrinsic frontier of `t`) has strictly smaller
-dimension than `t`. -/
+/-- A nonempty convex subset `s` of a set `t` with finite-dimensional affine span whose intrinsic
+interior is disjoint from that of `t` (for instance a nonempty convex subset of the intrinsic
+frontier of `t`) has strictly smaller dimension than `t`. -/
 theorem finrank_vectorSpan_lt_of_disjoint_intrinsicInterior
     [FiniteDimensional ℝ (vectorSpan ℝ t)] (hs : Convex ℝ s) (hsne : s.Nonempty)
     (hst : s ⊆ t) (hd : Disjoint (intrinsicInterior ℝ s) (intrinsicInterior ℝ t)) :
@@ -345,7 +330,7 @@ theorem finrank_vectorSpan_lt_of_disjoint_intrinsicInterior
       exact Submodule.eq_of_le_of_finrank_eq (vectorSpan_mono ℝ hst) h
     · obtain ⟨x, hx⟩ := hsne
       exact ⟨x, subset_affineSpan ℝ s hx, subset_affineSpan ℝ t (hst hx)⟩
-  obtain ⟨x, hx⟩ := nonempty_intrinsicInterior hs hsne
+  obtain ⟨x, hx⟩ := hs.intrinsicInterior_nonempty hsne
   exact Set.disjoint_left.1 hd hx (intrinsicInterior_mono_of_affineSpan_eq hst hspan hx)
 
 section Cells
@@ -566,9 +551,7 @@ interior inside that of `s`. -/
 theorem intrinsicInterior_mono_of_inter_intrinsicInterior_nonempty {s u : Set E}
     (hs : Convex 𝕜 s) (hus : u ⊆ s) (h : (u ∩ intrinsicInterior 𝕜 s).Nonempty) :
     intrinsicInterior 𝕜 u ⊆ intrinsicInterior 𝕜 s := by
-  have : ContinuousNeg E :=
-    ⟨by simpa [neg_one_smul] using (by fun_prop : Continuous fun x : E ↦ (-1 : 𝕜) • x)⟩
-  have : IsTopologicalAddGroup E := {}
+  have : IsTopologicalAddGroup E := { toContinuousNeg := .of_continuousConstSMul 𝕜 E }
   intro y hy
   obtain ⟨z, hzu, hzs⟩ := h
   obtain ⟨w, hw, hseg⟩ :=
@@ -724,16 +707,10 @@ namespace Convex
 protected theorem intrinsicInterior {𝕜 V : Type*} [Field 𝕜] [PartialOrder 𝕜] [AddCommGroup V]
     [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul 𝕜 V]
     {s : Set V} (hs : Convex 𝕜 s) : Convex 𝕜 (intrinsicInterior 𝕜 s) := by
-  have : ContinuousNeg V :=
-    ⟨by simpa [neg_one_smul] using (by fun_prop : Continuous fun x : V ↦ (-1 : 𝕜) • x)⟩
-  have : IsTopologicalAddGroup V := {}
-  intro x hx y hy a b ha hb hab
-  rcases ha.eq_or_lt with rfl | ha'
-  · simpa [show b = 1 by simpa using hab] using hy
-  rcases hb.eq_or_lt with rfl | hb'
-  · simpa [show a = 1 by simpa using hab] using hx
-  exact hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
-    (subset_intrinsicClosure (intrinsicInterior_subset hy)) ⟨a, b, ha', hb', hab, rfl⟩
+  have : IsTopologicalAddGroup V := { toContinuousNeg := .of_continuousConstSMul 𝕜 V }
+  exact convex_iff_forall_pos.2 fun _ hx _ hy a b ha hb hab =>
+    hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
+      (subset_intrinsicClosure (intrinsicInterior_subset hy)) ⟨a, b, ha, hb, hab, rfl⟩
 
 /-- A convex set meeting a set and avoiding its intrinsic frontier meets its affine span
 only inside that set. Neither set needs to be closed. -/
@@ -741,19 +718,14 @@ theorem inter_affineSpan_subset {V : Type*} [AddCommGroup V] [Module ℝ V] [Top
     [ContinuousAdd V] [ContinuousSMul ℝ V] {S U : Set V} (hU : Convex ℝ U)
     (hUS : (U ∩ S).Nonempty) (hfr : Disjoint U (intrinsicFrontier ℝ S)) :
     U ∩ affineSpan ℝ S ⊆ S := by
+  have : IsTopologicalAddGroup V := { toContinuousNeg := .of_continuousConstSMul ℝ V }
   rintro z ⟨hzU, hzA⟩
   obtain ⟨w, hwU, hwP⟩ := hUS
   let g : unitInterval → affineSpan ℝ S := fun r =>
     ⟨AffineMap.lineMap w z (r : ℝ),
       AffineMap.lineMap_mem _ (subset_affineSpan ℝ S hwP) hzA⟩
-  have hg : Continuous g := by
-    refine Continuous.subtype_mk ?_ _
-    have hline : (fun r : unitInterval => AffineMap.lineMap w z (r : ℝ)) =
-        fun r : unitInterval => (r : ℝ) • (z - w) + w := by
-      ext r
-      exact AffineMap.lineMap_apply_module' w z (r : ℝ)
-    rw [hline]
-    fun_prop
+  have hg : Continuous g :=
+    (AffineMap.lineMap_continuous.comp continuous_subtypeVal).subtype_mk _
   let B : Set (affineSpan ℝ S) := (↑) ⁻¹' S
   have havoid : Set.range g ⊆ (frontier B)ᶜ := by
     rintro _ ⟨r, rfl⟩ hr
@@ -835,7 +807,7 @@ theorem intrinsicInterior_image (f : E →ᵃ[ℝ] F) [FiniteDimensional ℝ (ve
   -- Extend the segment from the image `f z` of an intrinsic interior point `z` of `C` a little
   -- past `y`, to some `f x`; then `y` is the image of a point of the open segment from `z` to
   -- `x`, which lies in the intrinsic interior of `C`.
-  obtain ⟨z, hz⟩ := TauCeti.nonempty_intrinsicInterior hC
+  obtain ⟨z, hz⟩ := hC.intrinsicInterior_nonempty
     (image_nonempty.1 ⟨y, intrinsicInterior_subset hy⟩)
   obtain ⟨_, ⟨x, hx, rfl⟩, hyseg⟩ :=
     TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy
@@ -896,14 +868,16 @@ spans is the set of differences of their intrinsic interiors. -/
 theorem intrinsicInterior_sub [FiniteDimensional ℝ (vectorSpan ℝ s)]
     [FiniteDimensional ℝ (vectorSpan ℝ t)] (hs : Convex ℝ s) (ht : Convex ℝ t) :
     intrinsicInterior ℝ (s - t) = intrinsicInterior ℝ s - intrinsicInterior ℝ t := by
+  let neg : E →ₗ[ℝ] E := -LinearMap.id
+  have hneg_eq (u : Set E) : neg '' u = -u := by
+    ext x
+    simp [neg, Set.mem_neg]
   have hneg : intrinsicInterior ℝ (-t) = -intrinsicInterior ℝ t := by
-    simpa [← Set.image_neg_eq_neg] using
-      (-LinearMap.id (R := ℝ) (M := E)).intrinsicInterior_image ht
-  have hspan : vectorSpan ℝ (-t) = vectorSpan ℝ t := by
-    have := AffineSubspace.map_direction (-LinearMap.id (R := ℝ) (M := E)).toAffineMap
-      (affineSpan ℝ t)
-    simpa [AffineSubspace.map_span, direction_affineSpan, ← Set.image_neg_eq_neg] using this
-  have : FiniteDimensional ℝ (vectorSpan ℝ (-t)) := hspan ▸ inferInstance
+    rw [← hneg_eq t, ← hneg_eq (intrinsicInterior ℝ t)]
+    exact neg.intrinsicInterior_image ht
+  have : FiniteDimensional ℝ (vectorSpan ℝ (-t)) := by
+    rw [← hneg_eq t, ← LinearMap.coe_toAffineMap, ← neg.toAffineMap.map_vectorSpan]
+    infer_instance
   rw [sub_eq_add_neg, sub_eq_add_neg, hs.intrinsicInterior_add ht.neg, hneg]
 
 end Convex
