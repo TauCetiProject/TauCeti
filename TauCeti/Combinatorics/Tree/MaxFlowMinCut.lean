@@ -163,19 +163,15 @@ theorem IsFlow.tsum_sq_div_le_tsum_mul_strength (hθ : T.IsFlow θ) {w : ℕ →
         have hn0 : x₀.val.length ≠ 0 := (List.length_pos_iff.2 x₀.property.2).ne'
         rw [← hθ.tsum_setOf_isVertex_length_eq_strength hn0, ← ENNReal.tsum_mul_left]
         let G := F.filter fun x ↦ x.val.length = x₀.val.length
-        let s : Finset {x : List ℕ // T.IsVertex x ∧ x.length = x₀.val.length} :=
-          G.attach.image fun x ↦ ⟨x.val.val, x.val.property.1, by
-            have hx := x.property; simp only [G, Finset.mem_filter] at hx; exact hx.2⟩
-        have hsum : ∑ x ∈ G, (w x.val.length : ℝ≥0∞) * θ x.val =
-            ∑ u ∈ s, (w x₀.val.length : ℝ≥0∞) * θ u.val := by
-          rw [Finset.sum_image]
-          · rw [← Finset.sum_attach G]
-            refine Finset.sum_congr rfl fun x _ ↦ ?_
-            have hx := x.property; simp only [G, Finset.mem_filter] at hx; simp only [hx.2]
-          · rintro ⟨a, ha⟩ _ ⟨b, hb⟩ _ h
-            exact Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
-        rw [hsum]
-        exact sum_le_tsum s
+        rw [← Finset.tsum_subtype G (fun x ↦ (w x.val.length : ℝ≥0∞) * θ x.val)]
+        calc ∑' x : G, (w x.val.val.length : ℝ≥0∞) * θ x.val.val
+            = ∑' x : G, (w x₀.val.length : ℝ≥0∞) * θ x.val.val :=
+              tsum_congr fun x ↦ by rw [(Finset.mem_filter.1 x.property).2]
+          _ ≤ _ := tsum_comp_le_tsum_of_injective
+              (f := fun x : G ↦ (⟨x.val.val, x.val.property.1, (Finset.mem_filter.1 x.property).2⟩ :
+                {x : List ℕ // T.IsVertex x ∧ x.length = x₀.val.length}))
+              (fun _ _ h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h)))
+              (fun u ↦ (w x₀.val.length : ℝ≥0∞) * θ u.val)
     _ = (∑ n ∈ F.image (fun x ↦ x.val.length), (w n : ℝ≥0∞)) * T.strength θ :=
         (Finset.sum_mul ..).symm
     _ ≤ (∑' n, (w n : ℝ≥0∞)) * T.strength θ :=
