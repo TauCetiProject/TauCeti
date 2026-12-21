@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Stochastic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
