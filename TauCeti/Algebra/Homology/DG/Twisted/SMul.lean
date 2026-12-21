@@ -35,14 +35,17 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe uR uA uM uP
+universe uR uA uM uP uQ
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
-  {P Q : Type uP} {ind : P → ℤ} {indQ : Q → ℤ} [Fintype P] [Fintype Q]
   {𝒜 : ℤ → Submodule R A} {d : A →ₗ[R] A}
-  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
 
 namespace ContinuationCocycle
+
+section SMul
+
+variable {P : Type uP} {Q : Type uQ} {ind : P → ℤ} {indQ : Q → ℤ} [Fintype P] [Fintype Q]
+  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
 
 /-- The continuation cocycle `r • ν` multiplies every entry of `ν` by the scalar `r`. -/
 instance instSMul : SMul R (ContinuationCocycle mP mQ) where
@@ -63,7 +66,11 @@ instance instMulAction : MulAction R (ContinuationCocycle mP mQ) :=
   Function.Injective.mulAction ContinuationCocycle.ν
     (fun _ _ h ↦ ContinuationCocycle.ext fun x y ↦ by rw [h]) smul_ν
 
-variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+end SMul
+
+variable {P Q : Type uP} {ind : P → ℤ} {indQ : Q → ℤ} [Fintype P] [Fintype Q]
+  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
+  {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
   [SMulCommClass R Aᵐᵒᵖ M] [GradedAlgebra 𝒜] {h : IsDGAlgebra 𝒜 d}
   {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
