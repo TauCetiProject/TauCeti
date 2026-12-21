@@ -37,7 +37,11 @@ realification of `U` itself as its real matrix.
 Since `ℂᵐ` with `Im ⟪·, ·⟫_ℂ` has real dimension `2m`, the linear Darboux theorem
 (`TauCeti.SymplecticForm.exists_isSymplectomorphism`) gives every finite-dimensional symplectic
 vector space linear coordinates `ℂᵐ` carrying its form to `Im ⟪·, ·⟫_ℂ`
-(`TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace`).
+(`TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace`). These coordinates can be
+adapted to a pair of transverse Lagrangian subspaces `V = L ⊕ L'`: for a basis `b` of `L`, the map
+sending `x + y` (`x ∈ L`, `y ∈ L'`) to the vector with coordinates `b.repr x i + i ω (b i) y` is a
+linear symplectomorphism onto `ℂⁿ` with `Im ⟪·, ·⟫_ℂ`, sending `L` to `ℝⁿ` and `L'` to `i ℝⁿ`
+(`TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace_apply_add`).
 
 ## Main declarations
 
@@ -58,6 +62,8 @@ vector space linear coordinates `ℂᵐ` carrying its form to `Im ⟪·, ·⟫_�
 * `TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace`: **Darboux coordinates**,
   every finite-dimensional symplectic vector space is linearly symplectomorphic to `ℂᵐ` with the
   form `Im ⟪·, ·⟫_ℂ`.
+* `TauCeti.SymplecticForm.exists_isSymplectomorphism_euclideanSpace_apply_add`: Darboux
+  coordinates adapted to a pair of transverse Lagrangian subspaces.
 -/
 
 public section
@@ -197,5 +203,85 @@ theorem exists_isSymplectomorphism_euclideanSpace {V : Type*} [AddCommGroup V] [
   refine ⟨m, exists_isSymplectomorphism _ _ ?_⟩
   rw [finrank_eq_card_basis b, finrank_real_of_complex, finrank_euclideanSpace]
   simp [two_mul]
+
+/-! ### Coordinates adapted to a pair of transverse Lagrangian subspaces -/
+
+section Adapted
+
+variable {V ι : Type*} [AddCommGroup V] [Module ℝ V] [Fintype ι] {ω : SymplecticForm V}
+  {L L' : Submodule ℝ V}
+
+/-- Pairing a vector `x` of `L` with `y` through the coordinates of `x` in a basis of `L`. -/
+private theorem sum_repr_mul_apply (b : Basis ι ℝ L) (x : L) (y : V) :
+    ∑ i, b.repr x i * ω (b i) y = ω x y := by
+  have hx : (x : V) = ∑ i, b.repr x i • (b i : V) := by
+    conv_lhs => rw [← b.sum_repr x]
+    simp only [Submodule.coe_sum, Submodule.coe_smul]
+  rw [hx]
+  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+
+variable (ω) in
+/-- The coordinates adapted to the splitting `V = L ⊕ L'` and a basis `b` of `L`: the vector
+`x + y` goes to the vector with coordinates `b.repr x i + i ω (b i) y`. -/
+private def adaptedCoord (h : IsCompl L L') (b : Basis ι ℝ L) : V →ₗ[ℝ] EuclideanSpace ℂ ι where
+  toFun v := WithLp.toLp 2 fun i ↦
+    ⟨b.repr (L.projectionOnto L' h v) i, ω (b i) (L'.projection L h.symm v)⟩
+  map_add' u v := PiLp.ext fun i ↦ Complex.ext (by simp) (by simp)
+  map_smul' c v := PiLp.ext fun i ↦ Complex.ext (by simp) (by simp)
+
+omit [Fintype ι] in
+private theorem adaptedCoord_apply_add (h : IsCompl L L') (b : Basis ι ℝ L) {x y : V}
+    (hx : x ∈ L) (hy : y ∈ L') :
+    adaptedCoord ω h b (x + y) =
+      WithLp.toLp 2 fun i ↦ ⟨b.repr ⟨x, hx⟩ i, ω (b i) y⟩ := by
+  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_
+  · simp [adaptedCoord, Submodule.projectionOnto_apply_of_mem_left h hx,
+      Submodule.projectionOnto_apply_of_mem_right h hy]
+  · simp [adaptedCoord, Submodule.projection_apply_of_mem_left h.symm hy,
+      Submodule.projection_apply_of_mem_right h.symm hx]
+
+/-- The adapted coordinates preserve the symplectic forms. -/
+private theorem imInnerSymplecticForm_adaptedCoord (hL : ω.IsLagrangian L)
+    (hL' : ω.IsLagrangian L') (h : IsCompl L L') (b : Basis ι ℝ L) (u v : V) :
+    imInnerSymplecticForm _ (adaptedCoord ω h b u) (adaptedCoord ω h b v) = ω u v := by
+  obtain ⟨x, y, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h u
+  obtain ⟨x', y', rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h v
+  -- Only the mixed terms of `ω (x + y) (x' + y')` survive, since `L` and `L'` are isotropic.
+  have hω : ω (x + y) (x' + y') = ω x y' - ω x' y := by
+    have h₁ := hL.symplecticForm_apply_eq_zero x.property x'.property
+    have h₂ := hL'.symplecticForm_apply_eq_zero y.property y'.property
+    have h₃ := ω.neg_eq (x' : V) y
+    simp only [map_add, LinearMap.add_apply] at h₃ ⊢
+    linarith
+  rw [hω, adaptedCoord_apply_add h b x.property y.property,
+    adaptedCoord_apply_add h b x'.property y'.property, imInnerSymplecticForm_apply,
+    PiLp.inner_apply, Complex.im_sum, ← sum_repr_mul_apply b x y', ← sum_repr_mul_apply b x' y,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [RCLike.inner_apply, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+  ring
+
+/-- **Darboux coordinates adapted to a pair of transverse Lagrangian subspaces.** Let `L` and `L'`
+be Lagrangian subspaces of `(V, ω)` with `V = L ⊕ L'`, and `b` a basis of `L`. There is a linear
+symplectomorphism `e` of `(V, ω)` onto `ℂⁿ` with the form `Im ⟪·, ·⟫` which sends `x + y`, for
+`x ∈ L` and `y ∈ L'`, to the vector with coordinates `b.repr x i + i ω (b i) y`. In particular it
+sends `L` onto `ℝⁿ` and `L'` onto `i ℝⁿ`. -/
+theorem exists_isSymplectomorphism_euclideanSpace_apply_add [FiniteDimensional ℝ V]
+    (hL : ω.IsLagrangian L) (hL' : ω.IsLagrangian L') (h : IsCompl L L') (b : Basis ι ℝ L) :
+    ∃ e : V ≃ₗ[ℝ] EuclideanSpace ℂ ι, IsSymplectomorphism ω (imInnerSymplecticForm _) e ∧
+      ∀ x (hx : x ∈ L), ∀ y ∈ L',
+        e (x + y) = WithLp.toLp 2 fun i ↦ ⟨b.repr ⟨x, hx⟩ i, ω (b i) y⟩ := by
+  have hdim : finrank ℝ V = finrank ℝ (EuclideanSpace ℂ ι) := by
+    rw [← hL.two_mul_finrank, finrank_real_of_complex, finrank_euclideanSpace,
+      finrank_eq_card_basis b]
+  -- A map preserving the nondegenerate form `ω` is injective.
+  have hinj : Function.Injective (adaptedCoord ω h b) :=
+    (injective_iff_map_eq_zero _).2 fun u hu ↦ ω.separatingLeft u fun w ↦ by
+      simpa [hu] using (imInnerSymplecticForm_adaptedCoord hL hL' h b u w).symm
+  exact ⟨(adaptedCoord ω h b).linearEquivOfInjective hinj hdim,
+    isSymplectomorphism_iff.2 (imInnerSymplecticForm_adaptedCoord hL hL' h b),
+    fun x hx y hy ↦ adaptedCoord_apply_add h b hx hy⟩
+
+end Adapted
 
 end TauCeti.SymplecticForm
