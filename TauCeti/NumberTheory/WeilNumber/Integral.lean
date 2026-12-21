@@ -18,9 +18,11 @@ Being a Weil `q`-number and being an algebraic integer are independent condition
 `3`-number of no weight. This file proves how the two interact. Let `α` be a Weil `q`-number of
 weight `n`.
 
-* The constant coefficient of the minimal polynomial of `α` over `ℚ`, which up to sign is the
-  norm of `α` from `ℚ(α)` to `ℚ`, has absolute value `q ^ (n d / 2)` with `d` the degree of `α`.
-* If `α` is an algebraic integer, this coefficient is a nonzero integer, so `n ≥ 0`.
+* The house of `α`, the largest absolute value of its complex conjugates, is `q ^ (n / 2)`.
+* If `α` is an algebraic integer, its house is at least `1` because `α ≠ 0`, so `n ≥ 0`.
+  Equivalently, the constant coefficient of the minimal polynomial of `α`, whose absolute value is
+  `q ^ (n d / 2)` with `d` the degree of `α` (`TauCeti.IsWeilNumber.abs_coeff_zero_minpoly`), is a
+  nonzero integer.
 * If `α` is an algebraic integer of weight `0`, all its complex conjugates have absolute value `1`,
   so `α` is a root of unity by Kronecker's theorem. Conversely, roots of unity are integral Weil
   numbers of weight `0` relative to every `q > 1`.
@@ -34,8 +36,6 @@ of unity: integrality cannot be dropped from Kronecker's theorem.
 
 ## Main results
 
-* `TauCeti.IsWeilNumber.abs_coeff_zero_minpoly`: the constant coefficient of the minimal
-  polynomial of a Weil `q`-number of weight `n` and degree `d` has absolute value `q ^ (n d / 2)`.
 * `TauCeti.IsWeilNumber.house_eq`: the house of a Weil `q`-number of weight `n` is `q ^ (n / 2)`.
 * `TauCeti.IsWeilNumber.nonneg_of_isIntegral`: an algebraic integer that is a Weil number has
   nonnegative weight.
@@ -64,32 +64,6 @@ namespace TauCeti
 variable {K : Type*} [Field K] [Algebra ℚ K] {q : ℝ} {n : ℤ} {α : K}
 
 namespace IsWeilNumber
-
-/-- The constant coefficient of the minimal polynomial over `ℚ` of a Weil `q`-number `α` of weight
-`n` has absolute value `q ^ (n d / 2)`, where `d` is the degree of `α`. Up to sign this coefficient
-is the norm of `α` from `ℚ(α)` to `ℚ`, the product of the complex conjugates of `α`. -/
-theorem abs_coeff_zero_minpoly (h : IsWeilNumber q n α) :
-    |((minpoly ℚ α).coeff 0 : ℝ)| = q ^ ((n * (minpoly ℚ α).natDegree : ℝ) / 2) := by
-  have hm : (minpoly ℚ α).Monic := minpoly.monic h.isIntegral
-  have hroots : ((minpoly ℚ α).aroots ℂ).map (‖·‖) =
-      Multiset.replicate (minpoly ℚ α).natDegree (q ^ ((n : ℝ) / 2)) := by
-    refine Multiset.eq_replicate.mpr ⟨?_, ?_⟩
-    · rw [Multiset.card_map, IsAlgClosed.card_aroots_eq_natDegree]
-    · simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-      exact fun z hz ↦ h.norm_eq_of_mem_aroots hz
-  -- The constant coefficient, read in `ℂ`.
-  have hcoeff : |((minpoly ℚ α).coeff 0 : ℝ)| =
-      ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ := by
-    simp [coeff_map]
-  -- The constant coefficient of a monic split polynomial is, up to sign, the product of its roots.
-  have hprod : ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ =
-      (((minpoly ℚ α).aroots ℂ).map (‖·‖)).prod := by
-    rw [(IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hm.map _), norm_mul,
-      Multiset.norm_prod, aroots_def]
-    simp
-  rw [hcoeff, hprod, hroots, Multiset.prod_replicate, ← Real.rpow_mul_natCast h.pos.le]
-  congr 1
-  ring
 
 /-- The house of a Weil `q`-number of weight `n` is `q ^ (n / 2)`. The house is taken for the
 unique `ℚ`-algebra structure on the characteristic-zero field `K`, which is the given one. -/
