@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Restrict
+public import TauCeti.CategoryTheory.Adjunction.Linear
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Dual
@@ -25,9 +27,10 @@ the balanced tensor product `- ⊗_A N : ModuleCat Aᵐᵒᵖ ⥤ ModuleCat R` i
 `Hom_R(N, -) : ModuleCat R ⥤ ModuleCat Aᵐᵒᵖ` of `TauCeti.BalancedTensorProduct.homRight`
 (`TauCeti.BalancedTensorProduct.homRightAdjunction`), for any universe of modules and with no
 smallness assumption on `A`. A map `h : M ⊗_A N ⟶ E` corresponds to `m ↦ (n ↦ h (m ⊗ n))`, the unit
-is coevaluation `m ↦ (n ↦ m ⊗ n)`, and the counit is evaluation `f ⊗ n ↦ f n`. The correspondence
-is `R`-linear (`TauCeti.BalancedTensorProduct.homRightLinearEquiv`):
-`Hom_R(M ⊗_A N, E) ≃ₗ[R] Hom_{Aᵐᵒᵖ}(M, Hom_R(N, E))`. In particular `- ⊗_A N` preserves colimits,
+is coevaluation `m ↦ (n ↦ m ⊗ n)`, and the counit is evaluation `f ⊗ n ↦ f n`. Both functors are
+`R`-linear, so the correspondence is the `R`-linear equivalence
+`Hom_R(M ⊗_A N, E) ≃ₗ[R] Hom_{Aᵐᵒᵖ}(M, Hom_R(N, E))` given by the generic
+`CategoryTheory.Adjunction.homLinearEquiv`. In particular `- ⊗_A N` preserves colimits,
 and so it is right exact.
 
 The adjunction is not proved directly at the level of rings. Over the one-object category
@@ -239,43 +242,25 @@ exact in the right-module variable. -/
 instance : ((functor R A).flip.obj N).IsLeftAdjoint :=
   (homRightAdjunction R N).isLeftAdjoint
 
-open scoped ModuleCat.Algebra in
-/-- **The tensor–Hom correspondence is `R`-linear.**
-`Hom_R(M ⊗_A N, E) ≃ₗ[R] Hom_{Aᵐᵒᵖ}(M, Hom_R(N, E))`, sending `h` to `m ↦ (n ↦ h (m ⊗ n))`, where
-`R` acts on `Hom_{Aᵐᵒᵖ}(M, -)` through `algebraMap R Aᵐᵒᵖ`. Its underlying bijection is that of
-`homRightAdjunction`. -/
-def homRightLinearEquiv (M : ModuleCat.{v} Aᵐᵒᵖ) (E : ModuleCat.{v} R) :
-    (((functor R A).obj M).obj N ⟶ E) ≃ₗ[R] (M ⟶ (homRight R A N).obj E) :=
-  { (homRightAdjunction R N).homAddEquiv M E with
-    map_smul' r h := by
-      let := moduleRight R M
-      ext m : 2
-      refine homRight_obj_ext R fun n ↦ ?_
-      -- `r • h` acts as `r` after `h`, and `r` acts on `M ⊗_A N` through either factor.
-      calc ((homRightAdjunction R N).homEquiv M E (r • h)).hom m n
-          = r • h.hom (tmul R A m n) :=
-            homRightAdjunction_homEquiv_apply_hom_apply_apply R N (r • h) m n
-        _ = h.hom (tmul R A m (r • n)) :=
-            (h.hom.map_smul r _).symm.trans (congrArg h.hom (tmul_smul R A r m n).symm)
-        _ = ((homRightAdjunction R N).homEquiv M E h).hom m (r • n) :=
-            (homRightAdjunction_homEquiv_apply_hom_apply_apply R N h m (r • n)).symm
-        -- On `Hom_R(N, E)`, `r` acts as `algebraMap R Aᵐᵒᵖ r`, that is by precomposition with the
-        -- action of `algebraMap R A r` on `N`, which is how `moduleLeft` lets `r` act on `N`.
-        _ = _ := (homRight_obj_smul_apply R N E (algebraMap R Aᵐᵒᵖ r) _ n).symm }
+section Linear
 
-/-- `homRightLinearEquiv` has the underlying bijection of `homRightAdjunction`. -/
-@[simp]
-theorem homRightLinearEquiv_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (E : ModuleCat.{v} R)
-    (h : ((functor R A).obj M).obj N ⟶ E) :
-    homRightLinearEquiv R N M E h = (homRightAdjunction R N).homEquiv M E h :=
-  (rfl)
+open scoped ModuleCat.Algebra
 
-/-- The inverse of `homRightLinearEquiv` is the inverse bijection of `homRightAdjunction`. -/
-@[simp]
-theorem homRightLinearEquiv_symm_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (E : ModuleCat.{v} R)
-    (f : M ⟶ (homRight R A N).obj E) :
-    (homRightLinearEquiv R N M E).symm f = ((homRightAdjunction R N).homEquiv M E).symm f :=
-  (rfl)
+/-- `- ⊗_A N` is `R`-linear, for the `R`-linear structure `ModuleCat.Algebra.instLinear` of
+`ModuleCat Aᵐᵒᵖ`: it is `functor R A`, which is `R`-linear, followed by evaluation at `N`. -/
+instance : ((functor R A).flip.obj N).Linear R := by
+  change (functor R A ⋙ (evaluation _ _).obj N).Linear R
+  infer_instance
+
+/-- `Hom_R(N, -)` is `R`-linear, for the `R`-linear structure `ModuleCat.Algebra.instLinear` of
+`ModuleCat Aᵐᵒᵖ`, as the right adjoint of the `R`-linear functor `- ⊗_A N`. In particular the
+tensor–Hom correspondence is the `R`-linear equivalence
+`Hom_R(M ⊗_A N, E) ≃ₗ[R] Hom_{Aᵐᵒᵖ}(M, Hom_R(N, E))` given by
+`(homRightAdjunction R N).homLinearEquiv R M E`. -/
+instance : (homRight R A N).Linear R :=
+  (homRightAdjunction R N).right_adjoint_linear R
+
+end Linear
 
 end Adjunction
 
