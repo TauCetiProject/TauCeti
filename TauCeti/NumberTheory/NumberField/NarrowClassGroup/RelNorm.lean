@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.TotallyComplex
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 
 /-!
 # Relative norms of narrow ideal classes
@@ -35,27 +33,6 @@ variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L]
 
 namespace NumberField
 
-open InfinitePlace InfinitePlace.Completion
-attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
-
-/-- The relative norm of a nonzero totally positive element is totally positive.
-Nonvanishing matters when the top field has no real places. -/
-theorem IsTotallyPositive.norm (K : Type*) [Field K] [Algebra K L] {x : L}
-    (hx : IsTotallyPositive x) (hx₀ : x ≠ 0) : IsTotallyPositive (Algebra.norm K x) := by
-  classical
-  refine isTotallyPositive_iff.mpr fun v hv ↦ ?_
-  rw [← extensionEmbeddingOfIsReal_algebraMap,
-    TauCeti.GlobalNumberFields.algebraMap_norm_eq_prod_norm_infiniteCompletion L v, map_prod]
-  refine Finset.prod_pos fun w _ ↦ ?_
-  have : w.val.LiesOver v := w.property
-  by_cases hw : w.val.IsReal
-  · rw [extensionEmbeddingOfIsReal_norm_of_isReal hv hw, extensionEmbeddingOfIsReal_algebraMap]
-    exact isTotallyPositive_iff.mp hx _ hw
-  · have hr : w.val.IsRamified K := isRamified_iff.mpr
-      ⟨not_isReal_iff_isComplex.mp hw, (LiesOver.comap_eq w.val v).symm ▸ hv⟩
-    rw [extensionEmbeddingOfIsReal_norm_of_isRamified hr hv]
-    exact Complex.normSq_pos.mpr ((map_ne_zero _).mpr ((map_ne_zero _).mpr hx₀))
-
 namespace NarrowClassGroup
 
 variable (K) [NumberField K]
@@ -79,7 +56,21 @@ theorem relNorm_mk0 (I : (Ideal (𝓞 L))⁰) :
     relNorm K (mk0 I) = mk0 (Ideal.relNorm0 (𝓞 K) I) := by
   rw [← mk_mk0, relNorm_mk, FractionalIdeal.relNorm_mk0, mk_mk0]
 
+@[simp]
+theorem relNorm_mkPrincipal (x : Lˣ) :
+    relNorm K (mkPrincipal x) = mkPrincipal (Units.map (Algebra.norm K : L →* K) x) := by
+  rw [mkPrincipal_apply, relNorm_mk, FractionalIdeal.relNorm_toPrincipalIdeal, mkPrincipal_apply]
+
+/-- Narrow class norms are transitive in a tower of number fields. -/
+@[simp]
+theorem relNorm_relNorm (M : Type*) [Field M] [NumberField M] [Algebra K M] [Algebra M L]
+    [IsScalarTower K M L] (c : NarrowClassGroup L) :
+    relNorm K (relNorm M c) = relNorm K c := by
+  obtain ⟨I, rfl⟩ := mk_surjective c
+  rw [relNorm_mk, relNorm_mk, FractionalIdeal.relNorm_relNorm, relNorm_mk]
+
 /-- Forgetting positivity commutes with the relative norm. -/
+@[simp]
 theorem toClassGroup_relNorm (c : NarrowClassGroup L) :
     toClassGroup (relNorm K c) = ClassGroup.relNorm (𝓞 K) (toClassGroup c) := by
   obtain ⟨I, rfl⟩ := mk_surjective c
@@ -97,11 +88,22 @@ def relNormToNarrow : ClassGroup (𝓞 L) →* NarrowClassGroup K :=
   (NarrowClassGroup.relNorm K).comp NarrowClassGroup.toClassGroupEquiv.symm.toMonoidHom
 
 @[simp]
+theorem relNormToNarrow_toClassGroup (c : NarrowClassGroup L) :
+    relNormToNarrow K (NarrowClassGroup.toClassGroup c) = NarrowClassGroup.relNorm K c := by
+  rw [relNormToNarrow, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← NarrowClassGroup.toClassGroupEquiv_apply, MulEquiv.symm_apply_apply]
+
+@[simp]
+theorem toClassGroup_relNormToNarrow (c : ClassGroup (𝓞 L)) :
+    NarrowClassGroup.toClassGroup (relNormToNarrow K c) = ClassGroup.relNorm (𝓞 K) c := by
+  obtain ⟨d, rfl⟩ := NarrowClassGroup.toClassGroup_surjective c
+  rw [relNormToNarrow_toClassGroup, NarrowClassGroup.toClassGroup_relNorm]
+
+@[simp]
 theorem relNormToNarrow_mk (I : (FractionalIdeal (𝓞 L)⁰ L)ˣ) :
     relNormToNarrow K (mk L I) = NarrowClassGroup.mk (FractionalIdeal.relNorm (𝓞 K) K I) := by
-  rw [relNormToNarrow, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ← NarrowClassGroup.toClassGroup_mk, ← NarrowClassGroup.toClassGroupEquiv_apply,
-    MulEquiv.symm_apply_apply, NarrowClassGroup.relNorm_mk]
+  rw [← NarrowClassGroup.toClassGroup_mk, relNormToNarrow_toClassGroup,
+    NarrowClassGroup.relNorm_mk]
 
 @[simp]
 theorem relNormToNarrow_mk0 (I : (Ideal (𝓞 L))⁰) :

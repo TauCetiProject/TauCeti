@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.RelNorm
 import TauCeti.NumberTheory.NumberField.Ideal.CompositumArtinMap
 import TauCeti.FieldTheory.Galois.Compositum
-import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.ProductFormula
 public import TauCeti.FieldTheory.Galois.Basic
 
 /-!
@@ -25,7 +24,6 @@ Madapusi Pera, *Faltings heights of abelian varieties with complex multiplicatio
 * `range_relNormToNarrow_eq_ker_quadraticCharacter` gives the character kernel for a totally
   complex quadratic extension unramified at finite primes. The index is two by
   `ClassGroup.range_relNormToNarrow` and `index_range_narrowClassGroup_relNorm_of_unramified`.
-* `even_finrank_of_unramified_of_isTotallyComplex` gives the parity obstruction in that case.
 -/
 
 public section
@@ -44,7 +42,7 @@ variable {K L H M : Type} [Field K] [NumberField K] [Field L] [NumberField L] [A
 
 /-- For an abelian extension unramified at finite primes, the narrow Artin symbols of norms
 are precisely the restrictions of automorphisms of the compositum over the source field. -/
-theorem range_rayClassArtinMap_comp_narrowEquiv_symm_comp_relNorm
+theorem range_rayClassArtinMap_comp_narrowEquivNarrowClassGroup_symm_comp_relNorm
     (h : IsAdmissibleModulus K H (narrowModulus K))
     (hinj : Function.Injective (restrictRestrictAlgEquivMapHom K H L M)) :
     ((rayClassArtinMap _ h).comp (narrowEquivNarrowClassGroup.symm.toMonoidHom.comp
@@ -114,7 +112,8 @@ theorem fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
     ext c
     obtain ⟨a, rfl⟩ := narrowEquivNarrowClassGroup.surjective c
     simp [rayClassArtinEquiv_apply]
-  rw [heq, MonoidHom.comp_assoc, range_rayClassArtinMap_comp_narrowEquiv_symm_comp_relNorm _ hinj,
+  rw [heq, MonoidHom.comp_assoc,
+    range_rayClassArtinMap_comp_narrowEquivNarrowClassGroup_symm_comp_relNorm _ hinj,
     fixedField_range_restrictRestrictAlgEquivMapHom]
   ext x
   rw [mem_comap, mem_comap, AlgHom.mem_fieldRange, AlgHom.mem_fieldRange]
@@ -138,8 +137,8 @@ theorem index_range_narrowClassGroup_relNorm (ι : L →ₐ[K] SeparableClosure 
     MonoidHom.range_comp,
     Subgroup.index_map_of_bijective (narrowHilbertClassArtinEquiv K).bijective]
 
-/-- For an extension unramified at all finite places, the norm image on narrow classes
-is the kernel of restriction of the narrow Artin symbol to the extension. -/
+/-- For an extension embedded by `j` in the narrow Hilbert class field, the norm image
+on narrow classes is the kernel of restriction of the narrow Artin symbol to `L`. -/
 theorem range_narrowClassGroup_relNorm_eq_ker [Normal K L]
     (j : L →ₐ[K] narrowHilbertClassField K) :
     (NarrowClassGroup.relNorm K (L := L)).range =
@@ -155,7 +154,7 @@ theorem range_narrowClassGroup_relNorm_eq_ker [Normal K L]
 
 /-- In a prime-degree extension ramified at a finite prime, the norm on narrow classes is
 surjective. -/
-theorem surjective_narrowClassGroup_relNorm_of_ramified
+theorem narrowClassGroup_relNorm_surjective_of_finrank_prime_of_ramified
     (hp : (Module.finrank K L).Prime)
     (hram : ∃ w : HeightOneSpectrum (𝓞 L), ¬ Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) :
     Function.Surjective (NarrowClassGroup.relNorm K (L := L)) := by
@@ -215,6 +214,18 @@ theorem narrowEquivNarrowClassGroup_idealClass_mem_range_relNorm_iff [IsAbelianG
     MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
   exact (ncard_primesOver_eq_finrank_iff_rayClassArtinMap_idealClass_eq_one h I).symm
 
+/-- For a quadratic extension inside the narrow Hilbert class field, the narrow norm
+image is the kernel of the quadratic character of the restricted narrow Artin symbol. -/
+theorem range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter
+    [Algebra.IsQuadraticExtension K L] (j : L →ₐ[K] narrowHilbertClassField K) :
+    (NarrowClassGroup.relNorm K (L := L)).range =
+      ((Algebra.IsQuadraticExtension.quadraticCharacter K L).comp
+        (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom)).ker := by
+  rw [range_narrowClassGroup_relNorm_eq_ker j]
+  ext c
+  simp only [MonoidHom.mem_ker, MonoidHom.comp_apply,
+    Algebra.IsQuadraticExtension.quadraticCharacter_eq_one_iff]
+
 /-- For a totally complex quadratic extension inside the narrow Hilbert class field,
 the image of the ordinary class group is the kernel of the quadratic character obtained
 by restricting the narrow Artin symbol. -/
@@ -223,10 +234,7 @@ theorem range_relNormToNarrow_eq_ker_quadraticCharacter [IsTotallyComplex L]
     (ClassGroup.relNormToNarrow K (L := L)).range =
       ((Algebra.IsQuadraticExtension.quadraticCharacter K L).comp
         (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom)).ker := by
-  rw [ClassGroup.range_relNormToNarrow, range_narrowClassGroup_relNorm_eq_ker j]
-  ext c
-  simp only [MonoidHom.mem_ker, MonoidHom.comp_apply,
-    Algebra.IsQuadraticExtension.quadraticCharacter_eq_one_iff]
+  rw [ClassGroup.range_relNormToNarrow, range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter j]
 
 open Algebra.IsQuadraticExtension in
 /-- The quadratic character of the restricted narrow Artin symbol takes value one at
@@ -246,42 +254,5 @@ theorem quadraticCharacter_restrictNormalHom_narrowHilbertClassArtinEquiv_idealC
   split
   · exact (quadraticCharacter_eq_one_iff K L).mpr (he.mpr ‹_›)
   · exact (quadraticCharacter_eq_neg_one_iff K L).mpr (he.not.mpr ‹_›)
-
-open InfinitePlace Algebra.IsQuadraticExtension in
-/-- If a totally complex quadratic extension is unramified at all finite places, the
-absolute degree of the base is even. This is the parity obstruction of Andreatta, Goren,
-Howard and Madapusi Pera, Lemma 9.5.4, allowing complex places of the base. -/
-theorem even_finrank_of_unramified_of_isTotallyComplex
-    [Algebra.IsQuadraticExtension K L] [IsTotallyComplex L]
-    (hur : ∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) :
-    Even (Module.finrank ℚ K) := by
-  classical
-  have h := finprod_localArtinAt_mul_prod_infiniteLocalArtinAt_eq_one K L (-1)
-  -- At every finite place, −1 is a unit.
-  have hf (v : HeightOneSpectrum (𝓞 K)) : localArtinAt K L v
-      (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom (-1)) = 1 := by
-    obtain ⟨w, rfl⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v
-    have := hur w
-    apply localArtinAt_eq_one_of_normalizedValuation_eq_one _ w
-    simp
-  rw [finprod_eq_one_of_forall_eq_one hf, one_mul] at h
-  let χ := Group.Abelianization.lift (quadraticCharacter K L)
-  -- Every real place contributes the nontrivial automorphism.
-  have hi (v : InfinitePlace K) : χ (infiniteLocalArtinAt K L v
-      (Units.map (algebraMap K v.Completion).toMonoidHom (-1))) =
-        if v.IsReal then -1 else 1 := by
-    split_ifs with hv
-    · obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := L) v
-      have hw : w.IsRamified K := isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, hv⟩
-      rw [infiniteLocalArtinAt_eq_complexConjugationAt _ w hw (by simp)]
-      exact (Group.Abelianization.lift_apply_of _ _).trans
-        ((quadraticCharacter_eq_neg_one_iff K L).mpr
-          (NumberField.complexConjugationAt_ne_one K w hw))
-    · rw [infiniteLocalArtinAt_eq_one_of_isComplex (not_isReal_iff_isComplex.mp hv), map_one]
-  have hχ := congrArg χ h
-  rw [map_prod, map_one] at hχ
-  simp only [hi, ← Finset.prod_filter, Finset.prod_const, ← Fintype.card_subtype] at hχ
-  rw [← card_add_two_mul_card_eq_rank]
-  exact ((neg_one_pow_eq_one_iff_even (by decide : (-1 : ℤˣ) ≠ 1)).mp hχ).add (even_two_mul _)
 
 end TauCeti.ClassFieldTheory
