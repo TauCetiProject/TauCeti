@@ -49,6 +49,8 @@ of `β`, with the same substitution over the basis vectors of sign `-1`.
 * `TauCeti.ThetaLift.DescentPair.tensorPoly_apply_mul`: on a pure tensor `α ⊗ β`, `tensorPoly` is
   the product of the substituted polynomials of `α` and `β`.
 * `TauCeti.ThetaLift.DescentPair.fockPoly_apply`: `P_ξ` is `tensorPoly` of the image of `ξ`.
+* `TauCeti.ThetaLift.DescentPair.exists_mul_fockMatrix_eq_one`: `fockMatrix` has a left inverse
+  with integer entries, so the embedding is split over `ℤ`.
 
 ## Provenance
 
@@ -139,50 +141,57 @@ theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
     (j : Fin ((O.minusShape τ).rowLen 0)) :
     (O.complementShape τ).colLen (j.rev.cast (O.rowLen_zero_complementShape τ).symm) +
       (O.minusShape τ).colLen j = n := by
-  have hj := j.isLt
   have hle := ((O.minusShape τ).colLen_anti 0 j (Nat.zero_le _)).trans
     (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1
-  have h1 : (O.minusShape τ).rowLen 0 - 1 - ((O.minusShape τ).rowLen 0 - (j + 1)) = j := by omega
-  have hc := YoungDiagram.colLen_rectComplement
-    ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩
-    (j := (j.rev.cast (O.rowLen_zero_complementShape τ).symm : ℕ))
-    -- The bound on the cast index is stated for the rectangle's row length, which is
-    -- `(O.minusShape τ).rowLen 0` by definition; `change` exposes it to `omega`.
-    (by simp only [Fin.val_cast, Fin.val_rev]; change _ < (O.minusShape τ).rowLen 0; omega)
-  simp only [Fin.val_cast, Fin.val_rev] at hc ⊢
-  -- `O.complementShape τ` is the rectangle complement of `O.minusShape τ` by definition;
-  -- restate `hc` in those terms so that it rewrites the goal.
-  change (O.complementShape τ).colLen _ = -- unfold `complementShape` in `hc`
-    n - (O.minusShape τ).colLen
-    ((O.minusShape τ).rowLen 0 - 1 - ((O.minusShape τ).rowLen 0 - (j + 1))) at hc
-  rw [hc, h1]
-  omega
+  have hc : (O.complementShape τ).colLen j.rev =
+      n - (O.minusShape τ).colLen ((O.minusShape τ).rowLen 0 - 1 - j.rev) :=
+    YoungDiagram.colLen_rectComplement _ j.rev.isLt
+  rw [Fin.val_cast, hc, Nat.sub_sub, Nat.add_comm 1, ← Fin.val_rev, Fin.rev_rev,
+    Nat.sub_add_cancel hle]
 
 /-! ### The integral embedding of the mixed weight -/
 
 open Classical in
 /-- The integer matrix embedding the Weyl module of the weight `c_O` into the tensor product of
-the Weyl modules of `k⁺` and `k⁻`: the Kronecker product over the infinite places of the mixed
-Cartan matrices `TauCeti.DualWeylModule.mixedCartanMatrix`, the multiplication matrix splitting
-the diagram of `c_O` into that of `k⁺` and the complement of that of `k⁻`, followed by the duality
-between the complement and the diagram of `k⁻`. -/
+the Weyl modules of `k⁺` and `k⁻`: the Kronecker product `Matrix.kroneckerPi` over the infinite
+places of the mixed Cartan matrices `TauCeti.DualWeylModule.mixedCartanMatrix`, the multiplication
+matrix splitting the diagram of `c_O` into that of `k⁺` and the complement of that of `k⁻`,
+followed by the duality between the complement and the diagram of `k⁻`. Its rows are reindexed
+from families of pairs of tableaux to pairs of families (`Equiv.arrowProdEquivProdArrow`). -/
 def fockMatrix :
     Matrix ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)))
       (∀ τ, BoundedSSYT n (O.weightShape τ)) ℤ :=
-  Matrix.of fun p U ↦ ∏ τ, mixedCartanMatrix (O.rowLen_zero_complementShape τ)
-    (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ) (p.1 τ, p.2 τ)
-    (U τ)
+  (kroneckerPi fun τ ↦ mixedCartanMatrix (O.rowLen_zero_complementShape τ)
+    (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ)).submatrix
+    (Equiv.arrowProdEquivProdArrow _ _ _).symm id
 
 open Classical in
 /-- The entry of `fockMatrix` at a pair `p` of families of tableaux and a family `U` is the product
 over the infinite places of the entries of the mixed Cartan matrices. -/
+@[simp]
 theorem fockMatrix_apply
     (p : (∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)))
     (U : ∀ τ, BoundedSSYT n (O.weightShape τ)) :
     O.fockMatrix p U = ∏ τ, mixedCartanMatrix (O.rowLen_zero_complementShape τ)
       (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ) (p.1 τ, p.2 τ)
-      (U τ) :=
-  (rfl)
+      (U τ) := by
+  simp only [fockMatrix, submatrix_apply, kroneckerPi_apply, id,
+    Equiv.arrowProdEquivProdArrow_symm_apply]
+
+open Classical in
+/-- **`fockMatrix` is split over `ℤ`.** It has a left inverse with integer entries: the Kronecker
+product of left inverses of the mixed Cartan matrices
+(`TauCeti.DualWeylModule.exists_mul_mixedCartanMatrix_eq_one`), with its columns reindexed. -/
+theorem exists_mul_fockMatrix_eq_one :
+    ∃ L : Matrix (∀ τ, BoundedSSYT n (O.weightShape τ))
+      ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ))) ℤ,
+      L * O.fockMatrix = 1 := by
+  choose L hL using fun τ ↦ exists_mul_mixedCartanMatrix_eq_one
+    (O.rowLen_zero_complementShape τ) (O.colLen_complementShape_add_colLen_minusShape τ)
+    (O.rowLen_weightShape τ)
+  refine ⟨(kroneckerPi L).submatrix id (Equiv.arrowProdEquivProdArrow _ _ _).symm, ?_⟩
+  rw [fockMatrix, submatrix_mul_equiv, ← kroneckerPi_mul]
+  simp only [hL, kroneckerPi_one, submatrix_id_id]
 
 /-! ### The Fock polynomial -/
 

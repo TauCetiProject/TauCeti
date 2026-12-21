@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
@@ -307,23 +307,21 @@ theorem span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule {Φ : Type*} [
   have := Fintype.ofFinite Φ
   let W := multiDualWeylModule (n := n) ℂ N (fun τ s ↦ (μ τ).rowLen s)
   let B := multiStandardBasis ℂ N hμ
-  -- Twisting the basis coordinate map by `prodGramMatrix` turns the right action
+  -- `prodGramPoly`, the basis coordinate map twisted by `prodGramMatrix`, turns the right action
   -- `w ↦ w ᵥ* prodSchurMatrix μ uᵀ` into the left Schur action
   -- `v ↦ kroneckerPi (schurMatrix μ u) *ᵥ v` via `prodGramMatrix_mul_kroneckerPi_schurMatrix`.
-  let φ : ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) →ₗ[ℂ]
-      MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ :=
-    W.subtype ∘ₗ B.equivFun.symm.toLinearMap ∘ₗ (prodGramMatrix ℂ N μ).mulVecLin
+  let φ := prodGramPoly ℂ N μ hμ
   have hsurj : Function.Surjective (prodGramMatrix ℂ N μ).mulVec :=
     Matrix.mulVec_surjective_iff_isUnit.mpr
       (posDef_prodGramMatrix μ fun _ hx ↦ star_mul_self_pos_iff.mpr hx).isUnit
   have hmem (x : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ) (hx : x ∈ W) : ∃ v, φ v = x := by
-    obtain ⟨v, hv⟩ := hsurj (B.equivFun ⟨x, hx⟩); exact ⟨v, by simp [φ, hv]⟩
+    obtain ⟨v, hv⟩ := hsurj (B.equivFun ⟨x, hx⟩); exact ⟨v, by simp [φ, prodGramPoly_def, B, hv]⟩
   have hcomm (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
       prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) (φ v) =
         φ (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ
           v) := by
-    simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply,
-      Submodule.coe_subtype, B]
+    simp only [φ, prodGramPoly_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      mulVecLin_apply, Submodule.coe_subtype]
     rw [prodMvPolynomialMulLeft_multiStandardBasis_equivFun_symm, mulVec_mulVec,
       prodGramMatrix_mul_kroneckerPi_schurMatrix, ← mulVec_mulVec, mulVec_transpose,
       prodSchurMatrix_def]

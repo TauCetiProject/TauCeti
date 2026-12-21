@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 
 /-!
 # The multi-place Gram polynomial map
@@ -15,12 +16,15 @@ For a finite set of places `Φ`, numbers of letters `N τ` and of columns `n τ`
 the `R`-linear map `TauCeti.DualWeylModule.prodGramPoly R N μ hμ` sending a vector `ξ` of the
 multi-place Weyl module, indexed by families of semistandard tableaux, to its polynomial
 `P(ξ) = ∑ T, (G *ᵥ ξ) T • ∏ τ, b_{T τ}` in the variables `Σ τ, Fin (N τ) × Fin (n τ)`, where
-`b_{T τ}` is the standard bideterminant of `T τ` in the variables of the place `τ`. For one
-place it is `TauCeti.DualWeylModule.gramPoly`.
+`b_{T τ}` is the standard bideterminant of `T τ` in the variables of the place `τ`. It is the
+coordinate map of the standard basis `TauCeti.DualWeylModule.multiStandardBasis` of the
+multi-place dual Weyl module, twisted by `G`. For one place it is
+`TauCeti.DualWeylModule.gramPoly`.
 
 ## Main definitions
 
-* `TauCeti.DualWeylModule.prodGramPoly`: the multi-place Gram polynomial map, with expansion
+* `TauCeti.DualWeylModule.prodGramPoly`: the multi-place Gram polynomial map, with defining
+  equation `TauCeti.DualWeylModule.prodGramPoly_def` and expansion
   `TauCeti.DualWeylModule.prodGramPoly_apply`.
 
 ## Provenance
@@ -40,20 +44,30 @@ variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N 
 
 variable (R N) in
 /-- The multi-place Gram polynomial map: the `R`-linear map sending a vector `ξ` of the
-multi-place Weyl module of shapes `μ` to
-`∑ T, (prodGramMatrix R N μ *ᵥ ξ) T • ∏ τ, rename (Sigma.mk τ) (b_{T τ})`. -/
+multi-place Weyl module of shapes `μ` to the element of the multi-place dual Weyl module with
+coordinates `prodGramMatrix R N μ *ᵥ ξ` in the standard basis `multiStandardBasis R N hμ`, that is
+`∑ T, (prodGramMatrix R N μ *ᵥ ξ) T • ∏ τ, rename (Sigma.mk τ) (b_{T τ})`
+(`prodGramPoly_apply`). -/
 noncomputable def prodGramPoly (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
     ((∀ τ, BoundedSSYT (N τ) (μ τ)) → R) →ₗ[R] MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R :=
-  (Fintype.linearCombination R fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
-    ∏ τ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ)))).comp
-    (prodGramMatrix R N μ).mulVecLin
+  (multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s).subtype ∘ₗ
+    (multiStandardBasis R N hμ).equivFun.symm.toLinearMap ∘ₗ (prodGramMatrix R N μ).mulVecLin
+
+/-- `prodGramPoly` is the coordinate map of `multiStandardBasis`, twisted by `prodGramMatrix`. -/
+theorem prodGramPoly_def (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
+    prodGramPoly R N μ hμ =
+      (multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s).subtype ∘ₗ
+        (multiStandardBasis R N hμ).equivFun.symm.toLinearMap ∘ₗ
+          (prodGramMatrix R N μ).mulVecLin :=
+  (rfl)
 
 /-- Expansion of `prodGramPoly` in the products of standard bideterminants. -/
 theorem prodGramPoly_apply (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     prodGramPoly R N μ hμ ξ = ∑ T, (prodGramMatrix R N μ *ᵥ ξ) T •
       ∏ τ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))) := by
-  simp only [prodGramPoly, LinearMap.comp_apply, mulVecLin_apply,
-    Fintype.linearCombination_apply]
+  simp only [prodGramPoly_def, LinearMap.comp_apply, mulVecLin_apply, LinearEquiv.coe_toLinearMap,
+    Module.Basis.equivFun_symm_apply, Submodule.subtype_apply, Submodule.coe_sum,
+    Submodule.coe_smul, coe_multiStandardBasis]
 
 end TauCeti.DualWeylModule
