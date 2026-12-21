@@ -304,10 +304,10 @@ theorem sqrt_one_add_norm_sq_planckCenter_le_four_mul_two_pow {δ h : ℝ}
     (hδ : h ^ δ ≤ 1) {ξ : E} (hp : planckCutoff δ p h ξ ≠ 0) :
     √(1 + ‖planckCenter δ p h‖ ^ 2) ≤ 4 * 2 ^ p.1 := by
   have hd := norm_sub_planckCenter_le hpos hp
-  rw [planckCutoff_def, mul_ne_zero_iff] at hp
+  have hψ := (planckCutoff_ne_zero_iff.1 hp).1
   have hx := mem_closedBall_zero_iff.1
     (planckBump.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall p.1
-      (subset_tsupport _ hp.1))
+      (subset_tsupport _ hψ))
   rw [planckBump_rOut] at hx
   have hpow : (1 : ℝ) ≤ 2 ^ p.1 := one_le_pow₀ (by norm_num)
   calc

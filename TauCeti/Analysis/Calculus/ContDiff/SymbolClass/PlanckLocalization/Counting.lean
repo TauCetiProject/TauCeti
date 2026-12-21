@@ -41,12 +41,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {δ h : ℝ} {p q : ℕ × (Fin (finrank ℝ E) → ℤ)}
 
 omit [FiniteDimensional ℝ E] in
-private theorem planckScale_double_le (hpos : 0 ≤ h ^ δ) {k l : ℕ} (hkl : k < l) :
-    2 * planckScale E δ h k ≤ planckScale E δ h l := by
-  rw [planckScale_def, planckScale_def, ← mul_div_assoc, mul_comm 2, mul_assoc, ← pow_succ]
-  gcongr
-  · norm_num
-  · exact hkl
+private theorem planckScale_le_abs_sub (hpos : 0 ≤ h ^ δ) {k l : ℕ} (hkl : k < l) :
+    planckScale E δ h k ≤ |planckScale E δ h k - planckScale E δ h l| := by
+  have hd : 2 * planckScale E δ h k ≤ planckScale E δ h l := by
+    rw [planckScale_def, planckScale_def]
+    calc
+      _ = h ^ δ * 2 ^ (k + 1) / (8 * (√(finrank ℝ E) + 1)) := by rw [pow_succ]; ring
+      _ ≤ _ := by
+        gcongr
+        · exact one_le_two
+        · exact hkl
+  exact le_trans (by linarith only [hd]) (neg_le_abs _)
 
 -- Within one shell the lattice separates the centres. Across shells the extra coordinate
 -- separates even coincident centres.
@@ -56,10 +61,7 @@ private theorem planckScale_le_dist (hpos : 0 < h ^ δ) (hpq : p ≠ q) :
         (planckCenter δ q h, planckScale E δ h q.1) := by
   rw [Prod.dist_eq, Real.dist_eq]
   rcases lt_trichotomy p.1 q.1 with hlt | heq | hgt
-  · exact (min_le_left _ _).trans (le_max_of_le_right
-      ((by linarith [planckScale_double_le (E := E) hpos.le hlt] :
-        planckScale E δ h p.1 ≤ -(planckScale E δ h p.1 - planckScale E δ h q.1)).trans
-        (neg_le_abs _)))
+  · exact (min_le_left _ _).trans (le_max_of_le_right (planckScale_le_abs_sub hpos.le hlt))
   · have hj : p.2 ≠ q.2 := fun e ↦ hpq (Prod.ext heq e)
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hj
     have hone : 1 ≤ ‖latticePoint p.2 - latticePoint q.2‖ := by
@@ -71,10 +73,8 @@ private theorem planckScale_le_dist (hpos : 0 < h ^ δ) (hpq : p ≠ q) :
       LinearIsometryEquiv.norm_map, ← smul_sub]
     rw [norm_smul, Real.norm_of_nonneg (planckScale_pos hpos _).le]
     exact le_mul_of_one_le_right (planckScale_pos hpos _).le hone
-  · exact (min_le_right _ _).trans (le_max_of_le_right
-      ((by linarith [planckScale_double_le (E := E) hpos.le hgt] :
-        planckScale E δ h q.1 ≤ planckScale E δ h p.1 - planckScale E δ h q.1).trans
-        (le_abs_self _)))
+  · rw [abs_sub_comm]
+    exact (min_le_right _ _).trans (le_max_of_le_right (planckScale_le_abs_sub hpos.le hgt))
 
 -- Compare the height in the packing space with the natural frequency scale.
 private theorem planckScale_bounds (hpos : 0 < h ^ δ) (hδ : h ^ δ ≤ 1)
