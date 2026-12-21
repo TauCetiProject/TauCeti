@@ -540,6 +540,26 @@ theorem crossingAssociatedGradedEquiv_apply (x : polynomialNilCoxeterAlgebra k I
     crossingAssociatedGradedEquiv P n x = toCrossingAssociatedGraded P n x :=
   AlgEquiv.ofBijective_apply _ _ x
 
+/-- The algebra homomorphism underlying the PBW isomorphism is the comparison map. -/
+@[simp]
+theorem crossingAssociatedGradedEquiv_toAlgHom :
+    (crossingAssociatedGradedEquiv P n).toAlgHom = toCrossingAssociatedGraded P n :=
+  (rfl)
+
+/-- The inverse PBW isomorphism cancels the comparison map. -/
+@[simp]
+theorem crossingAssociatedGradedEquiv_symm_toCrossingAssociatedGraded
+    (x : polynomialNilCoxeterAlgebra k I n) :
+    (crossingAssociatedGradedEquiv P n).symm (toCrossingAssociatedGraded P n x) = x := by
+  rw [← crossingAssociatedGradedEquiv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The comparison map cancels the inverse PBW isomorphism. -/
+@[simp]
+theorem toCrossingAssociatedGraded_crossingAssociatedGradedEquiv_symm
+    (x : CrossingAssociatedGraded P n) :
+    toCrossingAssociatedGraded P n ((crossingAssociatedGradedEquiv P n).symm x) = x := by
+  rw [← crossingAssociatedGradedEquiv_apply, AlgEquiv.apply_symm_apply]
+
 variable (P n) in
 /-- **PBW basis of the associated graded algebra.** The symbols of the quiver Hecke basis
 vectors `ψ_w y^a e(i)` in their crossing degrees `ℓ(w)` form a basis of the associated graded
