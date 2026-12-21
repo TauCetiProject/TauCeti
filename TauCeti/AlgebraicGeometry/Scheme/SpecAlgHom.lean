@@ -156,6 +156,8 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
     {f g : P ⟶ Spec (.of A)} (h : f.specHomRingHom = g.specHomRingHom) : f = g := by
   apply ext_to_Spec
   apply CommRingCat.hom_ext
+  rw [specHomRingHom_def, specHomRingHom_def] at h
+  rw [Scheme.Γ_map, Scheme.Γ_map]
   exact h
 
 /-- Pullback along a composite acts on global sections in reverse order. -/

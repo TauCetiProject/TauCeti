@@ -262,11 +262,11 @@ theorem preReflection_eval_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v =
 theorem preReflection_eval_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
     (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
   rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
-  exact Module.preReflection_apply ..
+  simp [Module.preReflection_apply]
 
 theorem preReflection_eval_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
     (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a + (-a v).toNat • e := by
   rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
-  exact Module.preReflection_apply ..
+  simp [Module.preReflection_apply]
 
 end AddMonoidHom
