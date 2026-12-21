@@ -12,6 +12,7 @@ import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Tactic.Qify
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.Algebra.Polynomial.Homogenize.Irreducible
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.FieldTheory.Finite.Irreducible.Count
 
 /-!
@@ -426,15 +427,6 @@ private theorem sum_ncard_setOf_splittingSymbol_eq [Finite K] :
   rw [Nat.card_cubic] at this
   omega
 
-/-- `6 (n + 2).choose 3 = (n + 2) (n + 1) n`, from Pascal's rule `(n + 1) n.choose k =
-(n + 1).choose (k + 1) (k + 1)` in degrees two and three. -/
-private theorem six_mul_choose_three (n : ℕ) : 6 * (n + 2).choose 3 = (n + 2) * (n + 1) * n := by
-  have h3 := Nat.add_one_mul_choose_eq (n + 1) 2
-  have h2 := Nat.add_one_mul_choose_eq n 1
-  rw [Nat.choose_one_right] at h2
-  qify at h2 h3 ⊢
-  linear_combination (-2 : ℚ) * h3 - (n + 2 : ℚ) * h2
-
 /-- The five counts: the lower bounds given by the explicit products are equalities. -/
 private theorem ncard_setOf_splittingSymbol_eq_and [Finite K] :
     6 * {P : Cubic K | P.splittingSymbol = {(1, 1), (1, 1), (1, 1)}}.ncard =
@@ -458,7 +450,11 @@ private theorem ncard_setOf_splittingSymbol_eq_and [Finite K] :
   have g3 := Polynomial.card_add_mul_ncard_monicIrreduciblesOfDegree (K := K) Nat.prime_three
   -- Write `q = r + 1`, so that `q - 1 = r`, and `6 (q + 1).choose 3 = (q + 1) q (q - 1)`.
   obtain ⟨r, hr⟩ : ∃ r, Nat.card K = r + 1 := Nat.exists_eq_add_one.mpr Nat.card_pos
-  have hc : 6 * (r + 1 + 1).choose 3 = (r + 1 + 1) * (r + 1) * r := six_mul_choose_three r
+  have hc : 6 * (r + 1 + 1).choose 3 = (r + 1 + 1) * (r + 1) * r := by
+    -- A field has at least two elements, so `r ≥ 1`.
+    obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 :=
+      Nat.exists_eq_add_one.mpr (by have := Finite.one_lt_card (α := K); omega)
+    exact Nat.six_mul_choose_three s
   rw [hr] at h1 h2 h3 h4 h5 hsum g2 g3 ⊢
   simp only [Nat.add_sub_cancel] at h1 h2 h3 h4 h5 ⊢
   generalize (r + 1 + 1).choose 3 = c at *
