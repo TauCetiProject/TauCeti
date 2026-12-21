@@ -475,7 +475,7 @@ private theorem abs_sinkhornSweep_sub_le [IsFiniteMeasure μ] (hμν : μ univ =
   exact abs_le.2 ⟨by linarith [hω y₁ y], by linarith [hω y y₂]⟩
 
 /-- A sweep has oscillation at most `b - a`, whatever the potential it is applied to. -/
-private theorem sinkhornSweep_sub_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
+private theorem sinkhornSweep_sub_le [IsFiniteMeasure μ] (hμ : μ ≠ 0)
     (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C)
     (y y' : Y) :
     sinkhornSweep g μ ν ψ y - sinkhornSweep g μ ν ψ y' ≤ b - a := by
