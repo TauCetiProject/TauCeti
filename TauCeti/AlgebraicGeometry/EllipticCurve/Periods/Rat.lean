@@ -40,11 +40,10 @@ maximality of the real period among integral equations
 
 * `WeierstrassCurve.globalPeriod_eq_minimalRealPeriod`: over `ℚ` the global period is the real
   period of a global minimal equation.
-* `WeierstrassCurve.minimalRealPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod`: that
-  real period is the number of real components times the least positive real period of the Néron
-  lattice.
-* `WeierstrassCurve.globalPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod`: hence so is
-  the global period.
+* `WeierstrassCurve.globalPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod`: hence the
+  global period is the number of real components times the least positive real period of the
+  Néron lattice, as is that real period
+  (`WeierstrassCurve.minimalRealPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod`).
 
 ## References
 
@@ -85,24 +84,6 @@ theorem globalPeriod_eq_minimalRealPeriod : E.globalPeriod = E.minimalRealPeriod
     rw [← VariableChange.minimalRealPeriod_smul D E, hD.minimalRealPeriod_eq,
       ← globalPeriod_smul E D]
     simpa using prod_localPeriod_le_globalPeriod (D • E)
-
-/-- **The real period of an elliptic curve over `ℚ` from its Néron lattice**: `Ω_E` is the number
-of real components of `E` (`2` if `Δ_E > 0` and `1` otherwise) times the least positive real
-period of the Néron lattice `Λ_E`. -/
-theorem minimalRealPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod :
-    E.minimalRealPeriod =
-      (E.baseChange ℝ).realComponentCount * E.neronLattice.leastPositiveRealPeriod := by
-  obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
-  -- The reduced minimal model is `D • E`, and a change of variables does not change the sign of
-  -- the discriminant.
-  have hcount : ((reducedMinimalModel E).baseChange ℝ).realComponentCount =
-      (E.baseChange ℝ).realComponentCount := by
-    rw [← hD, baseChange, baseChange, ← map_variableChange, realComponentCount_variableChange]
-  rw [minimalRealPeriod_def, realPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod, hcount,
-    neronLattice_eq_periodLattice_map_map]
-  -- `rw [baseChange]` is not possible here: `periodLattice` also depends on the `IsElliptic`
-  -- instance.
-  simp only [baseChange]
 
 /-- **Over `ℚ` the global period from the Néron lattice**: `Ω(E/ℚ)` is the number of real
 components of `E` times the least positive real period of the Néron lattice `Λ_E`. -/

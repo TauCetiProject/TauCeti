@@ -21,6 +21,9 @@ an algebraic integer is the absolute norm of its principal ideal. This combines
 In degree at most two, a nonzero absolute ideal norm below `2 ^ [K : ℚ]` forces the ideal to
 contain `2` or `3`.
 
+The principal ideal of an algebraic integer `x` has absolute norm `|N_{K/ℚ}(x)|`
+(`Ideal.natCast_absNorm_span_singleton`).
+
 For an extension `F / K` of number fields, extending an ideal `v` of `𝓞 K` to `𝓞 F` raises its
 absolute norm to the power `[F : K]` (`Ideal.absNorm_algebraMap_ringOfIntegers`), so `𝓞 F ⧸ v 𝓞 F`
 has `N(v) ^ [F : K]` elements (`Ideal.natCard_quotient_algebraMap_ringOfIntegers`). For a prime `v`
@@ -70,6 +73,12 @@ theorem absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two {K : Type*} [Field K
   · exact h₃ (by simpa [h] using hm)
 
 variable {K F : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Algebra K F]
+
+/-- The principal ideal of an algebraic integer `x` has absolute norm `|N_{K/ℚ}(x)|`. -/
+theorem natCast_absNorm_span_singleton (x : 𝓞 K) :
+    (absNorm (span {x}) : ℚ) = |Algebra.norm ℚ (x : K)| := by
+  rw [absNorm_span_singleton, ← Algebra.coe_norm_int]
+  simp [Nat.cast_natAbs]
 
 /-- Extending an ideal `v` of `𝓞 K` to an extension `F` of number fields raises its absolute norm
 to the power `[F : K]`. -/
