@@ -42,6 +42,8 @@ for the component `ξ - Q (D ξ)` of `ξ` along the kernel of `D`, with `Q` a ri
   vector.
 * `ContinuousLinearMap.isInvertible_of_norm_symm_comp_sub_id_lt_one` gives invertibility
   when the approximate inverse is an equivalence and the Neumann series converges.
+* `ContinuousLinearMap.isInvertible_of_norm_sub_one_lt_one`: its special case for an endomorphism
+  within distance one of the identity.
 * `ContinuousLinearMap.isInvertible_of_norm_one_sub_comp_lt_one` gives invertibility when the
   approximate inverse is approximate on both sides, with
   `ContinuousLinearMap.norm_inverse_le_of_norm_one_sub_comp_lt_one` and
@@ -106,6 +108,15 @@ theorem isInvertible_of_norm_symm_comp_sub_id_lt_one {𝕜 E F : Type*} [Nontriv
   rw [← isInvertible_equiv_comp (e := A.symm), isInvertible_iff_isUnit]
   rw [← ContinuousLinearMap.one_def, norm_sub_rev] at h
   simpa only [sub_sub_cancel] using isUnit_one_sub_of_norm_lt_one h
+
+/-- **Endomorphisms near the identity.** If geometric series of endomorphisms of norm less than one
+converge on `E`, an endomorphism within distance one of the identity is invertible. -/
+theorem isInvertible_of_norm_sub_one_lt_one {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [HasSummableGeomSeries (E →L[𝕜] E)]
+    {T : E →L[𝕜] E} (h : ‖T - 1‖ < 1) : T.IsInvertible := by
+  rw [isInvertible_iff_isUnit]
+  simpa only [sub_sub_cancel] using isUnit_one_sub_of_norm_lt_one (x := 1 - T)
+    (by rwa [norm_sub_rev])
 
 /-- **Two-sided approximate inverses.** Suppose geometric series of endomorphisms of norm less
 than one converge on `E` and on `F`. If `R ∘ A` and `A ∘ R` both differ from the identity by

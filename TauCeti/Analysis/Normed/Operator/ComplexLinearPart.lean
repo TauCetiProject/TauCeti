@@ -351,6 +351,18 @@ def complexLinearPartL : (E →L[ℝ] F) →L[ℝ] E →L[ℂ] F where
 theorem complexLinearPartL_apply (f : E →L[ℝ] F) : complexLinearPartL f = f.complexLinearPart := by
   simp [complexLinearPartL]
 
+/-- **The complex-linear part does not increase the operator norm.** -/
+theorem norm_complexLinearPart_le (Ψ : E →L[ℝ] F) : ‖Ψ.complexLinearPart‖ ≤ ‖Ψ‖ := by
+  refine opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  have hv : ‖Ψ (Complex.I • v)‖ ≤ ‖Ψ‖ * ‖v‖ :=
+    (Ψ.le_opNorm _).trans_eq (by rw [norm_smul, Complex.norm_I, one_mul])
+  calc ‖Ψ.complexLinearPart v‖ ≤ 2⁻¹ * (‖Ψ v‖ + ‖Ψ (Complex.I • v)‖) := by
+        rw [complexLinearPart_apply, norm_smul, Real.norm_of_nonneg (by norm_num)]
+        gcongr
+        exact (norm_sub_le _ _).trans_eq (by rw [norm_smul, Complex.norm_I, one_mul])
+    _ ≤ 2⁻¹ * (‖Ψ‖ * ‖v‖ + ‖Ψ‖ * ‖v‖) := by gcongr; exact Ψ.le_opNorm v
+    _ = ‖Ψ‖ * ‖v‖ := by ring
+
 variable (E F)
 
 /-- The complex-linear part is a left inverse to scalar restriction. -/
