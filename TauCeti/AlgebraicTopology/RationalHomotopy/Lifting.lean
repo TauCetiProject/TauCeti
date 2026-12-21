@@ -92,7 +92,7 @@ private theorem exists_gradedLift_on_generators (hx : IsFreeGradedCommutative �
     (hd : ∀ i, dA (x i) ∈ Algebra.adjoin K (x '' Set.Iio i))
     (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
     (π : DGAlgHom hB hC) (hπ : Function.Surjective π) (hπc : Function.Bijective π.cohomologyMap)
-    (g : DGAlgHom hA hC) (s : Set ι) (hs : ∀ ⦃i j⦄, j < i → i ∈ s → j ∈ s)
+    (g : DGAlgHom hA hC) (s : Set ι) (hs : IsLowerSet s)
     (L₀ : 𝒜 →ₐᵍ[K] ℬ)
     (hL₀ : ∀ i ∈ s, dB (L₀ (x i)) = L₀ (dA (x i)) ∧ π (L₀ (x i)) = g (x i)) :
     ∃ L : 𝒜 →ₐᵍ[K] ℬ, ∀ i, dB (L (x i)) = L (dA (x i)) ∧
@@ -120,7 +120,7 @@ private theorem exists_gradedLift_on_generators (hx : IsFreeGradedCommutative �
             (ψ := L.toAlgHom) |>.2 ?_ (hd i))
           rintro _ ⟨j, hj, rfl⟩
           obtain ⟨_, _, hjselected, _⟩ := hb j hj
-          exact (hjselected (hs hj hi)).symm.trans (hLx' j hj).symm
+          exact (hjselected (hs hj.le hi)).symm.trans (hLx' j hj).symm
         · obtain ⟨c, hc, hdc, hπc⟩ := exists_lift_generator hx.mem hd π hπ hπc g L i fun j hj ↦ by
             rw [hLx' j hj]
             obtain ⟨_, hjπ, _, hjd⟩ := hb j hj
@@ -151,7 +151,7 @@ theorem exists_dgAlgHom_comp_eq_and_eqOn (hx : IsFreeGradedCommutative 𝒜 x de
     (hd : ∀ i, dA (x i) ∈ Algebra.adjoin K (x '' Set.Iio i))
     (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
     (π : DGAlgHom hB hC) (hπ : Function.Surjective π) (hπc : Function.Bijective π.cohomologyMap)
-    (g : DGAlgHom hA hC) (s : Set ι) (hs : ∀ ⦃i j⦄, j < i → i ∈ s → j ∈ s)
+    (g : DGAlgHom hA hC) (s : Set ι) (hs : IsLowerSet s)
     (L₀ : 𝒜 →ₐᵍ[K] ℬ)
     (hL₀ : ∀ i ∈ s, dB (L₀ (x i)) = L₀ (dA (x i)) ∧ π (L₀ (x i)) = g (x i)) :
     ∃ h : DGAlgHom hA hB, π.comp h = g ∧
@@ -183,7 +183,7 @@ theorem exists_dgAlgHom_comp_eq (hx : IsFreeGradedCommutative 𝒜 x deg)
     (existsUnique_gradedAlgHom (ℬ := ℬ) hx (fun _ ↦ 0) (fun _ ↦ zero_mem _)
       fun i j ↦ hBc (zero_mem (ℬ (deg i))) (zero_mem (ℬ (deg j)))).exists
   obtain ⟨h, hh, _⟩ := hx.exists_dgAlgHom_comp_eq_and_eqOn hd hBc π hπ hπc g ∅
-    (by simp) L₀ (by simp)
+    isLowerSet_empty L₀ (by simp)
   exact ⟨h, hh⟩
 
 end IsFreeGradedCommutative
