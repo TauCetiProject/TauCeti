@@ -161,7 +161,7 @@ theorem mem_polynomialFamilyFiltration {d : ℤ}
 
 /-- A family supported in one colour sequence is filtered exactly when its polynomial is. -/
 @[simp high]
-theorem single_mem_polynomialFamilyFiltration (c : σ → I) (p : MvPolynomial σ k) (d : ℤ) :
+theorem single_mem_polynomialFamilyFiltration_iff (c : σ → I) (p : MvPolynomial σ k) (d : ℤ) :
     Pi.single c p ∈ polynomialFamilyFiltration A d ↔ p ∈ polynomialFiltration A c d := by
   classical
   rw [polynomialFamilyFiltration_def]

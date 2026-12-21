@@ -45,54 +45,33 @@ private abbrev ρ :=
   polynomialRepresentation P n P.crossingFactor
     (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)
 
-/-- Bounds on the actual algebra action, used to apply the universal property of its filtration. -/
-private def actionBounds (d : ℤ) : Submodule k (QuiverHeckeAlgebra P n) :=
-  (LinearMap.homogeneousSubmodule (R := k) (S := k)
-    (polynomialFamilyFiltration A) (polynomialFamilyFiltration A) d).comap (ρ P n).toLinearMap
+private abbrev actionBounds :=
+  LinearMap.homogeneousSubmodule (R := k) (S := k)
+    (polynomialFamilyFiltration (σ := Fin n) (k := k) A)
+    (polynomialFamilyFiltration (σ := Fin n) (k := k) A)
 
-private instance : SetLike.GradedMonoid (actionBounds P n) where
-  one_mem := by
-    simpa only [actionBounds, Submodule.mem_comap, AlgHom.toLinearMap_apply, map_one,
-      Module.End.one_eq_id, LinearMap.mem_homogeneousSubmodule] using
-      LinearMap.isHomogeneous_id (R := k) (polynomialFamilyFiltration (σ := Fin n) A)
-  mul_mem := by
-    intro d e a b ha hb
-    simp only [actionBounds, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-      LinearMap.mem_homogeneousSubmodule] at ha hb ⊢
-    simpa only [map_mul, Module.End.mul_eq_comp, add_comm e d] using ha.comp hb
-
-private theorem actionBounds_mono : Monotone (actionBounds P n) := by
-  intro d e h a ha
-  simp only [actionBounds, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-    LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def] at ha ⊢
-  intro t f hf
-  apply polynomialFamilyFiltration_mono A (show t + d ≤ t + e by omega)
-  exact ha t f hf
-
-private theorem e_mem_actionBounds (i : Fin n → I) : e (P := P) i ∈ actionBounds P n 0 := by
-  simp only [actionBounds, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-    LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
+private theorem e_mem_actionBounds (i : Fin n → I) :
+    ρ P n (e i) ∈ actionBounds (k := k) (A := A) n 0 := by
+  rw [LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
   intro d f hf
   simpa only [ρ, polynomialRepresentation_e_apply, add_zero,
-    single_mem_polynomialFamilyFiltration] using (mem_polynomialFamilyFiltration A).mp hf i
+    single_mem_polynomialFamilyFiltration_iff] using (mem_polynomialFamilyFiltration A).mp hf i
 
 private theorem y_mul_e_mem_actionBounds (r : Fin n) (i : Fin n → I) :
-    y r * e (P := P) i ∈ actionBounds P n (2 * A.symmetrizer (i r)) := by
-  simp only [actionBounds, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-    LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
+    ρ P n (y r * e i) ∈ actionBounds (k := k) (A := A) n (2 * A.symmetrizer (i r)) := by
+  rw [LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
   intro d f hf
   have h := X_mul_mem_polynomialFiltration A i r
     ((mem_polynomialFamilyFiltration A).mp hf i)
   simpa only [ρ, map_mul, mul_apply_eq_comp, polynomialRepresentation_y_apply,
     polynomialRepresentation_e_apply, ← Pi.single_smul, smul_eq_mul,
-    single_mem_polynomialFamilyFiltration] using h
+    single_mem_polynomialFamilyFiltration_iff] using h
 
 private theorem psi_mul_e_mem_actionBounds (hP : P.IsFiltered)
     (r : Fin (n - 1)) (i : Fin n → I) :
-    psi r * e (P := P) i ∈ actionBounds P n
+    ρ P n (psi r * e i) ∈ actionBounds (k := k) (A := A) n
       (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
-  simp only [actionBounds, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-    LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
+  rw [LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
   intro d f hf
   have h := hP.polynomialCrossing_mem_polynomialFiltration i
     (Fin.covBy_of_val_add_one_eq (a := strand r) (b := strandSucc r) (by simp))
@@ -104,7 +83,7 @@ private theorem psi_mul_e_mem_actionBounds (hP : P.IsFiltered)
     ring
   rw [hdeg] at h
   simpa only [ρ, map_mul, mul_apply_eq_comp, polynomialRepresentation_e_apply,
-    polynomialRepresentation_psi_single, single_mem_polynomialFamilyFiltration,
+    polynomialRepresentation_psi_single, single_mem_polynomialFamilyFiltration_iff,
     transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc] using h
 
 /-- The polynomial representation is filtered: an algebra element of degree at most `d`
@@ -117,16 +96,19 @@ theorem polynomialRepresentation_mem_polynomialFamilyFiltration (hP : P.IsFilter
     polynomialRepresentation P n P.crossingFactor
         (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j) a f ∈
       polynomialFamilyFiltration A (d + e) := by
-  have h := ((degreeFiltration_le_iff (actionBounds P n) (actionBounds_mono P n)).mpr
-    ⟨e_mem_actionBounds P n, y_mul_e_mem_actionBounds P n,
-      psi_mul_e_mem_actionBounds P n hP⟩ d ha)
-  rw [actionBounds, Submodule.mem_comap, LinearMap.mem_homogeneousSubmodule,
-    LinearMap.isHomogeneous_def] at h
-  simpa only [AlgHom.toLinearMap_apply, add_comm e d] using h e f hf
+  have h := (map_degreeFiltration_le_iff
+    (actionBounds (k := k) (A := A) n)
+    (LinearMap.homogeneousSubmodule_mono _ (polynomialFamilyFiltration_mono A))
+    (ρ P n)).mpr
+      ⟨e_mem_actionBounds P n, y_mul_e_mem_actionBounds P n,
+        psi_mul_e_mem_actionBounds P n hP⟩ d
+  have hhom := LinearMap.mem_homogeneousSubmodule.mp
+    (h (Submodule.mem_map_of_mem ha))
+  simpa only [AlgHom.toLinearMap_apply, add_comm e d] using hhom.map_mem hf
 
 /-- With the ordered-factor polynomial action, the shifted polynomial filtration is a
 module filtration over the coloured degree filtration of the quiver Hecke algebra. -/
-theorem polynomialRepresentation_isModuleFiltration (hP : P.IsFiltered) :
+theorem isModuleFiltration_polynomialFamilyFiltration (hP : P.IsFiltered) :
     letI := Module.compHom ((Fin n → I) → MvPolynomial (Fin n) k)
       (polynomialRepresentation P n P.crossingFactor
         (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)).toRingHom
@@ -140,6 +122,7 @@ theorem polynomialRepresentation_isModuleFiltration (hP : P.IsFiltered) :
       (polynomialFamilyFiltration (σ := Fin n) (k := k) A) :=
     ⟨by
       intro d e a f ha hf
+      -- The compHom scalar action applies the polynomial representation to the family.
       exact polynomialRepresentation_mem_polynomialFamilyFiltration P n hP ha hf⟩
   exact IsModuleFiltration.mk_int _ (degreeFiltration_mono P n) _
     (polynomialFamilyFiltration_mono A)
