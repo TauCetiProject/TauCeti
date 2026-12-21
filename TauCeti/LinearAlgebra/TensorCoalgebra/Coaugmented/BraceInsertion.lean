@@ -167,6 +167,7 @@ theorem braceInsertion_cons_one (g : ReducedTensorWords R M →ₗ[R] M) (q : �
 
 /-- The empty word is sent to a multiple of itself or to zero, so its image has no letters of
 positive length. -/
+@[simp]
 theorem reducedProjection_braceInsertion_one (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
     reducedProjection R M (braceInsertion G L 1) = 0 := by
   rcases L with _ | ⟨⟨g, q⟩, L⟩ <;> simp

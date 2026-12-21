@@ -76,8 +76,7 @@ theorem multiBrace_comp_reducedProjection (F : ReducedTensorWords R M →ₗ[R] 
       F ∘ₗ TensorWords.reducedProjection R M ∘ₗ TensorWords.braceInsertion G L := by
   refine LinearMap.ext fun w ↦ ?_
   conv_rhs => rw [← TensorWords.reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
-  simp [multiBrace_def, Algebra.algebraMap_eq_smul_one,
-    TensorWords.reducedProjection_braceInsertion_one]
+  simp [multiBrace_def, Algebra.algebraMap_eq_smul_one]
 
 /-- The multi-brace with no operations is the Taylor map itself: `F{} = F`. -/
 @[simp]
