@@ -113,7 +113,8 @@ private instance Piece.instTopologicalSpace (j : Piece) :
 private def leftChartedSpace :
     ChartedSpace (EuclideanHalfSpace (p + q + 1 + 1)) ((𝓡∂ (p + 1)).interior M × N) :=
   letI := prodHalfSpaceChartedSpace (p := p + 1) (q := q) (M := (𝓡∂ (p + 1)).interior M) (N := N)
-  (congrHomeomorph (m := p + 1 + q + 1) (n := p + q + 1 + 1) (by omega)).chartedSpaceComp _
+  (EuclideanHalfSpace.congrHomeomorph (m := p + 1 + q + 1) (n := p + q + 1 + 1)
+    (by omega)).chartedSpaceComp _
 
 /-- The charts of the corner piece. -/
 @[instance_reducible]
@@ -142,7 +143,7 @@ private instance Piece.instIsManifold (j : Piece) :
     letI := prodHalfSpaceChartedSpace (p := p + 1) (q := q) (M := (𝓡∂ (p + 1)).interior M) (N := N)
     haveI := isManifold_prodHalfSpaceChartedSpace (p := p + 1) (q := q)
       (M := (𝓡∂ (p + 1)).interior M) (N := N) k
-    (congrDiffeomorph k (m := p + 1 + q + 1) (n := p + q + 1 + 1)
+    (EuclideanHalfSpace.congrDiffeomorph k (m := p + 1 + q + 1) (n := p + q + 1 + 1)
       (by omega)).isManifold_chartedSpaceComp ((𝓡∂ (p + 1)).interior M × N)
   | .right => isManifold_halfSpaceProdChartedSpace (p := p) (q := q + 1) k
   | .corner =>
@@ -174,6 +175,12 @@ private def cornerHomeomorph :
         (↥((𝓡∂ (q + 1)).boundary N) × normalIioOpens 1) :=
   ((Homeomorph.refl _).prodCongr ((Homeomorph.refl _).prodCongr roundedSquareHomeomorph.symm)).trans
     ((Homeomorph.prodAssoc _ _ _).symm.trans (Homeomorph.prodProdProdComm _ _ _ _))
+
+private theorem pieceMap_left_eq : pieceMap c d .left = Prod.map Subtype.val id :=
+  rfl
+
+private theorem pieceMap_right_eq : pieceMap c d .right = Prod.map id Subtype.val :=
+  rfl
 
 private theorem pieceMap_corner_eq :
     pieceMap c d .corner = Prod.map c d ∘ cornerHomeomorph := by
@@ -304,7 +311,7 @@ private theorem isLocalDiffeomorph_pieceMap_left :
     IsLocalDiffeomorph (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) k
       (pieceMap c d .left) := by
   let _ := prodHalfSpaceChartedSpace (p := p + 1) (q := q) (M := (𝓡∂ (p + 1)).interior M) (N := N)
-  let D₁ := (congrDiffeomorph k (m := p + 1 + q + 1) (n := p + q + 1 + 1)
+  let D₁ := (EuclideanHalfSpace.congrDiffeomorph k (m := p + 1 + q + 1) (n := p + q + 1 + 1)
     (by omega)).chartedSpaceCompDiffeomorph ((𝓡∂ (p + 1)).interior M × N)
   let D₂ := prodHalfSpaceDiffeomorph (p := p + 1) (q := q) (M := (𝓡∂ (p + 1)).interior M)
     (N := N) k
@@ -321,6 +328,7 @@ private theorem isLocalDiffeomorph_pieceMap_left :
   intro x
   have := (D₁.isLocalDiffeomorph x).comp _ _ ((D₂.isLocalDiffeomorph _).comp _ _ (hV _))
   rw [h] at this
+  rw [pieceMap_left_eq]
   exact this
 
 omit [IsManifold (𝓡∂ (p + 1)) k M] in
@@ -342,6 +350,7 @@ private theorem isLocalDiffeomorph_pieceMap_right :
   intro x
   have := (D.isLocalDiffeomorph x).comp _ _ (hV _)
   rw [h] at this
+  rw [pieceMap_right_eq]
   exact this
 
 omit [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
@@ -547,8 +556,9 @@ theorem roundedCorner_zero (x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡�
   simp only [roundedCorner_apply, Homeomorph.symm_apply_apply, SmoothCollar.apply_zero]
 
 /-- The corner chart is an open embedding. -/
-theorem isOpenEmbedding_roundedCorner : IsOpenEmbedding (roundedCorner c d) :=
-  (RoundedProd.isOpenEmbedding_pieceMap c d .corner).comp
+theorem isOpenEmbedding_roundedCorner : IsOpenEmbedding (roundedCorner c d) := by
+  rw [roundedCorner_eq]
+  exact (RoundedProd.isOpenEmbedding_pieceMap c d .corner).comp
     (Homeomorph.prodAssoc _ _ _).isOpenEmbedding
 
 /-- **The corner chart is a `C^k` local diffeomorphism** into the rounded product. -/
@@ -568,13 +578,13 @@ theorem isLocalDiffeomorph_roundedCorner [IsManifold (𝓡∂ (p + 1)) k M]
     funext x
     simp only [A, Diffeomorph.coe_trans, comp_apply, RoundedProd.coe_cornerChartDiffeo_symm,
       id_eq, Diffeomorph.prodAssocOfModels_apply, Equiv.prodAssoc_apply]
-  let _ := RoundedProd.cornerChartedSpace (p := p) (q := q) (M := M) (N := N)
   have hφ := isLocalDiffeomorph_chartedSpaceOfIsOpenEmbedding (n := k)
     (I := 𝓡∂ (p + q + 1 + 1)) (RoundedProd.isOpenEmbedding_pieceMap c d)
     (RoundedProd.exists_pieceMap_eq c d) (RoundedProd.exists_transition c d) .corner
   intro x
   have := (A.isLocalDiffeomorph x).comp _ _ (hφ (A x))
   rw [hA] at this
+  rw [roundedCorner_eq]
   exact this
 
 end TauCeti

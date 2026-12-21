@@ -30,7 +30,7 @@ coordinates given as a function on `Fin k`, reindexed along `k = n`.  Finally,
 that is positive off the hyperplane near a boundary point within the half-space as a positive
 multiple of the boundary coordinate. Multiplication by a positive scalar is a diffeomorphism of the
 half-space model, `TauCeti.EuclideanHalfSpace.smulDiffeomorph`, and reindexing along an equality
-of dimensions is a diffeomorphism `TauCeti.EuclideanHalfSpace.congrDiffeomorph`. The model is not
+of dimensions is a diffeomorphism `EuclideanHalfSpace.congrDiffeomorph`. The model is not
 boundaryless (`TauCeti.not_boundaryless_modelWithCornersEuclideanHalfSpace`), so results stated
 for boundaryless models, such as the transport `TauCeti.BoundarylessModel` to the model vector
 space, do not apply to it. The half-space is Hausdorff (`EuclideanHalfSpace.instT2Space`), and in
@@ -462,6 +462,37 @@ theorem smulDiffeomorph_trans {δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
 
 end Scaling
 
+end EuclideanHalfSpace
+
+/-- The boundary of the Euclidean half-space, viewed as a manifold over itself, is the coordinate
+hyperplane where the zeroth coordinate vanishes. -/
+@[simp]
+theorem boundary_euclideanHalfSpace (n : ℕ) :
+    (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)) = {y | y.val 0 = 0} := by
+  ext y
+  rw [ModelWithCorners.boundary, mem_ofPred_eq, ModelWithCorners.isBoundaryPoint_iff,
+    frontier_range_modelWithCornersEuclideanHalfSpace]
+  simp [extChartAt, chartAt_self_eq, eq_comm]
+
+namespace EuclideanHalfSpace
+
+/-- A boundary point of the half-space has vanishing zeroth coordinate. -/
+@[simp]
+theorem coe_boundary_apply_zero {n : ℕ}
+    (q : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) : q.val.val 0 = 0 :=
+  (boundary_euclideanHalfSpace n).subset q.property
+
+/-- The boundary parametrization takes values in the boundary of the half-space. -/
+theorem boundaryParam_mem_boundary (n : ℕ) (y : EuclideanSpace ℝ (Fin n)) :
+    boundaryParam n y ∈ (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)) := by
+  simp
+
+end EuclideanHalfSpace
+
+end TauCeti
+
+namespace EuclideanHalfSpace
+
 section Reindexing
 
 variable {m n : ℕ} [NeZero m] [NeZero n]
@@ -534,33 +565,6 @@ theorem congrDiffeomorph_symm (h : m = n) :
 end Reindexing
 
 end EuclideanHalfSpace
-
-/-- The boundary of the Euclidean half-space, viewed as a manifold over itself, is the coordinate
-hyperplane where the zeroth coordinate vanishes. -/
-@[simp]
-theorem boundary_euclideanHalfSpace (n : ℕ) :
-    (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)) = {y | y.val 0 = 0} := by
-  ext y
-  rw [ModelWithCorners.boundary, mem_ofPred_eq, ModelWithCorners.isBoundaryPoint_iff,
-    frontier_range_modelWithCornersEuclideanHalfSpace]
-  simp [extChartAt, chartAt_self_eq, eq_comm]
-
-namespace EuclideanHalfSpace
-
-/-- A boundary point of the half-space has vanishing zeroth coordinate. -/
-@[simp]
-theorem coe_boundary_apply_zero {n : ℕ}
-    (q : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) : q.val.val 0 = 0 :=
-  (boundary_euclideanHalfSpace n).subset q.property
-
-/-- The boundary parametrization takes values in the boundary of the half-space. -/
-theorem boundaryParam_mem_boundary (n : ℕ) (y : EuclideanSpace ℝ (Fin n)) :
-    boundaryParam n y ∈ (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)) := by
-  simp
-
-end EuclideanHalfSpace
-
-end TauCeti
 
 namespace ContinuousLinearMap
 
