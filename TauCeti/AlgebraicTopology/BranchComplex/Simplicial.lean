@@ -178,7 +178,7 @@ theorem dualDim_branchComplex_eq_bot_iff : K.branchComplex.dualDim = ⊥ ↔ K =
 
 end PreAbstractSimplicialComplex
 
-namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
+namespace PreAbstractSimplicialComplex.SimplicialMap
 
 open _root_.PreAbstractSimplicialComplex (SimplicialMap)
 
@@ -270,7 +270,7 @@ theorem branchComplexMap_comp {κ υ : Type u} [DecidableEq κ] [DecidableEq υ]
       change (g.comp f) (c.val i) = g (f (c.val i))
       exact SimplicialMap.comp_apply _ _ _
 
-end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
+end PreAbstractSimplicialComplex.SimplicialMap
 
 namespace AbstractSimplicialComplex
 
