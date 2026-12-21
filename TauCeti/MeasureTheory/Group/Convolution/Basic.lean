@@ -45,9 +45,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   convolution commutes with left translation of the first factor and with right translation of
   the second.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
-  `((f ⋆ₘ[μ] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[μ] (g ⋆ₘ[μ] h)) x` when the triple product
-  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `G × G`, and
-  `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`.
+  `((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x` when the triple product
+  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`, and
+  `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`
+  on an s-finite `ν` and a left-invariant s-finite `μ`.
 * `MeasureTheory.mconvolution_congr_ae`: almost everywhere equal factors have almost everywhere
   equal convolutions.
 * `MeasureTheory.Integrable.mconvolution`: the convolution of integrable functions is integrable.
@@ -262,69 +263,67 @@ theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
   rw [integral_integral (hf.mconvolution_integrand hg), ← integral_prod_mul, ← hshear.map_eq,
     integral_map hshear.aemeasurable hfg]
 
-/-- Pointwise associativity of convolution: under integrability of the triple product
-`(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` on `G × G`, the two parenthesizations of
-`f ⋆ₘ[μ] g ⋆ₘ[μ] h` agree at `x`. -/
+/-- Pointwise associativity of convolution: for an s-finite measure `ν` on the first factor and
+a left-invariant s-finite measure `μ` on the second, under integrability of the triple product
+`(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` on `ν.prod μ`, the two parenthesizations of
+`f ⋆ₘ[ν] g ⋆ₘ[μ] h` agree at `x`. -/
 theorem mconvolution_assoc_apply {x : G}
-    (hint : Integrable (fun p : G × G ↦ f p.1 * g p.2 * h ((p.1 * p.2)⁻¹ * x)) (μ.prod μ)) :
-    ((f ⋆ₘ[μ] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[μ] (g ⋆ₘ[μ] h)) x := by
-  let F' : G → G → 𝕜 := fun y z ↦ f z * g (z⁻¹ * y) * h (y⁻¹ * x)
-  have hT : MeasurePreserving (fun p : G × G ↦ (p.2, p.2⁻¹ * p.1)) (μ.prod μ) (μ.prod μ) :=
-    measurePreserving_prod_inv_mul_swap μ μ
-  have hFG : Integrable (fun p : G × G ↦ f p.2 * g (p.2⁻¹ * p.1) * h (p.1⁻¹ * x))
-      (μ.prod μ) := by
-    convert hT.integrable_comp_of_integrable hint using 1
-    ext p
-    simp only [Function.comp_apply]
+    (hint : Integrable (fun p : G × G ↦ f p.1 * g p.2 * h ((p.1 * p.2)⁻¹ * x)) (ν.prod μ)) :
+    ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
+  have hT : MeasurePreserving (fun p : G × G ↦ (p.2, p.2⁻¹ * p.1)) (μ.prod ν) (ν.prod μ) :=
+    measurePreserving_prod_inv_mul_swap μ ν
+  have hFG : Integrable (Function.uncurry fun y z ↦ f z * g (z⁻¹ * y) * h (y⁻¹ * x))
+      (μ.prod ν) := by
+    have h := hT.integrable_comp_of_integrable hint
+    refine h.congr (Filter.Eventually.of_forall fun p ↦ ?_)
+    dsimp only [Function.comp_apply, Function.uncurry]
     have hx : (p.2 * (p.2⁻¹ * p.1))⁻¹ * x = p.1⁻¹ * x := by group
-    rw [hx]
-  have hF'' : Integrable (Function.uncurry F') (μ.prod μ) := by
-    convert hFG using 1
-    ext p
-    rfl
-  calc ((f ⋆ₘ[μ] g) ⋆ₘ[μ] h) x
-      = ∫ y, (∫ z, f z * g (z⁻¹ * y) ∂μ) * h (y⁻¹ * x) ∂μ := rfl
-    _ = ∫ y, ∫ z, f z * g (z⁻¹ * y) * h (y⁻¹ * x) ∂μ ∂μ := by
+    simp only [hx]
+  calc ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x
+      = ∫ y, (∫ z, f z * g (z⁻¹ * y) ∂ν) * h (y⁻¹ * x) ∂μ := by
+        simp only [mconvolution_def]
+    _ = ∫ y, ∫ z, f z * g (z⁻¹ * y) * h (y⁻¹ * x) ∂ν ∂μ := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
         dsimp only
         rw [integral_mul_const]
-    _ = ∫ z, ∫ y, f z * g (z⁻¹ * y) * h (y⁻¹ * x) ∂μ ∂μ := by
-        rw [integral_integral_swap hF'']
-    _ = ∫ z, ∫ w, f z * g w * h (w⁻¹ * z⁻¹ * x) ∂μ ∂μ := by
+    _ = ∫ z, ∫ y, f z * g (z⁻¹ * y) * h (y⁻¹ * x) ∂μ ∂ν := by
+        rw [integral_integral_swap hFG]
+    _ = ∫ z, ∫ w, f z * g w * h (w⁻¹ * z⁻¹ * x) ∂μ ∂ν := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
         dsimp only
         rw [← integral_mul_left_eq_self (fun y ↦ f z * g (z⁻¹ * y) * h (y⁻¹ * x)) z]
         refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
         dsimp only
         simp only [inv_mul_cancel_left, mul_inv_rev]
-    _ = ∫ z, f z * (g ⋆ₘ[μ] h) (z⁻¹ * x) ∂μ := by
+    _ = ∫ z, f z * (g ⋆ₘ[μ] h) (z⁻¹ * x) ∂ν := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
         dsimp only
         rw [mconvolution_def, ← integral_const_mul]
         simp only [mul_assoc]
-    _ = (f ⋆ₘ[μ] (g ⋆ₘ[μ] h)) x := rfl
+    _ = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
+        simp only [mconvolution_def]
 
 /-- Associativity of convolution for integrable functions, almost everywhere with respect to a
-left-invariant s-finite measure. -/
-theorem mconvolution_assoc (hf : Integrable f μ) (hg : Integrable g μ) (hh : Integrable h μ) :
-    (f ⋆ₘ[μ] g) ⋆ₘ[μ] h =ᵐ[μ] f ⋆ₘ[μ] (g ⋆ₘ[μ] h) := by
+left-invariant s-finite measure `μ` on the outer factor and an arbitrary s-finite measure `ν` on
+the inner factor. -/
+theorem mconvolution_assoc (hf : Integrable f ν) (hg : Integrable g μ) (hh : Integrable h μ) :
+    (f ⋆ₘ[ν] g) ⋆ₘ[μ] h =ᵐ[μ] f ⋆ₘ[ν] (g ⋆ₘ[μ] h) := by
   let S : (G × G) × G → (G × G) × G := fun q ↦ (q.1, (q.1.1 * q.1.2)⁻¹ * q.2)
-  have hS : MeasurePreserving S ((μ.prod μ).prod μ) ((μ.prod μ).prod μ) := by
-    have hcomp :
+  have hS : MeasurePreserving S ((ν.prod μ).prod μ) ((ν.prod μ).prod μ) := by
+    have hgmeas :
         Measurable (Function.uncurry fun (p : G × G) ↦ fun (x : G) ↦ (p.1 * p.2)⁻¹ * x) := by
       fun_prop
-    simpa [S, Function.uncurry] using
-      (MeasurePreserving.id (μ := μ.prod μ)).skew_product
-        (g := fun (p : G × G) (x : G) ↦ (p.1 * p.2)⁻¹ * x) hcomp
+    simpa only [S, id] using
+      (MeasurePreserving.id (μ := ν.prod μ)).skew_product
+        (g := fun (p : G × G) (x : G) ↦ (p.1 * p.2)⁻¹ * x) hgmeas
         (Filter.Eventually.of_forall fun p ↦ (measurePreserving_mul_left μ (p.1 * p.2)⁻¹).map_eq)
   have hbase : Integrable (fun q : (G × G) × G ↦ f q.1.1 * g q.1.2 * h q.2)
-      ((μ.prod μ).prod μ) := by
+      ((ν.prod μ).prod μ) := by
     simpa only [mul_assoc] using (hf.mul_prod hg).mul_prod hh
   have hcomp : Integrable (fun q : (G × G) × G ↦
-      f q.1.1 * g q.1.2 * h ((q.1.1 * q.1.2)⁻¹ * q.2)) ((μ.prod μ).prod μ) := by
-    convert hS.integrable_comp_of_integrable hbase using 1
-    ext q
-    rfl
+      f q.1.1 * g q.1.2 * h ((q.1.1 * q.1.2)⁻¹ * q.2)) ((ν.prod μ).prod μ) := by
+    have h := hS.integrable_comp_of_integrable hbase
+    simpa only [S, Function.comp_def] using h
   filter_upwards [hcomp.swap.prod_right_ae] with x hx
   exact mconvolution_assoc_apply (f := f) (g := g) (h := h) (x := x) hx
 
