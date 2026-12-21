@@ -278,14 +278,21 @@ theorem map {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (h : IsKernelCo
     [PreservesColimit (parallelPair S.f 0) F] : IsKernelCokernelPair (S.map F) :=
   ⟨⟨KernelFork.mapIsLimit _ h.fIsKernel F⟩, ⟨CokernelCofork.mapIsColimit _ h.gIsCokernel F⟩⟩
 
+/-- A functor reflecting the kernel and cokernel diagrams detects kernel–cokernel pairs. -/
+theorem of_map_of_reflects {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [ReflectsLimit (parallelPair S.g 0) F]
+    [ReflectsColimit (parallelPair S.f 0) F] (h : IsKernelCokernelPair (S.map F)) :
+    IsKernelCokernelPair S :=
+  ⟨⟨isLimitOfReflects F ((isLimitMapConeForkEquiv' F S.zero).symm h.fIsKernel)⟩,
+    ⟨isColimitOfReflects F ((isColimitMapCoconeCoforkEquiv' F S.zero).symm h.gIsCokernel)⟩⟩
+
 /-- A fully faithful functor preserving zero morphisms *reflects* kernel–cokernel pairs. This
 is what makes a full subcategory inherit the kernel–cokernel pairs of its ambient category: the
 universal properties only have to be tested against objects of the subcategory. -/
 theorem of_map {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D)
     [F.PreservesZeroMorphisms] [F.Full] [F.Faithful] (h : IsKernelCokernelPair (S.map F)) :
     IsKernelCokernelPair S :=
-  ⟨⟨isLimitOfReflects F ((isLimitMapConeForkEquiv' F S.zero).symm h.fIsKernel)⟩,
-    ⟨isColimitOfReflects F ((isColimitMapCoconeCoforkEquiv' F S.zero).symm h.gIsCokernel)⟩⟩
+  of_map_of_reflects F h
 
 /-- A short complex whose first morphism is an isomorphism and whose last object is zero is a
 kernel–cokernel pair: an isomorphism is an inflation. -/

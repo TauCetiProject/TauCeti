@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.Block.Leading
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import TauCeti.Order.Fin.Basic
 
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Block-matrix models for marked filtered Frobenius modules
@@ -165,7 +165,12 @@ private theorem leadingStep_proj_comm (A : Matrix (Σ i : Fin n, α i) (Σ i : F
   rw [systemMatrix_ofSystemMatrix, coe_leadingBlock, hG]
   exact lastBlockLinearMap_comm P b hA i hdiag
 
-variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
+private theorem shortExact_of_map_forget (L : ShortComplex (FrobeniusModuleCat τ))
+    (h : (L.map (forget τ)).ShortExact) : L.ShortExact := by
+  have hp := IsKernelCokernelPair.of_map_of_reflects (forget τ)
+    (IsKernelCokernelPair.of_shortExact h)
+  have := hp.hasHomology
+  exact hp.shortExact
 
 private theorem leadingStep_shortExact (G : blockTriangularGroup S (@Sigma.fst (Fin n) α))
     (i : Fin n) (f : leadingStep (τ := τ) G i.castSucc ⟶ leadingStep (τ := τ) G i.succ)
@@ -173,7 +178,7 @@ private theorem leadingStep_shortExact (G : blockTriangularGroup S (@Sigma.fst (
     (hf : f.hom.f = ModuleCat.ofHom (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)))
     (hg : g.hom.f = ModuleCat.ofHom (lastBlockLinearMap P b i)) :
     (ShortComplex.mk f g hfg).ShortExact := by
-  apply (CategoryTheory.ShortExact.shortExact_map_iff (forget τ)).mp
+  apply shortExact_of_map_forget
   let L := ShortComplex.mk
     (ModuleCat.ofHom (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)))
     (ModuleCat.ofHom (lastBlockLinearMap P b i)) (incl_comp_lastBlockLinearMap P b i)
@@ -556,11 +561,26 @@ theorem MarkedFilteredModule.nonempty_iso_ofBlockTriangular_iff
         MarkedFilteredModule.ofBlockTriangular P b A₂ hA₂ hdiag₂) ↔
       ∃ G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S,
         G.BlockUnitriangular Sigma.fst ∧ G.map τ * A₁ = A₂ * G :=
-  Groupoid.isIsomorphic_iff_nonempty_hom.trans
-    ((MarkedFilteredModule.homEquivGauge P b hA₁ hdiag₁ hA₂ hdiag₂).nonempty_congr.trans
-      nonempty_subtype)
+  by
+    let E := MarkedFilteredModule.homEquivGauge P b hA₁ hdiag₁ hA₂ hdiag₂
+    constructor
+    · rintro ⟨e⟩
+      exact ⟨_, (E e.hom).property⟩
+    · rintro ⟨G, hG, hcomm⟩
+      let g := E.symm ⟨G, hG, hcomm⟩
+      have hi (k : Fin (n + 1)) : IsIso (g.stepMap k) := by
+        have hu : IsUnit (LinearMap.toMatrix' (g.stepMap k).hom.f.hom) := by
+          unfold g E
+          rw [MarkedFilteredModule.toMatrix'_stepMap_homEquivGauge_symm]
+          exact (Matrix.isUnit_iff_isUnit_det _).mpr
+            (hG.submatrix Subtype.val_injective).isUnit_det
+        have : IsIso ((forget τ).map (g.stepMap k)) :=
+          (ConcreteCategory.isIso_iff_bijective _).mpr
+            ((Module.End.isUnit_iff _).mp (LinearMap.isUnit_toMatrix'_iff.mp hu))
+        exact isIso_of_reflects_iso _ (forget τ)
+      exact ⟨MarkedFilteredModule.isoMk (fun k ↦ asIso (g.stepMap k)) g.comm_incl g.comm_proj⟩
 
-omit [∀ i, Fintype (α i)] [PreservesFiniteLimits (ModuleCat.extendScalars τ)] in
+omit [∀ i, Fintype (α i)] in
 private lemma compatibleLeadingBasis_proj_repr (M : MarkedFilteredModule P)
     (e : ∀ k : Fin (n + 1), Module.Basis (LeadingIdx α k) S (M.step k).carrier)
     (hincl : ∀ (i : Fin n) (p : LeadingIdx α i.castSucc),
@@ -639,6 +659,8 @@ private def isoOfCompatibleLeadingBases
         Pi.single_apply, id_eq, eq_comm,
         show (⟨⟨i, a⟩, Nat.lt_succ_self i.val⟩ : LeadingIdx α i.succ) = LeadingIdx.last i a
           from rfl])
+
+variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
 
 private def extendLeadingBasis (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective S (P i).carrier]
