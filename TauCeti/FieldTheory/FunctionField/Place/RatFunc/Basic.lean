@@ -153,6 +153,10 @@ and residues at `P_∞` are taken. -/
 theorem ord_infty_inv_X : (infty k).ord (RatFunc.X : RatFunc k)⁻¹ = 1 := by
   rw [ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
 
+/-- The inverse of the coordinate is regular at the place at infinity. -/
+theorem inv_X_mem_integers_infty : (RatFunc.X : RatFunc k)⁻¹ ∈ (infty k).integers :=
+  (infty k).mem_integers_iff_ord_nonneg.mpr (by rw [ord_infty_inv_X]; exact zero_le_one)
+
 theorem valuation_infty_lt_one_iff {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f < 1 ↔ f.intDegree < 0 := by
   rw [valuation_infty_apply hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.RepresentedBy
 public import TauCeti.Algebra.Category.Grp.Limits
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 import TauCeti.CategoryTheory.Sites.Hypercover.One
 
@@ -47,6 +48,8 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Presieve.IsSheaf.isSheafFor_ofArrows_over`: a sheaf for `J.over S` satisfies
   the sheaf condition for a family of morphisms over `S` whose underlying morphisms in `C`
   generate a covering sieve for `J`.
+* `CategoryTheory.Presieve.Arrows.compatible_pullback_of_overlap`: sections over base changes of
+  a family are compatible if their restrictions agree on the corresponding pairwise overlaps.
 * `CategoryTheory.GrothendieckTopology.isLeftAdjoint_overPullback`: pullback of sheaves to the
   over site `J.over U` is a left adjoint whenever pointwise right Kan extensions along
   `(Over.forget U).op` exist.
@@ -386,6 +389,52 @@ theorem isSheafFor_ofArrows_over {C : Type u} [Category.{v} C] {J : Grothendieck
     rwa [GrothendieckTopology.mem_over_iff, ← Sieve.ofArrows, Sieve.overEquiv_ofArrows])
 
 end CategoryTheory.Presieve.IsSheaf
+
+namespace CategoryTheory.Presieve.Arrows
+
+open Limits
+
+/-- Sections over the base changes of a family of maps to `S` are compatible over `U` if
+their restrictions agree on each base change of a pairwise overlap. -/
+lemma compatible_pullback_of_overlap {C : Type u} [Category.{v} C] [HasPullbacks C] {S : C}
+    {ι : Type*} {X : ι → C} (r : ∀ a, X a ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type w) (U : Over S)
+    (x : ∀ a, P.obj (op ((Over.pullback (r a) ⋙ Over.map (r a)).obj U)))
+    (hx : ∀ a b,
+      let s := pullback.fst (r a) (r b) ≫ r a
+      P.map ((Over.pullbackCompMapNatTrans (r := s) (pullback.fst _ _) rfl).app U).op (x a) =
+        P.map ((Over.pullbackCompMapNatTrans (r := s) (pullback.snd _ _)
+          pullback.condition.symm).app U).op (x b)) :
+    Compatible P (fun a ↦ (Over.mapPullbackAdj (r a)).counit.app U) x := by
+  intro a b V g h eq
+  let s := pullback.fst (r a) (r b) ≫ r a
+  have eq' : g.left ≫ pullback.fst _ _ = h.left ≫ pullback.fst _ _ := by
+    simpa only [Over.comp_left, Over.mapPullbackAdj_counit_app, Over.homMk_left]
+      using congrArg Over.Hom.left eq
+  have hg : g.left ≫ pullback.snd U.hom (r a) ≫ r a = V.hom := g.w
+  have hh : h.left ≫ pullback.snd U.hom (r b) ≫ r b = V.hom := h.w
+  let k : V.left ⟶ Limits.pullback (r a) (r b) :=
+    pullback.lift (g.left ≫ pullback.snd _ _) (h.left ≫ pullback.snd _ _)
+      (by simpa only [Category.assoc] using hg.trans hh.symm)
+  have hk : k ≫ s = (g.left ≫ pullback.snd _ _) ≫ r a := pullback.lift_fst_assoc _ _ _ _
+  let l : V ⟶ (Over.pullback s ⋙ Over.map s).obj U :=
+    Over.homMk (pullback.lift (g.left ≫ pullback.fst _ _) k (by
+      rw [hk, Category.assoc, Category.assoc, pullback.condition])) (by
+        -- The structure map of the base change is the second projection followed by `s`.
+        change pullback.lift _ _ _ ≫ pullback.snd _ _ ≫ s = V.hom
+        rw [pullback.lift_snd_assoc]
+        exact hk.trans (by simpa only [Category.assoc] using hg))
+  have hl : l ≫ (Over.pullbackCompMapNatTrans (r := s) (pullback.fst _ _) rfl).app U = g := by
+    ext
+    apply pullback.hom_ext <;> simp [l, k, Category.assoc]
+  have hr : l ≫ (Over.pullbackCompMapNatTrans (r := s) (pullback.snd _ _)
+      pullback.condition.symm).app U = h := by
+    ext
+    apply pullback.hom_ext
+    · simpa [l, Category.assoc] using eq'
+    · simp [l, k, Category.assoc]
+  rw [← hl, ← hr, op_comp, op_comp, P.map_comp_apply, P.map_comp_apply, hx]
+
+end CategoryTheory.Presieve.Arrows
 
 namespace CategoryTheory.GrothendieckTopology
 

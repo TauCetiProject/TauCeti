@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
+
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Finiteness
@@ -36,6 +40,9 @@ over `R`. The proof exhibits `X_{Φ,S}` as glued relative to the chart cover of 
 (Mathlib's `AlgebraicGeometry.Scheme.Cover.RelativeGluingData`), and checks the cartesian
 square chart by chart, where it is the base change of an affine semigroup scheme.
 
+If the fan is complete, a Laurent polynomial that lies in every cone chart ring has zero
+coefficients at all nonzero exponents (`coeff_eq_zero_of_forall_cone_mem_range`).
+
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
@@ -48,6 +55,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
   is the fibre product of the two charts over the toric scheme.
 * `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
+* `TauCeti.Toric.Fan.idealSheaf_ext_of_comap_affineChartι`: ideal sheaves agree if their
+  restrictions to the charts agree.
 * `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
@@ -65,7 +74,9 @@ public section
 open AlgebraicGeometry CategoryTheory Limits
 open scoped AlgebraMonoidAlgebra
 
-namespace TauCeti.Toric.Fan
+namespace TauCeti.Toric
+
+namespace Fan
 
 universe u
 
@@ -293,6 +304,13 @@ theorem affineChartOpenCover_X (σ : Φ.cones) :
 @[simp]
 theorem affineChartOpenCover_f (σ : Φ.cones) :
     (Φ.affineChartOpenCover R).f σ = Φ.affineChartι R σ := (rfl)
+
+/-- Ideal sheaves on the toric scheme agree if they agree on all affine cone charts. -/
+theorem idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).IdealSheafData}
+    (h : ∀ σ, I.comap (Φ.affineChartι R σ) = J.comap (Φ.affineChartι R σ)) : I = J := by
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R) fun σ ↦ ?_
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact h σ
 
 /-- The toric scheme of a finite fan is quasi-compact. -/
 instance compactSpace_finiteFanScheme : CompactSpace (Φ.finiteFanScheme R) := by
@@ -559,4 +577,23 @@ theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRin
       (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) :=
   (Φ.isPullback_faceAffineChartMap_inf_affineChartι R σ τ).isIso_pullbackLift
 
-end TauCeti.Toric.Fan
+end Fan
+
+open _root_.AddMonoidAlgebra
+
+variable {R : Type*} [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V}
+/-- A Laurent polynomial extending to every chart of a complete fan is constant. -/
+theorem coeff_eq_zero_of_forall_cone_mem_range {Φ : Fan i} (hcomp : Φ.IsComplete)
+    {c : AddMonoidAlgebra R (N →+ ℤ)}
+    (hc : ∀ σ (_ : σ ∈ Φ.cones), c ∈ Set.range (chartToTorus R Φ.lattice σ))
+    {m : N →+ ℤ} (hm : m ≠ 0) : c.coeff m = 0 := by
+  by_contra hne
+  refine hm (hcomp.eq_zero_of_forall_ray_nonneg fun ρ ↦ ?_)
+  have hmem : m ∈ dualSemigroup Φ.lattice ρ.toCone.val := by
+    have hr := (mem_range_chartToTorus_iff R Φ.lattice ρ.toCone.val).mp
+      (hc _ ρ.toCone.property)
+    exact AddMonoidAlgebra.mem_supported.mp hr (Finsupp.mem_support_iff.mpr hne)
+  exact (Φ.mem_dualSemigroup_iff_forall_ray_le ρ.toCone m).1 hmem ρ le_rfl
+
+end TauCeti.Toric

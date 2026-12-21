@@ -7,10 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
 public import TauCeti.Topology.Circle.Degree
+public import TauCeti.Topology.Circle.FreeLoop
+public import TauCeti.Topology.Circle.Normalize
 public import TauCeti.Topology.Homotopy.Cube.Basic
 public import TauCeti.Topology.Homotopy.Cube.Radius
 
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Topology.Circle.Lift
 
 /-!
 # The degree of a circle-valued map around the boundary of the square
@@ -30,6 +33,9 @@ laws of a winding number:
   `deg (Γ * Γ') = deg Γ + deg Γ'` (`TauCeti.squareBoundaryDegree_mul`), and hence
   `deg (Γ ^ n) = n deg Γ` (`TauCeti.squareBoundaryDegree_pow`);
 * **inverses:** `deg Γ⁻¹ = -deg Γ` (`TauCeti.squareBoundaryDegree_inv`);
+* **composition with circle maps:** for a continuous `g : S¹ → S¹`,
+  `deg (g ∘ Γ) = deg g · deg Γ` (`TauCeti.squareBoundaryDegree_comp`), since degrees of circle
+  maps multiply under composition (`ContinuousMap.circleDegree_comp`);
 * **maps defined on the whole square:** if `Γ` is continuous on all of `I²`, its boundary loop is
   null-homotopic, so `deg Γ = 0` (`TauCeti.squareBoundaryDegree_eq_zero_of_continuous`), and
   multiplying any map by `Γ` does not change its degree
@@ -76,6 +82,7 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
   swept along the four edges.
 * `TauCeti.squareBoundaryDegree_congr`, `TauCeti.squareBoundaryDegree_mul`,
   `TauCeti.squareBoundaryDegree_pow`, `TauCeti.squareBoundaryDegree_inv`,
+  `TauCeti.squareBoundaryDegree_comp`,
   `TauCeti.squareBoundaryDegree_eq_zero_of_continuous`,
   `TauCeti.squareBoundaryDegree_mul_of_continuous`,
   `TauCeti.squareBoundaryDegree_eq_of_homotopy`, `TauCeti.squareBoundaryDegree_comp_squareSwap`,
@@ -295,6 +302,20 @@ theorem squareBoundaryDegree_inv : squareBoundaryDegree Γ⁻¹ = -squareBoundar
     omega
   · rw [squareBoundaryDegree_of_not_continuousOn hΓ,
       squareBoundaryDegree_of_not_continuousOn fun h ↦ hΓ (by simpa using h.inv), neg_zero]
+
+/-- **Composition with circle maps.** For a continuous map `g` of the circle and a map `Γ`
+continuous on the boundary of the square, the degree of `g ∘ Γ` around the boundary of the square
+is the degree of `g` times that of `Γ`. -/
+theorem squareBoundaryDegree_comp (g : C(Circle, Circle))
+    (hΓ : ContinuousOn Γ (Cube.boundary (Fin 2))) :
+    squareBoundaryDegree (g ∘ Γ) = g.circleDegree * squareBoundaryDegree Γ := by
+  -- Both degrees are degrees of circle maps, and degrees of circle maps multiply.
+  set ℓ := (squareBoundaryLoop.map' (hΓ.mono range_squareBoundaryLoop_subset)).toCircle
+  rw [squareBoundaryDegree_eq_degree (g.continuous.comp_continuousOn hΓ),
+    squareBoundaryDegree_eq_degree hΓ, ← (g.comp ℓ).circleDegree_eq_degree _ fun t ↦ ?_,
+    ContinuousMap.circleDegree_comp, ContinuousMap.circleDegree_toCircle]
+  rw [ContinuousMap.comp_apply, Path.toCircle_unitToCircle]
+  simp only [Path.map', Path.coe_mk_mk, Function.comp_apply]
 
 /-- **Homotopy invariance.** If `H` is continuous on `I × ∂I²`, the maps `H (0, ·)` and
 `H (1, ·)` have the same degree around the boundary of the square. -/
@@ -686,23 +707,21 @@ theorem squareCenterOffset_ne_zero_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.bou
     norm_num [hi] at h0
 
 /-- The direction of a point of the square from its centre, the point `c / ‖c‖` of the circle for
-`c = squareCenterOffset y` (`TauCeti.coe_squareCenterDirection`). It is `1` at the centre. -/
+`c = squareCenterOffset y` (`TauCeti.coe_squareCenterDirection`), that is, the direction
+`Complex.circleDirection c`. It is `1` at the centre. -/
 def squareCenterDirection (y : Fin 2 → I) : Circle :=
-  Circle.exp (Complex.arg (squareCenterOffset y))
+  (squareCenterOffset y).circleDirection
 
 /-- Away from the centre, the direction from the centre is `c / ‖c‖` for the offset `c`. -/
 theorem coe_squareCenterDirection {y : Fin 2 → I} (hy : squareCenterOffset y ≠ 0) :
-    (squareCenterDirection y : ℂ) = squareCenterOffset y / ‖squareCenterOffset y‖ := by
-  rw [squareCenterDirection, Circle.coe_exp, Complex.exp_arg_mul_I hy]
+    (squareCenterDirection y : ℂ) = squareCenterOffset y / ‖squareCenterOffset y‖ :=
+  Complex.coe_circleDirection hy
 
 /-- The direction from the centre is continuous on the boundary of the square. -/
 theorem continuousOn_squareCenterDirection :
     ContinuousOn squareCenterDirection (Cube.boundary (Fin 2)) :=
-  (Topology.IsInducing.subtypeVal.continuousOn_iff).2 <|
-    (continuous_squareCenterOffset.continuousOn.div
-      (Complex.continuous_ofReal.comp continuous_squareCenterOffset.norm).continuousOn
-      fun y hy ↦ by simpa using squareCenterOffset_ne_zero_of_mem hy).congr
-    fun y hy ↦ coe_squareCenterDirection (squareCenterOffset_ne_zero_of_mem hy)
+  continuous_squareCenterOffset.continuousOn.circleDirection fun _ ↦
+    squareCenterOffset_ne_zero_of_mem
 
 /-- Along an edge of the square that avoids the closed negative real axis, as seen from the
 centre, the direction from the centre sweeps the angle between the arguments of the ends. -/
@@ -713,7 +732,8 @@ private theorem pathAngle_squareCenterDirection_eq_arg_sub {a b : Fin 2 → I} (
       Complex.arg (squareCenterOffset b) - Complex.arg (squareCenterOffset a) := by
   rw [pathAngle_eq_sub γ (continuousOn_squareCenterDirection.mono hrange)
     (continuous_iff_continuousAt.2 fun t ↦ (Complex.continuousAt_arg (hslit t)).comp
-      (f := fun s ↦ squareCenterOffset (γ s)) (by fun_prop)) fun t ↦ rfl]
+      (f := fun s ↦ squareCenterOffset (γ s)) (by fun_prop))
+    fun t ↦ (Complex.circleDirection_eq_exp_arg _).symm]
   simp only [comp_apply, Path.source, Path.target]
 
 /-- Along an edge of the square that avoids the closed positive real axis, as seen from the
