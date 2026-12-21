@@ -405,6 +405,21 @@ theorem twistLabel_orbitTorusTwistSign (P : Matrix (Fin 2) (Fin 2) R) :
   split_ifs <;> simp
 
 omit [IsStrictOrderedRing R] in
+/-- Signs `s` on the sign characters of a lattice `Λ` that are those prescribed by `P`, read
+through a basis `e : ℤ × ℤ ≃+ Λ`, have the untwisted sign and the twist label of `P`. -/
+theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign {Λ : Type*} [AddCommGroup Λ]
+    [Module.Free ℤ Λ] [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2) {e : ℤ × ℤ ≃+ Λ}
+    {s : (Λ →+ ZMod 2) → SignType}
+    (hs : ∀ χ, s χ = orbitTorusTwistSign P (χ.comp e.toAddMonoidHom)) :
+    s 0 = orbitTorusTwistSign P 0 ∧
+      twistLabel hrank s = twistLabel (by simp) (orbitTorusTwistSign P) := by
+  have hs' : s = orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
+    rw [Function.comp_apply, hs, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
+      AddEquiv.toAddMonoidHom_eq_coe]
+  refine ⟨by rw [hs', Function.comp_apply, map_zero], Fin.ext ?_⟩
+  rw [val_twistLabel, val_twistLabel, hs', twistIndex_comp_addMonoidHomCongrLeft]
+
+omit [IsStrictOrderedRing R] in
 /-- **Regular orbit tori.** The four signs that the return map `P` prescribes are all nonzero
 exactly when `det (1 - P)` and `det (1 + P)` are both nonzero. -/
 theorem forall_orbitTorusTwistSign_ne_zero_iff (P : Matrix (Fin 2) (Fin 2) R) :
