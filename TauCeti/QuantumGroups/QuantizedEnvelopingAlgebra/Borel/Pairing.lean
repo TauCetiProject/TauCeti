@@ -29,11 +29,13 @@ This is the skew form of Jantzen's pairing `(F K_μ, E K_ν) = (F, E) q^(-(μ, �
 The skew-Hopf axioms hold for every choice of norms, since they are homogeneous in each simple
 root; the norms only rescale `Eᵢ` against `Fᵢ`. The cross rule of the Drinfeld double recovers the
 relation `EᵢFᵢ - FᵢEᵢ = γᵢ (Kᵢ⁻¹ - Kᵢ)` with this coproduct (`Δ Eᵢ = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ`,
-`Δ Fᵢ = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ`), so the double realises `U` for `γᵢ = (qᵢ⁻¹ - qᵢ)⁻¹`.
+`Δ Fᵢ = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ`). The double itself has two copies of the torus; for
+`γᵢ = (qᵢ⁻¹ - qᵢ)⁻¹` it is its quotient identifying the two copies that realises `U`.
 
-The bicharacter `β` is part of the data. Its values are forced: pairing grouplike elements gives a
-bicharacter, and pairing the relation `K_y Eᵢ K_(-y) = q^⟨αᵢ, y⟩ Eᵢ` with `Fᵢ` forces the values
-at `dᵢhᵢ`. Such a `β` need not exist over `K`: for `sl₂` with `Y = ℤϖ` and `h = 2ϖ`, the value
+The bicharacter `β` is part of the data. Pairing grouplike elements always gives a bicharacter, and
+its values at `dᵢhᵢ` are forced when `γᵢ ≠ 0`, by pairing the relation
+`K_y Eᵢ K_(-y) = q^⟨αᵢ, y⟩ Eᵢ` with `Fᵢ`; when `γᵢ = 0` that relation gives no condition. Such a `β`
+need not exist over `K`: for `sl₂` with `Y = ℤϖ` and `h = 2ϖ`, the value
 `β(ϖ, ϖ)` is a square root of `q⁻¹`. A toral form and a unit `t` with `t^N = q⁻¹` give one.
 
 ## Main definitions
