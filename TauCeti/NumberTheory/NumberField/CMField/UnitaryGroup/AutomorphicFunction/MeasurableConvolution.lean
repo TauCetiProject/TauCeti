@@ -17,11 +17,12 @@ Let `V` be a hermitian space with an adelic frame of signs `s` over a CM field `
 unitary group `G(s) = G_∞(s) × G_f`, and let `μ` be a left invariant, locally finite measure on
 `G_∞(s)`. For `k` integrable on `G_∞(s)` and `F` bounded and measurable on `G(s)`, right convolution
 over the real points `R(k)F(g) = ∫ k(z) F(g (z, 1)) dμ(z)`
-(`TauCeti.adelicUnitaryGroup.infiniteConv`) is continuous as soon as `F` is right invariant under an
-open subgroup `K` of `G_f`, since translation is continuous on `L¹(G_∞(s), μ)`
-(`MeasureTheory.Integrable.tendsto_integral_norm_comp_inv_mul_sub`). If moreover `F` is invariant
-under the rational points, `R(k)F` is a bounded automorphic function of level `K`, and if `k` is an
-idempotent kernel it is a form of type `k`.
+(`TauCeti.adelicUnitaryGroup.infiniteConv`) is uniformly equicontinuous on the measurable `F` with
+a given bound that are right invariant under an open subgroup `K` of `G_f`, since translation is
+continuous on `L¹(G_∞(s), μ)` (`MeasureTheory.Integrable.tendsto_integral_norm_comp_inv_mul_sub`).
+In particular `R(k)F` is continuous for such `F`. If moreover `F` is invariant under the rational
+points, `R(k)F` is a bounded automorphic function of level `K`, and if `k` is an idempotent kernel
+it is a form of type `k`.
 
 Convolution can be computed term by term on a series `∑ i, W i` of countably many measurable
 functions with `∑ i, ‖W i g‖ ≤ C` for all `g`. So if the sum is invariant under the rational points
@@ -38,6 +39,8 @@ kernel is locally finite (`TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`).
 
 ## Main results
 
+* `TauCeti.adelicUnitaryGroup.eventually_norm_infiniteConv_sub_le`: uniform equicontinuity of
+  `R(k)F` over the measurable `F` of level `K` with a given bound.
 * `TauCeti.adelicUnitaryGroup.continuous_infiniteConv_of_measurable`: `R(k)F` is continuous for
   bounded measurable `F` of level `K`.
 * `TauCeti.adelicUnitaryGroup.infiniteConv_infiniteConv_of_measurable`: for an idempotent kernel
@@ -57,7 +60,8 @@ kernel is locally finite (`TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`).
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean`, declarations
-`New.continuous_realConv`, `New.Space.isAutomorphic_realConv`, `New.Space.exists_form_eq_realConv`,
+`New.continuous_realConv`, `New.eventually_norm_realConv_sub_le`,
+`New.Space.isAutomorphic_realConv`, `New.Space.exists_form_eq_realConv`,
 `New.Space.exists_form_eq_tsum_of_fixesLeft` and `New.Space.exists_form_eq_tsum`. There the measure
 is the Haar measure; here it is a parameter.
 -/
@@ -127,6 +131,25 @@ theorem norm_infiniteConv_mul_ofInfinite_sub_le (hk : Integrable k μ) (hF : Mea
   rw [← sub_mul]
   exact norm_mul_le_of_le le_rfl (hC _)
 
+/-- **Uniform equicontinuity of right convolution over the real points.** For integrable `k`, an
+open subgroup `K` of `G_f` and `ε > 0`, for all `z` close enough to `1`, every measurable `F` of
+level `K` bounded by `C` satisfies `‖R(k)F(g z) - R(k)F(g)‖ ≤ ε C` for all `g`. -/
+theorem eventually_norm_infiniteConv_sub_le [IsLocallyFiniteMeasure μ] (hk : Integrable k μ)
+    (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ z in 𝓝 1, ∀ (F : adelicUnitaryGroup E s → ℂ) (C : ℝ), Measurable F →
+      (∀ g, ‖F g‖ ≤ C) → (∀ a ∈ K, ∀ g, F (g * ofFinite E s a) = F g) →
+      ∀ g, ‖infiniteConv μ k F (g * z) - infiniteConv μ k F g‖ ≤ ε * C := by
+  -- Near `1`, `z = (1, a) (u, 1)` with `a ∈ K`, which drops out, and `u` close to `1`.
+  have hu := (hk.tendsto_integral_norm_comp_inv_mul_sub.comp
+    (by simpa using (continuous_infinitePart (E := E) s).tendsto 1)).eventually (gt_mem_nhds hε)
+  filter_upwards [hu, (continuous_finitePart (E := E) s).continuousAt.preimage_mem_nhds
+    (by simpa using K.mem_nhds_one)] with z hzu hz F C hF hC hK g
+  have hsplit : g * z = g * ofInfinite E s (infinitePart E s z) * ofFinite E s (finitePart E s z) :=
+    by rw [mul_assoc, ofInfinite_mul_ofFinite, ofFinite_finitePart_mul_ofInfinite_infinitePart]
+  rw [hsplit, infiniteConv_mul_ofFinite_eq_of_forall hK _ hz]
+  exact (norm_infiniteConv_mul_ofInfinite_sub_le hk hF hC g _).trans
+    (mul_le_mul_of_nonneg_right hzu.le ((norm_nonneg _).trans (hC 1)))
+
 /-- **Right convolution over the real points of a bounded measurable function of level `K` is
 continuous**, for integrable `k` and an open subgroup `K` of `G_f`. -/
 theorem continuous_infiniteConv_of_measurable [IsLocallyFiniteMeasure μ]
@@ -134,21 +157,15 @@ theorem continuous_infiniteConv_of_measurable [IsLocallyFiniteMeasure μ]
     (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
     (hK : ∀ a ∈ K, ∀ g, F (g * ofFinite E s a) = F g) : Continuous (infiniteConv μ k F) := by
   refine continuous_iff_continuousAt.2 fun g ↦ ?_
-  rw [ContinuousAt, ← map_mul_left_nhds_one g, tendsto_map'_iff,
-    tendsto_iff_norm_sub_tendsto_zero]
-  -- Near `1`, `z = (1, a) (u, 1)` with `a ∈ K`, which drops out, and `u` close to `1`.
-  have hu : Tendsto (fun z ↦ (∫ x, ‖k ((infinitePart E s z)⁻¹ * x) - k x‖ ∂μ) * C) (𝓝 1)
-      (𝓝 (0 * C)) :=
-    (hk.tendsto_integral_norm_comp_inv_mul_sub.comp
-      (by simpa using (continuous_infinitePart (E := E) s).tendsto 1)).mul_const C
-  rw [zero_mul] at hu
-  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hu
-  filter_upwards [(continuous_finitePart (E := E) s).continuousAt.preimage_mem_nhds
-    (by simpa using K.mem_nhds_one)] with z hz
-  have hsplit : g * z = g * ofInfinite E s (infinitePart E s z) * ofFinite E s (finitePart E s z) :=
-    by rw [mul_assoc, ofInfinite_mul_ofFinite, ofFinite_finitePart_mul_ofInfinite_infinitePart]
-  rw [Function.comp_apply, hsplit, infiniteConv_mul_ofFinite_eq_of_forall hK _ hz]
-  exact norm_infiniteConv_mul_ofInfinite_sub_le hk hF hC g _
+  rw [ContinuousAt, ← map_mul_left_nhds_one g, tendsto_map'_iff, Metric.tendsto_nhds]
+  intro δ hδ
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC g)
+  filter_upwards [eventually_norm_infiniteConv_sub_le hk K (ε := δ / (C + 1)) (by positivity)]
+    with z hz
+  rw [Function.comp_apply, dist_eq_norm]
+  refine (hz F C hF hC hK g).trans_lt ?_
+  rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+  nlinarith
 
 /-- For an idempotent kernel `e` and bounded measurable `F`, `R(e)R(e)F = R(e)F`. -/
 theorem infiniteConv_infiniteConv_of_measurable [SFinite μ]
