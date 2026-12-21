@@ -58,7 +58,8 @@ private lemma pullbackSectionsEquiv_pair (p : Spec (.of k) ⟶ X) (hr : E.rank (
       (Fin r → Γ(Spec (.of k), ⊤))) := by
   let F := FiniteLocallyFreeSheaf.pullbackFixedRank p E (r := r) fun x ↦ by
     rw [Subsingleton.elim x default, hr]
-  obtain ⟨b⟩ := F.nonempty_basis_sections_top_of_subsingleton
+  obtain ⟨b⟩ := F.nonempty_basis_sections_top_of_specializes (x := default)
+    fun y ↦ by rw [Subsingleton.elim y default]
   have hF : F.obj.obj = ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj := by
     dsimp only [F]
     rw [FiniteLocallyFreeSheaf.pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
@@ -145,8 +146,7 @@ private theorem fiberChartIso_hom_projToSpec :
       Proj.map_toSpecZero_assoc _ _ _
     _ = _ := by
       rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hcomp, CommRingCat.ofHom_comp,
-        Spec.map_comp, Proj.toSpecCoeff_def, Category.assoc]
-      rfl
+        Spec.map_comp, Proj.toSpecCoeff_def, Category.assoc, RingEquiv.toRingHom_eq_coe]
 
 -- Rewriting the inner Iso.trans_hom directly cannot match the bundled projective bundle
 -- against its relative Proj presentation. Record the definitional equality at this type.

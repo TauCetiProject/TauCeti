@@ -181,8 +181,7 @@ noncomputable def gradedMapₛₗ (f : M →ₛₗ[φ] N) :
     (f : M →ₗ[R] N') : gradedMapₛₗ f = _root_.SymmetricAlgebra.gradedMap R f := by
   ext x
   rw [gradedMapₛₗ_apply, _root_.SymmetricAlgebra.mapₛₗ_eq_map,
-    _root_.SymmetricAlgebra.gradedMap_apply]
-  rfl
+    _root_.SymmetricAlgebra.gradedMap_apply, RingHom.coe_coe]
 
 /-- On degree zero the induced map commutes with the scalar maps over φ. -/
 theorem gradedMapₛₗ_gradedZeroRingHom_comp_algebraMap (f : M →ₛₗ[φ] N) :
