@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Lifting
+public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 
 /-!
@@ -59,8 +60,8 @@ point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
 `TauCeti.PrincipalBundle`). So the holonomy of a `C²` loop is the value of the holonomy
 representation of every connection at one class, that of its affine reparametrization over
-`[0, 1]` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.loopClass`,
-`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_loopClass`), and every
+`[0, 1]` (`TauCeti.FundamentalGroup.ofCurve`,
+`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`), and every
 holonomy of a `C²` loop is a value of the holonomy representation
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). In
 particular the holonomy of a flat connection along `C²` loops only
@@ -73,9 +74,6 @@ depends on their homotopy class relative to the endpoints
   of the horizontal distribution of `A`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`: the holonomy representation
   `π₁(B, b) →* G` of a flat connection based at a point over `b`.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.loopClass`: the class in `π₁(B, b)` of the
-  affine reparametrization over `[0, 1]` of a curve between two times at which it passes through
-  `b`.
 
 ## Main results
 
@@ -89,7 +87,7 @@ depends on their homotopy class relative to the endpoints
 * `WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
   `TauCeti.PrincipalBundle`: on a `C²` loop, the holonomy representation is the holonomy of the
   horizontal lift.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_loopClass`: the holonomy of a `C²`
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a `C²`
   loop is the value of every holonomy representation at its loop class.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
   holonomy of a `C²` loop is a value of the holonomy representation.
@@ -503,44 +501,35 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
     hA.horizontalLift_eq_op_holonomy_smul hc (hx₀.trans h₀) (h₁.symm.trans h₀)]
 
-/-- The **loop class of a curve between two times**: for a continuous curve `γ` with `γ s = b` and
-`γ t = b`, the class in `π₁(B, b)` of its affine reparametrization `τ ↦ γ (s + τ (t - s))`,
-`τ ∈ [0, 1]`. It depends only on `γ`, `s` and `t`, and the holonomy representation of every
-connection form sends it to the holonomy of `γ` from time `s` to time `t` when `γ` is `C²`
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_loopClass`). -/
-def loopClass {b : B} {γ : ℝ → B} (hγ : Continuous γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
-    FundamentalGroup B b :=
-  FundamentalGroup.fromPath (.mk (Path.ofLine (f := fun τ ↦ γ (s + τ * (t - s)))
-    (hγ.comp (by fun_prop)).continuousOn (by simpa using hs) (by simpa using ht)))
-
 /-- **The holonomy representation at the loop class of a `C²` curve.** Let `γ` be a `C²` curve with
 `γ s = b` and `γ t = b`. The holonomy representation of a connection form `A`, based at a point
 `x₀` over `b`, sends the class of the affine reparametrization of `γ` over `[0, 1]` to the holonomy
 `TauCeti.PrincipalBundle.holonomy A γ s t x₀` of `γ` from time `s` to time `t`. -/
-theorem holonomy_loopClass (hA : IsConnectionForm A)
+theorem holonomy_ofCurve (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
-    holonomy hp x₀ hx₀ (loopClass hγ.continuous hs ht) = PrincipalBundle.holonomy A γ s t x₀ := by
+    holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ.continuous hs ht) =
+      PrincipalBundle.holonomy A γ s t x₀ := by
   set φ : ℝ → ℝ := fun τ ↦ s + τ * (t - s) with hφ
   have hφs : ContDiff ℝ 2 φ := contDiff_const.add (contDiff_id.mul contDiff_const)
   have h₀ : φ 0 = s := by simp [hφ]
   have h₁ : φ 1 = t := by simp [hφ]
-  rw [loopClass, holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀
+  rw [FundamentalGroup.ofCurve_eq_fromPath, holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀
       (hγ.comp hφs.contMDiff) fun _ ↦ rfl,
     hA.holonomy_comp hγ hφs (by rw [h₀, hs, hx₀]), h₀, h₁]
 
 /-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
 of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the
 holonomy representation `holonomy hp x₀ hx₀` of the fundamental group
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_loopClass`). -/
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`). -/
 theorem holonomySet_subset_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomySet A x₀ ⊆ range (holonomy hp x₀ hx₀) := by
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-  exact ⟨_, holonomy_loopClass hA hp hx₀ hγ (hs.trans hx₀) (hts.trans (hs.trans hx₀))⟩
+  exact ⟨_, holonomy_ofCurve hA hp hx₀ hγ (hs.trans hx₀) (hts.trans (hs.trans hx₀))⟩
 
 end Comparison
 

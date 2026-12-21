@@ -70,7 +70,7 @@ point exactly when they are conjugate
 gauge by their holonomies along `C²` loops
 (`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and the holonomy of a `C²` loop is the value of
 the holonomy representation of every connection at one loop class, that of its affine
-reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_loopClass`), so equal or conjugate
+reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
 representations give equal or conjugate `C²` holonomies.
 
 **Stabilizers.** The holonomies along `C²` loops and the holonomy representation have the same
@@ -426,16 +426,16 @@ variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
 `C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
 `A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ` from
 time `s` to time `t`. -/
-theorem flatHolonomy_loopClass (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
     (hs : γ s = b) (ht : γ t = b) :
-    flatHolonomy hβ x₀ hx₀ A (WithHorizontalLeafTopology.loopClass hγ.continuous hs ht) =
+    flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2
   rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
-  exact WithHorizontalLeafTopology.holonomy_loopClass hA.1 hp hx₀ hγ hs ht
+  exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
 
 variable [PreconnectedSpace B]
 
@@ -451,8 +451,8 @@ theorem framedFlatModuli_mk_eq_mk_iff_flatHolonomy
   refine ⟨fun h ↦ by simpa using congrArg (framedFlatModuliHolonomy IB IG hβ x₀ hx₀) h,
     fun h ↦ (framedFlatModuli_mk_eq_mk_iff hβ x₀ A A').2 fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_loopClass hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_loopClass hβ hx₀ A' hγ hs' (hts.trans hs'), h]
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), h]
 
 /-- **The holonomy map of the framed moduli space is injective**: a point of the framed moduli
 space of flat connections at `x₀` is determined by its holonomy representation `π₁(B, b) →* G`. -/
@@ -479,8 +479,8 @@ theorem flatModuli_mk_eq_mk_iff_flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG
   obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 h
   refine (flatModuli_mk_eq_mk_iff hβ x₀ A A').2 ⟨k, fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_loopClass hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_loopClass hβ hx₀ A' hγ hs' (hts.trans hs'), hk]
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), hk]
   simp [mul_assoc]
 
 /-- **The holonomy map of the moduli space is injective**: a point of the moduli space of flat
@@ -530,12 +530,7 @@ theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnection
   have h := WithHorizontalLeafTopology.holonomy_smul hp u (by rwa [hu]) hx₀ γ
   rw [WithHorizontalLeafTopology.holonomy_congr hu _ hp] at h
   rw [evalGaugeStabilizer_apply]
-  calc WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ * (u : ManifoldTotalSpace G P → G) x₀
-      = ((u : ManifoldTotalSpace G P → G) x₀ * WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ *
-          ((u : ManifoldTotalSpace G P → G) x₀)⁻¹) * (u : ManifoldTotalSpace G P → G) x₀ := by
-        rw [← h]
-    _ = (u : ManifoldTotalSpace G P → G) x₀ * WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ := by
-        group
+  exact eq_mul_inv_iff_mul_eq.1 h
 
 /-- **The stabilizer of a flat connection is the centralizer of its holonomy representation.**
 Over a connected finite-dimensional base without boundary, the values at `x₀` of the gauge
