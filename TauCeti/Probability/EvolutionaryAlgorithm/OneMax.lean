@@ -18,7 +18,7 @@ import TauCeti.Probability.MarkovChain.MeanHittingTime.Drift
 
 The elitist OneMax chain uses standard bit mutation and accepts a new string whenever it
 has at least as many ones as the current string. From a string of length `n` with `k` zeros,
-flipping just one of those zeros increases the score by one. At rate `1/n`, summing the
+flipping just one of those zeros increases the score by one. At any mutation rate, summing the
 reciprocals of the improvement probability bounds over the remaining fitness levels gives
 an upper bound on the mean time to reach the all-ones string.
 
@@ -27,10 +27,11 @@ an upper bound on the mean time to reach the all-ones string.
 * `TauCeti.oneMax_symmDiff_eq_add_one`: flipping just one zero increases OneMax by one.
 * `TauCeti.le_elitistKernel_oneMax_bitFlipMask_apply_setOf_gt`: at mutation rate `p`, the
   probability of improvement is at least `k p (1 - p)^(n - 1)`.
-* `TauCeti.meanHittingTime_oneMax_le_harmonic`: at rate `1/n`, the elitist chain takes at
-  most `n H_k / (1 - 1/n)^(n - 1)` steps on average from each fixed start with `k` zeros,
-  where `H_k` is the `k`th harmonic number. The bound is zero for an optimal start,
-  including the empty string.
+* `TauCeti.meanHittingTime_oneMax_le_harmonic_div` bounds the mean time from each fixed
+  start by `H_k / (p (1 - p)^(n - 1))` in `ℝ≥0∞`, where `H_k` is the `k`th harmonic number.
+  The bound is zero for an optimal start, including the empty string.
+* `TauCeti.meanHittingTime_oneMax_le_harmonic` specializes the bound to
+  `n H_k / (1 - 1/n)^(n - 1)` at rate `1/n`.
 
 ## References
 
@@ -75,14 +76,14 @@ theorem le_elitistKernel_oneMax_bitFlipMask_apply_setOf_gt (p : unitInterval)
   rw [Set.mem_ofPred_eq, oneMax_symmDiff_eq_add_one (mem_filter.mp hi).2 hm]
   exact Nat.lt_succ_self _
 
-/-- For the elitist OneMax chain with standard bit mutation at rate `1/n`, the mean time
-to reach the all-ones string from a string with `k` zeros is at most
-`n H_k / (1 - 1/n)^(n - 1)`. -/
-theorem meanHittingTime_oneMax_le_harmonic (p : unitInterval) (hp : (p : ℝ) = 1 / n)
-    (x : Fin n → Bool) :
+/-- For the elitist OneMax chain with standard bit mutation at rate `p`, the mean time to
+reach the all-ones string from a string with `k` zeros is at most `H_k / (p (1 - p)^(n - 1))`.
+Division is in `ℝ≥0∞`, so a zero denominator gives `⊤` for `k > 0` and zero for `k = 0`. -/
+theorem meanHittingTime_oneMax_le_harmonic_div (p : unitInterval) (x : Fin n → Bool) :
     Kernel.meanHittingTime (elitistKernel oneMax (bitFlipMask n p)) (Measure.dirac x)
         {fun _ => true} ≤
-      ENNReal.ofReal (n * (harmonic (n - oneMax x) : ℝ) / (1 - 1 / (n : ℝ)) ^ (n - 1)) := by
+      ENNReal.ofReal (harmonic (n - oneMax x) : ℝ) /
+        ENNReal.ofReal ((p : ℝ) * (1 - p : ℝ) ^ (n - 1)) := by
   have htarget : {y : Fin n → Bool | n ≤ oneMax y} = {fun _ => true} := by
     ext y
     simp [(oneMax_le y).ge_iff_eq, funext_iff]
@@ -93,20 +94,31 @@ theorem meanHittingTime_oneMax_le_harmonic (p : unitInterval) (hp : (p : ℝ) = 
     (fun y _ ↦ le_elitistKernel_oneMax_bitFlipMask_apply_setOf_gt p y) x).trans_eq ?_
   -- Reflect the fitness levels to count the remaining zeros from 1 to k.
   rw [sum_Ico_reflect (fun j ↦ (q j)⁻¹) _ (Nat.le_succ n), cast_harmonic_eq_sum_Ioc,
-    mul_sum, sum_div]
-  have hpow : 0 < (1 - 1 / (n : ℝ)) ^ (n - 1) := by
-    rcases le_or_gt n 1 with hn | hn
-    · simp [Nat.sub_eq_zero_of_le hn]
-    · rw [one_div]
-      exact pow_pos (sub_pos.mpr (inv_lt_one_of_one_lt₀ (by exact_mod_cast hn))) _
-  rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity)]
+    ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity), ENNReal.sum_div]
   refine sum_congr ?_ fun j hj ↦ ?_
   · simp [← Ico_add_one_add_one_eq_Ioc, tsub_add_eq_add_tsub (oneMax_le x)]
-  obtain ⟨hj₀, hjk⟩ := mem_Ioc.mp hj
-  -- Only nonempty sums need the rate to be positive.
-  have hn := hj₀.trans_le (hjk.trans (Nat.sub_le _ _))
   dsimp only [q]
-  rw [hp, ← ENNReal.ofReal_inv_of_pos (by positivity)]
+  rw [mul_assoc, ENNReal.ofReal_mul (by positivity),
+    ENNReal.mul_inv (.inr ENNReal.ofReal_ne_top) (.inl ENNReal.ofReal_ne_top),
+    ENNReal.ofReal_inv_of_pos (Nat.cast_pos.mpr (mem_Ioc.mp hj).1), div_eq_mul_inv]
+
+/-- For the elitist OneMax chain with standard bit mutation at rate `1/n`, the mean time
+to reach the all-ones string from a string with `k` zeros is at most
+`n H_k / (1 - 1/n)^(n - 1)`. -/
+theorem meanHittingTime_oneMax_le_harmonic (p : unitInterval) (hp : (p : ℝ) = 1 / n)
+    (x : Fin n → Bool) :
+    Kernel.meanHittingTime (elitistKernel oneMax (bitFlipMask n p)) (Measure.dirac x)
+        {fun _ => true} ≤
+      ENNReal.ofReal (n * (harmonic (n - oneMax x) : ℝ) / (1 - 1 / (n : ℝ)) ^ (n - 1)) := by
+  refine (meanHittingTime_oneMax_le_harmonic_div p x).trans_eq ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hpow : 0 < (1 - 1 / (n : ℝ)) ^ (n - 1) := by
+    rcases le_or_gt n 1 with h | h
+    · simp [Nat.sub_eq_zero_of_le h]
+    · rw [one_div]
+      exact pow_pos (sub_pos.mpr (inv_lt_one_of_one_lt₀ (by exact_mod_cast h))) _
+  rw [hp, ← ENNReal.ofReal_div_of_pos (by positivity)]
   apply congrArg ENNReal.ofReal
   field_simp
 
