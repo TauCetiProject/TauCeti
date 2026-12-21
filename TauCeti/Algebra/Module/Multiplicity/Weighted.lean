@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Length
 public import TauCeti.Algebra.Module.Injective.Envelope.Multiplicity
-import TauCeti.RingTheory.Artinian.FiniteLength
+public import TauCeti.RingTheory.Artinian.FiniteLength
 
 /-!
 # Weighted Cartan reciprocity and recovery of multiplicities
