@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.RegularDomain
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Boundary
+import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
@@ -33,16 +33,16 @@ compact closure.
 sublevel `W = {f ≤ c}` is compact (`IsCompact.exists_isRegularValue_isCompact_setOfPred_le`). The
 sublevel is a compact manifold with boundary, modelled on the half-space, with interior `{f < c}`
 (`TauCeti.isManifold_scalarRegularSublevel`, `TauCeti.interior_scalarRegularSublevel`), and has a
-smooth collar (`TauCeti.SmoothCollar.nonempty_smoothCollar`). The envelope is its double `D(W)`,
+smooth collar (`TauCeti.nonempty_smoothCollar`). The envelope is its double `D(W)`,
 a compact manifold without boundary (`TauCeti.SmoothCollar.isManifold_double`). The partial
 diffeomorphism is the inverse of the inclusion of the interior of `W` into `N`, followed by the
-first inclusion of that interior into `D(W)`. Both are injective local diffeomorphisms, by the
-inverse function theorem (`TauCeti.isLocalDiffeomorph_comp_subtypeVal_interior`): the inclusions
-of `W` into `N` and into `D(W)` have invertible derivatives
-(`TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`,
-`TauCeti.SmoothCollar.isInvertible_mfderiv_double_inl`). A point of `N` is added to `K` so that
-the interior of `W` is nonempty, as the inverse of an injective local diffeomorphism requires; an
-empty `N` has the empty double as envelope.
+first inclusion of that interior into `D(W)`. Both are injective local diffeomorphisms: the
+first by the inverse function theorem on the interior
+(`ModelWithCorners.isLocalDiffeomorph_comp_subtypeVal_interior`), since the inclusion of `W` into
+`N` has invertible derivatives (`TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`),
+the second by `TauCeti.BoundaryPushout.isLocalDiffeomorph_inl_interior`. A point of `N` is added
+to `K` so that the interior of `W` is nonempty, as the inverse of an injective local
+diffeomorphism requires; an empty `N` has the empty double as envelope.
 
 ## References
 
@@ -98,7 +98,7 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
   -- The inclusion of the interior of the sublevel into `N`.
   let ι : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → N := fun x ↦ x.val.val
   have hι : IsLocalDiffeomorph (𝓡 (n + 1)) I ∞ ι :=
-    isLocalDiffeomorph_comp_subtypeVal_interior
+    ModelWithCorners.isLocalDiffeomorph_comp_subtypeVal_interior
       (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm f.contMDiff) hm fun x _ ↦
         isInvertible_mfderiv_subtypeVal_scalarRegularSublevel (f.contMDiff.of_le hm) hreg hn x
   obtain ⟨x₀, hx₀⟩ := htne hN
@@ -109,9 +109,14 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
   -- The first inclusion of the interior into the double.
   let κ : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → BoundaryDouble n {x | f x ≤ c} :=
     fun x ↦ BoundaryDouble.inl x.val
-  have hκ : IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) ∞ κ :=
-    isLocalDiffeomorph_comp_subtypeVal_interior col.contMDiff_double_inl hm fun x _ ↦
-      col.isInvertible_mfderiv_double_inl hm x
+  have hκ : IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) ∞ κ := by
+    -- `BoundaryDouble.inl` is the first inclusion of the boundary pushout.
+    have e : κ = ((𝓡∂ (n + 1)).interior {x | f x ≤ c}).domRestrict
+        (CategoryTheory.ConcreteCategory.hom (CategoryTheory.Limits.pushout.inl
+          (BoundaryPushout.seamInl _) (BoundaryPushout.seamInr (Homeomorph.refl _)))) :=
+      funext fun x ↦ congrFun BoundaryDouble.inl_eq_pushout_inl x.val
+    rw [e]
+    exact BoundaryPushout.isLocalDiffeomorph_inl_interior col col (Diffeomorph.refl (𝓡 n) _ ∞)
   have hκinj : Injective κ := fun x y h ↦ Subtype.ext (BoundaryDouble.inl_inj.1 h)
   let Λ := (hκ.isLocalDiffeomorphOn univ).partialDiffeomorphOfInjOn isOpen_univ hκinj.injOn
   refine ⟨Ψ.symm.trans Λ, fun x hx ↦ ?_⟩

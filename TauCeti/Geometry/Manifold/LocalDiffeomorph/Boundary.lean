@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
@@ -31,10 +30,6 @@ the chart image of `x`, and the range condition lets it descend to a partial dif
 between the model spaces. For a map flowing the boundary of a manifold inward along a vector field,
 the extension is the flow at negative times.
 
-On the interior no such extension is needed: a `C^n` map with invertible differential at every
-interior point restricts to a local diffeomorphism of the interior, with its charts in the model
-vector space (`TauCeti.isLocalDiffeomorph_comp_subtypeVal_interior`).
-
 ## Main results
 
 * `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorphOfMemRangeIff`: an open partial homeomorphism
@@ -44,8 +39,6 @@ vector space (`TauCeti.isLocalDiffeomorph_comp_subtypeVal_interior`).
   any point, boundary points included, for a map with a range-preserving chart extension.
 * `TauCeti.isLocalDiffeomorphAt_of_injective_fderiv_of_mem_range_iff`: in equal finite dimensions,
   an injective derivative suffices.
-* `TauCeti.isLocalDiffeomorph_comp_subtypeVal_interior`: a `C^n` map with invertible differential
-  at every interior point is a local diffeomorphism on the interior.
 
 ## References
 
@@ -217,20 +210,5 @@ theorem isLocalDiffeomorphAt_of_injective_fderiv_of_mem_range_iff [FiniteDimensi
       hdim).toContinuousLinearEquiv)
     (ContinuousLinearMap.ext fun w ↦ LinearMap.linearEquivOfInjective_apply hinj hdim w)
     hrange hgx hfg
-
-/-- **The inverse function theorem on the interior.** A `C^n` map `f`, `1 ≤ n`, out of a manifold
-with corners `M` whose differential is invertible at every interior point restricts to a `C^n` local
-diffeomorphism on the interior of `M`, with its charts in the model vector space. -/
-theorem isLocalDiffeomorph_comp_subtypeVal_interior {E H M F G N : Type*} [NormedAddCommGroup E]
-    [NormedSpace 𝕂 E] [FiniteDimensional 𝕂 E] [TopologicalSpace H] {I : ModelWithCorners 𝕂 E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M] [NormedAddCommGroup F]
-    [NormedSpace 𝕂 F] [TopologicalSpace G] {J : ModelWithCorners 𝕂 F G} [TopologicalSpace N]
-    [ChartedSpace G N] [IsManifold J n N] {f : M → N} (hf : ContMDiff I J n f) (hn : 1 ≤ n)
-    (hd : ∀ x ∈ I.interior M, (mfderiv I J f x).IsInvertible) :
-    IsLocalDiffeomorph 𝓘(𝕂, E) J n (f ∘ (Subtype.val : I.interior M → M)) := fun x ↦ by
-  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕂 E
-  obtain ⟨e, he⟩ := hd x.val x.property
-  exact (I.isLocalDiffeomorph_subtypeVal_interior x).comp _ _
-    (isLocalDiffeomorphAt_of_mfderiv_eq hf.contMDiffOn isOpen_univ (mem_univ _) x.property hn he)
 
 end TauCeti
