@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 
 /-!
 # Uniform neck and end bounds near a broken pair of pants
@@ -48,9 +47,9 @@ over the orbit `y` is at most
 
 The bounds on any set `E` of ends that do not break hold with one choice of the constants (in the
 same namespace,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends`),
-and so do the bounds on the neck and beyond it at the end `q` together with those on `E` (in the
-same namespace,
+`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends`,
+by `TauCeti.exists_pos_forall_eventually_le_mul_exp_of_finite`), and so do the bounds on the neck
+and beyond it at the end `q` together with those on `E` (in the same namespace,
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`),
 the constants of the two being merged by `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`.
 Nothing is assumed on the ends outside `E` and `q`, so with `q = 1` and `E = {∞}` the same theorem
@@ -264,41 +263,13 @@ theorem
       ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-            (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s)) := by
-  classical
-  choose! CB κB hκB ρB hρB hB using fun r (hr : r ∈ E) ↦ by
+            (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s)) :=
+  exists_pos_forall_eventually_le_mul_exp_of_finite E.toFinite fun r hr ↦ by
     simpa only [zero_add, sub_zero] using
       exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_end
         (hH r hr) (hHper r hr) hW (hJ r hr) (hJper r hr) hK hKW (hJt r hr) (hy r hr) (hy1 r hr)
         (hndy r hr) r (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl) hw (hwK r hr) (hwF r hr)
         (by simpa only [zero_add] using hend r hr)
-  -- The slowest rate, the largest constant and the largest height over the ends of `E`; the
-  -- ends outside `E` contribute the neutral values `1` and `0`.
-  have hne : (Finset.univ : Finset Puncture).Nonempty := ⟨Puncture.inf, Finset.mem_univ _⟩
-  set κ := Finset.univ.inf' hne fun r ↦ if r ∈ E then κB r else 1
-  set C := Finset.univ.sup' hne fun r ↦ if r ∈ E then max (CB r) 0 else 0
-  set ρ := Finset.univ.sup' hne fun r ↦ if r ∈ E then ρB r else 0
-  have hκ : 0 < κ := (Finset.lt_inf'_iff _).2 fun r _ ↦ by
-    split_ifs with hr
-    exacts [hκB r hr, one_pos]
-  have hC : 0 ≤ C :=
-    (Finset.le_sup'_iff _).2 ⟨Puncture.inf, Finset.mem_univ _, by split_ifs <;> simp⟩
-  have hρ : 0 ≤ ρ := (Finset.le_sup'_iff _).2 ⟨Puncture.inf, Finset.mem_univ _, by
-    split_ifs with hr
-    exacts [hρB _ hr, le_rfl]⟩
-  refine ⟨C, κ, hκ, ρ, hρ, fun r hr ↦ ?_⟩
-  have hκr : κ ≤ κB r := by
-    simpa only [hr, ↓reduceIte] using Finset.inf'_le (fun r ↦ if r ∈ E then κB r else 1)
-      (Finset.mem_univ r)
-  have hCr : max (CB r) 0 ≤ C := by
-    simpa only [hr, ↓reduceIte] using
-      Finset.le_sup' (fun r ↦ if r ∈ E then max (CB r) 0 else 0) (Finset.mem_univ r)
-  have hρr : ρB r ≤ ρ := by
-    simpa only [hr, ↓reduceIte] using Finset.le_sup' (fun r ↦ if r ∈ E then ρB r else 0)
-      (Finset.mem_univ r)
-  filter_upwards [hB r hr] with k hk s hs t ht
-  exact (hk s (hρr.trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-    ((le_max_left _ _).trans hCr) hC hκr ((hρB r hr).trans (hρr.trans hs)))
 
 /-- **Uniform bounds on the neck and the ends near a broken pair of pants.**
 Let `q` be an end of `S = ℂ ∖ {0, 1}` and `E` a set of ends, and let `H_r`, `J_r`, `K` be as in
