@@ -517,7 +517,7 @@ theorem toCrossingAssociatedGraded_injective :
   have hli : LinearIndependent k (toCrossingAssociatedGraded P n ∘ b) := by
     rw [← linearIndependent_equiv basisIndexEquiv]
     convert linearIndependent_totalSymbol one_mem_crossingFiltrationInt_one
-      (reducedWordBasis P n) (fun x => ((permCoxeterSystem n).length x.1 : ℤ))
+      (reducedWordBasis P n).linearIndependent (fun x => ((permCoxeterSystem n).length x.1 : ℤ))
       span_reducedWordBasis_eq_crossingFiltrationInt using 1
     funext x
     exact toCrossingAssociatedGraded_basis_basisIndexEquiv x
