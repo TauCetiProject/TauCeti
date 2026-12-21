@@ -115,7 +115,10 @@ theorem coe_rightTorsorEquiv_apply {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ 
     (U : horizontalAut σ A) : ((rightTorsorEquiv hG₀ U : horizontalIsos σ A B) : GL ι R) =
       G₀ * U.val := by
   rw [rightTorsorEquiv, Equiv.trans_apply]
-  exact (congrArg Subtype.val (Set.equivOfEq_apply _ _)).trans (Equiv.image_apply_coe _ _ U)
+  calc
+    _ = _ := congrArg Subtype.val (Set.equivOfEq_apply _ _)
+    _ = Equiv.mulLeft G₀ U.val := Equiv.image_apply_coe _ _ U
+    _ = _ := congrFun (Equiv.coe_mulLeft G₀) U.val
 
 /-- The inverse map of `rightTorsorEquiv` multiplies on the left by `G₀⁻¹`. -/
 @[simp]
@@ -123,7 +126,9 @@ theorem coe_rightTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
     (hG₀ : G₀ ∈ horizontalIsos σ A B) (G : horizontalIsos σ A B) :
     ((rightTorsorEquiv hG₀).symm G : GL ι R) = G₀⁻¹ * G.val := by
   rw [rightTorsorEquiv, Equiv.symm_trans_apply, Equiv.image_symm_apply_coe]
-  exact congrArg (Equiv.mulLeft G₀).symm (congrArg Subtype.val (Set.equivOfEq_symm_apply _ G))
+  refine (congrArg (Equiv.mulLeft G₀).symm
+    (congrArg Subtype.val (Set.equivOfEq_symm_apply _ G))).trans ?_
+  exact congrFun (Equiv.mulLeft_symm_apply G₀) G.val
 
 /-- Given a basepoint `G₀ : A → B`, left multiplication identifies `horizontalAut σ B` with
 `horizontalIsos σ A B`. -/
@@ -138,7 +143,10 @@ theorem coe_leftTorsorEquiv_apply {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ :
     (V : horizontalAut σ B) : ((leftTorsorEquiv hG₀ V : horizontalIsos σ A B) : GL ι R) =
       V.val * G₀ := by
   rw [leftTorsorEquiv, Equiv.trans_apply]
-  exact (congrArg Subtype.val (Set.equivOfEq_apply _ _)).trans (Equiv.image_apply_coe _ _ V)
+  calc
+    _ = _ := congrArg Subtype.val (Set.equivOfEq_apply _ _)
+    _ = Equiv.mulRight G₀ V.val := Equiv.image_apply_coe _ _ V
+    _ = _ := congrFun (Equiv.coe_mulRight G₀) V.val
 
 /-- The inverse map of `leftTorsorEquiv` multiplies on the right by `G₀⁻¹`. -/
 @[simp]
@@ -146,7 +154,9 @@ theorem coe_leftTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
     (hG₀ : G₀ ∈ horizontalIsos σ A B) (G : horizontalIsos σ A B) :
     ((leftTorsorEquiv hG₀).symm G : GL ι R) = G.val * G₀⁻¹ := by
   rw [leftTorsorEquiv, Equiv.symm_trans_apply, Equiv.image_symm_apply_coe]
-  exact congrArg (Equiv.mulRight G₀).symm (congrArg Subtype.val (Set.equivOfEq_symm_apply _ G))
+  refine (congrArg (Equiv.mulRight G₀).symm
+    (congrArg Subtype.val (Set.equivOfEq_symm_apply _ G))).trans ?_
+  exact congrFun (Equiv.mulRight_symm_apply G₀) G.val
 
 /-- **Right torsor property.** Any two horizontal isomorphisms `G₁, G₂ : A → B` differ on the
 right by a unique horizontal automorphism of `A`. -/
