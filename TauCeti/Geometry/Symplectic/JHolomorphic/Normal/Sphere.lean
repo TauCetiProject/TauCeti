@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SphereIndex
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Adjunction
 
@@ -27,10 +27,10 @@ a smooth real Cauchy–Riemann operator on it, realized as `W^{1,p}(S, N) → L�
 `sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_add_eulerChar_pos`). This
 file shows that it stays onto when the curve is constrained to pass through up to `d + 1` of its
 points, and that at exactly `d + 1` points the constrained problem is an isomorphism. Everything
-rests on the Riemann–Roch formula on the sphere, by which `D_N` has index `2 (d + 1)`
-(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two`), and
-on the zero count, by which a nonzero section in the kernel of `D_N` vanishes at at most `d`
-points.
+rests on the Riemann–Roch formula, by which `D_N` has index `χ(S) + 2 d = 2 (d + 1)`
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero`), and on the zero count, by
+which a nonzero section in the kernel of `D_N` vanishes at at most `d` points.
 
 * **The kernel.** For `d ≥ -1` the kernel of `D_N`, the space of infinitesimal deformations of
   `f` as a pseudoholomorphic curve, has real dimension `2 (d + 1)`
@@ -145,8 +145,9 @@ theorem index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_eq_two
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   have := hNs
-  exact IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two A _ _ hχ hp
-    hp_top (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ)
+  exact (IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero A
+    _ _ (by rw [hχ]; norm_num) hp hp_top
+    (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ)).trans (by rw [hχ]; ring)
 
 /-- **The deformations of an embedded sphere.** For a pseudoholomorphic embedding `f` of a closed
 connected Riemann surface `S` with `χ(S) = 2` whose complex normal bundle `N` has degree
