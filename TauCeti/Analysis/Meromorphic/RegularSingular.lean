@@ -133,6 +133,7 @@ theorem map_mul_mul_inv_eq_of_gauge_eq_ofConstant {q : ℂˣ} {n : ℕ}
     (fun S : MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom ↦
       (⟨S.size, S.matrix⟩ : Σ k, GL (Fin k) (meromorphicGerms ℂ 0))) h
   simp only [MatrixDifferenceSystem.gauge_matrix, MatrixDifferenceSystem.ofConstant_matrix] at hm
+  rw [GeneralLinearGroup.map_eq_unitsMap (meromorphicGerms.rescale q).toRingEquiv.toRingHom]
   exact eq_of_heq (Sigma.mk.inj hm).2
 
 /-- Every constant `q`-difference system is regular singular at zero. -/

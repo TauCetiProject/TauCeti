@@ -31,7 +31,7 @@ The module proves existence of annulus-normalized endpoint data, the freedom `Y�
 giving `P ↦ DInfty⁻¹ P D₀`, endpoint conjugation, shearing at `0` and `∞`, comparison of two
 choices of endpoint data, compatibility with block direct sums, Kronecker products, and inverse
 transpose. It also proves that the constant pair `1, 3` at `q = 1/2` has the same connection matrix
-but admits no rational gauge equivalence, using `TauCeti.exists_rescale_mul_eq_mul_iff_mem_zpowers`.
+but admits no rational gauge equivalence, using `Units.exists_rescale_mul_eq_mul_iff_mem_zpowers`.
 
 ## References
 
@@ -954,7 +954,7 @@ theorem connectionMatrix_ofConstant_one_eq_three_and_not_exists_gauge_half :
   have hd := congrArg GeneralLinearGroup.det hB
   simp only [map_mul, GeneralLinearGroup.map_det] at hd
   have hc : c₃.det * c₁.det⁻¹ ∈ Subgroup.zpowers q :=
-    (exists_rescale_mul_eq_mul_iff_mem_zpowers q c₁.det c₃.det).mp
+    (q.exists_rescale_mul_eq_mul_iff_mem_zpowers c₁.det c₃.det).mp
       ⟨B.det, by
         simpa only [Units.val_mul, Units.coe_map, ← RingHom.toMonoidHom_eq_coe,
           RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]

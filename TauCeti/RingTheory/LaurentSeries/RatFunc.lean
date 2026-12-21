@@ -53,7 +53,7 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
-* `TauCeti.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes rational gauge equivalence of
+* `Units.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes rational gauge equivalence of
   constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
 * `TauCeti.LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
@@ -256,7 +256,7 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
 
 end RatFunc
 
-namespace TauCeti
+namespace Units
 
 /-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
 equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/
@@ -273,10 +273,10 @@ theorem exists_rescale_mul_eq_mul_iff_mem_zpowers {K : Type*} [Field K] (q c c' 
       field_simp [hc0]; linear_combination hg
     let ι := algebraMap (RatFunc K) K⸨X⸩
     have hls := congrArg (algebraMap (RatFunc K) K⸨X⸩) hgr
-    rw [← LaurentSeries.rescale_algebraMap_ratFunc, map_mul,
+    rw [← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc, map_mul,
       ← IsScalarTower.algebraMap_apply] at hls
     have hcm := congrArg HahnSeries.leadingCoeff hls
-    rw [LaurentSeries.leadingCoeff_rescale, HahnSeries.leadingCoeff_mul,
+    rw [TauCeti.LaurentSeries.leadingCoeff_rescale, HahnSeries.leadingCoeff_mul,
       LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.leadingCoeff_of_single] at hcm
     exact ⟨(ι g.val).order, Units.ext (mul_right_cancel₀
       (HahnSeries.leadingCoeff_ne_zero.mpr ((map_ne_zero ι).mpr g.ne_zero)) hcm)⟩
@@ -289,4 +289,4 @@ theorem exists_rescale_mul_eq_mul_iff_mem_zpowers {K : Type*} [Field K] (q c c' 
       ← _root_.RatFunc.algebraMap_eq_C, ← map_zpow₀, hm', map_mul, map_inv₀]
     field_simp [(map_ne_zero (algebraMap K (RatFunc K))).mpr c.ne_zero]
 
-end TauCeti
+end Units
