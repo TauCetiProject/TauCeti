@@ -9,8 +9,8 @@ public import TauCeti.Statistics.Estimation.RaoBlackwell
 public import TauCeti.Statistics.ExponentialFamily.Completeness
 public import TauCeti.Probability.Moments.Sample.Mean
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Constructions.Pi.Dirac
 import TauCeti.MeasureTheory.Measure.Tilted
-import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Statistics.ExponentialFamily.Sufficiency
 
@@ -73,7 +73,7 @@ theorem isCompleteStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
       Filter.eventually_pure] using (hzero m).2
   by_cases hv : v = 0
   · subst v
-    simpa only [Probability.pi_gaussianReal_zero_var, integral_dirac, ae_dirac_eq,
+    simpa only [gaussianReal_zero_var, Measure.pi_dirac, integral_dirac, ae_dirac_eq,
       Filter.eventually_pure] using (hzero m).2
   have hN : Set.univ ⊆ naturalParameterSpace (Measure.pi fun _ : ι ↦ gaussianReal 0 v)
       (finiteMean ℝ) := by
@@ -101,7 +101,7 @@ theorem isSufficientStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
     refine (isSufficientStatistic_id _).comp_of_ae_leftInverse hT
       (d := fun m _ ↦ m) (by fun_prop) ?_
     intro m
-    rw [Probability.pi_gaussianReal_zero_var]
+    simp only [gaussianReal_zero_var, Measure.pi_dirac]
     have hmean : finiteMean ℝ (fun _ : ι ↦ m) = m := by
       rw [finiteMean_def]
       exact Finset.centerMass_const (by simp) m

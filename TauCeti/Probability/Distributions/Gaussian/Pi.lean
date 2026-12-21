@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Constructions.Pi.Dirac
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -30,8 +29,6 @@ rather than with the multi-index Hermite basis or the Bayesian updates that cons
 
 ## Main statements
 
-* `TauCeti.Probability.pi_gaussianReal_zero_var`: a finite product of zero-variance Gaussians is
-  the Dirac mass at the vector of means.
 * `TauCeti.Probability.prod_gaussianPDFReal_zero_one`: the joint density in closed form,
   `(2π)^(-d/2) · e^{-∑ᵢ xᵢ²/2}`, where `d` is the number of coordinates.
 * `TauCeti.Probability.pi_gaussianReal_eq_withDensity_prod_gaussianPDF`: a product of
@@ -83,11 +80,6 @@ instance isGaussian_pi {ι : Type*} [Fintype ι] {E : ι → Type*}
 end ProbabilityTheory
 
 namespace TauCeti.Probability
-
-/-- Independent zero-variance Gaussians are concentrated at their vector of means. -/
-theorem pi_gaussianReal_zero_var {ι : Type*} [Fintype ι] (m : ι → ℝ) :
-    (Measure.pi fun i ↦ gaussianReal (m i) 0) = Measure.dirac m := by
-  simp only [gaussianReal_zero_var, Measure.pi_dirac]
 
 /-- **A finite product of nondegenerate Gaussian laws on `ℝ` is `volume^ι` weighted by the product
 of their densities.** Each factor is `volume` weighted by its density
