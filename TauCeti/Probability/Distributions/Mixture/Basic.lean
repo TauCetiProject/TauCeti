@@ -141,18 +141,25 @@ theorem finiteMixtureMeasure_def (p : StdSimplex NNReal I) (K : I → Measure B)
     finiteMixtureMeasure p K = ∑ i, (p.weights i : ℝ≥0∞) • K i :=
   (rfl)
 
+/-- A finite mixture is the categorical mixture of its components. -/
+theorem finiteMixtureMeasure_eq_bind [MeasurableSpace I] [MeasurableSingletonClass I]
+    (p : StdSimplex NNReal I) (K : I → Measure B) :
+    finiteMixtureMeasure p K = (categoricalMeasure p).bind K := by
+  ext s hs
+  rw [finiteMixtureMeasure_def, _root_.sum_apply,
+    Measure.bind_apply hs Measurable.of_discrete.aemeasurable, lintegral_fintype]
+  simp only [categoricalMeasure_singleton, _root_.smul_apply, smul_eq_mul, mul_comm]
+
 /-- A finite mixture is a probability measure as soon as its positive-weight components are.
 Nothing is assumed of a component of weight zero. -/
 theorem isProbabilityMeasure_finiteMixtureMeasure_of_pos
     (hK : ∀ i, 0 < p.weights i → IsProbabilityMeasure (K i)) :
     IsProbabilityMeasure (finiteMixtureMeasure p K) := by
-  constructor
-  have hterm (i : I) : (p.weights i : ℝ≥0∞) * K i univ = p.weights i := by
-    rcases eq_zero_or_pos (p.weights i) with hi | hi
-    · simp [hi]
-    · simp [(hK i hi).measure_univ]
-  simp only [finiteMixtureMeasure_def, _root_.sum_apply, _root_.smul_apply, smul_eq_mul, hterm]
-  exact_mod_cast p.total_of_fintype
+  let _ : MeasurableSpace I := ⊤
+  rw [finiteMixtureMeasure_eq_bind]
+  exact isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+    (ae_iff_of_countable.mpr fun i hi ↦
+      hK i (by simpa [pos_iff_ne_zero, categoricalMeasure_singleton] using hi))
 
 /-- A finite mixture of probability measures is a probability measure. -/
 instance isProbabilityMeasure_finiteMixtureMeasure
@@ -169,15 +176,6 @@ theorem toFiniteMeasure_finiteMixtureMeasure (p : StdSimplex ℝ≥0 I)
   apply FiniteMeasure.toMeasure_injective
   simp [finiteMixtureMeasure_def, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     ← ENNReal.smul_def]
-
-/-- A finite mixture is the categorical mixture of its components. -/
-theorem finiteMixtureMeasure_eq_bind [MeasurableSpace I] [MeasurableSingletonClass I]
-    (p : StdSimplex NNReal I) (K : I → Measure B) :
-    finiteMixtureMeasure p K = (categoricalMeasure p).bind K := by
-  ext s hs
-  rw [finiteMixtureMeasure_def, _root_.sum_apply,
-    Measure.bind_apply hs Measurable.of_discrete.aemeasurable, lintegral_fintype]
-  simp only [categoricalMeasure_singleton, _root_.smul_apply, smul_eq_mul, mul_comm]
 
 /-- The cdf of a finite probability mixture is the weighted sum of its component cdfs. Only the
 positive-weight components need to be probability measures. -/
