@@ -18,7 +18,6 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.PDE.ConservationLaws.PiecewiseDivergence
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Weak solutions of a conservation law on an open set
@@ -48,7 +47,7 @@ curve.
 ## Main statements
 
 * `TauCeti.IsWeakConservationLaw.isWeakConservationLawOn`: a weak solution with an initial datum
-  is a weak solution on `(0, ∞) × ℝ`.
+  is a weak solution on `(0, ∞) × ℝ` when `f ∘ u` is locally integrable there.
 * `TauCeti.isWeakConservationLawOn_iff_of_contDiffOn`: on an open set where `u` is `C¹`, weak and
   classical solutions agree.
 * `TauCeti.isWeakConservationLawOn_piecewise_iff`: the Rankine–Hugoniot condition across a
@@ -107,17 +106,52 @@ theorem isWeakConservationLawOn_iff :
         ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x)) = 0 :=
   Iff.rfl
 
+/-- The state space of a weak solution on `W` is complete. -/
+theorem IsWeakConservationLawOn.completeSpace (h : IsWeakConservationLawOn f W u) :
+    CompleteSpace E :=
+  h.1
+
+/-- A weak solution on `W` is locally integrable on `W`. -/
+theorem IsWeakConservationLawOn.locallyIntegrableOn (h : IsWeakConservationLawOn f W u) :
+    LocallyIntegrableOn ↿u W :=
+  h.2.1
+
+/-- For a weak solution `u` on `W`, the flux composition `f ∘ u` is locally integrable on `W`. -/
+theorem IsWeakConservationLawOn.locallyIntegrableOn_comp (h : IsWeakConservationLawOn f W u) :
+    LocallyIntegrableOn (f ∘ ↿u) W :=
+  h.2.2.1
+
+/-- The integral identity of a weak solution on `W` against a `C¹` test function with compact
+support in `W`. -/
+theorem IsWeakConservationLawOn.integral_eq_zero (h : IsWeakConservationLawOn f W u)
+    {φ : ℝ × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
+    ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x)) = 0 :=
+  h.2.2.2 φ hφ hφc hφW
+
+/-- Constructor for `TauCeti.IsWeakConservationLawOn` from local integrability of `u` and `f ∘ u`
+and the weak integral identity against test functions supported in `W`. -/
+theorem IsWeakConservationLawOn.of_integral_eq_zero [CompleteSpace E]
+    (hu : LocallyIntegrableOn ↿u W) (hfu : LocallyIntegrableOn (f ∘ ↿u) W)
+    (h : ∀ φ : ℝ × ℝ → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ → tsupport φ ⊆ W →
+      ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x)) = 0) :
+    IsWeakConservationLawOn f W u :=
+  ⟨inferInstance, hu, hfu, h⟩
+
 /-- A weak solution on `W` is a weak solution on every subset of `W`. -/
 theorem IsWeakConservationLawOn.mono (h : IsWeakConservationLawOn f W u) (hVW : V ⊆ W) :
     IsWeakConservationLawOn f V u :=
-  ⟨h.1, h.2.1.mono_set hVW, h.2.2.1.mono_set hVW,
-    fun φ hφ hφc hφV ↦ h.2.2.2 φ hφ hφc (hφV.trans hVW)⟩
+  have := h.completeSpace
+  .of_integral_eq_zero (h.locallyIntegrableOn.mono_set hVW)
+    (h.locallyIntegrableOn_comp.mono_set hVW)
+    fun _ hφ hφc hφV ↦ h.integral_eq_zero hφ hφc (hφV.trans hVW)
 
 /-- Being a weak solution on `W` is invariant under almost-everywhere equality on `W`. -/
 theorem IsWeakConservationLawOn.congr_ae (h : IsWeakConservationLawOn f W u)
     (huv : ↿u =ᵐ[volume.restrict W] ↿v) : IsWeakConservationLawOn f W v := by
-  refine ⟨h.1, h.2.1.congr huv, h.2.2.1.congr (huv.fun_comp f), fun φ hφ hφc hφW ↦ ?_⟩
-  rw [← h.2.2.2 φ hφ hφc hφW]
+  have := h.completeSpace
+  refine .of_integral_eq_zero (h.locallyIntegrableOn.congr huv)
+    (h.locallyIntegrableOn_comp.congr (huv.fun_comp f)) fun φ hφ hφc hφW ↦ ?_
+  rw [← h.integral_eq_zero hφ hφc hφW]
   have hK : ↿u =ᵐ[volume.restrict (tsupport φ)] ↿v :=
     ae_restrict_of_ae_restrict_of_subset hφW huv
   have hae : ∀ᵐ p : ℝ × ℝ ∂((volume : Measure ℝ).prod volume),
@@ -149,8 +183,8 @@ theorem IsWeakConservationLaw.isWeakConservationLawOn [CompleteSpace E] {u₀ : 
       volume.restrict (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) := by
     rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
   rw [hprod] at hmeas hbdd
-  refine ⟨inferInstance, locallyIntegrableOn_of_locallyIntegrable_restrict
-    ((memLp_top_of_bound hmeas M hbdd).locallyIntegrable le_top), hf, fun φ hφ hφc hφW ↦ ?_⟩
+  refine .of_integral_eq_zero (locallyIntegrableOn_of_locallyIntegrable_restrict
+    ((memLp_top_of_bound hmeas M hbdd).locallyIntegrable le_top)) hf fun φ hφ hφc hφW ↦ ?_
   have hnot {t : ℝ} (ht : t ≤ 0) (x : ℝ) : (t, x) ∉ tsupport φ := fun hx ↦
     (not_lt.2 ht) (hφW hx).1
   have h₀ : ∫ x, φ (0, x) • u₀ x = 0 := by
@@ -204,9 +238,10 @@ private theorem integral_weak_eq_neg (hf : ContDiff ℝ 1 f) (hW : IsOpen W) {u 
     (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
     ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x)) =
       -∫ p, (fderiv ℝ ↿u p (1, 0) + fderiv ℝ (fun q ↦ f (↿u q)) p (0, 1)) * φ p := by
-  simp only [smul_eq_mul]
-  exact integral_integral_fderiv_mul_eq_neg hW hu (b := fun q ↦ f (↿u q)) (hf.comp_contDiffOn hu)
-    hφ hφc hφW
+  have h := integral_integral_fderiv_mul_eq_neg hW hu (b := fun q ↦ f (↿u q))
+    (hf.comp_contDiffOn hu) hφ hφc hφW
+  conv_lhs at h => simp only [Function.HasUncurry.uncurry, id_eq]
+  simpa only [smul_eq_mul] using h
 
 /-- **Weak and classical solutions agree for `C¹` functions.** For a `C¹` flux `f` and `u` that
 is `C¹` on an open set `W`, `u` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` on `W` exactly when
@@ -223,14 +258,14 @@ theorem isWeakConservationLawOn_iff_of_contDiffOn (hf : ContDiff ℝ 1 f) (hW : 
       (hcont.locallyIntegrableOn hW.measurableSet) fun g hg hgc hgW ↦ by
         have hg₁ : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast le_top)
         have hi := integral_weak_eq_neg hf hW hu hg₁ hgc hgW
-        rw [h.2.2.2 g hg₁ hgc hgW, eq_comm, neg_eq_zero] at hi
+        rw [h.integral_eq_zero hg₁ hgc hgW, eq_comm, neg_eq_zero] at hi
         simpa [mul_comm] using hi
     exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hW.measurableSet).2 hae) hW hcont
       continuousOn_const htx
   · intro h
-    refine ⟨inferInstance, hu.continuousOn.locallyIntegrableOn hW.measurableSet,
-      (hf.continuous.comp_continuousOn hu.continuousOn).locallyIntegrableOn hW.measurableSet,
-      fun φ hφ hφc hφW ↦ ?_⟩
+    refine .of_integral_eq_zero (hu.continuousOn.locallyIntegrableOn hW.measurableSet)
+      ((hf.continuous.comp_continuousOn hu.continuousOn).locallyIntegrableOn hW.measurableSet)
+      fun φ hφ hφc hφW ↦ ?_
     rw [integral_weak_eq_neg hf hW hu hφ hφc hφW, neg_eq_zero]
     refine integral_eq_zero_of_ae (.of_forall fun p ↦ ?_)
     by_cases hp : p ∈ W
@@ -334,9 +369,13 @@ private theorem integral_weak_piecewise_eq_curve (hf : ContDiff ℝ 1 f) (hW : I
     (hf.comp_contDiffOn hR) (hf.continuous.comp_continuousOn hRc) hφ hφc hφW
     ((integrableOn_zero (μ := volume)).congr_fun (fun p hp ↦ (hzeroL p hp).symm) hSlt)
     ((integrableOn_zero (μ := volume)).congr_fun (fun p hp ↦ (hzeroR p hp).symm) hSgt)
+  conv_lhs at hid => simp only [Function.HasUncurry.uncurry, id_eq]
+  conv_rhs at hid =>
+    arg 1; arg 1; arg 2; ext t
+    simp only [Function.HasUncurry.uncurry, id_eq]
   calc ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) * (if x < s t then uL t x else uR t x) +
           fderiv ℝ φ (t, x) (0, 1) * (if x < s t then f (uL t x) else f (uR t x)))
-      = (∫ t, (f (↿uL (t, s t)) - f (↿uR (t, s t)) - deriv s t * (↿uL (t, s t) - ↿uR (t, s t))) *
+      = (∫ t, (f (uL t (s t)) - f (uR t (s t)) - deriv s t * (uL t (s t) - uR t (s t))) *
             φ (t, s t)) -
           (∫ t, ∫ x in Iio (s t), (fderiv ℝ ↿uL (t, x) (1, 0) +
             fderiv ℝ (fun q ↦ f (↿uL q)) (t, x) (0, 1)) * φ (t, x)) -
@@ -349,32 +388,6 @@ private theorem integral_weak_piecewise_eq_curve (hf : ContDiff ℝ 1 f) (hW : I
           integral_eq_zero_of_ae (.of_forall fun t ↦
             setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ hzeroR (t, x) hx),
           sub_zero, sub_zero]
-        rfl
-
-/-- A function equal to one function continuous on `W ∩ {x ≤ s t}` for `x < s t` and another
-continuous on `W ∩ {x ≥ s t}` for `x ≥ s t` is locally integrable on the open set `W`. -/
-private theorem locallyIntegrableOn_piecewise (hW : IsOpen W) (hs : Continuous s)
-    {aL aR : ℝ × ℝ → ℝ} (haL : ContinuousOn aL (W ∩ {p | p.2 ≤ s p.1}))
-    (haR : ContinuousOn aR (W ∩ {p | s p.1 ≤ p.2})) :
-    LocallyIntegrableOn (fun p ↦ if p.2 < s p.1 then aL p else aR p) W := by
-  let S : Set (ℝ × ℝ) := {p | p.2 < s p.1}
-  have hS : MeasurableSet S := (isOpen_lt continuous_snd (hs.comp continuous_fst)).measurableSet
-  have hSle : IsClosed {p : ℝ × ℝ | p.2 ≤ s p.1} :=
-    isClosed_le continuous_snd (hs.comp continuous_fst)
-  have hSge : IsClosed {p : ℝ × ℝ | s p.1 ≤ p.2} :=
-    isClosed_le (hs.comp continuous_fst) continuous_snd
-  have hL := ((haL.locallyIntegrableOn (μ := volume)
-      (hW.measurableSet.inter hSle.measurableSet)).mono_set
-    (inter_subset_inter_right W (closure_minimal (fun _ h ↦ show _ ≤ _ from le_of_lt h) hSle)))
-    |>.indicator_of_closure hS.nullMeasurableSet
-  have hR := ((haR.locallyIntegrableOn (μ := volume)
-      (hW.measurableSet.inter hSge.measurableSet)).mono_set
-    (by
-      rw [show Sᶜ = {p : ℝ × ℝ | s p.1 ≤ p.2} by ext p; simp [S, not_lt], hSge.closure_eq]))
-    |>.indicator_of_closure hS.compl.nullMeasurableSet
-  convert hL.add hR using 1
-  funext p
-  by_cases hp : p.2 < s p.1 <;> simp [S, Set.indicator, hp]
 
 /-- **The Rankine–Hugoniot condition across a curved shock.** Let `f` be a `C¹` flux, `x = s t` a
 `C¹` curve, and `uL`, `uR` functions that are `C¹` on the open sides `W ∩ {x < s t}` and
@@ -420,11 +433,11 @@ theorem isWeakConservationLawOn_piecewise_iff (hf : ContDiff ℝ 1 f) (hW : IsOp
         ((hs.continuous_deriv le_rfl).continuousOn.mul (cL.sub cR)))
       (fun φ hφ hφc hφW ↦
         (integral_weak_piecewise_eq_curve hf hW hs hL hLc hR hRc hsL' hsR' hφ hφc hφW).symm.trans
-          (h.2.2.2 φ hφ hφc hφW)) ht⟩
+          (h.integral_eq_zero hφ hφc hφW)) ht⟩
   · rintro ⟨hsL, hsR, hRH⟩
-    refine ⟨inferInstance, locallyIntegrableOn_piecewise hW hsc hLc hRc, ?_,
-      fun φ hφ hφc hφW ↦ ?_⟩
-    · convert locallyIntegrableOn_piecewise hW hsc
+    refine .of_integral_eq_zero (locallyIntegrableOn_piecewise hW.measurableSet hsc hLc hRc) ?_
+      fun φ hφ hφc hφW ↦ ?_
+    · convert locallyIntegrableOn_piecewise hW.measurableSet hsc
         (hf.continuous.comp_continuousOn hLc)
         (hf.continuous.comp_continuousOn hRc) using 1
       funext p
