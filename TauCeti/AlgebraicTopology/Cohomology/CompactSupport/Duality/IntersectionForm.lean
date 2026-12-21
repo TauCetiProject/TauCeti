@@ -36,6 +36,8 @@ commutativity of the cup product it is symmetric in even degree
 torsion-free group `ℤ`, classes of finite order lie in its radical
 (`TauCeti.HomologicalOrientation.intersectionPairing_eq_zero_of_isOfFinAddOrder_left`,
 `TauCeti.HomologicalOrientation.intersectionPairing_eq_zero_of_isOfFinAddOrder_right`).
+Reversing the orientation negates the fundamental class and the Poincaré duals, hence the
+intersection pairing (`TauCeti.HomologicalOrientation.intersectionPairing_neg`).
 
 **Four-manifolds.** For `n = 4` the classes of embedded surfaces, such as pseudoholomorphic curves,
 live in `TauCeti.secondHomology M = H₂(M; ℤ)`, computed with chain coefficients `ULift ℤ`. Reading
@@ -65,6 +67,9 @@ Seiberg–Witten theory on a symplectic four-manifold are compared with classes 
 * `TauCeti.HomologicalOrientation.isSymm_intersectionPairing`: symmetry in even degree.
 * `TauCeti.HomologicalOrientation.intersectionPairing_eq_zero_of_isOfFinAddOrder_right`: torsion
   classes pair to zero.
+* `TauCeti.HomologicalOrientation.intersectionPairing_neg`,
+  `TauCeti.HomologicalOrientation.intersectionForm_neg`: reversing the orientation negates the
+  intersection pairing and the intersection form.
 * `TauCeti.HomologicalOrientation.intersectionForm_secondPoincareDualEquiv_left`:
   `PD_M(e) · y = ⟨e, y⟩` on a four-manifold.
 
@@ -162,6 +167,16 @@ theorem intersectionPairing_poincareDualEquiv_left_of_even (hp : Even p) (h : p 
       ((TopCat.of M).singularKronecker ℤ p α).hom y := by
   rw [intersectionPairing_poincareDualEquiv_left, (hp.mul_right p).neg_one_pow, one_mul]
 
+/-- **Reversing the orientation negates the intersection pairing**: the Poincaré duals and the
+fundamental class all change sign, so `x ·_{-o} y = -(x ·_o y)`. -/
+@[simp]
+theorem intersectionPairing_neg (h : p + p = n)
+    (x y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of M)) :
+    (-o).intersectionPairing hn h x y = -o.intersectionPairing hn h x y := by
+  simp only [intersectionPairing_apply, poincareDualEquiv_neg_symm_apply, intFundamentalClass_neg,
+    map_neg, LinearMap.neg_apply, TopCat.singularCupPairing_apply, neg_neg]
+
 /-- In a middle degree the intersection pairing is reflexive: `x · y = 0` exactly when
 `y · x = 0`. -/
 theorem isRefl_intersectionPairing (h : p + p = n) : (o.intersectionPairing hn h).IsRefl :=
@@ -247,6 +262,16 @@ theorem intersectionForm_apply (x y : secondHomology M) :
       o.intersectionPairing hn h ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom x)
         ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom y) :=
   (rfl)
+
+/-- **Reversing the orientation negates the intersection form** of a four-manifold. -/
+@[simp]
+theorem intersectionForm_neg : (-o).intersectionForm hn h = -o.intersectionForm hn h :=
+  letI := AddCommGroup.toIntModule (secondHomology M)
+  -- Closed in term mode: `secondHomology M` and the source of `uliftIntHomologyIso` are the same
+  -- module only up to unfolding, which `rw` does not see.
+  LinearMap.ext₂ fun x y ↦ o.intersectionPairing_neg hn h
+    ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom x)
+    ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom y)
 
 /-- The intersection form of a four-manifold is symmetric. -/
 theorem isSymm_intersectionForm : (o.intersectionForm hn h).IsSymm :=
