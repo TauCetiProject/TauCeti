@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.Basic
-import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.Branch
-import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.Decomposition
 
 /-!
 # Normalization of special biserial relations
@@ -29,19 +27,26 @@ open _root_.Quiver
 
 universe u v w
 
-variable {k : Type w} [Field k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
-  {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+section Coefficient
 
-/-- The coefficient of a normalized relation is unique because the second path survives. -/
+variable {k : Type w} [CommRing k] [IsCancelMulZero k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+  {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] [Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)]
+
+/-- The coefficient of a normalized relation is unique. -/
 theorem IsBinomialPair.existsUnique_unit {x y : pathAlgebra k Q} (h : IsBinomialPair I x y) :
     ∃! c : kˣ, x - (c : k) • y ∈ I := by
   have hy : Ideal.Quotient.mk I y ≠ 0 := mt Ideal.Quotient.eq_zero_iff_mem.mp h.parallel.2.1
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, c, hc⟩ := h
+  obtain ⟨c, hc⟩ := h.exists_unit
   refine ⟨c, hc, fun d hd ↦ Units.ext ?_⟩
   apply smul_left_injective k hy
   exact (Ideal.Quotient.mk_smul I (d : k) y).symm.trans
     ((Ideal.Quotient.eq.mpr hd).symm.trans
       ((Ideal.Quotient.eq.mpr hc).trans (Ideal.Quotient.mk_smul I (c : k) y)))
+
+end Coefficient
+
+variable {k : Type w} [Field k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+  {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
 namespace IsSpecialBiserialPresentation
 
@@ -61,7 +66,7 @@ private theorem branch_relation {i j : Q} (a : i ⟶ j) {x : pathAlgebra k Q}
   obtain ⟨p, hp⟩ := ArrowTail.exists_isLongest (h.isAdmissibleIdeal.ofArrow_notMem a)
     h.isAdmissibleIdeal.exists_ofPath_mem
   exact Submodule.span_mono Set.subset_union_left
-    (hp.mem_span_zeroPaths_of_mem_branch h.hasUniqueContinuation.successor hx hi)
+    (hp.mem_span_zeroPaths_of_mem_span_ofArrow h.hasUniqueContinuation.successor hx hi)
 
 private theorem two_branch_relation {i j l : Q} (a : i ⟶ j) (b : i ⟶ l)
     (hab : (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩) {x y : pathAlgebra k Q}
@@ -98,22 +103,23 @@ private theorem two_branch_relation {i j l : Q} (a : i ⟶ j) (b : i ⟶ l)
       (Submodule.smul_of_tower_mem _ (c : k) (show q.fullPath ∈ Ideal.span {ofArrow b} from
         Ideal.mem_span_singleton'.mpr ⟨_, rfl⟩)))) (Ideal.Quotient.eq.mp he')
   have hpq : IsBinomialPair I p.fullPath q.fullPath :=
-    ⟨i, j, l, a, b, p, q, hab, rfl, rfl, c, hc⟩
+    isBinomialPair_iff.mpr ⟨i, j, l, a, b, p, q, hab, rfl, rfl, c, hc⟩
   have hr : p.fullPath - (c : k) • q.fullPath ∈ binomialRelations I :=
-    ⟨_, _, hpq, c, rfl, hc⟩
+    mem_binomialRelations_iff.mpr ⟨_, _, hpq, c, rfl, hc⟩
   have ht := Submodule.add_mem _ (Submodule.sub_mem _ hx' hy')
     (Submodule.smul_mem _ d (Submodule.subset_span (Or.inr hr)))
   rwa [smul_sub, sub_sub_sub_comm, sub_add_cancel] at ht
 
 /-- The relation ideal is spanned over the ground field by zero paths and
 normalized binomials between surviving paths on different branches. -/
-theorem span_relations :
+theorem span_zeroPaths_union_binomialRelations :
     Submodule.span k (zeroPaths I ∪ binomialRelations I) = I.restrictScalars k := by
   refine le_antisymm (Submodule.span_le.mpr ?_)
-    (restrictScalars_le_of_branch_pairs h.hasTwoBranches.outgoing
+    (restrictScalars_le_of_mem_span_ofArrow h.hasTwoBranches.outgoing
       h.isAdmissibleIdeal.le_arrowIdeal
       h.branch_relation h.two_branch_relation)
-  rintro z (⟨hz, _⟩ | ⟨_, _, _, _, _, hz⟩) <;> exact hz
+  rw [Submodule.coe_restrictScalars]
+  exact Set.union_subset (zeroPaths_subset I) (binomialRelations_subset I)
 
 end IsSpecialBiserialPresentation
 

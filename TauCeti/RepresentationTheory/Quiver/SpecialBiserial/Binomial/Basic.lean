@@ -27,22 +27,39 @@ universe u v w
 variable {k : Type w} [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   (I : Ideal (pathAlgebra k Q))
 
-/-- The basis paths killed by the relations. -/
-@[expose] def zeroPaths : Set (pathAlgebra k Q) :=
-  {y | y ∈ I ∧ ∃ p : Quiver.TotalPath Q, y = ofPath p}
-
 /-- Two surviving paths on different branches at the same vertex that become
 proportional in the quotient. -/
-@[expose] def IsBinomialPair (x y : pathAlgebra k Q) : Prop :=
+def IsBinomialPair (x y : pathAlgebra k Q) : Prop :=
   ∃ (i j l : Q) (a : i ⟶ j) (b : i ⟶ l) (p : ArrowTail I a) (q : ArrowTail I b),
     (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩ ∧ x = p.fullPath ∧ y = q.fullPath ∧
       ∃ c : kˣ, x - (c : k) • y ∈ I
 
-/-- All relations with two surviving terms, normalized at the first path. -/
-@[expose] def binomialRelations : Set (pathAlgebra k Q) :=
+/-- Normalized relations between surviving paths on distinct initial-arrow branches. -/
+def binomialRelations : Set (pathAlgebra k Q) :=
   {z | ∃ x y, IsBinomialPair I x y ∧ ∃ c : kˣ, z = x - (c : k) • y ∧ z ∈ I}
 
 variable {I} {x y : pathAlgebra k Q}
+
+/-- A binomial pair consists of two proportional surviving paths on distinct branches. -/
+theorem isBinomialPair_iff : IsBinomialPair I x y ↔
+  ∃ (i j l : Q) (a : i ⟶ j) (b : i ⟶ l) (p : ArrowTail I a) (q : ArrowTail I b),
+    (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩ ∧ x = p.fullPath ∧ y = q.fullPath ∧
+      ∃ c : kˣ, x - (c : k) • y ∈ I := Iff.rfl
+
+@[simp]
+theorem mem_binomialRelations_iff {z : pathAlgebra k Q} :
+    z ∈ binomialRelations I ↔
+      ∃ x y, IsBinomialPair I x y ∧ ∃ c : kˣ, z = x - (c : k) • y ∧ z ∈ I := Iff.rfl
+
+theorem binomialRelations_subset (I : Ideal (pathAlgebra k Q)) : binomialRelations I ⊆ I := by
+  intro z hz
+  obtain ⟨_, _, _, _, _, hi⟩ := mem_binomialRelations_iff.mp hz
+  exact hi
+
+theorem IsBinomialPair.exists_unit (h : IsBinomialPair I x y) :
+    ∃ c : kˣ, x - (c : k) • y ∈ I := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, hc⟩ := isBinomialPair_iff.mp h
+  exact hc
 
 theorem IsBinomialPair.symm (h : IsBinomialPair I x y) : IsBinomialPair I y x := by
   obtain ⟨i, j, l, a, b, p, q, hab, rfl, rfl, c, hc⟩ := h
