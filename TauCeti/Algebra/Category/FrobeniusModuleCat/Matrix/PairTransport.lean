@@ -99,7 +99,7 @@ private theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S �
   simp only [toFunctor, homMk_val]
 
 /-- The arrow matrix in the coordinates of the original family. -/
-theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
+@[simp↓] theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     {a b : Codiscrete S} (f : a ⟶ b) :
     (eqToHom (h.toFunctor_obj a).symm ≫ h.toFunctor.map f ≫ eqToHom (h.toFunctor_obj b)).val =
@@ -172,7 +172,7 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
       simpa only [Units.val_mul] using! congrArg Units.val hunit
 
 /-- The hom component after identifying the endpoints with the given system families. -/
-theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
+@[simp↓] theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom (h.toFunctor_obj a).symm ≫ (h.gaugeNatIso G).hom.app a ≫
@@ -181,7 +181,7 @@ theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
     ((h.gauge G).toFunctor_obj a)).trans (σ.gaugeFamilyIso_hom_val G A a.as)
 
 /-- The inv component after identifying the endpoints with the given system families. -/
-theorem IsPairTrivialized.gaugeNatIso_inv_app_matrix {σ : R →+* R}
+@[simp↓] theorem IsPairTrivialized.gaugeNatIso_inv_app_matrix {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom ((h.gauge G).toFunctor_obj a).symm ≫ (h.gaugeNatIso G).inv.app a ≫

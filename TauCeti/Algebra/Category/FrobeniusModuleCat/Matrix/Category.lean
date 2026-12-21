@@ -124,12 +124,13 @@ theorem eqToHom_val {A B : MatrixDifferenceSystem σ} (h : A = B) :
   ext
   rfl
 
-/-- Transporting a morphism between equal systems of the same size preserves its matrix. -/
-theorem eqToHom_comp_comp_eqToHom_val {n : ℕ}
-    {A₁ A₂ B₁ B₂ : GL (Fin n) R}
+/-- Transporting a morphism along equalities of its source and target systems preserves its
+matrix. -/
+theorem eqToHom_comp_comp_eqToHom_val {m n : ℕ}
+    {A₁ A₂ : GL (Fin n) R} {B₁ B₂ : GL (Fin m) R}
     (h₁ : (⟨n, A₁⟩ : MatrixDifferenceSystem σ) = ⟨n, A₂⟩)
-    (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, B₁⟩)
-    (h₂ : (⟨n, B₁⟩ : MatrixDifferenceSystem σ) = ⟨n, B₂⟩) :
+    (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨m, B₁⟩)
+    (h₂ : (⟨m, B₁⟩ : MatrixDifferenceSystem σ) = ⟨m, B₂⟩) :
     (eqToHom h₁ ≫ f ≫ eqToHom h₂).val = f.val := by
   simp only [comp_val, eqToHom_val, Fin.cast_refl, Matrix.submatrix_id_id, Matrix.one_mul,
     Matrix.mul_one]

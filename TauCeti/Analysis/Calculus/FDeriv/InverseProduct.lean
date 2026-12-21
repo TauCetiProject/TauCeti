@@ -105,28 +105,6 @@ theorem DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul
   rw [Ring.inverse_mul_cancel_left _ _ hAu.self_of_nhds]
   abel
 
-/-- On a preconnected open set where `B₂` is unit-valued, frames satisfying the Maurer–Cartan
-equations with identity initial values intertwine the solution of the Lax equation with its
-initial value. -/
-theorem IsOpen.mul_eq_mul_of_frame_and_lax_eqs [IsRCLikeNormedField 𝕜]
-    {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
-    (hU : IsOpen U) (hUc : IsPreconnected U) {s₀ : E} (hs₀ : s₀ ∈ U)
-    (hA : DifferentiableOn 𝕜 A U) (hB : DifferentiableOn 𝕜 B₁ U)
-    (hB₂ : DifferentiableOn 𝕜 B₂ U)
-    (hB₂u : ∀ t ∈ U, IsUnit (B₂ t))
-    (hinit : B₁ s₀ = 1) (hinitσ : B₂ s₀ = 1)
-    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₁ t v = Ω₁ t v * B₁ t)
-    (hdB₂ : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₂ t v = Ω₂ t v * B₂ t)
-    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 A t v = Ω₂ t v * A t - A t * Ω₁ t v)
-    {s : E} (hs : s ∈ U) :
-    A s * B₁ s = B₂ s * A s₀ := by
-  have hconst :=
-    hU.ringInverse_mul_mul_eq_of_frame_and_lax_eqs hUc hA hB hB₂ hB₂u hdB hdB₂ hlax hs hs₀
-  rw [hinitσ, hinit, Ring.inverse_one, one_mul, mul_one] at hconst
-  calc A s * B₁ s = B₂ s * ((B₂ s)⁻¹ʳ * A s * B₁ s) := by
-        rw [mul_assoc, Ring.mul_inverse_cancel_left _ _ (hB₂u s hs)]
-    _ = B₂ s * A s₀ := by rw [hconst]
-
 /-- The frame and Lax equations give transport on a preconnected open set `U` when
 `B₂ t` is invertible throughout `U` and `B₁ s` is invertible at the source. -/
 theorem IsOpen.mul_mul_ringInverse_eq_of_frame_and_lax_eqs [IsRCLikeNormedField 𝕜]

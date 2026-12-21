@@ -459,7 +459,9 @@ end TauCeti
 /-- For a matrix-valued family differentiable at `s`, the entries of its Fréchet derivative
 applied to `v` are the corresponding entrywise derivatives applied to `v`. -/
 theorem DifferentiableAt.matrixOf_fderiv_apply {𝕜 E R : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousSMul 𝕜 R]
+    [T2Space R]
     {ι κ : Type*} {P : E → Matrix ι κ R} {s : E} (hP : DifferentiableAt 𝕜 P s) (v : E) :
     (Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P t i j) s v) = fderiv 𝕜 P s v := by
   ext i j

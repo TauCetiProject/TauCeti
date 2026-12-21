@@ -96,14 +96,6 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
-/-- The transformation law for a change of frame followed by constant normalization. -/
-theorem _root_.DifferentiableAt.rightMaurerCartan_mul_mul_const {c : 𝔸}
-    (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
-    (hu : IsUnit (O' x)) (hc : IsUnit c) :
-    rightMaurerCartan 𝕜 (fun y ↦ O y * O' y * c) x =
-      rightMaurerCartan 𝕜 O x + mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 O' x := by
-  rw [hc.rightMaurerCartan_mul_const, rightMaurerCartan_mul hO hO' hu]
-
 /-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
