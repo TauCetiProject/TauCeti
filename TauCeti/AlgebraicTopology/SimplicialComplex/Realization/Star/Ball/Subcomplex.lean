@@ -78,4 +78,15 @@ theorem openStarHomeomorphBall_mem_iff
   rw [openStarHomeomorphBall_apply]
   exact closedStarHomeomorphClosedBall_mem_iff hK hfull hv he _
 
+/-- The open-star ball model carries the part of the open star in the subcomplex onto the part
+of the open ball in `W`. -/
+theorem openStarHomeomorphBall_image_eq
+    (hfull : P.IsFullAt K.toPreAbstractSimplicialComplex v) (hv : ({v} : Finset ι) ∈ P)
+    (he : ∀ y, (e y : E) ∈ W ↔ y.val.val.support ∈ P) :
+    openStarHomeomorphBall hK e '' {x | x.val.val.support ∈ P} =
+      {z : ball (0 : E) 1 | (z : E) ∈ W} := by
+  ext z
+  rw [Homeomorph.image_eq_preimage_symm, mem_preimage, mem_ofPred_eq, mem_ofPred_eq,
+    ← openStarHomeomorphBall_mem_iff hK hfull hv he, Homeomorph.apply_symm_apply]
+
 end AbstractSimplicialComplex
