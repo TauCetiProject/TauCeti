@@ -49,11 +49,11 @@ the transvection replaces `t a` by `t a * t b ^ n`.
 * `TauCeti.FreeGroup.nielsenMulLeft_eq_zpow`: the same for left multiplications.
 * `TauCeti.FreeGroup.not_commute_nielsenMul_nielsenMul`: the transvections `x_a ↦ x_a x_b` and
   `x_b ↦ x_b x_a` do not commute.
-* `TauCeti.FreeGroup.nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut`: a left
-  multiplication is the conjugate of a transvection by two inversions.
-* `TauCeti.FreeGroup.invertAut_mul_nielsenMul_mul_invertAut`: conjugating a transvection by the
-  inversion of the multiplied basis element alone gives the left multiplication with the opposite
-  exponent.
+* `nielsenMulLeft_eq_invertAut_mul_invertAut_mul_nielsenMul_mul_invertAut_mul_invertAut`:
+  a left multiplication is the conjugate of a transvection by two inversions.
+* `TauCeti.FreeGroup.invertAut_mul_nielsenMul_mul_invertAut_eq_nielsenMulLeft_neg`: conjugating a
+  transvection by the inversion of the multiplied basis element alone gives the left
+  multiplication with the opposite exponent.
 * `TauCeti.FreeGroup.noncommProd_invertAut_of`,
   `TauCeti.FreeGroup.generatorInversion_eq_noncommProd`: products of inversions of single basis
   elements.
@@ -342,7 +342,8 @@ theorem commute_invertAut (a b : α) : Commute (invertAut a) (invertAut b) := by
 
 /-- **Left multiplications from right multiplications.** `x_a ↦ x_b ^ n x_a` is the conjugate of
 the transvection `x_a ↦ x_a x_b ^ n` by the inversion of `x_a` and `x_b`. -/
-theorem nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut {a b : α} (hab : a ≠ b) (n : ℤ) :
+theorem nielsenMulLeft_eq_invertAut_mul_invertAut_mul_nielsenMul_mul_invertAut_mul_invertAut
+    {a b : α} (hab : a ≠ b) (n : ℤ) :
     nielsenMulLeft a b hab n =
       (invertAut a * invertAut b) * nielsenMul a b hab n * (invertAut a * invertAut b) := by
   ext c
@@ -357,7 +358,8 @@ theorem nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut {a b : α} (hab
 
 /-- Conjugating the transvection `x_a ↦ x_a x_b ^ n` by the inversion of `x_a` alone gives the
 left multiplication `x_a ↦ x_b ^ (-n) x_a`, with the opposite exponent. -/
-theorem invertAut_mul_nielsenMul_mul_invertAut {a b : α} (hab : a ≠ b) (n : ℤ) :
+theorem invertAut_mul_nielsenMul_mul_invertAut_eq_nielsenMulLeft_neg {a b : α} (hab : a ≠ b)
+    (n : ℤ) :
     invertAut a * nielsenMul a b hab n * invertAut a = nielsenMulLeft a b hab (-n) := by
   ext c
   simp only [MulAut.mul_apply]

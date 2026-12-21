@@ -75,17 +75,17 @@ example (hab : a ≠ b) :
 /-- Conjugating `x_a ↦ x_a x_b` by the inversion of `x_a` alone sends `x_a` to `x_b⁻¹ x_a`. -/
 example (hab : a ≠ b) :
     (invertAut a * nielsenMul a b hab 1 * invertAut a) (of a) = (of b)⁻¹ * of a := by
-  simp [invertAut_mul_nielsenMul_mul_invertAut]
+  simp [invertAut_mul_nielsenMul_mul_invertAut_eq_nielsenMulLeft_neg]
 
 /-- Conjugating `x_a ↦ x_a x_b` by the inversion of `x_a` alone is not the left multiplication
 `x_a ↦ x_b x_a`; conjugating by the inversions of `x_a` and `x_b` is
-(`nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut`). -/
+(`nielsenMulLeft_eq_invertAut_mul_invertAut_mul_nielsenMul_mul_invertAut_mul_invertAut`). -/
 example (hab : a ≠ b) :
     invertAut a * nielsenMul a b hab 1 * invertAut a ≠ nielsenMulLeft a b hab 1 := by
   intro h
   have h' := congrArg (fun φ : MulAut (FreeGroup α) => φ (of a)) h
-  simp only [invertAut_mul_nielsenMul_mul_invertAut, nielsenMulLeft_of_left, zpow_neg,
-    zpow_one, mul_left_inj] at h'
+  simp only [invertAut_mul_nielsenMul_mul_invertAut_eq_nielsenMulLeft_neg,
+    nielsenMulLeft_of_left, zpow_neg, zpow_one, mul_left_inj] at h'
   exact of_ne_inv_of b b h'.symm
 
 end Transvection
