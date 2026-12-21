@@ -58,6 +58,6 @@ theorem IsAlgebraicSpace.of_mono (ι : G ⟶ F) [Mono ι] (hG : Presheaf.IsSheaf
     (hPa : IsAlgebraicSpace P) : IsAlgebraicSpace G := by
   refine ⟨hG, hF.of_mono ι, ?_⟩
   obtain ⟨V, b, hb⟩ := hPa.exists_etaleAtlas
-  exact ⟨V, b ≫ p₂, hb.comp_of_isPullback ha hP⟩
+  exact ⟨V, b ≫ p₂, hb.comp_of_isPullback ha.etale ha.surjective hP⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

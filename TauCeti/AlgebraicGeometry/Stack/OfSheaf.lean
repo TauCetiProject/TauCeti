@@ -148,7 +148,7 @@ theorem isIso_of_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (
       rw [← ofSheafMap_def]
       exact hβ S
   have : IsIso ((sheafToPresheaf _ _).map β) :=
-    Pseudofunctor.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β.hom
+    NatTrans.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β.hom
   exact isIso_of_fully_faithful (sheafToPresheaf _ _) β
 
 /-- The stack represented by a scheme `X`: the stack in setoids of the fppf sheaf

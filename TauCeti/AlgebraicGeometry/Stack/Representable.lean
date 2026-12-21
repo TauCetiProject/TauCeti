@@ -101,12 +101,20 @@ fppf sheaf `F`, the stack in setoids `StackInGroupoids.ofSheaf F` is the discret
 of `F.obj` by definition, so this also characterises when it is representable. -/
 theorem isRepresentableBySpace_ofPresheaf_iff (F : SchemePresheaf.{u}) :
     IsRepresentableBySpace (Pseudofunctor.ofPresheaf.{u + 1} F) ↔ Spaces.IsAlgebraicSpace F := by
-  refine ⟨fun h ↦ ?_, fun hF ↦ isRepresentableBySpace_ofSheaf ⟨F, hF.isSheaf⟩ hF⟩
-  obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff _).1 h
-  obtain ⟨β, rfl⟩ := Pseudofunctor.exists_eq_ofPresheafMap φ
-  have : ∀ S, ((Pseudofunctor.ofPresheafMap.{u + 1} β).app S).toFunctor.IsEquivalence := hφ
-  have : IsIso β := Pseudofunctor.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β
-  exact hG.of_iso (asIso β)
+  refine ⟨fun h ↦ ?_, fun hF ↦ ?_⟩
+  · obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff _).1 h
+    have h' : ∃ (φ : (StackInGroupoids.ofSheaf G).toSchPseudofunctor ⟶
+        Pseudofunctor.ofPresheaf.{u + 1} F), ∀ S, (φ.app S).toFunctor.IsEquivalence := ⟨φ, hφ⟩
+    rw [StackInGroupoids.ofSheaf_toSchPseudofunctor] at h'
+    obtain ⟨φ, hφ⟩ := h'
+    obtain ⟨β, rfl⟩ := Pseudofunctor.exists_eq_ofPresheafMap φ
+    have : ∀ S, ((Pseudofunctor.ofPresheafMap.{u + 1} β).app S).toFunctor.IsEquivalence := hφ
+    have : IsIso β := NatTrans.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β
+    exact hG.of_iso (asIso β)
+  · let G : Sheaf Scheme.fppfTopology (Type u) := ⟨F, hF.isSheaf⟩
+    have hG := isRepresentableBySpace_ofSheaf G hF
+    rw [StackInGroupoids.ofSheaf_toSchPseudofunctor] at hG
+    exact hG
 
 namespace IsRepresentableBySpace
 

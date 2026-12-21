@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
-public import TauCeti.CategoryTheory.Sites.IsSheafFor.Pullback
+public import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Presheaves over an algebraic space with algebraic-space base changes
@@ -17,7 +17,7 @@ Then `G` is an algebraic space. The three conditions of `Spaces.IsAlgebraicSpace
 separately, with no quotient by an étale equivalence relation.
 
 * `G` is an fppf sheaf because `F` and the base changes are
-  (`CategoryTheory.Presieve.isSheaf_of_isSheaf_pullback`).
+  (`CategoryTheory.NatTrans.isSheaf_of_isSheaf_pullback`).
 * A morphism `x : h_U ⟶ G` from a scheme factors as the section `h_U ⟶ U ×_F G` of the base
   change along `x ≫ α`, which is representable because the base change has representable
   diagonal, followed by the projection `U ×_F G ⟶ G`, a base change of `x ≫ α`, which is
@@ -61,9 +61,15 @@ theorem IsAlgebraicSpace.of_pullback {G F : SchemePresheaf.{u}} (α : G ⟶ F)
     IsAlgebraicSpace G where
   isSheaf := by
     rw [isSheaf_iff_isSheaf_of_type]
-    exact Presieve.isSheaf_of_isSheaf_pullback α
-      ((isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf) fun _ t ↦
-      (isSheaf_iff_isSheaf_of_type _ _).1 (h t).isSheaf
+    refine α.isSheaf_of_isSheaf_pullback
+      ((isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf) fun T t ↦ ?_
+    let e := (shrinkYonedaIsoYoneda (C := Scheme.{u})).app T
+    let t' := e.inv ≫ t
+    have hP : IsPullback (pullback.fst t' α ≫ e.inv) (pullback.snd t' α) t α :=
+      (IsPullback.of_hasPullback t' α).of_iso (Iso.refl _) e.symm (Iso.refl _) (Iso.refl _)
+        (by simp) (by simp) (by simp [t']) (by simp)
+    exact Presieve.isSheaf_iso _ hP.isoPullback
+      ((isSheaf_iff_isSheaf_of_type _ _).1 (h t').isSheaf)
   representableDiagonal := representableDiagonal_iff.2 fun U x ↦ by
     -- `x` is the section of the base change along `x ≫ α`, followed by its projection to `G`.
     have hx : pullback.lift (𝟙 _) x (Category.id_comp _) ≫ pullback.snd (x ≫ α) α = x :=
@@ -76,6 +82,7 @@ theorem IsAlgebraicSpace.of_pullback {G F : SchemePresheaf.{u}} (α : G ⟶ F)
     obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
     obtain ⟨W, b, hb⟩ := (h a).exists_etaleAtlas
     -- The projection `U ×_F G ⟶ G` is a base change of the atlas `a`.
-    exact ⟨W, b ≫ pullback.snd a α, hb.comp_of_isPullback ha (IsPullback.of_hasPullback a α)⟩
+    exact ⟨W, b ≫ pullback.snd a α,
+      hb.comp_of_isPullback ha.etale ha.surjective (IsPullback.of_hasPullback a α)⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

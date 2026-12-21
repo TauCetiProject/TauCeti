@@ -39,8 +39,9 @@ variable {X Y Z : StackInGroupoids.{u}} {f : Hom X Y} {g : Hom Y Z}
 /-- **Composites of monomorphisms.** A composite of monomorphisms of stacks in groupoids is a
 monomorphism (Stacks, Lemma 100.8.3 (04ZY)). -/
 theorem comp (hf : f.IsMonomorphism) (hg : g.IsMonomorphism) :
-    IsMonomorphism (Pseudofunctor.StrongTrans.vcomp f g) :=
-  (isMonomorphism_iff _).2
+    IsMonomorphism (Pseudofunctor.StrongTrans.vcomp f g) := by
+  rw [Pseudofunctor.StrongTrans.vcomp_eq_comp]
+  exact (isMonomorphism_iff _).2
     ⟨hf.isRepresentableBySpaces.comp hg.isRepresentableBySpaces,
       hf.isFiberwiseFullyFaithful.comp hg.isFiberwiseFullyFaithful⟩
 
