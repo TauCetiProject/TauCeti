@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -440,20 +441,6 @@ private theorem posDef_map_intCast_rat_of_finite {n : Type*} [Finite n] {A : Mat
   have hsq : (0 : ℚ) < (c : ℚ) ^ 2 := by positivity
   exact (mul_pos_iff_of_pos_left hsq).mp hpos
 
-/-- The cast `ℚ → K` into any star-ordered field preserves and reflects positivity. -/
-private theorem ratCast_pos_iff_of_starOrderedRing {K : Type*} [Field K] [PartialOrder K]
-    [StarRing K] [StarOrderedRing K] (q : ℚ) : (0 : K) < (q : K) ↔ 0 < q := by
-  let f : ℚ →⋆ₙ+* K :=
-    { toFun := Rat.cast
-      map_zero' := Rat.cast_zero
-      map_add' := Rat.cast_add
-      map_mul' := Rat.cast_mul
-      map_star' := fun r ↦ by simp [star_ratCast] }
-  have hmono : StrictMono (Rat.cast : ℚ → K) :=
-    Monotone.strictMono_of_injective
-      (fun _ _ h ↦ NonUnitalStarRingHom.map_le_map_of_map_star f h) Rat.cast_injective
-  simpa using hmono.lt_iff_lt (a := 0) (b := q)
-
 /-- **A rational matrix is positive definite exactly when its cast to `ℝ` or `ℂ` is**, and more
 generally its cast to any star-ordered field `K`. -/
 theorem posDef_map_ratCast_iff {n K : Type*} [Field K] [PartialOrder K] [StarRing K]
@@ -477,7 +464,7 @@ theorem posDef_map_ratCast_iff {n K : Type*} [Field K] [PartialOrder K] [StarRin
         ← IsUnit.posDef_star_left_conjugate_iff hP', hPBP',
         star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
         hPBP, posDef_diagonal_iff, posDef_diagonal_iff]
-      simp only [ratCast_pos_iff_of_starOrderedRing]
+      simp only [Rat.cast_pos_iff_of_starOrderedRing]
     · -- Since `Rat.cast` is injective and fixes `star`, Hermitian over `K` means symmetric.
       refine iff_of_false (fun h ↦ hB ?_) (fun h ↦ hB ?_)
       · ext i j
