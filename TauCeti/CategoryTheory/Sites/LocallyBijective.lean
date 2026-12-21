@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
+public import Mathlib.CategoryTheory.Sites.Spaces
 
 /-!
 # Products of locally injective and locally surjective morphisms
@@ -28,6 +29,8 @@ along the sieve on which a given section lifts through a locally surjective morp
 (`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), and that at an object whose only
 covering sieve is the maximal one, such as the terminal object of a local site, a locally
 injective (resp. locally surjective) morphism is injective (resp. surjective) on sections.
+On a one-point space, a locally bijective morphism of presheaves with concrete coefficients
+induces a bijection on global sections (`CategoryTheory.Presheaf.bijective_app_top_of_unique`).
 A locally injective morphism out of a constant presheaf is injective on sections over every
 object that the empty sieve does not cover
 (`CategoryTheory.Presheaf.injective_app_of_isLocallyInjective_const`).
@@ -145,6 +148,34 @@ theorem isLocallySurjective_whiskerRight_uliftFunctor_iff {P Q : Cᵒᵖ ⥤ Typ
     exact fun _ _ ⟨t, ht⟩ ↦ ⟨t.down, congrArg ULift.down ht⟩
   · refine J.superset_covering ?_ (imageSieve_mem J f s.down)
     exact fun _ _ ⟨t, ht⟩ ↦ ⟨⟨t⟩, congrArg ULift.up ht⟩
+
+end CategoryTheory.Presheaf
+
+namespace CategoryTheory.Presheaf
+
+open TopologicalSpace
+
+/-- A locally injective and locally surjective morphism of presheaves on a one-point space
+is bijective on sections over the top open. -/
+theorem bijective_app_top_of_unique {X : Type u} [TopologicalSpace X] [Unique X]
+    {A : Type*} [Category* A] {FA : A → A → Type*} {CA : A → Type*}
+    [∀ a b, FunLike (FA a b) (CA a) (CA b)] [ConcreteCategory A FA]
+    {F G : (Opens X)ᵒᵖ ⥤ A} (ψ : F ⟶ G)
+    [IsLocallyInjective (Opens.grothendieckTopology X) ψ]
+    [IsLocallySurjective (Opens.grothendieckTopology X) ψ] :
+    Function.Bijective (ψ.app (op ⊤)) := by
+  have htop (S : Sieve (⊤ : Opens X))
+      (hS : S ∈ Opens.grothendieckTopology X ⊤) : S = ⊤ := by
+    obtain ⟨V, i, hi, hv⟩ := hS default (Opens.mem_top _)
+    have hV : V = ⊤ := top_unique fun x _ ↦ (Unique.eq_default x).symm ▸ hv
+    subst V
+    have : i = 𝟙 _ := Subsingleton.elim _ _
+    subst i
+    exact Sieve.id_mem_iff_eq_top.mp hi
+  exact ⟨injective_app_of_isLocallyInjective (Opens.grothendieckTopology X)
+      (Functor.whiskerRight ψ (forget A)) htop,
+    surjective_app_of_isLocallySurjective (Opens.grothendieckTopology X)
+      (Functor.whiskerRight ψ (forget A)) htop⟩
 
 end CategoryTheory.Presheaf
 
