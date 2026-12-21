@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
-import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import TauCeti.Combinatorics.ElectricalNetwork.NashWilliams
 import TauCeti.Combinatorics.SimpleGraph.Ray
 import TauCeti.Data.Sym.Sym2
@@ -43,21 +42,6 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*}
 
 /-! ### Reduction from infinite cutsets to a finite wired network -/
-
-/-- The vertices reachable from `a` without crossing a cutset `cut` separating `a` from infinity
-form a finite set. -/
-private theorem finite_reachable_deleteEdges {N : ElectricalNetwork V} (hlf : N.IsLocallyFinite)
-    {a : V} {cut : Finset (Sym2 V)}
-    (hcut : ∀ p : ℕ → V, p 0 = a → Function.Injective p →
-      (∀ n, N.graph.Adj (p n) (p (n + 1))) → ∃ n, s(p n, p (n + 1)) ∈ cut) :
-    {v | (N.graph.deleteEdges (cut : Set (Sym2 V))).Reachable a v}.Finite := by
-  by_contra hinf
-  have hlf' : ∀ x, {y | (N.graph.deleteEdges (cut : Set (Sym2 V))).Adj x y}.Finite := fun x =>
-    (hlf.finite_adj x).subset fun _ h => (SimpleGraph.deleteEdges_adj.1 h).1
-  obtain ⟨p, hp0, hpinj, hpadj⟩ :=
-    (N.graph.deleteEdges (cut : Set (Sym2 V))).exists_ray_of_infinite_reachable hlf' hinf
-  obtain ⟨n, hn⟩ := hcut p hp0 hpinj fun n => (SimpleGraph.deleteEdges_adj.1 (hpadj n)).1
-  exact (SimpleGraph.deleteEdges_adj.1 (hpadj n)).2 hn
 
 /-- Every cutset separating `a` from infinity in a locally finite network whose component at `a`
 is infinite has strictly positive total conductance. -/
@@ -165,7 +149,7 @@ private theorem sum_inv_le_resistanceToInfty_finset {N : ElectricalNetwork V} [I
     ∑ k ∈ F, (∑ e ∈ cuts k, ENNReal.ofReal (N.edgeCond e))⁻¹ ≤ N.resistanceToInfty a := by
   classical
   have hKfin : ∀ k, {v | (N.graph.deleteEdges (cuts k : Set (Sym2 V))).Reachable a v}.Finite :=
-    fun k => finite_reachable_deleteEdges hlf (hcut k)
+    fun k => N.graph.finite_reachable_deleteEdges hlf.finite_adj (hcut k)
   -- Enclose every cut's finite component and endpoints inside a single finite set `S`.
   let S : Finset V :=
     insert a (F.biUnion fun k => (hKfin k).toFinset ∪ (cuts k).biUnion Sym2.toFinset)

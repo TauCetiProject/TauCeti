@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 
@@ -20,6 +21,8 @@ infinite simple path (ray) `p : ℕ → V` starting at `a`.
 
 * `SimpleGraph.exists_ray_of_infinite_reachable`: König's infinity lemma for locally finite simple
   graphs.
+* `SimpleGraph.finite_reachable_deleteEdges`: deleting any set of edges crossed by every ray
+  starting at `a` leaves only finitely many vertices reachable from `a`.
 
 ## References
 
@@ -103,5 +106,20 @@ theorem exists_ray_of_infinite_reachable (G : SimpleGraph V)
   · exact absurd (hEq ▸ hforb m n hlt) (seq n).property.1
   · rfl
   · exact absurd (hEq.symm ▸ hforb n m hgt) (seq m).property.1
+
+/-- In a locally finite simple graph `G`, if every ray starting at `a` crosses a set of edges
+`cut`, then only finitely many vertices are reachable from `a` after deleting `cut`. -/
+theorem finite_reachable_deleteEdges (G : SimpleGraph V)
+    (hlf : ∀ x, {y | G.Adj x y}.Finite) {a : V} {cut : Set (Sym2 V)}
+    (hcut : ∀ p : ℕ → V, p 0 = a → Function.Injective p →
+      (∀ n, G.Adj (p n) (p (n + 1))) → ∃ n, s(p n, p (n + 1)) ∈ cut) :
+    {v | (G.deleteEdges cut).Reachable a v}.Finite := by
+  by_contra hinf
+  have hlf' : ∀ x, {y | (G.deleteEdges cut).Adj x y}.Finite := fun x =>
+    (hlf x).subset fun _ h => (SimpleGraph.deleteEdges_adj.1 h).1
+  obtain ⟨p, hp0, hpinj, hpadj⟩ :=
+    (G.deleteEdges cut).exists_ray_of_infinite_reachable hlf' hinf
+  obtain ⟨n, hn⟩ := hcut p hp0 hpinj fun n => (SimpleGraph.deleteEdges_adj.1 (hpadj n)).1
+  exact (SimpleGraph.deleteEdges_adj.1 (hpadj n)).2 hn
 
 end SimpleGraph
