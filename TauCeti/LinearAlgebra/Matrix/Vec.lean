@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Vec
 
 /-!
-# Vectorized matrices: linear structure and Kronecker quadratic forms
+# Vectorized matrices: linear structure, Kronecker forms and ranges
 
 Column-stacking vectorization `Matrix.vec` is a linear equivalence between `m × n` matrices and
 functions on `n × m`, whose inverse puts `v (j, i)` at entry `(i, j)`.
