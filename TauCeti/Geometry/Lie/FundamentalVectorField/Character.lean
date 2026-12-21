@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 
@@ -41,6 +42,10 @@ connection under `L`.
   character is smooth.
 * `TauCeti.CharacterLine.fundamentalLinearMap_apply`: the infinitesimal action is
   `ξ ↦ Im (ι_* (dχ ξ)) • i`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra`,
+  `ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`: on a Lie group, the real weight
+  `ξ ↦ Im (ι_* (dχ ξ))` of a character `χ` is its weight `ContinuousMonoidHom.lieWeight χ`, read on
+  `T₁G`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
   `ξ ↦ Im (ι_* (dχ ξ))` of a character is invariant under the adjoint action.
 
@@ -57,6 +62,58 @@ noncomputable section
 open scoped ContDiff Manifold
 
 attribute [local instance] finrank_real_complex_fact'
+
+namespace ContinuousMonoidHom
+
+open TauCeti
+
+variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} {G : Type*} [TopologicalSpace G]
+  [ChartedSpace HG G] [Group G] [LieGroup IG ∞ G] [T2Space G] [BoundarylessManifold IG G]
+
+/-- **The real weight on `T₁G` is the real weight on left-invariant derivations.** Read through
+the identification of left-invariant derivations with `T₁G`, the weight `ξ ↦ Im (ι_* (dχ ξ))` of a
+continuous character `χ : G → U(1)` is its weight `ContinuousMonoidHom.lieWeight χ`, normalized by
+`χ (exp X) = Circle.exp (α_χ X)`. So the API of `ContinuousMonoidHom.lieWeight` (additivity in
+`χ`, naturality, invariance under `Ad`) applies to `ContinuousMonoidHom.groupLieAlgebraWeight`. -/
+theorem groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra (χ : G →ₜ* Circle)
+    (X : LeftInvariantDerivation IG G) :
+    χ.groupLieAlgebraWeight IG (leftInvariantDerivationEquivGroupLieAlgebra (I := IG) (G := G)
+      BoundarylessManifold.isInteriorPoint X) = lieWeight χ X := by
+  -- The differential of `χ` at `1` is its Lie map, read in `T₁G` and `T₁ Circle`.
+  have h := leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
+    (χ.toContMDiffMonoidMorphism IG (𝓡 1)) X
+  have hχ : (χ.toContMDiffMonoidMorphism IG (𝓡 1)).toMonoidHom = (χ : G →* Circle) :=
+    MonoidHom.ext fun x ↦ by simp
+  rw [hχ, LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at h
+  rw [groupLieAlgebraWeight_apply, h, lieWeight_apply, lieMap_def]
+  -- On the circle, both functionals send `t ξ₀` to `t`, for the generator `ξ₀` of `Circle.exp`.
+  set Y := _root_.lieMap (χ.toContMDiffMonoidMorphism IG (𝓡 1)) X
+  set t := circleLieAlgebraEquiv Y
+  have hY : Y = circleLieAlgebraEquiv.symm t := (circleLieAlgebraEquiv.symm_apply_apply Y).symm
+  have hξ :=
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm t
+  rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply, ← hY] at hξ
+  -- Chained as terms: the generator is a tangent vector of `ℝ` only up to unfolding, so `rw`
+  -- does not find it.
+  have ht : mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t =
+      t • mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) :=
+    (congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (mul_one t).symm).trans (map_smul _ t _)
+  exact (congrArg imCircleLieAlgebra (hξ.trans ht)).trans <|
+    (map_smul imCircleLieAlgebra t _).trans <|
+      (congrArg (t • ·) imCircleLieAlgebra_mfderiv_circleExp).trans (mul_one t)
+
+/-- **The real weight on `T₁G` is the real weight on left-invariant derivations**: the weight of
+`ξ ∈ T₁G` is `ContinuousMonoidHom.lieWeight χ` at the left-invariant derivation `ξ` generates. -/
+theorem groupLieAlgebraWeight_apply_eq_lieWeight (χ : G →ₜ* Circle)
+    (ξ : GroupLieAlgebra IG G) :
+    χ.groupLieAlgebraWeight IG ξ = lieWeight χ ((leftInvariantDerivationEquivGroupLieAlgebra
+      (I := IG) (G := G) BoundarylessManifold.isInteriorPoint).symm ξ) := by
+  rw [← groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra,
+    LinearEquiv.apply_symm_apply]
+
+end ContinuousMonoidHom
 
 variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
   {IG : ModelWithCorners ℝ EG HG} {G : Type} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
