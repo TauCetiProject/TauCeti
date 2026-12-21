@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -103,6 +104,64 @@ theorem hilbertFunction_def (I : Ideal (MvPolynomial σ k)) (s : ℕ) :
       Module.finrank k (TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I s) :=
   (rfl)
 
+open TauCeti.GradedAlgebra in
+/-- If the image of the forms of degree `m ≠ 0` in `k[X] ⧸ I` is finite-dimensional and nonzero,
+then there is a finite set `S` of variables such that in every degree `s ≥ m` each form is congruent
+modulo `I` to a form in the variables of `S`. -/
+theorem exists_finset_quotientPiece_eq_map {I : Ideal (MvPolynomial σ k)}
+    {m : ℕ} (hm : m ≠ 0)
+    (h : I.hilbertFunction m ≠ 0) :
+    ∃ S : Finset σ, ∀ s ≥ m, quotientPiece (homogeneousSubmodule σ k) I s =
+      (homogeneousSubmodule S k s).map
+        ((Ideal.Quotient.mkₐ k I).comp (rename Subtype.val)).toLinearMap := by
+  classical
+  -- The forms of degree `s` are spanned by the products of `s` variables.
+  let x (i : σ) : MvPolynomial σ k ⧸ I := Ideal.Quotient.mk I (X i)
+  have hW (s : ℕ) : quotientPiece (homogeneousSubmodule σ k) I s =
+      Submodule.span k (Set.range x) ^ s := by
+    rw [quotientPiece_def, MvPolynomial.mkₐ_eq_aeval,
+      TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow]
+  -- `S` consists of the variables in representatives of a basis of the piece of degree `m`.
+  rw [hilbertFunction_def] at h
+  have : Module.Finite k (quotientPiece (homogeneousSubmodule σ k) I m) :=
+    Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
+  let b := Module.finBasis k (quotientPiece (homogeneousSubmodule σ k) I m)
+  choose p hp hpb using fun i ↦ (mem_quotientPiece_iff _ I).1 (b i).property
+  let S : Finset σ := Finset.univ.biUnion fun i ↦ (p i).vars
+  let U : Submodule k (MvPolynomial σ k ⧸ I) := Submodule.span k (Set.range fun i : S ↦ x i)
+  have hU (s : ℕ) : (homogeneousSubmodule S k s).map
+      ((Ideal.Quotient.mkₐ k I).comp (rename Subtype.val)).toLinearMap = U ^ s := by
+    rw [MvPolynomial.mkₐ_eq_aeval, aeval_comp_rename,
+      TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow]
+    rfl
+  have hUW : U ≤ Submodule.span k (Set.range x) :=
+    Submodule.span_mono (Set.range_comp_subset_range _ x)
+  refine ⟨S, fun s hs ↦ ?_⟩
+  rw [hU, hW]
+  refine le_antisymm ?_ (pow_le_pow_left hUW s)
+  induction s, hs using Nat.le_induction with
+  | base =>
+    rw [← hW, ← Submodule.map_subtype_top (quotientPiece _ I m), ← b.span_eq,
+      Submodule.map_span, Submodule.span_le, ← hU]
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    have hpS : ((p i).vars : Set σ) ⊆ Set.range (Subtype.val : S → σ) := by
+      rw [Subtype.range_coe]
+      exact Finset.coe_subset.2
+        (Finset.subset_biUnion_of_mem (fun i ↦ (p i).vars) (Finset.mem_univ i))
+    obtain ⟨q, hq⟩ := exists_rename_eq_of_vars_subset_range (p i) _ Subtype.val_injective hpS
+    exact ⟨q, (IsHomogeneous.rename_isHomogeneous_iff Subtype.val_injective).1 (hq ▸ hp i),
+      by simpa [hq] using hpb i⟩
+  | succ s hs ih =>
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := s) (by omega)
+    simp only [Submodule.pow_succ] at ih ⊢
+    calc _ ≤ U ^ t * U * Submodule.span k (Set.range x) := by gcongr
+      _ = U ^ t * Submodule.span k (Set.range x) * U :=
+        mul_right_comm (G := Submodule k (MvPolynomial σ k ⧸ I)) _ _ _
+      _ ≤ Submodule.span k (Set.range x) ^ t * Submodule.span k (Set.range x) * U := by
+        gcongr
+        exact pow_le_pow_left hUW t
+      _ ≤ _ := by gcongr
+
 /-- The Hilbert function of the polynomial ring in finitely many variables counts the monomials of
 degree `s`: there are `(card σ).multichoose s` of them. -/
 @[simp]
@@ -188,6 +247,27 @@ theorem IsHomogeneous.exists_hilbertPolynomial [Fintype σ] {I : Ideal (MvPolyno
   have h := hP s ((Int.self_le_toNat N).trans (by exact_mod_cast hs))
   rw [hℳ s] at h
   exact h.symm
+
+/-- **Vanishing of the Hilbert polynomial.** The Hilbert polynomial `P` of an ideal `I` in finitely
+many variables over a field is zero if and only if `I` contains a power of the ideal of the
+variables. The ideal need not be homogeneous: both conditions concern only the forms in `I`. -/
+theorem hilbertPolynomial_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)}
+    {P : Polynomial ℚ}
+    (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ)) :
+    P = 0 ↔ ∃ r, idealOfVars σ k ^ r ≤ I := by
+  refine ⟨?_, fun ⟨r, hr⟩ ↦ hilbertPolynomial_eq_of_eventually_eq hP ?_⟩
+  · rintro rfl
+    obtain ⟨s, hs⟩ := hP.exists
+    refine ⟨s, ?_⟩
+    rw [pow_idealOfVars_eq_span, span_le]
+    rintro _ ⟨c, hc, rfl⟩
+    rw [Polynomial.eval_zero, Nat.cast_eq_zero, hilbertFunction_eq_zero_iff] at hs
+    exact hs _ (isHomogeneous_monomial 1 hc)
+  · filter_upwards [eventually_ge_atTop r] with s hs
+    rw [Polynomial.eval_zero, Nat.cast_eq_zero, hilbertFunction_eq_zero_iff]
+    intro p hp
+    refine hr ((mem_pow_idealOfVars_iff r p).2 fun c hc ↦ ?_)
+    exact hs.trans_eq ((hp.degree_eq_sum_deg_support hc).trans (Finsupp.degree_apply c).symm)
 
 end Ideal
 

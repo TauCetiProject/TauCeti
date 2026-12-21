@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
@@ -33,6 +35,9 @@ conditions, and its quotient is infinite-dimensional.
 
 * D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 5, §3, Theorem 6
   (the finiteness theorem, in finitely many variables).
+
+* The criterion for independence is adapted from B. Braams, `lean-POLY`
+  (<https://github.com/bjbraams/lean-POLY>), `POLY/Groebner/KrullDimension.lean`.
 -/
 
 public section
@@ -82,3 +87,26 @@ theorem finite_of_moduleFinite_quotient_span_range_X_pow [Nontrivial R] {n : σ 
     (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self i)) _)
 
 end MvPolynomial
+
+open MvPolynomial
+
+namespace Ideal
+
+variable {σ : Type*}
+
+/-- Let `j` be an injective family of indices of variables. The classes of the variables `X (j i)`
+in `R[X] ⧸ J` are algebraically independent over `R` if and only if no nonzero member of `J`
+involves only these variables. -/
+theorem algebraicIndependent_mk_X_iff {ι R : Type*} [CommRing R] (J : Ideal (MvPolynomial σ R))
+    {j : ι → σ} (hj : Function.Injective j) :
+    AlgebraicIndependent R (fun i ↦ Ideal.Quotient.mk J (X (j i))) ↔
+      ∀ p ∈ J, (p.vars : Set σ) ⊆ Set.range j → p = 0 := by
+  let x := fun i : σ ↦ Ideal.Quotient.mk J (X i)
+  rw [algebraicIndependent_equiv' (Equiv.ofInjective j hj)
+    (g := fun i ↦ Ideal.Quotient.mk J (X (j i)))
+    (f := x ∘ (Subtype.val : Set.range j → σ)) rfl, algebraicIndependent_comp_subtype]
+  simp only [MvPolynomial.mem_supported, show aeval (R := R) x = Ideal.Quotient.mkₐ R J from
+    (MvPolynomial.mkₐ_eq_aeval J).symm, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+  exact ⟨fun h p hp hs ↦ h p hs hp, fun h p hs hp ↦ h p hp hs⟩
+
+end Ideal

@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.MvPolynomial.MultiWeightFiltration
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Analysis.Polynomial.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Hilbert.Function
 import TauCeti.RingTheory.Regular.Finrank
 
 /-!

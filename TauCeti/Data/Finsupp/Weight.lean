@@ -783,3 +783,21 @@ theorem weight_eq_one_iff_of_pos {σ : Type*} (w : σ → ℕ) (hw : ∀ i, 0 < 
     simp only [weight_single, one_smul, hi]
 
 end Finsupp
+
+open Finsupp Set
+
+/-- If a lower set of exponents has only finitely many elements of some degree `m ≠ 0`, then
+finitely many indices support all its elements of degree at least `m`. -/
+theorem IsLowerSet.exists_finset_support_subset {ι : Type*} {L : Set (ι →₀ ℕ)}
+    (hL : IsLowerSet L) {m : ℕ} (hm : m ≠ 0) (hfin : (L ∩ {c : ι →₀ ℕ | c.degree = m}).Finite) :
+    ∃ S : Finset ι, ∀ c ∈ L, m ≤ c.degree → c.support ⊆ S := by
+  classical
+  refine ⟨hfin.toFinset.biUnion support, fun c hc hcm i hi ↦ ?_⟩
+  -- There is an exponent of degree `m` between `single i 1` and `c`.
+  have hdeg := degree_tsub_single_add_one (mem_support_iff.1 hi)
+  have hi := single_one_le_iff.2 hi
+  obtain ⟨e, hec, he⟩ := exists_le_degree_eq (c - single i 1) (m - 1) (by omega)
+  refine Finset.mem_biUnion.2 ⟨e + single i 1, hfin.mem_toFinset.2 ⟨hL ?_ hc, ?_⟩, by simp⟩
+  · exact (add_le_add_left hec _).trans_eq (tsub_add_cancel_of_le hi)
+  · simp only [mem_ofPred_eq, map_add, degree_single, he]
+    omega

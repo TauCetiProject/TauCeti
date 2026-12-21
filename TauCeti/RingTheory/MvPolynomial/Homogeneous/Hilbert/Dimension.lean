@@ -7,8 +7,9 @@ module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Hilbert.Function
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Data.Finsupp.HilbertSeries
 import TauCeti.RingTheory.KrullDimension.IndependentVariables
@@ -44,16 +45,15 @@ the same pieces in all degrees at least `m`, and the results follow from the fin
 
 ## Main results
 
-* `Ideal.multichoose_le_hilbertFunction`: the lower bound for the Hilbert function.
+* `Ideal.multichoose_le_hilbertFunction`: the lower bound in degrees with finite-dimensional image.
 * `Ideal.IsHomogeneous.hilbertFunction_eq_ncard_standardMonomials`: the Hilbert function counts the
   standard monomials for any monomial order.
 * `Ideal.IsHomogeneous.exists_eventually_hilbertFunction_le`: the upper bound.
-* `Ideal.IsHomogeneous.degree_hilbertPolynomial_lt_iff`: `deg P < n` if and only if
+* `Ideal.IsHomogeneous.degree_hilbertPolynomial_lt_iff`: for finite `σ`,
+  `deg P < n` if and only if
   `dim k[X] ⧸ I ≤ n`.
 * `Ideal.IsHomogeneous.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one`:
   `dim k[X] ⧸ I = deg P + 1` for `P ≠ 0`.
-* `Ideal.hilbertPolynomial_eq_zero_iff`: `P = 0` if and only if `I` contains a power of the ideal
-  of the variables.
 
 ## References
 
@@ -76,18 +76,22 @@ open TauCeti.GradedAlgebra
 
 variable {σ k : Type*} [Field k] [Finite σ] {I : Ideal (MvPolynomial σ k)}
 
+omit [Finite σ] in
 /-- **Lower bound for the Hilbert function.** If `k[X] ⧸ I` has Krull dimension at least `n`, its
-Hilbert function is at least that of the polynomial ring in `n` variables, in every degree. The
-ideal need not be homogeneous. -/
+Hilbert function is at least that of the polynomial ring in `n` variables in each degree where
+the image of the forms is finite-dimensional. The ideal need not be homogeneous. -/
 theorem multichoose_le_hilbertFunction {n : ℕ}
-    (hn : (n : WithBot ℕ∞) ≤ ringKrullDim (MvPolynomial σ k ⧸ I)) (s : ℕ) :
+    (hn : (n : WithBot ℕ∞) ≤ ringKrullDim (MvPolynomial σ k ⧸ I)) (s : ℕ)
+    [Module.Finite k (quotientPiece (homogeneousSubmodule σ k) I s)] :
     n.multichoose s ≤ I.hilbertFunction s := by
-  obtain ⟨T, rfl, hT⟩ := I.natCast_le_ringKrullDim_mvPolynomial_quotient_iff.1 hn
+  obtain ⟨T, rfl, hT⟩ := I.exists_independent_variables_of_le_ringKrullDim hn
   -- The forms of degree `s` in the variables of `T` embed in the degree-`s` part of `k[X] ⧸ I`.
   let φ := aeval (R := k) fun i : T ↦ Ideal.Quotient.mk I (X (i : σ))
   have hφ : Function.Injective φ :=
     (I.algebraicIndependent_mk_X_iff (Subtype.val_injective (p := (· ∈ T)))).2 (by simpa using hT)
-  have hφ' : φ = (Ideal.Quotient.mkₐ k I).comp (rename Subtype.val) := by ext; simp [φ]
+  have hφ' : φ = (Ideal.Quotient.mkₐ k I).comp (rename Subtype.val) := by
+    rw [MvPolynomial.mkₐ_eq_aeval, aeval_comp_rename]
+    rfl
   calc T.card.multichoose s
       = Module.finrank k ((homogeneousSubmodule T k s).map φ.toLinearMap) := by
         rw [← (Submodule.equivMapOfInjective φ.toLinearMap hφ _).finrank_eq,
@@ -116,63 +120,6 @@ section Reduction
 
 omit [Finite σ]
 
-/-- If the image of the forms of degree `m ≠ 0` in `k[X] ⧸ I` is finite-dimensional and nonzero,
-then there is a finite set `S` of variables such that in every degree `s ≥ m` each form is congruent
-modulo `I` to a form in the variables of `S`. -/
-private theorem exists_finset_quotientPiece_eq_map {m : ℕ} (hm : m ≠ 0)
-    (h : I.hilbertFunction m ≠ 0) :
-    ∃ S : Finset σ, ∀ s ≥ m, quotientPiece (homogeneousSubmodule σ k) I s =
-      (homogeneousSubmodule S k s).map
-        ((Ideal.Quotient.mkₐ k I).comp (rename Subtype.val)).toLinearMap := by
-  classical
-  -- The forms of degree `s` are spanned by the products of `s` variables.
-  let x (i : σ) : MvPolynomial σ k ⧸ I := Ideal.Quotient.mk I (X i)
-  have hW (s : ℕ) : quotientPiece (homogeneousSubmodule σ k) I s =
-      Submodule.span k (Set.range x) ^ s := by
-    have hx : Ideal.Quotient.mkₐ k I = aeval x := by ext; simp [x]
-    rw [quotientPiece_def, hx, TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow]
-  -- `S` consists of the variables in representatives of a basis of the piece of degree `m`.
-  rw [hilbertFunction_def] at h
-  have : Module.Finite k (quotientPiece (homogeneousSubmodule σ k) I m) :=
-    Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
-  let b := Module.finBasis k (quotientPiece (homogeneousSubmodule σ k) I m)
-  choose p hp hpb using fun i ↦ (mem_quotientPiece_iff _ I).1 (b i).property
-  let S : Finset σ := Finset.univ.biUnion fun i ↦ (p i).vars
-  let U : Submodule k (MvPolynomial σ k ⧸ I) := Submodule.span k (Set.range fun i : S ↦ x i)
-  have hU (s : ℕ) : (homogeneousSubmodule S k s).map
-      ((Ideal.Quotient.mkₐ k I).comp (rename Subtype.val)).toLinearMap = U ^ s := by
-    rw [← TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow]
-    congr 2
-    ext
-    simp [x]
-  have hUW : U ≤ Submodule.span k (Set.range x) :=
-    Submodule.span_mono (Set.range_comp_subset_range _ x)
-  refine ⟨S, fun s hs ↦ ?_⟩
-  rw [hU, hW]
-  refine le_antisymm ?_ (pow_le_pow_left hUW s)
-  induction s, hs using Nat.le_induction with
-  | base =>
-    rw [← hW, ← Submodule.map_subtype_top (quotientPiece _ I m), ← b.span_eq,
-      Submodule.map_span, Submodule.span_le, ← hU]
-    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    have hpS : ((p i).vars : Set σ) ⊆ Set.range (Subtype.val : S → σ) := by
-      rw [Subtype.range_coe]
-      exact Finset.coe_subset.2
-        (Finset.subset_biUnion_of_mem (fun i ↦ (p i).vars) (Finset.mem_univ i))
-    obtain ⟨q, hq⟩ := exists_rename_eq_of_vars_subset_range (p i) _ Subtype.val_injective hpS
-    exact ⟨q, (IsHomogeneous.rename_isHomogeneous_iff Subtype.val_injective).1 (hq ▸ hp i),
-      by simpa [hq] using hpb i⟩
-  | succ s hs ih =>
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := s) (by omega)
-    simp only [Submodule.pow_succ] at ih ⊢
-    calc _ ≤ U ^ t * U * Submodule.span k (Set.range x) := by gcongr
-      _ = U ^ t * Submodule.span k (Set.range x) * U :=
-        mul_right_comm (G := Submodule k (MvPolynomial σ k ⧸ I)) _ _ _
-      _ ≤ Submodule.span k (Set.range x) ^ t * Submodule.span k (Set.range x) * U := by
-        gcongr
-        exact pow_le_pow_left hUW t
-      _ ≤ _ := by gcongr
-
 /-- If each form of some degree `m ≠ 0` is congruent modulo `I` to a member of a subalgebra, the
 image of `φ`, then `k[X] ⧸ I` is integral over this subalgebra, and so has the same Krull
 dimension. -/
@@ -184,9 +131,14 @@ private theorem ringKrullDim_quotient_ker_eq {m : ℕ} (hm : m ≠ 0) {A : Type*
   let B := A ⧸ RingHom.ker (φ : A →+* MvPolynomial σ k ⧸ I)
   let : Algebra B (MvPolynomial σ k ⧸ I) := (Ideal.kerLiftAlg φ).toRingHom.toAlgebra
   have : FaithfulSMul B (MvPolynomial σ k ⧸ I) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2 (Ideal.kerLiftAlg_injective φ)
-  have hint (q : A) : IsIntegral B (φ q) :=
-    isIntegral_algebraMap (R := B) (x := Ideal.Quotient.mk _ q)
+    (faithfulSMul_iff_algebraMap_injective _ _).2 fun a b hab ↦ by
+      rw [(Ideal.kerLiftAlg φ).algebraMap_toAlgebra_apply,
+        (Ideal.kerLiftAlg φ).algebraMap_toAlgebra_apply] at hab
+      exact Ideal.kerLiftAlg_injective φ hab
+  have hint (q : A) : IsIntegral B (φ q) := by
+    have hq := isIntegral_algebraMap (R := B) (A := MvPolynomial σ k ⧸ I)
+      (x := Ideal.Quotient.mk _ q)
+    rwa [(Ideal.kerLiftAlg φ).algebraMap_toAlgebra_apply, Ideal.kerLiftAlg_mk] at hq
   have : Algebra.IsIntegral B (MvPolynomial σ k ⧸ I) := by
     refine ⟨fun y ↦ ?_⟩
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -218,7 +170,10 @@ private theorem IsHomogeneous.exists_finset_hilbertFunction_eq
   obtain ⟨S, hS⟩ := exists_finset_quotientPiece_eq_map hm h
   let φ : MvPolynomial S k →ₐ[k] MvPolynomial σ k ⧸ I :=
     (Ideal.Quotient.mkₐ k I).comp (rename Subtype.val)
-  have hφ (q : MvPolynomial S k) : φ q = 0 ↔ rename Subtype.val q ∈ I := by
+  have hφ (q : MvPolynomial S k) :
+      q ∈ RingHom.ker (φ : MvPolynomial S k →+* MvPolynomial σ k ⧸ I) ↔
+        rename Subtype.val q ∈ I := by
+    rw [RingHom.mem_ker]
     simp [φ, Ideal.Quotient.eq_zero_iff_mem]
   have hlift : (Ideal.kerLiftAlg φ).comp (Ideal.Quotient.mkₐ k _) = φ := by ext; simp
   refine ⟨S, RingHom.ker (φ : MvPolynomial S k →+* MvPolynomial σ k ⧸ I), fun n q hq ↦ ?_,
@@ -269,14 +224,15 @@ theorem IsHomogeneous.exists_eventually_hilbertFunction_le
       T.card ≤ n := by
     have hind := I.natCast_le_ringKrullDim_mvPolynomial_quotient_iff.2
       ⟨T, rfl, fun p hp hpT ↦ by_contra fun hp0 ↦ MonomialOrder.mem_standardMonomials_iff.1
-        (hT (m.degree p) fun i hi ↦ hpT ((mem_vars_iff_mem_support i).2
-          ⟨_, m.degree_mem_support hp0, hi⟩)) p hp hp0 le_rfl⟩
+        (hT (m.degree p) ((support_subset_vars_of_mem_support
+          (m.degree_mem_support hp0)).trans hpT)) p hp hp0 le_rfl⟩
     exact_mod_cast hind.trans hn
   obtain ⟨K, hK⟩ :=
     (m.isLowerSet_standardMonomials I).exists_eventually_ncard_inter_setOf_degree_eq_le hcard
   exact ⟨K, hK.mono fun s hs ↦ (hI.hilbertFunction_eq_ncard_standardMonomials m s).trans_le hs⟩
 
-/-- **Degree and dimension.** Let `P` be the Hilbert polynomial of a homogeneous ideal `I`. Then
+/-- **Degree and dimension.** Let `P` be the Hilbert polynomial of a homogeneous ideal `I` in
+finitely many variables. Then
 `P` has degree less than `n` if and only if `k[X] ⧸ I` has Krull dimension at most `n`. The zero
 polynomial has degree `⊥`, so this includes `P = 0`, where the dimension is at most `0`. -/
 theorem IsHomogeneous.degree_hilbertPolynomial_lt_iff
@@ -290,13 +246,12 @@ theorem IsHomogeneous.degree_hilbertPolynomial_lt_iff
   have hnorm {a b : ℕ} (hab : a ≤ b) : ‖(a : ℚ)‖ ≤ ‖(b : ℚ)‖ :=
     norm_le_norm_of_abs_le_abs (abs_le_abs_of_nonneg a.cast_nonneg (Nat.cast_le.2 hab))
   refine ⟨fun h ↦ le_of_not_gt fun hlt ↦ h.not_ge ?_, fun h ↦ ?_⟩
-  · have hle := multichoose_le_hilbertFunction (n := n + 1) (I := I)
-      (by exact_mod_cast ENat.WithBot.add_one_le_iff.2 hlt)
-    rw [← Polynomial.degree_hilbertPoly_one_add_one (F := ℚ) n]
+  · rw [← Polynomial.degree_hilbertPoly_one_add_one (F := ℚ) n]
     refine Polynomial.degree_le_of_eventually_norm_eval_natCast_le ?_
     filter_upwards [hP, hmon (n + 1)] with s hs hs'
     rw [← hs, ← hs']
-    exact hnorm (hle s)
+    exact hnorm (multichoose_le_hilbertFunction (n := n + 1) (I := I)
+      (by exact_mod_cast ENat.WithBot.add_one_le_iff.2 hlt) s)
   · obtain ⟨K, hK⟩ := hI.exists_eventually_hilbertFunction_le h
     refine lt_of_le_of_lt ?_ (Polynomial.degree_hilbertPoly_lt (1 : Polynomial ℚ) n)
     refine le_trans ?_ (Polynomial.degree_smul_le (K : ℚ) _)
@@ -334,25 +289,5 @@ theorem IsHomogeneous.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_o
       (Polynomial.degree_eq_natDegree hP0).not_lt
     rw [Nat.cast_add, Nat.cast_one]
     exact ENat.WithBot.add_one_le_iff.2 (not_le.1 h)
-
-/-- **Vanishing of the Hilbert polynomial.** The Hilbert polynomial `P` of an ideal `I` in finitely
-many variables over a field is zero if and only if `I` contains a power of the ideal of the
-variables. The ideal need not be homogeneous: both conditions concern only the forms in `I`. -/
-theorem hilbertPolynomial_eq_zero_iff {P : Polynomial ℚ}
-    (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ)) :
-    P = 0 ↔ ∃ r, idealOfVars σ k ^ r ≤ I := by
-  refine ⟨?_, fun ⟨r, hr⟩ ↦ hilbertPolynomial_eq_of_eventually_eq hP ?_⟩
-  · rintro rfl
-    obtain ⟨s, hs⟩ := hP.exists
-    refine ⟨s, ?_⟩
-    rw [pow_idealOfVars_eq_span, span_le]
-    rintro _ ⟨c, hc, rfl⟩
-    rw [Polynomial.eval_zero, Nat.cast_eq_zero, hilbertFunction_eq_zero_iff] at hs
-    exact hs _ (isHomogeneous_monomial 1 hc)
-  · filter_upwards [eventually_ge_atTop r] with s hs
-    rw [Polynomial.eval_zero, Nat.cast_eq_zero, hilbertFunction_eq_zero_iff]
-    intro p hp
-    refine hr ((mem_pow_idealOfVars_iff r p).2 fun c hc ↦ ?_)
-    exact hs.trans_eq ((hp.degree_eq_sum_deg_support hc).trans (Finsupp.degree_apply c).symm)
 
 end Ideal

@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.PWO
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.RingTheory.PowerSeries.InvOneSubPow
+import Mathlib.Algebra.Order.Sub.Unbundled.Hom
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Finsupp.Interval
 import TauCeti.Data.Nat.Choose.Monotone
@@ -249,9 +250,9 @@ private theorem IsLowerSet.exists_eventually_ncard_inter_setOf_degree_eq_le_of_f
         refine Finset.card_le_card_of_injOn (· - u) (fun c hc ↦ ?_) fun c hc c' hc' h ↦ ?_
         · simp only [Finset.coe_filter, Set.Finite.mem_toFinset, mem_inter_iff, mem_ofPred_eq] at hc
           obtain ⟨⟨-, hcn⟩, rfl⟩ := hc
-          have hdeg := congrArg degree (tsub_add_cancel_of_le (inf_le_left : c ⊓ b ≤ c))
-          rw [map_add, hcn] at hdeg
-          refine Finset.mem_finsuppAntidiag'.2 ⟨Nat.eq_sub_of_add_eq hdeg, fun i hi ↦ ?_⟩
+          refine Finset.mem_finsuppAntidiag'.2 ⟨?_, fun i hi ↦ ?_⟩
+          · rw [← hcn]
+            exact (map_tsub_of_le degree c (c ⊓ b) inf_le_left).symm
           have hcb : min (c i) N < c i := by
             simpa [b, tsub_eq_zero_iff_le] using mem_support_iff.1 hi
           exact Finset.mem_filter.2 ⟨Finset.mem_univ i,
@@ -260,23 +261,6 @@ private theorem IsLowerSet.exists_eventually_ncard_inter_setOf_degree_eq_le_of_f
           exact tsub_inj_left (hc.2 ▸ inf_le_left) (hc'.2 ▸ inf_le_left) h
     _ = T.card.multichoose (n - u.degree) := Finset.card_finsuppAntidiag_nat_eq_multichoose _
     _ ≤ d.multichoose n := Nat.multichoose_le_multichoose hT (by omega) (Nat.sub_le _ _)
-
-/-- If a lower set of exponents has only finitely many elements of some degree `m ≠ 0`, then
-finitely many indices support all its elements of degree at least `m`. -/
-private theorem IsLowerSet.exists_finset_support_subset {ι : Type*} {L : Set (ι →₀ ℕ)}
-    (hL : IsLowerSet L) {m : ℕ} (hm : m ≠ 0) (hfin : (L ∩ {c : ι →₀ ℕ | c.degree = m}).Finite) :
-    ∃ S : Finset ι, ∀ c ∈ L, m ≤ c.degree → c.support ⊆ S := by
-  classical
-  refine ⟨hfin.toFinset.biUnion support, fun c hc hcm i hi ↦ ?_⟩
-  -- There is an exponent of degree `m` between `single i 1` and `c`.
-  have hi : single i 1 ≤ c := single_le_iff.2 (Nat.one_le_iff_ne_zero.2 (mem_support_iff.1 hi))
-  have hdeg := congrArg degree (tsub_add_cancel_of_le hi)
-  simp only [map_add, degree_single] at hdeg
-  obtain ⟨e, hec, he⟩ := exists_le_degree_eq (c - single i 1) (m - 1) (by omega)
-  refine Finset.mem_biUnion.2 ⟨e + single i 1, hfin.mem_toFinset.2 ⟨hL ?_ hc, ?_⟩, by simp⟩
-  · exact (add_le_add_left hec _).trans_eq (tsub_add_cancel_of_le hi)
-  · simp only [mem_ofPred_eq, map_add, degree_single, he]
-    omega
 
 /-- **Growth of a lower set of exponents.** Let `L` be a lower set of exponents `c : ι →₀ ℕ`, and
 suppose that `L` contains all exponents supported in `T` only for finite sets `T` of at most `d`
@@ -299,9 +283,8 @@ theorem IsLowerSet.exists_eventually_ncard_inter_setOf_degree_eq_le {ι : Type*}
   obtain ⟨m, hm, hfin⟩ := h
   obtain ⟨S, hS⟩ := hL.exists_finset_support_subset hm hfin
   have hmap (c : ι →₀ ℕ) (hc : c.support ⊆ S) :
-      mapDomain Subtype.val (c.subtypeDomain (· ∈ S)) = c := by
-    rw [← Function.Embedding.coe_subtype, ← embDomain_eq_mapDomain,
-      ← extendDomain_eq_embDomain_subtype, extendDomain_subtypeDomain _ hc]
+      mapDomain Subtype.val (c.subtypeDomain (· ∈ S)) = c :=
+    mapDomain_subtypeDomain_of_support_subset c (· ∈ S) (fun _ hi ↦ hc hi)
   let L' : Set (S →₀ ℕ) := mapDomain Subtype.val ⁻¹' L
   have hL' : IsLowerSet L' := hL.preimage mapDomain_mono
   obtain ⟨K, hK⟩ := hL'.exists_eventually_ncard_inter_setOf_degree_eq_le_of_finite (d := d)
@@ -316,7 +299,8 @@ theorem IsLowerSet.exists_eventually_ncard_inter_setOf_degree_eq_le {ι : Type*}
   refine (ncard_le_ncard ?_ (hf.image (mapDomain Subtype.val))).trans
     ((ncard_image_le hf).trans hn)
   rintro c ⟨hc, hcn⟩
-  have hc' := hmap c (hS c hc (hmn.trans_eq hcn.symm))
+  have hsub := hS c hc (hmn.trans_eq hcn.symm)
+  have hc' := hmap c hsub
   refine ⟨_, ⟨?_, ?_⟩, hc'⟩
   · rwa [mem_preimage, hc']
-  · rwa [mem_ofPred_eq, ← degree_mapDomain Subtype.val, hc']
+  · exact (degree_subtypeDomain_of_support_subset c (· ∈ S) (fun _ hi ↦ hsub hi)).trans hcn
