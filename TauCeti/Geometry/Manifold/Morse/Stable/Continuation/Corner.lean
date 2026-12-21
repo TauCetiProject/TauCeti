@@ -780,25 +780,15 @@ theorem nonempty_chartedSpace_morseContinuationSpaceBoundary [Countable ι]
       d + manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
       (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r)) := by
-  rcases le_or_gt (manifoldMorseIndex 𝓘(ℝ, E) f₀ x) (manifoldMorseIndex 𝓘(ℝ, E) f₁ r)
+  rcases le_or_gt (manifoldMorseIndex 𝓘(ℝ, E) f₀ x) (manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1)
     with hle | hlt
-  · -- No configuration is broken.
-    have : IsEmpty (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r) := by
-      rw [(isMorseSmaleMap_id_iff.2 h).morseContinuationSpaceBoundary_eq_empty (φ := .id M) h₀ h₁
-        hf₀ hle]
-      infer_instance
-    exact ⟨ChartedSpace.empty _ _⟩
-  have hd' := hd hlt
-  rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 ∨
-    manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 2) with h₁' | h₂'
-  · -- In dimension one the boundary is finite, hence discrete.
-    obtain rfl : d = 0 := by omega
-    have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ (hdense₀ x)
-      (hdense₁ · r) h₁'.le).to_subtype
-    exact ⟨ChartedSpace.ofDiscreteTopology⟩
+  · -- In dimension at most one the boundary is empty or finite.
+    exact IsMorseSmaleMap.nonempty_chartedSpace_morseContinuationSpaceBoundary_of_le_add_one
+      (isMorseSmaleMap_id_iff.2 h) h₀ h₁ hf₀ contMDiff_id hc₀ hc₁ (hdense₀ x) (hdense₁ · r) hle hd
   -- In dimension two, chart the configurations broken once by the charts of their open subspace,
   -- and the corners by the arcs of the two faces through them.
-  obtain rfl : d = 1 := by omega
+  have h₂' : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 2 := by omega
+  obtain rfl : d = 1 := by have := hd (by omega); omega
   obtain ⟨C⟩ := IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior (φ := .id M)
     hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ (isMorseSmaleMap_id_iff.2 h) contMDiff_id (x := x) (r := r)
     (d := 1)
