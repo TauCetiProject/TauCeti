@@ -12,8 +12,7 @@ import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
-import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
 
 /-!
 # Top-degree duality for the central local system `𝔷_P`
@@ -41,7 +40,9 @@ vanishing on the exact central forms is, on the central forms, integration again
 section of `𝔷_P`** (`TauCeti.PrincipalBundle.exists_mem_adCenterClosedForms_forall_apply_eq`). It
 follows the argument for the adjoint bundle of a flat connection
 (`TauCeti.PrincipalBundle.adCohomologyTwo.exists_mem_ker_forall_apply_mk_eq`), with local frames of
-`𝔷_P` that are locally constant in place of parallel frames.
+`𝔷_P` that are locally constant in place of parallel frames. The steps that do not depend on how
+the frames are obtained are shared with it
+(`TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame`).
 
 * **Central charts.** Every point has arbitrarily small neighbourhoods `U` diffeomorphic to the
   model space, with a frame `v ↦ ζ_v` of `𝔷_P` over `U`: over each point `x` above `U`,
@@ -50,8 +51,9 @@ follows the argument for the adjoint bundle of a flat connection
   acts trivially on the centre and `K` has finitely many components, so the adjoint orbit of a
   central vector is finite, and `ζ_v` is locally constant over `U`, hence closed there.
 * **Local exactness.** For a real top form `f` supported in `U`, `d((π^* b) ζ_v) = (π^* db) ζ_v`
-  when `b` is supported in `U`, so `(π^* f) ζ_v` is exact central as soon as `∫_B f = 0`. So
-  `λ((π^* f) ζ_v) = (∫_B f) κ(w, v)` for a vector `w` depending only on the chart.
+  when `b` is supported in `U` (`TauCeti.PrincipalBundle.mextDerivₗ_coe_baseFormSMul`), so
+  `(π^* f) ζ_v` is exact central as soon as `∫_B f = 0`. So `λ((π^* f) ζ_v) = (∫_B f) κ(w, v)` for
+  a vector `w` depending only on the chart.
 * **Gluing.** On the overlap of two charts the sections `ζ_w` and `ζ'_{w'}` that these vectors
   define agree: a difference of locally constant sections vanishing at a point vanishes on the
   fibres over a neighbourhood of its base point, which a bump form concentrated there compares
@@ -61,8 +63,6 @@ follows the argument for the adjoint bundle of a flat connection
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.mextDerivₗ_coe_baseFormSMul`: `d((π^* b) ζ) = (π^* db) ζ` when the
-  section `ζ` of `ad P` is closed over the support of `b`.
 * `TauCeti.PrincipalBundle.exists_mem_adCenterClosedForms_forall_apply_eq`: a functional killing
   the exact central top forms is, on central forms, integration against a parallel section of
   `𝔷_P`.
@@ -108,57 +108,6 @@ variable {B G : Type*}
 
 omit [FiniteDimensional ℝ EB] [IG.Boundaryless] in
 include hκ in
-/-- An invariant form pairs a vector `X` with a central vector `z` as it pairs the central part of
-`X` with `z`. -/
-private theorem apply_centerProjection_left (X : EG) {z : EG}
-    (hz : (z : GroupLieAlgebra IG G) ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G)) :
-    κ (Lie.centerProjection IG G X) z = κ X z := by
-  have h := LieAlgebra.apply_centerProjection_left_of_mem_center
-    (Lie.isCompl_center_derivedSeries_one_groupLieAlgebra IG G)
-    (Lie.lieInvariant_of_adjoint_invariant (b := κ) hκ) X hz
-  rw [Lie.centerProjection_apply (I := IG) (G := G) X]
-  exact h
-
-omit [FiniteDimensional ℝ EB] [IG.Boundaryless] in
-include hκ in
-/-- For a symmetric invariant form, `κ(Ad(g) (p_𝔷 X), Y) = κ(X, Ad(g⁻¹) (p_𝔷 Y))`. -/
-private theorem apply_adjoint_centerProjection_left (hκs : ∀ u v, κ u v = κ v u) (g : G)
-    (X Y : EG) :
-    κ (Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G X)) Y =
-      κ X (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (Lie.centerProjection IG G Y)) := by
-  have hc (Z : GroupLieAlgebra IG G) (h : G) : Lie.adjointContinuousLinearMap (I := IG) h
-      (Lie.centerProjection IG G Z) ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) := by
-    rw [← Lie.centerProjection_adjointContinuousLinearMap]
-    exact Lie.centerProjection_apply_mem_center _
-  calc κ (Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G X)) Y
-      = κ Y (Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G X)) :=
-        hκs _ _
-    _ = κ (Lie.centerProjection IG G Y)
-          (Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G X)) :=
-        (apply_centerProjection_left hκ Y (hc X g)).symm
-    _ = κ (Lie.adjointContinuousLinearMap (I := IG) g (Lie.adjointContinuousLinearMap (I := IG) g⁻¹
-            (Lie.centerProjection IG G Y)))
-          (Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G X)) :=
-        congrArg (fun u : GroupLieAlgebra IG G ↦ κ u _)
-          (Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv g _).symm
-    _ = κ (Lie.centerProjection IG G X)
-          (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (Lie.centerProjection IG G Y)) :=
-        (hκ _ _ _).trans (hκs _ _)
-    _ = κ X (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (Lie.centerProjection IG G Y)) :=
-        apply_centerProjection_left hκ X (hc Y g⁻¹)
-
-omit [FiniteDimensional ℝ EB] [IG.Boundaryless] in
-/-- The adjoint action undoes itself on a central vector through the central projection:
-`Ad(g) (p_𝔷 (Ad(g⁻¹) z)) = z` for central `z`. -/
-private theorem adjoint_centerProjection_adjoint_inv (g : G) {z : GroupLieAlgebra IG G}
-    (hz : z ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G)) :
-    Lie.adjointContinuousLinearMap (I := IG) g
-      (Lie.centerProjection IG G (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ z)) = z := by
-  rw [Lie.centerProjection_adjointContinuousLinearMap, Lie.centerProjection_apply_eq_self_iff.2 hz,
-    Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
-
-omit [FiniteDimensional ℝ EB] [IG.Boundaryless] in
-include hκ in
 /-- **Central frame expansion.** In the frame `Ad(g) (p_𝔷 e_j)` of the centre, with `κ(e'_j, ·)` the
 coordinate functionals of a basis `e`, a central vector `y` is
 `Σ_j κ(y, Ad(g) (p_𝔷 e'_j)) Ad(g) (p_𝔷 e_j)`. -/
@@ -170,7 +119,8 @@ private theorem sum_apply_smul_adjoint_centerProjection_eq (hκs : ∀ u v, κ u
   set y' : EG := Lie.adjointContinuousLinearMap (I := IG) g⁻¹ y
   have hcoef (j : Fin m) : κ y (Lie.adjointContinuousLinearMap (I := IG) g
       (Lie.centerProjection IG G (e' j))) = e.repr y' j := by
-    refine (hκs _ _).trans ((apply_adjoint_centerProjection_left hκ hκs g (e' j) y).trans ?_)
+    refine (hκs _ _).trans
+      ((Lie.apply_adjointContinuousLinearMap_centerProjection_left hκ hκs g (e' j) y).trans ?_)
     exact (he' j _).trans ((e.coord_apply j _).trans
       (congrArg (fun z : EG ↦ e.repr (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ z) j)
         (Lie.centerProjection_apply_eq_self_iff.2 hy)))
@@ -181,7 +131,8 @@ private theorem sum_apply_smul_adjoint_centerProjection_eq (hκs : ∀ u v, κ u
     conv_rhs => rw [← e.sum_repr y']
     rw [map_sum]
     simp only [map_smul]
-  exact key.trans (adjoint_centerProjection_adjoint_inv g hy)
+  exact key.trans
+    (Lie.adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_inv g hy)
 
 /-! ### Central charts -/
 
@@ -265,61 +216,6 @@ private theorem CentralChart.mextDeriv_eq_zero (C : CentralChart G IB IG P) (v :
     (C.eventually_eq v x hx)
   rwa [← RoughForm.eq_ofFunction] at h
 
-/-! ### Products of base forms with central sections -/
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless] in
-/-- The central part of a product `(π^* c) ξ` is the product with the central part of `ξ`. -/
-theorem adCenterProjection_baseFormSMul {l : ℕ} (c : SmoothForm IB B ℝ l)
-    (ξ : adTensorialForms G P IB IG 0) :
-    adCenterProjection G P IB IG l (baseFormSMul c ξ) =
-      baseFormSMul c (adCenterProjection G P IB IG 0 ξ) :=
-  adTensorialForms_ext fun x v ↦ by
-    rw [adCenterProjection_val_apply, baseFormSMul_apply, baseFormSMul_apply,
-      adCenterProjection_val_apply]
-    exact (Lie.centerProjection IG G).map_smul _ _
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless] [CompactSpace G]
-  [FiniteDimensional ℝ EG] in
-/-- **The exterior derivative of a product with a form on the base.** If a section `ζ` of `ad P`
-is closed at every point over the support of a real `n`-form `b` on the base, then
-`d ((π^* b) ζ) = (π^* db) ζ`: the Leibniz rule `d ((π^* b) ζ) = (π^* db) ζ ± π^* b ∧ dζ` loses its
-second term. -/
-theorem mextDerivₗ_coe_baseFormSMul {n : ℕ} (b : SmoothForm IB B ℝ n)
-    (ζ : adTensorialForms G P IB IG 0)
-    (hζ : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin n]→L[ℝ] ℝ) b.val →
-      mextDeriv (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x = 0) :
-    mextDerivₗ (IB.prod IG) n
-        (baseFormSMul b ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG n) =
-      (baseFormSMul (mextDerivₗ IB n b) ζ :
-        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (n + 1)) := by
-  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
-  -- The second term of the Leibniz rule vanishes pointwise.
-  have h0 : SmoothForm.wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
-      (SmoothForm.mpullback (proj G P) hπ b)
-      (mextDerivₗ (IB.prod IG) 0 (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)) =
-        0 := by
-    refine SmoothBundleForm.ext fun x v ↦ ?_
-    rw [SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply']
-    by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin n]→L[ℝ] ℝ) b.val
-    · rw [show (mextDerivₗ (IB.prod IG) 0
-          (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val x = 0 by
-            rw [mextDerivₗ_apply]; exact hζ x hx,
-        ContinuousAlternatingMap.pairedWedge_zero_right]
-      rfl
-    · have hb : (SmoothForm.mpullback (proj G P) hπ b).val x = 0 := by
-        ext u
-        rw [SmoothForm.mpullback_apply, image_eq_zero_of_notMem_tsupport hx]
-        -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
-        -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
-        rfl
-      rw [hb, ContinuousAlternatingMap.pairedWedge_zero_left]
-      rfl
-  rw [coe_baseFormSMul, coe_baseFormSMul]
-  refine (SmoothForm.mextDerivₗ_wedgeWith (k := n) (l := 0) _ _ _).trans ?_
-  rw [h0, ← SmoothForm.mextDerivₗ_mpullback]
-  simp only [Nat.add_zero, LinearEquiv.cast_refl, LinearEquiv.refl_apply, map_zero, smul_zero,
-    add_zero]
-
 /-! ### Local exactness -/
 
 omit [IG.Boundaryless] in
@@ -339,74 +235,6 @@ private theorem CentralChart.baseFormSMul_mem_adCenterExactForms [T2Space B] {n 
     mextDerivₗ_coe_baseFormSMul b _ fun x hx ↦ C.mextDeriv_eq_zero v (hbU hx), hf]
 
 /-! ### Functionals vanishing on the exact central forms -/
-
-omit [IG.Boundaryless] in
-/-- **The local form of a functional.** Over a central chart, a linear functional `λ` on the
-tensorial top forms vanishing on the exact central forms sends `(π^* f) ζ_v`, for a real top form
-`f` supported in the chart, to `(∫ f) κ(w, v)`, for a vector `w` of the Lie algebra depending only
-on `λ` and the chart. -/
-private theorem CentralChart.exists_forall_apply_baseFormSMul_eq [T2Space B] {n : ℕ}
-    (o : Manifold.Orientation IB B (Fin (n + 1))) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
-    (C : CentralChart G IB IG P) (l : Module.Dual ℝ (adTensorialForms G P IB IG (n + 1)))
-    (hl : ∀ η ∈ adCenterExactForms G P IB IG (n + 1), l η = 0) :
-    ∃ w : EG, ∀ (v : EG) (f : SmoothForm IB B ℝ (n + 1)),
-      tsupport (α := EB [⋀^Fin (n + 1)]→L[ℝ] ℝ) f.val ⊆ C.U →
-        l (baseFormSMul f (C.Z v)) = integralTopForm o f.val * κ w v := by
-  -- A form `θ` of integral one supported in the chart.
-  obtain ⟨θ, hθU, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o (C.Φ 0)
-    (C.U.isOpen.mem_nhds (C.Φ 0).property)
-  set θ' : SmoothForm IB B ℝ (n + 1) := θ.val
-  -- The functional `v ↦ λ ((π^* θ) ζ_v)` is `κ(w, ·)` for some `w`.
-  let φ : Module.Dual ℝ EG := l ∘ₗ baseFormSMulₗ θ' ∘ₗ C.Z
-  have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
-  set w := (κ.toBilinForm.toDual hN).symm φ
-  have hw (v : EG) : κ w v = l (baseFormSMul θ' (C.Z v)) := by
-    rw [← baseFormSMulₗ_apply]
-    exact (ContinuousLinearMap.toBilinForm_apply κ w v).symm.trans
-      (LinearMap.BilinForm.apply_toDual_symm_apply (B := κ.toBilinForm) φ v)
-  refine ⟨w, fun v f hfU ↦ ?_⟩
-  -- The form `f - (∫ f) θ` has integral zero, so its product with `ζ_v` is exact.
-  have hex := C.baseFormSMul_mem_adCenterExactForms o v (f := f - integralTopForm o f.val • θ')
-    (by
-      rw [Submodule.coe_sub, Submodule.coe_smul]
-      exact (tsupport_sub _ _).trans (union_subset hfU
-        ((RoughForm.tsupport_smul_subset _ _).trans hθU))) (by
-      rw [← SmoothForm.integralTopFormₗ_apply, map_sub, map_smul, SmoothForm.integralTopFormₗ_apply,
-        SmoothForm.integralTopFormₗ_apply, hθ, smul_eq_mul, mul_one, sub_self])
-  have h := hl _ hex
-  rw [← baseFormSMulₗ_apply, LinearMap.map_sub₂, LinearMap.map_smul₂, baseFormSMulₗ_apply,
-    baseFormSMulₗ_apply, map_sub, map_smul, sub_eq_zero] at h
-  rw [h, hw, smul_eq_mul]
-
-omit [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [CompactSpace G] [CompactSpace B]
-  [IB.Boundaryless] [IG.Boundaryless] in
-/-- A section of `ad P` vanishing near a point `x` vanishes at every point over a neighbourhood of
-`π x`: along a local section `s` of `P` through `x` it vanishes near `π x`, and every point over
-`b` is `s b · g`, where the section takes the value `Ad(g⁻¹) ξ(s b)`. -/
-private theorem eventually_forall_apply_eq_zero {ζ : adTensorialForms G P IB IG 0}
-    {x : ManifoldTotalSpace G P}
-    (h : ∀ᶠ y in 𝓝 x, (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0 = 0) :
-    ∀ᶠ b in 𝓝 (proj G P x), ∀ y, proj G P y = b →
-      (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0 = 0 := by
-  set b₀ := proj G P x
-  have hb₀ := mem_baseSet_trivializationAt G P b₀
-  -- The local section `b ↦ s b · g₀` through `x`.
-  obtain ⟨g₀, hg₀⟩ := exists_op_smul_eq_of_proj_eq (x := preferredSection G P b₀ b₀) (y := x)
-    (proj_preferredSection hb₀)
-  have hc : ContinuousAt (fun b ↦ MulOpposite.op g₀ • preferredSection G P b₀ b) b₀ :=
-    (contMDiff_const_smul (I := IB.prod IG) (n := ∞)
-      (MulOpposite.op g₀)).continuous.continuousAt.comp
-      (contMDiffAt_preferredSection (IB := IB) (IG := IG) (n := 0) b₀).continuousAt
-  have ht : Tendsto (fun b ↦ MulOpposite.op g₀ • preferredSection G P b₀ b) (𝓝 b₀) (𝓝 x) := by
-    have := hc.tendsto
-    rwa [hg₀] at this
-  filter_upwards [ht.eventually h,
-    (trivializationAt G P b₀).open_baseSet.mem_nhds hb₀] with b hb hbV y hy
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq
-    (x := MulOpposite.op g₀ • preferredSection G P b₀ b) (y := y)
-    (by rw [ManifoldTotalSpace.proj_smul, proj_preferredSection hbV, hy])
-  rw [(mem_adTensorialForms.1 ζ.property).apply_op_smul_zero, hb]
-  exact (Lie.adjointContinuousLinearMap (I := IG) g⁻¹).map_zero
 
 omit [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless] in
 include hκ in
@@ -438,10 +266,10 @@ private theorem CentralChart.apply_eq_apply [T2Space B] {n : ℕ}
   set u : EG := Lie.adjointContinuousLinearMap (I := IG) g'⁻¹ yz
   have hv : (C.Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 = yz := by
     rw [hg]
-    exact adjoint_centerProjection_adjoint_inv g hyz
+    exact Lie.adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_inv g hyz
   have hu : (C'.Z u : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 = yz := by
     rw [hg']
-    exact adjoint_centerProjection_adjoint_inv g' hyz
+    exact Lie.adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_inv g' hyz
   -- The difference `ζ_v - ζ'_u` vanishes near `x`, hence over a neighbourhood of `π x`.
   set ζ : adTensorialForms G P IB IG 0 := C.Z v - C'.Z u
   have hζval (x' : ManifoldTotalSpace G P) :
@@ -454,28 +282,17 @@ private theorem CentralChart.apply_eq_apply [T2Space B] {n : ℕ}
       (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x' 0 = 0 := by
     filter_upwards [C.eventually_eq v x hx, C'.eventually_eq u x hx'] with x' h₁ h₂
     rw [hζval, h₁, h₂, hv, hu, sub_self]
-  obtain ⟨O, hO, hOζ⟩ := (eventually_forall_apply_eq_zero hζ).exists_mem
-  -- A form `θ` of integral one supported near `π x`, in both charts.
-  obtain ⟨θ, hθU, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o (proj G P x)
-    (inter_mem hO (inter_mem (C.U.isOpen.mem_nhds hx) (C'.U.isOpen.mem_nhds hx')))
-  have heq : baseFormSMul θ.val (C.Z v) = baseFormSMul θ.val (C'.Z u) :=
-    adTensorialForms_ext fun x' v' ↦ by
-      rw [baseFormSMul_apply, baseFormSMul_apply]
-      by_cases h : proj G P x' ∈ tsupport (α := EB [⋀^Fin (n + 1)]→L[ℝ] ℝ) θ.val.val
-      · rw [sub_eq_zero.1 ((hζval x').symm.trans (hOζ _ (hθU h).1 x' rfl))]
-      · have h0 : θ.val.val (proj G P x')
-            (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x' (v' i)) = 0 := by
-          rw [image_eq_zero_of_notMem_tsupport h]
-          -- The zero map at `π x'` is applied to images of tangent vectors at `x'`, through the
-          -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
-          rfl
-        rw [h0, zero_smul, zero_smul]
-  have h := (hw v θ.val fun b hb ↦ (hθU hb).2.1).symm.trans
-    ((congrArg l heq).trans (hw' u θ.val fun b hb ↦ (hθU hb).2.2))
-  rw [hθ, one_mul, one_mul] at h
+  -- So the local formulas give `κ(w, v) = κ(w', u)`.
+  have h := eq_of_forall_apply_baseFormSMul_eq o l C.U.isOpen C'.U.isOpen (hw v) (hw' u) hx hx'
+    ((eventually_forall_apply_eq_zero hζ).mono fun b hb y hy ↦
+      sub_eq_zero.1 ((hζval y).symm.trans (hb y hy)))
   -- Through the frames, `κ(ζ_w(x), y) = κ(w, v)` and `κ(ζ'_{w'}(x), y) = κ(w', u)`.
-  rw [map_sub, sub_apply, hg w, hg' w',
-    apply_adjoint_centerProjection_left hκ hκs, apply_adjoint_centerProjection_left hκ hκs]
+  rw [map_sub, sub_apply, hg w, hg' w']
+  -- `refine` rather than `rw`: the lemma reads `κ` as a form on `GroupLieAlgebra IG G` and the
+  -- goal as a form on `EG`, which agree only up to unfolding.
+  refine (congrArg₂ (· - ·)
+    (Lie.apply_adjointContinuousLinearMap_centerProjection_left hκ hκs g w y)
+    (Lie.apply_adjointContinuousLinearMap_centerProjection_left hκ hκs g' w' y)).trans ?_
   exact sub_eq_zero.2 h
 
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless] in
@@ -492,123 +309,21 @@ private theorem exists_mem_adCenterClosedForms_forall_apply_eq_of_compat {ι : T
     ∃ ξ ∈ adCenterClosedForms G P IB IG 0, ∀ i x, proj G P x ∈ (C i).U →
       (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-  classical
   have := Fintype.ofFinite ι
-  set ξ : adTensorialForms G P IB IG 0 :=
-    ∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) ((C i).Z (w i))
-  have hloc (i : ι) (x : ManifoldTotalSpace G P) (hx : proj G P x ∈ (C i).U) :
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-        ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-    rw [sum_baseFormSMul_ofFunction_apply]
-    exact ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun j h ↦
-      hcompat j i x (hρ j (subset_tsupport _ h)) hx
-  refine ⟨ξ, mem_adCenterClosedForms.2 ⟨?_, ?_⟩, hloc⟩
-  · simp only [ξ, map_sum, adCenterProjection_baseFormSMul, CentralChart.central]
+  -- Near every point over a chart, the glued section `Σ_i ρ_i ζ^i_{w_i}` is the frame section.
+  have hev {i : ι} {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ (C i).U) :=
+    eventually_sum_baseFormSMul_ofFunction_val_eq ρ hρ (fun i ↦ (C i).Z (w i)) hcompat
+      (C i).U.isOpen hx
+  refine ⟨_, mem_adCenterClosedForms.2 ⟨?_, ?_⟩,
+    fun i x hx ↦ DFunLike.congr_fun (hev hx).self_of_nhds 0⟩
+  · simp only [map_sum, adCenterProjection_baseFormSMul, CentralChart.central]
   refine SmoothBundleForm.ext fun x v ↦ ?_
   obtain ⟨i, hi⟩ := hcover (proj G P x)
-  -- Near `x` the section `ξ` is `ζ^i_{w_i}`, which is closed at `x`.
-  have hev : ∀ᶠ y in 𝓝 x, (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y =
-      ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y := by
-    filter_upwards [((C i).U.isOpen.preimage
-      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds hi] with y hy
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [show v = 0 from Subsingleton.elim _ _]
-    exact hloc i y hy
-  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hev, (C i).mextDeriv_eq_zero (w i) hi]
-  rfl
+  -- Near `x` the glued section is `ζ^i_{w_i}`, which is closed at `x`.
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq (hev hi),
+    (C i).mextDeriv_eq_zero (w i) hi, SmoothBundleForm.val_zero_apply, zero_apply]
 
 /-! ### The representation theorem -/
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] in
-include hκ in
-/-- **Decomposition in central frames.** With a partition of unity `ρ_i` subordinate to central
-charts, a basis `e_j` of the Lie algebra and vectors `e'_j` with `κ(e'_j, ·)` the coordinate
-functionals, every tensorial form `c` with central values is
-`c = Σ_i Σ_j (π^* (ρ_i κ(c, ζ^i_{e'_j}))) ζ^i_{e_j}`. -/
-private theorem eq_sum_sum_baseFormSMul (hκs : ∀ u v, κ u v = κ v u) {ι : Type*} [Fintype ι]
-    (C : ι → CentralChart G IB IG P) (ρ : SmoothPartitionOfUnity ι IB B)
-    (hρ : ρ.IsSubordinate fun i ↦ ((C i).U : Set B)) {m : ℕ} (e : Basis (Fin m) ℝ EG)
-    {e' : Fin m → EG} (he' : ∀ j z, κ (e' j) z = e.coord j z) {k : ℕ}
-    (c : adTensorialForms G P IB IG k) (hc : adCenterProjection G P IB IG k c = c) :
-    c = ∑ i, ∑ j, baseFormSMul (SmoothForm.funSMulₗ (ρ i)
-      (adPairing κ hκ c ((C i).Z (e' j)))) ((C i).Z (e j)) := by
-  refine adTensorialForms_ext fun x v ↦ ?_
-  -- Evaluation at `(x, v)` is linear.
-  let ev : adTensorialForms G P IB IG k →ₗ[ℝ] EG :=
-    { toFun := fun η ↦ (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- The right side is `ev` applied to the sum, by definition of `ev`.
-  change _ = ev _
-  simp only [map_sum]
-  have hval (i : ι) (j : Fin m) : ev (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
-      (adPairing κ hκ c ((C i).Z (e' j)))) ((C i).Z (e j))) =
-      ρ i (proj G P x) • (κ ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v)
-        (((C i).Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) •
-          ((C i).Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
-    simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, baseFormSMul_apply, SmoothForm.coe_funSMulₗ]
-    rw [smul_apply, smul_assoc]
-    -- The pairing is read through `adPairing_apply_mfderiv`, whose tuple of tangent vectors is
-    -- indexed by `Fin (k + 0)` rather than `Fin k`, so it is applied with `exact`, not `rw`.
-    exact congrArg (fun a : ℝ ↦ ρ i (proj G P x) •
-      (a • ((C i).Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0))
-      ((adPairing_apply_mfderiv (k := k) (l := 0) (hκ := hκ) (η := c) (η' := (C i).Z (e' j)) x
-        v).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x v))
-  simp only [hval, ← Finset.smul_sum]
-  refine (ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun i h ↦ ?_).symm
-  obtain ⟨g, hg⟩ := (C i).frame x (hρ i (subset_tsupport _ h))
-  simp only [hg]
-  refine sum_apply_smul_adjoint_centerProjection_eq hκ hκs e he' g ?_
-  rw [← hc]
-  exact adCenterProjection_val_apply_mem_center c x v
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] in
-/-- **The pairing with the glued section.** If a section `ξ` of `ad P` is `ζ^i_{w_i}` over every
-central chart, then `κ(c, ξ) = Σ_i Σ_j κ(w_i, e_j) ρ_i κ(c, ζ^i_{e'_j})`. -/
-private theorem adPairing_eq_sum_sum {ι : Type*} [Fintype ι] (C : ι → CentralChart G IB IG P)
-    (ρ : SmoothPartitionOfUnity ι IB B) (hρ : ρ.IsSubordinate fun i ↦ ((C i).U : Set B)) {m : ℕ}
-    (e : Basis (Fin m) ℝ EG) {e' : Basis (Fin m) ℝ EG} (he' : ∀ z j, e'.repr z j = κ z (e j))
-    (w : ι → EG) {ξ : adTensorialForms G P IB IG 0}
-    (hξ : ∀ i x, proj G P x ∈ (C i).U →
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-        ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
-    {k : ℕ} (c : adTensorialForms G P IB IG k) :
-    adPairing κ hκ c ξ = ∑ i, ∑ j, κ (w i) (e j) •
-      SmoothForm.funSMulₗ (ρ i) (adPairing κ hκ c ((C i).Z (e' j))) := by
-  refine SmoothBundleForm.ext fun b u ↦ ?_
-  -- Lift the base point and the tangent vectors to the total space.
-  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  choose v hv using fun i ↦ (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv
-    (by simp) x (u i)
-  rw [show u = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i) from funext fun i ↦ (hv i).symm]
-  let ev : SmoothForm IB B ℝ k →ₗ[ℝ] ℝ :=
-    { toFun := fun φ ↦ φ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- Both sides are `ev` applied to a form, by definition of `ev`.
-  change ev _ = ev _
-  set y := (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v
-  have hp (ζ : adTensorialForms G P IB IG 0) : ev (adPairing κ hκ c ζ) =
-      κ y ((ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) :=
-    (adPairing_apply_mfderiv x v).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x v)
-  have hf (i : ι) (φ : SmoothForm IB B ℝ k) :
-      ev (SmoothForm.funSMulₗ (ρ i) φ) = ρ i (proj G P x) * ev φ := by
-    simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, SmoothForm.coe_funSMulₗ, smul_apply,
-      smul_eq_mul]
-  simp only [map_sum, map_smul, hf, hp, smul_eq_mul]
-  -- Over each chart, `ξ = ζ^i_{w_i} = Σ_j κ(w_i, e_j) ζ^i_{e'_j}`.
-  have hξi (i : ι) (h : ρ i (proj G P x) ≠ 0) : ∑ j, κ (w i) (e j) * κ y
-      (((C i).Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) =
-      κ y ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
-    have hZ : (C i).Z (w i) = ∑ j, κ (w i) (e j) • (C i).Z (e' j) := by
-      conv_lhs => rw [← e'.sum_repr (w i)]
-      rw [map_sum]
-      simp only [map_smul, he']
-    rw [hξ i x (hρ i (subset_tsupport _ h)), ← evalAdTensorialForms_apply, hZ, map_sum]
-    simp only [map_smul, evalAdTensorialForms_apply, map_sum, smul_eq_mul]
-  refine (ρ.sum_smul_eq_of_forall_eq (mem_univ _) hξi).symm.trans ?_
-  simp only [smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- **Every functional killing the exact central top forms is integration against a parallel
 section of `𝔷_P`.** On a closed oriented manifold `B` of dimension `n + 1`, for a symmetric
@@ -637,7 +352,9 @@ theorem exists_mem_adCenterClosedForms_forall_apply_eq [T2Space B] {n : ℕ}
     (fun i : t ↦ ((C i).U : Set B)) (fun i ↦ (C i).U.isOpen)
     (fun b _ ↦ mem_iUnion.2 (hcover b))
   -- The local forms of `l`, and the parallel section they glue to.
-  choose w hw using fun i : t ↦ (C i).exists_forall_apply_baseFormSMul_eq o hκ' l hl
+  choose w hw using fun i : t ↦ exists_forall_apply_baseFormSMul_eq o hκ' (C i).U.isOpen
+    ⟨i, hbC i⟩ (C i).Z l fun v f hfU h0 ↦
+      hl _ ((C i).baseFormSMul_mem_adCenterExactForms o v hfU h0)
   obtain ⟨ξ, hξ, hξU⟩ := exists_mem_adCenterClosedForms_forall_apply_eq_of_compat
     (fun i : t ↦ C i) hcover ρ hρ w
     fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hκs hκ' (C j) l (hw i) (hw j) hi hj
@@ -652,8 +369,12 @@ theorem exists_mem_adCenterClosedForms_forall_apply_eq [T2Space B] {n : ℕ}
         Finsupp.single_apply]
       exact if_congr eq_comm rfl rfl
     exact LinearMap.congr_fun h z
-  have hdec := eq_sum_sum_baseFormSMul hκ hκs (fun i : t ↦ C i) ρ hρ e he' c hc
-  have hpair := adPairing_eq_sum_sum hκ (fun i : t ↦ C i) ρ hρ e
+  have hdec := eq_sum_sum_baseFormSMul hκ ρ hρ (fun i : t ↦ (C i).Z) e e' c fun i x hx v ↦ by
+    obtain ⟨g, hg⟩ := (C i).frame x hx
+    simp only [hg]
+    exact sum_apply_smul_adjoint_centerProjection_eq hκ hκs e he' g
+      (adCenterProjection_eq_self_iff.1 hc x v)
+  have hpair := adPairing_eq_sum_sum hκ ρ hρ (fun i : t ↦ (C i).Z) e
     (fun z j ↦ LinearMap.BilinForm.dualBasis_repr_apply hN e z j) w hξU c
   calc l c
       = ∑ i : t, ∑ j, l (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
@@ -661,8 +382,7 @@ theorem exists_mem_adCenterClosedForms_forall_apply_eq [T2Space B] {n : ℕ}
         conv_lhs => rw [hdec]
         simp only [map_sum]
     _ = ∑ i : t, ∑ j, integralTopForm o (SmoothForm.funSMulₗ (ρ i)
-          (adPairing κ hκ c ((C i).Z (e' j)))).val *
-            κ (w i) (e j) :=
+          (adPairing κ hκ c ((C i).Z (e' j)))).val * κ (w i) (e j) :=
         Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
           hw i (e j) _ ((SmoothForm.tsupport_funSMulₗ_subset_left _ _).trans (hρ i))
     _ = SmoothForm.integralTopFormₗ o (adPairing κ hκ c ξ) := by
