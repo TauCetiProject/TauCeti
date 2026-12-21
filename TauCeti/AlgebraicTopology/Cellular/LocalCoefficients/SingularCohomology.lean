@@ -174,7 +174,9 @@ theorem isIso_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k + 1 
     rw [HomologicalComplex.homologyMap_comp]
     exact IsIso.comp_isIso' inferInstance hπ
   rw [← h] at hcomp
-  exact (cohomologyPullback_eq ((skeletonCocone C).ι.app j) L k).symm ▸ hcomp
+  -- `rw [cohomologyPullback_eq]` fails in either direction here: `L` lives on `TopCat.of C`, which
+  -- is the point of `skeletonCocone C` only up to unfolding, so the motive is not type-correct.
+  exact (congrArg IsIso (cohomologyPullback_eq ((skeletonCocone C).ι.app j) L k)).mpr hcomp
 
 /-- The restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` from a relative CW complex to the stage
 `skeletonLT C j` of its skeletal filtration is a monomorphism for `k < j`. -/
@@ -189,7 +191,7 @@ theorem mono_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k < j) 
     rw [ComplexTower.homology_transition] at h
     rw [← cohomologyPullback_comp_homologyMap_cochainComplexTower_map_succ (skeletonCocone C) L
       (k + 1)]
-    exact @mono_comp _ _ _ _ _ _ (IsIso.mono_of_iso _) _ ((ModuleCat.mono_iff_injective _).2 h)
+    exact mono_comp' inferInstance ((ModuleCat.mono_iff_injective _).2 h)
   · have := isIso_cohomologyPullback_skeletonCocone_ι_app C L hkj
     infer_instance
 
