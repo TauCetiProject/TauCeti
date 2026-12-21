@@ -389,8 +389,8 @@ private theorem contraction_compat_02 :
               p₀.specHomRingHom (chartU R hi hv m hmv c e he)) := by ring
         _ = 1 := by
           rw [hhu]
-          simpa only [neg_neg] using
-            map_single_mul_map_single_neg_eq_one R hi q.specHomRingHom (-e))
+          exact AddMonoidAlgebra.map_single_one_mul_map_single_one_eq_one q.specHomRingHom
+            (by ext x; simp))
 
 private theorem contraction_compat_12 :
     pullback.fst (chartX R hi hv m hmv c e he) (chartNeg R hi hv m hmv c) ≫
@@ -401,7 +401,8 @@ private theorem contraction_compat_12 :
   let q := overlap.torusMap
   have hxs := overlap.eval_mul_of_eq R hi hv (rayMonomial_mul_chartS R hi hv m hmv c e he)
   rw [overlap.binomial_apply, faceAffineChartRingMap_rayMonomial] at hxs
-  have hS := eq_map_single_neg_mul_of_map_single_mul_eq R hi (q.specHomRingHom) e hxs
+  have hS := AddMonoidAlgebra.eq_map_single_one_mul_of_map_single_one_mul_eq q.specHomRingHom
+    (b := (⟨-e, by simp⟩ : dualSemigroup hi ⊥)) (by ext x; simp) hxs
   rw [contractionPiece_one, contractionPiece_two]
   rw [← Category.assoc, ← Category.assoc]
   refine congrArg (· ≫ (oppositeRays hi hv).affineChartι R

@@ -802,6 +802,23 @@ theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_pow {R A B F :
   rw [← map_pow, ← map_mul, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_mul_single,
     one_pow, mul_one]
 
+/-- The images of coefficient-one monomials with exponents summing to zero multiply to one. -/
+theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_eq_one {R A B F : Type*}
+    [Semiring R] [AddMonoid A] [Monoid B] [FunLike F (AddMonoidAlgebra R A) B]
+    [MonoidHomClass F (AddMonoidAlgebra R A) B] (β : F) {a b : A} (h : a + b = 0) :
+    β (AddMonoidAlgebra.single a 1) * β (AddMonoidAlgebra.single b 1) = 1 := by
+  rw [← map_mul, AddMonoidAlgebra.single_mul_single, one_mul, h, ← AddMonoidAlgebra.one_def,
+    map_one]
+
+/-- Solve a multiplication equation by the image of a monomial whose exponent is a left
+additive inverse. -/
+theorem _root_.AddMonoidAlgebra.eq_map_single_one_mul_of_map_single_one_mul_eq {R A B F : Type*}
+    [Semiring R] [AddMonoid A] [Monoid B] [FunLike F (AddMonoidAlgebra R A) B]
+    [MonoidHomClass F (AddMonoidAlgebra R A) B] (β : F) {a b : A} (hab : b + a = 0) {y c : B}
+    (h : β (AddMonoidAlgebra.single a 1) * y = c) : y = β (AddMonoidAlgebra.single b 1) * c := by
+  rw [← h, ← mul_assoc, AddMonoidAlgebra.map_single_one_mul_map_single_one_eq_one β hab,
+    one_mul]
+
 /-- For a cancellative additive monoid `M`, every coefficient-one monomial in
 `MonoidHom.mrange (AddMonoidAlgebra.of R M)` is a non-zero-divisor of `R[M]`. -/
 theorem AddMonoidAlgebra.mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R] [AddMonoid M]

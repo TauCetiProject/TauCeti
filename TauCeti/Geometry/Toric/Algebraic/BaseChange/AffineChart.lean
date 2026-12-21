@@ -12,6 +12,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -293,26 +294,6 @@ theorem faceAffineChartRingMap_bot_single (h : (⊥ : PointedCone ℝ V).IsFaceO
   rw [rayMonomial, faceAffineChartRingMap_single]
   exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
 
-/-- The images of opposite torus monomials multiply to one. -/
-theorem map_single_mul_map_single_neg_eq_one {B F : Type*} [Monoid B]
-    [FunLike F (affineChartRing R hi ⊥) B] [MonoidHomClass F (affineChartRing R hi ⊥) B]
-    (β : F)
-    (e : N →+ ℤ) :
-    β (single ⟨e, by simp⟩ (1 : R)) * β (single ⟨-e, by simp⟩ (1 : R)) = 1 := by
-  rw [← map_mul, single_mul_single, one_mul,
-    show (⟨e, by simp⟩ : dualSemigroup hi ⊥) + ⟨-e, by simp⟩ = 0 by ext x; simp,
-    ← AddMonoidAlgebra.one_def, map_one]
-
-/-- Solve a product equation by multiplying by the opposite torus monomial. -/
-theorem eq_map_single_neg_mul_of_map_single_mul_eq {B F : Type*} [Monoid B]
-    [FunLike F (affineChartRing R hi ⊥) B] [MonoidHomClass F (affineChartRing R hi ⊥) B]
-    (β : F) (e : N →+ ℤ) {y b : B}
-    (h : β (single ⟨e, by simp⟩ (1 : R)) * y = b) :
-    y = β (single ⟨-e, by simp⟩ (1 : R)) * b := by
-  have hneg := map_single_mul_map_single_neg_eq_one R hi β (-e)
-  simp only [neg_neg] at hneg
-  rw [← h, ← mul_assoc, hneg, one_mul]
-
 /-- Torus ring maps agreeing on scalars and characters vanishing on `v` agree everywhere
 if the images of the opposite splitting monomials multiply to one. -/
 theorem ringHom_ext_bot_of_map_single_mul_map_single_neg
@@ -325,7 +306,7 @@ theorem ringHom_ext_bot_of_map_single_mul_map_single_neg
     β₀ = β₁ := by
   have hneg (β : affineChartRing R hi ⊥ →+* B) :
       β (single ⟨-e, by simp⟩ (1 : R)) * β (single ⟨e, by simp⟩ (1 : R)) = 1 := by
-    simpa only [neg_neg] using map_single_mul_map_single_neg_eq_one R hi β (-e)
+    exact AddMonoidAlgebra.map_single_one_mul_map_single_one_eq_one β (by ext x; simp)
   have heq_e := (left_inv_eq_right_inv hinv (hneg β₁)).symm
   let := rayToBotAlgebra R hi v
   let := instIsLocalizationAwayRayMonomial R hi e he
