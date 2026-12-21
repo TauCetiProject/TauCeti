@@ -14,7 +14,9 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
+import TauCeti.MeasureTheory.OptimalTransport.Disintegration
 import TauCeti.MeasureTheory.OptimalTransport.Kernel
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Tensorization of quadratic transport bounds and Marton's inequality

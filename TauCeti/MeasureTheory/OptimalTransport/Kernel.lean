@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
-public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.Kernel.ProbabilityMeasure
 import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.MeasureTheory.MeasurableSpace.Uniformization
@@ -14,13 +13,12 @@ import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 
 /-!
-# Selecting and extending conditional couplings
+# Selecting conditional couplings
 
 For two Markov kernels with standard Borel targets, a measurable constraint on couplings that
 is feasible almost everywhere can be met almost everywhere by a Markov kernel. This permits
 selection under a cost bound without assuming that optimal couplings exist. We use the
 Jankov–von Neumann theorem via `MeasurableSet.exists_measurable_ae_uniformization`.
-`TauCeti.IsCoupling.compProd` extends a base coupling by such conditional couplings.
 -/
 
 public section
@@ -67,20 +65,3 @@ theorem exists_ae_isCoupling_and {X Y Z : Type*} [MeasurableSpace X] [Measurable
     exact ha ⟨(a, ⟨π, hπ.isProbabilityMeasure⟩), ⟨hπ, hRπ⟩, rfl⟩
 
 end ProbabilityTheory.Kernel
-
-open ProbabilityTheory
-
-/-- Extend an s-finite coupling by an s-finite kernel coupling the fibre laws almost everywhere.
-Pairing each base coordinate with its fibre gives a coupling of the composition-products. -/
-theorem TauCeti.IsCoupling.compProd {X Y S T : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-    [MeasurableSpace S] [MeasurableSpace T] {μ : Measure X} {ν : Measure Y}
-    {π : Measure (X × Y)} [SFinite π] {κ : Kernel X S} {η : Kernel Y T}
-    [IsSFiniteKernel κ] [IsSFiniteKernel η] {ξ : Kernel (X × Y) (S × T)} [IsSFiniteKernel ξ]
-    (hπ : IsCoupling π μ ν) (hξ : ∀ᵐ z ∂π, IsCoupling (ξ z) (κ z.1) (η z.2)) :
-    IsCoupling ((π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2)))
-      (μ ⊗ₘ κ) (ν ⊗ₘ η) := by
-  have h₁ : MeasurePreserving (Prod.map Prod.fst Prod.fst) (π ⊗ₘ ξ) (μ ⊗ₘ κ) :=
-    hπ.measurePreserving_fst.compProd measurable_fst (hξ.mono fun _ hz ↦ hz.measurePreserving_fst)
-  have h₂ : MeasurePreserving (Prod.map Prod.snd Prod.snd) (π ⊗ₘ ξ) (ν ⊗ₘ η) :=
-    hπ.measurePreserving_snd.compProd measurable_snd (hξ.mono fun _ hz ↦ hz.measurePreserving_snd)
-  exact isCoupling_map_prodMk_of_measurePreserving h₁ h₂
