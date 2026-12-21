@@ -38,6 +38,9 @@ twice the number of boundary edges of `A` in the Cayley graph. Hence `|∂A| / |
 
 * A. Lubotzky, *Discrete Groups, Expanding Graphs and Invariant Measures*, Progress in
   Mathematics 125, Birkhäuser (1994), Proposition 3.3.1, p. 30.
+* B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>),
+  `ASGT/ExpanderGraphs/Constructions.lean`, states
+  `exists_pos_le_isoperimetricConstant_of_propertyT` without proof.
 -/
 
 public section
@@ -51,15 +54,13 @@ universe u v
 variable {Γ : Type v} {Q : Type u} [Monoid Γ] [Group Q]
 
 /-- Right translation through `f`: the element `g` acts on `Q` by `x ↦ x * (f g)⁻¹`. -/
-private def rightMulPerm (f : Γ →* Q) : Γ →* Equiv.Perm Q where
-  toFun g := Equiv.mulRight (f g)⁻¹
-  map_one' := by ext; simp
-  map_mul' g h := by ext; simp [Equiv.Perm.mul_def, mul_assoc]
+private def rightMulPerm (f : Γ →* Q) : Γ →* Equiv.Perm Q :=
+  (MulAction.toPermHom Qᵐᵒᵖ Q).comp ((MulEquiv.inv' Q).toMonoidHom.comp f)
 
 @[simp]
 private theorem rightMulPerm_apply (f : Γ →* Q) (g : Γ) (x : Q) :
-    rightMulPerm f g x = x * (f g)⁻¹ :=
-  (rfl)
+    rightMulPerm f g x = x * (f g)⁻¹ := by
+  simp [rightMulPerm]
 
 @[simp]
 private theorem rightMulPerm_symm_apply (f : Γ →* Q) (g : Γ) (x : Q) :
