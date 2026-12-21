@@ -38,8 +38,7 @@ namespace AlgebraicGeometry.Scheme.Modules
   erw [Scheme.Modules.exteriorPowerSections_mk,
     Scheme.Modules.exteriorPowerSections_mk _ _ (j.pullbackSections M W ∘ m),
     Scheme.Hom.pullbackSections_apply]
-  simp only [Function.comp_def]
-  conv_rhs => arg 3; ext i; rw [Scheme.Hom.pullbackSections_apply]
+  simp only [Function.comp_def, Scheme.Hom.pullbackSections_apply]
   exact h
 
 end AlgebraicGeometry.Scheme.Modules

@@ -152,8 +152,8 @@ theorem differentialFormsToPushforward_app_differentialFormsSectionsEquiv
     have hr (x : Γ(X, W)) :
         U.presheaf.map (homOfLE hVW).op (j.app W.val x) =
           IsScalarTower.toAlgHom R Γ(X, W) Γ(U, V) x := by
-      -- The scalar tower is induced by appLE, the composite of app and restriction.
-      exact (CommRingCat.comp_apply (j.app W.val) (U.presheaf.map (homOfLE hVW).op) x).symm
+      rw [← CommRingCat.comp_apply, IsScalarTower.coe_toAlgHom', RingHom.algebraMap_toAlgebra,
+        j.app_eq_appLE, Scheme.Hom.appLE_map]
     refine congrArg₂ (· • ·) (hr c) ?_
     exact differentialForms_map_exteriorPowerSections_mk_d R U hVW p
       (fun k ↦ j.app W.val (v k)) _ (fun k ↦ hr (v k))
@@ -326,6 +326,7 @@ lemma differentialFormsZeroIso_inv_app_eq_differentialFormsSectionsEquiv
     ((X.relativeDifferentials R).exteriorPowerSections U.val 0
       (ModuleCat.exteriorPower.mk fun k : Fin 0 ↦
         (X.universalDerivation R).d (X := op U.val) ((![] : Fin 0 → Γ(X, U)) k)))
+  -- Fold the degree-zero comparison into `e` and the elementary generator into `t`.
   change e.inv.app U.val g = g • t
   refine (congrArg (e.inv.app U.val) ?_).trans (e.modules_hom_inv_id_app_apply U.val (g • t))
   exact (mul_one g).symm.trans ((congrArg (g * ·) h).symm.trans

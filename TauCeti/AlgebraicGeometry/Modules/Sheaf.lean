@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Sites.ExactImageSieve
 import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # The underlying abelian sheaf of a sheaf of modules on a scheme
@@ -204,13 +205,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_on_affineO
     {M N : X.Modules} (f : M ⟶ N)
     (hf : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (f.app U)) : Epi f :=
   Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis f (B := fun U : X.affineOpens ↦ U.val)
-    (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens) fun U ↦ hf U.val U.property
+    X.isBasis_range_affineOpens fun U ↦ hf U.val U.property
 
 /-- Morphisms of `𝒪_X`-modules agreeing on the sections over every affine open are equal. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen {M N : X.Modules}
     {f g : M ⟶ N} (h : ∀ U : X.Opens, IsAffineOpen U → f.app U = g.app U) : f = g :=
   SheafOfModules.hom_ext_of_isBasis (B := fun U : X.affineOpens ↦ (U : X.Opens))
-    (by simpa using X.isBasis_affineOpens)
+    X.isBasis_range_affineOpens
     -- `hom_ext_of_isBasis` compares the underlying maps `f.val.app (op U)` of sheaves of modules;
     -- `Hom.app f U` is that map seen through `forget₂`, so the two agree definitionally.
     fun U ↦ ConcreteCategory.congr_hom (h U U.property)
