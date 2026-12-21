@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Handlebody.Basic
 
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
@@ -255,10 +256,11 @@ def handlebodyHomotopyEquiv : handlebody g ≃ₕ planarSurface g :=
 theorem coe_handlebodyHomotopyEquiv_apply (x : handlebody g) :
     (handlebodyHomotopyEquiv g x : ℂ) = (x : ℂ × ℝ).1 := by
   simp only [handlebodyHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
-    Homeomorph.coe_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.prodIcc_symm_apply]
-  -- `Homeomorph.setCongr` and `Homeomorph.Set.prod` keep the underlying point of `ℂ × ℝ`. Mathlib
-  -- has no apply lemma for `Homeomorph.setCongr`, so the `simps` lemmas of `Homeomorph.Set.prod`
-  -- alone cannot finish the computation, and it closes by definition.
+    Homeomorph.coe_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.prodIcc_symm_apply,
+    Homeomorph.trans_apply, Homeomorph.setCongr_apply]
+  -- Mathlib's `simps` lemma `Homeomorph.Set.prod_apply` is stated for the unfolded subtype
+  -- `{c // c.1 ∈ s ∧ c.2 ∈ t}` rather than `s ×ˢ t`, so neither `simp` nor `rw` can use it here.
+  -- `Homeomorph.Set.prod` keeps the underlying point, so the goal closes by definition.
   rfl
 
 /-- The homotopy inverse of `TauCeti.handlebodyHomotopyEquiv` is the slice `z ↦ (z, 1)`. -/
@@ -267,10 +269,9 @@ theorem coe_handlebodyHomotopyEquiv_symm_apply (z : planarSurface g) :
     ((handlebodyHomotopyEquiv g).symm z : ℂ × ℝ) = ((z : ℂ), 1) := by
   simp only [handlebodyHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
     ContinuousMap.HomotopyEquiv.trans_apply, ContinuousMap.HomotopyEquiv.symm_symm,
-    ContinuousMap.HomotopyEquiv.prodIcc_apply]
-  -- As above, the inverses of `Homeomorph.Set.prod` and `Homeomorph.setCongr` keep the
-  -- underlying point, and the missing apply lemma for `Homeomorph.setCongr` leaves this to `rfl`.
-  rfl
+    ContinuousMap.HomotopyEquiv.prodIcc_apply, ← Homeomorph.symm_toHomotopyEquiv,
+    Homeomorph.coe_toHomotopyEquiv, Homeomorph.symm_trans_apply, Homeomorph.setCongr_symm_apply,
+    Homeomorph.Set.prod_symm_apply_coe]
 
 /-! ### Path connectedness -/
 
