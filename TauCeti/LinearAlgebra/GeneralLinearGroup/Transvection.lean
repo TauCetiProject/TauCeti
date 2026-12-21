@@ -46,13 +46,13 @@ theorem exists_transvectionUnit_of_fixed_basis
   have hcol (k : Fin 2) : A k i = if k = i then 1 else 0 := by
     simp only [A, e, MulEquiv.trans_apply, B.coe_toGL, LinearMap.toMatrix_apply,
       generalLinearEquiv_to_linearMap, hi, Module.Basis.repr_self, Finsupp.single_apply]
+  obtain ⟨hpow, hne⟩ := orderOf_eq_prime_iff.mp hg
   have hdet : A.det = 1 := by
-    have hpow : A ^ p = 1 := by
+    have hA : A ^ p = 1 := by
       unfold A
-      rw [← Units.val_pow_eq_pow_val, ← map_pow, orderOf_dvd_iff_pow_eq_one.mp hg.dvd, map_one,
-        Units.val_one]
+      rw [← Units.val_pow_eq_pow_val, ← map_pow, hpow, map_one, Units.val_one]
     apply frobenius_inj K p
-    rw [map_one, _root_.frobenius_def, ← Matrix.det_pow, hpow, Matrix.det_one]
+    rw [map_one, _root_.frobenius_def, ← Matrix.det_pow, hA, Matrix.det_one]
   have heq : e g = transvectionUnit hij (A i j) := by
     apply Units.ext
     rw [coe_transvectionUnit_eq_one_add_single]
@@ -66,8 +66,7 @@ theorem exists_transvectionUnit_of_fixed_basis
   refine ⟨A i j, ?_, heq⟩
   intro hz
   rw [hz, transvectionUnit_zero] at heq
-  have hone := e.injective (heq.trans (map_one e).symm)
-  exact (Fact.out : p.Prime).ne_one (hg.symm.trans (by rw [hone, orderOf_one]))
+  exact hne (e.map_eq_one_iff.mp heq)
 
 variable {V : Type*} [AddCommGroup V] [Module (ZMod p) V]
 

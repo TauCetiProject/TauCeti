@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Algebra.CharP.Reduced
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!
 # Eigenvalues of linear automorphisms
@@ -124,12 +125,12 @@ theorem exists_ne_zero_fixed_of_stable_line {p : ℕ} [Fact p.Prime] [CharP K p]
   have hv' : (v : V) ≠ 0 := Subtype.coe_ne_coe.mpr hv
   have he : Module.End.HasEigenvector g.val c (v : V) :=
     ⟨Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val hc.symm), hv'⟩
-  have hp := he.pow_apply p
-  rw [← Units.val_pow_eq_pow_val, hg, Units.val_one, one_apply_eq_self] at hp
+  have hg' : g.val ^ p = 1 := by
+    rw [← Units.val_pow_eq_pow_val, hg, Units.val_one]
   have hc1 : c = 1 := by
     apply frobenius_inj K p
     rw [map_one, _root_.frobenius_def]
-    exact smul_left_injective K hv' (hp.symm.trans (one_smul K _).symm)
+    exact Module.End.pow_eq_one_of_hasEigenvalue hg' (Module.End.hasEigenvalue_of_hasEigenvector he)
   exact ⟨v, v.prop, hv', by simpa only [hc1, one_smul] using he.apply_eq_smul⟩
 
 end LinearMap.GeneralLinearGroup
