@@ -42,6 +42,15 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
+/-- The maps induced by a morphism commute with inclusions of closed subschemes. -/
+@[reassoc]
+theorem inclusion_subschemeMap {X Y : Scheme.{u}} {I₁ I₂ : X.IdealSheafData}
+    {J₁ J₂ : Y.IdealSheafData} (hI : I₁ ≤ I₂) (hJ : J₁ ≤ J₂) (f : X ⟶ Y)
+    (h₁ : J₁ ≤ I₁.map f) (h₂ : J₂ ≤ I₂.map f) :
+    inclusion hI ≫ subschemeMap I₁ J₁ f h₁ = subschemeMap I₂ J₂ f h₂ ≫ inclusion hJ := by
+  rw [← cancel_mono J₁.subschemeι]
+  simp
+
 /-- A morphism lifts uniquely through a closed subscheme exactly when its kernel
 contains the defining ideal sheaf. -/
 theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (f : A ⟶ B) :

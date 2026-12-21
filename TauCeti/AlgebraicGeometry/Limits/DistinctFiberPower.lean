@@ -409,6 +409,12 @@ noncomputable def congrIso {Y' : Scheme.{u}} {f' : Y' ⟶ X} [IsSeparated f']
     forgetLast f m ≫ (congrIso f e he m).hom = (congrIso f e he (m + 1)).hom ≫ forgetLast f' m := by
   simpa only [forgetLast_def] using mapEmb_congrIso_hom f e he Fin.castSuccEmb
 
+/-- `congrIso` commutes with `forgetAt`. -/
+@[reassoc (attr := simp)] theorem forgetAt_congrIso_hom {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) {m : ℕ} (i : Fin (m + 1)) :
+    forgetAt f i ≫ (congrIso f e he m).hom = (congrIso f e he (m + 1)).hom ≫ forgetAt f' i := by
+  simpa only [forgetAt_def] using mapEmb_congrIso_hom f e he (Fin.succAboveEmb i)
+
 end Congr
 
 /-- For `m = 0`, forgetting the last branch recovers `f : Y ⟶ X` via `zeroIso` and `oneIso`. -/
@@ -619,6 +625,14 @@ noncomputable def baseChangeIso (m : ℕ) :
         pullback.map (toBase f (m + 1)) g (toBase f m) g (forgetLast f m) (𝟙 _) (𝟙 _)
           (by simp) (by simp) := by
   simpa only [forgetLast_def] using mapEmb_baseChangeIso_hom f g Fin.castSuccEmb
+
+/-- `baseChangeIso` commutes with `forgetAt`. -/
+@[reassoc (attr := simp)] theorem forgetAt_baseChangeIso_hom {m : ℕ} (i : Fin (m + 1)) :
+    forgetAt (pullback.snd f g) i ≫ (baseChangeIso f g m).hom =
+      (baseChangeIso f g (m + 1)).hom ≫
+        pullback.map (toBase f (m + 1)) g (toBase f m) g (forgetAt f i) (𝟙 _) (𝟙 _)
+          (by simp) (by simp) := by
+  simpa only [forgetAt_def] using mapEmb_baseChangeIso_hom f g (Fin.succAboveEmb i)
 
 end BaseChange
 

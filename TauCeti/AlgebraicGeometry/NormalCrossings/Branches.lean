@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Limits.DistinctFiberPower
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Data.Fintype.CardEmbedding
-import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
@@ -551,17 +550,16 @@ of the branch scheme and then identifies it with a branch of the pulled-back dat
   simpa only [distinctFiberPower.forgetLast_def] using
     C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) Fin.castSuccEmb
 
-@[reassoc]
-private theorem stratum_subschemeMap_inclusion_comp {m : ℕ} (a : Fin m ↪ C.ι) (k : Fin m) :
-    IdealSheafData.inclusion ((C.comap g).comp_le_stratum_map a k) ≫
-        IdealSheafData.subschemeMap ((C.comp (a k)).comap g) (C.comp (a k)) g
-          ((C.comp (a k)).le_map_comap g) =
-      IdealSheafData.subschemeMap ((C.comap g).stratum (Finset.univ.map a))
-          (C.stratum (Finset.univ.map a)) g
-          (by rw [SNCData.stratum_comap]; exact (C.stratum _).le_map_comap g) ≫
-        IdealSheafData.inclusion (C.comp_le_stratum_map a k) := by
-  rw [← cancel_mono (C.comp (a k)).subschemeι]
-  simp
+/-- `distinctFiberPowerBaseChangeIso` commutes with `forgetAt`. -/
+@[reassoc (attr := simp)] theorem forgetAt_distinctFiberPowerBaseChangeIso_hom {m : ℕ} (i : Fin (m + 1)) :
+    distinctFiberPower.forgetAt (C.comap g).branchMap i ≫
+        (C.distinctFiberPowerBaseChangeIso g m).hom =
+      (C.distinctFiberPowerBaseChangeIso g (m + 1)).hom ≫
+        pullback.map (distinctFiberPower.toBase C.branchMap (m + 1)) g
+          (distinctFiberPower.toBase C.branchMap m) g
+          (distinctFiberPower.forgetAt C.branchMap i) (𝟙 _) (𝟙 _) (by simp) (by simp) := by
+  simpa only [distinctFiberPower.forgetAt_def] using
+    C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) (Fin.succAboveEmb i)
 
 /-- On the summand indexed by `a`, the first projection of `distinctFiberPowerBaseChangeIso`
 is the stratum's subscheme map followed by its inclusion into the original distinct fibre
@@ -582,7 +580,9 @@ theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom_fs
     simp only [Category.assoc, distinctFiberPowerBaseChangeIso_hom_fst_proj,
       stratumToDistinctFiberPower_proj_assoc, stratumToDistinctFiberPower_proj]
     rw [C.sigmaι_branchesBaseChangeIso_hom_fst g (a k),
-      C.stratum_subschemeMap_inclusion_comp_assoc g a k]
+      IdealSheafData.inclusion_subschemeMap_assoc ((C.comap g).comp_le_stratum_map a k)
+        (C.comp_le_stratum_map a k) g _ (by
+          rw [SNCData.stratum_comap]; exact (C.stratum _).le_map_comap g)]
 
 end BaseChange
 
