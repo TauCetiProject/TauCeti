@@ -274,29 +274,6 @@ theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectr
     FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
     zero_add, Units.val_one]
 
-open FiniteAdeleRing in
-/-- For `g ∈ K₀` and a set `S` of finite places, the determinant of the cut of `g` along the
-indicator `e_S` of `S` is an everywhere-integral finite idele. -/
-theorem det_cutGL_indicatorOne_mem_integralUnits {g : finiteAdelicUnitaryGroup E ι}
-    (hg : g ∈ integralAdelicUnitaryGroup E ι) (S : Set (HeightOneSpectrum (𝓞 E))) :
-    GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E])) ∈
-      integralUnits (𝓞 E) E := by
-  have hcut {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
-      (i j : ι) : ((isIdempotentElem_indicatorOne S).cutGL (k : GL ι 𝔸ᶠ[E]) :
-        Matrix ι ι 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E := by
-    rw [IsIdempotentElem.val_cutGL, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
-      smul_eq_mul, smul_eq_mul, Matrix.one_apply]
-    refine add_mem (mul_mem (indicatorOne_mem_integralAdeles S)
-      (mem_integralAdelicUnitaryGroup_iff.1 hk i j)) (mul_mem (sub_mem (one_mem _)
-        (indicatorOne_mem_integralAdeles S)) ?_)
-    split_ifs
-    exacts [one_mem _, zero_mem _]
-  obtain ⟨u, hu⟩ := (mem_range_integralGL_iff
-      (g := (isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E]))).2
-    ⟨hcut hg, by simpa only [← map_inv, ← Subgroup.coe_inv] using hcut (inv_mem hg)⟩
-  rw [← hu, det_integralGL, ← range_units_map_val_eq_integralUnits]
-  exact MonoidHom.mem_range.2 ⟨_, rfl⟩
-
 /-! ### Cutting along a set of places stable under conjugation -/
 
 /-- Cutting an element of `G_f` along the indicator of a set stable under conjugation stays in

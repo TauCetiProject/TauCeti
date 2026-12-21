@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
 
 /-!
@@ -22,9 +20,8 @@ integral at the places where `k` and `k′` are.
 
 ## Main results
 
-* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom`: the finite part of
-  `x ↦ k′ x k⁻¹` as a Kronecker product in the general linear group.
-* `TauCeti.adelicUnitaryGroup.cut_finitePart_onHom_ofFinite`: its cut along a set of places.
+* `TauCeti.adelicUnitaryGroup.cut_finitePart_onHom_ofFinite`: the cut along a set of places of
+  the finite part of `x ↦ k′ x k⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralOn`: its integrality at a set
   of places.
 
@@ -49,16 +46,6 @@ namespace adelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} {s' : n' → ℤˣ}
-
-/-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
-`k′ ⊗ (k⁻¹)ᵀ`. -/
-theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
-    (k' : finiteAdelicUnitaryGroup E n') :
-    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
-        GL (n' × n) 𝔸ᶠ[E]) =
-      kroneckerHom ((k' : GL n' 𝔸ᶠ[E]), inverseTranspose (k : GL n 𝔸ᶠ[E])) := by
-  ext : 1
-  rw [coe_finitePart_onHom_ofFinite, coe_kroneckerHom, coe_inverseTranspose, Subgroup.coe_inv]
 
 /-- The cut along `S` of the finite part of `x ↦ k′ x k⁻¹` is the finite part of the same action for
 the cuts of `k` and `k′` along `S`. -/

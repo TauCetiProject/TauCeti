@@ -65,6 +65,18 @@ namespace TauCeti
 
 namespace WeilData
 
+/-- For `g ∈ K₀`, the determinant of the cut of `g` along the indicator `e_S` of a set `S` of finite
+places is an everywhere-integral finite idele. -/
+private theorem det_cutGL_indicatorOne_mem_integralUnits {E : Type*} [Field E] [NumberField E]
+    [IsCMField E] {n : Type*} [Fintype n] [DecidableEq n] {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ integralAdelicUnitaryGroup E n) (S : Set (HeightOneSpectrum (𝓞 E))) :
+    GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL (g : GL n 𝔸ᶠ[E])) ∈
+      integralUnits (𝓞 E) E := by
+  obtain ⟨u, hu⟩ := (isIdempotentElem_indicatorOne S).cutGL_mem_range_integralGL
+    (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)
+  rw [← hu, integralGL_def]
+  exact det_map_mem_integralUnits u
+
 section Single
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
@@ -77,8 +89,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 omit [IsTopologicalRing F] in
 /-- **Integral finite points with `π(g) = 1` fix the local data**: if `g ∈ K₀` has `π(g) = 1`, then
 `ω(g)(v ⊗ (Ψ ∘ π)·vac) = v ⊗ (Ψ ∘ π)·vac`. -/
-theorem dataWeilRep_ofFinite_localDatum_eq_self {g : finiteAdelicUnitaryGroup E n}
-    (hg : g ∈ integralAdelicUnitaryGroup E n)
+theorem dataWeilRep_ofFinite_localDatum_eq_self_of_mem_integralAdelicUnitaryGroup
+    {g : finiteAdelicUnitaryGroup E n} (hg : g ∈ integralAdelicUnitaryGroup E n)
     (hπ : GeneralLinearGroup.map π (g : GL n 𝔸ᶠ[E]) = 1)
     (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
@@ -161,7 +173,8 @@ theorem dataWeilRep_ofFinite_localDatum {g : finiteAdelicUnitaryGroup E n}
     (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hTc).2 hg
   conv_lhs => rw [← finiteAdelicUnitaryGroup.cut_mul_cut_compl hT g]
   rw [map_mul, map_mul, mul_apply_eq_comp,
-    W.dataWeilRep_ofFinite_localDatum_eq_self h₄ h₇ hc h hbK hπb,
+    W.dataWeilRep_ofFinite_localDatum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hc h hbK
+      hπb,
     W.dataWeilRep_ofFinite_localDatum_of_mem_supportedOn h₄ h₇ hc h
       (finiteAdelicUnitaryGroup.cut_mem_supportedOn hT g), hcutA, hπa]
 
@@ -176,8 +189,8 @@ theorem dataWeilRep_ofFinite_localDatum_of_mem_integralAdelicUnitaryGroup
         (GeneralLinearGroup.map π (g : GL n 𝔸ᶠ[E])) Ψ) v := by
   rw [W.dataWeilRep_ofFinite_localDatum h₄ h₇ hc h
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ hg),
-    W.finitePart_adelicChar_eq_one
-      (finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits hg A),
+    W.finitePart_adelicChar_eq_one_of_mem_integralUnits
+      (det_cutGL_indicatorOne_mem_integralUnits hg A),
     Units.val_one, map_one, one_smul]
 
 end Single
@@ -219,15 +232,12 @@ theorem pairWeilRep_ofFinite_localDatum {k : finiteAdelicUnitaryGroup E n}
           (compactlySupportedRep ℂ (GL (n' × n) F) (n' × n → F) ℂ
             (kroneckerHom (GeneralLinearGroup.map π (k' : GL n' 𝔸ᶠ[E]),
               inverseTranspose (GeneralLinearGroup.map π (k : GL n 𝔸ᶠ[E])))) Ψ) v := by
-  have hdet (g : GL n 𝔸ᶠ[E]) :
-      GeneralLinearGroup.det (inverseTranspose g) = (GeneralLinearGroup.det g)⁻¹ :=
-    Units.ext <| by rw [← map_inv]; simp only [val_det_apply, coe_inverseTranspose, det_transpose]
   rw [pairWeilRep_apply, ← ofFinite_finitePart_onHom_ofFinite,
     W.dataWeilRep_ofFinite_localDatum h₄ h₇ hc h
       (finitePart_onHom_ofFinite_mem_integralOn hk hk'),
     coe_finitePart_onHom_ofFinite_eq_kroneckerHom, IsIdempotentElem.cutGL_kroneckerHom,
     IsIdempotentElem.cutGL_inverseTranspose, det_kroneckerHom, map_kroneckerHom,
-    map_inverseTranspose, hdet, inv_pow, smul_smul]
+    map_inverseTranspose, det_inverseTranspose, inv_pow, smul_smul]
 
 /-- **Integral pairs act on local data through `π`**: for `k ∈ K₀(n)` and `k′ ∈ K₀(n′)`,
 `ω_{a,b}((1, k), (1, k′))(v ⊗ (Ψ ∘ π)·vac)` is `a(det k′) b(det k)⁻¹` times `v ⊗ (Ψ′ ∘ π)·vac`,
@@ -247,10 +257,10 @@ theorem pairWeilRep_ofFinite_localDatum_of_mem_integralAdelicUnitaryGroup
   rw [W.pairWeilRep_ofFinite_localDatum a b h₄ h₇ hc h
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ hk)
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ hk'),
-    W.finitePart_adelicChar_eq_one (mul_mem
-      (pow_mem (finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits hk' A) _)
+    W.finitePart_adelicChar_eq_one_of_mem_integralUnits (mul_mem
+      (pow_mem (det_cutGL_indicatorOne_mem_integralUnits hk' A) _)
       (inv_mem (pow_mem
-        (finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits hk A) _))),
+        (det_cutGL_indicatorOne_mem_integralUnits hk A) _))),
     Units.val_one, map_one, mul_one]
 
 end Pair

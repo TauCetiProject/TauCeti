@@ -34,6 +34,7 @@ variable {A m n : Type*} [CommRing A] [Fintype m] [DecidableEq m] [Fintype n] [D
   {e : A}
 
 /-- The cut of `g ⊗ h` along an idempotent is the Kronecker product of the cuts. -/
+@[simp]
 theorem cutGL_kroneckerHom (he : IsIdempotentElem e) (p : GL m A × GL n A) :
     he.cutGL (kroneckerHom p) = kroneckerHom (he.cutGL p.1, he.cutGL p.2) := by
   ext ⟨i, j⟩ ⟨i', j'⟩
@@ -45,6 +46,7 @@ theorem cutGL_kroneckerHom (he : IsIdempotentElem e) (p : GL m A × GL n A) :
 
 /-- The cut of the inverse transpose of `g` along an idempotent is the inverse transpose of the
 cut. -/
+@[simp]
 theorem cutGL_inverseTranspose (he : IsIdempotentElem e) (g : GL n A) :
     he.cutGL (inverseTranspose g) = inverseTranspose (he.cutGL g) := by
   ext : 1

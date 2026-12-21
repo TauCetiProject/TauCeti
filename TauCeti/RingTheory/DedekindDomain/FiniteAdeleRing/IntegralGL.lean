@@ -44,6 +44,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   (`IsDedekindDomain.FiniteAdeleRing.integralGL_def`).
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_integralGL_iff`: its range is the set of matrices
   whose entries and inverse entries are integral.
+* `IsIdempotentElem.cutGL_mem_range_integralGL`: cutting along an idempotent finite adele
+  preserves `GL_n(Ô)`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
@@ -159,6 +161,22 @@ theorem mem_range_integralGL_iff {g : GL ι 𝔸ᶠ[R, K]} :
       (∀ i j, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K) ∧
         ∀ i j, (↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.mem_range_map_val_iff (integralAdeles R K) g
+
+/-- Cutting a matrix of `GL_n(Ô)` along an idempotent finite adele `e` stays in `GL_n(Ô)`: the
+entries of `e • g + (1 - e) • 1` are integral, as `e` is. -/
+theorem _root_.IsIdempotentElem.cutGL_mem_range_integralGL {e : 𝔸ᶠ[R, K]}
+    (he : IsIdempotentElem e) {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range) :
+    he.cutGL g ∈ (integralGL K ι).range := by
+  have heO := mem_integralAdeles_of_isIdempotentElem he
+  have hcut {g : GL ι 𝔸ᶠ[R, K]} (hg : ∀ i j, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K)
+      (i j : ι) : (he.cutGL g : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K := by
+    rw [IsIdempotentElem.val_cutGL, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
+      smul_eq_mul, smul_eq_mul, Matrix.one_apply]
+    refine add_mem (mul_mem heO (hg i j)) (mul_mem (sub_mem (one_mem _) heO) ?_)
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  obtain ⟨h₁, h₂⟩ := mem_range_integralGL_iff.1 hg
+  exact mem_range_integralGL_iff.2 ⟨hcut h₁, by simpa only [← map_inv] using hcut h₂⟩
 
 /-- **Integral matrices preserve integral vectors.** For `g ∈ GL_n(Ô)`, the vector `g v` is
 integral exactly when `v` is: the entries of `g` and of `g⁻¹` are integral. -/
