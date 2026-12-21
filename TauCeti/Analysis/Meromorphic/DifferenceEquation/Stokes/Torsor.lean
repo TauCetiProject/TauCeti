@@ -794,6 +794,16 @@ theorem birkhoffGuentherStokesClass_def (u : meromorphicGerms.BirkhoffGuentherPa
       CategoryTheory.Sheaf.NonabelianH1.mk (birkhoffGuentherStokesTorsor hq hC u) := (rfl)
 
 include hq hC in
+/-- The Birkhoff–Guenther Stokes class is the Stokes class of the evaluated normal form. -/
+theorem birkhoffGuentherStokesClass_eq_stokesClass
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+    birkhoffGuentherStokesClass hq hC u =
+      stokesClass hq hC (differentiableOn_birkhoffGuentherEval μ C.val u)
+        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
+        (fun z _ _ _ h ↦
+          birkhoffGuentherEval_apply_eq_scaleRowsBySlopeEval_apply_of_eq μ C.val u z h) := (rfl)
+
+include hq hC in
 /-- The split system (zero Birkhoff–Guenther parameters) maps to the trivial Stokes class. -/
 @[simp] theorem birkhoffGuentherStokesClass_zero : birkhoffGuentherStokesClass hq hC 0 = 1 := by
   have hdiag := blockDiagonalPart_eq_of_mem_leviSubgroup μ hC
