@@ -50,6 +50,7 @@ variable {B G F : Type*}
 /-- **Multiplication by `i` is parallel.** For a connection form `A` and a complex representation
 `F`, fibrewise multiplication by `i` on `P ×_G F` has vanishing covariant derivative for the
 connection that the covariant derivative induced by `A` defines on the endomorphism bundle. -/
+@[simp]
 theorem hom_smulIEquiv_eq_zero [ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB]
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
     (covariantDerivative (F := F) A).hom (covariantDerivative A)

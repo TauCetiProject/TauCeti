@@ -358,12 +358,9 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
     (cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u hJux _)
   have hmodel := sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq hQ hkl h₀ h₂ he hρ hW hu₀
     (by rw [κ.norm_map, hux]) hJu₀ hθJ hΘ hdΘ hψ hψu₀
-  -- Read the Dirac operator in the frame `τ⁻¹ e` of the tangent space.
   apply κ'.injective
-  rw [CovariantDerivative.diracOperator_eq_sum _ c' u x (e.map τ.symm), map_sum, map_zero,
-    ← hmodel]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [OrthonormalBasis.map_apply, hκc, LinearIsometryEquiv.apply_symm_apply]
+  rw [CovariantDerivative.map_diracOperator_eq_sum _ c' τ κ κ' (fun v s ↦ ρ (ι Q v) s) hκc u e,
+    map_zero, ← hmodel]
 
 /-! ### The projected Dirac equation on a manifold -/
 
@@ -455,7 +452,7 @@ theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
   -- The Dirac operator of any connection, read in the model frame `e`.
   have hDe (cov'' : _root_.CovariantDerivative I F V) (σ : Π y : M, V y) :
       κ (cov''.diracOperator c σ x) = ∑ k, ρ (ι Q (e k)) (κ (cov'' σ x (τ.symm (e k)))) :=
-    CovariantDerivative.map_diracOperator_eq_sum _ c τ κ (fun v s ↦ ρ (ι Q v) s) hκc σ e
+    CovariantDerivative.map_diracOperator_eq_sum _ c τ κ κ (fun v s ↦ ρ (ι Q v) s) hκc σ e
   -- The Dirac equation, read in the model frame `e`.
   set α : ℂ := ⟨f x, g x⟩
   have hκα (s : V x) : κ (f x • s + g x • J x s) = α • κ s := hκz α s

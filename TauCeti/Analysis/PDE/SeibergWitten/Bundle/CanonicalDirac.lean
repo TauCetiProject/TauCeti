@@ -55,8 +55,9 @@ the `Spinᶜ` connections, which makes multiplication by `i` parallel
 (`TauCeti.AssociatedBundle.hom_smulIEquiv_eq_zero`); the canonical line written with
 vectors, `c(J v) u₀ = i c(v) u₀`
 (`TauCeti.OrthonormalFrameBundle.cliffordMul_apply_apply_canonicalSpinor`); and, in the frame
-`[p, 1]`, Clifford multiplication by the vector frame (`TauCeti.SpinCStructure.cliffordMul_mk`),
-which carries `J` to the model complex structure
+`[p, 1]`, with half-spinors read as model vectors (`TauCeti.SpinCStructure.frameSpinor`), Clifford
+multiplication by the vector frame (`TauCeti.SpinCStructure.frameSpinor_cliffordMul`), which
+carries `J` to the model complex structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
 model spinor `u` of `u₀` (`TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`).
 
@@ -97,59 +98,6 @@ local instance instInnerProductSpaceRealHalfSpinModelCanonicalDirac {V : Type*}
     {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ} :
     InnerProductSpace ℝ (o.HalfSpinModel hQ b ρ hρ ε) :=
   InnerProductSpace.complexToReal
-
-/-! ### Half-spinors read in a frame -/
-
-namespace TauCeti.SpinCStructure
-
-open Orientation.HalfSpinModel
-
-variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
-  [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
-  {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
-  {b : OrthonormalBasis (Fin 4) ℝ V}
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
-  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
-  (s : SpinCStructure F E 4) {x : X}
-
-variable (o hQ b ρ hρ ε) in
-/-- A half-spinor at `x` read in the frame `p` of the principal bundle, as a vector of the model
-Clifford module `W`: the real isometry `[p, ψ] ↦ ψ` into the `ε`-eigenspace of the chirality. -/
-private def frameSpinor (p : s.P x) : s.halfSpinorBundle o hQ b ρ hρ ε x →ₗᵢ[ℝ] W where
-  toLinearMap := ((Module.End.eigenspace (ρ (chirality Q o)) ε).subtype ∘ₗ
-    (toEigenspace (o := o) (hQ := hQ) (b := b) (hρ := hρ) (ε := ε)).toLinearEquiv.toLinearMap ∘ₗ
-      (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).symm.toLinearEquiv.toLinearMap)
-    |>.restrictScalars ℝ
-  norm_map' ψ := by
-    simp only [LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply,
-      Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
-      Submodule.norm_coe, LinearIsometryEquiv.norm_map]
-
-/-- In its own frame, `[p, ψ]` is read as the model half-spinor `ψ`. -/
-private theorem frameSpinor_mk (p : s.P x) (ψ : o.HalfSpinModel hQ b ρ hρ ε) :
-    frameSpinor o hQ b ρ hρ ε s p (AssociatedBundle.mk SpinC p ψ) = (toEigenspace ψ : W) := by
-  rw [← AssociatedBundle.mkLinearIsometryEquiv_apply (𝕜 := ℂ)]
-  simp [frameSpinor]
-
-/-- Reading a half-spinor in a frame is complex linear. -/
-private theorem frameSpinor_smul (p : s.P x) (z : ℂ) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    frameSpinor o hQ b ρ hρ ε s p (z • ψ) = z • frameSpinor o hQ b ρ hρ ε s p ψ := by
-  simp [frameSpinor]
-
-/-- In the frame `p`, Clifford multiplication by `v` is model Clifford multiplication by the vector
-frame `κ_p v`. -/
-private theorem frameSpinor_cliffordMul {ε' : ℂ} (hε : ε' = -ε) (p : s.P x) (v : E x)
-    (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    frameSpinor o hQ b ρ hρ ε' s p (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
-      ρ (ι Q (s.vectorFrame b p v)) (frameSpinor o hQ b ρ hρ ε s p ψ) := by
-  obtain ⟨φ, rfl⟩ := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).surjective ψ
-  rw [AssociatedBundle.mkLinearIsometryEquiv_apply, cliffordMul_mk, frameSpinor_mk, frameSpinor_mk,
-    coe_toEigenspace_cliffordMul]
-
-end TauCeti.SpinCStructure
 
 namespace TauCeti.OrthonormalFrameBundle
 
@@ -242,49 +190,48 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P) (F := o.HalfSpinModel hQ b ρ hρ 1)
   have := AssociatedBundle.contMDiffVectorBundle (n := 1) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
     (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P) (F := o.HalfSpinModel hQ b ρ hρ (-1))
-  -- Read the data at `x` in the frame `[p, 1]` of a unitary frame `p`, with the model frame `e`
-  -- carried to `V`, and apply the identity for the Clifford multiplication `W⁺ → W⁻`.
+  -- Read the data at `x` in the frame `[p, 1]` of a unitary frame `p`; apply the `W⁺ → W⁻` case.
   obtain ⟨p⟩ : Nonempty ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) := ⟨Classical.arbitrary _⟩
   set p' := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p
-  refine diracOperator_unitSectionConnection_self_eq_zero (U := V) (e := e.map b.repr.symm)
+  exact diracOperator_unitSectionConnection_self_eq_zero (U := V) (e := e.map b.repr.symm)
     (J₀ := JV) (F' := o.HalfSpinModel hQ b ρ hρ (-1))
     (cov' := AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ (-1))
       ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
         (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A'))
-    (J' := fun y ↦ (Complex.smulIEquiv _).toContinuousLinearMap) hQ ?_ ?_ ?_ he hρ hW ?_ hcov htor
-    ?_ ?_ ?_ ?_ hJT ?_ hφ hφJ hdφ ?_ ?_ ?_
-    ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
-    (SpinCStructure.frameSpinor o hQ b ρ hρ 1 _ p')
-    (SpinCStructure.frameSpinor o hQ b ρ hρ (-1) _ p') ?_ ?_ ?_ ?_ ?_
-  · rw [Fact.out (p := finrank ℝ V = 4)]
-  · rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀]
-  · rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂]
-  · exact AssociatedBundle.isMetricCompatible_covariantDerivative hA
-  · intro Y ψ hY hψ w
-    simpa only [SpinCStructure.cliffordMulL_apply_apply] using
-      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).covariantDerivative_cliffordMul_connectionForm
-        hs A' cov hcov hA' rfl hY hψ w
-  · exact fun hY hψ ↦ (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).contMDiff_cliffordMulL
+    (J' := fun y ↦ (Complex.smulIEquiv _).toContinuousLinearMap) (hQ := hQ)
+    (hkl := by rw [Fact.out (p := finrank ℝ V = 4)])
+    (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
+    (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂])
+    (he := he) (hρ := hρ) (hW := hW) (htor := htor)
+    (hcov := AssociatedBundle.isMetricCompatible_covariantDerivative hA) (hcovT := hcov)
+    (hcomp := fun Y ψ hY hψ w ↦ by
+      simpa only [SpinCStructure.cliffordMulL_apply_apply] using
+        (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+          ).covariantDerivative_cliffordMul_connectionForm hs A' cov hcov hA' rfl hY hψ w)
+    (hcd := fun hY hψ ↦ (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).contMDiff_cliffordMulL
       (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (ε := 1) hs rfl x).mdifferentiableAt
-        (by simp)).clm_bundle_apply₂ hY hψ
-  · exact (contMDiff_smulIEquiv_bundle (n := 1) x).mdifferentiableAt one_ne_zero
-  · exact AssociatedBundle.hom_smulIEquiv_eq_zero _ x
-  · exact fun y ↦ by ext v; simp [hJ₂]
-  · exact (contMDiff_canonicalSpinor (n := 1) hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
-      x).mdifferentiableAt one_ne_zero
-  · exact .of_forall fun y ↦ (norm_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ y).trans hu₁
-  · refine .of_forall fun y v ↦ ?_
-    simpa [SpinCStructure.cliffordMulL_apply_apply] using
-      cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu v
-  · intro v ψ
-    rw [SpinCStructure.cliffordMulL_apply_apply]
-    exact SpinCStructure.frameSpinor_cliffordMul _ rfl p' v ψ
-  · exact fun ψ ↦ by simp [SpinCStructure.frameSpinor_smul]
-  · exact fun ψ ↦ by simp [SpinCStructure.frameSpinor_smul]
-  · exact vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p
-  · rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
-      SpinCStructure.frameSpinor_mk, positiveHalfSpinors_eq_eigenspace]
-    exact (toEigenspace u).property
+        (by simp)).clm_bundle_apply₂ hY hψ)
+    (hJs := (contMDiff_smulIEquiv_bundle (n := 1) x).mdifferentiableAt one_ne_zero)
+    (hJpar := AssociatedBundle.hom_smulIEquiv_eq_zero _ x) (hJT := hJT)
+    (hJT₂ := fun y ↦ by ext v; simp [hJ₂]) (hφ := hφ) (hφJ := hφJ) (hdφ := hdφ)
+    (hu := (contMDiff_canonicalSpinor (n := 1) hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
+      x).mdifferentiableAt one_ne_zero)
+    (hu₁ := .of_forall fun y ↦ (norm_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ y).trans hu₁)
+    (hcan := .of_forall fun y v ↦ by
+      simpa [SpinCStructure.cliffordMulL_apply_apply] using
+        cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu v)
+    (τ := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
+    (κ := SpinCStructure.frameSpinor o hQ b ρ hρ 1 _ p')
+    (κ' := SpinCStructure.frameSpinor o hQ b ρ hρ (-1) _ p')
+    (hκc := fun v ψ ↦ by
+      rw [SpinCStructure.cliffordMulL_apply_apply]
+      exact SpinCStructure.frameSpinor_cliffordMul _ rfl p' v ψ)
+    (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
+    (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
+    (hu₀ := by
+      rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
+        SpinCStructure.frameSpinor_mk, positiveHalfSpinors_eq_eigenspace]
+      exact (toEigenspace u).property)
 
 include hJV hu in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`.** Under the hypotheses of
@@ -370,7 +317,12 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_z
       (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) v,
     inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_canonicalSpinor, hu₁,
     Complex.add_im, ← hθv]
-  simp
+  simp only [SetLike.val_smul, Pi.smul_apply, neg_smul, neg_apply, smul_apply, smul_eq_mul,
+    Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.coe_algebraMap,
+    Complex.ofReal_one, one_pow, mul_one, Complex.mul_im, Complex.div_ofNat_re, Complex.neg_re,
+    Complex.mul_re, Complex.re_ofNat, Complex.ofReal_re, Complex.im_ofNat, Complex.ofReal_im,
+    mul_zero, sub_zero, Complex.I_im, Complex.div_ofNat_im, Complex.neg_im, zero_mul, add_zero,
+    neg_zero, zero_div, Complex.I_re, zero_apply]
   ring
 
 end TauCeti.OrthonormalFrameBundle
