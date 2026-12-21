@@ -187,12 +187,17 @@ noncomputable def standardBlockTensorReducedIso {π : k⸨X⸩} (hπ : π ≠ 0)
     rw [Int.cast_add, add_div,
       Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_left _ _) (NeZero.ne _),
       Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_right _ _) (NeZero.ne _)]
-  -- `a.den * b.den / (a + b).den = gcd * (lcm / (a + b).den)`, and `D(t, lcm)` is
-  -- `lcm / (a + b).den` copies of `D_(a + b)`.
+  -- `a.den * b.den / (a + b).den = gcd * (lcm / (a + b).den)`; regroup the summands into `gcd`
+  -- groups of `lcm / (a + b).den`, and each group is `D(t, lcm)`.
   eqToIso (by
       rw [← Nat.gcd_mul_lcm a.den b.den, Nat.mul_div_assoc _ (Rat.add_den_dvd_lcm a b)]) ≪≫
-    (piFinPiFinIso _ _ _).symm ≪≫ (biproductIsoPi _).symm ≪≫
-    Limits.biproduct.mapIso (fun _ => eqToIso (by rw [hslope]) ≪≫
+    (biproductIsoPi _).symm ≪≫
+    Limits.biproduct.whiskerEquiv (finProdFinEquiv.symm.trans (Equiv.sigmaEquivProd _ _).symm)
+      (fun _ => Iso.refl _) ≪≫
+    (Limits.biproductBiproductIso (fun _ : Fin (a.den.gcd b.den) =>
+      Fin (a.den.lcm b.den / (a + b).den))
+      (fun _ _ => standardBlock σ hπ (a + b).num (a + b).den)).symm ≪≫
+    Limits.biproduct.mapIso (fun _ => biproductIsoPi _ ≪≫ eqToIso (by rw [hslope]) ≪≫
       standardBlockReducedPiIso hσ hf hπ hσπ _ _) ≪≫
     biproductIsoPi _ ≪≫ standardBlockTensorIso hπ hσπ a.num b.num a.den b.den
 

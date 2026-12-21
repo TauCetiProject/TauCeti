@@ -38,8 +38,6 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 * `TauCeti.FiniteIsocrystal.isoMk`: an isomorphism from an intertwining linear equivalence.
 * `TauCeti.FiniteIsocrystal.pi`: the isocrystal on a finite product, with coordinatewise
   Frobenius, and `TauCeti.FiniteIsocrystal.isBilimitBicone`, which shows that it is a biproduct.
-* `TauCeti.FiniteIsocrystal.piFinPiFinIso`: `a` copies of `b` copies of an isocrystal are `a * b`
-  copies of it.
 * `TauCeti.FiniteIsocrystal.biproductIsoPi`: the chosen biproduct of a finite family is isomorphic
   to `TauCeti.FiniteIsocrystal.pi`.
 * `TauCeti.FiniteIsocrystal.endRingHom`: the embedding of the endomorphism `E`-algebra into the
@@ -430,25 +428,6 @@ def isBilimitBicone [Fintype ι] [DecidableEq ι] : (bicone D).IsBilimit :=
   isBilimitOfTotal _ (sum_piπ_comp_piι D)
 
 end Pi
-
-section PiFin
-
-variable (D : FiniteIsocrystal.{u} σ) (a b : ℕ)
-
-/-- `a` copies of `b` copies of `D` are `a * b` copies of `D`: the summand `(i, j)` goes to the
-summand `finProdFinEquiv (i, j) = b i + j`. -/
-def piFinPiFinIso : pi (fun _ : Fin a => pi (fun _ : Fin b => D)) ≅ pi (fun _ : Fin (a * b) => D) :=
-  isoMk ((LinearEquiv.curry L D (Fin a) (Fin b)).symm.trans
-    (LinearEquiv.funCongrLeft L D finProdFinEquiv.symm)) fun _ => by
-    ext
-    simp [LinearEquiv.funCongrLeft_apply]
-
-@[simp]
-theorem piFinPiFinIso_hom_hom_apply (x : pi (fun _ : Fin a => pi (fun _ : Fin b => D)))
-    (i : Fin a) (j : Fin b) : (piFinPiFinIso D a b).hom.hom x (finProdFinEquiv (i, j)) = x i j := by
-  simp [piFinPiFinIso, LinearEquiv.funCongrLeft_apply]
-
-end PiFin
 
 instance : HasFiniteBiproducts (FiniteIsocrystal.{u} σ) :=
   ⟨fun _ => ⟨fun D => .mk ⟨bicone.{0} D, isBilimitBicone.{0} D⟩⟩⟩

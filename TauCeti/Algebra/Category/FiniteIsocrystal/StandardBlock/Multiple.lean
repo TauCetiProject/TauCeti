@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
