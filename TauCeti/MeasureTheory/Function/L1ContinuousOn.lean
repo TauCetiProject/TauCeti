@@ -9,21 +9,15 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
-# Continuity in time with values in `L¹`
+# Continuity in time via lower integrals
 
-A function `u : ℝ → α → E` of time and space is continuous in time with values in `L¹` on a set
-`s` of times, `TauCeti.IsL1ContinuousOn u s`, when `∫⁻ x, ‖u t x - u t₀ x‖ₑ → 0` as `t → t₀`
-within `s`, for every `t₀ ∈ s`. The distance is an extended integral, so the slices `u t` need not
-be integrable themselves, only close to each other.
+`TauCeti.IsL1ContinuousOn u s μ` asks that the lower integral of the norm of the difference
+between time slices tend to zero as the times approach one another within `s` at each fixed
+time in `s`. For integrable differences this measures their `L¹` norms. The predicate itself
+requires neither measurability nor integrability.
 
-## Main definitions
-
-* `TauCeti.IsL1ContinuousOn u s`: `u` is continuous in time with values in `L¹` on `s`.
-
-## Main results
-
-* `TauCeti.isL1ContinuousOn_of_lintegral_enorm_sub_le`: an `L¹` modulus of continuity in time
-  gives continuity with values in `L¹`.
+`TauCeti.isL1ContinuousOn_of_lintegral_enorm_sub_le` proves this convergence from a modulus
+bounding the lower integrals.
 
 ## References
 
@@ -38,36 +32,35 @@ namespace TauCeti
 open MeasureTheory Filter Set
 open scoped ENNReal Topology
 
-variable {α E : Type*} [MeasureSpace α] [SeminormedAddGroup E] {u : ℝ → α → E} {s s' : Set ℝ}
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+  [SeminormedAddGroup E] {u : ℝ → α → E} {s s' : Set ℝ}
 
-/-- A function `u` of time and space is continuous in time with values in `L¹` on the set `s` of
-times: for every `t₀ ∈ s`, `∫⁻ x, ‖u t x - u t₀ x‖ₑ → 0` as `t → t₀` within `s`. The slices need
-not be integrable, only their differences small. -/
-def IsL1ContinuousOn (u : ℝ → α → E) (s : Set ℝ) : Prop :=
-  ∀ t₀ ∈ s, Tendsto (fun t => ∫⁻ x, ‖u t x - u t₀ x‖ₑ) (𝓝[s] t₀) (𝓝 0)
+/-- For each `t₀ ∈ s`, the lower integral `∫⁻ x, ‖u t x - u t₀ x‖ₑ ∂μ` tends to zero as
+`t → t₀` within `s`. -/
+def IsL1ContinuousOn (u : ℝ → α → E) (s : Set ℝ) (μ : Measure α := by volume_tac) : Prop :=
+  ∀ t₀ ∈ s, Tendsto (fun t => ∫⁻ x, ‖u t x - u t₀ x‖ₑ ∂μ) (𝓝[s] t₀) (𝓝 0)
 
 /-- The defining property of `TauCeti.IsL1ContinuousOn`. -/
-theorem isL1ContinuousOn_iff : IsL1ContinuousOn u s ↔
-    ∀ t₀ ∈ s, Tendsto (fun t => ∫⁻ x, ‖u t x - u t₀ x‖ₑ) (𝓝[s] t₀) (𝓝 0) :=
+theorem isL1ContinuousOn_iff : IsL1ContinuousOn u s μ ↔
+    ∀ t₀ ∈ s, Tendsto (fun t => ∫⁻ x, ‖u t x - u t₀ x‖ₑ ∂μ) (𝓝[s] t₀) (𝓝 0) :=
   Iff.rfl
 
-/-- Every function is continuous in time with values in `L¹` on the empty set. -/
+/-- The lower-integral condition is vacuous on the empty set. -/
 @[simp]
-theorem isL1ContinuousOn_empty : IsL1ContinuousOn u ∅ :=
+theorem isL1ContinuousOn_empty : IsL1ContinuousOn u ∅ μ :=
   fun _ h => h.elim
 
-/-- Continuity in time with values in `L¹` passes to subsets of times. -/
-theorem IsL1ContinuousOn.mono (h : IsL1ContinuousOn u s) (hs : s' ⊆ s) :
-    IsL1ContinuousOn u s' :=
+/-- The lower-integral condition passes to subsets of times. -/
+theorem IsL1ContinuousOn.mono (h : IsL1ContinuousOn u s μ) (hs : s' ⊆ s) :
+    IsL1ContinuousOn u s' μ :=
   fun t₀ ht₀ => (h t₀ (hs ht₀)).mono_left (nhdsWithin_mono t₀ hs)
 
-/-- **An `L¹` modulus of continuity gives continuity in time with values in `L¹`.** If
-`∫⁻ x, ‖u t x - u t₀ x‖ₑ ≤ ω |t - t₀|` for all `t₀, t ∈ s`, where `ω h → 0` as `h → 0⁺`, then
-`u` is continuous in time with values in `L¹` on `s`. -/
+/-- A modulus bounding the lower integrals of time differences gives `IsL1ContinuousOn`
+when `ω 0 = 0` and `ω h → 0` as `h → 0⁺`. -/
 theorem isL1ContinuousOn_of_lintegral_enorm_sub_le {ω : ℝ → ℝ≥0∞}
     (hω : Tendsto ω (𝓝[≥] 0) (𝓝 0))
-    (h : ∀ t₀ ∈ s, ∀ t ∈ s, ∫⁻ x, ‖u t x - u t₀ x‖ₑ ≤ ω |t - t₀|) :
-    IsL1ContinuousOn u s := fun t₀ ht₀ => by
+    (h : ∀ t₀ ∈ s, ∀ t ∈ s, ∫⁻ x, ‖u t x - u t₀ x‖ₑ ∂μ ≤ ω |t - t₀|) :
+    IsL1ContinuousOn u s μ := fun t₀ ht₀ => by
   have hdist : Tendsto (fun t => |t - t₀|) (𝓝[s] t₀) (𝓝[≥] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun t => abs_nonneg (t - t₀)⟩
     simpa using ((continuous_sub_right t₀).abs.tendsto t₀).mono_left nhdsWithin_le_nhds

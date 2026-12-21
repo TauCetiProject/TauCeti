@@ -18,19 +18,20 @@ of bounded variation, as used for the convergence of numerical schemes for conse
 `w k t` be functions on a finite-dimensional real inner product space `E` with an additive Haar
 measure `μ`, for `k : ℕ` and times `t ∈ [0, T]`, such that
 
-* the slices `w k t` are a.e. strongly measurable and bounded in `L¹(K)` for every compact `K`,
-  uniformly in `k` and `t`;
-* their variations `|D (w k t)|(E)` are at most a finite `V`;
+* the slices `w k t` are a.e. strongly measurable;
+* every compact set has an open neighbourhood on which the `L¹` norms and variations
+  of the slices are bounded uniformly in `k` and `t`;
 * they are equicontinuous in time in `L¹` up to errors `ρ k → 0`:
-  `∫⁻ |w k t - w k s| ≤ ω |t - s| + ρ k`, where the modulus `ω` tends to `0` at `0`.
+  `∫⁻ |w k t - w k s| ≤ ω |t - s| + ρ k`, where `ω 0 = 0` and `ω h → 0` as `h → 0⁺`.
 
 Then a subsequence `w (φ j)` converges in `L¹(K)` uniformly in `t ∈ [0, T]`, for every compact
 `K`, to a limit `w'` whose slices are a.e. strongly measurable and satisfy
-`∫⁻ |w' t - w' s| ≤ ω |t - s|`. In particular `w'` is continuous in time with values in `L¹` on
-`[0, T]`. For `T < 0` the interval is empty and the statement is vacuous.
+`∫⁻ |w' t - w' s| ≤ ω |t - s|`. Thus the limit is continuous in `L¹_loc` on `[0, T]`, with a global
+`L¹` estimate on time differences.
+For `T < 0` the interval is empty and the statement is vacuous.
 
 The proof extracts, by the compactness theorem for functions of bounded variation
-(`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_top_le`) and a diagonal
+(`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le`) and a diagonal
 extraction (`TauCeti.extraction_forall_of_antitone`), a subsequence converging in `L¹_loc` at all
 the times `i (T / (m + 1))`, `i ≤ m + 1`. The equicontinuity in time makes it uniformly Cauchy in
 `L¹(K)` on `[0, T]`; at each time a further subsequence converges, hence the whole subsequence
@@ -59,7 +60,7 @@ open scoped ENNReal NNReal Topology
 section Compactness
 
 variable {E : Type*} [MeasurableSpace E] {μ : Measure E} {w : ℕ → ℝ → E → ℝ} {T : ℝ}
-  {V : ℝ≥0∞} {ω : ℝ → ℝ≥0∞} {ρ : ℕ → ℝ≥0∞}
+  {ω : ℝ → ℝ≥0∞} {ρ : ℕ → ℝ≥0∞}
 
 /-- The time estimate on a subset `K`. -/
 private theorem setLIntegral_edist_le_of_mem
@@ -194,26 +195,31 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ
 
 /-- At a fixed time of `[0, T]`, every subsequence has a further subsequence converging
 in `L¹_loc`. -/
-private theorem exists_subseq_tendsto_slice (hV : V ≠ ⊤)
+private theorem exists_subseq_tendsto_slice
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
-    (hbd : ∀ K, IsCompact K → ∃ M ≠ ⊤, ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in K, ‖w k t x‖ₑ ∂μ ≤ M)
-    (hTV : ∀ k, ∀ t ∈ Icc 0 T, totalVariationOn μ ⊤ (w k t) ≤ V) {t : ℝ} (ht : t ∈ Icc 0 T)
+    (hbd : ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E, K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0,
+      ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
+    {t : ℝ} (ht : t ∈ Icc 0 T)
     (ψ : ℕ → ℕ) :
     ∃ v : E → ℝ, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K, IsCompact K →
       Tendsto (fun n => ∫⁻ x in K, edist (w (ψ (ψ' n)) t x) (v x) ∂μ) atTop (𝓝 0) := by
   obtain ⟨v, hv, ψ', hψ', hlim⟩ :=
-    exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_top_le
-      (u := fun n => w (ψ n) t) hV (fun n => hmeas _ t ht)
-      (fun K hK => (hbd K hK).imp fun M hM => ⟨hM.1, fun n => hM.2 _ t ht⟩) fun n => hTV _ t ht
-  exact ⟨v, hv.aestronglyMeasurable, ψ', hψ', fun K hK => by
-    simpa only [eDist_eq_eNorm_sub] using hlim K hK⟩
+    exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le
+      (Ω := ⊤) (μ := μ) (u := fun n => w (ψ n) t)
+      (fun n => by simpa using hmeas (ψ n) t ht) fun K hK _ => by
+        obtain ⟨U, hU, M, hM⟩ := hbd K hK
+        exact ⟨U, hU, le_top, M, fun n => hM (ψ n) t ht⟩
+  have hv' : LocallyIntegrable v μ := by simpa [locallyIntegrableOn_univ] using hv
+  exact ⟨v, hv'.aestronglyMeasurable, ψ', hψ', fun K hK => by
+    simpa only [eDist_eq_eNorm_sub] using hlim K hK (by simp)⟩
 
 /-- **Diagonal extraction.** One subsequence converges in `L¹_loc` at each of countably many
 times `τ j ∈ [0, T]`. -/
-private theorem exists_strictMono_tendsto_slices (hV : V ≠ ⊤)
+private theorem exists_strictMono_tendsto_slices
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
-    (hbd : ∀ K, IsCompact K → ∃ M ≠ ⊤, ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in K, ‖w k t x‖ₑ ∂μ ≤ M)
-    (hTV : ∀ k, ∀ t ∈ Icc 0 T, totalVariationOn μ ⊤ (w k t) ≤ V) (τ : ℕ → ℝ) :
+    (hbd : ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E, K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0,
+      ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
+    (τ : ℕ → ℝ) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ j, τ j ∈ Icc 0 T → ∃ v : E → ℝ, AEStronglyMeasurable v μ ∧
       ∀ K, IsCompact K →
         Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) (τ j) x) (v x) ∂μ) atTop (𝓝 0) := by
@@ -223,7 +229,7 @@ private theorem exists_strictMono_tendsto_slices (hV : V ≠ ⊤)
     (fun j l l' hl h hj => (h hj).imp fun v hv => ⟨hv.1, fun K hK => (hv.2 K hK).mono_left hl⟩)
     fun j ψ _ => by
       by_cases hj : τ j ∈ Icc 0 T
-      · obtain ⟨v, hv, ψ', hψ', hlim⟩ := exists_subseq_tendsto_slice hV hmeas hbd hTV hj ψ
+      · obtain ⟨v, hv, ψ', hψ', hlim⟩ := exists_subseq_tendsto_slice hmeas hbd hj ψ
         exact ⟨ψ', hψ', fun _ => ⟨v, hv, fun K hK => tendsto_map'_iff.2 (hlim K hK)⟩⟩
       · exact ⟨id, strictMono_id, fun h => absurd h hj⟩
   exact ⟨φ, hφ, fun j hj => (hP j hj).imp fun v hv =>
@@ -231,38 +237,40 @@ private theorem exists_strictMono_tendsto_slices (hV : V ≠ ⊤)
 
 /-- A subsequence that is Cauchy in `L¹(K)` uniformly in time converges in `L¹_loc` at every time
 of `[0, T]`. -/
-private theorem exists_tendsto_slice (hV : V ≠ ⊤)
+private theorem exists_tendsto_slice
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
-    (hbd : ∀ K, IsCompact K → ∃ M ≠ ⊤, ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in K, ‖w k t x‖ₑ ∂μ ≤ M)
-    (hTV : ∀ k, ∀ t ∈ Icc 0 T, totalVariationOn μ ⊤ (w k t) ≤ V) {φ : ℕ → ℕ}
+    (hbd : ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E, K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0,
+      ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
+    {φ : ℕ → ℕ}
     (hc : ∀ K, IsCompact K → ∀ ε > 0, ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
       ∫⁻ x in K, edist (w (φ p.1) t x) (w (φ p.2) t x) ∂μ ≤ ε) {t : ℝ} (ht : t ∈ Icc 0 T) :
     ∃ v : E → ℝ, AEStronglyMeasurable v μ ∧ ∀ K, IsCompact K →
       Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) t x) (v x) ∂μ) atTop (𝓝 0) := by
-  obtain ⟨v, hv, ψ, hψ, hlim⟩ := exists_subseq_tendsto_slice hV hmeas hbd hTV ht φ
+  obtain ⟨v, hv, ψ, hψ, hlim⟩ := exists_subseq_tendsto_slice hmeas hbd ht φ
   refine ⟨v, hv, fun K hK => ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
   filter_upwards [(hc K hK ε hε).curry] with a ha
   exact setLIntegral_edist_le_of_tendsto (f := fun n => w (φ n) t) (fun n => hmeas _ t ht)
     hψ.tendsto_atTop (ha.mono fun b hb => hb t ht) (tendsto_map'_iff.2 (hlim K hK))
 
 /-- **Compactness in `C([0, T]; L¹_loc)`.** Let `w k t` be functions on `E`, for `k : ℕ` and
-`t ∈ [0, T]`, that are a.e. strongly measurable, bounded in `L¹(K)` for every compact `K` uniformly
-in `k` and `t`, of variation at most a finite `V` on `E`, and equicontinuous in time in `L¹` up to
-errors `ρ k → 0`: `∫⁻ |w k t - w k s| ≤ ω |t - s| + ρ k` with `ω h → 0` as `h → 0⁺`. Then a
+`t ∈ [0, T]`, that are a.e. strongly measurable. Suppose every compact set has an open
+neighbourhood on which their `L¹` norms and variations are uniformly bounded in `k` and `t`.
+Assume `∫⁻ |w k t - w k s| ≤ ω |t - s| + ρ k` with `ρ k → 0`, `ω 0 = 0` and
+`ω h → 0` as `h → 0⁺`. Then a
 subsequence `w (φ j)` converges in `L¹(K)`, uniformly in `t ∈ [0, T]`, for every compact `K`, to a
 limit `w'` with a.e. strongly measurable slices and `∫⁻ |w' t - w' s| ≤ ω |t - s|` on `[0, T]`.
 The slices `w' t` for `t ∉ [0, T]` are junk values. -/
-theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub (hV : V ≠ ⊤)
+theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
-    (hbd : ∀ K, IsCompact K → ∃ M ≠ ⊤, ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in K, ‖w k t x‖ₑ ∂μ ≤ M)
-    (hTV : ∀ k, ∀ t ∈ Icc 0 T, totalVariationOn μ ⊤ (w k t) ≤ V)
+    (hbd : ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E, K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0,
+      ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
     (htime : ∀ k, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∫⁻ x, ‖w k t x - w k s x‖ₑ ∂μ ≤ ω |t - s| + ρ k)
     (hω : Tendsto ω (𝓝[≥] 0) (𝓝 0)) (hρ : Tendsto ρ atTop (𝓝 0)) :
     ∃ (φ : ℕ → ℕ) (w' : ℝ → E → ℝ), StrictMono φ ∧ (∀ t, AEStronglyMeasurable (w' t) μ) ∧
       (∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∫⁻ x, ‖w' t x - w' s x‖ₑ ∂μ ≤ ω |t - s|) ∧
       ∀ K, IsCompact K → Tendsto (fun j => ⨆ t ∈ Icc 0 T,
         ∫⁻ x in K, ‖w (φ j) t x - w' t x‖ₑ ∂μ) atTop (𝓝 0) := by
-  obtain ⟨φ, hφm, hgrid⟩ := exists_strictMono_tendsto_slices hV hmeas hbd hTV
+  obtain ⟨φ, hφm, hgrid⟩ := exists_strictMono_tendsto_slices hmeas hbd
     fun j => (j.unpair.2 : ℕ) * (T / ((j.unpair.1 : ℕ) + 1))
   have hc : ∀ K, IsCompact K → ∀ ε > 0, ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
       ∫⁻ x in K, edist (w (φ p.1) t x) (w (φ p.2) t x) ∂μ ≤ ε := fun K hK ε hε =>
@@ -271,7 +279,7 @@ theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub (hV : V ≠ ⊤)
   have hlim (t : ℝ) : ∃ v : E → ℝ, AEStronglyMeasurable v μ ∧ (t ∈ Icc 0 T → ∀ K, IsCompact K →
       Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) t x) (v x) ∂μ) atTop (𝓝 0)) := by
     by_cases ht : t ∈ Icc 0 T
-    · obtain ⟨v, hv, h⟩ := exists_tendsto_slice hV hmeas hbd hTV hc ht
+    · obtain ⟨v, hv, h⟩ := exists_tendsto_slice hmeas hbd hc ht
       exact ⟨v, hv, fun _ => h⟩
     · exact ⟨0, aestronglyMeasurable_const, fun h => absurd h ht⟩
   choose w' hw'm hw' using hlim

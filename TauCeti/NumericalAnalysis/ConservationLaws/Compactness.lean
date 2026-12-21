@@ -14,7 +14,8 @@ public import TauCeti.MeasureTheory.Function.L1ContinuousOn
 Approximate solutions `w k : ℝ → ℝ → ℝ` of a scalar conservation law, functions of time and space,
 that are bounded by a constant, of uniformly bounded variation in space, and Lipschitz in time in
 `L¹` up to errors `ρ k → 0`, have a subsequence that converges in `L¹(K)` uniformly in
-`t ∈ [0, T]`, for every compact `K`, to a limit continuous in time with values in `L¹`
+`t ∈ [0, T]`, for every compact `K`, to a limit continuous in `L¹_loc` whose time
+differences satisfy a global `L¹` continuity estimate
 (`TauCeti.IsL1ContinuousOn`). This is the case of the line of the general compactness theorem
 `TauCeti.exists_subseq_tendsto_iSup_setLIntegral_enorm_sub`.
 
@@ -33,15 +34,16 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Filter Set
-open scoped ENNReal Topology
+open MeasureTheory Filter Set Metric
+open scoped ENNReal NNReal Topology
 
 /-- **Compactness in `C([0, T]; L¹_loc)` on the line.** A sequence of space-time functions
 `w k : ℝ → ℝ → ℝ` with a.e. strongly measurable slices, bounded by `C`, with
 `|D (w k t)|(ℝ) ≤ V` for `t ∈ [0, T]`, and equicontinuous in time in `L¹` up to errors `ρ k → 0`,
 `∫⁻ |w k t - w k s| ≤ L |t - s| + ρ k` on `[0, T]`, has a subsequence converging in `L¹(K)`
 uniformly in `t ∈ [0, T]`, for every compact `K`, to a limit `w'` with a.e. strongly measurable
-slices that is continuous in time with values in `L¹` on `[0, T]`. -/
+slices, continuous in `L¹_loc` on `[0, T]` with a global `L¹` continuity estimate on
+time differences. -/
 theorem exists_subseq_tendsto_iSup_lintegral {w : ℕ → ℝ → ℝ → ℝ} {T C V L : ℝ} {ρ : ℕ → ℝ}
     (hmeas : ∀ k t, AEStronglyMeasurable (w k t) volume) (hbd : ∀ k t x, |w k t x| ≤ C)
     (hTV : ∀ k, ∀ t ∈ Icc 0 T, totalVariationOn volume ⊤ (w k t) ≤ ENNReal.ofReal V)
@@ -55,17 +57,24 @@ theorem exists_subseq_tendsto_iSup_lintegral {w : ℕ → ℝ → ℝ → ℝ} {
   have hω : Tendsto (fun h : ℝ => ENNReal.ofReal (L * h)) (𝓝[≥] 0) (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul L).mono_left
       nhdsWithin_le_nhds)
-  have hbd' (K : Set ℝ) (hK : IsCompact K) : ∃ M ≠ ⊤, ∀ k, ∀ t ∈ Icc 0 T,
-      ∫⁻ x in K, ‖w k t x‖ₑ ≤ M := by
-    refine ⟨ENNReal.ofReal C * volume K, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-      hK.measure_lt_top.ne, fun k t _ => ?_⟩
-    calc ∫⁻ x in K, ‖w k t x‖ₑ ≤ ∫⁻ _ in K, ENNReal.ofReal C := lintegral_mono fun x => by
+  have hbd' (K : Set ℝ) (hK : IsCompact K) :
+      ∃ U : TopologicalSpace.Opens ℝ, K ⊆ (U : Set ℝ) ∧ ∃ M : ℝ≥0, ∀ k, ∀ t ∈ Icc 0 T,
+        ∫⁻ x in U, ‖w k t x‖ₑ ≤ M ∧ totalVariationOn volume U (w k t) ≤ M := by
+    obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
+    let M := ENNReal.ofReal C * volume (ball (0 : ℝ) r)
+    have hM : M ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+    refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, (max M (ENNReal.ofReal V)).toNNReal, fun k t ht => ?_⟩
+    rw [ENNReal.coe_toNNReal (max_ne_top hM ENNReal.ofReal_ne_top)]
+    refine ⟨?_, (totalVariationOn_mono le_top).trans ((hTV k t ht).trans (le_max_right _ _))⟩
+    calc ∫⁻ x in ball (0 : ℝ) r, ‖w k t x‖ₑ
+        ≤ ∫⁻ _ in ball (0 : ℝ) r, ENNReal.ofReal C := lintegral_mono fun x => by
           rw [Real.eNorm_eq_ofReal_abs]
           exact ENNReal.ofReal_le_ofReal (hbd k t x)
-      _ = ENNReal.ofReal C * volume K := setLIntegral_const K _
+      _ = M := setLIntegral_const _ _
+      _ ≤ _ := le_max_left _ _
   obtain ⟨φ, w', hφ, hw'm, hw'L, hw'⟩ := exists_subseq_tendsto_iSup_setLIntegral_enorm_sub
     (ω := fun h => ENNReal.ofReal (L * h)) (ρ := fun k => ENNReal.ofReal (ρ k))
-    ENNReal.ofReal_ne_top (fun k t _ => hmeas k t) hbd' hTV
+    (fun k t _ => hmeas k t) hbd'
     (fun k s hs t ht => (htime k s hs t ht).trans ENNReal.ofReal_add_le) hω
     (by simpa using ENNReal.tendsto_ofReal hρ)
   exact ⟨φ, w', hφ, hw'm, isL1ContinuousOn_of_lintegral_enorm_sub_le hω hw'L, hw'⟩
