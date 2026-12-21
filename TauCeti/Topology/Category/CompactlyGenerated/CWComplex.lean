@@ -198,16 +198,18 @@ theorem map_cellKelleyProdEquiv_symm_apply (x : Fin n → ℝ) :
 @[simp]
 theorem openCell_cellKelleyProdEquiv_symm :
     openCell n ((cellKelleyProdEquiv.{u} n).symm c) =
-      kelleyProd.{u} (openCell _ c.2.1) (openCell _ c.2.2) :=
-  image_ball_prodCellMap c
+      kelleyProd.{u} (openCell _ c.2.1) (openCell _ c.2.2) := by
+  rw [openCell, map_cellKelleyProdEquiv_symm_eq_prodCellMap]
+  exact image_ball_prodCellMap c
 
 /-- The closed product cell of the Kelley product is the product of the closed cells of its
 factors. -/
 @[simp]
 theorem closedCell_cellKelleyProdEquiv_symm :
     closedCell n ((cellKelleyProdEquiv.{u} n).symm c) =
-      kelleyProd.{u} (closedCell _ c.2.1) (closedCell _ c.2.2) :=
-  image_closedBall_prodCellMap c
+      kelleyProd.{u} (closedCell _ c.2.1) (closedCell _ c.2.2) := by
+  rw [closedCell, map_cellKelleyProdEquiv_symm_eq_prodCellMap]
+  exact image_closedBall_prodCellMap c
 
 /-- The cell frontier of a product cell of the Kelley product is the union of each factor's cell
 frontier times the other factor's closed cell. -/
