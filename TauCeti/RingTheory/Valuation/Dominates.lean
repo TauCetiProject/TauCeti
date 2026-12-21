@@ -140,7 +140,8 @@ theorem top_dominates_iff :
     (⊤ : ValuationSubring K).Dominates R ↔ RingHom.ker (algebraMap R K) = maximalIdeal R := by
   have hnu (x : K) : x ∈ (⊤ : ValuationSubring K).nonunits ↔ x = 0 := by
     simp [mem_nonunits_iff_or]
-  refine ⟨fun h ↦ Ideal.ext fun r ↦ ?_, fun h ↦ ⟨fun _ ↦ mem_top _, fun r ↦ ?_⟩⟩
+  refine ⟨fun h ↦ Ideal.ext fun r ↦ ?_,
+    fun h ↦ IsCenteredAt.dominates ⟨fun _ ↦ mem_top _, fun r ↦ ?_⟩⟩
   · rw [RingHom.mem_ker, ← hnu, h.isCenteredAt.algebraMap_mem_nonunits_iff]
   · rw [hnu, ← RingHom.mem_ker, h]
 
@@ -163,7 +164,7 @@ theorem IsCenteredAt.dominates_of_isLocalization {B : Type*} [CommRing B] [Algeb
     [CommRing S] [IsLocalRing S] [Algebra B S] [IsLocalization.AtPrime S P] [Algebra S K]
     [IsScalarTower B S K] : A.Dominates S :=
   (IsLocalization.AtPrime.map_eq_maximalIdeal P S ▸
-    h.isLocalization P.primeCompl disjoint_compl_left).dominates
+    h.map_of_isLocalization P.primeCompl disjoint_compl_left).dominates
 
 /-- **Domination by a composite descends to the quotient** (Novacoski–Spivakovsky, Lemma 2.3):
 if the composite `W ∘ U` of a valuation subring `W` of `K` with a valuation subring `U` of its
@@ -177,7 +178,7 @@ theorem Dominates.comap_dominates_quotient {W : ValuationSubring K}
   have : IsLocalHom (Ideal.Quotient.mk p) := .of_surjective _ Ideal.Quotient.mk_surjective
   have hmax (r : R) : Ideal.Quotient.mk p r ∈ maximalIdeal (R ⧸ p) ↔ r ∈ maximalIdeal R := by
     rw [← Ideal.mem_comap, maximalIdeal_comap]
-  refine ⟨Ideal.Quotient.mk_surjective.forall.mpr fun r ↦ ?_,
+  refine IsCenteredAt.dominates ⟨Ideal.Quotient.mk_surjective.forall.mpr fun r ↦ ?_,
     Ideal.Quotient.mk_surjective.forall.mpr fun r ↦ ?_⟩
   · rw [mem_comap, Ideal.algebraMap_quotient_residueField_mk,
       IsCenteredAt.residueFieldMap_algebraMap, ← coe_mem_comapResidue_iff]

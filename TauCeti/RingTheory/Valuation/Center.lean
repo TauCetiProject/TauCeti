@@ -45,8 +45,8 @@ centre of `c • A` is `τ(P)`.
 * `ValuationSubring.IsCenteredAt.le_of_le`,
   `ValuationSubring.IsCenteredAt.exists_isCenteredAt_of_le`: a coarsening `A ≤ A'` contains `B`
   as well, with a smaller centre.
-* `ValuationSubring.IsCenteredAt.isLocalization`: `A` is centred at the extension of `P` on a
-  localization of `B` at a submonoid disjoint from `P`.
+* `ValuationSubring.IsCenteredAt.map_of_isLocalization`: `A` is centred at the extension of `P`
+  on a localization of `B` at a submonoid disjoint from `P`.
 * `ValuationSubring.IsCenteredAt.residueFieldMap`: the embedding `κ(P) → κ(A)` of the residue field
   at the centre into the residue field of `A`.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
@@ -291,7 +291,7 @@ theorem exists_isCenteredAt_of_le (h : A.IsCenteredAt P) {A' : ValuationSubring 
 /-- **The centre on a localization**: if `A` is centred at `P` on `B` and `S` is the localization
 of `B` at a submonoid `M` disjoint from `P`, compatibly with the maps to `L`, then `A` contains
 `S` and is centred at the extension of `P` to `S`: a fraction `b / m` has the value of `b`. -/
-theorem isLocalization {S : Type*} [CommRing S] [Algebra B S] [Algebra S L]
+theorem map_of_isLocalization {S : Type*} [CommRing S] [Algebra B S] [Algebra S L]
     [IsScalarTower B S L] (M : Submonoid B) [IsLocalization M S] (h : A.IsCenteredAt P)
     (hM : Disjoint (M : Set B) P) : A.IsCenteredAt (P.map (algebraMap B S)) := by
   have hval (b : B) (m : M) : A.valuation (algebraMap S L (IsLocalization.mk' S b m)) =
