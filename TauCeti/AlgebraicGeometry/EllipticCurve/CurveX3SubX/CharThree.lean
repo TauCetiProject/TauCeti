@@ -38,9 +38,12 @@ elliptic curve in characteristic three (Silverman, Appendix A, Proposition 1.2).
   `y² = x³ - x` is isomorphic to `QuaternionGroup 3`. The generator `QuaternionGroup.xa 0`
   corresponds to `(ι, 0, 0, 0)`, the automorphism `(x, y) ↦ (-x, -ιy)`, and
   `QuaternionGroup.a 1` to `(-1, 1, 0, 0)`, the automorphism `(x, y) ↦ (x + 1, -y)`.
-* `TauCeti.CurveX3SubX.card_autGroup_curve_of_sq_eq_neg_one` and
-  `TauCeti.CurveX3SubX.card_autGroup_curve_galoisField`: there are then twelve automorphisms, in
-  particular over `𝔽₉`.
+* `TauCeti.CurveX3SubX.card_autGroup_curve_of_char_three` and
+  `TauCeti.CurveX3SubX.card_autGroup_curve_galoisField_three_two`: there are then twelve
+  automorphisms, in particular over `𝔽₉`.
+* `TauCeti.CurveX3SubX.isElliptic_curve_of_char_three` and
+  `TauCeti.CurveX3SubX.j_curve_of_char_three`: in characteristic three the curve is elliptic with
+  `j = 0`.
 * `TauCeti.CurveX3SubX.isSupersingular_curve_of_char_three`: in characteristic three the curve is
   supersingular.
 * `TauCeti.CurveX3SubX.isSupersingular_iff_exists_smul_curve_eq_of_char_three`: over a separably
@@ -65,17 +68,13 @@ section CommRing
 
 variable {R : Type*} [CommRing R] [CharP R 3]
 
-/-- In characteristic three the integer `3` vanishes. -/
-private lemma three_eq_zero : (3 : R) = 0 := by
-  exact_mod_cast CharP.cast_eq_zero R 3
-
 /-- **The automorphisms of `y² = x³ - x` in characteristic three.** Over a commutative ring of
 characteristic three, a change of variables `C = (u, r, s, t)` fixes `y² = x³ - x` exactly when
 `u⁴ = 1`, `r³ = r` and `s = t = 0`. Over a field, `r³ = r` says that `r` lies in the prime
 field `𝔽₃`. -/
 theorem smul_curve_eq_curve_iff_of_char_three {C : VariableChange R} :
     C • curve R = curve R ↔ C.u ^ 4 = 1 ∧ C.r ^ 3 = C.r ∧ C.s = 0 ∧ C.t = 0 := by
-  have h3 : (3 : R) = 0 := three_eq_zero
+  have h3 : (3 : R) = 0 := CharP.ofNat_eq_zero R 3
   -- The coefficient laws, with the unit factor `u⁻ⁿ` cancelled.
   have hu (n : ℕ) {a b : R} : ((C.u⁻¹ : Rˣ) : R) ^ n * a = b ↔ a = (C.u : R) ^ n * b := by
     rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
@@ -157,12 +156,6 @@ private lemma pow_four_of_sq {u : Rˣ} (hu : u ^ 2 = 1 ∨ u ^ 2 = -1) : u ^ 4 =
 private lemma sq_sign_mul {ι : Rˣ} (hι : ι ^ 2 = -1) (k : ZMod 6) : (sign k * ι) ^ 2 = -1 := by
   rw [mul_pow, sign_sq, hι, one_mul]
 
-private lemma eq_one_or_eq_neg_one_of_sq [IsDomain R] {e : Rˣ} (he : e ^ 2 = 1) :
-    e = 1 ∨ e = -1 := by
-  rcases sq_eq_one_iff.mp (val_sq_of_sq he) with h | h
-  · exact .inl (Units.ext (by simpa using h))
-  · exact .inr (Units.ext (by simpa using h))
-
 variable [CharP R 3]
 
 /-- The reduction `ℤ/6 → ℤ/3 → R` in characteristic three. -/
@@ -184,18 +177,14 @@ private lemma scaleShift_mem {u : Rˣ} {r : R} (hu : u ^ 4 = 1) (hr : r ^ 3 = r)
   mem_autGroup_curve_iff_of_char_three.mpr ⟨hu, hr, rfl, rfl⟩
 
 /-- In characteristic three `-1 ≠ 1`, since `2 ≠ 0`. -/
-private lemma neg_one_ne_one : (-1 : Rˣ) ≠ 1 := by
-  intro h
-  have h2 : ((2 : ℕ) : R) = 0 := by
-    have := congrArg Units.val h
-    push_cast at this ⊢
-    linear_combination -this
-  exact absurd ((CharP.cast_eq_zero_iff R 3 2).mp h2) (by norm_num)
+private lemma neg_one_ne_one : (-1 : Rˣ) ≠ 1 := fun h ↦
+  haveI : Fact (2 < 3) := ⟨by norm_num⟩
+  CharP.neg_one_ne_one R 3 (by simpa using congrArg Units.val h)
 
 /-- Each pair of a sign and an element of `𝔽₃` is attained by some `k : ZMod 6`. -/
 private lemma exists_sign_cast {e : Rˣ} {r : R} (he : e = 1 ∨ e = -1)
     (hr : r = 0 ∨ r = 1 ∨ r = -1) : ∃ k : ZMod 6, sign k = e ∧ (k.cast : R) = r := by
-  have h3 : (3 : R) = 0 := three_eq_zero
+  have h3 : (3 : R) = 0 := CharP.ofNat_eq_zero R 3
   have hev (n : ℕ) (hn : Even n) : (-1 : Rˣ) ^ n = 1 := hn.neg_one_pow
   have hodd (n : ℕ) (hn : Odd n) : (-1 : Rˣ) ^ n = -1 := hn.neg_one_pow
   rcases he with rfl | rfl <;> rcases hr with rfl | rfl | rfl
@@ -228,7 +217,7 @@ private noncomputable def toAut : QuaternionGroup 3 →* (curve R).autGroup wher
     rw [QuaternionGroup.one_def]
     ext <;> simp [toAutFun, scaleShift, VariableChange.one_def]
   map_mul' := by
-    have h3 : (3 : R) = 0 := three_eq_zero
+    have h3 : (3 : R) = 0 := CharP.ofNat_eq_zero R 3
     -- Each of the four multiplication rules of `QuaternionGroup 3` is checked on the scaling `u`
     -- and on the translation `r`; the products in the target are `(u, r) (v, r') =
     -- (u v, r v² + r')`, with `v² = 1` for a sign and `v² = -1` for a sign times `ι`.
@@ -283,18 +272,22 @@ private lemma toAut_surjective [IsDomain R] : Function.Surjective (toAut hι) :=
     · exact .inr (.inl (by linear_combination h))
     · exact .inr (.inr (by linear_combination h))
   have hC' (u : Rˣ) (k : ZMod 6) (hk : (k.cast : R) = C.r) (hCu : u = C.u) :
-      (⟨scaleShift u k.cast, scaleShift_mem (u := u) (by rw [hCu, hu]) (cast_pow_three k)⟩ :
-        (curve R).autGroup) = ⟨C, hC⟩ :=
-    Subtype.ext (VariableChange.ext hCu hk hs.symm ht.symm)
+      scaleShift u k.cast = C :=
+    VariableChange.ext hCu hk hs.symm ht.symm
   -- The scaling `u` is a sign, or a sign times `ι`, according as `u² = 1` or `u² = -1 = ι²`.
-  rcases eq_one_or_eq_neg_one_of_sq (e := C.u ^ 2) (by rw [← pow_mul, hu]) with hu2 | hu2
-  · obtain ⟨k, hk, hkr⟩ := exists_sign_cast (eq_one_or_eq_neg_one_of_sq hu2) hr'
-    exact ⟨.a k, hC' _ k hkr hk⟩
+  have hsq {e : Rˣ} (he : e ^ 2 = 1) : e = 1 ∨ e = -1 :=
+    Units.eq_or_eq_neg_of_sq_eq_sq _ 1 (by rw [he, one_pow])
+  rcases hsq (e := C.u ^ 2) (by rw [← pow_mul, hu]) with hu2 | hu2
+  · obtain ⟨k, hk, hkr⟩ := exists_sign_cast (hsq hu2) hr'
+    exact ⟨.a k, Subtype.ext (by rw [toAut_a, hC' _ k hkr hk])⟩
   · have he : (C.u * ι⁻¹) ^ 2 = 1 := by rw [mul_pow, inv_pow, hu2, hι, mul_inv_cancel]
-    obtain ⟨k, hk, hkr⟩ := exists_sign_cast (eq_one_or_eq_neg_one_of_sq he) hr'
-    exact ⟨.xa k, hC' _ k hkr (by rw [hk, inv_mul_cancel_right])⟩
+    obtain ⟨k, hk, hkr⟩ := exists_sign_cast (hsq he) hr'
+    exact ⟨.xa k, Subtype.ext (by rw [toAut_xa, hC' _ k hkr (by rw [hk, inv_mul_cancel_right])])⟩
 
 variable [IsDomain R]
+
+private lemma toAut_bijective : Function.Bijective (toAut hι) :=
+  ⟨toAut_injective hι, toAut_surjective hι⟩
 
 /-- **The automorphism group of `y² = x³ - x` in characteristic three is dicyclic of order
 twelve.** Over an integral domain of characteristic three containing a square root `ι` of `-1`,
@@ -303,25 +296,27 @@ the automorphism group of `y² = x³ - x` is isomorphic to `QuaternionGroup 3`, 
 `((-1) ^ k ι, k, 0, 0)` (`autGroupMulEquivQuaternionGroup_symm_apply_a` and
 `autGroupMulEquivQuaternionGroup_symm_apply_xa`). -/
 noncomputable def autGroupMulEquivQuaternionGroup : (curve R).autGroup ≃* QuaternionGroup 3 :=
-  (MulEquiv.ofBijective (toAut hι) ⟨toAut_injective hι, toAut_surjective hι⟩).symm
+  (MulEquiv.ofBijective (toAut hι) (toAut_bijective hι)).symm
 
 /-- The inverse of `autGroupMulEquivQuaternionGroup` sends `a k` to `((-1) ^ k, k, 0, 0)`. -/
 @[simp]
 theorem autGroupMulEquivQuaternionGroup_symm_apply_a (k : ZMod (2 * 3)) :
     ((autGroupMulEquivQuaternionGroup hι).symm (.a k) : VariableChange R) =
-      ⟨(-1) ^ k.val, k.cast, 0, 0⟩ :=
-  (rfl)
+      ⟨(-1) ^ k.val, k.cast, 0, 0⟩ := by
+  rw [autGroupMulEquivQuaternionGroup, MulEquiv.symm_symm, MulEquiv.ofBijective_apply, toAut_a,
+    scaleShift, sign_apply]
 
 /-- The inverse of `autGroupMulEquivQuaternionGroup` sends `xa k` to `((-1) ^ k ι, k, 0, 0)`. -/
 @[simp]
 theorem autGroupMulEquivQuaternionGroup_symm_apply_xa (k : ZMod (2 * 3)) :
     ((autGroupMulEquivQuaternionGroup hι).symm (.xa k) : VariableChange R) =
-      ⟨(-1) ^ k.val * ι, k.cast, 0, 0⟩ :=
-  (rfl)
+      ⟨(-1) ^ k.val * ι, k.cast, 0, 0⟩ := by
+  rw [autGroupMulEquivQuaternionGroup, MulEquiv.symm_symm, MulEquiv.ofBijective_apply, toAut_xa,
+    scaleShift, sign_apply]
 
 /-- Over an integral domain of characteristic three containing a square root of `-1`, the curve
 `y² = x³ - x` has exactly twelve automorphisms. -/
-theorem card_autGroup_curve_of_sq_eq_neg_one : Nat.card (curve R).autGroup = 12 := by
+theorem card_autGroup_curve_of_char_three : Nat.card (curve R).autGroup = 12 := by
   rw [Nat.card_congr (autGroupMulEquivQuaternionGroup hι).toEquiv, Nat.card_eq_fintype_card,
     QuaternionGroup.card]
 
@@ -329,7 +324,8 @@ end Dicyclic
 
 /-- **Over `𝔽₉` the curve `y² = x³ - x` has twelve automorphisms**: `𝔽₉` has characteristic three
 and contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
-theorem card_autGroup_curve_galoisField : Nat.card (curve (GaloisField 3 2)).autGroup = 12 := by
+theorem card_autGroup_curve_galoisField_three_two :
+    Nat.card (curve (GaloisField 3 2)).autGroup = 12 := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   let _ := Fintype.ofFinite (GaloisField 3 2)
   obtain ⟨ι, hι⟩ := (FiniteField.isSquare_neg_one_iff (F := GaloisField 3 2)).mpr <| by
@@ -339,7 +335,7 @@ theorem card_autGroup_curve_galoisField : Nat.card (curve (GaloisField 3 2)).aut
     rintro rfl
     rw [mul_zero, neg_eq_zero] at hι
     exact one_ne_zero hι
-  exact card_autGroup_curve_of_sq_eq_neg_one (ι := Units.mk0 ι hι0)
+  exact card_autGroup_curve_of_char_three (ι := Units.mk0 ι hι0)
     (Units.ext (by simp [sq, hι]))
 
 /-! ### Supersingularity -/
@@ -349,20 +345,20 @@ section Field
 variable {K : Type*} [Field K] [CharP K 3]
 
 /-- In characteristic three `y² = x³ - x` is elliptic, since `2 ≠ 0`. -/
-private lemma isElliptic_curve : (curve K).IsElliptic := by
+instance isElliptic_curve_of_char_three : (curve K).IsElliptic := by
   have : NeZero (2 : K) := ⟨fun h ↦ absurd ((CharP.cast_eq_zero_iff K 3 2).mp
     (by exact_mod_cast h)) (by norm_num)⟩
   infer_instance
 
 /-- In characteristic three `y² = x³ - x` has `j = 0`, since `b₂ = a₁² + 4a₂ = 0`. -/
-private lemma j_curve [(curve K).IsElliptic] : (curve K).j = 0 :=
+@[simp]
+theorem j_curve_of_char_three : (curve K).j = 0 :=
   (curve K).j_eq_zero_of_char_three (by simp [b₂])
 
 /-- **In characteristic three `y² = x³ - x` is supersingular**: it has no nonzero geometric point
 of order three. -/
-theorem isSupersingular_curve_of_char_three : (curve K).IsSupersingular 3 := by
-  have := isElliptic_curve (K := K)
-  exact isSupersingular_iff_j_eq_zero_of_char_three.mpr j_curve
+theorem isSupersingular_curve_of_char_three : (curve K).IsSupersingular 3 :=
+  isSupersingular_iff_j_eq_zero_of_char_three.mpr j_curve_of_char_three
 
 /-- **Up to isomorphism `y² = x³ - x` is the only supersingular elliptic curve in characteristic
 three**: over a separably closed field of characteristic three, an elliptic curve is
@@ -370,9 +366,8 @@ supersingular exactly when a change of variables carries `y² = x³ - x` to it. 
 theorem isSupersingular_iff_exists_smul_curve_eq_of_char_three [IsSepClosed K]
     {W : WeierstrassCurve K} [W.IsElliptic] :
     W.IsSupersingular 3 ↔ ∃ C : VariableChange K, C • curve K = W := by
-  have := isElliptic_curve (K := K)
   refine ⟨fun h ↦ exists_variableChange_of_j_eq _ _ ?_, fun ⟨C, hC⟩ ↦ ?_⟩
-  · rw [j_curve, ← isSupersingular_iff_j_eq_zero_of_char_three.mp h]
+  · rw [j_curve_of_char_three, ← isSupersingular_iff_j_eq_zero_of_char_three.mp h]
   · rw [← hC, isSupersingular_variableChange_iff]
     exact isSupersingular_curve_of_char_three
 
