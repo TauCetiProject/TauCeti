@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.Int.Cast.Divisibility
@@ -207,15 +208,9 @@ private lemma logDeriv_siegelFunction_eq_of_hasSum {r : Fin 2 → ℝ} (h0 : 0 �
       (isOpen_upperHalfPlaneSet.mem_nhds τ.coe_im_pos)
   -- the exponential factor `e^{π i B₂(r₀) τ}` contributes `π i B₂(r₀)`
   have hAl : logDeriv A τ = π * I * bernoulliFun 2 (r 0) := by
-    have h := ((((hasDerivAt_id' (τ : ℂ)).const_mul (π * I * bernoulliFun 2 (r 0))).cexp.const_mul
-      (-1 : ℂ)).mul_const (cexp (π * I * r 1 * (r 0 - 1))))
-    have hA' : A = fun z ↦ -1 * cexp (π * I * bernoulliFun 2 (r 0) * z) *
-        cexp (π * I * r 1 * (r 0 - 1)) := by
-      rw [hA]
-      ext z
-      ring
-    rw [logDeriv_apply, hA', h.deriv]
-    field_simp [Complex.exp_ne_zero]
+    rw [hA, logDeriv_mul_const _ _ (Complex.exp_ne_zero _), logDeriv_neg,
+      TauCeti.logDeriv_cexp (by fun_prop)]
+    simp
   rw [hg, logDeriv_fun_mul (f := fun z ↦ A z * C z) (g := T) _ hAC0 hT0 (by fun_prop) hTd,
     logDeriv_fun_mul (f := A) (g := C) _ hA0 hC0 hAd hCd, hAl,
     hC, Complex.logDeriv_one_sub_exp_two_pi_mul_I_mul_add, hT,
