@@ -29,6 +29,8 @@ that move integrals over the real coordinates to the coordinates of a unitary fr
 
 * `TauCeti.CMType.realMatrix_mul`, `TauCeti.CMType.conjTranspose_realMatrix`,
   `TauCeti.CMType.realMatrix_one`: `Φ(M N) = Φ(M) Φ(N)`, `Φ(M)ᴴ = Φ(Mᴴ)` and `Φ(1) = 1`.
+* `TauCeti.CMType.realMatrix_diagonal_intCast`: the real matrix of a diagonal matrix of signs is the
+  matrix of the signs repeated at every place.
 * `TauCeti.CMType.conjTranspose_realMatrix_mul_self`: for `Mᴴ M = 1`, the real matrix has
   orthonormal columns, so it keeps the Gaussian and, for square `M`, the Fock measure
   (`TauCeti.Fock.gaussian_mulVec_of_conjTranspose_mul_self`,
@@ -113,6 +115,16 @@ theorem realMatrix_one [DecidableEq n] :
     Φ.realMatrix (1 : Matrix n n (InfiniteAdeleRing E)) = 1 := by
   simp only [realMatrix, Matrix.map_one _ (map_zero _) (map_one _), reindex_apply]
   rw [← Pi.one_def, blockDiagonal_one, submatrix_one_equiv]
+
+omit [NumberField E] [IsCMField E] in
+/-- The real matrix of the diagonal matrix of the signs `s` is the matrix of the signs `s` repeated
+at every infinite place. -/
+theorem realMatrix_diagonal_intCast [DecidableEq n] (s : n → ℤˣ) :
+    Φ.realMatrix (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
+      Fock.signMatrix (Fock.blockSign (InfinitePlace E) s) := by
+  ext ⟨w, i⟩ ⟨v, j⟩
+  rw [realMatrix_apply, Fock.signMatrix_eq_diagonal]
+  by_cases hw : w = v <;> by_cases hi : i = j <;> simp [hw, hi]
 
 /-- For a matrix `M` over `E_∞` with `Mᴴ M = 1`, the real matrix of `M` has orthonormal columns:
 `Φ(M)ᴴ Φ(M) = 1`. -/
