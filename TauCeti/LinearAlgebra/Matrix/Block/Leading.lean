@@ -37,7 +37,7 @@ abbrev LeadingIdx (α : Fin n → Type*) (k : Fin (n + 1)) : Type _ :=
   {p : Σ i : Fin n, α i // p.fst.val < k.val}
 
 /-- The final leading index set is the entire family of blocks. -/
-def leadingEquivLast (α : Fin n → Type*) : LeadingIdx α (Fin.last n) ≃ Σ i : Fin n, α i :=
+def LeadingIdx.lastEquivSigma (α : Fin n → Type*) : LeadingIdx α (Fin.last n) ≃ Σ i : Fin n, α i :=
   Equiv.subtypeUnivEquiv fun p ↦ p.fst.isLt
 
 /-- Successive leading index sets differ by the indices in the current block. -/
@@ -53,7 +53,7 @@ def leadingSumEquiv (i : Fin n) : LeadingIdx α i.castSucc ⊕ α i ≃ LeadingI
       rw [Nat.lt_succ_iff, le_iff_lt_or_eq, Fin.ext_iff]))
 
 /-- The earlier blocks included in the next leading index set. -/
-abbrev LeadingIdx.old (i : Fin n) : LeadingIdx α i.castSucc ↪ LeadingIdx α i.succ :=
+abbrev LeadingIdx.castSucc (i : Fin n) : LeadingIdx α i.castSucc ↪ LeadingIdx α i.succ :=
   Subtype.impEmbedding _ _ fun _ h ↦ Nat.lt_succ_of_lt h
 
 /-- The final block included in the next leading index set. -/
@@ -65,14 +65,14 @@ abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
 @[simp] theorem LeadingIdx.coe_last (i : Fin n) (a : α i) :
     (LeadingIdx.last i a).val = ⟨i, a⟩ := (rfl)
 
-@[simp] theorem leadingEquivLast_apply (p : LeadingIdx α (Fin.last n)) :
-    leadingEquivLast α p = p.val := (rfl)
+@[simp] theorem LeadingIdx.lastEquivSigma_apply (p : LeadingIdx α (Fin.last n)) :
+    LeadingIdx.lastEquivSigma α p = p.val := (rfl)
 
-@[simp] theorem leadingEquivLast_symm_apply (p : Σ i : Fin n, α i) :
-    (leadingEquivLast α).symm p = ⟨p, p.fst.isLt⟩ := (rfl)
+@[simp] theorem LeadingIdx.lastEquivSigma_symm_apply (p : Σ i : Fin n, α i) :
+    (LeadingIdx.lastEquivSigma α).symm p = ⟨p, p.fst.isLt⟩ := (rfl)
 
 @[simp] theorem leadingSumEquiv_apply_inl (i : Fin n) (p : LeadingIdx α i.castSucc) :
-    leadingSumEquiv i (Sum.inl p) = LeadingIdx.old i p := by
+    leadingSumEquiv i (Sum.inl p) = LeadingIdx.castSucc i p := by
   apply Subtype.ext
   simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inl]
 
@@ -82,8 +82,8 @@ abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
   simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inr,
     Equiv.sigmaSubtype]
 
-@[simp] theorem leadingSumEquiv_symm_apply_old (i : Fin n) (p : LeadingIdx α i.castSucc) :
-    (leadingSumEquiv i).symm (LeadingIdx.old i p) = Sum.inl p :=
+@[simp] theorem leadingSumEquiv_symm_apply_castSucc (i : Fin n) (p : LeadingIdx α i.castSucc) :
+    (leadingSumEquiv i).symm (LeadingIdx.castSucc i p) = Sum.inl p :=
   (leadingSumEquiv i).symm_apply_eq.mpr (leadingSumEquiv_apply_inl i p).symm
 
 @[simp] theorem leadingSumEquiv_symm_apply_last (i : Fin n) (a : α i) :
@@ -106,7 +106,7 @@ theorem LeadingIdx.eq_of_compatible {S : Type*}
     (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S)
     (hlast : ∀ q p, C (Fin.last n) q p = A q.val p.val)
     (hstep : ∀ (i : Fin n) q p,
-      C i.castSucc q p = C i.succ (LeadingIdx.old i q) (LeadingIdx.old i p)) :
+      C i.castSucc q p = C i.succ (LeadingIdx.castSucc i q) (LeadingIdx.castSucc i p)) :
     ∀ k q p, C k q p = A q.val p.val := fun k ↦ by
   induction k using Fin.reverseInduction with
   | last => exact hlast
@@ -121,12 +121,14 @@ variable {n : ℕ} {α : Fin n → Type*} {S : Type*} [Semiring S]
 
 /-- The submatrices of an upper block triangular matrix on successive leading index sets
 intertwine the coordinate inclusion. -/
-theorem _root_.Matrix.BlockTriangular.submatrix_mul_inclusion_old
+theorem _root_.Matrix.BlockTriangular.submatrix_mul_inclusion_castSucc
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
     (hA : A.BlockTriangular Sigma.fst) (i : Fin n) :
     A.submatrix Subtype.val Subtype.val *
-        (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id (LeadingIdx.old i) =
-      (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id (LeadingIdx.old i) *
+        (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id
+          (LeadingIdx.castSucc i) =
+      (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id
+          (LeadingIdx.castSucc i) *
         A.submatrix Subtype.val Subtype.val :=
   hA.submatrix_mul_inclusion (p := fun j ↦ j.val < i.castSucc.val)
     (q := fun j ↦ j.val < i.succ.val)
@@ -157,14 +159,14 @@ theorem _root_.Matrix.BlockTriangular.submatrix_last_eq_mul_submatrix_one
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 /-- Extension by zero from the earlier blocks agrees with the vector there and vanishes on the
 new block. -/
-theorem LeadingIdx.extendByZero_old_apply (i : Fin n) (v : LeadingIdx α i.castSucc → S)
+theorem LeadingIdx.extendByZero_castSucc_apply (i : Fin n) (v : LeadingIdx α i.castSucc → S)
     (p : LeadingIdx α i.succ) :
-    Function.ExtendByZero.linearMap S S (LeadingIdx.old i) v p =
+    Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i) v p =
       if h : p.val.fst.val < i.val then v ⟨p.val, h⟩ else 0 := by
   split
   · next h =>
     exact Function.ExtendByZero.linearMap_apply_of_injective S
-      (LeadingIdx.old i).injective v ⟨p.val, h⟩
+      (LeadingIdx.castSucc i).injective v ⟨p.val, h⟩
   · next h =>
     apply Function.ExtendByZero.linearMap_apply_of_notMem_range
     rintro ⟨q, rfl⟩
@@ -173,13 +175,13 @@ theorem LeadingIdx.extendByZero_old_apply (i : Fin n) (v : LeadingIdx α i.castS
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 /-- A leading vector is the sum of its earlier-block and last-block coordinates, extended by
 zero. -/
-theorem LeadingIdx.extendByZero_old_add_extendByZero_last (i : Fin n) (v : LeadingIdx α i.succ → S)
-    (p : LeadingIdx α i.succ) :
-    Function.ExtendByZero.linearMap S S (LeadingIdx.old i)
-        (LinearMap.funLeft S S (LeadingIdx.old i) v) p +
+theorem LeadingIdx.extendByZero_castSucc_add_extendByZero_last (i : Fin n)
+    (v : LeadingIdx α i.succ → S) (p : LeadingIdx α i.succ) :
+    Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i)
+        (LinearMap.funLeft S S (LeadingIdx.castSucc i) v) p +
       Function.ExtendByZero.linearMap S S (LeadingIdx.last i)
         (LinearMap.funLeft S S (LeadingIdx.last i) v) p = v p := by
-  rw [LeadingIdx.extendByZero_old_apply]
+  rw [LeadingIdx.extendByZero_castSucc_apply]
   by_cases h : p.val.fst.val < i.val
   · rw [dite_eq_left h, Function.ExtendByZero.linearMap_apply_of_notMem_range,
       add_zero]
@@ -194,21 +196,21 @@ theorem LeadingIdx.extendByZero_old_add_extendByZero_last (i : Fin n) (v : Leadi
 omit [∀ i, DecidableEq (α i)] in
 /-- The leading action of an upper block triangular matrix commutes with extension by zero
 from the earlier blocks. -/
-theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_old
+theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_castSucc
     {G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
     (hG : G.BlockTriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.castSucc → S) :
     G.submatrix Subtype.val Subtype.val *ᵥ
-        (Function.ExtendByZero.linearMap S S (LeadingIdx.old i) v) =
-      Function.ExtendByZero.linearMap S S (LeadingIdx.old i)
+        (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i) v) =
+      Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i)
         (G.submatrix Subtype.val Subtype.val *ᵥ v) := by
   classical
-  have he := hG.submatrix_mul_inclusion_old i
+  have he := hG.submatrix_mul_inclusion_castSucc i
   have hv := congrArg (fun A ↦ A *ᵥ v) he
   have hext (w : LeadingIdx α i.castSucc → S) :
-      Function.ExtendByZero.linearMap S S (LeadingIdx.old i) w =
-        Function.extend (LeadingIdx.old i) w 0 :=
+      Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i) w =
+        Function.extend (LeadingIdx.castSucc i) w 0 :=
     funext (Function.ExtendByZero.linearMap_apply S S _ w)
-  simpa only [← Matrix.mulVec_mulVec, ← Matrix.mulVec_extend_zero (LeadingIdx.old i).injective,
+  simpa only [← Matrix.mulVec_mulVec, ← Matrix.mulVec_extend_zero (LeadingIdx.castSucc i).injective,
     Matrix.one_mulVec, hext] using hv
 
 /-- A block unitriangular matrix acts as the identity on the last block of a leading vector. -/
@@ -232,18 +234,18 @@ theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last
 end SuccessiveBlocks
 
 /-- The scalar map of the earlier-block inclusion matrix intertwines consecutive leading blocks. -/
-theorem _root_.Matrix.BlockTriangular.toMatrix_extendByZero_old_map_mul
+theorem _root_.Matrix.BlockTriangular.toMatrix_extendByZero_castSucc_map_mul
     {n : ℕ} {α : Fin n → Type*} {S : Type*} [CommSemiring S]
     [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] (τ : S →+* S)
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
     (hA : A.BlockTriangular Sigma.fst) (i : Fin n) :
     (LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-        (Function.ExtendByZero.linearMap S S (LeadingIdx.old i))).map τ *
+        (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i))).map τ *
         A.submatrix Subtype.val Subtype.val =
       A.submatrix Subtype.val Subtype.val *
         LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-          (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)) := by
+          (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i)) := by
   simp only [Function.ExtendByZero.toMatrix_linearMap, Matrix.map_submatrix_one]
-  exact (hA.submatrix_mul_inclusion_old i).symm
+  exact (hA.submatrix_mul_inclusion_castSucc i).symm
 
 end TauCeti
