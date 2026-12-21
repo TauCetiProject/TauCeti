@@ -51,17 +51,11 @@ theorem log_add_le_sum_Icc_moebius_sq_div_totient {u : ℝ} (hu : 10 ^ 9 ≤ u) 
     (le_sqrt (by norm_num) hu0.le).2 (le_trans (by norm_num) hu)
   have herr : 58 / √u ≤ 58 / 31622 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hsqrt
   -- the prime series, through its terms at `2` and `3`
-  have hc : Summable fun p : Nat.Primes ↦ Real.log p / ((p : ℝ) * (p - 1)) := by
-    have hg := vonMangoldt.hasSum_prime_log_div_rpow_mul_sub_one (σ := 1) (by norm_num)
-    simp only [rpow_one] at hg
-    exact hg.summable
-  have hc₀ (p : Nat.Primes) : 0 ≤ Real.log p / ((p : ℝ) * (p - 1)) := by
-    have hp : (1 : ℝ) < p := by exact_mod_cast p.prop.one_lt
-    exact div_nonneg (log_nonneg hp.le) (mul_nonneg (by linarith) (by linarith))
-  have h23 := (sum_pair (f := fun p : Nat.Primes ↦ Real.log p / ((p : ℝ) * (p - 1)))
-    (a := ⟨2, Nat.prime_two⟩) (b := ⟨3, Nat.prime_three⟩)
-    fun h ↦ by simpa using congrArg Subtype.val h).symm.le.trans
-      (hc.sum_le_tsum _ fun p _ ↦ hc₀ p)
+  have h23 := Nat.sum_primeFactors_log_div_rpow_mul_sub_one_le 6 le_rfl
+  have h6 : Nat.primeFactors 6 = {2, 3} := by
+    rw [show (6 : ℕ) = 2 * 3 by rfl, Nat.primeFactors_mul (by norm_num) (by norm_num),
+      Nat.prime_two.primeFactors, Nat.prime_three.primeFactors, singleton_union]
+  rw [h6, sum_pair (by norm_num)] at h23
   have hlog2 := log_two_gt_d9
   have hlog3 : 1 < Real.log 3 := by
     rw [lt_log_iff_exp_lt (by norm_num)]
