@@ -57,6 +57,8 @@ def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
     have hi : Continuous (fun r : Units.posSubgroup ℝ ↦ (Real.sqrt (r.val : ℝ) : ℂ)⁻¹) :=
       h.inv₀ fun r ↦ Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
         ((Units.mem_posSubgroup _).mp r.property))
+    -- Unfold the induced topology’s projection and the proposed bundle’s underlying function
+    -- to apply the coordinate formula for `diag2nUnit`.
     change Continuous fun r : Units.posSubgroup ℝ ↦
       (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1)
         (Units.mk0 (Real.sqrt (r.val : ℝ) : ℂ)
@@ -70,6 +72,7 @@ def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
 theorem normDiagonal_val (r : Units.posSubgroup ℝ) :
     (normDiagonal r).val =
       !![(Real.sqrt (r.val : ℝ) : ℂ), 0; 0, (Real.sqrt (r.val : ℝ) : ℂ)⁻¹] := by
+  -- Unfold the bundled continuous homomorphism to use the matrix formula for `diag2nUnit`.
   change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1)
     (Units.mk0 (Real.sqrt (r.val : ℝ) : ℂ) _)).val = _
   rw [diag2nUnit_mk0, diag2_coe']
@@ -86,8 +89,8 @@ theorem normDiagonal_injective : Function.Injective normDiagonal := by
 
 /-- The norm diagonal is the identity precisely at the positive unit one. -/
 @[simp]
-theorem normDiagonal_eq_one_iff (r : Units.posSubgroup ℝ) : normDiagonal r = 1 ↔ r = 1 := by
-  rw [← map_one normDiagonal, normDiagonal_injective.eq_iff]
+theorem normDiagonal_eq_one_iff (r : Units.posSubgroup ℝ) : normDiagonal r = 1 ↔ r = 1 :=
+  map_eq_one_iff normDiagonal normDiagonal_injective
 
 /-- Conjugation by the norm diagonal scales the upper matrix unit by the norm. -/
 theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
@@ -99,6 +102,14 @@ theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
     simp [Real.sqrt_inv, Complex.ofReal_inv, ← pow_two,
       Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le, ← Complex.ofReal_pow]
 
+end TauCeti.Langlands
+
+namespace ContinuousMonoidHom
+
+open scoped MatrixGroups
+
+open TauCeti.Langlands
+
 variable {W : Type*} [Monoid W] [TopologicalSpace W]
 
 /-- The graph of the norm diagonal, giving the embedding used for the nonarchimedean
@@ -109,19 +120,19 @@ def normEmbedding (norm : W →ₜ* Units.posSubgroup ℝ) : W →ₜ* (W × SL(
 /-- The first coordinate of the embedding recovers the original element. -/
 @[simp]
 theorem normEmbedding_fst (norm : W →ₜ* Units.posSubgroup ℝ) (w : W) :
-    (normEmbedding norm w).1 = w := by
+    (norm.normEmbedding w).1 = w := by
   rfl
 
 /-- The second coordinate of the embedding is the diagonal of the norm. -/
 @[simp]
 theorem normEmbedding_snd (norm : W →ₜ* Units.posSubgroup ℝ) (w : W) :
-    (normEmbedding norm w).2 = normDiagonal (norm w) := by
+    (norm.normEmbedding w).2 = normDiagonal (norm w) := by
   rfl
 
 /-- The graph of the norm diagonal is a topological embedding. -/
 theorem normEmbedding_isEmbedding (norm : W →ₜ* Units.posSubgroup ℝ) :
-    Topology.IsEmbedding (normEmbedding norm) := by
+    Topology.IsEmbedding norm.normEmbedding := by
   rw [normEmbedding]
   exact isEmbedding_graph (normDiagonal.comp norm).continuous
 
-end TauCeti.Langlands
+end ContinuousMonoidHom
