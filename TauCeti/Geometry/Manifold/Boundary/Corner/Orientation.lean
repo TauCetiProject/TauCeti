@@ -31,6 +31,8 @@ The orientation is glued (`TauCeti.Manifold.Orientation.glue`) from two pieces:
 
 ## Main definitions
 
+* `TauCeti.roundedProdOrientation o₁ o₂`: the product orientation `o₁ × o₂` of `M × N`, indexed
+  like the rounded product, by `Fin (p + q + 1 + 1)`.
 * `TauCeti.roundedOrientation c d hk o₁ o₂`: the orientation of the rounded product.
 
 ## Main results
@@ -68,6 +70,7 @@ private theorem isPreconnected_setOf_ne_zero :
       exact ⟨⟨r, hr.1.le, hr.2⟩, hr.1.ne', rfl⟩
   convert (homeomorphNormalIioOpens 1).isPreconnected_preimage.2 hB using 1
   ext s
+  -- Membership in the preimage unfolds to a condition on the coordinate of `s`.
   change _ ↔ ((homeomorphNormalIioOpens 1 s : ℝ) ≠ 0)
   rw [coe_homeomorphNormalIioOpens]
   exact Iff.rfl
@@ -146,66 +149,6 @@ private theorem isOrientationPreservingAt_roundedSquareHomeomorph_symm {w : roun
     exact (isOrientationPreservingAt_or_isOrientationReversingAt _ _ _ _ e he).resolve_left h
 
 /-! ### Exchanging the middle factors -/
-
-section ProdProdProdComm
-
-variable {A B S T : Type*} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace S]
-  [TopologicalSpace T] {EA EB ES ET HA HB HS HT : Type*}
-  [NormedAddCommGroup EA] [NormedSpace ℝ EA] [FiniteDimensional ℝ EA] [TopologicalSpace HA]
-  [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB] [TopologicalSpace HB]
-  [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES] [TopologicalSpace HS]
-  [NormedAddCommGroup ET] [NormedSpace ℝ ET] [FiniteDimensional ℝ ET] [TopologicalSpace HT]
-  {IA : ModelWithCorners ℝ EA HA} {IB : ModelWithCorners ℝ EB HB}
-  {IS : ModelWithCorners ℝ ES HS} {IT : ModelWithCorners ℝ ET HT}
-  [ChartedSpace HA A] [ChartedSpace HB B] [ChartedSpace HS S] [ChartedSpace HT T]
-  [IsManifold IA 1 A] [IsManifold IB 1 B] [IsManifold IS 1 S] [IsManifold IT 1 T]
-  {a b s t : ℕ}
-
-/-- **Exchanging the middle factors** of `(A × B) × (S × T)` preserves the product orientations,
-up to the sign `(-1) ^ (b * s)`. -/
-private theorem isOrientationPreservingAt_prodProdProdComm
-    (oA : Manifold.Orientation IA A (Fin a)) (oB : Manifold.Orientation IB B (Fin b))
-    (oS : Manifold.Orientation IS S (Fin s)) (oT : Manifold.Orientation IT T (Fin t))
-    (x : (A × B) × (S × T)) :
-    IsOrientationPreservingAt ((oA.prod oB).prod (oS.prod oT))
-      (if Even (b * s) then ((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega))
-        else -((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega)))
-      (Equiv.prodProdProdComm A B S T) x := by
-  let D : TangentSpace ((IA.prod IB).prod (IS.prod IT)) x ≃L[ℝ]
-      TangentSpace ((IA.prod IS).prod (IB.prod IT)) (Equiv.prodProdProdComm A B S T x) :=
-    ContinuousLinearEquiv.prodProdProdComm ℝ EA EB ES ET
-  have hD : (D : TangentSpace ((IA.prod IB).prod (IS.prod IT)) x →L[ℝ] _) =
-      mfderiv ((IA.prod IB).prod (IS.prod IT)) ((IA.prod IS).prod (IB.prod IT))
-        (Equiv.prodProdProdComm A B S T) x := by
-    have h₁ := hasMFDerivAt_fst (I := IA.prod IB) (I' := IS.prod IT) x
-    have h₂ := hasMFDerivAt_snd (I := IA.prod IB) (I' := IS.prod IT) x
-    have h := (((hasMFDerivAt_fst (I := IA) (I' := IB) x.1).comp x h₁).prodMk
-        ((hasMFDerivAt_fst (I := IS) (I' := IT) x.2).comp x h₂)).prodMk
-      (((hasMFDerivAt_snd (I := IA) (I' := IB) x.1).comp x h₁).prodMk
-        ((hasMFDerivAt_snd (I := IS) (I' := IT) x.2).comp x h₂))
-    have e : ⇑(Equiv.prodProdProdComm A B S T) = fun y ↦ (((Prod.fst ∘ Prod.fst) y,
-        (Prod.fst ∘ Prod.snd) y), (Prod.snd ∘ Prod.fst) y, (Prod.snd ∘ Prod.snd) y) := rfl
-    rw [e, h.mfderiv]
-    rfl
-  refine (isOrientationPreservingAt_iff_of_coe_eq _ _ _ x D hD).2 ?_
-  rw [orientationAt_prod, orientationAt_prod, orientationAt_prod]
-  have := _root_.Orientation.map_prodProdProdComm_prod (oA.orientationAt x.1.1)
-    (oB.orientationAt x.1.2) (oS.orientationAt x.2.1) (oT.orientationAt x.2.2)
-    (by simpa using oA.finrank_tangentSpace_eq x.1.1)
-    (by simpa using oB.finrank_tangentSpace_eq x.1.2)
-    (by simpa using oS.finrank_tangentSpace_eq x.2.1)
-    (by simpa using oT.finrank_tangentSpace_eq x.2.2)
-  convert this using 1
-  split_ifs with h
-  · rw [h.neg_one_pow, one_smul, orientationAt_reindex, orientationAt_prod, orientationAt_prod,
-      orientationAt_prod]
-    rfl
-  · rw [(Nat.not_even_iff_odd.1 h).neg_one_pow, orientationAt_neg, orientationAt_reindex,
-      orientationAt_prod, orientationAt_prod, orientationAt_prod, Module.Ray.neg_units_smul,
-      one_smul]
-    rfl
-
-end ProdProdProdComm
 
 variable {p q : ℕ} {k : WithTop ℕ∞} {M N : Type*}
   [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (p + 1)) M]
@@ -455,6 +398,7 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
       (offCornerOpens p q M N).isOpen.preimage
         ((isOpenEmbedding_roundedCorner c d).continuous.comp (cornerDiffeo M N).continuous)⟩
   have hyP : y ∈ P := by
+    -- `P` is a preimage under `cornerMap c d`.
     change cornerMap c d y ∈ offCornerOpens p q M N
     rw [← hxy]
     exact x.property
@@ -471,6 +415,7 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
     (ρ₁ := ρ) (ρ₂ := Subtype.val) (w := ⟨y, hyP⟩) (hρ₁ := ?_)
     (hρ₂ := isOrientationPreservingAt_restrict _ _ _) (hρ := Eventually.of_forall fun _ ↦ rfl)
   refine IsOrientationPreservingAt.of_comp (isOrientationPreservingAt_pullback _ _ _ _ _) ?_ hρ'
+  -- The pullback orientation lives on `offCornerOpens`, so the map is read through `Subtype.val`.
   change IsOrientationPreservingAt _ _ (Subtype.val ∘ ρ) _
   rw [hρ, isOrientationPreservingAt_restrict_comp_subtype_val_iff]
   exact isOrientationPreservingAt_cornerMap c d hk o₁ o₂ hyP

@@ -34,6 +34,11 @@ Reassociating `(M × M') × M'' → M × (M' × M'')` preserves the product orie
 the index types `Fin (m + n + p)` and `Fin (m + (n + p))` being identified by `reindex`
 (`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodAssoc`).
 
+Exchanging the middle factors, `Equiv.prodProdProdComm : (A × B) × (S × T) → (A × S) × (B × T)`,
+preserves the product orientations up to the sign `(-1) ^ (b * s)` of the linear rule
+`Orientation.map_prodProdProdComm_prod`
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodProdProdComm`).
+
 When the factors are modelled on normed spaces `E` and `E'`, the same product charts with values in
 the normed space `E × E'` (`TauCeti.chartedSpaceProd`) make `M × M'` a manifold for the model
 `𝓘(ℝ, E × E')`, which is orientable as soon as the factors are
@@ -410,6 +415,71 @@ theorem isOrientationPreservingAt_prodAssoc (o : Orientation I M (Fin m))
     map_mfderivAssocEquiv_orientationAt_prod]
 
 end Assoc
+
+section ProdProdProdComm
+
+variable {A B S T : Type*} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace S]
+  [TopologicalSpace T] {EA EB ES ET HA HB HS HT : Type*}
+  [NormedAddCommGroup EA] [NormedSpace ℝ EA] [FiniteDimensional ℝ EA] [TopologicalSpace HA]
+  [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB] [TopologicalSpace HB]
+  [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES] [TopologicalSpace HS]
+  [NormedAddCommGroup ET] [NormedSpace ℝ ET] [FiniteDimensional ℝ ET] [TopologicalSpace HT]
+  {IA : ModelWithCorners ℝ EA HA} {IB : ModelWithCorners ℝ EB HB}
+  {IS : ModelWithCorners ℝ ES HS} {IT : ModelWithCorners ℝ ET HT}
+  [ChartedSpace HA A] [ChartedSpace HB B] [ChartedSpace HS S] [ChartedSpace HT T]
+  [IsManifold IA 1 A] [IsManifold IB 1 B] [IsManifold IS 1 S] [IsManifold IT 1 T]
+  {a b s t : ℕ}
+
+/-- **Exchanging the middle factors.** The map
+`Equiv.prodProdProdComm : (A × B) × (S × T) → (A × S) × (B × T)` preserves the product orientations
+at every point up to the sign `(-1) ^ (b * s)`, once the index types `Fin (a + b + (s + t))` and
+`Fin (a + s + (b + t))` are identified. -/
+theorem isOrientationPreservingAt_prodProdProdComm
+    (oA : Manifold.Orientation IA A (Fin a)) (oB : Manifold.Orientation IB B (Fin b))
+    (oS : Manifold.Orientation IS S (Fin s)) (oT : Manifold.Orientation IT T (Fin t))
+    (x : (A × B) × (S × T)) :
+    IsOrientationPreservingAt ((oA.prod oB).prod (oS.prod oT))
+      (if Even (b * s) then ((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega))
+        else -((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega)))
+      (Equiv.prodProdProdComm A B S T) x := by
+  let D : TangentSpace ((IA.prod IB).prod (IS.prod IT)) x ≃L[ℝ]
+      TangentSpace ((IA.prod IS).prod (IB.prod IT)) (Equiv.prodProdProdComm A B S T x) :=
+    ContinuousLinearEquiv.prodProdProdComm ℝ EA EB ES ET
+  have hD : (D : TangentSpace ((IA.prod IB).prod (IS.prod IT)) x →L[ℝ] _) =
+      mfderiv ((IA.prod IB).prod (IS.prod IT)) ((IA.prod IS).prod (IB.prod IT))
+        (Equiv.prodProdProdComm A B S T) x := by
+    have h₁ := hasMFDerivAt_fst (I := IA.prod IB) (I' := IS.prod IT) x
+    have h₂ := hasMFDerivAt_snd (I := IA.prod IB) (I' := IS.prod IT) x
+    have h := (((hasMFDerivAt_fst (I := IA) (I' := IB) x.1).comp x h₁).prodMk
+        ((hasMFDerivAt_fst (I := IS) (I' := IT) x.2).comp x h₂)).prodMk
+      (((hasMFDerivAt_snd (I := IA) (I' := IB) x.1).comp x h₁).prodMk
+        ((hasMFDerivAt_snd (I := IS) (I' := IT) x.2).comp x h₂))
+    have e : ⇑(Equiv.prodProdProdComm A B S T) = fun y ↦ (((Prod.fst ∘ Prod.fst) y,
+        (Prod.fst ∘ Prod.snd) y), (Prod.snd ∘ Prod.fst) y, (Prod.snd ∘ Prod.snd) y) := rfl
+    rw [e, h.mfderiv]
+    -- Both sides are the coordinate permutation of `EA × EB × ES × ET`.
+    rfl
+  refine (isOrientationPreservingAt_iff_of_coe_eq _ _ _ x D hD).2 ?_
+  rw [orientationAt_prod, orientationAt_prod, orientationAt_prod]
+  have := _root_.Orientation.map_prodProdProdComm_prod (oA.orientationAt x.1.1)
+    (oB.orientationAt x.1.2) (oS.orientationAt x.2.1) (oT.orientationAt x.2.2)
+    (by simpa using oA.finrank_tangentSpace_eq x.1.1)
+    (by simpa using oB.finrank_tangentSpace_eq x.1.2)
+    (by simpa using oS.finrank_tangentSpace_eq x.2.1)
+    (by simpa using oT.finrank_tangentSpace_eq x.2.2)
+  convert this using 1
+  split_ifs with h
+  · rw [h.neg_one_pow, one_smul, orientationAt_reindex, orientationAt_prod, orientationAt_prod,
+      orientationAt_prod]
+    -- The two index identifications are the same `Fin.cast`, up to the proofs of equality.
+    rfl
+  · rw [(Nat.not_even_iff_odd.1 h).neg_one_pow, orientationAt_neg, orientationAt_reindex,
+      orientationAt_prod, orientationAt_prod, orientationAt_prod, Module.Ray.neg_units_smul,
+      one_smul]
+    -- The two index identifications are the same `Fin.cast`, up to the proofs of equality.
+    rfl
+
+end ProdProdProdComm
 
 end TauCeti.Manifold.Orientation
 
