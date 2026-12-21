@@ -314,7 +314,7 @@ variable [EssentiallySmall.{w} C]
 
 /-- **Tensoring with a central bimodule is `R`-linear**, for the `R`-linear structures of module
 categories induced by the sources. -/
-theorem IsCentral.tensorLeft_linear {M : Bimod.{w} D C} (hM : M.IsCentral R) :
+theorem IsCentral.linear_tensorLeft {M : Bimod.{w} D C} (hM : M.IsCentral R) :
     (tensorLeft M).Linear R where
   map_smul {F F'} f r := by
     rw [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd,
@@ -323,7 +323,7 @@ theorem IsCentral.tensorLeft_linear {M : Bimod.{w} D C} (hM : M.IsCentral R) :
 
 /-- Tensoring with the underlying bimodule of an `R`-central bimodule is `R`-linear. -/
 instance (M : LinearBimod.{w} R D C) : (tensorLeft (LinearBimod.toBimod.obj M)).Linear R :=
-  (isCentral_toBimod M).tensorLeft_linear
+  (isCentral_toBimod M).linear_tensorLeft
 
 end Tensor
 
