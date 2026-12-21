@@ -53,6 +53,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
   `r`-th root of unity, such as `ℂ`, where `n = natDegree P`.
 * `TauCeti.isWeilPolynomial_weilPower_iff`: for `0 < r`, the Weil power is a Weil
   `q ^ r`-polynomial exactly when `P` is a Weil `q`-polynomial.
+* `TauCeti.IsWeilPolynomial.abs_weilPowerSum_le`: the power sums of a Weil `q`-polynomial of
+  degree `n` satisfy `|weilPowerSum hP r| ≤ n * √q ^ r`.
 
 ## References
 
@@ -318,5 +320,20 @@ theorem isWeilPolynomial_weilPower_iff {q : ℕ} {P : ℤ[X]} (hP : P.Monic) {r 
   rwa [norm_pow, Nat.cast_pow, Real.sqrt_pow_eq_rpow (Nat.cast_nonneg q),
     ← Real.pow_sqrt_eq_rpow (Nat.cast_nonneg q),
     pow_left_inj₀ (norm_nonneg _) (Real.sqrt_nonneg _) hr.ne'] at this
+
+/-- **The Weil bound for the power sums.** The `r`-th power sum of a Weil `q`-polynomial `P` is a
+sum of `P.natDegree` complex numbers of modulus `√q ^ r`, so its absolute value is at most
+`P.natDegree * √q ^ r`. -/
+theorem IsWeilPolynomial.abs_weilPowerSum_le {q : ℕ} {P : ℤ[X]} (h : IsWeilPolynomial q P)
+    (r : ℕ) : |((weilPowerSum h.monic r : ℤ) : ℝ)| ≤ P.natDegree * Real.sqrt q ^ r := by
+  have hs := weilPowerSum_eq (K := ℂ) h.monic r
+  rw [algebraMap_int_eq, eq_intCast] at hs
+  rw [← Complex.norm_intCast, hs]
+  calc ‖((P.aroots ℂ).map (· ^ r)).sum‖
+      ≤ (((P.aroots ℂ).map (· ^ r)).map (‖·‖)).sum := norm_multiset_sum_le _
+    _ = (((P.map (Int.castRingHom ℂ)).roots.map (‖·‖)).map (· ^ r)).sum := by
+        simp only [aroots_def, algebraMap_int_eq, Multiset.map_map, Function.comp_def, norm_pow]
+    _ = P.natDegree * Real.sqrt q ^ r := by
+        rw [h.map_norm_roots_map, Multiset.map_replicate, Multiset.sum_replicate, nsmul_eq_mul]
 
 end TauCeti
