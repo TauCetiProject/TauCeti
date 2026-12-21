@@ -28,7 +28,7 @@ import Mathlib.Tactic.Ring
 On a compact Hausdorff space, suppose a sequence of positive functionals normalized at one
 contains arbitrarily large finite families disjoint in the order dual. For each pair and each
 nonnegative `w`, the sum of evaluations at `x` and `w - x` can be made arbitrarily small
-with `0 ≤ x ≤ w`. There is a subsequence `σ` and pairwise disjoint tests `h m ∈ Icc 0 1`
+with `0 ≤ x ≤ w`. There is a subsequence `σ` and pairwise disjoint tests `h m ∈ Set.Icc 0 1`
 with `1 / 8 ≤ ψ (σ m) (h m)`.
 
 ## References
@@ -320,7 +320,7 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
       (IsClosed Z ∧ νρ.real Z ≤ 1 / 8) → (M ≤ n ∧ IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
         1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧ Disjoint D Z ∧
         νρ.real D ≤ (1 / 2) ^ (k + 4))) :
-    ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m, h m ∈ Icc 0 1) ∧
+    ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m, h m ∈ Set.Icc 0 1) ∧
       Pairwise (fun i j ↦ h i ⊓ h j = 0) ∧ ∀ m, 1 / 8 ≤ ψ (σ m) (h m) := by
   -- The state stores the accumulated closed sets and the next admissible index.
   choose nf hf Df hprop using step
@@ -394,7 +394,7 @@ theorem exists_disjoint_norming_continuousMap (ψ : ℕ → C(X, ℝ) →P[ℝ] 
     (hfd : ∀ N : ℕ, ∃ P : Finset ℕ, P.card = N ∧ Set.Pairwise (P : Set ℕ)
       (fun a b ↦ ∀ w : C(X, ℝ), 0 ≤ w → ∀ r : ℝ, 0 < r →
         ∃ x ∈ Set.Icc 0 w, ψ a x + ψ b (w - x) < r)) :
-    ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m, h m ∈ Icc 0 1) ∧
+    ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m, h m ∈ Set.Icc 0 1) ∧
       Pairwise (fun i j ↦ h i ⊓ h j = 0) ∧ ∀ m, 1 / 8 ≤ ψ (σ m) (h m) := by
   classical
   borelize X
