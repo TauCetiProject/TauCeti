@@ -25,8 +25,9 @@ absolute convergence, `∑ₖ ‖aₖ‖ (∑ₙ ‖bₙ • bⁿ‖) ᵏ < ∞`
 largest term counts: the Gauss norm `‖g‖_c` replaces the sum `∑ₙ ‖bₙ‖ cⁿ`, and decay of the terms
 replaces their summability. This matters on the boundary of the discs of convergence: for
 `f = exp` and `g = s • log (1 + X)` over a complete extension of `ℚ_p`, the substitution can be
-evaluated on the whole disc where `‖s‖ ‖b‖` stays below the radius of the exponential, while the
-sum `∑ₙ ‖s‖ ‖b‖ⁿ / ‖n‖` may exceed it.
+evaluated at every `b` with `‖b‖ < r₀` and `‖s‖ ‖b‖ < r₀`, where `r₀` is the radius of the
+exponential (the Gauss norm `‖s • log (1 + X)‖_{‖b‖}` is then at most `‖s‖ ‖b‖`), while the sum
+`∑ₙ ‖s‖ ‖b‖ⁿ / ‖n‖` may exceed `r₀`.
 
 The proof sums the double family `aₖ • ([Xⁿ] gᵏ • bⁿ)` in both orders, which is
 `PowerSeries.hasSum_coeff_subst_smul_pow_of_summable`, shared with the absolutely convergent case.

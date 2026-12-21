@@ -162,7 +162,7 @@ private theorem norm_coeff_log_mul_le (n : ℕ) :
 
 section NormedField
 
-variable {K : Type*} [NormedField K] [Algebra ℚ K] [NormedAlgebra ℚ_[p] K]
+variable {K : Type*} [NormedField K] [CharZero K] [NormedAlgebra ℚ_[p] K]
 
 /-- The weighted coefficients of the logarithm series `log (1 + X)` over a normed field over
 `ℚ_[p]` at a radius `ρ ≥ 0` satisfy `‖[Xⁿ] log‖ ρⁿ ≤ ρ (ρ / r₀) ^ (n - 1)`. -/
@@ -181,8 +181,8 @@ theorem norm_coeff_log_mul_pow_le {ρ : ℝ} (hρ : 0 ≤ ρ) (n : ℕ) :
 include p in
 /-- **The logarithm series is restricted exactly on the open unit disc.** Over a normed field
 over `ℚ_[p]`, `log (1 + X)` is restricted at a radius `ρ ≥ 0` if and only if `ρ < 1`: its
-coefficients `(-1) ^ (n + 1) / n` have norm `‖1 / n‖`, which is at least `1` for `n ≥ 1` and at
-most `n`. -/
+coefficients `(-1) ^ (n + 1) / n` have norm `‖1 / n‖`, which is at least `1` for `n ≥ 1`. The
+reverse implication is `PowerSeries.onOpenDisc_log`. -/
 theorem _root_.PowerSeries.isRestricted_log_iff {ρ : ℝ} (hρ : 0 ≤ ρ) :
     (PowerSeries.log K).IsRestricted ρ ↔ ρ < 1 := by
   have hc (n : ℕ) : ‖PowerSeries.coeff n (PowerSeries.log K)‖ = ‖(n : K)⁻¹‖ := by
@@ -199,9 +199,8 @@ theorem _root_.PowerSeries.isRestricted_log_iff {ρ : ℝ} (hρ : 0 ≤ ρ) :
       rw [norm_inv, norm_natCast_eq_norm_padic (p := p)]
       exact one_le_inv₀ hpos |>.mpr (by simpa using Padic.norm_int_le_one (p := p) n)
     exact hn.not_ge (one_le_mul_of_one_le_of_one_le hle (one_le_pow₀ h1))
-  · exact squeeze_zero (fun n ↦ by positivity)
-      (fun n ↦ mul_le_mul_of_nonneg_right (norm_inv_natCast_le p n) (pow_nonneg hρ n))
-      (tendsto_self_mul_const_pow_of_lt_one hρ h)
+  · simpa only [PowerSeries.isRestricted_iff', hc] using
+      (PowerSeries.onOpenDisc_log (K := K)).isRestricted (r := ρ) (by rwa [abs_of_nonneg hρ])
 
 end NormedField
 
