@@ -27,9 +27,9 @@ first difference operator `D_N^1` (`TauCeti.Macdonald.existsUnique_difference_on
 
 The operator `D_N^1` is triangular on the monomial symmetric polynomials in dominance order, and its
 diagonal entries `∑ᵢ q^{νᵢ} t^{N-1-i}` are distinct for distinct `ν` with at most `N` parts, so it
-has exactly one eigenvector with leading term `m_μ`. The argument applies to all `q` and `t` for
-which `μ` has a different diagonal entry from the partitions it strictly dominates
-(`TauCeti.Macdonald.existsUnique_difference_one_eq_of_eigenvalue_ne`).
+has exactly one eigenvector with leading term `m_μ`. The argument applies to every operator `D_N^r`
+and all `q` and `t` for which `μ` has a different diagonal entry from the partitions it strictly
+dominates (`TauCeti.Macdonald.existsUnique_difference_eq_of_eigenvalue_ne`).
 
 If a polynomial of this form is an eigenvector of the operator `D_N^r`, for any `r`, then its
 eigenvalue is the elementary symmetric function
@@ -49,11 +49,11 @@ eigenvalue is the elementary symmetric function
   family of the `m_ν` in dominance order, with these diagonal entries.
 * `TauCeti.Macdonald.eq_eigenvalue_of_difference_eq`: the eigenvalue of an eigenvector of `D_N^r`
   with leading term `m_μ`.
-* `TauCeti.Macdonald.existsUnique_difference_one_eq_of_eigenvalue_ne`: existence and uniqueness of
-  the eigenvector of `D_N^1` with leading term `m_μ`, when the eigenvalues separate `μ` from the
+* `TauCeti.Macdonald.existsUnique_difference_eq_of_eigenvalue_ne`: existence and uniqueness of
+  the eigenvector of `D_N^r` with leading term `m_μ`, when the eigenvalues separate `μ` from the
   partitions below it.
-* `TauCeti.Macdonald.existsUnique_difference_one_eq`: the case of algebraically independent `q`
-  and `t`.
+* `TauCeti.Macdonald.existsUnique_difference_one_eq`: the case of `D_N^1` for algebraically
+  independent `q` and `t`.
 
 ## References
 
@@ -163,39 +163,39 @@ theorem eq_eigenvalue_of_difference_eq {q t : K} {r : ℕ} {μ : n.Partition}
       algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K))
         (∑ ν, c ν • msymm (Fin N) K ν)) :
     e = eigenvalue q t N r μ := by
-  rw [← coe_sum_smul_symmetricMsymm, ← differenceEnd_eq_smul_iff] at h
+  rw [← coe_sum_smul_symmetricMsymm, ← differenceEnd_apply_eq_smul_iff] at h
   exact Module.End.eq_of_apply_eq_smul_of_sub_mem_span_image_Iio
     (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span q t r ν)
     (symmetricMsymm_notMem_span (by simpa using hμ) Set.self_notMem_Iio)
     (sub_mem_span_image_Iio_iff.2 ⟨c, hcμ, hc, rfl⟩) h
 
-/-- **Existence and uniqueness of the eigenvector of `D_N^1` with leading term `m_μ`**, when its
-eigenvalue `∑ᵢ q^{μᵢ} t^{N-1-i}` at `μ` differs from those at the partitions with at most `N` parts
-that `μ` strictly dominates. The eigenvalue `e` is given by
+/-- **Existence and uniqueness of the eigenvector of `D_N^r` with leading term `m_μ`**, when its
+eigenvalue `e_r(q^{μ₀} t^{N-1}, …, q^{μ_{N-1}})` at `μ` differs from those at the partitions with at
+most `N` parts that `μ` strictly dominates. The eigenvalue `e` is given by
 `TauCeti.Macdonald.eq_eigenvalue_of_difference_eq`. -/
-theorem existsUnique_difference_one_eq_of_eigenvalue_ne {q t : K} {μ : n.Partition}
+theorem existsUnique_difference_eq_of_eigenvalue_ne {q t : K} {r : ℕ} {μ : n.Partition}
     (hμ : μ.parts.card ≤ N) (hne : ∀ ν : n.Partition, μ.StrictlyDominates ν → ν.parts.card ≤ N →
-      eigenvalue q t N 1 ν ≠ eigenvalue q t N 1 μ) :
+      eigenvalue q t N r ν ≠ eigenvalue q t N r μ) :
     ∃! P : MvPolynomial (Fin N) K,
       (∃ c : n.Partition → K, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
-      ∃ e : K, difference q t 1 P = algebraMap K _ e *
+      ∃ e : K, difference q t r P = algebraMap K _ e *
         algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K)) P := by
   have hd (ν : n.Partition) (hν : ν < μ) (h0 : symmetricMsymm (Fin N) K ν ≠ 0) :
-      eigenvalue q t N 1 ν ≠ eigenvalue q t N 1 μ :=
+      eigenvalue q t N r ν ≠ eigenvalue q t N r μ :=
     hne ν (Nat.Partition.strictlyDominates_iff.2 ⟨hν.le, hν.ne'⟩)
       (not_lt.1 fun h ↦ h0 (symmetricMsymm_eq_zero_of_card_lt (by simpa using h)))
   obtain ⟨p, ⟨hp, hDp⟩, huniq⟩ :=
     Module.End.existsUnique_sub_mem_span_image_Iio_and_apply_eq_smul (Set.toFinite _)
-      (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span (N := N) q t 1 ν) hd
-  refine ⟨p, ⟨?_, eigenvalue q t N 1 μ, differenceEnd_eq_smul_iff.1 hDp⟩, ?_⟩
+      (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span (N := N) q t r ν) hd
+  refine ⟨p, ⟨?_, eigenvalue q t N r μ, differenceEnd_apply_eq_smul_iff.1 hDp⟩, ?_⟩
   · obtain ⟨c, hcμ, hc, rfl⟩ := sub_mem_span_image_Iio_iff.1 hp
     exact ⟨c, hcμ, hc, coe_sum_smul_symmetricMsymm c⟩
   · rintro _ ⟨⟨c, hcμ, hc, rfl⟩, e, he⟩
     obtain rfl := eq_eigenvalue_of_difference_eq hμ hcμ hc he
     rw [← coe_sum_smul_symmetricMsymm] at he ⊢
     exact congrArg _ (huniq _ ⟨sub_mem_span_image_Iio_iff.2 ⟨c, hcμ, hc, rfl⟩,
-      differenceEnd_eq_smul_iff.2 he⟩)
+      differenceEnd_apply_eq_smul_iff.2 he⟩)
 
 /-- **Existence and uniqueness of the Macdonald polynomials in `N` variables**, as eigenvectors of
 `D_N^1`. Let `q` and `t` be algebraically independent, for instance over `ℚ`, and let `μ` be a
@@ -209,7 +209,7 @@ theorem existsUnique_difference_one_eq {A : Type*} [CommRing A] [Nontrivial A] [
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
       ∃ e : K, difference q t 1 P = algebraMap K _ e *
         algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K)) P :=
-  existsUnique_difference_one_eq_of_eigenvalue_ne hμ fun _ hν hνN h ↦
+  existsUnique_difference_eq_of_eigenvalue_ne hμ fun _ hν hνN h ↦
     (Nat.Partition.strictlyDominates_iff.1 hν).2 (eigenvalue_one_injOn hqt hμ hνN h.symm)
 
 end TauCeti.Macdonald

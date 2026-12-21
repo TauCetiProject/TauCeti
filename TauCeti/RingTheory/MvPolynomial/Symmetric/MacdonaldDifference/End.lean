@@ -25,8 +25,8 @@ diagonalized.
 * `TauCeti.Macdonald.algebraMap_differenceEnd`: the image of `differenceEnd q t r f` in the
   fraction field is `difference q t r f`.
 * `TauCeti.Macdonald.differenceEnd_apply_eq_iff`: this property characterizes the operator.
-* `TauCeti.Macdonald.differenceEnd_eq_smul_iff`: the eigenvectors of `differenceEnd q t r` are those
-  of `difference q t r`.
+* `TauCeti.Macdonald.differenceEnd_apply_eq_smul_iff`: the eigenvectors of `differenceEnd q t r`
+  are those of `difference q t r`.
 * `TauCeti.Macdonald.differenceEnd_zero`, `TauCeti.Macdonald.differenceEnd_eq_zero_of_lt`: `D_N^0`
   is the identity and `D_N^r = 0` for `r > N`.
 
@@ -91,7 +91,8 @@ theorem differenceEnd_apply_eq_iff {q t : R} {r : ℕ} {f g : symmetricSubalgebr
 
 /-- **Eigenvectors of `D_N^r`**: `p` satisfies `differenceEnd q t r p = e • p` exactly when
 `D_N^r p = e p` in the fraction field. -/
-theorem differenceEnd_eq_smul_iff {q t : R} {r : ℕ} {p : symmetricSubalgebra (Fin N) R} {e : R} :
+theorem differenceEnd_apply_eq_smul_iff {q t : R} {r : ℕ} {p : symmetricSubalgebra (Fin N) R}
+    {e : R} :
     differenceEnd q t r p = e • p ↔ difference q t r (p : MvPolynomial (Fin N) R) =
       algebraMap R _ e * algebraMap (MvPolynomial (Fin N) R)
         (FractionRing (MvPolynomial (Fin N) R)) p := by
