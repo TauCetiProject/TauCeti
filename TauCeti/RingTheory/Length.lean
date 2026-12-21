@@ -112,12 +112,13 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.length_quotient_smul_le`: multiplication by `c` maps `N ⧸ (N ⊓ U + N ⊓ Θ)` onto
   `cN ⧸ (cN ⊓ U + cN ⊓ Θ)`.
 * `TauCeti.length_quotient_lsmul_le_of_forall_fg`: the finite-generation reduction for `M ⧸ aM`.
+* `TauCeti.isFiniteLength_quotient_span_singleton_of_notMem_minimalPrimes`,
+  `TauCeti.isFiniteLength_quotient_of_mem_of_notMem_minimalPrimes` and
+  `TauCeti.isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes`: over a noetherian ring of
+  dimension at most one, `A ⧸ (x)`, `A ⧸ I` for an ideal `I ∋ x`, and a finitely generated module
+  killed by `x` have finite length when `x` lies outside every minimal prime.
 * `TauCeti.isFiniteLength_quotient_of_nonZeroDivisor_mem`: over a noetherian ring `A` of dimension
   at most one, `A ⧸ I` has finite length when `I` contains a non-zero-divisor.
-* `TauCeti.isFiniteLength_quotient_span_singleton_of_notMem_minimalPrimes` and
-  `TauCeti.isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes`: over a noetherian ring of
-  dimension at most one, `A ⧸ (x)` and a finitely generated module killed by `x` have finite length
-  when `x` lies outside every minimal prime.
 * `TauCeti.isFiniteLength_torsionBy_of_notMem_minimalPrimes` and
   `TauCeti.isFiniteLength_quotSMulTop_of_notMem_minimalPrimes`: in that situation, the `x`-torsion
   `M[x]` and the quotient `M ⧸ xM` of a finitely generated module `M` have finite length.
@@ -664,15 +665,6 @@ theorem length_quotient_lsmul_le_of_forall_fg {a : A} {c : ℕ∞} (h : ∀ N : 
         length_quotient_anti hle
     _ ≤ c := h N hNfg
 
-/-- In a Noetherian ring of Krull dimension at most one, the quotient by an ideal containing a
-non-zero-divisor has finite length. -/
-theorem isFiniteLength_quotient_of_nonZeroDivisor_mem [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
-    (I : Ideal A) {x : A} (hxI : x ∈ I) (hx : x ∈ nonZeroDivisors A) :
-    IsFiniteLength A (A ⧸ I) := by
-  have hle : Ideal.span {x} ≤ I := (Ideal.span_singleton_le_iff_mem I).mpr hxI
-  exact (isFiniteLength_quotient_span_singleton A hx).of_surjective
-    (f := Submodule.factor hle) (Submodule.factor_surjective hle)
-
 /-- In a Noetherian ring of Krull dimension at most one, the quotient by an element outside every
 minimal prime has finite length. -/
 theorem isFiniteLength_quotient_span_singleton_of_notMem_minimalPrimes [IsNoetherianRing A]
@@ -688,6 +680,23 @@ theorem isFiniteLength_quotient_span_singleton_of_notMem_minimalPrimes [IsNoethe
   exact (ringKrullDim_quotient_span_singleton_succ_le_of_notMem_minimalPrimes hx).trans
     Order.KrullDimLE.krullDim_le
 
+/-- In a Noetherian ring of Krull dimension at most one, the quotient by an ideal containing an
+element outside every minimal prime has finite length. -/
+theorem isFiniteLength_quotient_of_mem_of_notMem_minimalPrimes [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] (I : Ideal A) {x : A} (hxI : x ∈ I)
+    (hx : ∀ p ∈ minimalPrimes A, x ∉ p) : IsFiniteLength A (A ⧸ I) := by
+  have hle : Ideal.span {x} ≤ I := (Ideal.span_singleton_le_iff_mem I).mpr hxI
+  exact (isFiniteLength_quotient_span_singleton_of_notMem_minimalPrimes hx).of_surjective
+    (f := Submodule.factor hle) (Submodule.factor_surjective hle)
+
+/-- In a Noetherian ring of Krull dimension at most one, the quotient by an ideal containing a
+non-zero-divisor has finite length. -/
+theorem isFiniteLength_quotient_of_nonZeroDivisor_mem [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
+    (I : Ideal A) {x : A} (hxI : x ∈ I) (hx : x ∈ nonZeroDivisors A) :
+    IsFiniteLength A (A ⧸ I) :=
+  isFiniteLength_quotient_of_mem_of_notMem_minimalPrimes I hxI fun _ hp hxp ↦
+    notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp hx
+
 /-- In a Noetherian ring of Krull dimension at most one, a finitely generated module whose
 annihilator contains an element outside every minimal prime has finite length. -/
 theorem isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes [IsNoetherianRing A]
@@ -696,11 +705,8 @@ theorem isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes [IsNoetherianR
   -- `M` is a finitely generated module over the Artinian ring `A ⧸ Ann(M)`, a quotient of
   -- `A ⧸ (x)`.
   let _ := Module.quotientAnnihilator (R := A) (M := M)
-  have hle : Ideal.span {x} ≤ Module.annihilator A M :=
-    (Ideal.span_singleton_le_iff_mem _).mpr hxM
   obtain ⟨-, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp
-    ((isFiniteLength_quotient_span_singleton_of_notMem_minimalPrimes hx).of_surjective
-      (f := Submodule.factor hle) (Submodule.factor_surjective hle))
+    (isFiniteLength_quotient_of_mem_of_notMem_minimalPrimes _ hxM hx)
   have : IsArtinianRing (A ⧸ Module.annihilator A M) := isArtinian_of_tower A inferInstance
   have : Module.Finite (A ⧸ Module.annihilator A M) M :=
     Module.Finite.of_restrictScalars_finite A _ M

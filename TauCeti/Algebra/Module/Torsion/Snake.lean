@@ -62,8 +62,8 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
 * `TauCeti.injective_torsionByδ`, `TauCeti.surjective_torsionByδ`: the connecting map is injective
   (resp. surjective) when multiplication by `r` is injective (resp. surjective) on `M₂`.
 * `TauCeti.torsionByδ_comp_torsionByMap`: naturality of the connecting map.
-* `TauCeti.length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq`: the alternating sum
-  of the lengths of the six terms vanishes.
+* `TauCeti.length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq`: the sums of the
+  lengths of alternate terms of the six-term sequence are equal (both possibly infinite).
 * `TauCeti.finite_quotSMulTop_of_exact`: `M₁ ⧸ rM₁` is finite when `M₃[r]` and `M₂ ⧸ rM₂` are.
 * `LinearMap.orbitRelQuotientTorsionByδ_eq`, `LinearMap.quotSMulTop_mk_eq_mk_of_smul_eq`: the
   connecting map of an orbit space sends `[β]` to the class of `l` when `r • β = f l`, and this

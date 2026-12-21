@@ -37,9 +37,9 @@ irreducible components of `Spec R`. For `M = R` and a non-zero-divisor `a` it re
 
 `ord_R(a) = Σ_q ℓ_{R_q}(R_q) · ord_{R/q}(a)`,
 
-and in this form it holds in every Noetherian local ring, of any dimension: when `R ⧸ aR` has
-finite length, Krull's principal ideal theorem forces `dim R ≤ 1`, and otherwise both sides are
-infinite.
+and in this form it holds in every Noetherian local ring, of any dimension: for a unit `a` both
+sides are zero; for a non-unit `a`, when `R ⧸ aR` has finite length, Krull's principal ideal
+theorem forces `dim R ≤ 1`, and otherwise both sides are infinite.
 
 Along a flat local homomorphism `A → B` of local rings, with `B` Noetherian, the length of
 `B ⧸ aB` is `ord_A(a) · ℓ_B(B ⧸ m_A B)` (`IsLocalRing.length_quotient_map_comp`), so for a
@@ -287,8 +287,8 @@ private lemma exists_mem_minimalPrimes_ord_eq_top [IsNoetherianRing R] {a : R}
 
 /-- **The order of a non-zero-divisor as a sum over the minimal primes**, over a Noetherian local
 ring of any dimension: `ord_R(a) = Σ_q ℓ_{R_q}(R_q) · ord_{R/q}(a)`, the sum running over the
-minimal primes `q` of `R`. Both sides are finite exactly when `R ⧸ aR` has finite length, which
-forces `dim R ≤ 1`. -/
+minimal primes `q` of `R`. Both sides are finite exactly when `R ⧸ aR` has finite length; for a
+non-unit `a`, this forces `dim R ≤ 1`. -/
 theorem ord_eq_finsum_length_mul_ord [IsNoetherianRing R] [IsLocalRing R] {a : R} (ha : a ∈ R⁰) :
     Ring.ord R a = ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal ∈ minimalPrimes R),
       Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal) *
