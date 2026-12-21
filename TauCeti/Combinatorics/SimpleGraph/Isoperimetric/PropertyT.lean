@@ -13,9 +13,9 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Permutation
 /-!
 # Property (T) gives expanders
 
-Let `Γ` be a group with Kazhdan's property (T) and `S` a finite generating set. Then the Cayley
-graphs of the finite quotients of `Γ` with respect to the image of `S` have isoperimetric
-constants bounded below by one `ε > 0` (Lubotzky, Proposition 3.3.1).
+Let `Γ` be a group with Kazhdan's property (T) and `S` a finite generating set. For each finite
+quotient of `Γ` with at least two elements, the Cayley graph with respect to the image of `S` has
+isoperimetric constant bounded below by the same `ε > 0` (Lubotzky, Proposition 3.3.1).
 
 Property (T) gives a Kazhdan pair `(F, δ)` for `Γ`, and since `S` generates `Γ` a Kazhdan pair
 `(S, δ)` for some `δ > 0` (`Subgroup.IsKazhdanPair.exists_isKazhdanPair_of_subset_closure`). For a
@@ -32,7 +32,7 @@ twice the number of boundary edges of `A` in the Cayley graph. Hence `|∂A| / |
   with `δ ≥ 0` and a surjection `f : Γ →* Q` onto a finite group with at least two elements, the
   Cayley graph of `Q` with respect to `f(S)` has isoperimetric constant at least `δ² / 4`.
 * `TauCeti.exists_pos_le_isoperimetricConstant_of_propertyT`: the uniform lower bound for the
-  finite quotients of a group with property (T).
+  finite quotients of `Γ` with at least two elements.
 
 ## References
 
