@@ -110,7 +110,7 @@ theorem quotientMean_quotientMean_swap {F : G₁ → G₂ → E}
   obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H₁ x
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul H₂ y
   simp only [Function.comp_apply, Prod.map_apply, Function.uncurry_apply_pair, hh, hk,
-    hF₁ _ _ h h.2, hF₂ _ _ k k.2]
+    hF₁ _ _ h h.property, hF₂ _ _ k k.property]
 
 /-- **Change of variables for the mean over a compact quotient.** Let `π : G → G₁` be a continuous
 surjective homomorphism with `π(H) ⊆ H₁`. For a continuous function `F` on `G₁` invariant under
