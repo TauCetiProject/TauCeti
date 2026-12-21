@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
-public import TauCeti.CategoryTheory.Groupoid.Bibundle.Morita
+public import TauCeti.CategoryTheory.Groupoid.Bibundle
 public import TauCeti.Geometry.Toric.Delzant.Isotropy
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Manifold
 import TauCeti.Algebra.GroupAction.TypeTags
+import TauCeti.CategoryTheory.Groupoid.Bibundle.Morita
 
 /-!
 # The facet labels of a toric orbifold are Morita invariants
@@ -30,7 +31,9 @@ along the identity of `Z_m` is isomorphic to the action groupoid itself. Two pre
 the same orbifold are related by a Morita equivalence, a biprincipal bibundle
 (`TauCeti.GroupoidAction.IsBibundle` and `TauCeti.GroupoidAction.IsPrincipal` on both sides), and
 a Morita equivalence keeps every isotropy arrow
-(`TauCeti.GroupoidAction.IsBibundle.isotropyMulEquiv`).
+(`TauCeti.GroupoidAction.IsBibundle.isotropyMulEquiv`). The size of the isotropy groups is kept
+under less: by actions on `X` each principal over the anchor of the other, whether or not they
+commute (`TauCeti.GroupoidAction.IsPrincipal.isotropyEquiv`).
 
 This file shows that the labels are invariants of the orbifold and its moment map.
 
@@ -43,11 +46,12 @@ This file shows that the labels are invariants of the orbifold and its moment ma
   first meeting every orbit of `N_m`, which covers the identity of `Δ`: the anchors of every point
   of `X` have the same value under the reduced moment maps
   (`TauCeti.Toric.DelzantQuotient.reducedMomentMap`). Then `m = m'`
-  (`TauCeti.Toric.IsRationalSimple.eq_of_isBibundle`). Over a point `y` of `Δ` lying on the
+  (`TauCeti.Toric.IsRationalSimple.eq_of_isPrincipal`); the two actions on `X` need only be
+  principal over each other's anchors, not commute. Over a point `y` of `Δ` lying on the
   facet `j` and on no other, the isotropy groups of the two orbifolds are cyclic of orders `m j`
   and `m' j`
   (`TauCeti.Toric.natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton`), and
-  the Morita equivalence identifies them.
+  the two principal actions give them the same size.
 
 So the labeled polytope of a toric orbifold is determined by the orbifold up to Morita
 equivalence over its moment map: the finite stabilizers that distinguish, say, the spindles with
@@ -61,7 +65,7 @@ structure, not its underlying topological space.
 
 * `TauCeti.Toric.natCard_isotropy_inducedCategory_kernelTorus`: the isotropy groups of a
   presentation of the Delzant orbifold are the stabilizers of the kernel torus.
-* `TauCeti.Toric.IsRationalSimple.eq_of_isBibundle`: labels of Morita equivalent toric orbifolds
+* `TauCeti.Toric.IsRationalSimple.eq_of_isPrincipal`: labels of Morita equivalent toric orbifolds
   over the same polytope agree.
 
 ## References
@@ -113,14 +117,16 @@ include hΔ
 /-- **The labels of a toric orbifold are Morita invariants.** Let `m` and `m'` be positive labels
 on the facets of a rational simple polytope `Δ` in an integral lattice. Let `C` and `D` be the
 pullbacks of the action groupoids of the kernel tori of the two labeled presentations along maps
-`σ` and `σ'` into their levels, the image of `σ` meeting every orbit. Suppose that `X` is a Morita
-equivalence between `C` and `D` covering the identity of `Δ`: a bibundle, principal on both sides,
-with surjective anchor `p` into `C`, such that for every point `x` of `X` the points `σ (p x)` and
-`σ' (q x)` have the same value under the reduced moment maps. Then `m = m'`.
+`σ` and `σ'` into their levels, the image of `σ` meeting every orbit. Suppose that `C` and `D`
+act on `X` along anchors `p` and `q`, each action principal over the anchor of the other, with `p`
+surjective, such that for every point `x` of `X` the points `σ (p x)` and `σ' (q x)` have the
+same value under the reduced moment maps. Then `m = m'`. A Morita equivalence between `C` and `D`
+covering the identity of `Δ` is such an `X`, whose two actions moreover commute.
 
 Over a point of `Δ` lying on the facet `j` alone, the isotropy groups of `C` and `D` have orders
-`m j` and `m' j`, and the Morita equivalence identifies them. -/
-theorem eq_of_isBibundle (hi : IsIntegralLattice i) {m m' : ι → ℕ} (hm : ∀ j, m j ≠ 0)
+`m j` and `m' j`, and the two principal actions identify each with the same set of points of
+`X` (`TauCeti.GroupoidAction.IsPrincipal.isotropyEquiv`). -/
+theorem eq_of_isPrincipal (hi : IsIntegralLattice i) {m m' : ι → ℕ} (hm : ∀ j, m j ≠ 0)
     (hm' : ∀ j, m' j ≠ 0) {S S' X : Type*}
     {σ : S → delzantLevel i (fun j ↦ m j • u j) (fun j ↦ m j * c j)}
     {σ' : S' → delzantLevel i (fun j ↦ m' j • u j) (fun j ↦ m' j * c j)}
@@ -131,8 +137,8 @@ theorem eq_of_isBibundle (hi : IsIntegralLattice i) {m m' : ι → ℕ} (hm : �
     {q : X → InducedCategory (ActionCategory (kernelTorus i (fun j ↦ m' j • u j))
       (delzantLevel i (fun j ↦ m' j • u j) (fun j ↦ m' j * c j)))
         fun s ↦ ActionCategory.objEquiv _ _ (σ' s)}
-    [GroupoidAction _ p] [GroupoidAction _ q] (hb : GroupoidAction.IsBibundle p q)
-    (hC : GroupoidAction.IsPrincipal p q) (hD : GroupoidAction.IsPrincipal q p)
+    [GroupoidAction _ p] [GroupoidAction _ q] (hC : GroupoidAction.IsPrincipal p q)
+    (hD : GroupoidAction.IsPrincipal q p)
     (hp : Function.Surjective p)
     (hμ : ∀ x, DelzantQuotient.reducedMomentMap
         ((surjective_linearCombination_real_nsmul_iff hm).2 hΔ.surjective_linearCombination_real)
@@ -165,7 +171,9 @@ theorem eq_of_isBibundle (hi : IsIntegralLattice i) {m m' : ι → ℕ} (hm : �
     (hΔ.isPrimitive j)
   rw [← hcard, ← hcard', ← natCard_isotropy_inducedCategory_kernelTorus,
     ← natCard_isotropy_inducedCategory_kernelTorus]
-  exact Nat.card_congr (hb.isotropyMulEquiv hC hD x).toEquiv
+  -- Both isotropy groups are the points of `X` over `p x` and `q x`.
+  exact Nat.card_congr <| (hC.isotropyEquiv x).trans <|
+    (Equiv.subtypeEquivRight fun _ ↦ and_comm).trans (hD.isotropyEquiv x).symm
 
 end IsRationalSimple
 
