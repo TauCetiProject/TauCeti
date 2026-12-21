@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -25,15 +26,15 @@ their second moments
 `MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub` on a grid). If `M` has values in a
 Hilbert space, this second moment is at most `‖B‖²` times the sum of the integrals of
 `‖v i‖² (‖M (t i)‖² - ‖M (s i)‖²)`
-(`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le`), and equal to that sum if
-`‖B e x‖ = ‖e‖ ‖x‖` (`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_eq`). Without
-heights, the expected sum of the squared norms of the increments along a grid is the second moment
-of the total increment (`MeasureTheory.Martingale.integral_sum_norm_sub_sq`).
+(`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le_of_pairwise_disjoint`), and equal to
+that sum if `‖B e x‖ = ‖e‖ ‖x‖`
+(`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint`).
+Without heights, the expected sum of the squared norms of the increments along a grid is the second
+moment of the total increment (`MeasureTheory.Martingale.integral_sum_norm_sub_sq`).
 
-For real martingales, `MeasureTheory.Martingale.integral_sq_sum_mul_sub_of_pairwise_disjoint`,
-`MeasureTheory.Martingale.integral_sq_sum_mul_sub` and
-`MeasureTheory.Martingale.integral_sum_sq_sub` are the same statements with squares and products.
-Bounded predictable heights give the transform estimate
+For real martingales, `MeasureTheory.Martingale.integral_sq_sum_mul_sub` and
+`MeasureTheory.Martingale.integral_sum_sq_sub` are the statements on a grid with squares and
+products. Bounded predictable heights give the transform estimate
 `MeasureTheory.Martingale.integral_sq_sum_mul_sub_le`.
 
 `MeasureTheory.Martingale.integral_sq_sum_sq_sub_le` bounds the second moment of quadratic
@@ -127,10 +128,7 @@ theorem integral_norm_sq_sum_bilin_sub [NormedSpace ℝ F] [CompleteSpace F]
   apply hM.integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint B
     (fun i hi ↦ hτ (mem_range.mp hi).le (mem_range.mp hi) (Nat.le_succ i))
     (hv := fun i hi ↦ hv i (mem_range.mp hi)) (hZ := fun i hi ↦ hZ i (mem_range.mp hi))
-  intro i hi j hj hij
-  rcases hij.lt_or_gt with h | h
-  · exact Or.inl (hτ (by simpa using (mem_range.mp hi)) (mem_range.mp hj).le h)
-  · exact Or.inr (hτ (by simpa using (mem_range.mp hj)) (mem_range.mp hi).le h)
+  simpa only [coe_range] using hτ.pairwise_succ_le_or_succ_le
 
 /-- **Orthogonality of the increments of a Hilbert-valued martingale.** Along a nondecreasing
 finite grid, the expected sum of the squared norms of the increments is the second moment of the
@@ -170,8 +168,8 @@ private theorem integral_norm_sq_mul_norm_sub_sq (hM : Martingale M ℱ P) {i j 
 martingale that is square integrable at the end of finitely many chronologically disjoint
 intervals `(s i, t i]`, with bounded heights `v i` known at time `s i`. Then
 `E‖∑ B (v i) (M (t i) - M (s i))‖² ≤ ‖B‖² ∑ E[‖v i‖² (‖M (t i)‖² - ‖M (s i)‖²)]`. -/
-theorem integral_norm_sq_sum_bilin_sub_le (hM : Martingale M ℱ P) (B : E →L[ℝ] F →L[ℝ] G)
-    {v : κ → Ω → E} (hst : ∀ i ∈ I, s i ≤ t i)
+theorem integral_norm_sq_sum_bilin_sub_le_of_pairwise_disjoint (hM : Martingale M ℱ P)
+    (B : E →L[ℝ] F →L[ℝ] G) {v : κ → Ω → E} (hst : ∀ i ∈ I, s i ≤ t i)
     (hdisj : (I : Set κ).Pairwise fun i j ↦ t i ≤ s j ∨ t j ≤ s i)
     (h₂ : ∀ i ∈ I, MemLp (M (t i)) 2 P)
     (hv : ∀ i ∈ I, AEStronglyMeasurable[ℱ (s i)] (v i) P) {C : ℝ}
@@ -199,8 +197,9 @@ satisfies `‖B e x‖ = ‖e‖ ‖x‖`, as for real integrands, then for a ma
 integrable at the end of finitely many chronologically disjoint intervals `(s i, t i]`, and bounded
 heights `v i` known at time `s i`,
 `E‖∑ B (v i) (M (t i) - M (s i))‖² = ∑ E[‖v i‖² (‖M (t i)‖² - ‖M (s i)‖²)]`. -/
-theorem integral_norm_sq_sum_bilin_sub_eq (hM : Martingale M ℱ P) {B : E →L[ℝ] F →L[ℝ] G}
-    (hB : ∀ e x, ‖B e x‖ = ‖e‖ * ‖x‖) {v : κ → Ω → E} (hst : ∀ i ∈ I, s i ≤ t i)
+theorem integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint (hM : Martingale M ℱ P)
+    {B : E →L[ℝ] F →L[ℝ] G} (hB : ∀ e x, ‖B e x‖ = ‖e‖ * ‖x‖) {v : κ → Ω → E}
+    (hst : ∀ i ∈ I, s i ≤ t i)
     (hdisj : (I : Set κ).Pairwise fun i j ↦ t i ≤ s j ∨ t j ≤ s i)
     (h₂ : ∀ i ∈ I, MemLp (M (t i)) 2 P)
     (hv : ∀ i ∈ I, AEStronglyMeasurable[ℱ (s i)] (v i) P) {C : ℝ}
@@ -217,21 +216,6 @@ theorem integral_norm_sq_sum_bilin_sub_eq (hM : Martingale M ℱ P) {B : E →L[
 end Bilinear
 
 variable {M : ι → Ω → ℝ}
-
-/-- **Discrete martingale isometry.** The second moment of a finite sum of square-integrable
-predictably weighted martingale increments on chronologically disjoint intervals equals
-the sum of their second moments. Heights need only be a.e. strongly measurable. -/
-theorem integral_sq_sum_mul_sub_of_pairwise_disjoint
-    (hM : Martingale M ℱ P)
-    {κ : Type*} (I : Finset κ) {s t : κ → ι} {a : κ → Ω → ℝ}
-    (hst : ∀ i ∈ I, s i ≤ t i)
-    (hdisj : (I : Set κ).Pairwise fun i j ↦ t i ≤ s j ∨ t j ≤ s i)
-    (ha : ∀ i ∈ I, AEStronglyMeasurable[ℱ (s i)] (a i) P)
-    (hZ : ∀ i ∈ I, MemLp (fun ω ↦ a i ω * (M (t i) ω - M (s i) ω)) 2 P) :
-    ∫ ω, (∑ i ∈ I, a i ω * (M (t i) ω - M (s i) ω)) ^ 2 ∂P =
-      ∑ i ∈ I, ∫ ω, (a i ω * (M (t i) ω - M (s i) ω)) ^ 2 ∂P := by
-  simpa only [ContinuousLinearMap.mul_apply', Real.norm_eq_abs, sq_abs] using
-    hM.integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint (.mul ℝ ℝ) hst hdisj ha hZ
 
 variable {τ : ℕ → ι} {n : ℕ} {a : ℕ → Ω → ℝ}
 

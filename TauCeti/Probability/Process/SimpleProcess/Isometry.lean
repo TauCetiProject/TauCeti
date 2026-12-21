@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.SimpleProcess.Basic
-import TauCeti.Probability.Martingale.Basic
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Probability.Martingale.QuadraticSums
 
 /-!
@@ -56,19 +56,6 @@ private theorem lt_of_mem_activeIntervals {V : SimpleProcess E 𝓕} {t : ι} {p
     (hp : p ∈ V.activeIntervals t) : p.1 < min p.2 t :=
   (Finset.mem_filter.1 hp).2
 
-/-- A sum over the intervals of a simple process of terms that vanish on the intervals truncated
-to a point only involves the intervals that meet `(⊥, t]`, and there `min p.1 t = p.1`. -/
-private theorem sum_support_eq_sum_activeIntervals {A : Type*} [AddCommMonoid A]
-    (V : SimpleProcess E 𝓕) (t : ι) {f : ι × ι → ι → ι → A} (hf : ∀ p s, f p s s = 0) :
-    ∑ p ∈ V.value.support, f p (min p.1 t) (min p.2 t) =
-      ∑ p ∈ V.activeIntervals t, f p p.1 (min p.2 t) := by
-  rw [activeIntervals, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  split_ifs with h
-  · rw [min_eq_left (h.le.trans (min_le_right _ _))]
-  · rw [le_antisymm (min_le_min_right t (V.le_of_mem_support_value p hp))
-      (le_min (not_lt.1 h) (min_le_right _ _)), hf]
-
 /-- Disjoint intervals truncated at `t` are chronologically ordered. -/
 private theorem pairwise_activeIntervals {V : SimpleProcess E 𝓕}
     (hV : (V.value.support : Set (ι × ι)).PairwiseDisjoint fun p ↦ Ioc p.1 p.2) (t : ι) :
@@ -86,8 +73,8 @@ omit [CompleteSpace F] in
 private theorem integral_apply_eq_sum_activeIntervals (V : SimpleProcess E 𝓕) (t : ι) (ω : Ω) :
     (V ●[B] M) t ω = ∑ p ∈ V.activeIntervals t, B (V.value p ω) (M (min p.2 t) ω - M p.1 ω) := by
   rw [integral_apply]
-  exact V.sum_support_eq_sum_activeIntervals t
-    (f := fun p s u ↦ B (V.value p ω) (M u ω - M s ω)) (by simp)
+  exact Finset.sum_apply_min_min_eq_sum_filter_lt t
+    (f := fun p s u ↦ B (V.value p ω) (M u ω - M s ω)) V.le_of_mem_support_value (by simp)
 
 /-- **Second moment of the elementary integral.** For a Hilbert-valued martingale `M`, a time `t`
 at which `M` is square integrable and a simple process `V` with pairwise disjoint intervals
@@ -99,10 +86,11 @@ theorem integral_norm_sq_integral_le (V : SimpleProcess E 𝓕) (hM : Martingale
     ∫ ω, ‖(V ●[B] M) t ω‖ ^ 2 ∂P ≤ ‖B‖ ^ 2 * ∑ p ∈ V.value.support,
       ∫ ω, ‖V.value p ω‖ ^ 2 * (‖M (min p.2 t) ω‖ ^ 2 - ‖M (min p.1 t) ω‖ ^ 2) ∂P := by
   obtain ⟨C, hC⟩ := V.exists_norm_value_le
-  rw [V.sum_support_eq_sum_activeIntervals t
-    (f := fun p s u ↦ ∫ ω, ‖V.value p ω‖ ^ 2 * (‖M u ω‖ ^ 2 - ‖M s ω‖ ^ 2) ∂P) (by simp)]
+  rw [Finset.sum_apply_min_min_eq_sum_filter_lt t
+    (f := fun p s u ↦ ∫ ω, ‖V.value p ω‖ ^ 2 * (‖M u ω‖ ^ 2 - ‖M s ω‖ ^ 2) ∂P)
+    V.le_of_mem_support_value (by simp), ← activeIntervals]
   simp_rw [integral_apply_eq_sum_activeIntervals]
-  exact hM.integral_norm_sq_sum_bilin_sub_le B
+  exact hM.integral_norm_sq_sum_bilin_sub_le_of_pairwise_disjoint B
     (fun p hp ↦ (lt_of_mem_activeIntervals hp).le) (pairwise_activeIntervals hV t)
     (fun p _ ↦ hM.memLp_of_le (min_le_right _ _) one_le_two ht)
     (fun p _ ↦ (V.stronglyMeasurable_value p).aestronglyMeasurable)
@@ -119,10 +107,11 @@ theorem integral_norm_sq_integral_eq (V : SimpleProcess E 𝓕) (hM : Martingale
     ∫ ω, ‖(V ●[B] M) t ω‖ ^ 2 ∂P = ∑ p ∈ V.value.support,
       ∫ ω, ‖V.value p ω‖ ^ 2 * (‖M (min p.2 t) ω‖ ^ 2 - ‖M (min p.1 t) ω‖ ^ 2) ∂P := by
   obtain ⟨C, hC⟩ := V.exists_norm_value_le
-  rw [V.sum_support_eq_sum_activeIntervals t
-    (f := fun p s u ↦ ∫ ω, ‖V.value p ω‖ ^ 2 * (‖M u ω‖ ^ 2 - ‖M s ω‖ ^ 2) ∂P) (by simp)]
+  rw [Finset.sum_apply_min_min_eq_sum_filter_lt t
+    (f := fun p s u ↦ ∫ ω, ‖V.value p ω‖ ^ 2 * (‖M u ω‖ ^ 2 - ‖M s ω‖ ^ 2) ∂P)
+    V.le_of_mem_support_value (by simp), ← activeIntervals]
   simp_rw [integral_apply_eq_sum_activeIntervals]
-  exact hM.integral_norm_sq_sum_bilin_sub_eq hB
+  exact hM.integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint hB
     (fun p hp ↦ (lt_of_mem_activeIntervals hp).le) (pairwise_activeIntervals hV t)
     (fun p _ ↦ hM.memLp_of_le (min_le_right _ _) one_le_two ht)
     (fun p _ ↦ (V.stronglyMeasurable_value p).aestronglyMeasurable)

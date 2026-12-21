@@ -29,6 +29,9 @@ integral:
 * multiplying a martingale by a random scalar measurable at every time preserves the
   martingale property when the products are integrable, in particular for bounded scalars
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
+* pairing a later martingale value with a function known at time `i`, through a continuous bilinear
+  map, and conditioning on `ℱ i` replaces the later value by the value at time `i`
+  (`MeasureTheory.Martingale.condExp_bilin_left`);
 * restricting a martingale to an event measurable at every time preserves the martingale
   property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
   event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
@@ -424,6 +427,20 @@ theorem Martingale.bdd_smul (hX : Martingale X ℱ μ) {c : Ω → ℝ}
   apply hX.smul_of_stronglyMeasurable hc
   intro t
   exact (hX.integrable t).bdd_smul C ((hc t).mono (ℱ.le t)).aestronglyMeasurable hbound
+
+omit [CompleteSpace E] in
+/-- Given the past at time `i`, a martingale value at a later time `j` paired with a function `ξ`
+known at time `i` can be replaced by the value at time `i`:
+`E[B ξ (Z j) | ℱ i] = B ξ (Z i)`. -/
+theorem Martingale.condExp_bilin_left {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {Z : ι → Ω → F} (hZ : Martingale Z ℱ μ) (B : E →L[ℝ] F →L[ℝ] G) {i j : ι} (hij : i ≤ j)
+    {ξ : Ω → E} (hξ : AEStronglyMeasurable[ℱ i] ξ μ)
+    (hint : Integrable (fun ω ↦ B (ξ ω) (Z j ω)) μ) :
+    μ[fun ω ↦ B (ξ ω) (Z j ω) | ℱ i] =ᵐ[μ] fun ω ↦ B (ξ ω) (Z i ω) := by
+  filter_upwards [condExp_bilin_of_aestronglyMeasurable_left B hξ hint (hZ.integrable j),
+    hZ.condExp_ae_eq hij] with ω h₁ h₂
+  rw [h₁, h₂]
 
 /-- The norm of a Banach-valued martingale is a submartingale. -/
 theorem Martingale.norm (hX : Martingale X ℱ μ) :
