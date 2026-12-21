@@ -263,42 +263,29 @@ section Pullbacks
 
 variable [HasPullbacks A]
 
-private noncomputable def pullbackSheafCone {P₁ P₂ Q : Cᵒᵖ ⥤ A} (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
-    PullbackCone ((presheafToSheaf J A).map f).hom ((presheafToSheaf J A).map g).hom :=
-  PullbackCone.mk
-    (pullback.fst ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)).hom
-    (pullback.snd ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)).hom
-    ((sheafToPresheaf J A).congr_map
-      (pullback.condition (f := (presheafToSheaf J A).map f) (g := (presheafToSheaf J A).map g)))
-
-private noncomputable def isLimit_pullbackSheafCone {P₁ P₂ Q : Cᵒᵖ ⥤ A}
-    (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
-    IsLimit (pullbackSheafCone J f g) :=
-  isLimitPullbackConeMapOfIsLimit (sheafToPresheaf J A) _
-    (pullbackIsPullback ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g))
-
 /-- The canonical presheaf map from `pullback f g` into the underlying presheaf of
 `pullback (a f) (a g)`. -/
 private noncomputable def pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A} (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
     pullback f g ⟶ (pullback ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)).obj :=
-  PullbackCone.IsLimit.lift (isLimit_pullbackSheafCone J f g)
+  ((IsPullback.of_hasPullback ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)).map
+    (sheafToPresheaf J A)).lift
     (pullback.fst f g ≫ toSheafify J P₁)
     (pullback.snd f g ≫ toSheafify J P₂)
     (by
-      simp only [Category.assoc]
+      simp only [ObjectProperty.ι_map, Category.assoc]
       rw [← toSheafify_naturality, ← toSheafify_naturality, pullback.condition_assoc])
 
 private lemma pullbackToSheafPullback_comp_fst {P₁ P₂ Q : Cᵒᵖ ⥤ A} (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
     pullbackToSheafPullback J f g ≫
         (pullback.fst ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)).hom =
       pullback.fst f g ≫ toSheafify J P₁ :=
-  PullbackCone.IsLimit.lift_fst (isLimit_pullbackSheafCone J f g) _ _ _
+  IsPullback.lift_fst _ _ _ _
 
 private lemma pullbackToSheafPullback_comp_snd {P₁ P₂ Q : Cᵒᵖ ⥤ A} (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
     pullbackToSheafPullback J f g ≫
         (pullback.snd ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)).hom =
       pullback.snd f g ≫ toSheafify J P₂ :=
-  PullbackCone.IsLimit.lift_snd (isLimit_pullbackSheafCone J f g) _ _ _
+  IsPullback.lift_snd _ _ _ _
 
 omit [J.WEqualsLocallyBijective A] in
 private lemma toSheafify_app_eq_of_pullback_lift {P₁ P₂ Q : Cᵒᵖ ⥤ A}
@@ -332,15 +319,6 @@ private lemma toSheafify_app_eq_of_pullback_lift {P₁ P₂ Q : Cᵒᵖ ⥤ A}
 
 variable [PreservesLimitsOfShape WalkingCospan (forget A)]
 
-private noncomputable def isLimit_forget_eval_pullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
-    (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) (V : C) :
-    IsLimit (PullbackCone.mk
-      (((evaluation Cᵒᵖ A).obj (op V) ⋙ forget A).map (pullback.fst f g))
-      (((evaluation Cᵒᵖ A).obj (op V) ⋙ forget A).map (pullback.snd f g))
-      (by rw [← Functor.map_comp, ← Functor.map_comp, pullback.condition])) :=
-  isLimitPullbackConeMapOfIsLimit ((evaluation Cᵒᵖ A).obj (op V) ⋙ forget A) _
-    (pullbackIsPullback f g)
-
 private lemma isLocallyInjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
     (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
     Presheaf.IsLocallyInjective J (pullbackToSheafPullback J f g) := ⟨fun {U} x y hxy ↦ by
@@ -350,23 +328,12 @@ private lemma isLocallyInjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ 
     (Presheaf.equalizerSieve_mem J (toSheafify J P₁) _ _ h₁)
     (Presheaf.equalizerSieve_mem J (toSheafify J P₂) _ _ h₂))
   rintro V h ⟨hV₁, hV₂⟩
-  exact PullbackCone.IsLimit.type_ext (isLimit_forget_eval_pullback f g V)
+  exact Types.ext_of_isPullback
+    ((IsPullback.of_hasPullback f g).map ((evaluation Cᵒᵖ A).obj (op V) ⋙ forget A))
     ((NatTrans.naturality_apply (pullback.fst f g) h.op x).trans
       (hV₁.trans (NatTrans.naturality_apply (pullback.fst f g) h.op y).symm))
     ((NatTrans.naturality_apply (pullback.snd f g) h.op x).trans
       (hV₂.trans (NatTrans.naturality_apply (pullback.snd f g) h.op y).symm))⟩
-
-private noncomputable def isLimit_forget_eval_sheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
-    (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) (W : C) :
-    IsLimit (PullbackCone.mk
-      ((sheafToPresheaf J A ⋙ (evaluation Cᵒᵖ A).obj (op W) ⋙ forget A).map
-        (pullback.fst ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)))
-      ((sheafToPresheaf J A ⋙ (evaluation Cᵒᵖ A).obj (op W) ⋙ forget A).map
-        (pullback.snd ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g)))
-      (by rw [← Functor.map_comp, ← Functor.map_comp, pullback.condition])) :=
-  isLimitPullbackConeMapOfIsLimit
-    (sheafToPresheaf J A ⋙ (evaluation Cᵒᵖ A).obj (op W) ⋙ forget A) _
-    (pullbackIsPullback ((presheafToSheaf J A).map f) ((presheafToSheaf J A).map g))
 
 private lemma isLocallySurjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
     (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
@@ -384,13 +351,12 @@ private lemma isLocallySurjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ
   have hfg : f.app (op W) (P₁.map k.op p₁) = g.app (op W) (P₂.map k.op p₂) :=
     (NatTrans.naturality_apply f k.op p₁).trans
       (hk.trans (NatTrans.naturality_apply g k.op p₂).symm)
-  have hc := isLimit_forget_eval_pullback f g W
-  let p := (PullbackCone.IsLimit.equivPullbackObj hc).symm ⟨⟨P₁.map k.op p₁, P₂.map k.op p₂⟩, hfg⟩
-  have hp₁' := PullbackCone.IsLimit.equivPullbackObj_symm_apply_fst hc
-    ⟨⟨P₁.map k.op p₁, P₂.map k.op p₂⟩, hfg⟩
-  have hp₂' := PullbackCone.IsLimit.equivPullbackObj_symm_apply_snd hc
-    ⟨⟨P₁.map k.op p₁, P₂.map k.op p₂⟩, hfg⟩
-  exact ⟨p, PullbackCone.IsLimit.type_ext (isLimit_forget_eval_sheafPullback J f g W)
+  obtain ⟨p, hp₁', hp₂'⟩ := Types.exists_of_isPullback
+    ((IsPullback.of_hasPullback f g).map ((evaluation Cᵒᵖ A).obj (op W) ⋙ forget A))
+    (P₁.map k.op p₁) (P₂.map k.op p₂) hfg
+  exact ⟨p, Types.ext_of_isPullback
+    (((IsPullback.of_hasPullback (a.map f) (a.map g)).map (sheafToPresheaf J A)).map
+      ((evaluation Cᵒᵖ A).obj (op W) ⋙ forget A))
     (sheafPullback_leg_app_eq J (pullbackToSheafPullback_comp_fst J f g) h k hp₁ hp₁')
     (sheafPullback_leg_app_eq J (pullbackToSheafPullback_comp_snd J f g) h k hp₂ hp₂')⟩⟩
 
