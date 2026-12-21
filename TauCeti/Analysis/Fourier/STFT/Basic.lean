@@ -73,17 +73,21 @@ private theorem shift_apply_eq_model (z : E × E) (f : H) :
     shift z f = model (E := E) (lift z) f := rfl
 
 /-- The centered shift, the symmetric Schrödinger representation at central coordinate zero. -/
-def centeredShift (z : E × E) : H →ₗᵢ[ℂ] H where
-  toLinearMap := (innerₗ E).schroedingerLp χ ℂ volume 2
-    χ_unit aestronglyMeasurable_modulation
-    ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩
+def centeredShift (z : E × E) : H ≃ₗᵢ[ℂ] H where
+  toLinearEquiv := LinearMap.GeneralLinearGroup.toLinearEquiv
+    (((innerₗ E).schroedingerLp χ ℂ volume 2 χ_unit aestronglyMeasurable_modulation).asGroupHom
+      ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩)
   norm_map' := LinearMap.norm_schroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
+
+private theorem centeredShift_apply_eq_model (z : E × E) (f : H) :
+    centeredShift z f = (innerₗ E).schroedingerLp χ ℂ volume 2 χ_unit
+      aestronglyMeasurable_modulation ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f := rfl
 
 /-- Passing from polarized to symmetric coordinates contributes half the phase. -/
 theorem centeredShift_apply (z : E × E) (f : H) :
     centeredShift z f = (Real.fourierChar (-⟪z.1, z.2⟫_ℝ / 2) : ℂ) • shift z f := by
-  rw [shift_apply_eq_model]
-  simp only [centeredShift, LinearIsometry.coe_mk, model]
+  rw [centeredShift_apply_eq_model, shift_apply_eq_model]
+  unfold model
   rw [LinearMap.schroedingerLp_eq_polarizedSchroedingerLp (B := innerₗ E) (ψ := χ)
     χ_unit aestronglyMeasurable_modulation]
   have hs := LinearMap.polarizedSchroedingerLp_eq_smul (B := innerₗ E) (ψ := χ)

@@ -48,7 +48,7 @@ cross-ambiguity function, pointwise on Schwartz space. -/
     symplecticFourierSchwartz_symplecticFourierSchwartz]
 
 /-- The Schwartz ambiguity function represents its L² class in product coordinates. -/
-theorem toLp_ambiguitySchwartz (f g : 𝓢(E, ℂ)) :
+theorem phaseEuclidean_symm_toLp_ambiguitySchwartz (f g : 𝓢(E, ℂ)) :
     phaseEuclidean.symm ((ambiguitySchwartz f g).toLp 2 volume) =
       ambiguityL2 (f.toLp 2 volume) (g.toLp 2 volume) := by
   apply Lp.ext
@@ -57,7 +57,7 @@ theorem toLp_ambiguitySchwartz (f g : 𝓢(E, ℂ)) :
   exact Filter.Eventually.of_forall fun z ↦ ambiguitySchwartz_apply f g z.1 z.2
 
 /-- The Schwartz Wigner distribution represents its L² class in product coordinates. -/
-theorem toLp_wignerSchwartz (f g : 𝓢(E, ℂ)) :
+theorem phaseEuclidean_symm_toLp_wignerSchwartz (f g : 𝓢(E, ℂ)) :
     phaseEuclidean.symm ((wignerSchwartz f g).toLp 2 volume) =
       wignerL2 (f.toLp 2 volume) (g.toLp 2 volume) := by
   apply Lp.ext
@@ -76,8 +76,9 @@ theorem toLp_wignerSchwartz (f g : 𝓢(E, ℂ)) :
   refine (hd.prodMap hd).induction_on p (isClosed_eq
     (symplecticFourier.continuous.comp continuous_wignerL2) continuous_ambiguityL2) ?_
   rintro ⟨φ, ψ⟩
-  simp only [Prod.map_apply, toLpCLM_apply, ← toLp_wignerSchwartz, symplecticFourier_toLp,
-    symplecticFourierSchwartz_wignerSchwartz, toLp_ambiguitySchwartz]
+  simp only [Prod.map_apply, toLpCLM_apply, ← phaseEuclidean_symm_toLp_wignerSchwartz,
+    symplecticFourier_phaseEuclidean_symm_toLp, symplecticFourierSchwartz_wignerSchwartz,
+    phaseEuclidean_symm_toLp_ambiguitySchwartz]
 
 /-- Inverse symplectic Fourier duality on L². -/
 @[simp] theorem symplecticFourier_ambiguityL2 (f g : H) :

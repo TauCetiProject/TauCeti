@@ -57,25 +57,25 @@ theorem centeredShift_centeredShift (z w : E × E) (f : H) :
     centeredShift z (centeredShift (-z) f) = f := by
   simpa only [neg_neg] using centeredShift_neg_centeredShift (-z) f
 
+/-- The inverse of the centered shift is the shift at the opposite phase point. -/
+@[simp] theorem centeredShift_symm (z : E × E) :
+    (centeredShift z).symm = centeredShift (-z) := by
+  ext f : 1
+  exact (centeredShift z).symm_apply_eq.mpr (centeredShift_centeredShift_neg z f).symm
+
 /-- Every centered shift is surjective. -/
 theorem centeredShift_surjective (z : E × E) : Function.Surjective (centeredShift z) :=
-  fun f ↦ ⟨centeredShift (-z) f, centeredShift_centeredShift_neg z f⟩
+  (centeredShift z).surjective
 
 /-- The adjoint of a centered shift is the shift at the opposite point. -/
-@[simp] theorem adjoint_centeredShift (z : E × E) :
-    (centeredShift z).toContinuousLinearMap.adjoint =
-      (centeredShift (-z)).toContinuousLinearMap := by
-  ext f : 1
-  apply ext_inner_left ℂ
-  intro k
-  rw [ContinuousLinearMap.adjoint_inner_right]
-  simpa using ((centeredShift (-z)).inner_map_map (centeredShift z k) f).symm
+theorem adjoint_centeredShift (z : E × E) :
+    (centeredShift z : H →L[ℂ] H).adjoint = (centeredShift (-z) : H →L[ℂ] H) := by
+  rw [LinearIsometryEquiv.adjoint_eq_symm, centeredShift_symm]
 
-/-- A centered shift is unitary, with inverse the shift at the opposite phase point. -/
+/-- A centered shift is unitary. -/
 @[simp] theorem centeredShift_mem_unitary (z : E × E) :
-    (centeredShift z).toContinuousLinearMap ∈ unitary (H →L[ℂ] H) := by
-  rw [Unitary.mem_iff, ContinuousLinearMap.star_eq_adjoint, adjoint_centeredShift]
-  constructor <;> ext f : 1 <;> simp [ContinuousLinearMap.mul_def]
+    (centeredShift z : H →L[ℂ] H) ∈ unitary (H →L[ℂ] H) :=
+  (Unitary.linearIsometryEquiv.symm (centeredShift z)).property
 
 /-- Cross-ambiguity with signal first and window second. -/
 def ambiguity (f g : H) (z : E × E) : ℂ := ⟪centeredShift z g, f⟫_ℂ

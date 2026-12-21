@@ -201,7 +201,7 @@ theorem coeFn_symplecticFourier (a : K) (ha : Integrable (⇑a)) :
   exact hz
 
 /-- The Schwartz automorphism induces the L² operator on the embedded dense subspace. -/
-theorem symplecticFourier_toLp (a : 𝓢(Z, ℂ)) :
+theorem symplecticFourier_phaseEuclidean_symm_toLp (a : 𝓢(Z, ℂ)) :
     symplecticFourier (phaseEuclidean.symm (a.toLp 2 volume)) =
       phaseEuclidean.symm ((symplecticFourierSchwartz a).toLp 2 volume) := by
   apply Lp.ext
@@ -224,7 +224,7 @@ theorem symplecticFourier_toLp (a : 𝓢(Z, ℂ)) :
   · exact symplecticFourier.continuous.comp
       (symplecticFourier.continuous.comp phaseEuclidean.symm.continuous)
   · exact phaseEuclidean.symm.continuous
-  · simp only [toLpCLM_apply, symplecticFourier_toLp,
+  · simp only [toLpCLM_apply, symplecticFourier_phaseEuclidean_symm_toLp,
       symplecticFourierSchwartz_symplecticFourierSchwartz]
 
 /-- The symplectic Fourier transform on phase-space L² is its own inverse. -/
