@@ -258,10 +258,9 @@ theorem contMDiff_cutoffFrameCoeff_apply_of_contMDiff_totalSpace {EN HN N : Type
   -- In the trivialization `t`, the family `h` is `C^n` over `N × t.baseSet`.
   have hcoord := ((t.contMDiffOn_iff (s := (univ : Set N) ×ˢ t.baseSet) fun q hq ↦
     t.mem_source.2 hq.2).1 hh.contMDiffOn).2
-  have hsupp : tsupport (fun q : N × M ↦ χ q.2) ⊆ (univ : Set N) ×ˢ t.baseSet :=
-    (closure_minimal (t := (univ : Set N) ×ˢ tsupport χ)
-      (fun q hq ↦ ⟨mem_univ q.1, subset_tsupport χ hq⟩)
-      (isClosed_univ.prod (isClosed_tsupport χ))).trans (prod_mono subset_rfl hχ)
+  have hsupp : tsupport (fun q : N × M ↦ χ q.2) ⊆ (univ : Set N) ×ˢ t.baseSet := by
+    rw [univ_prod]
+    exact (tsupport_comp_subset_preimage χ continuous_snd).trans (preimage_mono hχ)
   refine ContMDiffOn.contMDiff_smul_of_tsupport_subset ?_ hs
     (χ.contMDiff.comp contMDiff_snd).contMDiffOn hsupp
   refine ((ℓ.restrictScalars ℝ).contMDiff.comp_contMDiffOn hcoord).congr fun q hq ↦ ?_
