@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.LocalLattice.Frame
+public import TauCeti.NumberTheory.Height.Frame
 public import TauCeti.Analysis.Normed.Module.Plucker
 import Mathlib.Analysis.Normed.Module.Basic
 
@@ -39,10 +39,10 @@ variable {ι : Type*} {k : ℕ} {D : Set (ι → ℝ)}
 
 variable [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
 
-/-- Compare two frames at a single injective linear map.
-The same comparison then holds after every linear transformation. -/
-theorem Frame.le_two_mul {n : ℕ} {w : Fin n → ι → ℝ}
-    (hv : Frame D W v) (hw : Frame D W w)
+/-- If the Plücker norm of `v` at `T` is positive and at most twice that of `w`,
+the same upper bound holds after every linear map. -/
+theorem _root_.TauCeti.IsFrame.le_two_mul {n : ℕ} {w : Fin n → ι → ℝ}
+    (hv : IsFrame D W v) (hw : IsFrame D W w)
     (hp : 0 < ‖plucker (T ∘ v)‖) (hle : ‖plucker (T ∘ v)‖ ≤ 2 * ‖plucker (T ∘ w)‖)
     (U : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) : ‖plucker (U ∘ v)‖ ≤ 2 * ‖plucker (U ∘ w)‖ := by
   have hkn := hv.finrank_eq.symm.trans hw.finrank_eq
@@ -60,16 +60,16 @@ frame. They are at most twice the values from any other frame. -/
 structure IsHeight (D : Set (ι → ℝ)) (W : Submodule ℝ (ι → ℝ))
     (F : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ) : Prop where
   /-- One frame represents the height at every transformation. -/
-  exists_frame : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W v ∧ ∀ T, F T = ‖plucker (T ∘ v)‖
+  exists_frame : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame D W v ∧ ∀ T, F T = ‖plucker (T ∘ v)‖
   /-- Comparison with every other frame. -/
-  le_two_mul : ∀ {n : ℕ} (w : Fin n → ι → ℝ), Frame D W w → ∀ T, F T ≤ 2 * ‖plucker (T ∘ w)‖
+  le_two_mul : ∀ {n : ℕ} (w : Fin n → ι → ℝ), IsFrame D W w → ∀ T, F T ≤ 2 * ‖plucker (T ∘ w)‖
 
 /-- A lower bound on all determinants at one transformation gives a height. -/
-theorem exists_height (hW : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W v)
-    (h : ∀ {n : ℕ} (w : Fin n → ι → ℝ), Frame D W w → 1 ≤ ‖plucker (T ∘ w)‖) :
+theorem exists_height (hW : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame D W v)
+    (h : ∀ {n : ℕ} (w : Fin n → ι → ℝ), IsFrame D W w → 1 ≤ ‖plucker (T ∘ w)‖) :
     ∃ F, IsHeight D W F := by
   classical
-  let P (m : ℕ) := ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W v ∧ ‖plucker (T ∘ v)‖ ≤ m
+  let P (m : ℕ) := ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame D W v ∧ ‖plucker (T ∘ v)‖ ≤ m
   have hex : ∃ m, P m := by
     obtain ⟨k, v, hv⟩ := hW
     obtain ⟨m, hm⟩ := exists_nat_gt ‖plucker (T ∘ v)‖
@@ -86,15 +86,15 @@ theorem exists_height (hW : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame D W
 
 variable {F F' : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ}
 
-/-- The height of a line is at most twice the norm of any nonzero generator. -/
-theorem IsHeight.line_le (h : IsHeight D (ℝ ∙ x) F)
+/-- The height at `T` is at most twice `‖T x‖` for each nonzero generator `x` in `D`. -/
+theorem IsHeight.span_singleton_le (h : IsHeight D (ℝ ∙ x) F)
     (hx : x ∈ D) (hne : x ≠ 0) (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) :
     F T ≤ 2 * ‖T x‖ := by
   exact (h.le_two_mul _ (.singleton hx hne) T).trans
     (mul_le_mul_of_nonneg_left (norm_plucker_singleton_le _) (by positivity))
 
 /-- Adjoining a new vector gives a height bound in the larger subspace. -/
-theorem IsHeight.sup_line_le (hF : IsHeight D W F) (hF' : IsHeight D (W ⊔ ℝ ∙ x) F')
+theorem IsHeight.sup_span_singleton_le (hF : IsHeight D W F) (hF' : IsHeight D (W ⊔ ℝ ∙ x) F')
     (hx : x ∈ D) (hne : ¬ℝ ∙ x ≤ W) (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) :
     F' T ≤ 2 * ((Fintype.card ι + 1 : ℝ) * (‖T x‖ * F T)) := by
   obtain ⟨k, v, hv, he⟩ := hF.exists_frame

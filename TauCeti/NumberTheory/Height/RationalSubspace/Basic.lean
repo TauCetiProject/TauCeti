@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Plucker
 public import TauCeti.Order.Height
-public import TauCeti.NumberTheory.Height.LocalLattice.Frame
+public import TauCeti.NumberTheory.Height.Frame
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -29,26 +29,26 @@ namespace TauCeti
 
 variable {ι : Type*} {k : ℕ} {W : Submodule ℝ (ι → ℝ)}
 
-open Polynomial.LocalLattice
 
 /-- Real subspaces of positive dimension spanned by integer vectors. -/
 def rationalSubspaces (ι : Type*) : Set (Submodule ℝ (ι → ℝ)) :=
-  {W | ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame {x | IsIntegralVector x} W v}
+  {W | ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame {x | IsIntegralVector x} W v}
 
 /-- A subspace belongs to `rationalSubspaces` exactly when it has an integral frame. -/
 theorem mem_rationalSubspaces_iff :
     W ∈ rationalSubspaces ι ↔ ∃ k : ℕ, ∃ v : Fin k → ι → ℝ,
-        Frame {x | IsIntegralVector x} W v := Iff.rfl
+        IsFrame {x | IsIntegralVector x} W v := Iff.rfl
 
-namespace Polynomial.LocalLattice.Frame
+namespace IsFrame
 
 variable {v : Fin k → ι → ℝ} {x : ι → ℝ}
 
 /-- An integral frame exhibits a nonzero rational subspace. -/
-theorem mem_rationalSubspaces (h : Frame {x | IsIntegralVector x} W v) : W ∈ rationalSubspaces ι :=
+theorem mem_rationalSubspaces (h : IsFrame {x | IsIntegralVector x} W v) :
+    W ∈ rationalSubspaces ι :=
   mem_rationalSubspaces_iff.mpr ⟨_, v, h⟩
 
-end Polynomial.LocalLattice.Frame
+end IsFrame
 
 /-- The zero subspace has no frame of positive length. -/
 @[simp] theorem bot_notMem_rationalSubspaces :
@@ -71,7 +71,7 @@ variable [Fintype ι]
 /-- Dimension bounds the length of every flag of rational subspaces. -/
 theorem chainHeight_rationalSubspaces_le :
     (rationalSubspaces ι).chainHeight (· ≤ ·) ≤ Fintype.card ι := by
-  exact Frame.chainHeight_le (D := {x | IsIntegralVector x}) (rationalSubspaces ι)
+  exact IsFrame.chainHeight_le (D := {x | IsIntegralVector x}) (rationalSubspaces ι)
     fun _ hW ↦ mem_rationalSubspaces_iff.mp hW
 
 variable [LinearOrder ι]
@@ -79,12 +79,12 @@ variable [LinearOrder ι]
 /-- Every nonzero rational subspace has one integral frame whose Plücker coordinates have
 least norm among all integral frames of that subspace after every linear map. -/
 theorem exists_minimal_frame (hW : W ∈ rationalSubspaces ι) :
-    ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame {x | IsIntegralVector x} W v ∧
-      ∀ {m : ℕ} (w : Fin m → ι → ℝ), Frame {x | IsIntegralVector x} W w →
+    ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame {x | IsIntegralVector x} W v ∧
+      ∀ {m : ℕ} (w : Fin m → ι → ℝ), IsFrame {x | IsIntegralVector x} W w →
         ∀ T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ), ‖plucker (T ∘ v)‖ ≤ ‖plucker (T ∘ w)‖ := by
   classical
   let P (n : ℕ) := ∃ k : ℕ, ∃ v : Fin k → ι → ℝ,
-        Frame {x | IsIntegralVector x} W v ∧ ‖plucker v‖ = n
+        IsFrame {x | IsIntegralVector x} W v ∧ ‖plucker v‖ = n
   have hex : ∃ n, P n := by
     obtain ⟨k, v, hv⟩ := mem_rationalSubspaces_iff.mp hW
     obtain ⟨n, hn⟩ := (isIntegralVector_plucker hv.mem).exists_nat_norm
@@ -106,17 +106,17 @@ norm of the Plücker coordinates of the images of its integral frames. -/
 noncomputable def rationalSubspaceHeight (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ))
     (W : Submodule ℝ (ι → ℝ)) : ℝ :=
   sInf {y | ∃ k : ℕ, ∃ v : Fin k → ι → ℝ,
-        Frame {x | IsIntegralVector x} W v ∧ ‖plucker (T ∘ v)‖ = y}
+        IsFrame {x | IsIntegralVector x} W v ∧ ‖plucker (T ∘ v)‖ = y}
 
 theorem rationalSubspaceHeight_def (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) (W : Submodule ℝ (ι → ℝ)) :
     rationalSubspaceHeight T W =
       sInf {y | ∃ k : ℕ, ∃ v : Fin k → ι → ℝ,
-        Frame {x | IsIntegralVector x} W v ∧ ‖plucker (T ∘ v)‖ = y} :=
+        IsFrame {x | IsIntegralVector x} W v ∧ ‖plucker (T ∘ v)‖ = y} :=
   (rfl)
 
 /-- One integral frame computes the height for every linear map. -/
 theorem exists_rationalSubspaceHeight_eq (hW : W ∈ rationalSubspaces ι) :
-    ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame {x | IsIntegralVector x} W v ∧
+    ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame {x | IsIntegralVector x} W v ∧
       ∀ T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ), rationalSubspaceHeight T W = ‖plucker (T ∘ v)‖ := by
   obtain ⟨k, v, hv, hmin⟩ := exists_minimal_frame hW
   refine ⟨k, v, hv, fun T ↦ IsLeast.csInf_eq ⟨⟨k, v, hv, rfl⟩, ?_⟩⟩
@@ -135,7 +135,7 @@ variable (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ))
 /-- The height is zero if there is no integral frame. -/
 @[simp] theorem rationalSubspaceHeight_of_notMem (hW : W ∉ rationalSubspaces ι) :
     rationalSubspaceHeight T W = 0 := by
-  have hn (k : ℕ) (v : Fin k → ι → ℝ) : ¬Frame {x | IsIntegralVector x} W v :=
+  have hn (k : ℕ) (v : Fin k → ι → ℝ) : ¬IsFrame {x | IsIntegralVector x} W v :=
     fun hv ↦ hW hv.mem_rationalSubspaces
   simp [rationalSubspaceHeight, hn, -isIntegralVector_iff]
 
@@ -150,7 +150,7 @@ theorem rationalSubspaceHeight_nonneg (W : Submodule ℝ (ι → ℝ)) :
 
 /-- Every integral frame gives an upper bound for the height. -/
 theorem rationalSubspaceHeight_le_of_frame {v : Fin k → ι → ℝ}
-    (hv : Frame {x | IsIntegralVector x} W v) :
+    (hv : IsFrame {x | IsIntegralVector x} W v) :
     rationalSubspaceHeight T W ≤ ‖plucker (T ∘ v)‖ := by
   refine csInf_le ?_ ⟨_, v, hv, rfl⟩
   refine ⟨0, ?_⟩
@@ -161,7 +161,8 @@ theorem rationalSubspaceHeight_le_of_frame {v : Fin k → ι → ℝ}
 same lower bound for the image of every integral frame of that subspace. -/
 theorem le_rationalSubspaceHeight_iff (hW : W ∈ rationalSubspaces ι) {c : ℝ} :
     c ≤ rationalSubspaceHeight T W ↔
-      ∀ k : ℕ, ∀ v : Fin k → ι → ℝ, Frame {x | IsIntegralVector x} W v → c ≤ ‖plucker (T ∘ v)‖ := by
+      ∀ k : ℕ, ∀ v : Fin k → ι → ℝ, IsFrame {x | IsIntegralVector x} W v →
+        c ≤ ‖plucker (T ∘ v)‖ := by
   refine ⟨fun hc _ _ hv ↦ hc.trans (rationalSubspaceHeight_le_of_frame T hv), ?_⟩
   intro h
   obtain ⟨k, v, hv, he⟩ := exists_rationalSubspaceHeight_eq hW

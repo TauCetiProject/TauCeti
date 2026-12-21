@@ -48,7 +48,8 @@ variable {G R : Type*} [Group G] [TopologicalSpace G]
   {ρ : G →* Rˣ} {ε : ℝ}
 
 omit [TopologicalSpace G] in
-private theorem norm_logConj_ge_of_notMem_thinPart {ι X : Type*} [Fintype ι] [MulAction G X]
+private theorem le_norm_transport_conjLinear_of_notMem_thinPart {ι X : Type*}
+    [Fintype ι] [MulAction G X]
     (ρ : G →* Rˣ) (e : R ≃ₗ[ℝ] (ι → ℝ)) {V : Set G} {g : G} {y : X} {r : ℝ}
     (hthick : g • y ∉ thinPart X V)
     (hU : ∀ Γ : Subgroup G, (∀ a ∈ Γ, a ∈ V → a = 1) →
@@ -61,7 +62,7 @@ private theorem norm_logConj_ge_of_notMem_thinPart {ι X : Type*} [Fintype ι] [
     mem_compl_thinPart_iff.mp hthick a hav ha
   have hm : e.symm (Representation.transport ((Units.conjLinear ℝ).comp ρ) e g x) ∈
       logSet ρ (MulAction.stabilizer G (g • y)) :=
-    (mem_logFamily_vectors _ _ _).mp (logConj_mem_vectors ρ e g y hx)
+    (mem_logFamily_vectors _ _ _).mp (transport_conjLinear_mem_logFamily_vectors ρ e g y hx)
   have hz := hU _ hstab _ hm (by rwa [LinearEquiv.apply_symm_apply])
   apply hne
   apply (Representation.apply_bijective
@@ -69,8 +70,9 @@ private theorem norm_logConj_ge_of_notMem_thinPart {ι X : Type*} [Fintype ι] [
   rw [map_zero]
   exact e.symm.injective (hz.trans (map_zero e.symm).symm)
 
-/-- A path with polynomial conjugation has a uniform time bound in the thin part.
-A visit outside the initial thin part implies discreteness of the stabilizers along the orbit. -/
+/-- For a given degree bound and `ε > 0`, there is an open neighborhood `W` of one
+such that each path that leaves the `V`-thin part spends at most a fraction `ε` of the
+interval in the `W`-thin part. -/
 theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbedding ρ)
     (d : ℕ) {V : Set G} (hV : V ∈ 𝓝 1) (hε : 0 < ε) :
     ∃ W : Set G, IsOpen W ∧ 1 ∈ W ∧ ∀ {X : Type*} [MulAction G X],
@@ -106,7 +108,7 @@ theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbeddin
     refine ⟨fun i ↦ ?_⟩
     simp only [Q, Representation.transport_apply, MonoidHom.comp_apply]
     exact hp (e.symm x) (LinearMap.proj i ∘ₗ e.toLinearMap)
-  have hinit := norm_logConj_ge_of_notMem_thinPart ρ e (r := r) hthick
+  have hinit := le_norm_transport_conjLinear_of_notMem_thinPart ρ e (r := r) hthick
     (fun Γ hΓ x hx hnorm ↦ hU Γ hΓ _ hx (by simpa using hr' (mem_ball_zero_iff.mpr hnorm)))
   have := hρ.isInducing.isTopologicalGroup ρ
   have := discreteTopology_stabilizer_of_notMem_thinPart hV hthick

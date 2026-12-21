@@ -29,8 +29,8 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] {D : Set (ι → ℝ)}
   {W : Submodule ℝ (ι → ℝ)} {F : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ}
 
 /-- The norm of the Plücker coordinates of a frame has a uniform degree bound. -/
-theorem Frame.isPolynomialNorm {n d : ℕ} {v : Fin n → ι → ℝ}
-    {Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)} (hv : Frame D W v)
+theorem _root_.TauCeti.IsFrame.isPolynomialNorm {n d : ℕ} {v : Fin n → ι → ℝ}
+    {Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)} (hv : IsFrame D W v)
     (hQ : ∀ x, IsPolynomialPath d (fun t ↦ Q t x)) :
     IsPolynomialNorm (Fintype.card ι * d) (fun t ↦ ‖plucker (Q t ∘ v)‖) :=
   (isPolynomialPath_plucker (v := fun t ↦ Q t ∘ v)

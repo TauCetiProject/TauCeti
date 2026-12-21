@@ -659,7 +659,7 @@ theorem topologicalClosure_span_indicatorConstLp_Iic_eq_top
     exact Submodule.zero_mem _
   have hgen : ‹MeasurableSpace α› =
       MeasurableSpace.generateFrom (Set.range Set.Iic) :=
-    (BorelSpace.measurable_eq (α := α)).trans (borel_eq_generateFrom_Iic α)
+    (BorelSpace.measurable_eq (X := α)).trans (borel_eq_generateFrom_Iic α)
   have hcover : IsCountablySpanning (Set.range (Set.Iic : α → Set α)) := by
     obtain ⟨u, hu⟩ := Filter.exists_seq_tendsto (Filter.atTop : Filter α)
     refine ⟨fun n ↦ Set.Iic (u n), fun n ↦ Set.mem_range_self _, ?_⟩

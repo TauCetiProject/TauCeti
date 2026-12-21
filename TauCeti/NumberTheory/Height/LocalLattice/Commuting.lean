@@ -38,8 +38,11 @@ structure Family (ι : Type*) where
   vectors : Set (ι → ℝ)
   /-- The subspace of vectors that commute with a given vector. -/
   centralizer : (ι → ℝ) → Submodule ℝ (ι → ℝ)
+  /-- Every vector commutes with itself. -/
   refl : ∀ x, x ∈ centralizer x
+  /-- Commutation is symmetric. -/
   symm : ∀ x y, x ∈ centralizer y → y ∈ centralizer x
+  /-- In each commuting subspace, the prescribed vectors form an additive subgroup. -/
   group : ∀ W : Submodule ℝ (ι → ℝ), (∀ x ∈ W, W ≤ centralizer x) →
     ∃ L : Submodule ℤ (ι → ℝ), (L : Set (ι → ℝ)) = vectors ∩ W
 
@@ -51,19 +54,19 @@ variable {ι : Type*} {k : ℕ} (A : Family ι) {W : Submodule ℝ (ι → ℝ)}
 /-- The nonzero commuting subspaces spanned by vectors from the set. -/
 def subspaces : Set (Submodule ℝ (ι → ℝ)) :=
   {W | (∀ x ∈ W, W ≤ A.centralizer x) ∧
-    ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame A.vectors W v}
+    ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame A.vectors W v}
 
 theorem mem_subspaces_iff :
     W ∈ A.subspaces ↔ (∀ x ∈ W, W ≤ A.centralizer x) ∧
-      ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, Frame A.vectors W v := Iff.rfl
+      ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame A.vectors W v := Iff.rfl
 
-theorem mem_line (hx : x ∈ A.vectors) (hne : x ≠ 0) : ℝ ∙ x ∈ A.subspaces := by
+theorem span_singleton_mem_subspaces (hx : x ∈ A.vectors) (hne : x ≠ 0) : ℝ ∙ x ∈ A.subspaces := by
   refine A.mem_subspaces_iff.mpr ⟨?_, _, _, .singleton hx hne⟩
   intro y hy
   exact (span_singleton_le_iff_mem _ _).mpr
     (A.symm _ _ ((span_singleton_le_iff_mem _ _).mpr (A.refl x) hy))
 
-theorem mem_sup_line (hW : W ∈ A.subspaces) (hx : x ∈ A.vectors)
+theorem sup_span_singleton_mem_subspaces (hW : W ∈ A.subspaces) (hx : x ∈ A.vectors)
     (hc : W ≤ A.centralizer x) (hne : ¬ℝ ∙ x ≤ W) :
     W ⊔ ℝ ∙ x ∈ A.subspaces := by
   obtain ⟨_, v, hv⟩ := (A.mem_subspaces_iff.mp hW).2
@@ -76,12 +79,12 @@ theorem mem_sup_line (hW : W ∈ A.subspaces) (hx : x ∈ A.vectors)
   exact (span_singleton_le_iff_mem _ _).mpr (A.symm _ _
     (sup_le hc ((span_singleton_le_iff_mem _ _).mpr (A.refl x)) hy))
 
-theorem combination_mem (hW : W ∈ A.subspaces) (hv : Frame A.vectors W v)
+theorem linearCombination_mem (hW : W ∈ A.subspaces) (hv : IsFrame A.vectors W v)
     {w : Fin k → ℝ} (hw : IsIntegralVector w) :
     Fintype.linearCombination ℝ v w ∈ A.vectors ∩ W := by
   obtain ⟨L, he⟩ := A.group W (A.mem_subspaces_iff.mp hW).1
   rw [← he]
-  refine TauCeti.Polynomial.combination_mem (L := L) (fun i ↦ ?_) hw
+  refine Submodule.linearCombination_mem_of_isIntegralVector (L := L) (fun i ↦ ?_) hw
   rw [← SetLike.mem_coe]
   rw [he]
   exact ⟨hv.mem i, by rw [← hv.span_eq]; exact subset_span (mem_range_self i)⟩
@@ -90,7 +93,7 @@ variable [Fintype ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
 
 /-- A commuting flag has length at most the ambient dimension. -/
 theorem chainHeight_subspaces_le : A.subspaces.chainHeight (· ≤ ·) ≤ Fintype.card ι := by
-  exact Frame.chainHeight_le (D := A.vectors) A.subspaces
+  exact IsFrame.chainHeight_le (D := A.vectors) A.subspaces
     fun _ hW ↦ (A.mem_subspaces_iff.mp hW).2
 
 /-- An initial length bound gives a simultaneous choice of heights. -/
@@ -100,12 +103,12 @@ theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
       ∀ W ∈ A.subspaces, IsHeight A.vectors W (F W) ∧ 1 ≤ F W T := by
   classical
   have hb (W) (hW : W ∈ A.subspaces) {n : ℕ} (w : Fin n → ι → ℝ)
-      (hw : Frame A.vectors W w) : 1 ≤ ‖plucker (T ∘ w)‖ := by
+      (hw : IsFrame A.vectors W w) : 1 ≤ ‖plucker (T ∘ w)‖ := by
     apply one_le_norm_plucker_of_lower_bound (hw.independent.map' T (LinearMap.ker_eq_bot.mpr hi))
     intro u hu hne
     have hne' : Fintype.linearCombination ℝ w u ≠ 0 := by
       simpa only [map_zero] using hw.independent.fintypeLinearCombination_injective.ne hne
-    have hm := h _ (A.combination_mem hW hw hu).1 hne'
+    have hm := h _ (A.linearCombination_mem hW hw hu).1 hne'
     rw [Fintype.linearCombination_apply, map_sum] at hm
     simp only [Fintype.linearCombination_apply, Function.comp_apply]
     simp only [map_smul] at hm
@@ -133,7 +136,7 @@ theorem exists_bound_on_generators (ι : Type*) [Fintype ι] [LinearOrder ι] {�
       T (Fintype.linearCombination ℝ v w) := by simp [Fintype.linearCombination_apply]
   have ht := hh _ (hv.independent.map' T (LinearMap.ker_eq_bot.mpr hi)) hdet
   have ht' := ht fun w hw hne ↦ by
-    obtain ⟨hm, hw'⟩ := A.combination_mem hW hv hw
+    obtain ⟨hm, hw'⟩ := A.linearCombination_mem hW hv hw
     rw [hc]
     apply hs _ hm hw'
     simpa only [map_zero] using hv.independent.fintypeLinearCombination_injective.ne hne
@@ -141,7 +144,7 @@ theorem exists_bound_on_generators (ι : Type*) [Fintype ι] [LinearOrder ι] {�
     Submodule.map_le_iff_le_comap, ← ht']
   apply Submodule.span_le.mpr
   intro w hw
-  obtain ⟨hm, hw'⟩ := A.combination_mem hW hv hw.1
+  obtain ⟨hm, hw'⟩ := A.linearCombination_mem hW hv hw.1
   apply hU _ hm hw'
   rw [← hc]
   exact hw.2

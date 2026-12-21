@@ -45,7 +45,7 @@ example : ¬ DiscreteTopology (Perfection ℝ 1) := by
   intro h
   have hc : Continuous (fun r : ℝ ↦ (⟨fun _ ↦ r, by simp⟩ : Perfection ℝ 1)) :=
     Perfection.continuous_iff.mpr fun _ ↦ continuous_id
-  have : DiscreteTopology ℝ := .of_continuous_injective (β := Perfection ℝ 1) hc
+  have : DiscreteTopology ℝ := .of_continuous_injective (Y := Perfection ℝ 1) hc
     (fun x y hxy ↦ congrArg (Perfection.coeffMonoidHom ℝ 1 0) hxy)
   exact not_isOpen_singleton (0 : ℝ) (isOpen_discrete _)
 

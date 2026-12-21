@@ -29,7 +29,7 @@ open Set Matrix
 open TauCeti (plucker)
 open scoped Matrix.Norms.Operator
 
-namespace TauCeti.Polynomial
+namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {k : ℕ}
 
@@ -57,4 +57,4 @@ theorem exists_minor_coordinates {v : Fin k → ι → ℝ} (hv : LinearIndepend
   rw [hx, mulVec_transpose, ← hmul, ← vecMul_vecMul, ← mulVec_transpose]
   exact (Matrix.linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right hnorm (norm_nonneg _))
 
-end TauCeti.Polynomial
+end TauCeti

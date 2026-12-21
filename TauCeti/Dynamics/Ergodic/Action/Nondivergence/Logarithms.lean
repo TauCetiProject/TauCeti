@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.SmallLog
+public import TauCeti.Analysis.Normed.Algebra.Logarithm.Subgroup
 public import TauCeti.NumberTheory.Height.LocalLattice.Commuting
-import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import Mathlib.Algebra.Group.Commute.Hom
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -40,43 +40,42 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 variable {ι G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [CompleteSpace R] (ρ : G →* Rˣ) (Γ : Subgroup G) (e : R ≃ₗ[ℝ] (ι → ℝ))
 
-omit [CompleteSpace R] in
-private theorem mem_coordinateCentralizer_iff {x y : ι → ℝ} :
-    y ∈ (Subalgebra.centralizer ℝ {e.symm x}).toSubmodule.comap e.symm.toLinearMap ↔
-      Commute (e.symm y) (e.symm x) := by
-  simp [Submodule.mem_comap, Subalgebra.mem_centralizer_iff, commute_iff_eq, eq_comm]
-
 /-- Logarithms in linear coordinates. Every commuting subspace
 meets the set of logarithms in an additive subgroup. -/
 noncomputable def logFamily : LocalLattice.Family ι where
   vectors := e.symm ⁻¹' logSet ρ Γ
   centralizer x := (Subalgebra.centralizer ℝ {e.symm x}).toSubmodule.comap e.symm.toLinearMap
-  refl x := (mem_coordinateCentralizer_iff e).mpr (Commute.refl _)
-  symm _ _ h := (mem_coordinateCentralizer_iff e).mpr ((mem_coordinateCentralizer_iff e).mp h).symm
+  refl x :=
+    (Subalgebra.mem_centralizer_singleton_iff (R := ℝ)).mpr (Commute.refl (e.symm x))
+  symm x y h := (Subalgebra.mem_centralizer_singleton_iff (R := ℝ)).mpr
+    ((Subalgebra.mem_centralizer_singleton_iff (R := ℝ) (x := e.symm y)
+      (y := e.symm x)).mp h).symm
   group W hW := by
     let L : AddSubgroup (ι → ℝ) :=
       { carrier := e.symm ⁻¹' logSet ρ Γ ∩ W
         zero_mem' := ⟨by rw [mem_preimage, map_zero]; exact zero_mem_logSet, W.zero_mem⟩
         add_mem' := fun {x y} hx hy ↦ ⟨by
           rw [mem_preimage, map_add]
-          exact add_mem_logSet hx.1 hy.1 ((mem_coordinateCentralizer_iff e).mp
-            (hW y hy.2 hx.2)), W.add_mem hx.2 hy.2⟩
+          exact add_mem_logSet hx.1 hy.1 ((Subalgebra.mem_centralizer_singleton_iff
+            (R := ℝ) (x := e.symm y) (y := e.symm x)).mp (hW y hy.2 hx.2)).symm,
+          W.add_mem hx.2 hy.2⟩
         neg_mem' := fun {x} hx ↦ ⟨by
           rw [mem_preimage, map_neg]
           exact neg_mem_logSet hx.1, W.neg_mem hx.2⟩ }
     exact ⟨L.toIntSubmodule, rfl⟩
 
-theorem mem_logFamily_vectors {x : ι → ℝ} :
+@[simp] theorem mem_logFamily_vectors {x : ι → ℝ} :
     x ∈ (logFamily ρ Γ e).vectors ↔ e.symm x ∈ logSet ρ Γ := Iff.rfl
 
-theorem mem_logFamily_centralizer {x y : ι → ℝ} :
+@[simp] theorem mem_logFamily_centralizer {x y : ι → ℝ} :
     y ∈ (logFamily ρ Γ e).centralizer x ↔ Commute (e.symm y) (e.symm x) :=
-  mem_coordinateCentralizer_iff e
+  (Subalgebra.mem_centralizer_singleton_iff (R := ℝ) (x := e.symm x)
+    (y := e.symm y)).trans ⟨Commute.symm, Commute.symm⟩
 
 variable {X : Type*} [MulAction G X]
 
 /-- Conjugation maps a stabilizer logarithm to a logarithm at the new point. -/
-theorem logConj_mem_vectors (g : G) (y : X) {x : ι → ℝ}
+theorem transport_conjLinear_mem_logFamily_vectors (g : G) (y : X) {x : ι → ℝ}
     (hx : x ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors) :
     Representation.transport ((Units.conjLinear ℝ).comp ρ) e g x ∈
       (logFamily ρ (MulAction.stabilizer G (g • y)) e).vectors := by
@@ -90,13 +89,13 @@ theorem logConj_mem_vectors (g : G) (y : X) {x : ι → ℝ}
 
 /-- Every logarithm at the new point arises by conjugating a logarithm
 of the original stabilizer. -/
-theorem exists_logConj_eq (g : G) (y : X) {x : R}
+theorem exists_transport_conjLinear_eq (g : G) (y : X) {x : R}
     (hx : x ∈ logSet ρ (MulAction.stabilizer G (g • y))) :
     ∃ z ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors,
       Representation.transport ((Units.conjLinear ℝ).comp ρ) e g z = e x := by
   have hm : e x ∈ (logFamily ρ (MulAction.stabilizer G (g • y)) e).vectors := by
     rwa [mem_logFamily_vectors, LinearEquiv.symm_apply_apply]
-  have h := logConj_mem_vectors ρ e g⁻¹ (g • y) hm
+  have h := transport_conjLinear_mem_logFamily_vectors ρ e g⁻¹ (g • y) hm
   rw [inv_smul_smul] at h
   exact ⟨_, h, Representation.self_inv_apply
     (Representation.transport ((Units.conjLinear ℝ).comp ρ) e) g (e x)⟩
@@ -112,7 +111,7 @@ theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
       ∀ w ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors,
         ‖Representation.transport ((Units.conjLinear ℝ).comp ρ) e g w‖ ≤ r →
         w ∈ (logFamily ρ (MulAction.stabilizer G y) e).centralizer v := by
-  obtain ⟨v, hv, he⟩ := exists_logConj_eq ρ e g y hx
+  obtain ⟨v, hv, he⟩ := exists_transport_conjLinear_eq ρ e g y hx
   refine ⟨v, hv, ?_, he.symm ▸ hs, ?_⟩
   · intro hv0
     apply hne
@@ -121,7 +120,7 @@ theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
   intro w hw hh
   have hm : e.symm (Representation.transport ((Units.conjLinear ℝ).comp ρ) e g w) ∈
       logSet ρ (MulAction.stabilizer G (g • y)) :=
-    (mem_logFamily_vectors _ _ _).mp (logConj_mem_vectors ρ e g y hw)
+    (mem_logFamily_vectors _ _ _).mp (transport_conjLinear_mem_logFamily_vectors ρ e g y hw)
   have h := hc _ hm (by rwa [LinearEquiv.apply_symm_apply])
   rw [Representation.transport_apply, MonoidHom.comp_apply, LinearEquiv.symm_apply_apply] at h
   rw [mem_logFamily_centralizer]
@@ -130,7 +129,11 @@ theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
     exact he)
   rw [← hv'] at h
   simp only [Units.conjLinear_apply] at h
-  exact Commute.of_map
-    (MulDistribMulAction.toMulEquiv R (ConjAct.toConjAct (ρ g))).injective h
+  let φ := MulDistribMulAction.toMulEquiv R (ConjAct.toConjAct (ρ g))
+  have hφ (z : R) : φ z = (ρ g).val * z * (ρ g).inv := by
+    simp only [φ, MulDistribMulAction.toMulEquiv_apply, ConjAct.units_smul_def,
+      ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv]
+  apply Commute.of_map φ.injective
+  simpa only [hφ] using h
 
 end MonoidHom

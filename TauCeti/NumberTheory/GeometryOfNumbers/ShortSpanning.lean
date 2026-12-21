@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.MinorCoordinates
+public import TauCeti.Analysis.Normed.Module.IntegralVectors
 import TauCeti.NumberTheory.GeometryOfNumbers.BoundedFrame
 import TauCeti.NumberTheory.GeometryOfNumbers.LinearForms
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -29,22 +30,13 @@ open Set Module Matrix
 open TauCeti (plucker IsIntegralVector)
 open scoped Matrix.Norms.Elementwise
 
-namespace TauCeti.Polynomial
+namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {k : ℕ}
 
-omit [Fintype ι] [LinearOrder ι] in
-/-- An integral linear combination belongs to the additive group of the columns. -/
-theorem combination_mem {v : Fin k → ι → ℝ} {L : Submodule ℤ (ι → ℝ)}
-    (hv : ∀ i, v i ∈ L) {x : Fin k → ℝ} (hx : IsIntegralVector x) :
-    Fintype.linearCombination ℝ v x ∈ L := by
-  rw [Fintype.linearCombination_apply]
-  apply L.sum_mem
-  intro i _
-  rw [TauCeti.isIntegralVector_iff] at hx
-  obtain ⟨z, hz⟩ := hx i
-  rw [← hz, Int.cast_smul_eq_zsmul]
-  exact L.smul_mem _ (hv i)
+private theorem integral_cast {κ : Type*} (z : κ → ℤ) :
+    IsIntegralVector (fun i ↦ (z i : ℝ)) :=
+  isIntegralVector_iff.mpr fun i ↦ ⟨z i, rfl⟩
 
 /-- A sufficiently large lower bound on lengths forces a large minor. -/
 theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : LinearIndependent ℝ v)
@@ -60,9 +52,7 @@ theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : Line
     (a := fun _ ↦ 1) (fun _ ↦ zero_le_one)
     (by simpa only [Finset.prod_const_one, he] using hsmall.le)
   let x := fun i ↦ (z i : ℝ)
-  have hx : IsIntegralVector x := by
-    rw [TauCeti.isIntegralVector_iff]
-    exact fun i ↦ ⟨z i, rfl⟩
+  have hx : IsIntegralVector x := integral_cast z
   have hne : x ≠ 0 := by
     intro he
     apply hz
@@ -75,7 +65,7 @@ theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : Line
 
 /-- For frames of fixed size, a bounded minor norm and a lower bound on lengths
 give uniformly short integral combinations whose coefficients span the domain. -/
-theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrder ι] (k : ℕ)
+private theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrder ι] (k : ℕ)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ M : ℝ, 0 < M ∧ ∀ v : Fin k → ι → ℝ, LinearIndependent ℝ v → ‖plucker v‖ ≤ 1 →
       (∀ x : Fin k → ℝ, IsIntegralVector x → x ≠ 0 →
@@ -96,9 +86,7 @@ theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrder ι] (
     nlinarith [norm_nonneg (A *ᵥ x)]
   have ht (z : Fin k → ℤ) (hz : z ≠ 0) :
       n * r < ‖A *ᵥ (fun i ↦ (z i : ℝ))‖ := by
-    have hi : IsIntegralVector (fun i ↦ (z i : ℝ)) := by
-      rw [TauCeti.isIntegralVector_iff]
-      exact fun i ↦ ⟨z i, rfl⟩
+    have hi := integral_cast z
     refine lt_of_lt_of_le ?_ (hs _ hi (by
       intro he
       apply hz
@@ -121,8 +109,7 @@ theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrder ι] (
   apply Submodule.span_mono
   rintro _ ⟨j, rfl⟩
   refine ⟨?_, (hc _).trans ?_⟩
-  · rw [TauCeti.isIntegralVector_iff]
-    exact fun i ↦ ⟨B i j, rfl⟩
+  · exact integral_cast (B.col j)
   have hl : ‖A *ᵥ C.col j‖ ≤ M :=
     (pi_norm_le_iff_of_nonneg hM).mpr fun i ↦ by
       rw [Real.norm_eq_abs]
@@ -150,4 +137,4 @@ theorem exists_uniform_spanning_bound (ι : Type*) [Fintype ι] [LinearOrder ι]
   rw [← hh k v hv hdet h]
   exact Submodule.span_mono fun _ hx ↦ ⟨hx.1, hx.2.trans (hR ⟨k, hk, rfl⟩)⟩
 
-end TauCeti.Polynomial
+end TauCeti

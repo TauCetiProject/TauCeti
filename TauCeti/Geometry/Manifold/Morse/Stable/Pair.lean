@@ -53,8 +53,10 @@ For a Morse–Smale pair the following hold, for critical points `a` of `f₀` a
   closure adds only once-broken configurations: a trajectory of `X₀` from `p` to a critical point
   `a` with `ind a = ind q`, followed by a point of `W^u_{X₀}(a) ∩ W^s_{X₁}(q)`, or a point of
   `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` with `ind b = ind p`, followed by a trajectory of `X₁` from `b` to `q`
-  (`IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`). These are the two kinds of
-  broken trajectories that pair up in the proof that a continuation map is a chain map.
+  (`IsMorseSmaleMap.closure_unstableSet_inter_preimage_stableSet_subset` for the identity of `M`,
+  in `TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`).
+  These are the two kinds of broken trajectories that pair up in the proof that a continuation map
+  is a chain map.
 
 Reversing both fields exchanges their roles: if `(X₀, X₁)` is Morse–Smale then so is
 `(-X₁, -X₀)` (`IsMorseSmalePair.neg`), as for the continuation along the reversed path.
@@ -93,8 +95,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmalePair.isClosed_unstableSet_inter_stableSet` and
   `IsMorseSmalePair.finite_unstableSet_inter_stableSet`: when the index does not drop, the
   intersection is discrete, closed and finite.
-* `IsMorseSmalePair.exists_mem_unstableSet_inter_stableSet_of_mem_closure` and
-  `IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`: limits of points of the
+* `IsMorseSmalePair.exists_mem_unstableSet_inter_stableSet_of_mem_closure`: limits of points of the
   intersection break.
 
 ## References
@@ -362,48 +363,6 @@ theorem finite_unstableSet_inter_stableSet (h : IsMorseSmalePair hX₀ hX₁)
     (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).Finite :=
   (h.isClosed_unstableSet_inter_stableSet h₀ h₁ hf₀ hf₁ hind).isCompact.finite
     (h.isDiscrete_unstableSet_inter_stableSet hf₀ hind)
-
-/-- **The ends of one-dimensional intersections for a pair are once broken.** Let `(X₀, X₁)` be a
-Morse–Smale pair of Morse–Smale pseudo-gradients, and `ind p = ind q + 1`, for `f₀` at `p` and
-`f₁` at `q`. Besides `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` itself, its closure meets only
-
-* the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(q)` for the points `a` with `ind a = ind q` reached by
-  a trajectory of `X₀` from `p`, and
-* the intersections `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` for the points `b` with `ind b = ind p` from which
-  a trajectory of `X₁` runs to `q`. -/
-theorem closure_unstableSet_inter_stableSet_subset (h : IsMorseSmalePair hX₀ hX₁)
-    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1) :
-    closure (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) ⊆
-      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) ∪
-        (⋃ a ∈ {a | manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ q ∧
-            (hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a).Nonempty},
-          hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet q) ∪
-        (⋃ b ∈ {b | manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p ∧
-            (hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q).Nonempty},
-          hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b) := by
-  intro y hy
-  obtain ⟨a, b, hy', hap, hbq, hba⟩ :=
-    h.exists_mem_unstableSet_inter_stableSet_of_mem_closure h₀ h₁ hf₀ hf₁ hy
-  have hyU : y ∈ closure (hX₀.flow.unstableSet p) := closure_mono inter_subset_left hy
-  have hyS : y ∈ closure (hX₁.flow.stableSet q) := closure_mono inter_subset_right hy
-  simp only [mem_union, mem_iUnion₂, mem_ofPred_eq, exists_prop]
-  -- At most one end breaks, since the index can only drop at the source and rise at the target,
-  -- and the indices of `p` and `q` differ by one.
-  rcases hap with rfl | hap
-  · rcases hbq with rfl | hbq
-    · exact Or.inl (Or.inl hy')
-    · have hbq' : b ≠ q := by rintro rfl; omega
-      refine Or.inr ⟨b, ⟨by omega, ?_⟩, hy'⟩
-      exact h₁.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet
-        hf₁ hbq' (by omega) ⟨y, hyS, hy'.2⟩
-  · rcases hbq with rfl | hbq
-    · have hap' : a ≠ p := by rintro rfl; omega
-      refine Or.inl (Or.inr ⟨a, ⟨by omega, ?_⟩, hy'⟩)
-      exact h₀.nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_unstableSet
-        hf₀ hap' (by omega) ⟨y, hyU, hy'.1⟩
-    · omega
 
 end IsMorseSmalePair
 

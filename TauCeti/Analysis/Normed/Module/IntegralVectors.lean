@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.IntegralVectors
 public import Mathlib.Algebra.Module.Pi
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
 import TauCeti.Analysis.Normed.Group.Pi
@@ -52,3 +53,16 @@ theorem IsIntegralVector.exists_nat_norm [Fintype ι] {v : ι → ℝ} (h : IsIn
   simp
 
 end TauCeti
+
+/-- An integral linear combination belongs to the additive group of the columns. -/
+theorem Submodule.linearCombination_mem_of_isIntegralVector {M κ : Type*} [Fintype κ]
+    [AddCommGroup M] [Module ℝ M] {v : κ → M} {L : Submodule ℤ M}
+    (hv : ∀ i, v i ∈ L) {x : κ → ℝ} (hx : TauCeti.IsIntegralVector x) :
+    Fintype.linearCombination ℝ v x ∈ L := by
+  rw [Fintype.linearCombination_apply]
+  apply L.sum_mem
+  intro i _
+  rw [TauCeti.isIntegralVector_iff] at hx
+  obtain ⟨z, hz⟩ := hx i
+  rw [← hz, Int.cast_smul_eq_zsmul]
+  exact L.smul_mem _ (hv i)
