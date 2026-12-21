@@ -6,21 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
-public import TauCeti.QuantumGroups.OqSL2.Pairing
+public import TauCeti.QuantumGroups.OqSL2.PairedAction
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The fundamental right comodule of `O_q(SL₂)`
 
 The fundamental matrix defines a right coaction on column vectors in `ℂ²`. Contracting this
-coaction with the Hopf pairing gives the fundamental `U_q(sl₂)` representation as a linear map.
+coaction with the Hopf pairing gives the fundamental `U_q(sl₂)` representation as an algebra map.
 
 ## Main declarations
 
 * `TauCeti.OqSL2.fundamentalComodule`: the right comodule with fundamental coefficient matrix.
-* `TauCeti.UqSl2.pairedFundamentalAction_eq_mulVecLin`: its paired action is the fundamental
+* `TauCeti.UqSl2.pairedAction_fundamentalComodule_eq_mulVecLin`: its paired action is the fundamental
   representation on column vectors.
-* `TauCeti.UqSl2.pairedFundamentalAction_normalizedBasis_equivFun`: normalized coordinates
+* `TauCeti.UqSl2.pairedAction_normalizedBasis_equivFun`: normalized coordinates
   intertwine the positive fundamental ladder action and the paired action.
 -/
 
@@ -44,25 +44,17 @@ end TauCeti.OqSL2
 
 namespace TauCeti.UqSl2
 
-/-- The action obtained by contracting the fundamental right coaction with the Hopf pairing. -/
-noncomputable def pairedFundamentalAction {q : ℂ}
-    (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
-    (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) := by
-  letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
-  letI := OqSL2.fundamentalComodule q
-  exact Comodule.coactComponent (R := ℂ) (C := OqSL2 q) (M := Fin 2 → ℂ)
-    (hopfPairing hq β x)
-
 /-- Contracting the fundamental coaction gives exactly the fundamental representation on columns. -/
-@[simp] theorem pairedFundamentalAction_eq_mulVecLin {q : ℂ}
+@[simp] theorem pairedAction_fundamentalComodule_eq_mulVecLin {q : ℂ}
     (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
-    pairedFundamentalAction hq β x = (fundamentalRep q hq β x).mulVecLin := by
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+    pairedAction hq β (OqSL2.fundamentalComodule q) x =
+      (fundamentalRep q hq β x).mulVecLin := by
   classical
   let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
   apply (Pi.basisFun ℂ (Fin 2)).ext
   intro j
-  simp only [pairedFundamentalAction, Comodule.coactComponent_apply,
-    Comodule.matrixComodule_coact]
+  simp only [pairedAction_apply, Comodule.matrixComodule_coact]
   rw [Comodule.matrixCoact_apply_basisFun, map_sum]
   simp only [LinearMap.tensorComponent_tmul, hopfPairing_fundamentalMatrix]
   rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
@@ -71,16 +63,17 @@ noncomputable def pairedFundamentalAction {q : ℂ}
 
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder
 action with the action obtained from the fundamental right comodule by the Hopf pairing. -/
-theorem pairedFundamentalAction_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
+theorem pairedAction_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
     (hd : q - q⁻¹ ≠ 0) (x : UqSl2 (q : ℂ)) (v : LadderModule (q : ℂ) 1 1) :
     letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
-    pairedFundamentalAction (by exact_mod_cast hd)
+    pairedAction (by exact_mod_cast hd)
         (Units.mk0 (Real.sqrt q : ℂ)⁻¹
-          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne')))
+        (OqSL2.fundamentalComodule (q : ℂ)) x
         ((LadderModule.normalizedBasis hq hd 1).equivFun v) =
       (LadderModule.normalizedBasis hq hd 1).equivFun (x • v) := by
   let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
-  rw [pairedFundamentalAction_eq_mulVecLin, Matrix.mulVecLin_apply,
+  rw [pairedAction_fundamentalComodule_eq_mulVecLin, Matrix.mulVecLin_apply,
     fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis hq hd]
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
   rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix]
