@@ -88,25 +88,6 @@ def quotientAddSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M
     P.quotientAddSubgroupEquiv (QuotientAddGroup.mk x) = Quotient.mk x :=
   AddEquiv.refl_apply _
 
-/-- A multiplicatively tagged submodule is the corresponding subgroup of the tagged module. -/
-def multiplicativeSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    (P : Submodule R M) : Multiplicative P ≃* P.toAddSubgroup.toSubgroup :=
-  MulEquiv.refl _
-
-/-- The multiplicative subgroup comparison is the identity on the underlying subtype. -/
-@[simp]
-theorem multiplicativeSubgroupEquiv_apply {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    (P : Submodule R M) (x : Multiplicative P) : P.multiplicativeSubgroupEquiv x = x :=
-  MulEquiv.refl_apply _
-
-/-- The subgroup inclusion of a multiplicatively tagged submodule is the tagged linear
-inclusion. -/
-theorem toAddSubgroup_toSubgroup_subtype {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    (P : Submodule R M) :
-    (P.toAddSubgroup.toSubgroup.subtype : Multiplicative P →* Multiplicative M) =
-      P.subtype.toAddMonoidHom.toMultiplicative :=
-  (rfl)
-
 /-- The additive and multiplicative quotients use the same coset relation. -/
 def multiplicativeQuotientEquiv {M : Type*} [AddCommGroup M]
     [Module ℤ M] (S : Submodule ℤ M) :

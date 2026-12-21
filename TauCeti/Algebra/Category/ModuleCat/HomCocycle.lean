@@ -66,7 +66,10 @@ noncomputable def _root_.Submodule.linearHomCokernelEquivExt (S : Submodule A Pâ
     apply LinearMap.ext
     intro a
     apply ModuleCat.hom_ext
-    rfl
+    -- The inverse hom linear equivalences bundle a linear map with `ofHom`.
+    change (ModuleCat.ofHom S.subtype â‰« ModuleCat.ofHom a).hom =
+      (ModuleCat.ofHom ((S.subtype.lcomp k N) a)).hom
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.lcomp_apply']
   exact (Submodule.Quotient.equiv _ _ e hmap).trans
     (homCokernelEquivExt k S.shortExact_quotientShortComplex N)
 

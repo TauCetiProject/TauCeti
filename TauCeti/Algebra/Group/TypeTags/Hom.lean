@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Algebra.Group.Units.Equiv
+public import Mathlib.Algebra.Module.Equiv.Basic
 
 /-!
 # Additive homomorphisms as characters valued in a unit group
@@ -24,6 +25,9 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
   `(M →+ N) ≃ (Multiplicative M →* (Multiplicative N)ˣ)`, with the evaluation lemmas
   `AddMonoidHom.toMultiplicativeUnits_apply_apply` and
   `AddMonoidHom.toMultiplicativeUnits_symm_apply_apply`.
+
+* `MonoidHom.toIntLinearMapAddEquiv`: characters on a multiplicatively tagged additive group
+  are integer-linear maps into the additively tagged target.
 
 ## Main results
 
@@ -84,6 +88,18 @@ theorem toMultiplicativeLeftAddEquiv_apply {M N : Type*} [AddMonoid M] [CommMono
     (f : M →+ Additive N) :
     toMultiplicativeLeftAddEquiv f = Additive.ofMul (toMultiplicativeLeft f) :=
   (rfl)
+
+/-- The additive group of multiplicative characters on an additive group is equivalent
+to the group of integer-linear maps into the additively tagged target. -/
+def _root_.MonoidHom.toIntLinearMapAddEquiv (M : Type*) [AddCommGroup M]
+    (G : Type*) [CommGroup G] : Additive (Multiplicative M →* G) ≃+ (M →ₗ[ℤ] Additive G) :=
+  AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans (addMonoidHomLequivInt ℤ).toAddEquiv
+
+/-- Linearize a character by viewing it as an additive homomorphism. -/
+@[simp] theorem _root_.MonoidHom.toIntLinearMapAddEquiv_apply {M G : Type*}
+    [AddCommGroup M] [CommGroup G] (φ : Multiplicative M →* G) :
+    MonoidHom.toIntLinearMapAddEquiv M G (Additive.ofMul φ) =
+      φ.toAdditiveRight.toIntLinearMap := (rfl)
 
 /-- **Characters are invariant under conjugation**: an additive character `Additive G →+ A` of a
 group `G` with values in a commutative monoid takes the same value at `g * x * g⁻¹` and at `x`. -/

@@ -144,7 +144,8 @@ theorem periodHom_surjective
   rw [periodHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
   apply MonoidHom.ext
   intro x
-  exact congrArg χ <| congrArg Multiplicative.ofAdd
-    (Submodule.projectionOnto_apply_left hQ x.toAdd)
+  simp only [χ', MonoidHom.comp_apply, MonoidHom.compHom'_apply_apply,
+    AddMonoidHom.coe_toMultiplicative, LinearMap.toAddMonoidHom_coe, Function.comp_apply,
+    Submodule.subtype_apply, toAdd_ofAdd, r, Submodule.projectionOnto_apply_left, ofAdd_toAdd]
 
 end TauCeti.SplitTorus

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
-import TauCeti.LinearAlgebra.Submodule.Pointwise
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Power classes as reduction modulo `n`
