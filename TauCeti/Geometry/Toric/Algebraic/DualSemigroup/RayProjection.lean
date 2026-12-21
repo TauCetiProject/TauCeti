@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Instances
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Basic
 public import TauCeti.LinearAlgebra.Reflection
 
@@ -25,22 +24,6 @@ of a ray is its nonnegative value at that ray's generator.
 -/
 
 public section
-
-namespace AddMonoidHom
-
-variable {N : Type*} [AddZeroClass N] {v : N} {e : N →+ ℤ}
-
-theorem preReflection_eval_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
-    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
-  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
-  simp [Module.preReflection_apply]
-
-theorem preReflection_eval_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
-    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a + (-a v).toNat • e := by
-  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
-  simp [Module.preReflection_apply]
-
-end AddMonoidHom
 
 namespace TauCeti.Toric
 
