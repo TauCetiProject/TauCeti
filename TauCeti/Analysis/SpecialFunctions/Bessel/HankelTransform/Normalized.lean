@@ -5,20 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Normalized
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
-# The normalized Bessel function and the normalized Hankel transform
-
-Write `F(c; w) = ∑ₖ wᵏ / (k! Γ(c + k))` for the regularized function
-`Complex.regularizedHGFun 0 {c}`. The normalized Bessel function
-`𝔧_ν(z) = Γ(ν + 1) F(ν + 1; −(z/2)²)` is entire and even in `z`, it is `1` at `z = 0` when
-`Γ(ν + 1) ≠ 0`, and `(z/2)^ν 𝔧_ν(z) = Γ(ν + 1) J_ν(z)`. At a negative integer `ν`, Mathlib's
-`Γ(ν + 1)` is `0` and `𝔧_ν = 0`.
+# The normalized Hankel transform
 
 For real `ν`, the Hankel measure is `dm_ν(r) = r^{2ν+1} dr / (2^ν Γ(ν + 1))` on `(0, ∞)`, and the
 normalized Hankel transform is `(T_ν f)(k) = ∫ 𝔧_ν(k r) f(r) dm_ν(r)`. For `ν > −1` and `k > 0` it
@@ -30,23 +23,12 @@ the kernel of the translation and of the convolution that belong to the normaliz
 
 ## Main definitions
 
-* `TauCeti.besselJNormalized`: the normalized Bessel function `𝔧_ν`.
 * `TauCeti.hankelMeasure`: the measure `dm_ν`.
 * `TauCeti.hankelTransformNormalized`: the normalized Hankel transform.
 * `TauCeti.hankelTriangleKernel`: the triangle kernel `D_ν`.
 
 ## Main results
 
-* `TauCeti.hasSum_besselJNormalized`, `TauCeti.besselJNormalized_neg`,
-  `TauCeti.besselJNormalized_zero_right`: the power series, evenness and the value at `0`.
-* `TauCeti.hasDerivAt_besselJNormalized`, `TauCeti.deriv_besselJNormalized`,
-  `TauCeti.differentiable_besselJNormalized`: `𝔧_ν` is entire, with
-  `𝔧_ν'(z) = −z/(2(ν + 1)) 𝔧_{ν+1}(z)`.
-* `TauCeti.cpow_mul_besselJNormalized`, `TauCeti.besselJNormalized_eq_mul_besselJ`: the relation to
-  `J_ν`, and `TauCeti.besselJNormalized_natCast_div_two_sub_one`: `𝔧_{n/2−1}` is the zonal Bessel
-  function of `ℝⁿ`.
-* `TauCeti.besselJNormalized_neg_one_half`, `TauCeti.besselJNormalized_one_half`:
-  `𝔧_{−1/2}(z) = cos z` and `𝔧_{1/2}(z) = sin z / z`.
 * `TauCeti.hankelMeasure_eq_zero`, `TauCeti.hankelMeasure_absolutelyContinuous`,
   `TauCeti.ae_hankelMeasure_pos`: the measure is zero where `Γ(ν + 1) ≤ 0`, and is always carried
   by `(0, ∞)`.
@@ -54,6 +36,7 @@ the kernel of the translation and of the convolution that belong to the normaliz
   `TauCeti.hankelMeasure_Ioc_zero`: for `ν > −1`, integrals and integrability as weighted integrals
   over `(0, ∞)`, and the mass of `(0, a]`.
 * `TauCeti.hankelTransformNormalized_zero`, `TauCeti.hankelTransformNormalized_add`,
+  `TauCeti.hankelTransformNormalized_neg`,
   `TauCeti.hankelTransformNormalized_smul`, `TauCeti.hankelTransformNormalized_congr_ae`,
   `TauCeti.hankelTransformNormalized_neg_right`, `TauCeti.hankelTransformNormalized_zero_right`:
   linearity, dependence on `f` up to null sets, evenness and the value at `0`.
@@ -80,107 +63,9 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Set
-open scoped Real ENNReal Nat
+open scoped Real ENNReal
 
 namespace TauCeti
-
-/-! ### The normalized Bessel function -/
-
-/-- The **normalized Bessel function** `𝔧_ν(z) = Γ(ν + 1) ∑ₖ (−(z/2)²)ᵏ / (k! Γ(ν + 1 + k))`. At a
-negative integer `ν` it is `0`, because Mathlib's Gamma function vanishes at its poles. -/
-def besselJNormalized (ν z : ℂ) : ℂ :=
-  Gamma (ν + 1) * regularizedHGFun 0 {ν + 1} (-(z / 2) ^ 2)
-
-/-- The normalized Bessel function in terms of the regularized function
-`Complex.regularizedHGFun`. -/
-theorem besselJNormalized_def (ν z : ℂ) :
-    besselJNormalized ν z = Gamma (ν + 1) * regularizedHGFun 0 {ν + 1} (-(z / 2) ^ 2) := (rfl)
-
-/-- The power series `𝔧_ν(z) = ∑ₖ (Γ(ν + 1) / (k! Γ(ν + 1 + k))) (−(z/2)²)ᵏ`, for all complex `ν`
-and `z`. -/
-theorem hasSum_besselJNormalized (ν z : ℂ) :
-    HasSum (fun k : ℕ ↦ Gamma (ν + 1) / (k ! * Gamma (ν + 1 + k)) * (-(z / 2) ^ 2) ^ k)
-      (besselJNormalized ν z) := by
-  rw [besselJNormalized_def]
-  refine ((hasSum_regularizedHGFun (a := 0) (b := {ν + 1}) (by simp) _).mul_left _).congr_fun
-    fun k ↦ ?_
-  rw [regularizedHGFunCoeff_zero_singleton, div_eq_mul_inv, mul_assoc]
-
-/-- `𝔧_ν(0) = 1` when `Γ(ν + 1) ≠ 0`, that is when `ν` is not a negative integer. -/
-theorem besselJNormalized_zero_right {ν : ℂ} (hν : Gamma (ν + 1) ≠ 0) :
-    besselJNormalized ν 0 = 1 := by
-  simp [besselJNormalized_def, regularizedHGFunCoeff_zero_singleton, hν]
-
-/-- The normalized Bessel function is even. -/
-@[simp]
-theorem besselJNormalized_neg (ν z : ℂ) : besselJNormalized ν (-z) = besselJNormalized ν z := by
-  simp only [besselJNormalized_def, neg_div, neg_sq]
-
-/-- The derivative `𝔧_ν'(z) = −z/(2(ν + 1)) 𝔧_{ν+1}(z)`. For `ν = −1` both sides are `0`. -/
-theorem hasDerivAt_besselJNormalized (ν z : ℂ) :
-    HasDerivAt (besselJNormalized ν) (-(z / (2 * (ν + 1))) * besselJNormalized (ν + 1) z) z := by
-  have hfun : besselJNormalized ν =
-      fun w ↦ Gamma (ν + 1) * regularizedHGFun 0 {ν + 1} (-4⁻¹ * w ^ 2) := by
-    funext w
-    rw [besselJNormalized_def]
-    ring_nf
-  rw [hfun]
-  refine ((hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (ν + 1) (-4⁻¹) z).const_mul
-    (Gamma (ν + 1))).congr_deriv ?_
-  rw [besselJNormalized_def, show -(z / 2) ^ 2 = -4⁻¹ * z ^ 2 by ring]
-  rcases eq_or_ne (ν + 1) 0 with h | h
-  · simp [h]
-  · rw [Gamma_add_one _ h]
-    field_simp
-    ring
-
-/-- The derivative of the normalized Bessel function, as a function. -/
-theorem deriv_besselJNormalized (ν : ℂ) :
-    deriv (besselJNormalized ν) =
-      fun z ↦ -(z / (2 * (ν + 1))) * besselJNormalized (ν + 1) z :=
-  funext fun z ↦ (hasDerivAt_besselJNormalized ν z).deriv
-
-/-- The normalized Bessel function is entire. -/
-@[fun_prop]
-theorem differentiable_besselJNormalized (ν : ℂ) : Differentiable ℂ (besselJNormalized ν) :=
-  fun z ↦ (hasDerivAt_besselJNormalized ν z).differentiableAt
-
-/-- `(z/2)^ν 𝔧_ν(z) = Γ(ν + 1) J_ν(z)` for all complex `ν` and `z`, with the principal power. -/
-theorem cpow_mul_besselJNormalized (ν z : ℂ) :
-    (z / 2) ^ ν * besselJNormalized ν z = Gamma (ν + 1) * besselJ ν z := by
-  rw [besselJNormalized_def, besselJ_def]
-  ring
-
-/-- `𝔧_ν(z) = Γ(ν + 1) (z/2)^{−ν} J_ν(z)` for `z ≠ 0`, with the principal power. -/
-theorem besselJNormalized_eq_mul_besselJ (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    besselJNormalized ν z = Gamma (ν + 1) * (z / 2) ^ (-ν) * besselJ ν z := by
-  have h : (z / 2) ^ ν ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl (div_ne_zero hz two_ne_zero))
-  rw [mul_right_comm, ← cpow_mul_besselJNormalized, cpow_neg]
-  field_simp
-
-/-- At `ν = n/2 − 1` the normalized Bessel function is the zonal Bessel function of `ℝⁿ`:
-`𝔧_{n/2−1}(λ r) = Ω_n(λ, r)`. -/
-theorem besselJNormalized_natCast_div_two_sub_one (n : ℕ) (lam : ℂ) (r : ℝ) :
-    besselJNormalized (n / 2 - 1) (lam * r) = besselZonal n lam r := by
-  rw [besselJNormalized_def, besselZonal_eq_gamma_mul_regularizedHGFun, sub_add_cancel]
-  ring_nf
-
-/-- `𝔧_{−1/2}(z) = cos z`. -/
-@[simp]
-theorem besselJNormalized_neg_one_half (z : ℂ) : besselJNormalized (-2⁻¹) z = cos z := by
-  rw [besselJNormalized_def, ← cosh_mul_I, ← Gamma_one_half_mul_regularizedHGFun_sq_div_four,
-    mul_pow, I_sq]
-  ring_nf
-
-/-- `𝔧_{1/2}(z) = sin z / z` for `z ≠ 0`; the value at `0` is `1`, by
-`TauCeti.besselJNormalized_zero_right`. -/
-theorem besselJNormalized_one_half {z : ℂ} (hz : z ≠ 0) :
-    besselJNormalized 2⁻¹ z = sin z / z := by
-  have h := Gamma_one_half_mul_mul_regularizedHGFun_three_halves_sq_div_four (z * I)
-  rw [sinh_mul_I, mul_pow, I_sq, show z ^ 2 * -1 / 4 = -(z / 2) ^ 2 by ring] at h
-  rw [besselJNormalized_def, Gamma_add_one _ (by norm_num), eq_div_iff hz,
-    show (2⁻¹ : ℂ) + 1 = 3 / 2 by norm_num, ← one_div]
-  exact mul_right_cancel₀ I_ne_zero (by linear_combination h)
 
 /-! ### The Hankel measure -/
 
@@ -263,14 +148,23 @@ theorem hankelMeasure_Ioc_zero (hν : -1 < ν) {a : ℝ} (ha : 0 ≤ a) :
       (Ioc 0 a) :=
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le ha).mp
       (intervalIntegral.intervalIntegrable_rpow' hν')).div_const _
-  rw [hankelMeasure_def, withDensity_apply _ measurableSet_Ioc, Measure.restrict_restrict
-    measurableSet_Ioc, inter_eq_left.mpr Ioc_subset_Ioi_self, ← ofReal_integral_eq_lintegral_ofReal
-    hint ((ae_restrict_mem measurableSet_Ioc).mono fun r hr ↦ hankelDensity_nonneg hν hr.1.le),
-    integral_div, ← intervalIntegral.integral_of_le ha, integral_rpow (.inl hν'),
-    Real.zero_rpow (by linarith), sub_zero, div_div, show 2 * ν + 1 + 1 = 2 * ν + 2 by ring,
-    show ν + 2 = ν + 1 + 1 by ring, Real.Gamma_add_one hν₁, Real.rpow_add_one two_ne_zero]
-  congr 2
-  ring
+  let density := fun r : ℝ ↦ r ^ (2 * ν + 1) / (2 ^ ν * Real.Gamma (ν + 1))
+  have hmass : hankelMeasure ν (Ioc 0 a) = ENNReal.ofReal (∫ r in Ioc 0 a, density r) := by
+    rw [hankelMeasure_def, withDensity_apply _ measurableSet_Ioc,
+      Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr Ioc_subset_Ioi_self]
+    exact (ofReal_integral_eq_lintegral_ofReal hint
+      ((ae_restrict_mem measurableSet_Ioc).mono fun r hr ↦ hankelDensity_nonneg hν hr.1.le)).symm
+  have heval : (∫ r in Ioc 0 a, density r) =
+      a ^ (2 * ν + 2) / (2 ^ (ν + 1) * Real.Gamma (ν + 2)) := by
+    unfold density
+    rw [integral_div, ← intervalIntegral.integral_of_le ha, integral_rpow (.inl hν'),
+      Real.zero_rpow (by linarith), sub_zero, div_div]
+    have hΓ : Real.Gamma (ν + 2) = (ν + 1) * Real.Gamma (ν + 1) := by
+      convert Real.Gamma_add_one hν₁ using 2
+      ring
+    rw [hΓ, Real.rpow_add_one two_ne_zero]
+    ring_nf
+  rw [hmass, heval]
 
 end Integral
 
@@ -290,6 +184,12 @@ theorem hankelTransformNormalized_def (ν : ℝ) (f : ℝ → ℂ) (k : ℝ) :
 @[simp]
 theorem hankelTransformNormalized_zero (ν k : ℝ) : hankelTransformNormalized ν 0 k = 0 := by
   simp [hankelTransformNormalized_def]
+
+/-- The normalized Hankel transform commutes with negation. -/
+@[simp]
+theorem hankelTransformNormalized_neg (ν : ℝ) (f : ℝ → ℂ) (k : ℝ) :
+    hankelTransformNormalized ν (-f) k = -hankelTransformNormalized ν f k := by
+  simp only [hankelTransformNormalized_def, ← integral_neg, Pi.neg_apply, mul_neg]
 
 /-- The normalized Hankel transform is additive where the integrals of both functions converge
 absolutely. -/
@@ -349,8 +249,10 @@ private theorem hankelDensity_mul_besselJNormalized {ν k r : ℝ} (hν : Real.G
       Real.rpow_add hr]
     field_simp
   rw [besselJNormalized_eq_mul_besselJ _ (by exact_mod_cast (mul_pos hk hr).ne'),
-    show (ν : ℂ) + 1 = ((ν + 1 : ℝ) : ℂ) by push_cast; rfl, Gamma_ofReal,
-    show (k : ℂ) * r / 2 = ((k * r / 2 : ℝ) : ℂ) by push_cast; rfl, ← ofReal_neg,
+    show (ν : ℂ) + 1 = ((ν + 1 : ℝ) : ℂ) by rw [ofReal_add, ofReal_one], Gamma_ofReal,
+    show (k : ℂ) * r / 2 = ((k * r / 2 : ℝ) : ℂ) by
+      rw [ofReal_div, ofReal_mul, ofReal_ofNat],
+    ← ofReal_neg,
     ← ofReal_cpow (by positivity), ← ofReal_cpow hk.le, ← ofReal_cpow hr.le]
   have hcast := congrArg ((↑) : ℝ → ℂ) hreal
   simp only [ofReal_mul] at hcast
