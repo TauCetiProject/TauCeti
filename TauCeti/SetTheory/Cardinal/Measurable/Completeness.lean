@@ -98,16 +98,26 @@ the default value of the empty infimum. -/
   rintro _ ⟨S, -, hs, hn⟩
   exact hn (mem_pure.mpr (mem_sInter.mpr fun s h ↦ mem_pure.mp (hs s h)))
 
+/-- A family of members whose intersection lies outside the ultrafilter bounds its
+completeness from above. -/
+theorem completeness_le_mk_of_sInter_notMem {S : Set (Set I)}
+    (hs : ∀ s ∈ S, s ∈ U) (hn : ⋂₀ S ∉ U) : U.completeness ≤ #S := by
+  unfold completeness
+  exact csInf_le (OrderBot.bddBelow _) ⟨S, rfl, hs, hn⟩
+
 /-- The completeness is attained and is the first size at which intersections can fail. -/
 theorem isLeast_completeness (hU : ∀ a, U ≠ pure a) :
     IsLeast {c | ∃ S : Set (Set I), #S = c ∧ (∀ s ∈ S, s ∈ U) ∧ ⋂₀ S ∉ U}
       U.completeness := by
-  unfold completeness
-  refine ⟨csInf_mem ?_, fun _ hc ↦ csInf_le (OrderBot.bddBelow _) hc⟩
-  refine ⟨_, range (fun i : I ↦ ({i} : Set I)ᶜ), rfl, ?_, ?_⟩
-  · rintro _ ⟨i, rfl⟩
-    exact compl_mem_iff_notMem.mpr fun hi ↦ hU i (eq_of_le (Filter.le_pure_iff.mpr hi))
-  · simp [← compl_iUnion, iUnion_of_singleton]
+  refine ⟨?_, ?_⟩
+  · unfold completeness
+    apply csInf_mem
+    refine ⟨_, range (fun i : I ↦ ({i} : Set I)ᶜ), rfl, ?_, ?_⟩
+    · rintro _ ⟨i, rfl⟩
+      exact compl_mem_iff_notMem.mpr fun hi ↦ hU i (eq_of_le (Filter.le_pure_iff.mpr hi))
+    · simp [← compl_iUnion, iUnion_of_singleton]
+  · rintro _ ⟨S, rfl, hs, hn⟩
+    exact completeness_le_mk_of_sInter_notMem hs hn
 
 /-- The complete cardinals of a nonprincipal ultrafilter form a closed initial segment. -/
 theorem cardinalInterFilter_iff_le_completeness (hU : ∀ a, U ≠ pure a) :
@@ -126,15 +136,18 @@ theorem aleph0_le_completeness (hU : ∀ a, U ≠ pure a) : ℵ₀ ≤ U.complet
   (cardinalInterFilter_iff_le_completeness hU).mp (Filter.cardinalInterFilter_aleph0 _)
 
 /-- The completeness cannot exceed the size of the underlying type. -/
-theorem completeness_le_mk (hU : ∀ a, U ≠ pure a) : U.completeness ≤ #I := by
-  have := (cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
-  simpa using le_mk_of_mem (κ := U.completeness) hU U.univ_mem
+theorem completeness_le_mk (U : Ultrafilter I) : U.completeness ≤ #I := by
+  by_cases hU : ∀ a, U ≠ pure a
+  · have := (cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
+    simpa using le_mk_of_mem (κ := U.completeness) hU U.univ_mem
+  · obtain ⟨a, rfl⟩ := not_forall_not.mp hU
+    simp
 
 /-- A nonprincipal ultrafilter complete up to the size of its carrier has exactly
 that completeness. -/
 theorem completeness_eq_mk [CardinalInterFilter (U : Filter I) #I]
     (hU : ∀ a, U ≠ pure a) : U.completeness = #I :=
-  (U.completeness_le_mk hU).antisymm
+  U.completeness_le_mk.antisymm
     ((U.cardinalInterFilter_iff_le_completeness hU).mp inferInstance)
 
 /-- A nonprincipal ultrafilter projects to a measure on its completeness. -/

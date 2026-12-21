@@ -51,8 +51,8 @@ theorem map_eq_pure_iff {B : Type*} {f : I → B} {b : B} :
   rw [← coe_injective.eq_iff, coe_pure, (U.map f).neBot.eq_pure_iff, mem_coe, mem_map]
   rfl
 
-/-- A family whose intersection fails yields a map with no large fiber.
-On the large complement of the intersection, select a set missed by each point. -/
+/-- If every member of `S` belongs to `U` but `⋂₀ S` does not, some map `I → S` pushes
+`U` forward to a nonprincipal ultrafilter. -/
 theorem exists_map_ne_pure_of_sInter_notMem {S : Set (Set I)}
     (hs : ∀ s ∈ S, s ∈ U) (hn : ⋂₀ S ∉ U) :
     ∃ f : I → S, ∀ j, U.map f ≠ pure j := by

@@ -45,6 +45,13 @@ theorem Ultrafilter.isMeasurable_completeness [CountableInterFilter (U : Filter 
   refine Cardinal.isMeasurable_iff.mpr ⟨aleph_one_le_iff.mp ?_, U.map f, hc, hf⟩
   exact (U.cardinalInterFilter_iff_le_completeness hU).mp inferInstance
 
+/-- A countably complete nonprincipal ultrafilter yields a measurable cardinal
+no larger than the cardinality of its carrier. -/
+theorem Ultrafilter.exists_isMeasurable_of_countableInterFilter (U : Ultrafilter I)
+    [CountableInterFilter (U : Filter I)] (hU : ∀ a, U ≠ pure a) :
+    ∃ κ : Cardinal.{u}, κ.IsMeasurable ∧ κ ≤ #I :=
+  ⟨_, U.isMeasurable_completeness hU, U.completeness_le_mk⟩
+
 /-- Measurability can be witnessed on a carrier of the given size. -/
 theorem Cardinal.isMeasurable_iff_exists_ultrafilter :
     κ.IsMeasurable ↔ ℵ₀ < κ ∧ ∃ I : Type u, #I = κ ∧
@@ -76,7 +83,7 @@ theorem Cardinal.isMeasurable_of_isLeast (h : IsLeast
     {c | ∃ (I : Type u) (U : Ultrafilter I), #I = c ∧
       CountableInterFilter (U : Filter I) ∧ ∀ a, U ≠ pure a} κ) : κ.IsMeasurable := by
   obtain ⟨I, U, hi, hc, hU⟩ := h.1
-  have hm := U.isMeasurable_completeness hU
+  obtain ⟨μ, hm, hμ⟩ := U.exists_isMeasurable_of_countableInterFilter hU
   obtain ⟨hk, J, hj, V, hv, hV⟩ := isMeasurable_iff_exists_ultrafilter.mp hm
   have hle := h.2 ⟨J, V, hj, CardinalInterFilter.toCountableInterFilter _ hk, hV⟩
-  exact hle.antisymm ((U.completeness_le_mk hU).trans_eq hi) ▸ hm
+  exact hle.antisymm (hμ.trans_eq hi) ▸ hm
