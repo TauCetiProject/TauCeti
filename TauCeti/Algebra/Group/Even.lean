@@ -18,7 +18,7 @@ is a square (`TauCeti.isSquare_zpow_or_isSquare_zpow_or_isSquare_zpow_mul_zpow`)
 `m`, `n` and `m + n` is even.
 
 Multiplying by a unit square does not change whether an element of a commutative monoid is a square
-(`IsUnit.isSquare_mul_iff_right`, `IsUnit.isSquare_mul_iff_left`, with `@[simp]` specializations
+(`IsUnit.isSquare_mul_iff_left`, `IsUnit.isSquare_mul_iff_right`, with `@[simp]` specializations
 `IsUnit.isSquare_sq_mul_iff`, `IsUnit.isSquare_mul_sq_iff`).
 
 Consequently, if every factor of a finite product except one is a unit square, the product is a
@@ -32,7 +32,7 @@ section CommMonoid
 variable {M : Type*} [CommMonoid M] {u x : M}
 
 /-- Multiplying on the left by a unit square does not change whether an element is a square. -/
-theorem IsUnit.isSquare_mul_iff_right (hu : IsUnit u) (hsq : IsSquare u) :
+theorem IsUnit.isSquare_mul_iff_left (hu : IsUnit u) (hsq : IsSquare u) :
     IsSquare (u * x) ↔ IsSquare x := by
   obtain ⟨r, rfl⟩ := hsq
   have hr := isUnit_of_mul_isUnit_left hu
@@ -41,23 +41,23 @@ theorem IsUnit.isSquare_mul_iff_right (hu : IsUnit u) (hsq : IsSquare u) :
     (IsSquare.sq (↑hr.unit⁻¹ : M)).mul h
 
 /-- Multiplying on the right by a unit square does not change whether an element is a square. -/
-theorem IsUnit.isSquare_mul_iff_left (hu : IsUnit u) (hsq : IsSquare u) :
+theorem IsUnit.isSquare_mul_iff_right (hu : IsUnit u) (hsq : IsSquare u) :
     IsSquare (x * u) ↔ IsSquare x :=
-  mul_comm x u ▸ hu.isSquare_mul_iff_right hsq
+  mul_comm x u ▸ hu.isSquare_mul_iff_left hsq
 
 /-- Multiplying on the left by the square of a unit does not change whether an element is a
 square. -/
 @[simp]
 theorem IsUnit.isSquare_sq_mul_iff (hu : IsUnit u) :
     IsSquare (u ^ 2 * x) ↔ IsSquare x :=
-  (hu.pow 2).isSquare_mul_iff_right (.sq u)
+  (hu.pow 2).isSquare_mul_iff_left (.sq u)
 
 /-- Multiplying on the right by the square of a unit does not change whether an element is a
 square. -/
 @[simp]
 theorem IsUnit.isSquare_mul_sq_iff (hu : IsUnit u) :
     IsSquare (x * u ^ 2) ↔ IsSquare x :=
-  (hu.pow 2).isSquare_mul_iff_left (.sq u)
+  (hu.pow 2).isSquare_mul_iff_right (.sq u)
 
 end CommMonoid
 
@@ -82,7 +82,7 @@ theorem isSquare_prod_iff_of_isUnit_of_isSquare {M ι : Type*} [CommMonoid M] {s
   classical
   rw [← s.mul_prod_erase f hj]
   exact (IsUnit.prod_iff.mpr fun i hi ↦
-    hu i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)).isSquare_mul_iff_left
+    hu i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)).isSquare_mul_iff_right
     (Finset.isSquare_prod _ fun i hi ↦
       h i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi))
 

@@ -76,7 +76,7 @@ two: a product of two units is a square exactly when both or neither of them is 
 theorem isSquare_mul_iff [Finite (ResidueField R)] (h2 : IsUnit (2 : R)) {a b : R}
     (ha : IsUnit a) (hb : IsUnit b) : IsSquare (a * b) ↔ (IsSquare a ↔ IsSquare b) := by
   by_cases hbsq : IsSquare b
-  · simp [hb.isSquare_mul_iff_left hbsq, hbsq]
+  · simp [hb.isSquare_mul_iff_right hbsq, hbsq]
   · rw [isSquare_mul_iff_of_not_isSquare h2 ha hb hbsq]
     tauto
 
