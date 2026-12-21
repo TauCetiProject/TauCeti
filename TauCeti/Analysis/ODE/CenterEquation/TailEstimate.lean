@@ -66,6 +66,8 @@ estimates on a compact piece of the line and at the other end are not treated he
 * `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy`: on a far enough tail of
   a degenerate end, the `W_u` terms of a section are bounded by the `L_u` terms of its image under
   the linearized operator.
+* `TauCeti.norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul`: the limit `e` of the
+  directions of the velocity is a unit vector in the kernel of `B₀`.
 
 ## References
 
@@ -112,8 +114,7 @@ private theorem abs_le_of_hasDerivAt_amplitude {v ξ : ℝ → E} {v' ξ' : E} {
   set w := ξ s - (⟪v s, ξ s⟫_ℝ / ‖v s‖ ^ 2) • v s
   have hproj : ‖‖v s‖⁻¹ • (ℝ ∙ v s).starProjection (ξ' + T (ξ s))‖ =
       |⟪v s, ξ' + T (ξ s)⟫_ℝ| / ‖v s‖ ^ 2 := by
-    simp [Submodule.starProjection_singleton, norm_smul]
-    field_simp
+    simp [Submodule.starProjection_singleton, norm_smul, hn.ne', mul_comm _ ‖v s‖]
   rw [hproj, abs_div, abs_of_pos (pow_pos hn 2)]
   have h2 : |2 * ⟪v', w⟫_ℝ| ≤ 2 * (‖v'‖ * ‖w‖) := by
     rw [abs_mul, abs_two]
@@ -125,14 +126,20 @@ private theorem abs_le_of_hasDerivAt_amplitude {v ξ : ℝ → E} {v' ξ' : E} {
         exact (abs_add_le _ _).trans (by gcongr)
     _ = _ := by ring
 
+/-- A function vanishing wherever `ξ` does is supported in the tail `(b, ∞)` when `ξ` is. -/
+private theorem tsupport_subset_Ioi_of_eq_zero {F G : Type*} [Zero F] [Zero G] {f : ℝ → F}
+    {ξ : ℝ → G} {b : ℝ} (hξb : tsupport ξ ⊆ Ioi b) (h : ∀ t, ξ t = 0 → f t = 0) :
+    tsupport f ⊆ Ioi b :=
+  (closure_mono (Function.support_subset_iff'.2 fun t ht ↦
+    h t (Function.notMem_support.1 ht))).trans hξb
+
 /-- The amplitude `⟪v, ξ⟫ / ‖v‖²` of a `C¹` section supported where `v` does not vanish is `C¹`. -/
 private theorem contDiff_amplitude {v ξ : ℝ → E} {b : ℝ} (hv : ContDiff ℝ 1 v)
     (hξ : ContDiff ℝ 1 ξ) (hne : ∀ s ∈ Ioi b, v s ≠ 0) (hξb : tsupport ξ ⊆ Ioi b) :
     ContDiff ℝ 1 fun t ↦ ⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2 :=
   ((hv.inner ℝ hξ).contDiffOn.div (hv.norm_sq ℝ).contDiffOn
     fun s hs ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hne s hs))).contDiff_of_tsupport_subset
-    isOpen_Ioi ((closure_mono (Function.support_subset_iff'.2 fun t ht ↦ by
-      simp [Function.notMem_support.1 ht])).trans hξb)
+    isOpen_Ioi (tsupport_subset_Ioi_of_eq_zero hξb fun t h ↦ by simp [h])
 
 /-- On the tail, `‖v'‖ / ‖v‖² ≤ (K / k) ‖v‖^{-1/2}` from `k ≤ s ‖v‖^{1/2}` and
 `s ‖v'‖ ≤ K ‖v‖`. -/
@@ -166,8 +173,8 @@ private theorem continuous_tailWeight_smul_starProjection {v η : ℝ → E} {c 
     (hv : Continuous v) (hne : ∀ s ≥ a, v s ≠ 0) (hab : a ≤ b) (hη : Continuous η)
     (hηb : tsupport η ⊆ Ioi b) :
     Continuous fun s ↦ tailWeight v c a s • (ℝ ∙ v s).starProjection (η s) := by
-  refine ContinuousOn.continuous_of_tsupport_subset ?_ isOpen_Ioi ((closure_mono
-    (Function.support_subset_iff'.2 fun t ht ↦ by simp [Function.notMem_support.1 ht])).trans hηb)
+  refine ContinuousOn.continuous_of_tsupport_subset ?_ isOpen_Ioi
+    (tsupport_subset_Ioi_of_eq_zero hηb fun t h ↦ by simp [h])
   simp only [Submodule.starProjection_singleton, RCLike.ofReal_real_eq_id, id_eq]
   refine (continuous_tailWeight hv hne).continuousOn.smul (ContinuousOn.smul ?_ hv.continuousOn)
   exact (hv.inner hη).continuousOn.div (hv.norm.pow 2).continuousOn fun s hs ↦ pow_ne_zero 2
@@ -217,8 +224,8 @@ private theorem eLpNorm_deriv_amplitude_le {v ξ : ℝ → E} {B : ℝ → E →
         ≤ 2 * (K / k * √‖v s‖⁻¹) * ‖ξ s - (⟪v s, ξ s⟫_ℝ / ‖v s‖ ^ 2) • v s‖ := by gcongr
       _ = _ := by rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _)]; ring
   · have h0 : deriv (fun t ↦ ⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) s = 0 :=
-      Function.notMem_support.1 fun h ↦ hs (hξb ((support_deriv_subset.trans
-        (closure_mono fun t ht ↦ fun h' ↦ ht (by simp [h']))) h))
+      Function.notMem_support.1 fun h ↦ hs ((support_deriv_subset.trans
+        (tsupport_subset_Ioi_of_eq_zero hξb fun t h' ↦ by simp [h'])) h)
     rw [h0, norm_zero]
     positivity
 
@@ -284,6 +291,29 @@ private theorem norm_sub_smul_le_two_mul_norm_orthogonalProjectionOnto {v ξ e :
   field_simp [norm_ne_zero_iff.2 hv]
   ring
 
+/-- The regularity behind the transverse equation. For a `C¹` section `ξ` supported in a tail
+`(b, ∞)` where `v` does not vanish, the amplitude `α = ⟪v, ξ⟫ / ‖v‖²`, the transverse part
+`ξ_T = ξ - α v` and its component `ζ = P ξ_T` orthogonal to `e` are `C¹`, the perturbation
+`r = -P ((B - B₀) ξ_T)` is continuous, `ξ_T` vanishes wherever `ξ` does, and off the tail `ξ`
+vanishes near every point. -/
+private theorem contDiff_transverse {v ξ : ℝ → E} {B : ℝ → E →L[ℝ] E} {B₀ : E →L[ℝ] E} {e : E}
+    {a b : ℝ} (hv : ContDiff ℝ 1 v) (hξ : ContDiff ℝ 1 ξ) (hB : Continuous B)
+    (hne : ∀ s ≥ a, v s ≠ 0) (hab : a + 1 ≤ b) (hξb : tsupport ξ ⊆ Ioi b) :
+    ContDiff ℝ 1 (fun t ↦ ⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) ∧
+      ContDiff ℝ 1 (fun t ↦ ξ t - (⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) • v t) ∧
+      ContDiff ℝ 1 (fun t ↦ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto
+        (ξ t - (⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) • v t)) ∧
+      Continuous (fun t ↦ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto
+        (-((B t - B₀) (ξ t - (⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) • v t)))) ∧
+      (∀ t, ξ t = 0 → ξ t - (⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) • v t = 0) ∧
+      ∀ s ∉ Ioi b, ξ =ᶠ[𝓝 s] 0 := by
+  have hα := contDiff_amplitude hv hξ (fun s hs ↦ hne s (by linarith [hs.out])) hξb
+  have hξT : ContDiff ℝ 1 fun t ↦ ξ t - (⟪v t, ξ t⟫_ℝ / ‖v t‖ ^ 2) • v t := hξ.sub (hα.smul hv)
+  exact ⟨hα, hξT, (ℝ ∙ e)ᗮ.orthogonalProjectionOnto.contDiff.comp hξT,
+    (ℝ ∙ e)ᗮ.orthogonalProjectionOnto.continuous.comp
+      ((hB.sub continuous_const).clm_apply hξT.continuous).neg,
+    fun t h ↦ by simp [h], fun s hs ↦ notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hs (hξb h)⟩
+
 /-- **The right-hand side of the transverse equation.** On the tail, the component
 `ζ = P ξ_T` of the transverse part of `ξ` orthogonal to `e` solves `ζ' - A ζ - r = P (η - α' v)`,
 for the perturbation `r = -P ((B - B₀) ξ_T)`, and off the tail everything vanishes. So where
@@ -307,17 +337,10 @@ private theorem eLpNorm_sqrt_tailWeight_smul_deriv_sub_sub_le {v ξ : ℝ → E}
   set P := (ℝ ∙ e)ᗮ.orthogonalProjectionOnto
   set ζ := fun t ↦ P (ξ t - α t • v t)
   set r := fun t ↦ P (-((B t - B₀) (ξ t - α t • v t)))
-  have hneb (s : ℝ) (hs : s ∈ Ioi b) : v s ≠ 0 := hne s (by linarith [hs.out])
-  have hα : ContDiff ℝ 1 α := contDiff_amplitude hv hξ hneb hξb
-  have hξT : ContDiff ℝ 1 fun t ↦ ξ t - α t • v t := hξ.sub (hα.smul hv)
-  have hζ : ContDiff ℝ 1 ζ := P.contDiff.comp hξT
+  obtain ⟨hα, -, hζ, hrc, hξT0, hout⟩ : ContDiff ℝ 1 α ∧ _ ∧ ContDiff ℝ 1 ζ ∧ Continuous r ∧
+      (∀ t, ξ t = 0 → ξ t - α t • v t = 0) ∧ _ := contDiff_transverse hv hξ hB hne hab hξb
   have hσ : Continuous fun s ↦ √(tailWeight v c a s) :=
     (continuous_tailWeight hv.continuous hne).sqrt
-  have hrc : Continuous r :=
-    P.continuous.comp ((hB.sub continuous_const).clm_apply hξT.continuous).neg
-  have hout (s : ℝ) (hs : s ∉ Ioi b) : ξ =ᶠ[𝓝 s] 0 :=
-    notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hs (hξb h)
-  have hξT0 (s : ℝ) (h : ξ s = 0) : ξ s - α s • v s = 0 := by simp [α, h]
   refine (eLpNorm_le_mul_add_mul_of_ae_norm_le hq (hσ.smul (((hζ.continuous_deriv le_rfl).sub
     (A.continuous.comp hζ.continuous)).sub hrc)).aestronglyMeasurable
     (hσ.smul ((hξ.continuous_deriv le_rfl).add (hB.clm_apply hξ.continuous))).aestronglyMeasurable
@@ -366,16 +389,12 @@ private theorem eLpNorm_transverse_le {v ξ : ℝ → E} {B : ℝ → E →L[ℝ
   set P := (ℝ ∙ e)ᗮ.orthogonalProjectionOnto
   set ζ := fun t ↦ P (ξ t - α t • v t)
   set r := fun t ↦ P (-((B t - B₀) (ξ t - α t • v t)))
+  obtain ⟨-, hξT, hζ, hrc, hξT0, hout⟩ : _ ∧ ContDiff ℝ 1 (fun t ↦ ξ t - α t • v t) ∧
+      ContDiff ℝ 1 ζ ∧ Continuous r ∧ (∀ t, ξ t = 0 → ξ t - α t • v t = 0) ∧ _ :=
+    contDiff_transverse hv hξ hB hne hab hξb
   have hneb (s : ℝ) (hs : s ∈ Ioi b) : v s ≠ 0 := hne s (by linarith [hs.out])
-  have hα : ContDiff ℝ 1 α := contDiff_amplitude hv hξ hneb hξb
-  have hξT : ContDiff ℝ 1 fun t ↦ ξ t - α t • v t := hξ.sub (hα.smul hv)
-  have hζ : ContDiff ℝ 1 ζ := P.contDiff.comp hξT
   have hσ : Continuous fun s ↦ √(tailWeight v c a s) :=
     (continuous_tailWeight hv.continuous hne).sqrt
-  -- Off the tail, `ξ` vanishes near every point.
-  have hout (s : ℝ) (hs : s ∉ Ioi b) : ξ =ᶠ[𝓝 s] 0 :=
-    notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hs (hξb h)
-  have hξT0 (s : ℝ) (h : ξ s = 0) : ξ s - α s • v s = 0 := by simp [α, h]
   have h2ζ (s : ℝ) : ‖ξ s - α s • v s‖ ≤ 2 * ‖ζ s‖ := by
     by_cases hs : s ∈ Ioi b
     · exact norm_sub_smul_le_two_mul_norm_orthogonalProjectionOnto (hneb s hs) he
@@ -391,8 +410,6 @@ private theorem eLpNorm_transverse_le {v ξ : ℝ → E} {B : ℝ → E →L[ℝ
         _ ≤ δ * ‖ζ t‖ := by rw [← mul_assoc, mul_comm _ 2]; gcongr; exact hBδ t ht
     · simp only [r, ζ, hξT0 t (hout t ht).self_of_nhds, map_zero, neg_zero, norm_zero,
         mul_zero, le_refl]
-  have hrc : Continuous r :=
-    P.continuous.comp ((hB.sub continuous_const).clm_apply hξT.continuous).neg
   have hT' := hT ζ r hζ (hξc.mono fun t ht h ↦ ht (by simp only [ζ, hξT0 t h, map_zero]))
     hrc.aestronglyMeasurable hr
   have h3 := eLpNorm_sqrt_tailWeight_smul_deriv_sub_sub_le (c := c) hq hv hξ hB hne hab hξb hvB
@@ -439,12 +456,9 @@ private theorem eLpNorm_longitudinal_le [CompleteSpace E] {v ξ : ℝ → E} {c 
   have hf : Continuous f :=
     (continuous_tailWeight hv.continuous hne).sqrt.smul (hα.continuous.smul hv.continuous)
   -- Every term vanishes off the tail, so its norm on the tail is its norm on the line.
-  have hft : tsupport f ⊆ Ioi b :=
-    (closure_mono fun s hs ↦ Function.mem_support.2 fun h ↦
-      Function.mem_support.1 hs (by simp [f, α, h])).trans hξb
+  have hft : tsupport f ⊆ Ioi b := tsupport_subset_Ioi_of_eq_zero hξb fun s h ↦ by simp [f, α, h]
   have hgt : tsupport (fun s ↦ (ℝ ∙ v s).starProjection (α s • v s)) ⊆ Ioi b :=
-    (closure_mono fun s hs ↦ Function.mem_support.2 fun h ↦
-      Function.mem_support.1 hs (by simp [α, h])).trans hξb
+    tsupport_subset_Ioi_of_eq_zero hξb fun s h ↦ by simp [α, h]
   have L := eLpNorm_longitudinal_tailWeight_le (c := c) hq hq' hab hb
     (hv.differentiable one_ne_zero).differentiableOn hneb hK hK'
     fun x _ ↦ (hα.of_le le_rfl).contDiffOn.absolutelyContinuousOnInterval
@@ -593,54 +607,20 @@ private theorem exists_eLpNorm_add_le_of_forall_mem_Ioi [CompleteSpace E] {v : �
         exact le_self_add
     _ = _ := by ring
 
-/-- Under the fold estimates `‖v‖ ≍ s⁻²` and `v' = O(s⁻³)`, eventually `k ≤ s ‖v‖^{1/2} ≤ K`,
-`s ‖v'‖ ≤ K ‖v‖` and `‖v‖ ≤ 1`, for constants `0 < k` and `K`. -/
-private theorem exists_eventually_fold_bounds {v : ℝ → E}
-    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
-    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
-    ∃ k K : ℝ, 0 < k ∧ ∀ᶠ s in atTop, k ≤ s * √‖v s‖ ∧ s * √‖v s‖ ≤ K ∧
-      s * ‖deriv v s‖ ≤ K * ‖v s‖ ∧ ‖v s‖ ≤ 1 := by
-  obtain ⟨C₁, hC₁, h₁⟩ := hfold.2.exists_pos
-  obtain ⟨C₂, -, h₂⟩ := hfold.1.exists_pos
-  obtain ⟨C₃, hC₃, h₃⟩ := hfold'.exists_pos
-  have hv0 : Tendsto (fun s ↦ ‖v s‖) atTop (𝓝 0) :=
-    hfold.1.trans_tendsto ((tendsto_pow_atTop two_ne_zero).inv_tendsto_atTop)
-  refine ⟨(√C₁)⁻¹, max √C₂ (C₃ * C₁), by positivity, ?_⟩
-  filter_upwards [h₁.bound, h₂.bound, h₃.bound, eventually_gt_atTop 0,
-    hv0.eventually (ge_mem_nhds one_pos)] with s hs₁ hs₂ hs₃ hs hv1
-  simp only [norm_inv, norm_pow, Real.norm_of_nonneg hs.le, norm_norm] at hs₁ hs₂ hs₃
-  have hsv : s * √‖v s‖ = √(s ^ 2 * ‖v s‖) := by
-    rw [Real.sqrt_mul (sq_nonneg s), Real.sqrt_sq hs.le]
-  refine ⟨?_, ?_, ?_, hv1⟩
-  · rw [hsv, ← Real.sqrt_inv]
-    refine Real.sqrt_le_sqrt ?_
-    rw [inv_le_iff_one_le_mul₀ hC₁]
-    calc (1 : ℝ) = (s ^ 2)⁻¹ * s ^ 2 := by field_simp
-      _ ≤ C₁ * ‖v s‖ * s ^ 2 := by gcongr
-      _ = s ^ 2 * ‖v s‖ * C₁ := by ring
-  · rw [hsv]
-    refine (Real.sqrt_le_sqrt ?_).trans (le_max_left _ _)
-    calc s ^ 2 * ‖v s‖ ≤ s ^ 2 * (C₂ * (s ^ 2)⁻¹) := by gcongr
-      _ = C₂ := by field_simp
-  · calc s * ‖deriv v s‖ ≤ s * (C₃ * (s ^ 3)⁻¹) := by gcongr
-      _ = C₃ * (s ^ 2)⁻¹ := by field_simp
-      _ ≤ C₃ * (C₁ * ‖v s‖) := by gcongr
-      _ ≤ max √C₂ (C₃ * C₁) * ‖v s‖ := by rw [← mul_assoc]; gcongr; exact le_max_right _ _
-
-/-- The limit `e` of the directions `v / ‖v‖` of a velocity that does not vanish on a tail is a unit
-vector. When `v' = -B v` with `B → B₀` and the relative velocity `‖v'‖ / ‖v‖` tends to `0`, it lies
-in the kernel of `B₀`. -/
-private theorem norm_eq_one_and_apply_eq_zero {v : ℝ → E} {B : ℝ → E →L[ℝ] E}
-    {B₀ : E →L[ℝ] E} {e : E} {a : ℝ} (hne : ∀ s ≥ a, v s ≠ 0)
+/-- **The limit direction lies in the kernel.** The limit `e` of the directions `v / ‖v‖` of a
+velocity that eventually does not vanish is a unit vector. When `v' = -B v` with `B → B₀` and the
+relative velocity `‖v'‖ / ‖v‖` tends to `0`, it lies in the kernel of `B₀`. -/
+theorem norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F}
+    {e : F} (hne : ∀ᶠ s in atTop, v s ≠ 0)
     (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
     (hrel : Tendsto (fun s ↦ ‖deriv v s‖ / ‖v s‖) atTop (𝓝 0))
     (hBlim : Tendsto B atTop (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e)) :
     ‖e‖ = 1 ∧ B₀ e = 0 := by
-  have hv : ∀ᶠ s in atTop, v s ≠ 0 := eventually_ge_atTop a |>.mono hne
   refine ⟨tendsto_nhds_unique he.norm (tendsto_const_nhds.congr' ?_),
     tendsto_nhds_unique (((continuous_fst.clm_apply continuous_snd).tendsto (B₀, e)).comp
       (hBlim.prodMk_nhds he)) ?_⟩
-  · filter_upwards [hv] with s hs
+  · filter_upwards [hne] with s hs
     rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hs)]
   · refine tendsto_zero_iff_norm_tendsto_zero.2 (hrel.congr' ?_)
     filter_upwards [hvB] with s hsB
@@ -758,9 +738,10 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy [Complete
     (continuous_tailWeight hv.continuous hne).sqrt fun ζ r hζ hζc
     hr hrδ ↦ le_self_add.trans ((hTr ζ r hζ hζc hr hrδ).trans (by gcongr; exact le_max_left _ _))
   -- The pointwise bounds of the fold estimates, and the limit direction.
-  obtain ⟨k, K₁, hk0, hev⟩ := exists_eventually_fold_bounds hfold hfold'
+  obtain ⟨k, K₁, hk0, hev⟩ := exists_eventually_le_mul_sqrt_norm_and_le_of_fold hfold hfold'
   obtain ⟨K₀, hK₀⟩ := exists_forall_abs_deriv_sqrt_tailWeight_le hv hne hc hfold.2 hfold'
-  obtain ⟨he1, hBe⟩ := norm_eq_one_and_apply_eq_zero hne hvB
+  obtain ⟨he1, hBe⟩ := norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul
+    ((eventually_ge_atTop a).mono hne) hvB
     ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) hBlim he
   -- The smallness of the direction that absorbs the transverse error.
   obtain ⟨ε, hε0, hε, hεC⟩ := exists_pos_le_inv_two_and_mul_le (κ := 2 * (max K₁ 0 / k))
