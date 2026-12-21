@@ -128,9 +128,7 @@ dividing by that scalar gives the unique extension. -/
 theorem rationalDualExtendEquiv_eq_inv_smul (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] {m : M →+ R} {m' : N →+ R} {q : ℚ} (hq : q ≠ 0)
     (h : m'.comp f = q • m) : f.rationalDualExtendEquiv S hf m = q⁻¹ • m' := by
-  rw [rationalDualExtendEquiv_eq_iff]
-  ext x
-  rw [comp_apply, smul_apply, ← comp_apply, h, smul_apply, inv_smul_smul₀ hq]
+  rw [rationalDualExtendEquiv_eq_iff, smul_comp, h, inv_smul_smul₀ hq]
 
 end RationalDual
 

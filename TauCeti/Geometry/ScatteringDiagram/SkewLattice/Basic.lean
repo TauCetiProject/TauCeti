@@ -231,11 +231,12 @@ theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n
 @[simp]
 theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
-  rw [d.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero
-    ((Submodule.mem_toAddSubgroup d.dualSublattice).mp
-      (d.dualSublattice.toAddSubgroup.nsmul_index_mem n)),
-    Submodule.dualRestrict_apply, map_nsmul, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast,
-    mul_div_cancel_left₀ _ d.index_cast_ne_zero]
+  rw [pair_apply]
+  -- The additive map of the restricted form is definitionally composition with the subgroup
+  -- inclusion: both restrictions evaluate on the same subtype by forgetting the proof.
+  exact DFunLike.congr_fun (AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
+    d.dualSublattice.toAddSubgroup.subtype Subtype.val_injective
+    ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)) n
 
 /-- Any `ℚ`-valued bilinear pairing on `N × M°` that restricts to evaluation on `N° × M°`
 equals `pair`. -/
