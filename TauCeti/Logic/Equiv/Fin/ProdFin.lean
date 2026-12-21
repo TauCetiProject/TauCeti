@@ -20,6 +20,10 @@ Through `finProdFinEquiv`, an index `x` of `Fin (m * n)` is the pair `(x.divNat,
 `Fin (m * n * (m' * n')) ≃ Fin (m * m' * (n * n'))`, the index form of `mul_mul_mul_comm`. Both
 are permutations of positions, not the casts `finCongr` along the equalities of the sizes. They
 relabel the indices of Kronecker products, where an index is read as a pair in this way.
+
+`Equiv.finProdFinCongr` applies a pair of equivalences componentwise in flattened coordinates.
+The triangle, pentagon, and two hexagon identities describe how these equivalences interact with
+the unit, associativity, and symmetry of flattened Kronecker indices.
 -/
 
 public section

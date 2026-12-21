@@ -13,6 +13,9 @@ public import TauCeti.Data.Finsupp.Laurent
 # Matrix multiplication for finitely supported Laurent families
 
 `Finsupp.laurentMatrixMul` convolves the coefficients of two Laurent families of matrices.
+It is compatible with scalar multiplication and with reindexing of rows and columns.
+`Equiv.laurentReindexMatrix` is the degree-zero permutation family that reindexes rows under
+left convolution.
 -/
 
 public noncomputable section
