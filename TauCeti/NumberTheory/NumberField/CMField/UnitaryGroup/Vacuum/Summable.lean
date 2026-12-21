@@ -60,6 +60,52 @@ theorem summable_vacuumCoeffNorm_cosetRep_union {A₁ A₂ : Set (HeightOneSpect
     (cosetRep_mem_supportedOn _)
     (supportedOn_mono h_disj.subset_compl_left (cosetRep_mem_supportedOn _))).symm
 
+/-- **The vacuum coefficients over a level of small step weight, from roots of unity.** If `E`
+contains roots `ω` of `X² + X + 1` and `i` of `X² + 1`, `ϖ_w` has valuation `exp (-1)` at each
+place of `A ∪ conj A`, and the step weights on `A ∪ conj A` sum to at most `1/3`, then the moduli
+`[L : L ∩ r(q)⁻¹L]^{-M/2}` over `G_f/K_A` sum to at most `3/2`. -/
+theorem tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 = 0)
+    (hi : i ^ 2 + 1 = 0) {A : Set (HeightOneSpectrum (𝓞 E))}
+    {ϖ : (w : HeightOneSpectrum (𝓞 E)) → w.adicCompletion E}
+    (hϖ : ∀ w ∈ A ∪ conjPlace ⁻¹' A, Valued.v (ϖ w) = WithZero.exp (-1 : ℤ)) {M : ℕ}
+    (hA : ∑' w : ↥(A ∪ conjPlace ⁻¹' A),
+      ENNReal.ofReal ((w : HeightOneSpectrum (𝓞 E)).stepWeight ι M (ϖ w)) ≤ 1 / 3) :
+    ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
+      ENNReal.ofReal (vacuumCoeffNorm M (cosetRep q)) ≤ 3 / 2 := by
+  have hi' := ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one (eq_neg_of_add_eq_zero_left hi)
+  have hω' := ringOfIntegersComplexConj_eq_neg_one_sub_of_sq_add_add_one hω
+  let ι' := algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E)
+  have hc₀ : ((ι' (-ω) : _) : 𝔸ᶠ[E]) + star ((ι' (-ω) : _) : 𝔸ᶠ[E]) = 1 := by
+    have h : -ω + ringOfIntegersComplexConj E (-ω) = 1 := by rw [map_neg, hω']; ring
+    rw [← coe_star_integralAdeles, ← AddMemClass.coe_add, star_algebraMap_integralAdeles, ← map_add,
+      h, map_one, OneMemClass.coe_one]
+  have h_mul : i * -i = 1 := by linear_combination -hi
+  let ν := Units.mkOfMulEqOne (ι' i) (ι' (-i)) (by rw [← map_mul, h_mul, map_one])
+  have hν : star ν = -ν := Units.ext (by simp [ν, ι', hi'])
+  exact tsum_ofReal_vacuumCoeffNorm_cosetRep_le (ι' (-ω)).property hc₀ hν hϖ hA
+
+/-- Real-valued form of `tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots`: under the same
+hypotheses, the moduli `[L : L ∩ r(q)⁻¹L]^{-M/2}` are summable and sum to at most `3/2`. -/
+theorem summable_and_tsum_vacuumCoeffNorm_cosetRep_le_of_roots {ω i : 𝓞 E}
+    (hω : ω ^ 2 + ω + 1 = 0) (hi : i ^ 2 + 1 = 0) {A : Set (HeightOneSpectrum (𝓞 E))}
+    {ϖ : (w : HeightOneSpectrum (𝓞 E)) → w.adicCompletion E}
+    (hϖ : ∀ w ∈ A ∪ conjPlace ⁻¹' A, Valued.v (ϖ w) = WithZero.exp (-1 : ℤ)) {M : ℕ}
+    (hA : ∑' w : ↥(A ∪ conjPlace ⁻¹' A),
+      ENNReal.ofReal ((w : HeightOneSpectrum (𝓞 E)).stepWeight ι M (ϖ w)) ≤ 1 / 3) :
+    (Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
+      vacuumCoeffNorm M (cosetRep q)) ∧
+    ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
+      vacuumCoeffNorm M (cosetRep q) ≤ 3 / 2 := by
+  have h_enn := tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots hω hi hϖ hA
+  have h_sum : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
+      vacuumCoeffNorm M (cosetRep q) :=
+    (ENNReal.summable_toReal (ne_top_of_le_ne_top (by finiteness) h_enn)).congr fun q ↦
+      ENNReal.toReal_ofReal (vacuumCoeffNorm_pos _ _).le
+  refine ⟨h_sum, ?_⟩
+  rw [← ENNReal.ofReal_le_ofReal_iff (by norm_num : (0 : ℝ) ≤ 3 / 2),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ (vacuumCoeffNorm_pos _ _).le) h_sum]
+  exact h_enn.trans_eq (by norm_num [ENNReal.ofReal_div_of_pos])
+
 /-- **The vacuum coefficients are summable over the cosets of any level.** Let `E` contain roots
 `ω` of `X² + X + 1` and `i` of `X² + 1`. If `2n < M` (`n = Nat.card ι`), then for every `A` the
 moduli `[L : L ∩ r(q)⁻¹L]^{-M/2}` are summable over `G_f/K_A`. -/
@@ -70,19 +116,9 @@ theorem summable_vacuumCoeffNorm_cosetRep {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1
   choose π hπ using fun w : HeightOneSpectrum (𝓞 E) ↦ w.valuation_exists_uniformizer E
   have hϖ (w) : Valued.v (π w : adicCompletion E w) = WithZero.exp (-1 : ℤ) := by
     rw [valuedAdicCompletion_eq_valuation', hπ]
-  have hi' := ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one (eq_neg_of_add_eq_zero_left hi)
-  have hω' := ringOfIntegersComplexConj_eq_neg_one_sub_of_sq_add_add_one hω
-  let ι' := algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E)
-  have hc₀ : ((ι' (-ω) : _) : 𝔸ᶠ[E]) + star ((ι' (-ω) : _) : 𝔸ᶠ[E]) = 1 := by
-    have h : -ω + ringOfIntegersComplexConj E (-ω) = 1 := by rw [map_neg, hω']; ring
-    rw [← coe_star_integralAdeles, ← AddMemClass.coe_add, star_algebraMap_integralAdeles, ← map_add,
-      h, map_one, OneMemClass.coe_one]
-  let ν := Units.mkOfMulEqOne (ι' i) (ι' (-i))
-    (by rw [← map_mul, show i * -i = 1 by linear_combination -hi, map_one])
-  have hν : star ν = -ν := Units.ext (by simp [ν, ι', hi'])
   refine induction_on_stepWeight ι A hM hϖ hω hi (fun A hA ↦ ?_)
     fun _ _ h ↦ summable_vacuumCoeffNorm_cosetRep_union h
-  have h_le := tsum_ofReal_vacuumCoeffNorm_cosetRep_le (ι' (-ω)).property hc₀ hν (fun w _ ↦ hϖ w) hA
+  have h_le := tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots hω hi (fun w _ ↦ hϖ w) hA
   exact (ENNReal.summable_toReal (ne_top_of_le_ne_top (by finiteness) h_le)).congr fun q ↦
     ENNReal.toReal_ofReal (vacuumCoeffNorm_pos _ _).le
 
