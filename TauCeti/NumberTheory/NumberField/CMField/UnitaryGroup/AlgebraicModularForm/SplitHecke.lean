@@ -30,8 +30,9 @@ If `J` contains `K_w = ι_w(GL_n(𝒪_w))`, then for a form `φ` of level `(J, 1
 If moreover `c(x)` is integral at `w`, the parahoric cosets `b` of `GL_n(𝒪_w)` with integral
 representatives `β_b` give the coset system `t(b) = c(x)_w⁻¹ β_b η_j`: the point of `(x, b)` is
 `c(x)` with its component at `w` replaced by `β_b η_j` (and the component at `conj w`
-accordingly). If all representatives and `J` are integral at `w`, then `(γ_{x,b})_w⁻¹ β_b η_j` is
-integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with `g ∈ GL_n(𝒪_w)`.
+accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w`, then
+`(γ_{x,b})_w⁻¹ β_b η_j` is integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with
+`g ∈ GL_n(𝒪_w)`.
 
 ## Main definitions
 
@@ -40,6 +41,8 @@ integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with `g 
   `TauCeti.FramedHermitianSpace.splitEdgeLevelPart`: the origin and chosen rational and level
   parts of an edge, characterised by `splitEdgeOrigin_def`, `splitEdgeRationalPart_def`,
   `splitEdgeLevelPart_def` and `rep_mul_ofSplitPlace_eq`.
+* `TauCeti.FramedHermitianSpace.splitEdgeOriginChange`: the change of basis `g ∈ GL_n(𝒪_w)` at the
+  origin of an edge, characterised by `map_splitEdgeOriginChange`.
 
 ## Main results
 
@@ -53,7 +56,7 @@ integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with `g 
 ## Attribution
 
 The statements follow `New.Columns.HeckeEdges.heckeSplit_apply_rep` and the structure
-`New.Columns.HeckeEdges` (with its field `rationalPart_inv`) in
+`New.Columns.HeckeEdges` (with its fields `originBasisChange` and `rationalPart_inv`) in
 `grh/src/New/UpperBound/Divisibility/HeckeEdges.lean` of grh-lean (revision `72fead1`,
 Copyright 2026 Anthropic, PBC, released under the Apache 2.0 license). The proofs here are
 independent. There the representatives are integral at every place above a prime and the level is
@@ -120,19 +123,38 @@ theorem rep_mul_ofSplitPlace_eq :
         c (V.splitEdgeOrigin J c hw x t b) * V.splitEdgeLevelPart J c hc hw x t b :=
   (V.finiteRationalEmbedding_classRationalPart_mul_rep_mul J hc _).symm
 
-/-- **The rational part at `w`.** If the representatives are integral at `w` and `J` is integral at
-`w`, then `γ_{x,b}⁻¹ · c(x)_w · t(b)` is integral at `w`: the rational part of an edge is the
-component at `w` of its point up to right multiplication by `GL_n(𝒪_w)`. For the coset systems
-of `splitHeckeOperator_apply_rep_eq_finsum_parahoric`, `c(x)_w · t(b) = β_b η_j`. -/
+/-- **The rational part at `w`.** If `J` and the representative `c(origin(x, b))` of the origin are
+integral at `w`, then `γ_{x,b}⁻¹ · c(x)_w · t(b)` is integral at `w`: the rational part of an edge
+is the component at `w` of its point up to right multiplication by `GL_n(𝒪_w)`. For the coset
+systems of `splitHeckeOperator_apply_rep_eq_finsum_parahoric`, `c(x)_w · t(b) = β_b η_j`. -/
 theorem proj_splitEdgeRationalPart_inv_mul_mem
-    (hcw : ∀ y, c y ∈ integralOn E ι {w}) (hJw : J ≤ integralOn E ι {w}) :
+    (hco : c (V.splitEdgeOrigin J c hw x t b) ∈ integralOn E ι {w})
+    (hJw : J ≤ integralOn E ι {w}) :
     (proj E ι w (V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw x t b)))⁻¹ *
         (proj E ι w (c x) * t b) ∈
       (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
   rw [← proj_ofSplitPlace_self hw (t b), ← map_mul, V.rep_mul_ofSplitPlace_eq J c hc hw x t b,
     map_mul, map_mul, mul_assoc, inv_mul_cancel_left]
-  exact mul_mem (mem_integralOn_iff.mp (hcw _) w rfl)
+  exact mul_mem (mem_integralOn_iff.mp hco w rfl)
     (mem_integralOn_iff.mp (hJw (V.splitEdgeLevelPart J c hc hw x t b).property) w rfl)
+
+/-- The **change of basis at the origin** of the edge `(x, b)`, for a level `J` and a
+representative `c(origin(x, b))` of the origin that are integral at `w`: the matrix in `GL_n(𝒪_w)`
+by which the rational part of the edge differs from the component at `w` of its point. -/
+def splitEdgeOriginChange (hco : c (V.splitEdgeOrigin J c hw x t b) ∈ integralOn E ι {w})
+    (hJw : J ≤ integralOn E ι {w}) : GL ι (w.adicCompletionIntegers E) :=
+  (MonoidHom.mem_range.mp (V.proj_splitEdgeRationalPart_inv_mul_mem J c hc hw x t b hco hJw)).choose
+
+/-- The change of basis at the origin of the edge `(x, b)` is `γ_{x,b}⁻¹ · c(x)_w · t(b)`. -/
+theorem map_splitEdgeOriginChange
+    (hco : c (V.splitEdgeOrigin J c hw x t b) ∈ integralOn E ι {w})
+    (hJw : J ≤ integralOn E ι {w}) :
+    GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E))
+        (V.splitEdgeOriginChange J c hc hw x t b hco hJw) =
+      (proj E ι w (V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw x t b)))⁻¹ *
+        (proj E ι w (c x) * t b) :=
+  (MonoidHom.mem_range.mp
+    (V.proj_splitEdgeRationalPart_inv_mul_mem J c hc hw x t b hco hJw)).choose_spec
 
 end Edge
 

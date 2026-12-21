@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Conjugation on group cohomology
@@ -18,6 +18,8 @@ coefficients. In degree zero it sends an `H`-invariant vector to its translate b
 The identity and composition laws `Subgroup.groupCohomologyConj_one` and
 `Subgroup.groupCohomologyConj_mul` give `c_1 = id` and `c_g ∘ c_h = c_{gh}` after
 identifying the target subgroups. These laws give the conjugation action on subgroup cohomology.
+Conjugation is also the conjugation-and-restriction map `TauCeti.groupCohomology.conjRes` from `H`
+to `gHg⁻¹` along the inclusion of `gHg⁻¹` (`Subgroup.groupCohomologyConj_eq_conjRes`).
 
 For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on `Hⁿ(N, A)` itself:
 `TauCeti.groupCohomology.conjNormalMap N A g n` is the map induced by `n ↦ g⁻¹ n g` on `N` and by
@@ -44,10 +46,8 @@ public def groupCohomologyConjCoeff (g : G) :
     res (equivSMul (MulAut.conj g) H).symm.toMonoidHom (res H.subtype A) ⟶
       res (MulAut.conj g • H).subtype A :=
   Rep.ofHom ⟨A.ρ g, fun x ↦ by
-    have hx : ((equivSMul (MulAut.conj g) H).symm x : G) = (MulAut.conj g)⁻¹ • (x : G) :=
-      equivSMul_symm_apply_coe _ _ _
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype,
-      hx, MulAut.smul_def, MulAut.conj_inv_apply, ← Module.End.mul_eq_comp, ← map_mul]
+      equivSMul_conj_symm_apply_coe, ← Module.End.mul_eq_comp, ← map_mul]
     congr 1
     group⟩
 
@@ -118,11 +118,8 @@ public theorem groupCohomologyConj_mul (g h : G) (n : ℕ) :
   refine TauCeti.groupCohomology.map_comp_eqToHom_subgroup (by rw [map_mul, mul_smul]) ?_ ?_ n
   · intro s t hst
     apply Subtype.ext
-    have hcoe (a : MulAut G) (U : Subgroup G) (x : ↥(a • U : Subgroup G)) :
-        ((equivSMul a U).symm x : G) = a⁻¹ • (x : G) :=
-      equivSMul_symm_apply_coe a U x
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hcoe, MulAut.smul_def,
-      MulAut.conj_inv_apply, hst]
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, equivSMul_conj_symm_apply_coe,
+      hst]
     group
   · simp only [groupCohomologyConjCoeff_hom_toLinearMap, Rep.hom_comp_toLinearMap,
       Rep.resMap_hom_toLinearMap, map_mul, Module.End.mul_eq_comp]
@@ -287,3 +284,23 @@ public theorem conjRes_one (hβ : ∀ b, β b ∈ A) (n : ℕ) :
   exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res β M))).symm
 
 end TauCeti.groupCohomology
+
+namespace Subgroup
+
+variable (H : Subgroup G) (A : Rep k G)
+
+/-- Conjugation by `g` on cohomology is conjugation and restriction from `H` to `gHg⁻¹` along the
+inclusion of `gHg⁻¹`. -/
+public theorem groupCohomologyConj_eq_conjRes (g : G) (n : ℕ) :
+    groupCohomologyConj H A g n =
+      TauCeti.groupCohomology.conjRes A H (MulAut.conj g • H).subtype g
+        (fun x ↦ by
+          simpa only [coe_subtype, MulAut.smul_def, MulAut.conj_inv_apply] using
+            mem_pointwise_smul_iff_inv_smul_mem.1 x.property) n := by
+  rw [groupCohomologyConj_eq_map, TauCeti.groupCohomology.conjRes_def]
+  refine groupCohomology.map_congr (MonoidHom.ext fun x ↦ Subtype.ext ?_) ?_ n
+  · simp [equivSMul_conj_symm_apply_coe]
+  · rw [groupCohomologyConjCoeff_hom_toLinearMap,
+      TauCeti.groupCohomology.conjResCoeff_hom_toLinearMap]
+
+end Subgroup

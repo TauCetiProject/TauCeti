@@ -8,12 +8,17 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Basic
 public import TauCeti.Algebra.TemperleyLieb.Basic
 -- Private: these are used only inside proofs.
 import TauCeti.Algebra.MonoidAlgebra.Twisted.Center
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.LinearAlgebra.End.OrderTwoThree
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # The cubic quantum torus and the Temperley–Lieb algebra at `δ = √3`
@@ -34,7 +39,9 @@ The elements `p_j = 3⁻¹ (1 + U_j + U_j ^ 2)` are idempotents with `p_i p_j p_
 adjacent `i, j`, and commute at distance at least two. Hence `e_j ↦ √3 p_j` defines an algebra map
 `F_m = cubicHom m` from `TemperleyLieb ℂ √3 m` to `G_(m-1)`. The negation `a ↦ -a` induces an
 involutive automorphism `θ_N = cubicInversion N` of `G_N` fixing every `p_j`, so `F_m` lands in the
-fixed subalgebra `C_(m-1) = cubicFixed (m - 1)`, the inversion-fixed cubic quantum torus.
+fixed subalgebra `C_(m-1) = cubicFixed (m - 1)`, the inversion-fixed cubic quantum torus. Since
+`θ_N` permutes the basis `W(a)` with the single fixed point `W(0)`, it has trace `1`, and `C_N` is
+spanned by the `W(a) + W(-a)` and has dimension `(3 ^ N + 1) / 2`.
 
 The strand inclusions and the identification of the Markov trace with `(√3) ^ m s_(m-1) ∘ F_m` are
 in `TauCeti.Algebra.TemperleyLieb.CubicTorus.Trace`.
@@ -71,6 +78,10 @@ in `TauCeti.Algebra.TemperleyLieb.CubicTorus.Trace`.
   at `δ = √3` after rescaling by `√3`.
 * `TauCeti.TemperleyLieb.cubicInversion_cubicInversion` and
   `TauCeti.TemperleyLieb.cubicInversion_cubicProjection`: `θ_N` is an involution fixing every `p_j`.
+* `TauCeti.TemperleyLieb.toSubmodule_cubicFixed`: `C_N` is spanned by the `W(a) + W(-a)`.
+* `TauCeti.TemperleyLieb.trace_cubicInversion`: `θ_N` has trace `1`.
+* `TauCeti.TemperleyLieb.finrank_cubicFixed` and `TauCeti.TemperleyLieb.two_mul_finrank_cubicFixed`:
+  `C_N` has dimension `(3 ^ N + 1) / 2`.
 
 ## Implementation notes
 
@@ -585,6 +596,73 @@ theorem mem_cubicFixed {x : CubicTorus N} : x ∈ cubicFixed N ↔ cubicInversio
 
 theorem cubicProjection_mem_cubicFixed (j : Fin N) : cubicProjection N j ∈ cubicFixed N :=
   mem_cubicFixed.2 (cubicInversion_cubicProjection j)
+
+/-- The symmetrised basis elements `W(a) + W(-a)` lie in the inversion-fixed subalgebra. -/
+theorem weyl_add_weyl_neg_mem_cubicFixed (a : Fin N → ZMod 3) :
+    weyl N a + weyl N (-a) ∈ cubicFixed N := by
+  rw [mem_cubicFixed, map_add, cubicInversion_weyl, cubicInversion_weyl, neg_neg, add_comm]
+
+variable (N) in
+/-- The inversion `θ_N`, as a linear map, squares to the identity. -/
+theorem cubicInversion_toLinearMap_sq : (cubicInversion N).toLinearMap ^ 2 = 1 :=
+  LinearMap.ext fun x ↦ by simp [sq]
+
+variable (N) in
+/-- The inversion-fixed subalgebra `C_N` is the kernel of `1 - θ_N`. -/
+theorem ker_one_sub_cubicInversion :
+    LinearMap.ker (1 - (cubicInversion N).toLinearMap) = Subalgebra.toSubmodule (cubicFixed N) := by
+  ext x
+  rw [Subalgebra.mem_toSubmodule, mem_cubicFixed, LinearMap.mem_ker, LinearMap.sub_apply,
+    sub_eq_zero]
+  exact ⟨Eq.symm, Eq.symm⟩
+
+/-- The inversion-fixed subalgebra `C_N` is spanned by the symmetrised basis elements
+`W(a) + W(-a)`: since `2` is invertible, the fixed vectors of the involution `θ_N` are the range
+of `1 + θ_N`, which is spanned by the images `W(a) + W(-a)` of the basis vectors `W(a)`. -/
+theorem toSubmodule_cubicFixed :
+    Subalgebra.toSubmodule (cubicFixed N) =
+      Submodule.span ℂ (Set.range fun a ↦ weyl N a + weyl N (-a)) := by
+  let b := basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)
+  let θ := (cubicInversion N).toLinearMap
+  have hb : (fun a ↦ weyl N a + weyl N (-a)) = (⇑(1 + θ) ∘ b) ∘ Multiplicative.ofAdd :=
+    funext fun a ↦ by simp [b, θ, of_eq_weyl, cubicInversion_weyl]
+  rw [← ker_one_sub_cubicInversion, ← End.range_one_add_eq_ker_one_sub
+    (cubicInversion_toLinearMap_sq N), hb, Multiplicative.ofAdd.surjective.range_comp,
+    ← Submodule.span_eq (LinearMap.range _), LinearMap.coe_range,
+    Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq]
+
+/-! ### The dimension of the fixed subalgebra -/
+
+/-- The inversion `θ_N` of the cubic quantum torus has trace `1`: it permutes the basis `W(a)`
+with the single fixed point `W(0)`. -/
+@[simp]
+theorem trace_cubicInversion :
+    LinearMap.trace ℂ (CubicTorus N) (cubicInversion N).toLinearMap = 1 := by
+  -- `θ_N` sends the basis vector `W(a) = of g` to `W(-a) = of g⁻¹`.
+  rw [LinearMap.trace_eq_natCard_of_apply_basis_eq
+    (basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)) (π := fun g ↦ g⁻¹) fun g ↦ by
+      simp [of_eq_weyl, cubicInversion_weyl]]
+  -- `W(a)` is fixed only for `a = 0`, since `-x = x` forces `x = 0` in `ZMod 3`.
+  have h3 : ∀ x : ZMod 3, -x = x → x = 0 := by decide
+  have : Unique {g : Multiplicative (Fin N → ZMod 3) // g⁻¹ = g} :=
+    { default := ⟨1, inv_one⟩
+      uniq := fun ⟨g, hg⟩ ↦ Subtype.ext <| toAdd_eq_zero.1 <| funext fun i ↦
+        h3 _ (congrFun (congrArg Multiplicative.toAdd hg) i) }
+  rw [Nat.card_unique, Nat.cast_one]
+
+/-- **The dimension of the inversion-fixed cubic quantum torus**, without division:
+`2 dim C_N = 3 ^ N + 1`. -/
+theorem two_mul_finrank_cubicFixed : 2 * Module.finrank ℂ (cubicFixed N) = 3 ^ N + 1 := by
+  have h := TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one
+    (cubicInversion_toLinearMap_sq N)
+  rw [ker_one_sub_cubicInversion, Subalgebra.finrank_toSubmodule, trace_cubicInversion,
+    finrank_cubicTorus] at h
+  exact_mod_cast h
+
+/-- **The dimension of the inversion-fixed cubic quantum torus**: `dim C_N = (3 ^ N + 1) / 2`. -/
+@[simp]
+theorem finrank_cubicFixed : Module.finrank ℂ (cubicFixed N) = (3 ^ N + 1) / 2 := by
+  rw [← two_mul_finrank_cubicFixed, Nat.mul_div_cancel_left _ two_pos]
 
 end CubicTorus
 

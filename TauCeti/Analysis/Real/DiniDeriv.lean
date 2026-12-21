@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Slope
 import TauCeti.Topology.Bases
 
 /-!
@@ -40,6 +41,7 @@ Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 derivative from one side is strictly below the lower derivative from the other, including when one
 or both derivatives are infinite. Negation interchanges upper and lower derivatives on each side:
 `upperRightDini_neg`, `lowerRightDini_neg`, `upperLeftDini_neg`, and `lowerLeftDini_neg`.
+The lower Dini derivatives are superadditive (`le_lowerRightDini_add`, `le_lowerLeftDini_add`).
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -145,6 +147,20 @@ theorem lowerLeftDini_le_upperLeftDini (f : ℝ → ℝ) (x : ℝ) :
   rw [lowerLeftDini_def, upperLeftDini_def]
   exact Filter.liminf_le_limsup
 
+/-- The lower right Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
+theorem le_lowerRightDini_add (f g : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x + lowerRightDini g x ≤ lowerRightDini (f + g) x := by
+  simp only [lowerRightDini_def]
+  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
+  rw [Pi.add_apply, slope_add, EReal.coe_add]
+
+/-- The lower left Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
+theorem le_lowerLeftDini_add (f g : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x + lowerLeftDini g x ≤ lowerLeftDini (f + g) x := by
+  simp only [lowerLeftDini_def]
+  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
+  rw [Pi.add_apply, slope_add, EReal.coe_add]
+
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/
 theorem hasDerivWithinAt_Ioi_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
@@ -203,23 +219,13 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
 minus the upper right one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
 theorem lowerRightDini_sub_upperRightDini_le (f g : ℝ → ℝ) (x : ℝ) :
     lowerRightDini f x - upperRightDini g x ≤ lowerRightDini (f - g) x := by
-  rw [sub_eq_add_neg, ← lowerRightDini_neg, lowerRightDini_def, lowerRightDini_def,
-    lowerRightDini_def, sub_eq_add_neg f g]
-  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
-  rw [Pi.add_apply, ← EReal.coe_add, EReal.coe_eq_coe_iff]
-  simp only [slope_def_field, Pi.add_apply]
-  ring
+  simpa only [sub_eq_add_neg, lowerRightDini_neg] using le_lowerRightDini_add f (-g) x
 
 /-- The lower left Dini derivative of `f - g` is at least the lower left Dini derivative of `f`
 minus the upper left one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/
 theorem lowerLeftDini_sub_upperLeftDini_le (f g : ℝ → ℝ) (x : ℝ) :
     lowerLeftDini f x - upperLeftDini g x ≤ lowerLeftDini (f - g) x := by
-  rw [sub_eq_add_neg, ← lowerLeftDini_neg, lowerLeftDini_def, lowerLeftDini_def,
-    lowerLeftDini_def, sub_eq_add_neg f g]
-  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
-  rw [Pi.add_apply, ← EReal.coe_add, EReal.coe_eq_coe_iff]
-  simp only [slope_def_field, Pi.add_apply]
-  ring
+  simpa only [sub_eq_add_neg, lowerLeftDini_neg] using le_lowerLeftDini_add f (-g) x
 
 /-- Young’s countability theorem: the upper right Dini derivative is strictly below the
 lower left Dini derivative at only countably many points (Thomson, §59). -/

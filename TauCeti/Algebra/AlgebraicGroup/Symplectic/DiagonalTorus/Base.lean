@@ -312,17 +312,6 @@ theorem hasCartanType_diagonalRootDatum (m : ℕ) :
 
 /-! ### The positive roots -/
 
-private lemma not_isPos_of_root_eq_neg {p q : RootSubgroupIndex m}
-    (hq : (diagonalRootBase.{u} m).IsPos q)
-    (h : (diagonalRootDatum.{u} m).root p = -(diagonalRootDatum.{u} m).root q) :
-    ¬(diagonalRootBase.{u} m).IsPos p := by
-  let _ := (diagonalRootDatum.{u} m).indexNeg
-  have hp : p = -q := (diagonalRootDatum.{u} m).root.injective (by
-    rw [h, RootPairing.indexNeg_neg, RootPairing.root_reflectionPerm,
-      RootPairing.reflection_apply_self])
-  rw [hp, RootPairing.Base.IsPos.neg_iff_not, not_not]
-  exact hq
-
 /-- The long root `2 eᵢ` is positive. -/
 @[simp]
 theorem diagonalRootBase_isPos_positiveLong (i : Fin m) :
@@ -361,7 +350,7 @@ theorem diagonalRootBase_isPos_difference_iff {i j : Fin m} (hij : i ≠ j) :
   · refine iff_of_true ((diagonalRootBase.{u} m).isPos_iff_root_mem_closure.2 ?_) h
     rw [diagonalRootDatum_root_difference]
     exact character_sub_mem h.le
-  · refine iff_of_false (not_isPos_of_root_eq_neg (q := .difference j i hij.symm)
+  · refine iff_of_false (not_isPos_of_root_eq_neg (j := .difference j i hij.symm)
       ((diagonalRootBase.{u} m).isPos_iff_root_mem_closure.2 ?_) ?_) (not_lt_of_gt h)
     · rw [diagonalRootDatum_root_difference]
       exact character_sub_mem h.le

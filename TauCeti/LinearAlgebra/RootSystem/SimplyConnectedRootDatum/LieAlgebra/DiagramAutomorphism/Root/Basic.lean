@@ -191,6 +191,7 @@ theorem chevalleyDiagramSign_pow (hσ : σ ∈ t.diagramSymmetry) (n : ℕ) (α 
         (t.diagramSymmetry.mul_mem (t.diagramSymmetry.pow_mem hσ n) hσ),
       chevalleyDiagramSign_mul ht (t.diagramSymmetry.pow_mem hσ n) hσ, ih,
       Finset.prod_range_succ', Function.iterate_zero_apply]
+    simp only [Function.iterate_succ_apply]
     exact mul_comm _ _
 
 /-- If `σ ^ n = 1`, the signs of the diagram symmetry `σ` along `n` steps of the orbit of a root

@@ -16,7 +16,7 @@ Let `ω_{a,b}` be the Weil representation of `G(s) × G(s′)` on the space of d
 characters `a`, `b` of `U(1)`. Determinants of rational points are principal ideles, so the
 character `a(det γ′) b(det γ)⁻¹` of the pair is trivial at rational points `γ ∈ Γ_S`, `γ′ ∈ Γ_T`,
 and `ω_{a,b}(γ, γ′)` is the Weil operator of `x ↦ γ′ x γ⁻¹`. The theta kernels of the pair use
-this in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational`.
+this in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic`.
 
 ## Main results
 

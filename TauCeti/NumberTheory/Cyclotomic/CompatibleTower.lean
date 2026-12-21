@@ -60,7 +60,8 @@ them, restricting an automorphism of `K(ζ_n)` to `K(ζ_m)` reduces its exponent
   sends `ζ_m` to `ζ_n ^ (n / m)`, and is the only `K`-algebra map doing so.
 * `TauCeti.CompatibleCyclotomicTower.algebraMap_zeta`: the same along the algebra
   `TauCeti.CompatibleCyclotomicTower.fieldAlgebra`, which forms a scalar tower over `K`
-  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_fieldAlgebra`) and is finite
+  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_fieldAlgebra`) and along divisibility chains
+  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_fieldAlgebra_fieldAlgebra`), and is finite
   (`TauCeti.CompatibleCyclotomicTower.finite_fieldAlgebra`).
 * `TauCeti.CompatibleCyclotomicTower.autToPow_restrictNormal`: if `σ ∈ Gal(K(ζ_n) / K)` sends `ζ_n`
   to `ζ_n ^ a`, its restriction to `K(ζ_m)` sends `ζ_m` to `ζ_m ^ (a mod m)`.
@@ -262,6 +263,18 @@ theorem isScalarTower_fieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ 
     IsScalarTower K (T.field K m) (T.field K n) :=
   letI := T.fieldAlgebra K h
   IsScalarTower.of_algebraMap_eq' rfl
+
+/-- For `l ∣ m ∣ n`, the inclusions `K(ζ_l) → K(ζ_m) → K(ζ_n)` form a scalar tower. -/
+theorem isScalarTower_fieldAlgebra_fieldAlgebra {l m n : ℕ} [NeZero l] [NeZero m] [NeZero n]
+    (hlm : l ∣ m) (hmn : m ∣ n) :
+    letI := T.fieldAlgebra K hlm
+    letI := T.fieldAlgebra K hmn
+    letI := T.fieldAlgebra K (hlm.trans hmn)
+    IsScalarTower (T.field K l) (T.field K m) (T.field K n) :=
+  letI := T.fieldAlgebra K hlm
+  letI := T.fieldAlgebra K hmn
+  letI := T.fieldAlgebra K (hlm.trans hmn)
+  IsScalarTower.of_algebraMap_eq fun x ↦ (inclusion_inclusion _ _ x).symm
 
 theorem finite_fieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
     letI := T.fieldAlgebra K h

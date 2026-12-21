@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 -- `Module.End`, `Matrix` and `algEquivMatrix` occur in the statement and the body below; this is
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -17,6 +18,7 @@ public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
 
+public import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -33,8 +35,10 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 
 ## Main results
 
-* `TauCeti.Algebra.endAlgEquivMatrix`: the above, read off the basis
-  `Module.finBasisOfFinrankEq`.
+* `Function.ExtendByZero.toMatrix_linearMap`: the matrix of extension by zero is given by the
+  columns of the identity selected by the embedding.
+* `TauCeti.Algebra.endAlgEquivMatrix` uses `Module.finBasisOfFinrankEq` to identify
+  `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis
@@ -45,8 +49,13 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `TauCeti.matrixGeneralLinearEquiv_apply`.
 * `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
   that basis on both sides.
+* `LinearMap.toMatrix'_pow`: the matrix of a power of an endomorphism of `n → R` is the power of
+  its matrix.
 * `Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis`: an endomorphism with one matrix-unit
   coordinate action has the corresponding single-entry matrix.
+* `LinearMap.toMatrix_eq_fromBlocks_iff`: for bases indexed by sums, a linear map has a given
+  block matrix exactly when its values on the two halves of the source basis are given by the
+  columns of the blocks.
 * `LinearMap.vecMul_toMatrixRight'` and `LinearMap.isIdempotentElem_toMatrixRight'_iff`: over a
   possibly noncommutative semiring, linear maps of coordinate vectors are matrices acting on row
   vectors, and idempotent endomorphisms correspond to idempotent matrices.
@@ -77,6 +86,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
+* `Matrix.mulVecLin_comp_mulVecLin_eq_iff` and `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`:
+  the matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
+  linear maps.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -99,6 +111,23 @@ into a matrix algebra in `TauCeti/Algebra/CentralSimple/Opposite.lean`.
 -/
 
 public section
+
+namespace Function.ExtendByZero
+
+/-- The basis matrix for extension by zero along an embedding consists of the
+corresponding columns of the identity. -/
+theorem toMatrix_linearMap {ι κ S : Type*} [CommSemiring S]
+    [Fintype ι] [Finite κ] [DecidableEq ι] [DecidableEq κ] (e : ι ↪ κ) :
+    LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
+        (Function.ExtendByZero.linearMap S S e) =
+      (1 : Matrix κ κ S).submatrix id e := by
+  ext q p
+  simp only [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
+    Function.ExtendByZero.linearMap_single S e.injective]
+  simp [Pi.single_apply, Matrix.one_apply]
+
+end Function.ExtendByZero
+
 
 namespace TauCeti
 
@@ -208,6 +237,20 @@ theorem equivFun_list_prod_smul {R : Type*} [CommSemiring R] {M : Type*} [AddCom
     rw [List.map_cons, List.prod_cons, mul_smul, List.map_cons, List.prod_cons,
       ← mulVec_mulVec, ← ih, Units.smul_def, Module.End.smul_def]
     exact (LinearMap.toMatrix_mulVec_repr b b _ _).symm
+
+/-- The matrix of the linear equivalence `b.equiv c e`, which matches the bases `b` and `c` along
+`e`, is the permutation matrix of `e`. Mathlib's `LinearMap.toMatrix_basis_equiv` is the case
+`e = Equiv.refl _`. -/
+theorem toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm {R M N ι κ : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι]
+    [Finite κ] (b : Module.Basis ι R M) (c : Module.Basis κ R N) (e : ι ≃ κ) :
+    LinearMap.toMatrix b c (b.equiv c e).toLinearMap = e.symm.toPEquiv.toMatrix := by
+  classical
+  apply Matrix.transpose_injective
+  funext j
+  simp only [LinearMap.toMatrix_transpose_apply, LinearEquiv.coe_toLinearMap,
+    Basis.equiv_apply, Basis.repr_self, Finsupp.coe_single,
+    PEquiv.transpose_toMatrix_toPEquiv_apply, Equiv.symm_symm]
 
 end Module.Basis
 
@@ -364,6 +407,31 @@ theorem toMatrixAlgEquiv_eq_toMatrix {R M n : Type*} [CommSemiring R] [AddCommMo
     [Module R M] [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (f : M →ₗ[R] M) :
     toMatrixAlgEquiv b f = toMatrix b b f :=
   rfl
+
+/-- The matrix of the power `f ^ k` of an endomorphism `f` of `n → R` is the `k`-th power of the
+matrix of `f`: `LinearMap.toMatrix'` is the algebra equivalence `LinearMap.toMatrixAlgEquiv'`. -/
+theorem toMatrix'_pow {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (f : (n → R) →ₗ[R] n → R) (k : ℕ) : toMatrix' (f ^ k) = toMatrix' f ^ k :=
+  map_pow toMatrixAlgEquiv' f k
+
+/-- **Block matrices of a linear map.** For bases `e₁` and `e₂` indexed by sums, a linear map has
+the block matrix `[[A, B], [C, D]]` exactly when its values on the two halves of `e₁` are given by
+the columns of the blocks. -/
+theorem toMatrix_eq_fromBlocks_iff {R M₁ M₂ n o p q : Type*} [CommSemiring R] [AddCommMonoid M₁]
+    [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [Fintype n] [Fintype o] [Fintype p]
+    [Fintype q] [DecidableEq n] [DecidableEq o] (e₁ : Module.Basis (n ⊕ o) R M₁)
+    (e₂ : Module.Basis (p ⊕ q) R M₂) (f : M₁ →ₗ[R] M₂) (A : Matrix p n R) (B : Matrix p o R)
+    (C : Matrix q n R) (D : Matrix q o R) :
+    toMatrix e₁ e₂ f = fromBlocks A B C D ↔
+      (∀ k, f (e₁ (.inl k)) = ∑ i, A i k • e₂ (.inl i) + ∑ i, C i k • e₂ (.inr i)) ∧
+        ∀ k, f (e₁ (.inr k)) = ∑ i, B i k • e₂ (.inl i) + ∑ i, D i k • e₂ (.inr i) := by
+  -- Both sides say that `f` agrees with `toLin e₁ e₂ (fromBlocks A B C D)` on the basis `e₁`.
+  rw [← toMatrix_toLin e₁ e₂ (fromBlocks A B C D), (toMatrix e₁ e₂).injective.eq_iff,
+    show f = toLin e₁ e₂ (fromBlocks A B C D) ↔
+      ∀ x, f (e₁ x) = toLin e₁ e₂ (fromBlocks A B C D) (e₁ x) from ⟨fun h _ ↦ h ▸ rfl, e₁.ext⟩,
+    Sum.forall]
+  simp only [Matrix.toLin_self, Fintype.sum_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+    fromBlocks_apply₂₁, fromBlocks_apply₂₂]
 
 /-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
 map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries
@@ -531,6 +599,20 @@ theorem toLin_bijective_iff_isUnit_det {R V M ι : Type*} [CommRing R] [AddCommM
     (v : Module.Basis ι R V) (b : Module.Basis ι R M) (A : Matrix ι ι R) :
     Function.Bijective (Matrix.toLin v b A) ↔ IsUnit A.det := by
   rw [toLin_bijective_iff, isUnit_iff_isUnit_det]
+
+/-- A matrix equation `M J = K A` is the equation between the corresponding linear maps. -/
+theorem mulVecLin_comp_mulVecLin_eq_iff {R l m n p : Type*} [CommSemiring R] [Fintype m]
+    [Fintype n] [Fintype p] (M : Matrix l n R) (J : Matrix n m R) (K : Matrix l p R)
+    (A : Matrix p m R) :
+    M.mulVecLin ∘ₗ J.mulVecLin = K.mulVecLin ∘ₗ A.mulVecLin ↔ M * J = K * A := by
+  rw [← mulVecLin_mul, ← mulVecLin_mul, mulVecLin_inj]
+
+/-- The matrix equation `M ^ k J = ε K` is the equation between the corresponding linear maps. -/
+theorem mulVecLin_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R] [Fintype m]
+    [Fintype n] [DecidableEq n] (M : Matrix n n R) (k : ℕ) (J K : Matrix n m R) (ε : R) :
+    (M.mulVecLin ^ k) ∘ₗ J.mulVecLin = ε • K.mulVecLin ↔ M ^ k * J = ε • K := by
+  have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := (map_smul (mulVecBilin R R) ε K).symm
+  rw [← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_inj]
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/

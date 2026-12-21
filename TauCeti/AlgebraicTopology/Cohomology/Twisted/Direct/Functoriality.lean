@@ -120,6 +120,14 @@ lemma directCochainComplexMap_comp_directCochainComplexι :
       Q.directCochainComplexι L ≫ cochainComplexPullback (Hom.fst f) L :=
   (KernelFork.IsLimit.lift' (P.isLimitKernelForkDirectCochainComplexι _) _ _).property
 
+/-- In each degree, inclusion into ambient cochains commutes with pullback along a map of pairs. -/
+@[reassoc, elementwise (attr := simp)]
+lemma directCochainComplexMap_f_comp_directCochainComplexι_f (n : ℕ) :
+    (directCochainComplexMap f L).f n ≫
+        (P.directCochainComplexι ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L)).f n =
+      (Q.directCochainComplexι L).f n ≫ (cochainComplexPullback (Hom.fst f) L).f n :=
+  HomologicalComplex.congr_hom (directCochainComplexMap_comp_directCochainComplexι f L) n
+
 /-- The morphism between the cochain sequences of two pairs induced by a map of pairs. -/
 def directCochainComplexShortComplexMap :
     Q.directCochainComplexShortComplex L ⟶
@@ -291,12 +299,8 @@ lemma isIso_directCohomologyMap_of_isIso
     (h₁ : ∀ n, IsIso (cohomologyPullback (Hom.fst f) L n))
     (h₂ : ∀ n, IsIso (cohomologyPullback (Hom.snd f) (Q.subspaceSystem L) n)) (n : ℕ) :
     IsIso (directCohomologyMap f L n) := by
-  have : QuasiIso (cochainComplexPullback (Hom.fst f) L) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2
-      (cohomologyPullback_eq (Hom.fst f) L n ▸ h₁ n)
-  have : QuasiIso (cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L)) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2
-      (cohomologyPullback_eq (Hom.snd f) (Q.subspaceSystem L) n ▸ h₂ n)
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ h₁
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ h₂
   have := quasiIso_directCochainComplexMap_of_quasiIso f L
   infer_instance
 

@@ -33,6 +33,8 @@ known to move the bits as `σ` does as soon as it has been evaluated at the `n` 
 * `Nat.deltaSwap`: the map flipping the bits `i` and `i + d` that differ, for the positions `i` of
   a mask; it exchanges these bits when no two of the pairs `i`, `i + d` overlap.
 * `Nat.deltaSwaps`: the composition of a list of delta swaps.
+* `Nat.benesDeltaSwaps`: the list of the delta swaps of a network of the shape of a Beneš network,
+  with the masks read from two tables.
 
 ## Main results
 
@@ -142,5 +144,26 @@ theorem testBit_deltaSwaps_of_two_pow {l : List (ℕ × ℕ)} {σ : ℕ → ℕ}
     (hσ : Set.InjOn σ (Set.Iio n)) (h : ∀ i < n, deltaSwaps l (2 ^ i) = 2 ^ σ i) {x : ℕ}
     (hx : x < 2 ^ n) {i : ℕ} (hi : i < n) : (deltaSwaps l x).testBit (σ i) = x.testBit i :=
   testBit_apply_of_map_xor (deltaSwaps_xor l) hσ h hx hi
+
+/-! ### Networks read from tables -/
+
+/-- **The delta swaps of a network of the shape of a Beneš network on `2 ^ k` positions**, with
+the masks read from two tables: `k` delta swaps at the distances `2 ^ (k - 1), …, 2, 1`, whose
+masks are the fields `0, …, k - 1` of width `2 ^ k` of `lo`, followed by `k - 1` delta swaps at
+the distances `2, 4, …, 2 ^ (k - 1)`, whose masks are the fields `0, …, k - 2` of width `2 ^ k`
+of `hi`. Nothing is assumed about the masks; what the network does to the bits is found by
+`Nat.testBit_deltaSwaps_of_two_pow`. The body is exposed so that the kernel can evaluate the
+network in importing modules. -/
+@[expose]
+def benesDeltaSwaps (k lo hi : ℕ) : List (ℕ × ℕ) :=
+  (List.range k).map (fun j ↦ (readField (2 ^ k) lo j, 2 ^ (k - 1 - j))) ++
+    (List.range (k - 1)).map fun j ↦ (readField (2 ^ k) hi j, 2 ^ (j + 1))
+
+/-- A network of the shape of a Beneš network on `2 ^ k` positions has `k + (k - 1)` delta
+swaps. -/
+@[simp]
+theorem length_benesDeltaSwaps (k lo hi : ℕ) : (benesDeltaSwaps k lo hi).length = k + (k - 1) := by
+  rw [benesDeltaSwaps, List.length_append, List.length_map, List.length_map, List.length_range,
+    List.length_range]
 
 end Nat

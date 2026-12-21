@@ -9,7 +9,7 @@ public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
-public import TauCeti.Analysis.Normed.Lp.Infty
+public import TauCeti.MeasureTheory.Integral.BoundedFn
 
 /-!
 # Markov decision processes with bounded rewards
@@ -85,10 +85,8 @@ theorem expect_eq_of_trans_eq_pure [MeasurableSingletonClass S] {v : S → ℝ} 
 
 /-- A bounded next-state value has expectation bounded by its sup norm. -/
 theorem abs_expect_le (v : BoundedFn S) (s : S) (a : A) :
-    |M.expect v s a| ≤ ‖v‖ := by
-  simpa [expect] using
-    (norm_integral_le_of_norm_le_const (μ := (M.trans s a).toMeasure)
-      (Filter.Eventually.of_forall fun t => lp.norm_apply_le_norm ENNReal.top_ne_zero v t))
+    |M.expect v s a| ≤ ‖v‖ :=
+  v.abs_integral_le_norm _
 
 /-- The one-step discounted reward is uniformly bounded for every nonnegative discount. -/
 theorem abs_reward_add_expect_le (γ : ℝ≥0) (v : BoundedFn S) (s : S) (a : A) :
@@ -142,8 +140,7 @@ variable [Countable S] [MeasurableSingletonClass S]
 /-- Bounded values are integrable for every transition law on a countable state space. -/
 theorem integrable_trans (v : BoundedFn S) (s : S) (a : A) :
     Integrable v (M.trans s a).toMeasure :=
-  Integrable.of_bound (measurable_of_countable v).aestronglyMeasurable ‖v‖
-    (Filter.Eventually.of_forall fun t => lp.norm_apply_le_norm ENNReal.top_ne_zero v t)
+  v.integrable _
 
 /-- The expected next value of a bounded function is the weighted sum of its values. -/
 theorem expect_eq_tsum (v : BoundedFn S) (s : S) (a : A) :

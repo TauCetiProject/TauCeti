@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
@@ -24,6 +25,9 @@ and the diagonal map `j = diag(1/(n + 1))`, `(j u)ₙ = uₙ / (n + 1)`.
 * `TauCeti.Examples.HarmonicDiagonal.injective_j`, `TauCeti.Examples.HarmonicDiagonal.denseRange_j`:
   `j` is injective and, being self-adjoint, of dense range.
 * `TauCeti.Examples.HarmonicDiagonal.norm_j_le`: `‖j u‖ ≤ ‖u‖`.
+* `TauCeti.Examples.HarmonicDiagonal.not_hasLeftInverse_j`,
+  `TauCeti.Examples.HarmonicDiagonal.not_isClosed_range_j`: `j` has no continuous left inverse, and
+  its range is not closed.
 -/
 
 public section
@@ -93,5 +97,25 @@ theorem norm_j_le (u : L2 𝕜) : ‖j 𝕜 u‖ ≤ ‖u‖ := by
   rw [lp.norm_ofAntitone_apply]
   simp only [one_div, NNReal.coe_inv, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
   exact inv_le_one_of_one_le₀ (by linarith [n.cast_nonneg (α := ℝ)])
+
+/-- `j` has no continuous left inverse, since it divides the unit vector `eₙ` by `n + 1`. -/
+theorem not_hasLeftInverse_j : ¬ (j 𝕜).HasLeftInverse := by
+  rintro ⟨g, hg⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt ‖g‖
+  have hjn : ‖j 𝕜 (e 𝕜 n)‖ = 1 / (n + 1) := by
+    rw [e, j_single, lp.norm_single (by simp), norm_div, norm_one]
+    exact_mod_cast congrArg (1 / ·) (RCLike.norm_natCast (K := 𝕜) (n + 1))
+  have h := g.le_opNorm (j 𝕜 (e 𝕜 n))
+  rw [hg, norm_e, hjn, mul_one_div, le_div_iff₀ (by positivity)] at h
+  linarith
+
+/-- The range of `j` is not closed. -/
+theorem not_isClosed_range_j : ¬ IsClosed (Set.range (j 𝕜)) := by
+  intro hclosed
+  have htop : (j 𝕜).range = ⊤ := LinearMap.range_eq_top.mpr <| Set.range_eq_univ.mp <|
+    hclosed.closure_eq.symm.trans denseRange_j.closure_range
+  exact not_hasLeftInverse_j <|
+    ContinuousLinearMap.HasLeftInverse.of_injective_of_isClosed_range_of_closedComplement_range
+      injective_j hclosed (htop ▸ Submodule.closedComplemented_top)
 
 end TauCeti.Examples.HarmonicDiagonal

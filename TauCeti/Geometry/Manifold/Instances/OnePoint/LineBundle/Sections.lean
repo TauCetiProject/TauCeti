@@ -109,14 +109,6 @@ theorem twistTransition_mul_eq_twistInvCoeff (k : ℤ) (s : OnePoint 𝕜 → �
 
 /-! ### Holomorphic sections in the two charts -/
 
-/-- In the preferred trivialization at `y`, a section `s` of `𝒪(k)` has the coordinate
-`twistTransition k p y p * s p` at `p`. -/
-private theorem trivializationAt_twistCore_apply (k : ℤ) (y : OnePoint 𝕜) (s : OnePoint 𝕜 → 𝕜)
-    (p : OnePoint 𝕜) :
-    (trivializationAt 𝕜 (twistCore k).Fiber y ⟨p, s p⟩).2 = twistTransition k p y p * s p := by
-  rw [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, twistCore_indexAt]
-  exact twistCore_localTriv_apply k y s p
-
 /-- A section of `𝒪(k)` is differentiable at a finite point `z₀` exactly when its affine
 coordinate is differentiable at `z₀`. -/
 theorem mdifferentiableAt_section_twistCore_coe_iff (k : ℤ) (s : OnePoint 𝕜 → 𝕜) (z₀ : 𝕜) :

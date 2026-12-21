@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 
 /-!
@@ -68,6 +69,8 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 * `TauCeti.IsAsymptoticallyEuclideanEnd.congr`: an end only depends on its parametrization on the
   exterior of its ball, and `TauCeti.pullbackMetricCoeff_congr_of_eventuallyEq`: the coefficients
   at a point only depend on the parametrization near that point.
+* `TauCeti.pullbackMetricCoeff_comp_add_right`: translating the parametrization translates the
+  coefficients.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.of_comp`: a map smooth on the exterior of the ball whose
   composite with a local Riemannian isometry is an end is itself an end; this is how ends lift to
   Riemannian coverings. Its lift has the coefficients of the end below
@@ -201,6 +204,17 @@ theorem pullbackMetricCoeff_congr_of_eventuallyEq {φ ψ : EuclideanSpace ℝ (F
   congr 1
   · rw [h.eq_of_nhds]
   all_goals rw [h.mfderiv_eq]; rfl
+
+/-- Translating the parametrization translates the pulled-back metric coefficients: the
+coefficients of `y ↦ φ (y + c)` at `x` are those of `φ` at `x + c`. -/
+theorem pullbackMetricCoeff_comp_add_right (φ : EuclideanSpace ℝ (Fin n) → M)
+    (c x : EuclideanSpace ℝ (Fin n)) :
+    pullbackMetricCoeff I (fun y ↦ φ (y + c)) x = pullbackMetricCoeff I φ (x + c) := by
+  ext i j
+  rw [pullbackMetricCoeff_apply, pullbackMetricCoeff_apply, mfderiv_comp_add_right]
+  -- The two sides differ only in the base point `(fun y ↦ φ (y + c)) x` of the tangent space
+  -- carrying the inner product, which is `φ (x + c)` after beta reduction.
+  rfl
 
 /-- If a map `ψ`, differentiable on an open set `s`, lifts `φ` through a local Riemannian isometry
 `f` on `s`, that is `f ∘ ψ = φ` on `s`, then `ψ` and `φ` have the same pulled-back metric

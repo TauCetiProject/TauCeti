@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sectional
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
@@ -21,7 +22,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 
 Evaluated on four `C^n` vector fields, `CovariantDerivative.curvatureFourTensor cov x` (defined in
 `FourTensor.Basic`) is a `C^n` function, and local `C^0` Gram–Schmidt frames give continuity of
-`‖curvatureFourTensor ·‖`, `sectionalMin`, `sectionalMax`, and `pic2Min`. Diagonal pairings recover
+`‖curvatureFourTensor ·‖`, of the full curvature norm `riemannCurvatureNorm`, and of `sectionalMin`,
+`sectionalMax`, and `pic2Min`. Diagonal pairings recover
 `sectionalCurvature`, and its values on pure bivectors are those of `curvatureEndomorphism` on the
 exterior square.
 
@@ -36,6 +38,7 @@ coordinates degenerate.
 ## Main definitions & statements
 
 * `contMDiff_curvatureFourTensor_apply`, `continuous_norm_curvatureFourTensor`,
+  `continuous_riemannCurvatureNorm`,
   `continuous_sectionalMin_curvatureFourTensor`, `continuous_sectionalMax_curvatureFourTensor`,
   `continuous_pic2Min_curvatureFourTensor`, `sectionalCurvature_eq_curvatureFourTensor_div`,
   `sectionalCurvature_eq_curvatureFourTensor_of_orthonormal`,
@@ -157,6 +160,24 @@ theorem continuous_norm_curvatureFourTensor :
     Continuous fun x : M ↦ ‖cov.curvatureFourTensor x‖ :=
   cov.continuous_of_pullback_invariant (fun r ↦ ‖r‖) (fun _ r ↦ ‖r‖) continuous_norm fun _ _ ↦
     ContinuousMultilinearMap.norm_compContinuous_linearIsometryEquiv _ _
+
+/-- The full (Hilbert–Schmidt) norm of the Riemann curvature tensor is continuous across `M`:
+in an orthonormal frame it is the root of the sum of the squared frame coefficients. -/
+theorem continuous_riemannCurvatureNorm : Continuous cov.riemannCurvatureNorm := by
+  let b₀ := EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ
+  -- `F₀` lists the last two slots as `l, k` because `curvatureFourTensor` is
+  -- `riemannCurvatureTensor` with its last two slots swapped.
+  refine cov.continuous_of_pullback_invariant
+    (fun r ↦ √(∑ i, ∑ j, ∑ k, ∑ l, (r ![b₀ i, b₀ j, b₀ l, b₀ k]) ^ 2))
+    (fun y _ ↦ cov.riemannCurvatureNorm y) ?_ fun y L ↦ ?_
+  · exact (continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
+      continuous_finsetSum _ fun k _ ↦ continuous_finsetSum _ fun l _ ↦
+        (continuous_eval_const _).pow 2).sqrt
+  · rw [← Real.sqrt_sq (cov.riemannCurvatureNorm_nonneg y),
+      cov.riemannCurvatureNorm_sq_eq_sum y (b₀.map L)]
+    simp only [compContinuousLinearMap_apply_vec, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, OrthonormalBasis.map_apply,
+      curvatureFourTensor_eq_riemannCurvatureTensor]
 
 /-- `sectionalMin ∘ curvatureFourTensor` is continuous on `M`. -/
 theorem continuous_sectionalMin_curvatureFourTensor :

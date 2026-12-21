@@ -101,16 +101,12 @@ private theorem signedPointTwistTensorEquiv_chart_tmul {x a z : X} {s : Bool}
       (trivializationAt ℂ (PointLine x s).Fiber a ⟨z, c⟩).2 •
         (trivializationAt F E a ⟨z, v⟩).2 := by
   classical
-  have hz := mem_baseSet_trivializationAt F E z
-  -- The two twisted charts contribute the same scalar, and the trivial line changes frame by one.
   have hL : (trivializationAt ℂ (Bundle.Trivial X ℂ) z).coordChangeL ℂ
       (trivializationAt ℂ (Bundle.Trivial X ℂ) a) z c = c :=
     Trivialization.coordChangeL_apply' _ _ ⟨mem_univ z, mem_univ z⟩ c
-  simp only [signedPointTwistTensorEquiv_tmul, signedPointTwistCore_trivializationAt,
-    signedPointTwistCore_localTriv_apply, map_smul]
-  simp only [Trivialization.coordChangeL_apply _ _ ⟨hz, hzE⟩,
-    Trivialization.symm_apply_apply_mk _ hz, hL]
-  exact smul_smul _ _ _
+  rw [signedPointTwistTensorEquiv_tmul, signedPointTwistCore_trivializationAt_smul hzE,
+    signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply]
+  simp only [hL, smul_eq_mul]
 
 variable [FiniteDimensional ℂ F] {x : X} {s : Bool}
   [∀ z, TopologicalSpace (E z ⊗[ℂ] (signedPointTwistCore ℂ (Bundle.Trivial X ℂ) x s).Fiber z)]
@@ -124,25 +120,11 @@ theorem trivializationAt_signedPointTwistTensorEquiv {a z : X}
     (w : TensorFibres z) :
     (trivializationAt F (Twist x s).Fiber a ⟨z, signedPointTwistTensorEquiv F E x s z w⟩).2 =
       ProjectiveTensor.rid ℂ F (trivializationAt PF TensorFibres a ⟨z, w⟩).2 := by
+  refine trivializationAt_tensorProduct_eq_rid_of_tmul hz
+    (fun t ↦ (trivializationAt F (Twist x s).Fiber a
+      ⟨z, signedPointTwistTensorEquiv F E x s z t⟩).2) ?_ w
   rw [tensorProduct_trivializationAt_baseSet] at hz
-  obtain ⟨hzE, hzL⟩ := hz
-  have hzT : z ∈ (trivializationAt F (Twist x s).Fiber a).baseSet := by
-    classical
-    rw [mem_signedPointTwistCore_trivializationAt_baseSet, mem_signedPointTwistCore_baseSet,
-      signedPointTwistCore_indexAt] at hzL ⊢
-    exact ⟨hzE, hzL.2⟩
-  let e := (trivializationAt F (Twist x s).Fiber a).linearEquivAt ℂ z hzT
-  have h : e.toLinearMap.comp (signedPointTwistTensorEquiv F E x s z).toLinearMap =
-      (ProjectiveTensor.rid ℂ F).toLinearEquiv.toLinearMap.comp
-        (TensorProduct.inCoordinates F E ℂ (PointLine x s).Fiber a z a z) := by
-    apply TensorProduct.ext'
-    intro v c
-    simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Trivialization.linearEquivAt_apply, LinearIsometryEquiv.coe_toLinearEquiv,
-      TensorProduct.inCoordinates_tmul_of_mem hzE hzL, ProjectiveTensor.rid_tmul] using
-      signedPointTwistTensorEquiv_chart_tmul (x := x) (s := s) hzE v c
-  rw [tensorProduct_trivializationAt_apply]
-  exact LinearMap.congr_fun h w
+  exact signedPointTwistTensorEquiv_chart_tmul (x := x) (s := s) hz.1
 
 variable (F E x s) in
 /-- Tensoring by the signed point line gives the signed point twist, by a fibrewise complex-linear

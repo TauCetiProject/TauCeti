@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import Mathlib.CategoryTheory.EssentialImage
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # The category of matrix difference systems
@@ -75,6 +77,35 @@ def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size
 @[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
     (h : f.val = g.val) : f = g := Subtype.ext h
 
+/-- Functors into matrix difference systems agree if their objects agree and their
+transport matrices agree after identifying the endpoints. -/
+theorem functor_ext {D : Type*} [Category* D] {F G : D ⥤ MatrixDifferenceSystem σ}
+    (hobj : ∀ a, F.obj a = G.obj a)
+    (hmap : ∀ {a b} (f : a ⟶ b), (F.map f).val ≍ (G.map f).val) : F = G := by
+  refine CategoryTheory.Functor.hext hobj fun a b f ↦
+    (Subtype.heq_iff_coe_heq ?_ ?_).2 (hmap f)
+  · simp only [hobj]
+  · have ha := hobj a
+    have hb := hobj b
+    generalize F.obj a = X at ha ⊢
+    generalize F.obj b = Y at hb ⊢
+    subst X Y
+    rfl
+
+/-- Functors into matrix difference systems agree if their arrow matrices agree after
+transporting each endpoint to a common family of systems. -/
+theorem functor_ext_of_eqToHom_comp_map_comp_eqToHom_val {D : Type*} [Category* D]
+    {F G : D ⥤ MatrixDifferenceSystem σ} {A : D → MatrixDifferenceSystem σ}
+    (hF : ∀ a, F.obj a = A a) (hG : ∀ a, G.obj a = A a)
+    (hmap : ∀ {a b} (f : a ⟶ b),
+      (eqToHom (hF a).symm ≫ F.map f ≫ eqToHom (hF b)).val =
+        (eqToHom (hG a).symm ≫ G.map f ≫ eqToHom (hG b)).val) : F = G := by
+  refine CategoryTheory.Functor.ext (fun a ↦ (hF a).trans (hG a).symm) fun a b f ↦ ?_
+  have he := congrArg (fun k : A a ⟶ A b ↦ eqToHom (hF a) ≫ k ≫ eqToHom (hF b).symm)
+    (hom_ext (hmap f))
+  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using he
+
 @[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
 
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
@@ -90,12 +121,8 @@ theorem isIso_iff_exists_inverse {A B : MatrixDifferenceSystem σ} (f : A ⟶ B)
     exact ⟨(inv f).val, congrArg Subtype.val (IsIso.hom_inv_id f),
       congrArg Subtype.val (IsIso.inv_hom_id f)⟩
   · rintro ⟨G, hGA, hAG⟩
-    have hσ : G.map σ * f.val.map σ = 1 := by
-      rw [← Matrix.map_mul, hGA, Matrix.map_one _ (map_zero σ) (map_one σ)]
-    have hG : G.map σ * B.matrix.val = A.matrix.val * G := calc
-      _ = G.map σ * (B.matrix.val * f.val) * G := by simp [Matrix.mul_assoc, hAG]
-      _ = A.matrix.val * G := by rw [← f.property, ← Matrix.mul_assoc, hσ, Matrix.one_mul]
-    exact ⟨⟨homMk G hG, hom_ext hGA, hom_ext hAG⟩⟩
+    exact ⟨⟨homMk G (Matrix.map_mul_eq_mul_of_mul_eq_one σ hGA hAG f.property), hom_ext hGA,
+      hom_ext hAG⟩⟩
 
 /-- An isomorphism of systems is a gauge transformation: the target matrix is `σ(H) A H⁻¹`, where
 `H` is the matrix of the isomorphism and `H⁻¹` that of its inverse. -/
@@ -111,9 +138,16 @@ theorem eqToHom_val {A B : MatrixDifferenceSystem σ} (h : A = B) :
   ext
   rfl
 
-end Semiring
-
-variable {R : Type u} [CommRing R] {σ : R →+* R}
+/-- Transporting a morphism along equalities of its source and target systems preserves its
+matrix. -/
+theorem eqToHom_comp_comp_eqToHom_val {m n : ℕ}
+    {A₁ A₂ : GL (Fin n) R} {B₁ B₂ : GL (Fin m) R}
+    (h₁ : (⟨n, A₁⟩ : MatrixDifferenceSystem σ) = ⟨n, A₂⟩)
+    (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨m, B₁⟩)
+    (h₂ : (⟨m, B₁⟩ : MatrixDifferenceSystem σ) = ⟨m, B₂⟩) :
+    (eqToHom h₁ ≫ f ≫ eqToHom h₂).val = f.val := by
+  simp only [comp_val, eqToHom_val, Fin.cast_refl, Matrix.submatrix_id_id, Matrix.one_mul,
+    Matrix.mul_one]
 
 section Gauge
 
@@ -122,30 +156,27 @@ the system satisfied by `G Y`. The body is exposed so that its size is definitio
 `A`, which the types of the gauge isomorphism and of further gauges rely on. -/
 @[expose] def gauge (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
     MatrixDifferenceSystem σ :=
-  ⟨A.size, GeneralLinearGroup.map σ G * A.matrix * G⁻¹⟩
+  ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+    Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹⟩
 
 @[simp] theorem gauge_size (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
     (A.gauge G).size = A.size := (rfl)
 
 @[simp] theorem gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
-    (A.gauge G).matrix = GeneralLinearGroup.map σ G * A.matrix * G⁻¹ := (rfl)
+    (A.gauge G).matrix = Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹ := (rfl)
 
 /-- An invertible matrix `G` is an isomorphism from a system to its gauge transform by `G`. -/
-def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.gauge G where
-  -- The size of `A.gauge G` is `A.size` by definition, so both horizontal equations are proved
-  -- over `Fin A.size` and then used at the types of the morphisms.
-  hom := homMk G.val <| by
-    have h : G.val.map σ * A.matrix.val =
-        (GeneralLinearGroup.map σ G * A.matrix * G⁻¹).val * G.val := by
-      simp [Matrix.mul_assoc]
-    exact h
-  inv := homMk (G⁻¹).val <| by
-    have h : (G⁻¹).val.map σ * (GeneralLinearGroup.map σ G * A.matrix * G⁻¹).val =
-        A.matrix.val * (G⁻¹).val := by
-      simp [← Matrix.mul_assoc, ← Matrix.map_mul]
-    exact h
-  hom_inv_id := hom_ext (Units.inv_mul G)
-  inv_hom_id := hom_ext (Units.mul_inv G)
+def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.gauge G :=
+  -- The components have the original size since gauging preserves it by definition.
+  have h : G.val.map σ * A.matrix.val =
+      (Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+        Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹).val * G.val := by
+    simp [Units.val_mul, Matrix.mul_assoc]
+  { hom := homMk G.val h
+    inv := homMk (G⁻¹).val (Matrix.map_inv_mul_eq_mul_inv σ h)
+    hom_inv_id := hom_ext (Units.inv_mul G)
+    inv_hom_id := hom_ext (Units.mul_inv G) }
 
 @[simp] theorem gaugeIso_hom_val (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
     (A.gaugeIso G).hom.val = G.val := (rfl)
@@ -153,33 +184,23 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
 @[simp] theorem gaugeIso_inv_val (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
     (A.gaugeIso G).inv.val = (G⁻¹).val := (rfl)
 
-/-- The determinant of a gauge transform: `det (σ(G) A G⁻¹) = σ (det G) * det A * (det G)⁻¹`. -/
-theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
-    GeneralLinearGroup.det (A.gauge G).matrix =
-      Units.map σ (GeneralLinearGroup.det G) * GeneralLinearGroup.det A.matrix *
-        (GeneralLinearGroup.det G)⁻¹ := by
-  -- The size of `A.gauge G` is `A.size` by definition; compute over `Fin A.size`.
-  have h : GeneralLinearGroup.det (GeneralLinearGroup.map σ G * A.matrix * G⁻¹) =
-      Units.map σ (GeneralLinearGroup.det G) * GeneralLinearGroup.det A.matrix *
-        (GeneralLinearGroup.det G)⁻¹ := by
-    rw [map_mul, map_mul, map_inv, GeneralLinearGroup.map_det]
-  exact h
-
 /-- Gauging by the identity matrix does not change the system. -/
-@[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A :=
-  -- The size of `A.gauge 1` is `A.size` by definition (the body of `gauge` is exposed), so the
-  -- matrices have the same type and `show` states their equality over `Fin A.size`.
-  MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
-    show GeneralLinearGroup.map σ 1 * A.matrix * 1⁻¹ = A.matrix by simp
+@[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A := by
+  refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
+  -- The exposed gauge definition keeps the matrix size definitionally equal to A.size.
+  change Units.map (RingHom.mapMatrix (m := Fin A.size) σ : Matrix _ _ R →* Matrix _ _ R)
+    (1 : GL (Fin A.size) R) * A.matrix * 1⁻¹ = A.matrix
+  simp
 
 /-- Gauging by `G` and then by `H` is gauging by `H * G`. -/
 @[simp] theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
-    (A.gauge G).gauge H = A.gauge (H * G) :=
-  -- All sizes are `A.size` by definition (the body of `gauge` is exposed), so `show` states the
-  -- equality of the two matrices over `Fin A.size`.
-  MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
-    show GeneralLinearGroup.map σ H * (GeneralLinearGroup.map σ G * A.matrix * G⁻¹) * H⁻¹ =
-      GeneralLinearGroup.map σ (H * G) * A.matrix * (H * G)⁻¹ by simp [mul_assoc]
+    (A.gauge G).gauge H = A.gauge (H * G) := by
+  refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
+  let e := Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+    Matrix (Fin A.size) (Fin A.size) R →* Matrix (Fin A.size) (Fin A.size) R)
+  -- The exposed gauge definition keeps the matrix size definitionally equal to A.size.
+  change e H * (e G * A.matrix * G⁻¹) * H⁻¹ = e (H * G) * A.matrix * (H * G)⁻¹
+  simp [mul_assoc]
 
 /-- The gauge isomorphism of the identity matrix is the identity, up to `gauge_one`. -/
 theorem gaugeIso_one (A : MatrixDifferenceSystem σ) :
@@ -202,6 +223,106 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
   change H.val * G.val =
     (1 : Matrix (Fin A.size) (Fin A.size) R).submatrix (Fin.cast rfl) id * (H * G).val
   simp
+
+/-- Independent gauges of the source and target carry a horizontal matrix to a horizontal
+matrix between the gauged systems. -/
+theorem gauge_horizontal {X Y : MatrixDifferenceSystem σ} (f : X ⟶ Y)
+    (G : GL (Fin X.size) R) (H : GL (Fin Y.size) R) :
+    (H.val * f.val * (G⁻¹).val).map σ *
+        (show GL (Fin X.size) R from (X.gauge G).matrix).val =
+      (show GL (Fin Y.size) R from (Y.gauge H).matrix).val *
+        (H.val * f.val * (G⁻¹).val) := by
+  have h := ((X.gaugeIso G).inv ≫ f ≫ (Y.gaugeIso H).hom).property
+  -- Gauging preserves the sizes of both systems.
+  simpa only [comp_val, gaugeIso_inv_val, gaugeIso_hom_val] using! h
+
+/-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`. -/
+def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+    (t : τ) : GL (Fin n) R :=
+  ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t)).matrix
+
+/-- Evaluation formula for a time-dependent gauge transformation of a system family. -/
+@[simp]
+theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+    (t : τ) :
+    gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix (m := Fin n) σ :
+      Matrix _ _ R →* Matrix _ _ R) (γ t) * A t * (γ t)⁻¹ :=
+  gauge_matrix _ _
+
+/-- The pointwise identity gauge fixes the system family. -/
+@[simp]
+theorem gaugeFamily_one {τ : Type*} {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R) :
+    gaugeFamily σ 1 A = A := by
+  funext t
+  simp
+
+/-- Gauging a family by `G` and then by `H` is gauging by the pointwise product `H * G`. -/
+@[simp]
+theorem gaugeFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (G H A : τ → GL (Fin n) R) :
+    gaugeFamily σ H (gaugeFamily σ G A) = gaugeFamily σ (H * G) A := by
+  funext t
+  simp [mul_assoc]
+
+/-- The gauge isomorphism with target expressed as a fibre of the gauged family. -/
+def gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (γ A : τ → GL (Fin n) R) (t : τ) :
+    (⟨n, A t⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, gaugeFamily σ γ A t⟩ :=
+  (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)
+
+/-- The forward map of the gauge isomorphism at a fibre is the gauge matrix there. -/
+@[simp] theorem gaugeFamilyIso_hom_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (γ A : τ → GL (Fin n) R) (t : τ) :
+    (gaugeFamilyIso σ γ A t).hom.val = (γ t).val :=
+  gaugeIso_hom_val _ _
+
+/-- The inverse map of the gauge isomorphism at a fibre is the inverse gauge matrix there. -/
+@[simp] theorem gaugeFamilyIso_inv_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (γ A : τ → GL (Fin n) R) (t : τ) :
+    (gaugeFamilyIso σ γ A t).inv.val = ((γ t)⁻¹).val :=
+  gaugeIso_inv_val _ _
+
+section GaugeFamily
+
+variable {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+
+/-- If `B` is horizontal from `A s` to `A t`, then `γ t * B * (γ s)⁻¹` is horizontal
+between the gauged systems at `s` and `t`. -/
+theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
+    (h : B.map σ * (A s).val = (A t).val * B) :
+    ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
+      (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
+  let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
+  -- Both gauged systems have size n by definition, and f has underlying matrix B.
+  exact gauge_horizontal f (γ s) (γ t)
+
+end GaugeFamily
+
+end Gauge
+
+end Semiring
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+
+section Gauge
+
+/-- The determinant of a gauge transform: `det (σ(G) A G⁻¹) = σ (det G) * det A * (det G)⁻¹`. -/
+theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
+    GeneralLinearGroup.det (A.gauge G).matrix =
+      Units.map σ (GeneralLinearGroup.det G) * GeneralLinearGroup.det A.matrix *
+        (GeneralLinearGroup.det G)⁻¹ := by
+  -- The gauge uses `Units.map` of the entrywise map, which is `GeneralLinearGroup.map σ`.
+  have hmap : Units.map (RingHom.mapMatrix (m := Fin A.size) σ : Matrix _ _ R →* Matrix _ _ R) =
+      GeneralLinearGroup.map (n := Fin A.size) σ :=
+    (GeneralLinearGroup.map_eq_unitsMap σ).symm
+  -- The size of `A.gauge G` is `A.size` by definition; compute over `Fin A.size`.
+  have h :
+      GeneralLinearGroup.det (Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+        Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹) =
+      Units.map σ (GeneralLinearGroup.det G) * GeneralLinearGroup.det A.matrix *
+        (GeneralLinearGroup.det G)⁻¹ := by
+    rw [hmap, map_mul, map_mul, map_inv, GeneralLinearGroup.map_det]
+  exact h
 
 end Gauge
 
@@ -280,24 +401,19 @@ def realizationIso (M : FrobeniusModuleCat σ) {n : ℕ} (b : Basis (Fin n) R M.
     (realization σ).obj ⟨n, M.systemMatrix b⟩ ≅ M := by
   let X : MatrixDifferenceSystem σ := ⟨n, M.systemMatrix b⟩
   let d : Basis (Fin n) R ((realization σ).obj X).carrier := Pi.basisFun R _
-  refine isoMk ((d.equiv b (Equiv.refl _)).toModuleIso)
-    ((map_comp_linearization_hom_iff_toMatrix d b _).mpr ?_)
-  have he : LinearMap.toMatrix d b (d.equiv b (Equiv.refl _)).toModuleIso.hom.hom = 1 := by
-    simpa only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom] using
-      LinearMap.toMatrix_basis_equiv b d
-  rw [he, Matrix.map_one _ (map_zero σ) (map_one σ), Matrix.one_mul, Matrix.mul_one]
-  -- Realization's object is X.toFrobeniusModule, with d its standard coordinate basis.
+  refine isoOfSystemMatrixEq d b ?_
+  -- The realization of X is definitionally its Frobenius module on the standard coordinates.
   exact congrArg Units.val (systemMatrix_toFrobeniusModule X)
 
 @[simp] theorem realizationIso_hom_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
     (b : Basis (Fin n) R M.carrier) :
     (realizationIso M b).hom.hom.f = ((Pi.basisFun R _).equiv b (Equiv.refl _)).toModuleIso.hom :=
-  isoMk_hom_hom_f _ _
+  isoOfSystemMatrixEq_hom_hom_f _ _ _
 
 @[simp] theorem realizationIso_inv_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
     (b : Basis (Fin n) R M.carrier) :
     (realizationIso M b).inv.hom.f = ((Pi.basisFun R _).equiv b (Equiv.refl _)).toModuleIso.inv :=
-  isoMk_inv_hom_f _ _
+  isoOfSystemMatrixEq_inv_hom_f _ _ _
 
 /-- The essential image of realization consists precisely of the finite free modules,
 with their given linearizations. -/

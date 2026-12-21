@@ -15,10 +15,11 @@ import TauCeti.Topology.Order.LeftRightLim
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
-increasing map (`IsCadlag.comp_strictMono`). Every monotone right-continuous function into a
-conditionally complete linear order with the order topology is càdlàg (`Monotone.isCadlag`),
-right-continuity at a bottom element of a partial order is full continuity there
-(`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
+increasing map (`IsCadlag.comp_strictMono`). Precomposition with a right-continuous monotone map
+also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+function into a conditionally complete linear order with the order topology is càdlàg
+(`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
+there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
 monotone path is right-continuous and exceeds some strictly earlier value by at most one, its left
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
@@ -113,6 +114,16 @@ theorem IsRightContinuous.eventually_eq {X Y : Type*} [TopologicalSpace X] [Preo
     ∀ᶠ x in 𝓝[>] a, f x = f a :=
   TauCeti.isRightContinuous_iff_eventually_eq.1 hf a
 
+/-- Precomposing a right-continuous function with a right-continuous monotone time change preserves
+right continuity. -/
+theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [TopologicalSpace α]
+    [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hf : IsRightContinuous f) (hg : Monotone g)
+    (hgc : IsRightContinuous g) : IsRightContinuous (f ∘ g) := by
+  intro a
+  exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
+    (fun _ h ↦ hg h.le)
+
 namespace IsCadlag
 
 /-- Along times approaching `x` strictly from the right, the strict left limit of a càdlàg
@@ -135,14 +146,8 @@ theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [Order
         (by simp [min_eq_right hut])
       simp [min_eq_right (hut.trans (le_of_lt hs))]
   tendsto_nhdsLT t := by
-    rcases le_or_gt t u with htu | hut
-    · obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
-      refine ⟨l, hl.congr' ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with s hs
-      simp [(le_of_lt hs).trans htu]
-    · refine ⟨f u, tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hut] with s hs
-      simp [min_eq_right hs.1.le]
+    obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
+    exact ⟨_, hl.comp_min_const_nhdsLT u⟩
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of

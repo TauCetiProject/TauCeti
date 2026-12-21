@@ -279,6 +279,14 @@ theorem coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (x : Kˣ) :
     QuotientGroup.eq_one_iff]
   exact MonoidHom.mem_range.2 ⟨x, rfl⟩
 
+/-- Every principal idele has trivial image in the idele class group. -/
+@[simp]
+theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (γ : IdeleGroup.principalSubgroup R K) :
+    (QuotientGroup.mk (γ : IdeleGroup R K) : IdeleClassGroup R K) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr γ.property
+
 end NumberField.IdeleClassGroup
 
 /-! ### Coordinates and assembly of an idele -/

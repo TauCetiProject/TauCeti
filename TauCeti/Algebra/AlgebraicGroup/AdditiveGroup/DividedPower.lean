@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 
 /-!
 # Representations of the additive group are locally finite divided-power families
@@ -41,6 +42,14 @@ For a root subgroup `x_α : 𝔾ₐ → G` of a split reductive group, restricti
 The construction here is the converse step for one root subgroup: operators `E_α⁽ⁿ⁾` obeying the
 divided-power relations and locally finite integrate to an action of the root subgroup.
 
+The last part of the file names the operators of the first step. For a coalgebra morphism `φ`
+from a coalgebra `C` to the coordinate algebra of `𝔾ₐ` and a `C`-comodule `V`, the operators
+`TauCeti.AdditiveGroup.dividedPower V φ n` are the components of the coaction of `V` corestricted
+along `φ`, so they are a locally finite divided-power family. When `φ` is a morphism of
+bialgebras, the coordinate morphism of a homomorphism `𝔾ₐ → G`, the image in `G` of the point `a`
+of `𝔾ₐ` acts on `V` by `∑ₙ aⁿ E⁽ⁿ⁾` with `E⁽ⁿ⁾ = dividedPower V φ n`
+(`TauCeti.AdditiveGroup.endOfPoint_comp_tmul_eq_finsum`).
+
 ## Main definitions
 
 * `TauCeti.AdditiveGroup.IsDividedPowerFamily`: a locally finite divided-power family of
@@ -51,6 +60,8 @@ divided-power relations and locally finite integrate to an action of the root su
   are the locally finite divided-power families on `V`.
 * `LinearMap.toAdditiveGroupComoduleHom`: a linear map commuting with the components is a
   morphism of comodules.
+* `TauCeti.AdditiveGroup.dividedPower`: the divided-power operators `E⁽ⁿ⁾` on a comodule of a
+  coalgebra morphism to the coordinate algebra of `𝔾ₐ`.
 
 ## Main results
 
@@ -67,6 +78,10 @@ divided-power relations and locally finite integrate to an action of the root su
   components.
 * `Submodule.coact_mem_range_iff_forall_additiveGroupCoactComponent_mem`: a submodule is a
   subcomodule exactly when it is stable under the components.
+* `TauCeti.AdditiveGroup.isDividedPowerFamily_dividedPower`: the operators `E⁽ⁿ⁾` of a coalgebra
+  morphism to the coordinate algebra of `𝔾ₐ` are a locally finite divided-power family.
+* `TauCeti.AdditiveGroup.endOfPoint_comp_tmul_eq_finsum`: for a homomorphism `x : 𝔾ₐ → G`, the
+  point `x(a)` acts by `∑ₙ aⁿ E⁽ⁿ⁾`.
 
 ## References
 
@@ -304,5 +319,115 @@ theorem _root_.Submodule.coact_mem_range_iff_forall_additiveGroupCoactComponent_
         coactDecomposition_apply]
 
 end Subcomodules
+
+section DividedPower
+
+variable {C : Type w} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable (V) [Comodule R C V]
+
+/-- **The `n`-th divided-power operator of a homomorphism from the additive group.** For a
+coalgebra morphism `x : C → R[s]` to the coordinate algebra of `𝔾ₐ` and a right `C`-comodule `V`
+with coaction `ρ`, this is the operator `E⁽ⁿ⁾` with `(id ⊗ x) (ρ v) = ∑ₙ E⁽ⁿ⁾ v ⊗ sⁿ`.
+
+If `C` is the coordinate bialgebra of an affine monoid scheme `G` and `x` is moreover a morphism
+of bialgebras, then `x` is the coordinate morphism of a homomorphism `𝔾ₐ → G`, `V` is a
+representation of `G`, and `E⁽ⁿ⁾` is the coefficient of `aⁿ` in the action of the point `x(a)`
+(`TauCeti.AdditiveGroup.endOfPoint_comp_tmul_eq_finsum`). -/
+noncomputable def dividedPower (x : C →ₗc[R] SymmetricAlgebra R R) (n : ℕ) : Module.End R V :=
+  Comodule.coactComponent (R := R) (C := C) (M := V) (coeff R n ∘ₗ x.toLinearMap)
+
+variable {V} in
+/-- The `n`-th divided-power operator contracts the coaction against the `n`-th coefficient
+functional of `R[s]` pulled back along `x`. -/
+theorem dividedPower_apply (x : C →ₗc[R] SymmetricAlgebra R R) (n : ℕ) (v : V) :
+    dividedPower V x n v =
+      _root_.LinearMap.tensorComponent (coeff R n ∘ₗ x.toLinearMap)
+        (Comodule.coact (R := R) (C := C) v) :=
+  Comodule.coactComponent_apply _ v
+
+/-- The divided-power operators of `x` are the divided-power components of the coaction of the
+comodule corestricted along `x`. -/
+theorem dividedPower_eq_coactComponent (x : C →ₗc[R] SymmetricAlgebra R R) (n : ℕ) :
+    letI : Comodule R (SymmetricAlgebra R R) V := Comodule.Corestrict (M := V) x
+    dividedPower V x n = coactComponent R V n := by
+  let : Comodule R (SymmetricAlgebra R R) V := Comodule.Corestrict (M := V) x
+  ext v
+  rw [dividedPower_apply, coactComponent_apply, Comodule.corestrict_coact_apply,
+    _root_.LinearMap.tensorComponent_map, LinearMap.id_apply]
+
+/-- The `n`-th divided-power operator of `x` is the action of the `n`-th coefficient functional
+of `R[s]`, pulled back along `x` to the convolution algebra of `C`. -/
+theorem dividedPower_eq_convolutionAction (x : C →ₗc[R] SymmetricAlgebra R R) (n : ℕ) :
+    dividedPower V x n =
+      Comodule.convolutionAction (M := V) (x.convPrecomp (WithConv.toConv (coeff R n))) := by
+  ext v
+  rw [dividedPower_apply, Comodule.convolutionAction_apply]
+  simp
+
+/-- **The divided-power operators of a coalgebra morphism `x` to the coordinate algebra of `𝔾ₐ`
+are a locally finite divided-power family**: `E⁽⁰⁾ = 1`, `E⁽ⁱ⁾ E⁽ʲ⁾ = (i + j choose i) E⁽ⁱ⁺ʲ⁾`,
+and each vector is killed by all but finitely many `E⁽ⁿ⁾`. -/
+theorem isDividedPowerFamily_dividedPower (x : C →ₗc[R] SymmetricAlgebra R R) :
+    IsDividedPowerFamily (dividedPower V x) := by
+  let : Comodule R (SymmetricAlgebra R R) V := Comodule.Corestrict (M := V) x
+  rw [funext (dividedPower_eq_coactComponent V x)]
+  exact isDividedPowerFamily_coactComponent R V
+
+/-- The zeroth divided-power operator of `x` is the identity. -/
+@[simp]
+theorem dividedPower_zero (x : C →ₗc[R] SymmetricAlgebra R R) : dividedPower V x 0 = 1 :=
+  (isDividedPowerFamily_dividedPower V x).zero
+
+variable {V} in
+/-- **The divided-power operators of `x` compose by the binomial rule**
+`E⁽ⁱ⁾ E⁽ʲ⁾ = (i + j choose i) E⁽ⁱ⁺ʲ⁾`. -/
+@[simp]
+theorem dividedPower_dividedPower (x : C →ₗc[R] SymmetricAlgebra R R) (i j : ℕ) (v : V) :
+    dividedPower V x i (dividedPower V x j v) =
+      ((i + j).choose i) • dividedPower V x (i + j) v :=
+  (isDividedPowerFamily_dividedPower V x).apply_apply i j v
+
+/-- The divided-power operators of the identity of `𝔾ₐ` are the divided-power components of the
+coaction. -/
+@[simp]
+theorem dividedPower_id (V : Type w) [AddCommMonoid V] [Module R V]
+    [Comodule R (SymmetricAlgebra R R) V] (n : ℕ) :
+    dividedPower V (CoalgHom.id R (SymmetricAlgebra R R)) n = coactComponent R V n := by
+  ext v
+  rw [dividedPower_apply, coactComponent_apply]
+  simp
+
+variable {V} in
+/-- A morphism of comodules commutes with the divided-power operators. -/
+theorem _root_.TauCeti.Comodule.Hom.map_dividedPower {W : Type*} [AddCommMonoid W] [Module R W]
+    [Comodule R C W] (f : Comodule.Hom R C V W) (x : C →ₗc[R] SymmetricAlgebra R R) (n : ℕ)
+    (v : V) : f (dividedPower V x n v) = dividedPower W x n (f v) :=
+  f.map_coactComponent _ v
+
+end DividedPower
+
+section Points
+
+variable {H : Type w} [Semiring H] [Bialgebra R H] (V) [Comodule R H V]
+variable {A : Type*} [CommSemiring A] [Algebra R A]
+
+/-- **A point of the additive group acts through the divided-power operators.** For a
+homomorphism `x : 𝔾ₐ → G` and a point `g` of `𝔾ₐ` with parameter `g s`, the point `x(g)` of `G`
+sends `a ⊗ v` to `∑ₙ a (g s)ⁿ ⊗ E⁽ⁿ⁾ v`, a sum with finitely many nonzero terms. -/
+theorem endOfPoint_comp_tmul_eq_finsum (x : H →ₐc[R] SymmetricAlgebra R R)
+    (g : SymmetricAlgebra R R →ₐ[R] A) (a : A) (v : V) :
+    Comodule.endOfPoint V (g.comp (x : H →ₐ[R] SymmetricAlgebra R R)) (a ⊗ₜ[R] v) =
+      ∑ᶠ n, (a * g (ι R R 1) ^ n) ⊗ₜ[R] dividedPower V x.toCoalgHom n v := by
+  let : Comodule R (SymmetricAlgebra R R) V := Comodule.Corestrict (M := V) x.toCoalgHom
+  have hN (n : ℕ) : coactDecomposition R V v n = dividedPower V x.toCoalgHom n v := by
+    rw [coactDecomposition_apply, dividedPower_eq_coactComponent]
+  rw [← Comodule.endOfPoint_corestrict x g, endOfPoint_tmul_eq_sum, Finsupp.sum,
+    finsum_eq_sum_of_support_subset]
+  · exact Finset.sum_congr rfl fun n _ ↦ by rw [hN]
+  · intro n hn
+    rw [Finset.mem_coe, Finsupp.mem_support_iff, hN]
+    exact fun h0 ↦ hn (by simp only [h0, TensorProduct.tmul_zero])
+
+end Points
 
 end TauCeti.AdditiveGroup

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Real.DiniDeriv
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Topology.Order.LocalMonotone
 
 /-!
 # Monotonicity from Dini derivatives
@@ -25,11 +26,14 @@ dual statements for the lower right Dini derivative, `image_sub_le_mul_sub_of_lo
 `image_le_of_liminf_slope_right_lt_deriv_boundary` is a comparison principle of the same kind,
 with a bound on the lower right difference quotients at every point.
 
-Without continuity, bounds on both lower Dini derivatives at every point suffice: if the lower
-right one is at least `m` on `[a, b)` and the lower left one is at least `m` on `(a, b]`, then
-`m * (b - a) ≤ f b - f a` (`mul_sub_le_image_sub_of_le_lowerDini`), and for `m = 0` the function is
-monotone on `[a, b]` (`monotoneOn_of_lowerDini_nonneg`). Both sides are needed: the function equal
-to `0` on `(-∞, 0]` and to `-1` on `(0, ∞)` has lower left Dini derivative `0` everywhere.
+Without continuity, both one-sided derivatives must be controlled at every point:
+`monotoneOn_of_lowerDini_nonneg` shows that a function whose lower right Dini derivative is
+nonnegative on `[a, b)` and whose lower left Dini derivative is nonnegative on `(a, b]` is monotone
+on `[a, b]`. This is the zero-slope case of `mul_sub_le_image_sub_of_le_lowerDini` for
+`a ≤ b`. This is the monotonicity that Perron major and minor functions, which need not be
+continuous, rely on. The function equal to `0` for `x ≤ 0` and to `-1` for `x > 0` has both left
+Dini derivatives `0` everywhere, yet it is not monotone: its right difference quotients at `0` are
+`-1 / h`.
 
 ## Implementation notes
 
@@ -39,9 +43,9 @@ below `m` gives a function `g` with `g b < g a`. Some level strictly between the
 of reals is not. The last point of `[a, b]` at which `g` reaches that level lies in `(a, b)`
 outside the exceptional set, and the upper right Dini derivative of `f` there is below `m`.
 
-The inequality without continuity is a continuous induction. For `c < m` let `S` be the set of
-`t ∈ [a, b]` with `c * (t - a) ≤ f t - f a`. The bound on the lower left derivative at `sup S` puts
-`sup S` in `S`, and the bound on the lower right derivative there shows that `sup S = b`.
+For `monotoneOn_of_lowerDini_nonneg`, tilting `f` by `t ↦ ε * t` with `ε > 0` makes it not
+decrease just to the right, and not increase just to the left, of every point; then
+`TauCeti.monotoneOn_Icc_of_eventually_le` applies, and `ε → 0`.
 
 ## References
 
@@ -154,58 +158,41 @@ theorem antitoneOn_of_lowerRightDini_nonpos {f : ℝ → ℝ} {D s : Set ℝ} (h
       simpa using hf' z (hint hz) hzs
   linarith
 
-/-- **Mean value inequality without continuity.** If the lower right Dini derivative of `f` is at
-least `m` at every point of `[a, b)` and its lower left Dini derivative is at least `m` at every
-point of `(a, b]`, then `m * (b - a) ≤ f b - f a`. No continuity is assumed. -/
+/-- For `a ≤ b`, a common lower bound `m` on both inward lower Dini derivatives gives a
+lower bound on the increment of `f`, without any continuity assumption. -/
 theorem mul_sub_le_image_sub_of_le_lowerDini {f : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
     (hr : ∀ x ∈ Ico a b, (m : EReal) ≤ lowerRightDini f x)
     (hl : ∀ x ∈ Ioc a b, (m : EReal) ≤ lowerLeftDini f x) :
     m * (b - a) ≤ f b - f a := by
-  obtain rfl | hab' := hab.eq_or_lt
-  · simp
-  rw [← le_div_iff₀ (sub_pos.mpr hab')]
-  refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
-  rw [le_div_iff₀ (sub_pos.mpr hab')]
-  have hcm : (c : EReal) < m := EReal.coe_lt_coe_iff.mpr hc
-  -- Continuous induction on the set where the inequality with slope `c` holds.
-  let S : Set ℝ := {t ∈ Icc a b | c * (t - a) ≤ f t - f a}
-  have haS : a ∈ S := ⟨left_mem_Icc.mpr hab, by simp⟩
-  have hSb : BddAbove S := ⟨b, fun t ht ↦ ht.1.2⟩
-  have has : a ≤ sSup S := le_csSup hSb haS
-  have hsb : sSup S ≤ b := csSup_le ⟨a, haS⟩ fun t ht ↦ ht.1.2
-  -- The supremum belongs to the set, by the bound from the left.
-  have hsS : sSup S ∈ S := by
-    by_contra hs
-    have has' : a < sSup S := has.lt_of_ne fun h ↦ hs (h ▸ haS)
-    have hev := eventually_lt_of_lt_liminf <|
-      (lowerLeftDini_def f (sSup S)) ▸ hcm.trans_le (hl _ ⟨has', hsb⟩)
-    obtain ⟨l, hl, hlS⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp hev
-    obtain ⟨t, htS, hlt⟩ := exists_lt_of_lt_csSup ⟨a, haS⟩ hl
-    have hts : t < sSup S := (le_csSup hSb htS).lt_of_ne fun h ↦ hs (h ▸ htS)
-    have hslope : c < slope f (sSup S) t := EReal.coe_lt_coe_iff.mp (hlS ⟨hlt, hts⟩)
-    rw [slope_comm, slope_def_field, lt_div_iff₀ (sub_pos.mpr hts)] at hslope
-    exact hs ⟨⟨has, hsb⟩, by linarith [htS.2]⟩
-  -- The supremum is `b`, by the bound from the right.
-  obtain hs | hs := hsb.eq_or_lt
-  · exact hs ▸ hsS.2
-  have hev := eventually_lt_of_lt_liminf <|
-    (lowerRightDini_def f (sSup S)) ▸ hcm.trans_le (hr _ ⟨has, hs⟩)
-  obtain ⟨t, hct, ht⟩ := (hev.and (Ioc_mem_nhdsGT hs)).exists
-  have hslope : c < slope f (sSup S) t := EReal.coe_lt_coe_iff.mp hct
-  rw [slope_def_field, lt_div_iff₀ (sub_pos.mpr ht.1)] at hslope
-  have htS : t ∈ S := ⟨⟨has.trans ht.1.le, ht.2⟩, by linarith [hsS.2]⟩
-  exact absurd (le_csSup hSb htS) ht.1.not_ge
+  refine le_of_tendsto ((tendsto_id (x := 𝓝 m)).mul_const (b - a) |>.mono_left
+    (nhdsWithin_le_nhds (s := Iio m))) ?_
+  filter_upwards [self_mem_nhdsWithin] with c hc
+  have hlt : (c : EReal) < m := EReal.coe_lt_coe_iff.2 hc
+  have htilt : MonotoneOn (fun t ↦ f t - c * t) (Icc a b) := by
+    refine TauCeti.monotoneOn_Icc_of_eventually_le (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · have hx' := hlt.trans_le (hr x hx)
+      rw [lowerRightDini_def] at hx'
+      filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hxy
+      have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
+      nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Ioi.1 hxy)]
+    · have hx' := hlt.trans_le (hl x hx)
+      rw [lowerLeftDini_def] at hx'
+      filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hyx
+      have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
+      nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Iio.1 hyx)]
+  change c * (b - a) ≤ f b - f a
+  linarith [htilt (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab]
 
-/-- **Monotonicity without continuity.** A function whose lower right Dini derivative is nonnegative
-on `[a, b)` and whose lower left Dini derivative is nonnegative on `(a, b]` is monotone on
-`[a, b]`. No continuity is assumed. -/
+/-- **Monotonicity without continuity.** A function whose lower right Dini derivative is
+nonnegative at every point of `[a, b)` and whose lower left Dini derivative is nonnegative at every
+point of `(a, b]` is monotone on `[a, b]`. -/
 theorem monotoneOn_of_lowerDini_nonneg {f : ℝ → ℝ} {a b : ℝ}
     (hr : ∀ x ∈ Ico a b, 0 ≤ lowerRightDini f x)
     (hl : ∀ x ∈ Ioc a b, 0 ≤ lowerLeftDini f x) : MonotoneOn f (Icc a b) := by
   intro x hx y hy hxy
-  have := mul_sub_le_image_sub_of_le_lowerDini (f := f) (m := 0) hxy
+  have h := mul_sub_le_image_sub_of_le_lowerDini (f := f) (m := 0) hxy
     (fun z hz ↦ by simpa using hr z ⟨hx.1.trans hz.1, hz.2.trans_le hy.2⟩)
     (fun z hz ↦ by simpa using hl z ⟨hx.1.trans_lt hz.1, hz.2.trans hy.2⟩)
-  linarith
+  simpa using h
 
 end TauCeti.Real

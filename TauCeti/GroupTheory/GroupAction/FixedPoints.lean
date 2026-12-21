@@ -21,10 +21,10 @@ public import TauCeti.Algebra.Group.Prod
 Mathlib's `Mathlib/GroupTheory/GroupAction/SubMulAction.lean` and
 `Mathlib/GroupTheory/GroupAction/OfQuotient.lean` put a `MulAction G (fixedPoints H α)` and a
 `MulAction (G ⧸ H) (fixedPoints H α)` on the fixed points of a normal subgroup `H`, and refine the
-latter to a `MulDistribMulAction` on `FixedPoints.subgroup H α`. This file is mostly the additive
-counterpart of that refinement: for a distributive action on an additive monoid it upgrades both of
-Mathlib's `MulAction`s to `DistribMulAction`s on `FixedPoints.addSubmonoid H M`, records the
-coercion lemmas that characterise the two actions on the `AddSubgroup` carrier, computes the fixed
+latter to a `DistribMulAction` on `FixedPoints.addSubmonoid H M` and a `MulDistribMulAction` on
+`FixedPoints.subgroup H α`. For a distributive action on an additive monoid this file upgrades the
+former to a `DistribMulAction G (FixedPoints.addSubmonoid H M)`, records the coercion lemmas that
+characterise both actions on the `AddSubgroup` carrier, computes the fixed
 points of `⊥` and `⊤`, and supplies the inclusion and map API for additive fixed points. It also
 compares the fixed points of related actions: restriction along a map of monoids, componentwise
 actions on products, and successive versus joint fixed points of a product action on a group.
@@ -50,14 +50,15 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
 * `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
+* `TauCeti.smul_mem_fixedPoints_map_conj_iff`: `a • x` is fixed by the conjugate subgroup
+  `a K a⁻¹` exactly when `x` is fixed by `K`.
 * `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
   points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
   componentwise action on a product are the pairs of fixed points.
-* `TauCeti.distribMulActionFixedPointsAddSubmonoid` and
-  `TauCeti.distribMulActionQuotientFixedPointsAddSubmonoid`: the distributive `G`- and
-  `G ⧸ H`-actions on the fixed points of a normal `H`, with their `AddSubgroup` forms and the
-  coercion lemmas `TauCeti.coe_smul_fixedPoints_addSubgroup` and
-  `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`; a trivial `G`-action on `M` gives a trivial
+* `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
+  points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
+  `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
+  for it and for Mathlib's distributive `G ⧸ H`-action; a trivial `G`-action on `M` gives a trivial
   `G ⧸ H`-action on `M ^ H` (`TauCeti.quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq`).
 * `TauCeti.moduleFixedPointsAddSubmonoid` and `TauCeti.moduleFixedPointsAddSubgroup`: the fixed
   points `M ^ K` are an `R`-module when the action of `K` on the `R`-module `M` commutes with the
@@ -167,16 +168,23 @@ theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α}
     exact hy a ha
 
 variable {G α} {K : Subgroup G} in
-/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself: `k • a • x`
-is `a • (a⁻¹ k a) • x`, and `a⁻¹ k a ∈ K` fixes `x`. This generalizes
+/-- **Fixed points of a conjugate subgroup.** The point `a • x` is fixed by the conjugate subgroup
+`a K a⁻¹` exactly when `x` is fixed by `K`, since the stabilizer of `a • x` is the conjugate of that
+of `x`. -/
+theorem smul_mem_fixedPoints_map_conj_iff (a : G) {x : α} :
+    a • x ∈ fixedPoints (K.map (MulAut.conj a).toMonoidHom) α ↔ x ∈ fixedPoints K α := by
+  rw [mem_fixedPoints_iff_le_stabilizer, mem_fixedPoints_iff_le_stabilizer,
+    stabilizer_smul_eq_stabilizer_map_conj,
+    Subgroup.map_le_map_iff_of_injective (MulAut.conj a).injective]
+
+variable {G α} {K : Subgroup G} in
+/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself. This is
+`TauCeti.smul_mem_fixedPoints_map_conj_iff` for `a K a⁻¹ = K`, and generalizes
 `smul_mem_fixedPoints_of_normal` from normal subgroups to the normalizer of any subgroup. -/
 theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.normalizer (K : Set G))
-    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := fun k ↦ by
-  have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
-  -- `K` acts on `α` through the action of `G`.
-  have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
-  rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
-    rw [mul_assoc, mul_inv_cancel_left], mul_smul, hfix]
+    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := by
+  have h := (smul_mem_fixedPoints_map_conj_iff (K := K) a).2 hx
+  rwa [MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_normalizer_iff_map_conj_eq.1 ha] at h
 
 end FixedPoints
 
@@ -215,14 +223,6 @@ instance distribMulActionFixedPointsAddSubmonoid :
   __ := (inferInstance : MulAction G (fixedPoints H M))
   smul_zero g := Subtype.ext (smul_zero g)
   smul_add g a b := Subtype.ext (smul_add g (a : M) (b : M))
-
-/-- `H` acts trivially on `M ^ H`, so the distributive `G`-action descends to `G ⧸ H`: this is the
-additive counterpart of Mathlib's `MulDistribMulAction (G ⧸ H) (FixedPoints.submonoid H α)`. -/
-instance distribMulActionQuotientFixedPointsAddSubmonoid :
-    DistribMulAction (G ⧸ H) (FixedPoints.addSubmonoid H M) where
-  __ := (inferInstance : MulAction (G ⧸ H) (fixedPoints H M))
-  smul_zero q := q.induction_on fun g ↦ Subtype.ext (smul_zero g)
-  smul_add q a b := q.induction_on fun g ↦ Subtype.ext (smul_add g (a : M) (b : M))
 
 /-- The `G`-action on the fixed-point additive submonoid is the one on `M`. -/
 @[simp]
@@ -277,12 +277,6 @@ carrier. -/
 instance distribMulActionFixedPointsAddSubgroup :
     DistribMulAction G (FixedPoints.addSubgroup H M) :=
   inferInstanceAs <| DistribMulAction G (FixedPoints.addSubmonoid H M)
-
-/-- The distributive `G ⧸ H`-action on the invariants of a normal subgroup `H`, on the
-`AddSubgroup` carrier. -/
-instance distribMulActionQuotientFixedPointsAddSubgroup :
-    DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H M) :=
-  inferInstanceAs <| DistribMulAction (G ⧸ H) (FixedPoints.addSubmonoid H M)
 
 /-- The `G`-action on `M ^ H` is the one on `M`. Mathlib's `coe_smul_fixedPoints_of_normal` is
 stated for the carrier `↥(fixedPoints H M)` and so does not fire on `FixedPoints.addSubgroup`. -/
@@ -472,6 +466,13 @@ theorem _root_.FixedPoints.coe_subgroupQuotientEquiv
     (t : FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α)) :
     (FixedPoints.subgroupQuotientEquiv t : α) = ((t : FixedPoints.subgroup H α) : α) :=
   (rfl)
+
+/-- The inverse identification of quotient fixed points leaves the underlying element unchanged. -/
+@[simp]
+theorem _root_.FixedPoints.coe_coe_subgroupQuotientEquiv_symm
+    (x : FixedPoints.subgroup G α) :
+    (((FixedPoints.subgroupQuotientEquiv (H := H)).symm x : FixedPoints.subgroup H α) : α) = x := by
+  rw [← FixedPoints.coe_subgroupQuotientEquiv, MulEquiv.apply_symm_apply]
 
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`

@@ -28,7 +28,9 @@ smooth family of fixed complementary coordinates for that normal bundle.
 
 Pointwise, `MDifferentiableAt.trivializationAt_mfderiv_apply` reads the differential at `x`
 in the target tangent trivialization at `f x₀` as the Fréchet derivative of the coordinate
-expression `writtenInExtChartAt I I' x₀ f` at the chart image of `x`.
+expression `writtenInExtChartAt I I' x₀ f` at the chart image of `x`, and
+`MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd` says the same with the source
+vector also given in the tangent trivialization at `x₀`.
 
 On a boundaryless source this operator family is the derivative of the coordinate expression of
 `f` in the charts at `x₀` and `f x₀`, at every point of the chart overlap
@@ -139,6 +141,25 @@ theorem MDifferentiableAt.trivializationAt_mfderiv_apply [IsManifold I 1 M] [IsM
   exact (DFunLike.congr_fun (mfderiv_comp x (mdifferentiableAt_extChartAt hfx) hf) w).symm.trans
     (DFunLike.congr_fun
       (TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt (f := extChartAt I' (f x₀) ∘ f) hx hd) w)
+
+/-- The derivative of the coordinate expression `writtenInExtChartAt I I' x₀ f` at the chart image
+of `x` sends the coordinates of a tangent vector `w` at `x` in the tangent trivialization at `x₀`
+to the coordinates of `mfderiv f x w` in the tangent trivialization at `f x₀`. -/
+theorem MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd [IsManifold I 1 M]
+    [IsManifold I' 1 M'] (hf : MDifferentiableAt I I' f x) (hx : x ∈ (extChartAt I x₀).source)
+    (hfx : f x ∈ (chartAt H' (f x₀)).source)
+    (hd : DifferentiableAt 𝕜 (writtenInExtChartAt I I' x₀ f) (extChartAt I x₀ x))
+    (w : TangentSpace I x) :
+    fderiv 𝕜 (writtenInExtChartAt I I' x₀ f) (extChartAt I x₀ x)
+        (trivializationAt E (TangentSpace I) x₀ ⟨x, w⟩).2 =
+      (trivializationAt E' (TangentSpace I') (f x₀) ⟨f x, mfderiv I I' f x w⟩).2 := by
+  have hx' : x ∈ (chartAt H x₀).source := by rwa [← extChartAt_source I]
+  -- The tangent trivialization at `x₀` reads `w` as the derivative of the chart at `x₀`.
+  have hT : (trivializationAt E (TangentSpace I) x₀ ⟨x, w⟩).2 =
+      mfderiv I 𝓘(𝕜, E) (extChartAt I x₀) x w := by
+    rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx') w]
+    exact congrArg (· w) (TangentBundle.continuousLinearMapAt_trivializationAt hx')
+  rw [hT, hf.trivializationAt_mfderiv_apply hx hfx hd]
 
 section Chart
 

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Free
 import TauCeti.Algebra.Category.GradedModuleCat.Projective
 import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
-import TauCeti.Algebra.Module.GradedModule.Nakayama
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
 /-!

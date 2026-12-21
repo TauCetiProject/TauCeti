@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomField.Stationary
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -350,8 +351,8 @@ theorem variogramMSE_closedForm [DecidableEq ι] (hγ : IsCondNegDef γ)
     by_contra h
     simp [nonsing_inv_apply_not_isUnit _ h] at hne
   have hsum (v : ι → ℝ) : ∑ i, v i = one ⬝ᵥ v := by simp [dotProduct, one]
-  have hΓ : Γ *ᵥ (Γ⁻¹ *ᵥ (g - μ • one)) = g - μ • one := by
-    rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
+  have hΓ : Γ *ᵥ (Γ⁻¹ *ᵥ (g - μ • one)) = g - μ • one :=
+    mulVec_nonsing_inv_mulVec hdet _
   have hlam : ∑ i, (Γ⁻¹ *ᵥ (g - μ • one)) i = 1 := by
     rw [hsum, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, smul_eq_mul]
     simp only [μ]

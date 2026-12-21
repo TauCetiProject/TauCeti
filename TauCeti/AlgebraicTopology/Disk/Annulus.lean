@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Disk.RadialPush
 
+import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -47,6 +48,12 @@ variable {P Y : Type*} [TopologicalSpace P] [TopologicalSpace Y] {k : ℕ} {d : 
 `d ≤ ‖w‖ ≤ 1` of the disk. -/
 def annulusParam (d : ℝ) (w : TopCat.disk.{u} k) : I :=
   projIcc 0 1 zero_le_one ((‖w.down.val‖ - d) / (1 - d))
+
+/-- The annulus parameter is the rescaled radial coordinate, clipped to
+the unit interval. -/
+theorem annulusParam_def (d : ℝ) (w : TopCat.disk.{u} k) :
+    annulusParam d w = projIcc 0 1 zero_le_one ((‖w.down.val‖ - d) / (1 - d)) :=
+  (rfl)
 
 @[continuity, fun_prop]
 theorem continuous_annulusParam : Continuous (annulusParam.{u} (k := k) d) :=
@@ -213,6 +220,17 @@ theorem norm_ballScale_down {ρ : ℝ} (hρ : 0 < ρ)
     (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
     ‖((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k))‖ = ‖v.val‖ / ρ := by
   rw [coe_ballScale_down, norm_smul_of_nonneg (inv_nonneg.2 hρ.le), inv_mul_eq_div]
+
+/-- Scaling a ball onto the disk preserves direction, even when the annuli have different
+inner radii. -/
+theorem annulusDir_ballScale {ρ a b : ℝ} (hρ : 0 < ρ) (ha : 0 < a) (hb : 0 < b)
+    {w : TopCat.disk.{u} k} (hw : ‖w.down.val‖ ≤ ρ) (ha' : a ≤ ‖w.down.val‖)
+    (hb' : b ≤ ‖(ballScale.{u} k hρ ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩).down.val‖) :
+    annulusDir hb ⟨ballScale k hρ ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩, hb'⟩ =
+      annulusDir ha ⟨w, ha'⟩ := by
+  refine ULift.ext (Subtype.ext ?_)
+  rw [coe_annulusDir, coe_annulusDir, coe_ballScale_down]
+  exact NormedSpace.normalize_smul_of_pos (inv_pos.mpr hρ) w.down.val
 
 /-- Scaling by `ρ⁻¹` sends the point `ρ • θ` of the sphere of radius `ρ` to the boundary point
 `θ` of the disk. -/

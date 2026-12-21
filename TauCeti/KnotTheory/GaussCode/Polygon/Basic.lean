@@ -18,7 +18,7 @@ position (Crowell and Fox, Chapter I). Traversing `k` from a base point, one mee
 the diagram twice, once on the over-strand and once on the under-strand, and records the crossings
 in the order met: this is the Gauss code of the diagram. This file constructs it,
 `Polygon.gaussCode`, for a simple polygon `poly : Polygon P n` in a three-dimensional real affine
-space and a regular projection `Polygon.projAlong ℝ p₀ d` along a direction `d`
+space and a regular projection `TauCeti.projAlong ℝ p₀ d` along a direction `d`
 (`Polygon.IsRegularProjection`).
 
 The traversal is the boundary parametrization `Polygon.boundaryParam`, starting at vertex `0` and

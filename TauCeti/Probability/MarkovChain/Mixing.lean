@@ -49,6 +49,7 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 * `Kernel.dobrushinCoeff_comp_le`: the coefficient of a composition is at most the product of
   the coefficients when the first kernel is Markov and the second is finite, on a finite state
   space with measurable singletons.
+* `Kernel.tvBetweenStarts_eq_dobrushinCoeff_pow`: `D(t)` is the Dobrushin coefficient of `κ ^ t`.
 * `Kernel.tvBetweenStarts_add_le`: the bound `D(s + t) ≤ D(s) D(t)`.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
 * `Kernel.mixingTime_eq_of_map_apply`: conjugating a kernel by a measurable equivalence does not
@@ -143,6 +144,12 @@ theorem tvToStationary_eq_of_map_apply {β : Type*} [MeasurableSpace β] {κ : K
 one-step row laws. See Mitra, Romeo, and Sangiovanni-Vincentelli,
 *Convergence and finite-time behavior of simulated annealing*, Definition 4.2. -/
 noncomputable abbrev dobrushinCoeff (κ : Kernel α α) : ℝ := κ.tvBetweenStarts 1
+
+/-- The worst-case distance between starts after `t` steps is the Dobrushin coefficient of
+`κ ^ t`. -/
+theorem tvBetweenStarts_eq_dobrushinCoeff_pow (κ : Kernel α α) (t : ℕ) :
+    κ.tvBetweenStarts t = (κ ^ t).dobrushinCoeff := by
+  rw [dobrushinCoeff, tvBetweenStarts_def, tvBetweenStarts_def, pow_one]
 
 variable {κ : Kernel α α} {π : Measure α} {s t : ℕ}
 
@@ -439,8 +446,9 @@ variable {κ} [IsMarkovKernel κ]
 /-- The worst-case distance between starts is submultiplicative in time. -/
 theorem tvBetweenStarts_add_le :
     κ.tvBetweenStarts (s + t) ≤ κ.tvBetweenStarts s * κ.tvBetweenStarts t := by
-  simpa only [dobrushinCoeff, tvBetweenStarts_def, pow_one, Nat.add_comm s t, Kernel.pow_add]
-    using (κ ^ s).dobrushinCoeff_comp_le (κ ^ t)
+  rw [tvBetweenStarts_eq_dobrushinCoeff_pow κ s, tvBetweenStarts_eq_dobrushinCoeff_pow κ t,
+    tvBetweenStarts_eq_dobrushinCoeff_pow, Nat.add_comm, Kernel.pow_add]
+  exact (κ ^ s).dobrushinCoeff_comp_le (κ ^ t)
 
 /-- For an invariant probability measure, the worst-case distance after `s + t` steps is at
 most the distance to stationarity at time `s` times the distance between starts at time `t`. -/

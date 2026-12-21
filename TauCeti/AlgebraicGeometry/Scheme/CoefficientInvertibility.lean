@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Invertible coefficient orders on schemes
@@ -84,12 +86,17 @@ theorem isInvertibleOn_iff_forall_isUnit_affineOpens :
 /-- Residue fields detect invertibility, including in residue characteristic zero. -/
 theorem isInvertibleOn_iff_forall_residueField_ne_zero :
     IsInvertibleOn n X ↔ ∀ x : X, (n : X.residueField x) ≠ 0 := by
-  rw [isInvertibleOn_iff_forall_isUnit_stalk]
-  apply forall_congr'
-  intro x
-  simpa only [map_natCast] using
-    ((X.evaluation_ne_zero_iff_mem_basicOpen x trivial (n : Γ(X, ⊤))).trans
-      (X.mem_basicOpen (n : Γ(X, ⊤)) x trivial)).symm
+  rw [isInvertibleOn_iff_isUnit, X.isUnit_iff_forall_evaluation_ne_zero]
+  simp only [map_natCast]
+  exact ⟨fun h x ↦ h ⟨x, trivial⟩, fun h x ↦ h x⟩
+
+/-- An integer is a unit in the global sections exactly when it is nonzero in every residue
+field. -/
+theorem isUnit_intCast_top_iff_forall_residueField_ne_zero (m : ℤ) :
+    IsUnit (m : Γ(X, ⊤)) ↔ ∀ x : X, (m : X.residueField x) ≠ 0 := by
+  rw [X.isUnit_iff_forall_evaluation_ne_zero]
+  simp only [map_intCast]
+  exact ⟨fun h x ↦ h ⟨x, trivial⟩, fun h x ↦ h x⟩
 
 /-- The residue characteristic must not divide the order. For characteristic zero this
 condition says precisely that the order is nonzero. -/
@@ -101,9 +108,7 @@ theorem isInvertibleOn_iff_forall_ringChar_not_dvd :
 @[simp]
 theorem isInvertibleOn_Spec_iff (R : CommRingCat.{u}) :
     IsInvertibleOn n (Spec R) ↔ IsUnit (n : R) := by
-  rw [isInvertibleOn_iff_isUnit]
-  exact ⟨fun h ↦ by simpa using h.map (ΓSpecIso R).hom.hom,
-    fun h ↦ by simpa using h.map (ΓSpecIso R).inv.hom⟩
+  exact (isInvertibleOn_iff_isUnit n (Spec R)).trans (CommRingCat.isUnit_natCast_ΓSpec_iff R n)
 
 variable {n X}
 

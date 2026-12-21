@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Lie.Subgroup.Quotient
 public import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
 public import TauCeti.Topology.Covering.BalancedProduct.RightTranslation
 
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Lie.Subgroup.Conjugate
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -69,6 +70,8 @@ compared with reduction at zero of the shifted moment map on the product with th
   `(G ×_K Z) ⧸ G ≃ₘ Z ⧸ K`, `G • [g, z] ↦ [z]`.
 * `TauCeti.BalancedProduct.liftProjDiffeomorphRightTranslation`: the diffeomorphism from `G ×_K Z`
   onto a submanifold of `M × G ⧸ K` with the image of `[g, z] ↦ (g • ι z, g K)`.
+* `TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`: the diffeomorphism
+  `G ×_K Z ≃ₘ G ×_K Z'`, `[g, z] ↦ [g, φ z]`, of a `K`-equivariant diffeomorphism `φ : Z ≃ₘ Z'`.
 
 ## Main results
 
@@ -107,6 +110,13 @@ compared with reduction at zero of the shifted moment map on the product with th
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
 * `TauCeti.BalancedProduct.contMDiff_mk_rightTranslation`: the inclusion `z ↦ [g, z]` of a fibre
   is smooth.
+* `TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj`: a `K`-invariant smooth
+  map on `Z` extends to the smooth map `[g, z] ↦ h z` on `G ×_K Z`.
+* `TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`,
+  `TauCeti.BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant`: the derivative of a
+  `G`-invariant map at `[1, z]` only sees the fibre direction.
+* `TauCeti.BalancedProduct.contMDiff_mapRight_rightTranslation`: a smooth `K`-equivariant map
+  `φ : Z → Z'` induces the smooth map `[g, z] ↦ [g, φ z]` of balanced products.
 * `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem`: when `K` is all of `G`,
   `[g, z] ↦ g • e z` is a diffeomorphism `G ×_K Z ≃ M` for a `K`-equivariant diffeomorphism
   `e : Z ≃ M` onto a `G`-manifold, with inverse `m ↦ [1, e⁻¹ m]`.
@@ -117,6 +127,8 @@ compared with reduction at zero of the shifted moment map on the product with th
 * `TauCeti.BalancedProduct.isManifold_orbitRelQuotient_rightTranslation`,
   `TauCeti.BalancedProduct.isSubmersion_quotientMk_orbitRelQuotient_rightTranslation`: the orbit
   space of `G` is a smooth manifold and the orbit projection is a smooth submersion.
+* `TauCeti.BalancedProduct.mem_fixedPoints_of_stabilizer_mk_eq_map_conj`: for compact `K`, a class
+  `[g, z]` whose stabilizer is conjugate to `K` has `z` fixed by `K`.
 
 ## References
 
@@ -539,6 +551,198 @@ theorem contMDiff_mk_rightTranslation (g : G) :
   exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
     (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
 
+/-- **`K`-invariant maps on `Z` extend smoothly to `G ×_K Z`.** For `m ≤ ∞`, the extension
+`[g, z] ↦ h z` of a `K`-invariant `C^m` map `h` on `Z`, which is the projection onto `Z ⧸ K`
+followed by the descent of `h`, is `C^m`. -/
+theorem contMDiff_orbitRelQuotientLift_comp_orbitProj {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {m : ℕ∞ω} (hm : m ≤ ∞) {h : Z → N}
+    (hh : ContMDiff IZ IN m h) (hK : ∀ (k : K) (z : Z), h (k • z) = h z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  -- On representatives `(g, z)`, the map is `h z`.
+  have hcomp :
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) ∘
+        Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) = h ∘ Prod.snd := by
+    funext x
+    rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
+      orbitProj_mk, MulAction.orbitRelQuotientLift_mk, Function.comp_apply]
+  rw [contMDiff_iff_rightTranslation hm, hcomp]
+  exact hh.comp contMDiff_snd
+
+/-- **The derivative of a `G`-invariant map on `G ×_K Z` only sees the fibre.** For a
+`G`-invariant map `H` on `G ×_K Z`, the derivative of `H` at `[1, z]` on the image of a tangent
+vector `(ξ, c)` of `G × Z` at `(1, z)` is the derivative of `z ↦ H [1, z]` on `c`. -/
+theorem mfderiv_mfderiv_quotientMk_of_smul_invariant {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {H : BalancedProduct K K.RightTranslation Z → N}
+    (hH : ∀ (g : G) y, H (g • y) = H y) (z : Z)
+    (ξ : TangentSpace I (K.toRightTranslation 1)) (c : TangentSpace IZ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN H (mk K (K.toRightTranslation 1) z)
+        (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+          (K.toRightTranslation 1, z) (ξ, c)) =
+      mfderiv IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z c := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  have hq := isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+    (F := F)
+  -- `H [g, z] = H [1, z]` on representatives, so `H ∘ π` factors through `pr_Z`.
+  have hfac := comp_quotientMk_of_smul_invariant hH
+  by_cases hd : MDifferentiableAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN H
+    (mk K (K.toRightTranslation 1) z)
+  · have hj : MDifferentiableAt IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z :=
+      hd.comp z ((contMDiff_mk_rightTranslation (I := I) (IZ := IZ) (F := F) 1).mdifferentiableAt
+        (by simp))
+    refine (mfderiv_comp_apply (g := H)
+      (f := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+      (K.toRightTranslation 1, z) hd ((hq.contMDiff _).mdifferentiableAt (by simp))
+      ((ξ, c) : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z))).symm.trans ?_
+    rw [hfac, mfderiv_comp_apply _ hj mdifferentiableAt_snd
+      ((ξ, c) : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z)), mfderiv_snd]
+    -- `ContinuousLinearMap.snd` on the product of the tangent spaces of the factors is `Prod.snd`;
+    -- `ContinuousLinearMap.coe_snd'` does not match the tangent-space module instances.
+    rfl
+  -- Otherwise neither side is differentiable: near `[1, z]`, `H` is `z ↦ H [1, z]` composed with
+  -- `pr_Z ∘ s` for a smooth local section `s` of the projection through `(1, z)`.
+  have hj : ¬MDifferentiableAt IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z := by
+    intro hj
+    obtain ⟨U, hU, hxU, s, hsx, hs, hqs⟩ :=
+      hq.exists_contMDiffOn_section (K.toRightTranslation 1, z)
+    have hsd := (hs.contMDiffAt (hU.mem_nhds hxU)).mdifferentiableAt (by simp)
+    have hcomp := hj.comp_of_eq _ (mdifferentiableAt_snd.comp _ hsd)
+      (by rw [Function.comp_apply, hsx])
+    refine hd (hcomp.congr_of_eventuallyEq ?_)
+    filter_upwards [hU.mem_nhds hxU] with y hy
+    calc H y = H (Quotient.mk _ (s y)) := by rw [hqs y hy]
+      _ = _ := congrFun hfac (s y)
+  rw [mfderiv_zero_of_not_mdifferentiableAt hd, mfderiv_zero_of_not_mdifferentiableAt hj,
+    zero_apply, zero_apply]
+
+/-- **The derivative of a `G`-invariant function on `G ×_K Z` only sees the fibre**, for functions
+into a normed space: the `mvfderiv` form of
+`TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`. -/
+theorem mvfderiv_mfderiv_quotientMk_of_smul_invariant {EN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] {H : BalancedProduct K K.RightTranslation Z → EN}
+    (hH : ∀ (g : G) y, H (g • y) = H y) (z : Z)
+    (ξ : TangentSpace I (K.toRightTranslation 1)) (c : TangentSpace IZ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    mvfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) H (mk K (K.toRightTranslation 1) z)
+        (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+          (K.toRightTranslation 1, z) (ξ, c)) =
+      mvfderiv IZ (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z c := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  rw [mvfderiv, mvfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    mfderiv_mfderiv_quotientMk_of_smul_invariant hH z ξ c]
+
+/-! ### Maps of fibres -/
+
+section MapRight
+
+variable {EZ' HZ' : Type*} [NormedAddCommGroup EZ'] [NormedSpace ℝ EZ'] [FiniteDimensional ℝ EZ']
+  [TopologicalSpace HZ'] {IZ' : ModelWithCorners ℝ EZ' HZ'} [IZ'.Boundaryless] {Z' : Type*}
+  [TopologicalSpace Z'] [ChartedSpace HZ' Z'] [IsManifold IZ' ∞ Z'] [T2Space Z'] [MulAction K Z']
+  [ContMDiffSMul 𝓘(ℝ, F) IZ' ∞ K Z']
+
+/-- **A smooth equivariant map of fibres induces a smooth map of balanced products**: for a
+smooth `K`-equivariant map `φ : Z → Z'`, the map `[g, z] ↦ [g, φ z]` from `G ×_K Z` to `G ×_K Z'`
+is smooth. -/
+theorem contMDiff_mapRight_rightTranslation {φ : Z → Z'}
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (hφ : ContMDiff IZ IZ' ∞ φ) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ')) ∞
+      (mapRight (E := K.RightTranslation) φ hφK) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  let _ := rightTranslationChartedSpace K Z' I IZ' F
+  -- On representatives the map is `id × φ` followed by the projection onto `G ×_K Z'`.
+  refine (contMDiff_iff_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
+    le_rfl).2 ?_
+  have hcomp : mapRight φ hφK ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z')) ∘ Prod.map id φ :=
+    funext fun x ↦ mapRight_mk φ hφK x.1 x.2
+  rw [hcomp]
+  exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z') (I := I) (IZ := IZ')
+    (F := F)).contMDiff.comp (contMDiff_id.prodMap hφ)
+
+variable (I F) in
+/-- **A `K`-equivariant diffeomorphism of fibres induces a diffeomorphism of balanced products**:
+`[g, z] ↦ [g, φ z]` from `G ×_K Z` to `G ×_K Z'`, with inverse `[g, z'] ↦ [g, φ⁻¹ z']`. It is the
+smooth counterpart of the homeomorphism `TauCeti.BalancedProduct.congrRight`. -/
+def congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    BalancedProduct K K.RightTranslation Z ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)),
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ'))⟯ BalancedProduct K K.RightTranslation Z' :=
+  letI := rightTranslationChartedSpace K Z I IZ F
+  letI := rightTranslationChartedSpace K Z' I IZ' F
+  { toEquiv := (congrRight (E := K.RightTranslation) φ.toHomeomorph hφK).toEquiv
+    contMDiff_toFun := (contMDiff_mapRight_rightTranslation hφK φ.contMDiff).congr fun y ↦
+      congrFun (coe_congrRight φ.toHomeomorph hφK) y
+    contMDiff_invFun := (contMDiff_mapRight_rightTranslation _ φ.symm.contMDiff).congr fun y ↦
+      (congrFun (congrArg DFunLike.coe (congrRight_symm φ.toHomeomorph hφK)) y).trans
+        (congrFun (coe_congrRight _ _) y) }
+
+/-- The diffeomorphism induced by an equivariant diffeomorphism of fibres is the induced map
+`TauCeti.BalancedProduct.mapRight`. -/
+theorem coe_congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    ⇑(congrRightDiffeomorphRightTranslation I F φ hφK) =
+      mapRight (E := K.RightTranslation) φ hφK :=
+  coe_congrRight _ _
+
+/-- The induced diffeomorphism sends `[g, z]` to `[g, φ z]`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_mk (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (e : K.RightTranslation) (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    congrRightDiffeomorphRightTranslation I F φ hφK (mk K e z) = mk K e (φ z) :=
+  congrRight_mk _ _ e z
+
+/-- The induced diffeomorphism, as a homeomorphism, is
+`TauCeti.BalancedProduct.congrRight`. -/
+@[simp]
+theorem toHomeomorph_congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F φ hφK).toHomeomorph =
+      congrRight (E := K.RightTranslation) φ.toHomeomorph hφK :=
+  (rfl)
+
+/-- The inverse of the diffeomorphism induced by `φ` is the diffeomorphism induced by `φ⁻¹`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_symm (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F φ hφK).symm =
+      congrRightDiffeomorphRightTranslation I F φ.symm fun k z' ↦
+        EquivLike.injective φ (by rw [hφK, φ.apply_symm_apply, φ.apply_symm_apply]) :=
+  letI := rightTranslationChartedSpace K Z I IZ F
+  letI := rightTranslationChartedSpace K Z' I IZ' F
+  Diffeomorph.ext fun y ↦ congrFun (congrArg DFunLike.coe (congrRight_symm φ.toHomeomorph hφK)) y
+
+/-- The inverse of the induced diffeomorphism sends `[g, z']` to `[g, φ⁻¹ z']`. (Not a simp
+lemma: `congrRightDiffeomorphRightTranslation_symm` and `congrRightDiffeomorphRightTranslation_mk`
+already simplify its left side.) -/
+theorem congrRightDiffeomorphRightTranslation_symm_mk (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (e : K.RightTranslation) (z' : Z') :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F φ hφK).symm (mk K e z') = mk K e (φ.symm z') :=
+  congrRight_symm_mk _ _ e z'
+
+end MapRight
+
 section Top
 
 variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
@@ -884,5 +1088,49 @@ theorem orbitRelQuotientDiffeomorphRightTranslation_comp_quotientMk :
 end OrbitSpace
 
 end Manifold
+
+/-! ### Points of `G ×_K Z` of the orbit type of `K` -/
+
+section OrbitType
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace G] [ChartedSpace H G]
+  [LieGroup I ∞ G]
+
+open _root_.MulAction in
+include I in
+/-- **Points of `G ×_K Z` of the orbit type of `K`.** Let `K` be a compact subgroup of a Lie group
+`G`. If the stabilizer of `[g, z]` in `G` is conjugate to `K`, then `z` is fixed by `K`: the
+stabilizer `K_z` is a subgroup of `K` conjugate to `K`, hence equal to `K`. -/
+theorem mem_fixedPoints_of_stabilizer_mk_eq_map_conj (hK : IsCompact (K : Set G)) {g h : G}
+    {z : Z} (hz : stabilizer G (mk K (K.toRightTranslation g) z) =
+      K.map (MulAut.conj h).toMonoidHom) :
+    z ∈ fixedPoints K Z := by
+  -- The stabilizer of `[1, z] = g⁻¹ • [g, z]` is `K_z`, and it is conjugate to `K`.
+  have h1 : stabilizer G (mk K (K.toRightTranslation 1) z) =
+      K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom := by
+    rw [← inv_mul_cancel g, ← smul_mk_toRightTranslation, stabilizer_smul_eq_stabilizer_map_conj,
+      hz, Subgroup.map_map]
+    congr 1
+    ext k
+    simp [mul_assoc]
+  have hKz : (stabilizer K z).map K.subtype = K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom := by
+    rw [← h1, stabilizer_mk_toRightTranslation]
+    ext k
+    simp
+  have hle : K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom ≤ K := by
+    rw [← hKz]
+    exact Subgroup.map_subtype_le _
+  rw [Lie.map_conj_eq_of_map_conj_le (I := I) hK _ hle] at hKz
+  refine mem_fixedPoints.2 fun k ↦ ?_
+  obtain ⟨k', hk', hkk'⟩ : (k : G) ∈ (stabilizer K z).map K.subtype := by
+    rw [hKz]
+    exact k.property
+  rw [← Subtype.ext hkk']
+  exact mem_stabilizer_iff.1 hk'
+
+end OrbitType
 
 end TauCeti.BalancedProduct

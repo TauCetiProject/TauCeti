@@ -11,6 +11,7 @@ public import Mathlib.Topology.Homotopy.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
+import TauCeti.Topology.Category.TopCat.ULift
 import Mathlib.Topology.LocallyFinite
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
@@ -42,6 +43,8 @@ for this reason.
 
 ## Main declarations
 
+* `CategoryTheory.IsPushout.continuousMapDesc`: a continuous map into an arbitrary universe
+  obtained by gluing two continuous maps which agree on the attaching space.
 * `CategoryTheory.IsPushout.continuousMap_ext`: continuous maps out of a pushout agree when they
   agree on both legs.
 * `CategoryTheory.IsPushout.cylinderDesc`: the map out of the cylinder `I × P` glued from
@@ -97,12 +100,49 @@ variable {B Y Z P : TopCat.{u}} {i : B ⟶ Y} {a : B ⟶ Z} {j : Y ⟶ P} {k : Z
 theorem w_apply (h : IsPushout i a j k) (b : B) : j (i b) = k (a b) := by
   simpa using ConcreteCategory.congr_hom h.w b
 
+section ContinuousMap
+
+universe v
+
+variable {T : Type v} [TopologicalSpace T]
+
+variable (h : IsPushout i a j k) (f : C(Y, T)) (g : C(Z, T))
+  (hfg : ∀ b, f (i b) = g (a b))
+
+/-- Continuous maps on the two legs that agree on the attaching space descend to a continuous
+map on the pushout. The target space may live in a different universe. -/
+def continuousMapDesc : C(P, T) :=
+  (Homeomorph.ulift : ULift.{u} T ≃ₜ T).toContinuousMap.comp
+    (((h.map TopCat.uliftFunctor.{v, u}).desc f.uliftContinuousMap g.uliftContinuousMap
+      (f.uliftContinuousMap_comp_eq g hfg)).hom.comp P.uliftFunctorObjHomeo.toContinuousMap)
+
+/-- The descended map agrees with the prescribed map on the left leg. -/
+@[simp]
+theorem continuousMapDesc_inl (y : Y) : h.continuousMapDesc f g hfg (j y) = f y := by
+  have he := ConcreteCategory.congr_hom
+    ((h.map TopCat.uliftFunctor.{v, u}).inl_desc f.uliftContinuousMap g.uliftContinuousMap
+      (f.uliftContinuousMap_comp_eq g hfg)) (Y.uliftFunctorObjHomeo y)
+  rw [TopCat.comp_app, TopCat.uliftFunctorObjHomeo_naturality_apply, uliftContinuousMap_apply] at he
+  exact congrArg ULift.down he
+
+/-- The descended map agrees with the prescribed map on the right leg. -/
+@[simp]
+theorem continuousMapDesc_inr (z : Z) : h.continuousMapDesc f g hfg (k z) = g z := by
+  have he := ConcreteCategory.congr_hom
+    ((h.map TopCat.uliftFunctor.{v, u}).inr_desc f.uliftContinuousMap g.uliftContinuousMap
+      (f.uliftContinuousMap_comp_eq g hfg)) (Z.uliftFunctorObjHomeo z)
+  rw [TopCat.comp_app, TopCat.uliftFunctorObjHomeo_naturality_apply, uliftContinuousMap_apply] at he
+  exact congrArg ULift.down he
+
 /-- Two continuous maps out of a pushout in `TopCat` agree as soon as they agree on both legs. -/
-theorem continuousMap_ext (h : IsPushout i a j k) {f g : C(P, W)}
+theorem continuousMap_ext (h : IsPushout i a j k) {f g : C(P, T)}
     (hj : ∀ y, f (j y) = g (j y)) (hk : ∀ z, f (k z) = g (k z)) : f = g := by
-  have : TopCat.ofHom (X := P) (Y := TopCat.of W) f = TopCat.ofHom g :=
-    h.hom_ext (by ext y; exact hj y) (by ext z; exact hk z)
-  exact congrArg TopCat.Hom.hom this
+  ext p
+  obtain ⟨y, rfl⟩ | ⟨z, rfl, -⟩ :=
+    Limits.Types.eq_or_eq_of_isPushout' ((forget TopCat).map_isPushout h) p
+  exacts [hj y, hk z]
+
+end ContinuousMap
 
 /-- The map `P → C(I, W)` glued from the curried maps `F` and `G`. -/
 private def cylinderCurry (h : IsPushout i a j k) (F : C(I × Y, W)) (G : C(I × Z, W))

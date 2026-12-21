@@ -166,8 +166,8 @@ theorem isSemisimplePoint_of_isLinearlyReductive_of_charP (p : ℕ) [Fact p.Prim
   have hu : IsUnipotentPoint (Point.unipotentPart k H k g) :=
     (isUnipotentPoint_def _).mpr fun M ↦ Point.isUnipotent_pointsAction_unipotentPart k H k g M
   rw [← Point.semisimplePart_mul_unipotentPart k H k g,
-    hu.eq_one_of_isLinearlyReductive p hH, mul_one, isSemisimplePoint_def]
-  exact fun M ↦ Point.isSemisimple_pointsAction_semisimplePart k H k g M
+    hu.eq_one_of_isLinearlyReductive p hH, mul_one]
+  exact isSemisimplePoint_semisimplePart g
 
 end CharP
 

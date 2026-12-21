@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Topology.Homeomorph.Quotient
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Topology.Covering.Quotient
 import Mathlib.Tactic.Group
@@ -112,6 +114,17 @@ in the first. Not `@[simp]`: together with `mk_smul_left` it would loop. -/
 theorem mk_smul_right (g : G) (e : E) (a : A) : mk G e (g • a) = mk G (g⁻¹ • e) a := by
   rw [mk_smul_left, inv_inv]
 
+/-- An element fixing `e` can be dropped from the second coordinate of the class of `(e, a)`. -/
+theorem mk_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (a : A) :
+    mk G e (g • a) = mk G e a := by
+  rw [mk_smul_right, inv_smul_eq_iff.2 h.symm]
+
+/-- Every integer power of an element fixing `e` can be dropped from the second coordinate of the
+class of `(e, a)`. -/
+theorem mk_zpow_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (j : ℤ) (a : A) :
+    mk G e (g ^ j • a) = mk G e a :=
+  mk_smul_right_of_smul_eq (smul_eq_self_of_mem_zpowers (Subgroup.zpow_mem_zpowers g j) h) a
+
 /-- A property of the balanced product holds everywhere once it holds for the class of every
 pair. -/
 @[elab_as_elim]
@@ -203,6 +216,17 @@ theorem mapRight_mk (f : A → B) (hf : ∀ (g : G) a, f (g • a) = g • f a) 
     mapRight f hf (mk G e a) = mk G e (f a) :=
   (rfl)
 
+/-- An injective equivariant map of labels induces an injective map of balanced products. -/
+theorem mapRight_injective {f : A → B} (hf : ∀ (g : G) a, f (g • a) = g • f a)
+    (hinj : Function.Injective f) : Function.Injective (mapRight (G := G) (E := E) f hf) := by
+  intro y y' h
+  induction y using Quotient.inductionOn with
+  | h x =>
+    induction y' using Quotient.inductionOn with
+    | h x' =>
+      obtain ⟨g, hg₁, hg₂⟩ := mk_eq_mk_iff.1 h
+      exact mk_eq_mk_iff.2 ⟨g, hg₁, hinj (by rw [hf, hg₂])⟩
+
 @[simp]
 theorem mapRight_id : mapRight (G := G) (E := E) (id : A → A) (fun _ _ => rfl) = id :=
   funext fun z => Quotient.inductionOn z fun _ => rfl
@@ -286,6 +310,60 @@ theorem isOpenMap_mapRight [TopologicalSpace E] [TopologicalSpace A] [Topologica
     (@Quotient.mk'_surjective _ (MulAction.orbitRel G (E × A)))
   exact isOpenMap_quotient_mk'_mul.comp (IsOpenMap.id.prodMap hfo)
 
+/-- An equivariant homeomorphism of labels induces a homeomorphism of balanced products, keeping
+the first coordinate fixed: `⟦e, a⟧ ↦ ⟦e, f a⟧`. -/
+def congrRight [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B] (f : A ≃ₜ B)
+    (hf : ∀ (g : G) a, f (g • a) = g • f a) :
+    BalancedProduct G E A ≃ₜ BalancedProduct G E B :=
+  Homeomorph.Quotient.congr ((Homeomorph.refl E).prodCongr f) fun x y ↦
+    ⟨fun ⟨g, hg⟩ ↦ ⟨g, by rw [← hg]; exact Prod.ext rfl (hf g _).symm⟩,
+      fun ⟨g, hg⟩ ↦ ⟨g, Prod.ext (congrArg Prod.fst hg :)
+        (f.injective ((hf g y.2).trans (congrArg Prod.snd hg :)))⟩⟩
+
+/-- The homeomorphism induced by an equivariant homeomorphism of labels is the induced map. -/
+theorem coe_congrRight [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B] (f : A ≃ₜ B)
+    (hf : ∀ (g : G) a, f (g • a) = g • f a) :
+    ⇑(congrRight (E := E) f hf) = mapRight f hf :=
+  (rfl)
+
+/-- The induced homeomorphism sends `⟦e, a⟧` to `⟦e, f a⟧`. -/
+@[simp]
+theorem congrRight_mk [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B] (f : A ≃ₜ B)
+    (hf : ∀ (g : G) a, f (g • a) = g • f a) (e : E) (a : A) :
+    congrRight f hf (mk G e a) = mk G e (f a) :=
+  (rfl)
+
+/-- The inverse of the induced homeomorphism sends `⟦e, b⟧` to `⟦e, f⁻¹ b⟧`. (Not a simp lemma:
+`congrRight_symm` and `congrRight_mk` already simplify its left side.) -/
+theorem congrRight_symm_mk [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B]
+    (f : A ≃ₜ B) (hf : ∀ (g : G) a, f (g • a) = g • f a) (e : E) (b : B) :
+    (congrRight f hf).symm (mk G e b) = mk G e (f.symm b) :=
+  (rfl)
+
+/-- The inverse of the homeomorphism induced by `f` is the homeomorphism induced by `f⁻¹`. -/
+@[simp]
+theorem congrRight_symm [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B]
+    (f : A ≃ₜ B) (hf : ∀ (g : G) a, f (g • a) = g • f a) :
+    (congrRight (E := E) f hf).symm =
+      congrRight f.symm fun g b ↦ f.injective (by rw [hf, f.apply_symm_apply,
+        f.apply_symm_apply]) :=
+  (rfl)
+
+/-- The identity homeomorphism of labels induces the identity. -/
+@[simp]
+theorem congrRight_refl [TopologicalSpace E] [TopologicalSpace A] :
+    congrRight (G := G) (E := E) (Homeomorph.refl A) (fun _ _ ↦ rfl) = Homeomorph.refl _ :=
+  Homeomorph.ext fun z ↦ Quotient.inductionOn z fun _ ↦ rfl
+
+/-- The homeomorphism induced by a composite is the composite of the induced homeomorphisms. -/
+@[simp]
+theorem congrRight_trans [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B]
+    [TopologicalSpace C] (f : A ≃ₜ B) (hf : ∀ (g : G) a, f (g • a) = g • f a) (k : B ≃ₜ C)
+    (hk : ∀ (g : G) b, k (g • b) = g • k b) :
+    (congrRight (E := E) f hf).trans (congrRight k hk) =
+      congrRight (f.trans k) fun g a ↦ by simp only [Homeomorph.trans_apply, hf, hk] :=
+  Homeomorph.ext fun z ↦ Quotient.inductionOn z fun _ ↦ rfl
+
 end Map
 
 variable (hq : ∀ (g : G) (e : E), q (g • e) = q e)
@@ -323,6 +401,16 @@ theorem orbitProj_surjective [Nonempty E] :
   intro x
   induction x using Quotient.inductionOn with
   | h a => exact ⟨mk G (Classical.arbitrary E) a, rfl⟩
+
+/-- The class map `(e, a) ↦ ⟦e, a⟧` onto the balanced product is continuous. -/
+theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
+    Continuous fun p : E × A ↦ mk G p.1 p.2 :=
+  continuous_quotient_mk'
+
+/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels is continuous. -/
+theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :
+    Continuous (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) :=
+  continuous_snd.quotient_map' _
 
 section Covering
 

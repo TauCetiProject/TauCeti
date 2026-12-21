@@ -35,6 +35,9 @@ variable {P : Parameters} {C : NNReal} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
+-- Instance search does not find this action in time for the cyclotomic host field.
+attribute [local instance] integralAdelicUnitaryGroup.mulActionQuotient
+
 -- Use the number-field instance to find integrality before searching through field towers.
 attribute [local instance 1100] Algebra.IsIntegral.of_finite in
 /-- For a residue subgroup trivial at one chosen auxiliary place, the dimension of the forms

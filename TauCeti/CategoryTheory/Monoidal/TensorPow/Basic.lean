@@ -29,6 +29,7 @@ identity.
 ## Main declarations
 
 * `TauCeti.tensorPow`: the tensor powers of an object;
+* `TauCeti.tensorPowUnitTensorIso`: removing a tensor power of the unit on the left;
 * `TauCeti.tensorPowUnitIso`: tensor powers of the monoidal unit are isomorphic to the unit;
 * `TauCeti.tensorPowAddIso` and `TauCeti.tensorPowAddIso_assoc`: the block decomposition
   isomorphisms and their associativity;
@@ -90,6 +91,22 @@ theorem tensorPowUnitIso_succ_hom (n : ℕ) :
 theorem tensorPowUnitIso_succ_inv (n : ℕ) :
     (tensorPowUnitIso (C := C) (n + 1)).inv =
       (tensorPowUnitIso n).inv ≫ (λ_ (tensorPow (𝟙_ C) n)).inv :=
+  (rfl)
+
+/-- Tensoring on the left by a power of the unit leaves an object unchanged up to isomorphism. -/
+def tensorPowUnitTensorIso (n : ℕ) (X : C) : tensorPow (𝟙_ C) n ⊗ X ≅ X :=
+  whiskerRightIso (tensorPowUnitIso n) X ≪≫ λ_ X
+
+/-- Collapse the unit factors and then apply the left unitor. -/
+@[simp]
+theorem tensorPowUnitTensorIso_hom (n : ℕ) (X : C) :
+    (tensorPowUnitTensorIso n X).hom = (tensorPowUnitIso n).hom ▷ X ≫ (λ_ X).hom :=
+  (rfl)
+
+/-- Insert the unit factors after applying the inverse left unitor. -/
+@[simp]
+theorem tensorPowUnitTensorIso_inv (n : ℕ) (X : C) :
+    (tensorPowUnitTensorIso n X).inv = (λ_ X).inv ≫ (tensorPowUnitIso n).inv ▷ X :=
   (rfl)
 
 /-- The block decomposition `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X (n + m)` of a tensor

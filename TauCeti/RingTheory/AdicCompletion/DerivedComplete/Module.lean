@@ -65,8 +65,9 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
 * `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
   derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
-  `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels and extensions of derived complete
-  modules are derived complete.
+  `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
+  images and extensions of derived complete modules are derived complete;
+  `TauCeti.IsDerivedComplete.span_singleton`: so are cyclic submodules when `R` is.
 * `TauCeti.IsDerivedComplete.pi`: products of derived complete modules are derived complete.
 * `TauCeti.telescope_injective_of_isHausdorff`: injectivity of `telescope M f` on an
   `(f)`-adically Hausdorff module.
@@ -363,6 +364,20 @@ theorem quotient_range (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N)
     (compLeft_comp_telescope f g) (compLeft_comp_telescope f _) hex hex
     (hM.bijective hf).2 (hN.bijective hf)
     (Submodule.mkQ_surjective _).comp_left (Submodule.mkQ_surjective _).comp_left
+
+/-- Images of maps between derived complete modules are derived complete. -/
+protected theorem range (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) (g : M →ₗ[R] N) :
+    IsDerivedComplete I (LinearMap.range g) := by
+  -- The range of `g` is the cokernel `M ⧸ ker g` of the inclusion of the derived complete kernel.
+  have h := (hM.ker hN g).quotient_range hM (LinearMap.ker g).subtype
+  rw [Submodule.range_subtype] at h
+  exact h.of_linearEquiv g.quotKerEquivRange
+
+/-- If `R` and `M` are derived complete, then so is the submodule of `M` spanned by any `x : M`. -/
+theorem span_singleton (hR : IsDerivedComplete I R) (hM : IsDerivedComplete I M) (x : M) :
+    IsDerivedComplete I (Submodule.span R {x}) :=
+  (hR.range hM (LinearMap.toSpanSingleton R M x)).of_linearEquiv
+    (LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton x))
 
 /-- Extensions of derived complete modules are derived complete: in a short exact sequence
 `0 → M₁ → M → M₂ → 0`, if `M₁` and `M₂` are derived complete then so is `M`. -/

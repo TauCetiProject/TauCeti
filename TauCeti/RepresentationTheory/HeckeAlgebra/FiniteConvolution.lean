@@ -73,6 +73,29 @@ theorem IsHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv [Comm
   funext (K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
     (fun _ _ h ↦ hf.mul_right _ h) (fun _ _ h ↦ hg.mul_left _ h))
 
+/-- Counting convolution commutes on the Hecke functions exactly when the Hecke algebra
+is commutative, provided multiplication by the subgroup order is injective. -/
+theorem countingConvolution_comm_iff_isMulCommutative [CommSemiring A] (K : Subgroup G)
+    (hK : IsLeftRegular (Nat.card K : A)) :
+    (∀ f g : G → A, K.IsHeckeFunction f → K.IsHeckeFunction g →
+      countingConvolution f g = countingConvolution g f) ↔
+      IsMulCommutative (K.HeckeFunctionAlgebra A) := by
+  rw [isMulCommutative_iff]
+  constructor
+  · intro h f g
+    have heq := h f g f.isHeckeFunction g.isHeckeFunction
+    rw [f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction,
+      g.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv f.isHeckeFunction] at heq
+    apply DFunLike.coe_injective
+    rw [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mul]
+    exact funext fun x ↦ hK (congrFun heq x)
+  · intro h f g hf hg
+    rw [hf.countingConvolution_eq_natCast_card_smul_heckeConv hg,
+      hg.countingConvolution_eq_natCast_card_smul_heckeConv hf]
+    have heq := congrArg DFunLike.coe (h ⟨f, hf⟩ ⟨g, hg⟩)
+    simp only [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mk] at heq
+    rw [heq]
+
 /-- Counting convolution preserves bi-invariance, even if the subgroup order vanishes
 in the coefficient semiring. -/
 theorem IsHeckeFunction.countingConvolution [CommSemiring A] {f g : G → A}

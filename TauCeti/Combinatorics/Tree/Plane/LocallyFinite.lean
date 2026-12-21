@@ -44,6 +44,11 @@ on their degrees at the addresses of length less than `h`.
   reached vertices suffices. Trees with the same truncations at every height are equal
   (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`), and
   `TauCeti.LocallyFiniteTree.truncate_eq_iff` describes the trees with a given truncation.
+  Pruning a degree function `d` gives truncation `t` at height `h` exactly when `t` has height
+  at most `h` and `d` has the degrees of `t` at the vertices of `t` of depth less than `h`
+  (`TauCeti.LocallyFiniteTree.truncate_prune_eq_iff`), and the truncation at height
+  `t.height + 1` is `t` only for `t` itself
+  (`TauCeti.LocallyFiniteTree.truncate_height_add_one_eq_iff`).
 * `TauCeti.LocallyFiniteTree.truncate_toLocallyFinite`: truncating a finite plane tree at a
   height at least its own gives it back.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff`: `toPlaneTree?` inverts
@@ -306,6 +311,34 @@ theorem truncate_eq_iff {h : ℕ} {T : LocallyFiniteTree} {t : PlaneTree Unit} :
     rw [← truncate_toLocallyFinite ht, truncate_eq_truncate_iff]
     simpa using hu
 
+/-- Pruning `d` gives a tree with truncation `t` at height `h` exactly when `t` has height at most
+`h` and `d` gives the degrees of `t` at the vertices of `t` of depth less than `h`. The values of
+`d` at all other addresses are irrelevant, so the event is a cylinder over finitely many
+coordinates of `d`. -/
+theorem truncate_prune_eq_iff {d : List ℕ → ℕ} {h : ℕ} {t : PlaneTree Unit} :
+    (prune d).truncate h = t ↔
+      t.height ≤ h ∧ ∀ u ∈ t.vertices, u.length < h → d u = t.degreeAt u := by
+  constructor
+  · rintro rfl
+    refine ⟨height_truncate_le h _, fun u hu hlen ↦ ?_⟩
+    simp [hlen, isVertex_prune.1 (mem_vertices_truncate.1 hu).1]
+  · rintro ⟨ht, hd⟩
+    have hadd : ∀ u ∈ t.vertices, u.length ≤ h → IsAddress d u := by
+      intro u
+      induction u using List.reverseRecOn with
+      | nil => simp
+      | append_singleton v j ih =>
+        intro hu hlen
+        rw [List.length_append, List.length_singleton] at hlen
+        have hv : v ∈ t.vertices := PlaneTree.mem_vertices_of_append_mem hu
+        rw [PlaneTree.append_singleton_mem_vertices_iff] at hu
+        rw [isAddress_append_singleton, hd v hv (by omega)]
+        exact ⟨ih hv (by omega), hu⟩
+    rw [← truncate_toLocallyFinite ht]
+    refine truncate_eq_of_val_eq_on_isVertex fun u hu hlen ↦ ?_
+    rw [PlaneTree.isVertex_toLocallyFinite] at hu
+    simp [hadd u hu hlen.le, hd u hu hlen]
+
 /-- If generation `n` of `T` is empty, the truncation at height `n` is `T` itself, as a finite
 plane tree. -/
 theorem toLocallyFinite_truncate_of_generationSize_eq_zero {T : LocallyFiniteTree} {n : ℕ}
@@ -316,6 +349,23 @@ theorem toLocallyFinite_truncate_of_generationSize_eq_zero {T : LocallyFiniteTre
   · rfl
   · refine (val_eq_zero_of_not_isVertex fun hv ↦ ?_).symm
     exact generationSize_eq_zero_iff.1 (generationSize_eq_zero_of_le (not_lt.1 hu) hn) u hv rfl
+
+/-- A tree has truncation `t` at the height `t.height + 1` exactly when it is `t`: the degrees at
+depth `t.height` are then those of `t`, all zero, so no vertex lies deeper. The height `t.height`
+itself does not suffice, since it leaves the degrees at depth `t.height` free. -/
+@[simp]
+theorem truncate_height_add_one_eq_iff {T : LocallyFiniteTree} {t : PlaneTree Unit} :
+    T.truncate (t.height + 1) = t ↔ T = t.toLocallyFinite := by
+  constructor
+  · intro ht
+    have hgen : T.generationSize (t.height + 1) = 0 := by
+      have h := generationSize_truncate (t.height + 1) T (t.height + 1)
+      simp only [le_refl, ite_true, ht,
+        PlaneTree.generationSize_eq_zero_of_height_lt (Nat.lt_succ_self _)] at h
+      omega
+    rw [← toLocallyFinite_truncate_of_generationSize_eq_zero hgen, ht]
+  · rintro rfl
+    exact truncate_toLocallyFinite (Nat.le_succ _)
 
 end LocallyFiniteTree
 

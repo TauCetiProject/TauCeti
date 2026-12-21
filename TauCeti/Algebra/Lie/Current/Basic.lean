@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
+import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.RingTheory.HahnSeries.Addition
 
@@ -597,6 +598,16 @@ lemma lie_single_neg_one_eq_lie_single_zero (x y : L) :
       ⁅(HahnSeries.single 0 1 ⊗ₜ x : currentAlgebra R L),
         (HahnSeries.single 0 1 ⊗ₜ y : currentAlgebra R L)⁆ := by
   simp [_root_.LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single]
+
+variable {R L} in
+/-- For a central element `z` of `L`, every current `f ⊗ z` is central. -/
+theorem tmul_mem_center (f : R⸨X⸩) {z : L} (hz : z ∈ _root_.LieAlgebra.center R L) :
+    (f ⊗ₜ z : currentAlgebra R L) ∈ _root_.LieAlgebra.center R (currentAlgebra R L) := by
+  -- Being central over `R⸨X⸩` and over `R` both say that every bracket with `f ⊗ z` vanishes.
+  have h := _root_.LieModule.baseChange_maxTrivSubmodule_le R R⸨X⸩ L L
+    (Submodule.tmul_mem_baseChange_of_mem f hz)
+  rw [_root_.LieModule.mem_maxTrivSubmodule] at h ⊢
+  exact h
 
 end Lie
 

@@ -32,7 +32,7 @@ So the normal operator of a reparametrized curve is the normal operator of the c
 along the reparametrization.
 
 * `N_x` intertwines the normal complex structures `J_N [w] = [J w]` of `g` and of `f`
-  (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt_of_comp_right`).
+  (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`).
 * `N_y` is injective, the two source manifolds having the same model space
   (`TauCeti.SmoothEmbedding.normalMap_injective_of_comp`).
 * The chart linearizations correspond
@@ -155,11 +155,8 @@ private theorem cauchyRiemannLinearization_normalChartLift_comp (hn : n ≠ 0) (
   -- `φ`.
   have hcomp : writtenInExtChartAt I₀ I' x g =ᶠ[𝓝 (extChartAt I₀ x x)]
       writtenInExtChartAt I I' (φ x) f ∘ writtenInExtChartAt I₀ I x φ := by
-    have hc := writtenInExtChartAt_comp (I := I₀) (I' := I) (I'' := I') (g := f) (s := univ)
-      hφ.continuousAt.continuousWithinAt
-    simp only [preimage_univ, univ_inter, ModelWithCorners.Boundaryless.range_eq_univ,
-      nhdsWithin_univ] at hc
-    rwa [← h]
+    rw [← h]
+    exact hφ.continuousAt.writtenInExtChartAt_comp (I := I₀) (I' := I) (I'' := I') (g := f)
   have hJ : J.inChart (g x) = J.inChart (f (φ x)) := by rw [← h, Function.comp_apply]
   have hg : cauchyRiemannLinearization (j'.inChart x (extChartAt I₀ x x)) (J.inChart (g x))
         (writtenInExtChartAt I₀ I' x g)
@@ -296,7 +293,8 @@ theorem normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right (hn : n �
   have hνr' := (g.normalComplexStructure hn' J hdim hJg).mdifferentiableAt_section_fiberEquiv G
     hJNg hν'
   rw [fiberEquiv_normalCauchyRiemannOperator_apply, fiberEquiv_normalCauchyRiemannOperator_apply,
-    map_smul, normalMap_normalComplexStructureAt_of_comp_right hn hn' h (hJg x) (hJf (φ x)),
+    map_smul, normalMap_normalComplexStructureAt (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm)
+      (isPseudoholomorphicAt_id J _) (hJg x) (hJf (φ x)),
     normalMap_normalClass_normalChartLinearization_of_comp_right hn hn' h h2 h2' hdim hf hφ hνr
       hνr' hrel w]
 

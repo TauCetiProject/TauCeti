@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma0Dimension
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Genus
 import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
@@ -37,7 +38,9 @@ formula gives `dim S₂(11, 1) = dim S₂(Γ₀(11)) = 1` and `dim S₂(22, 1) =
   dimension `0` (`newDimension_twentyTwo`).
 
 * At level `27`, the genus formula gives dimensions `0`, `0` and `1` at levels `3`, `9` and `27`.
-  The divisor formula then gives one normalized newform of trivial character
+  The second-difference formula at prime powers
+  (`TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two`)
+  then gives `1 - 2 · 0 + 0 = 1` normalized newform of trivial character
   (`card_newform_twentySeven`).
 
 ## References
@@ -59,8 +62,7 @@ namespace TauCeti.Examples.Nebentypus
 @[simp]
 theorem finrank_cuspFormCharSpace_one_eleven :
     finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ)) = 1 := by
-  rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
+  rw [finrank_cuspFormCharSpace_two_one, genus_compactifiedQuotient_Gamma0_eleven]
 
 /-- **There are no old forms of weight two and trivial nebentypus at level `11`**: the only
 proper divisor level is `1`, and `S₂(1) = 0`. -/
@@ -125,8 +127,8 @@ theorem two_mul_eleven_dvd_twentyTwo : 2 * 11 ∣ 22 := by norm_num
 @[simp]
 theorem finrank_cuspFormCharSpace_one_twentyTwo :
     finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 22)ˣ →* ℂˣ)) = 2 := by
-  rw [(cuspFormCharSpaceOneEquiv 22 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_twentyTwo_two]
+  rw [finrank_cuspFormCharSpace_two_one,
+    Examples.Dimension.genus_compactifiedQuotient_Gamma0_twentyTwo]
 
 section TwentyTwo
 
@@ -211,7 +213,6 @@ theorem newDimension_twentyTwo : newDimension 22 = 0 := by
 
 /-! ### Level `27` -/
 
-open scoped ArithmeticFunction.Moebius
 
 private theorem finrank_cuspForm_three_pow_of_signature {e g : ℕ}
     (hg : 12 * g +
@@ -235,14 +236,15 @@ theorem card_newform_twentySeven : Nat.card {f : Newform 27 2 // f.χ = 1} = 1 :
     finrank_cuspForm_three_pow_of_signature (e := 1) (by decide)
   have h₂₇ : finrank ℂ (CuspForm (Gamma0 27) 2) = 1 :=
     finrank_cuspForm_three_pow_of_signature (e := 2) (by decide)
-  have hdiv : Nat.divisors 27 = {1, 3, 9, 27} := by decide
-  have hβ : (μ * μ) 27 = 0 :=
-    ArithmeticFunction.moebius_mul_moebius_apply_prime_pow Nat.prime_three 3
   rw [card_newform_eq_newDimension, newDimension_def]
   apply Nat.cast_injective (R := ℤ)
-  rw [natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
-    hdiv, Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_pair (by simp)]
-  norm_num [h₃, h₉, h₂₇, hβ, (ArithmeticFunction.isMultiplicative_moebius.mul
-    ArithmeticFunction.isMultiplicative_moebius).map_one]
+  have h := natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two
+    Nat.prime_three 1 2
+  refine h.trans ?_
+  -- Match the three genus calculations above. The powers reduce to numerals, and the
+  -- subgroup coercion in those calculations unfolds to the explicit map along `mapGL ℝ`.
+  change (finrank ℂ (CuspForm (Gamma0 27) 2) : ℤ) -
+    2 * finrank ℂ (CuspForm (Gamma0 9) 2) + finrank ℂ (CuspForm (Gamma0 3) 2) = _
+  norm_num [h₃, h₉, h₂₇]
 
 end TauCeti.Examples.Nebentypus

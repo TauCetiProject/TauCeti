@@ -167,13 +167,12 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end, and the lower bound on its scale
-  -- far out.
+  -- The bound on the transfer along the recentred output end.
   obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
-  obtain ⟨a, hρ⟩ := exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight c
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
+    cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
   rw [floerConformalSobolevOperator_def] at hQu
   rw [floerSobolevOperator_def] at hQv
@@ -181,13 +180,15 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   -- end, for the coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
   obtain ⟨δ, hδ, R₀, hbij⟩ := ((positiveEndBandChart inf).translate
     (c, 0)).exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
-    (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight
+    (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := 3) measurable_cylindricalWeight
     ((positiveEndBandChart inf).contDiff_translate_chart
       (contDiff_positiveEndBandChart_chart inf) _)
     (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
     (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
-    (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le (le_of_max_le_left hζ))
-    (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM hN hMG hNG hQu
+    (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ)
+    (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
+      (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+        ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith))) hM hN hMG hNG hQu
     (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
       (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ) hQv) B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR

@@ -210,4 +210,39 @@ theorem HasWeakFDerivOn.bilin_of_memLp (B : F →L[ℝ] G →L[ℝ] H)
       hgq (fun K hK hKΩ => (hDgq K hK hKΩ).continuousLinearMap_comp
         (ContinuousLinearMap.apply ℝ G v))
 
+/-- **The bilinear weak Leibniz rule for locally bounded factors.** If `f` and `g` are essentially
+bounded on every compact subset of `Ω`, and their weak derivatives `Df` and `Dg` lie in `Lʳ` there
+for some `1 < r ≤ ∞`, then `B(f, g)` has weak derivative `B(Df, g) + B(f, Dg)` on `Ω`. -/
+theorem HasWeakFDerivOn.bilin_of_memLp_top (B : F →L[ℝ] G →L[ℝ] H) {r : ℝ≥0∞} (hr : 1 < r)
+    {f : E → F} {Df : E → E →L[ℝ] F} {g : E → G} {Dg : E → E →L[ℝ] G}
+    (hf : HasWeakFDerivOn μ Ω f Df) (hg : HasWeakFDerivOn μ Ω g Dg)
+    (hfK : ∀ K, IsCompact K → K ⊆ Ω → MemLp f ∞ (μ.restrict K))
+    (hDfK : ∀ K, IsCompact K → K ⊆ Ω → MemLp Df r (μ.restrict K))
+    (hgK : ∀ K, IsCompact K → K ⊆ Ω → MemLp g ∞ (μ.restrict K))
+    (hDgK : ∀ K, IsCompact K → K ⊆ Ω → MemLp Dg r (μ.restrict K)) :
+    HasWeakFDerivOn μ Ω (fun x => B (f x) (g x))
+      (fun x => B.precompL E (Df x) (g x) + B.precompR E (f x) (Dg x)) := by
+  -- The derivatives are taken in `Lˢ` for `s = min r 2`, the factors in the conjugate exponent
+  -- `a` of `s`, which is at least `2`, so that also the product of the two factors is integrable.
+  set s := min r 2
+  set a := s.conjExponent
+  have hs1 : 1 < s := lt_min hr ENNReal.one_lt_two
+  have hs : s ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top (min_le_right r 2)
+  let _ : Fact (1 ≤ s) := ⟨hs1.le⟩
+  have ha : a ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one a s).2 hs1.ne'
+  let _ : Fact (1 ≤ a) := ⟨ENNReal.HolderConjugate.one_le a s⟩
+  have has : a⁻¹ + s⁻¹ = 1 := ENNReal.HolderConjugate.inv_add_inv_eq_one a s
+  have ha2 : a⁻¹ ≤ 2⁻¹ := by
+    rw [← ENNReal.HolderConjugate.one_sub_inv s a, ← ENNReal.one_sub_inv_two]
+    exact tsub_le_tsub_left (ENNReal.inv_le_inv.2 (min_le_right r 2)) 1
+  have haa : a⁻¹ + a⁻¹ ≤ 1 := (add_le_add ha2 ha2).trans ENNReal.inv_two_add_inv_two.le
+  -- On a compact set, of finite measure, the exponents may be lowered.
+  have hfin {K : Set E} (hK : IsCompact K) : IsFiniteMeasure (μ.restrict K) :=
+    isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  exact hf.bilin_of_memLp B ha hs ha hs haa ((add_comm s⁻¹ a⁻¹).trans has).le has.le hg
+    (fun K hK hKΩ => have := hfin hK; (hfK K hK hKΩ).mono_exponent le_top)
+    (fun K hK hKΩ => have := hfin hK; (hDfK K hK hKΩ).mono_exponent (min_le_left r 2))
+    (fun K hK hKΩ => have := hfin hK; (hgK K hK hKΩ).mono_exponent le_top)
+    (fun K hK hKΩ => have := hfin hK; (hDgK K hK hKΩ).mono_exponent (min_le_left r 2))
+
 end TauCeti

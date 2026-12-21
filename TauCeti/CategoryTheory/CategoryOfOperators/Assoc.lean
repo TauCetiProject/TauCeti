@@ -290,12 +290,8 @@ namespace Hom
 /-- A fibre over an element `j.succ` other than the basepoint with exactly one element is a
 one-letter word. -/
 lemma exists_word_eq_singleton {f : X ⟶ Y} {j : Fin Y.len}
-    (hf : ∃! i, f.base.toFun i = j.succ) : ∃ i, f.word j = [i] := by
-  obtain ⟨i', hi', huniq⟩ := hf
-  obtain ⟨i, rfl⟩ :=
-    FinPointed.exists_eq_succ_of_toFun_ne_zero fun h ↦ Fin.succ_ne_zero j (hi'.symm.trans h)
-  exact ⟨i, word_eq_singleton_iff.2 fun i'' ↦
-    ⟨fun h ↦ Fin.succ_injective _ (huniq _ h), fun h ↦ h ▸ hi'⟩⟩
+    (hf : ∃! i, f.base.toFun i = j.succ) : ∃ i, f.word j = [i] :=
+  FinPointed.Hom.exists_eq_singleton_of_existsUnique (f.nodup_word j) (f.mem_word_iff · j) hf
 
 /-- Over an inert map, every fibre over an element other than the basepoint is a one-letter
 word. -/
