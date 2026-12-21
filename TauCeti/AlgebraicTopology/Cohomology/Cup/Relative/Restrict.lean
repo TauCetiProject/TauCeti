@@ -21,9 +21,9 @@ two maps this reads `(f₁^* a ⌣ f₂^* b)|_(X, Z) = f₁^* a ⌣ f₂^* b|_(X
 
 So a cup product `g^* a ⌣ u` of an absolute class `g^* a` with a relative class `u ∈ Hⁿ(X, Z)`,
 such as the Thom map `a ↦ π^* a ⌣ u` of a vector bundle (`TauCeti.thomMap`), is the restriction of
-a class relative to the larger subset `g⁻¹(A) ∪ Z` as soon as `a` comes from `Hᵖ(Y, A)` for an open
-`A`: a class of the base supported near a point gives a class of the total space supported near a
-point of the zero section.
+a class relative to the larger subset `g⁻¹(A) ∪ Z` as soon as `Z` is open and `a` comes from
+`Hᵖ(Y, A)` for an open `A`: a class of the base supported near a point gives a class of the total
+space supported near a point of the zero section.
 
 The proof is at the level of chains. The relative chains of `(X, Z)` map to the chains of `X`
 relative to the singular simplices lying in `U` or in `V`, since `Z ⊆ V`, and through this map the
