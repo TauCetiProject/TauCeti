@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 /-!
 # Restricting maps of costandards
 
-For labels in one stratum every map of costandards restricts to the proper
+For labels `i ≤ j`, every map of costandards restricts to the proper
 costandards. All maps between proper costandards arise this way. The kernel
 consists precisely of the nonisomorphisms, without a length assumption.
 -/
@@ -107,9 +107,9 @@ theorem properCostandardMap_eq_zero_iff :
     Category.assoc, properCostandardMap_toCostandard, ← Category.assoc,
     properCostandardSocle_toCostandard]
 
-/-- In a single stratum restriction kills exactly the nonisomorphisms. -/
+/-- For labels `i ≤ j`, restriction kills exactly the nonisomorphisms. -/
 theorem properCostandardMap_eq_zero_iff_not_isIso [Simple (L j)] [Injective (E i)]
-    (ei : IsEssentialMono (ι i)) (hji : j ≤ i) :
+    (ei : IsEssentialMono (ι i)) :
     properCostandardMap hi hj ej hij f = 0 ↔ ¬IsIso f := by
   rw [properCostandardMap_eq_zero_iff]
   constructor
@@ -117,6 +117,10 @@ theorem properCostandardMap_eq_zero_iff_not_isIso [Simple (L j)] [Injective (E i
     have := (isEssentialMono_costandardLift i (ι i) hi ei).mono
     exact id_ne_zero (L i) ((Limits.comp_eq_zero_iff_of_mono
       (costandardLift E i (ι i) hi ≫ f)).mp (by rwa [Category.id_comp]))
-  · exact fun hn ↦ by_contra fun hf ↦ hn (isIso_of_costandardLift_comp_ne_zero hi ej f ei hji hf)
+  · intro hn
+    by_contra hf
+    have hne : f ≠ 0 := fun h ↦ hf (by simp [h])
+    exact hn (isIso_of_costandardLift_comp_ne_zero hi ej f ei
+      (le_of_costandard_hom_ne_zero E hne) hf)
 
 end TauCeti.StratifiedAlgebras
