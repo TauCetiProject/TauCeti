@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Gradient inequalities for convex and strongly convex smooth functions
@@ -87,11 +88,10 @@ theorem StrongConvexOn.mul_norm_sub_sq_add_norm_gradient_sub_sq_le {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {K : ℝ≥0} {μ : ℝ} {f : E → ℝ}
     (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f) (x y : E) :
     μ * K * ‖x - y‖ ^ 2 + ‖∇ f x - ∇ f y‖ ^ 2 ≤ (μ + K) * ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
-  -- The Riesz map `toDual` in the gradient witness agrees with `innerSL`.
-  have hdual (v : E) : InnerProductSpace.toDual ℝ E v = innerSL ℝ v := by
-    ext; simp only [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
   have h := hs.norm_sub_sq_le_mul_inner_sub
-    (fun x ↦ by rw [← hdual]; exact (hf.differentiable x).hasGradientAt.hasFDerivAt)
+    (fun x ↦ by
+      rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+      exact (hf.differentiable x).hasGradientAt)
     hf.lipschitzWith_gradient x y
   rw [sub_sub_sub_comm, ← smul_sub] at h
   generalize ∇ f x - ∇ f y = v at h ⊢

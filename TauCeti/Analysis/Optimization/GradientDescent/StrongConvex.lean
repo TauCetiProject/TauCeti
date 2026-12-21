@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Gradient descent for strongly convex smooth functions
@@ -52,11 +53,9 @@ theorem _root_.StrongConvexOn.norm_gradientDescent_sub_le
       ((1 - η * μ).toNNReal : ℝ) ^ k * ‖x₀ - xstar‖ := by
   have hstep : LipschitzWith (1 - η * μ).toNNReal (gradientStep f η) := by
     rw [funext (gradientStep_def f η)]
-    -- The Riesz map `toDual` in the gradient witness agrees with `innerSL`.
-    have hdual (v : E) : InnerProductSpace.toDual ℝ E v = innerSL ℝ v := by
-      ext; simp only [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
-    exact hs.lipschitzWith_sub_smul
-      (fun x ↦ by rw [← hdual]; exact (hf x).hasGradientAt.hasFDerivAt) hL hη hηK
+    refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
+    rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+    exact (hf x).hasGradientAt
   have hfix : gradientStep f η xstar = xstar := by
     rw [gradientStep_def, hz, smul_zero, sub_zero]
   simpa only [gradientDescent_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
