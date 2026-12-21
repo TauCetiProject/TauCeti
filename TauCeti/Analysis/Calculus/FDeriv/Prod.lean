@@ -420,7 +420,8 @@ theorem fderiv_const_prodMk (c : F) (g : E → G) (x : E) :
 /-- The range of the derivative of `w ↦ (w, c)` is the kernel of the second projection. -/
 theorem range_fderiv_prodMk_const (c : F) (x : E) :
     (fderiv 𝕜 (fun w ↦ (w, c)) x).toLinearMap.range = LinearMap.ker (LinearMap.snd 𝕜 E F) := by
-  rw [(hasFDerivAt_prodMk_left x c).fderiv, ContinuousLinearMap.coe_inl, LinearMap.range_inl]
+  rw [(hasFDerivAt_prodMk_left x c).fderiv, ContinuousLinearMap.coe_inl, LinearMap.range_inl,
+    LinearMap.ker_snd]
 
 /-- A vector lies in the range of the derivative of `w ↦ (w, c)` exactly when its second
 component vanishes. -/

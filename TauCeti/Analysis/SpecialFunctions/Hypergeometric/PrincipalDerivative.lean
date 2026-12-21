@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted

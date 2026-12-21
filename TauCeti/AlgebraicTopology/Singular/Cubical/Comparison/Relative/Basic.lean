@@ -1323,7 +1323,7 @@ theorem singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff {X : Type 
   set c := (((normalizedCubicalChainComplex k).obj (TopCat.of X)).iCycles n).hom z
   -- The cycle `z` represents a relative class `μ`, the image of its absolute class.
   have hc : ((normalizedCubicalChainComplex k).obj P.fst).d n (n - 1) c = 0 :=
-    HomologicalComplex.iCycles_d_apply _ _ _ _
+    HomologicalComplex.moduleCat_d_iCycles_apply _ _ _ _
   obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_d_mem (P := P) c (hc ▸ zero_mem _)
   have hzμ : (HomologicalComplex.homologyMap
         (cokernel.π ((normalizedCubicalChainComplex k).map P.map)) n).hom

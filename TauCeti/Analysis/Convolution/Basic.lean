@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.Semicontinuity.Defs
 
 import Mathlib.MeasureTheory.Function.Holder
@@ -105,6 +106,9 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.le_convolution_lsmul_of_forall_le` and
   `MeasureTheory.convolution_lsmul_le_of_forall_le`: one-sided bounds on a ball pass to the
   mollification at its centre.
+* `MeasureTheory.le_convolution_lsmul_of_ae_le` and `MeasureTheory.convolution_lsmul_le_of_ae_le`:
+  the same bounds for a translation-invariant measure when they hold only almost everywhere on the
+  ball.
 * `MeasureTheory.norm_convolution_lsmul_le_of_forall_norm_le`: a norm bound on a ball passes to the
   mollification at its centre.
 * `MeasureTheory.eventually_lt_convolution_lsmul_of_lowerSemicontinuousAt` and
@@ -116,6 +120,14 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   semicontinuity.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
+* `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
+  integrable on an open `U` containing `x - tsupport f`, then `g` may be replaced by its locally
+  integrable indicator on a closed thickening of `x - tsupport f` without changing `f ⋆ g` near
+  `x`.
+* `MeasureTheory.support_convolution_subset_cthickening` and
+  `MeasureTheory.tsupport_convolution_subset_cthickening`: for a kernel `f` supported in
+  `ball 0 δ`, the (topological) support of `f ⋆ g` lies in the closed `δ`-neighbourhood of
+  `tsupport g`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
@@ -411,32 +423,69 @@ section OneSided
 variable {G : Type*} [SeminormedAddCommGroup G] [MeasurableSpace G] {μ : Measure G}
   {ρ g : G → ℝ} {x₀ : G} {R c : ℝ}
 
+/-- **Lower bounds survive mollification**, in the form used by the variants below. If `ρ` is a
+nonnegative kernel of integral `1` supported in `ball 0 R` and, for `μ`-almost every `y`,
+`c ≤ g (x₀ - y)` whenever `x₀ - y ∈ ball x₀ R`, then `c ≤ (ρ ⋆ g) x₀`. -/
+theorem le_convolution_lsmul_of_ae_le_sub (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
+    (h : ∀ᵐ y ∂μ, x₀ - y ∈ ball x₀ R → c ≤ g (x₀ - y)) : c ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
+  calc c = ∫ y, ρ y * c ∂μ := by rw [integral_mul_const, hρ1, one_mul]
+    _ ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
+      rw [convolution_def]
+      refine integral_mono_ae ((integrable_of_integral_eq_one hρ1).mul_const c) hg.integrable ?_
+      filter_upwards [h] with y hy
+      by_cases hy0 : ρ y = 0
+      · simp [hy0]
+      have hy' : y ∈ ball (0 : G) R := hρs hy0
+      rw [mem_ball_zero_iff] at hy'
+      exact mul_le_mul_of_nonneg_left (hy (by simpa [dist_eq_norm] using hy')) (hρ0 y)
+
+/-- **Upper bounds survive mollification**, in the form used by the variants below. If `ρ` is a
+nonnegative kernel of integral `1` supported in `ball 0 R` and, for `μ`-almost every `y`,
+`g (x₀ - y) ≤ c` whenever `x₀ - y ∈ ball x₀ R`, then `(ρ ⋆ g) x₀ ≤ c`. -/
+theorem convolution_lsmul_le_of_ae_sub_le (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
+    (h : ∀ᵐ y ∂μ, x₀ - y ∈ ball x₀ R → g (x₀ - y) ≤ c) : (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ c := by
+  have hneg : (ρ ⋆[lsmul ℝ ℝ, μ] fun y ↦ -g y) x₀ = -(ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
+    simp [convolution_def, integral_neg]
+  have := le_convolution_lsmul_of_ae_le_sub (c := -c) (g := fun y ↦ -g y) hρs hρ0 hρ1
+    (by simpa [ConvolutionExistsAt] using hg.integrable.neg)
+    (h.mono fun y hy hyb ↦ neg_le_neg (hy hyb))
+  linarith
+
 /-- **Lower bounds survive mollification.** If `ρ` is a nonnegative kernel of integral `1`
 supported in `ball 0 R` and `c ≤ g` on `ball x₀ R`, then `c ≤ (ρ ⋆ g) x₀`. -/
 theorem le_convolution_lsmul_of_forall_le (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
-    (h : ∀ y ∈ ball x₀ R, c ≤ g y) : c ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
-  calc c = ∫ y, ρ y * c ∂μ := by rw [integral_mul_const, hρ1, one_mul]
-    _ ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
-      rw [convolution_def]
-      refine integral_mono ((integrable_of_integral_eq_one hρ1).mul_const c) hg.integrable
-        fun y ↦ ?_
-      by_cases hy : ρ y = 0
-      · simp [hy]
-      have hy' : y ∈ ball (0 : G) R := hρs hy
-      rw [mem_ball_zero_iff] at hy'
-      exact mul_le_mul_of_nonneg_left (h _ (by simpa [dist_eq_norm] using hy')) (hρ0 y)
+    (h : ∀ y ∈ ball x₀ R, c ≤ g y) : c ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ :=
+  le_convolution_lsmul_of_ae_le_sub hρs hρ0 hρ1 hg (ae_of_all _ fun y ↦ h (x₀ - y))
 
 /-- **Upper bounds survive mollification.** If `ρ` is a nonnegative kernel of integral `1`
 supported in `ball 0 R` and `g ≤ c` on `ball x₀ R`, then `(ρ ⋆ g) x₀ ≤ c`. -/
 theorem convolution_lsmul_le_of_forall_le (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
-    (h : ∀ y ∈ ball x₀ R, g y ≤ c) : (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ c := by
-  have hneg : (ρ ⋆[lsmul ℝ ℝ, μ] fun y ↦ -g y) x₀ = -(ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
-    simp [convolution_def, integral_neg]
-  have := le_convolution_lsmul_of_forall_le (c := -c) (g := fun y ↦ -g y) hρs hρ0 hρ1
-    (by simpa [ConvolutionExistsAt] using hg.integrable.neg) fun y hy ↦ neg_le_neg (h y hy)
-  linarith
+    (h : ∀ y ∈ ball x₀ R, g y ≤ c) : (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ c :=
+  convolution_lsmul_le_of_ae_sub_le hρs hρ0 hρ1 hg (ae_of_all _ fun y ↦ h (x₀ - y))
+
+/-- **Almost-everywhere lower bounds survive mollification.** If `ρ` is a nonnegative kernel of
+integral `1` supported in `ball 0 R` and `c ≤ g` almost everywhere on `ball x₀ R`, then
+`c ≤ (ρ ⋆ g) x₀`. -/
+theorem le_convolution_lsmul_of_ae_le [MeasurableAdd G] [MeasurableNeg G]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
+    (h : ∀ᵐ y ∂μ, y ∈ ball x₀ R → c ≤ g y) : c ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ :=
+  le_convolution_lsmul_of_ae_le_sub hρs hρ0 hρ1 hg
+    ((μ.measurePreserving_sub_left x₀).quasiMeasurePreserving.ae h)
+
+/-- **Almost-everywhere upper bounds survive mollification.** If `ρ` is a nonnegative kernel of
+integral `1` supported in `ball 0 R` and `g ≤ c` almost everywhere on `ball x₀ R`, then
+`(ρ ⋆ g) x₀ ≤ c`. -/
+theorem convolution_lsmul_le_of_ae_le [MeasurableAdd G] [MeasurableNeg G]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
+    (h : ∀ᵐ y ∂μ, y ∈ ball x₀ R → g y ≤ c) : (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ c :=
+  convolution_lsmul_le_of_ae_sub_le hρs hρ0 hρ1 hg
+    ((μ.measurePreserving_sub_left x₀).quasiMeasurePreserving.ae h)
 
 /-- **Sup-norm bounds survive mollification.** If `ρ` is a nonnegative kernel of integral `1`
 supported in `ball 0 R` and `‖f‖ ≤ M` on `ball x₀ R`, then `‖(ρ ⋆ f) x₀‖ ≤ M`. -/
@@ -534,6 +583,49 @@ theorem convolution_indicator_eq_of_forall_sub_mem [Sub G] [MeasurableSpace G] {
   by_cases ht : f t = 0
   · simp [ht]
   · simp only [Set.indicator_of_mem (h t ht)]
+
+open Metric Set in
+/-- **Cutting off a function locally integrable on an open set.** Let `f` have compact support and
+`g` be locally integrable on the open set `U`, with `x - t ∈ U` for every `t` in the support of
+`f`. Then for some `δ`, the indicator of `g` on the closed `δ`-neighbourhood `K` of
+`x - tsupport f` is locally integrable, and replacing `g` by it changes `f ⋆ g` nowhere near
+`x`. -/
+theorem _root_.HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening
+    [NormedAddCommGroup G] [ProperSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} (hfc : HasCompactSupport f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ∃ δ, LocallyIntegrable ((cthickening δ ((x - ·) '' tsupport f)).indicator g) μ ∧
+      f ⋆[L, μ] g =ᶠ[nhds x] f ⋆[L, μ] (cthickening δ ((x - ·) '' tsupport f)).indicator g := by
+  -- The reflected translate `x - tsupport f` has a compact neighbourhood in `U`.
+  have hK₀ : IsCompact ((x - ·) '' tsupport f) :=
+    hfc.isCompact.image (continuous_const.sub continuous_id)
+  obtain ⟨δ, hδ, hδU⟩ := hK₀.exists_cthickening_subset_open hU (image_subset_iff.2 hx)
+  refine ⟨δ, ((integrable_indicator_iff hK₀.cthickening.measurableSet).2
+    (hg.integrableOn_compact_subset hδU hK₀.cthickening)).locallyIntegrable, ?_⟩
+  filter_upwards [ball_mem_nhds x hδ] with z hz
+  exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
+    mem_cthickening_of_dist_le (z - t) (x - t) δ ((x - ·) '' tsupport f)
+      ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then `f ⋆ g` is supported in the closed
+`δ`-neighbourhood of the support of `g`. -/
+theorem support_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    Function.support (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  refine mem_cthickening_of_dist_le _ b δ _ (subset_tsupport _ hb) ?_
+  simpa [dist_eq_norm] using (mem_ball_zero_iff.1 (hf ha)).le
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then the topological support of `f ⋆ g` lies in
+the closed `δ`-neighbourhood of the support of `g`. -/
+theorem tsupport_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    tsupport (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) :=
+  closure_minimal (support_convolution_subset_cthickening L hf) isClosed_cthickening
 
 section Indicator
 

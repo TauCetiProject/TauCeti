@@ -431,7 +431,7 @@ noncomputable def characterFiniteRankCoreOneIso :
     hp.characterFiniteRankCore (1 : G →* 𝕜ˣ) ≅ 𝟙_ (FiniteRankBundleCore 𝕜 X) :=
   FiniteRankBundleCore.isoTrivialOfCoordChangeEqId (hp.characterFiniteRankCore 1)
     (ContinuousLinearEquiv.refl 𝕜 (Fin 1 → 𝕜)) fun i j x _ _ ↦ by
-      rw [characterFiniteRankCore_coordChange, MonoidHom.one_apply, Units.val_one, one_smul]
+      rw [characterFiniteRankCore_coordChange, one_apply, Units.val_one, one_smul]
 
 @[simp] theorem fiberMap_characterFiniteRankCoreOneIso_hom (x : X) :
     hp.characterFiniteRankCoreOneIso.hom.fiberMap x =
@@ -462,7 +462,7 @@ theorem characterFiniteRankCore_mul_intertwine (χ ψ : G →* 𝕜ˣ) (i j x : 
   have hχ := hp.characterFiniteRankCore_coordChange χ i j x
   have hψ := hp.characterFiniteRankCore_coordChange ψ i j x
   have hχψ := hp.characterFiniteRankCore_coordChange (χ * ψ) i j x
-  rw [MonoidHom.mul_apply, Units.val_mul] at hχψ
+  rw [mul_apply, Units.val_mul] at hχψ
   rw [hχ, hψ, hχψ, ContinuousLinearMap.smul_kronecker, ContinuousLinearMap.kronecker_smul,
     smul_smul, ContinuousLinearMap.id_kronecker_id, ContinuousLinearMap.comp_smul,
     ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]

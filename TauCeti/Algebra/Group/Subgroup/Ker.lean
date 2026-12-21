@@ -27,6 +27,8 @@ surjective).
 For a commutative source group, if the integer power map is bijective on the kernel, an element
 with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a preimage.
 
+The kernel of an equivariant group homomorphism has twisted conjugation endomorphisms.
+
 ## Main results
 
 * `MonoidHom.mem_eqLocus`: membership in the equality locus is pointwise equality.
@@ -49,6 +51,8 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 * `MonoidHom.mem_ker_compl₂_subtype_iff`, `AddMonoidHom.mem_ker_compl₂_subtype_iff`:
   membership in the kernel of a pairing restricted on its second slot to a subgroup is pointwise
   triviality against that subgroup.
+* `MonoidHom.mem_ker_zpowGroupHom`, `AddMonoidHom.mem_ker_zsmulAddGroupHom`: membership in the
+  kernel of an integer power map or of the multiplication by an integer.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
@@ -71,6 +75,26 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 -/
 
 public section
+
+namespace MonoidHom
+
+variable {Γ H H' : Type*} [Monoid Γ] [Group H] [MulOneClass H']
+  {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} (f : H →* H')
+
+/-- The endomorphism `x ↦ h * α γ x * h⁻¹` of the kernel of an equivariant homomorphism. -/
+def kerConj (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H) : f.ker →* f.ker :=
+  ((MulAut.conj h * α γ).toMonoidHom.domRestrict f.ker).codRestrict f.ker fun x ↦ by
+    have hx : α γ x.val ∈ f.ker := by
+      rw [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property, map_one]
+    exact f.normal_ker.conj_mem _ hx h
+
+/-- The ambient value of the twisted kernel endomorphism. -/
+@[simp]
+theorem coe_kerConj_apply (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H)
+    (x : f.ker) : (MonoidHom.kerConj f hf γ h x : H) = h * α γ x * h⁻¹ := by
+  simp [kerConj]
+
+end MonoidHom
 
 namespace MonoidHom
 
@@ -400,3 +424,11 @@ theorem sup_hom_ext {G M : Type*} [Group G] [Monoid M] (H K : Subgroup G)
   exact hxy ▸ hy
 
 end Subgroup
+
+/-- An element is in the kernel of the power map with exponent `k` exactly when its `k`-th power is
+one. -/
+@[to_additive /-- An element is in the kernel of the multiplication by the integer `k` exactly when
+its `k`-th multiple is zero. -/]
+theorem MonoidHom.mem_ker_zpowGroupHom {M : Type*} [CommGroup M] {k : ℤ} {x : M} :
+    x ∈ (zpowGroupHom (α := M) k).ker ↔ x ^ k = 1 := by
+  rw [MonoidHom.mem_ker, zpowGroupHom_apply]

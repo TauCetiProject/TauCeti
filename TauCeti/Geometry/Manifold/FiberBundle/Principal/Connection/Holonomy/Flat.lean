@@ -57,7 +57,10 @@ point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`), and on a loop given by a
 `C²` path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
-`TauCeti.PrincipalBundle`). In particular the holonomy of a flat connection along `C²` loops only
+`TauCeti.PrincipalBundle`), so every holonomy of a `C²` loop is a value of the holonomy
+representation
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). In
+particular the holonomy of a flat connection along `C²` loops only
 depends on their homotopy class relative to the endpoints
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`).
 
@@ -80,6 +83,8 @@ depends on their homotopy class relative to the endpoints
 * `WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
   `TauCeti.PrincipalBundle`: on a `C²` loop, the holonomy representation is the holonomy of the
   horizontal lift.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
+  holonomy of a `C²` loop is a value of the holonomy representation.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic `C²`
   loops have the same holonomy.
 
@@ -479,6 +484,32 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     (hp.isCoveringMap.liftPath_zero _ _ hγ₀),
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
     hA.horizontalLift_eq_op_holonomy_smul hc (hx₀.trans h₀) (h₁.symm.trans h₀)]
+
+/-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
+of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the
+holonomy representation `holonomy hp x₀ hx₀` of the fundamental group. (The proof realizes the
+holonomy of `γ` from time `s` to time `t` as the image of the class of the reparametrized loop
+`τ ↦ γ (s + τ (t - s))`, `τ ∈ [0, 1]`.) -/
+theorem holonomySet_subset_range_holonomy (hA : IsConnectionForm A)
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    holonomySet A x₀ ⊆ range (holonomy hp x₀ hx₀) := by
+  intro _ hh
+  obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
+  -- Reparametrize `γ` affinely so that it runs over `[0, 1]`.
+  set φ : ℝ → ℝ := fun τ ↦ s + τ * (t - s) with hφ
+  have hφs : ContDiff ℝ 2 φ := contDiff_const.add (contDiff_id.mul contDiff_const)
+  have hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ ∘ φ) := hγ.comp hφs.contMDiff
+  have h₀ : φ 0 = s := by simp [hφ]
+  have h₁ : φ 1 = t := by simp [hφ]
+  let c : Path b b :=
+    { toFun := fun τ ↦ γ (φ τ)
+      continuous_toFun := hc.continuous.comp continuous_subtypeVal
+      source' := by simp [h₀, hs, hx₀]
+      target' := by simp [h₁, hts, hs, hx₀] }
+  refine ⟨FundamentalGroup.fromPath (.mk c), ?_⟩
+  rw [holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc fun _ ↦ rfl,
+    hA.holonomy_comp hγ hφs (by rw [h₀, hs]), h₀, h₁]
 
 end Comparison
 

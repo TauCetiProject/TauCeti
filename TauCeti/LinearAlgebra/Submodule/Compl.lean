@@ -131,9 +131,11 @@ theorem LinearEquiv.exists_isCompl_of_prod {R V W : Type*} [Ring R] [AddCommGrou
     exact ⟨fun ⟨_, ⟨h, rfl⟩, hv⟩ ↦ by simp [← hv, e.symm_apply_eq.mpr (he h).symm],
       fun hv ↦ ⟨(⟨v, hv⟩, 0), ⟨⟨v, hv⟩, rfl⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm⟩⟩
   have hHZ : IsCompl H (LinearMap.range j) := by
-    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (LinearMap.isCompl_range_inl_inr (R := R)
-      (M := H) (M₂ := W))
-    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
+    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (by
+      rw [LinearMap.range_inl, LinearMap.range_inr]; exact Submodule.isCompl_fst_snd R H W :
+        IsCompl (LinearMap.range (LinearMap.inl R H W)) (LinearMap.range (LinearMap.inr R H W)))
+    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j, -LinearMap.range_inl,
+      -LinearMap.range_inr] using hc
   refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
   rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, LinearEquiv.ofInjective_apply]
   simp [j]

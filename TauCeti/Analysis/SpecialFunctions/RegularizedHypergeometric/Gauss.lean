@@ -244,13 +244,13 @@ theorem coeff_regularizedGaussHGFunSeries_zero (a b c : ℂ) :
 
 /-- The coefficients `𝐅ₙ` of the regularized Gauss series satisfy, for all complex parameters,
 the pole-safe recurrence `(n + 1)(c + n) 𝐅ₙ₊₁ = (a + n)(b + n) 𝐅ₙ`: the Gauss case of
-`Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one`. -/
+`Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one`. -/
 theorem add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one (a b c : ℂ) (n : ℕ) :
     (n + 1) * (c + n) * (regularizedGaussHGFunSeries a b c).coeff (n + 1) =
       (a + n) * (b + n) * (regularizedGaussHGFunSeries a b c).coeff n := by
   simpa only [← regularizedHGFunCoeff_pair_singleton, Multiset.insert_eq_cons,
     Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton] using
-    add_one_mul_prod_mul_regularizedHGFunCoeff_add_one {a, b} {c} n
+    add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one {a, b} {c} n
 
 /-- The coefficients of the regularized Gauss series satisfy the contiguous shift in `c` and `a`
 of DLMF 15.5.15, for all complex parameters: the `n`-th coefficient of `𝐅(a, b; c; ·)` is

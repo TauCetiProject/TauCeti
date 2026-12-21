@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Int
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
-public import TauCeti.Probability.RandomSums.Norm
+public import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Realizations of Rademacher moments
@@ -86,7 +86,7 @@ theorem eLpNorm_two_sum_smul_pi_rademacherMeasure_eq
 /-- The random norm with independent real Rademacher coefficients is the finite-average
 Rademacher moment at every positive finite exponent. -/
 theorem _root_.MeasureTheory.Measure.lawNorm_rademacherMeasure
-    {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {p : ℝ} (hp : 0 < p) (x : ι → E) :
     rademacherMeasure.lawNorm (.ofReal p) x = ENNReal.ofReal (rademacherMoment p x) := by
   rw [Measure.lawNorm_def, eLpNorm_sum_smul_pi_rademacherMeasure_eq hp x]
@@ -94,7 +94,7 @@ theorem _root_.MeasureTheory.Measure.lawNorm_rademacherMeasure
 /-- The random `L²` norm with independent real Rademacher coefficients is the Rademacher second
 moment. -/
 theorem _root_.MeasureTheory.Measure.lawNorm_rademacherMeasure_two
-    {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (x : ι → E) :
     rademacherMeasure.lawNorm 2 x = ENNReal.ofReal (rademacherSecondMoment x) := by
   rw [← rademacherMoment_two, ← Measure.lawNorm_rademacherMeasure two_pos, ENNReal.ofReal_ofNat]
@@ -112,8 +112,4 @@ theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_ofReal_rademacherMoment
     {p : ℝ} (hp : 0 < p) (x : ι → E) :
     eLpNorm (fun ω ↦ ∑ i, r i ω • x i) (.ofReal p) μ =
       ENNReal.ofReal (TauCeti.rademacherMoment p x) := by
-  have hsum : Continuous (fun z : ι → ℝ ↦ ∑ i, z i • x i) := by fun_prop
-  have hlaw := hi.hasLaw_pi hr
-  rw [← TauCeti.eLpNorm_sum_smul_pi_rademacherMeasure_eq hp x, ← hlaw.map_eq]
-  exact (eLpNorm_map_measure (by simpa only [hlaw.map_eq] using hsum.aestronglyMeasurable)
-    hlaw.aemeasurable).symm
+  rw [hi.eLpNorm_sum_smul_eq_lawNorm hr, Measure.lawNorm_rademacherMeasure hp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+public import Mathlib.Topology.CompactOpen
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Dynamics.FixedPoints.Topology
@@ -34,8 +35,10 @@ then every point of `K` of period `k` for `g ∘ Φ` is again nondegenerate
 has period `k` for `g`, none has for `g ∘ Φ` as soon as `ψ` is close enough to the identity in
 value (`IsCompact.eventually_forall_not_isFixedPt_iterate_comp`). Likewise, if an iterate `g^[j]`
 maps `K` into an open set `O`, so does `(g ∘ Φ)^[j]` for `ψ` close enough to the identity in value
-(`IsCompact.eventually_forall_mapsTo_iterate_comp`). Finally, a perturbation keeping the points
-of `K` of period `k` periodic creates no other such points in `K`
+(`IsCompact.eventually_forall_mapsTo_iterate_comp`). These conditions generate the compact-open
+topology, so `(g ∘ Φ)^[j]` tends to `g^[j]` in `C(M, M)` as `ψ` tends to the identity in value,
+uniformly in the perturbations (`Continuous.eventually_forall_mk_iterate_comp_mem`). Finally, a
+perturbation keeping the points of `K` of period `k` periodic creates no other such points in `K`
 (`IsCompact.eventually_forall_fixedPoints_iterate_comp_inter_eq`): near each of them the
 nondegeneracy makes it the only fixed point of the perturbed iterate, uniformly, by the mean value
 inequality in a chart.
@@ -91,6 +94,8 @@ nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
   continuous.
 * `IsCompact.eventually_forall_mapsTo_iterate_comp`: so does the condition that `g^[j]` maps `K`
   into an open set, under every perturbation small enough in value.
+* `Continuous.eventually_forall_mk_iterate_comp_mem`: hence the perturbed iterates converge in the
+  compact-open topology, uniformly in the perturbations small enough in value.
 * `IsCompact.eventually_forall_fixedPoints_iterate_comp_inter_eq`: a perturbation small enough in
   `C¹` that keeps the nondegenerate points of period `k` in `K` periodic adds no new ones.
 * `TauCeti.IsStableUnderChartPerturbation.and`,
@@ -662,6 +667,35 @@ theorem _root_.IsCompact.eventually_forall_mapsTo_iterate_comp {K : Set M} (hK :
   obtain ⟨m, hm⟩ := ((hP.tendsto_iterate_comp hg j hx).eventually
     (hO.mem_nhds (hKO hx₀K))).exists
   exact hxO m hm
+
+omit [IsManifold I n M] [BoundarylessManifold I M] in
+/-- **Perturbations in a chart converge in the compact-open topology.** Let `g` be a continuous
+self-map of `M`, `k` a period, `κ` a partial diffeomorphism from `M` to a normed space `V` and `L`
+a closed subset of its source. Every neighbourhood of `g^[k]` in the compact-open topology contains,
+for all small enough `ε > 0`, the iterate `(g ∘ Φ)^[k]` of every perturbation by a continuous
+`Φ : M → M` equal to the identity outside `L` and read through `κ` as a map `ψ` of `V` with
+`‖ψ z - z‖ ≤ ε` for all `z`. -/
+theorem _root_.Continuous.eventually_forall_mk_iterate_comp_mem {g : M → M} (hg : Continuous g)
+    (k : ℕ) {N : Set C(M, M)} (hN : N ∈ 𝓝 (⟨g^[k], hg.iterate k⟩ : C(M, M)))
+    (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) {L : Set M} (hL : IsClosed L)
+    (hLκ : L ⊆ κ.source) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V) (hΦ : Continuous Φ), (∀ x ∉ L, Φ x = x) →
+      (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
+      (⟨(g ∘ Φ)^[k], (hg.comp hΦ).iterate k⟩ : C(M, M)) ∈ N := by
+  -- The perturbations of size `ε`, recorded with `ε`, along the filter `ε → 0⁺`.
+  let α := {p : ℝ × (M → M) × (V → V) // Continuous p.2.1 ∧ (∀ x ∉ L, p.2.1 x = x) ∧
+    (∀ x ∈ κ.source, p.2.1 x = κ.symm (p.2.2 (κ x))) ∧ ∀ z, ‖p.2.2 z - z‖ ≤ p.1}
+  let f : α → C(M, M) := fun p ↦ ⟨(g ∘ p.val.2.1)^[k], (hg.comp p.property.1).iterate k⟩
+  have hf : Tendsto f (comap (fun p : α ↦ p.val.1) (𝓝[>] 0)) (𝓝 ⟨g^[k], hg.iterate k⟩) := by
+    -- In the compact-open topology this is the persistence of `MapsTo g^[k] K O`.
+    refine ContinuousMap.tendsto_nhds_compactOpen.2 fun K hK O hO hKO ↦ ?_
+    refine ((hK.eventually_forall_mapsTo_iterate_comp hg hO hKO κ hL hLκ).comap
+      (fun p : α ↦ p.val.1)).mono fun p h ↦ ?_
+    obtain ⟨hΦ, hΦL, hΦκ, h₀⟩ := p.property
+    exact h _ _ hΦ hΦL hΦκ h₀
+  have hev := eventually_comap.1 (hf hN)
+  filter_upwards [hev] with ε hε Φ ψ hΦ hΦL hΦκ h₀
+  exact hε ⟨(ε, Φ, ψ), hΦ, hΦL, hΦκ, h₀⟩ rfl
 
 end Chart
 

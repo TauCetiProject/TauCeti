@@ -35,6 +35,8 @@ how a strict inequality between two ratios is separated by a rational number.
   least `1`.
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
+* `ENNReal.coe_inv_mul_mul_coe_mul`: cancels a nonzero `ℝ≥0` scale across an extended-real
+  factor, including when that factor is infinite.
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
   `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
@@ -184,6 +186,11 @@ theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 
     calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
       _ = k * x ^ 2 := by ring
       _ ≤ _ := le_self_add
+
+/-- Cancel a nonzero `ℝ≥0` scale across an arbitrary extended-real factor. -/
+theorem coe_inv_mul_mul_coe_mul {b : ℝ≥0} (hb : b ≠ 0) (D : ℝ≥0) (X : ℝ≥0∞) :
+    (b⁻¹ : ℝ≥0) * X * (D * b : ℝ≥0) = D * X := by
+  rw [mul_right_comm, ← ENNReal.coe_mul, mul_comm D b, inv_mul_cancel_left₀ hb]
 
 /-- Adding two linear bounds `x ≤ c A` and `y ≤ d A`, with coefficients in `ℝ≥0`. -/
 theorem add_le_coe_mul {x y A : ℝ≥0∞} {c d : ℝ≥0} (hx : x ≤ c * A) (hy : y ≤ d * A) :

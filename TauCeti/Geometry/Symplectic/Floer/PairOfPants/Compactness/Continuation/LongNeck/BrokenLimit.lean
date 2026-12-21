@@ -27,9 +27,8 @@ continuation cylinder at each neck, and chains of Floer cylinders on either side
 These broken configurations form the long-neck face of the one-dimensional moduli spaces of the
 family.
 
-This file assembles that broken configuration in a closed manifold `M` with an analytic atlas, as
-assumed by the chains of levels it rests on
-(`exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck`). The main result is
+This file assembles that broken configuration in a closed manifold `M` with a smooth atlas. The
+main result is
 `exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation_longNeck`, in the
 namespace `TauCeti.SmoothTwoForm.Compatible`. Let `uₖ` be smooth solutions of the family for
 neck positions `Lₖ q → ∞` on every end, of topological energy at most `A`, asymptotic along each
@@ -220,8 +219,7 @@ end Helpers
 
 section LongNeck
 
--- The chains of levels along the necks are stated for an analytic atlas, `⊤ : ℕ∞ω`.
-variable [IsManifold I ⊤ M] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
+variable [IsManifold I (⊤ : ℕ∞) M] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   [I.Boundaryless] [CompactSpace M]
   [FiniteDimensional ℝ F] (h₀ : σ.Compatible J₀)
   (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
@@ -265,9 +263,7 @@ variable [IsManifold I ⊤ M] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostCompl
 include h₀ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hnd hndG hndH hGB hHB hΔ he he_inj hde hJc hK
 
 /-- **The continuation family converges to a broken configuration at its long-neck end.** Let `σ`
-be a two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`, as
-in the chains of levels `exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck`)
-compatible with a smooth almost complex structure `J₀`, let
+be a two-form on a closed manifold `M` compatible with a smooth almost complex structure `J₀`, let
 the inner and outer end structures `J₁ q t`, `J₂ q t` be tamed by `σ`, of period one and jointly
 `C³` on `ℝ × M`, and let `G_q`, `H_q` be period-one `C⁴` Hamiltonians with `|G_q|, |H_q| ≤ B_q` and
 `|H_q - G_q| ≤ Δ_q`, such that all one-periodic orbits of every `G_q` and of the end Hamiltonians

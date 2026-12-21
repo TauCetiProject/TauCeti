@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
+import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.OneDimensional
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.Morse.Boundary.Circle.Cohomology
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle
@@ -68,8 +69,10 @@ with values in the integral Morse cochains `Hom_ℤ(CM_k(f; ℤ), ℝ)` of index
   (`TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one`); it vanishes only for
   `g = 0` (`eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_circleCosTwo`); and
   every cocycle is the integral of such a `g`
-  (`exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo`). The kernel of `d_t`
-  on functions is spanned by `e^{-t f}`
+  (`exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo`, the case of the circle
+  of the general one-dimensional statement
+  `exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_of_finrank_eq_one`). The kernel of
+  `d_t` on functions is spanned by `e^{-t f}`
   (`TauCeti.wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul`), which `I_t` sends to the cochain
   `q ↦ η_q`
   (`TauCeti.MorseOrientation.wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single`), so the
@@ -303,30 +306,18 @@ variable {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
 
 /-- **Comparison in degree zero: surjectivity.** Every Morse cocycle `a` of degree zero is the
 Witten integral of a function `g` with `d_t g = 0`, a constant multiple of `e^{-t f}`. -/
-theorem exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo (hδ : 0 < δ)
+theorem exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo
     (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (t : ℝ)
     {a : ({q : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) q = 0} →₀ ℤ) →ₗ[ℤ] ℝ}
     (ha : a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 = 0) :
     ∃ g, wittenExtDerivₗ (circleCosTwoSmooth δ r) t 0 g = 0 ∧ 𝔬.wittenIntegralZero t g = a := by
-  -- The extension of the cocycle `a` is a multiple `c • ε` of the augmentation.
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, signedMorseCochainExtension _ ℝ 0 a = c • 𝔬.signedMorseAugmentation ℝ :=
-    ⟨_, eq_smul_signedMorseAugmentation_circleCosTwo hδ hX 𝔬 hf
-      (fun p hp ↦ signedMorseCochainExtension_single_of_ne _ _ hp _)
-      ((signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff a).2 ha)⟩
-  have hη := congrArg (signedMorseCochainRestriction _ ℝ 0) hc
-  rw [signedMorseCochainRestriction_signedMorseCochainExtension] at hη
-  have hI := MorseOrientation.wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single
-    (f := circleCosTwoSmooth δ r) (X := X)
-  rw [coe_circleCosTwoSmooth] at hI
-  refine ⟨c • expSMulEquiv 0 (circleCosTwoSmooth δ r) (-t)
-      (SmoothForm.ofFunction (ContMDiffMap.const 1)), by
-      rw [map_smul, wittenExtDerivₗ_expSMulEquiv_neg_ofFunction_one, smul_zero],
-    Finsupp.lhom_ext fun q n ↦ ?_⟩
-  rw [map_smul, LinearMap.smul_apply, hI, hη, signedMorseCochainRestriction_single,
-    LinearMap.smul_apply, MorseOrientation.signedMorseAugmentation_single, smul_eq_mul,
-    smul_eq_mul, zsmul_eq_mul]
-  ring
+  -- Read the statement for the bundled smooth function `circleCosTwoSmooth δ r`.
+  revert hX 𝔬 hf a
+  rw [← coe_circleCosTwoSmooth]
+  intro hX 𝔬 hf a ha
+  exact exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_of_finrank_eq_one
+    (finrank_self ℝ) hf t ha
 
 end IsAdaptedPseudoGradient
 

@@ -326,24 +326,42 @@ theorem range_interiorEmbedding (n : ℕ) :
     rw [expRay, Real.exp_log hy, ← collarDiffeomorph_symm_apply_snd_apply_zero (k := ⊤),
       normalRay_normalCoord]
 
+/-- Near a positive parameter, the normal ray read in charts is the identification of `ℝ` with
+`EuclideanSpace ℝ (Fin 1)`. -/
+private theorem writtenInExtChartAt_normalRay_eventuallyEq {r : ℝ} (hr : 0 < r) :
+    writtenInExtChartAt 𝓘(ℝ) (𝓡∂ 1) r normalRay =ᶠ[𝓝 r]
+      (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm := by
+  filter_upwards [Ioi_mem_nhds hr] with u hu
+  have : (normalRay u).val = (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm u := by
+    ext i
+    rw [Subsingleton.elim i 0]
+    simp [max_eq_left hu.le]
+  simpa [writtenInExtChartAt] using this
+
 /-- At a positive parameter `r`, the normal ray is a local diffeomorphism from `ℝ` to the
 half-line: near `r` it is the identification of `ℝ` with `EuclideanSpace ℝ (Fin 1)`, read in the
 half-line. -/
 theorem isLocalDiffeomorphAt_normalRay {k : WithTop ℕ∞} {r : ℝ} (hr : 0 < r) :
     IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k normalRay r := by
   let L : ℝ ≃L[ℝ] EuclideanSpace ℝ (Fin 1) := (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm
-  have hL {u : ℝ} (hu : 0 < u) : (normalRay u).val = L u := by
-    ext i
-    rw [Subsingleton.elim i 0]
-    simp [L, max_eq_left hu.le]
   refine isLocalDiffeomorphAt_of_writtenInExtChartAt BoundarylessManifold.isInteriorPoint ?_
     continuous_normalRay.continuousAt ?_
   · rw [ModelWithCorners.IsInteriorPoint, interior_range_modelWithCornersEuclideanHalfSpace]
     simpa using hr
-  · refine (isLocalDiffeomorphAt_of_eqOn (Φ := L.toPartialDiffeomorph) (by simp)
-      fun _ _ ↦ by rw [L.coe_toPartialDiffeomorph]).congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hr] with u hu
-    simpa [writtenInExtChartAt] using hL hu
+  · exact (isLocalDiffeomorphAt_of_eqOn (Φ := L.toPartialDiffeomorph) (by simp)
+      fun _ _ ↦ by rw [L.coe_toPartialDiffeomorph]).congr_of_eventuallyEq
+        (writtenInExtChartAt_normalRay_eventuallyEq hr)
+
+/-- The derivative of the normal ray at a positive parameter is the identification of `ℝ` with
+`EuclideanSpace ℝ (Fin 1)`. -/
+theorem mfderiv_normalRay {r : ℝ} (hr : 0 < r) :
+    mfderiv 𝓘(ℝ) (𝓡∂ 1) normalRay r =
+      ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) := by
+  refine HasMFDerivAt.mfderiv ⟨continuous_normalRay.continuousAt, ?_⟩
+  simp only [modelWithCornersSelf_coe, range_id, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, id_eq, hasFDerivWithinAt_univ]
+  exact ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)
+    ).hasFDerivAt.congr_of_eventuallyEq (writtenInExtChartAt_normalRay_eventuallyEq hr)
 
 /-- `interiorEmbedding` is `C^k`, from `ℝⁿ⁺¹` to the half-space with its model with corners. -/
 theorem contMDiff_interiorEmbedding (n : ℕ) {k : WithTop ℕ∞} :

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.Subalgebra
 public import TauCeti.Algebra.Star.NonUnitalSubalgebra
 public import TauCeti.Analysis.InnerProductSpace.Projection.ExtendByZero
-public import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
+public import Mathlib.Topology.Algebra.NonUnitalStarAlgebra
 
 /-!
 # Essential subspaces of nonunital star subalgebras of operators
@@ -181,7 +181,7 @@ theorem essentialSubspace_topologicalClosure (A : NonUnitalStarSubalgebra 𝕜 (
       A.isClosed_essentialSubspace).2 fun a ha ξ => ?_)
     (essentialSubspace_mono A.le_topologicalClosure)
   have ha' : a ∈ _root_.closure (A : Set (H →L[𝕜] H)) := by
-    rwa [← NonUnitalStarSubalgebra.topologicalClosure_coe]
+    rwa [← NonUnitalStarSubalgebra.coe_topologicalClosure]
   have hmem : a ξ ∈ _root_.closure ((fun b : H →L[𝕜] H => b ξ) '' (A : Set (H →L[𝕜] H))) :=
     mem_closure_image (ContinuousLinearMap.apply 𝕜 H ξ).continuous.continuousAt ha'
   refine A.isClosed_essentialSubspace.closure_subset_iff.2 ?_ hmem

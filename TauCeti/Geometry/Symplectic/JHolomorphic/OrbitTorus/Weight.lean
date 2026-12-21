@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import Mathlib.Basic.Sign.Basic
@@ -19,6 +20,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Instances.Sign
 import TauCeti.GroupTheory.Index.IntProd
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
 # Four-twist weights of orbit tori and the signed iterates of the return map
@@ -110,8 +112,9 @@ labels of all the covers of degree at most `N`, of which there are finitely many
 * `TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`: the same identity, with the
   label `(σ, i)` computed by `TauCeti.twistLabel` from the signs `TauCeti.orbitTorusTwistSign`
   on the sign characters of the orbit torus.
-* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`: tori whose return maps have the same signs of
-  `det (1 ∓ P)` have the same signs.
+* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`,
+  `TauCeti.orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq`: tori whose return maps have the same
+  signs of `det (1 ∓ P)` have the same signs.
 * `TauCeti.orbitTorusTwistSign_neg`: the return map `-P` prescribes on `χ` the sign that `P`
   prescribes on `χ + ι`, for the character `ι` nontrivial on the orbit only.
 * `TauCeti.orbitTorusTwistSign_negOnePow_smul`: more generally `(-1) ^ j P` prescribes on `χ` the
@@ -302,7 +305,7 @@ theorem orbitTorusTwistSign_neg (P : Matrix (Fin 2) (Fin 2) R) (χ : ℤ × ℤ 
     orbitTorusTwistSign (-P) χ =
       orbitTorusTwistSign P (χ + prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
   obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  simp only [orbitTorusTwistSign_def, AddMonoidHom.add_apply, prodIntAddMonoidHomEquiv_apply,
+  simp only [orbitTorusTwistSign_def, add_apply, prodIntAddMonoidHomEquiv_apply,
     one_smul, zero_smul, add_zero, zero_add, sub_neg_eq_add, ← sub_eq_add_neg]
   -- A case check over the values of the character and the two signs.
   generalize SignType.sign (1 - P).det = x
@@ -417,6 +420,19 @@ theorem orbitTorusTwistSign_eq_of_sign_det_eq {P' : Matrix (Fin 2) (Fin 2) R}
     orbitTorusTwistSign P' = orbitTorusTwistSign P := by
   funext χ
   simp only [orbitTorusTwistSign_def, h₁, h₂]
+
+/-- **Return maps of the plane with the same signs of `det (1 ∓ P)`** prescribe the same four-twist
+signs: `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq` for continuous linear maps of `ℝ²`, read
+through their matrices. -/
+theorem orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq {P P' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (h₁ : SignType.sign (1 - P').det = SignType.sign (1 - P).det)
+    (h₂ : SignType.sign (1 + P').det = SignType.sign (1 + P).det) :
+    orbitTorusTwistSign (LinearMap.toMatrix' (P' : (Fin 2 → ℝ) →ₗ[ℝ] _)) =
+      orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _)) := by
+  -- Read the determinants through the matrices of the maps.
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h₁ h₂
+  exact orbitTorusTwistSign_eq_of_sign_det_eq h₁ h₂
 
 omit [IsStrictOrderedRing R] in
 /-- **The weights of a pair of orbit tori born together.** If `sgn det (1 - Q') = -sgn det (1 - Q)`
