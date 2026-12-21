@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import Mathlib.Probability.StrongLaw
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.Statistics.Asymptotic.Euclidean.DeltaMethod
@@ -28,13 +27,11 @@ limit theorem for the extrinsic sample mean.
 
 ## Main results
 
-* `TauCeti.extrinsicMean_iff_average`: for a nonzero finite measure, a point of `S` minimizes the
-  integrated squared distance over `S` exactly when it is a nearest point of `S` to the average.
-* `TauCeti.extrinsicMean_iff`: for a probability measure, the extrinsic means are the nearest points
-  of `S` to the Euclidean mean.
-* `TauCeti.tendstoInDistribution_extrinsicMean`: `√n (g(Mₙ) - g(m)) → D Z` in distribution, where
-  `D` is the derivative of `g` at `m` and `Z ~ N(0, Cov X)`.
-* `TauCeti.tendstoInDistribution_extrinsicSampleMean`: `√n (Tₙ - g(m)) → D Z` in distribution for
+* `MeasureTheory.MemLp.extrinsicMean_iff_average` characterizes minimizers of integrated squared
+  distance for a nonzero finite measure as nearest points to the average.
+* `MeasureTheory.MemLp.extrinsicMean_iff` specializes this to the mean of a probability measure.
+* `MeasureTheory.MemLp.tendstoInDistribution_extrinsicSampleMean` gives convergence in distribution
+  of `√n (Tₙ - g(m))` to `D Z` for `D` the derivative at `m`, `Z ~ N(0, Cov X)` and
   any measurable choice `Tₙ` of extrinsic sample means, if near `m` the only nearest point of `S` is
   the value of `g`.
 
@@ -43,7 +40,7 @@ limit theorem for the extrinsic sample mean.
 * A. Bhattacharya and R. Bhattacharya, *Nonparametric Inference on Manifolds: With Applications to
   Shape Spaces*, Cambridge University Press, 2012, Definition 4.1, p. 36, and Propositions 4.2 and
   4.3, pp. 37–38.
-* The characterization of extrinsic means and the central limit theorem for `g(Mₙ)` are adapted
+* The characterization of extrinsic means is adapted
   from B. Braams, `lean-CKSD`, `CKSD/Geometry/GeometricStatistics.lean`,
   <https://github.com/bjbraams/lean-CKSD>.
 -/
@@ -53,7 +50,9 @@ public section
 open MeasureTheory ProbabilityTheory Filter Metric
 open scoped Topology
 
-namespace TauCeti
+namespace MeasureTheory.MemLp
+
+open TauCeti
 
 section NearestPoint
 
@@ -109,24 +108,6 @@ variable {κ Ω Ω' : Type*} [Fintype κ] [DecidableEq κ] [MeasurableSpace Ω] 
   {P : Measure Ω} [IsProbabilityMeasure P] {P' : Measure Ω'} [IsProbabilityMeasure P']
   {X : ℕ → Ω → EuclideanSpace ℝ κ} {Z : Ω' → EuclideanSpace ℝ κ}
 
-/-- **Central limit theorem for the projected sample mean.** Let `X 0, X 1, …` be i.i.d.
-square-integrable random vectors with mean `m` and sample means `Mₙ`, and let `g` have derivative
-`D` at `m`, with every `g(Mₙ)` almost everywhere measurable. Then `√n (g(Mₙ) - g(m))` converges in
-distribution to `D Z` with `Z ~ N(0, Cov (X 0))`. If `g` is a nearest-point map of a set `S`, then
-`g(Mₙ)` is an extrinsic sample mean on `S` and `g(m)` is an extrinsic mean. -/
-theorem tendstoInDistribution_extrinsicMean {G : Type*} [SeminormedAddCommGroup G]
-    [NormedSpace ℝ G] [MeasurableSpace G] [BorelSpace G]
-    (hX : MemLp (X 0) 2 P) (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {g : EuclideanSpace ℝ κ → G}
-    (hgX : ∀ n : ℕ, AEMeasurable (fun ω ↦ g ((n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω)) P)
-    {D : EuclideanSpace ℝ κ →L[ℝ] G} (hg : HasFDerivAt g D P[X 0])
-    (hZ : HasLaw Z (multivariateGaussian 0 (covMatrix (P.map (X 0)))) P') :
-    TendstoInDistribution
-      (fun (n : ℕ) ω ↦ √(n : ℝ) • (g ((n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω) - g P[X 0]))
-      atTop (D ∘ Z) (fun _ ↦ P) P' :=
-  (tendstoInDistribution_delta_method hgX hg
-    (tendstoInDistribution_sqrt_smul_inv_smul_sum_sub hX hindep hident hZ)).1
-
 /-- **Central limit theorem for extrinsic sample means.** Let `X 0, X 1, …` be i.i.d.
 square-integrable random vectors with mean `m`, and let `T n` be random points of a set `S` that,
 for all large `n`, almost surely minimize `q ↦ ∑ i < n, ‖X i - q‖²` over `S`. Suppose that for
@@ -146,7 +127,7 @@ theorem tendstoInDistribution_extrinsicSampleMean
     TendstoInDistribution (fun (n : ℕ) ω ↦ √(n : ℝ) • (T n ω - g P[X 0]))
       atTop (D ∘ Z) (fun _ ↦ P) P' := by
   set M : ℕ → Ω → EuclideanSpace ℝ κ := fun n ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω
-  have hclt := tendstoInDistribution_sqrt_smul_inv_smul_sum_sub hX hindep hident hZ
+  have hclt := hX.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub hindep hident hZ
   have hMm (n : ℕ) : AEMeasurable (M n) P :=
     (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hident i).aemeasurable_fst).fun_const_smul _
   have hlln : TendstoInMeasure P M atTop fun _ ↦ P[X 0] :=
@@ -170,11 +151,9 @@ theorem tendstoInDistribution_extrinsicSampleMean
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hne (fun _ ↦ zero_le)
         fun n ↦ measure_mono fun ω hω hgT ↦ hω ?_)
     rw [hgT]
-  refine (hclt.continuous_comp D.continuous).of_tendstoInProbability_dist
-    (fun n ↦ ((hTm n).sub_const _).fun_const_smul _) (tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_)
-  simpa only [dist_eq_norm, sub_zero, norm_norm, Function.comp_apply] using
-    tendstoInMeasure_iff_dist.1 herr ε hε
+  exact tendstoInDistribution_of_tendstoInMeasure_sub _ _ (hclt.continuous_comp D.continuous)
+    herr (fun n ↦ ((hTm n).sub_const _).fun_const_smul _)
 
 end CentralLimitTheorem
 
-end TauCeti
+end MeasureTheory.MemLp

@@ -42,8 +42,8 @@ matrices throughout and imposing no global measurability hypotheses beyond squar
   `covMatrix (P.map s)`. It is deduced from Mathlib's i.i.d. theorem
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_sum_sub` on the countable product
   `Measure.infinitePi (fun _ : ℕ ↦ P)`.
-* `TauCeti.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub`: the i.i.d. central limit theorem for
-  the sample mean, `√n • (n⁻¹ • ∑ k < n, X k - E X₀) → N(0, Cov X₀)` in distribution.
+* `MeasureTheory.MemLp.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub` gives the i.i.d. CLT
+  for the sample mean, `√n • (n⁻¹ • ∑ k < n, X k - E X₀) → N(0, Cov X₀)` in distribution.
 
 ## Implementation notes
 
@@ -371,7 +371,7 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_pi
 identically distributed square-integrable random vectors in `EuclideanSpace ℝ κ`, then
 `√n • (n⁻¹ • ∑ k ∈ Finset.range n, X k - E[X 0])` converges in distribution to any random vector `Z`
 with law `multivariateGaussian 0 (covMatrix (P.map (X 0)))`. -/
-theorem tendstoInDistribution_sqrt_smul_inv_smul_sum_sub
+theorem _root_.MeasureTheory.MemLp.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
     [IsProbabilityMeasure P] {P' : Measure Ω'} [IsProbabilityMeasure P']
     {X : ℕ → Ω → EuclideanSpace ℝ κ} {Z : Ω' → EuclideanSpace ℝ κ}
