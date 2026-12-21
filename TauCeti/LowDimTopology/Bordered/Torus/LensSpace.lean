@@ -23,8 +23,10 @@ and computes the hat homology of the resulting closed diagram of genus two: it h
 the rank of `\widehat{HF}(L(n + 1, 1))`. Together with the three-sphere of
 `TauCeti.LowDimTopology.Bordered.Torus.Glue`, this reproduces on glued diagrams the ranks `1` and
 `n + 1` computed algebraically in `TauCeti.LowDimTopology.Bordered.Torus.Pairing`. The glued
-diagram of `S¹ × S²` in `TauCeti.LowDimTopology.Bordered.Torus.Glue` does not yet give the
-algebraic rank `2`: it is not weakly admissible, and its hat homology vanishes.
+diagram of `S¹ × S²` in `TauCeti.LowDimTopology.Bordered.Torus.Glue` does not give the algebraic
+rank `2`: it is not weakly admissible
+(`TauCeti.BorderedHeegaardRegionSystem.not_weaklyAdmissible_glueMirrorSolidTorus`), and its hat
+homology vanishes (`TauCeti.BorderedHeegaardRegionSystem.finrank_hatHomology_glueMirrorSolidTorus`).
 
 **The diagram.** Draw the punctured torus as the unit square of
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`: the arc `1` is the bottom side, running from
