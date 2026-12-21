@@ -25,7 +25,8 @@ where `ψ_μ⁻¹` is the compositional inverse of `ψ_μ`. The definition only 
 `∫ xⁿ dμ`, which are `0` for nonintegrable powers, so `S_μ` has this moment interpretation only when
 `μ` has finite moments of all orders. When `μ` is compactly supported, `ψ_μ` is the Taylor series
 at `0` of `z ↦ ∫ z x / (1 - z x) dμ(x)`, and `S_μ` is the Taylor series at `0` of the S-transform
-of `μ`. This file treats the formal series only: no convergence is asserted.
+of `μ`. This file treats the formal series only: no convergence is asserted. The S-transform, the
+value of the S-series, is in `TauCeti.Probability.FreeProbability.Law.S.Transform`.
 
 For an element `a` of a C⋆-algebra with a positive functional `φ`, whose law `μ_a` has nonzero
 mean, the S-series of `μ_a` is the S-series of `a` for `φ`. So, when `φ` is a state (`φ 1 = 1`),
