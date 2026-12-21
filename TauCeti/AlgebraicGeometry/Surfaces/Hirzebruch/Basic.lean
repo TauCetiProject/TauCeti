@@ -97,11 +97,6 @@ local notation "ℒ" => fun m : ℤ ↦
   (ObjectProperty.FullSubcategory.mk (Proj.twistingSheaf 𝒜 m) inferInstance :
     InvertibleSheaf (projectiveLine R))
 
-/-- Unfolding lemma for `hirzebruchSurface`. -/
-theorem eq_projectiveBundle :
-    hirzebruchSurface R n = projectiveBundle (projectiveLine R) (bundle R n).obj.obj :=
-  (rfl)
-
 /-- The ruling projection `π : F_n ⟶ ℙ¹_R` of the Hirzebruch surface. -/
 def projection : hirzebruchSurface R n ⟶ projectiveLine R :=
   projectiveBundle.projection (projectiveLine R) (bundle R n).obj.obj
@@ -166,13 +161,6 @@ theorem isRelativelyAmple_twistingSheaf_one :
 instance isProjectiveOver : (hirzebruchSurface R n).IsProjectiveOver R :=
   Scheme.IsProjectiveOver.of_isRelativelyAmple R (projection R n)
     (isRelativelyAmple_twistingSheaf_one R n)
-
-/-- In `Pic(F_n)`, the class of `𝒪(m)` is the `m`-th power of the class of `𝒪(1)`. -/
-theorem mk_twistingSheaf (m : ℤ) :
-    LineBundleClass.mk (twistingSheaf R n m) =
-      LineBundleClass.mk (twistingSheaf R n 1) ^ m := by
-  rw [twistingSheaf_def, twistingSheaf_def]
-  exact projectiveBundle.lineBundleClass_twistingSheaf_eq_zpow _ _ m
 
 /-- The fibre class `f = π^* [𝒪_{ℙ¹}(1)]` in `Pic(F_n)`. -/
 def fiberClass : LineBundleClass (hirzebruchSurface R n) :=

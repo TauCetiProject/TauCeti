@@ -20,6 +20,10 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 A basis of the pullback of a rank `r` bundle to a field-valued point gives a parametrization
 of the fiber by the projective space associated to `k^r`. The construction uses the affine
 chart for the whole spectrum and changes scalars from global sections to the field.
+
+* `isPullback_fiberInclusion` identifies the parametrized fiber with the base change.
+* `isClosedImmersion_fiberInclusion` applies when the point map is a closed immersion.
+* `pullback_fiberInclusion_twistingSheaf_one` identifies the restricted twisting sheaf.
 -/
 
 public noncomputable section
@@ -82,40 +86,12 @@ private abbrev fiberGrading :=
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj)
 
-private def fiberGradedHom : fiberGrading k E p →+*ᵍ 𝒜 where
-  toRingHom := SymmetricAlgebra.mapₛₗ (pullbackSectionsEquiv k E p).toLinearMap
-  map_mem hx := SymmetricAlgebra.mapₛₗ_mem_homogeneousSubmodule _ hx
-
-private def fiberGradedHomInv : 𝒜 →+*ᵍ fiberGrading k E p where
-  toRingHom := SymmetricAlgebra.mapₛₗ (pullbackSectionsEquiv k E p).symm.toLinearMap
-  map_mem hx := SymmetricAlgebra.mapₛₗ_mem_homogeneousSubmodule _ hx
-
-private lemma fiberGradedHom_comp_inv (x) :
-    fiberGradedHom k E p (fiberGradedHomInv k E p x) = x := by
-  let f := (pullbackSectionsEquiv k E p).toLinearMap
-  let f' := (pullbackSectionsEquiv k E p).symm.toLinearMap
-  have hcomp : (SymmetricAlgebra.mapₛₗ f).comp (SymmetricAlgebra.mapₛₗ f') = RingHom.id _ :=
-    (SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f' f LinearMap.id
-      (fun r ↦ (specRingEquiv k).apply_symm_apply r)
-      ((pullbackSectionsEquiv k E p).apply_symm_apply)).trans
-      (SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) (fun _ ↦ rfl))
-  exact DFunLike.congr_fun hcomp x
-
-private lemma fiberGradedHomInv_comp (x) :
-    fiberGradedHomInv k E p (fiberGradedHom k E p x) = x := by
-  let f := (pullbackSectionsEquiv k E p).toLinearMap
-  let f' := (pullbackSectionsEquiv k E p).symm.toLinearMap
-  have hcomp : (SymmetricAlgebra.mapₛₗ f').comp (SymmetricAlgebra.mapₛₗ f) = RingHom.id _ :=
-    (SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f f' LinearMap.id
-      (fun r ↦ (specRingEquiv k).symm_apply_apply r)
-      ((pullbackSectionsEquiv k E p).symm_apply_apply)).trans
-      (SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) (fun _ ↦ rfl))
-  exact DFunLike.congr_fun hcomp x
-
 /-- Change from the field to the global sections of its spectrum in projective coordinates. -/
 private def fiberChartIso : Proj 𝒜 ≅ Proj (fiberGrading k E p) :=
-  Proj.mapIso (fiberGradedHom k E p) (fiberGradedHomInv k E p)
-    (fiberGradedHom_comp_inv k E p) (fiberGradedHomInv_comp k E p)
+  Proj.mapIso (SymmetricAlgebra.gradedMapₛₗ (pullbackSectionsEquiv k E p).toLinearMap)
+    (SymmetricAlgebra.gradedMapₛₗ (pullbackSectionsEquiv k E p).symm.toLinearMap)
+    (SymmetricAlgebra.gradedMapₛₗ_symm_apply (pullbackSectionsEquiv k E p).symm)
+    (SymmetricAlgebra.gradedMapₛₗ_symm_apply (pullbackSectionsEquiv k E p))
 
 /-- The chosen coordinates on the fiber of a projective bundle at a field-valued point. -/
 def fiberIso : Proj 𝒜 ≅ projectiveBundle (Spec (.of k))
@@ -125,24 +101,31 @@ def fiberIso : Proj 𝒜 ≅ projectiveBundle (Spec (.of k))
     (projectiveBundle _ F).isoOfEq (projection _ F).preimage_top ≪≫
       (projectiveBundle _ F).topIso
 
-/-- Inclusion of the fiber into the total space, in the chosen coordinates. -/
+/-- The canonical map from the base change to the total space in the chosen coordinates. -/
 def fiberInclusion : Proj 𝒜 ⟶ projectiveBundle X E.obj.obj :=
   (fiberIso k E p).hom ≫ pullbackHom p ⟨E.obj.obj, inferInstance⟩
 
 private theorem fiberChartIso_hom_projToSpec :
     (fiberChartIso k E p).hom ≫ Proj.toSpecCoeff (fiberGrading k E p) =
       Proj.toSpecCoeff 𝒜 ≫ Spec.map (CommRingCat.ofHom (specRingEquiv k).toRingHom) := by
-  have hcomp : (fiberGradedHom k E p).gradedZeroRingHom.comp
+  let e := pullbackSectionsEquiv k E p
+  have hcomp : (SymmetricAlgebra.gradedMapₛₗ e.toLinearMap).gradedZeroRingHom.comp
       (algebraMap Γ(Spec (.of k), ⊤) (fiberGrading k E p 0)) =
       (algebraMap k (𝒜 0)).comp (specRingEquiv k).toRingHom := by
     ext x
     rw [RingHom.comp_apply, RingHom.comp_apply]
     rw [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
       SetLike.GradeZero.coe_algebraMap]
-    exact SymmetricAlgebra.mapₛₗ_algebraMap _ _
+    rw [SymmetricAlgebra.gradedMapₛₗ_apply]
+    exact SymmetricAlgebra.mapₛₗ_algebraMap e.toLinearMap x
   rw [fiberChartIso, Proj.mapIso_hom, Proj.toSpecCoeff_def, Proj.map_toSpecZero_assoc,
     ← Spec.map_comp, ← CommRingCat.ofHom_comp, hcomp, CommRingCat.ofHom_comp,
     Spec.map_comp, Proj.toSpecCoeff_def, Category.assoc]
+
+private theorem specMap_specRingEquiv :
+    Spec.map (CommRingCat.ofHom (specRingEquiv k).toRingHom) =
+      (Spec (.of k)).isoSpec.hom :=
+  (Scheme.isoSpec_Spec_hom (.of k)).symm
 
 /-- The chosen parametrization of the fiber respects the projection to the field. -/
 theorem fiberIso_hom_projection :
@@ -151,24 +134,19 @@ theorem fiberIso_hom_projection :
       Proj 𝒜 ↘ Spec (.of k) := by
   let F := ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj
   let π := projection (Spec (.of k)) F
-  let i := (projectiveBundle _ F).isoOfEq π.preimage_top ≪≫ (projectiveBundle _ F).topIso
-  have hi : i.hom = (π ⁻¹ᵁ (⊤ : (Spec (.of k)).Opens)).ι := by simp [i, π]
   let a := isAffineOpen_top (Spec (.of k))
   let c := projectionChartIso (E := F) a
-  change ((fiberChartIso k E p).hom ≫ c.inv ≫ i.hom) ≫ π = _
-  rw [Category.assoc, Category.assoc, hi, ← morphismRestrict_ι]
+  simp only [fiberIso, Iso.trans_hom, Iso.symm_hom, Scheme.topIso_hom,
+    Scheme.isoOfEq_hom_ι, Category.assoc, ← morphismRestrict_ι]
   have hc := projectionChartIso_hom_comp_projToSpec (E := F) a
   have he : c.inv ≫ (π ∣_ ⊤) = Proj.toSpecCoeff (fiberGrading k E p) ≫ a.isoSpec.inv := by
     rw [Iso.inv_comp_eq, ← Category.assoc, Proj.toSpecCoeff_homogeneousSubmodule, hc,
       Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  rw [← Category.assoc c.inv, he, ← Category.assoc, ← Category.assoc _ _ a.isoSpec.inv,
-    fiberChartIso_hom_projToSpec, Category.assoc, Category.assoc,
-    IsAffineOpen.isoSpec_inv_ι,
-    IsAffineOpen.fromSpec_top, SymmetricAlgebra.over_eq_projToSpec,
-    ← Proj.toSpecCoeff_homogeneousSubmodule]
-  rw [show Spec.map (CommRingCat.ofHom (specRingEquiv k).toRingHom) =
-      (Spec (.of k)).isoSpec.hom from (Scheme.isoSpec_Spec_hom (.of k)).symm,
-    Iso.hom_inv_id, Category.comp_id]
+  rw [← Category.assoc c.inv, he]
+  simp only [Category.assoc, IsAffineOpen.isoSpec_inv_ι, IsAffineOpen.fromSpec_top]
+  rw [← Category.assoc, fiberChartIso_hom_projToSpec, specMap_specRingEquiv,
+    SymmetricAlgebra.over_eq_projToSpec, ← Proj.toSpecCoeff_homogeneousSubmodule]
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- The parameterized fiber and the projective bundle projection form a cartesian square. -/
 theorem isPullback_fiberInclusion :
@@ -187,7 +165,7 @@ theorem fiberInclusion_projection :
     fiberInclusion k E p ≫ projection X E.obj.obj = (Proj 𝒜 ↘ Spec (.of k)) ≫ p :=
   (isPullback_fiberInclusion k E p).w
 
-/-- A closed point gives a closed immersion of the parameterized fiber. -/
+/-- If `p` is a closed immersion, so is the parameterized fiber inclusion. -/
 theorem isClosedImmersion_fiberInclusion [IsClosedImmersion p] :
     IsClosedImmersion (fiberInclusion k E p) :=
   MorphismProperty.of_isPullback (isPullback_fiberInclusion k E p).flip ‹_›
@@ -204,23 +182,25 @@ private lemma fiberIso_hom :
         (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ := by
   simp only [fiberIso, Iso.trans_hom, Iso.symm_hom, fiberChartIso, Proj.mapIso_hom,
     Scheme.topIso_hom, Scheme.isoOfEq_hom_ι]
-  obtain ⟨hφ, he⟩ := projectionChartIso_inv_ι
+  have hφ := irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
     ((QuasicoherentSheaf.pullback p).obj (fiberQC E)) (isAffineOpen_top _)
-  rw [he]
-  have hψ := HomogeneousIdeal.irrelevant_le_map_of_surjective (fiberGradedHom k E p)
-    (show Function.RightInverse (fiberGradedHomInv k E p) (fiberGradedHom k E p) from
-      fiberGradedHom_comp_inv k E p).surjective
+  rw [projectionChartIso_inv_ι]
+  let e := pullbackSectionsEquiv k E p
+  have hψ := HomogeneousIdeal.irrelevant_le_map_of_surjective
+    (SymmetricAlgebra.gradedMapₛₗ e.toLinearMap)
+    (show Function.RightInverse (SymmetricAlgebra.gradedMapₛₗ e.symm.toLinearMap)
+      (SymmetricAlgebra.gradedMapₛₗ e.toLinearMap) from
+      SymmetricAlgebra.gradedMapₛₗ_symm_apply e.symm).surjective
   refine ⟨_, HomogeneousIdeal.irrelevant_le_map_comp hφ hψ, ?_⟩
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top _⟩)
       (Proj.map_comp _ _ hφ hψ).symm)
 
 /-- Pulling back `𝒪(1)` to the parametrized fibre over any `p` gives `𝒪(1)`. -/
-theorem pullback_fiberInclusion_twistingSheaf_one
-    (hinv : SheafOfModules.isInvertible (Proj 𝒜) (Proj.twistingSheaf 𝒜 1)) :
+theorem pullback_fiberInclusion_twistingSheaf_one :
     LineBundleClass.mk ((InvertibleSheaf.pullback (fiberInclusion k E p)).obj
         (twistingSheaf X E.obj.obj 1)) =
-      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒜 1, hinv⟩ := by
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒜 1, inferInstance⟩ := by
   let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
   let Fp := (QuasicoherentSheaf.pullback p).obj (fiberQC E)
   rw [← LineBundleClass.pullback_mk, fiberInclusion,

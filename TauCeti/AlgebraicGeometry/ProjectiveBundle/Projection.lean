@@ -106,21 +106,30 @@ def projectionChartIso (hU : IsAffineOpen U) :
     rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU,
       gradedSymmetricAlgebraSectionsGradedHom_apply F hU, AlgEquiv.symm_apply_apply]
 
-/-- On an affine chart the inverse is induced by the graded sections isomorphism,
-followed by the corresponding open immersion into the relative Proj. -/
-theorem projectionChartIso_inv_ι (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
-    ∃ hφ : HomogeneousIdeal.irrelevant
+/-- The inverse sections map covers the irrelevant ideal by surjectivity. -/
+theorem irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
+    (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
+    HomogeneousIdeal.irrelevant
         (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
           ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≤
         (HomogeneousIdeal.irrelevant
           (((gradedSymmetricAlgebra S).obj F).obj.gradedSectionsGrading U)).map
-            (gradedSymmetricAlgebraSectionsGradedHomInv F hU),
+            (gradedSymmetricAlgebraSectionsGradedHomInv F hU) := by
+  apply HomogeneousIdeal.irrelevant_le_map_of_surjective
+  intro x
+  exact ⟨gradedSymmetricAlgebraSectionsGradedHom F hU x, by
+    rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply,
+      gradedSymmetricAlgebraSectionsGradedHom_apply, AlgEquiv.symm_apply_apply]⟩
+
+/-- On an affine chart the inverse is induced by the graded sections isomorphism,
+followed by the corresponding open immersion into the relative Proj. -/
+theorem projectionChartIso_inv_ι (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
       (projectionChartIso (E := F.obj) hU).inv ≫ (projection S F.obj ⁻¹ᵁ U).ι =
-        Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU) hφ ≫
+        Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+          (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F hU) ≫
           ((gradedSymmetricAlgebra S).obj F).obj.relativeProjCover.f ⟨U, hU⟩ := by
   simp only [projectionChartIso, Iso.trans_inv, Proj.mapIso_inv, Category.assoc]
-  generalize_proofs
-  refine ⟨by assumption, congrArg (_ ≫ ·) ?_⟩
+  refine congrArg (_ ≫ ·) ?_
   exact (isPullback_morphismRestrict (projection S F.obj) U).isoIsPullback_inv_snd _ _ _
 
 /-- The affine chart identifies the restricted projective-bundle projection with the

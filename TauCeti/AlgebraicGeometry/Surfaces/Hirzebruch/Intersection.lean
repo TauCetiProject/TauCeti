@@ -24,8 +24,7 @@ For each class `a s + b f`, the degree of the pullback is `b - n a` along the ze
 a retraction of `hirzebruchSurface.picardIncl : ℤ × ℤ →+ Additive (LineBundleClass F_n)`.
 
 Here `LineBundleClass.intersectionNumber` measures degree along a morphism from a curve.
-Identifying `s` and `f` with the Cartier divisors of the section and fibre, and computing
-the surface pairing on Picard classes, remain separate steps.
+The formulas below concern restrictions of line bundles to curves.
 
 ## References
 
@@ -48,27 +47,14 @@ section Fibres
 
 variable (k : Type u) [Field k] (n : ℕ)
 
-/-- A chosen, noncanonical isomorphism identifying the fibre over a point
-`p : Spec k ⟶ ℙ¹_k` (presented as the projective bundle of `p^*(𝒪 ⊕ 𝒪(n))` over `Spec k`) with
-the projective line `ℙ¹_k`. -/
-def fiberIso (p : Spec (.of k) ⟶ projectiveLine k) :
-    projectiveLine k ≅
-      projectiveBundle (Spec (.of k))
-        ((QuasicoherentSheaf.pullback p).obj
-          ⟨(bundle k n).obj.obj, inferInstance⟩).obj :=
-  projectiveBundle.fiberIso k (bundle k n) p
-
-/-- The fibre inclusion over `p`, parametrized by the choice of `fiberIso`. -/
+/-- The fibre inclusion over `p`, parametrized by the choice of `projectiveBundle.fiberIso`. -/
 def fiberInclusion (p : Spec (.of k) ⟶ projectiveLine k) :
     projectiveLine k ⟶ hirzebruchSurface k n :=
   projectiveBundle.fiberInclusion k (bundle k n) p
 
-/-- The parametrization of the fibre commutes with the maps to `Spec k`. -/
-theorem fiberIso_hom_projection (p : Spec (.of k) ⟶ projectiveLine k) :
-    (fiberIso k n p).hom ≫ projectiveBundle.projection (Spec (.of k))
-      ((QuasicoherentSheaf.pullback p).obj ⟨(bundle k n).obj.obj, inferInstance⟩).obj =
-        projectiveLine k ↘ Spec (.of k) := by
-  exact projectiveBundle.fiberIso_hom_projection k (bundle k n) p
+/-- The fibre map is the specialization of the fixed-rank bundle construction. -/
+theorem fiberInclusion_def (p : Spec (.of k) ⟶ projectiveLine k) :
+    fiberInclusion k n p = projectiveBundle.fiberInclusion k (bundle k n) p := (rfl)
 
 /-- The fibre inclusion over `p` composes with the ruling projection to the constant map at `p`. -/
 @[reassoc (attr := simp)]
@@ -76,12 +62,6 @@ theorem fiberInclusion_projection (p : Spec (.of k) ⟶ projectiveLine k) :
     fiberInclusion k n p ≫ projection k n = (projectiveLine k ↘ Spec (.of k)) ≫ p := by
   rw [projection_def]
   exact projectiveBundle.fiberInclusion_projection k (bundle k n) p
-
-/-- The parametrized fibre and the ruling projection form a cartesian square over `p`. -/
-theorem isPullback_fiberInclusion (p : Spec (.of k) ⟶ projectiveLine k) :
-    IsPullback (fiberInclusion k n p) (projectiveLine k ↘ Spec (.of k)) (projection k n) p := by
-  rw [projection_def]
-  exact projectiveBundle.isPullback_fiberInclusion k (bundle k n) p
 
 /-- For a `k`-rational point `p`, the fibre inclusion `ℙ¹_k ⟶ F_n` is a morphism over `Spec k`. -/
 @[reassoc]
@@ -108,7 +88,6 @@ theorem pullback_fiberInclusion_twistingSheaf_one
       projectiveLine.twistingSheafClass k 1 := by
   rw [twistingSheaf_def, projectiveLine.twistingSheafClass_eq_mk]
   exact projectiveBundle.pullback_fiberInclusion_twistingSheaf_one k (bundle k n) p
-    inferInstance
 
 /-- The pullback of the fibre class `f` to the parametrized fibre over any `p` is trivial. -/
 @[simp]
@@ -218,15 +197,21 @@ theorem intersectionNumber_fiberInclusion_negativeSectionClass
     pullback_fiberInclusion_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
+private theorem intersectionNumber_zpow_mul_zpow (g : projectiveLine k ⟶ hirzebruchSurface k n)
+    (s f : LineBundleClass (hirzebruchSurface k n)) (a b : ℤ) :
+    LineBundleClass.intersectionNumber k g (s ^ a * f ^ b) =
+      a * LineBundleClass.intersectionNumber k g s +
+        b * LineBundleClass.intersectionNumber k g f := by
+  rw [LineBundleClass.intersectionNumber_mul_of_isIntegral,
+    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
+    LineBundleClass.intersectionNumber_zpow_of_isIntegral]
+
 /-- The restriction of `a s + b f` to the zero section has degree `b - n a`. -/
 theorem intersectionNumber_sectionZero_zpow_mul_zpow (a b : ℤ) :
     LineBundleClass.intersectionNumber k (sectionZero k n)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) =
       b - (n : ℤ) * a := by
-  rw [LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    intersectionNumber_sectionZero_negativeSectionClass,
+  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_sectionZero_negativeSectionClass,
     intersectionNumber_sectionZero_fiberClass]
   ring
 
@@ -234,10 +219,7 @@ theorem intersectionNumber_sectionZero_zpow_mul_zpow (a b : ℤ) :
 theorem intersectionNumber_sectionInf_zpow_mul_zpow (a b : ℤ) :
     LineBundleClass.intersectionNumber k (sectionInf k n)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) = b := by
-  rw [LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    intersectionNumber_sectionInf_negativeSectionClass,
+  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_sectionInf_negativeSectionClass,
     intersectionNumber_sectionInf_fiberClass]
   ring
 
@@ -246,10 +228,7 @@ theorem intersectionNumber_fiberInclusion_zpow_mul_zpow
     (p : Spec (.of k) ⟶ projectiveLine k) (a b : ℤ) :
     LineBundleClass.intersectionNumber k (fiberInclusion k n p)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) = a := by
-  rw [LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    intersectionNumber_fiberInclusion_negativeSectionClass,
+  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_fiberInclusion_negativeSectionClass,
     intersectionNumber_fiberInclusion_fiberClass]
   ring
 

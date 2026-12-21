@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
@@ -162,6 +163,25 @@ theorem map_mem_homogeneousSubmodule {N' : Type*} [AddCommMonoid N'] [Module R N
     _root_.SymmetricAlgebra.map R f x ∈ homogeneousSubmodule R N' n := by
   simpa only [_root_.SymmetricAlgebra.mapₛₗ_eq_map, RingHom.coe_coe] using
     mapₛₗ_mem_homogeneousSubmodule f hx
+
+/-- The graded symmetric algebra map induced by a semilinear map. -/
+noncomputable def gradedMapₛₗ (f : M →ₛₗ[φ] N) :
+    homogeneousSubmodule R M →+*ᵍ homogeneousSubmodule S N where
+  toRingHom := mapₛₗ f
+  map_mem hx := mapₛₗ_mem_homogeneousSubmodule f hx
+
+@[simp] theorem gradedMapₛₗ_apply (f : M →ₛₗ[φ] N) (x : _root_.SymmetricAlgebra R M) :
+    gradedMapₛₗ f x = mapₛₗ f x := (rfl)
+
+/-- A semilinear equivalence induces mutually inverse graded symmetric algebra maps. -/
+theorem gradedMapₛₗ_symm_apply {ψ : S →+* R} [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
+    (e : M ≃ₛₗ[φ] N) (x : _root_.SymmetricAlgebra R M) :
+    gradedMapₛₗ e.symm.toLinearMap (gradedMapₛₗ e.toLinearMap x) = x := by
+  have h : (mapₛₗ e.symm.toLinearMap).comp (mapₛₗ e.toLinearMap) = RingHom.id _ :=
+    (_root_.SymmetricAlgebra.mapₛₗ_comp_mapₛₗ e.toLinearMap e.symm.toLinearMap LinearMap.id
+      (fun r ↦ RingHomInvPair.comp_apply_eq) e.symm_apply_apply).trans
+      (_root_.SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) (fun _ ↦ rfl))
+  exact DFunLike.congr_fun h x
 
 end TauCeti.SymmetricAlgebra
 
