@@ -27,6 +27,7 @@ the lax and oplax APIs applied to `F.toLax` and `F.toOplax`, respectively.
 * `TauCeti.PseudoDoubleFunctor.mapRestriction`, `TauCeti.PseudoDoubleFunctor.mapExtension`:
   mapped restrictions and extensions.
 * `TauCeti.PseudoDoubleFunctor.isStronglyCartesian_mapLooseArrow_map`,
+  `TauCeti.PseudoDoubleFunctor.isCartesian_mapLooseArrow_map`,
   `TauCeti.PseudoDoubleFunctor.isStronglyCocartesian_mapLooseArrow_map`: fibration and
   opfibration morphism instances on `mapLooseArrow`.
 * `TauCeti.PseudoDoubleFunctor.restrictIso`, `TauCeti.PseudoDoubleFunctor.extendIso`: canonical
@@ -109,6 +110,16 @@ instance isStronglyCartesian_mapLooseArrow_map [IsEquipment D] [IsEquipment E]
       ((F.toFunctor.prod F.toFunctor).map u)
       (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ) :=
   F.toLax.isStronglyCartesian_mapLooseArrow_map u φ
+
+/-- A pseudo double functor between equipments sends cartesian morphisms for `srcTgt D` to
+cartesian morphisms for `srcTgt E`. -/
+instance isCartesian_mapLooseArrow_map [IsEquipment D] [IsEquipment E]
+    (F : PseudoDoubleFunctor D E) {R S : D × D} {X Y : LooseArrow.{u₁, v₁, w₁, x₁} D}
+    (u : R ⟶ S) (φ : X ⟶ Y) [(PseudoDoubleCategory.srcTgt D).IsCartesian u φ] :
+    (PseudoDoubleCategory.srcTgt E).IsCartesian
+      ((F.toFunctor.prod F.toFunctor).map u)
+      (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ) :=
+  F.toLax.isCartesian_mapLooseArrow_map u φ
 
 /-- A pseudo double functor between equipments sends strongly cocartesian morphisms for `srcTgt D`
 to strongly cocartesian morphisms for `srcTgt E`. -/

@@ -36,8 +36,9 @@ composition of lax double functors (`id_restrictIso`, `comp_restrictIso_hom`).
   `F.mapLoose (IsEquipment.restrict f n g)` and
   `IsEquipment.restrict (F.map f) (F.mapLoose n) (F.map g)`, with naturality, tight-composition,
   loose-composition, and functoriality laws.
-* `TauCeti.LaxDoubleFunctor.isStronglyCartesian_mapLooseArrow_map`: `F.mapLooseArrow` preserves
-  strongly cartesian morphisms for `srcTgt`.
+* `TauCeti.LaxDoubleFunctor.isStronglyCartesian_mapLooseArrow_map` and
+  `TauCeti.LaxDoubleFunctor.isCartesian_mapLooseArrow_map`: `F.mapLooseArrow` preserves
+  strongly cartesian and cartesian morphisms for `srcTgt`.
 
 ## References
 
@@ -412,6 +413,23 @@ instance isStronglyCartesian_mapLooseArrow_map [IsEquipment D] [IsEquipment E]
   have : IsCartesianCell α :=
     (isCartesianCell_iff_isStronglyCartesian α).mpr h
   exact IsCartesianCell.isStronglyCartesian (F.mapCell α)
+
+/-- A lax double functor between equipments sends cartesian morphisms for `srcTgt D` to
+cartesian morphisms for `srcTgt E`. -/
+instance isCartesian_mapLooseArrow_map [IsEquipment D] [IsEquipment E]
+    (F : LaxDoubleFunctor D E) {R S : D × D} {X Y : LooseArrow.{u₁, v₁, w₁, x₁} D}
+    (u : R ⟶ S) (φ : X ⟶ Y) [(PseudoDoubleCategory.srcTgt D).IsCartesian u φ] :
+    (PseudoDoubleCategory.srcTgt E).IsCartesian
+      ((F.toFunctor.prod F.toFunctor).map u)
+      (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ) := by
+  have : (PseudoDoubleCategory.srcTgt D).IsStronglyCartesian u φ :=
+    Functor.IsFibered.isStronglyCartesian_of_isCartesian
+      (PseudoDoubleCategory.srcTgt D) u φ
+  have : (PseudoDoubleCategory.srcTgt E).IsStronglyCartesian
+      ((F.toFunctor.prod F.toFunctor).map u)
+      (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ) :=
+    F.isStronglyCartesian_mapLooseArrow_map u φ
+  infer_instance
 
 end Preservation
 
