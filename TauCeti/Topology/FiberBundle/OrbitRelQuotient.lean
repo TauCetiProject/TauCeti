@@ -101,8 +101,6 @@ theorem image_quotientMk_source :
 
 variable [ContinuousConstSMul G M] [ContinuousConstSMul G N]
 
-variable [Nonempty M]
-
 /-- **A trivialization descends to orbit spaces.** Let `e` be a trivialization of an equivariant
 map `φ : M → N` over `U`, such that the orbit projection of `N` is injective on `U` and `G` acts
 freely at the points of `U`. Then the map `φ' : M/G → N/G` induced by `φ` is trivial over the image
@@ -110,25 +108,23 @@ freely at the points of `U`. Then the map `φ' : M/G → N/G` induced by `φ` is
 fibre coordinate of `x` (`Bundle.Trivialization.orbitRelQuotient_apply_mk`). -/
 def orbitRelQuotient (hinj : InjOn (Quotient.mk (MulAction.orbitRel G N)) e.baseSet)
     (hfree : ∀ y ∈ e.baseSet, ∀ g : G, g • y = y → g = 1) :
-    Trivialization F (MulActionHom.orbitRelQuotientMap φ) :=
-  haveI : Nonempty N := ⟨φ (Classical.arbitrary M)⟩
-  { toOpenPartialHomeomorph :=
-      (((TauCeti.quotientMkOn e.open_source (e.injOn_quotientMk_source hinj hfree)).symm.trans'
-        e.toOpenPartialHomeomorph (by simp)).trans'
-        ((TauCeti.quotientMkOn e.open_baseSet hinj).prod (OpenPartialHomeomorph.refl F))
-        (by simp [e.target_eq]))
-    baseSet := Quotient.mk (MulAction.orbitRel G N) '' e.baseSet
-    open_baseSet := isOpenMap_quotient_mk'_mul _ e.open_baseSet
-    source_eq := by
-      simpa only [OpenPartialHomeomorph.trans'_source, OpenPartialHomeomorph.symm_source,
-        TauCeti.quotientMkOn_target] using e.image_quotientMk_source
-    target_eq := by simp
-    proj_toFun := by
-      simp only [OpenPartialHomeomorph.trans'_source, OpenPartialHomeomorph.symm_source,
-        TauCeti.quotientMkOn_target, forall_mem_image]
-      intro x hx
-      have hx' := (e.injOn_quotientMk_source hinj hfree).leftInvOn_invFunOn hx
-      simp [OpenPartialHomeomorph.trans'_apply, hx', e.coe_fst hx] }
+    Trivialization F (MulActionHom.orbitRelQuotientMap φ) where
+  toOpenPartialHomeomorph :=
+    (((e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree)).symm.trans'
+      e.toOpenPartialHomeomorph (by simp)).trans'
+      ((e.open_baseSet.quotientMkOn hinj).prod (OpenPartialHomeomorph.refl F))
+      (by simp [e.target_eq]))
+  baseSet := Quotient.mk (MulAction.orbitRel G N) '' e.baseSet
+  open_baseSet := isOpenMap_quotient_mk'_mul _ e.open_baseSet
+  source_eq := by
+    simpa only [OpenPartialHomeomorph.trans'_source, OpenPartialHomeomorph.symm_source,
+      IsOpen.quotientMkOn_target] using e.image_quotientMk_source
+  target_eq := by simp
+  proj_toFun := by
+    simp only [OpenPartialHomeomorph.trans'_source, OpenPartialHomeomorph.symm_source,
+      IsOpen.quotientMkOn_target, forall_mem_image]
+    intro x hx
+    simp [OpenPartialHomeomorph.trans'_apply, hx]
 
 variable (hinj : InjOn (Quotient.mk (MulAction.orbitRel G N)) e.baseSet)
   (hfree : ∀ y ∈ e.baseSet, ∀ g : G, g • y = y → g = 1)
@@ -147,7 +143,7 @@ theorem orbitRelQuotient_source :
 
 /-- The descended trivialization is `e`, read through the inverse of the orbit projection of `M`
 on the source of `e` and the orbit projection of `N`. -/
-theorem coe_orbitRelQuotient :
+theorem coe_orbitRelQuotient [Nonempty M] :
     ⇑(e.orbitRelQuotient hinj hfree) =
       Prod.map (Quotient.mk (MulAction.orbitRel G N)) id ∘ e ∘
         invFunOn (Quotient.mk (MulAction.orbitRel G M)) e.source := by
@@ -155,12 +151,10 @@ theorem coe_orbitRelQuotient :
 
 /-- The inverse of the descended trivialization is the inverse of `e`, read through the inverse
 of the orbit projection of `N` on the base set of `e` and the orbit projection of `M`. -/
-theorem coe_orbitRelQuotient_symm :
-    haveI : Nonempty N := ⟨φ (Classical.arbitrary M)⟩
+theorem coe_orbitRelQuotient_symm [Nonempty N] :
     ⇑(e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm =
       Quotient.mk (MulAction.orbitRel G M) ∘ e.toOpenPartialHomeomorph.symm ∘
         Prod.map (invFunOn (Quotient.mk (MulAction.orbitRel G N)) e.baseSet) id := by
-  have : Nonempty N := ⟨φ (Classical.arbitrary M)⟩
   funext ⟨y, f⟩
   simp [orbitRelQuotient, OpenPartialHomeomorph.trans'_symm_apply]
 
@@ -169,9 +163,7 @@ orbit of `φ x` and the fibre coordinate of `x` in `e`. -/
 @[simp]
 theorem orbitRelQuotient_apply_mk {x : M} (hx : x ∈ e.source) :
     e.orbitRelQuotient hinj hfree (Quotient.mk _ x) = (Quotient.mk _ (φ x), (e x).2) := by
-  rw [coe_orbitRelQuotient, comp_apply, comp_apply,
-    (e.injOn_quotientMk_source hinj hfree).leftInvOn_invFunOn hx, Prod.map_apply, e.coe_fst hx,
-    id_eq]
+  simp [orbitRelQuotient, OpenPartialHomeomorph.trans'_apply, hx]
 
 /-- The inverse of the descended trivialization sends the orbit of a point `y` of the base set of
 `e` and `f : F` to the orbit of `e.symm (y, f)`. -/
@@ -179,8 +171,6 @@ theorem orbitRelQuotient_apply_mk {x : M} (hx : x ∈ e.source) :
 theorem orbitRelQuotient_symm_apply_mk {y : N} (hy : y ∈ e.baseSet) (f : F) :
     (e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm (Quotient.mk _ y, f) =
       Quotient.mk _ (e.toOpenPartialHomeomorph.symm (y, f)) := by
-  have : Nonempty N := ⟨φ (Classical.arbitrary M)⟩
-  rw [coe_orbitRelQuotient_symm, comp_apply, comp_apply, Prod.map_apply,
-    hinj.leftInvOn_invFunOn hy, id_eq]
+  simp [orbitRelQuotient, OpenPartialHomeomorph.trans'_symm_apply, hy]
 
 end Bundle.Trivialization

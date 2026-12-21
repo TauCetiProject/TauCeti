@@ -261,6 +261,6 @@ theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace
     [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (y : X)
     (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (orbit G y) :=
-  (TauCeti.isSigmaCompact_orbit hy).measurableSet
+  hy.isSigmaCompact_orbit.measurableSet
 
 end MulAction

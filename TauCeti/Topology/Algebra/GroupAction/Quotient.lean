@@ -49,7 +49,7 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `SubMulAction.isOpenEmbedding_orbitRelQuotientMap`: for an open slice `S` for a subgroup `H`, an
   `H`-invariant open set moved into itself only by elements of `H`, the map `S / H → X / G` of
   orbit spaces is an open embedding. For `H = ⊥` this recovers
-  `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
+  `IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
 * `MulActionHom.isOpenEmbedding_orbitRelQuotientMap`: an equivariant open embedding descends to an
   open embedding of orbit spaces when the acting-group map is surjective. For instance, an
   inclusion `p ≤ q` of invariant subsets with `p` open induces an open embedding `p / G → q / G`

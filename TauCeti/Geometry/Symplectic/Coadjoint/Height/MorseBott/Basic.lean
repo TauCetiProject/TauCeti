@@ -182,8 +182,8 @@ theorem isClopen_preimage_val_orbit_criticalPoints [CompactSpace G] (hT : IsMaxi
   -- `Z_G(X)` is a closed subgroup of the compact group `G`.
   have := isCompact_iff_compactSpace.1 (isClosed_stabilizer_continuousAdjointRepresentation
     (X : LeftInvariantDerivation I G)).isCompact
-  exact isClopen_preimage_val_orbit_of_finite (finite_image_orbit_criticalPoints hT hB hsep μ X)
-    (fun y _ ↦ (isCompact_orbit (continuous_id.smul continuous_const)).isClosed.preimage
+  exact (finite_image_orbit_criticalPoints hT hB hsep μ X).isClopen_preimage_val_orbit_of_finite
+    (fun y _ ↦ (continuous_id.smul continuous_const).isCompact_orbit.isClosed.preimage
       continuous_subtypeVal) x
 
 /-- **The critical orbits of a height are the connected components of its critical set.** Let `T`
