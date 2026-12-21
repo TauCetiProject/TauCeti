@@ -13,7 +13,7 @@ public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.StandardTableau.Content
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 
 /-!

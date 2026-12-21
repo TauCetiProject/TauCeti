@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 
 /-!
 # Joyal's theorem on special outer horns, parametrized

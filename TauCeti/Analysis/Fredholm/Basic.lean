@@ -55,6 +55,11 @@ intended throughout.
   of their indices.
 * `ContinuousLinearMap.isFredholm_iff_of_comp_eq`: operators conjugate under continuous linear
   equivalences are simultaneously Fredholm.
+* `ContinuousLinearMap.FredholmPackage.apply_quasiInverse_apply`,
+  `ContinuousLinearMap.FredholmPackage.comp_quasiInverse_comp`: the quasi-inverse
+  `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package of `T` satisfies
+  `T ∘L pkg.quasiInverse ∘L T = T`. Mathlib's `ContinuousLinearMap.FredholmPackage.isQuasiInverse`
+  only says that it inverts `T` up to maps of finite rank.
 * `ContinuousLinearMap.IsFredholm.restrictScalars`: a Fredholm operator over `𝕜'` stays Fredholm
   over a subfield `𝕜` with `𝕜'` finite-dimensional over `𝕜`; for instance, the realification of
   a complex Fredholm operator is Fredholm. Its index is computed by
@@ -228,6 +233,29 @@ rather than for the index of the underlying linear maps. -/
 lemma index_comp {S : F →L[𝕜] G} {T : E →L[𝕜] F} (hS : IsFredholm S) (hT : IsFredholm T) :
     (S ∘L T).index = S.index + T.index := by
   simpa only [index_def] using hS.index_comp hT
+
+namespace FredholmPackage
+
+variable {T : E →L[𝕜] F}
+
+/-- The quasi-inverse `decDom.X₁.subtypeL ∘L equiv.symm ∘L decCodom.proj` of a Fredholm package
+of `T` inverts `T` on its range: `T (pkg.quasiInverse (T x)) = T x`. -/
+@[simp]
+theorem apply_quasiInverse_apply (pkg : FredholmPackage T) (x : E) :
+    T (pkg.quasiInverse (T x)) = T x := by
+  have hT (x : E) : T x = pkg.equiv (pkg.decDom.proj x) := by
+    simpa using DFunLike.congr_fun pkg.eq_equiv x
+  simp only [quasiInverse, comp_apply, hT, Submodule.subtypeL_apply,
+    Submodule.projectionOntoL_apply_left, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The quasi-inverse of a Fredholm package of `T` is a generalized inverse of `T`:
+`T ∘L pkg.quasiInverse ∘L T = T`. -/
+@[simp]
+theorem comp_quasiInverse_comp (pkg : FredholmPackage T) : T ∘L pkg.quasiInverse ∘L T = T :=
+  ext pkg.apply_quasiInverse_apply
+
+end FredholmPackage
 
 section RestrictScalars
 

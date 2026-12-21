@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Multiset.Sort
+public import Mathlib.Order.Sum.Order
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Data.Finsupp.Multiset
+public import TauCeti.Algebra.BigOperators.GroupWithZero.List
 public import TauCeti.Data.Multiset.Sort
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
@@ -21,6 +23,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Generators
 
 /-!
 # Free graded-commutative algebras
@@ -86,7 +89,16 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
 * `TauCeti.mul_standardMonomial`: a generator times a standard monomial is the Koszul sign times a
   standard monomial; `TauCeti.mul_standardMonomial_eq_zero`: it is zero when the generator
   squares to zero and already occurs.
+* `TauCeti.standardMonomial_mul_standardMonomial`: the full Koszul product formula;
+  `TauCeti.standardMonomial_mul_standardMonomial_eq_zero`: common square-zero generators
+  force the product to vanish.
+* `TauCeti.IsFreeGradedCommutative.standardMonomial_mul_standardMonomial_eq_zero`: when `2` is
+  invertible, a shared odd generator makes the product vanish.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
+* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sumElim_ofLex`: the
+  standard monomial of `f + g`, every index of `f` preceding every index of `g`, is the product
+  of those of `f` and `g`; in particular a standard monomial over an ordered sum `ι ⊕ₗ κ` is that
+  of its restriction to `ι` followed by that of its restriction to `κ`.
 * `TauCeti.IsFreeGradedCommutative.span_standardMonomial_eq`: `Aᵖ` is spanned by the standard
   monomials of degree `p`; hence `Aᵖ = 0` for `p < 0`
   (`TauCeti.IsFreeGradedCommutative.eq_bot_of_neg`) and `A⁰ = K` when every generator has
@@ -180,6 +192,36 @@ theorem standardMonomial_mapDomain {κ : Type*} [LinearOrder κ]
     ← Multiset.map_sort_of_imp (· ≤ ·) (· ≤ ·) v.toMultiset
       (fun _ _ _ _ h ↦ hf h), List.map_map]
 
+/-- If every index of `f` precedes every index of `g`, the standard monomial of `f + g` is the
+standard monomial of `f` followed by that of `g`. -/
+theorem standardMonomial_add_of_le {f g : ι →₀ ℕ}
+    (h : ∀ i ∈ f.support, ∀ j ∈ g.support, i ≤ j) :
+    standardMonomial x (f + g) = standardMonomial x f * standardMonomial x g := by
+  rw [standardMonomial_def, toMultiset_add,
+    Multiset.sort_add (· ≤ ·) fun i hi j hj ↦
+      h i ((mem_toMultiset _ _).1 hi) j ((mem_toMultiset _ _).1 hj),
+    List.map_append, List.prod_append, ← standardMonomial_def, ← standardMonomial_def]
+
+/-- A standard monomial in a family on `ι ⊕ₗ κ` splits as the standard monomial in its left part
+followed by the standard monomial in its right part. -/
+theorem standardMonomial_sumElim_ofLex {κ : Type*} [LinearOrder κ] (y : κ → R) (g : ι →₀ ℕ)
+    (h : κ →₀ ℕ) :
+    standardMonomial (Sum.elim x y ∘ ofLex) (g.mapDomain (toLex ∘ Sum.inl) +
+      h.mapDomain (toLex ∘ Sum.inr)) = standardMonomial x g * standardMonomial y h := by
+  classical
+  have hl : (Sum.elim x y ∘ ofLex) ∘ (toLex ∘ Sum.inl) = x := by
+    funext i
+    simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl]
+  have hr : (Sum.elim x y ∘ ofLex) ∘ (toLex ∘ Sum.inr) = y := by
+    funext j
+    simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inr]
+  rw [standardMonomial_add_of_le, ← standardMonomial_comp _ Sum.Lex.inl_strictMono,
+    ← standardMonomial_comp _ Sum.Lex.inr_strictMono, hl, hr]
+  intro a ha b hb
+  obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support ha)
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support hb)
+  exact Sum.Lex.inl_le_inr i j
+
 /-- A standard monomial in homogeneous elements `x i` of degrees `deg i` is homogeneous, of
 degree the weight `∑ᵢ f i • deg i` of its exponent vector. -/
 theorem standardMonomial_mem {x : ι → R} {M σ : Type*} [AddCommMonoid M] [SetLike σ R]
@@ -193,6 +235,15 @@ theorem standardMonomial_mem {x : ι → R} {M σ : Type*} [AddCommMonoid M] [Se
   exact SetLike.list_prod_map_mem_graded _ deg x fun i _ => hx i
 
 end Monoid
+
+/-- A standard monomial vanishes if a generator with square zero occurs at least twice.
+This only uses the adjacent repeated factors in the sorted monomial; no commutation relation is
+needed. -/
+theorem standardMonomial_eq_zero_of_two_le [MonoidWithZero R] (x : ι → R) {i : ι}
+    (hi : x i * x i = 0) {f : ι →₀ ℕ} (hf : 2 ≤ f i) : standardMonomial x f = 0 := by
+  rw [standardMonomial_def]
+  apply List.Pairwise.prod_map_eq_zero_of_two_le_count (Multiset.pairwise_sort _ _) x hi
+  simpa only [← Multiset.coe_count, Multiset.sort_eq, Finsupp.count_toMultiset] using hf
 
 /-- In a commutative monoid a standard monomial is the product of the powers `x i ^ f i`. -/
 theorem standardMonomial_eq_prod [CommMonoid R] (x : ι → R) (f : ι →₀ ℕ) :
@@ -236,6 +287,46 @@ theorem mul_standardMonomial
   rw [standardMonomial, mul_list_prod_map hy i (Multiset.pairwise_sort _ _), standardMonomial,
     toMultiset_add_single_one, Multiset.sort_cons_eq_orderedInsert, Multiset.sum_map_filter_sort]
 
+/-- The product of two standard monomials is the standard monomial of the sum of their
+exponents, with the Koszul sign from moving each left factor past the smaller right factors.
+The identity only needs the signed commutation relations on the generators. -/
+theorem standardMonomial_mul_standardMonomial
+    (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i))
+    (f g : ι →₀ ℕ) :
+    standardMonomial y f * standardMonomial y g =
+      ((f.toMultiset.map fun i ↦
+        ((g.toMultiset.filter (· < i)).map fun j ↦ (deg j : ℤ)).sum * deg i).sum).negOnePow •
+        standardMonomial y (f + g) := by
+  classical
+  let W (h : ι →₀ ℕ) (i : ι) : ℤ :=
+    ((h.toMultiset.filter (· < i)).map fun j ↦ (deg j : ℤ)).sum * deg i
+  have hW (a b : ι →₀ ℕ) (i : ι) : W (a + b) i = W a i + W b i := by
+    simp only [W, toMultiset_add, Multiset.filter_add, Multiset.map_add,
+      Multiset.sum_add, add_mul]
+  have hu (a b c : ℤˣ) : a⁻¹ * b * (a * c) = c * b := by
+    rw [mul_assoc, mul_left_comm b a c, inv_mul_cancel_left, mul_comm]
+  have h (s : Multiset ι) :
+      standardMonomial y s.toFinsupp * standardMonomial y g =
+        ((s.map (W g)).sum).negOnePow • standardMonomial y (s.toFinsupp + g) := by
+    induction s using Multiset.induction_on with
+    | empty => simp [Multiset.toFinsupp_zero]
+    | @cons i s ih =>
+      have hs : (i ::ₘ s).toFinsupp = s.toFinsupp + single i 1 := by
+        rw [← Multiset.singleton_add, Multiset.toFinsupp_add,
+          Multiset.toFinsupp_singleton, add_comm]
+      rw [hs, Multiset.map_cons, Multiset.sum_cons]
+      rw [(smul_eq_iff_eq_inv_smul _).1 (mul_standardMonomial hy i s.toFinsupp).symm,
+        smul_mul_assoc, mul_assoc, ih, mul_smul_comm, mul_standardMonomial hy]
+      -- Re-fold the local abbreviation W after the generator-product rewrites.
+      change (W s.toFinsupp i).negOnePow⁻¹ •
+        (((s.map (W g)).sum).negOnePow •
+          ((W (s.toFinsupp + g) i).negOnePow •
+            standardMonomial y (s.toFinsupp + g + single i 1))) = _
+      rw [hW, Int.negOnePow_add, Int.negOnePow_add, smul_smul, smul_smul]
+      rw [hu, add_right_comm]
+  simpa only [Finsupp.toMultiset_toFinsupp, W] using h f.toMultiset
+
+
 /-- A generator whose square vanishes annihilates every standard monomial in which it occurs. -/
 theorem mul_standardMonomial_eq_zero
     (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i)) {i : ι}
@@ -244,6 +335,15 @@ theorem mul_standardMonomial_eq_zero
     ⟨f - single i 1, (tsub_add_cancel_of_le (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hf))).symm⟩
   rw [(smul_eq_iff_eq_inv_smul _).1 (mul_standardMonomial hy i g).symm, mul_smul_comm,
     ← mul_assoc, hi, zero_mul, smul_zero]
+
+/-- Two standard monomials have zero product if they share a generator with square zero. -/
+theorem standardMonomial_mul_standardMonomial_eq_zero
+    (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i))
+    {i : ι} (hi : y i * y i = 0) {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
+    standardMonomial y f * standardMonomial y g = 0 := by
+  rw [standardMonomial_mul_standardMonomial hy,
+    standardMonomial_eq_zero_of_two_le y hi (by simp only [add_apply]; omega), smul_zero]
+
 
 end Ring
 
@@ -324,6 +424,15 @@ theorem mem_positivePart (hx : IsFreeGradedCommutative 𝒜 x deg) {i : ι} (hi 
 section Degree
 
 variable [GradedAlgebra 𝒜]
+
+/-- Homogeneous elements of a free graded-commutative presentation satisfy the Koszul sign rule. -/
+theorem mul_comm_of_mem (hx : IsFreeGradedCommutative 𝒜 x deg) {p q : ℤ} {a b : A}
+    (ha : a ∈ 𝒜 p) (hb : b ∈ 𝒜 q) :
+    a * b = (p * q).negOnePow • (b * a) :=
+  mul_eq_smul_mul_of_adjoin_range_eq_top (s := fun i j : ℤ ↦ (i * j).negOnePow)
+    (by simp) (by simp [mul_add, Int.negOnePow_add]) (by simp)
+    (fun i _ j ↦ by rw [add_mul, add_comm (i * j), Int.negOnePow_add]) x (fun i ↦ (deg i : ℤ))
+    hx.adjoin_range_eq_top hx.mem hx.mul_comm ha hb
 
 /-- The homogeneous component `𝒜 p` of a free graded-commutative algebra is spanned by the
 standard monomials of degree `p`. -/
@@ -418,6 +527,14 @@ private theorem add_single_mem_exponentVector (f : ExponentVector deg) {i : ι}
   rcases eq_or_ne j i with rfl | hji
   · simpa using not_and_not_right.1 h hj
   · simpa [single_apply, hji.symm] using f.property j hj
+
+/-- When `2` is invertible in `K`, two standard monomials sharing an odd-degree generator
+have zero product. -/
+theorem standardMonomial_mul_standardMonomial_eq_zero
+    (hx : IsFreeGradedCommutative 𝒜 x deg) {i : ι} (hi : Odd (deg i))
+    {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
+    standardMonomial x f * standardMonomial x g = 0 :=
+  TauCeti.standardMonomial_mul_standardMonomial_eq_zero hx.mul_comm (hx.mul_self_eq_zero hi) hf hg
 
 variable {B : Type*} [Ring B] [Algebra K B] {b : ι → B}
 
@@ -733,14 +850,28 @@ private theorem val_standardMonomial_adjoinImageGen (S : Set ι)
       funext fun i => Algebra.coe_adjoinImageGen x S i]
   exact standardMonomial_comp x (Subtype.val_strictMono _) g.val
 
+omit [Invertible (2 : K)] in
+/-- A generator retains its degree in the subalgebra generated by the family indexed by `S`. -/
+theorem adjoinImageGen_mem (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) (i : S) :
+    Algebra.adjoinImageGen K x S i ∈ (Algebra.adjoin K (x '' S)).grading 𝒜 (deg i) :=
+  (Subalgebra.mem_grading_iff _ 𝒜).2 (by simpa using hx.mem i)
+
+omit [Invertible (2 : K)] in
+/-- The restricted generators satisfy the same Koszul commutation rule as the original ones. -/
+theorem adjoinImageGen_mul_comm (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) (i j : S) :
+    Algebra.adjoinImageGen K x S i * Algebra.adjoinImageGen K x S j =
+      ((deg i : ℤ) * deg j).negOnePow •
+        (Algebra.adjoinImageGen K x S j * Algebra.adjoinImageGen K x S i) :=
+  Subtype.ext (by simpa using hx.mul_comm i j)
+
 /-- **Restriction.** When `2` is invertible, the subalgebra of a free graded-commutative algebra
 generated by the generators `x i`, `i ∈ S`, is free graded-commutative on them, for the grading
 induced from `A`. -/
 theorem restrict (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) :
     IsFreeGradedCommutative ((Algebra.adjoin K (x '' S)).grading 𝒜) (Algebra.adjoinImageGen K x S)
       fun i => deg i where
-  mem i := (Subalgebra.mem_grading_iff _ 𝒜).2 (by simpa using hx.mem i)
-  mul_comm i j := Subtype.ext (by simpa using hx.mul_comm i j)
+  mem := hx.adjoinImageGen_mem S
+  mul_comm := hx.adjoinImageGen_mul_comm S
   linearIndependent := by
     refine LinearIndependent.of_comp (Algebra.adjoin K (x '' S)).val.toLinearMap ?_
     have h : (Algebra.adjoin K (x '' S)).val.toLinearMap ∘

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle.Homology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Rotating
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Hom
 

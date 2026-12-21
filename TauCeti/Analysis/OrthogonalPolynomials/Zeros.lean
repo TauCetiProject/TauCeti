@@ -5,10 +5,11 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.OrthogonalPolynomials.Basic
+public import TauCeti.Analysis.OrthogonalPolynomials.System
 import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # The zeros of the monic orthogonal polynomials
@@ -35,8 +36,12 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
   zeros lie in the interior of the convex hull of the support.
 * `IsOrthogonalityMeasure.zeros_spec`: the zeros are strictly increasing, are roots, and
   `monic μ n = ∏ i, (X - zeros μ n i)` (DLMF 18.2.19).
+* `IsOrthogonalityMeasure.neg_one_pow_mul_eval_derivative_monic_zeros_pos`: the derivative of
+  `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
-  `(a, b)`.
+  `(a, b)`; `IsOrthogonalityMeasure.lt_zeros` is the one-sided form for `[a, ∞)`.
+* `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
+  an orthogonal system vanishes at `y`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
 
 The argument for the reality and simplicity of the zeros follows B. Braams, `lean-DLMF`
@@ -206,6 +211,13 @@ theorem zeros_mem_roots (n : ℕ) (i : Fin n) : zeros μ n i ∈ (monic μ n).ro
 theorem monic_eq_prod_zeros (n : ℕ) : monic μ n = ∏ i, (X - C (zeros μ n i)) :=
   (hμ.zeros_spec n).2.2
 
+/-- **The derivative alternates in sign at the zeros.** For an orthogonality measure `μ`, the
+derivative of `monic μ n` at its `j`-th zero has the sign `(-1)^{n-1-j}`. -/
+theorem neg_one_pow_mul_eval_derivative_monic_zeros_pos (n : ℕ) (j : Fin n) :
+    0 < (-1 : ℝ) ^ (n - 1 - j : ℕ) * (derivative (monic μ n)).eval (zeros μ n j) := by
+  rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal]
+  exact Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hμ.zeros_strictMono n) j
+
 /-- The roots of `monic μ n` are exactly the indexed zeros `zeros μ n i`. -/
 theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :
     x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x := by
@@ -222,6 +234,30 @@ theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n :
     hμ.exists_lt_and_exists_gt_of_mem_roots_monic hab (hμ.zeros_mem_roots n i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
+/-- If an orthogonality measure `μ` is concentrated on `[a, ∞)`, every zero of `monic μ n` is
+greater than `a`. -/
+theorem lt_zeros {a : ℝ} (ha : ∀ᵐ x ∂μ, a ≤ x) (n : ℕ) (i : Fin n) : a < zeros μ n i := by
+  obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+    hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici a) ha (hμ.zeros_mem_roots n i)
+  exact (Set.mem_Ici.1 ht).trans_lt hlt
+
 end IsOrthogonalityMeasure
+
+/-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
+system vanishes at `y`. -/
+theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+    (hμ : IsOrthogonalityMeasure μ) {y : ℝ} (hy : (∀ᵐ x ∂μ, x ≤ y) ∨ ∀ᵐ x ∂μ, y ≤ x) (n : ℕ) :
+    (p n).eval y ≠ 0 := by
+  obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
+  rw [hpc, eval_mul, eval_C]
+  refine mul_ne_zero hc fun h ↦ ?_
+  have hroot : y ∈ (monic μ n).roots := (mem_roots (monic_ne_zero μ n)).2 h
+  rcases hy with hy | hy
+  · obtain ⟨-, t, ht, hlt⟩ :=
+      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Iic y) hy hroot
+    exact hlt.not_ge ht
+  · obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici y) hy hroot
+    exact hlt.not_ge ht
 
 end TauCeti.OrthogonalPolynomials

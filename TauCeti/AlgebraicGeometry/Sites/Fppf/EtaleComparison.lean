@@ -11,8 +11,11 @@ public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.CategoryTheory.Functor.KanExtension.Flat
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
+
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
@@ -39,12 +42,12 @@ of the direct image.
 
 Both inverse images preserve colimits as left adjoints. The inverse image of `ε` is exact, that
 is it also preserves finite limits, when `A` has finite limits and fppf sheafification preserves
-them (`HasSheafify`). For `a_X`, `AlgebraicGeometry.Scheme.preservesFiniteLimits_aXPullback` only
-reduces exactness to the exactness of the left Kan extension along the inclusion
-`X.Etale ⥤ Over X`, which it takes as a hypothesis. That hypothesis carries the content: Mathlib
-derives it from representable flatness (`CategoryTheory.lan_preservesFiniteLimits_of_flat`) only
-for small categories, and `X.Etale` is not small, so the inclusion being representably flat does
-not discharge it here. The unconditional exactness of the inverse image of `a_X` remains open.
+them (`HasSheafify`). For `a_X`, `AlgebraicGeometry.Scheme.preservesFiniteLimits_aXPullback` proves
+left exactness when `A` has finite limits, colimits of size `(u, u + 1)` and exact filtered
+colimits of that size, and fppf sheafification preserves finite limits. The inclusion
+`X.Etale ⥤ Over X` preserves finite limits, so its pointwise left Kan extensions are computed
+by filtered colimits. These hypotheses hold for `AddCommGrpCat.{u + 1}`, the coefficient
+category for big fppf cohomology.
 
 The morphism `a_X` factors through `ε`: its direct image is the direct image of `ε` followed by
 the restriction of big étale sheaves to the small étale site
@@ -66,9 +69,9 @@ images along `f` are `AlgebraicGeometry.Scheme.Hom.bigPushforward`, defined for 
 schemes in `TauCeti/AlgebraicGeometry/Sites/Big/Pushforward.lean`, and Mathlib's
 `CategoryTheory.GrothendieckTopology.overMapPullback`.
 
-The site `Over X` is large (its objects form a type in the universe above that of the morphisms),
-so the existence of fppf sheafification on it (`HasWeakSheafify`) and of the inverse image of
-`a_X` are hypotheses of the inverse images rather than constructions.
+The definitions allow any coefficient category for which the required adjoints exist.
+For coefficients in `AddCommGrpCat.{u + 1}`, fppf sheafification and the inverse image of `a_X`
+exist without further hypotheses, despite the size of `Over X`.
 
 ## Main declarations
 
@@ -208,21 +211,6 @@ noncomputable abbrev aXPullback : Sheaf (smallEtaleTopology X) A ⥤ Sheaf (fppf
 noncomputable abbrev aXAdjunction : aXPullback X A ⊣ aXPushforward X A :=
   (Etale.forget X).sheafAdjunctionContinuous A (smallEtaleTopology X) (fppfTopology.over X)
 
-/-- The inverse image of `a_X` is exact when it is computed by left Kan extension along the
-inclusion of étale `X`-schemes among all `X`-schemes followed by fppf sheafification, and the left
-Kan extension and both sheafifications preserve finite limits. This reduces exactness to the
-exactness of the left Kan extension, which is assumed rather than proved: Mathlib proves it from
-representable flatness only for small categories, and `X.Etale` is not small. -/
-instance preservesFiniteLimits_aXPullback
-    [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasLeftKanExtension F]
-    [HasSheafify (smallEtaleTopology X) A] [HasSheafify (fppfTopology.over X) A]
-    [PreservesFiniteLimits ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A)] :
-    PreservesFiniteLimits (aXPullback X A) := by
-  -- Mathlib's construction also asks for the inclusion to be representably flat, which holds as
-  -- it preserves finite limits; flatness alone does not give the exactness of the Kan extension.
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
-  exact Functor.sheafPullbackConstruction.preservesFiniteLimits _ _ _ _
-
 /-- The inclusion of étale `X`-schemes among all `X`-schemes is final, as it preserves finite
 limits and so is representably flat. -/
 instance final_etaleForget : (Etale.forget X).Final :=
@@ -239,6 +227,28 @@ noncomputable abbrev aXPullbackConstantSheafIso [HasWeakSheafify (smallEtaleTopo
   (Etale.forget X).sheafPullbackConstantSheafIso A _ _ M
 
 end AXPullback
+
+/-! ### Exactness of the inverse image of `a_X` -/
+
+/-- The inverse image of `a_X` preserves finite limits for coefficients with finite limits,
+colimits of size `(u, u + 1)` and exact filtered colimits of that size, provided fppf
+sheafification is left exact. In particular this applies to `AddCommGrpCat.{u + 1}`.
+No exactness or existence assumption on the left Kan extension is needed. -/
+instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
+    [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
+    [HasSheafify (fppfTopology.over X) A] :
+    PreservesFiniteLimits (aXPullback X A) := by
+  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
+  have : PreservesFiniteLimits
+      ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
+    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)
+  have : PreservesFiniteLimits
+      (Functor.sheafPullbackConstruction.sheafPullback (Etale.forget X) A
+        (smallEtaleTopology X) (fppfTopology.over X)) :=
+    comp_preservesFiniteLimits _ _
+  exact preservesFiniteLimits_of_natIso
+    (Functor.sheafPullbackConstruction.sheafPullbackIso (Etale.forget X) A
+      (smallEtaleTopology X) (fppfTopology.over X)).symm
 
 /-! ### Compatibility of `a_X` with base change -/
 

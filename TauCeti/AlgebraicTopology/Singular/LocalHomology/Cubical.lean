@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Fundamen
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.CollaredTop
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Dense
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 
 /-!
 # Generators of local cubical homology
@@ -56,10 +57,14 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`: fundamental classes relative to a
+  subspace, read in local cubical homology.
 * `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a
   subspace are fundamental classes.
 * `TauCeti.isFundamentalClassRel_compl_range_iff`: a fundamental class relative to the complement
   of a range `j(N)` is a class whose local homology restrictions generate at every point `j q`.
+* `TauCeti.IsFundamentalClassRel.map_homeomorph`: a homeomorphism of pairs carries fundamental
+  classes relative to a subspace to fundamental classes relative to its image.
 * `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
   class relative to a collared subspace `B` of a compact `T₁` space whose complement is an
   `n`-manifold, when `1` is the only unit of `k`.
@@ -369,6 +374,23 @@ theorem isFundamentalClassRel_iff {X : TopCat.{u}} {B : Set X} {n : ℕ}
         ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤ :=
   Iff.rfl
 
+/-- **Fundamental classes in local cubical homology.** A class `ν` of `Hₙ(X, B; k)` is a
+fundamental class relative to `B` exactly when its image in the local cubical homology
+`Hₙ(X, X ∖ {r}; k)` generates it at every point `r ∉ B`. -/
+theorem isFundamentalClassRel_iff_span_homologyMap_eq_top {X : TopCat.{u}} {B : Set X} {n : ℕ}
+    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel ν ↔ ∀ r (hr : r ∉ B), (k ∙ (HomologicalComplex.homologyMap
+      (TopPair.cubicalChainComplexMap k
+        (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr))) n).hom ν) = ⊤ := by
+  rw [isFundamentalClassRel_iff]
+  refine forall₂_congr fun r hr ↦ ?_
+  -- The comparison isomorphism carries the cubical restriction to the singular one.
+  have e := congr(($(TopPair.singularCubicalHomologyIso_inv_naturality k
+    (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) n)).hom ν)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e
+  rw [← ModuleCat.span_singleton_apply_eq_top_iff
+    (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset ({r}ᶜ : Set X)) n).inv, e]
+
 /-- **Unit multiples of fundamental classes.** A unit multiple `a • ν` of a class `ν` of
 `Hₙ(X, B; k)` is a fundamental class relative to `B` exactly when `ν` is, since `a • ν` and `ν`
 generate the same submodule of the local homology at every point. With integral coefficients this
@@ -394,6 +416,23 @@ theorem isFundamentalClassRel_compl_range_iff {X : TopCat.{u}} {N : Type*} {j : 
   · obtain ⟨q, rfl⟩ := not_not.1 hr
     have := hν q
     rwa [localHomologyRestriction_def] at this
+
+/-- **Fundamental classes relative to a subspace are natural under homeomorphisms of pairs.** A
+homeomorphism `e : X ≃ₜ Y` carrying `B` onto `B'` carries a fundamental class relative to `B` to a
+fundamental class relative to `B'`. This is the cubical form of
+`TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`. -/
+theorem IsFundamentalClassRel.map_homeomorph {X Y : Type u} [TopologicalSpace X]
+    [TopologicalSpace Y] {B : Set (TopCat.of X)} {B' : Set (TopCat.of Y)} (e : X ≃ₜ Y)
+    (h : ∀ x, x ∈ B ↔ e x ∈ B') {n : ℕ}
+    {ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n} (hν : IsFundamentalClassRel ν) :
+    IsFundamentalClassRel ((homologyMap (cubicalChainComplexMap k
+      (TopPair.ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1)) n).hom ν) := by
+  intro r hr
+  -- Through the cubical–singular comparison, the class is the singular push-forward along `e`.
+  convert span_singularHomologyMap_ofSubsetIso_hom_eq_top e h hν r hr using 4
+  rw [TopPair.ofSubsetIso_hom]
+  exact congrArg (fun φ ↦ φ.hom ν) (singularCubicalHomologyIso_inv_naturality (k := k)
+    (TopPair.ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1) n)
 
 variable (k) in
 /-- **The fundamental class relative to a collared subspace when `1` is the only unit of the

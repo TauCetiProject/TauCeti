@@ -77,7 +77,7 @@ left factor. -/
 /-- Each coordinate of `finsuppLeft` is the tensor product of the corresponding evaluation
 with the identity. -/
 theorem finsuppLeft_apply (x : Tensor R H (ι →₀ M) N) (i : ι) :
-    finsuppLeft R H ι M N x i = tensorMap R H (Finsupp.lapply i) LinearMap.id x := by
+    finsuppLeft R H ι M N x i = tensorMap R H (FunLike.evalLinearMap _ _ i) LinearMap.id x := by
   induction x using Tensor.inductionOn with
   | htmul f n => simp
   | hadd x y hx hy => simp [hx, hy]
@@ -130,7 +130,7 @@ right factor. -/
 /-- Each coordinate of `finsuppRight` is the tensor product of the identity with the
 corresponding evaluation. -/
 theorem finsuppRight_apply (x : Tensor R H N (ι →₀ M)) (i : ι) :
-    finsuppRight R H ι M N x i = tensorMap R H LinearMap.id (Finsupp.lapply i) x := by
+    finsuppRight R H ι M N x i = tensorMap R H LinearMap.id (FunLike.evalLinearMap _ _ i) x := by
   induction x using Tensor.inductionOn with
   | htmul n f => simp
   | hadd x y hx hy => simp [hx, hy]

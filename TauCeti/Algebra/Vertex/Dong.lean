@@ -39,6 +39,8 @@ We prove Dong's lemma over an arbitrary commutative ring `R`, without dividing b
   `VertexOperator.IsLocalOfOrder.normalOrder_right`: locality of normal-ordered products.
 * `VertexOperator.IsLocalOfOrder.nthProduct_left`,
   `VertexOperator.IsLocalOfOrder.nthProduct_right`: **Dong's lemma** for all integer products.
+* `VertexOperator.nthProductWord`, `VertexOperator.exists_isLocalOfOrder_nthProductWord`:
+  finite integer residue words in pairwise local generating fields are mutually local.
 
 ## References
 
@@ -523,5 +525,52 @@ theorem nthProduct_right {A B C : VertexOperator R V} {r₀ r₁ r₂ : ℕ}
   (hBC.nthProduct_left hAB.symm hAC.symm n).symm
 
 end IsLocalOfOrder
+
+end VertexOperator
+
+/-! ### Finite integer residue words -/
+
+namespace VertexOperator
+
+variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- A finite word of integer residue products, with the identity field as its vacuum word. -/
+def nthProductWord (F : ι → VertexOperator R V) : List (ι × ℤ) → VertexOperator R V
+  | [] => idField
+  | p :: w => nthProduct p.2 (F p.1) (nthProductWord F w)
+
+/-- The empty residue word is the identity field. -/
+@[simp]
+theorem nthProductWord_nil (F : ι → VertexOperator R V) : nthProductWord F [] = idField := by rfl
+
+/-- Adding an integer mode to a residue word applies its residue product. -/
+@[simp]
+theorem nthProductWord_cons (F : ι → VertexOperator R V) (p : ι × ℤ) (w : List (ι × ℤ)) :
+    nthProductWord F (p :: w) = nthProduct p.2 (F p.1) (nthProductWord F w) := by rfl
+
+/-- Every finite residue word is local with every generating field. -/
+private theorem exists_isLocalOfOrder_nthProductWord_atom (F : ι → VertexOperator R V)
+    (hF : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (w : List (ι × ℤ)) (j : ι) :
+    ∃ N, (nthProductWord F w).IsLocalOfOrder (F j) N := by
+  induction w generalizing j with
+  | nil => exact ⟨0, isLocalOfOrder_idField _⟩
+  | cons p w ih =>
+    obtain ⟨r₀, h₀⟩ := ih p.1
+    obtain ⟨r₁, h₁⟩ := hF p.1 j
+    obtain ⟨r₂, h₂⟩ := ih j
+    exact ⟨_, h₀.symm.nthProduct_left h₁ h₂ p.2⟩
+
+/-- Pairwise local generating fields have mutually local finite integer residue words.
+This supplies the locality axiom of the reconstructed formal vertex algebra. -/
+theorem exists_isLocalOfOrder_nthProductWord (F : ι → VertexOperator R V)
+    (hF : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (w v : List (ι × ℤ)) :
+    ∃ N, (nthProductWord F w).IsLocalOfOrder (nthProductWord F v) N := by
+  induction w with
+  | nil => exact ⟨0, isLocalOfOrder_idField _⟩
+  | cons p w ih =>
+    obtain ⟨r₀, h₀⟩ := exists_isLocalOfOrder_nthProductWord_atom F hF w p.1
+    obtain ⟨r₁, h₁⟩ := exists_isLocalOfOrder_nthProductWord_atom F hF v p.1
+    obtain ⟨r₂, h₂⟩ := ih
+    exact ⟨_, h₀.symm.nthProduct_left h₁.symm h₂ p.2⟩
 
 end VertexOperator

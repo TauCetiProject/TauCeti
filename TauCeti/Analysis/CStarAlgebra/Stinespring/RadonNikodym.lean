@@ -91,7 +91,7 @@ theorem radonNikodymMap_add {T₁ T₂ : K →L[ℂ] K} (hT₁ : 0 ≤ T₁) (hT
 theorem radonNikodymMap_smul (c : ℝ≥0) {T : K →L[ℂ] K} (hT : 0 ≤ T)
     (hcomm : ∀ a, Commute T (π a)) :
     π.radonNikodymMap V (c • T) = c • π.radonNikodymMap V T := by
-  have hcT : 0 ≤ c • T := NNReal.smul_def c T ▸ smul_nonneg c.property hT
+  have hcT : 0 ≤ c • T := NNReal.smul_def c T ▸ smul_nonneg c.val_nonneg hT
   have hccomm : ∀ a, Commute (c • T) (π a) := fun a => by
     simp only [Commute, SemiconjBy, smul_mul_assoc, mul_smul_comm, (hcomm a).eq]
   ext a

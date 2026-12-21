@@ -23,7 +23,8 @@ converges to `v` almost everywhere. A typical use is a sum of functions with dis
 `L²`, whose norms are square-summable but need not be summable.
 
 Countably many integrable functions with summable `L¹` norms have an absolutely convergent
-pointwise series at almost every point.
+pointwise series at almost every point. In the other direction, nonnegative functions whose partial
+sums are dominated by one integrable function have summable integrals.
 
 Conversely, a series `∑ᵢ xᵢ` of `Lᵖ` functions whose `L^r` seminorms are summable has a sum `v` in
 the Banach space `L^r`, even though the `xᵢ` are a priori elements of a different space `Lᵖ`, and
@@ -44,6 +45,8 @@ convergence.
   with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
 * `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
   functions with summable integrals.
+* `MeasureTheory.summable_integral_of_ae_sum_range_le`: almost everywhere nonnegative real functions
+  whose partial sums are dominated by one integrable function have summable integrals.
 * `MeasureTheory.exists_eLpNorm_sub_sum_le_tsum_compl`: a series of `Lᵖ` functions whose `L^r`
   seminorms are summable has a sum in `L^r`, with the tail bound
   `‖v - ∑_{i ∈ s} xᵢ‖_{L^r} ≤ ∑_{i ∉ s} ‖xᵢ‖_{L^r}`.
@@ -135,6 +138,22 @@ theorem ae_summable_of_summable_integral [Countable ι] {f : ι → α → ℝ} 
   have hs' : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ := hs.congr fun i ↦ integral_congr_ae <| by
     filter_upwards [hf0 i] with x hx using (Real.norm_of_nonneg hx).symm
   filter_upwards [ae_summable_norm_of_summable_integral_norm hf hs'] with x hx using hx.of_norm
+
+/-- If the partial sums of almost everywhere nonnegative real functions `f i` are dominated almost
+everywhere by one integrable function `G`, then the integrals `∫ f i` are summable. -/
+theorem summable_integral_of_ae_sum_range_le {f : ℕ → α → ℝ}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hf0 : ∀ i, 0 ≤ᵐ[μ] f i) {G : α → ℝ}
+    (hG : Integrable G μ) (hsum : ∀ n, ∀ᵐ x ∂μ, ∑ i ∈ Finset.range n, f i x ≤ G x) :
+    Summable fun i ↦ ∫ x, f i x ∂μ := by
+  have hint (i : ℕ) : Integrable (f i) μ := by
+    refine hG.mono' (hf i) ?_
+    filter_upwards [ae_all_iff.2 hf0, hsum (i + 1)] with x hx0 hx
+    rw [Real.norm_of_nonneg (hx0 i)]
+    exact (Finset.single_le_sum (fun j _ ↦ hx0 j) (Finset.self_mem_range_succ i)).trans hx
+  refine summable_of_sum_range_le (c := ∫ x, G x ∂μ) (fun i ↦ integral_nonneg_of_ae (hf0 i))
+    fun n ↦ ?_
+  rw [← integral_finsetSum _ fun i _ ↦ hint i]
+  exact integral_mono_ae (integrable_finsetSum _ fun i _ ↦ hint i) hG (hsum n)
 
 /-- **Absolutely convergent series in `L^r`.** If `xᵢ ∈ Lᵖ(μ)` have summable `L^r` seminorms, then
 `∑ᵢ xᵢ` has a sum `v` in `L^r(μ)`: for every finite set `s` of indices,

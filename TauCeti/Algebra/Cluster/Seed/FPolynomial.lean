@@ -421,8 +421,8 @@ private theorem principalDegree_aeval_principalHatVar
     · exact hp hm'
     · exact hq hm'
   | monomial d a =>
-    obtain ⟨rfl, -⟩ : (∑ l : K, d l • Finsupp.equivFunOnFinite.symm
-        (B.principalExtension.matrix.col l)) = m ∧ a ≠ 0 := by
+    obtain ⟨rfl, -⟩ : m = (∑ l : K, d l • Finsupp.equivFunOnFinite.symm
+        (B.principalExtension.matrix.col l)) ∧ a ≠ 0 := by
       simpa [MvPolynomial.aeval_monomial, Finsupp.prod_fintype, B.val_prod_principalHatVar_pow,
         AddMonoidAlgebra.intCast_def, AddMonoidAlgebra.single_mul_single,
         Finsupp.single_apply] using hm
@@ -544,18 +544,13 @@ private def chartEval
     (s : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F) (y : K → P) :
     LaurentRing ℤ (K ⊕ K) →+* F :=
-  s.laurentChart.toRingHom.comp (LaurentRing.aeval (R := ℤ) (Sum.elim LaurentRing.unitX fun k ↦
-    Units.map (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-      ((MonoidAlgebra.of ℤ P).toHomUnits (y k)))).toRingHom
+  s.laurentChart.toRingHom.comp (LaurentRing.specializeCoeff y).toRingHom
 
 private theorem chartEval_apply
     (s : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F) (y : K → P)
     (p : LaurentRing ℤ (K ⊕ K)) :
-    chartEval s y p = s.laurentChart (LaurentRing.aeval (R := ℤ) (Sum.elim LaurentRing.unitX
-      fun k ↦ Units.map (algebraMap (MonoidAlgebra ℤ P)
-        (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-          ((MonoidAlgebra.of ℤ P).toHomUnits (y k))) p) :=
+    chartEval s y p = s.laurentChart (LaurentRing.specializeCoeff y p) :=
   (rfl)
 
 private theorem chartEval_prod_unitX_inl_zpow

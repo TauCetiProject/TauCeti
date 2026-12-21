@@ -33,8 +33,14 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   outside its range keeps it injective.
 * `LinearPMap.mem_ker_iff_mem_graph`: the kernel consists of the vectors `x` with `(x, 0)` in the
   graph.
+* `Submodule.toLinearPMap_apply_eq_zero_of_not_forall`: a submodule that fails the graph
+  criterion yields the zero map on its first projection.
+* `LinearPMap.inverse_apply_eq_zero_of_ker_ne_bot`: for a noninjective map, the graph inverse
+  is zero on its domain.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
+* `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
+  element of the kernel lies in the domain, with the same value.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
   domains.
 * `LinearPMap.apply_mem_domain_of_anticommute`, `LinearPMap.apply_apply_eq_neg_apply_apply` and
@@ -45,6 +51,17 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 -/
 
 public section
+
+/-- If a submodule contains a nonzero vector with zero first coordinate, it cannot be the
+graph of a partial map. In this case `Submodule.toLinearPMap` acts as zero on its domain. -/
+theorem Submodule.toLinearPMap_apply_eq_zero_of_not_forall {R E F : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] {g : Submodule R (E × F)}
+    (hg : ¬ ∀ z ∈ g, z.1 = 0 → z.2 = 0) (x : g.toLinearPMap.domain) :
+    g.toLinearPMap x = 0 := by
+  -- Unfold just the underlying linear map to select the fallback in the graph constructor.
+  rw [← LinearPMap.toFun_eq_coe]
+  simp only [Submodule.toLinearPMap, dite_eq_right hg]
+  exact LinearMap.zero_apply _
 
 namespace LinearPMap
 
@@ -175,11 +192,32 @@ theorem mem_ker_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E �
     x ∈ f.ker ↔ (x, 0) ∈ f.graph := by
   simp [mem_ker_iff, eq_comm]
 
+/-- When `f` has nontrivial kernel, swapping its graph does not give a function.
+In this case `LinearPMap.inverse` is zero on its domain, the range of `f`. -/
+theorem inverse_apply_eq_zero_of_ker_ne_bot {M : Type*} [AddCommGroup M] [Module R M]
+    {f : E →ₗ.[R] M} (hf : f.ker ≠ ⊥) (y : f.inverse.domain) : f.inverse y = 0 := by
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hf
+  have hbad : ¬ ∀ z ∈ f.graph.map (LinearEquiv.prodComm R E M : E × M →ₗ[R] M × E),
+      z.1 = 0 → z.2 = 0 := by
+    intro h
+    exact hx0 (h (0, x) ⟨(x, 0), (f.mem_ker_iff_mem_graph).mp hx, rfl⟩ rfl)
+  -- The inverse applies the graph constructor to the swapped graph, which fails its criterion.
+  unfold inverse at y ⊢
+  exact Submodule.toLinearPMap_apply_eq_zero_of_not_forall hbad y
+
 /-- A vector `x` lies in the domain of a partial linear map with value `y` exactly when `(x, y)`
 lies in its graph. -/
 theorem exists_apply_eq_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M)
     {x : E} {y : M} : (∃ hx : x ∈ f.domain, f ⟨x, hx⟩ = y) ↔ (x, y) ∈ f.graph := by
   simp only [mem_graph_iff, Subtype.exists, exists_and_left, exists_eq_left]
+
+/-- A vector `q` differing from a vector `p` of the domain of a partial linear map `f` by an element
+of `ker f` lies in the domain, with the same value. -/
+theorem exists_apply_eq_of_sub_mem_ker {M : Type*} [AddCommGroup M] [Module R M]
+    {f : E →ₗ.[R] M} {p q : E} (hp : p ∈ f.domain) (h : p - q ∈ f.ker) :
+    ∃ hq : q ∈ f.domain, f ⟨q, hq⟩ = f ⟨p, hp⟩ := by
+  have hq : q ∈ f.domain := by simpa using f.domain.sub_mem hp (f.ker_le_domain h)
+  exact ⟨hq, ((sub_mem_ker_iff (x := ⟨p, hp⟩) (y := ⟨q, hq⟩)).1 h).symm⟩
 
 /-- `(x, z)` lies on the graph of a sum `f + g` exactly when `z = a + b` for points `(x, a)` of
 the graph of `f` and `(x, b)` of the graph of `g`. -/

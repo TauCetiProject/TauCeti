@@ -38,7 +38,7 @@ theorem friedrichsStep_laxFriedrichs (h k c : ℝ) (v : State 1 N) (j : Fin 1 �
       ((1 - k / h * c) / 2) • v (j + 1) + ((1 + k / h * c) / 2) • v (j - 1) := by
   rw [friedrichsStep_apply, Fin.sum_univ_one,
     show (Pi.single (0 : Fin 1) 1 : Fin 1 → ℤ) = 1 by decide]
-  simp only [smul_mulVec, one_mulVec, Finsupp.coe_zero, Pi.zero_apply, zero_mulVec, sub_zero,
+  simp only [smul_mulVec, one_mulVec, FunLike.coe_zero, Pi.zero_apply, zero_mulVec, sub_zero,
     smul_zero, add_zero, Nat.cast_one, mul_one]
   have : k / (2 * h) * c = k / h * c / 2 := by ring
   rw [smul_smul, this]
@@ -62,11 +62,11 @@ theorem friedrichsStep_delta (h k : ℝ) :
   ext j c
   rw [friedrichsStep_apply, Fin.sum_univ_one,
     show (Pi.single (0 : Fin 1) 1 : Fin 1 → ℤ) = 1 by decide]
-  simp only [delta, Pi.zero_apply, zero_mulVec, smul_zero, sub_zero, Finsupp.coe_zero,
-    Matrix.zero_mulVec, Nat.cast_one, mul_one, Finsupp.smul_apply, Finsupp.add_apply,
+  simp only [delta, Pi.zero_apply, zero_mulVec, smul_zero, sub_zero, FunLike.coe_zero,
+    Matrix.zero_mulVec, Nat.cast_one, mul_one, smul_apply, add_apply,
     Pi.smul_apply, Pi.add_apply, Finsupp.single_apply]
-  have h1 : (0 = j + 1) ↔ (-1 = j) := by rw [eq_comm, add_eq_zero_iff_eq_neg, eq_comm]
-  have h2 : (0 = j - 1) ↔ (1 = j) := by rw [eq_comm, sub_eq_zero, eq_comm]
+  have h1 : (j + 1 = 0) ↔ (j = -1) := add_eq_zero_iff_eq_neg
+  have h2 : (j - 1 = 0) ↔ (j = 1) := sub_eq_zero
   simp only [h1, h2]
   split_ifs <;> norm_num
 

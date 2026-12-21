@@ -26,6 +26,9 @@ the torsion of chain complexes.
 Exchanging the two blocks of a concatenation `(x, y)` of families of lengths `a` and `b` is a
 block swap with `a * b` inversions, so `f (y, x) = (-1) ^ (a * b) • f (x, y)`
 (`AlternatingMap.map_append_comm`).
+Reversing the order of three blocks `(x, y, z)` of lengths `a`, `b` and `c` exchanges every pair of
+blocks once, so `f (z, y, x) = (-1) ^ (a * b + a * c + b * c) • f (x, y, z)`
+(`AlternatingMap.map_append_append_rev`).
 
 Similarly, multiplying each vector `y l` of the last block of a concatenation `(x, y)` of families
 of lengths `a` and `b` by a scalar `r l` multiplies the value of an alternating map by `∏ l, r l`
@@ -149,6 +152,32 @@ theorem map_append_append_append_comm {a₁ a₂ a₃ b₁ b₂ b₃ : ℕ}
     rfl
   rw [h₁, hsw₁, h₂, f.map_append_append_comm (Fin.append x₁ x₂) x₃ (Fin.append y₁ y₂) y₃,
     smul_smul, ← pow_add, mul_comm a₂, mul_comm a₃]
+
+/-- Reversing the order of three concatenated blocks of arguments `(x, y, z)`, of lengths `a`, `b`
+and `c`, of an alternating map multiplies its value by `(-1) ^ (a * b + a * c + b * c)`: each pair
+of blocks is exchanged once. -/
+theorem map_append_append_rev (f : M [⋀^Fin (a + b + c)]→ₗ[R] N) (x : Fin a → M)
+    (y : Fin b → M) (z : Fin c → M) :
+    f (Fin.append (Fin.append z y) x ∘ Fin.cast (by omega)) =
+      (-1 : ℤˣ) ^ (a * b + a * c + b * c) • f (Fin.append (Fin.append x y) z) := by
+  -- Move `z` behind `(x, y)`, then exchange `x` and `y` behind `z`.
+  have h₁ := f.map_append_comm (Fin.append x y) z
+  have hc : a + b + c = c + a + (b + 0) := by omega
+  have h₂ := (f.domDomCongr (finCongr hc)).map_append_append_comm z x y Fin.elim0
+  have e₁ : Fin.append (Fin.append z y) (Fin.append x (Fin.elim0 : Fin 0 → M)) ∘
+      Fin.cast (by omega) ∘ (finCongr hc : _ → _) =
+        Fin.append (Fin.append z y) x ∘ Fin.cast (by omega) := by
+    funext k
+    simp [Fin.append_elim0]
+  have e₂ : Fin.append (Fin.append z x) (Fin.append y (Fin.elim0 : Fin 0 → M)) ∘
+      (finCongr hc : _ → _) = Fin.append z (Fin.append x y) ∘ Fin.cast (add_comm (a + b) c) := by
+    funext k
+    simp [Fin.append_elim0, Fin.append_assoc]
+  simp only [domDomCongr_apply, Function.comp_assoc] at h₂
+  rw [e₁, e₂, h₁, smul_smul, ← pow_add] at h₂
+  rw [h₂]
+  congr 2
+  ring
 
 /-- Multiplying each argument `y l` of the last block of an alternating map evaluated on a
 concatenation of two families by a scalar `r l` multiplies its value by `∏ l, r l`. -/

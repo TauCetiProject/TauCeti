@@ -72,13 +72,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
-/-- For `L ≥ 0` the centers of the associativity configuration lie in the disc of radius
-`2 e^{2π}`. -/
-private theorem norm_associativityCenter_le_two_mul_exp {L : ℝ} (hL : 0 ≤ L) (τ : ℝ)
-    (i : Fin 3) : ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ ≤ 2 * Real.exp (2 * π) :=
-  by linarith [(associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2 i,
-    norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)]
-
 section OutputEnd
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -185,8 +178,8 @@ theorem isComplexLinearMap_perturbedFDeriv_associativityPerturbation_preglueEnd
         rw [realChart_zero_add_one_mul, preglueAffineEnd_zero_one]
         exact (hw.differentiableOn one_ne_zero).differentiableAt
           ((isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).mem_nhds
-            (equivRealProdCLM_symm_positiveEndChart_inf_ne
-              (norm_associativityCenter_le_two_mul_exp (by linarith) τ) (by linarith))))
+            (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+              (by linarith))))
     simpa only [realChart_zero_add_one_mul, preglueAffineEnd_zero_one] using h
 
 omit [FiniteDimensional ℝ V] in
@@ -421,8 +414,9 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
       (by norm_num)) _
   have hJouty (t : ℝ) : ω.Compatible (Jout t (y t)) := by
     rw [← hJoutq (3, t) (by norm_num)]
-    exact hJc _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (norm_associativityCenter_le_two_mul_exp (by linarith) τ) (by norm_num)) _
+    exact hJc _
+      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+        (by norm_num)) _
   -- Beyond the height `R + 2` of every end, `w_R` solves the Floer equation; its end orbits are
   -- those of `u` on the input ends and `y` on the output end.
   exact ω.isClosed_range_floerConformalSobolevOperator_associativityPerturbation hH hHs hHout
@@ -462,8 +456,8 @@ private theorem preglueAffineEnd_eventuallyEq_movingEndChart_of_associativity (h
   cases e with
   | none =>
     rw [movingEndChart_none]
-    exact equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (norm_associativityCenter_le_two_mul_exp (by linarith) τ) hζ i
+    exact equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+      (by linarith) i
   | some j =>
     rw [movingEndChart_some]
     exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha j)
@@ -942,8 +936,9 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
       (by norm_num)) _
   have hJoutx (t : ℝ) : ω.Compatible (Jout t (xout t)) := by
     rw [← hJoutq (3, t) (by norm_num)]
-    exact hJc _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (norm_associativityCenter_le_two_mul_exp (by linarith) τ) (by norm_num)) _
+    exact hJc _
+      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+        (by norm_num)) _
   refine ω.isClosed_range_floerConformalSobolevOperator_associativityPerturbation hH hHs hHout
     hHouts hG hGs hG' hG's hL τ hX hxin' hnd' hJe hJex hXout hxout hndout hJout hJoutx
     (R₁ := R + 2) (fun j ζ hζ ↦ hJeq j ζ (by linarith)) (fun ζ hζ ↦ hJoutq ζ (by linarith))

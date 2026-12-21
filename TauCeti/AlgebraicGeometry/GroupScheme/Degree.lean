@@ -245,6 +245,25 @@ theorem comp {g : H ⟶ K} {m n : ℕ} (hf : IsogenyOfDegree f m) (hg : IsogenyO
     have := hg.isIsogeny.flat
     rw [degree_comp, hf.degree_eq, hg.degree_eq]
 
+/-- Pulling an isogeny back along a morphism of schemes over the base preserves its degree. -/
+theorem of_isPullback {G' H' : Grp (Over S)} {g : G' ⟶ H'} {i : G'.X ⟶ G.X}
+    {j : H'.X ⟶ H.X} {n : ℕ} (hf : IsogenyOfDegree f n)
+    (hp : IsPullback i g.hom.hom f.hom.hom j) : IsogenyOfDegree g n := by
+  have h := hp.map (Over.forget S)
+  simp only [Over.forget_map] at h
+  have := hf.isIsogeny.isFinite
+  have := hf.isIsogeny.flat
+  have := hf.isIsogeny.surjective
+  have hq : IsIsogeny g :=
+    (isIsogeny_iff _).mpr ⟨MorphismProperty.of_isPullback h inferInstance,
+      MorphismProperty.of_isPullback h inferInstance,
+      MorphismProperty.of_isPullback h inferInstance⟩
+  refine ⟨hq, fun s ↦ ?_⟩
+  have := hq.isFinite
+  have := hq.flat
+  rw [degree_eq_finrank, Scheme.Hom.finrank_of_isPullback _ _ _ _ h, finrank_hom_hom_left,
+    hf.degree_eq]
+
 /-- **Base change preserves isogenies of degree `n`.** -/
 theorem baseChange {T : Scheme.{u}} (s : T ⟶ S) {n : ℕ} (hf : IsogenyOfDegree f n) :
     IsogenyOfDegree ((Over.pullback s).mapGrp.map f) n where

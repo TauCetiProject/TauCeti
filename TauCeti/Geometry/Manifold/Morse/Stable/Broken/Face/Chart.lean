@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
+import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.Morse.Gluing.BoxCrossing
 import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
 import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 
@@ -31,7 +33,10 @@ trajectories `a` from `p` to `x` and `b` from `x` to `r`. If `ind p = ind x + m�
 once-broken trajectory of `∂L(p, r)` has a local collar in `L(p, r)` whose points of positive depth
 are unbroken (`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`): this
 is the local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at the points of
-the open faces. The corners, the trajectories broken several times, are not treated here.
+the open faces. The corners, the trajectories broken several times, are not treated here. Once
+they also have local collars, Brown's theorem (`TauCeti.IsLocallyCollared.isCollared`) collars the
+whole compact boundary
+(`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior`).
 
 The chart reads a trajectory near `a ⋆ b` in a Morse box at `x`, in which `X` is linear. Take the
 points `y₁` and `y₂` of `a ⋆ b` on the entrance and exit faces of the box, and read each trajectory
@@ -42,7 +47,9 @@ the orbits of the split hyperbolic flow through them.
 * Near `a ⋆ b`, a trajectory is unbroken, or broken exactly at `x`: the interior of the face of
   `x` is open in the boundary. Its points on the two levels lie on trajectories from `p` to `r`, or
   from `p` to `x` and from `x` to `r`, and they determine it, because a broken trajectory contains
-  the whole orbit of each of its regular points.
+  the whole orbit of each of its regular points
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isOpen_injOn_morseLevelPoint`, near a
+  trajectory broken any number of times).
 * An unbroken trajectory near `a ⋆ b` crosses the box once, so its reading is a gluing pair of the
   model gluing theorem for families of transverse discs
   (`IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs`), whose model chart
@@ -54,16 +61,21 @@ the orbits of the split hyperbolic flow through them.
 
 So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the general criterion
 `TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, and the collar is
-`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`.
+`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `exists_isOpen_forall_morseLevelPoint_mem`: near a trajectory broken exactly once, at `x`, every
+  trajectory is unbroken or broken exactly at `x`, and its points on two levels around `f x` lie on
+  the corresponding trajectories.
 * `exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace`: near a trajectory broken exactly
   once, the trajectory space is a half-ball, with the broken trajectories on its face.
 * `exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`: the once-broken trajectories
   have local collars.
+* `isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior`: the boundary is
+  collared once the trajectories broken more than once have local collars.
 
 ## References
 
@@ -168,77 +180,6 @@ variable (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ}
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   {p x r : criticalPoints 𝓘(ℝ, E) f}
 
-include hf hc hdense in
-/-- **Two levels around `x` determine a trajectory that is unbroken or broken at `x`.** Two points
-of `L(p, r)` with the same points on a level `a₁` between `f x` and `f p` and on a level `a₂`
-between `f r` and `f x` are equal, provided the point of the first one on the level `a₁` lies on a
-trajectory from `p` to `r`, or it lies on a trajectory from `p` to `x` and its point on the level
-`a₂` on a trajectory from `x` to `r`. -/
-private theorem eq_of_morseLevelPoint_eq {w w' : hX.morseBrokenTrajectorySpace c p r}
-    {a₁ a₂ : ℝ} (ha₁ : a₁ ∈ Ioo (f x) (f p)) (ha₂ : a₂ ∈ Ioo (f r) (f x))
-    (h₁ : hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a₁ =
-      hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w' a₁)
-    (h₂ : hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a₂ =
-      hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w' a₂)
-    (hw : hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a₁ ∈
-        hX.flow.unstableSet p ∩ hX.flow.stableSet r ∨
-      hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a₁ ∈
-          hX.flow.unstableSet p ∩ hX.flow.stableSet x ∧
-        hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a₂ ∈
-          hX.flow.unstableSet x ∩ hX.flow.stableSet r) :
-    w = w' := by
-  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r)
-  have hwr := (mem_morseBrokenTrajectorySpace.1 w.property).2
-  have hwr' := (mem_morseBrokenTrajectorySpace.1 w'.property).2
-  have hpx : (p : M) ≠ x := fun h ↦ (ha₁.1.trans ha₁.2).ne' (congrArg f h)
-  have hxr : (x : M) ≠ r := fun h ↦ (ha₂.1.trans ha₂.2).ne (congrArg f h.symm)
-  have hIcc₁ : a₁ ∈ Icc (f r) (f p) := ⟨(ha₂.1.trans ha₂.2).le.trans ha₁.1.le, ha₁.2.le⟩
-  have hIcc₂ : a₂ ∈ Icc (f r) (f p) := ⟨ha₂.1.le, ha₂.2.le.trans (ha₁.1.trans ha₁.2).le⟩
-  refine Subtype.ext (funext fun i ↦ ?_)
-  rw [← hX.morseLevelPoint_apply_level hf hd hwr i, ← hX.morseLevelPoint_apply_level hf hd hwr' i]
-  have hi : (c ⁻¹' Ioo (f r) (f p)).domRestrict c i ∈ Ioo (f r) (f p) := i.property
-  rcases hw with hm | ⟨hm₁, hm₂⟩
-  · exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₁ h₁
-      (fun h ↦ (hi.1.trans hi.2).ne (congrArg f h.symm)) hm hi
-  · rcases lt_trichotomy ((c ⁻¹' Ioo (f r) (f p)).domRestrict c i) (f x) with hlt | heq | hgt
-    · exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₂ h₂ hxr hm₂ ⟨hi.1, hlt⟩
-    · exact absurd heq (hc i x)
-    · exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₁ h₁ hpx hm₁ ⟨hgt, hi.2⟩
-
-include hf hdense in
-/-- On a trajectory broken at `x` into unbroken pieces, the points on the levels between `f x` and
-`f p` lie on a trajectory from `p` to `x`, and those on the levels between `f r` and `f x` on a
-trajectory from `x` to `r`. -/
-private theorem morseLevelPoint_morseBrokenTrajectorySpaceComp_mem
-    {a : hX.morseBrokenTrajectorySpace c p x} {b : hX.morseBrokenTrajectorySpace c x r}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c p x)
-    (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c x r) {a₁ a₂ : ℝ}
-    (ha₁ : a₁ ∈ Ioo (f x) (f p)) (ha₂ : a₂ ∈ Ioo (f r) (f x)) :
-    hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c)
-        (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) a₁ ∈
-        hX.flow.unstableSet p ∩ hX.flow.stableSet x ∧
-      hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c)
-        (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) a₂ ∈
-        hX.flow.unstableSet x ∩ hX.flow.stableSet r := by
-  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r)
-  have hd₁ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p x)
-  have hd₂ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x r)
-  have har := (mem_morseBrokenTrajectorySpace.1 a.property).2
-  have hbr := (mem_morseBrokenTrajectorySpace.1 b.property).2
-  rw [coe_morseBrokenTrajectorySpaceComp_apply,
-    hX.morseLevelPoint_concatLevelRecords_of_le (fun i ↦ hc i x) har hbr hf hd hd₁ ha₁.1.le,
-    hX.morseLevelPoint_concatLevelRecords_of_ge (fun i ↦ hc i x) har hbr hf hd hd₂ ha₂.2.le]
-  exact ⟨hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hd₁
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_morseBrokenTrajectorySpace.1 a.property).1
-      (notMem_morseBrokenTrajectorySpaceBoundary.1 ha) ha₁,
-    hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hd₂
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property)
-      (mem_morseBrokenTrajectorySpace.1 b.property).1
-      (notMem_morseBrokenTrajectorySpaceBoundary.1 hb) ha₂⟩
-
 include hf hdense in
 /-- **A Morse box at a once-broken trajectory.** At a trajectory of `L(p, r)` broken at `x` into
 unbroken pieces there are a Morse chart `φ` at `x` in which `X` is linear, a radius `ε` such that
@@ -285,22 +226,17 @@ private theorem exists_morseBox_morseBrokenTrajectorySpaceComp (h : hX.IsMorseSm
       hzbx hq (isSliceChart_iff.2 hqs) hzbq hzb.2
       (by rw [sup_comm]; exact h.span_mtangentConeAt_sup_eq_top hzb)
   have hy₂ := hX.flow.isInvariant_unstableSet_inter_stableSet x r T₂ hzb
-  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r)
   have hd₁ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p x)
   have hd₂ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x r)
-  have har := (mem_morseBrokenTrajectorySpace.1 a.property).2
-  have hbr := (mem_morseBrokenTrajectorySpace.1 b.property).2
   refine ⟨φ, ε, ρ, _, _, hφ, hε, hερ, hε₂, hloc, hy₁φ, hy₂φ, hy₁s, hy₁ε, hy₂u, hy₂ε, hy₁, hy₂,
     ?_, ?_⟩
-  · rw [coe_morseBrokenTrajectorySpaceComp_apply,
-      hX.morseLevelPoint_concatLevelRecords_of_le (fun i ↦ hc i x) har hbr hf hd hd₁
-        (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpx hy₁).1.le]
+  · rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense p r) (hdense p x) hf _
+      (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpx hy₁).1.le]
     exact hX.morseLevelPoint_eq_of_orbit hf hd₁
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hpx hza hzaw (Or.inr (Or.inr ⟨T₁, rfl⟩))
-  · rw [coe_morseBrokenTrajectorySpaceComp_apply,
-      hX.morseLevelPoint_concatLevelRecords_of_ge (fun i ↦ hc i x) har hbr hf hd hd₂
-        (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr hy₂).2.le]
+  · rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r) (hdense x r) hf _
+      (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr hy₂).2.le]
     exact hX.morseLevelPoint_eq_of_orbit hf hd₂
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hxr hzb hzbw (Or.inr (Or.inr ⟨T₂, rfl⟩))
@@ -312,7 +248,7 @@ unbroken trajectories, whose points on a level `a₁` between `f x` and `f p` li
 from `p` to `r`, and of trajectories broken exactly at `x`, whose points on `a₁` lie on
 trajectories from `p` to `x` and whose points on a level `a₂` between `f r` and `f x` lie on
 trajectories from `x` to `r`. -/
-private theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [Countable ι]
+theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [Countable ι]
     {a : hX.morseBrokenTrajectorySpace c p x} {b : hX.morseBrokenTrajectorySpace c x r}
     (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c p x)
     (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c x r) {a₁ a₂ : ℝ}
@@ -331,8 +267,6 @@ private theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [
   obtain ⟨G, hG, hGeq⟩ := isOpen_induced_iff.1
     (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense p x
       r).isOpen_range
-  have hpr : (p : M) ≠ r := fun h' ↦
-    (ha₂.1.trans (ha₂.2.trans (ha₁.1.trans ha₁.2))).ne (congrArg f h'.symm)
   refine ⟨(hX.morseBrokenTrajectorySpaceBoundary c p r)ᶜ ∪ G,
     (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isOpen_compl.union hG,
     Or.inr ?_, fun w hw ↦ ?_⟩
@@ -349,13 +283,17 @@ private theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [
     obtain ⟨⟨a', b'⟩, hab'⟩ := hwG
     obtain rfl : hX.morseBrokenTrajectorySpaceComp hc p x r (a'.val, b'.val) = w :=
       congrArg Subtype.val hab'
-    exact Or.inr ⟨hw', morseLevelPoint_morseBrokenTrajectorySpaceComp_mem hf hc hdense
-      a'.property b'.property ha₁ ha₂⟩
-  · exact Or.inl ⟨hw', hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf
-      (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r))
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr
-      (notMem_morseBrokenTrajectorySpaceBoundary.1 hw') ⟨ha₂.1.trans (ha₂.2.trans ha₁.1), ha₁.2⟩⟩
+    rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense p r) (hdense p x) hf _
+        ha₁.1.le,
+      hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r) (hdense x r) hf _
+        ha₂.2.le]
+    exact Or.inr ⟨hw',
+      hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense p x)
+        a'.property ha₁,
+      hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense x r)
+        b'.property ha₂⟩
+  · exact Or.inl ⟨hw', hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf
+      (hdense p r) hw' ⟨ha₂.1.trans (ha₂.2.trans ha₁.1), ha₁.2⟩⟩
 
 include hf hdense in
 /-- The point of a trajectory of `L(p, r)` on a fixed level depends continuously on the
@@ -435,12 +373,49 @@ private theorem tendsto_of_eventually_eq_homeomorph {β γ : Type*} [Topological
   rw [hFq]
   exact dite_eq_left hq
 
+include hc hdense in
+/-- **Two levels around `x` meet the gaps of a once-broken trajectory.** The trajectory `a ⋆ b` of
+`L(p, r)` broken at `x` into unbroken pieces breaks only at `x`, so a level `s₁` between `f x` and
+`f p` and a level `s₂` between `f r` and `f x` meet each of its two gaps: for an end or break `q`
+and an end or break `q'` with `f q' < f q`, one of them lies strictly between `f q'` and `f q`. -/
+private theorem nonempty_inter_Ioo_of_morseBrokenTrajectorySpaceComp
+    {a : hX.morseBrokenTrajectorySpace c p x} {b : hX.morseBrokenTrajectorySpace c x r}
+    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c p x)
+    (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c x r) {s₁ s₂ : ℝ}
+    (hs₁ : s₁ ∈ Ioo (f x) (f p)) (hs₂ : s₂ ∈ Ioo (f r) (f x)) (q q' : criticalPoints 𝓘(ℝ, E) f)
+    (hq : q = p ∨ hX.morseBrokenTrajectorySpaceComp hc p x r (a, b) ∈
+      range (hX.morseBrokenTrajectorySpaceComp hc p q r))
+    (hq' : q' = r ∨ hX.morseBrokenTrajectorySpaceComp hc p x r (a, b) ∈
+      range (hX.morseBrokenTrajectorySpaceComp hc p q' r))
+    (hlt : f q' < f q) :
+    (({s₁, s₂} : Set ℝ) ∩ Ioo (f q') (f q)).Nonempty := by
+  -- `a ⋆ b` lies in the interior of the face of `x`, so on no other face.
+  have hbreak (z : criticalPoints 𝓘(ℝ, E) f)
+      (hz : hX.morseBrokenTrajectorySpaceComp hc p x r (a, b) ∈
+        range (hX.morseBrokenTrajectorySpaceComp hc p z r)) : z = x := by
+    by_contra hzx
+    have hmem : hX.morseBrokenTrajectorySpaceComp hc p x r (a, b) ∈
+        hX.morseBrokenTrajectorySpaceComp hc p x r ''
+          ((hX.morseBrokenTrajectorySpaceBoundary c p x)ᶜ ×ˢ
+            (hX.morseBrokenTrajectorySpaceBoundary c x r)ᶜ) := ⟨(a, b), ⟨ha, hb⟩, rfl⟩
+    rw [hX.image_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hdense] at hmem
+    exact hmem.2 (mem_iUnion₂.2 ⟨z, hzx, hz⟩)
+  have hfq' : f q' ≤ f x := hq'.elim (fun h' ↦ h' ▸ (hs₂.1.trans hs₂.2).le)
+    fun h' ↦ (hbreak q' h') ▸ le_rfl
+  rcases hq with hq | hq
+  · exact ⟨s₁, .inl rfl, hfq'.trans_lt hs₁.1, hq ▸ hs₁.2⟩
+  · have hqx := hbreak q hq
+    refine ⟨s₂, .inr rfl, ?_, hqx ▸ hs₂.2⟩
+    rcases hq' with hq' | hq'
+    · exact hq' ▸ hs₂.1
+    · exact absurd (hqx ▸ hbreak q' hq' ▸ hlt) (lt_irrefl _)
+
 include hf hc hdense in
 /-- **Reading the trajectory space in a Morse box at a once-broken trajectory.** Near the trajectory
 `a ⋆ b` of `L(p, r)` broken at `x` into unbroken pieces, there is a map `Ξ` to `ℝ × ℝ^m₁ × ℝ^m₂`,
-continuous and injective on an open neighbourhood `O₁`, with nonnegative first coordinate there,
-vanishing exactly on the broken trajectories of `O₁`, and sending `a ⋆ b` to `0`; the points of
-positive first coordinate near `0` are its values at points converging to `a ⋆ b`. -/
+continuous and injective on an open neighbourhood `O₁`, with nonnegative first coordinate there
+and vanishing exactly on the broken trajectories of `O₁`; the points of positive first coordinate
+near `0` are its values at points converging to `a ⋆ b`. -/
 private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ : ℕ}
     (hpx : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f x + m₁ + 1)
     (hxr : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f r + m₂ + 1)
@@ -454,7 +429,6 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
         hX.morseBrokenTrajectorySpace c p r),
       IsOpen O₁ ∧ hX.morseBrokenTrajectorySpaceComp hc p x r (a, b) ∈ O₁ ∧ ContinuousOn Ξ O₁ ∧
       InjOn Ξ O₁ ∧ (∀ w ∈ O₁, 0 ≤ (Ξ w).1) ∧
-      Ξ (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) = 0 ∧
       Tendsto Λ (𝓝[{s | 0 < s.1}] 0) (𝓝 (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b))) ∧
       (∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s) ∧
       ∀ w ∈ O₁, (w ∈ hX.morseBrokenTrajectorySpaceBoundary c p r ↔ (Ξ w).1 = 0) := by
@@ -477,6 +451,11 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
   have hfy₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr' hy₂
   have hpr : (p : M) ≠ r := fun h' ↦
     (hfy₂.1.trans (hfy₂.2.trans (hfy₁.1.trans hfy₁.2))).ne (congrArg f h'.symm)
+  -- The levels of `y₁` and `y₂` meet the two gaps of `a ⋆ b`, so the points on them determine the
+  -- trajectories near `a ⋆ b`.
+  have hA := nonempty_inter_Ioo_of_morseBrokenTrajectorySpaceComp hc hdense ha hb hfy₁ hfy₂
+  obtain ⟨O', hO', hw₀O', -, hinj⟩ := h.exists_isOpen_injOn_morseLevelPoint hc hdense hf w₀
+    fun q q' hq hq' hlt _ ↦ hA q q' hq hq' hlt
   -- Split coordinates, and the entrance and exit points of the model orbits.
   set Φ := fun m ↦ φ.splitCoord (φ.coord (φ.toChart m))
   set En := fun m ↦ splitQuadraticFlow (splitEntryTime ε (Φ m)) (Φ m)
@@ -511,11 +490,11 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
   obtain ⟨O₀, hO₀, hw₀O₀, hcls⟩ :=
     exists_isOpen_forall_morseLevelPoint_mem hf hc hdense h ha hb hfy₁ hfy₂
   obtain ⟨W, hWsub, hWo, hyW⟩ := mem_nhds_iff.1 hev
-  set O₁ := O₀ ∩ Θ ⁻¹' ((interior U ×ˢ interior V) ∩ W)
+  set O₁ := (O₀ ∩ O') ∩ Θ ⁻¹' ((interior U ×ˢ interior V) ∩ W)
   have hO₁ : IsOpen O₁ :=
-    hO₀.inter (((isOpen_interior.prod isOpen_interior).inter hWo).preimage hΘ)
+    (hO₀.inter hO').inter (((isOpen_interior.prod isOpen_interior).inter hWo).preimage hΘ)
   have hΘw₀ : Θ w₀ = (y₁, y₂) := Prod.ext hw₁ hw₂
-  have hw₀O₁ : w₀ ∈ O₁ := ⟨hw₀O₀, by
+  have hw₀O₁ : w₀ ∈ O₁ := ⟨⟨hw₀O₀, hw₀O'⟩, by
     rw [mem_preimage, hΘw₀]
     exact ⟨⟨mem_interior_iff_mem_nhds.2 hU, mem_interior_iff_mem_nhds.2 hV⟩, hyW⟩⟩
   have hO₁P {w} (hw : w ∈ O₁) := And.intro (hUP (interior_subset hw.2.1.1))
@@ -526,7 +505,7 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
         splitGluingPairs ε r₀ (fun v ↦ g (q.1, v)) (fun u ↦ k (q.2, u)) := by
     obtain ⟨⟨hP₁, hκw₁⟩, hP₂, hκw₂⟩ := hO₁P hw
     have hm₁ : (Θ w).1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r :=
-      (hcls w hw.1).elim (·.2) fun h' ↦ absurd h'.1 hwb
+      (hcls w hw.1.1).elim (·.2) fun h' ↦ absurd h'.1 hwb
     obtain ⟨hm₂, hsnd, hpass⟩ := splitPassage_eq_of_morseLevelPoint_eq φ hf hd
       (mem_morseBrokenTrajectorySpace.1 w.property).2 hpx' hxr'
       ⟨(hfy₂.1.trans (hfy₂.2.trans hfy₁.1)).le, hfy₁.2.le⟩
@@ -557,7 +536,7 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
       ((hΘf w).1.trans (hΘf w').1.symm) (congrArg Prod.fst hww')
     have h₂ := φ.eq_of_splitQuadraticFlow_eq (hO₁P hw).2.1.1 (hO₁P hw').2.1.1
       ((hΘf w).2.trans (hΘf w').2.symm) (congrArg Prod.snd hww')
-    exact eq_of_morseLevelPoint_eq hf hc hdense hfy₁ hfy₂ h₁ h₂ ((hcls w hw.1).imp (·.2) (·.2))
+    exact hinj hw.1.2 hw'.1.2 (funext fun ⟨s, hs⟩ ↦ by rcases hs with rfl | rfl; exacts [h₁, h₂])
   -- The reading of `a ⋆ b` is the broken pair at the centre of the model chart.
   let S := (Icc 0 r₀ ×ˢ closedBall (0 : EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂)) ρ' :
     Set (ℝ × (EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂))))
@@ -613,12 +592,10 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
     refine ⟨hK, ?_⟩
     rw [hΞ _ hK, show (⟨Ψ (R ⟨q, hq.1⟩ hq.2), hK⟩ : K) = e ⟨q, hq.1⟩ from
       Subtype.ext (hR ⟨q, hq.1⟩ hq.2).1, e.symm_apply_apply]
-  refine ⟨Ξ, O₁, Λ, hO₁, hw₀O₁, hΞc, hΞinj, fun w hw ↦ ?_, ?_, ?_,
+  refine ⟨Ξ, O₁, Λ, hO₁, hw₀O₁, hΞc, hΞinj, fun w hw ↦ ?_, ?_,
     hSev.mono fun q hq ↦ (hΞΛ hq).2, fun w hw ↦ ?_⟩
   · rw [hΞ _ (hΨK hw)]
     exact (e.symm _).property.1.1
-  · have hK : Ψ w₀ ∈ K := hΨw₀ ▸ (e _).property
-    rw [hΞ _ hK, show (⟨Ψ w₀, hK⟩ : K) = e ⟨0, h0S⟩ from Subtype.ext hΨw₀, e.symm_apply_apply]
   · -- A cluster point of `Λ` at `0` has the reading of `a ⋆ b`, so it is `a ⋆ b`.
     have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
     refine isCompact_univ.tendsto_nhds_of_unique_mapClusterPt (univ_mem' fun _ ↦ mem_univ _)
@@ -643,15 +620,17 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
         φ.continuousAt_splitQuadraticFlow_splitExitTime hε (hVP hm).1.1
           (norm_pos_iff.1 (hVP hm).1.2.1)⟩)
       hc₂ (hev'.mono fun _ h ↦ h.2) hy₂φ (hΘf y).2 ((continuous_snd.tendsto _).comp hê)
-    exact (eq_of_morseLevelPoint_eq hf hc hdense hfy₁ hfy₂ (hw₁.trans h₁.symm) (hw₂.trans h₂.symm)
-      (Or.inr ⟨by rw [hw₁]; exact hy₁, by rw [hw₂]; exact hy₂⟩)).symm
+    refine (eq_of_forall_morseLevelPoint_eq hc hdense hf
+      (fun q q' hq hq' hlt _ ↦ hA q q' hq hq' hlt) (fun _ hq ↦ hq) ?_).symm
+    rintro _ (rfl | rfl)
+    exacts [hw₁.trans h₁.symm, hw₂.trans h₂.symm]
   · -- On `O₁`, the gluing coordinate vanishes exactly on the broken trajectories.
     obtain ⟨⟨hP₁, -⟩, -⟩ := hO₁P hw
     rw [hΞ _ (hΨK hw), he₁, div_eq_zero_iff, or_iff_left hε.ne']
     simp only [Ψ, En]
     rw [norm_snd_splitQuadraticFlow, mul_eq_zero, or_iff_right (Real.exp_pos _).ne', norm_eq_zero,
       ← hP₁.2.2.2.2]
-    rcases hcls w hw.1 with ⟨hwb, hm⟩ | ⟨hwb, hm, -⟩
+    rcases hcls w hw.1.1 with ⟨hwb, hm⟩ | ⟨hwb, hm, -⟩
     · exact iff_of_false hwb fun h' ↦
         (Flow.disjoint_stableSet (fun h'' : (x : M) = r ↦ hxr' h'')).ne_of_mem h' hm.2 rfl
     · exact iff_of_true hwb hm.2
@@ -683,12 +662,15 @@ theorem exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace (h : hX.IsMor
       ∀ w : O, (w : hX.morseBrokenTrajectorySpace c p r) ∈
         hX.morseBrokenTrajectorySpaceBoundary c p r ↔
           (χ w : ℝ × (EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂))).1 = 0 := by
-  obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hzero, hΛ, hΞΛ, hbdry⟩ :=
+  obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hΛ, hΞΛ, hbdry⟩ :=
     exists_reading hf hc hdense h hpx hxr ha hb
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
-  obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ :=
-    exists_homeomorph_Ico_prod_ball_of_injOn hO₁ hw₀ hcont hinj hnonneg hzero hΛ hΞΛ
-  exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hOO₁ w.property)⟩
+  -- The trajectory space is compact, so `O₁` contains a compact neighbourhood of `a ⋆ b`.
+  obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw₀)
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
+    exists_homeomorph_Ico_prod_ball_of_injOn hNw hNc (hcont.mono hNO₁) (hinj.mono hNO₁)
+      (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) hΛ hΞΛ
+  exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hNO₁ (hON w.property))⟩
 
 include hf hc hdense in
 /-- **Local collars of the trajectory space at its once-broken trajectories.** Let `X` satisfy
@@ -710,13 +692,42 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
   obtain ⟨x, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
   have hpx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hxr := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
-  obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
+  obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
     hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO hδ χ hχ
+  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hχ
   exact ⟨_, hO.preimage continuous_subtypeVal,
     show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
+
+include hf hc hdense in
+/-- **The boundary of a trajectory space is collared once it is locally collared at its
+corners.** Let `X` satisfy the Morse–Smale condition, and record the broken trajectories on
+countably many levels that avoid the critical values and are dense between them. Suppose that every
+trajectory of `∂L(p, r)` broken more than once has an open neighbourhood `U` in `∂L(p, r)` with a
+collar `U × [0, 1) → L(p, r)` whose points of positive depth are unbroken. Then `∂L(p, r)` is
+collared in `L(p, r)`: the once-broken trajectories have such local collars
+(`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`), and M. Brown's
+theorem assembles local collars of the compact boundary into a collar
+(`TauCeti.IsLocallyCollared.isCollared`). -/
+theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior
+    (h : hX.IsMorseSmale) [Countable ι] {p r : criticalPoints 𝓘(ℝ, E) f}
+    (hcorner : ∀ w ∉ hX.morseBrokenTrajectorySpaceFaceInterior hc p r,
+      ∃ U : Set (hX.morseBrokenTrajectorySpaceBoundary c p r), IsOpen U ∧ w ∈ U ∧
+        ∃ col : U × Ico (0 : ℝ) 1 → hX.morseBrokenTrajectorySpace c p r,
+          IsCollar (Subtype.val ∘ ((↑) : U → hX.morseBrokenTrajectorySpaceBoundary c p r)) col ∧
+            ∀ q, col q ∈ range (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+              hX.morseBrokenTrajectorySpace c p r) → (q.2 : ℝ) = 0) :
+    IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+      hX.morseBrokenTrajectorySpace c p r) := by
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
+  have : CompactSpace (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
+    isCompact_iff_compactSpace.1
+      (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isCompact
+  refine IsLocallyCollared.isCollared (isLocallyCollared_iff.2 fun w ↦ ?_) Subtype.val_injective
+  by_cases hw : w ∈ hX.morseBrokenTrajectorySpaceFaceInterior hc p r
+  · exact h.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior hf hc hdense hw
+  · exact hcorner w hw
 
 end Reading
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Orientation
-public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Geometry.Sphere.Connected

@@ -23,6 +23,12 @@ On a finite-dimensional real normed space of dimension `d`, a locally integrable
 Mathlib's integrability of the Japanese bracket (`integrable_one_add_norm`) with its criterion
 `MeasureTheory.LocallyIntegrable.integrable_of_isBigO_cocompact`.
 
+For a bounded scalar action and `F = O(P)`, the weighted norm `Q * ‖ψ • F‖` is integrable if
+it is almost everywhere strongly measurable and `P * Q * ‖ψ‖` is integrable
+(`Asymptotics.IsBigO.integrable_mul_norm_smul`). On a closed ray, local integrability of
+`‖Q‖ * ‖ψ • F‖` allows the comparison and integrability assumption to hold just at infinity
+(`Asymptotics.IsBigO.integrableOn_mul_norm_smul_atTop`).
+
 On `ℝ`, `MeasureTheory.IntegrableOn.smul_of_continuousOn_of_isBigO_one` multiplies an integrable
 weight on `s ⊆ [a, ∞)` by a function continuous on `[a, ∞)` and bounded at `+∞`.
 
@@ -77,6 +83,37 @@ theorem IntegrableOn.smul_of_continuousOn_of_isBigO_one {R E : Type*}
       (ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ by simpa using hC t ht))
 
 end MeasureTheory
+
+namespace Asymptotics
+
+open _root_.Filter MeasureTheory Set
+
+variable {α R E : Type*} [MeasurableSpace α] {μ : Measure α}
+  [SeminormedAddGroup R] [SeminormedAddGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
+  {ψ : α → R} {P Q : α → ℝ} {F : α → E}
+
+/-- Almost everywhere domination `F = O(P)` and integrability of `P * Q * ‖ψ‖` give integrability
+of the weighted norm `Q * ‖ψ • F‖` whenever it is almost everywhere strongly measurable. -/
+theorem IsBigO.integrable_mul_norm_smul (hFP : F =O[ae μ] P)
+    (hm : AEStronglyMeasurable (fun v ↦ Q v * ‖ψ v • F v‖) μ)
+    (hΨ : Integrable (fun v ↦ P v * Q v * ‖ψ v‖) μ) :
+    Integrable (fun v ↦ Q v * ‖ψ v • F v‖) μ := by
+  obtain ⟨C, hC⟩ := (hFP.mul_norm_smul (Q := Q) (ψ := ψ)).bound
+  exact Integrable.mono' (hΨ.norm.const_mul C) hm hC
+
+/-- A locally integrable weighted norm `‖Q‖ * ‖ψ • F‖` on a closed ray is integrable there if
+`F = O(P)` at infinity and `P * Q * ‖ψ‖` is integrable on some tail. -/
+theorem IsBigO.integrableOn_mul_norm_smul_atTop [LinearOrder α] [TopologicalSpace α]
+    [SecondCountableTopology α] [CompactIccSpace α] [IsMeasurablyGenerated (atTop (α := α))]
+    {x : α} (hFP : F =O[atTop] P)
+    (hloc : LocallyIntegrableOn (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) (Ici x) μ)
+    (hΨ : IntegrableAtFilter (fun v ↦ P v * Q v * ‖ψ v‖) atTop μ) :
+    IntegrableOn (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) (Ici x) μ := by
+  refine hloc.integrableOn_of_isBigO_atTop ?_ hΨ
+  simpa only [norm_mul, Real.norm_of_nonneg (norm_nonneg _)] using
+    (hFP.mul_norm_smul (Q := Q) (ψ := ψ)).norm_left
+
+end Asymptotics
 
 namespace TauCeti
 

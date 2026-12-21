@@ -55,14 +55,6 @@ open Function Topology
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {f : 𝕜 → E} {a : 𝕜}
 
-/-- Iterated divided differences at `a` preserve analyticity at every point where `f` is
-analytic. -/
-theorem AnalyticAt.iterate_dslope {z : 𝕜} (hf : AnalyticAt 𝕜 f z) (n : ℕ) :
-    AnalyticAt 𝕜 ((swap dslope a)^[n] f) z := by
-  induction n with
-  | zero => exact hf
-  | succ n ih => rw [iterate_succ_apply']; exact ih.dslope a
-
 /-- The `n`-th iterated divided difference at `z₀` of a function with power series `p` at `z₀`
 takes the value `p.coeff n` at `z₀`: these values are the Taylor coefficients. -/
 theorem HasFPowerSeriesAt.iterate_dslope_apply_eq_coeff {p : FormalMultilinearSeries 𝕜 𝕜 E}
@@ -157,8 +149,8 @@ theorem AnalyticOnNhd.exists_eq_prod_pow_smul {U : Set 𝕜} (hf : AnalyticOnNhd
       have hpow : analyticOrderAt (fun z ↦ (z - a) ^ k a) x = 0 :=
         analyticOrderAt_eq_zero.mpr (.inr (pow_ne_zero _ (sub_ne_zero.mpr hxa)))
       have hfeq : f = (fun z ↦ (z - a) ^ k a) • g₁ := funext hfg₁
-      rwa [hfeq, analyticOrderAt_smul (by fun_prop) (hfx.iterate_dslope (k a)), hpow,
+      rwa [hfeq, analyticOrderAt_smul (by fun_prop) (hfx.iterate_dslope a (k a)), hpow,
         zero_add] at hkx
-    obtain ⟨g, hg, hg₁⟩ := ih (f := g₁) (fun z hz ↦ (hf z hz).iterate_dslope (k a)) hk₁
+    obtain ⟨g, hg, hg₁⟩ := ih (f := g₁) (fun z hz ↦ (hf z hz).iterate_dslope a (k a)) hk₁
     refine ⟨g, hg, fun z ↦ ?_⟩
     rw [hfg₁, hg₁, Finset.prod_insert ha, mul_smul]

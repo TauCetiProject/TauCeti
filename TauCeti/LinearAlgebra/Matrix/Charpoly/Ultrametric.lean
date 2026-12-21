@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import TauCeti.Analysis.Normed.Field.UnitsBall
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 
 /-!
@@ -59,8 +58,9 @@ theorem norm_le_one_of_mem_spectrum (hA : ∀ i j, ‖A i j‖ ≤ 1) {μ : K} (
     refine ⟨B.charpoly, B.charpoly_monic, ?_⟩
     rw [← Polynomial.eval_map, Algebra.algebraMap_ofSubring, ← charpoly_map, hB]
     exact mem_spectrum_iff_isRoot_charpoly.1 hμ
-  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul norm_nonneg
-    norm_mul_le (fun x m _ ↦ norm_pow x m) (fun r ↦ Subring.mem_unitClosedBall.1 r.property) hint
+  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le
+    norm_nonneg norm_mul_le (fun x m _ ↦ norm_pow x m)
+    (fun r ↦ Subring.mem_unitClosedBall.1 r.property) hint
 
 /-- **Eigenvalues of congruence matrices.** If the entries of `A` lie in the closed unit ball of
 an ultrametric normed field, every eigenvalue `ν` of `1 + c • A` satisfies `‖ν - 1‖ ≤ ‖c‖`. -/
@@ -86,21 +86,9 @@ torsion-free subgroup of `Kˣ`. Over `ℚ_[p]` and its extensions this applies t
 `a ≥ 1` for odd `p` and with `a ≥ 2` for `p = 2`. -/
 theorem isMulTorsionFree_closure_spectrum_one_add_smul {p : ℕ} (hp : p.Prime)
     (hpK : ‖(p : K)‖ < 1) (hA : ∀ i j, ‖A i j‖ ≤ 1) {c : K} (hc : ‖c‖ ^ (p - 1) < ‖(p : K)‖) :
-    IsMulTorsionFree (Subgroup.closure {u : Kˣ | (u : K) ∈ spectrum K (1 + c • A)}) := by
-  -- The radius `r = ‖p‖ ^ (1 / (p - 1))` satisfies `‖c‖ < r ≤ 1` and `r ^ (p - 1) = ‖p‖`.
-  have hp₁ : p - 1 ≠ 0 := Nat.sub_ne_zero_of_lt hp.one_lt
-  set r := ‖(p : K)‖ ^ ((p - 1 : ℕ) : ℝ)⁻¹
-  have hr : r ^ (p - 1) = ‖(p : K)‖ := Real.rpow_inv_natCast_pow (norm_nonneg _) hp₁
-  have hcr : ‖c‖ < r := (pow_lt_pow_iff_left₀ (norm_nonneg _)
-    (Real.rpow_nonneg (norm_nonneg _) _) hp₁).1 (by rwa [hr])
-  have hr₀ : 0 < r := (norm_nonneg c).trans_lt hcr
-  have hr₁ : r ≤ 1 := Real.rpow_le_one (norm_nonneg _) hpK.le (by positivity)
-  have hle : Subgroup.closure {u : Kˣ | (u : K) ∈ spectrum K (1 + c • A)} ≤
-      TauCeti.unitsBallSubgroup K hr₀ hr₁ :=
-    (Subgroup.closure_le _).2 fun u hu ↦ TauCeti.mem_unitsBallSubgroup.2
-      ((norm_sub_one_le_of_mem_spectrum_one_add_smul hA hu).trans_lt hcr)
-  have := TauCeti.isMulTorsionFree_unitsBallSubgroup hp hpK hr₀ hr₁ hr.le
-  exact Function.Injective.isMulTorsionFree (Subgroup.inclusion hle)
-    (Subgroup.inclusion_injective hle)
+    IsMulTorsionFree (Subgroup.closure {u : Kˣ | (u : K) ∈ spectrum K (1 + c • A)}) :=
+  TauCeti.isMulTorsionFree_closure_of_norm_sub_one_pow_lt hp hpK fun _ hu ↦
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_one_le_of_mem_spectrum_one_add_smul hA hu)
+      _).trans_lt hc
 
 end Matrix

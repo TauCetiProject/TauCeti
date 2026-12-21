@@ -456,6 +456,7 @@ theorem degreeZeroBasis_repr_gradedMkZero [DecidableEq X] (a i : X) :
     (degreeZeroBasis p X).repr (gradedMkZero p (freeProP p X) (of a)) i =
       if a = i then 1 else 0 := by
   rw [← degreeZeroBasis_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 end DegreeZero
 

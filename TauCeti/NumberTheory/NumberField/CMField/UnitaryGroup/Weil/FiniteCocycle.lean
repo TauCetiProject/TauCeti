@@ -16,13 +16,15 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Group.Coset.Average
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.NumberTheory.NumberField.CMField.FiniteAdeleGaussSum
+import TauCeti.NumberTheory.NumberField.CMField.ResidueField
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Generation
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
-# The double integral of the finite cocycle is a Gauss sum
+# The finite cocycle is a Gauss sum and is trivial
 
 Let `E` be a CM field with Weil data, `ψ₀` the character of `𝔸_f` for which `Ô` is self-dual,
 `c₀ = (1 − j⁻¹)/2`, `β_f` the finite Heisenberg datum, `e_f` the finite vacuum and `λ` the Haar
@@ -37,6 +39,32 @@ is `c_f`. It is `1` when `s ∈ K₀`, as the Gauss sum then has one term; it ha
 Weil operators of `G_f` are isometries; and it is trivial once `c_f(·, s) = 1` for the `s`
 supported on each pair `{w, w.conjPlace}` of places, as these and `K₀` generate `G_f`.
 
+If `E` contains a primitive fourth and a primitive seventh root of unity, then `c_f = 1`. For `s`
+supported on `{w, conj w}` and `g = a b` with `a` supported on `{w, conj w}` and `b` off it, the
+Gauss sum identity reads `c_f(g, s) Δ_f(s⁻¹) Δ_f(a s) = (Σ_q ψ₀(γ(q))) Δ_f(a)`, with `Q` living
+at `conj w` once `s⁻¹` is integral at `w`, which can be arranged at a split place by multiplying
+`s` by an element of `GL_n(E_w)` embedded in `G_f`
+(`TauCeti.finiteAdelicUnitaryGroup.supportedOn_pair_le_of_forall_proj_inv_mem`). At a place with
+`conj w ≠ w` every term of the sum is `1` and `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹) ≥ 0`; at a place
+with `conj w = w` the residue field has `r²` elements with `r ≡ 3 (mod 4)` and the multipliers
+are powers of `-r`. In both cases the sign lemmas of
+`TauCeti/NumberTheory/NumberField/CMField/FiniteAdeleGaussSum.lean` give `c_f(g, s) = 1`.
+
+## Main results
+
+* `TauCeti.WeilData.exists_integral_finiteVacuum_eq_smul_sum`: the double integral is a volume
+  times a Gauss sum.
+* `TauCeti.WeilData.unitaryFinMultiplier`: `Δ_f` as a multiplier of `G_f`.
+* `TauCeti.WeilData.exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul`: the cocycle is a Gauss
+  sum after multipliers.
+* `TauCeti.WeilData.unitaryFinMultiplier_cocycle_eq_one_of_mem`,
+  `TauCeti.WeilData.norm_unitaryFinMultiplier_cocycle`: `c_f(g, s) = 1` for `s ∈ K₀`, and
+  `|c_f(g, s)| = 1`.
+* `TauCeti.WeilData.exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut`: the same identity with
+  `g` replaced by its cut along a conjugation-stable set supporting `s`.
+* `TauCeti.WeilData.unitaryFinMultiplier_cocycle_eq_one`: `c_f(g, s) = 1` for all `g`, `s ∈ G_f`
+  when `E` contains a primitive fourth and a primitive seventh root of unity.
+
 ## Attribution
 
 Follows `New.stdLattice.cocycleIntegrand_eq`, `New.stdLattice.selfDualAddChar_traceOne_dot_congr`,
@@ -44,6 +72,14 @@ Follows `New.stdLattice.cocycleIntegrand_eq`, `New.stdLattice.selfDualAddChar_tr
 `New.stdLattice.finProjAction_cocycle_eq_one_of_mem`, `New.stdLattice.norm_cocycle_eq_one` and the
 first step of `New.stdLattice.mem_cocycleRadical` in `grh/src/Lib/Weil/Construction/
 FiniteCocycle.lean` of grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut` and
+`unitaryFinMultiplier_cocycle_eq_one` are ported from `New.stdLattice.mem_cocycleRadical` and
+`New.finAction` in `src/Lib/Weil/Construction/FiniteCocycle.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0),
+which descends from grh-lean (https://github.com/lsernau/grh-lean). There the roots of unity come
+from a primitive `5040`-th root of unity assumed of `E`; here they are hypotheses.
 
 ## References
 
@@ -247,6 +283,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
   have hL (x) : x ∈ L ↔ x ∈ Ôⁿ := SetLike.ext_iff.mp toAddSubgroup_range_compLeft_algebraLinearMap x
   set M := cocyclePairs g s
   set N := (L.prod L ⊓ M).submoduleOf M
+  -- Name the scalar action on `M ⧸ N`; searching for it through the subring instances is slow.
+  let : SMul Ô (M ⧸ N) := Submodule.Quotient.instSMul N
   set F : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) → 𝔸ᶠ[E] :=
     fun p ↦ algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star p.2 ⬝ᵥ p.1)
   have hM := isCompact_cocyclePairs g s
@@ -342,20 +380,11 @@ theorem exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul (g s : finiteAdelicUn
   obtain ⟨Q, i₁, i₂, i₃, γ, h, h'⟩ := W.exists_integral_finiteVacuum_eq_smul_sum g s
   have hn (k : finiteAdelicUnitaryGroup E n) : W.finMultiplier k.val * W.finMultiplier (k⁻¹).val *
       ((finiteVectorMeasure (𝓞 E) E n).real {x | x ∈ Ôⁿ ∧ k • x ∈ Ôⁿ} : ℂ) = 1 := by
-    have hO := (isOpen_piIntegralAdeles (𝓞 E) E n).measurableSet
-    set H := (Ôⁿ).comap ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom
-    have hk := W.norm_finMultiplier_sq k.val
-    have : (Ôⁿ ⊓ H).IsFiniteRelIndex Ôⁿ := ⟨(AddSubgroup.inf_relIndex_left _ _).trans_ne <|
-      Nat.cast_ne_zero (R := ℝ) |>.mp (hk ▸ by simp [finMultiplier_ne_zero])⟩
-    have h1 := congrArg ENNReal.toReal <| AddSubgroup.relIndex_mul_measure_of_le (inf_le_left :
-      Ôⁿ ⊓ H ≤ _) hO (hO.inter ((continuous_const.matrix_mulVec continuous_id).measurable hO))
-        (finiteVectorMeasure _ E n)
     rw [Subgroup.coe_inv, finMultiplier_coe_inv, Complex.mul_conj']
-    norm_cast
-    rw [hk]
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def,
-      measureReal_piIntegralAdeles, AddSubgroup.inf_relIndex_left] at h1
-    exact h1
+    simp only [Subgroup.smul_def]
+    rw [W.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem, Complex.ofReal_inv,
+      Complex.ofReal_pow, mul_inv_cancel₀ (pow_ne_zero 2 (Complex.ofReal_ne_zero.2
+        (norm_ne_zero_iff.2 (W.finMultiplier_ne_zero _))))]
   refine ⟨Q, i₁, i₂, i₃, γ, ?_, h'⟩
   rw [HeisenbergDatum.Multiplier.cocycle_def, unitaryFinMultiplier_apply,
     unitaryFinMultiplier_apply, unitaryFinMultiplier_apply, h, Complex.real_smul,
@@ -419,5 +448,135 @@ theorem unitaryFinMultiplier_cocycle_eq_one_of_forall_supportedOn
       (W.unitaryFinMultiplier_cocycle_eq_one_of_mem hs))
     fun w s hs ↦ (ReproducingModel.mem_cocycleRadical _ hc s).mpr (h w s hs)
   exact (ReproducingModel.mem_cocycleRadical _ hc s).mp (hR ▸ Subgroup.mem_top s) g
+
+open finiteAdelicUnitaryGroup HeightOneSpectrum in
+/-- **The Gauss sum identity along the support of `s`.** Let `S` be a set of finite places stable
+under conjugation, `s ∈ G_f` supported on `S`, and `a` the cut of `g ∈ G_f` along `S`. Then
+`c_f(g, s) Δ_f(s⁻¹) Δ_f(a s) = (Σ_q ψ₀(γ(q))) Δ_f(a)` for a finite `Ô`-module `Q` and a
+`γ : Q → 𝔸_f` hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
+theorem exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {s : finiteAdelicUnitaryGroup E n} (hs : s ∈ supportedOn E n S)
+    (g : finiteAdelicUnitaryGroup E n) :
+    ∃ (Q : Type (max u v)) (_ : AddCommGroup Q) (_ : Module (integralAdeles (𝓞 E) E) Q)
+      (_ : Fintype Q) (γ : Q → 𝔸ᶠ[E]),
+      (W.unitaryFinMultiplier n).cocycle (W.finiteVacuum n) g s *
+          W.finMultiplier (s : GL n 𝔸ᶠ[E])⁻¹ *
+          W.finMultiplier ((cut E n S hS g : GL n 𝔸ᶠ[E]) * (s : GL n 𝔸ᶠ[E])) =
+        (∑ q, (W.selfDualAddChar (γ q) : ℂ)) * W.finMultiplier (cut E n S hS g : GL n 𝔸ᶠ[E]) ∧
+      ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
+        W.selfDualAddChar (γ (t • q)) = W.selfDualAddChar (star (t : 𝔸ᶠ[E]) * t * γ q) ∧
+        ((∀ i j, (t : 𝔸ᶠ[E]) * (((s : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j ∈
+          integralAdeles (𝓞 E) E) → t • q = 0) := by
+  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
+  obtain ⟨Q, i₁, i₂, i₃, γ, h_sum, h_smul⟩ :=
+    W.exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul g s
+  -- `g = a b` with `a` supported on `S` and `b` on its complement; `Δ_f(b)` cancels.
+  set a := cut E n S hS g
+  set b := cut E n Sᶜ hSc g
+  have ha : a ∈ supportedOn E n S := cut_mem_supportedOn hS g
+  have hab : a * b = g := cut_mul_cut_compl hS g
+  have hΔ {x : finiteAdelicUnitaryGroup E n} (hx : x ∈ supportedOn E n S) :
+      W.finMultiplier (x * b).val = W.finMultiplier x.val * W.finMultiplier b.val :=
+    W.finMultiplier_mul_of_mem_supportedOn_compl hx (cut_mem_supportedOn hSc g)
+  have hgs : g * s = a * s * b := by
+    rw [← hab, mul_assoc, mul_assoc, (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left
+      (cut_mem_supportedOn hSc g) hs).eq]
+  rw [hgs, hΔ (mul_mem ha hs), ← hab, hΔ ha, hab] at h_sum
+  refine ⟨Q, i₁, i₂, i₃, γ, ?_, h_smul⟩
+  rw [← Subgroup.coe_inv, ← Subgroup.coe_mul]
+  exact mul_right_cancel₀ (W.finMultiplier_ne_zero b.val) (by linear_combination h_sum)
+
+end TauCeti.WeilData
+
+/-! ### The finite cocycle is trivial -/
+
+namespace TauCeti.WeilData
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {n : Type v} [Fintype n] [DecidableEq n]
+
+open finiteAdelicUnitaryGroup HeightOneSpectrum
+
+/-- The finite cocycle `c_f(g, s)` is `1` for `s` supported on `{w, conj w}` whose inverse is
+integral at every place other than `conj w`, if `E` contains a primitive fourth and a primitive
+seventh root of unity. -/
+private theorem unitaryFinMultiplier_cocycle_eq_one_of_forall_proj_inv_mem {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {w : HeightOneSpectrum (𝓞 E)}
+    {s : finiteAdelicUnitaryGroup E n} (hs : s ∈ supportedOn E n {w, w.conjPlace})
+    (h_int : ∀ u ≠ w.conjPlace, ∀ i j,
+      (proj E n u s⁻¹ : Matrix n n (u.adicCompletion E)) i j ∈ u.adicCompletionIntegers E)
+    (g : finiteAdelicUnitaryGroup E n) :
+    (W.unitaryFinMultiplier n).cocycle (W.finiteVacuum n) g s = 1 := by
+  set P : Set (HeightOneSpectrum (𝓞 E)) := {w, w.conjPlace}
+  have hP : conjPlace ⁻¹' P = P := preimage_conjPlace_pair w
+  obtain ⟨Q, _, _, _, γ, h_eq, h_smul⟩ :=
+    W.exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut hP hs g
+  set a := cut E n P hP g
+  have ha : a ∈ supportedOn E n P := cut_mem_supportedOn hP g
+  -- `Q` is killed by the indicator of the places other than `conj w`.
+  have h_kill (q : Q) : (⟨indicatorOne {w.conjPlace}ᶜ, indicatorOne_mem_integralAdeles _⟩ :
+      integralAdeles (𝓞 E) E) • q = 0 := by
+    refine (h_smul _ q).2 fun i j ↦ (indicatorOne_mul_mem_integralAdeles_iff _ _).2 fun u hu ↦ ?_
+    rw [← Subgroup.coe_inv, ← finiteAdelicUnitaryGroup.proj_apply]
+    exact h_int u (Set.mem_compl_singleton_iff.1 hu) i j
+  by_cases hw : w.conjPlace = w
+  · -- `w = conj w`: the residue field at `w` has `r²` elements, `r ≡ 3 (mod 4)`, and the
+    -- multipliers are powers of `-r`.
+    have : w.asIdeal.IsMaximal := w.isMaximal
+    obtain ⟨r, hr, hr3⟩ := exists_natCard_quotient_eq_sq_and_mod_four_eq_three h₄ h₇ w.asIdeal
+      (map_asIdeal_of_conjPlace_eq hw)
+    have hPw : P = {w} := by simp [P, hw]
+    rw [hPw] at hs ha
+    obtain ⟨k₁, hk₁⟩ := W.exists_finMultiplier_eq_neg_pow hw hr (inv_mem hs)
+    obtain ⟨k₂, hk₂⟩ := W.exists_finMultiplier_eq_neg_pow hw hr (mul_mem ha hs)
+    obtain ⟨m, hm⟩ := W.exists_finMultiplier_eq_neg_pow hw hr ha
+    rw [Subgroup.coe_inv] at hk₁
+    rw [Subgroup.coe_mul] at hk₂
+    refine eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq h₄ h₇ (by rw [hw, hw])
+      (fun t q ↦ (h_smul t q).1) h_kill (r := -r) (by grind [Int.ModEq])
+      (W.norm_unitaryFinMultiplier_cocycle g s) (k := k₁ + k₂) (m := m) ?_
+    push_cast
+    rw [pow_add, ← mul_assoc, ← hk₁, ← hk₂, ← hm]
+    exact h_eq
+  · -- `w ≠ conj w`: every term of the Gauss sum is `1`, and the multipliers have nonnegative
+    -- ratio.
+    have hS : Disjoint {w} (conjPlace ⁻¹' {w}) :=
+      Set.disjoint_singleton_left.2 (by simpa using hw)
+    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P :=
+      Function.Involutive.singleton_union_preimage conjPlace_conjPlace w
+    rw [← hSP] at hs ha
+    exact eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne (conjPlace_conjPlace_ne hw)
+      (fun t q ↦ (h_smul t q).1) h_kill (W.norm_unitaryFinMultiplier_cocycle g s)
+      (W.finMultiplier_ne_zero _) (W.finMultiplier_ne_zero _)
+      (W.finMultiplier_div_nonneg_of_mem_supportedOn hS ha hs) h_eq
+
+/-- **The finite cocycle is trivial** (Kudla's splitting at the finite places): if `E` contains a
+primitive fourth and a primitive seventh root of unity, then `c_f(g, s) = 1` for all `g`,
+`s ∈ G_f`, so the action of `G_f` on `𝔸_fⁿ` with multiplier `Δ_f` has trivial cocycle. -/
+theorem unitaryFinMultiplier_cocycle_eq_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (g s : finiteAdelicUnitaryGroup E n) :
+    (W.unitaryFinMultiplier n).cocycle (W.finiteVacuum n) g s = 1 := by
+  have hc (g : finiteAdelicUnitaryGroup E n) :=
+    W.unitaryFinMultiplier_cocycle_eq_one_of_mem (one_mem (integralAdelicUnitaryGroup E n)) g
+  -- It suffices to treat `s` supported on a pair `{w, conj w}`. Away from `w` and `conj w` the
+  -- element `s⁻¹` is `1`; at a split place, `s⁻¹` may be taken integral at `w`.
+  refine W.unitaryFinMultiplier_cocycle_eq_one_of_forall_supportedOn (fun w s hs ↦ ?_) g s
+  have h_away {s : finiteAdelicUnitaryGroup E n} (hs : s ∈ supportedOn E n {w, w.conjPlace})
+      {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠ w) (hu' : u ≠ w.conjPlace) (i j : n) :
+      (proj E n u s⁻¹ : Matrix n n (u.adicCompletion E)) i j ∈ u.adicCompletionIntegers E := by
+    rw [mem_supportedOn_iff.1 (inv_mem hs) u (by simp [hu, hu']), Units.val_one,
+      Matrix.one_apply]
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  by_cases hw : w.conjPlace = w
+  · exact W.unitaryFinMultiplier_cocycle_eq_one_of_forall_proj_inv_mem h₄ h₇ hs
+      fun u hu ↦ h_away hs (fun h ↦ hu (h.trans hw.symm)) hu
+  refine (ReproducingModel.mem_cocycleRadical _ hc s).1 <|
+    supportedOn_pair_le_of_forall_proj_inv_mem hw (fun s hs h_int ↦ ?_) hs
+  refine (ReproducingModel.mem_cocycleRadical _ hc s).2 <|
+    W.unitaryFinMultiplier_cocycle_eq_one_of_forall_proj_inv_mem h₄ h₇ hs fun u hu ↦ ?_
+  obtain rfl | huw := eq_or_ne u w
+  · exact h_int
+  · exact h_away hs huw hu
 
 end TauCeti.WeilData

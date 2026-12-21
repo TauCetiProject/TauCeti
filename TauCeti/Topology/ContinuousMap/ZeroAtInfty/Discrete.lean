@@ -382,6 +382,17 @@ theorem indicatorCLM_add_indicatorCLM_compl (S : Set I) :
   ext f i
   by_cases hi : i ∈ S <;> simp [hi]
 
+variable (R) in
+/-- Coordinate projections tend to zero if every coordinate is eventually discarded. -/
+theorem tendsto_indicatorCLM_zero {ι : Type*} {s : ι → Set I} {l : Filter ι}
+    (hs : ∀ i, ∀ᶠ k in l, i ∉ s k) (f : C₀(I, β)) :
+    Tendsto (fun k ↦ indicatorCLM R (s k) f) l (𝓝 0) := by
+  have h := tendsto_indicatorCLM R (s := fun k ↦ (s k)ᶜ) (l := l) hs f
+  have heq (k : ι) : f - indicatorCLM R (s k)ᶜ f = indicatorCLM R (s k) f :=
+    (eq_sub_of_add_eq (DFunLike.congr_fun
+      (indicatorCLM_add_indicatorCLM_compl (R := R) (s k)) f)).symm
+  simpa only [heq, sub_self] using (tendsto_const_nhds (x := f)).sub h
+
 /-- A coordinate projection fixes any family vanishing outside its index set. -/
 theorem indicatorCLM_eq_self {S : Set I} {f : C₀(I, β)} (hf : ∀ i ∉ S, f i = 0) :
     indicatorCLM R S f = f := by
@@ -432,6 +443,16 @@ theorem nnnorm_sum_single [DecidableEq I] (s : Finset I) (b : I → β) :
     · simp
   · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
     simpa [sum_single_apply, hi] using norm_coe_le_norm (∑ i ∈ s, single i (b i)) i
+
+/-- Signed sums of distinct coordinate vectors of `C₀(I, R)` have norm at most one. -/
+theorem norm_sum_units_smul_single_le_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [DecidableEq I] (s : Finset I) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • (single (i : I) (1 : R) : C₀(I, R))‖ ≤ 1 := by
+  obtain ⟨δ, rfl⟩ := Subtype.val_injective.surjective_comp_right ε
+  simp_rw [Function.comp_apply, ← single_smul]
+  rw [Finset.sum_coe_sort s (fun j ↦ single j (δ j • (1 : R))),
+    ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
+  exact Finset.sup_le fun j _ ↦ by simp only [nnNorm_units_zsmul, nnNorm_one, le_refl]
 
 /-- A family vanishing outside a finite set `s` has `nnNorm` equal to the maximum over `s`. -/
 theorem nnnorm_eq_sup_of_forall_eq_zero {s : Finset I} {f : C₀(I, β)}

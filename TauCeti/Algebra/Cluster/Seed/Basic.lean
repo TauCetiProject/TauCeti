@@ -232,8 +232,8 @@ theorem exchangeElement_ne_zero_of_matrix_ne_zero [Nontrivial R] (s : Seed c row
   have hc := congrArg (fun z ↦ (QuantumTorus.basis u s.form).repr z
     (s.state.exchangeExponent k 0)) hzero
   simp only [map_sum, map_smul, QuantumTorus.basis_repr_monomial,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul, map_zero,
-    Finsupp.zero_apply] at hc
+    sum_apply, smul_apply, smul_eq_mul, map_zero,
+    zero_apply] at hc
   rw [Finset.sum_eq_single_of_mem 0 (by simp)] at hc
   · exact ((s.state.polynomial k).isUnit_coeff_zero.map c.toScalar).ne_zero (by simpa using hc)
   · intro l hl hl0

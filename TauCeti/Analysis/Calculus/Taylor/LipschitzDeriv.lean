@@ -22,20 +22,20 @@ one-sided at the endpoints.
 
 * First order, `w'` `M`-Lipschitz: `‖w u - w s - (u - s) • w' s‖ ≤ M (u - s)² / 2` for `s`, `u`
   in `[a, b]` in either order (`TauCeti.norm_sub_sub_smul_le_of_lipschitzOnWith`). With `u > s`
-  this is the forward Taylor residual, with `u < s` the backward one. Asymptotically, it suffices
+  this is the forward Taylor residual, with `u < s` the backward one, which for `s = t + h`,
+  `u = t` reads `‖w (t + h) - w t - h • w' (t + h)‖ ≤ M h² / 2`
+  (`TauCeti.norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith`). Asymptotically, it suffices
   that `w` be differentiable near `s` with `w' r - w' s = O(r - s)` as `r → s`: then
   `w (s + h) - w s - h • w' s = O(h²)` as `h → 0` (`TauCeti.isBigO_add_sub_sub_smul_sq`).
 * Second order, `w'` with derivative `w''` and `w''` `M`-Lipschitz:
   `‖w u - w s - (u - s) • w' s - ((u - s)² / 2) • w'' s‖ ≤ M |u - s|³ / 6`
   (`TauCeti.norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith`).
-* Midpoint interpolation: `‖w (t + h/2) - (1/2) • (w t + w (t + h))‖ ≤ M h² / 8` for
-  `w'` `M`-Lipschitz (`TauCeti.norm_sub_half_smul_add_le_of_lipschitzOnWith`).
 * The trapezoidal rule: `‖w (t + h) - w t - (h/2) • (w' t + w' (t + h))‖ ≤ M h³ / 12` for `w''`
   `M`-Lipschitz (`TauCeti.norm_sub_sub_smul_add_le_of_lipschitzOnWith`).
 * The midpoint rule: `‖w (t + h) - w t - h • w' (t + h/2)‖ ≤ M h³ / 24` for `w''` `M`-Lipschitz
   (`TauCeti.norm_sub_sub_smul_apply_add_half_le_of_lipschitzOnWith`).
 
-The constants are attained by `w r = r²` (first order and midpoint interpolation) and `w r = r³`
+The constants are attained by `w r = r²` (first order) and `w r = r³`
 (the second order and the two quadrature rules), and a Lipschitz bound `M` on a derivative holds
 whenever the next derivative has norm at most `M`. For a solution `y` of `y' = f(t, y)`, with
 `w = y` and `w' r = f r (y r)`, these residuals are the parts of the local errors of the Euler,
@@ -85,6 +85,20 @@ theorem norm_sub_sub_smul_le_of_lipschitzOnWith
   convert key using 1
   · rw [sub_self, zero_smul, sub_zero, sub_right_comm]
   · norm_num [sq_abs]
+
+/-- **The backward Taylor residual.** If `w` has derivative `w' r` within `[a, b]` at every
+`r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `t` and `t + h` in `[a, b]`,
+`‖w (t + h) - w t - h • w' (t + h)‖ ≤ M h ^ 2 / 2`. -/
+theorem norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith
+    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
+    (hM : LipschitzOnWith M w' (Icc a b)) {t h : ℝ} (ht : t ∈ Icc a b) (hth : t + h ∈ Icc a b) :
+    ‖w (t + h) - w t - h • w' (t + h)‖ ≤ M * h ^ 2 / 2 :=
+  calc ‖w (t + h) - w t - h • w' (t + h)‖ = ‖w t - w (t + h) - (t - (t + h)) • w' (t + h)‖ := by
+        rw [← norm_neg]
+        congr 1
+        module
+    _ ≤ M * (t - (t + h)) ^ 2 / 2 := norm_sub_sub_smul_le_of_lipschitzOnWith hw hM hth ht
+    _ = M * h ^ 2 / 2 := by ring
 
 /-- **The second-order Taylor residual.** If `w` has derivative `w' r` and `w'` has derivative
 `w'' r` within `[a, b]` at every `r ∈ [a, b]`, and `w''` is `M`-Lipschitz on `[a, b]`, then for `s`,
@@ -142,30 +156,6 @@ theorem isBigO_add_sub_sub_smul_sq {s : ℝ} (hw : ∀ᶠ r in 𝓝 s, HasDerivA
 /-! ### Quadrature residuals -/
 
 variable {t h : ℝ}
-
-/-- **The midpoint interpolation residual.** If `w` has derivative `w' r` within `[a, b]` at every
-`r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `a ≤ t`, `0 ≤ h` and `t + h ≤ b`,
-`‖w (t + h / 2) - (1 / 2) • (w t + w (t + h))‖ ≤ M h ^ 2 / 8`. -/
-theorem norm_sub_half_smul_add_le_of_lipschitzOnWith
-    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
-    (hM : LipschitzOnWith M w' (Icc a b)) (ht : a ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
-    ‖w (t + h / 2) - (1 / 2 : ℝ) • (w t + w (t + h))‖ ≤ M * h ^ 2 / 8 := by
-  have hc : t + h / 2 ∈ Icc a b := ⟨by linarith, by linarith⟩
-  have h₁ := norm_sub_sub_smul_le_of_lipschitzOnWith hw hM hc (u := t + h) ⟨by linarith, hth⟩
-  have h₂ := norm_sub_sub_smul_le_of_lipschitzOnWith hw hM hc (u := t) ⟨ht, by linarith⟩
-  -- The two first-order residuals at the midpoint, towards `t + h` and towards `t`, have the
-  -- slopes `± h / 2`, which cancel in their sum.
-  have heq : w (t + h / 2) - (1 / 2 : ℝ) • (w t + w (t + h)) =
-      -(1 / 2 : ℝ) • ((w (t + h) - w (t + h / 2) - (t + h - (t + h / 2)) • w' (t + h / 2)) +
-        (w t - w (t + h / 2) - (t - (t + h / 2)) • w' (t + h / 2))) := by
-    module
-  rw [heq, norm_smul]
-  calc ‖-(1 / 2 : ℝ)‖ * ‖_ + _‖ ≤ 1 / 2 * (M * (t + h - (t + h / 2)) ^ 2 / 2 +
-        M * (t - (t + h / 2)) ^ 2 / 2) := by
-        rw [norm_neg, Real.norm_of_nonneg (by norm_num)]
-        gcongr
-        exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
-    _ = M * h ^ 2 / 8 := by ring
 
 /-- **The trapezoidal rule residual.** If `w` has derivative `w' r` and `w'` has derivative
 `w'' r` within `[a, b]` at every `r ∈ [a, b]`, and `w''` is `M`-Lipschitz on `[a, b]`, then for

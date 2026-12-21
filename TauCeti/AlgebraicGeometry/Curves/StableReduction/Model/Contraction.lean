@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Fibers
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Castelnuovo
-public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
 
@@ -159,8 +159,15 @@ theorem exists_hom_isContraction_of_isExceptionalCurveOfFirstKind [M.IsProper]
       M'.IsProper ∧ IsRegular M'.total ∧ IsContraction φ.hom ∧
       IsClosed ({q} : Set M'.total) ∧ φ.hom.centre = {q} ∧
       (M'.total.fromSpecResidueField q).ker.comap φ.hom = E := by
-  obtain ⟨Y, c, g, q, hcon, _, w, hq, hc, hfib, hreg, -⟩ :=
+  obtain ⟨Y, c, g, q, hcon, hproj, w, hq, hc, hfib, hreg, -⟩ :=
     hE.exists_contraction_of_isAmple M.toBase ha
+  let : Y.Over (Spec (.of R)) := ⟨g⟩
+  have : Y.IsProjectiveOver R := hproj
+  -- The local over-structure uses the morphism supplied by the contraction theorem.
+  have hg : Y ↘ Spec (.of R) = g := rfl
+  have : AlgebraicGeometry.IsProper g := by
+    rw [← hg]
+    infer_instance
   -- The curve lies over the closed point of `R`, and it is the fibre over `q`.
   have := hE.isIntegral_subscheme
   obtain ⟨x, hx⟩ : (E.support : Set M.total).Nonempty := by

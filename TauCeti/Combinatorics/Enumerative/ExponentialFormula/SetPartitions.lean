@@ -66,13 +66,9 @@ theorem factorial_smul_egf_stirlingSecond [Ring R] [Algebra ℚ R] (k : ℕ) :
     (k ! : R) • egf (fun n => (Nat.stirlingSecond n k : R)) = (exp R - 1) ^ k := by
   -- The identity over `ℚ` maps to `R` along `algebraMap ℚ R`.
   suffices h : (k ! : ℚ) • egf (fun n => (Nat.stirlingSecond n k : ℚ)) = (exp ℚ - 1) ^ k by
-    have hegf : map (algebraMap ℚ R) (egf fun n => (Nat.stirlingSecond n k : ℚ)) =
-        egf fun n => (Nat.stirlingSecond n k : R) := by
-      ext n
-      simp
     have hmap := congrArg (map (algebraMap ℚ R)) h
     rw [smul_eq_C_mul]
-    simpa [smul_eq_C_mul, hegf, map_exp] using hmap
+    simpa [smul_eq_C_mul, map_exp] using hmap
   let : HasUniqueDiv ℚ := .of_module_rat ℚ
   induction k with
   | zero =>

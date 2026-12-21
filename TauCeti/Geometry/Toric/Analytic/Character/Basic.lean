@@ -166,12 +166,10 @@ injective homomorphisms. -/
 theorem complexTorusMap_surjective {f : N →+ N'} (hf : Function.Surjective f) :
     Function.Surjective (complexTorusMap f) := by
   intro y
-  have : DivisibleBy (Additive ℂˣ) ℕ :=
-    ⟨RootableBy.root (A := ℂˣ), RootableBy.root_zero (A := ℂˣ),
-      fun a hn ↦ RootableBy.root_cancel (A := ℂˣ) a hn⟩
-  have : DivisibleBy (Additive ℂˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  have : IsDivisibleBy (Additive ℂˣ) ℕ := ⟨fun a _ hn ↦
+    (IsRootableBy.exists_root a.toMul hn).imp fun _ h ↦ congrArg Additive.ofMul h⟩
   obtain ⟨h, hh⟩ := Module.Baer.extension_property_addMonoidHom
-    (Module.Baer.of_divisible (Additive ℂˣ))
+    (Module.Baer.of_isDivisibleBy (Additive ℂˣ))
     (AddMonoidHom.compHom' f : IntegralCharacter N' →+ IntegralCharacter N)
     (fun m₁ m₂ hm ↦ AddMonoidHom.ext fun n ↦ by
       obtain ⟨a, rfl⟩ := hf n

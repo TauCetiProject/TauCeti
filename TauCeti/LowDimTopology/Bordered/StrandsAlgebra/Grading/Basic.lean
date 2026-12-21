@@ -382,6 +382,30 @@ theorem zpow_boundary (g : StrandGradingGroup α) (n : ℤ) : (g ^ n).boundary =
   rw [boundary, boundary, ← FactorSet.rightHom_apply, map_zpow, FactorSet.rightHom_apply,
     toAdd_zpow]
 
+/-- The Maslov component of an integer power:
+`(gⁿ).maslov = n g.maslov + n (n - 1) / 2 L(∂g, ∂g)`. -/
+@[simp]
+theorem zpow_maslov (g : StrandGradingGroup α) (n : ℤ) :
+    (g ^ n).maslov = n * g.maslov + n * (n - 1) / 2 * linking g.boundary g.boundary := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    simp only [zpow_add_one, mul_maslov, ih, zpow_boundary, map_zsmul, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
+    ring
+  | pred n ih =>
+    simp only [zpow_sub_one, mul_maslov, ih, inv_maslov, zpow_boundary, inv_boundary, map_zsmul,
+      map_neg, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
+    ring
+
+/-- The Maslov component of a power:
+`(gⁿ).maslov = n g.maslov + n (n - 1) / 2 L(∂g, ∂g)`. -/
+@[simp]
+theorem pow_maslov (g : StrandGradingGroup α) (n : ℕ) :
+    (g ^ n).maslov = n * g.maslov + n * (n - 1) / 2 * linking g.boundary g.boundary := by
+  simpa using zpow_maslov g n
+
 /-- The central element `λ = (1, 0)` of the grading group, the image of `1` under the inclusion
 of the Maslov component, which shifts the Maslov component by one. The differential of the
 strands algebra has degree `λ⁻¹`. -/
@@ -678,6 +702,24 @@ theorem length_le (φ : StrandDiagram α) : φ.length ≤ Fintype.card α ^ 2 :=
 theorem length_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
     (φ.trans ψ).length = φ.length + ψ.length := by
   simp only [length_def, boundary_trans_of_target_eq h, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The total length of a sequence of diagrams is the length functional applied to the sum of the
+boundaries of their classes. -/
+theorem sum_map_length (ρ : List (StrandDiagram α)) :
+    (ρ.map length).sum = ∑ x, (#{y | y < x} : ℤ) * (ρ.map boundary).sum x := by
+  induction ρ with
+  | nil => simp
+  | cons φ ρ ih =>
+    simp only [List.map_cons, List.sum_cons, ih, length_def, Pi.add_apply, mul_add,
+      sum_add_distrib]
+
+/-- A nonempty sequence of diagrams none of which is an identity diagram has positive total
+length. -/
+theorem sum_map_length_pos {ρ : List (StrandDiagram α)} (hρ : ∀ φ ∈ ρ, φ ≠ idOn φ.source)
+    (hne : ρ ≠ []) : 0 < (ρ.map length).sum := by
+  refine List.sum_pos _ (fun ℓ hℓ ↦ ?_) (by simpa using hne)
+  obtain ⟨φ, hφ, rfl⟩ := List.mem_map.1 hℓ
+  exact length_pos (hρ φ hφ)
 
 /-- **A concatenation is an identity diagram exactly when both factors are.** -/
 theorem trans_eq_idOn_source_iff {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :

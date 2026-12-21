@@ -24,15 +24,19 @@ in the apex already have a common image somewhere deeper in the diagram
 `AddCommGrpCat`, which reflects colimits whatever the universes of the ring and the modules. This
 covers modules of chains with local coefficients, whose universe is that of the space rather than
 that of the ring. Over a directed order, injectivity only needs checking on elements mapped to zero
-in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`).
+in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`). In particular a
+subdiagram that eventually exhausts a directed diagram has the same colimit
+(`TauCeti.ModuleCat.isColimitPrecomposeOfInjective`).
 
 Conversely, every element of a filtered colimit of modules comes from some member of the diagram
-(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints. Finally, a family
-of bilinear maps `M j × N j → P j` natural in `j` induces a bilinear map of the filtered colimits,
-`TauCeti.ModuleCat.colimitMap₂`, computed on the images of two elements by multiplying them at any
-common later member of the diagram (`TauCeti.ModuleCat.colimitMap₂_ι_ι`). This is how products on
-the members of a directed system, such as cup products on the Čech cohomologies of the covers of a
-space, pass to the colimit.
+(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints, and an element
+vanishing in the colimit already vanishes further along the diagram
+(`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit.
+Finally, a family of bilinear maps `M j × N j → P j` natural in `j` induces a bilinear map of the
+filtered colimits, `TauCeti.ModuleCat.colimitMap₂`, computed on the images of two elements by
+multiplying them at any common later member of the diagram (`TauCeti.ModuleCat.colimitMap₂_ι_ι`).
+This is how products on the members of a directed system, such as cup products on the Čech
+cohomologies of the covers of a space, pass to the colimit.
 -/
 
 public noncomputable section
@@ -121,7 +125,55 @@ theorem colimit_exists_rep [IsFiltered J] [HasColimit F] (x : ↑(colimit F)) :
   obtain ⟨j, y, hy⟩ := (Submodule.mem_iSup_of_directed _ hdir).1 hmem
   exact ⟨j, y, hy⟩
 
+/-- **An element vanishing in a filtered colimit of modules vanishes further along the diagram.**
+Like `CategoryTheory.Limits.Concrete.colimit_rep_eq_zero`, this assumes that the forgetful functor
+preserves the colimit. The only difference is that the universe bound is dropped: for `J : Type w`
+Mathlib's lemma needs modules in `ModuleCat.{max t w} R`, while here the universes of the index
+category and of the modules are independent. -/
+theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
+    [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] {i : J} (x : F.obj i)
+    (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 := by
+  obtain ⟨j, f, _, h⟩ :=
+    Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
+  exact ⟨j, f, h.trans (map_zero _)⟩
+
 end Bilinear
+
+/-! ### Subdiagrams exhausting a filtered diagram -/
+
+section Subdiagram
+
+variable {ι : Type u} [Preorder ι] [IsDirectedOrder ι] {F G : ι ⥤ _root_.ModuleCat.{v} R}
+
+/-- **A subdiagram that eventually exhausts a directed diagram of modules has the same colimit.**
+Let `β : F ⟶ G` be a morphism of diagrams of modules over a directed order, injective at every
+member, such that every element of a member of `G` lands in the range of `β` further along the
+diagram. Then a colimit cocone of `G`, precomposed with `β`, is a colimit cocone of `F`. -/
+def isColimitPrecomposeOfInjective (β : F ⟶ G) {t : Cocone G} (ht : IsColimit t)
+    [PreservesColimit G (forget (_root_.ModuleCat.{v} R))]
+    (hinj : ∀ i, Function.Injective (β.app i).hom)
+    (hrange : ∀ (i : ι) (z : G.obj i),
+      ∃ (j : ι) (hij : i ≤ j), (G.map (homOfLE hij)).hom z ∈ LinearMap.range (β.app j).hom) :
+    IsColimit ((Cocone.precompose β).obj t) :=
+  isColimitOfJointlySurjectiveOfMapEqZero _
+    (fun x ↦ by
+      obtain ⟨i, z, rfl⟩ := Concrete.isColimit_exists_rep G ht x
+      obtain ⟨j, hij, y, hy⟩ := hrange i z
+      refine ⟨j, y, ?_⟩
+      -- the leg of the precomposed cocone is `β` followed by the leg of `t`
+      rw [Cocone.precompose_obj_ι, NatTrans.comp_app, _root_.ModuleCat.hom_comp,
+        LinearMap.comp_apply, hy, ← ConcreteCategory.comp_apply, t.w])
+    fun i x hx ↦ by
+      have : Nonempty ι := ⟨i⟩
+      -- `β x` vanishes in the colimit of `G`, hence further along `G`
+      obtain ⟨k, f, g, h⟩ := Concrete.isColimit_exists_of_rep_eq G ht ((β.app i).hom x) 0
+        (hx.trans (map_zero _).symm)
+      rw [map_zero] at h
+      refine ⟨k, leOfHom f, hinj k ?_⟩
+      rw [map_zero, Subsingleton.elim (homOfLE (leOfHom f)) f, ← ConcreteCategory.comp_apply,
+        β.naturality, ConcreteCategory.comp_apply, h]
+
+end Subdiagram
 
 end TauCeti.ModuleCat
 

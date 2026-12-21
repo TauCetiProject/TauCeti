@@ -138,7 +138,7 @@ private lemma rootProjection_single_apply (a : Fin (r + 1)) (i : ULift.{u} (Fin 
     (diagonalRootDatum.{u} r).root p i =
       diagonalTorusWeight r (finProdFinEquiv p.val) i := by
   simp only [diagonalRootDatum, Function.Embedding.coeFn_mk, coordinateRoot_def,
-    map_sub, Finsupp.sub_apply, rootProjection_single_apply, diagonalTorusWeight_apply,
+    map_sub, sub_apply, rootProjection_single_apply, diagonalTorusWeight_apply,
     Equiv.symm_apply_apply]
 
 /-- A coroot is represented modulo scalars by subtracting its last coordinate. -/

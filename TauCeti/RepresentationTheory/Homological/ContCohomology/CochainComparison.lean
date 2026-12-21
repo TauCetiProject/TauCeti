@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functorial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Homogeneous
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 /-!
 # Inhomogeneous coordinates on continuous homogeneous cochains
@@ -364,24 +365,20 @@ variable (H N : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 omit [LocallyCompactSpace G] in
 /-- The degree-zero cochain comparison is natural in compatible pairs. -/
 theorem cochainEquiv0_naturality (m : M) :
-    ((_root_.ContinuousCohomology.cochainsMap φ
+    ((_root_.ContinuousCohomology.cochainsResMap φ
       (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m))).f 0).hom
         (cochainEquiv0 G M m) = cochainEquiv0 H N (f m) := by
   apply Subtype.ext
   ext h
-  simp only [_root_.ContinuousCohomology.cochainsMap_f, TopRep.invariantsResMap,
-    TopModuleCat.hom_ofHom]
-  rw [ContIntertwiningMap.mapInvariantsOfRes_apply]
-  simp only [_root_.ContinuousCohomology.resolutionMap_succ, TopRep.hom_ofHom,
-    ContRepresentation.coind₁ResMap_apply, _root_.ContinuousCohomology.resolutionMap_zero,
-    cochainEquiv0_apply]
+  rw [TauCeti.ContinuousCohomology.cochainsMap_f_zero_apply]
+  simp only [cochainEquiv0_apply]
   exact (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap
     (fun h m ↦ hf h m) (φ h • m)).trans (hf h m)
 
 omit [LocallyCompactSpace G] in
 /-- The degree-one cochain comparison is natural in compatible pairs. -/
 theorem cochainEquiv1_naturality (c : C1 G M) :
-    ((_root_.ContinuousCohomology.cochainsMap φ
+    ((_root_.ContinuousCohomology.cochainsResMap φ
       (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m))).f 1).hom
         (cochainEquiv1 G M c) =
       cochainEquiv1 H N ⟨cochainsMap1 (φ : H →* G) f c.val,
@@ -389,12 +386,8 @@ theorem cochainEquiv1_naturality (c : C1 G M) :
           (mem_C1_iff.mp c.property))⟩ := by
   apply Subtype.ext
   ext h k
-  simp only [_root_.ContinuousCohomology.cochainsMap_f, TopRep.invariantsResMap,
-    TopModuleCat.hom_ofHom]
-  rw [ContIntertwiningMap.mapInvariantsOfRes_apply]
-  simp only [_root_.ContinuousCohomology.resolutionMap_succ, TopRep.hom_ofHom,
-    ContRepresentation.coind₁ResMap_apply, _root_.ContinuousCohomology.resolutionMap_zero,
-    cochainEquiv1_apply]
+  rw [TauCeti.ContinuousCohomology.cochainsMap_f_one_apply]
+  simp only [cochainEquiv1_apply]
   refine (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap
     (fun h m ↦ hf h m) _).trans ?_
   simp [hf]
@@ -402,7 +395,7 @@ theorem cochainEquiv1_naturality (c : C1 G M) :
 
 /-- The degree-two cochain comparison is natural in compatible pairs. -/
 theorem cochainEquiv2_naturality [LocallyCompactSpace H] (c : C2 G M) :
-    ((_root_.ContinuousCohomology.cochainsMap φ
+    ((_root_.ContinuousCohomology.cochainsResMap φ
       (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m))).f 2).hom
         -- Ascribed: typed on its own, the argument meets the cochain carrier in one cheap check.
         -- (This follows the ascription idiom of #8346.)
@@ -412,12 +405,12 @@ theorem cochainEquiv2_naturality [LocallyCompactSpace H] (c : C2 G M) :
           (mem_C2_iff.mp c.property))⟩ := by
   apply Subtype.ext
   ext h k l
-  simp only [_root_.ContinuousCohomology.cochainsMap_f, TopRep.invariantsResMap,
-    TopModuleCat.hom_ofHom]
-  rw [ContIntertwiningMap.mapInvariantsOfRes_apply]
-  simp only [_root_.ContinuousCohomology.resolutionMap_succ, TopRep.hom_ofHom,
-    ContRepresentation.coind₁ResMap_apply, _root_.ContinuousCohomology.resolutionMap_zero,
-    cochainEquiv2_apply]
+  rw [TauCeti.ContinuousCohomology.coe_cochainsMap_f_apply,
+    TauCeti.ContinuousCohomology.resolutionMap_succ_apply,
+    TauCeti.ContinuousCohomology.resolutionMap_succ_apply,
+    TauCeti.ContinuousCohomology.resolutionMap_succ_apply,
+    TauCeti.ContinuousCohomology.resolutionResMap_zero]
+  simp only [cochainEquiv2_apply]
   refine (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap
     (fun h m ↦ hf h m) _).trans ?_
   simp [hf]

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
+public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Sets.Opens
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
@@ -92,6 +93,10 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TauCeti.HomologicalOrientation.fundamentalClassOn_eq_sum_localHomologyMap`: the fundamental
   class along a compact set covered by finitely many open sets meeting it in pairwise disjoint sets
   is the sum of the fundamental classes of those open sets along the parts of the set they contain.
+* `TauCeti.HomologicalOrientation.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding`:
+  the same for finitely many open embeddings `e i : N i → M` whose images meet the set in pairwise
+  disjoint sets, as the sum of the images of the fundamental classes of the `N i` along the
+  preimages.
 * `TauCeti.HomologicalOrientation.eq_fundamentalClass`: the fundamental class is the only class
   restricting to the orientation at every point.
 * `TauCeti.HomologicalOrientation.fundamentalClass_neg`: the fundamental class of the reversed
@@ -310,6 +315,34 @@ section DisjointOpens
 
 variable {ι : Type*} {U : ι → TopologicalSpace.Opens M}
 
+/-- **The fundamental class along a compact set split by open embeddings.** Let `e i : N i → M` be
+finitely many open embeddings whose images cover the compact set `A` and meet it in pairwise
+disjoint sets, so that each preimage `e i ⁻¹' A` is compact
+(`IsCompact.preimage_of_subset_iUnion_range`). Then the fundamental class along `A` is the sum over
+`i` of the images under `e i` of the fundamental classes of `N i`, oriented by pulling back `o`,
+along `e i ⁻¹' A`. -/
+theorem fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding [Fintype ι] {A : Set M}
+    (hA : IsCompact A) {N : ι → Type} [∀ i, TopologicalSpace (N i)] [∀ i, T2Space (N i)]
+    [∀ i, ChartedSpace E (N i)] {e : ∀ i, C(N i, M)} (he : ∀ i, Topology.IsOpenEmbedding (e i))
+    (hdisj : Pairwise fun i k ↦ Disjoint (A ∩ range (e i)) (A ∩ range (e k)))
+    (hcov : A ⊆ ⋃ i, range (e i)) :
+    o.fundamentalClassOn hn hA = ∑ i, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e i)
+      (subset_refl _) n ((o.comap (he i)).fundamentalClassOn hn
+        (hA.preimage_of_subset_iUnion_range (fun i ↦ (he i)) hdisj hcov i)) := by
+  refine (o.eq_fundamentalClassOn hn hA fun x hx ↦ ?_).symm
+  obtain ⟨k, hxk⟩ := mem_iUnion.1 (hcov hx)
+  obtain ⟨y, rfl⟩ := hxk
+  rw [map_sum, Finset.sum_eq_single k]
+  · exact o.localHomologyRestriction_localHomologyMap_fundamentalClassOn_comap hn (he k)
+      (hA.preimage_of_subset_iUnion_range (fun i ↦ (he i)) hdisj hcov k) (subset_refl _) hx
+  · refine fun i _ hik ↦ ?_
+    rw [← ConcreteCategory.comp_apply,
+      localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range _ _ _ hx ?_]
+    · simp
+    rintro hxi
+    exact disjoint_left.1 (hdisj hik) ⟨hx, hxi⟩ ⟨hx, y, rfl⟩
+  · simp
+
 /-- **The fundamental class along a compact set split by open sets.** Let the compact set `A` be
 covered by finitely many open sets `U i` meeting `A` in pairwise disjoint sets. Then the fundamental
 class along `A` is the sum over `i` of the fundamental classes of `U i`, oriented by restricting
@@ -319,19 +352,13 @@ theorem fundamentalClassOn_eq_sum_localHomologyMap [Fintype ι] {A : Set M} (hA 
     o.fundamentalClassOn hn hA = ∑ i, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
       ⟨Subtype.val, continuous_subtypeVal⟩ (subset_refl _) n
       ((o.comap (U i).isOpenEmbedding').fundamentalClassOn hn
-        (hA.preimage_val_of_pairwise_disjoint hU hAU i)) := by
-  refine (o.eq_fundamentalClassOn hn hA fun x hx ↦ ?_).symm
-  obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-  rw [map_sum, Finset.sum_eq_single k]
-  · exact o.localHomologyRestriction_localHomologyMap_fundamentalClassOn_comap hn
-      (j := ⟨Subtype.val, continuous_subtypeVal⟩) (U k).isOpenEmbedding' _ _ (x := ⟨x, hxk⟩) hx
-  · refine fun i _ hik ↦ ?_
-    rw [← ConcreteCategory.comp_apply,
-      localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range _ _ _ hx ?_]
-    · simp
-    rintro ⟨z, rfl⟩
-    exact disjoint_left.1 (hU hik) ⟨hx, z.property⟩ ⟨hx, hxk⟩
-  · simp
+        (hA.preimage_val_of_pairwise_disjoint hU hAU i)) :=
+  o.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding hn hA
+    (e := fun i ↦ ⟨Subtype.val, continuous_subtypeVal⟩) (fun i ↦ (U i).isOpenEmbedding')
+    (by simpa only [ContinuousMap.coe_mk, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq]
+      using hU)
+    (by simpa only [ContinuousMap.coe_mk, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq]
+      using hAU)
 
 end DisjointOpens
 

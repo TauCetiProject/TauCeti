@@ -50,9 +50,7 @@ variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Alge
 /-- A Hecke character takes values of absolute value one on the relative norm-one ideles. -/
 theorem norm_apply_normOneIdeles (χ : HeckeCharacter E) (x : normOneIdeles K E) :
     ‖(χ (x.val : IdeleClassGroup (𝓞 E) E) : ℂ)‖ = 1 := by
-  have hx := mem_normOneIdeles_iff.mp x.property
-  rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk,
-    ← ideleNorm_ideleNormMap (K := K) x.val, hx, map_one]
+  rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk, ideleNorm_eq_one_of_normOneIdeles]
   simp
 
 /-- Restrict a Hecke character to the norm-one ideles of `E/K`, with values in the circle. -/

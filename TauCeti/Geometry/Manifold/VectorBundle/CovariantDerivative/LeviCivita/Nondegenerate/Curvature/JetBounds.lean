@@ -124,7 +124,7 @@ private theorem IsLeviCivitaConnection.mvfderiv_christoffelMap_eq
     mfderiv I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) Γ x (tangentCoordChange I x₀ x x a) at hd
   have heq : Γ ∘ φ.symm =ᶠ[𝓝 z] fun y ↦ (christoffelSecondKind (g.chartMetric x₀) y).flip :=
     eventually_of_mem ((isOpen_extChartAt_target x₀).mem_nhds hz)
-      fun y hy ↦ hcov.christoffelMap_extChartAt_symm_eq x₀ hy b
+      fun y hy ↦ hcov.christoffelMap_extChartAt_symm_eq (by simp) x₀ hy b
   rw [heq.fderiv_eq] at hd
   have hΓ := contDiffAt_christoffelSecondKind (n := ∞)
     ((g.contDiffOn_chartMetric x₀).contDiffAt ((isOpen_extChartAt_target x₀).mem_nhds hz))
@@ -175,7 +175,7 @@ private theorem IsLeviCivitaConnection.chart_curvatureTensor_eq
   rw [h, ← e.symmL_apply (R := ℝ) hbase, e.continuousLinearMapAt_symmL hbase,
     hcov.mvfderiv_christoffelMap_eq b x₀ hz a c w,
     hcov.mvfderiv_christoffelMap_eq b x₀ hz c a w,
-    hcov.christoffelMap_extChartAt_symm_eq x₀ hz b]
+    hcov.christoffelMap_extChartAt_symm_eq (by simp) x₀ hz b]
   rfl
 
 /-- A positive ellipticity constant and bounds on the chart metric jets through order

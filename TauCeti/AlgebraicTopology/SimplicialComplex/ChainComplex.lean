@@ -103,7 +103,7 @@ theorem boundaryCell_apply_face {n : ℕ}
     (c : _root_.AbstractSimplicialComplex.RealizationCell K (n + 1)) (j : Fin (n + 2)) :
     boundaryCell R c (c.face j) = (-1 : R) ^ (j : ℕ) := by
   classical
-  rw [boundaryCell, Finsupp.finsetSum_apply, Finset.sum_eq_single j]
+  rw [boundaryCell, sum_apply, Finset.sum_eq_single j]
   · simp
   · intro i _ hij
     have hface : c.face i ≠ c.face j := fun h => hij (c.face_injective h)
@@ -116,7 +116,7 @@ theorem boundaryCell_apply_eq_zero_of_not_subset {n : ℕ}
     (d : _root_.AbstractSimplicialComplex.RealizationCell K n)
     (h : ¬ d.val.val ⊆ c.val.val) : boundaryCell R c d = 0 := by
   classical
-  rw [boundaryCell, Finsupp.finsetSum_apply]
+  rw [boundaryCell, sum_apply]
   apply Finset.sum_eq_zero
   intro j _
   have hface : c.face j ≠ d := by
@@ -187,9 +187,9 @@ theorem boundary_single_eq_zero_iff {n : ℕ}
     boundary R n (single c a) = 0 ↔ a = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, single_zero, map_zero]⟩
   have h0 := congrArg (fun z ↦ z (c.face 0)) h
-  simpa only [boundary_single, Finsupp.finsetSum_apply, Finsupp.smul_apply, single_apply,
-    c.face_injective.eq_iff, smul_ite, smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-    Fin.val_zero, pow_zero, one_smul, Finsupp.coe_zero, Pi.zero_apply] using h0
+  simpa only [boundary_single, sum_apply, smul_apply, single_apply,
+    c.face_injective.eq_iff, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    Fin.val_zero, pow_zero, one_smul, FunLike.coe_zero, Pi.zero_apply] using h0
 
 variable {R} in
 /-- Every cell in the support of the image, under a linear map, of the boundary of a cell lies in

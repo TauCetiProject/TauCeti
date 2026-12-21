@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -25,10 +29,17 @@ set, without requiring a finite vertex set; a pretransitive one makes all such d
 
 A vertex outside a finite set `s` has, among the vertices of `s`, as many neighbours in `G` and in
 `Gᶜ` together as `s` has vertices: the degree count behind `SimpleGraph.degree_compl`, relative to
-`s`.
+`s`. A vertex with a neighbour outside `s` has fewer neighbours in `s` than its degree. So in a
+preconnected graph whose degrees are at most `k`, a nonempty finite set missing some vertex
+contains a vertex with fewer than `k` neighbours in it: the greedy step of colouring arguments.
 
 The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
 sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+
+For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
+closed neighbourhood of `v` yields the identity
+`∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
+over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`).
 
 ## Main definitions
 
@@ -37,8 +48,13 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
 ## Main results
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
+* `SimpleGraph.conjDegree_compl_add`: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`.
+* `SimpleGraph.conjDegree_induce_compl_singleton_of_isIsolated`: deleting an isolated vertex
+  does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
+* `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
+  exactly when its degree exceeds `1`.
 * `SimpleGraph.exists_injective_adj_ne_of_lt_degree`: a vertex of degree greater than `k` has an
   injective `Fin k`-indexed family of neighbours, all different from any given vertex.
 * `SimpleGraph.exists_adj_adj_ne_of_three_le_degree`: the case `k = 2`, as two distinct
@@ -49,6 +65,15 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
 * `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
   least `k + 1` vertices.
+* `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
+  at most its degree many neighbours in a finite set `s`, and fewer when it has a neighbour
+  outside `s`; `SimpleGraph.card_filter_adj_add_card_filter_adj_le_degree` bounds its neighbours
+  in two disjoint finite sets together by its degree.
+* `SimpleGraph.Preconnected.exists_card_filter_adj_lt_of_notMem`: in a preconnected graph whose
+  degrees are at most `k`, a nonempty finite set missing some vertex contains a vertex with fewer
+  than `k` neighbours in it; `SimpleGraph.exists_card_filter_adj_add_card_filter_adj_lt` is the
+  same step relative to a finite set `t` whose deletion leaves the graph preconnected, counting
+  neighbours in `t` too.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
@@ -110,6 +135,13 @@ theorem exists_injective_adj_of_le_degree {V : Type*} {G : SimpleGraph V} {v : V
   exact ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦
     (mem_neighborFinset ..).1 (f i).property⟩
 
+/-- A vertex has at least two neighbours exactly when its degree exceeds `1`. -/
+theorem neighborSet_nontrivial_iff_one_lt_degree {V : Type*} {G : SimpleGraph V}
+    (v : V) [Fintype (G.neighborSet v)] :
+    (G.neighborSet v).Nontrivial ↔ 1 < G.degree v := by
+  rw [← card_neighborFinset_eq_degree, Finset.one_lt_card_iff_nontrivial, ← Finset.nontrivial_coe,
+    coe_neighborFinset]
+
 /-- **Two distinct neighbours of `v` other than a given vertex `x`, from a degree of at least
 three.** -/
 theorem exists_adj_adj_ne_of_three_le_degree {V : Type*}
@@ -158,6 +190,63 @@ theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype 
     [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
     k + 1 ≤ Fintype.card V :=
   h.degree_eq v ▸ G.degree_lt_card_verts v
+
+open Finset in
+/-- A vertex has at most its degree many neighbours in a finite set `s`. -/
+theorem card_filter_adj_le_degree {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] (v : V)
+    [Fintype (G.neighborSet v)] (s : Finset V) : #{w ∈ s | G.Adj v w} ≤ G.degree v := by
+  rw [← card_neighborFinset_eq_degree]
+  exact card_le_card fun w hw ↦ (G.mem_neighborFinset v w).2 (mem_filter.1 hw).2
+
+open Finset in
+/-- A vertex has at most its degree many neighbours in two disjoint finite sets `r` and `t`
+together. -/
+theorem card_filter_adj_add_card_filter_adj_le_degree {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] (v : V) [Fintype (G.neighborSet v)] {r t : Finset V}
+    (hrt : Disjoint r t) : #{z ∈ r | G.Adj v z} + #{z ∈ t | G.Adj v z} ≤ G.degree v := by
+  classical
+  rw [← card_union_of_disjoint (disjoint_filter_filter hrt), ← filter_union]
+  exact card_filter_adj_le_degree v _
+
+open Finset in
+/-- A vertex with a neighbour outside a finite set `s` has fewer than its degree many neighbours
+in `s`. -/
+theorem card_filter_adj_lt_degree {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj]
+    {v w : V} [Fintype (G.neighborSet v)] {s : Finset V} (hvw : G.Adj v w) (hw : w ∉ s) :
+    #{z ∈ s | G.Adj v z} < G.degree v := by
+  rw [← card_neighborFinset_eq_degree]
+  refine card_lt_card ((ssubset_iff_of_subset fun z hz ↦ ?_).2 ⟨w, by simpa using hvw, ?_⟩)
+  · exact (G.mem_neighborFinset v z).2 (mem_filter.1 hz).2
+  · simp [hw]
+
+open Finset in
+/-- In a preconnected graph whose degrees are at most `k`, a nonempty finite set of vertices that
+misses some vertex contains a vertex with fewer than `k` neighbours in the set. -/
+theorem Preconnected.exists_card_filter_adj_lt_of_notMem {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] [G.LocallyFinite] {k : ℕ} (hG : G.Preconnected)
+    (hk : ∀ v, G.degree v ≤ k) {r : Finset V} (hr : r.Nonempty) {c : V} (hc : c ∉ r) :
+    ∃ x ∈ r, #{z ∈ r | G.Adj x z} < k := by
+  obtain ⟨a, ha⟩ := hr
+  obtain ⟨v, hv, w, hw, hvw⟩ := hG.exists_adj_of_mem_of_notMem (s := (r : Set V)) ha hc
+  exact ⟨v, hv, (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
+
+open Finset in
+/-- Let deleting a finite set `t` of vertices leave a preconnected graph whose degrees, in `G`, are
+at most `k`. If a nonempty finite set `r` disjoint from `t` misses a vertex outside `t`, then some
+vertex of `r` has fewer than `k` neighbours in `r` and `t` together. -/
+theorem exists_card_filter_adj_add_card_filter_adj_lt {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] [G.LocallyFinite] {k : ℕ} (hk : ∀ v, G.degree v ≤ k) {t r : Finset V}
+    (hG : (G.induce (t : Set V)ᶜ).Preconnected) (hrt : Disjoint r t) {a b : V} (ha : a ∈ r)
+    (hbt : b ∉ t) (hbr : b ∉ r) :
+    ∃ x ∈ r, #{z ∈ r | G.Adj x z} + #{z ∈ t | G.Adj x z} < k := by
+  classical
+  obtain ⟨x, hx, y, hy, hxy⟩ := hG.exists_adj_of_mem_of_notMem
+    (a := ⟨a, Finset.disjoint_left.1 hrt ha⟩) (b := ⟨b, hbt⟩) (s := {z | z.val ∈ r}) ha hbr
+  have hyt : y.val ∉ r ∪ t := by
+    simpa [not_or] using ⟨hy, y.property⟩
+  refine ⟨x, hx, ?_⟩
+  rw [← card_union_of_disjoint (disjoint_filter_filter hrt), ← filter_union]
+  exact (card_filter_adj_lt_degree (G := G) hxy hyt).trans_le (hk x)
 
 open Finset in
 /-- **The handshake lemma for a regular graph**: a `d`-regular graph on `n` vertices has `e` edges
@@ -252,6 +341,53 @@ theorem sum_conjDegree :
     min_eq_right (G.degree_lt_card_verts _).le] using
     (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) (Fintype.card V)).symm
 
+variable [DecidableEq V] in
+/-- Deleting an isolated vertex `x` does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`. -/
+theorem conjDegree_induce_compl_singleton_of_isIsolated {x : V} (hx : G.IsIsolated x)
+    (i : ℕ) :
+    (G.induce {x}ᶜ).conjDegree (i + 1) = G.conjDegree (i + 1) := by
+  have hdeg (y : ({x}ᶜ : Set V)) : (G.induce {x}ᶜ).degree y = G.degree y := by
+    rw [degree_induce_compl_singleton, ite_eq_right fun h ↦ hx y h.symm, Nat.sub_zero]
+  rw [conjDegree_def, conjDegree_def]
+  refine card_bij (fun y _ ↦ (y : V)) (fun y hy ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    fun y hy ↦ ⟨⟨y, Set.mem_compl_singleton_iff.2 fun hyx ↦ ?_⟩, ?_, rfl⟩
+  · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
+  · rw [mem_filter, hyx, hx.degree_eq_zero] at hy
+    omega
+  · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
+
+variable [DecidableEq V] in
+/-- **Conjugate degrees of the complement**: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`, since a
+vertex has degree at least `i` in `Gᶜ` exactly when it has degree less than `j` in `G`. -/
+theorem conjDegree_compl_add {i j : ℕ} (h : i + j = Fintype.card V) :
+    Gᶜ.conjDegree i + G.conjDegree j = Fintype.card V := by
+  have hf : filter (fun y ↦ i ≤ Gᶜ.degree y) univ = filter (fun y ↦ ¬j ≤ G.degree y) univ := by
+    ext y
+    have := G.degree_lt_card_verts y
+    simp only [mem_filter, mem_univ, true_and, degree_compl]
+    omega
+  rw [conjDegree_def, conjDegree_def, hf, add_comm, card_filter_add_card_filter_not, card_univ]
+
 end ConjDegree
+
+
+open Finset in
+/-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`
+over the vertices `u` outside the closed neighbourhood of `v`. -/
+theorem sum_neighborFinset_degree_add_sum_compl {V R : Type*} [CommRing R] [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
+    ∑ u ∈ G.neighborFinset v, (G.degree u : R) +
+        ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, ((G.degree u : R) - 1) =
+      2 * #G.edgeFinset - Fintype.card V + 1 := by
+  have hsum : ∑ u, (G.degree u : R) = 2 * #G.edgeFinset := by
+    simpa [Nat.cast_sum] using congrArg ((↑) : ℕ → R) G.sum_degrees_eq_twice_card_edges
+  have hcard : (#(insert v (G.neighborFinset v))ᶜ : R) = Fintype.card V - (G.degree v + 1) := by
+    rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _),
+      Finset.card_insert_of_notMem (G.notMem_neighborFinset_self v), card_neighborFinset_eq_degree,
+      Nat.cast_succ]
+  rw [← Finset.sum_add_sum_compl (insert v (G.neighborFinset v)),
+    Finset.sum_insert (G.notMem_neighborFinset_self v)] at hsum
+  rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, hcard, ← hsum]
+  ring
 
 end SimpleGraph

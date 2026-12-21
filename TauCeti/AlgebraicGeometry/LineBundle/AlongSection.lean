@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 
 /-!
 # Line bundles along a section of a morphism
@@ -40,15 +40,18 @@ open TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}} {π : X ⟶ S} {e : S ⟶ X}
 
-/-- Along a section `e` of `π`, a section of `L` vanishing nowhere on `π⁻¹ W` pulls back to a
-section of `e^* L` vanishing nowhere on `W`. -/
-private lemma le_nonvanishingLocus_pullbackSectionsLE {W : S.Opens} (hW : W ≤ e ⁻¹ᵁ π ⁻¹ᵁ W)
-    {L : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L] {t : Γ(L, π ⁻¹ᵁ W)}
-    (ht : π ⁻¹ᵁ W ≤ L.nonvanishingLocus t) :
-    W ≤ ((Scheme.Modules.pullback e).obj L).nonvanishingLocus
-      (e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW t) := by
-  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE]
-  exact le_inf le_rfl (hW.trans (Scheme.Hom.preimage_mono _ ht))
+/-- Pulling back a nowhere-vanishing section along a section of a morphism preserves
+nonvanishing on any smaller open. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_eq_of_comp_eq_id
+    (he : e ≫ π = 𝟙 S) {L : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L]
+    {U W : S.Opens} {a : Γ(L, π ⁻¹ᵁ U)} (ha : L.nonvanishingLocus a = π ⁻¹ᵁ U)
+    (h : W ≤ U) :
+    ((pullback e).obj L).nonvanishingLocus
+        (e.pullbackSectionsLE L _ W (h.trans (preimage_preimage_of_comp_eq_id π he U).ge) a) =
+      W := by
+  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, ha,
+    preimage_preimage_of_comp_eq_id π he U, inf_eq_left.mpr h]
 
 /-- **Sections are determined along a section of the base.** Let `π : X ⟶ S` have a section `e`,
 and let `W` be an open of `S` over which every function on `π⁻¹ W` is pulled back from `W`. If a
@@ -69,8 +72,10 @@ theorem eq_of_pullbackSectionsLE_eq (he : e ≫ π = 𝟙 S) {W : S.Opens}
     have h1 := congrArg (e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW) hf
     rw [map_sub, h, sub_self, map_smulₛₗ, app_comp_appLE_of_comp_eq_id_apply π he] at h1
     exact h1
-  have hg : g = 0 := injective_smul_of_le_nonvanishingLocus
-    (le_nonvanishingLocus_pullbackSectionsLE hW ht) (hzero.trans (zero_smul _ _).symm)
+  have ht' := Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_eq_of_comp_eq_id he
+    (le_antisymm (nonvanishingLocus_le t) ht) le_rfl
+  have hg : g = 0 := injective_smul_of_le_nonvanishingLocus ht'.ge
+    (hzero.trans (zero_smul _ _).symm)
   rw [← sub_eq_zero, ← hf, hg, map_zero, zero_smul]
 
 /-- **Trivializations along a section extend over the preimage.** Let `π : X ⟶ S` have a section
@@ -85,8 +90,9 @@ theorem exists_pullbackSectionsLE_eq_of_le_nonvanishingLocus (he : e ≫ π = �
     ∃ s : Γ(L, π ⁻¹ᵁ W), π ⁻¹ᵁ W ≤ L.nonvanishingLocus s ∧
       e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW s = σ := by
   -- Rescale `t` by the function from `W` comparing its pullback with `σ`.
-  obtain ⟨c, hc⟩ :=
-    surjective_smul_of_le_nonvanishingLocus (le_nonvanishingLocus_pullbackSectionsLE hW ht) σ
+  have ht' := Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_eq_of_comp_eq_id he
+    (le_antisymm (nonvanishingLocus_le t) ht) le_rfl
+  obtain ⟨c, hc⟩ := surjective_smul_of_le_nonvanishingLocus ht'.ge σ
   beta_reduce at hc
   refine ⟨π.app W c • t, ?_, by rw [map_smulₛₗ, app_comp_appLE_of_comp_eq_id_apply π he, hc]⟩
   have hbasic : W ≤ S.basicOpen c := by

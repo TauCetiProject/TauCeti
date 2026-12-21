@@ -106,12 +106,13 @@ example (c : glTwoDatum.ChevalleyConstants) :
     ext i
     rcases i with ⟨i⟩
     fin_cases i <;> simp [firstCocharacter, positiveRoot, glTwoDatum]
-  have ht := congrArg (fun y ↦ (1 / 2 : ℚ) ⊗ₜ[ℤ] cartan c y) h
-  rw [map_smul, map_add, TensorProduct.tmul_smul, TensorProduct.tmul_add] at ht
-  norm_num [two_smul ℤ] at ht
-  rw [← TensorProduct.add_tmul] at ht
-  norm_num at ht
-  simpa only [glTwoDatum, GeneralLinear.diagonalRootDatum_coroot] using ht
+  have hsplit : (1 : ℚ) ⊗ₜ[ℤ] cartan c firstCocharacter =
+      (1 / 2 : ℚ) ⊗ₜ[ℤ] cartan c (fun _ : ULift (Fin 2) ↦ (1 : ℤ)) +
+        (1 / 2 : ℚ) ⊗ₜ[ℤ] cartan c (glTwoDatum.coroot positiveRoot) := by
+    rw [← TensorProduct.tmul_add, ← map_add, ← h, map_zsmul, TensorProduct.tmul_smul,
+      TensorProduct.smul_tmul']
+    norm_num
+  simp [hsplit]
 
 end GeneralLinearTwo
 

@@ -29,9 +29,13 @@ Mathlib's `Finset.sort`; its order is on crossing times alone.
 
 ## Attribution
 
-Adapted in full from `Mei/Geometry/Convex/Polyhedron/CrossingEvents.lean` in
+Adapted from `Mei/Geometry/Convex/Polyhedron/CrossingEvents.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
-`9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
+`9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0), with
+`WallComplement.segmentCrossingEvents_eq_of_sub_eq_of_eq` and
+`Quiver.Path.signedCrossingEvents_eq_nil_of_isEmpty` adapted from
+`Mei/Geometry/Convex/Polyhedron/CommonPath.lean` at commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (original authors: Codex, Claude).
 Original author credit is retained.
 -/
 
@@ -266,6 +270,27 @@ theorem segmentCrossingEvents_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x
   intro t _
   exact signedCrossingEvent_smul ν r hr x y t
 
+/-- Two admissible segments with the same velocity and the same signed crossing events for one
+family of functionals have the same signed crossing events for any family of functionals. -/
+theorem segmentCrossingEvents_eq_of_sub_eq_of_eq (μ : ι → V →ₗ[ℝ] ℝ)
+    {x' y' : WallComplement W} {e : x ⟶ y} {e' : x' ⟶ y'}
+    (hsub : y'.val - x'.val = y.val - x.val)
+    (hμ : segmentCrossingEvents μ e' = segmentCrossingEvents μ e) :
+    segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
+  classical
+  let f (vel : V) (S : Finset (ι × ℤ)) : Finset (ι × ℤ) :=
+    S.image fun a => (a.1, crossingExponent (ν a.1 vel))
+  have hmap (a b : WallComplement W) (e₀ : a ⟶ b) :
+      (segmentCrossingEvents μ e₀).map (f (b.val - a.val)) = segmentCrossingEvents ν e₀ := by
+    simp only [segmentCrossingEvents_def, List.map_map]
+    refine List.map_congr_left fun t _ => ?_
+    ext ⟨i, s⟩
+    simp only [Function.comp_apply, f, Finset.mem_image, Prod.exists, mem_signedCrossingEvent,
+      Prod.mk.injEq]
+    exact ⟨by rintro ⟨j, r, ⟨hj, rfl⟩, rfl, rfl⟩; exact ⟨hj, rfl⟩,
+      by rintro ⟨hi, rfl⟩; exact ⟨i, crossingExponent (μ i (b.val - a.val)), ⟨hi, rfl⟩, rfl, rfl⟩⟩
+  rw [← hmap x' y' e', ← hmap x y e, hsub, hμ]
+
 end TauCeti.WallComplement
 
 namespace Quiver.Path
@@ -371,5 +396,23 @@ theorem signedCrossingEvents_smul (ν : ι → V →ₗ[ℝ] ℝ)
   induction p with
   | nil => simp
   | cons p e ih => simp [ih, segmentCrossingEvents_smul ν r hr]
+
+end Quiver.Path
+
+namespace Quiver.Path
+
+open TauCeti WallComplement
+
+/-- An admissible path through an empty wall family has no signed crossing events. -/
+@[simp]
+theorem signedCrossingEvents_eq_nil_of_isEmpty {V ι : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [IsEmpty ι] {W : ι → Set V} {x y : WallComplement W}
+    (ν : ι → V →ₗ[ℝ] ℝ) (p : AdmissiblePLPath x y) :
+    p.signedCrossingEvents ν = [] := by
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    rw [signedCrossingEvents_cons, ih, List.nil_append, segmentCrossingEvents_eq_nil_iff]
+    exact Set.eq_empty_iff_forall_notMem.mpr fun ⟨i, _⟩ _ => isEmptyElim i
 
 end Quiver.Path

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -40,6 +41,15 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.singleObjHomEquiv`: a morphism of `Mat_ (SingleObj R)` is a matrix over
   `R`; composition is matrix multiplication when `R` is commutative
   (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
+* `CategoryTheory.Mat_.single i j f`: the matrix unit whose only nonzero entry is
+  `f : M.X i ⟶ N.X j`, in position `(i, j)`; a matrix is a matrix unit exactly when its entries
+  outside row `i` and column `j` vanish (`CategoryTheory.Mat_.eq_single_iff`). Matrix units
+  compose like their entries
+  (`CategoryTheory.Mat_.single_comp_single`), every matrix is the sum of the matrix units of its
+  entries (`CategoryTheory.Mat_.sum_single`), and cutting `f : M ⟶ N` down by the diagonal matrix
+  units with identity entries at `i` and `j` leaves `single i j (f i j)`
+  (`CategoryTheory.Mat_.single_id_comp_comp_single_id`), so the `(i, j)` corner of `M ⟶ N` is the
+  Hom space `M.X i ⟶ N.X j`.
 * `CategoryTheory.Mat_.isoOfEquiv e φ`: the monomial isomorphism `M ≅ N` determined by
   `e : M.ι ≃ N.ι` and `φ i : M.X i ≅ N.X (e i)`.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
@@ -57,9 +67,10 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
   matrix category to the matrix category of the opposite.
 
-The file also records the entries of the zero matrix (`Mat_.zero_apply`) and of the one-by-one
-matrices `(Mat_.embedding C).map f` (`Mat_.embedding_map_apply`), with the indices typed as those of
-the one-term families `(Mat_.embedding C).obj X`, whose index types are singletons.
+The file also records the entries of the zero matrix (`Mat_.zero_apply`), of finite sums of
+matrices (`Mat_.sum_apply`) and of the one-by-one matrices `(Mat_.embedding C).map f`
+(`Mat_.embedding_map_apply`), with the indices typed as those of the one-term families
+`(Mat_.embedding C).obj X`, whose index types are singletons.
 
 `CategoryTheory.Mat_.ext_hom_app` gives the components of the isomorphism `Mat_.ext α` of
 additive functors out of `Mat_ C`.
@@ -99,6 +110,125 @@ not apply it to indices of type `((embedding C).obj X).ι`. -/
 theorem embedding_map_apply {X Y : C} (f : X ⟶ Y) (i : ((embedding C).obj X).ι)
     (j : ((embedding C).obj Y).ι) : (embedding C).map f i j = f :=
   rfl
+
+/-- The entries of a finite sum of matrices are the sums of the entries. -/
+@[simp]
+theorem sum_apply {M N : Mat_ C} {κ : Type*} (s : Finset κ) (f : κ → (M ⟶ N)) (i : M.ι)
+    (j : N.ι) : (∑ k ∈ s, f k) i j = ∑ k ∈ s, f k i j := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert k s hk ih => simp [Finset.sum_insert hk, ih]
+
+section Single
+
+variable {M N P : Mat_ C} [DecidableEq M.ι] [DecidableEq N.ι] [DecidableEq P.ι]
+
+/-- The matrix unit `Mat_.single i j f : M ⟶ N` whose only nonzero entry is `f : M.X i ⟶ N.X j`,
+in position `(i, j)`. -/
+def single (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) : M ⟶ N :=
+  (Pi.single i (Pi.single j f) : ∀ i' j', M.X i' ⟶ N.X j')
+
+/-- The nonzero entry of a matrix unit. -/
+@[simp]
+theorem single_apply_same (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) : single i j f i j = f := by
+  simp [single]
+
+/-- The entries of a matrix unit outside its row vanish. -/
+theorem single_apply_of_row_ne {i i' : M.ι} (h : i' ≠ i) (j : N.ι) (f : M.X i ⟶ N.X j)
+    (j' : N.ι) : single i j f i' j' = 0 := by
+  simp [single, Pi.single_eq_of_ne h]
+
+/-- The entries of a matrix unit outside its column vanish. -/
+theorem single_apply_of_col_ne {i : M.ι} (i' : M.ι) {j j' : N.ι} (h : j' ≠ j)
+    (f : M.X i ⟶ N.X j) : single i j f i' j' = 0 := by
+  by_cases hi : i' = i
+  · subst hi
+    simp [single, Pi.single_eq_of_ne h]
+  · exact single_apply_of_row_ne hi j f j'
+
+/-- A matrix is the matrix unit `single i j f` exactly when its `(i, j)` entry is `f` and its
+entries outside row `i` and outside column `j` vanish. -/
+theorem eq_single_iff {g : M ⟶ N} {i : M.ι} {j : N.ι} {f : M.X i ⟶ N.X j} :
+    g = single i j f ↔
+      g i j = f ∧ (∀ i' ≠ i, ∀ j', g i' j' = 0) ∧ ∀ i', ∀ j' ≠ j, g i' j' = 0 := by
+  refine ⟨?_, fun ⟨h, hrow, hcol⟩ => ?_⟩
+  · rintro rfl
+    exact ⟨single_apply_same i j f, fun i' hi j' => single_apply_of_row_ne hi j f j',
+      fun i' j' hj => single_apply_of_col_ne i' hj f⟩
+  ext i' j'
+  by_cases hi : i' = i
+  · subst hi
+    by_cases hj : j' = j
+    · subst hj
+      rw [h, single_apply_same]
+    · rw [hcol _ _ hj, single_apply_of_col_ne _ hj]
+  · rw [hrow _ hi, single_apply_of_row_ne hi]
+
+/-- The matrix unit with zero entry is zero. -/
+@[simp]
+theorem single_zero (i : M.ι) (j : N.ι) : single i j (0 : M.X i ⟶ N.X j) = 0 := by
+  -- The additive structure on `M ⟶ N` is the pointwise one of `DMatrix`, so after the `Pi.single`
+  -- lemmas the two sides agree by `rfl`.
+  simp only [single, Pi.single_zero]; rfl
+
+/-- Matrix units are additive in their entry. -/
+@[simp]
+theorem single_add (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
+    single i j (f + g) = single i j f + single i j g := by
+  simp only [single, Pi.single_add]; rfl
+
+/-- Matrix units commute with negation of their entry. -/
+@[simp]
+theorem single_neg (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) :
+    single i j (-f) = -single i j f := by
+  simp only [single, Pi.single_neg]; rfl
+
+/-- Matrix units commute with subtraction of their entries. -/
+@[simp]
+theorem single_sub (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
+    single i j (f - g) = single i j f - single i j g := by
+  simp only [single, Pi.single_sub]; rfl
+
+/-- Matrix units compose like the entries they carry. -/
+@[simp]
+theorem single_comp_single (i : M.ι) (j : N.ι) (k : P.ι) (f : M.X i ⟶ N.X j)
+    (g : N.X j ⟶ P.X k) : single i j f ≫ single j k g = single i k (f ≫ g) := by
+  refine eq_single_iff.2 ⟨?_, fun i' hi k' => ?_, fun i' k' hk => ?_⟩
+  · rw [comp_apply, Finset.sum_eq_single j (fun j' _ hj' => by
+      rw [single_apply_of_col_ne _ hj', Limits.zero_comp]) (by simp)]
+    simp
+  · exact Finset.sum_eq_zero fun j' _ => by rw [single_apply_of_row_ne hi, Limits.zero_comp]
+  · exact Finset.sum_eq_zero fun j' _ => by rw [single_apply_of_col_ne _ hk, Limits.comp_zero]
+
+/-- Matrix units in mismatched positions compose to zero. -/
+theorem single_comp_single_of_ne (i : M.ι) {j j' : N.ι} (h : j ≠ j') (k : P.ι)
+    (f : M.X i ⟶ N.X j) (g : N.X j' ⟶ P.X k) : single i j f ≫ single j' k g = 0 := by
+  ext i' k'
+  refine Finset.sum_eq_zero fun j'' _ => ?_
+  by_cases hj : j'' = j
+  · subst hj
+    rw [single_apply_of_row_ne h, Limits.comp_zero]
+  · rw [single_apply_of_col_ne _ hj, Limits.zero_comp]
+
+/-- A matrix is the sum of the matrix units carrying its entries. -/
+theorem sum_single (f : M ⟶ N) : ∑ i, ∑ j, single i j (f i j) = f :=
+  Finset.univ_sum_single_single (M := fun i j => M.X i ⟶ N.X j) f
+
+/-- Cutting a matrix down by the diagonal matrix units with identity entries at `i` and `j`
+leaves its `(i, j)` entry as a matrix unit: the `(i, j)` corner of `M ⟶ N` is the Hom space
+`M.X i ⟶ N.X j`. -/
+theorem single_id_comp_comp_single_id (f : M ⟶ N) (i : M.ι) (j : N.ι) :
+    single i i (𝟙 (M.X i)) ≫ f ≫ single j j (𝟙 (N.X j)) = single i j (f i j) := by
+  conv_lhs => rw [← sum_single f]
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp]
+  rw [Finset.sum_eq_single i (fun k _ hk => Finset.sum_eq_zero fun l _ => by
+    rw [← Category.assoc, single_comp_single_of_ne _ (Ne.symm hk), Limits.zero_comp]) (by simp)]
+  rw [Finset.sum_eq_single j (fun l _ hl => by
+    rw [single_comp_single_of_ne _ hl, Limits.comp_zero]) (by simp)]
+  simp
+
+end Single
 
 open scoped Classical in
 /-- The matrix of `Mat_.isoOfEquiv e φ`. -/

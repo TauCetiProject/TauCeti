@@ -46,6 +46,8 @@ finite-dimensional form of `⟨M, e_N⟩ = J N′ J`.
 ## Main definitions
 
 * `Subalgebra.basicConstruction A τ`: the basic construction `⟨B, e_A⟩ ⊆ Module.End K B`.
+* `Subalgebra.toBasicConstruction A τ`: the embedding `x ↦ L x` of `B` into `⟨B, e_A⟩`.
+* `Subalgebra.jonesProjection A τ`: the Jones projection `e_A` as an element of `⟨B, e_A⟩`.
 
 ## Main results
 
@@ -54,6 +56,8 @@ finite-dimensional form of `⟨M, e_N⟩ = J N′ J`.
   with `e_A` are those by elements of `A`.
 * `Subalgebra.mul_traceExpectation_of_mem_basicConstruction`: the pull-down lemma.
 * `Subalgebra.toSubmodule_basicConstruction`: `⟨B, e_A⟩ = span (L B ∪ L B e_A L B)`.
+* `Subalgebra.sum_toBasicConstruction_apply_mul_jonesProjection_mul`: given a quasi-basis
+  `uᵢ, vᵢ` of `E_A`, every `z ∈ ⟨B, e_A⟩` is `∑ᵢ L (z uᵢ) e_A (L vᵢ)`.
 * `Subalgebra.apply_mul_of_mem_basicConstruction`: elements of `⟨B, e_A⟩` are right `A`-linear.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`: existence of a finite quasi-basis.
 * `Subalgebra.mem_basicConstruction_iff`: for semisimple `A`, `⟨B, e_A⟩` is the algebra of right
@@ -240,6 +244,60 @@ theorem apply_mul_of_mem_basicConstruction {z : Module.End K B}
   | add z w' _ _ hz hw => rw [LinearMap.add_apply, LinearMap.add_apply, hz, hw, add_mul]
   | mul z w' _ _ hz hw => rw [mul_apply_eq_comp, mul_apply_eq_comp, hw, hz]
 
+/-! ### The generators as elements of the basic construction -/
+
+/-- The left multiplications `x ↦ L x`, as a unital algebra map from `B` into its basic
+construction. -/
+noncomputable def toBasicConstruction (A : Subalgebra K B) (τ : B →ₗ[K] K) :
+    B →ₐ[K] A.basicConstruction τ :=
+  (Algebra.lmul K B).codRestrict _ lmul_mem_basicConstruction
+
+@[simp]
+theorem coe_toBasicConstruction (x : B) :
+    (A.toBasicConstruction τ x : Module.End K B) = Algebra.lmul K B x :=
+  (rfl)
+
+/-- The embedding of `B` into its basic construction is injective. -/
+theorem toBasicConstruction_injective : Function.Injective (A.toBasicConstruction τ) :=
+  fun x y h ↦ by
+    simpa using LinearMap.congr_fun (congrArg Subtype.val h) 1
+
+/-- The Jones projection `e_A`, as an element of the basic construction. -/
+noncomputable def jonesProjection (A : Subalgebra K B) (τ : B →ₗ[K] K) :
+    A.basicConstruction τ :=
+  ⟨A.traceExpectation τ, traceExpectation_mem_basicConstruction⟩
+
+@[simp]
+theorem coe_jonesProjection :
+    (A.jonesProjection τ : Module.End K B) = A.traceExpectation τ :=
+  (rfl)
+
+/-- The basic construction is spanned by the elements `L x` and `(L x) e_A (L y)`. -/
+theorem span_range_toBasicConstruction_union :
+    Submodule.span K (Set.range (A.toBasicConstruction τ) ∪ Set.range fun p : B × B ↦
+      A.toBasicConstruction τ p.1 * A.jonesProjection τ * A.toBasicConstruction τ p.2) = ⊤ := by
+  refine Submodule.map_injective_of_injective (f := (A.basicConstruction τ).val.toLinearMap)
+    Subtype.val_injective ?_
+  have hval : LinearMap.range (A.basicConstruction τ).val.toLinearMap =
+      toSubmodule (A.basicConstruction τ) := by
+    ext z
+    simp
+  rw [Submodule.map_span, Submodule.map_top, Set.image_union, ← Set.range_comp,
+    ← Set.range_comp, hval, toSubmodule_basicConstruction]
+  simp [Function.comp_def]
+
+/-- The Jones relation `e_A (L x) e_A = L (E_A x) e_A` in the basic construction. -/
+theorem jonesProjection_mul_toBasicConstruction_mul_jonesProjection (x : B) :
+    A.jonesProjection τ * A.toBasicConstruction τ x * A.jonesProjection τ =
+      A.toBasicConstruction τ (A.traceExpectation τ x) * A.jonesProjection τ :=
+  Subtype.ext (traceExpectation_mul_lmul_mul_traceExpectation x)
+
+/-- Every element `z` of the basic construction satisfies `z (L b) e_A = L (z b) e_A`. -/
+theorem mul_toBasicConstruction_mul_jonesProjection (z : A.basicConstruction τ) (b : B) :
+    z * A.toBasicConstruction τ b * A.jonesProjection τ =
+      A.toBasicConstruction τ ((z : Module.End K B) b) * A.jonesProjection τ :=
+  Subtype.ext (mul_lmul_mul_traceExpectation_of_mem_basicConstruction z.property b)
+
 section Nondegenerate
 
 variable [FiniteDimensional K A] (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0)
@@ -269,7 +327,43 @@ theorem lmulCentralizer_singleton_traceExpectation (hτ : ∀ a b, τ (a * b) = 
   · rintro _ rfl z
     exact traceExpectation_mul_of_mem_left hA hτ hx z
 
+/-- The Jones projection is idempotent. -/
+theorem isIdempotentElem_jonesProjection : IsIdempotentElem (A.jonesProjection τ) := by
+  have := jonesProjection_mul_toBasicConstruction_mul_jonesProjection (A := A) (τ := τ) 1
+  rwa [map_one, mul_one, traceExpectation_one hA, map_one, one_mul] at this
+
+/-- For a tracial `τ`, the Jones projection commutes with left multiplication by elements
+of `A`. -/
+theorem commute_toBasicConstruction_jonesProjection (hτ : ∀ a b, τ (a * b) = τ (b * a)) {a : B}
+    (ha : a ∈ A) : Commute (A.toBasicConstruction τ a) (A.jonesProjection τ) :=
+  Subtype.ext <| LinearMap.ext fun z ↦ (traceExpectation_mul_of_mem_left hA hτ ha z).symm
+
 end Nondegenerate
+
+section QuasiBasis
+
+variable {ι : Type*} [Fintype ι] {u v : ι → B}
+  (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z)
+include huv
+
+/-- A quasi-basis `uᵢ, vᵢ` of `E_A` decomposes the identity of `B` as
+`∑ᵢ (L uᵢ) e_A (L vᵢ)`. -/
+theorem sum_toBasicConstruction_mul_jonesProjection_mul_eq_one :
+    ∑ i, A.toBasicConstruction τ (u i) * A.jonesProjection τ * A.toBasicConstruction τ (v i) =
+      1 :=
+  Subtype.ext <| LinearMap.ext fun z ↦ by simpa using huv z
+
+/-- Given a quasi-basis `uᵢ, vᵢ` of `E_A`, every element of the basic construction is
+`z = ∑ᵢ L (z uᵢ) e_A (L vᵢ)`. In particular `⟨B, e_A⟩` is spanned by the operators
+`(L x) e_A (L y)`. -/
+theorem sum_toBasicConstruction_apply_mul_jonesProjection_mul (z : A.basicConstruction τ) :
+    ∑ i, A.toBasicConstruction τ ((z : Module.End K B) (u i)) * A.jonesProjection τ *
+      A.toBasicConstruction τ (v i) = z := by
+  conv_rhs => rw [← mul_one z, ← sum_toBasicConstruction_mul_jonesProjection_mul_eq_one huv,
+    Finset.mul_sum]
+  simp only [← mul_assoc, mul_toBasicConstruction_mul_jonesProjection]
+
+end QuasiBasis
 
 section Semisimple
 

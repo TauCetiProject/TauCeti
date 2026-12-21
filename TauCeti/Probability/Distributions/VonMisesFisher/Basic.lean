@@ -361,6 +361,12 @@ theorem integrableExpSet_inner_vonMisesFisherNaturalMeasure (η θ : E) :
   simpa only [smul_eq_mul, ← exp_add, inner_add_left, real_inner_smul_left] using
     integrable_exp_inner_uniformSphereMeasure (η + t • θ)
 
+/-- Tilting the uniform sphere law by `t ⟪θ, ·⟫` gives the natural-parameter law at `t • θ`. -/
+theorem uniformSphereMeasure_tilted_mul_inner (θ : E) (t : ℝ) :
+    (uniformSphereMeasure E).tilted (fun x : sphere (0 : E) 1 ↦ t * ⟪θ, (x : E)⟫_ℝ) =
+      vonMisesFisherNaturalMeasure (t • θ) := by
+  simp [vonMisesFisherNaturalMeasure_def, real_inner_smul_left]
+
 /-- The directional mgf is the ratio of the sphere normalizers at `η + t • θ` and `η`. -/
 theorem mgf_inner_vonMisesFisherNaturalMeasure (η θ : E) (t : ℝ) :
     mgf (fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (vonMisesFisherNaturalMeasure η) t =

@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 
 import Mathlib.Data.FunLike.Fintype
+import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.Data.ZMod.Torsion
@@ -32,6 +38,12 @@ the formula of Hillar and Rhea: with `d = #{j | λₖ ≤ λⱼ}` the `k`-th fac
 `p ^ (∑ⱼ min (λₖ - 1) λⱼ) · (p ^ d - p ^ k)`. For instance
 `|Aut (ZMod (p ^ 2) × ZMod p)| = (p ^ 3 - p ^ 2) (p ^ 2 - p) = p ^ 3 (p - 1) ^ 2`.
 
+Regrouping the factors by the blocks of equal parts gives the form in which the count enters the
+Cohen–Lenstra weights: with `λ'` the conjugate partition and `mᵢ` the multiplicity of the part `i`,
+`|Aut A_λ| = p ^ (∑ᵢ (λ'ᵢ) ^ 2) · ∏ᵢ (p⁻¹; p⁻¹)_{mᵢ}`, where
+`(q; q)_m = (1 - q) (1 - q ^ 2) ⋯ (1 - q ^ m)`. For instance `λ = (2, 1)` has `λ' = (2, 1)` and
+`m₁ = m₂ = 1`, giving `p ^ 5 (1 - p⁻¹) ^ 2 = p ^ 3 (p - 1) ^ 2` again.
+
 ## Main results
 
 * `TauCeti.injective_iff_of_prod_zmod`: a homomorphism out of `B × ZMod (p ^ e)` is injective
@@ -44,6 +56,9 @@ the formula of Hillar and Rhea: with `d = #{j | λₖ ≤ λⱼ}` the `k`-th fac
   `e₀ ≥ e₁ ≥ ⋯ ≥ 1`.
 * `TauCeti.FinAbPGroupClass.natCard_injective_toGroup`,
   `TauCeti.FinAbPGroupClass.natCard_addEquiv_toGroup`: the counts for the representatives.
+* `TauCeti.FinAbPGroupClass.natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer`: the
+  automorphism count `p ^ (∑ᵢ (λ'ᵢ) ^ 2) · ∏ᵢ (p⁻¹; p⁻¹)_{mᵢ}` in terms of the conjugate
+  partition and the multiplicities of the parts.
 
 ## Proof
 
@@ -56,6 +71,12 @@ the earlier factors are at least as large, `S` lies in `p ^ (e - 1) • X[p ^ e]
 `p ^ (e - 1)`, whose kernel is `X[p ^ (e - 1)]`. So `x` can be chosen in
 `|X[p ^ e]| - |S| · |X[p ^ (e - 1)]|` ways, independently of `g`, and `|S| = p ^ k` after `k`
 factors.
+
+For the conjugate form, the `k`-th factor is `p ^ (∑ⱼ min λₖ λⱼ) (1 - p ^ (k - dₖ))`, where
+`dₖ = #{j | λₖ ≤ λⱼ}` is the last position of the block of parts equal to `λₖ`
+(`List.SortedGE.prod_countP_sub_eq_prod_count` regroups these factors block by block), and
+`∑ₖ ∑ⱼ min λₖ λⱼ = ∑ᵢ (λ'ᵢ) ^ 2`
+(`Nat.Partition.sum_map_sum_map_min_eq_sum_sq_conjugate_parts`).
 
 ## References
 
@@ -315,6 +336,56 @@ theorem natCard_addEquiv_toGroup (hp : p.Prime) (A : FinAbPGroupClass) :
     exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ Finite.injective_iff_surjective)
   rw [← h, natCard_injective_toGroup hp]
   simp only [card_torsionBy_pow, pow_add]
+
+/-- **Automorphism count of a finite abelian `p`-group in terms of the conjugate partition.** The
+representative `A_λ` of a class `(n, λ)` has `p ^ (∑ᵢ (λ'ᵢ) ^ 2) · ∏ᵢ (p⁻¹; p⁻¹)_{mᵢ}`
+automorphisms, where `λ'` is the conjugate partition, `mᵢ` is the multiplicity of the part `i` of
+`λ` and `(q; q)_m = (1 - q) (1 - q ^ 2) ⋯ (1 - q ^ m)`. Equivalently
+`|Aut A_λ| = p ^ (∑ᵢ (λ'ᵢ) ^ 2) ∏ᵢ ∏_{s=1}^{mᵢ} (1 - p ^ (-s))`. The identity holds in every field
+in which `p` is nonzero. -/
+theorem natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer (hp : p.Prime) {K : Type*} [Field K]
+    (hpK : (p : K) ≠ 0) (A : FinAbPGroupClass) :
+    (Nat.card (toGroup p A ≃+ toGroup p A) : K) =
+      (p : K) ^ (A.2.conjugate.parts.map (· ^ 2)).sum *
+        ∏ i ∈ A.2.parts.toFinset, qPochhammer (p : K)⁻¹ (p : K)⁻¹ (A.2.parts.count i) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hpos := natCard_addEquiv_pos (p := p) A
+  rw [natCard_addEquiv_toGroup hp A] at hpos ⊢
+  set l := A.2.parts.sort (· ≥ ·)
+  have hcoe : (l : Multiset ℕ) = A.2.parts := Multiset.sort_eq _ _
+  have hsorted : l.SortedGE := List.sortedGE_iff_pairwise.2 (Multiset.pairwise_sort _ _)
+  -- Each factor is `p ^ (∑ⱼ min λₖ λⱼ) (1 - p ^ (k - dₖ))`; the factors are positive, so `k < dₖ`.
+  have key (k : Fin l.length) :
+      ((p ^ (A.2.parts.map (min l[k])).sum - p ^ (k + (A.2.parts.map (min (l[k] - 1))).sum) : ℕ) :
+          K) =
+        (p : K) ^ (A.2.parts.map (min l[k])).sum * (1 - (p : K)⁻¹ ^ (l.countP (l[k] ≤ ·) - k)) := by
+    have hne : l[k] ≠ 0 := (A.2.parts_pos ((Multiset.mem_sort _).1 (List.getElem_mem _))).ne'
+    have hfac : p ^ (A.2.parts.map (min l[k])).sum - p ^ (k + (A.2.parts.map (min (l[k] - 1))).sum)
+        ≠ 0 := Finset.prod_ne_zero_iff.1 hpos.ne' k (Finset.mem_univ k)
+    -- With `λₖ = a + 1`, truncating at `a + 1` instead of `a` adds `dₖ = #{j | a < λⱼ}`.
+    obtain ⟨a, ha⟩ := Nat.exists_eq_add_one_of_ne_zero hne
+    simp only [ha, Nat.add_sub_cancel, Nat.add_one_le_iff, Multiset.sum_map_min_add_one] at hfac ⊢
+    rw [← Multiset.coe_countP, hcoe]
+    generalize (A.2.parts.map (min a)).sum = S at hfac ⊢
+    generalize A.2.parts.countP (a < ·) = d at hfac ⊢
+    have hkd : (k : ℕ) < d := by
+      by_contra! h
+      exact hfac (Nat.sub_eq_zero_of_le (Nat.pow_le_pow_right hp.pos (by omega)))
+    obtain ⟨e, rfl⟩ : ∃ e, d = k + e := ⟨d - k, by omega⟩
+    rw [Nat.cast_sub (Nat.pow_le_pow_right hp.pos (by omega)), Nat.add_sub_cancel_left]
+    push_cast
+    rw [inv_pow]
+    field_simp
+    ring
+  rw [Nat.cast_prod, Finset.prod_congr rfl fun k _ ↦ key k, Finset.prod_mul_distrib,
+    Finset.prod_pow_eq_pow_sum, hsorted.prod_countP_sub_eq_prod_count (fun _ t ↦ 1 - (p : K)⁻¹ ^ t),
+    ← A.2.sum_map_sum_map_min_eq_sum_sq_conjugate_parts]
+  simp only [Fin.getElem_fin, ← qPochhammer_self]
+  -- Transport the sum, the distinct entries and their counts from the sorted list `l` back to
+  -- the multiset of parts.
+  rw [Fin.sum_univ_fun_getElem l fun i ↦ (A.2.parts.map (min i)).sum]
+  simp only [← Multiset.sum_coe, ← Multiset.map_coe, ← List.toFinset_coe, ← Multiset.coe_count,
+    hcoe]
 
 end FinAbPGroupClass
 

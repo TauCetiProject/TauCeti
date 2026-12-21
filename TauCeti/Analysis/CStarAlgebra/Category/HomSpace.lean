@@ -61,7 +61,7 @@ variable {X Y Z : C}
 /-- Taking the dagger preserves the nonnegative norm on Hom spaces. -/
 @[simp] theorem nnNorm_dagger (f : X ⟶ Y) :
     ‖dagger f‖₊ = ‖f‖₊ :=
-  Subtype.ext (norm_dagger f)
+  NNReal.eq (norm_dagger f)
 
 /-- The dagger bundled as a conjugate-linear isometric equivalence between opposite Hom spaces. -/
 def daggerLinearIsometryEquiv (X Y : C) :

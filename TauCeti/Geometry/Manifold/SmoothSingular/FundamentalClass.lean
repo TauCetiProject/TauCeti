@@ -372,7 +372,7 @@ of `o` is minus the integral of `η` over `C`:
 `⟨[η], [C]_o⟩ = -∫_C η`.
 
 The sign is that of the local orientations of `ℝ`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`), by which the positive
+(`TauCeti.coe_realLocalOrientation_eq_neg_pathPairHom`), by which the positive
 orientation of a circle has fundamental class minus its circuit class
 (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`). For an arbitrary integral
 fundamental class of `C` the sign depends on the class
@@ -388,7 +388,8 @@ theorem closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm [Cha
   rw [closedFormHomologyPeriod_sphereAreaForm_sphereIntFundamentalClass] at key
   exact mul_right_cancel₀ hA (key.trans (by ring))
 
-variable {W' H' X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W'] [FiniteDimensional ℝ W']
+variable {W' H' : Type*} {X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W']
+  [FiniteDimensional ℝ W']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ W' H'} [TopologicalSpace X] [ChartedSpace H' X]
   [IsManifold J ∞ X] [T2Space X] [SigmaCompactSpace X]
 

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionF
 public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 
 /-!
 # Cohomology of pullbacks along morphisms with trivial direct images
@@ -73,6 +73,20 @@ def cohomologyPullbackLinearEquivOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
   (cohomologyBaseLinearEquivOfIso R (f.pushforwardPullbackIsoOfIsIsoApp hf E) n).trans
     (f.cohomologyPushforwardBaseLinearEquivOfIsZeroHigherDirectImage R _
       (fun q ↦ FiniteLocallyFreeSheaf.isZero_higherDirectImage_pullback f E (q + 1) (hR q)) n)
+
+/-- The forward map is the cohomology map of the projection-formula isomorphism followed
+by the acyclic direct-image comparison. -/
+theorem cohomologyPullbackLinearEquivOfIsIsoApp_apply (hf : ∀ U, IsIso (f.app U))
+    (hR : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj (𝟙_ X.Modules)))
+    (E : FiniteLocallyFreeSheaf Y) (n : ℕ) (z : Cohomology E.obj n) :
+    f.cohomologyPullbackLinearEquivOfIsIsoApp R hf hR E n z =
+      (f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage
+        ((FiniteLocallyFreeSheaf.pullback f).obj E).obj
+        (fun q ↦ FiniteLocallyFreeSheaf.isZero_higherDirectImage_pullback f E (q + 1) (hR q)) n).hom
+        (cohomologyMapBaseLinear R Y (f.pushforwardPullbackIsoOfIsIsoApp hf E).hom n z) := by
+  simp only [cohomologyPullbackLinearEquivOfIsIsoApp, LinearEquiv.trans_apply,
+    cohomologyBaseLinearEquivOfIso_apply,
+    cohomologyPushforwardBaseLinearEquivOfIsZeroHigherDirectImage_apply]
 
 end AlgebraicGeometry.Scheme.Hom
 

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The Haar step on the real line
@@ -14,8 +17,11 @@ public import TauCeti.MeasureTheory.Integral.Bochner.Set
 The function `TauCeti.haarStep` is one on the left half of `[0, 1)`, minus one on the
 right half, and zero elsewhere. Unlike the Haar basis on the unit interval, it is defined
 on the whole line, so its translates and dilates can be convolved with functions on ℝ.
+It vanishes off `[0, 1)`, and so do the Haar steps `u ↦ haarStep (2 ^ d * u - i)`,
+`i < 2 ^ d`, of depth `d` and every combination of them; such combinations are measurable.
 The correlation `TauCeti.shiftCorrelation k` averages a normed-space-valued shift generator
-against this real scalar step.
+against this real scalar step. It is convolution with the reflected step and preserves
+integrability.
 
 ## References
 
@@ -28,6 +34,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped Convolution
 
 namespace TauCeti
 
@@ -60,6 +67,47 @@ theorem integral_haarStep : ∫ x, haarStep x = 0 := by
   · norm_num [integral_indicator_const, Real.volume_real_Ico]
   all_goals exact integrable_indicator_Ico_one _ _
 
+/-- The Haar step vanishes off the half-open unit interval. -/
+theorem haarStep_eq_zero_of_notMem_Ico {x : ℝ} (hx : x ∉ Ico (0 : ℝ) 1) : haarStep x = 0 := by
+  rw [haarStep_apply]
+  simp only [mem_Ico] at hx
+  split_ifs <;> grind
+
+section Depth
+
+variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
+
+/-- A Haar step `u ↦ haarStep (2 ^ d * u - i)` of depth `d`, with `i < 2 ^ d`, vanishes off
+`[0, 1)`. -/
+theorem haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico {i : ℕ} (hi : i < 2 ^ d) {u : ℝ}
+    (hu : u ∉ Ico (0 : ℝ) 1) : haarStep (2 ^ d * u - i) = 0 := by
+  refine haarStep_eq_zero_of_notMem_Ico fun h ↦ hu ?_
+  have hi' : (i : ℝ) + 1 ≤ 2 ^ d := by exact_mod_cast hi
+  constructor
+  · nlinarith [h.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+  · nlinarith [h.2]
+
+/-- A combination `k u = ∑ i < 2 ^ d, c i * haarStep (2 ^ d * u - i)` of the Haar steps of
+depth `d` is supported in `[0, 1)`. -/
+theorem support_subset_Ico_of_eq_sum_haarStep
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) :
+    Function.support k ⊆ Ico 0 1 := by
+  intro u hu
+  rw [Function.mem_support, hk] at hu
+  obtain ⟨i, hi, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
+  exact not_not.1 fun h ↦ right_ne_zero_of_mul hne
+    (haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico (Finset.mem_range.1 hi) h)
+
+/-- A combination `k u = ∑ i < 2 ^ d, c i * haarStep (2 ^ d * u - i)` of the Haar steps of
+depth `d` is measurable. -/
+theorem measurable_of_eq_sum_haarStep
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) :
+    Measurable k := by
+  rw [funext hk]
+  fun_prop
+
+end Depth
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The correlation of a shift generator with the Haar step, with the convention
@@ -69,6 +117,20 @@ def shiftCorrelation (k : ℝ → E) (t : ℝ) : E := ∫ u, haarStep u • k (t
 /-- The defining integral of the Haar correlation. -/
 theorem shiftCorrelation_def (k : ℝ → E) (t : ℝ) :
     shiftCorrelation k t = ∫ u, haarStep u • k (t + u) := (rfl)
+
+/-- Haar correlation is convolution with the reflected Haar step. -/
+theorem shiftCorrelation_eq_convolution (k : ℝ → E) :
+    shiftCorrelation k = (fun u ↦ haarStep (-u)) ⋆ k := by
+  ext t
+  rw [shiftCorrelation_def, convolution_def]
+  simpa only [sub_eq_add_neg, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
+    (integral_neg_eq_self (fun u ↦ haarStep u • k (t + u)) volume).symm
+
+/-- Correlation with the Haar step preserves integrability. -/
+theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
+    Integrable (shiftCorrelation k) := by
+  rw [shiftCorrelation_eq_convolution]
+  exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
 
 /-- Correlation with the Haar step is the difference of the integrals over its two halves. -/
 theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)

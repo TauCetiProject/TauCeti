@@ -36,6 +36,9 @@ rather than formulas. The stabilization ordinal lives in the universe of the str
 * `exists_selfStabilizesCompletely`: every structure has a stabilizing level.
 * `exists_complete_self_stabilization`: a countable structure has one below `ω₁`.
 * `selfStabilizationOrdinal_lt_omega_one`: the least stabilizing level is below `ω₁`.
+* `selfStabilizesCompletely_zero_of_forall_perm` and
+  `selfStabilizationOrdinal_eq_zero_of_forall_perm`: a relational structure in which every
+  permutation preserves all relations stabilizes internally at zero.
 * `FirstOrder.Language.Equiv.selfStabilizesCompletely_iff` and
   `FirstOrder.Language.Equiv.selfStabilizationOrdinal_eq`: internal stabilization and the least
   stabilizing level are isomorphism invariants.

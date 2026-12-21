@@ -254,25 +254,16 @@ theorem aTorusMutationWeight_skewMap :
   simp only [aTorusMutationWeight_apply, Int.cast_neg, intCast_skewMap_apply, Int.cast_zero]
   rw [map_zsmul, d.form_self, smul_zero, neg_zero]
 
-include hk in
-private theorem xTorusMutationWeight_mem_range (n : N) :
-    d.form (k • e.val) n ∈ LinearMap.range (Int.castAddHom ℚ).toIntLinearMap :=
-  ⟨(d.form (k • e.val) n).num, Rat.intCast_num_of_den_eq_one
-    (d.form_unfrozen_inf_dualSublattice_left_den_eq_one
-      ⟨d.unfrozen.smul_mem k e.property, hk⟩ n)⟩
-
 /-- The exponent of the `X`-torus exchange binomial is the unfrozen vector itself. Its
 weight on a character is the integral skew pairing with the weighted unfrozen vector. -/
 noncomputable def xTorusMutationWeight : N →+ ℤ :=
-  ((d.form (k • e.val)).codRestrictOfInjective (Int.castAddHom ℚ).toIntLinearMap
-    (Int.cast_injective (α := ℚ)) (d.xTorusMutationWeight_mem_range e k hk)).toAddMonoidHom
+  -(d.integralFlip ⟨k • e.val, d.unfrozen.smul_mem k e.property, hk⟩).toAddMonoidHom
 
 /-- Casting the integral `X`-mutation weight recovers pairing with the weighted vector. -/
 theorem intCast_xTorusMutationWeight_apply_eq_form (n : N) :
-    (d.xTorusMutationWeight e k hk n : ℚ) = d.form (k • e.val) n :=
-  LinearMap.codRestrictOfInjective_comp_apply (d.form (k • e.val))
-    (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ))
-    (d.xTorusMutationWeight_mem_range e k hk) n
+    (d.xTorusMutationWeight e k hk n : ℚ) = d.form (k • e.val) n := by
+  rw [d.form_skew (k • e.val) n]
+  simp [xTorusMutationWeight]
 
 /-- The weight on an `X`-torus character is `-k {n, e}` in the skew-form convention. -/
 @[simp]

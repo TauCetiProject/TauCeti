@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.HahnBanach
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -41,8 +42,9 @@ This gives continuity of quotient-range coordinates for families of valid splitt
 
 ## Main results
 
-* `ContinuousLinearMap.exists_comp_comp_eq_self`: over `ℝ` or `ℂ`, a continuous linear map of
-  finite rank from a topological vector space into a Hausdorff locally convex space has a
+* `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_range`: over `ℝ` or `ℂ`, a
+  continuous linear map of finite rank from a topological vector space into a Hausdorff locally
+  convex space has a generalized inverse (`ContinuousLinearMap.HasGeneralizedInverse`), a
   continuous pseudo-inverse.
 * `ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain`: over `ℝ` or `ℂ`,
   an injective continuous linear map from a finite-dimensional topological vector space into a
@@ -52,9 +54,10 @@ This gives continuity of quotient-range coordinates for families of valid splitt
   set or at a point where the family is invertible nearby, without completeness.
 * `Continuous.clm_inverse`: inversion is continuous along a continuous family
   of invertible operators between seminormed spaces, with no completeness assumption.
-* `ContinuousWithinAt.continuousLinearEquiv_symm`, `ContinuousOn.continuousLinearEquiv_symm`: the
-  inverses of a family of continuous linear equivalences continuous within a set at a point, or on
-  a set, are continuous there, without completeness.
+* `ContinuousWithinAt.continuousLinearEquiv_symm`, `ContinuousAt.continuousLinearEquiv_symm`,
+  `ContinuousOn.continuousLinearEquiv_symm`: the inverses of a family of continuous linear
+  equivalences continuous within a set at a point, at a point, or on a set, are continuous there,
+  without completeness.
 * `ContinuousWithinAt.exists_continuousWithinAt_leftInverse`: left inverses varying continuously
   within a set near a point.
 * `ContinuousAt.exists_continuousAt_leftInverse`: continuously varying left inverses of a
@@ -78,13 +81,15 @@ variable {G : Type*} [TopologicalSpace G] [AddCommGroup G] [Module 𝕜 G] [IsTo
   [ContinuousSMul 𝕜 G]
   {F : Type*} [TopologicalSpace F] [AddCommGroup F] [Module 𝕜 F] [T2Space F]
 
-/-- Over `ℝ` or `ℂ`, a continuous linear map `f` of finite rank (for instance, one out of a
-finite-dimensional space) from a topological vector space into a Hausdorff locally convex
-(polynormable) space has a continuous *pseudo-inverse*: a continuous linear map `g` in the
-opposite direction with `f ∘ g ∘ f = f`. This is the continuous counterpart of
-`LinearMap.exists_comp_comp_eq_self`. -/
-theorem exists_comp_comp_eq_self [IsRCLikeNormedField 𝕜] [PolynormableSpace 𝕜 F]
-    (f : G →L[𝕜] F) [FiniteDimensional 𝕜 f.range] : ∃ g : F →L[𝕜] G, f ∘L g ∘L f = f := by
+/-- Over `ℝ` or `ℂ`, a continuous linear map `f` of finite rank from a topological vector space
+into a Hausdorff locally convex (polynormable) space has a generalized inverse, or continuous
+*pseudo-inverse*: a continuous linear map `g` in the opposite direction with `f ∘ g ∘ f = f`. This
+is the continuous counterpart of `LinearMap.exists_comp_comp_eq_self`. It applies in particular to
+every `f` out of a finite-dimensional space, since then `FiniteDimensional 𝕜 f.range` is found by
+instance search. -/
+theorem hasGeneralizedInverse_of_finiteDimensional_range [IsRCLikeNormedField 𝕜]
+    [PolynormableSpace 𝕜 F] (f : G →L[𝕜] F) [FiniteDimensional 𝕜 f.range] :
+    f.HasGeneralizedInverse := by
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   -- Mathlib's Hahn–Banach lemma below assumes `IsTopologicalAddGroup F`, which follows from
   -- `PolynormableSpace 𝕜 F` but is not found by instance search.
@@ -105,7 +110,7 @@ left inverse. -/
 theorem HasLeftInverse.of_injective_of_finiteDimensional_domain [IsRCLikeNormedField 𝕜]
     [PolynormableSpace 𝕜 F] [FiniteDimensional 𝕜 G] {f : G →L[𝕜] F} (hf : Injective f) :
     f.HasLeftInverse := by
-  obtain ⟨g, hg⟩ := f.exists_comp_comp_eq_self
+  obtain ⟨g, hg⟩ := f.hasGeneralizedInverse_of_finiteDimensional_range
   exact ⟨g, fun v ↦ hf congr($hg v)⟩
 
 end ContinuousLinearMap
@@ -174,6 +179,15 @@ theorem ContinuousWithinAt.continuousLinearEquiv_symm {X E F : Type*} [Topologic
   simpa only [ContinuousLinearMap.inverse_equiv] using
     he.clm_inverse_of_eventually_isInvertible ContinuousLinearMap.isInvertible_equiv
       (.of_forall fun _ ↦ ContinuousLinearMap.isInvertible_equiv)
+
+/-- The inverses of a family of continuous linear equivalences, continuous at a point, are
+continuous at that point, without completeness of either space. -/
+theorem ContinuousAt.continuousLinearEquiv_symm {X E F : Type*} [TopologicalSpace X]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {e : X → E ≃L[𝕜] F} {x₀ : X} (he : ContinuousAt (fun x ↦ (e x : E →L[𝕜] F)) x₀) :
+    ContinuousAt (fun x ↦ ((e x).symm : F →L[𝕜] E)) x₀ := by
+  rw [← continuousWithinAt_univ] at he ⊢
+  exact he.continuousLinearEquiv_symm
 
 /-- The inverses of a family of continuous linear equivalences continuous on a set are continuous
 on that set, without completeness of either space. -/

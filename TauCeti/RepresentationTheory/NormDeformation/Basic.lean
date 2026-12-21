@@ -268,7 +268,7 @@ theorem _root_.MvPolynomial.coeff_mul_C_sub_X_mul_C_of_notMem {J T : Type*} [Com
     (G * (C t - X j * C r)).coeff (∑ i ∈ S, .single i 1) =
       t * G.coeff (∑ i ∈ S, .single i 1) := by
   classical
-  simp [mul_sub, ← mul_assoc, mul_comm _ (C _), coeff_mul_X', Finsupp.finsetSum_apply,
+  simp [mul_sub, ← mul_assoc, mul_comm _ (C _), coeff_mul_X', sum_apply,
     Finsupp.single_apply, hj]
 
 /-- For `j ∉ S`, the coefficient of `Xⱼ ∏_{i ∈ S} Xᵢ` in `G (t - Xⱼ r)` is `t` times that in `G`

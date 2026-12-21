@@ -37,6 +37,12 @@ local fields.
 * `IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt`: for `B`
   essentially of finite type over `R`, unramifiedness of `w` over `R` gives unramifiedness of
   `L_w / K_v`.
+* `IsDedekindDomain.HeightOneSpectrum.asIdeal_eq_map_of_isPrime_map` and
+  `IsDedekindDomain.HeightOneSpectrum.ramificationIdx_eq_one_of_isPrime_map`: if `v` stays prime
+  in a Dedekind extension `S`, the only place of `S` above `v` is `v S`, with ramification index
+  one.
+* `IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isPrime_map`: if `v` stays
+  prime in `B`, the completed extension at the place above `v` is unramified.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedValuation_adicCompletionExtension`: `e(w | v)`-th
   power relation for `normalizedValuation` under `adicCompletionExtension`.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedValuation_adicCompletionExtension_of_isUnramifiedAt`
@@ -55,6 +61,35 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 open scoped AdicCompletionExtension
 
 namespace IsDedekindDomain.HeightOneSpectrum
+
+section IsPrimeMap
+
+/-- **The place above an inert prime.** If a height-one prime `v` of `R` stays prime in the
+Dedekind extension `S`, every height-one prime `w` of `S` above `v` is `v S`: the extended ideal
+is a nonzero prime, hence maximal, and lies in `w`. -/
+theorem asIdeal_eq_map_of_isPrime_map {R S : Type*} [CommRing R] [CommRing S]
+    [IsDedekindDomain S] [Algebra R S] [FaithfulSMul R S]
+    (v : HeightOneSpectrum R) [(v.asIdeal.map (algebraMap R S)).IsPrime]
+    (w : HeightOneSpectrum S) [w.asIdeal.LiesOver v.asIdeal] :
+    w.asIdeal = v.asIdeal.map (algebraMap R S) := by
+  have hne : v.asIdeal.map (algebraMap R S) ≠ ⊥ :=
+    (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R S)).not.2 v.ne_bot
+  exact ((Ideal.IsPrime.isMaximal inferInstance hne).eq_of_le w.isPrime.ne_top
+    (Ideal.map_le_iff_le_comap.2 (Ideal.LiesOver.over (P := w.asIdeal)).le)).symm
+
+/-- **An inert prime is unramified.** If a height-one prime `v` of `R` stays prime in the
+Dedekind extension `S`, the place `w` of `S` above `v` has ramification index one over `v`. -/
+theorem ramificationIdx_eq_one_of_isPrime_map {R S : Type*} [CommRing R] [CommRing S]
+    [IsDedekindDomain S] [Algebra R S] [FaithfulSMul R S]
+    (v : HeightOneSpectrum R) [(v.asIdeal.map (algebraMap R S)).IsPrime]
+    (w : HeightOneSpectrum S) [w.asIdeal.LiesOver v.asIdeal] :
+    w.asIdeal.ramificationIdx R = 1 := by
+  rw [Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity v.asIdeal w.asIdeal
+    (v.asIdeal_eq_map_of_isPrime_map w ▸ w.ne_bot), ← v.asIdeal_eq_map_of_isPrime_map w]
+  exact multiplicity_self (FiniteMultiplicity.of_prime_left
+    (Ideal.prime_of_isPrime w.ne_bot w.isPrime) w.ne_bot)
+
+end IsPrimeMap
 
 section Extension
 
@@ -129,6 +164,18 @@ theorem isUnramified_adicCompletion_of_isUnramifiedAt [Algebra.EssFiniteType R B
 
 scoped[AdicCompletionExtension] attribute [instance]
   IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt
+
+omit [Finite (R ⧸ v.asIdeal)] in
+/-- **An inert prime is locally unramified.** If the height-one prime `v` of `R` stays prime in
+`B` and the place `w` above it has finite residue field, the extension of local fields `L_w / K_v`
+is unramified. -/
+theorem isUnramified_adicCompletion_of_isPrime_map [(v.asIdeal.map (algebraMap R B)).IsPrime] :
+    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  -- the residue field of `v` embeds in the residue field of `w`, so it is finite too
+  have : Finite (R ⧸ v.asIdeal) :=
+    .of_injective _ (FaithfulSMul.algebraMap_injective (R ⧸ v.asIdeal) (B ⧸ w.asIdeal))
+  exact (isUnramified_adicCompletion_iff v w).2 (v.ramificationIdx_eq_one_of_isPrime_map w)
 
 /-- The normalized valuation of the image of `x ∈ K_vˣ` under `adicCompletionExtension` is the
 `e(w | v)`-th power of its normalized valuation in `K_v`. -/

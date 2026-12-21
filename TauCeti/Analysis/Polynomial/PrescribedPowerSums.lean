@@ -248,6 +248,43 @@ theorem norm_eval_newtonPolynomial_sub_eval_newtonPolynomial_le {M M' : ℕ → 
   rw [mul_pow]
   ring
 
+/-- **Uniform convergence of Newton polynomials.** Let `M i x` be sequences depending on a
+parameter `x` and converging, along a filter and uniformly in `x ∈ s`, to sequences `M₀ x` with
+`‖M₀ x k‖ ≤ V Rᵏ` for `1 ≤ k ≤ m`. Then every coefficient of the Newton polynomial of degree `m`
+of `M i x` converges uniformly on `s` to that of `M₀ x`. -/
+theorem tendstoUniformlyOn_coeff_newtonPolynomial {ι X : Type*} {l : Filter ι} {s : Set X}
+    {M : ι → X → ℕ → K} {M₀ : X → ℕ → K} {V R : ℝ} {m : ℕ} (hV : 0 ≤ V) (hR : 0 ≤ R)
+    (hM₀ : ∀ x ∈ s, ∀ k ≠ 0, k ≤ m → ‖M₀ x k‖ ≤ V * R ^ k)
+    (hM : ∀ k ≠ 0, k ≤ m → TendstoUniformlyOn (fun i x ↦ M i x k) (fun x ↦ M₀ x k) l s)
+    (j : ℕ) :
+    TendstoUniformlyOn (fun i x ↦ (newtonPolynomial (M i x) m).coeff j)
+      (fun x ↦ (newtonPolynomial (M₀ x) m).coeff j) l s := by
+  -- With `R₁ = max R 1 ≥ 1`, moments within `δ ≤ 1` are within `δ R₁ᵏ`, and the Lipschitz bound
+  -- moves the coefficient of `Xʲ` by at most `δ C` with `C = ((2V + 3) R₁)^(m - j)`.
+  set R₁ := max R 1
+  set C := ((2 * V + 3) * R₁) ^ (m - j)
+  have hR₁ : 1 ≤ R₁ := le_max_right R 1
+  have hC : 0 < C := pow_pos (mul_pos (by linarith) (by linarith)) _
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  set δ := min 1 (ε / (2 * C))
+  have hδ : 0 < δ := lt_min one_pos (by positivity)
+  have hev : ∀ᶠ i in l, ∀ k ∈ Finset.Icc 1 m, ∀ x ∈ s, dist (M₀ x k) (M i x k) < δ :=
+    (Finset.eventually_all _).2 fun k hk ↦ Metric.tendstoUniformlyOn_iff.1
+      (hM k (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hk).1) (Finset.mem_Icc.1 hk).2) δ hδ
+  filter_upwards [hev] with i hi x hx
+  rw [dist_eq_norm, ← norm_neg, neg_sub]
+  have hlip := norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le hV (hR.trans
+    (le_max_left R 1)) hδ.le (min_le_left _ _) (M := M₀ x) (M' := M i x)
+    (fun k hk hkm ↦ (hM₀ x hx k hk hkm).trans (by gcongr; exact le_max_left R 1))
+    (fun k hk hkm ↦ by
+      rw [← dist_eq_norm, dist_comm]
+      exact (hi k (Finset.mem_Icc.2 ⟨Nat.one_le_iff_ne_zero.2 hk, hkm⟩) x hx).le.trans
+        (le_mul_of_one_le_right hδ.le (one_le_pow₀ hR₁))) j
+  calc _ ≤ δ * C := hlip
+    _ ≤ ε / (2 * C) * C := by gcongr; exact min_le_right _ _
+    _ < ε := by field_simp; linarith
+
 section Smooth
 
 variable {𝕜 E L : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]

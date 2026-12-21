@@ -14,6 +14,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Order.Filter.TendstoCofinite
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.ZMod.QuotientGroup
@@ -256,6 +257,19 @@ theorem card_filter_quotient_mk {G X : Type*} [Group G] [MulAction G X] [Fintype
   congr 1
   ext x
   simp [orbitRel.Quotient.mem_orbit]
+
+/-- For a finite acting group, the orbit projection has finite fibres.
+This permits pulling back a Northcott height to representatives. -/
+@[to_additive /-- For a finite additive group, the orbit projection has finite fibres. -/]
+instance instTendstoCofiniteMk {G V : Type*} [Group G] [MulAction G V] [Finite G] :
+    Filter.TendstoCofinite (Quotient.mk (orbitRel G V)) := by
+  rw [Filter.tendstoCofinite_iff_finite_preimage_singleton]
+  intro (q : orbitRel.Quotient G V)
+  have h : Quotient.mk (orbitRel G V) ⁻¹' {q} = q.orbit := by
+    ext v
+    rw [Set.mem_preimage, Set.mem_singleton_iff, mem_orbit]
+  rw [h, orbit_eq_orbit_out q Quotient.out_eq']
+  exact Finite.finite_mulAction_orbit _
 
 end MulAction.orbitRel.Quotient
 

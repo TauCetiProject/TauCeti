@@ -77,6 +77,12 @@ variable {n : ℕ}
 
 section LieGroup
 
+-- The same real normed algebra structure on matrices as in
+-- `TauCeti.Geometry.Symplectic.Coadjoint.ComplexProjectiveSpace`, so the statements below use the
+-- instances of `unitaryGroupMomentMap` syntactically and unification does not unfold them.
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+  LieGroup.minSmoothness_of_isRCLikeNormedField
+
 /-- **The coadjoint orbit `CPⁿ` has dimension `2 n`.** The model space of the coadjoint orbit of
 `U(n + 1)` through the covector `⟨Π_x₀, ·⟩` of a line `x₀` has the real dimension of `CPⁿ`, since
 the orbit is diffeomorphic to `CPⁿ`. -/
@@ -86,9 +92,9 @@ theorem finrank_quotientModelSpace_stabilizer_unitaryGroupMomentMap
       ((coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
         (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x₀))) =
       2 * finrank ℂ (Fin n → ℂ) := by
-  obtain ⟨Φ, -⟩ := exists_diffeomorph_mpullback_eq_coadjointOrbitForm x₀
-  exact ((Φ.isLocalDiffeomorph (QuotientGroup.mk 1)).finrank_eq (by simp)).trans
-    (finrank_real_of_complex (Fin n → ℂ))
+  exact (exists_diffeomorph_mpullback_eq_coadjointOrbitForm x₀).elim fun Φ _ ↦
+    ((Φ.isLocalDiffeomorph (QuotientGroup.mk 1)).finrank_eq (by simp)).trans
+      (finrank_real_of_complex (Fin n → ℂ))
 
 /-- **The KKS orientation of `CPⁿ` in even complex dimension.** For even `n`, a smooth map from the
 coadjoint orbit through `⟨Π_x₀, ·⟩` to `CPⁿ` which pulls `-2π ω_FS` back to the KKS form, such as

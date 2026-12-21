@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
@@ -24,7 +25,11 @@ uniformizer `t`, there is a basis `b` of `L` and an integer vector `a` such that
 
 `Submodule.latticeElementaryDivisors` is the multiset of these exponents. It determines
 the relative position without choosing a uniformizer or keeping particular bases. Swapping
-the lattices negates the exponents. Scalar extension multiplies them by the ramification index.
+the lattices negates the exponents, and so does replacing both lattices by their integral duals
+(`Submodule.latticeElementaryDivisors_dualLattice`). The elementary divisors of a tensor product
+of two pairs of lattices are the pairwise sums of those of the factors
+(`Submodule.latticeElementaryDivisors_map₂_tensorProductMk`). Scalar extension multiplies them by
+the ramification index.
 
 The construction uses `TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`, the
 Cartan decomposition for the change-of-basis matrix. The bilattice convention follows
@@ -178,6 +183,22 @@ theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
       b.reindex σ.symm, c.reindex σ.symm, fun i ↦ by simpa using h (σ i)⟩
   rw [hD, heq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+variable {L M} in
+/-- If the first lattice is spanned by a `K`-linearly independent family `v` and the second by the
+rescaled family `t ^ aᵢ • vᵢ`, then the elementary divisors are the exponents `aᵢ`. -/
+theorem latticeElementaryDivisors_eq_of_linearIndependent {ι : Type*} [Fintype ι] {v : ι → V}
+    (hv : LinearIndependent K v) (hL : span R (Set.range v) = L) {t : R} (ht : Irreducible t)
+    (a : ι → ℤ) (hM : span R (Set.range fun i ↦ algebraMap R K t ^ a i • v i) = M) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map a := by
+  subst hL hM
+  have ht₀ : algebraMap R K t ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  have hw : LinearIndependent K fun i ↦ algebraMap R K t ^ a i • v i := by
+    convert hv.units_smul (fun i ↦ Units.mk0 _ ht₀ ^ a i) using 1
+    ext i
+    simp [Units.smul_def]
+  exact latticeElementaryDivisors_eq_of_basis _ _ ht (.span (hv.restrict_scalars' R))
+    (.span (hw.restrict_scalars' R)) a fun i ↦ by simp [Basis.span_apply]
+
 /-- Each basis vector contributes one elementary divisor, counted with multiplicity. -/
 @[simp]
 theorem card_latticeElementaryDivisors :
@@ -225,7 +246,61 @@ theorem latticeElementaryDivisors_swap :
     rw [inv_mul_cancel₀ (zpow_ne_zero _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2
       ht.ne_zero)), one_smul]
 
+/-- Replacing both lattices by their integral duals negates all elementary divisors: if `L` has
+basis `bᵢ` and `M` has basis `t ^ aᵢ • bᵢ`, the dual bases are `bᵢ*` and `t ^ (-aᵢ) • bᵢ*`. -/
+@[simp]
+theorem latticeElementaryDivisors_dualLattice :
+    (L.dualLattice K).latticeElementaryDivisors K (M.dualLattice K) =
+      (L.latticeElementaryDivisors K M).map Neg.neg := by
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨a, b, c, _, hD, h⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  have ht0 : algebraMap R K t ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  rw [latticeElementaryDivisors_eq_of_basis _ _ ht (b.dualLatticeOfIsFullLattice K)
+    (c.dualLatticeOfIsFullLattice K) (fun i ↦ -a i), hD, Multiset.map_map]
+  · rfl
+  · intro i
+    simp only [Basis.dualLatticeOfIsFullLattice_apply]
+    refine (c.extendOfIsFullLattice K).ext fun j ↦ ?_
+    have hcb : c.extendOfIsFullLattice K j = algebraMap R K t ^ a j • b.extendOfIsFullLattice K j :=
+      by simp [h]
+    rw [Basis.dualBasis_apply_self, LinearMap.smul_apply, hcb, map_smul, Basis.dualBasis_apply_self]
+    split_ifs with hji
+    · subst hji
+      rw [smul_smul, smul_eq_mul, mul_one, ← zpow_add₀ ht0, neg_add_cancel, zpow_zero]
+    · simp
+
 variable {W : Type*} [AddCommGroup W] [Module R W] [Module K W] [IsScalarTower R K W]
+
+/-- The elementary divisors of the tensor product of two pairs of full lattices are the sums of
+an elementary divisor of the first pair and one of the second, counted with multiplicity: if
+`L` has basis `bᵢ`, `M` has basis `t ^ aᵢ • bᵢ`, `N` has basis `b'ⱼ` and `P` has basis
+`t ^ a'ⱼ • b'ⱼ`, then the tensor lattices have bases `bᵢ ⊗ b'ⱼ` and
+`t ^ (aᵢ + a'ⱼ) • (bᵢ ⊗ b'ⱼ)`. -/
+@[simp]
+theorem latticeElementaryDivisors_map₂_tensorProductMk (N P : Submodule R W)
+    [N.IsFullLattice K] [P.IsFullLattice K] :
+    (map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L N).latticeElementaryDivisors K
+        (map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) M P) =
+      (L.latticeElementaryDivisors K M ×ˢ N.latticeElementaryDivisors K P).map
+        fun p ↦ p.1 + p.2 := by
+  have := IsLattice.free K L
+  have := IsLattice.free K M
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨a, b, c, _, hLM, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨a', b', c', _, hNP, hbc'⟩ := N.exists_basis_latticeElementaryDivisors P ht (K := K)
+  have ht0 : algebraMap R K t ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  rw [latticeElementaryDivisors_eq_of_basis _ _ ht
+    ((b.tensorProduct b').map (L.tensorProductEquiv N)) ((c.tensorProduct c').map
+      (M.tensorProductEquiv P)) (fun p ↦ a p.1 + a' p.2), hLM, hNP]
+  · rw [← Finset.univ_product_univ, Finset.product_val]
+    simp only [SProd.sprod, Multiset.product, Multiset.map_bind, Multiset.bind_map,
+      Multiset.map_map, Function.comp_def]
+  · rintro ⟨i, j⟩
+    simp only [Basis.map_apply, Basis.tensorProduct_apply, coe_tensorProductEquiv_apply,
+      tensorProductMap_tmul, hbc, hbc', TensorProduct.smul_tmul', TensorProduct.tmul_smul,
+      smul_smul, zpow_add₀ ht0, mul_comm]
 
 /-- Transporting both lattices by the same linear equivalence preserves their type. -/
 @[simp]

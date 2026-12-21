@@ -176,7 +176,7 @@ theorem mem_gspStandardWeights {x : (ULift.{u} (Fin n) →₀ ℤ) × ℤ} :
       ∃ a, x = (Finsupp.single a 1, 0) ∨ x = (-Finsupp.single a 1, 1) := by
   obtain ⟨y, m⟩ := x
   simp only [mem_gspStandardWeights_iff_mem_similitudeStandardWeights,
-    mem_similitudeStandardWeights, Prod.mk.injEq, ← DFunLike.coe_fn_eq, Finsupp.coe_neg,
+    mem_similitudeStandardWeights, Prod.mk.injEq, ← DFunLike.coe_fn_eq, FunLike.coe_neg,
     Finsupp.coe_single]
 
 /-- **The standard weights of `GSp₂ₙ`** are the characters `(y, m)` with `y` of norm one that pair

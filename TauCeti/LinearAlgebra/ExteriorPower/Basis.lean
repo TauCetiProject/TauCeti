@@ -126,7 +126,7 @@ theorem _root_.Module.Basis.trace_map_exteriorPower_of_apply (b : Module.Basis I
   rw [LinearMap.trace_eq_matrix_trace R (b.exteriorPower d), Matrix.trace]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Matrix.diag_apply, LinearMap.toMatrix_apply,
-    b.map_exteriorPower_of_apply f a hf d s, map_smul, Finsupp.smul_apply,
+    b.map_exteriorPower_of_apply f a hf d s, map_smul, smul_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 end Trace

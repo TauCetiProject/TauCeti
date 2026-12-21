@@ -31,6 +31,8 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
+* `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
+  its length to the initial grade.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
 
@@ -48,6 +50,15 @@ public section
 theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
   (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
+/-- The grade at the end of a saturated chain is the initial grade plus its length. -/
+theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    {p : ℕ → α} {n : ℕ}
+    (h : ∀ t < n, p t ⋖ p (t + 1)) : grade ℕ (p n) = grade ℕ (p 0) + n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [(h n (Nat.lt_succ_self n)).grade_eq_add_one, ih (fun t ht ↦ h t (by omega)), Nat.add_assoc]
 
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/

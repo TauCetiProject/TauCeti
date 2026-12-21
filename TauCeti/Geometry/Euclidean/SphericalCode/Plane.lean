@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-public import TauCeti.Geometry.Euclidean.SphericalCode.Basic
-import TauCeti.Geometry.Euclidean.Circle
+public import TauCeti.Geometry.Euclidean.SphericalCode.LinearProgramming
 
 /-!
 # The kissing number of the plane
@@ -16,12 +14,8 @@ The kissing number of `ℝ²` is `6`: the six points `2 (cos (jπ/3), sin (jπ/3
 form a kissing configuration, and no kissing configuration in `ℝ²` has more points.
 
 The upper bound is the linear programming bound of Delsarte, Goethals and Seidel in the plane,
-where the zonal polynomials are the Chebyshev polynomials `T_k`. Its positivity input is that the
-double sum of the Chebyshev kernel over a finite set of unit vectors is nonnegative: for unit
-vectors `x_1, …, x_N` of `ℝ²` and every `k`, `∑_{i, j} T_k(⟪x_i, x_j⟫) ≥ 0`. In the plane this
-needs no harmonic analysis: writing `x_i = (cos θ_i, sin θ_i)`, one has
-`T_k(⟪x_i, x_j⟫) = cos (k (θ_i - θ_j))`, and the double sum is
-`(∑_i cos (k θ_i))² + (∑_i sin (k θ_i))²`.
+where the zonal polynomials are the Chebyshev polynomials `T_k`. The nonnegativity of the
+double sum of the Chebyshev kernel follows from zonal positivity in dimension two.
 
 The polynomial
 `h(t) = (t + 1)(t + 1/2)²(t - 1/2) = 3/8 + 3/4 T_1 + 5/8 T_2 + 3/8 T_3 + 1/8 T_4`
@@ -60,26 +54,8 @@ where `T_k` is the Chebyshev polynomial of the first kind. -/
 theorem sum_sum_chebyshevT_eval_inner_nonneg {C : Finset (EuclideanSpace ℝ (Fin 2))}
     (hC : ∀ x ∈ C, ‖x‖ = 1) (k : ℤ) :
     0 ≤ ∑ x ∈ C, ∑ y ∈ C, (Chebyshev.T ℝ k).eval ⟪x, y⟫_ℝ := by
-  -- Each unit vector is `circleSphereHomeomorph θ_x` for a real angle `θ_x`.
-  have hθ : ∀ x ∈ C, ∃ θ : ℝ, (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) = x := by
-    intro x hx
-    obtain ⟨θ, hθ⟩ := QuotientAddGroup.mk_surjective
-      (circleSphereHomeomorph.symm ⟨x, mem_sphere_zero_iff_norm.mpr (hC x hx)⟩)
-    exact ⟨θ, by rw [hθ, Homeomorph.apply_symm_apply]⟩
-  choose! θ hθ using hθ
-  -- In angles, `T_k(⟪x, y⟫) = cos (k θ_x) cos (k θ_y) + sin (k θ_x) sin (k θ_y)`.
-  have key : ∀ x ∈ C, ∀ y ∈ C, (Chebyshev.T ℝ k).eval ⟪x, y⟫_ℝ =
-      cos (k * θ x) * cos (k * θ y) + sin (k * θ x) * sin (k * θ y) := by
-    intro x hx y hy
-    have hxy := inner_circleSphereHomeomorph (θ x) (θ y)
-    rw [hθ x hx, hθ y hy, ← AddCircle.coe_sub, Function.Periodic.lift_coe] at hxy
-    rw [hxy, Chebyshev.T_real_cos, mul_sub, cos_sub, mul_comm (cos _), mul_comm (sin _)]
-  calc (0 : ℝ) ≤ (∑ x ∈ C, cos (k * θ x)) ^ 2 + (∑ x ∈ C, sin (k * θ x)) ^ 2 := by positivity
-    _ = ∑ x ∈ C, ∑ y ∈ C, (Chebyshev.T ℝ k).eval ⟪x, y⟫_ℝ := by
-      rw [sq, sq, Finset.sum_mul_sum, Finset.sum_mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun x hx ↦ ?_
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun y hy ↦ (key x hx y hy).symm
+  simpa only [zonalPolynomial_two, Chebyshev.T_natAbs] using
+    sum_sum_zonalPolynomial_nonneg k.natAbs hC
 
 /-- The planar linear programming polynomial in the Chebyshev basis:
 `(t + 1)(t + 1/2)²(t - 1/2) = 3/8 + 3/4 T_1(t) + 5/8 T_2(t) + 3/8 T_3(t) + 1/8 T_4(t)`. -/
@@ -101,31 +77,16 @@ private theorem planar_polynomial_eq (t : ℝ) :
 points. -/
 theorem IsSphericalCode.card_le_six {C : Finset (EuclideanSpace ℝ (Fin 2))} {s : ℝ}
     (hC : IsSphericalCode C s) (hs : s ≤ 1 / 2) : C.card ≤ 6 := by
-  set h : ℝ → ℝ := fun t ↦ (t + 1) * (t + 1 / 2) ^ 2 * (t - 1 / 2)
-  have hunit : ∀ x ∈ C, ‖x‖ = 1 := fun x hx ↦ hC.norm_eq_one hx
-  -- Lower bound: `∑_{x, y} h(⟪x, y⟫) ≥ 3/8 N²`, by the positivity of the Chebyshev kernel.
-  have hlow : 3 / 8 * ((C.card : ℝ) * C.card) ≤ ∑ x ∈ C, ∑ y ∈ C, h ⟪x, y⟫_ℝ := by
-    have hS (k : ℤ) := sum_sum_chebyshevT_eval_inner_nonneg hunit k
-    simp only [h, planar_polynomial_eq, Finset.sum_add_distrib, ← Finset.mul_sum,
-      Finset.sum_const, nsmul_eq_mul]
-    linarith [hS 1, hS 2, hS 3, hS 4]
-  -- Upper bound: `∑_{x, y} h(⟪x, y⟫) ≤ N h(1) = 9/4 N`, since `h ≤ 0` on `[-1, 1/2]`.
-  have hup : ∑ x ∈ C, ∑ y ∈ C, h ⟪x, y⟫_ℝ ≤ 9 / 4 * C.card := by
-    have hrow : ∀ x ∈ C, ∑ y ∈ C, h ⟪x, y⟫_ℝ ≤ 9 / 4 := by
-      intro x hx
-      rw [← Finset.add_sum_erase C _ hx, real_inner_self_eq_norm_sq, hunit x hx]
-      have hneg : ∑ y ∈ C.erase x, h ⟪x, y⟫_ℝ ≤ 0 := by
-        refine Finset.sum_nonpos fun y hy ↦ ?_
-        obtain ⟨hyx, hy⟩ := Finset.mem_erase.mp hy
-        have h₁ := neg_one_le_real_inner_of_norm_eq_one (hunit x hx) (hunit y hy)
-        have h₂ := hC.inner_le hx hy (Ne.symm hyx)
-        exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (by linarith) (sq_nonneg _)) (by linarith)
-      norm_num [h]
-      linarith
-    calc ∑ x ∈ C, ∑ y ∈ C, h ⟪x, y⟫_ℝ ≤ ∑ _x ∈ C, (9 / 4 : ℝ) := Finset.sum_le_sum hrow
-      _ = 9 / 4 * C.card := by simp [mul_comm]
-  have : (C.card : ℝ) ≤ 6 := by nlinarith [(Nat.cast_nonneg C.card : (0 : ℝ) ≤ C.card)]
-  exact_mod_cast this
+  let c : ℕ → ℝ := fun k ↦ [3 / 8, 3 / 4, 5 / 8, 3 / 8, 1 / 8].getD k 0
+  have he (t : ℝ) : ∑ k ∈ Finset.range (4 + 1), c k * (zonalPolynomial 2 k).eval t =
+      (t + 1) * (t + 1 / 2) ^ 2 * (t - 1 / 2) := by
+    rw [planar_polynomial_eq]
+    norm_num [c, List.getD, Finset.sum_range_succ, zonalPolynomial_two]
+  have hc (k : ℕ) (_ : 0 < k) (hk : k ≤ 4) : 0 ≤ c k := by
+    interval_cases k <;> norm_num [c, List.getD]
+  have hle := hC.card_le_of_zonalPolynomial_factorization hs he hc (by norm_num [c, List.getD])
+  norm_num [c, List.getD] at hle
+  exact_mod_cast hle
 
 /-- The vertices of the regular hexagon inscribed in the unit circle,
 `(cos (jπ/3), sin (jπ/3))` for `j = 0, …, 5`. -/
@@ -168,21 +129,9 @@ more. -/
 theorem isGreatest_card_kissingConfiguration_two :
     IsGreatest {k : ℕ | ∃ C : Finset (EuclideanSpace ℝ (Fin 2)),
       IsKissingConfiguration C ∧ C.card = k} 6 := by
-  have hinj (c : ℝ) (hc : c ≠ 0) :
-      Function.Injective (c • · : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) :=
-    smul_right_injective _ hc
-  refine ⟨?_, ?_⟩
-  · obtain ⟨C, hC, hcard⟩ := exists_isSphericalCode_card_eq_six
-    refine ⟨C.image ((2 : ℝ) • ·), ?_, ?_⟩
-    · have hid : (((2 : ℝ)⁻¹ • ·) ∘ ((2 : ℝ) • ·) : EuclideanSpace ℝ (Fin 2) → _) = id := by
-        ext1 x
-        simp [smul_smul]
-      rwa [isKissingConfiguration_iff_isSphericalCode_image, Finset.image_image, hid,
-        Finset.image_id]
-    · rw [Finset.card_image_of_injective _ (hinj 2 two_ne_zero), hcard]
-  · rintro _ ⟨C, hC, rfl⟩
-    have hD := isKissingConfiguration_iff_isSphericalCode_image.mp hC
-    rw [← Finset.card_image_of_injective C (hinj _ (inv_ne_zero two_ne_zero))]
-    exact hD.card_le_six le_rfl
+  simp_rw [exists_isKissingConfiguration_card_iff]
+  refine ⟨exists_isSphericalCode_card_eq_six, ?_⟩
+  rintro _ ⟨C, hC, rfl⟩
+  exact hC.card_le_six le_rfl
 
 end TauCeti

@@ -50,6 +50,8 @@ Galois group.
 
 * `TauCeti.commute_ofMulAction`: commuting actions on `X` give commuting permutation
   representations on `k[X]`.
+* `Representation.linHom_ofMulAction_apply_single`: the action on the linear maps out of `k[X]`,
+  evaluated at a basis vector.
 * `Representation.ofMulAction_comp_subtype`: restricting a permutation representation to a
   subgroup gives the permutation representation of the subgroup.
 * `Representation.IntertwiningMap.coeff_ofMulAction_single_smul`: the matrix entries of an
@@ -107,6 +109,15 @@ Galois group.
 -/
 
 public section
+
+/-- The action of `g` on a linear map `F : k[X] → V`, evaluated at a basis vector: the value at
+`[x]` is `g • F [g⁻¹ • x]`. -/
+theorem Representation.linHom_ofMulAction_apply_single {k G X V : Type*} [CommSemiring k] [Group G]
+    [MulAction G X] [AddCommMonoid V] [Module k V] (ρ : Representation k G V) (g : G)
+    (F : MonoidAlgebra k X →ₗ[k] V) (x : X) :
+    (Representation.ofMulAction k G X).linHom ρ g F (MonoidAlgebra.single x 1) =
+      ρ g (F (MonoidAlgebra.single (g⁻¹ • x) 1)) := by
+  simp [Representation.linHom_apply, Representation.ofMulAction_single]
 
 namespace TauCeti
 
@@ -255,8 +266,8 @@ theorem mapDomain_orbitRel_mk_coeff_ofMulAction_smul (g : G) (v : k[X]) (x : X) 
       v.coeff.mapDomain (Quotient.mk (orbitRel H X)) ⟦x⟧ := by
   classical
   -- `g` maps distinct `H`-orbits to distinct `H`-orbits
-  have hmk (y : X) : Quotient.mk (orbitRel H X) (g • y) = Quotient.mk _ (g • x) ↔
-      Quotient.mk (orbitRel H X) y = Quotient.mk _ x := by
+  have hmk (y : X) : Quotient.mk (orbitRel H X) (g • x) = Quotient.mk _ (g • y) ↔
+      Quotient.mk (orbitRel H X) x = Quotient.mk _ y := by
     simp [Quotient.eq, orbitRel_apply, mem_orbit_iff, ← smul_comm g]
   induction v using induction_linear with
   | zero => simp
@@ -309,7 +320,7 @@ variable [Fintype G]
 @[simp]
 theorem coeff_norm_ofMulAction (v : k[X]) (x : X) :
     ((ofMulAction k G X).norm v).coeff x = ∑ g : G, v.coeff (g • x) := by
-  simp only [Representation.norm, LinearMap.sum_apply, coeff_sum, Finsupp.finsetSum_apply,
+  simp only [Representation.norm, LinearMap.sum_apply, coeff_sum, sum_apply,
     coeff_ofMulAction]
   exact Fintype.sum_equiv (Equiv.inv G) _ _ fun _ ↦ rfl
 
@@ -446,7 +457,7 @@ theorem invariantFiniteOrbitSumBasis_mk_eq_sum (x : X) (hx : (orbit I x).Finite)
   classical
   ext y
   simp [coeff_invariantFiniteOrbitSumBasis, Set.indicator_apply, coeff_sum,
-    Finsupp.finsetSum_apply, coeff_single, Finsupp.single_apply]
+    sum_apply, coeff_single, Finsupp.single_apply]
 
 variable (k I X) [Finite X]
 

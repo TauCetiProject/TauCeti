@@ -56,6 +56,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   of finite order for monoid homomorphisms.
 * `MonoidHom.pow_natCard_eq_one`, and its additive counterpart: raising a homomorphism from a
   group into a commutative monoid to `Nat.card G` yields the trivial homomorphism.
+* `MonoidHom.isOfFinOrder_of_finite_range`, and its additive counterpart: every value of a
+  homomorphism from a group with finite range has finite order.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
@@ -121,6 +123,17 @@ theorem MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one
     IsOfFinOrder f ↔ ∃ n, 0 < n ∧ ∀ x, f x ^ n = 1 := by
   simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, MonoidHom.pow_apply,
     MonoidHom.one_apply]
+
+/-- Every value of a homomorphism from a group to a monoid has finite order if the homomorphism
+has finite range. -/
+@[to_additive /-- Every value of a homomorphism from an additive group to an additive monoid has
+finite additive order if the homomorphism has finite range. -/]
+theorem MonoidHom.isOfFinOrder_of_finite_range {G M : Type*} [Group G] [Monoid M] (f : G →* M)
+    (h : (Set.range f).Finite) (g : G) : IsOfFinOrder (f g) := by
+  obtain ⟨m, n, hmn, hf⟩ :=
+    h.exists_lt_map_eq_of_forall_mem (f := fun n : ℕ ↦ f (g ^ n)) fun n ↦ Set.mem_range_self _
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn, ?_⟩
+  rw [← map_pow, pow_sub g hmn.le, map_mul, ← hf, ← map_mul, mul_inv_cancel, map_one]
 
 /-- Raising a homomorphism from a group into a commutative monoid to `Nat.card G` yields the
 trivial homomorphism. -/

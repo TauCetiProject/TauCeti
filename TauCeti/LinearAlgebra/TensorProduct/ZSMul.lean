@@ -22,10 +22,15 @@ is not definitionally the canonical one, as for the bundled module structure of 
 apply to integer multiples of classes in such objects, for instance in integral local homology
 groups.
 
+Over a ring `S` in which `2` is invertible, halving in `S` cancels doubling in an abelian group `V`
+across `S ⊗[ℤ] V`: `⅟2 ⊗ₜ 2x = 1 ⊗ₜ x`. This is how a sum of roots, such as `2ρ`, is halved after
+extending the scalars of a lattice to `ℚ`.
+
 ## Main results
 
 * `TensorProduct.zsmul_tmul`: an integer multiple in the left factor of a pure tensor.
 * `TensorProduct.tmul_zsmul`: an integer multiple in the right factor of a pure tensor.
+* `TensorProduct.invOf_two_tmul_two_zsmul`: `⅟2 ⊗ₜ 2x = 1 ⊗ₜ x` in `S ⊗[ℤ] V`.
 -/
 
 public section
@@ -44,5 +49,11 @@ theorem zsmul_tmul (c : ℤ) (m : M) (n : N) : (c • m) ⊗ₜ[R] n = c • (m 
 tensor. -/
 theorem tmul_zsmul (c : ℤ) (m : M) (n : N) : m ⊗ₜ[R] (c • n) = c • (m ⊗ₜ[R] n) :=
   map_zsmul (mk R M N m) c n
+
+/-- **Halving cancels doubling across a pure tensor**: `⅟2 ⊗ₜ 2x = 1 ⊗ₜ x` in `S ⊗[ℤ] V`, for a
+ring `S` in which `2` is invertible. -/
+theorem invOf_two_tmul_two_zsmul {S V : Type*} [Ring S] [Invertible (2 : S)] [AddCommGroup V]
+    (x : V) : (⅟2 : S) ⊗ₜ[ℤ] ((2 : ℤ) • x) = (1 : S) ⊗ₜ[ℤ] x := by
+  rw [← smul_tmul, zsmul_eq_mul, Int.cast_ofNat, mul_invOf_self]
 
 end TensorProduct

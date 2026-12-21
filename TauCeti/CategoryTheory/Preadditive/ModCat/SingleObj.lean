@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Noetherian.Defs
@@ -39,7 +40,9 @@ When `A` is an `R`-algebra, `SingleObj A` is `R`-linear by the instance
 `CategoryTheory.SingleObj.linear` (`TauCeti/CategoryTheory/Preadditive/SingleObj.lean`). When
 `R` is a commutative ring, after `open scoped TauCeti.ModCat` the scoped instance
 `TauCeti.ModCat.linear` makes `ModCat (SingleObj Aᵐᵒᵖ)` an `R`-linear category, with `r` acting
-through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`. If `A` is `w`-small, then
+through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`, and
+`TauCeti.moduleCatEquivModCat A` is `R`-linear for the action of `R` on `A`-modules through
+`algebraMap R A` (`TauCeti.moduleCatEquivModCat_functor_linear`). If `A` is `w`-small, then
 `SingleObj Aᵐᵒᵖ` is essentially `w`-small, by `TauCeti.small_mulOpposite`
 (`TauCeti/Logic/Small/Opposite.lean`).
 
@@ -67,6 +70,8 @@ copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the r
 ## Main results
 
 * `TauCeti.moduleCatEquivModCatSelfIso A`: `A` corresponds to `Hom(-, ∗)`.
+* `TauCeti.dualAddEquivHomYoneda A P`: linear forms on `P` correspond to morphisms from the image
+  of `P` to `Hom(-, ∗)`.
 * `TauCeti.moduleCatMulOppositeEquivModCatOpSelfIso A`: the regular right module corresponds to
   `Hom(∗, -)`.
 * `ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff`,
@@ -251,6 +256,23 @@ theorem moduleCatEquivModCat_inverse_map_hom_apply {F G : ModCat.{v} (SingleObj 
 instance : (moduleCatEquivModCat.{v} A).functor.Additive where
   map_add := rfl
 
+open scoped TauCeti.ModCat ModuleCat.Algebra in
+/-- For an algebra `A` over a commutative ring `R`, the forward functor of `moduleCatEquivModCat A`
+is `R`-linear, for the action of `r` on `A`-modules through `algebraMap R A r`
+(`ModuleCat.Algebra`) and the action on modules over `SingleObj Aᵐᵒᵖ` through the source
+(`TauCeti.ModCat.linear`). -/
+instance moduleCatEquivModCat_functor_linear (R : Type*) [CommRing R] [Algebra R A] :
+    (moduleCatEquivModCat.{v} A).functor.Linear R where
+  map_smul {M N} f r := by
+    ext X x
+    simp only [moduleCatEquivModCat_functor_map_hom_app, AdditiveFunctor.sourceLinear_smul_hom_app,
+      moduleCatEquivModCat_functor_obj_obj_map, moduleCatEquivModCat_functor_obj_obj_obj,
+      ModuleCat.hom_smul, ConcreteCategory.hom_ofHom, Linear.unop_smul, unop_id,
+      SingleObj.id_as_one, AddCommGrpCat.hom_comp]
+    -- Both sides act on `f x`: on the left by `r`, through `algebraMap R A`, and on the right by
+    -- `r • 1 : A`.
+    exact (smul_one_smul A r _).symm
+
 /-- **The module `A` corresponds to the representable module `Hom(-, ∗)`**: the isomorphism
 `MulOpposite.op : A ≃+ Aᵐᵒᵖ` turns left multiplication by `a` into precomposition with `op a`. -/
 def moduleCatEquivModCatSelfIso :
@@ -294,6 +316,50 @@ theorem moduleCatEquivModCat_functor_map_toSpanSingleton_comp_moduleCatEquivModC
   -- `op b * op x` in `SingleObj Aᵐᵒᵖ`.
   ext X x
   exact MulOpposite.op_mul (α := A) x b
+
+/-- Linear forms on a left `A`-module `P` are the morphisms from the corresponding module over
+`SingleObj Aᵐᵒᵖ` to the representable module `Hom(-, ∗)`: a form `φ : P → A` goes to its image
+under `moduleCatEquivModCat A`, followed by the identification `moduleCatEquivModCatSelfIso A` of
+the regular module with `Hom(-, ∗)`. -/
+noncomputable def dualAddEquivHomYoneda (P : ModuleCat.{u} A) :
+    Module.Dual A P ≃+ ((moduleCatEquivModCat A).functor.obj P ⟶
+      (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ)) where
+  toFun φ := (moduleCatEquivModCat A).functor.map (ModuleCat.ofHom φ) ≫
+    (moduleCatEquivModCatSelfIso A).hom
+  invFun g := ((moduleCatEquivModCat A).functor.preimage
+    (g ≫ (moduleCatEquivModCatSelfIso A).inv)).hom
+  left_inv φ := by simp
+  right_inv g := by simp
+  map_add' φ ψ := by simp
+
+/-- The image of a linear form `φ` sends `p` to `op (φ p)`. -/
+theorem dualAddEquivHomYoneda_apply_hom_app_apply (P : ModuleCat.{u} A) (φ : Module.Dual A P)
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (p : ((moduleCatEquivModCat A).functor.obj P).obj.obj X) :
+    ((dualAddEquivHomYoneda A P φ).hom.app X).hom p = MulOpposite.op (φ p) := by
+  simp only [dualAddEquivHomYoneda, AddEquiv.coe_mk, Equiv.coe_fn_mk,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    moduleCatEquivModCat_functor_map_hom_app]
+  exact moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply A X (φ p)
+
+/-- The right action of `b : Aᵐᵒᵖ` on linear forms, `(b • φ)(p) = φ(p) b`, corresponds to
+postcomposition with `b : ∗ ⟶ ∗` on the representable module `Hom(-, ∗)`. -/
+theorem dualAddEquivHomYoneda_smul (P : ModuleCat.{u} A) (b : Aᵐᵒᵖ) (φ : Module.Dual A P) :
+    dualAddEquivHomYoneda A P (b • φ) = dualAddEquivHomYoneda A P φ ≫
+      (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).map (X := SingleObj.star Aᵐᵒᵖ) (Y := SingleObj.star Aᵐᵒᵖ)
+        b := by
+  ext X p
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply, dualAddEquivHomYoneda_apply_hom_app_apply]
+  -- Both sides are `op (φ p * unop b)`: the right action of `Aᵐᵒᵖ` on `A` and composition in
+  -- `SingleObj Aᵐᵒᵖ` are both multiplication in `Aᵐᵒᵖ`, definitionally.
+  rfl
+
+/-- The image of a composite `φ ∘ u` is the image of `φ` precomposed with the image of `u`. -/
+theorem dualAddEquivHomYoneda_comp {P Q : ModuleCat.{u} A} (u : P ⟶ Q) (φ : Module.Dual A Q) :
+    dualAddEquivHomYoneda A P (φ ∘ₗ u.hom) =
+      (moduleCatEquivModCat A).functor.map u ≫ dualAddEquivHomYoneda A Q φ := by
+  simp only [dualAddEquivHomYoneda, AddEquiv.coe_mk, Equiv.coe_fn_mk, ModuleCat.ofHom_comp,
+    ModuleCat.ofHom_hom, Functor.map_comp, Category.assoc]
 
 /-- **Right `A`-modules are covariant additive functors on `SingleObj Aᵐᵒᵖ`**: a right
 `A`-module, that is, a left `Aᵐᵒᵖ`-module, is a module over `SingleObj Aᵐᵒᵖᵐᵒᵖ` by
