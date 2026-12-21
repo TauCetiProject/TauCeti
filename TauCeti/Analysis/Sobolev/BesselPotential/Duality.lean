@@ -87,6 +87,9 @@ values in a complex Hilbert space, the inner product of the `L²` parts of `a �
 * `SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg`,
   `SchwartzMap.norm_integral_inner_le_norm_toBesselPotentialSpaceCLM_mul_norm`: the `L²` pairing
   of `H^{-r}` and `H^r` on Schwartz functions, and `|∫ ⟪a, b⟫| ≤ ‖a‖_{H^{-r}} ‖b‖_{H^r}`.
+* `SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`: the `H^s` inner product of Schwartz
+  functions on the Fourier side, `⟪u, v⟫_{H^s} = ∫ (1 + ‖ξ‖²) ^ s ⟪𝓕 u ξ, 𝓕 v ξ⟫`, whose integrand
+  is integrable (`SchwartzMap.integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier`).
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_neg_le_of_forall`: conversely, a bound
   `|∫ ⟪a, v⟫| ≤ C ‖v‖_{H^r}` for all Schwartz `v` gives `‖a‖_{H^{-r}} ≤ C`; together
   (`SchwartzMap.norm_toBesselPotentialSpaceCLM_neg_le_iff`), the `H^{-r}` norm is the dual norm of
@@ -435,6 +438,41 @@ theorem inner_toLp_toBesselPotentialSpaceCLM_neg (r : ℝ) (a b : 𝓢(E, F)) :
   funext ξ
   simp only [fourierMultiplierCLM_apply, fourier_fourierInv_eq]
   rw [smulLeftCLM_apply_apply (by fun_prop), smulLeftCLM_apply_apply (by fun_prop)]
+
+/-- **The `H^s` inner product on the Fourier side.** For Schwartz functions `u` and `v`,
+`⟪u, v⟫_{H^s} = ∫ (1 + ‖ξ‖²) ^ s ⟪𝓕 u ξ, 𝓕 v ξ⟫`. -/
+theorem inner_toBesselPotentialSpaceCLM_eq_integral (s : ℝ) (u v : 𝓢(E, F)) :
+    ⟪toBesselPotentialSpaceCLM s 2 u, toBesselPotentialSpaceCLM s 2 v⟫_ℂ =
+      ∫ ξ, (((1 + ‖ξ‖ ^ 2) ^ s : ℝ) : ℂ) * ⟪𝓕 u ξ, 𝓕 v ξ⟫_ℂ := by
+  have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by
+    fun_prop
+  -- Plancherel's theorem for the Schwartz functions `J^s u` and `J^s v`.
+  rw [← BesselPotentialSpace.inner_toLp_toLp, toLp_toBesselPotentialSpaceCLM,
+    toLp_toBesselPotentialSpaceCLM, ← inner_fourier_toL2_eq]
+  simp only [fourierMultiplierCLM_apply, fourier_fourierInv_eq, inner_toL2_toL2_eq,
+    smulLeftCLM_apply_apply hw, inner_smul_left, inner_smul_right, Complex.conj_ofReal]
+  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+  have h1 : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
+  have hsq : (1 + ‖ξ‖ ^ 2) ^ (s / 2) * (1 + ‖ξ‖ ^ 2) ^ (s / 2) = (1 + ‖ξ‖ ^ 2) ^ s := by
+    rw [← Real.rpow_add h1]
+    ring_nf
+  dsimp only
+  rw [← hsq, Complex.ofReal_mul]
+  ring
+
+omit [CompleteSpace F] in
+/-- The integrand `(1 + ‖ξ‖²) ^ s ⟪𝓕 u ξ, 𝓕 v ξ⟫` of the `H^s` inner product of two Schwartz
+functions on the Fourier side (`SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`) is
+integrable. -/
+theorem integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier (s : ℝ) (u v : 𝓢(E, F)) :
+    Integrable fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ s : ℝ) : ℂ) * ⟪𝓕 u ξ, 𝓕 v ξ⟫_ℂ := by
+  have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ s : ℝ) : ℂ)).HasTemperateGrowth := by
+    fun_prop
+  -- The integrand is the pointwise inner product of `𝓕 u` and the Schwartz function `w 𝓕 v`.
+  refine (integrable_inner (𝕜 := ℂ) (𝓕 u)
+    (smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ s : ℝ) : ℂ)) (𝓕 v))).congr
+    (.of_forall fun ξ ↦ ?_)
+  simp only [smulLeftCLM_apply_apply hw, inner_smul_right]
 
 /-- **Duality of `H^{-r}` and `H^r` under the `L²` pairing**:
 `|∫ ⟪a, b⟫| ≤ ‖a‖_{H^{-r}} ‖b‖_{H^r}` for Schwartz functions `a` and `b`. -/

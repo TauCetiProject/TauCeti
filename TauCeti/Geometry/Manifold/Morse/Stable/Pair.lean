@@ -82,6 +82,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmalePair.of_finrank_eq_one`: in dimension one, a pair of adapted pseudo-gradients is
   Morse–Smale unless a critical point of index `0` of the first function is one of index `1` of the
   second.
+* `isMorseSmalePair_iff_of_finrank_eq_one`: in dimension one, this is an equivalence when the
+  first function is Morse.
 * `IsMorseSmalePair.exists_isSliceChart_unstableSet_inter_stableSet`,
   `IsMorseSmalePair.span_mtangentConeAt_unstableSet_inter_stableSet` and
   `IsMorseSmalePair.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex`:
@@ -365,6 +367,26 @@ theorem finite_unstableSet_inter_stableSet (h : IsMorseSmalePair hX₀ hX₁)
     (h.isDiscrete_unstableSet_inter_stableSet hf₀ hind)
 
 end IsMorseSmalePair
+
+/-- **Morse–Smale pairs in dimension one, as an equivalence.** On a manifold of dimension `1`, for
+pseudo-gradients `X₀` and `X₁` adapted to `f₀` and `f₁`, with `f₀` Morse, the pair `(X₀, X₁)` is
+Morse–Smale exactly when no critical point of index `0` of `f₀` is a critical point of index `1` of
+`f₁`. Such a point `x` would be the whole unstable manifold `W^u_{X₀}(x)` and the whole stable
+manifold `W^s_{X₁}(x)`, against `IsMorseSmalePair.manifoldMorseIndex_le`; the converse is
+`IsMorseSmalePair.of_finrank_eq_one`. -/
+theorem isMorseSmalePair_iff_of_finrank_eq_one {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hE : Module.finrank ℝ E = 1) :
+    IsMorseSmalePair hX₀ hX₁ ↔ ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 →
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ x = 0 →
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ x ≠ 1 := by
+  refine ⟨fun h x hx₀ hi₀ hx₁ hi₁ ↦ ?_, fun h ↦ .of_finrank_eq_one hf₀ hE
+    fun x hx₀ hi₀ hx₁ hi₁ ↦ h x hx₀ hi₀ hx₁ (hi₁.trans hE)⟩
+  -- The critical point `x` lies on `W^u_{X₀}(x) ∩ W^s_{X₁}(x)`, against the index bound.
+  have hle := h.manifoldMorseIndex_le hf₀ ⟨x, (hX₀.mem_unstableSet_inter_stableSet_self hx₀).1,
+    (hX₁.mem_unstableSet_inter_stableSet_self hx₁).2⟩
+  rw [hi₁, hi₀] at hle
+  exact absurd hle (by norm_num)
 
 end IsAdaptedPseudoGradient
 

@@ -515,13 +515,6 @@ theorem sum_norm_gelfandLinearIsometryEquiv_sq_le {g : ι → Lp 𝕜 ∞ μ} {C
     have h10 : (1 : Lp ℂ ∞ μ) = 0 := Lp.ext (hfalse.mono fun _ ↦ False.elim)
     exact False.elim (one_ne_zero (α := ℂ) (by rw [← map_one y, h10, map_zero]))
 
-/-- If `∑ i, ‖g i x‖ ^ 2 ≤ 1` almost everywhere, then the Gelfand transforms of `g i` have square
-function bounded by `1` everywhere on `characterSpace ℂ (Lp ℂ ∞ μ)`. -/
-theorem sum_norm_gelfandLinearIsometryEquiv_sq_le_one {g : ι → Lp 𝕜 ∞ μ}
-    (hg : ∀ᵐ x ∂μ, ∑ i, ‖g i x‖ ^ 2 ≤ 1) (y : WeakDual.characterSpace ℂ (Lp ℂ ∞ μ)) :
-    ∑ i, ‖gelfandLinearIsometryEquiv 𝕜 μ (g i) y‖ ^ 2 ≤ 1 :=
-  sum_norm_gelfandLinearIsometryEquiv_sq_le hg y
-
 end SquareFunction
 
 end MeasureTheory.Lp

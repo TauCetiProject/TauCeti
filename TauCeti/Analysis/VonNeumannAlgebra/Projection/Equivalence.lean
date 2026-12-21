@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Polar
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.CentralSupport
+import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 
 /-!
 # Murray–von Neumann equivalence and Kaplansky's parallelogram law
@@ -36,6 +37,8 @@ theorem in `TauCeti.Analysis.VonNeumannAlgebra.Projection.Comparison` is stated 
   `VonNeumannAlgebra.ProjectionEquivalent.trans`, `VonNeumannAlgebra.ProjectionEquivalent.add`,
   `VonNeumannAlgebra.ProjectionEquivalent.centralSupport_eq`: equivalence-relation properties,
   orthogonal additivity, and central-support invariance.
+* `VonNeumannAlgebra.ProjectionEquivalent.iSup`: orthogonal additivity over arbitrary families,
+  through strong limits of finite sums of partial isometries.
 * `VonNeumannAlgebra.ProjectionEquivalent.mul_left`,
   `VonNeumannAlgebra.ProjectionEquivalent.exists_le_projectionEquivalent_of_le`: cutting down by a
   central projection, and restriction of an equivalence to subprojections.
@@ -217,6 +220,12 @@ theorem of_isStarProjection_star_mul_self {u : H →L[ℂ] H} (hu : u ∈ M)
   ⟨u, hu, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
     (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 h), rfl, rfl⟩
 
+/-- An operator `u ∈ M` whose initial projection `star u * u` is a projection `p` makes `p`
+equivalent to its final projection `u * star u`. -/
+theorem of_star_mul_self_eq {u : H →L[ℂ] H} (hu : u ∈ M) (hp : IsStarProjection p)
+    (h : star u * u = p) : ProjectionEquivalent M p (u * star u) :=
+  h ▸ of_isStarProjection_star_mul_self hu (h ▸ hp)
+
 /-- Cutting down by a central projection `z` preserves Murray–von Neumann equivalence:
 `p ∼ q` implies `z * p ∼ z * q`. -/
 theorem mul_left {z : H →L[ℂ] H} (hz : M.IsCentralProjection z) (h : ProjectionEquivalent M p q) :
@@ -235,9 +244,8 @@ theorem mul_left {z : H →L[ℂ] H} (hz : M.IsCentralProjection z) (h : Project
       _ = z * (v * star v) * z := by simp only [star_mul, hzs, mul_assoc]
       _ = z * q := by
         rw [mul_assoc, ← (hz.commute (mul_mem hvM (star_mem hvM))).eq, ← mul_assoc, hzz, hvq]
-  have hu := of_isStarProjection_star_mul_self (mul_mem hz.mem hvM)
-    (hinit ▸ hz.isStarProjection.mul hp (hz.commute hpM))
-  rwa [hinit, hfinal] at hu
+  exact hfinal ▸ of_star_mul_self_eq (mul_mem hz.mem hvM)
+    (hz.isStarProjection.mul hp (hz.commute hpM)) hinit
 
 /-- Murray–von Neumann equivalence restricts to subprojections: if `p ∼ q` and `e ≤ p` is a
 projection of `M`, then `e` is equivalent to some projection `f ≤ q`. -/
@@ -251,13 +259,49 @@ theorem exists_le_projectionEquivalent_of_le (h : ProjectionEquivalent M p q) {e
     calc star (v * e) * (v * e)
       _ = e * (star v * v) * e := by simp only [star_mul, he.isSelfAdjoint.star_eq, mul_assoc]
       _ = e := by rw [hvp, (he.le_iff_mul_eq_left hp).1 hep, he.isIdempotentElem.eq]
-  have hu := of_isStarProjection_star_mul_self (mul_mem hvM heM) (hinit.symm ▸ he)
-  rw [hinit] at hu
+  have hu := of_star_mul_self_eq (mul_mem hvM heM) he hinit
   refine ⟨_, ?_, hu⟩
   have hqv : q * v = v := by
     rw [← hvq]
     exact (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv).mul_star_mul_self
   rw [hu.isStarProjection_right.le_iff_mul_eq_right hq, ← mul_assoc, ← mul_assoc, hqv]
+
+/-- **Orthogonal additivity of Murray–von Neumann equivalence.** If `p i ∼ q i` for every `i`, where
+the projections `p i` have mutually orthogonal ranges and so do the `q i`, then
+`⨆ i, p i ∼ ⨆ i, q i`. The implementing partial isometry is the strong limit of the finite sums of
+the implementing partial isometries of the summands. -/
+theorem iSup {ι : Type*} {p q : ι → M.Projection}
+    (hp : Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0)
+    (hq : Pairwise fun i j ↦ (q i : H →L[ℂ] H) * q j = 0)
+    (h : ∀ i, ProjectionEquivalent M (p i) (q i)) :
+    ProjectionEquivalent M (⨆ i, p i : M.Projection) (⨆ i, q i : M.Projection) := by
+  choose v hvM hv hvp hvq using h
+  have hvi (i : ι) : IsStarPartialIsometry (v i) :=
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 (hv i)
+  obtain ⟨w, hwM, hwi, hwv, hwP, hQw, -⟩ :=
+    exists_partialIsometry_tendsto_sum_of_pairwise hp hq hvM hvp hvq
+  set P : M.Projection := ⨆ i, p i
+  set Q : M.Projection := ⨆ i, q i
+  refine ⟨w, hwM, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2 hwi, ?_, ?_⟩
+  · -- The initial projection of `w` lies under `P` and above every `p i`.
+    let E : M.Projection := ⟨star w * w, hwi.isStarProjection_star_mul_self,
+      mul_mem (star_mem hwM) hwM⟩
+    suffices E = P from congrArg Projection.val this
+    refine le_antisymm (Projection.coe_le_coe.1 (hwi.star_mul_self_le_of_mul_eq_self
+      P.isStarProjection hwP)) (iSup_le fun i ↦ Projection.le_iff_mul_eq_right.2 ?_)
+    have := (hvi i).star_mul_self_mul_star_mul_self_of_mul_eq hwi (by rw [hvp i, hwv i])
+    rwa [hvp i] at this
+  · -- The final projection of `w` lies under `Q` and above every `q i = w p i w⋆`.
+    let F : M.Projection :=
+      ⟨w * star w, hwi.isStarProjection_mul_star_self, mul_mem hwM (star_mem hwM)⟩
+    suffices F = Q from congrArg Projection.val this
+    refine le_antisymm (Projection.coe_le_coe.1 (hwi.mul_star_self_le_of_mul_eq_self
+      Q.isStarProjection hQw)) (iSup_le fun i ↦ Projection.coe_le_coe.1 ?_)
+    calc (q i : H →L[ℂ] H) = w * p i * star w := by
+          rw [← hvq i, ← hwv i, star_mul, (p i).star_coe, mul_assoc, ← mul_assoc (p i : H →L[ℂ] H),
+            (p i).mul_self, ← mul_assoc]
+      _ ≤ w * 1 * star w := star_right_conjugate_le_conjugate (p i).isStarProjection.le_one w
+      _ = w * star w := by rw [mul_one]
 
 end ProjectionEquivalent
 

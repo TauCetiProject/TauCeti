@@ -115,6 +115,32 @@ open scoped Topology
 
 namespace MeasureTheory.IntegrableOn
 
+/-- If `u` and `g` are integrable on `(0, ∞)` and `g` is the derivative of `r ↦ r • u r`
+there, then `r • u r` tends to zero both as `r → 0⁺` and as `r → ∞`. -/
+theorem tendsto_id_smul_zero_of_hasDerivAt_of_integrableOn {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {u g : ℝ → E}
+    (hu : IntegrableOn u (Ioi 0)) (hg : IntegrableOn g (Ioi 0))
+    (hd : ∀ r : ℝ, 0 < r → HasDerivAt (fun t : ℝ ↦ t • u t) (g r) r) :
+    Tendsto (fun r : ℝ ↦ r • u r) (𝓝[>] 0) (𝓝 0) ∧
+      Tendsto (fun r : ℝ ↦ r • u r) atTop (𝓝 0) := by
+  -- In logarithmic coordinates both the boundary term and its derivative are integrable.
+  let F := fun r : ℝ ↦ r • u r
+  have hi : Integrable (F ∘ Real.exp) := (integrable_comp_exp u).2 hu
+  have hi' := (integrable_comp_exp g).2 hg
+  have hd' (x : ℝ) : HasDerivAt (F ∘ Real.exp) (Real.exp x • g (Real.exp x)) x :=
+    (hd _ (Real.exp_pos x)).scomp x (Real.hasDerivAt_exp x)
+  have hbot : Tendsto (F ∘ Real.exp) atBot (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := 0) (fun x _ ↦ hd' x)
+      hi'.integrableOn hi.integrableOn
+  have htop : Tendsto (F ∘ Real.exp) atTop (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0) (fun x _ ↦ hd' x)
+      hi'.integrableOn hi.integrableOn
+  constructor
+  · exact (hbot.comp Real.tendsto_log_nhdsGT_zero).congr'
+      (eventually_mem_nhdsWithin.mono fun r hr ↦ congrArg F (Real.exp_log hr))
+  · exact (htop.comp Real.tendsto_log_atTop).congr'
+      ((eventually_gt_atTop 0).mono fun r hr ↦ congrArg F (Real.exp_log hr))
+
 /-- Exponentiating the interval integrals of a real integrable function preserves convergence to
 its improper integral when the upper endpoint tends to infinity. -/
 theorem tendsto_exp_intervalIntegral {P : Type*} {l : Filter P} [l.IsCountablyGenerated]

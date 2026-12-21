@@ -16,6 +16,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 import TauCeti.InformationTheory.CondExpPartitionEntropy.Filtration
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 
 /-!
@@ -70,7 +71,7 @@ private theorem partitionEntropyRate_le_lintegral_countablePartitionEntropy
   let := Fintype.ofFinite ι
   let law := ρ ⊗ₘ κ
   let U : S × X → S × X := Prod.map id T
-  have hU : MeasurePreserving U law law := measurePreserving_compProd_of_ae hT hκ
+  have hU : MeasurePreserving U law law := (MeasurePreserving.id ρ).compProd hT hκ
   let b (n : ℕ) := finiteGeneratingLabel S n ∘ (Prod.fst : S × X → S)
   have hb (n : ℕ) : Measurable (b n) := (measurable_finiteGeneratingLabel S n).comp measurable_fst
   have hσ (n : ℕ) : MeasurableSpace.comap (b n) inferInstance =

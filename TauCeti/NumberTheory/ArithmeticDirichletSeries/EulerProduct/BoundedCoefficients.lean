@@ -313,9 +313,10 @@ theorem analyticAt_one_sub_div_absNorm_cpow (a : ℂ) (𝔭 : HeightOneSpectrum 
 /-- For `‖a‖ ≤ 1` and `Re s > 0`, the local Euler factor `1 - a N(𝔭) ^ (-s)` is nonzero. -/
 theorem one_sub_div_absNorm_cpow_ne_zero {a : ℂ} (ha : ‖a‖ ≤ 1) (𝔭 : HeightOneSpectrum (𝓞 K))
     {s : ℂ} (hs : 0 < s.re) : 1 - a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s ≠ 0 := by
+  have hnorm := Ideal.one_lt_absNorm 𝔭.ne_bot 𝔭.isPrime.ne_top
   have hnorm_gt : 1 < ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ := by
-    rw [Complex.norm_natCast_cpow_of_pos (zero_lt_one.trans 𝔭.one_lt_absNorm)]
-    exact Real.one_lt_rpow (Nat.one_lt_cast.mpr 𝔭.one_lt_absNorm) hs
+    rw [Complex.norm_natCast_cpow_of_pos hnorm.pos]
+    exact Real.one_lt_rpow (Nat.one_lt_cast.mpr hnorm) hs
   have hlt : ‖a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ < 1 := by
     rw [norm_div]
     exact (div_lt_one (zero_lt_one.trans hnorm_gt)).mpr (ha.trans_lt hnorm_gt)

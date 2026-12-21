@@ -32,6 +32,8 @@ valued in the closed unit ball.
 ## Main declarations
 
 * `ContinuousLinearEquiv.unitBallHomeomorph`: the rescaled homeomorphism.
+* `ContinuousLinearEquiv.exists_nonneg_unitBallHomeomorph_eq_smul`: it keeps directions, sending
+  `x` to a nonnegative multiple of `L x`.
 * `ContinuousLinearEquiv.unitBallHomeomorph_apply_of_norm_map`: for a norm-preserving `L` it is `L`
   itself.
 * `ContinuousLinearEquiv.image_unitBallHomeomorph_closedBall`,
@@ -44,6 +46,9 @@ valued in the closed unit ball.
 * `Homeomorph.unitBall_symm_apply_coe`: the inverse radial map in explicit coordinates.
 * `OpenPartialHomeomorph.univBall_apply` and `OpenPartialHomeomorph.univBall_symm_apply`: the
   radial map onto a ball and its inverse, in explicit coordinates.
+* `OpenPartialHomeomorph.isOpenEmbedding_univBall`, `OpenPartialHomeomorph.univBall_eq_center_iff`
+  and `OpenPartialHomeomorph.univBall_mem_ball`: the radial map onto a ball is an open embedding
+  into that ball sending only `0` to the centre.
 * `TauCeti.cubeHomeomorphClosedBall`: the cube `I^N` is the closed unit ball of the sup norm on
   `N → ℝ`, through `t ↦ 2 * t - 1` in every coordinate.
 * `TauCeti.nonempty_homeomorph_cube_closedBall`: the closed unit ball of a real normed space of
@@ -101,6 +106,25 @@ theorem OpenPartialHomeomorph.univBall_symm_apply {r : ℝ} (hr : 0 < r) (c y : 
     rw [h, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le]
   simp [unitBallBall_symm_apply, univUnitBall_symm_apply, smul_smul, hsq, mul_comm]
 
+/-- Mathlib's radial map `OpenPartialHomeomorph.univBall c r` is an open embedding of `W`. -/
+theorem OpenPartialHomeomorph.isOpenEmbedding_univBall (c : P) (r : ℝ) :
+    IsOpenEmbedding (univBall c r : W → P) :=
+  (univBall c r).isOpenEmbedding (univBall_source c r)
+
+/-- Mathlib's radial map `OpenPartialHomeomorph.univBall c r` sends only `0` to the centre `c`. -/
+@[simp]
+theorem OpenPartialHomeomorph.univBall_eq_center_iff {c : P} {r : ℝ} {x : W} :
+    univBall c r x = c ↔ x = 0 :=
+  ⟨fun h ↦ (isOpenEmbedding_univBall c r).injective (h.trans (univBall_apply_zero c r).symm),
+    fun h ↦ h ▸ univBall_apply_zero c r⟩
+
+/-- Mathlib's radial map `OpenPartialHomeomorph.univBall c r` takes values in the ball of radius
+`r > 0` about `c`. -/
+theorem OpenPartialHomeomorph.univBall_mem_ball {r : ℝ} (hr : 0 < r) (c : P) (x : W) :
+    univBall c r x ∈ ball c r := by
+  rw [← univBall_target c hr]
+  exact (univBall c r).map_source (by simp [univBall_source])
+
 namespace ContinuousLinearEquiv
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
@@ -121,6 +145,14 @@ def unitBallHomeomorph : E ≃ₜ F :=
 lemma unitBallHomeomorph_apply (x : E) :
     L.unitBallHomeomorph x = gaugeRescale (L '' closedBall 0 1) (closedBall 0 1) (L x) :=
   (rfl)
+
+/-- `ContinuousLinearEquiv.unitBallHomeomorph L` keeps directions: it sends `x` to a nonnegative
+multiple of `L x`, the ratio of the gauges of the two convex bodies at `L x`. -/
+theorem exists_nonneg_unitBallHomeomorph_eq_smul (x : E) :
+    ∃ r : ℝ, 0 ≤ r ∧ L.unitBallHomeomorph x = r • L x :=
+  ⟨gauge (L '' closedBall 0 1) (L x) / gauge (closedBall 0 1) (L x),
+    div_nonneg (gauge_nonneg _) (gauge_nonneg _),
+    by rw [unitBallHomeomorph_apply, gaugeRescale_def]⟩
 
 /-- If `L` preserves norms, it already carries the closed unit ball onto the closed unit ball, so no
 rescaling is needed: `ContinuousLinearEquiv.unitBallHomeomorph L` is `L` itself. -/

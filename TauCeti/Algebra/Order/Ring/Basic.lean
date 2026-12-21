@@ -66,7 +66,12 @@ In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` w
 `(t - c) * a ≥ 0`: the multiplier `a` has the sign of `t - c`. This is the pointwise step of a
 Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
 
+A strict convex combination of two scalars can vanish with a nonzero endpoint only when the
+endpoints have opposite signs.
+
 ## Main results
+
+* `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
   sign-dependent group power when negative scaling inverts the base.
@@ -305,6 +310,15 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
     mul_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 hl.2) hm.1) hb) (sub_nonneg.2 hba')
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
+
+/-- If a strict convex combination of two scalars is zero and one endpoint is nonzero,
+the endpoints have opposite signs. -/
+theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] {r x y : K} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
+    (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
+  rcases hx.lt_or_gt with h | h
+  · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
+  · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
 
 end TauCeti
 

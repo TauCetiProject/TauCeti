@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
+public import TauCeti.RingTheory.DeRham.Logarithmic.WeightFiltration
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
@@ -24,6 +26,12 @@ This file specializes the normal crossings logarithmic forms theory of
   pole at `0`.
 * `TauCeti.DeRham.invSelf_X_notMem_logForms_zero`: on `𝔸¹` over a nontrivial base ring `A`, `1 / X`
   is not a logarithmic `0`-form along `X`.
+* `TauCeti.DeRham.dlogForm_X_mem_weightFiltration_one` and
+  `TauCeti.DeRham.dlogForm_X_notMem_weightFiltration_zero`: on `𝔸¹`, `dX / X` lies in `W_1 Ω¹`
+  and not in `W_0 Ω¹` over a nontrivial base ring `A`.
+* `TauCeti.DeRham.dlogProd_affinePlane_mem_weightFiltration_two` and
+  `TauCeti.DeRham.dlogProd_affinePlane_notMem_weightFiltration_one`: on `𝔸²`,
+  `dX₀ / X₀ ∧ dX₁ / X₁` lies in `W_2 Ω²` and not in `W_1 Ω²` over a nontrivial base ring `A`.
 -/
 
 public section
@@ -99,10 +107,67 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     smul_eq_mul, mul_one] at heq
   have h0 : exteriorPower.zeroEquiv (MvPolynomial Unit A) Ω[(MvPolynomial Unit A)⁄A] ω₀ *
       MvPolynomial.X () = 1 := by
-    apply IsLocalization.injective
-      (M := Submonoid.powers (MvPolynomial.X () : MvPolynomial Unit A)) T
-      (Submonoid.powers_le.mpr (MvPolynomial.isRegular_X (n := ())).mem_nonZeroDivisors)
+    apply IsLocalization.injective T (Submonoid.powers_le.mpr
+      (MvPolynomial.isRegular_X (R := A) (n := ())).mem_nonZeroDivisors)
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
+
+/-- A product of logarithmic differentials of distinct branches of a coordinate divisor
+has full weight, independently of their order. -/
+theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
+    [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) {m : ℕ} (hm : m < l) :
+    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
+      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l :=
+  dlogProd_notMem_weightFiltration_of_lt (KaehlerDifferential.mvPolynomialBasis A ι)
+    MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
+    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
+    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) v hv
+    (MvPolynomial.one_notMem_ideal_span_X_image _) hm
+
+/-- On `𝔸¹`, `dX / X` belongs to `W_1 Ω¹(log X)`. -/
+theorem dlogForm_X_mem_weightFiltration_one {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
+    [Algebra (MvPolynomial Unit A) T] [IsScalarTower A (MvPolynomial Unit A) T]
+    [IsLocalization.Away (∏ i : Unit, (MvPolynomial.X i : MvPolynomial Unit A)) T] :
+    dlogForm A T (branchUnit T (MvPolynomial.X (R := A)) Finset.univ (Finset.mem_univ ())) ∈
+      weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 1 1 := by
+  let v : Fin 1 ↪ Unit := ⟨fun _ ↦ (), fun a b _ ↦ Subsingleton.elim a b⟩
+  simpa only [dlogProd_fin_one] using
+    (dlogProd_mem_weightFiltration (A := A) (T := T) (x := MvPolynomial.X (R := A))
+      (s := Finset.univ) (m := 1) le_rfl v (fun _ ↦ Finset.mem_univ _))
+
+/-- On `𝔸¹` over a nontrivial base ring `A`, `dX / X` does not belong to `W_0 Ω¹(log X)`. -/
+theorem dlogForm_X_notMem_weightFiltration_zero {A T : Type*} [CommRing A] [Nontrivial A]
+    [CommRing T] [Algebra A T] [Algebra (MvPolynomial Unit A) T]
+    [IsScalarTower A (MvPolynomial Unit A) T]
+    [IsLocalization.Away (∏ i : Unit, (MvPolynomial.X i : MvPolynomial Unit A)) T] :
+    dlogForm A T (branchUnit T (MvPolynomial.X (R := A)) Finset.univ (Finset.mem_univ ())) ∉
+      weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 0 1 := by
+  let v : Fin 1 ↪ Unit := ⟨fun _ ↦ (), fun a b _ ↦ Subsingleton.elim a b⟩
+  simpa only [dlogProd_fin_one] using
+    (mvPolynomial_dlogProd_notMem_weightFiltration_of_lt (A := A) (T := T)
+      (m := 0) Finset.univ v (fun _ ↦ Finset.mem_univ _) (by omega))
+
+/-- On `𝔸²`, `dX₀ / X₀ ∧ dX₁ / X₁` belongs to `W_2 Ω²(log (X₀ X₁))`. -/
+theorem dlogProd_affinePlane_mem_weightFiltration_two {A T : Type*} [CommRing A] [CommRing T]
+    [Algebra A T] [Algebra (MvPolynomial (Fin 2) A) T] [IsScalarTower A (MvPolynomial (Fin 2) A) T]
+    [IsLocalization.Away (∏ i : Fin 2, (MvPolynomial.X i : MvPolynomial (Fin 2) A)) T] :
+    dlogProd A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ
+        (Function.Embedding.refl (Fin 2)) (fun _ ↦ Finset.mem_univ _) ∈
+      weightFiltration A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ 2 2 :=
+  dlogProd_mem_weightFiltration le_rfl _ _
+
+/-- On `𝔸²` over a nontrivial base ring `A`, `dX₀ / X₀ ∧ dX₁ / X₁` does not belong to
+`W_1 Ω²(log (X₀ X₁))`. -/
+theorem dlogProd_affinePlane_notMem_weightFiltration_one {A T : Type*} [CommRing A] [Nontrivial A]
+    [CommRing T] [Algebra A T] [Algebra (MvPolynomial (Fin 2) A) T]
+    [IsScalarTower A (MvPolynomial (Fin 2) A) T]
+    [IsLocalization.Away (∏ i : Fin 2, (MvPolynomial.X i : MvPolynomial (Fin 2) A)) T] :
+    dlogProd A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ
+        (Function.Embedding.refl (Fin 2)) (fun _ ↦ Finset.mem_univ _) ∉
+      weightFiltration A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ 1 2 :=
+  mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
 
 end TauCeti.DeRham

@@ -704,9 +704,8 @@ of the four Alexander multigradings, as `HFL̂` of the Hopf link does. -/
 theorem finrank_hatHomology_hopfLink :
     Module.finrank (ZMod 2)
       ((hopfLink ![0, 1, 2, 3]).hatHomology 1 hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
-  rw [(((hopfLink ![0, 1, 2, 3]).hatDifferential 1).homologyEquivOfEqZero _
-      hatDifferential_hopfLink).finrank_eq,
-    Module.finrank_finsupp_self, Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_hopfLink,
+    Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
     Fintype.card_fin]
 
 end Full

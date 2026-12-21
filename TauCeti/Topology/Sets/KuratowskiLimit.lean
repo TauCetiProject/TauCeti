@@ -86,6 +86,17 @@ namespace IsKuratowskiLimit
 
 variable {l : Filter ι} {Z : ι → Set X} {Z₀ Z₁ : Set X}
 
+/-- Pullback along a continuous open map preserves Kuratowski convergence. -/
+theorem preimage (h : IsKuratowskiLimit l Z Z₀) {Y : Type*} [TopologicalSpace Y]
+    {f : Y → X} (hf : Continuous f) (ho : IsOpenMap f) :
+    IsKuratowskiLimit l (fun i ↦ f ⁻¹' Z i) (f ⁻¹' Z₀) where
+  eventually_inter_nonempty y hy U hU := by
+    simpa only [← Set.image_preimage_inter, Set.image_nonempty] using
+      h.eventually_inter_nonempty (f y) hy _ (ho.image_mem_nhds hU)
+  exists_mem_nhds_eventually_disjoint y hy := by
+    obtain ⟨U, hU, hd⟩ := h.exists_mem_nhds_eventually_disjoint (f y) hy
+    exact ⟨_, hf.continuousAt.preimage_mem_nhds hU, hd.mono fun _ hi ↦ hi.preimage f⟩
+
 /-- Kuratowski limits are preserved by reindexing along a map tending to the filter, in
 particular by passing to a subsequence or to a finer filter. -/
 theorem comp (h : IsKuratowskiLimit l Z Z₀) {l' : Filter κ} {φ : κ → ι}

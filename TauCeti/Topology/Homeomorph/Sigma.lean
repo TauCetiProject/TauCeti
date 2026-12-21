@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
-# The disjoint union of subspaces of the summands
+# Homeomorphisms of dependent sums
 
 For subsets `t i` of spaces `X i`, the subset `univ.sigma t` of the disjoint union `Σ i, X i`,
 which consists of the points `⟨i, x⟩` with `x ∈ t i`, is homeomorphic to the disjoint union
@@ -26,12 +26,38 @@ the products `X i × B` assemble into an open embedding of `(Σ i, X i) × B`
 
 ## Main definitions
 
+* `Homeomorph.sigmaAssoc`: the associator for the coproduct topology on dependent sums.
 * `Homeomorph.Set.univSigma`: the homeomorphism `univ.sigma t ≃ₜ Σ i, t i`.
 -/
 
 public section
 
 open Set Topology
+
+/-- The associator for the coproduct topology on dependent sums, with underlying
+equivalence `Equiv.sigmaAssoc`. -/
+def Homeomorph.sigmaAssoc {α : Type*} {β : α → Type*} (X : ∀ a, β a → Type*)
+    [∀ a b, TopologicalSpace (X a b)] :
+    (Σ ab : Σ a, β a, X ab.1 ab.2) ≃ₜ Σ a, Σ b, X a b where
+  toEquiv := Equiv.sigmaAssoc X
+  continuous_toFun := continuous_sigma_iff.mpr fun ⟨a, b⟩ ↦
+    (continuous_sigmaMk (σ := fun a ↦ Σ b, X a b) (i := a)).comp
+      (continuous_sigmaMk (σ := X a) (i := b))
+  continuous_invFun := continuous_sigma_iff.mpr fun a ↦
+    continuous_sigma_iff.mpr fun b ↦
+      continuous_sigmaMk (σ := fun ab : Σ a, β a ↦ X ab.1 ab.2) (i := ⟨a, b⟩)
+
+@[simp]
+theorem Homeomorph.sigmaAssoc_apply {α : Type*} {β : α → Type*} (X : ∀ a, β a → Type*)
+    [∀ a b, TopologicalSpace (X a b)] (q : Σ ab : Σ a, β a, X ab.1 ab.2) :
+    Homeomorph.sigmaAssoc X q = ⟨q.1.1, q.1.2, q.2⟩ :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.sigmaAssoc_symm_apply {α : Type*} {β : α → Type*} (X : ∀ a, β a → Type*)
+    [∀ a b, TopologicalSpace (X a b)] (q : Σ a, Σ b, X a b) :
+    (Homeomorph.sigmaAssoc X).symm q = ⟨⟨q.1, q.2.1⟩, q.2.2⟩ :=
+  (rfl)
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
 

@@ -38,6 +38,8 @@ open CategoryTheory Limits Opposite TopRep
 
 namespace TauCeti.ContinuousCohomology
 
+open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
+
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
@@ -50,14 +52,15 @@ abbrev cohomologyTower (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (n : ℕ) : ModuleTowe
 /-- A cohomology transition is induced by the corresponding coefficient transition. -/
 theorem cohomologyTower_transition_apply (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (n i : ℕ)
     (x : continuousCohomology n (X.obj (op (i + 1)))) :
-    (cohomologyTower X n).transition i x = coeffMap (X.map (homOfLE (Nat.le_succ i)).op) n x := by
+    (cohomologyTower X n).transition i x =
+      (continuousCohomologyFunctor _ _ n).map (X.map (homOfLE (Nat.le_succ i)).op) x := by
   rw [ModuleTower.transition_def]
   -- Forgetting the topology preserves the underlying function of the coefficient map.
   rfl
 
 /-- The tower of homogeneous continuous cochain complexes with topology forgotten. -/
 abbrev cochainTower (X : ℕᵒᵖ ⥤ TopRep.{v} R G) : ComplexTower.{v} R (.up ℕ) :=
-  X ⋙ continuousCochainsFunctor R G ⋙
+  X ⋙ homogeneousCochainsFunctor R G ⋙
     (forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex (.up ℕ)
 
 variable (X : ℕᵒᵖ ⥤ TopRep.{v} R G)
@@ -90,9 +93,11 @@ after forgetting topologies. -/
 def cochainLimitIso :
     ((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex (.up ℕ)).obj
         (homogeneousCochains (limit X)) ≅ (cochainTower X).limComplex :=
+  -- The module universes are pinned: the preservation instance is universe polymorphic, and
+  -- leaving them to unification fails to solve `max v ?w = v` before the limit is checked.
   IsLimit.conePointUniqueUpToIso
-    (isLimitOfPreserves (continuousCochainsFunctor R G ⋙
-      (forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex (.up ℕ))
+    (isLimitOfPreserves (homogeneousCochainsFunctor R G ⋙
+      (forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).mapHomologicalComplex (.up ℕ))
       (limit.isLimit X)) (cochainTower X).isLimitLimComplexCone
 
 /-- The cochain comparison intertwines every coefficient projection. -/
@@ -100,7 +105,7 @@ def cochainLimitIso :
 theorem cochainLimitIso_hom_comp_π (i : ℕ) :
     (cochainLimitIso X).hom ≫ (cochainTower X).limComplexπ i =
       ((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex (.up ℕ)).map
-        ((continuousCochainsFunctor R G).map (limit.π X (op i))) :=
+        ((homogeneousCochainsFunctor R G).map (limit.π X (op i))) :=
   IsLimit.conePointUniqueUpToIso_hom_comp _ _ (op i)
 
 /-- Continuous cohomology of the limit representation is the homology of the algebraic
@@ -121,7 +126,8 @@ theorem limitCohomologyEquiv_homologyMap_limComplexπ (n i : ℕ)
       (((homogeneousCochains (X.obj (op i))).sc n).mapHomologyIso
           (forget₂ (TopModuleCat R) (ModuleCat R))).hom
         (HomologicalComplex.homologyMap ((cochainTower X).limComplexπ i) n
-          (limitCohomologyEquiv X n x))) = coeffMap (limit.π X (op i)) n x := by
+          (limitCohomologyEquiv X n x))) =
+            (continuousCohomologyFunctor _ _ n).map (limit.π X (op i)) x := by
   have h := forget₂_map_coeffMap (limit.π X (op i)) n
   rw [← cochainLimitIso_hom_comp_π] at h
   -- The named tower and the composite cochain functor have the same complexes;
@@ -141,7 +147,8 @@ def cohomologyToLim (n : ℕ) :
 /-- The projection of Tate's sequence is induced by the coefficient projections. -/
 @[simp]
 theorem cohomologyToLim_apply (n i : ℕ) (x : continuousCohomology n (limit X)) :
-    (cohomologyToLim X n x).val i = coeffMap (limit.π X (op i)) n x := by
+    (cohomologyToLim X n x).val i =
+      (continuousCohomologyFunctor _ _ n).map (limit.π X (op i)) x := by
   simp only [cohomologyToLim, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ModuleTower.limEquivOfIso_apply, ModuleTower.coe_limMap_apply,
     ModuleTower.productMap_apply, cochainTowerHomologyIso_hom_app,
@@ -156,7 +163,7 @@ theorem cochainTower_transition_surjective
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
     (n i : ℕ) : Function.Surjective (((cochainTower X).term n).transition i) := by
   rw [ModuleTower.transition_def]
-  exact continuousCochainsFunctor_map_f_surjective_of_discrete _ (hπ i) (hX _) n
+  exact homogeneousCochainsFunctor_map_f_surjective_of_discrete _ (hπ i) (hX _) n
 
 /-- Surjective discrete transitions and jointly continuous actions give surjective difference
 maps on the tower of cochains, in every degree. -/
@@ -169,12 +176,12 @@ theorem cochainTower_shift_surjective
 
 /-- Every coefficient projection from a surjective tower of discrete representations induces
 a surjection on homogeneous cochains, in each degree. -/
-theorem continuousCochainsFunctor_map_limitπ_f_surjective
+theorem homogeneousCochainsFunctor_map_limitπ_f_surjective
     [∀ i, DiscreteTopology (X.obj i).V]
     (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
     (m n : ℕ) :
-    Function.Surjective (((continuousCochainsFunctor R G).map (limit.π X (op m))).f n).hom := by
+    Function.Surjective (((homogeneousCochainsFunctor R G).map (limit.π X (op m))).f n).hom := by
   let T := (cochainTower X).term n
   intro x
   obtain ⟨y, hy⟩ := T.limπ_surjective (cochainTower_transition_surjective X hX hπ n) m x
@@ -222,7 +229,7 @@ with limit coefficients that vanishes at every level. -/
 theorem exists_ne_zero_coeffMap_eq_zero_of_nontrivial_limOne (n : ℕ)
     [Nontrivial (cohomologyTower X n).limOne] :
     ∃ c : continuousCohomology (n + 1) (limit X), c ≠ 0 ∧
-      ∀ i : ℕ, coeffMap (limit.π X (op i)) (n + 1) c = 0 := by
+      ∀ i : ℕ, (continuousCohomologyFunctor _ _ (n + 1)).map (limit.π X (op i)) c = 0 := by
   obtain ⟨y, hy⟩ := exists_ne (0 : (cohomologyTower X n).limOne)
   refine ⟨limOneToCohomology X hX hπ n y, ?_, fun i ↦ ?_⟩
   · exact fun h ↦ hy (limOneToCohomology_injective X hX hπ n
@@ -344,17 +351,21 @@ theorem cohomologyLimitEquivOfIsMittagLeffler_apply (n : ℕ)
     (h : (cohomologyTower X n).IsMittagLeffler) (i : ℕ)
     (x : continuousCohomology (n + 1) (limit X)) :
     (cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h x).val i =
-      coeffMap (limit.π X (op i)) (n + 1) x := by
+      (continuousCohomologyFunctor _ _ (n + 1)).map (limit.π X (op i)) x := by
   rw [coe_cohomologyLimitEquivOfIsMittagLeffler, cohomologyToLim_apply]
 
+-- `dsimp% only` on the left-hand side: Mathlib's `continuousCohomologyFunctor` is an `abbrev`,
+-- which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- The inverse Mittag-Leffler comparison recovers the prescribed coefficient projections. -/
 @[simp]
 theorem coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm (n : ℕ)
     (h : (cohomologyTower X n).IsMittagLeffler) (i : ℕ)
     (x : (cohomologyTower X (n + 1)).lim) :
-    coeffMap (limit.π X (op i)) (n + 1)
-        ((cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h).symm x) = x.val i := by
-  rw [← cohomologyLimitEquivOfIsMittagLeffler_apply X hX hπ n h, LinearEquiv.apply_symm_apply]
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{u, v, v} R G (n + 1)).map (limit.π X (op i))))
+        ((cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h).symm x) = x.val i :=
+  (cohomologyLimitEquivOfIsMittagLeffler_apply X hX hπ n h i _).symm.trans
+    (congrArg (·.val i) (LinearEquiv.apply_symm_apply _ x))
 
 /-- The canonical isomorphism `Hⁿ⁺¹(G, lim Xᵢ) ≃ lim Hⁿ⁺¹(G, Xᵢ)` when all the preceding
 continuous cohomology groups are finite. -/
@@ -381,17 +392,21 @@ theorem cohomologyLimitEquivOfFinite_apply (n i : ℕ)
     [∀ i, Finite (continuousCohomology n (X.obj i))]
     (x : continuousCohomology (n + 1) (limit X)) :
     (cohomologyLimitEquivOfFinite X hX hπ n x).val i =
-      coeffMap (limit.π X (op i)) (n + 1) x := by
+      (continuousCohomologyFunctor _ _ (n + 1)).map (limit.π X (op i)) x := by
   unfold cohomologyLimitEquivOfFinite
   apply cohomologyLimitEquivOfIsMittagLeffler_apply
 
+-- `dsimp% only` on the left-hand side, as for
+-- `coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm`.
 /-- The inverse finite-cohomology comparison recovers a class with the prescribed
 coefficient projections. -/
 @[simp]
 theorem coeffMap_cohomologyLimitEquivOfFinite_symm (n i : ℕ)
     [∀ i, Finite (continuousCohomology n (X.obj i))]
     (x : (cohomologyTower X (n + 1)).lim) :
-    coeffMap (limit.π X (op i)) (n + 1) ((cohomologyLimitEquivOfFinite X hX hπ n).symm x) =
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{u, v, v} R G (n + 1)).map (limit.π X (op i))))
+        ((cohomologyLimitEquivOfFinite X hX hπ n).symm x) =
       x.val i := by
   unfold cohomologyLimitEquivOfFinite
   apply coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm
@@ -402,7 +417,7 @@ omit [∀ i, DiscreteTopology (X.obj i).V] in
 /-- The projection to the inverse limit of continuous cohomology is natural in maps of
 coefficient towers, without any discreteness or surjectivity assumption. -/
 theorem cohomologyToLim_naturality (f : X ⟶ Y) (n : ℕ) :
-    cohomologyToLim Y n ∘ₗ (coeffMap (limMap f) n).hom.toLinearMap =
+    cohomologyToLim Y n ∘ₗ ((continuousCohomologyFunctor _ _ n).map (limMap f)).hom.toLinearMap =
       ModuleTower.limMap (Functor.whiskerRight f
         (continuousCohomologyFunctor R G n ⋙ forget₂ (TopModuleCat R) (ModuleCat R))) ∘ₗ
           cohomologyToLim X n := by
@@ -410,10 +425,10 @@ theorem cohomologyToLim_naturality (f : X ⟶ Y) (n : ℕ) :
   intro i
   ext x
   simp only [LinearMap.comp_apply, ModuleTower.limπ_apply, cohomologyToLim_apply,
-    ModuleTower.coe_limMap_apply, ModuleTower.productMap_apply, Functor.whiskerRight_app,
-    Functor.comp_map, continuousCohomologyFunctor_map]
-  have h := congrArg (fun g ↦ coeffMap g n) (limMap_π f (op i))
-  simp only [coeffMap_comp] at h
+    ModuleTower.coe_limMap_apply, ModuleTower.productMap_apply, Functor.whiskerRight_app]
+  have h := congrArg (fun g ↦ (continuousCohomologyFunctor _ _ n).map g) (limMap_π f (op i))
+  simp only [CategoryTheory.Functor.map_comp] at h
+  rw [cohomologyToLim_apply]
   exact congrArg (fun g ↦ g.hom x) h
 
 end TauCeti.ContinuousCohomology
