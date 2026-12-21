@@ -10,9 +10,11 @@ public import Mathlib.Data.Finset.Interval
 public import TauCeti.Algebra.Module.ZLattice.RelativeBasis
 public import TauCeti.RepresentationTheory.Automorphic.CorootDenominator
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Algebra.BigOperators.Finset.SDiff
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Regular
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.Matrix.Determinant.AddSmulOne
+import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
 # Inversion of Arthur's denominators
@@ -40,6 +42,23 @@ public noncomputable section
 
 open Finset MeasureTheory Submodule TauCeti ZLattice
 open LinearMap (BilinForm)
+open scoped RealInnerProductSpace
+
+namespace LinearIsometry
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] (e : E →ₗᵢ[ℝ] H)
+
+/-- Arthur's imaginary parameter at `x`, pulled back along the embedding of the
+coroot space into the ambient parameter space. -/
+def arthurImagFunctional (x : H) : E →ₗ[ℝ] ℂ :=
+  Complex.I • Complex.ofRealCLM.toLinearMap.comp ((innerₗ H x).comp e.toLinearMap)
+
+@[simp] theorem arthurImagFunctional_apply (x : H) (y : E) :
+    e.arthurImagFunctional x y = Complex.I * ↑⟪e y, x⟫ := by
+  simp [arthurImagFunctional, real_inner_comm x]
+
+end LinearIsometry
 
 namespace Module.Basis
 
@@ -99,14 +118,12 @@ theorem arthurInvTheta_mul_prod_div_covolume (h' : M ⊆ J)
     have hmem : b i ∈ span ℝ (b '' (I : Set ι)) := subset_span (Set.mem_image_of_mem b hi)
     exact hx i (mem_sdiff.mpr ⟨hIJ hi, hiM⟩)
       (by rw [starProjection_orthogonal_apply_eq_zero hmem, map_zero])
-  have hs : M \ I ⊆ J \ I := sdiff_subset_sdiff h' Subset.rfl
-  have hd : (J \ I) \ (M \ I) = J \ M := sdiff_sdiff_sdiff_cancel_right h
   have hv : algebraMap ℝ K (covolume (span ℤ (Set.range (b.relativeBasis h')))) ≠ 0 :=
     (map_ne_zero _).mpr (covolume_ne_zero _ _)
   rw [arthurInvTheta_eq_div_prod _ _ (h.trans h'), arthurInvTheta_eq_div_prod _ _ h,
-    ← covolume_relativeBasis_mul b h h', map_mul, ← prod_sdiff hs, hd]
-  field_simp
-  rw [mul_comm _ (∏ i ∈ J \ M, _), mul_div_mul_left _ _ (prod_ne_zero_iff.mpr hx)]
+    ← covolume_relativeBasis_mul b h h', map_mul, ← prod_sdiff_mul_prod_sdiff h' h]
+  rw [mul_comm (∏ i ∈ J \ M, _), mul_div_mul_comm, mul_assoc,
+    div_mul_div_cancel₀ (prod_ne_zero_iff.mpr hx), div_self hv, mul_one]
 
 /-- Duality inverts the lattice covolume in the reciprocal denominator. -/
 theorem signedArthurInvHatTheta_eq_div_prod (h : I ⊆ J) :
@@ -136,6 +153,25 @@ theorem arthurInvTheta_ne_zero_iff (h : I ⊆ J) :
       ∀ i ∈ J \ I, ξ ((span ℝ (b '' (I : Set ι)))ᗮ.starProjection (b i)) ≠ 0 := by
   rw [arthurInvTheta_eq_div_prod _ _ h, div_ne_zero_iff, map_ne_zero, prod_ne_zero_iff,
     and_iff_right (covolume_ne_zero _ _)]
+
+/-- The imaginary parameters regular on every relative coroot form a dense set.
+The isometry embeds the coroot space in the full parameter space, allowing extra
+central directions. -/
+theorem dense_setOf_forall_arthurInvTheta_ne_zero [Fintype ι] {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (e : E →ₗᵢ[ℝ] H) :
+    Dense {x | ∀ I, b.arthurInvTheta (e.arthurImagFunctional x) I univ ≠ 0} := by
+  let ι' := Σ I : Finset ι, ↥(univ \ I)
+  let v := fun j : ι' ↦ e (b.relativeBasis (subset_univ j.1) j.2)
+  have hn (j : ι') : _root_.innerSL ℝ (v j) ≠ 0 := by
+    have hv : v j ≠ 0 := (map_ne_zero_iff e e.injective).mpr
+      (by exact_mod_cast ((b.relativeBasis (subset_univ j.1)).ne_zero j.2))
+    exact (map_ne_zero_iff (_root_.innerSL ℝ) (fun _ _ ↦ innerSL_inj.mp)).mpr hv
+  refine (ContinuousLinearMap.dense_setOf_forall_apply_ne_zero hn).mono fun x hx I ↦ ?_
+  rw [arthurInvTheta_ne_zero_iff _ _ (subset_univ I)]
+  intro i hi
+  have h := hx ⟨I, i, hi⟩
+  simp only [v, innerSL_apply_apply, coe_relativeBasis_apply] at h
+  simpa using h
 
 /-- The singular walls of the signed dual reciprocal are the relative dual walls. -/
 theorem signedArthurInvHatTheta_ne_zero_iff (h : I ⊆ J) :
@@ -303,16 +339,13 @@ theorem eq_sum_signedArthurInvHatTheta_smul {V : Type*} [AddCommMonoid V] [Modul
       rw [smul_eq_mul, b.arthurInvTheta_mul_signedArthurInvHatTheta_apply ξ
         (hn M L Subset.rfl hML hLJ) hy, ite_eq_right (Ne.symm hne), zero_smul]
     · simp [F, hMJ]
-  rw [he M (mem_Icc.mpr ⟨hIM, hMJ⟩), IncidenceAlgebra.smul_apply, Icc_eq_cons_Ioc hMJ,
-    sum_cons, sum_cons, arthurInvTheta_self, one_smul, one_smul] at hu
-  have ht : ∑ L ∈ Ioc M J, b.arthurInvTheta ξ M L • r L J =
-      ∑ L ∈ Ioc M J, b.arthurInvTheta ξ M L • g L := by
-    refine sum_congr rfl fun L hL ↦ ?_
-    obtain ⟨hML, hLJ⟩ := mem_Ioc.mp hL
-    rw [ih (card_le_card hLJ) hML hLJ (hIM.trans hML.le)]
-  rw [ht] at hu
   let := Module.addCommMonoidToAddCommGroup K (M := V)
-  exact (add_right_cancel hu).symm
+  rw [he M (mem_Icc.mpr ⟨hIM, hMJ⟩), IncidenceAlgebra.smul_apply,
+    sum_eq_sum_iff_single (mem_Icc.mpr ⟨le_rfl, hMJ⟩) ?_] at hu
+  · simpa only [arthurInvTheta_self, one_smul] using hu.symm
+  intro L hL hne
+  obtain ⟨hML, hLJ⟩ := mem_Icc.mp hL
+  rw [ih (card_le_card hLJ) (lt_of_le_of_ne hML (Ne.symm hne)) hLJ (hIM.trans hML)]
 
 /-- **Arthur's inversion identity** for a parameter regular on all relative coroots. -/
 theorem arthurInvTheta_mul_signedArthurInvHatTheta

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.ChamberExpansion
 public import TauCeti.RepresentationTheory.Automorphic.DenominatorInversion
-import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
 # Arthur's alternating formula for the smooth face coefficients
@@ -25,7 +24,7 @@ the system on the interval above `I` introduces the signed dual denominators.
 * `Module.Basis.arthurFaceCoefficient_eq_arthurAlternatingSum` gives (17.7) for each
   face on its own regular locus. The coefficients take values in a complex normed space.
 * `Module.Basis.eq_arthurFaceCoefficient_of_isChamberExpansion` compares these extensions
-  with any cleared expansion having the same ratios of normalizations.
+  with any cleared expansion having the same normalization ratio at the chosen face.
 * `Module.Basis.tendsto_arthurAlternatingSum` gives the limit through regular parameters
   at every point, including the value at zero used in the splitting formula.
 
@@ -44,21 +43,6 @@ namespace LinearIsometry
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-section
-
-variable [NormedSpace ℝ E] (e : E →ₗᵢ[ℝ] H)
-
-/-- Arthur's imaginary parameter at `x`, pulled back along the embedding of the
-coroot space into the ambient parameter space. -/
-def arthurImagFunctional (x : H) : E →ₗ[ℝ] ℂ :=
-  Complex.I • Complex.ofRealCLM.toLinearMap.comp ((innerₗ H x).comp e.toLinearMap)
-
-@[simp] theorem arthurImagFunctional_apply (x : H) (y : E) :
-    e.arthurImagFunctional x y = Complex.I * ↑⟪e y, x⟫ := by
-  simp [arthurImagFunctional, real_inner_comm x]
-
-end
-
 /-- Evaluating a projected coroot amounts to projecting the parameter to the face
 with free coordinates `Iᶜ`. The isometry need not be onto. -/
 theorem arthurImagFunctional_apply_projected_coroot [InnerProductSpace ℝ E]
@@ -71,9 +55,7 @@ theorem arthurImagFunctional_apply_projected_coroot [InnerProductSpace ℝ E]
     rw [starProjection_orthogonal_val, starProjection_orthogonal_val, map_sub,
       e.map_starProjection]
     simp only [map_span, Set.image_image, LinearIsometry.coe_toLinearMap, Function.comp_def]
-  rw [arthurImagFunctional_apply, he, inner_starProjection_left_eq_right]
-  simp only [faceProjection_def, Set.range_comp (e ∘ v), Subtype.range_val_subtype,
-    compl_compl, Finset.setOfPred_mem]
+  rw [arthurImagFunctional_apply, he, inner_starProjection_left_eq_right, faceProjection_compl_eq]
 
 end LinearIsometry
 
@@ -83,66 +65,40 @@ variable {ι E H : Type*} [DecidableEq ι] [Fintype ι] [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] (b : Basis ι ℝ E) (e : E →ₗᵢ[ℝ] H)
 
-/-- The imaginary parameters regular on every relative coroot form a dense set.
-The isometry embeds the coroot space in the full parameter space, allowing extra
-central directions. -/
-theorem dense_setOf_forall_arthurInvTheta_ne_zero :
-    Dense {x | ∀ I, b.arthurInvTheta (e.arthurImagFunctional x) I univ ≠ 0} := by
-  let ι' := Σ I : Finset ι, ↥(univ \ I)
-  let v := fun j : ι' ↦ e (b.relativeBasis (subset_univ j.1) j.2)
-  have hn (j : ι') : _root_.innerSL ℝ (v j) ≠ 0 := by
-    have hv : v j ≠ 0 := (map_ne_zero_iff e e.injective).mpr
-      (by exact_mod_cast ((b.relativeBasis (subset_univ j.1)).ne_zero j.2))
-    exact fun h ↦ (real_inner_self_pos.mpr hv).ne' (congr($h (v j)))
-  refine (ContinuousLinearMap.dense_setOf_forall_apply_ne_zero hn).mono fun x hx I ↦ ?_
-  rw [arthurInvTheta_ne_zero_iff _ _ (subset_univ I)]
-  intro i hi
-  have h := hx ⟨I, i, hi⟩
-  simp only [v, innerSL_apply_apply, coe_relativeBasis_apply] at h
-  simpa using h
-
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {d : H → F}
 
 -- Restrict the cleared expansion to I, then cancel just the factors for the
--- remaining free coordinates. Only the ratios on subfaces enter this row.
+-- remaining free coordinates. The column g absorbs any change of normalization.
 private theorem arthurInvTheta_smul_eq_sum_of_isChamberExpansion
     {a : Finset ι → ℂˣ} {q : Finset ι → H → F}
-    (x : H) (I : Finset ι)
-    (ha : ∀ J, I ⊆ J → (a ∅ : ℂ) / a Jᶜ = Complex.I ^ #Jᶜ /
-      (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ J)))) : ℂ))
+    (x : H) (I : Finset ι) {g : Finset ι → F}
+    (ha : ∀ J, I ⊆ J → ((a ∅ : ℂ) / a Jᶜ) • q Jᶜ x = (Complex.I ^ #Jᶜ /
+      (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ J)))) : ℂ)) • g J)
     (h : IsChamberExpansion (fun i ↦ _root_.innerSL ℝ (e (b i))) a
       (faceProjection ℝ (e ∘ b)) d q)
     (hx : b.arthurInvTheta (e.arthurImagFunctional x) I univ ≠ 0) :
     b.arthurInvTheta (e.arthurImagFunctional x) I univ • d (faceProjection ℝ (e ∘ b) Iᶜ x) =
-      ∑ J ∈ Icc I univ, b.arthurInvTheta (e.arthurImagFunctional x) I J • q Jᶜ x := by
-  have hp (J : Finset ι) (hIJ : I ⊆ J) :
-      faceProjection ℝ (e ∘ b) Jᶜ ∘L faceProjection ℝ (e ∘ b) Iᶜ =
-        faceProjection ℝ (e ∘ b) Jᶜ := by
-    simp only [faceProjection_def, Set.range_comp (e ∘ b), Subtype.range_val_subtype,
-      compl_compl, Finset.setOfPred_mem]
-    exact starProjection_comp_starProjection_of_le
-      (orthogonal_le (span_mono (Set.image_mono (Finset.coe_subset.mpr hIJ))))
+      ∑ J ∈ Icc I univ, b.arthurInvTheta (e.arthurImagFunctional x) I J • g J := by
   have hq (J : Finset ι) (hIJ : I ⊆ J) : q Jᶜ (faceProjection ℝ (e ∘ b) Iᶜ x) = q Jᶜ x := by
     rw [← h.proj Jᶜ (faceProjection ℝ (e ∘ b) Iᶜ x), ← ContinuousLinearMap.comp_apply,
-      hp J hIJ, h.proj]
+      faceProjection_comp_of_subset _ (compl_subset_compl.mpr hIJ), h.proj]
   have hz : ∀ i ∉ Iᶜ, _root_.innerSL ℝ (e (b i)) (faceProjection ℝ (e ∘ b) Iᶜ x) = 0 := by
+    simp only [innerSL_apply_apply]
     apply (faceProjection_eq_self_iff (𝕜 := ℝ) (e ∘ b) Iᶜ _).mp
-    rw [← ContinuousLinearMap.comp_apply, hp I Subset.rfl]
+    rw [← ContinuousLinearMap.comp_apply, faceProjection_comp_of_subset _ Subset.rfl]
   rw [h.eq_sum_powerset hz, smul_sum]
   symm
-  refine sum_bij' (fun J _ ↦ Jᶜ) (fun t _ ↦ tᶜ) ?_ ?_ ?_ ?_ ?_
-  · exact fun J hJ ↦ mem_powerset.mpr (compl_subset_compl.mpr (mem_Icc.mp hJ).1)
-  · intro t ht
-    exact mem_Icc.mpr ⟨by simpa using compl_subset_compl.mpr (mem_powerset.mp ht), subset_univ _⟩
-  · exact fun J _ ↦ compl_compl J
-  · exact fun t _ ↦ compl_compl t
+  refine sum_bijective compl compl_bijective ?_ ?_
+  · intro J
+    simp only [mem_Icc, mem_powerset, compl_subset_compl, subset_univ, and_true]
   intro J hJ
   obtain ⟨hIJ, hJU⟩ := mem_Icc.mp hJ
-  rw [hq J hIJ, smul_smul]
+  rw [hq J hIJ, theta_def, mul_smul, smul_comm ((a ∅ : ℂ) / a Jᶜ), ha J hIJ]
+  simp only [smul_smul]
   congr 1
   have hn := (b.arthurInvTheta_ne_zero_iff (e.arthurImagFunctional x) (subset_univ I)).mp hx
   rw [← b.arthurInvTheta_mul_prod_div_covolume (e.arthurImagFunctional x) (I := I) hJU
-    (fun i hi ↦ hn i (sdiff_subset_sdiff Subset.rfl hIJ hi)), theta_def, ha J hIJ]
+    (fun i hi ↦ hn i (sdiff_subset_sdiff Subset.rfl hIJ hi)), mul_comm _ (Complex.I ^ #Jᶜ / _)]
   simp only [innerSL_apply_apply, e.arthurImagFunctional_apply_projected_coroot b I x,
     prod_mul_distrib, prod_const, ← compl_eq_univ_sdiff, div_mul_eq_mul_div, Complex.coe_algebraMap]
 
@@ -169,10 +125,12 @@ private theorem exists_arthurFaceCoefficient :
   have hv : LinearIndependent ℝ (e ∘ b) :=
     b.linearIndependent.map' e.toLinearMap (LinearMap.ker_eq_bot.mpr e.injective)
   obtain ⟨q, hq, h, _⟩ := hd.exists_contDiff_isChamberExpansion a
-    hv.innerSL_comp_faceProjection_eq_zero_iff fun t x hx ↦
-      (faceProjection_eq_self_iff _ t x).mpr hx
-  exact ⟨fun I ↦ q Iᶜ, fun I ↦ hq _, fun I ↦ h.proj Iᶜ, fun I x hx ↦
-    b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x I (fun J _ ↦ ha J) h hx⟩
+    hv.innerSL_comp_faceProjection_eq_zero_iff fun t x hx ↦ by
+      rw [faceProjection_eq_self_iff]
+      simpa only [innerSL_apply_apply] using hx
+  refine ⟨fun I ↦ q Iᶜ, fun I ↦ hq _, fun I ↦ h.proj Iᶜ, fun I x hx ↦
+    b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x I ?_ h hx⟩
+  exact fun J _ ↦ congrArg (· • q Jᶜ x) (ha J)
 
 /-- The smooth face coefficient `d'_Q` for the chamber with simple coroots `e ∘ b`.
 Here `I` indexes the coroots in the Levi of `Q`. The argument belongs to the ambient
@@ -253,23 +211,32 @@ theorem eq_arthurFaceCoefficient (I : Finset ι) {g : H → F} (hg : Continuous 
     (b.arthurFaceCoefficient_eq_arthurAlternatingSum e hd I x fun J _ ↦ hx J).symm
 
 /-- Identify an existing cleared chamber coefficient with the smooth extension of
-(17.7). The normalizations need only have the prescribed ratios on the subfaces of
-this face. In particular a simultaneous change of scale has no effect. -/
+(17.7). Only the ratio of normalizations at this face matters. The other face
+coefficients may be normalized independently. -/
 theorem eq_arthurFaceCoefficient_of_isChamberExpansion {a : Finset ι → ℂˣ}
     {q : Finset ι → H → F} (I : Finset ι)
-    (ha : ∀ J, I ⊆ J → (a ∅ : ℂ) / a Jᶜ = Complex.I ^ #Jᶜ /
-      (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ J)))) : ℂ))
+    (ha : (a ∅ : ℂ) / a Iᶜ = Complex.I ^ #Iᶜ /
+      (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ I)))) : ℂ))
     (h : IsChamberExpansion (fun i ↦ _root_.innerSL ℝ (e (b i))) a
       (faceProjection ℝ (e ∘ b)) d q) :
     q Iᶜ = b.arthurFaceCoefficient e hd I := by
   apply b.eq_arthurFaceCoefficient e hd I (h.continuous _)
   intro x hx
-  rw [arthurAlternatingSum_def]
+  let c := fun J : Finset ι ↦ Complex.I ^ #Jᶜ /
+    (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ J)))) : ℂ)
+  have hc (J) : c J ≠ 0 := div_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
+    (Complex.ofReal_ne_zero.mpr (covolume_ne_zero _ _))
+  let g := fun J : Finset ι ↦ ((a ∅ : ℂ) / a Jᶜ / c J) • q Jᶜ x
+  have hg : g I = q Iᶜ x := by
+    dsimp only [g]
+    rw [ha, div_self (hc I), one_smul]
+  rw [← hg, arthurAlternatingSum_def]
   refine b.eq_sum_signedArthurInvHatTheta_smul (e.arthurImagFunctional x)
-    (g := fun J ↦ q Jᶜ x)
-    (subset_univ I) (fun J _ ↦ hx J) fun J hJ ↦
-      b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x J
-        (fun L hL ↦ ha L ((mem_Icc.mp hJ).1.trans hL)) h (hx J)
+    (g := g) (subset_univ I) (fun J _ ↦ hx J) fun J _ ↦
+      b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x J ?_ h (hx J)
+  intro L _
+  dsimp only [g]
+  rw [smul_smul, mul_div_cancel₀ _ (hc L)]
 
 open Filter Topology in
 /-- Limit of the alternating sum at an arbitrary parameter, in particular at zero,

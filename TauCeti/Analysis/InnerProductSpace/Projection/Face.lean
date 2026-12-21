@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.Data.Finset.Equiv
 public import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
@@ -39,6 +40,19 @@ variable {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E]
 theorem faceProjection_def (v : ι → E) (t : Finset ι) :
     faceProjection 𝕜 v t =
       (span 𝕜 (Set.range (v ∘ (Subtype.val : ↥(tᶜ) → ι))))ᗮ.starProjection := (rfl)
+
+/-- Specifying the omitted coordinates projects off the span of their vectors. -/
+theorem faceProjection_compl_eq (v : ι → E) (t : Finset ι) :
+    faceProjection 𝕜 v tᶜ = (span 𝕜 (v '' (t : Set ι)))ᗮ.starProjection := by
+  simp only [faceProjection_def, Set.range_comp v, Subtype.range_val_subtype,
+    compl_compl, Finset.setOfPred_mem]
+
+/-- Projecting first to a larger face does not change the projection to a smaller one. -/
+theorem faceProjection_comp_of_subset (v : ι → E) {s t : Finset ι} (h : s ⊆ t) :
+    faceProjection 𝕜 v s ∘L faceProjection 𝕜 v t = faceProjection 𝕜 v s := by
+  rw [← compl_compl s, ← compl_compl t, faceProjection_compl_eq, faceProjection_compl_eq]
+  exact starProjection_comp_starProjection_of_le
+    (orthogonal_le (span_mono (Set.image_mono (coe_subset.mpr (compl_subset_compl.mpr h)))))
 
 /-- Projection fixes exactly the vectors orthogonal to the omitted vectors. -/
 @[simp] theorem faceProjection_eq_self_iff (v : ι → E) (t : Finset ι) (x : E) :
