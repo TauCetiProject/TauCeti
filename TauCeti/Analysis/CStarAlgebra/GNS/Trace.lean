@@ -13,8 +13,8 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.VonNeumannAlgebra
 /-!
 # Normal vector traces on GNS von Neumann algebras
 
-A tracial state extends to a faithful normal tracial state on the weak closure of its GNS
-image. The commuting right action associated to the trace makes the GNS vector separating
+The GNS vector functional is normal on the weak closure of the GNS image. For a tracial
+positive functional, the commuting right action makes the GNS vector separating
 for the generated von Neumann algebra. Thus the vector state is faithful there even when the
 original trace is not faithful.
 
@@ -39,13 +39,6 @@ theorem PositiveLinearMap.isNormalFunctional_gnsVectorState (f : A →ₚ[ℂ] �
   exact VonNeumannAlgebra.isNormalFunctional_innerLinearMap _ _ _
 
 namespace PositiveContinuousLinearMap
-
-/-- The GNS vector state of a tracial state is tracial and normalized. -/
-theorem IsTracialState.gnsVectorState {τ : A →P[ℂ] ℂ} (hτ : τ.IsTracialState) :
-    τ.gnsVectorState.IsTracialState :=
-  isTracialState_iff_map_one.mpr
-    ⟨τ.gnsVectorState_one.trans (isTracialState_iff_map_one.mp hτ).1,
-      τ.gnsVectorState_mul_comm hτ.map_mul_comm⟩
 
 /-- A tracial positive functional induces a faithful vector trace on its GNS weak closure. -/
 theorem isFaithfulTrace_gnsVectorState (τ : A →P[ℂ] ℂ)
