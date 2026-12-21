@@ -29,6 +29,8 @@ using Mathlib's expansion `Cubic.prod_X_sub_C_eq`.
   `ab + ac + bc = a'b' + a'c' + b'c'`.
 * `Cubic.map_a`, `Cubic.map_b`, `Cubic.map_c`, `Cubic.map_d` and `Cubic.discr_map`: mapping the
   coefficients of a cubic along a ring homomorphism maps its coefficients and its discriminant.
+* `Cubic.instFinite`: a cubic is its four coefficients (`Cubic.equivProd`), so there are finitely
+  many cubics over a finite ring.
 * `Cubic.map_map`: successive coefficient maps agree with mapping along the composite ring
   homomorphism.
 -/
@@ -71,6 +73,10 @@ def equivProd (R : Type*) : Cubic R ≃ R × R × R × R where
 
 @[simp] theorem equivProd_symm_apply (R : Type*) (x : R × R × R × R) :
     (equivProd R).symm x = ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ := (rfl)
+
+/-- Over a finite ring there are finitely many cubics. -/
+instance instFinite (R : Type*) [Finite R] : Finite (Cubic R) :=
+  .of_equiv _ (equivProd R).symm
 
 section Map
 
