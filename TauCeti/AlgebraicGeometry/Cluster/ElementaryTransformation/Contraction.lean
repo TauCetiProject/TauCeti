@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cluster.ElementaryTransformation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Geometry.Toric.Algebraic.BaseChange.OppositeRays
 
 /-!
@@ -23,7 +24,9 @@ toric scheme of `oppositeRays hi hv = {0, ℝ≥0 v, ℝ≥0 (-v)}`, with bounda
 Given a splitting `e : N →+ ℤ` with `e v = 1`, this file glues the three explicit chart ring
 homomorphisms (`contractionChartHAlgHom`, `contractionChartXAlgHom`,
 `contractionChartNegAlgHom`) on the affine open cover `elemTransCover` into the **contraction
-morphism** `TauCeti.ElementaryTransformation.contraction : Bl_Z P ⟶ P`. When `m ≠ 0`, the pullback
+morphism** `TauCeti.ElementaryTransformation.contraction : Bl_Z P ⟶ P`. This second structure map
+contracts the strict transform of `H` onto `Z′`, while `blowupToBase` contracts the exceptional
+divisor onto `Z`. When `m ≠ 0`, the pullback
 of `Z' = D_{-v} ∩ H` along `contraction` is an effective Cartier divisor
 (`isEffectiveCartier_comap_contraction`), so the universal property of the blowup yields the
 unique lift for this splitting `e`,
@@ -122,7 +125,7 @@ noncomputable def contractionChartHAlgHom :
         chartU R hi hv m hmv c e he ^ (a.val v).toNat) := by
   simp [contractionChartHAlgHom, lift_single, AddMonoidAlgebra.of_apply]
 
-@[simp] theorem contractionChartHAlgHom_rayMonomial :
+@[simp↓] theorem contractionChartHAlgHom_rayMonomial :
     contractionChartHAlgHom R hi hv m hmv c e he (rayMonomial R hi e he) =
       chartU R hi hv m hmv c e he := by
   rw [rayMonomial, contractionChartHAlgHom_single, one_smul, rayProjection_rayCharacter]
@@ -410,16 +413,9 @@ private theorem contraction_compat_12 :
   exact congrArg (fun x ↦ q.specHomRingHom (single x (1 : R)) * _)
     (Subtype.ext (rayProjection_rayCone_neg_val_add_nsmul_neg hi he a))
 
-private lemma pullback_compat_symm
-    {X Y Z W : Scheme.{u}} {f : X ⟶ Z} {g : Y ⟶ Z} {p : X ⟶ W} {q : Y ⟶ W}
-    (h : pullback.fst f g ≫ p = pullback.snd f g ≫ q) :
-    pullback.fst g f ≫ q = pullback.snd g f ≫ p := by
-  have := congrArg ((pullbackSymmetry g f).hom ≫ ·) h
-  simpa [Category.assoc] using this.symm
-
-/-- The **contraction morphism** `Bl_Z P ⟶ P`, glued on `elemTransCover` from the three chart
-homomorphisms `contractionChartHAlgHom`, `contractionChartXAlgHom`, and
-`contractionChartNegAlgHom`. The formulas depend on the splitting `e`. -/
+/-- The second structure map of the elementary transformation contracts the strict transform
+of `H` onto `Z' = D_{-v} ∩ H`. The first structure map `blowupToBase` contracts the exceptional
+divisor onto `Z`. The chart formulas for the second map depend on the splitting `e`. -/
 noncomputable def contraction :
     (centerIdealPos R hi hv m hmv c).blowup ⟶ (oppositeRays hi hv).finiteFanScheme R :=
   (elemTransCover R hi hv m hmv c e he).glueMorphisms
@@ -430,14 +426,14 @@ noncomputable def contraction :
       | (0 : Fin 3), (1 : Fin 3) => exact contraction_compat_01 R hi hv m hmv c e he
       | (0 : Fin 3), (2 : Fin 3) => exact contraction_compat_02 R hi hv m hmv c e he
       | (1 : Fin 3), (0 : Fin 3) =>
-          exact pullback_compat_symm (contraction_compat_01 R hi hv m hmv c e he)
+          exact pullback.fst_comp_eq_snd_comp_symm (contraction_compat_01 R hi hv m hmv c e he)
       | (1 : Fin 3), (1 : Fin 3) =>
           exact congrArg (· ≫ _) (fst_eq_snd_of_mono_eq (chartX R hi hv m hmv c e he))
       | (1 : Fin 3), (2 : Fin 3) => exact contraction_compat_12 R hi hv m hmv c e he
       | (2 : Fin 3), (0 : Fin 3) =>
-          exact pullback_compat_symm (contraction_compat_02 R hi hv m hmv c e he)
+          exact pullback.fst_comp_eq_snd_comp_symm (contraction_compat_02 R hi hv m hmv c e he)
       | (2 : Fin 3), (1 : Fin 3) =>
-          exact pullback_compat_symm (contraction_compat_12 R hi hv m hmv c e he)
+          exact pullback.fst_comp_eq_snd_comp_symm (contraction_compat_12 R hi hv m hmv c e he)
       | (2 : Fin 3), (2 : Fin 3) =>
           exact congrArg (· ≫ _) (fst_eq_snd_of_mono_eq (chartNeg R hi hv m hmv c))
 
@@ -462,7 +458,7 @@ noncomputable def contraction :
 /-! ### Effective Cartier pullback of `Z'` and lift to `Bl_{Z'} P` -/
 
 /-- On the h-chart `chartH` the opposite center pulls back to the unit ideal. -/
-theorem comap_centerIdealNeg_chartH_contraction :
+@[simp↓] theorem comap_centerIdealNeg_chartH_contraction :
     (centerIdealNeg R hi hv m hmv c).comap
       (chartH R hi hv m hmv c e he ≫ contraction R hi hv m hmv c e he) = ⊤ := by
   rw [chartH_contraction, Scheme.IdealSheafData.comap_comp, comap_centerIdealNeg_pos,

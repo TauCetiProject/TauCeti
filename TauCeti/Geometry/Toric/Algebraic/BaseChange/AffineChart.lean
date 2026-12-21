@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -486,6 +487,16 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
     (f ≫ faceAffineChartMap R hi h).specHomRingHom =
       f.specHomRingHom.comp (faceAffineChartRingMap R hi h).toRingHom := by
   rw [faceAffineChartMap_def, Scheme.Hom.comp_SpecMap_specHomRingHom]
+
+/-- A lift of the coordinate map to a face gives a factorization through its affine chart. -/
+theorem eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
+    (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi σ)
+    (β : affineChartRing R hi τ →+* Γ(P, ⊤))
+    (hβ : ∀ x, β (faceAffineChartRingMap R hi h x) = f.specHomRingHom x) :
+    f = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫ faceAffineChartMap R hi h := by
+  rw [faceAffineChartMap_def, ← Spec.map_comp]
+  rw [Scheme.Hom.specHomRingHom_def] at hβ
+  exact (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.hom_ext (RingHom.ext hβ))).symm
 
 end Scheme
 

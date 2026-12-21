@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.Fan.OppositeRays
 
@@ -42,17 +40,6 @@ theorem isPullback_affineChartι_pos_neg :
     ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩
     ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩
     (bot_isFaceOf_rayCone i v) (bot_isFaceOf_rayCone i (-v)) (rayCone_inf_rayCone_neg i v).symm
-
-/-- A lift of the coordinate ring map to the torus gives a factorization through its chart. -/
-theorem eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap {P : Scheme.{u}}
-    (f : P ⟶ affineChart R hi (rayCone i v)) (β : affineChartRing R hi ⊥ →+* Γ(P, ⊤))
-    (hβ : ∀ x, β (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x) =
-      f.specHomRingHom x) :
-    f = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
-      faceAffineChartMap R hi (bot_isFaceOf_rayCone i v) := by
-  rw [faceAffineChartMap_def, ← Spec.map_comp]
-  rw [Scheme.Hom.specHomRingHom_def] at hβ
-  exact (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.hom_ext (RingHom.ext hβ))).symm
 
 /-- Agreement on scalars and common characters, together with reciprocal ray coordinates,
 gives equal maps to the toric scheme. -/
@@ -95,8 +82,10 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
       have h0 := hβ₀ (rayMonomial R hi e he); have h1 := hβ₁ (rayMonomial R hi (v := -v) (-e) he')
       rw [algebraMap_rayToBotAlgebra] at h0 h1
       rw [faceAffineChartRingMap_rayMonomial] at h0 h1; exact (congrArg₂ (· * ·) h0 h1).trans hinv)
-  have hf₀ := eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi f₀ β₀ hβ₀
-  have hf₁ := eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi f₁ β₁ hβ₁
+  have hf₀ := eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi
+    (bot_isFaceOf_rayCone i v) f₀ β₀ hβ₀
+  have hf₁ := eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi
+    (bot_isFaceOf_rayCone i (-v)) f₁ β₁ hβ₁
   rw [hf₀, hf₁, hβ, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
     (isPullback_affineChartι_pos_neg R hi hv).w]
 
