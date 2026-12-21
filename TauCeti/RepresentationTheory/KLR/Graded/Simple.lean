@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.RepresentationTheory.KLR.Content.Grading
-public import TauCeti.RepresentationTheory.KLR.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Graded.Finite
 public import TauCeti.RepresentationTheory.KLR.Scalars
 import TauCeti.RepresentationTheory.KLR.Spanning
 import TauCeti.RingTheory.GradedAlgebra.AlgHom
