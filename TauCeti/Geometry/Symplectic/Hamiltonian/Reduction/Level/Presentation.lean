@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ReducedForm
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Flow
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Symmetry
 
 /-!

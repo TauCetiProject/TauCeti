@@ -11,7 +11,7 @@ import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.Connection
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelPresentation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Presentation
 
 /-!
 # The Duistermaat–Heckman density is polynomial on star-shaped sets of free values
