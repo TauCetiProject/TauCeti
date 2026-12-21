@@ -84,12 +84,9 @@ theorem mextDeriv_antiInvariantPart_at (hτ : ContMDiffAt I I 2 τ x)
     mextDeriv (antiInvariantPart τ φ) x = antiInvariantPart τ (mextDeriv φ) x := by
   have hpull := (hφτ.mpullback_form hτ (by norm_num)).mdifferentiableAt one_ne_zero
   rw [antiInvariantPart_def, antiInvariantPart_def, mextDeriv_smul, Pi.smul_apply, Pi.smul_apply,
-    ← mextDerivWithin_univ,
-    mextDerivWithin_sub (uniqueMDiffWithinAt_univ I)
-      (by simpa using φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ)
-      (by simpa using
-        (mpullback I I τ φ).differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hpull),
-    mextDerivWithin_univ, mextDerivWithin_univ, Pi.sub_apply, mpullback_mextDeriv_at hτ hφτ]
+    mextDeriv_sub (φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ)
+      ((mpullback I I τ φ).differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hpull),
+    Pi.sub_apply, mpullback_mextDeriv_at hτ hφτ]
 
 /-- **The exterior derivative commutes with the invariant part.** For a `C²` self-map `τ` and a
 `C¹` form `φ`, `d (invariantPart τ φ) = invariantPart τ (dφ)`. No involutivity of `τ` is
