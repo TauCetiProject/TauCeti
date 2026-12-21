@@ -98,7 +98,7 @@ private theorem coe_shift (s : ℤ) :
   ring
 
 /-- The order isomorphism agrees with any unital additive map sending `ω` to `(s, -s)`,
-in particular Mathlib's `QuadraticAlgebra.algEquivProdOfDiscrSq`. -/
+in particular Mathlib's `QuadraticAlgebra.algEquivProdOfDiscrSq` taken at the root `2 * s`. -/
 theorem equivProductOfSq_commutes {F : Type*} (s : ℤ) (hs : s ≠ 0)
     [FunLike F (QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0) (ℚ × ℚ)]
     [AddMonoidHomClass F (QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0) (ℚ × ℚ)]
