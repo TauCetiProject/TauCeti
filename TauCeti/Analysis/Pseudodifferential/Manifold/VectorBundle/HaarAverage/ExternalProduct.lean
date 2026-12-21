@@ -37,8 +37,7 @@ defines.
 The operator is the Haar average of any quantization of `A_χ`
 (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`). The averaging uses three
 facts about the product action. Only the invariance of `A_χ` is derived in this file; the other two
-come from `TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.ProductAction`, where they are
-derived from the corresponding facts about the factors:
+are derived elsewhere from the corresponding facts about the factors:
 
 * `A_χ` is invariant under the product action, since `a`, `b` and the weights `q₁`, `q₂` of the
   cutoff are invariant
@@ -48,7 +47,8 @@ derived from the corresponding facts about the factors:
   (`TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL`);
 * the fibre maps read from the moved points `(ρ g)⁻¹ p` agree with the isometric action, which
   reads them from the points `g⁻¹ • p`, because `(ρ g)⁻¹ p = g⁻¹ • p`
-  (`TauCeti.IsometricBundleAction.prodMap_mapL_apply_eq_prod_externalTensor_apply`).
+  (`TauCeti.IsometricBundleAction.mapL_apply_eq_externalTensor_apply` on each summand, combined by
+  `TauCeti.IsometricBundleAction.prodMap_apply_eq_prod_apply`).
 
 The action of a factor enters through fibre maps `A g x : E((ρ g)⁻¹ x) → E x` and
 `B g x : E x → E((ρ g)⁻¹ x)`, read from the moved point `(ρ g)⁻¹ x` rather than from `g⁻¹ • x`,
@@ -416,10 +416,12 @@ private theorem
       (u := fun g x ↦ (ρ₁ g).symm x) (u' := fun h y ↦ (ρ₂ h).symm y) hB₀s hB₁s hD₀s hD₁s t t' w)
     (fun g u p ↦ by
       rw [hσ]
-      exact (Φ₀.prodMap_mapL_apply_eq_prod_externalTensor_inv_apply Φ₁ Ψ₀ Ψ₁ hρ₁G hρ₂G hB₀ hB₁
-        hD₀ hD₁ g p u).symm)
-    (fun g t p ↦ Φ₁.prodMap_mapL_apply_eq_prod_externalTensor_apply Φ₀ Ψ₀ Ψ₁ hρ₁G hρ₂G hA₁ hA₀
-      hC₀ hC₁ g p t)
+      exact ((Φ₀.externalTensor Ψ₀).prodMap_apply_eq_prod_apply (Φ₁.externalTensor Ψ₁)
+        (Φ₀.mapL_apply_eq_externalTensor_inv_apply Ψ₀ hρ₁G hρ₂G hB₀ hD₀ g p)
+        (Φ₁.mapL_apply_eq_externalTensor_inv_apply Ψ₁ hρ₁G hρ₂G hB₁ hD₁ g p) u).symm)
+    (fun g t p ↦ (Φ₁.externalTensor Ψ₀).prodMap_apply_eq_prod_apply (Φ₀.externalTensor Ψ₁)
+      (Φ₁.mapL_apply_eq_externalTensor_apply Ψ₀ hρ₁G hρ₂G hA₁ hC₀ g p)
+      (Φ₀.mapL_apply_eq_externalTensor_apply Ψ₁ hρ₁G hρ₂G hA₀ hC₁ g p) t)
     hσ hs
     (prodMap_mapL_sectionExternalProductCotangentSymbol_adjoint hρ₁G hρ₂G Φ₀ Φ₁ Ψ₀ Ψ₁ hA₀ hA₁ hC₀
       hC₁ hB₀ hB₁ hD₀ hD₁ χ hainv hbinv hq₁inv hq₂inv)

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
-public import TauCeti.Topology.VectorBundle.IsometricAction.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 
 /-!
@@ -36,10 +35,8 @@ the moved base point on `M × N` is `TauCeti.contMDiff_prodMk_uncurry_prodEuclid
 
 The same holds for the componentwise action on Whitney sums `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` of external tensor
 products (`TauCeti.IsometricBundleAction.prod`), between which the external product of two
-elliptic symbols acts: componentwise tensor products of fibre maps that move sections as the factor
-actions do move sections as this action does
-(`TauCeti.IsometricBundleAction.prodMap_mapL_apply_eq_prod_externalTensor_apply`), and they are
-smooth in trivializations when the factors are
+elliptic symbols acts: componentwise tensor products of fibre maps are smooth in trivializations
+when the factors are
 (`TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL`).
 
 ## Main results
@@ -49,12 +46,10 @@ smooth in trivializations when the factors are
 * `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod` and
   `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'`: the product of two
   actions smooth in trivializations is smooth in trivializations.
-* `TauCeti.IsometricBundleAction.prodMap_mapL_apply_eq_prod_externalTensor_apply` and
-  `TauCeti.IsometricBundleAction.prodMap_mapL_apply_eq_prod_externalTensor_inv_apply`: componentwise
-  tensor products of fibre maps move sections of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` as the product action does.
 * `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL` and
-  `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL'`: they are smooth in
-  the trivializations of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` when the factors are.
+  `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL'`: componentwise
+  tensor products of families of fibre maps smooth in trivializations are smooth in the
+  trivializations of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`.
 
 ## References
 
@@ -68,7 +63,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Manifold ContDiff TensorProduct TauCeti.IndependentProd
+open scoped Manifold ContDiff TensorProduct
 
 namespace TauCeti
 
@@ -283,26 +278,19 @@ end ExternalTensor
 section Sum
 
 variable {𝕜 : Type*} [RCLike 𝕜] {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
-  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀] [FiniteDimensional 𝕜 F₀]
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀]
   {V₀ : M → Type*} [TopologicalSpace (TotalSpace F₀ V₀)] [∀ x, NormedAddCommGroup (V₀ x)]
-  [∀ x, InnerProductSpace 𝕜 (V₀ x)] [∀ x, FiniteDimensional 𝕜 (V₀ x)] [FiberBundle F₀ V₀]
-  [VectorBundle 𝕜 F₀ V₀]
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [FiniteDimensional 𝕜 F₁]
+  [∀ x, InnerProductSpace 𝕜 (V₀ x)] [FiberBundle F₀ V₀] [VectorBundle 𝕜 F₀ V₀]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
   {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, NormedAddCommGroup (V₁ x)]
-  [∀ x, InnerProductSpace 𝕜 (V₁ x)] [∀ x, FiniteDimensional 𝕜 (V₁ x)] [FiberBundle F₁ V₁]
-  [VectorBundle 𝕜 F₁ V₁]
-  {F₀' : Type*} [NormedAddCommGroup F₀'] [NormedSpace 𝕜 F₀'] [FiniteDimensional 𝕜 F₀']
+  [∀ x, InnerProductSpace 𝕜 (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  {F₀' : Type*} [NormedAddCommGroup F₀'] [NormedSpace 𝕜 F₀']
   {W₀ : N → Type*} [TopologicalSpace (TotalSpace F₀' W₀)] [∀ y, NormedAddCommGroup (W₀ y)]
-  [∀ y, InnerProductSpace 𝕜 (W₀ y)] [∀ y, FiniteDimensional 𝕜 (W₀ y)] [FiberBundle F₀' W₀]
-  [VectorBundle 𝕜 F₀' W₀]
-  {F₁' : Type*} [NormedAddCommGroup F₁'] [NormedSpace 𝕜 F₁'] [FiniteDimensional 𝕜 F₁']
+  [∀ y, InnerProductSpace 𝕜 (W₀ y)] [FiberBundle F₀' W₀] [VectorBundle 𝕜 F₀' W₀]
+  {F₁' : Type*} [NormedAddCommGroup F₁'] [NormedSpace 𝕜 F₁']
   {W₁ : N → Type*} [TopologicalSpace (TotalSpace F₁' W₁)] [∀ y, NormedAddCommGroup (W₁ y)]
-  [∀ y, InnerProductSpace 𝕜 (W₁ y)] [∀ y, FiniteDimensional 𝕜 (W₁ y)] [FiberBundle F₁' W₁]
-  [VectorBundle 𝕜 F₁' W₁]
+  [∀ y, InnerProductSpace 𝕜 (W₁ y)] [FiberBundle F₁' W₁] [VectorBundle 𝕜 F₁' W₁]
 
-omit [FiniteDimensional 𝕜 F₀] [FiniteDimensional 𝕜 F₁] [FiniteDimensional 𝕜 F₀']
-  [FiniteDimensional 𝕜 F₁'] [∀ x, FiniteDimensional 𝕜 (V₀ x)] [∀ x, FiniteDimensional 𝕜 (V₁ x)]
-  [∀ y, FiniteDimensional 𝕜 (W₀ y)] [∀ y, FiniteDimensional 𝕜 (W₁ y)] in
 /-- On a fibre of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`, the componentwise maps `(f₀ ⊗ g₀) ⊕ (f₁ ⊗ g₁)` act through
 the tensor products of the underlying linear maps. -/
 theorem ExternalTensor.prodMap_mapL_apply {p q : M × N} (f₀ : V₀ p.1 →L[𝕜] V₀ q.1)
@@ -315,61 +303,6 @@ theorem ExternalTensor.prodMap_mapL_apply {p q : M × N} (f₀ : V₀ p.1 →L[�
         (TensorProduct.map (f₁ : V₁ p.1 →ₗ[𝕜] V₁ q.1) (g₁ : W₁ p.2 →ₗ[𝕜] W₁ q.2) :
           ExternalTensor 𝕜 V₁ W₁ p →ₗ[𝕜] ExternalTensor 𝕜 V₁ W₁ q) y :=
   Prod.ext (ExternalTensor.mapL_apply _ _ _) (ExternalTensor.mapL_apply _ _ _)
-
-namespace IsometricBundleAction
-
-variable {G H : Type*} [Group G] [Group H] [MulAction G M] [MulAction H N]
-  {u : G → M → M} {u' : H → N → N}
-
-/-- Componentwise tensor products `(A₀ ⊗ C₀) ⊕ (A₁ ⊗ C₁)` of fibre maps that move sections as the
-factor actions do move sections of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` as the product action of `G × H` does. -/
-theorem prodMap_mapL_apply_eq_prod_externalTensor_apply (Φ₀ : IsometricBundleAction 𝕜 F₀ V₀ G)
-    (Φ₁ : IsometricBundleAction 𝕜 F₁ V₁ G) (Ψ₀ : IsometricBundleAction 𝕜 F₀' W₀ H)
-    (Ψ₁ : IsometricBundleAction 𝕜 F₁' W₁ H) (hu : ∀ g x, u g x = g⁻¹ • x)
-    (hu' : ∀ h y, u' h y = h⁻¹ • y)
-    {A₀ : ∀ g x, V₀ (u g x) →L[𝕜] V₀ x} {A₁ : ∀ g x, V₁ (u g x) →L[𝕜] V₁ x}
-    {C₀ : ∀ h y, W₀ (u' h y) →L[𝕜] W₀ y} {C₁ : ∀ h y, W₁ (u' h y) →L[𝕜] W₁ y}
-    (hA₀ : ∀ g (s : ∀ x, V₀ x) x, A₀ g x (s (u g x)) = Φ₀ g x (s (g⁻¹ • x)))
-    (hA₁ : ∀ g (s : ∀ x, V₁ x) x, A₁ g x (s (u g x)) = Φ₁ g x (s (g⁻¹ • x)))
-    (hC₀ : ∀ h (s : ∀ y, W₀ y) y, C₀ h y (s (u' h y)) = Ψ₀ h y (s (h⁻¹ • y)))
-    (hC₁ : ∀ h (s : ∀ y, W₁ y) y, C₁ h y (s (u' h y)) = Ψ₁ h y (s (h⁻¹ • y)))
-    (g : G × H) (p : M × N) (t : ∀ q, (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁) q) :
-    (ExternalTensor.mapL (p := (u g.1 p.1, u' g.2 p.2)) (q := p) (A₀ g.1 p.1)
-        (C₀ g.2 p.2)).prodMap
-      (ExternalTensor.mapL (p := (u g.1 p.1, u' g.2 p.2)) (q := p) (A₁ g.1 p.1) (C₁ g.2 p.2))
-        (t (u g.1 p.1, u' g.2 p.2)) =
-      (Φ₀.externalTensor Ψ₀).prod (Φ₁.externalTensor Ψ₁) g p (t (g⁻¹ • p)) := by
-  rw [prod_apply]
-  exact Prod.ext
-    (Φ₀.mapL_apply_eq_externalTensor_apply Ψ₀ hu hu' hA₀ hC₀ g p fun q ↦ (t q).1)
-    (Φ₁.mapL_apply_eq_externalTensor_apply Ψ₁ hu hu' hA₁ hC₁ g p fun q ↦ (t q).2)
-
-/-- Componentwise tensor products `(B₀ ⊗ D₀) ⊕ (B₁ ⊗ D₁)` of fibre maps that move sections as the
-factor actions of `g⁻¹` and `h⁻¹` do move sections of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` as the product action of
-`(g, h)⁻¹` does. -/
-theorem prodMap_mapL_apply_eq_prod_externalTensor_inv_apply
-    (Φ₀ : IsometricBundleAction 𝕜 F₀ V₀ G) (Φ₁ : IsometricBundleAction 𝕜 F₁ V₁ G)
-    (Ψ₀ : IsometricBundleAction 𝕜 F₀' W₀ H) (Ψ₁ : IsometricBundleAction 𝕜 F₁' W₁ H)
-    (hu : ∀ g x, u g x = g⁻¹ • x) (hu' : ∀ h y, u' h y = h⁻¹ • y)
-    {B₀ : ∀ g x, V₀ x →L[𝕜] V₀ (u g x)} {B₁ : ∀ g x, V₁ x →L[𝕜] V₁ (u g x)}
-    {D₀ : ∀ h y, W₀ y →L[𝕜] W₀ (u' h y)} {D₁ : ∀ h y, W₁ y →L[𝕜] W₁ (u' h y)}
-    (hB₀ : ∀ g (s : ∀ x, V₀ x) x, B₀ g x (s x) = Φ₀ g⁻¹ (u g x) (s (g⁻¹⁻¹ • u g x)))
-    (hB₁ : ∀ g (s : ∀ x, V₁ x) x, B₁ g x (s x) = Φ₁ g⁻¹ (u g x) (s (g⁻¹⁻¹ • u g x)))
-    (hD₀ : ∀ h (s : ∀ y, W₀ y) y, D₀ h y (s y) = Ψ₀ h⁻¹ (u' h y) (s (h⁻¹⁻¹ • u' h y)))
-    (hD₁ : ∀ h (s : ∀ y, W₁ y) y, D₁ h y (s y) = Ψ₁ h⁻¹ (u' h y) (s (h⁻¹⁻¹ • u' h y)))
-    (g : G × H) (p : M × N) (t : ∀ q, (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁) q) :
-    (ExternalTensor.mapL (p := p) (q := (u g.1 p.1, u' g.2 p.2)) (B₀ g.1 p.1)
-        (D₀ g.2 p.2)).prodMap
-      (ExternalTensor.mapL (p := p) (q := (u g.1 p.1, u' g.2 p.2)) (B₁ g.1 p.1) (D₁ g.2 p.2))
-        (t p) =
-      (Φ₀.externalTensor Ψ₀).prod (Φ₁.externalTensor Ψ₁) g⁻¹ (u g.1 p.1, u' g.2 p.2)
-        (t (g⁻¹⁻¹ • (u g.1 p.1, u' g.2 p.2))) := by
-  rw [prod_apply]
-  exact Prod.ext
-    (Φ₀.mapL_apply_eq_externalTensor_inv_apply Ψ₀ hu hu' hB₀ hD₀ g p fun q ↦ (t q).1)
-    (Φ₁.mapL_apply_eq_externalTensor_inv_apply Ψ₁ hu hu' hB₁ hD₁ g p fun q ↦ (t q).2)
-
-end IsometricBundleAction
 
 end Sum
 
