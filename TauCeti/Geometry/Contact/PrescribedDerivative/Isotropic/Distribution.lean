@@ -43,9 +43,11 @@ subquotients of `ξ`, the same map as `A`. This is the version for contact struc
 `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq`,
 which needs global defining forms. For a point, whose conformal symplectic normal space is the whole
 contact hyperplane, the statement that every linear identification of contact hyperplanes which is
-conformally symplectic for the Levi forms is the differential of a contactomorphism germ is
-`TauCeti.IsContactDistribution.exists_partialDiffeomorph_mkQ_mfderiv_eq`, a first-order form of
-Darboux's theorem, which needs neither a global topology nor boundarylessness.
+conformally symplectic for the Levi forms is the differential of a contactomorphism germ is a
+first-order form of Darboux's theorem. At interior points it needs no global topology
+(`TauCeti.IsContactDistribution.exists_partialDiffeomorph_mkQ_mfderiv_eq_of_isInteriorPoint`,
+and `TauCeti.IsContactDistribution.exists_partialDiffeomorph_mkQ_mfderiv_eq` on boundaryless
+manifolds).
 
 ## Main results
 
