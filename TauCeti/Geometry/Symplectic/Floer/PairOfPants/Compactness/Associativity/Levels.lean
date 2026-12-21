@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Separation.Basic
 
 /-!
@@ -60,7 +61,7 @@ subsequence `φ` and persists along `φ ∘ ψ` for every further subsequence `�
   and to the output end, whose frozen structures are `J_∞(-t)`
   (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endChart_associativity`),
   and the four ends are again extracted one after the other
-  (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativity`).
+  (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation`).
 
 In each case the constants `δ`, `ℓ` and `κ` depend only on the end data, not on the neck lengths,
 the parameters, the solutions or the height beyond which the structures are cylindrical. The levels
@@ -89,8 +90,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   levels along all four ends, along one subsequence.
 * `exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realChart_associativity`,
   `exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endChart_associativity` and
-  `exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativity`: the same, with
-  a mass and a bubble tree at every bubbling point of every level.
+  `exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation`:
+  the same, with a mass and a bubble tree at every bubbling point of every level.
 
 ## References
 
@@ -722,6 +723,21 @@ section Assembly
 variable {Jin : Fin 3 → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
+/-- One extraction for the input ends and the output end. Let `P i` be properties of extractions,
+for `i` in a finite type, each preserved by passing to a further extraction, and `Q` one more
+property. If every extraction has a further extraction with each `P i`, and one with `Q`, then a
+single extraction has every `P i` and `Q`: the ends `i` are served first
+(`TauCeti.extraction_forall_of_finite`), and `Q` last. -/
+private theorem exists_strictMono_forall_and_of_comp {ι : Type*} [Finite ι]
+    {P : ι → (ℕ → ℕ) → Prop} {Q : (ℕ → ℕ) → Prop}
+    (hP : ∀ i (θ : ℕ → ℕ), StrictMono θ → ∃ φ : ℕ → ℕ, StrictMono φ ∧ P i (θ ∘ φ))
+    (hP' : ∀ i (θ φ : ℕ → ℕ), StrictMono φ → P i θ → P i (θ ∘ φ))
+    (hQ : ∀ θ : ℕ → ℕ, StrictMono θ → ∃ φ : ℕ → ℕ, StrictMono φ ∧ Q (θ ∘ φ)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ i, P i φ) ∧ Q φ := by
+  obtain ⟨θ, hθ, hPθ⟩ := extraction_forall_of_finite hP hP'
+  obtain ⟨φ, hφ, hQφ⟩ := hQ θ hθ
+  exact ⟨θ ∘ φ, hθ.comp hφ, fun i ↦ hP' i θ φ hφ (hPθ i), hQφ⟩
+
 /-- **Solutions of the associativity family converge to chains of levels along all four ends at
 once.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let the Hamiltonians `H_i`
 of the input ends and `Hout` of the output end be `C⁴` and of period one, with every one-periodic
@@ -897,26 +913,16 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_associativityPerturbat
       (H := H) (G := G) (G' := G') hHout hHouts hJout hJoutt hJoutp he he_inj hde hndout
   refine ⟨δ, ℓ, κ, fun i ↦ ⟨hδ i, hℓ i, hκ i⟩, δ', hδ', ℓ', hℓ', κ', hκ',
     fun T₀ L τ u J E₀ hL hJe hJe' hu hfl hE0 hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- Along a subsequence `θ`, the input end `i` has a chain of levels along a further
-  -- subsequence, which persists along every subsequence of that one.
-  have hstep (i : Fin 3) (θ : ℕ → ℕ) := hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k))
-    (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k))
-    (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
-  -- Extract along the input ends `0`, `1` and `2` in turn, then along the output end.
-  obtain ⟨φ₀, hφ₀, h₀⟩ := hin 0 hL (hJe 0) hu hfl hE0 hE (hx 0) (hux 0)
-  obtain ⟨φ₁, hφ₁, h₁⟩ := hstep 1 φ₀
-  obtain ⟨φ₂, hφ₂, h₂⟩ := hstep 2 (φ₀ ∘ φ₁)
-  obtain ⟨φ₃, hφ₃, h₃⟩ := hout (L := fun k ↦ L (φ₀ (φ₁ (φ₂ k))))
-    (τ := fun k ↦ τ (φ₀ (φ₁ (φ₂ k)))) (u := fun k ↦ u (φ₀ (φ₁ (φ₂ k))))
-    (J := fun k ↦ J (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hL _) (fun k ↦ hJe' _) (fun k ↦ hu _)
-    (fun k ↦ hfl _) hE0 (fun k ↦ hE _) hx' fun k ↦ hux' _
-  -- Each chain holds along every further subsequence, here along the rest of the composite.
-  refine ⟨φ₀ ∘ φ₁ ∘ φ₂ ∘ φ₃, hφ₀.comp (hφ₁.comp (hφ₂.comp hφ₃)), fun i ψ hψ ↦ ?_,
-    fun ψ hψ ↦ h₃ hψ⟩
-  fin_cases i
-  · exact h₀ (hφ₁.comp (hφ₂.comp (hφ₃.comp hψ)))
-  · exact h₁ (hφ₂.comp (hφ₃.comp hψ))
-  · exact h₂ (hφ₃.comp hψ)
+  -- One extraction serves the four ends: along every subsequence `θ`, each end has its chain
+  -- along a further subsequence, and the chain persists along every subsequence of that one.
+  refine exists_strictMono_forall_and_of_comp (fun i θ _ ↦ ?_)
+    (fun i θ φ hφ h ψ hψ ↦ h (hφ.comp hψ)) fun θ _ ↦ ?_
+  · exact hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k)) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
+  · exact hout (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' (θ k)) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hx' fun k ↦ hux' (θ k)
 
 /-- **Solutions of the associativity family converge to chains of levels along all four ends at
 once, with a bubble tree at every bubbling point of every level.** Under the hypotheses of
@@ -934,7 +940,7 @@ every bubbling point `z = (s, t)` of every level carries a mass at least the `κ
 energy lost there, with the energy of the level and the masses of its bubbling points together at
 most `E₀`, and a bubble tree of that mass for the smooth structure frozen at `z`, `J_i(t)` on the
 input end `i` and `J_∞(-t)` on the output end. -/
-theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativity
+theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H i)))
     (hJin : ∀ i α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jin i))
@@ -1117,27 +1123,16 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_assoc
       (H := H) (G := G) (G' := G') hHout hHouts hJout hJoutt hJoutp hJout₀ he he_inj hde hndout
   refine ⟨δ, ℓ, κ, fun i ↦ ⟨hδ i, hℓ i, hκ i⟩, δ', hδ', ℓ', hℓ', κ', hκ',
     fun T₀ L τ u J E₀ hL hJe hJe' hu hfl hE0 hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- Along a subsequence `θ`, the input end `i` has a chain of levels with its trees along a
-  -- further subsequence, which persists along every subsequence of that one.
-  have hstep (i : Fin 3) (θ : ℕ → ℕ) := hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k))
-    (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k))
-    (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
-  -- Extract along the input ends `0`, `1` and `2` in turn, then along the output end.
-  obtain ⟨φ₀, hφ₀, h₀⟩ := hin 0 hL (hJe 0) hu hfl hE0 hE (hx 0) (hux 0)
-  obtain ⟨φ₁, hφ₁, h₁⟩ := hstep 1 φ₀
-  obtain ⟨φ₂, hφ₂, h₂⟩ := hstep 2 (φ₀ ∘ φ₁)
-  obtain ⟨φ₃, hφ₃, h₃⟩ := hout (L := fun k ↦ L (φ₀ (φ₁ (φ₂ k))))
-    (τ := fun k ↦ τ (φ₀ (φ₁ (φ₂ k)))) (u := fun k ↦ u (φ₀ (φ₁ (φ₂ k))))
-    (J := fun k ↦ J (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hL _) (fun k ↦ hJe' _) (fun k ↦ hu _)
-    (fun k ↦ hfl _) hE0 (fun k ↦ hE _) hx' fun k ↦ hux' _
-  -- Each chain holds with its trees along every further subsequence, here along the rest of the
-  -- composite.
-  refine ⟨φ₀ ∘ φ₁ ∘ φ₂ ∘ φ₃, hφ₀.comp (hφ₁.comp (hφ₂.comp hφ₃)), fun i ψ hψ ↦ ?_,
-    fun ψ hψ ↦ h₃ hψ⟩
-  fin_cases i
-  · exact h₀ (hφ₁.comp (hφ₂.comp (hφ₃.comp hψ)))
-  · exact h₁ (hφ₂.comp (hφ₃.comp hψ))
-  · exact h₂ (hφ₃.comp hψ)
+  -- One extraction serves the four ends: along every subsequence `θ`, each end has its chain with
+  -- its trees along a further subsequence, persisting along every subsequence of that one.
+  refine exists_strictMono_forall_and_of_comp (fun i θ _ ↦ ?_)
+    (fun i θ φ hφ h ψ hψ ↦ h (hφ.comp hψ)) fun θ _ ↦ ?_
+  · exact hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k)) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
+  · exact hout (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' (θ k)) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hx' fun k ↦ hux' (θ k)
 
 end Assembly
 
