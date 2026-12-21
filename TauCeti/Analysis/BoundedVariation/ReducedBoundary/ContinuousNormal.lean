@@ -15,19 +15,22 @@ Let `s` have locally finite perimeter in an open set `Ω` of a finite-dimensiona
 product space, against an additive Haar measure. The reduced boundary `∂*s` is defined by the
 convergence of averages of the polar density, so in general it is only known to carry the
 perimeter measure, and a point of the essential boundary need not lie in it. This file gives a
-pointwise criterion. If the outer normal agrees, at every reduced-boundary point near an essential
+pointwise criterion. If the outer normal agrees, at perimeter-almost every point near an essential
 boundary point `x ∈ Ω`, with a field `N` continuous at `x`, then `x` lies in `∂*s`, with outer
-normal `N x` (`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_continuousAt`).
+normal `N x` (`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_continuousAt`). In particular it
+suffices that the outer normal is `N` at every reduced-boundary point near `x`, since the
+perimeter measure is concentrated on the reduced boundary.
 
 This is how sets with `C¹` boundary are shown to have the whole boundary as reduced boundary:
 the classical normal is continuous, it is the outer normal at reduced-boundary points by the
-blow-up theorem, and every boundary point is an essential boundary point.
+blow-up theorem, and every boundary point is an essential boundary point. For a ball the normal is
+only known almost everywhere, from the Gauss–Green formula, which the criterion also accepts.
 
 The polar density is `-ν_s` at `|Dχ_s|`-almost every point, hence agrees almost everywhere near
 `x` with `-N`. Since `s` and its complement both charge every ball around an essential boundary
 point, the Poincaré inequality makes `|Dχ_s|` charge every small closed ball around `x`, and the
 averages of a field continuous at `x` converge to its value there. That value is a unit vector,
-since reduced-boundary points, at which `N` is the unit outer normal, accumulate at `x`.
+since reduced-boundary points at which `N` is the unit outer normal accumulate at `x`.
 
 ## References
 
@@ -49,17 +52,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **A continuous normal near an essential boundary point.** Let `s` have locally finite
 perimeter in `Ω`, against an additive Haar measure, and let `x ∈ Ω` be an essential boundary point
-of `s`. If a field `N`, continuous at `x`, is the outer normal of `s` at every point of the reduced
-boundary near `x`, then `x` lies in the reduced boundary and the outer normal there is `N x`. -/
+of `s`. If a field `N`, continuous at `x`, is the outer normal of `s` at almost every point near
+`x` for the perimeter measure `|Dχ_s|`, then `x` lies in the reduced boundary and the outer normal
+there is `N x`. -/
 theorem mem_reducedBoundary_and_outerNormal_eq_of_continuousAt
     (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
     (hxΩ : x ∈ Ω) (hx : x ∈ essentialBoundary μ s) {N : E → E} (hN : ContinuousAt N x)
-    (h : ∀ᶠ y in 𝓝 x, y ∈ reducedBoundary μ Ω s → outerNormal μ Ω s y = N y) :
+    (h : ∃ W ∈ 𝓝 x, ∀ᵐ y : Ω ∂variationMeasure μ Ω (s.indicator 1),
+      (y : E) ∈ W → outerNormal μ Ω s y = N y) :
     x ∈ reducedBoundary μ Ω s ∧ outerNormal μ Ω s x = N x := by
   classical
-  obtain ⟨W, hW, hWN⟩ := h.exists_mem
+  obtain ⟨W, hW, hWN⟩ := h
   -- Off `W` the outer normal itself is used, so that `M` is `-σ` almost everywhere for `|Dχ_s|`
   -- and equals `-N` near `x`.
   set M : E → E := fun y => if y ∈ W then -N y else -outerNormal μ Ω s y
@@ -68,9 +73,9 @@ theorem mem_reducedBoundary_and_outerNormal_eq_of_continuousAt
     simp [M, hy]
   have hpol : ∀ᵐ y ∂variationMeasure μ Ω (s.indicator 1),
       polarDensity μ Ω (s.indicator 1) y = M y := by
-    filter_upwards [ae_mem_reducedBoundary, ae_outerNormal_eq] with y hy h1
+    filter_upwards [hWN, ae_outerNormal_eq] with y hy h1
     by_cases hyW : (y : E) ∈ W
-    · simp [M, hyW, ← hWN y hyW hy, h1]
+    · simp [M, hyW, ← hy hyW, h1]
     · simp [M, hyW, h1]
   -- `s` and its complement both charge every ball around `x`, so by the Poincaré inequality the
   -- perimeter measure charges every small closed ball around `x`.
@@ -84,18 +89,18 @@ theorem mem_reducedBoundary_and_outerNormal_eq_of_continuousAt
         (subset_essentialExterior_of_measure_inter_eq_zero isOpen_ball h0 (mem_ball_self hρ.1)))
       (fun h0 => (mem_essentialBoundary.1 hx).1
         (subset_essentialInterior_of_measure_sdiff_eq_zero isOpen_ball h0 (mem_ball_self hρ.1)))
-  -- Reduced-boundary points, where `N` is a unit vector, come arbitrarily close to `x`, so by
-  -- continuity `N x` is a unit vector.
+  -- Reduced-boundary points at which the unit outer normal is `N` come arbitrarily close to `x`, so
+  -- by continuity `N x` is a unit vector.
   have hN1 : ‖N x‖ = 1 := by
     have hcl : x ∈ closure {y | ‖N y‖ = 1} := by
       refine Metric.mem_closure_iff.2 fun ε hε => ?_
       obtain ⟨η, hη, hηW⟩ := Metric.mem_nhds_iff.1 hW
       obtain ⟨ρ, hρ0, hρ⟩ := (hpos.and (Ioo_mem_nhdsGT (lt_min hε hη))).exists
-      obtain ⟨y, hyB, hyR⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae hρ0
-        (ae_restrict_of_ae ae_mem_reducedBoundary)
+      obtain ⟨y, hyB, hyR, hyN⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae hρ0
+        (ae_restrict_of_ae (ae_mem_reducedBoundary.and hWN))
       have hyx : dist (y : E) x < min ε η := (mem_closedBall.1 hyB).trans_lt hρ.2
       refine ⟨y, ?_, by rw [dist_comm]; exact hyx.trans_le (min_le_left _ _)⟩
-      rw [mem_ofPred_eq, ← hWN y (hηW (mem_ball.2 (hyx.trans_le (min_le_right _ _)))) hyR,
+      rw [mem_ofPred_eq, ← hyN (hηW (mem_ball.2 (hyx.trans_le (min_le_right _ _)))),
         norm_outerNormal hyR]
     exact closure_minimal (image_subset_iff.2 fun _ hy => hy) isClosed_singleton
       (hN.norm.continuousWithinAt.mem_closure_image hcl)

@@ -145,7 +145,8 @@ theorem reducedBoundary_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ
     ((hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero Ω.isOpen hreg).ge
       ⟨hxt, hxΩ⟩).1
     ((hgc.norm.inv₀ (norm_ne_zero_iff.2 hg)).smul hgc).neg
-    (Eventually.of_forall fun _ hy => outerNormal_eq_of_mem_reducedBoundary hn hu hreg hy)).1
+    ⟨univ, univ_mem, ae_mem_reducedBoundary.mono fun _ hy _ =>
+      outerNormal_eq_of_mem_reducedBoundary hn hu hreg hy⟩).1
 
 /-- **The outer normal of a regular superlevel set.** In dimension `n ≥ 2`, if `u` is `C¹` on an
 open set `Ω` and `t` is a regular level of `u` on `Ω`, then at every point `x ∈ Ω` with `u x = t`

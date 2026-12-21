@@ -121,13 +121,13 @@ theorem mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt (hn : 2 ≤ finrank
   have hd : ∀ᶠ z in 𝓝 x, DifferentiableAt ℝ γ (e z).snd :=
     ((WithLp.continuous_snd _ _ _).comp e.continuous).continuousAt.tendsto.eventually
       ((hγ.eventually (by simp)).mono fun _ hy => hy.differentiableAt one_ne_zero)
-  refine mem_reducedBoundary_and_outerNormal_eq_of_continuousAt hsU hfin hxU
+  -- At reduced-boundary points near `x`, the outer normal is the classical normal.
+  obtain ⟨W, hW, hWN⟩ := (hs.eventually_nhds.and hd).exists_mem
+  exact mem_reducedBoundary_and_outerNormal_eq_of_continuousAt hsU hfin hxU
     (mem_essentialBoundary_of_eventually_mem_iff (hγ.differentiableAt one_ne_zero).hasFDerivAt
       (fst_eq_of_mem_frontier_of_eventually_mem_iff hγ.continuousAt hs hx) hs)
-    (continuousAt_graphNormal hγ) ?_
-  -- At reduced-boundary points near `x`, the outer normal is the classical normal.
-  filter_upwards [hs.eventually_nhds, hd] with y hy hyd hyR
-  exact outerNormal_eq_of_hasGradientAt hn hyR hyd.hasGradientAt hy
+    (continuousAt_graphNormal hγ) ⟨W, hW, ae_mem_reducedBoundary.mono fun y hyR hyW =>
+      outerNormal_eq_of_hasGradientAt hn hyR (hWN y hyW).2.hasGradientAt (hWN y hyW).1⟩
 
 section Domain
 
