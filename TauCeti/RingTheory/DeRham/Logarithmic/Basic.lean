@@ -65,6 +65,17 @@ namespace TauCeti.DeRham
 
 open CategoryTheory _root_.KaehlerDifferential _root_.exteriorPower
 
+/-- The exterior product of closed one-forms is closed. -/
+theorem extDeriv_ιMulti_eq_zero {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] {n : ℕ} (v : Fin n → KaehlerDifferential A B)
+    (hv : ∀ i, KaehlerDeRham.extDeriv A B (ExteriorAlgebra.ι B (v i)) = 0) :
+    KaehlerDeRham.extDeriv A B (ExteriorAlgebra.ιMulti B n v) = 0 := by
+  rw [ExteriorAlgebra.ιMulti_apply]
+  refine (TauCeti.KaehlerDeRham.isDGAlgebra A B).mem_cycles.mp
+    (Subalgebra.list_prod_mem _ fun w hw ↦ ?_)
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw
+  exact (TauCeti.KaehlerDeRham.isDGAlgebra A B).mem_cycles.mpr (hv i)
+
 section General
 
 variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A R] [Algebra A T]
@@ -421,12 +432,10 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
   rw [coe_d, ZeroMemClass.coe_zero, Submodule.coe_smul_of_tower]
   rw [← prod_logFactor_eq_logBasisCoeff (T := T) x s I, exteriorPower.basis_apply,
     exteriorPower.ιMulti_family, exteriorPower.ιMulti_apply_coe,
-    ← (_root_.ExteriorAlgebra.ιMulti T n).map_smul_univ, _root_.ExteriorAlgebra.ιMulti_apply]
+    ← (_root_.ExteriorAlgebra.ιMulti T n).map_smul_univ]
+  apply extDeriv_ιMulti_eq_zero
+  intro k
   simp only [Function.comp_apply, map_smul, localizedKaehlerBasis_apply b x s hs]
-  refine (TauCeti.KaehlerDeRham.isDGAlgebra A T).mem_cycles.mp
-    (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
-  obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hv
-  rw [IsDGAlgebra.mem_cycles]
   by_cases hk : Set.powersetCard.ofFinEmbEquiv.symm I k ∈ s
   · let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
       (Finset.dvd_prod_of_mem x hk)

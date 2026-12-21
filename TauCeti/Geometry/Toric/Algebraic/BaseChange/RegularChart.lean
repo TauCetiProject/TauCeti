@@ -311,6 +311,20 @@ theorem regularChartCoord_X_natAdd (j : Fin l) :
   rw [regularChartCoord_apply]
   simp [finSumFinEquiv_symm_apply_natAdd]
 
+/-- Each boundary coordinate of the polynomial chart is the corresponding monomial. -/
+theorem regularChartCoord_X_castLE_eq_single (j : Fin r) :
+    regularChartCoord R hi hσ hb e (MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) =
+      single (dualSemigroupCoord hi hσ hb (Sum.inl (e j))) 1 := by
+  rw [regularChartCoord_X_castLE, boundaryCoordinate_def, regularChartRingEquiv_symm_single,
+    regularDualSemigroupEquiv_symm_apply_single_zero]
+
+/-- Each torus coordinate of the polynomial chart is the corresponding unit monomial. -/
+theorem regularChartCoord_X_natAdd_eq_regularChartUnit (j : Fin l) :
+    regularChartCoord R hi hσ hb e (MvPolynomial.X (Fin.natAdd r j)) =
+      (regularChartUnit R hi hσ hb j : affineChartRing R hi σ) := by
+  rw [regularChartCoord_X_natAdd, regularChartRingEquiv_symm_single,
+    regularDualSemigroupEquiv_symm_apply_zero_single, val_regularChartUnit]
+
 /-- The product of the first `r` polynomial indeterminates maps under `regularChartCoord` to the
 image of `boundaryMonomial`. -/
 theorem regularChartCoord_prod_X_castLE [Fintype (ToricRay σ)] :
@@ -362,12 +376,10 @@ theorem isLocalization_away_regularChartCoord_prod_X_castLE :
     | inr _ => simp [coe_dualSemigroupCoord, Module.Basis.coord_apply]
   have hf : regularChartCoord R hi hσ hb e
       (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) = single m₀ 1 := by
-    rw [regularChartCoord_prod_X_castLE, boundaryMonomial_eq_single,
-      regularChartRingEquiv_symm_single]
-    congr 1; apply Subtype.ext; refine AddMonoidHom.toIntLinearMap_injective (b.ext fun k ↦ ?_)
-    cases k with
-    | inl ρ => simpa [regularDualSemigroupEquiv_symm_apply_inl] using (hm₀ (Sum.inl ρ)).symm
-    | inr j => simpa [regularDualSemigroupEquiv_symm_apply_inr] using (hm₀ (Sum.inr j)).symm
+    rw [map_prod]
+    simp_rw [regularChartCoord_X_castLE_eq_single]
+    rw [AddMonoidAlgebra.prod_single, Finset.prod_const_one]
+    exact congrArg (fun m ↦ single m 1) (Fintype.sum_equiv e _ _ fun _ ↦ rfl)
   dsimp only
   rw [hf, chartToTorus_toRingHom]
   refine AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R

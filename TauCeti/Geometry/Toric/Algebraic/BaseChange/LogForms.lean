@@ -134,9 +134,10 @@ theorem torusDlogOne_nsmul_eq_zero_of_charP (p : ℕ) [CharP R p] (m : N →+ �
   refine Submodule.span_induction (fun _ ⟨m, hm⟩ ↦ hm ▸ Subtype.ext ?_) (by simp)
     (fun _ _ _ _ h₁ h₂ ↦ by simp [h₁, h₂]) (fun _ _ _ h ↦ by simp [h])
     (exteriorPower.mem_span_ιMulti ω)
-  rw [DeRham.coe_d, ZeroMemClass.coe_zero, coe_torusDlog_ιMulti]
-  refine (TauCeti.KaehlerDeRham.isDGAlgebra R _).mem_cycles.mp (Subalgebra.list_prod_mem _ ?_)
-  intro v hv; obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hv; rw [IsDGAlgebra.mem_cycles]
+  rw [torusDlog_ιMulti, DeRham.coe_d, ZeroMemClass.coe_zero, exteriorPower.ιMulti_apply_coe]
+  apply DeRham.extDeriv_ιMulti_eq_zero
+  intro k
+  rw [exteriorPower.ι_oneEquiv]
   simpa only [torusDlogOne_apply, DeRham.coe_d, ZeroMemClass.coe_zero] using
     congrArg Subtype.val (DeRham.d_dlogForm (A := R) (groupAlgebraUnit R (m k)))
 
@@ -175,7 +176,7 @@ noncomputable def chartLogForms {σ : PointedCone ℝ V} (hσ : IsToricCone i σ
     Submodule (affineChartRing R hi σ) (DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) :=
   letI := chartToTorusAlgebra R hi σ
   haveI : IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
-    chartToTorusIsScalarTower R hi σ
+    IsScalarTower.of_algHom (chartToTorus R hi σ)
   ⨅ f ∈ ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ,
     DeRham.logForms R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) f p
 
@@ -184,7 +185,7 @@ noncomputable def toricLogForms {σ : PointedCone ℝ V} (hσ : IsToricCone i σ
     Submodule R (DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) :=
   letI := chartToTorusAlgebra R hi σ
   haveI : IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
-    chartToTorusIsScalarTower R hi σ
+    IsScalarTower.of_algHom (chartToTorus R hi σ)
   (chartLogForms R hi hσ p).restrictScalars R
 
 theorem mem_toricLogForms_iff_mem_chartLogForms {σ : PointedCone ℝ V}
@@ -205,7 +206,7 @@ theorem mem_toricLogForms_iff {σ : PointedCone ℝ V} (hσ : IsToricCone i σ) 
           Set.range (DeRham.pullback (chartToTorus R hi σ) (p + 1)) := by
   let _ := chartToTorusAlgebra R hi σ
   have _ : IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
-    chartToTorusIsScalarTower R hi σ
+    IsScalarTower.of_algHom (chartToTorus R hi σ)
   have hsmul (q : ℕ) (a : affineChartRing R hi σ)
       (ζ : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) q) : a • ζ = chartToTorus R hi σ a • ζ := by
     rw [← IsScalarTower.algebraMap_smul (AddMonoidAlgebra R (N →+ ℤ)) a ζ,
@@ -223,7 +224,7 @@ theorem d_mem_toricLogForms {σ : PointedCone ℝ V} (hσ : IsToricCone i σ) {p
     {η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p} (hη : η ∈ toricLogForms R hi hσ p) :
     DeRham.d R _ p η ∈ toricLogForms R hi hσ (p + 1) := by
   let _ := chartToTorusAlgebra R hi σ
-  have _ := chartToTorusIsScalarTower R hi σ
+  have _ := IsScalarTower.of_algHom (chartToTorus R hi σ)
   simp only [mem_toricLogForms_iff_mem_chartLogForms, chartLogForms, Submodule.mem_iInf] at hη ⊢
   exact fun f hf ↦ DeRham.d_mem_logForms (hη f hf)
 
@@ -235,12 +236,12 @@ theorem mem_toricLogForms_iff_mem_logForms {σ : PointedCone ℝ V} (hσ : IsTor
     (η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) :
     letI := chartToTorusAlgebra R hi σ
     haveI : IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
-      chartToTorusIsScalarTower R hi σ
+      IsScalarTower.of_algHom (chartToTorus R hi σ)
     η ∈ toricLogForms R hi hσ p ↔
       η ∈ DeRham.logForms R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) f p := by
   let _ := chartToTorusAlgebra R hi σ
   have _ : IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
-    chartToTorusIsScalarTower R hi σ
+    IsScalarTower.of_algHom (chartToTorus R hi σ)
   simp only [toricLogForms, chartLogForms, Submodule.restrictScalars_mem, Submodule.mem_iInf, ← hf]
   refine ⟨fun h ↦ h f (Ideal.mem_span_singleton_self f), fun h g hg ↦ ?_⟩
   have hd : (AlgHom.id R _ : affineChartRing R hi σ →ₐ[R] _) f ∣ g :=
@@ -258,24 +259,16 @@ variable {R : Type*} [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V
   (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (eRay : Fin r ≃ ToricRay σ)
   [Algebra (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))]
   [IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))]
-  (s : Finset (Fin (r + l)))
   (bΩ : Module.Basis (Fin (r + l)) (affineChartRing R hi σ)
     (KaehlerDifferential R (affineChartRing R hi σ)))
   (hs_D : ∀ k, KaehlerDifferential.D R (affineChartRing R hi σ)
     (regularChartCoord R hi hσ hb eRay (MvPolynomial.X k)) = bΩ k)
   [hloc : IsLocalization.Away
-    (∏ j ∈ s, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j))
+    (∏ j ∈ boundaryIndexSet r l, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j))
     (AddMonoidAlgebra R (N →+ ℤ))]
-  (hreg_x : ∀ k ∈ s,
-    regularChartCoord R hi hσ hb eRay (MvPolynomial.X k) ∈
-      nonZeroDivisors (affineChartRing R hi σ))
-  (hcancel_x : ∀ k ∈ s, ∀ t ⊆ s, k ∉ t → ∀ y,
-    regularChartCoord R hi hσ hb eRay (MvPolynomial.X k) ∣
-      (∏ j ∈ t, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j)) * y →
-    regularChartCoord R hi hσ hb eRay (MvPolynomial.X k) ∣ y)
 
 include hloc in
-private theorem regularChart_dlogOne_inl (hs : s = boundaryIndexSet r l)
+private theorem regularChart_dlogOne_inl
     (halgT : algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
       chartToTorus R hi σ) (j : Fin r) :
     let k := Fin.castLE (Nat.le_add_right r l) j
@@ -283,21 +276,24 @@ private theorem regularChart_dlogOne_inl (hs : s = boundaryIndexSet r l)
       (finSumFinEquiv.symm.trans (Equiv.sumCongr eRay (Equiv.refl (Fin l)))).symm) k) =
       (DeRham.logFormsBasisOne (AddMonoidAlgebra R (N →+ ℤ)) bΩ
         (fun t ↦ regularChartCoord R hi hσ hb eRay (MvPolynomial.X t))
-        s hs_D hreg_x hcancel_x k : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) 1) := by
-  intro k; have hks : k ∈ s := hs ▸ Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩
+        (boundaryIndexSet r l) hs_D
+          (fun _ hk ↦ regularChartCoord_X_mem_nonZeroDivisors R hi hσ hb eRay hk)
+          (fun _ hk _ ht hkt _ h ↦
+            regularChartCoord_X_dvd_of_dvd_prod_mul R hi hσ hb eRay hk ht hkt h)
+          k : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) 1) := by
+  intro k; have hks : k ∈ boundaryIndexSet r l := Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩
   have hcast : finSumFinEquiv.symm k = Sum.inl j := by
     simpa [k, Fin.castAdd] using finSumFinEquiv_symm_apply_castAdd (m := r) (n := l) j
   rw [DeRham.coe_logFormsBasisOne_of_mem _ _ _ _ _ _ hks, torusDlogOne_apply,
     dualBasisInt_reindex_coord, show (finSumFinEquiv.symm.trans _).symm.symm k =
       Sum.inl (eRay j) by simp [hcast]]
   congr 1; apply Units.ext
-  rw [val_groupAlgebraUnit, IsUnit.unit_spec, halgT, regularChartCoord_X_castLE,
-    boundaryCoordinate_def, ← coe_dualSemigroupCoord hi hσ hb (Sum.inl (eRay j))]
-  rw [regularChartRingEquiv_symm_single, regularDualSemigroupEquiv_symm_apply_single_zero]
+  rw [val_groupAlgebraUnit, IsUnit.unit_spec, halgT, regularChartCoord_X_castLE_eq_single,
+    ← coe_dualSemigroupCoord hi hσ hb (Sum.inl (eRay j))]
   exact (chartToTorus_single _ _ 1).symm
 
 include hloc in
-private theorem regularChart_dlogOne_inr (hs : s = boundaryIndexSet r l)
+private theorem regularChart_dlogOne_inr
     (halgT : algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
       chartToTorus R hi σ) (j : Fin l) :
     let k := Fin.natAdd r j
@@ -306,20 +302,21 @@ private theorem regularChart_dlogOne_inr (hs : s = boundaryIndexSet r l)
       (((regularChartUnit R hi hσ hb j)⁻¹ : (affineChartRing R hi σ)ˣ) :
         affineChartRing R hi σ) • (DeRham.logFormsBasisOne (AddMonoidAlgebra R (N →+ ℤ)) bΩ
           (fun t ↦ regularChartCoord R hi hσ hb eRay (MvPolynomial.X t))
-          s hs_D hreg_x hcancel_x k : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) 1) := by
-  intro k; have hnot : k ∉ s := fun hm ↦ by
-    obtain ⟨i, _, hj₀⟩ := Finset.mem_map.mp (hs ▸ hm)
+          (boundaryIndexSet r l) hs_D
+          (fun _ hk ↦ regularChartCoord_X_mem_nonZeroDivisors R hi hσ hb eRay hk)
+          (fun _ hk _ ht hkt _ h ↦
+            regularChartCoord_X_dvd_of_dvd_prod_mul R hi hσ hb eRay hk ht hkt h)
+          k : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) 1) := by
+  intro k; have hnot : k ∉ boundaryIndexSet r l := fun hm ↦ by
+    obtain ⟨i, _, hj₀⟩ := Finset.mem_map.mp hm
     exact Fin.castAdd_ne_natAdd i j hj₀
   rw [DeRham.coe_logFormsBasisOne_of_notMem _ _ _ _ _ _ hnot, torusDlogOne_apply,
     dualBasisInt_reindex_coord, show (finSumFinEquiv.symm.trans _).symm.symm k =
       Sum.inr j by simp [k, finSumFinEquiv_symm_apply_natAdd]]
   let m : N →+ ℤ := (dualSemigroupCoord hi hσ hb (Sum.inr j) : dualSemigroup hi σ)
   have hxk : regularChartCoord R hi hσ hb eRay (MvPolynomial.X k) =
-      (regularChartUnit R hi hσ hb j : _) := by
-    dsimp only [k]
-    rw [regularChartCoord_X_natAdd]
-    rw [regularChartRingEquiv_symm_single, regularDualSemigroupEquiv_symm_apply_zero_single]
-    simp [val_regularChartUnit]
+      (regularChartUnit R hi hσ hb j : _) :=
+    regularChartCoord_X_natAdd_eq_regularChartUnit R hi hσ hb eRay j
   have hu : algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))
       (regularChartUnit R hi hσ hb j : _) = (groupAlgebraUnit R m : _) := by
     rw [halgT]; simp [val_regularChartUnit, m]
@@ -336,30 +333,33 @@ private theorem regularChart_dlogOne_inr (hs : s = boundaryIndexSet r l)
   rw [hpull, smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
   dsimp only [m]; rw [coe_dualSemigroupCoord hi hσ hb (Sum.inr j)]
 
-include bΩ hs_D hloc hreg_x hcancel_x in
-private noncomputable def regularChart_logFormsOneEquiv (hs : s = boundaryIndexSet r l)
+include bΩ hs_D hloc in
+private noncomputable def regularChart_logFormsOneEquiv
     (halgT : algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
       chartToTorus R hi σ) :
     {e1 : (affineChartRing R hi σ ⊗[ℤ] (N →+ ℤ)) ≃ₗ[affineChartRing R hi σ]
         DeRham.logForms R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))
-          (∏ j ∈ s, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j)) 1 //
+          (∏ j ∈ boundaryIndexSet r l, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j)) 1 //
       ∀ m : N →+ ℤ, (e1 (1 ⊗ₜ m) : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) 1) =
         torusDlogOne R N m} := by
   let A := affineChartRing R hi σ; let T := AddMonoidAlgebra R (N →+ ℤ)
   let x := fun k ↦ regularChartCoord R hi hσ hb eRay (MvPolynomial.X k)
   let bM := dualBasisInt (b.reindex
     (finSumFinEquiv.symm.trans (Equiv.sumCongr eRay (Equiv.refl (Fin l)))).symm)
-  let bLog1 := DeRham.logFormsBasisOne T bΩ x s hs_D hreg_x hcancel_x
+  let bLog1 := DeRham.logFormsBasisOne T bΩ x (boundaryIndexSet r l) hs_D
+          (fun _ hk ↦ regularChartCoord_X_mem_nonZeroDivisors R hi hσ hb eRay hk)
+          (fun _ hk _ ht hkt _ h ↦
+            regularChartCoord_X_dvd_of_dvd_prod_mul R hi hσ hb eRay hk ht hkt h)
   let uLog := Fin.append (fun _ : Fin r ↦ (1 : Aˣ)) (regularChartUnit R hi hσ hb)
   have hu (k : Fin (r + l)) : torusDlogOne R N (bM k) =
       (((uLog k)⁻¹ : Aˣ) : A) • (bLog1 k : DeRham.Forms R T 1) := by
     refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) k
     · simp only [uLog, Fin.append_left, inv_one, Units.val_one, one_smul]
-      exact regularChart_dlogOne_inl hσ hb eRay s bΩ hs_D hreg_x hcancel_x hs halgT j
+      exact regularChart_dlogOne_inl hσ hb eRay bΩ hs_D halgT j
     · simp only [uLog, Fin.append_right]
-      exact regularChart_dlogOne_inr hσ hb eRay s bΩ hs_D hreg_x hcancel_x hs halgT j
+      exact regularChart_dlogOne_inr hσ hb eRay bΩ hs_D halgT j
   let e1 := (bM.baseChange A).equiv (bLog1.unitsSMul fun k ↦ (uLog k)⁻¹) (Equiv.refl _)
-  let f := (DeRham.logForms R A T (∏ j ∈ s, x j) 1).subtype.comp e1.toLinearMap
+  let f := (DeRham.logForms R A T (∏ j ∈ boundaryIndexSet r l, x j) 1).subtype.comp e1.toLinearMap
   have he1 : (LinearMap.liftBaseChangeEquiv A).symm f = torusDlogOne R N := bM.ext fun k ↦ by
     simp only [LinearMap.liftBaseChangeEquiv_symm_apply, f, LinearMap.comp_apply,
       Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
@@ -371,23 +371,26 @@ private noncomputable def regularChart_logFormsOneEquiv (hs : s = boundaryIndexS
     simpa only [LinearMap.liftBaseChangeEquiv_symm_apply, f, LinearMap.comp_apply,
       Submodule.subtype_apply, LinearEquiv.coe_toLinearMap] using LinearMap.congr_fun he1 m⟩
 
-include bΩ hs_D hloc hreg_x hcancel_x in
-private noncomputable def regularChart_logFormsEquiv_of_basis (hs : s = boundaryIndexSet r l)
+include bΩ hs_D hloc in
+private noncomputable def regularChart_logFormsEquiv_of_basis
     (halgT : algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
       chartToTorus R hi σ) (p : ℕ) :
     {e : (affineChartRing R hi σ ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) ≃ₗ[affineChartRing R hi σ]
         DeRham.logForms R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))
-          (∏ j ∈ s, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j)) p //
+          (∏ j ∈ boundaryIndexSet r l, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j)) p //
       ∀ z, (e z : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
         torusLogMap R N p (AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
           (chartToTorus R hi σ).toLinearMap z)} := by
   let A := affineChartRing R hi σ; let T := AddMonoidAlgebra R (N →+ ℤ)
   let x := fun k ↦ regularChartCoord R hi hσ hb eRay (MvPolynomial.X k)
-  obtain ⟨e1, he1⟩ := regularChart_logFormsOneEquiv hσ hb eRay s bΩ hs_D hreg_x hcancel_x hs halgT
+  obtain ⟨e1, he1⟩ := regularChart_logFormsOneEquiv hσ hb eRay bΩ hs_D halgT
   let eMap := LinearEquiv.exteriorPower (R := A) (M := A ⊗[ℤ] (N →+ ℤ))
-    (N := ↥(DeRham.logForms R A T (∏ j ∈ s, x j) 1)) e1 p
+    (N := ↥(DeRham.logForms R A T (∏ j ∈ boundaryIndexSet r l, x j) 1)) e1 p
   let eAll := (exteriorPower.baseChangeEquiv ℤ (N →+ ℤ) A p).trans
-    (eMap.trans (DeRham.exteriorPowerLogFormsEquiv T bΩ x s hs_D hreg_x hcancel_x p))
+    (eMap.trans (DeRham.exteriorPowerLogFormsEquiv T bΩ x (boundaryIndexSet r l) hs_D
+          (fun _ hk ↦ regularChartCoord_X_mem_nonZeroDivisors R hi hσ hb eRay hk)
+          (fun _ hk _ ht hkt _ h ↦
+            regularChartCoord_X_dvd_of_dvd_prod_mul R hi hσ hb eRay hk ht hkt h) p))
   have hgen : ∀ (a : A) (v : Fin p → N →+ ℤ),
       (eAll (a ⊗ₜ exteriorPower.ιMulti ℤ p v) : DeRham.Forms R T p) =
         chartToTorus R hi σ a • torusDlog R N p (exteriorPower.ιMulti ℤ p v) := fun a v ↦ by
@@ -438,7 +441,7 @@ private noncomputable def regularChartLogEquivData (hσ : IsRegularCone i σ) (p
   let s := boundaryIndexSet r l
   -- Étale base change identifies the polynomial differentials with a basis on the chart.
   let _ := chartToTorusAlgebra R hi σ
-  have _ : IsScalarTower R A T := chartToTorusIsScalarTower R hi σ
+  have _ : IsScalarTower R A T := IsScalarTower.of_algHom (chartToTorus R hi σ)
   let _ := (regularChartCoord R hi hσ.toIsToricCone hb eRay).toRingHom.toAlgebra
   have _ : IsScalarTower R (MvPolynomial (Fin (r + l)) R) A :=
     IsScalarTower.of_algHom (regularChartCoord R hi hσ.toIsToricCone hb eRay)
@@ -461,14 +464,9 @@ private noncomputable def regularChartLogEquivData (hσ : IsRegularCone i σ) (p
   have _ : IsLocalization.Away (∏ k ∈ s, x k) T := by
     rw [hp]
     exact isLocalization_away_regularChartCoord_prod_X_castLE R hi hσ.toIsToricCone hb eRay
-  have hr : ∀ k ∈ s, x k ∈ nonZeroDivisors A := fun _ hk ↦
-    regularChartCoord_X_mem_nonZeroDivisors R hi hσ.toIsToricCone hb eRay hk
-  have hc : ∀ k ∈ s, ∀ t ⊆ s, k ∉ t → ∀ y, x k ∣ (∏ j ∈ t, x j) * y → x k ∣ y :=
-    fun _ hk _ ht hkt _ h ↦
-      regularChartCoord_X_dvd_of_dvd_prod_mul R hi hσ.toIsToricCone hb eRay hk ht hkt h
   -- Identify the chart logarithmic forms with the corresponding torus forms.
   obtain ⟨eAll, heAll⟩ :=
-    regularChart_logFormsEquiv_of_basis hσ.toIsToricCone hb eRay s bΩ hs_D hr hc rfl
+    regularChart_logFormsEquiv_of_basis hσ.toIsToricCone hb eRay bΩ hs_D
       ((algebraMap_eq_chartToTorus R hi σ).trans (AlgHom.toRingHom_eq_coe _)) p
   have hm := mem_toricLogForms_iff_mem_logForms hσ.toIsToricCone hf p
   refine ⟨eAll.trans (LinearEquiv.ofEq _ _ (Submodule.ext fun z ↦ (hm z).symm)), fun z ↦ ?_⟩
@@ -511,7 +509,7 @@ theorem torusDlog_mem_toricLogForms (hσ : IsRegularCone i σ) (p : ℕ) (ω : �
     rw [chartToTorus_bot_eq]
     exact eBot.comp_symm
   let _ := chartToTorusAlgebra R hi ⊥
-  have _ := chartToTorusIsScalarTower R hi ⊥
+  have _ := IsScalarTower.of_algHom (chartToTorus R hi ⊥)
   refine le_antisymm le_top fun η _ ↦ ?_
   have hη : DeRham.pullback (chartToTorus R hi ⊥) p (DeRham.pullback eBot.symm.toAlgHom p η) =
       η := by rw [← DeRham.pullback_comp_apply, hcomp, DeRham.pullback_id_apply]

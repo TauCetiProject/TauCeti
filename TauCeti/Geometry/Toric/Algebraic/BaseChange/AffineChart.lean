@@ -126,12 +126,6 @@ noncomputable abbrev chartToTorusAlgebra (σ : PointedCone ℝ V) :
     Algebra (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
   (chartToTorus R hi σ).toRingHom.toAlgebra
 
-/-- The chart-to-torus algebra is compatible with the base-ring algebra structures. -/
-theorem chartToTorusIsScalarTower (σ : PointedCone ℝ V) :
-    letI := chartToTorusAlgebra R hi σ
-    IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
-  IsScalarTower.of_algHom (chartToTorus R hi σ)
-
 /-- Under the chart-to-torus algebra structure, its structure map is the chart inclusion. -/
 @[simp] theorem algebraMap_eq_chartToTorus (σ : PointedCone ℝ V) :
     letI := chartToTorusAlgebra R hi σ
@@ -142,7 +136,7 @@ theorem chartToTorusIsScalarTower (σ : PointedCone ℝ V) :
 /-- The chart-to-torus inclusion is the induced algebra homomorphism in the scalar tower. -/
 theorem isScalarTower_toAlgHom_eq_chartToTorus (σ : PointedCone ℝ V) :
     letI := chartToTorusAlgebra R hi σ
-    haveI := chartToTorusIsScalarTower R hi σ
+    haveI := IsScalarTower.of_algHom (chartToTorus R hi σ)
     IsScalarTower.toAlgHom R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
       chartToTorus R hi σ := by
   apply AlgHom.ext
