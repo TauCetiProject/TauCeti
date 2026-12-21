@@ -957,6 +957,7 @@ theorem pi_smul {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   simp only [pi_pi, coe_nnreal_smul_apply, Finset.prod_mul_distrib, ENNReal.ofNNReal_finsetProd]
 
 /-- The finite product of Dirac measures at `a i` is the Dirac measure at `a`. -/
+@[simp]
 theorem pi_dirac {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
     (a : ∀ i, α i) :
     (Measure.pi fun i ↦ Measure.dirac (a i)) = Measure.dirac a := by

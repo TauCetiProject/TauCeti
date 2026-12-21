@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Statistics.Sufficiency.Factorization
 public import TauCeti.Statistics.Completeness.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Finset
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.RingTheory.Polynomial.Bernstein.Interval
 import Mathlib.Probability.Kernel.Composition.Lemmas
