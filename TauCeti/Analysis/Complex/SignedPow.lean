@@ -50,6 +50,7 @@ theorem signedPow_of_neg {n : ℤ} (hn : n < 0) (w : ℂ) :
     signedPow n w = conj w ^ n.natAbs := by
   simp [signedPow, not_le.2 hn]
 
+@[fun_prop]
 theorem continuous_signedPow (n : ℤ) : Continuous (signedPow n) := by
   rcases le_or_gt 0 n with h | h
   · rw [funext (signedPow_of_nonneg h)]

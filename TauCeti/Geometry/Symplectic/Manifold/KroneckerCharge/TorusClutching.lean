@@ -325,7 +325,7 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
   -- the boundary the section is `τ (|w| ^ |n|)`, which takes the same values on opposite edges.
   set n := torusClutchingNumber ℂ E u
   set G : (Fin 2 → I) → ℂ := fun y ↦ signedPow n (squareCenterOffset y)
-  have hGc : Continuous G := (continuous_signedPow n).comp continuous_squareCenterOffset
+  have hGc : Continuous G := by fun_prop
   have hbdry (y : Fin 2 → I) (hy : y ∈ Cube.boundary (Fin 2)) :
       Ψ y (G y) = τ y ((‖squareCenterOffset y‖ : ℂ) ^ n.natAbs) := by
     rw [hΨ y hy, show G y = _ from signedPow_squareCenterOffset n y]

@@ -735,6 +735,7 @@ theorem squareOfOffset_apply_one (w : ℂ) :
     squareOfOffset w 1 = Set.projIcc 0 1 zero_le_one (1 / 2 + w.im) :=
   (rfl)
 
+@[fun_prop]
 theorem continuous_squareOfOffset : Continuous squareOfOffset := by
   refine continuous_pi fun i ↦ ?_
   fin_cases i
