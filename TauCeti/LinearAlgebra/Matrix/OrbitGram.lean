@@ -113,7 +113,7 @@ theorem toBilin_ofMulActionOrbitProjection [DecidableEq I]
     toBilin (MonoidAlgebra.basis I R) A
         (ofMulActionOrbitProjection R Γ I x).val w.val =
       toBilin (MonoidAlgebra.basis I R) A x w.val :=
-  map_ofMulActionOrbitProjection hcard ((toBilin (MonoidAlgebra.basis I R) A).flip w.val)
+  apply_ofMulActionOrbitProjection_val hcard ((toBilin (MonoidAlgebra.basis I R) A).flip w.val)
     (fun g i ↦ by
       simpa only [LinearMap.BilinForm.flip_apply, ofMulAction_single, w.property g] using
         toBilin_ofMulAction A (hact g) (MonoidAlgebra.single i 1) w.val)
@@ -135,7 +135,7 @@ theorem toBilin_ofMulActionOrbitProjection_eq [DecidableEq I]
   have hright :
       B (ofMulActionOrbitProjection R Γ I x).val (ofMulActionOrbitProjection R Γ I y).val =
         B (ofMulActionOrbitProjection R Γ I x).val y :=
-    map_ofMulActionOrbitProjection hcard (B (ofMulActionOrbitProjection R Γ I x).val)
+    apply_ofMulActionOrbitProjection_val hcard (B (ofMulActionOrbitProjection R Γ I x).val)
       (fun g j ↦ by
         simpa only [B, ofMulAction_single, (ofMulActionOrbitProjection R Γ I x).property g] using
           toBilin_ofMulAction A (hact g) (ofMulActionOrbitProjection R Γ I x).val

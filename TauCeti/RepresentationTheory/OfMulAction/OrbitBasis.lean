@@ -35,8 +35,8 @@ including a nonminimal period.
 * `TauCeti.ofMulActionOrbitProjection`: the orbit-average map into the invariant subspace.
 * `TauCeti.ofMulActionOrbitBasis_repr_projection`: projection coordinates as native
   finitely supported orbit sums.
-* `TauCeti.map_ofMulActionOrbitProjection`: invariant linear maps out of `R[I]` are unchanged by
-  orbit projection.
+* `TauCeti.apply_ofMulActionOrbitProjection_val`: invariant linear maps out of `R[I]` are unchanged
+  by orbit projection.
 * `TauCeti.ofMulActionOrbitProjection_eq_average`: the cyclic averaging formula.
 -/
 
@@ -124,7 +124,7 @@ theorem ofMulActionOrbitProjection_single (i : I) (r : R) :
 
 /-- When every orbit size is a unit in `R`, the orbit projection sends a single term to the
 corresponding multiple of its orbit-average basis vector. -/
-theorem ofMulActionOrbitProjection_single_eq_smul_orbitBasis
+theorem ofMulActionOrbitProjection_single_eq_smul_ofMulActionOrbitBasis
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)) (i : I) (r : R) :
     ofMulActionOrbitProjection R Γ I (single i r) =
       r • ofMulActionOrbitBasis R Γ I hcard (Quotient.mk (orbitRel Γ I) i) := by
@@ -141,7 +141,8 @@ theorem ofMulActionOrbitBasis_repr_projection
   induction x using induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx, hy, Finsupp.mapDomain_add]
-  | single i r => simp [ofMulActionOrbitProjection_single_eq_smul_orbitBasis hcard]
+  | single i r =>
+    simp [ofMulActionOrbitProjection_single_eq_smul_ofMulActionOrbitBasis hcard]
 
 omit [∀ i : I, Finite (orbit Γ i)] in
 /-- Averaging a constant vector over a finite orbit recovers that vector when the orbit size is a
@@ -155,10 +156,10 @@ private theorem ringInverse_natCard_orbit_smul_sum_const {M : Type*} [AddCommMon
   rw [Finset.sum_const, Set.toFinset_card, ← Nat.card_eq_fintype_card]
   exact Ring.inverse_natCast_smul_nsmul hi c
 
+-- Not `@[simp]`: the hypothesis `hcard` is not in simp normal form (`Nat.card_coe_set_eq`
+-- simplifies `Nat.card O.orbit` to `O.orbit.ncard`), so `simpNF` rejects `@[simp]` here.
 /-- When every orbit size is a unit in `R`, the orbit projection is the identity on the
-invariant subspace. Not `@[simp]`: the hypothesis `hcard` is not in simp normal form
-(`Nat.card_coe_set_eq` simplifies `Nat.card O.orbit` to `O.orbit.ncard`), so `simpNF` rejects
-`@[simp]` here. -/
+invariant subspace. -/
 theorem ofMulActionOrbitProjection_invariant
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (w : (ofMulAction R Γ I).invariants) :
@@ -185,7 +186,7 @@ theorem ofMulActionOrbitProjection_invariant
 
 /-- Every `Γ`-invariant linear map out of `R[I]` is unchanged by precomposing with the orbit
 projection, provided every orbit size is a unit in `R`. -/
-theorem map_ofMulActionOrbitProjection {M : Type*} [AddCommMonoid M] [Module R M]
+theorem apply_ofMulActionOrbitProjection_val {M : Type*} [AddCommMonoid M] [Module R M]
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (f : R[I] →ₗ[R] M)
     (hf : ∀ (g : Γ) (i : I), f (single (g • i) 1) = f (single i 1))
@@ -208,7 +209,7 @@ theorem map_ofMulActionOrbitProjection {M : Type*} [AddCommMonoid M] [Module R M
   | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
   | single i r =>
     have hs : single i r = r • single i (1 : R) := by simp
-    rw [ofMulActionOrbitProjection_single_eq_smul_orbitBasis hcard,
+    rw [ofMulActionOrbitProjection_single_eq_smul_ofMulActionOrbitBasis hcard,
       Submodule.coe_smul, map_smul, hs, map_smul, hav i]
 
 /-- For a cyclic action, orbit projection is the average over any period of the permutation

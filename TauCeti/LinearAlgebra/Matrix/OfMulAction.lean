@@ -22,7 +22,8 @@ without assuming that the action maps are bijective.
 
 For a group `Γ` acting on row indices `I` (finite) and column indices `J`, `Matrix.orbitColumnSum`
 sums a column of a matrix `A : Matrix I J M` over a row orbit at a chosen representative of the
-column orbit; when the column is `Γ`-invariant, this sum is independent of the representative.
+column orbit; when `A (g • i) (g • j) = A i j` for all `g` and `i` (invariance under the diagonal
+action at column `j`), this sum is independent of the chosen representative.
 
 ## Main results
 
@@ -36,8 +37,9 @@ column orbit; when the column is `Γ`-invariant, this sum is independent of the 
 * `Matrix.toBilin_ofMulAction`: pointwise invariance of `Matrix.toBilin (MonoidAlgebra.basis I R) A`
   under `Representation.ofMulAction` when `A (g • i) (h • j) = A i j`.
 * `Matrix.orbitColumnSum`, `Matrix.orbitColumnSum_def`, `Matrix.orbitColumnSum_eq_sum`:
-  row-orbit column sums of a rectangular matrix and their representative independence under
-  column invariance.
+  row-orbit column sums of a rectangular matrix and their representative independence when
+  `A (g • i) (g • j) = A i j` for all `g` and `i` (invariance under the diagonal action at
+  column `j`).
 -/
 
 public section
@@ -119,8 +121,9 @@ theorem orbitColumnSum_def (A : Matrix I J M) (O : orbitRel.Quotient Γ I)
   classical
   exact Finset.sum_congr (Finset.filter_congr_decidable ..) fun _ _ ↦ rfl
 
-/-- Invariance of the column at `j` makes the orbit column sum independent of the chosen
-representative of the column orbit. -/
+/-- When `A (g • i) (g • j) = A i j` for all `g` and `i` (invariance under the diagonal action at
+column `j`), the orbit column sum is independent of the chosen representative of the column
+orbit. -/
 theorem orbitColumnSum_eq_sum (A : Matrix I J M)
     (O : orbitRel.Quotient Γ I) (P : orbitRel.Quotient Γ J)
     (j : J) (hj : Quotient.mk (orbitRel Γ J) j = P)
