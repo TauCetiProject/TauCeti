@@ -25,7 +25,8 @@ an image is an evaluation of an input. They are continuous for the J1 topology a
 is continuous at `s` (`TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
 `TauCeti.Cadlag.continuousAt_concat`). They rest on the fact that J1 convergence towards a path
 continuous at `s` can be realized by time changes fixing `s`
-(`TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`). Continuity at `s` is needed:
+(`TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`, in
+`TauCeti.Probability.Process.SkorokhodSpace.Convergence`). Continuity at `s` is needed:
 `x n = 1_{[1 + 1/n, ∞)}` converges to `x = 1_{[1, ∞)}`, but `shift 1 (x n) = 1_{[1/n, ∞)}` does
 not converge to `shift 1 x`, the constant path at `1`, since the values at `0` do not.
 
@@ -35,8 +36,6 @@ not converge to `shift 1 x`, the constant path at `1`, since the values at `0` d
 * `TauCeti.Cadlag.concat_stop_shift`: `concat s (stop s x) (shift s x) = x`.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
-* `TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`: time changes realizing J1
-  convergence can be chosen to fix a continuity time of the limit.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 
@@ -115,17 +114,19 @@ theorem concat_apply (s : ℝ≥0) (x y : Cadlag E) (t : ℝ≥0) :
   simp
 
 /-- Successive shifts add up. -/
-theorem shift_shift (s s' : ℝ≥0) (x : Cadlag E) : shift s (shift s' x) = shift (s' + s) x := by
+@[simp] theorem shift_shift (s s' : ℝ≥0) (x : Cadlag E) :
+    shift s (shift s' x) = shift (s' + s) x := by
   ext t
   simp [add_assoc]
 
 /-- Stopping twice is stopping at the earlier time. -/
-theorem stop_stop (s s' : ℝ≥0) (x : Cadlag E) : stop s (stop s' x) = stop (min s s') x := by
+@[simp] theorem stop_stop (s s' : ℝ≥0) (x : Cadlag E) :
+    stop s (stop s' x) = stop (min s s') x := by
   ext t
   simp [min_assoc]
 
 /-- Stopping is idempotent. -/
-@[simp] theorem stop_stop_self (s : ℝ≥0) (x : Cadlag E) : stop s (stop s x) = stop s x := by
+theorem stop_stop_self (s : ℝ≥0) (x : Cadlag E) : stop s (stop s x) = stop s x := by
   rw [stop_stop, min_self]
 
 /-- Concatenation at time `0` is the second path. -/
@@ -169,90 +170,6 @@ end Measurable
 section Continuity
 
 variable [PseudoEMetricSpace E] {ι : Type*} {l : Filter ι} {s : ℝ≥0}
-
-/-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
-only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
-`x i ∘ m i ∘ φ i → y` uniformly on bounded horizons. -/
-private theorem tendsto_iSup_edist_comp_of_window {x : ι → Cadlag E} {y : Cadlag E}
-    {m φ : ι → ℝ≥0 ≃o ℝ≥0} {D : ι → ℝ}
-    (hxm : ∀ T : ℝ≥0, Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (m i t)) (y t)) l (𝓝 0))
-    (hy : ContinuousAt y s) (hD : Tendsto D l (𝓝 0))
-    (hφ : ∀ i t, φ i t = t ∨ (dist t s ≤ 2 * D i ∧ dist (φ i t) s ≤ 2 * D i)) (T : ℝ≥0) :
-    Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (m i (φ i t))) (y t)) l (𝓝 0) := by
-  -- Compare first with `y ∘ φ i`, then use continuity of `y` at `s`.
-  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hyδ⟩ := Metric.eventually_nhds_iff.1
-    (hy.eventually (Metric.eball_mem_nhds (y s) (ENNReal.half_pos (ENNReal.half_pos hε.ne').ne')))
-  filter_upwards [(hxm (T + s + 2)).eventually_le_const (ENNReal.half_pos hε.ne'),
-    hD.eventually_lt_const (lt_min one_pos (half_pos hδ))] with i hxi hDi
-  have hD1 : D i < 1 := hDi.trans_le (min_le_left _ _)
-  have hDδ : 2 * D i < δ := by linarith [hDi.trans_le (min_le_right _ _)]
-  refine iSup₂_le fun t ht ↦ ?_
-  have hφT : φ i t ≤ T + s + 2 := by
-    rcases hφ i t with h | ⟨-, hφt⟩
-    · rw [h]
-      exact (mem_Iic.1 ht).trans (by simp [add_assoc])
-    · have hle : (φ i t : ℝ) ≤ s + 2 := by
-        have := (le_abs_self _).trans ((NNReal.dist_eq (φ i t) s).symm.le.trans hφt)
-        linarith
-      rw [← NNReal.coe_le_coe]
-      push_cast
-      linarith [T.coe_nonneg]
-  have hyφ : edist (y (φ i t)) (y t) ≤ ε / 2 := by
-    rcases hφ i t with h | ⟨ht', hφt⟩
-    · simp [h]
-    have h₁ : edist (y (φ i t)) (y s) < ε / 2 / 2 := hyδ (hφt.trans_lt hDδ)
-    have h₂ : edist (y t) (y s) < ε / 2 / 2 := hyδ (ht'.trans_lt hDδ)
-    calc edist (y (φ i t)) (y t) ≤ edist (y (φ i t)) (y s) + edist (y t) (y s) :=
-          edist_triangle_right _ _ _
-      _ ≤ ε / 2 / 2 + ε / 2 / 2 := add_le_add h₁.le h₂.le
-      _ = ε / 2 := ENNReal.add_halves _
-  calc edist (x i (m i (φ i t))) (y t)
-      ≤ edist (x i (m i (φ i t))) (y (φ i t)) + edist (y (φ i t)) (y t) :=
-        edist_triangle _ _ _
-    _ ≤ ε / 2 + ε / 2 := add_le_add ((le_iSup₂ (f := fun u (_ : u ∈ Iic (T + s + 2)) ↦
-        edist (x i (m i u)) (y u)) (φ i t) hφT).trans hxi) hyφ
-    _ = ε := ENNReal.add_halves ε
-
-/-- **Time changes fixing a continuity time.** If `x i → y` in the J1 topology and `y` is
-continuous at `s`, the time changes realizing the convergence can be chosen to fix `s`. -/
-theorem exists_orderIso_apply_eq_of_continuousAt {x : ι → Cadlag E} {y : Cadlag E}
-    (hx : Tendsto x l (𝓝 y)) (hy : ContinuousAt y s) :
-    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ i, r i s = s) ∧
-      Tendsto (fun i ↦ ⨆ t, edist (r i t) t) l (𝓝 0) ∧
-      ∀ T : ℝ≥0, Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (r i t)) (y t)) l (𝓝 0) := by
-  obtain ⟨m, hm, hxm⟩ := tendsto_iff_exists_orderIso.1 hx
-  rcases eq_zero_or_pos s with rfl | hs
-  · exact ⟨m, fun i ↦ by simpa only [bot_eq_zero'] using (m i).map_bot, hm, hxm⟩
-  -- The clock `m i` sends `σ i` to `s`. Precompose it with a time change `φ i` sending `s` to
-  -- `σ i` and moving only times within `2 D i` of `s`, where `D i = dist (σ i) s → 0`.
-  set σ := fun i ↦ (m i).symm s
-  have hσ0 (i : ι) : 0 < σ i := by
-    have h0 : (m i).symm 0 = 0 := by simpa only [bot_eq_zero'] using (m i).symm.map_bot
-    simpa [σ, h0] using (m i).symm.strictMono hs
-  choose φ hφs hφ using fun i ↦ NNReal.exists_orderIso_apply_eq_of_pos hs (hσ0 i)
-  set D := fun i ↦ dist (σ i) s
-  have hD : Tendsto D l (𝓝 0) := by
-    refine tendsto_iff_dist_tendsto_zero.1 (tendsto_iff_edist_tendsto_0.2 ?_)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hm (fun _ ↦ zero_le)
-      fun i ↦ ?_
-    rw [edist_comm]
-    simpa [σ] using le_iSup (fun t ↦ edist (m i t) t) (σ i)
-  have hφd (i : ι) (t : ℝ≥0) : edist (φ i t) t ≤ ENNReal.ofReal (4 * D i) := by
-    rcases hφ i t with h | ⟨ht, hφt⟩
-    · simp [h]
-    · rw [edist_dist]
-      refine ENNReal.ofReal_le_ofReal ((dist_triangle_right _ _ s).trans ?_)
-      simp only [D]
-      linarith
-  refine ⟨fun i ↦ (φ i).trans (m i), fun i ↦ by simp [hφs, σ], ?_, fun T ↦ ?_⟩
-  · have hlim : Tendsto (fun i ↦ (⨆ t, edist (m i t) t) + ENNReal.ofReal (4 * D i)) l (𝓝 0) := by
-      simpa using hm.add (ENNReal.tendsto_ofReal (hD.const_mul 4))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-      fun i ↦ iSup_le fun t ↦ ?_
-    refine (edist_triangle _ (φ i t) _).trans (add_le_add ?_ (hφd i t))
-    exact le_iSup (fun t ↦ edist (m i t) t) (φ i t)
-  simpa using tendsto_iSup_edist_comp_of_window hxm hy hD hφ T
 
 /-- Stopping at `s` is J1 continuous at every path continuous at `s`. -/
 theorem continuousAt_stop {x : Cadlag E} (hx : ContinuousAt x s) : ContinuousAt (stop s) x := by
