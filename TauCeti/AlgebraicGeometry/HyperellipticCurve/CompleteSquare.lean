@@ -40,6 +40,7 @@ image of `y² + y = x⁵` under any change of coordinates defined over `ℤ`: th
 * `Model.quadraticTwist_zero_neg_one`: the twist by `(0, -1)` is the completed square.
 * `Model.completeSquareCoordChange_smul`: when `2` is a unit, `(1, 1/2, -h/2) • W` is the completed
   square of `W`.
+* `Model.completeSquare_smul`: completing the square commutes with changes of coordinates.
 * `Model.Δ_completeSquare`: the discriminant of the completed square is `2^{4(2g+1)} Δ(W)`, in
   every characteristic.
 * `Model.isSmooth_completeSquare_iff`: the completed square is smooth exactly when `2` is a unit
@@ -113,6 +114,14 @@ theorem weierstrassForm_completeSquare :
 theorem map_completeSquare (φ : R →+* S) :
     W.completeSquare.map φ = (W.map φ).completeSquare := by
   ext : 1 <;> simp
+
+/-- **Completing the square commutes with changes of coordinates.** The completed square of
+`γ • W` is the completed square of `W` moved by `CoordChange.quadraticTwist γ 0`, which is
+`(M, e, 0)` for `γ = (M, e, s)`. Hence the completed squares of isomorphic models are
+isomorphic. -/
+theorem completeSquare_smul (γ : CoordChange R g) :
+    (γ • W).completeSquare = γ.quadraticTwist 0 • W.completeSquare := by
+  rw [← quadraticTwist_zero_neg_one, ← quadraticTwist_zero_neg_one, quadraticTwist_smul]
 
 /-! ### The discriminant and smoothness -/
 
