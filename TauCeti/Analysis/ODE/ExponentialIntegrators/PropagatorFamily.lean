@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.EvolutionFamily
+public import TauCeti.Analysis.ODE.Propagator.OneSided
 public import TauCeti.Analysis.ODE.VariationOfConstants
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -24,6 +25,8 @@ on a Banach space. This file proves:
 * `MeasureTheory.LocallyIntegrable.isEvolutionFamily_propagator`: for a locally integrable `P`,
   `propagator P` is an evolution family, with growth bound `(1, ω)` when `‖P r‖ ≤ ω` for almost
   every `r` (`MeasureTheory.LocallyIntegrable.hasGrowthBound_propagator`);
+* `Continuous.hasGrowthBound_propagator_of_inner_le`: on a real Hilbert space, a continuous `P`
+  has the same propagator growth bound under the one-sided estimate `⟪P r v, v⟫ ≤ ω ‖v‖²`;
 * `MeasureTheory.IntegrableOn.isMildSolutionOn_propagator`: a solution of the semilinear
   equation on `[a, c]` whose forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]` is a mild
   solution there, by the variation-of-constants formula `TauCeti.eq_propagator_apply_add_integral`;
@@ -123,6 +126,21 @@ theorem _root_.MeasureTheory.LocallyIntegrable.hasGrowthBound_propagator {ω : �
     (intervalIntegrable_const (c := ω)) (hω.mono fun r hr _ ↦ hr)
   rwa [intervalIntegral.integral_const, smul_eq_mul,
     abs_of_nonneg (mul_nonneg (sub_nonneg.2 hst) hω₀), mul_comm, ← one_mul (Real.exp _)] at h
+
+open scoped RealInnerProductSpace in
+/-- The propagator of a continuous coefficient with quadratic form bounded above by
+`ω ‖v‖²` has growth bound `(1, ω)`, even when the operator norms are unbounded in time. -/
+theorem _root_.Continuous.hasGrowthBound_propagator_of_inner_le {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ω : ℝ} {A : ℝ → H →L[ℝ] H}
+    (hA : Continuous A) (hω : ∀ r v, ⟪A r v, v⟫ ≤ ω * ‖v‖ ^ 2) :
+    HasGrowthBound (propagator A) 1 ω := by
+  refine hasGrowthBound_iff.2 fun s t hst ↦ ?_
+  rw [one_mul]
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.exp_pos _).le fun v ↦ ?_
+  have hd (r : ℝ) : HasDerivAt (fun u ↦ propagator A u s v) (A r (propagator A r s v)) r := by
+    simpa using (hasDerivAt_propagator_left hA s r).clm_apply (hasDerivAt_const r v)
+  simpa using norm_le_exp_mul_norm_of_inner_le (x := fun u ↦ propagator A u s v)
+    (fun r _ ↦ hω r) (fun r _ ↦ (hd r).hasDerivWithinAt) t (right_mem_Icc.2 hst)
 
 /-- **Solutions are mild solutions.** If `P` is integrable on `[a, c]`, `x` solves
 `x' = P(t) x + b(t) F(t, x)` on `[a, c]` (with one-sided derivatives at the endpoints) and the

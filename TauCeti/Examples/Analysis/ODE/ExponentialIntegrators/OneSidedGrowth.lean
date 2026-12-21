@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.ExponentialIntegrators.OneSidedGrowth
+public import TauCeti.Analysis.ODE.ExponentialIntegrators.PropagatorFamily
 public import TauCeti.Examples.Analysis.ODE.Propagator.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
