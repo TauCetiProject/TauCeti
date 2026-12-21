@@ -251,7 +251,7 @@ lies outside the image of `κ(B)`, then the cotangent classes of `x` and `y` in
 `𝔪_B/𝔪_B²` are linearly independent. -/
 lemma linearIndependent_toCotangent_of_residue_notMem_range
     {B V : Type*} [CommRing B] [CommRing V]
-    [IsLocalRing B] [IsLocalRing V] [IsDomain V]
+    [IsLocalRing B] [IsLocalRing V]
     (ψ : B →+* V) [IsLocalHom ψ] (x y : B) {t : V}
     (hx : x ∈ maximalIdeal B) (hy : y ∈ maximalIdeal B)
     (hx0 : ψ x ≠ 0) (hspanV : Ideal.span {ψ x} = maximalIdeal V)
@@ -274,13 +274,15 @@ lemma linearIndependent_toCotangent_of_residue_notMem_range
   obtain ⟨r, hr⟩ := exists_eq_mul_sq_of_mem_maximalIdeal_sq ψ hspanV hmem2
   have hmul : (ψ (b 0) + ψ (b 1) * t) * ψ x = (r * ψ x) * ψ x := by
     rw [add_mul, mul_assoc, ← hrel, ← map_mul, ← map_mul, ← map_add, hr]; ring
+  have hxV : ψ x ∈ maximalIdeal V := hspanV ▸ Ideal.subset_span rfl
+  have hdiff : ψ (b 0) + ψ (b 1) * t - r * ψ x ∈ maximalIdeal V :=
+    (mem_maximalIdeal _).mpr fun hu ↦ hx0 <|
+      hu.mul_right_eq_zero.mp (by rw [sub_mul, hmul, sub_self])
+  have hd := (IsLocalRing.residue_eq_zero_iff _).mpr hdiff
   have hres : ResidueField.map ψ (c 0) +
       ResidueField.map ψ (c 1) * IsLocalRing.residue V t = 0 := by
-    simp only [c, Function.comp_apply, ResidueField.map_residue]
-    rw [← map_mul, ← map_add]
-    exact (IsLocalRing.residue_eq_zero_iff _).mpr <| by
-      rw [mul_right_cancel₀ hx0 hmul, ← hspanV]
-      exact Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)
+    simpa only [c, Function.comp_apply, ResidueField.map_residue, map_sub, map_add, map_mul,
+      (IsLocalRing.residue_eq_zero_iff _).mpr hxV, mul_zero, sub_zero] using hd
   have hc1 : c 1 = 0 := by
     by_contra h1; refine ht ⟨-c 0 / c 1, ?_⟩
     rw [map_div₀, map_neg]

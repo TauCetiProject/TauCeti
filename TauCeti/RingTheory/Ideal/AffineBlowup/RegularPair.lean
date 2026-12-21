@@ -8,13 +8,11 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.LocalRing.Defs
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 
@@ -50,9 +48,10 @@ The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2
   `a, g` generate a maximal ideal of a Noetherian ring `R`, every maximal ideal of `R[g/a]`
   containing `a` has height two.
 
-* `Ideal.isPrime_span_algebraMap_affineBlowup` and
-  `Ideal.not_isMaximal_span_algebraMap_affineBlowup`: the exceptional ideal is prime and
-  non-maximal for a regular pair generating the maximal ideal.
+* `Ideal.isPrime_span_algebraMap_affineBlowup`: the exceptional ideal is prime when the
+  regular pair generates a prime ideal.
+* `Ideal.not_isMaximal_span_algebraMap_affineBlowup`: the exceptional ideal of a regular pair
+  is never maximal.
 * `TauCeti.transcendental_residue_affineBlowupChartRatio`: the chart ratio has
   transcendental residue over the base residue field.
 
@@ -180,11 +179,10 @@ theorem affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio (hag : IsWeakl
     adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio, ← AdjoinRoot.mk_X,
     AdjoinRoot.quotSpanEquivPolynomial_mk, map_X]
 
-/-- The exceptional ideal of a weakly regular pair generating a maximal ideal is prime. -/
+/-- The exceptional ideal of a weakly regular pair generating a prime ideal is prime. -/
 theorem isPrime_span_algebraMap_affineBlowup (hag : IsWeaklyRegular R [a, g])
-    [(span {a, g}).IsMaximal] :
+    [(span {a, g}).IsPrime] :
     (span {algebraMap R ((span {a, g}).affineBlowup a S) a}).IsPrime := by
-  let := Quotient.field (span {a, g})
   rw [← Quotient.isDomain_iff_prime]
   exact (affineBlowupQuotEquivPolynomial S hag).toRingEquiv.toMulEquiv.isDomain _
 
@@ -297,7 +295,7 @@ lemma transcendental_residue_affineBlowupChartRatio
 and the ratio `t` with `bη g = t * bη a` has residue transcendental over `κ(R)`. -/
 theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
     {R : Type*} {S : Type*} {L : Type*} [CommRing R] [IsLocalRing R]
-    [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
+    [CommRing S] [IsLocalRing S]
     [CommRing L] [IsLocalRing L] {a g : R}
     (T : Type*) [CommRing T] [Algebra R T] [IsLocalization.Away a T]
     (hreg : RingTheory.Sequence.IsWeaklyRegular R [a, g])
@@ -305,6 +303,7 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
     [(Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a T) a}).IsPrime]
     [Algebra ((Ideal.span {a, g}).affineBlowup a T) L]
     [IsLocalization.AtPrime L (Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a T) a})]
+    (hprincipal : (maximalIdeal S).IsPrincipal)
     (bη : R →+* S) [IsLocalHom bη] (α : S →+* L) [IsLocalHom α]
     (hα_comp : ∀ x : R,
       α (bη x) = algebraMap ((Ideal.span {a, g}).affineBlowup a T) L (algebraMap R _ x)) :
@@ -325,8 +324,8 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
       (IsLocalization.nonZeroDivisors_le_comap 𝔭.primeCompl L
         (isRegular_iff_mem_nonZeroDivisors.mp ha_reg))
   have hspan_a : Ideal.span {bη a} = maximalIdeal S := by
-    refine IsLocalRing.span_singleton_eq_maximalIdeal_of_notMem_sq
-      (TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose (S := S))
+    obtain ⟨π, hπ⟩ := hprincipal.principal
+    refine IsLocalRing.span_singleton_eq_maximalIdeal_of_notMem_sq hπ
       (map_nonunit bη a ((mem_maximalIdeal a).mp (hgen ▸ ha_mem))) fun h2 ↦ ?_
     obtain ⟨r, hr⟩ := IsLocalRing.exists_eq_mul_sq_of_mem_maximalIdeal_sq α hmaxL.symm h2
     rw [hα_comp] at hr

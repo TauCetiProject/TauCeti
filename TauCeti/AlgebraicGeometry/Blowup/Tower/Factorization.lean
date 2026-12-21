@@ -62,6 +62,57 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+/-- Transport the exceptional chart data through the stalk isomorphism before applying the
+cotangent criterion to the composite local map. -/
+private theorem map_maximalIdeal_eq_of_chart_ratio
+    {R B V₀ V : Type*} [CommRing R] [CommRing B] [CommRing V₀] [CommRing V]
+    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V₀] [IsLocalRing V]
+    (hdimB : ringKrullDim B = 2) (hdimV₀ : ringKrullDim V₀ = 1)
+    (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
+    (b₀ : R →+* V₀) [IsLocalHom b₀] (eg : V₀ ≃+* V)
+    (hψφ : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
+    {a g : R} {t : V₀} (hgen : Ideal.span {a, g} = maximalIdeal R)
+    (hspan_a : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
+    (htrans : letI := (ResidueField.map b₀).toAlgebra
+      Transcendental (ResidueField R) (IsLocalRing.residue V₀ t)) :
+    (maximalIdeal R).map φ = maximalIdeal B := by
+  have hV : ¬ IsField V := by
+    intro hf
+    have hz := ringKrullDim_eq_zero_of_isField hf
+    rw [← ringKrullDim_eq_of_ringEquiv eg, hdimV₀] at hz
+    norm_num at hz
+  have hcomp (x) : ψ (φ x) = eg (b₀ x) := congrFun (congrArg DFunLike.coe hψφ) x
+  have hspan : Ideal.span {ψ (φ a)} = maximalIdeal V := by
+    rw [hcomp, ← Set.image_singleton, ← RingEquiv.coe_toRingHom, ← Ideal.map_span, hspan_a]
+    exact IsLocalRing.map_ringEquiv_maximalIdeal eg
+  have hrel' : ψ (φ g) = eg t * ψ (φ a) := by
+    rw [hcomp, hcomp, hrel, map_mul]
+  let : IsLocalHom eg.toRingHom := isLocalHom_toRingHom eg
+  have hres : ResidueField.map (ψ.comp φ) =
+      (ResidueField.map eg.toRingHom).comp (ResidueField.map b₀) := by
+    rw [← ResidueField.map_comp]
+    simp only [hψφ]
+  have htrans' : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
+      Transcendental (ResidueField R) (IsLocalRing.residue V (eg t)) := by
+    let := (ResidueField.map b₀).toAlgebra
+    let := (ResidueField.map (ψ.comp φ)).toAlgebra
+    refine transcendental_iff.mpr fun q hq ↦ ?_
+    apply transcendental_iff.mp htrans q
+    apply (ResidueField.mapEquiv eg).injective
+    simp only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq ⊢
+    rw [hres] at hq
+    rw [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero, ResidueField.map_residue]
+    exact hq
+  have halg : letI := (ResidueField.map φ).toAlgebra
+      Algebra.IsAlgebraic (ResidueField R) (ResidueField B) :=
+    letI := (ResidueField.map φ).toAlgebra
+    have : Module.Finite _ _ := hfin
+    Algebra.IsAlgebraic.of_finite _ _
+  have ha : a ∈ maximalIdeal R := hgen ▸ Ideal.subset_span (Set.mem_insert _ _)
+  have hg : g ∈ maximalIdeal R := hgen ▸ Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+  exact TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
+    hdimB hV φ ψ halg ha hg hspan hrel' htrans'
+
 open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto
 the generic point of the exceptional curve over `y ∈ h.centre`, Nakayama's lemma makes `h`
@@ -75,8 +126,6 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     (hηp_p : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase ηp = p)
     {ηy : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup} (hηy_co : coheight ηy = 1)
     (hηy_p : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase ηy = y)
-    (hηy_uniq : ∀ q, (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase q = y →
-      ¬ IsClosed ({q} : Set _) → q = ηy)
     (g : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup ⟶
       (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup)
     (hcomm : g ≫ (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase =
@@ -105,7 +154,7 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
   obtain ⟨a, g_el, t, hgen, hspan_a, hrel, htrans⟩ :=
     exists_regular_pair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
-      hηy_co hηy_uniq
+      hηy_co
   let eg := (asIso ((Py.blowup.presheaf.stalkCongr (.of_eq hgη.symm)).hom ≫
     g.stalkMap ηp)).commRingCatIsoToRingEquiv
   let := Pp.blowupToBase.stalkAlgebraOfApplyEq hηp_p
@@ -123,37 +172,11 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     simpa only [heg, h.algebraMap_stalkAlgebraOfApplyEq_rfl p] using
       algebraMap_stalkAlgebraOfApplyEq_comp Pp.blowupToBase h g Py.blowupToBase
         hcomm.symm hηp_p hgη rfl hηy_p
-  have hV : ¬ IsField (Pp.blowup.presheaf.stalk ηp) := by
-    intro hf
-    have hz := ringKrullDim_eq_zero_of_isField hf
-    rw [← ringKrullDim_eq_of_ringEquiv eg, ringKrullDim_stalk_eq_coheight, hηy_co] at hz
-    norm_num at hz
-  have hcomp (x) : ψ ((h.stalkMap p).hom x) = eg (b₀ x) :=
-    congrFun (congrArg DFunLike.coe hψφ) x
-  have hspan : Ideal.span {ψ ((h.stalkMap p).hom a)} = maximalIdeal _ := by
-    rw [hcomp, ← Set.image_singleton, ← RingEquiv.coe_toRingHom, ← Ideal.map_span, hspan_a]
-    exact IsLocalRing.map_ringEquiv_maximalIdeal eg
-  have hrel' : ψ ((h.stalkMap p).hom g_el) = eg t * ψ ((h.stalkMap p).hom a) := by
-    rw [hcomp, hcomp, hrel, map_mul]
-  let : IsLocalHom eg.toRingHom := isLocalHom_toRingHom eg
-  have hres : ResidueField.map (ψ.comp (h.stalkMap p).hom) =
-      (ResidueField.map eg.toRingHom).comp (ResidueField.map b₀) := by
-    rw [← ResidueField.map_comp]
-    simp only [hψφ]
-  have htrans' : letI := (ResidueField.map (ψ.comp (h.stalkMap p).hom)).toAlgebra
-      Transcendental (ResidueField (Y.presheaf.stalk (h p))) (IsLocalRing.residue _ (eg t)) := by
-    let := (ResidueField.map b₀).toAlgebra
-    let := (ResidueField.map (ψ.comp (h.stalkMap p).hom)).toAlgebra
-    refine transcendental_iff.mpr fun q hq ↦ ?_
-    apply transcendental_iff.mp htrans q
-    apply (ResidueField.mapEquiv eg).injective
-    simp only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq ⊢
-    rw [hres] at hq
-    rw [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero, ResidueField.map_residue]
-    exact hq
+  have hdimηy : ringKrullDim (Py.blowup.presheaf.stalk ηy) = 1 := by
+    rw [ringKrullDim_stalk_eq_coheight, hηy_co, WithBot.coe_one]
   have hfin := h.finite_residueFieldMap_of_isClosed hp
-  have hmax := TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
-    hdimp hV (h.stalkMap p).hom ψ hfin hgen hspan hrel' htrans'
+  have hmax := map_maximalIdeal_eq_of_chart_ratio
+    hdimp hdimηy (h.stalkMap p).hom ψ b₀ eg hψφ hfin hgen hspan_a hrel htrans
   have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
   exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 
@@ -230,7 +253,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
         have hcl_hp : IsClosed ({(T'.toBase ≫ f) p} : Set Y) := by
           simpa only [Set.image_singleton] using (T'.toBase ≫ f).isClosedMap _ hp
         have hsub :=
-          subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton hycl hdimy hne_y
+          subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton hycl hne_y
         have hEq : ({g ηp} : Set P.blowup) = P.blowupToBase ⁻¹' {(T'.toBase ≫ f) p} := by
           ext z; exact ⟨fun hz ↦ by rw [hz, Set.mem_preimage, Set.mem_singleton_iff, hg_ηp],
             fun hz ↦ hsub hz hg_ηp⟩
@@ -238,6 +261,6 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
       have hy' : y ∈ (T'.toBase ≫ f).centre :=
         centre_comp T'.toBase f ▸ Or.inl hy
       exact (notMem_centre_of_coheight_eq_one_of_apply_eq hY (T'.toBase ≫ f)
-        hp hdimp hηp_p hηy_co hηy_p hηy_uniq g hg (hηy_uniq _ (hg_ηp.trans hpy) hcl) hy').elim
+        hp hdimp hηp_p hηy_co hηy_p g hg (hηy_uniq _ (hg_ηp.trans hpy) hcl) hy').elim
 
 end AlgebraicGeometry.Scheme.Hom

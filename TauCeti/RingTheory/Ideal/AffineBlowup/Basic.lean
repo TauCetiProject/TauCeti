@@ -433,9 +433,9 @@ end Ideal
 
 namespace TauCeti
 
-open Ideal IsLocalRing
+open Ideal
 
-variable {R : Type*} [CommRing R] {a g : R} (S : Type*) [CommRing S] [Algebra R S]
+variable {R : Type*} [CommSemiring R] {a g : R} (S : Type*) [CommSemiring S] [Algebra R S]
   [IsLocalization.Away a S]
 
 /-- The chart coordinate `g/a` in any localization away from `a`. -/
@@ -460,17 +460,15 @@ theorem algebraMap_mul_affineBlowupChartRatio (a g : R) [IsLocalization.Away a S
       algebraMap R ((span {a, g}).affineBlowup a S) g := by
   rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]
 
-/-- The affine chart's exceptional prime contracts to the maximal ideal of the base. -/
-theorem _root_.Ideal.comap_span_algebraMap_affineBlowup_eq_maximalIdeal
-    {R : Type*} [CommRing R] [IsLocalRing R] {a g : R}
-    (S : Type*) [CommRing S] [Algebra R S] [IsLocalization.Away a S]
-    (hgen : span {a, g} = maximalIdeal R)
-    [(span {algebraMap R ((span {a, g}).affineBlowup a S) a}).IsPrime] :
-    (span {algebraMap R ((span {a, g}).affineBlowup a S) a}).comap
-      (algebraMap R ((span {a, g}).affineBlowup a S)) = maximalIdeal R := by
-  let 𝔭 := span {algebraMap R ((span {a, g}).affineBlowup a S) a}
-  refine le_antisymm (le_maximalIdeal (comap_ne_top _ (IsPrime.ne_top' (I := 𝔭)))) ?_
-  exact hgen ▸ Ideal.map_le_iff_le_comap.mp
-    (Ideal.map_algebraMap_affineBlowup (Ideal.subset_span (Set.mem_insert a {g}))).le
+/-- The proper exceptional ideal of a maximal centre contracts to the centre. -/
+theorem _root_.Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
+    {R : Type*} [CommSemiring R] {a : R}
+    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.Away a S]
+    (I : Ideal R) [I.IsMaximal] (ha : a ∈ I)
+    (hproper : span {algebraMap R (I.affineBlowup a S) a} ≠ ⊤) :
+    (span {algebraMap R (I.affineBlowup a S) a}).comap
+      (algebraMap R (I.affineBlowup a S)) = I :=
+  (Ideal.IsMaximal.eq_of_le inferInstance (comap_ne_top _ hproper)
+    (Ideal.map_le_iff_le_comap.mp (Ideal.map_algebraMap_affineBlowup ha).le)).symm
 
 end TauCeti

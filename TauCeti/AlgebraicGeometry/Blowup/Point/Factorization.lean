@@ -43,7 +43,7 @@ variable {Y : Scheme.{u}}
 `𝔪_y`, there is a chart morphism `Spec B ⟶ Bl_y Y` over `Y` sending that prime to `η`, the unique
 non-closed point of `Bl_y Y` over `y`. -/
 private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
-    {y : Y} (hy : IsClosed ({y} : Set Y))
+    {y : Y}
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
     (hη_uniq : ∀ q : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup,
       (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase q = y →
@@ -65,14 +65,16 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
       c ⟨Ideal.span {algebraMap (Y.presheaf.stalk y) B a}, inferInstance⟩ = η := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
   let R := Y.presheaf.stalk y; let ψ := Y.fromSpecStalk y
-  have hunder := (Ideal.comap_span_algebraMap_affineBlowup_eq_maximalIdeal S hgen).symm
+  have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R
+  have ha_mem : a ∈ Ideal.span {a, g} := Ideal.subset_span (Set.mem_insert _ _)
+  have hunder := ((Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
+    S (Ideal.span {a, g}) ha_mem Ideal.IsPrime.ne_top').trans hgen).symm
   let J := P.comap ψ
   have hJ_top : equivOfIsAffine J = (maximalIdeal R).map (Scheme.ΓSpecIso R).inv.hom := by
     rw [equivOfIsAffine_apply, P.ideal_comap_fromSpecStalk_top y,
       stalkIdeal_vanishingIdeal_closure_singleton_self]
   have hJ : J = ofIdealSpec (maximalIdeal R) := by
     rw [← equivOfIsAffine.symm_apply_apply J, hJ_top, equivOfIsAffine_symm_apply]
-  have ha_mem : a ∈ Ideal.span {a, g} := Ideal.subset_span (Set.mem_insert _ _)
   let B := (Ideal.span {a, g}).affineBlowup a S
   let 𝔭 := Ideal.span {algebraMap R B a}
   let chart : Spec (.of B) ⟶ J.blowup :=
@@ -86,13 +88,6 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
   have hc_base : c ≫ P.blowupToBase = Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫ ψ := by
     rw [show c ≫ P.blowupToBase = chart ≫ (P.blowupMap ψ ≫ P.blowupToBase) from
       Category.assoc _ _ _, ← (P.isPullback_blowupMap_of_flat ψ).w, ← Category.assoc, hchart_base]
-  have hpt (q : Ideal B) [q.IsPrime] (hq : maximalIdeal R ≤ q.comap (algebraMap R B)) :
-      J.blowupToBase (chart ⟨q, inferInstance⟩) = closedPoint R := by
-    have h1 := (Scheme.Hom.comp_apply chart J.blowupToBase ⟨q, inferInstance⟩).symm.trans
-      (congrArg (fun k ↦ k ⟨q, inferInstance⟩) hchart_base)
-    rw [h1]
-    exact PrimeSpectrum.ext (le_antisymm
-      (IsLocalRing.le_maximalIdeal (Ideal.comap_ne_top _ Ideal.IsPrime.ne_top')) hq)
   refine ⟨c, hc_base, hη_uniq _ ?_ ?_⟩
   · have h1 := (Scheme.Hom.comp_apply c P.blowupToBase ⟨𝔭, inferInstance⟩).symm.trans
       ((congrArg (fun k ↦ k ⟨𝔭, inferInstance⟩) hc_base).trans (Scheme.Hom.comp_apply _ ψ _))
@@ -106,8 +101,7 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
       (Set.mem_singleton_iff.mp (hcl.closure_eq ▸ (hspec.map c.continuous).mem_closure)).symm
     have hpm : (⟨𝔭, inferInstance⟩ : Spec (.of B)) = ⟨𝔪, h𝔪.isPrime⟩ :=
       chart.isOpenEmbedding.injective
-        (eq_of_blowupMap_fromSpecStalk_eq hy heq (hpt 𝔭 hunder.le)
-          (hpt 𝔪 (hunder.le.trans (Ideal.comap_mono hle))))
+        (P.injective_blowupMap_fromSpecStalk y heq)
     have hp_eq : 𝔭 = 𝔪 :=
       congrArg PrimeSpectrum.asIdeal hpm
     exact h𝔭_nmax (show 𝔭.IsMaximal from hp_eq.symm ▸ h𝔪)
@@ -120,10 +114,7 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     [IsRegularLocalRing (Y.presheaf.stalk y)] (hdim : ringKrullDim (Y.presheaf.stalk y) = 2)
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
     (hη_p : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase η = y)
-    (hη_co : coheight η = 1)
-    (hη_uniq : ∀ q : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup,
-      (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase q = y →
-      ¬ IsClosed ({q} : Set _) → q = η) :
+    (hη_co : coheight η = 1) :
     let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
     letI := P.blowupToBase.stalkAlgebraOfApplyEq hη_p
     let bη := algebraMap (Y.presheaf.stalk y) (P.blowup.presheaf.stalk η)
@@ -137,15 +128,23 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
       bη g = t * bη a ∧
       Transcendental (ResidueField (Y.presheaf.stalk y)) (IsLocalRing.residue _ t) := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩; let R := Y.presheaf.stalk y
+  obtain ⟨η₀, _, _, _, huniq⟩ := exists_coheight_one_closure_eq_preimage_blowupToBase hy hdim
+  have hη : η = η₀ := huniq η hη_p fun hcl ↦ by
+    have h := ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed hdim hcl hη_p
+    rw [ringKrullDim_stalk_eq_coheight, hη_co, WithBot.coe_one] at h
+    norm_num at h
+  have hη_uniq : ∀ q : P.blowup, P.blowupToBase q = y → ¬ IsClosed ({q} : Set _) → q = η :=
+    fun q hq hn ↦ (huniq q hq hn).trans hη.symm
   obtain ⟨a, g, hgen, hreg, -⟩ := TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal hdim
   have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R
   have h𝔭 := Ideal.isPrime_span_algebraMap_affineBlowup (Localization.Away a) hreg
   let := h𝔭
   have h𝔭_nmax := Ideal.not_isMaximal_span_algebraMap_affineBlowup (Localization.Away a) hreg
-  have hunder := (Ideal.comap_span_algebraMap_affineBlowup_eq_maximalIdeal
-    (Localization.Away a) hgen).symm
+  have hunder := ((Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
+    (Localization.Away a) (Ideal.span {a, g}) (Ideal.subset_span (Set.mem_insert _ _))
+    h𝔭.ne_top).trans hgen).symm
   obtain ⟨c, hc_base, hc_η⟩ :=
-    exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup hy hη_uniq
+    exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup hη_uniq
       (Localization.Away a) hgen h𝔭_nmax
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
   have : IsRegularLocalRing (P.blowup.presheaf.stalk η) :=
@@ -167,7 +166,7 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
   have : IsLocalHom α := c.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hc_η
   obtain ⟨t, hspan_a, ht, htr⟩ :=
     TauCeti.IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
-      (Localization.Away a) hreg hgen bη α
+      (Localization.Away a) hreg hgen (by infer_instance) bη α
       (fun x ↦ Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap
         P.blowupToBase c hc_base hc_η hη_p hunder x)
   exact ⟨a, g, t, hgen, hspan_a, ht, htr⟩
@@ -197,7 +196,7 @@ theorem exists_factor_blowup_of_closure_eq_preimage_of_isClosed_apply
         rw [Set.image_singleton, hgη.closure_eq, Set.mem_singleton_iff] at h; exact h
       exact (hpt x hx).trans (hpt y (hxy.symm.trans hx)).symm
     · exact congrArg g (subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton
-        hp hdim hx rfl hxy.symm)
+        hp hx rfl hxy.symm)
   have : IsContraction P.blowupToBase := by
     have hc := isContraction_blowupToBase_ker_fromSpecResidueField hp hdim
     rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p] at hc

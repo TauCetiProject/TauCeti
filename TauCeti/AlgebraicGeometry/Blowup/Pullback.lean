@@ -268,40 +268,13 @@ theorem isPullback_blowupMapOfEq_of_flat {J : X'.IdealSheafData} (h : J = I.coma
     IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase :=
   I.isPullback_blowupMapOfEq_of_isIso h
 
-/-- Over a closed point `y`, `P.blowupMap (Y.fromSpecStalk y)` is injective on points over the
-closed point of `Spec 𝒪_{Y,y}`. -/
-theorem eq_of_blowupMap_fromSpecStalk_eq {Y : Scheme.{u}} {y : Y}
-    (hy : IsClosed ({y} : Set Y)) {P : Y.IdealSheafData}
-    {x₁ x₂ : (P.comap (Y.fromSpecStalk y)).blowup}
-    (hm : P.blowupMap (Y.fromSpecStalk y) x₁ = P.blowupMap (Y.fromSpecStalk y) x₂)
-    (hx₁ : (P.comap (Y.fromSpecStalk y)).blowupToBase x₁ =
-      IsLocalRing.closedPoint (Y.presheaf.stalk y))
-    (hx₂ : (P.comap (Y.fromSpecStalk y)).blowupToBase x₂ =
-      IsLocalRing.closedPoint (Y.presheaf.stalk y)) :
-    x₁ = x₂ := by
-  let ψ := Y.fromSpecStalk y; let m := P.blowupMap ψ; let q := Spec.map (Y.residue y)
-  have : IsClosedImmersion (Y.fromSpecResidueField y) :=
-    isClosed_singleton_iff_isClosedImmersion.mp hy
-  have hq_pt : q (IsLocalRing.closedPoint (Y.residueField y)) =
-      IsLocalRing.closedPoint (Y.presheaf.stalk y) :=
-    Scheme.SpecMap_residue_apply y _
-  have hcomp : IsPullback (pullback.fst (P.comap ψ).blowupToBase q ≫ m)
-      (pullback.snd (P.comap ψ).blowupToBase q) P.blowupToBase (Y.fromSpecResidueField y) :=
-    -- The residue-field point factors through the spectrum of the stalk by definition.
-    (show q ≫ ψ = Y.fromSpecResidueField y from rfl) ▸
-      (IsPullback.of_hasPullback (P.comap ψ).blowupToBase q).paste_horiz
-        (P.isPullback_blowupMap_of_flat ψ).flip
-  have hj_ci : IsClosedImmersion (pullback.fst (P.comap ψ).blowupToBase q ≫ m) :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback hcomp.flip inferInstance
-  obtain ⟨z₁, hz₁, -⟩ := Scheme.Pullback.exists_preimage_pullback
-    (f := (P.comap ψ).blowupToBase) (g := q) x₁ _ (hx₁.trans hq_pt.symm)
-  obtain ⟨z₂, hz₂, -⟩ := Scheme.Pullback.exists_preimage_pullback
-    (f := (P.comap ψ).blowupToBase) (g := q) x₂ _ (hx₂.trans hq_pt.symm)
-  have hz_eq : (pullback.fst (P.comap ψ).blowupToBase q ≫ m) z₁ =
-      (pullback.fst (P.comap ψ).blowupToBase q ≫ m) z₂ := by
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hz₁, hz₂, hm]
-  exact hz₁.symm.trans ((congrArg (pullback.fst (P.comap ψ).blowupToBase q)
-    (hj_ci.isClosedEmbedding.injective hz_eq)).trans hz₂)
+/-- The blowup over a local spectrum embeds into the original blowup by flat base change. -/
+theorem injective_blowupMap_fromSpecStalk {Y : Scheme.{u}} (P : Y.IdealSheafData) (y : Y) :
+    Function.Injective (P.blowupMap (Y.fromSpecStalk y)) := by
+  have : IsPreimmersion (P.blowupMap (Y.fromSpecStalk y)) :=
+    MorphismProperty.IsStableUnderBaseChange.of_isPullback
+      (P.isPullback_blowupMap_of_flat (Y.fromSpecStalk y)) inferInstance
+  exact (P.blowupMap (Y.fromSpecStalk y)).isEmbedding.injective
 
 end Flat
 
