@@ -6,26 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
-public import TauCeti.Algebra.Group.Submonoid.Iterate
 public import TauCeti.RingTheory.DeltaRing.Basic
-public import TauCeti.RingTheory.Ideal.Quotient.Submonoid
-import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# Frobenius lifts, units and denominators
+# Frobenius lifts and units
 
 `TauCeti.DeltaRing.IsFrobeniusLift.isUnit_map_iff` tests units after mapping into a ring
 with `p` in its Jacobson radical.
-`TauCeti.DeltaRing.IsFrobeniusLift.addIdeal_iterateClosure_eq` shows that adjoining Frobenius
-iterates before adding an ideal containing `p` gives the same denominators.
+`TauCeti.DeltaRing.isUnit_algebraMap_frobenius_of_mem_jacobson` applies this test to
+an algebra inverting a submonoid of a δ-ring.
 -/
 
 public section
 
-namespace TauCeti.DeltaRing.IsFrobeniusLift
+namespace TauCeti.DeltaRing
 
-variable {p : ℕ} {A B : Type*} [CommRing A] [Ring B] {I : Ideal A} {φ : A →+* A}
+namespace IsFrobeniusLift
+
+variable {p : ℕ} {A B : Type*} [CommRing A] [Ring B] {φ : A →+* A}
 
 /-- In a target with `p` in the Jacobson radical, the image of `φ x` is a unit exactly
 when the image of `x` is. No Frobenius lift on the target is needed. -/
@@ -39,15 +38,16 @@ theorem isUnit_map_iff (hφ : IsFrobeniusLift p φ) (f : A →+* B)
   rw [hy, map_add, map_pow, map_mul, map_natCast,
     Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right _ _ hJ), isUnit_pow_iff hp]
 
-/-- Frobenius saturation does not affect the denominators after localization along
-`V(I)` for any ideal containing `p`. This holds for an ordinary Frobenius lift. -/
-theorem addIdeal_iterateClosure_eq (hφ : IsFrobeniusLift p φ) (S : Submonoid A)
-    (hp : (p : A) ∈ I) : (S.iterateClosure φ).addIdeal I = S.addIdeal I := by
-  have h : S.iterateClosure φ ≤ S.addIdeal I := by
-    refine (S.iterateClosure_le_iff φ).mpr fun n x hx ↦
-      Submonoid.mem_addIdeal.mpr ⟨x ^ p ^ n, S.pow_mem hx _, ?_⟩
-    exact I.mem_of_dvd (dvd_pow_apply_sub_pow_pow hφ.dvd_sub_pow n x) hp
-  exact le_antisymm ((Submonoid.addIdeal_mono h).trans (S.addIdeal_addIdeal I).le)
-    (Submonoid.addIdeal_mono (S.le_iterateClosure φ))
+end IsFrobeniusLift
 
-end TauCeti.DeltaRing.IsFrobeniusLift
+variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [DeltaRing p A] {S : Submonoid A}
+  {B : Type*} [CommRing B] [Algebra A B]
+
+/-- If an algebra inverts `S` and has `p` in its Jacobson radical, then it also inverts
+the Frobenius images of all elements of `S`. -/
+theorem isUnit_algebraMap_frobenius_of_mem_jacobson (hS : ∀ s : S, IsUnit (algebraMap A B s))
+    (hJ : (p : B) ∈ Ring.jacobson B) (s : S) :
+    IsUnit (algebraMap A B (frobenius p A s)) :=
+  ((isFrobeniusLift_frobenius p A).isUnit_map_iff (algebraMap A B) hJ s).mpr (hS s)
+
+end TauCeti.DeltaRing

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
-public import TauCeti.RingTheory.DeltaRing.Frobenius.Jacobson
+public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.DeltaRing.Frobenius.Jacobson
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!

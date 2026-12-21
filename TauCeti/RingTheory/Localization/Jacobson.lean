@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.RingTheory.Ideal.Quotient.Submonoid
 import Mathlib.RingTheory.Localization.LocalizationLocalization
-import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.Submonoid
 
 /-!
 # Localization along a closed subset after inverting denominators
@@ -23,22 +23,6 @@ localization of `S⁻¹R` at all elements invertible modulo the extension of `I`
 -/
 
 public section
-
-namespace RingHom
-
-variable {R B : Type*} [Ring R] [Ring B] {S : Submonoid R} {I : Ideal R} [I.IsTwoSided]
-
-/-- A map inverting `S` also inverts every element congruent to a member of `S` modulo
-an ideal whose image lies in the Jacobson radical. -/
-theorem isUnit_of_mem_addIdeal (f : R →+* B) (hI : I.map f ≤ Ring.jacobson B)
-    (hS : ∀ s : S, IsUnit (f s)) (x : S.addIdeal I) : IsUnit (f x) := by
-  obtain ⟨s, hs, hx⟩ := Submonoid.mem_addIdeal.mp x.property
-  have hj := hI (Ideal.mem_map_of_mem f hx)
-  rw [map_sub] at hj
-  simpa only [add_sub_cancel] using
-    (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson hj).mpr (hS ⟨s, hs⟩)
-
-end RingHom
 
 namespace Submonoid
 
