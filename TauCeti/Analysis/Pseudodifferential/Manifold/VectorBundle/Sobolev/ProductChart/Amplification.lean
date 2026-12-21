@@ -58,8 +58,9 @@ remainder and the identity, extends to a continuous linear map
 product chart data, the chart norm of order `0` of a finite sum `∑ₖ uₖ ⊠ vₖ` is the norm of
 `∑ₖ uₖ ⊗ vₖ` in the tensor product of the readings of order `0` of the factors
 (`TauCeti.norm_sectionChartReading_zero_of_forall_apply_eq_tmul`), and the bounds of `A` and `B`
-in these readings pass to such sums (`TensorProduct.norm_sum_tmul_le_of_norm_le`). The orders `r`
-and `q` are compared with `0` through the identity of `M × N`, which is why `q ≤ 0 ≤ r`.
+in these readings pass to such sums (`TensorProduct.norm_sum_tmul_le_of_norm_le_left` and
+`TensorProduct.norm_sum_tmul_le_of_norm_le_right`). The orders `r` and `q` are compared with `0`
+through the identity of `M × N`, which is why `q ≤ 0 ≤ r`.
 
 **Classical operators.** Adding the two, every classical pseudodifferential operator `P` of order
 `m ≥ 0` on `M` gives a continuous linear map
@@ -316,10 +317,10 @@ private theorem norm_sectionChartReading_zero_le_of_norm_le
     norm_sectionChartReading_zero_of_forall_apply_eq_tmul he ψ t ρ hρ b he' φ t' χ hχ b'
       Finset.univ u v _ fun _ _ _ ↦ by simp]
   -- Apply the bound of `A` in the first factor, then that of `B` in the second.
-  refine (TensorProduct.norm_sum_tmul_le_of_norm_le _
+  refine (TensorProduct.norm_sum_tmul_le_of_norm_le_left _
     (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 0 ∘ₗ A) hKA Finset.univ u _).trans ?_
   gcongr
-  exact TensorProduct.norm_sum_tmul_le_of_norm_le' _
+  exact TensorProduct.norm_sum_tmul_le_of_norm_le_right _
     (sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 0 ∘ₗ B) hKB Finset.univ _ v
 
 omit [CompactSpace M] [CompactSpace N] in
@@ -480,7 +481,7 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zer
 
 end OrderZero
 
-/-! ### The chart terms of `P ⊗ 1` -/
+/-! ### The operator `P ⊗ 1` -/
 
 section Fst
 
@@ -654,14 +655,13 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_apply_tmul (hm 
   ext p
   simp only [hσ', ContMDiffSection.coe_add, Pi.add_apply,
     ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply]
-  -- The addition of the fibres of `E₁ ⊠ F` is that of the tensor product only up to unfolding.
-  refine (TensorProduct.add_tmul _ _ _).symm.trans ?_
+  rw [← ExternalTensor.add_tmul]
   rw [LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply]
   exact congrArg (· ⊗ₜ[ℂ] u p.2) (add_sub_cancel _ _)
 
 end Fst
 
-/-! ### The chart terms of `1 ⊗ Q` -/
+/-! ### The operator `1 ⊗ Q` -/
 
 section Snd
 
@@ -836,8 +836,7 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_apply (hm 
   ext p
   simp only [hσ', ContMDiffSection.coe_add, Pi.add_apply,
     ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply]
-  -- The addition of the fibres of `E ⊠ F₁` is that of the tensor product only up to unfolding.
-  refine (TensorProduct.tmul_add _ _ _).symm.trans ?_
+  rw [← ExternalTensor.tmul_add]
   rw [LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply]
   exact congrArg (s p.1 ⊗ₜ[ℂ] ·) (add_sub_cancel _ _)
 

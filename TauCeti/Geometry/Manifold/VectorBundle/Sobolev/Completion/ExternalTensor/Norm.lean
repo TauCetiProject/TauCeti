@@ -139,6 +139,60 @@ private theorem cutoffPushforwardSchwartz_externalTensor_apply_eq_mul
     smul_eq_mul, EuclideanSpace.fst_finAddLinearIsometryEquivProd,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd]
 
+omit [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ'] in
+/-- In a product chart, the reading of a finite sum of sections with pure tensor values
+`uₐ x ⊗ vₐ y` is the sum of the tensor products of the readings of `uₐ` and `vₐ`, in the form of
+the hypotheses of
+`SchwartzMap.inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_sum`. -/
+private theorem cutoffPushforwardSchwartz_sum_externalTensor_apply_eq_sum_mul {α : Type*}
+    (s : Finset α) {u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+    {v : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯}
+    {σ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯}
+    (hσ : ∀ a ∈ s, ∀ p, σ a p = (u a p.1 ⊗ₜ[ℂ] v a p.2 : ExternalTensor ℂ V W p))
+    (c : (ι × ι') × (κ × κ')) (z : CoordinateSpace (n + m)) :
+    ((e c.1.1).prodEuclidean (e' c.1.2)).cutoffPushforwardSchwartz
+        (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he c.1.1) (he' c.1.2))
+        ((e c.1.1).prodEuclideanCutoff (e' c.1.2) (ψ c.1.1) (φ c.1.2))
+        (((t c.1.1).externalTensor ℂ (t' c.1.2)).cutoffFrameCoeff
+          ((ρ c.1.1).prodEuclideanMul (χ c.1.2))
+          (Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
+            (hρ c.1.1) (hχ c.1.2))
+          ((ProjectiveTensor.basis b b').coord c.2).toContinuousLinearMap (∑ a ∈ s, σ a)) z =
+      ∑ a ∈ s, (e c.1.1).cutoffPushforwardSchwartz (he c.1.1) (ψ c.1.1)
+          ((t c.1.1).cutoffFrameCoeff (ρ c.1.1) (hρ c.1.1) (b.coord c.2.1).toContinuousLinearMap
+            (u a))
+          (EuclideanSpace.finAddLinearIsometryEquivProd z).fst *
+        (e' c.1.2).cutoffPushforwardSchwartz (he' c.1.2) (φ c.1.2)
+          ((t' c.1.2).cutoffFrameCoeff (χ c.1.2) (hχ c.1.2)
+            (b'.coord c.2.2).toContinuousLinearMap (v a))
+          (EuclideanSpace.finAddLinearIsometryEquivProd z).snd := by
+  simp only [map_sum, sum_apply]
+  exact Finset.sum_congr rfl fun a ha ↦
+    cutoffPushforwardSchwartz_externalTensor_apply_eq_mul he ψ t ρ hρ b he' φ t' χ hχ b'
+      (hσ a ha) c z
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [IsManifold 𝓘(ℝ, CoordinateSpace m) ∞ N]
+  [VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)
+    𝓘(ℝ, CoordinateSpace (n + m))] in
+/-- The squared norm of a finite sum of pure tensors in the tensor product of the Hilbert sums of
+the chart readings of order `r` of sections of `V` and of order `r'` of sections of `W`, written
+as one sum over the product charts and product basis vectors. -/
+private theorem norm_sum_sectionChartReading_tmul_sq_eq_sum {α : Type*} (s : Finset α)
+    (u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) (v : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
+    (r r' : ℝ) :
+    (‖∑ a ∈ s, sectionChartReading he ψ t ρ hρ b r (u a) ⊗ₜ[ℂ]
+        sectionChartReading he' φ t' χ hχ b' r' (v a)‖ : ℂ) ^ 2 =
+      ∑ c : (ι × ι') × (κ × κ'), ∑ a ∈ s, ∑ a' ∈ s,
+        ⟪sectionChartReading he ψ t ρ hρ b r (u a) (c.1.1, c.2.1),
+            sectionChartReading he ψ t ρ hρ b r (u a') (c.1.1, c.2.1)⟫_ℂ *
+          ⟪sectionChartReading he' φ t' χ hχ b' r' (v a) (c.1.2, c.2.2),
+            sectionChartReading he' φ t' χ hχ b' r' (v a') (c.1.2, c.2.2)⟫_ℂ := by
+  refine (TensorProduct.norm_sum_tmul_sq s _ _).trans ?_
+  simp only [PiLp.inner_apply,
+    ← sum_prod_type_prod_type_mul_eq_sum_mul_sum (ι := ι) (κ := κ) (ι' := ι') (κ' := κ')]
+  exact (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans Finset.sum_comm
+
 /-- **The `H¹` norm of a finite sum of external tensor products.** Read sections of `V ⊠ W` over
 `M × N` with the product data of chart data `(eᵢ, ψᵢ, tᵢ, ρᵢ, b)` of `V` and
 `(e'ⱼ, φⱼ, t'ⱼ, χⱼ, b')` of `W`. If `σₐ (x, y) = uₐ x ⊗ vₐ y` for every `a ∈ s`, then the chart
@@ -173,36 +227,20 @@ theorem norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall_apply_eq_tmul
           sectionChartReading he' φ t' χ hχ b' 0 (v a)‖ ^ 2 +
         ‖∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u a) ⊗ₜ[ℂ]
           sectionChartReading he' φ t' χ hχ b' 1 (v a)‖ ^ 2 := by
-  -- The chart readings of the factors, as Schwartz functions.
-  set R : ι × κ → α → 𝓢(CoordinateSpace n, ℂ) := fun ik a ↦
-    (e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1)
-      ((t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap (u a))
-  set R' : ι' × κ' → α → 𝓢(CoordinateSpace m, ℂ) := fun jk a ↦
-    (e' jk.1).cutoffPushforwardSchwartz (he' jk.1) (φ jk.1)
-      ((t' jk.1).cutoffFrameCoeff (χ jk.1) (hχ jk.1) (b'.coord jk.2).toContinuousLinearMap (v a))
   apply Complex.ofReal_injective
   push_cast
   refine (congrArg₂ (· + ·) (PiLp.norm_sq_eq_sum_inner (𝕜 := ℂ) _)
-    (PiLp.norm_sq_eq_sum_inner (𝕜 := ℂ) _)).trans ?_
-  rw [← Finset.sum_add_distrib]
-  refine Eq.trans ?_ (congrArg₂ (· + ·) (TensorProduct.norm_sum_tmul_sq s _ _).symm
-    (TensorProduct.norm_sum_tmul_sq s _ _).symm)
-  simp only [PiLp.inner_apply, sectionChartReading_apply]
-  -- Factor each product of a sum over `ι × κ` and a sum over `ι' × κ'` as one sum over the
-  -- product charts and product basis vectors, and bring that sum outside.
-  simp only [← sum_prod_type_prod_type_mul_eq_sum_mul_sum (ι := ι) (κ := κ) (ι' := ι') (κ' := κ'),
-    ← Finset.sum_add_distrib]
-  refine Eq.trans ?_ (Finset.sum_comm.trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm))
+    (PiLp.norm_sq_eq_sum_inner (𝕜 := ℂ) _)).trans (Eq.trans ?_ (congrArg₂ (· + ·)
+      (norm_sum_sectionChartReading_tmul_sq_eq_sum he ψ t ρ hρ b he' φ t' χ hχ b' s u v 1 0).symm
+      (norm_sum_sectionChartReading_tmul_sq_eq_sum he ψ t ρ hρ b he' φ t' χ hχ b' s u v 0 1).symm))
+  simp only [← Finset.sum_add_distrib]
   -- In each product chart, the Euclidean identity for finite sums of tensor products.
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  refine inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_sum
-    EuclideanSpace.finAddLinearIsometryEquivProd s s (f := R (c.1.1, c.2.1))
-    (g := R' (c.1.2, c.2.2)) (f' := R (c.1.1, c.2.1)) (g' := R' (c.1.2, c.2.2)) ?_ ?_ <;>
-  · intro z
-    simp only [map_sum, sum_apply]
-    exact Finset.sum_congr rfl fun a ha ↦
-      cutoffPushforwardSchwartz_externalTensor_apply_eq_mul he ψ t ρ hρ b he' φ t' χ hχ b'
-        (hσ a ha) c z
+  have hc := cutoffPushforwardSchwartz_sum_externalTensor_apply_eq_sum_mul he ψ t ρ hρ b he' φ t'
+    χ hχ b' s hσ c
+  simp only [sectionChartReading_apply]
+  exact inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_sum
+    EuclideanSpace.finAddLinearIsometryEquivProd s s hc hc
 
 /-- **The `L²` norm of a finite sum of external tensor products.** Read sections of `V ⊠ W` over
 `M × N` with the product data of chart data `(eᵢ, ψᵢ, tᵢ, ρᵢ, b)` of `V` and
@@ -228,31 +266,16 @@ theorem norm_sectionChartReading_zero_of_forall_apply_eq_tmul {α : Type*}
       (ProjectiveTensor.basis b b') 0 (∑ a ∈ s, σ a)‖ =
       ‖∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u a) ⊗ₜ[ℂ]
           sectionChartReading he' φ t' χ hχ b' 0 (v a)‖ := by
-  -- The chart readings of the factors, as Schwartz functions.
-  set R : ι × κ → α → 𝓢(CoordinateSpace n, ℂ) := fun ik a ↦
-    (e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1)
-      ((t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap (u a))
-  set R' : ι' × κ' → α → 𝓢(CoordinateSpace m, ℂ) := fun jk a ↦
-    (e' jk.1).cutoffPushforwardSchwartz (he' jk.1) (φ jk.1)
-      ((t' jk.1).cutoffFrameCoeff (χ jk.1) (hχ jk.1) (b'.coord jk.2).toContinuousLinearMap (v a))
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (Complex.ofReal_injective ?_)
   push_cast
-  refine (PiLp.norm_sq_eq_sum_inner (𝕜 := ℂ) _).trans
-    (Eq.trans ?_ (TensorProduct.norm_sum_tmul_sq s _ _).symm)
-  simp only [PiLp.inner_apply, sectionChartReading_apply]
-  -- Factor each product of a sum over `ι × κ` and a sum over `ι' × κ'` as one sum over the
-  -- product charts and product basis vectors, and bring that sum outside.
-  simp only [← sum_prod_type_prod_type_mul_eq_sum_mul_sum (ι := ι) (κ := κ) (ι' := ι') (κ' := κ')]
-  refine Eq.trans ?_ (Finset.sum_comm.trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm))
+  refine (PiLp.norm_sq_eq_sum_inner (𝕜 := ℂ) _).trans (Eq.trans ?_
+    (norm_sum_sectionChartReading_tmul_sq_eq_sum he ψ t ρ hρ b he' φ t' χ hχ b' s u v 0 0).symm)
   -- In each product chart, the Euclidean identity for finite sums of tensor products.
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  refine inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum
-    EuclideanSpace.finAddLinearIsometryEquivProd s s (f := R (c.1.1, c.2.1))
-    (g := R' (c.1.2, c.2.2)) (f' := R (c.1.1, c.2.1)) (g' := R' (c.1.2, c.2.2)) ?_ ?_ <;>
-  · intro z
-    simp only [map_sum, sum_apply]
-    exact Finset.sum_congr rfl fun a ha ↦
-      cutoffPushforwardSchwartz_externalTensor_apply_eq_mul he ψ t ρ hρ b he' φ t' χ hχ b'
-        (hσ a ha) c z
+  have hc := cutoffPushforwardSchwartz_sum_externalTensor_apply_eq_sum_mul he ψ t ρ hρ b he' φ t'
+    χ hχ b' s hσ c
+  simp only [sectionChartReading_apply]
+  exact inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum
+    EuclideanSpace.finAddLinearIsometryEquivProd s s hc hc
 
 end TauCeti

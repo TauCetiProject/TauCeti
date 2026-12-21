@@ -57,7 +57,7 @@ the Fourier side (`SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`) wit
 integrand (`SchwartzMap.integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier`), the tensor
 product of Schwartz functions (`SchwartzMap.prodSMul`) read through the isometry
 (`SchwartzMap.compCLMOfContinuousLinearEquiv`), and its Fourier transform
-(`Real.fourier_comp_linearIsometryEquiv_prod_mul`).
+(`SchwartzMap.fourier_apply_eq_mul_of_forall_apply_eq_mul`).
 
 ## Main results
 
@@ -96,13 +96,29 @@ variable {E D Z : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
   [MeasurableSpace Z] [BorelSpace Z]
 
-/-- The Fourier transform of a tensor product read through a linear isometry
-`e : Z ≃ WithLp 2 (E × D)` is the tensor product of the Fourier transforms. -/
-private theorem fourier_apply_eq_mul_of_forall_apply_eq_mul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D))
-    {u : 𝓢(E, ℂ)} {v : 𝓢(D, ℂ)} {U : 𝓢(Z, ℂ)} (hU : ∀ z, U z = u (e z).fst * v (e z).snd)
-    (ζ : Z) : 𝓕 U ζ = 𝓕 u (e ζ).fst * 𝓕 v (e ζ).snd := by
-  rw [fourier_coe, show (U : Z → ℂ) = _ from funext hU,
-    Real.fourier_comp_linearIsometryEquiv_prod_mul, fourier_coe, fourier_coe]
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [FiniteDimensional ℝ Z] [MeasurableSpace Z] [BorelSpace Z] in
+/-- The Schwartz tensor product `f ⊗ g` read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)` is `z ↦ f (e z).1 * g (e z).2`. -/
+private theorem compCLMOfContinuousLinearEquiv_prodSMul_apply (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D))
+    (f : 𝓢(E, ℂ)) (g : 𝓢(D, ℂ)) (z : Z) :
+    compCLMOfContinuousLinearEquiv ℝ
+        (e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D))
+        (prodSMul f g) z = f (e z).fst * g (e z).snd := by
+  simp [prodSMul_apply]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [FiniteDimensional ℝ Z] [MeasurableSpace Z] [BorelSpace Z] in
+/-- A finite sum `F(z) = ∑ₐ fₐ(x) gₐ(y)` of tensor products read through `e`, with `(x, y) = e z`,
+is the sum of the Schwartz tensor products `fₐ ⊗ gₐ` composed with `e`. -/
+private theorem eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum
+    (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {α : Type*} (s : Finset α) {f : α → 𝓢(E, ℂ)}
+    {g : α → 𝓢(D, ℂ)} {F : 𝓢(Z, ℂ)} (hF : ∀ z, F z = ∑ a ∈ s, f a (e z).fst * g a (e z).snd) :
+    F = ∑ a ∈ s, compCLMOfContinuousLinearEquiv ℝ
+      (e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D))
+      (prodSMul (f a) (g a)) := by
+  ext z
+  simp only [hF, sum_apply, compCLMOfContinuousLinearEquiv_prodSMul_apply]
 
 /-- **The `H¹` inner product of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a linear
 isometry, and let `F(z) = f(x) g(y)` and `F'(z) = f'(x) g'(y)` with `(x, y) = e z`. Then
@@ -179,18 +195,14 @@ theorem inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_su
           ⟪toBesselPotentialSpaceCLM 0 2 (f a), toBesselPotentialSpaceCLM 0 2 (f' b)⟫_ℂ *
             ⟪toBesselPotentialSpaceCLM 1 2 (g a), toBesselPotentialSpaceCLM 1 2 (g' b)⟫_ℂ) := by
   -- `F` and `F'` are finite sums of the Schwartz tensor products `fₐ ⊗ gₐ` read through `e`.
-  set e' := e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D)
-  have hFs : F = ∑ a ∈ s, compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f a) (g a)) := by
-    ext z
-    simp [e', hF, prodSMul_apply]
-  have hFs' : F' = ∑ b ∈ s', compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f' b) (g' b)) := by
-    ext z
-    simp [e', hF', prodSMul_apply]
-  simp only [hFs, hFs', map_sum, sum_inner, inner_sum, ← Finset.sum_add_distrib]
+  rw [eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s hF,
+    eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s' hF']
+  simp only [map_sum, sum_inner, inner_sum, ← Finset.sum_add_distrib]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
     inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_mul e
-      (fun _ ↦ by simp [e', prodSMul_apply]) (fun _ ↦ by simp [e', prodSMul_apply])
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
 
 /-- **The `H¹` norm of a finite sum of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a
 linear isometry and `F(z) = ∑ₐ fₐ(x) gₐ(y)` with `(x, y) = e z`. Then
@@ -247,18 +259,14 @@ theorem inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum
         ⟪toBesselPotentialSpaceCLM 0 2 (f a), toBesselPotentialSpaceCLM 0 2 (f' b)⟫_ℂ *
           ⟪toBesselPotentialSpaceCLM 0 2 (g a), toBesselPotentialSpaceCLM 0 2 (g' b)⟫_ℂ := by
   -- `F` and `F'` are finite sums of the Schwartz tensor products `fₐ ⊗ gₐ` read through `e`.
-  set e' := e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D)
-  have hFs : F = ∑ a ∈ s, compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f a) (g a)) := by
-    ext z
-    simp [e', hF, prodSMul_apply]
-  have hFs' : F' = ∑ b ∈ s', compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f' b) (g' b)) := by
-    ext z
-    simp [e', hF', prodSMul_apply]
-  simp only [hFs, hFs', map_sum, sum_inner, inner_sum]
+  rw [eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s hF,
+    eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s' hF']
+  simp only [map_sum, sum_inner, inner_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
     inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_mul e
-      (fun _ ↦ by simp [e', prodSMul_apply]) (fun _ ↦ by simp [e', prodSMul_apply])
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
 
 /-- **The `L²` norm of a finite sum of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a
 linear isometry and `F(z) = ∑ₐ fₐ(x) gₐ(y)` with `(x, y) = e z`. Then
