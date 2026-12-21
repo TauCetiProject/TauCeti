@@ -200,14 +200,16 @@ theorem indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod {Ω E : Type*}
 /-- Initial-interval indicator classes only depend on the endpoint clipped to the horizon. -/
 theorem indicatorConstLp_Iic_min_timeMeasure {E : Type*} [NormedAddCommGroup E]
     (p : ℝ≥0∞) (T t : ℝ≥0) (c : E) :
-    indicatorConstLp (μ := timeMeasure T) p (measurableSet_Iic (a := min t T))
-        (measure_ne_top _ _) c =
-      indicatorConstLp p (measurableSet_Iic (a := t)) (measure_ne_top _ _) c := by
+    indicatorConstLp (μ := timeMeasure T) p
+        ((measurableSet_Iic (a := min t T)).nullMeasurableSet) (measure_ne_top _ _) c =
+      indicatorConstLp p ((measurableSet_Iic (a := t)).nullMeasurableSet)
+        (measure_ne_top _ _) c := by
   apply Lp.ext
   filter_upwards [indicatorConstLp_coeFn (μ := timeMeasure T) (p := p)
-    (hs := measurableSet_Iic (a := t)) (hμs := measure_ne_top _ _) (c := c),
+    (hs := (measurableSet_Iic (a := t)).nullMeasurableSet) (hμs := measure_ne_top _ _) (c := c),
     indicatorConstLp_coeFn (μ := timeMeasure T) (p := p)
-      (hs := measurableSet_Iic (a := min t T)) (hμs := measure_ne_top _ _) (c := c),
+      (hs := (measurableSet_Iic (a := min t T)).nullMeasurableSet)
+      (hμs := measure_ne_top _ _) (c := c),
     ae_mem_Ioc_timeMeasure T] with u ht hm hu
   rw [ht, hm]
   simp only [indicator_apply, mem_Iic, le_min_iff, hu.2, and_true]
@@ -263,14 +265,17 @@ theorem coeFn_timeMeasureExtendLp_of_ae_eq (hST : S ≤ T)
 @[simp]
 theorem timeMeasureExtendLp_indicatorConstLp_Iic (hST : S ≤ T) (t : ℝ≥0) (c : E) :
     timeMeasureExtendLp 𝕜 hST
-        (indicatorConstLp p (measurableSet_Iic (a := t)) (measure_ne_top _ _) c) =
-      indicatorConstLp p (measurableSet_Iic (a := min t S)) (measure_ne_top _ _) c := by
+        (indicatorConstLp p ((measurableSet_Iic (a := t)).nullMeasurableSet)
+          (measure_ne_top _ _) c) =
+      indicatorConstLp p ((measurableSet_Iic (a := min t S)).nullMeasurableSet)
+        (measure_ne_top _ _) c := by
   apply Lp.ext
   filter_upwards [coeFn_timeMeasureExtendLp_of_ae_eq (𝕜 := 𝕜) hST
-    (indicatorConstLp_coeFn (p := p) (hs := measurableSet_Iic (a := t))
+    (indicatorConstLp_coeFn (p := p) (hs := (measurableSet_Iic (a := t)).nullMeasurableSet)
       (hμs := measure_ne_top _ _) (c := c)),
     indicatorConstLp_coeFn (μ := timeMeasure T) (p := p)
-      (hs := measurableSet_Iic (a := min t S)) (hμs := measure_ne_top _ _) (c := c),
+      (hs := (measurableSet_Iic (a := min t S)).nullMeasurableSet)
+      (hμs := measure_ne_top _ _) (c := c),
     ae_mem_Ioc_timeMeasure T] with u he hc hu
   rw [he, hc]
   simp only [indicator_apply, mem_Ioc, mem_Iic, le_min_iff, hu.1, true_and]
@@ -280,15 +285,17 @@ theorem timeMeasureExtendLp_indicatorConstLp_Iic (hST : S ≤ T) (t : ℝ≥0) (
 @[simp]
 theorem timeMeasureExtendLp_indicatorConstLp_Ioc (hST : S ≤ T) (s t : ℝ≥0) (c : E) :
     timeMeasureExtendLp 𝕜 hST
-        (indicatorConstLp p (measurableSet_Ioc (a := s) (b := t)) (measure_ne_top _ _) c) =
-      indicatorConstLp p (measurableSet_Ioc (a := s) (b := min t S))
+        (indicatorConstLp p ((measurableSet_Ioc (a := s) (b := t)).nullMeasurableSet)
+          (measure_ne_top _ _) c) =
+      indicatorConstLp p ((measurableSet_Ioc (a := s) (b := min t S)).nullMeasurableSet)
         (measure_ne_top _ _) c := by
   apply Lp.ext
   filter_upwards [coeFn_timeMeasureExtendLp_of_ae_eq (𝕜 := 𝕜) hST
-    (indicatorConstLp_coeFn (p := p) (hs := measurableSet_Ioc (a := s) (b := t))
+    (indicatorConstLp_coeFn (p := p)
+      (hs := (measurableSet_Ioc (a := s) (b := t)).nullMeasurableSet)
       (hμs := measure_ne_top _ _) (c := c)),
     indicatorConstLp_coeFn (μ := timeMeasure T) (p := p)
-      (hs := measurableSet_Ioc (a := s) (b := min t S))
+      (hs := (measurableSet_Ioc (a := s) (b := min t S)).nullMeasurableSet)
       (hμs := measure_ne_top _ _) (c := c)] with u he hc
   rw [he, hc, indicator_indicator, Ioc_inter_Ioc]
   simp [min_comm]

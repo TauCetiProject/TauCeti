@@ -87,7 +87,8 @@ theorem isSeparable_iff_separableSpace_measuredSets_measure_ne_top :
     refine ⟨{s | ((s : MeasuredSets μ) : Set α) ∈ 𝒜}, ?_, ?_⟩
     · exact h𝒜c.preimage (SetLike.coe_injective.comp Subtype.val_injective)
     · refine fun s ↦ mem_closure_iff_measure_symmDiff_lt.2 fun ε hε ↦ ?_
-      obtain ⟨t, ht𝒜, hμt, hst⟩ := h𝒜.fin_meas_approx s.val.property s.property ε hε
+      obtain ⟨t, ht𝒜, hμt, hst⟩ :=
+        h𝒜.fin_meas_approx s.val.property.nullMeasurableSet s.property ε hε
       exact ⟨⟨⟨t, h𝒜.measurable t ht𝒜⟩, hμt⟩, ht𝒜, hst⟩
   · rintro ⟨D, hDc, hD⟩
     refine ⟨⟨(fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦ (s.val : Set α)) '' D, hDc.image _, ?_,

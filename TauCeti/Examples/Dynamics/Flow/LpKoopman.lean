@@ -46,7 +46,7 @@ theorem measurableSet_halfArc : MeasurableSet halfArc := by
 /-- The indicator `1_[0,1/2)` as an `Lᵖ` class on the circle. -/
 noncomputable abbrev halfArcLp (p : ℝ≥0∞) :
     Lp ℂ p (volume : Measure UnitAddCircle) :=
-  indicatorConstLp p measurableSet_halfArc (measure_ne_top _ _) 1
+  indicatorConstLp p measurableSet_halfArc.nullMeasurableSet (measure_ne_top _ _) 1
 
 /-- The pullback representation of the unit-speed flow on `Lᵖ(UnitAddCircle)`. -/
 noncomputable abbrev circleKoopman (p : ℝ≥0∞) [Fact (1 ≤ p)] :

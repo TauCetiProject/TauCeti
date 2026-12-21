@@ -392,16 +392,19 @@ private theorem linearIndependent_haarFun_toLp (N : ℕ) :
 the average of `f` over that cell. -/
 theorem dyadicProj_eq_sum {N : ℕ} (hN : 0 < N) (f : Lp 𝕜 p (volume : Measure I)) :
     dyadicProj 𝕜 p N f = ∑ n ∈ Finset.Ico N (2 * N), (⨍ y in dyadicCell n, f y) •
-      indicatorConstLp p (measurableSet_dyadicCell n) (measure_ne_top _ _) (1 : 𝕜) := by
+      indicatorConstLp p (measurableSet_dyadicCell n).nullMeasurableSet (measure_ne_top _ _)
+        (1 : 𝕜) := by
   refine Lp.ext ?_
   have hv (n : ℕ) : ⇑((⨍ y in dyadicCell n, f y) •
-      indicatorConstLp p (measurableSet_dyadicCell n) (measure_ne_top _ _) (1 : 𝕜)) =ᵐ[volume]
+      indicatorConstLp p (measurableSet_dyadicCell n).nullMeasurableSet (measure_ne_top _ _)
+        (1 : 𝕜)) =ᵐ[volume]
       (⨍ y in dyadicCell n, f y) • (dyadicCell n).indicator fun _ => (1 : 𝕜) :=
     (Lp.coeFn_smul _ _).trans (indicatorConstLp_coeFn.const_smul _)
   filter_upwards [dyadicProj_ae_eq hN.ne' f,
     condExp_dyadicFiltration_ae_eq N ((Lp.memLp f).integrable Fact.out),
     Lp.coeFn_finsetSum (Finset.Ico N (2 * N)) fun n => (⨍ y in dyadicCell n, f y) •
-      indicatorConstLp p (measurableSet_dyadicCell n) (measure_ne_top _ _) (1 : 𝕜),
+      indicatorConstLp p (measurableSet_dyadicCell n).nullMeasurableSet (measure_ne_top _ _)
+        (1 : 𝕜),
     ae_all_iff.2 hv] with x h1 h2 h3 h4
   have hx := dyadicAtom_mem_Ico hN x
   rw [h1, h2, h3, Finset.sum_apply, Finset.sum_eq_single_of_mem (dyadicAtom N x)
@@ -422,7 +425,7 @@ theorem finrank_range_dyadicProj (N : ℕ) :
   · rw [dyadicProj_zero, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero, finrank_bot]
   set R := (dyadicProj 𝕜 p N).toLinearMap.range
   let v (n : ℕ) : Lp 𝕜 p (volume : Measure I) :=
-    indicatorConstLp p (measurableSet_dyadicCell n) (measure_ne_top _ _) (1 : 𝕜)
+    indicatorConstLp p (measurableSet_dyadicCell n).nullMeasurableSet (measure_ne_top _ _) (1 : 𝕜)
   have hle : R ≤ Submodule.span 𝕜 ((Finset.Ico N (2 * N)).image v : Set _) := by
     rintro _ ⟨f, rfl⟩
     rw [ContinuousLinearMap.coe_coe, dyadicProj_eq_sum hN]

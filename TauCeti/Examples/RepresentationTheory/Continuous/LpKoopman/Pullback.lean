@@ -40,12 +40,12 @@ theorem measurePreserving_perm_smul (σ : Equiv.Perm (Fin 3)) :
 
 /-- The indicator of a point of `Fin 3`, in `L²` for counting measure. -/
 def ind (a : Fin 3) : Lp ℝ 2 (Measure.count : Measure (Fin 3)) :=
-  indicatorConstLp 2 (measurableSet_singleton a) (by simp) 1
+  indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet (by simp) 1
 
 /-- The Koopman operator of a permutation `π` sends the indicator of `a` to that of `π⁻¹ a`. -/
 theorem lpPullback_ind (π : Equiv.Perm (Fin 3)) (a : Fin 3) :
     lpPullback ℝ ℝ 2 Measure.count measurePreserving_perm_smul (op π) (ind a) = ind (π⁻¹ a) := by
-  rw [ind, lpPullback_indicatorConstLp]
+  rw [ind, lpPullback_indicatorConstLp (measurableSet_singleton a)]
   simp only [unop_op, ind, preimage_perm_smul_singleton]
 
 /-- The transposition `σ = (0 1)`. -/

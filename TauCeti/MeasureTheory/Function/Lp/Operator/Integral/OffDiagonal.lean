@@ -217,7 +217,7 @@ theorem uncurry_ae_eq_restrict_compl_diagonal_of_ae_eq_integral
     ((hk.and hk').mono fun _ hx ↦ hx.1.sub hx.2)
       fun c ρ v ↦ ?_).mono fun _ hp ↦ sub_eq_zero.1 hp
   -- Test the operator against `f = 1_B v` for the closed ball `B = closedBall c ρ`.
-  set f : Lp H p μ := indicatorConstLp p measurableSet_closedBall
+  set f : Lp H p μ := indicatorConstLp p measurableSet_closedBall.nullMeasurableSet
     (measure_closedBall_lt_top (x := c) (r := ρ)).ne v
   have hf : f =ᵐ[μ] (closedBall c ρ).indicator fun _ ↦ v := indicatorConstLp_coeFn
   have hf0 : ∀ᵐ y ∂μ, y ∉ closedBall c ρ → f y = 0 :=

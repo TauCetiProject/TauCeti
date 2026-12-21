@@ -151,7 +151,7 @@ variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- The indicator of `[a, a + 1]` as an `Lᵖ` class for Lebesgue measure. -/
 noncomputable abbrev unitIcc (a : ℝ) : Lp ℂ p (volume : Measure ℝ) :=
-  indicatorConstLp p (measurableSet_Icc (a := a) (b := a + 1)) (by simp) 1
+  indicatorConstLp p (measurableSet_Icc (a := a) (b := a + 1)).nullMeasurableSet (by simp) 1
 
 /-- **Check.** The pullback of `1_[0,1]` by the translation by `t` is `1_[t,t+1]`. -/
 theorem lpKoopman_unitIcc_zero (t : ℝ) :

@@ -124,7 +124,7 @@ theorem not_exists_eLpNorm_le_mul_eLpNorm [Nontrivial F] (q : ℝ≥0∞) {p r :
   rintro ⟨C, hC⟩
   obtain ⟨c, hc⟩ := exists_ne (0 : F)
   obtain ⟨ε, -, hε⟩ := exists_mul_eLpNorm_indicator_ball_lt μ hr hpr C hc
-  have h := hC (indicatorConstLp q (s := ball (0 : E) ε) measurableSet_ball
+  have h := hC (indicatorConstLp q (s := ball (0 : E) ε) measurableSet_ball.nullMeasurableSet
     (measure_ball_lt_top (μ := μ)).ne c)
   rw [eLpNorm_congr_ae indicatorConstLp_coeFn, eLpNorm_congr_ae indicatorConstLp_coeFn] at h
   exact hε.not_ge h

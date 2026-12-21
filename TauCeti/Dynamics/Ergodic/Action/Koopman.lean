@@ -421,10 +421,10 @@ theorem koopmanGroup_apply (hp : p ≠ ∞) (t : ℝ) (f : Lp E p μ) :
 `(t +ᵥ ·)⁻¹' A`. -/
 theorem koopmanGroup_indicatorConstLp (hp : p ≠ ∞) {A : Set X} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (c : E) (t : ℝ) :
-    koopmanGroup μ E p hp t (indicatorConstLp p hA hμA c) =
-      indicatorConstLp p (hA.preimage (measurable_const_vadd t))
+    koopmanGroup μ E p hp t (indicatorConstLp p hA.nullMeasurableSet hμA c) =
+      indicatorConstLp p (hA.preimage (measurable_const_vadd t)).nullMeasurableSet
         (by rwa [(measurePreserving_vadd t μ).measure_preimage hA.nullMeasurableSet]) c :=
-  Lp.indicatorConstLp_compMeasurePreserving hA hμA c (measurePreserving_vadd t μ)
+  Lp.indicatorConstLp_compMeasurePreserving hA.nullMeasurableSet hμA c (measurePreserving_vadd t μ)
 
 /-- For a finite measure `μ`, the Koopman group fixes the constant classes of `Lᵖ(μ)`. -/
 theorem koopmanGroup_const [IsFiniteMeasure μ] (hp : p ≠ ∞) (c : E) (t : ℝ) :
@@ -443,10 +443,11 @@ theorem koopmanGroup_isUnitary (F : Type*) [NormedAddCommGroup F] [InnerProductS
 `⟪1_C, U_t 1_A⟫ = μ((t +ᵥ ·)⁻¹' A ∩ C)`. -/
 theorem inner_indicatorConstLp_koopmanGroup {A C : Set X} (hA : MeasurableSet A)
     (hC : MeasurableSet C) (hμA : μ A ≠ ∞) (hμC : μ C ≠ ∞) (t : ℝ) :
-    ⟪indicatorConstLp 2 hC hμC (1 : ℂ),
-        koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top t (indicatorConstLp 2 hA hμA (1 : ℂ))⟫_ℂ =
+    ⟪indicatorConstLp 2 hC.nullMeasurableSet hμC (1 : ℂ),
+        koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top t
+          (indicatorConstLp 2 hA.nullMeasurableSet hμA (1 : ℂ))⟫_ℂ =
       (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ C) : ℂ) := by
-  rw [koopmanGroup_indicatorConstLp, L2.inner_indicatorConstLp_indicatorConstLp _ _ hμC
+  rw [koopmanGroup_indicatorConstLp μ ℂ 2 _ hA, L2.inner_indicatorConstLp_indicatorConstLp _ _ hμC
     (by rwa [(measurePreserving_vadd t μ).measure_preimage hA.nullMeasurableSet]),
     Set.inter_comm C]
   simp
@@ -456,8 +457,9 @@ of finite measure, the measure `μ((t +ᵥ ·)⁻¹' A ∩ C)` depends continuou
 theorem continuous_measureReal_preimage_vadd_inter {A C : Set X} (hA : MeasurableSet A)
     (hC : MeasurableSet C) (hμA : μ A ≠ ∞) (hμC : μ C ≠ ∞) :
     Continuous fun t : ℝ => μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ C) := by
-  have h : Continuous fun t : ℝ => ⟪indicatorConstLp 2 hC hμC (1 : ℂ),
-      koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top t (indicatorConstLp 2 hA hμA (1 : ℂ))⟫_ℂ :=
+  have h : Continuous fun t : ℝ => ⟪indicatorConstLp 2 hC.nullMeasurableSet hμC (1 : ℂ),
+      koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top t
+        (indicatorConstLp 2 hA.nullMeasurableSet hμA (1 : ℂ))⟫_ℂ :=
     continuous_const.inner ((koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).continuous_orbit _)
   have h' := Complex.continuous_re.comp h
   simpa only [Function.comp_def, inner_indicatorConstLp_koopmanGroup μ hA hC hμA hμC,

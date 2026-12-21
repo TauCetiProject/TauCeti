@@ -58,7 +58,6 @@ namespace Probability
 
 variable {ι : Type*}
 
-open scoped Classical in
 section
 
 variable [Fintype ι]
@@ -98,18 +97,21 @@ theorem multinomialWeight_toReal (w : ι → NNReal) (k : ι → ℕ) :
     (multinomialWeight w k).toReal = multinomialWeightReal w k := by
   simp [multinomialWeight, multinomialWeightReal, ENNReal.toReal_mul]
 
+open Classical in
 /-- The multinomial distribution with sample size `n` and cell probabilities `p`.
 
 The finite antidiagonal consists precisely of the count vectors whose coordinates sum to `n`. -/
 def multinomialMeasure (n : ℕ) (p : StdSimplex NNReal ι) : Measure (ι → ℕ) :=
   ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeight p.weights k • Measure.dirac k
 
+open Classical in
 /-- The multinomial measure as its defining finite weighted sum of Dirac measures. -/
 theorem multinomialMeasure_def (n : ℕ) (p : StdSimplex NNReal ι) :
     multinomialMeasure n p =
       ∑ k ∈ Finset.piAntidiag Finset.univ n,
         multinomialWeight p.weights k • Measure.dirac k := (rfl)
 
+open Classical in
 /-- The real multinomial weights on a fixed antidiagonal satisfy the multinomial theorem. -/
 theorem sum_multinomialWeightReal (n : ℕ) (w : ι → NNReal) :
     ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeightReal w k =
@@ -118,6 +120,7 @@ theorem sum_multinomialWeightReal (n : ℕ) (w : ι → NNReal) :
   simpa [multinomialWeightReal] using
     (Finset.sum_pow_eq_sum_piAntidiag Finset.univ (fun i ↦ (w i : ℝ)) n)
 
+open Classical in
 /-- The real multinomial weights of a probability vector sum to one. -/
 theorem sum_multinomialWeightReal_eq_one (n : ℕ) (p : StdSimplex NNReal ι) :
     ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeightReal p.weights k = 1 := by
@@ -125,6 +128,7 @@ theorem sum_multinomialWeightReal_eq_one (n : ℕ) (p : StdSimplex NNReal ι) :
   norm_cast
   simp
 
+open Classical in
 /-- The `ℝ≥0∞`-valued multinomial weights satisfy the multinomial theorem. -/
 theorem sum_multinomialWeight (n : ℕ) (w : ι → NNReal) :
     ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeight w k =
@@ -133,6 +137,7 @@ theorem sum_multinomialWeight (n : ℕ) (w : ι → NNReal) :
   simpa [multinomialWeight] using
     (Finset.sum_pow_eq_sum_piAntidiag Finset.univ (fun i ↦ (w i : ℝ≥0∞)) n)
 
+open Classical in
 /-- The `ℝ≥0∞`-valued multinomial weights of a probability vector sum to one. -/
 theorem sum_multinomialWeight_eq_one (n : ℕ) (p : StdSimplex NNReal ι) :
     ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeight p.weights k = 1 := by
@@ -150,6 +155,7 @@ theorem isProbabilityMeasure_multinomialMeasure (n : ℕ) (p : StdSimplex NNReal
 @[simp]
 theorem multinomialMeasure_zero (p : StdSimplex NNReal ι) :
     multinomialMeasure 0 p = Measure.dirac 0 := by
+  classical
   simp [multinomialMeasure, multinomialWeight, Nat.multinomial]
 
 /-- The singleton mass of a multinomial law is its defining weight on the count antidiagonal and
@@ -158,6 +164,7 @@ zero elsewhere. -/
 theorem multinomialMeasure_singleton (n : ℕ) (p : StdSimplex NNReal ι) (k : ι → ℕ) :
     multinomialMeasure n p {k} =
       if ∑ i, k i = n then multinomialWeight p.weights k else 0 := by
+  classical
   simp [multinomialMeasure, _root_.sum_apply, Pi.single_apply,
     mul_ite, Finset.mem_piAntidiag]
 
@@ -222,6 +229,7 @@ size. -/
 @[simp]
 theorem multinomialMeasure_sum_eq (n : ℕ) (p : StdSimplex NNReal ι) :
     multinomialMeasure n p {k | ∑ i, k i = n} = 1 := by
+  classical
   rw [multinomialMeasure, _root_.sum_apply]
   calc
     _ = ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeight p.weights k := by
@@ -235,10 +243,12 @@ theorem multinomialMeasure_sum_eq (n : ℕ) (p : StdSimplex NNReal ι) :
 theorem integrable_multinomialMeasure {E : Type*} [SeminormedAddGroup E]
     (f : (ι → ℕ) → E) (n : ℕ) (p : StdSimplex NNReal ι) :
     Integrable f (multinomialMeasure n p) := by
+  classical
   rw [multinomialMeasure]
   exact integrable_finsetSum_measure.mpr fun k _ ↦
     (integrable_dirac (by simp)).smul_measure (multinomialWeight_ne_top p.weights k)
 
+open Classical in
 /-- Integration against a multinomial law is the corresponding finite weighted sum. -/
 theorem integral_multinomialMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (f : (ι → ℕ) → E) (n : ℕ) (p : StdSimplex NNReal ι) :

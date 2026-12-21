@@ -411,7 +411,7 @@ theorem norm_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : d → ℤ) :
 `Lᵖ(𝕋ᵈ)`. -/
 theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     (mFourierLp p 0 : Lp ℂ p (volume : Measure (UnitAddTorus d))) =
-      indicatorConstLp p MeasurableSet.univ (measure_ne_top _ _) (1 : ℂ) := by
+      indicatorConstLp p nullMeasurableSet_univ (measure_ne_top _ _) (1 : ℂ) := by
   refine Lp.ext ?_
   -- Under the instance `instMeasureSpaceUnitAddCircle` of the open scope, the volume of the torus
   -- is by definition `Measure.pi fun _ ↦ AddCircle.haarAddCircle`, the measure for which

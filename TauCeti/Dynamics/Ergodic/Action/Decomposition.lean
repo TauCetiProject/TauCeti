@@ -84,11 +84,11 @@ private theorem representsAverage_translate {A : Set X} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (g : Gᵐᵒᵖ) :
     ∃ f, RepresentsAverage G A
       (lpPullback ℝ ℝ 2 μ (fun k : G ↦ measurePreserving_smul k μ) g
-        (indicatorConstLp 2 hA hμA 1)) f := by
+        (indicatorConstLp 2 hA.nullMeasurableSet hμA 1)) f := by
   let s := (g.unop • ·) ⁻¹' A
   have hs : MeasurableSet s := hA.preimage (measurable_const_smul g.unop)
   refine ⟨s.indicator 1, ?_, measurable_const.indicator hs, ?_, ?_⟩
-  · rw [lpPullback_indicatorConstLp]
+  · rw [lpPullback_indicatorConstLp (hA := hA)]
     exact indicatorConstLp_coeFn
   · intro y
     simpa using norm_indicator_le_norm_self (s := s) (1 : X → ℝ) y
@@ -104,7 +104,7 @@ private theorem exists_tendsto_average_indicator {A : Set X} (hA : MeasurableSet
       Measurable[aeSMulInvariants G μ] z ∧ (∀ n, RepresentsAverage G A (v n) (f n)) ∧
       ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (z x)) := by
   let hμ := fun g : G ↦ measurePreserving_smul g μ
-  let u := indicatorConstLp 2 hA hμA (1 : ℝ)
+  let u := indicatorConstLp 2 hA.nullMeasurableSet hμA (1 : ℝ)
   -- The fixed vector is measurable for the invariant σ-algebra.
   have hπ : (lpPullback ℝ ℝ 2 μ hμ).IsUnitary :=
     (ContRepresentation.isUnitary_iff_norm_map _).2 norm_lpPullback_apply

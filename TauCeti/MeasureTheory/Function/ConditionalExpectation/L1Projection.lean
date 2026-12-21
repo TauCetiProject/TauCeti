@@ -124,15 +124,16 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 has `L¹` seminorm at most `μ s * ‖x‖ₑ`, for an arbitrary measure and an arbitrary sub-σ-algebra. -/
 theorem lintegral_eNorm_condExpIndSMul_le (hm : m ≤ m0) {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (x : G) :
-    ∫⁻ a, ‖condExpIndSMul hm hs hμs x a‖ₑ ∂μ ≤ μ s * ‖x‖ₑ := by
-  have hind : ∫⁻ a, ‖indicatorConstLp 2 hs hμs (1 : ℝ) a‖ₑ ∂μ = μ s := by
+    ∫⁻ a, ‖condExpIndSMul hm hs.nullMeasurableSet hμs x a‖ₑ ∂μ ≤ μ s * ‖x‖ₑ := by
+  set hs' := hs.nullMeasurableSet
+  have hind : ∫⁻ a, ‖indicatorConstLp 2 hs' hμs (1 : ℝ) a‖ₑ ∂μ = μ s := by
     rw [lintegral_congr_ae ((indicatorConstLp_coeFn (p := 2)).mono fun a ha => by rw [ha])]
     simp [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hs]
-  calc ∫⁻ a, ‖condExpIndSMul hm hs hμs x a‖ₑ ∂μ
-      = ∫⁻ a, ‖(condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs hμs 1) : α → ℝ) a‖ₑ * ‖x‖ₑ ∂μ :=
-        lintegral_congr_ae ((condExpIndSMul_ae_eq_smul hm hs hμs x).mono fun a ha => by
+  calc ∫⁻ a, ‖condExpIndSMul hm hs' hμs x a‖ₑ ∂μ
+      = ∫⁻ a, ‖(condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs' hμs 1) : α → ℝ) a‖ₑ * ‖x‖ₑ ∂μ :=
+        lintegral_congr_ae ((condExpIndSMul_ae_eq_smul hm hs' hμs x).mono fun a ha => by
           simp only [ha, eNorm_smul])
-    _ = (∫⁻ a, ‖(condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs hμs 1) : α → ℝ) a‖ₑ ∂μ) * ‖x‖ₑ :=
+    _ = (∫⁻ a, ‖(condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs' hμs 1) : α → ℝ) a‖ₑ ∂μ) * ‖x‖ₑ :=
         lintegral_mul_const' _ _ eNorm_ne_top
     _ ≤ μ s * ‖x‖ₑ := by grw [lintegral_eNorm_condExpL2_le hm, hind]
 
@@ -215,7 +216,7 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 /-- The `L²` conditional expectation of the indicator `𝟙_s x` of a measurable set of finite measure
 is integrable, for an arbitrary measure and an arbitrary sub-σ-algebra. -/
 theorem integrable_condExpIndSMul_of_le (hm : m ≤ m0) {s : Set α} (hs : MeasurableSet s)
-    (hμs : μ s ≠ ∞) (x : G) : Integrable (condExpIndSMul hm hs hμs x) μ :=
+    (hμs : μ s ≠ ∞) (x : G) : Integrable (condExpIndSMul hm hs.nullMeasurableSet hμs x) μ :=
   ⟨Lp.aestronglyMeasurable _,
     (lintegral_eNorm_condExpIndSMul_le hm hs hμs x).trans_lt (by finiteness)⟩
 
@@ -224,11 +225,12 @@ finite measure: the projection of `𝟙_(s ∪ t) x` is the sum of the projectio
 `𝟙_t x`. -/
 theorem condExpIndSMul_disjoint_union (hm : m ≤ m0) {s t : Set α} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) (hst : Disjoint s t) (x : G) :
-    condExpIndSMul hm (hs.union ht) (measure_union_ne_top hμs hμt) x =
-      condExpIndSMul hm hs hμs x + condExpIndSMul hm ht hμt x := by
+    condExpIndSMul hm (hs.union ht).nullMeasurableSet (measure_union_ne_top hμs hμt) x =
+      condExpIndSMul hm hs.nullMeasurableSet hμs x +
+        condExpIndSMul hm ht.nullMeasurableSet hμt x := by
   simp_rw [condExpIndSMul]
-  rw [indicatorConstLp_disjoint_union hs ht hμs hμt hst (1 : ℝ), map_add, Submodule.coe_add,
-    map_add]
+  rw [indicatorConstLp_disjoint_union hs.nullMeasurableSet ht.nullMeasurableSet hμs hμt hst (1 : ℝ),
+    map_add, Submodule.coe_add, map_add]
 
 /-- The conditional expectation of `𝟙_s x`, as a continuous linear map of `x` into `L¹`, for a
 measurable set `s` of finite measure. -/
@@ -251,7 +253,7 @@ private def condExpL1ProjIndFin (hm : m ≤ m0) {s : Set α} (hs : MeasurableSet
 
 private theorem condExpL1ProjIndFin_ae_eq (hm : m ≤ m0) {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (x : G) :
-    condExpL1ProjIndFin hm hs hμs x =ᵐ[μ] condExpIndSMul hm hs hμs x :=
+    condExpL1ProjIndFin hm hs hμs x =ᵐ[μ] condExpIndSMul hm hs.nullMeasurableSet hμs x :=
   (integrable_condExpIndSMul_of_le hm hs hμs x).coeFn_toL1
 
 open scoped Classical in
@@ -262,7 +264,7 @@ private def condExpL1ProjInd (hm : m ≤ m0) (μ : Measure α) (s : Set α) : G 
 
 private theorem condExpL1ProjInd_ae_eq (hm : m ≤ m0) {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (x : G) :
-    condExpL1ProjInd hm μ s x =ᵐ[μ] condExpIndSMul hm hs hμs x := by
+    condExpL1ProjInd hm μ s x =ᵐ[μ] condExpIndSMul hm hs.nullMeasurableSet hμs x := by
   simpa [condExpL1ProjInd, hs, hμs] using condExpL1ProjIndFin_ae_eq hm hs hμs x
 
 private theorem dominatedFinMeasAdditive_condExpL1ProjInd (hm : m ≤ m0) (μ : Measure α) :
@@ -300,8 +302,9 @@ variable {hm : m ≤ m0}
 the `L²` conditional expectation of the indicator of `s`, multiplied by `x`. -/
 theorem condExpL1Proj_indicatorConstLp {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
     (x : G) :
-    condExpL1Proj G hm μ (indicatorConstLp 1 hs hμs x) =ᵐ[μ] condExpIndSMul hm hs hμs x := by
-  rw [condExpL1Proj, L1.setToL1_indicatorConstLp]
+    condExpL1Proj G hm μ (indicatorConstLp 1 hs.nullMeasurableSet hμs x) =ᵐ[μ]
+      condExpIndSMul hm hs.nullMeasurableSet hμs x := by
+  rw [condExpL1Proj, L1.setToL1_indicatorConstLp _ hs]
   exact condExpL1ProjInd_ae_eq hm hs hμs x
 
 /-- The conditional expectation on `L¹` is a contraction. -/
@@ -319,7 +322,7 @@ theorem aestronglyMeasurable_condExpL1Proj (f : α →₁[μ] G) :
   induction f using Lp.induction ENNReal.one_ne_top with
   | indicatorConst c hs hμs =>
     rw [Lp.simpleFunc.coe_indicatorConst]
-    exact (aestronglyMeasurable_condExpIndSMul hm hs hμs.ne c).congr
+    exact (aestronglyMeasurable_condExpIndSMul hm hs.nullMeasurableSet hμs.ne c).congr
       (condExpL1Proj_indicatorConstLp hs hμs.ne c).symm
   | add hf hg _ hfm hgm =>
     rw [(condExpL1Proj G hm μ).map_add]
@@ -334,10 +337,10 @@ theorem setIntegral_condExpL1Proj (f : α →₁[μ] G) {s : Set α} (hs : Measu
     (hμs : μ s ≠ ∞) : ∫ x in s, condExpL1Proj G hm μ f x ∂μ = ∫ x in s, f x ∂μ := by
   induction f using Lp.induction ENNReal.one_ne_top with
   | indicatorConst c ht hμt =>
-    rw [Lp.simpleFunc.coe_indicatorConst, setIntegral_indicatorConstLp (hm s hs),
+    rw [Lp.simpleFunc.coe_indicatorConst, setIntegral_indicatorConstLp ht.nullMeasurableSet,
       setIntegral_congr_ae (hm s hs)
         ((condExpL1Proj_indicatorConstLp ht hμt.ne c).mono fun x hx _ => hx)]
-    exact setIntegral_condExpIndSMul hs ht hμs hμt.ne c
+    exact setIntegral_condExpIndSMul hs ht.nullMeasurableSet hμs hμt.ne c
   | add hf hg _ hfP hgP =>
     rw [(condExpL1Proj G hm μ).map_add,
       setIntegral_congr_ae (hm s hs) ((Lp.coeFn_add _ _).mono fun x hx _ => hx),
