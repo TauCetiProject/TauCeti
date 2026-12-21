@@ -49,8 +49,8 @@ The proofs use the norm of a sum of pure tensors in Mathlib's tensor product of 
 spaces (`TensorProduct.norm_sum_tmul_sq`), the inner product of two Schwartz functions in `H^s` on
 the Fourier side (`SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`) with its integrable
 integrand (`SchwartzMap.integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier`), the tensor
-product of Schwartz functions read through a continuous linear equivalence
-(`SchwartzMap.prodSMulCompContinuousLinearEquiv`), and its Fourier transform
+product of Schwartz functions (`SchwartzMap.prodSMul`) read through the isometry
+(`SchwartzMap.compCLMOfContinuousLinearEquiv`), and its Fourier transform
 (`Real.fourier_comp_linearIsometryEquiv_prod_mul`).
 
 ## Main results
@@ -166,19 +166,18 @@ theorem inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_su
           ⟪toBesselPotentialSpaceCLM 0 2 (f a), toBesselPotentialSpaceCLM 0 2 (f' b)⟫_ℂ *
             ⟪toBesselPotentialSpaceCLM 1 2 (g a), toBesselPotentialSpaceCLM 1 2 (g' b)⟫_ℂ) := by
   -- `F` and `F'` are finite sums of the Schwartz tensor products `fₐ ⊗ gₐ` read through `e`.
-  set e' := e.toContinuousLinearEquiv
-  have hFs : F = ∑ a ∈ s, prodSMulCompContinuousLinearEquiv e' (f a) (g a) := by
+  set e' := e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D)
+  have hFs : F = ∑ a ∈ s, compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f a) (g a)) := by
     ext z
-    simp [e', hF]
-  have hFs' : F' = ∑ b ∈ s', prodSMulCompContinuousLinearEquiv e' (f' b) (g' b) := by
+    simp [e', hF, prodSMul_apply]
+  have hFs' : F' = ∑ b ∈ s', compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f' b) (g' b)) := by
     ext z
-    simp [e', hF']
+    simp [e', hF', prodSMul_apply]
   simp only [hFs, hFs', map_sum, sum_inner, inner_sum, ← Finset.sum_add_distrib]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
     inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_mul e
-      (fun _ ↦ prodSMulCompContinuousLinearEquiv_apply e' (f a) (g a) _)
-      (fun _ ↦ prodSMulCompContinuousLinearEquiv_apply e' (f' b) (g' b) _)
+      (fun _ ↦ by simp [e', prodSMul_apply]) (fun _ ↦ by simp [e', prodSMul_apply])
 
 /-- **The `H¹` norm of a finite sum of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a
 linear isometry and `F(z) = ∑ₐ fₐ(x) gₐ(y)` with `(x, y) = e z`. Then

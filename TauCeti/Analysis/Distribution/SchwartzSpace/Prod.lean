@@ -33,8 +33,6 @@ estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed
 * `SchwartzMap.prodSMul`: the Schwartz function `(t, x) ↦ ψ t • u x`.
 * `SchwartzMap.prodSMulCLM`: `u ↦ ψ ⊗ u` for a fixed `ψ`, as a continuous linear map.
 * `SchwartzMap.prodSMulRightCLM`: `ψ ↦ ψ ⊗ u` for a fixed `u`, as a continuous linear map.
-* `SchwartzMap.prodSMulCompContinuousLinearEquiv`: the tensor product `z ↦ ψ (e z).1 • u (e z).2`
-  read through a continuous linear equivalence `e : Z ≃ WithLp 2 (D × E)`.
 * `SchwartzMap.prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm`: `ψ ⊗ u` is `u ⊗ ψ` composed
   with the swap `D × E ≃ E × D`.
 * `SchwartzMap.lineDerivOp_prodSMul`: `∂_{(s, a)} (ψ ⊗ u) = (∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`.
@@ -216,26 +214,6 @@ def prodSMulRightCLM (u : 𝓢(E, F)) : 𝓢(D, 𝕜) →L[𝕜] 𝓢(D × E, F)
 theorem prodSMulRightCLM_apply (u : 𝓢(E, F)) (ψ : 𝓢(D, 𝕜)) :
     prodSMulRightCLM u ψ = prodSMul ψ u :=
   (rfl)
-
-section ContinuousLinearEquiv
-
-variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-
-/-- The tensor product `z ↦ ψ (e z).1 • u (e z).2` read through a continuous linear equivalence
-`e : Z ≃ WithLp 2 (D × E)`, such as the isometry `ℝⁿ⁺ᵐ ≃ WithLp 2 (ℝⁿ × ℝᵐ)`: the Schwartz function
-`SchwartzMap.prodSMul ψ u` composed with `e`. -/
-def prodSMulCompContinuousLinearEquiv (e : Z ≃L[ℝ] WithLp 2 (D × E)) (ψ : 𝓢(D, 𝕜))
-    (u : 𝓢(E, F)) : 𝓢(Z, F) :=
-  compCLMOfContinuousLinearEquiv ℝ (e.trans (WithLp.prodContinuousLinearEquiv 2 ℝ D E))
-    (prodSMul ψ u)
-
-@[simp]
-theorem prodSMulCompContinuousLinearEquiv_apply (e : Z ≃L[ℝ] WithLp 2 (D × E)) (ψ : 𝓢(D, 𝕜))
-    (u : 𝓢(E, F)) (z : Z) :
-    prodSMulCompContinuousLinearEquiv e ψ u z = ψ (e z).fst • u (e z).snd :=
-  (rfl)
-
-end ContinuousLinearEquiv
 
 section RCLike
 
