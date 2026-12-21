@@ -77,8 +77,9 @@ solution and turns the ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`. So 
 also holds with a constant `C` and a threshold `δ` depending on `λ` and `Λ` only through a bound
 `ratio` for `Λ / λ`, once the mean deviation or the VMO modulus is measured as `δ λ`, the shift
 threshold is `16 λ / r₀²`, and the data enter as `‖G‖_{Lᵖ} / λ`, `R ‖f‖_{Lᵖ} / λ` in the
-interior and `(κ λ)^{-1/2} ‖f‖_{Lᵖ}` in the whole space. These normalized forms, in the namespace
-`TauCeti.PDE`, carry the suffix `_of_le_mul`:
+interior and `(κ λ)^{-1/2} ‖f‖_{Lᵖ}` in the whole space, where the zero-order term
+`√κ ‖u‖_{Lᵖ}` on the left becomes `(κ / λ)^{1/2} ‖u‖_{Lᵖ}`. These normalized forms, in the
+namespace `TauCeti.PDE`, carry the suffix `_of_le_mul`:
 
 * `exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le_of_le_mul`;
 * `exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_of_le_mul`;
@@ -1047,8 +1048,13 @@ private theorem energyFormH1_smul_eq_of_shift
     mul_add]
 
 /-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
-`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`. -/
-private theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {p : ℝ≥0∞} {lam κ : ℝ}
+`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
+
+`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
+
+This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
+their forms normalized by `λ`. -/
+theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {p : ℝ≥0∞} {lam κ : ℝ}
     (hlam : 0 < lam) (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
     (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) :
     eLpNorm (lam⁻¹ • G) p volume + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ *
