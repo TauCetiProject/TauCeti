@@ -479,7 +479,7 @@ private lemma setLIntegral_inter_lt_le_of_aInfty [IsLocallyFiniteMeasure μ] [μ
   have : Countable u := (hdisj.countable_of_nonempty_interior fun p hp ↦
     ⟨p.1, by rw [isOpen_ball.interior_eq]; exact mem_ball_self (hT_pos p (huT hp))⟩).to_subtype
   -- Cover `B(x₀, r) ∩ {w > t}` a.e. by the 4-fold enlargements of the Vitali subfamily `u`.
-  have hle_sum : ν (ball x₀ r ∩ {z | t < w z}) ≤ ∑' b : u, ν (ball b.1.1 (4 * b.1.2)) := by
+  have hle_sum : ν (ball x₀ r ∩ {z | t < w z}) ≤ ∑' b : u, ν (ball b.val.1 (4 * b.val.2)) := by
     have h1 : ν (ball x₀ r ∩ {z | t < w z}) ≤ ν (⋃ b ∈ u, ball b.1 (4 * b.2)) := by
       refine measure_mono_ae ?_
       filter_upwards [withDensity_absolutelyContinuous μ w hstop] with y hy hmem
@@ -490,22 +490,24 @@ private lemma setLIntegral_inter_lt_le_of_aInfty [IsLocallyFiniteMeasure μ] [μ
       linarith [dist_triangle y z b.1, dist_comm y z, hT_pos b (huT hbu)]
     rw [biUnion_eq_iUnion] at h1
     exact h1.trans (measure_iUnion_le _)
-  have hb_sub : ∀ b : u, ball b.1.1 b.1.2 ⊆ ball x₀ s := fun b z hz ↦ by
-    obtain ⟨hbr, _, _, hρ, _, _⟩ := huT b.2
-    have hle1 : b.1.2 ≤ (s - r) / 4 := hρ ▸ div_le_self hρ₁.le (one_le_pow₀ (by norm_num))
-    rw [mem_ball] at hbr hz ⊢; linarith [dist_triangle z b.1.1 x₀]
+  have hb_sub : ∀ b : u, ball b.val.1 b.val.2 ⊆ ball x₀ s := fun b z hz ↦ by
+    obtain ⟨hbr, _, _, hρ, _, _⟩ := huT b.property
+    have hle1 : b.val.2 ≤ (s - r) / 4 := hρ ▸ div_le_self hρ₁.le (one_le_pow₀ (by norm_num))
+    rw [mem_ball] at hbr hz ⊢; linarith [dist_triangle z b.val.1 x₀]
   have hdisj_sub : Pairwise (Function.onFun Disjoint fun b : u ↦
-      ball b.1.1 b.1.2 ∩ {z | ((1 - β) / 2) * t < w z}) := fun b c hbc ↦
-    (hdisj b.2 c.2 (Subtype.coe_ne_coe.2 hbc)).mono inter_subset_left inter_subset_left
+      ball b.val.1 b.val.2 ∩ {z | ((1 - β) / 2) * t < w z}) := fun b c hbc ↦
+    (hdisj b.property c.property (Subtype.coe_ne_coe.2 hbc)).mono inter_subset_left
+      inter_subset_left
   -- Sum the single-ball estimate over the disjoint stopping balls inside `B(x₀, s)`.
   calc ν (ball x₀ r ∩ {z | t < w z})
-      ≤ ∑' b : u, ν (ball b.1.1 (4 * b.1.2)) := hle_sum
+      ≤ ∑' b : u, ν (ball b.val.1 (4 * b.val.2)) := hle_sum
     _ ≤ ∑' b : u, (Dw : ℝ≥0∞) * (D : ℝ≥0∞) * α⁻¹ * t *
-          μ (ball b.1.1 b.1.2 ∩ {z | ((1 - β) / 2) * t < w z}) :=
+          μ (ball b.val.1 b.val.2 ∩ {z | ((1 - β) / 2) * t < w z}) :=
         tsum_le_tsum fun b ↦ measure_four_ball_le_of_stopping_ball hD hw hα0 hβ1 ht0 ht_top
-          hDw hαβ (hT_pos b.1 (huT b.2)) (huT b.2).2.choose_spec.2.2.1 (huT b.2).2.choose_spec.2.2.2
+          hDw hαβ (hT_pos b.val (huT b.property)) (huT b.property).2.choose_spec.2.2.1
+          (huT b.property).2.choose_spec.2.2.2
     _ = (Dw : ℝ≥0∞) * (D : ℝ≥0∞) * α⁻¹ * t *
-          μ (⋃ b : u, ball b.1.1 b.1.2 ∩ {z | ((1 - β) / 2) * t < w z}) := by
+          μ (⋃ b : u, ball b.val.1 b.val.2 ∩ {z | ((1 - β) / 2) * t < w z}) := by
         rw [ENNReal.tsum_mul_left, measure_iUnion hdisj_sub fun _ ↦
           measurableSet_ball.inter (measurableSet_lt measurable_const hw)]
     _ ≤ (Dw : ℝ≥0∞) * (D : ℝ≥0∞) * α⁻¹ * t * μ (ball x₀ s ∩ {z | ((1 - β) / 2) * t < w z}) := by
@@ -518,7 +520,7 @@ private lemma ofReal_mul_setLIntegral_lt_const_le (M t₀ : ℝ≥0∞) (k : ℝ
       ∫⁻ t in Ioo (0 : ℝ) (k : ℝ),
         (if ENNReal.ofReal t < t₀ then M else 0) * ENNReal.ofReal (t ^ (ε - 1)) ≤
       t₀ ^ ε * M := by
-  rcases eq_or_ne t₀ ∞ with rfl | ht₀_fin
+  rcases eq_or_ne t₀ ∞ with rfl | _
   · rcases eq_or_ne M 0 with rfl | hM0
     · simp
     · simp [ENNReal.top_rpow_of_pos hε0, ENNReal.top_mul hM0]
@@ -753,7 +755,6 @@ private lemma toReal_setLIntegral_mul_min_rpow_le_half_add [IsLocallyFiniteMeasu
   simp only [add_zero]
   set C₀ : ℝ := max (D : ℝ) 2
   set γ : ℝ := ε * Real.logb 2 C₀
-  have hC₀ : 2 ≤ C₀ := le_max_right _ _
   have hR : 0 < R := by linarith
   have hsr : 0 < s - r := sub_pos.2 hrs
   have hstep := setLIntegral_mul_min_rpow_le_of_aInfty hD hw hα0 hβ1 hr0 hrs hsR
