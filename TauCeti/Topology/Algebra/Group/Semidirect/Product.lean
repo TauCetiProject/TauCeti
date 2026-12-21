@@ -204,18 +204,21 @@ continuous multiplication on the semidirect product. -/
 theorem continuousMul_of_continuous_action [ContinuousMul N] [ContinuousMul G]
     (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : ContinuousMul (N ⋊[φ] G) where
   continuous_mul := by
-    exact ((continuous_left.comp continuous_fst).mul
+    apply continuous_iff.mpr
+    simp only [mul_left, mul_right]
+    exact ⟨(continuous_left.comp continuous_fst).mul
       (h.comp ((continuous_right.comp continuous_fst).prodMk
-        (continuous_left.comp continuous_snd)))).semidirectProduct_mk
-      ((continuous_right.comp continuous_fst).mul (continuous_right.comp continuous_snd))
+        (continuous_left.comp continuous_snd))),
+      (continuous_right.comp continuous_fst).mul (continuous_right.comp continuous_snd)⟩
 
 /-- With continuous inversion on both factors, a jointly continuous action gives continuous
 inversion on the semidirect product. -/
 theorem continuousInv_of_continuous_action [ContinuousInv N] [ContinuousInv G]
     (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : ContinuousInv (N ⋊[φ] G) where
-  continuous_inv :=
-    (h.comp (continuous_right.inv.prodMk continuous_left.inv)).semidirectProduct_mk
-      continuous_right.inv
+  continuous_inv := by
+    apply continuous_iff.mpr
+    simp only [inv_left, inv_right]
+    exact ⟨h.comp (continuous_right.inv.prodMk continuous_left.inv), continuous_right.inv⟩
 
 /-- A semidirect product of topological groups is a topological group when the action is
 jointly continuous. -/
