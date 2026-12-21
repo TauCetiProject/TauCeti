@@ -66,11 +66,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M]
   {μ : M → Dual ℝ (GroupLieAlgebra I G)} {σ : SmoothTwoForm IM M}
 
-/-- **Convexity charts of a proper torus moment map.** Let a commutative Lie group `G`, such as a
-torus, act smoothly and properly on a finite-dimensional Hausdorff symplectic manifold `(M, σ)`
-without boundary, preserving `σ`, with equivariant moment map `μ`. Then every point of `M` lies in
-a convexity chart of `μ`, read in the continuous dual `𝔤*`. Neither `G` nor `M` need be compact.
-The chart comes from
+/-- **Convexity charts of moment maps of proper torus actions.** Let a commutative Lie group `G`,
+such as a torus, act smoothly and properly on a finite-dimensional Hausdorff symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. Then every point of `M`
+lies in a convexity chart of `μ`, read in the continuous dual `𝔤*`. Neither `G` nor `M` need be
+compact. The chart comes from
 `TauCeti.CotangentBundle.exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`,
 with no hypothesis left on the stabilizer or on the splitting of `𝔤`. -/
 theorem exists_isConvexChart_of_properSMul (hμ : σ.IsEquivariantMomentMap μ)
@@ -107,11 +107,11 @@ theorem exists_isConvexChart_of_properSMul (hμ : σ.IsEquivariantMomentMap μ)
 
 variable [PreconnectedSpace M] {W : Set (StrongDual ℝ E)}
 
-/-- **Convexity of proper torus moment maps proper into a convex open set.** Let a commutative Lie
-group `G`, such as a torus, act smoothly and properly on a preconnected Hausdorff symplectic
-manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. If `μ`, read in
-the continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map to `W`, then
-its image is convex. Neither `G` nor `M` need be compact. -/
+/-- **Convexity of moment maps of proper torus actions, proper into a convex open set.** Let a
+commutative Lie group `G`, such as a torus, act smoothly and properly on a preconnected Hausdorff
+symplectic manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. If
+`μ`, read in the continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map
+to `W`, then its image is convex. Neither `G` nor `M` need be compact. -/
 theorem convex_range_toContinuousLinearMap_of_codRestrict_of_properSMul
     (hμ : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -124,11 +124,11 @@ theorem convex_range_toContinuousLinearMap_of_codRestrict_of_properSMul
   hμp.convex_range_of_codRestrict_of_isConvexChart hW hWc
     (hμ.exists_isConvexChart_of_properSMul hσ hσG)
 
-/-- **Connectedness of the fibres of proper torus moment maps proper into a convex open set.** Let
-a commutative Lie group `G`, such as a torus, act smoothly and properly on a preconnected Hausdorff
-symplectic manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. If
-`μ`, read in the continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map
-to `W`, then every fibre of `μ` is preconnected, so connected when nonempty. -/
+/-- **Connectedness of the fibres of moment maps of proper torus actions, proper into a convex open
+set.** Let a commutative Lie group `G`, such as a torus, act smoothly and properly on a preconnected
+Hausdorff symplectic manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment map
+`μ`. If `μ`, read in the continuous dual `𝔤*`, takes values in a convex open set `W` and is proper
+as a map to `W`, then every fibre of `μ` is preconnected, so connected when nonempty. -/
 theorem isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict_of_properSMul
     (hμ : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)

@@ -376,9 +376,8 @@ of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `z
   the same weights `βⱼ`: the image of the weight model `μ_β` is the cone spanned by the `-βⱼ`
   (`TauCeti.range_weightMomentMap`).
 
-The chart `Φ` is the symplectomorphism of
-`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative` followed by the
-linear symplectic weight coordinates on the slice. Neither `G` nor `M` need be compact. -/
+The chart `Φ` is only a homeomorphism; it is not shown to be symplectic. Neither `G` nor `M` need
+be compact. -/
 theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
     (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
