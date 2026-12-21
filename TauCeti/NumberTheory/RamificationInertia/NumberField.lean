@@ -26,6 +26,8 @@ ideal `v` stays prime in `F`.
 
 * `Ideal.ramificationIdx_le_finrank_of_numberField`: for a prime `𝔔` of `𝓞 F` in an extension
   `F / K` of number fields, `e(𝔔 / 𝓞 K) ≤ [F : K]`.
+* `Ideal.ramificationIdx_eq_finrank_iff_tower`: total ramification in a finite tower is
+  equivalent to total ramification in both steps.
 * `Ideal.finrank_eq_one_of_ramificationIdx_eq_finrank`: in a tower `K ≤ E ≤ B`, a
   prime of `𝓞 B` with `e(𝔔 / 𝓞 E) = [B : K]` — the full tower degree, not merely `[B : E]` —
   forces `[E : K] = 1`.
@@ -61,6 +63,28 @@ theorem _root_.Ideal.ramificationIdx_le_finrank_of_numberField {F : Type*} [Fiel
   -- The fundamental identity `∑ eᵢ fᵢ = [F : K]` bounds each `eᵢ`, and `[𝓞 F : 𝓞 K] = [F : K]`.
   exact (TauCeti.RamificationInertia.ramificationIdx_le_finrank (𝓞 K) 𝔔).trans_eq
     (IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F).symm
+
+/-- Total ramification in a finite tower is equivalent to total ramification in both steps,
+at the given prime and its contraction. The intermediate extensions need not be Galois. -/
+theorem _root_.Ideal.ramificationIdx_eq_finrank_iff_tower {E B : Type*} [Field E] [Field B]
+    [NumberField B] [Algebra K E] [Algebra E B] [Algebra K B] [IsScalarTower K E B]
+    (Q : Ideal (𝓞 B)) [Q.IsPrime] :
+    Q.ramificationIdx (𝓞 K) = Module.finrank K B ↔
+      (Q.under (𝓞 E)).ramificationIdx (𝓞 K) = Module.finrank K E ∧
+        Q.ramificationIdx (𝓞 E) = Module.finrank E B := by
+  have : CharZero E := (algebraMap E B).charZero
+  have : NumberField E := NumberField.of_tower ℚ B E
+  have : CharZero K := (algebraMap K B).charZero
+  have : NumberField K := NumberField.of_tower ℚ B K
+  have : Module.Finite K E := Module.Finite.of_restrictScalars_finite ℚ K E
+  have : Module.Finite E B := Module.Finite.of_restrictScalars_finite ℚ E B
+  have : (Q.under (𝓞 E)).IsPrime := ‹Q.IsPrime›.comap _
+  have : Q.LiesOver (Q.under (𝓞 E)) := ⟨rfl⟩
+  rw [Ideal.ramificationIdx_tower (Q.under (𝓞 E)) Q, ← Module.finrank_mul_finrank K E B]
+  exact mul_eq_mul_iff_eq_and_eq_of_pos'
+    ((Q.under (𝓞 E)).ramificationIdx_le_finrank_of_numberField (K := K))
+    (Q.ramificationIdx_le_finrank_of_numberField (K := E)) Module.finrank_pos
+    (Ideal.ramificationIdx_pos _ _)
 
 /-- **A relative ramification index equal to the full tower degree leaves no room for an
 intermediate field.** In a tower `K ≤ E ≤ B`, a prime `𝔔` of `𝓞 B` with

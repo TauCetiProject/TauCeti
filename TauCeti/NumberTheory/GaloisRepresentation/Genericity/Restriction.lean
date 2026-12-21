@@ -88,7 +88,7 @@ variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n]
 
 section Inflation
 
-variable {K L M : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Field M]
+variable {K L M : Type*} [Field K] [NumberField K] [Field L] [Field M]
   [NumberField M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K L]
   [IsGalois K M] {r : Gal(L/K) →* GL n k} {p : ℕ}
 
@@ -229,7 +229,7 @@ end Ascent
 section FiniteExtension
 
 variable {K F L M : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Field L]
-  [NumberField L] [Field M] [NumberField M] [Algebra K F] [Algebra K L] [Algebra K M]
+  [Field M] [NumberField M] [Algebra K F] [Algebra K L] [Algebra K M]
   [Algebra F M] [Algebra L M] [IsScalarTower K F M] [IsScalarTower K L M] [Normal K L]
   [IsGalois K M] {r : Gal(L/K) →* GL n k} {p : ℕ}
 

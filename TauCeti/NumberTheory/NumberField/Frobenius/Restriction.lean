@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Basic
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Frobenius
+public import TauCeti.NumberTheory.NumberField.PlacesOver.Inertia
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Invariant.Basic
@@ -39,7 +40,7 @@ extension in which some automorphism acts by `x ↦ x ^ q` modulo `Q`, every aut
 normal intermediate field acting by `x ↦ x ^ q` modulo the contracted prime is the restriction of
 one acting by `x ↦ x ^ q` modulo `Q`: correct the restriction of the given automorphism by an
 element of the inertia group, which surjects onto the inertia group below
-(`Ideal.map_inertia_of_surjective`).
+(`NumberField.map_inertia_restrictNormalHom`).
 
 Restriction of finite places to a normal intermediate field `M` is equivariant too. So the
 ramification index and the residue degree over `M` are invariant under the automorphisms of `L`
@@ -60,7 +61,7 @@ places of `L` above a place of `M`.
 * `AlgEquiv.ramificationIdx_smul`, `AlgEquiv.inertiaDeg_smul`: the ramification index and the
   residue degree over a normal intermediate extension are invariant under the automorphisms of the
   top field.
-* `NumberField.map_inertia_restrictNormalHom`: over a Galois extension of number fields,
+* `NumberField.map_inertia_restrictNormalHom`: over a possibly infinite Galois extension,
   restriction to a normal intermediate extension maps the inertia group of a prime onto the
   inertia group of the contracted prime.
 * `NumberField.image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow`: over a Galois
@@ -143,25 +144,6 @@ theorem restrictNormal_mem_stabilizer_under {I : Ideal (𝓞 L)} {σ : L ≃ₐ[
     σ.restrictNormal M ∈ MulAction.stabilizer (M ≃ₐ[K] M) (I.under (𝓞 M)) := by
   rw [MulAction.mem_stabilizer_iff, restrictNormal_smul_under, MulAction.mem_stabilizer_iff.mp hσ]
 
-/-- **Inertia restricts onto inertia.** For a Galois extension `L/K` of number fields and a normal
-intermediate extension `M/K`, restriction to `M` maps the inertia group of a prime `Q` of `𝓞 L`
-in `Gal(L/K)` onto the inertia group of `Q ∩ 𝓞 M` in `Gal(M/K)`. -/
-theorem map_inertia_restrictNormalHom [NumberField M] [NumberField L] [IsGalois K L]
-    (Q : Ideal (𝓞 L)) [Q.IsPrime] :
-    (Q.inertia (L ≃ₐ[K] L)).map (AlgEquiv.restrictNormalHom M) =
-      (Q.under (𝓞 M)).inertia (M ≃ₐ[K] M) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
-  have : IsGalois M L := IsGalois.tower_top_of_isGalois K M L
-  let H := (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range
-  have : IsGaloisGroup H M L := IsGaloisGroup.range_restrictScalarsHom K M L
-  have : IsGaloisGroup H (𝓞 M) (𝓞 L) := IsGaloisGroup.of_isFractionRing H (𝓞 M) (𝓞 L) M L
-  have : Q.LiesOver (Q.under (𝓞 M)) := ⟨rfl⟩
-  exact Ideal.map_inertia_of_surjective _ H (Q.under (𝓞 M)) Q
-    (AlgEquiv.restrictNormalHom_surjective L)
-    (AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K M L).le
-    algebraMap_restrictNormal_smul
-
 end Tower
 
 section Compositum
@@ -243,10 +225,9 @@ theorem restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg [NumberField F] [Number
 
 end Compositum
 
-variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L] [Algebra K L]
-  [IsGalois K L]
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
 
-/-- **Residue powers lift along restriction.** Let `L/K` be a Galois extension of number fields,
+/-- **Residue powers lift along restriction.** Let `L/K` be a Galois extension,
 `E` a normal intermediate field, `Q` a prime of `𝓞 L` and `q` an exponent such that some
 automorphism of `L/K` acts on `𝓞 L ⧸ Q` by `x ↦ x ^ q`. Then the automorphisms of `E/K` acting on
 `𝓞 E ⧸ (Q ∩ 𝓞 E)` by `x ↦ x ^ q` are exactly the restrictions of the automorphisms of `L/K`
