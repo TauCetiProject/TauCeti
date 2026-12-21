@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Vanishing
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Adjunction
 

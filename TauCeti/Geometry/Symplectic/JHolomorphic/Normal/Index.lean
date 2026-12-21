@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Vanishing
 
 /-!
 # The index of the normal operator of an embedded pseudoholomorphic curve
@@ -28,8 +29,9 @@ By the adjunction identity `⟨c₁(TX, J), f_*[S]⟩ = χ(S) + d`
 
 The degree `d` is written, as in `TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`, as
 the first Chern class of `(N, J_N)` evaluated on the fundamental class of `S` for its complex
-orientation; `TauCeti.SmoothEmbedding.evalFundamentalClass_complexEulerClass_normal` converts it to
-the complex Euler class form taken by the line-bundle results.
+orientation; `TauCeti.SmoothEmbedding.evalFundamentalClass_complexEulerClass_normal`, from
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Vanishing`, converts it to the complex Euler class
+form taken by the line-bundle results.
 
 ## References
 
@@ -64,20 +66,6 @@ local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 /-- The smooth structure of the complex normal bundle, as a real vector bundle. -/
 local notation "hNs" => (f.contMDiffVectorBundle_normalComplexStructure hn J ℂ
   (m := ∞) (by simp) hdim hJ)
-
-omit [I'.Boundaryless] [ConnectedSpace S] in
-/-- The degree `c₁(N)[S]` of the complex normal bundle, written through its first Chern class, is
-the degree through its complex Euler class, the form taken by the line-bundle results. -/
-theorem evalFundamentalClass_complexEulerClass_normal :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-      (complexEulerClass ℂ (JN).Fiber (r := 0) (finrank_self ℂ))).down =
-    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-      (firstChernClass ℂ (JN).Fiber)).down := by
-  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def]
 
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
