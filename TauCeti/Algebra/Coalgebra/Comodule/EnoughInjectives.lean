@@ -93,13 +93,14 @@ section Semisimple
 attribute [local instance] Comodule.cofree
 
 variable {k : Type u} [CommRing k] [IsSemisimpleRing k]
-variable {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
 /-- A comodule over a commutative semisimple ring is injective if and only if its
 coaction has a retraction. -/
 theorem injective_iff_exists_retraction (V : ComoduleCat.{u, v, max v w} k C) :
     Injective V ↔ ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
   have : Module.Projective k C := Module.projective_of_isSemisimpleRing k C
   have : Module.Flat k C := Module.Flat.of_projective
   exact ⟨fun _ ↦ exists_retraction_of_injective V, injective_of_exists_retraction V⟩

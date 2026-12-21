@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Cofree
-import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 import Mathlib.Algebra.Group.Ext
 
 /-!
@@ -47,13 +46,16 @@ theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Mod
 its coaction embeds it as a direct summand of the cofree comodule on its underlying module. -/
 theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H) [Injective X]
     (n : ℕ) : IsZero (cohomology R H X (n + 1)) := by
-  obtain ⟨r, hr⟩ := ComoduleCat.exists_retraction_of_injective X
-  let s := ComoduleCat.retractCofreeOfRetraction X r hr
+  let η : X ⟶ ComoduleCat.cofree R H X :=
+    ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeUnit (R := R) (C := H) X)
+  have : Mono η := (forget₂ _ (ModuleCat.{max v w} R)).mono_of_mono_map
+    ((ModuleCat.mono_iff_injective _).2 (by exact coact_injective (R := R) (C := H) (M := X)))
+  -- `η` is split by injectivity of `X`, so `Hⁿ⁺¹(X)` is a retract of `Hⁿ⁺¹(X ⊗ H) = 0`.
+  have hsplit : η ≫ Injective.factorThru (𝟙 X) η = 𝟙 X := Injective.comp_factorThru _ _
   let F := cohomologyFunctor.{u, v, w} R H (n + 1)
   have h₀ : IsZero (F.obj (ComoduleCat.cofree R H X)) := isZero_cohomology_succ_cofree R H X n
-  let t := s.map F
-  have : Mono t.i := mono_of_mono_fac t.retract
-  have h := IsZero.of_mono t.i h₀
-  exact h
+  have h : 𝟙 (F.obj X) = 0 := by
+    rw [← F.map_id, ← hsplit, F.map_comp, h₀.eq_of_tgt (F.map η) 0, zero_comp]
+  exact (IsZero.iff_id_eq_zero _).2 h
 
 end TauCeti.Comodule.Cohomology
