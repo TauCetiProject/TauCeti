@@ -25,12 +25,6 @@ shows that Fredholm operators and operators of finite rank have one.
   vector spaces over a complete nontrivially normed field has a generalized inverse, the
   quasi-inverse `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package
   (`ContinuousLinearMap.FredholmPackage.comp_quasiInverse_comp`).
-* `ContinuousLinearMap.FredholmPackage.isTopCompl_ker_decDom_X₁`,
-  `ContinuousLinearMap.FredholmPackage.isTopCompl_decCodom_X₀_range`: the essential domain summand
-  and the inessential codomain summand of a Fredholm package are topological complements of the
-  kernel and of the range, in the form the generalized inverse
-  `ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse` attached to two such complements
-  takes them.
 * `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_codomain`: over any complete
   nontrivially normed field, a continuous linear map into a finite-dimensional Hausdorff
   topological vector space has a generalized inverse. Neither `ℝ` or `ℂ` nor local convexity is
@@ -65,20 +59,6 @@ variable {T : E →L[𝕜] F}
 package. -/
 theorem hasGeneralizedInverse (pkg : FredholmPackage T) : T.HasGeneralizedInverse :=
   ⟨pkg.quasiInverse, pkg.comp_quasiInverse_comp⟩
-
-/-- The essential domain summand of a Fredholm package of `T` is a topological complement of the
-kernel of `T`. -/
-theorem isTopCompl_ker_decDom_X₁ [ContinuousSub E] (pkg : FredholmPackage T) :
-    T.ker.IsTopCompl pkg.decDom.X₁ := by
-  rw [pkg.ker_eq]
-  exact pkg.decDom.isTopCompl.symm
-
-/-- The inessential codomain summand of a Fredholm package of `T` is a topological complement of
-the range of `T`. -/
-theorem isTopCompl_decCodom_X₀_range [ContinuousSub F] (pkg : FredholmPackage T) :
-    pkg.decCodom.X₀.IsTopCompl T.range := by
-  rw [pkg.range_eq]
-  exact pkg.decCodom.isTopCompl.symm
 
 end FredholmPackage
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import TauCeti.Analysis.Calculus.NormalForm.LyapunovSchmidt
+public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
