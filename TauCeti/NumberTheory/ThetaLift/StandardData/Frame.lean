@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.IntegralFrame
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
 import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Standard row data in integral frames
@@ -234,23 +233,6 @@ section IntegralFrame
 variable {p a n : Type*} [Fintype p] [DecidableEq p] [Fintype a] [DecidableEq a] [Fintype n]
   [DecidableEq n]
 
-/-- For an integral frame `(K | I | L)` with dual rows `L^∨`, the determinant of `(L^∨; x)` times
-that of `(L | K | I)` is `det (x (K | I))`: the product of the two matrices is block triangular. -/
-private theorem det_fromRows_dualL_mul_det (F : TauCeti.IntegralFrame O (p ⊕ a) n p)
-    (e : a ≃ p ⊕ n) (x : Matrix a (p ⊕ a) A) :
-    (fromRows F.dualL x).det * (fromCols F.L ((fromCols F.K F.I).submatrix id e)).det =
-      ((x * fromCols F.K F.I).submatrix id e).det := by
-  have h₀ : F.dualL * (fromCols F.K F.I).submatrix id e = 0 := by
-    ext i j
-    rcases h : e j with k | k
-    · simpa [Matrix.mul_apply, h] using congrFun₂ F.dualL_mul_K i k
-    · simpa [Matrix.mul_apply, h] using congrFun₂ F.dualL_mul_I i k
-  have hx : x * (fromCols F.K F.I).submatrix id e = (x * fromCols F.K F.I).submatrix id e := by
-    ext i j
-    rcases h : e j with k | k <;> simp [Matrix.mul_apply, h]
-  rw [← det_mul, fromRows_mul_fromCols, F.dualL_mul_L, h₀, hx, det_fromBlocks_zero₁₂, det_one,
-    one_mul]
-
 /-- **The standard row datum of a block of an integral frame.** Let `(K | I | L)` be an integral
 frame of `A^(p + a)`, with dual rows `K^∨, I^∨, L^∨`, and let `e` identify `a` with the columns
 `p + n` of `(K | I)`. The determinant `u` of `(L | K | I)` is a unit of `O`, and the standard row
@@ -260,51 +242,22 @@ theorem exists_standardRowDatum_eq_stdDatum (F : TauCeti.IntegralFrame O (p ⊕ 
     ∃ u : Oˣ, (u : A) = (fromCols F.L ((fromCols F.K F.I).submatrix id e)).det ∧
       O.standardRowDatum χ s =
         F.stdDatum fun x : Matrix a (p ⊕ n) A ↦ χ u * O.invExtend χ (x.submatrix id e).det := by
-  let P : Matrix (p ⊕ a) (p ⊕ a) A := fromCols F.L ((fromCols F.K F.I).submatrix id e)
-  let Q : Matrix (p ⊕ a) (p ⊕ a) A := fromRows F.dualL ((fromRows F.dualK F.dualI).submatrix e id)
-  have hP (i j) : P i j ∈ O := by
-    rcases j with j | j
-    · simp [P]
-    · rcases h : e j with k | k <;> simp [P, h]
-  have hQ (i j) : Q i j ∈ O := by
-    rcases i with i | i
-    · simp [Q]
-    · rcases h : e i with k | k <;> simp [Q, h]
-  have hdet (x : Matrix a (p ⊕ a) A) : (fromRows F.dualL x).det * P.det =
-      ((x * fromCols F.K F.I).submatrix id e).det := det_fromRows_dualL_mul_det O F e x
-  have hQP : Q.det * P.det = 1 := by
-    have h : (fromRows F.dualK F.dualI).submatrix e id * fromCols F.K F.I =
-        (1 : Matrix (p ⊕ n) (p ⊕ n) A).submatrix e id := by
-      ext i j
-      rcases hi : e i with k | k <;> rcases j with j | j
-      · simpa [Matrix.mul_apply, hi, Matrix.one_apply] using congrFun₂ F.dualK_mul_K k j
-      · simpa [Matrix.mul_apply, hi] using congrFun₂ F.dualK_mul_I k j
-      · simpa [Matrix.mul_apply, hi] using congrFun₂ F.dualI_mul_K k j
-      · simpa [Matrix.mul_apply, hi, Matrix.one_apply] using congrFun₂ F.dualI_mul_I k j
-    rw [hdet, h, submatrix_submatrix, Function.comp_id, Function.id_comp, submatrix_one_equiv,
-      det_one]
-  let P₀ : Matrix (p ⊕ a) (p ⊕ a) O := of fun i j ↦ ⟨P i j, hP i j⟩
-  let Q₀ : Matrix (p ⊕ a) (p ⊕ a) O := of fun i j ↦ ⟨Q i j, hQ i j⟩
-  have hval {ι : Type _} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι O) :
-      ((M.det : O) : A) = (M.map Subtype.val).det := RingHom.map_det O.subtype M
-  have hu : Q₀.det * P₀.det = 1 := Subtype.ext <| by
-    rw [Subring.coe_mul, hval, hval]
-    exact hQP
-  let u : Oˣ := ⟨P₀.det, Q₀.det, by rw [mul_comm, hu], hu⟩
-  have huP : (u : A) = P.det := hval P₀
-  refine ⟨u, huP, funext fun x ↦ ?_⟩
-  rw [TauCeti.IntegralFrame.stdDatum_apply]
+  obtain ⟨u, hu⟩ := F.exists_unit_eq_det e
+  refine ⟨u, hu, funext fun x ↦ ?_⟩
+  rw [standardRowDatum_eq_dite, TauCeti.IntegralFrame.stdDatum_apply]
   split_ifs with hx
-  · let x₀ : Matrix a (p ⊕ a) O := of fun i j ↦ ⟨x i j, hx i j⟩
-    have hx₀ : x₀.map Subtype.val = x := rfl
-    have h : ((x * fromCols F.K F.I).submatrix id e).det = (((fromRows s x₀).det * u : O) : A) := by
-      rw [← hdet, Subring.coe_mul, hval, huP, fromRows_map, hs, hx₀]
+  · obtain ⟨x₀, hx₀, hx₀x⟩ : ∃ x₀ : Matrix a (p ⊕ a) O,
+        x₀ = of (fun i j ↦ ⟨x i j, hx i j⟩) ∧ x₀.map Subtype.val = x := ⟨_, rfl, by ext; simp⟩
+    have hrows : ((fromRows s x₀).det : A) = (fromRows F.dualL x).det := by
+      rw [← hs, ← hx₀x, ← fromRows_map]
+      exact RingHom.map_det O.subtype _
+    have hdet : ((x * fromCols F.K F.I).submatrix id e).det = ((fromRows s x₀).det * u : O) := by
+      rw [← F.det_fromRows_dualL_mul_det e x, Subring.coe_mul, hrows, hu]
     have hχu : χ u ≠ 0 := MulChar.apply_ne_zero_iff.mpr u.isUnit
-    rw [← hx₀, standardRowDatum_map, hx₀, h, invExtend_coe, map_mul, _root_.mul_inv_rev,
-      mul_inv_cancel_left₀ hχu]
-  · refine O.standardRowDatum_eq_zero_of_not_integral χ s ?_
-    rintro ⟨x₀, rfl⟩
-    exact hx fun i j ↦ (x₀ i j).property
+    rw [← hx₀, hdet, invExtend_coe]
+    simp [hχu]
+  · rfl
+
 end IntegralFrame
 
 end Subring
