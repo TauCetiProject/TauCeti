@@ -136,8 +136,8 @@ theorem _root_.Filter.EventuallyEq.curveVelocityLiftWithin_eq {δ : 𝕜 → M}
     curveVelocityLiftWithin I γ s t = curveVelocityLiftWithin I δ s t := by
   have hv : curveVelocityWithin I γ s t =
       tangentSpaceCast I (δ t) (γ t) (curveVelocityWithin I δ s t) := by
-    rw [curveVelocityWithin_apply, curveVelocityWithin_apply, h.mfderivWithin_eq ht]
-    rfl
+    -- The cast is the identity on the model space.
+    exact h.curveVelocityWithin_eq (I := I) ht
   refine TotalSpace.ext ht ?_
   rw [curveVelocityLiftWithin_snd, curveVelocityLiftWithin_snd, hv]
   exact TauCeti.heq_tangentSpaceCast ht.symm _
