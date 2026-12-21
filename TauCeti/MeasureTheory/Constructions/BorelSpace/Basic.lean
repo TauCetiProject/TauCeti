@@ -29,7 +29,8 @@ structure. For any measurable structure with measurable singletons on a group wi
 `Units.val` is a measurable embedding, since its range is the complement of `0`.
 
 Pushforward along a proper map preserves finiteness on compact sets. In particular,
-proper embeddings and translations can transport locally finite measures.
+proper embeddings and translations can transport locally finite measures. Pushforward along the
+inclusion of a subset keeps finiteness on the compact subsets of that subset.
 
 A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets: the image
 is a countable union of images under open embeddings of chart domains. If it is surjective, a map
@@ -60,6 +61,7 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
+* `IsCompact.measure_map_subtypeVal_lt_top`
 -/
 
 public section
@@ -252,6 +254,15 @@ theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
         exact @measure_lt_top _ _ _ isFiniteMeasure_dirac _
 
 end MeasureTheory.Measure
+
+/-- A measure on a subset `U`, finite on compact sets, pushed forward along the inclusion of `U`,
+is finite on every compact subset of `U`. -/
+theorem IsCompact.measure_map_subtypeVal_lt_top {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [T2Space X] {U : Set X} {K : Set X}
+    (hK : IsCompact K) (hKU : K ⊆ U) (ν : Measure U) [IsFiniteMeasureOnCompacts ν] :
+    ν.map ((↑) : U → X) K < ⊤ := by
+  rw [Measure.map_apply measurable_subtypeVal hK.measurableSet]
+  exact (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe])).measure_lt_top
 
 namespace MulAction
 
