@@ -113,7 +113,8 @@ theorem norm_normalizedTrace_le_rpow_of_padicValNat_loss (p : ℕ) [Fact p.Prime
     ‖Algebra.normalizedTrace K L x‖ ≤ ‖(p : K)‖ ^ (-B) * spectralNorm K L x := by
   apply norm_normalizedTrace_le_rpow_of_different_loss K L
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hpK B _ x
-  rw [spectralValuation_ord_natCast_eq_padicValNat_mul K L p hpK Module.finrank_pos.ne']
+  rw [ord_discreteNormalization_algebraMap_natCast_eq_padicValNat_mul K L p hpK
+    Module.finrank_pos.ne']
   exact_mod_cast h
 
 end TauCeti

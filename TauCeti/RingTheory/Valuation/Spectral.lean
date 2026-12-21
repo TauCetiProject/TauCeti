@@ -70,13 +70,13 @@ support.
 * `TauCeti.spectralValuation_algebraMap`, `TauCeti.comap_spectralValuation`, and
   `TauCeti.hasExtension_spectralValuation`: it extends the norm of `K`.
 * `IsIntegral.of_spectralNorm_le_one` and
-  `TauCeti.spectralValuation_valuationSubring_isIntegralClosure`: integral elements are
+  `TauCeti.isIntegralClosure_valuationSubring_spectralValuation`: integral elements are
   precisely the closed unit ball.
-* `TauCeti.spectralValuation_valuationSubring_moduleFinite`: the integral closure in a finite
+* `TauCeti.moduleFinite_valuationSubring_spectralValuation`: the integral closure in a finite
   separable extension of a discretely normed field is a finite module.
 * `TauCeti.spectralNorm_eq_rpow_ord_div_ord` and
-  `TauCeti.spectralValuation_ord_natCast_eq_padicValNat_mul`: spectral norms and the normalized
-  discrete order of elements and natural numbers.
+  `TauCeti.ord_discreteNormalization_algebraMap_natCast_eq_padicValNat_mul`: spectral norms
+  and the normalized discrete order of elements and natural numbers.
 * `Valuation.isEquiv_spectralValuation_iff`: a valuation on `L` is equivalent to the spectral
   valuation exactly when it compares elements of `K` by their norms.
 * `TauCeti.isContinuous_spectralValuation`: on a finite extension it is continuous for every
@@ -261,7 +261,7 @@ variable [Algebra.IsAlgebraic K L]
 
 /-- The valuation subring of the spectral valuation consists of the elements integral
 over the valuation subring of the complete base. -/
-theorem spectralValuation_valuationSubring_isIntegralClosure :
+theorem isIntegralClosure_valuationSubring_spectralValuation :
     IsIntegralClosure (w).valuationSubring (v).valuationSubring L := by
   refine ⟨Subtype.val_injective, fun {x} ↦ ?_⟩
   have hc : (w).valuationSubring.comap (algebraMap K L) = (v).valuationSubring := by
@@ -281,11 +281,11 @@ end IsAlgebraic
 
 /-- In a finite separable extension of a complete discretely normed ultrametric field,
 the spectral valuation subring is finite over the base valuation subring. -/
-instance spectralValuation_valuationSubring_moduleFinite
+instance moduleFinite_valuationSubring_spectralValuation
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     [(NormedField.valuation (K := K)).IsRankOneDiscrete] :
     Module.Finite (v).valuationSubring (w).valuationSubring := by
-  have := spectralValuation_valuationSubring_isIntegralClosure K L
+  have := isIntegralClosure_valuationSubring_spectralValuation K L
   exact IsIntegralClosure.finite (v).valuationSubring K L (w).valuationSubring
 
 section DiscreteOrder
@@ -314,7 +314,7 @@ theorem spectralNorm_eq_rpow_ord_div_ord {b x : L}
 
 /-- The order of a nonzero natural number in the spectral valuation is the order of p
 times its p-adic divisibility exponent. -/
-theorem spectralValuation_ord_natCast_eq_padicValNat_mul (p : ℕ) [Fact p.Prime]
+theorem ord_discreteNormalization_algebraMap_natCast_eq_padicValNat_mul (p : ℕ) [Fact p.Prime]
     (hpK : ‖(p : K)‖ < 1) {n : ℕ} (hn : n ≠ 0) :
     Valuation.ord (w).discreteNormalization (algebraMap K L (n : K)) =
       (padicValNat p n : ℤ) *
