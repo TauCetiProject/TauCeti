@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.QuasiAffine
+public import TauCeti.AlgebraicGeometry.Descent.Finite
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 public import TauCeti.CategoryTheory.Adjunction.Representable
@@ -30,6 +31,10 @@ descended scheme represents `F` (`CategoryTheory.Functor.RepresentableBy.descend
 The same argument with effective descent of quasi-affine schemes gives
 `AlgebraicGeometry.Scheme.Hom.exists_isQuasiAffine_nonempty_representableBy` over affine bases
 and affine covers.
+
+For a finite faithfully flat cover of an affine scheme, the same argument gives representability
+when the local representative is locally Noetherian and finite subsets of each fibre admit affine
+neighborhoods (`AlgebraicGeometry.Scheme.Hom.exists_nonempty_representableBy_of_isFinite`).
 
 The main application is to torsors. Let `𝒢` be a sheaf of groups on the big fppf site of `S`
 whose underlying sheaf of sets is represented by a scheme `G` affine over `S`, for instance the
@@ -107,6 +112,19 @@ theorem exists_isQuasiAffine_nonempty_representableBy [IsAffine S] [IsAffine S']
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧ Nonempty (F.obj.RepresentableBy X₀) := by
   obtain ⟨X₀, hX₀, f, hf⟩ := e.descentDatum.exists_isQuasiAffine_baseChange_hom_isIso
   exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
+
+/-- An fppf sheaf over an affine base is representable if its restriction along a finite faithfully
+flat cover of finite presentation has a locally Noetherian representative in which finite subsets
+of each fibre over the base admit affine neighborhoods. -/
+theorem exists_nonempty_representableBy_of_isFinite [IsAffine S] [IsFinite p] [Flat p]
+    [Surjective p] [LocallyOfFinitePresentation p] (F : Sheaf (fppfTopology.over S) (Type w))
+    {X : Over S'} [IsLocallyNoetherian X.left]
+    (haff : ∀ (x : S) (s : Set X.left), s.Finite → s ⊆ (X.hom ≫ p) ⁻¹' {x} →
+      ∃ U : X.left.Opens, IsAffineOpen U ∧ s ⊆ U)
+    (e : ((Over.map p).op ⋙ F.obj).RepresentableBy X) :
+    ∃ X₀ : Over S, Nonempty (F.obj.RepresentableBy X₀) := by
+  obtain ⟨X₀, g, hg⟩ := e.descentDatum.exists_baseChange_hom_isIso_of_isFinite haff
+  exact ⟨X₀, ⟨e.descend (p.isSheafFor_singleton_counit F) g⟩⟩
 
 end AlgebraicGeometry.Scheme.Hom
 
