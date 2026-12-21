@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.BranchComplex.DualComplex
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
-import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.Data.Finset.Equiv
 
 /-!
@@ -51,28 +52,21 @@ injective tuples spanning a face of `K` for `n = k + 1`. -/
   | 0 => PUnit.{u + 1}
   | n + 1 => {a : Fin (n + 1) ↪ ι // Finset.univ.map a ∈ K}
 
-/-- Restriction of cells of `K.branchComplex` along an injection of finite sets. -/
-@[expose] def branchComplexRestrict {m n : ℕ} (f : Fin m ↪ Fin n) :
-    K.branchComplexObj n → K.branchComplexObj m :=
-  match m, n with
-  | 0, _ => fun _ ↦ PUnit.unit
-  | _ + 1, 0 => fun _ ↦ Fin.elim0 (f 0)
-  | _ + 1, _ + 1 => fun c ↦
-      ⟨f.trans c.val, (K.isRelLowerSet_faces c.property).2
-        (by
-          intro x hx
-          simp only [Finset.mem_map, Finset.mem_univ, true_and,
-            Function.Embedding.trans_apply] at hx ⊢
-          obtain ⟨i, rfl⟩ := hx
-          exact ⟨f i, rfl⟩)
-        (Finset.univ.map_nonempty.mpr ⟨0, Finset.mem_univ _⟩)⟩
-
 /-- The branch complex associated to a pre-abstract simplicial complex `K`: its `0`-cells are a
 singleton and its `(n + 1)`-cells are ordered injective tuples of vertices spanning a face of `K`.
 -/
 @[expose] def branchComplex : BranchComplex.{u} where
   obj n := K.branchComplexObj n.unop.len
-  map f := TypeCat.ofHom (K.branchComplexRestrict (FinInj.toEmbedding f.unop))
+  map f := TypeCat.ofHom <|
+    let restrict {m n : ℕ} (g : Fin m ↪ Fin n) : K.branchComplexObj n → K.branchComplexObj m :=
+      match m, n with
+      | 0, _ => fun _ ↦ PUnit.unit
+      | _ + 1, 0 => fun _ ↦ Fin.elim0 (g 0)
+      | _ + 1, _ + 1 => fun c ↦
+        ⟨g.trans c.val, (K.isRelLowerSet_faces c.property).2
+          (by rw [← Finset.map_map, Finset.map_subset_map]; exact Finset.subset_univ _)
+          (Finset.univ.map_nonempty.mpr ⟨0, Finset.mem_univ _⟩)⟩
+    restrict (FinInj.toEmbedding f.unop)
   map_id n := by
     apply ConcreteCategory.hom_ext; intro c
     cases n with | op n => cases n with | mk len =>
@@ -149,27 +143,36 @@ theorem nonempty_branchComplex_cell_succ_iff (n : ℕ) :
   · rintro ⟨⟨a, ha⟩⟩
     exact ⟨Finset.univ.map a, ha, by simp⟩
   · rintro ⟨σ, hσ, hcard⟩
-    exact ⟨⟨σ.embeddingOfCardEq hcard, (σ.map_univ_embeddingOfCardEq hcard).symm ▸ hσ⟩⟩
+    obtain ⟨a, ha⟩ :=
+      Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans hcard.symm)
+    exact ⟨⟨a, ha.symm ▸ hσ⟩⟩
+
+/-- A rank-`n + 1` cell represents an `n`-dimensional face, including for unbounded complexes. -/
+theorem dualDim_branchComplex : K.branchComplex.dualDim = K.dimension := by
+  apply le_antisymm
+  · refine BranchComplex.dualDim_le_iff.mpr fun n hn ↦ ?_
+    obtain ⟨σ, hσ, hcard⟩ := (K.nonempty_branchComplex_cell_succ_iff n).mp hn
+    simpa only [hcard, Nat.add_sub_cancel] using le_dimension hσ
+  · refine dimension_le_iff.mpr fun σ hσ ↦ ?_
+    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (K.isRelLowerSet_faces hσ).1.card_ne_zero
+    rw [hn, Nat.succ_sub_one]
+    exact BranchComplex.le_dualDim ((K.nonempty_branchComplex_cell_succ_iff n).mpr ⟨σ, hσ, hn⟩)
 
 /-- The dual dimension of `K.branchComplex` is `⊥` iff `K` is the void precomplex. -/
 theorem dualDim_branchComplex_eq_bot_iff : K.branchComplex.dualDim = ⊥ ↔ K = ⊥ := by
-  rw [BranchComplex.dualDim_eq_bot_iff]
-  constructor
-  · intro h
-    apply PreAbstractSimplicialComplex.ext; ext σ
-    simp only [mem_faces, notMem_bot, iff_false]
-    intro hσ
-    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (K.isRelLowerSet_faces hσ).1.card_ne_zero
-    obtain ⟨c⟩ := (K.nonempty_branchComplex_cell_succ_iff n).mpr ⟨σ, hσ, hn⟩
-    exact (h n).false c
-  · rintro rfl n
-    exact not_nonempty_iff.mp fun hn ↦ by
-      obtain ⟨σ, hσ, -⟩ := (nonempty_branchComplex_cell_succ_iff ⊥ n).mp hn
-      exact notMem_bot hσ
+  rw [dualDim_branchComplex, dimension_eq_bot_iff]
+
+end PreAbstractSimplicialComplex
+
+namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
+
+open _root_.PreAbstractSimplicialComplex (SimplicialMap)
+
+variable {ι : Type u} (K : _root_.PreAbstractSimplicialComplex ι)
 
 /-- The action on cells of a simplicial map that is injective on each face. -/
-@[expose] def branchComplexMapObj {κ : Type u} [DecidableEq κ]
-    {K : PreAbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex κ}
+private def branchComplexMapObj {κ : Type u} [DecidableEq κ]
+    {K : _root_.PreAbstractSimplicialComplex ι} {L : _root_.PreAbstractSimplicialComplex κ}
     (f : SimplicialMap K L) (hf : ∀ σ ∈ K, Set.InjOn f σ) :
     ∀ n : ℕ, K.branchComplexObj n → L.branchComplexObj n
   | 0, _ => PUnit.unit
@@ -181,19 +184,16 @@ theorem dualDim_branchComplex_eq_bot_iff : K.branchComplex.dualDim = ⊥ ↔ K =
       (Finset.mem_map_of_mem a (Finset.mem_univ j)) h)⟩
     ⟨e, by
       have hb : Finset.univ.map e = b.image f := by
-        ext x
-        simp only [Finset.mem_map, Finset.mem_image, Finset.mem_univ, true_and, b]
-        constructor
-        · rintro ⟨i, rfl⟩
-          exact ⟨a i, ⟨i, rfl⟩, rfl⟩
-        · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
-          exact ⟨i, rfl⟩
+        classical
+        rw [Finset.map_eq_image, show b = Finset.univ.image a from Finset.map_eq_image a _,
+          Finset.image_image]
+        rfl
       rw [hb]
       exact f.map_face c.property⟩
 
 /-- A simplicial map that is injective on each face induces a morphism of branch complexes. -/
-@[expose] def branchComplexMap {κ : Type u} [DecidableEq κ]
-    {K : PreAbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex κ}
+def branchComplexMap {κ : Type u} [DecidableEq κ]
+    {K : _root_.PreAbstractSimplicialComplex ι} {L : _root_.PreAbstractSimplicialComplex κ}
     (f : SimplicialMap K L) (hf : ∀ σ ∈ K, Set.InjOn f σ) :
     K.branchComplex ⟶ L.branchComplex where
   app n := TypeCat.ofHom (branchComplexMapObj f hf n.unop.len)
@@ -210,8 +210,8 @@ theorem dualDim_branchComplex_eq_bot_iff : K.branchComplex.dualDim = ⊥ ↔ K =
 
 /-- On positive-rank cells, `branchComplexMap f hf` postcomposes the vertex embedding with `f`. -/
 @[simp]
-theorem branchComplexMap_app_succ_val {κ : Type u} {K : PreAbstractSimplicialComplex ι}
-    [DecidableEq κ] {L : PreAbstractSimplicialComplex κ} (f : SimplicialMap K L)
+theorem branchComplexMap_app_succ_val {κ : Type u} {K : _root_.PreAbstractSimplicialComplex ι}
+    [DecidableEq κ] {L : _root_.PreAbstractSimplicialComplex κ} (f : SimplicialMap K L)
     (hf : ∀ σ ∈ K, Set.InjOn f σ) (n : ℕ) (c : K.branchComplex.cell (n + 1))
     (i : Fin (n + 1)) :
     ((branchComplexMap f hf).app (op ⟨n + 1⟩) c).val i = f (c.val i) := (rfl)
@@ -234,8 +234,8 @@ theorem branchComplexMap_id [DecidableEq ι] :
 /-- The branch-complex morphism of a composite is the composite of the induced morphisms. -/
 @[simp]
 theorem branchComplexMap_comp {κ υ : Type u} [DecidableEq κ] [DecidableEq υ]
-    {K : PreAbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex κ}
-    {M : PreAbstractSimplicialComplex υ} (f : SimplicialMap K L) (g : SimplicialMap L M)
+    {K : _root_.PreAbstractSimplicialComplex ι} {L : _root_.PreAbstractSimplicialComplex κ}
+    {M : _root_.PreAbstractSimplicialComplex υ} (f : SimplicialMap K L) (g : SimplicialMap L M)
     (hf : ∀ σ ∈ K, Set.InjOn f σ) (hg : ∀ σ ∈ L, Set.InjOn g σ) :
     branchComplexMap (g.comp f) (fun σ hσ ↦ by
       rw [SimplicialMap.coe_comp]
@@ -252,7 +252,7 @@ theorem branchComplexMap_comp {κ υ : Type u} [DecidableEq κ] [DecidableEq υ]
       change (g.comp f) (c.val i) = g (f (c.val i))
       exact SimplicialMap.comp_apply _ _ _
 
-end PreAbstractSimplicialComplex
+end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
 namespace AbstractSimplicialComplex
 
@@ -260,49 +260,18 @@ variable {ι : Type u} (K : AbstractSimplicialComplex ι)
 
 attribute [local instance] Classical.decEq
 
-private noncomputable def faceEquiv {n : ℕ} (a : Fin n ↪ ι) :
-    Fin n ≃ (Finset.univ.map a : Finset ι) :=
-  (Equiv.subtypeUnivEquiv Finset.mem_univ).symm.trans (Finset.univ.equivMap a)
-
-private noncomputable def standardSimplexOfStdSimplex {n : ℕ} (a : Fin n ↪ ι) :
-    StdSimplex ℝ (Fin n) → StandardSimplex (Finset.univ.map a) :=
-  (Finset.standardSimplexHomeomorph (Finset.univ.map a)).symm ∘ StdSimplex.map (faceEquiv a)
-
-private lemma standardSimplexOfStdSimplex_val {n : ℕ} (a : Fin n ↪ ι)
-    (w : StdSimplex ℝ (Fin n)) :
-    (standardSimplexOfStdSimplex a w).val = (w.map a).weights := by
-  rw [standardSimplexOfStdSimplex, Function.comp_apply, Finset.standardSimplexHomeomorph_symm_val,
-    StdSimplex.weights_map, ← Finsupp.mapDomain_comp]
-  rfl
-
-private noncomputable def stdSimplexOfStandardSimplex {n : ℕ} (a : Fin n ↪ ι)
-    (y : StandardSimplex (Finset.univ.map a)) : StdSimplex ℝ (Fin n) :=
-  (Finset.standardSimplexHomeomorph (Finset.univ.map a) y).map (faceEquiv a).symm
-
-private lemma weights_map_stdSimplexOfStandardSimplex {n : ℕ} (a : Fin n ↪ ι)
-    (y : StandardSimplex (Finset.univ.map a)) :
-    ((stdSimplexOfStandardSimplex a y).map a).weights = y.val := by
-  have ha : a ∘ (faceEquiv a).symm = Subtype.val :=
-    funext fun v ↦ congrArg Subtype.val ((faceEquiv a).apply_symm_apply v)
-  rw [stdSimplexOfStandardSimplex, ← StdSimplex.map_comp, ha, StdSimplex.weights_map,
-    ← Finset.standardSimplexHomeomorph_symm_val, Homeomorph.symm_apply_apply]
-
-private lemma continuous_stdSimplexOfStandardSimplex {n : ℕ} (a : Fin n ↪ ι) :
-    Continuous (stdSimplexOfStandardSimplex a) :=
-  (StdSimplex.continuous_map ℝ _).comp (Finset.standardSimplexHomeomorph _).continuous
-
 private noncomputable def dualComplexToRealizationAux :
     ∀ {n : ℕ}, K.toPreAbstractSimplicialComplex.branchComplex.cell n →
       StdSimplex ℝ (Fin n) → K.Realization
   | 0, _, w => isEmptyElim w
   | _ + 1, c, w =>
-    K.faceInclusion ⟨Finset.univ.map c.val, c.property⟩ (standardSimplexOfStdSimplex c.val w)
+    K.faceInclusion ⟨Finset.univ.map c.val, c.property⟩ (Finset.stdSimplexHomeomorphMap c.val w)
 
 private lemma dualComplexToRealizationAux_succ_val {n : ℕ}
     (c : K.toPreAbstractSimplicialComplex.branchComplex.cell (n + 1))
     (w : StdSimplex ℝ (Fin (n + 1))) :
     (dualComplexToRealizationAux K c w).val = (w.map c.val).weights :=
-  (faceInclusion_val K _ _).trans (standardSimplexOfStdSimplex_val c.val w)
+  (faceInclusion_val K _ _).trans (Finset.stdSimplexHomeomorphMap_val c.val w)
 
 private lemma dualComplexToRealizationAux_compat {m n : ℕ} (g : Fin m ↪ Fin n)
     (c : K.toPreAbstractSimplicialComplex.branchComplex.cell n) (w : StdSimplex ℝ (Fin m)) :
@@ -334,6 +303,27 @@ theorem dualComplexToRealization_mk_val {n : ℕ}
     (K.dualComplexToRealization (DualComplex.mk c w) : ι →₀ ℝ) = (w.map c.val).weights := by
   rw [dualComplexToRealization, DualComplex.lift_mk, dualComplexToRealizationAux_succ_val]
 
+/-- A simplicial map injective on each face acts on the dual complex by pushing forward
+barycentric coordinates under the realization comparison. -/
+theorem dualComplexToRealization_map {κ : Type u} {L : AbstractSimplicialComplex κ}
+    (f : PreAbstractSimplicialComplex.SimplicialMap K.toPreAbstractSimplicialComplex
+      L.toPreAbstractSimplicialComplex)
+    (hf : ∀ σ ∈ K.toPreAbstractSimplicialComplex, Set.InjOn f σ)
+    (x : DualComplex K.toPreAbstractSimplicialComplex.branchComplex) :
+    L.dualComplexToRealization (DualComplex.map (f.branchComplexMap hf) x) =
+      f.realizationMap (K.dualComplexToRealization x) := by
+  refine DualComplex.ind (fun {n} c w ↦ ?_) x
+  cases n with
+  | zero => exact isEmptyElim w
+  | succ n =>
+    apply Subtype.ext
+    rw [DualComplex.map_mk, dualComplexToRealization_mk_val,
+      PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
+      dualComplexToRealization_mk_val, StdSimplex.weights_map, StdSimplex.weights_map,
+      ← Finsupp.mapDomain_comp]
+    exact congrArg (fun g : Fin (n + 1) → κ ↦ Finsupp.mapDomain g w.weights)
+      (funext (f.branchComplexMap_app_succ_val hf n c))
+
 /-- The canonical map `dualComplexToRealization` is continuous. -/
 @[fun_prop]
 theorem continuous_dualComplexToRealization : Continuous K.dualComplexToRealization := by
@@ -342,75 +332,79 @@ theorem continuous_dualComplexToRealization : Continuous K.dualComplexToRealizat
   | zero => exact continuous_iff_continuousAt.mpr fun w ↦ isEmptyElim w
   | succ _ =>
     exact (continuous_faceInclusion K _).comp
-      ((Finset.standardSimplexHomeomorph _).symm.continuous.comp (StdSimplex.continuous_map ℝ _))
+      (Finset.stdSimplexHomeomorphMap c.val).continuous
 
-private noncomputable def faceEmbedding (σ : Finset ι) (hne : σ.Nonempty) :
-    Σ k : ℕ, {a : Fin (k + 1) ↪ ι // Finset.univ.map a = σ} :=
-  let h := Nat.exists_eq_succ_of_ne_zero hne.card_ne_zero
-  ⟨h.choose, σ.embeddingOfCardEq h.choose_spec, σ.map_univ_embeddingOfCardEq h.choose_spec⟩
+private structure RealizationRepresentative (x : K.Realization) where
+  rankPred : ℕ
+  cell : K.toPreAbstractSimplicialComplex.branchComplex.cell (rankPred + 1)
+  point : StandardSimplex (Finset.univ.map cell.val)
+  point_val : point.val = x.val
+  map_univ_cell : Finset.univ.map cell.val = x.val.support
 
-/-- Canonical inverse map from the geometric realization `|K|` to the dual complex of
-`K.branchComplex`. -/
-noncomputable def realizationToDualComplex (x : K.Realization) :
-    DualComplex K.toPreAbstractSimplicialComplex.branchComplex :=
-  let p := faceEmbedding x.val.support (K.support_nonempty x)
-  let b := p.2.val
-  let hb : Finset.univ.map b = x.val.support := p.2.property
-  let hx : x.val ∈ convexHull ℝ
-      ((Finset.univ.map b).image (fun v ↦ Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) :=
-    hb.symm ▸ (by simpa only [carrier_val] using K.mem_convexHull_carrier x)
-  let c : K.toPreAbstractSimplicialComplex.branchComplex.cell (p.1 + 1) :=
-    ⟨b, hb.symm ▸ K.support_mem x⟩
-  DualComplex.mk c (stdSimplexOfStandardSimplex b ⟨x.val, hx⟩)
-
-private lemma realizationToDualComplex_eq (x : K.Realization) :
-    ∃ (m : ℕ) (c : K.toPreAbstractSimplicialComplex.branchComplex.cell (m + 1))
-      (z : StandardSimplex (Finset.univ.map c.val)),
-      z.val = x.val ∧ Finset.univ.map c.val = x.val.support ∧
-        K.realizationToDualComplex x = DualComplex.mk c (stdSimplexOfStandardSimplex c.val z) := by
-  let p := faceEmbedding x.val.support (K.support_nonempty x)
+private noncomputable def realizationRepresentative (x : K.Realization) :
+    RealizationRepresentative K x :=
+  let p := x.val.support.embeddingOfNonempty (K.support_nonempty x)
   let c : K.toPreAbstractSimplicialComplex.branchComplex.cell (p.1 + 1) :=
     ⟨p.2.val, p.2.property.symm ▸ K.support_mem x⟩
   have hx : x.val ∈ convexHull ℝ
       ((Finset.univ.map c.val).image (fun v ↦ Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) :=
     p.2.property.symm ▸ (by simpa only [carrier_val] using K.mem_convexHull_carrier x)
-  exact ⟨p.1, c, ⟨x.val, hx⟩, rfl, p.2.property, rfl⟩
+  ⟨p.1, c, ⟨x.val, hx⟩, rfl, p.2.property⟩
 
-private lemma realizationToDualComplex_faceInclusion_of_map {n : ℕ} (a : Fin (n + 1) ↪ ι)
+/-- Canonical inverse map from the geometric realization `|K|` to the dual complex of
+`K.branchComplex`. -/
+noncomputable def realizationToDualComplex (x : K.Realization) :
+    DualComplex K.toPreAbstractSimplicialComplex.branchComplex :=
+  let p := K.realizationRepresentative x
+  DualComplex.mk p.cell ((Finset.stdSimplexHomeomorphMap p.cell.val).symm p.point)
+
+private lemma realizationToDualComplex_eq (x : K.Realization) :
+    ∃ (m : ℕ) (c : K.toPreAbstractSimplicialComplex.branchComplex.cell (m + 1))
+      (z : StandardSimplex (Finset.univ.map c.val)),
+      z.val = x.val ∧ Finset.univ.map c.val = x.val.support ∧
+        K.realizationToDualComplex x =
+          DualComplex.mk c ((Finset.stdSimplexHomeomorphMap c.val).symm z) :=
+  let p := K.realizationRepresentative x
+  ⟨p.rankPred, p.cell, p.point, p.point_val, p.map_univ_cell, rfl⟩
+
+/-- The inverse comparison sends a point in an enumerated face to its simplex coordinates
+in the corresponding dual-complex cell. -/
+theorem realizationToDualComplex_faceInclusion_of_map {n : ℕ} (a : Fin (n + 1) ↪ ι)
     (ha : Finset.univ.map a ∈ K) (y : StandardSimplex (Finset.univ.map a)) :
     let ca : K.toPreAbstractSimplicialComplex.branchComplex.cell (n + 1) := ⟨a, ha⟩
     K.realizationToDualComplex (K.faceInclusion ⟨Finset.univ.map a, ha⟩ y) =
-      DualComplex.mk ca (stdSimplexOfStandardSimplex a y) := by
+      DualComplex.mk ca ((Finset.stdSimplexHomeomorphMap a).symm y) := by
   intro ca
   let x := K.faceInclusion ⟨Finset.univ.map a, ha⟩ y
   obtain ⟨m, cb, z, hzval, hsup, hlhs⟩ := K.realizationToDualComplex_eq x
   have hxval : x.val = y.val := faceInclusion_val K ⟨Finset.univ.map a, ha⟩ y
-  have hmem_a (i : Fin (m + 1)) : ∃ j : Fin (n + 1), a j = cb.val i := by
+  have hmem_a (i : Fin (m + 1)) : cb.val i ∈ Finset.univ.map a := by
     have hbi : cb.val i ∈ x.val.support := hsup ▸ Finset.mem_map_of_mem cb.val (Finset.mem_univ i)
     rw [hxval] at hbi
-    exact (Finset.mem_map.mp (StandardSimplex.support_subset y hbi)).imp fun _ hj ↦ hj.2
+    exact StandardSimplex.support_subset y hbi
   let g : Fin (m + 1) ↪ Fin (n + 1) :=
-    ⟨fun i ↦ (hmem_a i).choose, fun i₁ i₂ heq ↦
-      cb.val.injective (((hmem_a i₁).choose_spec.symm.trans (congrArg a heq)).trans
-        (hmem_a i₂).choose_spec)⟩
-  have hga (i : Fin (m + 1)) : a (g i) = cb.val i := (hmem_a i).choose_spec
+    (cb.val.codRestrict _ hmem_a).trans (Finset.equivMapUniv a).symm.toEmbedding
+  have hga (i : Fin (m + 1)) : a (g i) = cb.val i := by
+    rw [← Finset.equivMapUniv_val a (g i)]
+    exact congrArg Subtype.val ((Finset.equivMapUniv a).apply_symm_apply ⟨cb.val i, hmem_a i⟩)
   have hcell : K.toPreAbstractSimplicialComplex.branchComplex.restrict g ca = cb :=
     Subtype.ext <| (K.toPreAbstractSimplicialComplex.branchComplex_restrict_succ_val g ca).trans
       (Function.Embedding.ext hga)
-  have hres := DualComplex.mk_restrict g ca (stdSimplexOfStandardSimplex cb.val z)
+  have hres := DualComplex.mk_restrict g ca ((Finset.stdSimplexHomeomorphMap cb.val).symm z)
   rw [hcell] at hres
-  have hw : (stdSimplexOfStandardSimplex cb.val z).map g = stdSimplexOfStandardSimplex a y := by
+  have hw : ((Finset.stdSimplexHomeomorphMap cb.val).symm z).map g =
+      (Finset.stdSimplexHomeomorphMap a).symm y := by
     apply StdSimplex.map_injective a.injective
     apply StdSimplex.ext
     rw [← StdSimplex.map_comp, show a ∘ g = cb.val from funext hga]
-    simp only [weights_map_stdSimplexOfStandardSimplex, hzval, hxval]
+    simp only [Finset.weights_map_stdSimplexHomeomorphMap_symm, hzval, hxval]
   exact hlhs.trans (hres.trans (congrArg (DualComplex.mk ca) hw))
 
 /-- The canonical inverse map `realizationToDualComplex` is continuous. -/
 @[fun_prop]
 theorem continuous_realizationToDualComplex : Continuous K.realizationToDualComplex := by
   refine continuous_iff_faceInclusion.mpr fun σ ↦ ?_
-  let p := faceEmbedding σ.val (K.isRelLowerSet_faces σ.property).1
+  let p := σ.val.embeddingOfNonempty (K.isRelLowerSet_faces σ.property).1
   let a := p.2.val
   have ha_eq : Finset.univ.map a = σ.val := p.2.property
   have ha : Finset.univ.map a ∈ K := ha_eq.symm ▸ σ.property
@@ -419,7 +413,7 @@ theorem continuous_realizationToDualComplex : Continuous K.realizationToDualComp
     fun y ↦ ⟨y.val, ha_eq.symm ▸ y.property⟩
   have hcast : Continuous castSimplex := continuous_induced_rng.mpr continuous_induced_dom
   have hcomp : K.realizationToDualComplex ∘ K.faceInclusion σ =
-      DualComplex.mk ca ∘ stdSimplexOfStandardSimplex a ∘ castSimplex := by
+      DualComplex.mk ca ∘ (Finset.stdSimplexHomeomorphMap a).symm ∘ castSimplex := by
     funext y
     have hy : K.faceInclusion σ y = K.faceInclusion ⟨Finset.univ.map a, ha⟩ (castSimplex y) :=
       Subtype.ext (by simp [castSimplex])
@@ -427,16 +421,18 @@ theorem continuous_realizationToDualComplex : Continuous K.realizationToDualComp
     simp only [Function.comp_apply, ca]
   rw [hcomp]
   exact (DualComplex.continuous_mk ca).comp
-    ((continuous_stdSimplexOfStandardSimplex a).comp hcast)
+    ((Finset.stdSimplexHomeomorphMap a).symm.continuous.comp hcast)
 
 /-- `realizationToDualComplex` is a right inverse to `dualComplexToRealization`. -/
+@[simp]
 theorem dualComplexToRealization_realizationToDualComplex (x : K.Realization) :
     K.dualComplexToRealization (K.realizationToDualComplex x) = x := by
   obtain ⟨_, c, z, hzval, -, hEq⟩ := K.realizationToDualComplex_eq x
   apply Subtype.ext
-  rw [hEq, dualComplexToRealization_mk_val, weights_map_stdSimplexOfStandardSimplex, hzval]
+  rw [hEq, dualComplexToRealization_mk_val, Finset.weights_map_stdSimplexHomeomorphMap_symm, hzval]
 
 /-- `realizationToDualComplex` is a left inverse to `dualComplexToRealization`. -/
+@[simp]
 theorem realizationToDualComplex_dualComplexToRealization
     (z : DualComplex K.toPreAbstractSimplicialComplex.branchComplex) :
     K.realizationToDualComplex (K.dualComplexToRealization z) = z := by
@@ -444,17 +440,14 @@ theorem realizationToDualComplex_dualComplexToRealization
   cases n with
   | zero => exact isEmptyElim w
   | succ _ =>
-    let y := standardSimplexOfStdSimplex c.val w
+    let y := Finset.stdSimplexHomeomorphMap c.val w
     have hpt : K.dualComplexToRealization (DualComplex.mk c w) =
         K.faceInclusion ⟨Finset.univ.map c.val, c.property⟩ y :=
       Subtype.ext (by
-        rw [dualComplexToRealization_mk_val, faceInclusion_val, standardSimplexOfStdSimplex_val])
+        rw [dualComplexToRealization_mk_val, faceInclusion_val, Finset.stdSimplexHomeomorphMap_val])
     rw [hpt]
     refine (K.realizationToDualComplex_faceInclusion_of_map c.val c.property y).trans ?_
-    refine congrArg (DualComplex.mk c) ?_
-    apply StdSimplex.map_injective c.val.injective
-    apply StdSimplex.ext
-    rw [weights_map_stdSimplexOfStandardSimplex, standardSimplexOfStdSimplex_val]
+    exact congrArg (DualComplex.mk c) ((Finset.stdSimplexHomeomorphMap c.val).symm_apply_apply w)
 
 /-- **Simplicial-complex comparison.** For every abstract simplicial complex `K`, the dual complex
 of `K.branchComplex` is canonically homeomorphic to the geometric realization `K.Realization`. -/

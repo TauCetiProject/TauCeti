@@ -7,6 +7,8 @@ module
 
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
+import TauCeti.Data.Finset.Equiv
+import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import TauCeti.Geometry.Convex.ConvexSpace.PathConnectedSpaceStdSimplex
 
 public import Mathlib.Analysis.Convex.StdSimplex
@@ -164,6 +166,27 @@ theorem continuous_of_continuousOn_coordinates {X : Type*} [TopologicalSpace X]
 @[simp]
 theorem standardSimplexHomeomorph_symm_val (σ : Finset α) (w : Convexity.StdSimplex ℝ σ) :
     ((standardSimplexHomeomorph σ).symm w : α →₀ ℝ) = w.weights.mapDomain Subtype.val := (rfl)
+
+/-- The standard simplex on a finite ordinal is homeomorphic to the coordinate simplex
+on the image of any embedding of that ordinal. -/
+def stdSimplexHomeomorphMap {n : ℕ} (a : Fin n ↪ α) :
+    Convexity.StdSimplex ℝ (Fin n) ≃ₜ StandardSimplex (Finset.univ.map a) :=
+  (equivMapUniv a).stdSimplexHomeomorph.trans (standardSimplexHomeomorph _).symm
+
+/-- This homeomorphism places each weight at the corresponding vertex of the image. -/
+theorem stdSimplexHomeomorphMap_val {n : ℕ} (a : Fin n ↪ α)
+    (w : Convexity.StdSimplex ℝ (Fin n)) :
+    (stdSimplexHomeomorphMap a w).val = (w.map a).weights := by
+  rw [stdSimplexHomeomorphMap, Homeomorph.trans_apply, standardSimplexHomeomorph_symm_val,
+    Equiv.coe_stdSimplexHomeomorph, Convexity.StdSimplex.weights_map, ← Finsupp.mapDomain_comp,
+    Convexity.StdSimplex.weights_map]
+  exact congrArg (fun f ↦ w.weights.mapDomain f) (funext (equivMapUniv_val a))
+
+/-- The inverse homeomorphism recovers the weights after pushing them to the image vertices. -/
+theorem weights_map_stdSimplexHomeomorphMap_symm {n : ℕ} (a : Fin n ↪ α)
+    (x : StandardSimplex (Finset.univ.map a)) :
+    (((stdSimplexHomeomorphMap a).symm x).map a).weights = x.val := by
+  rw [← stdSimplexHomeomorphMap_val, Homeomorph.apply_symm_apply]
 
 /-- The finite coordinate vector of the point of a closed coordinate simplex corresponding to a
 weight vector `w` of Mathlib's standard simplex is `w` itself. -/

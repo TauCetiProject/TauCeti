@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Types.End
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+import Mathlib.CategoryTheory.Monoidal.ExternalProduct.Basic
+import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.AlgebraicTopology.BranchComplex.Basic
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
@@ -45,42 +47,43 @@ namespace TauCeti.BranchComplex
 
 universe u
 
-private noncomputable def dualObj (B : BranchComplex.{u}) (m : FinInjᵒᵖ) : FinInj ⥤ Type u where
-  obj n := B.cell m.unop.len × ULift.{u} (StdSimplex ℝ (Fin n.len))
-  map f := TypeCat.ofHom fun p ↦ (p.1, ULift.up (p.2.down.map (FinInj.toEmbedding f)))
+private noncomputable abbrev simplexDiagram : FinInj ⥤ Type u where
+  obj n := ULift.{u} (StdSimplex ℝ (Fin n.len))
+  map f := TypeCat.ofHom fun w ↦ ULift.up (w.down.map (FinInj.toEmbedding f))
   map_id X := by
-    apply ConcreteCategory.hom_ext; rintro ⟨c, ⟨w⟩⟩
-    refine Prod.ext rfl (congrArg ULift.up ?_)
+    apply ConcreteCategory.hom_ext
+    rintro ⟨w⟩
+    refine congrArg ULift.up ?_
     have h : (FinInj.toEmbedding (𝟙 X) : Fin X.len → Fin X.len) = id :=
       _root_.funext (FinInj.id_apply X)
-    exact (congrArg (fun k ↦ w.map k) h).trans (StdSimplex.map_id w)
-  map_comp {X Y Z} f g := by
-    apply ConcreteCategory.hom_ext; rintro ⟨c, ⟨w⟩⟩
-    refine Prod.ext rfl (congrArg ULift.up ?_)
-    have h : (FinInj.toEmbedding (f ≫ g) : Fin X.len → Fin Z.len) =
-        FinInj.toEmbedding g ∘ FinInj.toEmbedding f :=
-      _root_.funext (FinInj.comp_apply f g)
-    exact (congrArg (fun k ↦ w.map k) h).trans (StdSimplex.map_comp w _ _)
-
-private noncomputable def dualDiagram (B : BranchComplex.{u}) : FinInjᵒᵖ ⥤ FinInj ⥤ Type u where
-  obj := dualObj B
-  map f :=
-    { app := fun _ ↦ TypeCat.ofHom fun p ↦ (B.restrict (FinInj.toEmbedding f.unop) p.1, p.2)
-      naturality := fun _ _ _ ↦ by apply ConcreteCategory.hom_ext; rintro ⟨_, ⟨_⟩⟩; rfl }
-  map_id X := by
-    ext _ ⟨c, ⟨w⟩⟩
-    refine Prod.ext ?_ rfl
-    -- The cell component of `dualDiagram` restricts along the underlying identity embedding.
-    change B.restrict (FinInj.toEmbedding (𝟙 X.unop)) c = c
-    rw [show FinInj.toEmbedding (𝟙 X.unop) = Function.Embedding.refl _ by ext; simp, B.restrict_id]
+    rw [h, StdSimplex.map_id]
   map_comp f g := by
-    ext _ ⟨c, ⟨w⟩⟩
-    refine Prod.ext ?_ rfl
-    -- The cell component restricts along the composite in `FinInj`, reversing the opposite order.
-    change B.restrict (FinInj.toEmbedding (g.unop ≫ f.unop)) c =
-      B.restrict (FinInj.toEmbedding g.unop) (B.restrict (FinInj.toEmbedding f.unop) c)
-    rw [show FinInj.toEmbedding (g.unop ≫ f.unop) =
-      (FinInj.toEmbedding g.unop).trans (FinInj.toEmbedding f.unop) by ext; simp, B.restrict_comp]
+    apply ConcreteCategory.hom_ext
+    rintro ⟨w⟩
+    refine congrArg ULift.up ?_
+    rw [show (FinInj.toEmbedding (f ≫ g) : _ → _) =
+      FinInj.toEmbedding g ∘ FinInj.toEmbedding f from _root_.funext (FinInj.comp_apply f g),
+      StdSimplex.map_comp]
+    rfl
+
+private noncomputable abbrev dualDiagram (B : BranchComplex.{u}) : FinInjᵒᵖ ⥤ FinInj ⥤ Type u :=
+  ((MonoidalCategory.externalProductBifunctorCurried FinInjᵒᵖ FinInj (Type u)).obj B).obj
+    simplexDiagram
+
+private theorem dualDiagram_map_app (B : BranchComplex.{u}) {m n : FinInj} (f : m ⟶ n)
+    (k : FinInj) (c : B.cell n.len) (w : ULift.{u} (StdSimplex ℝ (Fin k.len))) :
+    ((dualDiagram B).map f.op).app k (c, w) = (B.restrict (FinInj.toEmbedding f) c, w) := by
+  unfold dualDiagram
+  rw [MonoidalCategory.externalProductBifunctorCurried_obj_obj_map_app, whiskerRight_apply]
+  simp only [BranchComplex.restrict, FinInj.homMk_toEmbedding]
+
+private theorem dualDiagram_obj_map (B : BranchComplex.{u}) (k : FinInj) {m n : FinInj}
+    (f : m ⟶ n) (c : B.cell k.len) (w : ULift.{u} (StdSimplex ℝ (Fin m.len))) :
+    ((dualDiagram B).obj (op k)).map f (c, w) =
+      (c, ULift.up (w.down.map (FinInj.toEmbedding f))) := by
+  unfold dualDiagram
+  rw [MonoidalCategory.externalProductBifunctorCurried_obj_obj_obj_map, whiskerLeft_apply]
+  rfl
 
 /-- The **dual complex** `𝒟(B)` of a branch complex `B`: the coend of `J ↦ B(J) × Δ^J` over
 `FinInj` (only nonempty sets contribute since `Δ⁰ = ∅`). -/
@@ -101,10 +104,11 @@ theorem mk_restrict {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : StdSim
   have h := congrArg (fun k : (B.dualDiagram.obj (op ⟨n⟩)).obj ⟨m⟩ ⟶ chosenCoend (dualDiagram B) ↦
     k (c, ULift.up w))
     (chosenCoend.condition (dualDiagram B) (i := ⟨m⟩) (j := ⟨n⟩) (FinInj.homMk f))
-  -- Expose `FinInj.toEmbedding (FinInj.homMk f)` from `dualDiagram` and `dualObj` for rewriting.
-  change mk (B.restrict (FinInj.toEmbedding (FinInj.homMk f)) c) w =
-    mk c (w.map (FinInj.toEmbedding (FinInj.homMk f))) at h
-  simpa only [FinInj.toEmbedding_homMk] using h
+  dsimp only at h
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    dualDiagram_map_app B (FinInj.homMk f) ⟨m⟩ c (ULift.up w),
+    dualDiagram_obj_map B ⟨n⟩ (FinInj.homMk f) c (ULift.up w), FinInj.toEmbedding_homMk] at h
+  exact h
 
 /-- Relation for the permutation action of `Equiv.Perm (Fin n)` on rank-`n` cells. -/
 theorem mk_smul {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n)
@@ -128,7 +132,14 @@ noncomputable def lift {α : Type*}
     (hf : ∀ {m n : ℕ} (g : Fin m ↪ Fin n) (c : B.cell n) (w : StdSimplex ℝ (Fin m)),
       f (B.restrict g c) w = f c (w.map g)) : DualComplex B → α :=
   Quot.lift (fun q ↦ f q.2.1 q.2.2.down) fun _ _ hr ↦ by
-    cases hr with | mk g y => exact hf (FinInj.toEmbedding g) y.1 y.2.down
+    cases hr with
+    | mk g y =>
+      obtain ⟨c, w⟩ := y
+      have hleft := dualDiagram_map_app B g _ c w
+      have hright := dualDiagram_obj_map B _ g c w
+      dsimp only
+      rw [hleft, hright]
+      exact hf (FinInj.toEmbedding g) c w.down
 
 @[simp]
 theorem lift_mk {α : Type*}
@@ -176,73 +187,56 @@ private def interiorSetoid (B : BranchComplex.{u}) : Setoid (InteriorPoint B) wh
           rw [← hc]; exact B.restrict_equiv_symm_restrict_equiv e _, by
           rw [← hw, ← StdSimplex.map_comp, Equiv.symm_comp_self, StdSimplex.map_id]⟩
       trans := fun ⟨e₁, hc₁, hw₁⟩ ⟨e₂, hc₂, hw₂⟩ ↦ ⟨e₁.trans e₂, by
-          rw [← hc₁, ← hc₂, ← B.restrict_comp]; rfl, by
-          rw [← hw₂, ← hw₁, ← StdSimplex.map_comp]; rfl⟩ }
-
-private structure InteriorSimplex {n : ℕ} (w : StdSimplex ℝ (Fin n)) where
-  rankPred : ℕ
-  embedding : Fin (rankPred + 1) ↪ Fin n
-  weights : StdSimplex ℝ (Fin (rankPred + 1))
-  weights_ne_zero : ∀ i, weights.weights i ≠ 0
-  map_eq : w = weights.map embedding
-
-private noncomputable def interiorSimplex {n : ℕ} (w : StdSimplex ℝ (Fin n)) :
-    InteriorSimplex w :=
-  Classical.choice (by
-    obtain ⟨k, f, w₀, hf, hw₀, hmap⟩ := w.exists_strictMono_map_eq
-    exact ⟨⟨k, ⟨f, hf.injective⟩, w₀, hw₀, hmap⟩⟩)
+          rw [Equiv.trans_toEmbedding, B.restrict_comp, hc₂, hc₁], by
+          rw [Equiv.coe_trans, StdSimplex.map_comp, hw₁, hw₂]⟩ }
 
 private noncomputable def stripToInterior {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) :
     Quotient (interiorSetoid B) :=
-  let w₀ := interiorSimplex w
+  let w₀ := w.interiorSimplex
   Quotient.mk (interiorSetoid B)
     ⟨w₀.rankPred + 1, B.restrict w₀.embedding c, ⟨w₀.weights, w₀.weights_ne_zero⟩⟩
 
-private lemma stripToInterior_eq_of_map_eq {m n : ℕ} (c : B.cell n) (g : Fin m ↪ Fin n)
-    (w : StdSimplex ℝ (Fin m)) {k₁ k₂ : ℕ}
-    {f₁ : Fin (k₁ + 1) → Fin m} (hf₁ : f₁.Injective)
-    {w₁ : StdSimplex ℝ (Fin (k₁ + 1))} (hw₁ : ∀ i, w₁.weights i ≠ 0) (hm₁ : w = w₁.map f₁)
-    {f₂ : Fin (k₂ + 1) → Fin n} (hf₂ : f₂.Injective)
-    {w₂ : StdSimplex ℝ (Fin (k₂ + 1))} (hw₂ : ∀ j, w₂.weights j ≠ 0) (hm₂ : w.map g = w₂.map f₂) :
-    (Quotient.mk (interiorSetoid B) ⟨k₁ + 1, B.restrict ⟨f₁, hf₁⟩ (B.restrict g c), ⟨w₁, hw₁⟩⟩ :
+private lemma interiorQuot_eq_of_map_eq {n k₁ k₂ : ℕ} (c : B.cell n)
+    (f₁ : Fin k₁ ↪ Fin n) (f₂ : Fin k₂ ↪ Fin n)
+    {w₁ : StdSimplex ℝ (Fin k₁)} (hw₁ : ∀ i, w₁.weights i ≠ 0)
+    {w₂ : StdSimplex ℝ (Fin k₂)} (hw₂ : ∀ i, w₂.weights i ≠ 0)
+    (hmap : w₁.map f₁ = w₂.map f₂) :
+    (Quotient.mk (interiorSetoid B) ⟨k₁, B.restrict f₁ c, ⟨w₁, hw₁⟩⟩ :
       Quotient (interiorSetoid B)) =
-      Quotient.mk (interiorSetoid B) ⟨k₂ + 1, B.restrict ⟨f₂, hf₂⟩ c, ⟨w₂, hw₂⟩⟩ := by
-  have hmap : w₁.map (g ∘ f₁) = w₂.map f₂ := by rw [StdSimplex.map_comp, ← hm₁, hm₂]
-  have hgf₁ : (g ∘ f₁).Injective := g.injective.comp hf₁
-  let e := StdSimplex.equivOfInjectiveMapEq hgf₁ hw₁ hf₂ hw₂ hmap
-  have he : ∀ i, f₂ (e i) = g (f₁ i) := StdSimplex.apply_equivOfInjectiveMapEq hgf₁ hw₁ hf₂ hw₂ hmap
+      Quotient.mk (interiorSetoid B) ⟨k₂, B.restrict f₂ c, ⟨w₂, hw₂⟩⟩ := by
+  let e := StdSimplex.equivOfInjectiveMapEq f₁.injective hw₁ f₂.injective hw₂ hmap
+  have he (i : Fin k₁) : f₂ (e i) = f₁ i :=
+    StdSimplex.apply_equivOfInjectiveMapEq f₁.injective hw₁ f₂.injective hw₂ hmap i
   refine Quotient.sound ⟨e, ?_, ?_⟩
-  · rw [← B.restrict_comp, ← B.restrict_comp]
+  · rw [← B.restrict_comp]
     exact congrArg (fun h ↦ B.restrict h c) (Function.Embedding.ext he)
-  · apply StdSimplex.map_injective hf₂
+  · apply StdSimplex.map_injective f₂.injective
     -- The weight relation in `interiorSetoid` uses the underlying function of `e`.
     change (w₁.map e).map f₂ = w₂.map f₂
-    rw [← StdSimplex.map_comp, show f₂ ∘ e = g ∘ f₁ from _root_.funext he, hmap]
+    rw [← StdSimplex.map_comp, show f₂ ∘ e = f₁ from _root_.funext he, hmap]
 
 private noncomputable def toInteriorQuot : DualComplex B → Quotient (interiorSetoid B) :=
-  lift (fun c w ↦ stripToInterior c w) fun g c w ↦
-    let w₁ := interiorSimplex w
-    let w₂ := interiorSimplex (w.map g)
-    stripToInterior_eq_of_map_eq c g w w₁.embedding.injective w₁.weights_ne_zero w₁.map_eq
-      w₂.embedding.injective w₂.weights_ne_zero w₂.map_eq
+  lift (fun c w ↦ stripToInterior c w) fun g c w ↦ by
+    let w₁ := w.interiorSimplex
+    let w₂ := (w.map g).interiorSimplex
+    have hmap : w₁.weights.map (w₁.embedding.trans g) = w₂.weights.map w₂.embedding := by
+      rw [Function.Embedding.coe_trans, StdSimplex.map_comp, ← w₁.map_eq]
+      exact w₂.map_eq
+    simpa only [stripToInterior, ← B.restrict_comp] using
+      interiorQuot_eq_of_map_eq c (w₁.embedding.trans g) w₂.embedding
+        w₁.weights_ne_zero w₂.weights_ne_zero hmap
 
 private lemma toInteriorQuot_mk_of_weights_ne_zero {n : ℕ} (c : B.cell n)
     (w : StdSimplex ℝ (Fin n)) (hw : ∀ i, w.weights i ≠ 0) :
     toInteriorQuot (mk c w) = Quotient.mk (interiorSetoid B) ⟨n, c, ⟨w, hw⟩⟩ := by
-  let w₀ := interiorSimplex w
-  have hf := w₀.embedding.injective
-  have hm : w₀.weights.map w₀.embedding = w.map id := by
-    rw [StdSimplex.map_id]
-    exact w₀.map_eq.symm
-  let e := StdSimplex.equivOfInjectiveMapEq hf w₀.weights_ne_zero Function.injective_id hw hm
-  have he : ∀ i, e i = w₀.embedding i :=
-    StdSimplex.apply_equivOfInjectiveMapEq hf w₀.weights_ne_zero Function.injective_id hw hm
-  refine Quotient.sound ⟨e, ?_, ?_⟩
-  · exact congrArg (fun k ↦ B.restrict k c) (Function.Embedding.ext he)
-  · -- Unfold the weight component of `interiorSetoid` for the chosen representative.
-    change w₀.weights.map e = w
-    rw [show (⇑e : Fin _ → Fin n) = w₀.embedding from _root_.funext he]
-    exact w₀.map_eq.symm
+  let w₀ := w.interiorSimplex
+  have hmap : w₀.weights.map w₀.embedding = w.map (Function.Embedding.refl _) := by
+    rw [Function.Embedding.coe_refl, StdSimplex.map_id, ← w₀.map_eq]
+  -- Evaluating the lift on the cell generator gives its chosen interior representative.
+  have heval : toInteriorQuot (mk c w) = stripToInterior c w := rfl
+  rw [heval, stripToInterior]
+  simpa only [B.restrict_id] using
+    interiorQuot_eq_of_map_eq c w₀.embedding (Function.Embedding.refl _) w₀.weights_ne_zero hw hmap
 
 /-- Two interior representatives denote the same point of `B.DualComplex` iff they differ by a
 bijection of index sets respecting branch restriction and barycentric weights. -/
@@ -342,7 +336,6 @@ noncomputable instance instTopologicalSpace : TopologicalSpace (DualComplex B) :
 /-- A set in `B.DualComplex` is open iff its preimage in every closed simplex is open. -/
 theorem isOpen_iff {s : Set (DualComplex B)} :
     IsOpen s ↔ ∀ {n : ℕ} (c : B.cell n), IsOpen (mk c ⁻¹' s) := by
-  change IsOpen[⨆ (n : ℕ) (c : B.cell n), TopologicalSpace.coinduced (mk c) inferInstance] s ↔ _
   simp only [isOpen_iSup_iff, isOpen_coinduced]
 
 /-- A set in `B.DualComplex` is closed iff its preimage in every closed simplex is closed. -/

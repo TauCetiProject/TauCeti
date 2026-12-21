@@ -161,19 +161,10 @@ type of positive-rank cells is finite. -/
 theorem finite_sigma_cell_succ_of_bdd (B : BranchComplex.{u}) {N : ℕ}
     (hfin : ∀ n < N, Finite (B.cell (n + 1))) [IsEmpty (B.cell (N + 1))] :
     Finite (Σ n : ℕ, B.cell (n + 1)) := by
-  have : ∀ n : Fin N, Finite (B.cell (n.val + 1)) := fun n ↦ hfin n.val n.isLt
-  refine Finite.of_injective (f := fun p : Σ n : ℕ, B.cell (n + 1) ↦
-    (⟨⟨p.1, by
-      by_contra h
-      have := B.isEmpty_cell_of_le (Nat.succ_le_succ (not_lt.mp h))
-      exact IsEmpty.false p.2⟩, p.2⟩ : Σ n : Fin N, B.cell (n.val + 1))) ?_
-  rintro ⟨n₁, c₁⟩ ⟨n₂, c₂⟩ h
-  have hn : n₁ = n₂ := by
-    simpa using congrArg (fun q : Σ n : Fin N, B.cell (n.val + 1) ↦ q.1.val) h
-  subst hn
-  exact Sigma.ext rfl (heq_of_eq (by
-    cases h
-    rfl))
+  have hlt (n : ℕ) (c : B.cell (n + 1)) : n < N :=
+    lt_of_not_ge fun hn ↦ (B.isEmpty_cell_of_le (Nat.succ_le_succ hn)).elim c
+  have : ∀ n : {n : ℕ // n < N}, Finite (B.cell (n.val + 1)) := fun n ↦ hfin n.val n.property
+  exact Finite.of_equiv _ (Equiv.sigmaSubtypeEquivOfSubset _ _ hlt)
 
 /-- A complex is empty precisely when it has no rank-zero cells, since every cell restricts
 along the unique injection from the empty set. -/

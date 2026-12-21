@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Logic.Equiv.Fintype
-import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
@@ -38,17 +37,23 @@ theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β
     f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
   rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
 
-/-- An embedding that enumerates a finset by a finite ordinal of the same cardinality. -/
-noncomputable def embeddingOfCardEq {α : Type*} (s : Finset α) {n : ℕ} (h : s.card = n) :
-    Fin n ↪ α :=
-  (Fintype.equivFinOfCardEq ((Fintype.card_coe s).trans h)).symm.toEmbedding.trans
-    (Function.Embedding.subtype _)
+/-- A finite type is equivalent to its image under an embedding. -/
+noncomputable def equivMapUniv {α β : Type*} [Fintype α] (a : α ↪ β) :
+    α ≃ (Finset.univ.map a : Finset β) :=
+  (Equiv.subtypeUnivEquiv Finset.mem_univ).symm.trans (Finset.univ.equivMap a)
 
 @[simp]
-theorem map_univ_embeddingOfCardEq {α : Type*} (s : Finset α) {n : ℕ} (h : s.card = n) :
-    Finset.univ.map (s.embeddingOfCardEq h) = s := by
-  rw [embeddingOfCardEq, ← Finset.map_map, Finset.map_univ_equiv, Finset.univ_eq_attach,
-    Finset.attach_map_val]
+theorem equivMapUniv_val {α β : Type*} [Fintype α] (a : α ↪ β) (i : α) :
+    (equivMapUniv a i).val = a i := by
+  simp [equivMapUniv]
+
+/-- Enumerate a nonempty finset by a positive finite ordinal. -/
+noncomputable def embeddingOfNonempty {α : Type*} (s : Finset α) (hne : s.Nonempty) :
+    Σ k : ℕ, {a : Fin (k + 1) ↪ α // Finset.univ.map a = s} :=
+  let h := Nat.exists_eq_succ_of_ne_zero hne.card_ne_zero
+  let he := Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans
+    h.choose_spec.symm)
+  ⟨h.choose, he.choose, he.choose_spec⟩
 
 variable {α : Type*} [DecidableEq α]
 

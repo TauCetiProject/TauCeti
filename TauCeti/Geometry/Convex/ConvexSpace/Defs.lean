@@ -563,6 +563,25 @@ theorem exists_strictMono_map_eq [LinearOrder X] (w : StdSimplex R X) :
   rw [weights_comap_apply]
   exact Finsupp.mem_support_iff.1 (w.weights.support.orderEmbOfFin_mem hk j)
 
+/-- A representation of a standard simplex point as an interior point on an embedded face. -/
+structure InteriorSimplex {n : ℕ} (w : StdSimplex R (Fin n)) where
+  /-- The dimension of the face containing the point in its relative interior. -/
+  rankPred : ℕ
+  /-- The inclusion of the enumerated vertices of the face into the ambient simplex. -/
+  embedding : Fin (rankPred + 1) ↪ Fin n
+  /-- The point expressed in the barycentric coordinates of the face. -/
+  weights : StdSimplex R (Fin (rankPred + 1))
+  /-- Every barycentric coordinate within this face is nonzero. -/
+  weights_ne_zero : ∀ i, weights.weights i ≠ 0
+  /-- Pushing the weights to the ambient simplex recovers the original point. -/
+  map_eq : w = weights.map embedding
+
+/-- Choose an interior representative on the face containing a standard simplex point. -/
+noncomputable def interiorSimplex {n : ℕ} (w : StdSimplex R (Fin n)) : InteriorSimplex w :=
+  Classical.choice (by
+    obtain ⟨k, f, w₀, hf, hw₀, hmap⟩ := w.exists_strictMono_map_eq
+    exact ⟨⟨k, ⟨f, hf.injective⟩, w₀, hw₀, hmap⟩⟩)
+
 /-- Two injective maps pushing interior points of standard simplices to the same point induce an
 equivalence between their domains intertwining the maps. -/
 noncomputable def equivOfInjectiveMapEq {Z : Type*} {f₁ : X → Z} (hf₁ : f₁.Injective)
