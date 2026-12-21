@@ -425,6 +425,7 @@ identification `TauCeti.unitaryLieAlgebraEquiv` of the Lie algebra of `U(n)` wit
 skew-Hermitian matrices `𝔲(n)`, the real weight `ξ ↦ Im (ι_* (d det ξ))` of the determinant
 `U(n) → U(1)` (`ContinuousMonoidHom.groupLieAlgebraWeight`) sends `X` to `Im (trace X)`. As
 `trace X` is imaginary, this is the trace read as a real number. -/
+@[simp]
 theorem groupLieAlgebraWeight_ofClass_detCircleSmoothHom
     (ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))) :
     (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))).groupLieAlgebraWeight

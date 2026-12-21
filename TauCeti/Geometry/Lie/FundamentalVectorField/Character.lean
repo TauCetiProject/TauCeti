@@ -108,6 +108,7 @@ character `χ : G → U(1)` of a finite-dimensional Lie group, `ξ ↦ Im (ι_* 
 (`ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`), so this is the counterpart on
 `T₁G` of `ContinuousMonoidHom.lieWeight_Ad`; it is proved here from the infinitesimal action on the
 line of `χ`. -/
+@[simp]
 theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ EG]
     [LieGroup IG ∞ G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
     χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
