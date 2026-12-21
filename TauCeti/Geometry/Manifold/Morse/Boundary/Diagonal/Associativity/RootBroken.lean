@@ -309,24 +309,19 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_Icc
   have hκ (u : M × (ℝ × M)) : κ u = (u.1, (ε * u.2.1 + (x.1 - ε / 2), u.2.2)) := by
     simp [κ, Prod.map, affineHomeomorph_apply]
   have hκ₀ : κ (a₁, ((1 : ℝ) / 2, x.2)) = (a₁, x) := by rw [hκ, hx₀]
-  have hset : insert (a₁, ((1 : ℝ) / 2, x.2)) {w : M × (ℝ × M) |
-      w.2 ∈ hZ₀.parametrizedPairSlice (hZ₁.prod (hZ₂.prod hZ₃)) (treeFamily G ε (x.1 - ε / 2))
-        p (b, c, d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} =
-      κ ⁻¹' insert (a₁, x) ({w | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
+  have hrec (w : M × (ℝ × M)) :
+      (w.2 ∈ hZ₀.parametrizedPairSlice (hZ₁.prod (hZ₂.prod hZ₃)) (treeFamily G ε (x.1 - ε / 2))
+        p (b, c, d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2) ↔
+      κ w ∈ {w : M × (ℝ × M) | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
         w.2.2 ∈ hZ₁.flow.stableSet b ∧ G w.2 ∈ hZ₂.flow.stableSet c ∧
         G w.2 ∈ hZ₃.flow.stableSet d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} ∩
-          {w | w.2.1 ∈ Icc (x.1 - ε / 2) (x.1 + ε / 2)}) := by
-    ext ⟨w₁, s, v⟩
-    rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
-    refine or_congr_right ?_
+          {w | w.2.1 ∈ Icc (x.1 - ε / 2) (x.1 + ε / 2)} := by
+    obtain ⟨w₁, s, v⟩ := w
     simp only [mem_ofPred_eq, mem_inter_iff, mem_parametrizedPairSlice_treeFamily_iff hZ₁ hZ₂ hZ₃,
       hκ, ← hIcc]
     tauto
-  rw [hset] at hN₀ hN₀w
-  have hmap := Filter.image_mem_map (m := κ) hN₀w
-  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage, hκ₀] at hmap
-  exact ⟨κ '' N₀, δ, hδ, e₀.trans (κ.image N₀), by simpa [he₀] using hκ₀,
-    (image_mono hN₀).trans (κ.image_preimage _).subset, hmap⟩
+  exact κ.exists_homeomorph_Ico_of_subset_preimage hκ₀ (fun w hw ↦ (hrec w).1 hw)
+    (fun w hw ↦ (hrec w).2 hw) ⟨N₀, δ, hδ, e₀, he₀, hN₀, hN₀w⟩
 
 /-- **Half-open gluing charts at a tree broken at the root.** Let `Z₀` be a Morse–Smale
 pseudo-gradient adapted to a Morse function `φ₀`, `Z₁`, `Z₂` and `Z₃` pseudo-gradients adapted to

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken
-import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.Instances.Real.IcoScale
 
 /-!
@@ -55,7 +54,8 @@ general map `G : ℝ × M → M` carrying the root vertex of a tree to its inner
   vertex is the inner vertex. Transversality passes over by the chain rule
   (`TauCeti.IsTreeTransverseAt.of_leftInverse`), so the leaf of the inner vertex is now a leaf of
   the root vertex, and the shear `(w, (t, v')) ↦ (w, (t, G' (t, v')))` carries the charts back
-  (`IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf`).
+  (`TauCeti.exists_homeomorph_Ico_of_shear`, in
+  `IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf`).
 
 ## Main results
 
@@ -309,47 +309,21 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf
     (hZ₂.stableSet_eq_unstableSet_neg hφ₂ a).symm
   have hs₀ (a : M) : (hZ₀.neg hφ₀).flow.stableSet a = hZ₀.flow.unstableSet a :=
     (hZ₀.unstableSet_eq_stableSet_neg hφ₀ a).symm
-  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h₂.exists_homeomorph_Ico_of_tree_of_innerLeaf_readInner hZ₀
-    hZ₁ hZ₃ hφ₀ hφ₂ hG hG' hG'G hGG' htr hS hcc' hrig ha₁ hx
-  -- Carry the records of the trees read from the inner vertex to the records of the trees by the
-  -- shear `κ (w, (t, v')) = (w, (t, G' (t, v')))`, whose inverse is given by `G`.
-  let σ (t : ℝ) : M ≃ M := ⟨fun v ↦ G' (t, v), fun v ↦ G (t, v), fun v ↦ hGG' (t, v),
-    fun v ↦ hG'G (t, v)⟩
-  set κ := (Homeomorph.refl M).prodCongr
-    (Homeomorph.prodShear (Homeomorph.refl ℝ) σ hG'.continuous hG.continuous)
-  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (u.2.1, G' u.2)) := by
-    rw [Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.prodShear_apply]
-    simp [σ]
-  have hκ₀ : κ (a₁, (x.1, G x)) = (a₁, x) := by rw [hκ, hG'G]
-  -- The records of the trees read from the inner vertex are the records of the trees.
+  -- The records of the trees read from the inner vertex are carried to the records of the trees
+  -- by the shear `(w, (t, v')) ↦ (w, (t, G' (t, v')))`, whose inverse is given by `G`.
   have hrec (u : M × (ℝ × M)) :
       ((u.2.2 ∈ (hZ₂.neg hφ₂).flow.unstableSet c ∧ u.2.2 ∈ hZ₃.flow.stableSet d ∧
         G' u.2 ∈ (hZ₀.neg hφ₀).flow.stableSet p ∧ G' u.2 ∈ hZ₁.flow.stableSet b) ∧
         (-φ₂) u.1 = (-φ₂) a₁ ∧ ∃ t, (hZ₂.neg hφ₂).flow t u.1 = u.2.2) ↔
-      ((κ u).2.2 ∈ hZ₀.flow.unstableSet p ∧ (κ u).2.2 ∈ hZ₁.flow.stableSet b ∧
-        G (κ u).2 ∈ hZ₂.flow.stableSet c ∧ G (κ u).2 ∈ hZ₃.flow.stableSet d) ∧
-        φ₂ (κ u).1 = φ₂ a₁ ∧ ∃ t, hZ₂.flow t (κ u).1 = G (κ u).2 := by
-    rw [hκ]
-    dsimp only
+      (G' u.2 ∈ hZ₀.flow.unstableSet p ∧ G' u.2 ∈ hZ₁.flow.stableSet b ∧
+        G (u.2.1, G' u.2) ∈ hZ₂.flow.stableSet c ∧ G (u.2.1, G' u.2) ∈ hZ₃.flow.stableSet d) ∧
+        φ₂ u.1 = φ₂ a₁ ∧ ∃ t, hZ₂.flow t u.1 = G (u.2.1, G' u.2) := by
     rw [hGG', hu₂, hs₀, neg_apply_eq_and_exists_neg_flow_eq_iff hZ₂ hφ₂]
     tauto
-  have hset : insert (a₁, (x.1, G x)) {u : M × (ℝ × M) |
-      (u.2.2 ∈ (hZ₂.neg hφ₂).flow.unstableSet c ∧ u.2.2 ∈ hZ₃.flow.stableSet d ∧
-        G' u.2 ∈ (hZ₀.neg hφ₀).flow.stableSet p ∧ G' u.2 ∈ hZ₁.flow.stableSet b) ∧
-        (-φ₂) u.1 = (-φ₂) a₁ ∧ ∃ t, (hZ₂.neg hφ₂).flow t u.1 = u.2.2} =
-      κ ⁻¹' insert (a₁, x) {w | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
-        w.2.2 ∈ hZ₁.flow.stableSet b ∧ G w.2 ∈ hZ₂.flow.stableSet c ∧
-        G w.2 ∈ hZ₃.flow.stableSet d) ∧ φ₂ w.1 = φ₂ a₁ ∧ ∃ t, hZ₂.flow t w.1 = G w.2} := by
-    ext u
-    rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
-    exact or_congr_right (hrec u)
-  rw [hset] at hNw
-  have hmap := Filter.image_mem_map (m := κ) hNw
-  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage, hκ₀] at hmap
-  refine ⟨κ '' N, δ, hδ, e.trans (κ.image N), by simpa [he] using hκ₀, ?_, hmap⟩
-  rintro _ ⟨u, hu, rfl⟩
-  rcases hN hu with rfl | ⟨huS, hu'⟩
-  exacts [Or.inl hκ₀, Or.inr ⟨huS, (hrec u).1 hu'⟩]
+  refine exists_homeomorph_Ico_of_shear hG'.continuous hG.continuous hGG' hG'G (by rw [hG'G]) ?_
+    ?_ (h₂.exists_homeomorph_Ico_of_tree_of_innerLeaf_readInner hZ₀ hZ₁ hZ₃ hφ₀ hφ₂ hG hG' hG'G
+      hGG' htr hS hcc' hrig ha₁ hx)
+  exacts [fun u hu ↦ ⟨hu.1, (hrec u).1 hu.2⟩, fun u hu ↦ (hrec u).2 hu]
 
 end IsAdaptedPseudoGradient
 
