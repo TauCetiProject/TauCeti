@@ -14,8 +14,8 @@ public import Mathlib.LinearAlgebra.Matrix.Vec
 Column-stacking vectorization `Matrix.vec` is a linear equivalence between `m × n` matrices and
 functions on `n × m`, whose inverse puts `v (j, i)` at entry `(i, j)`.
 
-The quadratic form of a Kronecker product `V ⊗ₖ U` on column-stacked matrices is a trace, and its
-range consists of the column-stacked matrices `U * X * Vᵀ`.
+The bilinear and sesquilinear forms of a Kronecker product `V ⊗ₖ U` on column-stacked matrices
+are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`.
 For positive semidefinite `U` and `V`, this makes `trace (Tᵀ * U * T * V)` nonnegative, and for
 positive definite `U` and `V` and nonzero `T`, `trace (Tᴴ * U * T * V)` is positive.
 
@@ -26,6 +26,8 @@ positive definite `U` and `V` and nonzero `T`, `trace (Tᴴ * U * T * V)` is pos
   `V ⊗ₖ U` on vectorized matrices.
 * `Matrix.IsSymm.vec_dotProduct_kronecker_mulVec_vec`: the same formula for symmetric `V`,
   without the transpose.
+* `Matrix.star_vec_dotProduct_kronecker_mulVec_vec`: the trace formula for the sesquilinear form
+  of `V ⊗ₖ U` on vectorized matrices.
 * `Matrix.range_kronecker_mulVec`: the range of `B ⊗ₖ A` on vectorized matrices consists of the
   vectorizations of `A * X * Bᵀ`.
 * `Matrix.IsSymm.vec_sub_mem_range_kronecker_mulVec_iff`: for symmetric `V`, `vec (X - M)` lies in
@@ -103,6 +105,14 @@ theorem IsSymm.vec_dotProduct_kronecker_mulVec_vec [NonUnitalCommSemiring R]
     (B : Matrix m n R) : A.vec ⬝ᵥ (V ⊗ₖ U) *ᵥ B.vec = (Aᵀ * U * B * V).trace := by
   rw [Matrix.vec_dotProduct_kronecker_mulVec_vec, hV.eq]
 
+/-- The sesquilinear form of a Kronecker product on column-stacked matrices is a trace:
+`star (vec A) ⬝ᵥ (V ⊗ₖ U) *ᵥ vec B = trace (Aᴴ * U * B * Vᵀ)`. -/
+theorem star_vec_dotProduct_kronecker_mulVec_vec [NonUnitalCommSemiring R] [Star R]
+    (A : Matrix l p R) (U : Matrix l m R) (B : Matrix m n R) (V : Matrix p n R) :
+    star A.vec ⬝ᵥ (V ⊗ₖ U) *ᵥ B.vec = (Aᴴ * U * B * Vᵀ).trace := by
+  rw [Matrix.kronecker_mulVec_vec, Matrix.star_vec_dotProduct_vec]
+  simp only [Matrix.mul_assoc]
+
 omit [Fintype l] [Fintype p] in
 /-- The range of a Kronecker product `B ⊗ₖ A` acting on vectors indexed by `n × m` consists of the
 column-stacked matrices `A * X * Bᵀ`. -/
@@ -152,8 +162,7 @@ theorem PosDef.trace_conjTranspose_mul_mul_mul_pos {𝕜 : Type*} [RCLike 𝕜] 
     0 < (Tᴴ * U * T * V).trace := by
   have h := (hV.transpose.kronecker hU).dotProduct_mulVec_pos (x := T.vec)
     (by rwa [Ne, vec_eq_zero_iff])
-  rw [kronecker_mulVec_vec, transpose_transpose, star_vec_dotProduct_vec] at h
-  simpa only [Matrix.mul_assoc] using h
+  rwa [star_vec_dotProduct_kronecker_mulVec_vec, transpose_transpose] at h
 
 /-- Two matrices acting on column-stacked matrices agree when their sesquilinear forms agree on
 all column-stacked matrices. -/

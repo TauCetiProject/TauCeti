@@ -60,6 +60,9 @@ root system is reduced and irreducible, and in particular show it does not depen
   `-1`, `0` or `1`.
 * `RootPairing.root'_le_root'_highestRoot`: at a point of the coweight space where every simple
   root is nonnegative, the highest root takes the largest value of all roots.
+* `RootPairing.Base.mul_coroot'_le_mul_coroot'_highestRoot`: for weights `d` with `d_β β^∨ = ψ(β)`
+  for a linear map `ψ`, `d_θ ⟨y, θ^∨⟩` is the largest of the `d_β ⟨y, β^∨⟩` at a weight `y` where
+  the simple coroots are nonnegative.
 
 Two general facts about a positive root `α` to which no simple root can be added lie behind
 these: such a root is dominant
@@ -351,6 +354,25 @@ theorem _root_.RootPairing.root'_le_root'_highestRoot [Preorder R] [IsOrderedAdd
   have h := RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone hx
     (b.root_highestRoot_sub_mem_posRootCone j)
   rwa [map_sub, LinearMap.sub_apply, sub_nonneg] at h
+
+/-- **The symmetrized highest-root bound**: if `ψ` sends each root `β` to `d_β β^∨` and the `dᵢ`
+of the simple roots are nonnegative, then at a weight `y` where every simple coroot is
+nonnegative, `d_β ⟨y, β^∨⟩ ≤ d_θ ⟨y, θ^∨⟩` for every root `β`, since `θ - β` is a natural
+combination of the simple roots. -/
+theorem mul_coroot'_le_mul_coroot'_highestRoot [PartialOrder R] [IsOrderedRing R] {d : ι → R}
+    {ψ : M →ₗ[R] N} (hψ : ∀ i, ψ (P.root i) = d i • P.coroot i)
+    (hd : ∀ i ∈ b.support, 0 ≤ d i) {y : M} (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) (j : ι) :
+    d j * P.coroot' j y ≤ d b.highestRoot * P.coroot' b.highestRoot y := by
+  -- `g = ⟨y, ψ ·⟩` takes the value `d_β ⟨y, β^∨⟩` at `β` and is nonnegative on the simple roots
+  let g : M →ₗ[R] R := (P.toLinearMap y).comp ψ
+  have hg : ∀ i, g (P.root i) = d i * P.coroot' i y := fun i ↦ by simp [g, hψ, coroot']
+  obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp (b.root_highestRoot_sub_mem_posRootCone j)
+  have hnn : 0 ≤ g (P.root b.highestRoot - P.root j) := by
+    rw [hf, map_sum]
+    refine Finset.sum_nonneg fun i hi ↦ ?_
+    rw [map_nsmul, hg]
+    exact nsmul_nonneg (mul_nonneg (hd i hi) (hy i hi)) _
+  rwa [map_sub, hg, hg, sub_nonneg] at hnn
 
 /-- **The highest root is long**: for every root-positive form, no root is longer than the
 highest root. -/

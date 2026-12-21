@@ -82,7 +82,7 @@ theorem deriv_smoothAbs (η t : ℝ) :
     deriv (smoothAbs η) t = t / √(t ^ 2 + η ^ 2) := by
   by_cases h : t ^ 2 + η ^ 2 = 0
   · obtain ⟨rfl, rfl⟩ : t = 0 ∧ η = 0 := by
-      simpa [add_eq_zero_iff_of_nonneg (sq_nonneg t) (sq_nonneg η)] using h
+      simpa [add_eq_zero_iff_of_nonneg_left (sq_nonneg t) (sq_nonneg η)] using h
     have h0 : smoothAbs 0 = abs := funext smoothAbs_zero_left
     rw [h0, zero_div]
     exact deriv_abs_zero

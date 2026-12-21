@@ -480,7 +480,7 @@ theorem clutchingNumberHom_trivial : clutchingNumberHom F (Bundle.Trivial X F) x
   AddMonoidHom.ext fun a ↦ by
     obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
     rw [← ofMul_toMul a, ← hp, clutchingNumberHom_apply_mk, clutchingNumber_trivial,
-      AddMonoidHom.zero_apply]
+      zero_apply]
 
 /-! ### Base-point change -/
 

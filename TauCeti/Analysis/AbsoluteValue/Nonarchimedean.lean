@@ -15,8 +15,8 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.Analysis.Normed.Field.Ultra
+import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import Mathlib.RingTheory.Algebraic.Integral
-import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -41,14 +41,11 @@ absolute value of a finite place of the extension.
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
   absolute value through `WithAbs` produces an ultrametric distance, and so does its completion
   (`IsNonarchimedean.isUltrametricDist_completion`).
-* `AbsoluteValue.apply_le_one_of_isIntegral`: a nonarchimedean absolute value on an
-  `R`-algebra which is bounded by `1` on the image of `R` is bounded by `1` on every element
-  integral over `R`. Over `ℤ` the hypothesis on `R` is automatic,
-  `AbsoluteValue.apply_le_one_of_isIntegral_int`. Mathlib's
-  `IsNonarchimedean.apply_le_one_of_isIntegral` is the case of real-valued absolute values on a
-  nontrivial commutative ring. This is the absolute-value analogue of
-  Mathlib's `Valuation.Integers.isIntegral_iff_v_le_one`, and the proof follows the same size
-  argument on the equation of integrality.
+* `AbsoluteValue.apply_le_one_of_isIntegral_int`: a nonarchimedean absolute value is bounded by
+  `1` on every element integral over `ℤ`. This is the case over `ℤ` of Mathlib's
+  `IsNonarchimedean.apply_le_one_of_isIntegral`, by which a nonarchimedean absolute value on an
+  `R`-algebra bounded by `1` on the image of `R` is bounded by `1` on every element integral over
+  `R`; over `ℤ` the hypothesis on the base is automatic.
 * `AbsoluteValue.nonarchRpow`: for `t > 0`, the function `x ↦ v x ^ t` is again an absolute value
   (an `AbsoluteValue.rpow`) when `v` is nonarchimedean, equivalent to `v`, nonarchimedean, and
   lying over the corresponding power of the restriction of `v`. For an archimedean absolute value
@@ -197,33 +194,18 @@ namespace AbsoluteValue
 
 section IsIntegral
 
-variable {R F S : Type*} [CommRing R] [Ring F] [Algebra R F] [Semifield S] [LinearOrder S]
-  [IsStrictOrderedRing S] {v : AbsoluteValue F S}
+variable {F S : Type*} [Ring F] [Semiring S] [LinearOrder S] [IsStrictOrderedRing S]
+  {v : AbsoluteValue F S}
 
-/-- A nonarchimedean absolute value on an `R`-algebra, with values in a linearly ordered semifield,
-which is bounded by `1` on the image of `R` is bounded by `1` on every element integral over `R`.
-
-This is the absolute-value analogue of the forward implication of Mathlib's
-`Valuation.Integers.isIntegral_iff_v_le_one`, and the case of absolute values of
-`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le`. Mathlib's
-`IsNonarchimedean.apply_le_one_of_isIntegral` is the special case of real-valued absolute values on
-a nontrivial commutative ring. -/
-theorem apply_le_one_of_isIntegral (hv : IsNonarchimedean v)
-    (h : ∀ r : R, v (algebraMap R F r) ≤ 1) {x : F} (hx : IsIntegral R x) : v x ≤ 1 :=
-  hv.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le v.nonneg (fun a b ↦ (v.map_mul a b).le)
-    (MulHomClass.isPowMul v) h hx
-
-/-- A nonarchimedean absolute value is bounded by `1` on every element integral over `ℤ`. -/
+/-- A nonarchimedean absolute value is bounded by `1` on every element integral over `ℤ`: the
+hypothesis of Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral` on the base `ℤ` holds
+automatically. -/
 theorem apply_le_one_of_isIntegral_int (hv : IsNonarchimedean v) {x : F} (hx : IsIntegral ℤ x) :
     v x ≤ 1 := by
   rcases subsingleton_or_nontrivial F with hF | hF
   · simp [Subsingleton.elim x 0]
-  -- `S` need not be a ring, so `v (-1) = 1` comes from `v (-1) ^ 2 = v 1` and `0 ≤ v (-1)`.
-  have hneg : v (-1) = 1 := (pow_eq_one_iff_of_nonneg (v.nonneg _) two_ne_zero).mp <| by
-    rw [sq, ← map_mul, neg_one_mul, neg_neg, v.map_one]
-  refine v.apply_le_one_of_isIntegral hv (fun r ↦ ?_) hx
-  simpa using hv.apply_intCast_le_one (by simp) v.map_one
-    (fun a ↦ by rw [neg_eq_neg_one_mul, map_mul, hneg, one_mul]) (n := r)
+  refine hv.apply_le_one_of_isIntegral (fun r ↦ ?_) hx
+  simpa using hv.apply_intCast_le_one (by simp) (map_one v) (map_neg_eq_map v) (n := r)
 
 end IsIntegral
 
@@ -283,8 +265,8 @@ theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra 
   refine ⟨fun hw ↦ ?_, fun ⟨k, hk, hk1⟩ ↦
     ⟨algebraMap K L k, by simpa using hk, by rwa [LiesOver.apply_algebraMap u]⟩⟩
   -- If `w` is trivial on `K`, it is bounded by `1` on the natural numbers, hence nonarchimedean,
-  -- and so bounded by `1` on every element of `L`, which is integral over `K`; applied to `x` and
-  -- `x⁻¹` this gives `w x = 1`.
+  -- and so bounded by `1` on every element of `L`, which is integral over `K`; but a nontrivial `w`
+  -- exceeds `1` somewhere.
   by_contra hu
   have hle (k : K) : w (algebraMap K L k) ≤ 1 := by
     rw [LiesOver.apply_algebraMap u]
@@ -293,11 +275,8 @@ theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra 
     · exact (u.not_isNontrivial_iff.mp hu k hk).le
   have hna : IsNonarchimedean w :=
     isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by simpa using hle n
-  obtain ⟨x, hx, hx1⟩ := hw
-  have h1 := w.apply_le_one_of_isIntegral hna hle (Algebra.IsIntegral.isIntegral x)
-  have h2 := w.apply_le_one_of_isIntegral hna hle (Algebra.IsIntegral.isIntegral x⁻¹)
-  rw [map_inv₀, inv_le_one₀ (w.pos hx)] at h2
-  exact hx1 (le_antisymm h1 h2)
+  obtain ⟨x, hx⟩ := hw.exists_abv_gt_one
+  exact hx.not_ge (hna.apply_le_one_of_isIntegral hle (Algebra.IsIntegral.isIntegral x))
 
 end AbsoluteValue
 

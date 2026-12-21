@@ -84,6 +84,8 @@ many.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
+* `TauCeti.ringKrullDim_le_of_forall_ringKrullDim_quotient_le`: a common bound for the Krull
+  dimensions of the quotients by the prime ideals bounds the Krull dimension of the ring.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_lt`: for a prime `p` strictly contained in an ideal
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
@@ -625,3 +627,14 @@ theorem finite_setOf_le_and_mem [IsNoetherianRing R] (q : Ideal R) [q.IsPrime]
   exact sup_le hp.1 ((span_singleton_le_iff_mem _).mpr hp.2)
 
 end Ideal
+
+namespace TauCeti
+
+/-- If each quotient of a ring by a prime ideal has Krull dimension at most `d`, then the ring has
+Krull dimension at most `d`. -/
+theorem ringKrullDim_le_of_forall_ringKrullDim_quotient_le {R : Type*} [CommRing R] {d : WithBot ℕ∞}
+    (h : ∀ p : Ideal R, p.IsPrime → ringKrullDim (R ⧸ p) ≤ d) : ringKrullDim R ≤ d := by
+  rw [ringKrullDim, Order.krullDim_eq_iSup_coheight]
+  exact iSup_le fun p ↦ p.coheight_eq_ringKrullDim_quotient.trans_le (h p.asIdeal p.isPrime)
+
+end TauCeti

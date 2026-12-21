@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Leve
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -37,7 +38,7 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   (`exists_pos_forall_exists_strictMono_levels_positiveEndChart`), and so does every further
   subsequence of it. Every end is cut out of its own subsequence, and the properties of a chain
   pass to further subsequences, so one extraction serves the three ends
-  (`TauCeti.extraction_forall_mem_finset`).
+  (`TauCeti.extraction_forall_of_finite`).
 * **The broken limit**
   (`exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical`, in the
   same namespace). For families of data over a compact window of parameters which are cylindrical
@@ -48,27 +49,36 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   the chain of levels along `q` starts. The chain theorem says that its first orbit is the end
   orbit of every limit of the solutions on `S` along the end; the limit `v` is such a limit, since
   the solutions converge to `v` pointwise on `S \ Z` and the end leaves the finite set `Z`.
-* **Bubble trees at the bubbling points of `S`**
+* **Bubble trees on the levels**
+  (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_positiveEndChart`, in the
+  same namespace). When the end structures `J_q(t)` are smooth almost complex structures, the
+  chains of levels along the three ends carry at every bubbling point `z` of every level a mass
+  `μ z` and a bubble tree of that mass for the structure frozen at `z`, along one subsequence and
+  every further subsequence of it. The ends read in `φ'_q` are Floer half-cylinders, so this is
+  `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi` at each end, with one
+  extraction serving the three ends.
+* **Bubble trees at every bubbling point of the broken limit**
   (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindrical`, in the same
   namespace). For fixed data, `C³` in the charts of `M`, whose frozen structures `J(z, ·)` are
   smooth almost complex structures, as for the moduli spaces that define the pair-of-pants
   product, one subsequence carries the limit `v` on `S \ Z`, the masses `m z ≥ δ` lost at the
   bubbling points, with `∫_{S \ Z} ρ(v) + ∑ m z ≤ E`, a bubble tree of mass `m z` at every
   `z ∈ Z` for the structure frozen at `z` (`TauCeti.SmoothTwoForm.IsBubbleTree`), and the chains
-  of levels along the three ends, starting at the end orbits of `v`. The principal component `v`,
-  the bubble trees at the bubbling points of `S`, and the chains of levels along the ends are thus
-  read off one subsequence: the energy `E` bounds the energy of `v` and of the bubbles at `Z`
-  together, and the chain of levels along every end `q` runs from the end orbit of `v` to the
-  asymptotic orbit `x_q`.
+  of levels along the three ends, starting at the end orbits of `v`, with a mass and a bubble tree
+  at every bubbling point of every level. The principal component `v`, the chains of levels along
+  the ends, and the bubble trees at all bubbling points of `S` and of the levels are thus read off
+  one subsequence: the energy `E` bounds the energy of `v` and of the bubbles at `Z` together, and
+  that of every level and of the bubbles at its bubbling points together, and the chain of levels
+  along every end `q` runs from the end orbit of `v` to the asymptotic orbit `x_q`.
 
 The constants of the levels, the energy `δ_q` that every level carries and the length `ℓ_q` of the
 windows that detect it, depend only on the end data of `q`. Nondegeneracy enters in two forms: the
 orbits of `H_q` for the end orbits of the limit on `S`
 (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset`), and the
 orbits of `H'_q` for the levels. They differ only on the output end, where the orbits of `H'_∞` are
-those of `H_∞` run backwards. The bubble trees at the bubbling points of the levels, bubble trees
-along families of data, and the energy carried by the necks between the pair of pants and its
-levels are not treated here.
+those of `H_∞` run backwards. Bubble trees along families of data, the energy carried by the necks
+between the pair of pants and its levels, and the energy identity of a bubble tree, that the areas
+of its spheres add up to its mass, are not treated here.
 
 ## References
 
@@ -201,12 +211,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
     fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
   -- One extraction serves the three ends, since each end has its own further extraction and the
   -- properties of the chain along an end hold along every further subsequence.
-  have hfin {P : Puncture → (ℕ → ℕ) → Prop}
-      (h : ∀ q ψ, StrictMono ψ → ∃ ψ', StrictMono ψ' ∧ P q (ψ ∘ ψ'))
-      (hP : ∀ q ψ ψ', StrictMono ψ' → P q ψ → P q (ψ ∘ ψ')) : ∃ ψ, StrictMono ψ ∧ ∀ q, P q ψ :=
-    (TauCeti.extraction_forall_mem_finset (s := Finset.univ) (fun q _ ↦ h q)
-      fun q _ ↦ hP q).imp fun _ h ↦ ⟨h.1, fun q ↦ h.2 q (Finset.mem_univ q)⟩
-  refine hfin (fun q ψ _ ↦ ?_) fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
+  refine TauCeti.extraction_forall_of_finite (fun q ψ _ ↦ ?_)
+    fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
   -- Along the end `q`, the subsequence `u ∘ ψ` has a chain of levels along a further subsequence.
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlevi, hbase⟩ :=
     hlev q (K := fun k ↦ K (ψ k)) (J := fun k ↦ J (ψ k)) (u := fun k ↦ u (ψ k))
@@ -422,9 +428,10 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 /-! ### A bubble tree at every bubbling point of the broken limit
 
 For fixed data whose frozen structures are smooth almost complex structures, the broken limit is
-extended by the sphere bubbles at the bubbling points of `S`: every bubbling point carries a
-bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`) that accounts for the mass lost there, along the
-same subsequence as the limit on `S` and the chains of levels along the ends. -/
+extended by the sphere bubbles at the bubbling points of `S` and of the levels along the ends:
+every bubbling point carries a bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`) that accounts for
+the mass lost there, along the same subsequence as the limit on `S` and the chains of levels along
+the ends. -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -435,6 +442,178 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
+
+/-- **Floer solutions on the pair of pants converge to a chain of levels along each end, with a
+bubble tree at every bubbling point of every level, along one subsequence.** Under the hypotheses
+of `exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart`, with moreover every end
+structure `J_q(t)` a smooth almost complex structure, there are `δ_q > 0`, `ℓ_q > 0` and
+`κ_q > 0`, for the three ends `q`, with the following property.
+
+Let `uₖ` be smooth solutions on `S` of the Floer equation of perturbations `Kₖ` for structures
+`Jₖ`, which beyond the height `T₀` of every end `q` are `H_q(t) dt` in the end chart `φ_q` and
+`J_q(t)` in `φ'_q`, with energy over `S` at most `E₀ ≥ 0`, and let every `e(uₖ(φ'_q(s, 0)))`
+converge to `e(x_q(0))` as `s → ∞`, for one-periodic orbits `x_q` of `H'_q`. Then there is a
+subsequence `φ` such that along `φ ∘ ψ`, for every further subsequence `ψ` and at every end `q`,
+the chain of levels of `exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart` holds
+with the constants of `q`, and moreover every level `v i` carries masses `μ i`: writing `Z i` for
+its bubbling points,
+
+* every point `z ∈ Z i` carries a mass `μ i z ≥ κ_q`: for small `ε > 0` the energies of the
+  translated ends `w ↦ u_(φ (ψ n))(φ'_q(w + (σ i n, 0)))` over `B_ε(z)` converge to `μ i z` plus
+  the energy of `v i` over the punctured disc, and `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
+* every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along the translated ends,
+  for the smooth structure `J_q(t)` frozen at `z`, with a mass gap `η > 0`
+  (`TauCeti.SmoothTwoForm.IsBubbleTree`). -/
+theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_positiveEndChart
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
+    (hJq : ∀ q α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q))
+      (univ ×ˢ (extChartAt I α).target))
+    (hJqt : ∀ q t x, (hω.symplecticFormAt x).Tames (Jq q t x)) (hJqp : ∀ q, Periodic (Jq q) 1)
+    (hJq₀ : ∀ q t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jq q t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
+    (hnd : ∀ q, ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0)) :
+    ∃ δ ℓ κ : Puncture → ℝ, (∀ q, 0 < δ q ∧ 0 < ℓ q ∧ 0 < κ q) ∧
+      ∀ ⦃T₀ : ℝ⦄ ⦃K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ⦄
+      ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄
+      ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
+      (∀ k q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+        K k w x = H q (q.endCoord w).im x • q.endAngularForm w) →
+      (∀ k q s t x, T₀ ≤ s → J k (positiveEndChart q (s, t)) x = Jq q t x) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
+          (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
+      0 ≤ E₀ →
+      (∀ k, ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
+      ∀ ⦃x : Puncture → ℝ → M⦄,
+      (∀ q, x q ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) →
+      (∀ k q, Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x q 0)))) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ q ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+        (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+        (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
+        (∀ i n, ENNReal.ofReal (δ q) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ q) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+            (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ (ψ n)) ∘ positiveEndChart q) z)) ∧
+        (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+          ∫⁻ z in Ioo s (s + ℓ q) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ (ψ n)) ∘ positiveEndChart q) z) <
+            ENNReal.ofReal (δ q)) ∧
+        ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M)
+          (μ : Fin m → ℝ × ℝ → ℝ),
+          γ (Fin.last m) = x q ∧
+          (∀ j, γ j ∈ periodicSolutions
+            (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
+          (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ q ≤ E₀ ∧
+            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            TendstoLocallyUniformlyOn
+              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ v i)
+              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
+              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (v i y))
+                (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+                  (v i) y).toLinearMap) ∧
+            IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian H q w.2) (v i)) (univ ×ˢ Ico 0 1) ∧
+            (∀ z ∈ Z i, κ q ≤ μ i z) ∧
+            (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+                  (fun w ↦ u (φ (ψ n)) (positiveEndChart q (w + (σ i n, 0)))) y) atTop
+              (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y))) ∧
+            (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
+            (∀ z ∈ Z i, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, Jq q z.2 x v = J₀ x v) ∧
+              ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ positiveEndHamiltonian H q w.2)
+                J₀ e η (fun n w ↦ u (φ (ψ n)) (positiveEndChart q (w + (σ i n, 0))))
+                (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
+            TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+            (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+            TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+            ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+          ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n))) (positiveEndChart q (s, 0))))
+              atTop (𝓝 (e (g (positiveEndChart q (s, 0)))))) →
+            ∀ ⦃y : ℝ → M⦄, y ∈ periodicSolutions
+              (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
+            Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (y 0))) →
+            γ 0 = y := by
+  -- Along each end, the readings `uₖ ∘ φ'_q` are Floer half-cylinders of the end data, so their
+  -- chain of levels carries the masses and trees of
+  -- `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi`.
+  choose δ hδ ℓ hℓ κ hκ hlev using fun q ↦
+    hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
+      (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
+      (hJq q) (hJqp q) (hJq₀ q) he he_inj hde (hJqt q) (hnd q)
+  refine ⟨δ, ℓ, κ, fun q ↦ ⟨hδ q, hℓ q, hκ q⟩,
+    fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
+  -- One extraction serves the three ends, since each end has its own further extraction and the
+  -- properties of the chain along an end hold along every further subsequence.
+  refine TauCeti.extraction_forall_of_finite (fun q ψ _ ↦ ?_)
+    fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
+  -- The readings of the end `q` of the subsequence `u ∘ ψ` are Floer half-cylinders of the end
+  -- data beyond `max T₀ 2 + 1`, smooth for `s > 0`, with energy at most `E₀` there.
+  have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart hω
+    (hKH (ψ k) q) (hH q) ((hHs q).of_le (by norm_num)) (hJqt q) (hJe (ψ k) q) (hu (ψ k))
+    (hfl (ψ k)) hE0 (hE (ψ k))
+  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hlevi, hbase⟩ :=
+    hlev q (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity) (fun k ↦ (hk k).1)
+      (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
+      (fun k ↦ (hk k).2.2.2.2) (hx q) fun k ↦ hux (ψ k) q
+  -- Its properties hold along every further subsequence `χ`, at the heights `σ i (χ n)`.
+  have hχt {χ : ℕ → ℕ} (hχ : StrictMono χ) := hχ.tendsto_atTop
+  refine ⟨φ, hφ, fun χ hχ ↦ ⟨m, fun i n ↦ σ i (χ n),
+    fun i j hij ↦ (hσ i j hij).comp (hχt hχ), fun i ↦ (htop i).comp (hχt hχ),
+    fun i n ↦ hb i (χ n), fun i n ↦ hheavy i (χ n),
+    hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, v, μ, hγm, hγ, fun i ↦ ?_,
+    fun χ' hχ' g hg y hy hgy ↦ hbase (hχ.comp hχ') (g := g ∘ positiveEndChart q) hg hy hgy⟩⟩
+  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hκμ, hμ, hμE, htree, hbot, hbot', htop,
+    htop'⟩ := hlevi i
+  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto (hχt hχ), hfloer, hint, hκμ,
+    fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp (hχt hχ), hμE,
+    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hχ⟩,
+    hbot, hbot', htop, htop'⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- The end structures `J_q(t)` of fixed data on `S`, those of `J` along the circles far out on
+every end, are `C³` in the charts of `M`, tamed by `ω` and of period one, and they are smooth almost
+complex structures when the frozen structures `J(z, ·)` are. -/
+private theorem contDiffOn_and_tames_and_periodic_and_smooth_of_eq_positiveEndChart
+    (hω : ω.IsNondegenerate) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJ₀ : ∀ z ∈ thricePuncturedSphereReal,
+      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) :
+    (∀ q α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q))
+      (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ q t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ (∀ q, Periodic (Jq q) 1) ∧
+      ∀ q t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jq q t x v = J₀ x v := by
+  -- `J` as a constant family over the parameter window `{0} ⊆ ℝ`, read along the circle at the
+  -- height `max T₀ 1` of every end.
+  have hJq q := contDiffOn_and_tames_and_periodic_of_comp hω
+    (prod_mono (subset_univ {0}) subset_rfl) (fun α ↦
+      contDiffOn_almostComplexInChartAt_uncurry_const (R := ℝ)
+        (T := (univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) (hJ α)
+        fun q hq ↦ ⟨hq.1.2, hq.2⟩) (fun _ _ ↦ hJt) (mem_singleton (0 : ℝ))
+    ((contDiff_positiveEndChart q 3).comp (contDiff_const.prodMk contDiff_id))
+    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))
+    (positiveEndChart_add_one q _) fun t x ↦ hJe q _ t x (le_max_left _ _)
+  refine ⟨fun q ↦ (hJq q).1, fun q ↦ (hJq q).2.1, fun q ↦ (hJq q).2.2, fun q t ↦ ?_⟩
+  obtain ⟨J₀, hJ₀⟩ := hJ₀ _ (positiveEndChart_mem_thricePuncturedSphereReal (z := (max T₀ 1, t))
+    (lt_max_of_lt_right one_pos))
+  exact ⟨J₀, fun x v ↦ by rw [← hJe q _ t x (le_max_left _ _)]; exact hJ₀ x v⟩
 
 /-- **Floer pairs of pants converge to a broken configuration with a bubble tree at every bubbling
 point.** Let `ω` be a nondegenerate two-form on a closed smooth manifold `M`, and let `K` and
@@ -465,14 +644,15 @@ as `s → ∞`, for one-periodic orbits `x_q` of `H'_q`. Then along one subseque
 * along every end `q` there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the
   end and drifting apart, at which the energy of `u_(φ n) ∘ φ'_q` concentrates, with the window
   conditions of `exists_pos_forall_exists_strictMono_levels_positiveEndChart` for the constants
-  `δ_q` and `ℓ_q`, and levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(t)` of energy at most
-  `E` off finite sets `Z i` with `#(Z i) * κ_q ≤ E`, to which the ends translated by the heights
-  converge;
+  `δ_q` and `ℓ_q`, and levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(t)` off finite sets
+  `Z i` with `#(Z i) * κ_q ≤ E`, to which the ends translated by the heights converge;
+* every bubbling point `z ∈ Z i` of a level carries a mass `μ i z ≥ κ_q`, the limit of the energies
+  of the translated ends over small discs about `z` minus that of `w i`, with
+  `∫_{ℝ × [0, 1)} ρ(w i) + ∑ μ i z ≤ E`, and a bubble tree of mass `μ i z` along the translated
+  ends, for the smooth structure `J_q(t)` frozen at `z = (s, t)`, with a mass gap `η > 0`;
 * the levels run between orbits `γ 0, …, γ m = x_q` of `H'_q`, and the chain starts at the end
   orbit of the limit: the loops `t ↦ v(φ'_q(s, t))` converge to `γ 0` as `s → ∞`, pointwise in `M`
-  and uniformly after applying `e`.
-
-The bubbling points of the levels are not given bubble trees here. -/
+  and uniformly after applying `e`. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindrical
     (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -562,7 +742,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z) <
               ENNReal.ofReal (δ' q)) ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
             γ (Fin.last m) = x q ∧
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
@@ -578,8 +759,19 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
                     (w i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (w i)) (univ ×ˢ Ico 0 1) ∧
-              ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-                (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y ≤ E ∧
+              (∀ z ∈ Zq i, κ q ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+                    (fun w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0)))) y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y) + ∑ z ∈ Zq i, μ i z ≤ E ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jq q z.2 x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ positiveEndHamiltonian H q w.2)
+                  J₀ e η (fun n w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0))))
+                  (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
               (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
@@ -607,15 +799,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
       (fun q ↦ (hHs q).of_le (by norm_num)) (Jq := fun q t ↦ Jq q (q.endSign * t))
       (fun _ _ q s t x hs ↦ by rw [endChart_eq_positiveEndChart]; exact hJe q s _ x hs)
       he he_inj hde hnd
-  -- The chains of levels along the three ends, for the end structures of `J`.
-  have hJq q := contDiffOn_and_tames_and_periodic_of_comp hω hCW hJ' (fun _ _ ↦ hJt)
-    (mem_singleton (0 : ℝ))
-    ((contDiff_positiveEndChart q 3).comp (contDiff_const.prodMk contDiff_id))
-    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))
-    (positiveEndChart_add_one q _) fun t x ↦ hJe q _ t x (le_max_left _ _)
+  -- The chains of levels along the three ends, with their trees, for the end structures of `J`.
+  obtain ⟨hJq, hJqt, hJqp, hJq₀⟩ :=
+    contDiffOn_and_tames_and_periodic_and_smooth_of_eq_positiveEndChart hω hJ hJt hJ₀ hJe
   obtain ⟨δ', ℓ, κ, hpos, hlev⟩ :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart hH hHs
-      (fun q ↦ (hJq q).1) (fun q ↦ (hJq q).2.1) (fun q ↦ (hJq q).2.2) he he_inj hde hnd'
+    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_positiveEndChart hH
+      hHs hJq hJqt hJqp hJq₀ he he_inj hde hnd'
   refine ⟨δ, hδ, δ', ℓ, κ, hpos, fun u E x hu hfl hint hE hx hux ↦ ?_⟩
   -- The energy densities are nonnegative, so `E ≥ 0` bounds the energy measures of `S`.
   obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
@@ -628,7 +817,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
       (fun _ ↦ hfl _) (fun _ ↦ hint _) fun _ ↦ hE _
   -- One further subsequence `χ` carries a bubble tree at every bubbling point
   -- (`exists_strictMono_forall_mem_exists_isBubbleTree`); the limit, its masses and end orbits,
-  -- and the chains of levels all pass to it.
+  -- and the chains of levels with their masses and trees all pass to it.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree hω
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hS (fun α ↦ (hJ α).of_le (by norm_num))
     (fun α ↦ (hXs α).of_le (by norm_num)) (fun α ↦ (hXt α).of_le (by norm_num)) hJt hJc hB
@@ -638,11 +827,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
   refine ⟨φ ∘ ψ ∘ χ, hφ.comp (hψ.comp hχ), Z, v, m, hZ, hcard, hv, hconv.comp_tendsto hχt,
     fun y hy ↦ (hpt y hy).comp hχt, hvfl, hint_v, hδm,
     fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, htree, fun q ↦ ?_⟩
-  obtain ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ :=
+  obtain ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ :=
     hch q (hψ.comp hχ)
   obtain ⟨y, hy, hyu, hyp⟩ := hend q
   -- The chain starts at the end orbit of `v`.
-  exact ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
+  exact ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
     tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he.continuous q
       (fun z hz ↦ (hpt z hz).comp hχt) hy hyu hyp
       fun g hg x hx hgx ↦ hbase strictMono_id hg hx hgx⟩

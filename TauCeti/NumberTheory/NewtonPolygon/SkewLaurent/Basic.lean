@@ -15,6 +15,8 @@ import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
 
+import TauCeti.Algebra.Order.WithTop.Untop0
+
 /-!
 # Newton faces of skew Laurent operators
 
@@ -878,5 +880,38 @@ theorem exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton
   simpa [neg_mul, add_assoc] using hc'.ge
 
 end DivisionRing
+
+/-! ### Equivariant coefficient maps -/
+
+/-- An equivariant coefficient map that scales valuations by a positive factor `r` preserves
+Newton faces after scaling the geometric slope by `r`. -/
+theorem newtonFace_mapRingHom {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+*[Multiplicative ℤ] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (mapRingHom f P).newtonFace vL (r * σ) = P.newtonFace vK σ := by
+  ext i
+  rw [← neg_neg (r * σ), ← neg_neg σ, mem_newtonFace_neg_iff_upper, mem_newtonFace_neg_iff_upper]
+  simp only [coeff_mapRingHom, hval, ne_eq, WithTop.map_eq_top_iff, WithTop.untop₀_map_mul,
+    neg_neg]
+  refine and_congr_right fun _ ↦ forall_congr' fun n ↦ imp_congr_right fun _ ↦ ?_
+  have hL : -(r * (vK (P.coeff (ofAdd n))).untop₀) - -(r * σ) * (n : ℝ) =
+      r * (-(vK (P.coeff (ofAdd n))).untop₀ - -σ * (n : ℝ)) := by ring
+  have hR : -(r * (vK (P.coeff (ofAdd i))).untop₀) - -(r * σ) * (i : ℝ) =
+      r * (-(vK (P.coeff (ofAdd i))).untop₀ - -σ * (i : ℝ)) := by ring
+  rw [hL, hR]; exact mul_le_mul_iff_right₀ hr
+
+/-- An equivariant coefficient map that scales valuations by a positive factor `r` preserves
+Newton slope multiplicities after scaling the geometric slope by `r`. -/
+theorem newtonSlopeMultiplicity_mapRingHom {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+*[Multiplicative ℤ] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (mapRingHom f P).newtonSlopeMultiplicity vL (r * σ) = P.newtonSlopeMultiplicity vK σ := by
+  rw [newtonSlopeMultiplicity_def, newtonSlopeMultiplicity_def, newtonFace_mapRingHom f hr hval]
 
 end SkewMonoidAlgebra

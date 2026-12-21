@@ -20,7 +20,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 /-!
 # Derivatives of trigonometric expressions
 
-The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`). The first and
+The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`), so for `c ≠ 0`
+that of `t ↦ sin (c t) / c` is `cos (c t)` (`TauCeti.deriv_sin_mul_div`). The first and
 second derivatives of `t ↦ cos (c t)` are `-c sin (c t)` and `-c² cos (c t)`
 (`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`). For a `C²` function `ζ`, the second
 derivative of `t ↦ ζ(t) cos(k t + θ)` is
@@ -140,6 +141,11 @@ theorem contDiffOn_one_sub_sq_mul_sin_sq_rpow {n : WithTop ℕ∞} (p : ℝ) :
 /-- The derivative of `t ↦ sin (c t)` is `c cos (c t)`. -/
 theorem deriv_sin_mul (c t : ℝ) : deriv (fun s ↦ sin (c * s)) t = c * cos (c * t) := by
   rw [deriv_comp_mul_left (f := sin), Real.deriv_sin, smul_eq_mul]
+
+/-- For `c ≠ 0`, the derivative of `t ↦ sin (c t) / c` is `cos (c t)`. -/
+theorem deriv_sin_mul_div {c : ℝ} (hc : c ≠ 0) (t : ℝ) :
+    deriv (fun s ↦ sin (c * s) / c) t = cos (c * t) := by
+  rw [deriv_div_const, deriv_sin_mul, mul_div_cancel_left₀ _ hc]
 
 /-- The derivative of `t ↦ cos (c t)` is `-c sin (c t)`. -/
 theorem deriv_cos_mul (c t : ℝ) : deriv (fun s ↦ cos (c * s)) t = -(c * sin (c * t)) := by
