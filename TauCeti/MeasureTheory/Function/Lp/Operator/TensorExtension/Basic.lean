@@ -247,11 +247,18 @@ theorem hasTensorExtension_iff {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} :
 /-- The extension sends the indicator class `𝟙_A x` to the class of `t ↦ (T 𝟙_A)(t) x`. -/
 @[simp]
 theorem HasTensorExtension.tensorExtension_indicatorConstLp {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
-    (h : T.HasTensorExtension X) {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
+    (h : T.HasTensorExtension X) {A : Set S} (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞)
+    (x : X) :
     T.tensorExtension X (indicatorConstLp p hA hμA x) =
       (toSpanSingleton 𝕜 x).compLp (T (indicatorConstLp p hA hμA (1 : 𝕜))) := by
-  rw [← h.tensorExtension_toSpanSingleton_compLp, compLp_indicatorConstLp, toSpanSingleton_apply,
-    one_smul]
+  rw [← h.tensorExtension_toSpanSingleton_compLp]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [(indicatorConstLp_coeFn : ⇑(indicatorConstLp p hA hμA x) =ᵐ[μ] _),
+    (toSpanSingleton 𝕜 x).coeFn_compLp (indicatorConstLp p hA hμA (1 : 𝕜)),
+    (indicatorConstLp_coeFn : ⇑(indicatorConstLp p hA hμA (1 : 𝕜)) =ᵐ[μ] _)] with t h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+  by_cases ht : t ∈ A <;> simp [ht]
 
 /-- **Uniqueness.** For `p < ∞`, a bounded operator satisfying the tensor identity is the
 extension. -/
@@ -262,8 +269,8 @@ theorem eq_tensorExtension_of_forall (hp : p ≠ ∞) {T : Lp 𝕜 p μ →L[�
     U = T.tensorExtension X := by
   have h : T.HasTensorExtension X := .intro U hU
   refine ext_indicatorConstLp hp fun A hA hμA x ↦ ?_
-  rw [h.tensorExtension_indicatorConstLp, ← hU, compLp_indicatorConstLp, toSpanSingleton_apply,
-    one_smul]
+  rw [h.tensorExtension_indicatorConstLp, ← hU, compLp_indicatorConstLp _ hA,
+    toSpanSingleton_apply, one_smul]
 
 /-- For `p < ∞`, a bounded operator `U : Lᵖ(μ; X) → L^q(ν; X)` is the extension of `T` exactly
 when it sends the class of `s ↦ φ(s) x` to the class of `t ↦ (T φ)(t) x` for all `φ` and `x`. -/
@@ -280,7 +287,7 @@ theorem HasTensorExtension.compLpL_comp_tensorExtension (hp : p ≠ ∞)
     (L : X →L[𝕜] Y) :
     L.compLpL q ν ∘L T.tensorExtension X = T.tensorExtension Y ∘L L.compLpL p μ := by
   refine ext_indicatorConstLp hp fun A hA hμA x ↦ ?_
-  simp only [comp_apply, compLpL_apply, compLp_indicatorConstLp,
+  simp only [comp_apply, compLpL_apply, compLp_indicatorConstLp _ hA,
     hX.tensorExtension_indicatorConstLp, hY.tensorExtension_indicatorConstLp, compLp_compLp,
     comp_toSpanSingleton]
 

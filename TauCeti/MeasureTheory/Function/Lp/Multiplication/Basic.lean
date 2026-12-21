@@ -455,12 +455,13 @@ norm of a constant indicator of `s` by at least `c`. -/
 private theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ} (hc_pos : 0 < c)
     {s : Set α} (hs : MeasurableSet s) (hs_top : μ s ≠ ∞) (ha : ∀ᵐ x ∂μ, x ∈ s → c ≤ ‖a x‖)
     (v : E) :
-    c * ‖indicatorConstLp p hs hs_top v‖ ≤
-      ‖multiplicationOperator a (indicatorConstLp p hs hs_top v)‖ := by
-  set f := indicatorConstLp p hs hs_top v
+    c * ‖indicatorConstLp p hs.nullMeasurableSet hs_top v‖ ≤
+      ‖multiplicationOperator a (indicatorConstLp p hs.nullMeasurableSet hs_top v)‖ := by
+  set f := indicatorConstLp p hs.nullMeasurableSet hs_top v
   refine (le_inv_mul_iff₀ hc_pos).1 (Lp.norm_le_mul_norm_of_ae_le_mul ?_)
   filter_upwards [multiplicationOperator_ae a f,
-    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hs_top) (c := v), ha] with x hmul hf hax
+    indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hs_top) (c := v), ha]
+    with x hmul hf hax
   rw [hmul, hf]
   by_cases hx : x ∈ s
   · rw [Set.indicator_of_mem hx, norm_smul]
@@ -491,7 +492,7 @@ theorem norm_multiplicationOperator [SigmaFinite μ] [Nontrivial E] (a : Lp 𝕜
   obtain ⟨t, ht, hts, hμt_pos, hμt_top⟩ :=
     Measure.exists_subset_measure_lt_top hs (pos_iff_ne_zero.mpr hμs)
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  set f := indicatorConstLp p ht hμt_top.ne v
+  set f := indicatorConstLp p ht.nullMeasurableSet hμt_top.ne v
   have hf_pos : 0 < ‖f‖ :=
     norm_pos_iff.2 fun hf0 ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 hf0).elim hμt_pos.ne' hv
   have hcancel : c * ‖f‖ ≤ ‖multiplicationOperator (E := E) (p := p) a‖ * ‖f‖ :=
@@ -535,14 +536,15 @@ theorem eq_zero_of_mul_linftyIndicator_eq_self_of_multiplicationOperator_eq_zero
     (hsupp : a * TauCeti.linftyIndicator μ 𝕜 s hs = a)
     (hzero : multiplicationOperator (E := E) (p := p) a = 0) : a = 0 := by
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  have happly : multiplicationOperator (E := E) (p := p) a (indicatorConstLp p hs hμs v) = 0 := by
+  have happly : multiplicationOperator (E := E) (p := p) a
+      (indicatorConstLp p hs.nullMeasurableSet hμs v) = 0 := by
     rw [hzero, zero_apply]
   refine Lp.eq_zero_iff_ae_eq_zero.mpr ?_
   filter_upwards [(Lp.ext_iff.mp hsupp.symm).trans (Lp.coeFn_mul a _),
     TauCeti.coeFn_linftyIndicator (μ := μ) (R := 𝕜) hs,
-    (multiplicationOperator_ae a (indicatorConstLp p hs hμs v)).symm.trans
+    (multiplicationOperator_ae a (indicatorConstLp p hs.nullMeasurableSet hμs v)).symm.trans
       ((Lp.ext_iff.mp happly).trans (Lp.coeFn_zero E p μ)),
-    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := v)]
+    indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs) (c := v)]
     with x hmul hsx h0 hind
   by_cases hxs : x ∈ s
   · simp only [hind, Set.indicator_of_mem hxs, Pi.zero_apply, smul_eq_zero] at h0

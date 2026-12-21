@@ -131,7 +131,7 @@ private theorem meanENormSnd_sum_bochnerInterIndicator (hA : ∀ i, MeasurableSe
       eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.meanENormSnd θ p₁ (u i)) a) p₁ μ := by
   have h (t : ℝ) : ‖(C.bochnerCouple p₀ p₁ μ).interSnd
       (∑ i, C.bochnerInterIndicator p₀ p₁ (hA i) (hμA i) (u i t))‖ₑ =
-        ‖∑ i, indicatorConstLp p₁ (hA i) (hμA i) (C.interSnd (u i t))‖ₑ := by
+        ‖∑ i, indicatorConstLp p₁ (hA i).nullMeasurableSet (hμA i) (C.interSnd (u i t))‖ₑ := by
     rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, map_sum, Submodule.coe_sum]
     simp only [interSnd_apply, coe_bochnerInterIndicator_snd, coe_bochnerUpperIndicatorL_apply]
   simp only [meanENormSnd_eq_eLpNorm_eNorm, h]
@@ -429,7 +429,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_eq
   · rw [MeanSpace.toSum_apply, MeanSpace.toSumₗ_mk, hg, ← ContinuousLinearMap.compLpL_apply,
       map_sum, map_sum, map_sum]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp]
+    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp _ (hA y)]
     exact C.sumSpaceEmbed_bochnerIndicator p (hA y) (hμA y) _
   · rw [MeanSpace.norm_mk, Lp.norm_def, heq]
 

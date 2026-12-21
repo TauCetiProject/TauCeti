@@ -47,7 +47,8 @@ cubes `Q` of `ι → ℝ`, `ι` finite, with `c ∈ D`, span a dense subspace of
 theorem topologicalClosure_span_indicatorConstLp_dyadicCube_eq_top (hp : p ≠ ∞) {D : Set E}
     (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) :
     (Submodule.span 𝕜 {f : Lp E p (volume : Measure (ι → ℝ)) | ∃ (k : ℤ) (m : ι → ℤ), ∃ c ∈ D,
-      indicatorConstLp p (measurableSet_dyadicCube k m) (volume_dyadicCube_ne_top k m) c = f}
+      indicatorConstLp p (measurableSet_dyadicCube k m).nullMeasurableSet
+        (volume_dyadicCube_ne_top k m) c = f}
       ).topologicalClosure = ⊤ := by
   -- the cubes of level zero, enumerated, cover `ι → ℝ` by countably many sets of finite volume
   obtain ⟨e, he⟩ := exists_surjective_nat (ι → ℤ)
@@ -60,13 +61,14 @@ theorem topologicalClosure_span_indicatorConstLp_dyadicCube_eq_top (hp : p ≠ �
         obtain ⟨n, hn⟩ := he (dyadicIndex 0 x)
         exact mem_iUnion.2 ⟨n, hn ▸ mem_dyadicCube_dyadicIndex 0 x⟩ }
   have hset : {f : Lp E p (volume : Measure (ι → ℝ)) | ∃ (k : ℤ) (m : ι → ℤ), ∃ c ∈ D,
-      indicatorConstLp p (measurableSet_dyadicCube k m) (volume_dyadicCube_ne_top k m) c = f} =
+      indicatorConstLp p (measurableSet_dyadicCube k m).nullMeasurableSet
+        (volume_dyadicCube_ne_top k m) c = f} =
       {f | ∃ s ∈ {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s}, ∃ (hs : MeasurableSet s)
-        (hμs : volume s ≠ ∞), ∃ c ∈ D, indicatorConstLp p hs hμs c = f} := by
+        (hμs : volume s ≠ ∞), ∃ c ∈ D, indicatorConstLp p hs.nullMeasurableSet hμs c = f} := by
     ext f
     constructor
     · rintro ⟨k, m, c, hc, rfl⟩
-      exact ⟨_, ⟨k, m, rfl⟩, _, _, c, hc, rfl⟩
+      exact ⟨_, ⟨k, m, rfl⟩, measurableSet_dyadicCube k m, _, c, hc, rfl⟩
     · rintro ⟨_, ⟨k, m, rfl⟩, _, _, c, hc, rfl⟩
       exact ⟨k, m, c, hc, rfl⟩
   have hgen : MeasurableSpace.generateFrom {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} =

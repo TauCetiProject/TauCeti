@@ -220,7 +220,7 @@ complements and countable disjoint unions. -/
 private theorem stronglyMeasurable_indicatorConstLp_inter [Fact (1 ≤ p)] (hp : p ≠ ∞)
     {S : Set β} (hS : MeasurableSet S) (hνS : ν S ≠ ∞) (c : E) :
     ∀ (A : Set (α × β)) (hA : MeasurableSet A), StronglyMeasurable fun x : α ↦
-      indicatorConstLp p ((measurable_prodMk_left (x := x) hA).inter hS)
+      indicatorConstLp p ((measurable_prodMk_left (x := x) hA).inter hS).nullMeasurableSet
         (ne_top_of_le_ne_top hνS (measure_mono inter_subset_right)) c := by
   refine MeasurableSpace.induction_on_inter generateFrom_prod.symm isPiSystem_prod ?_ ?_ ?_ ?_
   · -- The empty set has empty sections.
@@ -230,8 +230,8 @@ private theorem stronglyMeasurable_indicatorConstLp_inter [Fact (1 ≤ p)] (hp :
   · -- A rectangle `B ×ˢ C` has sections `C` over `B` and `∅` elsewhere.
     rintro _ ⟨B, hB, C, hC, rfl⟩
     have hνC : ν (C ∩ S) ≠ ∞ := ne_top_of_le_ne_top hνS (measure_mono inter_subset_right)
-    convert (stronglyMeasurable_const (b := indicatorConstLp p (hC.inter hS) hνC c)).indicator
-      (s := B) hB using 1
+    convert (stronglyMeasurable_const
+      (b := indicatorConstLp p (hC.inter hS).nullMeasurableSet hνC c)).indicator (s := B) hB using 1
     ext1 x
     by_cases hx : x ∈ B
     · rw [indicator_of_mem hx]
@@ -241,7 +241,8 @@ private theorem stronglyMeasurable_indicatorConstLp_inter [Fact (1 ≤ p)] (hp :
       exact .inl (by rw [mk_preimage_prod_right_eq_empty hx, empty_inter, measure_empty])
   · -- The section of a complement is the relative complement in `S` of the section.
     intro A hA hmeas
-    convert (stronglyMeasurable_const (b := indicatorConstLp p hS hνS c)).sub hmeas using 1
+    convert (stronglyMeasurable_const
+      (b := indicatorConstLp p hS.nullMeasurableSet hνS c)).sub hmeas using 1
     ext1 x
     rw [Pi.sub_apply, ← TauCeti.indicatorConstLp_sdiff hS
       ((measurable_prodMk_left (x := x) hA).inter hS) hνS inter_subset_right]
@@ -272,7 +273,7 @@ indicator classes of the sections. -/
 theorem curryLp_indicator {A : Set (α × β)} (hA : MeasurableSet A) (c : E) {x : α}
     (hx : ν (Prod.mk x ⁻¹' A) ≠ ∞) :
     curryLp p ν (A.indicator fun _ ↦ c) x =
-      indicatorConstLp p (measurable_prodMk_left hA) hx c := by
+      indicatorConstLp p (measurable_prodMk_left hA).nullMeasurableSet hx c := by
   have hmem : MemLp (fun y ↦ A.indicator (fun _ ↦ c) (x, y)) p ν := by
     rw [indicator_section]
     exact memLp_indicator_const p (measurable_prodMk_left hA).nullMeasurableSet c (.inr hx)
@@ -300,7 +301,7 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
   · simp only [indicator_of_mem hx]
     rw [curryLp_indicator hA c hx.ne]
     -- The truncations `A_x ∩ S k` exhaust the finite-measure section `A_x`.
-    exact TauCeti.tendsto_indicatorConstLp_of_monotone hp
+    exact TauCeti.tendsto_indicatorConstLp_of_monotone hp (hu := measurable_prodMk_left hA)
       (fun k ↦ (measurable_prodMk_left hA).inter (measurableSet_spanningSets ν k))
       (fun i j hij ↦ inter_subset_inter_right _ (monotone_spanningSets ν hij))
       (by rw [← inter_iUnion, iUnion_spanningSets, inter_univ]) c
@@ -431,19 +432,32 @@ theorem ae_ae_curryₗᵢ_apply (hp : p ≠ ∞) (F : Lp E p (μ.prod ν)) :
   rw [hx]
   exact coeFn_curryLp hFx
 
-/-- **Rectangle formula.** `Lp.curryₗᵢ` sends the class of the indicator of a rectangle `s ×ˢ t`
-with value `c` to the class of the indicator of `s` whose value is the class of the indicator of
-`t` with value `c`. -/
-@[simp]
-theorem curryₗᵢ_indicatorConstLp_prod (hp : p ≠ ∞) {s : Set α} {t : Set β} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E) :
-    curryₗᵢ 𝕜 E μ ν hp (indicatorConstLp p (hs.prod ht)
+omit [Fact (1 ≤ p)] in
+/-- Indicator classes of almost everywhere equal null measurable sets are equal. -/
+private theorem indicatorConstLp_congr_ae_of_nullMeasurableSet {γ F : Type*} [MeasurableSpace γ]
+    [NormedAddCommGroup F] {m : Measure γ} {s t : Set γ} (hs : NullMeasurableSet s m)
+    (ht : NullMeasurableSet t m) (hms : m s ≠ ∞) (hmt : m t ≠ ∞) (hst : s =ᵐ[m] t) (c : F) :
+    indicatorConstLp p hs hms c = indicatorConstLp p ht hmt c := by
+  refine Lp.ext ?_
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hms) (c := c),
+    indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hmt) (c := c),
+    indicator_ae_eq_of_ae_eq_set (f := fun _ ↦ c) hst] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+
+/-- The rectangle formula `Lp.curryₗᵢ_indicatorConstLp_prod` for measurable sides. -/
+private theorem curryₗᵢ_indicatorConstLp_prod_of_measurableSet (hp : p ≠ ∞) {s : Set α}
+    {t : Set β} (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞)
+    (c : E) :
+    curryₗᵢ 𝕜 E μ ν hp (indicatorConstLp p (hs.prod ht).nullMeasurableSet
         (Measure.prod_prod_ne_top hμs hνt) c) =
-      indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c) := by
+      indicatorConstLp p hs.nullMeasurableSet hμs
+        (indicatorConstLp p ht.nullMeasurableSet hνt c) := by
   refine Lp.ext ?_
   filter_upwards [coeFn_curryₗᵢ (E := E) (μ := μ) (ν := ν) 𝕜 hp _, curryLp_congr_ae
-      (indicatorConstLp_coeFn (p := p) (μ := μ.prod ν) (hs := hs.prod ht) (c := c)),
-    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := indicatorConstLp p ht hνt c)]
+      (indicatorConstLp_coeFn (p := p) (μ := μ.prod ν) (hs := (hs.prod ht).nullMeasurableSet)
+        (c := c)),
+    indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs)
+      (c := indicatorConstLp p ht.nullMeasurableSet hνt c)]
     with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
   by_cases hx : x ∈ s
@@ -455,11 +469,34 @@ theorem curryₗᵢ_indicatorConstLp_prod (hp : p ≠ ∞) {s : Set α} {t : Set
       TauCeti.indicatorConstLp_eq_zero_iff]
     exact .inl (by rw [hsec, measure_empty])
 
+/-- **Rectangle formula.** `Lp.curryₗᵢ` sends the class of the indicator of a rectangle `s ×ˢ t`
+with value `c` to the class of the indicator of `s` whose value is the class of the indicator of
+`t` with value `c`. -/
+@[simp]
+theorem curryₗᵢ_indicatorConstLp_prod (hp : p ≠ ∞) {s : Set α} {t : Set β}
+    (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t ν) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞)
+    (c : E) :
+    curryₗᵢ 𝕜 E μ ν hp (indicatorConstLp p (hs.prod ht) (Measure.prod_prod_ne_top hμs hνt) c) =
+      indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c) := by
+  -- Replace `s` and `t` by their measurable hulls, which are almost everywhere equal to them.
+  have hs₀ := measurableSet_toMeasurable μ s
+  have ht₀ := measurableSet_toMeasurable ν t
+  have hμs₀ : μ (toMeasurable μ s) ≠ ∞ := by rwa [measure_toMeasurable]
+  have hνt₀ : ν (toMeasurable ν t) ≠ ∞ := by rwa [measure_toMeasurable]
+  rw [indicatorConstLp_congr_ae_of_nullMeasurableSet (hs.prod ht) (hs₀.prod ht₀).nullMeasurableSet
+      _ (Measure.prod_prod_ne_top hμs₀ hνt₀)
+      (Measure.set_prod_ae_eq hs.toMeasurable_ae_eq.symm ht.toMeasurable_ae_eq.symm),
+    indicatorConstLp_congr_ae_of_nullMeasurableSet ht ht₀.nullMeasurableSet hνt hνt₀
+      ht.toMeasurable_ae_eq.symm,
+    indicatorConstLp_congr_ae_of_nullMeasurableSet hs hs₀.nullMeasurableSet hμs hμs₀
+      hs.toMeasurable_ae_eq.symm]
+  exact curryₗᵢ_indicatorConstLp_prod_of_measurableSet 𝕜 hp hs₀ ht₀ hμs₀ hνt₀ c
+
 /-- Every indicator class `𝟙_s g` with `g ∈ Lᵖ(ν; E)` is in the image of `Lp.curryₗᵢ`: it is the
 image of the class of `(x, y) ↦ 𝟙_s(x) g(y)`. -/
 private theorem indicatorConstLp_mem_range_curryₗᵢ (hp : p ≠ ∞) {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (g : Lp E p ν) :
-    indicatorConstLp p hs hμs g ∈ range (curryₗᵢ 𝕜 E μ ν hp) := by
+    indicatorConstLp p hs.nullMeasurableSet hμs g ∈ range (curryₗᵢ 𝕜 E μ ν hp) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   set f := (s ×ˢ univ).indicator fun z : α × β ↦ g z.2
   have hf : AEStronglyMeasurable f (μ.prod ν) :=
@@ -477,7 +514,8 @@ private theorem indicatorConstLp_mem_range_curryₗᵢ (hp : p ≠ ∞) {s : Set
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) hμs)
   refine ⟨hmem.toLp f, Lp.ext ?_⟩
   filter_upwards [coeFn_curryₗᵢ 𝕜 hp (hmem.toLp f), curryLp_congr_ae hmem.coeFn_toLp,
-    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := g)] with x h₁ h₂ h₃
+    indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs) (c := g)]
+    with x h₁ h₂ h₃
   rw [h₁, h₂, h₃, curryLp_indicator_prod_univ]
 
 /-- `Lp.curryₗᵢ` is onto when `E` is complete. -/
@@ -523,10 +561,10 @@ indicator of `s` whose value is the class of the indicator of `t` with value `c`
 the indicator of the rectangle `s ×ˢ t` with value `c`. -/
 @[simp]
 theorem curryEquiv_symm_indicatorConstLp [CompleteSpace E] (hp : p ≠ ∞) {s : Set α} {t : Set β}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E) :
+    (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t ν) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞)
+    (c : E) :
     (curryEquiv 𝕜 E μ ν hp).symm (indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) =
-      indicatorConstLp p (hs.prod ht)
-        (Measure.prod_prod_ne_top hμs hνt) c := by
+      indicatorConstLp p (hs.prod ht) (Measure.prod_prod_ne_top hμs hνt) c := by
   rw [← curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt, curryEquiv_symm_curryₗᵢ]
 
 /-- **Section formula for the inverse.** For `G ∈ Lᵖ(μ; Lᵖ(ν; E))`, for almost every `x` the
@@ -548,7 +586,7 @@ dense subspace of `Lᵖ(μ ⊗ ν; E)`. Completeness of `E` is not needed. -/
 theorem dense_span_indicatorConstLp_prod (hp : p ≠ ∞) :
     Dense (Submodule.span 𝕜 {F : Lp E p (μ.prod ν) | ∃ (s : Set α) (t : Set β)
       (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
-        indicatorConstLp p (hs.prod ht)
+        indicatorConstLp p (hs.prod ht).nullMeasurableSet
           (Measure.prod_prod_ne_top hμs hνt) c = F} :
       Set (Lp E p (μ.prod ν))) := by
   -- `Lp.curryₗᵢ` is an isometry sending this span onto the span of the rectangle tensors
@@ -561,7 +599,7 @@ theorem dense_span_indicatorConstLp_prod (hp : p ≠ ∞) :
   refine (Submodule.span_le (p := (Submodule.span 𝕜 _).map L.toLinearMap)).2 ?_
   rintro _ ⟨s, t, hs, ht, hμs, hνt, c, rfl⟩
   exact ⟨_, Submodule.subset_span ⟨s, t, hs, ht, hμs, hνt, c, rfl⟩,
-    curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt c⟩
+    curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs.nullMeasurableSet ht.nullMeasurableSet hμs hνt c⟩
 
 /-- Two continuous linear maps out of `Lᵖ(μ ⊗ ν; E)`, with `p` finite and `ν` σ-finite, that agree
 on the indicator classes `𝟙_{s ×ˢ t} c` of all rectangles whose sides are measurable sets of finite
@@ -571,9 +609,9 @@ theorem continuousLinearMap_ext_indicatorConstLp_prod {F : Type*} [TopologicalSp
     {f g : Lp E p (μ.prod ν) →L[𝕜] F}
     (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
       (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
-      f (indicatorConstLp p (hs.prod ht)
+      f (indicatorConstLp p (hs.prod ht).nullMeasurableSet
           (Measure.prod_prod_ne_top hμs hνt) c) =
-        g (indicatorConstLp p (hs.prod ht)
+        g (indicatorConstLp p (hs.prod ht).nullMeasurableSet
           (Measure.prod_prod_ne_top hμs hνt) c)) :
     f = g :=
   ContinuousLinearMap.ext_on (dense_span_indicatorConstLp_prod hp) <| by
@@ -587,13 +625,14 @@ theorem eq_curryₗᵢ_of_indicatorConstLp_prod (hp : p ≠ ∞)
     {L : Lp E p (μ.prod ν) →L[𝕜] Lp (Lp E p ν) p μ}
     (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
       (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
-      L (indicatorConstLp p (hs.prod ht)
+      L (indicatorConstLp p (hs.prod ht).nullMeasurableSet
           (Measure.prod_prod_ne_top hμs hνt) c) =
-        indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) :
+        indicatorConstLp p hs.nullMeasurableSet hμs
+          (indicatorConstLp p ht.nullMeasurableSet hνt c)) :
     L = (curryₗᵢ 𝕜 E μ ν hp).toContinuousLinearMap :=
   continuousLinearMap_ext_indicatorConstLp_prod hp fun s t hs ht hμs hνt c ↦ by
-    rw [h, LinearIsometry.coe_toContinuousLinearMap,
-      curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt c]
+    rw [h s t hs ht hμs hνt c, LinearIsometry.coe_toContinuousLinearMap,
+      curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs.nullMeasurableSet ht.nullMeasurableSet hμs hνt c]
 
 /-- **Uniqueness in Fubini's theorem for Bochner spaces**, inverse form. For complete `E`, the
 inverse of `Lp.curryEquiv` is the only continuous linear map `Lᵖ(μ; Lᵖ(ν; E)) → Lᵖ(μ ⊗ ν; E)`
@@ -604,13 +643,14 @@ theorem eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp [CompleteSpace E
     {L : Lp (Lp E p ν) p μ →L[𝕜] Lp E p (μ.prod ν)}
     (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
       (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
-      L (indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) =
-        indicatorConstLp p (hs.prod ht)
+      L (indicatorConstLp p hs.nullMeasurableSet hμs
+          (indicatorConstLp p ht.nullMeasurableSet hνt c)) =
+        indicatorConstLp p (hs.prod ht).nullMeasurableSet
           (Measure.prod_prod_ne_top hμs hνt) c) :
     L = ((curryEquiv 𝕜 E μ ν hp).symm.toContinuousLinearEquiv :
       Lp (Lp E p ν) p μ →L[𝕜] Lp E p (μ.prod ν)) :=
   TauCeti.continuousLinearMap_ext_indicatorConstLp_indicatorConstLp hp hp
-    fun s t hs ht hμs hνt c ↦ by simp [h]
+    fun s t hs ht hμs hνt c ↦ by simp [h s t hs ht hμs hνt c]
 
 end Uniqueness
 

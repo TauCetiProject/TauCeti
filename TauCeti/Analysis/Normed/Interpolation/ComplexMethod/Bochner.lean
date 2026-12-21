@@ -190,13 +190,13 @@ omit [Fact (1 ≤ p)] in
 interpolated inverse exponent, is the indicator of `v`. -/
 private theorem weight_smul_indicatorConstLp {a₀ a₁ : ℝ} {A : Set α} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (v : C.SumSpace) :
-    weight a₀ a₁ (μ.real A) θ • indicatorConstLp p hA hμA
+    weight a₀ a₁ (μ.real A) θ • indicatorConstLp p hA.nullMeasurableSet hμA
         ((((μ.real A) ^ ((1 - θ) * a₀ + θ * a₁) : ℝ) : ℂ) • v) =
-      indicatorConstLp p hA hμA v := by
+      indicatorConstLp p hA.nullMeasurableSet hμA v := by
   by_cases hm : μ A = 0
   · rw [indicatorConstLp_eq_zero_iff.2 (Or.inl hm), indicatorConstLp_eq_zero_iff.2 (Or.inl hm),
       smul_zero]
-  rw [indicatorConstLp_smul, smul_smul,
+  rw [indicatorConstLp_smul hA, smul_smul,
     weight_ofReal_mul_rpow (m := μ.real A) (ENNReal.toReal_pos hm hμA) θ, one_smul]
 
 variable (C p₀ p₁) in
@@ -246,7 +246,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
       Pi.smul_apply, ContinuousLinearMap.comp_apply, map_sum, map_smul]
     refine Finset.sum_congr rfl fun y _ => ?_
-    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp]
+    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp _ (hA y)]
     have hu_y : ComplexMethodSpace.toSum (u y) = (((μ.real (A y)) ^
         ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹) : ℝ) : ℂ) • ComplexMethodSpace.toSum y.val := by
       simp [u, ha]
@@ -258,11 +258,11 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ zero_le_one zero_le_one
       (fun t x => ?_) (fun t x => ?_) _).trans ?_
     · rw [one_mul]
-      simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
+      simpa [indicatorConstLp_smul (hA _)] using norm_sum_indicatorConstLp_smul_le hA hμA hd
         (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (t * I))
         (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
     · rw [one_mul, ← Submodule.norm_coe]
-      simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
+      simpa [indicatorConstLp_smul (hA _)] using norm_sum_indicatorConstLp_smul_le hA hμA hd
         (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (1 + t * I))
         (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
     · rw [Real.one_rpow, Real.one_rpow, one_mul, one_mul, hg,
@@ -541,7 +541,7 @@ private theorem weight_smul_bochnerSetIntegral_eq
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
     (x : ι → C.SumSpace) {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
     (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) {i : ι}
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) {i : ι}
     (hi : μ (A i) ≠ 0) :
     ((μ.real (A i) ^ ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ - 1) : ℝ) : ℂ) •
       C.bochnerSetIntegral p₀ p₁ (hμA i) u = ((μ.real (A i) ^ p.toReal⁻¹ : ℝ) : ℂ) • x i := by
@@ -560,7 +560,7 @@ theorem toSum_bochnerToPiLpComplexMethod_of_eq_sum_indicatorConstLp
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
     (x : ι → C.SumSpace) {v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ}
     (hv : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) :
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) :
     ComplexMethodSpace.toSum (C.bochnerToPiLpComplexMethod p₀ p₁ hμA v) =
       ∑ i, C.sumSingle p₀ p₁ i (((μ.real (A i) ^ p.toReal⁻¹ : ℝ) : ℂ) • x i) := by
   have hp₀ (r : ℝ≥0∞) [Fact (1 ≤ r)] : r⁻¹ ≠ ∞ :=
@@ -598,7 +598,7 @@ theorem exists_toSum_eq_and_rpow_mul_norm_le
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
     (x : ι → C.SumSpace) {v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ}
     (hv : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) {i : ι}
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) {i : ι}
     (hi : μ (A i) ≠ 0) :
     ∃ y : C.ComplexMethodSpace θ, ComplexMethodSpace.toSum y = x i ∧
       μ.real (A i) ^ p.toReal⁻¹ * ‖y‖ ≤ ‖v‖ := by

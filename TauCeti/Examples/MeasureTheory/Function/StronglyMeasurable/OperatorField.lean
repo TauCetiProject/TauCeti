@@ -77,14 +77,16 @@ theorem indicatorMultiplication_Iic_ne [Nontrivial E] {a b : ℝ} (hab : a ≠ b
   · exact (this hab.symm ((Ne.symm hab).lt_of_le (not_lt.1 h))).symm
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   set f : Lp E p (volume : Measure ℝ) :=
-    indicatorConstLp p (measurableSet_Ioc (a := a) (b := b)) measure_Ioc_lt_top.ne v
+    indicatorConstLp p (measurableSet_Ioc (a := a) (b := b)).nullMeasurableSet
+      measure_Ioc_lt_top.ne v
   have ha : Lp.indicatorMultiplication 𝕜 p (measurableSet_Iic (a := a)) f = 0 := by
-    rw [Lp.indicatorMultiplication_indicatorConstLp, indicatorConstLp_eq_zero_iff,
-      (Iic_disjoint_Ioc le_rfl).inter_eq, measure_empty]
+    rw [Lp.indicatorMultiplication_indicatorConstLp _ measurableSet_Ioc,
+      indicatorConstLp_eq_zero_iff, (Iic_disjoint_Ioc le_rfl).inter_eq, measure_empty]
     exact Or.inl rfl
   have hb : Lp.indicatorMultiplication 𝕜 p (measurableSet_Iic (a := b)) f = f := by
-    rw [Lp.indicatorMultiplication_indicatorConstLp]
-    exact indicatorConstLp_congr_ae _ _ _ _ (.of_eq (inter_eq_right.mpr Ioc_subset_Iic_self)) v
+    rw [Lp.indicatorMultiplication_indicatorConstLp _ measurableSet_Ioc]
+    exact indicatorConstLp_congr_ae (measurableSet_Iic.inter measurableSet_Ioc) measurableSet_Ioc
+      _ _ (.of_eq (inter_eq_right.mpr Ioc_subset_Iic_self)) v
   intro heq
   have hf : f ≠ 0 := by simp [f, h, hv]
   exact hf (hb.symm.trans (heq ▸ ha))

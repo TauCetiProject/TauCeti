@@ -107,8 +107,8 @@ private noncomputable def indicatorL1 (s : Set S) : X →L[ℝ] Lp X 1 ν :=
 
 omit [CompleteSpace X] in
 private theorem indicatorL1_apply {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (x : X) :
-    hθ.indicatorL1 s x =
-      indicatorConstLp 1 (hθ.measurableSet hs hμs) (hθ.measure_ne_top hs hμs) x := by
+    hθ.indicatorL1 s x = indicatorConstLp 1 (hθ.measurableSet hs hμs).nullMeasurableSet
+      (hθ.measure_ne_top hs hμs) x := by
   simp [indicatorL1, hs, hμs]
 
 omit [CompleteSpace X] in
@@ -126,8 +126,10 @@ private theorem dominatedFinMeasAdditive_indicatorL1 :
     rw [add_apply, hθ.indicatorL1_apply hst' hμst,
       hθ.indicatorL1_apply hs hμs, hθ.indicatorL1_apply ht hμt,
       (indicatorConstLp_congr_ae (hθt.diff hθs) hθt hνd _ hd x).symm,
-      ← indicatorConstLp_disjoint_union hθs (hθt.diff hθs) _ hνd disjoint_sdiff_right]
-    refine indicatorConstLp_congr_ae _ _ _ _ ?_ x
+      ← indicatorConstLp_disjoint_union hθs.nullMeasurableSet
+        (hθt.diff hθs).nullMeasurableSet _ hνd disjoint_sdiff_right]
+    refine indicatorConstLp_congr_ae (hθ.measurableSet hst' hμst) (hθs.union (hθt.diff hθs)) _ _
+      ?_ x
     rw [union_sdiff_self]
     exact hθ.union_ae_eq hs hμs ht hμt
   · simp only [indicatorL1, hs, hμs.ne, ne_eq, not_false_eq_true, and_self, dite_true, one_mul]
@@ -142,7 +144,8 @@ omit [CompleteSpace X] in
 private theorem indicatorL1_smul (hθ : IsMeasureAlgebraHom θ μ ν) (c : 𝕜) (s : Set S) (x : X) :
     hθ.indicatorL1 s (c • x) = c • hθ.indicatorL1 s x := by
   by_cases h : MeasurableSet s ∧ μ s ≠ ∞
-  · rw [hθ.indicatorL1_apply h.1 h.2, hθ.indicatorL1_apply h.1 h.2, indicatorConstLp_smul]
+  · rw [hθ.indicatorL1_apply h.1 h.2, hθ.indicatorL1_apply h.1 h.2,
+      indicatorConstLp_smul (hθ.measurableSet h.1 h.2)]
   · simp [indicatorL1, h]
 
 /-- The continuous linear map `L¹(μ; X) → L¹(ν; X)` extending `𝟙_s x ↦ 𝟙_{θ s} x`. -/
@@ -152,9 +155,10 @@ private noncomputable def transportL1CLM (hθ : IsMeasureAlgebraHom θ μ ν) :
 
 private theorem transportL1CLM_indicatorConstLp (hθ : IsMeasureAlgebraHom θ μ ν) {s : Set S}
     (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (x : X) :
-    hθ.transportL1CLM 𝕜 (indicatorConstLp 1 hs hμs x) =
-      indicatorConstLp 1 (hθ.measurableSet hs hμs) (hθ.measure_ne_top hs hμs) x := by
-  rw [transportL1CLM, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp,
+    hθ.transportL1CLM 𝕜 (indicatorConstLp 1 hs.nullMeasurableSet hμs x) =
+      indicatorConstLp 1 (hθ.measurableSet hs hμs).nullMeasurableSet
+        (hθ.measure_ne_top hs hμs) x := by
+  rw [transportL1CLM, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp _ hs,
     hθ.indicatorL1_apply hs hμs]
 
 /-- The transport preserves integrals of `φ ∘ f` for simple functions `f` and maps `φ` vanishing
@@ -172,7 +176,7 @@ private theorem integral_comp_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraH
     (G.measure_preimage_lt_top_of_integrable hG (Finset.mem_filter.1 w.property).2).ne
   have hd : Pairwise (Function.onFun Disjoint fun w : R ↦ G ⁻¹' {w.val}) := fun w w' hww' ↦
     (disjoint_singleton.2 (Subtype.coe_injective.ne hww')).preimage G
-  have hdec : (f : Lp X 1 μ) = ∑ w : R, indicatorConstLp 1 (hA w) (hμA w) w.val :=
+  have hdec : (f : Lp X 1 μ) = ∑ w : R, indicatorConstLp 1 (hA w).nullMeasurableSet (hμA w) w.val :=
     eq_sum_indicatorConstLp_fiber (φ := id)
       (fun a ha ↦ by_contra fun h0 ↦ ha (Finset.mem_filter.2 ⟨G.mem_range_self a, h0⟩)) hμA
       (Lp.simpleFunc.toSimpleFunc_eq_toFun f).symm
@@ -188,11 +192,11 @@ private theorem integral_comp_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraH
     rw [measure_congr (hD w)]
     exact hθ.measure_ne_top (hA w) (hμA w)
   have himage : hθ.transportL1CLM 𝕜 (f : Lp X 1 μ) =
-      ∑ w : R, indicatorConstLp 1 (hDm w) (hνD w) w.val := by
+      ∑ w : R, indicatorConstLp 1 (hDm w).nullMeasurableSet (hνD w) w.val := by
     rw [hdec, map_sum]
     exact Finset.sum_congr rfl fun w _ ↦ by
-      rw [transportL1CLM_indicatorConstLp]
-      exact indicatorConstLp_congr_ae _ _ _ _ (hD w).symm _
+      rw [transportL1CLM_indicatorConstLp _ _ (hA w)]
+      exact indicatorConstLp_congr_ae (hθ.measurableSet (hA w) (hμA w)) (hDm w) _ _ (hD w).symm _
   rw [himage, integral_comp_sum_indicatorConstLp hDm hνD hnd _ hφ, hdec,
     integral_comp_sum_indicatorConstLp hA hμA hd _ hφ]
   exact Finset.sum_congr rfl fun w _ ↦ by
@@ -225,8 +229,9 @@ variable {𝕜} (hθ : IsMeasureAlgebraHom θ μ ν)
 /-- The transport sends `𝟙_s x` to `𝟙_{θ s} x`. -/
 @[simp]
 theorem transportL1_indicatorConstLp {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (x : X) :
-    hθ.transportL1 𝕜 (indicatorConstLp 1 hs hμs x) =
-      indicatorConstLp 1 (hθ.measurableSet hs hμs) (hθ.measure_ne_top hs hμs) x :=
+    hθ.transportL1 𝕜 (indicatorConstLp 1 hs.nullMeasurableSet hμs x) =
+      indicatorConstLp 1 (hθ.measurableSet hs hμs).nullMeasurableSet
+        (hθ.measure_ne_top hs hμs) x :=
   hθ.transportL1CLM_indicatorConstLp 𝕜 hs hμs x
 
 /-- The transport only depends on the classes of the values of `θ` modulo null sets. -/
@@ -234,21 +239,24 @@ theorem transportL1_congr {θ' : Set S → Set T} (hθ' : IsMeasureAlgebraHom θ
     (h : ∀ s, MeasurableSet s → μ s ≠ ∞ → θ s =ᵐ[ν] θ' s) :
     hθ.transportL1 𝕜 = (hθ'.transportL1 𝕜 : Lp X 1 μ →ₗᵢ[𝕜] Lp X 1 ν) :=
   LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
-    simp only [transportL1_indicatorConstLp]
-    exact indicatorConstLp_congr_ae _ _ _ _ (h s hs hμs) x
+    simp only [transportL1_indicatorConstLp _ hs]
+    exact indicatorConstLp_congr_ae (hθ.measurableSet hs hμs) (hθ'.measurableSet hs hμs) _ _
+      (h s hs hμs) x
 
 /-- The transport along the identity is the identity. -/
 @[simp]
 theorem transportL1_id :
     (IsMeasureAlgebraHom.id μ).transportL1 𝕜 = LinearIsometry.id (E := Lp X 1 μ) :=
-  LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by simp
+  LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
+    simp [transportL1_indicatorConstLp _ hs]
 
 /-- The transport along a composite is the composite of the transports. -/
 theorem transportL1_comp {θ' : Set T → Set U} (hθ' : IsMeasureAlgebraHom θ' ν ρ) :
     (hθ'.comp hθ).transportL1 𝕜 =
       (hθ'.transportL1 𝕜).comp (hθ.transportL1 𝕜 : Lp X 1 μ →ₗᵢ[𝕜] Lp X 1 ν) :=
   LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
-    simp [Function.comp_def]
+    simp [Function.comp_def, transportL1_indicatorConstLp _ hs,
+      transportL1_indicatorConstLp _ (hθ.measurableSet hs hμs)]
 
 /-- If `η` represents a left inverse of the homomorphism represented by `θ`, the transport along
 `η` is a left inverse of the transport along `θ`. -/
@@ -264,8 +272,8 @@ theorem transportL1_preimage {f : T → S} (hf : MeasurePreserving f ν μ) :
     hf.isMeasureAlgebraHom_preimage.transportL1 𝕜 =
       (Lp.compMeasurePreservingₗᵢ 𝕜 f hf : Lp X 1 μ →ₗᵢ[𝕜] Lp X 1 ν) :=
   LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
-    rw [transportL1_indicatorConstLp]
-    exact (Lp.indicatorConstLp_compMeasurePreserving hs hμs x hf).symm
+    rw [transportL1_indicatorConstLp _ hs]
+    exact (Lp.indicatorConstLp_compMeasurePreserving hs.nullMeasurableSet hμs x hf).symm
 
 section Integral
 
@@ -296,8 +304,8 @@ theorem setIntegral_transportL1 {s : Set S} (hs : MeasurableSet s) (hμs : μ s 
     (f : Lp X 1 μ) : ∫ t in θ s, hθ.transportL1 𝕜 f t ∂ν = ∫ a in s, f a ∂μ := by
   induction f using Lp.induction ENNReal.one_ne_top with
   | indicatorConst c ht hμt =>
-    rw [Lp.simpleFunc.coe_indicatorConst, transportL1_indicatorConstLp,
-      setIntegral_indicatorConstLp (hθ.measurableSet hs hμs), setIntegral_indicatorConstLp hs,
+    rw [Lp.simpleFunc.coe_indicatorConst, transportL1_indicatorConstLp _ ht,
+      setIntegral_indicatorConstLp, setIntegral_indicatorConstLp,
       measureReal_def, measureReal_def, hθ.measure_inter ht hμt.ne hs hμs]
   | add hf hg _ hfP hgP =>
     rw [map_add, setIntegral_congr_ae (hθ.measurableSet hs hμs)
@@ -358,8 +366,9 @@ theorem transportL1_surjective
       (hθ.transportL1 𝕜).isometry.isClosedEmbedding.isClosed_range
       fun t ht hνt x _ ↦ ?_
     obtain ⟨s, hs, hμs, hst⟩ := hsurj t ht hνt
-    exact ⟨indicatorConstLp 1 hs hμs x, by
-      simpa using indicatorConstLp_congr_ae _ ht _ hνt hst x⟩
+    exact ⟨indicatorConstLp 1 hs.nullMeasurableSet hμs x, by
+      simpa [transportL1_indicatorConstLp _ hs] using
+        indicatorConstLp_congr_ae (hθ.measurableSet hs hμs) ht _ hνt hst x⟩
   exact LinearMap.range_eq_top.1 hrange
 
 variable (𝕜) in
@@ -449,12 +458,13 @@ theorem coeFn_transportLinfty {g : Lp X ∞ μ} {f : Lp X 1 μ} (hfg : (f : S �
 @[simp]
 theorem transportLinfty_indicatorConstLp {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
     (x : X) :
-    hθ.transportLinfty 𝕜 (indicatorConstLp ∞ hs hμs x) =
-      indicatorConstLp ∞ (hθ.measurableSet hs hμs) (hθ.measure_ne_top hs hμs) x := by
+    hθ.transportLinfty 𝕜 (indicatorConstLp ∞ hs.nullMeasurableSet hμs x) =
+      indicatorConstLp ∞ (hθ.measurableSet hs hμs).nullMeasurableSet
+        (hθ.measure_ne_top hs hμs) x := by
   refine Lp.ext ?_
-  refine (hθ.coeFn_transportLinfty (f := indicatorConstLp 1 hs hμs x)
+  refine (hθ.coeFn_transportLinfty (f := indicatorConstLp 1 hs.nullMeasurableSet hμs x)
     (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)).trans ?_
-  rw [transportL1_indicatorConstLp]
+  rw [transportL1_indicatorConstLp _ hs]
   exact indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm
 
 /-- The transport sends integrals over a set `s` of finite measure to integrals over `θ s`. -/

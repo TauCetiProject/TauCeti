@@ -246,7 +246,8 @@ No countability of the underlying measurable space is needed. -/
 theorem Lp.eq_zero_of_inner_indicatorConstLp_singleton [MeasurableSingletonClass α]
     (f : Lp E 2 (Measure.count : Measure α))
     (h : ∀ (i : α) (v : E),
-      ⟪indicatorConstLp 2 (measurableSet_singleton i) (by simp) v, f⟫_𝕜 = 0) : f = 0 := by
+      ⟪indicatorConstLp 2 (measurableSet_singleton i).nullMeasurableSet (by simp) v, f⟫_𝕜 = 0) :
+    f = 0 := by
   have hf (i : α) : f i = 0 := by
     refine ext_inner_left 𝕜 fun v => ?_
     have hi := h i v
@@ -630,7 +631,8 @@ theorem topologicalClosure_span_indicatorConstLp_eq_top_of_isPiSystem
     {S : Set (Set X)} (hgen : m = MeasurableSpace.generateFrom S)
     (hpi : IsPiSystem S) (hcover : IsCountablySpanning S) (hfin : ∀ s ∈ S, μ s ≠ ∞) :
     (Submodule.span ℝ {g : Lp ℝ 2 μ | ∃ (s : Set X) (hs : s ∈ S),
-      g = indicatorConstLp 2 (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs)
+      g = indicatorConstLp 2
+        (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs).nullMeasurableSet
         (hfin s hs) 1}).topologicalClosure = ⊤ := by
   obtain ⟨v, hv, hspan⟩ := hcover
   have hD : (Submodule.span ℝ ({1} : Set ℝ)).topologicalClosure = ⊤ := by
@@ -648,8 +650,8 @@ theorem topologicalClosure_span_indicatorConstLp_Iic_eq_top
     {α : Type*} [TopologicalSpace α] [MeasurableSpace α] [SecondCountableTopology α]
     [LinearOrder α] [OrderTopology α] [BorelSpace α] {μ : Measure α}
     (hμ : ∀ a, μ (Set.Iic a) ≠ ∞) :
-    (Submodule.span ℝ (Set.range fun a : α ↦
-      indicatorConstLp (μ := μ) 2 measurableSet_Iic (hμ a) (1 : ℝ))).topologicalClosure = ⊤ := by
+    (Submodule.span ℝ (Set.range fun a : α ↦ indicatorConstLp (μ := μ) 2
+      measurableSet_Iic.nullMeasurableSet (hμ a) (1 : ℝ))).topologicalClosure = ⊤ := by
   classical
   cases isEmpty_or_nonempty α
   · apply top_unique
@@ -672,9 +674,10 @@ theorem topologicalClosure_span_indicatorConstLp_Iic_eq_top
   have hdense := topologicalClosure_span_indicatorConstLp_eq_top_of_isPiSystem
     hgen isPiSystem_Iic hcover hfin
   have hset : {g : Lp ℝ 2 μ | ∃ (s : Set α) (hs : s ∈ Set.range Set.Iic),
-      g = indicatorConstLp 2 (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs)
+      g = indicatorConstLp 2
+        (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs).nullMeasurableSet
         (hfin s hs) 1} = Set.range (fun a : α ↦
-        indicatorConstLp (μ := μ) 2 measurableSet_Iic (hμ a) (1 : ℝ)) := by
+        indicatorConstLp (μ := μ) 2 measurableSet_Iic.nullMeasurableSet (hμ a) (1 : ℝ)) := by
     ext g
     constructor
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
@@ -692,7 +695,8 @@ theorem aestronglyMeasurable_of_indicatorConstLp_Iic
     (hμ : ∀ a, μ (Set.Iic a) ≠ ∞) {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hm : m ≤ mΩ) (A : Lp ℝ 2 μ →L[ℝ] Lp F p P)
-    (hA : ∀ a, AEStronglyMeasurable[m] (A (indicatorConstLp 2 measurableSet_Iic (hμ a) 1)) P)
+    (hA : ∀ a, AEStronglyMeasurable[m]
+      (A (indicatorConstLp 2 measurableSet_Iic.nullMeasurableSet (hμ a) 1)) P)
     (f : Lp ℝ 2 μ) : AEStronglyMeasurable[m] (A f) P := by
   let V : Submodule ℝ (Lp ℝ 2 μ) := (lpMeas F ℝ m p P).comap A.toLinearMap
   have hV : IsClosed (V : Set (Lp ℝ 2 μ)) := by
@@ -701,7 +705,7 @@ theorem aestronglyMeasurable_of_indicatorConstLp_Iic
     ext g
     simp [V, mem_lpMeas_iff_aestronglyMeasurable]
   have hspan : Submodule.span ℝ (Set.range fun a : α ↦
-      indicatorConstLp (μ := μ) 2 measurableSet_Iic (hμ a) (1 : ℝ)) ≤ V := by
+      indicatorConstLp (μ := μ) 2 measurableSet_Iic.nullMeasurableSet (hμ a) (1 : ℝ)) ≤ V := by
     rw [Submodule.span_le]
     rintro _ ⟨a, rfl⟩
     exact Submodule.mem_comap.2 ((mem_lpMeas_iff_aestronglyMeasurable (𝕜 := ℝ)).2 (hA a))
