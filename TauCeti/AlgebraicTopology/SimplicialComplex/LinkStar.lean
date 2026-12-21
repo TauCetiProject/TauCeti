@@ -78,8 +78,8 @@ the link of a simplex need not contain every vertex even when `K` does.
 * monotonicity of all three constructions in `K`.
 * `PreAbstractSimplicialComplex.closedStar_eq_inf_of_isFullAt` and `link_eq_inf_of_isFullAt`:
   in a subcomplex `P ≤ K` full at its vertex `v` (`PreAbstractSimplicialComplex.IsFullAt`), the
-  closed star and link of `v` are those of `K` intersected with `P`. Without fullness this fails, already for the
-  two endpoints of an edge.
+  closed star and link of `v` are those of `K` intersected with `P`. Without fullness this
+  fails, already for the two endpoints of an edge.
 -/
 
 public section
