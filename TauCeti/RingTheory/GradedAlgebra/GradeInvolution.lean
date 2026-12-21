@@ -35,8 +35,9 @@ algebras without choosing an integer lift of the grading.
   the action on the even and odd pieces.
 * `TauCeti.gradeInvolution_mem_iff`, `TauCeti.isHomogeneous_gradeInvolution`, and
   `TauCeti.decompose_gradeInvolution`: piece invariance and homogeneous component action.
-* `LinearMap.IsHomogeneous.gradeInvolution_apply`: parity-homogeneous linear maps
-  intertwine grade involutions up to sign.
+* `LinearMap.IsHomogeneous.gradeInvolution_apply`,
+  `LinearMap.IsHomogeneous.apply_gradeInvolution_pow`: parity-homogeneous linear maps
+  intertwine grade involutions and their powers up to sign.
 * `TauCeti.gradeInvolution_gradeInvolution`, `TauCeti.gradeInvolution_symm`, and
   `TauCeti.gradeInvolution_trans_self`: involutivity and self-composition identities.
 -/
@@ -257,5 +258,26 @@ theorem _root_.LinearMap.IsHomogeneous.gradeInvolution_apply
     congr 1
     simp only [Units.smul_def, map_zsmul]
   | add x y hx hy => simp [hx, hy, smul_add]
+
+/-- A parity-homogeneous linear map of degree `j` intertwines the `n`-th powers of the grade
+involutions up to the sign `(-1) ^ (j * n)`. -/
+theorem _root_.LinearMap.IsHomogeneous.apply_gradeInvolution_pow
+    {R₁ R₂ S A B : Type*} [CommSemiring R₁] [CommSemiring R₂] [Semiring S]
+    [Ring A] [Ring B] [Algebra R₁ A] [Algebra R₂ B] [Module S A] [Module S B]
+    {𝒜 : ZMod 2 → Submodule R₁ A} {ℬ : ZMod 2 → Submodule R₂ B}
+    [GradedAlgebra 𝒜] [GradedAlgebra ℬ] {f : A →ₗ[S] B} {j : ZMod 2}
+    (hf : LinearMap.IsHomogeneous f 𝒜 ℬ j) (n : ℕ) (a : A) :
+    f (((gradeInvolution 𝒜 : A →ₐ[R₁] A) ^ n) a) =
+      ((-1 : ℤˣ) ^ (j * n)) • ((gradeInvolution ℬ : B →ₐ[R₂] B) ^ n) (f a) := by
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous i a =>
+    rw [gradeInvolution_pow_apply_of_mem a.property,
+      gradeInvolution_pow_apply_of_mem (hf.map_mem a.property), smul_smul, ← uzpow_add,
+      Units.smul_def, Units.smul_def, map_zsmul]
+    congr 3
+    have key : ∀ i j m : ZMod 2, i * m = j * m + (i + j) * m := by decide
+    exact key _ _ _
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add, smul_add]
 
 end TauCeti
