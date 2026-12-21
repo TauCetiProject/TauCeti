@@ -142,27 +142,43 @@ private theorem hasLaurentSeries_tsum_ringInverse_blockCoeffCLM {m n : Type*} [F
           (by positivity)
       _ = M * (‖y k‖ * ‖z‖ ^ k) := by ring).hasSum
 
+private theorem hasLaurentSeries_rescale_mul {m n : Type*} [Fintype m] [Fintype n]
+    (q : ℂˣ) (B : Matrix n n ℂ) (X : ℂ → (m → n → ℂ)) (a : ℤ → (m → n → ℂ))
+    (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
+    HasLaurentSeriesOnAnnulus (fun z i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B) i j)
+      (fun k ↦ (q : ℂ) ^ k • B.mulRightCLM m (a k)) 0 0 ⊤ := by
+  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
+  have hz0 : z ≠ 0 := by simpa using hz
+  have hqz : (q : ℂ) * z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
+    simp [Units.ne_zero q, hz0]
+  have hR := (hX.hasSum hqz).map (B.mulRightCLM m) (B.mulRightCLM m).continuous
+  have he : B.mulRightCLM m (X ((q : ℂ) * z)) =
+      fun i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B) i j := by
+    ext i j
+    simp
+  rw [← he]
+  exact hR.congr_fun fun k ↦ by
+    simp [mul_zpow, smul_smul, mul_comm ((q : ℂ) ^ k)]
+
+private theorem hasLaurentSeries_mul_left {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m m ℂ) (X : ℂ → (m → n → ℂ)) (a : ℤ → (m → n → ℂ))
+    (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ A.mulLeftCLM n (X z))
+      (fun k ↦ A.mulLeftCLM n (a k)) 0 0 ⊤ := by
+  refine ⟨hX.r_nonneg, hX.r_lt, fun {z} hz ↦ ?_⟩
+  simpa only [Function.comp_def, map_smul] using
+    (hX.hasSum hz).map (A.mulLeftCLM n) (A.mulLeftCLM n).continuous
+
 private theorem hasLaurentSeries_rescale_mul_sub_mul {m n : Type*} [Fintype m] [Fintype n]
     (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (X : ℂ → (m → n → ℂ))
     (a : ℤ → (m → n → ℂ)) (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
     HasLaurentSeriesOnAnnulus
       (fun z i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B - A * Matrix.of (X z)) i j)
       (fun k ↦ blockCoeffCLM q A B k (a k)) 0 0 ⊤ := by
-  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := by simpa using hz
-  have hqz : (q : ℂ) * z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
-    simp [Units.ne_zero q, hz0]
-  have hz' : z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
-    simp [hz0]
-  have hR := (hX.hasSum hqz).map (B.mulRightCLM m) (B.mulRightCLM m).continuous
-  have hL := (hX.hasSum hz').map (A.mulLeftCLM n) (A.mulLeftCLM n).continuous
-  have hsub : B.mulRightCLM m (X ((q : ℂ) * z)) - A.mulLeftCLM n (X z) =
-      fun i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B - A * Matrix.of (X z)) i j := by
-    ext i j
-    simp
-  rw [← hsub]
-  refine (hR.sub hL).congr_fun fun k ↦ ?_
-  simp [blockCoeffCLM, mul_zpow, smul_sub, smul_smul, mul_comm ((q : ℂ) ^ k)]
+  have h := (hasLaurentSeries_rescale_mul q B X a hX).sub (hasLaurentSeries_mul_left A X a hX)
+  refine h.congr fun z _ ↦ ?_
+  ext i j
+  simp
 
 private theorem bijective_blockCoeffCLM {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (k : ℤ)
@@ -269,17 +285,11 @@ theorem eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul {m n : Type*} [Fin
     differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ hX a b
   have hL := hXf_diff.hasLaurentSeriesOnAnnulus_compl_singleton (ρ := 1) zero_lt_one
   let a := circleLaurentCoeff Xf 0 1
-  have hL1 : HasLaurentSeriesOnAnnulus (fun z i j ↦ (Matrix.of (Xf ((q : ℂ) * z)) * B) i j)
-      (fun k ↦ (q : ℂ) ^ k • B.mulRightCLM m (a k)) 0 0 ⊤ := by
-    simpa [blockCoeffCLM] using hasLaurentSeries_rescale_mul_sub_mul q 0 B Xf a hL
-  have hmap : HasLaurentSeriesOnAnnulus (fun z ↦ A.mulLeftCLM n (Xf z))
-      (fun k ↦ A.mulLeftCLM n (a k)) 0 0 ⊤ := by
-    refine ⟨hL.r_nonneg, hL.r_lt, fun {z} hz ↦ ?_⟩
-    simpa only [Function.comp_def, map_smul] using
-      (hL.hasSum hz).map (A.mulLeftCLM n) (A.mulLeftCLM n).continuous
+  have hL1 := hasLaurentSeries_rescale_mul q B Xf a hL
+  have hmap := hasLaurentSeries_mul_left A Xf a hL
   have hL2 : HasLaurentSeriesOnAnnulus (fun z i j ↦ (Matrix.of (Xf ((q : ℂ) * z)) * B) i j)
       (fun k ↦ A.mulLeftCLM n (a (k - d))) 0 0 ⊤ := by
-    refine (hmap.pow_smul d).congr fun z hz ↦ ?_
+    refine (hmap.sub_pow_smul d).congr fun z hz ↦ ?_
     have hz0 : z ≠ 0 := by simpa using hz
     ext i j
     have hXof (w : ℂ) : Matrix.of (Xf w) = X w := by ext; rfl

@@ -314,20 +314,26 @@ theorem sub_zpow_smul (v : E) (c : ℂ) (m : ℤ) {r : ℝ} {R : ℝ≥0∞}
     · subst n; rfl
     · simp
 
-/-- Multiplication by a natural power of `z - c` shifts the Laurent coefficients. -/
-theorem pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
-    (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℕ) :
+/-- Multiplication by an integer power of `z - c` shifts the Laurent coefficients. -/
+theorem zpow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℤ) :
     HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R where
   r_nonneg := h.r_nonneg
   r_lt := h.r_lt
   hasSum {z} hz := by
     have hz0 : z - c ≠ 0 := fun he ↦
       hz.2 ((sub_eq_zero.mp he).symm ▸ mem_closedBall_self h.r_nonneg)
-    refine ((Equiv.subRight (d : ℤ)).hasSum_iff.mpr
+    refine ((Equiv.subRight d).hasSum_iff.mpr
       ((h.hasSum hz).const_smul ((z - c) ^ d))).congr_fun fun k ↦ ?_
     simp only [Function.comp_apply, Equiv.subRight_apply, smul_smul]
     congr 2
-    rw [← zpow_natCast (z - c) d, ← zpow_add₀ hz0, add_sub_cancel]
+    rw [← zpow_add₀ hz0, add_sub_cancel]
+
+/-- Multiplication by a natural power of `z - c` shifts the Laurent coefficients. -/
+theorem sub_pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℕ) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R := by
+  simpa only [zpow_natCast] using h.zpow_smul (d : ℤ)
 
 /-- The radius of convergence of the nonnegative formal power series `laurentPosPowerSeries a` is
 at least the outer radius `R`. -/

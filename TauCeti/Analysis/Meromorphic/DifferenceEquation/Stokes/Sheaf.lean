@@ -270,12 +270,12 @@ theorem val_eq_of_restrict_eq_of_mem_stokesDomain_iSup {κ : Type*}
 
 end LocalValues
 
-/-- Matrix functions agreeing on overlaps of lifted opens glue, with prescribed values outside
+/-- Functions agreeing on overlaps of lifted opens glue, with prescribed values outside
 those opens. -/
-theorem exists_gluing_stokesDomain {κ r s : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
-    (F : κ → ℂ → Matrix r s ℂ) (outside : ℂ → Matrix r s ℂ)
+theorem exists_gluing_stokesDomain {κ M : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+    (F : κ → ℂ → M) (outside : ℂ → M)
     (hagree : ∀ i j z, z ∈ stokesDomain (W i) → z ∈ stokesDomain (W j) → F i z = F j z) :
-    ∃ G : ℂ → Matrix r s ℂ, (∀ i z, z ∈ stokesDomain (W i) → G z = F i z) ∧
+    ∃ G : ℂ → M, (∀ i z, z ∈ stokesDomain (W i) → G z = F i z) ∧
       ∀ z ∉ stokesDomain (iSup W), G z = outside z := by
   let G₀ := Set.iUnionLift (fun i ↦ stokesDomain (W i)) (fun i z ↦ F i z) hagree _ Set.Subset.rfl
   refine ⟨Function.extend Subtype.val G₀ outside, fun i z hz ↦ ?_, fun z hz ↦ ?_⟩
