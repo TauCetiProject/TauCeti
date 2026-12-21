@@ -36,7 +36,9 @@ integrability is preserved by translating a function onto any set whose translat
 original domain, and for a measure invariant under left translations and negation it is preserved by
 the reflection `y ↦ x - y`. Likewise, for an additive Haar measure on a finite-dimensional real
 vector space, it is preserved by a nonzero dilation, and more generally by a linear change of
-variables, onto any set whose image stays inside the original domain. For such a measure local
+variables, onto any set whose image stays inside the original domain. So the average
+`z ↦ ρ z * g (x + ε • z)` of a function `g` locally integrable near `closedBall x (ε * R)` against
+a continuous kernel `ρ` supported in `ball 0 R` is integrable. For such a measure local
 integrability does not depend on the choice of the Haar measure, since any two differ by a finite
 positive factor. More generally, precomposition with any continuous map `Φ` with `Φ_* μ ≤ K ν`,
 `K ≠ ∞`, carries functions locally integrable for `ν` to functions locally integrable for `μ`.
@@ -119,6 +121,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   variables onto a smaller set preserves local integrability for an additive Haar measure.
 * `MeasureTheory.LocallyIntegrableOn.comp_smul_of_mapsTo`: in particular, so does a nonzero
   dilation.
+* `MeasureTheory.LocallyIntegrableOn.integrable_mul_comp_add_smul`: averages
+  `z ↦ ρ z * g (x + ε • z)` of a function locally integrable near `closedBall x (ε * R)` against
+  a continuous kernel supported in `ball 0 R` are integrable.
 * `MeasureTheory.LocallyIntegrableOn.smul_measure`: multiplying the measure by a finite constant
   preserves local integrability.
 * `MeasureTheory.LocallyIntegrableOn.of_isAddHaarMeasure`: on a locally compact second-countable
@@ -347,6 +352,31 @@ theorem LocallyIntegrable.comp_smul (hu : LocallyIntegrable u μ) (hR : R ≠ 0)
     LocallyIntegrable (fun x => u (R • x)) μ :=
   locallyIntegrableOn_univ.1 <|
     (hu.locallyIntegrableOn univ).comp_smul_of_mapsTo hR (mapsTo_univ _ univ)
+
+/-- **Averages of locally integrable functions against continuous kernels.** Let `ρ` be continuous
+and supported in `ball 0 R`, and let `g` be locally integrable on `Ω`. For `ε > 0` with
+`closedBall x (ε * R) ⊆ Ω`, the function `z ↦ ρ z * g (x + ε • z)` is integrable. -/
+theorem LocallyIntegrableOn.integrable_mul_comp_add_smul {ρ g : E → ℝ} {x : E} {ε : ℝ}
+    (hg : LocallyIntegrableOn g Ω μ) (hρc : Continuous ρ)
+    (hρs : Function.support ρ ⊆ Metric.ball 0 R) (hε : 0 < ε)
+    (hxΩ : Metric.closedBall x (ε * R) ⊆ Ω) :
+    Integrable (fun z ↦ ρ z * g (x + ε • z)) μ := by
+  -- Only the values of `g` on the compact set `closedBall x (ε * R) ⊆ Ω` enter, and `ρ` is
+  -- continuous with compact support.
+  have hK : Integrable ((Metric.closedBall x (ε * R)).indicator g) μ :=
+    (hg.integrableOn_compact_subset hxΩ (isCompact_closedBall _ _)).integrable_indicator
+      measurableSet_closedBall
+  have hρK : HasCompactSupport ρ :=
+    HasCompactSupport.intro (isCompact_closedBall (0 : E) R) fun y hy ↦
+      Function.notMem_support.1 fun h ↦ hy (Metric.ball_subset_closedBall (hρs h))
+  refine (((hK.comp_add_left x).locallyIntegrable.comp_smul
+    hε.ne').integrable_smul_left_of_hasCompactSupport hρc hρK).congr (ae_of_all _ fun z ↦ ?_)
+  by_cases hz : ρ z = 0
+  · simp [hz]
+  have hzR : ‖z‖ ≤ R := (mem_ball_zero_iff.1 (hρs hz)).le
+  dsimp only
+  rw [indicator_of_mem (by simpa [norm_smul, abs_of_pos hε] using
+    mul_le_mul_of_nonneg_left hzR hε.le), smul_eq_mul]
 
 end MeasureTheory
 

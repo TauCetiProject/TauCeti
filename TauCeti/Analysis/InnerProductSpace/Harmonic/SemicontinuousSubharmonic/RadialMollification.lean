@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Radial
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -59,15 +60,17 @@ somewhere on each connected component of `U`, `-u` is superharmonic, so `v` is l
 and `u ≠ -∞` almost everywhere, and everything Green's representation needs on the ball is
 available (`TauCeti.ESubharmonicOn.exists_mollification`).
 
-For a single kernel `ρ`, the mollifications by its dilations `ρ_ε = fun y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)`
-decrease to `u` as `ε` decreases to `0`. In polar coordinates `(ρ_ε ⋆ v) x` averages the means of
-`u` over the spheres `sphere x (ε r)` against the radial profile of `ρ`
-(`Function.IsRadial.integral_mul_comp_add_smul_le_of_integral_toSphere_le`), and these sphere
+For a single radial kernel `ρ`, consider the mollifications `(ρ_ε ⋆ v) x` by its dilations
+`ρ_ε = fun y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)`. In polar coordinates `(ρ_ε ⋆ v) x` averages the means of `u` over
+the spheres `sphere x (ε r)` against the radial profile of `ρ`
+(`Function.IsRadial.integral_mul_le_integral_mul_of_integral_toSphere_le`), and these sphere
 means do not decrease with the radius
 (`TauCeti.ESubharmonicOn.erealIntegral_toSphere_le_erealIntegral_toSphere`). So `(ρ_ε ⋆ v) x` is
 monotone in `ε` (`TauCeti.ESubharmonicOn.monotoneOn_convolution_dilation`) as soon as `u` is
-finite somewhere on the connected component of `x`, which makes those sphere means finite, and it
-tends to `u x` (`TauCeti.ESubharmonicOn.tendsto_convolution_dilation`).
+finite somewhere on the connected component of `x`, which makes those sphere means finite. If
+moreover `ρ` has integral `1` and `u ≠ -∞` almost everywhere on `U`, then `(ρ_ε ⋆ v) x` tends to
+`u x` as `ε → 0⁺` (`TauCeti.ESubharmonicOn.tendsto_convolution_dilation`), so the mollifications
+decrease to `u` as `ε` decreases to `0`.
 
 ## Main declarations
 
@@ -81,10 +84,11 @@ tends to `u x` (`TauCeti.ESubharmonicOn.tendsto_convolution_dilation`).
   `U`, these mollifications are eventually `C²`, lie above `u` and are uniformly bounded above.
 * `TauCeti.ESubharmonicOn.exists_mollification`: the regularisation near a closed ball, for `u`
   finite somewhere on each connected component of `U`.
-* `TauCeti.ESubharmonicOn.convolution_dilation_le` and
+* `TauCeti.ESubharmonicOn.convolution_dilation_le_convolution_dilation` and
   `TauCeti.ESubharmonicOn.monotoneOn_convolution_dilation`: the mollifications by the dilations
   `ρ_ε` of a radial kernel are monotone in `ε`.
-* `TauCeti.ESubharmonicOn.tendsto_convolution_dilation`: they converge to `u` as `ε → 0⁺`.
+* `TauCeti.ESubharmonicOn.tendsto_convolution_dilation`: for a kernel of integral `1` and
+  `u ≠ -∞` almost everywhere on `U`, they converge to `u` as `ε → 0⁺`.
 
 ## References
 
@@ -329,8 +333,9 @@ on the connected component of `x` in `U`, and let `ρ` be a continuous nonnegati
 supported in `ball 0 R`. For `0 < ε ≤ ε'` with `closedBall x (ε' * R) ⊆ U`, the mollification at `x`
 of the real part `v = fun y ↦ (u y).toReal` by the dilation `ρ_ε = fun y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` is at
 most that by `ρ_ε'`. -/
-theorem ESubharmonicOn.convolution_dilation_le (hu : ESubharmonicOn u U) (hU : IsOpen U)
-    (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hρr : ρ.IsRadial) (hρc : Continuous ρ)
+theorem ESubharmonicOn.convolution_dilation_le_convolution_dilation (hu : ESubharmonicOn u U)
+    (hU : IsOpen U) (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hρr : ρ.IsRadial)
+    (hρc : Continuous ρ)
     (hρs : Function.support ρ ⊆ ball 0 R) (hρ0 : ∀ y, 0 ≤ ρ y) {ε ε' : ℝ} (hε : 0 < ε)
     (hεε' : ε ≤ ε') (hxU : closedBall x (ε' * R) ⊆ U) :
     ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) ⋆[lsmul ℝ ℝ]
@@ -339,7 +344,9 @@ theorem ESubharmonicOn.convolution_dilation_le (hu : ESubharmonicOn u U) (hU : I
         fun y ↦ (u y).toReal) x := by
   have hε' : 0 < ε' := hε.trans_le hεε'
   -- Both mollifications are averages `∫ ρ z * v (x + ε • z) dz` against `ρ`.
-  rw [hρr.convolution_dilation_eq_integral hε, hρr.convolution_dilation_eq_integral hε']
+  rw [hρr.even.convolution_dilation_eq_integral hε,
+    hρr.even.convolution_dilation_eq_integral hε']
+  simp only [smul_eq_mul]
   rcases subsingleton_or_nontrivial E with hE | hE
   · exact le_of_eq (integral_congr_ae (ae_of_all _ fun z ↦ by
       dsimp only
@@ -350,10 +357,11 @@ theorem ESubharmonicOn.convolution_dilation_le (hu : ESubharmonicOn u U) (hU : I
       Function.notMem_support.1 fun h ↦ by simpa [ball_eq_empty.2 hR] using hρs h
     simp [hρ]
   have hloc := hu.locallyIntegrableOn hU
-  refine hρr.integral_mul_comp_add_smul_le_of_integral_toSphere_le
-    (f := fun y ↦ (u y).toReal) hρs hρ0 (hloc.integrable_mul_comp_add_smul hρc hρs hε
+  refine hρr.integral_mul_le_integral_mul_of_integral_toSphere_le hρs hρ0
+    (hloc.integrable_mul_comp_add_smul hρc hρs hε
       ((closedBall_subset_closedBall (mul_le_mul_of_nonneg_right hεε' hR.le)).trans hxU))
-    (hloc.integrable_mul_comp_add_smul hρc hρs hε' hxU) fun r hr ↦ ?_
+    (hloc.integrable_mul_comp_add_smul hρc hρs hε' hxU) fun r hr _ ↦ ?_
+  simp only [smul_smul]
   -- The integrals of `u` over the spheres about `x` increase with the radius, and they are the
   -- integrals of its real part.
   have hr' : closedBall x (ε' * r) ⊆ U :=
@@ -377,7 +385,7 @@ theorem ESubharmonicOn.monotoneOn_convolution_dilation (hu : ESubharmonicOn u U)
     MonotoneOn (fun ε : ℝ ↦ ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) ⋆[lsmul ℝ ℝ]
       fun y ↦ (u y).toReal) x) (Ioc 0 δ) := by
   intro ε hε ε' hε' hεε'
-  refine hu.convolution_dilation_le hU hfin hρr hρc hρs hρ0 hε.1 hεε' ?_
+  refine hu.convolution_dilation_le_convolution_dilation hU hfin hρr hρc hρs hρ0 hε.1 hεε' ?_
   rcases le_or_gt 0 R with hR | hR
   · exact (closedBall_subset_closedBall (mul_le_mul_of_nonneg_right hε'.2 hR)).trans hxU
   · rw [closedBall_eq_empty.2 (mul_neg_of_pos_of_neg hε'.1 hR)]
@@ -419,7 +427,7 @@ theorem ESubharmonicOn.tendsto_convolution_dilation (hu : ESubharmonicOn u U) (h
     filter_upwards [self_mem_nhdsWithin, hsmall hη] with ε (hε : 0 < ε) hεη
     exact (hsupp hε).trans ((ball_subset_ball hεη.le).trans hηt)
   · filter_upwards [self_mem_nhdsWithin, hsmall hδ] with ε (hε : 0 < ε) hεδ
-    exact (hρr.convolutionExistsAt_dilation_iff hε _ x).2
+    exact (hρr.even.convolutionExistsAt_dilation_iff hε _ x).2
       ((hu.locallyIntegrableOn hU).integrable_mul_comp_add_smul hρc hρs hε
         ((closedBall_subset_ball hεδ).trans hδU))
 
