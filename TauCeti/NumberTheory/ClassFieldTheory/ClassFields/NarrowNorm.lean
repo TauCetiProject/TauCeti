@@ -90,8 +90,8 @@ theorem _root_.AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
   let j : H →ₐ[K] M := inclusion le_sup_right
   let : Algebra L M := i.toRingHom.toAlgebra
   let : Algebra H M := j.toRingHom.toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
-  have : IsScalarTower K H M := .of_algebraMap_eq fun x ↦ (j.commutes x).symm
+  have : IsScalarTower K L M := IsScalarTower.of_algHom i
+  have : IsScalarTower K H M := IsScalarTower.of_algHom j
   -- Both inclusions into the supremum reduce to the original maps after projection.
   have hi : M.val.comp i = ι := rfl
   have hj : M.val.comp j = H.val := rfl
