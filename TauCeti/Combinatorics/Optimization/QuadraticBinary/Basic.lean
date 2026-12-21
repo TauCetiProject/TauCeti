@@ -52,7 +52,7 @@ vanish on subsets of cardinality greater than `2` (`TauCeti.exists_qubo_add_cons
 
 ## Main results
 
-* `TauCeti.spin_bitFlip_eq_sub_single`, `Matrix.ising_eq_dotProduct_mulVec_add_dotProduct`:
+* `TauCeti.spin_bitFlip_eq_sub_single`, `TauCeti.ising_eq_dotProduct_mulVec_add_dotProduct`:
   vector formulas for a single spin flip and for the Ising energy with an external field.
 * `TauCeti.qubo_eq_ising_add_const`, `TauCeti.ising_eq_qubo_add_const`: exact conversions between
   QUBO and Ising forms, with minimizer (`TauCeti.isMinOn_qubo_iff_isMinOn_ising`) and infimum
@@ -398,7 +398,7 @@ theorem ising_zero_eq_dotProduct_mulVec (J : Matrix ι ι ℝ) (x : ι → Bool)
 
 /-- The energy `TauCeti.ising J h x` is the sum of a quadratic form and a linear form in the spins.
 This extends `TauCeti.ising_zero_eq_dotProduct_mulVec` to arbitrary external fields. -/
-theorem _root_.Matrix.ising_eq_dotProduct_mulVec_add_dotProduct (J : Matrix ι ι ℝ)
+theorem ising_eq_dotProduct_mulVec_add_dotProduct (J : Matrix ι ι ℝ)
     (h : ι → ℝ) (x : ι → Bool) : ising J h x = spin x ⬝ᵥ J *ᵥ spin x + h ⬝ᵥ spin x := by
   rw [← ising_zero_eq_dotProduct_mulVec]
   simp [ising_def, dotProduct]

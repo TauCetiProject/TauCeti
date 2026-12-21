@@ -133,7 +133,7 @@ theorem IsSymm.hopfieldEnergy_bitFlip_sub (hW : W.IsSymm) (θ : ι → ℝ)
     (i : ι) (x : ι → Bool) :
     W.hopfieldEnergy θ (bitFlip i x) - W.hopfieldEnergy θ x =
       2 * spin x i * W.localField θ x i - 2 * W i i := by
-  simp only [hopfieldEnergy_def, ising_eq_dotProduct_mulVec_add_dotProduct, smul_mulVec,
+  simp only [hopfieldEnergy_def, TauCeti.ising_eq_dotProduct_mulVec_add_dotProduct, smul_mulVec,
     dotProduct_smul, smul_eq_mul, spin_bitFlip_eq_sub_single, localField_def]
   rw [hW.sub_dotProduct_mulVec_sub, hW.dotProduct_mulVec_comm (x := spin x) (y := Pi.single i _)]
   simp only [dotProduct_sub, single_dotProduct, mulVec_apply, dotProduct_single, row_apply,
