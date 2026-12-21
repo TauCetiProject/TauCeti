@@ -26,7 +26,9 @@ twisted functoriality (`map`, `mapEquiv`, `twistedMap`, `twistedMapEquiv` for Ba
 over the identity of `Γ`), the canonical identification `equivOfGraphOfGroups` with
 `TauCeti.GraphOfGroups.π₁Tree` when `𝔸` comes from a `GraphOfGroups`, and the degenerate cases
 (one-vertex graphs without edges, trivial vertex groups, trivial edge groups, and generation by
-vertex groups when every geometric edge meets `T`).
+vertex groups when every geometric edge meets `T`), and, from presentations of the vertex
+groups and generating sets of the edge groups, a presentation of `π₁(𝔸, T)` on the vertex and
+dart generators (`Presentation.equivπ₁Tree`).
 
 ## Main definitions
 
@@ -739,18 +741,18 @@ structure Presentation where
   /-- The chosen generating set `C_e` of each edge group. -/
   edgeGenerator : ∀ g : Γ.GeomEdge, Set (𝔸.edgeGroup g)
   /-- The chosen edge generators generate the edge group. -/
-  edgeGenerator_generates : ∀ g : Γ.GeomEdge,
+  closure_edgeGenerator_eq_top : ∀ g : Γ.GeomEdge,
     Subgroup.closure (edgeGenerator g) = ⊤
   /-- Words in the terminal vertex generators representing `ω_e` on the edge generators. -/
-  word : ∀ e : Γ.E, edgeGenerator (Γ.toGeomEdge e) → FreeGroup (generator (Γ.tgt e))
+  wordω : ∀ e : Γ.E, edgeGenerator (Γ.toGeomEdge e) → FreeGroup (generator (Γ.tgt e))
   /-- Words in the source vertex generators representing `α_e` on the edge generators. -/
-  word' : ∀ e : Γ.E, edgeGenerator (Γ.toGeomEdge e) → FreeGroup (generator (Γ.src e))
-  /-- The words `w_e` represent `ω_e` under the chosen presentations. -/
+  wordα : ∀ e : Γ.E, edgeGenerator (Γ.toGeomEdge e) → FreeGroup (generator (Γ.src e))
+  /-- The words `wordω e` represent `ω_e` under the chosen presentations. -/
   presentation_ω : ∀ e (c : edgeGenerator (Γ.toGeomEdge e)),
-    presentation (Γ.tgt e) (𝔸.ω e c.val) = PresentedGroup.mk (relator (Γ.tgt e)) (word e c)
-  /-- The words `w'_e` represent `α_e` under the chosen presentations. -/
+    presentation (Γ.tgt e) (𝔸.ω e c.val) = PresentedGroup.mk (relator (Γ.tgt e)) (wordω e c)
+  /-- The words `wordα e` represent `α_e` under the chosen presentations. -/
   presentation_α : ∀ e (c : edgeGenerator (Γ.toGeomEdge e)),
-    presentation (Γ.src e) (𝔸.α e c.val) = PresentedGroup.mk (relator (Γ.src e)) (word' e c)
+    presentation (Γ.src e) (𝔸.α e c.val) = PresentedGroup.mk (relator (Γ.src e)) (wordα e c)
 
 namespace Presentation
 
@@ -767,9 +769,9 @@ def rels (P : 𝔸.Presentation) (T : Set Γ.E) : Set (FreeGroup P.Gen) :=
       FreeGroup.of (Sum.inr (Γ.rev e) : P.Gen) * FreeGroup.of (Sum.inr e)) ∪
     Set.range (fun p : Σ e : Γ.E, P.edgeGenerator (Γ.toGeomEdge e) =>
       FreeGroup.of (Sum.inr p.1 : P.Gen) *
-        FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt p.1, s⟩ : P.Gen)) (P.word p.1 p.2) *
+        FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt p.1, s⟩ : P.Gen)) (P.wordω p.1 p.2) *
         (FreeGroup.of (Sum.inr p.1 : P.Gen))⁻¹ *
-        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src p.1, s⟩ : P.Gen)) (P.word' p.1 p.2))⁻¹) ∪
+        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src p.1, s⟩ : P.Gen)) (P.wordα p.1 p.2))⁻¹) ∪
     (fun e => FreeGroup.of (Sum.inr e : P.Gen)) '' T
 
 /-- The elements of the relator set of `π₁(𝔸, T)` are exactly the relators of a vertex
@@ -782,9 +784,9 @@ theorem mem_rels_iff (P : 𝔸.Presentation) (T : Set Γ.E) {r : FreeGroup P.Gen
       (∃ e : Γ.E, r = FreeGroup.of (Sum.inr (Γ.rev e) : P.Gen) * FreeGroup.of (Sum.inr e)) ∨
       (∃ (e : Γ.E) (c : P.edgeGenerator (Γ.toGeomEdge e)),
         r = FreeGroup.of (Sum.inr e : P.Gen) *
-          FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.word e c) *
+          FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.wordω e c) *
           (FreeGroup.of (Sum.inr e : P.Gen))⁻¹ *
-          (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.word' e c))⁻¹) ∨
+          (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.wordα e c))⁻¹) ∨
       (∃ e : Γ.E, e ∈ T ∧ r = FreeGroup.of (Sum.inr e : P.Gen)) := by
   unfold rels
   simp only [Set.mem_union, Set.mem_iUnion, Set.mem_image, Set.mem_range]
@@ -815,9 +817,9 @@ theorem mem_rels_rev (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
 theorem mem_rels_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
     (c : P.edgeGenerator (Γ.toGeomEdge e)) :
     FreeGroup.of (Sum.inr e : P.Gen) *
-        FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.word e c) *
+        FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.wordω e c) *
         (FreeGroup.of (Sum.inr e : P.Gen))⁻¹ *
-        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.word' e c))⁻¹ ∈
+        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.wordα e c))⁻¹ ∈
       P.rels T :=
   (P.mem_rels_iff T).mpr (Or.inr (Or.inr (Or.inl ⟨e, c, rfl⟩)))
 
@@ -862,30 +864,71 @@ noncomputable def vertexHom (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V) :
     𝔸.vertexGroup v →* PresentedGroup (P.rels T) :=
   (P.vertexPresentationHom T v).comp (P.presentation v).toMonoidHom
 
+/-- The defining value of `vertexHom`. -/
+theorem vertexHom_apply (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
+    (a : 𝔸.vertexGroup v) :
+    P.vertexHom T v a = P.vertexPresentationHom T v (P.presentation v a) := by
+  simp only [vertexHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
 /-- `vertexHom` sends the generator `s ∈ S_v` of `A_v` to the corresponding vertex generator. -/
 @[simp] theorem vertexHom_presentation_symm_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (s : P.generator v) :
     P.vertexHom T v ((P.presentation v).symm (PresentedGroup.of s)) =
       PresentedGroup.of (Sum.inl ⟨v, s⟩) := by
-  simp [vertexHom]
+  rw [vertexHom_apply, MulEquiv.apply_symm_apply, vertexPresentationHom_of]
 
 /-- The value of `vertexHom` on the image of `ω_e` at an edge generator. -/
 theorem vertexHom_ω (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
     (c : P.edgeGenerator (Γ.toGeomEdge e)) :
     P.vertexHom T (Γ.tgt e) (𝔸.ω e c.val) =
       PresentedGroup.mk (P.rels T)
-        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.word e c)) := by
-  rw [vertexHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, P.presentation_ω e c,
-    P.vertexPresentationHom_mk]
+        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.wordω e c)) := by
+  rw [vertexHom_apply, P.presentation_ω e c, P.vertexPresentationHom_mk]
 
 /-- The value of `vertexHom` on the image of `α_e` at an edge generator. -/
 theorem vertexHom_α (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
     (c : P.edgeGenerator (Γ.toGeomEdge e)) :
     P.vertexHom T (Γ.src e) (𝔸.α e c.val) =
       PresentedGroup.mk (P.rels T)
-        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.word' e c)) := by
-  rw [vertexHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, P.presentation_α e c,
-    P.vertexPresentationHom_mk]
+        (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.wordα e c)) := by
+  rw [vertexHom_apply, P.presentation_α e c, P.vertexPresentationHom_mk]
+
+/-- In `PresentedGroup (P.rels T)`, the dart `e` conjugates the image of `ω_e c` to the image
+of `α_e c` for every element `c` of the edge group. -/
+theorem vertexHom_edge_conj (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
+    PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
+        P.vertexHom T (Γ.tgt e) (𝔸.ω e c) *
+        (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))⁻¹ =
+      P.vertexHom T (Γ.src e) (𝔸.α e c) := by
+  let L : 𝔸.edgeGroup (Γ.toGeomEdge e) →* PresentedGroup (P.rels T) :=
+    (MulAut.conj (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))).toMonoidHom.comp
+      ((P.vertexHom T (Γ.tgt e)).comp (𝔸.ω e))
+  let R : 𝔸.edgeGroup (Γ.toGeomEdge e) →* PresentedGroup (P.rels T) :=
+    (P.vertexHom T (Γ.src e)).comp (𝔸.α e)
+  have hgen : Set.EqOn L R (P.edgeGenerator (Γ.toGeomEdge e)) := by
+    intro x hx
+    let cc : P.edgeGenerator (Γ.toGeomEdge e) := ⟨x, hx⟩
+    have hrel := PresentedGroup.one_of_mem (P.mem_rels_edge T e cc)
+    have hrel' : PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
+        PresentedGroup.mk (P.rels T)
+          (FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.wordω e cc)) *
+        (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))⁻¹ *
+        (PresentedGroup.mk (P.rels T)
+          (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen))
+            (P.wordα e cc)))⁻¹ = 1 := by
+      simpa only [PresentedGroup.of_eq_mk_of, map_mul, map_inv] using hrel
+    have heq := eq_of_mul_inv_eq_one hrel'
+    have hL : L x = PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
+        P.vertexHom T (Γ.tgt e) (𝔸.ω e x) *
+        (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))⁻¹ := by
+      simp [L, MulAut.conj_apply]
+    have hR : R x = P.vertexHom T (Γ.src e) (𝔸.α e x) := by
+      simp [R]
+    rw [hL, hR, P.vertexHom_ω T e cc, P.vertexHom_α T e cc, heq]
+  have hLR : L = R := MonoidHom.eq_of_eqOn_dense
+    (P.closure_edgeGenerator_eq_top (Γ.toGeomEdge e)) hgen
+  exact congrArg (fun f => f c) hLR
 
 /-- The generator map defining the homomorphism from the presented group to `π₁(𝔸, T)`. -/
 private noncomputable def genMap (P : 𝔸.Presentation) (T : Set Γ.E) : P.Gen → 𝔸.π₁Tree T
@@ -908,7 +951,7 @@ private theorem lift_genMap_vertex (P : 𝔸.Presentation) (T : Set Γ.E) (v : �
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- The homomorphism from the presented group to `π₁(𝔸, T)`. -/
-noncomputable def toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
+private noncomputable def toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     PresentedGroup (P.rels T) →* 𝔸.π₁Tree T :=
   PresentedGroup.toGroup (f := P.genMap T) (by
     intro r hr
@@ -929,19 +972,19 @@ noncomputable def toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     · simp [genMap, π₁Tree.edge_eq_one he])
 
 /-- The vertex generator values of `toπ₁Tree`. -/
-@[simp] theorem toπ₁Tree_of_vertex (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
+private theorem toπ₁Tree_of_vertex (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (s : P.generator v) :
     P.toπ₁Tree T (PresentedGroup.of (Sum.inl ⟨v, s⟩)) =
       π₁Tree.of T v ((P.presentation v).symm (PresentedGroup.of s)) := by
   simp [toπ₁Tree, genMap]
 
 /-- The dart values of `toπ₁Tree`. -/
-@[simp] theorem toπ₁Tree_of_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
+private theorem toπ₁Tree_of_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
     P.toπ₁Tree T (PresentedGroup.of (Sum.inr e)) = π₁Tree.edge T e := by
   simp [toπ₁Tree, genMap]
 
 /-- The homomorphism from `π₁(𝔸, T)` to the presented group. -/
-noncomputable def fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
+private noncomputable def fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     𝔸.π₁Tree T →* PresentedGroup (P.rels T) :=
   π₁Tree.lift (P.vertexHom T) (fun e => PresentedGroup.of (Sum.inr e))
     (fun e he => PresentedGroup.one_of_mem (P.mem_rels_tree T he))
@@ -951,50 +994,22 @@ noncomputable def fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
           PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) = 1 := by
         simpa only [PresentedGroup.of_eq_mk_of, map_mul] using h
       exact mul_eq_one_iff_eq_inv.mp h')
-    (fun e c => by
-      let L : 𝔸.edgeGroup (Γ.toGeomEdge e) →* PresentedGroup (P.rels T) :=
-        (MulAut.conj (PresentedGroup.of (Sum.inr e : P.Gen))).toMonoidHom.comp
-          ((P.vertexHom T (Γ.tgt e)).comp (𝔸.ω e))
-      let R : 𝔸.edgeGroup (Γ.toGeomEdge e) →* PresentedGroup (P.rels T) :=
-        (P.vertexHom T (Γ.src e)).comp (𝔸.α e)
-      have hgen : Set.EqOn L R (P.edgeGenerator (Γ.toGeomEdge e)) := by
-        intro c hc
-        let cc : P.edgeGenerator (Γ.toGeomEdge e) := ⟨c, hc⟩
-        have hrel := PresentedGroup.one_of_mem (P.mem_rels_edge T e cc)
-        have hrel' : PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
-            PresentedGroup.mk (P.rels T)
-              (FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.word e cc)) *
-            (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))⁻¹ *
-            (PresentedGroup.mk (P.rels T)
-              (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen))
-                (P.word' e cc)))⁻¹ = 1 := by
-          simpa only [PresentedGroup.of_eq_mk_of, map_mul, map_inv] using hrel
-        have heq := eq_of_mul_inv_eq_one hrel'
-        have hL : L c = PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
-            P.vertexHom T (Γ.tgt e) (𝔸.ω e c) *
-            (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))⁻¹ := by
-          simp [L, MulAut.conj_apply]
-        have hR : R c = P.vertexHom T (Γ.src e) (𝔸.α e c) := by
-          simp [R]
-        rw [hL, hR, P.vertexHom_ω T e cc, P.vertexHom_α T e cc, heq]
-      have hLR : L = R := MonoidHom.eq_of_eqOn_dense
-        (P.edgeGenerator_generates (Γ.toGeomEdge e)) hgen
-      exact congrArg (fun f => f c) hLR)
+    (fun e c => P.vertexHom_edge_conj T e c)
 
 /-- `fromπ₁Tree` restricts to `vertexHom` on a vertex group. -/
-@[simp] theorem fromπ₁Tree_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
+private theorem fromπ₁Tree_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (a : 𝔸.vertexGroup v) :
     P.fromπ₁Tree T (π₁Tree.of T v a) = P.vertexHom T v a :=
   π₁Tree.lift_of (𝔸 := 𝔸) (T := T) (P.vertexHom T) _ _ _ _ v a
 
 /-- `fromπ₁Tree` sends a dart generator to the corresponding dart generator. -/
-@[simp] theorem fromπ₁Tree_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
+private theorem fromπ₁Tree_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
     P.fromπ₁Tree T (π₁Tree.edge T e) =
       PresentedGroup.of (rels := P.rels T) (Sum.inr e) :=
   π₁Tree.lift_edge (𝔸 := 𝔸) (T := T) (P.vertexHom T) _ _ _ _ e
 
 /-- `toπ₁Tree` sends the induced image of a vertex group back to the vertex group. -/
-@[simp] theorem toπ₁Tree_vertexHom (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
+private theorem toπ₁Tree_vertexHom (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (a : 𝔸.vertexGroup v) :
     P.toπ₁Tree T (P.vertexHom T v a) = π₁Tree.of T v a := by
   have hcomp : (P.toπ₁Tree T).comp (P.vertexPresentationHom T v) =
@@ -1005,14 +1020,14 @@ noncomputable def fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
   calc
     P.toπ₁Tree T (P.vertexHom T v a)
         = ((P.toπ₁Tree T).comp (P.vertexPresentationHom T v)) (P.presentation v a) := by
-          simp only [vertexHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+          rw [vertexHom_apply, MonoidHom.comp_apply]
     _ = (π₁Tree.of T v) ((P.presentation v).symm (P.presentation v a)) := by
           rw [hcomp]
           simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
     _ = π₁Tree.of T v a := by rw [MulEquiv.symm_apply_apply]
 
 /-- The composite `fromπ₁Tree ∘ toπ₁Tree` is the identity on the presented group. -/
-theorem fromπ₁Tree_comp_toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
+private theorem fromπ₁Tree_comp_toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     (P.fromπ₁Tree T).comp (P.toπ₁Tree T) = MonoidHom.id (PresentedGroup (P.rels T)) := by
   refine PresentedGroup.ext fun x => ?_
   cases x with
@@ -1027,7 +1042,7 @@ theorem fromπ₁Tree_comp_toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     rw [P.toπ₁Tree_of_edge T e, P.fromπ₁Tree_edge T e]
 
 /-- The composite `toπ₁Tree ∘ fromπ₁Tree` is the identity on `π₁(𝔸, T)`. -/
-theorem toπ₁Tree_comp_fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
+private theorem toπ₁Tree_comp_fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     (P.toπ₁Tree T).comp (P.fromπ₁Tree T) = MonoidHom.id (𝔸.π₁Tree T) := by
   refine π₁Tree.hom_ext (fun v => MonoidHom.ext fun a => ?_) fun e => ?_
   · simp only [MonoidHom.comp_apply, MonoidHom.id_apply]
@@ -1053,6 +1068,12 @@ noncomputable def equivπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
 @[simp] theorem equivπ₁Tree_of_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
     P.equivπ₁Tree T (PresentedGroup.of (Sum.inr e)) = π₁Tree.edge T e :=
   P.toπ₁Tree_of_edge T e
+
+/-- `equivπ₁Tree` sends `vertexHom` to the corresponding element of `π₁(𝔸, T)`. -/
+@[simp] theorem equivπ₁Tree_vertexHom (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
+    (a : 𝔸.vertexGroup v) :
+    P.equivπ₁Tree T (P.vertexHom T v a) = π₁Tree.of T v a :=
+  P.toπ₁Tree_vertexHom T v a
 
 /-- `equivπ₁Tree.symm` restricts to `vertexHom` on a vertex group. -/
 @[simp] theorem equivπ₁Tree_symm_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
