@@ -33,7 +33,7 @@ law of large numbers handle unbounded coefficients with a finite moment directly
 public noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter
-open scoped Topology ENNReal
+open scoped Topology ENNReal NNReal
 
 namespace TauCeti
 
@@ -98,5 +98,23 @@ theorem le_integral_abs_re_of_forall_mul_le_lawNorm_intCast_apply (hp : 1 ≤ p)
         (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) := by
       gcongr
       exact ha n
+
+/-- Any lower circular-to-sign multiplier that works for all finite families in the
+complex sign-cube spaces is at most the mean absolute real projection of the circular law.
+In particular this is necessary for a multiplier valid on all complex Banach spaces. -/
+theorem le_integral_abs_re_of_forall_rademacherMoment_le_lawNorm
+    {q : ℝ} (hq : 1 ≤ q) (hν : MemLp id (.ofReal q) ν)
+    (hs : SymmetricLaw ℂ id ν) {C : ℝ≥0}
+    (hC : ∀ (n : ℕ) (x : Fin n → (Fin n → ℤˣ) → ℂ),
+      (C : ℝ≥0∞) * ENNReal.ofReal (rademacherMoment q x) ≤ ν.lawNorm (.ofReal q) x) :
+    (C : ℝ) ≤ ∫ z, |z.re| ∂ν := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  have h := le_integral_abs_re_of_forall_mul_le_lawNorm_intCast_apply
+    (by simpa using ENNReal.ofReal_le_ofReal hq) ENNReal.ofReal_ne_top hν hs
+    (a := C) fun n ↦ by
+      simpa [rademacherMoment_intCast_apply_eq_card hq0] using
+        hC n fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)
+  exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun z : ℂ ↦ abs_nonneg z.re)).mp
+    (by simpa only [ENNReal.ofReal_coe_nnreal] using h)
 
 end TauCeti
