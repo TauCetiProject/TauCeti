@@ -97,6 +97,15 @@ lemma exists_isOpen_mem_isCompact_preimage (y : Y) :
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ y) isOpen_univ
   exact ⟨U, U.isOpen, hyU, QuasiCompact.isCompact_preimage (f := f) _ U.isOpen hU.isCompact⟩
 
+/-- If a quasi-compact map restricts to an isomorphism over an open, quasi-compactness
+of the preimage inclusion implies quasi-compactness of the open inclusion. -/
+theorem quasiCompact_ι_of_isIso_morphismRestrict (U : Y.Opens)
+    [QuasiCompact (f ⁻¹ᵁ U).ι] [IsIso (f ∣_ U)] : QuasiCompact U.ι := by
+  have h : (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι) ≫ f = U.ι := by
+    rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
+  rw [← h]
+  infer_instance
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry

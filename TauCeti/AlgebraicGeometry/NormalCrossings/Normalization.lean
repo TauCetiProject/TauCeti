@@ -21,8 +21,7 @@ Let `C : X.SNCData` be a strict normal crossings datum on a scheme `X`, with bra
 
 The finite unramified morphism `C.branchToDivisor : C.branches ⟶ C.divisor.subscheme`
 identifies `C.branches` with the relative normalization of `C.divisor.subscheme` in its dense
-non-crossing open locus `C.nonCrossingOpen` for transverse data, provided the inclusion of that
-locus is quasi-compact.
+non-crossing open locus `C.nonCrossingOpen` for transverse data.
 
 * `nonCrossingOpen` is the open locus where at most one component passes through each point.
   `IsTransverse.dense_nonCrossingOpen` proves its density for transverse data.
@@ -222,11 +221,18 @@ instance isOpenImmersion_nonCrossingToBranches : IsOpenImmersion C.nonCrossingTo
   rw [C.nonCrossingToBranches_def, Category.assoc, ← morphismRestrict_ι,
     IsIso.inv_hom_id_assoc]
 
-/-- **Normalization of a strict normal crossings divisor.** For a transverse datum with a
-quasi-compact inclusion of its non-crossing locus, `C.branches` is canonically the relative
-normalization of `C.divisor.subscheme` in that locus. -/
-theorem IsTransverse.isIso_normalizationDesc_branchToDivisor {C : X.SNCData} (hC : C.IsTransverse)
-    [QuasiCompact C.nonCrossingOpen.ι] :
+/-- The non-crossing open of a transverse strict normal crossings divisor has quasi-compact
+inclusion into the divisor. -/
+theorem IsTransverse.quasiCompact_nonCrossingOpen_ι {C : X.SNCData} (hC : C.IsTransverse) :
+    QuasiCompact C.nonCrossingOpen.ι := by
+  have := hC.isRegular_branches
+  exact C.branchToDivisor.quasiCompact_ι_of_isIso_morphismRestrict C.nonCrossingOpen
+
+/-- **Normalization of a strict normal crossings divisor.** For a transverse datum,
+`C.branches` is canonically the relative normalization of `C.divisor.subscheme`
+in the non-crossing locus. -/
+theorem IsTransverse.isIso_normalizationDesc_branchToDivisor {C : X.SNCData} (hC : C.IsTransverse) :
+    haveI := hC.quasiCompact_nonCrossingOpen_ι
     IsIso (C.nonCrossingOpen.ι.normalizationDesc C.nonCrossingToBranches C.branchToDivisor
       C.nonCrossingToBranches_branchToDivisor.symm) := by
   have := hC.isRegular_branches

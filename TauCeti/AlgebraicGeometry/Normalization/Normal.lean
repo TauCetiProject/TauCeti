@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Normalization
+public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
@@ -198,10 +199,11 @@ normalization of `Y` in `U`. -/
 theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
     {T Y : Scheme.{u}} (f₂ : T ⟶ Y) [IsIntegralHom f₂]
     [IsLocallyNoetherian T] [IsNormalScheme T]
-    (U : Y.Opens) [QuasiCompact U.ι]
-    (hpre : Dense (f₂ ⁻¹ᵁ U : Set T)) [IsIso (f₂ ∣_ U)] :
+    (U : Y.Opens) (hpre : Dense (f₂ ⁻¹ᵁ U : Set T)) [IsIso (f₂ ∣_ U)] :
+    haveI := f₂.quasiCompact_ι_of_isIso_morphismRestrict U
     IsIso (U.ι.normalizationDesc (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) f₂
       (by rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc])) := by
+  have := f₂.quasiCompact_ι_of_isIso_morphismRestrict U
   have hcomp : U.ι = (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) ≫ f₂ := by
     rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
   let a := inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι
