@@ -40,8 +40,8 @@ Mathlib's `SubMulAction.ofStabilizer` (`SubMulAction.complFixedPoint_stabilizer`
 elements of a monoid on which a group acts by automorphisms, and the nonzero elements of an
 additive monoid on which a group acts by additive automorphisms; for the units of a monoid the
 latter is `Units.nonZeroSubMul` (`SubMulAction.complFixedPoint_units_zero`).
-The set of all fixed points is itself invariant: `SubMulAction.fixedPoints`, with underlying set
-`MulAction.fixedPoints M α`, on which the action is trivial (`SubMulAction.fixedPoints.smul`).
+The set of all fixed points is itself invariant: `FixedPoints.subMulAction`, with underlying set
+`MulAction.fixedPoints M α`, on which the action is trivial (`FixedPoints.smul_subMulAction`).
 Mathlib has no membership or coercion lemma for `Units.nonZeroSubMul R M`: they are
 `Units.mem_nonZeroSubMul` and `Units.coe_nonZeroSubMul` here, and its cardinality is
 `Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
@@ -244,36 +244,6 @@ theorem complFixedPoint_units_zero (R B : Type*) [Monoid R] [AddCommMonoid B]
 
 end ComplFixedPoint
 
-section FixedPoints
-
-variable (M α : Type*) [Monoid M] [MulAction M α]
-
-/-- The points fixed by the whole acting monoid, `MulAction.fixedPoints M α`, as an invariant
-subset. The action of `M` on it is trivial (`SubMulAction.fixedPoints.smul`). -/
-@[to_additive /-- The points fixed by the whole acting additive monoid,
-`AddAction.fixedPoints M α`, as an invariant subset. The action of `M` on it is trivial
-(`SubAddAction.fixedPoints.vadd`). -/]
-def fixedPoints : SubMulAction M α where
-  carrier := MulAction.fixedPoints M α
-  smul_mem' m _ ha := by rwa [ha m]
-
-variable {M α}
-
-@[to_additive (attr := simp, norm_cast)]
-theorem coe_fixedPoints : (fixedPoints M α : Set α) = MulAction.fixedPoints M α :=
-  (rfl)
-
-@[to_additive (attr := simp)]
-theorem mem_fixedPoints {a : α} : a ∈ fixedPoints M α ↔ ∀ m : M, m • a = a :=
-  Iff.rfl
-
-/-- The action on the fixed points is trivial. -/
-@[to_additive (attr := simp) /-- The action on the fixed points is trivial. -/]
-theorem fixedPoints.smul (m : M) (a : fixedPoints M α) : m • a = a :=
-  Subtype.ext (a.property m)
-
-end FixedPoints
-
 section Faithful
 
 /-- A faithful left-cancellative action remains faithful on the complement of a fixed point. -/
@@ -324,6 +294,36 @@ theorem stabilizer_eq_bot_iff {s : S} (hle : stabilizer G (s : X) ≤ H) :
 end Stabilizer
 
 end SubMulAction
+
+namespace FixedPoints
+
+variable (M α : Type*) [Monoid M] [MulAction M α]
+
+/-- The points fixed by the whole acting monoid, `MulAction.fixedPoints M α`, as an invariant
+subset. The action of `M` on it is trivial (`FixedPoints.smul_subMulAction`). -/
+@[to_additive /-- The points fixed by the whole acting additive monoid,
+`AddAction.fixedPoints M α`, as an invariant subset. The action of `M` on it is trivial
+(`FixedPoints.vadd_subAddAction`). -/]
+def subMulAction : SubMulAction M α where
+  carrier := MulAction.fixedPoints M α
+  smul_mem' m _ ha := by rwa [ha m]
+
+variable {M α}
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_subMulAction : (subMulAction M α : Set α) = MulAction.fixedPoints M α :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem mem_subMulAction {a : α} : a ∈ subMulAction M α ↔ ∀ m : M, m • a = a :=
+  Iff.rfl
+
+/-- The action on the fixed points is trivial. -/
+@[to_additive (attr := simp) /-- The action on the fixed points is trivial. -/]
+theorem smul_subMulAction (m : M) (a : subMulAction M α) : m • a = a :=
+  Subtype.ext (a.property m)
+
+end FixedPoints
 
 namespace Units
 

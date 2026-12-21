@@ -15,7 +15,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Localization.Fi
 Let the torus `T = (S¹)^ι` act smoothly on a compact boundaryless manifold `N`, and let
 `ETₙ ×_T N → (CPⁿ)^ι` be the `n`-th finite Borel construction
 (`TauCeti.ComplexProjectiveSpace.TorusBorel`). The fixed locus `N^T` carries the trivial action
-(`SubMulAction.fixedPoints`), so its Borel construction is the product `(CPⁿ)^ι × N^T`, and the
+(`FixedPoints.subMulAction`), so its Borel construction is the product `(CPⁿ)^ι × N^T`, and the
 inclusion `N^T → N` induces the restriction
 
 `ρ : H*(ETₙ ×_T N; ℤ) → H*((CPⁿ)^ι × N^T; ℤ)`.
@@ -102,9 +102,9 @@ theorem
     : ∃ l : List (ι → ℤ), (∀ a ∈ l, a ≠ 0) ∧ ∀ n : ℕ,
       (∀ y, TopCat.singularCohomologyAlgHom (k := ℤ)
           (TopCat.ofHom ⟨totalSpaceMap (P := MapFiber (torusModelProj ι n))
-              (SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N).subtype ∘
+              (FixedPoints.subMulAction (ι → sphere (0 : ℂ) 1) N).subtype ∘
               (prodHomeomorphOfTrivial (G := ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
-                (SubMulAction.fixedPoints.smul (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
+                (FixedPoints.smul_subMulAction (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
             (by exact (continuous_totalSpaceMap _ continuous_subtypeVal).comp
                   (Homeomorph.continuous _))⟩) y = 0 →
         TopCat.singularCohomologyAlgHom
@@ -116,14 +116,14 @@ theorem
                 (hopfLineFirstChernClass n)))).prod * y = 0) ∧
       ∀ z, ∃ y, TopCat.singularCohomologyAlgHom (k := ℤ)
           (TopCat.ofHom ⟨totalSpaceMap (P := MapFiber (torusModelProj ι n))
-              (SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N).subtype ∘
+              (FixedPoints.subMulAction (ι → sphere (0 : ℂ) 1) N).subtype ∘
               (prodHomeomorphOfTrivial (G := ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
-                (SubMulAction.fixedPoints.smul (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
+                (FixedPoints.smul_subMulAction (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
             (by exact (continuous_totalSpaceMap _ continuous_subtypeVal).comp
                   (Homeomorph.continuous _))⟩) y =
           TopCat.singularCohomologyAlgHom
             (TopCat.ofHom (ContinuousMap.fst : C((ι → ComplexProjectiveSpace n) ×
-              SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N, _)))
+              FixedPoints.subMulAction (ι → sphere (0 : ℂ) 1) N, _)))
             (l.map fun a ↦ DirectSum.of _ 2
               ((TopCat.of (ι → ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
                 (∑ i, a i • TopCat.singularCohomologyMap
@@ -131,27 +131,29 @@ theorem
                   2 (hopfLineFirstChernClass n)))).prod * z := by
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology N := ChartedSpace.secondCountable_of_sigmaCompact H N
-  set F := SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N
+  set F := FixedPoints.subMulAction (ι → sphere (0 : ℂ) 1) N
   -- An invariant open neighbourhood `W` of `N^T`, retracting onto it by an equivariant deformation.
   obtain ⟨W, hWo, -, hWK, hFW, r, hr, Γ, hΓ⟩ :=
     exists_deformation_fixedPoints_subset_of_compactSpace I IK (K := ι → sphere (0 : ℂ) 1)
       (O := Set.univ (α := N)) isOpen_univ (Set.subset_univ _)
   have hF (x : F) : (x : N) ∈ MulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N :=
-    MulAction.mem_fixedPoints.2 (SubMulAction.mem_fixedPoints.1 x.property)
+    MulAction.mem_fixedPoints.2 (FixedPoints.mem_subMulAction.1 x.property)
+  -- `V` is `W` as an invariant subset: its carrier is `W`, so `↥V` and `↥W` agree by definition,
+  -- and `r`, `Γ` and `inclusion hFW`, given on `W`, are applied to points of `V` directly.
   let V : SubMulAction (ι → sphere (0 : ℂ) 1) N := ⟨W, fun t y hy ↦ (hWK t y).2 hy⟩
   -- The inclusion `i : F → V` and the retraction `r' : V → F` are equivariant: the action on `F`
   -- is trivial, and `r` commutes with the action because the deformation does at time `0`.
   let i : F →[ι → sphere (0 : ℂ) 1] V :=
     { toFun x := ⟨x, hFW (hF x)⟩
       map_smul' t x := by
-        rw [SubMulAction.fixedPoints.smul]
-        exact Subtype.ext (SubMulAction.mem_fixedPoints.1 x.property t).symm }
+        rw [FixedPoints.smul_subMulAction]
+        exact Subtype.ext (FixedPoints.mem_subMulAction.1 x.property t).symm }
   have hr0 (w : W) : (r w : N) = Γ (0, w) := by
     rw [Γ.apply_zero, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe]
   let r' : V →[ι → sphere (0 : ℂ) 1] F :=
-    { toFun w := ⟨r w, SubMulAction.mem_fixedPoints.2 (MulAction.mem_fixedPoints.1 (r w).property)⟩
+    { toFun w := ⟨r w, FixedPoints.mem_subMulAction.2 (MulAction.mem_fixedPoints.1 (r w).property)⟩
       map_smul' t w := by
-        rw [SubMulAction.fixedPoints.smul]
+        rw [FixedPoints.smul_subMulAction]
         refine Subtype.ext ((hr0 _).trans ((hΓ 0 t w ((hWK t w).2 w.property)).trans ?_))
         rw [← hr0]
         exact MulAction.mem_fixedPoints.1 (r w).property t }
@@ -178,6 +180,6 @@ theorem
   -- The result is stated with `V.subtype.comp i`, which is the inclusion `F.subtype`.
   simpa only [hiV] using
     exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo
-      (fun v hv ↦ hFW hv) SubMulAction.fixedPoints.smul i r' hic hr'c hri Γ' hΓV
+      (fun v hv ↦ hFW hv) FixedPoints.smul_subMulAction i r' hic hr'c hri Γ' hΓV
 
 end TauCeti.ComplexProjectiveSpace
