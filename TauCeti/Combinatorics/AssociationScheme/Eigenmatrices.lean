@@ -130,10 +130,10 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
 
-/-- Every eigenvalue `P_ij` of the class adjacency matrix `A_j` is at most its valency. -/
-theorem eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+/-- Every eigenvalue `P_ij` of the class adjacency matrix `A_j` has absolute value at most its valency. -/
+theorem abs_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
-    (i j : Fin (d + 1)) : eigenmatrix rel E i j ≤ valency rel j := by
+    (i j : Fin (d + 1)) : |eigenmatrix rel E i j| ≤ valency rel j := by
   obtain ⟨y, _, hyy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hE.trace_ne_zero i)
   have hz : (fun x ↦ E i x y) ≠ 0 := by
     intro hz
@@ -144,9 +144,9 @@ theorem eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAsso
     simpa only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.smul_apply, Pi.smul_apply]
       using congrArg (fun M : Matrix X X ℝ ↦ M x y)
         (adjMat_mul_eq_eigenmatrix_smul h hE j i)
-  refine (Real.le_norm_self _).trans
-    (Matrix.norm_le_of_norm_le_of_mulVec_le_smul (adjMat rel j)
-      (B := adjMat rel j) (v := 1) ?_ (fun _ ↦ zero_lt_one) ?_ hz hAz)
+  rw [← Real.norm_eq_abs]
+  refine Matrix.norm_le_of_norm_le_of_mulVec_le_smul (adjMat rel j)
+    (B := adjMat rel j) (v := 1) ?_ (fun _ ↦ zero_lt_one) ?_ hz hAz
   · intro x y
     rw [Real.norm_of_nonneg]
     rw [adjMat_apply]
