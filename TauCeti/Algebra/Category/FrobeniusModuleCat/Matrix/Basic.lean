@@ -221,7 +221,7 @@ theorem systemMatrix_reindex (e : ι ≃ κ) :
       simp [Matrix.GeneralLinearGroup.reindex, Matrix.reindex_apply, Basis.reindex_apply]
 
 /-- Reindexing a basis does not change the determinant of its system matrix. -/
-theorem det_systemMatrix_reindex (e : ι ≃ κ) :
+@[simp] theorem det_systemMatrix_reindex (e : ι ≃ κ) :
     (M.systemMatrix (b.reindex e)).val.det = (M.systemMatrix b).val.det := by
   rw [M.systemMatrix_reindex b e]
   exact Matrix.det_reindex_self e (M.systemMatrix b).val

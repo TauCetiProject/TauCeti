@@ -27,12 +27,13 @@ universe u
 
 /-- A valuation invariant under the coefficient endomorphism takes the same value on the
 system-matrix determinant in any two bases. -/
-theorem val_det_systemMatrix_eq {K : Type u} [CommRing K] [Nontrivial K] {σ : K →+* K}
+theorem val_det_systemMatrix_eq {K : Type u} [CommRing K] {σ : K →+* K}
     {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
     {v : AddValuation K (WithTop Γ)} (hv : ∀ x, v (σ x) = v x)
     (M : FrobeniusModuleCat σ) {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     (b : Basis ι K M.carrier) (b' : Basis κ K M.carrier) :
     v (M.systemMatrix b).val.det = v (M.systemMatrix b').val.det := by
+  have : Nontrivial K := ⟨0, 1, fun h ↦ by simpa using congrArg v h⟩
   let e := b'.indexEquiv b
   rw [← det_systemMatrix_reindex (M := M) b' e]
   have hdet := congrArg v (det_systemMatrix_mul_det_basis_toMatrix (b'.reindex e) b)

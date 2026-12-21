@@ -31,20 +31,6 @@ variable {K L : Type u} [CommRing K] [CommRing L]
 local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
 
-private theorem extendScalars_frobenius_iterate_tmul_one (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    (M : FrobeniusModuleCat (σK : K →+* K)) (j : ℕ) (x : M.carrier) :
-    ((extendScalars f hf).obj M).frobenius^[j] ((1 : L) ⊗ₜ[K,f] x) =
-      (1 : L) ⊗ₜ[K,f] (M.frobenius^[j] x) := by
-  have hs : Function.Semiconj
-      (fun x ↦ (1 : L) ⊗ₜ[K,f] x) M.frobenius
-      ((extendScalars f hf).obj M).frobenius := by
-    intro x
-    have hstep := extendScalars_frobenius_tmul f hf M 1 x
-    rw [map_one (σL : L →+* L)] at hstep
-    exact hstep.symm
-  exact (hs.iterate_right j x).symm
-
 private theorem cyclicBasis_baseChange_apply (f : K →+* L)
     (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
     {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
@@ -84,11 +70,9 @@ theorem toLaurent_cyclicOperator_extendScalars (f : K →+* L)
         (SkewPolynomial.toLaurent K (cyclicOperator h)) := by
   let := f.toAlgebra
   let h' := isCyclicVector_extendScalars f hf h
-  have hbasis_eq : h'.basis = h.basis.baseChange L :=
-    Basis.eq_of_apply_eq fun j ↦ (h'.basis_apply j).trans
-      ((congrFun (AddMonoid.End.coe_pow _
-        (((extendScalars f hf).obj M).frobenius.toAddMonoidHom) j.val) _).trans
-        (cyclicBasis_baseChange_apply f hf h j).symm)
+  have hbasis_eq : h'.basis = h.basis.baseChange L := by
+    refine Basis.eq_of_apply_eq fun j ↦ ?_
+    exact (h'.basis_apply j).trans (cyclicBasis_baseChange_apply f hf h j).symm
   ext a
   rw [coeff_mapRingHom, ← ofAdd_toAdd a]
   by_cases ha : 0 ≤ a.toAdd

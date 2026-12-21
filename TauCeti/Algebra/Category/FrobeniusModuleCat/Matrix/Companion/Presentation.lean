@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Companion
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Companion.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Presentation
 
 /-!
 # Cyclic presentations of companion systems
 
-The first standard basis vector of a companion system of a monic skew polynomial has that
-polynomial as its cyclic operator.
+The first standard basis vector of a companion system of size `n + 1` has the defining monic
+skew polynomial of degree `n + 1` with unit constant coefficient as its cyclic operator.
 -/
 
 public section
@@ -25,8 +25,8 @@ variable {K : Type*} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
 
 local notation "shift" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 
-/-- The cyclic operator of the first basis vector of a companion system is the defining
-monic skew polynomial. -/
+/-- The cyclic operator of the first basis vector of a companion system of size `n + 1` is the
+defining monic skew polynomial of degree `n + 1` with unit constant coefficient. -/
 theorem cyclicOperator_isCyclicVector_ofCompanion {p : SkewPolynomial K} {n : ℕ}
     (hmonic : p.coeff (n + 1) = 1) (hdeg : ∀ j, n + 1 < j → p.coeff j = 0)
     (h₀ : IsUnit (p.coeff 0)) :
@@ -42,7 +42,6 @@ theorem cyclicOperator_isCyclicVector_ofCompanion {p : SkewPolynomial K} {n : �
         rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
         exact (hcyc.basis_apply i).symm
       exact (ofCompanion_iterate_basis p h₀ i).symm.trans hb
-  change cyclicOperator hcyc = p
   refine SkewPolynomial.ext fun j ↦ ?_
   rw [coeff_cyclicOperator hcyc j]
   by_cases hj : j < n + 1

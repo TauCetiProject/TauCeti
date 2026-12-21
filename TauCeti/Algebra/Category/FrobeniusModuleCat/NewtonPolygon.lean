@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.CyclicVector
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.CompanionPresentation
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Companion.Presentation
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Valuation
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Module
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Polygon
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
-import TauCeti.Algebra.Ring.Action.Int
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton
-import TauCeti.RingTheory.Valuation.AddValuation
+public import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Newton slopes and degree of difference modules
@@ -77,10 +76,6 @@ local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofA
 local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
-/-- The skew Laurent module of `M` admits a presentation by one cyclic operator. -/
-abbrev HasCyclicPresentation (M : Diff) : Prop :=
-  ∃ P : D, Nonempty ((D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)
-
 /-- Multiplicity at geometric slope `-μ` in a chosen cyclic presentation. Over fields the
 shift-invariance hypothesis ensures independence of the presentation. -/
 def slopeMultiplicity (v : AddValuation K (WithTop ℝ))
@@ -116,12 +111,13 @@ theorem finite_support_slopeMultiplicity (v : AddValuation K (WithTop ℝ))
 reduced denominator divides its multiplicity. -/
 theorem exists_rat_eq_and_den_dvd_slopeMultiplicity
     {v : AddValuation K (WithTop ℝ)}
-    (hint : ∀ x : K, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
+    (hint : ∀ x : K, v x ≠ ⊤ → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
     {M : Diff} {hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x}
     {hM : M.HasCyclicPresentation} {μ : ℝ} (hμ : M.slopeMultiplicity v hv hM μ ≠ 0) :
     ∃ q : ℚ, (q : ℝ) = μ ∧ q.den ∣ M.slopeMultiplicity v hv hM μ := by
   unfold slopeMultiplicity at hμ ⊢
-  obtain ⟨q, hq, hdvd⟩ := exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity hint hμ
+  obtain ⟨q, hq, hdvd⟩ := exists_rat_eq_and_den_dvd_of_newtonSlopeMultiplicity_ne_zero
+    hint hμ
   exact ⟨-q, by push_cast; linarith, by simpa [Rat.neg_den] using hdvd⟩
 
 end Defs
@@ -133,17 +129,6 @@ variable {K : Type u} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
 local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
-
-/-- A cyclic vector supplies a presentation by its cyclic operator. -/
-theorem hasCyclicPresentation_of_isCyclicVector {M : Diff} {n : ℕ} {e : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) : M.HasCyclicPresentation :=
-  ⟨_, ⟨cyclicPresentation h⟩⟩
-
-/-- Finite-dimensional modules admit cyclic presentations when the shift has infinite order. -/
-theorem hasCyclicPresentation_of_not_isOfFinOrder (M : Diff) [FiniteDimensional K M.carrier]
-    (hσ : ¬ IsOfFinOrder σ) : M.HasCyclicPresentation := by
-  obtain ⟨e, he⟩ := exists_cyclicVector M hσ
-  exact hasCyclicPresentation_of_isCyclicVector he
 
 /-- Slope multiplicities are independent of the chosen cyclic presentation when the shift
 preserves the valuation. -/
@@ -242,24 +227,33 @@ theorem finsum_slopeMultiplicity_eq_of_isCyclicVector
   simp only [Equiv.neg_apply] at hcomp
   rw [hcomp, finsum_newtonSlopeMultiplicity_eq_degWidth, degWidth_toLaurent_cyclicOperator h]
 
-/-- The slope multiplicities of a finite-dimensional difference module with an infinite-order
-shift sum to its rank. -/
+/-- The sum of the multiplicities of a cyclically presented module equals its rank. -/
 theorem finsum_slopeMultiplicity_eq_finrank
     {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
-    (hσ : ¬ IsOfFinOrder σ) (M : Diff) [FiniteDimensional K M.carrier] :
-    ∑ᶠ μ : ℝ, M.slopeMultiplicity v hv (M.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ =
-      finrank K M.carrier := by
-  obtain ⟨e, he⟩ := exists_cyclicVector M hσ
-  exact finsum_slopeMultiplicity_eq_of_isCyclicVector hv he
+    (M : Diff) (hM : M.HasCyclicPresentation) :
+    ∑ᶠ μ : ℝ, M.slopeMultiplicity v hv hM μ = finrank K M.carrier := by
+  obtain ⟨P, ⟨φ⟩⟩ := hM
+  simp_rw [slopeMultiplicity_eq_of_cyclicPresentation hv φ]
+  have hcomp := finsum_comp_equiv (Equiv.neg ℝ) (f := P.newtonSlopeMultiplicity v)
+  simp only [Equiv.neg_apply] at hcomp
+  rw [hcomp, finsum_newtonSlopeMultiplicity_eq_degWidth, ← finrank_quotient_span_eq_degWidth]
+  let e : (D ⧸ Ideal.span {P}) ≃ₗ[K] M.carrier :=
+    { φ.toAddEquiv.trans M.skewLaurentObjAddEquiv.symm with
+      map_smul' := fun a x ↦ by
+        change M.skewLaurentObjAddEquiv.symm (φ (a • x)) = a • M.skewLaurentObjAddEquiv.symm (φ x)
+        rw [← M.skewLaurentObjAddEquiv_symm_single_one_smul, ← map_smul]
+        have ha : a • (1 : D) = single 1 a := by rw [one_def, smul_single, smul_eq_mul, mul_one]
+        rw [← ha, smul_assoc, one_smul] }
+  exact e.finrank_eq
 
-/-- For a cyclic vector of positive length, the Newton degree equals the valuation of the constant
+/-- For a cyclic vector, the Newton degree equals the valuation of the constant
 coefficient of its cyclic operator. -/
-private theorem newtonDegree_eq_untop_val_coeff_zero
+theorem newtonDegree_eq_untop_val_coeff_zero
     {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
-    {M : Diff} {m : ℕ} {e : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom (m + 1) e) :
+    {M : Diff} {n : ℕ} {e : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
     M.newtonDegree v hv (hasCyclicPresentation_of_isCyclicVector h) =
        (v ((cyclicOperator h).coeff 0)).untop₀ := by
   rw [newtonDegree_def]
@@ -314,8 +308,7 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix_of_isCyclicVector
         simp [coeff_cyclicOperator, i.isLt]
     have hdet_inv : v (((M.systemMatrix h.basis)⁻¹).val.det) =
         v ((cyclicOperator h).coeff 0) := by
-      rw [hcomp, SkewPolynomial.det_companion_succ, v.map_mul, v.map_pow, v.map_neg, v.map_one]
-      simp
+      simp [hcomp, SkewPolynomial.det_companion_succ]
     rw [hdeg, ← hdet_inv, ← Matrix.GeneralLinearGroup.val_det_apply, map_inv,
       Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply, v.map_inv,
       WithTop.untop₀_neg]
@@ -335,6 +328,89 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix
 
 /-! ### Additivity in short exact sequences and direct sums -/
 
+variable {v : AddValuation K (WithTop ℝ)}
+
+/-- In a short exact sequence of cyclically presented modules, a nonzero middle operator
+suffices for additivity, even when the shift has finite order. -/
+theorem slopeMultiplicity_eq_add_of_shortExact_of_presentation
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {S : ShortComplex Diff} (hS : S.ShortExact)
+    (h₁ : S.X₁.HasCyclicPresentation) (h₃ : S.X₃.HasCyclicPresentation)
+    {P : D} (hP : P ≠ 0)
+    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj S.X₂) (μ : ℝ) :
+    S.X₂.slopeMultiplicity v hv ⟨P, ⟨e⟩⟩ μ =
+      S.X₁.slopeMultiplicity v hv h₁ μ + S.X₃.slopeMultiplicity v hv h₃ μ := by
+  obtain ⟨P₁, ⟨e₁⟩⟩ := h₁
+  obtain ⟨P₃, ⟨e₃⟩⟩ := h₃
+  have hSD := hS.map_of_exact (skewLaurentEquivalence K).functor
+  rw [slopeMultiplicity_eq_of_cyclicPresentation hv e,
+    slopeMultiplicity_eq_of_cyclicPresentation hv e₁,
+    slopeMultiplicity_eq_of_cyclicPresentation hv e₃]
+  exact newtonSlopeMultiplicity_eq_add_of_exact hv
+    hSD.moduleCat_injective_f hSD.moduleCat_surjective_g hSD.exact.moduleCat_range_eq_ker
+    hP e₁ e e₃ (-μ)
+
+/-- Degree additivity for a short exact sequence with a nonzero middle operator. -/
+theorem newtonDegree_eq_add_of_shortExact_of_presentation
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {S : ShortComplex Diff} (hS : S.ShortExact)
+    (h₁ : S.X₁.HasCyclicPresentation) (h₃ : S.X₃.HasCyclicPresentation)
+    {P : D} (hP : P ≠ 0)
+    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj S.X₂) :
+    S.X₂.newtonDegree v hv ⟨P, ⟨e⟩⟩ = S.X₁.newtonDegree v hv h₁ + S.X₃.newtonDegree v hv h₃ := by
+  have hterm (μ : ℝ) :
+      μ * (S.X₂.slopeMultiplicity v hv ⟨P, ⟨e⟩⟩ μ : ℝ) =
+      μ * (S.X₁.slopeMultiplicity v hv h₁ μ : ℝ) + μ * (S.X₃.slopeMultiplicity v hv h₃ μ : ℝ) := by
+    rw [slopeMultiplicity_eq_add_of_shortExact_of_presentation hv hS h₁ h₃ hP e μ,
+      Nat.cast_add, mul_add]
+  have hf1 : (Function.support (fun μ : ℝ ↦ μ * (S.X₁.slopeMultiplicity v hv h₁ μ : ℝ))).Finite :=
+    (finite_support_slopeMultiplicity v hv S.X₁ h₁).subset fun μ hμ ↦ fun hz ↦ hμ (by simp [hz])
+  have hf3 : (Function.support (fun μ : ℝ ↦ μ * (S.X₃.slopeMultiplicity v hv h₃ μ : ℝ))).Finite :=
+    (finite_support_slopeMultiplicity v hv S.X₃ h₃).subset fun μ hμ ↦ fun hz ↦ hμ (by simp [hz])
+  simp_rw [newtonDegree_def, hterm]
+  exact finsum_add_distrib hf1 hf3
+
+/-- The slopeMultiplicity formula for a direct sum presented by a nonzero operator. -/
+theorem slopeMultiplicity_biprod_of_presentation
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
+    {P : D} (hP : P ≠ 0)
+    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj (M ⊞ N)) (μ : ℝ) :
+    (M ⊞ N).slopeMultiplicity v hv ⟨P, ⟨e⟩⟩ μ =
+      M.slopeMultiplicity v hv hM μ + N.slopeMultiplicity v hv hN μ :=
+  slopeMultiplicity_eq_add_of_shortExact_of_presentation hv
+    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hN hP e μ
+
+/-- The newtonDegree formula for a direct sum presented by a nonzero operator. -/
+theorem newtonDegree_biprod_of_presentation
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
+    {P : D} (hP : P ≠ 0)
+    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj (M ⊞ N)) :
+    (M ⊞ N).newtonDegree v hv ⟨P, ⟨e⟩⟩ =
+      M.newtonDegree v hv hM + N.newtonDegree v hv hN :=
+  newtonDegree_eq_add_of_shortExact_of_presentation hv
+    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hN hP e
+
+private theorem hasCyclicPresentation_left (hσ : ¬ IsOfFinOrder σ)
+    {S : ShortComplex Diff} (hS : S.ShortExact) [FiniteDimensional K S.X₂.carrier] :
+    S.X₁.HasCyclicPresentation := by
+  have := Module.Finite.of_injective S.f.hom.f.hom
+    (hS.map_of_exact (forget (σ : K →+* K))).moduleCat_injective_f
+  exact S.X₁.hasCyclicPresentation_of_not_isOfFinOrder hσ
+
+private theorem hasCyclicPresentation_right (hσ : ¬ IsOfFinOrder σ)
+    {S : ShortComplex Diff} (hS : S.ShortExact) [FiniteDimensional K S.X₂.carrier] :
+    S.X₃.HasCyclicPresentation := by
+  have := Module.Finite.of_surjective S.g.hom.f.hom
+    (hS.map_of_exact (forget (σ : K →+* K))).moduleCat_surjective_g
+  exact S.X₃.hasCyclicPresentation_of_not_isOfFinOrder hσ
+
+private theorem finiteDimensional_biprod_carrier (M N : Diff)
+    [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier] :
+    FiniteDimensional K (M ⊞ N).carrier :=
+  Module.Finite.of_basis (biprodBasis (Module.finBasis K M.carrier) (Module.finBasis K N.carrier))
+
 /-- Slope multiplicities are additive in short exact sequences of finite-dimensional difference
 modules over an infinite-order shift. -/
 theorem slopeMultiplicity_eq_add_of_shortExact
@@ -342,33 +418,13 @@ theorem slopeMultiplicity_eq_add_of_shortExact
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     (hσ : ¬ IsOfFinOrder σ)
     {S : ShortComplex Diff} (hS : S.ShortExact) [FiniteDimensional K S.X₂.carrier]
-    (h₁ : S.X₁.HasCyclicPresentation := by
-      have := Module.Finite.of_injective S.f.hom.f.hom
-        (hS.map_of_exact (forget (σ : K →+* K))).moduleCat_injective_f
-      exact S.X₁.hasCyclicPresentation_of_not_isOfFinOrder hσ)
-    (h₃ : S.X₃.HasCyclicPresentation := by
-      have := Module.Finite.of_surjective S.g.hom.f.hom
-        (hS.map_of_exact (forget (σ : K →+* K))).moduleCat_surjective_g
-      exact S.X₃.hasCyclicPresentation_of_not_isOfFinOrder hσ) (μ : ℝ) :
+    (h₁ : S.X₁.HasCyclicPresentation := by exact hasCyclicPresentation_left hσ hS)
+    (h₃ : S.X₃.HasCyclicPresentation := by exact hasCyclicPresentation_right hσ hS) (μ : ℝ) :
     S.X₂.slopeMultiplicity v hv (S.X₂.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ =
       S.X₁.slopeMultiplicity v hv h₁ μ + S.X₃.slopeMultiplicity v hv h₃ μ := by
-  have hSF : (S.map (forget (σ : K →+* K))).ShortExact := hS.map_of_exact (forget (σ : K →+* K))
-  have hSD : (S.map (skewLaurentEquivalence K).functor).ShortExact :=
-    hS.map_of_exact (skewLaurentEquivalence K).functor
-  have : FiniteDimensional K S.X₁.carrier :=
-    Module.Finite.of_injective S.f.hom.f.hom hSF.moduleCat_injective_f
-  have : FiniteDimensional K S.X₃.carrier :=
-    Module.Finite.of_surjective S.g.hom.f.hom hSF.moduleCat_surjective_g
-  obtain ⟨e₁, he₁⟩ := exists_cyclicVector S.X₁ hσ
-  obtain ⟨e₂, he₂⟩ := exists_cyclicVector S.X₂ hσ
-  obtain ⟨e₃, he₃⟩ := exists_cyclicVector S.X₃ hσ
-  rw [slopeMultiplicity_eq_of_isCyclicVector hv he₁,
-    slopeMultiplicity_eq_of_isCyclicVector hv he₂,
-    slopeMultiplicity_eq_of_isCyclicVector hv he₃]
-  exact newtonSlopeMultiplicity_eq_add_of_exact hv
-    hSD.moduleCat_injective_f hSD.moduleCat_surjective_g hSD.exact.moduleCat_range_eq_ker
-    (toLaurent_cyclicOperator_ne_zero he₂)
-    (cyclicPresentation he₁) (cyclicPresentation he₂) (cyclicPresentation he₃) (-μ)
+  obtain ⟨e, he⟩ := exists_cyclicVector S.X₂ hσ
+  exact slopeMultiplicity_eq_add_of_shortExact_of_presentation hv hS h₁ h₃
+    (toLaurent_cyclicOperator_ne_zero he) (cyclicPresentation he) μ
 
 /-- The Newton degree is additive in short exact sequences of finite-dimensional difference
 modules over an infinite-order shift. -/
@@ -377,26 +433,13 @@ theorem newtonDegree_eq_add_of_shortExact
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     (hσ : ¬ IsOfFinOrder σ)
     {S : ShortComplex Diff} (hS : S.ShortExact) [FiniteDimensional K S.X₂.carrier]
-    (h₁ : S.X₁.HasCyclicPresentation := by
-      have := Module.Finite.of_injective S.f.hom.f.hom
-        (hS.map_of_exact (forget (σ : K →+* K))).moduleCat_injective_f
-      exact S.X₁.hasCyclicPresentation_of_not_isOfFinOrder hσ)
-    (h₃ : S.X₃.HasCyclicPresentation := by
-      have := Module.Finite.of_surjective S.g.hom.f.hom
-        (hS.map_of_exact (forget (σ : K →+* K))).moduleCat_surjective_g
-      exact S.X₃.hasCyclicPresentation_of_not_isOfFinOrder hσ) :
+    (h₁ : S.X₁.HasCyclicPresentation := by exact hasCyclicPresentation_left hσ hS)
+    (h₃ : S.X₃.HasCyclicPresentation := by exact hasCyclicPresentation_right hσ hS) :
     S.X₂.newtonDegree v hv (S.X₂.hasCyclicPresentation_of_not_isOfFinOrder hσ) =
       S.X₁.newtonDegree v hv h₁ + S.X₃.newtonDegree v hv h₃ := by
-  have hterm (μ : ℝ) :
-      μ * (S.X₂.slopeMultiplicity v hv (S.X₂.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ : ℝ) =
-      μ * (S.X₁.slopeMultiplicity v hv h₁ μ : ℝ) + μ * (S.X₃.slopeMultiplicity v hv h₃ μ : ℝ) := by
-    rw [slopeMultiplicity_eq_add_of_shortExact hv hσ hS h₁ h₃ μ, Nat.cast_add, mul_add]
-  have hf1 : (Function.support (fun μ : ℝ ↦ μ * (S.X₁.slopeMultiplicity v hv h₁ μ : ℝ))).Finite :=
-    (finite_support_slopeMultiplicity v hv S.X₁ h₁).subset fun μ hμ ↦ fun hz ↦ hμ (by simp [hz])
-  have hf3 : (Function.support (fun μ : ℝ ↦ μ * (S.X₃.slopeMultiplicity v hv h₃ μ : ℝ))).Finite :=
-    (finite_support_slopeMultiplicity v hv S.X₃ h₃).subset fun μ hμ ↦ fun hz ↦ hμ (by simp [hz])
-  simp_rw [newtonDegree_def, hterm]
-  exact finsum_add_distrib hf1 hf3
+  obtain ⟨e, he⟩ := exists_cyclicVector S.X₂ hσ
+  exact newtonDegree_eq_add_of_shortExact_of_presentation hv hS h₁ h₃
+    (toLaurent_cyclicOperator_ne_zero he) (cyclicPresentation he)
 
 /-- Slope multiplicities are additive on direct sums of finite-dimensional difference modules
 with an infinite-order, valuation-preserving shift. -/
@@ -406,16 +449,12 @@ theorem slopeMultiplicity_biprod
     (hσ : ¬ IsOfFinOrder σ) (M N : Diff)
     [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier]
     (hMN : (M ⊞ N).HasCyclicPresentation := by
-      have : FiniteDimensional K (M ⊞ N).carrier :=
-        Module.Finite.of_basis (biprodBasis (Module.finBasis K M.carrier)
-          (Module.finBasis K N.carrier))
+      have := finiteDimensional_biprod_carrier M N
       exact (M ⊞ N).hasCyclicPresentation_of_not_isOfFinOrder hσ) (μ : ℝ) :
     (M ⊞ N).slopeMultiplicity v hv hMN μ =
       M.slopeMultiplicity v hv (M.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ +
         N.slopeMultiplicity v hv (N.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ := by
-  have : FiniteDimensional K (M ⊞ N).carrier :=
-    Module.Finite.of_basis (biprodBasis (Module.finBasis K M.carrier)
-      (Module.finBasis K N.carrier))
+  have := finiteDimensional_biprod_carrier M N
   exact slopeMultiplicity_eq_add_of_shortExact hv hσ
     (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact
     (M.hasCyclicPresentation_of_not_isOfFinOrder hσ)
@@ -429,16 +468,12 @@ theorem newtonDegree_biprod
     (hσ : ¬ IsOfFinOrder σ) (M N : Diff)
     [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier]
     (hMN : (M ⊞ N).HasCyclicPresentation := by
-      have : FiniteDimensional K (M ⊞ N).carrier :=
-        Module.Finite.of_basis (biprodBasis (Module.finBasis K M.carrier)
-          (Module.finBasis K N.carrier))
+      have := finiteDimensional_biprod_carrier M N
       exact (M ⊞ N).hasCyclicPresentation_of_not_isOfFinOrder hσ) :
     (M ⊞ N).newtonDegree v hv hMN =
       M.newtonDegree v hv (M.hasCyclicPresentation_of_not_isOfFinOrder hσ) +
         N.newtonDegree v hv (N.hasCyclicPresentation_of_not_isOfFinOrder hσ) := by
-  have : FiniteDimensional K (M ⊞ N).carrier :=
-    Module.Finite.of_basis (biprodBasis (Module.finBasis K M.carrier)
-      (Module.finBasis K N.carrier))
+  have := finiteDimensional_biprod_carrier M N
   exact newtonDegree_eq_add_of_shortExact hv hσ
     (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact
     (M.hasCyclicPresentation_of_not_isOfFinOrder hσ)
@@ -481,21 +516,12 @@ variable {K L : Type u} [Field K] [Field L]
 local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
 
-/-- If equivariant scalar extension scales valuations by a positive factor and the target
-shift preserves its valuation, then the source shift preserves its valuation. -/
-theorem valuation_smul_eq_of_equivariant_scalar_extension (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
-    (hvL : ∀ (a : Multiplicative ℤ) (x : L), vL (a • x) = vL x)
-    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) :
-    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
-  AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr
-    (fun x ↦ by rw [mulSemiringActionHomOfComp_apply]; exact hval x)
-
-/-- The scalar extension of a finite-dimensional module with infinite-order shift has a cyclic
-presentation obtained by extending scalars on a cyclic vector. -/
+/-- A cyclic vector over a field gives a presentation after extension to any commutative ring. -/
 theorem hasCyclicPresentation_extendScalars_of_not_isOfFinOrder
-    (f : K →+* L) (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {R : Type u} [CommRing R] [MulSemiringAction (Multiplicative ℤ) R]
+    (f : K →+* R)
+    (hf : f.comp (σK : K →+* K) =
+      (MulSemiringAction.toRingEquiv (Multiplicative ℤ) R (ofAdd (1 : ℤ)) : R →+* R).comp f)
     (M : FrobeniusModuleCat (σK : K →+* K)) [FiniteDimensional K M.carrier]
     (hσK : ¬ IsOfFinOrder σK) : ((extendScalars f hf).obj M).HasCyclicPresentation := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
@@ -513,13 +539,13 @@ theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL hvL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) (r * μ) =
       M.slopeMultiplicity vK
-        (valuation_smul_eq_of_equivariant_scalar_extension f hf hvL hr hval)
+        (AddValuation.smul_eq_of_equivariant_scalar_extension f hf hvL hr.ne' hval)
         (hasCyclicPresentation_of_isCyclicVector he) μ := by
   have h' := isCyclicVector_extendScalars f hf he
   have hmap := toLaurent_cyclicOperator_extendScalars f hf he
   rw [slopeMultiplicity_eq_of_isCyclicVector hvL h' (r * μ),
     slopeMultiplicity_eq_of_isCyclicVector
-      (valuation_smul_eq_of_equivariant_scalar_extension f hf hvL hr hval) he μ,
+      (AddValuation.smul_eq_of_equivariant_scalar_extension f hf hvL hr.ne' hval) he μ,
     hmap,
     show -(r * μ) = r * (-μ) by ring]
   exact newtonSlopeMultiplicity_mapRingHom (mulSemiringActionHomOfComp f hf) hr
@@ -538,7 +564,7 @@ theorem slopeMultiplicity_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL hvL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) (r * μ) =
       M.slopeMultiplicity vK
-        (valuation_smul_eq_of_equivariant_scalar_extension f hf hvL hr hval)
+        (AddValuation.smul_eq_of_equivariant_scalar_extension f hf hvL hr.ne' hval)
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) μ := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact slopeMultiplicity_extendScalars_of_isCyclicVector f hf hvL hr hval he μ
@@ -555,11 +581,11 @@ theorem newtonDegree_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL hvL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) =
       r * M.newtonDegree vK
-        (valuation_smul_eq_of_equivariant_scalar_extension f hf hvL hr hval)
+        (AddValuation.smul_eq_of_equivariant_scalar_extension f hf hvL hr.ne' hval)
         (hasCyclicPresentation_of_isCyclicVector he) := by
   let hL := hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
   let hK := hasCyclicPresentation_of_isCyclicVector he
-  let hvK := valuation_smul_eq_of_equivariant_scalar_extension f hf hvL hr hval
+  let hvK := AddValuation.smul_eq_of_equivariant_scalar_extension f hf hvL hr.ne' hval
   rw [newtonDegree_def, newtonDegree_def, ← finsum_comp_equiv (Equiv.mulLeft₀ r hr.ne')]
   have hterm (μ : ℝ) :
       (Equiv.mulLeft₀ r hr.ne' μ) *
@@ -585,7 +611,7 @@ theorem newtonDegree_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL hvL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) =
       r * M.newtonDegree vK
-        (valuation_smul_eq_of_equivariant_scalar_extension f hf hvL hr hval)
+        (AddValuation.smul_eq_of_equivariant_scalar_extension f hf hvL hr.ne' hval)
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact newtonDegree_extendScalars_of_isCyclicVector f hf hvL hr hval he

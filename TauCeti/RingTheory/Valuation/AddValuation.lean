@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
+public import TauCeti.Algebra.Ring.Action.Int
 import Mathlib.Tactic.NoncommRing
 import TauCeti.RingTheory.Valuation.PowSubPow
 
@@ -228,14 +229,37 @@ theorem isEquiv_iff_val_le_val {R Γ'₀ : Type*} [Ring R] [LinearOrderedAddComm
   -- `AddValuation.IsEquiv` is `Valuation.IsEquiv` in the order dual of the value monoids.
   ⟨fun h x y ↦ h y x, fun h _ _ ↦ h⟩
 
-/-- Invariance descends along an equivariant ring map scaling valuations by a positive factor. -/
+/-- Invariance descends along an equivariant ring map scaling valuations by a nonzero factor. -/
 theorem smul_eq_of_equivariant_map {G K L : Type*} [Monoid G] [Ring K] [Ring L]
     [MulSemiringAction G K] [MulSemiringAction G L] (f : K →+*[G] L)
     {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
     (hvL : ∀ (a : G) (x : L), vL (a • x) = vL x)
-    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    {r : ℝ} (hr : r ≠ 0) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
     (a : G) (x : K) : vK (a • x) = vK x := by
-  apply WithTop.map_injective (mul_right_injective₀ hr.ne')
+  apply WithTop.map_injective (mul_right_injective₀ hr)
   rw [← hval, ← hval, map_smul, hvL]
+
+section
+
+open Multiplicative TauCeti
+
+variable {K L : Type*} [Ring K] [Ring L]
+  [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+
+local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
+local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
+
+/-- If equivariant scalar extension scales valuations by a nonzero factor and the target
+shift preserves its valuation, then the source shift preserves its valuation. -/
+theorem smul_eq_of_equivariant_scalar_extension (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    (hvL : ∀ (a : Multiplicative ℤ) (x : L), vL (a • x) = vL x)
+    {r : ℝ} (hr : r ≠ 0) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) :
+    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
+  AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr
+    (fun x ↦ by rw [mulSemiringActionHomOfComp_apply]; exact hval x)
+
+end
 
 end AddValuation

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SkewLaurent
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 /-!
 # Cyclic presentations of difference modules
@@ -30,6 +31,7 @@ open CategoryTheory Module Multiplicative SkewMonoidAlgebra
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 namespace TauCeti.FrobeniusModuleCat
+section CommRing
 
 variable {K : Type*} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
 
@@ -269,5 +271,64 @@ public noncomputable def cyclicPresentation
   rw [cyclicPresentation, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
   exact LinearMap.toSpanSingleton_apply _ _ _ _
+
+public section
+
+/-- The skew Laurent module of `M` admits a presentation by one cyclic operator. -/
+abbrev HasCyclicPresentation (M : Diff) : Prop :=
+  ∃ P : D, Nonempty ((D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)
+
+/-- A cyclic vector supplies a presentation by its cyclic operator. -/
+theorem hasCyclicPresentation_of_isCyclicVector {M : Diff} {n : ℕ} {e : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) : M.HasCyclicPresentation :=
+  ⟨_, ⟨cyclicPresentation h⟩⟩
+
+/-- A cyclic presentation transports along a difference-module isomorphism. -/
+theorem HasCyclicPresentation.of_iso {M N : Diff} (hM : M.HasCyclicPresentation) (e : M ≅ N) :
+    N.HasCyclicPresentation := by
+  obtain ⟨P, ⟨φ⟩⟩ := hM
+  exact ⟨P, ⟨φ.trans ((skewLaurentEquivalence K).functor.mapIso e).toLinearEquiv⟩⟩
+
+/-- A subsingleton module is presented by the unit operator. -/
+theorem hasCyclicPresentation_of_subsingleton (M : Diff) [Subsingleton M.carrier] :
+    M.HasCyclicPresentation := by
+  have : Subsingleton (D ⧸ Ideal.span {(1 : D)}) :=
+    Submodule.subsingleton_quotient_span_singleton_of_isUnit isUnit_one
+  have : Subsingleton ((skewLaurentEquivalence K).functor.obj M) :=
+    M.skewLaurentObjAddEquiv.symm.injective.subsingleton
+  let e := LinearEquiv.ofSubsingleton (R := D) (D ⧸ Ideal.span {(1 : D)})
+    ((skewLaurentEquivalence K).functor.obj M)
+  exact ⟨1, ⟨e⟩⟩
+
+open CategoryTheory.Limits
+open scoped ZeroObject
+
+/-- The zero module is presented by the unit operator. -/
+theorem hasCyclicPresentation_zero : (0 : Diff).HasCyclicPresentation := by
+  have : Subsingleton ((0 : Diff).carrier) :=
+    ModuleCat.subsingleton_of_isZero ((forget _).map_isZero (isZero_zero Diff))
+  exact hasCyclicPresentation_of_subsingleton _
+
+end
+
+end CommRing
+
+public section
+section Field
+
+variable {K : Type*} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
+
+local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
+local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
+
+/-- Finite-dimensional modules admit cyclic presentations when the shift has infinite order. -/
+theorem hasCyclicPresentation_of_not_isOfFinOrder (M : Diff) [FiniteDimensional K M.carrier]
+    (hσ : ¬ IsOfFinOrder σ) : M.HasCyclicPresentation := by
+  obtain ⟨e, he⟩ := exists_cyclicVector M hσ
+  exact hasCyclicPresentation_of_isCyclicVector he
+
+end Field
+
+end
 
 end TauCeti.FrobeniusModuleCat

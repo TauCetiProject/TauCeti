@@ -13,7 +13,8 @@ import TauCeti.Analysis.Convex.Sequence.Rationality
 /-!
 # Global invariants of skew Laurent Newton polygons
 
-Over any ring, the contact points of a lower Newton face give finite support and rationality
+Over any ring, the contact points of a lower Newton face give finite support and, for integral
+finite valuations, rationality
 for `SkewMonoidAlgebra.newtonSlopeMultiplicity`. For a nonzero skew Laurent operator `P` over
 a division ring, translating its support interval to `[0, degWidth P]` gives a finite convex
 polygon represented by `TauCeti.FiniteSlopeData`. The slope multiset gives the width and
@@ -25,7 +26,7 @@ weighted-sum identities.
 * `finsum_mul_newtonSlopeMultiplicity`: the slope-weighted sum equals the valuation difference
   `v (coeff laurentSupDegree P) - v (coeff laurentInfDegree P)` when `P ≠ 0` and is zero for
   `P = 0`, since `untop₀` sends the valuation of zero to zero;
-* `exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity`: for an integer-valued valuation, every
+* `exists_rat_eq_and_den_dvd_of_newtonSlopeMultiplicity_ne_zero`: for integral valuations, every
   slope of positive multiplicity is rational with reduced denominator dividing its multiplicity.
 
 ## References
@@ -42,7 +43,7 @@ open Multiplicative TauCeti
 
 namespace SkewMonoidAlgebra
 
-variable {L : Type*} [DivisionRing L]
+variable {L : Type*} [Ring L]
 
 section Bridge
 
@@ -53,15 +54,9 @@ private def shiftedHeights (P : SkewMonoidAlgebra L (Multiplicative ℤ))
     (v : AddValuation L (WithTop ℝ)) (k : ℕ) : WithTop ℝ :=
   v (P.coeff (ofAdd (P.laurentInfDegree + k)))
 
-private theorem shiftedHeights_zero_ne_top (hP : P ≠ 0) :
-    shiftedHeights P v 0 ≠ ⊤ := by
-  simp only [shiftedHeights, Nat.cast_zero, add_zero]
-  exact v.ne_top_iff.mpr (coeff_laurentInfDegree_ne_zero hP)
-
-private theorem shiftedHeights_degWidth_ne_top (hP : P ≠ 0) :
-    shiftedHeights P v P.degWidth ≠ ⊤ := by
-  rw [shiftedHeights, laurentInfDegree_add_degWidth]
-  exact v.ne_top_iff.mpr (coeff_laurentSupDegree_ne_zero hP)
+private def FiniteEndpoints (P : SkewMonoidAlgebra L (Multiplicative ℤ))
+    (v : AddValuation L (WithTop ℝ)) : Prop :=
+  v (P.coeff (ofAdd P.laurentInfDegree)) ≠ ⊤ ∧ v (P.coeff (ofAdd P.laurentSupDegree)) ≠ ⊤
 
 private theorem shiftedHeights_eq_top_of_gt {k : ℕ} (hk : P.degWidth < k) :
     shiftedHeights P v k = ⊤ := by
@@ -78,32 +73,32 @@ private theorem isLowerConvexEnvelope_shiftedHeights :
     IsLowerConvexEnvelope (shiftedHeights P v) (lowerConvexEnvelope (shiftedHeights P v)) :=
   isLowerConvexEnvelope_lowerConvexEnvelope (isAdmissible_shiftedHeights v)
 
-private theorem lowerConvexEnvelope_shiftedHeights_ne_top_iff (hP : P ≠ 0) (n : ℕ) :
+private theorem lowerConvexEnvelope_shiftedHeights_ne_top_iff (hP : FiniteEndpoints P v) (n : ℕ) :
     lowerConvexEnvelope (shiftedHeights P v) n ≠ ⊤ ↔ 0 ≤ n ∧ n ≤ 0 + P.degWidth := by
   rw [lowerConvexEnvelope_ne_top_iff (isAdmissible_shiftedHeights v), zero_add]
   refine ⟨?_, fun ⟨_, hn⟩ ↦
-    ⟨0, Nat.zero_le n, P.degWidth, hn, shiftedHeights_zero_ne_top v hP,
-      shiftedHeights_degWidth_ne_top v hP⟩⟩
+    ⟨0, Nat.zero_le n, P.degWidth, hn, by simpa [shiftedHeights] using hP.1,
+      by simpa [shiftedHeights, laurentInfDegree_add_degWidth] using hP.2⟩⟩
   rintro ⟨_, _, k, hnk, _, hk⟩
   refine ⟨Nat.zero_le n, le_trans hnk ?_⟩
   by_contra hlt
   exact hk (shiftedHeights_eq_top_of_gt v (not_le.mp hlt))
 
-private def slopeData (hP : P ≠ 0) : FiniteSlopeData ℝ :=
+private def slopeData (hP : FiniteEndpoints P v) : FiniteSlopeData ℝ :=
   FiniteSlopeData.ofIsConvexSeq (isLowerConvexEnvelope_shiftedHeights v).isConvexSeq
     (lowerConvexEnvelope_shiftedHeights_ne_top_iff v hP)
 
-private theorem heights_slopeData (hP : P ≠ 0) :
+private theorem heights_slopeData (hP : FiniteEndpoints P v) :
     (slopeData v hP).heights = lowerConvexEnvelope (shiftedHeights P v) :=
   FiniteSlopeData.heights_ofIsConvexSeq _ _
 
-private theorem heights_slopeData_zero (hP : P ≠ 0) :
+private theorem heights_slopeData_zero (hP : FiniteEndpoints P v) :
     (slopeData v hP).heights 0 = shiftedHeights P v 0 := by
   rw [heights_slopeData]
   exact lowerConvexEnvelope_eq_of_forall_lt (isAdmissible_shiftedHeights v) fun _ hn ↦
     (Nat.not_lt_zero _ hn).elim
 
-private theorem heights_slopeData_degWidth (hP : P ≠ 0) :
+private theorem heights_slopeData_degWidth (hP : FiniteEndpoints P v) :
     (slopeData v hP).heights P.degWidth = shiftedHeights P v P.degWidth := by
   rw [heights_slopeData]
   exact lowerConvexEnvelope_eq_of_forall_gt fun _ hk ↦ shiftedHeights_eq_top_of_gt v hk
@@ -141,8 +136,8 @@ private theorem intSupportingValue_eq_of_isSupportingLine_shiftedHeights
   exact intSupportingValue_eq_of_forall_le_of_eq hle
     ((mem_supportingFace_shiftedHeights_iff v).mp hlA)
 
-private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
-    (hP : P ≠ 0) {σ : ℝ} {l u : ℕ}
+private theorem isLeast_and_isGreatest_newtonFace_of_shiftedHeights
+    (hP : FiniteEndpoints P v) {σ : ℝ} {l u : ℕ}
     (hf : IsFiniteFace (slopeData v hP).heights σ l u) :
     IsLeast (P.newtonFace v σ) (P.laurentInfDegree + l) ∧
       IsGreatest (P.newtonFace v σ) (P.laurentInfDegree + u) := by
@@ -170,10 +165,10 @@ private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
   exact ⟨⟨hcontact l hl.1, fun n hn ↦ (hbound n hn).1⟩,
     ⟨hcontact u hu.1, fun n hn ↦ (hbound n hn).2⟩⟩
 
-private theorem newtonSlopeMultiplicity_eq_count_slopeMultiset (hP : P ≠ 0) (σ : ℝ) :
+private theorem newtonSlopeMultiplicity_eq_count_slopeMultiset (hP : FiniteEndpoints P v) (σ : ℝ) :
     P.newtonSlopeMultiplicity v σ = (slopeData v hP).slopeMultiset.count σ := by
   obtain ⟨l, u, hf⟩ := (slopeData v hP).exists_isFiniteFace_heights σ
-  obtain ⟨hl, hu⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace v hP hf
+  obtain ⟨hl, hu⟩ := isLeast_and_isGreatest_newtonFace_of_shiftedHeights v hP hf
   rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu,
     FiniteSlopeData.count_slopeMultiset_of_isFiniteFace _ hf]
   omega
@@ -189,7 +184,7 @@ variable {A : Type*} [Ring A]
 private theorem exists_contacts_of_newtonSlopeMultiplicity_ne_zero
     {P : SkewMonoidAlgebra A (Multiplicative ℤ)} {v : AddValuation A (WithTop ℝ)}
     {σ : ℝ} (hσ : P.newtonSlopeMultiplicity v σ ≠ 0) :
-    ∃ i j : ℤ, P.coeff (ofAdd i) ≠ 0 ∧ P.coeff (ofAdd j) ≠ 0 ∧
+    ∃ i j : ℤ, i ∈ P.newtonFace v σ ∧ j ∈ P.newtonFace v σ ∧
       P.newtonSlopeMultiplicity v σ = (j - i).toNat ∧
       σ = ((v (P.coeff (ofAdd j))).untop₀ - (v (P.coeff (ofAdd i))).untop₀) /
         ((j - i).toNat : ℝ) := by
@@ -200,7 +195,7 @@ private theorem exists_contacts_of_newtonSlopeMultiplicity_ne_zero
   let j := sSup (P.newtonFace v σ)
   have hi : i ∈ P.newtonFace v σ := (hn.isLeast_csInf (P.newtonFace_finite v σ)).1
   have hj : j ∈ P.newtonFace v σ := (hn.isGreatest_csSup (P.newtonFace_finite v σ)).1
-  refine ⟨i, j, coeff_ne_zero_of_mem_newtonFace hi, coeff_ne_zero_of_mem_newtonFace hj,
+  refine ⟨i, j, hi, hj,
     newtonSlopeMultiplicity_def _ _ _, ?_⟩
   have hpos : 0 < (j - i).toNat := Nat.pos_of_ne_zero
     ((newtonSlopeMultiplicity_def P v σ).symm ▸ hσ)
@@ -220,19 +215,21 @@ theorem finite_support_newtonSlopeMultiplicity
   refine ((s.prod s).image (fun p ↦ (y p.2 - y p.1) / ((p.2 - p.1).toNat : ℝ))).subset ?_
   intro σ hσ
   obtain ⟨i, j, hi, hj, _, he⟩ := exists_contacts_of_newtonSlopeMultiplicity_ne_zero hσ
-  exact ⟨(i, j), ⟨⟨ofAdd i, mem_support_iff.mpr hi, rfl⟩,
-    ⟨ofAdd j, mem_support_iff.mpr hj, rfl⟩⟩, he.symm⟩
+  exact ⟨(i, j), ⟨⟨ofAdd i, mem_support_iff.mpr (coeff_ne_zero_of_mem_newtonFace hi), rfl⟩,
+    ⟨ofAdd j, mem_support_iff.mpr (coeff_ne_zero_of_mem_newtonFace hj), rfl⟩⟩, he.symm⟩
 
 /-- For an integer-valued additive valuation, every geometric slope of positive multiplicity of a
 skew Laurent operator is rational, with reduced denominator dividing its multiplicity. -/
-theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity
+theorem exists_rat_eq_and_den_dvd_of_newtonSlopeMultiplicity_ne_zero
     {P : SkewMonoidAlgebra A (Multiplicative ℤ)} {v : AddValuation A (WithTop ℝ)}
-    (hint : ∀ x : A, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
+    (hint : ∀ x : A, v x ≠ ⊤ → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
     {σ : ℝ} (hσ : P.newtonSlopeMultiplicity v σ ≠ 0) :
     ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
   obtain ⟨i, j, hi, hj, hm, he⟩ := exists_contacts_of_newtonSlopeMultiplicity_ne_zero hσ
-  obtain ⟨a, ha⟩ := hint _ hi
-  obtain ⟨b, hb⟩ := hint _ hj
+  obtain ⟨_, _, hi⟩ := mem_newtonFace.mp hi
+  obtain ⟨_, _, hj⟩ := mem_newtonFace.mp hj
+  obtain ⟨a, ha⟩ := hint _ (hi.symm ▸ WithTop.coe_ne_top)
+  obtain ⟨b, hb⟩ := hint _ (hj.symm ▸ WithTop.coe_ne_top)
   rw [hm] at hσ ⊢
   refine ⟨(b - a : ℤ) / ((j - i).toNat : ℚ), ?_,
     (Rat.den_dvd_iff_exists_eq_intCast_div hσ).mpr ⟨b - a, rfl⟩⟩
@@ -243,12 +240,15 @@ end Ring
 
 /-- The geometric slope multiplicities of a skew Laurent operator sum to its support width
 `P.degWidth`. -/
-theorem finsum_newtonSlopeMultiplicity_eq_degWidth
-    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ)) :
+theorem finsum_newtonSlopeMultiplicity_eq_degWidth_of_finite_endpoints
+    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ))
+    (hlo : P ≠ 0 → v (P.coeff (ofAdd P.laurentInfDegree)) ≠ ⊤)
+    (hhi : P ≠ 0 → v (P.coeff (ofAdd P.laurentSupDegree)) ≠ ⊤) :
     ∑ᶠ σ : ℝ, P.newtonSlopeMultiplicity v σ = P.degWidth := by
   classical
   rcases eq_or_ne P 0 with rfl | hP
   · simp
+  have hP : FiniteEndpoints P v := ⟨hlo hP, hhi hP⟩
   simp_rw [newtonSlopeMultiplicity_eq_count_slopeMultiset v hP]
   have hcount := Multiset.finsum_count_eq_card (R := ℕ) (slopeData v hP).slopeMultiset
   simp only [Nat.cast_id] at hcount
@@ -258,14 +258,17 @@ theorem finsum_newtonSlopeMultiplicity_eq_degWidth
 /-- The slope-weighted sum of multiplicities of a skew Laurent operator equals the valuation
 difference between its highest and lowest nonzero coefficients for `P ≠ 0`. Both sides are zero
 for `P = 0`, using `untop₀` on the right. -/
-theorem finsum_mul_newtonSlopeMultiplicity
-    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ)) :
+theorem finsum_mul_newtonSlopeMultiplicity_of_finite_endpoints
+    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ))
+    (hlo : P ≠ 0 → v (P.coeff (ofAdd P.laurentInfDegree)) ≠ ⊤)
+    (hhi : P ≠ 0 → v (P.coeff (ofAdd P.laurentSupDegree)) ≠ ⊤) :
     ∑ᶠ σ : ℝ, σ * (P.newtonSlopeMultiplicity v σ : ℝ) =
       (v (P.coeff (ofAdd P.laurentSupDegree))).untop₀ -
         (v (P.coeff (ofAdd P.laurentInfDegree))).untop₀ := by
   classical
   rcases eq_or_ne P 0 with rfl | hP
   · simp
+  have hP : FiniteEndpoints P v := ⟨hlo hP, hhi hP⟩
   let s := (slopeData v hP).slopeMultiset
   have hweighted : ∑ᶠ σ : ℝ, σ * (P.newtonSlopeMultiplicity v σ : ℝ) = s.sum := by
     calc
@@ -278,5 +281,28 @@ theorem finsum_mul_newtonSlopeMultiplicity
   rw [hweighted, FiniteSlopeData.sum_slopeMultiset]
   simp only [hstart, hlen, zero_add, heights_slopeData_degWidth v hP, heights_slopeData_zero v hP,
     shiftedHeights, laurentInfDegree_add_degWidth, Nat.cast_zero, add_zero]
+
+/-- The geometric slope multiplicities of a skew Laurent operator sum to its support width
+`P.degWidth`. -/
+theorem finsum_newtonSlopeMultiplicity_eq_degWidth
+    {L : Type*} [DivisionRing L]
+    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ)) :
+    ∑ᶠ σ : ℝ, P.newtonSlopeMultiplicity v σ = P.degWidth := by
+  refine finsum_newtonSlopeMultiplicity_eq_degWidth_of_finite_endpoints P v ?_ ?_
+  · exact fun hP ↦ v.ne_top_iff.mpr (coeff_laurentInfDegree_ne_zero hP)
+  · exact fun hP ↦ v.ne_top_iff.mpr (coeff_laurentSupDegree_ne_zero hP)
+
+/-- The slope-weighted sum of multiplicities of a skew Laurent operator equals the valuation
+difference between its highest and lowest nonzero coefficients for `P ≠ 0`. Both sides are zero
+for `P = 0`, using `untop₀` on the right. -/
+theorem finsum_mul_newtonSlopeMultiplicity
+    {L : Type*} [DivisionRing L]
+    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ)) :
+    ∑ᶠ σ : ℝ, σ * (P.newtonSlopeMultiplicity v σ : ℝ) =
+      (v (P.coeff (ofAdd P.laurentSupDegree))).untop₀ -
+        (v (P.coeff (ofAdd P.laurentInfDegree))).untop₀ := by
+  refine finsum_mul_newtonSlopeMultiplicity_of_finite_endpoints P v ?_ ?_
+  · exact fun hP ↦ v.ne_top_iff.mpr (coeff_laurentInfDegree_ne_zero hP)
+  · exact fun hP ↦ v.ne_top_iff.mpr (coeff_laurentSupDegree_ne_zero hP)
 
 end SkewMonoidAlgebra
