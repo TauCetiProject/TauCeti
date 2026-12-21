@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Hessian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.SkewEndomorphism
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.SkewEndomorphism
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Extension
 
 /-!
@@ -67,9 +67,8 @@ into a lower bound `B ≥ -C`
 (`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq`). It is
 enough to check that at each unit vector minimizing `B(w, w)` over the unit tangent vectors of
 `M`, with value below `-C`, the barrier terms exceed the derivatives of `j` and the curvature of
-the metric. The rough Laplacian of `Φ` is that of its skew endomorphism `K`
-(`ContinuousAlternatingMap.skewEndomorphism`), which is smooth because `Φ` is
-(`TauCeti.Manifold.contMDiff_skewEndomorphism`).
+the metric. The rough Laplacian of `Φ` is that of the smooth endomorphism field `K` with
+`⟪K a, c⟫ = Φ(a, c)` (`TauCeti.SmoothTwoForm.innerOperator`).
 
 ## Main results
 
@@ -277,8 +276,8 @@ theorem abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq_sub_norm_sq
 /-- **Hamilton's maximum principle for the Hermitian barrier.** Let `M` be compact and
 boundaryless, and assume the hypotheses of
 `TauCeti.SeibergWitten.abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq_sub_norm_sq` at
-every point, with `Φ = -f_L` everywhere. Let `K` be the skew endomorphism of `Φ`,
-`Φ(a, c) = ⟪K a, c⟫` (`ContinuousAlternatingMap.skewEndomorphism`), and bound `∇j` and `∇K` by
+every point, with `Φ = -f_L` everywhere. Let `K` be the endomorphism field of `Φ`,
+`Φ(a, c) = ⟪K a, c⟫` (`TauCeti.SmoothTwoForm.innerOperator`), and bound `∇j` and `∇K` by
 `|(∇_a j) u| ≤ C_j |a| |u|` and `|(∇_a K) u| ≤ C_K |a| |u|`. Let `v ∈ T_x M` be a unit vector
 minimizing `Φ(w, j w)` over all unit tangent vectors `w` of `M`, with value below `-C`. Suppose
 that at every such `v` the barrier terms dominate the derivatives of `j` and the curvature of the
@@ -306,13 +305,13 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
         C_j * ‖a‖ * ‖u‖)
     (hK : ∀ x (a u : TangentSpace I x),
       ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M)
-          (fun y ↦ (Φ.val y).skewEndomorphism) x a u‖ ≤ C_K * ‖a‖ * ‖u‖)
+          (SmoothTwoForm.innerOperator Φ) x a u‖ ≤ C_K * ‖a‖ * ‖u‖)
     (hΔ : ∀ x (v : TangentSpace I x), ‖v‖ = 1 →
       (∀ y (w : TangentSpace I y), ‖w‖ = 1 → Φ.val x ![v, j x v] ≤ Φ.val y ![w, j y w]) →
       Φ.val x ![v, j x v] < -C →
       ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
             (leviCivitaConnection I M) j.toEndomorphism x‖ *
-          ‖(Φ.val x).skewEndomorphism‖ +
+          ‖SmoothTwoForm.innerOperator Φ x‖ +
         2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F <
       -(r / 2) * ‖α x‖ ^ 2 * Φ.val x ![v, j x v] + r * ‖cov α x v‖ ^ 2 +
         r * (⟪(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x v v -
@@ -328,14 +327,12 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
           ![v, j x v])
     (x : M) (u : TangentSpace I x) : -C * ‖u‖ ^ 2 ≤ Φ.val x ![u, j x u] := by
   refine (isMetricCompatible_leviCivitaConnection I).forall_le_apply_vecCons_self_apply
-    (fun y a c ↦ ((Φ.val y).inner_skewEndomorphism_apply a c).symm) Φ.contMDiff
-    j.toEndomorphism.contMDiff (TauCeti.Manifold.contMDiff_skewEndomorphism Φ.contMDiff)
+    (fun y a c ↦ by rw [SmoothTwoForm.inner_innerOperator_apply, SmoothBundleForm.eval₂_apply])
+    Φ.contMDiff j.toEndomorphism.contMDiff (SmoothTwoForm.innerOperator Φ).contMDiff
     (fun y a c ↦ ?_) TauCeti.Manifold.exists_contMDiff_apply_eq_and_leviCivitaConnection_eq_zero
     (fun y v hv hmin hlt ↦ ?_) x u
-  · -- `j` is skew-adjoint: `⟪j a, c⟫ = ⟪j (j a), j c⟫ = -⟪a, j c⟫`.
-    have h := hjo.inner_apply_apply y (j y a) c
-    rw [j.apply_apply, inner_neg_left] at h
-    exact h.symm
+  · -- `j` is skew-adjoint.
+    rw [j.inner_apply_left_eq_neg_swap hjo.inner_apply_apply y a c, real_inner_comm]
   · -- The barrier identity computes `(∇*∇Φ)(v, j v)` up to `16 C_R C_F`.
     have h := abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq_sub_norm_sq hjo hω hL hα
       hf hΦ hΦη y (hΦL y) (hR y) (hΦC y) v
@@ -350,7 +347,7 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
     have hK' := ContinuousLinearMap.opNorm_le_bound₂ _ (hnn (norm_nonneg _) (hK y v v)) (hK y)
     calc _ ≤ ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
               (leviCivitaConnection I M) j.toEndomorphism y‖ *
-            ‖(Φ.val y).skewEndomorphism‖ + 2 * finrank ℝ E * C_j * C_K := by
+            ‖SmoothTwoForm.innerOperator Φ y‖ + 2 * finrank ℝ E * C_j * C_K := by
           gcongr
           exact mul_nonneg (by positivity) ((ContinuousLinearMap.opNorm_nonneg _).trans hj')
       _ < _ := by linarith [(abs_le.1 h).1]
