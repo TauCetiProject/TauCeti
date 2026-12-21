@@ -102,14 +102,16 @@ noncomputable def antipode : A →ₗ[R] A :=
 theorem coe_antipode (x : A) : (hA.antipode x : H) = HopfAlgebra.antipode K (x : H) :=
   (rfl)
 
-private theorem coe_mul_rTensor (t : A ⊗[R] A) :
+/-- Multiplication after the restricted antipode on the left factor is computed in `H`. -/
+theorem coe_mul_rTensor (t : A ⊗[R] A) :
     (LinearMap.mul' R A (hA.antipode.rTensor A t) : H) =
       LinearMap.mul' K H ((HopfAlgebra.antipode K (A := H)).rTensor H (tensorSquareMap K A t)) := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, Subalgebra.coe_add, hs, ht]
   | tmul x y => simp
 
-private theorem coe_mul_lTensor (t : A ⊗[R] A) :
+/-- Multiplication after the restricted antipode on the right factor is computed in `H`. -/
+theorem coe_mul_lTensor (t : A ⊗[R] A) :
     (LinearMap.mul' R A (hA.antipode.lTensor A t) : H) =
       LinearMap.mul' K H ((HopfAlgebra.antipode K (A := H)).lTensor H (tensorSquareMap K A t)) := by
   induction t using TensorProduct.inductionOn with
@@ -133,7 +135,8 @@ theorem algebraMap_counitAlgHom (x : A) :
     Algebra.algebraMap_botEquivOfInjective]
   exact AlgHom.coe_codRestrict _ _ _ x
 
-private theorem coe_lid_rTensor (t : A ⊗[R] A) :
+/-- Applying the restricted counit to the left factor is computed in `H`. -/
+theorem coe_lid_rTensor (t : A ⊗[R] A) :
     ((Algebra.TensorProduct.lid R A (Algebra.TensorProduct.map hA.counitAlgHom (.id R A) t) :
       A) : H) =
       TensorProduct.lid K H
@@ -143,7 +146,8 @@ private theorem coe_lid_rTensor (t : A ⊗[R] A) :
   | tmul x y =>
     simp [← algebraMap_smul (A := K), algebraMap_counitAlgHom]
 
-private theorem coe_rid_lTensor (t : A ⊗[R] A) :
+/-- Applying the restricted counit to the right factor is computed in `H`. -/
+theorem coe_rid_lTensor (t : A ⊗[R] A) :
     ((Algebra.TensorProduct.rid R R A (Algebra.TensorProduct.map (.id R A) hA.counitAlgHom t) :
       A) : H) =
       TensorProduct.rid K H
@@ -155,7 +159,7 @@ private theorem coe_rid_lTensor (t : A ⊗[R] A) :
 
 /-- The scalar side of the antipode identities: the counit of `A`, viewed in `A ⊆ H`, is the
 counit of `H` viewed in `H`. -/
-private theorem coe_algebraMap_counitAlgHom (x : A) :
+theorem coe_algebraMap_counitAlgHom (x : A) :
     ((algebraMap R A (hA.counitAlgHom x) : A) : H) =
       algebraMap K H (Coalgebra.counit (R := K) (x : H)) := by
   rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K H, algebraMap_counitAlgHom]
