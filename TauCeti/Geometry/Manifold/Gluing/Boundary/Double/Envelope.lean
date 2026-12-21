@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
 import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.RegularDomain
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
-import TauCeti.Geometry.Manifold.Boundary.Interior
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Boundary
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
@@ -37,8 +37,8 @@ smooth collar (`TauCeti.SmoothCollar.nonempty_smoothCollar`). The envelope is it
 a compact manifold without boundary (`TauCeti.SmoothCollar.isManifold_double`). The partial
 diffeomorphism is the inverse of the inclusion of the interior of `W` into `N`, followed by the
 first inclusion of that interior into `D(W)`. Both are injective local diffeomorphisms, by the
-inverse function theorem (`TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq`): the inclusions of `W`
-into `N` and into `D(W)` have invertible derivatives
+inverse function theorem (`TauCeti.isLocalDiffeomorph_comp_subtypeVal_interior`): the inclusions
+of `W` into `N` and into `D(W)` have invertible derivatives
 (`TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`,
 `TauCeti.SmoothCollar.isInvertible_mfderiv_double_inl`). A point of `N` is added to `K` so that
 the interior of `W` is nonempty, as the inverse of an injective local diffeomorphism requires; an
@@ -82,35 +82,19 @@ private def partialDiffeomorphOfIsEmpty {E' H' P : Type*} [NormedAddCommGroup E'
   contMDiffOn_toFun x := isEmptyElim x
   contMDiffOn_invFun y := isEmptyElim y
 
-/-- A smooth map out of a manifold with boundary with invertible derivative everywhere restricts to
-a local diffeomorphism on the interior, by the inverse function theorem. -/
-private theorem isLocalDiffeomorph_comp_subtypeVal_interior {M E' H' P : Type*}
-    [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
-    [IsManifold (𝓡∂ (n + 1)) ∞ M] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P]
-    [ChartedSpace H' P] [IsManifold J ∞ P] {g : M → P} (hg : ContMDiff (𝓡∂ (n + 1)) J ∞ g)
-    (hd : ∀ x, (mfderiv (𝓡∂ (n + 1)) J g x).IsInvertible) :
-    IsLocalDiffeomorph (𝓡 (n + 1)) J ∞
-      (g ∘ (Subtype.val : (𝓡∂ (n + 1)).interior M → M)) := fun x ↦ by
-  obtain ⟨e, he⟩ := hd x.val
-  exact (ModelWithCorners.isLocalDiffeomorph_subtypeVal_interior (𝓡∂ (n + 1)) x).comp _ _
-    (isLocalDiffeomorphAt_of_mfderiv_eq hg.contMDiffOn isOpen_univ (mem_univ _) x.property
-      (by simp) he)
-
 /-- **Compact envelopes.** Every compact subset `K` of a Hausdorff, σ-compact smooth manifold `N`
 without boundary, modelled on a space of dimension `n + 1`, lies in the source of a smooth partial
 diffeomorphism from `N` to a compact Hausdorff smooth manifold `P` without boundary, modelled on
 `ℝⁿ⁺¹`. -/
-theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace (hn : finrank ℝ E = n + 1)
-    {K : Set N} (hK : IsCompact K) :
+theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
+    (hK : IsCompact K) (hn : finrank ℝ E = n + 1) :
     ∃ (P : Type u) (_ : TopologicalSpace P) (_ : ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) P),
       IsManifold (𝓡 (n + 1)) ∞ P ∧ CompactSpace P ∧ T2Space P ∧
         ∃ Φ : PartialDiffeomorph I (𝓡 (n + 1)) N P ∞, K ⊆ Φ.source := by
   -- A point of `N`, if there is one, added to `K` makes the interior of the sublevel nonempty.
-  obtain ⟨t, ht, htne⟩ : ∃ t : Set N, IsCompact t ∧ (Nonempty N → t.Nonempty) := by
-    rcases isEmpty_or_nonempty N with h | ⟨⟨x⟩⟩
-    · exact ⟨∅, isCompact_empty, fun ⟨x⟩ ↦ isEmptyElim x⟩
-    · exact ⟨{x}, isCompact_singleton, fun _ ↦ singleton_nonempty x⟩
+  obtain ⟨t, ht, htne⟩ : ∃ t : Set N, IsCompact t ∧ (Nonempty N → t.Nonempty) :=
+    (isEmpty_or_nonempty N).elim (fun _ ↦ ⟨∅, isCompact_empty, fun ⟨x⟩ ↦ isEmptyElim x⟩)
+      fun ⟨x⟩ ↦ ⟨{x}, isCompact_singleton, fun _ ↦ singleton_nonempty x⟩
   obtain ⟨f, c, hreg, hcpt, hKc⟩ :=
     (hK.union ht).exists_isRegularValue_isCompact_setOfPred_le (I := I)
   have hm : (1 : ℕ∞ω) ≤ ∞ := by simp
@@ -126,35 +110,34 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace (hn : finrank �
     inferInstance, ?_⟩
   rcases isEmpty_or_nonempty N with hN | hN
   · exact ⟨partialDiffeomorphOfIsEmpty _, subset_univ _⟩
-  have hint : (𝓡∂ (n + 1)).interior {x | f x ≤ c} = {x : {x | f x ≤ c} | f x < c} :=
-    interior_scalarRegularSublevel hreg hn hm f.contMDiff
+  have hmem (y : {x | f x ≤ c}) (hy : f y < c) : y ∈ (𝓡∂ (n + 1)).interior {x | f x ≤ c} :=
+    (interior_scalarRegularSublevel hreg hn hm f.contMDiff).ge hy
   -- The inclusion of the interior of the sublevel into `N`.
   let ι : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → N := fun x ↦ x.val.val
   have hι : IsLocalDiffeomorph (𝓡 (n + 1)) I ∞ ι :=
     isLocalDiffeomorph_comp_subtypeVal_interior
-      (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm f.contMDiff)
-      (isInvertible_mfderiv_subtypeVal_scalarRegularSublevel (f.contMDiff.of_le hm) hreg hn)
-  have hιinj : Injective ι := fun x y h ↦ Subtype.ext (Subtype.ext h)
+      (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm f.contMDiff) hm fun x _ ↦
+        isInvertible_mfderiv_subtypeVal_scalarRegularSublevel (f.contMDiff.of_le hm) hreg hn x
   obtain ⟨x₀, hx₀⟩ := htne hN
   have hx₀c : f x₀ < c := hKc (mem_union_right _ hx₀)
-  have : Nonempty ((𝓡∂ (n + 1)).interior {x | f x ≤ c}) :=
-    ⟨⟨⟨x₀, hx₀c.le⟩, by rw [hint]; exact hx₀c⟩⟩
+  have : Nonempty ((𝓡∂ (n + 1)).interior {x | f x ≤ c}) := ⟨⟨⟨x₀, hx₀c.le⟩, hmem _ hx₀c⟩⟩
+  have hιinj : Injective ι := fun x y h ↦ Subtype.ext (Subtype.ext h)
   let Ψ := (hι.isLocalDiffeomorphOn univ).partialDiffeomorphOfInjOn isOpen_univ hιinj.injOn
   -- The first inclusion of the interior into the double.
   let κ : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → BoundaryDouble n {x | f x ≤ c} :=
     fun x ↦ BoundaryDouble.inl x.val
   have hκ : IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) ∞ κ :=
-    isLocalDiffeomorph_comp_subtypeVal_interior col.contMDiff_double_inl
-      (col.isInvertible_mfderiv_double_inl hm)
+    isLocalDiffeomorph_comp_subtypeVal_interior col.contMDiff_double_inl hm fun x _ ↦
+      col.isInvertible_mfderiv_double_inl hm x
   have hκinj : Injective κ := fun x y h ↦ Subtype.ext (BoundaryDouble.inl_inj.1 h)
   let Λ := (hκ.isLocalDiffeomorphOn univ).partialDiffeomorphOfInjOn isOpen_univ hκinj.injOn
   refine ⟨Ψ.symm.trans Λ, fun x hx ↦ ?_⟩
   have hxc : f x < c := hKc (mem_union_left _ hx)
   rw [PartialDiffeomorph.trans_source]
-  refine ⟨?_, ?_⟩
-  · change x ∈ Ψ.target
-    rw [IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target]
-    exact ⟨⟨⟨x, hxc.le⟩, by rw [hint]; exact hxc⟩, mem_univ _, rfl⟩
+  constructor
+  · rw [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
+      IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target]
+    exact ⟨⟨⟨x, hxc.le⟩, hmem _ hxc⟩, mem_univ _, rfl⟩
   · rw [mem_preimage, IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source]
     exact mem_univ _
 
