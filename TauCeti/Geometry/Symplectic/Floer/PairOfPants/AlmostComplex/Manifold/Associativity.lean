@@ -741,7 +741,7 @@ private theorem contMDiffAt_associativityAlmostComplex_prod_of_one_le
     (fun L => {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ one.plumbingMap L 1}) (isOpen_plumbedSphere_prod one)
   have hc := congrFun (Floer.associativityCenter_comp_finRotate_of_one_le (L := p₀.1) hτ₁)
   have hc' (i : Fin 3) :
-      p₀.2.2.1 ≠ Floer.plumbedCenters one zero p₀.1 i := by
+      p₀.2.2.1 ≠ plumbedCenters one zero p₀.1 i := by
     rw [← hc i]
     exact hw₀ (finRotate 3 i)
   have hp₀ : p₀ ∈ U := mem_paramOpens.2 ⟨hL₀, Set.mem_Ioi.2 (by linarith),

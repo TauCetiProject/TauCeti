@@ -29,8 +29,9 @@ the realization `D_{w_R} : W^{1,2}_0 → L²` on the plumbed sphere, for its cyl
 free ends of the two pairs of pants converge to nondegenerate orbits, closed range.
 
 The plumbed sphere is a sphere with the three moving input ends of centers `c_q`, `ψ(1)`, `c_r`
-(`TauCeti.Floer.plumbedCenters`) and scales `f`, `-f`, `2 b_r` (`TauCeti.Floer.plumbedScales`), for
-the plumbing factor `f` and the scale `b_r` of the end `r`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) and scales `f`, `-f`, `2 b_r`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`), for the plumbing factor `f` and the scale
+`b_r` of the end `r`
 (`TauCeti.Floer.plumbedScales_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`), and the
 Fredholm theory of such spheres applies
 (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_movingEnds`,
@@ -540,7 +541,6 @@ private theorem contDiffAt_preglueComposition_and_plumbedPerturbation (hq : q �
         plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v) (z, y) := by
   subst hc
   have hU' := setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)
-  rw [← plumbedCenters_def] at hU'
   have hw : ContDiffOn ℝ 1 (preglueComposition q x u u' R)
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         plumbedCenters q r (2 * R) i} := by

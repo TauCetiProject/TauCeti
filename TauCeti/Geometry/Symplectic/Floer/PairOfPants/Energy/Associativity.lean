@@ -163,8 +163,10 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturb
     (fun p hp ↦ by cases p; exacts [hB 0, hB 1, absurd rfl hp])
     (fun p hp ↦ by cases p; exacts [absurd rfl hp, hB 2, hBout])
     (fun t x ↦ by simpa [abs_mul] using mul_le_mul_of_nonneg_left (hBG t x) (abs_nonneg _))
-    ((associativityCenter_eq_plumbedCenters_of_nonpos hτ.le).trans (plumbedCenters_def _ _ _))
-    ((associativityScale_eq_plumbedScales_of_nonpos hτ.le).trans (plumbedScales_def _ _ _)) rfl
+    ((associativityCenter_eq_plumbedCenters_of_nonpos hτ.le).trans
+      (Puncture.plumbedCenters_def _ _ _))
+    ((associativityScale_eq_plumbedScales_of_nonpos hτ.le).trans
+      (Puncture.plumbedScales_def _ _ _)) rfl
     hu hx hxout hE hA
 
 /-- After the associativity path, the family is the plumbed datum of `x₁ (x₂ x₃)` with a scaled
@@ -237,8 +239,8 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturb
     (fun p hp ↦ by cases p; exacts [hB 1, hB 2, absurd rfl hp])
     (fun p hp ↦ by cases p; exacts [hB 0, absurd rfl hp, hBout])
     (fun t x ↦ by simpa [abs_mul] using mul_le_mul_of_nonneg_left (hBG' t x) (abs_nonneg _))
-    ((associativityCenter_comp_finRotate_of_one_le hτ.le).trans (plumbedCenters_def _ _ _))
-    ((associativityScale_comp_finRotate_of_one_le hτ.le).trans (plumbedScales_def _ _ _))
+    ((associativityCenter_comp_finRotate_of_one_le hτ.le).trans (Puncture.plumbedCenters_def _ _ _))
+    ((associativityScale_comp_finRotate_of_one_le hτ.le).trans (Puncture.plumbedScales_def _ _ _))
     (H := ![Hb zero, Ha zero, Ha one] ∘ finRotate 3) (by funext j; fin_cases j <;> rfl) hu
     (x := x ∘ finRotate 3) (fun j t ↦ hx (finRotate 3 j) t) hxout hE hA]
   simp only [comp_apply]
@@ -416,7 +418,8 @@ private theorem IsNondegenerate.integrableOn_floerEnergyDensity_associativityPer
     (fun p hp ↦ by cases p; exacts [hB 0, hB 1, absurd rfl hp])
     (fun p hp ↦ by cases p; exacts [absurd rfl hp, hB 2, hBout])
     (fun t x ↦ by simpa [abs_mul] using mul_le_mul_of_nonneg_left (hBG t x) (abs_nonneg _))
-    ((associativityCenter_eq_plumbedCenters_of_nonpos hτ.le).trans (plumbedCenters_def _ _ _))
+    ((associativityCenter_eq_plumbedCenters_of_nonpos hτ.le).trans
+      (Puncture.plumbedCenters_def _ _ _))
     hu he hA
 
 /-- After the associativity path, the family is the plumbed datum of `x₁ (x₂ x₃)` with a scaled
@@ -471,7 +474,7 @@ private theorem IsNondegenerate.integrableOn_floerEnergyDensity_associativityPer
     (fun p hp ↦ by cases p; exacts [hB 1, hB 2, absurd rfl hp])
     (fun p hp ↦ by cases p; exacts [hB 0, absurd rfl hp, hBout])
     (fun t x ↦ by simpa [abs_mul] using mul_le_mul_of_nonneg_left (hBG' t x) (abs_nonneg _))
-    ((associativityCenter_comp_finRotate_of_one_le hτ.le).trans (plumbedCenters_def _ _ _))
+    ((associativityCenter_comp_finRotate_of_one_le hτ.le).trans (Puncture.plumbedCenters_def _ _ _))
     hu he hA
 
 /-- **A nonnegative energy density along the associativity family is integrable, for a manifold

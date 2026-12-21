@@ -560,18 +560,20 @@ theorem norm_associativityCenter_le_of_nonneg (hL : 0 ≤ L) (τ : ℝ) (i : Fin
 
 /-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the
 plumbing factor `f = exp (-2πL) / 4`, the centers of the associativity path are the centers `c_0`,
-`ψ(1)` and `c_1` (`TauCeti.Floer.plumbedCenters`) of the sphere obtained by plumbing the output
-end of a pair of pants into the input end `0` of another, where `ψ` is the plumbing map. -/
+`ψ(1)` and `c_1` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) of the sphere obtained
+by plumbing the output end of a pair of pants into the input end `0` of another, where `ψ` is the
+plumbing map. -/
 theorem associativityCenter_eq_plumbedCenters_of_nonpos (hτ : τ ≤ 0) :
     associativityCenter (Real.exp (-(2 * π * L)) / 4) τ = plumbedCenters zero one L := by
   rw [associativityCenter_of_nonpos hτ, plumbedCenters_def, plumbingMap_apply,
     plumbingFactor_zero]
   simp
 
-/-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the
-plumbing factor `f = exp (-2πL) / 4`, the scales of the associativity path are the scales `f`,
-`-f` and `2 b_1` (`TauCeti.Floer.plumbedScales`) of the sphere obtained by plumbing the output end
-of a pair of pants into the input end `0` of another, where `b_1` is the scale of the end `1`. -/
+/-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the plumbing
+factor `f = exp (-2πL) / 4`, the scales of the associativity path are the scales `f`, `-f` and
+`2 b_1` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`) of the sphere obtained by plumbing
+the output end of a pair of pants into the input end `0` of another, where `b_1` is the scale of the
+end `1`. -/
 theorem associativityScale_eq_plumbedScales_of_nonpos (hτ : τ ≤ 0) :
     associativityScale (Real.exp (-(2 * π * L)) / 4) τ = plumbedScales zero one L := by
   rw [associativityScale_of_nonpos hτ, plumbedScales_def, plumbingFactor_zero]
@@ -579,9 +581,9 @@ theorem associativityScale_eq_plumbedScales_of_nonpos (hτ : τ ≤ 0) :
 
 /-- **The path ends at the plumbed configuration of `a ⋆ (b ⋆ c)`.** For `τ ≥ 1` and the plumbing
 factor `f = exp (-2πL) / 4`, the centers of the associativity path, listed from the input `b`
-(`finRotate 3`), are the centers `c_1`, `ψ(1)` and `c_0` (`TauCeti.Floer.plumbedCenters`) of the
-sphere obtained by plumbing the output end of a pair of pants into the input end `1` of another,
-where `ψ` is the plumbing map. -/
+(`finRotate 3`), are the centers `c_1`, `ψ(1)` and `c_0`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) of the sphere obtained by plumbing the
+output end of a pair of pants into the input end `1` of another, where `ψ` is the plumbing map. -/
 theorem associativityCenter_comp_finRotate_of_one_le (hτ : 1 ≤ τ) :
     associativityCenter (Real.exp (-(2 * π * L)) / 4) τ ∘ finRotate 3 =
       plumbedCenters one zero L := by
@@ -592,9 +594,10 @@ theorem associativityCenter_comp_finRotate_of_one_le (hτ : 1 ≤ τ) :
 
 /-- **The path ends at the plumbed configuration of `a ⋆ (b ⋆ c)`.** For `τ ≥ 1` and the plumbing
 factor `f = exp (-2πL) / 4`, the scales of the associativity path, listed from the input `b`
-(`finRotate 3`), are the scales `-f`, `f` and `2 b_0` (`TauCeti.Floer.plumbedScales`) of the
-sphere obtained by plumbing the output end of a pair of pants into the input end `1` of another,
-where `b_0` is the scale of the end `0`. -/
+(`finRotate 3`), are the scales `-f`, `f` and `2 b_0`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`) of the sphere obtained by plumbing the
+output end of a pair of pants into the input end `1` of another, where `b_0` is the scale of the end
+`0`. -/
 theorem associativityScale_comp_finRotate_of_one_le (hτ : 1 ≤ τ) :
     associativityScale (Real.exp (-(2 * π * L)) / 4) τ ∘ finRotate 3 =
       plumbedScales one zero L := by
@@ -606,9 +609,9 @@ theorem associativityScale_comp_finRotate_of_one_le (hτ : 1 ≤ τ) :
 /-- **The input discs of a plumbed sphere are disjoint.** Plumb the output end of a pair of pants
 into the input end `q ≠ ∞` of another along a neck of length `L ≥ 0`, and let `r` be the other
 input. The discs `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` of the three input ends, of centers `c_q`,
-`ψ(1)`, `c_r` (`TauCeti.Floer.plumbedCenters`) and scales `f`, `-f`, `2 b_r`
-(`TauCeti.Floer.plumbedScales`), are pairwise disjoint: this configuration is an endpoint of the
-associativity path. -/
+`ψ(1)`, `c_r` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) and scales `f`, `-f`,
+`2 b_r` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`), are pairwise disjoint: this
+configuration is an endpoint of the associativity path. -/
 theorem pairwise_mul_exp_add_le_norm_plumbedCenters_sub {q r : Puncture} (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (hL : 0 ≤ L) :
     Pairwise fun i j =>

@@ -252,7 +252,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
     filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
     exact (contDiffOn_preglueComposition hq hxc hxp (hu.of_le zero_le_one)
       (hu'.of_le zero_le_one) hR).continuousOn
   exact ω.exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry
@@ -400,14 +400,14 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
     filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
     exact contDiffOn_preglueComposition hq hxℓ hxp hu hu' hR
   have hK (v : ℂ) : ∀ᶠ R in atTop, ContDiffOn ℝ (ℓ + 1)
       (uncurry fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v)
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ) := by
     filter_upwards [eventually_gt_atTop 2] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
     exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith) v
   exact ω.exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)
