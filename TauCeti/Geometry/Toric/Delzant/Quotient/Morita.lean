@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
 public import TauCeti.CategoryTheory.Groupoid.Bibundle.Morita
 public import TauCeti.Geometry.Toric.Delzant.Isotropy
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Manifold
+import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # The facet labels of a toric orbifold are Morita invariants
@@ -99,7 +100,8 @@ theorem natCard_isotropy_inducedCategory_kernelTorus {S : Type*} (σ : S → del
         (σ s) : AddSubgroup (ι → AddCircle (2 * π))) :=
   Nat.card_congr <| (((ActionCategory.stabilizerMulEquivAutInducedCategory _ σ s).trans
     (Isotropy.mulEquivAut _).symm).symm.trans
-      (stabilizerKernelTorusMulEquiv (σ s))).toEquiv.trans Multiplicative.toAdd
+      ((facetTorusHom i u (2 * π)).ker.stabilizerToSubgroupMulEquiv (σ s))).toEquiv.trans
+        Multiplicative.toAdd
 
 /-! ### The labels are Morita invariants -/
 

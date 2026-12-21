@@ -308,45 +308,6 @@ theorem kernelTorus_smul_eq_vadd (θ : kernelTorus i u) (x : delzantLevel i u c)
     θ • x = (θ : Multiplicative (ι → AddCircle (2 * π))).toAdd +ᵥ x := by
   rw [Subgroup.smul_def, ← toAdd_vadd]
 
-/-- **The stabilizers of the kernel torus.** The stabilizer of a point `x` of the level in the
-kernel torus is the stabilizer of `x` in the kernel of `facetTorusHom i u (2π)`, the subgroup of
-`(ℝ / 2πℤ)^ι` computed in `TauCeti.Geometry.Toric.Delzant.Isotropy`, read multiplicatively. An
-element is sent to its angles. -/
-def stabilizerKernelTorusMulEquiv (x : delzantLevel i u c) :
-    MulAction.stabilizer (kernelTorus i u) x ≃*
-      Multiplicative ((facetTorusHom i u (2 * π)).ker ⊓
-        AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) where
-  toFun g := Multiplicative.ofAdd ⟨(g : kernelTorus i u).val.toAdd, AddSubgroup.mem_inf.2
-    ⟨mem_kernelTorus.1 (g : kernelTorus i u).property, by
-      rw [AddAction.mem_stabilizer_iff, ← kernelTorus_smul_eq_vadd]
-      exact MulAction.mem_stabilizer_iff.1 g.property⟩⟩
-  invFun θ := ⟨⟨Multiplicative.ofAdd θ.toAdd.val,
-    mem_kernelTorus.2 (AddSubgroup.mem_inf.1 θ.toAdd.property).1⟩, by
-      rw [MulAction.mem_stabilizer_iff, kernelTorus_smul_eq_vadd]
-      exact AddAction.mem_stabilizer_iff.1 (AddSubgroup.mem_inf.1 θ.toAdd.property).2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-
-/-- An element of the stabilizer in the kernel torus is sent to its angles. -/
-@[simp]
-theorem coe_toAdd_stabilizerKernelTorusMulEquiv_apply (x : delzantLevel i u c)
-    (g : MulAction.stabilizer (kernelTorus i u) x) :
-    ((stabilizerKernelTorusMulEquiv x g).toAdd : ι → AddCircle (2 * π)) =
-      ((g : kernelTorus i u) : Multiplicative (ι → AddCircle (2 * π))).toAdd :=
-  (rfl)
-
-/-- An element of the stabilizer in the kernel of `facetTorusHom i u (2π)` is sent to the element
-of the kernel torus with the same angles. -/
-@[simp]
-theorem coe_coe_stabilizerKernelTorusMulEquiv_symm_apply (x : delzantLevel i u c)
-    (θ : Multiplicative ((facetTorusHom i u (2 * π)).ker ⊓
-      AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π)))) :
-    (((stabilizerKernelTorusMulEquiv x).symm θ : kernelTorus i u) :
-        Multiplicative (ι → AddCircle (2 * π))) =
-      Multiplicative.ofAdd (θ.toAdd : ι → AddCircle (2 * π)) :=
-  (rfl)
-
 /-- The kernel torus acts continuously on the level. -/
 instance : ContinuousSMul (kernelTorus i u) (delzantLevel i u c) :=
   ⟨continuous_induced_rng.2 (continuous_torusRotation.comp
