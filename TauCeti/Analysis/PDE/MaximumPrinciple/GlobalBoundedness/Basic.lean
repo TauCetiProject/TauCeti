@@ -928,11 +928,10 @@ theorem exists_ae_value_le_add_mul_div_mul_rpow_drift [Nonempty ι] {r : ℝ≥0
   rcases hr.lt_or_eq with hr | rfl
   swap
   · -- `r = 1` forces `n = 1`, where `W^{1,2}_0(Ω)` lies in `L^∞(Ω)`.
-    have hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = 1 :=
-      finrank_eq_one_of_mul_two_sub_lt_two_mul le_rfl
-        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) le_rfl
-          (by rw [finrank_euclideanSpace]; simpa using hrn))
-    have hι : Fintype.card ι = 1 := by rwa [finrank_euclideanSpace] at hE
+    have hι : Fintype.card ι = 1 :=
+      eq_one_of_mul_two_sub_lt_two_mul Fintype.card_pos le_rfl
+        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) le_rfl (by simpa using hrn))
+    have hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = 1 := by rwa [finrank_euclideanSpace]
     have hω := Metric.measureReal_ball_pos mu (0 : EuclideanSpace ℝ ι) one_pos
     refine ⟨4 * (mu.real (Metric.ball (0 : EuclideanSpace ℝ ι) 1))⁻¹ ^ 2, by positivity,
       fun {Omega a b c lam Lam beta gamma f u k} hk hOmega h ha hb hc hb_bound hc_bound hc_nonneg

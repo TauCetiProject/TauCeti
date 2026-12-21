@@ -71,8 +71,8 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   the condition `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, of
   `TauCeti.W1p0.integrable_mul_value_of_memLp`, `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`
   and `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`.
-* `TauCeti.finrank_eq_one_of_mul_two_sub_lt_two_mul`: for `r ≤ 1`, the condition
-  `n (2 - r) < 2 r` forces `n = 1`.
+* `TauCeti.eq_one_of_mul_two_sub_lt_two_mul`: for `r ≤ 1` and a natural number `n ≥ 1`, the
+  condition `n (2 - r) < 2 r` forces `n = 1`.
 * `TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`: in dimension one and for every
   `p ≥ 1`, the pairing of `L¹(Ω)` with `W^{1,p}_0(Ω)` satisfies
   `|∫_Ω f v| ≤ C ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ(Ω)}`.
@@ -582,6 +582,16 @@ theorem mul_two_sub_lt_two_mul_of_lt_two_mul {n r : ℝ} (hn : 0 ≤ n) (hr : 1 
     (hnr : n < 2 * r) : n * (2 - r) < 2 * r := by
   nlinarith [mul_nonneg hn (sub_nonneg.2 hr)]
 
+/-- **At `r ≤ 1`, the condition `n (2 - r) < 2 r` forces `n = 1`.** Since `2 - r ≥ 1`, it gives
+`n < 2 r ≤ 2`, while `n ≥ 1`. At `r = 1`, with `n` the dimension, this is the condition under
+which `L¹(Ω)` acts on `W^{1,2}_0(Ω)`. -/
+theorem eq_one_of_mul_two_sub_lt_two_mul {n : ℕ} {r : ℝ} (hn : 0 < n) (hr : r ≤ 1)
+    (hrn : (n : ℝ) * (2 - r) < 2 * r) : n = 1 := by
+  have h2 : (n : ℝ) < 2 := by
+    nlinarith [mul_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ _) (sub_nonneg.2 hr)]
+  have : n < 2 := by exact_mod_cast h2
+  omega
+
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E}
@@ -606,18 +616,6 @@ private def W1p0.setIntegralMulₗ (f : E → ℝ)
     filter_upwards [W1p.value_smul_ae c (u : W1p mu Omega 2)] with x hx
     rw [hx, Pi.smul_apply, smul_eq_mul]
     ring
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **At `r ≤ 1`, the condition `n (2 - r) < 2 r` forces `n = 1`.** Since `2 - r ≥ 1`, it gives
-`n < 2 r ≤ 2`, while `n ≥ 1` on a nontrivial space. At `r = 1` this is the condition under which
-`L¹(Ω)` acts on `W^{1,2}_0(Ω)`. -/
-theorem finrank_eq_one_of_mul_two_sub_lt_two_mul [Nontrivial E] {r : ℝ} (hr : r ≤ 1)
-    (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r) : finrank ℝ E = 1 := by
-  have h2 : (finrank ℝ E : ℝ) < 2 := by
-    nlinarith [mul_nonneg (Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _) (sub_nonneg.2 hr)]
-  have := finrank_pos (R := ℝ) (M := E)
-  have : finrank ℝ E < 2 := by exact_mod_cast h2
-  omega
 
 omit [FiniteDimensional ℝ E] in
 /-- Hölder's inequality between `L¹(Ω)` and `L^∞(Ω)`, combined with a bound
@@ -682,7 +680,7 @@ theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
   rcases hr.lt_or_eq with hr | rfl
   swap
   · -- At `r = 1`, `n = 1` and `v` is essentially bounded.
-    have hE := finrank_eq_one_of_mul_two_sub_lt_two_mul NNReal.coe_one.le hrn
+    have hE := eq_one_of_mul_two_sub_lt_two_mul finrank_pos NNReal.coe_one.le hrn
     rw [ENNReal.coe_one] at hf
     exact (memLp_one_iff_integrable.1 hf).mul_of_top_left
       (W1p.memLp_value_top_of_finrank_eq_one hE hOmega ENNReal.ofNat_ne_top v.property)
@@ -716,7 +714,7 @@ theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
   rcases hr.lt_or_eq with hr | rfl
   swap
   · -- At `r = 1`, `n = 1` and `|∫_Ω f v| ≤ ‖f‖_{L¹} ‖v‖_{L^∞}`.
-    have hE := finrank_eq_one_of_mul_two_sub_lt_two_mul NNReal.coe_one.le hrn
+    have hE := eq_one_of_mul_two_sub_lt_two_mul finrank_pos NNReal.coe_one.le hrn
     refine ⟨(mu.real (ball 0 1))⁻¹ * mu.real Omega ^ (1 - (2 : ℝ≥0∞).toReal⁻¹), by positivity,
       fun {f} hf v => ?_⟩
     rw [ENNReal.coe_one] at hf ⊢
