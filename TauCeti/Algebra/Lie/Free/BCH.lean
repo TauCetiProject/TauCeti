@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Lie.Free.Enveloping
 public import TauCeti.Algebra.Lie.UniversalEnveloping.BCH
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 public import TauCeti.RingTheory.Nilpotent.BCH
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # The universal Baker–Campbell–Hausdorff element
@@ -31,6 +33,10 @@ grading of `TauCeti.UniversalEnvelopingAlgebra.exists_exp_ι_eq_exp_mul_exp`, wh
 filtration consists of the powers of the augmentation ideal. Uniqueness comes from injectivity
 of the canonical map from the free nilpotent Lie algebra into the truncated enveloping algebra.
 
+In the full enveloping algebra, `logPoly c` takes the first `c` terms of the logarithm
+about one after truncating each exponential at degree `c`. This polynomial can contain
+words longer than `c`. Its reduction modulo `(U⁺) ^ (c + 1)` is the image of `bchElement c`.
+
 The compatible classes determine a formal series graded by word length. Its degree-`n`
 term can be read from any representative at any cutoff `c ≥ n`, since the lower central
 ideal at index `c` consists of the terms of length greater than `c`. In particular this applies
@@ -39,6 +45,9 @@ to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
 ## Main definitions
 
 * `TauCeti.FreeLieAlgebra.bchElement`: the Baker–Campbell–Hausdorff element of class `c`.
+* `TauCeti.FreeLieAlgebra.truncatedExpProductSubOne`: the product of the two truncated
+  exponentials in the order `X`, `Y`, minus one.
+* `TauCeti.FreeLieAlgebra.logPoly`: the finite logarithm of that product.
 * `TauCeti.FreeLieAlgebra.bchTerm`: the homogeneous terms of the formal BCH series.
 
 ## Main results
@@ -51,6 +60,11 @@ to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
 * `TauCeti.FreeLieAlgebra.eq_bchElement_iff`: this property characterizes `bchElement c`.
 * `TauCeti.FreeLieAlgebra.lowerCentralQuotientι_bchElement`: the image of `bchElement c` is
   `log (exp X * exp Y)`.
+* `TauCeti.FreeLieAlgebra.truncatedExpProductSubOne_mem_augmentation` and
+  `TauCeti.FreeLieAlgebra.mk_truncatedExpProductSubOne`: the product minus one lies in
+  `U⁺` and reduces to `exp X * exp Y - 1` modulo `(U⁺) ^ (c + 1)`.
+* `TauCeti.FreeLieAlgebra.logPoly_eq_sum_Icc`: the expansion by powers from `1` to `c`.
+* `TauCeti.FreeLieAlgebra.mk_logPoly`: reducing `logPoly c` gives the image of `bchElement c`.
 * `TauCeti.FreeLieAlgebra.factor_bchElement`: the elements of different classes are compatible.
 * `TauCeti.FreeLieAlgebra.bchElement_one`: the element of class one is `X + Y`.
 * `TauCeti.FreeLieAlgebra.bchElement_three`: the element of class three is the cubic
@@ -205,6 +219,101 @@ theorem bchElement_two :
       (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top b) (LieSubmodule.mem_top c))
   rw [add_sub_cancel_left]
   exact Submodule.smul_mem _ _ (add_mem (hmem _ _ _) (hmem _ _ _))
+
+/-! ## A polynomial lift in the enveloping algebra
+
+Keeping the exponential sums separate gives the homogeneous terms of their product
+by convolution. Expanding the product into words instead gives the blocks used in
+`TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
+-/
+
+section LogPoly
+
+open Associative Finset
+
+local notation "U" => _root_.UniversalEnvelopingAlgebra ℚ 𝔣
+
+/-- The ordered product of the exponential sums through degree `c`, minus one.
+The product itself can have terms of degree greater than `c`. -/
+noncomputable def truncatedExpProductSubOne (c : ℕ) : U :=
+  (∑ i ∈ range (c + 1), dividedPower i (ι X)) *
+    (∑ i ∈ range (c + 1), dividedPower i (ι Y)) - 1
+
+/-- The two factors in the truncated product are sums of divided powers. -/
+theorem truncatedExpProductSubOne_def (c : ℕ) :
+    truncatedExpProductSubOne c =
+      (∑ i ∈ range (c + 1), dividedPower i (ι X)) *
+        (∑ i ∈ range (c + 1), dividedPower i (ι Y)) - 1 := (rfl)
+
+/-- At cutoff zero both exponential sums are one. -/
+@[simp]
+theorem truncatedExpProductSubOne_zero : truncatedExpProductSubOne 0 = 0 := by
+  simp [truncatedExpProductSubOne_def]
+
+/-- The truncated product has constant term one before subtraction. -/
+@[simp↓]
+theorem truncatedExpProductSubOne_mem_augmentation (c : ℕ) :
+    truncatedExpProductSubOne c ∈ J := by
+  rw [HopfIdeal.augmentation_toIdeal, RingHom.mem_ker]
+  simp [truncatedExpProductSubOne_def, sum_range_succ']
+
+/-- Modulo the next augmentation power the two exponential sums are exact. -/
+@[simp↓]
+theorem mk_truncatedExpProductSubOne (c : ℕ) :
+    Ideal.Quotient.mk (J ^ (c + 1)) (truncatedExpProductSubOne c) =
+      IsNilpotent.exp (Ideal.Quotient.mk (J ^ (c + 1)) (ι X)) *
+        IsNilpotent.exp (Ideal.Quotient.mk (J ^ (c + 1)) (ι Y)) - 1 := by
+  have h (z : 𝔣) := Ideal.Quotient.mk_pow_eq_zero_of_mem
+    (HopfIdeal.mem_toIdeal.mpr (ι_mem_augmentation ℚ 𝔣 z)) (c + 1)
+  rw [IsNilpotent.exp_eq_sum (h X), IsNilpotent.exp_eq_sum (h Y)]
+  simp [truncatedExpProductSubOne_def, dividedPower_def, map_rat_smul]
+
+/-- The first `c` positive powers in the series for `log (1 + T)`, with `T` the product
+of the truncated exponentials minus one, in the full enveloping algebra. -/
+noncomputable def logPoly (c : ℕ) : U :=
+  ∑ j ∈ range c, PowerSeries.coeff (j + 1) (PowerSeries.log ℚ) •
+    truncatedExpProductSubOne c ^ (j + 1)
+
+/-- The finite logarithm as a sum weighted by the coefficients of `PowerSeries.log`. -/
+theorem logPoly_def (c : ℕ) :
+    logPoly c = ∑ j ∈ range c, PowerSeries.coeff (j + 1) (PowerSeries.log ℚ) •
+      truncatedExpProductSubOne c ^ (j + 1) := (rfl)
+
+/-- The explicit alternating weights in the finite logarithm, starting with `+1`. -/
+theorem logPoly_eq_sum_range (c : ℕ) :
+    logPoly c = ∑ j ∈ range c, ((-1 : ℚ) ^ (j + 2) / (j + 1 : ℚ)) •
+      truncatedExpProductSubOne c ^ (j + 1) := by
+  simp [logPoly_def]
+
+/-- Index the finite logarithm by the positive powers from `1` through `c`. -/
+theorem logPoly_eq_sum_Icc (c : ℕ) :
+    logPoly c = ∑ j ∈ Icc 1 c, ((-1 : ℚ) ^ (j + 1) / j) • truncatedExpProductSubOne c ^ j := by
+  rw [sum_Icc_one_eq_sum_range, logPoly_eq_sum_range]
+  simp only [Nat.cast_add, Nat.cast_one]
+
+/-- At cutoff zero the logarithm is the empty sum. -/
+@[simp]
+theorem logPoly_zero : logPoly 0 = 0 := by
+  simp [logPoly_eq_sum_range]
+
+/-- At cutoff one the logarithm retains just the product minus one. -/
+@[simp]
+theorem logPoly_one : logPoly 1 = truncatedExpProductSubOne 1 := by
+  simp [logPoly_eq_sum_range]
+
+/-- Reducing the finite logarithm modulo the `(c + 1)`-st augmentation power gives the
+image of the universal BCH element of class `c`. -/
+@[simp↓]
+theorem mk_logPoly (c : ℕ) :
+    Ideal.Quotient.mk (J ^ (c + 1)) (logPoly c) =
+      lowerCentralQuotientι ℚ 𝔣 c (bchElement c) := by
+  have hp := Ideal.Quotient.mk_pow_eq_zero_of_mem
+    (truncatedExpProductSubOne_mem_augmentation c) (c + 1)
+  rw [mk_truncatedExpProductSubOne] at hp
+  rw [lowerCentralQuotientι_bchElement, IsNilpotent.log_eq_sum hp, sum_range_succ']
+  simp [logPoly_eq_sum_range, map_rat_smul]
+
+end LogPoly
 
 /-! ## Homogeneous terms -/
 

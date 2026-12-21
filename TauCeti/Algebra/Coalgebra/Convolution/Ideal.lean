@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 
 /-!
 # Convolution algebras with coefficients in an ideal
@@ -75,3 +77,36 @@ theorem eq_of_forall_convPostcomp_mkₐ_eq {ι : Sort*} {I : ι → Ideal B} (hI
   simpa [hI] using hmem
 
 end WithConv
+
+section
+
+variable {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A} {r : ℕ}
+
+/-- A map is congruent to the unit modulo `I` exactly when its reduction is the unit. -/
+theorem Ideal.Quotient.convPostcomp_mkₐ_eq_one_iff {f : WithConv (C →ₗ[R] A)} :
+    (Ideal.Quotient.mkₐ R I).convPostcomp f = 1 ↔ ∀ x, (f - 1) x ∈ I := by
+  rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mkₐ R I).convPostcomp, ← map_sub]
+  exact Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff
+
+/-- For `r` invertible in `A`, a unipotent `r`-th root of `f` is congruent to `1` if `f` is. -/
+theorem IsUnit.sub_one_mem_of_pow (hr : IsUnit (r : A)) {f v : WithConv (C →ₗ[R] A)}
+    (hf : ∀ x, (f - 1) x ∈ I) (hv : IsNilpotent (v - 1)) (hvf : v ^ r = f) (x : C) :
+    (v - 1) x ∈ I := by
+  let π := (Ideal.Quotient.mkₐ R I).convPostcomp (C := C)
+  have hr' : IsUnit (r : A ⧸ I) := hr.natCast_of_algebra
+  have h : π v = 1 := (IsUnit.existsUnique_isNilpotent_sub_one_and_pow_eq
+    (u := (1 : WithConv (C →ₗ[R] A ⧸ I))) hr'.natCast_of_algebra (by simp)).unique
+      ⟨by simpa using hv.map π, by
+        rw [← map_pow, hvf, Ideal.Quotient.convPostcomp_mkₐ_eq_one_iff.mpr hf]⟩ ⟨by simp, one_pow r⟩
+  exact Ideal.Quotient.convPostcomp_mkₐ_eq_one_iff.mp h x
+
+variable {H : Type*} [Semiring H] [Bialgebra R H]
+
+/-- A point congruent to the identity modulo a nilpotent ideal is unipotent for convolution. -/
+theorem IsNilpotent.isNilpotent_toLinearMap_sub_one (hI : IsNilpotent I)
+    {g : WithConv (H →ₐ[R] A)}
+    (hg : ∀ x, g x - algebraMap R A (Coalgebra.counit x) ∈ I) :
+    IsNilpotent (toConv g.ofConv.toLinearMap - 1) :=
+  WithConv.isNilpotent_of_forall_mem hI (by simpa using hg)
+
+end

@@ -57,7 +57,17 @@ depend on the quasi-basis.
   against `C`.
 * `Subalgebra.apply_mul_traceExpectation`: self-adjointness for a tracial functional.
 * `Subalgebra.traceExpectation_traceExpectation_of_le`: the tower property.
-* `Subalgebra.traceExpectation_map`: transport along trace-preserving algebra isomorphisms.
+* `Subalgebra.nondegenerate_map_iff`: nondegeneracy of the trace pairing transports along
+  trace-preserving injective algebra maps.
+* `Subalgebra.traceExpectation_map`: transport along trace-preserving injective algebra maps.
+* `Subalgebra.nondegenerate_comp_val_iff`: nondegeneracy of the trace pairing on `D` is the same
+  for the restriction of `τ` to `D`.
+* `Subalgebra.nondegenerate_comap_val_iff`: for `C ≤ D`, nondegeneracy of the trace pairing on `C`
+  is the same inside `D`, for the restriction of `τ` to `D`.
+* `Subalgebra.traceExpectation_comap_val`: for `C ≤ D`, the expectation onto `C` computed inside `D`
+  is the restriction of the expectation onto `C`.
+* `Subalgebra.coe_sum_mul_traceExpectation_comap_val`: for `C ≤ D`, quasi-basis sums for the
+  expectation onto `C` computed inside `D` are the quasi-basis sums for the expectation onto `C`.
 * `Subalgebra.sum_traceExpectation_mul_mul_eq`,
   `Subalgebra.sum_mul_eq_sum_mul_of_sum_mul_traceExpectation_mul_eq`: for a tracial `τ`
   nondegenerate on `C` and on `A`, a quasi-basis `uᵢ, vᵢ` of `E_C` (with `z = ∑ᵢ uᵢ E_C (vᵢ z)`)
@@ -294,26 +304,74 @@ theorem traceExpectation_mul_of_mem_right (a : A) {y : A} (hy : y ∈ C) :
     rw [mul_assoc, apply_traceExpectation_mul h.2 a (mul_mem hy hz), mul_assoc]
   · simp [traceExpectation_of_not h]
 
-/-- A trace-preserving algebra isomorphism `e` carries the expectation onto `C` to the
+/-- A trace-preserving injective algebra map `f` carries nondegeneracy of the trace pairing on
+`C` to nondegeneracy on the image of `C`, and back. -/
+theorem nondegenerate_map_iff (f : A →ₐ[K] A') (hf : Function.Injective f) {τ' : A' →ₗ[K] K}
+    (hτ' : ∀ a, τ' (f a) = τ a) :
+    (∀ x ∈ C.map f, (∀ y ∈ C.map f, τ' (x * y) = 0) → x = 0) ↔
+      ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0 := by
+  simp only [mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← map_mul, hτ',
+    map_eq_zero_iff f hf]
+
+/-- A trace-preserving injective algebra map `f` carries the expectation onto `C` to the
 expectation onto the image of `C`. -/
-theorem traceExpectation_map (e : A ≃ₐ[K] A') {τ' : A' →ₗ[K] K} (he : ∀ a, τ' (e a) = τ a)
-    (a : A) :
-    (C.map (e : A →ₐ[K] A')).traceExpectation τ' (e a) = e (C.traceExpectation τ a) := by
-  have hfd : FiniteDimensional K (C.map (e : A →ₐ[K] A')) ↔ FiniteDimensional K C :=
-    ⟨fun _ ↦ (e.subalgebraMap C).toLinearEquiv.symm.finiteDimensional,
-      fun _ ↦ (e.subalgebraMap C).toLinearEquiv.finiteDimensional⟩
-  have hnd : (∀ x ∈ C.map (e : A →ₐ[K] A'), (∀ y ∈ C.map (e : A →ₐ[K] A'), τ' (x * y) = 0) →
-      x = 0) ↔ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0 := by
-    simp only [mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
-      AlgEquiv.coe_toAlgHom, ← map_mul, he, EmbeddingLike.map_eq_zero_iff]
+theorem traceExpectation_map (f : A →ₐ[K] A') (hf : Function.Injective f) {τ' : A' →ₗ[K] K}
+    (hτ' : ∀ a, τ' (f a) = τ a) (a : A) :
+    (C.map f).traceExpectation τ' (f a) = f (C.traceExpectation τ a) := by
+  have hfd : FiniteDimensional K (C.map f) ↔ FiniteDimensional K C :=
+    ⟨fun _ ↦ (C.equivMapOfInjective f hf).toLinearEquiv.symm.finiteDimensional,
+      fun _ ↦ (C.equivMapOfInjective f hf).toLinearEquiv.finiteDimensional⟩
+  have hnd := nondegenerate_map_iff (C := C) f hf hτ'
   by_cases hC : FiniteDimensional K C ∧ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0
   · obtain ⟨_, hC⟩ := hC
-    have : FiniteDimensional K (C.map (e : A →ₐ[K] A')) := hfd.mpr inferInstance
+    have : FiniteDimensional K (C.map f) := hfd.mpr inferInstance
     refine (traceExpectation_eq_iff (hnd.mpr hC) ⟨_, traceExpectation_mem a, rfl⟩).mpr ?_
     rintro _ ⟨y, hy, rfl⟩
-    simp [← map_mul, he, apply_traceExpectation_mul hC a hy]
+    simp [← map_mul, hτ', apply_traceExpectation_mul hC a hy]
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+
+/-- The restriction of `τ` to `D`, evaluated on a product in `D`, is `τ` of the product in `A`. -/
+theorem comp_val_apply_mul (x y : D) :
+    (τ ∘ₗ D.val.toLinearMap) (x * y) = τ ((x : A) * y) :=
+  rfl
+
+/-- The trace pairing of the restriction of `τ` to `D` is nondegenerate on all of `D` exactly when
+the trace pairing of `τ` is nondegenerate on `D`. -/
+theorem nondegenerate_comp_val_iff :
+    (∀ x : D, (∀ y : D, (τ ∘ₗ D.val.toLinearMap) (x * y) = 0) → x = 0) ↔
+      ∀ x ∈ D, (∀ y ∈ D, τ (x * y) = 0) → x = 0 := by
+  simp only [comp_val_apply_mul, Subtype.forall, Subtype.ext_iff, ZeroMemClass.coe_zero]
+
+/-- For subalgebras `C ≤ D`, the trace pairing of the restriction of `τ` to `D` is nondegenerate
+on `C`, viewed as a subalgebra of `D`, exactly when the trace pairing of `τ` is nondegenerate on
+`C`. -/
+theorem nondegenerate_comap_val_iff (hCD : C ≤ D) :
+    (∀ x ∈ C.comap D.val, (∀ y ∈ C.comap D.val, (τ ∘ₗ D.val.toLinearMap) (x * y) = 0) →
+      x = 0) ↔ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0 := by
+  have h := nondegenerate_map_iff (C := C.comap D.val) (τ := τ ∘ₗ D.val.toLinearMap) D.val
+    Subtype.val_injective (τ' := τ) (fun _ ↦ rfl)
+  rw [map_comap_eq_self (by rwa [range_val])] at h
+  exact h.symm
+
+/-- For subalgebras `C ≤ D`, the expectation onto `C` computed inside `D`, for the restriction of
+`τ` to `D`, is the restriction to `D` of the expectation onto `C`. -/
+@[simp]
+theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
+    ((C.comap D.val).traceExpectation (τ ∘ₗ D.val.toLinearMap) x : A) =
+      C.traceExpectation τ x := by
+  have h := traceExpectation_map (C := C.comap D.val) (τ := τ ∘ₗ D.val.toLinearMap) D.val
+    Subtype.val_injective (τ' := τ) (fun _ ↦ rfl) x
+  rw [map_comap_eq_self (by rwa [range_val])] at h
+  exact h.symm
+
+/-- For subalgebras `C ≤ D`, a quasi-basis sum `∑ᵢ uᵢ E_C (vᵢ x)` with `uᵢ, vᵢ, x ∈ D`, computed
+inside `D` for the restriction of `τ` to `D`, is the same sum computed in `A`. -/
+theorem coe_sum_mul_traceExpectation_comap_val (hCD : C ≤ D) {ι : Type*} [Fintype ι]
+    (u v : ι → D) (x : D) :
+    ((∑ i, u i * (C.comap D.val).traceExpectation (τ ∘ₗ D.val.toLinearMap) (v i * x) : D) : A) =
+      ∑ i, (u i : A) * C.traceExpectation τ (v i * x) := by
+  simp only [AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul, traceExpectation_comap_val hCD]
 
 /-! ### Quasi-bases -/
 

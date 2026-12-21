@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.PDE.PoissonIntegral.Superharmonic
 
 /-!
@@ -32,20 +33,22 @@ everywhere (`TauCeti.IsSuperharmonicOn.eqOn_of_ae_eq`), so this superharmonicity
 representation almost everywhere into the representation at every point of the ball.
 
 The file also shows that the Poisson integrals of functions `w i` squeezed between `u` and a
-constant on the unit sphere, and tending to `u` there, converge to the Poisson integral `P[u]` of
-`u` (`TauCeti.ESubharmonicOn.tendsto_ballPoissonIntegral_of_le`), for `u` subharmonic on an open
-set containing the closed unit ball and finite somewhere on each connected component. Then `-u` is
-superharmonic, so `u` is finite almost everywhere on the unit sphere and integrable there
-(`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere`). Mollifications of `u` by radial kernels are
-such approximations, and this is the step that passes the Poisson integrals of the mollifications
-to the limit in the Riesz representation of `u`.
+constant on `sphere c R`, and tending to `u` there, converge to the Poisson integral `P_{c,R}[u]`
+of `u` (`TauCeti.ESubharmonicOn.tendsto_rescaledBallPoissonIntegral_of_le`), for `u` subharmonic
+on an open set containing `closedBall c R` and finite somewhere on each connected component. Then
+`-u` is superharmonic, so `u` is finite almost everywhere on the sphere and integrable there
+(`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`). Mollifications of `u` by
+radial kernels are such approximations, and this is the step that passes the Poisson integrals of
+the mollifications to the limit in the Riesz representation of `u`. The case of the unit ball is
+`TauCeti.ESubharmonicOn.tendsto_ballPoissonIntegral_of_le`.
 
 ## Main declarations
 
 * `TauCeti.ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub`: `P_{c,R}[u] - u` is
   superharmonic on `ball c R`.
-* `TauCeti.ESubharmonicOn.tendsto_ballPoissonIntegral_of_le`: Poisson integrals of approximations
-  of `u` from above converge to `P[u]`.
+* `TauCeti.ESubharmonicOn.tendsto_rescaledBallPoissonIntegral_of_le`,
+  `TauCeti.ESubharmonicOn.tendsto_ballPoissonIntegral_of_le`: Poisson integrals of approximations
+  of `u` from above converge to `P_{c,R}[u]`.
 
 ## References
 
@@ -78,13 +81,71 @@ theorem ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub
       rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
       exact hfin
 
+/-- **Poisson integrals on `ball c R` of approximations from above.** Let `u` be subharmonic on an
+open `U` containing the closed ball `closedBall c R`, `0 < R`, in the sense of functions with values
+in `[-∞, ∞)`, and finite somewhere on each connected component of `U`. If functions `w i`,
+measurable on `sphere c R` (parametrized by `θ ↦ c + R • θ`), satisfy `u ≤ w i ≤ M` there and tend
+to `u` at each point of the sphere where `u` is finite, then `P_{c,R}[w i](x) → P_{c,R}[u](x)` at
+every `x`. -/
+theorem ESubharmonicOn.tendsto_rescaledBallPoissonIntegral_of_le
+    {U : Set (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → EReal}
+    (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) {c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hR : 0 < R) (hUb : closedBall c R ⊆ U) {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {w : ι → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hwm : ∀ᶠ i in l, AEStronglyMeasurable
+      (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ w i (c + R • (θ : _))) volume.toSphere)
+    (hle : ∀ᶠ i in l, ∀ y ∈ sphere c R, u y ≤ w i y) {M : ℝ}
+    (hM : ∀ᶠ i in l, ∀ y ∈ sphere c R, w i y ≤ M)
+    (hlim : ∀ y ∈ sphere c R, u y ≠ ⊥ → Tendsto (fun i ↦ w i y) l (𝓝 (u y).toReal))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    Tendsto (fun i ↦ rescaledBallPoissonIntegral c R (w i) x) l
+      (𝓝 (rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal) x)) := by
+  -- In dimension zero the unit sphere carries no measure and every Poisson integral vanishes.
+  rcases eq_or_ne n 0 with rfl | hn0
+  · have : (volume : Measure (EuclideanSpace ℝ (Fin 0))).toSphere = 0 :=
+      (Measure.toSphere_eq_zero_iff_finrank _).2 (by simp)
+    simpa [rescaledBallPoissonIntegral_def, ballPoissonIntegral_def, this] using tendsto_const_nhds
+  have hs := hu.isSuperharmonicOn_neg hfin
+  have hmem (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : c + R • (θ : _) ∈ sphere c R :=
+    add_smul_mem_sphere_one hR.le θ.property
+  -- A point of the open ball where `u` is finite: `u ≠ ⊥` almost everywhere on `U`.
+  obtain ⟨x₀, hx₀, hx₀u⟩ : ∃ x₀ ∈ ball c R, (-u) x₀ ≠ ⊤ := by
+    have : (ae (volume.restrict (ball c R))).NeBot :=
+      ae_restrict_neBot.2 (measure_ball_pos volume c hR).ne'
+    exact (((ae_restrict_mem measurableSet_ball).and (ae_restrict_of_ae_restrict_of_subset
+      (ball_subset_closedBall.trans hUb) (hs.ae_ne_top hU)))).exists
+  -- On the sphere `u` is integrable and finite almost everywhere, which gives the domination
+  -- `|w i| ≤ |u| + |M|`.
+  have hint : Integrable
+      (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (u (c + R • (θ : _))).toReal)
+      volume.toSphere := by
+    convert (hs.integrable_toReal_sphere_comp_add_smul hn0 hUb hx₀ hx₀u).neg using 1
+    ext θ
+    simp
+  have hae := hs.ae_ne_top_sphere_comp_add_smul hn0 hUb hx₀ hx₀u
+  refine tendsto_rescaledBallPoissonIntegral_of_dominated (g := w) (g₀ := fun y ↦ (u y).toReal)
+    (bound := fun θ ↦ |(u (c + R • (θ : EuclideanSpace ℝ (Fin n)))).toReal| + |M|) hwm ?_
+    (hint.abs.add (integrable_const _)) ?_ x
+  · filter_upwards [hle, hM] with i hi hiM
+    filter_upwards [hae] with θ hθ
+    have hlo := hi _ (hmem θ)
+    rw [← EReal.coe_toReal (hu.ne_top _ (hUb (sphere_subset_closedBall (hmem θ))))
+      (by simpa [EReal.neg_eq_top_iff] using hθ), EReal.coe_le_coe_iff] at hlo
+    rw [Real.norm_eq_abs, abs_le]
+    have := hiM _ (hmem θ)
+    constructor <;> linarith [neg_abs_le (u (c + R • (θ : EuclideanSpace ℝ (Fin n)))).toReal,
+      abs_nonneg (u (c + R • (θ : EuclideanSpace ℝ (Fin n)))).toReal, le_abs_self M, abs_nonneg M]
+  · filter_upwards [hae] with θ hθ
+    exact hlim _ (hmem θ) (by simpa [EReal.neg_eq_top_iff] using hθ)
+
 /-- **Poisson integrals of approximations from above.** Let `u` be subharmonic on an open `U`
 containing the closed unit ball, in the sense of functions with values in `[-∞, ∞)`, and finite
 somewhere on each connected component of `U`. If functions `w i`, measurable on the unit sphere,
 satisfy `u ≤ w i ≤ M` there and tend to `u` at each point of the sphere where `u` is finite, then
 `P[w i](x) → P[u](x)` at every `x`. -/
 theorem ESubharmonicOn.tendsto_ballPoissonIntegral_of_le {U : Set (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → EReal} (hn0 : n ≠ 0) (hu : ESubharmonicOn u U)
+    {u : EuclideanSpace ℝ (Fin n) → EReal} (hu : ESubharmonicOn u U)
     (hU : IsOpen U) (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥)
     (hUb : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ⊆ U) {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {w : ι → EuclideanSpace ℝ (Fin n) → ℝ}
@@ -99,31 +160,7 @@ theorem ESubharmonicOn.tendsto_ballPoissonIntegral_of_le {U : Set (EuclideanSpac
         (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ w i y) x) l
       (𝓝 (ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (u y).toReal)
         x)) := by
-  have hs := hu.isSuperharmonicOn_neg hfin
-  -- A point of the open ball where `u` is finite: `u ≠ ⊥` almost everywhere on `U`.
-  obtain ⟨x₀, hx₀, hx₀u⟩ : ∃ x₀ ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1, (-u) x₀ ≠ ⊤ := by
-    have : (ae (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) 1))).NeBot :=
-      ae_restrict_neBot.2 (measure_ball_pos volume 0 one_pos).ne'
-    exact (((ae_restrict_mem measurableSet_ball).and (ae_restrict_of_ae_restrict_of_subset
-      (ball_subset_closedBall.trans hUb) (hs.ae_ne_top hU)))).exists
-  -- On the sphere `u` is integrable and finite almost everywhere, which gives the domination
-  -- `|w i| ≤ |u| + |M|`.
-  have hint : Integrable (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (u y).toReal)
-      volume.toSphere := by
-    convert (hs.integrable_toReal_sphere hn0 hUb hx₀ hx₀u).neg using 1
-    ext y
-    simp
-  refine tendsto_ballPoissonIntegral_of_dominated (bound := fun y ↦ |(u y).toReal| + |M|) hwm ?_
-    (hint.abs.add (integrable_const _)) ?_ x
-  · filter_upwards [hle, hM] with i hi hiM
-    filter_upwards [hs.ae_ne_top_sphere hn0 hUb hx₀ hx₀u] with y hy
-    have hlo := hi y y.property
-    rw [← EReal.coe_toReal (hu.ne_top y (hUb (sphere_subset_closedBall y.property)))
-      (by simpa [EReal.neg_eq_top_iff] using hy), EReal.coe_le_coe_iff] at hlo
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [neg_abs_le (u y).toReal, abs_nonneg (u y).toReal, le_abs_self M,
-      abs_nonneg M, hiM y y.property]
-  · filter_upwards [hs.ae_ne_top_sphere hn0 hUb hx₀ hx₀u] with y hy
-    exact hlim y y.property (by simpa [EReal.neg_eq_top_iff] using hy)
+  simpa using hu.tendsto_rescaledBallPoissonIntegral_of_le hU hfin one_pos hUb
+    (by simpa using hwm) hle hM hlim x
 
 end TauCeti

@@ -440,8 +440,7 @@ theorem IsContMDiffDistribution.top_prod {n : ℕ∞ω} {k : ℕ}
     funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
   refine ⟨U, hU, hpU, Y, ⟨fun i ↦ ?_, fun {q} hq ↦ ?_, fun {q} hq ↦ ?_⟩⟩
   · refine Fin.cases ?_ (fun j ↦ ?_) i
-    · exact (contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-        ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)).contMDiffOn
+    · exact contMDiff_unitTimeField.contMDiffOn
     · exact hX.contMDiffOn j
   · rw [hcons]
     refine (hX.linearIndependent hq).finCons ?_

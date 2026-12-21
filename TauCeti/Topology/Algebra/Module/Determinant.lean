@@ -60,6 +60,8 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
 * `ContinuousLinearMap.det_one_sub_comp_comm`: Sylvester's identity
   `det (1 - X ∘L Y) = det (1 - Y ∘L X)` for continuous linear maps between free modules of finite
   rank, read from `LinearMap.det_one_sub_comp_comm`.
+* `ContinuousLinearEquiv.det_coe` identifies the determinants of the continuous and underlying
+  linear maps of a continuous linear automorphism.
 * `ContinuousLinearEquiv.det_coe_ne_zero`: a continuous linear automorphism has nonzero
   determinant.
 * `ContinuousLinearMap.sign_det_one_sub_prodMap_of_not_hasEigenvalue`,
@@ -317,10 +319,15 @@ end ContinuousLinearMap
 
 namespace ContinuousLinearEquiv
 
+/-- The determinant of a continuous linear automorphism is that of its underlying linear map. -/
+theorem det_coe {R M : Type*} [CommRing R] [TopologicalSpace M] [AddCommGroup M] [Module R M]
+    (e : M ≃L[R] M) : (e : M →L[R] M).det = LinearMap.det e.toLinearEquiv.toLinearMap := by
+  rw [ContinuousLinearMap.det, toLinearMap_toContinuousLinearMap]
+
 /-- A continuous linear automorphism has nonzero determinant. -/
 theorem det_coe_ne_zero {R M : Type*} [CommRing R] [Nontrivial R] [TopologicalSpace M]
     [AddCommGroup M] [Module R M] (A : M ≃L[R] M) : (A : M →L[R] M).det ≠ 0 := by
-  rw [ContinuousLinearMap.det, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
+  rw [A.det_coe]
   exact A.toLinearEquiv.isUnit_det'.ne_zero
 
 section Relative
