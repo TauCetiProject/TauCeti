@@ -170,6 +170,7 @@ noncomputable def gradedMapₛₗ (f : M →ₛₗ[φ] N) :
   toRingHom := mapₛₗ f
   map_mem hx := mapₛₗ_mem_homogeneousSubmodule f hx
 
+/-- On elements, the graded map is the symmetric algebra ring map induced by `f`. -/
 @[simp] theorem gradedMapₛₗ_apply (f : M →ₛₗ[φ] N) (x : _root_.SymmetricAlgebra R M) :
     gradedMapₛₗ f x = mapₛₗ f x := (rfl)
 

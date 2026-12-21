@@ -242,6 +242,19 @@ lemma gradedSymmetricAlgebraSectionsGradedHomInv_apply (hU : IsAffineOpen U)
       (gradedSymmetricAlgebraSectionsEquiv F hU).symm x :=
   (rfl)
 
+/-- The inverse graded sections comparison is a left inverse to the forward comparison. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse (hU : IsAffineOpen U) :
+    Function.LeftInverse (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+      (gradedSymmetricAlgebraSectionsGradedHom F hU) := by
+  intro x
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The inverse graded sections comparison is surjective. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_surjective (hU : IsAffineOpen U) :
+    Function.Surjective (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
+  (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU).surjective
+
 /-- The affine symmetric-algebra comparison preserves scalars on the degree-zero rings. -/
 @[simp]
 lemma gradedSymmetricAlgebraSectionsGradedHom_algebraMap (hU : IsAffineOpen U) (r : Γ(X, U)) :

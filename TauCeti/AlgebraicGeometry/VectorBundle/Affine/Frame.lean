@@ -68,4 +68,15 @@ theorem exists_isAffineOpen_basis_sections {X : Scheme.{u}} {r : ℕ}
   obtain ⟨U, hU, hxU, hUW, hb⟩ := exists_isAffineOpen_basis_sections_pi (fun _ : Unit ↦ E) hx
   exact ⟨U, hU, hxU, hUW, hb ()⟩
 
+/-- The global sections of a fixed-rank sheaf on a nonempty singleton scheme have a frame. -/
+theorem nonempty_basis_sections_top_of_subsingleton {X : Scheme.{u}} {r : ℕ}
+    [Subsingleton X] [Nonempty X] (E : FixedRank X r) :
+    Nonempty (Module.Basis (Fin r) Γ(X, ⊤) Γ(E.obj.obj, ⊤)) := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨U, _, hxU, _, hb⟩ :=
+    E.exists_isAffineOpen_basis_sections (W := ⊤) (x := x) trivial
+  have hU : U = ⊤ := top_unique fun y _ ↦ Subsingleton.elim x y ▸ hxU
+  subst U
+  exact hb
+
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank

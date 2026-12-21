@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Fiber
-public import TauCeti.AlgebraicGeometry.Surfaces.Hirzebruch.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.Surfaces.Hirzebruch.Fiber
 
 /-!
 # Fibres and restriction degrees on Hirzebruch surfaces
@@ -21,7 +18,7 @@ map to the surface is a closed immersion.
 
 For each class `a s + b f`, the degree of the pullback is `b - n a` along the zero section,
 `b` along the infinity section and `a` along each parametrized fibre. These computations give
-a retraction of `hirzebruchSurface.picardIncl : ℤ × ℤ →+ Additive (LineBundleClass F_n)`.
+a retraction of `hirzebruchSurface.picardHom : ℤ × ℤ →+ Additive (LineBundleClass F_n)`.
 
 Here `LineBundleClass.intersectionNumber` measures degree along a morphism from a curve.
 The formulas below concern restrictions of line bundles to curves.
@@ -42,75 +39,6 @@ open TauCeti.AlgebraicGeometry.ProjectiveBundles
 universe u
 
 namespace TauCeti.AlgebraicGeometry.hirzebruchSurface
-
-section Fibres
-
-variable (k : Type u) [Field k] (n : ℕ)
-
-/-- The fibre inclusion over `p`, parametrized by the choice of `projectiveBundle.fiberIso`. -/
-def fiberInclusion (p : Spec (.of k) ⟶ projectiveLine k) :
-    projectiveLine k ⟶ hirzebruchSurface k n :=
-  projectiveBundle.fiberInclusion k (bundle k n) p
-
-/-- The fibre map is the specialization of the fixed-rank bundle construction. -/
-theorem fiberInclusion_def (p : Spec (.of k) ⟶ projectiveLine k) :
-    fiberInclusion k n p = projectiveBundle.fiberInclusion k (bundle k n) p := (rfl)
-
-/-- The fibre inclusion over `p` composes with the ruling projection to the constant map at `p`. -/
-@[reassoc (attr := simp)]
-theorem fiberInclusion_projection (p : Spec (.of k) ⟶ projectiveLine k) :
-    fiberInclusion k n p ≫ projection k n = (projectiveLine k ↘ Spec (.of k)) ≫ p := by
-  rw [projection_def]
-  exact projectiveBundle.fiberInclusion_projection k (bundle k n) p
-
-/-- For a `k`-rational point `p`, the fibre inclusion `ℙ¹_k ⟶ F_n` is a morphism over `Spec k`. -/
-@[reassoc]
-theorem fiberInclusion_over {p : Spec (.of k) ⟶ projectiveLine k}
-    (hp : p ≫ (projectiveLine k ↘ Spec (.of k)) = 𝟙 (Spec (.of k))) :
-    fiberInclusion k n p ≫ (hirzebruchSurface k n ↘ Spec (.of k)) =
-      projectiveLine k ↘ Spec (.of k) := by
-  rw [over_eq, fiberInclusion_projection_assoc, hp, Category.comp_id]
-
-/-- For a `k`-rational point `p`, the fibre inclusion `ℙ¹_k ⟶ F_n` is a closed immersion. -/
-theorem isClosedImmersion_fiberInclusion {p : Spec (.of k) ⟶ projectiveLine k}
-    (hp : p ≫ (projectiveLine k ↘ Spec (.of k)) = 𝟙 (Spec (.of k))) :
-    IsClosedImmersion (fiberInclusion k n p) := by
-  have : IsClosedImmersion p := p.isClosedImmersion_of_comp_eq_id hp
-  exact projectiveBundle.isClosedImmersion_fiberInclusion k (bundle k n) p
-
-
-/-- Pulling back `𝒪(1)` to the parametrized fibre over any `p` gives `𝒪_{ℙ¹}(1)`. -/
-@[simp]
-theorem pullback_fiberInclusion_twistingSheaf_one
-    (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.mk ((InvertibleSheaf.pullback (fiberInclusion k n p)).obj
-        (twistingSheaf k n 1)) =
-      projectiveLine.twistingSheafClass k 1 := by
-  rw [twistingSheaf_def, projectiveLine.twistingSheafClass_eq_mk]
-  exact projectiveBundle.pullback_fiberInclusion_twistingSheaf_one k (bundle k n) p
-
-/-- The pullback of the fibre class `f` to the parametrized fibre over any `p` is trivial. -/
-@[simp]
-theorem pullback_fiberInclusion_fiberClass (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.pullback (fiberInclusion k n p) (fiberClass k n) = 1 := by
-  rw [fiberClass_def, LineBundleClass.pullback_comp,
-    fiberInclusion_projection, ← LineBundleClass.pullback_comp,
-    Subsingleton.elim (LineBundleClass.pullback p (projectiveLine.twistingSheafClass k 1)) 1,
-    LineBundleClass.pullback_one]
-
-/-- Pulling back `s = [𝒪(1)] - n f` to the parametrized fibre over any `p` gives `𝒪_{ℙ¹}(1)`. -/
-@[simp]
-theorem pullback_fiberInclusion_negativeSectionClass
-    (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.pullback (fiberInclusion k n p)
-        (negativeSectionClass k n) =
-      projectiveLine.twistingSheafClass k 1 := by
-  rw [negativeSectionClass_def, LineBundleClass.pullback_mul,
-    LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    LineBundleClass.pullback_mk, pullback_fiberInclusion_twistingSheaf_one,
-    pullback_fiberInclusion_fiberClass, inv_one, one_pow, mul_one]
-
-end Fibres
 
 /-! ### Degrees of restrictions to the sections and fibres of `F_n` -/
 
@@ -170,66 +98,62 @@ theorem intersectionNumber_infinitySection_negativeSectionClass :
 
 /-- The restriction of `𝒪(1)` to the parametrized fibre over any `p` has degree `1`. -/
 @[simp]
-theorem intersectionNumber_fiberInclusion_twistingSheaf_one
+theorem intersectionNumber_fiberToTotalSpace_twistingSheaf_one
     (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberInclusion k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
         (LineBundleClass.mk (twistingSheaf k n 1)) = 1 := by
   rw [LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_mk,
-    pullback_fiberInclusion_twistingSheaf_one,
+    pullback_fiberToTotalSpace_twistingSheaf_one,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `f` to the parametrized fibre over any `p` has degree `0`. -/
 @[simp]
-theorem intersectionNumber_fiberInclusion_fiberClass
+theorem intersectionNumber_fiberToTotalSpace_fiberClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberInclusion k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
         (fiberClass k n) = 0 := by
-  rw [LineBundleClass.intersectionNumber_def, pullback_fiberInclusion_fiberClass,
+  rw [LineBundleClass.intersectionNumber_def, pullback_fiberToTotalSpace_fiberClass,
     LineBundleClass.eulerDegree_one]
 
 /-- The restriction of `s` to the parametrized fibre over any `p` has degree `1`. -/
 @[simp]
-theorem intersectionNumber_fiberInclusion_negativeSectionClass
+theorem intersectionNumber_fiberToTotalSpace_negativeSectionClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberInclusion k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
         (negativeSectionClass k n) = 1 := by
   rw [LineBundleClass.intersectionNumber_def,
-    pullback_fiberInclusion_negativeSectionClass,
+    pullback_fiberToTotalSpace_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
-
-private theorem intersectionNumber_zpow_mul_zpow (g : projectiveLine k ⟶ hirzebruchSurface k n)
-    (s f : LineBundleClass (hirzebruchSurface k n)) (a b : ℤ) :
-    LineBundleClass.intersectionNumber k g (s ^ a * f ^ b) =
-      a * LineBundleClass.intersectionNumber k g s +
-        b * LineBundleClass.intersectionNumber k g f := by
-  rw [LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
-    LineBundleClass.intersectionNumber_zpow_of_isIntegral]
 
 /-- The restriction of `a s + b f` to the zero section has degree `b - n a`. -/
 theorem intersectionNumber_zeroSection_zpow_mul_zpow (a b : ℤ) :
     LineBundleClass.intersectionNumber k (zeroSection k n)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) =
       b - (n : ℤ) * a := by
-  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_zeroSection_negativeSectionClass,
-    intersectionNumber_zeroSection_fiberClass]
+  simp only [LineBundleClass.intersectionNumber_mul_of_isIntegral,
+    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
+    intersectionNumber_zeroSection_negativeSectionClass, intersectionNumber_zeroSection_fiberClass]
   ring
 
 /-- The restriction of `a s + b f` to the infinity section has degree `b`. -/
 theorem intersectionNumber_infinitySection_zpow_mul_zpow (a b : ℤ) :
     LineBundleClass.intersectionNumber k (infinitySection k n)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) = b := by
-  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_infinitySection_negativeSectionClass,
+  simp only [LineBundleClass.intersectionNumber_mul_of_isIntegral,
+    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
+    intersectionNumber_infinitySection_negativeSectionClass,
     intersectionNumber_infinitySection_fiberClass]
   ring
 
 /-- The restriction of `a s + b f` to the parametrized fibre over any `p` has degree `a`. -/
-theorem intersectionNumber_fiberInclusion_zpow_mul_zpow
+theorem intersectionNumber_fiberToTotalSpace_zpow_mul_zpow
     (p : Spec (.of k) ⟶ projectiveLine k) (a b : ℤ) :
-    LineBundleClass.intersectionNumber k (fiberInclusion k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) = a := by
-  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_fiberInclusion_negativeSectionClass,
-    intersectionNumber_fiberInclusion_fiberClass]
+  simp only [LineBundleClass.intersectionNumber_mul_of_isIntegral,
+    LineBundleClass.intersectionNumber_zpow_of_isIntegral,
+    intersectionNumber_fiberToTotalSpace_negativeSectionClass,
+    intersectionNumber_fiberToTotalSpace_fiberClass]
   ring
 
 end IntersectionNumbers
@@ -238,59 +162,51 @@ end IntersectionNumbers
 
 section PicardSplitInjection
 
-/-- The homomorphism `ℤ × ℤ →+ Additive (Pic(F_n))` sending `(a, b)` to `a s + b f`. -/
-def picardIncl (R : Type u) [CommRing R] (n : ℕ) :
-    ℤ × ℤ →+ Additive (LineBundleClass (hirzebruchSurface R n)) :=
-  (zmultiplesHom _ (Additive.ofMul (negativeSectionClass R n))).coprod
-    (zmultiplesHom _ (Additive.ofMul (fiberClass R n)))
-
-@[simp] theorem picardIncl_apply (R : Type u) [CommRing R] (n : ℕ) (a b : ℤ) :
-    picardIncl R n (a, b) =
-      Additive.ofMul (negativeSectionClass R n ^ a * fiberClass R n ^ b) := by
-  simp only [picardIncl, AddMonoidHom.coprod_apply, zmultiplesHom_apply,
-    ofMul_mul, ofMul_zpow]
-
-/-- Recover coordinates as `(a, d + n a)`, where `a` and `d` are the degrees of the restrictions
-to the fibre over infinity and to the zero section, respectively. -/
+/-- For any class this map records `(a, d + n a)`, where `a` and `d` are its restriction
+degrees on the fibre over infinity and the zero section. It recovers the coordinates on the
+image of `picardHom`. -/
 def picardRetract (k : Type u) [Field k] (n : ℕ) :
     Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ :=
   let a := LineBundleClass.intersectionNumberHom k
-    (fiberInclusion k n (projectiveLine.infinitySection k))
+    (fiberToTotalSpace k n (projectiveLine.infinitySection k))
   let b := LineBundleClass.intersectionNumberHom k (zeroSection k n)
   a.prod (b + n • a)
 
+/-- The retraction evaluates the fibre degree and the zero-section degree adjusted by `n`
+times the fibre degree. -/
 @[simp] theorem picardRetract_apply (k : Type u) [Field k] (n : ℕ)
     (L : Additive (LineBundleClass (hirzebruchSurface k n))) :
     picardRetract k n L =
-      (LineBundleClass.intersectionNumber k (fiberInclusion k n (projectiveLine.infinitySection k))
-        L.toMul,
+      (LineBundleClass.intersectionNumber k
+        (fiberToTotalSpace k n (projectiveLine.infinitySection k)) L.toMul,
        LineBundleClass.intersectionNumber k (zeroSection k n) L.toMul +
          (n : ℤ) * LineBundleClass.intersectionNumber k
-           (fiberInclusion k n (projectiveLine.infinitySection k)) L.toMul) := by
+           (fiberToTotalSpace k n (projectiveLine.infinitySection k)) L.toMul) := by
   simp only [picardRetract, AddMonoidHom.prod_apply, AddMonoidHom.add_apply,
     AddMonoidHom.nsmul_apply, nsmul_eq_mul, LineBundleClass.intersectionNumberHom_apply]
 
-/-- The retraction `picardRetract` is a left inverse to `picardIncl`. -/
+/-- The retraction `picardRetract` is a left inverse to `picardHom`. -/
 @[simp]
-theorem picardRetract_comp_picardIncl (k : Type u) [Field k] (n : ℕ) :
-    (picardRetract k n).comp (picardIncl k n) = AddMonoidHom.id (ℤ × ℤ) := by
+theorem picardRetract_comp_picardHom (k : Type u) [Field k] (n : ℕ) :
+    (picardRetract k n).comp (picardHom k n) = AddMonoidHom.id (ℤ × ℤ) := by
   ext ⟨a, b⟩ <;>
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, picardIncl_apply,
-      picardRetract_apply, toMul_ofMul, intersectionNumber_fiberInclusion_zpow_mul_zpow,
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, picardHom_apply,
+      picardRetract_apply, toMul_ofMul, intersectionNumber_fiberToTotalSpace_zpow_mul_zpow,
       intersectionNumber_zeroSection_zpow_mul_zpow]
   ring
 
 /-- Evaluating the retraction on `a s + b f` recovers `(a, b)`. -/
-theorem picardRetract_apply_picardIncl (k : Type u) [Field k] (n : ℕ) (a b : ℤ) :
-    picardRetract k n (picardIncl k n (a, b)) = (a, b) :=
-  DFunLike.congr_fun (picardRetract_comp_picardIncl k n) (a, b)
+@[simp↓]
+theorem picardRetract_apply_picardHom (k : Type u) [Field k] (n : ℕ) (p : ℤ × ℤ) :
+    picardRetract k n (picardHom k n p) = p :=
+  DFunLike.congr_fun (picardRetract_comp_picardHom k n) p
 
 /-- Over any field `k`, the classes `s` and `f` generate a free abelian subgroup of rank two in
 `Pic(F_n)`. -/
-theorem picardIncl_injective (k : Type u) [Field k] (n : ℕ) :
-    Function.Injective (picardIncl k n) :=
+theorem picardHom_injective (k : Type u) [Field k] (n : ℕ) :
+    Function.Injective (picardHom k n) :=
   Function.LeftInverse.injective (g := picardRetract k n)
-    (fun p ↦ DFunLike.congr_fun (picardRetract_comp_picardIncl k n) p)
+    (fun p ↦ DFunLike.congr_fun (picardRetract_comp_picardHom k n) p)
 
 end PicardSplitInjection
 

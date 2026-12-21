@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Classifying
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
-public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
-
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectiveLine.Split
 
 /-!
 # Hirzebruch surfaces as projective bundles over the projective line
@@ -55,28 +52,21 @@ namespace TauCeti.AlgebraicGeometry.hirzebruchSurface
 variable (R : Type u) [CommRing R] (n : ℕ)
 
 local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)
-local notation "ℒ" => fun m : ℤ ↦
-  (ObjectProperty.FullSubcategory.mk (Proj.twistingSheaf 𝒜 m) inferInstance :
-    InvertibleSheaf (projectiveLine R))
-
 /-- The rank-two vector bundle `𝒪(0) ⊕ 𝒪(n)` on `ℙ¹_R` whose projective bundle is the
 Hirzebruch surface `F_n`. -/
 def bundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=
-  ((InvertibleSheaf.toFixedRankOne _).obj (ℒ 0)).biprod
-    ((InvertibleSheaf.toFixedRankOne _).obj (ℒ (n : ℤ)))
+  projectiveLine.split R 0 n
 
 /-- The Hirzebruch bundle is the direct sum of the two indicated twisting sheaves. -/
 theorem bundle_def :
-    bundle R n = ((InvertibleSheaf.toFixedRankOne _).obj (ℒ 0)).biprod
-      ((InvertibleSheaf.toFixedRankOne _).obj (ℒ (n : ℤ))) :=
+    bundle R n = projectiveLine.split R 0 n :=
   (rfl)
 
 /-- The isomorphism identifying the underlying sheaf of `bundle R n` with the direct sum
 `𝒪(0) ⊞ 𝒪(n)` on `ℙ¹_R`. -/
 def bundleObjIso :
     (bundle R n).obj.obj ≅ Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) :=
-  FiniteLocallyFreeSheaf.FixedRank.biprodObjIso _ _ ≪≫
-    biprod.mapIso (eqToIso (by simp)) (eqToIso (by simp))
+  projectiveLine.splitObjIso R 0 n
 
 private abbrev bundleQC : QuasicoherentSheaf (projectiveLine R) :=
   ⟨(bundle R n).obj.obj, inferInstance⟩
@@ -179,8 +169,9 @@ theorem fiberClass_def :
         (projectiveLine.twistingSheafClass R 1) :=
   (rfl)
 
-/-- The negative section class `s = [𝒪(1)] · f⁻¹ ^ n` in `Pic(F_n)` (written additively,
-`s = [𝒪(1)] - n f`), whose pullback along the zero section is `𝒪(-n)`. -/
+/-- The class `s = [𝒪(1)] - n f` in additive notation, whose restriction to the zero section
+is `𝒪(-n)`. Over a field the zero section has self-intersection `-n`, so for `n > 0` it
+is called the negative section. -/
 def negativeSectionClass : LineBundleClass (hirzebruchSurface R n) :=
   LineBundleClass.mk (twistingSheaf R n 1) * (fiberClass R n)⁻¹ ^ n
 
@@ -190,12 +181,12 @@ theorem negativeSectionClass_def :
       LineBundleClass.mk (twistingSheaf R n 1) * (fiberClass R n)⁻¹ ^ n :=
   (rfl)
 
-/-- The first projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)` on `ℙ¹_R`, defining the negative section `σ₀`. -/
+/-- The first projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)` on `ℙ¹_R`, defining the zero section `σ₀`. -/
 def zeroQuotient :
     (bundle R n).obj.obj ⟶ (ℒ 0).obj :=
   (bundleObjIso R n).hom ≫ biprod.fst
 
-/-- The second projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)` on `ℙ¹_R`, defining the positive section `σ_∞`. -/
+/-- The second projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)` on `ℙ¹_R`, defining the infinity section `σ_∞`. -/
 def infinityQuotient :
     (bundle R n).obj.obj ⟶ (ℒ (n : ℤ)).obj :=
   (bundleObjIso R n).hom ≫ biprod.snd
@@ -252,6 +243,14 @@ theorem infinitySection_projection :
   exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
     (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
+/-- The zero section is a morphism over the base ring spectrum. -/
+instance isOver_zeroSection : (zeroSection R n).IsOver (Spec (.of R)) :=
+  ⟨by rw [over_eq, zeroSection_projection_assoc]⟩
+
+/-- The infinity section is a morphism over the base ring spectrum. -/
+instance isOver_infinitySection : (infinitySection R n).IsOver (Spec (.of R)) :=
+  ⟨by rw [over_eq, infinitySection_projection_assoc]⟩
+
 /-- The zero section `σ₀` is a closed immersion. -/
 instance isClosedImmersion_zeroSection :
     IsClosedImmersion (zeroSection R n) :=
@@ -264,29 +263,41 @@ instance isClosedImmersion_infinitySection :
   (infinitySection R n).isClosedImmersion_of_comp_eq_id
     (infinitySection_projection R n)
 
-/-- Pulling back `𝒪(1)` along `σ₀` gives `𝒪_{ℙ¹}(0)`. -/
+/-- The comparison of the pullback of `𝒪(1)` along `σ₀` with the corresponding twist
+on the projective line. -/
+def zeroSectionTwistingSheafOneIso :
+    ((InvertibleSheaf.pullback (zeroSection R n)).obj (twistingSheaf R n 1)).obj ≅
+      (ℒ 0).obj := by
+  rw [zeroSection_def, twistingSheaf_def]
+  exact eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
+    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
+      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
+
+/-- Pulling back `𝒪(1)` along `σ₀` gives the twist defining its quotient. -/
 @[simp]
 theorem pullback_zeroSection_twistingSheaf_one :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
-        (twistingSheaf R n 1)) =
-      projectiveLine.twistingSheafClass R 0 := by
-  rw [zeroSection, twistingSheaf_def,
-    projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
-      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)⟩
+        (twistingSheaf R n 1)) = projectiveLine.twistingSheafClass R 0 := by
+  rw [projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨zeroSectionTwistingSheafOneIso R n⟩
 
-/-- Pulling back `𝒪(1)` along `σ_∞` gives `𝒪_{ℙ¹}(n)`. -/
+/-- The comparison of the pullback of `𝒪(1)` along `σ_∞` with the corresponding twist
+on the projective line. -/
+def infinitySectionTwistingSheafOneIso :
+    ((InvertibleSheaf.pullback (infinitySection R n)).obj (twistingSheaf R n 1)).obj ≅
+      (ℒ (n : ℤ)).obj := by
+  rw [infinitySection_def, twistingSheaf_def]
+  exact eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
+    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
+      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
+
+/-- Pulling back `𝒪(1)` along `σ_∞` gives the twist defining its quotient. -/
 @[simp]
 theorem pullback_infinitySection_twistingSheaf_one :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
-        (twistingSheaf R n 1)) =
-      projectiveLine.twistingSheafClass R (n : ℤ) := by
-  rw [infinitySection, twistingSheaf_def,
-    projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
-      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)⟩
+        (twistingSheaf R n 1)) = projectiveLine.twistingSheafClass R (n : ℤ) := by
+  rw [projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨infinitySectionTwistingSheafOneIso R n⟩
 
 /-- Pulling back `f` along `σ₀` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
@@ -304,14 +315,20 @@ theorem pullback_infinitySection_fiberClass :
   rw [fiberClass_def]
   exact LineBundleClass.pullback_pullback_of_comp_eq_id (infinitySection_projection R n) _
 
+/-- The pullback of `s` is determined by the restricted relative twist and fibre class. -/
+theorem pullback_negativeSectionClass {Y : Scheme.{u}} (g : Y ⟶ hirzebruchSurface R n) :
+    LineBundleClass.pullback g (negativeSectionClass R n) =
+      LineBundleClass.mk ((InvertibleSheaf.pullback g).obj (twistingSheaf R n 1)) *
+        (LineBundleClass.pullback g (fiberClass R n))⁻¹ ^ n := by
+  rw [negativeSectionClass_def, LineBundleClass.pullback_mul, LineBundleClass.pullback_pow,
+    LineBundleClass.pullback_inv, LineBundleClass.pullback_mk]
+
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ₀` gives `𝒪_{ℙ¹}(-n)`. -/
 @[simp]
 theorem pullback_zeroSection_negativeSectionClass :
     LineBundleClass.pullback (zeroSection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R (-(n : ℤ)) := by
-  simp only [negativeSectionClass_def, LineBundleClass.pullback_mul,
-    LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    LineBundleClass.pullback_mk, pullback_zeroSection_twistingSheaf_one,
+  simp only [pullback_negativeSectionClass, pullback_zeroSection_twistingSheaf_one,
     pullback_zeroSection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)), zpow_zero, one_mul, inv_pow]
@@ -322,12 +339,24 @@ theorem pullback_zeroSection_negativeSectionClass :
 theorem pullback_infinitySection_negativeSectionClass :
     LineBundleClass.pullback (infinitySection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R 0 := by
-  simp only [negativeSectionClass_def, LineBundleClass.pullback_mul,
-    LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    LineBundleClass.pullback_mk, pullback_infinitySection_twistingSheaf_one,
+  simp only [pullback_negativeSectionClass, pullback_infinitySection_twistingSheaf_one,
     pullback_infinitySection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, inv_pow]
   rw [← zpow_natCast, mul_inv_cancel]
+
+/-- The homomorphism `ℤ × ℤ →+ Additive (Pic(F_n))` sending `(a, b)` to `a s + b f`. -/
+def picardHom :
+    ℤ × ℤ →+ Additive (LineBundleClass (hirzebruchSurface R n)) :=
+  (zmultiplesHom _ (Additive.ofMul (negativeSectionClass R n))).coprod
+    (zmultiplesHom _ (Additive.ofMul (fiberClass R n)))
+
+/-- On coordinates `(a, b)`, the Picard homomorphism multiplies the indicated powers of `s`
+and `f`. -/
+@[simp] theorem picardHom_apply (a b : ℤ) :
+    picardHom R n (a, b) =
+      Additive.ofMul (negativeSectionClass R n ^ a * fiberClass R n ^ b) := by
+  simp only [picardHom, AddMonoidHom.coprod_apply, zmultiplesHom_apply,
+    ofMul_mul, ofMul_zpow]
 
 end TauCeti.AlgebraicGeometry.hirzebruchSurface

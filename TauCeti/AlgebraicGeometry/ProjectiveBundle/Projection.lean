@@ -98,37 +98,20 @@ def projectionChartIso (hU : IsAffineOpen U) :
   rw [← projection_def] at h
   refine (isPullback_morphismRestrict (projection S E) U).isoIsPullback _ _ h ≪≫
     Proj.mapIso (gradedSymmetricAlgebraSectionsGradedHom F hU)
-      (gradedSymmetricAlgebraSectionsGradedHomInv F hU) ?_ ?_
-  · intro x
-    rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
-      gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
-  · intro x
-    rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU,
-      gradedSymmetricAlgebraSectionsGradedHom_apply F hU, AlgEquiv.symm_apply_apply]
-
-/-- The irrelevant ideal of the symmetric algebra of `Γ(F, U)` lies in the image of the
-irrelevant ideal of the graded sections under the inverse sections map. -/
-theorem irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
-    (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
-    HomogeneousIdeal.irrelevant
-        (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
-          ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≤
-        (HomogeneousIdeal.irrelevant
-          (((gradedSymmetricAlgebra S).obj F).obj.gradedSectionsGrading U)).map
-            (gradedSymmetricAlgebraSectionsGradedHomInv F hU) := by
-  apply HomogeneousIdeal.irrelevant_le_map_of_surjective
+      (gradedSymmetricAlgebraSectionsGradedHomInv F hU) ?_
+      (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU)
   intro x
-  exact ⟨gradedSymmetricAlgebraSectionsGradedHom F hU x, by
-    rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply,
-      gradedSymmetricAlgebraSectionsGradedHom_apply, AlgEquiv.symm_apply_apply]⟩
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
 
-/-- On an affine chart the inverse is induced by the graded sections isomorphism,
-followed by the corresponding open immersion into the relative Proj. -/
+/-- The inverse affine chart followed by inclusion is induced by the inverse graded
+sections comparison and the open immersion of the corresponding relative Proj chart. -/
 theorem projectionChartIso_inv_ι (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
-      (projectionChartIso (E := F.obj) hU).inv ≫ (projection S F.obj ⁻¹ᵁ U).ι =
-        Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
-          (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F hU) ≫
-          ((gradedSymmetricAlgebra S).obj F).obj.relativeProjCover.f ⟨U, hU⟩ := by
+    (projectionChartIso (E := F.obj) hU).inv ≫ (projection S F.obj ⁻¹ᵁ U).ι =
+      Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (gradedSymmetricAlgebraSectionsGradedHomInv_surjective F hU)) ≫
+        ((gradedSymmetricAlgebra S).obj F).obj.relativeProjCover.f ⟨U, hU⟩ := by
   simp only [projectionChartIso, Iso.trans_inv, Proj.mapIso_inv, Category.assoc]
   refine congrArg (_ ≫ ·) ?_
   exact (isPullback_morphismRestrict (projection S F.obj) U).isoIsPullback_inv_snd _ _ _
