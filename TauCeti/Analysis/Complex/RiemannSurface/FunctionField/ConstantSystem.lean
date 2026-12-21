@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Eigenspace.Smul
-
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.MultiplicativeTheta
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.JordanChevalley
 public import TauCeti.RingTheory.Nilpotent.Log
@@ -539,18 +537,11 @@ theorem constantSemisimpleSolution_scalar_q_mul (C : GL n ℂ) :
         constantSemisimpleSolution q hq C *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart := by
   apply Units.ext
-  have hmem (c : ℂˣ) (v : n → ℂ)
-      (hv : v ∈ maxGenEigenspace
-        ((GeneralLinearGroup.scalar n q * C : GL n ℂ) : Matrix n n ℂ).mulVecLin (c : ℂ)) :
-      v ∈ maxGenEigenspace (C : Matrix n n ℂ).mulVecLin ((q⁻¹ * c : ℂˣ) : ℂ) := by
-    have hsmul : ((GeneralLinearGroup.scalar n q * C : GL n ℂ) : Matrix n n ℂ).mulVecLin =
-        (q : ℂ) • (C : Matrix n n ℂ).mulVecLin := by
-      ext x i; simp
-    rw [hsmul, maxGenEigenspace, Module.End.genEigenspace_smul_eq_div _ q.ne_zero] at hv
-    simpa only [maxGenEigenspace, Units.val_mul, Units.val_inv_eq_inv_val, div_eq_inv_mul] using hv
   rw [eq_comm, eq_constantSemisimpleSolution_iff]
   intro c v hv
-  have hv' := hmem c v hv
+  have hv' : v ∈ maxGenEigenspace (C : Matrix n n ℂ).mulVecLin ((q⁻¹ * c : ℂˣ) : ℂ) := by
+    rw [GeneralLinearGroup.maxGenEigenspace_scalar_mul] at hv
+    simpa only [Units.val_mul, Units.val_inv_eq_inv_val, div_eq_inv_mul] using hv
   have h1 := coe_constantSemisimpleSolution_mulVec_of_mem_maxGenEigenspace q hq C hv'
   have h2 : ((GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart : GL n 𝓜) :
       Matrix n n 𝓜) *ᵥ (algebraMap ℂ 𝓜 ∘ v) =

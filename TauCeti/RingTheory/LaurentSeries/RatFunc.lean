@@ -267,22 +267,23 @@ theorem exists_rescale_mul_eq_mul_iff_mem_zpowers (q c c' : Kˣ) :
         algebraMap K (RatFunc K) ((c' * c⁻¹ : Kˣ) : K) * g.val := by
       rw [Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
       field_simp [hc0]; linear_combination hg
-    let ι := algebraMap (RatFunc K) K⸨X⸩
     have hls := congrArg (algebraMap (RatFunc K) K⸨X⸩) hgr
     rw [← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc, map_mul,
       ← IsScalarTower.algebraMap_apply] at hls
     have hcm := congrArg HahnSeries.leadingCoeff hls
-    rw [TauCeti.LaurentSeries.leadingCoeff_rescale, HahnSeries.leadingCoeff_mul,
+    simp only [TauCeti.LaurentSeries.leadingCoeff_rescale, HahnSeries.leadingCoeff_mul,
       LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.leadingCoeff_of_single] at hcm
-    exact ⟨(ι g.val).order, Units.ext (mul_right_cancel₀
-      (HahnSeries.leadingCoeff_ne_zero.mpr ((map_ne_zero ι).mpr g.ne_zero)) hcm)⟩
+    exact ⟨(algebraMap (RatFunc K) K⸨X⸩ g.val).order, Units.ext (mul_right_cancel₀
+      (HahnSeries.leadingCoeff_ne_zero.mpr ((map_ne_zero _).mpr g.ne_zero)) hcm)⟩
   · rintro ⟨m, hm⟩
     refine ⟨Units.mk0 ((RatFunc.X : RatFunc K) ^ m) (zpow_ne_zero m RatFunc.X_ne_zero), ?_⟩
     have hm' : (q : K) ^ m = (c' : K) * (c : K)⁻¹ := by
       simpa only [Units.val_zpow_eq_zpow_val, Units.val_mul, Units.val_inv_eq_inv_val] using
         congrArg Units.val hm
-    rw [Units.val_mk0, map_zpow₀, TauCeti.RatFunc.rescale_X, mul_zpow,
-      ← _root_.RatFunc.algebraMap_eq_C, ← map_zpow₀, hm', map_mul, map_inv₀]
+    have hmapped := congrArg (algebraMap K (RatFunc K)) hm'
+    simp only [map_zpow₀, map_mul, map_inv₀] at hmapped
+    simp only [Units.val_mk0, map_zpow₀, TauCeti.RatFunc.rescale_X, mul_zpow,
+      ← _root_.RatFunc.algebraMap_eq_C, hmapped]
     field_simp [(map_ne_zero (algebraMap K (RatFunc K))).mpr c.ne_zero]
 
 end RatFunc

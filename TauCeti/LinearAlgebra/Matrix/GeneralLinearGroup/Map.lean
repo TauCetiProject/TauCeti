@@ -407,6 +407,17 @@ theorem scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv {K R n : Type*} [CommRin
   rw [← mul_assoc, ← map_mul, hs]
   exact GeneralLinearGroup.scalar_commute _ _
 
+/-- If `σ c = q c` for a unit scalar `c`, right multiplication of the gauge by `c⁻¹` changes the
+constant matrix from `C` to `q C`. -/
+theorem shear_gauge_by_scalar_inv {K R n : Type*} [CommRing K] [CommRing R] [Algebra K R]
+    [Fintype n] [DecidableEq n] (σ : R →+* R) {q : Kˣ} {c : Rˣ}
+    (hq : σ c = algebraMap K R (q : K) * (c : R)) {F A : GL n R} {C : GL n K}
+    (hF : map σ F * map (algebraMap K R) C = A * F) :
+    map σ (F * scalar n c⁻¹) * map (algebraMap K R) (scalar n q * C) =
+      A * (F * scalar n c⁻¹) := by
+  rw [map_mul, map_mul, map_scalar, map_scalar, mul_assoc,
+    scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv hq, ← mul_assoc, hF, mul_assoc]
+
 /-- Transport a matrix equation along an algebra homomorphism intertwining two endomorphisms. -/
 theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
     [CommRing K] [CommRing R] [CommRing S] [CommRing T]

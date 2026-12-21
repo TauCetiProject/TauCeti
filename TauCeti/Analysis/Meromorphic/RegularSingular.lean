@@ -131,6 +131,7 @@ theorem map_mul_mul_inv_eq_of_gauge_eq_ofConstant {q : ℂˣ} {n : ℕ}
       GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C := by
   have hm := (MatrixDifferenceSystem.ext_iff.mp h).2
   simp only [MatrixDifferenceSystem.gauge_matrix, MatrixDifferenceSystem.ofConstant_matrix] at hm
+  -- `gauge_matrix` uses `Units.map`, and the two systems both have size `n` by definition.
   rw [GeneralLinearGroup.map_eq_unitsMap (meromorphicGerms.rescale q).toRingEquiv.toRingHom]
   exact eq_of_heq hm
 

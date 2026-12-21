@@ -487,32 +487,16 @@ and by `G₀⁻¹` on the right. -/
   simp only [connectionMatrixUnits_def, fundamentalSolutionInfty_conjEndpoint,
     fundamentalSolutionZero_conjEndpoint, mul_inv_rev, inv_inv, mul_assoc]
 
-private theorem shear_gauge {R : Type*} [Field R] [Algebra ℂ R]
-    (ι : RatFunc ℂ →ₐ[ℂ] R) (σ : R →ₐ[ℂ] R)
-    (hσ : ∀ f, σ (ι f) = ι (RatFunc.rescale q f))
-    {F A' : GL n R} {C : GL n ℂ}
-    (hF : GeneralLinearGroup.map σ.toRingHom F *
-      GeneralLinearGroup.map (algebraMap ℂ R) C = A' * F) :
-    let s := GeneralLinearGroup.scalar n (Units.mk0 (ι RatFunc.X)
-      ((map_ne_zero ι).mpr RatFunc.X_ne_zero))⁻¹
-    GeneralLinearGroup.map σ.toRingHom (F * s) *
-      GeneralLinearGroup.map (algebraMap ℂ R) (GeneralLinearGroup.scalar n q * C) =
-        A' * (F * s) := by
-  have hx : σ (ι RatFunc.X) = algebraMap ℂ R (q : ℂ) * ι RatFunc.X := by
-    rw [hσ, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C, AlgHom.commutes]
-  dsimp only
-  rw [map_mul, map_mul, GeneralLinearGroup.map_scalar, GeneralLinearGroup.map_scalar, mul_assoc,
-    scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv
-      (c := Units.mk0 (ι RatFunc.X) ((map_ne_zero ι).mpr RatFunc.X_ne_zero)) hx,
-    ← mul_assoc, hF, mul_assoc]
-
 /-- Shear the endpoint model at `0` by multiplying `C₀` by `q` and `F₀` by `z⁻¹`. -/
 def shearZero : BirkhoffEndpointData q A where
   C₀ := GeneralLinearGroup.scalar n q * d.C₀
   F₀ := d.F₀ * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncPlane RatFunc.X) restrictRatFuncPlane_X_ne_zero)⁻¹
-  hF₀ := shear_gauge restrictRatFuncPlane (rescalePlane q).toAlgHom
-    (rescalePlane_restrictRatFuncPlane q) d.hF₀
+  hF₀ := shear_gauge_by_scalar_inv (rescalePlane q).toAlgHom.toRingHom
+    (c := Units.mk0 (restrictRatFuncPlane RatFunc.X) restrictRatFuncPlane_X_ne_zero)
+    (by simpa only [Units.val_mk0, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      AlgEquiv.coe_toAlgHom, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
+      AlgHom.commutes] using rescalePlane_restrictRatFuncPlane q RatFunc.X) d.hF₀
   CInfty := d.CInfty
   FInfty := d.FInfty
   hFInfty := d.hFInfty
@@ -542,8 +526,11 @@ def shearInfty : BirkhoffEndpointData q A where
   CInfty := GeneralLinearGroup.scalar n q * d.CInfty
   FInfty := d.FInfty * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncComplZero RatFunc.X) restrictRatFuncComplZero_X_ne_zero)⁻¹
-  hFInfty := shear_gauge restrictRatFuncComplZero (rescaleComplZero q).toAlgHom
-    (rescaleComplZero_restrictRatFuncComplZero q) d.hFInfty
+  hFInfty := shear_gauge_by_scalar_inv (rescaleComplZero q).toAlgHom.toRingHom
+    (c := Units.mk0 (restrictRatFuncComplZero RatFunc.X) restrictRatFuncComplZero_X_ne_zero)
+    (by simpa only [Units.val_mk0, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      AlgEquiv.coe_toAlgHom, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
+      AlgHom.commutes] using rescaleComplZero_restrictRatFuncComplZero q RatFunc.X) d.hFInfty
 
 @[simp] theorem shearInfty_C₀ :
     (d.shearInfty).C₀ =
