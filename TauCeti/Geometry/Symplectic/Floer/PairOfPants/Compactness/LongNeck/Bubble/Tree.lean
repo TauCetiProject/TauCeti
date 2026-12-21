@@ -38,8 +38,8 @@ structure is the capped structure of neck length `T` at that point, and on the c
 capped structure with no neck. Both are smooth almost complex structures on `M`, so no hypothesis
 on the frozen structures is needed beyond those of the energy theorem. The masses are those of
 the energy theorem, so the energy lost at a bubbling point is the mass of the tree attached there.
-At the long-neck end of the comparison family, which is the product end `G₀ m₂(F₁ ⊗ F₂)` of the
-comparison homotopy, this gives the sphere trees of the stable limit on the four pieces.
+At the long-neck end of the comparison family, this gives bubble trees at the bubbling points in
+the windows of the pair of pants and of the three caps.
 
 On each piece the solutions read on the window solve a Floer equation whose data do not depend on
 `Rₖ`. On the pair of pants this is the equation of the pair-of-pants datum for the capped structure
