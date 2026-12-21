@@ -145,14 +145,10 @@ theorem radonNikodym_nonUnital (φ ψ : A →CP (H →L[ℂ] H))
   have hW_norm (x : K) : ‖W x‖ ≤ ‖x‖ := by
     simpa only [W, one_mul] using LinearMap.norm_extendOfNorm_apply_le hdense 1 hbound x
   have hWπ (a : A) : W.comp (π a) = (ψ.stinespringHom a).comp W := by
-    refine ContinuousLinearMap.ext fun x =>
-      hdense.induction_on x (isClosed_eq (by fun_prop) (by fun_prop)) fun t => ?_
-    induction t using TensorProduct.inductionOn with
-    | tmul b ξ =>
-      simp only [ContinuousLinearMap.comp_apply, NonUnitalStarAlgHom.stinespringLiftLinear_tmul,
-        ← ContinuousLinearMap.comp_apply (π a), ← ContinuousLinearMap.mul_def, ← map_mul,
-        hW_apply, stinespringHom_toStinespring]
-    | add s₁ s₂ hs₁ hs₂ => rw [map_add, map_add, map_add, hs₁, hs₂]
+    refine ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hmin) ?_
+    rintro _ ⟨b, ξ, rfl⟩
+    simp only [ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (π a),
+      ← ContinuousLinearMap.mul_def, ← map_mul, hW_apply, stinespringHom_toStinespring]
   have hWV : W.comp V = ψ.stinespringOp := ContinuousLinearMap.ext fun ξ => by
     have hl := CStarAlgebra.increasingApproximateUnit A
     have := hl.neBot
