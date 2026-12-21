@@ -11,10 +11,9 @@ public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.InnerProductSpace.FejerMonotone
 import TauCeti.Analysis.InnerProductSpace.KrasnoselskiiMann
-import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
 import TauCeti.Analysis.Optimization.ConvexSmooth
-import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
+import TauCeti.Analysis.Optimization.GradientDescent.Convex
 
 /-!
 # Convergence of the iterates of gradient descent on convex functions
@@ -23,10 +22,13 @@ Let `f` be a convex `K`-smooth function on a real Hilbert space that has a minim
 `0 < η` with `η * K < 2`, the iterates of gradient descent with step size `η` converge weakly to a
 minimizer of `f`, and in finite dimension they converge. The limit depends on the starting point
 when the minimizer is not unique. This is convergence of the points themselves; the rate at which
-the objective values converge is `TauCeti.gradientDescent_convex_rate`.
+the objective values converge is `TauCeti.gradientDescent_convex_rate`, which needs the stronger
+restriction `η * K ≤ 1`.
 
 For `0 ≤ η` with `η * K ≤ 2` the gradient step is nonexpansive, so the distance of the iterates to
-each minimizer is nonincreasing: the iterates are Fejér monotone with respect to the minimizers.
+each minimizer is nonincreasing (`ConvexOn.lipschitzWith_gradientStep` and
+`ConvexOn.antitone_norm_gradientDescent_sub`): the iterates are Fejér monotone with respect to the
+minimizers.
 When `0 < η` and `η * K < 2` the gradients along the iterates tend to `0`, and demiclosedness of
 nonexpansive maps shows that every weak cluster point is a minimizer. The bound `η * K < 2` is
 sharp: for `f x = K / 2 * ‖x‖ ^ 2` with `0 < K` and `η = 2 / K` the gradient step is `x ↦ -x`.
@@ -36,10 +38,6 @@ Mathlib's weak topology `WeakSpace ℝ E`.
 
 ## Main statements
 
-* `ConvexOn.lipschitzWith_gradientStep`: the gradient step of a convex `K`-smooth function is
-  nonexpansive for `0 ≤ η` with `η * K ≤ 2`.
-* `ConvexOn.antitone_norm_gradientDescent_sub`: the distance of the iterates to a minimizer is
-  nonincreasing.
 * `TauCeti.tendsto_toWeakSpace_gradientDescent_of_convex`: the iterates converge weakly to a
   minimizer.
 * `TauCeti.tendsto_gradientDescent_of_convex`: in finite dimension, the iterates converge to a
@@ -50,8 +48,6 @@ Mathlib's weak topology `WeakSpace ℝ E`.
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Theorem 5.5, p. 92 (weak convergence
   of Fejér monotone sequences).
-* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.14
-  (the distance to a minimizer decreases along gradient descent).
 -/
 
 public section
@@ -61,28 +57,6 @@ open scoped NNReal Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {K : ℝ≥0} {f : E → ℝ} {η : ℝ}
-
-/-- **The gradient step of a convex smooth function is nonexpansive.** For a convex `K`-smooth
-function, `0 ≤ η` and `η * K ≤ 2`, the map `gradientStep f η` is `1`-Lipschitz. -/
-theorem ConvexOn.lipschitzWith_gradientStep (hc : ConvexOn ℝ univ f)
-    (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 2) :
-    LipschitzWith 1 (gradientStep f η) := by
-  simpa using (strongConvexOn_zero.2 hc).lipschitzWith_gradientStep hf.differentiable
-    (lipschitzWith_of_norm_sub_sq_le_mul_inner_sub (hc.norm_gradient_sub_sq_le_mul_inner hf))
-    hη (by simpa using hηK)
-
-/-- **Fejér monotonicity of gradient descent.** For a convex `K`-smooth function with a minimizer
-`xstar`, `0 ≤ η` and `η * K ≤ 2`, the distance of the iterates of gradient descent to `xstar` is
-nonincreasing. -/
-theorem ConvexOn.antitone_norm_gradientDescent_sub (hc : ConvexOn ℝ univ f)
-    (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 2) {xstar : E}
-    (hmin : ∀ y, f xstar ≤ f y) (x₀ : E) :
-    Antitone fun k ↦ ‖gradientDescent f η x₀ k - xstar‖ := by
-  have hz := (hc.gradient_eq_zero_iff_isMinOn (hf.differentiable xstar)).2 (isMinOn_univ_iff.2 hmin)
-  have hfix : gradientStep f η xstar = xstar := by rw [gradientStep_def, hz, smul_zero, sub_zero]
-  refine antitone_nat_of_succ_le fun k ↦ ?_
-  simpa [hfix] using
-    (hc.lipschitzWith_gradientStep hf hη hηK).norm_sub_le (gradientDescent f η x₀ k) xstar
 
 namespace TauCeti
 
@@ -109,7 +83,7 @@ theorem tendsto_toWeakSpace_gradientDescent_of_convex (hf : LipschitzSmoothWith 
     (hc.lipschitzWith_gradientStep hf hη.le hηK.le).lipschitzOnWith
       |>.apply_eq_self_of_tendsto_toWeakSpace (fun k ↦ mem_univ _) (mem_univ z)
         (hres.comp hφ.tendsto_atTop) hz
-  exact isMinOn_univ_iff.1 <| (hc.gradient_eq_zero_iff_isMinOn (hf.differentiable z)).1 <|
+  exact isMinOn_univ_iff.1 <| (hc.gradient_eq_zero_iff_isMinOn univ_mem (hf.differentiable z)).1 <|
     (gradientStep_eq_self_iff hη.ne').1 hfix
 
 /-- **Convergence of gradient descent in finite dimension.** For a convex `K`-smooth function on a
