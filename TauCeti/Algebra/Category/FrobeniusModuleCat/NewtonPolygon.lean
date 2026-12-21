@@ -75,8 +75,8 @@ local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofA
 local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
-/-- Multiplicity at geometric slope `-μ` in a nonzero cyclic presentation. Over fields the
-shift-invariance hypothesis ensures independence of the presentation. -/
+/-- Multiplicity at geometric slope `-μ` of the nonzero skew Laurent operator presenting
+the module. Over fields, shift invariance ensures independence of the presentation. -/
 def slopeMultiplicity (v : ShiftInvariantValuation K)
     (M : Diff) (hM : M.HasCyclicPresentation) (μ : ℝ) : ℕ :=
   (Exists.choose hM).newtonSlopeMultiplicity v.val (-μ)
@@ -444,13 +444,13 @@ theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) μ := by
   have h' := isCyclicVector_extendScalars f hf he
   have hmap := toLaurent_cyclicOperator_extendScalars f hf he
   rw [slopeMultiplicity_eq_of_isCyclicVector vL h' (r * μ),
     slopeMultiplicity_eq_of_isCyclicVector
-      ⟨vK, shiftInvariant_of_equivariant_map f hf vL hr hval⟩ he μ,
+      ⟨vK, shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩ he μ,
     hmap,
     show -(r * μ) = r * (-μ) by ring]
   exact newtonSlopeMultiplicity_mapRingHom (f.toMulSemiringActionHomOfComp hf) hr
@@ -468,7 +468,7 @@ theorem slopeMultiplicity_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) μ := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact slopeMultiplicity_extendScalars_of_isCyclicVector f hf vL hr hval he μ
@@ -484,11 +484,11 @@ theorem newtonDegree_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) =
       r * M.newtonDegree ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) := by
   let hL := hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
   let hK := hasCyclicPresentation_of_isCyclicVector he
-  let hvK := shiftInvariant_of_equivariant_map f hf vL hr hval
+  let hvK := shiftInvariant_of_equivariant_map f hf vL hr.ne' hval
   rw [newtonDegree_def, newtonDegree_def, ← finsum_comp_equiv (Equiv.mulLeft₀ r hr.ne')]
   have hterm (μ : ℝ) :
       (Equiv.mulLeft₀ r hr.ne' μ) *
@@ -513,7 +513,7 @@ theorem newtonDegree_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) =
       r * M.newtonDegree ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact newtonDegree_extendScalars_of_isCyclicVector f hf vL hr hval he

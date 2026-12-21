@@ -22,6 +22,15 @@ zero is nonzero over a nontrivial coefficient ring. Over a valued field the two 
 coefficients therefore contribute the endpoints of the Newton polygon.
 
 The presentation uses `IsCyclicVector.basis` and `FrobeniusModuleCat.skewLaurentEquivalence`.
+The lemmas `laurentInfDegree_toLaurent_cyclicOperator`, `laurentSupDegree_toLaurent_cyclicOperator`
+and `degWidth_toLaurent_cyclicOperator` compute the endpoint exponents and width.
+
+The predicate `HasCyclicPresentation` allows any nonzero presenting operator and transports
+along isomorphisms via `HasCyclicPresentation.of_iso`. Its sources include cyclic vectors
+(`hasCyclicPresentation_of_isCyclicVector`), the unit operator for subsingleton and zero modules
+(`hasCyclicPresentation_of_subsingleton` and `hasCyclicPresentation_zero`), and the cyclic vector
+theorem over a field with infinite-order shift (`hasCyclicPresentation_of_not_isOfFinOrder`).
+
 For the difference-equation presentation, see Ramis, Sauloy and Zhang,
 *Local analytic classification of q-difference equations*, §2.1.1.
 -/
@@ -273,7 +282,8 @@ public noncomputable def cyclicPresentation
 
 public section
 
-/-- The skew Laurent module of `M` admits a presentation by a nonzero cyclic operator. -/
+/-- The skew Laurent module of `M` is isomorphic to `D ⧸ D P` for some nonzero skew Laurent
+operator `P`. -/
 abbrev HasCyclicPresentation (M : Diff) : Prop :=
   ∃ P : D, P ≠ 0 ∧
     Nonempty ((D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)

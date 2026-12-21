@@ -10,8 +10,8 @@ public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
-import TauCeti.Algebra.Category.ModuleCat.Biproducts
 
 /-!
 # The abelian category of difference modules
