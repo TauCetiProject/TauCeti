@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
-public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
@@ -22,7 +21,8 @@ of `X` of the points `Spec A ⟶ X` that land in `U`. This file shows that it is
 in the native sense of `TauCeti.FunctorOfPoints.IsOpenSubfunctor`, and that `U ↦ (points in U)` is
 an order isomorphism from the opens of `X` to the open subfunctors of the points functor. It then
 characterizes open immersions and open covers through points. These are comparison results: the
-native theory does not use them.
+native definitions do not depend on them, though some native results do, such as the restriction
+of étale charts in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.EtaleChart.Intersection`.
 
 The inverse sends an open subfunctor `G` to the set of points of `X` whose canonical point
 `Spec κ(x) ⟶ X` lies in `G`. Membership in `G` of a point with values in a field depends only on
@@ -46,7 +46,7 @@ A point `x ∈ X(A)` lies in `G` iff its restrictions to all residue fields of `
   open immersion of points functors, with range the points landing in its image
   (`TauCeti.CommAlgCat.range_pointsFunctor_map`); conversely
   (`TauCeti.CommAlgCat.isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map`).
-* `TauCeti.CommAlgCat.etale_of_isOpenImmersion_yoneda_map`: a map `f : A ⟶ B` of `R`-algebras is
+* `CommAlgCat.Hom.etale_of_isOpenImmersion_yoneda_map`: a map `f : A ⟶ B` of `R`-algebras is
   étale if `h_B ⟶ h_A` is an open immersion of presheaves.
 * `TauCeti.CommAlgCat.iSup_eq_top_iff_jointlySurjectiveZariski`: a family of opens covers `X` iff
   the corresponding open subfunctors are Zariski-jointly surjective, with the two directions
@@ -525,13 +525,13 @@ theorem isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map {Y : Over (Spec (C
 points is an open immersion of presheaves: `Spec B ⟶ Spec A` is then an open immersion of schemes
 (`TauCeti.CommAlgCat.isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map`), and open immersions
 are étale. -/
-theorem etale_of_isOpenImmersion_yoneda_map {A B : CommAlgCat.{u} R} (f : A ⟶ B)
-    (hf : FunctorOfPoints.IsOpenImmersion (yoneda.map f.op)) : f.hom.toRingHom.Etale := by
+theorem _root_.CommAlgCat.Hom.etale_of_isOpenImmersion_yoneda_map {A B : CommAlgCat.{u} R}
+    (f : A ⟶ B) (hf : FunctorOfPoints.IsOpenImmersion (yoneda.map f.op)) :
+    f.hom.toRingHom.Etale := by
   have h : (pointsFunctor R).map ((algSpec (CommRingCat.of R)).map f.op) =
       (pointsFunctorAlgSpecIso R).hom.app (op B) ≫ yoneda.map f.op ≫
-        (pointsFunctorAlgSpecIso R).inv.app (op A) := by
-    rw [← Category.assoc, ← (pointsFunctorAlgSpecIso R).hom.naturality]
-    simp
+        (pointsFunctorAlgSpecIso R).inv.app (op A) :=
+    (NatIso.naturality_2 (pointsFunctorAlgSpecIso R) f.op).symm
   have hSpec := (isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map _).2
     (h ▸ (FunctorOfPoints.IsOpenImmersion.of_isIso _).comp (hf.comp (.of_isIso _)))
   rw [algSpec_map_left] at hSpec

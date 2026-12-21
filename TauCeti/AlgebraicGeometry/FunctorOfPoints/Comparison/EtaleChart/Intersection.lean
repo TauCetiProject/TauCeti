@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 Let `F` be a presheaf on the affine site of a ring `k`. An étale chart `(R, x, y)` of `F` can be
 restricted along `g : R ⟶ R'` whenever the image of `y` in `F(R')` still gives an open immersion
 `h_R' ⟶ F`: then `h_R' ⟶ h_R` is an open immersion of affine schemes, so `g` is étale. For a
-separated `F`, the loci of two charts meet in the locus of a chart.
+separated `F`, the loci of two charts meet in the locus of a restriction of the second.
 
 ## Main definitions
 
@@ -25,8 +25,8 @@ separated `F`, the loci of two charts meet in the locus of a chart.
 ## Main results
 
 * `TauCeti.FunctorOfPoints.EtaleChart.exists_locus_eq_inf`: for a separated presheaf `F` and
-  charts `a` and `b` of dimensions `d` and `n`, a chart of dimension `n` on a quotient of
-  `R_a ⊗[k] R_b` has locus `a.locus ⊓ b.locus`.
+  charts `a` and `b`, some restriction of `b` along a map `R_b ⟶ R'` has locus
+  `a.locus ⊓ b.locus`; the construction takes for `R'` a quotient of `R_a ⊗[k] R_b`.
 
 ## References
 
@@ -56,20 +56,16 @@ variable {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d n : ℕ}
 /-- The restriction of an étale chart `(R, x, y)` along a map `g : R ⟶ R'` of `k`-algebras for
 which the image of `y` in `F(R')` gives an open immersion `h_R' ⟶ F`: the chart on `R'` with
 coordinates `g(xᵢ)` and point the image of `y`. The coordinates are étale because `g` is
-(`TauCeti.CommAlgCat.etale_of_isOpenImmersion_yoneda_map`): `h_R' ⟶ h_R` is an open
+(`CommAlgCat.Hom.etale_of_isOpenImmersion_yoneda_map`): `h_R' ⟶ h_R` is an open
 immersion, as its composite with the open immersion `h_R ⟶ F` is one. -/
 @[expose] noncomputable def restrict (c : EtaleChart F d) {R' : CommAlgCat.{u} k} (g : c.R ⟶ R')
     (hg : IsOpenImmersion (yonedaEquiv.symm (F.map g.op.op c.pt))) : EtaleChart F d where
   R := R'
   coord i := g (c.coord i)
   etale_aeval := by
-    have h : (MvPolynomial.aeval (R := k) fun i ↦ g (c.coord i)).toRingHom =
-        g.hom.toRingHom.comp (MvPolynomial.aeval (R := k) c.coord).toRingHom := by
-      ext <;> simp
-    rw [h]
     rw [← yonedaEquiv_symm_naturality_left] at hg
-    exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval
-      (CommAlgCat.etale_of_isOpenImmersion_yoneda_map g (hg.of_comp c.isOpenImmersion))
+    have := c.isOpenImmersion.mono
+    exact c.etale_aeval_map g (g.etale_of_isOpenImmersion_yoneda_map hg.of_comp)
   pt := F.map g.op.op c.pt
   isOpenImmersion := hg
 
@@ -92,12 +88,6 @@ lemma restrict_coord (i : Fin d) : (c.restrict g hg).coord i = g (c.coord i) :=
 @[simp]
 lemma restrict_pt : (c.restrict g hg).pt = F.map g.op.op c.pt :=
   rfl
-
-/-- The locus of the restriction of a chart along `g` is the range of the map `h_R' ⟶ F` given by
-the image of its point. -/
-lemma locus_restrict :
-    (c.restrict g hg).locus = Subfunctor.range (yonedaEquiv.symm (F.map g.op.op c.pt)) :=
-  (c.restrict g hg).locus_eq_range
 
 end restrict
 
@@ -169,18 +159,19 @@ private lemma range_quot (hJ : IsEqIdeal J) :
   · -- Maps out of `R_a` and `R_b` carrying the points to `x` come from a map out of the
     -- tensor product that kills `J`.
     rintro ⟨⟨φ, hφ⟩, ⟨ψ, hψ⟩⟩
-    let χ₀ : CommAlgCat.of k (a.R ⊗[k] b.R) ⟶ B :=
-      CommAlgCat.ofHom (Algebra.TensorProduct.productMap φ.hom ψ.hom)
-    have h₁ : inl a b ≫ χ₀ = φ := CommAlgCat.hom_ext (Algebra.TensorProduct.productMap_left _ _)
-    have h₂ : inr a b ≫ χ₀ = ψ := CommAlgCat.hom_ext (Algebra.TensorProduct.productMap_right _ _)
+    obtain ⟨χ₀, h₁, h₂⟩ : { χ₀ : CommAlgCat.of k (a.R ⊗[k] b.R) ⟶ B //
+        inl a b ≫ χ₀ = φ ∧ inr a b ≫ χ₀ = ψ } :=
+      Limits.BinaryCofan.IsColimit.desc' (CommAlgCat.binaryCofanIsColimit a.R b.R) φ ψ
     have hker := (hJ χ₀).1 (by simp only [← Functor.map_comp_apply, ← op_comp, h₁, h₂, hφ, hψ])
     let χ : CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) ⟶ B :=
       CommAlgCat.quotientLift (A := CommAlgCat.of k (a.R ⊗[k] b.R)) χ₀ hker
     have hχ : quot J ≫ χ = χ₀ :=
       CommAlgCat.quotientMk_comp_quotientLift (A := CommAlgCat.of k (a.R ⊗[k] b.R)) χ₀ hker
+    have h : (inr a b ≫ quot J) ≫ χ = ψ := by simp only [Category.assoc, hχ, h₂]
+    rw [← h] at hψ
     refine ⟨χ.op, ?_⟩
     change F.map χ.op.op (F.map (inr a b ≫ quot J).op.op b.pt) = x
-    rw [← Functor.map_comp_apply, ← op_comp, ← op_comp, Category.assoc, hχ, h₂, hψ]
+    simpa only [op_comp, Functor.map_comp_apply] using hψ
 
 /-- The common image of the points of `a` and `b` in `F((R_a ⊗[k] R_b) ⧸ J)` gives an open
 immersion onto `a.locus ⊓ b.locus`. -/
@@ -193,18 +184,24 @@ private lemma isOpenImmersion_quot (hJ : IsEqIdeal J) :
 end inter
 
 /-- **Two charts of a separated presheaf meet in a chart.** If `F` is separated, the loci of
-charts `a` and `b` meet in the locus of a chart with as many coordinates as `b`: the restriction of
-`b` along `R_b ⟶ (R_a ⊗[k] R_b) ⧸ J`, for the ideal `J` where the images of the points of `a` and
-`b` agree, which separatedness provides. -/
+charts `a` and `b` meet in the locus of a restriction of `b` along some map `g : R_b ⟶ R'`, whose
+coordinates are the images `g(xᵢ)` of those of `b`
+(`TauCeti.FunctorOfPoints.EtaleChart.restrict_coord`). The construction takes
+`R' = (R_a ⊗[k] R_b) ⧸ J`, for the ideal `J` where the images of the points of `a` and `b` agree,
+which separatedness provides. -/
 theorem exists_locus_eq_inf
     (hF : (opOp (CommAlgCat.{u} k) ⋙ F).IsSeparated (forget₂ (CommAlgCat.{u} k) CommRingCat))
     (a : EtaleChart F d) (b : EtaleChart F n) :
-    ∃ c : EtaleChart F n, c.locus = a.locus ⊓ b.locus := by
+    ∃ (R' : CommAlgCat.{u} k) (g : b.R ⟶ R')
+      (hg : IsOpenImmersion (yonedaEquiv.symm (F.map g.op.op b.pt))),
+      (b.restrict g hg).locus = a.locus ⊓ b.locus := by
   obtain ⟨J, hJ⟩ := Functor.isSeparated_iff.1 hF (A := CommAlgCat.of k (a.R ⊗[k] b.R))
     (F.map (inl a b).op.op a.pt) (F.map (inr a b).op.op b.pt)
   have hJ' : IsEqIdeal (a := a) (b := b) J := fun _ f ↦ by
     simpa [le_iff_mem_imp_mem] using hJ f
-  exact ⟨b.restrict _ (isOpenImmersion_quot hJ'), (locus_restrict _ _ _).trans (range_quot hJ')⟩
+  exact ⟨_, inr a b ≫ quot J, isOpenImmersion_quot hJ', by
+    rw [locus_eq_range, restrict_pt]
+    exact range_quot hJ'⟩
 
 end EtaleChart
 

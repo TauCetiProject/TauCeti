@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.RingHom.Etale
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
@@ -180,19 +178,21 @@ lemma map_locusCorepresentableBy_homEquiv_symm {A : CommAlgCat.{u} k}
     F.map (c.locusCorepresentableBy.homEquiv.symm x).op.op c.pt = x.val := by
   rw [← coe_locusCorepresentableBy_homEquiv, Equiv.apply_symm_apply]
 
+/-- The images of the coordinates of an étale chart under an étale map `g : R ⟶ R'` make `R'`
+étale over the polynomial ring. -/
+lemma etale_aeval_map {R' : CommAlgCat.{u} k} (g : c.R ⟶ R') (hg : g.hom.toRingHom.Etale) :
+    (MvPolynomial.aeval (R := k) fun i ↦ g (c.coord i)).toRingHom.Etale := by
+  rw [← MvPolynomial.comp_aeval c.coord g.hom]
+  exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval hg
+
 /-! #### Restricting a chart to a basic open subset -/
 
 /-- The coordinates of an étale chart, read in a localization `R[1/r]` of its algebra, make it
 étale over the polynomial ring. -/
 lemma etale_aeval_away (r : c.R) : (MvPolynomial.aeval (R := k)
-    fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom.Etale := by
-  have : (MvPolynomial.aeval (R := k)
-      fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom =
-      (algebraMap c.R (Localization.Away r)).comp
-        (MvPolynomial.aeval (R := k) c.coord).toRingHom := by
-    ext <;> simp [← IsScalarTower.algebraMap_apply]
-  rw [this]
-  exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval
+    fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom.Etale :=
+  c.etale_aeval_map (R' := .of k (Localization.Away r))
+    (CommAlgCat.ofHom (IsScalarTower.toAlgHom k c.R _))
     (RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway (A := Localization.Away r) r))
 
 /-- The points of `F` that come from the image of `y ∈ F(R)` in `F(R[1/r])` are those that come

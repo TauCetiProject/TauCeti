@@ -32,7 +32,7 @@ subfunctors are closed, and open subfunctors of open subfunctors are open.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion.id`, `TauCeti.FunctorOfPoints.IsOpenImmersion.of_isIso`,
   `TauCeti.FunctorOfPoints.IsOpenImmersion.comp`: identities, isomorphisms and composites of open
   immersions are open immersions; and `TauCeti.FunctorOfPoints.IsOpenImmersion.of_comp`: if
-  `q ≫ p` and `p` are open immersions, so is `q`.
+  `q ≫ p` is an open immersion and `p` is a monomorphism, `q` is an open immersion.
 
 ## References
 
@@ -283,19 +283,17 @@ theorem IsOpenImmersion.comp {F' F'' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u
         exact ⟨e.hom.app X (q.app X z), ⟨z, (e.hom_inv_id_app_apply X _).symm⟩, rfl⟩
     exact h ▸ hp.isOpenSubfunctor_range.image_ι (hq.isOpenSubfunctor_range.preimage e.inv)
 
-/-- If `q ≫ p` and `p` are open immersions, so is `q`: it is injective since `q ≫ p` is, and its
-range is the preimage under `p` of the open range of `q ≫ p`, as `p` is injective. -/
+/-- If `q ≫ p` is an open immersion and `p` is a monomorphism, `q` is an open immersion: it is
+injective since `q ≫ p` is, and its range is the preimage under `p` of the open range of
+`q ≫ p`, as `p` is injective. -/
 theorem IsOpenImmersion.of_comp {F' F'' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {q : F'' ⟶ F'}
-    {p : F' ⟶ F} (hqp : IsOpenImmersion (q ≫ p)) (hp : IsOpenImmersion p) :
-    IsOpenImmersion q where
+    {p : F' ⟶ F} [Mono p] (hqp : IsOpenImmersion (q ≫ p)) : IsOpenImmersion q where
   injective X _ _ h := hqp.injective X (by simp [h])
   isOpenSubfunctor_range := by
     have h : Subfunctor.range q = (Subfunctor.range (q ≫ p)).preimage p := by
-      ext X x
-      simp only [Subfunctor.range_obj, Subfunctor.preimage_obj, Set.mem_range, Set.mem_preimage,
-        NatTrans.comp_app_apply]
-      exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, hy ▸ rfl⟩, fun ⟨y, hy⟩ ↦ ⟨y, hp.injective X hy⟩⟩
-    rw [h]
-    exact hqp.isOpenSubfunctor_range.preimage p
+      rw [Subfunctor.range_comp]
+      exact Subfunctor.ext (funext fun X ↦ (Set.preimage_image_eq _
+        ((mono_iff_injective (p.app X)).1 inferInstance)).symm)
+    exact h ▸ hqp.isOpenSubfunctor_range.preimage p
 
 end TauCeti.FunctorOfPoints
