@@ -121,9 +121,6 @@ reflection at `tgt` applied to the dimension vector `(1, 0)` of `S_src`. -/
 theorem dimVector_reflectRep_simpleRep_src :
     dimVector (reflectRep (simpleRep k (Kronecker A) src) isSink_tgt)
       = fun j ↦ if j = src then 1 else Fintype.card A := by
-  have hsrc : dimVector (reflectRep (simpleRep k (Kronecker A) src) isSink_tgt) src = 1 := by
-    rw [dimVector_reflectRep_of_ne _ isSink_tgt src_ne_tgt, dimVector_simpleRep,
-      Pi.single_eq_same]
   have htgt : dimVector (reflectRep (simpleRep k (Kronecker A) src) isSink_tgt) tgt
       = Fintype.card A := by
     have h := dimVector_reflectRep_self_add (simpleRep k (Kronecker A) src) isSink_tgt
@@ -134,7 +131,7 @@ theorem dimVector_reflectRep_simpleRep_src :
     omega
   funext j
   cases j with
-  | src => simpa using hsrc
+  | src => simp
   | tgt => simpa [src_ne_tgt.symm] using htgt
 
 /-! #### The projective at the source -/

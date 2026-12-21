@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.AlmostSplit
+import TauCeti.CategoryTheory.Functor.Indecomposable
 
 /-!
 # Finite-dimensional representations of `1 → 2`
@@ -14,10 +15,12 @@ The quiver `1 → 2` is the Kronecker quiver with one arrow, `Quiver.Kronecker U
 names the full subcategory of its finite-dimensional representations over a field `k`, and in it
 the simple representations `S₁` and `S₂` at the source and the target and the indecomposable
 projective representation `P₁` at the source, of dimension vectors `(1, 0)`, `(0, 1)` and
-`(1, 1)`. The short exact sequence `0 → S₂ → P₁ → S₁ → 0` of `TauCeti.kroneckerARSequence`
-restricts to this subcategory. A subrepresentation of `P₁` has dimension at the source at most its
-dimension at the target, as the arrow of `P₁` is injective. `P₁` is indecomposable in this
-subcategory, as it is among all representations.
+`(1, 1)`. `simp` evaluates their dimension at each vertex, by `TauCeti.finrank_simpleRep_obj_self`,
+`TauCeti.finrank_simpleRep_obj_of_ne`, `TauCeti.finrank_indecProjRep_src_obj_src` and
+`TauCeti.finrank_indecProjRep_src_obj_tgt`. The short exact sequence `0 → S₂ → P₁ → S₁ → 0` of
+`TauCeti.kroneckerARSequence` restricts to this subcategory. A subrepresentation of `P₁` has
+dimension at the source at most its dimension at the target, as the arrow of `P₁` is injective.
+`P₁` is indecomposable in this subcategory, as it is among all representations.
 
 ## Main definitions
 
@@ -33,8 +36,6 @@ subcategory, as it is among all representations.
 * `TauCeti.Quiver.Kronecker.shortExact_a2Sequence`: the sequence `0 → S₂ → P₁ → S₁ → 0` is short
   exact.
 * `S₁` and `S₂` are simple, and `P₁` is projective in `A2Rep k` (instances).
-* `TauCeti.Quiver.Kronecker.dimVector_projSrc`: `P₁` has dimension vector `(1, 1)`. Those of `S₁`
-  and `S₂` are given by `TauCeti.dimVector_simpleRep`.
 * `TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono`: a subrepresentation of `P₁` has
   dimension at the source at most its dimension at the target.
 * `TauCeti.Quiver.Kronecker.indecomposable_projSrc`: `P₁` is indecomposable in `A2Rep k`.
@@ -179,24 +180,26 @@ instance : Simple (simpleTgt k) :=
     infer_instance
   Functor.simple_of_simple_obj (ObjectProperty.ι _) _
 
-/-- `P₁` is projective in `A2Rep k`: it is projective among all representations
-(`TauCeti.projective_indecProjRep`), and the inclusion of `A2Rep k` is full, faithful and preserves
-epimorphisms. -/
+/-- `P₁` is projective in `A2Rep k`. Among all representations this is
+`TauCeti.projective_indecProjRep`. -/
 instance : Projective (projSrc k) :=
   (ObjectProperty.ι _).projective_of_map_projective (by
     rw [ObjectProperty.ι_obj, projSrc_obj]
     infer_instance)
 
-/-- `P₁` has dimension vector `(1, 1)`. -/
-theorem dimVector_projSrc (i : Quiver.Kronecker Unit) : dimVector (projSrc k).obj i = 1 := by
-  rw [projSrc_obj, dimVector_indecProjRep]
-  cases i
-  · exact Nat.card_unique
-  · rw [Nat.card_congr Quiver.Kronecker.pathEquivArrow, Nat.card_unique]
+/-- **`P₁` is indecomposable** in `A2Rep k`. Among all representations this is
+`TauCeti.indecomposable_indecProjRep_of_isAcyclic`. -/
+theorem indecomposable_projSrc : Indecomposable (projSrc k) := by
+  have := preservesBinaryBiproducts_of_preservesBiproducts
+    (ObjectProperty.ι (IsFinDim.{u, 0, 0, u} k (Quiver.Kronecker Unit)))
+  refine (ObjectProperty.ι _).indecomposable_of_indecomposable_obj_of_reflects_isZero_retract ?_
+    fun _ ↦ IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) _
+  rw [ObjectProperty.ι_obj, projSrc_obj]
+  exact indecomposable_indecProjRep_of_isAcyclic Quiver.Kronecker.isAcyclic src
 
 /-- `P₁` is nonzero. -/
-theorem not_isZero_projSrc : ¬ IsZero (projSrc k) := fun h ↦
-  Simple.not_isZero (simpleTgt k) (h.of_mono (simpleTgtToProjSrc k))
+theorem not_isZero_projSrc : ¬ IsZero (projSrc k) :=
+  indecomposable_projSrc.1
 
 /-- A subrepresentation of `P₁` has dimension at the source at most its dimension at the target. -/
 theorem dimVector_src_le_tgt_of_mono {Y : A2Rep k} (i : Y ⟶ projSrc k) [Mono i] :
@@ -213,18 +216,5 @@ theorem dimVector_src_le_tgt_of_mono {Y : A2Rep k} (i : Y ⟶ projSrc k) [Mono i
   have : FiniteDimensional k (Y.obj.obj ((Paths.of _).obj tgt)) := isFinDim_iff.mp Y.property _
   rw [dimVector_apply, dimVector_apply]
   exact LinearMap.finrank_le_finrank_of_injective hY
-
-/-- **`P₁` is indecomposable** in `A2Rep k`, as it is among all representations
-(`TauCeti.indecomposable_indecProjRep_of_isAcyclic`). -/
-theorem indecomposable_projSrc : Indecomposable (projSrc k) := by
-  have hP : Indecomposable ((ObjectProperty.ι _).obj (projSrc k)) := by
-    rw [ObjectProperty.ι_obj, projSrc_obj]
-    exact indecomposable_indecProjRep_of_isAcyclic Quiver.Kronecker.isAcyclic src
-  refine ⟨not_isZero_projSrc, fun Y Z e ↦ ?_⟩
-  have : PreservesBinaryBiproduct Y Z (ObjectProperty.ι _) :=
-    preservesBinaryBiproduct_of_preservesBiproduct _ Y Z
-  exact (hP.2 _ _ ((ObjectProperty.ι _).mapIso e ≪≫ (ObjectProperty.ι _).mapBiprod Y Z)).imp
-    (IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) Y)
-    (IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) Z)
 
 end TauCeti.Quiver.Kronecker

@@ -55,7 +55,7 @@ namespace TauCeti.Examples.StabilityFunction
 
 universe u v
 
-/-! ### Vector spaces -/
+/-! ### Finitely generated modules and vector spaces -/
 
 section VectorSpace
 
@@ -65,8 +65,8 @@ variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
 
 /-- **`Z = dim` is not a stability function** on finitely generated modules over a Noetherian
 ring `R`, in any universe `v` in which `R` is small, in particular on finite-dimensional vector
-spaces, as it is not a weak stability function
-(`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`). -/
+spaces. For weak stability functions this is
+`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`. -/
 theorem not_exists_centralCharge_eq_finrank :
     ¬ ∃ Z : StabilityFunction.{u} (FGModuleCat.{v} R),
       ∀ V : FGModuleCat.{v} R, Z.centralCharge (AbelianK0.of V) = Module.finrank R V :=
@@ -117,6 +117,7 @@ def iFinrank : StabilityFunction.{u} (FGModuleCat.{v} k) :=
   finrankMul k Complex.I (by simp [Real.pi_pos])
 
 /-- `Z = i·dim` is `finrankMul` at `w = i`. -/
+@[simp]
 theorem iFinrank_def : iFinrank k = finrankMul k Complex.I (by simp [Real.pi_pos]) := (rfl)
 
 /-- **`Z = i·dim`: every nonzero space is semistable of phase `1/2`.** -/
@@ -131,6 +132,7 @@ def negFinrank : StabilityFunction.{u} (FGModuleCat.{v} k) :=
   finrankMul k (-1) (by simp [Real.pi_pos])
 
 /-- `Z = -dim` is `finrankMul` at `w = -1`. -/
+@[simp]
 theorem negFinrank_def : negFinrank k = finrankMul k (-1) (by simp [Real.pi_pos]) := (rfl)
 
 /-- **`Z = -dim`: every nonzero space is semistable of phase `1`.** -/
@@ -186,27 +188,6 @@ theorem a2Charge_centralCharge_of (M : A2Rep k) :
       dimVector M.obj src * z₁ + dimVector M.obj tgt * z₂ := by
   simp [a2Charge]
 
-/-- The charge of `S₁` is `z₁`. -/
-@[simp high]
-theorem a2Charge_centralCharge_simpleSrc :
-    (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of (simpleSrc k)) = z₁ := by
-  rw [a2Charge_centralCharge_of, simpleSrc_obj, dimVector_simpleRep]
-  simp
-
-/-- The charge of `S₂` is `z₂`. -/
-@[simp high]
-theorem a2Charge_centralCharge_simpleTgt :
-    (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of (simpleTgt k)) = z₂ := by
-  rw [a2Charge_centralCharge_of, simpleTgt_obj, dimVector_simpleRep]
-  simp
-
-/-- The charge of `P₁` is `z₁ + z₂`. -/
-@[simp high]
-theorem a2Charge_centralCharge_projSrc :
-    (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of (projSrc k)) = z₁ + z₂ := by
-  rw [a2Charge_centralCharge_of, dimVector_projSrc, dimVector_projSrc]
-  simp
-
 variable (k) in
 /-- The stability function with `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i`. -/
 def stableCharge : StabilityFunction.{u} (A2Rep k) :=
@@ -214,6 +195,7 @@ def stableCharge : StabilityFunction.{u} (A2Rep k) :=
     (Complex.arg_pos_of_im_pos (by simp))
 
 /-- `stableCharge` is `a2Charge` at `z₁ = -1 + i`, `z₂ = 1 + i`. -/
+@[simp]
 theorem stableCharge_def :
     stableCharge k = a2Charge k (-1 + Complex.I) (1 + Complex.I)
       (Complex.arg_pos_of_im_pos (by simp)) (Complex.arg_pos_of_im_pos (by simp)) := (rfl)
@@ -225,6 +207,7 @@ def exchangedCharge : StabilityFunction.{u} (A2Rep k) :=
     (Complex.arg_pos_of_im_pos (by simp))
 
 /-- `exchangedCharge` is `a2Charge` at `z₁ = 1 + i`, `z₂ = -1 + i`. -/
+@[simp]
 theorem exchangedCharge_def :
     exchangedCharge k = a2Charge k (1 + Complex.I) (-1 + Complex.I)
       (Complex.arg_pos_of_im_pos (by simp)) (Complex.arg_pos_of_im_pos (by simp)) := (rfl)
@@ -234,8 +217,11 @@ theorem phase_stableCharge :
     (stableCharge k).phase (simpleTgt k) = 1 / 4 ∧
       (stableCharge k).phase (projSrc k) = 1 / 2 ∧
       (stableCharge k).phase (simpleSrc k) = 3 / 4 := by
-  simp only [stableCharge_def, StabilityFunction.phase_apply, a2Charge_centralCharge_simpleTgt,
-    a2Charge_centralCharge_projSrc, a2Charge_centralCharge_simpleSrc]
+  simp only [stableCharge_def, StabilityFunction.phase_apply, a2Charge_centralCharge_of,
+    simpleSrc_obj, simpleTgt_obj, projSrc_obj, dimVector_apply, Paths.of_obj,
+    finrank_simpleRep_obj_self, finrank_simpleRep_obj_of_ne src_ne_tgt,
+    finrank_simpleRep_obj_of_ne src_ne_tgt.symm, finrank_indecProjRep_src_obj_src,
+    finrank_indecProjRep_src_obj_tgt, Nat.card_unique]
   refine ⟨?_, ?_, ?_⟩ <;> rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)] <;>
     norm_num [Real.arctan_one] <;> field_simp <;> ring
 
@@ -244,26 +230,16 @@ theorem phase_exchangedCharge :
     (exchangedCharge k).phase (simpleSrc k) = 1 / 4 ∧
       (exchangedCharge k).phase (projSrc k) = 1 / 2 ∧
       (exchangedCharge k).phase (simpleTgt k) = 3 / 4 := by
-  obtain ⟨h₂, hP, h₁⟩ := phase_stableCharge (k := k)
-  simp only [stableCharge_def, exchangedCharge_def, StabilityFunction.phase_apply,
-    a2Charge_centralCharge_simpleSrc, a2Charge_centralCharge_simpleTgt,
-    a2Charge_centralCharge_projSrc] at h₂ hP h₁ ⊢
-  exact ⟨h₂, by rwa [add_comm], h₁⟩
+  simpa [StabilityFunction.phase_apply, add_comm] using phase_stableCharge (k := k)
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
 theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projSrc k) := by
   refine ⟨not_isZero_projSrc, fun Y i _ hY ↦ ?_⟩
-  have h : (dimVector Y.obj src : ℝ) ≤ dimVector Y.obj tgt :=
-    Nat.cast_le.2 (dimVector_src_le_tgt_of_mono i)
   rw [StabilityFunction.phase_le_iff_determinant _ hY not_isZero_projSrc]
-  simp only [stableCharge_def, a2Charge_centralCharge_of, dimVector_projSrc, Complex.add_re,
-    Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.natCast_re, Complex.natCast_im,
-    Complex.neg_re, Complex.neg_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im,
-    Nat.cast_one]
-  linarith [h]
+  simpa using dimVector_src_le_tgt_of_mono i
 
-/-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `P₁` is not semistable**, since `S₂ ⊂ P₁` has phase
-`3/4 > 1/2`. -/
+/-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `P₁` is not semistable**, destabilized by `S₂ ⊂ P₁`, of
+phase `3/4 > 1/2`. -/
 theorem not_isSemistable_exchangedCharge_projSrc :
     ¬ (exchangedCharge k).IsSemistable (projSrc k) := fun h ↦ by
   have := h.phase_le_of_mono (simpleTgtToProjSrc k) (Simple.not_isZero (simpleTgt k))
@@ -306,7 +282,7 @@ variable (k) in
 def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k) where
   n := 2
   chain := chainProjSrc k
-  chain_zero := ite_eq_left rfl
+  chain_zero := by simp [chainProjSrc]
   monotone_chain := monotone_chainProjSrc
   chain_eq_top i hi := by simp [chainProjSrc, show i ≠ 0 by omega, show i ≠ 1 by omega]
   isSemistable_factor i hi := by
@@ -344,6 +320,8 @@ theorem hnFiltration_projSrc (F : (exchangedCharge k).HNFiltration (projSrc k)) 
     F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k) ∧
       Nonempty (F.factor 0 ≅ simpleTgt k) ∧ Nonempty (F.factor 1 ≅ simpleSrc k) := by
   obtain rfl := Subsingleton.elim F (hnFiltrationProjSrc k)
+  -- the factors of `hnFiltrationProjSrc k` are the sources of `factorZeroIso` and `factorOneIso`:
+  -- its chain is `chainProjSrc k`, and `HNFiltration.factor` is an `abbrev`
   exact ⟨hnFiltrationProjSrc_n, hnFiltrationProjSrc_chain_one, ⟨factorZeroIso⟩, ⟨factorOneIso⟩⟩
 
 end A2

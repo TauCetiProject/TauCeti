@@ -207,10 +207,13 @@ variable {k Q} in
 when its dimension vector vanishes. -/
 theorem IsFinDim.isZero_iff_dimVector_eq_zero
     {M : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q)} :
-    IsZero M ↔ dimVector M.obj = 0 :=
-  ⟨fun h ↦ dimVector_eq_zero_of_isZero ((ObjectProperty.ι _).map_isZero h), fun h ↦
-    IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) M
-      (isZero_of_dimVector_eq_zero (fun _ ↦ isFinDim_iff.mp M.property _) h)⟩
+    IsZero M ↔ dimVector M.obj = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) M ?_⟩
+  · have h' := (ObjectProperty.ι _).map_isZero h
+    rw [ObjectProperty.ι_obj] at h'
+    exact dimVector_eq_zero_of_isZero h'
+  · rw [ObjectProperty.ι_obj]
+    exact isZero_of_dimVector_eq_zero (fun _ ↦ isFinDim_iff.mp M.property _) h
 
 end ExactStructure
 

@@ -129,6 +129,20 @@ instance finiteDimensional_simpleRep_obj (i a : Q) :
       ModuleCat.subsingleton_of_isZero (isZero_zero _)
     infer_instance
 
+/-- At `i`, the vertex simple `Sᵢ` is one-dimensional. -/
+@[simp]
+theorem finrank_simpleRep_obj_self (i : Q) : Module.finrank k ((simpleRep k Q i).obj i) = 1 := by
+  rw [simpleRep_obj_self]
+  exact Module.finrank_self k
+
+/-- Away from `i`, the vertex simple `Sᵢ` has dimension zero. -/
+@[simp]
+theorem finrank_simpleRep_obj_of_ne {i a : Q} (h : a ≠ i) :
+    Module.finrank k ((simpleRep k Q i).obj a) = 0 :=
+  have : Subsingleton ((simpleRep k Q i).obj a) :=
+    ModuleCat.subsingleton_of_isZero (isZero_simpleRep_obj h)
+  Module.finrank_zero_of_subsingleton
+
 /-! ### The vertex simple is a line at its vertex -/
 
 variable (k)
@@ -282,12 +296,8 @@ theorem dimVector_simpleRep [DecidableEq Q] (i : Q) :
   funext a
   rw [dimVector_apply, Paths.of_obj, Pi.single_apply]
   rcases eq_or_ne a i with rfl | ha
-  · rw [ite_eq_left rfl, simpleRep_obj_self]
-    exact Module.finrank_self k
-  · rw [ite_eq_right ha]
-    have : Subsingleton ((simpleRep k Q i).obj a) :=
-      ModuleCat.subsingleton_of_isZero (isZero_simpleRep_obj ha)
-    exact Module.finrank_zero_of_subsingleton
+  · rw [ite_eq_left rfl, finrank_simpleRep_obj_self]
+  · rw [ite_eq_right ha, finrank_simpleRep_obj_of_ne ha]
 
 /-! ### The vertex simples are the only simples over an acyclic quiver -/
 

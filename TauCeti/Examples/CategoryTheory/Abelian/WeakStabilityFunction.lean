@@ -81,9 +81,8 @@ variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
 
 /-- **`Z = dim` is not a weak stability function** on finitely generated modules over a Noetherian
 ring `R`, in any universe `v` in which `R` is small, in particular on finite-dimensional vector
-spaces: the charge of `R`, as the module `Shrink R` in universe `v`, would be `1`, of argument `0`.
-Over the zero ring, `Shrink R` is a zero object, of charge `0`, while its finrank is still `1`
-(`Module.finrank_subsingleton`). -/
+spaces. This includes the zero ring, over which every module is zero but has `Module.finrank`
+equal to `1` (`Module.finrank_subsingleton`). -/
 theorem not_exists_centralCharge_eq_finrank :
     ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{v} R),
       ∀ V : FGModuleCat.{v} R, W.centralCharge (AbelianK0.of V) = Module.finrank R V := by
@@ -95,7 +94,8 @@ theorem not_exists_centralCharge_eq_finrank :
       (Shrink.linearEquiv R R).toEquiv.subsingleton), map_zero, Module.finrank_subsingleton,
       Nat.cast_one] at h
     exact zero_ne_one h
-  · have h := W.arg_pos (FGModuleCat.of R (Shrink.{v} R))
+  · -- the charge of `R`, as the module `Shrink R` in universe `v`, would be `1`, of argument `0`
+    have h := W.arg_pos (FGModuleCat.of R (Shrink.{v} R))
     rw [hW, (Shrink.linearEquiv R R).finrank_eq, Module.finrank_self, Nat.cast_one,
       Complex.arg_one] at h
     exact lt_irrefl 0 (h one_ne_zero)
