@@ -379,7 +379,7 @@ measurable and uniformly elliptic on `Ω`, and let `u ∈ H¹(Ω)` be a weak sub
 field `a'` agreeing with `a` on `Ω`, the zero extension `ū ∈ H¹₀(Ω')` of `u⁺` satisfies
 `a'(ū, v) ≤ ∫_{Ω'} f₀ v` for every nonnegative `v ∈ H¹(Ω')` with `f₀ v` integrable, where `f₀` is
 the zero extension of `f⁺`. In particular, when `f₀ v` is integrable for every `v ∈ H¹₀(Ω')`
-(for instance when `Ω'` has finite measure and `f ∈ Lʳ` with `r > max 1 (2n/(n+2))`,
+(for instance when `Ω'` has finite measure and `f ∈ Lʳ` with `r ≥ 1` and `r > 2n/(n+2)`,
 `TauCeti.W1p0.integrable_mul_value_of_memLp`), `ū` is a weak subsolution of
 `-∂ᵢ(a'ⁱʲ ∂ⱼū) ≤ f₀` on `Ω'`. -/
 theorem energyFormH1_extendByZeroL_posPart_le_setIntegral {Omega' : Opens (EuclideanSpace ℝ ι)}

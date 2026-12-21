@@ -23,7 +23,7 @@ Assume `2βρ ≤ λ`.
   principle bounds its essential supremum in absolute value by a constant times
   `ρ^(1 - n/q) ‖F‖_q / λ`.
 * `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_le_lowerOrder`
-  adds the solution for `f ∈ L^r` in positive dimension, with `r > max(n/2, 1)`. The bound
+  adds the solution for `f ∈ L^r` in positive dimension, with `r ≥ 1` and `r > n/2`. The bound
   for `f + div F` gains the term `ρ^(2 - n/r) ‖f‖_r / λ`.
 
 ## References
