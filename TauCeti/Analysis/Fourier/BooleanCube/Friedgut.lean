@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Junta
-import TauCeti.Analysis.Fourier.BooleanCube.KahnKalaiLinial
+import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Friedgut's junta theorem
@@ -58,7 +59,10 @@ theorem sum_sq_walshCoeff_le_of_not_subset_influentialSet {ε : ℝ} (hε : 0 �
   refine (pow_mul_sum_sq_walshCoeff_le_sum_noiseStability_cubeDeriv h₀.le h₁ k _ f).trans ?_
   refine le_trans ?_ (mul_le_mul_of_nonneg_right
     (pow_le_pow_of_le_one h₀.le h₁ (Nat.sub_le k 1)) hε)
-  refine (sum_le_sum fun i _ ↦ noiseStability_one_third_cubeDeriv_le hf i).trans ?_
+  have hstab := sum_pow_mul_sq_walshCoeff_le_influence_rpow h₀.le h₁ hf
+  simp only [← noiseStability_cubeDeriv, show (2 : ℝ) / (1 + 1 / 3) = 3 / 2 by norm_num,
+    Real.rpow_three_div_two_eq_mul_sqrt] at hstab
+  refine (sum_le_sum fun i _ ↦ hstab i).trans ?_
   rcases (totalInfluence_nonneg f).eq_or_lt with hI | hI
   · simp [(totalInfluence_eq_zero_iff f).1 hI.symm, hε]
   -- Clear the damping factor and the total influence before comparing summands.
