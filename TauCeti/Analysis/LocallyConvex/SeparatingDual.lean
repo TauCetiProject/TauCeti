@@ -38,7 +38,8 @@ A basis `B` of the continuous dual whose covectors are dual to vectors `vᵢ` gi
 `y` the coordinates `y(vⱼ)` (`Module.Basis.repr_apply_eq_of_dual`), so `y = ∑ⱼ y(vⱼ) Bⱼ`
 (`Module.Basis.sum_apply_smul_self_eq_of_dual`). When the dual separates points, the `vᵢ` span
 (`Module.Basis.span_range_eq_top_of_dual`) and form a basis (`Module.Basis.ofDual`), in which every
-vector `ξ` is `∑ᵢ Bᵢ(ξ) vᵢ` (`Module.Basis.sum_apply_smul_eq_of_dual`).
+vector `ξ` has the coordinates `Bᵢ(ξ)` (`Module.Basis.repr_ofDual_apply`), so `ξ = ∑ᵢ Bᵢ(ξ) vᵢ`
+(`Module.Basis.sum_apply_smul_eq_of_dual`).
 
 For two distinct lines in a subspace, an ambient continuous functional vanishes on the first
 but not the second (`Projectivization.exists_strongDual_apply_eq_zero_and_apply_ne_zero`).
@@ -176,6 +177,18 @@ omit [Fintype ι] in
 theorem coe_ofDual [Finite ι] [SeparatingDual R E] (B : Basis ι R (StrongDual R E)) {v : ι → E}
     (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) : ⇑(B.ofDual hB) = v :=
   Basis.coe_mk _ _
+
+omit [Fintype ι] in
+/-- The coordinates of a vector `ξ` in the basis `Module.Basis.ofDual` are the values `Bᵢ(ξ)`. -/
+@[simp]
+theorem repr_ofDual_apply [Finite ι] [SeparatingDual R E] (B : Basis ι R (StrongDual R E))
+    {v : ι → E} (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) (ξ : E) (i : ι) :
+    (B.ofDual hB).repr ξ i = B i ξ := by
+  -- Both sides are linear in `ξ` and agree on the basis vectors `vⱼ`.
+  have h : (B.ofDual hB).coord i = (B i : E →ₗ[R] R) := (B.ofDual hB).ext fun j ↦ by
+    rw [coord_apply, repr_self, Finsupp.single_apply, ContinuousLinearMap.coe_coe, coe_ofDual, hB]
+    exact if_congr eq_comm rfl rfl
+  rw [← coord_apply, h, ContinuousLinearMap.coe_coe]
 
 end Module.Basis
 
