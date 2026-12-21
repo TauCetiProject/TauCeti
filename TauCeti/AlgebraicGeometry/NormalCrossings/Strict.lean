@@ -18,6 +18,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
+import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Quotient
@@ -39,6 +41,9 @@ intersection or its radical. Listing a component twice, as one would to write a 
 empty (`SNCData.IsTransverse.support_eq_bot_of_comp_eq`).
 
 ## Main results
+
+* `AlgebraicGeometry.Scheme.SNCData.IsTransverse.iInf_comp_eq_divisor`: the divisor product
+  equals the intersection of the components when the ambient stalks are regular along it.
 
 * `AlgebraicGeometry.Scheme.SNCData.IsTransverse.exists_stalkIdeal_eq_span`: at a regular point
   `x`, the components through `x` have local equations `f_i` forming part of a regular system of
@@ -127,6 +132,12 @@ theorem stratum_pair [DecidableEq C.ι] (i j : C.ι) : C.stratum {i, j} = C.comp
 
 theorem stratum_mono : Monotone C.stratum :=
   fun _ _ hJ ↦ biSup_mono fun _ hj ↦ hJ hj
+
+/-- The divisor ideal sheaf is contained in each component ideal sheaf. -/
+theorem divisor_le_comp (i : C.ι) : C.divisor ≤ C.comp i := by
+  classical
+  rw [SNCData.divisor_def, ← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
+  exact mul_le_of_le_one_left bot_le le_top
 
 /-- Restricting an enumeration of branches gives a smaller stratum ideal. -/
 theorem stratum_univ_map_trans_le {J J' : Type*} [Fintype J] [Fintype J']
@@ -368,6 +379,42 @@ theorem support_eq_bot_of_comp_eq (hC : C.IsTransverse) {i j : C.ι} (hij : i �
   set n := (maximalIdeal (X.presheaf.stalk x ⧸ (C.stratum {i}).stalkIdeal x)).spanFinrank
   have : n + 1 = n + 2 := by exact_mod_cast h₂
   omega
+
+/-- For a transverse datum with regular ambient stalks along the divisor, the intersection
+of the components equals the divisor product. -/
+theorem iInf_comp_eq_divisor {C : X.SNCData} (hC : C.IsTransverse)
+    (hreg : ∀ x ∈ C.divisor.support, IsRegularLocalRing (X.presheaf.stalk x)) :
+    (⨅ i : C.ι, C.comp i) = C.divisor := by
+  classical
+  refine le_antisymm ?_ (le_iInf (divisor_le_comp C))
+  rw [IdealSheafData.le_iff_forall_stalkIdeal_le]
+  intro x
+  by_cases hx : x ∈ C.divisor.support
+  · have := hreg x hx
+    have hle : (⨅ i : C.ι, C.comp i).stalkIdeal x ≤ ⨅ i : C.ι, (C.comp i).stalkIdeal x :=
+      le_iInf fun i ↦ IdealSheafData.stalkIdeal_mono (iInf_le _ i) x
+    obtain ⟨f, hf, hli, hdiv⟩ := hC.exists_stalkIdeal_eq_span x
+    refine hle.trans ?_
+    rw [hdiv, ← Ideal.prod_span_singleton]
+    have heq : (⨅ i : C.ι, (C.comp i).stalkIdeal x) =
+        ⨅ i : {i : C.ι // x ∈ (C.comp i).support}, Ideal.span {(f i : X.presheaf.stalk x)} := by
+      refine le_antisymm (le_iInf fun i ↦ by rw [← hf i]; exact iInf_le _ i.val)
+        (le_iInf fun i ↦ ?_)
+      by_cases hi : x ∈ (C.comp i).support
+      · exact iInf_le_of_le ⟨i, hi⟩ (hf ⟨i, hi⟩).ge
+      · rw [(C.comp i).stalkIdeal_eq_top_of_notMem_support hi]; exact le_top
+    rw [heq, show (⨅ i : {i // x ∈ (C.comp i).support}, Ideal.span {(f i : X.presheaf.stalk x)}) =
+        ⨅ i ∈ (Finset.univ : Finset {i // x ∈ (C.comp i).support}),
+          Ideal.span {(f i : X.presheaf.stalk x)} by simp]
+    refine (Ideal.iInf_span_singleton_eq_prod Finset.univ (fun i ↦ (f i : X.presheaf.stalk x)) ?_
+      fun _ _ _ _ hij ↦ Ideal.notMem_span_singleton_of_linearIndependent_toCotangent f hli hij).le
+    intro i _
+    have hquot := hC.isRegularLocalRing_quotient (J := {i.val}) (Finset.singleton_nonempty i.val)
+      (by simpa [C.support_stratum] using i.property)
+    rw [C.stratum_singleton, hf i] at hquot
+    exact (Ideal.Quotient.isDomain_iff_prime _).mp inferInstance
+  · rw [C.divisor.stalkIdeal_eq_top_of_notMem_support hx]
+    exact le_top
 
 end IsTransverse
 

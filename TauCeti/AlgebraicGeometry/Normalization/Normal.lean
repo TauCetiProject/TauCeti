@@ -44,6 +44,9 @@ normalization is an isomorphism over each affine open with integrally closed rin
 * `AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint` adapts
   `QPainleve/AlgebraicGeometry/Normalization/Lift.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_dominant_section` was extracted
+  from `isIso_fromNormalization_of_isModification`, adapted from
+  `QPainleve/AlgebraicGeometry/Morphisms/Modification/IsoLocus.lean` (Apache-2.0).
 -/
 
 public section
@@ -130,22 +133,10 @@ theorem Hom.isIso_fromNormalization_of_dominant_section {X Y : Scheme.{u}}
   exact isIso_of_isDominant_of_comp_eq_id (s := inv g.fromNormalization ≫ m)
     (by rw [Category.assoc, g.normalizationMap_fromNormalization, IsIso.inv_hom_id])
 
-private lemma isIso_fromNormalization_of_sourceIso {X Y Z : Scheme.{u}}
-    (f : X ⟶ Z) (g : Y ⟶ Z) [QuasiCompact f] [QuasiSeparated f]
-    [QuasiCompact g] [QuasiSeparated g] (e : X ≅ Y) (he : e.hom ≫ g = f)
-    [IsIso f.fromNormalization] : IsIso g.fromNormalization := by
-  let m := f.normalizationMap g e.hom he
-  have : IsIso m :=
-    ⟨⟨g.normalizationMap f e.inv
-        (by rw [← he, Iso.inv_hom_id_assoc]),
-      by simp [m, Hom.normalizationMap_comp, Hom.normalizationMap_id],
-      by simp [m, Hom.normalizationMap_comp, Hom.normalizationMap_id]⟩⟩
-  have : IsIso (m ≫ g.fromNormalization) := by
-    dsimp only [m]; rw [Hom.normalizationMap_fromNormalization]; infer_instance
-  exact IsIso.of_isIso_comp_left m _
-
-private theorem isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z]
-    [IsNormalScheme Z] (f : W ⟶ Z) [IsOpenImmersion f] [QuasiCompact f] [QuasiSeparated f]
+/-- A nonempty quasi-compact open immersion into a normal integral scheme has trivial
+relative normalization. -/
+theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z]
+    [IsNormalScheme Z] (f : W ⟶ Z) [IsOpenImmersion f] [QuasiCompact f]
     (hW : Nonempty W) : IsIso f.fromNormalization := by
   obtain ⟨z⟩ := hW
   have hη : genericPoint Z ∈ f.opensRange :=
@@ -162,7 +153,7 @@ private theorem isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegr
 
 private lemma isIso_morphismRestrict_fromNormalization_of_irreducibleComponent
     {Y : Scheme.{u}} [IsLocallyNoetherian Y] [IsNormalScheme Y]
-    (U : Y.Opens) [QuasiCompact U.ι] [QuasiSeparated U.ι] (hU : Dense (U : Set Y))
+    (U : Y.Opens) (hU : Dense (U : Set Y))
     (c : irreducibleComponents (Y : Type u)) :
     IsIso (U.ι.fromNormalization ∣_ (⟨c.val,
       isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
@@ -176,24 +167,22 @@ private lemma isIso_morphismRestrict_fromNormalization_of_irreducibleComponent
   have hne : Nonempty (U.ι ⁻¹ᵁ V).toScheme := by
     obtain ⟨z, hzV, hzU⟩ := hU.inter_open_nonempty (V : Set Y) V.isOpen c.property.1.1
     exact ⟨⟨⟨z, hzU⟩, hzV⟩⟩
-  have hpb := (isPullback_morphismRestrict U.ι V).flip
-  let e := hpb.isoPullback
-  have he : e.hom ≫ pullback.snd U.ι V.ι = U.ι ∣_ V := hpb.isoPullback_hom_snd
-  have : IsIso (U.ι ∣_ V).fromNormalization :=
-    isIso_fromNormalization_of_nonempty (U.ι ∣_ V) hne
   have hpull : IsIso (pullback.snd U.ι V.ι).fromNormalization :=
-    isIso_fromNormalization_of_sourceIso (U.ι ∣_ V) _ e he
+    (pullback.snd U.ι V.ι).isIso_fromNormalization_of_nonempty
+      (Nonempty.map (pullbackRestrictIsoRestrict U.ι V).inv hne)
   have : IsIso (U.ι.normalizationPullback V.ι ≫ pullback.snd _ _) := by
     rw [Scheme.Hom.normalizationPullback_snd]; exact hpull
   have : IsIso (pullback.snd U.ι.fromNormalization V.ι) :=
     IsIso.of_isIso_comp_left (U.ι.normalizationPullback V.ι) _
-  have hpb' := (isPullback_morphismRestrict U.ι.fromNormalization V).flip
-  rw [← hpb'.isoPullback_hom_snd]; infer_instance
+  have h := pullbackRestrictIsoRestrict_hom_morphismRestrict U.ι.fromNormalization V
+  have : IsIso ((pullbackRestrictIsoRestrict U.ι.fromNormalization V).hom ≫
+      U.ι.fromNormalization ∣_ V) := h.symm ▸ inferInstance
+  exact IsIso.of_isIso_comp_left (pullbackRestrictIsoRestrict U.ι.fromNormalization V).hom _
 
 /-- A locally Noetherian normal scheme is its own relative normalization in any dense open
 subscheme. -/
-theorem Hom.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsLocallyNoetherian Y]
-    [IsNormalScheme Y] (U : Y.Opens) [QuasiCompact U.ι] [QuasiSeparated U.ι]
+theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsLocallyNoetherian Y]
+    [IsNormalScheme Y] (U : Y.Opens)
     (hU : Dense (U : Set Y)) : IsIso U.ι.fromNormalization := by
   let V (c : irreducibleComponents (Y : Type u)) : Y.Opens :=
     ⟨c.val, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
@@ -207,21 +196,21 @@ theorem Hom.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsLocallyNoetheri
     (isIso_morphismRestrict_fromNormalization_of_irreducibleComponent U hU)
 
 /-- If `f₂ : T ⟶ Y` is an integral morphism from a locally Noetherian normal scheme `T` which is
-an isomorphism over a dense open `U ⊆ Y` with dense preimage `f₂ ⁻¹ᵁ U`, then `T` is the relative
+an isomorphism over an open `U ⊆ Y` with dense preimage `f₂ ⁻¹ᵁ U`, then `T` is the relative
 normalization of `Y` in `U`. -/
 theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
     {T Y : Scheme.{u}} (f₂ : T ⟶ Y) [IsIntegralHom f₂]
     [IsLocallyNoetherian T] [IsNormalScheme T]
-    (U : Y.Opens) [QuasiCompact U.ι] [QuasiSeparated U.ι]
+    (U : Y.Opens) [QuasiCompact U.ι]
     (hpre : Dense (f₂ ⁻¹ᵁ U : Set T)) [IsIso (f₂ ∣_ U)] :
     IsIso (U.ι.normalizationDesc (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) f₂
       (by rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc])) := by
   have hcomp : U.ι = (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) ≫ f₂ := by
     rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
   let a := inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι
-  have := Hom.isIso_fromNormalization_of_dense (f₂ ⁻¹ᵁ U) hpre
+  have := (f₂ ⁻¹ᵁ U).isIso_fromNormalization_of_dense hpre
   have : IsIso a.fromNormalization :=
-    isIso_fromNormalization_of_sourceIso (f₂ ⁻¹ᵁ U).ι a (asIso (f₂ ∣_ U)) (by simp [a])
+    Hom.isIso_fromNormalization_of_sourceIso (f₂ ⁻¹ᵁ U).ι a (asIso (f₂ ∣_ U)) (by simp [a])
   have aux (b : U.toScheme ⟶ Y) [QuasiCompact b] [QuasiSeparated b] (hb : b = a ≫ f₂) :
       IsIso (b.normalizationDesc a f₂ hb) := by
     subst b

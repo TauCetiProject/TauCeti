@@ -29,6 +29,8 @@ free resolution of the residue field (Stacks, Lemma 10.110.3).
 * `Ideal.linearIndependent_toCotangent_quotient_span_singleton`: if `x₀, …, x_d` are linearly
   independent in `I/I²`, then the images of `x₁, …, x_d` in `R/(x₀)` are linearly independent in
   the conormal module of the image of `I`.
+* `Ideal.notMem_span_singleton_of_linearIndependent_toCotangent`: lifts of distinct linearly
+  independent cotangent vectors cannot be multiples of each other.
 * `Ideal.mem_smul_top_of_sum_smul_mem_sq_smul_top`: in a free module, `∑ xᵢ fᵢ ∈ I² F` forces
   `fᵢ ∈ I F` when the `xᵢ` are linearly independent in `I/I²`.
 
@@ -65,6 +67,23 @@ theorem linearIndependent_toCotangent_iff (x : ι → I) :
     simp_rw [← hr] at hg ⊢
     rw [key, toCotangent_eq_zero, hcoe] at hg
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (h r hg i)
+
+/-- Lifts of distinct linearly independent cotangent vectors cannot be multiples of each other. -/
+theorem notMem_span_singleton_of_linearIndependent_toCotangent
+    [IsLocalRing R] {α : Type*} (f : α → IsLocalRing.maximalIdeal R)
+    (hli : LinearIndependent (IsLocalRing.ResidueField R) fun i ↦
+      (IsLocalRing.maximalIdeal R).toCotangent (f i))
+    {i j : α} (hij : i ≠ j) :
+    (f i : R) ∉ Ideal.span {(f j : R)} := by
+  intro hmem
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hmem
+  have hcot : (IsLocalRing.maximalIdeal R).toCotangent (f i) =
+      IsLocalRing.residue R r • (IsLocalRing.maximalIdeal R).toCotangent (f j) := by
+    have hsub : f i = r • f j := Subtype.ext (by simp [hr, mul_comm])
+    rw [hsub, map_smul, ← IsLocalRing.ResidueField.algebraMap_eq,
+      IsScalarTower.algebraMap_smul]
+  exact hij (hli.eq_of_smul_apply_eq_smul_apply 1 (IsLocalRing.residue R r) i j one_ne_zero
+    (by simpa using hcot))
 
 /-- Let `x₀, …, x_d ∈ I` have linearly independent images in `I/I²`, and let `J` be the image of `I`
 in `R/(x₀)`. Then the images `y₁, …, y_d` of `x₁, …, x_d` are linearly independent in `J/J²`. -/

@@ -9,18 +9,23 @@ public import TauCeti.AlgebraicGeometry.Limits.DistinctFiberPower
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Data.Fintype.CardEmbedding
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Ordered branches of strict normal crossings data
 
 For a strict normal crossings datum `C : X.SNCData`, define its *branch scheme*
 `C.branches = ∐ i, (C.comp i).subscheme` with the finite unramified projection `C.branchMap`.
+Its scheme-theoretic image is defined by the intersection of the component ideals.
+This intersection equals the divisor product
+when the datum is transverse and the ambient stalks along it are regular. The induced map
+`C.branchToDivisor` to the divisor is finite, unramified and surjective.
 
 The ordered distinct `m`-th fibre power `distinctFiberPower C.branchMap m` decomposes canonically
 as the disjoint union, over all injections `a : Fin m ↪ C.ι`, of the intersections
@@ -70,6 +75,81 @@ instance formallyUnramified_branchMap : FormallyUnramified C.branchMap :=
 
 /-- The branch morphism of a strict normal crossings datum is unramified. -/
 instance unramified_branchMap : Unramified C.branchMap where
+
+/-- The kernel of `C.branchMap` is the intersection of the component ideal sheaves. -/
+theorem ker_branchMap_eq_iInf : C.branchMap.ker = ⨅ i : C.ι, C.comp i := by
+  rw [branchMap, Scheme.Hom.ker_sigmaDesc]
+  exact iInf_congr fun i ↦ IdealSheafData.ker_subschemeι (C.comp i)
+
+/-- The finite unramified morphism from the branch scheme `C.branches` to the closed subscheme
+cut out by `C.divisor`. -/
+noncomputable def branchToDivisor : C.branches ⟶ C.divisor.subscheme :=
+  IsClosedImmersion.lift C.divisor.subschemeι C.branchMap <| by
+    rw [IdealSheafData.ker_subschemeι, C.ker_branchMap_eq_iInf]
+    exact le_iInf (divisor_le_comp C)
+
+/-- `branchToDivisor` lies over `C.branchMap`. -/
+@[reassoc (attr := simp)] theorem branchToDivisor_subschemeι :
+    C.branchToDivisor ≫ C.divisor.subschemeι = C.branchMap :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- On each summand `i`, `branchToDivisor` is the canonical inclusion into `C.divisor`. -/
+@[reassoc (attr := simp)] theorem sigmaι_branchToDivisor (i : C.ι) :
+    Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i ≫ C.branchToDivisor =
+      IdealSheafData.inclusion (divisor_le_comp C i) := by
+  rw [← cancel_mono C.divisor.subschemeι, Category.assoc, C.branchToDivisor_subschemeι,
+    C.sigmaι_branchMap, IdealSheafData.inclusion_subschemeι]
+
+/-- `C.branchToDivisor` is finite. -/
+instance isFinite_branchToDivisor : IsFinite C.branchToDivisor :=
+  have : IsFinite (C.branchToDivisor ≫ C.divisor.subschemeι) := by
+    rw [C.branchToDivisor_subschemeι]; infer_instance
+  IsFinite.of_comp _ C.divisor.subschemeι
+
+/-- `C.branchToDivisor` is formally unramified. -/
+instance formallyUnramified_branchToDivisor : FormallyUnramified C.branchToDivisor :=
+  have : FormallyUnramified (C.branchToDivisor ≫ C.divisor.subschemeι) := by
+    rw [C.branchToDivisor_subschemeι]; infer_instance
+  FormallyUnramified.of_comp _ C.divisor.subschemeι
+
+/-- `C.branchToDivisor` is unramified. -/
+instance unramified_branchToDivisor : Unramified C.branchToDivisor where
+
+/-- `C.branchToDivisor` is surjective on underlying topological spaces. -/
+instance surjective_branchToDivisor : Surjective C.branchToDivisor := ⟨fun y ↦ by
+  have hy : C.divisor.subschemeι y ∈ C.divisor.support :=
+    C.divisor.range_subschemeι.le ⟨y, rfl⟩
+  obtain ⟨i, hi⟩ := C.mem_support_divisor.mp hy
+  obtain ⟨z, hz⟩ : C.divisor.subschemeι y ∈ Set.range (C.comp i).subschemeι := by
+    rwa [IdealSheafData.range_subschemeι]
+  refine ⟨Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i z,
+    C.divisor.subschemeι.isClosedEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, C.branchToDivisor_subschemeι,
+    ← Scheme.Hom.comp_apply, C.sigmaι_branchMap, hz]⟩
+
+/-- For a transverse datum with regular ambient stalks along the divisor, the scheme-theoretic
+image of `C.branchMap` is `C.divisor`. -/
+theorem IsTransverse.ker_branchMap {C : X.SNCData} (hC : C.IsTransverse)
+    (hreg : ∀ x ∈ C.divisor.support, IsRegularLocalRing (X.presheaf.stalk x)) :
+    C.branchMap.ker = C.divisor :=
+  C.ker_branchMap_eq_iInf.trans (hC.iInf_comp_eq_divisor hreg)
+
+/-- For a transverse datum with regular ambient stalks along the divisor, `C.branchToDivisor`
+is scheme-theoretically dominant. -/
+theorem IsTransverse.isSchemeTheoreticallyDominant_branchToDivisor {C : X.SNCData}
+    (hC : C.IsTransverse)
+    (hreg : ∀ x ∈ C.divisor.support, IsRegularLocalRing (X.presheaf.stalk x)) :
+    IsSchemeTheoreticallyDominant C.branchToDivisor := by
+  refine ⟨le_antisymm ?_ bot_le⟩
+  rw [← Scheme.Hom.comap_ker_comp_of_isClosedImmersion C.branchToDivisor C.divisor.subschemeι,
+    C.branchToDivisor_subschemeι, hC.ker_branchMap hreg, ← IdealSheafData.le_map_iff_comap_le,
+    IdealSheafData.map_bot, C.divisor.ker_subschemeι]
+
+/-- The branch scheme of a transverse datum is regular. -/
+theorem IsTransverse.isRegular_branches {C : X.SNCData} (hC : C.IsTransverse) :
+    TauCeti.AlgebraicGeometry.IsRegular C.branches :=
+  (isRegular_iff_openCover (sigmaOpenCover (fun i : C.ι ↦ (C.comp i).subscheme))).mpr
+    hC.isRegular_comp
 
 section Decomposition
 
@@ -509,6 +589,17 @@ noncomputable def distinctFiberPowerBaseChangeIso (m : ℕ) :
       pullback.snd (distinctFiberPower.toBase C.branchMap m) g := by
   simp [distinctFiberPowerBaseChangeIso]
 
+/-- Base change of ordered distinct branches commutes with reindexing along embeddings. -/
+@[reassoc (attr := simp)] theorem mapEmb_distinctFiberPowerBaseChangeIso_hom {k m : ℕ}
+    (a : Fin k ↪ Fin m) :
+    distinctFiberPower.mapEmb (C.comap g).branchMap a ≫
+        (C.distinctFiberPowerBaseChangeIso g k).hom =
+      (C.distinctFiberPowerBaseChangeIso g m).hom ≫
+        pullback.map (distinctFiberPower.toBase C.branchMap m) g
+          (distinctFiberPower.toBase C.branchMap k) g
+          (distinctFiberPower.mapEmb C.branchMap a) (𝟙 _) (𝟙 _) (by simp) (by simp) := by
+  simp [distinctFiberPowerBaseChangeIso]
+
 /-- `distinctFiberPowerBaseChangeIso` commutes with `forgetLast`. -/
 @[reassoc (attr := simp)] theorem forgetLast_distinctFiberPowerBaseChangeIso_hom (m : ℕ) :
     distinctFiberPower.forgetLast (C.comap g).branchMap m ≫
@@ -517,7 +608,8 @@ noncomputable def distinctFiberPowerBaseChangeIso (m : ℕ) :
         pullback.map (distinctFiberPower.toBase C.branchMap (m + 1)) g
           (distinctFiberPower.toBase C.branchMap m) g
           (distinctFiberPower.forgetLast C.branchMap m) (𝟙 _) (𝟙 _) (by simp) (by simp) := by
-  simp [distinctFiberPowerBaseChangeIso]
+  simpa only [distinctFiberPower.forgetLast_def] using
+    C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) Fin.castSuccEmb
 
 /-- On each summand `a`, `distinctFiberPowerBaseChangeIso` restricts to the base change of the
 stratum `C.stratum (Finset.univ.map a)`. -/

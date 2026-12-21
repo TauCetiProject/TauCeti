@@ -35,6 +35,8 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
 * `AlgebraicGeometry.Scheme.Hom.normalizationMap_id` and
   `AlgebraicGeometry.Scheme.Hom.normalizationMap_comp`: the construction preserves identities and
   composition.
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_sourceIso`: an isomorphism of
+  sources over the base preserves whether relative normalization is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isSchemeTheoreticallyDominant_fromNormalization`: relative
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
@@ -95,6 +97,22 @@ theorem normalizationMap_comp {Y'' : Scheme.{u}} (h : Y'' ⟶ J) [QuasiCompact h
     f.normalizationMap g φ hφ ≫ g.normalizationMap h ψ hψ =
       f.normalizationMap h (φ ≫ ψ) (by rw [Category.assoc, hψ, hφ]) :=
   normalization.hom_ext f _ _ h.fromNormalization (by simp) (by simp) (by simp)
+
+/-- The relative normalization is an isomorphism whenever the relative normalization along
+an isomorphic source over the same base is an isomorphism. -/
+theorem isIso_fromNormalization_of_sourceIso {X Y Z : Scheme.{u}}
+    (f : X ⟶ Z) (g : Y ⟶ Z) [QuasiCompact f] [QuasiSeparated f]
+    [QuasiCompact g] [QuasiSeparated g] (e : X ≅ Y) (he : e.hom ≫ g = f)
+    [IsIso f.fromNormalization] : IsIso g.fromNormalization := by
+  let m := f.normalizationMap g e.hom he
+  have : IsIso m :=
+    ⟨⟨g.normalizationMap f e.inv
+        (by rw [← he, Iso.inv_hom_id_assoc]),
+      by simp [m, Hom.normalizationMap_comp, Hom.normalizationMap_id],
+      by simp [m, Hom.normalizationMap_comp, Hom.normalizationMap_id]⟩⟩
+  have : IsIso (m ≫ g.fromNormalization) := by
+    dsimp only [m]; rw [Hom.normalizationMap_fromNormalization]; infer_instance
+  exact IsIso.of_isIso_comp_left m _
 
 /-- The relative normalization of `f : Y ⟶ J` lies canonically over `J` through
 `f.fromNormalization`, hence over every `S` that `J` lies over. -/
