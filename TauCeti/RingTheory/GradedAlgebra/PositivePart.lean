@@ -311,10 +311,11 @@ theorem _root_.AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq (�
   · intro hsplit
     apply le_antisymm
     · intro a ha
-      have ha0 : ε a = 0 := LinearMap.mem_ker.mp ha
-      simpa [ha0] using hsplit a
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply] at ha
+      simpa [ha] using hsplit a
     · intro a ha
-      exact LinearMap.mem_ker.mpr (ε.apply_eq_zero_of_mem_positivePart hsplit ha)
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+      exact ε.apply_eq_zero_of_mem_positivePart hsplit ha
   · intro hker a
     rw [← hker, LinearMap.mem_ker]
     simp
@@ -702,8 +703,9 @@ theorem proj_mul (ε : A →ₐ[R] R)
     (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (a b : A) :
     proj 𝒜 (a * b) = ε a • proj 𝒜 b + ε b • proj 𝒜 a := by
   have hker (x : A) (hx : x ∈ RingHom.ker (ε : A →+* R)) : x ∈ positivePart 𝒜 := by
-    rw [← ε.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq.1 hsplit]
-    exact LinearMap.mem_ker.2 (RingHom.mem_ker.1 hx)
+    rw [← ε.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq.1 hsplit, LinearMap.mem_ker,
+      AlgHom.toLinearMap_apply]
+    simpa using hx
   exact (proj 𝒜).map_mul_eq_smul_add_smul ε (fun r => proj_algebraMap r)
     (fun x hx y hy => proj_eq_zero (Submodule.mul_mem_mul (hker x hx) (hker y hy))) a b
 
@@ -715,9 +717,7 @@ theorem lift_comp_proj_of_augmentationLeibniz {M : Type*} [AddCommGroup M] [Modu
     (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
     lift D (D.map_mul_eq_zero_of_mem_positivePart ε
       (fun _ ha => ε.apply_eq_zero_of_mem_positivePart hsplit ha) hD) ∘ₗ proj 𝒜 = D := by
-  have hD1 : D (1 : A) = 0 := by
-    have h : D 1 + 0 = D 1 + D 1 := by simpa using hD 1 1
-    exact (add_left_cancel h).symm
+  have hD1 : D (1 : A) = 0 := by simpa using hD 1 1
   apply LinearMap.ext
   intro a
   have ha : proj 𝒜 a = mk 𝒜 ⟨a - algebraMap R A (ε a), hsplit a⟩ := by
