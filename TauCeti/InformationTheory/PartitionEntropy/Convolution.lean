@@ -22,6 +22,7 @@ allow the zero measure, with `H(0) = 0`.
   the entropy of the position of a random walk started at the identity is subadditive
   in time, even when the step entropy is infinite.
 
+Both bounds also hold for additive convolution on countable discrete additive monoids.
 For walks on groups, this subadditivity underlies the limit formula for Avez entropy.
 
 ## References
@@ -43,6 +44,9 @@ variable {M : Type*} [Monoid M] [MeasurableSpace M] [Countable M] [MeasurableSin
 
 /-- On a countable discrete monoid, the entropy of a convolution is at most the sum of the
 entropies of the two factors when each is a probability measure or the zero measure. -/
+@[to_additive
+  /-- On a countable discrete additive monoid, the entropy of a convolution is at most the sum
+  of the entropies of the two factors when each is a probability measure or the zero measure. -/]
 theorem countablePartitionEntropy_mconv_le_add (μ ν : Measure M)
     [IsZeroOrProbabilityMeasure μ] [IsZeroOrProbabilityMeasure ν] :
     countablePartitionEntropy (μ ∗ₘ ν) id ≤
@@ -64,6 +68,9 @@ theorem countablePartitionEntropy_mconv_le_add (μ ν : Measure M)
 
 /-- On a countable discrete monoid, the entropies of the convolution powers of a probability
 measure or the zero measure are subadditive, including at time zero. -/
+@[to_additive countablePartitionEntropy_convolutionPower_add_le
+  /-- On a countable discrete additive monoid, the entropies of the convolution powers of a
+  probability measure or the zero measure are subadditive, including at time zero. -/]
 theorem countablePartitionEntropy_mconvolutionPower_add_le (μ : Measure M)
     [IsZeroOrProbabilityMeasure μ] (m n : ℕ) :
     countablePartitionEntropy (μ.mconvolutionPower (m + n)) id ≤
