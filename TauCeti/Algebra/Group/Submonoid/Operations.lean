@@ -8,12 +8,16 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Operations
 
 /-!
-# Ambient values of isomorphisms of submonoids
+# Submonoids under equivalences
 
 The equivalence induced by equality of submonoids preserves the ambient value in both
 directions. More generally, an isomorphism of submonoids (or subgroups) that agrees with an
 ambient isomorphism `φ` has inverse agreeing with `φ.symm`. The additive statements apply to
 additive submonoids and subgroups.
+
+An equivalence exchanges image and inverse image. This reverses the direction of submonoid
+equalities and inclusions under the inverse equivalence, and transports an intertwining
+identity to the image submonoid.
 -/
 
 public section
@@ -59,7 +63,9 @@ variable {Γ Γ' Λ Λ' : Type*} [MulOneClass Γ] [MulOneClass Γ']
 
 /-- An equivalence identifies two submonoids exactly when its inverse identifies them
 in reverse order. -/
-@[to_additive]
+@[to_additive
+  /-- An additive equivalence identifies two additive submonoids exactly when its inverse
+  identifies them in reverse order. -/]
 theorem _root_.Submonoid.map_symm_eq_iff_map_eq {T : Γ ≃* Γ'} :
     Q.map T.symm = P ↔ P.map T = Q := by
   rw [← Submonoid.comap_equiv_eq_map_symm]
@@ -69,13 +75,16 @@ theorem _root_.Submonoid.map_symm_eq_iff_map_eq {T : Γ ≃* Γ'} :
 
 /-- Mapping a submonoid by the inverse equivalence gives the same inclusion as mapping the
 other submonoid by the forward equivalence. -/
-@[to_additive]
+@[to_additive
+  /-- The inverse image of an additive submonoid lies in another exactly when the original
+  submonoid lies in its forward image. -/]
 theorem _root_.Submonoid.map_symm_le_iff_le_map {T : Γ ≃* Γ'} :
     Q.map T.symm ≤ P ↔ Q ≤ P.map T := by
   rw [Submonoid.map_le_iff_le_comap, Submonoid.comap_equiv_eq_map_symm, MulEquiv.symm_symm]
 
 /-- An intertwining identity on a submonoid reverses on its image. -/
-@[to_additive]
+@[to_additive
+  /-- An intertwining identity on an additive submonoid reverses on its image. -/]
 theorem apply_symm_eq_symm_apply_of_le_map (T : Γ ≃* Γ') (S : Λ ≃ Λ')
     {ρ : Γ → Λ} {ρ' : Γ' → Λ'} (hP : Q ≤ P.map T)
     (hρ : ∀ n ∈ P, ρ' (T n) = S (ρ n)) :

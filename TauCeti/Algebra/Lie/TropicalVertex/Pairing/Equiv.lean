@@ -35,7 +35,7 @@ Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Autho
 * M. Gross, R. Pandharipande, and B. Siebert, *The tropical vertex*,
   Duke Math. J. 153 (2010), arXiv:0902.0779.
 * T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
-  Example 2.1(ii), arXiv:1503.06183v5.
+  Example 2.1(i), arXiv:1503.06183v5.
 -/
 
 public section
@@ -65,11 +65,13 @@ def ofCoordinateEquiv (h : d.monoid.map T ≤ e.monoid)
   ofSpatialEquiv (PositiveDegreeMap.ofAddEquiv T h) S
     (by simpa only [PositiveDegreeMap.ofAddEquiv_apply] using hρ) U
 
+/-- The degree map is `PositiveDegreeMap.ofAddEquiv T h` with its canonical cutoff modulus. -/
 @[simp]
 theorem ofCoordinateEquiv_degreeMap (U : Submodule R (Λ →+ R)) :
     (ofCoordinateEquiv T S h hρ U).degreeMap = PositiveDegreeMap.ofAddEquiv T h := by
   rw [ofCoordinateEquiv, ofSpatialEquiv_degreeMap]
 
+/-- The transported character evaluates at `v` as `m (S.symm v)`. -/
 @[simp]
 theorem ofCoordinateEquiv_characterMap_apply (m : U) (v : Λ') :
     (ofCoordinateEquiv T S h hρ U).characterMap m v = m.val (S.symm v) := by

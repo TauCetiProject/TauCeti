@@ -26,15 +26,6 @@ The rational character extension is adapted from [Mei](https://github.com/yuma-m
 `Mei/LinearAlgebra/Dual/FiniteIndex.lean` at commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
-
-## References
-
-* M. Gross and B. Siebert, *From real affine geometry to complex geometry*,
-  Ann. of Math. 174 (2011), arXiv:0712.2387v2.
-* M. Gross, R. Pandharipande, and B. Siebert, *The tropical vertex*,
-  Duke Math. J. 153 (2010), arXiv:0902.0779.
-* T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
-  Example 2.1(ii), arXiv:1503.06183v5.
 -/
 
 public section

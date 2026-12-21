@@ -29,7 +29,7 @@ Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Autho
 * M. Gross, R. Pandharipande, and B. Siebert, *The tropical vertex*,
   Duke Math. J. 153 (2010), arXiv:0902.0779.
 * T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
-  Example 2.1(ii), arXiv:1503.06183v5.
+  Example 2.1(i), arXiv:1503.06183v5.
 -/
 
 public section
