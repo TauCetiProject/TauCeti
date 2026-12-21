@@ -70,7 +70,7 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
 /-- The regular quotient of the graph of an automorphism identifies canonically
 with the underlying module. -/
 noncomputable def graphRelRegularEquiv : e.toLinearMap.graph.RelRegular ≃ₗ[R] M :=
-  (Submodule.quotEquivOfEqBot _ (by simp)).trans
+  (Submodule.quotEquivOfEqBot _ (by simp [submoduleOf])).trans
     (LinearEquiv.ofTop _ (e.toLinearMap.relSharp_graph_eq_top_of_surjective e.surjective))
 
 /-- The identification sends a class to its underlying vector. -/
