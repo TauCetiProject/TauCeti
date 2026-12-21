@@ -60,7 +60,8 @@ the limit along the cores:
 
 `c₁(L) = ∑ i, mᵢ • c_(τ i)^* θ`
 
-(`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul`), for
+(`TauCeti.IsSectionZeroChargeLimit.`
+`lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_pontryaginThomCollapse`), for
 the Thom classes `c_(τ i)^* θ` of the tubes; equivalently `[Y] ⌢ c₁(L) = ∑ i, mᵢ • (f i)_*[S i]`
 for a fundamental class `[Y]`
 (`TauCeti.IsSectionZeroChargeLimit.`
@@ -84,7 +85,8 @@ subdisc where the cut-off of the limit does not move it.
   space, `L` is trivial.
 * `TauCeti.IsSectionZeroChargeLimit.exists_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq`:
   the limit zero charges are charges of lifts of `c₁(L)`.
-* `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul`,
+* `TauCeti.IsSectionZeroChargeLimit.`
+  `lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_pontryaginThomCollapse`,
   `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore`:
   for a limit supported on framed cores, `c₁(L) = ∑ i, mᵢ • c_(τ i)^* θ`, and
   `c₁(L) = c₁(𝒪(Σ mᵢ Cᵢ))` for natural multiplicities.
@@ -275,7 +277,7 @@ zero-charge limit whose support lies in the union of the cores. Let `θ` be a cl
 orientation. Then `c₁(L) = ∑ i, mᵢ • c_(τ i)^* θ`, where `mᵢ` is the limit zero charge of a normal
 disc of `τ i`, at any point `x i`, and `c_(τ i)` is the Pontryagin–Thom collapse `Y → ℂ⁺` of
 `τ i`. -/
-theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul
+theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_pontryaginThomCollapse
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (ht : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
     (hZ : Z ⊆ ⋃ i, range (f i))
@@ -297,7 +299,8 @@ theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
 /-- **The limit cycle is Poincaré dual to the first Chern class.** Under the hypotheses of
-`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul`, capping
+`TauCeti.IsSectionZeroChargeLimit.`
+`lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_pontryaginThomCollapse`, capping
 a fundamental class `[Y] ∈ H_n(Y; ℤ)` with `c₁(L)` gives the cycle of the cores, each weighted by
 the limit zero charge `mᵢ` of its normal discs: there are fundamental classes `[S i] ∈ H_d(S i; ℤ)`,
 `2 + d = n`, with
@@ -342,7 +345,8 @@ theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_limitSe
 omit [Fintype κ] in
 /-- **A zero-charge limit with natural multiplicities on framed cores has the first Chern class of
 `𝒪(Σ mᵢ Cᵢ)`.** Under the hypotheses of
-`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul`, if the
+`TauCeti.IsSectionZeroChargeLimit.`
+`lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_pontryaginThomCollapse`, if the
 limit zero charge of a normal disc of each `τ i` is the natural number `m i`, then
 `c₁(L) = c₁(𝒪(Σ mᵢ Cᵢ))` in `H²(Y; ℤ)`, torsion included, for the divisor line `𝒪(Σ mᵢ Cᵢ)` of the
 cores (`TauCeti.tubeDivisorCore`). -/
