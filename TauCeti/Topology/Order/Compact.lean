@@ -33,9 +33,6 @@ it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open s
 
 A compactly supported function on a linear order without maximum vanishes eventually along
 `atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
-
-In a preorder with a bottom element and compact closed intervals, every principal lower set
-`Set.Iic t` is compact (`isCompact_Iic`).
 -/
 
 public section
@@ -160,10 +157,3 @@ theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpa
     (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
   (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
     (atTop_le_cocompact.trans cocompact_le_coclosedCompact)
-
-/-- Every principal lower set `Set.Iic t` in a preorder with a bottom element and compact closed
-intervals is compact. -/
-theorem isCompact_Iic {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
-    [OrderBot α] (t : α) : IsCompact (Set.Iic t) := by
-  rw [← Set.Icc_bot]
-  exact isCompact_Icc

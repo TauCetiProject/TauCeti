@@ -253,13 +253,13 @@ theorem lintegral_markedGrafts (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) (F : ℝ × C
   rw [markedGrafts_def, lintegral_add_measure]
 
 /-- Integral of `(height, excursion value)` against `graftPointMeasure` of the past path
-`r ↦ g (s - r)`: it equals the integral over `{u ∈ (0, min s ζ) | branchHeight g s u < g u}`. -/
-theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} (hg0 : g 0 = 0)
-    (hnn : ∀ u : ℝ≥0, 0 ≤ g u) (hζ : ∀ u : ℝ≥0, ζ ≤ u → g u = 0) (G : ℝ × ℝ → ℝ≥0∞) :
+`r ↦ g (s - r)`: it equals the integral over `{u ∈ (0, s) | branchHeight g s u < g u}`. -/
+theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {s : ℝ≥0} (hg0 : g 0 = 0)
+    (hnn : ∀ u : ℝ≥0, 0 ≤ g u) (G : ℝ × ℝ → ℝ≥0∞) :
     ∫⁻ p : ℝ × C(ℝ≥0, ℝ),
         (∫⁻ v in {v : ℝ | 0 ≤ v ∧ 0 < p.2 v.toNNReal}, G (p.1, p.2 v.toNNReal) ∂volume)
         ∂graftPointMeasure (fun r ↦ g (s - r)) =
-      ∫⁻ u in {u : ℝ | u ∈ Ioo (0 : ℝ) (min (s : ℝ) (ζ : ℝ)) ∧
+      ∫⁻ u in {u : ℝ | u ∈ Ioo (0 : ℝ) (s : ℝ) ∧
           branchHeight g s u.toNNReal < g u.toNNReal},
         G (branchHeight g s u.toNNReal, g u.toNNReal - branchHeight g s u.toNNReal) := by
   let kL : ℝ≥0 → ℝ := fun r ↦ g (s - r)
@@ -269,8 +269,7 @@ theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} 
       simp [kL, tsub_eq_zero_of_le hr, hg0, hnn (s - x)]
   rw [lintegral_graftPointMeasure_excursion hkL hTL]
   let S₁ := {r : ℝ | r ∈ Ioo 0 (s : ℝ) ∧ runMin kL r.toNNReal < kL r.toNNReal}
-  let S₂ := {u : ℝ | u ∈ Ioo (0 : ℝ) (min (s : ℝ) (ζ : ℝ)) ∧
-    branchHeight g s u.toNNReal < g u.toNNReal}
+  let S₂ := {u : ℝ | u ∈ Ioo (0 : ℝ) (s : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal}
   have hmeas1 : MeasurableSet S₁ := measurableSet_Ioo.inter (measurableSet_runMin_lt hkL)
   have hmeas2 : MeasurableSet S₂ := measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
   rw [← lintegral_indicator hmeas1, ← lintegral_indicator hmeas2]
@@ -284,10 +283,9 @@ theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} 
       rw [Real.coe_toNNReal _ (sub_nonneg.mpr (le_of_lt hus)),
         NNReal.coe_sub hus', Real.coe_toNNReal _ (le_of_lt hu0)]⟩
   by_cases hu : u ∈ S₂
-  · have hus : u < (s : ℝ) := lt_of_lt_of_le hu.1.2 (min_le_left _ _)
-    obtain ⟨hus', hsub⟩ := hsub_of hu.1.1 hus
+  · obtain ⟨hus', hsub⟩ := hsub_of hu.1.1 hu.1.2
     have hmem : (s : ℝ) - u ∈ S₁ := by
-      refine ⟨⟨sub_pos.mpr hus, sub_lt_self _ hu.1.1⟩, ?_⟩
+      refine ⟨⟨sub_pos.mpr hu.1.2, sub_lt_self _ hu.1.1⟩, ?_⟩
       rw [hsub, ← branchHeight_eq_runMin_sub g hus']
       simpa [kL, tsub_tsub_cancel_of_le hus'] using hu.2
     simp only [indicator_of_mem hu, indicator_of_mem hmem, hsub,
@@ -298,14 +296,7 @@ theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} 
       have hus : u < (s : ℝ) := by linarith
       obtain ⟨hus', hsub⟩ := hsub_of hu0 hus
       rw [hsub, ← branchHeight_eq_runMin_sub g hus'] at hlt
-      have hlt' : branchHeight g s u.toNNReal < g u.toNNReal := by
-        simpa [kL, tsub_tsub_cancel_of_le hus'] using hlt
-      have huζ : u < (ζ : ℝ) := by
-        by_contra hge
-        have hge' : ζ ≤ u.toNNReal :=
-          NNReal.coe_le_coe.mp ((not_lt.mp hge).trans_eq (Real.coe_toNNReal u (le_of_lt hu0)).symm)
-        linarith [hζ _ hge', branchHeight_nonneg hnn s u.toNNReal]
-      exact hu ⟨⟨hu0, lt_min hus huζ⟩, hlt'⟩
+      exact hu ⟨⟨hu0, hus⟩, by simpa [kL, tsub_tsub_cancel_of_le hus'] using hlt⟩
     rw [indicator_of_notMem hu, indicator_of_notMem hnot]
 
 /-- Integral of `(height, excursion value)` against `graftPointMeasure` of the future path
@@ -381,33 +372,38 @@ theorem lintegral_branchHeight_eq {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} (hg0 : 
           (∫⁻ v in {v : ℝ | 0 ≤ v ∧ 0 < p.2 v.toNNReal}, G (p.1, p.2 v.toNNReal) ∂volume)
           ∂markedGrafts g s := by
   rw [lintegral_markedGrafts,
-    lintegral_graftPointMeasure_past hg0 hnn hζ, lintegral_graftPointMeasure_future hnn hζ]
+    lintegral_graftPointMeasure_past hg0 hnn, lintegral_graftPointMeasure_future hnn hζ]
   let A := {u : ℝ | u ∈ Ioo 0 (ζ : ℝ) ∧ g u.toNNReal = branchHeight g s u.toNNReal}
   let B := {u : ℝ | u ∈ Ioo (0 : ℝ) (min (s : ℝ) (ζ : ℝ)) ∧
     branchHeight g s u.toNNReal < g u.toNNReal}
   let C := {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal}
-  have hltMeas := measurableSet_branchHeight_lt g s
-  have hmeasB : MeasurableSet B := measurableSet_Ioo.inter hltMeas
-  have hmeasC : MeasurableSet C := measurableSet_Ioo.inter hltMeas
-  have hdisjBC : Disjoint B C := Set.disjoint_left.mpr fun u hB hC ↦ by
+  have hB_eq : {u : ℝ | u ∈ Ioo (0 : ℝ) (s : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal} =
+      B := by
+    ext u
+    refine ⟨fun ⟨⟨hu0, hus⟩, hlt⟩ ↦ ⟨⟨hu0, lt_min hus ?_⟩, hlt⟩,
+      fun ⟨⟨hu0, hm⟩, hlt⟩ ↦ ⟨⟨hu0, lt_of_lt_of_le hm (min_le_left _ _)⟩, hlt⟩⟩
+    by_contra hge
+    have hge' : ζ ≤ u.toNNReal :=
+      NNReal.coe_le_coe.mp ((not_lt.mp hge).trans_eq (Real.coe_toNNReal u hu0.le).symm)
+    linarith [hζ _ hge', branchHeight_nonneg hnn s u.toNNReal]
+  rw [hB_eq]
+  have hmeasB : MeasurableSet B := measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
+  have hmeasC : MeasurableSet C := measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
+  have hdisjBC : Disjoint B C := Set.disjoint_left.mpr fun _ hB hC ↦ by
     linarith [lt_of_lt_of_le hB.1.2 (min_le_left _ _), hC.1.1]
-  have hdisjA : Disjoint A (B ∪ C) := Set.disjoint_left.mpr fun u hA hBC ↦ by
-    rcases hBC with hB | hC
-    · linarith [hA.2, hB.2]
-    · linarith [hA.2, hC.2]
+  have hdisjA : Disjoint A (B ∪ C) := Set.disjoint_left.mpr fun _ hA hBC ↦ by
+    rcases hBC with h | h <;> linarith [hA.2, h.2]
   have hunion : Ioo 0 (ζ : ℝ) = A ∪ (B ∪ C) := by
     ext u
     simp only [mem_union, A, B, C, mem_ofPred_eq, mem_Ioo]
-    constructor
-    · intro ⟨hu0, huζ⟩
-      rcases lt_or_eq_of_le (branchHeight_le_right g s u.toNNReal) with hlt | heq
-      · right
-        rcases lt_trichotomy u (s : ℝ) with hus | rfl | hsu
-        · exact Or.inl ⟨⟨hu0, lt_min hus huζ⟩, hlt⟩
-        · simp [Real.toNNReal_coe] at hlt
-        · exact Or.inr ⟨⟨hsu, huζ⟩, hlt⟩
+    refine ⟨fun ⟨hu0, huζ⟩ ↦ ?_, fun h ↦ ?_⟩
+    · rcases lt_or_eq_of_le (branchHeight_le_right g s u.toNNReal) with hlt | heq
+      · rcases lt_trichotomy u (s : ℝ) with hus | rfl | hsu
+        · exact Or.inr (Or.inl ⟨⟨hu0, lt_min hus huζ⟩, hlt⟩)
+        · exact absurd hlt (by simp [Real.toNNReal_coe])
+        · exact Or.inr (Or.inr ⟨⟨hsu, huζ⟩, hlt⟩)
       · exact Or.inl ⟨⟨hu0, huζ⟩, heq.symm⟩
-    · rintro (⟨h, _⟩ | ⟨⟨h1, h2⟩, _⟩ | ⟨⟨h1, h2⟩, _⟩)
+    · rcases h with ⟨h, _⟩ | ⟨⟨h1, h2⟩, _⟩ | ⟨⟨h1, h2⟩, _⟩
       · exact h
       · exact ⟨h1, lt_of_lt_of_le h2 (min_le_right _ _)⟩
       · exact ⟨lt_of_le_of_lt s.coe_nonneg h1, h2⟩

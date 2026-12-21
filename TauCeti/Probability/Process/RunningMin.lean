@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.Topology.ContinuousMap.Algebra
-import TauCeti.Topology.Order.Compact
+import Mathlib.Topology.Order.Compact
 
 /-!
 # Running minima and excursion intervals of real-valued paths on `ℝ≥0`
@@ -55,7 +55,7 @@ theorem runMin_def (k : ℝ≥0 → ℝ) (t : ℝ≥0) :
 /-- `runMin k t ≤ k r` for every `r ≤ t` when `k` is continuous. -/
 theorem runMin_le {k : ℝ≥0 → ℝ} (hk : Continuous k) {r t : ℝ≥0} (hrt : r ≤ t) :
     runMin k t ≤ k r :=
-  csInf_le ((isCompact_Iic t).bddBelow_image hk.continuousOn) ⟨r, hrt, rfl⟩
+  csInf_le ((Set.Icc_bot (a := t) ▸ isCompact_Icc).bddBelow_image hk.continuousOn) ⟨r, hrt, rfl⟩
 
 /-- `runMin k t ≤ k t` for a continuous path `k`. -/
 theorem runMin_le_self {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
@@ -75,10 +75,10 @@ theorem eq_runMin_of_forall_le {k : ℝ≥0 → ℝ} {r : ℝ≥0}
 
 /-- A continuous path attains its running minimum on `[0, t]`. -/
 theorem exists_eq_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
-    ∃ r ≤ t, k r = runMin k t := by
-  obtain ⟨r, hr, hmin⟩ :=
-    (isCompact_Iic t).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
-  exact ⟨r, hr, le_antisymm (le_runMin fun x hx ↦ hmin hx) (runMin_le hk hr)⟩
+    ∃ r ≤ t, k r = runMin k t :=
+  let ⟨r, hr, h⟩ :=
+    (Set.Icc_bot (a := t) ▸ isCompact_Icc).exists_sInf_image_eq nonempty_Iic hk.continuousOn
+  ⟨r, hr, h.symm⟩
 
 /-- `runMin k 0 = k 0`. -/
 @[simp]
@@ -92,30 +92,14 @@ theorem antitone_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Antitone (ru
 
 /-- The running minimum of a continuous path is continuous. -/
 theorem continuous_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Continuous (runMin k) := by
-  rw [Metric.continuous_iff]
-  intro t ε hε
-  obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.mp hk t (ε / 2) (half_pos hε)
-  refine ⟨δ, hδ, fun t' ht' ↦ ?_⟩
-  rw [Real.dist_eq, abs_lt]
-  have hle : ∀ a b : ℝ≥0, dist a t < δ → dist b t < δ → runMin k a - runMin k b < ε := by
-    intro a b ha hb
-    obtain ⟨r, hr, hkr⟩ := exists_eq_runMin hk b
-    by_cases hra : r ≤ a
-    · linarith [runMin_le hk hra, hkr]
-    · have har : a < r := not_le.mp hra
-      have hrt : dist r t < δ := by
-        rw [NNReal.dist_eq] at ha hb ⊢
-        rw [abs_lt] at ha hb ⊢
-        have har' : (a : ℝ) < (r : ℝ) := NNReal.coe_lt_coe.mpr har
-        have hrb' : (r : ℝ) ≤ (b : ℝ) := NNReal.coe_le_coe.mpr hr
-        constructor <;> linarith
-      have hka := hball a ha
-      have hkr' := hball r hrt
-      rw [Real.dist_eq, abs_lt] at hka hkr'
-      linarith [runMin_le_self hk a]
-  rcases le_total t' t with h | h
-  · exact ⟨by linarith [antitone_runMin hk h], hle t' t ht' (by simpa using hδ)⟩
-  · exact ⟨by linarith [hle t t' (by simpa using hδ) ht'], by linarith [antitone_runMin hk h]⟩
+  have heq : runMin k = fun t ↦ sInf ((fun s : ℝ≥0 ↦ k (s * t)) '' Icc 0 1) := by
+    ext t
+    rw [runMin_def, show (fun s : ℝ≥0 ↦ k (s * t)) = k ∘ (· * t) from rfl,
+      Set.image_comp, Set.image_mul_right_Icc zero_le_one (zero_le (a := t)),
+      zero_mul, one_mul, ← NNReal.bot_eq_zero, Set.Icc_bot]
+  rw [heq]
+  exact isCompact_Icc.continuous_sInf (f := fun t s : ℝ≥0 ↦ k (s * t))
+    (hk.comp (continuous_snd.mul continuous_fst))
 
 /-- For a continuous path `k`, the set `{r : ℝ | runMin k r.toNNReal < k r.toNNReal}` is
 measurable. -/
@@ -201,13 +185,10 @@ theorem IsExcursionInterval.disjoint {k : ℝ≥0 → ℝ} {a b a' b' : ℝ≥0}
 
 /-- The set of excursion intervals of any path `k : ℝ≥0 → ℝ` is countable. -/
 instance countable_isExcursionInterval (k : ℝ≥0 → ℝ) :
-    Countable {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} := by
-  choose q hq using fun p : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} ↦
-    exists_rat_btwn (NNReal.coe_lt_coe.mpr p.property.lt)
-  refine Function.Injective.countable (f := q) fun p₁ p₂ hqeq ↦ ?_
-  by_contra hne
-  have hdisj := p₁.property.disjoint p₂.property (fun h ↦ hne (Subtype.ext h))
-  exact Set.disjoint_left.mp hdisj (hq p₁) (hqeq ▸ hq p₂)
+    Countable {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} :=
+  Pairwise.countable_of_isOpen_disjoint
+    (fun i j hij ↦ i.property.disjoint j.property (hij ∘ Subtype.ext))
+    (fun _ ↦ isOpen_Ioo) (fun i ↦ nonempty_Ioo.2 (NNReal.coe_lt_coe.2 i.property.lt))
 
 /-- Every point where `runMin k u < k u` lies in an excursion interval `(a, b)` with `b ≤ T`,
 provided `k` is continuous and coincides with `runMin k` on `[T, ∞)`. -/
