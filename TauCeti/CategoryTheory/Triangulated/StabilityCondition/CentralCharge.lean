@@ -21,7 +21,8 @@ charge. For a fixed `Q`, the central charges satisfying this condition form the 
 `TauCeti.negDefKernelCharges Q`. The effective deformation theorem (Bayer–Macrì–Stellari,
 Proposition A.5; Bayer, Theorem 1.2) lifts paths of central charges that stay inside it.
 
-For `ℝ ⊗[ℤ] Λ` finite-dimensional, for instance for `Λ` finitely generated,
+For `ℝ ⊗[ℤ] Λ` finite-dimensional, for instance for `Λ` finitely generated (by the instance
+`Module.Finite.base_change` of `Mathlib.RingTheory.TensorProduct.Finite`),
 `TauCeti.negDefKernelCharges Q` is open in `Λ →+ ℂ` for the topology of pointwise convergence
 (`TauCeti.isOpen_negDefKernelCharges`). It contains every central charge
 whose real-linear extension is injective, whatever `Q` is
@@ -32,10 +33,11 @@ objects. For a set `S ⊆ ℝ ⊗[ℤ] Λ` of classes, again with `ℝ ⊗[ℤ] 
 negative definite on the kernel of `W_ℝ` and nonnegative on `S` exactly when `W_ℝ` satisfies the
 norm bound of Kontsevich–Soibelman on `S`: for a norm `x ↦ ‖L x‖` on `ℝ ⊗[ℤ] Λ`, given by an
 injective linear map `L` into a normed space, there is `K > 0` with `‖L x‖ ≤ K |W_ℝ x|` for every
-`x ∈ S`. The central charges with this norm bound on `S` therefore form an open set, a union of the
-open sets `TauCeti.negDefKernelCharges Q`. Explicitly, the bound with
-constant `K` for `W` gives the bound with constant `K (1 - K ε)⁻¹` for every `W'` with
-`|W'_ℝ x - W_ℝ x| ≤ ε ‖L x‖` on `S` and `K ε < 1`.
+`x ∈ S`. This is `LinearMap.exists_negDef_on_ker_and_nonneg_iff` for `W_ℝ`. The central charges with
+this norm bound on `S` form an open set (`TauCeti.isOpen_setOf_exists_norm_le`). Explicitly, the
+bound with constant `K` for `W` gives the bound with constant `K (1 - K ε)⁻¹` for every `W'` with
+`|W'_ℝ x - W_ℝ x| ≤ ε ‖L x‖` on `S` and `K ε < 1`
+(`TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`).
 
 ## Main definitions
 
@@ -44,9 +46,6 @@ constant `K` for `W` gives the bound with constant `K (1 - K ε)⁻¹` for every
 ## Main results
 
 * `TauCeti.isOpen_negDefKernelCharges`: this set is open.
-* `TauCeti.exists_mem_negDefKernelCharges_and_nonneg_iff`: a quadratic form negative definite on
-  the kernel of `W_ℝ` and nonnegative on a set `S` exists exactly when `W_ℝ` satisfies the norm
-  bound on `S`.
 * `TauCeti.isOpen_setOf_exists_norm_le`: the central charges with the norm bound on `S` form an
   open set.
 * `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`: the explicit norm bound for a perturbed
@@ -55,11 +54,8 @@ constant `K` for `W` gives the bound with constant `K (1 - K ε)⁻¹` for every
 ## Implementation notes
 
 `ℝ ⊗[ℤ] Λ` carries no norm, so the norm bound is stated for `x ↦ ‖L x‖` with `L` injective. The
-results on quadratic forms are those of `TauCeti.Topology.Algebra.QuadraticForm.NegDefKernel` for
-the linear map `W_ℝ`, and the explicit bound is `TauCeti.le_mul_inv_mul_norm_of_norm_sub_le` at each
-point of `S`. The openness of the norm bound is deduced from the quadratic forms, not from the
-explicit bound: the latter would need the operator norm of `W'_ℝ - W_ℝ` to depend continuously on
-`W'` for the topology of pointwise convergence.
+openness is `LinearMap.isOpen_setOf_exists_norm_le` for the linear maps `W_ℝ`, and the explicit
+bound is `TauCeti.le_mul_inv_mul_norm_of_norm_sub_le` at each point of `S`.
 
 ## References
 
@@ -73,8 +69,9 @@ explicit bound: the latter would need the operator norm of `W'_ℝ - W_ℝ` to d
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `Basic.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/Predicate/`
-  (MIT licence). Its `hasSupportProperty_of_norm_sub_le`, stated there for a linear map on a normed
-  space and the operator norm, corresponds to `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`.
+  (MIT licence). Its `hasSupportProperty_of_norm_sub_le`, stated there for linear maps `Z` and `Z'`
+  on a normed space with `‖Z' v - Z v‖ ≤ ε ‖v‖` for every `v`, corresponds to
+  `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`.
 -/
 
 public section
@@ -113,36 +110,17 @@ theorem isOpen_negDefKernelCharges [FiniteDimensional ℝ (ℝ ⊗[ℤ] Λ)]
   QuadraticMap.isOpen_setOf_negDef_on_ker Q
     (continuous_toIntLinearMap_liftBaseChange_apply ℝ)
 
-section NormBound
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ (ℝ ⊗[ℤ] Λ)]
-  {L : ℝ ⊗[ℤ] Λ →ₗ[ℝ] V}
-
-/-- **A quadratic form nonnegative on a set, and the norm bound** (Bayer–Macrì–Stellari,
-Definitions A.2 and A.3 and Lemma A.4). Let `ℝ ⊗[ℤ] Λ` be finite-dimensional and let `L` be an
-injective linear map from `ℝ ⊗[ℤ] Λ` into a normed space, so that `x ↦ ‖L x‖` is a norm on
-`ℝ ⊗[ℤ] Λ`. For a central charge `W` and a set `S ⊆ ℝ ⊗[ℤ] Λ`, some quadratic form `Q` on
-`ℝ ⊗[ℤ] Λ` is negative definite on the kernel of `W_ℝ` and nonnegative on `S` exactly when there is
-`K > 0` with `‖L x‖ ≤ K |W_ℝ x|` for every `x ∈ S`. -/
-theorem exists_mem_negDefKernelCharges_and_nonneg_iff (hL : Function.Injective L) (W : Λ →+ ℂ)
-    (S : Set (ℝ ⊗[ℤ] Λ)) :
-    (∃ Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ), W ∈ negDefKernelCharges Q ∧ ∀ x ∈ S, 0 ≤ Q x) ↔
-      ∃ K, 0 < K ∧ ∀ x ∈ S, ‖L x‖ ≤ K * ‖W.toIntLinearMap.liftBaseChange ℝ x‖ := by
-  simpa only [mem_negDefKernelCharges] using
-    QuadraticMap.exists_negDef_on_ker_and_nonneg_iff hL (W.toIntLinearMap.liftBaseChange ℝ) S
-
 /-- **The norm bound on a set is an open condition on the central charge.** Let `ℝ ⊗[ℤ] Λ` be
 finite-dimensional, for instance for `Λ` finitely generated. For an injective linear map `L` from
 `ℝ ⊗[ℤ] Λ` into a normed space and a set `S ⊆ ℝ ⊗[ℤ] Λ`, the central charges `W` for which some
 `K > 0` has `‖L x‖ ≤ K |W_ℝ x|` for every `x ∈ S` form an open subset of `Λ →+ ℂ`, for the topology
 of pointwise convergence. -/
-theorem isOpen_setOf_exists_norm_le (hL : Function.Injective L) (S : Set (ℝ ⊗[ℤ] Λ)) :
+theorem isOpen_setOf_exists_norm_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ (ℝ ⊗[ℤ] Λ)] {L : ℝ ⊗[ℤ] Λ →ₗ[ℝ] V} (hL : Function.Injective L)
+    (S : Set (ℝ ⊗[ℤ] Λ)) :
     IsOpen {W : Λ →+ ℂ |
       ∃ K, 0 < K ∧ ∀ x ∈ S, ‖L x‖ ≤ K * ‖W.toIntLinearMap.liftBaseChange ℝ x‖} :=
-  QuadraticMap.isOpen_setOf_exists_norm_le hL
-    (continuous_toIntLinearMap_liftBaseChange_apply ℝ) S
-
-end NormBound
+  LinearMap.isOpen_setOf_exists_norm_le hL (continuous_toIntLinearMap_liftBaseChange_apply ℝ) S
 
 /-- **The norm bound for a perturbed central charge.** Let `S ⊆ ℝ ⊗[ℤ] Λ`, and let `L` be a map
 from `ℝ ⊗[ℤ] Λ` to a seminormed group, such as an injective linear map into a normed space. Suppose

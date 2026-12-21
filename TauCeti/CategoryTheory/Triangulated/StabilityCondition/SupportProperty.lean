@@ -141,9 +141,8 @@ theorem exists_supportProperty_iff_exists_norm_le [FiniteDimensional ℝ (ℝ �
     [NormedAddCommGroup V] [NormedSpace ℝ V] {L : ℝ ⊗[ℤ] Λ →ₗ[ℝ] V} (hL : Function.Injective L) :
     (∃ Q, σ.SupportProperty Q) ↔ ∃ K, 0 < K ∧ ∀ {φ : ℝ} {E : C}, σ.slicing.P φ E →
       ‖L ((1 : ℝ) ⊗ₜ v (TriangulatedK0.of E))‖ ≤ K * ‖σ.Z (v (TriangulatedK0.of E))‖ := by
-  simpa [supportProperty_iff, realCharge_def] using
-    exists_mem_negDefKernelCharges_and_nonneg_iff hL σ.Z
-      {x | ∃ φ E, σ.slicing.P φ E ∧ (1 : ℝ) ⊗ₜ[ℤ] v (TriangulatedK0.of E) = x}
+  simpa [supportProperty_iff] using σ.realCharge.exists_negDef_on_ker_and_nonneg_iff hL
+    {x | ∃ φ E, σ.slicing.P φ E ∧ (1 : ℝ) ⊗ₜ[ℤ] v (TriangulatedK0.of E) = x}
 
 /-- For a quadratic form `Q₀ ≥ 0` on `ℂ`, such as `z ↦ |z|²`, a pre-stability condition has the
 support property with respect to `Q₀ ∘ Z_ℝ`, for `Z_ℝ` the real-linear extension of its central

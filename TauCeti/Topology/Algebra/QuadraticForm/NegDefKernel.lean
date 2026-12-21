@@ -39,13 +39,13 @@ nonnegative wherever `‖x‖ ≤ C ‖T x‖` (`LinearMap.exists_negDef_on_ker_
 stability conditions these two lemmas give the equivalence of the quadratic-form and the norm forms
 of the support property (Bayer–Macrì–Stellari, Definitions A.2 and A.3, Lemma A.4).
 
-For a set `S` of vectors of a finite-dimensional real vector space `V` without a chosen norm, the
-two lemmas combine: for a norm `x ↦ ‖L x‖`, given by an injective linear map `L` into a normed
-space, some quadratic form is negative definite on `ker T` and nonnegative on `S` exactly when
-`‖L x‖ ≤ K ‖T x‖` on `S` for some `K > 0` (`QuadraticMap.exists_negDef_on_ker_and_nonneg_iff`). So
-this norm bound on `S` is an open condition on `T` as well
-(`QuadraticMap.isOpen_setOf_exists_norm_le`): around `T`, it holds wherever one quadratic form that
-is nonnegative on `S` stays negative definite on the kernel.
+Now let `T` map into a normed space, and let `S` be a set of vectors of a finite-dimensional real
+vector space `V` without a chosen norm. The two lemmas combine: for a norm `x ↦ ‖L x‖`, given by an
+injective linear map `L` into a normed space, some quadratic form is negative definite on `ker T`
+and nonnegative on `S` exactly when `‖L x‖ ≤ K ‖T x‖` on `S` for some `K > 0`
+(`LinearMap.exists_negDef_on_ker_and_nonneg_iff`). So this norm bound on `S` is an open condition on
+`T` as well (`LinearMap.isOpen_setOf_exists_norm_le`): around `T`, it holds wherever one quadratic
+form that is nonnegative on `S` stays negative definite on the kernel.
 
 ## References
 
@@ -61,10 +61,10 @@ is nonnegative on `S` stays negative definite on the kernel.
   `hasSupportProperty_of_isCompatible` and `exists_isCompatible_of_hasSupportProperty` by
   `QuadraticMap.exists_norm_le_of_negDef_on_ker` and
   `LinearMap.exists_negDef_on_ker_nonneg_of_norm_le`. Its `hasSupportProperty_iff` and
-  `isOpen_hasSupportProperty` correspond to `QuadraticMap.exists_negDef_on_ker_and_nonneg_iff` and
-  `QuadraticMap.isOpen_setOf_exists_norm_le`; the proof of openness here is different. There all
-  but the last are stated for continuous functions homogeneous of degree two, and the last for the
-  operator norm.
+  `isOpen_hasSupportProperty` correspond to `LinearMap.exists_negDef_on_ker_and_nonneg_iff` and
+  `LinearMap.isOpen_setOf_exists_norm_le` (openness is deduced from the quadratic forms here).
+  There all but the last are stated for continuous functions homogeneous of degree two, and the
+  last for the operator norm.
 -/
 
 public section
@@ -200,12 +200,12 @@ theorem LinearMap.exists_negDef_on_ker_nonneg_of_norm_le {V F : Type*} [NormedAd
       ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, sub_nonneg, ← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (by linarith) 2
 
-namespace QuadraticMap
+namespace LinearMap
 
 section NormBound
 
 variable {E V : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] {L : E →ₗ[ℝ] V}
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **A quadratic form nonnegative on a set, and the norm bound** (Bayer–Macrì–Stellari,
 Definitions A.2 and A.3 and Lemma A.4). Let `E` be a finite-dimensional real vector space and let
@@ -214,7 +214,7 @@ For a linear map `T : E →ₗ[ℝ] F` into a normed space and a set `S` in `E`,
 negative definite on the kernel of `T` and nonnegative on `S` exactly when there is `K > 0` with
 `‖L x‖ ≤ K ‖T x‖` for every `x ∈ S`. -/
 theorem exists_negDef_on_ker_and_nonneg_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (hL : Function.Injective L) (T : E →ₗ[ℝ] F) (S : Set E) :
+    (T : E →ₗ[ℝ] F) {L : E →ₗ[ℝ] V} (hL : Function.Injective L) (S : Set E) :
     (∃ Q : QuadraticForm ℝ E, (∀ x, T x = 0 → x ≠ 0 → Q x < 0) ∧ ∀ x ∈ S, 0 ≤ Q x) ↔
       ∃ K, 0 < K ∧ ∀ x ∈ S, ‖L x‖ ≤ K * ‖T x‖ := by
   -- Transport to the range of `L`, a finite-dimensional normed space.
@@ -240,7 +240,7 @@ finite-dimensional real vector space `E` into a normed space, `S` a set in `E`, 
 every point of `E`. The set of `x` for which some `K > 0` has `‖L v‖ ≤ K ‖T x v‖` for every `v ∈ S`
 is open. -/
 theorem isOpen_setOf_exists_norm_le {F X : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
-    [TopologicalSpace X] (hL : Function.Injective L) {T : X → E →ₗ[ℝ] F}
+    [TopologicalSpace X] {L : E →ₗ[ℝ] V} (hL : Function.Injective L) {T : X → E →ₗ[ℝ] F}
     (hT : ∀ v, Continuous fun x ↦ T x v) (S : Set E) :
     IsOpen {x | ∃ K, 0 < K ∧ ∀ v ∈ S, ‖L v‖ ≤ K * ‖T x v‖} := by
   -- Compose with the norm-preserving map from `F` onto its separation quotient, a normed space.
@@ -251,10 +251,11 @@ theorem isOpen_setOf_exists_norm_le {F X : Type*} [SeminormedAddCommGroup F] [No
   simp_rw [← h]
   -- Around `x`, a quadratic form `Q ≥ 0` on `S` stays negative definite on the kernel of `T' y`.
   refine isOpen_iff_forall_mem_open.2 fun x hx ↦ ?_
-  obtain ⟨Q, hxQ, hQ⟩ := (exists_negDef_on_ker_and_nonneg_iff hL (T' x) S).2 hx
-  exact ⟨_, fun y hy ↦ (exists_negDef_on_ker_and_nonneg_iff hL (T' y) S).1 ⟨Q, hy, hQ⟩,
-    isOpen_setOf_negDef_on_ker Q hT', hxQ⟩
+  obtain ⟨Q, hxQ, hQ⟩ := ((T' x).exists_negDef_on_ker_and_nonneg_iff hL S).2 hx
+  -- Membership in each of these sets is the condition that defines the set.
+  exact ⟨_, fun y hy ↦ ((T' y).exists_negDef_on_ker_and_nonneg_iff hL S).1 ⟨Q, hy, hQ⟩,
+    Q.isOpen_setOf_negDef_on_ker hT', hxQ⟩
 
 end NormBound
 
-end QuadraticMap
+end LinearMap
