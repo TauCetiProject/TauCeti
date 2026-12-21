@@ -15,8 +15,9 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 /-!
 # Periods of tuples of split torus points
 
-For a finite family of vectors with combination map `V`, the subtorus of tuples
-coming from characters of `range V` is the kernel of evaluation on `ker V`.
+For a finite family of vectors with combination map `V`, the tuples arising from characters
+of `range V` form the points of a diagonalizable subgroup, the kernel of evaluation on `ker V`.
+When `range V` is torsion-free it is a lattice and this subgroup is a subtorus.
 -/
 
 public section
@@ -26,7 +27,7 @@ namespace TauCeti.SplitTorus
 variable {N : Type*} [AddCommGroup N] {κ : Type*} [Fintype κ] (v : κ → N)
   {A : Type*} [CommRing A]
 
-/-- Characters of the image lattice are characters of the quotient by the relations. -/
+/-- Characters of the image group are characters of the quotient by the relations. -/
 noncomputable def imageCharEquiv :
     (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) ≃*
       AddChar ((κ → ℤ) ⧸ LinearMap.ker (Fintype.linearCombination ℤ v)) Aˣ :=
@@ -54,7 +55,7 @@ noncomputable def imagePointsMap :
   exact ((Fintype.linearCombination ℤ v).quotKerEquivRange_apply_mk (Pi.single i 1)).trans
     (by simp)
 
-/-- Characters of the image lattice are determined by the chosen generators. -/
+/-- Characters of the image group are determined by the chosen generators. -/
 theorem imagePointsMap_injective : Function.Injective (imagePointsMap v (A := A)) := by
   classical
   exact (quotientCharTorusPoint_injective _).comp (imageCharEquiv v).injective

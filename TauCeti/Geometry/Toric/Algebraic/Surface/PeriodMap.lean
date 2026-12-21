@@ -239,7 +239,7 @@ theorem orbitObstruction_surjective {A : Type*} [CommRing A] (t₁ : κ → Aˣ)
     (periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mpr
       ⟨s, rfl, fun _ hs' ↦ imagePointsMap_injective (u ∘ j) (mul_right_cancel hs')⟩
   exact ⟨imagePointsMap (u ∘ j) s * t₁, ht, u.orbitObstruction_eq_mk_of_mul_eq j ht rfl⟩
-/-- Every period fibre is a single `T(A)`-orbit iff `rationalOrbitCokernel` is trivial. -/
+/-- Every nonempty period fibre is a single `T(A)`-orbit iff `rationalOrbitCokernel` is trivial. -/
 theorem subsingleton_rationalOrbitCokernel_iff {A : Type*} [CommRing A] :
     Subsingleton (u.rationalOrbitCokernel j A) ↔
       ∀ t₁ t₂ : κ → Aˣ, periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂ →
