@@ -105,7 +105,8 @@ theorem infinitePi_mutuallySingular_of_not_summable_sqHellinger
 variable {Xs : ℕ → Type*} [∀ n, MeasurableSpace (Xs n)] {μ ν : ∀ n, Measure (Xs n)}
   [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)]
 
-/-- The infinite product taking the first `N` factors from `ν` and the others from `μ`. -/
+/-- The family of measures with the first `N` factors from `ν` and the rest from `μ`.
+Its infinite product `infinitePi (mixPi μ ν N)` is the mixed product `νᴺ`. -/
 private noncomputable def mixPi (μ ν : ∀ n, Measure (Xs n)) (N : ℕ) : ∀ n, Measure (Xs n) :=
   fun n ↦ if n < N then ν n else μ n
 
