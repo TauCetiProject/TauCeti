@@ -337,16 +337,6 @@ variable {Y : Type*} [TopologicalSpace Y] {V : Y → Type*} [TopologicalSpace (T
   [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [VectorBundle ℂ ℂ V] {J : Π x : Y, V x →L[ℝ] V x}
 
-omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
-/-- Coordinates in the frame `(e, i e)` of a continuous map `e` into the fibres are continuous. -/
-private theorem continuous_frameCoord_of_eq_smul (hJ : ∀ x (v : V x), J x v = Complex.I • v)
-    {X : Type*} [TopologicalSpace X] {u : X → Y} {e v : Π x, V (u x)}
-    (he : Continuous fun x ↦ TotalSpace.mk' ℂ (E := V) (u x) (e x))
-    (hv : Continuous fun x ↦ TotalSpace.mk' ℂ (E := V) (u x) (v x)) :
-    Continuous fun x ↦ frameCoord (J (u x)) (e x) (v x) :=
-  he.frameCoord_bundle
-    (by simpa only [hJ] using Continuous.smul_totalSpace (𝕜 := ℂ) continuous_const he) hv
-
 /-- **Framed charges are zero charges.** Let `V` be a complex line bundle with fibre inner products
 for which multiplication by `i`, written `J`, is skew-adjoint, `α` a continuous section and `σ` a
 disc. If every zero of `α ∘ σ` lies in the open disc of radius `r < 1`, then the zero charge of
@@ -367,7 +357,7 @@ theorem sectionZeroCharge_eq_degree_toBasedLoop (hJ : ∀ x (v : V x), J x v = C
     (VectorBundle.finrank_eq ℝ ℂ V x).trans Complex.finrank_real_complex
   -- In the complex-linear frame `t ↦ t e`, the coordinate of `α` is its frame coordinate `c`.
   let c : C(𝔻, ℂ) := ⟨fun z ↦ frameCoord (J (σ z)) (e z) (α (σ z)),
-    continuous_frameCoord_of_eq_smul hJ he (hα.comp σ.continuous)⟩
+    he.frameCoord_bundle_of_eq_smul (fun z ↦ hJ (σ z)) (hα.comp σ.continuous)⟩
   have hφ : Continuous fun q : 𝔻 × ℂ ↦
       TotalSpace.mk' ℂ (E := V) (σ q.1) (frameCoordEquiv (hJ _) (hJs _) (hV _) (he₁ q.1) q.2) := by
     simp only [frameCoordEquiv_apply]
@@ -388,7 +378,7 @@ theorem sectionZeroCharge_eq_degree_toBasedLoop (hJ : ∀ x (v : V x), J x v = C
       congr 1
       exact zero_add _
     rw [hmk, hd ζ hζ', frameCoord_inv_norm_smul_of_norm_eq_one (hJs _) (hJJ _) (hV _) (he₁ _)]
-    rfl
+    simp only [ContinuousMap.id_apply, ContinuousMap.coe_mk, c]
 
 /-- **Framed charges of a disc in `ℂ`.** If every zero of `α ∘ G` on `𝔻` lies in the open disc of
 radius `r < 1`, and every boundary loop at radius `r` of the coordinates of `α / |α|` in the unit
@@ -414,15 +404,19 @@ theorem sectionZeroCharge_comp_coe_eq (hJ : ∀ x (v : V x), J x v = Complex.I �
     simp [abs_of_pos hr] at this
   -- The boundary loop of `α` at radius `r` in the frame `e`.
   let f : C(Circle, ℂ) := ⟨fun ζ ↦ frameCoord (J (G (r * ζ))) (e (r * ζ)) (α (G (r * ζ))),
-    continuous_frameCoord_of_eq_smul hJ (he.comp hcirc) (hα.comp (G.continuous.comp hcirc))⟩
+    (he.comp hcirc).frameCoord_bundle_of_eq_smul (fun ζ ↦ hJ (G (r * ζ)))
+      (hα.comp (G.continuous.comp hcirc))⟩
   have hf (ζ : Circle) : f ζ ≠ 0 :=
     frameCoord_ne_zero (hJs _) (hJJ _) (hV _) (fun h ↦ by simpa [h] using he₁ (r * ζ)) (hne ζ)
   have hd (ζ : Circle) : ((f.normalizeToCircle hf ζ : Circle) : ℂ) =
       frameCoord (J (G (r * ζ))) (e (r * ζ)) (‖α (G (r * ζ))‖⁻¹ • α (G (r * ζ))) := by
     rw [coe_normalizeToCircle_apply,
       frameCoord_inv_norm_smul_of_norm_eq_one (hJs _) (hJJ _) (hV _) (he₁ _)]
-    rfl
+    simp only [ContinuousMap.coe_mk, f]
   rw [← hn _ hd]
+  -- `(G.comp (↑)) z` is `G z` and `↑(UnitDisc.mk w _)` is `w` by definition, so `hzero` and `hd`
+  -- apply as they stand; `hd` cannot be rewritten into this form, because the fibre `V (G w)` of
+  -- the frame `e` depends on the point.
   exact sectionZeroCharge_eq_degree_toBasedLoop hJ hJs hα
     (σ := G.comp ⟨(↑), Complex.UnitDisc.continuous_coe⟩) (e := fun z : 𝔻 ↦ e z)
     (he.comp Complex.UnitDisc.continuous_coe) (fun z ↦ he₁ z) hr hr₁ hzero fun ζ _ ↦ hd ζ
