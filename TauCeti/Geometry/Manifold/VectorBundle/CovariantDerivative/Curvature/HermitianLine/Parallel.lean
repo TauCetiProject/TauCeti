@@ -25,18 +25,21 @@ connection.
   length at `x` with `∇a = 0` at `x`. Every vector of the fibre is `⟪a, w⟫ a + ⟪J a, w⟫ J a`, and
   since `J a` is parallel at `x` too, metric compatibility gives
   `∇_v σ = d⟪a, σ⟫(v) a + d⟪J a, σ⟫(v) J a` at `x`
-  (`CovariantDerivative.IsHermitianLine.apply_eq_mvfderiv_inner_smul_add_of_cov_eq_zero`). So when
+  (`CovariantDerivative.IsHermitianLine.apply_eq_mvfderiv_inner_smul_add_of_cov_eq_zero`): in the
+  frame `a, J a`, covariant differentiation is differentiation of the coordinates. Informally, when
   `a` is a parallel section of unit length everywhere, the unitary trivialization
   `σ ↦ ⟪a, σ⟫ + i ⟪J a, σ⟫` of `V` (whose coordinates are `TauCeti.frameCoord`) carries `∇` to the
-  trivial connection `d` of `M × ℂ` and `a` to the constant section `1`: the pair `(∇, a)` is gauge
-  equivalent to `(d, 1)`.
+  trivial connection `d` of `M × ℂ` and `a` to the constant section `1`; no trivialization or
+  gauge equivalence is formalized here, only the pointwise formula above.
 
 In Taubes's analysis of the Seiberg–Witten equations on a symplectic four-manifold perturbed by a
 large multiple of the symplectic form, `V` is the twisting line `E` and `a = α` is the `E`-component
 of a solution of the equations for a label of nonpositive area. Taubes's integral argument
 (`TauCeti.Analysis.PDE.SeibergWitten.VacuumRigidity`) shows that `α` is parallel of unit length.
-The results here then say that the connection on `E` is flat and that, in the frame `α`, the
-solution is the canonical pair, with connection `d` and `E`-component `1`.
+The results here then say that the connection on `E` is flat and that, in the frame `α`,
+covariant differentiation is differentiation of the coordinates. That the solution is then gauge
+equivalent to the canonical pair, with connection `d` and `E`-component `1`, is an informal
+consequence that is not formalized here.
 
 ## References
 
