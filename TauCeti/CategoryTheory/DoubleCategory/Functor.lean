@@ -120,6 +120,36 @@ theorem map_cast (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁} {p p' : Ed
   subst hp hq hl hr
   rfl
 
+/-- The map on horizontal edges commutes with change of endpoints. -/
+@[simp]
+theorem hMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a')
+    (hb : b = b') (f : Edge H₁ a b) :
+    F.hMap (H₁.edgeCast ha hb f) =
+      H₂.edgeCast (congrArg F.obj ha) (congrArg F.obj hb) (F.hMap f) := by
+  subst ha hb
+  rfl
+
+/-- The map on vertical edges commutes with change of endpoints. -/
+@[simp]
+theorem vMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a')
+    (hb : b = b') (f : Edge V₁ a b) :
+    F.vMap (V₁.edgeCast ha hb f) =
+      V₂.edgeCast (congrArg F.obj ha) (congrArg F.obj hb) (F.vMap f) := by
+  subst ha hb
+  rfl
+
+/-- The map on cells commutes with transport along equalities of corner objects. -/
+@[simp]
+theorem map_castObj (F : StrictDoubleFunctor D₁ D₂) {a b c d a' b' c' d' : O₁} (ha : a = a')
+    (hb : b = b') (hc : c = c') (hd : d = d') {p : Edge H₁ a b} {q : Edge H₁ c d}
+    {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
+    F.map (α.castObj ha hb hc hd) =
+      ((F.map α).castObj (congrArg F.obj ha) (congrArg F.obj hb) (congrArg F.obj hc)
+        (congrArg F.obj hd)).cast (F.hMap_edgeCast ha hb p).symm (F.hMap_edgeCast hc hd q).symm
+        (F.vMap_edgeCast ha hc l).symm (F.vMap_edgeCast hb hd r).symm := by
+  subst ha hb hc hd
+  rfl
+
 /-- Mapping cells respects identification of their endpoints, boundaries and values. -/
 theorem map_congr_heq
     (F : StrictDoubleFunctor D₁ D₂)
@@ -527,7 +557,7 @@ theorem inv_map_hom_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p 
 along `inv_obj_hom_obj` at its two endpoints. -/
 theorem inv_hMap_hom_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge H₁ a b) :
     e.inv.hMap (e.hom.hMap f) =
-      edgeCast H₁ (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
+      H₁.edgeCast (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
   let : Category O₁ := H₁
   exact (Quiver.Hom.eq_cast_iff_heq _ _ _ _).2 (e.inv_hMap_hom_hMap_heq f)
 
@@ -535,7 +565,7 @@ theorem inv_hMap_hom_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge
 `inv_obj_hom_obj` at its two endpoints. -/
 theorem inv_vMap_hom_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge V₁ a b) :
     e.inv.vMap (e.hom.vMap f) =
-      edgeCast V₁ (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
+      V₁.edgeCast (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
   let : Category O₁ := V₁
   exact (Quiver.Hom.eq_cast_iff_heq _ _ _ _).2 (e.inv_vMap_hom_vMap_heq f)
 
@@ -603,14 +633,14 @@ theorem hom_map_inv_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p 
 edge, transported along `hom_obj_inv_obj` at its two endpoints. -/
 theorem hom_hMap_inv_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge H₂ a b) :
     e.hom.hMap (e.inv.hMap f) =
-      edgeCast H₂ (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm f :=
+      H₂.edgeCast (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm f :=
   e.symm.inv_hMap_hom_hMap f
 
 /-- The inverse of a double isomorphism followed by the isomorphism returns every vertical edge,
 transported along `hom_obj_inv_obj` at its two endpoints. -/
 theorem hom_vMap_inv_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge V₂ a b) :
     e.hom.vMap (e.inv.vMap f) =
-      edgeCast V₂ (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm f :=
+      V₂.edgeCast (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm f :=
   e.symm.inv_vMap_hom_vMap f
 
 /-- The inverse of a double isomorphism followed by the isomorphism returns every cell,
