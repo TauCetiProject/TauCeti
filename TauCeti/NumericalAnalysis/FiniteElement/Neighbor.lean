@@ -105,6 +105,41 @@ theorem neighbor_eq_some_iff :
       M.eq_of_faceOpposite_subset h.choose_spec.1 hj.1 h.choose_spec.2 hj.2⟩
   next h => exact iff_of_false (by simp) fun hj ↦ h ⟨j, hj⟩
 
+/-- Two cells share a facet exactly when one is the neighbor across a facet of the other. -/
+theorem sharesFacet_iff_exists_neighbor_eq_some :
+    M.SharesFacet i j ↔ ∃ a, M.neighbor i a = some j := by
+  have hcard : M.SharesFacet i j ↔
+      (range (M.cell i).points ∩ range (M.cell j).points).ncard = d := by
+    classical
+    rw [M.sharesFacet_iff_card_inter, ← ncard_coe_finset, Finset.coe_inter,
+      M.coe_cellVertices, M.coe_cellVertices]
+  constructor
+  · intro h
+    obtain ⟨a, ha⟩ := (M.cell i).exists_eq_range_faceOpposite_points_of_subset
+      inter_subset_left (hcard.mp h)
+    refine ⟨a, M.neighbor_eq_some_iff.mpr ⟨h.ne.symm, ?_⟩⟩
+    rw [← ha]
+    exact inter_subset_right
+  · rintro ⟨a, ha⟩
+    obtain ⟨hji, hsub⟩ := M.neighbor_eq_some_iff.mp ha
+    apply hcard.mpr
+    apply le_antisymm
+    · by_contra! hlt
+      -- Sharing all d + 1 vertices would put the common centroid in both interiors.
+      have hc (k : Fin M.numCells) : (range (M.cell k).points).ncard = d + 1 := by
+        rw [ncard_range_of_injective (M.cell k).independent.injective, Nat.card_fin]
+      have hi := eq_of_subset_of_ncard_le inter_subset_left ((hc i).le.trans hlt)
+      have hj := eq_of_subset_of_ncard_le inter_subset_right ((hc j).le.trans hlt)
+      have he : (M.cell j).centroid = (M.cell i).centroid :=
+        Affine.Simplex.centroid_eq_of_range_eq (hj.symm.trans hi)
+      exact disjoint_left.mp (M.disjoint_interior hji) (M.cell j).centroid_mem_interior
+        (he.symm ▸ (M.cell i).centroid_mem_interior)
+    · have hi : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell i).points := by
+        rw [Affine.Simplex.range_faceOpposite_points]
+        exact image_subset_range _ _
+      simpa only [ncard_range_of_injective ((M.cell i).faceOpposite a).independent.injective,
+        Nat.card_fin, Nat.sub_add_cancel NeZero.one_le] using ncard_le_ncard (subset_inter hi hsub)
+
 /-- A neighbor is exactly a different cell containing the entire closed facet. -/
 theorem neighbor_eq_some_iff_closedInterior_subset :
     M.neighbor i a = some j ↔ j ≠ i ∧
