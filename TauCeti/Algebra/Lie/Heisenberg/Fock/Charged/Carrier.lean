@@ -25,8 +25,7 @@ For complex rank-one Fock modules with the lattice data of the cited constructio
 carrier models the direct sum of the charge sectors underlying the lattice vertex algebra;
 charge shifts and charged modes are inputs to its vertex operators.
 
-Generic coefficient shifts are module-valued over a semiring and any additive group.
-The charged tensor lift specializes to a commutative ring and any additive charge group.
+The charged tensor lift is defined over any commutative ring and additive charge group.
 -/
 
 public section

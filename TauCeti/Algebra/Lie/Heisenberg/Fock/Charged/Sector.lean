@@ -145,14 +145,14 @@ theorem chargeProjector_chargeSector_self (mu : L) (p : HeisenbergFockSpace R H)
 
 /-- Repeated projection onto one charge sector is idempotent on arbitrary carrier states. -/
 @[simp]
-theorem chargeProjector_idempotent (mu : L) (x : ChargeCarrier R H L) :
+theorem chargeProjector_chargeProjector (mu : L) (x : ChargeCarrier R H L) :
     chargeProjector mu (chargeProjector mu x) = chargeProjector mu x := by
   classical
   simp [chargeProjector]
 
 /-- Projections onto distinct charges are orthogonal on arbitrary carrier states. -/
 @[simp]
-theorem chargeProjector_orthogonal {mu nu : L} (hne : mu ≠ nu)
+theorem chargeProjector_chargeProjector_of_ne {mu nu : L} (hne : mu ≠ nu)
     (x : ChargeCarrier R H L) :
     chargeProjector mu (chargeProjector nu x) = 0 := by
   classical
