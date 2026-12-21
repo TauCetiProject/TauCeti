@@ -278,11 +278,13 @@ theorem pathProduct_toPath_eq_of_single_wall (n : C.walls → V →ₗ[ℝ] ℝ)
 
 /-- When labels on walls with the same affine span commute, the path product equals
 `wallPathProduct`, which combines simultaneous crossings. -/
-theorem pathProduct_eq_wallPathProduct
+theorem pathProduct_eq_wallPathProduct (n : C.walls → V →ₗ[ℝ] ℝ)
+    (hn : ∀ P, ∃ hP, D.coorientation P = rayOfNeZero ℝ (n P) hP)
     (hcomm : ∀ P Q : C.walls, affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V) →
       Commute (D.label P) (D.label Q)) (p : AdmissiblePLPath x y) :
-    D.pathProduct p = p.wallPathProduct D.normal D.label hcomm :=
-  p.lift_crossingWord D.normal D.label hcomm
+    D.pathProduct p = p.wallPathProduct n D.label hcomm :=
+  (D.pathProduct_eq_lift_crossingWord n hn p).trans (p.lift_crossingWord n D.label hcomm)
+
 /-- Mapping the labels applies the homomorphism to every path product. -/
 @[simp] theorem pathProduct_mapLabels (f : H →* K) (p : AdmissiblePLPath x y) :
     (D.mapLabels f).pathProduct p = f (D.pathProduct p) := by
@@ -396,11 +398,16 @@ theorem isConsistent_iff_pathProduct_eq_one_at
   exact mul_eq_right.mp (inv_mul_eq_one.mp hp).symm
 
 /-- A diagram is consistent exactly when its labels kill every isolating joint meridian word. -/
-theorem isConsistent_iff_jointMeridianWords : D.IsConsistent ↔
-    ∀ g ∈ C.jointMeridianWords D.normal Set.univ, FreeGroup.lift D.label g = 1 := by
-  simpa only [IsConsistent, pathProduct_def, Set.subset_def, SetLike.mem_coe, MonoidHom.mem_ker]
-    using C.lift_crossingWord_eq_iff_jointMeridianWords_subset_ker (fun P => (D.ker_normal P).le)
-      D.label
+theorem isConsistent_iff_jointMeridianWords (n : C.walls → V →ₗ[ℝ] ℝ)
+    (hn : ∀ P, ∃ hP, D.coorientation P = rayOfNeZero ℝ (n P) hP) :
+    D.IsConsistent ↔ ∀ g ∈ C.jointMeridianWords n Set.univ, FreeGroup.lift D.label g = 1 := by
+  have hker (P : C.walls) : (n P).ker ≤ (affineSpan ℝ (P : Set V)).direction := by
+    obtain ⟨hP, hr⟩ := hn P
+    obtain ⟨r, hr', he⟩ := D.exists_pos_normal_eq_smul P hP hr
+    rw [← D.ker_normal P, he, LinearMap.ker_smul _ r hr'.ne']
+  simpa only [IsConsistent, D.pathProduct_eq_lift_crossingWord n hn, Set.subset_def,
+    SetLike.mem_coe, MonoidHom.mem_ker]
+    using C.lift_crossingWord_eq_iff_jointMeridianWords_subset_ker hker D.label
 
 /-- A group homomorphism on labels preserves consistency. -/
 theorem IsConsistent.mapLabels {D : FiniteWallDiagram C H} (hD : D.IsConsistent) (f : H →* K) :

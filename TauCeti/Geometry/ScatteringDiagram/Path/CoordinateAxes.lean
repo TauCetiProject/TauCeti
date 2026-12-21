@@ -158,6 +158,10 @@ def offAxisPoint (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :
   notMem P hv := by
     have hz := coordinateAxesWallAxis_spec h P hv
     cases hk : coordinateAxesWallAxis h P <;> simp_all
+
+@[simp] theorem offAxisPoint_val (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :
+    (offAxisPoint h v h₁ h₂).val = v := (rfl)
+
 /-- A segment whose endpoints have the same strict sign in one coordinate is admissible. -/
 theorem admissibleSegment_coordinateAxesComplex_of_mul_pos
     {x y : WallComplement (fun P : (coordinateAxesComplex h).walls => (P : Set (ℝ × ℝ)))} {j : Bool}
@@ -174,28 +178,28 @@ def coordinateAxesSquareTop :
     offAxisPoint h (1, 1) one_ne_zero one_ne_zero ⟶
       offAxisPoint h (-1, 1) (by norm_num) one_ne_zero :=
   ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := true)
-    (by norm_num [offAxisPoint])⟩
+    (by norm_num [offAxisPoint_val])⟩
 
 /-- The left edge of the counterclockwise square. -/
 def coordinateAxesSquareLeft :
     offAxisPoint h (-1, 1) (by norm_num) one_ne_zero ⟶
       offAxisPoint h (-1, -1) (by norm_num) (by norm_num) :=
   ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := false)
-    (by norm_num [offAxisPoint])⟩
+    (by norm_num [offAxisPoint_val])⟩
 
 /-- The bottom edge of the counterclockwise square. -/
 def coordinateAxesSquareBottom :
     offAxisPoint h (-1, -1) (by norm_num) (by norm_num) ⟶
       offAxisPoint h (1, -1) one_ne_zero (by norm_num) :=
   ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := true)
-    (by norm_num [offAxisPoint])⟩
+    (by norm_num [offAxisPoint_val])⟩
 
 /-- The right edge of the counterclockwise square. -/
 def coordinateAxesSquareRight :
     offAxisPoint h (1, -1) one_ne_zero (by norm_num) ⟶
       offAxisPoint h (1, 1) one_ne_zero one_ne_zero :=
   ⟨admissibleSegment_coordinateAxesComplex_of_mul_pos h (j := false)
-    (by norm_num [offAxisPoint])⟩
+    (by norm_num [offAxisPoint_val])⟩
 
 /-- The counterclockwise square loop `(1, 1) → (-1, 1) → (-1, -1) → (1, -1) → (1, 1)`. -/
 def coordinateAxesSquareLoop :
@@ -215,8 +219,6 @@ theorem coordinateAxesSquareLoop_def :
       [(1, 1), (-1, 1), (-1, -1), (1, -1), (1, 1)] := by
   rw [coordinateAxesSquareLoop_def, Quiver.Path.vertices_cons, Quiver.Path.vertices_cons,
     Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath]
-  rfl
-@[simp] theorem offAxisPoint_val (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :
-    (offAxisPoint h v h₁ h₂).val = v := (rfl)
+  simp [offAxisPoint_val]
 
 end TauCeti.FinitePolyhedralComplex
