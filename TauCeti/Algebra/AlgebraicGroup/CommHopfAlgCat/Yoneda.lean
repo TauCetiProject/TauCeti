@@ -657,34 +657,6 @@ theorem homOfPointsMap_comp {H K L : _root_.CommHopfAlgCat.{u} R}
     simp only [CommHopfAlgCat.Hom.mapPointsFunctor_comp, mapPointsFunctor_homOfPointsMap]
   exact Quiver.Hom.op_inj (Functor.map_injective _ h)
 
-/-- An isomorphism of group-valued points functors comes from an isomorphism of coordinate
-commutative Hopf algebras, in the opposite direction: its two morphisms are recovered by
-`TauCeti.CommHopfAlgCat.homOfPointsMap` from the two directions of the isomorphism. -/
-noncomputable def isoOfPointsIso {H K : _root_.CommHopfAlgCat.{u} R}
-    (α : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
-      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
-    K ≅ H :=
-  ((pointsFunctor.{u, u, u} (R := R) :
-      (_root_.CommHopfAlgCat.{u} R)ᵒᵖ ⥤ CommAlgCat.{u} R ⥤ GrpCat.{u}).preimageIso
-    (X := op H) (Y := op K) α).unop
-
-/-- The morphism of `TauCeti.CommHopfAlgCat.isoOfPointsIso α` is recovered from `α`. -/
-@[simp]
-theorem isoOfPointsIso_hom {H K : _root_.CommHopfAlgCat.{u} R}
-    (α : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
-      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
-    (isoOfPointsIso α).hom = homOfPointsMap α.hom :=
-  (rfl)
-
-/-- The inverse of `TauCeti.CommHopfAlgCat.isoOfPointsIso α` is recovered from the inverse of
-`α`. -/
-@[simp]
-theorem isoOfPointsIso_inv {H K : _root_.CommHopfAlgCat.{u} R}
-    (α : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
-      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
-    (isoOfPointsIso α).inv = homOfPointsMap α.inv :=
-  (rfl)
-
 /-- Precomposition by `unopUnop` turns representability on a double opposite into
 corepresentability. This is the type-valued variance correction underlying the essential-image
 calculation below. -/
@@ -771,6 +743,40 @@ instance pointsPresheaf_isRepresentable (H : _root_.CommHopfAlgCat.{u} R) :
 end HopfAlgebra
 
 end TauCeti
+
+namespace CategoryTheory.Iso
+
+variable {R : Type u} [CommRing R]
+
+/-- An isomorphism of group-valued points functors comes from an isomorphism of coordinate
+commutative Hopf algebras, in the opposite direction: its two morphisms are recovered by
+`TauCeti.CommHopfAlgCat.homOfPointsMap` from the two directions of the isomorphism. -/
+noncomputable def isoOfPointsIso {H K : _root_.CommHopfAlgCat.{u} R}
+    (α : TauCeti.HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      TauCeti.HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    K ≅ H :=
+  ((TauCeti.CommHopfAlgCat.pointsFunctor.{u, u, u} (R := R) :
+      (_root_.CommHopfAlgCat.{u} R)ᵒᵖ ⥤ CommAlgCat.{u} R ⥤ GrpCat.{u}).preimageIso
+    (X := op H) (Y := op K) α).unop
+
+/-- The morphism of `CategoryTheory.Iso.isoOfPointsIso α` is recovered from `α`. -/
+@[simp]
+theorem isoOfPointsIso_hom {H K : _root_.CommHopfAlgCat.{u} R}
+    (α : TauCeti.HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      TauCeti.HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    (isoOfPointsIso α).hom = TauCeti.CommHopfAlgCat.homOfPointsMap α.hom :=
+  (rfl)
+
+/-- The inverse of `CategoryTheory.Iso.isoOfPointsIso α` is recovered from the inverse of
+`α`. -/
+@[simp]
+theorem isoOfPointsIso_inv {H K : _root_.CommHopfAlgCat.{u} R}
+    (α : TauCeti.HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      TauCeti.HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    (isoOfPointsIso α).inv = TauCeti.CommHopfAlgCat.homOfPointsMap α.inv :=
+  (rfl)
+
+end CategoryTheory.Iso
 
 namespace CommHopfAlgCat
 
