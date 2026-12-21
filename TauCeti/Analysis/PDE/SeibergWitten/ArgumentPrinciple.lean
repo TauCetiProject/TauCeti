@@ -334,18 +334,12 @@ private theorem integrable_modulusPotential_sub_log_smul {E : Type*} [NormedAddC
     (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c))
     (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) {p : ℂ → E} (hp : Continuous p) :
     Integrable fun z ↦ (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • p z := by
-  have hc₀ := nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁
   have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
   obtain ⟨ρ, hρ₀, -, hG⟩ := exists_pos_forall_modulusPotential_sub_log_eq_zero hχ₀ hc hχ₁ hvac
-  have hfin : {z | α z = 0}.Finite :=
-    finite_setOfPred_eq_zero_of_eventually_eq_pow_mul (isZeroMultiplicity_iff.1 hD)
-      (hvac.mono fun z hz h ↦ by rw [h, map_zero] at hz; exact hc₀.not_gt hz)
   have hloc : LocallyIntegrable fun z ↦
       modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2) :=
     (contDiff_modulusPotential_normSq hα₂ hχ hχ₀).continuous.locallyIntegrable.sub
-      (locallyIntegrable_log_norm_sq (fun z ↦
-        exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt (k := 2) (by norm_num)
-          hb hα hdbar (isZeroMultiplicity_iff.1 hD z)) hfin)
+      (locallyIntegrable_log_norm_sq hD)
   -- Cut `p` off by a bump `ψ` equal to `1` on the disc carrying the defect.
   let ψ : ContDiffBump (0 : ℂ) := ⟨ρ, ρ + 1, hρ₀, by linarith⟩
   refine (hloc.integrable_smul_right_of_hasCompactSupport (ψ.continuous.smul hp)
@@ -514,11 +508,9 @@ theorem integral_cutoffCurrent_apply_one_I_smul_eq_add (hb : ContDiff ℝ 2 b)
     have hΔ : Δ (L ∘ h) = L ∘ Δ h :=
       funext fun z ↦ (hh.contDiffAt.of_le (by simp)).laplacian_CLM_comp_left
     simp only [hΔ, Function.comp_apply] at key
-    rw [hR, ← L.integral_comp_comm hint, map_add, map_smul, map_smul, map_multiset_sum,
-      Multiset.map_map, ← L.integral_comp_comm hintG]
-    simp only [map_smul, smul_eq_mul, Function.comp_def]
-    rw [integral_congr_ae (.of_forall fun z ↦ mul_comm (Θ z) (L (h z))), key,
-      integral_congr_ae (.of_forall fun z ↦ mul_comm (G z) (L (Δ h z)))]
+    simp only [hR, ← L.integral_comp_comm hint, ← L.integral_comp_comm hintG, map_add, map_smul,
+      map_multiset_sum, Multiset.map_map, smul_eq_mul, Function.comp_def]
+    simpa only [mul_comm] using key
   exact Complex.ext (hL reCLM) (hL imCLM)
 
 /-- **The holomorphic moments of the cutoff current of a holomorphic section.** Under the
