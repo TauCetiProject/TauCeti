@@ -25,14 +25,15 @@ spaces has second-moment family bound exactly its uniform operator bound. In par
 this identifies both the R-bound and the Gaussian bound between Hilbert spaces, without
 requiring completeness or excluding zero spaces.
 
-At exponent and moment two the two geometric constants are themselves family bounds of rank-one
-operators. With a fixed functional `l` and outputs in the unit ball, the family
-`{l.smulRight y | ‖y‖ ≤ 1}` has bound `‖l‖ₑ` times the type constant of `Y`, divided by the `L²`
-norm `eLpNorm id 2 ν` of the law. With a fixed output `y` and functionals in the unit ball,
+At exponent and moment two, for a centered law with finite second moment, the two geometric
+constants are themselves family bounds of rank-one operators. With a fixed functional `l` and
+outputs in the unit ball, the family `{l.smulRight y | ‖y‖ ≤ 1}` has bound `‖l‖ₑ` times the type
+constant of `Y`, divided by the `L²` norm `eLpNorm id 2 ν` of the law (both sides are zero when
+that norm vanishes). With a fixed output `y` and functionals in the unit ball,
 `{f.smulRight y | ‖f‖ ≤ 1}` has bound `‖y‖ₑ` times that `L²` norm times the cotype constant of
-`X`. For uniform signs or phases and standard Gaussians the `L²` norm is one. Hence, between
-nonzero spaces, every uniformly bounded family has finite second-moment family bound exactly when
-`X` has cotype two and `Y` has type two.
+`X`. For uniform signs or phases and standard Gaussians the `L²` norm is one. Hence, for a
+centered law with finite nonzero second moment and between nonzero spaces, every uniformly bounded
+family has finite second-moment family bound exactly when `X` has cotype two and `Y` has type two.
 
 The main statements are:
 
@@ -205,14 +206,26 @@ private theorem enorm_apply_mul_lawNorm_le (hν : MemLp id 2 ν) (h0 : ∫ z, z 
   calc _ ≤ _ := h
     _ = _ := by ring
 
-/-- **Rank-one test for type.** For a centered law with finite nonzero second moment, the rank-one
+/-- **Rank-one test for type.** For a centered law with finite second moment, the rank-one
 operators `l.smulRight y` with a fixed functional `l` and `‖y‖ ≤ 1` have second-moment family
-bound `‖l‖ₑ * tau Y ν 2 2 / eLpNorm id 2 ν`. For uniform signs or phases and standard Gaussians
-the second moment is one, so a unit functional gives exactly the type-two constant of `Y`. -/
+bound `‖l‖ₑ * tau Y ν 2 2 / eLpNorm id 2 ν`. When the second moment vanishes both sides are zero.
+For uniform signs or phases and standard Gaussians the second moment is one, so a unit functional
+gives exactly the type-two constant of `Y`. -/
 theorem familyBound_smulRight_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
-    (hσ : eLpNorm id 2 ν ≠ 0) (l : StrongDual 𝕜 X) :
+    (l : StrongDual 𝕜 X) :
     familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) =
       ‖l‖ₑ * TypeCotype.tau Y ν 2 2 / eLpNorm id 2 ν := by
+  rcases eq_or_ne (eLpNorm id 2 ν) 0 with hσ | hσ
+  · -- A law with zero second moment is a.e. zero, so every random norm and both sides vanish.
+    have hz : ∀ᵐ z ∂ν, z = 0 := (eLpNorm_eq_zero_iff two_ne_zero).1 hσ
+    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν 2 w = 0 := by
+      rw [lawNorm_def, eLpNorm_congr_ae (g := 0) ?_, eLpNorm_zero]
+      filter_upwards [Measure.ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hz)] with z hz
+      simp [hz]
+    have ht : TypeCotype.tau Y ν 2 2 = 0 :=
+      nonpos_iff_eq_zero.1 <| TypeCotype.tau_le_iff.2 fun n w ↦ by simp [hw]
+    rw [ht, mul_zero, ENNReal.zero_div]
+    exact nonpos_iff_eq_zero.1 <| familyBound_le_of_forall fun k T _ x ↦ by simp [hw]
   refine le_antisymm (familyBound_smulRight_image_closedBall_le hν h0 hσ l) ?_
   set F := familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1)
   rcases eq_or_ne F ∞ with hF | hF
@@ -312,7 +325,7 @@ theorem forall_familyBound_two_lt_top_iff [Nontrivial X] [Nontrivial Y] (hν : M
         obtain ⟨v, hv, rfl⟩ := hT
         exact hnorm hl.le (mem_closedBall_zero_iff.1 hv)).trans_lt ENNReal.ofReal_lt_top)
     rw [familyBound_smulRight_const_image_closedBall hν h0 y] at hcot
-    rw [familyBound_smulRight_image_closedBall hν h0 hσ l, ← ofReal_norm, hl,
+    rw [familyBound_smulRight_image_closedBall hν h0 l, ← ofReal_norm, hl,
       ENNReal.ofReal_one, one_mul] at htau
     refine ⟨?_, ?_⟩
     · refine lt_top_iff_ne_top.2 fun hc ↦ hcot.ne ?_
