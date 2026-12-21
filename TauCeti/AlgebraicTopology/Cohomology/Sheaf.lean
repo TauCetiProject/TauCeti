@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
@@ -30,7 +31,9 @@ coefficient object `ℤ` and the cochain value object the specified abelian grou
 category of `ℤ`-modules. These complexes supply the presheaf and sheafification used in
 the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
 The constant presheaf maps to degree-zero cochains by the native constant-cochain construction;
-this augmentation has zero coboundary. These constructions alone do not assert exactness or
+this augmentation has zero coboundary. Sheafification induces a cochain map from the constant
+sheaf in degree zero, compatible with the presheaf sheafification units.
+These constructions alone do not assert exactness or
 flasqueness of the sheafification on arbitrary spaces.
 
 ## References
@@ -219,6 +222,52 @@ theorem singularCochainSheafificationUnit_f (n : ℕ) :
   change toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) =
     toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) ≫ 𝟙 _
   erw [Category.comp_id]
+
+local instance : Limits.HasZeroObject (X.Sheaf (ModuleCat.{w} k)) :=
+  Functor.hasZeroObject_of_additive
+    (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))
+
+/-- The constant coefficient sheaf, concentrated in degree zero, augments the singular
+cochain sheaf complex. This map does not require local contractibility or exactness. -/
+def constantToSingularCochainSheafComplex :
+    (CochainComplex.single₀ (X.Sheaf (ModuleCat.{w} k))).obj
+        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).obj
+          (ModuleCat.of k (R ⟶ M))) ⟶
+      X.singularCochainSheafComplex R k M :=
+  (CochainComplex.fromSingle₀Equiv _ _).symm
+    ⟨(presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+        (X.singularCochainPresheafAugmentation R k M) ≫
+        eqToHom (X.singularCochainSheafComplex_X R k M 0).symm, by
+      rw [Category.assoc, singularCochainSheafComplex_d]
+      simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      rw [← Category.assoc, ← Functor.map_comp,
+        singularCochainPresheafAugmentation_comp_d, Functor.map_zero, Limits.zero_comp]⟩
+
+/-- In degree zero, the constant-sheaf augmentation is the sheafification of the constant
+singular-cochain map. -/
+@[simp]
+theorem constantToSingularCochainSheafComplex_f_zero :
+    (X.constantToSingularCochainSheafComplex R k M).f 0 =
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+        (X.singularCochainPresheafAugmentation R k M) ≫
+        eqToHom (X.singularCochainSheafComplex_X R k M 0).symm :=
+  CochainComplex.fromSingle₀Equiv_symm_apply_f_zero _ _
+
+/-- Sending a constant presheaf section to its germ commutes with the degree-zero
+constant-sheaf augmentation. -/
+@[reassoc]
+theorem constantToSingularCochainSheafComplex_f_zero_unit :
+    toSheafify (Opens.grothendieckTopology X)
+        ((Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of k (R ⟶ M))) ≫
+        ((X.constantToSingularCochainSheafComplex R k M).f 0 ≫
+          eqToHom (X.singularCochainSheafComplex_X R k M 0)).hom =
+      X.singularCochainPresheafAugmentation R k M ≫
+        toSheafify (Opens.grothendieckTopology X)
+          ((X.singularCochainPresheafComplex R k M).X 0) := by
+  rw [constantToSingularCochainSheafComplex_f_zero]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  exact (toSheafify_naturality (Opens.grothendieckTopology X)
+    (X.singularCochainPresheafAugmentation R k M)).symm
 
 end Sheafification
 
