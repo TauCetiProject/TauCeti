@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Dual
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Opposite
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.HomRight
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
@@ -18,6 +20,7 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Swap
+import all TauCeti.LinearAlgebra.TensorProduct.Balanced.HomRight
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 
 /-!
@@ -52,6 +55,13 @@ coend tensor is `M ⊗_A P`, and reversing the factors
 (`TauCeti.BalancedTensorProduct.reverseEquiv`) gives `P ⊗_{Aᵐᵒᵖ} M`. Naturally in both modules,
 this identifies the underlying abelian group of the `R`-module `P ⊗_{Aᵐᵒᵖ} M` with the coend
 tensor over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` (`TauCeti.BalancedTensorProduct.functorOpForgetIso`).
+
+For a left `A`-module `N` and an `R`-module `E`, the right module `Hom_R(N, E)`
+(`TauCeti.BalancedTensorProduct.homRight`) corresponds over `SingleObj Aᵐᵒᵖ` to the dual
+`ModCat.dual R E` of the module corresponding to `N`, whose value is `Hom_R(N, E)` with
+precomposition on morphisms (`TauCeti.BalancedTensorProduct.homRightSingleObjIso`). For `R = ℤ`
+and `E = ℚ ⧸ ℤ`, composed with the identification of `Hom_ℤ(N, ℚ ⧸ ℤ)` with the character module
+`N⁺`, this recovers `ModuleCat.dualSingleObjIso`.
 -/
 
 public section
@@ -475,5 +485,109 @@ instance (M : ModuleCat.{v} Aᵐᵒᵖ) : Limits.PreservesFiniteColimits ((funct
   have := Limits.reflectsFiniteColimits_of_reflectsIsomorphisms U
   have := Limits.preservesFiniteColimits_of_natIso e
   exact Limits.preservesFiniteColimits_of_reflects_of_preserves _ U
+
+end TauCeti.BalancedTensorProduct
+
+-- The comparison for `homRight` needs no `Small.{v} A`, so it is stated outside the namespace
+-- block above, which assumes it.
+namespace TauCeti.BalancedTensorProduct
+
+noncomputable section HomRight
+
+open Opposite MulOpposite
+
+attribute [local instance] moduleLeft isScalarTower_moduleLeft homRightModule
+
+variable {R : Type t} [CommRing R] {A : Type u} [Ring A] [Algebra R A]
+variable (N : ModuleCat.{v} A) (E : ModuleCat.{v} R)
+
+/-- On the values of the module over `SingleObj Aᵐᵒᵖ` corresponding to `N`, the scalar action of
+`R` induced by the source is that of `algebraMap R A`. -/
+private theorem moduleObj_smul (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (r : R) (n : N) :
+    HSMul.hSMul (β := ((moduleCatEquivModCat A).functor.obj N).moduleObj R X) r n = r • n := by
+  -- The scalar `r • 𝟙` of `SingleObj Aᵐᵒᵖ` is `op (algebraMap R A r)`, which acts on `N` as
+  -- `algebraMap R A r`, by definition the action of `r` through `moduleLeft`.
+  refine (AdditiveFunctor.moduleObj_smul R ((moduleCatEquivModCat A).functor.obj N) X r n).trans ?_
+  rw [moduleCatEquivModCat_functor_obj_obj_map]
+  exact smul_one_smul A r n
+
+/-- `R`-linear maps out of the value of the module over `SingleObj Aᵐᵒᵖ` corresponding to `N` are
+`R`-linear maps out of `N`. -/
+private def moduleObjHomAddEquiv (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) :
+    (((moduleCatEquivModCat A).functor.obj N).moduleObj R X ⟶ E) ≃+ (N →ₗ[R] E) where
+  toFun φ :=
+    { toFun n := φ.hom n
+      map_add' := φ.hom.map_add
+      map_smul' r n := (congrArg φ.hom (moduleObj_smul N X r n).symm).trans (φ.hom.map_smul r n) }
+  invFun f :=
+    letI := AdditiveFunctor.valueModule R ((moduleCatEquivModCat A).functor.obj N) X
+    ModuleCat.ofHom
+    { toFun n := f n
+      map_add' := f.map_add
+      map_smul' r n := (congrArg f (moduleObj_smul N X r n)).trans (f.map_smul r n) }
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+/-- At each object of `(SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ`, the value of the dual of the module corresponding to
+`N` with respect to `E` is `Hom_R(N, E)`. -/
+private def dualSingleObjAddEquiv (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ) :
+    ((ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N))).obj.obj X ≃+
+      (homRight R A N).obj E :=
+  (ModCat.dualValueIso R E _ X).addCommGroupIsoToAddEquiv.trans (moduleObjHomAddEquiv N E X.unop)
+
+private theorem dualSingleObjAddEquiv_apply (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (g : ((ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N))).obj.obj X)
+    (n : N) : dualSingleObjAddEquiv N E X g n = (ModCat.dualValueIso R E _ X).hom g n :=
+  (rfl)
+
+/-- A morphism `f` of `(SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ`, that is a scalar `a : Aᵐᵒᵖ`, acts on the dual by
+precomposing the corresponding linear maps with `a.unop • -`. -/
+private theorem dualSingleObjAddEquiv_map {X Y : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ} (f : X ⟶ Y)
+    (g : ((ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N))).obj.obj X)
+    (n : N) :
+    dualSingleObjAddEquiv N E Y (((ModCat.dual R E).obj (op _)).obj.map f g) n =
+      dualSingleObjAddEquiv N E X g (unop f.unop.unop • n) := by
+  rw [dualSingleObjAddEquiv_apply, dualSingleObjAddEquiv_apply]
+  -- As in `ModuleCat.dualSingleObjIso`, the carriers of `AdditiveFunctor.moduleObj` and of `N`
+  -- agree only up to unfolding, so the steps are chained by unification instead of rewriting.
+  exact (ConcreteCategory.congr_hom (ModCat.dual_obj_map_apply R E _ f g) n).trans <|
+    (ConcreteCategory.comp_apply _ _ _).trans <|
+      congrArg _ (ConcreteCategory.congr_hom
+        (moduleCatEquivModCat_functor_obj_obj_map A N f.unop) n)
+
+/-- **The dual over `SingleObj Aᵐᵒᵖ` is `Hom_R(N, E)`.** Over the one-object category
+`SingleObj Aᵐᵒᵖ`, the dual with respect to an `R`-module `E` of the module corresponding to a left
+`A`-module `N` is the right module corresponding to `Hom_R(N, E)`. -/
+def homRightSingleObjIso :
+    (ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N)) ≅
+      (moduleCatMulOppositeEquivModCatOp A).functor.obj ((homRight R A N).obj E) :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents
+    (fun X ↦ (dualSingleObjAddEquiv N E X).toAddCommGrpIso) fun {X _} f ↦ by
+      ext g
+      refine homRight_obj_ext R fun n ↦ ?_
+      rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map]
+      exact (dualSingleObjAddEquiv_map N E f g n).trans
+        (homRight_obj_smul_apply R N E _ (dualSingleObjAddEquiv N E X g) n).symm)
+
+/-- The component of `homRightSingleObjIso N E` at `X` sends `g` to the linear map
+`(ModCat.dualValueIso R E _ X).hom g`, read as a map out of `N`. -/
+@[simp]
+theorem homRightSingleObjIso_hom_hom_app_apply (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (g : ((ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N))).obj.obj X)
+    (n : N) :
+    homRightObjAddEquiv R N E ((homRightSingleObjIso N E).hom.hom.app X g) n =
+      (ModCat.dualValueIso R E _ X).hom g n :=
+  (rfl)
+
+/-- The component of the inverse of `homRightSingleObjIso N E` at `X` sends `f : Hom_R(N, E)` to
+the element of the dual whose linear map `(ModCat.dualValueIso R E _ X).hom` is `f`. -/
+@[simp]
+theorem dualValueIso_hom_homRightSingleObjIso_inv_hom_app_apply (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (f : (homRight R A N).obj E) (n : N) :
+    (ModCat.dualValueIso R E _ X).hom ((homRightSingleObjIso N E).inv.hom.app X f) n = f n :=
+  congrArg (DFunLike.coe (F := N →ₗ[R] E) · n) ((dualSingleObjAddEquiv N E X).apply_symm_apply f)
+
+end HomRight
 
 end TauCeti.BalancedTensorProduct

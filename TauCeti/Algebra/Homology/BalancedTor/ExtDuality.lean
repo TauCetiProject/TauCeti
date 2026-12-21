@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.BalancedTor.Linear
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Equivalence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.ExtDuality
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.HomRight
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 
 /-!
 # Duality between `Tor` and `Ext` over a ring
