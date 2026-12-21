@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Algebra.LinearTopology
 import TauCeti.RingTheory.Jacobson.Polynomial

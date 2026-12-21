@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import Mathlib.Topology.Algebra.Group.Units
@@ -37,11 +38,11 @@ namespace Ideal
 
 variable (I) [HenselianRing R I]
 
-/-- The power automorphism of the principal units of a Henselian pair. -/
-noncomputable def principalUnitGroupPowEquiv (hn : IsUnit (n : R)) :
-    I.principalUnitGroup ≃* I.principalUnitGroup := by
-  refine MulEquiv.ofBijective (powMonoidHom n)
-    ⟨pow_injective_principalUnitGroup HenselianRing.jac hn, ?_⟩
+/-- For a Henselian pair, the `n`-th power map on principal units is bijective when
+`n` is a unit in `R`. This gives the automorphism `powMulEquiv I.principalUnitGroup n`. -/
+theorem perfectRing_principalUnitGroup (hn : IsUnit (n : R)) :
+    PerfectRing I.principalUnitGroup n := by
+  refine ⟨pow_injective_principalUnitGroup HenselianRing.jac hn, ?_⟩
   intro u
   obtain ⟨a, ha, haI⟩ := TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem
     (J := I) le_rfl hn (mem_principalUnitGroup.mp u.property)
@@ -49,18 +50,8 @@ noncomputable def principalUnitGroupPowEquiv (hn : IsUnit (n : R)) :
   refine ⟨⟨hau.unit, mem_principalUnitGroup.mpr haI⟩, ?_⟩
   apply Subtype.ext
   apply Units.ext
-  simpa only [powMonoidHom_apply, Subgroup.coe_pow, Units.val_pow_eq_pow_val,
+  simpa only [Subgroup.coe_pow, Units.val_pow_eq_pow_val,
     IsUnit.unit_spec] using ha
-
-@[simp]
-theorem principalUnitGroupPowEquiv_apply (hn : IsUnit (n : R)) (u : I.principalUnitGroup) :
-    I.principalUnitGroupPowEquiv hn u = u ^ n := (rfl)
-
-@[simp]
-theorem principalUnitGroupPowEquiv_symm_apply_pow (hn : IsUnit (n : R))
-    (u : I.principalUnitGroup) :
-    (I.principalUnitGroupPowEquiv hn).symm u ^ n = u :=
-  (I.principalUnitGroupPowEquiv hn).apply_symm_apply u
 
 end Ideal
 
@@ -76,12 +67,13 @@ The source monoid need not be profinite. -/
 theorem existsUnique_pow_eq_of_mem_principalUnitGroup (χ : G →ₜ* Rˣ)
     (hn : IsUnit (n : R)) (hχ : ∀ g, χ g ∈ I.principalUnitGroup) :
     ∃! μ : G →ₜ* Rˣ, (∀ g, μ g ∈ I.principalUnitGroup) ∧ ∀ g, μ g ^ n = χ g := by
-  let ψ := (I.principalUnitGroupPowEquiv hn).symm.toMonoidHom.comp
+  let := I.perfectRing_principalUnitGroup hn
+  let ψ := (powMulEquiv I.principalUnitGroup n).symm.toMonoidHom.comp
     (χ.toMonoidHom.codRestrict I.principalUnitGroup hχ)
   let μ := I.principalUnitGroup.subtype.comp ψ
   have hm (g : G) : μ g ∈ I.principalUnitGroup := (ψ g).property
   have hp (g : G) : μ g ^ n = χ g :=
-    congrArg Subtype.val (I.principalUnitGroupPowEquiv_symm_apply_pow hn ⟨χ g, hχ g⟩)
+    congrArg Subtype.val (powMulEquiv_symm_pow_p I.principalUnitGroup n ⟨χ g, hχ g⟩)
   have hcont {f : G → Rˣ} (hf : ∀ g, f g ∈ I.principalUnitGroup)
       (hpow : Continuous fun g ↦ f g ^ n) : Continuous fun g ↦ (f g : R) := by
     apply IsLinearTopology.continuous_of_continuous_pow_of_sub_one_mem HenselianRing.jac hn
