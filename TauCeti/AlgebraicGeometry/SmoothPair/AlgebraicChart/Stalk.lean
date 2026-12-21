@@ -41,7 +41,8 @@ theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
               D.stalkIdeal x = Ideal.span {∏ i, (f i : X.presheaf.stalk x)}) :
     ∃ V : X.affineOpens, x ∈ V.val ∧ Nonempty (TauCeti.SmoothPair.AlgebraicChart k
       ((X.baseRingToStructurePresheaf k).app (op V.val)).hom (D.ideal V)) := by
-  obtain ⟨U, hxU₀, hsm, htower, hloc, hstalk⟩ :=
+  have := formallySmooth_stalk_of_smooth (k := k) x
+  obtain ⟨U, hxU₀, hsm, htower, hloc⟩ :=
     exists_smooth_affine_localization (k := k) x
   let L := X.presheaf.stalk x
   let : Algebra k Γ(X, U) := X.algebraOfOver k U.val

@@ -110,18 +110,6 @@ theorem isReduced_subscheme_ofIdealTop_span_singleton_iff (f : Γ(X, ⊤)) :
     rw [I.map_radical_ideal_germ U x hxU, hmap U x hxU]
     exact Ideal.radical_eq_iff.mpr (isRadical_iff_span_singleton.mp (h x))
 
-open CategoryTheory in
-/-- An ideal defining a reduced closed subscheme of an affine spectrum is radical. -/
-theorem isRadical_of_isReduced_subscheme_ofIdealSpec {R : CommRingCat} (J : Ideal R)
-    (h : IsReduced (ofIdealSpec J).subscheme) : J.IsRadical := by
-  have htop := (isReduced_subscheme_iff_isRadical_ideal (ofIdealSpec J)).mp h
-    ⟨⊤, isAffineOpen_top _⟩
-  simp only [ofIdealSpec, ofIdealTop_ideal, homOfLE_refl, op_id, (Spec R).presheaf.map_id,
-    CommRingCat.hom_id, Ideal.map_id] at htop
-  rw [← Ideal.comap_map_of_bijective (Scheme.ΓSpecIso R).inv.hom
-    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv) (I := J)]
-  exact htop.comap (Scheme.ΓSpecIso R).inv.hom
-
 /-- **A scheme is reduced exactly when its nilradical vanishes.** -/
 theorem _root_.AlgebraicGeometry.Scheme.nilradical_eq_bot_iff {X : Scheme} :
     X.nilradical = ⊥ ↔ IsReduced X := by

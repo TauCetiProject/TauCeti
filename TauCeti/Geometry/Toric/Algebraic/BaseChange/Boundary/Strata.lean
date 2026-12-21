@@ -153,7 +153,8 @@ theorem Fan.isReduced_comap_affineChartι_boundaryStratum (R : Type u) [CommRing
   · rw [Φ.comap_affineChartι_boundaryStratum_of_forall_le R J σ hσ]
     have hr := (Φ.isToricCone σ.property).isRadical_biSup_rayChartIdeal Φ.lattice R
       (Φ.raySlice J σ : Set _)
-    exact isReduced_ofIdealSpec_subscheme (A := .of (affineChartRing R Φ.lattice σ.val)) _ hr
+    exact (isReduced_ofIdealSpec_subscheme_iff
+      (A := .of (affineChartRing R Φ.lattice σ.val)) _).mpr hr
   · push Not at hσ
     rw [Φ.comap_affineChartι_boundaryStratum_of_exists_not_le R J σ hσ]
     exact ⟨fun U ↦ by have : U = ⊥ := Subsingleton.elim _ _; subst this; infer_instance⟩
