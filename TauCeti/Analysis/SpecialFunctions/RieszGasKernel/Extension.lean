@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Prod
+import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -64,7 +65,7 @@ theorem gasKernelExtension_apply {E : Type*} [SeminormedAddGroup E] (s : ℝ) (p
   rw [gasKernelExtension_apply, ite_eq_left rfl]
 
 /-- At a nonzero exponent the extension is a power of the radius divided by the exponent. -/
-theorem gasKernelExtension_of_ne_zero {E : Type*} [SeminormedAddGroup E] {s : ℝ}
+@[simp] theorem gasKernelExtension_of_ne_zero {E : Type*} [SeminormedAddGroup E] {s : ℝ}
     (hs : s ≠ 0) (p : E × ℝ) :
     gasKernelExtension s p = (‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2) / s := by
   rw [gasKernelExtension_apply, ite_eq_right hs]
@@ -139,13 +140,6 @@ theorem gasKernelExtensionPairing_apply (s : ℝ)
           deriv (fun y ↦ gasKernelExtension s (p.1, y)) p.2 *
             deriv (fun y ↦ φ (p.1, y)) p.2) := (rfl)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem radius_sq_pos {p : E × ℝ} (hp : p ≠ 0) :
-    0 < ‖p.1‖ ^ 2 + p.2 ^ 2 := by
-  by_cases hx : p.1 = 0
-  · exact add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero fun hy ↦ hp (Prod.ext hx hy))
-  · exact add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hx)) (sq_nonneg _)
-
 private theorem hasDerivAt_gasProfile (s : ℝ) {b : ℝ} (hb : 0 < b) :
     HasDerivAt (fun w : ℝ ↦ if s = 0 then -Real.log w / 2 else w ^ (-s / 2) / s)
       (-(b ^ (-s / 2 - 1)) / 2) b := by
@@ -180,7 +174,9 @@ theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
   dsimp only
   let b := ‖x‖ ^ 2 + y ^ 2
   let g (w : ℝ) := if s = 0 then -Real.log w / 2 else w ^ (-s / 2) / s
-  have hb : 0 < b := radius_sq_pos (p := (x, y)) hp
+  have hb : 0 < b := by
+    simpa only [b, Real.norm_eq_abs, sq_abs] using
+      Prod.norm_fst_pow_add_norm_snd_pow_pos (p := (x, y)) hp 2
   have hg : HasDerivAt g (-(b ^ (-s / 2 - 1)) / 2) b := hasDerivAt_gasProfile s hb
   simp only [gasKernelExtensionPairing_apply, gasKernelExtension_apply]
   have h := hg.inner_gradient_add_deriv_mul_of_comp_radius_sq hφ
@@ -205,41 +201,6 @@ private theorem integral_verticalGaussian_Iic (γ : ℝ) :
   simpa only [verticalGaussian, abs_neg, neg_sq, neg_zero] using
     (integral_comp_neg_Ioi 0 (verticalGaussian γ)).symm
 
-omit [FiniteDimensional ℝ E] in
-private theorem integral_dilate_weightedGaussian {s : ℝ} (hs : -2 < s)
-    (x : E) (y v : ℝ) (hb : 0 < ‖x‖ ^ 2 + y ^ 2) :
-    (∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
-      ((|t⁻¹ * y| ^ (s + 1 - (finrank ℝ E : ℝ)) * Real.exp (-(‖t⁻¹ • x‖ ^ 2 + (t⁻¹ * y) ^ 2))) *
-        (t⁻¹ * v))) = (Real.Gamma (s / 2 + 1) / 2) *
-      (|y| ^ (s + 1 - (finrank ℝ E : ℝ)) * ((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1) * v)) := by
-  let b := ‖x‖ ^ 2 + y ^ 2
-  rw [← integral_comp_rpow_Ioi _ (p := -1) (by norm_num)]
-  calc
-    _ = ∫ t in Ioi (0 : ℝ), (|y| ^ (s + 1 - (finrank ℝ E : ℝ)) * v) *
-        (t ^ (s + 1) * Real.exp (-b * t ^ (2 : ℝ))) := by
-      apply setIntegral_congr_fun measurableSet_Ioi
-      intro t (ht : 0 < t)
-      have hex : -(‖t • x‖ ^ 2 + (t * y) ^ 2) = -b * t ^ (2 : ℝ) := by
-        rw [norm_smul, Real.norm_of_nonneg ht.le, Real.rpow_two]
-        dsimp [b]
-        ring
-      simp only [abs_neg, abs_one, one_mul, Real.rpow_neg_one, inv_pow, inv_inv, hex,
-        abs_mul, abs_of_pos ht, Real.mul_rpow ht.le (abs_nonneg y)]
-      have hp : t ^ ((-1 : ℝ) - 1) * t ^ (finrank ℝ E + 1) *
-          t ^ (s + 1 - (finrank ℝ E : ℝ)) * t = t ^ (s + 1) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_add ht, ← Real.rpow_add ht, ← Real.rpow_add_one ht.ne']
-        congr 1
-        push_cast
-        ring
-      rw [← hp]
-      ring
-    _ = _ := by
-      rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_rpow (by norm_num : (0 : ℝ) < 2)
-        (by linarith : -1 < s + 1) (show 0 < b from hb)]
-      rw [show -(s + 1 + 1) / 2 = -s / 2 - 1 by ring, show (s + 1 + 1) / 2 = s / 2 + 1 by ring]
-      unfold b
-      ring
-
 private theorem integral_dilate_gaussian_indicator {s : ℝ} (hs : -2 < s)
     {S : Set ℝ} (hS : ∀ (a : ℝ), 0 < a → ∀ y, a * y ∈ S ↔ y ∈ S)
     {φ : E × ℝ → ℝ} {p : E × ℝ}
@@ -255,16 +216,19 @@ private theorem integral_dilate_gaussian_indicator {s : ℝ} (hs : -2 < s)
       gasKernelExtensionPairing_eq_fderiv s hφ]
     calc
       _ = ∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
-          ((|t⁻¹ * p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
+          (|t⁻¹ * p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
             Real.exp (-(‖t⁻¹ • p.1‖ ^ 2 + (t⁻¹ * p.2) ^ 2))) *
-            (t⁻¹ * fderiv ℝ φ p p)) := by
+            t⁻¹ * fderiv ℝ φ p p := by
         apply setIntegral_congr_fun measurableSet_Ioi
         intro t (ht : 0 < t)
         simp only [indicator_of_mem ((hS _ (inv_pos.mpr ht) _).2 hm), verticalGaussian, map_smul,
           smul_eq_mul, neg_add, Real.exp_add]
         ring
       _ = _ := by
-        rw [integral_dilate_weightedGaussian hs p.1 p.2 _ (radius_sq_pos hp)]
+        have hb : 0 < ‖p.1‖ ^ 2 + p.2 ^ 2 := by
+          simpa only [Real.norm_eq_abs, sq_abs] using Prod.norm_fst_pow_add_norm_snd_pow_pos hp 2
+        rw [integral_mul_const,
+          integral_Ioi_dilate_weightedGaussian (finrank ℝ E) hs p.1 p.2 hb]
         ring
   · rw [indicator_of_notMem (show p ∉ Prod.snd ⁻¹' S from hm), mul_zero]
     calc
