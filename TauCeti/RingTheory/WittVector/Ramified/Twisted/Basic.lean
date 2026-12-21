@@ -396,11 +396,23 @@ private theorem map_eq_mapFun (f : A →ₐ[O] B) (x : TW A) : map f x = mapFun 
 theorem coeff_map (f : A →ₐ[O] B) (x : TW A) (n : ℕ) : (map f x).coeff n = f (x.coeff n) := by
   simp only [map_eq_mapFun, mapFun, coeff_mk]
 
+/-- A surjective coefficient map induces a surjective map of twisted Witt vectors. -/
+theorem map_surjective {f : A →ₐ[O] B} (hf : Function.Surjective f) :
+    Function.Surjective (map (π := π) (Q := Q) f) := fun y ↦
+  ⟨⟨fun n ↦ (hf (y.coeff n)).choose⟩, by ext n; simp [(hf (y.coeff n)).choose_spec]⟩
+
 /-- The isomorphism with the ramified Witt vectors is natural in the coefficient algebra. -/
 @[simp]
 theorem ramifiedEquiv_map (f : A →ₐ[O] B) (x : TW A) :
     ramifiedEquiv (map f x) = RamifiedWittVector.map f (ramifiedEquiv x) := by
   rw [map_eq_mapFun, ramifiedEquiv_mapFun]
+
+/-- The inverse isomorphism with the ramified Witt vectors is natural in the coefficient
+algebra. -/
+@[simp]
+theorem ramifiedEquiv_symm_map (f : A →ₐ[O] B) (y : W A) :
+    (ramifiedEquiv.symm (RamifiedWittVector.map f y) : TW B) = map f (ramifiedEquiv.symm y) := by
+  rw [AlgEquiv.symm_apply_eq, ramifiedEquiv_map, AlgEquiv.apply_symm_apply]
 
 /-- The identity coefficient map induces the identity on twisted Witt vectors. -/
 @[simp]

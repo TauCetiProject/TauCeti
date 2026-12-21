@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 public import TauCeti.Algebra.NilHecke.Concatenation
+import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
 import TauCeti.Algebra.Module.Projective.FullyInvariant
 import TauCeti.RingTheory.Ideal.AdjoinNilpotent
 
@@ -70,18 +71,12 @@ theorem coinvariantRepresentation_blockMap_mk_rename (a : NilHeckeAlgebra R n)
     coinvariantRepresentation R (n + 1) (blockMap 0 n (n + 1) (by omega) a)
         (mk R (Fin (n + 1)) (rename Fin.castSucc p)) =
       mk R (Fin (n + 1)) (rename Fin.castSucc (polynomialRepresentation R n a p)) := by
-  have ha : a ∈ Algebra.adjoin R (Set.range (x (R := R) (n := n)) ∪ Set.range d) := by
-    rw [adjoin_range_x_union_range_d]
-    trivial
-  induction ha using Algebra.adjoin_induction generalizing p with
-  | mem a ha =>
-    rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
-    · have hi : (⟨i, by omega⟩ : Fin (n + 1)) = i.castSucc := Fin.ext (Fin.val_castSucc i).symm
-      simp [hi]
-    · simp [crossingDemazure_def, rename_demazure _ (Fin.castSucc_injective n)]
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | add a b _ _ ha hb => simp [ha, hb]
-  | mul a b _ _ ha hb => simp [ha, hb]
+  have h := congrArg (mk R (Fin (n + 1)))
+    (polynomialRepresentation_blockMap_zero_rename_mul_rename (m := 1) a p 1)
+  simp only [map_one, mul_one] at h
+  -- `Fin.castSucc` is `Fin.castAdd 1` by definition.
+  rw [coinvariantRepresentation_mk]
+  exact h
 
 /-- **Stable subspaces are ideals in the last variable.** Over every commutative ring, a
 subspace of the coinvariants of `n + 1` variables that is stable under the nilHecke algebra of
@@ -221,6 +216,31 @@ def lastDotPowSubmodule (t : ℕ) :
 theorem mem_lastDotPowSubmodule {t : ℕ} {q : PolynomialCoinvariant R (Fin (n + 1))} :
     q ∈ lastDotPowSubmodule R n t ↔ q ∈ Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n)) ^ t} :=
   Iff.rfl
+
+variable (R n) in
+/-- Multiplication by the `t`-th power of the last dot as an endomorphism of the
+last-strand restriction of the coinvariant module. -/
+def lastDotPowMap (t : ℕ) :
+    Module.End (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R 1)
+      (PolynomialCoinvariant R (Fin (n + 1))) where
+  toFun q := mk R (Fin (n + 1)) (X (Fin.last n)) ^ t * q
+  map_add' _ _ := mul_add _ _ _
+  map_smul' z q := (smul_mk_X_last_pow_mul z t q).symm
+
+/-- The last-dot power endomorphism multiplies coinvariant classes by `xₙᵗ`. -/
+@[simp]
+theorem lastDotPowMap_apply (t : ℕ) (q : PolynomialCoinvariant R (Fin (n + 1))) :
+    lastDotPowMap R n t q = mk R (Fin (n + 1)) (X (Fin.last n)) ^ t * q := (rfl)
+
+/-- The image of multiplication by `xₙᵗ` is the `t`-th term of the last-dot filtration. -/
+@[simp]
+theorem range_lastDotPowMap (t : ℕ) :
+    LinearMap.range (lastDotPowMap R n t) = lastDotPowSubmodule R n t := by
+  ext q
+  simp only [LinearMap.mem_range, lastDotPowMap_apply, mem_lastDotPowSubmodule,
+    Ideal.mem_span_singleton']
+  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, by rw [mul_comm, hc]⟩,
+    fun ⟨c, hc⟩ ↦ ⟨c, by rw [mul_comm, hc]⟩⟩
 
 /-- The zeroth power gives the whole coinvariant module. -/
 @[simp]

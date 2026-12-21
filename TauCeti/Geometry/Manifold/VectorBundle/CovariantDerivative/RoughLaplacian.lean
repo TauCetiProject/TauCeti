@@ -51,6 +51,8 @@ of basis.
   multiplication by two functions is `-2 ⟪grad f, grad g⟫ σ`.
 * `CovariantDerivative.roughLaplacian_smul`: the Leibniz rule for the rough Laplacian of the
   Levi-Civita second covariant derivative.
+* `CovariantDerivative.roughLaplacian_sub_smul_of_parallel`: subtracting `f • G` for parallel `G`
+  adds `(Δ f) • G` to the positive rough Laplacian.
 * `CovariantDerivative.roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul`: if
   `∇σ = ⟪B, ·⟫ ⊗ τ`, then `∇*∇ σ = -(div B) τ - ∇_B τ`.
 * `CovariantDerivative.roughLaplacian_eq_of_apply_eq_inner_smul`: for smooth sections rotated into
@@ -221,6 +223,24 @@ section LeviCivita
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
+/-- In the rough Laplacian of any section, one may replace a Levi-Civita tangent connection
+by the canonical Levi-Civita connection for the same Riemannian structure. -/
+theorem roughLaplacian_eq_roughLaplacian_leviCivitaConnection
+    (hcov : covT.IsLeviCivitaConnection) (x : M) :
+    cov.roughLaplacian covT σ x =
+      cov.roughLaplacian (leviCivitaConnection I M) σ x := by
+  by_cases hσ : CMDiff ∞ (T% σ)
+  · let c₀ := leviCivitaConnection I M
+    have hS : cov.secondCovariantDerivative covT σ x = cov.secondCovariantDerivative c₀ σ x := by
+      refine (eq_secondCovariantDerivative_iff cov _ hσ x _).2 ?_
+      intro Y hY u
+      have hY' : covT Y x = c₀ Y x :=
+        ContinuousLinearMap.ext (IsLeviCivitaConnection.uniqueness I hcov
+          (isLeviCivitaConnection_leviCivitaConnection I) (hY.mdifferentiableAt (by simp)))
+      rw [secondCovariantDerivative_apply cov covT hσ x hY, hY']
+    rw [roughLaplacian_def, roughLaplacian_def, hS]
+  · simp [hσ]
+
 /-- **Leibniz rule for the rough Laplacian.** With the Levi-Civita connection on the tangent
 bundle, `∇*∇(f σ) = f ∇*∇ σ - 2 ∇_{grad f} σ - (Δ f) σ` for a smooth function `f` and a smooth
 section `σ`, where `Δ = div ∘ grad` is the Laplace–Beltrami operator. -/
@@ -260,6 +280,19 @@ theorem roughLaplacian_smul (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hσ : CMDiff ∞
   simp only [hterm, Finset.sum_add_distrib, ← Finset.smul_sum, ← Finset.sum_smul, mul_smul,
     smul_neg]
   module
+
+/-- Subtracting a scalar function times a parallel section adds its scalar Laplacian times that
+section to the positive rough Laplacian. -/
+theorem roughLaplacian_sub_smul_of_parallel (hcov : covT.IsLeviCivitaConnection)
+    {B G : Π y : M, V y} (hB : CMDiff ∞ (T% B)) (hG : CMDiff ∞ (T% G)) (hpar : cov G = 0)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
+    cov.roughLaplacian covT (B - f • G) x =
+      cov.roughLaplacian covT B x + TauCeti.Manifold.laplaceBeltrami I f x • G x := by
+  rw [roughLaplacian_eq_roughLaplacian_leviCivitaConnection cov covT (σ := B - f • G) hcov,
+    roughLaplacian_eq_roughLaplacian_leviCivitaConnection cov covT (σ := B) hcov,
+    roughLaplacian_sub _ _ hB (hf.smul_section hG), roughLaplacian_smul _ hf hG,
+    cov.roughLaplacian_eq_zero_of_apply_eq_zero (leviCivitaConnection I M) hG hpar, hpar]
+  simp only [Pi.zero_apply, zero_apply, smul_zero, sub_zero, zero_sub, sub_neg_eq_add]
 
 /-- If `∇_v σ = ⟪Y, v⟫ τ`, then, with the Levi-Civita connection on the tangent bundle, the
 diagonal second covariant derivative is `∇²σ(e, e) = ⟪∇_e Y, e⟫ τ + ⟪Y, e⟫ ∇_e τ`. -/

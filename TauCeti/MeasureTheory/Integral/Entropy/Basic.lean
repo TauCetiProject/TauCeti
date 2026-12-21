@@ -175,6 +175,18 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_l
   linarith only [hbound,
     mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
 
+/-- A fourth moment suffices for integrability of the entropy integrand of a square on a
+finite measure space. -/
+theorem _root_.MeasureTheory.MemLp.integrable_sq_mul_log_sq {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 4 μ) :
+    Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ := by
+  refine ((integrable_const (1 : ℝ)).add (hf.integrable_norm_pow' (p := 4))).mono'
+    (Real.continuous_mul_log.comp_aestronglyMeasurable (hf.aestronglyMeasurable.pow 2))
+    (.of_forall fun x ↦ ?_)
+  rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, (by decide : Even 4).pow_abs,
+    show (4 : ℕ) = 2 * 2 by norm_num, pow_mul]
+  exact Real.abs_mul_log_le_one_add_sq _
+
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/
 theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)

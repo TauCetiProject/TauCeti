@@ -10,7 +10,7 @@ public import TauCeti.Topology.Homotopy.CompactApproximation
 public import TauCeti.Topology.Homotopy.Path
 public import TauCeti.Topology.PathSpace.Moore.Reparametrization
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # Coherence of the broken-geodesic approximation of the free loop space

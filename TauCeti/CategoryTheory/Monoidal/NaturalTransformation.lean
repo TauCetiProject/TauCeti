@@ -40,7 +40,9 @@ Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoida
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
 (`TauCeti.MonoidalFunctor.fullyFaithfulForget`). Their isomorphisms are the monoidal natural
 isomorphisms, so the core of this category is the groupoid of strong monoidal functors in which
-universal properties of free monoidal categories are stated. The category structure, induced
+universal properties of free monoidal categories are stated; precomposition
+`TauCeti.MonoidalFunctor.whiskeringLeft` restricts them along a strong monoidal functor, for
+instance a quotient functor. The category structure, induced
 from `LaxMonoidalFunctor C D`, and its forgetful-functor API follow Mathlib's bundled lax braided
 functors `CategoryTheory.LaxBraidedFunctor` (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean`).
 -/
@@ -194,6 +196,30 @@ theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
     simp only [comp_μ, Functor.whiskerRight_app, Category.assoc, μ_natural_assoc, cancel_epi] at h
     simpa using h
 
+/-- The comparison of two right adjoints is monoidal if both adjunctions are
+compatible with the same oplax monoidal structure on their left adjoint. -/
+theorem of_isMonoidal_ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
+    [F.OplaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (adj : F ⊣ G) (e : G ≅ H)
+    [adj.IsMonoidal] [(adj.ofNatIsoRight e).IsMonoidal] : NatTrans.IsMonoidal e.hom where
+  unit := by
+    rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := adj),
+      Adjunction.IsMonoidal.leftAdjoint_ε (adj := adj.ofNatIsoRight e)]
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc, e.hom.naturality]
+  tensor A B := by
+    rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj),
+      Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj.ofNatIsoRight e)]
+    simp only [Adjunction.ofNatIsoRight_unit, Adjunction.ofNatIsoRight_counit,
+      NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+    simp only [Category.assoc]
+    -- The transported adjunction has the same left functor. Its composites with H
+    -- must reduce on objects before the naturality equations match.
+    rw [← Adjunction.unit_naturality_assoc]
+    erw [e.hom.naturality]
+    rw [e.hom.naturality_assoc,
+      ← H.map_comp, ← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom]
+    simp only [← Category.assoc, ← F.map_comp, Iso.hom_inv_id_app, F.map_id, Category.id_comp]
+
 end CategoryTheory.NatTrans.IsMonoidal
 
 namespace TauCeti
@@ -287,6 +313,25 @@ def toFunctorIso {F G : MonoidalFunctor C D} (e : F ≅ G) : F.toFunctor ≅ G.t
 
 instance {F G : MonoidalFunctor C D} (e : F ≅ G) : NatTrans.IsMonoidal (toFunctorIso e).hom :=
   e.hom.hom.isMonoidal
+
+variable {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
+
+/-- The composite of two bundled strong monoidal functors. -/
+abbrev comp (F : MonoidalFunctor C D) (G : MonoidalFunctor D E) : MonoidalFunctor C E :=
+  of (F.toFunctor ⋙ G.toFunctor)
+
+/-- Precomposition with a strong monoidal functor `F : MonoidalFunctor C D`, acting on monoidal
+natural transformations by left whiskering. -/
+@[expose, simps! obj map_hom_hom]
+def whiskeringLeft (F : MonoidalFunctor C D) (E : Type u₃) [Category.{v₃} E]
+    [MonoidalCategory E] : MonoidalFunctor D E ⥤ MonoidalFunctor C E where
+  obj G := F.comp G
+  -- The monoidality of `β.hom.hom` is a structure field rather than an instance, and instance
+  -- search does not match the lax structures of the composites, so it is supplied explicitly.
+  map {G G'} β := @homMk _ _ _ _ _ _ (F.comp G) (F.comp G')
+    (Functor.whiskerLeft F.toFunctor β.hom.hom)
+    (@NatTrans.IsMonoidal.whiskerLeft _ _ _ _ _ _ _ _ _ F.toFunctor _ _ _ _ _ β.hom.hom
+      β.hom.isMonoidal)
 
 end MonoidalFunctor
 

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 
 /-!
-# Elliptic regularity for the Hodge Laplacian on `L²` forms
+# Elliptic regularity on `L²` forms, and for the Hodge Laplacian
 
 Let `M` be an oriented Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth
 metric, of dimension `m = k + 2 + l`, and let `Δ` be the self-adjoint Hodge Laplacian on the space
@@ -28,7 +28,14 @@ Laplacian of test forms sends this functional to that of `Δ u`
 since `Δ` is self-adjoint and extends the Hodge Laplacian of compactly supported smooth forms. The
 Hodge Laplacian is of Laplace type, hence elliptic, and elliptic operators shift the `H^s`
 singular support exactly by their order
-(`TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`). Hence:
+(`TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`). The consequences of
+this for any operator `T` on `L²` forms whose graph is tested in this way by an elliptic
+differential operator of order at most two are proved first, for `T u` in place of `Δ u`
+(`TauCeti.L2Form.sobolevSingularSupport_testPairing_apply_of_isSectionElliptic` and the lemmas
+after it); they also give the smoothness of the eigenforms of `T`
+(`TauCeti.L2Form.exists_smoothForm_ae_eq_of_apply_eq_smul_of_isSectionElliptic`), and they apply
+to the Witten Laplacian in
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Regularity`. Hence:
 
 * `u` is `H^(s + 2)` near a point exactly when `Δ u` is `H^s` there
   (`TauCeti.L2Form.sobolevSingularSupport_testPairing_hodgeLaplacian`); in particular `u` is
@@ -62,6 +69,16 @@ regularity step of the Hodge theorem on a closed manifold: a weak solution `u` o
 
 ## Main results
 
+* `TauCeti.L2Form.sobolevSingularSupport_testPairing_apply_of_isSectionElliptic`,
+  `TauCeti.L2Form.isLocallySobolevAt_testPairing_of_isSectionElliptic`,
+  `TauCeti.L2Form.isLocallySobolevAt_two_testPairing_of_isSectionElliptic`,
+  `TauCeti.L2Form.singularSupport_testPairing_apply_of_isSectionElliptic`,
+  `TauCeti.L2Form.exists_smoothForm_ae_eq_iff_of_isSectionElliptic`: an operator on `L²` forms
+  that is elliptic of order two in the sense of distributions gains two Sobolev orders, has domain
+  in `H²_loc` and is hypoelliptic.
+* `TauCeti.L2Form.isLocallySobolevAt_testPairing_of_apply_eq_smul_of_isSectionElliptic`,
+  `TauCeti.L2Form.exists_smoothForm_ae_eq_of_apply_eq_smul_of_isSectionElliptic`: its eigenforms
+  are smooth.
 * `TauCeti.L2Form.localOperatorDualCLM_hodgeLaplacianSection_testPairing`: `⟪u, Δ β⟫ = ⟪Δ u, β⟫`
   for `u` in the domain of `Δ` and every test form `β`.
 * `TauCeti.L2Form.sobolevSingularSupport_testPairing_hodgeLaplacian`,
@@ -126,6 +143,149 @@ namespace L2Form
 
 open compactlySupportedForms
 
+/-! ### Operators that are elliptic in the sense of distributions -/
+
+section Elliptic
+
+variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯}
+  {hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯ 2}
+  {T : L2Form 𝓘(ℝ, CoordinateSpace n) M k →ₗ.[ℝ] L2Form 𝓘(ℝ, CoordinateSpace n) M k}
+
+/-- **An operator on `L²` forms which is elliptic of order two in the sense of distributions gains
+two Sobolev orders.** Let `T` be an operator on `L²` forms whose graph is tested by an elliptic
+differential operator `P` of order at most two on the form bundle: `⟪u, P β⟫ = ⟪T u, β⟫` for `u`
+in the domain of `T` and every test form `β`. Then for every real `s` the `H^s` singular support of
+`T u` is the `H^(s + 2)` singular support of `u`, as functionals on test forms. -/
+theorem sobolevSingularSupport_testPairing_apply_of_isSectionElliptic
+    (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    (u : T.domain) (s : ℝ) :
+    BundleTest.sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s (testPairing (T u)) =
+      BundleTest.sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) (s + 2)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) := by
+  rw [← hT u, hσ.sobolevSingularSupport_localOperatorDualCLM]
+  norm_num
+
+/-- **Interior elliptic regularity in the sense of distributions.** If the graph of an operator
+`T` on `L²` forms is tested by an elliptic differential operator of order at most two, `u` lies in
+the domain of `T` and `T u` is `H^s` near `x`, as a functional on test forms, then `u` is
+`H^(s + 2)` near `x`. -/
+theorem isLocallySobolevAt_testPairing_of_isSectionElliptic (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    (u : T.domain) {s : ℝ} {x : M}
+    (h : BundleTest.IsLocallySobolevAt s (testPairing (T u)) x) :
+    BundleTest.IsLocallySobolevAt (s + 2)
+      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x := by
+  have h' : x ∉ BundleTest.sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s
+      (testPairing (T u)) := fun hx ↦ (BundleTest.mem_sobolevSingularSupport_iff.1 hx) h
+  rw [sobolevSingularSupport_testPairing_apply_of_isSectionElliptic hσ hT u s,
+    BundleTest.mem_sobolevSingularSupport_iff, not_not] at h'
+  exact h'
+
+/-- **The domain lies in `H²_loc`.** If the graph of an operator `T` on `L²` forms is tested by an
+elliptic differential operator of order at most two, every `u` in the domain of `T` is `H²` near
+every point, as a functional on test forms, since `u` and `T u` are square integrable, hence `H⁰`
+near every point. -/
+theorem isLocallySobolevAt_two_testPairing_of_isSectionElliptic (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    (u : T.domain) (x : M) :
+    BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x := by
+  simpa using isLocallySobolevAt_testPairing_of_isSectionElliptic hσ hT u
+    (isLocallySobolevAt_zero_testPairing _ x)
+
+/-- **Hypoellipticity in the sense of distributions.** If the graph of an operator `T` on `L²`
+forms is tested by an elliptic differential operator of order at most two, then for `u` in the
+domain of `T`, `u` and `T u` have the same singular support, as functionals on test forms. -/
+theorem singularSupport_testPairing_apply_of_isSectionElliptic (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    (u : T.domain) :
+    BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n) (testPairing (T u)) =
+      BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) := by
+  simp_rw [BundleTest.singularSupport_eq_closure_iUnion_sobolevSingularSupport,
+    sobolevSingularSupport_testPairing_apply_of_isSectionElliptic hσ hT u]
+  congr 1
+  exact (Equiv.addRight (2 : ℝ)).iSup_comp (g := fun s ↦ BundleTest.sobolevSingularSupport
+    𝓘(ℝ, CoordinateSpace n) s (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)))
+
+/-- **Smoothness of `u` and of `T u` agree.** If the graph of an operator `T` on `L²` forms is
+tested by an elliptic differential operator of order at most two, then for `u` in the domain of
+`T`, `u` agrees almost everywhere with a smooth form exactly when `T u` does. -/
+theorem exists_smoothForm_ae_eq_iff_of_isSectionElliptic (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    (u : T.domain) :
+    (∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) x =
+            WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
+      ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          T u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) := by
+  rw [← singularSupport_testPairing_eq_empty_iff, ← singularSupport_testPairing_eq_empty_iff,
+    singularSupport_testPairing_apply_of_isSectionElliptic hσ hT]
+
+/-- **Eigenforms are `H^s` for every `s`.** If the graph of an operator `T` on `L²` forms is tested
+by an elliptic differential operator of order at most two, `u` lies in the domain of `T` and
+`T u = μ u`, then `u` is `H^s` near every point, for every real `s`, as a functional on test
+forms. -/
+theorem isLocallySobolevAt_testPairing_of_apply_eq_smul_of_isSectionElliptic
+    (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    {u : T.domain} {μ : ℝ} (hu : T u = μ • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) (s : ℝ)
+    (x : M) :
+    BundleTest.IsLocallySobolevAt s (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x := by
+  -- Since `T u = μ u`, each gain of two Sobolev orders for `T u` is one for `u`.
+  have h (j : ℕ) (y : M) : BundleTest.IsLocallySobolevAt (2 * j)
+      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) y := by
+    induction j generalizing y with
+    | zero => simpa using isLocallySobolevAt_zero_testPairing _ y
+    | succ j ih =>
+      have h₂ := isLocallySobolevAt_testPairing_of_isSectionElliptic hσ hT u (s := 2 * j) (x := y)
+        (by rw [hu, testPairing_smul]; exact (ih y).smul μ)
+      exact h₂.mono (by push_cast; linarith)
+  obtain ⟨j, hj⟩ := exists_nat_ge (s / 2)
+  exact (h j x).mono (by linarith)
+
+/-- **Eigenforms are smooth.** If the graph of an operator `T` on `L²` forms is tested by an
+elliptic differential operator of order at most two, `u` lies in the domain of `T` and
+`T u = μ u`, then `u` agrees almost everywhere with a smooth form. -/
+theorem exists_smoothForm_ae_eq_of_apply_eq_smul_of_isSectionElliptic
+    (hσ : IsSectionElliptic ⟨P, hP⟩)
+    (hT : ∀ u : T.domain, BundleTest.localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP)
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) = testPairing (T u))
+    {u : T.domain} {μ : ℝ} (hu : T u = μ • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) :
+    ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+      ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+        (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) x =
+          WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
+  exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty _ <|
+    Set.eq_empty_of_forall_notMem fun _ ↦
+      BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 <|
+        Filter.Eventually.of_forall fun y s ↦
+          isLocallySobolevAt_testPairing_of_apply_eq_smul_of_isSectionElliptic hσ hT hu s y
+
+end Elliptic
+
 /-! ### The Hodge Laplacian as a distributional operator -/
 
 /-- **The Hodge Laplacian on `L²` forms is the distributional Hodge Laplacian.** For `u` in the
@@ -155,12 +315,11 @@ theorem sobolevSingularSupport_testPairing_hodgeLaplacian (hkl : k + 1 + 1 + l =
     BundleTest.sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s
         (testPairing (hodgeLaplacian o hkl u)) =
       BundleTest.sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) (s + 2)
-        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) := by
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) :=
   have hkl' : k + 1 + (l + 1) = m := by omega
-  rw [← localOperatorDualCLM_hodgeLaplacianSection_testPairing o hkl hkl' u,
+  sobolevSingularSupport_testPairing_apply_of_isSectionElliptic
     (isSectionLaplaceType_hodgeLaplacianSection o hkl').isSectionElliptic
-      |>.sobolevSingularSupport_localOperatorDualCLM]
-  norm_num
+    (localOperatorDualCLM_hodgeLaplacianSection_testPairing o hkl hkl') u s
 
 /-- **Interior elliptic regularity for the Hodge Laplacian on `L²` forms.** For `u` in the domain
 of the Hodge Laplacian on `L²` forms, if `Δ u` is `H^s` near `x`, as a functional on test forms,
@@ -169,13 +328,11 @@ theorem isLocallySobolevAt_testPairing_of_hodgeLaplacian (hkl : k + 1 + 1 + l = 
     (u : (hodgeLaplacian o hkl).domain) {s : ℝ} {x : M}
     (h : BundleTest.IsLocallySobolevAt s (testPairing (hodgeLaplacian o hkl u)) x) :
     BundleTest.IsLocallySobolevAt (s + 2)
-      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) x := by
-  have h' : x ∉ BundleTest.sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s
-      (testPairing (hodgeLaplacian o hkl u)) := fun hx ↦
-    (BundleTest.mem_sobolevSingularSupport_iff.1 hx) h
-  rw [sobolevSingularSupport_testPairing_hodgeLaplacian o hkl u s,
-    BundleTest.mem_sobolevSingularSupport_iff, not_not] at h'
-  exact h'
+      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) x :=
+  have hkl' : k + 1 + (l + 1) = m := by omega
+  isLocallySobolevAt_testPairing_of_isSectionElliptic
+    (isSectionLaplaceType_hodgeLaplacianSection o hkl').isSectionElliptic
+    (localOperatorDualCLM_hodgeLaplacianSection_testPairing o hkl hkl') u h
 
 /-- **The domain of the Hodge Laplacian on `L²` forms lies in `H²_loc`.** Every `u` in the domain
 of the Hodge Laplacian on `L²` forms is `H²` near every point, as a functional on test forms,
@@ -183,9 +340,11 @@ since `u` and `Δ u` are square integrable, hence `H⁰` near every point. -/
 theorem isLocallySobolevAt_two_testPairing (hkl : k + 1 + 1 + l = m)
     (u : (hodgeLaplacian o hkl).domain) (x : M) :
     BundleTest.IsLocallySobolevAt 2
-      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) x := by
-  simpa using isLocallySobolevAt_testPairing_of_hodgeLaplacian o hkl u
-    (isLocallySobolevAt_zero_testPairing _ x)
+      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) x :=
+  have hkl' : k + 1 + (l + 1) = m := by omega
+  isLocallySobolevAt_two_testPairing_of_isSectionElliptic
+    (isSectionLaplaceType_hodgeLaplacianSection o hkl').isSectionElliptic
+    (localOperatorDualCLM_hodgeLaplacianSection_testPairing o hkl hkl') u x
 
 /-- **The Hodge Laplacian on `L²` forms is hypoelliptic.** For `u` in the domain of the Hodge
 Laplacian on `L²` forms, `u` and `Δ u` have the same singular support, as functionals on test
@@ -194,12 +353,11 @@ theorem singularSupport_testPairing_hodgeLaplacian (hkl : k + 1 + 1 + l = m)
     (u : (hodgeLaplacian o hkl).domain) :
     BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n) (testPairing (hodgeLaplacian o hkl u)) =
       BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n)
-        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) := by
-  simp_rw [BundleTest.singularSupport_eq_closure_iUnion_sobolevSingularSupport,
-    sobolevSingularSupport_testPairing_hodgeLaplacian o hkl u]
-  congr 1
-  exact (Equiv.addRight (2 : ℝ)).iSup_comp (g := fun s ↦ BundleTest.sobolevSingularSupport
-    𝓘(ℝ, CoordinateSpace n) s (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))))
+        (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) :=
+  have hkl' : k + 1 + (l + 1) = m := by omega
+  singularSupport_testPairing_apply_of_isSectionElliptic
+    (isSectionLaplaceType_hodgeLaplacianSection o hkl').isSectionElliptic
+    (localOperatorDualCLM_hodgeLaplacianSection_testPairing o hkl hkl') u
 
 /-- **An element of the domain of the Hodge Laplacian is smooth exactly when its Laplacian is.**
 For `u` in the domain of the Hodge Laplacian on `L²` forms, `u` agrees almost everywhere with a
@@ -212,9 +370,11 @@ theorem exists_smoothForm_ae_eq_iff_hodgeLaplacian (hkl : k + 1 + 1 + l = m)
             WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
       ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1),
         ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
-          hodgeLaplacian o hkl u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) := by
-  rw [← singularSupport_testPairing_eq_empty_iff, ← singularSupport_testPairing_eq_empty_iff,
-    singularSupport_testPairing_hodgeLaplacian]
+          hodgeLaplacian o hkl u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
+  have hkl' : k + 1 + (l + 1) = m := by omega
+  exists_smoothForm_ae_eq_iff_of_isSectionElliptic
+    (isSectionLaplaceType_hodgeLaplacianSection o hkl').isSectionElliptic
+    (localOperatorDualCLM_hodgeLaplacianSection_testPairing o hkl hkl') u
 
 /-- **On a closed manifold, an element of the domain of the Hodge Laplacian is a smooth form
 exactly when its Laplacian is.** On a compact manifold, for `u` in the domain of the Hodge

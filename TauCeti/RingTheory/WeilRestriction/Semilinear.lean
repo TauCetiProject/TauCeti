@@ -246,8 +246,8 @@ theorem inducedAction_eq_one (hB : ρB = 1) (hC : ρC = 1) : inducedAction ρB �
   ext γ x
   rw [inducedAction_apply,
     semilinearMap_congr (φ := ((1 : Γ →* RingAut C) γ : C →+* C)) (φ' := RingHom.id C)
-      (MonoidHom.one_apply γ) (RingHom.ext fun _ ↦ rfl) (h γ), semilinearMap_one,
-    AlgHom.id_apply, MonoidHom.one_apply, AlgEquiv.one_apply]
+      (one_apply γ) (RingHom.ext fun _ ↦ rfl) (h γ), semilinearMap_one,
+    AlgHom.id_apply, one_apply, AlgEquiv.one_apply]
 
 /-- The left `MulSemiringAction` of `Γ` on `WeilRestriction A B C` attached to `inducedAction`. -/
 @[instance_reducible]

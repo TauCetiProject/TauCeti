@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Multilinear.Curry
 public import TauCeti.RingTheory.CyclicCohomology.Matrix
 public import TauCeti.RingTheory.HochschildCohomology.Complex
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Matrix.Basis
 import TauCeti.Logic.Equiv.Fin.Basic
 

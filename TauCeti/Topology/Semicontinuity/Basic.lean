@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Data.EReal.Basic
 
 /-!
 # Semicontinuity of suprema, series, and locally constant sums
@@ -29,9 +30,17 @@ locally constant (`UpperSemicontinuous.isLocallyConstant_of_isLocallyConstant_ad
 neither can increase, so neither can decrease. This is how constancy of a sum of fibre dimensions
 forces constancy of each summand.
 
+A function lower semicontinuous on a closed set `K` and redefined to be `⊤` off `K` is lower
+semicontinuous everywhere (`LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top`), so results
+about globally lower semicontinuous functions apply to it.
+
 If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
 (`IsCompact.eventually_forall_mul_add_pos`).
+
+An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
+bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
+attains its supremum.
 -/
 
 public section
@@ -46,6 +55,25 @@ theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [Linea
   refine isOpen_iff_eventually.2 fun x hx ↦ ?_
   obtain ⟨a, ha, b, hb, hlt⟩ := (Set.mem_ofPred.1 hx).exists_disjoint_Iio_Ioi
   filter_upwards [hf x a ha, hg x b hb] with y hy hy' using hlt _ hy _ hy'
+
+/-- A function lower semicontinuous on a closed set becomes lower semicontinuous everywhere when
+it is redefined to be `⊤` off that set. -/
+theorem LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top {X β : Type*}
+    [TopologicalSpace X] [Preorder β] [OrderTop β] {f : X → β} {K : Set X}
+    [DecidablePred (· ∈ K)] (hK : IsClosed K) (hf : LowerSemicontinuousOn f K) :
+    LowerSemicontinuous (K.piecewise f ⊤) := by
+  intro x y hy
+  by_cases hx : x ∈ K
+  · rw [Set.piecewise_eq_of_mem _ _ _ hx] at hy
+    filter_upwards [eventually_nhdsWithin_iff.1 (hf x hx y hy)] with z hz
+    by_cases hzK : z ∈ K
+    · rw [Set.piecewise_eq_of_mem _ _ _ hzK]
+      exact hz hzK
+    · rw [Set.piecewise_eq_of_notMem _ _ _ hzK, Pi.top_apply]
+      exact hy.trans_le le_top
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hx, Pi.top_apply] at hy
+    filter_upwards [hK.isOpen_compl.mem_nhds hx] with z hz
+    rwa [Set.piecewise_eq_of_notMem _ _ _ hz, Pi.top_apply]
 
 namespace TauCeti
 
@@ -151,3 +179,13 @@ theorem isLocallyConstant_of_isLocallyConstant_add (hu : UpperSemicontinuous u)
   omega
 
 end UpperSemicontinuous
+
+/-- An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set
+is bounded above there by a real number. -/
+theorem UpperSemicontinuousOn.exists_forall_le_coe {X : Type*} [TopologicalSpace X]
+    {u : X → EReal} {K : Set X} (hu : UpperSemicontinuousOn u K) (hK : IsCompact K)
+    (htop : ∀ x ∈ K, u x ≠ ⊤) : ∃ C : ℝ, ∀ x ∈ K, u x ≤ C := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, fun x hx ↦ absurd hx (Set.notMem_empty x)⟩
+  obtain ⟨x₀, hx₀K, hx₀⟩ := hu.exists_isMaxOn hne hK
+  exact ⟨(u x₀).toReal, fun x hx ↦ (hx₀ hx).trans (EReal.le_coe_toReal (htop x₀ hx₀K))⟩

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Biproduct
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Dual
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Picard
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -163,6 +163,18 @@ theorem isContMDiff_pullback_of_contMDiff (A : FiniteRankBundleCore 𝕜 Y)
 instance isContMDiff_pullback (A : FiniteRankBundleCore 𝕜 Y) [A.core.IsContMDiff IY n]
     (f : C^n⟮IX, X; IY, Y⟯) : (A.pullback f.toContinuousMap).core.IsContMDiff IX n :=
   isContMDiff_pullback_of_contMDiff A f.contMDiff
+
+/-- The pullback of a `C^n` finite-rank core along a bundled `C^n` map. -/
+-- Expose the underlying core so the dependent fibre model reduces to the topological pullback.
+@[expose]
+def _root_.TauCeti.ContMDiffFiniteRankBundleCore.pullback
+    (A : TauCeti.ContMDiffFiniteRankBundleCore IY n Y) (f : C^n⟮IX, X; IY, Y⟯) :
+    TauCeti.ContMDiffFiniteRankBundleCore IX n X :=
+  ⟨A.toCore.pullback f.toContinuousMap, inferInstance⟩
+
+@[simp] theorem _root_.TauCeti.ContMDiffFiniteRankBundleCore.toCore_pullback
+    (A : TauCeti.ContMDiffFiniteRankBundleCore IY n Y) (f : C^n⟮IX, X; IY, Y⟯) :
+    (A.pullback f).toCore = A.toCore.pullback f.toContinuousMap := (rfl)
 
 /-- If `a : A ⟶ D` has a `C^n` `(f i, f j)` chart operator and `f` is `C^n` on the pulled-back
 chart overlap, then `pullbackMap a f` has a `C^n` `(i, j)` chart operator. -/

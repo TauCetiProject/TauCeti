@@ -127,6 +127,16 @@ namespace ClosedSubgroup
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
   [NormedSpace ℝ E] (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
 
+/-- The normed group structure of the model space, fixed to the `Submodule` instance that
+`ClosedSubgroup.instLieGroup` and the other upstream declarations use. -/
+local instance instNormedAddCommGroupModelSpace : NormedAddCommGroup ModelSpace(G, n, 𝕜) :=
+  Submodule.normedAddCommGroup _
+
+/-- The real normed-space structure of the model space, stated directly since instance search for
+it exhausts its budget. -/
+local instance instNormedSpaceModelSpace : NormedSpace ℝ ModelSpace(G, n, 𝕜) :=
+  Submodule.normedSpace _
+
 /-! ### Smooth local potential and principal connection form -/
 
 /-- A chosen continuous real-linear retraction from `Matrix n n 𝕜` onto `GroupLieAlgebra IG G`,

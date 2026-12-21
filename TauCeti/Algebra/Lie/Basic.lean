@@ -604,6 +604,22 @@ theorem apply_lie_eq_zero_of_lieAnnihilator_eq_top {ν : Module.Dual R L}
   have := LinearMap.congr_fun ((lieAnnihilator_eq_top_iff R L).1 hν x) y
   rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at this
 
+variable {R L} in
+/-- **Annihilating a functional modulo a supplement of its annihilator.** Let `𝔮 ⊆ L` be a
+submodule with `L_ν + 𝔮 = L`, where `L_ν` is the annihilator of `ν` in the coadjoint module
+`Module.Dual R L`. If `ν ⁅y, η⁆ = 0` for every `η ∈ 𝔮`, then `y` annihilates `ν`: on `L_ν` the
+functional `ν ⁅y, ·⁆` vanishes by antisymmetry. -/
+theorem mem_lieAnnihilator_of_forall_apply_lie_eq_zero {ν : Module.Dual R L} {𝔮 : Submodule R L}
+    (h𝔮 : Codisjoint (lieAnnihilator R L ν).toSubmodule 𝔮) {y : L}
+    (hy : ∀ η ∈ 𝔮, ν ⁅y, η⁆ = 0) : y ∈ lieAnnihilator R L ν := by
+  rw [mem_lieAnnihilator]
+  ext ξ
+  obtain ⟨z, hz, η, hη, rfl⟩ := Submodule.mem_sup.1 (h𝔮.eq_top ▸ Submodule.mem_top : ξ ∈ _)
+  have hz' : ν ⁅y, z⁆ = 0 := by
+    rw [← lie_skew, map_neg, neg_eq_zero]
+    simpa [Module.Dual.lie_apply] using LinearMap.congr_fun ((mem_lieAnnihilator R L).1 hz) y
+  simp [Module.Dual.lie_apply, hz', hy η hη]
+
 /-- **A vector is annihilated by a generated Lie subalgebra if and only if it is annihilated by
 the generating set.** -/
 theorem lieSpan_le_lieAnnihilator_iff {s : Set L} {v : M} :
@@ -866,6 +882,6 @@ theorem repr_lie_eq_sum {R L ι : Type*} [CommRing R] [LieRing L] [LieAlgebra R 
     b.repr ⁅X, Y⁆ k = ∑ i : ι, b.repr X i * b.repr ⁅b i, Y⁆ k := by
   conv_lhs => rw [← b.sum_repr X]
   rw [sum_lie]
-  simp [smul_lie, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, smul_eq_mul]
+  simp [smul_lie, map_sum, map_smul, smul_eq_mul]
 
 end Module.Basis

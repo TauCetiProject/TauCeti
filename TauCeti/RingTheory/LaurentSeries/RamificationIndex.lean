@@ -6,21 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.PNat.Basic
+public import Mathlib.NumberTheory.Divisors
 public import Mathlib.Order.BoundedOrder.Basic
 public import Mathlib.Order.Directed
+public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Ramification indices
 
 Ramified Laurent levels are indexed by positive natural numbers ordered by divisibility. This
-file introduces that index type, shows it is a directed order with bottom element `1`, and
-records the transition degree `m / n` attached to `n ∣ m`. The factorial indices `(i + 1)!` are
-monotone and cofinal in this order.
+file introduces that index type, shows it is a locally finite directed order with bottom
+element `1`, and records the transition degree `m / n` attached to `n ∣ m`. The factorial
+indices `(i + 1)!` are monotone and cofinal in this order.
 
 ## Main definitions
 
 * `TauCeti.RamificationIndex`: positive natural numbers ordered by divisibility.
+* `TauCeti.RamificationIndex.divisors`: the finite set of indices below a given index.
 * `TauCeti.RamificationIndex.transitionDegree`: the quotient `m / n` attached to `n ≤ m`.
 * `TauCeti.RamificationIndex.factorial`: the index `(i + 1)!`.
 -/
@@ -114,6 +117,52 @@ theorem monotone_factorial : Monotone factorial := fun _ _ h =>
 theorem le_factorial_coe_toPNat_sub_one (n : RamificationIndex) :
     n ≤ factorial ((n.toPNat : ℕ) - 1) :=
   le_iff_dvd.2 (PNat.dvd_iff.2 (Nat.dvd_factorial_sub_one_add_one (n.toPNat : ℕ)))
+
+/-! ### Divisor intervals
+
+Adapted from B. Braams, `lean-COMB`, `COMB/GeneratingFunctions/Mobius.lean`,
+<https://github.com/bjbraams/lean-COMB>. -/
+
+open Finset
+
+instance : DecidableEq RamificationIndex := fun a b ↦
+  decidable_of_iff (a.toPNat = b.toPNat) RamificationIndex.ext_iff.symm
+
+instance : DecidableLE RamificationIndex := fun a b ↦
+  decidable_of_iff ((a.toPNat : ℕ) ∣ b.toPNat) (by rw [le_iff_dvd, PNat.dvd_iff])
+
+/-- The divisors of `n`, as a finite set of elements of the divisor poset. -/
+def divisors (n : RamificationIndex) : Finset RamificationIndex :=
+  (n.toPNat : ℕ).divisors.attach.map
+    ⟨fun d ↦ ⟨⟨d.val, Nat.pos_of_mem_divisors d.property⟩⟩, fun d d' h ↦
+      Subtype.ext (by injection h with h; exact congrArg PNat.val h)⟩
+
+/-- The divisors of `n` are the elements below `n`. -/
+@[simp]
+theorem mem_divisors {a n : RamificationIndex} : a ∈ divisors n ↔ a ≤ n := by
+  rw [le_iff_dvd, PNat.dvd_iff, divisors, mem_map]
+  constructor
+  · rintro ⟨d, -, rfl⟩
+    exact Nat.dvd_of_mem_divisors d.property
+  · intro h
+    exact ⟨⟨a.toPNat, Nat.mem_divisors.2 ⟨h, n.toPNat.ne_zero⟩⟩, mem_attach _ _, rfl⟩
+
+/-- A sum over `divisors n` is a sum over the natural number divisors of `n`. -/
+theorem sum_divisors {M : Type*} [AddCommMonoid M] (n : RamificationIndex) (f : ℕ → M) :
+    ∑ a ∈ divisors n, f a.toPNat = ∑ d ∈ (n.toPNat : ℕ).divisors, f d := by
+  rw [divisors, sum_map]
+  exact sum_attach _ f
+
+/-- The intervals of the divisor poset: `[a, b]` is the set of the divisors of `b` that are
+multiples of `a`. -/
+instance : LocallyFiniteOrder RamificationIndex :=
+  LocallyFiniteOrder.ofIcc RamificationIndex (fun a b ↦ (divisors b).filter (a ≤ ·)) fun a b x ↦ by
+    rw [mem_filter, mem_divisors, and_comm]
+
+/-- The principal order ideal of `n` in the divisor poset is the set of the divisors of `n`. -/
+theorem Iic_eq_divisors (n : RamificationIndex) : Iic n = divisors n := by
+  ext
+  rw [mem_Iic, mem_divisors]
 
 end RamificationIndex
 

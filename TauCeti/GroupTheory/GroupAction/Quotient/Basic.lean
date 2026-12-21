@@ -31,6 +31,9 @@ acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distri
 assembled by Mathlib's `Function.Surjective.distribMulActionLeft`): the action of `G` descends to
 the quotient `H` of `G`.
 
+An additive map `f : E →+ E'` inducing a map of orbit spaces `E / L → E' / L'` of additive
+subgroups carries `L` into `L'`.
+
 ## Main results
 
 * `MulAction.selfEquivSigmaOrbits'_symm_apply` (and `AddAction.selfEquivSigmaOrbits'_symm_apply`):
@@ -53,6 +56,8 @@ the quotient `H` of `G`.
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
+* `AddMonoidHom.apply_mem_of_orbitRelQuotient_mk`: an additive map inducing a map of orbit spaces
+  of additive subgroups carries the subgroups into each other.
 -/
 
 public section
@@ -188,3 +193,21 @@ theorem smul_distribMulActionOfSurjective (g : G) (m : M) :
 end ActionOfSurjective
 
 end MonoidHom
+
+namespace AddMonoidHom
+
+/-- A map `φ : E / L → E' / L'` of orbit spaces induced by an additive map `f : E → E'` forces `f`
+to carry `L` into `L'`: for `l ∈ L`, `f l` and `f 0 = 0` have the same image `φ [l] = φ [0]`. -/
+theorem apply_mem_of_orbitRelQuotient_mk {E E' : Type*} [AddGroup E] [AddGroup E']
+    {L : AddSubgroup E} {L' : AddSubgroup E'} (f : E →+ E')
+    (φ : AddAction.orbitRel.Quotient L E → AddAction.orbitRel.Quotient L' E')
+    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
+    {l : E} (hl : l ∈ L) : f l ∈ L' := by
+  have h : _root_.Quotient.mk (AddAction.orbitRel L E) l = _root_.Quotient.mk _ 0 :=
+    Quotient.sound (AddAction.orbitRel_apply.mpr (AddAction.mem_orbit_iff.mpr ⟨⟨l, hl⟩, by simp⟩))
+  obtain ⟨g, hg⟩ := AddAction.mem_orbit_iff.mp (AddAction.orbitRel_apply.mp
+    (Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))))
+  rw [← hg, map_zero, AddSubgroup.vadd_def, vadd_eq_add, add_zero]
+  exact g.property
+
+end AddMonoidHom

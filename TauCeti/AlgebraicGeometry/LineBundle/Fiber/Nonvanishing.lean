@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+
+/-!
+# Nonzero sections on residue fibres
+
+On a reduced residue fibre, the pullback of a line bundle section is nonzero exactly when
+the fibre meets its nonvanishing locus. For an open morphism, this is an open condition
+on the base point.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Limits TopologicalSpace
+open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+universe u
+
+variable {X S : Scheme.{u}} (L : InvertibleSheaf X) (f : X ⟶ S)
+
+private theorem nonvanishingLocus_pullbackSections_fiberι_ne_bot_iff
+    (s : Γ(L.obj, ⊤)) (y : S) :
+    ((Scheme.Modules.pullback (f.fiberι y)).obj L.obj).nonvanishingLocus
+        ((f.fiberι y).pullbackSections L.obj ⊤ s) ≠ ⊥ ↔
+      y ∈ f '' (L.obj.nonvanishingLocus s : Set X) := by
+  rw [Opens.ne_bot_iff_nonempty, (f.fiberι y).nonvanishingLocus_pullbackSections,
+    Scheme.Hom.coe_preimage, Set.nonempty_preimage_iff, f.range_fiberι,
+    ← Set.image_inter_nonempty_iff, Set.inter_singleton_nonempty]
+
+/-- A residue fibre meets the nonvanishing locus of a section exactly when its pullback
+is nonzero, provided the fibre is reduced. -/
+theorem pullbackSections_fiberι_ne_zero_iff (s : Γ(L.obj, ⊤)) (y : S)
+    [IsReduced (f.fiber y)] :
+    (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0 ↔
+      y ∈ f '' (L.obj.nonvanishingLocus s : Set X) := by
+  exact (nonvanishingLocus_eq_bot_iff ((f.fiberι y).pullbackSections L.obj ⊤ s)).not.symm.trans
+    (L.nonvanishingLocus_pullbackSections_fiberι_ne_bot_iff f s y)
+
+/-- For an open map with reduced fibres, a line bundle section is nonzero on an open
+set of residue fibres. -/
+theorem isOpen_setOf_pullbackSections_fiberι_ne_zero (hf : IsOpenMap f)
+    [∀ y, IsReduced (f.fiber y)] (s : Γ(L.obj, ⊤)) :
+    IsOpen {y | (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0} := by
+  -- Identify the fibre condition with the image of the section's nonvanishing locus.
+  convert hf _ (L.obj.nonvanishingLocus s).isOpen using 1
+  ext y
+  exact L.pullbackSections_fiberι_ne_zero_iff f s y
+
+/-- A section nonzero on a residue fibre remains nonzero on every residue fibre over some
+affine neighborhood of that point. The neighborhood is a base open, so its pullback is a
+neighborhood of the entire original fibre. -/
+theorem exists_isAffineOpen_forall_pullbackSections_fiberι_ne_zero (hf : IsOpenMap f)
+    {s : Γ(L.obj, ⊤)} {y : S} [IsReduced (f.fiber y)]
+    (hy : (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0) :
+    ∃ U : S.Opens, IsAffineOpen U ∧ y ∈ U ∧
+      ∀ z ∈ U, (f.fiberι z).pullbackSections L.obj ⊤ s ≠ 0 := by
+  let V : S.Opens := ⟨_, hf _ (L.obj.nonvanishingLocus s).isOpen⟩
+  obtain ⟨U, hU, hyU, hUV⟩ := exists_isAffineOpen_mem_and_subset
+    (show y ∈ V from (L.pullbackSections_fiberι_ne_zero_iff f s y).mp hy)
+  refine ⟨U, hU, hyU, fun z hz h₀ ↦ ?_⟩
+  have hne := (L.nonvanishingLocus_pullbackSections_fiberι_ne_bot_iff f s z).mpr (hUV hz)
+  exact hne (by rw [h₀, nonvanishingLocus_zero])
+
+/-- Pulling back a section along a Cartesian square pulls back its locus of nonzero residue
+fibres, since the comparison of fibres is faithfully flat. -/
+theorem pullbackSections_fiberι_ne_zero_iff_of_isPullback {X' S' : Scheme.{u}}
+    {i : X' ⟶ X} {f' : X' ⟶ S'} {j : S' ⟶ S} (H : IsPullback i f' f j)
+    (s : Γ(L.obj, ⊤)) (y : S') :
+    (f'.fiberι y).pullbackSections ((pullback i).obj L).obj ⊤
+      (i.pullbackSections L.obj ⊤ s) ≠ 0 ↔ (f.fiberι (j y)).pullbackSections L.obj ⊤ s ≠ 0 := by
+  let g := H.toCommSq.fiberBaseChangeMap y
+  let φ := Spec.map (j.residueFieldMap y)
+  have : QuasiCompact φ := inferInstanceAs (QuasiCompact (Spec.map (j.residueFieldMap y)))
+  have : IsSchemeTheoreticallyDominant φ :=
+    (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr (RingHom.injective _)
+  have : IsSchemeTheoreticallyDominant g :=
+    IsSchemeTheoreticallyDominant.of_isPullback (H.isPullback_fiberBaseChangeMap y).flip
+  let L' := (pullback i).obj L
+  let t' : Γ(L'.obj, ⊤) := i.pullbackSections L.obj ⊤ s
+  let M := (pullback (f.fiberι (j y))).obj L
+  let M' := (pullback (f'.fiberι y)).obj L'
+  -- Name the intermediate section on `⊤` so the zero-ideal rewrites see its type.
+  change (f'.fiberι y).pullbackSections L'.obj ⊤ t' ≠ 0 ↔ _
+  refine (M'.zeroIdealSheaf_eq_bot_iff _).not.symm.trans
+    ((not_congr ?_).trans (M.zeroIdealSheaf_eq_bot_iff _).not)
+  rw [L'.zeroIdealSheaf_pullbackSections (f'.fiberι y) t',
+    L.zeroIdealSheaf_pullbackSections (f.fiberι (j y)) s]
+  have ht : L'.zeroIdealSheaf t' = (L.zeroIdealSheaf s).comap i :=
+    L.zeroIdealSheaf_pullbackSections i s
+  rw [ht, ← Scheme.IdealSheafData.comap_comp, ← H.toCommSq.fiberBaseChangeMap_comp_fiberι y,
+    Scheme.IdealSheafData.comap_comp]
+  exact Scheme.IdealSheafData.comap_eq_bot_iff_of_isSchemeTheoreticallyDominant g
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

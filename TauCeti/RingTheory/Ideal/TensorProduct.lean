@@ -38,7 +38,10 @@ For an ideal `I` and a module `M` over a commutative ring `R`, injectivity of `I
 the vanishing of `Tor₁(R ⧸ I, M)`; over a commutative semiring only the injectivity is meaningful.
 `Ideal.sup_subtype_rTensor_injective` propagates it from `I` and `J` to `I ⊔ J`,
 provided `I M ∩ J M = (I ⊓ J) M`. For an `M`-regular element `x` it holds for the ideal `(x)`
-(`IsSMulRegular.span_singleton_subtype_rTensor_injective`).
+(`IsSMulRegular.span_singleton_subtype_rTensor_injective`). For a flat module `M` it holds for
+every ideal. Whenever it holds, multiplication identifies `I ⊗[R] M` with the submodule `I M`
+(`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` gives a map on `I M` with
+`a • x ↦ B a x`.
 
 Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`
 (`Ideal.liftBaseChange_idealMap_bijective`), so the fibres of `I` and `I S` at a field-valued point
@@ -312,6 +315,28 @@ theorem sup_subtype_rTensor_injective {I J : Ideal R}
       eq_neg_of_add_eq_zero_right ht])
   simp only [← ha, ← hb, ← LinearMap.rTensor_comp_apply, Submodule.inclusion_comp_inclusion,
     map_neg, add_neg_cancel]
+
+variable (I : Ideal R) (M)
+
+/-- When `I ⊗[R] M → R ⊗[R] M` is injective (for instance when `M` is flat), multiplication
+`a ⊗ x ↦ a • x` identifies `I ⊗[R] M` with the submodule `I M`. -/
+noncomputable def tensorEquivSMulTop (hI : Function.Injective (I.subtype.rTensor M)) :
+    I ⊗[R] M ≃ₗ[R] (I • ⊤ : Submodule R M) :=
+  (LinearEquiv.ofInjective ((TensorProduct.lid R M).toLinearMap ∘ₗ I.subtype.rTensor M)
+    ((TensorProduct.lid R M).injective.comp hI)).trans
+    (LinearEquiv.ofEq _ _ (I.subtype_rTensor_range M))
+
+variable {I M}
+
+@[simp]
+theorem coe_tensorEquivSMulTop_tmul (hI : Function.Injective (I.subtype.rTensor M)) (a : I)
+    (x : M) : (I.tensorEquivSMulTop M hI (a ⊗ₜ x) : M) = (a : R) • x := by
+  simp [tensorEquivSMulTop]
+
+theorem tensorEquivSMulTop_symm_smul (hI : Function.Injective (I.subtype.rTensor M)) {a : R}
+    (ha : a ∈ I) (x : M) (h : a • x ∈ (I • ⊤ : Submodule R M)) :
+    (I.tensorEquivSMulTop M hI).symm ⟨a • x, h⟩ = ⟨a, ha⟩ ⊗ₜ x :=
+  (LinearEquiv.symm_apply_eq _).mpr (Subtype.ext (coe_tensorEquivSMulTop_tmul hI ⟨a, ha⟩ x).symm)
 
 end Ideal
 
@@ -774,3 +799,20 @@ theorem rTensor_mkQ_bijective_of_isIdempotentElem {A : Type*} [Ring A] [Algebra 
 end QuotientInvariance
 
 end Ideal
+
+namespace TensorProduct.AlgebraTensorModule
+
+/-- The multiplication map from a tensored ideal restricts to the base-linear tensor map. -/
+theorem restrictScalars_rid_lTensor_subtype (R A M : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (I : Ideal R) :
+    ((AlgebraTensorModule.rid R A M).toLinearMap ∘ₗ
+      AlgebraTensorModule.lTensor A M I.subtype).restrictScalars R =
+      (TensorProduct.rid R M).toLinearMap ∘ₗ I.subtype.lTensor M := by
+  apply TensorProduct.ext'
+  intro m a
+  rw [LinearMap.restrictScalars_comp, AlgebraTensorModule.restrictScalars_lTensor]
+  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rid_tmul, TensorProduct.rid_tmul]
+
+end TensorProduct.AlgebraTensorModule

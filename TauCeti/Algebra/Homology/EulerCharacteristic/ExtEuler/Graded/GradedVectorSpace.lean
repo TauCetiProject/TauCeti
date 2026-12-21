@@ -105,7 +105,7 @@ theorem gradedExtEuler_unit :
   rw [gradedExtEuler_projective k (shift k) (isGradedEulerAdmissible_unit.{w} k), ← T_zero]
   ext j
   rw [coeff_targetShiftGradedDimension, finrank_hom_unit_shift_pow, T_apply]
-  simp [eq_comm (a := (0 : ℤ))]
+  simp
 
 /-- **`χ_q(M, M{1}) = q`**, that is, `q · χ_q(M, M)`: the q-Euler form is q-linear in its second
 argument. This holds for any admissibility witness, e.g.

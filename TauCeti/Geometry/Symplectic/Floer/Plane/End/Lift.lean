@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
@@ -19,7 +21,9 @@ be the end lift `z ↦ exp (2π ε z)` in real coordinates. There the pullback o
 the perturbed derivative of `u ∘ ψ` for `H(t) dt` is that of `u` for `𝔎`, read through `ψ`
 (`TauCeti.SymplecticForm.perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le`).
 This file draws the two consequences on the end: `ψ` carries solutions of the Floer equation of the
-plane to solutions of the Floer equation of a cylinder and back, and it preserves the energy.
+plane to solutions of the Floer equation of a cylinder and back, and it preserves the energy. In
+particular a map whose end is a one-periodic orbit of `H`, read along `ψ`, solves the Floer
+equation of the plane far out on the end and has zero energy there.
 
 ## Main results
 
@@ -34,6 +38,17 @@ plane to solutions of the Floer equation of a cylinder and back, and it preserve
   the energy of `u ∘ ψ` over a part of `{ε s ≥ T₀}` in a half-open band `t₀ ≤ t < t₀ + 1` is the
   energy of `u` over its image, and over a band `P × [0, 1]` it is at most the energy of `u` over
   any set containing the image.
+* `isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift_eq` and
+  `setLIntegral_floerEnergyDensity_eq_zero_of_comp_realChart_cylindricalEndLift_eq`, in the
+  namespace `TauCeti.SymplecticForm`, and
+  `TauCeti.Floer.PSSPlane.mem_of_comp_realChart_cylindricalEndLift_eq`: if `u ∘ ψ` is a
+  one-periodic orbit `y` of `H` beyond a height `T ≥ 1`, then on the part `‖w‖ > exp (2π (T + 1))`
+  of the plane, `u` solves the Floer equation of the PSS plane given by `H` for every almost
+  complex structure, has zero energy, and takes its values on `y`.
+* `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`, in the namespace
+  `TauCeti.Floer.PSSPlane`: a solution of the Floer equation of Floer data that on the end are a
+  structure `J_e(t)` and the perturbation of the positive PSS plane given by a Hamiltonian `G`,
+  read along the end lift, solves the Floer equation of a cylinder for `G`.
 
 ## References
 
@@ -232,6 +247,144 @@ theorem setLIntegral_floerEnergyDensity_comp_realChart_cylindricalEndLift_le
     floerEnergyDensity_comp_realChart_cylindricalEndLift hKH hH (hPT ζ.1 hζ.1) (hu ζ hζ')
       (hHd ζ hζ')
 
+/-! ### Planes whose end is an orbit -/
+
+section Orbit
+
+open scoped Real
+
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- Beyond the height `T`, near each point, the map `u ∘ ψ` is the stationary cylinder over `y`
+when it is so on the whole part `ε s ≥ T` of the end. -/
+private theorem comp_realChart_cylindricalEndLift_eventuallyEq {y : ℝ → V} {T : ℝ}
+    (hur : ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → u (realChart p.cylindricalEndLift ζ) = y ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T < p.endSign * ζ.1) :
+    u ∘ realChart p.cylindricalEndLift =ᶠ[nhds ζ] fun w ↦ y w.2 := by
+  filter_upwards [(isOpen_lt continuous_const (continuous_const.mul continuous_fst)).mem_nhds hζ]
+    with w hw
+  exact hur w hw.le
+
+/-- **The Floer equation on an end that is an orbit.** Let `y` be a one-periodic orbit of a `C¹`
+Hamiltonian `H` of period one, and let `u` be a `C¹` map of the plane with `u ∘ ψ = y` on the part
+`ε s ≥ T` of the end, for the end lift `ψ` of the PSS plane `p` and a height `T ≥ 1`. Then on the
+part `‖w‖ > exp (2π (T + 1))` of the plane, `u` solves the Floer equation of the PSS plane `p`
+given by `H`, for every almost complex structure `J`. -/
+theorem isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift_eq
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hu : ContDiff ℝ 1 u)
+    {T : ℝ} (hT : 1 ≤ T)
+    (hur : ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → u (realChart p.cylindricalEndLift ζ) = y ζ.2)
+    {z : ℝ × ℝ} (hz : Real.exp (2 * π * (T + 1)) < ‖Complex.equivRealProdCLM.symm z‖)
+    (J : AlmostComplexStructure V) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z :
+          ℝ × ℝ →ₗ[ℝ] V) := by
+  obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq hz
+  refine isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift (T₀ := 2)
+    (fun _ x _ hw ↦ perturbation_eq_smul_endAngularForm hw x) hH (by linarith)
+    (hu.differentiable one_ne_zero _)
+    (fun c ↦ (((contDiff_uncurry_perturbation (p := p) hH hHs c).comp
+      (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero) _) ?_
+  rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _
+    (comp_realChart_cylindricalEndLift_eventuallyEq hur (by linarith))]
+  exact (isComplexLinearMap_perturbedFDeriv_comp_snd_iff (hy _).differentiableAt).2 (hy _).deriv
+
+/-- **The energy of an end that is an orbit.** Let `y` be a one-periodic orbit of a `C¹`
+Hamiltonian `H` of period one, and let `u` be a `C¹` map of the plane with `u ∘ ψ = y` on the part
+`ε s ≥ T` of the end, for the end lift `ψ` of the PSS plane `p` and a height `T ≥ 1`. Then the
+energy of `u` for the PSS plane `p` given by `H` over the part `‖w‖ > r` of the plane vanishes, for
+every `r ≥ exp (2π (T + 1))`. -/
+theorem setLIntegral_floerEnergyDensity_eq_zero_of_comp_realChart_cylindricalEndLift_eq
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hu : ContDiff ℝ 1 u)
+    {T : ℝ} (hT : 1 ≤ T)
+    (hur : ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → u (realChart p.cylindricalEndLift ζ) = y ζ.2)
+    {r : ℝ} (hr : Real.exp (2 * π * (T + 1)) ≤ r) :
+    ∫⁻ z in {z | r < ‖Complex.equivRealProdCLM.symm z‖},
+      ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) = 0 := by
+  have hsub : {z : ℝ × ℝ | r < ‖Complex.equivRealProdCLM.symm z‖} ⊆
+      {z | Real.exp (2 * π * (T + 1)) < ‖Complex.equivRealProdCLM.symm z‖} :=
+    fun _ hz ↦ hr.trans_lt hz
+  refine le_antisymm ((lintegral_mono_set hsub).trans (le_of_eq ?_)) bot_le
+  -- The part `‖w‖ > exp (2π (T + 1))` is the image of `{ε s > T + 1} × [0, 1)` under `ψ`, and the
+  -- energy of `u` there is that of the stationary cylinder over `y`, which is zero.
+  set S : Set (ℝ × ℝ) := {s : ℝ | T + 1 < p.endSign * s} ×ˢ Ico 0 1
+  have hS : MeasurableSet S := (measurableSet_lt measurable_const (by fun_prop)).prod
+    measurableSet_Ico
+  have hS₁ (ζ : ℝ × ℝ) (hζ : ζ ∈ S) : T + 1 < p.endSign * ζ.1 := hζ.1
+  rw [← p.image_realChart_cylindricalEndLift_prod_Ico (T + 1),
+    ← ω.setLIntegral_floerEnergyDensity_comp_realChart_cylindricalEndLift_eq (T₀ := 2) (t₀ := 0)
+      (fun _ x _ hw ↦ perturbation_eq_smul_endAngularForm hw x) hH hS
+      (fun ζ hζ ↦ by linarith [hS₁ ζ hζ]) (fun ζ hζ ↦ by simpa using hζ.2)
+      (fun _ _ ↦ hu.differentiable one_ne_zero _)
+      (fun _ _ ↦ ((hHs.differentiable one_ne_zero).comp
+        (differentiable_const _ |>.prodMk differentiable_id)) _),
+    setLIntegral_congr_fun hS (g := fun _ ↦ 0) fun ζ hζ ↦ ?_, lintegral_zero]
+  rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _
+      (comp_realChart_cylindricalEndLift_eventuallyEq hur (by linarith [hS₁ ζ hζ])),
+    floerEnergyDensity_comp_snd (hy _).differentiableAt, ENNReal.ofReal_zero]
+
+end Orbit
+
 end SymplecticForm
+
+namespace Floer.PSSPlane
+
+open scoped Real
+
+/-- **The values of a plane whose end is an orbit.** If `u ∘ ψ = y` on the part `ε s ≥ T` of the
+end, for the end lift `ψ` of the PSS plane `p`, and `y` takes its values in `K`, then `u` takes its
+values in `K` on the part `‖w‖ > exp (2π T)` of the plane. -/
+theorem mem_of_comp_realChart_cylindricalEndLift_eq (p : PSSPlane) {V : Type*} {u : ℝ × ℝ → V}
+    {y : ℝ → V} {K : Set V} (hyK : ∀ t, y t ∈ K) {T : ℝ}
+    (hur : ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → u (realChart p.cylindricalEndLift ζ) = y ζ.2)
+    {z : ℝ × ℝ} (hz : Real.exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) : u z ∈ K := by
+  obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq hz
+  rw [hur ζ hζ.le]
+  exact hyK _
+
+open SymplecticForm in
+/-- **Solutions on the plane read on its end as Floer cylinders.** Let `(J, K_s, K_t)` be Floer
+data on the positive PSS plane which at the image `φ(ζ)` of a point `ζ = (s, t)` with `s ≥ 2` under
+the end lift `φ` are the structure `J_e(t)` and the perturbation of the plane given by a period-one
+`C¹` Hamiltonian `G`. If a map `w`, differentiable at `φ(ζ)`, solves the Floer equation of these
+data at `φ(ζ)`, then its reading `w ∘ φ` solves the Floer equation
+`∂_s v + J_e(t) (∂_t v - X_{G_t}(v)) = 0` of the cylinder at `ζ`. This is how the readings of the
+planes in the thin-neck theorem (`TauCeti.Floer.PSSPlane.`
+`exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`) arise,
+for the data of a PSS plane or of a PSS plane with a continuation neck
+(`TauCeti.Floer.PSSPlane.continuationPerturbation`). -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    {ω : SymplecticForm V} {G : ℝ → V → ℝ} (hG : Periodic G 1) (hGs : ContDiff ℝ 1 (uncurry G))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hJ : J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : Ks (realChart positive.cylindricalEndLift ζ) = fun y ↦ positive.perturbation G
+      (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y 1)
+    (hKt : Kt (realChart positive.cylindricalEndLift ζ) = fun y ↦ positive.perturbation G
+      (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y Complex.I)
+    {w : ℝ × ℝ → V} (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ))
+    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+      (realChart positive.cylindricalEndLift ζ) = 0) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Je ζ.2 ((w ∘ realChart positive.cylindricalEndLift) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ G z.2) (w ∘ realChart positive.cylindricalEndLift)
+        ζ : ℝ × ℝ →ₗ[ℝ] V) := by
+  have h := (ω.floerOperator_eq_zero_iff J
+    (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+    (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) w
+    (realChart positive.cylindricalEndLift ζ)).1
+    ((ω.floerOperator_congr_data w rfl hKs hKt).symm.trans hF)
+  rw [hJ] at h
+  exact isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift (T₀ := 2)
+    (fun _ y _ hw ↦ perturbation_eq_smul_endAngularForm hw y) hG
+    (by rw [endSign_positive, one_mul]; exact hζ) hw
+    ((hGs.differentiable one_ne_zero).comp ((differentiable_const _).prodMk differentiable_id) _) h
+
+end Floer.PSSPlane
 
 end TauCeti

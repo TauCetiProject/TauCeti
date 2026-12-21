@@ -26,7 +26,9 @@ the triplet of the law at time `c` of a Lévy process whose law at time `1` has 
 
 ## Main results
 
-* `TauCeti.LevyTriplet.measure_abs_ge_lt_top`: `ν {x | r ≤ |x|} < ∞` for `r > 0`.
+* `TauCeti.LevyTriplet.measure_abs_ge_lt_top`: `ν {x | r ≤ |x|} < ∞` for `r > 0`, so that
+  `T.restrict {x | r ≤ |x|}` has a finite Lévy measure
+  (`TauCeti.LevyTriplet.isFiniteMeasure_restrict_levyMeasure`).
 -/
 
 public section
@@ -143,6 +145,13 @@ theorem restrict_gaussVar : (T.restrict s).gaussVar = T.gaussVar :=
 @[simp]
 theorem restrict_levyMeasure : (T.restrict s).levyMeasure = T.levyMeasure.restrict s :=
   (rfl)
+
+/-- Restricting a triplet to `{x | r ≤ |x|}`, `r > 0`, leaves a finite Lévy measure. -/
+theorem isFiniteMeasure_restrict_levyMeasure {r : ℝ} (hr : 0 < r) :
+    IsFiniteMeasure (T.restrict {x | r ≤ |x|}).levyMeasure :=
+  ⟨by
+    rw [restrict_levyMeasure, Measure.restrict_apply_univ]
+    exact T.measure_abs_ge_lt_top hr⟩
 
 end LevyTriplet
 

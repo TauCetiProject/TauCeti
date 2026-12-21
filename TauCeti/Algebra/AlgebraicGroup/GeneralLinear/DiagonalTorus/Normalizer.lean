@@ -19,11 +19,12 @@ the subgroup scheme `T` are the monomial matrices, over every field: a matrix no
 exactly when it normalizes the diagonal matrices over an algebraic closure of `k`, and there the
 normalizer of the diagonal matrices is the monomial subgroup.
 
-When `k` has a unit other than `1`, the monomial subgroup is also the normalizer of the group
-`T(k)` of rational diagonal matrices, so the subgroup `N` of the Tits system `TauCeti.glTitsSystem`
-is the group of rational points of the scheme normalizer of `T`. Over the field with two elements
-the two differ: `T(k)` is trivial, so its normalizer is all of `GLₙ(k)`, while the rational points
-of the scheme normalizer are the permutation matrices.
+Consequently the subgroup `N` of the Tits system `TauCeti.glTitsSystem`, the monomial subgroup, is
+the group of rational points of the scheme normalizer of `T`, over every field. When `k` has a
+unit other than `1`, the monomial subgroup is also the normalizer of the group `T(k)` of rational
+diagonal matrices. Over the field with two elements the two differ: `T(k)` is trivial, so its
+normalizer is all of `GLₙ(k)`, while the rational points of the scheme normalizer are the
+permutation matrices.
 
 ## Main declarations
 
@@ -33,10 +34,11 @@ of the scheme normalizer are the permutation matrices.
   `TauCeti.GeneralLinear.map_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal`: the
   rational normalizer of the diagonal torus, and the group of rational points of its scheme
   normalizer, are the monomial subgroup.
-* `TauCeti.GeneralLinear.map_normalizerPoints_diagonalTorusCoordinateMap_eq_normalizer` and
-  `TauCeti.GeneralLinear.glTitsSystem_subgroupN_eq_map_normalizerPoints`: when `k` has a unit
-  other than `1`, the rational normalizer is the normalizer of the rational diagonal matrices,
-  which is the subgroup `N` of the standard Tits system.
+* `TauCeti.GeneralLinear.glTitsSystem_subgroupN_eq_map_normalizerPoints`: the subgroup `N` of the
+  standard Tits system is the rational normalizer of the diagonal torus, over every field.
+* `TauCeti.GeneralLinear.map_normalizerPoints_diagonalTorusCoordinateMap_eq_normalizer`: when `k`
+  has a unit other than `1`, the rational normalizer is the normalizer of the rational diagonal
+  matrices.
 * `TauCeti.GeneralLinear.map_normalizerPoints_diagonalTorusCoordinateMap_ne_normalizer`: when `1`
   is the only unit of `k` and `n ≥ 2`, the rational normalizer is not the normalizer of the
   rational diagonal matrices.
@@ -108,14 +110,14 @@ theorem map_normalizerPoints_diagonalTorusCoordinateMap_eq_normalizer [Nontrivia
   rw [map_normalizerPoints_diagonalTorusCoordinateMap, normalizer_diagonalTorus_eq_monomialGL]
 
 /-- **The subgroup `N` of the standard Tits system of `GLₙ₊₁` is the rational normalizer of the
-diagonal torus**: over a field with a unit other than `1`, it is the group of rational points
-normalizing the subgroup scheme of diagonal matrices. -/
-theorem glTitsSystem_subgroupN_eq_map_normalizerPoints [Nontrivial kˣ] :
+diagonal torus**: over every field, it is the group of rational points normalizing the subgroup
+scheme of diagonal matrices. -/
+theorem glTitsSystem_subgroupN_eq_map_normalizerPoints :
     (glTitsSystem k n).subgroupN =
       (BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := k) (N := n + 1)).hom
         (diagonalTorusCoordinateMap_surjective k (n + 1))).map
         (pointsMulEquiv (R := k) (A := k) (n + 1)).toMonoidHom := by
-  rw [glTitsSystem_subgroupN, map_normalizerPoints_diagonalTorusCoordinateMap_eq_normalizer]
+  rw [glTitsSystem_subgroupN, map_normalizerPoints_diagonalTorusCoordinateMap]
 
 /-- Over a field whose only unit is `1`, such as the field with two elements, the rational
 normalizer of the diagonal torus of `GLₙ` for `n ≥ 2` is not the normalizer of the group of

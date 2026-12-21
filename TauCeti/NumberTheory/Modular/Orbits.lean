@@ -7,9 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Modular
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
 
 /-!
@@ -41,6 +41,7 @@ right of `i` — exactly once.
 * `TauCeti.ModularGroup.orbit_mk_eq_ρ_iff`: a point of `𝒟` lies in the orbit of `ρ` exactly
   when it is `ρ` or `ρ + 1`.
 * `TauCeti.ModularGroup.orbit_mk_I_ne_orbit_mk_ρ`: the two elliptic orbits are distinct.
+* `TauCeti.ModularGroup.twoI_mem_fdo`: the point `UpperHalfPlane.twoI = 2 i` lies in `𝒟ᵒ`.
 * `TauCeti.ModularGroup.orbit_mk_injOn_fd_left`: the orbit map is injective on `𝒟` minus the
   right vertical edge and the part of the unit arc right of `i`.
 * `TauCeti.ModularGroup.exists_smul_mem_fd_left`: every orbit meets that part of `𝒟`.
@@ -263,6 +264,10 @@ lemma exists_smul_mem_fd_left (z : ℍ) :
   · refine ⟨_root_.ModularGroup.T ^ (-1 : ℤ) * g, ?_⟩
     rw [mul_smul, modular_T_zpow_smul, vadd_re, heq]
     exact ⟨vadd_mem_fd_of_re_eq hg (heq.trans (by norm_num)), by norm_num, fun _ ↦ by norm_num⟩
+
+/-- `2 i` lies in the open fundamental domain, so only `±1` in `SL(2, ℤ)` fix it. -/
+theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
+  refine ⟨?_, ?_⟩ <;> norm_num [Complex.normSq_apply, UpperHalfPlane.re]
 
 end ModularGroup
 

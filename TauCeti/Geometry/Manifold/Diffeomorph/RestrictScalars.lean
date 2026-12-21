@@ -24,6 +24,10 @@ The main example is a biholomorphism between complex manifolds modelled on `𝓘
 ## Main definitions
 
 * `Diffeomorph.restrictScalars`: a diffeomorphism over `𝕜'` regarded as a diffeomorphism over `𝕜`.
+* `Diffeomorph.toRestrictScalarsSelfModel`: replace a target model `𝓘(𝕜', E).restrictScalars 𝕜`
+  by `𝓘(𝕜, E)`.
+* `Diffeomorph.restrictScalarsSelf`: restrict scalars between self models and use the resulting
+  self models over `𝕜`.
 
 ## Main results
 
@@ -31,6 +35,8 @@ The main example is a biholomorphism between complex manifolds modelled on `𝓘
 * `Diffeomorph.restrictScalars_refl`, `Diffeomorph.restrictScalars_symm`,
   `Diffeomorph.restrictScalars_trans`: restriction of scalars commutes with the identity, inverses,
   and composition.
+* `Diffeomorph.restrictScalarsSelf_refl`, `Diffeomorph.restrictScalarsSelf_symm`,
+  `Diffeomorph.restrictScalarsSelf_trans`: the corresponding laws for self models.
 * `Diffeomorph.contMDiff_modelWithCornersSelf_restrictScalars`: for models `𝓘(𝕜', E)`, the
   diffeomorphism is `C^n` for `𝓘(𝕜, E)`.
 -/
@@ -105,13 +111,97 @@ theorem restrictScalars_trans (Ψ : N ≃ₘ^n⟮I', J⟯ P) :
     (Φ.trans Ψ).restrictScalars 𝕜 = (Φ.restrictScalars 𝕜).trans (Ψ.restrictScalars 𝕜) :=
   (rfl)
 
+section SelfModels
+
+omit [NormedAlgebra 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' E]
+
+variable {G H₀ M₀ N₀ : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  [TopologicalSpace H₀] {K : ModelWithCorners 𝕜 G H₀}
+  [TopologicalSpace M₀] [ChartedSpace H₀ M₀] [TopologicalSpace N₀] [ChartedSpace E N₀]
+
+/-- Read a diffeomorphism into the scalar restriction of a self model as one into the self model
+over the smaller field. The underlying equivalence is unchanged. -/
+def toRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀ where
+  toEquiv := e.toEquiv
+  contMDiff_toFun := by
+    simpa only [modelWithCornersSelf_restrictScalars] using e.contMDiff_toFun
+  contMDiff_invFun := by
+    simpa only [modelWithCornersSelf_restrictScalars] using e.contMDiff_invFun
+
+/-- Changing the scalar-restricted target model preserves the underlying equivalence. This allows
+identities and inverses to be compared independently of the source and target models. -/
+@[simp]
+theorem toRestrictScalarsSelfModel_toEquiv
+    (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    (e.toRestrictScalarsSelfModel).toEquiv = e.toEquiv :=
+  (rfl)
+
+/-- The underlying map after changing the scalar-restricted target model. -/
+@[simp]
+theorem coe_toRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    ⇑e.toRestrictScalarsSelfModel = e :=
+  (rfl)
+
+/-- The underlying inverse map after changing the scalar-restricted target model. -/
+@[simp]
+theorem coe_toRestrictScalarsSelfModel_symm (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    ⇑e.toRestrictScalarsSelfModel.symm = e.symm :=
+  (rfl)
+
+/-- Changing the scalar-restricted target model commutes with precomposition. -/
+@[simp]
+theorem toRestrictScalarsSelfModel_trans {G' H' L : Type*}
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] [TopologicalSpace H']
+    {K' : ModelWithCorners 𝕜 G' H'} [TopologicalSpace L] [ChartedSpace H' L]
+    (f : L ≃ₘ^n⟮K', K⟯ M₀) (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    (f.trans e).toRestrictScalarsSelfModel = f.trans e.toRestrictScalarsSelfModel :=
+  ext fun _ ↦ rfl
+
+end SelfModels
+
+variable {M₀ N₀ : Type*} [TopologicalSpace M₀] [ChartedSpace E M₀]
+  [TopologicalSpace N₀] [ChartedSpace E' N₀]
+
+/-- Restrict the scalars of a diffeomorphism between self models and use the self models over the
+smaller field. -/
+def restrictScalarsSelf (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀) :
+    M₀ ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E')⟯ N₀ :=
+  (e.restrictScalars 𝕜).symm.toRestrictScalarsSelfModel.symm.toRestrictScalarsSelfModel
+
+/-- Restricting the scalars between self models preserves the underlying map. -/
+@[simp]
+theorem coe_restrictScalarsSelf (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀) :
+    ⇑(e.restrictScalarsSelf 𝕜) = e :=
+  (rfl)
+
+/-- Restricting scalars between self models preserves the identity diffeomorphism. -/
+@[simp]
+theorem restrictScalarsSelf_refl :
+    (Diffeomorph.refl 𝓘(𝕜', E) M₀ n).restrictScalarsSelf 𝕜 =
+      Diffeomorph.refl 𝓘(𝕜, E) M₀ n :=
+  (rfl)
+
+/-- Restricting scalars between self models commutes with inversion. -/
+@[simp]
+theorem restrictScalarsSelf_symm (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀) :
+    (e.restrictScalarsSelf 𝕜).symm = e.symm.restrictScalarsSelf 𝕜 :=
+  (rfl)
+
+/-- Restricting scalars between self models commutes with composition. -/
+@[simp]
+theorem restrictScalarsSelf_trans {P₀ : Type*} [TopologicalSpace P₀] [ChartedSpace F P₀]
+    (e : M₀ ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N₀)
+    (f : N₀ ≃ₘ^n⟮𝓘(𝕜', E'), 𝓘(𝕜', F)⟯ P₀) :
+    (e.trans f).restrictScalarsSelf 𝕜 = (e.restrictScalarsSelf 𝕜).trans (f.restrictScalarsSelf 𝕜) :=
+  (rfl)
+
 /-- A `C^n` diffeomorphism between manifolds modelled on the `𝕜'`-normed spaces `E` and `E'` is
 `C^n` for the models `𝓘(𝕜, E)` and `𝓘(𝕜, E')`. For instance, a biholomorphism of Riemann surfaces
 is smooth as a map of the underlying real surfaces. -/
 theorem contMDiff_modelWithCornersSelf_restrictScalars {M N : Type*} [TopologicalSpace M]
     [ChartedSpace E M] [TopologicalSpace N] [ChartedSpace E' N]
     (Φ : M ≃ₘ^n⟮𝓘(𝕜', E), 𝓘(𝕜', E')⟯ N) : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E') n Φ := by
-  simpa only [modelWithCornersSelf_restrictScalars, coe_restrictScalars] using
-    (Φ.restrictScalars 𝕜).contMDiff
+  simpa only [coe_restrictScalarsSelf] using (Φ.restrictScalarsSelf 𝕜).contMDiff
 
 end Diffeomorph

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
@@ -47,6 +49,8 @@ manifold consequences of that fact, for a model without boundary.
   manifolds is `C^n` for every `n`.
 * `MDifferentiable.contMDiff_real`: it is also `C^n` for every `n` as a map between the underlying
   real manifolds.
+* `MDifferentiable.contMDiff_section_real`: a holomorphic section of a holomorphic vector bundle is
+  `C^n` for every `n` as a section of the underlying real bundle.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
   `TauCeti.contMDiffAt_iff_eventually_mdifferentiableAt`: the corresponding characterizations of
   holomorphy.
@@ -216,6 +220,31 @@ theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E)
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') n f := by
   simpa only [modelWithCornersSelf_restrictScalars] using (hf.contMDiff (n := n)).restrictScalars ℝ
 
+/-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
+`x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real
+bundle. This is the section form of `MDifferentiable.contMDiff_real`. -/
+theorem _root_.MDifferentiable.contMDiff_section_real {V : N → Type*}
+    [TopologicalSpace (Bundle.TotalSpace E' V)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, AddCommMonoid (V x)] [∀ x, Module ℂ (V x)] [FiberBundle E' V] [VectorBundle ℂ E' V]
+    [ContMDiffVectorBundle 1 E' V 𝓘(ℂ, E)] {σ : Π x : N, V x}
+    (hσ : MDifferentiable 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, E')) (T% σ)) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E')) n (T% σ) := by
+  have := FiniteDimensional.completeSpace ℂ E
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    (hσ.contMDiff (n := n)).restrictScalars ℝ
+
 end RealMaps
 
 end TauCeti
+
+/-- A map analytic in the manifold sense is analytic in the preferred chart at the point.
+The normed target need not be complete. -/
+theorem ContMDiffAt.analyticAt_comp_chartAt_symm
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {x : M} {f : M → F}
+    (hf : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, F) ω f x) :
+    AnalyticAt ℂ (f ∘ (chartAt E x).symm) (chartAt E x x) := by
+  have h := hf.contDiffAt_comp_extChartAt_symm.analyticAt
+  rwa [TauCeti.extChartAt_model_symm_eq_chartAt_symm,
+    TauCeti.extChartAt_model_apply_eq_chartAt_apply] at h

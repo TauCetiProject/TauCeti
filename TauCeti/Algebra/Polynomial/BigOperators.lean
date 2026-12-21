@@ -36,7 +36,11 @@ The coefficient of `Xⁿ` in a sum `∑ e ∈ u, X ^ e` of pairwise distinct mon
 `n ∈ u` and `0` otherwise (`Polynomial.coeff_sum_X_pow`).
 
 This file also groups products of linear factors according to their constant terms, records
-that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, bounds by `n` the degree
+that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, reindexes
+`∑ i ∈ Icc 1 n, C (c i) * X ^ (n - i)` by the exponent (`Polynomial.sum_Icc_C_mul_X_pow_sub`),
+shows that `∑ j ∈ range n, C (d j) * X ^ j` has degree below `n`
+(`Polynomial.degree_sum_C_mul_X_pow_lt`), so that `Xⁿ` minus it is monic of degree `n`
+(`Polynomial.monic_X_pow_sub_sum`, `Polynomial.natDegree_X_pow_sub_sum`), bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
 (`Polynomial.natDegree_sum_fin_monomial_le`), and computes the degree
 of geometric sums of mixed powers of equal-degree monic polynomials.
@@ -97,6 +101,23 @@ theorem natDegree_sum_fin_monomial_le {n : ℕ} (f : Fin (n + 1) → R) :
     (∑ i : Fin (n + 1), monomial i (f i)).natDegree ≤ n :=
   natDegree_sum_le_of_forall_le _ _ fun i _ =>
     (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
+
+/-- The polynomial `d₀ + d₁X + ⋯ + dₙ₋₁Xⁿ⁻¹` has degree less than `n`. -/
+theorem degree_sum_C_mul_X_pow_lt (d : ℕ → R) (n : ℕ) :
+    (∑ j ∈ range n, C (d j) * X ^ j).degree < (n : WithBot ℕ) := by
+  simp_rw [← Fin.sum_univ_eq_sum_range (fun j ↦ C (d j) * X ^ j), degree_sum_fin_lt]
+
+/-- Reindexing `c₁Xⁿ⁻¹ + c₂Xⁿ⁻² + ⋯ + cₙ` by the exponent. -/
+theorem sum_Icc_C_mul_X_pow_sub (c : ℕ → R) (n : ℕ) :
+    ∑ i ∈ Icc 1 n, C (c i) * X ^ (n - i) = ∑ j ∈ range n, C (c (n - j)) * X ^ j := by
+  refine sum_nbij' (n - ·) (n - ·) (fun i hi ↦ ?_) (fun j hj ↦ ?_) (fun i hi ↦ ?_)
+    (fun j hj ↦ ?_) fun i hi ↦ ?_ <;>
+    simp only [mem_Icc, mem_range] at *
+  · omega
+  · omega
+  · omega
+  · omega
+  · rw [Nat.sub_sub_self hi.2]
 
 /-- The coefficient of `X ^ n` in `∑ e ∈ u, X ^ e` is `1` if `n ∈ u` and `0` otherwise. -/
 theorem coeff_sum_X_pow (u : Finset ℕ) (n : ℕ) :
@@ -172,6 +193,25 @@ theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
     ring
 
 end ProdXSubCPow
+
+section XPowSubSum
+
+variable {R : Type*} [Ring R]
+
+/-- The polynomial `Xⁿ - d₀ - d₁X - ⋯ - dₙ₋₁Xⁿ⁻¹` is monic. -/
+theorem monic_X_pow_sub_sum (d : ℕ → R) (n : ℕ) :
+    (X ^ n - ∑ j ∈ range n, C (d j) * X ^ j).Monic :=
+  monic_X_pow_sub (degree_sum_C_mul_X_pow_lt d n)
+
+/-- The polynomial `Xⁿ - d₀ - d₁X - ⋯ - dₙ₋₁Xⁿ⁻¹` has degree `n`. -/
+theorem natDegree_X_pow_sub_sum [Nontrivial R] (d : ℕ → R) (n : ℕ) :
+    (X ^ n - ∑ j ∈ range n, C (d j) * X ^ j).natDegree = n := by
+  refine natDegree_eq_of_degree_eq_some ?_
+  rw [degree_sub_eq_left_of_degree_lt, degree_X_pow]
+  rw [degree_X_pow]
+  exact degree_sum_C_mul_X_pow_lt d n
+
+end XPowSubSum
 
 section MonicListProd
 

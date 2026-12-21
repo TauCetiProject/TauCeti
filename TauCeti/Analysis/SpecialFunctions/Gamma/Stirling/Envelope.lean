@@ -27,6 +27,9 @@ Comparing consecutive remainders gives the enveloping derivative comparison
 `|r_n^{(k)}(x)| < |T_n^{(k)}(x)|` for all `n ≥ 1` and `k : ℕ`, and specializing to `k = 0`
 yields the two-sided enveloping brackets for `log Γ(x)` and `|r_n(x)| < |T_n(x)|`.
 
+At a positive integer `n`, the first upper bracket gives Robbins' upper bound for `n!`
+with error factor `exp (1 / (12n))`, as used by Bennett and Siksek.
+
 Digamma and polygamma brackets are in
 `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Polygamma.lean`, and Stieltjes' complex sector
 bounds are in `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Sector.lean`.
@@ -49,6 +52,9 @@ bounds are in `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Sector.lean`.
   `TauCeti.neg_one_pow_succ_mul_realStirlingSeriesRemainder_pos`,
   `TauCeti.neg_one_pow_succ_mul_stirlingTerm_pos`: enveloping inequalities and strict term signs
   on `(0, ∞)`.
+* `Stirling.log_stirlingSeq_sub_log_sqrt_pi_le` and `Stirling.stirlingSeq_le_sqrt_pi_mul_exp`
+  give upper bounds for `log (stirlingSeq n) - log √π` and `stirlingSeq n` for every natural `n`.
+* `Stirling.factorial_le_stirling` gives `n! ≤ √(2πn) (n / e) ^ n exp (1 / (12n))` for `n ≠ 0`.
 
 ## References
 
@@ -57,6 +63,10 @@ bounds are in `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Sector.lean`.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Chapter 8, §4, eq. (8.4.06).
 * T. J. Stieltjes, *Sur le développement de `log Γ(a)`*, J. Math. Pures Appl. (4) 5 (1889),
   425–444.
+* H. Robbins, *A Remark on Stirling's Formula*, Amer. Math. Monthly 62 (1955), 26–29.
+  We prove a non-strict version of the upper bound in (1)–(2).
+* M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
+  sums*, Ann. of Math. 191 (2020), proof of Proposition 9.1, p. 384.
 -/
 
 public section
@@ -251,3 +261,40 @@ theorem abs_realStirlingSeriesRemainder_lt_abs_stirlingTerm {n : ℕ} (hn : 1 �
     abs_iteratedDeriv_realStirlingSeriesRemainder_lt_abs_iteratedDeriv_stirlingTerm hn 0 hx
 
 end TauCeti
+
+namespace Stirling
+
+/-- For every natural `n`, the difference between `log (stirlingSeq n)` and its limit
+`log √π` is bounded above by `1 / (12n)`. -/
+theorem log_stirlingSeq_sub_log_sqrt_pi_le (n : ℕ) :
+    Real.log (stirlingSeq n) - Real.log √π ≤ 1 / (12 * n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa only [stirlingSeq_zero, Real.log_zero, Nat.cast_zero, mul_zero, div_zero, sub_nonpos]
+      using log_nonneg (one_le_sqrt.mpr (one_le_two.trans two_le_pi))
+  have hx : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  have h := TauCeti.log_Gamma_sub_lt_sum_stirlingTerm 0 hx
+  simp only [Nat.mul_zero, zero_add, Finset.Icc_self, Finset.sum_singleton,
+    TauCeti.stirlingTerm_one, Real.log_mul two_ne_zero pi_ne_zero] at h
+  -- Writing n! as n Γ(n) identifies the logarithmic error with the remainder at n.
+  rw [log_stirlingSeq_formula, ← Real.Gamma_nat_eq_factorial, Real.Gamma_add_one hx.ne',
+    Real.log_mul hx.ne' (Gamma_pos_of_pos hx).ne']
+  simp (disch := positivity) only [Real.log_mul, Real.log_div, Real.log_exp, log_sqrt]
+  linarith only [h]
+
+/-- The Stirling sequence is at most `√π exp (1 / (12n))` for every natural `n`. -/
+theorem stirlingSeq_le_sqrt_pi_mul_exp (n : ℕ) :
+    stirlingSeq n ≤ √π * Real.exp (1 / (12 * n)) := by
+  rw [← Real.exp_log (by positivity : 0 < √π), ← Real.exp_add]
+  exact le_exp_of_log_le (sub_le_iff_le_add'.mp (log_stirlingSeq_sub_log_sqrt_pi_le n))
+
+/-- Stirling's upper bound for `n ≠ 0` with error factor `exp (1 / (12n))`, complementing
+`Stirling.le_factorial_stirling`. -/
+theorem factorial_le_stirling {n : ℕ} (hn : n ≠ 0) :
+    (n ! : ℝ) ≤ √(2 * π * n) * (n / Real.exp 1) ^ n * Real.exp (1 / (12 * n)) := by
+  have h := stirlingSeq_le_sqrt_pi_mul_exp n
+  rw [stirlingSeq, div_le_iff₀ (by positivity)] at h
+  refine h.trans_eq ?_
+  rw [mul_right_comm (2 : ℝ) π, sqrt_mul (by positivity) π]
+  ac_rfl
+
+end Stirling

@@ -71,7 +71,6 @@ theorem tendsto_returnProb_two_mul_rpow (μ : G → ℝ) (h0 : ∀ g, 0 ≤ μ g
     simp only [u]
     push_cast
     rw [mul_inv, mul_comm ((2 : ℝ)⁻¹)]
-  have hb : IsBoundedUnder (· ≤ ·) atTop u := isBoundedUnder_returnProb_rpow h0 hμ
   have hcb (l : Filter ℕ) [l.NeBot] : IsCoboundedUnder (· ≤ ·) l u :=
     isCoboundedUnder_le_of_le l fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _
   -- The `limsup` of all roots is squeezed between the even roots and their limit.
@@ -81,8 +80,8 @@ theorem tendsto_returnProb_two_mul_rpow (μ : G → ℝ) (h0 : ∀ g, 0 ≤ μ g
       exact limsup_le_limsup (Eventually.of_forall
         (returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv h0 hμ)) (hcb atTop)
         hℓ.isBoundedUnder_le
-    · rw [walkSpectralRadius_def, ← hℓ.limsup_eq]
-      exact (tendsto_id.const_mul_atTop' two_pos).limsup_comp_le_limsup (hcb _) hb
+    · rw [← hℓ.limsup_eq]
+      exact limsup_returnProb_two_mul_rpow_le_walkSpectralRadius h0 hμ
   rw [hρ]
   exact hℓ
 

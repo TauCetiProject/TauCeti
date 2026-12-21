@@ -395,7 +395,7 @@ theorem mextDeriv_leftInvariantForm (α : GroupLieAlgebra I G [⋀^Fin k]→L[�
           (j.removeNth (i.castSucc.removeNth fun k ↦ mulInvariantVectorField (X k) x)) =
         fun k ↦ mulInvariantVectorField
           (Matrix.vecCons ⁅X i.castSucc, X j.succ⁆ (j.removeNth (i.castSucc.removeNth X)) k) x := by
-      rw [← mulInvariantVector_mlieBracket, ← GroupLieAlgebra.bracket_def]
+      rw [← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def]
       ext k
       exact Fin.cases rfl (fun k ↦ rfl) k
     rw [mextDeriv_apply_vectorField hφ hV, LieModule.Cohomology.trivialD_succ_apply]

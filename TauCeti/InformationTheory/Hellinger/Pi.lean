@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.InformationTheory.Hellinger.Basic
+import TauCeti.InformationTheory.Hellinger.DataProcessing
 import TauCeti.InformationTheory.Hellinger.Prod
 import TauCeti.Probability.ProductMeasure
 
@@ -29,7 +30,9 @@ from the multiplicativity of the Hellinger integral (`TauCeti.hellingerIntegral_
 For an infinite product `Measure.infinitePi` of probability measures whose factors differ only on
 a finite set `S` of coordinates, the product splits into the finite block over `S` and the block
 over its complement (`TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`); the complement
-block is the same probability measure under both products, with affinity `1`.
+block is the same probability measure under both products, with affinity `1`. For factors that
+differ at any coordinates, data processing along the restriction to a finite set `I` of coordinates
+bounds the affinity of the infinite products by that of the finite blocks over `I`.
 
 ## Main results
 
@@ -39,6 +42,8 @@ block is the same probability measure under both products, with affinity `1`.
   squared Hellinger distance of the laws of independent observations indexed by a finite type.
 * `TauCeti.hellingerAffinity_infinitePi`: the affinity of infinite products of probability
   measures whose factors agree outside a finite set.
+* `TauCeti.hellingerAffinity_infinitePi_le_prod`: the affinity of two infinite products is at
+  most the product of the affinities of the factors over any finite set of coordinates.
 
 ## References
 
@@ -112,5 +117,31 @@ theorem hellingerAffinity_infinitePi {ι : Type*} {X : ι → Type*} [∀ i, Mea
   -- The blocks over `S` are finite products.
   simp_rw [Measure.infinitePi_eq_pi, hellingerAffinity_pi]
   exact Finset.prod_coe_sort S fun i ↦ hellingerAffinity (P i) (Q i)
+
+/-- The Hellinger affinity of two infinite products is at most the product of the affinities of
+the factors over any finite set `I` of coordinates. -/
+theorem hellingerAffinity_infinitePi_le_prod {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P Q : ∀ i, Measure (X i)) (I : Finset ι) :
+    hellingerAffinity (Measure.infinitePi P) (Measure.infinitePi Q) ≤
+      ∏ i ∈ I, hellingerAffinity (P i) (Q i) := by
+  have hprod := Finset.prod_nonneg fun i (_ : i ∈ I) ↦ hellingerAffinity_nonneg (P i) (Q i)
+  -- Unless all factors are probability measures, one of the products is `0`.
+  by_cases hP : ∀ i, IsProbabilityMeasure (P i)
+  swap
+  · rwa [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hP,
+      hellingerAffinity_zero_left]
+  by_cases hQ : ∀ i, IsProbabilityMeasure (Q i)
+  swap
+  · rwa [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hQ,
+      hellingerAffinity_zero_right]
+  have h : hellingerIntegral (1 / 2) (Measure.infinitePi P) (Measure.infinitePi Q) ≤
+      hellingerIntegral (1 / 2) ((Measure.infinitePi P).map I.restrict)
+        ((Measure.infinitePi Q).map I.restrict) :=
+    hellingerIntegral_le_hellingerIntegral_map (by norm_num) (by norm_num)
+      (Finset.measurable_restrict I).aemeasurable (Finset.measurable_restrict I).aemeasurable
+  rw [Measure.infinitePi_map_restrict, Measure.infinitePi_map_restrict] at h
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral, ← Finset.prod_coe_sort I,
+    ← hellingerAffinity_pi, hellingerAffinity_eq_toReal_hellingerIntegral]
+  exact ENNReal.toReal_mono (hellingerIntegral_lt_top (by norm_num) (by norm_num)).ne h
 
 end TauCeti

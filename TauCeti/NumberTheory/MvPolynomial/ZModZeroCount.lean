@@ -13,6 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.NumberTheory.ArithmeticFunction.Defs
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
@@ -71,6 +72,12 @@ that controls the points at which `Q` is divisible by `n` with a cofactor coprim
   their reductions modulo `p ^ k`.
 * `MvPolynomial.pow_card_mul_correctedZeroCount_add_singularZeroCount`: the singular correction
   `p ^ |σ| ρ'_Q(p ^ k) + ρsing_Q(p ^ (k + 1)) = p ^ |σ| ρ_Q(p ^ k)`.
+* `MvPolynomial.ncard_zmod_pow_succ_points_le`: for `k ≥ 1`, the zeros modulo `p ^ (k + 1)` number
+  at most `p ^ |σ|` times the zeros of `Q` modulo `p ^ k` at which `∂ᵢQ` vanishes modulo `p` plus
+  `p ^ (|σ| - 1)` times the zeros modulo `p ^ k`.
+* `MvPolynomial.ncard_zmod_sq_points_le`: the case `k = 1`: the zeros modulo `p ^ 2` number at most
+  `p ^ |σ|` times the common zeros of `Q` and `∂ᵢQ` modulo `p` plus `p ^ (|σ| - 1)` times the zeros
+  modulo `p`.
 
 ## References
 
@@ -168,13 +175,9 @@ theorem correctedZeroCount_one : Q.correctedZeroCount 1 = 1 := by
   rw [correctedZeroCount_apply Q one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
 
 /-- `ρ'_Q` is multiplicative, being defined from its prime-power values. -/
-theorem isMultiplicative_correctedZeroCount : Q.correctedZeroCount.IsMultiplicative := by
-  refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr
-    ⟨Q.correctedZeroCount_one, fun {m n} hm hn hmn ↦ ?_⟩
-  rw [correctedZeroCount_apply Q (mul_ne_zero hm hn), correctedZeroCount_apply Q hm,
-    correctedZeroCount_apply Q hn, Nat.factorization_mul_of_coprime hmn,
-    Finsupp.prod_add_index_of_disjoint (by simpa only [Nat.support_factorization] using
-      hmn.disjoint_primeFactors)]
+theorem isMultiplicative_correctedZeroCount : Q.correctedZeroCount.IsMultiplicative :=
+  ArithmeticFunction.IsMultiplicative.of_factorization_prod _ fun _ hn ↦
+    correctedZeroCount_apply Q hn
 
 /-- `ρ_Q(1) = 1`: there is a single point modulo `1`, and it is a zero. -/
 @[simp]
@@ -489,6 +492,73 @@ theorem pow_card_mul_correctedZeroCount_add_singularZeroCount [Fintype σ] [Fact
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← Set.not_nonempty_iff_eq_empty,
     not_or, not_not]
   exact ⟨fun h ↦ ⟨Q.aeval_eq_zero_of_mem_zeroLifts h.2.some_mem, h⟩, fun h ↦ h.2⟩
+
+/-- **Zeros modulo `p ^ (k + 1)` from zeros modulo `p ^ k`.** For every prime `p`, every `k ≥ 1` and
+every variable `i`, the zeros of `Q` modulo `p ^ (k + 1)` number at most `p ^ |σ|` times the zeros
+of `Q` modulo `p ^ k` at which `∂ᵢQ` vanishes modulo `p`, plus `p ^ (|σ| - 1)` times the zeros of
+`Q` modulo `p ^ k`: sorted by their reductions modulo `p ^ k`, they are the zero lifts of the zeros
+modulo `p ^ k`, of which a smooth zero has `p ^ (|σ| - 1)`
+(`MvPolynomial.natCard_zeroLifts_of_not_isSingularMod`) and a singular zero, at which `∂ᵢQ` vanishes
+modulo `p`, at most `p ^ |σ|` (`MvPolynomial.natCard_zeroLifts_of_isSingularMod`). -/
+theorem ncard_zmod_pow_succ_points_le [Finite σ] [Fact p.Prime] (hk : k ≠ 0) (i : σ) :
+    {y : σ → ZMod (p ^ (k + 1)) | aeval y Q = 0}.ncard ≤
+      {x : σ → ZMod (p ^ k) | aeval x Q = 0 ∧
+        aeval (fun j ↦ ((x j).cast : ZMod p)) (pderiv i Q) = 0}.ncard * p ^ Nat.card σ +
+        {x : σ → ZMod (p ^ k) | aeval x Q = 0}.ncard * p ^ (Nat.card σ - 1) := by
+  classical
+  let := Fintype.ofFinite σ
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  set Y := {y : σ → ZMod (p ^ (k + 1)) | aeval y Q = 0}
+  set S := {x : σ → ZMod (p ^ k) | aeval x Q = 0 ∧
+    aeval (fun j ↦ ((x j).cast : ZMod p)) (pderiv i Q) = 0}
+  set Z := {x : σ → ZMod (p ^ k) | aeval x Q = 0}
+  have hfib (x : σ → ZMod (p ^ k)) :
+      #{y ∈ Y.toFinset | reduceHom p k ∘ y = x} = Nat.card (Q.zeroLifts p k x) := by
+    rw [Nat.card_coe_set_eq, ← Set.ncard_coe_finset]
+    congr 1
+    ext y
+    simp [Y, mem_zeroLifts, and_comm]
+  have hlift (x : σ → ZMod (p ^ k)) : Nat.card (Q.zeroLifts p k x) ≤
+      (if x ∈ S then p ^ Nat.card σ else 0) + if x ∈ Z then p ^ (Nat.card σ - 1) else 0 := by
+    rcases (Q.zeroLifts p k x).eq_empty_or_nonempty with h | h
+    · simp [h]
+    have hx : x ∈ Z := Q.aeval_eq_zero_of_mem_zeroLifts h.some_mem
+    rw [Nat.card_eq_fintype_card (α := σ)]
+    by_cases hs : Q.IsSingularMod p x
+    · have hxS : x ∈ S := ⟨hx, Q.isSingularMod_iff.mp hs i⟩
+      rw [Q.natCard_zeroLifts_of_isSingularMod hk hs h, ite_eq_left hxS]
+      exact Nat.le_add_right _ _
+    · rw [Q.natCard_zeroLifts_of_not_isSingularMod hk hx hs, ite_eq_left hx]
+      exact Nat.le_add_left _ _
+  calc Y.ncard = ∑ x, #{y ∈ Y.toFinset | reduceHom p k ∘ y = x} := by
+        rw [Set.ncard_eq_toFinset_card']
+        exact Finset.card_eq_sum_card_fiberwise fun _ _ ↦ Finset.mem_univ _
+    _ ≤ ∑ x, ((if x ∈ S then p ^ Nat.card σ else 0) +
+          if x ∈ Z then p ^ (Nat.card σ - 1) else 0) :=
+        Finset.sum_le_sum fun x _ ↦ (hfib x).trans_le (hlift x)
+    _ = S.ncard * p ^ Nat.card σ + Z.ncard * p ^ (Nat.card σ - 1) := by
+        simp [Finset.sum_add_distrib, Finset.sum_ite, Set.ncard_eq_toFinset_card']
+
+/-- **Zeros modulo `p ^ 2` from zeros modulo `p`.** For every prime `p` and every variable `i`, the
+zeros of `Q` modulo `p ^ 2` number at most `p ^ |σ|` times the common zeros of `Q` and `∂ᵢQ`
+modulo `p`, plus `p ^ (|σ| - 1)` times the zeros of `Q` modulo `p`. This is
+`MvPolynomial.ncard_zmod_pow_succ_points_le` for `k = 1`, with the counts over `ZMod p`. -/
+theorem ncard_zmod_sq_points_le [Finite σ] [Fact p.Prime] (i : σ) :
+    {v : σ → ZMod (p ^ 2) | aeval v Q = 0}.ncard ≤
+      {a : σ → ZMod p | aeval a Q = 0 ∧ aeval a (pderiv i Q) = 0}.ncard * p ^ Nat.card σ +
+        {a : σ → ZMod p | aeval a Q = 0}.ncard * p ^ (Nat.card σ - 1) := by
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  -- The reduction `φ : ℤ / p ^ 1 → ℤ / p` is injective, so it embeds the zeros modulo `p ^ 1`
+  -- into the zeros modulo `p`.
+  let φ := ZMod.castHom (dvd_pow_self p one_ne_zero) (ZMod p)
+  have hφ : Function.Injective (φ ∘ · : (σ → ZMod (p ^ 1)) → σ → ZMod p) :=
+    ((ZMod.castHom_surjective _).bijective_of_nat_card_le (by simp)).injective.comp_left
+  have hQ {x : σ → ZMod (p ^ 1)} (hx : aeval x Q = 0) : aeval (φ ∘ x) Q = 0 := by
+    rw [← comp_aeval_apply_int, hx, map_zero]
+  refine (Q.ncard_zmod_pow_succ_points_le one_ne_zero i).trans ?_
+  gcongr ?_ * _ + ?_ * _
+  · exact Set.ncard_le_ncard_of_injOn _ (fun x hx ↦ ⟨hQ hx.1, hx.2⟩) hφ.injOn
+  · exact Set.ncard_le_ncard_of_injOn _ (fun x hx ↦ hQ hx) hφ.injOn
 
 end Lifts
 

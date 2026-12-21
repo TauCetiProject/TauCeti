@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
@@ -48,25 +49,13 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_eball
     (hf : DifferentiableOn ℂ f (Metric.eball z₀ r)) (hr : 0 < r) :
     HasFPowerSeriesOnBall f
       (TauCeti.mkPiRingSeries ℂ fun n ↦ (n ! : ℂ)⁻¹ • iteratedDeriv n f z₀) z₀ r := by
-  let c : ℕ → E := fun n ↦ (n ! : ℂ)⁻¹ • iteratedDeriv n f z₀
-  have hsum : ∀ {y : ℂ}, y ∈ Metric.eball (0 : ℂ) r →
-      HasSum (fun n ↦ TauCeti.mkPiRingSeries ℂ c n fun _ ↦ y) (f (z₀ + y)) := by
-    intro y hy
-    have hzy : z₀ + y ∈ Metric.eball z₀ r := by
-      rw [Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left]
-      exact mem_eball_zero_iff.mp hy
-    convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
-    ext n
-    simp [c, smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
-  refine ⟨ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_, hr, fun {y} hy ↦ hsum hy⟩
-  have hR_mem : ((R : ℝ) : ℂ) ∈ Metric.eball (0 : ℂ) r := by
-    rw [mem_eball_zero_iff]
-    simpa [eNorm_eq_nnNorm] using hRr
-  have htend :
-      Tendsto (fun n ↦ ‖TauCeti.mkPiRingSeries ℂ c n fun _ ↦ ((R : ℝ) : ℂ)‖) atTop (𝓝 0) := by
-    simpa using (hsum hR_mem).summable.tendsto_atTop_zero.norm
-  refine (TauCeti.mkPiRingSeries ℂ c).le_radius_of_tendsto (htend.congr fun n ↦ ?_)
-  simp [norm_smul, mul_comm]
+  refine TauCeti.hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum hr fun y hy ↦ ?_
+  have hzy : z₀ + y ∈ Metric.eball z₀ r := by
+    rw [Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left]
+    exact mem_eball_zero_iff.mp hy
+  convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
+  ext n
+  simp [smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
 
 /-- A scalar function `f : ℂ → ℂ` that is complex differentiable on an open extended disc
 `Metric.eball z₀ r` (`0 < r ≤ ∞`) admits its scalar iterated-derivative Taylor series
@@ -86,6 +75,19 @@ theorem Differentiable.eq_of_taylorSeries_eq {A : Type*} [NormedRing A] [NormedA
     [CompleteSpace A] {f g : ℂ → A} {a : ℂ} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) h
+
+/-- An entire function `f : ℂ → ℂ` is even if and only if `PowerSeries.rescale (-1)` fixes its
+Taylor series at `0`. -/
+theorem Differentiable.even_iff_rescale_taylorSeries_eq {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
+    f.Even ↔
+      PowerSeries.rescale (-1 : ℂ) (TauCeti.taylorSeries f 0) = TauCeti.taylorSeries f 0 := by
+  have hneg : TauCeti.taylorSeries (fun x ↦ f (-x)) 0 =
+      PowerSeries.rescale (-1 : ℂ) (TauCeti.taylorSeries f 0) := by
+    rw [show (fun x ↦ f (-x)) = fun x ↦ f ((-1 : ℂ) * x) from funext fun x ↦ by simp]
+    exact TauCeti.taylorSeries_comp_mul_left_zero (hf.analyticAt 0)
+  rw [← hneg]
+  exact ⟨fun h ↦ congrArg (TauCeti.taylorSeries · 0) (funext h),
+    fun h ↦ congrFun <| (hf.comp differentiable_neg).eq_of_taylorSeries_eq hf h⟩
 
 /-- **Taylor coefficients of a locally uniform limit.** If holomorphic maps `F n` converge to `f`
 locally uniformly on an open set `U ⊆ ℂ`, then at every `a ∈ U` each Taylor coefficient of `F n`

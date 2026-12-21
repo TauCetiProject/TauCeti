@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Associated
+import TauCeti.Algebra.Prime.Basic
 import TauCeti.Algebra.Regular.Basic
 
 /-!
@@ -18,7 +19,7 @@ In a commutative monoid with zero:
    `Multiset.prod_primes_dvd` for a multiset counted up to association; this is the form for an
    indexed family. For instance, in a polynomial ring over a domain the differences `X j - X i`
    of pairs of variables with `i < j` are such a family, and their product is the Vandermonde
-   product.
+   product. For left-regular primes the same holds for powers `f i ^ e i`.
 2. For a left-regular prime `p`, the divisors of a prime power `p ^ n` are associated to `p ^ i`
    for `i ≤ n`. This file extends that characterization first to multiples `p ^ n * a` and then,
    by induction on a finite index set, to finite products `∏ i ∈ s, p i ^ m i` of powers of
@@ -33,6 +34,8 @@ In a commutative monoid with zero:
   members each cancel the product of the others divides any element divisible by each member.
 * `Prime.dvd_of_dvd_finsetProd_mul`: a prime `p` cancels a finite product from
   `p ∣ (∏ j ∈ s, f j) * y` if it divides none of the factors `f j`.
+* `Finset.prod_pow_dvd_of_pairwise_not_dvd`: for left-regular primes, none dividing another, the
+  product of powers `∏ i ∈ s, f i ^ e i` divides `n` once each `f i ^ e i` does.
 * `TauCeti.dvd_prime_pow_mul_iff`: `q ∣ p ^ n * a` if and only if `q` is associated to `p ^ i * b`
   for some `i ≤ n` and `b ∣ a`.
 * `TauCeti.dvd_finsetProd_pow_iff_of_prime`: `q ∣ ∏ i ∈ s, p i ^ m i` for left-regular primes
@@ -91,6 +94,31 @@ theorem prod_primes_dvd_of_pairwise_not_dvd {ι M : Type*} [CommMonoidWithZero M
   refine prod_dvd_of_dvd_cancel_of_forall_dvd (fun i hi y h ↦ ?_) hdvd
   exact (hprime i hi).dvd_of_dvd_finsetProd_mul
     (fun j hj ↦ hndvd hi (mem_of_mem_erase hj) (ne_of_mem_erase hj).symm) h
+
+variable {ι M : Type*} [CommMonoidWithZero M]
+
+/-- For a finite family of left-regular primes, none of which divides another, if each power
+`f i ^ e i` divides `n`, then so does their product. -/
+theorem prod_pow_dvd_of_pairwise_not_dvd {s : Finset ι} {f : ι → M} {e : ι → ℕ} {n : M}
+    (hprime : ∀ i ∈ s, Prime (f i)) (hreg : ∀ i ∈ s, IsLeftRegular (f i))
+    (hndvd : (s : Set ι).Pairwise fun i j ↦ ¬ f i ∣ f j)
+    (hdvd : ∀ i ∈ s, f i ^ e i ∣ n) : ∏ i ∈ s, f i ^ e i ∣ n := by
+  classical
+  induction s using Finset.induction_on generalizing n with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    obtain ⟨w, rfl⟩ := ih (fun i hi ↦ hprime i (mem_insert_of_mem hi))
+      (fun i hi ↦ hreg i (mem_insert_of_mem hi)) (hndvd.mono (by simp))
+      fun i hi ↦ hdvd i (mem_insert_of_mem hi)
+    -- `f a ^ e a` divides `(∏ i ∈ s, f i ^ e i) * w`, and `f a` divides no factor of the product.
+    have hpa := hprime a (mem_insert_self a s)
+    have hnot : ¬ f a ∣ ∏ i ∈ s, f i ^ e i := hpa.not_dvd_finsetProd fun i hi hai ↦
+      hndvd (mem_insert_self a s) (mem_insert_of_mem hi) (fun h ↦ ha (h ▸ hi))
+        (hpa.dvd_of_dvd_pow hai)
+    obtain ⟨v, rfl⟩ := hpa.pow_dvd_of_dvd_mul_left_of_isLeftRegular
+      (hreg a (mem_insert_self a s)) (e a) hnot (hdvd a (mem_insert_self a s))
+    exact ⟨v, by ac_rfl⟩
 
 end Finset
 

@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.MeasureTheory.Function.LusinN.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # Images of arbitrary sets under differentiable maps
@@ -33,6 +35,12 @@ countably many disjoint measurable sets `t n` on which `f` is close to the linea
 (`exists_partition_approximatesLinearOn_of_hasFDerivWithinAt`), on each of which `f` expands
 outer measure by at most `|det f' yₙ| + ε` (`MeasureTheory.addHaar_image_le_mul_of_det_lt`), and
 sum over a measurable hull of `s`.
+
+For maps with Lusin's property (N) that are differentiable almost everywhere on `s`, the
+integral bound holds even for arbitrary `s`
+(`TauCeti.HasLusinN.addHaar_image_le_lintegral_abs_det_fderiv`).
+On the line the integrand is the absolute derivative
+(`TauCeti.HasLusinN.volume_image_le_lintegral_enorm_deriv`).
 -/
 
 public section
@@ -129,7 +137,38 @@ namespace TauCeti
 
 open MeasureTheory
 
+/-- For a map with property (N) differentiable almost everywhere on an arbitrary set `s`,
+the outer measure of its image is bounded by the integral of the absolute Jacobian. -/
+theorem HasLusinN.addHaar_image_le_lintegral_abs_det_fderiv
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {f : E → E} {s : Set E} (hn : HasLusinN f s μ μ)
+    (hd : ∀ᵐ x ∂μ.restrict s, DifferentiableAt ℝ f x) :
+    μ (f '' s) ≤ ∫⁻ x in s, ENNReal.ofReal |(fderiv ℝ f x).det| ∂μ := by
+  let D := {x | DifferentiableAt ℝ f x}
+  have hD : MeasurableSet D := measurableSet_of_differentiableAt ℝ f
+  have he : s ∩ D =ᵐ[μ] s :=
+    Filter.inter_eventuallyEqSet_left.mpr (ae_imp_of_ae_restrict hd)
+  -- Discard the exceptional set before enlarging to the differentiability points in the hull.
+  rw [← measure_congr (hn.image_ae_eq_image_of_subset inter_subset_left he),
+    ← Measure.restrict_toMeasurable_of_sfinite s]
+  calc
+    _ ≤ μ (f '' (toMeasurable μ s ∩ D)) :=
+      measure_mono (image_mono (inter_subset_inter_left D (subset_toMeasurable μ s)))
+    _ ≤ ∫⁻ x in toMeasurable μ s ∩ D, ENNReal.ofReal |(fderiv ℝ f x).det| ∂μ :=
+      MeasureTheory.addHaar_image_le_lintegral_abs_det_fderiv μ
+        ((measurableSet_toMeasurable μ s).inter hD) fun x hx ↦ hx.2.hasFDerivAt.hasFDerivWithinAt
+    _ ≤ _ := lintegral_mono_set inter_subset_left
+
 variable {f f' : ℝ → ℝ} {A : Set ℝ}
+
+/-- For a function with property (N) differentiable almost everywhere on an arbitrary set
+`s`, the outer measure of its image is at most the integral of `|f'|` over `s`. -/
+theorem HasLusinN.volume_image_le_lintegral_enorm_deriv {s : Set ℝ} (hn : HasLusinN f s)
+    (hd : ∀ᵐ x ∂volume.restrict s, DifferentiableAt ℝ f x) :
+    volume (f '' s) ≤ ∫⁻ x in s, ‖deriv f x‖ₑ := by
+  simpa only [← toSpanSingleton_deriv, ContinuousLinearMap.det_toSpanSingleton,
+    Real.eNorm_eq_ofReal_abs] using hn.addHaar_image_le_lintegral_abs_det_fderiv hd
 
 /-- **Image estimate** (Benedetto–Czaja, Lemma 4.6.1, p. 195): if `f` has a derivative `f' x`
 within `A` at every point of an arbitrary set `A`, with `|f' x| ≤ K`, then

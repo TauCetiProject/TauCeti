@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.Map
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sheaf.DisjointUnion
 public import TauCeti.Topology.Sheaves.Cech.ClosedEmbedding
+public import TauCeti.Geometry.Manifold.Instances.Sigma
+import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sheaf.Sigma
+import TauCeti.Topology.Sheaves.Cech.DisjointUnion
 
 /-!
 # Divisor cohomology on a disjoint union
@@ -22,6 +25,9 @@ If `D` is supported on `X`, this exhibits `H¹(Y, 𝒪)` as a summand of `H¹(X 
 In particular, if `Y` has positive analytic genus, no multiple of a point of `X` kills
 first cohomology. This is why a high-twist vanishing theorem needs a divisor meeting
 every component.
+
+For an arbitrary disjoint union, vanishing of first cohomology on every summand
+implies vanishing on the union by `subsingleton_divisorCechCohomology_one_sigma`.
 
 ## Main declarations
 
@@ -49,6 +55,24 @@ open TauCeti.Topology TauCeti.AlgebraicGeometry
 open scoped Manifold
 
 namespace TauCeti.RiemannSurface
+
+section
+
+variable {ι : Type} {X : ι → Type} [∀ i, TopologicalSpace (X i)] [∀ i, ChartedSpace ℂ (X i)]
+
+/-- If the restriction of a divisor to each summand has vanishing first cohomology,
+so does the divisor on the disjoint union. -/
+theorem subsingleton_divisorCechCohomology_one_sigma {A : WeilDivisor (Σ i, X i)}
+    (h : ∀ i, Subsingleton (divisorCechCohomology
+      (WeilDivisor.pullback (f := Sigma.mk i) sigma_mk_injective A) 1)) :
+    Subsingleton (divisorCechCohomology A 1) :=
+  ModuleCat.isZero_iff_subsingleton.mp <|
+    isZero_cechCohomology_one_sigma (divisorSheaf A) fun i ↦
+      (ModuleCat.isZero_iff_subsingleton.mpr (h i)).of_iso
+        ((cechCohomology (TopCat.of (X i)) (ModuleCat.{0} ℂ) 1).mapIso
+          (divisorSheafSigmaRestrictIso A i))
+
+end
 
 variable {X Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y] (D : WeilDivisor (X ⊕ Y))

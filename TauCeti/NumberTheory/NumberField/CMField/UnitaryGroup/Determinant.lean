@@ -45,6 +45,7 @@ determinant.
 * `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
   on `G_f` the determinant is `detNormOne`, and on `G_∞(s)` it is `det g_∞` at the infinite places.
 * `TauCeti.adelicUnitaryGroup.continuous_det`: the determinant of `G(s)` is continuous.
+* `TauCeti.adelicUnitaryGroup.det_negEquiv`: `g ↦ g⁻ ∈ G(-s)` keeps the determinant.
 
 ## Attribution
 
@@ -177,6 +178,11 @@ theorem coe_det (g : adelicUnitaryGroup E s) :
   -- product of its two factors.
   rw [← coe_finitePart, ← finiteAdelicUnitaryGroup.coe_detNormOne]
   simp [det]
+
+/-- `g ↦ g⁻` keeps the determinant. -/
+@[simp]
+theorem det_negEquiv (g : adelicUnitaryGroup E s) : det E (-s) (negEquiv E s g) = det E s g :=
+  Subtype.ext (by rw [coe_det, coe_det, coe_negEquiv])
 
 /-- The infinite component of `det g` is `det g_∞`. -/
 @[simp]

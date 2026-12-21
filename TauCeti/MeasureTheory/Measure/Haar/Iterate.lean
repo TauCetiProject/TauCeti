@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+
+/-!
+# Haar measure under iterates of a continuous group automorphism
+
+The Haar factor gives the measures of images and preimages under each iterate.
+The set can be arbitrary because the measure is regular.
+`MeasureTheory.quasiMeasurePreserving_mulEquiv_of_regular` shows that the preimage
+of a null set is null. This also applies when the automorphism changes Haar measure.
+-/
+
+public section
+
+open scoped ENNReal
+
+namespace MeasureTheory
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+
+/-- A continuous group automorphism preserves null sets under preimage
+for a regular Haar measure. -/
+theorem quasiMeasurePreserving_mulEquiv_of_regular (m : Measure G) [m.IsHaarMeasure]
+    [m.Regular] (D : G ≃ₜ* G) : QuasiMeasurePreserving D m m := by
+  refine ⟨D.continuous.measurable.aemeasurable, ?_⟩
+  have ht := mulEquivHaarChar_smul_map m D
+  rw [ENNReal.smul_def] at ht
+  have hu := Measure.absolutelyContinuous_smul (μ := m.map D)
+    (ENNReal.coe_ne_zero.mpr (mulEquivHaarChar_pos D).ne')
+  rwa [ht] at hu
+
+/-- The `n`th power of the Haar factor times the measure of the preimage under the
+`n`th iterate equals the measure of the original set. -/
+theorem mulEquivHaarChar_pow_mul_preimage_iterate (m : Measure G) [m.IsHaarMeasure]
+    [m.Regular] (D : G ≃ₜ* G) (X : Set G) (n : ℕ) :
+    (mulEquivHaarChar D : ℝ≥0∞) ^ n * m (D^[n] ⁻¹' X) = m X := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hs := mulEquivHaarChar_smul_preimage m (X := D^[n] ⁻¹' X) D
+    rw [ENNReal.smul_def, smul_eq_mul] at hs
+    rw [Function.iterate_succ, Set.preimage_comp, pow_succ, mul_assoc, hs, ih]
+
+/-- The image under the `n`th iterate has measure equal to the original
+measure times the `n`th power of the Haar factor. -/
+theorem measure_image_iterate_mulEquiv (m : Measure G) [m.IsHaarMeasure]
+    [m.Regular] (D : G ≃ₜ* G) (X : Set G) (n : ℕ) :
+    m (D^[n] '' X) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m X := by
+  simpa only [Set.preimage_image_eq _ (D.injective.iterate n)] using
+    (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' X) n).symm
+
+end MeasureTheory

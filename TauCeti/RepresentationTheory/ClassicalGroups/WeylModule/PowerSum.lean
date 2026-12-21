@@ -99,6 +99,7 @@ theorem trace_permTensorAction_mul_tensorPowerRep_diagGL (σ : Equiv.Perm (Fin d
     rw [mul_apply_eq_comp, tensorPowerRep_diagGL_apply_basis, map_smul,
       permTensorAction_tensorPowerBasis]
     simp [-tensorPowerBasis_apply, Finsupp.single_apply, ← hσ]
+    simp only [@eq_comm _ f]
   rw [LinearMap.trace_eq_matrix_trace k (tensorPowerBasis k n d), Matrix.trace,
     psumPart_partition_eq_sum_prod_X, map_sum, Finset.sum_filter]
   simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, hdiag, eval_prod, eval_X]

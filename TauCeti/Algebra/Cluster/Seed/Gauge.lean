@@ -174,8 +174,8 @@ private theorem character_exchangeExponent (χ : Multiplicative (I →₀ ℤ) �
         (l : ℕ) • Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k) := by
     ext i
     by_cases hi : i = row k
-    · simp [hi, Finsupp.coe_equivFunOnFinite_symm]
-    · simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+    · simp [hi]
+    · simp only [add_apply, smul_apply, Finsupp.coe_equivFunOnFinite_symm,
         ExchangeData.exchangeExponent_apply_of_ne _ _ _ hi, Nat.cast_sub hl, Nat.sub_zero,
         Nat.cast_zero, zero_mul, zero_add, nsmul_eq_mul]
       have h := posPart_sub_negPart (s.state.dividedColumn k i)
@@ -354,7 +354,7 @@ private theorem mutationCharacter_dividedColumn_self (s : Seed c row u B)
   have hcol : Finsupp.equivFunOnFinite.symm ((s.state.mutation c k).dividedColumn k) =
       -Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k) := by
     ext i
-    simp [Finsupp.coe_equivFunOnFinite_symm]
+    simp
   rw [MonoidHom.updateFinsuppGenerator_apply, hcol, Finsupp.erase_of_notMem_support (by simp)]
   simp [ofAdd_neg]
 

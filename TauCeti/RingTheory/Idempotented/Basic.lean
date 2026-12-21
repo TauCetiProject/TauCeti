@@ -133,7 +133,7 @@ instance (ι R : Type*) [MulZeroOneClass R] : IsIdempotented (ι →₀ R) := by
   classical
   refine ⟨fun s ↦ ⟨Finsupp.indicator (s.biUnion Finsupp.support) fun _ _ ↦ 1, ?_, ?_⟩⟩
   · ext i
-    simp only [Finsupp.mul_apply, Finsupp.indicator_apply]
+    simp only [mul_apply, Finsupp.indicator_apply]
     split_ifs <;> simp
   · intro x hx
     have key : ∀ i, (Finsupp.indicator (s.biUnion Finsupp.support) fun _ _ ↦ (1 : R)) i = 1 ∨
@@ -144,7 +144,7 @@ instance (ι R : Type*) [MulZeroOneClass R] : IsIdempotented (ι →₀ R) := by
       · exact .inl rfl
       · exact .inr (Finsupp.notMem_support_iff.1 fun h ↦ hi (Finset.mem_biUnion.2 ⟨x, hx, h⟩))
     refine ⟨Finsupp.ext fun i ↦ ?_, Finsupp.ext fun i ↦ ?_⟩ <;>
-      rcases key i with h | h <;> simp [Finsupp.mul_apply, h]
+      rcases key i with h | h <;> simp [mul_apply, h]
 
 section Module
 

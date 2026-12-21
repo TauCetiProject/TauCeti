@@ -81,7 +81,7 @@ theorem specialLinearRootEquiv_typeASpecialLinearGraphAutomorphism_inl
         simp only [specialLinearRootBasis_inr, typeASpecialLinearGraphAutomorphism_signedRoot]
       rw [hroot, map_smul]
       simp only [Pi.smul_apply, ← specialLinearRootBasis_repr, Module.Basis.repr_self,
-        Finsupp.single_apply, Sum.inr_ne_inl, ite_false, smul_zero]
+        Finsupp.single_apply, Sum.inl_ne_inr, ite_false, smul_zero]
   exact DFunLike.congr_fun h X
 
 /-- The graph map permutes the signed root coordinates with the interval-height sign. -/

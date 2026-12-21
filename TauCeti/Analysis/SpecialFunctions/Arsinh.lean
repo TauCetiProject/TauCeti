@@ -31,6 +31,7 @@ fixes `0` and `± 1`.
   `TauCeti.abs_normalizedArsinh_mul_sub_normalizedArsinh_mul_le`: the integrated forms of these
   bounds, `|β s - β s'| ≤ 2 * |s - s'|` and `|β (a * s) - β (b * s)| ≤ |log a - log b|` for
   `a, b > 0`.
+* `Real.cosh_two_mul_arsinh`: `cosh (2 arsinh x) = 1 + 2 x²`.
 
 Where it is used: `TauCeti/Analysis/Analytic/HeightCompression.lean` compresses the height of
 a cylinder `E × ℝ` by `β`, following S. Łojasiewicz, *Triangulation of semi-analytic sets*,
@@ -162,3 +163,13 @@ theorem abs_normalizedArsinh_mul_sub_normalizedArsinh_mul_le {a b : ℝ} (ha : 0
   simpa [Real.dist_eq, exp_log ha, exp_log hb] using hL.dist_le_mul (log a) (log b)
 
 end TauCeti
+
+namespace Real
+
+/-- The hyperbolic cosine of a doubled inverse hyperbolic sine:
+`cosh (2 arsinh x) = 1 + 2 x²` for every real `x`. -/
+theorem cosh_two_mul_arsinh (x : ℝ) : cosh (2 * arsinh x) = 1 + 2 * x ^ 2 := by
+  rw [cosh_two_mul, cosh_sq', sinh_arsinh]
+  ring
+
+end Real

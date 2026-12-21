@@ -19,7 +19,7 @@ has no global action–angle coordinates, for any period `p > 0` of the angles
 (`TauCeti.CotangentBundle.LatticeQuotient.not_exists_injective_actionAngle_of_not_injective`).
 
 The actions `J` of such coordinates would be injective
-(`IsLagrangianTorusFibration.injective_of_actionAngle`, in the namespace
+(`IsLagrangianFibration.injective_of_actionAngle`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), and the covectors `p • dJ_i` would span the period
 lattice (`IsLagrangianTorusFibration.periodLattice_eq_closure_of_actionAngle`), which is `Λ`
 (`TauCeti.CotangentBundle.LatticeQuotient.periodLattice_eq_closure`). After rescaling `J` by
@@ -76,20 +76,21 @@ theorem not_exists_injective_actionAngle_of_not_injective {p' : ℝ} (hp' : p' �
   rintro ⟨J, Φ, hΦ, hΦi, hΦσ, hΦJ⟩
   have h := isLagrangianTorusFibration_proj hα hclosed
   have hσc := (isSymplectic_symplecticForm hα hclosed).isClosed
-  have hJ := h.contMDiff_of_actionAngle p hΦ hΦJ
+  have hJ := h.isSubmersion.contMDiff_of_actionAngle p hΦJ h.surjective hΦ.contMDiff
   have hc : p / p' ≠ 0 := div_ne_zero (Fact.out : 0 < p).ne' hp'
   have hJ' : ContMDiff I 𝓘(ℝ, ι → ℝ) 1 (fun x ↦ (p / p') • J x) :=
     (contDiff_const_smul (p / p')).contMDiff.comp (hJ.of_le (by simp))
   -- The rescaled actions `J' = (p / p') • J` are injective, since `J` is.
   refine not_injective_of_mem_span hα hp' ha hαa hJ' (fun x i ↦ ?_)
-    hna ((smul_right_injective _ hc).comp (h.injective_of_actionAngle p hΦ hΦσ hΦJ hΦi))
+    hna ((smul_right_injective _ hc).comp
+      (h.injective_of_actionAngle p hΦ hΦJ h.surjective h.isCompact_preimage_singleton hΦi))
   -- `p' • dJ'_i = p • dJ_i` is a period, and the period lattice is `Λ`.
   have hdJ : mfderiv I 𝓘(ℝ, ι → ℝ) (fun x ↦ (p / p') • J x) x =
       (p / p') • mfderiv I 𝓘(ℝ, ι → ℝ) J x :=
     (((hJ x).mdifferentiableAt (by simp)).hasMFDerivAt.const_smul _).mfderiv
   have hper : p • (ContinuousLinearMap.proj i).comp
       (mfderiv I 𝓘(ℝ, ι → ℝ) J x) ∈ h.periodLattice hσc x := by
-    rw [h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦJ (fun _ ↦ hΦi.injOn) x]
+    rw [h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦJ x hΦi.injOn]
     exact AddSubgroup.subset_closure ⟨i, rfl⟩
   rw [periodLattice_eq_closure hα hclosed x] at hper
   have hscale (L : E →L[ℝ] ι → ℝ) : p' • (ContinuousLinearMap.proj i).comp

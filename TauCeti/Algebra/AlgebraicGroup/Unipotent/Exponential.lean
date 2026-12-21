@@ -5,8 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -14,10 +13,11 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 /-!
 # Local nilpotence of invariant vector fields on unipotent groups
 
-Every tangent vector at the identity of a reduced finite-type unipotent affine group over
-an algebraically closed field has a locally nilpotent invariant derivation on its coordinate
-ring. Faithful upper-unitriangular representations supply the input to this intrinsic
-local-nilpotence result.
+Every tangent vector at the identity of a reduced finite-type affine group over an algebraically
+closed field whose rational points are unipotent has a locally nilpotent invariant derivation on
+its coordinate ring. By Kolchin's criterion such a group is unipotent in the comodule sense, and
+the invariant derivations of a unipotent group are locally nilpotent
+(`TauCeti.unipotentCommHopfAlgProperty.exists_iterate_leftInvariantDerivation_eq_zero`).
 
 The local-nilpotence statement holds in every characteristic. In characteristic zero,
 Cartier's theorem removes the reducedness assumption, and every tangent vector consequently
@@ -68,10 +68,9 @@ not be connected, and the field may have positive characteristic. -/
 theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint
     [IsReduced H] (hH : ∀ g : WithConv (H →ₐ[k] k), IsUnipotentPoint g)
     (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
-    ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0 := by
-  obtain ⟨M, n, b, hb, hsurj⟩ :=
-    Comodule.exists_coordinateBialgHom_surjective_of_forall_isUnipotentPoint hH
-  exact d.exists_iterate_leftInvariantDerivation_eq_zero_of_isUpperUnitriangular b hb hsurj
+    ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0 :=
+  (unipotentCommHopfAlgProperty_of_forall_isUnipotentPoint
+    hH).exists_iterate_leftInvariantDerivation_eq_zero d
 
 /-- Invariant tangent derivations of a finite-type affine group over an algebraically closed
 field of characteristic zero with unipotent rational points are locally nilpotent without any
