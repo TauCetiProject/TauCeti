@@ -252,6 +252,16 @@ theorem coe_logWedgeDlog {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv :
         (dlogProd A R T x s v hv : ExteriorAlgebra T Ω[T⁄A]) :=
   exteriorPower.coe_wedge _ _
 
+private theorem coe_pullback_zsmul_wedge {k l : ℕ} (c : ℤ)
+    (α : Forms A R k) (β : Forms A R l) :
+    (pullback (IsScalarTower.toAlgHom A R T) (k + l)
+      (c • exteriorPower.wedge R Ω[R⁄A] k l α β) : ExteriorAlgebra T Ω[T⁄A]) =
+      c • ((pullback (IsScalarTower.toAlgHom A R T) k α : ExteriorAlgebra T Ω[T⁄A]) *
+        (pullback (IsScalarTower.toAlgHom A R T) l β : ExteriorAlgebra T Ω[T⁄A])) := by
+  rw [map_zsmul, Submodule.coe_smul_of_tower, ← exteriorPower.coe_wedge]
+  exact congrArg (fun z : Forms A T (k + l) ↦ c • (z : ExteriorAlgebra T Ω[T⁄A]))
+    (pullback_wedge (IsScalarTower.toAlgHom A R T) α β)
+
 /-- Multiplying `logWedgeDlog α v hv` by `∏ i ∈ s, x i` clears all its poles. -/
 theorem prod_smul_logWedgeDlog [DecidableEq ι] {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι)
     (hv : ∀ j, v j ∈ s) :
@@ -340,7 +350,7 @@ theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
           (fun j ↦ by simpa using hv (r.succAbove j)) : ExteriorAlgebra T Ω[T⁄A]) := by
   let σ : Equiv.Perm (Fin (m + 1)) := (Fin.cycleRange r).symm
   let dxr : Forms A R 1 := exteriorPower.ιMulti R 1 fun _ ↦ D A R (x (v r))
-  refine ⟨((Equiv.Perm.sign σ : ℤ) : R) • exteriorPower.wedge R Ω[R⁄A] k 1 α dxr, ?_⟩
+  refine ⟨(Equiv.Perm.sign σ : ℤ) • exteriorPower.wedge R Ω[R⁄A] k 1 α dxr, ?_⟩
   have hpull_dxr : (pullback (IsScalarTower.toAlgHom A R T) 1 dxr : ExteriorAlgebra T Ω[T⁄A]) =
       algebraMap R T (x (v r)) •
         (dlogForm A T (branchUnit T x s (hv r)) : ExteriorAlgebra T Ω[T⁄A]) := by
@@ -349,22 +359,9 @@ theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
     rw [Fin.prod_univ_one, dlogProd_fin_one] at hr
     rw [IsScalarTower.algebraMap_smul (R := R) (A := T), ← Submodule.coe_smul_of_tower]
     exact congrArg Subtype.val hr.symm
-  have hpull_eq :
-      (pullback (IsScalarTower.toAlgHom A R T) (k + 1)
-        (((Equiv.Perm.sign σ : ℤ) : R) • exteriorPower.wedge R Ω[R⁄A] k 1 α dxr) :
-          ExteriorAlgebra T Ω[T⁄A]) =
-        (Equiv.Perm.sign σ : ℤ) •
-          ((pullback (IsScalarTower.toAlgHom A R T) k α : ExteriorAlgebra T Ω[T⁄A]) *
-            (pullback (IsScalarTower.toAlgHom A R T) 1 dxr : ExteriorAlgebra T Ω[T⁄A])) := by
-    rw [pullback_toAlgHom_smul, Submodule.coe_smul_of_tower,
-      ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_intCast, Int.cast_smul_eq_zsmul]
-    rw [← exteriorPower.coe_wedge]
-    exact congrArg (fun z : Forms A T (k + 1) ↦
-      (Equiv.Perm.sign σ : ℤ) • (z : ExteriorAlgebra T Ω[T⁄A]))
-      (pullback_wedge (IsScalarTower.toAlgHom A R T) α dxr)
   rw [← IsScalarTower.algebraMap_smul (R := R) (A := T),
     coe_logWedgeDlog, coe_dlogProd_eq_sign_smul_dlogForm_mul_succAbove v hv r,
-    coe_logWedgeDlog, hpull_eq, hpull_dxr]
+    coe_logWedgeDlog, coe_pullback_zsmul_wedge, hpull_dxr]
   simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
   exact smul_comm _ _ _
 
@@ -525,17 +522,9 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
       ((-1 : ℤ) ^ (k₂ * l₁)) • exteriorPower.wedge R Ω[R⁄A] k₁ k₂ α₁ α₂
     refine Submodule.subset_span ⟨k₁ + k₂, l₁ + l₂, by omega, by omega, α, w, hw, ?_⟩
     rw [hwedge, coe_dlogProd_mul_of_disjoint v₁ hv₁ v₂ hv₂ w hw rfl, coe_logWedgeDlog]
-    rw [show (pullback (IsScalarTower.toAlgHom A R T) (k₁ + k₂) α : ExteriorAlgebra T Ω[T⁄A]) =
-        (-1 : T) ^ (k₂ * l₁) •
-          ((pullback (IsScalarTower.toAlgHom A R T) k₁ α₁ : ExteriorAlgebra T Ω[T⁄A]) *
-            (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂ : ExteriorAlgebra T Ω[T⁄A])) from by
-      simp only [α, map_zsmul, Submodule.coe_smul_of_tower, ← Int.cast_smul_eq_zsmul T,
-        Int.cast_pow, Int.cast_neg, Int.cast_one]
-      rw [← exteriorPower.coe_wedge]
-      exact congrArg (fun z : Forms A T (k₁ + k₂) ↦
-        (-1 : T) ^ (k₂ * l₁) • (z : ExteriorAlgebra T Ω[T⁄A]))
-        (pullback_wedge (IsScalarTower.toAlgHom A R T) α₁ α₂)]
-    rw [smul_mul_assoc]
+    dsimp only [α]
+    rw [coe_pullback_zsmul_wedge, ← Int.cast_smul_eq_zsmul T, Int.cast_pow, Int.cast_neg,
+      Int.cast_one, smul_mul_assoc]
   · push Not at hdisj
     have hz : exteriorPower.wedge T Ω[T⁄A] p q a b = 0 := Subtype.ext (by
       rw [hwedge, coe_dlogProd_mul_eq_zero_of_not_disjoint hdisj, mul_zero, smul_zero,
