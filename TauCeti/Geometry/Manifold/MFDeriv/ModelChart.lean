@@ -83,7 +83,10 @@ open set.
   covector `⟪η, ·⟫ ∘ de` itself, which is `⟪(dτ⁻¹)† η, ·⟫ ∘ de'` for the transition `τ = e' ∘ e⁻¹`.
 * `TauCeti.exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le`: on a compact set in the
   sources of two charts, every real power of the frequency in one chart of a covector with unit
-  frequency in the other is bounded.
+  frequency in the other is bounded. Hence the frequencies of a covector in the two charts are
+  comparable there (`TauCeti.exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul`), with
+  one constant for finitely many charts and compact sets
+  (`TauCeti.exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite`).
 * `TauCeti.toDual_symm_mvfderiv_comp_inverse_eq_gradient`: the frequency dual to the differential
   `df_x` read in a chart `e` is the gradient of `f ∘ e⁻¹` at `e x`.
 * `TauCeti.adjoint_ringInverse_fderiv_comp_symm_eq_one`: the inverse adjoint of the derivative of
@@ -653,6 +656,59 @@ theorem exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le
   refine ⟨C, fun x hx u hu ↦ ?_⟩
   rw [toDual_symm_comp_inverse_mvfderiv he₁ he₂ (hK₁ hx) (hK₂ hx)]
   exact (Real.le_norm_self _).trans (hC (e₁ x, u) ⟨mem_image_of_mem _ hx, by simpa using hu⟩)
+
+/-- **Frequencies in two charts are comparable on compact sets.** On a compact set `K` in the
+sources of two charts `e₁`, `e₂` of the `C^1` maximal atlas of a manifold modelled on a
+finite-dimensional real inner product space, there is `C` such that the frequency in `e₂` of every
+covector `ξ ∈ T*ₓM` with `x ∈ K` has norm at most `C` times the norm of its frequency in `e₁`. -/
+theorem exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul
+    [FiniteDimensional ℝ E] {e₁ e₂ : OpenPartialHomeomorph M E}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
+    (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {K : Set M} (hK : IsCompact K)
+    (hK₁ : K ⊆ e₁.source) (hK₂ : K ⊆ e₂.source) :
+    ∃ C, ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ,
+      ‖(InnerProductSpace.toDual ℝ E).symm (ξ.comp (mvfderiv 𝓘(ℝ, E) e₂ x).inverse)‖ ≤
+        C * ‖(InnerProductSpace.toDual ℝ E).symm (ξ.comp (mvfderiv 𝓘(ℝ, E) e₁ x).inverse)‖ := by
+  obtain ⟨C, hC⟩ :=
+    exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le he₁ he₂ hK hK₁ hK₂ 1
+  refine ⟨C, fun x hx ξ ↦ ?_⟩
+  -- The frequency in `e₂` of `⟪η, ·⟫ ∘ de₁` is linear in `η`, and at most `C` for unit `η`.
+  have key (η : E) : ‖(InnerProductSpace.toDual ℝ E).symm
+      (((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, E) e₁ x)).comp (mvfderiv 𝓘(ℝ, E) e₂ x).inverse)‖ ≤
+        C * ‖η‖ := by
+    rcases eq_or_ne η 0 with rfl | hη
+    · simp
+    have h := hC x hx _ (norm_smul_inv_norm (𝕜 := ℝ) hη)
+    rw [Real.rpow_one] at h
+    conv_lhs => rw [← smul_inv_smul₀ (norm_ne_zero_iff.2 hη) η]
+    rw [map_smul, ContinuousLinearMap.smul_comp, ContinuousLinearMap.smul_comp,
+      LinearIsometryEquiv.map_smul, norm_smul, norm_norm, mul_comm]
+    exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
+  have h := key ((InnerProductSpace.toDual ℝ E).symm (ξ.comp (mvfderiv 𝓘(ℝ, E) e₁ x).inverse))
+  rwa [innerSL_toDual_symm_comp_inverse_mvfderiv he₁ (hK₁ hx)] at h
+
+/-- **Frequencies in finitely many charts are uniformly comparable on compact sets.** Let `eᵢ` and
+`e'ⱼ` be finitely many charts of the `C^1` maximal atlas of a Hausdorff manifold modelled on a
+finite-dimensional real inner product space, and `Kᵢ`, `K'ⱼ` compact sets in their sources. There
+is `C ≥ 0` such that, for all `i` and `j`, the frequency in `e'ⱼ` of every covector `ξ ∈ T*ₓM`
+with `x ∈ Kᵢ ∩ K'ⱼ` has norm at most `C` times the norm of its frequency in `eᵢ`. -/
+theorem exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite
+    [FiniteDimensional ℝ E] [T2Space M] {ι κ : Type*} [Finite ι] [Finite κ]
+    {e : ι → OpenPartialHomeomorph M E} {e' : κ → OpenPartialHomeomorph M E}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {K : ι → Set M} {K' : κ → Set M}
+    (hK : ∀ i, IsCompact (K i)) (hK' : ∀ j, IsCompact (K' j)) (hKe : ∀ i, K i ⊆ (e i).source)
+    (hKe' : ∀ j, K' j ⊆ (e' j).source) :
+    ∃ C, 0 ≤ C ∧ ∀ i j, ∀ x ∈ K i ∩ K' j, ∀ ξ : TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ,
+      ‖(InnerProductSpace.toDual ℝ E).symm (ξ.comp (mvfderiv 𝓘(ℝ, E) (e' j) x).inverse)‖ ≤
+        C * ‖(InnerProductSpace.toDual ℝ E).symm (ξ.comp (mvfderiv 𝓘(ℝ, E) (e i) x).inverse)‖ := by
+  choose C hC using fun q : ι × κ ↦ exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul
+    (he q.1) (he' q.2) ((hK q.1).inter_right (hK' q.2).isClosed)
+    (inter_subset_left.trans (hKe q.1)) (inter_subset_right.trans (hKe' q.2))
+  -- One bound for the finitely many pairs `(i, j)`.
+  obtain ⟨B, hB⟩ := (Set.finite_range C).bddAbove
+  refine ⟨max B 0, le_max_right _ _, fun i j x hx ξ ↦ (hC (i, j) x hx ξ).trans ?_⟩
+  exact mul_le_mul_of_nonneg_right ((hB ⟨(i, j), rfl⟩).trans (le_max_left _ _)) (norm_nonneg _)
 
 /-- **The differential of a function read in a chart is a gradient.** If `h` agrees with `f ∘ e⁻¹`
 near `e x`, the frequency dual to `df_x ∘ (de_x)⁻¹` is the gradient of `h` at `e x`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a sphere with moving input ends and their Sobolev embedding
@@ -50,6 +51,9 @@ cylinder near every center and near `∞`, and every map that is `C²` on the pl
 with orthonormal jet in `Lᵖ(ρ ds dt)`, `1 ≤ p < ∞`, has the class of that jet in `W^{1,p}_0`
 (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_movingEnds`, from
 `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane`).
+To show that such a jet is small, its `Lᵖ(ρ ds dt)` norm is split into the norms on the compact
+truncation `Σ_T` and beyond the height `T` of each end, which cover the plane minus the centers
+(`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_sum`).
 
 ## References
 
@@ -152,5 +156,51 @@ theorem toLp_orthonormalJet_mem_W1p_movingEnds {V : Type*} [NormedAddCommGroup V
   ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane (isWeight_movingEndsWeight c)
     (inv_sqrt_movingEndsWeight_le c) (fun _ i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz) hpt
     hξ hj
+
+/-! ### `Lᵖ` norms on the core and the ends -/
+
+section CoreEnds
+
+open _root_.MeasureTheory TauCeti.ThricePuncturedSphere
+open TauCeti.ConformalSobolev (areaMeasure)
+
+variable {c a : ι → ℂ}
+
+/-- **The core and the ends cover a sphere with moving input ends.** For nonzero scales, any weight
+`ρ` and `T ≥ 0`, the `Lᵖ(U, ρ ds dt)` norm of a function on the plane minus the centers is at most
+the sum of its norms on the truncation `Σ_T` and beyond the height `T` of each end, for
+`1 ≤ p`. -/
+theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {E : Type*} [NormedAddCommGroup E]
+    (ha : ∀ i, a i ≠ 0) (ρ : ℝ × ℝ → ℝ) (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+    (hT : 0 ≤ T) :
+    eLpNorm F p (areaMeasure (movingEndsDomain c) ρ) ≤
+      eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T).indicator F) p
+          (areaMeasure (movingEndsDomain c) ρ) +
+        ∑ e, eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p
+          (areaMeasure (movingEndsDomain c) ρ) := by
+  set K := Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T
+  set D : Option ι → Set (ℝ × ℝ) := fun e ↦ {z | T < movingEndCoord c a e z}
+  have hm (i : Option (Option ι)) :
+      NullMeasurableSet (i.elim K D) (areaMeasure (movingEndsDomain c) ρ) := by
+    cases i with
+    | none => exact (isCompact_preimage_puncturedSphereTruncation c a T).isClosed.nullMeasurableSet
+    | some e =>
+      exact (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)).nullMeasurableSet
+  -- Almost every point lies in `U`, hence in `Σ_T` or beyond the height `T` on some end.
+  have hcover : ∀ᵐ z ∂areaMeasure (movingEndsDomain c) ρ,
+      z ∈ ⋃ i : Option (Option ι), i.elim K D := by
+    filter_upwards [ConformalSobolev.ae_areaMeasure_mem (isOpen_movingEndsDomain c).measurableSet]
+      with z hz
+    by_cases hzK : z ∈ K
+    · exact mem_iUnion.2 ⟨none, hzK⟩
+    · have h : ¬∀ e, movingEndCoord c a e z ≤ T := fun h ↦
+        hzK ((mem_preimage_puncturedSphereTruncation_iff ha hT).2 ⟨hz, h⟩)
+      push Not at h
+      obtain ⟨e, he⟩ := h
+      exact mem_iUnion.2 ⟨some e, he⟩
+  simpa only [Fintype.sum_option, Option.elim_none, Option.elim_some] using
+    eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
+
+end CoreEnds
 
 end TauCeti.Floer

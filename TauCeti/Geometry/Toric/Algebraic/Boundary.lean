@@ -449,25 +449,12 @@ when the torus directions have unique sums. In particular, when `Q` has unique s
 over a field is reduced. -/
 theorem isRadical_span_boundaryMonomial [IsReduced R] :
     (Ideal.span {boundaryMonomial R ι Q}).IsRadical := by
-  intro f ⟨n, hn⟩
-  rw [mem_span_boundaryMonomial_iff]
-  intro p i hpi
-  suffices f.coeff p ∈ nilradical R by
-    rwa [nilradical_eq_zero, Ideal.zero_eq_bot, Ideal.mem_bot] at this
-  rw [nilradical_eq_sInf, Ideal.mem_sInf]
-  intro P (hP : P.IsPrime)
-  -- Over the domain `R ⧸ P` the boundary ideal is an intersection of primes, hence radical.
-  have hrad : (Ideal.span {boundaryMonomial (R ⧸ P) ι Q}).IsRadical := by
-    rw [← iInf_span_boundaryCoordinate]
-    refine Ideal.isRadical_iInf _ fun j ↦ ?_
-    rw [← Set.image_singleton]
-    exact (isPrime_span_boundaryCoordinate_image _).isRadical
-  have hmem : mapRingHom _ (Ideal.Quotient.mk P) f ∈ Ideal.span {boundaryMonomial (R ⧸ P) ι Q} := by
-    refine hrad ⟨n, ?_⟩
-    rw [← map_pow, ← map_span_boundaryMonomial (Ideal.Quotient.mk P)]
-    exact Ideal.mem_map_of_mem _ hn
-  have := mem_span_boundaryMonomial_iff.mp hmem p i hpi
-  rwa [coeff_mapRingHom, Ideal.Quotient.eq_zero_iff_mem] at this
+  rw [← iInf_span_boundaryCoordinate]
+  refine Ideal.isRadical_iInf _ fun j ↦ ?_
+  rw [← Set.image_singleton, span_boundaryCoordinate_image]
+  have : UniqueSums (boundaryFace Q {j}) :=
+    .of_injective_addHom (boundaryFace Q {j}).subtype.toAddHom Subtype.val_injective inferInstance
+  exact (boundaryFace Q {j}).faceIdeal_isRadical (addSaturated_boundaryFace Q {j})
 
 /-- Over a reduced coefficient ring, the boundary of a regular chart is reduced when the torus
 directions have unique sums. In particular, when `Q` has unique sums, the boundary over a field is
