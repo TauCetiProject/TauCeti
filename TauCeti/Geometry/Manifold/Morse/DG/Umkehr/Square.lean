@@ -41,7 +41,9 @@ These hold over any coefficient ring under the degree-zero conditions on the cha
 taken by the composition law of Umkehr maps (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
 `homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`). Over a ring whose only unit is `1`,
-such as `ZMod 2`, they hold for chain systems representing fundamental classes (in the namespace
+such as `ZMod 2`, they hold when `φ` and the identities of `M` and `M'` are Morse–Smale maps for
+the respective pseudo-gradients (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`) and the chain
+systems represent fundamental classes (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
 `augment_chain_eq_sum_augment_mul_of_isRepresenting`); over `ℤ` they are a compatibility of the
 signs of the points that the chains at the minima represent.
