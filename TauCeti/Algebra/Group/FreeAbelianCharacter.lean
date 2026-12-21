@@ -131,15 +131,10 @@ noncomputable def freeAbelianPiCharEquiv [Fintype σ] :
     freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
   simp only [freeAbelianPiCharEquiv, MulEquiv.trans_apply, freeAbelianCharEquiv_apply,
     MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply]
-  -- Expose the inverse equivalence used by precomposition.
-  change χ ((AddEquiv.toMultiplicative
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv).symm
-      (Multiplicative.ofAdd (Finsupp.single i 1))) = _
-  rw [AddEquiv.toMultiplicative_apply_symm_apply]
-  -- The inverse additive equivalence evaluates by the original linear equivalence.
-  change χ (Multiplicative.ofAdd
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ σ (Finsupp.single i 1))) = _
-  rw [Finsupp.linearEquivFunOnFinite_single]
+  rw [← MulEquiv.toMonoidHom_eq_coe, MulEquiv.coe_toMonoidHom,
+    AddEquiv.toMultiplicative_apply_symm_apply, LinearEquiv.coe_toAddEquiv,
+    ← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.symm_symm, LinearEquiv.coe_addEquiv_apply,
+    toAdd_ofAdd, Finsupp.linearEquivFunOnFinite_single]
 
 /-- A character specified by generator values evaluates a tuple as a product of integer powers. -/
 @[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]
