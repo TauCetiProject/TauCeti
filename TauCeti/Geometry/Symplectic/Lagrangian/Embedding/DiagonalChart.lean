@@ -13,10 +13,11 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Family
 /-!
 # Graphs of one-forms in the Weinstein chart of the diagonal
 
-Let `σ` be a symplectic form on a manifold `M`. Weinstein's theorem identifies a
-neighbourhood `U` of the diagonal of `(M × M, pr₂^* σ - pr₁^* σ)` with a neighbourhood `V` of the
-zero section of `(T*M, ω = -dλ)` by a symplectomorphism `φ : U ≃ V` sending `(x, x)` to the zero
-covector at `x` (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`).
+Let `σ` be a symplectic form on a Hausdorff, second-countable manifold `M`, which need not be
+compact. Weinstein's theorem identifies a neighbourhood `U` of the diagonal of
+`(M × M, pr₂^* σ - pr₁^* σ)` with a neighbourhood `V` of the zero section of `(T*M, ω = -dλ)` by a
+symplectomorphism `φ : U ≃ V` sending `(x, x)` to the zero covector at `x`
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`).
 This file reads graphs of one-forms through such a chart, as graphs of maps of `M`.
 
 Let `α` be a one-form whose graph `s_α : x ↦ α_x` lies in `V`, and let
