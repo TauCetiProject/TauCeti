@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.LocalRing
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
+import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 
 /-!
 # Taylor and Laurent expansions of holomorphic functions at a point
@@ -23,7 +24,7 @@ series in `s`:
   normalized valuation of the discrete valuation ring `R` with the order of a power series;
 * on a connected `U`, the **Laurent expansion** `K → ℂ⸨s⸩`, an injective field map through the
   meromorphic germs;
-* on a connected `U`, the **Taylor-jet isomorphisms** `R / 𝔪^N ≃ ℂ[s] / (s^N)`, sending the class
+* the **Taylor-jet isomorphisms** `R / 𝔪^N ≃ ℂ[s] / (s^N)`, sending the class
   of `x` to the truncation below degree `N` of its Taylor expansion.
 
 The Laurent expansion is not surjective: `ℂ⸨s⸩` contains divergent series. These maps are the
@@ -34,10 +35,10 @@ function field above a point.
 ## Main definitions
 
 * `TauCeti.HolomorphicFunctions.taylorSeries`: the Taylor expansion at `a`.
-* `TauCeti.HolomorphicFunctions.germ`: the meromorphic germ at `a`.
+* `TauCeti.HolomorphicFunctions.toMeromorphicGerm`: the meromorphic germ at `a`.
 * `TauCeti.HolomorphicFunctions.localTaylorSeries`: the Taylor expansion of the local ring at `a`.
-* `TauCeti.HolomorphicFunctions.fractionGerm`: the meromorphic germ at `a` of an element of the
-  fraction field.
+* `TauCeti.HolomorphicFunctions.fractionRingToMeromorphicGerm`: the meromorphic germ at `a` of an
+  element of the fraction field.
 * `TauCeti.HolomorphicFunctions.laurentSeries`: the Laurent expansion of the fraction field at `a`.
 * `TauCeti.HolomorphicFunctions.jetEquiv`: the Taylor-jet isomorphism `R / 𝔪^N ≃ ℂ[s] / (s^N)`.
 
@@ -46,8 +47,8 @@ function field above a point.
 * `TauCeti.HolomorphicFunctions.order_taylorSeries`: the order of the Taylor expansion is the
   analytic order at `a`.
 * `TauCeti.HolomorphicFunctions.taylorSeries_injective`,
-  `TauCeti.HolomorphicFunctions.germ_injective`: on a connected domain, a holomorphic function is
-  determined by its Taylor expansion, and by its germ, at any point.
+  `TauCeti.HolomorphicFunctions.toMeromorphicGerm_injective`: on a connected domain, a holomorphic
+  function is determined by its Taylor expansion, and by its germ, at any point.
 * `TauCeti.HolomorphicFunctions.order_localTaylorSeries`: the order of the Taylor expansion of the
   local ring is its normalized additive valuation.
 * `TauCeti.HolomorphicFunctions.laurentSeries_injective`,
@@ -66,18 +67,6 @@ open Filter Topology TopologicalSpace IsLocalRing HahnSeries
 namespace TauCeti.HolomorphicFunctions
 
 variable {U : Opens ℂ} {a : ℂ}
-
-/-- Near a point of the domain, the zero extension of a constant function is that constant. -/
-private theorem extend_algebraMap_eventuallyEq (ha : a ∈ U) (c : ℂ) :
-    extend (algebraMap ℂ (holomorphicFunctions U) c) =ᶠ[𝓝 a] fun _ ↦ c := by
-  filter_upwards [U.isOpen.mem_nhds ha] with z hz
-  simp [extend_apply _ ⟨z, hz⟩]
-
-/-- Near a point of the domain, the zero extension of `z - a` is `z - a`. -/
-private theorem extend_coordinate_sub_eventuallyEq (ha : a ∈ U) :
-    extend (coordinate U - algebraMap ℂ _ a) =ᶠ[𝓝 a] fun z ↦ z - a := by
-  filter_upwards [U.isOpen.mem_nhds ha] with z hz
-  simp [extend_apply _ ⟨z, hz⟩]
 
 /-! ### The Taylor expansion -/
 
@@ -101,8 +90,8 @@ def taylorSeries : holomorphicFunctions U →ₐ[ℂ] PowerSeries ℂ where
     rw [extend_add, TauCeti.taylorSeries_add (analyticOnNhd_extend le_rfl f a ha)
       (analyticOnNhd_extend le_rfl g a ha)]
   commutes' c := by
-    rw [taylorSeries_congr (extend_algebraMap_eventuallyEq ha c), taylorSeries_const]
-    rfl
+    rw [taylorSeries_congr (extend_algebraMap_eventuallyEq ha c), taylorSeries_const,
+      PowerSeries.algebraMap_eq]
 
 theorem taylorSeries_apply (f : holomorphicFunctions U) :
     taylorSeries ha f = TauCeti.taylorSeries (extend f) a := (rfl)
@@ -118,6 +107,13 @@ theorem taylorSeries_coordinate_sub :
     taylorSeries ha (coordinate U - algebraMap ℂ _ a) = PowerSeries.X := by
   rw [taylorSeries_apply, taylorSeries_congr (extend_coordinate_sub_eventuallyEq ha),
     taylorSeries_sub_const]
+
+/-- The Taylor expansion of the coordinate `z` at `a` is `X + a`. -/
+@[simp]
+theorem taylorSeries_coordinate :
+    taylorSeries ha (coordinate U) = PowerSeries.X + PowerSeries.C a := by
+  rw [← sub_eq_iff_eq_add, ← PowerSeries.algebraMap_eq, ← AlgHom.commutes (taylorSeries ha),
+    ← map_sub, taylorSeries_coordinate_sub]
 
 /-- The order of the Taylor expansion at `a` is the analytic order at `a`. -/
 @[simp]
@@ -159,7 +155,7 @@ variable (ha : a ∈ U)
 
 /-- The germ at a point `a` of the domain, as a `ℂ`-algebra map from holomorphic functions to the
 field of meromorphic germs at `a`. -/
-def germ : holomorphicFunctions U →ₐ[ℂ] meromorphicGerms ℂ a where
+def toMeromorphicGerm : holomorphicFunctions U →ₐ[ℂ] meromorphicGerms ℂ a where
   toFun f := meromorphicGerms.mk (extend f) (analyticOnNhd_extend le_rfl f a ha).meromorphicAt
   map_one' := by
     rw [← meromorphicGerms.mk_one, meromorphicGerms.mk_eq_mk_iff, ← map_one (algebraMap ℂ _)]
@@ -175,35 +171,38 @@ def germ : holomorphicFunctions U →ₐ[ℂ] meromorphicGerms ℂ a where
     rw [← meromorphicGerms.mk_const, meromorphicGerms.mk_eq_mk_iff]
     exact nhdsWithin_le_nhds (extend_algebraMap_eventuallyEq ha c)
 
-theorem germ_apply (f : holomorphicFunctions U) :
-    germ ha f =
+theorem toMeromorphicGerm_apply (f : holomorphicFunctions U) :
+    toMeromorphicGerm ha f =
       meromorphicGerms.mk (extend f) (analyticOnNhd_extend le_rfl f a ha).meromorphicAt := (rfl)
 
 /-- The germ of the coordinate `z - a` is the coordinate germ. -/
-theorem germ_coordinate_sub :
-    germ ha (coordinate U - algebraMap ℂ _ a) = meromorphicGerms.coordinate a := by
-  rw [germ_apply, meromorphicGerms.coordinate_eq_mk, meromorphicGerms.mk_eq_mk_iff]
+theorem toMeromorphicGerm_coordinate_sub :
+    toMeromorphicGerm ha (coordinate U - algebraMap ℂ _ a) = meromorphicGerms.coordinate a := by
+  rw [toMeromorphicGerm_apply, meromorphicGerms.coordinate_eq_mk, meromorphicGerms.mk_eq_mk_iff]
   exact nhdsWithin_le_nhds (extend_coordinate_sub_eventuallyEq ha)
 
 /-- The Laurent expansion of the germ of a holomorphic function is its Taylor expansion. -/
 @[simp]
-theorem laurentSeries_germ (f : holomorphicFunctions U) :
-    meromorphicGerms.laurentSeries a (germ ha f) = ofPowerSeries ℤ ℂ (taylorSeries ha f) :=
+theorem laurentSeries_toMeromorphicGerm (f : holomorphicFunctions U) :
+    meromorphicGerms.laurentSeries a (toMeromorphicGerm ha f) =
+      ofPowerSeries ℤ ℂ (taylorSeries ha f) :=
   meromorphicGerms.laurentSeries_mk_of_analyticAt (analyticOnNhd_extend le_rfl f a ha)
 
 /-- The order of the germ of a holomorphic function is its analytic order at `a`. -/
 @[simp]
-theorem order_germ (f : holomorphicFunctions U) :
-    meromorphicGerms.order (germ ha f) = (analyticOrderAt (extend f) a).map (↑) := by
-  rw [germ_apply, meromorphicGerms.order_mk,
+theorem order_toMeromorphicGerm (f : holomorphicFunctions U) :
+    meromorphicGerms.order (toMeromorphicGerm ha f) =
+      (analyticOrderAt (extend f) a).map (↑) := by
+  rw [toMeromorphicGerm_apply, meromorphicGerms.order_mk,
     (analyticOnNhd_extend le_rfl f a ha).meromorphicOrderAt_eq]
 
 /-- On a connected domain, a holomorphic function is determined by its germ at any point. -/
-theorem germ_injective [PreconnectedSpace U] : Function.Injective (germ (U := U) ha) := by
+theorem toMeromorphicGerm_injective [PreconnectedSpace U] :
+    Function.Injective (toMeromorphicGerm (U := U) ha) := by
   intro f g h
   apply taylorSeries_injective ha
   apply ofPowerSeries_injective (Γ := ℤ)
-  rw [← laurentSeries_germ, ← laurentSeries_germ, h]
+  rw [← laurentSeries_toMeromorphicGerm, ← laurentSeries_toMeromorphicGerm, h]
 
 end Germ
 
@@ -240,8 +239,24 @@ theorem localTaylorSeries_aeval (P : Polynomial ℂ) :
     localTaylorSeries ha R (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P) =
       (P : PowerSeries ℂ) := by
   rw [← Polynomial.aeval_algHom_apply, localTaylorSeries_algebraMap_coordinate_sub,
-    Polynomial.aeval_def, ← Polynomial.eval₂_C_X_eq_coe]
-  rfl
+    Polynomial.aeval_def, PowerSeries.algebraMap_eq, Polynomial.eval₂_C_X_eq_coe]
+
+/-- An element of the local ring at `a` lies in the `N`-th power of the maximal ideal exactly when
+its Taylor expansion is divisible by `(z - a) ^ N`. -/
+theorem mem_maximalIdeal_pow_iff [IsLocalRing R] (x : R) (N : ℕ) :
+    x ∈ maximalIdeal R ^ N ↔ PowerSeries.X ^ N ∣ localTaylorSeries ha R x := by
+  have hc : Function.Surjective ((Ideal.Quotient.mk (maximalIdeal R)).comp (algebraMap ℂ R)) :=
+    fun y ↦ ⟨residueFieldEquiv ha R y, (residueFieldEquiv ha R).injective <| by
+      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply ℂ (holomorphicFunctions U) R]
+      exact (residueFieldEquiv_residue_algebraMap ha R _).trans (AlgHom.commutes _ _)⟩
+  rw [← comap_pow_span_range_X (T := (localTaylorSeries ha R).toRingHom)
+    (z := fun _ ↦ algebraMap _ R (coordinate U - algebraMap ℂ _ a))
+    (by rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, MvPowerSeries.c_eq_algebraMap])
+    (fun _ ↦ localTaylorSeries_algebraMap_coordinate_sub ha R)
+    (by rw [Set.range_const, maximalIdeal_eq_span_coordinate_sub ha R]) hc N,
+    Ideal.mem_comap, Set.range_unique, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+    PowerSeries.X_apply]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, PUnit.default_eq_unit]
 
 variable [ConnectedSpace U]
 
@@ -266,20 +281,6 @@ theorem localTaylorSeries_injective : Function.Injective (localTaylorSeries ha R
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
   rw [← IsDiscreteValuationRing.addVal_eq_top_iff, ← order_localTaylorSeries ha, hx,
     PowerSeries.order_zero]
-
-/-- An element of the local ring at `a` lies in the `N`-th power of the maximal ideal exactly when
-its Taylor expansion is divisible by `(z - a) ^ N`. -/
-theorem mem_maximalIdeal_pow_iff [IsLocalRing R] (x : R) (N : ℕ) :
-    x ∈ maximalIdeal R ^ N ↔ PowerSeries.X ^ N ∣ localTaylorSeries ha R x := by
-  have := IsLocalization.isDomain_of_le_nonZeroDivisors R
-    (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ)).primeCompl_le_nonZeroDivisors
-  have := isDiscreteValuationRing ha R
-  have hϖ := irreducible_algebraMap_coordinate_sub ha R
-  rw [maximalIdeal_eq_span_coordinate_sub ha R, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton, ← IsDiscreteValuationRing.addVal_le_iff_dvd,
-    IsDiscreteValuationRing.addVal_pow, IsDiscreteValuationRing.addVal_uniformizer hϖ,
-    nsmul_one, ← order_localTaylorSeries ha, PowerSeries.X_pow_dvd_iff,
-    ← PowerSeries.nat_le_order_iff]
 
 end LocalRing
 
@@ -306,8 +307,7 @@ section Jet
 
 variable (ha : a ∈ U) (R : Type*) [CommRing R] [Algebra (holomorphicFunctions U) R]
   [IsLocalization.AtPrime R (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ))]
-  [Algebra ℂ R] [IsScalarTower ℂ (holomorphicFunctions U) R] [ConnectedSpace U] [IsLocalRing R]
-  (N : ℕ)
+  [Algebra ℂ R] [IsScalarTower ℂ (holomorphicFunctions U) R] [IsLocalRing R] (N : ℕ)
 
 include ha
 
@@ -370,29 +370,31 @@ variable (ha : a ∈ U) [ConnectedSpace U] (K : Type*) [Field K]
   [Algebra ℂ K] [IsScalarTower ℂ (holomorphicFunctions U) K]
 
 /-- The meromorphic germ at `a` of an element of the fraction field of holomorphic functions on a
-connected domain: the field map extending `TauCeti.HolomorphicFunctions.germ`. -/
-def fractionGerm : K →ₐ[ℂ] meromorphicGerms ℂ a :=
-  IsFractionRing.liftAlgHom (germ_injective ha)
+connected domain: the field map extending `TauCeti.HolomorphicFunctions.toMeromorphicGerm`. -/
+def fractionRingToMeromorphicGerm : K →ₐ[ℂ] meromorphicGerms ℂ a :=
+  IsFractionRing.liftAlgHom (toMeromorphicGerm_injective ha)
 
 @[simp]
-theorem fractionGerm_algebraMap (f : holomorphicFunctions U) :
-    fractionGerm ha K (algebraMap _ K f) = germ ha f :=
-  IsFractionRing.lift_algebraMap (germ_injective ha) f
+theorem fractionRingToMeromorphicGerm_algebraMap (f : holomorphicFunctions U) :
+    fractionRingToMeromorphicGerm ha K (algebraMap _ K f) = toMeromorphicGerm ha f :=
+  IsFractionRing.lift_algebraMap (toMeromorphicGerm_injective ha) f
 
 /-- The **Laurent expansion** at `a` of the fraction field of holomorphic functions on a connected
 domain: the field map to formal Laurent series in `z - a` given by the Laurent expansion of the
 meromorphic germ at `a`. -/
 def laurentSeries : K →ₐ[ℂ] LaurentSeries ℂ :=
-  (meromorphicGerms.laurentSeries a).comp (fractionGerm ha K)
+  (meromorphicGerms.laurentSeries a).comp (fractionRingToMeromorphicGerm ha K)
 
 theorem laurentSeries_apply (x : K) :
-    laurentSeries ha K x = meromorphicGerms.laurentSeries a (fractionGerm ha K x) := (rfl)
+    laurentSeries ha K x =
+      meromorphicGerms.laurentSeries a (fractionRingToMeromorphicGerm ha K x) := (rfl)
 
 /-- On holomorphic functions, the Laurent expansion is the Taylor expansion. -/
 @[simp]
 theorem laurentSeries_algebraMap (f : holomorphicFunctions U) :
     laurentSeries ha K (algebraMap _ K f) = ofPowerSeries ℤ ℂ (taylorSeries ha f) := by
-  rw [laurentSeries_apply, fractionGerm_algebraMap, laurentSeries_germ]
+  rw [laurentSeries_apply, fractionRingToMeromorphicGerm_algebraMap,
+    laurentSeries_toMeromorphicGerm]
 
 /-- The Laurent expansion of the coordinate `z - a` is the variable. -/
 theorem laurentSeries_algebraMap_coordinate_sub :
@@ -408,14 +410,14 @@ expansion of an element of the fraction field. -/
 theorem laurentSeries_not_surjective : ¬ Function.Surjective (laurentSeries ha K) := fun h ↦
   meromorphicGerms.laurentSeries_not_surjective fun y ↦
     let ⟨x, hx⟩ := h y
-    ⟨fractionGerm ha K x, (laurentSeries_apply ha K x).symm.trans hx⟩
+    ⟨fractionRingToMeromorphicGerm ha K x, (laurentSeries_apply ha K x).symm.trans hx⟩
 
 /-- The order of the Laurent expansion of a holomorphic function is its analytic order at `a`. -/
 theorem orderTop_laurentSeries_algebraMap (f : holomorphicFunctions U) :
     (laurentSeries ha K (algebraMap _ K f)).orderTop =
       (analyticOrderAt (extend f) a).map (↑) := by
-  rw [laurentSeries_apply, meromorphicGerms.orderTop_laurentSeries, fractionGerm_algebraMap,
-    order_germ]
+  rw [laurentSeries_apply, meromorphicGerms.orderTop_laurentSeries,
+    fractionRingToMeromorphicGerm_algebraMap, order_toMeromorphicGerm]
 
 end Laurent
 

@@ -165,6 +165,18 @@ def coordinate (U : Opens ℂ) : holomorphicFunctions U :=
 theorem coordinate_apply (z : U) : (coordinate U).val z = z :=
   of_apply id differentiableOn_id z
 
+/-- Near a point of the domain, the zero extension of a constant function is that constant. -/
+theorem extend_algebraMap_eventuallyEq {a : ℂ} (ha : a ∈ U) (c : ℂ) :
+    extend (algebraMap ℂ (holomorphicFunctions U) c) =ᶠ[𝓝 a] fun _ ↦ c := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
+
+/-- Near a point `a` of the domain, the zero extension of `z - a` is `z - a`. -/
+theorem extend_coordinate_sub_eventuallyEq {a : ℂ} (ha : a ∈ U) :
+    extend (coordinate U - algebraMap ℂ _ a) =ᶠ[𝓝 a] fun z ↦ z - a := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
+
 /-- Restriction along an inclusion of open domains. -/
 noncomputable def restrict (h : V ≤ U) : holomorphicFunctions U →ₐ[ℂ] holomorphicFunctions V :=
   ((ContinuousMap.compRightAlgHom ℂ ℂ
