@@ -63,26 +63,13 @@ set, for `1 ≤ p`. -/
 private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin k → Y)
     (j : Fin k) (M : ℝ≥0∞) : Convex 𝕜 {z : Y | lawNorm ν p (Function.update y j z) ≤ M} := by
   intro z₁ hz₁ z₂ hz₂ a b ha hb hab
-  obtain ⟨α, hα, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp ha
-  obtain ⟨β, hβ, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp hb
-  have hαβ : α + β = 1 := by exact_mod_cast hab
   -- A convex combination in the `j`-th entry is the same convex combination of whole tuples.
-  have hdecomp : Function.update y j ((α : 𝕜) • z₁ + (β : 𝕜) • z₂) =
-      (α : 𝕜) • Function.update y j z₁ + (β : 𝕜) • Function.update y j z₂ := by
-    rw [← Function.update_smul, ← Function.update_smul, ← Function.update_add, ← add_smul,
-      ← RCLike.ofReal_add, hαβ, RCLike.ofReal_one, one_smul]
-  simp only [mem_ofPred_eq] at hz₁ hz₂ ⊢
-  rw [hdecomp]
-  calc lawNorm ν p ((α : 𝕜) • Function.update y j z₁ + (β : 𝕜) • Function.update y j z₂)
-      ≤ ‖(α : 𝕜)‖ₑ * M + ‖(β : 𝕜)‖ₑ * M := by
-        refine (lawNorm_add_le hp _ _).trans ?_
-        rw [lawNorm_smul, lawNorm_smul]
-        gcongr
-    _ = M := by
-        rw [← add_mul]
-        simp only [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg hα, abs_of_nonneg hβ,
-          ← ENNReal.ofReal_add hα hβ, hαβ]
-        simp
+  have hdecomp : Function.update y j (a • z₁ + b • z₂) =
+      a • Function.update y j z₁ + b • Function.update y j z₂ := by
+    rw [← Function.update_smul, ← Function.update_smul, ← Function.update_add, ← add_smul, hab,
+      one_smul]
+  simp only [mem_ofPred_eq, hdecomp] at hz₁ hz₂ ⊢
+  exact convex_setOf_lawNorm_le hp M hz₁ hz₂ ha hb hab
 
 /-- For a field-symmetric probability law and `1 ≤ p`, the values of one entry of a tuple for
 which the random norm stays below `M` form a balanced set. -/
