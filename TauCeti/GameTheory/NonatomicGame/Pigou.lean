@@ -5,15 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GameTheory.NonatomicGame.Basic
+public import TauCeti.GameTheory.NonatomicGame
 
 /-!
 # Sharpness of the affine Wardrop bound
 
-In `TauCeti.NonatomicGame.pigou`, a unit of demand can take either a link of constant
-latency `1` or a link whose latency is its load. Sending everything along the second link
-is a Wardrop equilibrium (`TauCeti.NonatomicGame.isWardrop_pigou`). The total latency
-is `1` at this equilibrium and `3/4` at the feasible equal split
+In `TauCeti.NonatomicGame.pigou ℓ`, a unit of demand can take either a link of constant
+latency `1` or a link of latency `ℓ x` at load `x`. Each route uses just one link, so
+`TauCeti.NonatomicGame.routeLatency_pigou` evaluates its latency at the flow on that route.
+The flow `(u, v)` costs `u + v * ℓ v` by `TauCeti.NonatomicGame.totalLatency_pigou`.
+Sending all demand along the second link is a Wardrop equilibrium exactly when `ℓ 1 ≤ 1`
+(`TauCeti.NonatomicGame.isWardrop_pigou_iff`).
+
+For `ℓ = id`, the flow `(0, 1)` is therefore a Wardrop equilibrium
+(`TauCeti.NonatomicGame.isWardrop_pigou`). The total latency is `1` at this equilibrium
+and `3/4` at the feasible equal split
 (`TauCeti.NonatomicGame.totalLatency_pigou_zero_one` and
 `TauCeti.NonatomicGame.totalLatency_pigou_half`).
 
@@ -34,53 +40,68 @@ public section
 
 namespace TauCeti.NonatomicGame
 
-/-- Pigou's network has unit demand and two parallel links with latencies `1` and `x`. -/
+variable (ℓ : ℝ → ℝ)
+
+/-- Pigou's network has unit demand and two parallel links with latencies `1` and `ℓ x`
+at load `x`. -/
 def pigou : NonatomicGame Unit (Fin 2) (fun _ ↦ Fin 2) where
   uses _ p := {p}
   demand _ := 1
-  latency e x := if e = 0 then 1 else x
+  latency e x := if e = 0 then 1 else ℓ x
 
 /-- Each route in Pigou's network uses just the corresponding link. -/
 @[simp]
-theorem pigou_uses (k : Unit) (p : Fin 2) : pigou.uses k p = {p} := (rfl)
+theorem pigou_uses (k : Unit) (p : Fin 2) : (pigou ℓ).uses k p = {p} := (rfl)
 
 /-- The single commodity in Pigou's network has unit demand. -/
 @[simp]
-theorem pigou_demand (k : Unit) : pigou.demand k = 1 := (rfl)
+theorem pigou_demand (k : Unit) : (pigou ℓ).demand k = 1 := (rfl)
 
-/-- The first link has constant latency one and the second has latency equal to its load. -/
+/-- The first link has constant latency one and the second has latency function `ℓ`. -/
 @[simp]
 theorem pigou_latency (e : Fin 2) (x : ℝ) :
-    pigou.latency e x = if e = 0 then 1 else x := (rfl)
+    (pigou ℓ).latency e x = if e = 0 then 1 else ℓ x := (rfl)
 
 /-- Each link in Pigou's network carries exactly the flow on its own route. -/
 @[simp]
-theorem load_pigou (f : Unit → Fin 2 → ℝ) (e : Fin 2) : pigou.load f e = f () e := by
+theorem load_pigou (f : Unit → Fin 2 → ℝ) (e : Fin 2) : (pigou ℓ).load f e = f () e := by
   simp [load_def, Finset.filter_eq]
 
-/-- Sending the entire demand along the second link is a Wardrop equilibrium. -/
+/-- Each route costs the latency of its single link at the flow on that route. -/
 @[simp]
-theorem isWardrop_pigou : pigou.IsWardrop (fun _ ↦ ![0, 1]) := by
-  simp [isWardrop_iff, isFeasible_iff, routeLatency_def, Fin.forall_fin_two, Fin.sum_univ_two]
+theorem routeLatency_pigou (f : Unit → Fin 2 → ℝ) (k : Unit) (p : Fin 2) :
+    (pigou ℓ).routeLatency f k p = (pigou ℓ).latency p (f () p) := by
+  simp [routeLatency_def]
 
 /-- An equal split meets the unit demand in Pigou's network. -/
 @[simp↓]
-theorem isFeasible_pigou_half : pigou.IsFeasible (fun _ _ ↦ 1 / 2) := by
+theorem isFeasible_pigou_half : (pigou ℓ).IsFeasible (fun _ _ ↦ 1 / 2) := by
   norm_num [isFeasible_iff, Fin.sum_univ_two]
 
-/-- The total latency of a flow `(u, v)` in Pigou's network is `u + v²`. -/
-theorem totalLatency_pigou (f : Unit → Fin 2 → ℝ) :
-    pigou.totalLatency f = f () 0 + f () 1 ^ 2 := by
-  simp [totalLatency_def, Fin.sum_univ_two, sq]
-
-/-- The Wardrop flow `(0, 1)` in Pigou's network costs one. -/
+/-- Sending all demand along the second link is a Wardrop equilibrium exactly when its
+latency at unit load is at most the cost of the first link. -/
 @[simp]
-theorem totalLatency_pigou_zero_one : pigou.totalLatency (fun _ ↦ ![0, 1]) = 1 := by
+theorem isWardrop_pigou_iff : (pigou ℓ).IsWardrop (fun _ ↦ ![0, 1]) ↔ ℓ 1 ≤ 1 := by
+  simp [isWardrop_iff, isFeasible_iff, Fin.forall_fin_two, Fin.sum_univ_two]
+
+/-- When the second link's latency equals its load, sending the entire demand along it
+is a Wardrop equilibrium. -/
+theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) := by
+  simp
+
+/-- The total latency of a flow `(u, v)` in `pigou ℓ` is `u + v * ℓ v`. -/
+theorem totalLatency_pigou (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).totalLatency f = f () 0 + f () 1 * ℓ (f () 1) := by
+  simp [totalLatency_def, Fin.sum_univ_two]
+
+/-- The Wardrop flow `(0, 1)` in `pigou id` costs one. -/
+@[simp]
+theorem totalLatency_pigou_zero_one : (pigou id).totalLatency (fun _ ↦ ![0, 1]) = 1 := by
   simp [totalLatency_pigou]
 
-/-- The equal split in Pigou's network costs three quarters. -/
+/-- The equal split in `pigou id` costs three quarters. -/
 @[simp↓]
-theorem totalLatency_pigou_half : pigou.totalLatency (fun _ _ ↦ 1 / 2) = 3 / 4 := by
+theorem totalLatency_pigou_half : (pigou id).totalLatency (fun _ _ ↦ 1 / 2) = 3 / 4 := by
   norm_num [totalLatency_pigou]
 
 /-- For one commodity, two routes and two resources with affine latencies of nonnegative
@@ -96,7 +117,7 @@ theorem isLeast_affine_wardrop_bound :
   intro c hc
   have hbound : 1 ≤ c * (3 / 4) := by
     rw [← totalLatency_pigou_zero_one, ← totalLatency_pigou_half]
-    refine hc pigou ![0, 1] ![1, 0] ?_ ?_ ?_ _ _ isWardrop_pigou isFeasible_pigou_half <;>
+    refine hc (pigou id) ![0, 1] ![1, 0] ?_ ?_ ?_ _ _ isWardrop_pigou (isFeasible_pigou_half id) <;>
       simp [Fin.forall_fin_two]
   linarith only [hbound]
 
