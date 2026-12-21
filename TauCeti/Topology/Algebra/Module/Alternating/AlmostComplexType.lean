@@ -69,6 +69,8 @@ differential forms on an almost complex manifold.
 * `ContinuousLinearMap.sum_typeProjection`: a form is the sum of its components of each type.
 * `ContinuousLinearMap.typeProjection_alternatingDerivation`: the type projections commute with
   the derivation.
+* `ContinuousLinearMap.typeProjection_eq_zero_of_alternatingDerivation_eq_smul`: an eigenform of
+  the derivation has no component of a type of another eigenvalue.
 * `ContinuousLinearMap.isOfType_typeProjection`,
   `ContinuousAlternatingMap.IsOfType.typeProjection_self`: the projections land in, and fix, the
   forms of their type.
@@ -867,6 +869,17 @@ theorem typeProjection_alternatingDerivation (hJ : ∀ v, J (J v) = -v) (ω : V 
   rw [aeval_X] at h
   exact (LinearMap.congr_fun h ω).symm
 
+/-- The type-`(p,q)` component of an eigenform of the derivation of `J` vanishes unless its
+eigenvalue is `(p - q) * I`, the eigenvalue on the forms of type `(p,q)`. -/
+theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
+    {c : ℂ} (h : J.alternatingDerivation ω = c • ω) (hc : c ≠ ((p : ℂ) - q) * I) :
+    J.typeProjection p q ω = 0 := by
+  have h₁ := J.typeProjection_alternatingDerivation (p := p) (q := q) hJ ω
+  rw [h, map_smul] at h₁
+  have h₂ : (c - ((p : ℂ) - q) * I) • J.typeProjection p q ω = 0 := by
+    rw [sub_smul, h₁, sub_self]
+  exact (smul_eq_zero.1 h₂).resolve_left (sub_ne_zero.2 hc)
+
 /-- The type-`(p,q)` component of a form has type `(p,q)`. -/
 theorem isOfType_typeProjection (hJ : ∀ v, J (J v) = -v) (hpq : p + q = k)
     (ω : V [⋀^Fin k]→L[ℝ] F) : (J.typeProjection p q ω).IsOfType J p q :=
@@ -915,13 +928,8 @@ theorem eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
     {ω : V [⋀^Fin k]→L[ℝ] F} {c : ℂ} (hc : ∀ p q, p + q = k → c ≠ ((p : ℂ) - q) * I)
     (h : J.alternatingDerivation ω = c • ω) : ω = 0 := by
   rw [← J.sum_typeProjection ω]
-  refine Finset.sum_eq_zero fun pq hpq ↦ ?_
-  have h₁ := J.typeProjection_alternatingDerivation (p := pq.1) (q := pq.2) hJ ω
-  rw [h, map_smul] at h₁
-  have h₂ : (c - ((pq.1 : ℂ) - pq.2) * I) • J.typeProjection pq.1 pq.2 ω = 0 := by
-    rw [sub_smul, h₁, sub_self]
-  exact (smul_eq_zero.1 h₂).resolve_left
-    (sub_ne_zero.2 (hc _ _ (Finset.mem_antidiagonal.1 hpq)))
+  exact Finset.sum_eq_zero fun pq hpq ↦ J.typeProjection_eq_zero_of_alternatingDerivation_eq_smul
+    hJ h (hc _ _ (Finset.mem_antidiagonal.1 hpq))
 
 /-- For `J² = -1`, a form of type `(0,k)` is conjugate-linear in each argument for `J`:
 applying `J` to one argument multiplies the value by `-I`. -/
