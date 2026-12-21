@@ -25,6 +25,8 @@ lies in no prime.
   subfunctor iff the ideal cutting it out there is the unit ideal.
 * `TauCeti.FunctorOfPoints.IsOpenSubfunctor.map_mem_iff_of_field`: membership of a point with
   values in a field is unchanged by restriction along a map to a nonzero ring.
+* `TauCeti.FunctorOfPoints.IsOpenSubfunctor.mem_of_map_mem_of_isNilpotent`: along a surjection
+  with nilpotent kernel, membership of a point follows from membership of its image.
 * `TauCeti.FunctorOfPoints.mem_iff_forall_map_toPrimeResidueField_mem`: membership in an open
   subfunctor is detected on residue fields.
 -/
@@ -77,6 +79,28 @@ theorem IsOpenSubfunctor.map_mem_iff_of_field (hG : IsOpenSubfunctor G) {K L : C
   rcases Ideal.eq_bot_or_top I with rfl | rfl
   · simp
   · exact iff_of_true (Ideal.map_top _) rfl
+
+/-- **Membership lifts along nilpotent thickenings.** Along a surjection `π : B ⟶ A` with
+nilpotent kernel, a point `x ∈ F(B)` lies in an open subfunctor `G` once its image in `F(A)` does:
+an ideal of `B` whose image is the unit ideal contains some `b` with `π b = 1`, and
+`b = 1 - (1 - b)` is a unit. Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache
+2.0, Copyright 2026 Anthropic, PBC), commit 72fead102f663d5c7a407964a13dc0cf9d977207, file
+`grh/src/Lib/General/Geometry/EtaleCharts.lean` (`New.Variety.IsOpenSubfunctor.mem_of_isSquareZero`,
+for square-zero kernels). -/
+theorem IsOpenSubfunctor.mem_of_map_mem_of_isNilpotent (hG : IsOpenSubfunctor G)
+    {A B : CommAlgCat.{u} R} (π : B ⟶ A) (hπ : Function.Surjective π)
+    (hker : IsNilpotent (RingHom.ker (π.hom : B →+* A))) {x : F.obj (op (op B))}
+    (hx : F.map π.op.op x ∈ G.obj (op (op A))) : x ∈ G.obj (op (op B)) := by
+  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG B x
+  rw [mem_iff_eq_top_of_forall_map_mem_iff hI]
+  have h1 : (1 : A) ∈ I.map (π.hom : B →+* A) := ((hI A π).1 hx).symm ▸ Submodule.mem_top
+  obtain ⟨b, hb, hb1⟩ := (Ideal.mem_map_iff_of_surjective _ hπ).1 h1
+  obtain ⟨n, hn⟩ := hker
+  have hker : 1 - b ∈ RingHom.ker (π.hom : B →+* A) := by
+    rw [RingHom.mem_ker, map_sub, map_one]
+    exact sub_eq_zero.2 hb1.symm
+  have h1b : IsNilpotent (1 - b) := ⟨n, by simpa [hn] using Ideal.pow_mem_pow hker n⟩
+  exact Ideal.eq_top_of_isUnit_mem _ hb (by simpa using h1b.isUnit_one_sub)
 
 /-- **Points of an open subfunctor are detected on residue fields.** A point `x ∈ F(A)` lies in an
 open subfunctor `G` iff its restrictions to all residue fields `κ(p)` of `A` do. -/
