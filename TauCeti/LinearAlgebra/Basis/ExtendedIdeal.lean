@@ -288,9 +288,9 @@ theorem quotientMapKer_repr_mk (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (x
     (i : ι) : (b.quotientMapKer σ).repr (Ideal.Quotient.mk _ x) i = σ (b.repr x i) := by
   simp only [Module.Basis.quotientMapKer, LinearEquiv.trans_apply,
     LinearEquiv.restrictScalars_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
-    Module.Basis.quotientEquiv_mk]
-  -- The kernel equivalence evaluates a residue class by applying σ to its representative.
-  rfl
+    Module.Basis.quotientEquiv_mk, AlgEquiv.toLinearEquiv_apply]
+  rw [Ideal.quotientKerAlgEquivOfRightInverse]
+  exact Ideal.kerLiftAlg_mk σ (b.repr x i)
 
 /-- The basis vectors are the classes of the given basis vectors. -/
 @[simp]

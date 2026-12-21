@@ -256,9 +256,12 @@ theorem fiberIdeal_one_eq_kernelHopfIdeal_toIdeal (p : G →* H) :
       simp [MonoidAlgebra.augmentation_single]
   rw [fiberIdeal_def, h, CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal,
     CommHopfAlgCat.hom_ofHom, MonoidAlgebra.counitAlgHom_toRingHom]
-  -- The categorical map coerces directly to a ring homomorphism, whereas the lemma
-  -- factors this coercion through the underlying algebra homomorphism.
-  erw [MonoidAlgebra.mapDomainBialgHom_toRingHom]
+  have hmap : (MonoidAlgebra.mapDomainBialgHom R p : MonoidAlgebra R G →+* MonoidAlgebra R H) =
+      mapDomainRingHom R p := by
+    apply RingHom.ext
+    intro x
+    exact DFunLike.congr_fun (MonoidAlgebra.mapDomainBialgHom_toRingHom R p) x
+  rw [hmap]
 
 end KernelFiber
 
