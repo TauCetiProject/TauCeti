@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.LinearAlgebra.Matrix.Hadamard
 import Mathlib.Analysis.Matrix.Order
+import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # Krein parameters of an association scheme
@@ -70,6 +71,52 @@ theorem kreinParam_def (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matr
 
 variable {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
 
+omit [DecidableEq X] in
+/-- Summing a class function over `X × X` groups the pairs by their relation class: class `l`
+occurs `|X| v_l` times. -/
+private lemma sum_sum_apply_eq_sum_mul_valency (rel : X → X → Fin (d + 1))
+    (g : Fin (d + 1) → ℝ) :
+    (∑ z : X, ∑ x : X, g (rel x z)) =
+      ∑ l : Fin (d + 1), (Fintype.card X : ℝ) * valency rel l * g l := by
+  have hprod : (∑ z : X, ∑ x : X, g (rel x z)) = ∑ p : X × X, g (rel p.1 p.2) := by
+    rw [Fintype.sum_prod_type]
+    exact Finset.sum_comm
+  rw [hprod, ← Finset.sum_fiberwise' (Finset.univ : Finset (X × X))
+    (fun p : X × X => rel p.1 p.2) g]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [Finset.sum_const, nsmul_eq_mul, ← card_mul_valency]
+
+/-- Every matrix of the Bose–Mesner algebra expands in the primitive idempotent basis, with
+coefficient `tr (M E k) / tr E k` on `E k`. -/
+private lemma eq_sum_trace_div_trace_smul (hE : IsPrimitiveIdempotents rel E)
+    {M : Matrix X X ℝ} (hM : M ∈ bmAlgebra rel) :
+    M = ∑ k, ((M * E k).trace / (E k).trace) • E k := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
+    (by rw [hE.span_eq_bmAlgebra]; exact hM)
+  have hMsum : M = ∑ k, c k • E k := by rw [← hc]
+  conv_lhs => rw [hMsum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  congr 1
+  have hmul : (∑ l, c l • E l) * E k = c k • E k := by
+    have h := OrthogonalIdempotents.sum_mul_mul hE.complete.toOrthogonalIdempotents
+      (fun l => c l • (1 : Matrix X X ℝ)) k
+    simpa only [Matrix.smul_mul, Matrix.one_mul] using h
+  rw [hMsum, hmul, Matrix.trace_smul, smul_eq_mul,
+    mul_div_cancel_right₀ _ (hE.trace_ne_zero k)]
+
+/-- The row sums of the dual eigenmatrix: `∑ i, Q_(li)` is `|X|` for `l = 0` and `0` otherwise. -/
+private lemma sum_dualEigenmatrix (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (l : Fin (d + 1)) :
+    (∑ i, dualEigenmatrix rel E l i) = if l = 0 then (Fintype.card X : ℝ) else 0 := by
+  have hQP := (eigenmatrix_mul_dualEigenmatrix h hE).2.1
+  have h2 := congrFun (congrFun hQP l) 0
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
+  have : ∀ i, dualEigenmatrix rel E l i = dualEigenmatrix rel E l i * eigenmatrix rel E i 0 := by
+    intro i
+    rw [eigenmatrix_apply_zero_right h hE i, mul_one]
+  rw [Finset.sum_congr rfl fun i _ => this i, h2]
+  by_cases hl : l = 0 <;> simp [hl]
+
 /-- The Krein trace identity: `tr ((E i ⊙ E j) E k) |X|² = ∑_l v_l Q_li Q_lj Q_lk`. -/
 theorem trace_hadamard_mul_idempotent (h : IsAssocScheme rel)
     (hE : IsPrimitiveIdempotents rel E) (i j k : Fin (d + 1)) :
@@ -88,23 +135,7 @@ theorem trace_hadamard_mul_idempotent (h : IsAssocScheme rel)
   simp_rw [hsub, ← Finset.mul_sum]
   set g : Fin (d + 1) → ℝ := fun l => dualEigenmatrix rel E l i *
     dualEigenmatrix rel E l j * dualEigenmatrix rel E l k with hg
-  have hgroup : (∑ z : X, ∑ x : X, g (rel x z)) =
-      ∑ l : Fin (d + 1), (Fintype.card X : ℝ) * valency rel l * g l := by
-    have hprod : (∑ z : X, ∑ x : X, g (rel x z)) = ∑ p : X × X, g (rel p.1 p.2) := by
-      rw [Fintype.sum_prod_type]
-      exact Finset.sum_comm
-    rw [hprod]
-    rw [← Finset.sum_fiberwise (Finset.univ : Finset (X × X)) (fun p : X × X => rel p.1 p.2)
-      (fun p => g (rel p.1 p.2))]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    have hconst : (∑ p ∈ (Finset.univ : Finset (X × X)).filter (fun p => rel p.1 p.2 = l),
-        g (rel p.1 p.2)) =
-        ∑ _p ∈ (Finset.univ : Finset (X × X)).filter (fun p => rel p.1 p.2 = l), g l := by
-      refine Finset.sum_congr rfl fun p hp => ?_
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      rw [hp]
-    rw [hconst, Finset.sum_const, nsmul_eq_mul, ← card_mul_valency]
-  rw [hgroup, Finset.mul_sum, Finset.sum_mul]
+  rw [sum_sum_apply_eq_sum_mul_valency rel g, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun l _ => ?_
   have : (Fintype.card X : ℝ)⁻¹ ^ 3 * ((Fintype.card X : ℝ) * valency rel l * g l) *
       (Fintype.card X : ℝ) ^ 2 = valency rel l * g l := by
@@ -136,23 +167,8 @@ theorem hadamard_eq_sum_kreinParam_expansion (h : IsAssocScheme rel)
     E i ⊙ E j = (Fintype.card X : ℝ)⁻¹ • ∑ k, kreinParam rel E i j k • E k := by
   classical
   have hc : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
-  -- expand `M ∈ bmAlgebra rel` in the idempotent basis
-  have hexp : ∀ M : Matrix X X ℝ, M ∈ bmAlgebra rel →
-      M = ∑ k, ((M * E k).trace / (E k).trace) • E k := by
-    intro M hM
-    obtain ⟨c, hc'⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
-      (by rw [hE.span_eq_bmAlgebra]; exact hM)
-    have hMsum : M = ∑ k, c k • E k := by rw [← hc']
-    conv_lhs => rw [hMsum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    congr 1
-    have hmul : (∑ l, c l • E l) * E k = c k • E k := by
-      rw [Finset.sum_mul]
-      simp only [Matrix.smul_mul, hE.complete.toOrthogonalIdempotents.mul_eq]
-      simp
-    rw [hMsum, hmul, Matrix.trace_smul, smul_eq_mul,
-      mul_div_cancel_right₀ _ (hE.trace_ne_zero k)]
-  rw [hexp _ (hadamard_mem_bmAlgebra (hE.mem_bmAlgebra i) (hE.mem_bmAlgebra j))]
+  rw [eq_sum_trace_div_trace_smul hE
+    (hadamard_mem_bmAlgebra (hE.mem_bmAlgebra i) (hE.mem_bmAlgebra j))]
   rw [Finset.smul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [smul_smul]
@@ -173,23 +189,25 @@ theorem hadamard_mulVec_eq_of_mulVec_eq (h : IsAssocScheme rel)
     (hE : IsPrimitiveIdempotents rel E) (i j k : Fin (d + 1)) (v : X → ℝ)
     (hv : E k *ᵥ v = v) :
     (E i ⊙ E j) *ᵥ v = ((Fintype.card X : ℝ)⁻¹ * kreinParam rel E i j k) • v := by
-  have h1 := hadamard_eq_sum_kreinParam_expansion h hE i j
-  rw [h1]
-  simp only [Matrix.smul_mulVec, Matrix.sum_mulVec, Matrix.smul_mulVec]
-  rw [Finset.sum_eq_single k]
-  · rw [smul_smul, hv]
-  · intro l _ hlk
-    have horth : E l * E k = 0 := by
-      rw [hE.complete.toOrthogonalIdempotents.mul_eq l k, ite_eq_right hlk]
-    have hzero : E l *ᵥ v = 0 := by
-      calc E l *ᵥ v = E l *ᵥ (E k *ᵥ v) := by rw [hv]
-        _ = (E l * E k) *ᵥ v := Matrix.mulVec_mulVec v (E l) (E k)
-        _ = 0 := by rw [horth, Matrix.zero_mulVec]
-    rw [hzero, smul_zero]
-  · intro hk; exact absurd (Finset.mem_univ k) hk
+  have hcoeff : (∑ l, kreinParam rel E i j l • E l) * E k = kreinParam rel E i j k • E k := by
+    have h := OrthogonalIdempotents.sum_mul_mul hE.complete.toOrthogonalIdempotents
+      (fun l => kreinParam rel E i j l • (1 : Matrix X X ℝ)) k
+    simpa only [Matrix.smul_mul, Matrix.one_mul] using h
+  rw [hadamard_eq_sum_kreinParam_expansion h hE i j, Matrix.smul_mulVec, Matrix.sum_mulVec]
+  simp only [Matrix.smul_mulVec]
+  rw [mul_smul]
+  congr 1
+  calc (∑ l, kreinParam rel E i j l • (E l *ᵥ v))
+      = (∑ l, kreinParam rel E i j l • E l) *ᵥ v := by
+        rw [Matrix.sum_mulVec]
+        simp only [Matrix.smul_mulVec]
+    _ = ((∑ l, kreinParam rel E i j l • E l) * E k) *ᵥ v := by
+        rw [← Matrix.mulVec_mulVec, hv]
+    _ = kreinParam rel E i j k • v := by rw [hcoeff, Matrix.smul_mulVec, hv]
 
 /-- The Krein parameters are nonnegative: `E i ⊙ E j` is positive semidefinite and acts by
 `|X|⁻¹ q^k_(ij)` on the range of `E k`. -/
+@[simp, grind]
 theorem kreinParam_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i j k : Fin (d + 1)) : 0 ≤ kreinParam rel E i j k := by
   obtain ⟨v, hv, hv0⟩ := hE.exists_mulVec_eq_self_ne_zero k
@@ -275,10 +293,7 @@ theorem sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel 
     (j k : Fin (d + 1)) : ∑ i, kreinParam rel E i j k = (E j).trace := by
   classical
   have hc : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
-  have hsum : ∀ i, kreinParam rel E i j k = (∑ l, valency rel l * dualEigenmatrix rel E l i *
-      dualEigenmatrix rel E l j * dualEigenmatrix rel E l k) / (Fintype.card X * (E k).trace) :=
-    fun i => rfl
-  simp_rw [hsum]
+  simp_rw [kreinParam_def]
   rw [← Finset.sum_div]
   -- swap the sums of `i` and `l`
   have hswap : (∑ i, ∑ l, valency rel l * dualEigenmatrix rel E l i *
@@ -291,18 +306,7 @@ theorem sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel 
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
   rw [hswap]
-  have hQsum : ∀ l : Fin (d + 1), (∑ i, dualEigenmatrix rel E l i) =
-      if l = 0 then (Fintype.card X : ℝ) else 0 := by
-    intro l
-    have hQP := (eigenmatrix_mul_dualEigenmatrix h hE).2.1
-    have h2 := congrFun (congrFun hQP l) 0
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
-    have : ∀ i, dualEigenmatrix rel E l i = dualEigenmatrix rel E l i * eigenmatrix rel E i 0 := by
-      intro i
-      rw [eigenmatrix_apply_zero_right h hE i, mul_one]
-    rw [Finset.sum_congr rfl fun i _ => this i, h2]
-    by_cases hl : l = 0 <;> simp [hl]
-  simp_rw [hQsum]
+  simp_rw [sum_dualEigenmatrix h hE]
   rw [Finset.sum_eq_single 0]
   · rw [ite_eq_left rfl]
     -- `Q_0j = m_j` and `Q_0k = m_k`, so the `l = 0` term is `|X| m_j m_k |X| / (|X| m_k) = m_j`

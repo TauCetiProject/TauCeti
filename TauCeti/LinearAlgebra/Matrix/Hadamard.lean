@@ -53,14 +53,11 @@ theorem fromBlocks_hadamard_fromBlocks {l o β : Type*} [Mul β] (A A' : Matrix 
   ext (i | i) (j | j) <;> simp
 
 /-- The trace of the product of an entrywise product with a matrix, as a double sum:
-`tr ((M ⊙ N) P) = ∑ z, ∑ x, M x z * N x z * P z x`. This is `Matrix.sum_hadamard_eq` for
-`M ⊙ N` and `Pᵀ`, with the transpose invisible in the symmetric matrix `P`. -/
-theorem trace_hadamard_mul {n : Type*} [Fintype n] {β : Type*} [NonUnitalSemiring β]
-    (M N P : Matrix n n β) :
-    ((M ⊙ N) * P).trace = ∑ z : n, ∑ x : n, M x z * N x z * P z x := by
-  conv_lhs => rw [← transpose_transpose P]
-  rw [← sum_hadamard_eq (A := M ⊙ N) (B := Pᵀ)]
-  simp only [Matrix.hadamard_apply, Matrix.transpose_apply]
-  exact Finset.sum_comm.symm
+`tr ((M ⊙ N) P) = ∑ z, ∑ x, M x z * N x z * P z x`. -/
+theorem trace_hadamard_mul {p q : Type*} [Fintype p] [Fintype q] {β : Type*}
+    [AddCommMonoid β] [Mul β] (M N : Matrix p q β) (P : Matrix q p β) :
+    ((M ⊙ N) * P).trace = ∑ z : q, ∑ x : p, M x z * N x z * P z x := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.hadamard_apply]
+  exact Finset.sum_comm
 
 end Matrix
