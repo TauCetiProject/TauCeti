@@ -39,9 +39,12 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.mul_add_succ_self_div_two_eq_succ_choose_two_add`:
   `p * (q + (p + 1)) / 2 = C(p + 1, 2) + p * q / 2`.
 * `Nat.add_choose_two`: the second binomial coefficient of a sum, with its cross term.
+* `Nat.mul_sub_le_choose_two`: the product `k * (n - k)` of two complementary parts of `n` is
+  at most `n.choose 2`.
 * `Nat.add_three_choose_three`: `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`.
 * `Nat.two_mul_choose_two_add_mul`: `2 C(a, 2) + ab = a(a + b - 1)`, and its form
   `Nat.two_mul_choose_two_add_mul_sub`: `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`.
+* `Nat.sq_eq_add_two_mul_choose_two`: `n² = n + 2 C(n, 2)`.
 * `Nat.add_choose_two_add_choose_two`: `C(m + i, 2) + C(i, 2) = (m + i - 1) i + C(m, 2)`.
 * `Nat.pow_three_sub_self_eq_mul_choose_two`: `g³ - g = (2g + 2) · C(g, 2)`.
 * `Nat.six_mul_choose_three`, `Nat.twentyFour_mul_choose_four`: the closed forms
@@ -65,6 +68,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.add_ascFactorial_mul_multichoose`: a rising factorial absorbed into a multiset
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
 * `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
+* `Nat.multichoose_three`: `multichoose 3 n = C(n + 2, 2)`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
@@ -118,6 +122,15 @@ theorem add_choose_two (m n : ℕ) : (m + n).choose 2 = m.choose 2 + n.choose 2 
       rw [h1, h2, ih, choose_one_right, choose_one_right]
       ring
 
+/-- Splitting `n` into two parts `k` and `n - k` gives a product at most `n.choose 2`. -/
+theorem mul_sub_le_choose_two (k n : ℕ) : k * (n - k) ≤ n.choose 2 := by
+  rcases le_or_gt k n with hk | hk
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [Nat.add_sub_cancel_left, Nat.add_choose_two]
+    exact Nat.le_add_left _ _
+  · rw [Nat.sub_eq_zero_of_le (by omega), mul_zero]
+    exact Nat.zero_le _
+
 /-- `C(r + 1, 2) = C(r, 2) + r`. -/
 theorem succ_choose_two (r : ℕ) : (r + 1).choose 2 = r.choose 2 + r := by
   simpa using add_choose_two r 1
@@ -140,6 +153,13 @@ theorem two_mul_choose_two_add_mul (a b : ℕ) : 2 * a.choose 2 + a * b = a * (a
   · have := add_one_mul_choose_eq a 1
     simp only [choose_one_right, Nat.add_right_comm a 1 b, Nat.add_sub_cancel] at this ⊢
     linarith
+
+/-- The ordered pairs from `n` elements consist of `n` diagonal pairs and two orderings
+of each unordered pair of distinct elements. -/
+theorem sq_eq_add_two_mul_choose_two (n : ℕ) : n ^ 2 = n + 2 * n.choose 2 := by
+  have h := two_mul_choose_two_add_mul n 1
+  simp only [mul_one, Nat.add_sub_cancel, ← sq] at h
+  omega
 
 /-- `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`, that is `i(i-1) + i(n-i) = i(n-1)`. -/
 theorem two_mul_choose_two_add_mul_sub {n i : ℕ} (hi : i ≤ n) :
@@ -271,6 +291,12 @@ theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
     (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
   rw [multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
   exact add_choose_mul_factorial_mul_factorial _ _
+
+/-- The multiset coefficients with three kinds of objects are the second binomial coefficients:
+`multichoose 3 n = C(n + 2, 2)`. -/
+theorem multichoose_three (n : ℕ) : multichoose 3 n = (n + 2).choose 2 := by
+  have h : 3 + n - 1 = n + 2 := by omega
+  rw [multichoose_eq, h, choose_symm_add]
 
 /-- **Vandermonde's convolution weighted by a falling factorial of the summation index.**
 

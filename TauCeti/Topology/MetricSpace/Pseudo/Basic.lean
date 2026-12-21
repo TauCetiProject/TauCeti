@@ -8,10 +8,12 @@ module
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Constructions
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
-# Uniform convergence, uniform Cauchy and separation criteria from distance bounds
+# Convergence, Cauchy and separation criteria from distance bounds
 
 A family of functions into a pseudometric space whose distance to a limit function on `s` is
 eventually bounded by a quantity tending to `0` converges uniformly on `s`
@@ -20,6 +22,14 @@ pairwise distances `dist (F p.1 x) (F p.2 x)` along `l ×ˢ l` implies `UniformC
 (`TauCeti.uniformCauchySeqOn_of_dist_le`), and uniform convergence transfers between two families
 whose uniform distance on `s` is eventually bounded by a quantity tending to `0`
 (`TendstoUniformlyOn.congr_dist_le`).
+
+A double limit can be exchanged with an explicit rate (Moore–Osgood): if `F i → L i` along `l'`,
+`L → ℓ` along `l`, and eventually along `l ×ˢ l'` the distance from `f x` to `F i x` is at most a
+quantity `u i` tending to `0` along `l`, then `f → ℓ` along `l'`
+(`TauCeti.tendsto_of_eventually_dist_le`).
+
+A family whose pairwise distances are bounded by those of a Cauchy family along the same filter
+is Cauchy (`Cauchy.map_of_dist_le`).
 
 For families with varying index types, multiplication by a convergent factor preserves uniform
 convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
@@ -39,16 +49,26 @@ open scoped Uniformity
 variable {ι α β : Type*} [PseudoMetricSpace β] {l : Filter ι} {F : ι → α → β} {f : α → β}
   {s : Set α} {u : ι → ℝ}
 
+/-- A family dominated in pairwise distance by a Cauchy family is Cauchy along the same filter. -/
+theorem _root_.Cauchy.map_of_dist_le {γ : Type*} [PseudoMetricSpace γ] {f : ι → β} {g : ι → γ}
+    (hf : Cauchy (l.map f)) (h : ∀ i j, dist (g i) (g j) ≤ dist (f i) (f j)) :
+    Cauchy (l.map g) := by
+  obtain ⟨hne, hlim⟩ := cauchy_map_iff.mp hf
+  refine cauchy_map_iff.mpr ⟨hne, tendsto_uniformity_iff_dist_tendsto_zero.mpr ?_⟩
+  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ h p.1 p.2)
+    (tendsto_uniformity_iff_dist_tendsto_zero.mp hlim)
+
 /-- If, eventually along `l`, the distance from `F i` to `f` on `s` is at most `u i`, and `u`
 tends to `0` along `l`, then `F` converges to `f` uniformly on `s`. -/
 theorem tendstoUniformlyOn_of_dist_le (hu : Tendsto u l (𝓝 0))
     (h : ∀ᶠ i in l, ∀ x ∈ s, dist (F i x) (f x) ≤ u i) : TendstoUniformlyOn F f l s := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  filter_upwards [h, Metric.tendsto_nhds.1 hu ε hε] with i hi hiε x hx
-  rw [Real.dist_eq, sub_zero] at hiε
-  rw [dist_comm]
-  exact (hi x hx).trans_lt ((le_abs_self _).trans_lt hiε)
+  have hmajorant : Tendsto (fun i ↦ ENNReal.ofReal (u i)) l (𝓝 0) := by
+    simpa only [Function.comp_def, ENNReal.ofReal_zero] using
+      (ENNReal.continuous_ofReal.tendsto 0).comp hu
+  apply tendstoUniformlyOn_of_edist_le hmajorant
+  filter_upwards [h] with i hi x hx
+  rw [edist_dist]
+  exact ENNReal.ofReal_le_ofReal (hi x hx)
 
 /-- If, eventually along `l ×ˢ l`, the distance between `F p.1` and `F p.2` on `s` is at most
 `u p`, and `u` tends to `0` along `l ×ˢ l`, then `F` is uniformly Cauchy on `s`. -/
@@ -88,6 +108,18 @@ theorem _root_.TendstoUniformlyOn.congr_dist_le {G : ι → α → β}
       ≤ dist (f x) (F i x) + dist (F i x) (G i x) := dist_triangle _ _ _
     _ < ε / 2 + ε / 2 := add_lt_add (hiF x hx) ((hiFG x hx).trans_lt ((le_abs_self _).trans_lt hiu))
     _ = ε := add_halves ε
+
+/-- **Moore–Osgood with a rate.** If, eventually along `l`, `F i` tends to `L i` along `l'`, if
+`L` tends to `ℓ` along `l`, and if, eventually along `l ×ˢ l'`, `dist (f x) (F i x) ≤ u i` with `u`
+tending to `0` along `l`, then `f` tends to `ℓ` along `l'`. -/
+theorem tendsto_of_eventually_dist_le [l.NeBot] {l' : Filter α} {L : ι → β} {ℓ : β}
+    (hF : ∀ᶠ i in l, Tendsto (F i) l' (𝓝 (L i))) (hL : Tendsto L l (𝓝 ℓ))
+    (hu : Tendsto u l (𝓝 0)) (h : ∀ᶠ p in l ×ˢ l', dist (f p.2) (F p.1 p.2) ≤ u p.1) :
+    Tendsto f l' (𝓝 ℓ) := by
+  refine TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto ?_ hF hL
+  refine Metric.tendstoUniformlyOnFilter_iff.2 fun ε hε ↦ ?_
+  filter_upwards [(hu.comp tendsto_fst).eventually (gt_mem_nhds hε), h] with p hp hp'
+  exact hp'.trans_lt hp
 
 /-- Multiplication by a convergent factor preserves uniform convergence to a constant
 on a family of varying index types. -/

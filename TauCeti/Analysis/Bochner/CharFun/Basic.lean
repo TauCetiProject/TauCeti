@@ -11,9 +11,12 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
 The complex exponential kernel of a characteristic function is integrable against every finite
-measure (`TauCeti.integrable_exp_inner_mul_I`). The characteristic function of a measure that is
-not finite is zero (`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is
-linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure`,
+measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel at the opposite
+frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
+kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
+characteristic function of a measure that is not finite is zero
+(`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is linear in the measure:
+it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
 the characteristic functions. On a real inner product space whose open sets are measurable
@@ -27,6 +30,8 @@ characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On 
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
 and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
 after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+Since `cos x ≥ 1 - x ^ 2 / 2`, a measure carried by `[-a, a]` has
+`(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)` (`TauCeti.one_sub_sq_div_two_mul_le_re_charFun`).
 These facts support integral manipulations in characteristic-function formulas and
 positive-definiteness proofs. Since the characteristic function of a nonzero finite measure on
 `ℝ` does not vanish near the origin, such a measure is not invariant under a nontrivial
@@ -105,6 +110,18 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_le_of_le {P ν : Measure E} [I
 end Inner
 
 section InnerProductSpace
+
+/-- The conjugate of the plane wave `x ↦ exp(i⟪x, t⟫)` is the plane wave with frequency `-t`. -/
+theorem conj_exp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x t : E) : conj (exp ((⟪x, t⟫ : ℂ) * I)) = exp ((⟪x, -t⟫ : ℂ) * I) := by
+  simp [← exp_conj]
+
+/-- The product of the plane wave with frequency `a` and the conjugate of the plane wave with
+frequency `b` is the plane wave with frequency `a - b`. -/
+theorem exp_mul_conj_exp_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x a b : E) :
+    exp ((⟪x, a⟫ : ℂ) * I) * conj (exp ((⟪x, b⟫ : ℂ) * I)) = exp ((⟪x, a - b⟫ : ℂ) * I) := by
+  simp [conj_exp_inner_mul_I, ← exp_add, sub_eq_add_neg, inner_add_right, add_mul]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
@@ -197,6 +214,26 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
     simp [sub_eq_add_neg]
   rw [hmap, integral_cos_mul_eq_re_charFun t, charFun_map_add_const]
   simp [mul_comm]
+
+omit [IsFiniteMeasure μ] in
+/-- A measure `μ` on `ℝ` carried by `[-a, a]` has
+`(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)`, since `cos x ≥ 1 - x ^ 2 / 2`. For an infinite
+measure both sides are `0`. -/
+theorem one_sub_sq_div_two_mul_le_re_charFun {a : ℝ} (h : ∀ᵐ x ∂μ, |x| ≤ a) (t : ℝ) :
+    (1 - (t * a) ^ 2 / 2) * μ.real Set.univ ≤ (charFun μ t).re := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · simp [charFun_of_not_isFiniteMeasure hμ, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
+  rw [← integral_cos_mul_eq_re_charFun, mul_comm, ← smul_eq_mul, ← integral_const]
+  refine integral_mono_ae (integrable_const _) (Integrable.of_bound (by fun_prop) 1
+    (ae_of_all _ fun x ↦ by simpa using Real.abs_cos_le_one (t * x))) ?_
+  filter_upwards [h] with x hx
+  have hxa : x ^ 2 ≤ a ^ 2 := by
+    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg x) hx 2
+  have htx : (t * x) ^ 2 ≤ (t * a) ^ 2 := by
+    rw [mul_pow, mul_pow]
+    exact mul_le_mul_of_nonneg_left hxa (sq_nonneg t)
+  linarith [Real.one_sub_sq_div_two_le_cos (x := t * x)]
 
 end Real
 

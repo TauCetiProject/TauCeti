@@ -74,7 +74,7 @@ theorem mem_relations_of_X_pow_mul_mem {p : MvPolynomial ℕ k} {j n : ℕ} (hj 
   obtain ⟨_, ⟨i, rfl⟩, hle⟩ := h _ hsupp
   refine ⟨_, ⟨i, rfl⟩, ?_⟩
   rw [Finsupp.single_le_iff] at hle ⊢
-  rw [Finsupp.add_apply] at hle
+  rw [add_apply] at hle
   by_cases hij : i = j
   · subst hij
     rw [Finsupp.single_eq_same, hmj] at hle

@@ -154,7 +154,7 @@ theorem waveFrontSet_toDistribution_eq_empty {S : 𝓢'(E, ℂ)} (hS : ∀ s : �
   refine eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦
     (Distribution.mem_waveFrontSet_iff.1 hp).2.2 ?_
   obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (Ω.isOpen.mem_nhds (Distribution.mem_waveFrontSet_iff.1 hp).1) subset_rfl (1 : ℂ)
+    Filter.univ_mem (Distribution.mem_waveFrontSet_iff.1 hp).1 (1 : ℂ)
   refine Distribution.isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N ↦ ?_) ξ
   -- Use the decay in `H^{2N}`, since `1 + ‖η‖ ≤ 2 (1 + ‖η‖ ^ 2)`.

@@ -46,8 +46,8 @@ variable {ι R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Add
 `g x` in `b'` is `w i` times the `i`-th coordinate of `x` in `b`. -/
 theorem repr_apply_eq_mul_of_apply_eq_smul (hg : ∀ i, g (b i) = w i • b' i) (x : M) (i : ι) :
     b'.repr (g x) i = w i * b.repr x i := by
-  have key : Finsupp.lapply i ∘ₗ b'.repr.toLinearMap ∘ₗ g =
-      w i • (Finsupp.lapply i ∘ₗ b.repr.toLinearMap) :=
+  have key : FunLike.evalLinearMap _ _ i ∘ₗ b'.repr.toLinearMap ∘ₗ g =
+      w i • (FunLike.evalLinearMap _ _ i ∘ₗ b.repr.toLinearMap) :=
     b.ext fun j => by
       rcases eq_or_ne j i with rfl | hji
       · simp [hg]

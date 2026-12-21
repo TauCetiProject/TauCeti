@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Descent
@@ -143,6 +145,22 @@ instance smoothOfRelativeDimension_smoothLocus_ι_comp {n : ℕ} {X Y : Scheme.{
   (TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension
     _).mpr ⟨inferInstance, inferInstance⟩
 
+/-- Smooth relative dimensions on neighbourhoods of a point and its image along an étale
+morphism agree. -/
+theorem relativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
+    (u : Y ⟶ X) (g : X ⟶ S) [Etale u] {U₁ : X.Opens} {W₂ : Y.Opens}
+    (hn₁ : SmoothOfRelativeDimension n₁ (U₁.ι ≫ g))
+    (hn₂ : SmoothOfRelativeDimension n₂ (W₂.ι ≫ u ≫ g)) {z : Y} (hzW : z ∈ W₂)
+    (hzU : u z ∈ U₁) : n₁ = n₂ := by
+  have : SmoothOfRelativeDimension 0 (u ∣_ U₁) := IsZariskiLocalAtTarget.restrict
+    (inferInstanceAs (SmoothOfRelativeDimension 0 u)) U₁
+  have hn₁' : SmoothOfRelativeDimension n₁ ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := by
+    rw [← morphismRestrict_ι_assoc, ← zero_add n₁]
+    infer_instance
+  have : Smooth ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₁ _
+  have : Smooth (W₂.ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₂ _
+  exact (u ≫ g).relativeDimension_eq_of_mem (n₁ := n₁) (n₂ := n₂) (u.mem_preimage.mpr hzU) hzW
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.SmoothOfRelativeDimension
@@ -191,5 +209,29 @@ instance descendsAlong_surjective_inf_flat_inf_quasiCompact (n : ℕ) :
   have : SyntomicOfRelativeDimension n g := of_isPullback_of_descendsAlong h hf inferInstance
   exact (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension g).mpr
     ⟨inferInstance, inferInstance⟩
+
+/-- A smooth relative dimension on an étale chart descends to its open image. -/
+theorem exists_smoothOfRelativeDimension_etale_image {X Y S : Scheme.{u}}
+    (u : Y ⟶ X) [Etale u] (W : Y.Opens) (f : X ⟶ S) {d : ℕ}
+    (hdW : SmoothOfRelativeDimension d (W.ι ≫ u ≫ f)) :
+    ∃ U : X.Opens, (U : Set X) = Set.range (W.ι ≫ u) ∧
+      SmoothOfRelativeDimension d (U.ι ≫ f) := by
+  let g := W.ι ≫ u
+  have : Etale g := inferInstanceAs (Etale (W.ι ≫ u))
+  let U : X.Opens := ⟨Set.range g, g.isOpenMap.isOpen_range⟩
+  have h : W ≤ u ⁻¹ᵁ U := fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
+  let p := u.resLE U W h
+  have : Etale p := inferInstanceAs (Etale (u.resLE U W h))
+  have : Surjective p := ⟨fun z ↦ by
+    obtain ⟨w, hw⟩ : z.val ∈ Set.range g := z.property
+    exact ⟨w, Subtype.ext ((u.coe_resLE_apply h w).trans hw)⟩⟩
+  have hd : SmoothOfRelativeDimension d (p ≫ U.ι ≫ f) := by
+    rw [← Category.assoc, u.resLE_comp_ι h, Category.assoc]
+    exact hdW
+  have : Smooth (p ≫ U.ι ≫ f) := SmoothOfRelativeDimension.smooth d _
+  have : LocallyOfFinitePresentation (U.ι ≫ f) :=
+    LocallyOfFinitePresentation.of_comp_surjective p (U.ι ≫ f)
+  have : SmoothOfRelativeDimension (0 + d) (p ≫ U.ι ≫ f) := by rwa [zero_add]
+  exact ⟨U, rfl, SmoothOfRelativeDimension.of_comp_surjective (m := 0) p (U.ι ≫ f)⟩
 
 end AlgebraicGeometry.SmoothOfRelativeDimension

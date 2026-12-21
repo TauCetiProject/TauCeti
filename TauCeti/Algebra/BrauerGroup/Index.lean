@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BrauerGroup.Group
+public import TauCeti.Algebra.BrauerGroup.BaseChange
 public import TauCeti.Algebra.CentralSimple.Index
+import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.Algebra.BrauerGroup.Splitting
 
 /-!
@@ -16,7 +17,10 @@ Matrix invariance of `TauCeti.Algebra.index` lets it descend to Mathlib’s `Bra
 `BrauerGroup.index`. The rule `BrauerGroup.index_mk` computes the index from any representative,
 in particular the central division representative. The lemmas `BrauerGroup.index_one` and
 `BrauerGroup.index_eq_one_iff` describe the identity class using the index, and
-`BrauerGroup.index_pos` and `BrauerGroup.index_ne_zero` record positivity and nonvanishing.
+`BrauerGroup.index_pos` and `BrauerGroup.index_ne_zero` record positivity and nonvanishing. Scalar
+extension replaces the index by a divisor (`BrauerGroup.index_baseChange_dvd`), and a class is
+represented by a central simple algebra of every positive degree divisible by its index
+(`BrauerGroup.exists_mk_eq_and_deg_eq_of_index_dvd`).
 -/
 
 public section
@@ -72,5 +76,25 @@ theorem index_pos (x : BrauerGroup.{u, v} K) : 0 < index x := by
 @[simp]
 theorem index_ne_zero (x : BrauerGroup.{u, v} K) : index x ≠ 0 :=
   (index_pos x).ne'
+
+/-- Scalar extension replaces the index of a Brauer class by a divisor. -/
+theorem index_baseChange_dvd (L : Type u) [Field L] [Algebra K L] (x : BrauerGroup.{u, u} K) :
+    index (TauCeti.BrauerGroup.baseChange K L x) ∣ index x := by
+  induction x using TauCeti.BrauerGroup.inductionOn with
+  | h A =>
+    rw [TauCeti.BrauerGroup.baseChange_mk, index_mk, index_mk]
+    exact TauCeti.Algebra.index_baseChange_dvd L
+
+/-- **A Brauer class is represented in every degree divisible by its index**: if the index of `x`
+divides `a ≠ 0`, then `x` is the class of a central simple algebra of degree `a`, a matrix algebra
+over the central division algebra in `x`. -/
+theorem exists_mk_eq_and_deg_eq_of_index_dvd {x : BrauerGroup.{u, v} K} {a : ℕ} (ha : a ≠ 0)
+    (h : index x ∣ a) : ∃ A : CSA.{u, v} K, mk A = x ∧ TauCeti.Algebra.deg K A = a := by
+  obtain ⟨D, _, _, _, _, rfl⟩ := TauCeti.BrauerGroup.exists_eq_mk_centralDivisionRing K x
+  obtain ⟨n, rfl⟩ := h
+  have : NeZero n := ⟨right_ne_zero_of_mul ha⟩
+  refine ⟨TauCeti.CSA.matrix (TauCeti.CSA.of K D) n, TauCeti.BrauerGroup.mk_matrix _ n, ?_⟩
+  rw [index_mk, TauCeti.Algebra.index_eq_deg_of_divisionRing, mul_comm]
+  exact TauCeti.Algebra.deg_matrix K D n
 
 end BrauerGroup

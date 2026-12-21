@@ -280,15 +280,14 @@ theorem IsMicrolocallySobolevAt.of_sum_smul_iteratedLineDerivOp {ι : Type*} {t 
         (volume.restrict (Γ₁ ∩ Γ₂)) :=
     (hL₁ ψ (hψ.trans inter_subset_right)).mono_measure
       (Measure.restrict_mono inter_subset_left le_rfl)
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU₀ hU₁) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (inter_mem hU₀ hU₁) hx (1 : ℂ)
   have hmin : min (r + ⌈s + M - r⌉₊) (s + M) = s + M :=
     min_eq_right (by linarith [Nat.le_ceil (s + M - r)])
   refine isMicrolocallySobolevAt_iff.2 ⟨ψ, by simp [hψx], Γ₁ ∩ Γ₂, hΓ₁.inter hΓ₂, ⟨hξ₁, hξ₂⟩,
     fun t ht η hη ↦ ⟨hcone₁ t ht η hη.1, hcone₂ t ht η hη.2⟩, ?_⟩
   simpa [hmin] using memLp_one_add_norm_sq_rpow_smul_localFourier_min_add hk
     (hΓ₁.inter hΓ₂).measurableSet hc' (fun η hη hR ↦ hp 0 (mem_univ _) η hη.2 hR) hT hPT
-    ⌈s + M - r⌉₊ (hψ.trans inter_subset_left)
+    ⌈s + M - r⌉₊ hψ
 
 /-- At a noncharacteristic covector `(x, ξ)` of `P = ∑ i ∈ t, c i ∂^(m i)`, with orders
 `k i ≤ M`, `P T` is microlocally `H^s` exactly when `T` is microlocally `H^(s + M)`. -/

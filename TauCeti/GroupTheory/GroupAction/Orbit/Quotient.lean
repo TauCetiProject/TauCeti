@@ -15,14 +15,17 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
-# Orbit monodromy on coset spaces and conjugate cyclic actions
+# Orbits and coset spaces
 
-This file collects orbit-quotient utilities for cyclic actions: monodromy elements around `g`-orbits
-on a left-coset space `G ⧸ U` and conjugacy equivalences between `⟨r⁻¹ * g * r⟩`-orbits and
-`⟨g⟩`-orbits.
+This file decomposes the orbit of a group into translates of the orbit of a subgroup, indexed by
+the cosets of the subgroup. It also collects orbit-quotient utilities for cyclic actions: monodromy
+elements around `g`-orbits on a left-coset space `G ⧸ U` and conjugacy equivalences between
+`⟨r⁻¹ * g * r⟩`-orbits and `⟨g⟩`-orbits.
 
 ## Main results
 
+* `MulAction.orbit_eq_iUnion_out_smul_orbit_subgroup`: the orbit `G • x` is the union of the
+  translates `q.out • (K • x)` for `q : G ⧸ K`.
 * `Subgroup.conj_pow_minimalPeriod_mem`: if `r` represents `q : G ⧸ U`, then
   `r⁻¹ * g ^ Function.minimalPeriod (g • ·) q * r ∈ U`.
 * `Subgroup.apply_conj_pow_minimalPeriod_eq_of_orbitRel`: any `U`-conjugation-invariant function
@@ -36,6 +39,23 @@ on a left-coset space `G ⧸ U` and conjugacy equivalences between `⟨r⁻¹ * 
 -/
 
 public section
+
+namespace MulAction
+
+open scoped Pointwise in
+/-- The orbit of a point `x` under a group `G` is the union, over the left cosets `q` of a subgroup
+`K`, of the translates of the orbit `K • x` by the chosen representatives `q.out`. -/
+theorem orbit_eq_iUnion_out_smul_orbit_subgroup {G X : Type*} [Group G] [MulAction G X]
+    (K : Subgroup G) (x : X) : orbit G x = ⋃ q : G ⧸ K, q.out • (orbit K x : Set X) := by
+  refine Set.Subset.antisymm ?_ (Set.iUnion_subset fun q ↦ ?_)
+  · rintro _ ⟨g, rfl⟩
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul K g
+    refine Set.mem_iUnion.2 ⟨QuotientGroup.mk g, Set.mem_smul_set.2 ⟨h⁻¹ • x, mem_orbit x h⁻¹, ?_⟩⟩
+    simp [hh, mul_smul, Subgroup.smul_def]
+  · rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨q.out * k, by simp [mul_smul, Subgroup.smul_def]⟩
+
+end MulAction
 
 namespace Subgroup
 

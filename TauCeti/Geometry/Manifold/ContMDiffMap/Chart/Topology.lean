@@ -39,7 +39,7 @@ On compact source manifolds this is also the strong Whitney topology.
 
 public section
 
-open Set Filter Topology
+open Set Filter Manifold Topology
 open scoped Manifold
 
 namespace ContMDiffMap
@@ -338,6 +338,27 @@ theorem tendsto_manifoldWeakWhitney_iff_chartIteratedFDeriv {ι : Type*} {l : Fi
   · funext i
     exact compactChartJet_apply (f i) ⟨x, ⟨m, hm⟩, K⟩
   · exact congrArg nhds (compactChartJet_apply h ⟨x, ⟨m, hm⟩, K⟩)
+
+/-- Convergence in the weak Whitney topology gives locally uniform convergence of ordinary
+coordinate derivatives on the open target of every chart. -/
+theorem tendstoLocallyUniformlyOn_iteratedFDeriv_of_tendsto_manifoldWeakWhitney
+    [I.Boundaryless] [LocallyCompactSpace E] {ι : Type*} {l : Filter ι}
+    {f : ι → C^n⟮I, M; 𝓘(𝕜, F), F⟯}
+    {g : C^n⟮I, M; 𝓘(𝕜, F), F⟯} (h : Tendsto f l (𝓝 g)) (x : M) (m : ℕ) (hm : m ≤ n) :
+    TendstoLocallyUniformlyOn (fun i ↦ iteratedFDeriv 𝕜 m (f i ∘ (extChartAt I x).symm))
+      (iteratedFDeriv 𝕜 m (g ∘ (extChartAt I x).symm)) l (extChartAt I x).target := by
+  let T := (extChartAt I x).target
+  have hT : IsOpen T := isOpen_extChartAt_target x
+  have := hT.locallyCompactSpace
+  have eq (a : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :
+      ⇑(chartIteratedFDeriv a x m hm) = iteratedFDeriv 𝕜 m (a ∘ (extChartAt I x).symm) ∘
+        (Subtype.val : T → E) := by
+    funext y
+    exact (chartIteratedFDeriv_self_target_apply a x m hm y).trans
+      (iteratedFDerivWithin_of_isOpen m hT y.property)
+  rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe]
+  simpa only [eq, Function.comp_def] using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.mp
+    (tendsto_manifoldWeakWhitney_iff_chartIteratedFDeriv.mp h x m hm)
 
 /-- Subtraction of vector-valued maps is continuous in the weak Whitney topology. -/
 theorem continuous_sub_manifoldWeakWhitney :

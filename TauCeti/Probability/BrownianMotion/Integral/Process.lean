@@ -114,7 +114,7 @@ theorem exists_martingale_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
       (hH s).toLp H =ᵐ[ℱ.predictableMeasure P s] (hH t).toLp H :=
     (hH s).coeFn_toLp.trans (((hH t).coeFn_toLp.filter_mono
       (ae_mono (ℱ.predictableMeasure_mono P hst))).symm)
-  refine ⟨I, ⟨fun _ ↦ stronglyMeasurable_condExp, fun s t hst ↦ ?_⟩, hI, ?_⟩
+  refine ⟨I, ⟨fun _ ↦ stronglyMeasurable_condExp, fun {s t} hst ↦ ?_⟩, hI, ?_⟩
   · exact (condExp_congr_ae (hI t)).trans
       ((hW.condExp_l2Integral hst _ _ (hrestrict hst)).trans (hI s).symm)
   · exact fun t ↦ (Lp.memLp (J t)).ae_eq (hI t).symm

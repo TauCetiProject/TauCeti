@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Order.ModularLattice
+public import Mathlib.Order.WellFounded
+
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Order.SuccPred.Nat
+import Mathlib.Order.OrderIsoNat
+
+/-!
+# Chain conditions in modular lattices
+
+Let `a` and `b` be sequences in a modular lattice with the descending chain condition, such that
+`a i ⊔ b i = ⊤` for all `i` and `b i ≤ a n` for `i < n`. Then some `a j` is the top element
+(`IsModularLattice.exists_eq_top_of_sup_eq_top`): otherwise the meets `a 0 ⊓ ⋯ ⊓ a (n - 1)` would
+decrease strictly. The dual statement holds under the ascending chain condition
+(`IsModularLattice.exists_eq_bot_of_inf_eq_bot`).
+
+Applied to kernels and ranges of endomorphisms, this is the last step in the proofs that nil
+subrings of the endomorphism ring of an Artinian or Noetherian module are nilpotent
+[Fisher 1972, Thms. 1.5 and 2.1].
+
+## References
+
+* J. W. Fisher, *Nil subrings of endomorphism rings of modules*, Proc. Amer. Math. Soc. 34
+  (1972), 75–78, proof of Theorem 1.5.
+-/
+
+public section
+
+namespace IsModularLattice
+
+variable {L : Type*} [Lattice L] [IsModularLattice L]
+
+/-- In a modular lattice with the descending chain condition, let `a b : ℕ → L` satisfy
+`a i ⊔ b i = ⊤` for all `i` and `b i ≤ a n` for `i < n`. Then some `a j` is `⊤`: the meets
+`a 0 ⊓ ⋯ ⊓ a (j - 1)` stabilize, so they lie below `a j` for some `j`, and the modular law moves
+the lower end of the meet up to `j` [Fisher 1972, proof of Thm. 1.5]. -/
+theorem exists_eq_top_of_sup_eq_top [OrderTop L] [WellFoundedLT L] (a b : ℕ → L)
+    (hsup : ∀ i, a i ⊔ b i = ⊤) (hle : ∀ i n, i < n → b i ≤ a n) : ∃ j, a j = ⊤ := by
+  let H (i j : ℕ) : L := (Finset.Ico i j).inf a
+  have hH_succ {i j : ℕ} (hij : i < j) : H i j = a i ⊓ H (i + 1) j := by
+    simp only [H, ← Finset.insert_Ico_add_one_left_eq_Ico hij, Finset.inf_insert]
+  have hH_self (j : ℕ) : H j j = ⊤ := by simp [H]
+  obtain ⟨j, hj⟩ := WellFoundedLT.antitone_chain_condition (f := H 0)
+    fun _ _ hab ↦ Finset.inf_mono (Finset.Ico_subset_Ico_right hab)
+  -- By the modular law, `H i j ≤ a j` propagates from `i = 0` up to `i = j`.
+  have key (i : ℕ) (hi : i ≤ j) : H i j ≤ a j := by
+    induction i with
+    | zero =>
+      rw [hj (j + 1) j.le_succ]
+      exact Finset.inf_le (Finset.mem_Ico.2 ⟨j.zero_le, j.lt_succ_self⟩)
+    | succ i ih =>
+      have hb : b i ≤ H (i + 1) j :=
+        Finset.le_inf fun l hl ↦ hle i l (Finset.mem_Ico.1 hl).1
+      calc H (i + 1) j
+          = (b i ⊔ a i) ⊓ H (i + 1) j := by rw [sup_comm, hsup, top_inf_eq]
+        _ = b i ⊔ a i ⊓ H (i + 1) j := sup_inf_assoc_of_le _ hb
+        _ = b i ⊔ H i j := by rw [hH_succ hi]
+        _ ≤ a j := sup_le (hle i j hi) (ih (Nat.le_of_succ_le hi))
+  exact ⟨j, top_le_iff.1 (hH_self j ▸ key j le_rfl)⟩
+
+/-- In a modular lattice with the ascending chain condition, let `a b : ℕ → L` satisfy
+`a i ⊓ b i = ⊥` for all `i` and `a n ≤ b i` for `i < n`. Then some `a j` is `⊥`. This is the order
+dual of `IsModularLattice.exists_eq_top_of_sup_eq_top`. -/
+theorem exists_eq_bot_of_inf_eq_bot [OrderBot L] [WellFoundedGT L] (a b : ℕ → L)
+    (hinf : ∀ i, a i ⊓ b i = ⊥) (hle : ∀ i n, i < n → a n ≤ b i) : ∃ j, a j = ⊥ :=
+  exists_eq_top_of_sup_eq_top (L := Lᵒᵈ) (fun i ↦ OrderDual.toDual (a i))
+    (fun i ↦ OrderDual.toDual (b i)) hinf hle
+
+end IsModularLattice

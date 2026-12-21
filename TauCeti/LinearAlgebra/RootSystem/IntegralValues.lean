@@ -48,7 +48,9 @@ theorem eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero
           exact mul_left_cancel₀ two_ne_zero this }
     obtain ⟨x, hx⟩ := P.toPerfPair.surjective g
     have hone : P.coroot' i x = 1 := by
-      have h₁ : P.coroot' i x = f (P.coroot i) := LinearMap.congr_fun hx (P.coroot i)
+      have h₁ : P.coroot' i x = f (P.coroot i) := by
+        simpa only [LinearMap.toPerfPair_apply, LinearMap.flip_apply, LinearMap.coe_mk,
+          AddHom.coe_mk, g] using LinearMap.congr_fun hx (P.coroot i)
       have h₂ := hf (P.coroot i)
       rw [P.root'_coroot_eq_pairing, P.pairing_same] at h₂
       omega

@@ -205,7 +205,7 @@ omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] 
   [BorelSpace V] [NormedSpace ℂ X] [CompleteSpace X] [Fact (1 ≤ r)] in
 private theorem sumSingle_apply (S : Finset ι) (z : ι → V → X) (x : V) (j : ι) :
     sumSingle r S z x j = if j ∈ S then z j x else 0 := by
-  simp only [sumSingle, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_single]
+  simp only [sumSingle, FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single]
   exact Finset.sum_pi_single j (fun i ↦ z i x) S
 
 omit [CompleteSpace X] in

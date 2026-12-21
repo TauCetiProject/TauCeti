@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The cyclotomic characters at Frobenius elements
@@ -27,6 +28,8 @@ prime `ℓ` outside a prime `Q`, the `ℓ`-adic cyclotomic character takes the v
   for an arithmetic Frobenius `σ` at `Q` and an `n`-th root of unity `ζ` with `n ∉ Q`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm`: `χ_N(σ) = N(Q ∩ 𝓞 F) mod N`
   for an arithmetic Frobenius `σ` at `Q` with `N ∉ Q`.
+* `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq`: over `ℚ`,
+  `χ_N(σ) = p mod N` for an arithmetic Frobenius `σ` at a prime above `p` with `p ∤ N`.
 * `TauCeti.GaloisRep.coe_localCyclotomicCharacter_eq_absNorm`: `χ_ℓ(σ) = N(Q ∩ 𝓞 F)` in `ℤ_ℓ`
   for an arithmetic Frobenius `σ` at a prime `Q` with `ℓ ∉ Q`.
 -/
@@ -69,6 +72,17 @@ theorem localModularCyclotomicCharacter_eq_absNorm (hσ : IsArithFrobAtIntegralP
     rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity N ζ).mp hζ, Units.val_one]
   rw [ZMod.val_natCast, ← pow_eq_pow_mod _ hζN]
   exact hσ.apply_eq_pow_absNorm_of_pow_eq_one hN hζN
+
+/-- **`χ_N(Frob_p) = p mod N`.** At an ideal `Q` of `O` above a place `v` of `ℚ` whose rational
+prime `p = N(v)` does not divide `N`, every arithmetic Frobenius `σ` has `χ_N(σ) = p mod N`. -/
+theorem localModularCyclotomicCharacter_eq_absNorm_of_under_eq
+    {v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)}
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
+    (hv : ¬Ideal.absNorm v.asIdeal ∣ N) {σ : Field.absoluteGaloisGroup ℚ}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    (localModularCyclotomicCharacter ℚ N σ : ZMod N) = Ideal.absNorm v.asIdeal := by
+  rw [localModularCyclotomicCharacter_eq_absNorm N hσ
+    (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv hv), hQv]
 
 omit [NeZero N] in
 /-- **The `ℓ`-adic cyclotomic character at a Frobenius element.** If `σ ∈ G_F` is an arithmetic

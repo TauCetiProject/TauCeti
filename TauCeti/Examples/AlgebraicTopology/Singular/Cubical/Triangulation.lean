@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Shuffle
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Square
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Normalized
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import Mathlib.Data.ZMod.Basic
@@ -97,9 +98,6 @@ lemma point_augmentation (a : ℤ) :
         (Finsupp.single (SingularCube.point PUnit.unit) a)) = a :=
   singularAugment_orderedTriangulation_single _ _
 
-private lemma perm_two_cases (π : Perm (Fin 2)) : π = 1 ∨ π = swap 0 1 := by
-  fin_cases π <;> decide
-
 /-- The square is literally the two ordered triangular singular simplices, with opposite signs. -/
 lemma square_two_triangles :
     (orderedChain (X := TopCat.of (Fin 2 → unitInterval)) (ContinuousMap.id (Fin 2 →
@@ -111,27 +109,14 @@ lemma square_two_triangles :
         (R := ModuleCat.of ℤ ℤ)
         (((TopCat.of (Fin 2 → unitInterval)).toSSetObjEquiv _).symm
           (staircaseSimplex (swap 0 1)))).hom 1 := by
-  simp only [orderedChain_eq_sum, ContinuousMap.id_comp, Units.smul_def,
-    ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_zsmul]
-  have hu : (Finset.univ : Finset (Perm (Fin 2))) = {1, swap 0 1} := by
-    ext π
-    simpa using perm_two_cases π
-  rw [hu, Finset.sum_pair (by decide)]
-  simp only [Perm.sign_one, Units.val_one, one_zsmul,
-    Perm.sign_swap (show (0 : Fin 2) ≠ 1 by decide), Units.val_neg,
-    neg_one_zsmul, sub_eq_add_neg, LinearMap.neg_apply]
+  rw [orderedChain_two, ModuleCat.hom_sub, LinearMap.sub_apply, ContinuousMap.id_comp,
+    ContinuousMap.id_comp]
 
 /-- The two actual triangles have exactly the same geometric diagonal face. -/
 lemma square_diagonal :
     (staircaseSimplex (swap (0 : Fin 2) 1)).comp (StdSimplex.faceInclusion 1) =
-      (staircaseSimplex (1 : Perm (Fin 2))).comp (StdSimplex.faceInclusion 1) := by
-  have h0 : (0 : Fin 1).castSucc = (0 : Fin 2) := rfl
-  have h1 : (0 : Fin 1).succ = (1 : Fin 2) := rfl
-  have h2 : (1 : Fin 2).castSucc = (1 : Fin 3) := rfl
-  apply ContinuousMap.ext
-  intro w
-  simpa only [one_mul, h0, h1, h2, ContinuousMap.comp_apply, StdSimplex.faceInclusion_apply] using
-    staircaseSimplex_mul_swap_face (1 : Perm (Fin 2)) (0 : Fin 1) w
+      (staircaseSimplex (1 : Perm (Fin 2))).comp (StdSimplex.faceInclusion 1) :=
+  staircaseSimplex_swap_comp_faceInclusion_one
 
 /-- The square boundary retains the ordered right, left, top and bottom edges. -/
 lemma square_boundary :

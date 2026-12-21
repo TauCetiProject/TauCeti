@@ -65,6 +65,8 @@ circle-valued transition functions.
 
 * `TauCeti.smoothSheafAddCommGroup.circleExponentialShortComplex_shortExact`: the exponential
   sequence with values in `Circle` is short exact.
+* `TauCeti.smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom`: the exponential map
+  commutes with pullback of functions along a smooth map.
 * `TauCeti.smoothSheafAddCommGroup.δ_circleExponentialShortComplex_surjective`,
   `TauCeti.smoothSheafAddCommGroup.δ_circleExponentialShortComplex_bijective`: its connecting
   maps are surjective in every degree and bijective in positive degrees.
@@ -241,6 +243,35 @@ theorem circleExponentialShortComplex_shortExact :
     (circleExponentialShortComplex IM M p).ShortExact :=
   ShortComplex.shortExact_of_iso (exponentialShortComplexIsoCircle IM M p)
     (exponentialShortComplex_shortExact IM M p)
+
+section Pullback
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] {HN : Type*}
+  [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type} [TopologicalSpace N]
+  [ChartedSpace HN N]
+
+variable {IM M p} in
+/-- **`f ↦ exp (2π i f / p)` commutes with pullback.** For a smooth map `f : N → M`, applying
+`circleExp` and then pulling the smooth circle-valued function back along `f` is pulling the smooth
+real function back along `f` and then applying `circleExp`. -/
+theorem circleExp_hom_comp_smoothSheafCommGroupHom {f : N → M} (hf : ContMDiff IN IM ∞ f) :
+    (circleExp IM M p).hom ≫
+        Functor.whiskerRight (hf.smoothSheafCommGroupHom IN IM (𝓡 1) Circle).hom
+          commGroupAddCommGroupEquivalence.functor =
+      (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom ≫
+        (TopCat.Presheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).map
+          (circleExp IN N p).hom := by
+  refine NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun (g : C^∞⟮IM, U.unop; 𝓘(ℝ), ℝ⟯) ↦
+    Additive.toMul.injective <| ContMDiffMap.ext fun x ↦ ?_
+  -- `rw` cannot match the pointwise lemmas inside the composite components, whose types only
+  -- agree up to unfolding, so both sides are evaluated by chaining the lemmas themselves.
+  refine (((hf.smoothSheafCommGroupHom_hom_app_apply _ x).trans
+    (circleExp_app_apply g ⟨f x, x.property⟩)).trans ?_).trans
+      (circleExp_app_apply ((hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom.app U g) x).symm
+  congr 2
+  exact (hf.smoothSheafAddCommGroupHom_hom_app_apply g x).symm
+
+end Pullback
 
 /-! ### The connecting maps in sheaf cohomology -/
 

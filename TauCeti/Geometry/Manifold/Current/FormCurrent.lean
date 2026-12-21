@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.Density.TopForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
@@ -63,7 +64,7 @@ Euclidean counterpart, for forms on an open subset of an oriented vector space, 
 * `TauCeti.Manifold.Orientation.formCurrent_apply`: `[F] ζ = ∫_M F ∧ ζ` for continuous `F`.
 * `TauCeti.Manifold.Orientation.formCurrent_of_not_locallyIntegrableSection`: the current is zero
   when the field is not locally integrable.
-* `TauCeti.Manifold.Orientation.integrableTopForm_wedge_formEquiv`: `F ∧ ζ` is integrable for
+* `TauCeti.integrableTopForm_wedge_formEquiv`: `F ∧ ζ` is integrable for
   continuous `F` and a test form `ζ`.
 * `TauCeti.Manifold.Orientation.formCurrent_smul`, `TauCeti.Manifold.Orientation.formCurrent_zero`,
   `TauCeti.Manifold.Orientation.formCurrent_neg`, `TauCeti.Manifold.Orientation.formCurrent_add`:
@@ -93,9 +94,24 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {j l : ℕ}
 
-namespace Manifold.Orientation
-
 variable [FiniteDimensional ℝ E]
+
+variable [IsManifold I ∞ M] {F : RoughForm I M ℝ j} in
+/-- A continuous form wedged with a test form of complementary degree is integrable,
+even on a nonorientable manifold. More generally, for continuous forms on a `C¹` manifold,
+`(hφ.wedge hψ).integrableTopForm hc b` only needs compact support of the wedge itself. -/
+theorem integrableTopForm_wedge_formEquiv (hdim : finrank ℝ E = j + l)
+    (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
+    IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
+  have hF' : IsSmoothForm I 0 F := (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2 hF)
+  have hs : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
+    (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
+  refine (hF'.wedge hs).integrableTopForm ?_ (finBasisOfFinrankEq ℝ E hdim)
+  refine (TestForm.formEquiv s).isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _) ?_
+  rw [RoughForm.wedge_def]
+  exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
+
+namespace Manifold.Orientation
 
 /-- The degree `j + l` of an orientation indexed by `Fin (j + l)` is the dimension of `M`. -/
 private theorem add_eq_finrank (o : Manifold.Orientation I M (Fin (j + l))) :
@@ -333,17 +349,6 @@ theorem formCurrent_apply (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin 
     integralTopForm_eq_integralDensity, ← integralDensity_cast o.add_eq_finrank]
   refine congrArg integralDensity (funext fun x ↦ ?_)
   rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq]
-
-include o in
-/-- On an oriented manifold, the top form `F ∧ ζ` of a continuous form `F` and a test form `ζ` is
-integrable. -/
-theorem integrableTopForm_wedge_formEquiv
-    (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
-    IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
-  borelize E
-  have h := ((o.continuous_formCurrentSection hF).locallyIntegrableSection I).integrableDensity s
-  simp_rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq] at h
-  rwa [integrableDensity_cast_iff, integrableDensity_toDensity_iff] at h
 
 variable (F) in
 /-- The current of a form is homogeneous in the form. -/

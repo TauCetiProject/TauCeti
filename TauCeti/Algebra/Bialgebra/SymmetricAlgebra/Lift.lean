@@ -36,6 +36,8 @@ the statement is false: `x ^ p` is primitive in `SymmetricAlgebra k k`.
 
 * `SymmetricAlgebra.liftBialgHom`: the bialgebra map extending a linear map with primitive
   values.
+* `SymmetricAlgebra.bialgHomEquivPrimitive`: bialgebra maps `SymmetricAlgebra R M → A` are the
+  linear maps from `M` to the primitive elements of `A`.
 * `SymmetricAlgebra.liftBialgHom_injective`: over a field of characteristic zero it is injective
   when the linear map is.
 
@@ -90,6 +92,31 @@ theorem eq_liftBialgHom (φ : SymmetricAlgebra R M →ₐc[R] A) :
   apply algHom_ext
   ext m
   simp
+
+/-- **Bialgebra maps out of a symmetric algebra.** A bialgebra map `SymmetricAlgebra R M → A`
+corresponds to the linear map from `M` to the primitive elements of `A` given by its values on the
+generators `ι R M m`. -/
+noncomputable def bialgHomEquivPrimitive :
+    (SymmetricAlgebra R M →ₐc[R] A) ≃ (M →ₗ[R] Coalgebra.skewPrimitive R (1 : A) 1) where
+  toFun φ := LinearMap.codRestrict _ ((φ : SymmetricAlgebra R M →ₗ[R] A) ∘ₗ ι R M) fun m ↦ by
+    simpa using (isPrimitiveElem_ι m).map φ
+  invFun f := liftBialgHom ((Coalgebra.skewPrimitive R (1 : A) 1).subtype ∘ₗ f) fun m ↦
+    (f m).property
+  left_inv φ := (eq_liftBialgHom φ).symm
+  right_inv f := LinearMap.ext fun m ↦ Subtype.ext <|
+    liftBialgHom_ι ((Coalgebra.skewPrimitive R (1 : A) 1).subtype ∘ₗ f) (fun m ↦ (f m).property) m
+
+/-- `bialgHomEquivPrimitive φ` sends `m` to `φ (ι R M m)`. -/
+@[simp]
+theorem coe_bialgHomEquivPrimitive_apply (φ : SymmetricAlgebra R M →ₐc[R] A) (m : M) :
+    (bialgHomEquivPrimitive φ m : A) = φ (ι R M m) :=
+  (rfl)
+
+/-- The bialgebra map attached to `f` extends `f`. -/
+@[simp]
+theorem bialgHomEquivPrimitive_symm_apply_ι (f : M →ₗ[R] Coalgebra.skewPrimitive R (1 : A) 1)
+    (m : M) : bialgHomEquivPrimitive.symm f (ι R M m) = f m :=
+  liftBialgHom_ι ((Coalgebra.skewPrimitive R (1 : A) 1).subtype ∘ₗ f) (fun m ↦ (f m).property) m
 
 end Lift
 

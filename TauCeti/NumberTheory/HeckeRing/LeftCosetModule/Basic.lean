@@ -412,7 +412,7 @@ private lemma smul_single_one_apply (t : 𝕋 Δ H R) (D : HeckeCoset Δ H H)
         ∑ i ∈ smulOrbit H D'.rep (1 : HeckeCoset Δ ⊥ H).rep, Finsupp.single i b₁ :=
     Finsupp.sum_congr fun D' _ ↦ hinner D' (t D')
   rw [smul_eq_sum, hsum]
-  simp only [Finsupp.sum, Finsupp.finsetSum_apply]
+  simp only [Finsupp.sum, sum_apply]
   have hzero : ∀ D' ∈ t.support, D' ≠ D →
       ∑ i ∈ smulOrbit H D'.rep (1 : HeckeCoset Δ ⊥ H).rep,
         (Finsupp.single i (t D') : LeftCosetModule Δ H R) q = 0 := by

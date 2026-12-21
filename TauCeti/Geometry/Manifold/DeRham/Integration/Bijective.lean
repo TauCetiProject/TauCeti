@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Connected
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 
 /-!
 # Top compactly supported cohomology of a connected oriented manifold
@@ -46,9 +47,15 @@ Preconnectedness cannot be dropped from injectivity: on a disjoint union of two 
   connected manifold.
 * `TauCeti.finrank_deRhamCohomology_top`: the top de Rham cohomology `H^n_dR(M)` is
   one-dimensional on a compact connected manifold.
+* `TauCeti.finiteDimensional_deRhamCohomology_top`: the top de Rham cohomology `H^n_dR(M)` is
+  finite-dimensional on a compact connected manifold.
 * `TauCeti.mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero`: on a preconnected
   manifold, including the empty manifold, a compactly supported top form has a compactly
   supported primitive exactly when its integral vanishes.
+* `TauCeti.mem_exactForms_iff_integralTopForm_eq_zero`,
+  `TauCeti.sub_mem_exactForms_iff_integralTopForm_eq`: on a compact preconnected manifold, a top
+  form is exact exactly when its integral vanishes, and two top forms are cohomologous exactly
+  when they have the same integral.
 
 ## References
 
@@ -154,6 +161,14 @@ theorem finrank_deRhamCohomology_top [CompactSpace M] [ConnectedSpace M]
     (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective (I := I) (M := M) n)
     ).finrank_eq.symm.trans (finrank_compactlySupportedDeRhamCohomology_top o)
 
+/-- On a compact connected oriented boundaryless Hausdorff finite-dimensional smooth manifold of
+dimension `n`, the top de Rham cohomology `H^n_dR(M)` is finite-dimensional, being a line
+(`TauCeti.finrank_deRhamCohomology_top`). -/
+theorem finiteDimensional_deRhamCohomology_top [CompactSpace M] [ConnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) :
+    FiniteDimensional ℝ (deRhamCohomology I M n) :=
+  Module.finite_of_finrank_eq_succ (finrank_deRhamCohomology_top o)
+
 /-- **The compactly supported Poincaré lemma in top degree, on a preconnected manifold.** On a
 preconnected, oriented, boundaryless, Hausdorff, σ-compact finite-dimensional smooth manifold of
 dimension `n`, a compactly supported smooth `n`-form is the exterior derivative of a compactly
@@ -172,5 +187,27 @@ theorem mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero [Preconnect
       (compactlySupportedDeRhamCohomology.injective_integral o) _ ?_)
   rw [compactlySupportedDeRhamCohomology.integral_mk]
   exact h
+
+omit [SigmaCompactSpace M] in
+/-- **A top form on a closed preconnected manifold is exact exactly when its integral vanishes.**
+On a compact, preconnected, oriented, boundaryless, Hausdorff finite-dimensional smooth manifold
+of dimension `n`, a smooth `n`-form is exact if and only if its integral vanishes: integration
+`H^n_dR(M) → ℝ` is injective. The empty manifold is included. -/
+theorem mem_exactForms_iff_integralTopForm_eq_zero [CompactSpace M] [PreconnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) {φ : SmoothForm I M ℝ n} :
+    φ ∈ exactForms I M n ↔ integralTopForm o φ.val = 0 := by
+  rw [← exactCompactlySupportedForms_eq_exactForms]
+  exact mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero o
+    (by simp [compactlySupportedForms_eq_top])
+
+omit [SigmaCompactSpace M] in
+/-- **Cohomologous top forms are those with the same integral.** On a compact, preconnected,
+oriented, boundaryless, Hausdorff finite-dimensional smooth manifold of dimension `n`, two smooth
+`n`-forms differ by an exact form if and only if they have the same integral. -/
+theorem sub_mem_exactForms_iff_integralTopForm_eq [CompactSpace M] [PreconnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) {φ ψ : SmoothForm I M ℝ n} :
+    φ - ψ ∈ exactForms I M n ↔ integralTopForm o φ.val = integralTopForm o ψ.val := by
+  rw [mem_exactForms_iff_integralTopForm_eq_zero o, ← SmoothForm.integralTopFormₗ_apply,
+    map_sub, SmoothForm.integralTopFormₗ_apply, SmoothForm.integralTopFormₗ_apply, sub_eq_zero]
 
 end TauCeti

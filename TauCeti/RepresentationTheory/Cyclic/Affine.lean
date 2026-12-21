@@ -338,7 +338,7 @@ theorem oneSubPow_comp_cyclicNormHom (A : T ≃+ T) {m : ℕ} (hA : (⇑A)^[m] =
     (A.oneSubPow 1).comp (A.cyclicNormHom m) = 0 := by
   ext x
   simp only [AddMonoidHom.comp_apply, cyclicNormHom_apply, oneSubPow_apply,
-    Function.iterate_one, AddMonoidHom.zero_apply]
+    Function.iterate_one, zero_apply]
   -- Compute the same partial norm by appending or prepending one summand.
   have h := A.partialNorm_add_exponent m 1 x
   rw [partialNorm_one, partialNorm_succ, hA] at h
@@ -349,7 +349,7 @@ theorem cyclicNormHom_comp_oneSubPow (A : T ≃+ T) {m : ℕ} (hA : (⇑A)^[m] =
     (A.cyclicNormHom m).comp (A.oneSubPow 1) = 0 := by
   ext x
   simpa only [AddMonoidHom.comp_apply, cyclicNormHom_apply, oneSubPow_apply,
-    Function.iterate_one, partialNorm_sub, ← map_partialNorm, AddMonoidHom.zero_apply] using
+    Function.iterate_one, partialNorm_sub, ← map_partialNorm, zero_apply] using
     DFunLike.congr_fun (A.oneSubPow_comp_cyclicNormHom hA) x
 
 /-- The norm of the cyclic representation of a linear part `A` of period dividing `m` is the partial

@@ -43,6 +43,8 @@ quotient `M ⧸ J(C) · M`.
   semisimple category.
 * `TauCeti.ModCat.isSemisimple_cokernel_jacobson_smul`: over a semilocal category, every module
   modulo the action of the radical is semisimple.
+* `CategoryTheory.Functor.isSemilocalCategory_of_fullyFaithful`: a fully faithful additive functor
+  reflects semilocality.
 * `TauCeti.isSemilocalCategory_singleObj_iff`: the one-object category of a ring is semilocal iff
   the ring is.
 
@@ -125,6 +127,17 @@ theorem ModCat.isSemisimple_cokernel_jacobson_smul [IsSemilocalCategory C] (M : 
 theorem isSemilocalCategory_op_iff : IsSemilocalCategory Cᵒᵖ ↔ IsSemilocalCategory C :=
   ⟨fun _ ↦ ⟨fun X ↦ (isSemilocalRing_mulOpposite_iff _).1
     (End.opRingEquiv X).symm.isSemilocalRing⟩, fun _ ↦ inferInstance⟩
+
+/-- **A fully faithful additive functor reflects semilocality**: a preadditive category that
+embeds fully faithfully into a semilocal one is semilocal. -/
+theorem _root_.CategoryTheory.Functor.isSemilocalCategory_of_fullyFaithful {D : Type*}
+    [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive] [F.Full] [F.Faithful]
+    [IsSemilocalCategory D] : IsSemilocalCategory C where
+  -- The functor identifies the endomorphism ring of `X` with that of its image.
+  isSemilocalRing_end X :=
+    (RingEquiv.ofBijective (F.mapEndRingHom X)
+      ⟨by rw [Functor.coe_mapEndRingHom, Functor.mapEnd_injective_iff]; exact F.map_injective,
+        F.mapEndRingHom_surjective X⟩).symm.isSemilocalRing
 
 /-- **The one-object category of a ring is semilocal exactly when the ring is semilocal.** -/
 @[simp]

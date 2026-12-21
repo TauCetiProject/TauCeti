@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.Projective.Schanuel
 public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
+import Mathlib.RingTheory.AlgebraTower
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.StablyFree.Prod
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
@@ -52,6 +54,8 @@ All modules live in the universe of `R`, as do the kernels of maps out of `Fin k
   (`TauCeti.Module.HasFiniteFreeResolution.ker_of_surjective` without the bound).
 * `TauCeti.Module.HasFiniteFreeResolution.extension`, `.cokernel`, `.kernel`: two out of three for
   a short exact sequence `0 → M₁ → M → M₂ → 0`.
+* `TauCeti.Module.HasFiniteFreeResolutionLE.trans`: when `S` is a finite free `R`-module, a
+  finite free resolution over `S` is one over `R`.
 * `TauCeti.Module.HasFiniteFreeResolution.isStablyFree`: a projective module with a finite free
   resolution is stably free.
 * `TauCeti.Module.hasFiniteFreeResolutionLE_one_of_isStablyFree`: a finite stably free module has
@@ -302,18 +306,35 @@ theorem isStablyFree [Module.Projective R M] (h : HasFiniteFreeResolutionLE R n 
     infer_instance
   | succ n ih =>
     obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
-    -- `f` splits, so `Rᵏ ≃ ker f × M`, where `ker f` is projective with a shorter resolution.
-    obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hf
-    let e := ((exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype ⟨s, hs⟩).val
+    -- In `0 → ker f → Rᵏ → M → 0`, `ker f` is projective with a shorter resolution.
     have := f.projective_ker_of_surjective hf
     have := ih hK
     have := hK.finite
-    obtain ⟨N, _, _, _, _, _⟩ := Module.IsStablyFree.exist_free_prod R (ker f)
-    -- Then `ker f × N` is a finite free complement of `M`.
-    have : Module.Free R (M × (ker f × N)) := .of_equiv <|
-      ((e.prodCongr (.refl R N)).trans ((LinearEquiv.prodComm R _ M).prodCongr (.refl R N))).trans
-        (LinearEquiv.prodAssoc R M _ N)
-    exact .of_free_prod R M (ker f × N)
+    exact .of_exact_right (ker f).injective_subtype hf (exact_subtype_ker_map f)
+
+section RestrictScalars
+
+variable {S : Type u} [Ring S] [Module R S] [IsScalarTower R S S] [Module.Finite R S]
+  [Module.Free R S] [Module S M] [IsScalarTower R S M]
+
+/-- **Finite free resolutions descend along a finite free ring map.** If `S` is a finite free
+`R`-module, a finite free resolution of length at most `n` over `S` is one over `R`. -/
+theorem trans (h : HasFiniteFreeResolutionLE S n M) : HasFiniteFreeResolutionLE R n M := by
+  induction n generalizing M with
+  | zero =>
+    obtain ⟨_, _⟩ := hasFiniteFreeResolutionLE_zero_iff.mp h
+    have : Module.Finite R M := .trans S M
+    have : Module.Free R M :=
+      .of_basis ((Module.Free.chooseBasis R S).smulTower (Module.Free.chooseBasis S M))
+    exact hasFiniteFreeResolutionLE_zero
+  | succ n ih =>
+    obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
+    -- `Fin k → S` is finite free over `R`, and the kernel of `f` over `R` is `ker f`
+    -- (`LinearMap.ker_restrictScalars` holds by `rfl`).
+    have hK' : HasFiniteFreeResolutionLE R n (ker f) := ih hK
+    exact succ_of_surjective (f := f.restrictScalars R) hf hK'
+
+end RestrictScalars
 
 end HasFiniteFreeResolutionLE
 
@@ -361,6 +382,14 @@ theorem ker_of_surjective {P : Type u} [AddCommGroup P] [Module R P] [Module.Fin
     (h : HasFiniteFreeResolution R M) : HasFiniteFreeResolution R (ker f) :=
   let ⟨n, h⟩ := hasFiniteFreeResolution_iff.mp h
   ((h.mono n.le_succ).ker_of_surjective hf).hasFiniteFreeResolution
+
+/-- **Finite free resolutions descend along a finite free ring map.** If `S` is a finite free
+`R`-module, an `S`-module with a finite free resolution over `S` has one over `R`. -/
+theorem trans {S : Type u} [Ring S] [Module R S] [IsScalarTower R S S] [Module.Finite R S]
+    [Module.Free R S] [Module S M] [IsScalarTower R S M] (h : HasFiniteFreeResolution S M) :
+    HasFiniteFreeResolution R M :=
+  let ⟨_, h⟩ := hasFiniteFreeResolution_iff.mp h
+  h.trans.hasFiniteFreeResolution
 
 section TwoOutOfThree
 

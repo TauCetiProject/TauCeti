@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
@@ -29,8 +30,13 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
   equality of the spectra of `T` and of its underlying linear map.
 * `ContinuousLinearMap.finite_spectrum`: a continuous linear map has finite spectrum, also over
   subfields of the scalars such as `ℝ ⊆ ℂ`.
+* `ContinuousLinearMap.mem_spectrum_iff_mem_roots_charpoly`: the spectrum of a continuous linear
+  map is the set of roots of the characteristic polynomial of its underlying linear map.
 * `ContinuousLinearMap.isUnit_smul_one_sub`: `c • 1 - T` is invertible when `T` has no
   eigenvector of eigenvalue `c`.
+* `LinearMap.toContinuousLinearMap_restrict_pow_apply`: over a complete field, the powers of the
+  continuous linear map induced by the restriction of `T` to an invariant subspace act as the
+  powers of `T`.
 -/
 
 public section
@@ -73,6 +79,13 @@ theorem finite_spectrum (S : Type*) [Field S] [Algebra S 𝕜] [Algebra S (V →
   rw [← spectrum.preimage_algebraMap 𝕜, spectrum_eq_of_finiteDimensional]
   exact (Module.End.finite_spectrum _).preimage (algebraMap S 𝕜).injective.injOn
 
+/-- On a finite-dimensional topological vector space, the spectrum of a continuous linear map is
+the set of roots of the characteristic polynomial of its underlying linear map. -/
+theorem mem_spectrum_iff_mem_roots_charpoly (T : V →L[𝕜] V) {z : 𝕜} :
+    z ∈ spectrum 𝕜 T ↔ z ∈ (T : V →ₗ[𝕜] V).charpoly.roots := by
+  rw [spectrum_eq_of_finiteDimensional, Module.End.mem_spectrum_iff_isRoot_charpoly,
+    Polynomial.mem_roots (LinearMap.charpoly_monic _).ne_zero]
+
 /-- On a finite-dimensional topological vector space, `c • 1 - T` is invertible as soon as `T` has
 no eigenvector of eigenvalue `c`. -/
 theorem isUnit_smul_one_sub {T : V →L[𝕜] V} {c : 𝕜} (h : ∀ v, T v = c • v → v = 0) :
@@ -83,3 +96,20 @@ theorem isUnit_smul_one_sub {T : V →L[𝕜] V} {c : 𝕜} (h : ∀ v, T v = c 
   exact (sub_eq_zero.1 hv').symm
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
+  [FiniteDimensional 𝕜 E]
+
+/-- The powers of the continuous linear map induced by the restriction of `T` to an invariant
+subspace act as the powers of `T`. -/
+@[simp]
+theorem toContinuousLinearMap_restrict_pow_apply (T : E →ₗ[𝕜] E) {W : Submodule 𝕜 E}
+    (hW : ∀ x ∈ W, T x ∈ W) (m : ℕ) (y : W) :
+    ((toContinuousLinearMap (T.restrict hW) ^ m) y : E) = (T ^ m) y := by
+  rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_pow,
+    coe_toContinuousLinearMap, Module.End.pow_restrict, coe_restrict_apply]
+
+end LinearMap

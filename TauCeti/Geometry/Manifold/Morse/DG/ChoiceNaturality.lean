@@ -113,17 +113,6 @@ private theorem loopChainToGroupAlgebra_cubicalChainSumMap_eq_zero {Z : Type*}
     rw [Subsingleton.elim a 0, map_zero, map_zero]
   · exact loopChainToGroupAlgebra_eq_zero_of_mem hk (cubicalChainSumMap_mem _ ha)
 
-include h hf in
-omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
-/-- Under the Morse–Smale condition, the trajectory space from `x` to `y` is empty when the
-cohomological degree `ind y - ind x` of its chains is zero. -/
-private theorem isEmpty_morseBrokenTrajectorySpace_of_sub_eq_zero
-    {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hk : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f x = 0) :
-    IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-  rw [h.morseBrokenTrajectorySpace_eq_empty_of_le hf (by omega)]
-  infer_instance
-
 include h in
 /-- **The continuation cocycle of a homotopy of chain systems is the identity in degree zero.**
 Under the Morse–Smale condition, the image in the group ring `R[π₁(Y, y₀)]` of the continuation
@@ -139,7 +128,7 @@ theorem loopChainToGroupAlgebra_barraudCorneaContinuationCocycle_ν (T : S.Homot
     split_ifs <;> simp
   rw [hδ, add_eq_left]
   exact loopChainToGroupAlgebra_cubicalChainSumMap_eq_zero _ (T.mem_graded x y)
-    (h.isEmpty_morseBrokenTrajectorySpace_of_sub_eq_zero hf)
+    fun hk ↦ h.isEmpty_morseBrokenTrajectorySpace_of_le hf (by omega)
 
 include h in
 /-- On the fibre of a classical local system, the continuation map of a homotopy of chain systems
@@ -219,7 +208,7 @@ theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν
   rw [hδ, add_eq_left]
   -- A marked point of an empty trajectory space would be a point of it.
   exact loopChainToGroupAlgebra_cubicalChainSumMap_eq_zero _ (T.mem_graded x y) fun hk ↦
-    ⟨fun p ↦ (h.isEmpty_morseBrokenTrajectorySpace_of_sub_eq_zero hf hk).false p.val.1⟩
+    ⟨fun p ↦ (h.isEmpty_morseBrokenTrajectorySpace_of_le hf (by omega)).false p.val.1⟩
 
 include h in
 /-- On the fibre of a classical local system, the continuation map of a homotopy of collapse maps

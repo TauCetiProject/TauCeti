@@ -69,6 +69,8 @@ and `2 / θ`.
   for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
   increases.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
+* `ENNReal.exists_holderTriple_natCast`: for `1 < p` and `d : ℕ`, a Hölder triple `(N, p, s)` with
+  `d + 1 < N` and a finite exponent `1 < s ≤ p`.
 * `ENNReal.holderConjugate_inv_four_add_inv_two`, `ENNReal.fact_one_le_inv_four_add_inv_two`: the
   exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4` and at least `1`, as instances.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
@@ -272,6 +274,12 @@ theorem conjExponent_le_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : p.
 theorem one_lt_conjExponent (hp : p ≠ ⊤) : 1 < p.conjExponent :=
   ENNReal.lt_add_right ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top hp))
 
+/-- For `p > 1`, the extended conjugate exponent agrees with the real formula `p / (p - 1)`. -/
+theorem conjExponent_ofReal {p : ℝ} (hp : 1 < p) :
+    (ENNReal.ofReal p).conjExponent = ENNReal.ofReal (p / (p - 1)) := by
+  have := ((Real.holderConjugate_iff_eq_conjExponent hp).2 rfl).ennrealOfReal
+  exact HolderConjugate.conjExponent_eq
+
 /-- The exponent conjugate to an exponent greater than `1` is finite. -/
 theorem conjExponent_ne_top (hp : 1 < p) : p.conjExponent ≠ ⊤ := by
   rw [ENNReal.conjExponent, Ne, ENNReal.add_eq_top, not_or, ENNReal.inv_eq_top,
@@ -305,6 +313,27 @@ theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
   rw [← ENNReal.inv_two_add_inv_two]
   exact ENNReal.add_lt_add (ENNReal.inv_lt_inv.2 hp) (ENNReal.inv_lt_inv.2 hp)
+
+/-- For `1 < p` and every `d : ℕ` there are `N ≠ 0` with `1/N < 1/(d + 1)` and a finite exponent
+`1 < s ≤ p` with `1/s = 1/N + 1/p`, so that `(N, p, s)` is a Hölder triple; the last conjunct
+records `1/s - 1/p = 1/N` in `ℝ`. This is the exponent lowering of a bootstrap that trades
+integrability `p` for `s` through a factor in `L^N`, with `N` beyond a dimension `d + 1`. -/
+theorem exists_holderTriple_natCast (hp : 1 < p) (d : ℕ) :
+    ∃ N : ℕ, N ≠ 0 ∧ (N : ℝ)⁻¹ < ((d + 1 : ℕ) : ℝ)⁻¹ ∧ ∃ s : ℝ≥0∞, 1 < s ∧ s ≤ p ∧ s ≠ ⊤ ∧
+      HolderTriple N p s ∧ s.toReal⁻¹ - p.toReal⁻¹ = (N : ℝ)⁻¹ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
+  obtain ⟨N₀, hN₀⟩ := ENNReal.exists_inv_nat_lt (tsub_pos_of_lt (ENNReal.inv_lt_one.2 hp)).ne'
+  have hdN : d + 1 < max N₀ (d + 2) := (Nat.lt_succ_self _).trans_le (le_max_right _ _)
+  have hN0 : max N₀ (d + 2) ≠ 0 := (Nat.zero_lt_of_lt hdN).ne'
+  have hNinv : ((max N₀ (d + 2) : ℕ) : ℝ≥0∞)⁻¹ < 1 - p⁻¹ :=
+    (ENNReal.inv_le_inv.2 (by exact_mod_cast le_max_left _ _)).trans_lt hN₀
+  have hNtop : ((max N₀ (d + 2) : ℕ) : ℝ≥0∞)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (by exact_mod_cast hN0)
+  refine ⟨max N₀ (d + 2), hN0, inv_strictAnti₀ (by positivity) (by exact_mod_cast hdN),
+    _, ENNReal.one_lt_inv.2 (lt_tsub_iff_right.1 hNinv), ENNReal.inv_le_iff_inv_le.2 le_add_self,
+    ENNReal.inv_ne_top.2 ((ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)).trans_le le_self_add).ne',
+    ⟨by rw [inv_inv]⟩, ?_⟩
+  rw [← ENNReal.toReal_inv, inv_inv, ENNReal.toReal_add hNtop (ENNReal.inv_ne_top.2 hp0),
+    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast, add_sub_cancel_right]
 
 /-- The exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4`. It is the exponent of a product of
 an `L⁴` function and an `L²` function. -/

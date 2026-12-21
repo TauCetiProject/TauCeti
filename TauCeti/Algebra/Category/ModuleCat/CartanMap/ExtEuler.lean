@@ -117,8 +117,8 @@ theorem extEulerPairing_cartanMap
       projectiveExtEuler k A x y := by
   induction x using ExactK0.induction_on with
   | zero => simp
-  | add x x' hx hx' => simp only [map_add, AddMonoidHom.add_apply, LinearMap.add_apply, hx, hx']
-  | neg x hx => simp only [map_neg, AddMonoidHom.neg_apply, LinearMap.neg_apply, hx]
+  | add x x' hx hx' => simp only [map_add, add_apply, LinearMap.add_apply, hx, hx']
+  | neg x hx => simp only [map_neg, neg_apply, LinearMap.neg_apply, hx]
   | of P =>
     induction y using ExactK0.induction_on with
     | zero => simp

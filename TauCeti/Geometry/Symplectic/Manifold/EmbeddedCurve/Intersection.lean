@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
+public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
 /-!
 # Disjoint embedded pseudoholomorphic curves have intersection number zero
@@ -56,12 +57,35 @@ Consequently, for the intersection form of `X`:
 The bounds on virtual dimensions and the exceptional images are the regularity and genericity
 inputs of the count; they remain hypotheses here.
 
+**The converse, from positive local evaluations.** Read through a tube `Φ : V → X` around an
+embedded curve `C` with an integral Thom class `u`, the intersection number of `C` with an
+embedded curve `D` meeting it in finitely many points is, up to sign, the sum of the local
+evaluations of `u` along `D` at the points of `D⁻¹(C)`
+(`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`). So if these
+local evaluations are all positive and `[C] · [D] = 0`, then `D` misses `C`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.disjoint_range_of_intersectionForm_homologyClass_eq_zero`).
+The local evaluations of `u` are the local intersection numbers of `D` with `C` only up to one
+global sign fixed by `u`; they are the local intersection numbers themselves for the Thom class
+compatible with the orientations, either `u` or `-u`
+(`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). This is how distinct embedded
+tori on a square-zero homology ray are shown to be disjoint. The positivity of the local
+evaluations is a hypothesis here. For the normal tube of `C` and the Thom class of the complex
+orientation of its normal bundle it is proved in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity`, which removes the hypothesis
+(`TauCeti.EmbeddedPseudoholomorphicCurve.`
+`disjoint_range_of_intersectionForm_homologyClass_eq_zero_of_range_ne`).
+
 ## References
 
 * C. H. Taubes, *Counting pseudo-holomorphic submanifolds in dimension 4*, J. Differential Geom.
   44 (1996), 818–893, §1.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3.
+* G. E. Bredon, *Topology and Geometry*, Graduate Texts in Mathematics 139, Springer (1993),
+  Chapter VI, §11 (intersection numbers as sums of local intersection numbers).
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  AMS Colloquium Publications 52, 2012, Section 2.6 (positivity of intersections: positive local
+  intersection numbers and intersection number zero force disjointness).
 -/
 
 public section
@@ -171,5 +195,54 @@ theorem isGoodCycle_of_mem_pointConfigurations_of_isGoodClass
 end Points
 
 end HomologicalOrientation
+
+/-! ### Intersection number zero forces disjointness -/
+
+namespace EmbeddedPseudoholomorphicCurve
+
+open Bundle Topology
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
+  [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {n : ℕ}
+  (C D : EmbeddedPseudoholomorphicCurve J)
+
+/-- **Embedded curves with intersection number zero and positive local evaluations are
+disjoint.** Let `X` be a closed oriented four-manifold and `C`, `D` embedded pseudoholomorphic
+curves meeting in finitely many points. Let `Φ : V → X` be a tube around `C` on a real vector
+bundle `V` of rank two over its surface, with an integral Thom class `u`, and suppose the local
+evaluations of `u` along `D` are positive at every point of `D⁻¹(C)`. If `[C] · [D] = 0`, then
+`D` misses `C`. These local evaluations are the local intersection numbers of `D` with `C` up to
+one global sign fixed by `u`, and equal them when `u` is the Thom class compatible with the
+orientations (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). -/
+theorem disjoint_range_of_intersectionForm_homologyClass_eq_zero
+    (o : HomologicalOrientation X E n) (hE : Module.finrank ℝ E = n) (h : 2 + 2 = n)
+    {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : C.carrier → Type}
+    [TopologicalSpace (TotalSpace F V)] [∀ b, AddCommMonoid (V b)] [∀ b, Module ℝ (V b)]
+    [∀ b, TopologicalSpace (V b)] [FiberBundle F V] [VectorBundle ℝ F V]
+    {Φ : C(TotalSpace F V, X)} (hΦ : IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F V b) = C.toContinuousMap b) (hF : Module.finrank ℝ F = 2)
+    {u : (thomPair F V).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hu : IsThomClass F V (hF ▸ u))
+    (hZ : (D.toContinuousMap ⁻¹' range C.toContinuousMap).Finite)
+    (hpos : ∀ z ∈ D.toContinuousMap ⁻¹' range C.toContinuousMap,
+      0 < ((complexHomologicalOrientation D.carrier).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F V hΦ
+          hΦf (isCompact_range C.toContinuousMap.continuous).isClosed 2).inv u)
+        D.toContinuousMap z).down)
+    (hCD : o.intersectionForm hE h C.homologyClass D.homologyClass = 0) :
+    Disjoint (range D.toContinuousMap) (range C.toContinuousMap) :=
+  -- `C.uliftIntHomologyIso_homologyClass` fills `hx` by unfolding: `C_*` is by definition the map
+  -- of the singular homology functor on `C`
+  -- (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`, proved by `rfl`), and
+  -- the monoidal unit `𝟙_ (ModuleCat ℤ)` is by definition `ModuleCat.of ℤ ℤ`.
+  disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero o hE hΦ hΦf
+    (isCompact_range C.toContinuousMap.continuous).isClosed D.toContinuousMap
+    (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex
+    (complexHomologicalOrientation D.carrier) Complex.finrank_real_complex hF h
+    C.uliftIntHomologyIso_homologyClass hZ hu hpos (D.homologyClass_def ▸ hCD)
+
+end EmbeddedPseudoholomorphicCurve
 
 end TauCeti

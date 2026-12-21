@@ -39,7 +39,9 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
 * `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
   the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`;
 * `TauCeti.Probability.map_mulVec_gaussianLaw` and `ProbabilityTheory.HasLaw.mulVec_gaussianLaw` —
-  the linear case `c = 0`.
+  the linear case `c = 0`;
+* `TauCeti.Probability.map_restrict_gaussianLaw` — the coordinates of `N(μ, S)` in a finite set
+  `A` have the law `N(μ_A, S_{AA})`.
 -/
 
 public section
@@ -176,6 +178,27 @@ theorem map_mulVec_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : 
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
     (gaussianLaw μ S).map (A *ᵥ ·) = gaussianLaw (A *ᵥ μ) (A * S * Aᵀ) := by
   simpa using map_affine_gaussianLaw μ hS A 0
+
+/-- **Marginals of a Gaussian law on coordinate space.** For positive semidefinite `S`, the
+coordinates of `N(μ, S)` in a finite set `A` have the law `N(μ_A, S_{AA})`. Without positive
+semidefiniteness `N(μ, S)` is the point mass at `μ`, while `S_{AA}` may still be positive
+semidefinite. -/
+@[simp]
+theorem map_restrict_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (A : Finset ι) :
+    (gaussianLaw μ S).map A.restrict =
+      gaussianLaw (A.restrict μ) (S.submatrix ((↑) : A → ι) ((↑) : A → ι)) := by
+  -- the restriction is the matrix selecting the rows of `A`
+  let M : Matrix A ι ℝ := (1 : Matrix ι ι ℝ).submatrix (↑) (Equiv.refl ι)
+  have hM (x : ι → ℝ) : M *ᵥ x = A.restrict x := by
+    ext a
+    simp [M, Matrix.mulVec, dotProduct, Matrix.one_apply]
+  have hMS : M * S * Mᵀ = S.submatrix (↑) (↑) := by
+    simp only [M, Matrix.one_submatrix_mul, Matrix.transpose_submatrix, Matrix.transpose_one,
+      Equiv.refl_symm]
+    rw [Matrix.mul_submatrix_one (Equiv.refl ι)]
+    simp
+  simpa only [hM, hMS] using map_mulVec_gaussianLaw μ hS M
 
 end TauCeti.Probability
 

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Index
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
@@ -19,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Family.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The index of a pair of pants in terms of the Conley–Zehnder indices of its ends
@@ -48,11 +48,8 @@ Let `u` be a pair of pants whose ends are the orbits `x_p` of the end Hamiltonia
 an orbit of `H'_q`. The interpolating cylinder `v(s, t) = x_q(t) + β(s) (y(t) - x_q(t))`
 (`TauCeti.loopInterpolation`) from `x_q` to `y` need not solve any equation: the linearized
 operator `D_v` of the continuation datum from `G'_q` to `H'_q` along it is Fredholm, of index
-`CZ(H'_q, y) - CZ(G'_q, x_q)`
-(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical`,
-`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`), and its
-coefficients are bounded (`TauCeti.SymplecticForm.`
-`exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le`). Gluing `v` into
+`CZ(H'_q, y) - CZ(G'_q, x_q)`, and its coefficients are bounded (`TauCeti.SymplecticForm.`
+`exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation`). Gluing `v` into
 the end `q` of `u` along a long neck adds the indices
 (`eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_continuation`), and far
 out on the ends the datum with a continuation neck is the pair-of-pants datum of `H`, so the index
@@ -97,8 +94,9 @@ path of end structures the Fredholm property and the index are constant
 (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_endStructure_family`, in the namespace
 `TauCeti.SymplecticForm`).
 
-For ends converging to the orbits only asymptotically, the structures on the ends are `i`; the
-index for other compatible structures on such ends is not treated here.
+For ends converging to the orbits only asymptotically, the structures on the ends are `i` here.
+For ends converging exponentially and compatible structures on the ends, the index is computed in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure`.
 
 ## Main results
 
@@ -448,8 +446,6 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
   have hHs₂ (p : Puncture) : ContDiff ℝ 2 (uncurry (H p)) := (hHs p).of_le (by norm_num)
   have hG' := contDiff_uncurry_positiveEndHamiltonian (hGs q)
   have hH' := contDiff_uncurry_positiveEndHamiltonian (hHs q)
-  have hG'₂ := contDiff_uncurry_positiveEndHamiltonian (hGs₂ q)
-  have hH'₂ := contDiff_uncurry_positiveEndHamiltonian (hHs₂ q)
   have hGq := periodic_positiveEndHamiltonian (hG q)
   have hHq := periodic_positiveEndHamiltonian (hH q)
   -- Along the interpolating cylinder `v`, `D_v` is Fredholm of index `CZ(y) - CZ(x_q)`.
@@ -458,20 +454,10 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
   have hyc : ContDiff ℝ 3 y := contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) hH' hy
   have hv : ContDiff ℝ 3 (loopInterpolation (x q) y) := contDiff_loopInterpolation hxq hyc
   have hvp := periodic_loopInterpolation (hxp q) hyp
-  have hcylv := isCylindricalNearEnds_continuationHomotopy_ofComplexModule hG'₂ hH'₂
-    (loopInterpolation (x q) y)
-  obtain ⟨⟨hvxm, hδm⟩, ⟨hvxp, hδp⟩⟩ := tendstoUniformlyOn_loopInterpolation (hx q) hy
-  have hDv := (imInnerSymplecticForm F).isFredholm_floerSobolevOperator_of_cylindrical
-    imInnerSymplecticForm_apply hcylv hv.continuous (hXG q) hG' hGq (hx q) (hxp q) (hndx q) hvxm
-    (hXH q) hH' hHq hy hyp hndy hvxp le_rfl ENNReal.ofNat_ne_top
-  have hindv := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub _
-    imInnerSymplecticForm_apply hcylv contDiff_const contDiff_const
-    (contDiff_uncurry_continuationHomotopy hG'₂ hH'₂) (fun _ _ ↦ imInnerSymplecticForm_compatible)
-    (hv.of_le (by norm_num)) (hXG q) hG' hGq (hx q) (hxp q) (hndx q) hvxm hδm (hXH q) hH' hHq hy
-    hyp hndy hvxp hδp
-  obtain ⟨Bv, hvB⟩ := exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
-    _ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap hGq hHq hG'₂
-    hH'₂ (hxq.of_le (by norm_num)) (hyc.of_le (by norm_num)) (hxp q) hyp
+  obtain ⟨⟨Bv, hvB⟩, hDv, hindv⟩ :=
+    exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation _
+      imInnerSymplecticForm_apply (hXG q) hG' hGq (hXH q) hH' hHq (hx q) (hxp q) (hndx q) hy hyp
+      hndy
   -- Glue `v` into the end `q` of `u` along a long neck, which adds the indices.
   obtain ⟨hDu, hM⟩ := isFredholm_and_memLp_of_comp_positiveEndChart_eq hG hGs hXG hx hxp hndx
     (hu.of_le (by norm_num)) hT hux
@@ -544,7 +530,7 @@ private theorem piecewise_endData {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ),
     exact fun _ ↦ rfl
   · simpa only [Finset.piecewise_eq_of_mem _ _ _ hp] using hHs p
   · simp only [Finset.piecewise_eq_of_notMem _ _ _ hp]
-    exact contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
+    exact contDiff_uncurry_mul_norm_sq ℂ _
   · simpa only [positiveEndHamiltonian_piecewise, Finset.piecewise_eq_of_mem _ _ _ hp] using
       hy p t
   · simpa only [positiveEndHamiltonian_piecewise, Finset.piecewise_eq_of_notMem _ _ _ hp] using
@@ -641,7 +627,7 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
         (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) hHq rfl,
       orbitConleyZehnderIndex_congr _ _ _
         (contDiff_uncurry_positiveEndHamiltonian (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2)
-          (q := q) (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)))
+          (q := q) (contDiff_uncurry_mul_norm_sq ℂ _))
         continuous_const hGq
         (Finset.piecewise_eq_of_notMem _ _ _ hq),
       orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_of_mem_Ioo
@@ -801,8 +787,8 @@ loops `y_q`, with slice defects tending uniformly to zero. Then for every `ε > 
 fields of the linearized operators of this datum along `u` and along `w` are within `ε` of each
 other off a compact subset of `S`: far out on each end both are close to the end model at `y_q`
 (`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
-`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer, which loses at most a
-factor `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`). -/
+`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer
+(`TauCeti.Floer.exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff`). -/
 private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {y : Puncture → ℝ → F}
@@ -842,40 +828,12 @@ private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
         (imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
           (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε := by
-  -- Far out on every end both coefficient fields, read through the transfer, are within `ε / 4`
-  -- of the end model at the orbit.
-  obtain ⟨S₀, hS₀⟩ := eventually_atTop.1
-    ((eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
-      hu hFu hux hδu (div_pos hε four_pos)).and
-    (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
-      hw hFw hwx hδw (div_pos hε four_pos)))
-  -- The compact set is the truncation at the height `max S₀ 1`.
-  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' truncation (max S₀ 1),
-    isCompact_preimage_truncation _, preimage_truncation_subset_thricePuncturedSphereReal _,
-    fun z hz hzK ↦ ?_⟩
-  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
-  -- The point `z` is `φ'_q(ζ)` for its band coordinates `ζ = (s, t)`, with `t ∈ [0, 1)`.
-  have hζ₁ : (endBandCoord q z).1 = (positiveEndCoord q z).1 := by rw [endBandCoord_apply]
-  set ζ := endBandCoord q z
-  have hz' : positiveEndChart q ζ = z := by
-    rw [← apply_positiveEndCoord_eq_apply_endBandCoord (positiveEndChart_add_one q)]
-    exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-      (zero_lt_one.trans_le ((le_max_right S₀ 1).trans hq.le))
-  have ht : ζ.2 ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self (endBandCoord_mem q z).2
-  obtain ⟨hu', hw'⟩ := hS₀ ζ.1 (hζ₁ ▸ (le_max_left S₀ 1).trans hq.le)
-  have h₁ := hu' q ζ.2 ht
-  have h₂ := hw' q ζ.2 ht
-  rw [Prod.mk.eta, hz'] at h₁ h₂
-  -- The transfer loses at most a factor `2`, since `r √ρ ≥ 1` on the end.
-  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
-    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) _).trans ?_
-  rw [ContinuousLinearMap.sub_comp]
-  -- The triangle inequality through the end model.
-  have htri (A B E : F × F × F →L[ℝ] F) (hA : ‖A - E‖ < ε / 4) (hB : ‖B - E‖ < ε / 4) :
-      2 * ‖A - B‖ ≤ ε := by
-    linarith [norm_sub_le_norm_sub_add_norm_sub A E B, norm_sub_rev E B]
-  exact htri _ _ _ h₁ h₂
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε :=
+  exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff
+    (fun q _ hε ↦ (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+      hH hHs hyc hu hFu hux hδu hε).mono fun _ hs ↦ hs q)
+    (fun q _ hε ↦ (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+      hH hHs hyc hw hFw hwx hδw hε).mono fun _ hs ↦ hs q) hε
 
 /-- **The index along a map with asymptotic ends, for the pair-of-pants datum.** Let `u` be `C¹`
 on `S`, solve the Floer equation of the pair-of-pants datum of `H` with the structure `i` beyond the
@@ -1056,7 +1014,7 @@ theorem
 converge to an orbit `y` of the end Hamiltonian `H'_q`, and the derivatives of `u ∘ φ'_q` to that
 of the stationary cylinder over `y`, at an exponential rate on `t ∈ [0, 1]`, then the loops
 converge uniformly and the slice defects of `u ∘ φ'_q` tend uniformly to zero. -/
-private theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp {H : Puncture → ℝ → F → ℝ}
+theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp {H : Puncture → ℝ → F → ℝ}
     {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q))) {y : ℝ → F}
     (hy : ∀ t, HasDerivAt y
       ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)

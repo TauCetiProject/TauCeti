@@ -31,6 +31,11 @@ coefficients and their antipode images.
 * `TauCeti.Comodule.matrixCoefficientTensor`: the induced linear map
   `Module.Dual R M ⊗[R] M →ₗ[R] C`.
 
+## Main results
+
+* `Module.Dual.counit_comp_matrixCoefficientLinear`: composing the matrix coefficient linear map
+  with the coalgebra counit recovers the original functional.
+
 ## Implementation notes
 
 The coalgebra `C` is a *phantom* parameter of `matrixCoefficient` and its relatives throughout
@@ -168,6 +173,22 @@ theorem matrixCoefficient_smul_functional (r : R) (φ : M →ₗ[R] R) (m : M) :
       r • matrixCoefficient (R := R) (C := C) φ m := by
   simp [matrixCoefficient_def, TensorProduct.map_smul_left]
 
+/-- The matrix coefficient of the negative of a functional. -/
+@[simp]
+theorem matrixCoefficient_neg_functional {R C M : Type*} [CommRing R] [AddCommGroup C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid M] [Module R M] [Comodule R C M] (φ : M →ₗ[R] R) (m : M) :
+    matrixCoefficient (R := R) (C := C) (-φ) m = -matrixCoefficient (R := R) (C := C) φ m := by
+  rw [← neg_one_smul R φ, matrixCoefficient_smul_functional, neg_one_smul]
+
+/-- The matrix coefficient of a difference of two functionals. -/
+@[simp]
+theorem matrixCoefficient_sub_functional {R C M : Type*} [CommRing R] [AddCommGroup C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid M] [Module R M] [Comodule R C M] (φ ψ : M →ₗ[R] R) (m : M) :
+    matrixCoefficient (R := R) (C := C) (φ - ψ) m =
+      matrixCoefficient (R := R) (C := C) φ m - matrixCoefficient (R := R) (C := C) ψ m := by
+  rw [sub_eq_add_neg, matrixCoefficient_add_functional, matrixCoefficient_neg_functional,
+    sub_eq_add_neg]
+
 /-- Applying the coalgebra counit to a matrix coefficient recovers evaluation of the
 functional on the vector. -/
 @[simp]
@@ -189,6 +210,14 @@ theorem counit_matrixCoefficient (φ : Module.Dual R M) (m : M) :
   simpa only [LinearMap.lTensor, TensorProduct.map_map, LinearMap.id_comp,
     LinearMap.comp_id, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul,
     smul_eq_mul, mul_one] using h
+
+/-- Composing a matrix coefficient linear map with the counit recovers the functional. -/
+@[simp]
+theorem _root_.Module.Dual.counit_comp_matrixCoefficientLinear {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R C V] (φ : Module.Dual R V) :
+    Coalgebra.counit (R := R) (A := C) ∘ₗ matrixCoefficientLinear (C := C) φ = φ := by
+  ext m
+  rw [LinearMap.comp_apply, matrixCoefficientLinear_apply, counit_matrixCoefficient]
 
 /-- Matrix coefficients are natural in comodule morphisms: pushing the vector forward is
 the same as pulling the functional back. -/

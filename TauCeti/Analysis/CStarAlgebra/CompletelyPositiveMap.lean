@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
@@ -38,8 +39,12 @@ with unital domain is `‖φ 1‖`.
 * `TauCeti.IsNPositive`: `n`-positivity of a complex-linear map, with
   `CompletelyPositiveMap.isNPositive` and `CompletelyPositiveMap.ofIsNPositive`: a linear map is
   completely positive exactly when it is `n`-positive for every `n`.
+* `TauCeti.IsNPositive.of_comp`: a linear map whose composite with an injective star homomorphism
+  is `n`-positive is itself `n`-positive.
 * `TauCeti.IsNPositive.mono`: an `n`-positive map is `m`-positive for `m ≤ n`, and
   `TauCeti.isNPositive_one_iff`: `1`-positivity is positivity.
+* `TauCeti.IsNPositive.map_cstarMatrix_nonneg_of_card_le`: an `n`-positive map is positive on
+  matrices indexed by any finite type with at most `n` elements.
 * `TauCeti.IsNPositive.toPositiveLinearMap`: an `n`-positive map with `0 < n` is positive.
 * `TauCeti.IsNPositive.eq_zero_of_map_one_eq_zero`: an `n`-positive map with `0 < n` on a unital
   C⋆-algebra that vanishes at `1` is zero.
@@ -170,6 +175,16 @@ theorem IsNPositive.comp [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrdered
   rw [h]
   exact hψ _ (hφ M hM)
 
+/-- A linear map whose composite with an injective star homomorphism is `n`-positive is itself
+`n`-positive. -/
+theorem IsNPositive.of_comp [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+    {n : ℕ} {φ : A →ₗ[ℂ] B} {Φ : B →⋆ₙₐ[ℂ] C} (hΦ : Function.Injective Φ)
+    (h : IsNPositive n ((Φ : B →ₗ[ℂ] C) ∘ₗ φ)) : IsNPositive n φ := fun M hM => by
+  rw [← NonUnitalStarAlgHom.map_le_map_iff (CStarMatrix.mapₙₐ (n := Fin n) Φ)
+    (CStarMatrix.map_injective hΦ), map_zero]
+  convert h M hM using 1
+  exact CStarMatrix.ext fun _ _ => by simp
+
 /-- An `n`-positive map is `m`-positive for every `m ≤ n`. -/
 theorem IsNPositive.mono {m n : ℕ} {φ : A →ₗ[ℂ] B} (hmn : m ≤ n) (hφ : IsNPositive n φ) :
     IsNPositive m φ := fun M hM => by
@@ -179,6 +194,18 @@ theorem IsNPositive.mono {m n : ℕ} {φ : A →ₗ[ℂ] B} (hmn : m ≤ n) (hφ
     using 1
   ext i j
   simp [hf.extend_apply]
+
+/-- An `n`-positive map sends positive matrices indexed by any finite type with at most `n`
+elements to positive matrices. -/
+theorem IsNPositive.map_cstarMatrix_nonneg_of_card_le {n : ℕ} {φ : A →ₗ[ℂ] B}
+    (hφ : IsNPositive n φ) {ι : Type*} [Fintype ι] (hι : Fintype.card ι ≤ n)
+    {M : CStarMatrix ι ι A} (hM : 0 ≤ M) : 0 ≤ M.map φ := by
+  -- Reindex `M` by `Fin (Fintype.card ι)`, apply `φ`, and reindex back.
+  let e := Fintype.equivFin ι
+  convert CStarMatrix.submatrix_nonneg e
+    (hφ.mono hι _ (CStarMatrix.submatrix_nonneg e.symm hM)) using 1
+  ext i j
+  simp
 
 /-- An `n`-positive map with `0 < n` sends positive elements to positive elements. -/
 theorem IsNPositive.map_nonneg {n : ℕ} {φ : A →ₗ[ℂ] B} (hφ : IsNPositive n φ) (hn : 0 < n)

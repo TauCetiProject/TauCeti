@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effectivity
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 
 /-!
 # Effective representatives of line bundles
@@ -25,6 +29,8 @@ closed subscheme or representability assertion is made.
 The construction uses `SchemeWeilDivisor.exists_nonempty_iso_sheaf` to pass to divisor sheaves
 and `SchemeWeilDivisor.nonempty_completeLinearSystem_of_genus_le_relativeDegree` for effectivity.
 The Weil–Cartier correspondence then gives an effective Cartier divisor representative.
+On a smooth proper geometrically connected curve, these hypotheses follow from the geometry
+of the curve.
 
 ## References
 
@@ -40,6 +46,8 @@ open Module (finrank)
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 universe u
+
+section RegularIntegral
 
 variable {X : Scheme.{u}} [IsIntegral X]
   [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
@@ -88,5 +96,23 @@ theorem exists_isEffective_cartierDivisor_of_genus_le_eulerDegree (L : Invertibl
     ← SchemeWeilDivisor.equivCartierDivisor_symm_apply hdim,
     AddEquiv.symm_apply_apply]
   exact hclass
+
+end RegularIntegral
+
+/-- A line bundle of degree at least the genus on a smooth proper geometrically connected
+curve over `k` has an effective Cartier divisor representative over `k`. -/
+theorem exists_isEffective_cartierDivisor_of_genus_le_eulerDegree_of_smooth
+    {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+    [GeometricallyConnected (X ↘ Spec (.of k))] (L : InvertibleSheaf X)
+    (hL : (finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ) ≤ L.eulerDegree k) :
+    letI : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
+    ∃ D : Scheme.CartierDivisor X, D.IsEffective ∧ D.toLineBundleClass = LineBundleClass.mk L := by
+  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
+  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
+  exact L.exists_isEffective_cartierDivisor_of_genus_le_eulerDegree
+    (coheight_le_of_relativeDimensionLE_of_field (d := 1) (X ↘ Spec (.of k)))
+    (X.baseRingToGlobalSections_bijective_of_geometricallyIntegral k).surjective hL
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

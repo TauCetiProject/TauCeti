@@ -111,7 +111,7 @@ private theorem nat_card_add_finrank_le (hb : ω.IsDarbouxBasis b)
       Subtype.ext (congrArg Prod.fst h))
   have hWP : W ⊓ P = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun v ⟨hvW, hvP⟩ ↦ b.ext_elem fun p ↦ ?_
-    rw [map_zero, Finsupp.zero_apply]
+    rw [map_zero, zero_apply]
     by_cases hp : p ∈ T
     · exact hrepr hp.1 hvW p.2
     · exact Finsupp.notMem_support_iff.1 fun h ↦ hp (b.mem_span_image.1 hvP h)

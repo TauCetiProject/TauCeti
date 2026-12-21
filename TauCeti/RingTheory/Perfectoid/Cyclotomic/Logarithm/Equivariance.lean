@@ -165,12 +165,12 @@ theorem logTeichmuller_eq_cyclotomicLogarithm {ε : S}
 
 /-- A map of the coefficient ring induces a map of the completed envelope that carries the
 Teichmüller logarithm to the logarithm of the image system. -/
-theorem map_logTeichmuller (f : O →+* O)
-    (hf : ξ ∣ _root_.WittVector.map (PreTilt.map p f) ξ) (x : S) (hx : x.untilt = 1) :
+theorem map_logTeichmuller {η : W} (hη : RingHom.ker (fontaineTheta O p) = span {η})
+    (f : O →+* O) (hf : η ∣ _root_.WittVector.map (PreTilt.map p f) ξ) (x : S) (hx : x.untilt = 1) :
     RingHom.mapPeriodPDEnvelopeCompletion
         (RingHom.mapPeriodPDEnvelope (p := p) (_root_.WittVector.map (PreTilt.map p f)) hf)
         (logTeichmuller p hξ x hx) =
-      logTeichmuller p hξ (PreTilt.map p f x) (by rw [PreTilt.untilt_natural, hx, map_one]) := by
+      logTeichmuller p hη (PreTilt.map p f x) (by rw [PreTilt.untilt_natural, hx, map_one]) := by
   rw [logTeichmuller, periodPDEnvelopeCompletion.map_logOneAdd p W ξ _
     (RingHom.isDPMorphism_mapPeriodPDEnvelope _ hf), logTeichmuller]
   congr 1
@@ -187,7 +187,7 @@ theorem map_cyclotomicLogarithm_eq_mul {ε : S} (hε : ε.untilt = 1)
         (RingHom.mapPeriodPDEnvelope (p := p) (_root_.WittVector.map (PreTilt.map p f)) hf)
         (cyclotomicLogarithm p ε) =
       algebraMap ℤ_[p] (periodPDEnvelopeCompletion p W (xi p ε)) c * cyclotomicLogarithm p ε := by
-  rw [← logTeichmuller_eq_cyclotomicLogarithm p hε hker, map_logTeichmuller p hker f hf ε hε]
+  rw [← logTeichmuller_eq_cyclotomicLogarithm p hε hker, map_logTeichmuller p hker hker f hf ε hε]
   apply logTeichmuller_eq_mul
   intro k
   rw [← (PreTilt.map p f).map_iterate_frobeniusEquiv_symm p, PreTilt.untilt_natural]

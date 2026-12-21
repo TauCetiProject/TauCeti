@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Probability.RandomField.GaussianField.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.RandomField.Basic
 
 /-!
@@ -30,6 +32,8 @@ none; the Dirac mass at `m` is the Gaussian field law with mean `m` and covarian
 
 ## Main results
 
+* `TauCeti.IsGaussianFieldLaw.hasLaw_linearCombination`: the law of a finite linear combination of
+  the coordinates.
 * `TauCeti.IsGaussianFieldLaw.measure_eq`: a Gaussian field law is determined by its mean and
   covariance.
 * `TauCeti.IsGaussianFieldLaw.posSemidef`, `TauCeti.exists_isGaussianFieldLaw_iff`: the
@@ -63,6 +67,8 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open Finsupp (linearCombination)
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -103,6 +109,41 @@ theorem IsGaussianFieldLaw.covariance_eval (h : IsGaussianFieldLaw m K μ) (s t 
     cov[fun x : D → ℝ ↦ x s, fun x ↦ x t; μ] = K s t :=
   (isGaussianFieldLaw_iff.mp h).2.2.2 s t
 
+/-- The coordinates of a Gaussian field law have finite moments of every finite order. -/
+theorem IsGaussianFieldLaw.memLp_eval (h : IsGaussianFieldLaw m K μ) (t : D) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun x : D → ℝ ↦ x t) p μ :=
+  (h.isGaussianProcess.hasGaussianLaw_eval t).memLp hp
+
+namespace IsGaussianFieldLaw
+
+/-- Finite linear combinations of the coordinates have a Gaussian law under a Gaussian field
+law. -/
+theorem hasGaussianLaw_linearCombination (h : IsGaussianFieldLaw m K μ) (a : D →₀ ℝ) :
+    HasGaussianLaw (fun x ↦ linearCombination ℝ x a) μ := by
+  simpa [Finsupp.linearCombination_apply, Finsupp.sum] using
+    (h.isGaussianProcess.smul a).hasGaussianLaw_fun_sum (I := a.support)
+
+/-- **Laws of finite linear combinations of the coordinates.** Under a Gaussian field law with mean
+`m` and covariance `K`, the linear combination `∑ t, a t * x t` is Gaussian with mean
+`∑ t, a t * m t` and variance `∑ s, ∑ t, a s * a t * K s t`. -/
+theorem hasLaw_linearCombination (h : IsGaussianFieldLaw m K μ) (a : D →₀ ℝ) :
+    HasLaw (fun x ↦ linearCombination ℝ x a) (gaussianReal (linearCombination ℝ m a)
+      (a.sum fun s c ↦ a.sum fun t d ↦ c * d * K s t).toNNReal) μ := by
+  have := h.isProbabilityMeasure
+  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ := h.memLp_eval t ENNReal.ofNat_ne_top
+  have hG := h.hasGaussianLaw_linearCombination a
+  convert hG.hasLaw_gaussianReal using 3
+  · simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul]
+    rw [integral_finsetSum _ fun t _ ↦ ((hL t).integrable one_le_two).const_mul (a t)]
+    simp_rw [integral_const_mul, h.integral_eval]
+  · rw [← covariance_self hG.aemeasurable]
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul]
+    rw [covariance_fun_sum_fun_sum' (fun t _ ↦ (hL t).const_mul (a t))
+      fun t _ ↦ (hL t).const_mul (a t)]
+    simp_rw [covariance_const_mul_left, covariance_const_mul_right, h.covariance_eval, mul_assoc]
+
+end IsGaussianFieldLaw
+
 /-- **Uniqueness of the Gaussian field law**: two Gaussian field laws with the same mean and
 the same covariance are equal. -/
 theorem IsGaussianFieldLaw.measure_eq (hμ : IsGaussianFieldLaw m K μ)
@@ -118,7 +159,7 @@ theorem IsGaussianFieldLaw.posSemidef (h : IsGaussianFieldLaw m K μ) :
     (Matrix.of K).PosSemidef := by
   have := h.isProbabilityMeasure
   have hZ : IsSecondOrderField (fun t (x : D → ℝ) ↦ x t) μ :=
-    isSecondOrderField_iff.mpr fun t ↦ (h.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
+    isSecondOrderField_iff.mpr fun t ↦ h.memLp_eval t ENNReal.ofNat_ne_top
   have hK : (fun s t ↦ cov[fun x : D → ℝ ↦ x s, fun x ↦ x t; μ]) = K :=
     funext₂ h.covariance_eval
   rw [← hK]

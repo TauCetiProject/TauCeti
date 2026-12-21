@@ -25,7 +25,9 @@ localization it is identified with the single functor through the quasi-isomorph
 `F(I) ⟶ RF⁺(I)` is an isomorphism on it because the terms of `I` are injective. The cohomology of
 `F(I)` is then identified with `RⁿF(X)` as for the unbounded right derived functor
 (`CategoryTheory.Functor.extendInjectiveResolutionsHomologyIso`); the comparison is described by
-`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`.
+`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`. In particular `RF⁺(X[0])` has
+no cohomology in negative degrees
+(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`).
 
 The analogous comparison for the unbounded right derived functor, which needs K-injective
 resolutions of all complexes, is `CategoryTheory.Functor.rightDerivedFunctorHomologyIso`.
@@ -151,5 +153,21 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
   simp only [← whiskerLeft_app, ← NatIso.isIso_inv_app, Functor.map_comp]
   -- The components of the whiskered isomorphisms in the definition evaluate by definition.
   exact (Category.assoc _ _ _).symm
+
+/-- `RF⁺(X[0])` has no cohomology in negative degrees: up to isomorphism it is `F` applied to an
+injective resolution of `X`, which vanishes in negative degrees. -/
+instance isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj (X : C) :
+    (Plus.ι.obj (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X))).IsGE 0 := by
+  let K := (TauCeti.injectiveResolutionsPlus C).obj X
+  let M := (F.mapHomologicalComplex _).obj (injectiveResolution X).cochainComplex
+  have : CochainComplex.IsStrictlyGE M 0 := (CochainComplex.isStrictlyGE_iff M 0).2 fun j hj ↦
+    F.map_isZero ((injectiveResolution X).cochainComplex.isZero_of_isStrictlyGE 0 j hj)
+  -- `Plus.ι (Plus.Qh (F K))` is by definition `Qh` applied to the quotient of `M`, and `RF⁺` is
+  -- computed on the injective resolution `K` by `F K`.
+  have : (Plus.ι.obj ((F.mapHomotopyCategoryPlus ⋙ Plus.Qh).obj K)).IsGE 0 :=
+    TStructure.t.isGE_of_iso ((quotientCompQhIso D).app M).symm 0
+  exact TStructure.t.isGE_of_iso (Plus.ι.mapIso
+    ((asIso (F.rightDerivedFunctorPlusUnith.app K)) ≪≫ F.rightDerivedFunctorPlus.mapIso
+      ((TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C).app X).symm)) 0
 
 end CategoryTheory.Functor

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Torsion
 
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # Orders of primary components of finite commutative groups
@@ -123,6 +124,16 @@ theorem natCard_primaryComponent (A : Type*) [AddCommGroup A] [Finite A] {p : �
   rw [← (AddCommGroup.primaryComponent A p).card_mul_index, hk,
     Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) AddSubgroup.index_ne_zero_of_finite]
   simp [hp.factorization_pow, hi]
+
+/-- If the group order is `m * p ^ a` with `p` prime and `p ∤ m`, the `p`-primary component
+has order `p ^ a`. -/
+theorem natCard_primaryComponent_of_natCard_eq_mul_pow (A : Type*) [AddCommGroup A]
+    {p m a : ℕ} (hp : p.Prime) (hm : ¬ p ∣ m) (h : Nat.card A = m * p ^ a) :
+    Nat.card (AddCommGroup.primaryComponent A p) = p ^ a := by
+  have : Finite A := Nat.finite_of_card_ne_zero (by
+    rw [h]
+    exact mul_ne_zero (fun h0 ↦ hm (h0 ▸ dvd_zero p)) (pow_ne_zero _ hp.ne_zero))
+  rw [natCard_primaryComponent A hp, h, mul_comm, hp.factorization_pow_mul_of_not_dvd a hm]
 
 /-- **If the `p`-primary component of `G` has order dividing that of `H` for every prime `p`, then
 `#G ∣ #H`** for finite commutative groups. The order of the `p`-primary component is the `p`-part

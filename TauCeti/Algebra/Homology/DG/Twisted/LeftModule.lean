@@ -39,7 +39,9 @@ decomposition of `P → M` and compatibility with the pointwise left action are 
 * `TauCeti.isDGLeftModule_twistedDifferential`: the twisted complex of a differential graded
   bimodule is a differential graded left module.
 * `TauCeti.TwistingCocycle.isDGLeftModule_twistedDifferential`: the complex `K_m` of a twisting
-  cocycle is a differential graded left module over the algebra.
+  cocycle is a differential graded left module over the algebra;
+  `TauCeti.TwistingCocycle.isDGLeftModule_twistedDifferential_ofDecomposition` states it for the
+  total grading read as an internal grading.
 
 ## References
 
@@ -140,6 +142,28 @@ has `d² = 0` by the twisting equation. -/
 theorem isDGLeftModule_twistedDifferential (m : TwistingCocycle 𝒜 d P ind) :
     IsDGLeftModule h (twistedTotalGrading 𝒜 ind) (twistedDifferential m.m 𝒜 d) :=
   TauCeti.isDGLeftModule_twistedDifferential m.m d m.mem_graded m.twisting h.isDGBimodule
+
+/-- **`K_m` is a differential graded left module** for the internal grading of `P → A` by total
+degree: this is `TauCeti.TwistingCocycle.isDGLeftModule_twistedDifferential`, read through
+`TauCeti.InternalGrading.ofDecomposition`, the form in which `K_m` is a right module over the
+graded opposite. -/
+theorem isDGLeftModule_twistedDifferential_ofDecomposition {G : InternalGrading R A ℤ}
+    [GradedAlgebra G.piece] {d : A →ₗ[R] A} {hA : IsDGAlgebra G.piece d}
+    (m : TwistingCocycle G.piece d P ind) :
+    IsDGLeftModule hA (InternalGrading.ofDecomposition (twistedTotalGrading G.piece ind)).piece
+      (twistedDifferential m.m G.piece d) where
+  -- The two decompositions of `G.piece` in scope, from the internal grading and from the graded
+  -- algebra, are equal since decompositions are unique.
+  isHomogeneous := by
+    rw [InternalGrading.ofDecomposition_piece]
+    convert (m.isDGLeftModule_twistedDifferential (h := hA)).isHomogeneous
+    exact Subsingleton.elim _ _
+  sq_zero x := by
+    convert (m.isDGLeftModule_twistedDifferential (h := hA)).sq_zero x
+    all_goals exact Subsingleton.elim _ _
+  leibniz ha x := by
+    convert (m.isDGLeftModule_twistedDifferential (h := hA)).leibniz ha x
+    all_goals exact Subsingleton.elim _ _
 
 end TwistingCocycle
 

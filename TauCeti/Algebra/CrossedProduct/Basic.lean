@@ -495,10 +495,10 @@ theorem repr_mul_inc (a : CrossedProduct c) (x : L) (σ : L ≃ₐ[K] L) :
     (basis c).repr (a * inc c x) σ = (basis c).repr a σ * σ x := by
   induction a using induction_on with
   | zero => simp
-  | add a b ha hb => simp only [add_mul, map_add, Finsupp.add_apply, ha, hb]
+  | add a b ha hb => simp only [add_mul, map_add, add_apply, ha, hb]
   | smul_basis τ y =>
     rw [smul_mul_assoc, basis_mul_inc, ← smul_def, smul_smul]
-    simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
+    simp only [map_smul, Module.Basis.repr_self, smul_apply, smul_eq_mul]
     by_cases h : τ = σ
     · subst h
       ring

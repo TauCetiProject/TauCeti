@@ -186,7 +186,7 @@ theorem norm_bellman_sub_le (γ : ℝ≥0) (v w : BoundedFn S) :
     ‖M.bellman γ v - M.bellman γ w‖ ≤ γ * ‖v - w‖ := by
   apply lp.norm_le_of_forall_le (by positivity)
   intro s
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_le]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_le]
   constructor
   · have h := M.bellman_sub_le γ w v s
     rw [norm_sub_rev] at h
