@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cluster.ElementaryTransformation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.RayProjection
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Geometry.Toric.Algebraic.BaseChange.OppositeRays

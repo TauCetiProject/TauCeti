@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
-public import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # Dual semigroups of toric cones
@@ -26,11 +25,7 @@ The construction is expressed as the inverse image of Mathlib's `PointedCone.dua
 reversal and its behavior on cone hulls come directly from the convex-geometric duality API.
 Maps of lattices carrying one cone into another induce contravariant maps of dual semigroups.
 
-A splitting character projects the dual semigroups of opposite rays onto common characters.
-
 ## Main declarations
-
-* `TauCeti.Toric.rayProjection` projects characters from any cone to the ray semigroup.
 
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.
 * `TauCeti.Toric.nsmulSaturated_dualSemigroup`: the dual semigroup of any cone is saturated under
@@ -285,95 +280,5 @@ theorem dualSemigroupEquiv_symm_apply (hi : IsIntegralLattice i) (hi' : IsIntegr
     (hστ : σ.map (e : V →ₗ[ℝ] V') = τ) (m : dualSemigroup hi σ) (n : N') :
     ((dualSemigroupEquiv hi hi' f e hfe hστ).symm m : N' →+ ℤ) n =
       (m : N →+ ℤ) (f.symm n) := (rfl)
-
-section Projections
-
-variable (hi : IsIntegralLattice i) {v : N} {e : N →+ ℤ}
-
-/-- Send characters of `σ` to characters annihilating `v` by `a ↦ a - a(v)e`. -/
-noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
-    dualSemigroup hi σ →+ dualSemigroup hi (rayCone i v) :=
-  ((Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap).toAddMonoidHom.comp
-     (dualSemigroup hi σ).subtype).codRestrict
-    (dualSemigroup hi (rayCone i v)) fun a ↦ by
-      apply (mem_dualSemigroup_rayCone_iff hi v _).mpr
-      rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, AddSubmonoid.subtype_apply]
-      let f : Module.Dual ℤ (N →+ ℤ) := (AddMonoidHom.eval v).toIntLinearMap
-      have hf : f e = 1 := by
-        simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using he
-      simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using
-        (Module.apply_preReflection_of_eq_one hf a.val).ge
-
-@[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
-    (rayProjection hi σ he a).val =
-      (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a.val := (rfl)
-
-/-- The projected character vanishes at the chosen ray generator. -/
-@[simp↓] theorem rayProjection_val_apply_self (σ : PointedCone ℝ V) (he : e v = 1)
-    (a : dualSemigroup hi σ) : (rayProjection hi σ he a).val v = 0 := by
-  simp [Module.preReflection_apply, he]
-
-
-/-- Projection kills every character proportional to the chosen splitting character. -/
-theorem rayProjection_eq_zero_of_zsmul (σ : PointedCone ℝ V) (he : e v = 1)
-    {a : dualSemigroup hi σ} {k : ℤ} (ha : a.val = k • e) :
-    rayProjection hi σ he a = 0 := by
-  apply Subtype.ext
-  rw [rayProjection_val, ha, map_zsmul]
-  simp [Module.preReflection_apply, he]
-
-@[simp] theorem rayProjection_rayCharacter (he : e v = 1) :
-    rayProjection hi (rayCone i v) he (rayCharacter hi e he) = 0 :=
-  rayProjection_eq_zero_of_zsmul hi _ he (k := 1) (by simp)
-
-@[simp] theorem rayProjection_rayCharacter_neg (he : e v = 1) (he' : (-e) (-v) = 1) :
-    rayProjection hi (rayCone i (-v)) he (rayCharacter hi (-e) he') = 0 :=
-  rayProjection_eq_zero_of_zsmul hi _ he (k := -1) (by simp)
-
-theorem rayProjection_rayCone_neg_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    (rayProjection hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
-  AddMonoidHom.preReflection_eval_of_nonpos e a.val
-    ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
-
-theorem rayProjection_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
-    (a : dualSemigroup hi (rayCone i (-v))) :
-    (rayProjection hi (rayCone i (-v)) he a).val + (-a.val v).toNat • (-e) = a.val := by
-  rw [rayProjection_rayCone_neg_val]
-  simp
-
-/-- The ray projection fixes characters whose value on the ray is zero. -/
-theorem rayProjection_val_of_eq_zero (σ : PointedCone ℝ V) (he : e v = 1)
-    {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayProjection hi σ he a).val = a.val := by
-  rw [rayProjection_val]
-  let f : Module.Dual ℤ (N →+ ℤ) := (AddMonoidHom.eval v).toIntLinearMap
-  have hf : f a.val = 0 := by
-    simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using ha
-  exact Module.preReflection_apply_of_eq_zero (x := e) hf
-
-theorem rayProjection_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
-    (ha : a.val v = 0) : rayProjection hi (rayCone i v) he a = a :=
-  Subtype.ext (rayProjection_val_of_eq_zero hi (rayCone i v) he ha)
-
-/-- The projection from the opposite ray fixes characters annihilating the ray. -/
-theorem rayProjection_rayCone_neg_of_eq_zero (he : e v = 1) {a : N →+ ℤ} (ha : a v = 0) :
-    rayProjection hi (rayCone i (-v)) he
-        ⟨a, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha.le⟩ =
-      ⟨a, (mem_dualSemigroup_rayCone_iff hi v _).mpr ha.ge⟩ :=
-  Subtype.ext (rayProjection_val_of_eq_zero hi (rayCone i (-v)) he
-    (a := ⟨a, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha.le⟩) ha)
-
-/-- The nonnegative degree obtained by evaluating a character at the ray generator. -/
-def rayDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
-  toFun a := (a.val v).toNat
-  map_zero' := by simp
-  map_add' a b := by
-    rw [AddSubmonoid.coe_add, add_apply, Int.toNat_add
-      ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
-      ((mem_dualSemigroup_rayCone_iff hi v _).mp b.property)]
-
-@[simp] theorem rayDegree_apply (v : N) (a : dualSemigroup hi (rayCone i v)) :
-    rayDegree hi v a = (a.val v).toNat := (rfl)
-
-end Projections
 
 end TauCeti.Toric
