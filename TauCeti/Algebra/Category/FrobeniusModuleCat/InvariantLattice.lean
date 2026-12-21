@@ -28,6 +28,8 @@ namespace TauCeti.FrobeniusModuleCat
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
+section FullLattice
+
 variable {K : Type u} [Field K] {τ : K ≃+* K}
 variable (R : Type u) [CommRing R] [Algebra R K]
 
@@ -89,7 +91,13 @@ theorem hasInvariantLattice_iff_of_iso (e : M ≅ N) :
   · rintro _ ⟨x, hx, rfl⟩
     exact ⟨P.frobeniusEquiv.symm x, hFinv hx, map_frobeniusEquiv_symm i.hom x⟩
 
-variable {ρ : R ≃+* R}
+end FullLattice
+
+section StableSubmodule
+
+variable {K : Type u} [CommRing K] {τ : K ≃+* K}
+variable {R : Type u} [CommRing R] [Algebra R K]
+variable {M : FrobeniusModuleCat (τ : K →+* K)} {ρ : R ≃+* R}
 variable (hρ : Semiconj (algebraMap R K) ρ τ)
 
 variable (M) in
@@ -185,5 +193,7 @@ omit [Algebra R K] in
   exact (congrArg (fun F ↦ (F.symm v).val)
     (frobeniusEquiv_ofFrobenius (ModuleCat.of R L) (M.restrictFrobeniusEquiv hρ' L hF hFinv))).trans
       (coe_restrictFrobeniusEquiv_symm_apply M hρ' L hF hFinv v)
+
+end StableSubmodule
 
 end TauCeti.FrobeniusModuleCat

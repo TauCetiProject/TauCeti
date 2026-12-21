@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.InvariantLattice
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.RepresentationTheory.GaloisDescent.Finite
@@ -117,60 +117,14 @@ private theorem frobenius_mem_invariants_iff
   · rw [← γ.apply_symm_apply g, D.representation_frobenius, hv (γ.symm g)]
 
 include h in
-private def restrictedFrobenius :
-    (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier →ₛₗ[(σ : K →+* K)]
-      (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier :=
-  let e := (restrictScalarsCompForgetIso (algebraMap K L) h).app M
-  e.hom.hom.comp (((restrictScalars (algebraMap K L) h).obj M).frobenius.comp e.inv.hom)
-
-private theorem restrictedFrobenius_apply
-    (v : (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :
-    restrictedFrobenius (M := M) h v = M.frobenius v := by
-  let e := (restrictScalarsCompForgetIso (algebraMap K L) h).app M
-  -- Use categorical application for the transported operator to apply the comparison lemma.
-  change e.hom (((restrictScalars (algebraMap K L) h).obj M).frobenius (e.inv v)) = M.frobenius v
-  have he := restrictScalarsCompForgetIso_inv_app_frobenius (algebraMap K L) h M v
-  rw [← Iso.app_inv] at he
-  rw [he]
-  exact ModuleCat.hom_inv_apply e _
-
-include h in
-/-- The restriction of the difference operator to the invariant submodule. -/
-def invariantFrobenius :
-    D.representation.invariants →ₛₗ[(σ : K →+* K)] D.representation.invariants :=
-  (restrictedFrobenius (M := M) h).restrict fun v hv ↦ by
-    rw [restrictedFrobenius_apply (M := M) h]
-    exact (D.frobenius_mem_invariants_iff v).mpr hv
-
-/-- On invariant vectors the restricted operator acts by the original difference operator. -/
-@[simp]
-theorem invariantFrobenius_apply_val (v : D.representation.invariants) :
-    (D.invariantFrobenius h v).val = M.frobenius v.val := by
-  rw [invariantFrobenius, LinearMap.coe_restrict_apply, restrictedFrobenius_apply (M := M) h]
-
-/-- The restriction of the difference operator to the invariant submodule is bijective. -/
-theorem invariantFrobenius_bijective : Function.Bijective (D.invariantFrobenius h) := by
-  have hF := M.frobenius_bijective
-  refine ⟨fun v w hvw ↦ ?_, fun w ↦ ?_⟩
-  · apply Subtype.ext
-    have hvw' := congrArg Subtype.val hvw
-    rw [D.invariantFrobenius_apply_val h, D.invariantFrobenius_apply_val h] at hvw'
-    exact hF.injective hvw'
-  · obtain ⟨v, hv⟩ := hF.surjective w.val
-    have hvFix := (D.frobenius_mem_invariants_iff v).mp (by rw [hv]; exact w.property)
-    refine ⟨⟨v, hvFix⟩, Subtype.ext ?_⟩
-    rw [D.invariantFrobenius_apply_val h]
-    exact hv
-
-include h in
 /-- The descended difference module on the invariant submodule. -/
 @[expose]
 def descend : FrobeniusModuleCat (σ : K →+* K) :=
-  letI := (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff σ
-    (M := ModuleCat.of K D.representation.invariants)
-    (N := ModuleCat.of K D.representation.invariants) (D.invariantFrobenius h)).mpr
-    (D.invariantFrobenius_bijective h)
-  ofFrobenius (ModuleCat.of K D.representation.invariants) (D.invariantFrobenius h)
+  M.restrictToSubmodule (algebraMap K L) h D.representation.invariants
+    (fun v hv ↦ by exact (D.frobenius_mem_invariants_iff v).mpr hv)
+    (fun v hv ↦ by
+      apply (D.frobenius_mem_invariants_iff (M.frobeniusEquiv.symm v)).mp
+      simpa only [M.frobenius_frobeniusEquiv_symm] using hv)
 
 /-- The carrier of the descended module is the invariant submodule. -/
 theorem descend_carrier :
@@ -179,10 +133,8 @@ theorem descend_carrier :
 /-- The operator of the descended module is the restriction to invariant vectors. -/
 @[simp]
 theorem descend_frobenius_val (v : (D.descend h).carrier) :
-    ((D.descend h).frobenius v).val = M.frobenius v.val := by
-  unfold descend
-  rw [frobenius_ofFrobenius]
-  exact D.invariantFrobenius_apply_val h v
+    ((D.descend h).frobenius v).val = M.frobenius v.val :=
+  M.restrictToSubmodule_frobenius_val (algebraMap K L) h D.representation.invariants _ _ v
 
 variable (E : GaloisDescentData G K γ N)
 
