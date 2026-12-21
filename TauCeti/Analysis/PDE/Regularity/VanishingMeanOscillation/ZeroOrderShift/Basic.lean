@@ -379,8 +379,9 @@ private theorem add_le_mul_add_of_le {A K : ℝ≥0} {X U Gn Fn gn : ℝ≥0∞}
 
 This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
 their forms normalized by `λ`. -/
-theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {lam : ℝ} (hlam : 0 < lam) (G : α → E) (f : α → ℝ) :
+theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {lam : ℝ} (hlam : 0 < lam)
+    (G : α → E) (f : α → F) :
     eLpNorm (lam⁻¹ • G) p μ + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ * eLpNorm (lam⁻¹ • f) p μ =
       ENNReal.ofReal lam⁻¹ * eLpNorm G p μ + ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p μ := by
   rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
