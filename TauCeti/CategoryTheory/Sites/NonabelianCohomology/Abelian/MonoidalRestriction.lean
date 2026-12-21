@@ -187,8 +187,7 @@ lemma restrictMulIso_inv_trivialMulIso :
       trivialMulIso_hom_hom_hom_app_mulMk]
     erw [restrictTrivialIso_inv_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
       restrictMap_hom_hom_app, trivialMulIso_hom_hom_hom_app_mulMk]
-    -- The action on the restricted torsor is definitionally the original action over u(U).
-    rfl
+    exact (restrict_smul J u P a p).symm
 
 /-- The isomorphisms `u_*(P ∧ G) ≅ u_* P ∧ u_* G` and `Torsor.restrictTrivialIso` are compatible
 with the right unit isomorphisms `Torsor.mulTrivialIso`. -/
@@ -204,8 +203,7 @@ lemma restrictMulIso_inv_mulTrivialIso :
       mulTrivialIso_hom_hom_hom_app_mulMk]
     erw [restrictTrivialIso_inv_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
       restrictMap_hom_hom_app, mulTrivialIso_hom_hom_hom_app_mulMk]
-    -- The action on the restricted torsor is definitionally the original action over u(U).
-    rfl
+    exact (restrict_smul J u P a p).symm
 
 /-- On two trivial torsors, `Torsor.restrictMulIso` followed by the trivializations
 `Torsor.restrictTrivialIso` of the restrictions and by `Torsor.trivialMulIso` is the restriction
