@@ -41,14 +41,7 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
     IsZero ((X.singularCochainSheafComplex R k M).homology n) := by
   let K := X.singularCochainPresheafComplex R k M
   let F := presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k)
-  -- Recover the degreewise sheafification from its public term and differential equations.
-  have heq : X.singularCochainSheafComplex R k M =
-      (F.mapHomologicalComplex (ComplexShape.up ℕ)).obj K := by
-    apply HomologicalComplex.ext (funext (X.singularCochainSheafComplex_X R k M))
-    intro i j _
-    rw [singularCochainSheafComplex_d]
-    simp [F, K]
-  rw [heq]
+  rw [singularCochainSheafComplex_def]
   apply ((K.sc n).mapHomologyIso F).isZero_iff.mpr
   refine (Presheaf.isZero_presheafToSheaf_obj_iff _).2 fun x U s hx ↦ ?_
   obtain ⟨W, hWU, hxW, hW⟩ := hX x U (U.isOpen.mem_nhds hx)
@@ -66,25 +59,21 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
     eqToIso (X.singularCochainPresheafComplex_evaluation_obj R k M T)
   have hcomm : K.asFunctor.map i.op ≫ (a V').hom =
       (a U).hom ≫ singularCochainComplexMap ((Opens.toTopCat X).map i) := by
-    ext j : 1
-    simp only [HomologicalComplex.comp_f, HomologicalComplex.asFunctor_map_f, a, K]
-    change _ ≫ (eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M V')).f j =
-      (eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M U)).f j ≫ _
-    rw [HomologicalComplex.eqToHom_f, HomologicalComplex.eqToHom_f,
-      singularCochainPresheafComplex_X_map]
-    simp
+    simp only [a, K]
+    exact X.singularCochainPresheafComplex_asFunctor_map R k M i
   have hmap : HomologicalComplex.homologyMap (K.asFunctor.map i.op) n = 0 := by
     rw [← cancel_mono (HomologicalComplex.homologyMap (a V').hom n), zero_comp,
       ← HomologicalComplex.homologyMap_comp, hcomm, HomologicalComplex.homologyMap_comp]
+    -- Fold the native singular cohomology map abbreviation.
     change _ ≫ TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
       ((Opens.toTopCat X).map i) n = 0
     rw [singularCohomologyMap_eq_zero_of_nullhomotopic hi hn, comp_zero]
-  have hrestrict : (K.homology n).map i.op = 0 := by
+  have hrestrict : ((K.sc n).homology).map i.op = 0 := by
+    rw [← HomologicalComplex.homology]
     rw [← cancel_epi (e.hom.app (op U)), comp_zero, ← e.hom.naturality]
-    change HomologicalComplex.homologyMap (K.asFunctor.map i.op) n ≫ _ = _
+    rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
     rw [hmap, zero_comp]
-  change (K.homology n).map i.op s = 0
   rw [hrestrict]
-  rfl
+  exact LinearMap.zero_apply s
 
 end TopCat

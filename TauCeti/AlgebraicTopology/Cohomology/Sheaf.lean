@@ -107,6 +107,12 @@ def singularCochainSheafComplex : CochainComplex (X.Sheaf (ModuleCat.{w} k)) ℕ
   ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
     (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M)
 
+/-- The singular cochain sheaf complex is degreewise sheafification of its presheaf complex. -/
+theorem singularCochainSheafComplex_def :
+    X.singularCochainSheafComplex R k M =
+      ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+        (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M) := (rfl)
+
 /-- The term of the sheaf complex in degree `n` is the sheafification of the corresponding
 presheaf. -/
 @[simp]
@@ -208,6 +214,22 @@ theorem singularCochainPresheafComplex_X_map {U V : Opens X} (i : U ⟶ V) (n : 
       eqToHom
         (X.singularCochainPresheafComplex_X_obj_eq_singularCochainComplex_X R k M U n).symm := by
   rfl
+
+/-- Restriction commutes with the comparison to the canonical singular cochain complex. -/
+@[reassoc]
+theorem singularCochainPresheafComplex_asFunctor_map {U V : Opens X} (i : U ⟶ V) :
+    (X.singularCochainPresheafComplex R k M).asFunctor.map i.op ≫
+        eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M U) =
+      eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M V) ≫
+        singularCochainComplexMap ((Opens.toTopCat X).map i) := by
+  ext n : 1
+  simp only [HomologicalComplex.comp_f, HomologicalComplex.asFunctor_map_f]
+  -- Normalize the degree objects of asFunctor to the corresponding presheaf evaluations.
+  change _ ≫ (eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M U)).f n =
+    (eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M V)).f n ≫ _
+  rw [HomologicalComplex.eqToHom_f, HomologicalComplex.eqToHom_f,
+    singularCochainPresheafComplex_X_map]
+  simp
 
 /-- The differential on sections is the canonical singular coboundary. -/
 theorem singularCochainPresheafComplex_d_app (U : Opens X) (i j : ℕ) :
