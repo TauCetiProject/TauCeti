@@ -469,7 +469,7 @@ theorem image_absNorm_support_rat (𝔪 : Modulus ℚ) :
   · rintro ⟨v, hv, rfl⟩
     exact ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal v,
       mem_support_rat_iff.mp hv, NeZero.ne _⟩
-  · obtain ⟨v, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  · obtain ⟨v, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     exact ⟨v, mem_support_rat_iff.mpr hdvd, rfl⟩
 
 /-- For `m ≠ 0`, the ideal `(m)` of `𝓞 ℚ` is prime to `𝔪.support` exactly when `m` is coprime to

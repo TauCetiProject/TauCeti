@@ -104,7 +104,7 @@ theorem height_squareClass_intCast {n : ℤ} (hn : Squarefree n) :
     · rintro ⟨v, hv, rfl⟩
       exact ⟨prime_absNorm_asIdeal v, Int.natCast_dvd.mp hv⟩
     · rintro ⟨hp, hpn⟩
-      obtain ⟨v, rfl⟩ := exists_absNorm_eq hp
+      obtain ⟨v, rfl⟩ := exists_absNorm_eq (𝓞 ℚ) hp
       exact ⟨v, Int.natCast_dvd.mpr hpn, rfl⟩
   rw [← Nat.prod_primeFactors_of_squarefree (Int.squarefree_natAbs.mpr hn), ← himage,
     Finset.prod_image fun v _ w _ h ↦ absNorm_asIdeal_injective h]

@@ -86,7 +86,7 @@ theorem inertiaDeg_eq_lcm_of_isCyclotomicExtension_rat
     (hp : p.Prime) (hpm : p.Coprime m) :
     Q.inertiaDeg ℤ = ((Q.under (𝓞 F)).inertiaDeg ℤ).lcm (orderOf (p : ZMod m)) := by
   let : NumberField E := IsCyclotomicExtension.numberField {m} F E
-  obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
   have hspan : Q.LiesOver (span {((absNorm v.asIdeal : ℕ) : ℤ)}) := by
     simpa only [hv] using (inferInstance : Q.LiesOver (span {(p : ℤ)}))
   let : Q.LiesOver v.asIdeal := Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v Q

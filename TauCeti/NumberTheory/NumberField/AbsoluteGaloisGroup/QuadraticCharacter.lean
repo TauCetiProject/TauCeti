@@ -145,7 +145,7 @@ theorem apply_eq_one_of_isArithFrobAtIntegralPrime_of_mod_eq_one
       (Nat.prime_iff_prime_int.1 hqp) hq2).1 (hvE hqp))
     (Multiquadratic.isSquare_intCast_zmod_of_forall_mem_ramifiedPrimes hmin hgen hsf hq
       fun s hs _ ↦ ?_) hQv hσ
-  obtain ⟨w, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq
+  obtain ⟨w, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ)
     (NumberField.prime_of_mem_ramifiedPrimes hs)
   exact hramE w ((Chebotarev.mem_ramifiedPrimes_rat_iff w).2 hs)
 

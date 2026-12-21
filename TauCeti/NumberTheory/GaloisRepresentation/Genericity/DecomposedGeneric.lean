@@ -336,7 +336,7 @@ private theorem natCast_absNorm_eq_of_mem_frobeniusPrimeSet {p : ℕ} [Fact p.Pr
     (hvk : absNorm v.asIdeal ≠ ringChar k) : ((absNorm v.asIdeal : ℕ) : k) = p := by
   have : NeZero (ringChar k) := ⟨hk⟩
   have hℓ : (ringChar k).Prime := (CharP.char_is_prime_or_zero k (ringChar k)).resolve_right hk
-  obtain ⟨v₀, hv₀⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (Fact.out : p.Prime)
+  obtain ⟨v₀, hv₀⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) (Fact.out : p.Prime)
   subst hv₀
   have := Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v₀ Q₀
   -- `ℓ` lies outside a prime of `𝓞 ℚ` exactly when that prime's norm differs from `ℓ`.

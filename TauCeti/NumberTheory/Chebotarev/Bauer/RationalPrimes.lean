@@ -37,7 +37,7 @@ theorem le_of_eventually_splitCompletely_imp_splitCompletely_rat {Ω : Type*} [F
       ((Ideal.span {(p : ℤ)}).primesOver (𝓞 H)).ncard = finrank ℚ H →
         ((Ideal.span {(p : ℤ)}).primesOver (𝓞 M)).ncard = finrank ℚ M) : M ≤ H := by
   apply (M.le_iff_eventually_splitCompletely_imp_splitCompletely H).mpr
-  have he := Rat.HeightOneSpectrum.absNorm_asIdeal_injective.tendsto_cofinite hs
+  have he := (Rat.HeightOneSpectrum.absNorm_asIdeal_injective (R := 𝓞 ℚ)).tendsto_cofinite hs
   filter_upwards [he] with v hv
   rw [Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm v (𝓞 H),
     Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm v (𝓞 M)]

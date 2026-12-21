@@ -242,7 +242,7 @@ theorem notMem_maxUnramifiedOutside_of_not_isUnramifiedIn {Ω : Type*} [Field Ω
   let : Algebra ℚ ℚ⟮x⟯ := ℚ⟮x⟯.algebra'
   refine hram fun P hP hPl ↦ ?_
   -- `P` lies over the prime `v` of `𝓞 ℚ` above `p`, which is not in `S`.
-  obtain ⟨v, hvp⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  obtain ⟨v, hvp⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
   have : P.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) := by rwa [hvp]
   have hvS : v ∉ S := fun hvS ↦ hS v hvS <|
     (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).2 (hvp ▸ dvd_rfl)

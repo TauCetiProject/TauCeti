@@ -51,7 +51,7 @@ theorem image_absNorm_primesLE_rat (x : ℝ) :
   · rintro ⟨v, hv, rfl⟩
     exact ⟨Nat.le_floor hv, Rat.HeightOneSpectrum.prime_absNorm_asIdeal v⟩
   · rintro ⟨hple, hp⟩
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     have hx0 : 0 ≤ x := by
       by_contra hlt
       have hfl : ⌊x⌋₊ = 0 := Nat.floor_of_nonpos (le_of_not_ge hlt)

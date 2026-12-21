@@ -310,7 +310,7 @@ theorem exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le
     ψ hψ {v | Ideal.absNorm v.asIdeal = l} hram
   obtain ⟨a, rfl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
     fun {p} hp hpn ↦ by
-      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
       rw [← hv]
       exact hnS v (hv ▸ hpn)⟩
   exact ⟨a, hn⟩

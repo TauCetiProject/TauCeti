@@ -124,7 +124,7 @@ theorem dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq
       IdealArithmeticFunction.isMultiplicative_one.normCoeff _
       IdealArithmeticFunction.isMultiplicative_one.normCoeff]
     intro p k hp
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     rw [← hv, normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries,
       normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries, h v]
   have hn_eq := congrArg (fun f : ArithmeticFunction ℂ ↦ f n) hfun

@@ -570,7 +570,7 @@ theorem primeVonMangoldtCoeff_rat_le (S : Set (HeightOneSpectrum (𝓞 ℚ))) (n
     primeVonMangoldtCoeff ℚ S n ≤ Λ n := by
   by_cases hn : IsPrimePow n
   · obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff n).mp hn
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at hv
     rw [← hv, primeVonMangoldtCoeff_rat_natGenerator_pow S v hk, hv, vonMangoldt_apply_pow hk.ne',
       vonMangoldt_apply_prime hp]
@@ -586,7 +586,7 @@ von Mangoldt coefficients. -/
     primeVonMangoldtCoeff ℚ Set.univ n = Λ n := by
   by_cases hn : IsPrimePow n
   · obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff n).mp hn
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at hv
     rw [← hv, primeVonMangoldtCoeff_rat_natGenerator_pow Set.univ v hk, hv,
       vonMangoldt_apply_pow hk.ne', vonMangoldt_apply_prime hp]

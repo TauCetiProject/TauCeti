@@ -445,7 +445,7 @@ theorem ncard_primesOver_two_mul_inertiaDeg_eq_finrank
     (primesOver (span {(2 : ℤ)}) (𝓞 K)).ncard * Q.inertiaDeg ℤ = finrank ℚ K := by
   have := isGalois_rat hr htop
   have := isUnramifiedAt_of_forall_mod_four_eq_one hr htop hd Q
-  exact Ideal.ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt (p := 2) Q
+  exact Ideal.ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt Q
 
 /-- **The splitting law at `2`.** Let `K` be generated over `ℚ` by square roots of integers
 `d i ≡ 1 (mod 4)`. Then `2` splits completely in `K` (there are `[K : ℚ]` primes of `𝓞 K`

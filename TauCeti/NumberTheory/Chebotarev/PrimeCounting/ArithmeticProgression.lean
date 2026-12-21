@@ -100,7 +100,7 @@ theorem frobeniusVonMangoldtCoeff_galEquivZMod_symm_of_coprime (a : (ZMod n)ˣ) 
       ArithmeticFunction.vonMangoldt_eq_zero_iff.mpr hpp, ite_self]
   obtain ⟨p, j, hp, hj, rfl⟩ := (isPrimePow_nat_iff m).mp hpp
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hj.ne'
-  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
   rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at h𝔭
   subst h𝔭
   have hn : (n : 𝓞 ℚ) ∉ 𝔭.asIdeal := by
@@ -145,7 +145,7 @@ theorem frobeniusVonMangoldtCoeff_galEquivZMod_symm (hn : n % 4 ≠ 2) (a : (ZMo
     exact hm (Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpn))
   have ha : ((p ^ (k + 1) : ℕ) : ZMod n) ≠ a := fun ha ↦
     hm ((ZMod.isUnit_iff_coprime _ n).mp (ha ▸ a.isUnit))
-  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
   -- The prime `𝔭` above `p` ramifies in `ℚ(ζₙ)`, so it carries no Artin class.
   have hram : 𝔭 ∈ ramifiedPrimes ℚ F := mem_ramifiedPrimes_of_natCast_mem F n
     (fun h2 ↦ by rw [h𝔭] at h2; subst h2; omega)

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.NumberTheory.Ostrowski
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import Mathlib.NumberTheory.NumberField.ProductFormula
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 

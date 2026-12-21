@@ -116,7 +116,7 @@ good ideals. -/
 theorem toUnitaryIdealWeight_one_ratModulus_four_apply_span_two :
     (1 : RayClassCharacter (ratModulus 4 four_ne_zero)).toUnitaryIdealWeight.val
       (Ideal.span {(2 : 𝓞 ℚ)}) = 0 := by
-  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq Nat.prime_two
+  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) Nat.prime_two
   have hspan : Ideal.span {(2 : 𝓞 ℚ)} = 𝔭.asIdeal := by
     simpa [h𝔭] using Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔭.asIdeal
   have hmem : 𝔭 ∈ (ratModulus 4 four_ne_zero).support :=

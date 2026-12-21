@@ -63,7 +63,7 @@ private theorem primeVonMangoldtCoeff_rat_prime {p : ℕ} (hp : p.Prime) :
     primeVonMangoldtCoeff ℚ
       {𝔭 : HeightOneSpectrum (𝓞 ℚ) | Ideal.absNorm 𝔭.asIdeal % m = a % m} p =
       vonMangoldt.residueClass (a : ZMod m) p := by
-  obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
   rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at hv
   have := primeVonMangoldtCoeff_rat_natGenerator_pow
     {𝔭 : HeightOneSpectrum (𝓞 ℚ) | Ideal.absNorm 𝔭.asIdeal % m = a % m} v one_pos
