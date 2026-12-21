@@ -14,7 +14,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.A
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Geometry.Manifold.BumpFunction
