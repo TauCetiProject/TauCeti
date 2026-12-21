@@ -188,10 +188,15 @@ theorem normOnePartialLSharp_def (z : ℝ) :
       ‖normOnePartialLValue ν ϖ S z‖ * (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (z - 1 / 2) :=
   (rfl)
 
+omit [IsCMField E] in
+/-- The product of the absolute norms of the places of `S` is positive. -/
+private theorem finprod_mem_absNorm_pos : 0 < ∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ) :=
+  finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
+    fun v _ ↦ by exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
+
 /-- `L♯(S, ν, z) ≥ 0`. -/
 theorem normOnePartialLSharp_nonneg (z : ℝ) : 0 ≤ normOnePartialLSharp ν ϖ S z :=
-  mul_nonneg (norm_nonneg _)
-    (Real.rpow_nonneg (finprod_nonneg fun _ ↦ finprod_nonneg fun _ ↦ Nat.cast_nonneg _) _)
+  mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (finprod_mem_absNorm_pos S).le _)
 
 /-- The recursion `L_*(e + 1) = L♯(e + 1)² L_*(e)`. -/
 theorem normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
@@ -199,8 +204,7 @@ theorem normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
       normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 * normOnePartialLValueProd ν ϖ S e := by
   have hpow : ((∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (((e + 1 : ℕ) : ℝ) - 1 / 2)) ^ 2 =
       (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (2 * e + 1) := by
-    rw [← Real.rpow_mul_natCast (finprod_nonneg fun _ ↦ finprod_nonneg fun _ ↦ Nat.cast_nonneg _),
-      ← Real.rpow_natCast]
+    rw [← Real.rpow_mul_natCast (finprod_mem_absNorm_pos S).le, ← Real.rpow_natCast]
     congr 1
     push_cast
     ring
@@ -267,10 +271,8 @@ theorem normOnePartialLValue_ne_zero (z : ℝ) : normOnePartialLValue ν ϖ S z 
 `L_*(S, ν, e) > 0` for every `e ∈ ℕ`. -/
 theorem normOnePartialLValueProd_pos (k : ℕ) : 0 < normOnePartialLValueProd ν ϖ S k := by
   rw [normOnePartialLValueProd_def]
-  refine mul_pos (pow_pos (finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
-    fun v _ ↦ ?_) _) (Finset.prod_pos fun z _ ↦ ?_)
-  · exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
-  · exact pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _
+  exact mul_pos (pow_pos (finprod_mem_absNorm_pos S) _) (Finset.prod_pos fun z _ ↦
+    pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _)
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
 `L_*(S, ν, e) > 0` for every integer `e`. -/
@@ -282,8 +284,7 @@ theorem normOnePartialLValueProdInt_pos (k : ℤ) : 0 < normOnePartialLValueProd
 `L♯(S, ν, z) > 0` for every real `z`, in particular for `z ≥ 1`. -/
 theorem normOnePartialLSharp_pos (z : ℝ) : 0 < normOnePartialLSharp ν ϖ S z :=
   mul_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z))
-    (Real.rpow_pos_of_pos (finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
-      fun v _ ↦ by exact_mod_cast v.one_lt_absNorm.pos) _)
+    (Real.rpow_pos_of_pos (finprod_mem_absNorm_pos S) _)
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the downward
 recursion `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`. -/
