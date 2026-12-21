@@ -186,13 +186,6 @@ section Core
 
 variable {X : Scheme.{u}} {σ : X ⟶ X} {𝒟 : PoleClass σ}
 
-/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
-of the complement for `K`. -/
-theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage
-    {X : Scheme.{u}} {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
-  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
-
 /-- A representative of a meromorphic horizontal morphism: a morphism on `X ∖ V(bound)` for an
 allowed divisor `bound`, intertwining the connections on `X ∖ V(bound * bound.comap σ)`. -/
 structure HomRep (E F : Meromorphic 𝒟) where
@@ -456,7 +449,7 @@ def toMeromorphic (𝒟 : PoleClass σ) (I : X.IdealSheafData) (hI : I ∈ 𝒟)
       ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom]
     exact restrictOpenHom_map ((compl_support_mul I I).le.trans inf_le_left) _
 
-@[simp] theorem toMeromorphic_map {I : X.IdealSheafData} (hI : I ∈ 𝒟)
+theorem toMeromorphic_map {I : X.IdealSheafData} (hI : I ∈ 𝒟)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     (toMeromorphic 𝒟 I hI).map f = mkHom (HomRep.ofRegular hI f) := (rfl)
 
