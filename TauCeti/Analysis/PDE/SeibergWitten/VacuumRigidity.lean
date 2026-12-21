@@ -92,7 +92,7 @@ label whose line has nonzero first Chern class, a nonzero torsion class included
   Euler class of `V` for every orientation, in particular the first Chern class of `(V, J)`,
   vanishes. Here `F` is an arbitrary closed form, not assumed to be the curvature of `∇`.
 * `TauCeti.SeibergWitten.`
-`cov_eq_zero_and_lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahler_nonpos`:
+`lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahlerTwoForm_nonpos`:
   the same conclusions without the Kähler identity among the hypotheses, when `ω` is the closed
   Kähler form of a compatible almost complex structure, `F` is the real curvature `i F_∇` of `∇`,
   and `∇α` and `∂bar α` are measured in the Hilbert–Schmidt norm. The Kähler identity then holds
@@ -498,8 +498,7 @@ proved: it holds for every smooth section of a Hermitian line once `F` is the cu
 and `ω` is a closed Kähler form
 (`CovariantDerivative.IsHermitianLine.`
 `integral_innerCovariantDerivative_add_integral_eq_two_mul_integral`). -/
-theorem
-  cov_eq_zero_and_lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahler_nonpos
+theorem lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahlerTwoForm_nonpos
     {G : Type _} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {V : M → Type _} [TopologicalSpace (TotalSpace G V)]
     [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
@@ -520,11 +519,12 @@ theorem
     (hdirac : ∀ x, √((cov.covariantDBar J j α x).hilbertSchmidtInner (cov.covariantDBar J j α x)) ≤
       c * (‖Dβ x‖ + ‖β x‖))
     (hω : j.kahlerTwoForm hjo.inner_apply_apply ∈ compactlySupportedClosedForms I M 2)
-    (hF : F ∈ closedForms I M 2) (hFf : F.val = -cov.lineCurvatureForm J)
+    (hFf : F.val = -cov.lineCurvatureForm J)
     (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2
         ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (F.val x) / 2 =
       r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
-    (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
+    (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, (mem_closedForms I F).2 (by
+        rw [hFf, mextDeriv_neg, hL.mextDeriv_lineCurvatureForm, neg_zero])⟩)
       (compactlySupportedDeRhamCohomology.mk I 2 ⟨_, hω⟩) ≤ 0) :
     (∀ x, cov α x = 0 ∧ ‖α x‖ = 1 ∧ ‖Dβ x‖ = 0 ∧ ‖β x‖ = 0) ∧
       cov.lineCurvatureForm J = 0 ∧ oV.eulerClass hL.finrank_eq_two = 0 := by
@@ -558,7 +558,7 @@ theorem
       hK hrK hαc hβ hDα hDβ hαK
       (fun x ↦ by simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _)] using hW x)
       (fun x ↦ by simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _)] using hdirac x)
-      hω hω' hF hFω hkahler' hpair
+      hω hω' _ hFω hkahler' hpair
   have hcov (x : M) : cov α x = 0 := by
     have h := (hvac x).1
     rw [norm_eq_zero, Real.sqrt_eq_zero (cov.innerCovariantDerivative_self_nonneg α x)] at h
