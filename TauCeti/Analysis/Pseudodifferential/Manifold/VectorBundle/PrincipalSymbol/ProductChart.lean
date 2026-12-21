@@ -21,7 +21,7 @@ classical approximation `Q_ε` is the chart quantization in `c`, in the frames `
 and with the product cutoffs `φ ⊠ θ`, `ψ ⊠ θ'`, of the lift of `a ⊗ 1` along the first coordinate
 `P₁` of `ℝⁿ⁺ⁿ'`, cut off near the axis `P₁ ζ = 0` (`TauCeti.ClassicalSymbol.conicLift`). By
 `TauCeti.exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rTensor_le`, `Q_ε`
-is `O(ε ^ m)` close to the chart term on pure tensors.
+is `O(ε ^ m)` close to the chart term on finite sums of pure tensors.
 
 This file computes the principal symbol of `Q_ε`. At a covector `ζ` of `M × N` at `p = (x, y)`,
 with components `ξ` on `M` and `η` on `N` (`TauCeti.prodCotangentFst`,
@@ -52,7 +52,13 @@ approximations has principal symbol `c(p, ζ) · s(x, ξ) ⊗ 1` with the real s
 `1 ⊗ Q`). For nonnegative `ρᵢ` and `θⱼ θ'ⱼ` the scalar is nonnegative, since `χ ≥ 0`. Blocks of
 `c₁ σ_P` and `c₂ σ_Q` with nonnegative scalars are the form to which the positivity of rescaled
 external product blocks relative to the uncut block applies
-(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`).
+(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`). That
+positivity needs, at every nonzero covector `ζ`, one of the two scalars to be positive on a nonzero
+component. For weights with compact support in their charts and positive somewhere at every point,
+this holds once `ε` is small, uniformly in the conic cutoff
+(`TauCeti.exists_pos_forall_sum_sum_conicCutoff_pos_or_sum_sum_conicCutoff_pos`): where the
+frequency of `ξ` is small against that of `η` in one pair of charts, it is small in every pair, up
+to constants comparing the charts on the compact supports.
 
 **Positivity relative to the uncut block.** At a nonzero covector `ζ`, the two scalars `c₁` of
 the approximations of `P ⊗ 1` and `c₂` of those of `1 ⊗ Q`, summed over the same pairs of charts
@@ -83,6 +89,9 @@ of `TauCeti.HomogeneousSymbol.conicLift` reads `χ(‖ξₑ‖² / (ε² (‖ξ�
 * `TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`,
   `TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`:
   the principal symbol of a sum of them, a real multiple of a lifted symbol.
+* `TauCeti.exists_pos_forall_sum_sum_conicCutoff_pos_or_sum_sum_conicCutoff_pos`: for small `ε`,
+  at every nonzero covector one of the scalars of the two sums is positive, on a nonzero
+  component.
 * `TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`:
   at a nonzero covector, one of the scalars of these sums is positive on a nonzero component.
 
@@ -758,6 +767,185 @@ theorem sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLi
 
 end Snd
 
+/-! ### At every covector, one of the two cutoff scalars is positive -/
+
+section Positive
+
+attribute [local instance] prodEuclideanChartedSpace
+
+/-- Real arithmetic for comparing the conic cutoffs of the two factors. Let `a`, `b` be the
+frequencies of `ξ`, `η` in one pair of charts and `a'`, `b'` in another, with `a' ≤ C a` and
+`b ≤ C' b'`, not both of `a`, `b` zero. If `0 < ε ≤ 1 / (1 + C C')`, then either `a > 0` and
+the cutoff ratio `a² / (ε² (a² + b²))` is at least `1 / 2`, or `b' > 0` and the ratio
+`b'² / (ε² (a'² + b'²))` is. -/
+private theorem pos_and_le_sq_div_or_pos_and_le_sq_div {a b a' b' ε C C' : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (ha' : 0 ≤ a') (hC : 0 ≤ C) (hC' : 0 ≤ C') (hε : 0 < ε)
+    (hε₀ : ε ≤ 1 / (1 + C * C')) (haa' : a' ≤ C * a) (hbb' : b ≤ C' * b')
+    (hab : a ≠ 0 ∨ b ≠ 0) :
+    (0 < a ∧ 1 / 2 ≤ a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))) ∨
+      (0 < b' ∧ 1 / 2 ≤ b' ^ 2 / (ε ^ 2 * (a' ^ 2 + b' ^ 2))) := by
+  have hCC' : 0 ≤ C * C' := mul_nonneg hC hC'
+  have hε₁ : ε ≤ 1 := hε₀.trans (div_le_one_of_le₀ (by linarith) (by positivity))
+  have hεC : ε * (C * C') ≤ 1 := by
+    rw [le_div_iff₀ (by positivity)] at hε₀
+    nlinarith
+  have hab2 : 0 < a ^ 2 + b ^ 2 := by
+    rcases hab with h | h
+    · exact add_pos_of_pos_of_nonneg (pow_pos (ha.lt_of_ne' h) 2) (sq_nonneg b)
+    · exact add_pos_of_nonneg_of_pos (sq_nonneg a) (pow_pos (hb.lt_of_ne' h) 2)
+  have hε2 : ε ^ 2 ≤ 1 := pow_le_one₀ hε.le hε₁
+  by_cases h : 1 / 2 ≤ a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))
+  · refine Or.inl ⟨ha.lt_of_ne' fun h0 ↦ ?_, h⟩
+    rw [h0, zero_pow two_ne_zero, zero_div] at h
+    norm_num at h
+  -- Otherwise `2 a² < ε² (a² + b²) ≤ a² + ε² b²`, so `a² < ε² b²`, and `a'² ≤ (ε C C')² b'² ≤ b'²`.
+  rw [not_le, div_lt_iff₀ (by positivity)] at h
+  have hlt : a ^ 2 < ε ^ 2 * b ^ 2 := by nlinarith [mul_le_mul_of_nonneg_right hε2 (sq_nonneg a)]
+  have hb'pos : 0 < b' := by
+    have hb0 : 0 < b := by
+      by_contra! hb0
+      rw [le_antisymm hb0 hb] at hlt
+      nlinarith [sq_nonneg a]
+    by_contra! hb'0
+    linarith [mul_nonpos_of_nonneg_of_nonpos hC' hb'0]
+  have ha'b' : a' ^ 2 ≤ b' ^ 2 := by
+    have h1 : a' ^ 2 ≤ C ^ 2 * a ^ 2 := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ ha' haa' 2
+    have h2 : b ^ 2 ≤ C' ^ 2 * b' ^ 2 := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ hb hbb' 2
+    have h3 : (ε * (C * C')) ^ 2 ≤ 1 := pow_le_one₀ (by positivity) hεC
+    calc a' ^ 2 ≤ C ^ 2 * a ^ 2 := h1
+      _ ≤ C ^ 2 * (ε ^ 2 * b ^ 2) := by gcongr
+      _ ≤ C ^ 2 * (ε ^ 2 * (C' ^ 2 * b' ^ 2)) := by gcongr
+      _ = (ε * (C * C')) ^ 2 * b' ^ 2 := by ring
+      _ ≤ 1 * b' ^ 2 := by gcongr
+      _ = b' ^ 2 := one_mul _
+  refine Or.inr ⟨hb'pos, ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_right hε2 (add_nonneg (sq_nonneg a') (sq_nonneg b'))]
+
+/-- A double sum of nonnegative reals with a positive term is positive. -/
+private theorem sum_sum_pos {ι κ : Type*} [Fintype ι] [Fintype κ] {g : ι → κ → ℝ}
+    (hg : ∀ i j, 0 ≤ g i j) {i₀ : ι} {j₀ : κ} (h₀ : 0 < g i₀ j₀) : 0 < ∑ i, ∑ j, g i j :=
+  Finset.sum_pos' (fun i _ ↦ Finset.sum_nonneg fun j _ ↦ hg i j)
+    ⟨i₀, Finset.mem_univ _, Finset.sum_pos' (fun j _ ↦ hg i₀ j) ⟨j₀, Finset.mem_univ _, h₀⟩⟩
+
+variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
+  [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) 1 M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n') 1 N]
+
+/-- **One of the cutoff scalars of the product-chart approximations is positive.** The principal
+symbols of the summed product-chart approximations of `P ⊗ 1` and `1 ⊗ Q` are `c₁ · s₁ ⊗ 1` and
+`c₂ · 1 ⊗ s₂`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`,
+`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`),
+with real scalars
+
+`c₁ = ∑ᵢ ∑ⱼ ρᵢ(x) wⱼ(y) χ(‖ξₑᵢ‖² / (ε² (‖ξₑᵢ‖² + ‖ηₑ'ⱼ‖²)))`,
+`c₂ = ∑ᵢ ∑ⱼ vᵢ(x) σⱼ(y) χ(‖ηfⱼ‖² / (ε² (‖ξdᵢ‖² + ‖ηfⱼ‖²)))`
+
+at a covector `ζ` of `M × N` at `(x, y)` with components `ξ` and `η`, read with frequencies in
+`C¹` charts `eᵢ`, `dᵢ` of `M` and `e'ⱼ`, `fⱼ` of `N`. Suppose that each of the four families of
+weights `ρᵢ`, `wⱼ`, `vᵢ`, `σⱼ` is nonnegative, has compact support in the source of its chart, and
+has a positive member at every point. Then there is `ε₀ > 0` such that for `0 < ε ≤ ε₀`, every conic
+cutoff `χ` and every nonzero covector `ζ`, either `ξ ≠ 0` and `c₁ > 0`, or `η ≠ 0` and `c₂ > 0`.
+
+Where `c₁ > 0`, the factor `s₁(x, ξ)` is invertible for elliptic `P`, and likewise for `c₂`; with
+`c₁, c₂ ≥ 0` this is the hypothesis under which a block of `c₁ σ_P` and `c₂ σ_Q` is positive
+relative to the uncut block
+(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`, `_of_right`).
+The constant `ε₀` is uniform in the point, the covector and the conic cutoff. -/
+theorem exists_pos_forall_sum_sum_conicCutoff_pos_or_sum_sum_conicCutoff_pos
+    {ι₁ κ₁ ι₂ κ₂ : Type*} [Fintype ι₁] [Fintype κ₁] [Fintype ι₂] [Fintype κ₂]
+    {e : ι₁ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : κ₁ → OpenPartialHomeomorph N (CoordinateSpace n')}
+    {d : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {f : κ₂ → OpenPartialHomeomorph N (CoordinateSpace n')}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
+    (hd : ∀ i, d i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (hf : ∀ j, f j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
+    {ρ : ι₁ → M → ℝ} {w : κ₁ → N → ℝ} {v : ι₂ → M → ℝ} {σ : κ₂ → N → ℝ}
+    (hρ : ∀ i x, 0 ≤ ρ i x) (hw : ∀ j y, 0 ≤ w j y) (hv : ∀ i x, 0 ≤ v i x)
+    (hσ : ∀ j y, 0 ≤ σ j y)
+    (hρc : ∀ i, HasCompactSupport (ρ i)) (hwc : ∀ j, HasCompactSupport (w j))
+    (hvc : ∀ i, HasCompactSupport (v i)) (hσc : ∀ j, HasCompactSupport (σ j))
+    (hρe : ∀ i, tsupport (ρ i) ⊆ (e i).source) (hwe : ∀ j, tsupport (w j) ⊆ (e' j).source)
+    (hvd : ∀ i, tsupport (v i) ⊆ (d i).source) (hσf : ∀ j, tsupport (σ j) ⊆ (f j).source)
+    (hρpos : ∀ x, ∃ i, 0 < ρ i x) (hwpos : ∀ y, ∃ j, 0 < w j y) (hvpos : ∀ x, ∃ i, 0 < v i x)
+    (hσpos : ∀ y, ∃ j, 0 < σ j y) :
+    ∃ ε₀, 0 < ε₀ ∧ ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ (χ : ConicCutoff) (p : M × N)
+      (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ), ζ ≠ 0 →
+      (prodCotangentFst p ζ ≠ 0 ∧ 0 < ∑ i, ∑ j, ρ i p.1 * (w j p.2 *
+          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
+            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+                ((prodCotangentSnd p ζ).comp
+                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))))) ∨
+      (prodCotangentSnd p ζ ≠ 0 ∧ 0 < ∑ i, ∑ j, σ j p.2 * (v i p.1 *
+          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+              ((prodCotangentSnd p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n') (f j) p.2).inverse)‖ ^ 2 /
+            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (d i) p.1).inverse)‖ ^ 2 +
+              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+                ((prodCotangentSnd p ζ).comp
+                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (f j) p.2).inverse)‖ ^ 2))))) := by
+  -- Frequencies in the charts `dᵢ` are bounded by those in the `eᵢ` on the supports, and
+  -- frequencies in the `e'ⱼ` by those in the `fⱼ`.
+  obtain ⟨C, hC0, hC⟩ := exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite
+    he hd hρc hvc hρe hvd
+  obtain ⟨C', hC'0, hC'⟩ := exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite
+    hf he' hσc hwc hσf hwe
+  refine ⟨1 / (1 + C * C'), by have := mul_nonneg hC0 hC'0; positivity,
+    fun ε hε hε₀ χ p ζ hζ ↦ ?_⟩
+  -- Reference terms of `c₁` and `c₂` with positive weights at `p`.
+  obtain ⟨i₁, hi₁⟩ := hρpos p.1
+  obtain ⟨j₁, hj₁⟩ := hwpos p.2
+  obtain ⟨i₂, hi₂⟩ := hvpos p.1
+  obtain ⟨j₂, hj₂⟩ := hσpos p.2
+  have hx₁ : p.1 ∈ tsupport (ρ i₁) := subset_tsupport _ hi₁.ne'
+  have hy₁ : p.2 ∈ tsupport (w j₁) := subset_tsupport _ hj₁.ne'
+  have hx₂ : p.1 ∈ tsupport (v i₂) := subset_tsupport _ hi₂.ne'
+  have hy₂ : p.2 ∈ tsupport (σ j₂) := subset_tsupport _ hj₂.ne'
+  have hab : ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i₁) p.1).inverse)‖ ≠ 0 ∨
+      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+        ((prodCotangentSnd p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j₁) p.2).inverse)‖ ≠
+        0 := by
+    -- Otherwise both components of `ζ` vanish.
+    by_contra! h
+    refine hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 ⟨?_, ?_⟩)
+    · by_contra hξ
+      exact (norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (he i₁) (hρe i₁ hx₁)
+        hξ)).ne' h.1
+    · by_contra hη
+      exact (norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (he' j₁) (hwe j₁ hy₁)
+        hη)).ne' h.2
+  rcases pos_and_le_sq_div_or_pos_and_le_sq_div (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
+      hC0 hC'0 hε hε₀ (hC i₁ i₂ p.1 ⟨hx₁, hx₂⟩ _) (hC' j₂ j₁ p.2 ⟨hy₂, hy₁⟩ _)
+      hab with ⟨ha, hχ⟩ | ⟨hb, hχ⟩
+  · -- The term `(i₁, j₁)` of `c₁` is positive, and the others are nonnegative.
+    refine Or.inl ⟨fun hξ ↦ by simp [hξ] at ha, sum_sum_pos (i₀ := i₁) (j₀ := j₁)
+      (fun i j ↦ mul_nonneg (hρ i _) (mul_nonneg (hw j _) (χ.nonneg _))) ?_⟩
+    rw [χ.apply_eq_one_of_one_div_two_le hχ, mul_one]
+    exact mul_pos hi₁ hj₁
+  · -- The term `(i₂, j₂)` of `c₂` is positive, and the others are nonnegative.
+    refine Or.inr ⟨fun hη ↦ by simp [hη] at hb, sum_sum_pos (i₀ := i₂) (j₀ := j₂)
+      (fun i j ↦ mul_nonneg (hσ j _) (mul_nonneg (hv i _) (χ.nonneg _))) ?_⟩
+    rw [χ.apply_eq_one_of_one_div_two_le hχ, mul_one]
+    exact mul_pos hj₂ hi₂
+
+end Positive
+
 /-! ### Positivity relative to the uncut block -/
 
 section Positivity
@@ -819,11 +1007,6 @@ theorem prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and
   have hone {r d : ℝ} (h : 1 / 2 ≤ r / d) : χ (r / (ε ^ 2 * d)) = 1 := by
     rw [mul_comm]
     exact χ.apply_div_mul_sq_eq_one hε hε₁ h
-  -- One term of a double sum of nonnegative terms bounds the sum from below.
-  have hterm (g : ι → κ → ℝ) (hg : ∀ i j, 0 ≤ g i j) : g i j ≤ ∑ i, ∑ j, g i j :=
-    (Finset.single_le_sum (f := g i) (fun j _ ↦ hg i j) (Finset.mem_univ j)).trans
-      (Finset.single_le_sum (f := fun i ↦ ∑ j, g i j)
-        (fun i _ ↦ Finset.sum_nonneg fun j _ ↦ hg i j) (Finset.mem_univ i))
   -- In the charts `eᵢ` and `e'ⱼ`, the frequency `(ξ', η')` of `ζ` is nonzero.
   have hne : (ξ', η') ≠ 0 := by
     intro h
@@ -837,10 +1020,10 @@ theorem prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and
         (IsManifold.maximalAtlas_subset_of_le (by simp) (he' j)) hy hη h₂
   rcases ne_zero_and_one_half_le_norm_fst_sq_div_or hne with ⟨h0, h⟩ | ⟨h0, h⟩
   · refine .inl ⟨fun hξ ↦ h0 (by simp [ξ', hξ]), ?_⟩
-    refine lt_of_lt_of_le ?_ (hterm _ fun i j ↦ mul_nonneg (hu i j) (χ.nonneg _))
+    refine sum_sum_pos (i₀ := i) (j₀ := j) (fun i j ↦ mul_nonneg (hu i j) (χ.nonneg _)) ?_
     exact mul_pos hui (lt_of_lt_of_eq one_pos (hone h).symm)
   · refine .inr ⟨fun hη ↦ h0 (by simp [η', hη]), ?_⟩
-    refine lt_of_lt_of_le ?_ (hterm _ fun i j ↦ mul_nonneg (hv i j) (χ.nonneg _))
+    refine sum_sum_pos (i₀ := i) (j₀ := j) (fun i j ↦ mul_nonneg (hv i j) (χ.nonneg _)) ?_
     exact mul_pos hvj (lt_of_lt_of_eq one_pos (hone h).symm)
 
 end Positivity

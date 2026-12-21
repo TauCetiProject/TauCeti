@@ -72,7 +72,7 @@ def geometricArtinMap : Kˣ →* Field.absoluteGaloisGroupAbelianization K :=
 
 @[simp]
 theorem geometricArtinMap_apply (x : Kˣ) : geometricArtinMap K x = (artinMap K x)⁻¹ := by
-  rw [geometricArtinMap, MonoidHom.inv_apply]
+  rw [geometricArtinMap, inv_apply]
 
 /-- The geometric local Artin map is continuous. -/
 theorem continuous_geometricArtinMap : Continuous (geometricArtinMap K) :=

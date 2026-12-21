@@ -81,7 +81,7 @@ theorem exists_eventually_mod_of_isPrimitiveRoot {E : Type*} [CommRing E] [IsDom
     refine (h_prim n).pow_inj (Finset.mem_range.mp (ha_lt n)) (Nat.mod_lt k (Nat.factorial_pos n))
       (mul_right_cancel₀ hr ?_)
     rw [← pow_eq_pow_mod k (h_prim n).pow_eq_one, ha]
-    simpa [MonoidHom.mul_apply, MonoidHom.pow_apply] using hk.symm
+    simpa [mul_apply, pow_apply] using hk.symm
   have h_large (t : Multiplicative ℚ≥0) : ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
     filter_upwards [mem_atTop t.toAdd.den] with m hm
     have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t := toAdd.injective <| by
@@ -92,7 +92,7 @@ theorem exists_eventually_mod_of_isPrimitiveRoot {E : Type*} [CommRing E] [IsDom
             simp [q, Nat.cast_div (Nat.dvd_factorial t.toAdd.den_pos hm) hden_ne]
         _ = (t.toAdd.num : ℚ≥0) / t.toAdd.den := by field_simp [hm_ne, hden_ne]
         _ = toAdd t := NNRat.num_div_den t.toAdd
-    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
+    rw [← h_pow, map_pow, map_pow, ← ha m, mul_apply, pow_apply]
   refine ⟨a, h_large, fun n ↦ (h_large (q n)).mono fun m hm ↦ ?_, h_mod⟩
   rw [← h_mod n (a m) hm, Nat.mod_eq_of_lt (Finset.mem_range.mp (ha_lt n))]
 

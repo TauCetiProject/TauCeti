@@ -29,7 +29,9 @@ A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a 
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
 seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
 vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
-(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). If `w` vanishes off a measurable set
+(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). For `1 ≤ p` and a measure concentrated
+on `U`, `‖f‖_p ≤ ‖1_s f‖_p + ‖1_{sᶜ ∩ U} f‖_p`
+(`TauCeti.eLpNorm_le_indicator_add_indicator_compl_inter`). If `w` vanishes off a measurable set
 `C` and is `ε`-close to `g` on `C`, then `‖w - g‖_p ≤ ε μ(C)^{1/p} + ‖1_{Cᶜ} g‖_p`
 (`TauCeti.eLpNorm_sub_le_of_forall_mem`): the error splits into a uniform error on `C` and the
 part of `g` that `w` does not see. In the other direction, a function with `K ≤ ‖f‖` almost
@@ -130,6 +132,22 @@ theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [Measurabl
     [TopologicalSpace ε] [Zero ε] [ENorm ε] {μ : Measure α} {f : α → ε} {s : Set α}
     (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
   rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
+
+/-- For `1 ≤ p` and a measure concentrated on `U`, the `Lᵖ` seminorm of `f` is at most the sum of
+those of its parts on `s` and on the rest `sᶜ ∩ U` of `U`. -/
+theorem eLpNorm_le_indicator_add_indicator_compl_inter {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {p : ℝ≥0∞} (hp : 1 ≤ p) (f : α → E) (s : Set α)
+    {U : Set α} (hU : ∀ᵐ x ∂μ, x ∈ U) :
+    eLpNorm f p μ ≤ eLpNorm (s.indicator f) p μ + eLpNorm ((sᶜ ∩ U).indicator f) p μ := by
+  have hae : f =ᵐ[μ] s.indicator f + (sᶜ ∩ U).indicator f := by
+    filter_upwards [hU] with x hx
+    by_cases hxs : x ∈ s
+    · rw [Pi.add_apply, Set.indicator_of_mem hxs,
+        Set.indicator_of_notMem fun h : x ∈ sᶜ ∩ U ↦ h.1 hxs, add_zero]
+    · rw [Pi.add_apply, Set.indicator_of_notMem hxs,
+        Set.indicator_of_mem (⟨hxs, hx⟩ : x ∈ sᶜ ∩ U), zero_add]
+  rw [eLpNorm_congr_ae hae]
+  exact eLpNorm_add_le hp
 
 /-- **A lower bound on a set bounds the `Lᵖ` seminorm from below.** If `K ≤ ‖f x‖ₑ` for almost
 every `x` in a measurable set `s` with `μ s ≠ 0`, then `K μ(s)^{1/p} ≤ ‖f‖_p` for every `p ≠ 0`,

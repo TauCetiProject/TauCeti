@@ -93,7 +93,7 @@ theorem toMultiplicativeIdealWeight_inv (χ : RayClassCharacter 𝔪) :
   rw [MultiplicativeIdealWeight.conj_apply]
   by_cases hI : I.IsPrimeTo 𝔪.support
   · simp only [toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hI, onIdeals_apply,
-      MonoidHom.inv_apply, Units.val_inv_eq_inv_val]
+      inv_apply, Units.val_inv_eq_inv_val]
     refine Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one ?_
       (Nat.card_pos (α := RayClassGroup 𝔪)).ne')
     rw [← Units.val_pow_eq_pow_val, ← map_pow, pow_card_eq_one', map_one, Units.val_one]

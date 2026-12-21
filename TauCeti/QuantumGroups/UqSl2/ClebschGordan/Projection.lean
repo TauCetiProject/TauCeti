@@ -201,16 +201,20 @@ theorem clebschGordanInclusion_projection_naturality (hq : IsGenericQuantumParam
       LinearMap.restrictScalars_apply, LinearMap.comp_apply] using h
   rw [hp, hp, map_smul]
 
-/-- At a generic parameter, the tensor product of endomorphisms of two signed ladder modules acts
-by the product of their Schur scalars. -/
-theorem tensorMap_apply_eq_schurScalar_smul (hq : IsGenericQuantumParameter q)
+/-- If the quantum integers through each ladder degree are nonzero, the tensor product of
+endomorphisms of two signed ladders acts by the product of their Schur scalars. -/
+theorem tensorMap_apply_eq_schurScalar_smul
+    (hqm : quantumFactorial q m ≠ 0)
+    (hqn : quantumFactorial q n ≠ 0)
     (f : Module.End (UqSl2 q) (LadderModule q m ε))
     (g : Module.End (UqSl2 q) (LadderModule q n δ))
     (x : Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) :
     tensorMap ℂ (UqSl2 q) f g x = (schurScalar f * schurScalar g) • x := by
   induction x using Tensor.inductionOn with
   | htmul a b =>
-    rw [tensorMap_tmul, apply_eq_schurScalar_smul hq f a, apply_eq_schurScalar_smul hq g b,
+    rw [tensorMap_tmul,
+      apply_eq_schurScalar_smul hqm f a,
+      apply_eq_schurScalar_smul hqn g b,
       ← smul_tmul', tmul_smul, smul_smul, mul_comm]
   | hadd _ _ hx hy => rw [map_add, hx, hy, smul_add]
 
@@ -243,7 +247,9 @@ theorem tensorMap_clebschGordanInclusion_vec (hq : IsGenericQuantumParameter q)
       (schurScalar f * schurScalar g) • clebschGordanInclusion hq j' (vec q _ _ l) := by
   rcases eq_and_eq_or_tensorMap_eq_zero hq f g with ⟨⟨rfl, rfl⟩, rfl, rfl⟩ | ⟨h0, hs0⟩
   · obtain rfl := Fin.ext hj
-    exact tensorMap_apply_eq_schurScalar_smul hq f g _
+    exact tensorMap_apply_eq_schurScalar_smul
+      (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _) f g _
   · simp [h0, hs0]
 
 /-- Naturality of the channel spectral projections
@@ -276,7 +282,10 @@ theorem clebschGordanProjection_tensorMap_inclusion_vec (hq : IsGenericQuantumPa
         (tensorMap ℂ (UqSl2 q) f g (clebschGordanInclusion hq j (vec q _ _ l))) =
       (if (j : ℕ) = (j' : ℕ) then schurScalar f * schurScalar g else 0) • vec q _ _ l := by
   rcases eq_and_eq_or_tensorMap_eq_zero hq f g with ⟨⟨rfl, rfl⟩, rfl, rfl⟩ | ⟨h0, hs0⟩
-  · rw [tensorMap_apply_eq_schurScalar_smul hq f g, LinearMap.map_smul_of_tower]
+  · rw [tensorMap_apply_eq_schurScalar_smul
+      (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _) f g,
+      LinearMap.map_smul_of_tower]
     by_cases hj : j = j'
     · subst hj; simp
     · simp [clebschGordanProjection_inclusion_of_ne hq (Ne.symm hj), Fin.val_ne_of_ne hj]

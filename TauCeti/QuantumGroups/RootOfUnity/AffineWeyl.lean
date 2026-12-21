@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 
 /-!
 # The level-`ℓ` affine Weyl group
@@ -40,6 +41,8 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 
 * `RootPairing.dotAction_affineCoreflection_levelPairing`: the generators of the dot action.
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
+* `RootPairing.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing`: `W_ℓ`
+  preserves the weights that are integral on every coroot.
 * `RootPairing.dotAction_apply_add_of_mem_affineWeylGroup_levelPairing`: the dot action of
   `W_ℓ` commutes with the translations by `X^W`.
 
@@ -109,5 +112,23 @@ theorem dotAction_apply_add_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K]
     AffineEquiv.dotAction ρ f (x + χ) = AffineEquiv.dotAction ρ f x + χ :=
   (P.levelPairing hd ℓ).dotAction_apply_add_of_mem_affineWeylGroup hf ρ
     (by rw [corootKer_flip_levelPairing]; exact hχ) x
+
+/-- **The level-`ℓ` affine Weyl group preserves integrality**: if every coroot takes an integer
+value at `x`, then so does every coroot at `f x` for `f ∈ W_ℓ`. The weights integral on every
+coroot form the coweight lattice of the flipped pairing, which the reflections of `P` preserve and
+which contains the translations by the `ℓ_β β`. -/
+theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
+    (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {x : M}
+    (hx : ∀ j, ∃ n : ℤ, P.coroot' j x = n) (j : ι) : ∃ n : ℤ, P.coroot' j (f x) = n := by
+  obtain ⟨hlin, htr⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
+  have h0 : f 0 ∈ P.flip.coweightLattice := span_le.mpr (by
+    rintro _ ⟨i, rfl⟩
+    dsimp only
+    rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
+    exact nsmul_mem (P.flip.coroot_mem_coweightLattice i) _) htr
+  rw [AffineEquiv.apply_eq_linear_add f x]
+  have hlx := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hlin
+    (P.flip.mem_coweightLattice.mpr hx)
+  exact P.flip.mem_coweightLattice.mp (add_mem hlx h0) j
 
 end RootPairing

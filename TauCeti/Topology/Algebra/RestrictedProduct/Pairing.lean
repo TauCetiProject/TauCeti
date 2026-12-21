@@ -127,7 +127,7 @@ theorem restrictedProductPairing_single_left [DecidableEq ι] (i : ι) (x : M i)
     (y : Πʳ i, [N i, (B i : Set (N i))]) :
     restrictedProductPairing e h (RestrictedProduct.single A i x) y = e i x (y i) := by
   rw [restrictedProductPairing_apply, finsum_eq_single _ i fun j hj ↦ by
-    rw [RestrictedProduct.single_eq_of_ne A x hj, map_zero, AddMonoidHom.zero_apply],
+    rw [RestrictedProduct.single_eq_of_ne A x hj, map_zero, _root_.zero_apply],
     RestrictedProduct.single_eq_same]
 
 /-- **Left nondegeneracy.** If every local pairing is nondegenerate on the left, so is the
