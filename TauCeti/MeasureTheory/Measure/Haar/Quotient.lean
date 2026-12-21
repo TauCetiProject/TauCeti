@@ -80,8 +80,6 @@ and so on).
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`.
-* `Subgroup.continuous_uncurry_apply_out`: for `F` continuous on `X × G` and invariant under `H` in
-  its second variable, `(x, q) ↦ F x q.out` is continuous on `X × G ⧸ H`.
 * `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
   second variable, `x ↦ mean of F x` is continuous.
 * `Subgroup.hasSum_quotientMean`: means of continuous invariant functions dominated by a summable
@@ -430,23 +428,6 @@ theorem quotientMean_comp_mul_left {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x 
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.mk_mul, QuotientGroup.liftPeriodic_mk]
 
-omit [H.Normal] [CompactSpace (G ⧸ H)] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
-/-- **Representatives with a parameter.** If `F` is continuous on `X × G` and each `F x` is
-invariant under right multiplication by `H`, then `(x, q) ↦ F x q.out` is continuous on
-`X × G ⧸ H`. -/
-@[to_additive /-- **Representatives with a parameter.** If `F` is continuous on `X × G` and each
-`F x` is invariant under addition of elements of `H`, then `(x, q) ↦ F x q.out` is continuous on
-`X × G ⧸ H`. -/]
-theorem continuous_uncurry_apply_out {X α : Type*} [TopologicalSpace X] [TopologicalSpace α]
-    {F : X → G → α} (hF : ∀ x g, ∀ h ∈ H, F x (g * h) = F x g)
-    (hc : Continuous (Function.uncurry F)) :
-    Continuous fun p : X × G ⧸ H ↦ F p.1 p.2.out := by
-  rw [← (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff]
-  refine hc.congr fun ⟨x, g⟩ ↦ ?_
-  simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair,
-    QuotientGroup.apply_out_mk (hF x)]
-
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- **Continuity of a mean depending on a parameter.** If `F` is continuous on `X × G` and each
 `F x` is invariant under right multiplication by `H`, then the mean over `G ⧸ H` of `F x` is
@@ -461,7 +442,7 @@ theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G �
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
   simp only [quotientMean_eq_integral_out H (haarMeasure ⊤)]
   exact TauCeti.continuous_parametric_integral_of_compactSpace (haarMeasure ⊤)
-    (f := fun x (q : G ⧸ H) ↦ F x q.out) (H.continuous_uncurry_apply_out hF hc)
+    (f := fun x (q : G ⧸ H) ↦ F x q.out) (QuotientGroup.continuous_uncurry_apply_out hF hc)
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
@@ -541,7 +522,8 @@ theorem quotientMean_integral {Y : Type*} [TopologicalSpace Y] [MeasurableSpace 
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
   -- At the representatives, the integrand is a bounded continuous function on `G ⧸ H × Y`.
   have hcont : Continuous fun p : (G ⧸ H) × Y ↦ F p.1.out p.2 :=
-    (H.continuous_uncurry_apply_out (F := fun y x ↦ F x y) (fun y x h hh ↦ h_per x y h hh)
+    (QuotientGroup.continuous_uncurry_apply_out (F := fun y x ↦ F x y)
+      (fun y x h hh ↦ h_per x y h hh)
       (hc.comp continuous_swap)).comp continuous_swap
   rw [quotientMean_eq_integral_out H (haarMeasure ⊤),
     integral_congr_ae (.of_forall fun y ↦ quotientMean_eq_integral_out H (haarMeasure ⊤) _)]

@@ -187,18 +187,19 @@ In this section `f` is continuous and left invariant under the rational points `
 
 open GlobalNumberFields
 
-variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
-include hΓ
-
 /-- **Rational central translations.** For `f` left invariant under the rational points,
 `f(z_D(M + γ) g) = f(z_D(M) g)` for every matrix `γ` over `E`. -/
-theorem apply_adelicCenter_add_mul (g : adelicUnitaryGroup E s)
+theorem apply_adelicCenter_add_mul {X : Type*} {f : adelicUnitaryGroup E s → X}
+    (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (g : adelicUnitaryGroup E s)
     (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     {γ : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
     (hγ : γ ∈ principalMatrixProdSubgroup E p p) :
     f (D.adelicCenter (M + γ) * g) = f (D.adelicCenter M * g) := by
   obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
   rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+
+variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
+include hΓ
 
 /-- The integrand `M ↦ ψ(T, M) f(z_D(M) g)` of the coefficient `f_{D,T}(g)` is invariant under the
 matrices over `E`. -/
