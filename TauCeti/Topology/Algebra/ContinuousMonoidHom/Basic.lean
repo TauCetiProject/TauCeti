@@ -25,8 +25,9 @@ file packages it, and inclusions between subgroups, for the subspace topology. I
 provides inverse conjugation `n ↦ g⁻¹ * n * g` on a normal subgroup, together with its evaluation,
 identity, and composition laws, and the continuous lift through a quotient by a normal subgroup.
 Mathlib's `QuotientTopGroup.mk` is the quotient projection; this file adds its evaluation
-(`QuotientTopGroup.mk_apply`), and `Subgroup.quotientContinuousMonoidHomEquiv` identifies
-continuous homomorphisms out of the quotient with those whose kernels contain the normal subgroup.
+(`QuotientTopGroup.mk_apply`, with its additive form `QuotientTopAddGroup.mk_apply`), and
+`Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the
+quotient with those whose kernels contain the normal subgroup.
 Named compatibility proofs describe subgroup inclusions and composition of scalar/coefficient maps
 for pullbacks of cochains; composition uses Mathlib's semiconjugacy API. A continuous homomorphism
 compatible with actions on a monoid `M` is likewise compatible with the identity of `Additive M`
@@ -426,7 +427,7 @@ namespace QuotientTopGroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- Evaluation of Mathlib's continuous quotient projection at `g` is the class of `g`. -/
-@[simp]
+@[to_additive (attr := simp) QuotientTopAddGroup.mk_apply]
 theorem mk_apply (N : Subgroup G) [N.Normal] (g : G) : mk N g = (g : G ⧸ N) :=
   (rfl)
 
