@@ -130,6 +130,11 @@ def pullbackTop {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶
       RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData) :=
   pullback h hcomm ⊤ ⋙ enlarge σ' (by rw [Scheme.IdealSheafData.comap_top])
 
+instance pullbackTop_additive {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
+    (hcomm : h ≫ σ = σ' ≫ h) : (pullbackTop h hcomm).Additive := by
+  unfold pullbackTop
+  infer_instance
+
 private lemma pullback_top_iso_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     (hc : h ≫ σ = σ' ≫ h) (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
     ((pullback h hc ⊤).obj E).iso.hom =

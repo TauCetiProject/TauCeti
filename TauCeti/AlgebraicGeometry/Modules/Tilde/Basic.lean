@@ -475,14 +475,14 @@ end AffineChart
 pullback of the section `m` of `M~` to the section `1 ⊗ m` of `(S ⊗_R M)~`. -/
 @[simp]
 theorem unit_tildeFunctorCompPullbackIso_hom_app (M : ModuleCat.{u} R) :
-    (tilde.toTildeΓNatIso (R := R)).hom.app M ≫
+    (tilde.adjunction (R := R)).unit.app M ≫
       (moduleSpecΓFunctor (R := R)).map
         ((Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)).unit.app (tilde M)) ≫
       (pushforwardCompModuleSpecΓFunctorIso φ).hom.app _ ≫
       (ModuleCat.restrictScalars φ.hom).map
         ((moduleSpecΓFunctor (R := S)).map ((tildeFunctorCompPullbackIso φ).hom.app M)) =
     (ModuleCat.extendRestrictScalarsAdj φ.hom).unit.app M ≫
-      (ModuleCat.restrictScalars φ.hom).map ((tilde.toTildeΓNatIso (R := S)).hom.app _) := by
+      (ModuleCat.restrictScalars φ.hom).map ((tilde.adjunction (R := S)).unit.app _) := by
   have := Adjunction.unit_leftAdjointUniq_hom_app
     (((tilde.adjunction (R := R)).comp
       (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))).ofNatIsoRight
@@ -702,11 +702,6 @@ theorem tilde_map_smul_id (M : ModuleCat.{u} R) (r : R) :
   exact (algebraMap_smul (M := Γ(tilde M, ⊤)) Γ(Spec R, ⊤) r _).symm
 
 end GlobalSections
-
-/-- At a module the adjunction unit is the canonical global-sections isomorphism. -/
-@[simp]
-lemma tilde_adjunction_unit_app {R : CommRingCat.{u}} (M : ModuleCat.{u} R) :
-    (tilde.adjunction (R := R)).unit.app M = (tilde.toTildeΓNatIso (R := R)).hom.app M := (rfl)
 
 /-- At a sheaf of modules on an affine scheme, the adjunction counit is the canonical map from
 its associated sheaf of global sections. -/
