@@ -203,8 +203,8 @@ theorem isCubicalRepresentative_cubicalFundamentalClassRel_rigidContinuationOrie
     ⟨fun ha uv ↦ ?_, fun ha u ↦ (ha u.val).trans (IsUnit.unit_spec _).symm⟩
   -- No configuration of dimension zero is broken, so every configuration is unbroken.
   have huv : uv ∈ (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r)ᶜ := fun huv ↦
-    absurd (h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ huv)
-      (by omega)
+    absurd (IsMorseSmaleMap.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary
+      (isMorseSmaleMap_id_iff.2 h) h₀ h₁ hf₀ huv) (by omega)
   exact (ha ⟨uv, huv⟩).trans (IsUnit.unit_spec _)
 
 end Rigid
@@ -243,8 +243,8 @@ private lemma reading_morseContinuationSpaceSourceComp {a : criticalPoints 𝓘(
         (v.val.1.val.1 : M), hX₁.lowerLevelPoint (c₁ j₁) (v.val.1.val.1 : M)) := by
   -- The configuration `v` is rigid, hence unbroken.
   have hv : v ∉ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ a r := fun hv ↦
-    absurd (h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ hv)
-      (by omega)
+    absurd (IsMorseSmaleMap.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary
+      (isMorseSmaleMap_id_iff.2 h) h₀ h₁ hf₀ hv) (by omega)
   obtain ⟨-, hv₁⟩ := notMem_morseContinuationSpaceBoundary.1 hv
   have hy := end_mem_unstableSet_inter_stableSet hv
   refine ⟨(hX₀.mem_morseSourceBrokenPairSet hX₁).2 ⟨hpa, har, Subtype.property _, hy⟩,
@@ -288,8 +288,8 @@ private lemma reading_morseContinuationSpaceTargetComp {b : criticalPoints 𝓘(
         hX₁.levelPoint (c₁ j₁) (h₁.morseBrokenTrajectorySpaceEquivSlice hf₁ hdense hbr w : M)) := by
   -- The configuration `v` is rigid, hence unbroken.
   have hv : v ∉ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p b := fun hv ↦
-    absurd (h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ hv)
-      (by omega)
+    absurd (IsMorseSmaleMap.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary
+      (isMorseSmaleMap_id_iff.2 h) h₀ h₁ hf₀ hv) (by omega)
   obtain ⟨hv₀, -⟩ := notMem_morseContinuationSpaceBoundary.1 hv
   have hy := end_mem_unstableSet_inter_stableSet hv
   refine ⟨(hX₀.mem_morseTargetBrokenPairSet hX₁).2 ⟨hpb, hbr, hy, Subtype.property _⟩,

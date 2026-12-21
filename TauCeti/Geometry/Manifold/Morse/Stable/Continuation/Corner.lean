@@ -108,26 +108,6 @@ namespace IsMorseSmaleMap
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
 
-/-! #### Index bounds -/
-
-include h h₀ h₁ hf₀ in
-/-- A configuration from `z` to `r` along `φ` with `ind z ≤ ind r` is unbroken. -/
-private theorem notMem_morseContinuationSpaceBoundary_of_le {z : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁} (hzr : manifoldMorseIndex 𝓘(ℝ, E) f₀ z ≤
-      manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
-    (d : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r) :
-    d ∉ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r := by
-  rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hzr]
-  exact notMem_empty d
-
-include h h₀ h₁ hf₀ in
-/-- A broken configuration from `z` to `r` along `φ` lowers the index: `ind r < ind z`. -/
-private theorem manifoldMorseIndex_lt_of_mem_boundary {z : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁} {d : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r}
-    (hd : d ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r) :
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ z :=
-  not_le.1 fun hzr ↦ h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ hzr d hd
-
 /-! #### Arcs in the faces through a corner -/
 
 variable (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
@@ -199,7 +179,8 @@ private theorem exists_arc_source_fst [Countable ι] {x z : criticalPoints 𝓘(
       ∃ O : Set (hX₀.morseBrokenTrajectorySpace c₀ x z), IsOpen O ∧ u ∈ O ∧
         hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r '' (O ×ˢ {n}) ⊆
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have hn := h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ hzr.le n
+  have hn := eq_empty_iff_forall_notMem.1
+    (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hzr.le) n
   have := h₀.discreteTopology_morseBrokenTrajectorySpaceBoundary hc₀ hf₀ hdense₀ hxz.le
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
     (hφ.of_le (by simp)) hzr.le
@@ -272,7 +253,8 @@ private theorem exists_arc_target_snd [Countable ι] {x : criticalPoints 𝓘(�
       ∃ O : Set (hX₁.morseBrokenTrajectorySpace c₁ w r), IsOpen O ∧ u ∈ O ∧
         hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r '' ({n} ×ˢ O) ⊆
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have hn := h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ hxw.le n
+  have hn := eq_empty_iff_forall_notMem.1
+    (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxw.le) n
   have := h₁.discreteTopology_morseBrokenTrajectorySpaceBoundary hc₁ hf₁ hdense₁ hwr.le
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
     (hφ.of_le (by simp)) hxw.le
@@ -334,7 +316,7 @@ private theorem exists_eq_of_notMem_morseContinuationSpaceFaceInterior
       by_contra hd
       exact hv ((mem_morseContinuationSpaceFaceInterior hc₀ hc₁).2 (Or.inl ⟨z, a, d, ha, hd, had⟩))
     have hxz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
-    have hzr := h.manifoldMorseIndex_lt_of_mem_boundary h₀ h₁ hf₀ hd
+    have hzr := h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ hd
     rcases mem_morseContinuationSpaceBoundary.1 hd with hs' | ht'
     · obtain ⟨z₂, a', n, ha', rfl⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ hs'
       have hzz₂ := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a'.property
@@ -351,7 +333,7 @@ private theorem exists_eq_of_notMem_morseContinuationSpaceFaceInterior
       by_contra he
       exact hv ((mem_morseContinuationSpaceFaceInterior hc₀ hc₁).2 (Or.inr ⟨w₁, e, b, he, hb, heb⟩))
     have hw₁r := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.property
-    have hxw₁ := h.manifoldMorseIndex_lt_of_mem_boundary h₀ h₁ hf₀ he
+    have hxw₁ := h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ he
     rcases mem_morseContinuationSpaceBoundary.1 he with hs' | ht'
     · obtain ⟨z, a, n, ha, rfl⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ hs'
       have hxz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
@@ -387,8 +369,8 @@ private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f
   · -- The configuration after the second break is unbroken, at the target too.
     exact disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp
       hc₀ hc₁ (hdense₁ w r)) ⟨q, hq.trans hassoc.symm⟩
-      ⟨(_, n), ⟨mem_univ _, h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ hz₂r.le n⟩,
-        rfl⟩
+      ⟨(_, n), ⟨mem_univ _, eq_empty_iff_forall_notMem.1
+        (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hz₂r.le) n⟩, rfl⟩
   by_cases ha'' : a'' ∈ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z'
   · -- A broken first factor breaks first at `z`, and its rigid rest from `z` ends at `z' = z₂`.
     obtain ⟨z₃, a₃, a₄, ha₃, rfl⟩ :=
@@ -439,7 +421,8 @@ private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
       have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
       exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp
         hc₀ hc₁ (hdense₁ w r)) ⟨_, hcomm⟩ ⟨(a'', d''), ⟨mem_univ _,
-          h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ (by omega) d''⟩, hq⟩).elim
+          eq_empty_iff_forall_notMem.1
+            (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega)) d''⟩, hq⟩).elim
     · exact eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha'' ha hq
   · by_cases hb'' : b'' ∈ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w' r
     · -- A broken second factor leaves a rigid configuration, unbroken at the source, unlike the
@@ -450,8 +433,9 @@ private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
         exact hb''
       have hxw' := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨e''⟩
       exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
-        hc₀ hc₁ (hdense₀ x z)) ⟨_, rfl⟩ ⟨(e'', b''), ⟨h.notMem_morseContinuationSpaceBoundary_of_le
-          h₀ h₁ hf₀ (by omega) e'', mem_univ _⟩, hq⟩).elim
+        hc₀ hc₁ (hdense₀ x z)) ⟨_, rfl⟩ ⟨(e'', b''), ⟨eq_empty_iff_forall_notMem.1
+          (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega)) e'', mem_univ _⟩,
+            hq⟩).elim
     · exact eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb'' hb (hq.trans hcomm.symm)
 
 include h h₀ h₁ hf₀ hdense₀ hdense₁ in
@@ -478,8 +462,8 @@ private theorem faces_of_target_target {x : criticalPoints 𝓘(ℝ, E) f₀}
   · -- The configuration before the first break is unbroken, at the source too.
     exact disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
       hc₀ hc₁ (hdense₀ x z)) ⟨q, hq.trans hassoc⟩
-      ⟨(n, _), ⟨h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ hxw₂.le n, mem_univ _⟩,
-        rfl⟩
+      ⟨(n, _), ⟨eq_empty_iff_forall_notMem.1
+        (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxw₂.le) n, mem_univ _⟩, rfl⟩
   by_cases hb'' : b'' ∈ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r
   · -- A broken second factor breaks first at `w = w₂`, and its rigid rest ends at `w₁`.
     obtain ⟨w₃, b₃, b₄, hb₃, rfl⟩ :=
