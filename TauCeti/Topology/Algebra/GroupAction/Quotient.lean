@@ -32,6 +32,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 
 * `Topology.IsQuotientMap.orbitRelQuotientHomeomorph`: a quotient map whose fibres are the
   orbits identifies the orbit space with its target.
+* `Topology.IsQuotientMap.quotientGroupHomeomorph`: a quotient map `G → X` whose fibres are the
+  left cosets of a subgroup `H` identifies `G ⧸ H` with `X`.
 * `TauCeti.continuous_ofQuotientStabilizer` proves continuity of the orbit map descended to a
   stabilizer quotient when the corresponding orbit map is continuous.
 * `TauCeti.continuous_orbitRelQuotientLift_iff`: the descent of a `G`-invariant map to the orbit
@@ -547,6 +549,37 @@ theorem orbitRelQuotientHomeomorph_symm_apply (hq : IsQuotientMap q)
     (hq.orbitRelQuotientHomeomorph h).symm (q e) = Quotient.mk _ e :=
   (hq.orbitRelQuotientHomeomorph h).symm_apply_eq.2
     (hq.orbitRelQuotientHomeomorph_mk h e).symm
+
+end Topology.IsQuotientMap
+
+namespace Topology.IsQuotientMap
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] {H : Subgroup G}
+  {q : G → X}
+
+/-- A quotient map `q : G → X` whose fibres are the left cosets of a subgroup `H` identifies
+`G ⧸ H` with `X`. By definition `G ⧸ H` is `Quotient (QuotientGroup.leftRel H)`, and
+`QuotientGroup.leftRel H` is `MulAction.orbitRel H.op G`, so `G ⧸ H` is the orbit space of the
+right action of `H` and this is `Topology.IsQuotientMap.orbitRelQuotientHomeomorph`; the coset
+`(a : G ⧸ H)` is `Quotient.mk _ a` by the same definitional equality. -/
+noncomputable def quotientGroupHomeomorph (hq : IsQuotientMap q)
+    (h : ∀ a b, q b = q a ↔ a⁻¹ * b ∈ H) : G ⧸ H ≃ₜ X :=
+  hq.orbitRelQuotientHomeomorph fun _ _ ↦ eq_comm.trans ((h _ _).trans
+    (QuotientGroup.leftRel_apply.symm.trans MulAction.orbitRel_apply))
+
+/-- The group quotient homeomorphism sends the coset of `a` to `q a`. -/
+@[simp]
+theorem quotientGroupHomeomorph_mk (hq : IsQuotientMap q)
+    (h : ∀ a b, q b = q a ↔ a⁻¹ * b ∈ H) (a : G) :
+    hq.quotientGroupHomeomorph h (a : G ⧸ H) = q a :=
+  hq.orbitRelQuotientHomeomorph_mk _ a
+
+/-- The inverse of the group quotient homeomorphism sends `q a` to the coset of `a`. -/
+@[simp]
+theorem quotientGroupHomeomorph_symm_apply (hq : IsQuotientMap q)
+    (h : ∀ a b, q b = q a ↔ a⁻¹ * b ∈ H) (a : G) :
+    (hq.quotientGroupHomeomorph h).symm (q a) = (a : G ⧸ H) :=
+  hq.orbitRelQuotientHomeomorph_symm_apply _ a
 
 end Topology.IsQuotientMap
 
