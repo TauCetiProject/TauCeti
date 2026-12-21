@@ -20,7 +20,7 @@ and `𝔬₁ : TauCeti.MorseOrientation f₁ X₁` orient their unstable manifol
 `N(x, y)` along the identity of `M` (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpace`)
 carry representing continuation chain systems with coefficients in a ring whose only unit is `1`,
 such as `ZMod 2` (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one`).
+`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared`).
 This file gives them with integral coefficients when every continuation space has dimension at
 most one, `ind x ≤ ind y + 1`, as for Morse functions on the circle.
 
@@ -687,7 +687,7 @@ Then every continuation space `N(x, y)` with `ind y ≤ ind x` has an integral f
 continuation chain system from `S₀` to `S₁` represents these classes and gives every rigid
 continuation trajectory the sign of its end for `𝔬₀` and `𝔬₁`: its `0`-chains are the coefficients
 of the integral continuation map. This is the integral form of
-`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one` along the identity,
+`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared` along the identity,
 with the orientations of the continuation spaces of Barraud, Damian, Humilière and Oancea,
 Chapter 6. -/
 theorem exists_continuationChainSystem_isRepresenting_of_morseOrientation

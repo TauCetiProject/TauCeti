@@ -300,8 +300,7 @@ a smooth Morse–Smale `φ`, the identity included, with coefficients in a ring 
 dense above those of `f₁`, such systems exist by
 `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared` when every
 continuation space has dimension at most two and those of dimension two have collared boundaries,
-and with no collar hypothesis when every continuation space has dimension at most one, by
-`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one`. -/
+a hypothesis that is vacuous when every continuation space has dimension at most one. -/
 def dgMorseComplexContinuationHom
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
