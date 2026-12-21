@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Bubble.Tree
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Plane
@@ -24,8 +25,9 @@ three poles `0`, `1` and `∞`. Its one-parameter family of Floer data is
 there are necks of length `R - 1` along the three ends, and as `R → ∞` the sphere breaks into the
 pair of pants, three PSS planes and the Floer cylinders that the necks carry between them.
 
-This file assembles that broken configuration in a closed manifold `M`
-(`exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedComparison_longNeck`, in the
+This file assembles that broken configuration in a closed manifold `M`, with a bubble tree at
+every bubbling point of the pair of pants
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedComparison_longNeck`, in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Let `uₖ` be smooth solutions of the family for
 parameters `2 ≤ Rₖ → ∞`, of symplectic area at most `A`, where `|H_q| ≤ B_q`. Along one
 subsequence, with the energy bound `E₀ = A + 2 (B₀ + B₁ + B_∞)`:
@@ -33,6 +35,10 @@ subsequence, with the energy bound `E₀ = A + 2 (B₀ + B₁ + B_∞)`:
 * **The pair of pants.** The solutions converge on `S`, off a finite set `Z` of bubbling points, to
   a `C¹` solution `v` of the Floer equation of the pair-of-pants data
   (`exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_cappedComparison_pairOfPants`).
+* **The bubbling points of the pair of pants.** Every `z ∈ Z` carries a mass `m z`, the energy lost
+  there, and a bubble tree of that mass for the pair-of-pants structure frozen at `z`; the energy of
+  `v` and the masses together are at most `E₀`
+  (`exists_strictMono_isBubbleTree_and_setIntegral_add_sum_le_cappedComparison_pants`).
 * **The PSS planes.** At each end `q`, the solutions read in the positive end chart `φ'_q`
   translated by `Rₖ + 3` converge, off the translates of a finite set `Z_q` of the strip, to a
   `C¹` solution `w_q` of the negative PSS plane data of the end Hamiltonian
@@ -52,14 +58,16 @@ solutions converge to them pointwise off finite sets, which the end leaves far o
 (`exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart`). The chains along the
 necks survive every further subsequence, so they are extracted first; the limits on the three PSS
 plane pieces persist along further subsequences too, so one extraction serves the three ends
-(`TauCeti.extraction_forall_mem_finset`), and the limit on the pair of pants is extracted last.
+(`TauCeti.extraction_forall_mem_finset`); the limit on the pair of pants comes next, and the masses
+and bubble trees at its bubbling points last.
 
 Nondegeneracy enters in two forms, as in the pair-of-pants broken limit
 (`exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical`): the
 orbits of `H_q` for the end orbits of the limit on the pair of pants, and the orbits of `H'_q` for
 the planes and the levels. They differ only on the output end, where the orbits of `H'_∞` are
-those of `H_∞` run backwards. The bubble trees at the bubbling points, the pole of the output plane
-and the energy carried by the necks between the pieces and the levels are not treated here.
+those of `H_∞` run backwards. The bubble trees at the bubbling points of the PSS planes and of the
+levels, the pole of the output plane and the energy carried by the necks between the pieces and the
+levels are not treated here.
 
 ## References
 
@@ -68,6 +76,9 @@ and the energy carried by the necks between the pieces and the levels are not tr
   the comparison of the pair-of-pants product with the quantum product.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 3, on compactness up to breaking.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Section 4.6 (bubbling off at the points where energy
+  concentrates) and the proof of Theorem 5.3.1 (the bubble tree).
 -/
 
 public section
@@ -153,11 +164,64 @@ private theorem eventually_tendsto_positiveEndChart_add_atBot (he : Continuous e
   filter_upwards [hoff] with s hs
   exact (he.tendsto _).comp (hpt (s, 0) (by simpa using hs))
 
+/-- **The limits on the three PSS plane pieces.** Under the hypotheses of
+`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane` at every end,
+there are thresholds `δP q > 0` such that every sequence `uₖ` of smooth solutions of the comparison
+family for parameters `2 ≤ Rₖ → ∞`, with integrable symplectic area density and area at most `A`,
+has one subsequence along which it converges on the PSS plane pieces of all three ends, with the
+energy bound `A + 2 (B₀ + B₁ + B_∞)` (`IsPlaneLimit`). -/
+private theorem exists_pos_forall_exists_strictMono_forall_isPlaneLimit [FiniteDimensional ℝ F]
+    (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
+    (hnd' : ∀ q, ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x)) :
+    ∃ δP : Puncture → ℝ, (∀ q, 0 < δP q) ∧ ∀ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
+      Tendsto R atTop atTop → (∀ k, 2 ≤ R k) →
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.cappedComparisonAlmostComplex J hJ (R k)
+          (equivRealProdCLM.symm z)).almostComplexStructureAt (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
+      (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
+      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ q ∈ Finset.univ,
+        IsPlaneLimit ω H J h₀ hJ e q (δP q) (A + 2 * ∑ q, B q) (fun n ↦ R (ψ n))
+          (fun n ↦ u (ψ n)) := by
+  choose δP hδP hP using fun q ↦
+    exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane hω h₀ hJ q
+      (hJp q) (hJs q) hH (fun r ↦ (hHs r).of_le (by norm_num)) (hHs q) hB he he_inj hde (hnd' q)
+  refine ⟨δP, hδP, fun R u A hR hR2 hu hfl hA harea ↦ extraction_forall_mem_finset
+    (fun q _ ψ hψ ↦ ?_) fun q _ ψ ψ' hψ' h ↦ IsPlaneLimit.comp h hψ'⟩
+  obtain ⟨ψ', Z, w, m, hψ', hZ, hcard, hconc, -, hw, hwper, hloc, hpt, -, hfl', hint, hm, -,
+    hE, hx⟩ := hP q (R := fun n ↦ R (ψ n)) (u := fun n ↦ u (ψ n)) (hR.comp hψ.tendsto_atTop)
+      (fun _ ↦ hR2 _) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hA _) (fun _ ↦ harea _)
+  -- The masses of the bubbling points are positive, so the energy of the limit is at most `E₀`.
+  have hm0 : 0 ≤ ∑ z ∈ Z, m z := Finset.sum_nonneg fun z hz ↦ (hδP q).le.trans (hm z hz)
+  exact ⟨ψ', hψ', Z, w, hZ, hcard, hconc, hw, hwper, hloc, hpt, hfl', hint, by linarith, hx⟩
+
 /-- **Solutions of the comparison family converge to a broken configuration at the long-neck
-end.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `J₀` be `ω`-compatible,
-let `J_q(t)` be `ω`-tame end structures of period one, `C³` on `ℝ × M`, and let `H_q` be
-period-one `C⁴` Hamiltonians with `|H_q| ≤ B_q`, such that all one-periodic orbits of every `H_q`
-and of every end Hamiltonian `H'_q = positiveEndHamiltonian H q` are nondegenerate. Let
+end, with a bubble tree at every bubbling point of the pair of pants.** Let `ω` be a
+nondegenerate two-form on a closed manifold `M`, let `J₀` be `ω`-compatible, let `J_q(t)` be
+`ω`-tame end structures of period one, `C³` on `ℝ × M`, and let `H_q` be period-one `C⁴`
+Hamiltonians with `|H_q| ≤ B_q`, such that all one-periodic orbits of every `H_q` and of every end
+Hamiltonian `H'_q = positiveEndHamiltonian H q` are nondegenerate. Let
 `e : M → F` be a `C¹` injective map with injective differential into a finite-dimensional normed
 space, and let the pair-of-pants data be tamed and bounded through `e` over compact parts of `S`,
 as in `exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_cappedComparison_pairOfPants`.
@@ -170,8 +234,14 @@ area density and area `∫ uₖ^* ω ≤ A`, and let `E₀ = A + 2 (B₀ + B₁ 
 subsequence `φ`:
 
 * the solutions converge on `S`, off a finite set `Z ⊆ S` with `#Z * δ ≤ E₀` at whose points energy
-  at least `δ` concentrates, to a `C¹` solution `v` of the pair-of-pants data of energy at most
-  `E₀`, locally uniformly after applying `e` and pointwise in `M`;
+  at least `δ` concentrates, to a `C¹` solution `v` of the pair-of-pants data of integrable energy
+  density, locally uniformly after applying `e` and pointwise in `M`;
+* every point `z ∈ Z` carries a mass `m z ≥ δ`: for small `ε > 0` the energies of `u_(φ n)` over
+  `B_ε(z)` for the pair-of-pants perturbation converge to `m z` plus the energy of `v` over the
+  punctured disc, and the energy of `v` on `S \ Z` and the masses together are at most `E₀`;
+* every point `z ∈ Z` carries a bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`) of mass `m z`
+  along `u ∘ φ`, for the pair-of-pants perturbation and the pair-of-pants structure frozen at `z`,
+  with a mass gap `η > 0`;
 * at each end `q`, the solutions read in `z ↦ φ'_q(z + (R_(φ n) + 3, 0))` converge, off the
   translates by `(0, 1)` of a finite set `Z_q` of the strip with `#Z_q * δP q ≤ E₀`, to a `C¹`
   solution `w_q` of the PSS plane data of `H'_q`, of period one and of energy at most `E₀`;
@@ -182,7 +252,7 @@ subsequence `φ`:
   the properties of `exists_pos_forall_exists_strictMono_levels_cappedComparison_neck`, which runs
   from `x_q` to `x'_q`: its orbits `γ 0, …, γ m` satisfy `γ 0 = x_q` and `γ m = x'_q` when
   `m > 0`, and `x_q = x'_q` when there is no level. -/
-theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedComparison_longNeck
+theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedComparison_longNeck
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀)
     (hJ : ∀ q t, ω.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
     (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
@@ -227,7 +297,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedComparison_
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧
-        ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M),
+        ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
         ↑Z ⊆ thricePuncturedSphereReal ∧ Z.card * δ ≤ A + 2 * ∑ q, B q ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ thricePuncturedSphereReal,
           ω.floerEnergyDensity
@@ -248,10 +318,23 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedComparison_
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
           (thricePuncturedSphereReal \ ↑Z) ∧
-        ∫ y in thricePuncturedSphereReal \ ↑Z, ω.floerEnergyDensity
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v y ≤
-            A + 2 * ∑ q, B q ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
+        (∫ y in thricePuncturedSphereReal \ ↑Z, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
+          ∑ z ∈ Z, m z ≤ A + 2 * ∑ q, B q ∧
+        (∀ z ∈ Z, ∀ hz : z ∈ thricePuncturedSphereReal, ∃ η > 0, IsBubbleTree ω
+          (fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+          (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩) e η (u ∘ φ)
+          (fun _ ↦ 0) (fun _ ↦ 1) z (m z)) ∧
         ∀ q, ∃ (Zq : Finset (ℝ × ℝ)) (w : ℝ × ℝ → M),
           (Zq : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Zq.card * δP q ≤ A + 2 * ∑ q, B q ∧
           (∀ z ∈ Zq, ∀ ε > 0, ∀ᶠ n in atTop, δP q ≤ ∫ y in ball z ε, ω.floerEnergyDensity
@@ -334,44 +417,43 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedComparison_
   obtain ⟨δ', ℓ, κ, hδ', hℓ, hκ, hlev⟩ :=
     exists_pos_forall_exists_strictMono_forall_levels_cappedComparison_neck hω h₀ hJ hJp hJs hH
       hHs hB he he_inj hde hnd'
-  choose δP hδP hP using fun q ↦
-    exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane hω h₀ hJ q
-      (hJp q) (hJs q) hH (fun r ↦ (hHs r).of_le (by norm_num)) (hHs q) hB he he_inj hde (hnd' q)
+  obtain ⟨δP, hδP, hP⟩ := exists_pos_forall_exists_strictMono_forall_isPlaneLimit hω h₀ hJ hJp
+    hJs hH hHs hnd' hB he he_inj hde
   refine ⟨δ, hδ, δP, δ', ℓ, κ, fun q ↦ ⟨hδP q, hδ' q, hℓ q, hκ q⟩,
     fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   -- First the chains along the necks, which survive every further subsequence.
   obtain ⟨φ₀, hφ₀, hch⟩ := hlev hR hR2 hu hfl hA harea
   -- Then the limits on the three PSS plane pieces, along one further subsequence `ψ₁`.
-  have hplane (q : Puncture) (ψ : ℕ → ℕ) (hψ : StrictMono ψ) : ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧
-      IsPlaneLimit ω H J h₀ hJ e q (δP q) (A + 2 * ∑ q, B q) (fun n ↦ R (φ₀ (ψ (ψ' n))))
-        (fun n ↦ u (φ₀ (ψ (ψ' n)))) := by
-    obtain ⟨ψ', Z, w, m, hψ', hZ, hcard, hconc, -, hw, hwper, hloc, hpt, -, hfl', hint, hm, -,
-      hE, hx⟩ := hP q (R := fun n ↦ R (φ₀ (ψ n))) (u := fun n ↦ u (φ₀ (ψ n)))
-        ((hR.comp hφ₀.tendsto_atTop).comp hψ.tendsto_atTop) (fun _ ↦ hR2 _) (fun _ ↦ hu _)
-        (fun _ ↦ hfl _) (fun _ ↦ hA _) (fun _ ↦ harea _)
-    -- The masses of the bubbling points are positive, so the energy of the limit is at most `E₀`.
-    have hm0 : 0 ≤ ∑ z ∈ Z, m z := Finset.sum_nonneg fun z hz ↦ (hδP q).le.trans (hm z hz)
-    exact ⟨ψ', hψ', Z, w, hZ, hcard, hconc, hw, hwper, hloc, hpt, hfl', hint, by linarith, hx⟩
-  obtain ⟨ψ₁, hψ₁, hpl⟩ := extraction_forall_mem_finset (s := Finset.univ)
-    (P := fun q ψ ↦ IsPlaneLimit ω H J h₀ hJ e q (δP q) (A + 2 * ∑ q, B q)
-      (fun n ↦ R (φ₀ (ψ n))) (fun n ↦ u (φ₀ (ψ n))))
-    (fun q _ ↦ hplane q) fun q _ ψ ψ' hψ' h ↦ IsPlaneLimit.comp h hψ'
-  -- Last the limit on the pair of pants, along a further subsequence `ψ₂`.
-  obtain ⟨ψ₂, Z, v, hψ₂, hZ, hcard, hconc, -, hv, hloc, hpt, -, hvfl, hvint, hvE, hend⟩ :=
+  obtain ⟨ψ₁, hψ₁, hpl⟩ := hP (R := fun n ↦ R (φ₀ n)) (u := fun n ↦ u (φ₀ n))
+    (hR.comp hφ₀.tendsto_atTop) (fun _ ↦ hR2 _) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hA _)
+    (fun _ ↦ harea _)
+  -- Then the limit on the pair of pants, along a further subsequence `ψ₂`.
+  obtain ⟨ψ₂, Z, v, hψ₂, hZ, hcard, hconc, -, hv, hloc, hpt, hdconv, hvfl, hvint, -, hend⟩ :=
     hS (R := fun n ↦ R (φ₀ (ψ₁ n))) (u := fun n ↦ u (φ₀ (ψ₁ n)))
       ((hR.comp hφ₀.tendsto_atTop).comp hψ₁.tendsto_atTop) (fun _ ↦ hu _) (fun _ ↦ hfl _)
       (fun _ ↦ hA _) (fun _ ↦ harea _)
-  refine ⟨φ₀ ∘ ψ₁ ∘ ψ₂, hφ₀.comp (hψ₁.comp hψ₂), Z, v, hZ, hcard, hconc, hv, hloc, hpt, hvfl,
-    hvint, hvE, fun q ↦ ?_⟩
+  -- Last the masses and bubble trees at its bubbling points, along a further subsequence `χ`.
+  obtain ⟨χ, hχ, m, hδm, hm, hsum, htree⟩ :=
+    exists_strictMono_isBubbleTree_and_setIntegral_add_sum_le_cappedComparison_pants hω h₀ hJ hJp
+      (fun q ↦ (hJs q).of_le (by norm_num)) hH (fun q ↦ (hHs q).of_le (by norm_num)) hB
+      (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hJc hL
+      (R := fun n ↦ R (φ₀ (ψ₁ (ψ₂ n)))) (u := fun n ↦ u (φ₀ (ψ₁ (ψ₂ n))))
+      ((hR.comp hφ₀.tendsto_atTop).comp (hψ₁.comp hψ₂).tendsto_atTop) (fun _ ↦ hR2 _)
+      (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hA _) (fun _ ↦ harea _) hδ hZ hconc hv hloc hdconv
+  have hχt := hχ.tendsto_atTop
+  have hptχ (y : ℝ × ℝ) (hy : y ∈ thricePuncturedSphereReal \ ↑Z) := (hpt y hy).comp hχt
+  refine ⟨φ₀ ∘ ψ₁ ∘ ψ₂ ∘ χ, hφ₀.comp (hψ₁.comp (hψ₂.comp hχ)), Z, v, m, hZ, hcard,
+    fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv, hloc.comp_tendsto hχt, hptχ, hvfl,
+    hvint, hδm, hm, hsum, htree, fun q ↦ ?_⟩
   obtain ⟨Zq, w, hZq, hcardq, hconcq, hw, hwper, hlocq, hptq, hflq, hintq, hEq, x', hx',
-    hwu, hwp⟩ := (hpl q (Finset.mem_univ q)).comp hψ₂
+    hwu, hwp⟩ := (hpl q (Finset.mem_univ q)).comp (hψ₂.comp hχ)
   obtain ⟨m, σ, hσ, htop, hRσ, hb, hheavy, hlight, γ, Zl, wl, hγ, hlevels, hmatch⟩ :=
-    hch (hψ₁.comp hψ₂) q
+    hch (hψ₁.comp (hψ₂.comp hχ)) q
   obtain ⟨y, hy, hyu, hyp⟩ := hend q
   -- The end orbit `x` of the pair of pants and the orbit `x'` of the plane piece are limits of
   -- the solutions along the end, so the chain runs from `x` to `x'`.
   obtain ⟨x, hx, hg, hvu, hvp⟩ :=
-    exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he.continuous q hpt hy
+    exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he.continuous q hptχ hy
       hyu hyp
   exact ⟨Zq, w, hZq, hcardq, hconcq, hw, hwper, hlocq, hptq, hflq, hintq, hEq, x, hx, x', hx', hvu,
     hvp, hwu, hwp, m, σ, hσ, htop, hRσ, hb, hheavy, hlight, γ, Zl, wl, hγ, hlevels,
