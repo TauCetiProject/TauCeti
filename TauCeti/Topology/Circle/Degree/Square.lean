@@ -743,6 +743,7 @@ theorem squareOfOffset_squareCenterOffset (y : Fin 2 → I) :
   fin_cases i <;> simp [squareOfOffset]
 
 /-- The point with offset `0` is the centre `(1 / 2, 1 / 2)` of the square. -/
+@[simp]
 theorem squareOfOffset_zero :
     squareOfOffset 0 = fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩ := by
   funext i

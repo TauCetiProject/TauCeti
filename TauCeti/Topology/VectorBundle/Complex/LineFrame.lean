@@ -46,9 +46,9 @@ that its normal Cauchy–Riemann operator can be written on the trivial line ove
 quotient map identifying exactly the points whose coordinates differ by integers (for instance
 `Module.Basis.cubeToQuotient` for a lattice torus `E ⧸ Λ`), every section of `E` along `u` that
 is continuous on the square and takes the same values on opposite edges descends to a continuous
-section over `X` (`TauCeti.exists_continuous_section_apply_eq`). In particular such a frame
-descends to `X`: a complex line over the torus `X` with torus clutching number `0` has a continuous
-nowhere vanishing section
+section over `X` (`TauCeti.exists_continuous_section_comp_eq_of_square_edges`). In particular such a
+frame descends to `X`: a complex line over the torus `X` with torus clutching number `0` has a
+continuous nowhere vanishing section
 (`TauCeti.exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero`). Conversely, a
 continuous nowhere vanishing section over any `X` frames the line along every map of the square, so
 the torus clutching number vanishes along every map of the torus
@@ -237,7 +237,8 @@ theorem exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero (hF : f
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
   obtain ⟨v, hv⟩ := exists_ne (0 : F)
   -- The frame applied to `v` descends to a section over `X`.
-  obtain ⟨s, hs, hsu⟩ := exists_continuous_section_apply_eq hu (fun y y' ↦ (hfib y y').1)
+  obtain ⟨s, hs, hsu⟩ := exists_continuous_section_comp_eq_of_square_edges hu
+    (fun y y' ↦ (hfib y y').1)
     (ψ := fun y ↦ Ψ y v)
     (hΨc.comp (continuous_id.prodMk continuous_const)) (fun t ↦ hΨR t v) fun s ↦ hΨT s v
   refine ⟨s, hs, fun x hx ↦ ?_⟩

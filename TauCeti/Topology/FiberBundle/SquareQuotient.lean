@@ -19,13 +19,13 @@ Let `u : I² → X` be a quotient map that identifies only points of the square 
 differ by integers, such as the torus glued from the square along opposite edges. A section `ψ` of
 a bundle `E` over `X` along `u`, continuous on the square as a map to the total space and taking the
 same values on opposite edges, is constant on the fibres of `u`, so it descends to a continuous
-section of `E` over `X` (`TauCeti.exists_continuous_section_apply_eq`). The total space carries an
-arbitrary topology: no fibre bundle structure is assumed.
+section of `E` over `X` (`TauCeti.exists_continuous_section_comp_eq_of_square_edges`). The total
+space carries an arbitrary topology: no fibre bundle structure is assumed.
 
 ## Main results
 
-* `TauCeti.exists_continuous_section_apply_eq`: a section along the square that agrees on opposite
-  edges descends to a continuous section over the torus glued from the square.
+* `TauCeti.exists_continuous_section_comp_eq_of_square_edges`: a section along the square that
+  agrees on opposite edges descends to a continuous section over the torus glued from the square.
 -/
 
 public section
@@ -43,7 +43,8 @@ quotient map from the square onto `X` that identifies only points whose coordina
 integers, such as the torus glued from the square along opposite edges. A section `ψ` of `E`
 along `u`, continuous on the square and taking the same values on opposite edges, is `s ∘ u` for a
 continuous section `s` of `E` over `X`. -/
-theorem exists_continuous_section_apply_eq {u : C(Fin 2 → I, X)} (hu : Topology.IsQuotientMap u)
+theorem exists_continuous_section_comp_eq_of_square_edges {u : C(Fin 2 → I, X)}
+    (hu : Topology.IsQuotientMap u)
     (hfib : ∀ y y', u y = u y' → ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n) {ψ : ∀ y, E (u y)}
     (hψ : Continuous fun y ↦ TotalSpace.mk' F (u y) (ψ y))
     (hR : ∀ t,

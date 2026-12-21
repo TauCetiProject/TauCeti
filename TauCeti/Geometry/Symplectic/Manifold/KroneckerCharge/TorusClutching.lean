@@ -144,6 +144,7 @@ theorem squareCenterTube_apply (p : Unit × ℂ) :
 
 /-- The core of the tube about the centre is the image of the centre of the square, the point with
 offset `0`. -/
+@[simp]
 theorem squareCenterTube_unit_zero : squareCenterTube u ((), 0) = u (squareOfOffset 0) := by
   rw [squareCenterTube_apply, univBall_apply_zero]
 
@@ -247,8 +248,11 @@ private theorem exists_continuous_frame_eq_zpow_mul {τ : ∀ y, ℂ ≃L[ℂ] E
       (Continuous fun q : (Fin 2 → I) × ℂ ↦ TotalSpace.mk' ℂ (u q.1) (Ψ q.1 q.2)) ∧
         ∀ y ∈ Cube.boundary (Fin 2), ∀ v, Ψ y v =
           τ y (((squareCenterDirection y ^ (-torusClutchingNumber ℂ E u) : Circle) : ℂ) * v) := by
-  set c : (Fin 2 → I) → Circle := fun y ↦ squareCenterDirection y ^ (-torusClutchingNumber ℂ E u)
-  have hc : ContinuousOn c (Cube.boundary (Fin 2)) := continuousOn_squareCenterDirection.zpow _
+  set c : (Fin 2 → I) → Circle := squareCenterDirection ^ (-torusClutchingNumber ℂ E u)
+    with hc_def
+  have hc : ContinuousOn c (Cube.boundary (Fin 2)) := by
+    rw [hc_def, Pi.pow_def]
+    exact continuousOn_squareCenterDirection.zpow _
   -- The twist is multiplication by `c y`.
   set g : (Fin 2 → I) → ℂ ≃L[ℂ] ℂ := fun y ↦
     (LinearEquiv.smulOfNeZero ℂ ℂ (c y : ℂ) (Circle.coe_ne_zero _)).toContinuousLinearEquiv
@@ -263,8 +267,7 @@ private theorem exists_continuous_frame_eq_zpow_mul {τ : ∀ y, ℂ ≃L[ℂ] E
       fun v ↦ by simp [hg], Module.finrank_self, pow_one]
   have h₀ : relativeClutchingNumber u (fun y ↦ (g y).trans (τ y)) = 0 := by
     rw [relativeClutchingNumber_trans u hτ.continuousOn hgcont, ← hτ.torusClutchingNumber_eq,
-      funext hgdet, show c = squareCenterDirection ^ (-torusClutchingNumber ℂ E u) from rfl,
-      squareBoundaryDegree_zpow continuousOn_squareCenterDirection,
+      funext hgdet, hc_def, squareBoundaryDegree_zpow continuousOn_squareCenterDirection,
       squareBoundaryDegree_squareCenterDirection]
     ring
   have hτ' : ContinuousOn
@@ -282,7 +285,8 @@ private theorem exists_continuous_frame_eq_zpow_mul {τ : ∀ y, ℂ ≃L[ℂ] E
       fun q hq ↦ ⟨hq.1, mem_univ _⟩
   obtain ⟨Ψ, hΨc, hΨ⟩ :=
     exists_continuous_frame_eqOn_of_relativeClutchingNumber_eq_zero (finrank_self ℂ) hτ' h₀
-  exact ⟨Ψ, hΨc, fun y hy v ↦ by rw [hΨ y hy, ContinuousLinearEquiv.trans_apply, hg]⟩
+  exact ⟨Ψ, hΨc, fun y hy v ↦ by
+    rw [hΨ y hy, ContinuousLinearEquiv.trans_apply, hg, hc_def, Pi.pow_apply]⟩
 
 /-- **A section with a single zero of charge the torus clutching number.** Let `E` be a complex
 line bundle over a torus `X` glued from the square by a quotient map `u` that identifies exactly the
@@ -313,7 +317,8 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
     rw [mul_left_comm, ← Circle.coe_mul]
     simp
   -- So the section descends to a continuous section over `X`, vanishing only at the centre.
-  obtain ⟨s, hs, hsu⟩ := exists_continuous_section_apply_eq hu (fun y y' ↦ (hfib y y').1)
+  obtain ⟨s, hs, hsu⟩ := exists_continuous_section_comp_eq_of_square_edges hu
+    (fun y y' ↦ (hfib y y').1)
     (ψ := fun y ↦ Ψ y (G y))
     (hΨc.comp (continuous_id.prodMk hGc))
     (fun t ↦ by

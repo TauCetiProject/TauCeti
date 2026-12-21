@@ -26,7 +26,9 @@ charge. Unlike `w ↦ w ^ n` for `n : ℤ`, it is continuous at `0` for negative
 * `TauCeti.continuous_signedPow`: it is continuous.
 * `TauCeti.signedPow_ofReal_mul`: `signedPow n (r ζ) = r ^ |n| ζ ^ n` for `r` real and `ζ` on the
   unit circle.
-* `TauCeti.eq_zero_of_signedPow_eq_zero`: it vanishes only at `0`.
+* `TauCeti.signedPow_zero_left`: the monomial of winding number `0` is the constant `1`.
+* `TauCeti.signedPow_eq_zero_iff`, `TauCeti.eq_zero_of_signedPow_eq_zero`: for `n ≠ 0` it vanishes
+  exactly at `0`, and for `n = 0` nowhere.
 -/
 
 public section
@@ -67,12 +69,21 @@ theorem signedPow_ofReal_mul (n : ℤ) (r : ℝ) (ζ : Circle) :
       rw [← Circle.coe_inv_eq_conj, Circle.coe_inv]
     simp [signedPow, hk.ne', map_mul, Complex.conj_ofReal, hc, mul_pow, zpow_neg]
 
-/-- The monomial of winding number `n` vanishes only at `0`. -/
-theorem eq_zero_of_signedPow_eq_zero {n : ℤ} {w : ℂ} (h : signedPow n w = 0) : w = 0 := by
+/-- The monomial of winding number `0` is the constant `1`. -/
+@[simp]
+theorem signedPow_zero_left (w : ℂ) : signedPow 0 w = 1 := by
+  simp [signedPow]
+
+/-- The monomial of winding number `n` vanishes exactly at `0` when `n ≠ 0`, and nowhere when
+`n = 0`. -/
+@[simp]
+theorem signedPow_eq_zero_iff {n : ℤ} {w : ℂ} : signedPow n w = 0 ↔ w = 0 ∧ n ≠ 0 := by
   rcases le_or_gt 0 n with hn | hn
-  · rw [signedPow_of_nonneg hn] at h
-    exact eq_zero_of_pow_eq_zero h
-  · rw [signedPow_of_neg hn] at h
-    exact (map_eq_zero _).1 (eq_zero_of_pow_eq_zero h)
+  · rw [signedPow_of_nonneg hn, pow_eq_zero_iff', Ne, Int.toNat_eq_zero, Ne, hn.ge_iff_eq']
+  · rw [signedPow_of_neg hn, pow_eq_zero_iff', map_eq_zero, Ne, Int.natAbs_eq_zero]
+
+/-- The monomial of winding number `n` vanishes only at `0`. -/
+theorem eq_zero_of_signedPow_eq_zero {n : ℤ} {w : ℂ} (h : signedPow n w = 0) : w = 0 :=
+  (signedPow_eq_zero_iff.1 h).1
 
 end TauCeti
