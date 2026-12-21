@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
 
 import Mathlib.Algebra.CharP.Quotient
 import Mathlib.RingTheory.NormTrace
-import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
 
@@ -98,7 +98,8 @@ theorem natCast_pow_dvd_frobeniusSubst_iff [Fact p.Prime] (hp : IsSMulRegular R 
 theorem natCast_pow_dvd_norm_frobeniusAlgebra_sub {k : ℕ} {f g : R⟦X⟧}
     (h : (p : R⟦X⟧) ^ k ∣ f - g) : (p : R⟦X⟧) ^ k ∣ N f - N g :=
   let := frobeniusAlgebra R p
-  Algebra.dvd_norm_sub_norm_of_algebraMap_dvd_sub (by simpa using h)
+  Ideal.mem_span_singleton.mp (Algebra.norm_sub_norm_mem_of_sub_mem_map
+    (by simpa [Ideal.map_span, Ideal.mem_span_singleton] using h))
 
 section Basis
 
