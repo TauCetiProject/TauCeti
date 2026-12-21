@@ -151,7 +151,7 @@ theorem compressiveWidth_anti (K : Set E) (h : m ≤ n) :
 theorem gelfandWidth_empty (m : ℕ) : gelfandWidth (∅ : Set E) m = 0 :=
   nonpos_iff_eq_zero.mp <| (gelfandWidth_le (L := ⊤) (by simp)).trans (by simp)
 
-/-- The zero subspace witnesses vanishing of every width at or above the ambient rank. -/
+/-- The `m`th Gelfand width of `K` is zero when `m` is at least the rank of `E`. -/
 theorem gelfandWidth_eq_zero_of_rank_le (K : Set E) (h : Module.rank ℝ E ≤ m) :
     gelfandWidth K m = 0 := by
   refine nonpos_iff_eq_zero.mp ((gelfandWidth_le (L := ⊥) ((rank_quotient_le _).trans h)).trans ?_)
