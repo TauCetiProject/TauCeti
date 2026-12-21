@@ -10,6 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
+import TauCeti.Analysis.Calculus.CoordinateDeriv
+import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -170,31 +173,26 @@ theorem pullbackMetricCoeff_comp_eq_coordinatePullback {m : ℕ}
     pullbackMetricCoeff I (φ ∘ ψ) x = coordinatePullback ψ (pullbackMetricCoeff I φ) x := by
   set L := (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)).comp
     (NormedSpace.fromTangentSpace (ψ x)).symm.toContinuousLinearMap
+  set J := Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap
   have hvec (p : Fin m) :
       mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I (φ ∘ ψ) x (EuclideanSpace.basisFun (Fin m) ℝ p) =
-        ∑ k, fderiv ℝ ψ x (EuclideanSpace.single p 1) k •
-          mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
-            (EuclideanSpace.basisFun (Fin n) ℝ k) := by
+        ∑ k, J.transpose p k • mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
+          (EuclideanSpace.basisFun (Fin n) ℝ k) := by
     have hcomp : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I (φ ∘ ψ) x
         ((NormedSpace.fromTangentSpace x).symm (EuclideanSpace.basisFun (Fin m) ℝ p)) =
         L (fderiv ℝ ψ x (EuclideanSpace.single p 1)) := by
       rw [mfderiv_comp x hφ hψ.mdifferentiableAt, mfderiv_eq_fderiv]
       simp [L]
     rw [NormedSpace.fromTangentSpace_symm_apply] at hcomp
-    rw [hcomp]
-    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr
-      (fderiv ℝ ψ x (EuclideanSpace.single p 1))]
-    rw [map_sum]
+    rw [hcomp, L.apply_eq_sum_single]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp [L, NormedSpace.fromTangentSpace_symm_apply]
-  ext i j
-  rw [pullbackMetricCoeff_apply,
-    coordinatePullback_apply ψ (pullbackMetricCoeff I φ) x i j, hvec i, hvec j, sum_inner]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [inner_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [real_inner_smul_left, real_inner_smul_right, ← pullbackMetricCoeff_apply]
-  ring
+    have hJ : fderiv ℝ ψ x (EuclideanSpace.single p 1) k = J k p := by
+      simpa [J] using Matrix.toEuclideanLin_apply_single_apply J p k 1
+    simp [L, hJ, NormedSpace.fromTangentSpace_symm_apply]
+  rw [pullbackMetricCoeff_def, funext hvec, Matrix.gram_sum_smul,
+    coordinatePullback_eq_transpose_mul_mul]
+  have hconj : J.transpose.map (starRingEnd ℝ) = J.transpose := by ext; simp
+  simp [pullbackMetricCoeff_def, hconj, J]
 
 /-- Composing with a local Riemannian isometry does not change the pulled-back metric
 coefficients at a point where the parametrization is differentiable. -/

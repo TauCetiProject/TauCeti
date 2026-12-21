@@ -58,10 +58,8 @@ variable {ι κ μ : Type*} [DecidableEq ι] [Fintype κ]
 `(ψ^* g)_ij(x) = Σ_{k, l} g_{kl}(ψ x) (Dψ(x) eᵢ)_k (Dψ(x) eⱼ)_l`. -/
 def coordinatePullback (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ)
     (g : EuclideanSpace ℝ κ → Matrix κ κ ℝ) (x : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
-  Matrix.of fun i j ↦
-    ∑ k, ∑ l, g (ψ x) k l *
-      fderiv ℝ ψ x (EuclideanSpace.single i 1) k *
-      fderiv ℝ ψ x (EuclideanSpace.single j 1) l
+  let J : Matrix κ ι ℝ := Matrix.of fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k
+  Jᵀ * g (ψ x) * J
 
 /-- Unfolding lemma for `TauCeti.coordinatePullback`. -/
 theorem coordinatePullback_apply (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ)
@@ -69,8 +67,11 @@ theorem coordinatePullback_apply (ψ : EuclideanSpace ℝ ι → EuclideanSpace 
     coordinatePullback ψ g x i j =
       ∑ k, ∑ l, g (ψ x) k l *
         fderiv ℝ ψ x (EuclideanSpace.single i 1) k *
-        fderiv ℝ ψ x (EuclideanSpace.single j 1) l :=
-  Matrix.of_apply ..
+        fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
+  simp only [coordinatePullback, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
+    Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
 
 /-- `TauCeti.coordinatePullback` at `x` depends only on the germ of `ψ` at `x` and the value of
 `g` at `ψ x`. -/
@@ -79,8 +80,7 @@ theorem coordinatePullback_congr_of_eventuallyEq
     {g₁ g₂ : EuclideanSpace ℝ κ → Matrix κ κ ℝ} {x : EuclideanSpace ℝ ι}
     (hψ : ψ₁ =ᶠ[𝓝 x] ψ₂) (hg : g₁ (ψ₁ x) = g₂ (ψ₁ x)) :
     coordinatePullback ψ₁ g₁ x = coordinatePullback ψ₂ g₂ x := by
-  ext i j
-  simp only [coordinatePullback_apply, hψ.fderiv_eq, ← hψ.eq_of_nhds, hg]
+  simp only [coordinatePullback, hψ.fderiv_eq, ← hψ.eq_of_nhds, hg]
 
 /-- Matrix formula for `TauCeti.coordinatePullback`: at `x`, pulling back `g` along `ψ` yields
 `Jᵀ * g (ψ x) * J`, where `J` is the matrix of `fderiv ℝ ψ x`. -/
@@ -91,21 +91,10 @@ theorem coordinatePullback_eq_transpose_mul_mul [Fintype ι]
       (Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap)ᵀ * g (ψ x) *
         Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap := by
   set J := Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap
-  have hJ (k : κ) (i : ι) : J k i = fderiv ℝ ψ x (EuclideanSpace.single i 1) k := by
-    simpa [J] using (Matrix.toEuclideanLin_apply_single_apply J i k 1).symm
-  ext i j
-  simp only [coordinatePullback_apply, Matrix.mul_apply, Matrix.transpose_apply,
-    Finset.sum_mul, hJ]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-
-omit [Fintype κ] in
-/-- Pulling back metric coefficients along the identity map leaves them unchanged. -/
-@[simp]
-theorem coordinatePullback_id [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ) :
-    coordinatePullback id g = g := by
-  ext x i j
-  simp [coordinatePullback_apply, fderiv_id, PiLp.single_apply, eq_comm]
+  have hJ : Matrix.of (fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k) = J := by
+    ext k i
+    simpa [J] using Matrix.toEuclideanLin_apply_single_apply J i k 1
+  simp only [coordinatePullback, hJ]
 
 omit [Fintype κ] in
 /-- Pulling back metric coefficients along a translation `y ↦ y + c` evaluates the coefficient
@@ -114,8 +103,19 @@ field at `x + c`. -/
 theorem coordinatePullback_add_right [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
     (c x : EuclideanSpace ℝ ι) :
     coordinatePullback (fun y ↦ y + c) g x = g (x + c) := by
-  ext i j
-  simp [coordinatePullback_apply, fderiv_add_const, PiLp.single_apply, eq_comm]
+  have hJ : Matrix.of (fun k i : ι ↦ fderiv ℝ (fun y ↦ y + c) x (EuclideanSpace.single i 1) k) =
+      1 := by
+    ext k i
+    simp [fderiv_add_const, PiLp.single_apply, Matrix.one_apply]
+  simp only [coordinatePullback, hJ, Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
+
+omit [Fintype κ] in
+/-- Pulling back metric coefficients along the identity map leaves them unchanged. -/
+@[simp]
+theorem coordinatePullback_id [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ) :
+    coordinatePullback id g = g := by
+  funext x
+  simpa [Function.id_def] using coordinatePullback_add_right g 0 x
 
 /-- Pulling back metric coefficients along a continuous linear map `L` evaluates `g` at `L x`
 and contracts with `L (eᵢ)` and `L (eⱼ)`. -/
@@ -150,30 +150,27 @@ variable (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ)
 /-- Pullback preserves the zero field. -/
 @[simp]
 theorem coordinatePullback_zero : coordinatePullback ψ 0 = 0 := by
-  ext x i j
-  simp [coordinatePullback_apply]
+  funext x
+  simp [coordinatePullback]
 
 /-- Pullback distributes over addition of coefficient fields. -/
 @[simp]
 theorem coordinatePullback_add :
     coordinatePullback ψ (g + h) = coordinatePullback ψ g + coordinatePullback ψ h := by
-  ext x i j
-  simp [coordinatePullback_apply, add_mul, Finset.sum_add_distrib]
+  funext x
+  simp [coordinatePullback, Matrix.mul_add, Matrix.add_mul]
 
 /-- Pullback commutes with constant scalar multiplication. -/
 @[simp]
 theorem coordinatePullback_smul (a : ℝ) :
     coordinatePullback ψ (a • g) = a • coordinatePullback ψ g := by
-  ext x i j
-  simp [coordinatePullback_apply, mul_assoc, Finset.mul_sum]
+  funext x
+  simp [coordinatePullback]
 
 /-- Pulling back the transposed coefficient field transposes the pulled-back coefficients. -/
 theorem coordinatePullback_transpose (x : EuclideanSpace ℝ ι) :
     coordinatePullback ψ (fun y ↦ (g y)ᵀ) x = (coordinatePullback ψ g x)ᵀ := by
-  ext i j
-  simp only [coordinatePullback_apply, Matrix.transpose_apply]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+  simp [coordinatePullback, Matrix.transpose_mul, Matrix.mul_assoc]
 
 end
 
