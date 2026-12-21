@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Comma
 public import TauCeti.CategoryTheory.Comma.Adjunction
+public import TauCeti.CategoryTheory.Comma.Zero
 public import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Finrank
 import TauCeti.Algebra.Category.FGModuleCat.Zero
@@ -16,8 +17,8 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 /-!
 # Dimension vectors of the vertex objects
 
-The regular module at the sink gives an indecomposable object for any local
-coefficient ring. Over division rings, the dimension vector detects the zero
+The regular module at either vertex gives an indecomposable object over
+any local coefficient ring. Over division rings, the dimension vector detects the zero
 object and identifies the sink simple up to isomorphism. The effect of kernel
 and cokernel reflection on dimensions follows from rank-nullity.
 -/
@@ -25,26 +26,71 @@ and cokernel reflection on dimensions follows from rank-nullity.
 public section
 
 open CategoryTheory Limits ZeroObject
+open scoped CategoryTheory.Comma
 
 universe u v w z
 
 open FGModuleCat
 
-/-- The regular module at the sink is indecomposable over a local ring. -/
-theorem CategoryTheory.Comma.indecomposable_atSink {A : Type*} [Category* A] [Preadditive A]
-    [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
-    {F : A ⥤ FGModuleCat.{u} E} [F.Additive]
-    [HasBinaryBiproducts (Comma F (𝟭 _))] :
-    Indecomposable (Comma.atSink F (of E E)) := by
+/-- A map to the regular module over a local ring is indecomposable as a
+comma object when the composites with mapped endomorphisms
+determine the original endomorphisms of the other vertex. -/
+theorem CategoryTheory.Comma.indecomposable_of_map_comp_injective
+    {A : Type*} [Category* A] [HasZeroMorphisms A]
+    {E : Type u} [Ring E] [IsLocalRing E] {F : A ⥤ FGModuleCat.{u} E} [F.PreservesZeroMorphisms]
+    [HasBinaryBiproducts (Comma F (𝟭 _))] {X : A} (p : F.obj X ⟶ of E E)
+    (hp : Function.Injective fun f : X ⟶ X ↦ F.map f ≫ p) :
+    Indecomposable (⟨X, of E E, p⟩ : Comma F (𝟭 _)) := by
+  let Y : Comma F (𝟭 _) := ⟨X, of E E, p⟩
   refine TauCeti.indecomposable_of_injective_of_isLocalRing
-    (X := Comma.atSink F (of E E)) (R := E) (fun f ↦ f.right.hom.hom (1 : E)) ?_ rfl rfl ?_
+    (X := Y) (R := E) (fun f ↦ f.right.hom.hom (1 : E)) ?_ rfl rfl ?_
   · intro f g h
-    refine Comma.hom_ext _ _ ((isZero_zero _).eq_of_src _ _) (FGModuleCat.hom_ext ?_)
-    exact LinearMap.ext_ring h
+    have hr : f.right = g.right := FGModuleCat.hom_ext (LinearMap.ext_ring h)
+    refine Comma.hom_ext _ _ (hp ?_) hr
+    exact f.w.trans ((congrArg (fun a ↦ Y.hom ≫ (𝟭 _).map a) hr).trans g.w.symm)
   · intro f
     let g : E →ₗ[E] E := f.right.hom.hom
     rw [Comma.comp_right, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
     simpa using g.map_smul (g 1) (1 : E)
+
+/-- The regular module at the sink is indecomposable over a local ring. -/
+theorem CategoryTheory.Comma.indecomposable_atSink {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
+    {F : A ⥤ FGModuleCat.{u} E} [F.PreservesZeroMorphisms]
+    [HasBinaryBiproducts (Comma F (𝟭 _))] :
+    Indecomposable (Comma.atSink F (of E E)) :=
+  Comma.indecomposable_of_map_comp_injective (F := F) (X := 0) 0
+    fun _ _ _ ↦ (isZero_zero _).eq_of_src _ _
+
+/-- A map from the regular module over a local ring is indecomposable as a
+comma object when the composites with mapped endomorphisms
+determine the original endomorphisms of the other vertex. -/
+theorem CategoryTheory.Comma.indecomposable_of_comp_map_injective
+    {A : Type*} [Category* A] [HasZeroMorphisms A]
+    {E : Type u} [Ring E] [IsLocalRing E] {F : A ⥤ FGModuleCat.{u} E} [F.PreservesZeroMorphisms]
+    [HasBinaryBiproducts (Comma (𝟭 _) F)] {X : A} (i : of E E ⟶ F.obj X)
+    (hi : Function.Injective fun f : X ⟶ X ↦ i ≫ F.map f) :
+    Indecomposable (⟨of E E, X, i⟩ : Comma (𝟭 _) F) := by
+  let Y : Comma (𝟭 _) F := ⟨of E E, X, i⟩
+  refine TauCeti.indecomposable_of_injective_of_isLocalRing
+    (X := Y) (R := E) (fun f ↦ f.left.hom.hom (1 : E)) ?_ rfl rfl ?_
+  · intro f g h
+    have hl : f.left = g.left := FGModuleCat.hom_ext (LinearMap.ext_ring h)
+    refine Comma.hom_ext _ _ hl (hi ?_)
+    exact f.w.symm.trans ((congrArg (fun a ↦ (𝟭 _).map a ≫ Y.hom) hl).trans g.w)
+  · intro f
+    let g : E →ₗ[E] E := f.left.hom.hom
+    rw [Comma.comp_left, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
+    simpa using g.map_smul (g 1) (1 : E)
+
+/-- The regular module at the source is indecomposable over a local ring. -/
+theorem CategoryTheory.Comma.indecomposable_atSource {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
+    {F : A ⥤ FGModuleCat.{u} E} [F.PreservesZeroMorphisms]
+    [HasBinaryBiproducts (Comma (𝟭 _) F)] :
+    Indecomposable (Comma.atSource F (of E E)) :=
+  Comma.indecomposable_of_comp_map_injective (F := F) (X := 0) 0
+    fun _ _ _ ↦ (isZero_zero _).eq_of_src _ _
 
 section
 
@@ -105,6 +151,22 @@ end
 
 open CategoryTheory.Comma TauCeti
 
+/-- The transpose of an indecomposable is monic outside the transposed source class. -/
+theorem CategoryTheory.Adjunction.mono_transpose_iff_not_iso_atSource
+    {A : Type*} [Category* A] [Preadditive A] [HasBinaryProducts A] [HasZeroObject A]
+    {E : Type u} [DivisionRing E] {F : A ⥤ FGModuleCat.{u} E} {G : FGModuleCat.{u} E ⥤ A}
+    [F.Additive] [G.Additive] (adj : G ⊣ F)
+    {Y : Comma G (𝟭 _)} (hY : Indecomposable Y) :
+    Mono (adj.commaEquivalence.inverse.obj Y).hom ↔
+      ¬ Nonempty (Y ≅ adj.commaEquivalence.functor.obj (atSource F (of E E))) := by
+  refine (FGModuleCat.mono_iff_not_iso_atSource F
+    (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).trans ?_
+  apply not_congr
+  exact ⟨fun ⟨i⟩ ↦ ⟨(adj.commaEquivalence.counitIso.app Y).symm ≪≫
+      adj.commaEquivalence.functor.mapIso i⟩,
+    fun ⟨i⟩ ↦ ⟨adj.commaEquivalence.inverse.mapIso i ≪≫
+      (adj.commaEquivalence.unitIso.app _).symm⟩⟩
+
 section
 
 variable {D : Type u} [Ring D] {E : Type v} [Ring E]
@@ -146,11 +208,10 @@ theorem CategoryTheory.Indecomposable.epi_of_dimensionVector_ne
 theorem CategoryTheory.Adjunction.mono_transpose_of_dimensionVector_ne
     {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
     (hne : Y.dimensionVector ≠ (1, 0)) : Mono (adj.commaEquivalence.inverse.obj Y).hom := by
-  apply (FGModuleCat.mono_iff_not_iso_atSource F
-    (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).mpr
+  apply (adj.mono_transpose_iff_not_iso_atSource hY).mpr
   rintro ⟨e⟩
-  exact hne ((adj.dimensionVector_commaEquivalence_inverse_obj Y).symm.trans
-    ((dimensionVector_eq_of_iso e).trans dimensionVector_atSource))
+  exact hne ((dimensionVector_eq_of_iso e).trans
+    ((adj.dimensionVector_commaEquivalence_functor_obj _).trans dimensionVector_atSource))
 
 end
 

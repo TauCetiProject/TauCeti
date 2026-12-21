@@ -30,7 +30,7 @@ cochains of degree one, and a `1`-form `α` is `d_t`-exact exactly when `I_t α`
 coboundary. Together these say that `I_t` induces a bijection from the cohomology of `d_t` in degree
 one onto real Morse cohomology of degree one; the map on cohomology itself is not constructed here.
 With the degree-zero statements of
-`TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.OneDimensional`, this is the comparison of
+`TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeZero`, this is the comparison of
 the Witten complex with the Morse complex in dimension one, in both degrees.
 
 * **Tiling by trajectories.** In dimension `1` the stable manifold of a critical point of index `1`
