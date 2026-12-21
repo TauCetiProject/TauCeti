@@ -56,7 +56,8 @@ greatest element, so they cover `ℕ`, `ℝ≥0`, closed intervals and finite ch
 * On a first-countable conditionally complete linear order with a bottom element and a
   right-continuous filtration, the nondecreasing lower envelope of a pre-localizing sequence is
   localizing (`ProbabilityTheory.IsPreLocalizingSequence.isLocalizingSequence_biInf'`), so a stable
-  property holding along a pre-localizing sequence holds locally
+  property holding for the indicator-restricted stopped stages of a process along a pre-localizing
+  sequence holds locally for that process
   (`ProbabilityTheory.IsStable.locally_of_isPreLocalizingSequence'`).
 * On a second-countable linear order and for an s-finite measure, pre-localizing sequences admit a
   diagonal extraction
@@ -369,8 +370,9 @@ theorem IsPreLocalizingSequence.isLocalizingSequence_biInf' [FirstCountableTopol
     exact tendsto_atTop_iSup fun n m hnm ↦
       iInf_le_iInf_of_subset (s := {j | j ≥ m}) (t := {j | j ≥ n}) fun _ hk ↦ hnm.trans hk
 
-/-- On a right-continuous filtration, a process satisfies a stable property `p` locally as soon
-as `p` holds for its stopped processes along a pre-localizing sequence. Unlike Mathlib's
+/-- On a right-continuous filtration, a process `X` satisfies a stable property `p` locally as soon
+as there is a pre-localizing sequence `τ` such that, for all `n`, the process
+`fun i ↦ {ω | ⊥ < τ n ω}.indicator (X i)` stopped at `τ n` satisfies `p`. Unlike Mathlib's
 `ProbabilityTheory.IsStable.locally_of_isPreLocalizingSequence`, the time set need not be
 densely ordered nor without a greatest element. -/
 theorem IsStable.locally_of_isPreLocalizingSequence' [Zero E] [FirstCountableTopology ι]
