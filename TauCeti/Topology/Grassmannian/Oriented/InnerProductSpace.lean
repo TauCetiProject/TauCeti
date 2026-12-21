@@ -32,10 +32,10 @@ span the same oriented plane exactly when they have the same wedge `v₁ ∧ ⋯
 when they differ by a special orthogonal change of frame
 (`TauCeti.OrientedGrassmannian.ofStiefel_eq_ofStiefel_iff`). The oriented Grassmannian carries the
 quotient topology of `ofStiefel`, so in positive degree it is the orbit space of the orthonormal
-frames under the right action of `SO(k)`; it is compact and Hausdorff when `E` is
-finite-dimensional, and reversing orientation is continuous. Degree zero is excluded from the
-statements that need a frame of every oriented plane: the zero plane carries two orientations,
-while the only orthonormal frame, the empty one, spans it with its canonical orientation.
+frames under the right action of `SO(k)`; it is compact when `E` is finite-dimensional, and
+reversing orientation is continuous. Degree zero is excluded from the statements that need a frame
+of every oriented plane: the zero plane carries two orientations, while the only orthonormal
+frame, the empty one, spans it with its canonical orientation.
 
 ## Main definitions
 
@@ -57,9 +57,8 @@ while the only orthonormal frame, the empty one, spans it with its canonical ori
 * `TauCeti.OrientedGrassmannian.isOpen_iff`, `TauCeti.OrientedGrassmannian.isClosed_iff` and
   `TauCeti.OrientedGrassmannian.continuous_iff`: in every degree, open and closed sets and
   continuous maps out of the oriented Grassmannian are detected on orthonormal frames.
-* `TauCeti.OrientedGrassmannian.isQuotientMap_ofStiefel` and the `CompactSpace` and `T2Space`
-  instances: the oriented Grassmannian is a quotient of the Stiefel manifold, compact and
-  Hausdorff in finite dimension.
+* `TauCeti.OrientedGrassmannian.isQuotientMap_ofStiefel` and the `CompactSpace` instance: the
+  oriented Grassmannian is a quotient of the Stiefel manifold, compact in finite dimension.
 * `TauCeti.OrientedGrassmannian.ofStiefel_update_neg` and the `ContinuousNeg` instance: negating
   one vector of a frame reverses the orientation of its span, and orientation reversal is
   continuous.
@@ -422,33 +421,6 @@ theorem isQuotientMap_ofStiefel [NeZero k] :
 instance [FiniteDimensional ℝ E] [NeZero k] : CompactSpace (OrientedGrassmannian E k) :=
   ⟨by simpa [ofStiefel_surjective.range_eq] using
     isCompact_range (continuous_ofStiefel (E := E) (k := k))⟩
-
-/-- The oriented Grassmannian of a finite-dimensional space is Hausdorff. In positive degree an
-oriented plane is determined by the wedge `v₁ ∧ ⋯ ∧ v_k ∈ ⋀ᵏ E` of any positively oriented
-orthonormal frame `v` of it (`TauCeti.OrientedGrassmannian.ofStiefel_eq_ofStiefel_iff_ιMulti_eq`),
-which depends continuously on the plane; in degree zero the topology is discrete. -/
-instance [FiniteDimensional ℝ E] : T2Space (OrientedGrassmannian E k) := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · -- There is at most one orthonormal frame, so every set of oriented planes is open.
-    have : DiscreteTopology (OrientedGrassmannian E 0) :=
-      discreteTopology_iff_forall_isOpen.2 fun _ ↦ isOpen_iff.2 (isOpen_discrete _)
-    infer_instance
-  · have : NeZero k := ⟨hk.ne'⟩
-    -- The wedge of a chosen positively oriented orthonormal frame is a continuous injection.
-    let s := Function.surjInv (ofStiefel_surjective (E := E) (k := k))
-    have hs (p : OrientedGrassmannian E k) : ofStiefel (s p) = p :=
-      Function.surjInv_eq ofStiefel_surjective p
-    refine T2Space.of_injective_continuous
-      (f := fun p ↦ exteriorPower.ιMulti ℝ k (s p : Fin k → E)) (fun p q h ↦ ?_) ?_
-    · rw [← hs p, ← hs q]
-      exact ofStiefel_eq_ofStiefel_iff_ιMulti_eq.2 h
-    · refine continuous_iff.2 ?_
-      have h : (fun p ↦ exteriorPower.ιMulti ℝ k (s p : Fin k → E)) ∘ ofStiefel =
-          fun v : stiefel E k ↦ exteriorPower.ιMulti ℝ k (v : Fin k → E) :=
-        funext fun v ↦ ofStiefel_eq_ofStiefel_iff_ιMulti_eq.1 (hs (ofStiefel v))
-      rw [h]
-      exact (AlternatingMap.continuous_of_bound _ 1 fun v ↦ by
-        simpa using exteriorPower.norm_ιMulti_le_prod_norm v).comp continuous_subtypeVal
 
 end OrientedGrassmannian
 
