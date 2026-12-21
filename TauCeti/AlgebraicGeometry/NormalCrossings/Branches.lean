@@ -551,7 +551,8 @@ of the branch scheme and then identifies it with a branch of the pulled-back dat
     C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) Fin.castSuccEmb
 
 /-- `distinctFiberPowerBaseChangeIso` commutes with `forgetAt`. -/
-@[reassoc (attr := simp)] theorem forgetAt_distinctFiberPowerBaseChangeIso_hom {m : ℕ} (i : Fin (m + 1)) :
+@[reassoc (attr := simp)]
+theorem forgetAt_distinctFiberPowerBaseChangeIso_hom {m : ℕ} (i : Fin (m + 1)) :
     distinctFiberPower.forgetAt (C.comap g).branchMap i ≫
         (C.distinctFiberPowerBaseChangeIso g m).hom =
       (C.distinctFiberPowerBaseChangeIso g (m + 1)).hom ≫
