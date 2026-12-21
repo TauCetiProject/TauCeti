@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Adjunction
 
@@ -29,9 +29,10 @@ file shows that it stays onto when the curve is constrained to pass through up t
 points, and that at exactly `d + 1` points the constrained problem is an isomorphism. Everything
 rests on the Riemann–Roch formula, by which `D_N` has index `χ(S) + 2 d` whenever `χ(S) ≠ 0`
 (`TauCeti.SmoothEmbedding.`
-`index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero`), that is `2 (d + 1)` on the
-sphere, and on the zero count, by which a nonzero section in the kernel of `D_N` vanishes at at
-most `d` points.
+`index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero`, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index`), that is `2 (d + 1)` on the sphere,
+and on the zero count, by which a nonzero section in the kernel of `D_N` vanishes at at most `d`
+points.
 
 * **The kernel.** For `d ≥ -1` the kernel of `D_N`, the space of infinitesimal deformations of
   `f` as a pseudoholomorphic curve, has real dimension `2 (d + 1)`
@@ -99,56 +100,8 @@ local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 local notation "hNs" => (f.contMDiffVectorBundle_normalComplexStructure hn J ℂ
   (m := ∞) (by simp) hdim hJ)
 
-omit [I'.Boundaryless] [ConnectedSpace S] in
-/-- The degree `c₁(N)[S]` of the complex normal bundle, written through its first Chern class, is
-the degree through its complex Euler class, the form taken by the line-bundle results. -/
-private theorem evalFundamentalClass_complexEulerClass_normal :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-      (complexEulerClass ℂ (JN).Fiber (r := 0) (finrank_self ℂ))).down =
-    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-      (firstChernClass ℂ (JN).Fiber)).down := by
-  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def]
-
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
-
-/-- **The index of the normal operator of an embedded curve.** For a pseudoholomorphic embedding
-`f` of a closed connected Riemann surface `S` with `χ(S) ≠ 0` and complex normal bundle `N`, the
-realization `W^{1,p}(S, N) → Lᵖ(S, Λ^{0,1} ⊗ N)`, `1 < p < ∞`, of the normal Cauchy–Riemann
-operator of `f` has index `χ(S) + 2 c₁(N)[S]`, by the Riemann–Roch formula. On the sphere,
-`χ(S) = 2`, this is `2 (c₁(N)[S] + 1)`. -/
-theorem index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hχ : eulerChar S ≠ 0)
-    (A : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      FiniteBundleAtlas ℂ S ℂ (JN).Fiber)
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-    haveI := hNs
-    -- `Submodule.addCommGroup`, given directly: under the local bundle instances above, instance
-    -- search for it, needed by `ContinuousLinearMap.index`, exceeds the default budget.
-    letI : AddCommGroup (zeroOneSobolevSections A volume p 0) := Submodule.addCommGroup _
-    ((isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
-        (by simp) hdim hf :
-          IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ S)
-            (f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ)).sobolevL A
-        (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf)
-        volume p).index =
-      eulerChar S + 2 * ((complexHomologicalOrientation S).evalFundamentalClass
-        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-        (firstChernClass ℂ (JN).Fiber)).down := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  have := hNs
-  exact IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero A
-    _ _ hχ hp hp_top (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ)
 
 /-- **The deformations of an embedded sphere.** For a pseudoholomorphic embedding `f` of a closed
 connected Riemann surface `S` with `χ(S) = 2` whose complex normal bundle `N` has degree
