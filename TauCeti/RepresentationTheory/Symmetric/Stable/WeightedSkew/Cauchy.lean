@@ -24,7 +24,8 @@ factor multiplied by `f`:
 
 For Macdonald's weights `c(r) = (1 - qʳ)/(1 - tʳ)` and `d(r) = (1 - tʳ)/(1 - qʳ)`, with neither `q`
 nor `t` a root of unity, `∑ₙ Kₙ` is the kernel `Π(x, y; q, t)`, which is `∑_λ P_λ(x) Q_λ(y)` for
-any pair of dual bases `(P_λ)`, `(Q_λ)` of the `(q, t)`-scalar product. Since
+any pair of homogeneous dual bases `(P_λ)`, `(Q_λ)` of the `(q, t)`-scalar product, with `P_λ` and
+`Q_λ` of degree `|λ|`. Since
 `P_(λ/μ) = Q_μ^⊥ P_λ`, the second identity for `f = Q_μ` reads
 
 `∑_λ P_(λ/μ)(x) Q_λ(y) = Q_μ(y) Π(x, y; q, t)`,
@@ -138,8 +139,9 @@ variable {F : Type*} [Field F] [CharZero F] {q t : F}
 /-- **Skewing the second factor of Macdonald's kernel multiplies the first**: if neither `q` nor `t`
 is a root of unity, then for `f` of degree `r`, applying `id ⊗ f^⊥` to the term of degree `r + n`
 of `Π(x, y; q, t)` gives `(f ⊗ 1)` times its term of degree `n`, where `f^⊥` is the adjoint of
-multiplication by `f` for the `(q, t)`-scalar product. For dual bases `P_λ`, `Q_λ` and `f = P_μ`
-this is `∑_λ P_λ(x) Q_(λ/μ)(y) = P_μ(x) Π(x, y; q, t)` in each degree. -/
+multiplication by `f` for the `(q, t)`-scalar product. For homogeneous dual bases `P_λ`, `Q_λ`,
+with `P_λ` and `Q_λ` of degree `|λ|`, and `f = P_μ` this is
+`∑_λ P_λ(x) Q_(λ/μ)(y) = P_μ(x) Π(x, y; q, t)` in each degree. -/
 theorem lTensor_macdonaldSkew_map_lof_macdonaldCauchy (hq : ∀ r, 0 < r → q ^ r ≠ 1)
     (ht : ∀ r, 0 < r → t ^ r ≠ 1) {n r : ℕ} (f : stableSymmetricSubmodule F r) :
     (macdonaldSkew q t (of _ r f)).lTensor _
@@ -155,8 +157,9 @@ theorem lTensor_macdonaldSkew_map_lof_macdonaldCauchy (hq : ∀ r, 0 < r → q ^
 /-- **Skewing the first factor of Macdonald's kernel multiplies the second**: if neither `q` nor `t`
 is a root of unity, then for `f` of degree `r`, applying `f^⊥ ⊗ id` to the term of degree `r + n`
 of `Π(x, y; q, t)` gives `(1 ⊗ f)` times its term of degree `n`, where `f^⊥` is the adjoint of
-multiplication by `f` for the `(q, t)`-scalar product. For dual bases `P_λ`, `Q_λ` and `f = Q_μ`
-this is `∑_λ P_(λ/μ)(x) Q_λ(y) = Q_μ(y) Π(x, y; q, t)` in each degree. -/
+multiplication by `f` for the `(q, t)`-scalar product. For homogeneous dual bases `P_λ`, `Q_λ`,
+with `P_λ` and `Q_λ` of degree `|λ|`, and `f = Q_μ` this is
+`∑_λ P_(λ/μ)(x) Q_λ(y) = Q_μ(y) Π(x, y; q, t)` in each degree. -/
 theorem rTensor_macdonaldSkew_map_lof_macdonaldCauchy (hq : ∀ r, 0 < r → q ^ r ≠ 1)
     (ht : ∀ r, 0 < r → t ^ r ≠ 1) {n r : ℕ} (f : stableSymmetricSubmodule F r) :
     (macdonaldSkew q t (of _ r f)).rTensor _

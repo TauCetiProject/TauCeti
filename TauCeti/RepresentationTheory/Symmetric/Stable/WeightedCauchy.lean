@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.PerfectPairing.Casimir
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Basic
@@ -250,9 +251,8 @@ theorem map_lof_weightedCauchy_eq_rTensor (d : ℕ → R) (n : ℕ) :
       (psumScale d).toLinearMap.rTensor _
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
           (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) := by
-  rw [weightedCauchy_def, stableCauchy_eq_sum_smul_stablePsumPart_tmul]
-  simp only [map_sum, map_smul, TensorProduct.map_tmul, LinearMap.rTensor_tmul, lof_eq_of,
-    AlgHom.toLinearMap_apply, psumScale_of_stablePsumPart, ← smul_tmul', smul_smul]
+  rw [map_lof_weightedCauchy, internalComul_of_stableHsymm, Algebra.TensorProduct.map_apply_eq_map,
+    AlgHom.toLinearMap_id, LinearMap.rTensor_def]
 
 /-- **The exponential formula for the weighted Cauchy kernel**: the elements `Kₙ(d)`, placed in
 `Λ_R ⊗ Λ_R`, have the generating series
