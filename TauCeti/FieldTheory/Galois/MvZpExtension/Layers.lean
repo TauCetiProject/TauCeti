@@ -44,7 +44,7 @@ noncomputable def layerSubgroupEquiv (n : ℕ) :
   (E.layer n).fixingSubgroupContinuousMulEquiv.symm.trans <|
     (ContinuousMulEquiv.refl Gal(L/K)).ofSubgroups _ _ (by
       have hid : (ContinuousMulEquiv.refl Gal(L/K)).toMulEquiv.toMonoidHom =
-          MonoidHom.id _ := MonoidHom.ext fun σ ↦ by simp
+          MonoidHom.id _ := ContinuousMulEquiv.toMonoidHom_refl
       rw [hid, Subgroup.map_id, E.fixingSubgroup_layer])
 
 /-- The identification with the layer subgroup is restriction of scalars on automorphisms. -/
