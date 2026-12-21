@@ -37,7 +37,9 @@ The diagonal `x ↦ (x, x)` of a compactly generated subset `C`, in particular o
 complex, is continuous as a map `C → k(C × C)` (`TauCeti.kelleyProdDiag`). A cellular map into the
 Kelley product sends the `(< n)`-skeleton of its domain into the product-cell filtration
 `⋃_{p + q < n} skeleton C p ×ˢ skeleton D q`
-(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`).
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`), and its `m`-skeleton into
+`⋃_{p + q ≤ m} skeleton C p ×ˢ skeleton D q`
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le`).
 
 ## Main declarations
 
@@ -58,7 +60,8 @@ Kelley product sends the `(< n)`-skeleton of its domain into the product-cell fi
   (`p + q ≤ m`).
 * `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`: a cellular map into a Kelley product
   sends the `(< n)`-skeleton into the union of the products of skeleta of dimensions summing to
-  less than `n`.
+  less than `n`, and `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le` sends the
+  `m`-skeleton into the union of those with `p + q ≤ m`.
 
 ## References
 
@@ -300,6 +303,25 @@ theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton {D C : Set X} [RelCWComplex
   have h : (g x).val ∈ (skeletonLT (kelleyProd.{u} C₁ C₂) n : Set _) := hg n hx
   rw [skeletonLT_cwComplexKelleyProd] at h
   simp only [Nat.cast_lt] at h
+  exact h
+
+/-- **A cellular map into a Kelley product respects the product-cell filtration**, `m`-skeleton
+form. Let `g` be a cellular map from a relative CW complex `C` to the Kelley product `k(C₁ × C₂)` of
+two CW complexes, with its product CW structure. Then `g` sends the `m`-skeleton of `C` into the
+union of the products `skeleton C₁ p ×ˢ skeleton C₂ q` with `p + q ≤ m`. -/
+theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le {D C : Set X} [RelCWComplex C D]
+    {Y Z : Type w} [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y}
+    {C₂ : Set Z} [CWComplex C₁] [CWComplex C₂]
+    {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
+    (hg : IsCellular C (kelleyProd.{u} C₁ C₂) g) (m : ℕ) :
+    MapsTo g {x : C | (x : X) ∈ skeleton C m}
+      {y : kelleyProd.{u} C₁ C₂ | y.val ∈ ⋃ (p : ℕ) (q : ℕ) (_ : p + q ≤ m),
+        kelleyProd.{u} (skeleton C₁ p : Set Y) (skeleton C₂ q : Set Z)} := by
+  intro x hx
+  have h : (g x).val ∈ (skeleton (kelleyProd.{u} C₁ C₂) m : Set _) := hg (m + 1) (by
+    simpa [skeleton] using hx)
+  rw [skeleton_cwComplexKelleyProd] at h
+  simp only [Nat.cast_le] at h
   exact h
 
 end TauCeti
