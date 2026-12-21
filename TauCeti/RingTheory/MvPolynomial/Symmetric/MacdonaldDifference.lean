@@ -66,6 +66,7 @@ self-adjoint for the scalar product with kernel `Π`. For alphabets of different
   fraction ring that permutes the variables along `σ` sends `xᵢ` to `x_{σ i}`, and carries the
   coefficient and the shift of `I` to those of `σ I`.
 * `TauCeti.Macdonald.difference_self`: `D_N^N = t^{N(N-1)/2} τ_{all}`.
+* `TauCeti.Macdonald.difference_one_eq_sum_shift`: at `t = 1`, `D_N^r = ∑_{|I| = r} τ_I`.
 * `TauCeti.Macdonald.algebraMap_rescale_alternant`: rescaling the variables in `I` by `t`
   multiplies `a_δ` by `t^{|I|(|I|-1)/2}` times the coefficient of `I`.
 * `TauCeti.Macdonald.algebraMap_alternant_mul_difference`: the alternant form
@@ -302,6 +303,20 @@ theorem difference_eq_zero_of_lt (q t : R) {r : ℕ} (hr : N < r) (f : MvPolynom
 theorem coefficient_univ (t : R) :
     (coefficient t univ : FractionRing (MvPolynomial (Fin N) R)) = 1 := by
   simp [coefficient_def]
+
+/-- At `t = 1` every coefficient is one. -/
+@[simp]
+theorem coefficient_one (I : Finset (Fin N)) :
+    (coefficient 1 I : FractionRing (MvPolynomial (Fin N) R)) = 1 := by
+  rw [coefficient_def]
+  refine prod_eq_one fun i hi ↦ prod_eq_one fun j hj ↦ ?_
+  have hij : i ≠ j := fun h ↦ (mem_sdiff.1 hj).2 (h ▸ hi)
+  rw [map_one, one_mul, div_self (sub_ne_zero.2 (coordinate_injective.ne hij))]
+
+/-- At `t = 1` the operator `D_N^r` is the sum of the `q`-shifts of the sets of `r` variables. -/
+theorem difference_one_eq_sum_shift (q : R) (r : ℕ) (f : MvPolynomial (Fin N) R) :
+    difference q 1 r f = ∑ I ∈ (univ : Finset (Fin N)).powersetCard r, shift q I f := by
+  simp [difference_def]
 
 /-- The top difference operator `D_N^N` is `t^{N(N-1)/2}` times the shift of all variables. -/
 theorem difference_self (q t : R) (f : MvPolynomial (Fin N) R) :

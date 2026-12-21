@@ -183,6 +183,19 @@ theorem lex_le_of_dominates {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν
   · exact le_rfl
   · exact TauCeti.PartitionLex.partition_le_iff.mpr (lex_lt_of_dominates_of_ne h hne).le
 
+/-- A partition has at most as many parts as each partition that it dominates. -/
+theorem Dominates.card_parts_le {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν) :
+    μ.parts.card ≤ ν.parts.card := by
+  have hk := h ν.parts.card
+  rw [List.take_of_length_le (by simp), sum_sort_parts] at hk
+  have hsum := congrArg List.sum ((μ.parts.sort (· ≥ ·)).take_append_drop ν.parts.card)
+  rw [List.sum_append, sum_sort_parts] at hsum
+  by_contra! hlt
+  have hne : (μ.parts.sort (· ≥ ·)).drop ν.parts.card ≠ [] := by simpa using hlt
+  have hpos := List.sum_pos _ (fun i hi ↦
+    μ.parts_pos ((Multiset.mem_sort _).1 (List.mem_of_mem_drop hi))) hne
+  omega
+
 /-- The one-part partition dominates every partition of the same natural number. -/
 @[simp]
 theorem indiscrete_dominates {n : ℕ} (μ : n.Partition) : (indiscrete n).Dominates μ := by
