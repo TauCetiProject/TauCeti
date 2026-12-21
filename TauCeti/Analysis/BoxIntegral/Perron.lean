@@ -23,8 +23,10 @@ minor function. The function `f` has Perron integral `y` (`TauCeti.HasPerronInte
 equal `y`.
 
 The Perron integral is unoriented and is only meaningful for `a ≤ b`. When `b < a` the conditions
-on `[a, b)` and `(a, b]` are vacuous, so every function is a major and a minor function, the upper
-Perron integral is `⊥`, the lower one is `⊤`, and `f` has no Perron integral.
+on `[a, b)` and `(a, b]` are vacuous, so every function is a major and a minor function
+(`TauCeti.isPerronMajor_of_lt`, `TauCeti.isPerronMinor_of_lt`), the upper Perron integral is `⊥`
+(`TauCeti.perronUpper_of_lt`), the lower one is `⊤` (`TauCeti.perronLower_of_lt`), and `f` has no
+Perron integral (`TauCeti.not_hasPerronIntegral_of_lt`).
 
 ## Main results
 
@@ -37,7 +39,9 @@ Perron integral is `⊥`, the lower one is `⊤`, and `f` has no Perron integral
 * `TauCeti.perronLower_eq_neg_perronUpper_neg`: the lower Perron integral of `f` is the negative
   of the upper Perron integral of `-f`.
 * `TauCeti.perronLower_le_perronUpper`: for `a ≤ b` the lower Perron integral is at most the
-  upper one, so the Perron integral is well defined (`TauCeti.HasPerronIntegral.unique`).
+  upper one, so `f` has Perron integral `y` as soon as the upper Perron integral is at most `y`
+  and the lower one at least `y`
+  (`TauCeti.hasPerronIntegral_iff_perronUpper_le_and_le_perronLower`).
 * `TauCeti.hasPerronIntegral_of_hasDerivWithinAt`: a function with a derivative relative to
   `[a, b]` at every point of `[a, b]` is both a major and a minor function of its derivative, so the
   derivative has Perron integral `F b - F a`. This applies, for instance, to the derivative of
@@ -135,6 +139,16 @@ theorem IsPerronMajor.monotoneOn_sub (hM : IsPerronMajor f M a b) (hm : IsPerron
   rw [sub_eq_add_neg]
   exact (hM.add (isPerronMajor_neg_iff.2 hm)).monotoneOn fun x _ ↦ by simp
 
+/-- On a reversed interval every function is a major function. -/
+theorem isPerronMajor_of_lt (hba : b < a) : IsPerronMajor f M a b where
+  le_lowerRightDini _ hx := (lt_asymm hba (hx.1.trans_lt hx.2)).elim
+  le_lowerLeftDini _ hx := (lt_asymm hba (hx.1.trans_le hx.2)).elim
+
+/-- On a reversed interval every function is a minor function. -/
+theorem isPerronMinor_of_lt (hba : b < a) : IsPerronMinor f m a b := by
+  rw [← isPerronMajor_neg_iff]
+  exact isPerronMajor_of_lt hba
+
 /-- The increment of a major function over `[a, b]` is at least that of a minor function. -/
 theorem IsPerronMajor.sub_le_sub (hM : IsPerronMajor f M a b) (hm : IsPerronMinor f m a b)
     (hab : a ≤ b) : m b - m a ≤ M b - M a := by
@@ -219,6 +233,17 @@ theorem perronLower_eq_neg_perronUpper_neg : perronLower f a b = -perronUpper (-
     refine Eq.trans_le ?_ hM'.le_perronLower
     simp only [Pi.neg_apply, ← EReal.coe_neg, neg_sub_neg, neg_sub]
 
+/-- On a reversed interval the upper Perron integral is `⊥`. -/
+theorem perronUpper_of_lt (hba : b < a) : perronUpper f a b = ⊥ := by
+  refine (EReal.eq_bot_iff_forall_lt _).2 fun y ↦ perronUpper_lt_iff.2
+    ⟨fun x ↦ if x = b then y - 1 else 0, isPerronMajor_of_lt hba, ?_⟩
+  simp only [hba.ne', ↓reduceIte, sub_zero, EReal.coe_lt_coe_iff]
+  linarith
+
+/-- On a reversed interval the lower Perron integral is `⊤`. -/
+theorem perronLower_of_lt (hba : b < a) : perronLower f a b = ⊤ := by
+  rw [perronLower_eq_neg_perronUpper_neg, perronUpper_of_lt hba, EReal.neg_bot]
+
 /-- **The lower Perron integral is at most the upper one** on an interval `[a, b]` with
 `a ≤ b`. -/
 theorem perronLower_le_perronUpper (hab : a ≤ b) : perronLower f a b ≤ perronUpper f a b :=
@@ -238,6 +263,10 @@ structure HasPerronIntegral (f : ℝ → ℝ) (a b y : ℝ) : Prop where
 theorem HasPerronIntegral.unique {y' : ℝ} (h : HasPerronIntegral f a b y)
     (h' : HasPerronIntegral f a b y') : y = y' :=
   EReal.coe_injective (h.perronUpper_eq.symm.trans h'.perronUpper_eq)
+
+/-- On a reversed interval no function has a Perron integral. -/
+theorem not_hasPerronIntegral_of_lt (hba : b < a) : ¬HasPerronIntegral f a b y := fun h ↦
+  EReal.bot_ne_coe y ((perronUpper_of_lt hba).symm.trans h.perronUpper_eq)
 
 /-- For `a ≤ b`, `f` has Perron integral `y` on `[a, b]` exactly when the upper Perron integral is
 at most `y` and the lower one is at least `y`. -/

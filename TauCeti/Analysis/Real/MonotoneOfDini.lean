@@ -30,7 +30,7 @@ Without continuity, both one-sided derivatives must be controlled at every point
 `monotoneOn_of_lowerDini_nonneg` shows that a function whose lower right Dini derivative is
 nonnegative on `[a, b)` and whose lower left Dini derivative is nonnegative on `(a, b]` is monotone
 on `[a, b]`. This is the monotonicity that Perron major and minor functions, which need not be
-continuous, rely on. The function equal to `-1` on `(0, 1]` and to `0` on `[-1, 0]` has both left
+continuous, rely on. The function equal to `0` for `x ≤ 0` and to `-1` for `x > 0` has both left
 Dini derivatives `0` everywhere, yet it is not monotone: its right difference quotients at `0` are
 `-1 / h`.
 

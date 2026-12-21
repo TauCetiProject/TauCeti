@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Slope
 import TauCeti.Topology.Bases
 
 /-!
@@ -144,25 +145,19 @@ theorem lowerLeftDini_le_upperLeftDini (f : ℝ → ℝ) (x : ℝ) :
   rw [lowerLeftDini_def, upperLeftDini_def]
   exact Filter.liminf_le_limsup
 
-/-- The slope of a real function is additive in the function. -/
-private theorem slope_add_fun (f g : ℝ → ℝ) (x y : ℝ) :
-    slope (f + g) x y = slope f x y + slope g x y := by
-  simp only [slope_def_field, Pi.add_apply]
-  ring
-
 /-- The lower right Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
 theorem le_lowerRightDini_add (f g : ℝ → ℝ) (x : ℝ) :
     lowerRightDini f x + lowerRightDini g x ≤ lowerRightDini (f + g) x := by
   simp only [lowerRightDini_def]
   refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
-  rw [Pi.add_apply, slope_add_fun, EReal.coe_add]
+  rw [Pi.add_apply, slope_add, EReal.coe_add]
 
 /-- The lower left Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
 theorem le_lowerLeftDini_add (f g : ℝ → ℝ) (x : ℝ) :
     lowerLeftDini f x + lowerLeftDini g x ≤ lowerLeftDini (f + g) x := by
   simp only [lowerLeftDini_def]
   refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
-  rw [Pi.add_apply, slope_add_fun, EReal.coe_add]
+  rw [Pi.add_apply, slope_add, EReal.coe_add]
 
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/
