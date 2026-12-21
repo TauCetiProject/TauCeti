@@ -170,6 +170,19 @@ theorem pullback_mem_logForms (f : R) (n : ℕ) (ω : Forms A R n) :
   ⟨pullback_mem_simplePoleForms f n ω,
     by rw [← pullback_d]; exact pullback_mem_simplePoleForms f (n + 1) (d A R n ω)⟩
 
+/-- Pull back a regular form on `R` to a logarithmic form along `f`. -/
+noncomputable def pullbackLogForms (f : R) (n : ℕ) : Forms A R n →ₗ[R] logForms A R T f n :=
+  (pullbackTowerLinear A R T n).codRestrict _ fun ω ↦ by
+    rw [pullbackTowerLinear_apply]
+    exact pullback_mem_logForms f n ω
+
+/-- The underlying form of `pullbackLogForms` is the pullback along the scalar tower. -/
+theorem pullbackLogForms_apply (f : R) {n : ℕ} (ω : Forms A R n) :
+    pullbackLogForms (T := T) f n ω =
+      ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, pullback_mem_logForms f n ω⟩ := by
+  apply Subtype.ext
+  rw [pullbackLogForms, LinearMap.codRestrict_apply, pullbackTowerLinear_apply]
+
 /-- The de Rham differential maps logarithmic `n`-forms to logarithmic `(n + 1)`-forms. -/
 theorem d_mem_logForms {f : R} {n : ℕ} {η : Forms A T n} (hη : η ∈ logForms A R T f n) :
     d A T n η ∈ logForms A R T f (n + 1) := ⟨hη.2, ⟨0, by simp⟩⟩
@@ -313,32 +326,10 @@ theorem pullback_mem_logForms_of_dvd {R' T' : Type*} [CommRing R'] [CommRing T']
 
 end General
 
-section NormalCrossings
+section LocalizationFactors
 
-variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A R] [Algebra A T]
-  [Algebra R T] [IsScalarTower A R T]
-
-variable {ι : Type*}
-
-section Basis
-
-variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
-  [IsLocalization.Away (∏ i ∈ s, x i) T]
-
-include x s in
-private theorem divisor_formallyEtale : Algebra.FormallyEtale R T :=
-  .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
-
-variable (T) in
-private noncomputable abbrev localizedKaehlerBasis : Module.Basis ι T Ω[T⁄A] :=
-  letI : Algebra.FormallyEtale R T := divisor_formallyEtale x s
-  TauCeti.kaehlerBasisOfFormallyEtale A R T b
-
-private theorem localizedKaehlerBasis_apply (hs : ∀ i, D A R (x i) = b i) (i : ι) :
-    localizedKaehlerBasis T b x s i = D A T (algebraMap R T (x i)) := by
-  let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
-  rw [localizedKaehlerBasis, TauCeti.kaehlerBasisOfFormallyEtale_apply, ← hs i,
-    KaehlerDifferential.map_D]
+variable {R T : Type*} [CommSemiring R] [CommSemiring T] [Algebra R T]
+  {ι : Type*} (x : ι → R) (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T]
 
 variable (T) in
 /-- The factor converting a coordinate differential to its logarithmic basis vector. -/
@@ -356,12 +347,12 @@ theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
   classical
   exact dite_eq_left hi
 
-theorem logBasisFactor_of_notMem {i : ι} (hi : i ∉ s) :
+@[simp] theorem logBasisFactor_of_notMem {i : ι} (hi : i ∉ s) :
     logBasisFactor T x s i = 1 := by
   classical
   exact dite_eq_right hi
 
-theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
+@[simp] theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
     algebraMap R T (x i) * logBasisFactor T x s i = 1 := by
   let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
     (Finset.dvd_prod_of_mem x hi)
@@ -412,6 +403,50 @@ theorem prod_mul_prod_logBasisFactor (I : Finset ι) :
 
 end BasisFactors
 
+end LocalizationFactors
+
+/-- A coordinate differential scaled by its logarithmic basis factor is closed. -/
+theorem extDeriv_ι_logBasisFactor_smul_D {A R T : Type*}
+    [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [Algebra R T]
+    {ι : Type*} (x : ι → R) (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] (i : ι) :
+    TauCeti.KaehlerDeRham.extDeriv A T
+      (ExteriorAlgebra.ι T (logBasisFactor T x s i • D A T (algebraMap R T (x i)))) = 0 := by
+  by_cases hi : i ∈ s
+  · let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
+      (Finset.dvd_prod_of_mem x hi)
+    simpa only [logBasisFactor_of_mem x s hi, h.unit_spec, map_smul] using
+      TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) h.unit
+  · rw [logBasisFactor_of_notMem x s hi, one_smul]
+    exact TauCeti.KaehlerDeRham.extDeriv_ι_D _
+
+section NormalCrossings
+
+variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A R] [Algebra A T]
+  [Algebra R T] [IsScalarTower A R T]
+
+variable {ι : Type*}
+
+section Basis
+
+variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
+  [IsLocalization.Away (∏ i ∈ s, x i) T]
+
+include x s in
+private theorem divisor_formallyEtale : Algebra.FormallyEtale R T :=
+  .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
+
+variable (T) in
+private noncomputable abbrev localizedKaehlerBasis : Module.Basis ι T Ω[T⁄A] :=
+  letI : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  TauCeti.kaehlerBasisOfFormallyEtale A R T b
+
+private theorem localizedKaehlerBasis_apply (hs : ∀ i, D A R (x i) = b i) (i : ι) :
+    localizedKaehlerBasis T b x s i = D A T (algebraMap R T (x i)) := by
+  let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  rw [localizedKaehlerBasis, TauCeti.kaehlerBasisOfFormallyEtale_apply, ← hs i,
+    KaehlerDifferential.map_D]
+
+
 section OrderedBasis
 
 variable [LinearOrder ι]
@@ -447,13 +482,8 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
   obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hv
   rw [IsDGAlgebra.mem_cycles]
-  by_cases hk : Set.powersetCard.ofFinEmbEquiv.symm I k ∈ s
-  · let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-      (Finset.dvd_prod_of_mem x hk)
-    simpa only [logBasisFactor_of_mem x s hk, h.unit_spec] using
-      TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) h.unit
-  · simp only [logBasisFactor_of_notMem x s hk, one_smul]
-    exact TauCeti.KaehlerDeRham.extDeriv_ι_D _
+  rw [← map_smul]
+  exact extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s _
 
 private theorem logBasisVec_mem_logForms (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (I : Set.powersetCard ι n) :

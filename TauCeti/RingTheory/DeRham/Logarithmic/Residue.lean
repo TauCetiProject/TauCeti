@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 import TauCeti.Algebra.WordFiltration.Basic
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 
 /-!
@@ -76,112 +77,90 @@ private noncomputable def resPairVal (i : ι) : Tk × Ω[Tk⁄A] :=
 omit [IsScalarTower A Q Tk] in
 private theorem extDeriv_ι_targetOne (i : ι) :
     KaehlerDeRham.extDeriv A Tk (ExteriorAlgebra.ι Tk (targetOne (Tk := Tk) x s π k i)) = 0 := by
-  rw [targetOne]; by_cases h1 : i = k
-  · simp [h1]
-  · rw [ite_eq_right h1]; by_cases h2 : i ∈ s.erase k
-    · rw [logBasisFactor_of_mem _ _ h2, map_smul]
-      have hu := IsLocalization.Away.isUnit_of_dvd (S := Tk) (∏ j ∈ s.erase k, π (x j))
-        (Finset.dvd_prod_of_mem (fun i ↦ π (x i)) h2)
-      simpa only [IsUnit.unit_spec] using KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) hu.unit
-    · rw [logBasisFactor_of_notMem _ _ h2, one_smul]; exact KaehlerDeRham.extDeriv_ι_D _
+  by_cases hik : i = k
+  · simp [targetOne, hik]
+  · rw [targetOne, ite_eq_right hik]
+    exact extDeriv_ι_logBasisFactor_smul_D (A := A) (T := Tk) (fun j ↦ π (x j)) (s.erase k) i
 
 omit [IsScalarTower A Q Tk] in
-private theorem targetBasisForm_prod_eq_of_notMem [LinearOrder ι] {n : ℕ}
+private theorem targetWedge_eq_smul [LinearOrder ι] {n : ℕ}
     (J : Set.powersetCard ι n) (hkJ : k ∉ J.val) :
-    ((J.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod =
+    exteriorPower.ιMulti_family Tk n (targetOne (Tk := Tk) x s π k) J =
       (∏ i ∈ J.val, logBasisFactor Tk (fun i ↦ π (x i)) (s.erase k) i) •
-        (List.ofFn fun m ↦ ExteriorAlgebra.ι Tk (D A Tk (algebraMap Q Tk
-          (π (x (Set.powersetCard.ofFinEmbEquiv.symm J m)))))).prod := by
-  have hlist : (J.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk) =
-      List.ofFn fun m : Fin n ↦
-        logBasisFactor Tk (fun i ↦ π (x i)) (s.erase k) (Set.powersetCard.ofFinEmbEquiv.symm J m) •
-          ExteriorAlgebra.ι Tk (D A Tk (algebraMap Q Tk
-            (π (x (Set.powersetCard.ofFinEmbEquiv.symm J m))))) :=
-    by
-      rw [← Finset.listMap_orderEmbOfFin_finRange J.val (Set.powersetCard.card_eq J),
-        List.ofFn_eq_map, List.map_map, List.map_map]
-      refine List.map_congr_left fun m _ ↦ ?_
-      have hne : Set.powersetCard.ofFinEmbEquiv.symm J m ≠ k := fun h ↦
-        hkJ ((Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J k).mp ⟨m, h⟩)
-      simp only [Function.comp_apply, Set.powersetCard.ofFinEmbEquiv_symm_apply] at hne ⊢
-      rw [targetOne, ite_eq_right hne, map_smul]
-  rw [hlist, ← Set.powersetCard.prod_comp_ofFinEmbEquiv_symm J]
-  exact (MultilinearMap.mkPiAlgebraFin Tk n (ExteriorAlgebra Tk Ω[Tk⁄A])).map_smul_univ
-    (fun m ↦ logBasisFactor Tk (fun i ↦ π (x i)) (s.erase k)
-      (Set.powersetCard.ofFinEmbEquiv.symm J m))
-    (fun m ↦ ExteriorAlgebra.ι Tk (D A Tk (algebraMap Q Tk
-      (π (x (Set.powersetCard.ofFinEmbEquiv.symm J m))))))
+        exteriorPower.ιMulti Tk n (fun m ↦ D A Tk (algebraMap Q Tk
+          (π (x (Set.powersetCard.ofFinEmbEquiv.symm J m))))) := by
+  let e := Set.powersetCard.ofFinEmbEquiv.symm J
+  have htarget : targetOne (Tk := Tk) x s π k ∘ e =
+      fun m ↦ logBasisFactor Tk (fun i ↦ π (x i)) (s.erase k) (e m) •
+        D A Tk (algebraMap Q Tk (π (x (e m)))) := by
+    funext m
+    have hne : e m ≠ k := fun h ↦
+      hkJ ((Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J k).mp ⟨m, h⟩)
+    simp only [Function.comp_apply, targetOne, ite_eq_right hne]
+  rw [exteriorPower.ιMulti_family, htarget, AlternatingMap.map_smul_univ]
+  rw [Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
 
 omit [IsScalarTower A Q Tk] in
-private theorem target_prod_zero [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n)
-    (hkJ : k ∈ J.val) :
-    ((J.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod = 0 :=
-  List.prod_eq_zero <| by
-    simp only [List.mem_map]; exact ⟨_, ⟨k, (Finset.mem_sort _).mpr hkJ, rfl⟩, by simp [targetOne]⟩
+private theorem targetWedge_zero [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n)
+    (hkJ : k ∈ J.val) : exteriorPower.ιMulti_family Tk n (targetOne (Tk := Tk) x s π k) J = 0 := by
+  obtain ⟨m, hm⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J k).mpr hkJ
+  rw [exteriorPower.ιMulti_family]
+  exact (exteriorPower.ιMulti Tk n).map_coord_zero m (by simp [Function.comp_apply, hm, targetOne])
 
 omit [IsScalarTower A Q Tk] in
-private theorem target_prod_closed [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n) :
-    KaehlerDeRham.extDeriv A Tk
-      ((J.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod = 0 := by
+private theorem targetWedge_closed [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n) :
+    d A Tk n (exteriorPower.ιMulti_family Tk n (targetOne (Tk := Tk) x s π k) J) = 0 := by
+  apply Subtype.ext
+  rw [coe_d, ZeroMemClass.coe_zero, exteriorPower.ιMulti_family,
+    exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
   refine (KaehlerDeRham.isDGAlgebra A Tk).mem_cycles.mp (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
-  obtain ⟨_, ⟨i, _, rfl⟩, rfl⟩ := by simpa only [List.mem_map] using hv
-  exact (IsDGAlgebra.mem_cycles _).mpr (extDeriv_ι_targetOne (Tk := Tk) x s π k i)
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hv
+  exact (IsDGAlgebra.mem_cycles _).mpr (extDeriv_ι_targetOne (Tk := Tk) x s π k _)
 
 private theorem targetBasisForm_mem_logForms [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n) :
-    let z := ((J.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod
-    ∃ hz : z ∈ ⋀[Tk]^n Ω[Tk⁄A],
-      (⟨z, hz⟩ : Forms A Tk n) ∈ logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n := by
-  have hz : ((J.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod ∈
-      ⋀[Tk]^n Ω[Tk⁄A] := by
-    have hm := TauCeti.Algebra.prod_map_mem_range_pow (ExteriorAlgebra.ι Tk)
-      (J.val.sort.map (targetOne (Tk := Tk) x s π k))
-    rwa [List.length_map, Finset.length_sort, Set.powersetCard.card_eq J] at hm
-  refine ⟨hz, ?_⟩
+    exteriorPower.ιMulti_family Tk n (targetOne (Tk := Tk) x s π k) J ∈
+      logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n := by
   by_cases hkJ : k ∈ J.val
-  · have h0 := target_prod_zero (Tk := Tk) x s π k J hkJ
-    exact (show (⟨_, hz⟩ : Forms A Tk n) = 0 from Subtype.ext h0) ▸ Submodule.zero_mem _
+  · rw [targetWedge_zero x s π k J hkJ]
+    exact Submodule.zero_mem _
   · let e := Set.powersetCard.ofFinEmbEquiv.symm J
-    have hmul : (∏ j ∈ s.erase k, π (x j)) • (⟨_, hz⟩ : Forms A Tk n) =
+    have hmul : (∏ j ∈ s.erase k, π (x j)) •
+        exteriorPower.ιMulti_family Tk n (targetOne (Tk := Tk) x s π k) J =
         pullback (IsScalarTower.toAlgHom A Q Tk) n ((∏ j ∈ s.erase k \ J.val, π (x j)) •
-          exteriorPower.ιMulti Q n (fun m ↦ D A Q (π (x (e m))))) := Subtype.ext <| by
-      rw [Submodule.coe_smul_of_tower, ← IsScalarTower.algebraMap_smul (R := Q) (A := Tk),
-        pullback_toAlgHom_smul, pullback_ιMulti, Submodule.coe_smul_of_tower,
-        exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply,
-        ← IsScalarTower.algebraMap_smul (R := Q) (A := Tk)]
-      dsimp only
-      rw [targetBasisForm_prod_eq_of_notMem (Tk := Tk) x s π k J hkJ, smul_smul,
-        prod_mul_prod_logBasisFactor]
+          exteriorPower.ιMulti Q n (fun m ↦ D A Q (π (x (e m))))) := by
+      rw [← IsScalarTower.algebraMap_smul (R := Q) (A := Tk), pullback_toAlgHom_smul,
+        pullback_ιMulti, ← IsScalarTower.algebraMap_smul (R := Q) (A := Tk),
+        targetWedge_eq_smul x s π k J hkJ, smul_smul, prod_mul_prod_logBasisFactor]
+      congr 2
+      funext m
       simp only [Function.comp_apply, mapSemilinear_D, IsScalarTower.coe_toAlgHom']
-      -- The scalar-tower pullback and the target generators use the same algebra map on
-      -- each differential in the ordered list.
       rfl
-    have hd : d A Tk n ⟨_, hz⟩ = 0 := Subtype.ext <| by
-      rw [coe_d, ZeroMemClass.coe_zero]
-      exact target_prod_closed (Tk := Tk) x s π k J
-    rw [mem_logForms_iff]; exact ⟨⟨_, hmul.symm⟩, ⟨0, by rw [hd, smul_zero, map_zero]⟩⟩
+    rw [mem_logForms_iff]
+    exact ⟨⟨_, hmul.symm⟩, ⟨0, by rw [targetWedge_closed x s π k J, smul_zero, map_zero]⟩⟩
 
 private noncomputable def targetBasisForm [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n) :
     logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  let h := targetBasisForm_mem_logForms (Tk := Tk) x s π k J; ⟨⟨_, h.1⟩, h.2⟩
+  ⟨_, targetBasisForm_mem_logForms (Tk := Tk) x s π k J⟩
 
 private theorem coe_targetBasisForm_of_notMem [LinearOrder ι] {n : ℕ}
     (J : Set.powersetCard ι n) (hkJ : k ∉ J.val) :
     ((targetBasisForm (Tk := Tk) x s π k J : Forms A Tk n) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
       (∏ i ∈ J.val, logBasisFactor Tk (fun i ↦ π (x i)) (s.erase k) i) •
         (List.ofFn fun m ↦ ExteriorAlgebra.ι Tk (D A Tk (algebraMap Q Tk
-          (π (x (Set.powersetCard.ofFinEmbEquiv.symm J m)))))).prod :=
-  targetBasisForm_prod_eq_of_notMem (Tk := Tk) x s π k J hkJ
+          (π (x (Set.powersetCard.ofFinEmbEquiv.symm J m)))))).prod := by
+  simpa only [targetBasisForm, Submodule.coe_smul_of_tower, exteriorPower.ιMulti_apply_coe,
+    ExteriorAlgebra.ιMulti_apply] using congrArg Subtype.val (targetWedge_eq_smul x s π k J hkJ)
 
 private theorem targetBasisForm_of_mem [LinearOrder ι] {n : ℕ}
     {J : Set.powersetCard ι n} (hkJ : k ∈ J.val) :
-    targetBasisForm (Tk := Tk) x s π k J = 0 := Subtype.ext <| Subtype.ext <|
-  target_prod_zero (Tk := Tk) x s π k J hkJ
+    targetBasisForm (Tk := Tk) x s π k J = 0 :=
+  Subtype.ext (targetWedge_zero (Tk := Tk) x s π k J hkJ)
 
 private theorem logD_targetBasisForm [LinearOrder ι] {n : ℕ} (J : Set.powersetCard ι n) :
     logD A Q Tk (∏ j ∈ s.erase k, π (x j)) n (targetBasisForm (Tk := Tk) x s π k J) = 0 :=
-  Subtype.ext <| Subtype.ext <| by
-    rw [coe_logD, coe_d, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero]
-    exact target_prod_closed (Tk := Tk) x s π k J
+  Subtype.ext <| by
+    rw [coe_logD, ZeroMemClass.coe_zero]
+    exact targetWedge_closed (Tk := Tk) x s π k J
 
 end EraseDefs
 
@@ -236,14 +215,18 @@ omit [IsScalarTower A Q Tk] in
 private theorem resContract_prod_of_notMem {l : List ι} (hl : k ∉ l) :
     ExteriorAlgebra.semilinearContraction (resPairHom T (Tk := Tk) b x s hs hreg hx π k)
       (((l.map (logFormsBasisOne T b x s hs hreg hx)).map (ExteriorAlgebra.ι R)).prod) = 0 := by
-  induction l with
-  | nil => simp
-  | cons i is ih =>
-    have hik : i ≠ k := fun h ↦ hl (by simp [h])
-    simp only [List.map_cons, List.prod_cons]
-    rw [ExteriorAlgebra.semilinearContraction_ι_mul,
-      ih (fun h ↦ hl (List.mem_cons_of_mem i h)), mul_zero, sub_zero]
-    simp [resPairHom, resPairVal, hik]
+  let φ := resPairHom T (Tk := Tk) b x s hs hreg hx π k
+  let l' := l.map (fun i ↦ φ (logFormsBasisOne T b x s hs hreg hx i))
+  have hprod : ExteriorAlgebra.semilinearMap φ
+      (((l.map (logFormsBasisOne T b x s hs hreg hx)).map (ExteriorAlgebra.ι R)).prod) =
+      (l'.map (ExteriorAlgebra.ι Tk)).prod := by
+    simp only [l', map_list_prod, List.map_map, Function.comp_def, ExteriorAlgebra.semilinearMap_ι]
+  rw [ExteriorAlgebra.semilinearContraction_apply, hprod,
+    CliffordAlgebra.contractLeft_prod_map_ι_eq_zero, map_zero]
+  intro m hm
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hm
+  have hik : i ≠ k := fun h ↦ hl (h ▸ hi)
+  simp [φ, resPairHom, resPairVal, hik]
 
 /-- The coefficient map along `π : R →ₐ[A] Q` that kills the `k`-th logarithmic basis one-form
 and sends the others to their corresponding forms over `Q`. When `k ∈ s` and `π (x k) = 0`,
@@ -271,8 +254,12 @@ noncomputable def branchResidue (n : ℕ) :
 
 private theorem coe_targetBasisForm [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
     ((targetBasisForm (Tk := Tk) x s π k I : Forms A Tk n) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
-      ((I.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod :=
-  rfl
+      ((I.val.sort.map (targetOne (Tk := Tk) x s π k)).map (ExteriorAlgebra.ι Tk)).prod := by
+  change (exteriorPower.ιMulti_family Tk n (targetOne (Tk := Tk) x s π k) I :
+    ExteriorAlgebra Tk Ω[Tk⁄A]) = _
+  rw [exteriorPower.ιMulti_family, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply,
+    ← Finset.listMap_orderEmbOfFin_finRange I.val (Set.powersetCard.card_eq I), List.ofFn_eq_map]
+  simp only [List.map_map, Function.comp_def, Set.powersetCard.ofFinEmbEquiv_symm_apply]
 
 private theorem coe_targetBasisForm_eq_resRestrict [LinearOrder ι] {n : ℕ}
     (I : Set.powersetCard ι n) :
@@ -303,13 +290,14 @@ private theorem coe_semilinearMapEquivFun_symm [LinearOrder ι] {n m : ℕ}
     (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) m).subtype
   let coeSource := (⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1)).subtype.comp
     (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm.toLinearMap
+  have hfL (I : Set.powersetCard ι n) : fL (B I) = f I :=
+    Module.Basis.semilinearMapEquivFun_symm_apply_basis A B (π : R →+* Q) f I
   have he : coeTarget ∘ₛₗ fL = F ∘ₛₗ coeSource := B.ext fun I ↦ by
-    change ((fL (B I) : Forms A Tk m) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
-      F ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm (B I)).val
-    rw [show fL (B I) = f I from
-        Module.Basis.semilinearMapEquivFun_symm_apply_basis A B (π : R →+* Q) f I,
-      hf, coe_exteriorPowerLogFormsEquiv_symm_basis T]
-  exact DFunLike.congr_fun he η
+    simpa only [coeTarget, coeSource, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, hfL, B,
+      coe_exteriorPowerLogFormsEquiv_symm_basis T] using hf I
+  simpa only [coeTarget, coeSource, fL, B, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap] using DFunLike.congr_fun he η
 
 private theorem coe_branchRestrict_eq_resRestrict {n : ℕ}
     (η : logForms A R T (∏ i ∈ s, x i) n) :
@@ -324,6 +312,16 @@ private theorem coe_branchRestrict_eq_resRestrict {n : ℕ}
     { (resRestrictHom T (Tk := Tk) b x s hs hreg hx π k).toAddMonoidHom with
       map_smul' := resRestrictHom_smul (T := T) b x s hs hreg hx π k }
     (coe_targetBasisForm_eq_resRestrict (T := T) (Tk := Tk) b x s hs hreg hx π k) η
+
+omit [IsScalarTower A Q Tk] in
+private theorem resContract_ι_branch_mul
+    (z : ExteriorAlgebra R (logForms A R T (∏ i ∈ s, x i) 1)) :
+    ExteriorAlgebra.semilinearContraction (resPairHom T (Tk := Tk) b x s hs hreg hx π k)
+      (ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx k) * z) =
+      resRestrictHom T (Tk := Tk) b x s hs hreg hx π k z := by
+  rw [ExteriorAlgebra.semilinearContraction_ι_mul, resRestrictHom_def]
+  simp only [resPairHom, Module.Basis.semilinearMapEquivFun_symm_apply_basis, resPairVal,
+    ↓reduceIte, targetOne, map_zero, zero_mul, sub_zero, one_smul]
 
 private theorem targetBasisForm_contraction [LinearOrder ι] {n : ℕ}
     (I : Set.powersetCard ι (n + 1)) :
@@ -343,13 +341,10 @@ private theorem targetBasisForm_contraction [LinearOrder ι] {n : ℕ}
       Module.Basis.exteriorAlgebra_eq_prod_map_sort] at hmul
     have hsign := congrArg (TauCeti.ExteriorAlgebra.basisEraseSign k I.val • ·) hmul
     simp only [smul_smul, ← sq, Int.units_sq, one_smul] at hsign
-    rw [← hsign, map_zsmul_unit, ExteriorAlgebra.semilinearContraction_ι_mul]
-    simp only [resPairHom, Module.Basis.semilinearMapEquivFun_symm_apply_basis, resPairVal,
-      ↓reduceIte, targetOne, map_zero, zero_mul, sub_zero, one_smul, Units.smul_def,
-      Submodule.coe_smul_of_tower, coe_targetBasisForm_eq_resRestrict
+    rw [← hsign, map_zsmul_unit, resContract_ι_branch_mul]
+    simp only [Units.smul_def, Submodule.coe_smul_of_tower, coe_targetBasisForm_eq_resRestrict
       (T := T) (Tk := Tk) b x s hs hreg hx π k (Set.powersetCard.eraseOfMem I hkI),
       Set.powersetCard.val_eraseOfMem]
-    rw [resRestrictHom_def, resPairHom]
     -- The ordered basis and the branch API use different decidable equality instances.
     have herase : @Finset.erase ι (fun i j ↦ LinearOrder.toDecidableEq i j) I.val k =
         I.val.erase k := by
@@ -404,7 +399,7 @@ theorem coe_branchRestrict_logFormsBasisOne_of_mem {j : ι} (hj : j ∈ s.erase 
       targetOne, ite_eq_right (Finset.ne_of_mem_erase hj), logBasisFactor_of_mem _ _ hj,
       coe_dlogForm, map_smul, IsUnit.unit_spec]
 
-/-- On `dx_j` for `j ∉ s`, `branchRestrict` produces `d(π x_j)`. -/
+/-- On `dx_j` for `j ∉ s` and `j ≠ k`, `branchRestrict` produces `d(π x_j)`. -/
 theorem coe_branchRestrict_logFormsBasisOne_of_notMem {j : ι} (hj : j ∉ s) (hjk : j ≠ k) :
     (branchRestrict (Tk := Tk) b x s hs hreg hx π k 1 (logFormsBasisOne T b x s hs hreg hx j) :
       Forms A Tk 1) =
@@ -431,39 +426,6 @@ theorem coe_branchRestrict_logFormsWedge {p q : ℕ}
           ExteriorAlgebra Tk Ω[Tk⁄A]) := by
   rw [coe_branchRestrict_eq_resRestrict, coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge, map_mul,
     coe_branchRestrict_eq_resRestrict, coe_branchRestrict_eq_resRestrict]
-
-/-- `branchRestrict` sends a regular `0`-form `pullback r` to `π r`. -/
-@[simp]
-theorem zeroEquiv_branchRestrict_pullback_zero (ω : Forms A R 0) :
-    exteriorPower.zeroEquiv Tk Ω[Tk⁄A]
-      (branchRestrict (Tk := Tk) b x s hs hreg hx π k 0
-        ⟨pullback (IsScalarTower.toAlgHom A R T) 0 ω, pullback_mem_logForms _ 0 ω⟩).val =
-      algebraMap Q Tk (π (exteriorPower.zeroEquiv R Ω[R⁄A] ω)) := by
-  let : LinearOrder ι := coordinateOrder ι
-  set r := exteriorPower.zeroEquiv R Ω[R⁄A] ω
-  let I0 : Set.powersetCard ι 0 := ⟨∅, Finset.card_empty⟩
-  have hω : (⟨pullback (IsScalarTower.toAlgHom A R T) 0 ω, pullback_mem_logForms _ 0 ω⟩ :
-      logForms A R T (∏ i ∈ s, x i) 0) = r • logFormsBasis T b x s hs hreg hx 0 I0 :=
-    Subtype.ext <| (exteriorPower.zeroEquiv T Ω[T⁄A]).injective <| by
-      rw [zeroEquiv_pullback, Submodule.coe_smul_of_tower,
-        ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_smul, smul_eq_mul]
-      have hB : ((logFormsBasis T b x s hs hreg hx 0 I0 : Forms A T 0) :
-          ExteriorAlgebra T Ω[T⁄A]) = 1 := by
-        rw [← exteriorPowerLogFormsEquiv_ιMulti_family b x s hs hreg hx I0,
-          exteriorPower.ιMulti_family, coe_exteriorPowerLogFormsEquiv_ιMulti]
-        simp
-      have : (logFormsBasis T b x s hs hreg hx 0 I0 : Forms A T 0) =
-          exteriorPower.ιMulti T 0 Fin.elim0 := Subtype.ext (by simp [hB])
-      rw [this, exteriorPower.zeroEquiv_ιMulti, mul_one]
-      -- `r` names the degree-zero coordinate of `ω`, and the tower map is the algebra map.
-      rfl
-  rw [hω, map_smulₛₗ, RingHom.coe_coe, Submodule.coe_smul_of_tower,
-    branchRestrict, logFormsBasisUnordered_eq, Module.Basis.semilinearMapEquivFun_symm_apply_basis,
-    ← IsScalarTower.algebraMap_smul (R := Q) (A := Tk), map_smul, smul_eq_mul]
-  have hT : (targetBasisForm (Tk := Tk) x s π k I0 : Forms A Tk 0) =
-      exteriorPower.ιMulti Tk 0 Fin.elim0 :=
-    Subtype.ext (by rw [coe_targetBasisForm]; simp [I0])
-  rw [hT, exteriorPower.zeroEquiv_ιMulti, mul_one]
 
 /-- `branchResidue` sends the `k`-th logarithmic basis one-form to `1`. -/
 @[simp]
@@ -527,6 +489,13 @@ theorem branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ} (I : Set.powerset
     simp only [branchRestrict_basis_eq]
     exact (targetBasisForm_contraction (T := T) (Tk := Tk) b x s hs hreg hx π k I).symm
 
+/-- The residue of a basis form avoiding the branch is zero. -/
+@[simp] theorem branchResidue_logFormsBasis_of_notMem [LinearOrder ι] {n : ℕ}
+    {I : Set.powersetCard ι (n + 1)} (hkI : k ∉ I.val) :
+    branchResidue (Tk := Tk) b x s hs hreg hx π k n
+      (logFormsBasis T b x s hs hreg hx (n + 1) I) = 0 := by
+  rw [branchResidue_logFormsBasis, dite_eq_right hkI]
+
 omit [DecidableEq ι] in
 /-- The left wedge by a logarithmic basis one-form, with its degree written as `n + 1`,
 agrees with multiplication in both exterior algebras. -/
@@ -561,12 +530,8 @@ theorem branchResidue_of_coe_eq_basisOne_mul {n : ℕ}
   rw [hηξ]
   apply Subtype.ext
   apply Subtype.ext
-  rw [coe_branchResidue_eq_semilinearContraction, hξsymm,
-    ExteriorAlgebra.semilinearContraction_ι_mul]
-  simp only [resPairHom, Module.Basis.semilinearMapEquivFun_symm_apply_basis, resPairVal,
-    ↓reduceIte,
-    targetOne, map_zero, zero_mul, sub_zero, one_smul, coe_branchRestrict_eq_resRestrict,
-    resRestrictHom]
+  rw [coe_branchResidue_eq_semilinearContraction, hξsymm, resContract_ι_branch_mul,
+    coe_branchRestrict_eq_resRestrict]
 
 /-- Graded Leibniz rule for `branchResidue` inside `ExteriorAlgebra Tk Ω[Tk⁄A]`. -/
 theorem coe_branchResidue_logFormsWedge {p q : ℕ}
@@ -640,7 +605,7 @@ theorem logD_branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ}
       logD_branchRestrict_logFormsBasis, smul_zero]
   · exact map_zero _
 
-/-! ### Compatibility with pullback, exterior derivative, and branch equations -/
+/-! ### Compatibility with pullback and branch equations -/
 
 private theorem pullback_basis_as_logForms [LinearOrder ι]
     {n : ℕ} (I : Set.powersetCard ι n) :
@@ -655,8 +620,8 @@ private theorem pullback_basis_as_logForms [LinearOrder ι]
   ext i
   simp only [Finset.mem_inter]
 
-private theorem coe_branchRestrict_pullback_basis [LinearOrder ι] (hxk : π (x k) = 0)
-    {n : ℕ} (I : Set.powersetCard ι n) :
+private theorem coe_branchRestrict_pullback_basis [LinearOrder ι] {n : ℕ}
+    (hxk : 0 < n → D A Tk (algebraMap Q Tk (π (x k))) = 0) (I : Set.powersetCard ι n) :
     (branchRestrict (Tk := Tk) b x s hs hreg hx π k n
       ⟨pullback (IsScalarTower.toAlgHom A R T) n (b.exteriorPower n I),
         pullback_mem_logForms _ n _⟩).val =
@@ -667,37 +632,45 @@ private theorem coe_branchRestrict_pullback_basis [LinearOrder ι] (hxk : π (x 
     exteriorPower.ιMulti_family, pullback_ιMulti, pullback_ιMulti]
   by_cases hkI : k ∈ I.val
   · rw [targetBasisForm_of_mem _ _ _ _ hkI, ZeroMemClass.coe_zero, smul_zero,
-      ZeroMemClass.coe_zero, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
-    symm; exact List.prod_eq_zero <| by
-      simp only [List.mem_ofFn]
-      obtain ⟨m, hget⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem I k).mpr hkI
-      refine ⟨m, ?_⟩
-      simp only [Function.comp_apply, hget]
-      rw [← hs k, mapSemilinear_D, hxk, map_zero, map_zero, map_zero]
+      ZeroMemClass.coe_zero]
+    obtain ⟨m, hget⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem I k).mpr hkI
+    symm
+    refine congrArg (fun z : Forms A Tk n ↦ z.val)
+      ((exteriorPower.ιMulti Tk n).map_coord_zero m ?_)
+    simp only [Function.comp_apply, hget]
+    rw [← hs k, mapSemilinear_D, mapSemilinear_D, IsScalarTower.coe_toAlgHom',
+      hxk (Nat.zero_lt_of_lt m.isLt)]
   · rw [Submodule.coe_smul_of_tower, ← IsScalarTower.algebraMap_smul (R := Q) (A := Tk),
       coe_targetBasisForm_of_notMem (Tk := Tk) x s π k I hkI, smul_smul]
     have heq : I.val ∩ s = I.val ∩ s.erase k := by
-      ext i; simp only [Finset.mem_inter, Finset.mem_erase]
-      exact ⟨fun ⟨hi, his⟩ ↦ ⟨hi, fun h ↦ hkI (h ▸ hi), his⟩, fun ⟨hi, _, his⟩ ↦ ⟨hi, his⟩⟩
+      rw [← Finset.erase_inter_comm, Finset.erase_eq_of_notMem hkI]
     rw [heq, map_prod, prod_mul_logBasisFactor (T := Tk) (fun i ↦ π (x i)) (s.erase k) I.val,
       one_smul,
       exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
     congr 2; funext m; simp only [Function.comp_apply]
     rw [← hs, mapSemilinear_D, mapSemilinear_D, IsScalarTower.coe_toAlgHom']
 
-omit [DecidableEq ι] in
-private noncomputable def pullbackLogForms (n : ℕ) :
-    Forms A R n →ₗ[R] logForms A R T (∏ i ∈ s, x i) n :=
-  (pullbackTowerLinear A R T n).codRestrict _ fun ω ↦ by
-    rw [pullbackTowerLinear_apply]
-    exact pullback_mem_logForms _ n ω
+/-- Restriction of regular forms agrees with pullback if the image of the branch coordinate
+has zero differential in the target. In degree zero no condition on the coordinate is needed. -/
+theorem coe_branchRestrict_pullback_of_derivation_eq_zero {n : ℕ}
+    (hxk : 0 < n → D A Tk (algebraMap Q Tk (π (x k))) = 0)
+    (ω : Forms A R n) :
+    (branchRestrict (Tk := Tk) b x s hs hreg hx π k n
+      (pullbackLogForms (T := T) (∏ i ∈ s, x i) n ω)).val =
+      pullback (IsScalarTower.toAlgHom A Q Tk) n (pullback π n ω) := by
+  let : LinearOrder ι := coordinateOrder ι
+  have he : (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n).subtype ∘ₛₗ
+      (branchRestrict (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ
+        pullbackLogForms (T := T) (∏ i ∈ s, x i) n) =
+        pullbackTowerLinear A Q Tk n ∘ₛₗ pullback π n := by
+    apply (b.exteriorPower n).ext
+    intro I
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, pullbackLogForms_apply,
+      pullbackTowerLinear_apply] using
+        coe_branchRestrict_pullback_basis (Tk := Tk) b x s hs hreg hx π k hxk I
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, pullbackTowerLinear_apply] using
+    DFunLike.congr_fun he ω
 
-omit [DecidableEq ι] [IsLocalization.Away (∏ i ∈ s, x i) T] in
-private theorem pullbackLogForms_apply {n : ℕ} (ω : Forms A R n) :
-    pullbackLogForms (T := T) x s n ω =
-      ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, pullback_mem_logForms _ n ω⟩ := by
-  apply Subtype.ext
-  rw [pullbackLogForms, LinearMap.codRestrict_apply, pullbackTowerLinear_apply]
 
 /-- On regular forms pulled back from `R`, `branchRestrict` agrees with pullback along `π`
 whenever `π (x k) = 0`. -/
@@ -706,17 +679,20 @@ theorem coe_branchRestrict_pullback (hxk : π (x k) = 0) {n : ℕ}
     (branchRestrict (Tk := Tk) b x s hs hreg hx π k n
       ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, pullback_mem_logForms _ n ω⟩).val =
       pullback (IsScalarTower.toAlgHom A Q Tk) n (pullback π n ω) := by
-  let : LinearOrder ι := coordinateOrder ι
-  have he : (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n).subtype ∘ₛₗ
-      (branchRestrict (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ pullbackLogForms (T := T) x s n) =
-        pullbackTowerLinear A Q Tk n ∘ₛₗ pullback π n := by
-    apply (b.exteriorPower n).ext
-    intro I
-    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, pullbackLogForms_apply,
-      pullbackTowerLinear_apply] using
-        coe_branchRestrict_pullback_basis (Tk := Tk) b x s hs hreg hx π k hxk I
-  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, pullbackLogForms_apply,
-    pullbackTowerLinear_apply] using DFunLike.congr_fun he ω
+  simpa only [pullbackLogForms_apply] using
+    coe_branchRestrict_pullback_of_derivation_eq_zero (T := T) (Tk := Tk) b x s hs hreg hx π k
+      (fun _ ↦ by rw [hxk, map_zero, map_zero]) ω
+
+/-- `branchRestrict` sends a regular `0`-form `pullback r` to `π r`. -/
+@[simp]
+theorem zeroEquiv_branchRestrict_pullback_zero (ω : Forms A R 0) :
+    exteriorPower.zeroEquiv Tk Ω[Tk⁄A]
+      (branchRestrict (Tk := Tk) b x s hs hreg hx π k 0
+        ⟨pullback (IsScalarTower.toAlgHom A R T) 0 ω, pullback_mem_logForms _ 0 ω⟩).val =
+      algebraMap Q Tk (π (exteriorPower.zeroEquiv R Ω[R⁄A] ω)) := by
+  rw [← pullbackLogForms_apply, coe_branchRestrict_pullback_of_derivation_eq_zero
+    b x s hs hreg hx π k (fun h ↦ False.elim ((Nat.lt_irrefl 0) h)), zeroEquiv_pullback,
+    zeroEquiv_pullback, IsScalarTower.coe_toAlgHom']
 
 /-- `branchResidue` vanishes on every regular `(n + 1)`-form pulled back from `R` whenever
 `k ∈ s` and `π (x k) = 0`. -/
@@ -728,7 +704,7 @@ theorem branchResidue_pullback (hk : k ∈ s) (hxk : π (x k) = 0) {n : ℕ}
         pullback_mem_logForms _ (n + 1) ω⟩ = 0 := by
   let : LinearOrder ι := coordinateOrder ι
   have he : branchResidue (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ
-      pullbackLogForms (T := T) x s (n + 1) = 0 := by
+      pullbackLogForms (T := T) (∏ i ∈ s, x i) (n + 1) = 0 := by
     apply (b.exteriorPower (n + 1)).ext
     intro I
     simp only [LinearMap.comp_apply, pullbackLogForms_apply, LinearMap.zero_apply]
@@ -803,7 +779,7 @@ theorem branchResidue_dlogForm_unit_mul_wedge_add (hk : k ∈ s) (hxk : π (x k)
         GradedMonoid.GMul.mul (A := fun i ↦ Forms A R i) (dlogForm A R u) δ
       refine ⟨_, ?_, branchResidue_pullback (Tk := Tk) b x s hs hreg hx π k hk hxk θ⟩
       rw [← hδ]
-      exact congrArg Subtype.val
+      simpa only [SetLike.coe_gMul] using congrArg Subtype.val
         (pullback_wedge (IsScalarTower.toAlgHom A R T) (dlogForm A R u) δ)
     | succ m =>
       exact branchResidue_mul_eq_zero_of_res_eq_zero b x s hs hreg hx π k α β
