@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis
+public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis.Basic
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
@@ -116,11 +116,9 @@ private theorem bar_klFinsupp (w : W) :
       Finsupp.onFinset_sum _ fun a ↦ by simp, map_sum, invert_klCoeff huw,
       cs.reflect_pPolynomial huw, map_sum, map_sum, Finset.mul_sum]
     symm
-    refine (Finset.sum_congr rfl fun a ha ↦ ?_).trans
+    refine (Finset.sum_congr rfl fun a _ ↦ ?_).trans
       (Finset.sum_subset (fun a ha ↦ ?_) (fun a ha hua ↦ ?_))
-    · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
-      rw [map_mul invert, involutive_invert, ← basisTw_repr_bar_Tw,
-        invert_basisTw_repr_bar_Tw ha.1, klCoeff,
+    · rw [map_mul invert, involutive_invert, invert_signed_rPolynomial, klCoeff,
         show (T ((cs.length u : ℤ) - cs.length w) : ℤ[T;T⁻¹]) =
           T ((cs.length a : ℤ) - cs.length w) * T ((cs.length u : ℤ) - cs.length a) by
             rw [← T_add]; congr 1; ring]
