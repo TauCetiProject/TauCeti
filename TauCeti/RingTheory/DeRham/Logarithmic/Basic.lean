@@ -896,6 +896,7 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis [LinearOrder ι] {m : 
   rw [hval, ← exteriorPower.basis_apply, ← ExteriorAlgebra.basis_eq_coe_basis,
     Module.Basis.exteriorAlgebra_eq_prod_map_sort]
 
+variable (T) in
 /-- The inverse exterior-power equivalence sends a logarithmic one-form basis vector
 to its exterior algebra generator. -/
 theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne (i : ι) :

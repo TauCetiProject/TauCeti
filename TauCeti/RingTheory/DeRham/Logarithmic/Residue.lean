@@ -376,7 +376,7 @@ private theorem coe_branchRestrict_logFormsBasisOne (i : ι) :
     ((branchRestrict Tk b x s hs hreg hx π k 1
       (logFormsBasisOne T b x s hs hreg hx i) : Forms A Tk 1) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
       ExteriorAlgebra.ι Tk (targetOne (Tk := Tk) x s π k i) := by
-  rw [coe_branchRestrict_eq_semilinearMap, coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne,
+  rw [coe_branchRestrict_eq_semilinearMap, coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne T,
     ← resRestrictHom_def, resRestrictHom_ι_basisOne]
 
 variable (Tk) in
@@ -389,6 +389,7 @@ theorem branchRestrict_logFormsBasisOne_self :
 
 variable (Tk) in
 /-- On `dx_j / x_j` for `j ∈ s.erase k`, `branchRestrict` produces `d(π x_j) / π x_j`. -/
+@[simp]
 theorem coe_branchRestrict_logFormsBasisOne_of_mem {j : ι} (hj : j ∈ s.erase k) :
     (branchRestrict Tk b x s hs hreg hx π k 1 (logFormsBasisOne T b x s hs hreg hx j) :
       Forms A Tk 1) =
@@ -400,6 +401,7 @@ theorem coe_branchRestrict_logFormsBasisOne_of_mem {j : ι} (hj : j ∈ s.erase 
 
 variable (Tk) in
 /-- On `dx_j` for `j ∉ s` and `j ≠ k`, `branchRestrict` produces `d(π x_j)`. -/
+@[simp]
 theorem coe_branchRestrict_logFormsBasisOne_of_notMem {j : ι} (hj : j ∉ s) (hjk : j ≠ k) :
     (branchRestrict Tk b x s hs hreg hx π k 1 (logFormsBasisOne T b x s hs hreg hx j) :
       Forms A Tk 1) =
@@ -439,7 +441,7 @@ theorem zeroEquiv_branchResidue_logFormsBasisOne_self :
       (logFormsBasisOne T b x s hs hreg hx k)).val = exteriorPower.ιMulti Tk 0 Fin.elim0 :=
     Subtype.ext <| by
       rw [coe_branchResidue_eq_semilinearContraction,
-        coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne]
+        coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne T]
       simp [ExteriorAlgebra.semilinearContraction_ι,
         ExteriorAlgebra.ιMulti_apply]
   rw [hval, exteriorPower.zeroEquiv_ιMulti]
@@ -451,7 +453,7 @@ theorem branchResidue_logFormsBasisOne_of_ne {j : ι} (hjk : j ≠ k) :
     branchResidue Tk b x s hs hreg hx π k 0 (logFormsBasisOne T b x s hs hreg hx j) = 0 :=
   Subtype.ext <| Subtype.ext <| by
     rw [coe_branchResidue_eq_semilinearContraction,
-      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne]
+      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne T]
     simp [ExteriorAlgebra.semilinearContraction_ι, hjk]
 
 private theorem branchRestrict_basis_eq [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
@@ -474,6 +476,7 @@ theorem branchRestrict_logFormsBasis_of_mem [LinearOrder ι] {n : ℕ}
 variable (Tk) in
 /-- The restriction of a basis form avoiding the branch is the ordered product of the
 restricted coordinate differentials, with their logarithmic factors. -/
+@[simp]
 theorem coe_branchRestrict_logFormsBasis_of_notMem [LinearOrder ι] {n : ℕ}
     {J : Set.powersetCard ι n} (hkJ : k ∉ J.val) :
     ((branchRestrict Tk b x s hs hreg hx π k n
@@ -500,6 +503,7 @@ theorem branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ} (I : Set.powerset
     simpa only [residueBasisValue] using
       (targetBasisForm_contraction (T := T) (Tk := Tk) b x s hs hreg hx π k I).symm
 
+variable (Tk) in
 /-- On a basis form containing the branch, the residue is the signed restriction
 of the basis form with that branch erased. -/
 @[simp] theorem branchResidue_logFormsBasis_of_mem [LinearOrder ι] {n : ℕ}
@@ -511,6 +515,7 @@ of the basis form with that branch erased. -/
           (logFormsBasis T b x s hs hreg hx n (Set.powersetCard.eraseOfMem I hkI)) := by
   rw [branchResidue_logFormsBasis, dite_eq_left hkI]
 
+variable (Tk) in
 /-- The residue of a basis form avoiding the branch is zero. -/
 @[simp] theorem branchResidue_logFormsBasis_of_notMem [LinearOrder ι] {n : ℕ}
     {I : Set.powersetCard ι (n + 1)} (hkI : k ∉ I.val) :
@@ -535,7 +540,7 @@ private theorem exists_logFormsWedge_basisOne_left {n : ℕ} (j : ι)
     β, ?_, ?_⟩
   · rw [coe_logFormsWedge]
   · rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge,
-      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne]
+      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne T]
 
 variable (Tk) in
 /-- `Res_k (e_k ∧ β) = β|_k` for any form factoring as `e_k ∧ β` inside
@@ -615,7 +620,7 @@ theorem branchResidue_logFormsWedge_logFormsBasisOne_right (p : ℕ)
     rw [coe_branchResidue_eq_semilinearContraction,
       coe_branchRestrict_eq_semilinearMap Tk b x s hs hreg hx π k
         (logFormsBasisOne T b x s hs hreg hx k),
-      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne,
+      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne T,
       ExteriorAlgebra.semilinearContraction_ι, ExteriorAlgebra.semilinearMap_ι]
     simp only [resPairHom_logFormsBasisOne, LinearMap.comp_apply, LinearMap.snd_apply,
       ↓reduceIte, targetOne, map_zero, mul_zero, add_zero, map_one, mul_one,
@@ -639,10 +644,10 @@ theorem logD_branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ}
       (branchResidue Tk b x s hs hreg hx π k n
         (logFormsBasis T b x s hs hreg hx (n + 1) I)) = 0 := by
   by_cases hkI : k ∈ I.val
-  · rw [branchResidue_logFormsBasis_of_mem b x s hs hreg hx π k hkI, Units.smul_def,
+  · rw [branchResidue_logFormsBasis_of_mem Tk b x s hs hreg hx π k hkI, Units.smul_def,
       map_zsmul (logD A Q Tk (∏ j ∈ s.erase k, π (x j)) n),
       logD_branchRestrict_logFormsBasis, smul_zero]
-  · rw [branchResidue_logFormsBasis_of_notMem b x s hs hreg hx π k hkI, map_zero]
+  · rw [branchResidue_logFormsBasis_of_notMem Tk b x s hs hreg hx π k hkI, map_zero]
 
 /-! ### Compatibility with pullback and branch equations -/
 
@@ -779,7 +784,7 @@ theorem branchResidue_pullbackLogForms (hk : k ∈ s) (hxk : π (x k) = 0) {n : 
     by_cases hkI : k ∈ I.val
     · have hmem : k ∈ I.val ∩ s := Finset.mem_inter.mpr ⟨hkI, hk⟩
       rw [map_prod, Finset.prod_eq_zero (f := fun i ↦ π (x i)) hmem hxk, zero_smul]
-    · rw [branchResidue_logFormsBasis_of_notMem b x s hs hreg hx π k hkI, smul_zero]
+    · rw [branchResidue_logFormsBasis_of_notMem Tk b x s hs hreg hx π k hkI, smul_zero]
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using
     DFunLike.congr_fun he ω
 
