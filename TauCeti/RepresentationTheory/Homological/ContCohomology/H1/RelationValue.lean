@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Action.ScalarAction
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CommutatorSpan
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.TieDefect
@@ -120,6 +121,15 @@ noncomputable def H1.valueAt (γ : G) (hγ : ∀ m : M, γ • m = m) : H1 G M �
 theorem H1.valueAt_mk {γ : G} {hγ : ∀ m : M, γ • m = m} (z : Z1 G M) :
     H1.valueAt (R := R) γ hγ (z : H1 G M) = (z : G → M) γ := by
   simp [H1.valueAt]
+
+/-- When `γ` acts trivially on `M`, `H1.evalCoinvariants γ x = 0` iff `H1.valueAt γ hγ x = 0`. -/
+theorem H1.evalCoinvariants_eq_zero_iff_valueAt_eq_zero {γ : G} (hγ : ∀ m : M, γ • m = m)
+    (x : H1 G M) :
+    H1.evalCoinvariants γ x = 0 ↔ H1.valueAt (R := R) γ hγ x = 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    rw [H1.evalCoinvariants_mk_eq_zero_iff, H1.valueAt_mk]
+    simp [hγ, eq_comm]
 
 end RelationValue
 
