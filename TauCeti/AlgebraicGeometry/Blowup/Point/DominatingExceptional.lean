@@ -142,10 +142,14 @@ private instance isOpenImmersion_j (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
   exact IsOpenImmersion.comp (affineBlowupι (Localization.Away (c.s i)) (c.hs i))
     (I.blowupChart hU)
 
-private noncomputable abbrev Q (c : ChartSetup ξ) (i : Fin (c.m + 1)) : Spec (.of (c.B i)) := by
-  have := c.isPrime
-  exact PrimeSpectrum.mk (Ideal.span {algebraMap Γ(X, c.U) (c.B i) (c.s i)})
-    (isPrime_span_algebraMap_affineBlowup (Localization.Away (c.s i)) (c.hI i) (c.hreg i))
+private noncomputable abbrev Q (c : ChartSetup ξ) (i : Fin (c.m + 1)) : Spec (.of (c.B i)) :=
+  haveI := c.isPrime
+  ⟨Ideal.span {algebraMap Γ(X, c.U) (c.B i) (c.s i)},
+    isPrime_span_algebraMap_affineBlowup (Localization.Away (c.s i)) (c.hI i) (c.hreg i)⟩
+
+omit [IsLocallyNoetherian X] in
+private theorem Q_asIdeal (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
+    (c.Q i).asIdeal = Ideal.span {algebraMap Γ(X, c.U) (c.B i) (c.s i)} := (rfl)
 
 omit [IsLocallyNoetherian X] in
 private theorem base_eq (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
@@ -153,7 +157,7 @@ private theorem base_eq (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
   have := c.isPrime
   let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
   refine (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i)) (c.hs i) (c.Q i)).mpr ?_
-  rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU]
+  rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU, Q_asIdeal]
   exact comap_span_algebraMap_affineBlowup (Localization.Away (c.s i)) (c.hI i) (c.hreg i)
 
 omit [IsLocallyNoetherian X] in
@@ -170,6 +174,7 @@ private theorem chart_exceptionalPoint_mem_range
     rw [affineBlowupι_preimage_basicOpen]
     refine (PrimeSpectrum.mem_basicOpen _ (c.Q k)).mpr ?_
     obtain ⟨t, rfl⟩ := Fin.exists_succAbove_eq hik
+    rw [Q_asIdeal]
     exact divBy_notMem_span_algebraMap_affineBlowup (Localization.Away (c.s k))
       (c.hI k) (c.hreg k) c.isPrime.ne_top t
   have hopen :=
@@ -191,8 +196,9 @@ private theorem coheight_and_regular (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
   have ha := (Ideal.isRegular_algebraMap_affineBlowup
     (I := (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal c.U) (a := c.s i)
     (S := Localization.Away (c.s i))).mem_nonZeroDivisors
-  have hmin : (c.Q i).asIdeal ∈ (c.Q i).asIdeal.minimalPrimes := by
-    rw [Ideal.minimalPrimes_eq_subsingleton_self]
+  have hmin : (c.Q i).asIdeal ∈
+      (Ideal.span {algebraMap Γ(X, c.U) (c.B i) (c.s i)}).minimalPrimes := by
+    rw [← Q_asIdeal, Ideal.minimalPrimes_eq_subsingleton_self]
     exact Set.mem_singleton _
   have hco : Order.coheight (c.j i (c.Q i)) = 1 := by
     simpa only [CodimensionOnePoint.coe_mapOfIsOpenImmersion,
@@ -213,6 +219,7 @@ private theorem chart_exceptionalPoint_specializes
     c.Q i ⤳ p :=
   (PrimeSpectrum.le_iff_specializes (c.Q i) p).mp <|
     (PrimeSpectrum.asIdeal_le_asIdeal (c.Q i) p).mp <| by
+      rw [Q_asIdeal]
       apply (Ideal.span_singleton_le_iff_mem p.asIdeal).mpr
       let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
       have hmem := (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i))
@@ -361,7 +368,8 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
     rw [hcomap, show Ideal.span
         {(Scheme.ΓSpecIso (.of B0)).inv (algebraMap Γ(X, c.U) B0 (c.s 0))} =
         Q0.asIdeal.map (Scheme.ΓSpecIso (.of B0)).inv.hom by
-      simp [Q0, B0, Ideal.map_span],
+      rw [show Q0.asIdeal = (c.Q 0).asIdeal from rfl, ChartSetup.Q_asIdeal, Ideal.map_span,
+        Set.image_singleton],
       ← vanishingIdeal_closure_singleton_eq_ofIdealTop]
     exact stalkIdeal_vanishingIdeal_closure_singleton_self Q0
   rw [← hηeq]

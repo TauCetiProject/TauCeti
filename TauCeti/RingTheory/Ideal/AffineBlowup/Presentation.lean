@@ -152,13 +152,17 @@ noncomputable def affineBlowupQuotEquivMvPolynomial
   let I := ofList (a :: List.ofFn g)
   let J : Ideal (MvPolynomial (Fin m) R) :=
     span (Set.range fun i : Fin m ↦ C a * X i - C (g i))
-  let e := mvPolynomialQuotEquivAffineBlowup S hag
-  have hmap : (span {algebraMap R (I.affineBlowup a S) a}).map e.symm.toRingHom =
-      (I.map C).map (Ideal.Quotient.mk J) := by
+  let B := I.affineBlowup a S
+  let E : Ideal B := span {algebraMap R B a}
+  let F : Ideal (MvPolynomial (Fin m) R ⧸ J) := (I.map C).map (Ideal.Quotient.mk J)
+  let e : B ≃ₐ[R] MvPolynomial (Fin m) R ⧸ J := (mvPolynomialQuotEquivAffineBlowup S hag).symm
+  have hmap : F = E.map (e : B →+* MvPolynomial (Fin m) R ⧸ J) := by
+    change (I.map C).map (Ideal.Quotient.mk J) = (span {algebraMap R B a}).map (e : _ →+* _)
     rw [← Ideal.map_algebraMap_affineBlowup (show a ∈ I from subset_span (by simp))]
-    exact (Ideal.map_map_algebraMap e.symm I).trans
-      (Ideal.map_map_algebraMap (Ideal.Quotient.mkₐ R J) I).symm
-  (Ideal.quotientEquivAlg _ _ e.symm hmap.symm).trans <|
+    exact (Ideal.map_map_algebraMap (Ideal.Quotient.mkₐ R J) I).trans
+      (Ideal.map_map_algebraMap e I).symm
+  let eQ := Ideal.quotientEquivAlg (R₁ := R) E F e hmap
+  eQ.trans <|
     (DoubleQuot.quotQuotEquivQuotOfLEₐ R (MvPolynomial.linearRelations_le_map_C a g)).trans
       (MvPolynomial.quotientEquivQuotientMvPolynomial I).symm
 
@@ -170,8 +174,7 @@ theorem affineBlowupQuotEquivMvPolynomial_mk_divBy
         (Ideal.Quotient.mk _ ⟨divBy (g i) a, divBy_mem_affineBlowup (subset_span (by simp))⟩) =
       X i := by
   simp only [affineBlowupQuotEquivMvPolynomial, AlgEquiv.trans_apply]
-  -- The quotient equality uses the ring hom underlying the algebra equivalence.
-  erw [Ideal.quotientEquivAlg_mk]
+  rw [Ideal.quotientEquivAlg_mk]
   rw [mvPolynomialQuotEquivAffineBlowup_symm_divBy]
   simp only [DoubleQuot.coe_quotQuotEquivQuotOfLEₐ]
   refine (congrArg (MvPolynomial.quotientEquivQuotientMvPolynomial _).symm
