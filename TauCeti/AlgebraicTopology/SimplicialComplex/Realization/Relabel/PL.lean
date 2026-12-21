@@ -246,21 +246,14 @@ namespace SimplicialMap
 variable {S : PreAbstractSimplicialComplex α} {T : PreAbstractSimplicialComplex β}
   [DecidableEq α] [DecidableEq β]
 
-/-- Mutually inverse simplicial maps carry each complex onto the other: the second complex is the
-image of the first under the vertex bijection. -/
-theorem map_eq_of_comp_eq_id (f : SimplicialMap S T) (g : SimplicialMap T S)
-    (hfg : f.comp g = id T) : S.map f = T := by
-  refine le_antisymm f.map_le fun τ hτ => mem_map_iff.mpr ⟨τ.image g, g.map_face hτ, ?_⟩
-  rw [Finset.image_image, ← coe_comp, hfg, coe_id, Finset.image_id]
-
 /-- **Simplicial isomorphisms are PL.** Mutually inverse simplicial maps identify the weak
 polyhedra of their complexes by a PL homeomorphism. The vertex maps are inverse bijections, so in
 barycentric coordinates the homeomorphism and its inverse are the continuous linear maps of
 precomposition with `g` and with `f`. No finiteness is assumed. -/
 theorem plHomeomorphic_of_comp_eq_id (f : SimplicialMap S T) (g : SimplicialMap T S)
     (hgf : g.comp f = id S) (hfg : f.comp g = id T) : PLHomeomorphic S T := by
-  let e : α ↪ β := ⟨f, Function.LeftInverse.injective (g := g) fun a => by
-    simpa using DFunLike.congr_fun hgf a⟩
+  let e : α ↪ β := ⟨f, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id
+    f g hgf⟩
   have hmap : S.map e = T := map_eq_of_comp_eq_id f g hfg
   exact hmap ▸ PLHomeomorphic.relabeling S e
 
@@ -273,19 +266,6 @@ variable [DecidableEq α] [DecidableEq β] (f : SimplicialMap K.toPreAbstractSim
   (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
   (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
   (hfg : f.comp g = id L.toPreAbstractSimplicialComplex)
-
-/-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
-with the inverse vertex map. -/
-theorem realizationHomeomorph_coe (x : Realization K) :
-    ((f.realizationHomeomorph g hgf hfg x).val : β → ℝ) =
-      Pi.compRightL ℝ (fun _ : α ↦ ℝ) g (x.val : α → ℝ) := by
-  have hinj : Function.Injective f := Function.LeftInverse.injective (g := g) fun a => by
-    simpa using DFunLike.congr_fun hgf a
-  ext b
-  have hb : f (g b) = b := by simpa using DFunLike.congr_fun hfg b
-  rw [realizationHomeomorph_apply, realizationMap_val, Pi.compRightL_apply]
-  conv_lhs => rw [← hb]
-  exact Finsupp.mapDomain_apply_of_injective hinj _ _
 
 /-- **Simplicial isomorphisms are PL.** Read in the coordinates of the vertex types, the
 realization of a simplicial isomorphism and its inverse are piecewise affine on the realized

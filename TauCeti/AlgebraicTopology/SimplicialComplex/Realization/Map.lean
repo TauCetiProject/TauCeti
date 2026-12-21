@@ -35,7 +35,8 @@ extension under these maps.
   vertex map, used to identify polyhedra under relabeling.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationMap`: the induced continuous map.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph`: the homeomorphism induced by
-  mutually inverse simplicial maps.
+  mutually inverse simplicial maps; in barycentric coordinates it is precomposition with the
+  inverse vertex map (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_coe`).
 * `TauCeti.OrderedSimplicialComplexCat.realization`: geometric realization as a functor to
   `TopCat`.
 
@@ -289,6 +290,22 @@ theorem realizationHomeomorph_symm_apply
     (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization L) :
     (f.realizationHomeomorph g hgf hfg).symm x = g.realizationMap x := (rfl)
+
+/-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
+with the inverse vertex map. -/
+theorem realizationHomeomorph_coe
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
+    ((f.realizationHomeomorph g hgf hfg x).val : β → ℝ) =
+      Pi.compRightL ℝ (fun _ : α ↦ ℝ) g (x.val : α → ℝ) := by
+  ext b
+  have hb : f (g b) = b := by simpa using DFunLike.congr_fun hfg b
+  rw [realizationHomeomorph_apply, realizationMap_val, Pi.compRightL_apply]
+  conv_lhs => rw [← hb]
+  exact Finsupp.mapDomain_apply_of_injective
+    (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id f g hgf) _ _
 
 /-- The realization of a simplicial map with a simplicial right inverse is surjective. -/
 theorem realizationMap_surjective
