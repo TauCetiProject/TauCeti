@@ -52,6 +52,8 @@ so the identity theorem extends it there.
   `t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y` when `Re (u y) = u₀ > 0`, `Re (v y) = v₀ > 0`,
   and `g` is integrable on `ℝ`.
 * `Complex.integral_cpow_neg_mul_inv_add`: the Stieltjes transform of `t ^ (-α)` on the slit plane.
+* `Complex.integral_cpow_neg_mul_div_one_add_mul`: the Mellin transform
+  `∫₀^∞ t ^ (-z) x / (1 + t x) dt = π / sin (π z) * x ^ z` for `0 < Re z < 1` and `x ≥ 0`.
 * `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
   `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
 
@@ -277,6 +279,29 @@ theorem integral_cpow_neg_mul_inv_add (hα₀ : 0 < α) (hα₁ : α < 1) {z : �
   exact ((differentiableOn_integral_cpow_neg_mul_inv_add hα₀ hα₁).analyticOnNhd
     isOpen_slitPlane).eqOn_slitPlane_of_ofReal_pos_eq (hG.analyticOnNhd isOpen_slitPlane)
     (fun x hx ↦ hreal hx) hz
+
+/-- **The Mellin transform of `x / (1 + t x)` in `t`, at a complex exponent.** For
+`0 < Re z < 1` and `x ≥ 0`,
+`∫ t in Ioi 0, t ^ (-z) * (x / (1 + t x)) = π / sin (π z) * x ^ z`, with principal powers. This is
+`TauCeti.integral_rpow_neg_mul_div_one_add_mul` for complex exponents; for `x > 0` it is
+`Complex.integral_cpow_mul_add_cpow` at the shift `x⁻¹`, since `x / (1 + t x) = (x⁻¹ + t)⁻¹`. -/
+theorem integral_cpow_neg_mul_div_one_add_mul {z : ℂ} (hz : 0 < z.re) (hz1 : z.re < 1) {x : ℝ}
+    (hx : 0 ≤ x) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-z) * (x / (1 + t * x)) =
+      Real.pi / sin (Real.pi * z) * (x : ℂ) ^ z := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [zero_cpow (ne_of_apply_ne re hz.ne')]
+  have h := integral_cpow_mul_add_cpow (a := 1 - z) (b := z) (x := x⁻¹) (by simpa using hz1) hz
+    (inv_pos.2 hx)
+  rw [sub_sub_cancel_left, sub_add_cancel, Gamma_one, div_one, mul_comm (Gamma (1 - z)),
+    Gamma_mul_Gamma_one_sub, ofReal_inv, inv_cpow _ _ (by simp [arg_ofReal_of_nonneg hx.le,
+    Real.pi_ne_zero.symm]), cpow_neg, inv_inv] at h
+  rw [← h]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  rw [cpow_neg_one]
+  push_cast
+  field_simp
 
 end Stieltjes
 
