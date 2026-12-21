@@ -380,9 +380,8 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
           (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
       -- `K` acts on `ℂⁿ` by rotations, which preserve the standard symplectic form.
       have hω (k : stabilizer G p) (u w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-          stdSymplecticForm (k • u) (k • w) = stdSymplecticForm u w := by
-        rw [characterRotationAction_smul_def, characterRotationAction_smul_def]
-        exact stdSymplecticForm_weightRotation _ u w
+          stdSymplecticForm (k • u) (k • w) = stdSymplecticForm u w :=
+        stdSymplecticForm_smul_characterRotationAction χ k u w
       ∃ Φ : PartialDiffeomorph IM
           𝓘(ℝ, ProperSMul.QuotientModelSpace F
             (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
@@ -536,9 +535,8 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
           (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
       -- `K` acts on `ℂⁿ` by rotations, which preserve the standard symplectic form.
       have hω (k : stabilizer G p) (u w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-          stdSymplecticForm (k • u) (k • w) = stdSymplecticForm u w := by
-        rw [characterRotationAction_smul_def, characterRotationAction_smul_def]
-        exact stdSymplecticForm_weightRotation _ u w
+          stdSymplecticForm (k • u) (k • w) = stdSymplecticForm u w :=
+        stdSymplecticForm_smul_characterRotationAction χ k u w
       ∃ Φ : PartialDiffeomorph IM
           𝓘(ℝ, ProperSMul.QuotientModelSpace F
             (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
@@ -612,7 +610,7 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
     (ν := (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)) (P := P) (R := R)
     (V := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ωV := stdSymplecticForm)
     (fun k a ↦ by rw [Lie.strongDualCoadjointAction_smul_eq_self])
-    (fun k u w ↦ by rw [hχ, hχ]; exact stdSymplecticForm_weightRotation _ u w)
+    (stdSymplecticForm_smul_characterRotationAction χ)
   -- `Φ` carries `μ` to the moment map of the model.
   have hΦμ (x : M) (hx : x ∈ Φ.source) : balancedProductInducedMomentMap G hfK (Φ x) = μ x := by
     induction hΦx : Φ x using BalancedProduct.induction_on_toRightTranslation with
