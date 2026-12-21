@@ -183,7 +183,8 @@ private theorem abs_one_sub_norm_mk_sq_le (x : M) (s : V x) :
   have hα : ‖(⟨⟪u x, s⟫, ⟪J x (u x), s⟫⟩ : ℂ)‖ ^ 2 = ‖P x s‖ ^ 2 := by
     rw [hPu, norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id
       (inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x))
-      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)), hu₁, Complex.sq_norm, Complex.normSq_mk]
+      (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)), hu₁, Complex.sq_norm,
+      Complex.normSq_mk]
     ring
   have hsplit := (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)
     ).norm_sq_eq_add_norm_sq s

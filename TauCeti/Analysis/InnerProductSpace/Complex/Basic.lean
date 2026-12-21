@@ -332,10 +332,10 @@ theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
   · simpa using hr
   · simpa using hi
 
-/-- An endomorphism `J` that a real isometry `κ` onto a complex normed space carries to
+/-- An endomorphism `J` that a real isometry `κ` into a complex normed space carries to
 multiplication by `i`, `κ (J s) = i • κ s`, squares to `-1`. -/
 theorem apply_apply_eq_neg_of_isometry {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
+    [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V →ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
     (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (s : V) : J (J s) = -s :=
   κ.injective <| by rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
 

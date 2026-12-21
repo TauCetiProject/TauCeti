@@ -809,6 +809,7 @@ theorem halfSpinorFrame_smul (s : SpinCStructure F E 4) {x : X} (p : s.P x) (z :
 
 /-- In the frame `p`, Clifford multiplication by `v` is model Clifford multiplication by the vector
 frame `κ_p v`. -/
+@[simp]
 theorem halfSpinorFrame_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
     (p : s.P x) (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
     halfSpinorFrame o hQ b ρ hρ ε' s p (s.cliffordMul o hQ b ρ hρ hε x v ψ) =

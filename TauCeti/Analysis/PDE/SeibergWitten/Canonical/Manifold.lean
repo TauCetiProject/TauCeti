@@ -444,7 +444,7 @@ theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
     (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
     2 * ‖D‖ = ‖cov'.diracOperator c β x‖ := by
   set u₀ := κ (u x)
-  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_eq_neg_of_isometry κ hκJ
+  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_eq_neg_of_isometry κ.toLinearIsometry hκJ
   -- A complex multiple `z • s = Re z • s + Im z • J_V s`, read through `κ`.
   have hκz (z : ℂ) (s : V x) : κ (z.re • s + z.im • J x s) = z • κ s := by
     rw [map_add, map_smul, map_smul, hκJ]
