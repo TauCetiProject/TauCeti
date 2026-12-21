@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Quasiregular maps of oriented Riemannian manifolds
 
-A continuous Sobolev map of exponent `n` between oriented manifolds of dimension `n` is
+A continuous Sobolev map of exponent `n` between oriented manifolds of dimension `n ≥ 1` is
 `K`-quasiregular if `K ≥ 1` and the operator norm of its weak differential satisfies
 `‖Df‖ⁿ ≤ K J(Df)` almost everywhere. The Jacobian is signed, so reversing the target
 orientation can destroy quasiregularity even for the identity.
@@ -26,7 +26,7 @@ equivalent pointwise outer distortion bound uses the chartwise almost-everywhere
 which agrees with that of Riemannian volume on a Lindelöf source with a continuous metric
 and the Borel measurable structure. The inequality makes sense without continuity of the
 metrics. As for `TauCeti.IsSobolevMap`, the weak derivatives use the supplied model volume.
-We assume it is Haar when comparing different representatives.
+We require additive Haar volume so that weak differentials agree almost everywhere.
 
 ## References
 
@@ -83,8 +83,12 @@ end Subunit
 variable [MeasureSpace E] [BorelSpace E]
 
 /-- A continuous Sobolev map is `K`-quasiregular if `1 ≤ K` and a weak differential
-satisfies the signed Jacobian inequality `‖Df‖ⁿ ≤ K J(Df)` almost everywhere. -/
-def IsKQuasiregularMap (oM : Manifold.Orientation I M (Fin n))
+satisfies the signed Jacobian inequality `‖Df‖ⁿ ≤ K J(Df)` almost everywhere.
+Positive dimension excludes the sign-only test in dimension zero, and additive Haar volume
+ensures independence of the weak differential. -/
+def IsKQuasiregularMap [_hn : NeZero n]
+    [_haar : (volume : Measure E).IsAddHaarMeasure]
+    (oM : Manifold.Orientation I M (Fin n))
     (oN : Manifold.Orientation J N (Fin n)) (K : ℝ) (f : M → N) : Prop :=
   1 ≤ K ∧ IsSobolevMap I J n f ∧
     ∃ Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x),
@@ -94,7 +98,9 @@ def IsKQuasiregularMap (oM : Manifold.Orientation I M (Fin n))
         ‖Df x‖ ^ n ≤ K * (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x))
           (Df x).toLinearMap
 
-/-- The witness formulation, without any uniqueness assumption on weak differentials. -/
+variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- The witness formulation of the signed Jacobian inequality. -/
 theorem isKQuasiregularMap_iff_exists :
     IsKQuasiregularMap oM oN K f ↔ 1 ≤ K ∧ IsSobolevMap I J n f ∧
       ∃ Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x),
@@ -147,8 +153,6 @@ theorem isKQuasiregularMap_of_isEmpty [IsEmpty M] (hK : 1 ≤ K) :
   ⟨hK, isSobolevMap_iff.mpr ⟨continuous_of_discreteTopology, isEmptyElim⟩,
     0, hasWeakMFDerivMap_iff.mpr isEmptyElim, Eventually.of_forall isEmptyElim⟩
 
-variable [(volume : Measure E).IsAddHaarMeasure]
-
 /-- Test quasiregularity with any weak differential of the map. -/
 theorem isKQuasiregularMap_iff (hDf : HasWeakMFDerivMap I J f Df) :
     IsKQuasiregularMap oM oN K f ↔ 1 ≤ K ∧ IsSobolevMap I J n f ∧
@@ -163,7 +167,7 @@ theorem isKQuasiregularMap_iff (hDf : HasWeakMFDerivMap I J f Df) :
   rwa [← heq]
 
 /-- The pointwise outer distortion bound, including at the zero differential. -/
-theorem isKQuasiregularMap_iff_ae_outerDistortion_le (hn : 0 < n)
+theorem isKQuasiregularMap_iff_ae_outerDistortion_le
     (hDf : HasWeakMFDerivMap I J f Df) :
     IsKQuasiregularMap oM oN K f ↔ 1 ≤ K ∧ IsSobolevMap I J n f ∧
       ∀ᶠ x in Manifold.ae I M,
@@ -178,7 +182,7 @@ theorem isKQuasiregularMap_iff_ae_outerDistortion_le (hn : 0 < n)
   let := oN.fact_finrank_tangentSpace (f x)
   simpa only [LinearMap.toContinuousLinearMap_coe] using
     ((oM.orientationAt x).outerDistortion_le_ofReal_iff (oN.orientationAt (f x))
-      hn (zero_le_one.trans hK) (A := (Df x).toLinearMap)).symm
+      (NeZero.pos n) (zero_le_one.trans hK) (A := (Df x).toLinearMap)).symm
 
 /-- The signed Jacobian is nonnegative almost everywhere for every weak differential. -/
 theorem IsKQuasiregularMap.ae_orientedJacobian_nonneg (hf : IsKQuasiregularMap oM oN K f)
@@ -207,14 +211,14 @@ theorem IsKQuasiregularMap.ae_eq_zero_of_orientedJacobian_eq_zero
 
 /-- Constant maps satisfy every admissible bound in positive dimension. -/
 @[simp]
-theorem isKQuasiregularMap_const (hn : 0 < n) (hK : 1 ≤ K) (c : N) :
+theorem isKQuasiregularMap_const (hK : 1 ≤ K) (c : N) :
     IsKQuasiregularMap oM oN K (fun _ : M ↦ c) := by
   refine (isKQuasiregularMap_iff (contMDiff_const.hasWeakMFDerivMap_mfderiv)).mpr
     ⟨hK, isSobolevMap_const c, Eventually.of_forall fun x ↦ ?_⟩
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace c
-  simp [mfderiv_const, ContinuousLinearMap.opNorm_zero, zero_pow hn.ne',
-    Orientation.orientedJacobian_zero_of_pos _ _ hn]
+  simp [mfderiv_const, ContinuousLinearMap.opNorm_zero, zero_pow (NeZero.ne n),
+    Orientation.orientedJacobian_zero_of_pos _ _ (NeZero.pos n)]
 
 /-- The identity with the same orientation on both sides is `1`-quasiregular. -/
 @[simp]
