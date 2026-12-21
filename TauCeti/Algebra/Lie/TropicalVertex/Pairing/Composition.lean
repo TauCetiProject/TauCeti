@@ -203,10 +203,10 @@ identity group homomorphism. -/
 theorem completedMap_codRestrictGradedLieHom_id [DecidableEq Γ] :
     ((id d ρ U).codRestrictGradedLieHom id_characterMap_mem).completedMap =
       MonoidHom.id (d.completedBCHGroup (restrictedGrading d ρ U)) := by
-  exact (GradedLieHom.completedMap_congr_toLieHom _
+  exact (GradedLieHom.completedMap_congr _
     (GradedLieHom.id (restrictedGrading d ρ U))
-      (by
-        rw [GradedLieHom.toLieHom_id, toLieHom_codRestrictGradedLieHom_id])).trans
+    (LieHom.congr_fun (by
+      rw [GradedLieHom.toLieHom_id, toLieHom_codRestrictGradedLieHom_id]))).trans
     GradedLieHom.completedMap_id
 
 /-- Pairing maps compose on completed BCH groups, with cutoff modulus
@@ -216,10 +216,10 @@ theorem completedMap_gradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ'] [Decid
     (h : ∀ m, p.characterMap m ∈ V) :
     (q.comp p h).gradedLieHom.completedMap =
       q.gradedLieHom.completedMap.comp (p.codRestrictGradedLieHom h).completedMap := by
-  exact (GradedLieHom.completedMap_congr_toLieHom _
+  exact (GradedLieHom.completedMap_congr _
     (q.gradedLieHom.comp (p.codRestrictGradedLieHom h))
-      (by
-        rw [GradedLieHom.toLieHom_comp, toLieHom_gradedLieHom_comp])).trans
+    (LieHom.congr_fun (by
+      rw [GradedLieHom.toLieHom_comp, toLieHom_gradedLieHom_comp]))).trans
     (GradedLieHom.completedMap_comp _ _)
 
 /-- Restricted completed maps compose through arbitrary intermediate and final character
@@ -231,10 +231,10 @@ theorem completedMap_codRestrictGradedLieHom_comp [DecidableEq Γ] [DecidableEq 
     ((q.comp p hp).codRestrictGradedLieHom (p.comp_characterMap_mem q hp hq)).completedMap =
       (q.codRestrictGradedLieHom hq).completedMap.comp
         (p.codRestrictGradedLieHom hp).completedMap := by
-  exact (GradedLieHom.completedMap_congr_toLieHom _
+  exact (GradedLieHom.completedMap_congr _
     ((q.codRestrictGradedLieHom hq).comp (p.codRestrictGradedLieHom hp))
-      (by
-        rw [GradedLieHom.toLieHom_comp, toLieHom_codRestrictGradedLieHom_comp])).trans
+    (LieHom.congr_fun (by
+      rw [GradedLieHom.toLieHom_comp, toLieHom_codRestrictGradedLieHom_comp]))).trans
     (GradedLieHom.completedMap_comp _ _)
 
 end Completion

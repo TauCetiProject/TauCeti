@@ -123,7 +123,7 @@ theorem rationalDualEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f)
 
 /-- Evaluate an extended character by dividing any nonzero integral multiple that lies in the
 image of the embedding. -/
-theorem rationalDualEquiv_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualEquiv_apply_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) {x : M} {y : N} {k : ℕ}
     (hk : k ≠ 0) (h : f x = k • y) :
     f.rationalDualEquiv (S := S) hf m y = (k : ℚ)⁻¹ • m x := by

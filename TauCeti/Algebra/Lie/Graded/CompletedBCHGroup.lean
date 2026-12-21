@@ -350,12 +350,6 @@ theorem completedMap_congr {T' : PositiveDegreeMap d e} (f : GradedLieHom T ℒ 
     (d.degreeIdeal ℒ _).lieHom_qext fun y => by simp [LieIdeal.mkQ_apply, h]
   rw [hmap]
 
-/-- Equal underlying Lie homomorphisms induce equal maps on completions. -/
-theorem completedMap_congr_toLieHom {T' : PositiveDegreeMap d e} (f : GradedLieHom T ℒ ℳ)
-    (f' : GradedLieHom T' ℒ ℳ) (h : f.toLieHom = f'.toLieHom) :
-    f.completedMap = f'.completedMap :=
-  completedMap_congr f f' (fun x ↦ LieHom.congr_fun h x)
-
 /-- The identity graded Lie homomorphism induces the identity of the completed BCH group. -/
 @[simp]
 theorem completedMap_id : (id (d := d) ℒ).completedMap = MonoidHom.id (d.completedBCHGroup ℒ) := by

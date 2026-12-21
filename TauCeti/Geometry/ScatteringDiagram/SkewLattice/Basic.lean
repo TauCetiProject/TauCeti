@@ -207,7 +207,7 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
   simpa only [pair_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom,
     LinearMap.toAddMonoidHom_coe, smul_eq_mul, div_eq_inv_mul] using
-    d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv_apply_of_map_eq_nsmul
+    d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv_apply_apply_of_map_eq_nsmul
       (S := ℚ) Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
       (x := ⟨k • n, hkn⟩) (y := n) hk rfl
 
