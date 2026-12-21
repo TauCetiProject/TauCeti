@@ -33,7 +33,7 @@ two halves along the first coordinate are constant, equal to `f` on the half `ω
 an integral of `A * conj B`, where `A` and `B` are first-coordinate averages whose mean squares are
 `boxNorm μ f ^ 2 ^ (k + 1)` and `boxNorm μ g ^ 2 ^ (k + 1)`; the Cauchy–Schwarz inequality then
 gives `TauCeti.MeasureTheory.norm_boxInner_ite_le`. Read along the pairs `(a, a')` of first
-coordinates instead, the same box inner product is the average of
+coordinates instead, the real part of the same box inner product is the average of
 `boxNorm (y ↦ f (a, y) * conj (g (a', y))) ^ 2 ^ k`
 (`TauCeti.MeasureTheory.integral_boxNorm_mul_conj_pow_le`), which for `f = g` is the inductive
 formula `TauCeti.MeasureTheory.boxNorm_pow_eq_integral_boxNorm_pow`. For a general family, the
@@ -104,8 +104,8 @@ private theorem memLp_integral_prod_conjPow_cons {f : (∀ i, X i) → ℂ}
   simpa only [mul_one] using memLp_integral_mul hΦ (memLp_const (1 : ℂ))
 
 /-- **Gowers–Cauchy–Schwarz for a family constant on the halves of the cube.** For `f` and `g` in
-`L^(2 ^ (k + 1))`, the box inner product of the family equal to `f` at the vertices with
-`ω 0 = false` and to `g` at the vertices with `ω 0 = true` is bounded by
+`L^(2 ^ (k + 1))`, the norm of the box inner product of the family equal to `f` at the vertices
+with `ω 0 = false` and to `g` at the vertices with `ω 0 = true` is at most
 `boxNorm μ f ^ 2 ^ k * boxNorm μ g ^ 2 ^ k`. -/
 theorem norm_boxInner_ite_le {f g : (∀ i, X i) → ℂ} (hf : MemLp f (2 ^ (k + 1)) (Measure.pi μ))
     (hg : MemLp g (2 ^ (k + 1)) (Measure.pi μ)) :
@@ -208,8 +208,6 @@ private theorem memLp_boxNorm_mul_conj_cons (hk : k ≠ 0) {f g : (∀ i, X i) �
     MemLp (fun a : X 0 × X 0 ↦
         boxNorm (Fin.tail μ) fun y ↦ f (Fin.cons a.1 y) * conj (g (Fin.cons a.2 y))) (2 ^ k)
       ((μ 0).prod (μ 0)) := by
-  have : ∀ i, IsProbabilityMeasure (Fin.tail μ i) := fun i ↦
-    inferInstanceAs (IsProbabilityMeasure (μ i.succ))
   have h2k : (0 : ℝ) < 2 ^ k := by positivity
   have hint := integrable_boxInner_cons μ (fun ω ↦ if ω 0 then g else f) fun ω ↦ by
     split_ifs
@@ -237,8 +235,6 @@ private theorem toReal_eLpNorm_boxNorm_mul_conj_cons_le (hk : k ≠ 0) {f g : (�
     (eLpNorm (fun a : X 0 × X 0 ↦
         boxNorm (Fin.tail μ) fun y ↦ f (Fin.cons a.1 y) * conj (g (Fin.cons a.2 y))) (2 ^ k)
       ((μ 0).prod (μ 0))).toReal ≤ boxNorm μ f * boxNorm μ g := by
-  have : ∀ i, IsProbabilityMeasure (Fin.tail μ i) := fun i ↦
-    inferInstanceAs (IsProbabilityMeasure (μ i.succ))
   have hN_nonneg (a : X 0 × X 0) :
       0 ≤ boxNorm (Fin.tail μ) fun y ↦ f (Fin.cons a.1 y) * conj (g (Fin.cons a.2 y)) :=
     boxNorm_nonneg _ hk _
@@ -263,8 +259,6 @@ private theorem norm_boxInner_le_succ (hk : k ≠ 0) (F : (Fin (k + 1) → Bool)
       (∀ ω, MemLp (G ω) (2 ^ k) (Measure.pi (Fin.tail μ))) →
         ‖boxInner (Fin.tail μ) G‖ ≤ ∏ ω, boxNorm (Fin.tail μ) (G ω)) :
     ‖boxInner μ F‖ ≤ ∏ ω, boxNorm μ (F ω) := by
-  have : ∀ i, IsProbabilityMeasure (Fin.tail μ i) := fun i ↦
-    inferInstanceAs (IsProbabilityMeasure (μ i.succ))
   -- `N ω (a, a')` is the box norm in the remaining coordinates of the function at `ω` of the
   -- family obtained by fixing the first coordinates `(a, a')`.
   set N : (Fin k → Bool) → X 0 × X 0 → ℝ := fun ω a ↦ boxNorm (Fin.tail μ) fun y ↦
@@ -314,8 +308,6 @@ theorem norm_boxInner_le {k : ℕ} {X : Fin k → Type*} [∀ i, MeasurableSpace
   | succ k ih =>
     rcases eq_or_ne k 0 with rfl | hk0
     · exact norm_boxInner_le_of_dim_one μ F hF
-    have : ∀ i, IsProbabilityMeasure (Fin.tail μ i) := fun i ↦
-      inferInstanceAs (IsProbabilityMeasure (μ i.succ))
     exact norm_boxInner_le_succ μ hk0 F hF fun G hG ↦ ih (Fin.tail μ) hk0 G hG
 
 end TauCeti.MeasureTheory
