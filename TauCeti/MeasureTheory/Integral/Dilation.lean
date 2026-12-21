@@ -96,6 +96,17 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0` the dilation `k_ε` has
   the same `L¹` norm as `k`, and `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le`
   bounds its `L¹` norm by that of `k` for every real `ε`.
+* `TauCeti.lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul`: for `ε ≠ 0`,
+  `∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`, and
+  `TauCeti.lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul` drops the absolute value for `ε > 0`.
+* `MeasureTheory.AEStronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of
+  an a.e. strongly measurable function is a.e. strongly measurable for every real `ε`.
+* `TauCeti.lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0`, the dilation `k_ε`
+  has the same `L¹` extended-norm integral `∫⁻ y, ‖k y‖ₑ ∂μ` as `k`, and
+  `TauCeti.lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_le` bounds it by that of `k` for
+  every real `ε`.
+* `TauCeti.ae_norm_inv_pow_finrank_smul_comp_inv_smul_le`: an a.e. norm bound `‖k y‖ ≤ M` scales
+  to `‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M` for every real `ε`.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul`: for an integrable real or complex kernel `k` and
   a bounded function `g` continuous at `0`, the averages of `g` against `k_ε` converge to
   `(∫ k) • g 0` as `ε → 0⁺`.
@@ -109,12 +120,6 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
 * `MeasureTheory.Measure.integral_comp_real_smul_complex`:
   `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
-* `TauCeti.lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul`: `L¹`-normalized dilation
-  invariance of the lower Lebesgue integral,
-  `∫⁻ x, ofReal (s ^ n)⁻¹ * g (s⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`.
-* `TauCeti.dilationKernel`: the dilation `φ_t x = t⁻ⁿ φ (t⁻¹ • x)` (which is `L¹`-normalized
-  when `E` is finite-dimensional), with algebraic, continuity, measurability, norm-bound, and
-  integral-preservation API.
 -/
 
 public section
@@ -424,10 +429,10 @@ theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (
   simp_rw [h]
   exact integral_inv_pow_finrank_smul_comp_inv_smul hε G
 
-omit [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- On a zero-dimensional space every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of `k` is `k` itself. -/
-private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero
-    (hd : finrank ℝ E = 0) (k : E → V) (ε : ℝ) (y : E) :
+private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero {W : Type*} [MulAction ℝ W]
+    (hd : finrank ℝ E = 0) (k : E → W) (ε : ℝ) (y : E) :
     (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y) = k y := by
   have : Subsingleton E := Module.finrank_zero_iff.1 hd
   simp only [hd, pow_zero, inv_one, one_smul, Subsingleton.elim (ε⁻¹ • y) y]
@@ -468,6 +473,76 @@ theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul_le (k : E → V) (ε : 
   rcases eq_or_ne ε 0 with rfl | hε
   · simpa [zero_pow hd] using integral_nonneg fun y ↦ norm_nonneg (k y)
   · exact (integral_norm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- For `ε ≠ 0`, `L¹`-normalized dilation preserves the lower Lebesgue integral of `g : E → ℝ≥0∞`
+against an additive Haar measure:
+`∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
+theorem lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul {ε : ℝ} (hε : ε ≠ 0)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    Measure.lintegral_comp_inv_smul μ g hε, ← mul_assoc,
+    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul,
+    inv_mul_cancel₀ (pow_ne_zero _ hε), abs_one, ENNReal.ofReal_one, one_mul]
+
+/-- For `ε > 0`, `L¹`-normalized dilation preserves the lower Lebesgue integral of `g : E → ℝ≥0∞`
+against an additive Haar measure:
+`∫⁻ x, ENNReal.ofReal (ε ^ finrank ℝ E)⁻¹ * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
+theorem lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul {ε : ℝ} (hε : 0 < ε)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal (ε ^ finrank ℝ E)⁻¹ * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
+  simpa [abs_of_pos (inv_pos.2 (pow_pos hε _))] using
+    lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul (μ := μ) hε.ne' g
+
+/-- **Dilations of an a.e. strongly measurable function are a.e. strongly measurable**, at every
+real scale `ε`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul
+    {W : Type*} [TopologicalSpace W] [SMul ℝ W] [ContinuousConstSMul ℝ W]
+    {k : E → W} (hk : AEStronglyMeasurable k μ) (ε : ℝ) :
+    AEStronglyMeasurable (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [inv_zero, zero_smul]
+    exact aestronglyMeasurable_const
+  · exact (hk.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε))).const_smul _
+
+/-- For `ε ≠ 0`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has the same `L¹`
+extended-norm integral `∫⁻ y, ‖k y‖ₑ ∂μ` as `k`. -/
+theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (k : E → W) {ε : ℝ} (hε : ε ≠ 0) :
+    ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ ∂μ = ∫⁻ y, ‖k y‖ₑ ∂μ := by
+  simp_rw [eNorm_smul, Real.eNorm_eq_ofReal_abs]
+  exact lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul hε fun y ↦ ‖k y‖ₑ
+
+/-- At every real scale `ε`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has `L¹`
+extended-norm integral at most `∫⁻ y, ‖k y‖ₑ ∂μ`: with equality for `ε ≠ 0`, while for `ε = 0`
+the dilation is `0` in positive dimension and `k` itself on a zero-dimensional space. -/
+theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_le
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (k : E → W) (ε : ℝ) :
+    ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ ∂μ ≤ ∫⁻ y, ‖k y‖ₑ ∂μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · simp only [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd, le_refl]
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp [zero_pow hd]
+  · exact (lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- If `‖k y‖ ≤ M` almost everywhere, then at every real scale `ε`,
+`‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M` almost everywhere. -/
+theorem ae_norm_inv_pow_finrank_smul_comp_inv_smul_le
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    {k : E → W} {M : ℝ} (hk : ∀ᵐ y ∂μ, ‖k y‖ ≤ M) (ε : ℝ) :
+    ∀ᵐ y ∂μ, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+    · filter_upwards [hk] with y hy
+      rw [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd]
+      simpa [hd] using hy
+    · exact Eventually.of_forall fun y ↦ by simp [zero_pow hd]
+  · filter_upwards [(Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε)).ae hk] with y hy
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left hy (abs_nonneg _)
 
 /-- **Dilations of an integrable kernel concentrate at the origin.** Let `k` be an integrable
 real or complex kernel and let `g` be an almost everywhere strongly measurable, essentially
@@ -591,148 +666,5 @@ theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [Complet
   exact norm_integral_comp_inv_smul_smul_sub_le k hk hkR hkK hε hgε v
 
 end Dilation
-
-end TauCeti
-
-namespace TauCeti
-
-section DilationKernel
-
-open MeasureTheory
-open scoped ENNReal
-
-section Algebraic
-
-variable {E V : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- The dilation `φ_t x = t⁻ⁿ φ (t⁻¹ • x)` on a real vector space `E`, where
-`n = Module.finrank ℝ E`; when `E` is finite-dimensional, this is the `L¹`-normalized dilation. -/
-noncomputable def dilationKernel [SMul ℝ V] (t : ℝ) (φ : E → V) (x : E) : V :=
-  (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x)
-
-/-- Pointwise unfolding of `dilationKernel`. -/
-theorem dilationKernel_apply [SMul ℝ V] (t : ℝ) (φ : E → V) (x : E) :
-    dilationKernel t φ x = (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x) := (rfl)
-
-/-- Function-level definition of `dilationKernel`. -/
-theorem dilationKernel_def [SMul ℝ V] (t : ℝ) (φ : E → V) :
-    dilationKernel t φ = fun x => (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x) := (rfl)
-
-/-- Dilation by `1` leaves a function unchanged. -/
-@[simp]
-theorem dilationKernel_one [MulAction ℝ V] (φ : E → V) : dilationKernel 1 φ = φ := by
-  ext x; simp [dilationKernel]
-
-/-- Dilation of the zero function is zero. -/
-@[simp]
-theorem dilationKernel_zero [Zero V] [SMulZeroClass ℝ V] (t : ℝ) :
-    dilationKernel t (0 : E → V) = 0 := by
-  ext x; simp [dilationKernel]
-
-/-- Dilation commutes with scalar multiplication. -/
-theorem dilationKernel_smul [SMul ℝ V] {R : Type*} [SMul R V] [SMulCommClass ℝ R V]
-    (t : ℝ) (c : R) (φ : E → V) :
-    dilationKernel t (c • φ) = c • dilationKernel t φ := by
-  ext x; simp [dilationKernel, smul_comm]
-
-/-- Dilation is multiplicative in the scale parameter. -/
-theorem dilationKernel_mul [MulAction ℝ V] (s t : ℝ) (φ : E → V) :
-    dilationKernel s (dilationKernel t φ) = dilationKernel (s * t) φ := by
-  ext x
-  simp only [dilationKernel, smul_smul, mul_pow, mul_inv, mul_comm t⁻¹]
-
-/-- Continuity is preserved by `dilationKernel`. -/
-@[fun_prop]
-theorem _root_.Continuous.dilationKernel [SMul ℝ V] [TopologicalSpace E] [ContinuousSMul ℝ E]
-    [TopologicalSpace V] [ContinuousSMul ℝ V] {φ : E → V} (hφ : Continuous φ) (t : ℝ) :
-    Continuous (dilationKernel t φ) :=
-  (hφ.comp (continuous_const_smul t⁻¹)).const_smul ((t ^ Module.finrank ℝ E)⁻¹ : ℝ)
-
-end Algebraic
-
-section Norm
-
-variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- Pointwise norm bound for `dilationKernel` at a nonnegative scale `t ≥ 0`. -/
-theorem norm_dilationKernel_le {φ : E → V} {t M : ℝ} (ht : 0 ≤ t) {z : E}
-    (h : ‖φ (t⁻¹ • z)‖ ≤ M) :
-    ‖dilationKernel t φ z‖ ≤ (t ^ Module.finrank ℝ E)⁻¹ * M := by
-  rw [dilationKernel_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg ht _))]
-  exact mul_le_mul_of_nonneg_left h (inv_nonneg.2 (pow_nonneg ht _))
-
-section Haar
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- `L¹`-normalized dilation invariance of the lower Lebesgue integral for `s > 0`:
-`∫⁻ x, ofReal (s ^ n)⁻¹ * g (s⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
-theorem lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul
-    (g : E → ℝ≥0∞) {s : ℝ} (hs : 0 < s) :
-    ∫⁻ x, ENNReal.ofReal (s ^ Module.finrank ℝ E)⁻¹ * g (s⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    Measure.lintegral_comp_inv_smul μ g hs.ne', ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), abs_of_pos (by positivity),
-    inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
-
-/-- Almost-everywhere strong measurability is preserved by `dilationKernel` at every real
-scale `t`. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.dilationKernel {φ : E → V}
-    (hφ : AEStronglyMeasurable φ μ) (t : ℝ) :
-    AEStronglyMeasurable (dilationKernel t φ) μ := by
-  rcases eq_or_ne (Module.finrank ℝ E) 0 with hd | hd
-  · have : Subsingleton E := Module.finrank_zero_iff.1 hd
-    refine hφ.congr (ae_of_all _ fun x => ?_)
-    simp only [dilationKernel_apply, hd, pow_zero, inv_one, one_smul, Subsingleton.elim (t⁻¹ • x) x]
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp [dilationKernel_def, zero_pow hd, aestronglyMeasurable_const]
-  · exact (hφ.comp_quasiMeasurePreserving
-      (Measure.quasiMeasurePreserving_smul μ (inv_ne_zero ht))).const_smul _
-
-/-- Almost-everywhere norm bound for `dilationKernel` at a nonnegative scale `t ≥ 0`. -/
-theorem ae_norm_dilationKernel_le {φ : E → V} {M : ℝ} (hφ : ∀ᵐ z ∂μ, ‖φ z‖ ≤ M)
-    {t : ℝ} (ht : 0 ≤ t) :
-    ∀ᵐ z ∂μ, ‖dilationKernel t φ z‖ ≤ (t ^ Module.finrank ℝ E)⁻¹ * M := by
-  rcases ht.eq_or_lt with rfl | ht
-  · rcases eq_or_ne (Module.finrank ℝ E) 0 with hd | hd
-    · have : Subsingleton E := Module.finrank_zero_iff.1 hd
-      filter_upwards [hφ] with z hz
-      simpa [dilationKernel, hd, Subsingleton.elim (0 : E) z] using hz
-    · exact Filter.Eventually.of_forall fun z => by simp [dilationKernel, zero_pow hd]
-  · filter_upwards [(Measure.quasiMeasurePreserving_smul μ (inv_ne_zero ht.ne')).ae hφ] with z hz
-    exact norm_dilationKernel_le ht.le hz
-
-/-- `dilationKernel` preserves `L¹` extended-norm mass for `t ≠ 0`. -/
-theorem lintegral_eNorm_dilationKernel (φ : E → V) {t : ℝ} (ht : t ≠ 0) :
-    ∫⁻ x, ‖dilationKernel t φ x‖ₑ ∂μ = ∫⁻ x, ‖φ x‖ₑ ∂μ := by
-  have h (x : E) : ‖dilationKernel t φ x‖ₑ =
-      ENNReal.ofReal |(t ^ Module.finrank ℝ E)⁻¹| * ‖φ (t⁻¹ • x)‖ₑ := by
-    rw [dilationKernel_apply, eNorm_smul, Real.eNorm_eq_ofReal_abs]
-  simp_rw [h]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    Measure.lintegral_comp_inv_smul μ (fun x => ‖φ x‖ₑ) ht, ← mul_assoc,
-    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul,
-    inv_mul_cancel₀ (pow_ne_zero _ ht), abs_one, ENNReal.ofReal_one, one_mul]
-
-/-- Integrability is preserved by `dilationKernel` at every real scale `t`. -/
-theorem _root_.MeasureTheory.Integrable.dilationKernel {φ : E → V}
-    (hφ : Integrable φ μ) (t : ℝ) :
-    Integrable (dilationKernel t φ) μ := by
-  rw [dilationKernel_def]
-  exact hφ.inv_pow_finrank_smul_comp_inv_smul t
-
-/-- `dilationKernel` preserves the Bochner integral for `t > 0`. -/
-theorem integral_dilationKernel (φ : E → V) {t : ℝ} (ht : 0 < t) :
-    ∫ x, dilationKernel t φ x ∂μ = ∫ x, φ x ∂μ := by
-  rw [dilationKernel_def]
-  exact integral_inv_pow_finrank_smul_comp_inv_smul ht φ
-
-end Haar
-
-end Norm
-
-end DilationKernel
 
 end TauCeti
