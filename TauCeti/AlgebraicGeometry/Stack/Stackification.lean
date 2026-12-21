@@ -100,24 +100,27 @@ abbrev lift (ψ : F ⟶ X.toSchPseudofunctor) :
 abbrev ηCompLiftIso (ψ : F ⟶ X.toSchPseudofunctor) : η F ≫ lift ψ ≅ ψ :=
   Stack.toStackificationOfPseudofunctorCompLiftIso.{u, u, u + 1} Scheme.fppfTopology ψ
 
-variable {ψ φ : F ⟶ X.toSchPseudofunctor}
+variable {ψ φ χ : F ⟶ X.toSchPseudofunctor}
 
 /-- Extend a modification between morphisms to their canonical lifts. -/
 def liftMap (α : ψ ⟶ φ) : lift ψ ⟶ lift φ :=
-  letI : (precomp X.toSchPseudofunctor (η F)).Full := by
-    rw [← universal_functor]
-    infer_instance
-  (precomp X.toSchPseudofunctor (η F)).preimage
-    ((ηCompLiftIso ψ).hom ≫ α ≫ (ηCompLiftIso φ).inv)
+  Stack.stackificationOfPseudofunctorLiftMap.{u, u, u + 1} Scheme.fppfTopology α
+
+@[simp]
+lemma liftMap_id (ψ : F ⟶ X.toSchPseudofunctor) : liftMap (𝟙 ψ) = 𝟙 (lift ψ) :=
+  Stack.stackificationOfPseudofunctorLiftMap_id.{u, u, u + 1} Scheme.fppfTopology ψ
+
+@[simp]
+lemma liftMap_comp (α : ψ ⟶ φ) (β : φ ⟶ χ) : liftMap (α ≫ β) = liftMap α ≫ liftMap β :=
+  Stack.stackificationOfPseudofunctorLiftMap_comp.{u, u, u + 1} Scheme.fppfTopology α β
 
 /-- Restricting a lifted modification recovers the original under the comparison isomorphisms. -/
 @[reassoc (attr := simp)]
 lemma ηCompLiftIso_hom_naturality (α : ψ ⟶ φ) :
     (η F ◁ liftMap α) ≫ (ηCompLiftIso φ).hom =
-      (ηCompLiftIso ψ).hom ≫ α := by
-  rw [← Iso.eq_comp_inv, Category.assoc, ← precomp_map, liftMap, Functor.map_preimage]
-  -- On objects, precomposition by the unit is definitionally composition with it.
-  rfl
+      (ηCompLiftIso ψ).hom ≫ α :=
+  Stack.toStackificationOfPseudofunctorCompLiftIso_hom_naturality.{u, u, u + 1}
+    Scheme.fppfTopology α
 
 end stackification
 
