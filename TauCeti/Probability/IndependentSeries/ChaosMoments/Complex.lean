@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
 public import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Moment convergence of phase and circular Gaussian series
@@ -49,30 +48,18 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGauss
       (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal p) μ) atTop (𝓝 0)) :
     MemLp S (.ofReal q) μ ∧ Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal q) μ) atTop (𝓝 0) := by
-  classical
   have := hi.isProbabilityMeasure
   have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   have hm : MemLp (id : ℂ → ℂ) (.ofReal q) ν := by
     rcases hν with hν | hν
     · exact hν.memLp_id _
     · exact hν.memLp_id ENNReal.ofReal_ne_top
-  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) (.ofReal q) μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℂ (x i)).comp_memLp' ((ha i).memLp hm)
-  have hbound := TauCeti.momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν
-    (q := q) hp
-  apply TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    hZ (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne'
-    (4 * TauCeti.kahaneConst 1 q * TauCeti.kahaneConst p 1) (fun s ↦ ?_) h
-  have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) r μ =
-      ν.lawNorm r (fun i : s ↦ x i) := by
-    simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-      (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) r (fun i : s ↦ x i)
-  rw [he, he, Measure.lawNorm_def, Measure.lawNorm_def]
-  exact hbound.eLpNorm_sum_smul_le (fun i : s ↦ x i)
+  exact hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound ha hm
+    (TauCeti.momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hp) x
+    (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne' h
 
 /-- For a series with independent uniform phases or standard circular Gaussians,
-convergence to a specified vector in any two positive finite moments is equivalent. -/
+convergence to a specified random limit `S` in any two positive finite moments is equivalent. -/
 theorem tendsto_eLpNorm_partialSum_sub_iff_of_isUnitLaw_or_isStandardGaussianLaw
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw)
