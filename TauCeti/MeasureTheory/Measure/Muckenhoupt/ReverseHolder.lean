@@ -226,7 +226,6 @@ private lemma measure_four_ball_le_of_stopping_ball [IsLocallyFiniteMeasure μ] 
       _ = 1 := add_tsub_cancel_of_le hβ1.le
   have hμB_pos : 0 < μ (ball y ρ) := measure_ball_pos μ y hρ
   have hμB_fin : μ (ball y ρ) ≠ ∞ := hD.measure_ball_ne_top y ρ
-  have hμ2B_pos : 0 < μ (ball y (2 * ρ)) := measure_ball_pos μ y (by linarith)
   have hμ2B_fin : μ (ball y (2 * ρ)) ≠ ∞ := hD.measure_ball_ne_top y (2 * ρ)
   have hν2 : ν (ball y (2 * ρ)) ≤ t * μ (ball y (2 * ρ)) := by
     rw [withDensity_apply _ measurableSet_ball, ← measure_mul_setLAverage _ hμ2B_fin,

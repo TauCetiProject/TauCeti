@@ -93,7 +93,7 @@ theorem IsMuckenhouptAp.rpow_mul_meas_lt_uncenteredMaximalFunction_le [IsLocally
     t ^ p * (μ.withDensity w) {x | t < uncenteredMaximalFunction μ f x} ≤
       (D : ℝ≥0∞) ^ (2 * p) * muckenhouptApConst μ p w * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ := by
   have hp0 : 0 < p := one_pos.trans hw.one_lt
-  rcases eq_or_ne t 0 with rfl | ht0
+  rcases eq_or_ne t 0 with rfl | _ht0
   · simp [ENNReal.zero_rpow_of_pos hp0]
   refine mul_meas_lt_uncenteredMaximalFunction_le_of_ball_bound (μ := μ) f t
     (fun y r ht ↦ ?_) (fun y r ht ↦ ?_)
@@ -134,7 +134,7 @@ theorem IsMuckenhouptA1.mul_meas_lt_uncenteredMaximalFunction_le [IsLocallyFinit
     (hD : IsDoubling μ D) (hw : IsMuckenhouptA1 μ w) (f : X → F) (t : ℝ≥0∞) :
     t * (μ.withDensity w) {x | t < uncenteredMaximalFunction μ f x} ≤
       (D : ℝ≥0∞) ^ 2 * muckenhouptA1Const μ w * ∫⁻ x, ‖f x‖ₑ * w x ∂μ := by
-  rcases eq_or_ne t 0 with rfl | ht0
+  rcases eq_or_ne t 0 with rfl | _ht0
   · simp
   refine mul_meas_lt_uncenteredMaximalFunction_le_of_ball_bound (μ := μ) f t
     (fun y r ht ↦ ?_) (fun y r ht ↦ ?_)

@@ -595,7 +595,7 @@ private lemma setLIntegral_pos_of_ae_pos {s : Set X} {g : X → ℝ≥0∞}
     0 < ∫⁻ z in s, g z ∂μ := by
   refine pos_iff_ne_zero.2 fun h0 ↦ hpos ?_
   have hzero : g =ᵐ[μ.restrict s] 0 := (lintegral_eq_zero_iff' hg).1 h0
-  have hbot : ∀ᵐ z ∂μ.restrict s, False := by
+  have hbot : ∀ᵐ _ ∂μ.restrict s, False := by
     filter_upwards [hg0, hzero] with z hz0 hz
     exact hz0.ne' hz
   simpa [Measure.restrict_apply_univ] using ae_iff.1 hbot
