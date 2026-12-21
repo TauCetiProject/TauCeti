@@ -475,8 +475,8 @@ theorem isLittleO_twoPointNorm_one_sub {p : ℝ} (hp : p ≠ 0) :
       abs_of_pos ht₁, abs_of_pos ht₂, ← sub_eq_add_neg]
     ring
   -- Hence `twoPointNorm p 1 t = F t ^ p⁻¹` is `1 + p⁻¹ * (p (p - 1) / 2 * t ^ 2) + o(t ^ 2)`.
-  refine (isLittleO_rpow_sub_one_add_mul (hF.trans_isLittleO
-      (Asymptotics.isLittleO_pow_pow (by norm_num) : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2))
+  refine ((hF.trans_isLittleO (Asymptotics.isLittleO_pow_pow (by norm_num) :
+      (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2)).rpow_sub_one_add_mul
     ((Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (p * (p - 1) / 2))
     (by simpa using (continuous_pow 2).tendsto (0 : ℝ)) p⁻¹).congr_left fun t ↦ ?_
   simp only [twoPointNorm_def, hF_def]
@@ -496,7 +496,7 @@ theorem twoPointNorm_mul_le_iff {p q ρ : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (h
       simpa [twoPointNorm_zero_left hq₀, twoPointNorm_zero_left hp₀, abs_of_nonneg hρ] using h 0 1
     refine ⟨hρ₁, ?_⟩
     -- Compare the second-order expansions at `a = 1` and `b = ρ t`, `b = t`.
-    have := sq_mul_le_of_isLittleO_of_le (isLittleO_twoPointNorm_one_sub hp₀)
+    have := (isLittleO_twoPointNorm_one_sub hp₀).sq_mul_le_of_le
       (isLittleO_twoPointNorm_one_sub hq₀) (.of_forall fun t ↦ h 1 t)
     linarith
   · rintro ⟨hρ₁, hρq⟩ a b

@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
-import TauCeti.Analysis.Complex.OneAddOfRealMulRpow
+import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.RingTheory.Binomial
 
@@ -31,10 +31,10 @@ Comparing these expansions at `ρ t` and `t` for small `t` gives the threshold
 
 The moment expansion comes from `|1 + t z| ^ 2 = 1 + u` with `u = 2 t Re z + t ^ 2`, the
 binomial expansion of `(1 + u) ^ (p / 2)` to second order
-(`Complex.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le`), and the moments
+(`Real.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le`), and the moments
 `𝔼 Re z = 0` and `𝔼 (Re z) ^ 2 = 1 / 2`. The passage to the `Lᵖ` norm and the comparison of the
-two expansions use `TauCeti.isLittleO_rpow_sub_one_add_mul` and
-`TauCeti.sq_mul_le_of_isLittleO_of_le`. The argument adapts the sharpness proof of Bonami's
+two expansions use `Asymptotics.IsLittleO.rpow_sub_one_add_mul` and
+`Asymptotics.IsLittleO.sq_mul_le_of_le`. The argument adapts the sharpness proof of Bonami's
 two-point inequality for a random sign (`TauCeti.isLittleO_twoPointNorm_one_sub` and
 `TauCeti.twoPointNorm_mul_le_iff`) to a uniform phase.
 
@@ -78,14 +78,14 @@ private lemma integral_add_mul_re_add_mul_re_sq_phaseLaw (α β γ : ℝ) :
 /-- Pointwise second-order Taylor bound on the unit circle. With `u = 2 t Re z + t ^ 2`, the
 quadratic Taylor polynomial `1 + (p / 2) u + p (p - 2) / 8 u ^ 2` of
 `|1 + t z| ^ p = (1 + u) ^ (p / 2)` from
-`Complex.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le` is written as a polynomial in
+`Real.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le` is written as a polynomial in
 `Re z`. -/
 private lemma exists_abs_norm_one_add_mul_rpow_sub_le (p : ℝ) :
     ∃ C δ, 0 < δ ∧ ∀ t : ℝ, |t| < δ → ∀ z : ℂ, ‖z‖ = 1 →
       |‖1 + (t : ℂ) * z‖ ^ p - ((1 + p / 2 * t ^ 2 + p * (p - 2) / 8 * t ^ 4) +
         (p * t + p * (p - 2) / 2 * t ^ 3) * z.re + (p * (p - 2) / 2 * t ^ 2) * z.re ^ 2)| ≤
         C * |t| ^ 3 := by
-  obtain ⟨C, δ, hδ, hC⟩ := Complex.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le p 3
+  obtain ⟨C, δ, hδ, hC⟩ := Real.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le p 3
   refine ⟨C, δ, hδ, fun t ht z hz ↦ ?_⟩
   convert hC t ht z hz.le using 3
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
@@ -138,7 +138,7 @@ theorem isLittleO_eLpNorm_one_add_mul_phaseLaw_sub {p : ℝ} (hp : 0 < p) :
   -- The `p`-th moment is `1 + p ^ 2 / 4 * t ^ 2 + o(t ^ 2)`; take its `p`-th root.
   have hF := (isBigO_integral_norm_one_add_mul_rpow_phaseLaw_sub p).trans_isLittleO
     (isLittleO_pow_pow (by norm_num) : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2)
-  refine (isLittleO_rpow_sub_one_add_mul hF
+  refine (hF.rpow_sub_one_add_mul
     ((isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (p ^ 2 / 4))
     (by simpa using (continuous_pow 2).tendsto (0 : ℝ)) p⁻¹).congr_left fun t ↦ ?_
   rw [(memLp_one_add_mul_phaseLaw t _).eLpNorm_eq_integral_rpow_norm (by simpa using hp)
@@ -181,7 +181,7 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
     rw [hL, hR] at hvt
     exact ENNReal.toReal_mono (memLp_one_add_mul_phaseLaw _ _).eLpNorm_ne_top hvt
   -- Compare the second-order expansions at `ρ t` and `t`.
-  have := sq_mul_le_of_isLittleO_of_le (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp)
+  have := (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp).sq_mul_le_of_le
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
 

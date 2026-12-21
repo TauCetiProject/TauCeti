@@ -17,11 +17,11 @@ expansions of two norms are compared.
 
 * Roots of expansions: if `F = 1 + G + o(g)` with `G = O(g)` and `g → 0`, then
   `F ^ r = 1 + r G + o(g)` for every real `r`
-  (`TauCeti.isLittleO_rpow_sub_one_add_mul`). Applied with `r = p⁻¹` to a `p`-th moment
+  (`Asymptotics.IsLittleO.rpow_sub_one_add_mul`). Applied with `r = p⁻¹` to a `p`-th moment
   `1 + a t ^ 2 + o(t ^ 2)`, it expands the `Lᵖ` norm as `1 + a / p * t ^ 2 + o(t ^ 2)`.
 * Comparison of coefficients: if `F t = c + a t ^ 2 + o(t ^ 2)` and `G s = c + b s ^ 2 + o(s ^ 2)`
   near `0`, and `G (ρ t) ≤ F t` for small `t`, then `ρ ^ 2 * b ≤ a`
-  (`TauCeti.sq_mul_le_of_isLittleO_of_le`). This is how the sharpness of a hypercontractive
+  (`Asymptotics.IsLittleO.sq_mul_le_of_le`). This is how the sharpness of a hypercontractive
   inequality is read off from the second-order expansions of the two norms.
 -/
 
@@ -29,11 +29,11 @@ public section
 
 open Asymptotics Filter Topology
 
-namespace TauCeti
+namespace Asymptotics.IsLittleO
 
 /-- **First-order expansion of a real power.** If `F = 1 + G + o(g)` with `G = O(g)` and `g → 0`,
 then `F ^ r = 1 + r G + o(g)` for every real `r`. -/
-theorem isLittleO_rpow_sub_one_add_mul {α : Type*} {l : Filter α} {F G g : α → ℝ}
+theorem rpow_sub_one_add_mul {α : Type*} {l : Filter α} {F G g : α → ℝ}
     (hF : (fun x ↦ F x - (1 + G x)) =o[l] g) (hG : G =O[l] g) (hg : Tendsto g l (𝓝 0))
     (r : ℝ) : (fun x ↦ F x ^ r - (1 + r * G x)) =o[l] g := by
   -- `w = F - 1` is `O(g)` and tends to zero.
@@ -52,7 +52,7 @@ theorem isLittleO_rpow_sub_one_add_mul {α : Type*} {l : Filter α} {F G g : α 
 /-- **Comparison of second-order coefficients.** If `F t = c + a t ^ 2 + o(t ^ 2)` and
 `G s = c + b s ^ 2 + o(s ^ 2)` as `t, s → 0`, and `G (ρ t) ≤ F t` for all `t` near `0`, then
 `ρ ^ 2 * b ≤ a`. -/
-theorem sq_mul_le_of_isLittleO_of_le {F G : ℝ → ℝ} {a b c ρ : ℝ}
+theorem sq_mul_le_of_le {F G : ℝ → ℝ} {a b c ρ : ℝ}
     (hF : (fun t ↦ F t - (c + a * t ^ 2)) =o[𝓝 0] fun t ↦ t ^ 2)
     (hG : (fun s ↦ G s - (c + b * s ^ 2)) =o[𝓝 0] fun s ↦ s ^ 2)
     (h : ∀ᶠ t in 𝓝 0, G (ρ * t) ≤ F t) : ρ ^ 2 * b ≤ a := by
@@ -72,4 +72,4 @@ theorem sq_mul_le_of_isLittleO_of_le {F G : ℝ → ℝ} {a b c ρ : ℝ}
   have := (abs_le.1 ht).1
   nlinarith
 
-end TauCeti
+end Asymptotics.IsLittleO
