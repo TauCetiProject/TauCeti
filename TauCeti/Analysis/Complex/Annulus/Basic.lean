@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Topology.Order.DenselyOrdered
 
@@ -15,8 +16,9 @@ import Mathlib.Topology.Order.DenselyOrdered
 
 For `0 ≤ r₁ < r₂`, this file describes the open annulus `ball z₀ r₂ \ closedBall z₀ r₁` and the
 closed annulus `closedBall z₀ r₂ \ ball z₀ r₁` in `ℂ`. For the centre `z₀ = 0` they are described
-through the norm and through polar coordinates `(r, θ) ↦ r e^{iθ}`; the closure and the frontier
-are computed for an arbitrary centre.
+through the norm, through polar coordinates `(r, θ) ↦ r e^{iθ}` and through log-polar coordinates
+`w ↦ e^w`, which maps the strips `log r₁ ≤ Re w ≤ log r₂` and `log r₁ < Re w < log r₂` into the
+closed and the open annulus; the closure and the frontier are computed for an arbitrary centre.
 
 ## Main results
 
@@ -26,6 +28,9 @@ are computed for an arbitrary centre.
   annulus.
 * `TauCeti.Complex.sphere_subset_closure_ball_diff_closedBall`: that closure contains every circle
   with radius in `[r₁, r₂]`.
+* `TauCeti.Complex.mapsTo_exp_reProdIm_closedBall_diff_ball` and
+  `TauCeti.Complex.mapsTo_exp_reProdIm_ball_diff_closedBall`: `exp` maps the rectangles
+  `[log r₁, log r₂] × t` and `(log r₁, log r₂) × t` into the closed and the open annulus.
 
 The frontier of the open annulus lies on the two boundary circles, by the metric-space lemma
 `TauCeti.frontier_ball_inter_compl_closedBall_subset`.
@@ -54,6 +59,28 @@ theorem closedBall_diff_ball_eq_preimage (r₁ r₂ : ℝ) :
   simp only [mem_sdiff, mem_ball_zero_iff, mem_closedBall_zero_iff, not_lt, mem_preimage,
     mem_Icc]
   exact and_comm
+
+/-- Log-polar coordinates: for `0 < r₁` and `0 < r₂`, `exp` maps the rectangle
+`[log r₁, log r₂] × t` into the closed annulus `r₁ ≤ ‖z‖ ≤ r₂`. -/
+theorem mapsTo_exp_reProdIm_closedBall_diff_ball {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
+    (t : Set ℝ) :
+    MapsTo exp (Icc (Real.log r₁) (Real.log r₂) ×ℂ t) (closedBall 0 r₂ \ ball 0 r₁) := by
+  intro w hw
+  have hw := (mem_reProdIm.1 hw).1
+  rw [closedBall_diff_ball_eq_preimage, mem_preimage, norm_exp, mem_Icc]
+  exact ⟨by simpa [Real.exp_log hr₁] using Real.exp_le_exp.2 hw.1,
+    by simpa [Real.exp_log hr₂] using Real.exp_le_exp.2 hw.2⟩
+
+/-- Log-polar coordinates: for `0 < r₁` and `0 < r₂`, `exp` maps the rectangle
+`(log r₁, log r₂) × t` into the open annulus `r₁ < ‖z‖ < r₂`. -/
+theorem mapsTo_exp_reProdIm_ball_diff_closedBall {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
+    (t : Set ℝ) :
+    MapsTo exp (Ioo (Real.log r₁) (Real.log r₂) ×ℂ t) (ball 0 r₂ \ closedBall 0 r₁) := by
+  intro w hw
+  have hw := (mem_reProdIm.1 hw).1
+  rw [ball_diff_closedBall_eq_preimage, mem_preimage, norm_exp, mem_Ioo]
+  exact ⟨by simpa [Real.exp_log hr₁] using Real.exp_lt_exp.2 hw.1,
+    by simpa [Real.exp_log hr₂] using Real.exp_lt_exp.2 hw.2⟩
 
 /-- Polar coordinates `(r, θ) ↦ r e^{iθ}` map `S × ℝ` onto the set of points with norm in `S`,
 for any set `S` of nonnegative radii. -/
