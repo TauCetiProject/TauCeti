@@ -704,33 +704,6 @@ theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
 
 section Orthogonal
 
-omit [FiniteDimensional K M] in
-/-- The radical of the restriction of a quadratic form to a subspace `U` containing its own
-polar-orthogonal `U^⊥` is `U^⊥`, read in `U`. -/
-private theorem finrank_radical_restrict_of_orthogonal_le (Q : _root_.QuadraticForm K M)
-    {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
-    Module.finrank K (Q.restrict U).radical =
-      Module.finrank K (LinearMap.BilinForm.orthogonal (polarBilin Q) U) := by
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  have hmap :
-      (Q.restrict U).radical.map U.subtype = LinearMap.BilinForm.orthogonal (polarBilin Q) U := by
-    ext x
-    simp only [Submodule.mem_map, Submodule.subtype_apply, radical_eq_ker_polarBilin,
-      LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff, polarBilin_apply_apply,
-      LinearMap.ext_iff, LinearMap.zero_apply, Subtype.forall]
-    constructor
-    · rintro ⟨y, hy, rfl⟩ z hz
-      rw [polar_comm]
-      simpa [polar] using hy z hz
-    · intro hx
-      refine ⟨⟨x, hU ((LinearMap.BilinForm.mem_orthogonal_iff).2 fun z hz ↦ ?_)⟩, fun z hz ↦ ?_,
-        rfl⟩
-      · simpa using hx z hz
-      · have := hx z hz
-        rw [polar_comm] at this
-        simpa [polar] using this
-  rw [← hmap, Submodule.finrank_map_subtype_eq]
-
 /-- Both indices of inertia drop by the codimension of a subspace containing its own
 polar-orthogonal: the drops are at most the codimension, and their sum is twice the codimension,
 since the radical of the restriction is `U^⊥`. -/
@@ -747,7 +720,14 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
   rw [← radical_eq_ker_polarBilin, inf_eq_right.2 (hrad.trans hU)] at hdim
   have hQ := sigPos_add_sigNeg_add_radical (Q := Q)
   have hQU := sigPos_add_sigNeg_add_radical (Q := Q.restrict U)
-  rw [finrank_radical_restrict_of_orthogonal_le Q hU] at hQU
+  -- The radical of the restriction contains `U^⊥`.
+  have hUrad : Module.finrank K (LinearMap.BilinForm.orthogonal (polarBilin Q) U) ≤
+      Module.finrank K (Q.restrict U).radical := by
+    have h := LinearMap.BilinForm.inf_orthogonal_self_le_ker_restrict (B := polarBilin Q) (W := U)
+      fun x y h ↦ (polar_comm Q y x).trans h
+    rw [inf_eq_right.2 hU] at h
+    rw [radical_eq_ker_polarBilin, polarBilin_restrict, ← Submodule.finrank_map_subtype_eq]
+    exact Submodule.finrank_mono h
   have hpos := sigPos_le_sigPos_restrict_add Q U
   have hneg := sigNeg_le_sigNeg_restrict_add Q U
   have hUM := Submodule.finrank_le U
@@ -757,11 +737,7 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
 polar-orthogonal `U^⊥`, then restricting a quadratic form to `U` lowers its positive index of
 inertia by exactly the codimension of `U`. The negative index drops by the same amount
 (`QuadraticForm.sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le`), so the signature is unchanged
-(`QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`).
-
-Both drops are at most the codimension (`QuadraticForm.sigPos_le_sigPos_restrict_add`). They are
-equal to it because the radical of the restriction is `U^⊥`, whose dimension is the codimension of
-`U` plus that of the radical of the form, which lies in `U^⊥`. -/
+(`QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`). -/
 theorem sigPos_eq_sigPos_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
     {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
     sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
