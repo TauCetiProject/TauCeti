@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
-import TauCeti.Algebra.Module.GradedModule.Coarsen
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # `U_k`-linear maps between type-1 modules are graded
@@ -85,20 +85,19 @@ theorem SatisfiesWeightLaws.mem_piece_iff {G : InternalGrading k M X}
     (h : SatisfiesWeightLaws D M G.piece) {μ : X} {m : M} :
     m ∈ G.piece μ ↔ ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D k y c n • m =
       algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m := by
-  refine ⟨fun hm y c n => h.toralBinomial_smul hm y c n, fun hm => ?_⟩
-  -- Every component of `m` of weight `ν ≠ μ` vanishes.
-  refine (mem_iff_forall_ne_decompose_eq_zero G.piece).mpr fun ν hν => ?_
-  obtain ⟨y, c, n, hne⟩ := exists_toralBinomial_eigenvalue_ne D k hν
-  by_contra h0
-  have hb : LinearMap.IsHomogeneous
-      (DistribSMul.toLinearMap k M (specializedToralBinomial D k y c n)) G.piece G.piece 0 :=
-    LinearMap.isHomogeneous_def.mpr fun p x hx => by
-      simpa [h.toralBinomial_smul hx] using Submodule.smul_mem _ _ hx
-  refine hne (smul_left_injective k h0 ?_)
-  have hdec := hb.map_decompose ν m
-  rw [add_zero] at hdec
-  simpa [hm y c n, h.toralBinomial_smul (DirectSum.decompose G.piece m ν).property,
-    DirectSum.smul_apply] using hdec
+  have key := iInf_eigenspace_eq_of_iSup_eq_top
+    (fun t : Y × ℤ × ℕ => (DistribSMul.toLinearMap k M
+      (specializedToralBinomial D k t.1 t.2.1 t.2.2) : Module.End k M)) (W := G.piece)
+    (g := fun ν t => algebraMap ℤ[T;T⁻¹] k
+      (signedLaurentQuantumBinomial (D.pairing ν t.1 + t.2.1) t.2.2))
+    (fun ν x hx => (Submodule.mem_iInf _).mpr fun t =>
+      Module.End.mem_eigenspace_iff.mpr (h.toralBinomial_smul hx t.1 t.2.1 t.2.2))
+    G.isInternal.submodule_iSup_eq_top (fun ν ν' hν => ?_) μ
+  · rw [← key, Submodule.mem_iInf]
+    simp only [Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply, Prod.forall]
+  · by_contra hne
+    obtain ⟨y, c, n, hy⟩ := exists_toralBinomial_eigenvalue_ne D k hne
+    exact hy (congrFun hν (y, c, n))
 
 /-- A `U_k`-module carries at most one type-1 grading. -/
 theorem SatisfiesWeightLaws.unique {G H : InternalGrading k M X}
