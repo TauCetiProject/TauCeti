@@ -185,15 +185,11 @@ theorem continuous_lpSectionRepresentation_externalTensor_apply [TopologicalSpac
     (hΨ : ∀ f, Continuous fun h ↦ Ψ.lpSectionRepresentation hν 2 h f)
     (f : LpSection 𝕜 (ProjectiveTensor 𝕜 F F') (ExternalTensor 𝕜 V W) 2 (μ.prod ν)) :
     Continuous fun g ↦ (Φ.externalTensor Ψ).lpSectionRepresentation
-      (IndependentProd.measurePreserving_smul hμ hν) 2 g f := by
-  set e := lpSectionExternalTensorEquiv hμ hν Φ Ψ
-  -- Transport the strong continuity of `π ⊠̂ ρ` along the equivalence.
-  have h := (e.toContinuousLinearEquiv.continuous).comp
+      (IndependentProd.measurePreserving_smul hμ hν) 2 g f :=
+  (lpSectionExternalTensorEquiv hμ hν Φ Ψ).continuous_apply
     (ContRepresentation.continuous_externalTensorCompletion_apply hΦ hΨ
       (Φ.isUnitary_lpSectionRepresentation hμ).exists_norm_le
-      (Ψ.isUnitary_lpSectionRepresentation hν).exists_norm_le (e.symm f))
-  exact h.congr fun g ↦ (e.toContIntertwiningMap.isIntertwining g (e.symm f)).trans
-    (congrArg _ (e.apply_symm_apply f))
+      (Ψ.isUnitary_lpSectionRepresentation hν).exists_norm_le) f
 
 end Equiv
 
@@ -404,6 +400,7 @@ theorem hermitianSumEquiv_lpSectionHermitianSumExternalProductBlock
 /-- **The block matrix on pointwise tensors.** The external product block between the Hermitian
 sums sends the section `(s₀ ⊗ t₀, s₁ ⊗ t₁)` of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`, formed by two pointwise tensors,
 to the section `(A s₀ ⊗ t₀ - s₁ ⊗ B† t₁, s₀ ⊗ B t₀ + A† s₁ ⊗ t₁)` of `V₁ ⊠ W₀ ⊕ V₀ ⊠ W₁`. -/
+@[simp]
 theorem lpSectionHermitianSumExternalProductBlock_hermitianSumEquiv_symm_prodTmul
     (A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2)
     (B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2)

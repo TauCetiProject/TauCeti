@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.Action
 public import TauCeti.MeasureTheory.Function.LpSection.HermitianSum
 public import TauCeti.RepresentationTheory.Continuous.WithLpProd
 public import TauCeti.Topology.VectorBundle.IsometricAction.HermitianSum
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # The `L²` sections of an orthogonal direct sum as a representation
@@ -76,6 +77,7 @@ variable {𝕜 M : Type*} [RCLike 𝕜] [TopologicalSpace M] [MeasurableSpace M]
 /-- **The unitary `L²(E₁ ⊕ E₂) ≃ L²(E₁) ⊕₂ L²(E₂)` is equivariant.** Moving an `L²` section of the
 orthogonal sum by the componentwise action and then taking its two components is taking the
 components and then moving each by the action on its summand. -/
+@[simp]
 theorem hermitianSumEquiv_lpSectionRepresentation_hermitianSum (g : G)
     (f : LpSection 𝕜 (F₁ × F₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
     LpSection.hermitianSumEquiv ((Φ₁.hermitianSum Φ₂).lpSectionRepresentation hμ 2 g f) =
@@ -133,13 +135,9 @@ theorem continuous_lpSectionRepresentation_hermitianSum_apply [TopologicalSpace 
     (hΦ₁ : ∀ f, Continuous fun g ↦ Φ₁.lpSectionRepresentation hμ 2 g f)
     (hΦ₂ : ∀ f, Continuous fun g ↦ Φ₂.lpSectionRepresentation hμ 2 g f)
     (f : LpSection 𝕜 (F₁ × F₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
-    Continuous fun g ↦ (Φ₁.hermitianSum Φ₂).lpSectionRepresentation hμ 2 g f := by
-  set e := lpSectionHermitianSumEquiv hμ Φ₁ Φ₂
-  -- Transport the strong continuity of `π₁ ⊕ π₂` along the equivalence.
-  have h := (e.symm.toContinuousLinearEquiv.continuous).comp
-    (ContRepresentation.continuous_withLpProd_apply (p := 2) hΦ₁ hΦ₂ (e f))
-  exact h.congr fun g ↦ (e.symm.toContIntertwiningMap.isIntertwining g (e f)).trans
-    (congrArg _ (e.symm_apply_apply f))
+    Continuous fun g ↦ (Φ₁.hermitianSum Φ₂).lpSectionRepresentation hμ 2 g f :=
+  (lpSectionHermitianSumEquiv hμ Φ₁ Φ₂).symm.continuous_apply
+    (ContRepresentation.continuous_withLpProd_apply hΦ₁ hΦ₂) f
 
 end IsometricBundleAction
 
