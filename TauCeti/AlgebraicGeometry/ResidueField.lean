@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import Mathlib.RingTheory.RingHom.EssFiniteType
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IsSepClosed
 
@@ -290,6 +291,16 @@ theorem isUnit_iff_forall_evaluation_ne_zero (X : Scheme.{u})
     intro x hx
     exact (X.mem_basicOpen s x hx).mp
       ((X.evaluation_ne_zero_iff_mem_basicOpen x hx s).mp (hs ⟨x, hx⟩))
+
+/-- On a reduced scheme, a section is zero if it vanishes on the intersection of its domain
+with a dense subset of the scheme. -/
+theorem eq_zero_of_evaluation_eq_zero_on_dense (X : Scheme.{u}) [IsReduced X]
+    {U : X.Opens} (a : Γ(X, U)) {s : Set X} (hd : Dense s)
+    (ha : ∀ x ∈ s, ∀ hx : x ∈ U, X.evaluation U x hx a = 0) : a = 0 := by
+  refine eq_zero_of_basicOpen_eq_bot a (eq_bot_iff.mpr fun y hy ↦ ?_)
+  obtain ⟨x, hx, hxs⟩ := hd.inter_open_nonempty _ (X.basicOpen a).isOpen ⟨y, hy⟩
+  have hxU := X.basicOpen_le a hx
+  exact ((X.evaluation_ne_zero_iff_mem_basicOpen x hxU a).mpr hx (ha x hxs hxU)).elim
 
 /-- The values of the coordinates of `Spec R` at `x` generate its residue field. -/
 @[simp↓]
@@ -729,6 +740,18 @@ theorem IsAffineOpen.SpecMap_evaluation_fromSpec {X : Scheme.{u}} {U : X.Opens}
     Spec.map (X.evaluation U x hx) ≫ hU.fromSpec = X.fromSpecResidueField x := by
   rw [Scheme.fromSpecResidueField, ← hU.fromSpecStalk_eq_fromSpecStalk hx,
     IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc, Scheme.germ_residue]
+
+/-- Evaluation on an affine open is essentially of finite type: it is the composite of the
+localization at the point and the residue field quotient. -/
+theorem IsAffineOpen.essFiniteType_evaluation {X : Scheme.{u}} {U : X.Opens}
+    (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) : (X.evaluation U x hx).hom.EssFiniteType := by
+  rw [← X.germ_residue, CommRingCat.hom_comp]
+  refine .comp ?_ (RingHom.FiniteType.of_surjective _ (X.residue_surjective _)).essFiniteType
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf (⟨x, hx⟩ : U)
+  have := hU.isLocalization_stalk ⟨x, hx⟩
+  rw [← TopCat.Presheaf.stalk_open_algebraMap X.presheaf (⟨x, hx⟩ : U),
+    RingHom.essFiniteType_algebraMap]
+  exact .of_isLocalization _ (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl
 
 /-- The functions on an affine open `U` around `x` generate the residue field `κ(x)` as a field:
 every element of `κ(x)` is a quotient of values at `x` of functions on `U`. This holds because the

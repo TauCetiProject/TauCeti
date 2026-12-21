@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.PAlteration
 public import TauCeti.AlgebraicGeometry.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Normalization.Nagata
@@ -49,13 +48,7 @@ theorem range_toNormalization_fromGenericPointScheme :
     range X.fromGenericPointScheme.toNormalization =
       genericPoints X.fromGenericPointScheme.normalization := by
   let f := X.fromGenericPointScheme
-  -- A finite dense image contains every component-generic point.
-  have h : genericPoints f.normalization ⊆ range f.toNormalization := by
-    intro y hy
-    have hy' := f.toNormalization.denseRange y
-    rw [range_eq_iUnion, closure_iUnion_of_finite, mem_iUnion] at hy'
-    obtain ⟨x, hx⟩ := hy'
-    exact ⟨x, TauCeti.mem_genericPoints_iff.mp hy _ (specializes_iff_mem_closure.mpr hx)⟩
+  have h := Dense.genericPoints_subset_of_finite f.toNormalization.denseRange (finite_range _)
   -- Conversely, any generic point above the same base point must be the given lift.
   refine Subset.antisymm ?_ h
   rintro _ ⟨x, rfl⟩
@@ -101,7 +94,7 @@ theorem isPAlteration_empty_fromNormalization_fromGenericPointScheme
 /-- Over a scheme with Nagata affine coordinate rings, normalization in the generic residue
 fields is finite. -/
 theorem isFinite_fromNormalization_fromGenericPointScheme_of_isNagata
-    (hX : ∀ U : X.affineOpens, TauCeti.Ring.IsNagata Γ(X, U)) :
+    (hX : ∀ U : X.Opens, IsAffineOpen U → TauCeti.Ring.IsNagata Γ(X, U)) :
     IsFinite X.fromGenericPointScheme.fromNormalization := by
   refine X.fromGenericPointScheme.isFinite_fromNormalization_of_isNagata hX
     finite_univ dense_univ fun x _ ↦ ?_

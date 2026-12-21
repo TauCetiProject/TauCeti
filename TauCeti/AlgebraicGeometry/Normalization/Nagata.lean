@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.EssFiniteType
 public import TauCeti.AlgebraicGeometry.Normalization.Finite
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.RingTheory.IntegralClosure.Map
 import TauCeti.RingTheory.IntegralClosure.Pi
 
@@ -38,40 +39,28 @@ variable {X Y : Scheme.{u}}
 finite if a finite dense set of source points has finitely generated residue field extensions.
 No finite type hypothesis on the morphism itself is required. -/
 theorem isFinite_fromNormalization_of_isNagata (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
-    [IsReduced X] (hY : ∀ U : Y.affineOpens, TauCeti.Ring.IsNagata Γ(Y, U))
+    [IsReduced X] (hY : ∀ U : Y.Opens, IsAffineOpen U → TauCeti.Ring.IsNagata Γ(Y, U))
     {s : Set X} (hs : s.Finite) (hd : Dense s)
     (hf : ∀ x ∈ s, (f.residueFieldMap x).hom.EssFiniteType) : IsFinite f.fromNormalization := by
   refine f.isFinite_fromNormalization_iff.mpr fun U hU ↦ ?_
-  have : TauCeti.Ring.IsNagata Γ(Y, U) := hY ⟨U, hU⟩
+  have := hY U hU
   let := (f.app U).hom.toAlgebra
   let t := s ∩ (f ⁻¹ᵁ U : Set X)
   have : Finite t := (hs.inter_of_left _).to_subtype
   let K (x : t) : Type u := X.residueField x
   let (x : t) : Algebra Γ(Y, U) (K x) :=
     (Y.evaluation U (f x) x.property.2 ≫ f.residueFieldMap x).hom.toAlgebra
-  -- Each evaluation on the base is a localization followed by the residue quotient.
-  have heval (y : U) : (Y.evaluation U y y.property).hom.EssFiniteType := by
-    rw [← Y.germ_residue, CommRingCat.hom_comp]
-    refine .comp ?_ (RingHom.FiniteType.of_surjective _ (Y.residue_surjective _)).essFiniteType
-    have := hU.isLocalization_stalk y
-    rw [← TopCat.Presheaf.stalk_open_algebraMap, RingHom.essFiniteType_algebraMap]
-    exact .of_isLocalization _ (hU.primeIdealOf y).asIdeal.primeCompl
   have (x : t) : Module.Finite Γ(Y, U) (integralClosure Γ(Y, U) (K x)) := by
     have : Algebra.EssFiniteType Γ(Y, U) (K x) := by
       rw [← RingHom.essFiniteType_algebraMap, RingHom.algebraMap_toAlgebra,
         CommRingCat.hom_comp]
-      exact (heval ⟨f x, x.property.2⟩).comp (hf x x.property.1)
+      exact (hU.essFiniteType_evaluation x.property.2).comp (hf x x.property.1)
     exact TauCeti.Ring.IsNagata.finite_integralClosure _
   let g : Γ(X, f ⁻¹ᵁ U) →ₐ[Γ(Y, U)] ∀ x : t, K x := AlgHom.pi fun x ↦
     { (X.evaluation _ x x.property.2).hom with
       commutes' := fun r ↦ (Scheme.evaluation_naturality_apply f x x.property.2 r).symm }
-  have hg : Function.Injective g := by
-    refine (injective_iff_map_eq_zero g).mpr fun a ha ↦ eq_zero_of_basicOpen_eq_bot a ?_
-    refine eq_bot_iff.mpr fun y hy ↦ ?_
-    obtain ⟨x, hx, hxs⟩ := hd.inter_open_nonempty _ (X.basicOpen a).isOpen ⟨y, hy⟩
-    have hxU := X.basicOpen_le a hx
-    exact ((X.evaluation_eq_zero_iff_notMem_basicOpen x hxU a).mp
-      (congrFun ha ⟨x, hxs, hxU⟩) hx).elim
+  have hg : Function.Injective g := (injective_iff_map_eq_zero g).mpr fun a ha ↦
+    X.eq_zero_of_evaluation_eq_zero_on_dense a hd fun x hx hxU ↦ congrFun ha ⟨x, hx, hxU⟩
   have : Module.Finite Γ(Y, U) (integralClosure Γ(Y, U) (∀ x, K x)) :=
     .equiv (TauCeti.integralClosurePiAlgEquiv Γ(Y, U) K).symm.toLinearEquiv
   exact .of_injective g.mapIntegralClosure.toLinearMap (AlgHom.mapIntegralClosure_injective hg)
