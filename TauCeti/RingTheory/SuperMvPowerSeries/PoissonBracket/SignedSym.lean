@@ -20,7 +20,7 @@ partial derivative `TauCeti.SignedSym.pderiv b i = ∂/∂q_i`.
 
 This file checks that these partial derivatives meet the hypotheses of the Poisson bracket
 `TauCeti.SuperMvPowerSeries.poissonBracket`: every polynomial has only finitely many nonzero
-partial derivatives (`TauCeti.SuperMvPowerSeries.hasFiniteSupport_signedSym_pderiv`) and `∂/∂q_i`
+partial derivatives (`TauCeti.SignedSym.finite_setOf_pderiv_ne_zero`) and `∂/∂q_i`
 has the parity `i.1` of `p_i` (`TauCeti.SuperMvPowerSeries.isHomogeneous_signedSym_pderiv`); the
 Koszul-signed Leibniz rule is `TauCeti.SignedSym.pderiv_mul` and the supercommutativity of the
 coefficients is `TauCeti.SignedSym.mul_eq_uzpow_smul_mul`. With weights `κ`, the bracket satisfies
@@ -42,19 +42,12 @@ public section
 
 noncomputable section
 
-open Function
-
 namespace TauCeti
 
 namespace SuperMvPowerSeries
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {G : InternalGrading R V (ZMod 2)}
   {α : ZMod 2 → Type*} (b : (p : ZMod 2) → Module.Basis (α p) R (G.piece p))
-
-/-- Every polynomial has only finitely many nonzero partial derivatives. -/
-theorem hasFiniteSupport_signedSym_pderiv (a : SignedSym G) :
-    HasFiniteSupport fun i => SignedSym.pderiv b i a :=
-  SignedSym.finite_setOf_pderiv_ne_zero b a
 
 /-- The partial derivative `∂/∂q_i` has the parity `i.1` of `q_i`. -/
 theorem isHomogeneous_signedSym_pderiv (i : Σ p, α p) :
@@ -67,10 +60,11 @@ variable [LinearOrder (Σ p, α p)] (κ : (Σ p, α p) → R)
 derivations are the partial derivatives `∂/∂q_i` of the polynomials in the variables `q_j`. -/
 theorem poissonBracket_X_C_generator_basis [DecidableEq (Σ p, α p)] (i j : Σ p, α p) :
     poissonBracket Sigma.fst (signedSymPiece G) κ (SignedSym.pderiv b)
-        (hasFiniteSupport_signedSym_pderiv b) (X _ _ i)
+        (SignedSym.finite_setOf_pderiv_ne_zero b) (X _ _ i)
         (C _ _ (SignedSym.generator G (b j.1 j.2))) =
       if j = i then algebraMap R _ (κ i) else 0 := by
-  rw [poissonBracket_X_C _ (SignedSym.pderiv_one b), SignedSym.pderiv_generator_basis]
+  refine (poissonBracket_X_C _ (SignedSym.pderiv_one b) i _).trans ?_
+  rw [SignedSym.pderiv_generator_basis]
   split_ifs <;> simp [Algebra.algebraMap_eq_smul_one]
 
 end SuperMvPowerSeries

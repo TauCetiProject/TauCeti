@@ -92,23 +92,23 @@ namespace CoeffwiseSummable
 variable {x y : ι → SuperMvPowerSeries par σ}
 
 theorem add (hx : CoeffwiseSummable x) (hy : CoeffwiseSummable y) :
-    CoeffwiseSummable (x + y) := fun J =>
-  ((hx J).union (hy J)).subset (support_add _ _)
+    CoeffwiseSummable (x + y) := fun J => by
+  simpa only [Pi.add_apply, coeff_add] using (hx J).fun_add (hy J)
 
 theorem neg (hx : CoeffwiseSummable x) : CoeffwiseSummable (-x) := fun J => by
-  simpa [HasFiniteSupport] using hx J
+  simpa only [Pi.neg_apply, coeff_neg] using (hx J).fun_neg
 
 theorem sub (hx : CoeffwiseSummable x) (hy : CoeffwiseSummable y) :
-    CoeffwiseSummable (x - y) := by
-  simpa [sub_eq_add_neg] using hx.add hy.neg
+    CoeffwiseSummable (x - y) := fun J => by
+  simpa only [Pi.sub_apply, coeff_sub] using (hx J).fun_sub (hy J)
 
 theorem smul {S : Type*} [Zero S] [SMulWithZero S Q] (c : ι → S) (hx : CoeffwiseSummable x) :
-    CoeffwiseSummable fun i => c i • x i := fun J =>
-  (hx J).subset (support_smul_subset_right c fun i => (x i).coeff J)
+    CoeffwiseSummable fun i => c i • x i := fun J => by
+  simpa only [coeff_smul] using (hx J).fun_smul_right c
 
 theorem const_smul {S : Type*} [SMulZeroClass S Q] (c : S) (hx : CoeffwiseSummable x) :
-    CoeffwiseSummable fun i => c • x i := fun J =>
-  (hx J).subset (support_const_smul_subset c fun i => (x i).coeff J)
+    CoeffwiseSummable fun i => c • x i := fun J => by
+  simpa only [coeff_smul] using (hx J).fun_comp (smul_zero c)
 
 variable [LinearOrder Γ]
 
