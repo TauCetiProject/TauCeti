@@ -433,6 +433,56 @@ private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
 
 omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [CompleteSpace EM]
   [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
+/-- **The classes over the slice of a partial diffeomorphism into the model.** For a
+`G`-equivariant partial diffeomorphism `Φ₀` from `M` into the local model `Y = G ×_K (𝔪* × V)`
+with invariant source, the classes `[g, a, v]` with `[1, 0, v]` in the target of `Φ₀` form an open
+`G`-invariant set: the preimage under `[g, a, v] ↦ K · (a, v)` of the image of the open set of
+`(a, v)` with `[1, 0, v]` in the target. -/
+private theorem exists_isOpen_mk_mem_iff_mk_one_zero_mem_target :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ∀ Φ₀ : PartialDiffeomorph IM
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
+        (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
+      (∀ g : G, ∀ x ∈ Φ₀.source, g • x ∈ Φ₀.source ∧ Φ₀ (g • x) = g • Φ₀ x) →
+      ∃ W : Set (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)), IsOpen W ∧
+        (∀ (g : G) (y), y ∈ W → g • y ∈ W) ∧
+        ∀ (g : G) (a : StrongDual ℝ 𝔪) (v : V),
+          BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ W ↔
+            BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈
+              Φ₀.target := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
+  intro Φ₀ hΦG₀
+  obtain ⟨ι, hι⟩ : ∃ ι : V → BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V),
+      ∀ u, ι u = BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u) :=
+    ⟨_, fun _ ↦ rfl⟩
+  have hιc : Continuous ι := by
+    simp only [funext hι]
+    exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I)
+      (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) (1 : G)).continuous.comp
+      (continuous_const.prodMk continuous_id)
+  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := by
+    rw [hι, hι, ← BalancedProduct.mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
+  refine ⟨BalancedProduct.orbitProj ⁻¹'
+      (Quotient.mk (orbitRel K (StrongDual ℝ 𝔪 × V)) '' (univ ×ˢ (ι ⁻¹' Φ₀.target))),
+    BalancedProduct.continuous_orbitProj.isOpen_preimage _
+      (isOpenMap_quotient_mk'_mul _ (isOpen_univ.prod (Φ₀.open_target.preimage hιc))),
+    fun g y hy ↦ ?_, fun g a v ↦ ?_⟩
+  · simpa only [mem_preimage, BalancedProduct.orbitProj_smul] using hy
+  -- A representative `(a', v')` of `K · (a, v)` with `[1, 0, v']` in the target is `k • (a, v)`,
+  -- and the target is `G`-invariant.
+  simp only [mem_preimage, BalancedProduct.orbitProj_mk, mem_image, mem_prod, mem_univ, true_and]
+  rw [← hι]
+  refine ⟨fun ⟨z, hz, hz'⟩ ↦ ?_, fun hv ↦ ⟨(a, v), hv, rfl⟩⟩
+  obtain ⟨k, rfl⟩ := Quotient.exact hz'
+  rw [Prod.smul_snd, hιK] at hz
+  simpa using (Φ₀.toPartialEquiv.symm_map_of_intertwines (hΦG₀ (k : G)⁻¹) hz).1
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [CompleteSpace EM]
+  [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
 /-- **Shrinking a normal form to the classes over its slice.** A `G`-equivariant partial
 diffeomorphism `Φ₀` from `M` into the local model `Y = G ×_K (𝔪* × V)` with invariant source
 restricts to one with the same properties whose target contains `[1, 0, v]` whenever it contains a
@@ -460,35 +510,8 @@ private theorem exists_restrOpen_mk_one_zero_mem_target :
               Φ.target := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
   intro Φ₀ hΦG₀
-  obtain ⟨ι, hι⟩ : ∃ ι : V → BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V),
-      ∀ u, ι u = BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u) :=
-    ⟨_, fun _ ↦ rfl⟩
-  have hιc : Continuous ι := by
-    simp only [funext hι]
-    exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I)
-      (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) (1 : G)).continuous.comp
-      (continuous_const.prodMk continuous_id)
-  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := by
-    rw [hι, hι, ← BalancedProduct.mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
-  -- `W`: the classes `[g, a, v]` with `[1, 0, v]` in the target of `Φ₀`, an open `G`-invariant set.
-  let W : Set (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) :=
-    BalancedProduct.orbitProj ⁻¹'
-      (Quotient.mk (orbitRel K (StrongDual ℝ 𝔪 × V)) '' (univ ×ˢ (ι ⁻¹' Φ₀.target)))
-  have hWo : IsOpen W := BalancedProduct.continuous_orbitProj.isOpen_preimage _
-    (isOpenMap_quotient_mk'_mul _ (isOpen_univ.prod (Φ₀.open_target.preimage hιc)))
-  have hWG (g : G) (y) (hy : y ∈ W) : g • y ∈ W := by
-    simpa only [W, mem_preimage, BalancedProduct.orbitProj_smul] using hy
-  have hW (g : G) (a : StrongDual ℝ 𝔪) (v : V) :
-      BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ W ↔ ι v ∈ Φ₀.target := by
-    simp only [W, mem_preimage, BalancedProduct.orbitProj_mk, mem_image, mem_prod, mem_univ,
-      true_and]
-    refine ⟨fun ⟨z, hz, hz'⟩ ↦ ?_, fun hv ↦ ⟨(a, v), hv, rfl⟩⟩
-    obtain ⟨k, rfl⟩ := Quotient.exact hz'
-    rw [Prod.smul_snd, hιK] at hz
-    simpa using (Φ₀.toPartialEquiv.symm_map_of_intertwines (hΦG₀ (k : G)⁻¹) hz).1
+  obtain ⟨W, hWo, hWG, hW⟩ := exists_isOpen_mk_mem_iff_mk_one_zero_mem_target Φ₀ hΦG₀
   have hs : IsOpen (Φ₀.source ∩ Φ₀ ⁻¹' W) :=
     Φ₀.toOpenPartialHomeomorph.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
   have hsrc (x : M) : x ∈ (Φ₀.restrOpen _ hs).source ↔ x ∈ Φ₀.source ∧ Φ₀ x ∈ W := by
@@ -496,23 +519,27 @@ private theorem exists_restrOpen_mk_one_zero_mem_target :
   have hΦ : ⇑(Φ₀.restrOpen _ hs) = Φ₀ := Φ₀.coe_restrOpen hs
   refine ⟨Φ₀.restrOpen _ hs, hΦ, fun x hx ↦ ((hsrc x).1 hx).1, fun x hx v hxv ↦
     (hsrc x).2 ⟨hx, ?_⟩, fun g x hx ↦ ?_, fun g a v hy ↦ ?_⟩
-  · rw [hxv, hW, hι, ← hxv]
+  · rw [hxv, hW, ← hxv]
     exact Φ₀.map_source hx
   · obtain ⟨hx₀, hxW⟩ := (hsrc x).1 hx
     obtain ⟨hgx, hgΦ⟩ := hΦG₀ g x hx₀
     rw [hsrc, hΦ, hgΦ]
     exact ⟨⟨hgx, hWG g _ hxW⟩, rfl⟩
-  · -- `[g, a, v]` is the image of a point of the source, so it lies in `W`.
-    have hy' := (Φ₀.restrOpen _ hs).right_inv hy
-    rw [hΦ] at hy'
-    have hyW := ((hsrc _).1 ((Φ₀.restrOpen _ hs).map_target hy)).2
-    rw [hy', hW] at hyW
-    have hr : Φ₀ (Φ₀.symm (ι v)) = ι v := Φ₀.right_inv hyW
-    have hv : Φ₀.symm (ι v) ∈ (Φ₀.restrOpen _ hs).source := by
-      rw [hsrc, hr, hι, hW, ← hι]
-      exact ⟨Φ₀.map_target hyW, hyW⟩
-    have := (Φ₀.restrOpen _ hs).map_source hv
-    rwa [hΦ, hr, hι] at this
+  -- `[g, a, v]` is the image of a point of the source, so it lies in `W`; so does `[1, 0, v]`.
+  have hy' := (Φ₀.restrOpen _ hs).right_inv hy
+  rw [hΦ] at hy'
+  have hyW := ((hsrc _).1 ((Φ₀.restrOpen _ hs).map_target hy)).2
+  rw [hy', hW] at hyW
+  have hr : Φ₀ (Φ₀.symm (BalancedProduct.mk K (K.toRightTranslation 1)
+      ((0 : StrongDual ℝ 𝔪), v))) =
+      BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) :=
+    Φ₀.right_inv hyW
+  have hv : Φ₀.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) ∈
+      (Φ₀.restrOpen _ hs).source := by
+    rw [hsrc, hr, hW]
+    exact ⟨Φ₀.map_target hyW, hyW⟩
+  have := (Φ₀.restrOpen _ hs).map_source hv
+  rwa [hΦ, hr] at this
 
 include hf hfK hσK hμ in
 /-- **The local charts of a singular reduced space come from the normal form** (Bates–Lerman).
