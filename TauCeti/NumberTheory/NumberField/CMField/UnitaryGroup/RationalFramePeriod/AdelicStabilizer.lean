@@ -153,7 +153,8 @@ theorem exists_compactFrameStabilizer_hom_adelicFrameStabilizer [DecidableEq (In
         (V.rationalFrameCoords X).1.map (Φ.infiniteAdeleToComplex w)) →ₜ*
           V.adelicFrameStabilizer X,
       ∀ k, (t k : adelicUnitaryGroup E s) = (adelicUnitaryGroup.ofFockUnitaryAt Φ w s u)⁻¹ *
-        adelicUnitaryGroup.ofFockUnitaryAt Φ w s k * adelicUnitaryGroup.ofFockUnitaryAt Φ w s u := by
+        adelicUnitaryGroup.ofFockUnitaryAt Φ w s k *
+          adelicUnitaryGroup.ofFockUnitaryAt Φ w s u := by
   let i := adelicUnitaryGroup.ofFockUnitaryAt Φ w s
   have h_mem (k : Fock.compactFrameStabilizer s (((u : GL ι ℂ) : Matrix ι ι ℂ) *
       (V.rationalFrameCoords X).1.map (Φ.infiniteAdeleToComplex w))) :
