@@ -20,10 +20,10 @@ instance a split tame character (`TauCeti.CMType.IsSplitTame`). Write `E_S = ∏
 `t ↦ ν(t / conj t)` on the units of `𝒪_S` and `0` on its other elements. As `𝒪_S` is open and
 compact and `χ` is locally constant, the standard data of `χ` are locally constant functions with
 compact support on matrices over `E_S`, the form in which theta integrals with finite data at `S`
-accept them. For a splitting `σ : b ⊕ a ≃ n` and a `b × n` matrix `z` over `𝒪_S`:
+accept them. For a `b × n` matrix `z` over `𝒪_S`:
 
-* the standard row datum of `z` is `x ↦ χ(det (z; x))⁻¹` on integral `a × n` matrices `x`, with the
-  columns ordered by `σ`;
+* the standard row datum of `z`, for a splitting `σ : b ⊕ a ≃ n`, is `x ↦ χ(det (z; x))⁻¹` on
+  integral `a × n` matrices `x`, with the columns ordered by `σ`;
 * the standard column datum of `z` is `y ↦ χ(det (z y))⁻¹` on integral `n × b` matrices `y`;
 * the determinant datum is `x ↦ χ(det x)⁻¹` on integral `n × n` matrices `x`;
 
@@ -90,7 +90,8 @@ theorem standardRowDatum_def :
         (h.isLocallyConstant_semilocalIntegerCharacter hS) σ z :=
   (rfl)
 
-omit [DecidableEq a] in
+variable [Fintype n]
+
 /-- The **standard column datum** of `ν` at a `b × n` matrix `z` over `𝒪_S = ∏_{v ∈ S} 𝒪_v`: the
 function of the entries of the `n × b` matrices `y` over `E_S` that is `χ(det (z y))⁻¹` if `y` is
 integral, and `0` otherwise, for the integral character `χ` of `ν` at `S`. -/
@@ -99,16 +100,15 @@ def standardColDatum : LocallyConstant.compactlySupported ℂ
   (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).standardColSchwartzBruhat
     (readsAt_restrictAt S.finite_toSet).isOpen (readsAt_restrictAt S.finite_toSet).isCompact
     (semilocalIntegerCharacter S.finite_toSet ν)
-    (h.isLocallyConstant_semilocalIntegerCharacter hS) σ z
+    (h.isLocallyConstant_semilocalIntegerCharacter hS) z
 
-omit [DecidableEq a] in
 /-- The standard column datum of `ν` is the one of its integral character over `𝒪_S`. -/
 theorem standardColDatum_def :
-    h.standardColDatum hS σ z =
+    h.standardColDatum hS z =
       (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).standardColSchwartzBruhat
         (readsAt_restrictAt S.finite_toSet).isOpen (readsAt_restrictAt S.finite_toSet).isCompact
         (semilocalIntegerCharacter S.finite_toSet ν)
-        (h.isLocallyConstant_semilocalIntegerCharacter hS) σ z :=
+        (h.isLocallyConstant_semilocalIntegerCharacter hS) z :=
   (rfl)
 
 end RowCol

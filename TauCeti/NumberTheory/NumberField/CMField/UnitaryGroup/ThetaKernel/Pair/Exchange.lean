@@ -57,7 +57,7 @@ meant to be uniformizers; these are parameters of the definitions.
   identity, `C |I_large|² = L_* ℓ |I_small|²` at every point.
 * `TauCeti.WeilData.RowColExchangeIdentity.thetaLarge_eq_zero_iff`: under the exchange identity,
   where `L_* ℓ ≠ 0` the two theta integrals vanish for the same standard data.
-* `TauCeti.WeilData.RowColExchangeIdentity.smul_smul`: the exchange identity depends on `v` and `y`
+* `TauCeti.WeilData.RowColExchangeIdentity.smul`: the exchange identity depends on `v` and `y`
   only up to nonzero scalars.
 * `TauCeti.WeilData.equalRankThetaRatio_smul`: `r_X(ν, c v) = |c|² r_X(ν, v)`.
 
@@ -127,7 +127,7 @@ def RowColExchangeIdentity : Prop :=
               (h.hasWeightTamePart.standardRowDatum h.conjPlace_notMem σ z) =
             c • W.thetaSmall h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
               S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθU μU y
-              (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem σ z)
+              (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem z)
 
 /-- The exchange identity on standard data, unfolded. -/
 theorem rowColExchangeIdentity_iff :
@@ -147,7 +147,7 @@ theorem rowColExchangeIdentity_iff :
                   (h.hasWeightTamePart.standardRowDatum h.conjPlace_notMem σ z) =
                 c • W.thetaSmall h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
                   S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθU μU y
-                  (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem σ z) :=
+                  (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem z) :=
   Iff.rfl
 
 namespace RowColExchangeIdentity
@@ -172,7 +172,7 @@ theorem exists_mul_norm_thetaLarge_sq_eq
             (Fintype.card a - (Fintype.card n / 2 : ℕ)) * ℓ h *
           ‖W.thetaSmall h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
             S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθU μU y
-            (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem σ z) g‖ ^ 2 := by
+            (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem z) g‖ ^ 2 := by
   obtain ⟨-, -, C, hC⟩ := hex
   refine ⟨C, fun S ψ ν h z g ↦ ?_⟩
   obtain ⟨c, hc, hz⟩ := hC S ψ ν h
@@ -194,7 +194,7 @@ theorem thetaLarge_eq_zero_iff
         (h.hasWeightTamePart.standardRowDatum h.conjPlace_notMem σ z) = 0 ↔
       W.thetaSmall h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
         S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθU μU y
-        (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem σ z) = 0 := by
+        (h.hasWeightTamePart.standardColDatum h.conjPlace_notMem z) = 0 := by
   obtain ⟨-, -, C, hC⟩ := hex
   obtain ⟨c, hc, hz⟩ := hC S ψ ν h
   have hc₀ : c ≠ 0 := by
@@ -204,7 +204,7 @@ theorem thetaLarge_eq_zero_iff
 
 /-- The exchange identity on standard data depends on the Fock vectors `v` and `y` only up to
 nonzero scalars. -/
-theorem smul_smul (hex : W.RowColExchangeIdentity h₄ h₇ ϖ hθV μV hθU μU σ μ v y ℓ) {p q : ℂ}
+theorem smul (hex : W.RowColExchangeIdentity h₄ h₇ ϖ hθV μV hθU μU σ μ v y ℓ) {p q : ℂ}
     (hp : p ≠ 0) (hq : q ≠ 0) :
     W.RowColExchangeIdentity h₄ h₇ ϖ hθV μV hθU μU σ μ (p • v) (q • y) ℓ := by
   obtain ⟨hv, hy, C, hC⟩ := hex
@@ -214,7 +214,7 @@ theorem smul_smul (hex : W.RowColExchangeIdentity h₄ h₇ ϖ hθV μV hθU μU
   refine ⟨p * c / q, ?_, fun z ↦ ?_⟩
   · rw [← hc, norm_div, norm_mul]
     field_simp [norm_ne_zero_iff.2 hp, norm_ne_zero_iff.2 hq]
-  · rw [thetaLarge_smul_left, thetaSmall_smul_left, hz z, _root_.smul_smul, _root_.smul_smul,
+  · rw [thetaLarge_smul_left, thetaSmall_smul_left, hz z, smul_smul, smul_smul,
       div_mul_cancel₀ _ hq]
 
 end RowColExchangeIdentity
