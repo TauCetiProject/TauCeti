@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Henselian.Section
-import TauCeti.Algebra.Category.CommAlgCat.Colimits
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.Algebra.Category.CommAlgCat.SmallFilteredColimit
 
 /-!

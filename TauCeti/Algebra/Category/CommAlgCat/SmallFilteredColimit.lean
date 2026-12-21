@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 public import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.Small
-import TauCeti.Algebra.Category.CommAlgCat.Colimits
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 
 /-!
 # Small filtered colimits of commutative algebras
@@ -23,7 +23,7 @@ An essentially small algebra-valued diagram whose base ring is small in the alge
 colimit algebra with canonical stage maps and a descent map for each cocone. The stage maps
 generate the colimit algebra (`adjoin_range_stage_eq_top`), so algebra maps out of it into a target
 in any universe are determined stagewise (`hom_ext`), both deduced from the general colimit-cocone
-lemmas in `TauCeti.Algebra.Category.CommAlgCat.Colimits`. When the indexing category is also
+lemmas in `TauCeti.Algebra.Category.CommAlgCat.HasColimits`. When the indexing category is also
 filtered, every element of the colimit comes from some stage and every finite family comes from a
 common stage. A compatible family of stage maps into a target in any universe descends to the
 colimit algebra, and any colimit cocone on the diagram inherits this descent via its canonical
