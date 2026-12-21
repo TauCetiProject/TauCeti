@@ -41,9 +41,10 @@ This file supplies the Morse data along such a map.
   `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic`.
 * **Representing continuation chain systems.** Every critical point of `f₀` has index `0`, so every
   continuation space along `φ` is rigid, and a map out of a discrete space is smooth. So, with
-  coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, the continuation
-  spaces along a Morse–Smale `φ` have fundamental classes, and between any twisting chain systems on
-  the trajectory spaces of `X₀` and of `X₁` some continuation chain system represents them
+  coefficients in any commutative ring `k`, such as `ℤ` or `ZMod 2`, the continuation spaces along a
+  Morse–Smale `φ` have fundamental classes, and between any twisting chain systems on the
+  trajectory spaces of `X₀` and of `X₁` some continuation chain system represents them, with any
+  prescribed unit coefficients on the rigid configurations, signs over `ℤ`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_subsingleton`).
   These are the data of the continuation cocycle along `φ`, and so of the direct map
   `φ_* : H_*(M; φ^* 𝓕) → H_*(M'; 𝓕)` and the Umkehr map `φ_! : H_*(M'; 𝓕) → H_{* - n}(M; φ^* 𝓕)`
@@ -55,7 +56,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_subsingleton`: along a
   Morse–Smale map out of a zero-dimensional manifold, the continuation spaces have fundamental
-  classes, represented by a continuation chain system between any two twisting chain systems.
+  classes, represented by a continuation chain system between any two twisting chain systems whose
+  `0`-chains have any prescribed unit coefficients.
 
 ## References
 
@@ -87,7 +89,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M']
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type} [Countable ι]
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type}
   {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {hf₁ : IsMorse 𝓘(ℝ, E') f₁} {φ : C(M, M')} {c₀ c₁ : ι → ℝ}
 
@@ -95,20 +97,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 Let `M` be modelled on a zero-dimensional space, `X₀` a pseudo-gradient on `M` adapted to `f₀`,
 `X₁` a Morse–Smale pseudo-gradient adapted to a Morse function `f₁` on `M'`, and `φ : M → M'` a
 Morse–Smale map for `(X₀, X₁)`, such as the inclusion of a point lying in the basin of attraction of
-a minimum of `f₁`. Record broken half-trajectories on countably many levels `c₀` and `c₁` avoiding
-the critical values. Let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`.
+a minimum of `f₁`. Record broken half-trajectories on levels `c₀` and `c₁` avoiding the critical
+values. Let `k` be a commutative ring, such as `ℤ` or `ZMod 2`, and prescribe a unit `u x y w` of
+`k` at every configuration `w` of every continuation space `N(x, y)` along `φ`.
 
-Then every continuation space `N(x, y)` along `φ` has a class `ν x y` of
-`H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` generating its local homology at every configuration, its
+Then every continuation space `N(x, y)` has a class `ν x y` of
+`H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` generating its local homology at every configuration, a
 fundamental class, and for any twisting chain systems `S₀` and `S₁` on the trajectory spaces of
-`X₀` and of `X₁` some continuation chain system from `S₀` to `S₁` represents these classes: every
-critical point of `f₀` has index `0`, so every continuation space is rigid. -/
+`X₀` and of `X₁` some continuation chain system from `S₀` to `S₁` represents these classes, with
+`0`-chains giving every configuration `w` the coefficient `u x y w`: every critical point of `f₀`
+has index `0`, so every continuation space is rigid. With integral coefficients the units are
+signs, the orientations of the rigid configurations. -/
 theorem IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_subsingleton
     (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₁ : hX₁.IsMorseSmale)
     (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
     (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
     [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] (k : Type)
-    [CommRing k] [Subsingleton kˣ]
+    [CommRing k]
+    (u : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y → kˣ)
     (S₀ : TwistingChainSystem
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ))
@@ -134,11 +141,14 @@ theorem IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_subsing
         T.IsRepresenting
           (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
             TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-          (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν :=
+          (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν ∧
+        ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁)
+          (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+          NormalizedCubicalChain.zeroEquiv _ k (T.chain x y 0) w = u x y w :=
   have : DiscreteTopology M := ChartedSpace.discreteTopology E M
   h.exists_continuationChainSystem_isRepresenting_of_forall_le (isMorseSmale_of_subsingleton hX₀)
     h₁ isMorse_of_subsingleton contMDiff_of_discreteTopology hc₀ hc₁ k
-    (fun x y ↦ by simp) S₀ S₁
+    (fun x y ↦ by simp) u S₀ S₁
 
 end Representing
 

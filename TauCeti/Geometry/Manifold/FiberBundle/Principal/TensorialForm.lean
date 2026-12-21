@@ -307,6 +307,13 @@ theorem mem_adTensorialForms {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G
     η ∈ adTensorialForms G P IB IG k ↔ IsAdTensorialForm η :=
   Iff.rfl
 
+/-- Two tensorial forms with the same values are equal. -/
+@[ext]
+theorem adTensorialForms_ext {η η' : adTensorialForms G P IB IG k}
+    (h : ∀ x v, (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
+      (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v) : η = η' :=
+  Subtype.ext (SmoothBundleForm.ext h)
+
 /-- A one-form is tensorial of type `Ad` exactly when it vanishes on fundamental vectors and is
 equivariant, `η_{x · g}(d(R_g)_x v) = Ad(g⁻¹) (η_x v)`. -/
 theorem isAdTensorialForm_one_iff {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} :

@@ -43,8 +43,10 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
   `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_comp_hom_app`: the isomorphisms `ιCompIso` are
   compatible with the coherence isomorphisms of `F`.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.faithful_ι`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.full_ι`: the functor from a stage is faithful (full) if
-  the transition functors out of that stage are.
+  `TauCeti.CategoryTheory.FilteredTwoColimit.full_ι`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_ι`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_ι`: criteria for the stage functor.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.equivConst`: the colimit of a constant diagram.
 
 ## References
 
@@ -474,6 +476,45 @@ noncomputable def ιCompIso (a : i ⟶ j) : (F.map a.toLoc).toFunctor ⋙ ι F j
       exact congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, Y⟩) (𝟙 j) a)
         (F.compIso_inv_naturality a (𝟙 j) a (Category.comp_id a) f))
 
+/-- If the transition functors out of `j` are essentially surjective, so is the stage functor. -/
+theorem essSurj_ι (j : J)
+    (h : ∀ ⦃k : J⦄ (a : j ⟶ k), (F.map a.toLoc).toFunctor.EssSurj) :
+    (ι F j).EssSurj := ⟨fun X ↦ by
+  obtain ⟨k, a, b, -⟩ := IsFilteredOrEmpty.cocone_objs X.stage j
+  obtain ⟨Y, ⟨e⟩⟩ := (h b).mem_essImage ((F.map a.toLoc).toFunctor.obj X.obj)
+  exact ⟨Y, ⟨((ιCompIso b).app Y).symm ≪≫ (ι F k).mapIso e ≪≫ (ιCompIso a).app X.obj⟩⟩⟩
+
+/-- The stage functor is an equivalence if all outgoing transition functors are equivalences. -/
+theorem isEquivalence_ι (j : J)
+    (h : ∀ ⦃k : J⦄ (a : j ⟶ k), (F.map a.toLoc).toFunctor.IsEquivalence) :
+    (ι F j).IsEquivalence where
+  faithful := faithful_ι fun _ a ↦ (h a).faithful
+  full := full_ι fun _ a ↦ (h a).full
+  essSurj := essSurj_ι j fun _ a ↦ (h a).essSurj
+
+/-- The 2-colimit of the constant diagram with value `C` is equivalent to `C`. -/
+@[expose]
+noncomputable def equivConst (J : Type u) [Category.{v} J] [IsFiltered J] (C : Cat.{v', u'}) :
+    FilteredTwoColimit ((Functor.const J).obj C).toPseudofunctor' ≌ C :=
+  have := isEquivalence_ι (F := ((Functor.const J).obj C).toPseudofunctor')
+    (IsFiltered.nonempty (C := J)).some fun _ _ ↦
+      -- The constant pseudofunctor sends each arrow to the identity functor on `C`.
+      inferInstanceAs (𝟭 C).IsEquivalence
+  (ι ((Functor.const J).obj C).toPseudofunctor'
+    (IsFiltered.nonempty (C := J)).some).asEquivalence.symm
+
+/-- Every stage inclusion of the constant diagram realizes the inverse equivalence. -/
+@[expose, simps! hom_app inv_app]
+noncomputable def ιIsoEquivConstInverse {I : Type u} [Category.{v} I] [IsFiltered I]
+    (j : I) (C : Cat.{v', u'}) :
+    ι ((Functor.const I).obj C).toPseudofunctor' j ≅ (equivConst I C).inverse := by
+  let j₀ := (IsFiltered.nonempty (C := I)).some
+  let a := IsFiltered.leftToMax j j₀
+  let b := IsFiltered.rightToMax j j₀
+  -- In the constant diagram, both transitions to the common stage are identity functors.
+  exact (ιCompIso (F := ((Functor.const I).obj C).toPseudofunctor') a).symm ≪≫
+    ιCompIso (F := ((Functor.const I).obj C).toPseudofunctor') b
+
 /-- The component of `ιCompIso a` at `X`, given at the stage `j`. -/
 theorem ιCompIso_hom_app (a : i ⟶ j) (X : F.obj (.mk i)) :
     (ιCompIso a).hom.app X =
@@ -499,7 +540,7 @@ theorem ιCompIso_hom_app_eq_homMk (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h
     (Category.id_comp b) h).symm.trans
       (congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab) ?_)
   rw [pushHom_eq, F.map_compIso_inv_comp_compIso_inv a (𝟙 j) b a b ab (Category.comp_id a)
-    (Category.id_comp b) h h, Iso.hom_inv_id_assoc]
+    (Category.id_comp b) h, Iso.hom_inv_id_assoc]
 
 /-- The isomorphism for an identity is given by the coherence isomorphism `F (𝟙 i) ≅ 𝟭` of `F`. -/
 theorem ιCompIso_id_hom_app (X : F.obj (.mk i)) :
@@ -517,7 +558,7 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
     ι_map_eq_homMk _ (𝟙 k), homMk_comp_homMk, homMk_comp_homMk]
   refine congrArg (homMk (X := ⟨k, (F.map ab.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) (𝟙 k) ab) ?_
   rw [← F.map_compIso_inv_comp_compIso_inv a b (𝟙 k) ab b ab h (Category.comp_id b)
-    (Category.comp_id ab) h, ← Functor.map_comp_assoc, Iso.hom_inv_id,
+    (Category.comp_id ab), ← Functor.map_comp_assoc, Iso.hom_inv_id,
       CategoryTheory.Functor.map_id,
     Category.id_comp]
 

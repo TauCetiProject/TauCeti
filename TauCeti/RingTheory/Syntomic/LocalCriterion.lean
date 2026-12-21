@@ -69,8 +69,10 @@ theorem exists_notMem_isStandardSyntomicOfRelativeDimension_localization_away_of
     rw [Submodule.map_span, Set.image_eq_range] at this
     rw [mul_right_comm]
     exact Ideal.mul_mem_right _ _ this
-  obtain ⟨PB⟩ := _root_.Algebra.Presentation.nonempty_presentation_localizationAway
-    P.aeval_val_surjective hk hg
+  let PB := _root_.Algebra.Presentation.localizationAwayOfSurjective
+    (Localization.Away (ϕ (r * b))) P.aeval_val_surjective (r * b) (fun l : s ↦ (l : P.ker).val)
+    (fun l ↦ by rw [← RingHom.coe_coe ϕ, RingHom.mem_ker.mp (hk l), map_zero])
+    (fun x hx ↦ ⟨1, by simpa using hg x hx⟩)
   have hrq : ϕ (r * b) ∉ q := by
     rw [map_mul]
     exact ‹q.IsPrime›.mul_notMem
