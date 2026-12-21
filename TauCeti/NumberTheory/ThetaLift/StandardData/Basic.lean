@@ -92,12 +92,41 @@ theorem standardRowDatum_eq_zero_of_not_integral {x : Matrix a (b ⊕ a) A}
     O.standardRowDatum χ s x = 0 :=
   Function.extend_apply' _ _ _ hx
 
+open scoped Classical in
+/-- The standard row datum at `x` is `χ⁻¹ det (s; x)` if `x` is integral, and `0` otherwise. -/
+theorem standardRowDatum_eq_dite (x : Matrix a (b ⊕ a) A) :
+    O.standardRowDatum χ s x = if h : ∀ i j, x i j ∈ O then
+      (χ (fromRows s (of fun i j ↦ (⟨x i j, h i j⟩ : O))).det)⁻¹ else 0 := by
+  split_ifs with h
+  · have hx : (of fun i j ↦ (⟨x i j, h i j⟩ : O)).map Subtype.val = x := by
+      ext
+      simp
+    rw [← O.standardRowDatum_map χ s, hx]
+  · refine O.standardRowDatum_eq_zero_of_not_integral χ s fun ⟨x₀, hx₀⟩ ↦ h fun i j ↦ ?_
+    rw [← hx₀]
+    exact (x₀ i j).property
+
 omit [DecidableEq a] in
 /-- The column datum vanishes at a matrix with a nonintegral entry. -/
 theorem standardColDatum_eq_zero_of_not_integral {y : Matrix (b ⊕ a) b A}
     (hy : ¬ ∃ y₀ : Matrix (b ⊕ a) b O, y₀.map Subtype.val = y) :
     O.standardColDatum χ s y = 0 :=
   Function.extend_apply' _ _ _ hy
+
+omit [DecidableEq a] in
+open scoped Classical in
+/-- The standard column datum at `y` is `χ⁻¹ det (s y)` if `y` is integral, and `0` otherwise. -/
+theorem standardColDatum_eq_dite (y : Matrix (b ⊕ a) b A) :
+    O.standardColDatum χ s y = if h : ∀ i j, y i j ∈ O then
+      (χ (s * of fun i j ↦ (⟨y i j, h i j⟩ : O)).det)⁻¹ else 0 := by
+  split_ifs with h
+  · have hy : (of fun i j ↦ (⟨y i j, h i j⟩ : O)).map Subtype.val = y := by
+      ext
+      simp
+    rw [← O.standardColDatum_map χ s, hy]
+  · refine O.standardColDatum_eq_zero_of_not_integral χ s fun ⟨y₀, hy₀⟩ ↦ h fun i j ↦ ?_
+    rw [← hy₀]
+    exact (y₀ i j).property
 
 /-- Nonvanishing is precisely integrality and invertibility of the completed row matrix. -/
 theorem standardRowDatum_ne_zero_iff {x : Matrix a (b ⊕ a) A} :
