@@ -324,36 +324,6 @@ private theorem memLp_logLogDatum (hd : 3 ≤ Fintype.card ι) :
 
 /-! ### The Dirichlet problem -/
 
-/-- The superlevel sets of `log log (4 / ‖x‖) - log log 4` on the unit ball are closed balls inside
-it. -/
-private theorem exists_isCompact_logLogInterior_sub {k : ℝ} (hk : 0 < k) :
-    ∃ K, IsCompact K ∧ K ⊆ ball (0 : EuclideanSpace ℝ ι) 1 ∧
-      ∀ x ∈ ball (0 : EuclideanSpace ℝ ι) 1,
-        k ≤ |logLogInterior x - Real.log (Real.log 4)| → x ∈ K := by
-  have h4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
-  set ρ : ℝ := 4 / Real.exp (Real.exp (k + Real.log (Real.log 4)))
-  have hρ : ρ < 1 := by
-    rw [div_lt_one (Real.exp_pos _), ← Real.log_lt_iff_lt_exp (by norm_num), Real.exp_add,
-      Real.exp_log h4]
-    exact lt_mul_left h4 (Real.one_lt_exp_iff.2 hk)
-  refine ⟨closedBall 0 ρ, isCompact_closedBall 0 ρ, closedBall_subset_ball hρ, fun x hx hkx ↦ ?_⟩
-  rcases eq_or_ne x 0 with rfl | hx0
-  · exact mem_closedBall_self (by positivity)
-  have h0 := norm_pos_iff.2 hx0
-  have hx1 := (mem_ball_zero_iff.1 hx).le
-  have hL := one_lt_log_four_div h0 hx1
-  -- On the ball `log log (4 / ‖x‖) ≥ log log 4`, so the absolute value can be dropped.
-  have hmono : Real.log (Real.log 4) ≤ logLogInterior x := by
-    rw [logLogInterior_def]
-    refine Real.log_le_log h4 (Real.log_le_log (by norm_num) ?_)
-    rw [le_div_iff₀ h0]
-    linarith
-  rw [abs_of_nonneg (by linarith), le_sub_iff_add_le, logLogInterior_def,
-    Real.le_log_iff_exp_le (by linarith), Real.le_log_iff_exp_le (by positivity)] at hkx
-  rw [mem_closedBall_zero_iff, le_div_iff₀ (Real.exp_pos _)]
-  rw [le_div_iff₀ h0] at hkx
-  linarith
-
 /-- **The weak equation.** In dimension `d ≥ 3`, an element of `H¹(B)` equal to
 `log log (4 / ‖x‖)` on the unit ball `B` is a weak solution of `-Δu = f` against test functions. -/
 private theorem energyFormH1_ofTestFunctionₗ_eq_of_value_ae_eq_logLogInterior [DecidableEq ι]
@@ -431,9 +401,12 @@ theorem exists_forall_memLp_and_mem_w1p0Submodule_forall_energyFormH1_eq_and_not
   have hu : W1p.value (u₀ + W1p.const (-c)) =ᵐ[volume.restrict Ω] g := by
     filter_upwards [W1p.value_add_const_ae u₀ (-c), hu₀] with x h₁ h₂
     rw [h₁, h₂, ← sub_eq_add_neg]
-  refine ⟨u₀ + W1p.const (-c), W1p.mem_w1p0Submodule_of_forall_exists_isCompact
-    ENNReal.ofNat_ne_top measure_ball_lt_top.ne (fun k hk ↦ exists_isCompact_logLogInterior_sub hk)
-    hu, ?_, fun s hs hmem ↦ ?_⟩
+  -- `log log (4 / t) - log log 4 → 0` as `t → 1`, so `u₀ - c` vanishes on the unit sphere.
+  have h1 : Tendsto (fun t : ℝ ↦ Real.log (Real.log (4 / t)) - c) (𝓝[<] 1) (𝓝 0) := by
+    simpa [c] using (show ContinuousAt (fun t : ℝ ↦ Real.log (Real.log (4 / t)) - c) 1 by
+      fun_prop (disch := norm_num [Real.log_ne_zero])).tendsto.mono_left nhdsWithin_le_nhds
+  refine ⟨u₀ + W1p.const (-c), W1p.mem_w1p0Submodule_ball_of_tendsto ENNReal.ofNat_ne_top h1
+    (hu.trans (.of_forall fun x ↦ by simp [g, logLogInterior_def])), ?_, fun s hs hmem ↦ ?_⟩
   · -- The weak equation against test functions extends to `H¹₀(B)`, the datum being in
     -- `L^{d/2}(B)` with `d / 2 > 2d / (d + 2)`.
     have hd3 : (3 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hd

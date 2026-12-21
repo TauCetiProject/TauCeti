@@ -72,18 +72,6 @@ private theorem inner_normRpowHessian_apply (x v w : E) :
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure] {Ω : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- An entry `⟪D²W w, v⟫` of the weak Hessian of `W ∈ W^{2,p}(Ω)` is, almost everywhere on `Ω`,
-`G w`, where `g` is the weak derivative of `W` in the direction `v` and `G` is the weak derivative
-of `g`. -/
-private theorem Wkp.inner_iteratedGradient_one_ae_eq_of_hasWeakLineDerivOn (W : Wkp μ Ω p 2)
-    {v : E} {g : E → ℝ} {G : E → E →L[ℝ] ℝ} (hg : HasWeakLineDerivOn μ Ω (Wkp.value 2 W) g v)
-    (hG : HasWeakFDerivOn μ Ω g G) (w : E) :
-    (fun x => ⟪Wkp.iteratedGradient 1 W x w, v⟫) =ᵐ[μ.restrict Ω] fun x => G x w := by
-  obtain ⟨d, hdv, hdg⟩ := Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq W v
-  have hgrad := ((W1p.hasWeakFDerivOn d).congr_ae (hdv.ae_eq hg)).ae_eq hG
-  filter_upwards [hdg w, hgrad] with x h1 h2
-  rw [← h1, ← innerSL_apply_apply ℝ (W1p.gradient d x) w, h2]
-
 /-- **The weak Hessian of a norm power.** For `s > 2 - dim E`, the weak Hessian of an element of
 `W^{2,p}(Ω)` equal to `‖x‖ ^ s` is, almost everywhere on `Ω`, its classical Hessian
 `w ↦ s ‖x‖ ^ (s - 2) w + s (s - 2) ‖x‖ ^ (s - 4) ⟪x, w⟫ x`, although that Hessian is only defined
