@@ -72,7 +72,7 @@ needed.
   bundle along the same map differ by a continuous family of automorphisms of their common
   source, for instance the model fibre.
 * `TauCeti.continuousOn_trans_symm_of_continuousOn_frame`: the same for frames continuous over a
-  subset of the base.
+  subset of the domain of the map.
 * `TauCeti.continuous_symm_apply_of_continuous_frame`: the coordinates of a continuous family of
   vectors in a continuous frame of a finite-rank bundle are continuous.
 * `TauCeti.exists_continuous_transition_of_continuous_frame`: continuous frames along two
@@ -316,7 +316,8 @@ theorem continuous_trans_symm_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
 /-- **Two frames continuous over a set differ there by a continuous family of automorphisms.**
 The relative form of `TauCeti.continuous_trans_symm_of_continuous_frame`: if `φ` and `ψ` are
 frames of a finite-rank vector bundle `E` along `f`, with source a normed space `W`, continuous on
-the points over a set `U` of the base, the transition `y ↦ (ψ y)⁻¹ ∘ φ y` is continuous on `U`. -/
+the points of `U ×ˢ univ` for a set `U` of the domain of `f`, the transition
+`y ↦ (ψ y)⁻¹ ∘ φ y` is continuous on `U`. -/
 theorem continuousOn_trans_symm_of_continuousOn_frame [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
     [VectorBundle 𝕜 F E] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] {U : Set B}
     {φ ψ : ∀ y, W ≃L[𝕜] E (f y)}
