@@ -110,6 +110,6 @@ the sum `n(λ') = ∑ᵢ (λᵢ choose 2)` of the column indices of the cells of
 of `μ`. -/
 theorem StrictlyDominates.sum_cells_snd_lt {lam μ : n.Partition} (h : lam.StrictlyDominates μ) :
     ∑ c ∈ (ofPartition μ).cells, c.2 < ∑ c ∈ (ofPartition lam).cells, c.2 := by
-  simpa [ofPartition_conjugate, sum_cells_transpose] using h.conjugate.sum_cells_fst_lt
+  simpa [ofPartition_conjugate] using h.conjugate.sum_cells_fst_lt
 
 end Nat.Partition

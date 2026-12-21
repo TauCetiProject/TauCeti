@@ -284,8 +284,8 @@ theorem sum_cells_snd_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen
 
 /-- A product over the cells of the transposed diagram is a product over the cells of the diagram
 with the two coordinates exchanged. -/
-@[to_additive /-- A sum over the cells of the transposed diagram is a sum over the cells of the
-diagram with the two coordinates exchanged. -/]
+@[to_additive (attr := simp) /-- A sum over the cells of the transposed diagram is a sum over the
+cells of the diagram with the two coordinates exchanged. -/]
 theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
   Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)

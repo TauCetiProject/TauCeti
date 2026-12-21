@@ -90,9 +90,11 @@ theorem jackContentSum_one :
     μ.jackContentSum (1 : R) = ((∑ c ∈ μ.cells, cellContent c : ℤ) : R) := by
   simp [jackContentSum_def, cellContent_def]
 
-/-- Ring homomorphisms commute with `α`-content sums. -/
+/-- Ring homomorphisms commute with `α`-content sums. The map `φ` can be of any type of bundled ring
+homomorphisms, such as an algebra homomorphism or a ring equivalence. -/
 @[simp]
-theorem map_jackContentSum {S : Type*} [Ring S] (φ : R →+* S) (α : R) :
+theorem map_jackContentSum {S F : Type*} [Ring S] [FunLike F R S] [RingHomClass F R S] (φ : F)
+    (α : R) :
     φ (μ.jackContentSum α) = μ.jackContentSum (φ α) := by
   simp [jackContentSum_def]
 
@@ -111,7 +113,7 @@ theorem jackContentSum_eq_sum_fin (α : R) {N : ℕ} (hN : μ.colLen 0 ≤ N) :
 `α`-content `α j - i` of a cell by `α i - j`. -/
 theorem jackContentSum_transpose (α : R) :
     μ.transpose.jackContentSum α = ∑ c ∈ μ.cells, (α * c.1 - c.2) := by
-  simp [jackContentSum_def, sum_cells_transpose]
+  simp [jackContentSum_def]
 
 end Ring
 

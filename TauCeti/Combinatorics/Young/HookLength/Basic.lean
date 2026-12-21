@@ -269,7 +269,7 @@ theorem hookLength_transpose : hookLength μ.transpose c = hookLength μ c.swap 
 product of all hook lengths is a transposition invariant. -/
 theorem prod_hookLength_transpose :
     ∏ c ∈ μ.transpose.cells, hookLength μ.transpose c = ∏ c ∈ μ.cells, hookLength μ c := by
-  simp [YoungDiagram.prod_cells_transpose]
+  simp
 
 /-! ### Monotonicity along rows and columns -/
 
