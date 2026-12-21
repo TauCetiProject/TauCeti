@@ -38,9 +38,9 @@ matrix `β`, and when `β` is invertible these form one orbit of the rational un
 * `TauCeti.IsotropicSplitting.integral_mul_adelicCenter_mul_eq_tsum`: for data with integrable
   terms against an a.e. strongly measurable weight `y`,
   `F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) ∫ θ_ξ(f; g, h) y(h) dν(h)`.
-* `TauCeti.IsotropicSplitting.centerCoeff_eq_tsum_of_eq_tsum`: if
-  `F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) c_ξ` with `∑ ‖c_ξ‖ < ∞`, the coefficient of `F` at `j β`
-  is `∑_{ξ* J_T ξ = β} c_ξ`.
+* `TauCeti.IsotropicSplitting.centerCoeff_eq_tsum_of_eq_tsum`: for `j ≠ 0` in `E`, if
+  `F(z_D(M) g) = ∑_i ψ(tr(-j L_i M)) c_i` with `∑ ‖c_i‖ < ∞`, the coefficient of `F` at `j β` is
+  `∑_{L_i = β} c_i`.
 * `TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`: the coefficient at `j β` of the
   theta kernel `k ↦ θ(ω_{a,b}(k, h) f)` is `∑_{ξ* J_T ξ = β} θ_ξ(f; g, h)`.
 * `TauCeti.IsotropicSplitting.centerCoeff_integral_eq_tsum`: for such data and weight, the
@@ -189,34 +189,30 @@ end Law
 
 section Fibre
 
-/-- **Fourier coefficients along the centre from a character expansion.** If
-`F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) c_ξ` for every adelic `M ∈ M_p(𝔸)`, the sum running over
-the rational `n′ × p` matrices `ξ` with `∑_ξ ‖c_ξ‖ < ∞`, then for every `β ∈ M_p(E)` the Fourier
-coefficient of `F` at `j β` along the centre, at `g`, is the sum of the `c_ξ` over the `ξ` with
-`ξ* J_T ξ = β`. Here `j` is the imaginary unit of the Weil data. -/
-theorem centerCoeff_eq_tsum_of_eq_tsum {F : adelicUnitaryGroup E s → ℂ}
-    {g : adelicUnitaryGroup E s} {c : Matrix n' p E → ℂ} (hc : Summable fun ξ ↦ ‖c ξ‖)
+/-- **Fourier coefficients along the centre from a character expansion.** Let `j ∈ E` be nonzero
+and `(L i)` a family of matrices in `M_p(E)`. If `F(z_D(M) g) = ∑_i ψ(tr(-j L_i M)) c_i` for every
+adelic `M ∈ M_p(𝔸)`, with `∑_i ‖c_i‖ < ∞`, then for every `β ∈ M_p(E)` the Fourier coefficient of
+`F` at `j β` along the centre, at `g`, is the sum of the `c_i` over the `i` with `L_i = β`. -/
+theorem centerCoeff_eq_tsum_of_eq_tsum {ι : Type*} (L : ι → Matrix p p E) {j : E} (hj : j ≠ 0)
+    {F : adelicUnitaryGroup E s → ℂ} {g : adelicUnitaryGroup E s} {c : ι → ℂ}
+    (hc : Summable fun i ↦ ‖c i‖)
     (hF : ∀ M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E],
-      F (D.adelicCenter M * g) = ∑' ξ : Matrix n' p E,
-        (adeleAddChar E (((-(W.j • (ξᴴ * T.gram * ξ))).map (algebraMap E _) * M.1).trace,
-          ((-(W.j • (ξᴴ * T.gram * ξ))).map (algebraMap E _) * M.2).trace) : ℂ) * c ξ)
+      F (D.adelicCenter M * g) = ∑' i,
+        (adeleAddChar E (((-(j • L i)).map (algebraMap E _) * M.1).trace,
+          ((-(j • L i)).map (algebraMap E _) * M.2).trace) : ℂ) * c i)
     (β : Matrix p p E) :
-    D.centerCoeff (W.j • β) F g = ∑' ξ : {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β}, c ξ := by
+    D.centerCoeff (j • β) F g = ∑' i : {i | L i = β}, c i := by
   -- The character `ψ(tr(j β M))` of the coefficient is the inverse of that of `-j β`; the term of
-  -- `ξ` carries the character of `-j ξ* J_T ξ`, and these labels agree exactly on the fibre.
+  -- `i` carries the character of `-j L_i`, and these labels agree exactly on the fibre.
   have h_neg (L : Matrix p p E) (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
       (adeleAddChar E ((L.map (algebraMap E _) * M.1).trace,
         (L.map (algebraMap E _) * M.2).trace) : ℂ) =
         (adeleAddChar E (((-L).map (algebraMap E _) * M.1).trace,
           ((-L).map (algebraMap E _) * M.2).trace) : ℂ)⁻¹ := by
-    rw [← Circle.coe_inv, ← AddChar.map_neg_eq_inv]
-    refine congrArg (fun x ↦ (adeleAddChar E x : ℂ)) (Prod.ext ?_ ?_) <;>
-      simp only [Matrix.map_neg _ (map_neg (algebraMap E (InfiniteAdeleRing E))),
-        Matrix.map_neg _ (map_neg (algebraMap E 𝔸ᶠ[E])), Matrix.neg_mul, trace_neg,
-        AdeleRing.fst_neg, AdeleRing.snd_neg, neg_neg]
-  have h_fibre : {ξ : Matrix n' p E | -(W.j • (ξᴴ * T.gram * ξ)) = -(W.j • β)} =
-      {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β} :=
-    Set.ext fun ξ ↦ by simp only [Set.mem_ofPred_eq, neg_inj, smul_right_inj W.j_ne_zero]
+    rw [← matrixProdTracePairing_apply, ← matrixProdTracePairing_apply, matrixProdTracePairing_neg,
+      AddChar.map_neg_eq_inv, Circle.coe_inv, inv_inv]
+  have h_fibre : {i | -(j • L i) = -(j • β)} = {i | L i = β} :=
+    Set.ext fun i ↦ by simp only [Set.mem_ofPred_eq, neg_inj, smul_right_inj hj]
   rw [centerCoeff_def, ← h_fibre, ← quotientMean_inv_mul_tsum_adeleAddChar_trace_mul _ _ _ hc]
   congr with M
   rw [h_neg, hF]
@@ -268,7 +264,8 @@ theorem centerCoeff_integral_eq_tsum {ν : Measure (adelicUnitaryGroup E s')}
     D.centerCoeff (W.j • β) (fun k ↦ ∫ h, θ (W.pairWeilRep s s' a b h₄ h₇ (k, h) f) * y h ∂ν) g =
       ∑' ξ : {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β},
         ∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν :=
-  D.centerCoeff_eq_tsum_of_eq_tsum T W (hf.summable_norm_integral D T W μ θ θ₀ a b h₄ h₇ hy)
+  D.centerCoeff_eq_tsum_of_eq_tsum (fun ξ ↦ ξᴴ * T.gram * ξ) W.j_ne_zero
+    (hf.summable_norm_integral D T W μ θ θ₀ a b h₄ h₇ hy)
     (fun M ↦ D.integral_mul_adelicCenter_mul_eq_tsum T W μ a b h₄ h₇ hθ hθ₀ hf hy M) β
 
 end Coefficient
@@ -293,13 +290,11 @@ theorem centerCoeff_pairWeilRep_eq_tsum (f : W.spaceOfData (pairSigns s' s))
     D.centerCoeff (W.j • β) (fun k ↦ θ (W.pairWeilRep s s' a b h₄ h₇ (k, h) f)) g =
       ∑' ξ : {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β},
         D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h := by
-  refine D.centerCoeff_eq_tsum_of_eq_tsum T W
-    (c := fun ξ ↦ D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h) ?_ (fun M ↦ ?_) β
-  · obtain ⟨C, -, B, hC⟩ := D.exists_tsum_enorm_thetaTerm_le T W μ a b h₄ h₇ hθ hθ₀ g
-    simpa only [toReal_eNorm] using
-      ENNReal.summable_toReal ((hC f h).trans_lt ENNReal.ofReal_lt_top).ne
-  · rw [← (D.hasSum_thetaTerm T W μ a b h₄ h₇ hθ hθ₀ f (D.adelicCenter M * g) h).tsum_eq]
-    simp only [D.thetaTerm_adelicCenter_mul T W μ a b h₄ h₇ hθ hθ₀]
+  refine D.centerCoeff_eq_tsum_of_eq_tsum (fun ξ ↦ ξᴴ * T.gram * ξ) W.j_ne_zero
+    (c := fun ξ ↦ D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h)
+    (D.hasSum_thetaTerm T W μ a b h₄ h₇ hθ hθ₀ f g h).summable.norm (fun M ↦ ?_) β
+  rw [← (D.hasSum_thetaTerm T W μ a b h₄ h₇ hθ hθ₀ f (D.adelicCenter M * g) h).tsum_eq]
+  simp only [D.thetaTerm_adelicCenter_mul T W μ a b h₄ h₇ hθ hθ₀]
 
 end Kernel
 

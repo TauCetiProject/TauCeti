@@ -10,6 +10,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Central
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Bound
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
 
 /-!
 # The constant term of the theta kernel along an isotropic splitting
@@ -41,6 +42,8 @@ modulo its centre and its rational points.
 * `TauCeti.IsotropicSplitting.radicalThetaTerm_eq_zero_of_ne` and
   `TauCeti.IsotropicSplitting.radicalThetaTerm_of_isotropic`: `CT_ξ(f)` vanishes for anisotropic
   `ξ` and is the mean of the term of `ξ` along the radical for isotropic `ξ`.
+* `TauCeti.IsotropicSplitting.radicalThetaTerm_zero`: `CT_0(f)` is the value of `θ₀` at the zero
+  term of `f`.
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_zero`: `θ_ξ(f; n(c, 0), 1)` is the value
   of `θ₀` at a Heisenberg translate of the matrix slice `f[x_T⁻¹ ξ]`.
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_add_of_isotropic`: for isotropic `ξ`, the
@@ -104,39 +107,36 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
 
-open scoped Classical in
 /-- The **term of `ξ` in the constant term** of the theta kernel along `D`, for a rational
 `n′ × p` matrix `ξ`: `0` unless `ξ` is isotropic, `ξ* J_T ξ = 0`, and then the mean over
 `c ∈ M_{n₀ × p}(𝔸) / M_{n₀ × p}(E)` of the term `θ_ξ(f; n(x₀⁻¹ c, 0), 1)` of the kernel, that is
 the mean of the term of `ξ` over the unipotent radical of `D` modulo its centre and its rational
 points. -/
 def radicalThetaTerm (ξ : Matrix n' p E) (f : W.spaceOfData (pairSigns s' s)) : ℂ :=
-  if ξᴴ * T.gram * ξ = 0 then
+  {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = 0}.indicator (fun ξ ↦
     (principalMatrixProdSubgroup E n₀ p).quotientMean fun c ↦
       D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
         (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
           (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
-            ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1
-  else 0
+            ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1) ξ
 
-open scoped Classical in
 /-- The definition of the term `CT_ξ(f)`. -/
 theorem radicalThetaTerm_def (ξ : Matrix n' p E) (f : W.spaceOfData (pairSigns s' s)) :
     D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ f =
-      if ξᴴ * T.gram * ξ = 0 then
+      {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = 0}.indicator (fun ξ ↦
         (principalMatrixProdSubgroup E n₀ p).quotientMean fun c ↦
           D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
             (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
               (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
-                ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1
-      else 0 :=
+                ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1) ξ :=
   (rfl)
 
 /-- The term `CT_ξ(f)` of an anisotropic rational matrix, `ξ* J_T ξ ≠ 0`, is `0`. -/
+@[simp]
 theorem radicalThetaTerm_eq_zero_of_ne {ξ : Matrix n' p E} (hξ : ξᴴ * T.gram * ξ ≠ 0)
-    (f : W.spaceOfData (pairSigns s' s)) : D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ f = 0 := by
-  classical
-  simp only [radicalThetaTerm_def, hξ, ↓reduceIte]
+    (f : W.spaceOfData (pairSigns s' s)) : D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ f = 0 :=
+  Set.indicator_of_notMem hξ _
+
 /-- The term `CT_ξ(f)` of an isotropic rational matrix, `ξ* J_T ξ = 0`, is the mean over
 `c ∈ M_{n₀ × p}(𝔸) / M_{n₀ × p}(E)` of the term `θ_ξ(f; n(x₀⁻¹ c, 0), 1)`. -/
 theorem radicalThetaTerm_of_isotropic {ξ : Matrix n' p E} (hξ : ξᴴ * T.gram * ξ = 0)
@@ -146,9 +146,8 @@ theorem radicalThetaTerm_of_isotropic {ξ : Matrix n' p E} (hξ : ξᴴ * T.gram
         D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
           (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
             (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
-              ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1 := by
-  classical
-  simp only [radicalThetaTerm_def, hξ, ↓reduceIte]
+              ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1 :=
+  Set.indicator_of_mem hξ _
 
 section Additive
 
@@ -169,7 +168,25 @@ private theorem adelicUncurry_mul_conjTranspose_add
   refine Prod.ext ?_ ?_ <;>
     simp only [Prod.fst_add, Prod.snd_add, Prod.mk_add_mk, Matrix.mul_add, conjTranspose_add,
       Matrix.add_mul]
+
 end Additive
+
+section Continuity
+
+/-- **Continuity of the term of the kernel along the radical.** The term `θ_ξ(f; n(c, 0), 1)` of
+a rational `n′ × p` matrix `ξ` is continuous in the adelic matrix `c`. -/
+theorem continuous_thetaTerm_adelicUnipotent_zero (ξ : Matrix n' p E)
+    (f : W.spaceOfData (pairSigns s' s)) :
+    Continuous fun c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] ↦
+      D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
+        (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c 0) ξ 1 := by
+  -- The continuity of `c ↦ n(c, 0)`, for `fun_prop`.
+  have := (D.continuous_adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j).comp
+    (continuous_id.prodMk (continuous_const (y := 0)))
+  simp only [thetaTerm_def]
+  fun_prop
+
+end Continuity
 
 section Radical
 
@@ -185,8 +202,8 @@ of `D`, the term of the rational `n′ × p` matrix `ξ` is the value of `θ₀`
 translate of the matrix slice `f[X]`, `X = x_T⁻¹ ξ`, by the adelic `n′ × n₀` matrix `X c* ε₀`:
 `θ_ξ(f; n(c, 0), 1) = θ₀(ϱ(X c* ε₀) f[X])`, where `ε₀` is `diag(s₀)` at the infinite places and
 `1` at the finite places. Here `θ` is invariant under the rational vectors of `Hom(V, T)`, `θ₀` is
-a theta functional of `Hom(V₀, T)` for a right-invariant probability measure on its core quotient,
-and `μ` is right-invariant. -/
+a theta functional of `Hom(V₀, T)` for a finite right-invariant measure on its core quotient, and
+`μ` is right-invariant. -/
 theorem thetaTerm_adelicUnipotent_zero (ξ : Matrix n' p E) (f : W.spaceOfData (pairSigns s' s))
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
     D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
@@ -277,18 +294,15 @@ theorem norm_thetaTerm_adelicUnipotent_zero_le (ξ : Matrix n' p E)
   exact (θ₀.le_opNorm _).trans_eq (by rw [HeisenbergDatum.Representation.norm_apply])
 
 include hθ hθ₀ in
-/-- **Continuity of the term of the kernel along the radical.** The term `θ_ξ(f; n(c, 0), 1)` of
-a rational `n′ × p` matrix `ξ` is continuous in the adelic matrix `c`. The hypotheses on `θ`, `θ₀`
-and `μ` are those of `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_zero`. -/
-theorem continuous_thetaTerm_adelicUnipotent_zero (ξ : Matrix n' p E)
-    (f : W.spaceOfData (pairSigns s' s)) :
-    Continuous fun c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] ↦
-      D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
-        (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c 0) ξ 1 := by
-  simp only [D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀, adelicUncurry_apply]
-  refine θ₀.continuous.comp (HeisenbergDatum.Representation.continuous_apply_apply _
-    ((continuous_pi fun _ ↦ ?_).prodMk (continuous_pi fun _ ↦ ?_)) continuous_const) <;>
-    simp only [vec] <;> fun_prop
+/-- **The term of the zero matrix.** `CT_0(f)` is the value of `θ₀` at the zero term of `f`, the
+matrix slice of `f` at `0`. The hypotheses on `θ`, `θ₀` and `μ` are those of
+`TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_zero`. -/
+theorem radicalThetaTerm_zero (f : W.spaceOfData (pairSigns s' s)) :
+    D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ 0 f = θ₀ ((D.homSource T).zeroTerm W μ θ θ₀ f) := by
+  rw [D.radicalThetaTerm_of_isotropic T W μ θ θ₀ a b h₄ h₇ (by simp)]
+  simp only [D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀,
+    Matrix.map_zero _ (map_zero _), Matrix.mul_zero, Matrix.zero_mul, ← Prod.zero_eq_mk, map_zero,
+    HeisenbergDatum.Representation.zero_apply, homSlice_zero, AddSubgroup.quotientMean_const]
 
 end Radical
 
@@ -333,7 +347,7 @@ theorem hasSum_radicalThetaTerm (f : W.spaceOfData (pairSigns s' s)) :
     (D.summable_norm_homSlice_inv_frame_mul_map T W μ h₄ h₇
       ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) f).mul_left ‖θ₀‖
   have h_cont (ξ : Matrix n' p E) : Continuous (A ξ) :=
-    (D.continuous_thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀ ξ f).comp
+    (D.continuous_thetaTerm_adelicUnipotent_zero T W μ θ θ₀ a b h₄ h₇ ξ f).comp
       ((continuous_const.matrix_mul continuous_fst).prodMk
         (continuous_const.matrix_mul continuous_snd))
   have h_per (ξ : S) : ∀ c, ∀ γ ∈ H, A ξ (c + γ) = A ξ c := fun c γ hγ ↦
@@ -349,13 +363,7 @@ theorem hasSum_radicalThetaTerm (f : W.spaceOfData (pairSigns s' s)) :
   -- Integrate term by term over the compact quotient.
   have h_int := H.hasSum_quotientMean (A := fun ξ : S ↦ A ξ) (fun ξ ↦ h_cont ξ) h_per
     (fun ξ ↦ h_le ξ) (h_summable.subtype (· ∈ S))
-  simp only [h_inner]
-  have h_ind : (fun ξ ↦ D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ f) =
-      S.indicator fun ξ ↦ H.quotientMean (A ξ) := funext fun ξ ↦ by
-    by_cases hξ : ξ ∈ S
-    · rw [Set.indicator_of_mem hξ, D.radicalThetaTerm_of_isotropic T W μ θ θ₀ a b h₄ h₇ hξ]
-    · rw [Set.indicator_of_notMem hξ, D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ hξ]
-  rw [h_ind]
+  simp only [h_inner, radicalThetaTerm_def]
   exact hasSum_subtype_iff_indicator.mp h_int
 
 end Center
