@@ -100,33 +100,13 @@ private theorem setLIntegral_ordered_spectralPatch {d₀ : Fin n → ℝ} (hd₀
     {g : (Fin n → ℝ) → ℝ≥0∞} (hg : Measurable g) :
     (∫⁻ A : Herm in spectralMatrix 1 '' (chamber ×ˢ B), g (orderedEigenvalues A) ∂volume) =
       haarProb Frames ((fun U : Frames ↦ selfAdjointConj U (selfAdjointDiagonal d₀)) ⁻¹'
-        (spectralMatrix 1 '' (chamber ×ˢ B))) * ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume := by
-  let J : Set Herm := spectralMatrix 1 '' (chamber ×ˢ B)
-  let G : Herm → ℝ≥0∞ := J.indicator (g ∘ orderedEigenvalues)
-  have hG : Measurable G := (hg.comp continuous_orderedEigenvalues.measurable).indicator hJ
-  let H (A : Herm) (U : Frames) := G (selfAdjointConj U A)
-  rw [← lintegral_indicator hJ]
-  calc
-    (∫⁻ A, G A ∂volume) = ∫⁻ A, ∫⁻ U, H A U ∂haarProb Frames ∂volume :=
-      lintegral_eq_lintegral_lintegral_of_measurePreserving
-        continuous_selfAdjointConj.measurable.aemeasurable
-        (.of_forall measurePreserving_selfAdjointConj_volume) hG.aemeasurable
-    _ = _ := by
-      have hm : Measurable (fun A : Herm ↦ g (orderedEigenvalues A)) :=
-        hg.comp continuous_orderedEigenvalues.measurable
-      rw [← lintegral_const_mul _ hm]
-      refine lintegral_congr_ae ((ae_strictAnti_orderedEigenvalues (volume : Measure Herm)
-        AbsolutelyContinuous.rfl).mono fun A hA ↦ ?_)
-      have hconj : Measurable (fun U : Frames ↦ selfAdjointConj U A) :=
-        (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
-      -- On this orbit the test is constant, so only the Haar fraction contributes.
-      have heq : (fun U : Frames ↦ G (selfAdjointConj U A)) =
-          fun U ↦ J.indicator (fun _ ↦ g (orderedEigenvalues A)) (selfAdjointConj U A) := by
-        funext U
-        by_cases h : selfAdjointConj U A ∈ J <;> simp [G, h]
-      exact (congrArg (fun k ↦ ∫⁻ U : Frames, k U ∂haarProb Frames) heq).trans (by
-        rw [lintegral_indicator_const_comp hconj hJ,
-          haarProb_spectralPatch_preimage hd₀ hJ A hA, mul_comm])
+        (spectralMatrix 1 '' (chamber ×ˢ B))) * ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume :=
+  setLIntegral_eq_mul_lintegral_of_measurePreserving continuous_selfAdjointConj.measurable
+    (.of_forall measurePreserving_selfAdjointConj_volume) hJ
+    ((ae_strictAnti_orderedEigenvalues (volume : Measure Herm) AbsolutelyContinuous.rfl).mono
+      fun A hA ↦ haarProb_spectralPatch_preimage hd₀ hJ A hA)
+    (hg.comp continuous_orderedEigenvalues.measurable)
+    fun A U ↦ by simp only [orderedEigenvalues_selfAdjointConj]
 
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 private theorem measurable_vandermonde_weight :

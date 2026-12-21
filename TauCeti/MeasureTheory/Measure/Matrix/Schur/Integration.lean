@@ -7,18 +7,19 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import TauCeti.Analysis.Complex.LexChamber
 public import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Jacobian
-public import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.LexChamber
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.MeasureTheory.Integral.Lebesgue.PositiveDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.LexChamber
 import TauCeti.MeasureTheory.Measure.Matrix.Charpoly.Discriminant
 import TauCeti.MeasureTheory.Measure.Matrix.Schur.Basic
 import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.Algebra.UnitaryGroup
 import TauCeti.Topology.Instances.Matrix
@@ -94,14 +95,6 @@ private theorem diag_tri (a : Upper) : (tri a).diag = dg a := by
   funext i
   exact schurMatrixEquiv_apply_of_le _ le_rfl
 
-private theorem tri_symm_fst {B : Mat} (hB : B.IsUpperTriangular) :
-    (tri (schurMatrixEquiv.symm B).1) = B := by
-  have h2 : (schurMatrixEquiv.symm B).2 = 0 :=
-    (isUpperTriangular_schurMatrixEquiv_iff (schurMatrixEquiv.symm B)).1 (by simpa using hB)
-  have hx : ((schurMatrixEquiv.symm B).1, (0 : FinStrictUpper n → ℂ)) = schurMatrixEquiv.symm B :=
-    Prod.ext rfl h2.symm
-  rw [hx, LinearEquiv.apply_symm_apply]
-
 private theorem charpoly_conj_tri (V : Frames) (a : Upper) :
     (conj V (tri a)).charpoly = ∏ i, (X - C (dg a i)) := by
   simpa only [schurMatrix_zero, dg_apply] using charpoly_schurMatrix V (a, 0)
@@ -138,22 +131,12 @@ private theorem exists_conj_tri_of_mem_unitaryTorus {D : Frames} (hD : D ∈ uni
   have hc : star ((D⁻¹ : Frames) : Mat) * (tri a) * ((D⁻¹ : Frames) : Mat) = conj D (tri a) := by
     rw [← Unitary.star_eq_inv, Unitary.coe_star, star_star, Unitary.conjStarAlgAut_apply]
   rw [hc] at h
-  refine ⟨(schurMatrixEquiv.symm (conj D (tri a))).1, (tri_symm_fst h.1).symm, funext fun i ↦ ?_⟩
+  refine ⟨(schurMatrixEquiv.symm (conj D (tri a))).1, h.1.schurMatrixEquiv_mk_symm_fst_zero.symm,
+    funext fun i ↦ ?_⟩
   have hi := congrFun h.2 i
   simp only [diag_apply, Submonoid.coe_one, star_one, one_mul, mul_one] at hi
   simp only [dg_apply, schurMatrixEquiv_symm_fst, hi]
   exact congrFun (diag_tri a) i
-
-private theorem conj_diagonal_of_mem_unitaryTorus {D : Frames} (hD : D ∈ unitaryTorus (Fin n))
-    (d : Fin n → ℂ) : conj D (diagonal d) = diagonal d := by
-  have hDdiag : (D : Mat).IsDiag := mem_unitaryTorus_iff.1 hD
-  have hcomm : (D : Mat) * diagonal d = diagonal d * D := by
-    rw [← hDdiag.diagonal_diag, diagonal_mul_diagonal, diagonal_mul_diagonal]
-    congr 1
-    funext i
-    exact mul_comm _ _
-  rw [Unitary.conjStarAlgAut_apply, hcomm, mul_assoc, ← Unitary.coe_star,
-    Unitary.coe_mul_star_self, mul_one]
 
 /-- The patch over the lexicographic chamber: the Schur matrices at the identity frame whose
 diagonal coordinates lie in the chamber and whose angles lie in `B`. -/
@@ -178,7 +161,7 @@ private theorem conj_tri_mem_schurPatch_iff {a : Upper} (ha : dg a ∈ lexChambe
 private def baseUpper : Upper := (schurMatrixEquiv.symm (diagonal fun i : Fin n ↦ (i : ℂ))).1
 
 private theorem tri_baseUpper : (tri (baseUpper (n := n))) = diagonal fun i : Fin n ↦ (i : ℂ) :=
-  tri_symm_fst fun _ _ hij ↦ diagonal_apply_ne _ hij.ne'
+  IsUpperTriangular.schurMatrixEquiv_mk_symm_fst_zero fun _ _ hij ↦ diagonal_apply_ne _ hij.ne'
 
 private theorem dg_baseUpper : dg (baseUpper (n := n)) = fun i : Fin n ↦ (i : ℂ) := by
   funext i
@@ -210,7 +193,8 @@ private theorem exists_schurPatch_ball :
       have hb' : schurFrame b' = schurFrame b * ((schurFrame b)⁻¹ * schurFrame b') := by
         rw [mul_inv_cancel_left]
       rw [schurMatrix_one_apply, schurMatrix_one_apply, hb', Unitary.conjStarAlgAut_mul_apply,
-        tri_baseUpper, conj_diagonal_of_mem_unitaryTorus hD]
+        tri_baseUpper]
+      exact congrArg _ (conjStarAlgAut_diagonal_eq_of_isDiag _ _ (mem_unitaryTorus_iff.1 hD)).symm
     have hbb : b = b' := by
       have hmem (c : Angles) (hc : c ∈ Metric.ball (0 : Angles) δ) :
           ((baseUpper, c) : SchurCoordinates (Fin n) ℂ) ∈ e.source :=
@@ -241,23 +225,14 @@ private theorem exists_schurPatch_ball :
 
 /-! ### Integration over the patch -/
 
-private theorem continuous_conj_apply (A : Mat) : Continuous fun U : Frames ↦ conj U A := by
-  simp only [Unitary.conjStarAlgAut_apply]
-  fun_prop
-
-private theorem measurable_conj : Measurable fun p : Mat × Frames ↦ conj p.2 p.1 := by
-  have h : Continuous fun p : Mat × Frames ↦ (p.2 : Mat) * p.1 * star (p.2 : Mat) := by fun_prop
-  simpa only [Unitary.conjStarAlgAut_apply] using h.measurable
-
 /-- A matrix with nonzero discriminant is a unitary conjugate of a triangular matrix whose
 diagonal lies in the lexicographic chamber. -/
 private theorem exists_conj_tri_of_discr_ne_zero {A : Mat} (hA : A.discr ≠ 0) :
     ∃ (V : Frames) (a : Upper), dg a ∈ lexChamber n ∧ A = conj V (tri a) := by
   obtain ⟨U, hU⟩ := A.exists_unitary_isUpperTriangular
   let t := (star (U : Mat) * A * (U : Mat)).diag
-  have hchar : A.charpoly = ∏ i, (X - C (t i)) := by
-    rw [← charpoly_unitary_conj A U, charpoly_of_isUpperTriangular _ hU]
-    simp only [t, Matrix.diag_apply]
+  have hchar : A.charpoly = ∏ i, (X - C (t i)) :=
+    (A.exists_unitary_isUpperTriangular_diag_iff t).1 ⟨U, hU, rfl⟩
   have ht : Function.Injective t := by
     have hsep := Matrix.discr_ne_zero_iff.1 hA
     rw [hchar] at hsep
@@ -273,33 +248,8 @@ private theorem exists_conj_tri_of_discr_ne_zero {A : Mat} (hA : A.discr ≠ 0) 
       exact congrFun hVd i
     rw [hdg]
     exact hσ
-  · have h1 : (V : Mat) * star (V : Mat) = 1 := Unitary.mul_star_self_of_mem V.property
-    rw [tri_symm_fst hV, Unitary.conjStarAlgAut_apply]
-    simp only [← mul_assoc, h1, one_mul]
-    rw [mul_assoc, h1, mul_one]
-
-/-- **Haar averaging.** If almost every matrix sees a patch along the same proportion `q` of its
-unitary conjugates, the integral of an invariant test over the patch is `q` times its full
-integral. -/
-private theorem setLIntegral_eq_mul_lintegral {P : Set Mat} (hP : MeasurableSet P) {q : ℝ≥0∞}
-    (hq : ∀ᵐ A : Mat, haarProb Frames {U | conj U A ∈ P} = q) {g : Mat → ℝ≥0∞}
-    (hg : Measurable g) (hinv : ∀ (U : Frames) (A : Mat), g (conj U A) = g A) :
-    ∫⁻ A in P, g A = q * ∫⁻ A, g A := by
-  rw [← lintegral_indicator hP, lintegral_eq_lintegral_lintegral_of_measurePreserving
-    (ν := haarProb Frames) measurable_conj.aemeasurable
-    (.of_forall measurePreserving_conjStarAlgAut_volume)
-    (hg.indicator hP).aemeasurable, ← lintegral_const_mul _ hg]
-  refine lintegral_congr_ae (hq.mono fun A hA ↦ ?_)
-  dsimp only
-  have hpre : MeasurableSet {U : Frames | conj U A ∈ P} :=
-    hP.preimage (continuous_conj_apply A).measurable
-  have heq : (fun U : Frames ↦ P.indicator g (conj U A)) =
-      {U : Frames | conj U A ∈ P}.indicator fun _ ↦ g A := by
-    funext U
-    by_cases h : conj U A ∈ P
-    · rw [indicator_of_mem h, indicator_of_mem (by exact h : U ∈ {U | conj U A ∈ P}), hinv]
-    · rw [indicator_of_notMem h, indicator_of_notMem (by exact h : U ∉ {U | conj U A ∈ P})]
-  rw [heq, lintegral_indicator_const hpre, hA, mul_comm]
+  · rw [hV.schurMatrixEquiv_mk_symm_fst_zero, ← Unitary.conjStarAlgAut_symm_apply (S := ℂ)]
+    exact ((conj V).apply_symm_apply A).symm
 
 /-- **Local Schur change of variables.** On an injective patch, Lebesgue measure on the matrices
 is the product of the angular Jacobian on the angles and the squared Vandermonde on the
@@ -371,7 +321,9 @@ theorem exists_lintegral_eq_lintegral_schurTriangular :
   have hq : 0 < haarProb Frames R := by
     rw [← hR]
     refine Measure.measure_pos_of_nonempty_interior _ ⟨1, mem_interior_iff_mem_nhds.2 ?_⟩
-    refine (continuous_conj_apply _).continuousAt.preimage_mem_nhds ?_
+    have hc : Continuous fun U : Frames ↦ conj U (diagonal fun i : Fin n ↦ (i : ℂ)) :=
+      continuous_conjStarAlgAut.comp₂ continuous_id continuous_const
+    refine hc.continuousAt.preimage_mem_nhds ?_
     simpa only [map_one, StarAlgEquiv.one_apply] using mem_interior_iff_mem_nhds.1 hint
   have hqfin : haarProb Frames R ≠ ⊤ := measure_ne_top _ _
   have hfrac : ∀ᵐ A : Mat, haarProb Frames {U | conj U A ∈ schurPatch B} = haarProb Frames R := by
@@ -389,8 +341,9 @@ theorem exists_lintegral_eq_lintegral_schurTriangular :
   refine ⟨(haarProb Frames R)⁻¹ * ∫⁻ b in B, ENNReal.ofReal |(schurAngularFDeriv b).det|,
     ⟨ENNReal.mul_pos (ENNReal.inv_ne_zero.2 hqfin) hk₀.ne',
       ENNReal.mul_lt_top (ENNReal.inv_lt_top.2 hq) hk⟩, fun g hg hinv ↦ ?_⟩
-  have h := (setLIntegral_eq_mul_lintegral hP hfrac hg hinv).symm.trans
-    (setLIntegral_schurPatch Metric.isOpen_ball.measurableSet hinj hg hinv)
+  have h := (setLIntegral_eq_mul_lintegral_of_measurePreserving (continuous_conjStarAlgAut.comp
+    continuous_swap).measurable (.of_forall measurePreserving_conjStarAlgAut_volume) hP hfrac hg
+    fun A U ↦ hinv U A).symm.trans (setLIntegral_schurPatch measurableSet_ball hinj hg hinv)
   apply (ENNReal.mul_right_inj hq.ne' hqfin).mp
   rw [h, ← mul_assoc, ← mul_assoc, ENNReal.mul_inv_cancel hq.ne' hqfin, one_mul]
   -- Unfolding `dg` and `B` makes the two sides syntactically equal.
