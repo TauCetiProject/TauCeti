@@ -53,13 +53,27 @@ direction no domain is counted
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_zero_one`),
 since adding the tip would give a nonnegative periodic domain, nonzero on the tip. These are the
 coefficients of the pairs of new generators that are cancelled against each other in the isotopy
-invariance of the hat homology; this file does not carry out that cancellation, and treats only
-`fingerMove`, not `TauCeti.HeegaardRegionSystem.leftFingerMove`.
+invariance of the hat homology; this file does not carry out that cancellation.
+
+**The finger move across a `β`-arc having the finger on its left.** The move
+`TauCeti.HeegaardRegionSystem.leftFingerMove` is the finger move of the diagram with the `β`-curves
+reversed, with the `β`-curves reversed back. It has the same new points and the same tip, and the
+two new points follow each other in the opposite order only along the `β`-curve. Reversing the
+`β`-curves changes neither the generators, nor the domains between them, nor their Maslov indices
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveGeneratorEquiv`), so all of the above holds for this
+move too, with the same direction: the generators using a new point,
+`TauCeti.HeegaardRegionSystem.leftFingerMoveTipGenerator hP y hy k`, come in pairs, the tip is a
+domain of Maslov index one from the generator using `Sum.inr 1` to the one using `Sum.inr 0`, and
+the hat differential joins them with coefficient one in that direction and zero in the other
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_one_zero`,
+`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_zero_one`).
 
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.fingerMoveTipGenerator`: the generator of the new diagram which
   agrees with `y` away from the `α`-curve of the finger and uses a new point on it.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveTipGenerator`: the same for the finger move across a
+  `β`-arc having the finger on its left.
 
 ## Main results
 
@@ -74,6 +88,12 @@ invariance of the hat homology; this file does not carry out that cancellation, 
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_one_zero`
   and their counterparts `…_zero_one`: the hat differential joins the two generators of a pair
   with coefficient one in one direction and zero in the other.
+* `TauCeti.HeegaardRegionSystem.exists_eq_leftFingerMoveGenerator_or_eq_leftFingerMoveTipGenerator`,
+  `TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_single_inr_one`,
+  `TauCeti.HeegaardRegionSystem.maslovIndex_leftFingerMove_single_inr_one`,
+  `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_one_zero`
+  and the other results named with `leftFingerMove` in place of `fingerMove`: the same for the
+  finger move across a `β`-arc having the finger on its left.
 
 ## References
 
@@ -99,7 +119,11 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   (H : HeegaardRegionSystem n Point Region Basepoint)
 
-variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
+variable [DecidableEq Point] {P : FingerPath Point}
+
+section Right
+
+variable (hP : H.IsFingerPath P)
 
 section Generator
 
@@ -429,6 +453,209 @@ theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_zero_one
   hatCoefficient_eq_zero_of_hatDomains_eq_empty (hW.hatDomains_fingerMoveTipGenerator_zero_one χ')
 
 end Tip
+
+end Right
+
+/-! ### The finger move across a `β`-arc having the finger on its left -/
+
+section Left
+
+variable (hP : H.reverseBeta.IsFingerPath P)
+
+section Generator
+
+/-- **A generator using a new point after a left finger move.** For a generator `y` of the diagram
+after the finger move across a `β`-arc having the finger on its left
+(`TauCeti.HeegaardRegionSystem.leftFingerMove`), matching the `α`-curve `A` of the finger with the
+`β`-curve `B` it crosses, the generator which agrees with `y` away from `A` and uses the new point
+`Sum.inr k` on `A`, which lies on `B`. It is the generator of the finger move of the reversed
+diagram using `Sum.inr k`, read in the new diagram. -/
+def leftFingerMoveTipGenerator (y : (H.leftFingerMove hP).Generator)
+    (hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart) (k : Fin 2) :
+    (H.leftFingerMove hP).Generator :=
+  H.leftFingerMoveGeneratorEquiv hP
+    (H.reverseBeta.fingerMoveTipGenerator hP ((H.leftFingerMoveGeneratorEquiv hP).symm y)
+      (by simpa using hy) k)
+
+/-- A generator of the finger move of the reversed diagram using a new point is the generator of
+the new diagram using the same new point. -/
+theorem leftFingerMoveGeneratorEquiv_fingerMoveTipGenerator
+    (y : (H.reverseBeta.fingerMove hP).Generator)
+    (hy : y.1 (H.reverseBeta.alpha P.alphaStart) = H.reverseBeta.beta P.betaStart) (k : Fin 2) :
+    H.leftFingerMoveGeneratorEquiv hP (H.reverseBeta.fingerMoveTipGenerator hP y hy k) =
+      H.leftFingerMoveTipGenerator hP (H.leftFingerMoveGeneratorEquiv hP y) (by simpa using hy)
+        k := by
+  simp only [leftFingerMoveTipGenerator, Equiv.symm_apply_apply]
+
+variable {H hP} {y : (H.leftFingerMove hP).Generator}
+  {hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart}
+
+@[simp]
+theorem leftFingerMoveTipGenerator_fst (k : Fin 2) :
+    (H.leftFingerMoveTipGenerator hP y hy k).1 = y.1 := by
+  simp [leftFingerMoveTipGenerator]
+
+theorem leftFingerMoveTipGenerator_val (k : Fin 2) (i : Fin n) :
+    ((H.leftFingerMoveTipGenerator hP y hy k).2 i : Point ⊕ Fin 2) =
+      if i = H.alpha P.alphaStart then Sum.inr k else y.2 i := by
+  simp [leftFingerMoveTipGenerator, fingerMoveTipGenerator_val]
+
+/-- On the `α`-curve of the finger, `H.leftFingerMoveTipGenerator hP y hy k` uses the new point
+`Sum.inr k`. -/
+@[simp]
+theorem leftFingerMoveTipGenerator_val_alpha (k : Fin 2) :
+    ((H.leftFingerMoveTipGenerator hP y hy k).2 (H.alpha P.alphaStart) : Point ⊕ Fin 2) =
+      Sum.inr k := by
+  simp [leftFingerMoveTipGenerator_val]
+
+/-- Away from the `α`-curve of the finger, `H.leftFingerMoveTipGenerator hP y hy k` agrees with
+`y`. -/
+@[simp]
+theorem leftFingerMoveTipGenerator_val_of_ne (k : Fin 2) {i : Fin n}
+    (hi : i ≠ H.alpha P.alphaStart) :
+    ((H.leftFingerMoveTipGenerator hP y hy k).2 i : Point ⊕ Fin 2) = y.2 i := by
+  simp [leftFingerMoveTipGenerator_val, hi]
+
+/-- Changing the new point used by a generator using a new point only depends on the new point
+chosen last. -/
+@[simp]
+theorem leftFingerMoveTipGenerator_leftFingerMoveTipGenerator (k l : Fin 2) :
+    H.leftFingerMoveTipGenerator hP (H.leftFingerMoveTipGenerator hP y hy k)
+        (by rwa [leftFingerMoveTipGenerator_fst]) l =
+      H.leftFingerMoveTipGenerator hP y hy l := by
+  refine (H.leftFingerMove hP).point_injective (funext fun i => ?_)
+  by_cases hi : i = H.alpha P.alphaStart
+  · subst hi
+    simp
+  · simp [hi]
+
+/-- The two generators of a pair are distinct. -/
+@[simp]
+theorem leftFingerMoveTipGenerator_inj {k l : Fin 2} :
+    H.leftFingerMoveTipGenerator hP y hy k = H.leftFingerMoveTipGenerator hP y hy l ↔ k = l := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  have h' := congrArg (fun g : (H.leftFingerMove hP).Generator =>
+    (g.2 (H.alpha P.alphaStart) : Point ⊕ Fin 2)) h
+  simpa using h'
+
+/-- A generator using a new point is not an old generator. -/
+@[simp]
+theorem leftFingerMoveGenerator_ne_leftFingerMoveTipGenerator (x : H.Generator) (k : Fin 2) :
+    H.leftFingerMoveGenerator hP x ≠ H.leftFingerMoveTipGenerator hP y hy k := by
+  intro h
+  have h' := congrArg (fun g : (H.leftFingerMove hP).Generator =>
+    (g.2 (H.alpha P.alphaStart) : Point ⊕ Fin 2)) h
+  simp at h'
+
+variable (H hP) in
+/-- **The generators of the diagram after a left finger move.** Every generator of the new diagram
+is an old generator, or uses one of the two new points on the `α`-curve of the finger and is then
+`H.leftFingerMoveTipGenerator hP y hy k` for itself. -/
+theorem exists_eq_leftFingerMoveGenerator_or_eq_leftFingerMoveTipGenerator
+    (y : (H.leftFingerMove hP).Generator) :
+    (∃ x, y = H.leftFingerMoveGenerator hP x) ∨
+      ∃ (hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart) (k : Fin 2),
+        y = H.leftFingerMoveTipGenerator hP y hy k := by
+  -- Read `y` in the finger move of the reversed diagram.
+  rcases H.reverseBeta.exists_eq_fingerMoveGenerator_or_eq_fingerMoveTipGenerator hP
+      ((H.leftFingerMoveGeneratorEquiv hP).symm y) with ⟨x, hx⟩ | ⟨hy, k, hk⟩
+  · refine Or.inl ⟨H.reverseBetaGeneratorEquiv.symm x, ?_⟩
+    rw [← leftFingerMoveGeneratorEquiv_fingerMoveGenerator, ← hx, Equiv.apply_symm_apply]
+  · refine Or.inr ⟨by simpa using hy, k, ?_⟩
+    rw [leftFingerMoveTipGenerator, ← hk, Equiv.apply_symm_apply]
+
+end Generator
+
+section Tip
+
+variable [DecidableEq Region] {H hP} {y : (H.leftFingerMove hP).Generator}
+  {hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart}
+
+/-- **The tip joins the two generators of a pair.** After a left finger move, the tip of the finger
+is a domain from the generator using the second new point to the generator using the first. -/
+theorem isDomainBetween_leftFingerMove_single_inr_one :
+    (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveTipGenerator hP y hy 1)
+      (H.leftFingerMoveTipGenerator hP y hy 0) (Pi.single (Sum.inr 1) 1) :=
+  H.isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv.mpr
+    isDomainBetween_fingerMove_single_inr_one
+
+/-- **The domains between new generators after a left finger move.** A domain from the generator
+using the new point `Sum.inr k` to a generator using `Sum.inr l` is the transport of its
+restriction to the old regions plus `k - l` times the tip of the finger. -/
+theorem eq_fingerMoveDomain_add_of_isDomainBetween_leftFingerMoveTipGenerator
+    {y' : (H.leftFingerMove hP).Generator}
+    {hy' : y'.1 (H.alpha P.alphaStart) = H.beta P.betaStart} {k l : Fin 2}
+    {D : Region ⊕ Fin 2 → ℤ}
+    (hD : (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveTipGenerator hP y hy k)
+      (H.leftFingerMoveTipGenerator hP y' hy' l) D) :
+    D = H.reverseBeta.fingerMoveDomain P (D ∘ Sum.inl) + ((k : ℤ) - l) • Pi.single (Sum.inr 1) 1 :=
+  eq_fingerMoveDomain_add_of_isDomainBetween_fingerMoveTipGenerator
+    (H.isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv.mp hD)
+
+variable [Fintype Point] [Fintype Region]
+
+/-- **The tip has Maslov index one** between the two generators of a pair after a left finger
+move. -/
+theorem maslovIndex_leftFingerMove_single_inr_one (χ : Region → ℤ) (e : ℤ) :
+    (H.leftFingerMove hP).maslovIndex (H.fingerMoveEuler P χ e)
+      (H.leftFingerMoveTipGenerator hP y hy 1) (H.leftFingerMoveTipGenerator hP y hy 0)
+      (Pi.single (Sum.inr 1) 1) = 1 := by
+  rw [← fingerMoveEuler_reverseBeta]
+  exact (DFunLike.congr_fun (H.maslovIndex_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ _ _)
+    _).trans (maslovIndex_fingerMove_single_inr_one χ e)
+
+/-- After a left finger move, the tip of the finger is counted by the hat differential from the
+generator using the second new point to the generator using the first. -/
+theorem single_inr_one_mem_hatDomains_leftFingerMove (χ : Region → ℤ) (e : ℤ) :
+    Pi.single (Sum.inr 1) 1 ∈ (H.leftFingerMove hP).hatDomains (H.fingerMoveEuler P χ e)
+      (H.leftFingerMoveTipGenerator hP y hy 1) (H.leftFingerMoveTipGenerator hP y hy 0) :=
+  mem_hatDomains_iff.mpr ⟨isDomainBetween_leftFingerMove_single_inr_one, fun z => by simp,
+    Pi.single_nonneg.mpr zero_le_one, maslovIndex_leftFingerMove_single_inr_one χ e⟩
+
+/-- **The tip is the only domain counted from the generator using the second new point to its
+partner** after a left finger move, when the original diagram is weakly admissible. -/
+theorem WeaklyAdmissible.hatDomains_leftFingerMoveTipGenerator_one_zero
+    (hW : H.WeaklyAdmissible) (χ : Region → ℤ) (e : ℤ) :
+    (H.leftFingerMove hP).hatDomains (H.fingerMoveEuler P χ e)
+      (H.leftFingerMoveTipGenerator hP y hy 1) (H.leftFingerMoveTipGenerator hP y hy 0) =
+      {Pi.single (Sum.inr 1) 1} := by
+  rw [← fingerMoveEuler_reverseBeta]
+  exact (hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ _ _).trans
+    (((weaklyAdmissible_reverseBeta H).mpr hW).hatDomains_fingerMoveTipGenerator_one_zero χ e)
+
+/-- **The hat differential joins the two generators of a pair with coefficient one** after a left
+finger move, from the generator using the second new point to the generator using the first, when
+the original diagram is weakly admissible. -/
+theorem WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_one_zero
+    (hW : H.WeaklyAdmissible) (χ : Region → ℤ) (e : ℤ) :
+    (H.leftFingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e)
+      (H.leftFingerMoveTipGenerator hP y hy 1) (H.leftFingerMoveTipGenerator hP y hy 0) = 1 := by
+  rw [← fingerMoveEuler_reverseBeta]
+  exact (hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ _ _).trans
+    (((weaklyAdmissible_reverseBeta H).mpr hW).hatCoefficient_fingerMoveTipGenerator_one_zero χ e)
+
+/-- After a left finger move, no domain is counted from the generator using the first new point to
+its partner when the new diagram is weakly admissible. -/
+theorem WeaklyAdmissible.hatDomains_leftFingerMoveTipGenerator_zero_one
+    (hW : (H.leftFingerMove hP).WeaklyAdmissible) (χ' : Region ⊕ Fin 2 → ℤ) :
+    (H.leftFingerMove hP).hatDomains χ' (H.leftFingerMoveTipGenerator hP y hy 0)
+      (H.leftFingerMoveTipGenerator hP y hy 1) = ∅ :=
+  (hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ _ _).trans
+    (((H.weaklyAdmissible_leftFingerMove_iff hP).mp hW).hatDomains_fingerMoveTipGenerator_zero_one
+      χ')
+
+/-- After a left finger move, the hat differential has coefficient zero from the generator using
+the first new point to its partner when the new diagram is weakly admissible. -/
+theorem WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_zero_one
+    (hW : (H.leftFingerMove hP).WeaklyAdmissible) (χ' : Region ⊕ Fin 2 → ℤ) :
+    (H.leftFingerMove hP).hatCoefficient χ' (H.leftFingerMoveTipGenerator hP y hy 0)
+      (H.leftFingerMoveTipGenerator hP y hy 1) = 0 :=
+  hatCoefficient_eq_zero_of_hatDomains_eq_empty
+    (hW.hatDomains_leftFingerMoveTipGenerator_zero_one χ')
+
+end Tip
+
+end Left
 
 end HeegaardRegionSystem
 
