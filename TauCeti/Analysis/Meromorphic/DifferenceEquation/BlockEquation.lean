@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Complex.Laurent.Expansion
-import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.LinearAlgebra.Matrix.Resonance
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
