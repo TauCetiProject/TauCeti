@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import Mathlib.Analysis.Normed.Module.Shrink
 import Mathlib.Topology.Order.Monotone
 
@@ -19,7 +20,8 @@ finite-dimensional real spaces in the smallest universe. Passing to the span of 
 family shows that these tests give the same estimate in every real seminormed space, in any
 universe.
 
-For positive exponents the infimum is attained and is bounded above by `kahaneConst p q`.
+For positive exponents the infimum is attained and is bounded above by `kahaneConst p q`, and for
+`1 < p ≤ q` by the hypercontractive constant `√((q - 1) / (p - 1))`.
 A single nonzero coefficient gives the lower bound one. Consequently the optimal constant
 is exactly one when `q ≤ p`. The finite-dimensional characterization permits sharp upper
 bounds and examples approaching a sharp lower bound to be combined without choosing an
@@ -132,6 +134,15 @@ theorem bestSignConstant_le_kahaneConst {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
     bestSignConstant q p ≤ kahaneConst p q :=
   (bestSignConstant_le_iff hp hq).2
     (fun _ _ _ _ _ x ↦ rademacherMoment_le_kahaneConst_mul hp hq x)
+
+/-- For `1 < p ≤ q` the optimal universal sign constant is at most the hypercontractive constant
+`√((q - 1) / (p - 1))`. -/
+theorem bestSignConstant_le_sqrt {p q : ℝ} (hp : 1 < p) (hpq : p ≤ q) :
+    (bestSignConstant q p : ℝ) ≤ √((q - 1) / (p - 1)) := by
+  have h := (bestSignConstant_le_iff (zero_lt_one.trans hp) (by linarith)
+    (C := Real.toNNReal √((q - 1) / (p - 1)))).2 fun _ _ _ _ _ x ↦ by
+      simpa [Real.coe_toNNReal _ (Real.sqrt_nonneg _)] using rademacherMoment_le_sqrt_mul hp hpq x
+  exact (NNReal.coe_le_coe.2 h).trans_eq (Real.coe_toNNReal _ (Real.sqrt_nonneg _))
 
 /-- A single nonzero coefficient forces every optimal universal moment constant to be at
 least one. -/
