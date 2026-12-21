@@ -21,8 +21,8 @@ and, for every real `ξ` not parallel to `θ`, the restriction `s ↦ P_m(ξ + s
 real roots. The condition only involves the principal part, so adding terms of lower degree
 keeps it (`MvPolynomial.isStrictlyHyperbolicWrt_add_iff`). For instance the wave polynomial
 `-ξ₀² + |ξ'|²` is strictly hyperbolic with respect to `(1, 0, …, 0)`, the roots being
-`-ξ₀ ± |ξ'|` (`MvPolynomial.isStrictlyHyperbolicWrt_neg_X_sq_add_X_sq` in one space dimension),
-while `ξ₀²` is hyperbolic but not strictly hyperbolic.
+`-ξ₀ ± |ξ'|` (`MvPolynomial.isStrictlyHyperbolicWrt_neg_X_sq_add_sum_X_sq`), while `ξ₀²` is
+hyperbolic but not strictly hyperbolic.
 
 The main result is that a strictly hyperbolic polynomial is hyperbolic
 (`MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt`, Gårding 1951; Hörmander II, §12.4):
@@ -54,8 +54,8 @@ double root of `f` by strict hyperbolicity, and so has a positive minimum there.
 
 * `MvPolynomial.isStrictlyHyperbolicWrt_add_iff`: strict hyperbolicity is unchanged by adding
   terms of lower degree.
-* `MvPolynomial.isStrictlyHyperbolicWrt_neg_X_sq_add_X_sq`: the wave polynomial `-ξ₀² + ξ₁²` is
-  strictly hyperbolic with respect to `(1, 0)`.
+* `MvPolynomial.isStrictlyHyperbolicWrt_neg_X_sq_add_sum_X_sq`: the wave polynomial
+  `-ξ₀² + |ξ'|²` is strictly hyperbolic with respect to `(1, 0, …, 0)`.
 * `MvPolynomial.IsStrictlyHyperbolicWrt.exists_pos_mul_abs_mul_pow_le_norm_eval`: the lower bound
   `c |τ| max(‖ξ‖, |τ|)^(m - 1) ≤ |P_m(ξ + iτθ)|`.
 * `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt`: a strictly hyperbolic polynomial is
@@ -109,26 +109,38 @@ theorem isStrictlyHyperbolicWrt_add_iff (hQ : Q.totalDegree < P.totalDegree) :
     obtain ⟨s, hs, hroot⟩ := h₂ ξ hξ
     exact ⟨s ∘ Fin.cast hdeg, hs.comp (Fin.cast_injective _), fun k ↦ hcomp ▸ hroot _⟩
 
-/-- The wave polynomial `-ξ₀² + ξ₁²` of `∂ₜ² - ∂ₓ²` is strictly hyperbolic with respect to the
-time direction `(1, 0)`: for `ξ₁ ≠ 0` the roots of `s ↦ -(ξ₀ + s)² + ξ₁²` are the distinct reals
-`-ξ₀ ± ξ₁`. -/
-theorem isStrictlyHyperbolicWrt_neg_X_sq_add_X_sq :
-    IsStrictlyHyperbolicWrt (-X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℂ) ![1, 0] := by
-  have hhom : (-X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℂ).IsHomogeneous 2 :=
-    (isHomogeneous_X_pow _ _).neg.add (isHomogeneous_X_pow _ _)
-  have hθ : eval (fun i ↦ ((![1, 0] : Fin 2 → ℝ) i : ℂ)) (-X 0 ^ 2 + X 1 ^ 2) = -1 := by simp
-  have hdeg : (-X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℂ).totalDegree = 2 :=
-    hhom.totalDegree fun h ↦ by simp [h] at hθ
-  refine ⟨by rw [hdeg, homogeneousComponent_eq_self hhom]; simp, fun ξ hξ ↦ ?_⟩
+/-- The wave polynomial `-ξ₀² + |ξ'|²` of `∂ₜ² - Δ` in `n` space dimensions is strictly hyperbolic
+with respect to the time direction `(1, 0, …, 0)`: for `ξ' ≠ 0` the roots of
+`s ↦ -(ξ₀ + s)² + |ξ'|²` are the distinct reals `-ξ₀ ± |ξ'|`. -/
+theorem isStrictlyHyperbolicWrt_neg_X_sq_add_sum_X_sq (n : ℕ) :
+    IsStrictlyHyperbolicWrt (-X 0 ^ 2 + ∑ i : Fin n, X i.succ ^ 2 : MvPolynomial (Fin (n + 1)) ℂ)
+      (Pi.single 0 1) := by
+  set W : MvPolynomial (Fin (n + 1)) ℂ := -X 0 ^ 2 + ∑ i : Fin n, X i.succ ^ 2
+  have hhom : W.IsHomogeneous 2 :=
+    (isHomogeneous_X_pow _ _).neg.add (IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_X_pow _ _)
+  have hθ : eval (fun i ↦ ((Pi.single 0 1 : Fin (n + 1) → ℝ) i : ℂ)) W = -1 := by
+    simp [W, Pi.single_apply, Fin.succ_ne_zero]
+  have hdeg : W.totalDegree = 2 := hhom.totalDegree fun h ↦ by simp [h] at hθ
+  refine ⟨by rw [hdeg, homogeneousComponent_eq_self hhom, hθ]; norm_num, fun ξ hξ ↦ ?_⟩
   rw [hdeg, homogeneousComponent_eq_self hhom]
-  have h1 : ξ 1 ≠ 0 := fun h ↦ hξ (ξ 0) (by ext i; fin_cases i <;> simp [h])
-  refine ⟨![-ξ 0 + ξ 1, -ξ 0 - ξ 1], fun a b hab ↦ ?_, fun k ↦ ?_⟩
+  -- `ξ` is not parallel to `θ`, so `|ξ'| > 0`.
+  set r := Real.sqrt (∑ i : Fin n, ξ i.succ ^ 2)
+  have hr : 0 < r := by
+    refine Real.sqrt_pos.2 (lt_of_le_of_ne (by positivity) fun h ↦ hξ (ξ 0) ?_)
+    have h' := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg (ξ i.succ)).1 h.symm
+    ext i
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · simp
+    · simpa [Fin.succ_ne_zero] using h' j (Finset.mem_univ _)
+  have hr2 : (r : ℂ) ^ 2 = ∑ i : Fin n, (ξ i.succ : ℂ) ^ 2 := by
+    exact_mod_cast Real.sq_sqrt (by positivity : 0 ≤ ∑ i : Fin n, ξ i.succ ^ 2)
+  refine ⟨![-ξ 0 + r, -ξ 0 - r], fun a b hab ↦ ?_, fun k ↦ ?_⟩
   · fin_cases a <;> fin_cases b <;> first
       | rfl
-      | exact absurd (by simp at hab; linarith) h1
+      | exact absurd (by simp at hab; linarith) hr.ne'
   · fin_cases k
-    · simp
-    · simp
+    · simp [W, Pi.single_apply, Fin.succ_ne_zero, ← hr2]
+    · simp [W, Pi.single_apply, Fin.succ_ne_zero, ← hr2]
       ring
 
 namespace IsStrictlyHyperbolicWrt
@@ -145,7 +157,9 @@ private theorem eval_restrict (P : MvPolynomial ι ℂ) (θ η : ι → ℝ) (z 
     (restrict P θ η).eval z =
       eval (fun i ↦ (η i : ℂ) + z * θ i) (homogeneousComponent P.totalDegree P) := by
   rw [eval_aeval_C_add_C_mul_X]
-  congr 1
+  refine congrArg (fun x ↦ eval x _) ?_
+  funext i
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
 
 private theorem natDegree_restrict (hP : IsStrictlyHyperbolicWrt P θ) (η : ι → ℝ) :
     (restrict P θ η).natDegree = P.totalDegree :=
@@ -252,16 +266,11 @@ private theorem pos_of_max_eq_one (hP : IsStrictlyHyperbolicWrt P θ) (hm : P.to
     0 < ‖(restrict P θ η).eval 0‖ + ‖(Polynomial.derivative (restrict P θ η)).eval 0‖ +
       ‖(restrict P θ η).eval (σ * I)‖ := by
   classical
-  by_contra hle
-  have h0 : (restrict P θ η).eval 0 = 0 := norm_eq_zero.1 (le_antisymm (by
-    linarith [norm_nonneg ((Polynomial.derivative (restrict P θ η)).eval 0),
-      norm_nonneg ((restrict P θ η).eval (σ * I))]) (norm_nonneg _))
-  have h1 : (Polynomial.derivative (restrict P θ η)).eval 0 = 0 := norm_eq_zero.1 (le_antisymm (by
-    linarith [norm_nonneg ((restrict P θ η).eval 0),
-      norm_nonneg ((restrict P θ η).eval (σ * I))]) (norm_nonneg _))
-  have h2 : (restrict P θ η).eval (σ * I) = 0 := norm_eq_zero.1 (le_antisymm (by
-    linarith [norm_nonneg ((restrict P θ η).eval 0),
-      norm_nonneg ((Polynomial.derivative (restrict P θ η)).eval 0)]) (norm_nonneg _))
+  refine lt_of_le_of_ne (by positivity) fun hsum ↦ ?_
+  -- A sum of norms vanishes only if every term does.
+  obtain ⟨h01, h2⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (norm_nonneg _)).1 hsum.symm
+  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (norm_nonneg _)).1 h01
+  rw [norm_eq_zero] at h0 h1 h2
   by_cases hη : ∃ c : ℝ, η = c • θ
   · -- On the line through `cθ`, `f(z) = (c + z)^m P_m(θ)`: `f(0) = 0` forces `c = 0`, and then
     -- `f(iσ) = 0` forces `σ = 0`, which is not on the sphere.
@@ -402,39 +411,24 @@ section Rename
 
 variable {κ : Type*} {f : κ → ι}
 
-private theorem eval_homogeneousComponent_rename (hf : Function.Injective f)
-    (P : MvPolynomial κ ℂ) (x : ι → ℂ) :
-    eval x (homogeneousComponent (rename f P).totalDegree (rename f P)) =
-      eval (x ∘ f) (homogeneousComponent P.totalDegree P) := by
-  rw [totalDegree_rename_of_injective hf, ← rename_homogeneousComponent, eval_rename]
-
 /-- Strict hyperbolicity of `rename f P` with respect to `θ` gives strict hyperbolicity of `P` with
 respect to `θ ∘ f`: a real point of `κ` not parallel to `θ ∘ f` extends to a real point of `ι` not
 parallel to `θ`. -/
 private theorem of_rename (hf : Function.Injective f) {P : MvPolynomial κ ℂ}
     (hP : IsStrictlyHyperbolicWrt (rename f P) θ) : IsStrictlyHyperbolicWrt P (θ ∘ f) := by
   have hdeg := totalDegree_rename_of_injective hf P
+  have hcomp : homogeneousComponent (rename f P).totalDegree (rename f P) =
+      rename f (homogeneousComponent P.totalDegree P) := by
+    rw [hdeg, rename_homogeneousComponent]
   refine ⟨?_, fun ξ hξ ↦ ?_⟩
-  · simpa [eval_homogeneousComponent_rename hf, Function.comp_def] using
-      hP.eval_homogeneousComponent_ne_zero
+  · simpa [hcomp, eval_rename, Function.comp_def] using hP.eval_homogeneousComponent_ne_zero
   have hξ' : Function.extend f ξ 0 ∘ f = ξ := _root_.funext (hf.extend_apply ξ 0)
   obtain ⟨s, hs, hroot⟩ := hP.exists_injective_eval_eq_zero (Function.extend f ξ 0)
-    fun c hc ↦ hξ c (by rw [← hξ', hc]; rfl)
+    fun c hc ↦ hξ c (by rw [← hξ', hc]; funext i; simp)
   refine ⟨s ∘ Fin.cast hdeg.symm, hs.comp (Fin.cast_injective _), fun k ↦ ?_⟩
   have h := hroot (Fin.cast hdeg.symm k)
-  rw [eval_homogeneousComponent_rename hf] at h
+  rw [hcomp, eval_rename] at h
   simpa only [Function.comp_def, hf.extend_apply] using h
-
-/-- Hyperbolicity of `P` with respect to `θ ∘ f` gives hyperbolicity of `rename f P` with respect
-to `θ`. -/
-private theorem rename_isHyperbolicWrt (hf : Function.Injective f) {P : MvPolynomial κ ℂ}
-    (hP : IsHyperbolicWrt P (θ ∘ f)) : IsHyperbolicWrt (rename f P) θ := by
-  obtain ⟨τ₀, h⟩ := hP.exists_eval_ne_zero
-  refine ⟨?_, τ₀, fun ξ τ hτ ↦ ?_⟩
-  · rw [eval_homogeneousComponent_rename hf]
-    exact hP.eval_homogeneousComponent_ne_zero
-  · rw [eval_rename]
-    exact h (ξ ∘ f) τ hτ
 
 end Rename
 
@@ -445,8 +439,7 @@ is hyperbolic for every `Q` of lower degree. -/
 theorem isHyperbolicWrt (hP : IsStrictlyHyperbolicWrt P θ) : IsHyperbolicWrt P θ := by
   -- `P` only involves finitely many variables.
   obtain ⟨s, P, rfl⟩ := exists_finset_rename P
-  exact rename_isHyperbolicWrt Subtype.val_injective
-    (isHyperbolicWrt_of_finite (hP.of_rename Subtype.val_injective))
+  exact (isHyperbolicWrt_of_finite (hP.of_rename Subtype.val_injective)).rename
 
 end IsStrictlyHyperbolicWrt
 
