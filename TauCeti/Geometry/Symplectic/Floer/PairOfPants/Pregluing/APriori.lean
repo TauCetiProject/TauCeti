@@ -65,7 +65,8 @@ Each of these bounds is a bound along a cylindrical end of
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck` and
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`),
 applied to the readings in the end charts, which are `C³` on the half-plane `s > 0` and of period
-one in `t`. They come from the exponential decay of Floer necks of small energy
+one in `t` (`TauCeti.SymplecticForm.contDiffOn_comp_and_periodic`). They come from the
+exponential decay of Floer necks of small energy
 (`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`)
 on the windows `[T, 2 R_k - T]` and `[c_k + T, 2 s - c_k - T]` of the end charts, the latter
 centred at the point `s` where the bound is read. These are the pair-of-pants
@@ -101,18 +102,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {W : Set (ℝ × V)} {K : Set V}
-
-omit [FiniteDimensional ℝ V] in
-/-- The readings `w_k ∘ φ'_r` of maps on the pair of pants in the positive end chart of `r` are
-`C³` beyond the height `max R₁ 0` and of period one in time, the hypotheses of the half-cylinder
-bounds `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`. -/
-private theorem contDiffOn_comp_positiveEndChart_and_periodic {ι : Type*} (r : Puncture)
-    {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiffOn ℝ 3 (w k) thricePuncturedSphereReal) (R₁ : ℝ) :
-    (∀ k, ContDiffOn ℝ 3 (w k ∘ positiveEndChart r) {ζ : ℝ × ℝ | max R₁ 0 < ζ.1}) ∧
-      ∀ k s, max R₁ 0 < s → Periodic (fun t ↦ (w k ∘ positiveEndChart r) (s, t)) 1 :=
-  ⟨fun k ↦ (hw k).comp (contDiff_positiveEndChart r 3).contDiffOn
-    fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right R₁ 0).trans_lt hζ),
-    fun k s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]⟩
 
 /-- **Uniform bounds on an end that does not break.** Let `H` be a `C³` Hamiltonian of period one
 in time and `J_t(y)` a family of almost complex structures of period one, `C²` on an open set
@@ -154,7 +143,9 @@ theorem
         ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
             C * exp (-(κ * (s - c k))) := by
-  obtain ⟨hwr, hwper⟩ := contDiffOn_comp_positiveEndChart_and_periodic r hw R₁
+  choose hwr hwper using fun k ↦ contDiffOn_comp_and_periodic (contDiff_positiveEndChart r 3)
+    (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) (positiveEndChart_add_one r)
+    (hw k) R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end hH
     hHper hW hJ hJper hK hKW hJt hy hy1 hnd hc hwr hwper
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
@@ -217,7 +208,9 @@ theorem
           ‖fderiv ℝ (w k ∘ positiveEndChart q) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
               C * exp (-(κ * (s - 2 * R k)))) := by
-  obtain ⟨hwr, hwper⟩ := contDiffOn_comp_positiveEndChart_and_periodic q hw R₁
+  choose hwr hwper using fun k ↦ contDiffOn_comp_and_periodic (contDiff_positiveEndChart q 3)
+    (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) (positiveEndChart_add_one q)
+    (hw k) R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck hH
     hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hR hwr hwper
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
@@ -358,9 +351,12 @@ theorem
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) :=
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    (fun r ↦ contDiff_positiveEndChart r 3)
+    (contDiff_positiveEndChart q 3) (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (positiveEndChart_add_one q) (fun r ↦ contDiff_positiveEndChart r 3)
     (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
-    hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hy hy1 hndy hR hw hwK hwF hneck hendp hend
+    hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hy hy1 hndy hR hw (hwK q (mem_insert q E))
+    (hwF q (mem_insert q E)) (fun r hr ↦ hwK r (mem_insert_of_mem q hr))
+    (fun r hr ↦ hwF r (mem_insert_of_mem q hr)) hneck hendp hend
 
 end SymplecticForm
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.APriori
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
@@ -49,9 +48,10 @@ The bounds along the recentred output end are the bounds along a cylindrical end
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck`), applied
 to the readings `w_k ∘ ψ_c`. For `|c| ≤ 1` these are `C³` on the half-plane `s > 0`, which `ψ_c`
 maps into `S` (`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`), and of
-period one in `t`. The bounds on the ends of `E` are those of the pair of pants, in the same
-namespace,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends`.
+period one in `t` (in the same namespace, `contDiffOn_comp_and_periodic`). The bounds on the neck
+and the ends together are the reading, with the neck in the chart `ψ_c` and the ends of `E` in the
+positive end charts `φ'_r`, of the bounds from thin necks and ends in any end charts, in the same
+namespace, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`.
 
 That the neck and the ends of a sequence of maps converging to a pair of pants broken at its
 recentred output end are thin is proved in
@@ -78,22 +78,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V}
-
-omit [FiniteDimensional ℝ V] in
-/-- The readings `ζ ↦ w_k(φ'_∞(ζ) + (c, 0))` along the output end recentred at `c`, `|c| ≤ 1`, of
-maps on the pair of pants are `C³` beyond the height `max R₁ 0` and of period one in time, the
-hypotheses of the half-cylinder bounds
-`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck`. -/
-private theorem contDiffOn_positiveEndChart_inf_add_and_periodic {ι : Type*} {c : ℝ}
-    (hc : |c| ≤ 1) {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiffOn ℝ 3 (w k) thricePuncturedSphereReal)
-    (R₁ : ℝ) :
-    (∀ k, ContDiffOn ℝ 3 (fun ζ ↦ w k (positiveEndChart inf ζ + (c, 0)))
-      {ζ : ℝ × ℝ | max R₁ 0 < ζ.1}) ∧
-      ∀ k s, max R₁ 0 < s → Periodic (fun t ↦ w k (positiveEndChart inf (s, t) + (c, 0))) 1 :=
-  ⟨fun k ↦ (hw k).comp ((contDiff_positiveEndChart inf 3).add contDiff_const).contDiffOn
-    fun _ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc
-      ((le_max_right R₁ 0).trans_lt hζ),
-    fun k s _ t ↦ by simp only [positiveEndChart_add_one]⟩
 
 /-- **Uniform bounds on the neck and beyond it at the recentred output end.** Let `H` be a `C³`
 Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of period one,
@@ -155,7 +139,10 @@ theorem
           ‖fderiv ℝ (fun ζ ↦ w k (positiveEndChart inf ζ + (c, 0))) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
               C * exp (-(κ * (s - 2 * R k)))) := by
-  obtain ⟨hwr, hwper⟩ := contDiffOn_positiveEndChart_inf_add_and_periodic hc hw R₁
+  choose hwr hwper using fun k ↦ contDiffOn_comp_and_periodic
+    ((contDiff_positiveEndChart inf 3).add contDiff_const)
+    (fun _ hz ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hz)
+    (fun s t ↦ by simp only [positiveEndChart_add_one]) (hw k) R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck hH
     hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hR hwr hwper
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
@@ -250,17 +237,14 @@ theorem
         ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
           ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) := by
-  have hq := mem_insert inf E
-  have hE {r : Puncture} (hr : r ∈ E) : r ∈ insert inf E := mem_insert_of_mem inf hr
-  have hA :=
-    exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_neck
-      (hH inf hq) (hHper inf hq) hW (hJ inf hq) (hJper inf hq) hK hKW (hJt inf hq) hx hx1 hnd hxp
-      hxp1 hndp hc hR hw hwK hwF hneck hendp
-  exact exists_pos_eventually_le_mul_exp_of_neck_of_ends hA
-    (exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends
-      (fun r hr ↦ hH r (hE hr)) (fun r hr ↦ hHper r (hE hr)) hW (fun r hr ↦ hJ r (hE hr))
-      (fun r hr ↦ hJper r (hE hr)) hK hKW (fun r hr ↦ hJt r (hE hr)) hy hy1 hndy hw hwKE hwFE
-      hend)
+              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+    (ψ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+    ((contDiff_positiveEndChart inf 3).add contDiff_const)
+    (fun _ hz ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hz)
+    (fun s t ↦ by simp only [positiveEndChart_add_one]) (fun r ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
+    hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hy hy1 hndy hR hw hwK hwF hwKE hwFE hneck
+    hendp hend
 
 end TauCeti.SymplecticForm

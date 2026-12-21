@@ -13,13 +13,14 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
 # Uniform neck and end bounds near a broken sphere with moving input ends
 
 The associativity of the pair-of-pants product counts the members of a family of spheres with
-moving input ends: the plane `U` minus the centers `c i` of the input ends, of scales `a i`, with an
-output end at `∞` (`TauCeti.Floer.movingEndsDomain c`), in the real coordinates `ℝ × ℝ ≃ ℂ`. The
-end `e` is read in its chart `ψ_e = TauCeti.Floer.movingEndChart c a e`: the positive end chart
-`φ'_∞` for the output end `e = none`, and `ψ_i = A_i ∘ φ'_0`, `A_i(w) = c i + a i w`, for the input
-end `e = some i`. The one-dimensional moduli spaces of the family break off Floer cylinders at these
-ends. To place a sequence of maps `w_k` converging to a configuration broken at the end `e₀` near
-the maps pre-glued there, and so to apply the surjectivity of gluing along the associativity family
+moving input ends: the domain `U = TauCeti.Floer.movingEndsDomain c`, the plane minus the centers
+`c i` of the input ends, of scales `a i`, with an output end at `∞`, in the real coordinates
+`ℝ × ℝ ≃ ℂ`. The end `e` is read in its chart `ψ_e = TauCeti.Floer.movingEndChart c a e`: the
+positive end chart `φ'_∞` for the output end `e = none`, and `ψ_i = A_i ∘ φ'_0`,
+`A_i(w) = c i + a i w`, for the input end `e = some i`. The one-dimensional moduli spaces of the
+family break off Floer cylinders at these ends. To place a sequence of maps `w_k` converging to a
+configuration broken at the end `e₀` near the maps pre-glued there, and so to apply the
+surjectivity of gluing along the associativity family
 (`TauCeti.SymplecticForm.`
 `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_associativity`
 and its counterpart at the input ends, through the convergence of the orthonormal jets
@@ -93,10 +94,10 @@ ends, and for `e = e₀` and every `e ∈ E` let `H_e` be a `C³` Hamiltonian of
 `J_e` a family of almost complex structures of period one, `C²` on an open set `W ⊇ ℝ × K` and
 tamed by `ω` on a compact set `K`. Let `x`, `x₊` be orbits of `H_{e₀}` and, for every `e ∈ E`,
 `y_e` an orbit of `H_e`, all with `y(1) = y(0)` and linearized return maps without fixed vectors.
-Let `w_k` be `C³` maps on the plane `U` minus the centers whose readings `w_k ∘ ψ_e` in the charts
-of `e₀` and of the ends of `E` take values in `K` and solve the Floer equations of `(J_e, H_e)`
-beyond the height `R₁`, and let `R_k ≥ 0` be gluing parameters such that for every `δ > 0` and
-every large `T`, for all large `k`:
+Let `w_k` be `C³` maps on the domain `U = TauCeti.Floer.movingEndsDomain c`, the plane minus the
+centers, whose readings `w_k ∘ ψ_e` in the charts of `e₀` and of the ends of `E` take values in
+`K` and solve the Floer equations of `(J_e, H_e)` beyond the height `R₁`, and let `R_k ≥ 0` be
+gluing parameters such that for every `δ > 0` and every large `T`, for all large `k`:
 
 * on the neck `[T, 2 R_k - T] × [0, 1]` of `e₀`, the reading is `δ`-close to `x` and has energy at
   most `δ`;
@@ -179,10 +180,14 @@ theorem exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_s
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * exp (-(κ * s))) :=
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    (fun e ↦ contDiff_movingEndChart c a e)
+    (contDiff_movingEndChart c a e₀)
+    (fun _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
+    (movingEndChart_add_one c a e₀) (fun e ↦ contDiff_movingEndChart c a e)
     (fun _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
     (movingEndChart_add_one c a) hH hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hy hy1
-    hndy hR hw hwK hwF hneck hendp hend
+    hndy hR hw (hwK e₀ (mem_insert e₀ E)) (hwF e₀ (mem_insert e₀ E))
+    (fun e he ↦ hwK e (mem_insert_of_mem e₀ he)) (fun e he ↦ hwF e (mem_insert_of_mem e₀ he)) hneck
+    hendp hend
 
 /-- **Uniform neck and end bounds for maps converging to a broken sphere with moving input ends.**
 Let the input ends of a sphere with moving input ends have nonzero scales `a i`, pairwise disjoint
@@ -192,13 +197,14 @@ and the compact set `K` be as in
 every end `e`, with the suspension of every `X_{H_e}` globally Lipschitz and every one-periodic
 orbit of every `H_e` in `K` nondegenerate. Let `e₀` be an end, `x`, `x₊` one-periodic orbits of
 `H_{e₀}` in `K` and `y_e` one of `H_e` in `K` for every end `e ≠ e₀`. Let `u` be a `C¹` map on the
-plane `U` minus the centers whose readings `u ∘ ψ_e` in the end charts converge to `x` along `e₀`
-and to the `y_e` along the other ends, at `t = 0` and in action, and `v` a `C¹` map whose loops have
-actions tending to `A_H(x)` as `s → -∞` and to `A_H(x₊)` as `s → ∞`, with `v(s, 0) → x₊(0)`. Let
-`w_k` be `C³` maps on `U` whose readings `w_k ∘ ψ_e` beyond the height `R₁` lie in `K` and solve
-the Floer equations of the end data, with actions tending to `A_H(x₊)` along `e₀` and to `A_H(y_e)`
-along every other end `e`, and `R_k → ∞`, such that `w_k → u` in `C¹` locally uniformly on `U` and
-the translates `w_k(ψ_{e₀}(s + 2R_k, t))` converge to `v` in `C¹` locally uniformly.
+domain `U = TauCeti.Floer.movingEndsDomain c`, the plane minus the centers, whose readings `u ∘ ψ_e`
+in the end charts converge to `x` along `e₀` and to the `y_e` along the other ends, at `t = 0` and
+in action, and `v` a `C¹` map whose loops have actions tending to `A_H(x)` as `s → -∞` and to
+`A_H(x₊)` as `s → ∞`, with `v(s, 0) → x₊(0)`. Let `w_k` be `C³` maps on `U` whose readings
+`w_k ∘ ψ_e` beyond the height `R₁` lie in `K` and solve the Floer equations of the end data, with
+actions tending to `A_H(x₊)` along `e₀` and to `A_H(y_e)` along every other end `e`, and
+`R_k → ∞`, such that `w_k → u` in `C¹` locally uniformly on `U` and the translates
+`w_k(ψ_{e₀}(s + 2R_k, t))` converge to `v` in `C¹` locally uniformly.
 
 Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t ∈ [0, 1]`, the bounds
 `C e^{-κ (R_k - |s - R_k|)}` to the stationary cylinder over `x` on the neck

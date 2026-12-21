@@ -76,7 +76,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 half-plane `s > a₀` into `U` and is of period one in `t`, such as the positive end chart of an end
 of the pair of pants or the chart of the recentred output end, whose reading lies in `K` and solves
 the Floer equation of `(J, H)` beyond the height `R₁`, is a Floer half-cylinder on
-`(max R₁ a₀, ∞) × ℝ` with loops of period one in `K`. -/
+`(max R₁ a₀, ∞) × ℝ` with loops of period one in `K`: `contDiffOn_comp_and_periodic` together with
+the hypotheses on `w ∘ φ` restricted to that half-plane. -/
 private theorem contDiffOn_comp_and_floer {U : Set (ℝ × ℝ)} {a₀ : ℝ} {φ : ℝ × ℝ → ℝ × ℝ}
     (hφ : ContDiff ℝ 3 φ) (hφU : ∀ z : ℝ × ℝ, a₀ < z.1 → φ z ∈ U)
     (hφper : ∀ s t, φ (s, t + 1) = φ (s, t)) {H : ℝ → V → ℝ}
@@ -92,8 +93,8 @@ private theorem contDiffOn_comp_and_floer {U : Set (ℝ × ℝ)} {a₀ : ℝ} {�
       ∀ z ∈ Ioi (max R₁ a₀) ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z.2 ((w ∘ φ) z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w ∘ φ) z : ℝ × ℝ →ₗ[ℝ] V) :=
-  ⟨hw.comp hφ.contDiffOn fun z hz ↦ hφU z ((le_max_right _ _).trans_lt hz.1),
-    fun s _ t ↦ by simp only [comp_apply, hφper],
+  have h := contDiffOn_comp_and_periodic hφ hφU hφper hw R₁
+  ⟨h.1.mono fun _ hz ↦ hz.1, h.2,
     fun s hs t ↦ hwK (s, t) ((le_max_left _ _).trans (le_of_lt hs)),
     fun z hz ↦ hwF z ((le_max_left _ _).trans (le_of_lt hz.1))⟩
 
@@ -333,9 +334,9 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
     hAwxp hwu hdwu hwv hdwv
   -- The ends `e ≠ e₀`, which do not break, are thin; the return maps at the asymptotic orbits fix
   -- no nonzero vector.
-  exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin hφ hφU hφper
-    (E := {e | e ≠ e₀}) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW (fun e _ ↦ hJ e)
-    (fun e _ ↦ hJper e) hK hKW (fun e _ ↦ hJt e) hx (by simpa using hxper 0)
+  exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin (hφ e₀)
+    (hφU e₀) (hφper e₀) hφ hφU hφper (E := {e | e ≠ e₀}) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW
+    (fun e _ ↦ hJ e) (fun e _ ↦ hJper e) hK hKW (fun e _ ↦ hJt e) hx (by simpa using hxper 0)
     (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e₀) ((hH e₀).of_le (by norm_num)) hx
       (hnd e₀ x hxper hx hxK))
     hxp (by simpa using hxpper 0)
@@ -344,7 +345,8 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
     hy (fun e he ↦ by simpa using hyper e he 0)
     (fun e he _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e) ((hH e).of_le (by norm_num))
       (hy e he) (hnd e (y e) (hyper e he) (hy e he) (hyK e he)))
-    (hR.eventually_ge_atTop 0) hw (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hneck hend fun e he ↦
+    (hR.eventually_ge_atTop 0) hw (hwK e₀) (hwF e₀) (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hneck hend
+    fun e he ↦
       eventually_eventually_forall_norm_comp_sub_le_and_integral_le hU (hφ e) (hφU e) (hφper e)
         (hH e) (hHper e) hW (hJ e) (hJper e) hK hKW (hJt e) (hL e) (hnd e) (hyper e he) (hy e he)
         (hyK e he) hu (huy e he) (hAuy e he) hw (hwK e) (hwF e) (hAwy e he) hwu hdwu
