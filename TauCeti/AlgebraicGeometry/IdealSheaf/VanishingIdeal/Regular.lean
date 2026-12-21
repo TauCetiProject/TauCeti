@@ -69,7 +69,8 @@ theorem exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList
 /-- For a point `ξ` on a locally Noetherian scheme with regular local ring of dimension `m + 1`,
 the reduced ideal sheaf of `closure {ξ}` is generated on some affine open neighbourhood `U` by
 a tuple `s` of length `m + 1` such that placing any entry first yields a weakly regular sequence. -/
-theorem exists_affineOpen_isWeaklyRegular_vanishingIdeal [IsLocallyNoetherian X] {ξ : X}
+theorem exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton_ideal
+    [IsLocallyNoetherian X] {ξ : X}
     [IsRegularLocalRing (X.presheaf.stalk ξ)] {m : ℕ}
     (hdim : ringKrullDim (X.presheaf.stalk ξ) = ((m + 1 : ℕ) : WithBot ℕ∞)) :
     ∃ U : X.affineOpens, ξ ∈ U.val ∧ ∃ s : Fin (m + 1) → Γ(X, U),

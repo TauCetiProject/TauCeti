@@ -114,7 +114,8 @@ private lemma ChartSetup.isPrime {ξ : X} (c : ChartSetup ξ) :
 private theorem exists_chartSetup {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)]
     (hξ : maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥) : Nonempty (ChartSetup ξ) := by
   obtain ⟨m, hdim⟩ := IsLocalRing.exists_ringKrullDim_eq_succ_of_maximalIdeal_ne_bot hξ
-  obtain ⟨U, hξU, s, hof, hreg⟩ := exists_affineOpen_isWeaklyRegular_vanishingIdeal hdim
+  obtain ⟨U, hξU, s, hof, hreg⟩ :=
+    exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton_ideal hdim
   exact ⟨⟨m, U, hξU, s, hof, hreg⟩⟩
 
 namespace ChartSetup
@@ -411,9 +412,8 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
       ((c - 1 : ℕ) : ℕ∞) := by
   intro I
   rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint hξ R hdim,
-    stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
-  rw [Ideal.localOrder_eq_natCast_iff]
-  exact ⟨le_rfl, (Ideal.pow_succ_lt_pow (IsDiscreteValuationRing.not_a_field _) _).not_ge⟩
+    stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ,
+    Ideal.localOrder_maximalIdeal_pow]
 
 end ExceptionalAndRamification
 

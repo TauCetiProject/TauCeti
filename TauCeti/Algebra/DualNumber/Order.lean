@@ -25,14 +25,7 @@ open IsLocalRing
 @[simp]
 theorem localOrder_maximalIdeal {k : Type*} [Field k] :
     (maximalIdeal (DualNumber k)).localOrder = 1 := by
-  refine le_antisymm (le_of_not_gt fun hlt ↦ ?_) ?_
-  · have h2 : ((2 : ℕ) : ℕ∞) ≤ (maximalIdeal (DualNumber k)).localOrder := by
-      have : ((1 : ℕ) : ℕ∞) + 1 ≤ (maximalIdeal (DualNumber k)).localOrder :=
-        ENat.natCast_add_one_le_iff.mpr (by simpa using hlt)
-      exact_mod_cast this
-    rw [Ideal.natCast_le_localOrder_iff, maximalIdeal_sq_eq_bot,
-      maximalIdeal_eq_span_singleton_eps, Ideal.span_singleton_le_iff_mem, Ideal.mem_bot] at h2
-    exact eps_ne_zero h2
-  · rw [← Nat.cast_one, Ideal.natCast_le_localOrder_iff, _root_.pow_one]
+  let := IsNoetherianRing.of_finite k (DualNumber k)
+  exact Ideal.localOrder_maximalIdeal_eq_one_of_not_isField DualNumber.not_isField
 
 end DualNumber
