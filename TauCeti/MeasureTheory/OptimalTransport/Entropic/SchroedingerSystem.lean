@@ -68,6 +68,8 @@ a different argument and is not proved here.
 * `TauCeti.exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le`: for marginals of equal mass and a
   kernel with values in `[a, b]`, the iterates started at `0` converge uniformly to a fixed point,
   with explicit bounds of order `tanh ((b - a) / 2) ^ (2 * n)`.
+* `TauCeti.bounded_neg_logIntegralExp` and `TauCeti.bounded_sinkhornSweep`: for a bounded kernel,
+  a half-step and a sweep give bounded measurable potentials, whatever they are applied to.
 * `TauCeti.isCoupling_withDensity_exp_of_sinkhornSweep_eq_self`: a fixed point of the sweep solves
   the Schrödinger system.
 * `TauCeti.exists_isCoupling_withDensity_exp_add`: the Schrödinger system for a bounded measurable
@@ -363,7 +365,8 @@ private theorem logIntegralExp_eq_zero_of_not_integrable (hg : Measurable g)
   funext x
   have hi : ¬Integrable (fun y ↦ Real.exp (g (x, y) + ψ y)) ν := fun hi ↦ hψ <| by
     refine (hi.bdd_mul (f := fun y ↦ Real.exp (-g (x, y))) (c := Real.exp (-a))
-      (by fun_prop : Measurable _).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)).congr (ae_of_all _ fun y ↦ ?_)
+      (by fun_prop : Measurable _).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)).congr
+      (ae_of_all _ fun y ↦ ?_)
     · rw [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp]
       exact neg_le_neg (hgab (x, y)).1
     · simp only [← Real.exp_add, neg_add_cancel_left]
@@ -685,9 +688,11 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} 
   {g : X × Y → ℝ} {M : ℝ}
 
 /-- **A fixed point of the Sinkhorn sweep solves the Schrödinger system.** Let `μ` be a finite
-measure, `ν` a measure of the same mass, and `g` a bounded measurable function on `X × Y`. If
-`ψ` is a fixed point of the sweep and `φ = -logIntegralExp g ν ψ` is its row potential, then `exp (φ(x) + ψ(y) + g(x, y))` is the density, against `μ.prod ν`, of a coupling of
-`μ` and `ν`. -/
+measure, `ν` a measure of the same mass, and `g` a bounded measurable function on `X × Y`. If `ψ`
+is a fixed point of the sweep and `φ = -logIntegralExp g ν ψ` is its row potential, then
+`exp (φ(x) + ψ(y) + g(x, y))` is the density, against `μ.prod ν`, of a coupling of `μ` and `ν`. No
+regularity of `ψ` is assumed: a fixed point is bounded and measurable
+(`TauCeti.bounded_sinkhornSweep`). -/
 theorem isCoupling_withDensity_exp_of_sinkhornSweep_eq_self [IsFiniteMeasure μ]
     (hμν : μ univ = ν univ) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {ψ : Y → ℝ}
     (hfix : sinkhornSweep g μ ν ψ = ψ) :
