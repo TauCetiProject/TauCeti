@@ -68,16 +68,18 @@ noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Ty
       lres.toAddMonoidHom.comp (characterLinearEquiv N G).toAddMonoidHom := by
     apply AddMonoidHom.ext
     intro φ
-    have h : characterLinearEquiv S G (Additive.ofMul (res φ.toMul)) =
-        lres (characterLinearEquiv N G (Additive.ofMul φ.toMul)) := by
-      rw [characterLinearEquiv_apply, characterLinearEquiv_apply]
-      apply LinearMap.ext
-      intro x
-      simp only [lres, res, LinearMap.lcomp_apply, Submodule.subtype_apply,
-        AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
-        MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
-        LinearMap.toAddMonoidHom_coe, toAdd_ofAdd]
-    exact h
+    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply]
+    -- The additive homomorphisms evaluate as the underlying linear maps.
+    -- Retagging `φ.toMul` as additive gives `φ`.
+    change characterLinearEquiv S G (Additive.ofMul (res φ.toMul)) =
+      lres (characterLinearEquiv N G (Additive.ofMul φ.toMul))
+    rw [characterLinearEquiv_apply, characterLinearEquiv_apply]
+    apply LinearMap.ext
+    intro x
+    simp only [lres, res, LinearMap.lcomp_apply, Submodule.subtype_apply,
+      AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
+      MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
+      LinearMap.toAddMonoidHom_coe, toAdd_ofAdd]
   let L := LinearMap.range lres
   let C := QuotientAddGroup.congr res.range.toAddSubgroup L.toAddSubgroup
     (characterLinearEquiv S G) (by
@@ -136,10 +138,13 @@ private theorem smithCokernelRestrictPi_apply (snf : Basis.SmithNormalForm S ι 
     (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
     smithCokernelRestrictPi snf M x i = x i.val := by
   unfold smithCokernelRestrictPi
-  -- The intermediate dependent product is reindexed along `Equiv.Set.univ`.
+  -- The restriction's source uses the family `Q` indexed by `Set.univ`, while
+  -- reindexing presents it as `Q ∘ Equiv.Set.univ _`. The two families agree
+  -- after unfolding the equivalence to the subtype projection.
   erw [LinearEquiv.trans_apply, LinearEquiv.piRestrictOfSubsingleton_apply,
     LinearEquiv.piCongrLeft_symm_apply]
-  -- The equivalence from the universal set evaluates at the underlying index.
+  -- Unfolding `Equiv.Set.univ` identifies the index with `i.val`. Rewriting the
+  -- index alone would change the type of the corresponding quotient.
   rfl
 
 /-- **Smith normal form decomposition of the Hom-cokernel.** `(S →ₗ[R] M) ⧸ range (S.subtype.lcomp
