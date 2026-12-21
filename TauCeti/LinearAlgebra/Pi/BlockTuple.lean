@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.CompleteLattice.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import TauCeti.LinearAlgebra.Pi.FunLeft
 
 /-!
 # Block tuples and the telescoping decomposition of a tuple
@@ -36,6 +39,8 @@ every constant tuple is a block tuple.
 
 ## Main results
 
+* `TauCeti.mem_range_blockTuple_iff`: the block tuples are precisely the tuples fixed by all
+  permutations within the two blocks.
 * `TauCeti.blockTuple_injective`, `TauCeti.finrank_range_blockTuple`: for `0 < j < n` the block
   tuples at `j` form a copy of `M × M`.
 * `TauCeti.range_const_le_range_blockTuple`: every constant tuple is a block tuple at every `j`.
@@ -102,6 +107,35 @@ theorem blockTuple_of_le (hj : n ≤ j) (p : M × M) :
 theorem blockTuple_self (a : M) : blockTuple R M n j (a, a) = Function.const _ a := by
   ext i
   simp
+
+/-- The block tuples are exactly the pullbacks along the Boolean map recording whether a
+coordinate lies before the cut. This includes cuts with an empty block. -/
+theorem range_blockTuple_eq_range_funLeft :
+    LinearMap.range (blockTuple R M n j) =
+      LinearMap.range (LinearMap.funLeft R M (fun i : Fin n ↦ decide (i.val < j))) := by
+  apply le_antisymm
+  · rintro _ ⟨⟨a, b⟩, rfl⟩
+    refine ⟨fun u ↦ if u then a else b, funext fun i ↦ ?_⟩
+    simp [LinearMap.funLeft_apply]
+  · rintro _ ⟨u, rfl⟩
+    refine ⟨(u true, u false), funext fun i ↦ ?_⟩
+    by_cases hi : i.val < j <;> simp [hi, LinearMap.funLeft_apply]
+
+open scoped Pointwise in
+/-- A tuple belongs to the block space exactly when it is fixed by every permutation
+preserving the cut. In particular the Weyl group of the two blocks acts trivially on
+the block space, even though it can move other tuples. -/
+theorem mem_range_blockTuple_iff {v : Fin n → M} :
+    v ∈ LinearMap.range (blockTuple R M n j) ↔
+      ∀ σ ∈ MulAction.stabilizer (Equiv.Perm (Fin n)) {i : Fin n | i.val < j}, v ∘ σ = v := by
+  rw [range_blockTuple_eq_range_funLeft, LinearMap.mem_range_funLeft_iff]
+  constructor
+  · intro hv σ hσ
+    exact funext fun i ↦ hv (decide_eq_decide.mpr (MulAction.mem_stabilizer_set.mp hσ i))
+  · intro hv i k hik
+    have hcut : i.val < j ↔ k.val < j := decide_eq_decide.mp hik
+    have h := hv (Equiv.swap i k) (Equiv.swap_mem_stabilizer.mpr hcut)
+    simpa using congrFun h k
 
 /-- Every constant tuple is a block tuple at every `j`. -/
 theorem range_const_le_range_blockTuple :
