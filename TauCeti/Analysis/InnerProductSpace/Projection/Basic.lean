@@ -22,6 +22,8 @@ satisfy `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)`. The orthogonal complement of a no
 codimension one.
 
 The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`.
+For a finite pairwise-orthogonal real family spanning `U`, its scalar projections sum to
+`U.starProjection`; zero vectors contribute zero.
 
 For finite-dimensional `U` and `V` with `dim V ≤ dim U`, a lower bound `k ‖u‖² ≤ ‖P_V u‖²` for
 `u ∈ U` transfers to the same lower bound `k ‖v‖² ≤ ‖P_U v‖²` for `v ∈ V`.
@@ -62,6 +64,9 @@ The submodule inclusion-adjoint identity is adapted from
 AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 
 ## Main results
+
+* `Submodule.starProjection_eq_sum_of_pairwise_orthogonal`: projection coordinates for a finite
+  orthogonal real family spanning a specified submodule, allowing zero vectors.
 
 * `Submodule.starProjection_congr`: equal subspaces have equal orthogonal projections, whatever
   instances provide them.
@@ -904,6 +909,48 @@ theorem starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne (v : E) :
   ext1 x
   rw [starProjection_singleton]
   simp [div_eq_inv_mul, mul_smul]
+
+section RealOrthogonalFamily
+
+open Finset
+open scoped RealInnerProductSpace
+
+/-- The projection onto the span of a finite pairwise-orthogonal real family is the sum of
+its scalar projections. Zero vectors are allowed and contribute zero. -/
+theorem starProjection_eq_sum_of_pairwise_orthogonal
+    {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fintype ι]
+    (U : Submodule ℝ V) [U.HasOrthogonalProjection] {v : ι → V}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0)
+    (hU : Submodule.span ℝ (Set.range v) = U) (M : V) :
+    U.starProjection M =
+      ∑ i, (⟪v i, M⟫ / ⟪v i, v i⟫) • v i := by
+  classical
+  subst hU
+  let c (i : ι) : ℝ := ⟪v i, M⟫ / ⟪v i, v i⟫
+  have hc (i : ι) : ⟪M, v i⟫ = c i * ⟪v i, v i⟫ := by
+    by_cases h : ⟪v i, v i⟫ = 0
+    · have hi : v i = 0 := inner_self_eq_zero.mp h
+      rw [hi, inner_zero_right, inner_zero_left, mul_zero]
+    · rw [real_inner_comm (v i) M]
+      exact (div_mul_cancel₀ _ h).symm
+  let P := ∑ j, c j • v j
+  have hsum (i : ι) : ∑ j, c j * ⟪v j, v i⟫ = c i * ⟪v i, v i⟫ := by
+    apply Finset.sum_eq_single i
+    · intro j _ hji
+      rw [hv hji, mul_zero]
+    · simp
+  have hgen (i : ι) : ⟪M - P, v i⟫ = 0 := by
+    simp only [P, inner_sub_left, sum_inner, real_inner_smul_left]
+    rw [hsum, hc, sub_self]
+  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (v := P) ?_ ?_
+  · exact Submodule.sum_mem _ fun i _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · intro N hN
+    obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hN
+    simp only [inner_sum, real_inner_smul_right, hgen, mul_zero, sum_const_zero]
+
+end RealOrthogonalFamily
+
 
 end Submodule
 

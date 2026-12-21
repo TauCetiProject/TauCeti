@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -47,36 +48,6 @@ theorem inner_adjMat_adjMat (rel : X → X → Fin (d + 1)) (i j : Fin (d + 1)) 
     simp only [adjMat_apply, ite_zero_mul_ite_zero]
     exact ite_eq_right fun h ↦ hij (h.1.symm.trans h.2)
 
-private theorem starProjection_span_eq_sum_of_orthogonal
-    {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fintype ι]
-    (v : ι → V) [(Submodule.span ℝ (Set.range v)).HasOrthogonalProjection]
-    (hv : ∀ i j, i ≠ j → ⟪v i, v j⟫ = 0) (M : V) :
-    (Submodule.span ℝ (Set.range v)).starProjection M =
-      ∑ i, (⟪v i, M⟫ / ⟪v i, v i⟫) • v i := by
-  classical
-  let c (i : ι) : ℝ := ⟪v i, M⟫ / ⟪v i, v i⟫
-  have hc (i : ι) : ⟪M, v i⟫ = c i * ⟪v i, v i⟫ := by
-    by_cases h : ⟪v i, v i⟫ = 0
-    · have hi : v i = 0 := inner_self_eq_zero.mp h
-      rw [hi, inner_zero_right, inner_zero_left, mul_zero]
-    · rw [real_inner_comm (v i) M]
-      exact (div_mul_cancel₀ _ h).symm
-  let P := ∑ j, c j • v j
-  have hsum (i : ι) : ∑ j, c j * ⟪v j, v i⟫ = c i * ⟪v i, v i⟫ := by
-    apply Finset.sum_eq_single i
-    · intro j _ hji
-      rw [hv j i hji, mul_zero]
-    · simp
-  have hgen (i : ι) : ⟪M - P, v i⟫ = 0 := by
-    simp only [P, inner_sub_left, sum_inner, real_inner_smul_left]
-    rw [hsum, hc, sub_self]
-  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (v := P) ?_ ?_
-  · exact Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  · intro N hN
-    obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hN
-    simp only [inner_sum, real_inner_smul_right, hgen, mul_zero, sum_const_zero]
-
 /-- The Frobenius projection onto `bmAlgebra rel` in adjacency coordinates
 (Godsil, *Association Schemes*, Theorem 3.2.1). This formula also holds for a class function
 with empty classes, whose adjacency matrices vanish. -/
@@ -87,7 +58,8 @@ theorem starProjection_bmAlgebra_eq_sum (rel : X → X → Fin (d + 1))
   classical
   have hv (i j : Fin (d + 1)) (hij : i ≠ j) : ⟪adjMat rel i, adjMat rel j⟫ = 0 := by
     rw [inner_adjMat_adjMat, ite_eq_right hij]
-  rw [bmAlgebra_eq_span, starProjection_span_eq_sum_of_orthogonal (adjMat rel) hv]
+  rw [(bmAlgebra rel).starProjection_eq_sum_of_pairwise_orthogonal hv
+    (bmAlgebra_eq_span rel).symm]
   simp only [inner_adjMat_adjMat, ite_true]
 
 /-- The Frobenius projection onto the Bose–Mesner algebra in primitive-idempotent coordinates. -/
@@ -112,7 +84,8 @@ theorem starProjection_bmAlgebra_eq_sum_idempotents [DecidableEq X]
       Matrix.conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h]
   have hv (i j : Fin (d + 1)) (hij : i ≠ j) : ⟪E i, E j⟫ = 0 := by
     rw [hinner, ite_eq_right hij]
-  rw [← hE.span_eq_bmAlgebra, starProjection_span_eq_sum_of_orthogonal E hv]
+  rw [(bmAlgebra rel).starProjection_eq_sum_of_pairwise_orthogonal hv
+    hE.span_eq_bmAlgebra]
   simp only [hM, hinner, ite_true]
 
 /-- Frobenius projection onto the Bose–Mesner algebra of an association scheme preserves
