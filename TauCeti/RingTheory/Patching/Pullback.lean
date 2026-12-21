@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Ring.Limits
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Category.Ring.Pullback
 public import TauCeti.RingTheory.Patching.ExactSquare
-import Mathlib.CategoryTheory.Limits.Preserves.Finite
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Flat base change of affine pinching squares
@@ -31,37 +29,6 @@ open CategoryTheory TensorProduct TauCeti
 universe u
 
 variable {R B D C : Type u} [CommRing R] [CommRing B] [CommRing D] [CommRing C]
-
-/-- A square of commutative rings is a pullback exactly when its diagonal is injective
-and its image is the kernel of the difference map. -/
-theorem TauCeti.isPullback_ofHom_iff_injective_and_exact
-    {f : R →+* B} {g : R →+* D} {p : B →+* C} {q : D →+* C} :
-    IsPullback (CommRingCat.ofHom f) (CommRingCat.ofHom g)
-        (CommRingCat.ofHom p) (CommRingCat.ofHom q) ↔
-      Function.Injective (fun r ↦ (f r, g r)) ∧
-        Function.Exact (fun r ↦ (f r, g r)) (fun x : B × D ↦ p x.1 - q x.2) := by
-  constructor
-  · intro h
-    obtain ⟨hw, hi, he⟩ := (Limits.Types.isPullback_iff ..).mp (h.map (forget CommRingCat))
-    refine ⟨fun x y hxy ↦ hi x y (Prod.mk.inj hxy), ?_⟩
-    rintro ⟨b, d⟩
-    rw [sub_eq_zero]
-    constructor
-    · intro hd
-      obtain ⟨x, hx, hy⟩ := he b d hd
-      exact ⟨x, Prod.ext hx hy⟩
-    · rintro ⟨x, hx⟩
-      rw [← hx]
-      exact ConcreteCategory.congr_hom hw x
-  · rintro ⟨hi, he⟩
-    refine IsPullback.of_map_of_faithful (forget CommRingCat) ?_
-    rw [Limits.Types.isPullback_iff]
-    refine ⟨?_, fun x y hxy ↦ hi (Prod.ext hxy.1 hxy.2), fun b d hbd ↦ ?_⟩
-    · ext r
-      exact sub_eq_zero.mp ((he (f r, g r)).mpr ⟨r, rfl⟩)
-    · obtain ⟨r, hr⟩ := (he (b, d)).mp (sub_eq_zero.mpr hbd)
-      exact ⟨r, Prod.mk.inj hr⟩
-
 variable [Algebra R B] [Algebra R D] [Algebra B C] [Algebra D C]
 
 /-- A pullback along a surjection has a short exact patching sequence. -/
@@ -91,12 +58,11 @@ theorem TauCeti.isPullback_rTensor_iff_of_exact
       Function.Injective (patchingDiagonal R B D S) := by
   rw [TauCeti.isPullback_ofHom_iff_injective_and_exact]
   rw [funext (patchingDiagonal_apply (R := R) (R₁ := B) (R₂ := D) (M := S))] at hex ⊢
-  -- Tensoring each map with the identity acts by rTensor on the underlying modules.
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    Algebra.TensorProduct.includeRight_apply, ← AlgHom.rTensor_toLinearMap_apply]
   refine and_iff_left ?_
   intro x
-  specialize hex x
-  rw [patchingDifference_apply] at hex
-  exact hex
+  simpa only [patchingDifference_apply] using hex x
 
 /-- Scalar extension preserves the pullback exactly when the two base-changed
 structure maps are jointly injective. -/
