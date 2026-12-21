@@ -44,6 +44,10 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.lift_ι` and `TauCeti.InvariantWordAlgebra.lift_comp_ι`: its value on
   generator classes.
 * `TauCeti.InvariantWordAlgebra.hom_ext`: uniqueness of maps given their generator values.
+* `TauCeti.InvariantWordAlgebra.map`: functoriality in homomorphisms of groups over `Q`, with
+  `TauCeti.InvariantWordAlgebra.map_id`, `TauCeti.InvariantWordAlgebra.map_comp` and
+  `TauCeti.InvariantWordAlgebra.map_surjective`.
+* `TauCeti.InvariantWordAlgebra.congr`: the isomorphism induced by an isomorphism over `Q`.
 
 ## References
 
@@ -392,6 +396,88 @@ variable {N φ hφ} in
     MvPolynomial.algHom_ext fun p => by
       simpa only [ι_apply, AlgHom.comp_apply] using h p.2.1 p.2.2
   exact (AlgHom.cancel_right (mk_surjective N φ hφ q)).mp hm
+
+section Map
+
+variable {Γ' Γ'' : Type*} [Group Γ'] [Group Γ''] {q' : Γ' →* Q} {q'' : Γ'' →* Q}
+
+variable {N φ hφ} in
+/-- The classes at the tuples `g ∘ γ` satisfy the relations for word substitution at `γ`. -/
+private theorem ι_comp_lift_comp_eq (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ)
+    (t : Fin m → FreeGroup (Fin n)) (f : invariants N φ hφ m) (h : invariants N φ hφ n)
+    (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
+      f.val R (FreeGroup.lift x ∘ t) = h.val R x) :
+    ι N φ hφ q' (g ∘ FreeGroup.lift γ ∘ t) f = ι N φ hφ q' (g ∘ γ) h := by
+  have e : g ∘ FreeGroup.lift γ ∘ t = FreeGroup.lift (g ∘ γ) ∘ t :=
+    funext fun i ↦ FreeGroup.hom_map_lift g γ (t i)
+  rw [e]
+  exact ι_freeGroupLift_comp_eq (g ∘ γ) t f h fun R x hx ↦
+    pull R x fun i ↦ (hx i).trans (DFunLike.congr_fun hg (γ i))
+
+/-- The homomorphism induced by a homomorphism `g : Γ →* Γ'` over `Q`. It sends the class of an
+invariant function at a tuple `γ` to the class of the same function at the tuple `g ∘ γ`. -/
+def map (g : Γ →* Γ') (hg : q'.comp g = q) :
+    InvariantWordAlgebra N φ hφ q →ₐ[k] InvariantWordAlgebra N φ hφ q' :=
+  lift q (fun γ ↦ ι N φ hφ q' (g ∘ γ)) (ι_comp_lift_comp_eq g hg)
+
+/-- The induced homomorphism sends the class at `γ` to the class at `g ∘ γ`. -/
+@[simp]
+theorem map_ι (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ) (f : invariants N φ hφ n) :
+    map N φ hφ g hg (ι N φ hφ q γ f) = ι N φ hφ q' (g ∘ γ) f :=
+  lift_ι (fun γ ↦ ι N φ hφ q' (g ∘ γ)) (ι_comp_lift_comp_eq g hg) γ f
+
+/-- The identity of `Γ` induces the identity. -/
+@[simp]
+theorem map_id : map N φ hφ (MonoidHom.id Γ) (MonoidHom.comp_id q) = AlgHom.id k _ :=
+  hom_ext fun γ f ↦ map_ι N φ hφ (MonoidHom.id Γ) (MonoidHom.comp_id q) γ f
+
+/-- A composite homomorphism induces the composite of the induced homomorphisms. -/
+theorem map_comp (g : Γ →* Γ') (hg : q'.comp g = q) (g' : Γ' →* Γ'') (hg' : q''.comp g' = q') :
+    map N φ hφ (g'.comp g) (by rw [← MonoidHom.comp_assoc, hg', hg]) =
+      (map N φ hφ g' hg').comp (map N φ hφ g hg) :=
+  hom_ext fun γ f ↦ by
+    rw [AlgHom.comp_apply, map_ι, map_ι, map_ι, MonoidHom.coe_comp, Function.comp_assoc]
+
+/-- Two successive induced homomorphisms agree with the one that the composite induces. -/
+@[simp]
+theorem map_map (g : Γ →* Γ') (hg : q'.comp g = q) (g' : Γ' →* Γ'') (hg' : q''.comp g' = q')
+    (x : InvariantWordAlgebra N φ hφ q) :
+    map N φ hφ g' hg' (map N φ hφ g hg x) =
+      map N φ hφ (g'.comp g) (by rw [← MonoidHom.comp_assoc, hg', hg]) x :=
+  (AlgHom.congr_fun (map_comp N φ hφ g hg g' hg') x).symm
+
+/-- A surjective homomorphism of groups over `Q` induces a surjective homomorphism of algebras. -/
+theorem map_surjective {g : Γ →* Γ'} (hg : q'.comp g = q) (h : Function.Surjective g) :
+    Function.Surjective (map N φ hφ g hg) := fun y ↦ by
+  obtain ⟨n, γ, f, rfl⟩ := exists_ι_eq y
+  obtain ⟨γ, rfl⟩ := h.comp_left γ
+  exact ⟨ι N φ hφ q γ f, map_ι N φ hφ g hg γ f⟩
+
+/-- The isomorphism induced by an isomorphism of groups over `Q`. -/
+def congr (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) :
+    InvariantWordAlgebra N φ hφ q ≃ₐ[k] InvariantWordAlgebra N φ hφ q' :=
+  have he' : q.comp e.symm.toMonoidHom = q' :=
+    MonoidHom.ext fun x ↦ by simp [← he]
+  .ofAlgHom (map N φ hφ e.toMonoidHom he) (map N φ hφ e.symm.toMonoidHom he')
+    (hom_ext fun γ f ↦ by simp [← Function.comp_assoc])
+    (hom_ext fun γ f ↦ by simp [← Function.comp_assoc])
+
+/-- The induced isomorphism sends the class at `γ` to the class at `e ∘ γ`. -/
+@[simp]
+theorem congr_ι (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) (γ : Fin n → Γ)
+    (f : invariants N φ hφ n) :
+    congr N φ hφ e he (ι N φ hφ q γ f) = ι N φ hφ q' (e ∘ γ) f :=
+  map_ι N φ hφ e.toMonoidHom he γ f
+
+/-- The inverse of the induced isomorphism sends the class at `γ` to the class at `e.symm ∘ γ`. -/
+@[simp]
+theorem congr_symm_ι (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) (γ : Fin n → Γ')
+    (f : invariants N φ hφ n) :
+    (congr N φ hφ e he).symm (ι N φ hφ q' γ f) = ι N φ hφ q (e.symm ∘ γ) f := by
+  rw [AlgEquiv.symm_apply_eq, congr_ι, ← Function.comp_assoc, MulEquiv.self_comp_symm,
+    Function.id_comp]
+
+end Map
 
 end InvariantWordAlgebra
 end
