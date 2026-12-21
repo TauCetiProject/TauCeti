@@ -40,8 +40,8 @@ open Bundle MulOpposite
 
 namespace TauCeti.PrincipalBundle
 
-variable {B : Type} [TopologicalSpace B]
-  (P : B → Type) [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
+variable {B : Type*} [TopologicalSpace B]
+  (P : B → Type*) [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
 
 /-- The quotient map `(p, w) ↦ [p, w]` onto the line `P ×_{U(1)} ℂ`. -/
