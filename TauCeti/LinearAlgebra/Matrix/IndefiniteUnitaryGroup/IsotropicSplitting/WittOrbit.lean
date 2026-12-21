@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.RowCol
-import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 
 /-!
 # The orbit of the isotropic frame of a splitting
@@ -108,16 +107,6 @@ theorem orbit_k (hσ : ∃ z : K, star z ≠ z) :
     simp only [Subgroup.smul_def, GeneralLinearGroup.smul_def, ← hg, InvMemClass.coe_inv,
       ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
-omit [DecidableEq p] in
-/-- An element `g` of the unitary group maps the span of the columns of `X` to the span of the
-columns of `g X`. -/
-private theorem smul_range_mulVecLin (g : unitaryGroupOf A) (X : Matrix n p K) :
-    g • LinearMap.range X.mulVecLin =
-      LinearMap.range (((g : GL n K) : Matrix n n K) * X).mulVecLin := by
-  ext x
-  simp [Submodule.mem_smul_pointwise_iff_exists, Subgroup.smul_def, Units.smul_def,
-    mulVec_mulVec]
-
 /-- **The totally isotropic subspaces spanned by frames of rank `|p|` form one orbit.** Over a
 field whose involution is not the identity, the orbit of the span of the columns of `k` under the
 unitary group `U(A)` is the set of spans of the columns of the `n × p` matrices `X` with linearly
@@ -126,17 +115,21 @@ theorem orbit_range_mulVecLin_k (hσ : ∃ z : K, star z ≠ z) :
     orbit (unitaryGroupOf A) (LinearMap.range D.k.mulVecLin) =
       {W | ∃ X : Matrix n p K, Function.Injective X.mulVec ∧ Xᴴ * A * X = 0 ∧
         W = LinearMap.range X.mulVecLin} := by
+  have h_smul (g : unitaryGroupOf A) :
+      g • LinearMap.range D.k.mulVecLin = LinearMap.range (g • D.k).mulVecLin := by
+    rw [Subgroup.smul_def, GeneralLinearGroup.smul_range_mulVecLin, Subgroup.smul_def,
+      GeneralLinearGroup.smul_def]
   ext W
   constructor
   · rintro ⟨g, rfl⟩
     have h : g • D.k ∈ orbit (unitaryGroupOf A) D.k := mem_orbit _ _
     rw [D.orbit_k hσ] at h
-    exact ⟨g • D.k, h.1, h.2, smul_range_mulVecLin g D.k⟩
+    exact ⟨g • D.k, h.1, h.2, h_smul g⟩
   · rintro ⟨X, hX, hXX, rfl⟩
     obtain ⟨g, rfl⟩ : X ∈ orbit (unitaryGroupOf A) D.k := by
       rw [D.orbit_k hσ]
       exact ⟨hX, hXX⟩
-    exact ⟨g, smul_range_mulVecLin g D.k⟩
+    exact ⟨g, h_smul g⟩
 
 /-- **The stabiliser of the span of `k` is the parabolic subgroup.** An element `g` of the unitary
 group maps the span of the columns of `k` to itself exactly when `g k = k a` for some
@@ -144,7 +137,8 @@ group maps the span of the columns of `k` to itself exactly when `g k = k a` for
 theorem stabilizer_range_mulVecLin_k :
     stabilizer (unitaryGroupOf A) (LinearMap.range D.k.mulVecLin) = D.parabolic := by
   ext g
-  rw [mem_stabilizer_iff, smul_range_mulVecLin, mem_parabolic_iff]
+  rw [mem_stabilizer_iff, Subgroup.smul_def, GeneralLinearGroup.smul_range_mulVecLin,
+    mem_parabolic_iff]
   constructor
   · intro h
     obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le (D.mulVec_mul_k_injective g) h.le

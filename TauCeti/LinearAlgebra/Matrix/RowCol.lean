@@ -120,17 +120,20 @@ section SingleColumn
 variable {ι m R : Type*} [Unique ι]
 
 /-- A matrix with one column is the column matrix of its only column. -/
+@[simp]
 theorem replicateCol_col_default (X : Matrix m ι R) : replicateCol ι (X.col default) = X := by
   ext i j
   rw [replicateCol_apply, col_apply, Unique.eq_default j]
 
 /-- The column range of a matrix with the single column `v` is the span of `v`. -/
+@[simp]
 theorem range_mulVecLin_replicateCol [CommSemiring R] (v : m → R) :
     LinearMap.range (replicateCol ι v).mulVecLin = Submodule.span R {v} := by
   rw [range_mulVecLin, Set.range_unique, col_replicateCol]
 
 /-- Over a domain, multiplication by a matrix with the single column `v` is injective exactly when
 `v` is nonzero. -/
+@[simp]
 theorem mulVec_replicateCol_injective_iff [CommRing R] [IsDomain R] {v : m → R} :
     Function.Injective (replicateCol ι v).mulVec ↔ v ≠ 0 := by
   rw [mulVec_injective_iff, linearIndependent_unique_iff, col_replicateCol]
