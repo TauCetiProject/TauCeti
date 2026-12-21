@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
@@ -18,6 +20,7 @@ public import TauCeti.Logic.Small.Opposite
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Artinian
 import TauCeti.Algebra.Category.ModuleCat.Noetherian
 import TauCeti.CategoryTheory.Subobject.Equivalence
 
@@ -47,10 +50,11 @@ through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`, and
 (`TauCeti/Logic/Small/Opposite.lean`).
 
 The equivalence transfers the notions of `TauCeti.ModCat`: projectivity, exactness of short
-complexes, finite generation, finite presentation and the Noetherian property. For finite
-generation and presentation, a finite free module `Aⁿ` corresponds to the finite sum of `n`
-copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the representable module
-`Hom(-, ∗)` is a Noetherian object (`TauCeti.ModCat.isNoetherianObject_yoneda_obj_singleObj_iff`).
+complexes, finite generation, finite presentation and the Noetherian and Artinian properties.
+For finite generation and presentation, a finite free module `Aⁿ` corresponds to the finite sum
+of `n` copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the
+representable module `Hom(-, ∗)` is a Noetherian object
+(`TauCeti.ModCat.isNoetherianObject_yoneda_obj_singleObj_iff`).
 
 ## Main definitions
 
@@ -78,7 +82,8 @@ copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the r
   `CategoryTheory.ShortComplex.exact_map_moduleCatEquivModCat_functor_iff`,
   `ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff`,
   `ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff`,
-  `ModuleCat.isNoetherianObject_moduleCatEquivModCat_iff`: the transfer lemmas.
+  `ModuleCat.isNoetherianObject_moduleCatEquivModCat_iff`,
+  `ModuleCat.isArtinianObject_moduleCatEquivModCat_iff`: the transfer lemmas.
 
 ## References
 
@@ -678,6 +683,13 @@ corresponding module over `SingleObj Aᵐᵒᵖ` is a Noetherian object. -/
 theorem isNoetherianObject_moduleCatEquivModCat_iff (M : ModuleCat.{v} A) :
     IsNoetherianObject ((moduleCatEquivModCat A).functor.obj M) ↔ IsNoetherian A M :=
   ((moduleCatEquivModCat A).isNoetherianObject_functor_obj_iff M).trans (isNoetherianObject_iff M)
+
+/-- **Transfer of the Artinian property**: a left `A`-module is Artinian exactly when the
+corresponding module over `SingleObj Aᵐᵒᵖ` is an Artinian object. -/
+theorem isArtinianObject_moduleCatEquivModCat_iff (M : ModuleCat.{v} A) :
+    IsArtinianObject ((moduleCatEquivModCat A).functor.obj M) ↔ IsArtinian A M :=
+  by rw [(moduleCatEquivModCat A).isArtinianObject_functor_obj_iff, IsArtinianObject,
+    ObjectProperty.is_iff, isArtinianObject_iff]
 
 end ModuleCat
 
