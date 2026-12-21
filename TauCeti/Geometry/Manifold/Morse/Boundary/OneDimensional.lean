@@ -36,9 +36,11 @@ the integral Morse boundary of `p` has coefficients `±1` at `q₀` and `q₁`, 
 the augmentation signs, and `0` elsewhere. On the circle with two maxima and two minima this
 determines the Morse differential up to the orientations of the unstable manifolds.
 
-The Morse cohomology of degree zero is spanned by the augmentation in every dimension
+For a Morse–Smale pseudo-gradient on a compact connected manifold of any dimension, the Morse
+cohomology of degree zero is spanned by the augmentation
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.eq_smul_signedMorseAugmentation`, in
-`TauCeti.Geometry.Manifold.Morse.Boundary.DegreeZero`).
+`TauCeti.Geometry.Manifold.Morse.Boundary.DegreeZero`). In dimension one this applies to every
+adapted pseudo-gradient, through `TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one`.
 
 ## Main results
 
@@ -318,55 +320,6 @@ theorem exists_ne_morseBoundary_single_of_finrank_eq_one (hE : finrank ℝ E = 1
 
 end IsMorseSmale
 
-omit [ConnectedSpace M] in
-/-- **The integral Morse boundary of a maximum from its trajectories.** Let `p` be a critical point
-of index `1`, with exactly one trajectory to a critical point `q₀` of index `0`, some trajectories
-to another critical point `q₁` of index `0`, and none to any other point but `p`. Then the integral
-Morse boundary of `p` has coefficient `±1` at `q₀`, coefficients cancelling at `q₀` and `q₁` once
-weighted by the augmentation signs, and `0` elsewhere. -/
-private theorem signedMorseBoundaryCoeff_of_morseTrajectorySlice (hf : IsMorse 𝓘(ℝ, E) f)
-    (hE : finrank ℝ E = 1) (𝔬 : MorseOrientation f X) {p q₀ q₁ : criticalPoints 𝓘(ℝ, E) f}
-    (hpi : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) (hQ : q₀ ≠ q₁)
-    (hq₀ : manifoldMorseIndex 𝓘(ℝ, E) f q₀ = 0)
-    (hy₀ : ∃ y₀, hX.morseTrajectorySlice p q₀ = {y₀})
-    (hempty : ∀ q : M, q ≠ p → q ≠ q₀ → q ≠ q₁ → hX.morseTrajectorySlice p q = ∅) :
-    (hX.signedMorseBoundaryCoeff 𝔬 p q₀ = 1 ∨ hX.signedMorseBoundaryCoeff 𝔬 p q₀ = -1) ∧
-      𝔬.augmentationSign q₁ * hX.signedMorseBoundaryCoeff 𝔬 p q₁ =
-        -(𝔬.augmentationSign q₀ * hX.signedMorseBoundaryCoeff 𝔬 p q₀) ∧
-      ∀ q, q ≠ q₀ → q ≠ q₁ → hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
-  classical
-  have h := hX.isMorseSmale_of_finrank_eq_one hf hE
-  obtain ⟨y₀, hy₀⟩ := hy₀
-  -- Away from `q₀` and `q₁` there is no trajectory, so the coefficient vanishes.
-  have hzero (q : criticalPoints 𝓘(ℝ, E) f) (h₀ : q ≠ q₀) (h₁ : q ≠ q₁) :
-      hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
-    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-    · have hqp : (q : M) ≠ p := fun he ↦ by rw [Subtype.ext he] at hpq; omega
-      rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
-        hempty q hqp (fun he ↦ h₀ (Subtype.ext he)) (fun he ↦ h₁ (Subtype.ext he)),
-        finsum_mem_empty]
-    · exact signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq
-  -- At `q₀` there is a single trajectory, of sign `±1`.
-  have hpq₀ : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₀ + 1 := by
-    rw [hpi, hq₀]
-  have hsign : hX.signedMorseBoundaryCoeff 𝔬 p q₀ = 1 ∨
-      hX.signedMorseBoundaryCoeff 𝔬 p q₀ = -1 := by
-    have hmem : y₀ ∈ hX.morseTrajectorySlice p q₀ := hy₀ ▸ mem_singleton y₀
-    rw [hX.mem_morseTrajectorySlice] at hmem
-    rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq₀, signedTrajectoryCount_def, hy₀,
-      finsum_mem_singleton]
-    exact trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q₀)
-      h hf ⟨hmem.1, hmem.2.1⟩
-  -- The weighted coefficients add up to zero.
-  have hsum := h.finsum_augmentationSign_mul_signedMorseBoundaryCoeff hf 𝔬 p
-  rw [finsum_eq_sum_of_support_subset (s := {q₀, q₁}) _ fun q hq ↦ by
-      by_contra hmem
-      simp only [Finset.coe_insert, Finset.coe_singleton, mem_insert_iff, mem_singleton_iff,
-        not_or] at hmem
-      exact hq (by simp [hzero q hmem.1 hmem.2]),
-    Finset.sum_pair hQ] at hsum
-  exact ⟨hsign, eq_neg_of_add_eq_zero_right hsum, hzero⟩
-
 /-- **The integral Morse boundary of a maximum on a one-dimensional manifold.** Let `p` be a
 critical point of index `1` on a compact connected manifold of dimension `1`, and suppose that `f`
 has a critical point `c` other than `p` whose index is not `0`. For every choice of orientations,
@@ -383,10 +336,27 @@ theorem exists_ne_signedMorseBoundaryCoeff_of_finrank_eq_one (hf : IsMorse 𝓘(
       𝔬.augmentationSign q₁ * hX.signedMorseBoundaryCoeff 𝔬 p q₁ =
         -(𝔬.augmentationSign q₀ * hX.signedMorseBoundaryCoeff 𝔬 p q₀) ∧
       ∀ q, q ≠ q₀ → q ≠ q₁ → hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
-  obtain ⟨q₀, q₁, hQ, hq₀, hq₁, hy₀, -, hempty⟩ :=
+  classical
+  obtain ⟨q₀, q₁, hQ, hq₀, hq₁, ⟨y₀, hy₀⟩, ⟨y₁, hy₁⟩, -⟩ :=
     hX.exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one hf hE hpi hcp hci
-  exact ⟨q₀, q₁, hQ, hq₀, hq₁,
-    hX.signedMorseBoundaryCoeff_of_morseTrajectorySlice hf hE 𝔬 hpi hQ hq₀ hy₀ hempty⟩
+  obtain ⟨b, s, hs, -, hend, hcoeff⟩ := (hX.isMorseSmale_of_finrank_eq_one hf hE)
+    |>.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq hf 𝔬 hpi
+  -- `q₀` and `q₁` are reached by trajectories from `p`, so they are the two ends `b 0` and `b 1`.
+  have hreach {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0) {y : M}
+      (hy : hX.morseTrajectorySlice p q = {y}) : q = b 0 ∨ q = b 1 := by
+    have hmem := hX.mem_morseTrajectorySlice.1 (hy ▸ mem_singleton y)
+    exact hend q (fun he ↦ by rw [he, hpi] at hq; exact one_ne_zero hq) ⟨y, hmem.1, hmem.2.1⟩
+  have hc := hX.augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff 𝔬 hpi
+  refine ⟨q₀, q₁, hQ, hq₀, hq₁, ?_⟩
+  rcases hreach hq₀ hy₀ with rfl | rfl <;> rcases hreach hq₁ hy₁ with rfl | rfl
+  all_goals first
+    | exact absurd rfl hQ
+    | refine ⟨?_, by rw [hcoeff, hcoeff]; simp [hQ, hQ.symm], fun q h₀ h₁ ↦ ?_⟩
+      · rw [← hc, hcoeff]
+        rcases hs with rfl | rfl <;>
+          rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one hq₀ with h | h <;> simp [h, hQ]
+      · rw [← hc, hcoeff]
+        simp [Ne.symm h₀, Ne.symm h₁]
 
 end IsAdaptedPseudoGradient
 

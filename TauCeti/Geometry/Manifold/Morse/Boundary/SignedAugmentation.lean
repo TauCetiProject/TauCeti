@@ -74,6 +74,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   index `1` to one `q` of index `0`, measured against the orientation data at `p`
   (`indexOneTrajectorySign`), add up to the augmentation sign of `q` times the boundary
   coefficient.
+* `augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff`: at a critical point of
+  index `1`, each boundary coefficient is recovered from its product with the augmentation sign.
 * `IsMorseSmale.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq`: the two trajectories
   leaving a critical point of index `1` end at critical points `b 0` and `b 1` of index `0`, and the
   boundary coefficients, weighted by the augmentation signs, are `±(δ_{b 0} - δ_{b 1})`.
@@ -462,6 +464,19 @@ private theorem exists_eq_of_morseTrajectorySlice_eq_image {p : M} {w b : Fin 2 
   rw [hslice _ hpq] at hmem
   obtain ⟨i, hi, -⟩ := hmem
   exact ⟨i, hi.symm⟩
+
+/-- **The boundary of a critical point of index `1` from its weighted coefficients.** For a
+critical point `p` of index `1`, each boundary coefficient is recovered from its product with the
+augmentation sign: `ε(q) (ε(q) ∂(p)_q) = ∂(p)_q`, as `ε(q)² = 1` at index `0` and `∂(p)_q = 0` at
+every other index. -/
+theorem augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff
+    (𝔬 : MorseOrientation f X) {p : criticalPoints 𝓘(ℝ, E) f}
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) (q : criticalPoints 𝓘(ℝ, E) f) :
+    𝔬.augmentationSign q * (𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q) =
+      hX.signedMorseBoundaryCoeff 𝔬 p q := by
+  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+  · rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one hq with h | h <;> simp [h]
+  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), mul_zero, mul_zero]
 
 /-! ### The augmentation vanishes on boundaries -/
 
