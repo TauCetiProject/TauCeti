@@ -72,6 +72,8 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
   zero term of `ω(g, h) ϱ(h⁻¹ X kCoord x g) f`.
 * `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi`: the Levi law of the matrix slices,
   `(ω_{a υ₁^p, b}(m(m, g₀), h) f)[X] = b_{n′}(d)⁻¹ |d|^{n′/2} ω₀(g₀, h)(f[h⁻¹ X m])`.
+* `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left`: its case of the target group,
+  `(ω_{a,b}(1, h) f)[X] = ω_{a υ₁^{-p}, b}(1, h)(f[h⁻¹ X])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_pairWeilRep_adelicUnipotent`: the zero term of
   `Hom(V, T)` is invariant under the unipotent elements `n(c, z)`.
 
@@ -84,7 +86,9 @@ Ported from `New.Space.Splitting.homSlice`, `New.Space.Splitting.homSlice_eq_sli
 zero term invariance step of `New.Space.Splitting.homSlice_radicalElement` and the first step of
 `New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
 `src/Lib/Weil/DualPair/MixedModel.lean`, and from `New.Exchange.homSlice_eq_adapted_slice` in
-`src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, of the community Riemann Hypothesis repository
+`src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, and the step on the matrix slices of
+`New.Exchange.lineTerm_pairWeil_radicalElement` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean`
+(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left`), of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional; here `θ` is any lattice invariant form, and the measures are those of
@@ -501,6 +505,27 @@ theorem homSlice_pairWeilRep_adelicLevi (m : GL p (InfiniteAdeleRing E) × GL p 
       (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),
     homSlice_apply]
   simp only [Matrix.mul_assoc, h₁, h₂]
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The matrix slices of a translate by the target group**: for `h ∈ G(s′)`,
+`(ω_{a,b}(1, h) f)[X] = ω_{a υ_1^{−|p|}, b}(1, h)(f[h⁻¹ X])`, where `υ_1` is the restriction of the
+splitting character `υ` to the norm-one ideles. Here `θ` is invariant under the rational vectors of
+`Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a finite right-invariant measure on its
+core quotient, `μ` is a right-invariant measure on `𝔸^{n′ × p} / E^{n′ × p}` and `E` contains
+primitive fourth and seventh roots of unity. -/
+theorem homSlice_pairWeilRep_one_left (h : adelicUnitaryGroup E s')
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    D.homSlice T W μ θ θ₀ X (W.pairWeilRep s s' a b h₄ h₇ (1, h) f) =
+      W.pairWeilRep s₀ s' (a / normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇ (1, h)
+        (D.homSlice T W μ θ θ₀
+          ((((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) : Matrix n' n' _) * X.1,
+            (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) *
+              X.2) f) := by
+  -- The Levi law at `m(1, 1) = 1`, where the scalar is `1`.
+  have h_levi := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀
+    (a / normOneAutomorphicRestriction W.υ ^ Fintype.card p) b 1 1 h X f
+  simpa [Prod.mk_one_one] using h_levi
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The zero term of `Hom(V, T)` is invariant under the unipotent elements**: for a unit `j` of
