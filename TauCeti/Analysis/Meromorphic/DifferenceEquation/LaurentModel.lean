@@ -166,18 +166,6 @@ private theorem orbitOp_lsmul_C_mul_zpow
   rw [hgeq, LinearMap.smul_apply, map_smul, Algebra.lsmul_apply, orbitOp_coordinate_zpow_smul,
     smul_comm, LinearMap.smul_apply, Algebra.lsmul_apply]
 
-private def orbitAddSubmonoid
-    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
-    AddSubmonoid M.carrier :=
-  (orbitOp M r a).locallyFiniteSubmodule.toAddSubmonoid
-
-private theorem mem_orbitAddSubmonoid_iff
-    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) (v : M.carrier) :
-    v ∈ orbitAddSubmonoid M r a ↔
-      Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦
-        (orbitOp M r a)^[n] (show (restrictBase).obj M.carrier from v))) :=
-  Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) v
-
 -- Both scalar actions are induced by evaluation of the same Laurent polynomial.
 private theorem restrict_laurent_smul
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -192,20 +180,20 @@ the `𝕜[T;T⁻¹]`-submodule of vectors whose orbit under `z^(-a) Φ^r` spans 
 def laurentModelSubmodule (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) :
     Submodule 𝕜[T;T⁻¹] ((ModuleCat.restrictScalars laurentScalarMap).obj M.carrier) where
-  toAddSubmonoid := orbitAddSubmonoid M r a
+  toAddSubmonoid := (orbitOp M r a).locallyFiniteSubmodule.toAddSubmonoid
   smul_mem' p v hv := by
     induction p using LaurentPolynomial.induction_on' with
     | add p₁ p₂ hp₁ hp₂ =>
       rw [add_smul]
-      exact (orbitAddSubmonoid M r a).add_mem hp₁ hp₂
+      exact Submodule.add_mem _ hp₁ hp₂
     | C_mul_T m c =>
       let g := Algebra.lsmul 𝕜 𝕜 ((restrictBase).obj M.carrier)
         (algebraMap 𝕜 K c * coordinate (0 : 𝕜) ^ m)
-      apply (mem_orbitAddSubmonoid_iff M r a _).mpr
+      apply (Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) _).mpr
       rw [restrict_laurent_smul, map_mul, AlgHom.apply_laurentPolynomial_C, ofLaurentPolynomial_T]
       exact LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
         (T := orbitOp M r a) g (orbitOp_lsmul_C_mul_zpow M r a m c)
-        ((mem_orbitAddSubmonoid_iff M r a v).mp hv)
+        ((Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) v).mp hv)
 
 /-- Membership in `laurentModelSubmodule` is finiteness of the `𝕜`-span of the orbit. -/
 @[simp]
@@ -214,7 +202,7 @@ theorem mem_laurentModelSubmodule_iff (M : FrobeniusModuleCat ((rescale q).toRin
     v ∈ laurentModelSubmodule M r a ↔
       Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦
         (orbitOp M r a)^[n] (show (restrictBase).obj M.carrier from v))) :=
-  mem_orbitAddSubmonoid_iff M r a v
+  Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) v
 
 /-- Membership in `laurentModelSubmodule` is equivalent to annihilation by a nonzero polynomial
 in `orbitOp M r a`. -/
