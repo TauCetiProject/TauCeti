@@ -13,6 +13,9 @@ import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Smoothing frames of a vector bundle along a map
@@ -41,10 +44,12 @@ be differentiated.
 
 The proof is the usual partition-of-unity argument. Near a point `y₀`, read `φ₀ y₀` in the
 trivialization of `E` at `f y₀` as an isomorphism `C : G ≃ F`; the frame
-`y ↦ e.symm (f y) ∘ C` is `C^n` near `y₀` and agrees with `φ₀` at `y₀`. The condition
-`‖φ₀(y)⁻¹ ∘ A - 1‖ < ε` on a linear map `A : G → E (f y)` is convex in `A`, so a smooth partition
-of unity glues these local frames into a `C^n` family of linear maps satisfying it, and for
-`ε ≤ 1` each of these maps is an isomorphism. The relative version interpolates between `φ₀` and
+`y ↦ e.symm (f y) ∘ C` is `C^n` near `y₀` and agrees with `φ₀` at `y₀`. A family of linear maps
+`A y : G → E (f y)` is a section over `Y` of the Hom bundle from the trivial bundle with fibre `G`
+to the pullback `f *ᵖ E`, and the condition `‖φ₀(y)⁻¹ ∘ A - 1‖ < ε` is convex in `A`, so Mathlib's
+`exists_contMDiffSection_forall_mem_convex_of_local` glues these local frames into a `C^n` family
+of linear maps satisfying it. For `ε ≤ 1` each of these maps is an isomorphism
+(`TauCeti.exists_frame_apply_eq_of_norm_sub_one_lt`). The relative version interpolates between `φ₀` and
 this frame by a cutoff equal to one near `S`, again a convex combination.
 
 ## References
@@ -155,6 +160,50 @@ private theorem exists_mem_nhds_contMDiffOn_frame (hf : ContMDiff IY IB n f)
       (prod_mono inter_subset_left subset_rfl),
     fun y hy ↦ by rw [← hKA hy.1]; exact hy.2⟩
 
+omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  [ContMDiffVectorBundle n F E IB] in
+/-- In the Hom bundle from the trivial bundle with fibre `G` to the pullback `g *ᵖ E`, a family
+`A y : G →L E (g y)` is a section which is `C^n` at `y` exactly when `(y, v) ↦ A y v` is `C^n`
+into the total space of `E` at every `(y, v)`. -/
+private theorem contMDiffAt_hom_section_iff_frame [∀ b, IsTopologicalAddGroup (E b)]
+    [∀ b, ContinuousSMul ℝ (E b)] (g : C(Y, B)) (hg : ContMDiff IY IB n g)
+    (A : ∀ y, Trivial Y G y →L[ℝ] ((g : Y → B) *ᵖ E) y) (y : Y) :
+    ContMDiffAt IY (IY.prod 𝓘(ℝ, G →L[ℝ] F)) n
+        (fun y ↦ TotalSpace.mk' (G →L[ℝ] F) y (A y)) y ↔
+      ∀ v : G, ContMDiffAt (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+        (fun q : Y × G ↦ TotalSpace.mk' F (E := E) (g q.1) (A q.1 q.2)) (y, v) := by
+  refine (contMDiffAt_hom_bundle_iff A y).trans (forall_congr' fun v ↦ ?_)
+  rw [Bundle.Pullback.contMDiffAt_iff g (hg _)]
+  -- The total space of the trivial bundle is `Y × G`.
+  have hmk : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
+      (fun q : Y × G ↦ (TotalSpace.mk' G q.1 q.2 : TotalSpace G (Trivial Y G))) :=
+    fun q ↦ contMDiffAt_totalSpace_iff.2 ⟨contMDiffAt_fst, contMDiffAt_snd⟩
+  have hprod : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
+      (fun p : TotalSpace G (Trivial Y G) ↦ (p.proj, p.snd)) :=
+    fun p ↦ (contMDiffAt_proj _).prodMk (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2
+  exact ⟨fun h ↦ h.2.comp (y, v) (hmk _), fun h ↦ ⟨contMDiffAt_proj _, h.comp ⟨y, v⟩ (hprod _)⟩⟩
+
+omit [FiniteDimensional ℝ G] in
+/-- **Frames near a given frame.** Let `φ₀ i : G ≃ V i` be a family of isomorphisms and let `T i`
+be endomorphisms of `G` within `min ε 1` of the identity. Then the maps `φ₀ i ∘ T i` are again
+isomorphisms, within `ε` of `φ₀`: `‖φ₀(i)⁻¹ ∘ φ(i) - 1‖ < ε`. -/
+theorem exists_frame_apply_eq_of_norm_sub_one_lt [CompleteSpace G] {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)] [∀ i, TopologicalSpace (V i)]
+    {φ₀ : ∀ i, G ≃L[ℝ] V i} {T : ι → G →L[ℝ] G} {ε : ℝ} (hT : ∀ i, ‖T i - 1‖ < min ε 1) :
+    ∃ φ : ∀ i, G ≃L[ℝ] V i, (∀ i v, φ i v = φ₀ i (T i v)) ∧
+      ∀ i, ‖((φ i).trans (φ₀ i).symm : G →L[ℝ] G) - 1‖ < ε := by
+  have hsymm (i : ι) : ((φ₀ i).symm : V i →L[ℝ] G) ∘L ((φ₀ i : G →L[ℝ] V i) ∘L T i) = T i := by
+    ext v
+    simp
+  choose φ hφ using fun i ↦ ContinuousLinearMap.isInvertible_of_norm_symm_comp_sub_id_lt_one
+    (A := φ₀ i) (by rw [hsymm]; exact (hT i).trans_le (min_le_right _ _))
+  refine ⟨φ, fun i v ↦ by rw [← ContinuousLinearEquiv.coe_coe, hφ i]; rfl, fun i ↦ ?_⟩
+  have h : ((φ i).trans (φ₀ i).symm : G →L[ℝ] G) = T i := by
+    rw [← hsymm i, ← hφ i]
+    rfl
+  rw [h]
+  exact (hT i).trans_le (min_le_left _ _)
+
 /-- **Smoothing a frame along a map.** Let `E` be a `C^n` vector bundle over `B`, `f : Y → B` a
 `C^n` map from a σ-compact Hausdorff manifold with finite-dimensional model, and `G` a
 finite-dimensional real normed space. Every frame `φ₀ y : G ≃ E (f y)` along `f` which is
@@ -168,52 +217,45 @@ theorem exists_contMDiff_frame_of_frame (hf : ContMDiff IY IB n f)
       ContMDiff (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
         (fun q : Y × G ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) ∧
       ∀ y, ‖((φ y).trans (φ₀ y).symm : G →L[ℝ] G) - 1‖ < ε := by
+  -- The fibres of `E` are topological vector spaces, as the Hom bundle construction requires.
+  have (b : B) : IsTopologicalAddGroup (E b) :=
+    let e := (trivializationAt F E b).continuousLinearEquivAt ℝ b
+      (FiberBundle.mem_baseSet_trivializationAt' b)
+    e.toHomeomorph.isInducing.isTopologicalAddGroup e
+  have (b : B) : ContinuousSMul ℝ (E b) :=
+    let e := (trivializationAt F E b).continuousLinearEquivAt ℝ b
+      (FiberBundle.mem_baseSet_trivializationAt' b)
+    e.toHomeomorph.isInducing.continuousSMul continuous_id fun {c x} ↦ e.map_smul c x
+  let g : C(Y, B) := ⟨f, hf.continuous⟩
+  have := Bundle.Pullback.contMDiffVectorBundle (F := F) (E := E) (n := n) (f := g) hf
+  -- A frame is a section of the Hom bundle from the trivial bundle with fibre `G` to `f *ᵖ E`, and
+  -- `‖φ₀(y)⁻¹ ∘ A - 1‖ < δ` is a convex condition on its value `A` at `y`.
   set δ := min ε 1
-  have hδ : 0 < δ := lt_min hε one_pos
-  choose W hW A hA hAδ using exists_mem_nhds_contMDiffOn_frame hf hφ₀ hδ
-  -- A smooth partition of unity subordinate to the interiors of the neighbourhoods `W y₀`.
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate IY isClosed_univ
-    (fun y₀ ↦ interior (W y₀)) (fun _ ↦ isOpen_interior)
-    fun y _ ↦ mem_iUnion.2 ⟨y, mem_interior_iff_mem_nhds.2 (hW y)⟩
-  have hsub {i y : Y} (h : ρ i y ≠ 0) : y ∈ W i :=
-    interior_subset (hρ i (subset_closure (mem_support.2 h)))
-  -- The glued comparison with `φ₀` is a convex combination, hence within `δ` of the identity.
-  let T : Y → G →L[ℝ] G := fun y ↦
-    ∑ i ∈ ρ.finsupport y, ρ i y • (((φ₀ y).symm : E (f y) →L[ℝ] G) ∘L A i y)
-  have hT (y : Y) : ‖T y - 1‖ < δ := by
-    have : T y ∈ Metric.ball (1 : G →L[ℝ] G) δ :=
-      (convex_ball _ _).sum_mem (fun i _ ↦ ρ.nonneg i y) (ρ.sum_finsupport y (mem_univ y))
-        fun i hi ↦ mem_ball_iff_norm.2 (hAδ i y (hsub ((ρ.mem_finsupport y).1 hi)))
-    exact mem_ball_iff_norm.1 this
-  choose ψ hψ using fun y ↦ ContinuousLinearMap.isInvertible_of_norm_sub_one_lt_one
-    ((hT y).trans_le (min_le_right _ _))
-  have happly (y : Y) (v : G) : (ψ y).trans (φ₀ y) v = ∑ i ∈ ρ.finsupport y, ρ i y • A i y v := by
-    have hψv : ψ y v = T y v := by rw [← hψ y, ContinuousLinearEquiv.coe_coe]
-    rw [ContinuousLinearEquiv.trans_apply, hψv]
-    simp [T, map_sum, map_smul]
-  refine ⟨fun y ↦ (ψ y).trans (φ₀ y), fun q ↦ ?_, fun y ↦ ?_⟩
-  · -- Near `q`, the sum runs over the finitely many indices whose supports meet `q.1`.
-    have hev : (fun p : Y × G ↦ TotalSpace.mk' F (f p.1) ((ψ p.1).trans (φ₀ p.1) p.2)) =ᶠ[𝓝 q]
-        fun p ↦ TotalSpace.mk' F (f p.1) (∑ i ∈ ρ.fintsupport q.1, ρ i p.1 • A i p.1 p.2) := by
-      filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds
-        (ρ.eventually_finsupport_subset q.1)] with p hp
-      rw [happly]
-      congr 1
-      refine Finset.sum_subset hp fun i _ hi ↦ ?_
-      rw [(ρ.mem_finsupport p.1).not, mem_support, not_not] at hi
-      rw [hi, zero_smul]
-    refine ContMDiffAt.congr_of_eventuallyEq ?_ hev
-    refine ContMDiffAt.sum_sectionAlong _ _ (hf.comp contMDiff_fst).contMDiffAt fun i hi ↦ ?_
-    have hqi : q.1 ∈ interior (W i) := hρ i ((ρ.mem_fintsupport_iff q.1 i).1 hi)
-    have hAq : ContMDiffAt (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
-        (fun p : Y × G ↦ TotalSpace.mk' F (f p.1) (A i p.1 p.2)) q :=
-      (hA i).contMDiffAt (prod_mem_nhds (mem_of_superset (isOpen_interior.mem_nhds hqi)
-        interior_subset) univ_mem)
-    exact ((ρ i).contMDiff.of_le (mod_cast le_top)).contMDiffAt.comp q
-      contMDiffAt_fst |>.smul_totalSpace hAq
-  · have : ((ψ y).trans (φ₀ y)).trans (φ₀ y).symm = ψ y := by ext v; simp
-    rw [this, hψ]
-    exact (hT y).trans_le (min_le_left _ _)
+  have hconv (y : Y) :
+      Convex ℝ {A : G →L[ℝ] E (f y) | ‖((φ₀ y).symm : E (f y) →L[ℝ] G) ∘L A - 1‖ < δ} := by
+    intro A hA A' hA' a b ha hb hab
+    have h := convex_ball (1 : G →L[ℝ] G) δ (mem_ball_iff_norm.2 hA) (mem_ball_iff_norm.2 hA')
+      ha hb hab
+    rw [mem_ofPred_eq, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.comp_smul]
+    exact mem_ball_iff_norm.1 h
+  have hloc (y₀ : Y) : ∃ U ∈ 𝓝 y₀, ∃ A : ∀ y, Trivial Y G y →L[ℝ] ((g : Y → B) *ᵖ E) y,
+      ContMDiffOn IY (IY.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (G →L[ℝ] F) y (A y)) U ∧
+      ∀ y ∈ U, ‖((φ₀ y).symm : E (f y) →L[ℝ] G) ∘L A y - 1‖ < δ := by
+    obtain ⟨W, hW, A, hA, hAδ⟩ := exists_mem_nhds_contMDiffOn_frame hf hφ₀ (lt_min hε one_pos) y₀
+    refine ⟨interior W, interior_mem_nhds.2 hW, A, fun y hy ↦ ?_,
+      fun y hy ↦ hAδ y (interior_subset hy)⟩
+    refine ((contMDiffAt_hom_section_iff_frame g hf A y).2 fun v ↦
+      hA.contMDiffAt ?_).contMDiffWithinAt
+    exact prod_mem_nhds (mem_of_superset (isOpen_interior.mem_nhds hy) interior_subset) univ_mem
+  obtain ⟨A, hA⟩ := exists_contMDiffSection_forall_mem_convex_of_local IY
+    (fun y ↦ Trivial Y G y →L[ℝ] ((g : Y → B) *ᵖ E) y) _ hconv hloc
+  obtain ⟨φ, hφ, hφε⟩ := exists_frame_apply_eq_of_norm_sub_one_lt (φ₀ := φ₀)
+    (T := fun y ↦ ((φ₀ y).symm : E (f y) →L[ℝ] G) ∘L A y) hA
+  refine ⟨φ, fun q ↦ ?_, hφε⟩
+  have h := (contMDiffAt_hom_section_iff_frame g hf A q.1).1 (A.contMDiff q.1) q.2
+  exact h.congr_of_eventuallyEq (Eventually.of_forall fun p ↦ congrArg (TotalSpace.mk' F (f p.1))
+    ((hφ p.1 p.2).trans ((φ₀ p.1).apply_symm_apply (A p.1 p.2))))
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
   [FiniteDimensional ℝ G] in
@@ -254,17 +296,11 @@ theorem exists_contMDiff_frame_eventuallyEq_of_frame (hf : ContMDiff IY IB n f)
     (closure_minimal (fun y hy ↦ by_contra fun h ↦ (mem_support.1 hy) (hχV y h))
       isClosed_closure).trans hVU
   -- The interpolated comparison with `φ₀` is within `δ` of the identity.
-  let T : Y → G →L[ℝ] G := fun y ↦
-    χ y • 1 + (1 - χ y) • (((φ₁ y).trans (φ₀ y).symm : G ≃L[ℝ] G) : G →L[ℝ] G)
-  have hT (y : Y) : ‖T y - 1‖ < δ := norm_smul_one_add_smul_sub_one_lt hδ (hφ₁δ y) (hχ01 y)
-  choose ψ hψ using fun y ↦ ContinuousLinearMap.isInvertible_of_norm_sub_one_lt_one
-    ((hT y).trans_le (min_le_right _ _))
-  have happly (y : Y) (v : G) :
-      (ψ y).trans (φ₀ y) v = χ y • φ₀ y v + (1 - χ y) • φ₁ y v := by
-    have hψv : ψ y v = T y v := by rw [← hψ y, ContinuousLinearEquiv.coe_coe]
-    rw [ContinuousLinearEquiv.trans_apply, hψv]
-    simp [T, map_add, map_smul]
-  refine ⟨fun y ↦ (ψ y).trans (φ₀ y), fun q ↦ ?_, fun y ↦ ?_, ?_⟩
+  obtain ⟨φ, hφ, hφε⟩ := exists_frame_apply_eq_of_norm_sub_one_lt (φ₀ := φ₀) fun y ↦
+    norm_smul_one_add_smul_sub_one_lt hδ (hφ₁δ y) (hχ01 y)
+  have happly (y : Y) (v : G) : φ y v = χ y • φ₀ y v + (1 - χ y) • φ₁ y v := by
+    simp [hφ, map_add, map_smul]
+  refine ⟨φ, fun q ↦ ?_, hφε, ?_⟩
   · simp_rw [happly]
     by_cases hq : q.1 ∈ U
     · -- Over `U` both terms are `C^n`.
@@ -281,9 +317,6 @@ theorem exists_contMDiff_frame_eventuallyEq_of_frame (hf : ContMDiff IY IB n f)
         ((isClosed_tsupport χ).isOpen_compl.mem_nhds fun h ↦ hq (hχU h))] with p hp
       rw [mem_preimage, mem_compl_iff, notMem_tsupport_iff_eventuallyEq] at hp
       simp [hp.self_of_nhds]
-  · have : ((ψ y).trans (φ₀ y)).trans (φ₀ y).symm = ψ y := by ext v; simp
-    rw [this, hψ]
-    exact (hT y).trans_le (min_le_left _ _)
   · filter_upwards [hχS] with y hy
     ext v
     simp [happly, hy]

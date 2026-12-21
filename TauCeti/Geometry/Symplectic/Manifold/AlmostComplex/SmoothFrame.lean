@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
@@ -88,23 +87,20 @@ theorem ContMDiffAlmostComplexStructure.exists_contMDiff_frame_eventuallyEq_of_f
     TauCeti.exists_contMDiff_frame_eventuallyEq_of_frame hf hφ₀ hU hS hSU hφ₀U hδ
   -- The complex-linear part of the comparison of `φ₁` with `φ₀` stays within `δ` of the identity.
   let B : Y → G →L[ℝ] G := fun y ↦ ((φ₁ y).trans (φ₀ y).symm : G →L[ℝ] G)
-  let T : Y → G →L[ℝ] G := fun y ↦ (B y).complexLinearPart.restrictScalars ℝ
-  have hT (y : Y) : ‖T y - 1‖ < δ := by
-    have h : T y - 1 = ((B y - 1).complexLinearPart).restrictScalars ℝ := by
-      ext v
-      simp [T, smul_sub, smul_smul]
-      module
+  have hT (y : Y) : ‖(B y).complexLinearPart.restrictScalars ℝ - 1‖ < δ := by
+    have h : (B y).complexLinearPart.restrictScalars ℝ - 1 =
+        ((B y - 1).complexLinearPart).restrictScalars ℝ := by
+      have h1 : (1 : G →L[ℝ] G) = (1 : G →L[ℂ] G).restrictScalars ℝ := rfl
+      rw [ContinuousLinearMap.complexLinearPart_sub, ContinuousLinearMap.restrictScalars_sub, h1,
+        ContinuousLinearMap.complexLinearPart_restrictScalars]
     rw [h, ContinuousLinearMap.norm_restrictScalars]
     exact (ContinuousLinearMap.norm_complexLinearPart_le _).trans_lt (hφ₁δ y)
-  choose ψ hψ using fun y ↦ ContinuousLinearMap.isInvertible_of_norm_sub_one_lt_one
-    ((hT y).trans_le (min_le_right _ _))
+  obtain ⟨φ, hφ, hφε⟩ := exists_frame_apply_eq_of_norm_sub_one_lt (φ₀ := φ₀) hT
   -- The resulting frame is the complex-linear part of `φ₁`.
-  have happly (y : Y) (v : G) : (ψ y).trans (φ₀ y) v =
-      (2⁻¹ : ℝ) • (φ₁ y v - J (f y) (φ₁ y (Complex.I • v))) := by
-    have hψv : ψ y v = T y v := by rw [← hψ y, ContinuousLinearEquiv.coe_coe]
-    rw [ContinuousLinearEquiv.trans_apply, hψv]
-    simp [T, B, map_sub, map_smul, hφ₀J]
-  refine ⟨fun y ↦ (ψ y).trans (φ₀ y), ?_, fun y v ↦ ?_, fun y ↦ ?_, ?_⟩
+  have happly (y : Y) (v : G) :
+      φ y v = (2⁻¹ : ℝ) • (φ₁ y v - J (f y) (φ₁ y (Complex.I • v))) := by
+    simp [hφ, B, map_sub, map_smul, hφ₀J]
+  refine ⟨φ, ?_, fun y v ↦ ?_, hφε, ?_⟩
   · simp_rw [happly]
     have hI : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
         (fun q : Y × G ↦ (q.1, Complex.I • q.2)) :=
@@ -119,12 +115,9 @@ theorem ContMDiffAlmostComplexStructure.exists_contMDiff_frame_eventuallyEq_of_f
     simp only [smul_smul Complex.I Complex.I v, Complex.I_mul_I, neg_one_smul, map_neg, map_sub,
       ContinuousLinearMap.map_smul, apply_apply]
     module
-  · have : ((ψ y).trans (φ₀ y)).trans (φ₀ y).symm = ψ y := by ext v; simp
-    rw [this, hψ]
-    exact (hT y).trans_le (min_le_left _ _)
   · filter_upwards [hφ₁S] with y hy
     ext v
-    rw [happly, hy, hφ₀J, apply_apply, sub_neg_eq_add, ← two_smul ℝ, smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul]
+    simp only [happly, hy, hφ₀J, apply_apply]
+    module
 
 end TauCeti
