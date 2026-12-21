@@ -9,12 +9,18 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Spaces with separating dual
+
+Let `A` be a Hausdorff ring with a continuous real module action satisfying
+`(r • a) * b = r • (a * b)`. If the continuous `A`-linear functionals on a module separate
+points, any continuous real module action on it satisfies `(r • a) • v = r • (a • v)`
+(`SeparatingDual.isScalarTower_real`).
 
 On any topological vector space `E` over a topological field `𝕜` with separating dual
 (`SeparatingDual 𝕜 E`), Mathlib's `Algebra.IsCentral.instContinuousLinearMap` establishes that
@@ -72,6 +78,20 @@ end
 end ContinuousLinearMap
 
 namespace SeparatingDual
+
+section Real
+
+variable {A V : Type*} [Ring A] [TopologicalSpace A] [T2Space A]
+  [TopologicalSpace V] [AddCommGroup V] [Module A V] [Module ℝ V] [SeparatingDual A V]
+
+/-- If real scaling on a Hausdorff ring commutes with right multiplication, a separating
+dual transfers this associativity to the module whenever both real actions are continuous. -/
+theorem isScalarTower_real [Module ℝ A] [IsScalarTower ℝ A A] [ContinuousSMul ℝ A]
+    [ContinuousSMul ℝ V] : IsScalarTower ℝ A V :=
+  ⟨fun r a v ↦ (eq_iff_forall_dual_eq (R := A)).2 fun f ↦ by
+    simp only [map_real_smul f f.continuous, map_smul, smul_assoc]⟩
+
+end Real
 
 variable {𝕜 E : Type*} [Field 𝕜] [Invertible (2 : 𝕜)] [AddCommGroup E] [TopologicalSpace 𝕜]
   [TopologicalSpace E] [IsTopologicalRing 𝕜] [Module 𝕜 E] [SeparatingDual 𝕜 E]

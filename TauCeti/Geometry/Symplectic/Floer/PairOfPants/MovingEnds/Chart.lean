@@ -144,6 +144,7 @@ theorem movingEndCoord_some_eq_fst_positiveEndCoord (c a : ι → ℂ) (i : ι) 
     movingEndCoord_some]
 
 /-- The longitudinal coordinate of an end of a sphere with moving input ends is measurable. -/
+@[fun_prop]
 theorem measurable_movingEndCoord (c a : ι → ℂ) (e : Option ι) :
     Measurable (movingEndCoord c a e) := by
   cases e with

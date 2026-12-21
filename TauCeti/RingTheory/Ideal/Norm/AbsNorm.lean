@@ -47,8 +47,9 @@ a ring isomorphism preserves the index of an ideal. Submodules of index `i` cont
 of `i`, so counting them reduces to a quotient. Indices multiply in finite products, so when the
 coordinate projections of a finite product are scalar actions, the submodules of index `i` are the
 families of coordinate submodules with indices multiplying to `i`. The norm of a height-one prime
-is the size of the residue field of its localisation. The nonzero ideals of a given norm form a
-named finite set.
+is the size of the residue field of its localisation. Mathlib's `Ideal.one_lt_absNorm` shows that
+the norm of any nonzero proper ideal in a Dedekind domain with finite quotients exceeds one. The
+nonzero ideals of a given norm form a named finite set.
 
 In a Dedekind domain that is free of finite rank over `ℤ`, congruent elements whose norms
 have nonnegative product generate principal ideals with congruent absolute norms.
@@ -123,7 +124,6 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   height-one prime is the cardinality of the residue field of its localisation.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField`: this residue field is finite over a
   Dedekind domain with finite quotients.
-* `IsDedekindDomain.HeightOneSpectrum.one_lt_absNorm`: in that case the norm is greater than one.
 * `Ideal.absNormFiber`: the finite set of nonzero ideals of a given norm in a Dedekind domain with
   finite quotients, with membership `Ideal.mem_absNormFiber` and set coercion
   `Ideal.coe_absNormFiber`. The fibre at zero is empty and the fibre at one contains the unit ideal.
@@ -732,14 +732,6 @@ theorem finite_residueField [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R
   let _ : Finite (R ⧸ P.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient P.ne_bot
   Finite.of_equiv _ (IsLocalization.AtPrime.equivQuotMaximalIdeal P.asIdeal
     (Localization.AtPrime P.asIdeal)).toEquiv
-
-/-- The absolute norm of a height-one prime in a Dedekind domain with finite quotients
-is greater than one. -/
-theorem one_lt_absNorm [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) :
-    1 < Ideal.absNorm P.asIdeal := by
-  have := P.finite_residueField
-  rw [P.absNorm_eq_natCard_residueField]
-  exact Finite.one_lt_card
 
 end IsDedekindDomain.HeightOneSpectrum
 
