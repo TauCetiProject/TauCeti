@@ -76,16 +76,6 @@ theorem polynomialCrossingWord_cons [DecidableEq I]
         (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r)))
         (strand_ne_strandSucc r) * polynomialCrossingWord F ω c := (rfl)
 
-/-- The target colours of a word with a prepended crossing are obtained by
-swapping the two adjacent target colours of its suffix. -/
-theorem comp_inv_wordProd_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1)))
-    (c : Fin n → I) :
-    c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
-      (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
-        Equiv.swap (strand r) (strandSucc r) := by
-  simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
-    Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
-
 /-- A degree-indexed family of polynomial submodules preserved by each adjacent
 crossing is preserved by every crossing word, with its colour-tracking degree shift. -/
 theorem polynomialCrossingWord_mem [DecidableEq I] (A : SymmetrizableDatum I)
@@ -105,7 +95,7 @@ theorem polynomialCrossingWord_mem [DecidableEq I] (A : SymmetrizableDatum I)
   induction ω with
   | nil => simpa using hf
   | cons r ω ih =>
-    rw [polynomialCrossingWord_cons, mul_apply_eq_comp, comp_inv_wordProd_cons,
+    rw [polynomialCrossingWord_cons, mul_apply_eq_comp, comp_inv_permCoxeterSystem_wordProd_cons,
       A.wordDegree_cons_eq_sub_symmetrizer_mul_cartan, ← add_sub_assoc]
     exact hS (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) r ih
 
