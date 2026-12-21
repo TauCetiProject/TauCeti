@@ -15,7 +15,7 @@ import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -186,7 +186,7 @@ open scoped Matrix.Norms.Operator
 private lemma bddFlow_of_tendsto {X A L : Matrix m m ℝ} (h : Tendsto (flow X A) atTop (𝓝 L)) :
     BddFlow X A := by
   obtain ⟨C, hC⟩ :=
-    TauCeti.exists_forall_ge_norm_le_of_tendsto (continuous_flow X A).continuousOn h
+    (continuous_flow X A).continuousOn.exists_forall_ge_norm_le_of_tendsto h
   exact ⟨C, fun t ht i j ↦ (norm_apply_le_linfty_opNorm (flow X A t) i j).trans (hC t ht)⟩
 
 end Norm
