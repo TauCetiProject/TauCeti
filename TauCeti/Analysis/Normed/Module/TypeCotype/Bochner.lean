@@ -28,7 +28,9 @@ and the maximum for cotype. The underlying finite-tuple estimates are
 Conversely, if `μ` has a measurable set `A` of finite positive measure, the indicator map
 `x ↦ 𝟙_A x` from `E` into `Lʳ(μ; E)` multiplies every norm by the same factor `μ(A) ^ (1 / r)`
 (`TauCeti.norm_indicatorConstLpₗ`), which leaves the constants unchanged, so the Bochner
-constants are at least those of `E` for every sequence exponent `≥ 1` and every moment. Hence for
+constants are at least those of `E` for every sequence exponent `≥ 1` and every moment; these
+lower bounds also hold for `r = ∞`, where the indicator map is an isometry
+(`TauCeti.TypeCotype.tau_le_tau_lp`, `TauCeti.TypeCotype.cot_le_cot_lp`). Hence for
 `p ≤ r ≤ s` and `s ≤ r ≤ q` the Bochner constants are exactly those of `E`
 (`TauCeti.TypeCotype.tau_lp_eq`, `MeasureTheory.MemLp.cot_lp_eq`).
 
@@ -129,26 +131,26 @@ variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
 /-- **Bochner spaces contain the fibre.** If `μ` has a measurable set of finite positive measure,
 the uniform type constant of `E` is at most that of `Lʳ(μ; E)`, for `1 ≤ p`, every moment and
 every coefficient law. -/
-theorem tau_le_tau_lp [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
-    (hr : r ≠ ∞) : tau E ν p s ≤ tau (Lp E r μ) ν p s := by
+theorem tau_le_tau_lp [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
+    tau E ν p s ≤ tau (Lp E r μ) ν p s := by
   have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
   have hb : 0 < μ.real A ^ (1 / r.toReal) := Real.rpow_pos_of_pos (ENNReal.toReal_pos hA₀ hA₁) _
   simpa using (indicatorConstLpₗ 𝕜 r hA hA₁).tau_le_of_distortion (ν := ν) (p := p) (s := s)
     (D := 1) (Real.toNNReal_pos.mpr hb)
-    (fun v ↦ by rw [norm_indicatorConstLpₗ hr₀ hr, Real.coe_toNNReal _ hb.le])
-    (fun v ↦ by rw [one_mul, norm_indicatorConstLpₗ hr₀ hr, Real.coe_toNNReal _ hb.le])
+    (fun v ↦ by rw [norm_indicatorConstLpₗ hr₀ hA₀, Real.coe_toNNReal _ hb.le])
+    (fun v ↦ by rw [one_mul, norm_indicatorConstLpₗ hr₀ hA₀, Real.coe_toNNReal _ hb.le])
 
 /-- **Bochner spaces contain the fibre.** If `μ` has a measurable set of finite positive measure,
 the uniform cotype constant of `E` is at most that of `Lʳ(μ; E)`, for `1 ≤ q`, every moment and
 every coefficient law. -/
-theorem cot_le_cot_lp [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
-    (hr : r ≠ ∞) : cot E ν q s ≤ cot (Lp E r μ) ν q s := by
+theorem cot_le_cot_lp [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
+    cot E ν q s ≤ cot (Lp E r μ) ν q s := by
   have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
   have hb : 0 < μ.real A ^ (1 / r.toReal) := Real.rpow_pos_of_pos (ENNReal.toReal_pos hA₀ hA₁) _
   simpa using (indicatorConstLpₗ 𝕜 r hA hA₁).cot_le_of_distortion (ν := ν) (q := q) (s := s)
     (D := 1) (Real.toNNReal_pos.mpr hb)
-    (fun v ↦ by rw [norm_indicatorConstLpₗ hr₀ hr, Real.coe_toNNReal _ hb.le])
-    (fun v ↦ by rw [one_mul, norm_indicatorConstLpₗ hr₀ hr, Real.coe_toNNReal _ hb.le])
+    (fun v ↦ by rw [norm_indicatorConstLpₗ hr₀ hA₀, Real.coe_toNNReal _ hb.le])
+    (fun v ↦ by rw [one_mul, norm_indicatorConstLpₗ hr₀ hA₀, Real.coe_toNNReal _ hb.le])
 
 /-- **Bochner spaces on the admissible side of type.** If `μ` has a measurable set of finite
 positive measure, then for `1 ≤ p ≤ r < ∞` and random moments `s ≥ r` the uniform type constant
@@ -157,7 +159,7 @@ theorem tau_lp_eq [SigmaFinite ν] [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA�
     (hA₁ : μ A ≠ ∞) (hr : r ≠ ∞) (hpr : p ≤ r) (hrs : r ≤ s) :
     tau (Lp E r μ) ν p s = tau E ν p s :=
   le_antisymm (by simpa only [min_eq_left hpr] using tau_lp_le (E := E) (μ := μ) (p := p) hr hrs)
-    (tau_le_tau_lp hA hA₀ hA₁ hr)
+    (tau_le_tau_lp hA hA₀ hA₁)
 
 /-- **Bochner spaces on the admissible side of cotype.** If `μ` has a measurable set of finite
 positive measure, then for `1 ≤ r ≤ q`, `r < ∞`, random moments `s ≤ r` and a coefficient law
@@ -166,7 +168,7 @@ theorem _root_.MeasureTheory.MemLp.cot_lp_eq [IsProbabilityMeasure ν] (hν : Me
     [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hr : r ≠ ∞)
     (hrq : r ≤ q) (hsr : s ≤ r) : cot (Lp E r μ) ν q s = cot E ν q s :=
   le_antisymm (by simpa only [max_eq_left hrq] using hν.cot_lp_le (E := E) (μ := μ) (q := q) hr hsr)
-    (cot_le_cot_lp hA hA₀ hA₁ hr)
+    (cot_le_cot_lp hA hA₀ hA₁)
 
 end Indicator
 

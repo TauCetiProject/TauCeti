@@ -76,7 +76,7 @@ supporting sets.
 * `TauCeti.indicatorConstLp_smul`: the indicator class of `a • c` is `a` times that of `c`.
 * `TauCeti.indicatorConstLp_eq_smul_one`: a scalar indicator class `c 𝟙_s` is `c • 𝟙_s`.
 * `TauCeti.indicatorConstLpₗ`: the indicator class `indicatorConstLp p hs hμs c` as a linear map
-  in `c`, which multiplies norms by `μ(s) ^ (1 / p)` for `0 < p < ∞`
+  in `c`, which multiplies norms by `μ(s) ^ (1 / p)` for `p ≠ 0` and `μ s ≠ 0`
   (`TauCeti.norm_indicatorConstLpₗ`).
 * `TauCeti.indicatorConstLpL`: the same map `c ↦ indicatorConstLp p hs hμs c` as a continuous
   linear map.
@@ -295,12 +295,12 @@ noncomputable def indicatorConstLpₗ (hs : MeasurableSet s) (hμs : μ s ≠ �
   map_add' _ _ := indicatorConstLp_add.symm
   map_smul' := indicatorConstLp_smul hs hμs
 
-/-- For `0 < p < ∞`, the indicator map `TauCeti.indicatorConstLpₗ` multiplies every norm by
-`μ(s) ^ (1 / p)`. -/
-theorem norm_indicatorConstLpₗ (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : MeasurableSet s)
+/-- For `p ≠ 0` and `μ s ≠ 0`, the indicator map `TauCeti.indicatorConstLpₗ` multiplies every
+norm by `μ(s) ^ (1 / p)`. For `p = ∞` the factor is `1`, so the map is an isometry. -/
+theorem norm_indicatorConstLpₗ (hp₀ : p ≠ 0) (hμs₀ : μ s ≠ 0) (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (c : E) :
     ‖indicatorConstLpₗ 𝕜 p hs hμs c‖ = μ.real s ^ (1 / p.toReal) * ‖c‖ := by
-  rw [indicatorConstLpₗ_apply, norm_indicatorConstLp hp₀ hp, mul_comm]
+  rw [indicatorConstLpₗ_apply, norm_indicatorConstLp' hp₀ hμs₀, mul_comm]
 
 variable (𝕜 p) in
 /-- `TauCeti.indicatorConstLpₗ` as a continuous linear map from the constants to `Lᵖ`. Its norm
