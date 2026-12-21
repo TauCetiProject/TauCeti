@@ -212,13 +212,51 @@ theorem convex_defectCone_inter_degreeSlab (a : Fin k) (h : ℝ) (D : ZMod N →
     Convex ℝ (T.defectCone a h ∩ degreeSlab k D) := by
   let := T.neZero
   rintro x ⟨hx_cone, hx_slab⟩ y ⟨hy_cone, hy_slab⟩ s t hs ht hst
+  rw [mem_defectCone] at hx_cone hy_cone
   rw [mem_degreeSlab] at hx_slab hy_slab
-  refine ⟨fun i b b' hb ↦ ?_, mem_degreeSlab.mpr ⟨add_nonneg (smul_nonneg hs hx_slab.1)
-    (smul_nonneg ht hy_slab.1), fun j ↦ ?_⟩⟩
+  refine ⟨T.mem_defectCone.mpr fun i b b' hb ↦ ?_, mem_degreeSlab.mpr
+    ⟨add_nonneg (smul_nonneg hs hx_slab.1) (smul_nonneg ht hy_slab.1), fun j ↦ ?_⟩⟩
   · rw [dotProduct_add, dotProduct_smul, dotProduct_smul]
-    exact convex_Iic (if b = a then h else 0) (hx_cone i b b' hb) (hy_cone i b b' hb) hs ht hst
+    exact Set.mem_Iic.mp <| convex_Iic (if b = a then h else 0)
+      (Set.mem_Iic.mpr (hx_cone i b b' hb)) (Set.mem_Iic.mpr (hy_cone i b b' hb)) hs ht hst
   · simpa [Finset.mul_sum, Finset.sum_add_distrib] using
       convex_Icc (D j - 1) (D j) (hx_slab.2 j) (hy_slab.2 j) hs ht hst
+
+/-- The weight `(P ^ 2) ^ (a - b)` at `b ≤ a`, and `0` at `b > a`. Applying the step map to it
+(with an extra factor `P` at the odd letters) gives the vector of
+`exists_mem_defectCone_sum_le`. -/
+private def stepWeight (P : ℝ) (a b : Fin k) : ℝ :=
+  if b ≤ a then (P ^ 2) ^ (a.val - b.val) else 0
+
+private theorem stepWeight_nonneg (P : ℝ) (a b : Fin k) : 0 ≤ stepWeight P a b :=
+  ite_nonneg (by positivity) le_rfl
+
+/-- The weights sum to the geometric sum `∑_{j ≤ a} (P ^ 2) ^ j`. -/
+private theorem sum_stepWeight (P : ℝ) (a : Fin k) :
+    ∑ b : Fin k, stepWeight P a b = ∑ j ∈ Finset.range (a.val + 1), (P ^ 2) ^ j := by
+  simp only [stepWeight, Fin.le_def]
+  rw [Fin.sum_univ_eq_sum_range
+    fun j : ℕ ↦ if j ≤ a.val then (P ^ 2) ^ (a.val - j) else 0, ← Finset.sum_filter]
+  have hfilt : (Finset.range k).filter (· ≤ a.val) = Finset.range (a.val + 1) := by
+    ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega
+  rw [hfilt]
+  exact Finset.sum_range_reflect (fun j : ℕ ↦ (P ^ 2) ^ j) (a.val + 1)
+
+/-- Along a simple root `(b, b')` the weight drops by the factor `P ^ 2`, except for an extra `1`
+at `b = a`. -/
+private theorem stepWeight_succ (P : ℝ) {a b b' : Fin k} (hb : b.val + 1 = b'.val) :
+    stepWeight P a b = P ^ 2 * stepWeight P a b' + if b = a then 1 else 0 := by
+  rcases lt_trichotomy b a with hlt | rfl | hgt
+  · have hle : b' ≤ a := by rw [Fin.le_def]; omega
+    have hsub : a.val - b.val = (a.val - b'.val) + 1 := by
+      have := Fin.lt_def.mp hlt; omega
+    simp only [stepWeight, ite_eq_left hlt.le, ite_eq_left hle, ite_eq_right hlt.ne, hsub,
+      pow_succ]
+    ring
+  · have hnot : ¬b' ≤ b := by rw [Fin.le_def]; omega
+    simp [stepWeight, hnot]
+  · have hnot : ¬b' ≤ a := by rw [Fin.le_def]; have := Fin.lt_def.mp hgt; omega
+    simp [stepWeight, hgt.ne', hnot, hgt.not_ge]
 
 /-- There is an integral nonnegative vector `σ ∈ T.defectCone a (-1)` whose degree in each letter
 `s` is at most `P ^ (2 * (a + 1)) - 1`: its defect is at most `-1` along `(a, a + 1)` and at most
@@ -229,75 +267,56 @@ theorem exists_mem_defectCone_sum_le (a : Fin k) :
       (∀ x : Fin k × ZMod N, ∃ z : ℤ, σ x = z) ∧
       ∀ s : ZMod N, ∑ b : Fin k, σ (b, s) ≤ ((T.P : ℝ) ^ (2 * (a.val + 1)) - 1) := by
   let := T.neZero
-  -- 1. Define the auxiliary weight `μ` and preimage `ν` for the step map.
+  -- 1. The preimage `ν` of `σ` under the step map is built from `stepWeight`.
   have hP1 : (1 : ℝ) ≤ T.P := by exact_mod_cast (lt_of_lt_of_le (by decide) T.five_le_P).le
   have hP_sq : (0 : ℝ) ≤ (T.P : ℝ) ^ 2 - 1 := sub_nonneg.mpr (one_le_pow₀ hP1)
-  let μ (b : Fin k) : ℝ := if b ≤ a then ((T.P : ℝ) ^ 2) ^ (a.val - b.val) else 0
-  let ν (x : Fin k × ZMod N) : ℝ := (if T.isEven x.2 then (1 : ℝ) else T.P) * μ x.1
-  have hμ_nonneg (b : Fin k) : 0 ≤ μ b := ite_nonneg (by positivity) le_rfl
-  -- 2. Establish the geometric sum and adjacent recurrence for `μ`, and compute the image `σ`.
-  have hμ_sum : ∑ b : Fin k, μ b = ∑ j ∈ Finset.range (a.val + 1), ((T.P : ℝ) ^ 2) ^ j := by
-    simp only [μ, Fin.le_def]
-    rw [Fin.sum_univ_eq_sum_range
-      fun j : ℕ ↦ if j ≤ a.val then ((T.P : ℝ) ^ 2) ^ (a.val - j) else 0, ← Finset.sum_filter]
-    have hfilt : (Finset.range k).filter (· ≤ a.val) = Finset.range (a.val + 1) := by
-      ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega
-    rw [hfilt]
-    exact Finset.sum_range_reflect (fun j : ℕ ↦ ((T.P : ℝ) ^ 2) ^ j) (a.val + 1)
-  have hμ_succ (b b' : Fin k) (hb : b.val + 1 = b'.val) :
-      μ b = (T.P : ℝ) ^ 2 * μ b' + if b = a then 1 else 0 := by
-    rcases lt_trichotomy b a with hlt | rfl | hgt
-    · have hle : b' ≤ a := by rw [Fin.le_def]; omega
-      have hsub : a.val - b.val = (a.val - b'.val) + 1 := by
-        have := Fin.lt_def.mp hlt; omega
-      simp only [μ, ite_eq_left hlt.le, ite_eq_left hle, ite_eq_right hlt.ne, hsub, pow_succ]
-      ring
-    · have hnot : ¬b' ≤ b := by rw [Fin.le_def]; omega
-      simp [μ, hnot]
-    · have hnot : ¬b' ≤ a := by rw [Fin.le_def]; have := Fin.lt_def.mp hgt; omega
-      simp [μ, hgt.ne', hnot, hgt.not_ge]
+  let ν (x : Fin k × ZMod N) : ℝ :=
+    (if T.isEven x.2 then (1 : ℝ) else T.P) * stepWeight (T.P : ℝ) a x.1
+  -- 2. Compute the image `σ` of `ν`.
   have hσ (b : Fin k) (i : ZMod N) :
       pieriStepMap T.isEven (T.P : ℝ) 1 ν (b, i) =
-        if T.isEven i then ((T.P : ℝ) ^ 2 - 1) * μ b else 0 := by
+        if T.isEven i then ((T.P : ℝ) ^ 2 - 1) * stepWeight (T.P : ℝ) a b else 0 := by
     cases hev : T.isEven i
     · have hev' : T.isEven (i + 1) = true := by simpa [hev] using T.isEven_add_one i
       simp [pieriStepMap_apply, ν, hev, hev']
     · have hev' : T.isEven (i + 1) = false := by simpa [hev] using T.isEven_add_one i
       simp [pieriStepMap_apply, ν, hev, hev']; ring
   -- 3. Verify defect-cone membership, nonnegativity, integrality, and the per-letter sum bound.
-  refine ⟨pieriStepMap T.isEven (T.P : ℝ) 1 ν, fun i b b' hb ↦ ?_, fun ⟨b, i⟩ ↦ ?_,
-    fun ⟨b, i⟩ ↦ ?_, fun s ↦ ?_⟩
+  refine ⟨pieriStepMap T.isEven (T.P : ℝ) 1 ν, T.mem_defectCone.mpr fun i b b' hb ↦ ?_,
+    fun ⟨b, i⟩ ↦ ?_, fun ⟨b, i⟩ ↦ ?_, fun s ↦ ?_⟩
   · have hne : b ≠ b' := fun h ↦ by simp [h] at hb
-    have hgap : 0 ≤ ((T.P : ℝ) ^ 2 - 1) * μ b' := mul_nonneg hP_sq (hμ_nonneg b')
+    have hgap : 0 ≤ ((T.P : ℝ) ^ 2 - 1) * stepWeight (T.P : ℝ) a b' :=
+      mul_nonneg hP_sq (stepWeight_nonneg _ a b')
     rw [T.defectWeight_dotProduct_pieriStepMap hne, posIndex_eq_ite]
     cases hev : T.isEven i
-    · simp only [hev, Bool.false_eq_true, ↓reduceIte, hσ, ν, hμ_succ b b' hb]
+    · simp only [hev, Bool.false_eq_true, ↓reduceIte, hσ, ν, stepWeight_succ (T.P : ℝ) (a := a) hb]
       split_ifs <;> nlinarith
-    · simp only [hev, ↓reduceIte, hσ, ν, hμ_succ b b' hb]
+    · simp only [hev, ↓reduceIte, hσ, ν, stepWeight_succ (T.P : ℝ) (a := a) hb]
       split_ifs <;> linarith
-  · rw [hσ]; exact ite_nonneg (mul_nonneg hP_sq (hμ_nonneg b)) le_rfl
+  · rw [hσ]; exact ite_nonneg (mul_nonneg hP_sq (stepWeight_nonneg _ a b)) le_rfl
   · refine ⟨if T.isEven i ∧ b ≤ a then ((T.P : ℤ) ^ 2 - 1) * ((T.P : ℤ) ^ 2) ^ (a.val - b.val)
       else 0, ?_⟩
     rw [hσ]
-    cases hev : T.isEven i <;> by_cases hb : b ≤ a <;> simp [μ, hb]
+    cases hev : T.isEven i <;> by_cases hb : b ≤ a <;> simp [stepWeight, hb]
   · simp only [hσ]
     split_ifs
-    · rw [← Finset.mul_sum, hμ_sum, mul_geom_sum, pow_mul]
+    · rw [← Finset.mul_sum, sum_stepWeight, mul_geom_sum, pow_mul]
     · rw [Finset.sum_const_zero]; exact sub_nonneg.mpr (one_le_pow₀ hP1)
 
 /-- Adding `h • σ` (with `h ≥ 0` and `σ ≥ 0` in `T.defectCone a (-1)`) shifts
-`T.defectCone a h ∩ degreeSlab k (fun _ ↦ d)` into `T.defectCone a 0` in the degree slab raised by
-the degrees of `h • σ`. -/
+`T.defectCone a h ∩ degreeSlab k D` into `T.defectCone a 0` in the degree slab whose degree in
+each letter `s` is raised by the degree `∑ b, (h • σ) (b, s)` of `h • σ`. -/
 theorem smul_add_mem_defectCone_inter_degreeSlab {a : Fin k} {σ β : Fin k × ZMod N → ℝ}
-    {h d : ℝ} (hh : 0 ≤ h) (hσ_cone : σ ∈ T.defectCone a (-1)) (hσ_nonneg : 0 ≤ σ)
-    (hβ : β ∈ T.defectCone a h ∩ degreeSlab k fun _ : ZMod N ↦ d) :
+    {h : ℝ} {D : ZMod N → ℝ} (hh : 0 ≤ h) (hσ_cone : σ ∈ T.defectCone a (-1))
+    (hσ_nonneg : 0 ≤ σ) (hβ : β ∈ T.defectCone a h ∩ degreeSlab k D) :
     h • σ + β ∈
-      T.defectCone a 0 ∩ degreeSlab k fun s : ZMod N ↦ d + ∑ b : Fin k, (h • σ) (b, s) := by
+      T.defectCone a 0 ∩ degreeSlab k fun s : ZMod N ↦ D s + ∑ b : Fin k, (h • σ) (b, s) := by
   let := T.neZero
   obtain ⟨hcone, hslab⟩ := hβ
+  rw [mem_defectCone] at hcone hσ_cone
   rw [mem_degreeSlab] at hslab
-  refine ⟨fun i b b' hb ↦ ?_, mem_degreeSlab.mpr ⟨add_nonneg (smul_nonneg hh hσ_nonneg) hslab.1,
-    fun s ↦ ?_⟩⟩
+  refine ⟨T.mem_defectCone.mpr fun i b b' hb ↦ ?_, mem_degreeSlab.mpr
+    ⟨add_nonneg (smul_nonneg hh hσ_nonneg) hslab.1, fun s ↦ ?_⟩⟩
   · have hβ_le : T.defectWeight b b' i ⬝ᵥ β ≤ if b = a then h else 0 := hcone i b b' hb
     have hσ_le : h * (T.defectWeight b b' i ⬝ᵥ σ) ≤ h * if b = a then -1 else 0 :=
       mul_le_mul_of_nonneg_left (hσ_cone i b b' hb) hh

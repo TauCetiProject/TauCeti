@@ -18,10 +18,11 @@ residue classes `u : Fin k × ZMod N → Fin m` modulo `m`, `powerPacking a n m 
 injectively into one polynomial
 `∑ u, expand m (formToMvPolynomial (F u)) * monomial (residueExponent a u) 1`, where
 `residueExponent a u` lies in the class `u` modulo `m` and has degree in `[m * k, m * k + m]` in
-each letter. When every `F u` lies in `T.defectConditions k n a a' ⊥ (3 * t)` and `g` lies in the
-two-block Levi subgroup at `a'`, any occurring exponent `α` of `T.twistedAction g (powerPacking F)`
-whose defect along the simple roots inside the blocks is nonpositive satisfies
-`(fun y ↦ (α y : ℝ) / m) ∈ T.defectCone a (4 * t) ∩ degreeSlab k (fun _ ↦ n + k + 1)`.
+each letter. When `a' = a + 1`, every `F u` lies in `T.defectConditions k n a a' ⊥ h` and `g` lies
+in the two-block Levi subgroup at `a'`, any occurring exponent `α` of
+`T.twistedAction g (powerPacking F)` whose defect along the simple roots inside the blocks is
+nonpositive satisfies
+`(fun y ↦ (α y : ℝ) / m) ∈ T.defectCone a (h + 2 * (k + 1)) ∩ degreeSlab k (fun _ ↦ n + k + 1)`.
 
 ## Main definitions
 
@@ -38,7 +39,8 @@ whose defect along the simple roots inside the blocks is nonpositive satisfies
   `TauCeti.FrobeniusCycle.exists_eq_add_of_coeff_twistedAction_powerPacking`,
   `TauCeti.FrobeniusCycle.sum_mem_Icc_of_coeff_twistedAction_powerPacking`,
   `TauCeti.FrobeniusCycle.defect_le_of_coeff_twistedAction_powerPacking`, and
-  `TauCeti.FrobeniusCycle.div_mem_defectCone_inter_degreeSlab`: degree and defect bounds for
+  `TauCeti.FrobeniusCycle.div_mem_defectCone_inter_degreeSlab_of_coeff_twistedAction_powerPacking`:
+  degree and defect bounds for
   occurring exponents of Levi translates of packed bounded-defect forms.
 
 ## Provenance
@@ -65,7 +67,7 @@ namespace TauCeti.FrobeniusCycle
 
 section Packing
 
-variable {N k : ℕ} [NeZero N] {K : Type*} [CommRing K]
+variable {N k : ℕ} [NeZero N] {K : Type*} [CommSemiring K]
 
 /-- An exponent in the residue class `u` modulo `m` whose degree in each letter `s` lies in
 `[m * k, m * k + m]`: `m * (k - (∑ b, (u (b, s)).val) / m)` is added at `(a, s)`. -/
@@ -105,7 +107,8 @@ theorem sum_residueExponent_mem_Icc (a : Fin k) {m : ℕ} (u : Fin k × ZMod N �
   omega
 
 /-- Packing of a family `F` of forms of degree `n` in each letter, indexed by residue classes
-`u : Fin k × ZMod N → Fin m`, into `∑ u, expand m (formToMvPolynomial (F u)) * x ^ γ u`. -/
+`u : Fin k × ZMod N → Fin m`, into
+`∑ u, expand m (formToMvPolynomial (F u)) * monomial (residueExponent a u) 1`. -/
 def powerPacking (a : Fin k) (n m : ℕ) :
     ((Fin k × ZMod N → Fin m) → Exponent N k n → K) →ₗ[K] MvPolynomial (Fin k × ZMod N) K :=
   ∑ u : Fin k × ZMod N → Fin m, LinearMap.mulRight K (monomial (residueExponent a u) 1) ∘ₗ
@@ -158,8 +161,9 @@ section Translates
 variable {W K : Type*} [CommRing W] [IsLocalRing W] [CommRing K] {N k : ℕ}
   (T : FrobeniusCycle W K N)
 
-/-- Translating a packed polynomial by `g ∈ GL_k(W)` in characteristic `T.p` translates each form
-`F u` by `T.letterRep n g` and each monomial `x ^ residueExponent a u` by `T.twistedAction g`. -/
+/-- In characteristic `T.p`, for `m = T.q ^ j`, translating a packed polynomial by `g ∈ GL_k(W)`
+translates each form `F u` by `T.letterRep n g` and each monomial `x ^ residueExponent a u` by
+`T.twistedAction g`. -/
 theorem twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
     {g : GL (Fin k) W} {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K} (hm : m = T.q ^ j) :
     letI := T.neZero
@@ -175,9 +179,9 @@ theorem twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [T.twistedAction_formToMvPolynomial, expand_formToMvPolynomial, Finset.sum_mul]
 
-/-- Every occurring exponent `α` of a translate `T.twistedAction g (powerPacking a n m F)` splits
-as `m • δ.val + ε`, where `δ` occurs in `T.letterRep n g *ᵥ F u` for some `u` and `ε` has degree
-in `[m * k, m * k + m]` in each letter. -/
+/-- In characteristic `T.p`, for `m = T.q ^ j`, every occurring exponent `α` of a translate
+`T.twistedAction g (powerPacking a n m F)` splits as `m • δ.val + ε`, where `δ` occurs in
+`T.letterRep n g *ᵥ F u` for some `u` and `ε` has degree in `[m * k, m * k + m]` in each letter. -/
 theorem exists_eq_add_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
     {g : GL (Fin k) W} {α : Fin k × ZMod N →₀ ℕ}
     {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K} (hm : m = T.q ^ j)
@@ -211,8 +215,9 @@ theorem exists_eq_add_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j :
   rw [hdeg]
   exact sum_residueExponent_mem_Icc a u s
 
-/-- Every occurring exponent `α` of `T.twistedAction g (powerPacking a n m F)` has degree in
-`[m * (n + k), m * (n + k + 1)]` in each letter `s`. -/
+/-- In characteristic `T.p`, for `m = T.q ^ j`, every occurring exponent `α` of
+`T.twistedAction g (powerPacking a n m F)` has degree in `[m * (n + k), m * (n + k + 1)]` in each
+letter `s`. -/
 theorem sum_mem_Icc_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
     {g : GL (Fin k) W} {α : Fin k × ZMod N →₀ ℕ}
     {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K} (hm : m = T.q ^ j)
@@ -227,9 +232,10 @@ theorem sum_mem_Icc_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j : �
   rw [hsum, Set.mem_Icc]
   constructor <;> linarith
 
-/-- When every `F u` lies in `T.defectConditions k n a a' ⊥ h` and `g` lies in the two-block Levi
-subgroup at `a'`, every occurring exponent `α` of `T.twistedAction g (powerPacking a n m F)` has
-defect at most `m * (h + 2 * (k + 1))` along `(a, a')` at every letter `i`. -/
+/-- In characteristic `T.p`, for `m = T.q ^ j`: when every `F u` lies in
+`T.defectConditions k n a a' ⊥ h` and `g` lies in the two-block Levi subgroup at `a'`, every
+occurring exponent `α` of `T.twistedAction g (powerPacking a n m F)` has defect at most
+`m * (h + 2 * (k + 1))` along `(a, a')` at every letter `i`. -/
 theorem defect_le_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a a' : Fin k}
     {h : ℝ} {g : GL (Fin k) W} {α : Fin k × ZMod N →₀ ℕ}
     {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K} (hm : m = T.q ^ j)
@@ -247,20 +253,22 @@ theorem defect_le_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j : ℕ
   push_cast at hε_le
   linarith [mul_le_mul_of_nonneg_left hδ_le (Nat.cast_nonneg m), le_of_abs_le hε_le]
 
-/-- Rescaling an occurring exponent `α` of a Levi translate of packed bounded-defect forms
-(whose defect along intra-block simple roots is nonpositive) by `1 / m` lands in
-`T.defectCone a (4 * t) ∩ degreeSlab k (fun _ ↦ n + k + 1)`. -/
-theorem div_mem_defectCone_inter_degreeSlab [CharP K T.p] {a a' : Fin k} (ha : a.val + 1 = a'.val)
-    {n m j : ℕ} (hm : m = T.q ^ j) {t : ℝ} (ht : 2 * (k + 1) ≤ t)
+/-- In characteristic `T.p`, for `m = T.q ^ j` and `a' = a + 1`: let every `F u` lie in
+`T.defectConditions k n a a' ⊥ h` and `g` in the two-block Levi subgroup at `a'`. Rescaling by
+`1 / m` an occurring exponent `α` of `T.twistedAction g (powerPacking a n m F)` whose defect along
+the simple roots inside the two blocks is nonpositive lands in
+`T.defectCone a (h + 2 * (k + 1)) ∩ degreeSlab k (fun _ ↦ n + k + 1)`. -/
+theorem div_mem_defectCone_inter_degreeSlab_of_coeff_twistedAction_powerPacking [CharP K T.p]
+    {a a' : Fin k} (ha : a.val + 1 = a'.val) {n m j : ℕ} (hm : m = T.q ^ j) {h : ℝ}
     {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K}
-    (hF : ∀ u, F u ∈ T.defectConditions k n a a' ⊥ (3 * t))
+    (hF : ∀ u, F u ∈ T.defectConditions k n a a' ⊥ h)
     {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel a') W)
     {α : Fin k × ZMod N →₀ ℕ}
     (hα : (letI := T.neZero; T.twistedAction g (powerPacking a n m F)).coeff α ≠ 0)
     (hnonpos : ∀ (b b' : Fin k), b'.val = b.val + 1 → twoBlockLabel a' b = twoBlockLabel a' b' →
       ∀ s, T.defect b b' s α ≤ 0) :
     (fun y : Fin k × ZMod N ↦ (α y : ℝ) / m) ∈
-      T.defectCone a (4 * t) ∩ degreeSlab k fun _ : ZMod N ↦ n + k + 1 := by
+      T.defectCone a (h + 2 * (k + 1)) ∩ degreeSlab k fun _ : ZMod N ↦ n + k + 1 := by
   let := T.neZero
   have hm_pos : (0 : ℝ) < m := by
     rw [hm, Nat.cast_pow]
@@ -275,12 +283,10 @@ theorem div_mem_defectCone_inter_degreeSlab [CharP K T.p] {a a' : Fin k} (ha : a
     · subst hba
       have hb' : b' = a' := Fin.ext (by omega)
       subst hb'
-      calc T.defect b b' i α ≤ m * (3 * t + 2 * (k + 1)) :=
-            T.defect_le_of_coeff_twistedAction_powerPacking hm hF hg hα i
-        _ ≤ m * (4 * t) := mul_le_mul_of_nonneg_left (by linarith) hm_pos.le
+      exact T.defect_le_of_coeff_twistedAction_powerPacking hm hF hg hα i
     · have hblock : twoBlockLabel a' b = twoBlockLabel a' b' := by
         rw [twoBlockLabel_eq_iff]
-        have hne : b.val ≠ a.val := fun h ↦ hba (Fin.ext h)
+        have hne : b.val ≠ a.val := fun hab ↦ hba (Fin.ext hab)
         omega
       simpa only [mul_zero] using hnonpos b b' hb.symm hblock i
   · obtain ⟨hlow, hup⟩ := T.sum_mem_Icc_of_coeff_twistedAction_powerPacking hm hα s
