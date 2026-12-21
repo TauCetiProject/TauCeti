@@ -21,6 +21,8 @@ function, be studied through its limits at every point of `[a, b]`.
 
 * `TauCeti.Icc_subset_closure_Ioo_diff`: `[a, b] ⊆ closure ((a, b) \ N)` for `a < b` and a
   countable set `N`.
+* `TauCeti.Icc_subset_closure_pi_Ioo_diff`: the same for a box in `ι → ℝ`, with countably many
+  points removed in each coordinate.
 -/
 
 public section
@@ -35,5 +37,13 @@ theorem Icc_subset_closure_Ioo_diff {a b : ℝ} {N : Set ℝ} (hN : N.Countable)
   rw [← closure_Ioo h.ne, sdiff_eq]
   exact closure_minimal ((hN.dense_compl ℝ).open_subset_closure_inter isOpen_Ioo)
     isClosed_closure
+
+/-- The points of the open box `(a, b)` in `ι → ℝ` whose coordinates avoid countable sets `N i`
+are dense in the closed box `[a, b]`. -/
+theorem Icc_subset_closure_pi_Ioo_diff {ι : Type*} {a b : ι → ℝ} {N : ι → Set ℝ}
+    (hN : ∀ i, (N i).Countable) (h : ∀ i, a i < b i) :
+    Icc a b ⊆ closure (univ.pi fun i ↦ Ioo (a i) (b i) \ N i) := by
+  rw [closure_pi_set, ← pi_univ_Icc]
+  exact pi_mono fun i _ ↦ Icc_subset_closure_Ioo_diff (hN i) (h i)
 
 end TauCeti

@@ -32,6 +32,9 @@ which turns Mihlin bounds into localized multiplier bounds.
 
 * `TauCeti.IsMihlinFamily.tendsto_extendFrom`: the traces of a Mihlin family on the closed Whitney
   cube.
+* `TauCeti.IsMihlinFamily.norm_extendFrom_le`,
+  `TauCeti.IsMihlinFamily.aestronglyMeasurable_extendFrom_piecewise`: the traces are bounded by
+  the Mihlin bounds and measurable on the faces.
 * `TauCeti.IsMihlinFamily.eq_sum_smul_setIntegral_extendFrom`: the face expansion of the symbol on
   an open Whitney cube.
 
@@ -90,6 +93,14 @@ private theorem norm_le_of_mem_pi (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hlow _) (norm_nonneg _)
     _ ≤ C A := by rw [mul_comm]; exact hT
 
+omit [Fintype ι] in
+/-- The coordinate line through `x` in `ι → ℝ` is the coordinate line through `WithLp.toLp 2 x`
+in `EuclideanSpace ℝ ι`. -/
+private theorem toLp_add_smul_single (x : ι → ℝ) (i : ι) (t : ℝ) :
+    WithLp.toLp 2 (x + t • Pi.single i 1) = WithLp.toLp 2 x + t • EuclideanSpace.single i 1 := by
+  ext j
+  simp [Pi.single_apply]
+
 /-- The hypotheses of `TauCeti.tendsto_extendFrom_of_hasDerivAt` for a Mihlin family on a
 Whitney cube, in the coordinates of `ι → ℝ`: `D ∅` is continuous on the open cube, and at the
 points of the cube with no coordinate on a cut, each `D A` is continuous, has partial derivative
@@ -114,8 +125,9 @@ private theorem face_expansion_hypotheses (hp : 0 < p) (hD : IsMihlinFamily p cu
       simpa [interior_dyadicCube] using hy,
     fun A ↦ (hD.continuousOn A).comp (PiLp.continuous_toLp 2 _).continuousOn
       fun _ hy ↦ toLp_mem_mihlinRegularSet hs hy,
-    fun A i hi _ hx ↦ HasLineDerivAt.hasDerivAt_update (f := fun y ↦ D A (WithLp.toLp 2 y)) <| by
-      simpa [HasLineDerivAt] using hD.hasDerivAt A i hi _ (toLp_mem_mihlinRegularSet hs hx),
+    fun A i hi x hx ↦ HasLineDerivAt.hasDerivAt_update (f := fun y ↦ D A (WithLp.toLp 2 y)) <|
+      (hD.hasDerivAt A i hi _ (toLp_mem_mihlinRegularSet hs hx)).hasLineDerivAt_of_add_smul
+        (c := 0) (Eventually.of_forall fun t ↦ by rw [zero_add, toLp_add_smul_single]),
     fun A ↦ ⟨_, fun _ hx ↦ norm_le_of_mem_pi hp hD hs A hx⟩⟩
 
 variable [CompleteSpace Y]
@@ -141,6 +153,49 @@ theorem tendsto_extendFrom (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
           (fun y ↦ D A (WithLp.toLp 2 y)) x)) :=
   let ⟨h1, h2, h3, h4⟩ := face_expansion_hypotheses hp hD hs h0
   tendsto_extendFrom_of_hasDerivAt (D := fun B y ↦ D B (WithLp.toLp 2 y)) h1 h2 h3 h4 hx hxA
+
+/-- **Bound for the traces of a Mihlin family.** In the setting of
+`TauCeti.IsMihlinFamily.tendsto_extendFrom`, at every point of the closed Whitney cube of side
+`2 ^ k` whose coordinates in `A` are interior and off the cuts, the trace of `D A` is bounded by
+`C A / (2 ^ k) ^ |A|`. -/
+theorem norm_extendFrom_le (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
+    (hs : s ∈ dyadicWhitneyShapes)
+    (h0 : ContinuousOn (D ∅) (WithLp.ofLp ⁻¹' interior (dyadicCube k (dyadicWhitneyPosition s))))
+    {A : Finset ι} {x : ι → ℝ}
+    (hx : x ∈ Icc (fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+      (fun i ↦ ((dyadicWhitneyPosition s i : ℝ) + 1) * 2 ^ k))
+    (hxA : ∀ i ∈ A, x i ∈ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+      ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
+    ‖extendFrom (univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+        ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ))
+      (fun y ↦ D A (WithLp.toLp 2 y)) x‖ ≤ C A / ((2 : ℝ) ^ k) ^ A.card :=
+  let ⟨h1, h2, h3, h4⟩ := face_expansion_hypotheses hp hD hs h0
+  norm_extendFrom_le_of_hasDerivAt (D := fun B y ↦ D B (WithLp.toLp 2 y)) h1 h2 h3 h4
+    (fun _ ↦ mul_lt_mul_of_pos_right (lt_add_one _) (by positivity))
+    (fun _ hy ↦ norm_le_of_mem_pi hp hD hs A hy) hx hxA
+
+/-- **Measurability of the traces of a Mihlin family on the faces.** In the setting of
+`TauCeti.IsMihlinFamily.eq_sum_smul_setIntegral_extendFrom`, the trace of `D A` at the face point
+with coordinates `a i + 2 ^ k * t i` for `i ∈ A` and `a i` otherwise, where `a` is the lower corner
+of the Whitney cube, is almost everywhere strongly measurable in `t` on the unit cube. -/
+theorem aestronglyMeasurable_extendFrom_piecewise (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
+    (hs : s ∈ dyadicWhitneyShapes)
+    (h0 : ContinuousOn (D ∅) (WithLp.ofLp ⁻¹' interior (dyadicCube k (dyadicWhitneyPosition s))))
+    (A : Finset ι) :
+    AEStronglyMeasurable (fun t ↦
+      extendFrom (univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+          ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ))
+        (fun y ↦ D A (WithLp.toLp 2 y))
+        (A.piecewise (fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k + 2 ^ k * t i)
+          fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k))
+      (volume.restrict (Icc (0 : ι → ℝ) 1)) := by
+  obtain ⟨h1, h2, h3, h4⟩ := face_expansion_hypotheses hp hD hs h0
+  have h := aestronglyMeasurable_extendFrom_piecewise_of_hasDerivAt
+    (D := fun B y ↦ D B (WithLp.toLp 2 y)) h1 h2 h3 h4
+    (fun _ ↦ mul_lt_mul_of_pos_right (lt_add_one _) (by positivity)) A
+  have hside (i : ι) : ((dyadicWhitneyPosition s i : ℝ) + 1) * 2 ^ k -
+      (dyadicWhitneyPosition s i : ℝ) * 2 ^ k = 2 ^ k := by ring
+  simpa only [hside] using h
 
 /-- **Face expansion of a Mihlin symbol on a Whitney cube.** Let `D` be a Mihlin family at an
 exponent `0 < p` whose symbol `D ∅` is continuous on the open Whitney cube `Q` of side `ℓ = 2 ^ k`,
