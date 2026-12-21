@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Subbundle
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 public import TauCeti.Geometry.Symplectic.Finrank
-public import TauCeti.Topology.Algebra.Module.Alternating.FiniteDimensional
+public import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The smooth subbundles of forms of type `(p,q)`
