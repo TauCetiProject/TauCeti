@@ -38,7 +38,9 @@ Since the Green integral inverts `d/ds - A` on compactly supported paths
 equation with `‖r‖ ≤ δ ‖u‖` pointwise, for `δ` small compared with the constant
 (`TauCeti.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`), as for a time-dependent
 coefficient `A + R(s)` with `‖R(s)‖ ≤ δ` on the support of `u`. When the weight is differentiable
-with `|ρ'| ≤ K' ρ`, the product rule adds the derivative of the weighted path to the left-hand side
+with `|ρ'| ≤ K' ρ`, the product rule bounds the derivative of the weighted path,
+`‖(ρ u)'‖_{Lᵖ} ≤ ‖ρ (u' - A u - r)‖_{Lᵖ} + (K' + ‖A‖ + δ) ‖ρ u‖_{Lᵖ}`
+(`TauCeti.eLpNorm_deriv_smul_le`), and so adds it to the left-hand side
 (`TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`): this is the estimate
 of the weighted `W^{1,p}` norm of `u` by the weighted `Lᵖ` norm of `u' - A u - r`.
 
@@ -50,6 +52,7 @@ of the weighted `W^{1,p}` norm of `u` by the weighted `Lᵖ` norm of `u' - A u -
   `d/ds - A`.
 * `TauCeti.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`: the same, for a small
   perturbation of the equation.
+* `TauCeti.eLpNorm_deriv_smul_le`: the product rule in weighted `Lᵖ` norms.
 * `TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`: the weighted
   `W^{1,p}` estimate.
 
@@ -188,7 +191,7 @@ omit [CompleteSpace X] in
 /-- **The product rule in weighted norms.** For a differentiable weight `ρ ≥ 0` with
 `|ρ'| ≤ K' ρ` and a differentiable path `u`, with `‖r t‖ ≤ δ ‖u t‖`,
 `‖(ρ u)'‖_{Lᵖ} ≤ ‖ρ (u' - A u - r)‖_{Lᵖ} + (K' + ‖A‖ + δ) ‖ρ u‖_{Lᵖ}`. -/
-private theorem eLpNorm_deriv_smul_le (hρd : Differentiable ℝ ρ) (hρ0 : ∀ t, 0 ≤ ρ t)
+theorem eLpNorm_deriv_smul_le (hρd : Differentiable ℝ ρ) (hρ0 : ∀ t, 0 ≤ ρ t)
     {K' : ℝ≥0} (hK' : ∀ t, |deriv ρ t| ≤ K' * ρ t) {u : ℝ → X} (hud : Differentiable ℝ u)
     {r : ℝ → X} (hr : AEStronglyMeasurable r) {δ : ℝ≥0} (hrδ : ∀ t, ‖r t‖ ≤ δ * ‖u t‖)
     (hp : 1 ≤ p) :
