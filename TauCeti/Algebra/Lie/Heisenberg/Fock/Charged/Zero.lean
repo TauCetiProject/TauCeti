@@ -109,17 +109,4 @@ theorem chargeZeroMode_carrierShift_commutator (q : L →+ R) (lam : L)
 
 end
 
-section
-variable [AddCommMonoid L]
-
-/-- The zero mode commutes with every operator acting only on the oscillator factor. -/
-theorem chargeZeroMode_commutes (q : L →+ R)
-    (A : Module.End R (HeisenbergFockSpace R H)) :
-    (chargeZeroMode q).comp (A.rTensor (L →₀ R)) =
-      (A.rTensor (L →₀ R)).comp (chargeZeroMode q) := by
-  unfold chargeZeroMode
-  rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
-
-end
-
 end TauCeti.HeisenbergFockSpace

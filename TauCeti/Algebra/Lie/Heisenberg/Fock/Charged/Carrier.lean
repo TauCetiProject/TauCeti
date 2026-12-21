@@ -98,18 +98,17 @@ theorem carrierShift_symm (lam : L) :
   unfold carrierShift
   rw [LinearEquiv.symm_lTensor, Finsupp.translateDomain_symm]
 
-/-- Charge shifts commute with every operator acting only on the oscillator factor. -/
-theorem carrierShift_commutes (lam : L) (A : Module.End R (HeisenbergFockSpace R H)) :
-    (carrierShift (R := R) (H := H) lam).toLinearMap.comp (A.rTensor (L →₀ R)) =
-      (A.rTensor (L →₀ R)).comp (carrierShift lam).toLinearMap := by
-  rw [carrierShift, LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor,
-    LinearMap.rTensor_comp_lTensor]
-
 /-- Every integer oscillator mode commutes with charge shifts, including the zero operator. -/
 theorem carrierShift_modeOperator (B : LinearMap.BilinForm R H) (lam : L)
     (n : ℤ) (h : H) (x : ChargeCarrier R H L) :
     carrierShift lam ((modeOperator B n h).rTensor (L →₀ R) x) =
       (modeOperator B n h).rTensor (L →₀ R) (carrierShift lam x) :=
-  DFunLike.congr_fun (carrierShift_commutes lam (modeOperator B n h)) x
+by
+  have hc : (carrierShift (R := R) (H := H) lam).toLinearMap.comp
+      ((modeOperator B n h).rTensor (L →₀ R)) =
+      ((modeOperator B n h).rTensor (L →₀ R)).comp (carrierShift lam).toLinearMap := by
+    rw [carrierShift, LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor,
+      LinearMap.rTensor_comp_lTensor]
+  exact DFunLike.congr_fun hc x
 
 end TauCeti.HeisenbergFockSpace

@@ -124,13 +124,17 @@ theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     · subst n
       simpa [chargedMode_zero] using chargedZero_commutator q h k
     · rw [chargedMode_zero, chargedMode_of_ne_zero B q hn]
-      have hc := chargeZeroMode_commutes (chargeWeightAt q h) (modeOperator B n k)
-      simpa [Module.End.mul_eq_comp, hn] using sub_eq_zero.mpr hc
+      apply TensorProduct.ext'
+      intro p c
+      simp [Module.End.mul_eq_comp, LinearMap.comp_apply, chargeZeroMode_tmul,
+        LinearMap.rTensor_tmul, hn]
   · by_cases hn : n = 0
     · subst n
       rw [chargedMode_zero, chargedMode_of_ne_zero B q hm]
-      have hc := chargeZeroMode_commutes (chargeWeightAt q k) (modeOperator B m h)
-      simpa [Module.End.mul_eq_comp, hm] using sub_eq_zero.mpr hc.symm
+      apply TensorProduct.ext'
+      intro p c
+      simp [Module.End.mul_eq_comp, LinearMap.comp_apply, chargeZeroMode_tmul,
+        LinearMap.rTensor_tmul, hm]
     · rw [chargedMode_of_ne_zero B q hm, chargedMode_of_ne_zero B q hn]
       have hc := modeOperator_commutator B hB m n h k
       apply TensorProduct.ext'
