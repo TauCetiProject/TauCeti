@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart
-public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar
 import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.MapCollar
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Topology.Maps.IsEmbedding
 import TauCeti.Topology.OpenPartialHomeomorph.TwoArcs
