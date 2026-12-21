@@ -323,18 +323,18 @@ private theorem sum_Ioc_kernelMajorant_mul_abs_harmonicRemainder_le {v : ℝ} (h
 
 /-! ### Euler-product bounds -/
 
-/-- A multiplicative function `F`, supported on the squarefree integers and nonnegative at the
-primes, with `F(p) ≤ (18/17) p^{-α}` at the primes `p > 17` for some `α > 1`, has partial sums at
-most `∏_{p ≤ 17} (1 + F(p)) / (1 - y)` whenever `(18/17) 17^{1-α} / (α - 1) ≤ y < 1`: by
+/-- A nonnegative multiplicative function `F`, supported on the squarefree integers, with
+`F(p) ≤ (18/17) p^{-α}` at the primes `p > 17` for some `α > 1`, has partial sums at most
+`∏_{p ≤ 17} (1 + F(p)) / (1 - y)` whenever `(18/17) 17^{1-α} / (α - 1) ≤ y < 1`: by
 `∑_{n > 17} n^{-α} ≤ 17^{1-α} / (α - 1)` (`TauCeti.tsum_natCast_add_rpow_neg_le`), the primes
 beyond `17` contribute a factor at most `exp y ≤ 1 / (1 - y)`. -/
 private theorem sum_Ioc_le_prod_primesLE_seventeen_div {F : ArithmeticFunction ℝ}
-    (hF : F.IsMultiplicative) (hF₀ : ∀ p : ℕ, p.Prime → 0 ≤ F p)
+    (hF : F.IsMultiplicative) (hF₀ : ∀ n, 0 ≤ F n)
     (hsq : ∀ n, ¬Squarefree n → F n = 0)
     {α y : ℝ} (hα : 1 < α) (hy : 18 / 17 * (17 : ℝ) ^ (1 - α) / (α - 1) ≤ y) (hy1 : y < 1)
     (htail : ∀ p : ℕ, p.Prime → 17 < p → F p ≤ 18 / 17 * (p : ℝ) ^ (-α)) (N : ℕ) :
     ∑ n ∈ Ioc 0 N, F n ≤ (∏ p ∈ Nat.primesLE 17, (1 + F p)) / (1 - y) := by
-  have hone (p : ℕ) (hp : p.Prime) : 0 ≤ 1 + F p := add_nonneg zero_le_one (hF₀ p hp)
+  have hone (p : ℕ) : 0 ≤ 1 + F p := add_nonneg zero_le_one (hF₀ p)
   have hy0 : 0 ≤ y := le_trans (by have := sub_pos.2 hα; positivity) hy
   have hsum : ∑ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), F p ≤ y :=
     calc ∑ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), F p
@@ -361,22 +361,19 @@ private theorem sum_Ioc_le_prod_primesLE_seventeen_div {F : ArithmeticFunction �
   have hexp : ∏ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), (1 + F p) ≤ 1 / (1 - y) :=
     calc ∏ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), (1 + F p)
         ≤ exp (∑ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), F p) :=
-          (prod_le_prod₀ (fun p hp ↦ hone p (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1))
-            fun p _ ↦ (add_comm 1 (F p)).le.trans (add_one_le_exp _)).trans (exp_sum _ _).symm.le
+          prod_one_add_le_exp_sum _ hF₀
       _ ≤ exp y := exp_le_exp.2 hsum
       _ ≤ 1 / (1 - y) := exp_bound_div_one_sub_of_interval hy0 hy1
   calc ∑ n ∈ Ioc 0 N, F n ≤ ∏ p ∈ Nat.primesLE N, (1 + F p) :=
-        hF.sum_Ioc_le_prod_primesLE_one_add hF₀ hsq N
+        hF.sum_Ioc_le_prod_primesLE_one_add (fun p _ ↦ hF₀ p) hsq N
     _ = (∏ p ∈ (Nat.primesLE N).filter (fun p ↦ p ≤ 17), (1 + F p)) *
           ∏ p ∈ (Nat.primesLE N).filter (fun p ↦ ¬p ≤ 17), (1 + F p) :=
         (prod_filter_mul_prod_filter_not _ _ _).symm
     _ ≤ (∏ p ∈ Nat.primesLE 17, (1 + F p)) * (1 / (1 - y)) := by
         refine mul_le_mul ?_ hexp
-          (prod_nonneg fun p hp ↦ hone p (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1))
-          (prod_nonneg fun p hp ↦ hone p (Nat.prime_of_mem_primesLE hp))
+          (prod_nonneg fun p _ ↦ hone p) (prod_nonneg fun p _ ↦ hone p)
         refine prod_le_prod_of_subset_of_one_le₀ (fun p hp ↦ ?_)
-          (fun p hp ↦ hone p (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1))
-          fun p hp _ ↦ le_add_of_nonneg_right (hF₀ p (Nat.prime_of_mem_primesLE hp))
+          (fun p _ ↦ hone p) fun p _ _ ↦ le_add_of_nonneg_right (hF₀ p)
         rw [mem_filter] at hp
         exact Nat.mem_primesLE.2 ⟨hp.2, Nat.prime_of_mem_primesLE hp.1⟩
     _ = _ := mul_one_div _ _
@@ -387,7 +384,7 @@ private theorem primesLE_seventeen : Nat.primesLE 17 = {2, 3, 5, 7, 11, 13, 17} 
 /-- `∑_{1 ≤ k ≤ K} μ(k)² / (k φ(k)) ≤ 2.045`. -/
 private theorem sum_Ioc_kernelMajorant_le (K : ℕ) : ∑ k ∈ Ioc 0 K, kernelMajorant k ≤ 2.045 := by
   refine (sum_Ioc_le_prod_primesLE_seventeen_div isMultiplicative_kernelMajorant
-    (fun p _ ↦ kernelMajorant_nonneg p) (fun n hn ↦ kernelMajorant_eq_zero_of_not_squarefree hn)
+    kernelMajorant_nonneg (fun n hn ↦ kernelMajorant_eq_zero_of_not_squarefree hn)
     (α := 2)
     (y := 18 / 289) (by norm_num) ?_ (by norm_num) (fun p hp hp17 ↦ ?_) K).trans ?_
   · rw [show (1 : ℝ) - 2 = -1 by norm_num, rpow_neg_one]
@@ -422,7 +419,7 @@ private theorem sum_Ioc_sqrtKernelMajorant_le (A : ℕ) :
   have hsqrt (p : ℕ) : √(p : ℝ) ≤ (p + 4) / 4 :=
     sqrt_le_iff.2 ⟨by positivity, by nlinarith [sq_nonneg ((p : ℝ) - 4)]⟩
   refine (sum_Ioc_le_prod_primesLE_seventeen_div isMultiplicative_sqrtKernelMajorant
-    (fun p _ ↦ mul_nonneg (kernelMajorant_nonneg p) (sqrt_nonneg _))
+    (fun n ↦ mul_nonneg (kernelMajorant_nonneg n) (sqrt_nonneg _))
     (fun n hn ↦ by rw [sqrtKernelMajorant_apply, kernelMajorant_eq_zero_of_not_squarefree hn,
       zero_mul])
     (α := 3 / 2) (y := 0.5137) (by norm_num) ?_ (by norm_num) (fun p hp hp17 ↦ ?_) A).trans ?_

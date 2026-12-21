@@ -115,6 +115,7 @@ theorem sum_Ioc_dilateSq_smul {A : Type*} [Zero R] [AddCommMonoid A] [SMulWithZe
 
 /-- **Dilation by squares preserves multiplicativity.** For coprime `m` and `n`, the product `m n`
 is a square exactly when both factors are, and then their square roots are coprime. -/
+@[arith_mult]
 theorem IsMultiplicative.dilateSq [MonoidWithZero R] {f : ArithmeticFunction R}
     (hf : f.IsMultiplicative) : f.dilateSq.IsMultiplicative := by
   refine ⟨by rw [dilateSq_apply_one, hf.map_one], fun {m n} hmn ↦ ?_⟩
