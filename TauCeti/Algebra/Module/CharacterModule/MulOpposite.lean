@@ -129,6 +129,26 @@ theorem exact_opDual {K : Type*} [AddCommGroup K] [Module A K] {i : K →ₗ[A] 
     exact DFunLike.ext _ _ fun k ↦
       (congrArg χ' (h.apply_apply_eq_zero k)).trans (map_zero χ')
 
+section CommRing
+
+variable {R : Type*} [CommRing R] [Module R M] [Module R N]
+
+/-- Over a commutative ring, `dual` and `opDual` induce the same function on characters. -/
+theorem coe_dual_eq_opDual (f : M →ₗ[R] N) :
+    ⇑(dual f) = ⇑(opDual f) := by
+  funext χ
+  ext x
+  rw [opDual_apply]
+  exact DFunLike.congr_fun (dual_apply f χ) x
+
+/-- Over a commutative ring, taking character duals reverses exact sequences. -/
+theorem exact_dual {K : Type*} [AddCommGroup K] [Module R K] {i : K →ₗ[R] M} {f : M →ₗ[R] N}
+    (h : Function.Exact i f) : Function.Exact (dual f) (dual i) := by
+  rw [coe_dual_eq_opDual, coe_dual_eq_opDual]
+  exact exact_opDual h
+
+end CommRing
+
 /-- The character module of a projective left module is an injective right module. -/
 theorem injective_of_projective {P : Type v} [AddCommGroup P] [Module A P]
     [Module.Projective A P] : Module.Injective Aᵐᵒᵖ (CharacterModule P) where

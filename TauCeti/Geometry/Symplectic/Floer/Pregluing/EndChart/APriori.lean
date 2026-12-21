@@ -328,7 +328,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
             (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s)) := by
   -- Each end of `E`, read as a Floer half-cylinder beyond the height `max R₁ a₀`, is bounded with
   -- the offsets `0`; the constants of the finitely many ends are merged.
-  refine exists_pos_eventually_le_mul_exp_of_forall_mem hE fun r hr ↦ ?_
+  refine exists_pos_forall_mem_eventually_le_mul_exp hE fun r hr ↦ ?_
   have hreg (k : ι) :=
     Floer.contDiffOn_comp_and_periodic (hφ r hr) (hφU r hr) (hφper r hr) (hw k) R₁
   simpa only [zero_add, sub_zero] using

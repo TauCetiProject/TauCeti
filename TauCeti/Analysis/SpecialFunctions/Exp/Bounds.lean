@@ -46,7 +46,7 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.
-* `TauCeti.exists_pos_eventually_le_mul_exp_of_forall_mem`: exponential bounds on finitely many ends
+* `TauCeti.exists_pos_forall_mem_eventually_le_mul_exp`: exponential bounds on finitely many ends
   combine into one, with the slowest rate, the largest constant and the largest height.
 * `TauCeti.not_exists_ofReal_mul_exp_le_mul_exp`: for `K > 0` and `k < μ`, `K exp (-k t)` is not
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
@@ -268,7 +268,7 @@ theorem exists_pos_eventually_le_mul_exp_of_neck_of_ends {ι α : Type*} {l : Fi
 and `ρ_r ≥ 0`, on every member `r` of a finite set `E`, all hold with the largest constant
 `max_r max C_r 0`, the slowest rate `min_r κ_r` and the largest height `max_r ρ_r`. This merges the
 bounds on the ends of a punctured sphere that do not break. -/
-theorem exists_pos_eventually_le_mul_exp_of_forall_mem {ι α : Type*} {l : Filter ι}
+theorem exists_pos_forall_mem_eventually_le_mul_exp {ι α : Type*} {l : Filter ι}
     {E : Set α} (hE : E.Finite) {h : α → ι → ℝ → ℝ → ℝ}
     (hB : ∀ r ∈ E, ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
       h r k s t ≤ C * exp (-(κ * s))) :

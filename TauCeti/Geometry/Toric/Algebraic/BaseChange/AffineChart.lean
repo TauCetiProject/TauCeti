@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
+public import TauCeti.Algebra.MonoidAlgebra.Supported
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
+public import TauCeti.Geometry.Toric.Algebraic.DenseTorus
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
@@ -120,6 +122,74 @@ theorem mapDomain_faceAffineChartRingMap (hτσ : τ.IsFaceOf σ) (x : affineCha
       mapDomainRingHom R (dualSemigroup hi σ).subtype := by
     apply AddMonoidAlgebra.ringHom_ext <;> simp
   simpa using RingHom.congr_fun h x
+
+/-- The canonical `R`-algebra inclusion `R[P_σ] →ₐ[R] R[M]` of a toric chart ring into the
+coordinate ring of the dense torus. -/
+noncomputable def chartToTorus (σ : PointedCone ℝ V) :
+    affineChartRing R hi σ →ₐ[R] AddMonoidAlgebra R (N →+ ℤ) :=
+  AddMonoidAlgebra.mapDomainAlgHom R R (dualSemigroup hi σ).subtype
+
+theorem chartToTorus_toRingHom (σ : PointedCone ℝ V) :
+    (chartToTorus R hi σ).toRingHom =
+      AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup hi σ).subtype := (rfl)
+
+/-- The algebra of the dense torus over a chart ring, induced by the chart inclusion. -/
+noncomputable abbrev chartToTorusAlgebra (σ : PointedCone ℝ V) :
+    Algebra (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
+  (chartToTorus R hi σ).toRingHom.toAlgebra
+
+/-- Under the chart-to-torus algebra structure, its structure map is the chart inclusion. -/
+@[simp] theorem algebraMap_eq_chartToTorus (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
+      (chartToTorus R hi σ).toRingHom :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- The chart inclusion gives a scalar tower from the base ring through the chart to the torus. -/
+theorem chartToTorus_isScalarTower (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
+  IsScalarTower.of_algHom (chartToTorus R hi σ)
+
+/-- The chart-to-torus inclusion is the induced algebra homomorphism in the scalar tower. -/
+theorem isScalarTower_toAlgHom_eq_chartToTorus (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    haveI := chartToTorus_isScalarTower R hi σ
+    IsScalarTower.toAlgHom R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
+      chartToTorus R hi σ := by
+  apply AlgHom.ext
+  intro x
+  rw [IsScalarTower.toAlgHom_apply, algebraMap_eq_chartToTorus]
+  exact congrFun (AlgHom.coe_toRingHom (chartToTorus R hi σ)) x
+
+/-- A torus Laurent polynomial comes from the chart exactly when its support is in the dual
+semigroup. -/
+theorem mem_range_chartToTorus_iff (σ : PointedCone ℝ V) {c : AddMonoidAlgebra R (N →+ ℤ)} :
+    c ∈ Set.range (chartToTorus R hi σ) ↔
+      c ∈ AddMonoidAlgebra.supported R R (dualSemigroup hi σ : Set (N →+ ℤ)) := by
+  rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, chartToTorus_toRingHom]
+  exact AddSubmonoid.mem_range_mapDomainRingHom_subtype _
+
+variable {R hi}
+@[simp] theorem chartToTorus_single (σ : PointedCone ℝ V) (m : dualSemigroup hi σ) (r : R) :
+    chartToTorus R hi σ (single m r) = single (m : N →+ ℤ) r := by simp [chartToTorus]
+
+/-- The inclusion of an affine chart ring into the torus ring is injective. -/
+theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (chartToTorus R hi σ) :=
+  AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
+@[simp] theorem chartToTorus_comp_faceAffineChartRingMap {σ τ : PointedCone ℝ V}
+    (hτσ : τ.IsFaceOf σ) :
+    (chartToTorus R hi τ).comp (faceAffineChartRingMap R hi hτσ) = chartToTorus R hi σ :=
+  AlgHom.ext (mapDomain_faceAffineChartRingMap R hi hτσ)
+
+variable (R hi)
+
+/-- The zero-cone inclusion is the algebra equivalence induced by the dual lattice. -/
+theorem chartToTorus_bot_eq :
+    chartToTorus R hi ⊥ = (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)).toAlgHom := by
+  rw [chartToTorus, AddMonoidAlgebra.domCongr_toAlgHom]
+  congr 1
+  exact AddMonoidHom.ext fun m ↦ (denseTorusDualEquiv_apply hi m).symm
 
 /-- Restriction to a cone viewed as its own face is the identity. -/
 @[simp]
