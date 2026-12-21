@@ -16,12 +16,13 @@ Let `k` be a perfect integral domain of characteristic `p` and `K(p, k)` the fra
 its Witt vectors. Let `σ` be an automorphism of `K(p, k)` over a coefficient ring `E` whose
 underlying ring homomorphism is the Witt vector Frobenius `φ(p, k)`. A finite-dimensional
 `WittVector.Isocrystal` is a finite isocrystal over `(K(p, k), σ)`, and the morphisms and the
-isomorphisms of the two notions agree.
+isomorphisms of the two notions agree. This comparison lets us transfer Mathlib's results
+to finite isocrystals, for example the classification of one-dimensional isocrystals over
+an algebraically closed field in `WittVector.isocrystal_classification`.
 
 ## Main definitions
 
 * `TauCeti.FiniteIsocrystal.toWitt` forgets finiteness and retains the Frobenius.
-
 * `TauCeti.FiniteIsocrystal.ofWitt`: a finite-dimensional `WittVector.Isocrystal` as a finite
   isocrystal over `(K(p, k), σ)`.
 * `TauCeti.FiniteIsocrystal.ofWittHom`, `TauCeti.FiniteIsocrystal.toWittHom`: the two
@@ -29,16 +30,17 @@ isomorphisms of the two notions agree.
 * `TauCeti.FiniteIsocrystal.ofWittIso`, `TauCeti.FiniteIsocrystal.toWittEquiv`: the two
   directions between `WittVector.IsocrystalEquiv` and isomorphisms of finite isocrystals.
 * `TauCeti.FiniteIsocrystal.ofWittHomEquiv` and `TauCeti.FiniteIsocrystal.ofWittIsoEquiv`
-  bundle the two correspondences.
-
-## Main results
-
+  give bijections on morphisms and isomorphisms, respectively.
 * `TauCeti.FiniteIsocrystal.homEquivWittHom` and
   `TauCeti.FiniteIsocrystal.isoEquivWittEquiv` compare arbitrary finite objects.
 
-* `TauCeti.FiniteIsocrystal.ofWittHomEquiv` gives a bijection on each hom-set.
-* `TauCeti.FiniteIsocrystal.ofWittIsoEquiv` identifies Witt isocrystal equivalences with
-  isomorphisms of the associated finite isocrystals.
+## Main results
+
+* `TauCeti.FiniteIsocrystal.toWitt_ofWitt` and `TauCeti.FiniteIsocrystal.ofWitt_toWitt`
+  recover the original isocrystal after conversion in both directions.
+* `TauCeti.FiniteIsocrystal.ofWittIso_refl`, `TauCeti.FiniteIsocrystal.ofWittIso_symm`
+  and `TauCeti.FiniteIsocrystal.ofWittIso_trans` show that the comparison preserves
+  identity isomorphisms, inverses and composition.
 
 ## References
 
