@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 public import TauCeti.Analysis.PDE.GreenFunction.Disk
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Integral.Bochner.L1
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Measure.Map.Basic
 
 /-!
 # Green potentials on a disc as `L¹` functions, and mollified Riesz measures
@@ -50,6 +53,17 @@ In dimensions other than two the Green kernel of the unit ball, `TauCeti.ballGre
 same structure as an `L¹`-valued map (`TauCeti.ballGreenKernelL1`); in dimension two that kernel
 vanishes identically, and the kernel of a disc is `TauCeti.planarGreenKernelDisk`.
 
+The Riesz representation on the unit disk `B` of `ℝ² = EuclideanSpace ℝ (Fin 2)`, where the Poisson
+integral is `TauCeti.ballPoissonIntegral`, uses the disc kernel in the coordinates of a linear
+isometry `e : ℝ² ≃ ℂ`. Composing with `e` carries `L¹` of the unit disk of `ℂ` isometrically to
+`L¹(B)`, and the Green potentials
+`x ↦ ∫_B G(e x, e y) Δ(ρ_k ⋆ u)(y) dy` of the mollified measures, with
+`G = TauCeti.planarGreenKernel`, converge almost everywhere on `B` along a subsequence to the
+Green potential of `ν`
+(`TauCeti.exists_seq_tendsto_ae_setIntegral_planarGreenKernel_mul_laplacian_convolution`). The
+mollifiers are arbitrary smooth nonnegative kernels of integral `1` with shrinking supports, so
+that the radial ones regularizing a subharmonic function from above may be used.
+
 ## Main declarations
 
 * `TauCeti.planarGreenKernelDiskL1`: the map `y ↦ 1_D(y) G(y, ·)` from `ℂ` to `L¹(D)`.
@@ -64,6 +78,8 @@ vanishes identically, and the kernel of a disc is `TauCeti.planarGreenKernelDisk
   the Green potentials of the mollified Riesz measures converge in `L¹(D)`.
 * `TauCeti.exists_seq_tendsto_ae_setIntegral_planarGreenKernelDisk_mul_laplacian_convolution`: along
   a subsequence, they converge almost everywhere in `D`.
+* `TauCeti.exists_seq_tendsto_ae_setIntegral_planarGreenKernel_mul_laplacian_convolution`: on the
+  unit disk of `ℝ²`, they converge almost everywhere along a subsequence.
 
 ## References
 
@@ -301,12 +317,8 @@ private theorem coeFn_integral_planarGreenKernelDiskL1_subtype (hΩ : closedBall
   have hmap : ∫ t, planarGreenKernelDiskL1 c R t ∂ν =
       ∫ y, planarGreenKernelDiskL1 c R y ∂(ν.map (↑)) :=
     (integral_map hval (continuous_planarGreenKernelDiskL1 c R).aestronglyMeasurable).symm
-  have hK : IsCompact (((↑) : Ω → ℂ) ⁻¹' closedBall c R) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall c R
-  have hfin : ν.map (↑) (ball c R) ≠ ⊤ := by
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  have hfin : ν.map (↑) (ball c R) ≠ ⊤ := ((measure_mono ball_subset_closedBall).trans_lt
+    ((isCompact_closedBall c R).measure_map_subtypeVal_lt_top fun _ hx ↦ hΩ hx)).ne
   rw [hmap]
   filter_upwards [coeFn_integral_planarGreenKernelDiskL1 hfin] with x hx
   rw [hx, setIntegral_map measurableSet_ball
@@ -373,5 +385,136 @@ theorem exists_seq_tendsto_ae_setIntegral_planarGreenKernelDisk_mul_laplacian_co
     (coeFn_integral_planarGreenKernelDiskL1_subtype hΩ)).exists_seq_tendsto_ae
 
 end Mollification
+
+/-! ### The unit disk of `ℝ²` -/
+
+section Euclidean
+
+variable (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ)
+
+/-- The disk kernel in the coordinates `e`, as a map from `ℝ²` to `L¹(B)` for the unit disk `B` of
+`ℝ²`: the pole `y` goes to `1_B(y) G(e y, e ·)`, with `G = TauCeti.planarGreenKernel`. It is the
+image of `TauCeti.planarGreenKernelDiskL1 0 1 (e y)` under composition with `e`, which preserves
+Lebesgue measure on the unit disks. -/
+private noncomputable def planarGreenKernelL1 (y : EuclideanSpace ℝ (Fin 2)) :
+    Lp ℝ 1 (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)) :=
+  Lp.compMeasurePreservingₗᵢ ℝ e
+    (by simpa using
+      e.measurePreserving.restrict_preimage (measurableSet_ball (x := (0 : ℂ)) (ε := 1)))
+    (planarGreenKernelDiskL1 0 1 (e y))
+
+private theorem continuous_planarGreenKernelL1 : Continuous (planarGreenKernelL1 e) := by
+  unfold planarGreenKernelL1
+  exact (LinearIsometry.continuous _).comp
+    ((continuous_planarGreenKernelDiskL1 0 1).comp e.continuous)
+
+private theorem planarGreenKernelL1_of_notMem_ball {y : EuclideanSpace ℝ (Fin 2)}
+    (hy : y ∉ ball 0 1) : planarGreenKernelL1 e y = 0 := by
+  rw [planarGreenKernelL1, planarGreenKernelDiskL1_of_notMem_ball (by simpa using hy), map_zero]
+
+private theorem tsupport_planarGreenKernelL1_subset :
+    tsupport (planarGreenKernelL1 e) ⊆ closedBall 0 1 :=
+  closure_minimal ((Function.support_subset_iff'.2 fun _ ↦
+    planarGreenKernelL1_of_notMem_ball e).trans ball_subset_closedBall) isClosed_closedBall
+
+private theorem hasCompactSupport_planarGreenKernelL1 : HasCompactSupport (planarGreenKernelL1 e) :=
+  (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_planarGreenKernelL1_subset e)
+
+/-- The `L¹(B)`-valued integral of `y ↦ f(y) 1_B(y) G(e y, e ·)` against an s-finite measure `μ`
+is the Green potential `x ↦ ∫_B G(e x, e y) f(y) dμ(y)`. -/
+private theorem coeFn_integral_smul_planarGreenKernelL1 {μ : Measure (EuclideanSpace ℝ (Fin 2))}
+    [SFinite μ] {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : IntegrableOn f (ball 0 1) μ) :
+    ⇑(∫ y, f y • planarGreenKernelL1 e y ∂μ) =ᵐ[volume.restrict (ball 0 1)]
+      fun x ↦ ∫ y in ball 0 1, planarGreenKernel (e x) (e y) * f y ∂μ := by
+  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  have hball : e ⁻¹' ball (0 : ℂ) 1 = ball 0 1 := by
+    rw [LinearIsometryEquiv.preimage_ball, map_zero]
+  have hmp : MeasurePreserving e (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))
+      (volume.restrict (ball (0 : ℂ) 1)) := by
+    simpa [hball] using e.measurePreserving.restrict_preimage (measurableSet_ball (x := (0 : ℂ)))
+  have hf' : IntegrableOn (fun z ↦ f (e.symm z)) (ball 0 1) (μ.map e) := by
+    rw [he.integrableOn_map_iff, hball]
+    simpa [Function.comp_def] using hf
+  -- The integral is the image under composition with `e` of the integral of the disk kernel of
+  -- `ℂ` against the image of `μ`, which is the Green potential on the disk of `ℂ`.
+  have hint : ∫ y, f y • planarGreenKernelL1 e y ∂μ = Lp.compMeasurePreservingₗᵢ ℝ e hmp
+      (∫ z, f (e.symm z) • planarGreenKernelDiskL1 0 1 z ∂(μ.map e)) := by
+    rw [← LinearIsometry.integral_comp_comm, he.integral_map]
+    simp [planarGreenKernelL1]
+  rw [hint]
+  filter_upwards [Lp.coeFn_compMeasurePreserving
+      (∫ z, f (e.symm z) • planarGreenKernelDiskL1 0 1 z ∂(μ.map e)) hmp,
+    hmp.quasiMeasurePreserving.ae_eq_comp (coeFn_integral_smul_planarGreenKernelDiskL1 hf')]
+    with x hx₁ hx₂
+  rw [Lp.compMeasurePreservingₗᵢ_apply, hx₁, hx₂, Function.comp_apply, he.setIntegral_map, hball]
+  refine setIntegral_congr_fun measurableSet_ball fun y _ ↦ ?_
+  simp [planarGreenKernel_comm]
+
+/-- The `L¹(B)`-valued integral of `t ↦ 1_B(t) G(e t, e ·)` against a measure `ν` on an open
+`Ω ⊇ closedBall 0 1`, finite on compact sets, is the Green potential `x ↦ ∫_B G(e x, e t) dν(t)`. -/
+private theorem coeFn_integral_planarGreenKernelL1_subtype
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 2))} {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν] (hΩ : closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 ⊆ Ω) :
+    ⇑(∫ t, planarGreenKernelL1 e t ∂ν) =ᵐ[volume.restrict (ball 0 1)]
+      fun x ↦ ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 2)) ⁻¹' ball 0 1,
+        planarGreenKernel (e x) (e t) ∂ν := by
+  have hval : AEMeasurable ((↑) : Ω → EuclideanSpace ℝ (Fin 2)) ν :=
+    measurable_subtypeVal.aemeasurable
+  -- Only the image of `ν` on the disk matters, and it is a finite measure.
+  set μ := (ν.map ((↑) : Ω → EuclideanSpace ℝ (Fin 2))).restrict (ball 0 1)
+  have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2
+    ((measure_mono ball_subset_closedBall).trans_lt
+      ((isCompact_closedBall 0 1).measure_map_subtypeVal_lt_top fun _ hx ↦ hΩ hx)).ne
+  have hint : ∫ t, planarGreenKernelL1 e t ∂ν = ∫ y, (1 : ℝ) • planarGreenKernelL1 e y ∂μ := by
+    simp only [one_smul, μ]
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦
+      planarGreenKernelL1_of_notMem_ball e hy,
+      integral_map hval (continuous_planarGreenKernelL1 e).aestronglyMeasurable]
+  rw [hint]
+  filter_upwards [coeFn_integral_smul_planarGreenKernelL1 e
+    (f := fun _ ↦ (1 : ℝ)) (integrableOn_const (measure_ne_top μ _))] with x hx
+  rw [hx]
+  simp only [mul_one, μ, Measure.restrict_restrict_of_subset subset_rfl]
+  exact setIntegral_map measurableSet_ball
+    ((measurable_planarGreenKernel.comp (measurable_const.prodMk e.continuous.measurable))
+      |>.aestronglyMeasurable) hval
+
+/-- **The Green potentials of mollified Riesz measures on the unit disk of `ℝ²` converge almost
+everywhere along a subsequence.** Let `e : ℝ² ≃ ℂ` be a linear isometry and
+`G(x, y) = TauCeti.planarGreenKernel (e x) (e y)` the Green kernel of the unit disk `B` of `ℝ²`.
+Let `u` be locally integrable on an open `Ω` containing the closed unit disk, with distributional
+Laplacian a measure `ν` on `Ω` that is finite on compact sets. If `ρ k` are smooth nonnegative
+kernels of integral `1` whose supports shrink to `0`, then along some subsequence the Green
+potentials `x ↦ ∫_B G(x, y) Δ(ρ k ⋆ u)(y) dy` converge at almost every point of `B` to the Green
+potential `x ↦ ∫_B G(x, t) dν(t)` of `ν` on `B`. -/
+theorem exists_seq_tendsto_ae_setIntegral_planarGreenKernel_mul_laplacian_convolution
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 2))} {u : EuclideanSpace ℝ (Fin 2) → ℝ}
+    {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν] {ρ : ℕ → EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hu : LocallyIntegrableOn u Ω)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : EuclideanSpace ℝ (Fin 2) → ℝ) x • u x =
+      ∫ t, (φ : EuclideanSpace ℝ (Fin 2) → ℝ) t ∂ν)
+    (hΩ : closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 ⊆ Ω)
+    (hρd : ∀ᶠ k in atTop, ContDiff ℝ ∞ (ρ k)) (hρ0 : ∀ᶠ k in atTop, ∀ x, 0 ≤ ρ k x)
+    (hρ1 : ∀ᶠ k in atTop, ∫ x, ρ k x = 1)
+    (hρs : Tendsto (fun k ↦ Function.support (ρ k)) atTop (𝓝 0).smallSets) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂volume.restrict (ball 0 1),
+      Tendsto (fun j ↦ ∫ y in ball 0 1, planarGreenKernel (e x) (e y) *
+          Δ (ρ (ns j) ⋆[lsmul ℝ ℝ, volume] u) y) atTop
+        (𝓝 (∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 2)) ⁻¹' ball 0 1,
+          planarGreenKernel (e x) (e t) ∂ν)) :=
+  -- Convergence in `L¹(B)` gives almost everywhere convergence along a subsequence. Once the
+  -- Laplacians of the mollifications are continuous on the closed disk, the `L¹(B)`-valued
+  -- integrals are the Green potentials.
+  ((tendstoInMeasure_of_tendsto_Lp (tendsto_integral_laplacian_convolution_smul hu huν
+    (continuous_planarGreenKernelL1 e) (hasCompactSupport_planarGreenKernelL1 e)
+    ((tsupport_planarGreenKernelL1_subset e).trans hΩ) hρd hρ0 hρ1 hρs)).congr'
+    ((eventually_continuousOn_laplacian_convolution Ω.isOpen hu (isCompact_closedBall 0 1) hΩ
+      (hρd.mono fun _ h ↦ h.of_le (by simp)) hρs).mono fun _ hk ↦
+        coeFn_integral_smul_planarGreenKernelL1 e
+          ((hk.integrableOn_compact (isCompact_closedBall 0 1)).mono_set ball_subset_closedBall))
+    (coeFn_integral_planarGreenKernelL1_subtype e hΩ)).exists_seq_tendsto_ae
+
+end Euclidean
 
 end TauCeti

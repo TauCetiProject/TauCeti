@@ -226,7 +226,7 @@ theorem continuousFiniteQuotientComparisonApp_explicitH1AddEquivContinuousCohomo
       explicitH1AddEquivContinuousCohomology G M (explicitInfl1 G M U.toSubgroup x) := by
   rw [continuousFiniteQuotientComparisonApp_eq_map, explicitInfl1_eq_explicitMap1]
   exact explicitH1AddEquivContinuousCohomology_map _ _ _ _
-    (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
+    (QuotientTopGroup.mk U.toSubgroup)
     _ U.toSubgroup.fixedPoints_subtype_quotientMk_smul x
 
 /-- The degree-two comparison identifies canonical inflation-and-inclusion from a finite level
@@ -242,7 +242,7 @@ theorem continuousFiniteQuotientComparisonApp_explicitH2AddEquivContinuousCohomo
       explicitH2AddEquivContinuousCohomology G M (explicitInfl2 G M U.toSubgroup x) := by
   rw [continuousFiniteQuotientComparisonApp_eq_map, explicitInfl2_eq_explicitMap2]
   exact explicitH2AddEquivContinuousCohomology_map _ _ _ _
-    (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
+    (QuotientTopGroup.mk U.toSubgroup)
     _ U.toSubgroup.fixedPoints_subtype_quotientMk_smul x
 
 end TauCeti.ContCohomology

@@ -146,11 +146,10 @@ unstable and stable manifolds, and the orbits are the same. -/
 theorem mem_morseTrajectoryRecords_neg (hf : IsMorse 𝓘(ℝ, E) f) {p r : M} {c : ι → ℝ}
     {w : ι → M} :
     w ∈ (hX.neg hf).morseTrajectoryRecords r p (-c) ↔ w ∈ hX.morseTrajectoryRecords p r c := by
-  simp only [mem_morseTrajectoryRecords, hX.neg_flow hf, Flow.unstableSet_reverse,
-    Flow.stableSet_reverse, Flow.reverse_apply, Pi.neg_apply, neg_inj, mem_inter_iff]
-  -- The point of the orbit at time `t` for `-X` is its point at time `-t` for `X`.
-  refine exists_congr fun y ↦ and_congr and_comm (forall_congr' fun i ↦ and_congr_right' ?_)
-  exact ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
+  simp only [mem_morseTrajectoryRecords, hX.exists_neg_flow_eq_iff hf,
+    ← hX.stableSet_eq_unstableSet_neg hf, ← hX.unstableSet_eq_stableSet_neg hf, Pi.neg_apply,
+    neg_inj, mem_inter_iff]
+  exact exists_congr fun y ↦ and_congr_left' and_comm
 
 end Records
 
