@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.CategoryTheory.Sites.Adjunction
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Whiskering
@@ -36,7 +35,7 @@ public section
 
 open CategoryTheory Limits
 
-universe u₁ u₂ t w v
+universe u₁ u₂ t w v v'
 
 namespace CategoryTheory.GrothendieckTopology
 
@@ -93,29 +92,29 @@ noncomputable instance isLeftAdjoint_sheafCompose_restrictScalars
   exact (restrictCoextendScalarsAdj J f).isLeftAdjoint
 
 variable {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
-  [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
-  [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})]
-  [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t})]
+  [J.HasSheafCompose (ModuleCat.restrictScalars.{v'} f)]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v'} S) AddCommGrpCat.{v'})]
 
 /-- Restriction of coefficients leaves the underlying additive sheaf unchanged,
 with identity components. -/
 noncomputable def sheafComposeRestrictScalarsCompForget₂Iso :
-    sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f) ⋙
-        sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t}) ≅
-      sheafCompose J (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t}) := Iso.refl _
+    sheafCompose J (ModuleCat.restrictScalars.{v'} f) ⋙
+        sheafCompose J (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'}) ≅
+      sheafCompose J (forget₂ (ModuleCat.{v'} S) AddCommGrpCat.{v'}) := Iso.refl _
 
 /-- The forward comparison acts by the identity on the underlying additive sheaf. -/
 @[simp]
-lemma sheafComposeRestrictScalarsCompForget₂Iso_hom_app (X : Sheaf J (ModuleCat.{max u₂ t} S)) :
+lemma sheafComposeRestrictScalarsCompForget₂Iso_hom_app (X : Sheaf J (ModuleCat.{v'} S)) :
     (J.sheafComposeRestrictScalarsCompForget₂Iso f).hom.app X =
-      𝟙 ((sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})).obj
-        ((sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f)).obj X)) := (rfl)
+      𝟙 ((sheafCompose J (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})).obj
+        ((sheafCompose J (ModuleCat.restrictScalars.{v'} f)).obj X)) := (rfl)
 
 /-- The inverse comparison acts by the identity on the underlying additive sheaf. -/
 @[simp]
-lemma sheafComposeRestrictScalarsCompForget₂Iso_inv_app (X : Sheaf J (ModuleCat.{max u₂ t} S)) :
+lemma sheafComposeRestrictScalarsCompForget₂Iso_inv_app (X : Sheaf J (ModuleCat.{v'} S)) :
     (J.sheafComposeRestrictScalarsCompForget₂Iso f).inv.app X =
-      𝟙 ((sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})).obj
-        ((sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f)).obj X)) := (rfl)
+      𝟙 ((sheafCompose J (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})).obj
+        ((sheafCompose J (ModuleCat.restrictScalars.{v'} f)).obj X)) := (rfl)
 
 end CategoryTheory.GrothendieckTopology
