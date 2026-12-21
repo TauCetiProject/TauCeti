@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Analysis.InnerProductSpace.Spectral.Inertia
 import TauCeti.Analysis.InnerProductSpace.Spectral.Projection
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic

@@ -12,7 +12,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # Mixing of higher order for a map

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Quotients by products of submodules
@@ -28,6 +29,10 @@ equivalence, which is the form module-theoretic consumers need. There is no subm
   of `f` and `g`.
 * `LinearMap.cokerProdMapEquivOfSurjective`: for surjective `f`, the cokernel of `f.prodMap g` is
   the cokernel of `g`.
+* `LinearMap.quotientComapProdBotEquivOfSupEqTop`: a linear map `f : M → N × N'` whose range
+  spans the target together with `S × 0` induces `M ⧸ f⁻¹(S × 0) ≃ₗ (N ⧸ S) × N'`.
+* `LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot`: if moreover `f⁻¹(S × 0) = 0`, then `f`
+  followed by the projection is an isomorphism `M ≃ₗ (N ⧸ S) × N'`.
 * `LinearMap.finite_quotient_range_prodMap`, `LinearMap.finrank_quotient_range_prodMap`: the
   cokernel of `f.prodMap g` is finite when those of `f` and `g` are, with the summed rank.
 
@@ -144,5 +149,38 @@ theorem finrank_quotient_range_prodMap [StrongRankCondition R] [Module.Free R (N
     Module.finrank R ((N × N') ⧸ range (f.prodMap g)) =
       Module.finrank R (N ⧸ range f) + Module.finrank R (N' ⧸ range g) := by
   rw [(cokerProdMapEquiv f g).finrank_eq, Module.finrank_prod]
+
+/-- **The normal isomorphism of a linear map transverse to `S × 0`.** A linear map
+`f : M → N × N'` whose range spans `N × N'` together with `S × 0` induces an isomorphism from
+`M ⧸ f⁻¹(S × 0)` onto the normal space `(N ⧸ S) × N'` of `S × 0`. It is
+`LinearMap.quotientComapEquivOfSupEqTop` followed by `Submodule.quotientProdEquiv`. -/
+noncomputable def quotientComapProdBotEquivOfSupEqTop (f : M →ₗ[R] N × N') (S : Submodule R N)
+    (h : range f ⊔ S.prod ⊥ = ⊤) : (M ⧸ (S.prod ⊥).comap f) ≃ₗ[R] (N ⧸ S) × N' :=
+  (quotientComapEquivOfSupEqTop f _ h).trans <|
+    (Submodule.quotientProdEquiv S ⊥).trans <|
+      .prodCongr (.refl R _) (Submodule.quotEquivOfEqBot ⊥ rfl)
+
+@[simp]
+theorem quotientComapProdBotEquivOfSupEqTop_mk (f : M →ₗ[R] N × N') (S : Submodule R N)
+    (h : range f ⊔ S.prod ⊥ = ⊤) (x : M) :
+    quotientComapProdBotEquivOfSupEqTop f S h (Submodule.Quotient.mk x) =
+      (Submodule.Quotient.mk (f x).1, (f x).2) := by
+  simp [quotientComapProdBotEquivOfSupEqTop]
+
+/-- **The normal isomorphism of a linear map meeting `S × 0` only in zero.** A linear map
+`f : M → N × N'` whose range spans `N × N'` together with `S × 0`, and which sends only `0` into
+`S × 0`, followed by the projection onto `(N ⧸ S) × N'`, is an isomorphism
+(`LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot_apply`). -/
+noncomputable def prodQuotientEquivOfSupEqTopOfComapEqBot (f : M →ₗ[R] N × N') (S : Submodule R N)
+    (hsup : range f ⊔ S.prod ⊥ = ⊤) (hbot : (S.prod ⊥).comap f = ⊥) :
+    M ≃ₗ[R] (N ⧸ S) × N' :=
+  (Submodule.quotEquivOfEqBot _ hbot).symm.trans (quotientComapProdBotEquivOfSupEqTop f S hsup)
+
+@[simp]
+theorem prodQuotientEquivOfSupEqTopOfComapEqBot_apply (f : M →ₗ[R] N × N') (S : Submodule R N)
+    (hsup : range f ⊔ S.prod ⊥ = ⊤) (hbot : (S.prod ⊥).comap f = ⊥) (x : M) :
+    prodQuotientEquivOfSupEqTopOfComapEqBot f S hsup hbot x =
+      (Submodule.Quotient.mk (f x).1, (f x).2) := by
+  simp [prodQuotientEquivOfSupEqTopOfComapEqBot]
 
 end LinearMap

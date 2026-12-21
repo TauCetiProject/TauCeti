@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.RingTheory.PowerSeries.Binomial
+public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale

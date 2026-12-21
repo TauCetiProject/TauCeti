@@ -351,10 +351,10 @@ theorem Smooth.exists_openPartialHomeomorph_points [Smooth K A] (x : A →ₐ[K]
   have hrange : Set.range j = {y | IsUnit (y g)} := IsLocalization.Away.range_comp_toAlgHom g
   obtain ⟨y, rfl⟩ : x ∈ Set.range j := hrange ▸ isUnit_iff_ne_zero.2 hxg
   obtain ⟨n, e, b, he, heb⟩ := IsStandardSmooth.exists_openPartialHomeomorph_points y
-  refine ⟨n, e.lift_openEmbedding hj, g, b, Set.mem_image_of_mem j he, hxg, ?_, fun z i ↦ ?_⟩
-  · rw [OpenPartialHomeomorph.lift_openEmbedding_source, ← hrange]
+  refine ⟨n, e.liftOpenEmbedding hj, g, b, Set.mem_image_of_mem j he, hxg, ?_, fun z i ↦ ?_⟩
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_source, ← hrange]
     exact Set.image_subset_range j e.source
-  · rw [OpenPartialHomeomorph.lift_openEmbedding_apply, heb]
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, heb]
 
 
 section Uniformizer

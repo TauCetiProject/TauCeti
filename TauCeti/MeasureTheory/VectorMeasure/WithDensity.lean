@@ -188,6 +188,12 @@ theorem Measure.variation_withDensityᵥ_le_smul_iff [CompleteSpace F] {g : X �
     ENNReal.aefinStronglyMeasurable_of_aemeasurable hg.hasFiniteIntegral.ne
       hg.aestronglyMeasurable.eNorm
 
+/-- The total variation mass of an integrable Banach-valued density is its integral norm. -/
+theorem Measure.variation_real_univ_withDensityᵥ [CompleteSpace F] {g : X → F}
+    (hg : Integrable g ν) : (ν.withDensityᵥ g).variation.real Set.univ = ∫ x, ‖g x‖ ∂ν := by
+  simp [Measure.variation_withDensityᵥ hg, measureReal_def,
+    integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable]
+
 namespace VectorMeasure
 
 variable [CompleteSpace F] {g : X → F} {f : X → E}

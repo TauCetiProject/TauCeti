@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-
-import Mathlib.Tactic.Group
-import TauCeti.Algebra.TensorProduct.MapLinear
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
 
 /-!
 # The conjugation action of an affine group on itself as a comodule algebra
@@ -74,9 +71,13 @@ variable (R H) in
 `(x, g) ↦ g⁻¹ * x * g` of an affine group on itself. The first tensor factor is the acted-on
 variable and the second the acting variable: as a universal point it is `i₂⁻¹ * i₁ * i₂`. -/
 noncomputable def conjugationCoactAlgHom : H →ₐ[R] H ⊗[R] H :=
-  ((toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H))⁻¹ *
-      toConv (Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] H) *
-      toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H)).ofConv
+  BialgHom.twoSidedTranslationCoactAlgHom (BialgHom.id R H) (BialgHom.id R H)
+
+/-- Translation along two identity maps is right conjugation. -/
+theorem _root_.BialgHom.twoSidedTranslationCoactAlgHom_id :
+    BialgHom.twoSidedTranslationCoactAlgHom (BialgHom.id R H) (BialgHom.id R H) =
+      conjugationCoactAlgHom R H :=
+  (rfl)
 
 /-- The conjugation coaction is the convolution product `i₂⁻¹ * i₁ * i₂` of the two universal
 tensor-factor points. -/
@@ -85,22 +86,9 @@ theorem toConv_conjugationCoactAlgHom :
       (toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H))⁻¹ *
         toConv (Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] H) *
         toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H) := by
-  rw [conjugationCoactAlgHom, toConv_ofConv]
-
-/-- **Evaluation of the conjugation coaction against an arbitrary algebra map out of the tensor
-square**: it conjugates the first restriction by the inverse of the second. -/
-theorem comp_conjugationCoactAlgHom {A : Type w} [CommSemiring A] [Algebra R A]
-    (psi : H ⊗[R] H →ₐ[R] A) :
-    psi.comp (conjugationCoactAlgHom R H) =
-      ((toConv (psi.comp Algebra.TensorProduct.includeRight))⁻¹ *
-        toConv (psi.comp Algebra.TensorProduct.includeLeft) *
-        toConv (psi.comp Algebra.TensorProduct.includeRight)).ofConv := by
-  have h := congrArg (fun g : WithConv (H →ₐ[R] H ⊗[R] H) ↦ (AlgHom.mapValue psi g).ofConv)
-    (toConv_ofConv ((toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H))⁻¹ *
-      toConv (Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] H) *
-      toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H)))
-  rw [conjugationCoactAlgHom]
-  simpa only [map_mul, map_inv, AlgHom.mapValue_apply, ofConv_toConv] using h
+  rw [← BialgHom.twoSidedTranslationCoactAlgHom_id,
+    BialgHom.toConv_twoSidedTranslationCoactAlgHom, BialgHom.mapDomain_id,
+    MonoidHom.id_apply]
 
 /-- Evaluating the conjugation coaction at an acted-on point `x` and an acting point `g` gives
 `g⁻¹ * x * g`. -/
@@ -109,117 +97,40 @@ theorem productMap_comp_conjugationCoactAlgHom {A : Type w} [CommSemiring A] [Al
     (x g : WithConv (H →ₐ[R] A)) :
     (Algebra.TensorProduct.productMap x.ofConv g.ofConv).comp (conjugationCoactAlgHom R H) =
       (g⁻¹ * x * g).ofConv := by
-  simp [comp_conjugationCoactAlgHom]
-
-/-- The identity element acts trivially: the right counit law of the conjugation coaction. -/
-theorem map_counitAlgHom_comp_conjugationCoactAlgHom :
-    (Algebra.TensorProduct.map (AlgHom.id R H) (Bialgebra.counitAlgHom R H)).comp
-        (conjugationCoactAlgHom R H) =
-      Algebra.TensorProduct.includeLeft := by
-  have hone : toConv ((Algebra.TensorProduct.map (AlgHom.id R H)
-      (Bialgebra.counitAlgHom R H)).comp Algebra.TensorProduct.includeRight) =
-      (1 : WithConv (H →ₐ[R] H ⊗[R] R)) := by
-    apply ofConv_injective
-    ext p
-    simp only [AlgHom.coe_comp, Function.comp_apply, Algebra.TensorProduct.includeRight_apply,
-      Algebra.TensorProduct.map_tmul, map_one, AlgHom.convOne_apply,
-      Algebra.TensorProduct.algebraMap_apply, Bialgebra.counitAlgHom_apply]
-    rw [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul, smul_eq_mul, mul_one]
-  rw [comp_conjugationCoactAlgHom, hone, inv_one, one_mul, mul_one,
-    Algebra.TensorProduct.map_comp_includeLeft, AlgHom.comp_id, ofConv_toConv]
-
-/-- The action-associativity law of the conjugation coaction: conjugating by `g₁` and then by `g₂`
-is conjugating by `g₁ * g₂`. -/
-theorem assoc_comp_map_conjugationCoactAlgHom :
-    (Algebra.TensorProduct.assoc R R R H H H).toAlgHom.comp
-        ((Algebra.TensorProduct.map (conjugationCoactAlgHom R H) (AlgHom.id R H)).comp
-          (conjugationCoactAlgHom R H)) =
-      (Algebra.TensorProduct.map (AlgHom.id R H) (Bialgebra.comulAlgHom R H)).comp
-        (conjugationCoactAlgHom R H) := by
-  set assoc := (Algebra.TensorProduct.assoc R R R H H H).toAlgHom
-  -- The acted-on point `x` and the two acting points `g₁`, `g₂` of the triple tensor algebra.
-  let x : WithConv (H →ₐ[R] H ⊗[R] (H ⊗[R] H)) := toConv Algebra.TensorProduct.includeLeft
-  let g₁ : WithConv (H →ₐ[R] H ⊗[R] (H ⊗[R] H)) :=
-    toConv (Algebra.TensorProduct.includeRight.comp Algebra.TensorProduct.includeLeft)
-  let g₂ : WithConv (H →ₐ[R] H ⊗[R] (H ⊗[R] H)) :=
-    toConv (Algebra.TensorProduct.includeRight.comp Algebra.TensorProduct.includeRight)
-  have hx : toConv ((assoc.comp Algebra.TensorProduct.includeLeft).comp
-      Algebra.TensorProduct.includeLeft) = x := by
-    apply congrArg toConv
-    ext h
-    simp [assoc, Algebra.TensorProduct.one_def]
-  have hg₁ : toConv ((assoc.comp Algebra.TensorProduct.includeLeft).comp
-      Algebra.TensorProduct.includeRight) = g₁ := by
-    apply congrArg toConv
-    ext h
-    simp [assoc]
-  have hg₂ : toConv ((assoc.comp (Algebra.TensorProduct.map (conjugationCoactAlgHom R H)
-      (AlgHom.id R H))).comp Algebra.TensorProduct.includeRight) = g₂ := by
-    apply congrArg toConv
-    ext h
-    simp [assoc, Algebra.TensorProduct.one_def]
-  have hleft : (assoc.comp (Algebra.TensorProduct.map (conjugationCoactAlgHom R H)
-      (AlgHom.id R H))).comp Algebra.TensorProduct.includeLeft =
-      (assoc.comp Algebra.TensorProduct.includeLeft).comp (conjugationCoactAlgHom R H) := by
-    rw [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft, AlgHom.comp_assoc]
-  have hcomul : toConv ((Algebra.TensorProduct.map (AlgHom.id R H)
-      (Bialgebra.comulAlgHom R H)).comp Algebra.TensorProduct.includeRight) = g₁ * g₂ := by
-    rw [Algebra.TensorProduct.map_comp_includeRight, AlgHom.toConv_comp_comulAlgHom]
-  have hmapLeft : (Algebra.TensorProduct.map (AlgHom.id R H)
-      (Bialgebra.comulAlgHom R H)).comp Algebra.TensorProduct.includeLeft =
-      (Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] (H ⊗[R] H)) := by
-    rw [Algebra.TensorProduct.map_comp_includeLeft, AlgHom.comp_id]
-  rw [← AlgHom.comp_assoc, comp_conjugationCoactAlgHom,
-    comp_conjugationCoactAlgHom, hleft, comp_conjugationCoactAlgHom, toConv_ofConv, hx, hg₁, hg₂,
-    hcomul, hmapLeft]
-  apply congrArg ofConv
-  rw [toConv_ofConv]
-  -- Conjugating by `g₁` and then by `g₂` is conjugating by `g₁ * g₂`, in any group.
-  have conj_conj {G : Type _} [Group G] (x a b : G) :
-      b⁻¹ * (a⁻¹ * x * a) * b = (a * b)⁻¹ * x * (a * b) := by
-    group
-  exact conj_conj x g₁ g₂
+  simpa only [BialgHom.twoSidedTranslationCoactAlgHom_id, BialgHom.mapDomain_id,
+    MonoidHom.id_apply] using
+    BialgHom.productMap_comp_twoSidedTranslationCoactAlgHom
+      (BialgHom.id R H) (BialgHom.id R H) x g
 
 /-- **The conjugation action of an affine group on itself, as a comodule algebra structure on
 `H` over itself.** Its coaction is `TauCeti.HopfAlgebra.conjugationCoactAlgHom`. It is not an
 instance, since `H` already carries the regular comodule algebra structure
 `TauCeti.ComoduleAlgebra.instSelf` of right translation. -/
 @[implicit_reducible]
-noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R H H where
-  coact := (conjugationCoactAlgHom R H).toLinearMap
-  coassoc := by
-    have h := congrArg AlgHom.toLinearMap (assoc_comp_map_conjugationCoactAlgHom (R := R) (H := H))
-    refine LinearMap.ext fun a ↦ ?_
-    have ha := LinearMap.congr_fun h a
-    simp only [AlgHom.comp_toLinearMap, LinearMap.coe_comp, Function.comp_apply,
-      AlgHom.toLinearMap_apply, AlgEquiv.toAlgHom_toLinearMap] at ha
-    rw [Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map,
-      AlgHom.toLinearMap_id] at ha
-    rw [← LinearMap.rTensor_def, ← LinearMap.lTensor_def,
-      Algebra.TensorProduct.assoc_toLinearEquiv, TensorProduct.AlgebraTensorModule.assoc_eq] at ha
-    exact ha
-  lTensor_counit_comp_coact := by
-    refine LinearMap.ext fun a ↦ ?_
-    have ha := AlgHom.congr_fun (map_counitAlgHom_comp_conjugationCoactAlgHom (R := R) (H := H)) a
-    rw [AlgHom.comp_apply, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id] at ha
-    rw [Bialgebra.toLinearMap_counitAlgHom, ← LinearMap.lTensor_def] at ha
-    exact ha
-  coact_one := map_one (conjugationCoactAlgHom R H)
-  coact_mul := map_mul (conjugationCoactAlgHom R H)
+noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R H H :=
+  BialgHom.twoSidedTranslationComoduleAlgebra (BialgHom.id R H) (BialgHom.id R H)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation coaction. -/
+-- Not `@[simp]`: the instance unfolds to a corestricted biregular comodule, so `simp` already
+-- rewrites the left-hand side by `Comodule.corestrict_coact`.
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra (R := R) (H := H)
-    Comodule.coact (R := R) (C := H) a = conjugationCoactAlgHom R H a :=
-  (rfl)
+    Comodule.coact (R := R) (C := H) a = conjugationCoactAlgHom R H a := by
+  simpa only [conjugationComoduleAlgebra, BialgHom.twoSidedTranslationCoactAlgHom_id] using
+    BialgHom.twoSidedTranslationComoduleAlgebra_coact_apply
+      (BialgHom.id R H) (BialgHom.id R H) a
 
 /-- The coaction algebra morphism of the conjugation comodule algebra is the conjugation
 coaction. -/
+-- Priority `high`: it goes before `BialgHom.twoSidedTranslationComoduleAlgebra_coactAlgHom`, which
+-- also matches because `conjugationComoduleAlgebra` unfolds to the two-sided translation instance.
+@[simp high]
 theorem conjugationComoduleAlgebra_coactAlgHom :
     letI := conjugationComoduleAlgebra (R := R) (H := H)
-    ComoduleAlgebra.coactAlgHom R H H = conjugationCoactAlgHom R H :=
-  AlgHom.ext fun a ↦
-    @ComoduleAlgebra.coactAlgHom_apply R H H _ _ _ _ _ conjugationComoduleAlgebra a
+    ComoduleAlgebra.coactAlgHom R H H = conjugationCoactAlgHom R H := by
+  simpa only [conjugationComoduleAlgebra, BialgHom.twoSidedTranslationCoactAlgHom_id] using
+    BialgHom.twoSidedTranslationComoduleAlgebra_coactAlgHom
+      (BialgHom.id R H) (BialgHom.id R H)
 
 variable (R H) in
 /-- The **conjugation-invariant functions** `O(G)^G` on the affine group `G = Spec H`: the
@@ -242,7 +153,8 @@ theorem conjugationInvariants_def :
 theorem mem_conjugationInvariants {f : H} :
     f ∈ conjugationInvariants R H ↔ conjugationCoactAlgHom R H f = f ⊗ₜ[R] 1 := by
   let := conjugationComoduleAlgebra (R := R) (H := H)
-  exact ComoduleAlgebra.mem_coinvariants
+  rw [conjugationInvariants_def, ComoduleAlgebra.mem_coinvariants,
+    conjugationComoduleAlgebra_coact_apply]
 
 /-- A conjugation invariant is a unit of the invariants exactly when it is a unit of `H`: the
 inverse of an invariant unit is again invariant (`TauCeti.ComoduleAlgebra.isUnit_coinvariants_iff`).
@@ -257,10 +169,9 @@ theorem isUnit_conjugationInvariants_iff {f : conjugationInvariants R H} :
 theorem conjugationInvariants_apply_conj {f : H} (hf : f ∈ conjugationInvariants R H)
     {A : Type w} [CommSemiring A] [Algebra R A] (g x : WithConv (H →ₐ[R] A)) :
     (g * x * g⁻¹).ofConv f = x.ofConv f := by
-  have h := AlgHom.congr_fun
-    (productMap_comp_conjugationCoactAlgHom (R := R) (H := H) x g⁻¹) f
-  rw [AlgHom.comp_apply, mem_conjugationInvariants.1 hf, inv_inv] at h
-  simpa using h.symm
+  simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply, inv_inv] using
+    BialgHom.apply_eq_of_twoSidedTranslationCoactAlgHom_eq_tmul_one
+      (BialgHom.id R H) (BialgHom.id R H) (mem_conjugationInvariants.mp hf) x g⁻¹
 
 /-- **The quotient map is conjugation invariant on points.** Restricting an `A`-point of `G` to
 the conjugation-invariant functions, the `A`-point of `G // G` it defines, is constant on
@@ -278,11 +189,11 @@ theorem mem_conjugationInvariants_iff_forall_conj {f : H} :
       ∀ (A : Type v) [CommSemiring A] [Algebra R A] (g x : WithConv (H →ₐ[R] A)),
         (g * x * g⁻¹).ofConv f = x.ofConv f := by
   refine ⟨fun hf A _ _ g x ↦ conjugationInvariants_apply_conj hf g x, fun h ↦ ?_⟩
-  rw [mem_conjugationInvariants]
-  have hc := h (H ⊗[R] H) (toConv Algebra.TensorProduct.includeRight)⁻¹
-    (toConv Algebra.TensorProduct.includeLeft)
-  rw [inv_inv] at hc
-  simpa [conjugationCoactAlgHom] using hc
+  apply mem_conjugationInvariants.mpr
+  apply (BialgHom.twoSidedTranslationCoactAlgHom_eq_tmul_one_iff
+    (BialgHom.id R H) (BialgHom.id R H)).mpr
+  intro A _ _ x g
+  simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply, inv_inv] using h A g⁻¹ x
 
 /-- The conjugation invariants are also the invariants of the left conjugation coaction
 `TauCeti.HopfAlgebra.conjugationAlgHom`, whose conjugating variable comes first. -/

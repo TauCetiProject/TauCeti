@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -32,9 +33,9 @@ agree, as bilinear forms on the full tangent spaces of `M`, at every point of a 
 submanifold `f : Q → M`, with `σ₀` nondegenerate along `f(Q)`. The **relative Moser theorem**
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq`) gives a
 diffeomorphism `Φ` of `M` which fixes every point of `f(Q)`, moves only the points of a compact
-set, and pulls `σ₁` back to `σ₀` on a neighbourhood of `f(Q)`. Restricted to such a neighbourhood
-`U`, it is a diffeomorphism from `U` onto the open set `Φ(U)` which fixes `f(Q)` pointwise and
-carries `σ₀` on `U` to `σ₁` on `Φ(U)`
+set, and pulls `σ₁` back to `σ₀` on a neighbourhood of `f(Q)`. Between neighbourhoods, the
+theorem needs no compactness of `Q`: there are open neighbourhoods `U₀` and `U₁` of `f(Q)` and a
+diffeomorphism `U₀ → U₁` which fixes `f(Q)` pointwise and carries `σ₀` on `U₀` to `σ₁` on `U₁`
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_of_eq_along`). Both diffeomorphisms fix `f(Q)` to
 first order: their differential at every point of `f(Q)` is the identity of the full ambient
 tangent space. This first-order statement needs the agreement of the full ambient forms along
@@ -42,7 +43,9 @@ tangent space. This first-order statement needs the agreement of the full ambien
 
 Agreement of the pullbacks still suffices for the rest, provided the affine path
 `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate at every point of `f(Q)`
-(`TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq_of_mpullback_eq`).
+(`TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq_of_mpullback_eq`,
+and for a possibly noncompact submanifold, as a partial diffeomorphism of `M`,
+`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq`).
 The resulting diffeomorphism fixes `f(Q)` pointwise and has identity differential exactly at the
 points where the two forms agree on the full ambient tangent space. Along a coisotropic
 submanifold, for instance, two symplectic forms with the same pullback need not agree on the
@@ -104,13 +107,16 @@ For the submanifold version, the relative Poincaré lemma
 pullback along `f` vanishes, as `dβ` on a tubular neighbourhood `W` of `f(Q)`, with `β` vanishing
 along `f(Q)`. At the points where `σ₁ - σ₀` itself vanishes as a full ambient tensor, `β` has zero
 first jet (`TauCeti.SmoothTwoForm.exists_relative_primitive_sub_of_mpullback_eq`, shared with the
-equivariant version). Moser's argument on the open submanifold `W` gives a compactly supported
-diffeomorphism of `W`, which extends by the identity to `M`.
+equivariant version). For compact `Q`, Moser's argument on the open submanifold `W` gives a
+compactly supported diffeomorphism of `W`, which extends by the identity to `M`. For arbitrary `Q`,
+the path is nondegenerate on an open neighbourhood of `f(Q)`, since it is near each point of
+`f(Q)` by compactness of `[0, 1]` (`TauCeti.SmoothTwoForm.exists_isOpen_forall_nondegenerate`);
+choosing `W` inside it, the uncut Moser flow on `W` gives the partial diffeomorphism.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.exists_isOpen_forall_nondegenerate`: a path of two-forms nondegenerate
-  along a compact set stays nondegenerate on a neighbourhood of it.
+  along a set stays nondegenerate on a neighbourhood of it.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff`: Moser's theorem
   with a given primitive and cut-off, commuting with the diffeomorphisms preserving these data.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub`:
@@ -124,11 +130,13 @@ diffeomorphism of `W`, which extends by the identity to `M`.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq_of_mpullback_eq`:
   the relative Moser theorem for closed two-forms with equal pullbacks to a compact embedded
   submanifold, joined by a path nondegenerate along it.
+* `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq`:
+  the same theorem along an embedded submanifold, compact or not, as a partial diffeomorphism.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq`: the relative
   Moser theorem for closed two-forms agreeing along a compact embedded submanifold, with identity
   differential along it.
-* `TauCeti.SmoothTwoForm.exists_diffeomorph_opens_of_eq_along`: the same theorem as a
-  diffeomorphism between open neighbourhoods of the submanifold.
+* `TauCeti.SmoothTwoForm.exists_diffeomorph_opens_of_eq_along`: the relative Moser theorem as a
+  diffeomorphism between open neighbourhoods of an embedded submanifold, compact or not.
 
 ## References
 
@@ -362,17 +370,24 @@ private theorem exists_isOpen_isInvertible_flat {σ₀ σ₁ : SmoothTwoForm I M
   have h := huN (mk_mem_prod (hu (projIcc (0 : ℝ) 1 zero_le_one t).property) hx)
   simpa only [O, mem_ofPred_eq, Real.smoothTransition.projIcc] using h
 
-/-- If the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along a compact set `K`, it
-stays nondegenerate on an open neighbourhood of `K`. -/
+/-- If the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along a set `K`, compact or
+not, it stays nondegenerate on an open neighbourhood of `K`. -/
 theorem exists_isOpen_forall_nondegenerate {σ₀ σ₁ : SmoothTwoForm I M} {K : Set M}
-    (hK : IsCompact K)
     (hnd : ∀ x ∈ K, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate) :
     ∃ N, IsOpen N ∧ K ⊆ N ∧
       ∀ x ∈ N, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate := by
-  obtain ⟨N, hN, hKN, hinvN⟩ := exists_isOpen_isInvertible_flat hK hnd
-  refine ⟨N, hN, hKN, fun x hx s hs ↦ ?_⟩
-  obtain ⟨t, -, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
-  exact isInvertible_flat_iff.1 (hinvN t x hx)
+  have h (x : M) (hx : x ∈ K) : ∃ N, IsOpen N ∧ x ∈ N ∧
+      ∀ y ∈ N, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt y).Nondegenerate := by
+    obtain ⟨N, hN, hxN, hinvN⟩ := exists_isOpen_isInvertible_flat isCompact_singleton
+      fun y hy ↦ by rw [mem_singleton_iff.1 hy]; exact hnd x hx
+    refine ⟨N, hN, hxN (mem_singleton x), fun y hy s hs ↦ ?_⟩
+    obtain ⟨t, -, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
+    exact isInvertible_flat_iff.1 (hinvN t y hy)
+  choose! N hN hxN hndN using h
+  refine ⟨⋃ x ∈ K, N x, isOpen_biUnion hN, fun x hx ↦ mem_biUnion hx (hxN x hx), ?_⟩
+  simp only [mem_iUnion]
+  rintro y ⟨x, hx, hy⟩
+  exact hndN x hx y hy
 
 /-! ### Moser's equation and the relative Moser theorems -/
 
@@ -606,7 +621,7 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub
         (extChartAt I x x) → mfderiv I I Φ x = ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   have h₁ := h₀.of_mextDeriv_eq_sub hβ
   -- Cut the Moser field off outside a neighbourhood of `K` on which the path stays nondegenerate.
-  obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hK hnd
+  obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hnd
   obtain ⟨ρ, hρ, hρ1, hρc, hρN, -⟩ := hK.exists_contMDiff_one_nhds_tsupport_subset I hN hKN
   obtain ⟨Φ, hΦK, hΦρ, hΦ, hΦ1, -⟩ := exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff
     h₀ h₁ hρ hρc (fun x _ ↦ congrFun hβ x) (fun x hx ↦ hndN x (hρN hx)) hK hβK hρ1
@@ -734,7 +749,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
       (fun x s hs ↦ by
         rw [← map_sub, ← map_smul, ← map_add]
         exact (nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2 (hnd x x.property s hs))
-  let Φ := Ψ.liftOpens hW hW
+  let Φ := Ψ.liftOpens hW
   have hsrc {x : M} : x ∈ Φ.source ↔ ∃ y ∈ Ψ.source, (y : M) = x := by
     rw [PartialDiffeomorph.liftOpens_source, Set.mem_image]
   -- A diffeomorphism of `M` preserving the data restricts to one of `W` preserving the
@@ -742,7 +757,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
   have hresg (g : M ≃ₘ⟮I, I⟯ M) (hgW : ∀ x, x ∈ W ↔ g x ∈ W) (σ : SmoothTwoForm I M)
       (hg : mpullback I I g σ.val = σ.val) :
       mpullback I I (g.subtype hgW) (res σ).val = (res σ).val := by
-    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hg]
+    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g hgW, hg]
   refine ⟨Φ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ⟨?_, ?_, ?_⟩, fun x hx ↦ ?_,
     fun x hx hjet ↦ ?_, fun g hgW hg₀ hg₁ hgβ x hx ↦ ?_⟩
   · obtain ⟨y, -, rfl⟩ := hsrc.1 hx
@@ -753,31 +768,33 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
   · exact hsrc.2 ⟨x, (hΨK x hx).1, rfl⟩
   · rw [PartialDiffeomorph.liftOpens_target]
     exact ⟨x, (hΨK x hx).2.1, rfl⟩
-  · exact (Ψ.liftOpens_apply_coe hW hW x).trans (congrArg Subtype.val (hΨK x hx).2.2)
+  · exact (Ψ.liftOpens_apply_coe x).trans (congrArg Subtype.val (hΨK x hx).2.2)
   · obtain ⟨y, hy, rfl⟩ := hsrc.1 hx
-    rw [mpullback_liftOpens_apply_coe Ψ (by simp) hW hW σ₁.val hy,
+    rw [mpullback_liftOpens_apply_coe Ψ σ₁.val y,
       ← SmoothForm.coe_mpullback _ contMDiff_subtypeVal, hΨ y hy, hres]
-  · exact ContinuousLinearMap.ext fun v ↦ (Ψ.mfderiv_liftOpens_apply_coe hW hW x v).trans
+  · exact ContinuousLinearMap.ext fun v ↦ (Ψ.mfderiv_liftOpens_apply_coe x v).trans
       (DFunLike.congr_fun (hΨ1 x hx hjet) v)
   · obtain ⟨y, hy, rfl⟩ := hsrc.1 hx
     obtain ⟨hgy, hΨgy⟩ := hΨg (g.subtype hgW) (hresg g hgW σ₀ hg₀) (hresg g hgW σ₁ hg₁) hgβ y hy
     refine ⟨hsrc.2 ⟨_, hgy, g.subtype_apply_coe hgW y⟩, ?_⟩
-    rw [← g.subtype_apply_coe hgW y, Ψ.liftOpens_apply_coe hW hW, Ψ.liftOpens_apply_coe hW hW,
+    rw [← g.subtype_apply_coe hgW y, Ψ.liftOpens_apply_coe, Ψ.liftOpens_apply_coe,
       hΨgy, g.subtype_apply_coe hgW]
 
 /-- **A primitive of `σ₁ - σ₀` near a submanifold along which the pullbacks agree.** Let `σ₀`,
 `σ₁` be closed two-forms on a boundaryless second-countable Hausdorff manifold `M` whose pullbacks
-along an embedded submanifold `f : Q → M` agree. Then on an open neighbourhood `W` of `f(Q)` the
-restriction of `σ₁ - σ₀` has a smooth primitive `β` which vanishes along `f(Q)` and has zero first
-jet at every point `f q` where `σ₁ - σ₀` vanishes. -/
+along an embedded submanifold `f : Q → M` agree, and let `O` be an open set containing `f(Q)`. Then
+on an open neighbourhood `W ⊆ O` of `f(Q)` the restriction of `σ₁ - σ₀` has a smooth primitive `β`
+which vanishes along `f(Q)` and has zero first jet at every point `f q` where `σ₁ - σ₀` vanishes. -/
 theorem exists_relative_primitive_sub_of_mpullback_eq [SecondCountableTopology M]
     {E' H' Q : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
     [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
     [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
     (f : SmoothEmbedding J I ∞ Q M) {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed)
     (h₁ : σ₁.IsClosed)
-    (hf : SmoothForm.mpullback f f.contMDiff σ₁ = SmoothForm.mpullback f f.contMDiff σ₀) :
-    ∃ (W : TopologicalSpace.Opens M) (hfW : range f ⊆ W) (β : RoughForm I W ℝ 1),
+    (hf : SmoothForm.mpullback f f.contMDiff σ₁ = SmoothForm.mpullback f f.contMDiff σ₀)
+    {O : Set M} (hO : IsOpen O) (hfO : range f ⊆ O) :
+    ∃ (W : TopologicalSpace.Opens M) (_ : (W : Set M) ⊆ O) (hfW : range f ⊆ W)
+      (β : RoughForm I W ℝ 1),
       IsSmoothForm I ∞ β ∧ mextDeriv β = mpullback I I (Subtype.val : W → M) (σ₁ - σ₀).val ∧
       (∀ q, β ⟨f q, hfW (mem_range_self q)⟩ = 0) ∧
       ∀ q, (σ₁ - σ₀).val (f q) = 0 →
@@ -789,10 +806,45 @@ theorem exists_relative_primitive_sub_of_mpullback_eq [SecondCountableTopology M
     rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback] at h
     rw [AddSubgroupClass.coe_sub, map_sub, h, sub_self]
   -- This is the relative Poincaré lemma on a tubular neighbourhood of `f(Q)`.
-  obtain ⟨W, -, hfW, hprim⟩ := f.exists_isSmoothForm_relative_primitive (F := ℝ) isOpen_univ
-    (subset_univ _)
-  exact ⟨W, hfW, hprim (k := 1) (r := ⊤) le_top (σ₁ - σ₀).isSmoothForm
+  obtain ⟨W, hWO, hfW, hprim⟩ := f.exists_isSmoothForm_relative_primitive (F := ℝ) hO hfO
+  exact ⟨W, hWO, hfW, hprim (k := 1) (r := ⊤) le_top (σ₁ - σ₀).isSmoothForm
     ((SmoothForm.isClosed_def _).1 (h₁.sub h₀)) hpull⟩
+
+/-- **The relative Moser theorem along a possibly noncompact submanifold.** Let `σ₀`, `σ₁` be
+closed two-forms on a boundaryless second-countable Hausdorff manifold `M` whose pullbacks along an
+embedded submanifold `f : Q → M` agree, and suppose that the path `σ₀ + s (σ₁ - σ₀)`,
+`s ∈ [0, 1]`, is nondegenerate at every point of `f(Q)`. Then there is a partial diffeomorphism
+`Φ` of `M` whose source and target contain `f(Q)`, which fixes every point of `f(Q)`, and which
+pulls `σ₁` back to `σ₀` at every point of its source. Its differential is the identity at every
+point `f q` at which `σ₁` and `σ₀` agree as bilinear forms on the full ambient tangent space.
+Neither `Q` nor `M` need be compact. -/
+theorem exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq
+    [SecondCountableTopology M]
+    {E' H' Q : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
+    [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
+    (f : SmoothEmbedding J I ∞ Q M) {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed)
+    (h₁ : σ₁.IsClosed)
+    (hf : SmoothForm.mpullback f f.contMDiff σ₁ = SmoothForm.mpullback f f.contMDiff σ₀)
+    (hnd : ∀ q, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt (f q)).Nondegenerate) :
+    ∃ Φ : PartialDiffeomorph I I M M ∞,
+      (∀ q, f q ∈ Φ.source ∧ f q ∈ Φ.target ∧ Φ (f q) = f q) ∧
+      (∀ x ∈ Φ.source, mpullback I I Φ σ₁.val x = σ₀.val x) ∧
+      ∀ q, σ₁.val (f q) = σ₀.val (f q) →
+        mfderiv I I Φ (f q) = ContinuousLinearMap.id ℝ (TangentSpace I (f q)) := by
+  -- The path stays nondegenerate on an open neighbourhood `N` of `f(Q)`, and inside `N` there is
+  -- a primitive of `σ₁ - σ₀` vanishing along `f(Q)`, with zero first jet wherever `σ₁ - σ₀`
+  -- vanishes.
+  obtain ⟨N, hN, hfN, hndN⟩ := exists_isOpen_forall_nondegenerate (σ₀ := σ₀) (σ₁ := σ₁)
+    (K := range f) (by rintro _ ⟨q, rfl⟩; exact hnd q)
+  obtain ⟨W, hWN, hfW, βW, hβW, hdβW, hβW0, hβW1⟩ :=
+    exists_relative_primitive_sub_of_mpullback_eq f h₀ h₁ hf hN hfN
+  -- Moser's argument on the domain of the flow, on the open set `W`.
+  obtain ⟨Φ, -, -, hΦK, hΦ, hΦ1, -⟩ := exists_partialDiffeomorph_fix_mpullback_eq_of_opens W h₀
+    (β := ⟨βW, hβW.mem_smoothBundleForms⟩) hdβW fun x hx ↦ hndN x (hWN hx)
+  refine ⟨Φ, fun q ↦ hΦK ⟨f q, hfW (mem_range_self q)⟩ (hβW0 q), hΦ, fun q hq ↦ ?_⟩
+  refine hΦ1 ⟨f q, hfW (mem_range_self q)⟩ (hβW0 q) (hβW1 q ?_)
+  rw [AddSubgroupClass.coe_sub, Pi.sub_apply, hq, sub_self]
 
 /-- **The relative Moser theorem for forms with equal pullbacks.** Let `σ₀`, `σ₁` be closed
 two-forms on a boundaryless second-countable Hausdorff manifold `M` whose pullbacks along a compact
@@ -817,8 +869,8 @@ theorem exists_diffeomorph_fix_embedding_eventually_mpullback_eq_of_mpullback_eq
         mfderiv I I Φ (f q) = ContinuousLinearMap.id ℝ (TangentSpace I (f q)) := by
   -- A primitive of `σ₁ - σ₀` on a neighbourhood `W` of `f(Q)`, vanishing along `f(Q)`, with zero
   -- first jet wherever `σ₁ - σ₀` vanishes.
-  obtain ⟨W, hfW, βW, hβW, hdβW, hβW0, hβW1⟩ :=
-    exists_relative_primitive_sub_of_mpullback_eq f h₀ h₁ hf
+  obtain ⟨W, -, hfW, βW, hβW, hdβW, hβW0, hβW1⟩ :=
+    exists_relative_primitive_sub_of_mpullback_eq f h₀ h₁ hf isOpen_univ (subset_univ _)
   -- Moser's argument runs on the open submanifold `W`, with the restricted forms.
   let res := SmoothForm.mpullback (I := I) (I' := I) (F := ℝ) (k := 2) (Subtype.val : W → M)
     contMDiff_subtypeVal
@@ -877,15 +929,15 @@ theorem exists_diffeomorph_fix_embedding_eventually_mpullback_eq [SecondCountabl
 open TopologicalSpace in
 /-- **The relative Moser theorem between neighbourhoods** (Cannas da Silva, Theorem 7.4). Let `σ₀`,
 `σ₁` be closed two-forms on a boundaryless second-countable Hausdorff manifold `M` which agree, as
-bilinear forms on the full tangent spaces of `M`, at every point of a compact embedded submanifold
-`f : Q → M`, and let `σ₀` be nondegenerate along it. Then there are open neighbourhoods `U₀`, `U₁`
-of `f(Q)` and a diffeomorphism `φ : U₀ → U₁` which fixes every point of `f(Q)` and pulls the
-restriction of `σ₁` to `U₁` back to the restriction of `σ₀` to `U₀`. Its differential at every
-point of `f(Q)` is the identity of the full ambient tangent space. -/
+bilinear forms on the full tangent spaces of `M`, at every point of an embedded submanifold
+`f : Q → M`, compact or not, and let `σ₀` be nondegenerate along it. Then there are open
+neighbourhoods `U₀`, `U₁` of `f(Q)` and a diffeomorphism `φ : U₀ → U₁` which fixes every point of
+`f(Q)` and pulls the restriction of `σ₁` to `U₁` back to the restriction of `σ₀` to `U₀`. Its
+differential at every point of `f(Q)` is the identity of the full ambient tangent space. -/
 theorem exists_diffeomorph_opens_of_eq_along [SecondCountableTopology M]
     {E' H' Q : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
     [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
-    [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q] [CompactSpace Q]
+    [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
     (f : SmoothEmbedding J I ∞ Q M) {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed)
     (h₁ : σ₁.IsClosed) (hnd : ∀ q, (σ₀.bilinFormAt (f q)).Nondegenerate)
     (heq : ∀ q, σ₁.val (f q) = σ₀.val (f q)) :
@@ -895,26 +947,19 @@ theorem exists_diffeomorph_opens_of_eq_along [SecondCountableTopology M]
       SmoothForm.mpullback φ φ.contMDiff
           (SmoothForm.mpullback (Subtype.val : U₁ → M) contMDiff_subtypeVal σ₁) =
         SmoothForm.mpullback (Subtype.val : U₀ → M) contMDiff_subtypeVal σ₀ := by
-  obtain ⟨Φ, hΦf, -, hΦ, hΦ1⟩ :=
-    exists_diffeomorph_fix_embedding_eventually_mpullback_eq f h₀ h₁ hnd heq
-  -- Restrict `Φ` to an open neighbourhood `U` of `f(Q)` on which it pulls `σ₁` back to `σ₀`, and
-  -- to its image `Φ(U)`, the preimage of `U` under `Φ⁻¹`.
-  obtain ⟨U, ⟨hU, hfU⟩, hUΦ⟩ := (hasBasis_nhdsSet (range f)).mem_iff.1 hΦ
-  let U₀ : Opens M := ⟨U, hU⟩
-  let U₁ : Opens M := ⟨Φ.symm ⁻¹' U, hU.preimage Φ.symm.continuous⟩
-  have hU₀₁ (x : M) : x ∈ U₀ ↔ Φ x ∈ U₁ := by
-    simp [U₀, U₁]
-  refine ⟨U₀, U₁, Φ.subtype hU₀₁, fun q ↦
-    ⟨hfU (mem_range_self q), (Φ.subtype_apply_coe hU₀₁ _).trans (hΦf q), ?_⟩, ?_⟩
-  · -- The restriction `φ` has the differential of `Φ`, read through the inclusions.
+  -- The forms agree along `f(Q)`, so do their pullbacks, and the path is constantly `σ₀` there.
+  obtain ⟨Φ, hΦf, hΦ, hΦ1⟩ :=
+    exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq f h₀ h₁
+      (SmoothForm.mpullback_eq_of_forall_apply_eq f.contMDiff heq)
+      fun q s _ ↦ bilinFormAt_add_smul_sub_of_eq (heq q) s ▸ hnd q
+  -- `Φ` is a diffeomorphism from its source onto its target.
+  refine ⟨⟨Φ.source, Φ.open_source⟩, ⟨Φ.target, Φ.open_target⟩, Φ.toDiffeomorphSourceTarget,
+    fun q ↦ ⟨(hΦf q).1, (Φ.toDiffeomorphSourceTarget_apply_coe _).trans (hΦf q).2.2, ?_⟩, ?_⟩
+  · -- It has the differential of `Φ`, read through the inclusions.
     exact ContinuousLinearMap.ext fun v ↦
       (Manifold.mfderiv_apply_of_subtype_val_comp_eq (I' := I)
-        (funext fun x ↦ Φ.subtype_apply_coe hU₀₁ x) v).trans (DFunLike.congr_fun (hΦ1 q) v)
-  apply Subtype.ext
-  funext z
-  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ _ contMDiff_subtypeVal Φ.contMDiff
-    (funext (Φ.subtype_apply_coe hU₀₁)), SmoothForm.coe_mpullback_subtype_val_apply,
-    SmoothForm.coe_mpullback_subtype_val_apply]
-  exact hUΦ z.property
+        (funext Φ.toDiffeomorphSourceTarget_apply_coe) v).trans
+        (DFunLike.congr_fun (hΦ1 q (heq q)) v)
+  exact (SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff Φ).2 hΦ
 
 end TauCeti.SmoothTwoForm

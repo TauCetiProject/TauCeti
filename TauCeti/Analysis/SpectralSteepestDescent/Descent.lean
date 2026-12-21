@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.MeanValue
-public import TauCeti.Analysis.InnerProductSpace.Operator.TraceInner
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Nuclear.Basic
+public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 
 /-!
 # Steepest descent under the operator norm
@@ -31,13 +30,17 @@ seminorm, `κ ‖G‖₁ ≤ ⟪G, D⟫`, decreases `f` by the explicit amount
 for every step size `η ≥ 0` (`TauCeti.spectral_descent`). For the polar factor, `κ = ρ = 1`
 (`TauCeti.spectral_descent_polarFactor`), and for `L > 0` the step size `η = ‖G‖₁ / L` gives a
 decrease of at least `‖G‖₁² / (2 L)` (`TauCeti.spectral_descent_polarFactor_nuclear_div`).
-Approximations of the polar factor, such as the Newton–Schulz iterates used by the Muon
-optimizer, enter `TauCeti.spectral_descent` through their constants `κ` and `ρ`.
+Approximations of the polar factor enter `TauCeti.spectral_descent` through their constants `κ`
+and `ρ`. For the five-step direction `TauCeti.muonDirection 5 G` of the Muon optimizer, when every
+nonzero singular value of `G` is at least `‖G‖_F / 270`, these are `κ = 17/25` and `ρ = 5/4`
+(`TauCeti.spectral_descent_muonDirection_five`).
 
 ## References
 
 * J. Bernstein and L. Newhouse, *Old optimizer, new norm: an anthology*, arXiv:2409.20325,
   Proposition 5.
+* K. Jordan et al., *Muon: an optimizer for hidden layers in neural networks*, 2024,
+  <https://kellerjordan.github.io/posts/muon/>, for the Muon direction.
 -/
 
 public section
@@ -128,5 +131,23 @@ theorem spectral_descent_polarFactor_nuclear_div (hL₀ : 0 < L)
     field_simp
     ring
   exact h.trans hcalc.le
+
+/-- **Steepest descent along the five-step Muon direction.** Let `G` be the gradient of `f` at `W`
+for the trace pairing, with every nonzero singular value of `G` at least `‖G‖_F / 270`, and let
+the derivative of `f` be `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`,
+where `D = muonDirection 5 G` and `η ≥ 0`. Then
+`f (W - η D) ≤ f W - (17/25) η ‖G‖₁ + (L / 2) η² (5/4)²`. -/
+theorem spectral_descent_muonDirection_five (hη : 0 ≤ η) (hL₀ : 0 ≤ L)
+    (hG : ∀ Z : E →L[ℝ] F,
+      fderiv ℝ f W Z = LinearMap.traceInner G (Z : E →ₗ[ℝ] F))
+    (hσ : ∀ i, G.singularValues i ≠ 0 → frobenius ℝ E F G / 270 ≤ G.singularValues i)
+    (hf : ∀ y ∈ segment ℝ W (W - η • LinearMap.toContinuousLinearMap (muonDirection 5 G)),
+      DifferentiableAt ℝ f y)
+    (hL : ∀ y ∈ segment ℝ W (W - η • LinearMap.toContinuousLinearMap (muonDirection 5 G)),
+      ‖fderiv ℝ f y - fderiv ℝ f W‖ ≤ L * ‖y - W‖) :
+    f (W - η • LinearMap.toContinuousLinearMap (muonDirection 5 G)) ≤
+      f W - η * (17 / 25) * nuclear ℝ E F G + L / 2 * η ^ 2 * (5 / 4) ^ 2 :=
+  spectral_descent hη hL₀ hG (opNorm_muonDirection_le 5 G)
+    (mul_nuclear_le_traceInner_muonDirection_five hσ) hf hL
 
 end TauCeti

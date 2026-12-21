@@ -61,8 +61,6 @@ universe of the modules. -/
 noncomputable def extLinearEquiv (M N : FGModuleCat.{w} A) (n : ℕ) :
     Ext.{w} M N n ≃ₗ[R] Ext.{w} M.obj N.obj n :=
   let F := forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)
-  -- As for `FGModuleCat.forget₂_additive`, `forget₂` is the full-subcategory inclusion.
-  letI : F.Linear R := inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Linear R)
   letI : F.PreservesProjectiveObjects :=
     ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
   LinearEquiv.ofBijective (F.mapExtLinearMap R M N n) (by

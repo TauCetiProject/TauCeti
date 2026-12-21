@@ -165,7 +165,7 @@ theorem linearIndependent_of_hasLeadingTerm {A S : Type*} [CommRing A] [CommRing
     -- `MvPolynomial.coeff` is `AddMonoidAlgebra.coeff` (Mathlib deprecated the `MvPolynomial`
     -- copies of these lemmas in its favour); `coeff 0` is the zero `Finsupp`.
     simp only [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply] at h₀
+      FunLike.coe_zero, Pi.zero_apply] at h₀
     rw [← h₀, Finset.sum_eq_single i.1 (fun k _ hk => Finset.sum_eq_zero fun a _ => ?_)
       (by simp)]
     · exact Finset.sum_congr rfl fun a _ => by rw [(h ⟨i.1, a⟩).coeff_eq]

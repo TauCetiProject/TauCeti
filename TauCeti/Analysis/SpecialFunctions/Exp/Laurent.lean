@@ -47,7 +47,8 @@ Special Functions*, Academic Press, 1968, §3-1, (3.9)–(3.11)).
   coefficient by `t ^ n`.
 * `TauCeti.expLaurentCoeff_natCast`, `TauCeti.expLaurentCoeff_neg_natCast`: for `n : ℕ` the
   coefficients are `u ^ n ₀F₁(; n + 1; u v) / n!` and `v ^ n ₀F₁(; n + 1; u v) / n!`, written with
-  Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`.
+  Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`;
+  `TauCeti.expLaurentCoeff_eq_mul_regularizedHGFun` is the common form for `n : ℤ`.
 * `TauCeti.expLaurentCoeff_div_two_neg_div_two`: the Laurent coefficients of
   `exp ((x / 2) (z - 1 / z))` are the Bessel functions `J_n(x)` of integer order.
 -/
@@ -194,6 +195,16 @@ of Mathlib. -/
 theorem expLaurentCoeff_neg_natCast (u v : ℂ) (n : ℕ) :
     expLaurentCoeff u v (-n) = v ^ n * regularizedHGFun 0 {(n : ℂ) + 1} (u * v) := by
   rw [expLaurentCoeff_neg, expLaurentCoeff_natCast, mul_comm v u]
+
+/-- For every integer `n`, the `n`-th Laurent coefficient of `exp (u z + v / z)` is
+`u ^ n⁺ v ^ n⁻ ₀F₁(; |n| + 1; u v) / |n|!`, with `n⁺ = max n 0`, `n⁻ = max (-n) 0` and the
+regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w` of Mathlib. -/
+theorem expLaurentCoeff_eq_mul_regularizedHGFun (u v : ℂ) (n : ℤ) :
+    expLaurentCoeff u v n = u ^ n.toNat * v ^ (-n).toNat *
+      regularizedHGFun 0 {(n.natAbs : ℂ) + 1} (u * v) := by
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · simp [expLaurentCoeff_natCast]
+  · simp [expLaurentCoeff_neg_natCast]
 
 /-- At `u = v = 0` the Laurent expansion is the constant `1`. -/
 @[simp]

@@ -99,9 +99,8 @@ theorem contMDiff_norm_sub_sq (c : E) :
 composed with the translation `x ↦ x - c`, whose derivative is the identity. -/
 theorem isRegularValue_norm_sub_sq (c : E) {a : ℝ} (ha : a ≠ 0) :
     IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖x - c‖ ^ (2 : ℕ)) a :=
-  (isRegularValue_norm_sq ha).comp (g := fun x : E ↦ x - c) fun _ _ ↦ by
-    rw [isRegularPoint_iff_surjective_fderiv, fderiv_sub_const, fderiv_fun_id]
-    exact Function.surjective_id
+  (isRegularValue_norm_sq ha).comp (g := fun x : E ↦ x - c)
+    fun x _ ↦ isRegularPoint_sub_const c x
 
 /-- The negated squared norm is smooth on the flat space. -/
 theorem contMDiff_neg_norm_sq_model_space {k : ℕ∞ω} :

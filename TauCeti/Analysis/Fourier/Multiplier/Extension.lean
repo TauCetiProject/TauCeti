@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -91,6 +91,10 @@ def toLp : fourierInvLpDomain V X p →ₗ[ℂ] Lp X p (volume : Measure V) wher
 theorem toLp_ae (a : fourierInvLpDomain V X p) :
     (toLp a : V → X) =ᵐ[volume] 𝓕⁻ (a : V → X) := (memLp a).coeFn_toLp
 
+/-- The inverse Fourier domain map sends a datum to the `Lᵖ` class of its inverse transform. -/
+theorem toLp_def (a : fourierInvLpDomain V X p) :
+    toLp a = (memLp a).toLp (𝓕⁻ (a : V → X)) := (rfl)
+
 /-- For a finite exponent, the inverse Fourier image of integrable frequency data is dense
 in Bochner `Lᵖ`. -/
 theorem denseRange_toLp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
@@ -110,6 +114,25 @@ theorem denseRange_toLp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     exact (φ.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume).symm
 
 end fourierInvLpDomain
+
+/-- A realization on integrable frequency data agrees with the Fourier multiplier formula
+on Schwartz inputs. This requires neither a bound on the symbol nor a finite exponent. -/
+theorem fourierMultiplier_apply_schwartz_of_frequency [CompleteSpace X] [Fact (1 ≤ p)]
+    {m : V → X →L[ℂ] Y}
+    {T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
+    (hT : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (T (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (a ξ)))
+    (f : 𝓢(V, X)) :
+    (T (f.toLp p volume) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (𝓕 (f : V → X) ξ)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hF : 𝓕⁻ (𝓕 (f : V → X)) = (f : V → X) := by
+    rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq]
+  have hf : MemLp (𝓕⁻ (𝓕 (f : V → X))) p volume := by
+    rw [hF]
+    exact f.memLp p hp0 volume
+  have h := hT (𝓕 (f : V → X)) (by
+    simpa only [SchwartzMap.fourier_coe] using (𝓕 f).integrable) hf
+  simpa only [hF, ← SchwartzMap.toLp_of_ne_zero f hp0] using h
 
 section Extension
 
@@ -161,7 +184,7 @@ theorem exists_fourierMultiplier_extension [CompleteSpace X] [CompleteSpace Y] (
     (memLp_fourierInv_apply hbound a).norm_toLp_le_of_eLpNorm_le
       (fourierInvLpDomain.toLp_ae a).symm
       (hbound a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a))
-  refine ⟨f.extendOfNorm e, LinearMap.opNorm_extendOfNorm_le hd C.property hnorm,
+  refine ⟨f.extendOfNorm e, LinearMap.opNorm_extendOfNorm_le hd C.val_nonneg hnorm,
     fun a ha hap ↦ ?_, fun S hS ↦ ?_⟩
   · exact (LinearMap.extendOfNorm_eq hd ⟨C, hnorm⟩ ⟨a, ha, hap⟩) ▸ hf ⟨a, ha, hap⟩
   · exact (LinearMap.extendOfNorm_unique hd C hnorm S (LinearMap.ext fun a ↦
@@ -171,3 +194,35 @@ theorem exists_fourierMultiplier_extension [CompleteSpace X] [CompleteSpace Y] (
 end Extension
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {V X Y Z : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+  [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Composing full-core Fourier multiplier realizations composes their symbols on the core,
+provided the intermediate frequency datum is integrable. -/
+theorem comp_apply_of_fourier
+    (S : Lp Y p (volume : Measure V) →L[ℂ] Lp Z p (volume : Measure V))
+    (T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V))
+    {m : V → X →L[ℂ] Y} {n : V → Y →L[ℂ] Z}
+    (hT : ∀ (a : V → X) (_ha : Integrable a volume) (hap : MemLp (𝓕⁻ a) p volume),
+      (T (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (a ξ)))
+    (hS : ∀ (b : V → Y) (_hb : Integrable b volume) (hbp : MemLp (𝓕⁻ b) p volume),
+      (S (hbp.toLp (𝓕⁻ b)) : V → Z) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ n ξ (b ξ)))
+    (a : V → X) (ha : Integrable a volume) (hap : MemLp (𝓕⁻ a) p volume)
+    (hint : Integrable (fun ξ ↦ m ξ (a ξ)) volume) :
+    (S (T (hap.toLp (𝓕⁻ a))) : V → Z) =ᵐ[volume]
+      𝓕⁻ (fun ξ ↦ n ξ (m ξ (a ξ))) := by
+  have hTa := hT a ha hap
+  have hbp := (Lp.memLp (T (hap.toLp (𝓕⁻ a)))).ae_eq hTa
+  have hclass : T (hap.toLp (𝓕⁻ a)) = hbp.toLp _ :=
+    Lp.ext (hTa.trans hbp.coeFn_toLp.symm)
+  rw [hclass]
+  exact hS _ hint hbp
+
+end ContinuousLinearMap

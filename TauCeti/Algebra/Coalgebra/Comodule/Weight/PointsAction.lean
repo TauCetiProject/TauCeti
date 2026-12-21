@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Point actions on weight spaces and character values
@@ -35,7 +37,10 @@ Two consequences relate eigenvalues of points to character values.
   eigenvector.
 
 So, for a group of multiplicative type, the eigenvalues of a point in all finite-dimensional
-representations are exactly the values of the geometric characters at that point.
+representations are exactly the values of the geometric characters at that point. If the group
+already splits over an intermediate field `L` of `k → K`, the characters are defined over `L`,
+so the eigenvalues of an `L`-point, viewed as a `K`-point, are values of characters over `L` and
+lie in `L`.
 
 ## Main declarations
 
@@ -47,6 +52,8 @@ representations are exactly the values of the geometric characters at that point
   base change, every eigenvalue of a point is a character value.
 * `TauCeti.Comodule.exists_hasEigenvalue_endOfPoint_liftEquiv`: every character value is an
   eigenvalue on a finite-dimensional subcomodule of the regular comodule.
+* `TauCeti.Comodule.exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a
+  splitting field `L`, every eigenvalue of an `L`-point is the value of a character over `L`.
 
 ## References
 
@@ -159,5 +166,32 @@ theorem exists_hasEigenvalue_endOfPoint_liftEquiv (f : H →ₐ[k] K) (χ : Grou
     exact χ.isGroupLikeElem_val.ne_zero hv.symm
 
 end Ring
+
+section Tower
+
+variable {k H M L K : Type*} [Field k] [CommRing H] [Bialgebra k H] [AddCommGroup M] [Module k M]
+  [Comodule k H M] [Field L] [Algebra k L] [Field K] [Algebra k K] [Algebra L K]
+  [IsScalarTower k L K]
+
+/-- **Eigenvalues of points of a split group are character values over the splitting field.**
+If `L ⊗[k] H` is spanned by its group-like elements, then every eigenvalue of an `L`-point `g`,
+viewed as a `K`-point through `L → K`, is the image of the value `g(ψ) ∈ L` of a group-like element
+`ψ` of `L ⊗[k] H`, a character defined over `L`. In particular it lies in the image of `L`. -/
+theorem exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint
+    (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
+    (g : H →ₐ[k] L) {μ : K}
+    (hμ : Module.End.HasEigenvalue (endOfPoint M ((IsScalarTower.toAlgHom k L K).comp g)) μ) :
+    ∃ ψ : GroupLike L (L ⊗[k] H), algebraMap L K (AlgHom.liftEquiv k L H L g ψ) = μ := by
+  obtain ⟨χ, rfl⟩ := exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr
+      (span_groupLike_eq_top_of_scalarTower hspan)) _ hμ
+  -- The character `χ` over `K` is the extension of a character `ψ` over `L`.
+  obtain ⟨ψ, rfl⟩ := (groupLikeScalarTowerEquiv (K := K) hspan).surjective χ
+  refine ⟨ψ, ?_⟩
+  rw [val_groupLikeScalarTowerEquiv]
+  exact (g.liftEquiv_rTensor_apply (IsScalarTower.toAlgHom k L K) (IsScalarTower.toAlgHom k L K)
+    (fun _ ↦ rfl) _).symm
+
+end Tower
 
 end TauCeti.Comodule

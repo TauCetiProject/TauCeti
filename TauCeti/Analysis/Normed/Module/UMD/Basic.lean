@@ -21,9 +21,11 @@ These unimodular-phase finite-test constants are motivated by the UMD estimates 
 Hytönen–van Neerven–Veraar–Weis §4.2. The phases are ±1 over ℝ and all unit-modulus scalars
 over ℂ, and the definitions allow every extended nonnegative exponent.
 
-Linear isometric embeddings pull bounds back to their source; isometric equivalences
-preserve the optimal constant. A one-step path forces every admissible bound to be at
-least one when the fibre has nontrivial topology and the exponent is nonzero.
+Linear maps with two-sided norm bounds pull cube bounds back with the product of the
+comparison constants. In particular, linear isometric embeddings pull bounds back to their
+source, and isometric equivalences preserve the optimal constant. A one-step path forces every
+admissible bound to be at least one when the fibre has nontrivial topology and the exponent
+is nonzero.
 The finite-prefix law identifies these tests with estimates for paths driven by arbitrary
 independent fair bits, without assuming completeness of the fibre.
 
@@ -200,20 +202,54 @@ nontrivial topology. -/
 theorem one_le_beta [NontrivialTopology E] (hp : p ≠ 0) : 1 ≤ beta 𝕜 E p :=
   le_beta_iff.mpr fun _ h ↦ by exact_mod_cast h.one_le hp
 
+/-- A linear map with two-sided norm bounds pulls back a cube bound with the
+product of the two comparison constants. Continuity need not be assumed separately. -/
+theorem CubeBound.of_norm_bounds {G : Type*} [SeminormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {A B : ℝ≥0}
+    (h : CubeBound 𝕜 G p C) (T : E →ₗ[𝕜] G)
+    (hlo : ∀ x, ‖x‖ ≤ A * ‖T x‖) (hhi : ∀ x, ‖T x‖ ≤ B * ‖x‖) :
+    CubeBound 𝕜 E p (A * C * B) := by
+  rw [cubeBound_iff]
+  intro n v c hc
+  have hm (a : (k : ℕ) → (Fin k → Bool) → E) :
+      (fun e ↦ T (paleyWalshCube 0 a n e)) =
+        paleyWalshCube 0 (fun k e ↦ T (a k e)) n := by
+    ext e
+    simp only [map_paleyWalshCube, map_zero]
+  have htest := cubeBound_iff.mp h n (fun k e ↦ T (v k e)) c hc
+  simp_rw [← T.map_smul] at htest
+  have hnorm (a : (Fin n → Bool) → E) :
+      eLpNorm a p (uniformOn Set.univ) ≤ A * eLpNorm (fun e ↦ T (a e)) p
+        (uniformOn Set.univ) ∧
+      eLpNorm (fun e ↦ T (a e)) p (uniformOn Set.univ) ≤ B * eLpNorm a p
+        (uniformOn Set.univ) := by
+    constructor <;>
+      apply eLpNorm_le_mul_eLpNorm_of_ae_le_mul' .of_discrete (.of_forall _) p
+    · intro e
+      simp only [eNorm_eq_nnNorm]
+      exact_mod_cast hlo (a e)
+    · intro e
+      simp only [eNorm_eq_nnNorm]
+      exact_mod_cast hhi (a e)
+  calc
+    _ ≤ (A : ℝ≥0∞) * eLpNorm (fun e ↦ T
+        (paleyWalshCube 0 (fun k a ↦ c k • v k a) n e)) p (uniformOn Set.univ) :=
+      (hnorm _).1
+    _ ≤ (A : ℝ≥0∞) * (C * eLpNorm (fun e ↦ T (paleyWalshCube 0 v n e))
+        p (uniformOn Set.univ)) := by
+      rw [hm, hm]
+      gcongr
+    _ ≤ (A : ℝ≥0∞) * (C * (B * eLpNorm (paleyWalshCube 0 v n)
+        p (uniformOn Set.univ))) := by
+      gcongr
+      exact (hnorm _).2
+    _ = _ := by simp [mul_assoc]
+
 /-- Linear isometric embeddings pull an admissible bound back to their source. -/
 theorem CubeBound.of_linearIsometry {G : Type*} [SeminormedAddCommGroup G]
     [NormedSpace 𝕜 G] (h : CubeBound 𝕜 G p C) (T : E →ₗᵢ[𝕜] G) :
     CubeBound 𝕜 E p C := by
-  intro n v c hc
-  have hnorm (a : (k : ℕ) → (Fin k → Bool) → E) :
-      eLpNorm (paleyWalshCube 0 (fun k e ↦ T (a k e)) n) p (uniformOn Set.univ) =
-        eLpNorm (paleyWalshCube 0 a n) p (uniformOn Set.univ) := by
-    refine eLpNorm_congr_eNorm_ae .of_discrete .of_discrete (.of_forall fun e ↦ ?_)
-    rw [← T.map_zero, ← map_paleyWalshCube T]
-    exact T.eNorm_map _
-  have htest := h n (fun k e ↦ T (v k e)) c hc
-  simp_rw [← T.map_smul] at htest
-  rwa [hnorm, hnorm] at htest
+  simpa using h.of_norm_bounds (A := 1) (B := 1) T.toLinearMap (by simp) (by simp)
 
 /-- Uniform finite prefix laws transport cube bounds to zero-start paths. -/
 theorem CubeBound.eLpNorm_paleyWalshProcess_le {Ω : Type*} [MeasurableSpace Ω]
@@ -269,16 +305,10 @@ theorem cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value_of_in
         (∀ k, ‖c k‖ = 1) →
         eLpNorm (paleyWalshProcess r (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n) p μ ≤
           C * eLpNorm (paleyWalshProcess r x v n) p μ := by
-  have hshift (n : ℕ) :
-      IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
-    refine ⟨(measurable_bitPrefix (n := n) fun k ↦ hr (k + 1)).aemeasurable,
-      (measurable_bitPrefix (n := n) fun i ↦ hr i).aemeasurable, ?_⟩
-    rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
-      (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
-      map_bitPrefix_eq_uniformOn hr hind hfair]
   exact (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start_of_independent
     hr hind hfair).trans
-    (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value hshift
+    (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value
+      (identDistrib_bitPrefix_shift hr hind hfair)
       {c : 𝕜 | ‖c‖ = 1} p C)
 
 end TauCeti.UMD

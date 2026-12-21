@@ -71,6 +71,8 @@ curvature form, its failure to have type `(1,1)`. That estimate is not made here
 * `TauCeti.norm_conjWirtingerDeriv_sliceMoment_pow_add_add_le`: `‖E_k(z)‖ ≤ k R^(k-1) Δ(z)`.
 * `TauCeti.norm_sum_newtonCoeff_sliceMoment_smul_le`: the pointwise bound of `A_j` by `Δ`.
 * `TauCeti.eLpNorm_sum_newtonCoeff_sliceMoment_smul_le`: the `Lᵖ` bound of `A_j` by `Δ`.
+* `TauCeti.eLpNorm_integral_norm_smul_sub_compContinuousLinearMap`: scaling `T` by `c` scales the
+  `Lᵖ` norm of `Δ` by `|c|`.
 * `TauCeti.exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le`: the `Lᵖ`
   bound of the remainder of the equation of the Newton coefficients of the slices by `Δ`.
 
@@ -319,6 +321,27 @@ theorem eLpNorm_sum_newtonCoeff_sliceMoment_smul_le [MeasurableSpace V] (hK : Is
   rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
   exact norm_sum_newtonCoeff_sliceMoment_smul_le hK hKR hR hTc hT (hdT z hz) (hL₁ z) (hL₂ z)
     (hB z hz) j
+
+/-- Scaling a two-form `T` on `E × ℂ` by a constant `c` scales by `|c|` the `Lᵖ` norm over the
+base of the fibre integrals of its part anti-invariant under fields `L` of linear maps. -/
+theorem eLpNorm_integral_norm_smul_sub_compContinuousLinearMap {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] (c : ℝ)
+    (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (L : E × ℂ → E × ℂ →L[ℝ] E × ℂ) (p : ℝ≥0∞)
+    (μ : Measure E) :
+    eLpNorm (fun z ↦ ∫ w, ‖(c • T) (z, w) - ((c • T) (z, w)).compContinuousLinearMap (L (z, w))‖)
+      p μ = ‖c‖ₑ *
+        eLpNorm (fun z ↦ ∫ w, ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))‖) p μ := by
+  rw [← Real.eNorm_abs, ← eLpNorm_const_smul]
+  congr 1
+  funext z
+  rw [Pi.smul_apply, smul_eq_mul, ← integral_const_mul]
+  congr 1
+  funext w
+  have hsub : c • T (z, w) - (c • T (z, w)).compContinuousLinearMap (L (z, w)) =
+      c • (T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))) := by
+    ext v
+    simp [smul_sub]
+  rw [Pi.smul_apply, hsub, norm_smul, Real.norm_eq_abs]
 
 variable [MeasurableSpace V]
 

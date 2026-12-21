@@ -11,7 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Combinatorics.SimpleGraph.Trails
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
@@ -30,12 +30,15 @@ rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a
 at least four vertices has no triangle, and that the pentagon has no independent set of three
 vertices. For `m ≠ 1`, deleting the edge `{0, m}` of the cycle graph on `Fin (m + 1)` leaves a
 path graph. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
-The cycle graph is connected for every nonzero size, and the distance between two vertices is
-the shorter of the two arcs joining them.
+The cycle graph is connected for every nonzero size, on at least three vertices it is
+`2`-regular with maximum degree `2`, and the distance between two vertices is the shorter of the
+two arcs joining them.
 
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
+  `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
@@ -56,6 +59,8 @@ the shorter of the two arcs joining them.
   graph on at most three vertices, and two for a longer cycle graph.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
   `cycleGraph (n + 3)` traverses every edge exactly once.
+* `SimpleGraph.forall_cycleGraph_adj_imp_iff`: a map `ψ : Fin (n + 2) → V` maps the edges of the
+  cycle to edges of `G` exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
   whose size differs from one, in terms of their positions.
 -/
@@ -204,6 +209,16 @@ theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
 
+/-- The cycle on at least three vertices is `2`-regular. -/
+theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact fun _ ↦ cycleGraph_degree_three_le
+
+/-- The cycle on at least three vertices has maximum degree `2`. -/
+theorem maxDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).maxDegree = 2 := by
+  have : NeZero n := ⟨by omega⟩
+  exact (isRegularOfDegree_cycleGraph hn).maxDegree_eq
+
 /-- Every walk in `C_n` from `u` to `v` has length at least `min (|u - v|) (n - |u - v|)`. -/
 private theorem min_natDist_le_length {u v : Fin n} (p : (cycleGraph n).Walk u v) :
     min (Nat.dist u v) (n - Nat.dist u v) ≤ p.length := by
@@ -295,6 +310,30 @@ theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian 
     ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
   rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
   exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+
+/-- A map `ψ : Fin (n + 2) → V` maps the edges of the cycle `cycleGraph (n + 2)` to edges of `G`
+exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk in `G`. -/
+theorem forall_cycleGraph_adj_imp_iff {V : Type*} {G : SimpleGraph V} {n : ℕ}
+    {ψ : Fin (n + 2) → V} :
+    (∀ a b, (cycleGraph (n + 2)).Adj a b → G.Adj (ψ a) (ψ b)) ↔
+      (∀ i : Fin (n + 1), G.Adj (ψ i.castSucc) (ψ i.succ)) ∧
+        G.Adj (ψ (Fin.last (n + 1))) (ψ 0) := by
+  refine ⟨fun h ↦ ⟨fun i ↦ h _ _ (cycleGraph_adj.2 (Or.inr ?_)),
+    h _ _ (cycleGraph_adj.2 (Or.inr ?_))⟩, fun ⟨h, hl⟩ a b hab ↦ ?_⟩
+  · rw [← Fin.coeSucc_eq_succ, add_sub_cancel_left]
+  · rw [← Fin.last_add_one, add_sub_cancel_left]
+  -- every `x` is adjacent to `x + 1` along `ψ`
+  have hstep (x : Fin (n + 2)) : G.Adj (ψ x) (ψ (x + 1)) := by
+    induction x using Fin.lastCases with
+    | last => rwa [Fin.last_add_one]
+    | cast i => rw [Fin.coeSucc_eq_succ]; exact h i
+  rcases cycleGraph_adj.1 hab with hab | hab
+  · rw [sub_eq_iff_eq_add'] at hab
+    rw [hab]
+    exact (hstep b).symm
+  · rw [sub_eq_iff_eq_add'] at hab
+    rw [hab]
+    exact hstep a
 
 end SimpleGraph
 

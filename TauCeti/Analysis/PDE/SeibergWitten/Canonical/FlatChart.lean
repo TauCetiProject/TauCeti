@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Connection
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
 # The projected Dirac equation for fields in a flat chart
@@ -45,11 +44,12 @@ canonical connection.
 the frozen spinor `u₀(x)`, for the connection `c`. On the canonical line the Dirac symbol is
 Clifford multiplication by `2 ∂bar`, so a solution of the Dirac equation satisfies
 
-`c(v) u₀ = -D_b β`  whenever `v♭ = 2 ∂bar_c α`,
+`c(v) u₀ = -D_b β`  whenever `v` is dual to the real part of `2 ∂bar_c α`
 
-where `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` is the `(0,1)`-covector of `v` for the orthogonal complex structure
-`J` with Kähler form `ω(x)` (`TauCeti.SeibergWitten.ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero`).
-This is Taubes's equation `√2 ∂bar_a α = -D_A β`. Taking norms,
+(`TauCeti.SeibergWitten.ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero`). This applies in
+particular when `v♭ = 2 ∂bar_c α` for the orthogonal complex structure with Kähler form `ω(x)`.
+Both the equation and the following bound hold for any orthogonal complex structure whose
+canonical line contains `u₀(x)`. Taking norms in Taubes's equation `√2 ∂bar_a α = -D_A β` gives
 
 `‖∂bar_c α‖ ≤ |∇_b β|`,  `|∇_b β|² = ∑ₖ ‖∇_{eₖ} β‖²`,
 
@@ -191,39 +191,37 @@ theorem flatDirac_smul_add_eq :
       simp [h0]
 
 variable (J : AlmostComplexStructure V) (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
-  (hJω : J.kahlerForm = ω x)
+  (hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x)
+  (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0)
 
-include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hJω in
+include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hψ hD
+
 /-- **Taubes's equation `√2 ∂bar_a α = -D_A β`.** Under the hypotheses of
-`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure with
-Kähler form `ω(x)`. If `α u + β` solves the Dirac equation at `x`, then
+`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure whose
+canonical line contains `u(x)`, as happens when `J.kahlerForm = ω x`. If `α u + β` solves the
+Dirac equation at `x`, then
 
 `c(v) u(x) = -D_b β`  at `x`
 
-for every vector `v` whose `(0,1)`-covector `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` is `2 ∂bar_c α`. -/
-theorem ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero
-    (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0) {v : V}
-    (hv : ∀ w, J.zeroOneFlat v w = 2 * covariantDBar J c α x w) :
+for every `v` dual to the real part of `2 ∂bar_c α`, in particular if `v♭ = 2 ∂bar_c α`. -/
+theorem ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero {v : V}
+    (hv : ∀ w, ⟪v, w⟫ = (2 * covariantDBar J c α x w).re) :
     ρ (ι Q v) (u x : W) = -flatDirac ρ b β x := by
-  have hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x := hJω ▸ hP.self_of_nhds
   rw [flatDirac_smul_add_eq hQ hkl hρ hW hω hu hsd hP hu₁ hα hβ hc e hdω,
     flatDirac_smul_const ρ hα _ e,
-    sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq hQ hJ e hψ (covariantDeriv c α x)
-      (fun w ↦ by rw [hv, covariantDBar_apply]; ring)] at hD
+    sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re hQ hJ e hψ (covariantDeriv c α x)
+      (fun w ↦ by rw [hv, covariantDBar_apply, mul_div_cancel₀ _ two_ne_zero])] at hD
   exact eq_neg_of_add_eq_zero_left hD
 
-include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hJω in
 /-- **The projected Dirac equation bounds `∂bar_a α`.** Under the hypotheses of
-`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure with
-Kähler form `ω(x)`. If `α u + β` solves the Dirac equation at `x`, then the `J`-antilinear part of
-the covariant derivative of `α` for the connection `c` is bounded by the covariant derivative of
-`β`:
+`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure whose
+canonical line contains `u(x)`. If `α u + β` solves the Dirac equation at `x`, then the
+`J`-antilinear part of the covariant derivative of `α` for the connection `c` is bounded by the
+covariant derivative of `β`:
 
 `‖∂bar_c α‖ ≤ √(∑ₖ ‖∇_{eₖ} β‖²)`  at `x`. -/
-theorem norm_covariantDBar_le_of_flatDirac_eq_zero
-    (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0) :
+theorem norm_covariantDBar_le_of_flatDirac_eq_zero :
     ‖covariantDBar J c α x‖ ≤ √(∑ k, ‖covariantDeriv b β x (e k)‖ ^ 2) := by
-  have hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x := hJω ▸ hP.self_of_nhds
   -- The Dirac equation, as a Clifford sum over the basis.
   have hdirac : ∑ k, ρ (ι Q (e k))
       (covariantDeriv c α x (e k) • (u x : W) + covariantDeriv b β x (e k)) = 0 := by
@@ -231,20 +229,9 @@ theorem norm_covariantDBar_le_of_flatDirac_eq_zero
       flatDirac_smul_const ρ hα _ e, flatDirac_eq_sum ρ e] at hD
     rw [← hD]
     simp only [map_add, map_smul, Finset.sum_add_distrib]
-  -- `2 ‖∂bar_c α‖ ‖u x‖ = ‖∑ₖ c(eₖ) ∇_{eₖ} β‖ ≤ 2 |∇_b β|`, and `‖u x‖ = 1`.
-  have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e
-    (g₁ := (InnerProductSpace.toDual ℝ V).symm (reCLM.comp (covariantDeriv c α x)))
-    (p := (InnerProductSpace.toDual ℝ V).symm (imCLM.comp (covariantDeriv c α x)))
-    (fun w ↦ by
-      rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, reCLM_apply])
-    (fun w ↦ by
-      rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, imCLM_apply])
-    hρ hψ (covariantDBar_apply J c α x) hdirac
-  have h1 : ‖(u x : W)‖ = 1 := by simpa using hu₁.self_of_nhds
-  have hle := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e _)
-  rw [h1, mul_one, ← finrank_eq_card_basis e.toBasis, Fact.out (p := finrank ℝ V = 4),
-    Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le] at hle
-  linarith
+  simpa only [hu₁.self_of_nhds, mul_one] using
+    norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ e hρ hψ
+      (covariantDeriv c α x) (covariantDBar_apply J c α x) hdirac
 
 end Dirac
 

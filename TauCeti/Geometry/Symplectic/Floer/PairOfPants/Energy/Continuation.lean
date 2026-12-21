@@ -206,7 +206,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E F M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F]
-  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M]
   {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
 /-- **The curvature vanishes beyond the necks, for a manifold target.** At a point of `S` where the
@@ -550,7 +550,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E F M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F]
-  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M]
   {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
@@ -955,8 +955,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     hHB hu hx hA hJ hfloer
   have habs := hω.abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le hG hH
     hGs hHs hGB hHB hD hu hx hE hA
-  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ
-    isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer).trans ?_
+  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ hE hJ hfloer).trans ?_
   linarith [(abs_sub_le_iff.1 habs).1]
 
 /-- **The energy identity for the pair of pants with continuation necks, for a manifold target,

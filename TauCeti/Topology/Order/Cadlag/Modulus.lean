@@ -30,6 +30,8 @@ the Skorokhod space of càdlàg paths.
   partition has oscillation at least `c`.
 * `TauCeti.monotone_cadlagModulus` and `TauCeti.monotoneOn_cadlagModulus`: the modulus is
   nondecreasing in `δ`, and in `T` on `T > 0`.
+* `TauCeti.tendsto_cadlagModulus_nhdsLT`: the modulus is left-continuous in `T` at every horizon
+  where the function has a left limit.
 * `IsCadlag.cadlagModulus_lt_top`: for a càdlàg function and `T > 0` the modulus is finite.
 * `IsCadlag.tendsto_cadlagModulus`: for a càdlàg function and `T > 0`, `w'(f, δ, T) → 0` as
   `δ → 0`; this follows from Billingsley's partition lemma `IsCadlag.exists_partition_dist_lt`.
@@ -121,6 +123,90 @@ theorem monotoneOn_cadlagModulus (f : ℝ≥0 → E) (δ : ℝ≥0) :
   refine (cadlagModulus_le hp0 (fun j hj ↦ hgap j (by omega))
     (by rwa [Nat.add_sub_cancel]) hk').trans ?_
   exact biSup_mono fun j hj ↦ by omega
+
+/-- Extending the last interval of a partition to reach `T`. If a partition is admissible for
+`S < T`, and `S' < S`, then `w'(f, δ, T)` is at most the partition's largest oscillation plus the
+oscillation of `f` on `[S', T)`. -/
+private theorem cadlagModulus_le_iSup_add_ediam {S S' : ℝ≥0} {n : ℕ} {p : ℕ → ℝ≥0}
+    (hp0 : p 0 = 0) (hgap : ∀ i < n, p i + δ < p (i + 1)) (hlt : p (n - 1) < S) (hle : S ≤ p n)
+    (hS'S : S' < S) (hST : S < T) :
+    cadlagModulus f δ T ≤
+      (⨆ i < n, ediam (f '' Ico (p i) (p (i + 1)))) + ediam (f '' Ico S' T) := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun hn ↦ by
+    subst hn
+    exact hlt.not_ge hle
+  -- Move the last point `p n` to `max (p n) T`, so that the partition becomes admissible for `T`.
+  set q : ℕ → ℝ≥0 := fun k ↦ if k < n then p k else max (p n) T
+  refine (cadlagModulus_le (p := q) (n := n) (by simp [q, hn, hp0]) (fun i hi ↦ ?_)
+    (by simpa [q, hn] using hlt.trans hST) (by simp [q])).trans (iSup₂_le fun i hi ↦ ?_)
+  · simp only [q, hi, ite_true]
+    split_ifs with h
+    · exact hgap i hi
+    · obtain rfl : n = i + 1 := by omega
+      exact (hgap i hi).trans_le (le_max_left _ _)
+  by_cases h : i + 1 < n
+  · simp only [q, hi, h, ite_true]
+    exact le_add_right <| le_iSup₂_of_le
+      (f := fun j (_ : j < n) ↦ ediam (f '' Ico (p j) (p (j + 1)))) i hi le_rfl
+  obtain rfl : n = i + 1 := by omega
+  simp only [q, hi, lt_irrefl, ite_true, ite_false]
+  simp only [Nat.add_sub_cancel] at hlt
+  -- The extended last interval is covered by the old one and `[S', T)`, which overlap.
+  have hsub : Ico (p i) (max (p (i + 1)) T) ⊆ Ico (p i) (p (i + 1)) ∪ Ico S' T := by
+    intro u hu
+    by_cases hup : u < p (i + 1)
+    · exact Or.inl ⟨hu.1, hup⟩
+    · exact Or.inr ⟨hS'S.le.trans (hle.trans (not_lt.1 hup)),
+        (lt_max_iff.1 hu.2).resolve_left hup⟩
+  have hc₁ : max (p i) S' ∈ Ico (p i) (p (i + 1)) :=
+    ⟨le_max_left _ _, max_lt (hlt.trans_le hle) (hS'S.trans_le hle)⟩
+  have hc₂ : max (p i) S' ∈ Ico S' T :=
+    ⟨le_max_right _ _, max_lt (hlt.trans hST) (hS'S.trans hST)⟩
+  calc ediam (f '' Ico (p i) (max (p (i + 1)) T))
+      ≤ ediam (f '' Ico (p i) (p (i + 1)) ∪ f '' Ico S' T) := by
+        rw [← image_union]
+        exact ediam_mono (image_mono hsub)
+    _ ≤ ediam (f '' Ico (p i) (p (i + 1))) + ediam (f '' Ico S' T) :=
+        ediam_union_le ⟨f _, mem_image_of_mem f hc₁, mem_image_of_mem f hc₂⟩
+    _ ≤ _ := add_le_add (le_iSup₂_of_le
+          (f := fun j (_ : j < i + 1) ↦ ediam (f '' Ico (p j) (p (j + 1)))) i hi le_rfl) le_rfl
+
+/-- If `f` has a left limit at `T > 0`, then `w'(f, δ, T) ≤ w'(f, δ, S) + ε` for every `S < T`
+close enough to `T`. -/
+private theorem eventually_cadlagModulus_le_add {L : E} (hL : Tendsto f (𝓝[<] T) (𝓝 L))
+    (hT : 0 < T) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∀ᶠ S in 𝓝[<] T, cadlagModulus f δ T ≤ cadlagModulus f δ S + ε := by
+  -- The values just before `T` are within `ε / 2` of the left limit.
+  obtain ⟨a, haT, ha⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' hT).1 <|
+    EMetric.tendsto_nhds.1 hL (ε / 2) (ENNReal.half_pos hε)
+  filter_upwards [Ioo_mem_nhdsLT haT] with S hS
+  obtain ⟨S', haS', hS'S⟩ := exists_between hS.1
+  have hosc : ediam (f '' Ico S' T) ≤ ε := by
+    refine ediam_image_le_iff.2 fun s hs r hr ↦ ?_
+    calc edist (f s) (f r) ≤ edist (f s) L + edist (f r) L := edist_triangle_right _ _ _
+      _ ≤ ε / 2 + ε / 2 :=
+        add_le_add (ha ⟨haS'.trans_le hs.1, hs.2⟩).le (ha ⟨haS'.trans_le hr.1, hr.2⟩).le
+      _ = ε := ENNReal.add_halves ε
+  rw [← tsub_le_iff_right]
+  exact le_cadlagModulus fun n p hp0 hgap hlt hle ↦ tsub_le_iff_right.2 <|
+    (cadlagModulus_le_iSup_add_ediam hp0 hgap hlt hle hS'S hS.2).trans (add_le_add le_rfl hosc)
+
+/-- **The càdlàg modulus is left-continuous in the horizon.** If `f` has a left limit at `T`, then
+`w'(f, δ, S) → w'(f, δ, T)` as `S ↑ T`. In particular this holds at every `T` for a càdlàg `f`
+(`IsCadlag.tendsto_nhdsLT_leftLim`). The modulus need not be right-continuous in `T`: for
+`f = 1_{[1,∞)} + 1_{[1+η,∞)}` with `0 < η < δ < 1`, `w'(f, δ, 1) = 0`, while `w'(f, δ, S) = 1`
+for every `S > 1`. -/
+theorem tendsto_cadlagModulus_nhdsLT {L : E} (hL : Tendsto f (𝓝[<] T) (𝓝 L)) (δ : ℝ≥0) :
+    Tendsto (cadlagModulus f δ) (𝓝[<] T) (𝓝 (cadlagModulus f δ T)) := by
+  rcases eq_zero_or_pos T with rfl | hT
+  · simp
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_add_pos_lt.1 hc
+    filter_upwards [eventually_cadlagModulus_le_add hL hT (ENNReal.coe_ne_zero.2 hr0.ne')]
+      with S hS
+    exact (ENNReal.add_lt_add_iff_right ENNReal.coe_ne_top).1 (hr.trans_le hS)
+  · filter_upwards [Ioo_mem_nhdsLT hT] with S hS
+    exact (monotoneOn_cadlagModulus f δ hS.1 hT hS.2.le).trans_lt hc
 
 /-- On a partition whose oscillations are all less than `c`, two values on the same interval are
 less than `c` apart. -/

@@ -14,9 +14,12 @@ public import TauCeti.LinearAlgebra.Dual.Annihilator
 import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Kernels and ranges of adjoints, and the closed-range theorem
@@ -62,6 +65,8 @@ needs to be complete.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
+* `ContinuousLinearMap.exists_norm_le_mul_norm_precomp_of_isOpenMap`: the adjoint of an open
+  continuous linear map is bounded below.
 * `ContinuousLinearMap.surjective_of_norm_le_norm_comp`: a map whose adjoint is bounded below
   is surjective.
 * `ContinuousLinearMap.exists_comp_eq_of_norm_le_mul_norm`: along a map that is bounded below,
@@ -101,10 +106,8 @@ theorem ker_precomp_eq_orthogonalBilin_range (T : E →L[𝕜] F) :
     (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker =
       T.range.orthogonalBilin (topDualPairing 𝕜 F).flip := by
   ext g
-  simp only [LinearMap.mem_ker, Submodule.mem_orthogonalBilin, LinearMap.mem_range,
-    LinearMap.flip_apply, topDualPairing_apply, forall_exists_index,
-    forall_apply_eq_imp_iff, coe_coe, ContinuousLinearMap.ext_iff, precomp_apply, comp_apply,
-    zero_apply]
+  simp only [mem_ker_precomp_iff, Submodule.mem_orthogonalBilin_range,
+    LinearMap.flip_apply, topDualPairing_apply, coe_coe]
 
 /-- When continuous functionals separate the points of `F`, the kernel of a map is the
 preannihilator of the range of its adjoint. -/
@@ -112,9 +115,8 @@ theorem ker_eq_orthogonalBilin_range_precomp [SeparatingDual 𝕜 F] (T : E →L
     T.ker = (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range.orthogonalBilin
       (topDualPairing 𝕜 E) := by
   ext x
-  simp only [LinearMap.mem_ker, Submodule.mem_orthogonalBilin, LinearMap.mem_range,
-    topDualPairing_apply, forall_exists_index, forall_apply_eq_imp_iff,
-    precomp_apply, comp_apply, coe_coe]
+  simp only [LinearMap.mem_ker, Submodule.mem_orthogonalBilin_range,
+    topDualPairing_apply, precomp_apply, comp_apply, coe_coe]
   exact SeparatingDual.eq_zero_iff_forall_dual_eq_zero (T x)
 
 end Algebraic
@@ -133,6 +135,41 @@ theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
   rw [T.ker_precomp_eq_orthogonalBilin_range]
   symm
   exact T.range.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+
+/-- The adjoint is bounded below if the induced map to the separated target is open. -/
+theorem exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient
+    [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : E →L[𝕜] F) (hT : IsOpenMap ((SeparationQuotient.mkCLM 𝕜 F).comp T)) :
+    ∃ C : ℝ≥0, 0 < C ∧ ∀ v : StrongDual 𝕜 F, ‖v‖ ≤ C * ‖T.precomp 𝕜 v‖ := by
+  let Q := SeparationQuotient.mkCLM 𝕜 F
+  obtain ⟨C, hC, hpre⟩ := (Q.comp T).toLinearMap.exists_preimage_norm_le_of_isOpenMap hT
+  refine ⟨⟨C, hC.le⟩, hC, fun v ↦ ?_⟩
+  refine v.opNorm_le_bound (mul_nonneg hC.le (norm_nonneg _)) fun y ↦ ?_
+  obtain ⟨x, hxy, hx⟩ := hpre (Q y)
+  have hsep : SeparationQuotient.mk (T x) = SeparationQuotient.mk y := by
+    simpa only [Q, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      SeparationQuotient.mkCLM_apply] using hxy
+  have heval : v (T x) = v y :=
+    ((SeparationQuotient.mk_eq_mk.1 hsep).map v.continuous).eq
+  have hx' : ‖x‖ ≤ C * ‖y‖ := by simpa [Q, SeparationQuotient.norm_mk] using hx
+  calc ‖v y‖ = ‖T.precomp 𝕜 v x‖ := by
+          rw [precomp_apply, comp_apply, heval]
+    _ ≤ ‖T.precomp 𝕜 v‖ * ‖x‖ := (T.precomp 𝕜 v).le_opNorm x
+    _ ≤ C * ‖T.precomp 𝕜 v‖ * ‖y‖ := by
+      rw [mul_comm C, mul_assoc]
+      exact mul_le_mul_of_nonneg_left hx' (norm_nonneg _)
+
+/-- The adjoint of an open continuous linear map is bounded below. -/
+theorem exists_norm_le_mul_norm_precomp_of_isOpenMap
+    [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : E →L[𝕜] F) (hT : IsOpenMap T) :
+    ∃ C : ℝ≥0, 0 < C ∧ ∀ v : StrongDual 𝕜 F, ‖v‖ ≤ C * ‖T.precomp 𝕜 v‖ :=
+  T.exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient
+    (SeparationQuotient.isOpenMap_mk.comp hT)
 
 section HahnBanach
 
@@ -393,18 +430,19 @@ noncomputable def kerPrecompEquivKerDualMap :
   LinearEquiv.ofBijective
     ((coeLM 𝕜 : StrongDual 𝕜 F →ₗ[𝕜] Dual 𝕜 F).restrict fun φ hφ ↦
       LinearMap.mem_ker.2 <| LinearMap.ext fun x ↦ by
-        simpa using DFunLike.congr_fun (LinearMap.mem_ker.1 hφ) x)
+        simpa using mem_ker_precomp_iff.1 hφ x)
     ⟨fun φ ψ h ↦ Subtype.ext <| coe_injective <| congrArg Subtype.val h, fun ψ ↦ by
       have hψ : T.range ≤ LinearMap.ker (ψ : Dual 𝕜 F) := by
-        rintro _ ⟨x, rfl⟩
-        exact LinearMap.congr_fun (LinearMap.mem_ker.1 ψ.property) x
+        rw [LinearMap.range_le_ker_iff, ← LinearMap.dualMap_apply']
+        exact LinearMap.mem_ker.1 ψ.property
       -- `ψ` factors through the Hausdorff finite-dimensional quotient by the closed range.
       have : IsClosed (T.range : Set F) := hT
       have hcont : Continuous (ψ : Dual 𝕜 F) := by
         rw [← T.range.liftQ_mkQ (ψ : Dual 𝕜 F) hψ, LinearMap.coe_comp]
         exact (T.range.liftQ _ hψ).continuous_of_finiteDimensional.comp continuous_quot_mk
-      exact ⟨⟨⟨ψ, hcont⟩, LinearMap.mem_ker.2 <| ContinuousLinearMap.ext fun x ↦ hψ ⟨x, rfl⟩⟩,
-        rfl⟩⟩
+      refine ⟨⟨⟨ψ, hcont⟩, mem_ker_precomp_iff.2 fun x ↦ ?_⟩, rfl⟩
+      simpa only [coe_mk', coe_coe] using
+        LinearMap.mem_ker.1 (hψ (LinearMap.mem_range_self _ x))⟩
 
 @[simp]
 theorem coe_kerPrecompEquivKerDualMap_apply

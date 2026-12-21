@@ -429,7 +429,10 @@ theorem BlockTriangular.diagChar_mul {α : Type*} [LinearOrder α] {b c : Matrix
     (ho : Function.Injective o) (w : ι → ℤ) :
     diagChar w (b * c) = diagChar w b * diagChar w c := by
   simp only [diagChar_def, ← Finset.prod_mul_distrib, ← mul_zpow]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [hb.mul_apply_self hc ho i]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  have hdiag := congrFun (hb.diag_mul ho hc) i
+  simp only [Pi.mul_apply, diag_apply] at hdiag
+  rw [hdiag]
 
 end DiagCharMul
 

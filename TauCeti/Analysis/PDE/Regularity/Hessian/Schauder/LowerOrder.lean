@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.HolderCoefficient
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.WholeSpace
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
@@ -41,12 +43,22 @@ No sign condition on `c` is needed for the estimates.
   the Hölder constant of `D²u` and the bounds of `Du` and `D²u` are at most
   `C ([L u]_α + ‖u‖_∞)`, with `C` depending only on `n`, `α`, the ellipticity constants and the
   bounds on the coefficients.
+* The same global estimate normalized by the ellipticity constant,
+  `exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_of_le_mul`: with the
+  Hölder constants and bounds of the coefficients at most `M λ`, the right side is
+  `C ([L u]_α / λ + ‖u‖_∞)` with `C` depending only on `n`, `α`, `M` and a bound for `Λ / λ`.
 
 The file also records bounds for the operator itself on a set: the pointwise bound
 (`TauCeti.PDE.abs_sum_smul_fderiv_fderiv_add_fderiv_add_mul_le`) and the Hölder constant
 (`TauCeti.PDE.holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul`) of `L φ`, in terms of those
-of the coefficients and of `φ`, `Dφ` and `D²φ`, and the subtraction rule `L (u - φ) = L u - L φ`
-(`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub`). The docstrings of these lemmas
+of the coefficients and of `φ`, `Dφ` and `D²φ`, the subtraction rule `L (u - φ) = L u - L φ`
+(`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub`), and the homogeneity of `L` in its
+coefficients (`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients`), which
+lets the estimates be normalized by the ellipticity constant, and its behaviour under a dilation
+`y ↦ δ y`, which turns `a`, `b`, `c` into `a`, `δ b`, `δ² c` and multiplies `L u` by `δ²`
+(`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation`,
+`TauCeti.PDE.holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation`); the latter
+reduces scaled estimates to estimates at a fixed radius. The docstrings of these lemmas
 write the operator as `𝓛`, since `L` there names the Hölder constant of `a`.
 
 ## The argument
@@ -192,6 +204,64 @@ theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub
   simp only [fderiv_fderiv_sub hu hφ, h1, sub_apply, Pi.sub_apply, smul_sub,
     Finset.sum_sub_distrib]
   ring
+
+/-- **Homogeneity of the operator in its coefficients.** Multiplying all coefficients `a`, `b`,
+`c` of `𝓛 u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu + b · ∇u + c u` by a scalar `t` multiplies `𝓛 u` by `t`. Dividing the
+coefficients by the ellipticity constant `λ` in this way normalizes it to `1`. -/
+theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients (t : ℝ)
+    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (b : E → E) (c u : E → ℝ) :
+    (fun z => ∑ i, ∑ j, (t • a) z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u z ((t • b) z) + (t • c) z * u z) =
+      t • fun z => ∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u z (b z) + c z * u z := by
+  ext z
+  simp only [Pi.smul_apply, Matrix.smul_apply, map_smul, smul_eq_mul, mul_add, Finset.mul_sum,
+    mul_assoc]
+
+/-- **The operator under a dilation.** Under a dilation `e y = δ y`, the operator
+`𝓛 = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ + b · ∇ + c` with constant coefficients, applied to `u ∘ e` at `y` with the
+coefficients `a`, `δ b`, `δ² c`, is `δ²` times `𝓛 u` at `e y`. -/
+theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation (e : E ≃L[ℝ] E) {δ : ℝ}
+    (he : ∀ y, e y = δ • y) (a : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (b : E) (c : ℝ)
+    (u : E → ℝ) (y : E) :
+    ∑ i, ∑ j, a i j • fderiv ℝ (fderiv ℝ (u ∘ e)) y
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+      fderiv ℝ (u ∘ e) y (δ • b) + δ ^ 2 * c * (u ∘ e) y =
+      δ ^ 2 * (∑ i, ∑ j, a i j • fderiv ℝ (fderiv ℝ u) (e y)
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u (e y) b +
+          c * u (e y)) := by
+  rw [e.comp_right_fderiv]
+  simp only [e.fderiv_fderiv_comp_right_apply_apply, he, map_smul, smul_apply, smul_eq_mul,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
+    Finset.mul_sum, mul_add]
+  congr 1
+  · congr 1
+    · exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+    · ring
+  · ring
+
+/-- **Hölder continuity of the operator under a dilation.** Let `e y = δ y` with `δ ≥ 0` map `s`
+into `t`. If `𝓛 u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u` is `α`-Hölder on `t` with constant `K`, then the
+operator with the dilated coefficients `a ∘ e`, `δ (b ∘ e)` and `δ² (c ∘ e)`, applied to `u ∘ e`,
+is `α`-Hölder on `s` with constant `δ² K δ^α`. -/
+theorem holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation {e : E ≃L[ℝ] E}
+    {δ : ℝ≥0} (he : ∀ y, e y = (δ : ℝ) • y) {s t : Set E} (hst : MapsTo e s t)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c u : E → ℝ} {K α : ℝ≥0}
+    (hK : HolderOnWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
+        c x * u x) t) :
+    HolderOnWith (δ ^ 2 * (K * δ ^ (α : ℝ))) α (fun y => ∑ i, ∑ j, a (e y) i j •
+      fderiv ℝ (fderiv ℝ (u ∘ e)) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+        fderiv ℝ (u ∘ e) y ((δ : ℝ) • b (e y)) + (δ : ℝ) ^ 2 * c (e y) * (u ∘ e) y) s := by
+  refine HolderOnWith.of_dist_le fun y hy z hz => ?_
+  rw [sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation e he,
+    sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation e he, Real.dist_eq, ← mul_sub,
+    abs_mul, abs_of_nonneg (by positivity), ← Real.dist_eq]
+  have h := hK.dist_le (hst hy) (hst hz)
+  rw [dist_dilation he, Real.mul_rpow δ.coe_nonneg dist_nonneg] at h
+  push_cast
+  calc (δ : ℝ) ^ 2 * dist _ _ ≤ δ ^ 2 * (K * (δ ^ (α : ℝ) * dist y z ^ (α : ℝ))) := by gcongr
+    _ = _ := by ring
 
 /-- **The interior Schauder estimate with lower-order terms.** Let `0 < α < 1`, let
 `Ω ⊆ ℝ^{n+1}` be open and `K ⊆ Ω` compact. Let `a` be a matrix-valued coefficient, `b` a
@@ -349,5 +419,61 @@ theorem
     linarith
   · linarith
   · linarith
+
+/-- **The global Schauder estimate with lower-order terms on the whole space, normalized by the
+ellipticity constant.** Let `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ`
+and every bound `M` there is a constant `C`, depending only on `n`, `α`, `ratio` and `M`, with the
+following property. Let `a` be a matrix-valued coefficient on `ℝ^{n+1}` which is uniformly
+elliptic and bounded with constants `λ ≤ Λ ≤ ratio · λ` (`UniformlyEllipticOn univ a λ Λ`) and
+globally `α`-Hölder entrywise with constant `L`, and let `b` be a vector field and `c` a function,
+both globally `α`-Hölder with constant `L` and bounded by `B`, where `L ≤ M λ` and `B ≤ M λ`. Put
+`𝓛 u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u`. Let `u` be `C²` with `|u| ≤ N`, and with `D²u` globally
+`α`-Hölder (with any constant). If `𝓛 u` is globally `α`-Hölder with constant `K`, then `D²u` is
+globally `α`-Hölder with constant `C (K / λ + N)`, and `‖Du‖` and `‖D²u‖` are bounded by
+`C (K / λ + N)`.
+
+Replacing `(a, b, c)` by `(a / λ, b / λ, c / λ)` divides `𝓛 u` by `λ`, so the estimate is invariant
+under this normalization. Compare
+`exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`,
+whose constant depends on `λ`, `Λ`, `L` and `B` separately. -/
+theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+      {lam Lam : ℝ} {L B : ℝ≥0},
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      (∀ i j, HolderWith L α (fun x => a x i j)) →
+      HolderWith L α b → (∀ x, ‖b x‖ ≤ B) → HolderWith L α c → (∀ x, |c x| ≤ B) →
+      (L : ℝ) ≤ M * lam → (B : ℝ) ≤ M * lam →
+      ∀ {u : E → ℝ} {N K : ℝ≥0}, ContDiff ℝ 2 u → (∀ x, |u x| ≤ N) →
+      MemHolder α (iteratedFDeriv ℝ 2 u) →
+      HolderWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
+          c x * u x) →
+      HolderWith (C * (K / lam + N)).toNNReal α (iteratedFDeriv ℝ 2 u) ∧
+        (∀ x, ‖fderiv ℝ u x‖ ≤ C * (K / lam + N)) ∧
+          ∀ x, ‖iteratedFDeriv ℝ 2 u x‖ ≤ C * (K / lam + N) := by
+  obtain ⟨C, hC⟩ :=
+    exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
+      (n := n) hα hα1 1 ratio M M
+  refine ⟨C, C.coe_nonneg, fun {a b c lam Lam L B} hEll hratio hLa hLb hBb hLc hBc hLM hBM
+    {u N K} hu hN hmem hK => ?_⟩
+  have hlam := hEll.pos
+  have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
+  have hLM' := mul_nnnorm_inv_le_of_le_mul hlam hLM
+  have hB : lam⁻¹ * B ≤ M := (inv_mul_le_iff₀ hlam).2 (by linarith)
+  have hK' := hK.smul lam⁻¹
+  rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK'
+  rw [← coe_mul_nnnorm_inv_eq_div hlam.le K, ← NNReal.coe_add, ← NNReal.coe_mul,
+    Real.toNNReal_coe]
+  exact hC (hEll.inv_smul_of_le_mul hratio)
+    (fun i j => ((hLa i j).smul lam⁻¹).mono hLM') ((hLb.smul lam⁻¹).mono hLM')
+    (fun x => by
+      rw [Pi.smul_apply, norm_smul, hnorm]
+      exact (mul_le_mul_of_nonneg_left (hBb x) (inv_nonneg.2 hlam.le)).trans hB)
+    ((hLc.smul lam⁻¹).mono hLM')
+    (fun x => by
+      rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 hlam)]
+      exact (mul_le_mul_of_nonneg_left (hBc x) (inv_nonneg.2 hlam.le)).trans hB)
+    hu hN hmem hK'
 
 end TauCeti.PDE

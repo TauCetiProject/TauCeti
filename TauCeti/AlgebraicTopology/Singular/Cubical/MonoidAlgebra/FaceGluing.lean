@@ -85,6 +85,8 @@ twisting chain system of the trajectory spaces is fixed and represents its own c
   represents `ν`.
 * `TauCeti.isRepresentingCycle_of_eq_sum`: a sum of chains supported in pieces `Fᵢ`, each
   representing the image of `ν` at every point of `Uᵢ`, represents `ν`.
+* `TauCeti.isRepresentingCycle_map_sum`: the same for a sum of chains whose push-forward to the
+  ambient space is a cycle there.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_faces`: a twisting chain system
   representing classes `μ` of spaces whose boundaries are compact manifolds glued from faces exists
   when, at each point of the interior of each face, the image of `∂ μ x y` is the signed cross
@@ -201,9 +203,11 @@ theorem isRepresentingCycle_of_eq_sum [T2Space A] [CompactSpace A] [ChartedSpace
   exact NormalizedCubicalChain.supportedIn_mono k
     (Set.subset_compl_iff_disjoint_right.2 (hFU i j (Finset.ne_of_mem_erase hj))) m (hcF j)
 
-/-- The form of `isRepresentingCycle_of_eq_sum` used by chain systems: a sum of face chains of `A`
-whose push-forward to `X` is a cycle there represents the class it represents face by face. -/
-private theorem isRepresentingCycle_map_sum [T2Space A] [CompactSpace A] [ChartedSpace E A]
+/-- **A sum of face chains that is a cycle of the ambient space represents the class it represents
+face by face.** This is the form of `TauCeti.isRepresentingCycle_of_eq_sum` used by chain systems
+and by fundamental chains of manifolds with corners: the sum of the face chains of `A`, pushed
+forward to `X`, is only known to be a cycle of `X`, and is then a cycle of `A`. -/
+theorem isRepresentingCycle_map_sum [T2Space A] [CompactSpace A] [ChartedSpace E A]
     [FiniteDimensional ℝ E] {m : ℕ} (hm : finrank ℝ E = m)
     {ν : ((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).snd).homology m}
     {ι : Type*} [Fintype ι] (c : ι → NormalizedCubicalChain (TopPair.ofSubset A).snd k m)
@@ -241,7 +245,7 @@ variable {k : Type u} [CommRing k] {P : Type*} [Fintype P] {ind : P → ℤ} {M 
 classes `μ₁` and `μ₂` of the pairs `(X₁, A₁)` and `(X₂, A₂)`, and the face map `g` carries the
 boundary of the product pair off the point `z`, then the push-forward along `g` of `a × b`
 represents the image of `μ₁ × μ₂` in the local homology at `z`. -/
-private theorem isCubicalRepresentative_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
+theorem isCubicalRepresentative_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
     {A₂ : Set X₂} {Z : Type u} [TopologicalSpace Z] {p q n : ℕ} (hpq : p + q = n)
     {a : NormalizedCubicalChain X₁ k p}
     {μ₁ : ((TopPair.ofSubset A₁).cubicalChainComplex k).homology p}
@@ -267,7 +271,7 @@ private theorem isCubicalRepresentative_map_crossProduct {X₁ X₂ : TopCat.{u}
 
 /-- A signed face chain represents the local class prescribed on its face: if the push-forward of
 `μ₁ × μ₂` is `ε • v` for a sign `ε`, then `ε` times the push-forward of `a × b` represents `v`. -/
-private theorem isCubicalRepresentative_zsmul_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
+theorem isCubicalRepresentative_zsmul_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
     {A₂ : Set X₂} {Z : Type u} [TopologicalSpace Z] {p q n : ℕ} (hpq : p + q = n)
     {a : NormalizedCubicalChain X₁ k p}
     {μ₁ : ((TopPair.ofSubset A₁).cubicalChainComplex k).homology p}
@@ -294,7 +298,7 @@ private theorem isCubicalRepresentative_zsmul_map_crossProduct {X₁ X₂ : TopC
 
 /-- The pairing along `f` of the homogeneous chains `a` and `b` is the push-forward of `a × b`
 through any subspace `B` containing the image of `f`. -/
-private theorem cubicalChainSumPairing_lof_lof_eq_subtypeVal {X₁ X₂ Z : Type*}
+theorem cubicalChainSumPairing_lof_lof_eq_subtypeVal {X₁ X₂ Z : Type*}
     [TopologicalSpace X₁] [TopologicalSpace X₂] [TopologicalSpace Z] (f : C(X₁ × X₂, Z))
     (B : Set Z) (hf : ∀ p, f p ∈ B) {p q n : ℕ} (hpq : p + q = n)
     (a : NormalizedCubicalChain X₁ k p) (b : NormalizedCubicalChain X₂ k q) :

@@ -229,7 +229,7 @@ theorem infiniteHilbert_adjoint_nonzero :
   -- inference through the generic evaluation rewrite.
   change lp.single 2 0 (1 : ℂ) = (0 : lp (fun _ : ℕ ↦ ℂ) 2) at he
   have hh := congrArg (fun v : lp (fun _ : ℕ ↦ ℂ) 2 ↦ v 0) he
-  simp only [lp.single_apply_self, lp.coeFn_zero, Pi.zero_apply, one_ne_zero] at hh
+  simp only [lp.single_apply_self, FunLike.coe_zero, Pi.zero_apply, one_ne_zero] at hh
 
 /-- Rank zero uses the zero-dimensional Hilbert coefficient and native operator. -/
 theorem rankZero_adjoint

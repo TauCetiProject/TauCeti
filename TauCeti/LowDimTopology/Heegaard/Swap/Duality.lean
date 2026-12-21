@@ -185,7 +185,9 @@ theorem swapPlusMinusPairing_mk_single_single [DecidableEq H.Generator] (x y : H
   rw [swapPlusMinusPairing_mk_single_X_pow]
   by_cases hxy : x = y
   · subst hxy
-    simp [T_apply, eq_sub_iff_add_eq]
+    simp only [Finsupp.single_eq_same, Int.reduceNeg, T_apply, true_and]
+    congr 1
+    exact propext ⟨fun h => by omega, fun h => by omega⟩
   · simp [hxy, Finsupp.single_eq_of_ne (H.swapGeneratorEquiv.injective.ne hxy).symm]
 
 /-- **`U` is self-adjoint for the pairing**: `⟨U v, b⟩ = ⟨v, U b⟩`, the action of `U` on `CF⁺` of
@@ -197,7 +199,7 @@ theorem swapPlusMinusPairing_X_smul (v : (H.swap.Generator →₀ R[T;T⁻¹]) �
   induction v using Submodule.Quotient.induction_on with | H a => ?_
   rw [← Submodule.Quotient.mk_smul, swapPlusMinusPairing_mk, swapPlusMinusPairing_mk]
   refine Finset.sum_congr rfl fun x _ => ?_
-  simp only [Finsupp.smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
+  simp only [smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
     Algebra.algebraMap_self, RingHom.id_apply]
   rw [mul_left_comm, mul_assoc]
 
@@ -287,7 +289,7 @@ theorem swapPlusMinusPairing_plusDifferential (χ : Region → ℤ)
   simp only [infinityDifferential_apply, minusDifferential_apply, minusCoefficient_swap_eq,
     Equiv.symm_apply_apply]
   simp only [Finsupp.sum_fintype, zero_mul, implies_true, map_sum, map_mul, Finset.sum_mul,
-    Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    Finset.mul_sum, AddMonoidAlgebra.coeff_sum, sum_apply]
   -- Index the generators of the diagram of `-Y` by those of `Y`, and exchange the two sums.
   refine (Finset.sum_congr rfl fun x _ => (Equiv.sum_comp H.swapGeneratorEquiv _).symm).trans ?_
   simp only [Equiv.symm_apply_apply]

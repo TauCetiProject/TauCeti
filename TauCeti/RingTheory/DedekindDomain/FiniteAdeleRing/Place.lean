@@ -103,6 +103,12 @@ def proj (v : HeightOneSpectrum R) : FiniteAdeleRing R K →A[K] v.adicCompletio
 theorem proj_apply (v : HeightOneSpectrum R) (a : FiniteAdeleRing R K) : proj K v a = a v :=
   (rfl)
 
+/-- The component at a finite place `v` of the diagonal image of `x ∈ K` in the finite adeles is
+the image of `x` in the completion at `v`. -/
+theorem algebraMap_apply_eq_algebraMap (x : K) (v : HeightOneSpectrum R) :
+    algebraMap K (FiniteAdeleRing R K) x v = algebraMap K (v.adicCompletion K) x :=
+  (proj K v).commutes x
+
 variable (K) in
 /-- The projection of integral finite adeles onto the integers of one completion. -/
 noncomputable def integralProj (v : HeightOneSpectrum R) :
@@ -400,6 +406,13 @@ theorem projectPlaces_sub (S : Set (HeightOneSpectrum R)) (x y : ι → FiniteAd
     projectPlaces S (x - y) = projectPlaces S x - projectPlaces S y := by
   funext i
   exact mul_sub _ _ _
+
+/-- Projection preserves negation. -/
+@[simp]
+theorem projectPlaces_neg (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S (-x) = -projectPlaces S x := by
+  funext i
+  exact mul_neg _ _
 
 /-- The projection onto all places is the identity. -/
 @[simp]

@@ -654,10 +654,10 @@ theorem isFrobeniusFunctional_signlessPreprojectiveD4FrobeniusFunctional :
       signlessPreprojectiveD4FrobeniusFunctional_mul k s.property (Subtype.prop _), mul_comm]
   refine LinearMap.isFrobeniusFunctional_iff.mpr ⟨fun x hx => ?_, fun y hy => ?_⟩
   · refine b.repr.injective (Finsupp.ext fun t => ?_)
-    rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
     exact eq_zero_of_forall_sum_mul_d4Gram k (fun u => (hleft x u).symm.trans (hx _)) t
   · refine b.repr.injective (Finsupp.ext fun u => ?_)
-    rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
     exact eq_zero_of_forall_sum_d4Gram_mul k (fun s => (hright y s).symm.trans (hy _)) u
 
 private theorem d4Gram_eq_or_neg :

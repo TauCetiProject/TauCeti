@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 import Mathlib.GroupTheory.NoncommPiCoprod
 
 /-!
@@ -256,10 +256,10 @@ theorem mk_h_eq_pivotHom_mul (hι : 3 ≤ ENat.card ι) (k₀ : ι) {i j : ι} (
     (h hij u : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) =
       pivotHom hι k₀ i u * pivotHom hι k₀ j u⁻¹ := by
   rcases eq_or_ne i k₀ with rfl | hi
-  · rw [pivotHom_self, MonoidHom.one_apply, one_mul, pivotHom_apply_of_ne hι hij.symm,
+  · rw [pivotHom_self, one_apply, one_mul, pivotHom_apply_of_ne hι hij.symm,
       ← mk_h_symm hι hij.symm]
   rcases eq_or_ne j k₀ with rfl | hj
-  · rw [pivotHom_self, MonoidHom.one_apply, mul_one, pivotHom_apply_of_ne hι hi]
+  · rw [pivotHom_self, one_apply, mul_one, pivotHom_apply_of_ne hι hi]
   rw [(commute_pivotHom hι k₀ hij u u⁻¹).eq, pivotHom_apply_of_ne hι hi, pivotHom_apply_of_ne hι hj,
     mk_h_inv hι, mk_h_eq_mul hj hij hi u, inv_mul_cancel_left]
 

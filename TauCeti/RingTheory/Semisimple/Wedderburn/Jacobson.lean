@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Blocks
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Jacobson.Semiprimary
+public import TauCeti.RingTheory.Jacobson.Semilocal
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.RingTheory.SimpleModule.Basic
 
@@ -43,7 +44,7 @@ variable {R : Type*} [Ring R]
 `S i` of `R ⧸ J`, simple as `R`-modules and pairwise non-isomorphic over `R`, such that every simple
 `R`-module, in any universe, is isomorphic over `R` to one of them. -/
 theorem _root_.RingEquiv.exists_simpleSubmodule_quotient_jacobson_of_pi
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] {ι : Type*} {B : ι → Type*} [∀ i, Ring (B i)]
+    [IsSemilocalRing R] {ι : Type*} {B : ι → Type*} [∀ i, Ring (B i)]
     [∀ i, IsSimpleRing (B i)] (e : (R ⧸ Ring.jacobson R) ≃+* ∀ i, B i) :
     ∃ S : ι → Submodule (R ⧸ Ring.jacobson R) (R ⧸ Ring.jacobson R),
       (∀ i, IsSimpleModule R (S i)) ∧

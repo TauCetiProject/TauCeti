@@ -51,6 +51,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 ## Main declarations
 
 * `contDiffAt_norm_rpow_of_ne`: an arbitrary real power is smooth away from zero.
+* `Polynomial.contDiff_eval_norm`: a polynomial in the norm, `x ↦ q (‖x‖)`, is `Cⁿ` when the
+  coefficients of `q` of odd degree at most `n` vanish.
 * `hasFDerivAt_norm_rpow_of_ne`: the derivative of an arbitrary real power away from zero.
 * `norm_fderiv_norm_rpow_of_ne`: that derivative has norm `|p| ‖x‖ ^ (p - 1)`.
 * `isBigO_fderiv_norm_rpow_cobounded`: that derivative is `O(‖x‖ ^ (p - 1))` at infinity.
@@ -74,6 +76,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
   estimates `norm_sq_smul_sub_smul_inner_smul_sub_le` and `norm_rpow_smul_sub_mul_add_le`.
 * `DifferentiableAt.hasFDerivAt_comp_norm`, `ContDiff.comp_norm`: the derivative and the
   smoothness of a radial function `x ↦ ψ ‖x‖` when `ψ` vanishes near `0`.
+* `DifferentiableAt.hasFDerivAt_comp_norm_sub_div`, `ContDiff.comp_norm_sub_div`: the same for a
+  translated and rescaled radial function `z ↦ φ (‖z - x‖ / ρ)` when `φ` is constant near `0`.
 * `differentiableAt_comp_norm_iff`: away from the origin, a radial function `x ↦ ψ ‖x‖` is
   differentiable exactly where `ψ` is differentiable at `‖x‖`.
 * `iteratedFDeriv_two_norm_rpow_apply`: the Hessian of an arbitrary real power away from zero.
@@ -97,6 +101,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `laplacian_norm_rpow_of_two_lt`: for `p > 2` the same formula holds at every point.
 * `ContDiffAt.laplacian_comp_norm`: the Laplacian of a radial function,
   `Δ F(‖x‖) = F''(‖x‖) + (dim E - 1) F'(‖x‖) / ‖x‖` away from zero.
+* `ContDiffAt.laplacian_comp_norm'`: the same for a radial function with values in a real normed
+  space, for instance a complex-valued one.
 * `laplacian_inner_mul_norm_rpow_of_ne`: the dipole formula
   `Δ (⟪a, x⟫ ‖x‖^p) = p (p + dim E) ⟪a, x⟫ ‖x‖^(p-2)` away from zero.
 * `harmonicAt_norm_rpow_two_sub_finrank`, `harmonicAt_inner_mul_norm_rpow_neg_finrank`: the
@@ -168,6 +174,23 @@ theorem contDiff_norm_rpow_of_lt {k : ℕ} {p : ℝ}
     have hnorm := norm_iteratedFDeriv_eq_of_norm_eq p j (hθ.trans he.symm)
     simpa only [θ, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hx), one_smul,
       hnorm, mul_comm] using hscale.le
+
+/-- A polynomial in the norm, `x ↦ q (‖x‖)`, is `Cⁿ` on a real inner product space when the
+coefficients of `q` of odd degree at most `n` vanish: the even powers `‖x‖ ^ (2 * i)` are
+polynomials in `‖x‖ ^ 2`, and an odd power `‖x‖ ^ j` with `n < j` is `Cⁿ`. -/
+theorem _root_.Polynomial.contDiff_eval_norm {n : ℕ} {q : Polynomial ℝ}
+    (hq : ∀ j ≤ n, Odd j → q.coeff j = 0) : ContDiff ℝ n fun x : E ↦ q.eval ‖x‖ := by
+  simp_rw [Polynomial.eval_eq_sum_range]
+  refine ContDiff.sum fun j _ ↦ ?_
+  rcases Nat.even_or_odd j with ⟨i, rfl⟩ | hj
+  · simp_rw [← two_mul, pow_mul]
+    exact contDiff_const.mul ((contDiff_norm_sq ℝ).pow i)
+  rcases le_or_gt j n with hjn | hjn
+  · simp only [hq j hjn hj, zero_mul]
+    exact contDiff_const
+  · refine contDiff_const.mul ?_
+    simpa only [Real.rpow_natCast] using
+      contDiff_norm_rpow_of_lt (E := E) (k := n) (p := j) (by exact_mod_cast hjn)
 
 /-- Away from the origin, the derivative of `x ↦ ‖x‖ ^ p` is
 `p ‖x‖ ^ (p - 2) ⟨x, ·⟩`.  Unlike Mathlib's `hasFDerivAt_norm_rpow`, this local form
@@ -668,6 +691,46 @@ theorem _root_.ContDiff.comp_norm {F : Type*} [NormedAddCommGroup F] [NormedSpac
   · exact contDiffAt_const.congr_of_eventuallyEq (comp_norm_eventuallyEq_zero hψ0)
   · exact hψ.contDiffAt.comp x (contDiffAt_norm ℝ hx)
 
+/-- A function `φ` constant near `0` gives, for every `ρ`, a function `t ↦ φ (t / ρ) - φ 0`
+vanishing near `0`. -/
+private theorem zero_notMem_tsupport_comp_div_sub_const {F : Type*} [NormedAddCommGroup F]
+    {φ : ℝ → F} (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (ρ : ℝ) :
+    0 ∉ tsupport fun t : ℝ ↦ φ (t / ρ) - φ 0 := by
+  rw [notMem_tsupport_iff_eventuallyEq]
+  have : Tendsto (fun t : ℝ ↦ t / ρ) (𝓝 0) (𝓝 0) := by
+    simpa using (continuous_id.div_const ρ).tendsto 0
+  filter_upwards [this.eventually hφ0] with t ht
+  simp [ht]
+
+/-- **The gradient of a translated and rescaled radial function.** If `φ` is constant near `0` and
+differentiable at `‖y - x‖ / ρ`, the function `z ↦ φ (‖z - x‖ / ρ)` has derivative
+`(φ' (‖y - x‖ / ρ) / ρ / ‖y - x‖) ⟪y - x, ·⟫` at `y`, also when `y = x`. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_comp_norm_sub_div {φ : ℝ → ℝ} {x y : E} {ρ : ℝ}
+    (hφ : DifferentiableAt ℝ φ (‖y - x‖ / ρ)) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) :
+    HasFDerivAt (fun z ↦ φ (‖z - x‖ / ρ))
+      ((deriv φ (‖y - x‖ / ρ) / ρ / ‖y - x‖) • innerSL ℝ (y - x)) y := by
+  set ψ : ℝ → ℝ := fun t ↦ φ (t / ρ) - φ 0
+  have hψ0 : 0 ∉ tsupport ψ := zero_notMem_tsupport_comp_div_sub_const hφ0 ρ
+  have hψd : HasDerivAt ψ (deriv φ (‖y - x‖ / ρ) * (1 / ρ)) ‖y - x‖ :=
+    (hφ.hasDerivAt.comp (‖y - x‖) ((hasDerivAt_id (‖y - x‖)).div_const ρ)).sub_const (φ 0)
+  have h := (hψd.differentiableAt.hasFDerivAt_comp_norm hψ0).comp y
+    ((hasFDerivAt_id y).sub_const x)
+  rw [hψd.deriv] at h
+  convert h.add_const (φ 0) using 1
+  · ext z
+    simp [ψ]
+  · ext v
+    simp [div_eq_mul_inv, mul_comm]
+
+/-- The translated and rescaled radial function `z ↦ φ (‖z - x‖ / ρ)` of a `Cⁿ` function `φ` on the
+line that is constant near `0` is `Cⁿ`, including at `x`. -/
+theorem _root_.ContDiff.comp_norm_sub_div {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {n : WithTop ℕ∞} {φ : ℝ → F} (hφ : ContDiff ℝ n φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (x : E)
+    (ρ : ℝ) : ContDiff ℝ n fun z : E ↦ φ (‖z - x‖ / ρ) := by
+  have h := ((hφ.comp (contDiff_id.div_const ρ)).sub contDiff_const).comp_norm (E := E)
+    (zero_notMem_tsupport_comp_div_sub_const hφ0 ρ)
+  simpa using (h.comp (contDiff_id.sub (contDiff_const (c := x)))).add (contDiff_const (c := φ 0))
+
 /-- The Hessian of `x ↦ ‖x‖ ^ p` away from the origin, evaluated on two directions. -/
 theorem iteratedFDeriv_two_norm_rpow_apply (p : ℝ) {x : E} (hx : x ≠ 0) (v w : E) :
     iteratedFDeriv ℝ 2 (fun y : E ↦ ‖y‖ ^ p) x ![v, w] =
@@ -1117,6 +1180,31 @@ theorem _root_.ContDiffAt.laplacian_comp_norm {F : ℝ → ℝ} {x : E} (hF : Co
       innerSL_apply_norm, norm_inv, norm_norm, inv_mul_cancel₀ hnorm.ne']
   rw [← Function.comp_def F fun y : E ↦ ‖y‖,
     hF.laplacian_comp (contDiffAt_norm ℝ hx), hgrad, hΔ]
+  ring
+
+/-- **The radial Laplacian of a vector-valued function.** Away from the origin, a radial function
+`x ↦ F ‖x‖` with values in a real normed space `G` has Laplacian
+`F'' (‖x‖) + ((dim E - 1) / ‖x‖) • F' (‖x‖)`. Only the regularity of `F` at `‖x‖` is used. For
+real-valued `F` this is `ContDiffAt.laplacian_comp_norm`, to which the proof reduces by applying
+continuous linear functionals. -/
+theorem _root_.ContDiffAt.laplacian_comp_norm' {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {F : ℝ → G} {x : E} (hF : ContDiffAt ℝ 2 F ‖x‖) (hx : x ≠ 0) :
+    Δ (fun y : E ↦ F ‖y‖) x =
+      deriv (deriv F) ‖x‖ + ((Module.finrank ℝ E - 1) / ‖x‖) • deriv F ‖x‖ := by
+  have hu : ContDiffAt ℝ 2 (fun y : E ↦ F ‖y‖) x := hF.comp x (contDiffAt_norm ℝ hx)
+  have hFd : ∀ᶠ t in 𝓝 ‖x‖, DifferentiableAt ℝ F t :=
+    (hF.eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp)
+  have hF' : DifferentiableAt ℝ (deriv F) ‖x‖ :=
+    (hF.derivWithin (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun g ↦ ?_
+  -- The real radial function `g ∘ F` has derivatives `g ∘ F'` and `g ∘ F''`.
+  have hd : deriv (g ∘ F) =ᶠ[𝓝 ‖x‖] g ∘ deriv F :=
+    hFd.mono fun t ht ↦ (g.hasFDerivAt.comp_hasDerivAt t ht.hasDerivAt).deriv
+  have h := (g.contDiff.contDiffAt.comp _ hF).laplacian_comp_norm hx
+  rw [hd.deriv_eq, hd.self_of_nhds, (g.hasFDerivAt.comp_hasDerivAt _ hF'.hasDerivAt).deriv] at h
+  rw [← Function.comp_apply (f := g), ← hu.laplacian_CLM_comp_left]
+  simp only [Function.comp_def] at h ⊢
+  rw [h, map_add, map_smul, smul_eq_mul]
   ring
 
 /-- The Laplacian of the dipole-type product `x ↦ ⟪a, x⟫ ‖x‖ ^ p` away from the origin is

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.DiscreteValuationRing.Flat
 
 /-!
 # Ramification and inertia over local rings and discrete valuation rings
@@ -36,6 +37,8 @@ exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit
 * `TauCeti.IsDiscreteValuationRing.exists_unit_mul_pow_ramificationIdx_localization`: localization
   version at a prime `P` of an `A`-algebra `C` lying over `𝔪_A` whose localization is a discrete
   valuation ring in which `π` does not vanish.
+* `TauCeti.IsDiscreteValuationRing.mem_map_maximalIdeal_iff`: for an extension of discrete
+  valuation rings, `𝔪_S T` consists of the multiples of `ϖ ^ e` for a uniformizer `ϖ` of `T`.
 * `TauCeti.IsDiscreteValuationRing.addVal_algebraMap`: for an extension of discrete valuation
   rings, `v_T = e · v_S` on `S`.
 
@@ -173,6 +176,16 @@ variable {S T : Type*} [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing
   [CommRing T] [IsDomain T] [_root_.IsDiscreteValuationRing T] [Algebra S T]
   [IsLocalHom (algebraMap S T)] [FaithfulSMul S T]
 
+/-- For an extension of discrete valuation rings with ramification index `e` and a uniformizer `ϖ`
+of `T`, the extension to `T` of the maximal ideal of `S` consists of the multiples of `ϖ ^ e`. -/
+theorem mem_map_maximalIdeal_iff {ϖ : T} (hϖ : Irreducible ϖ) {x : T} :
+    x ∈ (maximalIdeal S).map (algebraMap S T) ↔ ϖ ^ (maximalIdeal T).ramificationIdx S ∣ x := by
+  obtain ⟨π, hπ⟩ := exists_irreducible S
+  have hne : (maximalIdeal S).map (algebraMap S T) ≠ ⊥ := by
+    simp [hπ.maximalIdeal_eq, Ideal.map_span, hπ.ne_zero]
+  rw [map_maximalIdeal_eq_pow_ramificationIdx hne, hϖ.maximalIdeal_eq, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton]
+
 /-- For an extension of discrete valuation rings, the additive valuation of `T` restricts to `e`
 times that of `S`, where `e` is the ramification index of the maximal ideal of `T` over `S`. -/
 theorem addVal_algebraMap (s : S) :
@@ -198,6 +211,18 @@ theorem addVal_algebraMap (s : S) :
     simp [he]
   obtain ⟨n, u, rfl⟩ := eq_unit_mul_pow_irreducible hs hπ
   simp [hπ, hval, addVal_eq_zero_iff.2 (u.isUnit.map (algebraMap S T)), nsmul_eq_mul, mul_comm]
+
+omit [IsLocalHom (algebraMap S T)] [FaithfulSMul S T] in
+/-- A map of discrete valuation rings preserving a uniformizer preserves normalized
+additive valuations, including the value at zero. -/
+theorem addVal_algebraMap_of_map_maximalIdeal_eq
+    (hm : (maximalIdeal S).map (algebraMap S T) = maximalIdeal T) (x : S) :
+    _root_.IsDiscreteValuationRing.addVal T (algebraMap S T x) =
+      _root_.IsDiscreteValuationRing.addVal S x := by
+  have := faithfullyFlat_of_map_maximalIdeal_eq hm
+  have he : (maximalIdeal T).ramificationIdx S = 1 :=
+    ramificationIdx_eq_of_map_maximalIdeal_eq_pow (by rw [pow_one, hm])
+  rw [addVal_algebraMap, he, one_smul]
 
 end Extension
 

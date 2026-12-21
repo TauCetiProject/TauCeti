@@ -80,6 +80,18 @@ noncomputable def magneticWeight (i : ℕ) : ℝ := i - d / 2
 
 theorem magneticWeight_def (i : ℕ) : magneticWeight d i = i - d / 2 := (rfl)
 
+/-- The magnetic quantum number of the reversed index: `d - j` has the opposite one of `j`. -/
+theorem magneticWeight_reflect {d j : ℕ} (hj : j ≤ d) :
+    magneticWeight d (d - j) = -magneticWeight d j := by
+  rw [magneticWeight_def, magneticWeight_def, Nat.cast_sub hj]
+  ring
+
+/-- The magnetic quantum number of the reversed index `Fin.rev j = d - j` is the opposite of that
+of `j`. -/
+theorem magneticWeight_rev (j : Fin (d + 1)) :
+    magneticWeight d (j.rev : ℕ) = -magneticWeight d j := by
+  rw [Fin.val_rev, Nat.add_sub_add_right, magneticWeight_reflect (Nat.lt_succ_iff.1 j.isLt)]
+
 /-- Twice the magnetic quantum number of `i` is the weight `2i - d` of the maximal torus on the
 `i`-th weight vector. -/
 theorem two_mul_magneticWeight (i : Fin (d + 1)) : 2 * magneticWeight d i = weight d i := by
@@ -179,7 +191,7 @@ theorem coeff_toBinaryForm (x : EuclideanSpace ℂ (Fin (d + 1))) (i : Fin (d + 
   rw [Finset.sum_eq_single i (fun j _ hj ↦ ite_eq_right_iff.2 fun h ↦ (hj ?_).elim) (by simp)]
   · simp
   · have h0 := DFunLike.congr_fun h.2 0
-    simp only [Finsupp.add_apply, Finsupp.single_apply] at h0
+    simp only [add_apply, Finsupp.single_apply] at h0
     simpa [Fin.ext_iff] using h0
 
 /-- In binary forms the weight-basis model acts by substitution. -/

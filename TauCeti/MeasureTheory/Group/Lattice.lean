@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
 public import TauCeti.MeasureTheory.Group.ProperlyDiscontinuous
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -229,12 +230,7 @@ theorem isUniformLattice_iff_discreteTopology_and_compactSpace [IsTopologicalGro
   obtain ⟨K, hK, hKΓ⟩ := QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ.mp hc
   have : Countable Γ := countable_of_Lindelof_of_discrete
   obtain ⟨s, -, hs⟩ := Γ.exists_isFundamentalDomain_op μ
-  -- `K * Γ = G` says the right `Γ`-translates of `K` cover `G`
-  have hcov : s ⊆ ⋃ γ : Γ.op, γ • K := fun x _ ↦ by
-    obtain ⟨k, hk, γ, hγ, rfl⟩ : x ∈ K * (Γ : Set G) := hKΓ ▸ mem_univ x
-    -- `⟨op γ, _⟩ • k = k * γ` is `rfl`, as are `Subgroup.mk_smul` and `op_smul_eq_mul`
-    exact mem_iUnion.mpr ⟨⟨MulOpposite.op γ, Subgroup.mem_op.mpr hγ⟩, k, hk, rfl⟩
   exact ⟨⟨inferInstance, inferInstance, hd, s, hs,
-    (hs.measure_le_of_subset_iUnion_smul hcov).trans_lt hK.measure_lt_top⟩, K, hK, hKΓ⟩
+    hs.measure_lt_top_of_compactSpace_quotientGroup⟩, K, hK, hKΓ⟩
 
 end Subgroup
