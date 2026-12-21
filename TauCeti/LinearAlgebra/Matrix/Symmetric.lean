@@ -42,6 +42,7 @@ particular `∑ᵢ mᵢ aᵢᵢ` is even whenever `mᵀ A m = 0`, for instance w
 
 A symmetric idempotent matrix fixes each of its rows, since each row is also a column. A
 symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its action.
+A finite sum of symmetric matrices is symmetric.
 
 If a symmetric matrix over an ordered ring has nonpositive off-diagonal entries and constant row
 sums `d` on a block `O`, the Laplacian identity
@@ -75,6 +76,7 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
+* `Matrix.IsSymm.sum`: a finite sum of symmetric matrices is symmetric.
 * `Function.Even.isSymm_of_sub`: for an even function `γ` the matrix `(γ(xᵢ - xⱼ))` is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
 * `Matrix.IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul`: for symmetric `H`, transposition
@@ -141,6 +143,12 @@ theorem IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul {n R S : Type*} [Fint
     [AddCommGroup R] [CommMagma R] [SMul S R] {H X : Matrix n n R} (hH : H.IsSymm) {c : S}
     (h : H * X - X * H = c • X) : H * Xᵀ - Xᵀ * H = -(c • Xᵀ) := by
   rw [← transpose_smul, ← h, transpose_sub, transpose_mul, transpose_mul, hH.eq, neg_sub]
+
+/-- A finite sum of symmetric matrices is symmetric. -/
+theorem IsSymm.sum {ι R n : Type*} [AddCommMonoid R] {s : Finset ι} {A : ι → Matrix n n R}
+    (hA : ∀ i ∈ s, (A i).IsSymm) : (∑ i ∈ s, A i).IsSymm := by
+  rw [Matrix.IsSymm, Matrix.transpose_sum]
+  exact Finset.sum_congr rfl fun i hi => (hA i hi).eq
 
 /-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
 theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}
@@ -279,12 +287,12 @@ theorem IsSymm.mulVec_row_of_isIdempotentElem {ι R : Type*} [Fintype ι] [Semir
 /-- A symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its
 action. -/
 theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fintype ι]
-    [DecidableEq ι] [CommSemiring R] {P : Matrix ι ι R} (hP : P.IsSymm) (z : ι → R) :
-    P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range (Matrix.toLin' P), z ⬝ᵥ f = 0 := by
+    [CommSemiring R] {P : Matrix ι ι R} (hP : P.IsSymm) (z : ι → R) :
+    P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range P.mulVecLin, z ⬝ᵥ f = 0 := by
   constructor
   · intro hz f hf
     obtain ⟨u, rfl⟩ := hf
-    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+    rw [Matrix.mulVecLin_apply]
     calc z ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (Pᵀ *ᵥ z) :=
           (Matrix.dotProduct_transpose_mulVec P u z).symm
       _ = u ⬝ᵥ (P *ᵥ z) := by rw [hP.eq]
@@ -292,8 +300,8 @@ theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fint
   · intro horth
     rw [← hP.eq]
     exact dotProduct_eq_zero_iff.mp fun u => by
-      have hu : P *ᵥ u ∈ LinearMap.range (Matrix.toLin' P) :=
-        ⟨u, by rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]⟩
+      have hu : P *ᵥ u ∈ LinearMap.range P.mulVecLin :=
+        ⟨u, by rw [Matrix.mulVecLin_apply]⟩
       calc (Pᵀ *ᵥ z) ⬝ᵥ u = z ⬝ᵥ (P *ᵥ u) := by
             rw [dotProduct_comm, Matrix.dotProduct_transpose_mulVec]
         _ = 0 := horth _ hu
