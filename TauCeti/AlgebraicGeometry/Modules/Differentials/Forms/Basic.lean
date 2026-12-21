@@ -97,6 +97,7 @@ lemma differentialFormsZeroIso_hom :
     (differentialFormsZeroIso R (X ↘ Spec (.of R))).hom =
       eqToHom (differentialForms_def R X 0) ≫
         (SheafOfModules.exteriorPowerZeroIso X.sheaf).hom.app (X.relativeDifferentials R) :=
+  -- `differentialForms_def` holds by definition, so its `eqToHom` is the identity.
   (Category.id_comp _).symm
 
 /-- The identification `Ω¹_{X/R} ≅ Ω_{X/R}` is the degree-one identification of the exterior power
@@ -107,6 +108,30 @@ lemma differentialFormsOneIso_hom :
   -- `differentialForms_def` holds by definition, so its `eqToHom` is the identity.
   (Category.id_comp _).symm
 
+private lemma differentialForms_hom_app_exteriorPowerSections_mk {p : ℕ} {N : X.Modules}
+    (φ : (SheafOfModules.exteriorPower X.sheaf p).obj (X.relativeDifferentials R) ⟶ N)
+    (ψ : (PresheafOfModulesOfCommRing.exteriorPower (R := X.presheaf) p).obj
+      (X.relativeDifferentials R).val ⟶ N.val)
+    (hψ : (PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
+        ((PresheafOfModulesOfCommRing.exteriorPower (R := X.presheaf) p).obj
+          (X.relativeDifferentials R).val) ≫
+        ((SheafOfModules.exteriorPowerIso p (X.relativeDifferentials R)).inv ≫ φ).val = ψ)
+    (U : X.Opens) (m : Fin p → Γ(X.relativeDifferentials R, U)) :
+    (eqToHom (differentialForms_def R X p) ≫ φ).app U
+      ((eqToHom (differentialForms_def R X p).symm).app U
+        ((X.relativeDifferentials R).exteriorPowerSections U p (ModuleCat.exteriorPower.mk m))) =
+      ψ.app (op U) (ModuleCat.exteriorPower.mk
+        (R := X.presheaf.obj (op U)) (M := PresheafOfModulesOfCommRing.obj
+          (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m) := by
+  -- The sections functor and the underlying presheaf use definitionally equal module structures.
+  erw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+    Scheme.Modules.exteriorPowerSections_mk,
+    SheafOfModules.exteriorPowerMk_def (R := X.sheaf) (X.relativeDifferentials R) (op U) m]
+  exact congrArg (fun τ ↦ τ.app (op U) (ModuleCat.exteriorPower.mk
+    (R := X.presheaf.obj (op U)) (M := PresheafOfModulesOfCommRing.obj
+      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m)) hψ
+
 @[simp↓]
 theorem differentialFormsZeroIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
     (m : Fin 0 → Γ(X.relativeDifferentials R, U)) :
@@ -114,19 +139,12 @@ theorem differentialFormsZeroIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
       ((eqToHom (differentialForms_def R X 0).symm).app U
         ((X.relativeDifferentials R).exteriorPowerSections U 0
           (ModuleCat.exteriorPower.mk m))) = (1 : Γ(X, U)) := by
-  -- The sections functor and the underlying presheaf use definitionally equal module structures.
-  erw [differentialFormsZeroIso_hom, ← ConcreteCategory.comp_apply,
-    ← Scheme.Modules.Hom.comp_app, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  erw [Scheme.Modules.exteriorPowerSections_mk,
-    SheafOfModules.exteriorPowerMk_def (R := X.sheaf) (X.relativeDifferentials R) (op U) m]
-  have h := SheafOfModules.unit_comp_val_exteriorPowerZeroIso_hom_app (R := X.sheaf)
-    (X.relativeDifferentials R)
-  have he := congrArg (fun φ ↦ φ.app (op U) (ModuleCat.exteriorPower.mk
-    (R := X.presheaf.obj (op U)) (M := PresheafOfModulesOfCommRing.obj
-      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m)) h
+  rw [differentialFormsZeroIso_hom]
+  refine (differentialForms_hom_app_exteriorPowerSections_mk R X _ _
+    (SheafOfModules.unit_comp_val_exteriorPowerZeroIso_hom_app (R := X.sheaf)
+      (X.relativeDifferentials R)) U m).trans ?_
   erw [PresheafOfModulesOfCommRing.exteriorPowerZeroIso_hom_app_app,
-    ModuleCat.exteriorPower.iso₀_hom_apply] at he
-  exact he
+    ModuleCat.exteriorPower.iso₀_hom_apply]
 
 @[simp↓]
 theorem differentialFormsOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
@@ -135,20 +153,31 @@ theorem differentialFormsOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
       ((eqToHom (differentialForms_def R X 1).symm).app U
         ((X.relativeDifferentials R).exteriorPowerSections U 1
           (ModuleCat.exteriorPower.mk m))) = m 0 := by
-  -- The sections functor and the underlying presheaf use definitionally equal module structures.
-  erw [differentialFormsOneIso_hom, ← ConcreteCategory.comp_apply,
-    ← Scheme.Modules.Hom.comp_app, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  erw [Scheme.Modules.exteriorPowerSections_mk,
-    SheafOfModules.exteriorPowerMk_def (R := X.sheaf) (X.relativeDifferentials R) (op U) m]
-  have h := SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf)
-    (X.relativeDifferentials R)
-  have he := congrArg (fun φ ↦ φ.app (op U) (ModuleCat.exteriorPower.mk
-    (R := X.presheaf.obj (op U)) (M := PresheafOfModulesOfCommRing.obj
-      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m)) h
+  rw [differentialFormsOneIso_hom]
+  refine (differentialForms_hom_app_exteriorPowerSections_mk R X _ _
+    (SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf)
+      (X.relativeDifferentials R)) U m).trans ?_
   erw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app,
     ModuleCat.exteriorPower.iso₁_hom_apply (M := PresheafOfModulesOfCommRing.obj
-      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m] at he
-  exact he
+      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m]
+
+/-- Restriction to a smaller open preserves wedges of exact one-forms. -/
+lemma differentialForms_map_wedge_d
+    {V W : X.Opens} (h : V ≤ W) (p : ℕ) (v : Fin p → Γ(X, W)) (w : Fin p → Γ(X, V))
+    (hw : ∀ k, X.presheaf.map (homOfLE h).op (v k) = w k) :
+    (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE h).op
+      ((eqToHom (differentialForms_def R X p).symm).app W
+        ((X.relativeDifferentials R).exteriorPowerSections W p
+          (ModuleCat.exteriorPower.mk (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))))) =
+      (eqToHom (differentialForms_def R X p).symm).app V
+        ((X.relativeDifferentials R).exteriorPowerSections V p
+          (ModuleCat.exteriorPower.mk (fun k ↦
+            (X.universalDerivation R).d (X := op V) (w k)))) := by
+  refine ((eqToHom (differentialForms_def R X p).symm).naturality_apply (homOfLE h) _).symm.trans ?_
+  refine congrArg ((eqToHom (differentialForms_def R X p).symm).app V)
+    (((X.relativeDifferentials R).exteriorPowerSections_restrict_mk (homOfLE h) p _).trans ?_)
+  congr 1; congr 1; funext k
+  exact ((X.universalDerivation R).d_map (homOfLE h).op (v k)).symm.trans (congrArg _ (hw k))
 
 /-- The sheaf `Ωᵖ_{X/R}` of differential `p`-forms of a scheme smooth over `Spec R`, as a finite
 locally free sheaf. -/
