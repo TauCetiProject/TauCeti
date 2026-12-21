@@ -22,8 +22,8 @@ when `r` bounds all out-rates (`isMarkovKernel_uniformize`).
 For balanced weights, the incoming jump mass at each state equals its weight times its
 out-rate divided by `r` (`IsBalanced.tsum_ite_mul_uniformize`). Thus for invariance it
 suffices that the point masses are balanced and `r` bounds the out-rates at states of
-nonzero mass (`IsBalanced.invariant_uniformize`). When `r` is a finite global bound and
-the point masses are finite, invariance is equivalent to balance
+nonzero mass (`IsBalanced.invariant_uniformize`). Under the same bound, if `r` and the
+point masses are finite, invariance is equivalent to balance
 (`invariant_uniformize_iff_isBalanced`).
 
 When `r` bounds all out-rates and the initial measure is σ-finite with balanced point masses,
@@ -127,21 +127,24 @@ theorem IsBalanced.invariant_uniformize {π : Measure S} (hb : IsBalanced q (fun
   · rw [hi, zero_mul]
   · rw [uniformize_apply_singleton_self_add_outRate_div_eq_one (hq i hi), mul_one]
 
-/-- At a finite clock rate bounding all out-rates, a measure with finite point masses
-is invariant for the uniformized kernel if and only if its point masses are balanced. -/
-theorem invariant_uniformize_iff_isBalanced (hr : r ≠ ⊤) (hq : ∀ i, outRate q i ≤ r)
-    {π : Measure S} (hπ : ∀ i, π {i} ≠ ⊤) :
+/-- If the finite clock rate bounds the out-rates at states of nonzero mass, a measure
+with finite point masses is invariant if and only if its point masses are balanced. -/
+theorem invariant_uniformize_iff_isBalanced (hr : r ≠ ⊤) {π : Measure S}
+    (hq : ∀ i, π {i} ≠ 0 → outRate q i ≤ r) (hπ : ∀ i, π {i} ≠ ⊤) :
     (uniformize q r).Invariant π ↔ IsBalanced q (fun i ↦ π {i}) := by
-  refine ⟨fun h ↦ isBalanced_iff.mpr fun i ↦ ?_, fun hb ↦ hb.invariant_uniformize fun i _ ↦ hq i⟩
+  refine ⟨fun h ↦ isBalanced_iff.mpr fun i ↦ ?_, fun hb ↦ hb.invariant_uniformize hq⟩
   have hi := Kernel.invariant_iff_singleton.mp h i
   rw [Summable.tsum_eq_add_tsum_ite' i CompleteLattice.summable, tsum_ite_mul_uniformize] at hi
+  by_cases hi₀ : π {i} = 0
+  · simpa [hi₀, hr] using hi
+  specialize hq i hi₀
   have hhold := (ENNReal.add_ne_top.mp (ne_of_eq_of_ne hi (hπ i))).1
   have hdiv : (∑' j, if j = i then 0 else π {j} * q j i) / r = π {i} * outRate q i / r := by
     apply (ENNReal.add_right_inj hhold).mp
-    rw [hi, mul_div_assoc, ← mul_add, uniformize_apply_singleton_self_add_outRate_div_eq_one
-      (hq i), mul_one]
+    rw [hi, mul_div_assoc, ← mul_add, uniformize_apply_singleton_self_add_outRate_div_eq_one hq,
+      mul_one]
   obtain rfl | hr₀ := eq_or_ne r 0
-  · rw [nonpos_iff_eq_zero.mp (hq i), mul_zero] at hdiv ⊢
+  · rw [nonpos_iff_eq_zero.mp hq, mul_zero] at hdiv ⊢
     simpa using hdiv
   simpa only [ENNReal.div_mul_cancel hr₀ hr] using congrArg (· * r) hdiv
 
