@@ -150,6 +150,32 @@ theorem totalDegree_det_douglisNirenbergSymbol (h : (L.douglisNirenbergSymbol s 
   rw [(L.isHomogeneous_det_douglisNirenbergSymbol s t).totalDegree h,
     ← L.degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero s t hd, Int.toNat_natCast]
 
+open Polynomial
+
+variable {s t} (ξ : σ → R) {ζ : σ → R}
+
+/-- If the principal determinant is nonzero at the direction vector, the degree of the normal
+polynomial is exactly the sum of the equation and unknown weights. -/
+theorem natDegree_det_mapMatrix_douglisNirenbergSymbol
+    (hζ : MvPolynomial.eval ζ (L.douglisNirenbergSymbol s t).det ≠ 0) :
+    (((MvPolynomial.aeval (fun i ↦ C (ξ i) + C (ζ i) * X)).mapMatrix
+      (L.douglisNirenbergSymbol s t)).det.natDegree : ℤ) = (∑ i, s i) + ∑ j, t j := by
+  have hdet : (L.douglisNirenbergSymbol s t).det ≠ 0 := fun heq ↦ hζ (by rw [heq, map_zero])
+  have hhom := L.isHomogeneous_det_douglisNirenbergSymbol s t
+  rw [← AlgHom.map_det, natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hhom _ hζ,
+    ← hhom.totalDegree hdet, L.totalDegree_det_douglisNirenbergSymbol s t hdet]
+
+/-- If the principal determinant is nonzero at the direction vector, its value there is the
+leading coefficient of the normal determinant, independently of the starting point. -/
+theorem leadingCoeff_det_mapMatrix_douglisNirenbergSymbol
+    (hζ : MvPolynomial.eval ζ (L.douglisNirenbergSymbol s t).det ≠ 0) :
+    ((MvPolynomial.aeval (fun i ↦ C (ξ i) + C (ζ i) * X)).mapMatrix
+      (L.douglisNirenbergSymbol s t)).det.leadingCoeff =
+      ((MvPolynomial.eval ζ).mapMatrix (L.douglisNirenbergSymbol s t)).det := by
+  rw [← AlgHom.map_det, ← RingHom.map_det]
+  exact leadingCoeff_aeval_C_add_C_mul_X_of_isHomogeneous
+    (L.isHomogeneous_det_douglisNirenbergSymbol s t) _ hζ
+
 end Determinant
 
 section Ellipticity
@@ -185,30 +211,6 @@ theorem IsEllipticSymbol.eval_det_mapMatrix_ne_zero (h : A.IsEllipticSymbol)
   rw [← AlgHom.map_det]
   exact TauCeti.eval_aeval_C_add_C_mul_X_ne_zero ((isEllipticSymbol_iff A).mp h) hξζ τ
 
-/-- If the principal determinant is nonzero at the direction vector, the degree of the normal
-polynomial is exactly the sum of the equation and unknown weights. -/
-theorem natDegree_det_mapMatrix_douglisNirenbergSymbol
-    (L : Matrix n n (MvPolynomial σ ℂ)) (ξ : σ → ℝ)
-    (hζ : MvPolynomial.eval (fun i ↦ (ζ i : ℂ)) (L.douglisNirenbergSymbol s t).det ≠ 0) :
-    (((MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X)).mapMatrix
-      (L.douglisNirenbergSymbol s t)).det.natDegree : ℤ) = (∑ i, s i) + ∑ j, t j := by
-  have hdet : (L.douglisNirenbergSymbol s t).det ≠ 0 := fun heq ↦ hζ (by rw [heq, map_zero])
-  have hhom := L.isHomogeneous_det_douglisNirenbergSymbol s t
-  rw [← AlgHom.map_det, natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hhom _ hζ,
-    ← hhom.totalDegree hdet, L.totalDegree_det_douglisNirenbergSymbol s t hdet]
-
-/-- If the principal determinant is nonzero at the direction vector, its value there is the
-leading coefficient of the normal determinant, independently of the starting point. -/
-theorem leadingCoeff_det_mapMatrix_douglisNirenbergSymbol
-    (L : Matrix n n (MvPolynomial σ ℂ)) (ξ : σ → ℝ)
-    (hζ : MvPolynomial.eval (fun i ↦ (ζ i : ℂ)) (L.douglisNirenbergSymbol s t).det ≠ 0) :
-    ((MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X)).mapMatrix
-      (L.douglisNirenbergSymbol s t)).det.leadingCoeff =
-      ((MvPolynomial.eval (fun i ↦ (ζ i : ℂ))).mapMatrix (L.douglisNirenbergSymbol s t)).det := by
-  rw [← AlgHom.map_det, ← RingHom.map_det]
-  exact leadingCoeff_aeval_C_add_C_mul_X_of_isHomogeneous
-    (L.isHomogeneous_det_douglisNirenbergSymbol s t) _ hζ
-
 open Filter Topology in
 /-- The upper and lower half-plane root counts of an elliptic system are locally constant
 at every linearly independent pair of real vectors, including in dimension two. -/
@@ -237,8 +239,8 @@ theorem IsEllipticSymbol.two_mul_upperRootCount_det_of_three_le [Fintype σ]
   have hell := (isEllipticSymbol_iff _).mp h
   have hne := TauCeti.eval_ne_zero_of_linearIndependent hell hξζ
   have hhom := L.isHomogeneous_det_douglisNirenbergSymbol s t
-  rw [← L.natDegree_det_mapMatrix_douglisNirenbergSymbol ξ hne, ← AlgHom.map_det,
-    natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hhom _ hne]
+  rw [← L.natDegree_det_mapMatrix_douglisNirenbergSymbol (fun i ↦ (ξ i : ℂ)) hne,
+    ← AlgHom.map_det, natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hhom _ hne]
   exact_mod_cast TauCeti.two_mul_upperRootCount_of_three_le hd hhom hell hξζ
 
 end Ellipticity
