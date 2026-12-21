@@ -179,7 +179,8 @@ def posHomeomorph (B : BranchComplex.{u}) :
       exact ne_of_gt p.2.property⟩ : {x : B.ConeComplex // x.totalWeight ≠ 0})
   have he : IsEmbedding f := IsEmbedding.of_comp
     (((continuous_subtypeVal.comp continuous_snd).smul
-      (DualComplex.continuous_toConeComplex.comp continuous_fst)).subtype_mk _) continuous_subtypeVal
+      (DualComplex.continuous_toConeComplex.comp continuous_fst)).subtype_mk _)
+      continuous_subtypeVal
     isOpenEmbedding_smul_toConeComplex.isEmbedding
   he.toHomeomorphOfSurjective fun x ↦ by
     obtain ⟨q, hq⟩ := exists_smul_toConeComplex x.property
