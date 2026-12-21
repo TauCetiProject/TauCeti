@@ -124,7 +124,7 @@ theorem simpleTgtToProjSrc_comp_projSrcToSimpleSrc :
     simpleTgtToProjSrc k ≫ projSrcToSimpleSrc k = 0 := by
   ext1
   rw [ObjectProperty.FullSubcategory.comp_hom, simpleTgtToProjSrc_hom, projSrcToSimpleSrc_hom,
-    ObjectProperty.zero_hom]
+    ObjectProperty.zero_hom, ← kroneckerARSequence_f]
   exact (kroneckerARSequence k Unit).zero
 
 variable (k) in
