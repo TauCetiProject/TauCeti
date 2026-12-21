@@ -290,8 +290,8 @@ theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R 0 := by
   rw [zeroSection_def, pullback_sectionOfQuotient_twistingSheaf R n (ℒ 0) (zeroQuotient R n)]
-  simp only [projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, one_zpow]
+  rw [← projectiveLine.twistingSheafClass_eq_mk R 0, projectiveLine.twistingSheafClass_zero,
+    one_zpow]
 
 /-- Pulling back `f` along `σ₀` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
@@ -322,10 +322,10 @@ theorem pullback_negativeSectionClass {Y : Scheme.{u}} (g : Y ⟶ hirzebruchSurf
 theorem pullback_zeroSection_negativeSectionClass :
     LineBundleClass.pullback (zeroSection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R (-(n : ℤ)) := by
-  simp only [pullback_negativeSectionClass, pullback_zeroSection_twistingSheaf,
-    pullback_zeroSection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)), zpow_zero, one_mul, inv_pow]
+  rw [pullback_negativeSectionClass, pullback_zeroSection_twistingSheaf,
+    projectiveLine.twistingSheafClass_zero, one_mul, pullback_zeroSection_fiberClass]
+  simp only [projectiveLine.twistingSheafClass_eq_mk,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)), inv_pow]
   rw [← zpow_natCast, zpow_neg]
 
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ_∞` gives the trivial class `𝒪_{ℙ¹}(0)`. -/
@@ -333,10 +333,10 @@ theorem pullback_zeroSection_negativeSectionClass :
 theorem pullback_infinitySection_negativeSectionClass :
     LineBundleClass.pullback (infinitySection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R 0 := by
-  simp only [pullback_negativeSectionClass, pullback_infinitySection_twistingSheaf, one_mul,
-    pullback_infinitySection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, inv_pow]
+  rw [pullback_negativeSectionClass, pullback_infinitySection_twistingSheaf, one_mul,
+    pullback_infinitySection_fiberClass, projectiveLine.twistingSheafClass_zero]
+  simp only [projectiveLine.twistingSheafClass_eq_mk,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ), inv_pow]
   rw [← zpow_natCast, mul_inv_cancel]
 
 /-- The homomorphism `ℤ × ℤ →+ Additive (Pic(F_n))` sending `(a, b)` to `a s + b f`. -/

@@ -29,7 +29,7 @@ presheaf of modules into presheaves.
   `SymmetricAlgebra.mapₛₗ_eq_id`: functoriality, with the ring homomorphisms and semilinear maps
   related by pointwise equations, so that they apply to maps that only agree propositionally (as
   for the restriction maps of a presheaf);
-* `TauCeti.SymmetricAlgebra.gradedMapₛₗ`: the induced graded ring map. For a semilinear
+* `LinearMap.symmetricAlgebraGradedMap`: the induced graded ring map. For a semilinear
   equivalence the maps in the two directions are inverse by
   `LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse` and
   `LinearEquiv.symmetricAlgebraGradedMap_symm_rightInverse`.
@@ -167,49 +167,48 @@ theorem map_mem_homogeneousSubmodule {N' : Type*} [AddCommMonoid N'] [Module R N
     mapₛₗ_mem_homogeneousSubmodule f hx
 
 /-- The graded symmetric algebra map induced by a semilinear map. -/
-noncomputable def gradedMapₛₗ (f : M →ₛₗ[φ] N) :
+noncomputable def _root_.LinearMap.symmetricAlgebraGradedMap (f : M →ₛₗ[φ] N) :
     homogeneousSubmodule R M →+*ᵍ homogeneousSubmodule S N where
   toRingHom := mapₛₗ f
   map_mem hx := mapₛₗ_mem_homogeneousSubmodule f hx
 
 /-- On elements, the graded map is the symmetric algebra ring map induced by `f`. -/
-@[simp] theorem gradedMapₛₗ_apply (f : M →ₛₗ[φ] N)
+@[simp] theorem _root_.LinearMap.symmetricAlgebraGradedMap_apply (f : M →ₛₗ[φ] N)
     (x : _root_.SymmetricAlgebra R M) :
-    TauCeti.SymmetricAlgebra.gradedMapₛₗ f x = mapₛₗ f x := (rfl)
+    LinearMap.symmetricAlgebraGradedMap f x = mapₛₗ f x := (rfl)
 
 /-- The underlying ring map is the symmetric algebra map induced by the semilinear map. -/
-@[simp] theorem gradedMapₛₗ_toRingHom (f : M →ₛₗ[φ] N) :
-    (TauCeti.SymmetricAlgebra.gradedMapₛₗ f).toRingHom = mapₛₗ f := (rfl)
+@[simp] theorem _root_.LinearMap.symmetricAlgebraGradedMap_toRingHom (f : M →ₛₗ[φ] N) :
+    (LinearMap.symmetricAlgebraGradedMap f).toRingHom = mapₛₗ f := (rfl)
 
 /-- For a linear map, the semilinear construction agrees with the graded linear construction. -/
-@[simp] theorem gradedMapₛₗ_eq_gradedMap
+@[simp] theorem _root_.LinearMap.symmetricAlgebraGradedMap_eq_gradedMap
     {N' : Type*} [AddCommMonoid N'] [Module R N']
     (f : M →ₗ[R] N') :
-    TauCeti.SymmetricAlgebra.gradedMapₛₗ f = _root_.SymmetricAlgebra.gradedMap R f := by
+    LinearMap.symmetricAlgebraGradedMap f = _root_.SymmetricAlgebra.gradedMap R f := by
   ext x
-  rw [TauCeti.SymmetricAlgebra.gradedMapₛₗ_apply, _root_.SymmetricAlgebra.mapₛₗ_eq_map,
+  rw [LinearMap.symmetricAlgebraGradedMap_apply, _root_.SymmetricAlgebra.mapₛₗ_eq_map,
     _root_.SymmetricAlgebra.gradedMap_apply, RingHom.coe_coe]
 
 /-- On degree zero the induced map commutes with the scalar maps over φ. -/
-theorem gradedMapₛₗ_gradedZeroRingHom_comp_algebraMap
+theorem _root_.LinearMap.symmetricAlgebraGradedMap_gradedZeroRingHom_comp_algebraMap
     (f : M →ₛₗ[φ] N) :
-    (TauCeti.SymmetricAlgebra.gradedMapₛₗ f).gradedZeroRingHom.comp
+    (LinearMap.symmetricAlgebraGradedMap f).gradedZeroRingHom.comp
         (algebraMap R (homogeneousSubmodule R M 0)) =
       (algebraMap S (homogeneousSubmodule S N 0)).comp φ := by
   ext x
   rw [RingHom.comp_apply, RingHom.comp_apply, GradedRingHom.gradedZeroRingHom_apply_coe,
     SetLike.GradeZero.coe_algebraMap, SetLike.GradeZero.coe_algebraMap,
-    TauCeti.SymmetricAlgebra.gradedMapₛₗ_apply]
+    LinearMap.symmetricAlgebraGradedMap_apply]
   exact mapₛₗ_algebraMap f x
 
 /-- Passing to the graded symmetric algebra respects compatible semilinear composites. -/
-theorem gradedMapₛₗ_comp
+theorem _root_.LinearMap.symmetricAlgebraGradedMap_comp
     {T P : Type*} [CommSemiring T] [AddCommMonoid P] [Module T P]
     {ψ : S →+* T} {χ : R →+* T}
     (f : M →ₛₗ[φ] N) (g : N →ₛₗ[ψ] P) (h : M →ₛₗ[χ] P)
     (hχ : ∀ r, ψ (φ r) = χ r) (hh : ∀ m, g (f m) = h m) :
-    (gradedMapₛₗ g).comp (gradedMapₛₗ f) =
-      gradedMapₛₗ h := by
+    g.symmetricAlgebraGradedMap.comp f.symmetricAlgebraGradedMap = h.symmetricAlgebraGradedMap := by
   apply GradedRingHom.ext
   intro x
   exact DFunLike.congr_fun (_root_.SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f g h hχ hh) x
@@ -218,8 +217,8 @@ theorem gradedMapₛₗ_comp
 theorem _root_.LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse {ψ : S →+* R}
     [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
     (e : M ≃ₛₗ[φ] N) :
-    Function.LeftInverse (TauCeti.SymmetricAlgebra.gradedMapₛₗ e.symm.toLinearMap)
-      (TauCeti.SymmetricAlgebra.gradedMapₛₗ e.toLinearMap) := by
+    Function.LeftInverse (LinearMap.symmetricAlgebraGradedMap e.symm.toLinearMap)
+      (LinearMap.symmetricAlgebraGradedMap e.toLinearMap) := by
   intro x
   have h : (mapₛₗ e.symm.toLinearMap).comp (mapₛₗ e.toLinearMap) = RingHom.id _ :=
     (_root_.SymmetricAlgebra.mapₛₗ_comp_mapₛₗ e.toLinearMap e.symm.toLinearMap LinearMap.id
@@ -231,8 +230,8 @@ theorem _root_.LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse {ψ : S �
 theorem _root_.LinearEquiv.symmetricAlgebraGradedMap_symm_rightInverse {ψ : S →+* R}
     [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
     (e : M ≃ₛₗ[φ] N) :
-    Function.RightInverse (TauCeti.SymmetricAlgebra.gradedMapₛₗ e.symm.toLinearMap)
-      (TauCeti.SymmetricAlgebra.gradedMapₛₗ e.toLinearMap) := by
+    Function.RightInverse (LinearMap.symmetricAlgebraGradedMap e.symm.toLinearMap)
+      (LinearMap.symmetricAlgebraGradedMap e.toLinearMap) := by
   intro x
   simpa only [LinearEquiv.symm_symm] using
     LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse e.symm x
