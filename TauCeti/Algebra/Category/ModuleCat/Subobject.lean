@@ -14,7 +14,9 @@ import Mathlib.Algebra.Category.ModuleCat.EpiMono
 
 The order isomorphism `ModuleCat.subobjectModule` sends a subobject to the range of its arrow,
 and its inverse represents a submodule by its subtype inclusion. We identify the underlying object
-with the submodule and characterize factorization through its arrow by pointwise membership.
+with the submodule and characterize factorization through its arrow by pointwise membership. For
+submodules `A ≤ B`, the quotient of the subobject of `B` by the subobject of `A` is the subquotient
+`B ⧸ A` (`ModuleCat.cokernelOfLESubobjectModuleSymmIso`).
 Under this correspondence, the subobject represented by a monomorphism and the image subobject of a
 linear map both correspond to the range of that map. Through any such identification of lattices,
 an object is nonzero exactly when the module is nontrivial (`OrderIso.nontrivial_iff_not_isZero`).
@@ -90,6 +92,35 @@ theorem subobjectModule_symm_factors_iff {N : ModuleCat.{v} R} (g : N ⟶ M) :
   · intro hg
     exact ⟨ofHom (g.hom.codRestrict S hg), by
       rw [← ofHom_comp, LinearMap.subtype_comp_codRestrict, ofHom_hom]⟩
+
+variable {M} {A B : Submodule R M} (h : A ≤ B)
+
+/-- For submodules `A ≤ B` of `M`, the quotient of the subobject of `B` by that of `A` is the
+subquotient `B ⧸ A`: the cokernel of the inclusion of the subobject of `A` into the subobject of
+`B` is isomorphic to `B ⧸ A.comap B.subtype`. -/
+noncomputable def cokernelOfLESubobjectModuleSymmIso :
+    cokernel (Subobject.ofLE (M.subobjectModule.symm A) (M.subobjectModule.symm B)
+      (M.subobjectModule.symm.monotone h)) ≅ of R (B ⧸ A.comap B.subtype) :=
+  cokernel.mapIso _ (ofHom (Submodule.inclusion h)) (M.subobjectModuleSymmIso A)
+      (M.subobjectModuleSymmIso B) (by
+        rw [← cancel_mono (ofHom B.subtype), Category.assoc,
+          subobjectModuleSymmIso_hom_comp_subtype, Subobject.ofLE_arrow, Category.assoc,
+          ← ofHom_comp, Submodule.subtype_comp_inclusion,
+          subobjectModuleSymmIso_hom_comp_subtype]) ≪≫
+    cokernelIsoRangeQuotient _ ≪≫
+    (Submodule.quotEquivOfEq _ _ (Submodule.range_inclusion A B h)).toModuleIso
+
+/-- The isomorphism `ModuleCat.cokernelOfLESubobjectModuleSymmIso` is induced by the projection
+of `B` onto `B ⧸ A.comap B.subtype`. -/
+@[reassoc (attr := simp)]
+lemma π_cokernelOfLESubobjectModuleSymmIso_hom :
+    cokernel.π _ ≫ (cokernelOfLESubobjectModuleSymmIso h).hom =
+      (M.subobjectModuleSymmIso B).hom ≫ ofHom (A.comap B.subtype).mkQ := by
+  simp only [cokernelOfLESubobjectModuleSymmIso, Iso.trans_hom, cokernel.mapIso_hom,
+    cokernel.π_desc_assoc, Category.assoc]
+  rw [← Category.assoc (cokernel.π _), cokernel_π_cokernelIsoRangeQuotient_hom]
+  ext x
+  simp
 
 end ModuleCat
 
