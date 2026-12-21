@@ -83,9 +83,10 @@ every nonzero point of the disc of convergence in characteristic zero
 Over a densely normed field, a scalar power series that converges on an open disc about the
 origin converges absolutely at every point of that disc
 (`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
-that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). Over any normed field, a scalar
-series summable on a punctured disc is continuous at zero
-(`TauCeti.continuousAt_tsum_mul_pow_zero`).
+that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). Over any nontrivially normed field,
+a scalar series summable on a punctured neighbourhood of `0` has its scalar series as power series
+at `0` (`TauCeti.hasFPowerSeriesAt_tsum_mul_pow`); over any normed field, a scalar series summable
+on a punctured disc is continuous at zero (`TauCeti.continuousAt_tsum_mul_pow_zero`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -139,8 +140,7 @@ theorem radius_pow_le_radius_ofScalars_comp_mul_add {𝕜 E : Type*} [Nontrivial
     have hR₀eq : (R₀ : ℝ≥0∞) = (ofScalars E c).radius := ENNReal.coe_toNNReal htop
     rw [← hR₀eq, ← ENNReal.coe_pow, ENNReal.coe_lt_coe] at ht
     have hR₀ : 0 < R₀ := pos_iff_ne_zero.mpr fun h ↦ by simp [h, zero_pow hd] at ht
-    have : (𝓝[<] R₀).NeBot :=
-      mem_closure_iff_nhdsWithin_neBot.mp ((closure_Iio' (a := R₀) ⟨0, hR₀⟩).symm ▸ le_rfl)
+    have : (𝓝[<] R₀).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hR₀⟩
     have htend : Filter.Tendsto (fun ρ : ℝ≥0 ↦ ρ ^ d) (𝓝[<] R₀) (𝓝 (R₀ ^ d)) :=
       ((continuous_pow d).tendsto R₀).mono_left nhdsWithin_le_nhds
     obtain ⟨ρ, hρt, hρlt⟩ :=
@@ -512,6 +512,20 @@ theorem ofScalars_coeff_eq_of_sum_eventuallyEq {𝕜 : Type*} [NontriviallyNorme
       ((ofScalars 𝕜 c').hasFPowerSeriesOnBall hc').hasFPowerSeriesAt h
 
 open scoped Topology in
+/-- Over any nontrivially normed field, a scalar power series that is summable on a punctured
+neighbourhood of `0` has `ofScalars 𝕜 c` as its formal power series at `0`. -/
+theorem _root_.TauCeti.hasFPowerSeriesAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} (hc : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), Summable fun n ↦ c n * z ^ n) :
+    HasFPowerSeriesAt (fun z ↦ ∑' n, c n * z ^ n) (ofScalars 𝕜 c) 0 := by
+  refine hasFPowerSeriesAt_iff.mpr ?_
+  rw [← nhdsNE_sup_pure, Filter.eventually_sup]
+  refine ⟨hc.mono fun z hz ↦ ?_, ?_⟩
+  · simpa only [coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using hz.hasSum
+  · simpa only [Filter.eventually_pure, coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using
+      (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
+        fun n hn ↦ by simp [hn]).summable.hasSum
+
+open scoped Topology in
 /-- **Coefficient uniqueness from a common punctured sum.** Over any nontrivially normed field,
 two scalar power series that both sum to the same function on a punctured neighbourhood of `0`
 have the same coefficients. -/
@@ -520,18 +534,8 @@ theorem ofScalars_coeff_eq_of_hasSum_nhdsNE {𝕜 : Type*} [NontriviallyNormedFi
     (ha : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ a n * z ^ n) (f z))
     (hb : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ b n * z ^ n) (f z)) :
     a = b := by
-  have hfps {c : ℕ → 𝕜} (hc : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ c n * z ^ n) (f z)) :
-      HasFPowerSeriesAt (fun z ↦ ∑' n, c n * z ^ n) (ofScalars 𝕜 c) 0 := by
-    refine hasFPowerSeriesAt_iff.mpr ?_
-    rw [← nhdsNE_sup_pure, Filter.eventually_sup]
-    refine ⟨?_, ?_⟩
-    · refine hc.mono fun z hz ↦ ?_
-      simpa only [coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using hz.summable.hasSum
-    · simpa only [Filter.eventually_pure, coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using
-        (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
-          fun n hn ↦ by simp [hn]).summable.hasSum
-  have hp := hfps ha
-  have hq := hfps hb
+  have hp := TauCeti.hasFPowerSeriesAt_tsum_mul_pow (ha.mono fun _ h ↦ h.summable)
+  have hq := TauCeti.hasFPowerSeriesAt_tsum_mul_pow (hb.mono fun _ h ↦ h.summable)
   have heq_ne : (fun z ↦ ∑' n, a n * z ^ n) =ᶠ[𝓝[≠] 0] fun z ↦ ∑' n, b n * z ^ n := by
     filter_upwards [ha, hb] with y hya hyb
     exact hya.tsum_eq.trans hyb.tsum_eq.symm
@@ -588,17 +592,10 @@ theorem continuousAt_tsum_mul_pow_zero {𝕜 : Type*} [NormedField 𝕜]
     ContinuousAt (fun q : 𝕜 ↦ ∑' n, c n * q ^ n) 0 := by
   by_cases hn : ∃ q : 𝕜, 1 < ‖q‖
   · let : NontriviallyNormedField 𝕜 := { ‹NormedField 𝕜› with non_trivial := hn }
-    refine (hasFPowerSeriesAt_iff (p := FormalMultilinearSeries.ofScalars 𝕜 c)).mpr ?_
-      |>.continuousAt
-    refine Filter.eventually_of_mem (Metric.ball_mem_nhds (0 : 𝕜) hr) fun z hz ↦ ?_
-    have hz' : ‖z‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using hz
-    have hsum : Summable fun n ↦ c n * z ^ n := by
-      rcases eq_or_ne z 0 with rfl | hz0
-      · exact (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
-          fun n hn ↦ by simp [hn]).summable
-      · exact hc z (norm_pos_iff.mpr hz0) hz'
-    simpa only [FormalMultilinearSeries.coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using
-      hsum.hasSum
+    refine (hasFPowerSeriesAt_tsum_mul_pow (c := c) ?_).continuousAt
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : 𝕜) hr),
+      self_mem_nhdsWithin] with z hz hz0
+    exact hc z (norm_pos_iff.mpr hz0) (mem_ball_zero_iff.mp hz)
   · have hzero : ∀ z : 𝕜, ‖z‖ < 1 → z = 0 := by
       intro z hz
       by_contra hz0
@@ -876,11 +873,8 @@ theorem tsum_tail_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 
     (ha : ∀ᶠ z in 𝓝 0, Summable fun s ↦ a s * z ^ s) (n : ℕ) :
     (fun z : 𝕜 ↦ ∑' s, a (s + n) * z ^ (s + n)) =O[𝓝 0] fun z ↦ z ^ n := by
   set p := FormalMultilinearSeries.ofScalars 𝕜 a with hp
-  -- The scalar series is the power series of its sum at `0`.
   have hfps : HasFPowerSeriesAt (fun z : 𝕜 ↦ ∑' s, a s * z ^ s) p 0 :=
-    hasFPowerSeriesAt_iff.mpr <| ha.mono fun z hz ↦ by
-      simpa [hp, FormalMultilinearSeries.coeff_ofScalars, zero_add, smul_eq_mul, mul_comm]
-        using hz.hasSum
+    hasFPowerSeriesAt_tsum_mul_pow (ha.filter_mono nhdsWithin_le_nhds)
   have h := hfps.isBigO_sub_partialSum_pow n
   -- Near `0` the remainder after `n` terms is the tail of the scalar series.
   have heq : (fun z : 𝕜 ↦ (∑' s, a s * (0 + z) ^ s) - p.partialSum n z) =ᶠ[𝓝 0]
