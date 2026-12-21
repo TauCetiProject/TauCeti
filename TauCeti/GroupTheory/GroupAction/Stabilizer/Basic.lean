@@ -712,9 +712,8 @@ section PrimeCard
 open scoped Pointwise
 
 /-- A transitive group action does not stabilize any nonempty proper subset. -/
-theorem stabilizer_set_ne_top_of_isPretransitive {G α : Type*} [Group G]
-    [MulAction G α] [MulAction.IsPretransitive G α] {S : Set α} (hne : S.Nonempty)
-    (hS : S ≠ Set.univ) : MulAction.stabilizer G S ≠ ⊤ := by
+theorem stabilizer_set_ne_top_of_isPretransitive [MulAction.IsPretransitive G α]
+    {S : Set α} (hne : S.Nonempty) (hS : S ≠ Set.univ) : MulAction.stabilizer G S ≠ ⊤ := by
   intro htop
   obtain ⟨a, ha⟩ := hne
   refine hS (Set.eq_univ_of_forall fun b ↦ ?_)
@@ -724,8 +723,7 @@ theorem stabilizer_set_ne_top_of_isPretransitive {G α : Type*} [Group G]
 /-- **A transitive group of prime order acts freely on the nonempty proper subsets.** If `G` has
 prime order and acts transitively on `α`, the setwise stabiliser of a nonempty subset `S ≠ univ`
 of `α` is trivial. -/
-theorem stabilizer_set_eq_bot_of_prime_card_of_isPretransitive {G α : Type*} [Group G]
-    [MulAction G α] [MulAction.IsPretransitive G α]
+theorem stabilizer_set_eq_bot_of_prime_card_of_isPretransitive [MulAction.IsPretransitive G α]
     (hG : (Nat.card G).Prime) {S : Set α} (hne : S.Nonempty) (hS : S ≠ Set.univ) :
     MulAction.stabilizer G S = ⊥ :=
   have := Fact.mk hG
@@ -735,10 +733,9 @@ theorem stabilizer_set_eq_bot_of_prime_card_of_isPretransitive {G α : Type*} [G
 /-- **A transitive group of prime order acts freely on the nonempty proper finite subsets.** If
 `G` has prime order and acts transitively on a finite type `α`, the setwise stabiliser of a
 nonempty finset `S ≠ univ` of `α` is trivial. -/
-theorem stabilizer_finset_eq_bot_of_prime_card_of_isPretransitive {G α : Type*} [Group G]
-    [MulAction G α] [MulAction.IsPretransitive G α] [Fintype α] [DecidableEq α]
-    (hG : (Nat.card G).Prime) {S : Finset α} (hne : S.Nonempty) (hS : S ≠ Finset.univ) :
-    MulAction.stabilizer G S = ⊥ := by
+theorem stabilizer_finset_eq_bot_of_prime_card_of_isPretransitive [MulAction.IsPretransitive G α]
+    [Fintype α] [DecidableEq α] (hG : (Nat.card G).Prime) {S : Finset α} (hne : S.Nonempty)
+    (hS : S ≠ Finset.univ) : MulAction.stabilizer G S = ⊥ := by
   rw [← MulAction.stabilizer_coe_finset]
   exact stabilizer_set_eq_bot_of_prime_card_of_isPretransitive hG hne
     (by simpa [Finset.coe_eq_univ] using hS)
