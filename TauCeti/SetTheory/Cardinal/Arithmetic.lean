@@ -77,17 +77,14 @@ theorem lift_mk_le_lift_card_mul_of_lift_mk_preimage_le {X : Type u} {r : X → 
 `lift κ`. -/
 theorem cardinalMk_Ico_ord {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ) {a : Ordinal.{w}} (ha : a < κ.ord) :
     #(Ico a κ.ord : Set Ordinal.{w}) = lift.{w + 1} κ := by
-  refine le_antisymm ?_ (le_of_not_gt fun hlt ↦ ?_)
-  · simpa [Ordinal.cardinalMk_Iio, card_ord] using
-      mk_le_mk_of_subset (Ico_subset_Iio_self : Ico a κ.ord ⊆ Iio κ.ord)
-  · have hle : #(Iio κ.ord : Set Ordinal.{w}) ≤
-        #(Iio a : Set Ordinal.{w}) + #(Ico a κ.ord : Set Ordinal.{w}) :=
-      Iio_union_Ico_eq_Iio ha.le ▸ mk_union_le _ _
-    have ha' : #(Iio a : Set Ordinal.{w}) < lift.{w + 1} κ := by
-      simpa [Ordinal.cardinalMk_Iio, ← Ordinal.lift_card, lt_ord] using ha
-    have hlt' : #(Iio κ.ord : Set Ordinal.{w}) < lift.{w + 1} κ :=
-      hle.trans_lt (add_lt_of_lt (aleph0_le_lift.2 hκ) ha' hlt)
-    simp [Ordinal.cardinalMk_Iio, card_ord] at hlt'
+  have hIco : Ico a κ.ord = Iio κ.ord \ Iio a := by
+    rw [sdiff_eq, compl_Iio, inter_comm, Ici_inter_Iio]
+  have hmk : #(Iio κ.ord : Set Ordinal.{w}) = lift.{w + 1} κ := by
+    simp [Ordinal.cardinalMk_Iio]
+  rw [hIco, mk_sdiff_eq_left, hmk]
+  · rw [← aleph0_le_mk_set, hmk]
+    exact aleph0_le_lift.2 hκ
+  · simpa [hmk, Ordinal.cardinalMk_Iio, ← Ordinal.lift_card, lt_ord] using ha
 
 /-- **Surjections onto an initial segment of ordinals.** A type `X` maps surjectively onto the
 ordinals below a positive ordinal `a` if and only if `lift a.card ≤ lift #X`. -/
