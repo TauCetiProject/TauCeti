@@ -1,0 +1,263 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Contact.Flow
+public import TauCeti.Geometry.Contact.Isotropic
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Flow
+public import TauCeti.Geometry.Manifold.SmoothIsotopy.Diffeotopy
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
+
+/-!
+# Positive Legendrian isotopies
+
+For a smooth isotopy through Legendrian embeddings into a cooriented contact manifold, the
+contact form evaluated on the time derivative of the motion has a well-defined sign. Positive,
+nonnegative, negative and nonpositive Legendrian isotopies are defined using that sign.
+Multiplying the defining contact form by a positive function preserves all four properties.
+The motion of a Legendrian embedding under the complete Reeb flow is positive for positive
+duration, since the contact form evaluates to one on the Reeb vector field.
+
+## References
+
+* S. Ganatra, J. Pardon, V. Shende, *Covariantly functorial wrapped Floer theory on Liouville
+  sectors*, Publ. Math. IHÉS 131 (2020), Definition 3.22.
+-/
+
+public section
+
+open Manifold
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  {f g : C^∞⟮J, N; I, M⟯}
+
+namespace SmoothIsotopy
+
+variable (F : SmoothIsotopy f g)
+
+section Velocity
+
+variable [IsManifold I 1 M] (α : SmoothForm I M ℝ 1)
+
+/-- The contact form evaluated on the time derivative of the isotopy, using the unit time
+vector of the manifold with boundary `[0, 1]`. -/
+noncomputable def contactVelocity (t : unitInterval) (x : N) : ℝ :=
+  α.val (F (t, x)) ![mfderiv (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) t 1]
+
+theorem contactVelocity_def (t : unitInterval) (x : N) :
+    F.contactVelocity α t x =
+      α.val (F (t, x)) ![mfderiv (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) t 1] :=
+  (rfl)
+
+/-- The contact velocity is multiplied pointwise when the contact form is rescaled. -/
+theorem contactVelocity_of_eq_smul {β : SmoothForm I M ℝ 1} {a : M → ℝ}
+    (hβ : ∀ y, β.val y = a y • α.val y) (t : unitInterval) (x : N) :
+    F.contactVelocity β t x = a (F (t, x)) * F.contactVelocity α t x := by
+  rw [contactVelocity, contactVelocity, hβ, _root_.smul_apply, smul_eq_mul]
+
+end Velocity
+
+variable [FiniteDimensional ℝ E] [IsManifold I 2 M] (α : SmoothForm I M ℝ 1)
+
+/-- A smooth isotopy is Legendrian if each time slice embeds a Legendrian submanifold. -/
+def IsLegendrian (D : (y : M) → Submodule ℝ (TangentSpace I y)) : Prop :=
+  ∀ t : unitInterval, IsLegendrianEmbedding J D (fun x ↦ F (t, x))
+
+theorem isLegendrian_iff (D : (y : M) → Submodule ℝ (TangentSpace I y)) :
+    F.IsLegendrian D ↔ ∀ t : unitInterval, IsLegendrianEmbedding J D (fun x ↦ F (t, x)) :=
+  Iff.rfl
+
+/-- A Legendrian isotopy is positive if the contact form is positive on its time derivative. -/
+def IsPositiveLegendrian : Prop :=
+  F.IsLegendrian α.kerDistribution ∧ ∀ t x, 0 < F.contactVelocity α t x
+
+/-- A Legendrian isotopy is nonnegative if the contact form is nonnegative on its time
+derivative. -/
+def IsNonnegativeLegendrian : Prop :=
+  F.IsLegendrian α.kerDistribution ∧ ∀ t x, 0 ≤ F.contactVelocity α t x
+
+/-- A Legendrian isotopy is negative if the contact form is negative on its time derivative. -/
+def IsNegativeLegendrian : Prop :=
+  F.IsLegendrian α.kerDistribution ∧ ∀ t x, F.contactVelocity α t x < 0
+
+/-- A Legendrian isotopy is nonpositive if the contact form is nonpositive on its time
+derivative. -/
+def IsNonpositiveLegendrian : Prop :=
+  F.IsLegendrian α.kerDistribution ∧ ∀ t x, F.contactVelocity α t x ≤ 0
+
+theorem isPositiveLegendrian_iff :
+    F.IsPositiveLegendrian α ↔
+      F.IsLegendrian α.kerDistribution ∧ ∀ t x, 0 < F.contactVelocity α t x :=
+  Iff.rfl
+
+theorem isNonnegativeLegendrian_iff :
+    F.IsNonnegativeLegendrian α ↔
+      F.IsLegendrian α.kerDistribution ∧ ∀ t x, 0 ≤ F.contactVelocity α t x :=
+  Iff.rfl
+
+theorem isNegativeLegendrian_iff :
+    F.IsNegativeLegendrian α ↔
+      F.IsLegendrian α.kerDistribution ∧ ∀ t x, F.contactVelocity α t x < 0 :=
+  Iff.rfl
+
+theorem isNonpositiveLegendrian_iff :
+    F.IsNonpositiveLegendrian α ↔
+      F.IsLegendrian α.kerDistribution ∧ ∀ t x, F.contactVelocity α t x ≤ 0 :=
+  Iff.rfl
+
+/-- Positive Legendrian isotopies are nonnegative. -/
+theorem IsPositiveLegendrian.isNonnegativeLegendrian {F : SmoothIsotopy f g}
+    {α : SmoothForm I M ℝ 1} (h : F.IsPositiveLegendrian α) :
+    F.IsNonnegativeLegendrian α :=
+  (F.isNonnegativeLegendrian_iff α).2
+    ⟨((F.isPositiveLegendrian_iff α).1 h).1,
+      fun t x ↦ (((F.isPositiveLegendrian_iff α).1 h).2 t x).le⟩
+
+/-- Negative Legendrian isotopies are nonpositive. -/
+theorem IsNegativeLegendrian.isNonpositiveLegendrian {F : SmoothIsotopy f g}
+    {α : SmoothForm I M ℝ 1} (h : F.IsNegativeLegendrian α) :
+    F.IsNonpositiveLegendrian α :=
+  (F.isNonpositiveLegendrian_iff α).2
+    ⟨((F.isNegativeLegendrian_iff α).1 h).1,
+      fun t x ↦ (((F.isNegativeLegendrian_iff α).1 h).2 t x).le⟩
+
+section Rescale
+
+variable {β : SmoothForm I M ℝ 1} {a : M → ℝ}
+  (ha : ∀ y, 0 < a y) (hβ : ∀ y, β.val y = a y • α.val y)
+
+include ha hβ
+
+/-- Positivity of a Legendrian isotopy depends only on the coorientation of the contact form. -/
+theorem isPositiveLegendrian_iff_of_eq_smul :
+    F.IsPositiveLegendrian β ↔ F.IsPositiveLegendrian α := by
+  simp only [isPositiveLegendrian_iff,
+    SmoothForm.kerDistribution_of_eq_smul (fun y ↦ (ha y).ne') hβ,
+    F.contactVelocity_of_eq_smul α hβ]
+  exact and_congr Iff.rfl (forall_congr' fun t ↦ forall_congr' fun x ↦
+    mul_pos_iff_of_pos_left (ha (F (t, x))))
+
+/-- Nonnegativity of a Legendrian isotopy is invariant under positive rescaling. -/
+theorem isNonnegativeLegendrian_iff_of_eq_smul :
+    F.IsNonnegativeLegendrian β ↔ F.IsNonnegativeLegendrian α := by
+  simp only [isNonnegativeLegendrian_iff,
+    SmoothForm.kerDistribution_of_eq_smul (fun y ↦ (ha y).ne') hβ,
+    F.contactVelocity_of_eq_smul α hβ]
+  exact and_congr Iff.rfl (forall_congr' fun t ↦ forall_congr' fun x ↦
+    mul_nonneg_iff_of_pos_left (ha (F (t, x))))
+
+/-- Negativity of a Legendrian isotopy is invariant under positive rescaling. -/
+theorem isNegativeLegendrian_iff_of_eq_smul :
+    F.IsNegativeLegendrian β ↔ F.IsNegativeLegendrian α := by
+  simp only [isNegativeLegendrian_iff,
+    SmoothForm.kerDistribution_of_eq_smul (fun y ↦ (ha y).ne') hβ,
+    F.contactVelocity_of_eq_smul α hβ]
+  refine and_congr Iff.rfl (forall_congr' fun t ↦ forall_congr' fun x ↦ ?_)
+  simpa only [mul_zero] using
+    (mul_lt_mul_iff_right₀ (b := F.contactVelocity α t x) (c := 0) (ha (F (t, x))))
+
+/-- Nonpositivity of a Legendrian isotopy is invariant under positive rescaling. -/
+theorem isNonpositiveLegendrian_iff_of_eq_smul :
+    F.IsNonpositiveLegendrian β ↔ F.IsNonpositiveLegendrian α := by
+  simp only [isNonpositiveLegendrian_iff,
+    SmoothForm.kerDistribution_of_eq_smul (fun y ↦ (ha y).ne') hβ,
+    F.contactVelocity_of_eq_smul α hβ]
+  refine and_congr Iff.rfl (forall_congr' fun t ↦ forall_congr' fun x ↦ ?_)
+  simpa only [mul_zero] using
+    (mul_le_mul_iff_right₀ (b := F.contactVelocity α t x) (c := 0) (ha (F (t, x))))
+
+end Rescale
+end SmoothIsotopy
+
+namespace Diffeotopy
+
+variable [IsManifold I ∞ M]
+
+/-- The contact velocity of an isotopy induced on an embedding by an ambient diffeotopy is the
+contact form evaluated on the ambient velocity field along the motion. -/
+theorem contactVelocity_smoothIsotopy (Φ : Diffeotopy I ∞ M)
+    (hf : Manifold.IsSmoothEmbedding J I ∞ f) (α : SmoothForm I M ℝ 1)
+    (t : unitInterval) (x : N) :
+    (Φ.smoothIsotopy f hf).contactVelocity α t x =
+      α.val (Φ (t, f x)) ![Φ.velocity t (Φ (t, f x))] := by
+  have huncurry : Function.uncurry (fun y : M ↦ fun s : unitInterval ↦ Φ (s, y)) =
+      Φ.cylinderMap := by
+    funext p
+    exact (Φ.cylinderMap_apply p).symm
+  have hd : MDifferentiableAt (I.prod (𝓡∂ 1)) I
+      (Function.uncurry (fun y : M ↦ fun s : unitInterval ↦ Φ (s, y))) (f x, t) := by
+    rw [huncurry]
+    exact Φ.contMDiff_cylinderMap.mdifferentiableAt (by simp)
+  have hvel := hd.mfderiv_uncurry_apply_zero_mk (1 : TangentSpace (𝓡∂ 1) t)
+  rw [huncurry, ← Φ.velocity_apply] at hvel
+  have hcurve : (fun s : unitInterval ↦ Φ.smoothIsotopy f hf (s, x)) =
+      fun s ↦ Φ (s, f x) :=
+    funext fun s ↦ Φ.smoothIsotopy_apply f hf (s, x)
+  rw [SmoothIsotopy.contactVelocity_def, smoothIsotopy_apply, hcurve, ← hvel]
+
+end Diffeotopy
+
+namespace SmoothForm.IsContactForm
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
+  {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
+  (hc : IsCompleteVectorField α.reebVectorField)
+
+/-- The contact velocity of the Reeb flow restricted to any embedded submanifold is its
+duration, since the contact form takes the value one on the Reeb vector field. -/
+theorem contactVelocity_reebFlow_smoothIsotopy (hf : Manifold.IsSmoothEmbedding J I ∞ f)
+    (a : ℝ) (t : unitInterval) (x : N) :
+    ((globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a).smoothIsotopy
+      f hf).contactVelocity α t x = a := by
+  rw [Diffeotopy.contactVelocity_smoothIsotopy, Diffeotopy.velocity_globalFlowDiffeotopy,
+    ContinuousAlternatingMap.vecCons_smul, hα.apply_reebVectorField, smul_eq_mul, mul_one]
+
+/-- Every time slice of an isotopy induced by a complete Reeb flow on a Legendrian embedding
+is again Legendrian. -/
+theorem isLegendrian_reebFlow_smoothIsotopy
+    (hf : IsLegendrianEmbedding J α.kerDistribution f) (a : ℝ) :
+    ((globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a).smoothIsotopy
+      f hf.isSmoothEmbedding).IsLegendrian α.kerDistribution := by
+  let Φ := globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a
+  rw [SmoothIsotopy.isLegendrian_iff]
+  intro t
+  have hD : IsContactDistribution I 1 α.kerDistribution :=
+    hα.isContactDistribution_kerDistribution
+  have hψ (y : M) (v : TangentSpace I y) :
+      v ∈ α.kerDistribution y ↔
+        mfderiv I I (Φ.timeSlice t) y v ∈ α.kerDistribution (Φ.timeSlice t y) := by
+    rw [Diffeotopy.timeSlice_globalFlowDiffeotopy]
+    exact (hα.mfderiv_flowOf_reebVectorField_mem_kerDistribution_iff
+      (hc.mem_flowDomain _ _) v).symm
+  change IsLegendrianEmbedding J α.kerDistribution (fun x ↦ Φ.smoothIsotopy f
+    hf.isSmoothEmbedding (t, x))
+  have heq : (fun x ↦ Φ.smoothIsotopy f hf.isSmoothEmbedding (t, x)) =
+      (Φ.timeSlice t) ∘ f := by
+    funext x
+    rw [Diffeotopy.smoothIsotopy_apply, Function.comp_apply, Diffeotopy.timeSlice_apply]
+  rw [heq]
+  exact (isLegendrianEmbedding_diffeomorph_comp_iff (Φ.timeSlice t) hD hD hψ).2 hf
+
+/-- Flowing a Legendrian embedding along the complete Reeb flow for positive duration gives
+a positive Legendrian isotopy. -/
+theorem isPositiveLegendrian_reebFlow_smoothIsotopy
+    (hf : IsLegendrianEmbedding J α.kerDistribution f) {a : ℝ} (ha : 0 < a) :
+    ((globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a).smoothIsotopy
+      f hf.isSmoothEmbedding).IsPositiveLegendrian α := by
+  rw [SmoothIsotopy.isPositiveLegendrian_iff]
+  refine ⟨hα.isLegendrian_reebFlow_smoothIsotopy hc hf a, fun t x ↦ ?_⟩
+  rw [hα.contactVelocity_reebFlow_smoothIsotopy hc hf.isSmoothEmbedding]
+  exact ha
+
+end SmoothForm.IsContactForm
+
+end TauCeti
