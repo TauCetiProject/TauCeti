@@ -210,7 +210,6 @@ noncomputable def toL2Predictable : SimpleProcess E 𝓕 →ₗ[ℝ] L2Predictab
     simp only [coe_smul]
 
 /-- The class of a simple process is the class of its process. -/
-@[simp]
 theorem toL2Predictable_apply (W : SimpleProcess E 𝓕) :
     toL2Predictable E 𝓕 ν W = W.isStronglyPredictable.toL2Predictable (W.memLp 2 ν) :=
   (rfl)
@@ -219,6 +218,18 @@ theorem toL2Predictable_apply (W : SimpleProcess E 𝓕) :
 theorem coeFn_toL2Predictable (W : SimpleProcess E 𝓕) :
     toL2Predictable E 𝓕 ν W =ᵐ[ν.trim 𝓕.predictable_le_prod] uncurry ⇑W :=
   W.isStronglyPredictable.coeFn_toL2Predictable (W.memLp 2 ν)
+
+/-- The extended norm of the class of a simple process is the `L²(ν)` seminorm of its process. -/
+@[simp]
+theorem eNorm_toL2Predictable (W : SimpleProcess E 𝓕) :
+    ‖toL2Predictable E 𝓕 ν W‖ₑ = eLpNorm (uncurry ⇑W) 2 ν :=
+  W.isStronglyPredictable.eNorm_toL2Predictable (W.memLp 2 ν)
+
+/-- The norm of the class of a simple process is the `L²(ν)` norm of its process. -/
+@[simp]
+theorem norm_toL2Predictable (W : SimpleProcess E 𝓕) :
+    ‖toL2Predictable E 𝓕 ν W‖ = (eLpNorm (uncurry ⇑W) 2 ν).toReal :=
+  W.isStronglyPredictable.norm_toL2Predictable (W.memLp 2 ν)
 
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
