@@ -29,7 +29,7 @@ logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` int
 
 * `TauCeti.ENNReal.log_enorm_of_ne_zero`: off zero, the extended logarithm of the extended norm
   is the real logarithm of the norm.
-* `TauCeti.ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
+* `ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
   the real part.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
@@ -67,7 +67,8 @@ theorem log_enorm_of_ne_zero {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 
 
 /-- The real part of the extended logarithm is the real logarithm of the real part. At `0` and `∞`
 both sides vanish: the logarithms `⊥` and `⊤` have real part `0`, and so does `Real.log 0`. -/
-theorem toReal_log (x : ℝ≥0∞) : (ENNReal.log x).toReal = Real.log x.toReal := by
+@[simp]
+theorem _root_.ENNReal.toReal_log (x : ℝ≥0∞) : (ENNReal.log x).toReal = Real.log x.toReal := by
   rcases eq_or_ne x 0 with rfl | h0
   · simp
   rcases eq_or_ne x ⊤ with rfl | htop
