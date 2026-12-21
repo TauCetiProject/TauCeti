@@ -136,7 +136,6 @@ theorem apply_apply_eq_zero (x : E) : X (X x) = 0 :=
 /-- The operator `1 + X` is injective, with left inverse `x ↦ x - X x`. -/
 theorem injective_one_add : Function.Injective (1 + X : E →L[𝕜] E) := by
   refine Function.LeftInverse.injective (g := fun x ↦ x - X x) fun x ↦ ?_
-  change x + X x - X (x + X x) = x
   simp [hX.apply_apply_eq_zero]
 
 theorem starProjection_add_apply {u : E} (hu : u ∈ U) : U.starProjection (u + X u) = u := by
@@ -182,11 +181,9 @@ theorem norm_starProjection_orthogonal_graphSubspace_sub_le
   have hg : U.starProjection x + X x ∈ U.graphSubspace X := by
     rw [← hX.apply_starProjection x]
     exact add_apply_mem_graphSubspace (U.starProjection_apply_mem x)
-  have he : x - b - (U.starProjection x + X x) = Uᗮ.starProjection x - b - X x := calc
-    _ = U.starProjection x + Uᗮ.starProjection x - b - (U.starProjection x + X x) :=
-      congrArg (fun y : E ↦ y - b - (U.starProjection x + X x))
-        (U.starProjection_add_starProjection_orthogonal x).symm
-    _ = _ := by abel
+  have he : x - b - (U.starProjection x + X x) = Uᗮ.starProjection x - b - X x := by
+    nth_rw 1 [← U.starProjection_add_starProjection_orthogonal x]
+    abel
   rw [(U.graphSubspace X)ᗮ.norm_starProjection_eq_infDist,
     (U.graphSubspace X).orthogonal_orthogonal]
   exact (Metric.infDist_le_dist_of_mem hg).trans_eq (by rw [dist_eq_norm, he])
