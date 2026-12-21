@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -21,7 +23,8 @@ integer, and the parity of `x` is the sign of `exp (π x i)`. Multiplying by an 
 and `τ` off the real axis, this exponential is `1` only when `x = 0` and `y` is an integer.
 For every complex `τ`, `q` is the square of `exp (π i τ)` and has norm `exp (-2 π Im τ)`, from
 which the norm of `exp (2 π i (x τ + y))` follows for real `x`; and `x ↦ exp (2 π i x)` is a
-surjective homomorphism from `ℂ` onto the units of `ℂ` with kernel `ℤ`.
+surjective homomorphism from `ℂ` onto the units of `ℂ` with kernel `ℤ`. The logarithmic
+derivative of `z ↦ 1 - exp (2 π i (x z + y))` is a term `-2 π i x e / (1 - e)` of a Lambert series.
 
 Two logarithms of the same number differ by `2 π i k` for an integer `k`, so dividing them by
 `2 π i` and using them as coefficients of a vector `v` changes the result by `k • v`. Near
@@ -68,6 +71,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   norm is `‖q‖ ^ x`.
 * `Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal`: `‖1 - exp (2 π i y)‖ = |2 sin (π y)|` for
   real `y`.
+* `Complex.logDeriv_one_sub_exp_two_pi_mul_I_mul_add`: the logarithmic derivative of
+  `z ↦ 1 - exp (2 π i (x z + y))` is `-2 π i x exp (2 π i (x z + y)) / (1 - exp (2 π i (x z + y)))`.
 * `Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff`: `exp (2 π i x) = 1` for real `x` if and
   only if `x` is an integer.
 * `Complex.exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal_eq_one_iff`: for real `x` and `y` and
@@ -258,6 +263,17 @@ theorem norm_one_sub_exp_two_pi_mul_I_mul_ofReal (y : ℝ) :
     ring
   rw [norm_sub_rev, harg, norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs]
   ring_nf
+
+/-- The logarithmic derivative of `z ↦ 1 - exp (2 π i (x z + y))` is
+`-2 π i x exp (2 π i (x z + y)) / (1 - exp (2 π i (x z + y)))`, for all complex `x`, `y` and
+`τ`. -/
+theorem logDeriv_one_sub_exp_two_pi_mul_I_mul_add (x y τ : ℂ) :
+    logDeriv (fun z ↦ 1 - cexp (2 * π * I * (x * z + y))) τ =
+      -(2 * π * I) * (x * cexp (2 * π * I * (x * τ + y)) /
+        (1 - cexp (2 * π * I * (x * τ + y)))) := by
+  rw [logDeriv_apply, ((((((hasDerivAt_id' τ).const_mul x).add_const y).const_mul
+    (2 * π * I)).cexp).const_sub 1).deriv]
+  ring
 
 /-- `exp (2 π i x) = 1` for real `x` if and only if `x` is an integer. -/
 theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :

@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Kato
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
@@ -91,7 +93,7 @@ private lemma hasSum_lambertTerm {s : ℝ} (hs : 0 ≤ s) (t : ℝ) (τ : ℍ) (
     simp [h]
   have hx : ‖x‖ < 1 := by
     simpa [x] using UpperHalfPlane.norm_exp_two_pi_I_mul_add_lt_one hpos (y := t) (by simp) τ
-  have hx1 : 1 - x ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [← h] at hx
+  have hx1 := one_sub_ne_zero_of_norm_lt_one hx
   refine (hasSum_pnat_iff (f := fun m : ℕ ↦ ((n : ℂ) + s) * x ^ m)).mpr ?_
   convert (hasSum_geometric_of_norm_lt_one hx).mul_left ((n : ℂ) + s) using 1
   field_simp
@@ -116,10 +118,10 @@ private lemma siegelFactor_ne_zero {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r 
     (n : ℕ) :
     (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (2 * π * I * (r 0 * τ + r 1))) *
         (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (-(2 * π * I * (r 0 * τ + r 1)))) ≠ 0 := by
-  have hX := UpperHalfPlane.one_sub_exp_two_pi_I_mul_add_ne_zero (x := (n + 1 : ℕ) + r 0)
-    (y := r 1) (by positivity) (by simp) τ
-  have hY := UpperHalfPlane.one_sub_exp_two_pi_I_mul_add_ne_zero (x := n + (1 - r 0))
-    (y := -r 1) (by positivity) (by simp) τ
+  have hX := one_sub_ne_zero_of_norm_lt_one (UpperHalfPlane.norm_exp_two_pi_I_mul_add_lt_one
+    (x := (n + 1 : ℕ) + r 0) (y := r 1) (by positivity) (by simp) τ)
+  have hY := one_sub_ne_zero_of_norm_lt_one (UpperHalfPlane.norm_exp_two_pi_I_mul_add_lt_one
+    (x := n + (1 - r 0)) (y := -r 1) (by positivity) (by simp) τ)
   push_cast at hX hY
   rw [congrFun (siegelFactor_eq r n) τ]
   push_cast
@@ -141,8 +143,8 @@ private lemma logDeriv_siegelFactor {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r
   have h := siegelFactor_ne_zero h0 h1 τ n
   rw [congrFun (siegelFactor_eq r n) τ] at h
   rw [siegelFactor_eq, logDeriv_fun_mul (τ : ℂ) (left_ne_zero_of_mul h) (right_ne_zero_of_mul h)
-    (by fun_prop) (by fun_prop), UpperHalfPlane.logDeriv_one_sub_exp_two_pi_I_mul_add,
-    UpperHalfPlane.logDeriv_one_sub_exp_two_pi_I_mul_add]
+    (by fun_prop) (by fun_prop), Complex.logDeriv_one_sub_exp_two_pi_mul_I_mul_add,
+    Complex.logDeriv_one_sub_exp_two_pi_mul_I_mul_add]
   ring
 
 /-- The logarithmic derivative of the infinite product
@@ -218,7 +220,7 @@ private lemma logDeriv_siegelFunction_eq_of_hasSum {r : Fin 2 → ℝ} (h0 : 0 �
     field_simp [Complex.exp_ne_zero]
   rw [hg, logDeriv_fun_mul (f := fun z ↦ A z * C z) (g := T) _ hAC0 hT0 (by fun_prop) hTd,
     logDeriv_fun_mul (f := A) (g := C) _ hA0 hC0 hAd hCd, hAl,
-    hC, UpperHalfPlane.logDeriv_one_sub_exp_two_pi_I_mul_add, hT,
+    hC, Complex.logDeriv_one_sub_exp_two_pi_mul_I_mul_add, hT,
     logDeriv_tprod_siegelFactor h0 h1 τ (by rwa [hT] at hT0) hP hM]
   ring
 
