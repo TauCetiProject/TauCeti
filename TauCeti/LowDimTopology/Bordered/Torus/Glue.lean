@@ -275,13 +275,12 @@ theorem not_weaklyAdmissible_glueMirrorSolidTorus : ¬glueMirrorSolidTorus.Weakl
     rw [glueMirrorSolidTorus_def, mem_periodicDomains_glue_iff,
       mem_periodicDomains_mirrorSolidTorus_iff, mem_periodicDomains_solidTorus_iff]
     simp [P]
-  rw [HeegaardRegionSystem.weaklyAdmissible_iff]
-  intro hW
-  have h₀ : 0 ≤ P := fun x ↦ by
-    rcases exists_glueRegionLeft_or_exists_glueRegionRight mirrorSolidTorus solidTorus x with
+  refine HeegaardRegionSystem.not_weaklyAdmissible_of_mem_periodicDomains hP (fun x ↦ ?_) ?_
+  · rcases exists_glueRegionLeft_or_exists_glueRegionRight mirrorSolidTorus solidTorus x with
       ⟨r, rfl⟩ | ⟨r, rfl⟩ <;> simp [P, Pi.single_apply, apply_ite]
-  have := congrFun (hW P hP h₀) (glueRegionLeft mirrorSolidTorus solidTorus 1)
-  simp [P] at this
+  · intro h0
+    have := congrFun h0 (glueRegionLeft mirrorSolidTorus solidTorus 1)
+    simp [P] at this
 
 /-- The hat differential of the diagram glued from the mirror solid torus vanishes: it has no
 generator. -/
