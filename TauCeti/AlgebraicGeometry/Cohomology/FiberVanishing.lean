@@ -37,9 +37,10 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
 All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
 
 For a family of curves, vanishing of `H¹` on every closed fibre therefore makes `H⁰` locally free
-with formation commuting with every base change, over any Noetherian base. Grauert's theorem
-(`TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_pullback_of_succ`) gives the
-same conclusions for any locally constant fibre dimension, but needs `R` reduced.
+with formation commuting with every base change, over any Noetherian base. Over a reduced base,
+local constancy of the dimension of fibre `H¹` gives local freeness by
+`projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber` and base change by
+`bijective_cohomologyBaseChange_of_isLocallyConstant_succ`.
 
 The proof applies the algebraic fibre-vanishing theorem for complexes
 (`HomologicalComplex.subsingleton_homology_extendScalars_of_forall_subsingleton` and its
