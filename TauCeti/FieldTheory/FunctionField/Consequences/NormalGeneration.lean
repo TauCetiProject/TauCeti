@@ -224,31 +224,37 @@ theorem riemannRochSpace_nsmul_le_pow_of_isAlgClosed [IsAlgClosed k] (hF : IsFun
 namespace Divisor
 
 /-- **The tricanonical divisor is normally generated** in genus at least two, over an infinite
-exact constant field when `F` has at least `g` rational places (for instance over an algebraically
+field when `F` has at least `g` rational places (for instance over an algebraically
 closed field): for a canonical divisor `W`, every section of `n (3W)` is a sum of products of `n`
 sections of `3W`, since `deg 3W = 6g - 6 ≥ 3g`. -/
 theorem IsRiemannRochDivisor.riemannRochSpace_nsmul_three_nsmul_le_pow [Infinite k]
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+    (hF : IsFunctionField k F)
     (hrat : (genus k F : ℕ∞) ≤ {P : Place k F | P.degree = 1}.encard) {W : Divisor k F}
     (hW : W.IsRiemannRochDivisor (genus k F)) (hg : 2 ≤ genus k F) (n : ℕ) :
     riemannRochSpace (n • 3 • W) ≤ riemannRochSpace (3 • W) ^ n := by
+  obtain ⟨P, hP⟩ := Set.one_le_encard_iff_nonempty.mp
+    (hrat.trans' (by exact_mod_cast (show 1 ≤ genus k F by omega)))
+  have hex := P.isIntegrallyClosedIn_of_degree_eq_one hP
   refine riemannRochSpace_nsmul_le_pow hF hex hrat ?_ n
   rw [map_nsmul, nsmul_eq_mul, hW.degree_eq hF hex]
   push_cast
   omega
 
 /-- **The tricanonical class contains a normally generated pole divisor** in genus at least two,
-over an infinite exact constant field when `F` has at least `g` rational places (for instance over
+over an infinite field when `F` has at least `g` rational places (for instance over
 an algebraically closed field): some function `z` has pole divisor `3W + div s` for a function
 `s`, and every section of `n (z)_∞` is a sum of products of `n` sections of `(z)_∞`. This is the
 hypothesis under which the sections of `(z)_∞` embed the two-chart model built from `z` as a closed
 subscheme of the projective space of `L((z)_∞) ≅ L(3W)`. -/
 theorem IsRiemannRochDivisor.exists_poles_eq_three_nsmul_add_principal_and_le_pow [Infinite k]
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+    (hF : IsFunctionField k F)
     (hrat : (genus k F : ℕ∞) ≤ {P : Place k F | P.degree = 1}.encard) {W : Divisor k F}
     (hW : W.IsRiemannRochDivisor (genus k F)) (hg : 2 ≤ genus k F) :
     ∃ z s : Fˣ, poles hF z = 3 • W + principal hF s ∧
       ∀ n : ℕ, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n := by
+  obtain ⟨P, hP⟩ := Set.one_le_encard_iff_nonempty.mp
+    (hrat.trans' (by exact_mod_cast (show 1 ≤ genus k F by omega)))
+  have hex := P.isIntegrallyClosedIn_of_degree_eq_one hP
   have hdeg : degree (3 • W) = 3 * (2 * (genus k F : ℤ) - 2) := by
     rw [map_nsmul, nsmul_eq_mul, hW.degree_eq hF hex]
     push_cast
