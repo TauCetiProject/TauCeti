@@ -11,7 +11,8 @@ import TauCeti.Algebra.Homology.ModuleCat.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.MayerVietoris
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.Scheme.Induction
+import TauCeti.Order.SupClosed
 
 /-!
 # Perfect objects are compact in `D_QCoh`
@@ -33,14 +34,14 @@ the extension by zero of the restriction of `E` to `U`.
   complexes of modules are compact.
 * For an affine open `W` on which a strictly perfect complex represents `E`, `E_W` is in `𝒦`,
   because extension by zero carries objects compact relative to `D_QCoh(𝒪_W)` into `𝒦`.
-* For such a `W`, `E_U` is in `𝒦` for every union `U` of finitely many basic opens of `W`, by
-  induction on their number with the extension-by-zero Mayer–Vietoris triangle: the intersection
-  of a basic open with a union of basic opens is again such a union, with no more members.
-  Every quasi-compact open contained in `W` is such a union.
-* For a finite cover of `X` by such opens `W₁, …, W_m`, `E_U` is in `𝒦` for every quasi-compact
-  open `U` contained in `W₁ ∪ … ∪ W_k`, by induction on `k` with the triangle for
-  `U ∩ (W₁ ∪ … ∪ W_{k-1})` and `U ∩ W_k`. These opens and their intersection are quasi-compact
-  because `X` is quasi-separated. For `U = X`, `E_X` is `E`.
+* The shared Mayer–Vietoris induction on quasi-compact quasi-separated opens shows that
+  `E_U` is in `𝒦` whenever `U` is quasi-compact and a strictly perfect complex represents the
+  restriction of `E` to `U`.
+* Quasi-compact opens admitting such a representative are closed under intersections because
+  `X` is quasi-separated and strict perfectness is preserved by restriction. Compactness thus
+  extends to their finite unions by `TauCeti.finset_sup_of_inf_closed`, using the
+  extension-by-zero Mayer–Vietoris triangle. A finite cover of `X` by such opens gives
+  compactness of `E_X ≅ E`.
 
 ## References
 
@@ -115,54 +116,16 @@ private lemma StrictlyPerfectOn.mono {V W : X.Opens} (hE : StrictlyPerfectOn E W
   exact ⟨_, isStrictlyPerfect_restrict _ hP,
     ⟨Scheme.Hom.restrictIsoDerivedRestrict W.ι (X.homOfLE h) V.ι (X.homOfLE_ι h) e⟩⟩
 
-/-- Unions of finitely many basic opens of `W`, generalized over a common factor `c` so that the
-intersection with one more basic open is again of this form. -/
-private lemma extCompact_iSup_basicOpen {W : X.Opens} (hW : IsAffineOpen W)
-    (hE : StrictlyPerfectOn E W) (s : Finset Γ(X, W)) (c : Γ(X, W)) :
-    ExtCompact E (⨆ f ∈ s, X.basicOpen (c * f)) := by
-  classical
-  induction s using Finset.induction_on generalizing c with
-  | empty => simpa using extCompact_bot
-  | insert a s _ ih =>
-    rw [Finset.iSup_insert]
-    refine extCompact_sup ?_ (extCompact_of_isAffineOpen (hW.basicOpen _)
-      (hE.mono (X.basicOpen_le _))) (ih c)
-    have : X.basicOpen (c * a) ⊓ ⨆ f ∈ s, X.basicOpen (c * f) =
-        ⨆ f ∈ s, X.basicOpen (c * a * c * f) := by
-      simp only [inf_iSup_eq, ← Scheme.basicOpen_mul, mul_assoc]
-    rw [this]
-    exact ih _
-
-private lemma extCompact_of_le {U W : X.Opens} (hW : IsAffineOpen W) (hE : StrictlyPerfectOn E W)
-    (hU : IsCompact (U : Set X)) (hUW : U ≤ W) : ExtCompact E U := by
-  obtain ⟨s, rfl⟩ := hW.exists_finset_eq_iSup_basicOpen hU hUW
-  simpa using extCompact_iSup_basicOpen hW hE s 1
-
-/-- The induction on the number of members of a finite cover by affine opens on which `E` is
-represented by a strictly perfect complex. -/
-private lemma extCompact_of_le_iSup [QuasiSeparatedSpace X] (s : Finset X.Opens)
-    (hs : ∀ W ∈ s, IsAffineOpen W ∧ StrictlyPerfectOn E W) {U : X.Opens}
-    (hU : IsCompact (U : Set X)) (hUs : U ≤ ⨆ W ∈ s, W) : ExtCompact E U := by
-  classical
-  induction s using Finset.induction_on generalizing U with
-  | empty => simpa [le_bot_iff.1 (by simpa using hUs)] using extCompact_bot
-  | insert W s _ ih =>
-    obtain ⟨hW, hEW⟩ := hs W (Finset.mem_insert_self W s)
-    have hs' : ∀ W ∈ s, IsAffineOpen W ∧ StrictlyPerfectOn E W :=
-      fun W' h ↦ hs W' (Finset.mem_insert_of_mem h)
-    have hsc : IsCompact ((⨆ W ∈ s, W : X.Opens) : Set X) := by
-      simpa using s.isCompact_biUnion fun W' h ↦ (hs' W' h).1.isCompact
-    have hA : IsCompact ((U ⊓ ⨆ W ∈ s, W : X.Opens) : Set X) :=
-      hU.inter_of_isOpen hsc U.isOpen (⨆ W ∈ s, W).isOpen
-    have hB : IsCompact ((U ⊓ W : X.Opens) : Set X) :=
-      hU.inter_of_isOpen hW.isCompact U.isOpen W.isOpen
-    rw [Finset.iSup_insert] at hUs
-    have hUAB : U = (U ⊓ W) ⊔ (U ⊓ ⨆ W ∈ s, W) := by
-      rw [← inf_sup_left, inf_eq_left.2 hUs]
-    rw [hUAB]
-    refine extCompact_sup (extCompact_of_le hW hEW ?_ (inf_le_left.trans inf_le_right))
-      (extCompact_of_le hW hEW hB inf_le_right) (ih hs' hA inf_le_right)
-    exact hB.inter_of_isOpen hA (U ⊓ W).isOpen (U ⊓ ⨆ W ∈ s, W).isOpen
+/-- Compactness on a quasi-compact open admitting a strictly perfect representative, by
+Mayer–Vietoris induction from the affine opens. -/
+private lemma extCompact_of_isCompact [QuasiSeparatedSpace X] {U : X.Opens}
+    (hU : IsCompact (U : Set X)) (hE : StrictlyPerfectOn E U) : ExtCompact E U :=
+  Scheme.Opens.induction_on_isCompact_isQuasiSeparated
+    (P := fun V ↦ StrictlyPerfectOn E V → ExtCompact E V)
+    U hU (IsQuasiSeparated.of_quasiSeparatedSpace _) (fun _ hV ↦ extCompact_of_isAffineOpen hV)
+    (fun _ _ _ _ _ hV hW hVW h ↦ extCompact_sup
+      (hVW (h.mono (inf_le_left.trans le_sup_left))) (hV (h.mono le_sup_left))
+      (hW (h.mono le_sup_right))) hE
 
 /-- Every point of `X` lies in an affine open on which a strictly perfect complex represents the
 perfect object `E`. -/
@@ -194,10 +157,18 @@ theorem compactAlong_of_isPerfect (hE : isPerfect X E) : compactAlong (DQCoh X).
     obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ x))
     simp only [TopologicalSpace.Opens.mem_iSup]
     exact ⟨W y, Finset.mem_image_of_mem W hy, hxy⟩
-  have h := extCompact_of_le_iSup (t.image W) (by
-    simp only [Finset.mem_image]
-    rintro _ ⟨y, -, rfl⟩
-    exact ⟨hW y, hEW y⟩) (by simpa using isCompact_univ) hcover
+  have htop : (t.image W).sup id = ⊤ := top_unique (by
+    simpa only [Finset.sup_eq_iSup, id_eq] using hcover)
+  let B : Set X.Opens := {V | IsCompact (V : Set X) ∧ StrictlyPerfectOn E V}
+  have hB : InfClosed B := fun U hU V hV ↦
+    ⟨hU.1.inter_of_isOpen hV.1 U.isOpen V.isOpen, hU.2.mono inf_le_left⟩
+  have h := finset_sup_of_inf_closed (ExtCompact E) hB extCompact_bot
+    (fun V hV ↦ extCompact_of_isCompact hV.1 hV.2)
+    (fun _ _ hU hV hUV ↦ extCompact_sup hUV hU hV) (t.image W) (by
+      simp only [Finset.mem_image]
+      rintro _ ⟨y, -, rfl⟩
+      exact ⟨(hW y).isCompact, hEW y⟩)
+  rw [htop] at h
   exact h.of_iso (derivedRestrictExtendByZeroTopIso.app E)
 
 /-- **Perfect objects are compact** (Stacks, Proposition 36.17.1, the implication from perfect to

@@ -139,8 +139,8 @@ def TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso
   have : IsIso f := by
     refine (isIso_iff_of_isOpenCover (TopologicalSpace.IsOpenCover.mk hcover) f).2 fun i ↦ ?_
     have : IsIso ((R i).map ((restrictAdjunction (U i).ι).unit.app M)) :=
-      isIso_restrictFunctor_map_of_isIso_app _ _ fun V hV ↦
-        isIso_restrictAdjunction_unit_app_app (U i).ι M (by simpa using hV)
+      inferInstanceAs (IsIso ((restrictFunctor (U i).ι).map
+        ((restrictAdjunction (U i).ι).unit.app M)))
     have : PreservesColimitsOfShape (Discrete J) (R i) :=
       (restrictAdjunction (U i).ι).leftAdjoint_preservesColimits.preservesColimitsOfShape
     have : IsIso ((R i).map (Sigma.ι F i)) :=

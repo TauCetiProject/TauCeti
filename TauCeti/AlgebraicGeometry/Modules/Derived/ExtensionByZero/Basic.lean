@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjun
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 import Mathlib.CategoryTheory.Monad.Adjunction
+import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Shift
 import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
@@ -151,16 +152,9 @@ lemma derivedRestrictCompDerivedExtendByZeroIso_hom_app_Q_obj
 
 /-- Restriction to the empty open followed by extension by zero is zero. -/
 lemma isZero_derivedRestrictExtendByZero_bot_obj (E : DerivedCategory X.Modules) :
-    IsZero ((derivedRestrictExtendByZero (⊥ : X.Opens)).obj E) := by
-  let F := restrictExtendByZero (⊥ : X.Opens)
-  let K := Q.objPreimage E
-  have hK : IsZero ((F.mapHomologicalComplex (.up ℤ)).obj K) := by
-    rw [IsZero.iff_id_eq_zero]
-    apply HomologicalComplex.hom_ext
-    intro n
-    exact ((extendByZero (⊥ : X.Opens)).map_isZero (isZero_restrict_bot (K.X n))).eq_of_src _ _
-  exact (Q.map_isZero hK).of_iso
-    (F.mapDerivedCategory.mapIso (Q.objObjPreimageIso E).symm ≪≫ F.mapDerivedCategoryFactors.app K)
+    IsZero ((derivedRestrictExtendByZero (⊥ : X.Opens)).obj E) :=
+  (Functor.isZero_mapDerivedCategory_obj_iff (restrictExtendByZero (⊥ : X.Opens)) E).2
+    fun _ ↦ (extendByZero _).map_isZero (isZero_restrict_bot _)
 
 /-- Restriction to the full open followed by extension by zero recovers the original object. -/
 def derivedRestrictExtendByZeroTopIso :

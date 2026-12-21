@@ -134,19 +134,8 @@ example (k : Type u) [Field k] [HasDerivedCategory.{u} (Spec (.of k)).Modules] :
         (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ :
           (DQCoh (Spec (.of k))).FullSubcategory)) := by
   refine not_isCompactForCoproducts_sigma _ ?_
-  have hk : ¬ IsZero (ModuleCat.of k k) := by
-    rw [ModuleCat.isZero_of_iff_subsingleton]
-    exact not_subsingleton k
-  refine Set.infinite_univ.mono fun _ _ h ↦ hk ?_
-  -- The summand is `𝒪 = k~` in degree zero, whose cohomology in degree zero is `k~`.
-  have h₁ := ((homologyFunctor _ 0).map_isZero ((DQCoh _).ι.map_isZero h)).of_iso
-    ((singleFunctorCompHomologyFunctorIso _ 0).app _).symm
-  have h₂ : IsZero ((tilde.functor (CommRingCat.of k)).obj (ModuleCat.of k k)) :=
-    h₁.of_iso tildeSelf
-  rw [IsZero.iff_id_eq_zero]
-  refine (tilde.fullyFaithfulFunctor (R := CommRingCat.of k)).map_injective ?_
-  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_zero]
-  exact h₂.eq_of_src _ _
+  refine Set.infinite_univ.mono fun _ _ h ↦ not_isZero_unit (Spec (.of k)) ?_
+  exact IsZero.of_full_of_faithful_of_isZero (singleFunctor _ 0) _ ((DQCoh _).ι.map_isZero h)
 
 open TauCeti.AlgebraicGeometry.Scheme.Modules in
 open scoped Function in
