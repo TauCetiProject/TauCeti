@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.LocalProperties.Submodule
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Localization.Integer
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # Localization of Kähler differentials
@@ -33,8 +36,19 @@ of it: if `Ω[A⁄R]` is finite projective and the classes of `D xᵢ` form a ba
 `Ω[A⁄R] ⧸ J • Ω[A⁄R]` over `A ⧸ J`, then the `D xᵢ` form a basis of `Ω[A[1/g]⁄R]` for some
 `g ≡ 1 (mod J)`. This is Nakayama's lemma for the map `Aⁿ → Ω[A⁄R]` they define.
 
+For a local ring `L` obtained by localizing `A`, clearing denominators lifts a family in
+its maximal ideal to `A` while preserving linear independence of its differentials in the
+cotangent fibre over the residue field and each equation up to a unit of `L`.
+
 ## Main results
 
+* `Submonoid.exists_lift_linearIndependent_tmul_D`: lift a family with independent
+  differentials from a local ring to the original ring.
+* `Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`:
+  for a local ring
+  `L` obtained by localizing `A`, if `κ ⊗[L] Ω[L⁄R]` is finite over the residue field `κ`,
+  a family of elements of `A` with independent differentials extends to a family whose
+  differentials form a basis of that fibre.
 * `TauCeti.KaehlerDifferential.range_map_eq_localized₀_range`: localization of differentials
   localizes their image in the target differential module.
 * `TauCeti.KaehlerDifferential.mem_range_map_iff_forall_isMaximal`: membership in the global
@@ -185,6 +199,88 @@ theorem exists_sub_one_mem_and_basis_localizationAway [Module.Finite A Ω[A⁄R]
 
 end Basis
 
+
+open IsLocalRing TensorProduct
+
+section Lift
+
+variable {K A L : Type*} [CommRing K] [CommRing A] [CommRing L] [Algebra A L]
+  [Algebra K L] [IsLocalRing L]
+
+variable (K) in
+/-- In the cotangent fibre, differentiating a multiple of an element of the maximal
+ideal only retains the term differentiating that element. -/
+theorem tmul_D_mul_of_mem_maximalIdeal
+    (s : L) (f : maximalIdeal L) :
+    (1 : ResidueField L) ⊗ₜ[L] D K L ((f : L) * s) =
+      residue L s • ((1 : ResidueField L) ⊗ₜ[L] D K L (f : L)) := by
+  have hf := (residue_eq_zero_iff (f : L)).mpr f.property
+  simp [Derivation.leibniz, tmul_add, ← IsScalarTower.algebraMap_smul (ResidueField L),
+    ResidueField.algebraMap_eq, hf]
+
+/-- Clear denominators in a family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
+are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and each equation up to a
+unit. -/
+theorem _root_.Submonoid.exists_lift_linearIndependent_tmul_D (M : Submonoid A)
+    [IsLocalization M L] {ι : Type*} (f : ι → maximalIdeal L)
+    (hli : LinearIndependent (ResidueField L)
+      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
+    ∃ b : ι → A,
+      LinearIndependent (ResidueField L)
+        (fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (algebraMap A L (b i))) ∧
+      ∃ u : ι → Lˣ, ∀ i, algebraMap A L (b i) = (f i : L) * (u i : L) := by
+  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' M (f i : L)
+  have hus (i : ι) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
+  refine ⟨b, ?_, fun i ↦ (hus i).unit, hb⟩
+  let w (i : ι) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
+  convert hli.units_smul w using 1
+  ext i
+  rw [hb i, tmul_D_mul_of_mem_maximalIdeal K _ (f i)]
+  simp [w, Units.smul_def]
+
+end Lift
+
 end KaehlerDifferential
 
 end TauCeti
+
+open KaehlerDifferential IsLocalRing Submodule TensorProduct
+
+variable {R : Type*} [CommRing R]
+
+/-- **Completing elements with independent differentials to coordinates.** Let `L` be a
+localization of an `R`-algebra `A` which is a local ring, with finite cotangent fibre.
+Elements `f₀, …, f_{r-1}` of `A` whose differentials `1 ⊗ d(fᵢ)` are `κ`-linearly independent
+in `κ ⊗[L] Ω[L⁄R]` extend to elements `a₀, …, a_{n-1}` of `A`, the first `r` being the `fᵢ`,
+whose differentials `1 ⊗ d aⱼ` form a basis of `κ ⊗[L] Ω[L⁄R]`. -/
+theorem Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent
+    {A L : Type*} [CommRing A]
+    [Algebra R A] [CommRing L] [Algebra A L] [Algebra R L] [IsScalarTower R A L] [IsLocalRing L]
+    (M : Submonoid A) [IsLocalization M L]
+    [Module.Finite (ResidueField L) (ResidueField L ⊗[L] Ω[L⁄R])] {r : ℕ} (f : Fin r → A)
+    (hli : LinearIndependent (ResidueField L)
+      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (f i))) :
+    ∃ (n : ℕ) (h : r ≤ n) (a : Fin n → A), (∀ i, a (Fin.castLE h i) = f i) ∧
+      LinearIndependent (ResidueField L)
+        (fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) ∧
+      span (ResidueField L)
+        (Set.range fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) = ⊤ := by
+  set κ := ResidueField L
+  let δ : A → κ ⊗[L] Ω[L⁄R] := fun x ↦ (1 : κ) ⊗ₜ[L] D R L (algebraMap A L x)
+  -- The differentials of elements of `A` span the fibre of `Ω[L⁄R]`.
+  have hspan : span κ (Set.range δ) = ⊤ := by
+    have h := congrArg (Submodule.baseChange κ)
+      (span_range_map_derivation_of_isLocalization R A L M)
+    rw [baseChange_span, baseChange_top, ← Set.range_comp] at h
+    convert h using 3
+    ext x
+    simp [δ, map_D]
+  obtain ⟨n', z, hz, hli', hsp', -⟩ := hli.exists_sumElim_mem_of_span_eq_top hspan
+  -- Choose preimages in `A` of the vectors added to the `fᵢ`.
+  choose g hg using hz
+  have hcomp : (δ ∘ Fin.append f g) ∘ finSumFinEquiv = Sum.elim (δ ∘ f) z := by
+    ext (i | j) <;> simp [hg]
+  refine ⟨r + n', Nat.le_add_right r n', Fin.append f g, Fin.append_left' f g,
+    (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
+  refine (congrArg (span κ) ?_).trans hsp'
+  exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)

@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Independence.PhaseContraction
+import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -37,30 +38,6 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-section Semicontinuity
-
-variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
-
-/-- The essential supremum norm of a finite random sum is lower semicontinuous in
-its vector coefficients, including for laws without finite moments. -/
-theorem lowerSemicontinuous_lawNorm_top (ν : Measure 𝕜) :
-    LowerSemicontinuous (fun x : ι → E ↦ ν.lawNorm ∞ x) := by
-  have hrepr (x : ι → E) : ν.lawNorm ∞ x =
-      ⨆ z ∈ (Measure.pi fun _ : ι ↦ ν).support, ‖∑ i, z i • x i‖ₑ := by
-    have hm : StronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) :=
-      (by fun_prop : Continuous (fun z : ι → 𝕜 ↦ ∑ i, z i • x i)).stronglyMeasurable
-    rw [lawNorm_def, eLpNorm_exponent_top hm.aestronglyMeasurable,
-      eLpNormEssSup_eq_essSup_eNorm]
-    exact TauCeti.essSup_eq_iSup_support _
-      (by fun_prop : Continuous (fun z : ι → 𝕜 ↦ ‖∑ i, z i • x i‖ₑ)).lowerSemicontinuous
-      support_mem_ae
-  simp_rw [hrepr]
-  exact lowerSemicontinuous_biSup fun z _ ↦
-    (by fun_prop : Continuous (fun x : ι → E ↦ ‖∑ i, z i • x i‖ₑ)).lowerSemicontinuous
-
-end Semicontinuity
-
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι]
 
@@ -72,7 +49,7 @@ theorem eLpNorm_mul_lawNorm_top_le_of_symmetricLaw {g u : Measure 𝕜}
     (hg : TauCeti.SymmetricLaw 𝕜 id g) (hu : ∀ᵐ c ∂u, ‖c‖ = 1) (x : ι → E) :
     eLpNorm id ∞ g * u.lawNorm ∞ x ≤ g.lawNorm ∞ x := by
   have hF : LowerSemicontinuous (fun z : ι → 𝕜 ↦ u.lawNorm ∞ (fun i ↦ z i • x i)) :=
-    (lowerSemicontinuous_lawNorm_top u).comp (by fun_prop)
+    (lowerSemicontinuous_lawNorm u ∞).comp (by fun_prop)
   rw [g.lawNorm_eq_eLpNorm_lawNorm_smul hg hu x,
     eLpNorm_exponent_top hF.measurable.aestronglyMeasurable,
     eLpNormEssSup_eq_essSup_eNorm]
@@ -122,7 +99,7 @@ theorem lawNorm_top_eq_mul_of_symmetricLaw {g u : Measure 𝕜}
         rw [eLpNorm_exponent_top aestronglyMeasurable_id]
         exact ae_le_eLpNormEssSup
     have hF : LowerSemicontinuous (fun z : ι → 𝕜 ↦ u.lawNorm ∞ (fun i ↦ z i • x i)) :=
-      (lowerSemicontinuous_lawNorm_top u).comp (by fun_prop)
+      (lowerSemicontinuous_lawNorm u ∞).comp (by fun_prop)
     rw [g.lawNorm_eq_eLpNorm_lawNorm_smul hg hu.ae_norm_eq_one x,
       eLpNorm_exponent_top hF.measurable.aestronglyMeasurable]
     apply eLpNormEssSup_le_of_ae_eNorm_bound

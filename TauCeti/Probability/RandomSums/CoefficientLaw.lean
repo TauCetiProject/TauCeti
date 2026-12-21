@@ -50,7 +50,11 @@ Every positive moment of a unit probability law is one
 every exponent (`MeasureTheory.Measure.IsUnitLaw.memLp_id`), and every unit law is centred
 (`MeasureTheory.Measure.IsUnitLaw.integral_id`). A standard Gaussian law has finite moments of all
 finite orders (`MeasureTheory.Measure.IsStandardGaussianLaw.memLp_id`) and second absolute moment
-one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`). Together with
+one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`), is centred
+(`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id`) and, like a unit law, is invariant
+under every scalar of norm one (`MeasureTheory.Measure.IsStandardGaussianLaw.symmetricLaw`); a
+unit probability law has second absolute moment one as well
+(`MeasureTheory.Measure.IsUnitLaw.integral_norm_sq`). Together with
 `MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
 unit laws and at every finite exponent for standard Gaussian laws.
 
@@ -122,6 +126,14 @@ theorem IsUnitLaw.integral_id {ν : Measure 𝕜} (hν : IsUnitLaw ν) : ∫ z, 
   simp only [neg_one_mul] at h
   rw [integral_neg] at h
   exact _root_.neg_eq_self.mp h
+
+omit [BorelSpace 𝕜] in
+/-- A unit probability law has second absolute moment one. -/
+theorem IsUnitLaw.integral_norm_sq {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) :
+    ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
+  rw [integral_congr_ae (hν.ae_norm_eq_one.mono fun z hz ↦ by simp [hz] :
+    (fun z : 𝕜 ↦ ‖z‖ ^ 2) =ᵐ[ν] fun _ ↦ (1 : ℝ))]
+  simp
 
 /-- A unit law is characterized by its concentration on unit scalars and its invariance under
 multiplication by them. -/
@@ -206,6 +218,20 @@ theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGau
       StrongDual.re_extendRCLike_apply]
   rw [hL, hμ, hν]
 
+/-- Multiplication by a fixed scalar of norm one preserves a standard Gaussian law. -/
+theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
+    {a : 𝕜} (ha : ‖a‖ = 1) : ν.map (a * ·) = ν := by
+  refine IsStandardGaussianLaw.unique (fun b ↦ ?_) hν
+  -- Each real projection of the rotated law is the projection of `ν` along `b * a`.
+  have ha' : ‖a‖₊ = 1 := by ext; simpa using ha
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  simpa [Function.comp_def, mul_assoc, ha'] using hν (b * a)
+
+/-- A standard Gaussian law is field-symmetric: every scalar of norm one preserves it. -/
+theorem IsStandardGaussianLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν := symmetricLaw_iff.2 fun a ha ↦
+  ⟨by fun_prop, aemeasurable_id, by simpa [smul_eq_mul] using hν.map_const_mul ha⟩
+
 /-- Every real projection of a standard Gaussian law has finite moments of all finite
 orders. -/
 theorem IsStandardGaussianLaw.memLp_re_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
@@ -247,6 +273,21 @@ theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStan
   · simp [h]
   · rw [RCLike.norm_I_of_ne_zero h]
     norm_num
+
+/-- A standard Gaussian law is centred. -/
+theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    ∫ z, z ∂ν = 0 := by
+  -- Each real projection has the law of a centred real Gaussian.
+  have hproj (a : 𝕜) : ∫ z, RCLike.re (a * z) ∂ν = 0 := by
+    rw [← integral_map (f := fun x : ℝ ↦ x) (by fun_prop) (by fun_prop), hν a]
+    exact integral_id_gaussianReal
+  have := hν.isProbabilityMeasure
+  have hint : Integrable (fun z : 𝕜 ↦ z) ν := (hν.memLp_id ENNReal.one_ne_top).integrable le_rfl
+  refine RCLike.ext ?_ ?_
+  · rw [← integral_re hint]
+    simpa using hproj 1
+  · rw [← integral_im hint]
+    simpa [RCLike.I_mul_re, integral_neg] using hproj RCLike.I
 
 /-- The real standard normal law is a standard Gaussian law. -/
 @[simp]

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduc
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Constructions.Basic
 
 /-!
@@ -208,14 +207,10 @@ theorem isSmoothEmbedding_fst_orbitFiberProduct_of_isLocallyClosed [SigmaCompact
   -- Read `𝔤*` with its module topology, through the coordinates `ν ↦ (ν (b i))ᵢ`.
   let _ : TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
   have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  let e := ModuleTopology.equivFunHomeomorph b.dualBasis
-  have he : (fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦
-      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c o (b i)) =
-        e ∘ (Lie.coadjointRepresentation ℝ I G).orbitMap c :=
-    funext fun o ↦ funext fun i ↦ by simp [e, ModuleTopology.equivFunHomeomorph_apply]
-  rw [he] at hO
+  have he := Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation b c
+  rw [← he] at hO
   exact h.isSmoothEmbedding_fst_orbitFiberProduct hreg b
-    (he ▸ (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff e c).2 hO)
+    (he ▸ (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff _ c).2 hO)
 
 end IsEquivariantMomentMap
 

@@ -19,10 +19,14 @@ the smooth Lie functor.
 ## Main results
 
 * `ContinuousMonoidHom.lieMap` is the Lie map of a continuous homomorphism.
+* `ContinuousMonoidHom.leftInvariantDerivationEquivGroupLieAlgebra_lieMap`: the Lie map, read on
+  the tangent spaces at the identity, is the differential at the identity.
 * `ContinuousMonoidHom.lieMap_comp` gives its composition law.
 * `ContinuousMonoidHom.lieMap_injective` gives faithfulness on preconnected sources.
 * `ContinuousMonoidHom.lieMap_apply_eq_of_lieExp`: a real-linear map `φ` with
   `exp ∘ φ = f ∘ exp` is the Lie map of `f`.
+* `ContinuousMonoidHom.bijective_lieMap_iff_bijective_groupLieAlgebraMap`: the Lie map of `f` is
+  bijective exactly when its differential at the identity is.
 -/
 
 public section
@@ -58,6 +62,22 @@ theorem lieMap_def (f : G →ₜ* G') :
     lieMap (I := I) (I' := I') f =
       _root_.lieMap (f.toContMDiffMonoidMorphism I I') :=
   (rfl)
+
+/-- Read on the tangent spaces at the identity, the Lie map of a continuous homomorphism `f` is its
+differential `df` at the identity, `MonoidHom.groupLieAlgebraMap`. -/
+theorem leftInvariantDerivationEquivGroupLieAlgebra_lieMap [T2Space G] [T2Space G']
+    (h₁ : I.IsInteriorPoint (1 : G)) (h₁' : I'.IsInteriorPoint (1 : G')) (f : G →ₜ* G')
+    (X : LeftInvariantDerivation I G) :
+    leftInvariantDerivationEquivGroupLieAlgebra h₁' (lieMap (I := I) (I' := I') f X) =
+      (f : G →* G').groupLieAlgebraMap I I' (leftInvariantDerivationEquivGroupLieAlgebra h₁ X) := by
+  have h := leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
+    (f.toContMDiffMonoidMorphism I I') X
+  have hf : (f.toContMDiffMonoidMorphism I I').toMonoidHom = (f : G →* G') :=
+    MonoidHom.ext fun x ↦ by simp
+  rw [hf, LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at h
+  rw [lieMap_def]
+  exact h.symm
 
 /-- The Lie map of the identity continuous homomorphism is the identity. -/
 @[simp]
@@ -127,5 +147,29 @@ theorem lieMap_apply_eq_of_lieExp [T2Space G] [BoundarylessManifold I G] [T2Spac
   ext t
   rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply, ← map_smul,
     ← map_lieExp, ← map_smul, h]
+
+section GroupLieAlgebra
+
+variable [T2Space G] [BoundarylessManifold I G] [T2Space G'] [BoundarylessManifold I' G']
+
+/-- **The Lie map is bijective exactly when the differential is.** The Lie map of a continuous
+homomorphism of Lie groups without boundary is bijective exactly when its differential at the
+identity is. -/
+theorem bijective_lieMap_iff_bijective_groupLieAlgebraMap (f : G →ₜ* G') :
+    Function.Bijective (lieMap (I := I) (I' := I') f) ↔
+      Function.Bijective ((f : G →* G').groupLieAlgebraMap I I') := by
+  set ε := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  set ε' := leftInvariantDerivationEquivGroupLieAlgebra (I := I') (G := G')
+    BoundarylessManifold.isInteriorPoint
+  have hconj : ⇑((f : G →* G').groupLieAlgebraMap I I') =
+      ε' ∘ lieMap (I := I) (I' := I') f ∘ ε.symm := by
+    ext ξ
+    simp only [Function.comp_apply, ε', ε,
+      leftInvariantDerivationEquivGroupLieAlgebra_lieMap BoundarylessManifold.isInteriorPoint
+        BoundarylessManifold.isInteriorPoint, LinearEquiv.apply_symm_apply]
+  rw [hconj, ε'.bijective.of_comp_iff', ε.symm.bijective.of_comp_iff]
+
+end GroupLieAlgebra
 
 end ContinuousMonoidHom

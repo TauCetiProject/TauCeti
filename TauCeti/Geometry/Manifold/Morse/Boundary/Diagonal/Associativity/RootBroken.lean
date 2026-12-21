@@ -309,24 +309,19 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_Icc
   have hκ (u : M × (ℝ × M)) : κ u = (u.1, (ε * u.2.1 + (x.1 - ε / 2), u.2.2)) := by
     simp [κ, Prod.map, affineHomeomorph_apply]
   have hκ₀ : κ (a₁, ((1 : ℝ) / 2, x.2)) = (a₁, x) := by rw [hκ, hx₀]
-  have hset : insert (a₁, ((1 : ℝ) / 2, x.2)) {w : M × (ℝ × M) |
-      w.2 ∈ hZ₀.parametrizedPairSlice (hZ₁.prod (hZ₂.prod hZ₃)) (treeFamily G ε (x.1 - ε / 2))
-        p (b, c, d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} =
-      κ ⁻¹' insert (a₁, x) ({w | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
+  have hrec (w : M × (ℝ × M)) :
+      (w.2 ∈ hZ₀.parametrizedPairSlice (hZ₁.prod (hZ₂.prod hZ₃)) (treeFamily G ε (x.1 - ε / 2))
+        p (b, c, d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2) ↔
+      κ w ∈ {w : M × (ℝ × M) | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
         w.2.2 ∈ hZ₁.flow.stableSet b ∧ G w.2 ∈ hZ₂.flow.stableSet c ∧
         G w.2 ∈ hZ₃.flow.stableSet d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} ∩
-          {w | w.2.1 ∈ Icc (x.1 - ε / 2) (x.1 + ε / 2)}) := by
-    ext ⟨w₁, s, v⟩
-    rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
-    refine or_congr_right ?_
+          {w | w.2.1 ∈ Icc (x.1 - ε / 2) (x.1 + ε / 2)} := by
+    obtain ⟨w₁, s, v⟩ := w
     simp only [mem_ofPred_eq, mem_inter_iff, mem_parametrizedPairSlice_treeFamily_iff hZ₁ hZ₂ hZ₃,
       hκ, ← hIcc]
     tauto
-  rw [hset] at hN₀ hN₀w
-  have hmap := Filter.image_mem_map (m := κ) hN₀w
-  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage, hκ₀] at hmap
-  exact ⟨κ '' N₀, δ, hδ, e₀.trans (κ.image N₀), by simpa [he₀] using hκ₀,
-    (image_mono hN₀).trans (κ.image_preimage _).subset, hmap⟩
+  exact κ.exists_homeomorph_Ico_of_subset_preimage hκ₀ (fun w hw ↦ (hrec w).1 hw)
+    (fun w hw ↦ (hrec w).2 hw) ⟨N₀, δ, hδ, e₀, he₀, hN₀, hN₀w⟩
 
 /-- **Half-open gluing charts at a tree broken at the root.** Let `Z₀` be a Morse–Smale
 pseudo-gradient adapted to a Morse function `φ₀`, `Z₁`, `Z₂` and `Z₃` pseudo-gradients adapted to
@@ -391,31 +386,6 @@ variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x :
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
   {p a q r s a₁ : M} {x : ℝ × M}
 
-omit [CompactSpace M] [T2Space M] in
-/-- Half-open charts of records transfer between two sets of trees which agree over a
-neighbourhood `S` of the length of `x`: the trees `y` of `T` with `y.1 ∈ S` are those satisfying
-`P`. -/
-private theorem exists_homeomorph_Ico_of_forall_fst_mem {S : Set ℝ} {P : ℝ × M → Prop}
-    {T : Set (ℝ × M)} {Q : M × (ℝ × M) → Prop} {a₁ : M} {x : ℝ × M} (hS : S ∈ 𝓝 x.1)
-    (hT : ∀ y : ℝ × M, y.1 ∈ S → (y ∈ T ↔ P y))
-    (h : ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (a₁, x) ∧
-      N ⊆ insert (a₁, x) {w | w.2.1 ∈ S ∧ P w.2 ∧ Q w} ∧
-      N ∈ 𝓝[insert (a₁, x) {w | P w.2 ∧ Q w}] (a₁, x)) :
-    ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (a₁, x) ∧
-      N ⊆ insert (a₁, x) {w | w.2 ∈ T ∧ Q w} ∧
-      N ∈ 𝓝[insert (a₁, x) {w | w.2 ∈ T ∧ Q w}] (a₁, x) := by
-  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
-  refine ⟨N, δ, hδ, e, he, hN.trans (insert_subset_insert fun w hw ↦
-    ⟨(hT w.2 hw.1).2 hw.2.1, hw.2.2⟩), ?_⟩
-  -- Near `(a₁, x)` the lengths lie in `S`.
-  rw [nhdsWithin_restrict' _
-    ((continuous_fst.comp continuous_snd).continuousAt.preimage_mem_nhds hS)]
-  refine nhdsWithin_mono _ ?_ hNw
-  rintro w ⟨rfl | ⟨hw, hw'⟩, hwS⟩
-  exacts [Or.inl rfl, Or.inr ⟨(hT w.2 hwS).1 hw, hw'⟩]
-
 /-- **Trees broken at the root are endpoints.** For Morse–Smale trees, with `X₀` Morse–Smale and
 `f₀` Morse, let `a₁` be a point of a trajectory of `X₀` from `p` to a critical point `a` with
 `ind p = ind a + 1`, and `x` a tree from `a` to `q`, `r` and `s`, where
@@ -445,7 +415,7 @@ theorem exists_homeomorph_Ico_of_root (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
         hY.flow (-y.1) y.2 ∈ hX₁.flow.stableSet q ∧ hY.flow (-y.1) y.2 ∈ hX₂.flow.stableSet r)
       (fun y hy ↦ hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' (le_of_lt hy))
       (h₀.exists_homeomorph_Ico_of_tree hX₃ hX₁ hX₂ hf₀
-        (hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd))
+        hY.contMDiff_flow_neg_fst
         (fun _ _ _ _ y hy hu hb hc hd ↦ h.isTreeTransverseAt_of_fst_neg
           ((hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' (le_of_lt hy)).2
             ⟨hu, hb, hc, hd⟩) hy)
@@ -477,9 +447,7 @@ theorem mem_closure_morseTreeSlice_of_root (h : IsMorseSmaleTree hX₀ hX₁ hX�
     x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_root h₀ hf₀ hpa haqrs ha₁ hx
   -- Away from `0`, the arc records trees from `p`, and it starts at `(a₁, x)`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+  exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 end IsAdaptedPseudoGradient.IsMorseSmaleTree
 

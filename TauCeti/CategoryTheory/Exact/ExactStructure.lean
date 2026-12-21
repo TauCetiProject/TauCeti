@@ -79,6 +79,13 @@ attribute [instance] ConflationClass.isClosedUnderIsomorphisms
 
 namespace ConflationClass
 
+/-- Every conflation is short exact when the category has a zero object. -/
+theorem shortExact_of_conflation [HasZeroObject C] (E : ConflationClass C)
+    {S : ShortComplex C} (hS : E.Conflation S) : S.ShortExact := by
+  have hk := E.isKernelCokernelPair S hS
+  let := hk.hasHomology
+  exact hk.shortExact
+
 /-- Two conflation classes are equal when they distinguish the same short complexes. -/
 @[ext]
 theorem ext (E F : ConflationClass C) (h : ∀ S, E.Conflation S ↔ F.Conflation S) : E = F := by

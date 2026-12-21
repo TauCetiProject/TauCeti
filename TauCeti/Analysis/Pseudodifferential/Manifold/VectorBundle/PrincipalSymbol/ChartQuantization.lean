@@ -28,7 +28,9 @@ source and a covector `ξ ∈ T*ₓM`,
 where `η` is the frequency dual to `ξ ∘ (de_x)⁻¹`
 (`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization`), and it
 vanishes off the chart source
-(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem`).
+(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem`), and
+indeed off the image `e⁻¹(supp φ)` of the support of the output cutoff
+(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image`).
 So a chart principal symbol, read back on the cotangent bundle through the chart and the frames,
 is the principal symbol of its quantization: principal symbols of operators between bundles
 transform as `Hom(E, F)`-valued functions on the cotangent bundle (Hörmander III, §18.1; Taylor,
@@ -214,6 +216,21 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem {x : 
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_sum he t t' φ ψ hφ hψ a hρ hρψ
     hρ' hρ'φ]
   simp [classicalPrincipalSymbol_chartQuantization_of_notMem he φ ψ _ hx ξ]
+
+/-- Off the image `e⁻¹(supp φ)` of the support of the output cutoff, the principal symbol of a
+chart quantization between bundles vanishes. This strengthens
+`sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem`, since `e⁻¹(supp φ)` lies in
+the chart source. -/
+theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image {x : M}
+    (hx : x ∉ e.symm '' tsupport φ) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (e.sectionChartQuantization he t t' φ ψ hφ hψ a) x ξ = 0 := by
+  by_cases hxe : x ∈ e.source
+  · have hφx : φ (e x) = 0 :=
+      image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨e x, h, e.left_inv hxe⟩
+    ext u
+    simp [sectionClassicalPrincipalSymbol_sectionChartQuantization he t t' φ ψ hφ hψ a hxe, hφx]
+  · exact sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem he t t' φ ψ hφ hψ a
+      hxe ξ
 
 /-- **Ellipticity of a chart quantization between bundles.** At a point `x` of the chart source
 where `φ ψ` does not vanish, the chart quantization of `a` is elliptic exactly when the principal
