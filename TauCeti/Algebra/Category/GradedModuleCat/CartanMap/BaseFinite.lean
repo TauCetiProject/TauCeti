@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
+public import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Simple classes and graded dimensions in `G₀^gr(fdmod A)`
@@ -117,15 +118,10 @@ theorem span_range_laurentK0_baseFinite_eq_top
         (gradedBaseFiniteModulesExactStructure_conflation_iff T).2 hS
       rw [LaurentK0.of_conflation.{uA} _ hT]
       exact G.add_mem (hX₁ h₁) (hX₃ h₃)
-  refine top_unique fun x _ => ?_
-  clear ‹x ∈ ⊤›
-  obtain ⟨x, rfl⟩ :=
-    (LaurentK0.ofExactK0.{uA} (gradedBaseFiniteModulesExactStructure 𝒜)).surjective x
-  induction x using ExactK0.induction_on with
-  | zero => simp
-  | of M => simpa using hmem M
-  | add x y hx hy => simpa using Submodule.add_mem _ hx hy
-  | neg x hx => simpa using Submodule.neg_mem _ hx
+  -- Every class lies in `G`, since the quotient map by `G` kills every generator `[M]`.
+  have hG : G.mkQ = 0 :=
+    LaurentK0.hom_ext _ fun M => by simpa using (Submodule.Quotient.mk_eq_zero G).2 (hmem M)
+  rw [← Submodule.ker_mkQ G, hG, LinearMap.ker_zero]
 
 end Span
 
@@ -192,12 +188,10 @@ theorem linearIndependent_laurentK0_baseFinite_of_smulGradedDimension {e : I →
     (hne : Pairwise fun i j => (S j).obj.smulGradedDimension (e i) = 0)
     (hself : ∀ i, (S i).obj.smulGradedDimension (e i) ≠ 0) :
     LinearIndependent (LaurentPolynomial ℤ) fun i =>
-      LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) (S i) := by
-  refine linearIndependent_iff'.2 fun s g hrel i hi => ?_
-  have h := congr(gradedBaseFiniteIdempotentCoordinate (he i) (he₀ i) $hrel)
-  rw [map_sum, map_zero, Finset.sum_eq_single i (fun j _ hji => by simp [hne hji.symm])
-    (fun hi' => absurd hi hi')] at h
-  simpa [hself i] using h
+      LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) (S i) :=
+  LinearIndependent.of_pairwise_dual_eq_zero_ne_zero _
+    (fun i => gradedBaseFiniteIdempotentCoordinate (he i) (he₀ i))
+    (fun i j hij => by simp [hne hij]) fun i => by simp [hself i]
 
 end Coordinate
 

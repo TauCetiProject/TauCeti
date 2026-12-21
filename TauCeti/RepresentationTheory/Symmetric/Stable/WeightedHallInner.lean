@@ -69,9 +69,11 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
 * `TauCeti.SymmetricFunction.weightedHallInner_one`: the weight `1` gives the Hall inner product.
 * `TauCeti.SymmetricFunction.weightedHallInner_psumScale_left`,
   `TauCeti.SymmetricFunction.weightedHallInner_psumScale_right`,
-  `TauCeti.SymmetricFunction.hallInner_psumScale_left`: scaling the power sums by a weight `c'`
+  `TauCeti.SymmetricFunction.hallInner_psumScale_left`,
+  `TauCeti.SymmetricFunction.hallInner_psumScale_right`: scaling the power sums by a weight `c'`
   (`TauCeti.SymmetricFunction.psumScale`) on either side multiplies the weights,
-  `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular `⟨x, y⟩_c = ⟨psumScale c x, y⟩`.
+  `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular
+  `⟨x, y⟩_c = ⟨psumScale c x, y⟩ = ⟨x, psumScale c y⟩`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
@@ -292,12 +294,18 @@ theorem weightedHallInner_psumScale_right (c c' : ℕ → R) (x y : SymmetricFun
     weightedHallInner R c x (psumScale c' y) = weightedHallInner R (c * c') x y := by
   rw [weightedHallInner_comm, weightedHallInner_psumScale_left, weightedHallInner_comm]
 
+/-- **The weighted Hall inner product is the Hall inner product after scaling the power sums on the
+right**: `⟨x, y⟩_c = ⟨x, psumScale c y⟩`. -/
+theorem hallInner_psumScale_right (c : ℕ → R) (x y : SymmetricFunction R) :
+    hallInner R x (psumScale c y) = weightedHallInner R c x y := by
+  rw [← weightedHallInner_one, weightedHallInner_psumScale_right,
+    weightedHallInner_congr (c' := c) fun r _ => by simp]
+
 /-- **The weighted Hall inner product is the Hall inner product after scaling the power sums**:
 `⟨x, y⟩_c = ⟨psumScale c x, y⟩`. -/
 theorem hallInner_psumScale_left (c : ℕ → R) (x y : SymmetricFunction R) :
     hallInner R (psumScale c x) y = weightedHallInner R c x y := by
-  rw [← weightedHallInner_one, weightedHallInner_psumScale_left]
-  exact LinearMap.congr_fun₂ (congrArg _ (funext fun r => one_mul (c r))) x y
+  rw [hallInner_comm, hallInner_psumScale_right, weightedHallInner_comm]
 
 end Weighted
 

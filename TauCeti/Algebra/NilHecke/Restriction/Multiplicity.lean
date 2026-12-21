@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.NilHecke.Restriction.Classification
 public import TauCeti.Algebra.NilHecke.Concatenation.Grading
-public import TauCeti.Algebra.NilHecke.Coinvariant.Dimension
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.BaseFinite
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
@@ -139,17 +138,23 @@ end GradedDimension
 
 section Multiplicity
 
-variable (K : Type u) [Field K] (n m : ℕ)
+section BaseFinite
 
-/-- The restriction of `L(n + m)` as a finite-dimensional graded module. -/
+variable (R : Type u) [CommRing R] (n m : ℕ)
+
+/-- The restriction of `L(n + m)` as a graded module finite over the base ring. -/
 abbrev normalizedRestrictedCoinvariantModuleBaseFinite :
-    (gradedBaseFiniteModules (tensorProductGrading K n m).piece).FullSubcategory :=
-  ⟨normalizedRestrictedCoinvariantModule K n m, gradedBaseFiniteModules_iff.2 inferInstance⟩
+    (gradedBaseFiniteModules (tensorProductGrading R n m).piece).FullSubcategory :=
+  ⟨normalizedRestrictedCoinvariantModule R n m, gradedBaseFiniteModules_iff.2 inferInstance⟩
 
-/-- `L(n) ⊠ L(m)` as a finite-dimensional graded module. -/
+/-- `L(n) ⊠ L(m)` as a graded module finite over the base ring. -/
 abbrev normalizedOuterCoinvariantModuleBaseFinite :
-    (gradedBaseFiniteModules (tensorProductGrading K n m).piece).FullSubcategory :=
-  ⟨normalizedOuterCoinvariantModule K n m, gradedBaseFiniteModules_iff.2 inferInstance⟩
+    (gradedBaseFiniteModules (tensorProductGrading R n m).piece).FullSubcategory :=
+  ⟨normalizedOuterCoinvariantModule R n m, gradedBaseFiniteModules_iff.2 inferInstance⟩
+
+end BaseFinite
+
+variable (K : Type u) [Field K] (n m : ℕ)
 
 /-- **`G₀^gr(fdmod (NHₙ ⊗ NHₘ))` is free of rank one on the class of `L(n) ⊠ L(m)`.** Every
 finite-dimensional graded simple is a shift of `L(n) ⊠ L(m)`, so its class spans, and its graded

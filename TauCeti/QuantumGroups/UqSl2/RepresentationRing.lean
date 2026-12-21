@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Biproducts
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.EssentiallySmall
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 public import TauCeti.QuantumGroups.UqSl2.Character
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Basic
