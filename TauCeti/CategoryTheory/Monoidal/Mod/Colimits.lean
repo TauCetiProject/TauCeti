@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Presentable.Basic
 public import Mathlib.CategoryTheory.Monoidal.Mod
 public import Mathlib.CategoryTheory.Limits.Creates
 
@@ -190,6 +191,13 @@ noncomputable instance forgetCreatesColimits
     [PreservesColimitsOfSize.{v₃, u₃} (actionLeft D A)] :
     CreatesColimitsOfSize.{v₃, u₃} (forget (D := D) A) where
   CreatesColimitsOfShape := inferInstance
+
+/-- The forgetful functor preserves filtered colimits whenever the action preserves
+colimits of the corresponding size. -/
+instance forget_isCardinalAccessible (κ : Cardinal.{u₃}) [Fact κ.IsRegular]
+    [PreservesColimitsOfSize.{u₃, u₃} (actionLeft D A)] [HasColimitsOfSize.{u₃, u₃} D] :
+    (forget (D := D) A).IsCardinalAccessible κ where
+  preservesColimitOfShape J _ _ := by infer_instance
 
 /-- Modules inherit colimits of any size existing in the ambient category and preserved
 by the monoid's action. -/
