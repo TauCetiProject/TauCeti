@@ -161,8 +161,9 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 <
     have := NormedRing.norm_inverse_one_sub_le hx1
     rwa [NormedRing.inverse_one_sub x hx1, norm_one, sub_self, zero_add] at this
   calc ‖Ring.inverse (v : A)‖ = σ / (σ + τ) * ‖(↑u⁻¹ : A)‖ := by
-        rw [Ring.inverse_unit]
-        change ‖(((σ + τ) / σ : ℝ) : 𝕜)⁻¹ • (↑u⁻¹ : A)‖ = _
+        unfold v c
+        rw [Ring.inverse_unit, Units.smul_inv, Units.val_smul, Units.smul_def,
+          Units.val_inv_eq_inv_val, Units.val_mk0]
         rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos (div_pos hst hσ), inv_div]
     _ ≤ σ / (σ + τ) * (1 - ‖x‖)⁻¹ := by gcongr
     _ = 1 / (1 - τ * ((n - 1) / σ)) := by
