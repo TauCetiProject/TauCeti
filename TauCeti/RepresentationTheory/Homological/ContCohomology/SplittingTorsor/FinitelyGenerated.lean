@@ -124,15 +124,18 @@ theorem discreteSplittingClass_def [Nonempty S.AddSection] :
   rw [discreteSplittingClass]
 
 /-- The inverse of `TauCeti.PointwiseHom.topRepIsoInternalHom` carries the discrete splitting class
-back to the pointwise splitting class. -/
+back to the pointwise splitting class. The left-hand side is stated through `dsimp% only`:
+Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
+before it looks a term up. -/
+@[simp]
 theorem coeffMap_inv_discreteSplittingClass [Nonempty S.AddSection] :
-    (continuousCohomologyFunctor _ _ 1).map (PointwiseHom.topRepIsoInternalHom G C A).inv
-      S.discreteSplittingClass =
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{0, u, u} _ _ 1).map
+        (PointwiseHom.topRepIsoInternalHom G C A).inv)) S.discreteSplittingClass =
       S.splittingClass := by
-  rw
-    [discreteSplittingClass_def, ← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
-      Iso.hom_inv_id,
-    CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  rw [discreteSplittingClass_def]
+  exact ((continuousCohomologyFunctor _ _ 1).mapIso
+    (PointwiseHom.topRepIsoInternalHom G C A)).hom_inv_id_apply S.splittingClass
 
 /-- The discrete splitting class is the class of the discrete splitting cochain of any additive
 section. -/

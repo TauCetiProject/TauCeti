@@ -227,19 +227,24 @@ theorem longExact_exact₃ (n : ℕ) :
   have h := S.topShortExact.longExact_exact₃ n
   rwa [← S.forget₂_map_delta_eq_topShortExact_delta] at h
 
+-- The `simp` lemmas below state their coefficient maps through `dsimp% only`: Mathlib's
+-- `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap` before it
+-- looks a term up, so the plain `(continuousCohomologyFunctor _ _ n).map f` form is never found.
 /-- The connecting map kills the image of `Hⁿ(G, B) → Hⁿ(G, C)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem coeffMap_proj_comp_delta (n : ℕ) :
-    (continuousCohomologyFunctor _ _ n).map
-      (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) ≫ S.delta n = 0 :=
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant))) ≫ S.delta n = 0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₃ n).apply_apply_eq_zero x
 
 /-- The coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` kills the image of the connecting map. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem delta_comp_coeffMap_incl (n : ℕ) :
     S.delta n ≫
-      (continuousCohomologyFunctor _ _ (n + 1)).map
-        (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) =
+      (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+        ((continuousCohomologyFunctor _ _ (n + 1)).map
+          (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant))) =
       0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₁ n).apply_apply_eq_zero x
 

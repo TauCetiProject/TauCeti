@@ -68,10 +68,14 @@ noncomputable def h2MuToUnits :
 
 /-- Transporting a `μ₂`-class to trivial `𝔽₂` coefficients before applying
 `TauCeti.h2MuToUnits` recovers the Kummer-sequence map at `n = 2`. This equation characterizes
-the coefficient transport used in `TauCeti.h2MuToUnits`. -/
-@[reassoc]
+the coefficient transport used in `TauCeti.h2MuToUnits`. The coefficient map is stated through
+`dsimp% only`: Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a
+`homologyMap` before it looks a term up. -/
+@[simp, reassoc (attr := simp)]
 theorem kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits :
-    (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).hom ≫ h2MuToUnits K =
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{0, u, u} _ _ 2).map (kummerCoeffIsoTrivialF2 K).hom)) ≫
+      h2MuToUnits K =
       h2KummerToUnits K 2 :=
   Iso.hom_inv_id_assoc
     ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
@@ -83,10 +87,8 @@ coefficient identification `TauCeti.kummerCoeffIsoTrivialF2`, followed by the Ku
 theorem h2MuToUnits_def :
     h2MuToUnits K =
       (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).inv ≫
-        h2KummerToUnits K 2 := by
-  rw [← kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits, ← Category.assoc,
-    ← CategoryTheory.Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
-    Category.id_comp]
+        h2KummerToUnits K 2 :=
+  (rfl)
 
 /-- **The map `H²(G_K, 𝔽₂) → H²(G_K, (Kˢ)ˣ)` is injective.** -/
 theorem h2MuToUnits_injective : Function.Injective (h2MuToUnits K).hom :=

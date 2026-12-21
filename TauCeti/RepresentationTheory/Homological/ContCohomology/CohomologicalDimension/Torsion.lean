@@ -87,8 +87,8 @@ private theorem CohomologicalDimensionLE.nsmul_eq_zero {n : ℕ}
   have hx := congrArg (fun f ↦ (f : continuousCohomology i _ ⟶ _) x) hmap
   simp only [ConcreteCategory.comp_apply,
     Subsingleton.elim (α := continuousCohomology i (ofDiscreteModule ℤ G K))
-      ((continuousCohomologyFunctor _ _ i).map _ x) 0, map_zero] at hx
-  -- `(c • 𝟙) x` is `c • x` by definition of the additive structure on morphisms.
+      ((continuousCohomologyFunctor _ _ i).map _ x) 0, map_zero, TopModuleCat.hom_nsmul, smul_apply,
+    continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hx
   exact hx.symm
 
 variable [CompactSpace G]

@@ -179,10 +179,14 @@ theorem kummerH1CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
     (kummerCoeffTower_map_surjective hp) 0 m x
 
 omit [NeZero p] in
+-- `dsimp% only` on the left-hand side: Mathlib's `continuousCohomologyFunctor` is an `abbrev`,
+-- which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- The inverse comparison recovers the class with the specified finite-level projections. -/
+@[simp]
 theorem coeffMap_kummerH1CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim) :
-    (continuousCohomologyFunctor _ _ 1).map (limit.π (kummerCoeffTower p K) (op m))
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{0, u, u} _ _ 1).map (limit.π (kummerCoeffTower p K) (op m))))
         ((kummerH1CohomologyLimitEquiv p K hp).symm x) = x.val m := by
   have : NeZero p := hp.neZero_natCast
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfFinite_symm _
@@ -215,10 +219,13 @@ theorem kummerH2CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
     (isMittagLeffler_cohomologyTower_kummerCoeffTower_one p K hp) m x
 
 omit [NeZero p] in
+-- `dsimp% only` on the left-hand side, as for `coeffMap_kummerH1CohomologyLimitEquiv_symm`.
 /-- The inverse degree-two comparison recovers the prescribed coefficient projections. -/
+@[simp]
 theorem coeffMap_kummerH2CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 2).lim) :
-    (continuousCohomologyFunctor _ _ 2).map (limit.π (kummerCoeffTower p K) (op m))
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{0, u, u} _ _ 2).map (limit.π (kummerCoeffTower p K) (op m))))
         ((kummerH2CohomologyLimitEquiv p K hp).symm x) = x.val m := by
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm _
     (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1

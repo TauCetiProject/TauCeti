@@ -78,8 +78,7 @@ theorem subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion (n
       k • 𝟙 (continuousCohomology (n + 1) (ofDiscreteModule ℤ G M)) :=
     coeffMap_nsmulAddMonoidHom (G := G) k (n + 1)
   apply S.coeffMap_proj_injective (n := n + 1)
-  rw [hmap, _root_.map_zero]
-  -- `(k • 𝟙) x` is `k • x` by definition of the additive structure on morphisms.
-  exact hx
+  simpa only [hmap, TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply, _root_.map_zero] using hx
 
 end TauCeti.ContinuousCohomology

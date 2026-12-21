@@ -268,9 +268,9 @@ theorem nsmul_kummerBrauerClass_pow (a b : Fˣ) :
     exact ContinuousCohomology.coeffMap_smul_id _ _ _
   rw [CategoryTheory.Functor.map_id, CategoryTheory.id_apply, CategoryTheory.id_apply,
     hk] at hcup
-  rw [kummerBrauerClass_def, kummerBrauerClass_def, ← map_nsmul]
-  -- `(k • 𝟙) x` is `k • x` by definition of the additive structure on morphisms.
-  exact congrArg _ hcup
+  simp only [TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hcup
+  rw [kummerBrauerClass_def, kummerBrauerClass_def, ← map_nsmul, hcup]
 
 /-- **The Kummer-cup Brauer class of `ζ ^ u` is `u⁻¹` times that of `ζ`**: if `l` is an inverse of
 `k` modulo `n`, the Brauer class of the cup along the pairing of `ζ ^ k` is `l` times the Brauer

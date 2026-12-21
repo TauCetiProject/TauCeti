@@ -186,10 +186,15 @@ def h2EquivZModOfMuNRepIso (hn : IsUnit (n : F)) {T : GalRep n F} (e : muNRep n 
 
 open CategoryTheory in
 /-- The transported invariant of the image of a roots-of-unity class under the coefficient
-isomorphism is its roots-of-unity invariant. -/
+isomorphism is its roots-of-unity invariant. The coefficient map is stated through `dsimp% only`:
+Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
+before it looks a term up. -/
+@[simp]
 theorem h2EquivZModOfMuNRepIso_coeffMap (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (x : continuousCohomology 2 (muNRep n F)) :
-    h2EquivZModOfMuNRepIso F hn e ((continuousCohomologyFunctor _ _ 2).map e.hom x) =
+    h2EquivZModOfMuNRepIso F hn e
+        ((dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+          ((continuousCohomologyFunctor.{0, 0, 0} (ZMod n) _ 2).map e.hom)) x) =
       h2MuEquivZMod F hn x :=
   (h2MuEquivZMod F hn).congr_arg
     (((continuousCohomologyFunctor (ZMod n) _ 2).mapIso
@@ -203,7 +208,9 @@ theorem h2EquivZModOfMuNRepIso_symm_apply (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (z : ZMod n) :
     (h2EquivZModOfMuNRepIso F hn e).symm z =
       (continuousCohomologyFunctor _ _ 2).map e.hom ((h2MuEquivZMod F hn).symm z) := by
-  rw [AddEquiv.symm_apply_eq, h2EquivZModOfMuNRepIso_coeffMap, AddEquiv.apply_symm_apply]
+  rw [AddEquiv.symm_apply_eq]
+  exact ((h2EquivZModOfMuNRepIso_coeffMap F hn e _).trans
+    (AddEquiv.apply_symm_apply _ z)).symm
 
 /-! ### Trivial coefficients -/
 

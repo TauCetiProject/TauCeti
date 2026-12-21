@@ -216,11 +216,15 @@ noncomputable instance homogeneousCochainsFunctor_additive :
     exact cochainsMap_add (X := X) (ContinuousMonoidHom.id G) f g
 
 /-- Multiplication by `k` on a discrete coefficient module induces multiplication by `k`
-on continuous cohomology in every degree. -/
+on continuous cohomology in every degree. The left-hand side is stated through `dsimp% only`:
+Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
+before it looks a term up. -/
+@[simp]
 theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M]
     [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] (k n : ℕ) :
-    (continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleMap
-      (nsmulAddMonoidHom k : M →+ M).toIntLinearMap (fun g m ↦ smul_comm k g m)) =
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleMap
+        (nsmulAddMonoidHom k : M →+ M).toIntLinearMap (fun g m ↦ smul_comm k g m)))) =
       k • 𝟙 (continuousCohomology n (ofDiscreteModule ℤ G M)) := by
   have hmul : ofDiscreteModuleMap (nsmulAddMonoidHom k : M →+ M).toIntLinearMap
       (fun g m ↦ smul_comm k g m) = k • 𝟙 (ofDiscreteModule ℤ G M) := by

@@ -78,7 +78,7 @@ theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne (n : ℕ) :
     (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj)
     (coindTopRepIsoCoind U A).hom (𝟙 A.obj)
     ((coindTopRepIsoCoind_hom_comp_coindEvalOne U A).trans (Category.comp_id _).symm) n
-  erw [CategoryTheory.Functor.map_id, Category.comp_id] at h
+  simp only [CategoryTheory.Functor.map_id, continuousCohomologyFunctor_obj, Category.comp_id] at h
   rw [← h, shapiroMapTopRep_def]
 
 /-- The Shapiro map of continuous coinduction is the inverse coefficient isomorphism

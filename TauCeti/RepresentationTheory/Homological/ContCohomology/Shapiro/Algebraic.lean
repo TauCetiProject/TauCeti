@@ -74,8 +74,8 @@ theorem coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap (n : ℕ)
     (TopRep.ofHom (algebraicCoindCounit R G U A))
     (topologicalCoindIsoAlgebraic R G U A).hom.hom (𝟙 A.obj)
     ((topologicalCoindIsoAlgebraic_hom_comp_counit U A).trans (Category.comp_id _).symm) n
-  erw [CategoryTheory.Functor.map_id, Category.comp_id] at h
-  simpa only [algebraicShapiroMap_def, shapiroMapTopRep_def] using h.symm
+  simpa only [CategoryTheory.Functor.map_id, continuousCohomologyFunctor_obj, Category.comp_id,
+    algebraicShapiroMap_def, shapiroMapTopRep_def] using h.symm
 
 /-- The algebraic evaluation Shapiro map is an isomorphism for an open subgroup of a
 profinite group. -/

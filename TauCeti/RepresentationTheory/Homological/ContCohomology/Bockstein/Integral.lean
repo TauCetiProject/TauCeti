@@ -165,7 +165,8 @@ theorem coeffMap_integralBocksteinShortExact_incl (n : ℕ) [NeZero n] (i : ℕ)
       (ofDiscreteModuleMap (integralBocksteinShortExact G n).incl.toIntLinearMap
       (integralBocksteinShortExact G n).incl_equivariant) =
       n • 𝟙 (continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} ℤ))) := by
-  simpa only [integralBocksteinShortExact_incl] using
+  simpa only [integralBocksteinShortExact_incl, Functor.comp_map,
+    HomologicalComplex.homologyFunctor_map] using
     (coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} ℤ) n i)
 
 /-- A class in integral degree `i + 1` comes from the integral Bockstein exactly when it is
@@ -175,9 +176,9 @@ theorem mem_range_integralBockstein_iff (n : ℕ) [NeZero n] (i : ℕ)
     x ∈ Set.range (integralBockstein G n i) ↔ n • x = 0 := by
   have h := (integralBocksteinShortExact G n).longExact_exact₁ i x
   rw [coeffMap_integralBocksteinShortExact_incl] at h
-  rw [integralBockstein_def]
-  -- `(n • 𝟙) x` is `n • x` by definition of the additive structure on morphisms.
-  exact h.symm
+  simpa only [integralBockstein_def, TopModuleCat.hom_nsmul, smul_apply,
+    continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using
+    h.symm
 
 section
 
@@ -257,9 +258,8 @@ theorem primaryComponent_continuousCohomology_int_eq_bot [LocallyCompactSpace G]
   -- `p`-primary and hence killed by `pᵐ`
   obtain ⟨x', hx'⟩ :=
     ((integralBocksteinShortExact G (p ^ m)).longExact_exact₂ (i + 1) x).1 (Subsingleton.elim _ _)
-  rw [coeffMap_integralBocksteinShortExact_incl] at hx'
-  -- `(pᵐ • 𝟙) x'` is `pᵐ • x'` by definition of the additive structure on morphisms.
-  change p ^ m • x' = x at hx'
+  simp only [coeffMap_integralBocksteinShortExact_incl, TopModuleCat.hom_nsmul, smul_apply,
+    continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hx'
   obtain ⟨k, hk⟩ := hx
   rw [← hx']
   exact hkill x' ⟨k + m, by rw [pow_add, mul_smul, hx', hk]⟩

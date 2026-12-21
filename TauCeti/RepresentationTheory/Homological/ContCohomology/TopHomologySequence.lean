@@ -221,19 +221,24 @@ theorem longExact_exact₃ (n : ℕ) :
     (congrArg ModuleCat.Hom.hom ((Iso.inv_comp_eq _).1 (forget₂_map_coeffMap S.g n).symm).symm)
     (congrArg ModuleCat.Hom.hom ((Iso.inv_comp_eq _).1 (hS.delta_def n).symm).symm)
 
+-- The `simp` lemmas below state their coefficient maps through `dsimp% only`: Mathlib's
+-- `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap` before it
+-- looks a term up, so the plain `(continuousCohomologyFunctor _ _ n).map f` form is never found.
 /-- The connecting map kills the image of `Hⁿ(G, X₂) → Hⁿ(G, X₃)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem coeffMap_g_comp_delta (n : ℕ) :
-    (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map S.g) ≫
-      hS.delta n = 0 :=
+    (forget₂ (TopModuleCat R) (ModuleCat R)).map
+      (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+        ((continuousCohomologyFunctor.{u, v, v} R G n).map S.g)) ≫ hS.delta n = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₃ n).apply_apply_eq_zero x
 
 /-- The coefficient map `Hⁿ⁺¹(G, X₁) → Hⁿ⁺¹(G, X₂)` kills the image of the connecting map. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem delta_comp_coeffMap_f (n : ℕ) :
     hS.delta n ≫
       (forget₂ (TopModuleCat R) (ModuleCat R)).map
-        ((continuousCohomologyFunctor _ _ (n + 1)).map S.f) = 0 :=
+        (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+          ((continuousCohomologyFunctor.{u, v, v} R G (n + 1)).map S.f)) = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₁ n).apply_apply_eq_zero x
 
 /-- **Naturality of the connecting map.** A morphism `φ` from one topologically short exact

@@ -465,10 +465,13 @@ theorem cocyclesMap_comp_cocyclesRestrictScalarsIntIso_hom :
 
 /-- **Continuous cohomology does not see the scalars, naturally.** The identification
 `restrictScalarsIntIso` is natural in the representation: it carries the coefficient map of the
-underlying additive map of `f` to the underlying additive map of the coefficient map of `f`. -/
-@[reassoc]
+underlying additive map of `f` to the underlying additive map of the coefficient map of `f`.
+The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up. -/
+@[reassoc (attr := simp)]
 theorem coeffMap_comp_restrictScalarsIntIso_hom :
-    (continuousCohomologyFunctor _ _ n).map (restrictScalarsInt.map f) ≫
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor _ _ n).map (restrictScalarsInt.map f))) ≫
       (restrictScalarsIntIso Y n).hom =
       (restrictScalarsIntIso X n).hom ≫
         TopModuleCat.restrictScalarsInt.map ((continuousCohomologyFunctor _ _ n).map f) := by
@@ -483,7 +486,7 @@ theorem coeffMap_comp_restrictScalarsIntIso_hom :
             (cochainsResMap (ContinuousMonoidHom.id G) f)) n := by
     rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
       cochainsMap_comp_homogeneousCochainsRestrictScalarsIntIso_hom]
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
+  rw [← TauCeti.ContinuousCohomology.cochainsResMap_id_eq, continuousCohomologyFunctor_map]
   exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
     (Category.assoc _ _ _).trans <|
       (congrArg (_ ≫ ·) (ShortComplex.mapHomologyIso_hom_naturality

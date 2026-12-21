@@ -352,13 +352,18 @@ theorem cohomologyLimitEquivOfIsMittagLeffler_apply (n : ℕ)
       (continuousCohomologyFunctor _ _ (n + 1)).map (limit.π X (op i)) x := by
   rw [coe_cohomologyLimitEquivOfIsMittagLeffler, cohomologyToLim_apply]
 
+-- `dsimp% only` on the left-hand side: Mathlib's `continuousCohomologyFunctor` is an `abbrev`,
+-- which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- The inverse Mittag-Leffler comparison recovers the prescribed coefficient projections. -/
+@[simp]
 theorem coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm (n : ℕ)
     (h : (cohomologyTower X n).IsMittagLeffler) (i : ℕ)
     (x : (cohomologyTower X (n + 1)).lim) :
-    (continuousCohomologyFunctor _ _ (n + 1)).map (limit.π X (op i))
-        ((cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h).symm x) = x.val i := by
-  rw [← cohomologyLimitEquivOfIsMittagLeffler_apply X hX hπ n h, LinearEquiv.apply_symm_apply]
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{u, v, v} R G (n + 1)).map (limit.π X (op i))))
+        ((cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h).symm x) = x.val i :=
+  (cohomologyLimitEquivOfIsMittagLeffler_apply X hX hπ n h i _).symm.trans
+    (congrArg (·.val i) (LinearEquiv.apply_symm_apply _ x))
 
 /-- The canonical isomorphism `Hⁿ⁺¹(G, lim Xᵢ) ≃ lim Hⁿ⁺¹(G, Xᵢ)` when all the preceding
 continuous cohomology groups are finite. -/
@@ -389,13 +394,17 @@ theorem cohomologyLimitEquivOfFinite_apply (n i : ℕ)
   unfold cohomologyLimitEquivOfFinite
   apply cohomologyLimitEquivOfIsMittagLeffler_apply
 
+-- `dsimp% only` on the left-hand side, as for
+-- `coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm`.
 /-- The inverse finite-cohomology comparison recovers a class with the prescribed
 coefficient projections. -/
+@[simp]
 theorem coeffMap_cohomologyLimitEquivOfFinite_symm (n i : ℕ)
     [∀ i, Finite (continuousCohomology n (X.obj i))]
     (x : (cohomologyTower X (n + 1)).lim) :
-    (continuousCohomologyFunctor _ _ (n + 1)).map (limit.π X (op i))
-      ((cohomologyLimitEquivOfFinite X hX hπ n).symm x) =
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{u, v, v} R G (n + 1)).map (limit.π X (op i))))
+        ((cohomologyLimitEquivOfFinite X hX hπ n).symm x) =
       x.val i := by
   unfold cohomologyLimitEquivOfFinite
   apply coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm

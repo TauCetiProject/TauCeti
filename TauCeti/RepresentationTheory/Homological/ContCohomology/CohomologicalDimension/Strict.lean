@@ -156,8 +156,9 @@ theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
         (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant)
           ((continuousCohomologyFunctor _ _ (j + 1)).map
             (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) x) := by
-    -- `(p • 𝟙) x` is `p • x` by definition of the additive structure on morphisms.
-    exact (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
+    simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_nsmul, smul_apply,
+      continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using
+      (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
   refine fun x y hxy ↦ hinj₁ (hinj₂ ?_)
   rw [← hcomp, ← hcomp]
   exact hxy

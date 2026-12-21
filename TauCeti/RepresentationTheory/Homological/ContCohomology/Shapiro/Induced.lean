@@ -68,7 +68,7 @@ theorem coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap (n : ℕ) :
     (algebraicIndCounit.{max u v, v, 0} R G U A) (TopRep.ofHom (algebraicCoindCounit R G U A))
     (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom (𝟙 A.obj)
     ((algebraicIndCounit_def R G U A).symm.trans (Category.comp_id _).symm) n
-  erw [CategoryTheory.Functor.map_id, Category.comp_id] at h
+  simp only [CategoryTheory.Functor.map_id, continuousCohomologyFunctor_obj, Category.comp_id] at h
   simpa only [algebraicShapiroMap_def, inducedShapiroMap_def] using h.symm
 
 /-- Induced Shapiro is an isomorphism for an open subgroup of a profinite group. -/

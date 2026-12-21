@@ -161,10 +161,15 @@ variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {M :
 
 /-- At `R = ℤ` the action of `instModuleOfDiscreteModule` is the `ℤ`-module structure of the
 cohomology object: the coefficient map of multiplication by an integer `k` on `M` is
-multiplication by `k` on `Hⁿ(G, M)`. -/
+multiplication by `k` on `Hⁿ(G, M)`. The left-hand side is stated through `dsimp% only`:
+Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
+before it looks a term up. -/
+@[simp]
 theorem coeffMap_ofDiscreteModuleSMulMap_int_apply (k : ℤ) (n : ℕ)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
-    (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M k) x = k • x :=
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{0, v, v} _ _ n).map (ofDiscreteModuleSMulMap G M k))) x =
+      k • x :=
   -- `smulRingHom ℤ G M n` is a ring homomorphism out of `ℤ`, hence the cast.
   (DFunLike.congr_fun (eq_intCast (smulRingHom ℤ G M n) k) x).trans
     (AddMonoid.End.intCast_apply k x)
@@ -298,8 +303,10 @@ theorem ofDiscreteModuleRestrictScalarsIntEquiv_smul (r : R)
   rw [ofDiscreteModuleRestrictScalarsIntEquiv_apply,
     ofDiscreteModuleRestrictScalarsIntEquiv_apply, smul_def, hsq _ _ hf,
     restrictScalarsIntEquiv_apply, restrictScalarsIntEquiv_apply,
-    ← ConcreteCategory.comp_apply, coeffMap_comp_restrictScalarsIntIso_hom,
-    ConcreteCategory.comp_apply]
+    ← ConcreteCategory.comp_apply]
+  -- `coeffMap_comp_restrictScalarsIntIso_hom` is stated on the unfolded coefficient map.
+  dsimp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+  rw [coeffMap_comp_restrictScalarsIntIso_hom, ConcreteCategory.comp_apply]
   rw [coeffMap_smul_id]
   -- the two sides live in the carriers of `restrictScalarsInt.obj (continuousCohomology n X)` and
   -- `continuousCohomology n X`, which agree only up to unfolding, so `rw` cannot see through
