@@ -75,7 +75,7 @@ from Mathlib's Lebesgue differentiation theorem on the line,
   `TauCeti.setIntegral_ball_sdiff_closedBall_eq_integral_Ioo_setIntegral_sphere`: Bochner polar
   integration over the whole space, over balls, and over spherical shells.
 * `ContinuousOn.setIntegral_sphere`: continuity in the radius of sphere integrals of a function
-  continuous on a closed spherical shell.
+  continuous on a closed spherical shell with strictly positive inner radius.
 * `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`: Mathlib's polar coordinates for radial
   integrands on an `n`-dimensional inner product space, with the explicit constant
   `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`: `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
@@ -215,23 +215,6 @@ theorem integral_eq_integral_Ioi_setIntegral_sphere [Nontrivial E] (c : E) {f : 
   exact setIntegral_congr_fun measurableSet_Ioi fun r hr ↦
     (setIntegral_sphere_eq_smul_integral_toSphere c hr f).symm
 
-/-- **Integration over a ball in polar coordinates against Hausdorff measure.** In a nontrivial
-real inner product space of dimension `n`, the integral over the ball `ball c R` of a function
-integrable there is the integral over the radii `r ∈ (0, R)` of its integrals against
-`(n - 1)`-dimensional Hausdorff measure on the spheres `sphere c r`. -/
-theorem setIntegral_ball_eq_integral_Ioo_setIntegral_sphere [Nontrivial E] (c : E) (R : ℝ)
-    {f : E → F} (hf : IntegrableOn f (ball c R)) :
-    ∫ x in ball c R, f x =
-      ∫ r in Ioo 0 R, ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
-  -- Translate the ball to the origin and use polar integration over balls about the origin.
-  have hmp := measurePreserving_add_left (volume : Measure E) c
-  have hpre : (c + ·) ⁻¹' ball c R = ball 0 R := by rw [preimage_add_ball, sub_self]
-  rw [← hmp.setIntegral_preimage_emb (measurableEmbedding_addLeft c), hpre,
-    setIntegral_ball_zero_eq_integral_Ioo
-      (hpre ▸ (hmp.integrableOn_comp_preimage (measurableEmbedding_addLeft c)).2 hf)]
-  exact setIntegral_congr_fun measurableSet_Ioo fun r hr ↦
-    (setIntegral_sphere_eq_smul_integral_toSphere c hr.1 f).symm
-
 /-- **Integration over a spherical shell in polar coordinates against Hausdorff measure.**
 For `0 ≤ r₁` and a function `f` integrable on the open shell `ball c r₂ \ closedBall c r₁`, its
 integral over the shell is the integral over the radii `r ∈ (r₁, r₂)` of its integrals against
@@ -256,6 +239,19 @@ theorem setIntegral_ball_sdiff_closedBall_eq_integral_Ioo_setIntegral_sphere (c 
       (hpre ▸ (hmp.integrableOn_comp_preimage (measurableEmbedding_addLeft c)).2 hf)]
   exact setIntegral_congr_fun measurableSet_Ioo fun r hr ↦
     (setIntegral_sphere_eq_smul_integral_toSphere c (hr₁.trans_lt hr.1) f).symm
+
+/-- **Integration over a ball in polar coordinates against Hausdorff measure.** In a nontrivial
+real inner product space of dimension `n`, the integral over the ball `ball c R` of a function
+integrable there is the integral over the radii `r ∈ (0, R)` of its integrals against
+`(n - 1)`-dimensional Hausdorff measure on the spheres `sphere c r`. -/
+theorem setIntegral_ball_eq_integral_Ioo_setIntegral_sphere [Nontrivial E] (c : E) (R : ℝ)
+    {f : E → F} (hf : IntegrableOn f (ball c R)) :
+    ∫ x in ball c R, f x =
+      ∫ r in Ioo 0 R, ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
+  rw [← setIntegral_ball_sdiff_closedBall_eq_integral_Ioo_setIntegral_sphere c le_rfl
+      (hf.mono_set sdiff_subset), closedBall_zero]
+  exact (setIntegral_congr_set
+    (sdiff_ae_eq_self.2 (measure_mono_null inter_subset_right (measure_singleton c)))).symm
 
 /-- For a function `φ` continuous on a closed spherical shell `r₁ ≤ dist x c ≤ r₂` with `0 < r₁`,
 the sphere integral `s ↦ ∫ x in sphere c s, φ x ∂μHE[finrank ℝ E - 1]` is continuous on
