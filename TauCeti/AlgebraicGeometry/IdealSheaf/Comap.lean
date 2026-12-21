@@ -185,10 +185,10 @@ theorem compl_support_comap_mono {I J : Y.IdealSheafData}
   rw [compl_support_comap, compl_support_comap]
   exact f.preimage_mono hle
 
-/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
+/-- The complement of the support of `J * K.comap f` lies in the inverse image under `f`
 of the complement for `K`. -/
-theorem compl_support_mul_comap_le_preimage {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl := by
+theorem compl_support_mul_comap_le_preimage (J : X.IdealSheafData) (f : X ⟶ Y)
+    (K : Y.IdealSheafData) : (J * K.comap f).support.compl ≤ f ⁻¹ᵁ K.support.compl := by
   rw [← compl_support_comap, support_mul]
   exact (TopologicalSpace.Closeds.complOrderIso X).monotone le_sup_right
 

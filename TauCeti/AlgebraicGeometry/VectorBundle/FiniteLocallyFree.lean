@@ -316,11 +316,8 @@ instance (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
     toModuleHom ((pullback j).map f) = (Scheme.Modules.pullback j).map f.hom := by
   rw [toModuleHom, Iso.homCongr_apply]
   have h := (pullbackCompιIso j).hom.naturality f
-  change ((pullback j).map f).hom ≫ (pullbackCompιIso j).hom.app F =
-    (pullbackCompιIso j).hom.app E ≫ (Scheme.Modules.pullback j).map f.hom at h
-  -- The component of the natural isomorphism supplies the same maps as its hom and inv.
-  change (pullbackCompιIso j).inv.app E ≫ ((pullback j).map f).hom ≫
-    (pullbackCompιIso j).hom.app F = _
+  dsimp only [Functor.comp_map, ObjectProperty.ι_map] at h
+  simp only [Iso.app_hom, Iso.app_inv]
   rw [h, Iso.inv_hom_id_app_assoc]
 
 end ModuleHom

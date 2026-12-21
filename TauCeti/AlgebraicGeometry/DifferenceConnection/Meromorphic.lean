@@ -45,7 +45,7 @@ open Scheme.Hom
     restrictOpenHom_pullbackOpenHom pullbackOpenHom_restrictOpenHom pullbackOpenHom_comp_base)
 open Scheme.Opens (ι)
 open Scheme.IdealSheafData
-  (compl_support_mul compl_support_comap comap_mul)
+  (compl_support_mul compl_support_comap comap_mul compl_support_mul_comap_le_preimage)
 
 universe u
 
@@ -98,8 +98,7 @@ def effectiveCartier (σ : X ⟶ X) [Flat σ] : PoleClass σ where
   carrier := {I | I.IsEffectiveCartier}
   isEffectiveCartier' h := h
   one_mem' := by
-    change (1 : X.IdealSheafData).IsEffectiveCartier
-    rw [Scheme.IdealSheafData.one_eq_top]
+    rw [Set.mem_ofPred_eq, Scheme.IdealSheafData.one_eq_top]
     exact Scheme.IdealSheafData.isEffectiveCartier_top X
   mul_mem' := TauCeti.isEffectiveCartier_mul
   comap_mem' hI := hI.comap σ
@@ -111,8 +110,7 @@ def relativeEffectiveCartier {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat
   carrier := {I | I.IsRelativeEffectiveCartier f}
   isEffectiveCartier' h := h.isEffectiveCartier
   one_mem' := by
-    change (1 : X.IdealSheafData).IsRelativeEffectiveCartier f
-    rw [Scheme.IdealSheafData.one_eq_top]
+    rw [Set.mem_ofPred_eq, Scheme.IdealSheafData.one_eq_top]
     exact Scheme.IdealSheafData.isRelativeEffectiveCartier_top f
   mul_mem' := TauCeti.isRelativeEffectiveCartier_mul
   comap_mem' hI := hσ ▸ hI.comap_of_flat σ
@@ -202,7 +200,7 @@ structure HomRep (E F : Meromorphic 𝒟) where
   horizontal :
     restrictOpenHom (((compl_support_mul bound (bound.comap σ)).le.trans inf_le_left).trans le_src)
         E.conn.iso.hom ≫
-        pullbackOpenHom σ bound.compl_support_mul_comap_le_preimage hom =
+        pullbackOpenHom σ (compl_support_mul_comap_le_preimage bound σ bound) hom =
       restrictOpenHom ((compl_support_mul bound (bound.comap σ)).le.trans inf_le_left) hom ≫
         restrictOpenHom
           (((compl_support_mul bound (bound.comap σ)).le.trans inf_le_left).trans le_tgt)
@@ -462,7 +460,8 @@ def HomRep.inv {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] : HomRep 
     exact (CommSq.vert_inv
       (g := asIso (restrictOpenHom
         ((compl_support_mul r.bound (r.bound.comap σ)).le.trans inf_le_left) r.hom))
-      (h := asIso (pullbackOpenHom σ r.bound.compl_support_mul_comap_le_preimage r.hom))
+      (h := asIso (pullbackOpenHom σ (compl_support_mul_comap_le_preimage r.bound σ r.bound)
+        r.hom))
       (CommSq.mk r.horizontal)).w
 
 @[simp] lemma HomRep.inv_bound {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] :
@@ -676,8 +675,9 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
         rw [restrictOpenHom_rfl]
         exact (restrictOpenHom_map hsrc f₁).trans hmap⟩⟩
 
-/-- An invertible meromorphic morphism extends to a regular isomorphism iff on every open it maps
-sections of the source sheaf onto sections of the target sheaf. -/
+/-- For a representative `r` invertible on the complement of its bound, `isoOfRep r` comes from
+a regular isomorphism iff it maps sections of the source sheaf onto sections of the target sheaf
+on every open. -/
 theorem exists_regularIso_iff_image_range_eq {I : X.IdealSheafData} (hI : I ∈ 𝒟)
     {E F : RelativeDifferenceConnection σ I}
     (r : HomRep ((toMeromorphic 𝒟 I hI).obj E) ((toMeromorphic 𝒟 I hI).obj F)) [IsIso r.hom] :
@@ -758,9 +758,9 @@ variable {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     have hpb := congrArg (pullbackOpenHom h hle) r.horizontal
     rw [pullbackOpenHom_comp, pullbackOpenHom_comp] at hpb
     have heq := (CommSq.mk hcomm).pullbackOpenHom_pullbackOpenHom
-      r.bound.compl_support_mul_comap_le_preimage
+      (compl_support_mul_comap_le_preimage r.bound σ r.bound)
       (r.bound.compl_support_comap h).le
-      (Scheme.IdealSheafData.compl_support_mul_comap_le_preimage _) hle r.hom
+      (compl_support_mul_comap_le_preimage (r.bound.comap h) σ' (r.bound.comap h)) hle r.hom
     dsimp only [RelativeDifferenceConnection.pullback, RelativeDifferenceConnection.mk_sheaf]
     rw [heq]
     have hpb' := congrArg
