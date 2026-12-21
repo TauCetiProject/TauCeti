@@ -90,6 +90,9 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   `ConvexOn.map_integral_eq_integral_comp_iff`: the equality case of Jensen's inequality on an
   open convex set of a real Banach space, for a convex function continuous at the mean, and on an
   open convex subset of `ℝ`.
+* `ConcaveOn.map_integral_eq_integral_comp_iff_of_continuousAt` and
+  `ConcaveOn.map_integral_eq_integral_comp_iff` give the corresponding criteria for concave
+  functions using supporting affine functions from above.
 * `MeasureTheory.Integrable.integral_mem_closedConvexHull_image`,
   `MeasureTheory.Integrable.average_mem_closedConvexHull_image` and
   `MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image`: an integral against a
@@ -308,6 +311,38 @@ theorem ConvexOn.map_integral_eq_integral_comp_iff [IsProbabilityMeasure μ] {s 
     exact ⟨ℓ 1, by simpa only [ContinuousLinearMap.mul_apply'] using h⟩
   · rintro ⟨c, h⟩
     exact ⟨ContinuousLinearMap.mul ℝ ℝ c, by simpa only [ContinuousLinearMap.mul_apply'] using h⟩
+
+/-- For a concave function continuous at the mean, equality in Jensen's inequality holds
+exactly when a supporting affine function from above at the mean agrees with the function
+at almost every value of `f`. -/
+theorem ConcaveOn.map_integral_eq_integral_comp_iff_of_continuousAt [IsProbabilityMeasure μ]
+    (hg : ConcaveOn ℝ s g) (hso : IsOpen s) (hgc : ContinuousAt g (∫ a, f a ∂μ))
+    (hfs : ∀ᵐ a ∂μ, f a ∈ s) (hf : Integrable f μ) (hgf : Integrable (g ∘ f) μ) :
+    g (∫ a, f a ∂μ) = ∫ a, g (f a) ∂μ ↔
+      ∃ ℓ : E →L[ℝ] ℝ, (∀ y ∈ s, g y ≤ g (∫ a, f a ∂μ) + ℓ (y - ∫ a, f a ∂μ)) ∧
+        ∀ᵐ a ∂μ, g (f a) = g (∫ a, f a ∂μ) + ℓ (f a - ∫ a, f a ∂μ) := by
+  have h := hg.neg.map_integral_eq_integral_comp_iff_of_continuousAt hso hgc.neg hfs hf hgf.neg
+  simp only [Pi.neg_apply, integral_neg, neg_inj] at h
+  rw [h]
+  exact ((Equiv.neg _).exists_congr (by
+    intro ℓ
+    simp only [Equiv.neg_apply, FunLike.coe_neg, Pi.neg_apply, ← neg_add, neg_le_neg_iff,
+      neg_inj])).symm
+
+/-- On the real line, equality in Jensen's inequality for a concave function is equivalent
+to agreement at almost every value of `f` with a supporting line from above at the mean. -/
+theorem ConcaveOn.map_integral_eq_integral_comp_iff [IsProbabilityMeasure μ] {s : Set ℝ}
+    {φ : ℝ → ℝ} {f : α → ℝ} (hφ : ConcaveOn ℝ s φ) (hso : IsOpen s) (hfs : ∀ᵐ a ∂μ, f a ∈ s)
+    (hf : Integrable f μ) (hφf : Integrable (φ ∘ f) μ) :
+    φ (∫ a, f a ∂μ) = ∫ a, φ (f a) ∂μ ↔
+      ∃ c : ℝ, (∀ y ∈ s, φ y ≤ φ (∫ a, f a ∂μ) + c * (y - ∫ a, f a ∂μ)) ∧
+        ∀ᵐ a ∂μ, φ (f a) = φ (∫ a, f a ∂μ) + c * (f a - ∫ a, f a ∂μ) := by
+  have h := hφ.neg.map_integral_eq_integral_comp_iff hso hfs hf hφf.neg
+  simp only [Pi.neg_apply, integral_neg, neg_inj] at h
+  rw [h]
+  exact ((Equiv.neg ℝ).exists_congr (by
+    intro c
+    simp only [Equiv.neg_apply, neg_mul, ← neg_add, neg_le_neg_iff, neg_inj])).symm
 
 /-! ### Closed convex hulls of the values -/
 
