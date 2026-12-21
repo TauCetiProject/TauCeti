@@ -8,7 +8,7 @@ module
 public import TauCeti.Data.Sym.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Number
 public import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
-import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
+import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
 import TauCeti.Analysis.Polynomial.SymmetricPower
@@ -197,29 +197,20 @@ private theorem differentiableOn_of_basepointIntersectionOrder_eq_one {Ω : Set 
   have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
   set z₀ := u p₀
   have hz₀ : z₀ ∈ S := huS p₀ hp₀
-  -- `H (p, z) = ∏_{w ∈ v z} (p - w)` has a simple zero in `z` at `(p₀, z₀)`, so by the implicit
-  -- function theorem its zeros near `(p₀, z₀)` form the graph of a holomorphic function `ψ`
+  -- `H (p, z) = ∏_{w ∈ v z} (p - w)` has a simple zero in `z` at `(p₀, z₀)`, so by the analytic
+  -- implicit root theorem its zeros near `(p₀, z₀)` form the graph of a holomorphic function `g`
   set H : ℂ × ℂ → ℂ := fun x => (Sym.toMonic (v x.2) : Polynomial ℂ).eval x.1
   have hHa : AnalyticAt ℂ H (p₀, z₀) := Sym.analyticAt_eval_toMonic_prod hSo hvd hz₀ p₀
   have hH0 : H (p₀, z₀) = 0 := Sym.eval_toMonic_eq_zero_iff.2 (hu p₀ hp₀)
-  set D := fderiv ℂ H (p₀, z₀) ∘L ContinuousLinearMap.inr ℂ ℂ ℂ
-  have hpz : HasDerivAt (fun t => H (p₀, t)) (D 1) z₀ :=
-    (hHa.differentiableAt.hasFDerivAt.comp z₀ (hasFDerivAt_prodMk_right p₀ z₀)).hasDerivAt
-  have hD : D 1 ≠ 0 := by
-    rw [← hpz.deriv]
-    exact deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀
-      (horder p₀ hp₀)
-  have hinv : D.IsInvertible := ⟨ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hD),
-    ContinuousLinearMap.ext_ring (by simp [ContinuousLinearEquiv.unitsEquivAut_apply])⟩
-  have hH : HasStrictFDerivAt H (fderiv ℂ H (p₀, z₀)) (p₀, z₀) := hHa.hasStrictFDerivAt
-  -- `u` agrees with `ψ` near `p₀`, since `ψ p` is a parameter of the open strip with `p ∈ v (ψ p)`
-  have hev : ∀ᶠ p in 𝓝 p₀, u p = HasStrictFDerivAt.implicitFunctionOfProdDomain hH hinv p := by
-    filter_upwards [HasStrictFDerivAt.eventually_apply_implicitFunctionOfProdDomain hH hinv,
-      HasStrictFDerivAt.tendsto_implicitFunctionOfProdDomain hH hinv (hSo.mem_nhds hz₀),
-      hΩo.mem_nhds hp₀] with p hp hpS hpΩ
-    exact (huniq p hpΩ _ hpS (Sym.eval_toMonic_eq_zero_iff.1 (hp.trans hH0))).symm
-  exact ((HasStrictFDerivAt.hasStrictFDerivAt_implicitFunctionOfProdDomain hH hinv).differentiableAt
-    |>.congr_of_eventuallyEq hev).differentiableWithinAt
+  obtain ⟨g, hga, hg₀, hgz, -⟩ := hHa.exists_analyticAt_eventually_eq_zero_iff hH0
+    (deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀ (horder p₀ hp₀))
+  -- `u` agrees with `g` near `p₀`, since `g p` is a parameter of the open strip with `p ∈ v (g p)`
+  have hev : ∀ᶠ p in 𝓝 p₀, u p = g p := by
+    have hgS : S ∈ 𝓝 (g p₀) := (show g p₀ = z₀ from hg₀) ▸ hSo.mem_nhds hz₀
+    filter_upwards [hgz, hga.continuousAt.preimage_mem_nhds hgS, hΩo.mem_nhds hp₀]
+      with p hp hpS hpΩ
+    exact (huniq p hpΩ _ hpS (Sym.eval_toMonic_eq_zero_iff.1 hp)).symm
+  exact (hga.differentiableAt.congr_of_eventuallyEq hev).differentiableWithinAt
 
 /-- Let `v` be continuous on the closed strip with limits `a` and `b` at its ends, and `q` a point
 outside `a` and `b`. Then the parameters of the closed strip at which the tuple of `v` contains a
