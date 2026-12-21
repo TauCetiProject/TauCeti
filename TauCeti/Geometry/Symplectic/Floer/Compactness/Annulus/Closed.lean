@@ -260,10 +260,10 @@ variable [I.Boundaryless] [CompactSpace M] {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- The two estimates above for Floer data `J`, `K_s`, `K_t` depending only on the domain point:
-for every `η > 0` there is `δ > 0` such that, on an annulus `a / 4 ≤ |w - w₀| ≤ 2b` of energy less
-than `δ`, with `b² < δ`, the scaled energy density is less than `η` on the annulus
+for every `η, m > 0` there is `δ > 0` such that, on an annulus `a / 4 ≤ |w - w₀| ≤ 2b` of energy
+less than `δ`, with `b² < δ`, the scaled energy density is less than `η` on the annulus
 `a / 2 ≤ |w - w₀| ≤ 3b / 2`, and the circles of that annulus have images of diameter less than
-`η` through `e`. They are the case of a one-point parameter window. -/
+`m` through `e`. They are the case of a one-point parameter window. -/
 private theorem IsNondegenerate.exists_pos_forall_sq_mul_lt_and_dist_lt_circle
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {O D : Set (ℝ × ℝ)} (hO : IsOpen O) (hD : IsCompact D) (hDO : D ⊆ O)
@@ -275,8 +275,8 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_lt_and_dist_lt_circle
     (hJt : ∀ z ∈ O, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
     (hJc : ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
     (hBs : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
-    (hBt : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B) {η : ℝ}
-    (hη : 0 < η) :
+    (hBt : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B) {η m : ℝ}
+    (hη : 0 < η) (hm : 0 < m) :
     ∃ δ > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃w₀ : ℂ⦄ ⦃a b : ℝ⦄, IsOpen Ω → Ω ⊆ D →
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω →
       (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
@@ -287,7 +287,7 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_lt_and_dist_lt_circle
       (∀ w ∈ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2},
         ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) < η) ∧
       ∀ t, 0 < t → a / 2 ≤ t → t ≤ 3 * b / 2 → ∀ z z' : ℂ, ‖z - w₀‖ = t → ‖z' - w₀‖ = t →
-        dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) < η := by
+        dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) < m := by
   -- The data as constant families over the one-point window `{0}` of the parameter space `ℝ`.
   have hπ (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ O) ×ˢ (extChartAt I α).target) (O ×ˢ (extChartAt I α).target) :=
@@ -306,7 +306,7 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_lt_and_dist_lt_circle
   obtain ⟨δ₂, hδ₂, hcirc⟩ := hω.exists_pos_forall_dist_lt_circle_of_annulus
     (J := fun _ : ℝ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) he he_inj hW isCompact_singleton hD
     hCDW hJ₁ hXs₁ hXt₁ (fun _ _ z hz x ↦ hJt z (hDO hz) x) hc (fun _ _ ↦ hJc) (fun _ _ ↦ hBs)
-    (fun _ _ ↦ hBt) hη
+    (fun _ _ ↦ hBt) hm
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun u Ω w₀ a b hΩ hΩD hu hfl hAΩ hE hb ↦
     ⟨hsq (mem_singleton 0) hΩ hΩD hu hfl hAΩ (hE.trans_le (min_le_left _ _))
       (hb.trans_le (min_le_left _ _)),
@@ -404,7 +404,7 @@ at `q ∈ M`, let `r > 0` with the closed ball of radius `r` about `φ q` in its
 small-image estimate in the chart hold for annuli within `r` of `z₁` mapped within `r` of `φ q`,
 as given by `IsNondegenerate.exists_pos_estimates_inChartAt`. For every `ε > 0` there is `δ > 0`
 with the following property. Let `u` be a `C³` solution of the Floer equation on an open set
-`Ω ⊆ D` containing the annulus `a / 4 ≤ |w - w₀| ≤ 2b`, `0 < a ≤ 3b`, within `r` of `z₁`, and let
+`Ω ⊆ D` containing the annulus `a / 4 ≤ |w - w₀| ≤ 2b`, `0 < a`, within `r` of `z₁`, and let
 `u` map the point `w₀ + a / 2` into the chart within `r / 8` of `φ q`. If the energy of the annulus
 is less than `δ` and `b < δ`, then `u` maps the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2` into the chart,
 within `r` of `φ q`, to a set of diameter less than `ε`.
@@ -444,7 +444,7 @@ private theorem IsNondegenerate.exists_pos_forall_mapsTo_and_norm_sub_lt_annulus
         ∀ w₂ ∈ {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b},
           ‖extChartAt I q (u (equivRealProdCLM w₁)) - extChartAt I q (u (equivRealProdCLM w₂))‖ <
             ε) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃w₀ : ℂ⦄ ⦃a b : ℝ⦄, 0 < a → a ≤ 3 * b →
+    ∃ δ > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃w₀ : ℂ⦄ ⦃a b : ℝ⦄, 0 < a →
       IsOpen Ω → Ω ⊆ D → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω →
       (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
         (ω.perturbedMFDeriv Ks Kt u y).toLinearMap) →
@@ -461,77 +461,52 @@ private theorem IsNondegenerate.exists_pos_forall_mapsTo_and_norm_sub_lt_annulus
         ‖extChartAt I q (u (equivRealProdCLM w₁)) - extChartAt I q (u (equivRealProdCLM w₂))‖ <
           ε := by
   set φ := extChartAt I q
-  set y₀ := φ q
   have hecont : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
   have : T2Space M := T2Space.of_injective_continuous he_inj hecont
-  have hScl {ρ' : ℝ} (hρ' : ρ' ≤ r) : IsClosed (φ.source ∩ φ ⁻¹' closedBall y₀ ρ') := by
-    have hK : closedBall y₀ ρ' ⊆ φ.target := (closedBall_subset_closedBall hρ').trans hrt
-    have h := (isCompact_closedBall y₀ ρ').isClosed_extChartAt_symm_image q hK
-    rwa [φ.symm_image_eq_source_inter_preimage hK] at h
-  -- Points close through `e` to a point within `r / 8` of `y₀` lie in the chart within `r / 4`.
+  have hScl {ρ : ℝ} (hρ : ρ ≤ r) :=
+    (isCompact_closedBall (φ q) ρ).isClosed_extChartAt_source_inter_preimage q
+      ((closedBall_subset_closedBall hρ).trans hrt)
   obtain ⟨m, hm, hsep⟩ := exists_pos_forall_dist_lt_mem_of_subset hecont he_inj
     (hScl (by linarith : r / 8 ≤ r)) ((continuousOn_extChartAt q).isOpen_inter_preimage
-      (isOpen_extChartAt_source q) (isOpen_ball (x := y₀) (ε := r / 4)))
+      (isOpen_extChartAt_source q) (isOpen_ball (x := φ q) (ε := r / 4)))
     fun x hx ↦ ⟨hx.1, closedBall_subset_ball (by linarith) hx.2⟩
-  -- The thresholds of the chart estimate for `r / 4` and `ε`, and of the circle bound for `m`.
-  obtain ⟨δ₁, hδ₁, hC₁⟩ := hchart (r / 4) (by positivity)
-  obtain ⟨δ₂, hδ₂, hC₂⟩ := hchart ε hε
-  obtain ⟨δ₃, hδ₃, hs₃⟩ := hω.exists_pos_forall_sq_mul_lt_and_dist_lt_circle he he_inj hO hD hDO hJ
-    hXs hXt hJt hc hJc hBs hBt (lt_min hδ₁ hδ₂)
-  obtain ⟨δ₄, hδ₄, hs₄⟩ := hω.exists_pos_forall_sq_mul_lt_and_dist_lt_circle he he_inj hO hD hDO hJ
-    hXs hXt hJt hc hJc hBs hBt hm
-  set δ := min (min (min δ₁ δ₂) (min δ₃ δ₄)) 1
-  have hδ : 0 < δ := lt_min (lt_min (lt_min hδ₁ hδ₂) (lt_min hδ₃ hδ₄)) one_pos
-  have hδ₁₂ : δ ≤ min δ₁ δ₂ := (min_le_left _ _).trans (min_le_left _ _)
-  have hδ₃₄ : δ ≤ min δ₃ δ₄ := (min_le_left _ _).trans (min_le_right _ _)
-  refine ⟨2 * δ / 3, by positivity, fun u Ω w₀ a b ha hab hΩ hΩD hu hfl hAΩ hpS hE hb ↦ ?_⟩
-  set A : ℝ → ℝ → Set ℂ := fun r₁ r₂ ↦ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}
-  have hE' : ∫ w in A (a / 4) (2 * b), ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) < δ := by
-    linarith
-  have hb2 : b ^ 2 < δ := by nlinarith [min_le_right (min (min δ₁ δ₂) (min δ₃ δ₄)) 1]
+  -- One diameter bound both keeps the image in the chart and gives the requested precision.
+  obtain ⟨δ₁, hδ₁, hdiam⟩ := hchart (min (r / 4) ε) (lt_min (by positivity) hε)
+  obtain ⟨δ₂, hδ₂, hest⟩ := hω.exists_pos_forall_sq_mul_lt_and_dist_lt_circle he he_inj hO hD
+    hDO hJ hXs hXt hJt hc hJc hBs hBt hδ₁ hm
+  refine ⟨min (δ₁ / 2) (min δ₂ 1), by positivity, fun u Ω w₀ a b ha hΩ hΩD hu hfl
+    hAΩ hpS hE hb ↦ ?_⟩
+  rcases lt_or_ge (3 * b) a with hab | hab
+  · constructor <;> rintro w ⟨h₁, h₂⟩ <;> linarith
+  rw [lt_min_iff, lt_min_iff] at hE hb
+  have hAU := fun w hw ↦ (hAΩ w hw).1
+  obtain ⟨hsq, hcirc⟩ := hest hΩ hΩD hu hfl hAU hE.2.1 (by nlinarith [hb.2.1, hb.2.2])
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩ (hΩD.trans hDO)
+    (hu.of_le (by norm_num)) hAU
+  set A := fun t : ℝ ↦ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t}
+  have hsub {t : ℝ} (ht : t ≤ 3 * b / 2) : A t ⊆ {w | a / 4 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 2 * b} :=
+    setOf_le_norm_sub_le_subset (by linarith) (by linarith)
+  have key (t : ℝ) (ht : t ≤ 3 * b / 2) (hS : MapsTo (fun w ↦ u (equivRealProdCLM w)) (A t)
+      (φ.source ∩ φ ⁻¹' closedBall (φ q) r)) := by
+    have hle := hω.setIntegral_annulus_le_setIntegral_annulus hfl
+      (fun y hy ↦ hJt y (hDO (hΩD hy)) _) hAU hi (hsub ht)
+    exact hdiam (half_pos ha) hΩ hu hfl (fun w hw ↦ hAΩ w (hsub ht hw)) hS
+      (hi.mono_set (hsub ht)) (hle.trans_lt (by linarith [hE.1])) (by linarith [hb.1])
+      (fun w hw ↦ hsq w ⟨hw.1, hw.2.trans ht⟩)
   have hp : ‖w₀ + ((a / 2 : ℝ) : ℂ) - w₀‖ = a / 2 := by
     simp only [add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (half_pos ha)]
-  have hsub {ρ' : ℝ} (hρ' : ρ' ≤ 3 * b / 2) : A (a / 2) ρ' ⊆ A (a / 4) (2 * b) :=
-    fun w hw ↦ ⟨by linarith [hw.1], by linarith [hw.2]⟩
-  have hsq := (hs₃ hΩ hΩD hu hfl (fun w hw ↦ (hAΩ w hw).1) (hE'.trans_le (hδ₃₄.trans
-    (min_le_left _ _))) (hb2.trans_le (hδ₃₄.trans (min_le_left _ _)))).1
-  -- An annulus `a / 2 ≤ |w - w₀| ≤ ρ'` mapped within `r` of `y₀` has image of diameter less than
-  -- `r / 4` and than `ε` in the chart.
-  have key : ∀ ρ' ≤ 3 * b / 2, MapsTo (fun w ↦ u (equivRealProdCLM w)) (A (a / 2) ρ')
-      (φ.source ∩ φ ⁻¹' closedBall y₀ r) → ∀ w₁ ∈ A (a / 2) ρ', ∀ w₂ ∈ A (a / 2) ρ',
-        ‖φ (u (equivRealProdCLM w₁)) - φ (u (equivRealProdCLM w₂))‖ < min (r / 4) ε := by
-    intro ρ' hρ' hS w₁ hw₁ w₂ hw₂
-    have hi := integrableOn_floerEnergyDensity_annulus
-      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩ (hΩD.trans hDO)
-      (hu.of_le (by norm_num)) (fun w hw ↦ (hAΩ w hw).1)
-    have hEle := hω.setIntegral_annulus_le_setIntegral_annulus hfl
-      (fun y hy ↦ hJt y (hDO (hΩD hy)) _) (fun w hw ↦ (hAΩ w hw).1) hi (hsub hρ')
-    have hint := hi.mono_set (hsub hρ')
-    have hdom (w : ℂ) (hw : w ∈ A (a / 2) ρ') := hAΩ w (hsub hρ' hw)
-    have hsq' (w : ℂ) (hw : w ∈ A (a / 2) ρ') := hsq w ⟨hw.1, hw.2.trans hρ'⟩
-    exact lt_min (hC₁ (half_pos ha) hΩ hu hfl hdom hS hint (by linarith [min_le_left δ₁ δ₂])
-      (by linarith [min_le_left δ₁ δ₂]) (fun w hw ↦ (hsq' w hw).trans_le (min_le_left _ _)) w₁ hw₁
-      w₂ hw₂) (hC₂ (half_pos ha) hΩ hu hfl hdom hS hint (by linarith [min_le_right δ₁ δ₂])
-      (by linarith [min_le_right δ₁ δ₂]) (fun w hw ↦ (hsq' w hw).trans_le (min_le_right _ _)) w₁
-      hw₁ w₂ hw₂)
-  -- The inner circle has small image, so it lies within `r / 4` of `y₀`, and the induction on the
-  -- outer radius keeps the whole annulus within `3 r / 8` of `y₀`.
-  have hloc : MapsTo (fun w ↦ u (equivRealProdCLM w)) (A (a / 2) (3 * b / 2))
-      (φ.source ∩ φ ⁻¹' closedBall y₀ (3 * r / 8)) :=
-    mapsTo_setOf_le_norm_sub_le_of_norm_sub_le (isOpen_extChartAt_source q)
-      (continuousOn_extChartAt q) hr (hScl (by linarith)) (half_pos ha).le
-      (hu.continuousOn.comp equivRealProdCLM.continuous.continuousOn
-        fun w hw ↦ (hAΩ w (hsub le_rfl hw)).1) hpS
-      (fun z hz ↦ hsep _ _ ⟨hpS.1, ball_subset_closedBall hpS.2⟩
-        ((hs₄ hΩ hΩD hu hfl (fun w hw ↦ (hAΩ w hw).1) (hE'.trans_le (hδ₃₄.trans (min_le_right _ _)))
-          (hb2.trans_le (hδ₃₄.trans (min_le_right _ _)))).2 _ (half_pos ha) le_rfl (by linarith) z
-            _ hz hp))
-      fun ρ' hρ' hS z hz ↦ ((key ρ' hρ' hS z hz _ ⟨hp.ge, hp.le.trans (hz.1.trans hz.2)⟩).trans_le
-        (min_le_left _ _)).le
-  have hS : MapsTo (fun w ↦ u (equivRealProdCLM w)) (A (a / 2) (3 * b / 2))
-      (φ.source ∩ φ ⁻¹' closedBall y₀ r) :=
-    hloc.mono_right fun x hx ↦ ⟨hx.1, closedBall_subset_closedBall (by linarith) hx.2⟩
-  exact ⟨hS, fun w₁ hw₁ w₂ hw₂ ↦ (key _ le_rfl hS w₁ hw₁ w₂ hw₂).trans_le (min_le_right _ _)⟩
+  have hloc := mapsTo_setOf_le_norm_sub_le_of_norm_sub_le (isOpen_extChartAt_source q)
+    (continuousOn_extChartAt q) hr (hScl (by linarith)) (half_pos ha).le
+    (hu.continuousOn.comp equivRealProdCLM.continuous.continuousOn
+      fun w hw ↦ hAU w (hsub le_rfl hw)) hpS
+    (fun z hz ↦ hsep _ _ ⟨hpS.1, ball_subset_closedBall hpS.2⟩
+      (hcirc _ (half_pos ha) le_rfl (by linarith) z _ hz hp))
+    fun t ht hS z hz ↦ (lt_min_iff.mp (key t ht hS z hz _ ⟨hp.ge, hp.le.trans
+      (hz.1.trans hz.2)⟩)).1.le
+  have hS := hloc.mono_right (inter_subset_inter_right φ.source
+    (preimage_mono (closedBall_subset_closedBall (by linarith : 3 * r / 8 ≤ r))))
+  exact ⟨hS, fun w hw z hz ↦ (lt_min_iff.mp (key _ le_rfl hS w hw z hz)).2⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- If the energies of a sequence of annuli and the squares of their outer scale parameters
@@ -557,6 +532,38 @@ private theorem IsNondegenerate.tendsto_setIntegral_annulus_and_tendsto_of_floer
     (fun n ↦ (hE n).le) tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
   exact Real.tendsto_sq_nhds_zero_iff.mp (squeeze_zero (fun n ↦ sq_nonneg (b n))
     (fun n ↦ (hb n).le) tendsto_one_div_add_atTop_nhds_zero_nat)
+
+/-- Along a subsequence the images of the marked points `w₀ₙ + aₙ / 2` converge, and the
+whole annuli shrink to a single point of `D`. No regularity of the maps is needed. -/
+private theorem exists_strictMono_tendsto_of_shrinking_annuli {X : Type*} [TopologicalSpace X]
+    [SeqCompactSpace X] (u : ℕ → ℝ × ℝ → X) {D : Set (ℝ × ℝ)} (hD : IsCompact D)
+    {w₀ : ℕ → ℂ} {a b : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) (hab : ∀ n, a n ≤ 4 * b n)
+    (hA : ∀ n, ∀ w ∈ {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      equivRealProdCLM w ∈ D) (hb : Tendsto b atTop (𝓝 0)) :
+    ∃ σ : ℕ → ℕ, StrictMono σ ∧ ∃ q z₁, z₁ ∈ D ∧
+      Tendsto (fun k ↦ u (σ k) (equivRealProdCLM (w₀ (σ k) + ((a (σ k) / 2 : ℝ) : ℂ))))
+        atTop (𝓝 q) ∧
+      ∀ ⦃r : ℝ⦄, 0 < r → ∀ᶠ k in atTop,
+        ∀ w ∈ {w : ℂ | a (σ k) / 4 ≤ ‖w - w₀ (σ k)‖ ∧ ‖w - w₀ (σ k)‖ ≤ 2 * b (σ k)},
+          equivRealProdCLM w ∈ closedBall z₁ r := by
+  let p : ℕ → ℂ := fun n ↦ w₀ n + ((a n / 2 : ℝ) : ℂ)
+  have hp (n : ℕ) : ‖p n - w₀ n‖ = a n / 2 := by
+    simp only [p, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (div_nonneg (ha n) zero_le_two)]
+  obtain ⟨z₁, hz₁, τ, hτ, hz⟩ := hD.tendsto_subseq (x := fun n ↦ equivRealProdCLM (p n))
+    fun n ↦ hA n _ ⟨by rw [hp]; linarith [ha n], by rw [hp]; linarith [hab n]⟩
+  obtain ⟨q, φ, hφ, hq⟩ := SeqCompactSpace.tendsto_subseq
+    (fun n ↦ u (τ n) (equivRealProdCLM (p (τ n))))
+  refine ⟨τ ∘ φ, hτ.comp hφ, q, z₁, hz₁, hq, fun r hr ↦ ?_⟩
+  have hR : Tendsto (fun n ↦ 4 * b (τ n)) atTop (𝓝 0) := by
+    simpa using (hb.comp hτ.tendsto_atTop).const_mul 4
+  have hdisc := eventually_forall_equivRealProdCLM_mem_closedBall (p := p ∘ τ) hz hR hr
+  filter_upwards [hφ.tendsto_atTop.eventually hdisc] with k hk w hw
+  apply hk
+  refine (norm_sub_le_norm_sub_add_norm_sub w (w₀ (τ (φ k))) _).trans ?_
+  rw [Function.comp_apply, norm_sub_rev (w₀ _), hp]
+  simp only [Function.comp_apply] at hw
+  linarith [hw.2, hab (τ (φ k))]
 
 /-- **The neck estimates along a sequence.** Under the hypotheses on `ω`, `e`, `J`, `K_s`, `K_t`,
 `O` and `D` of `IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_sq_lt`, let `uₙ` be `C³`
@@ -610,69 +617,40 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_lt_one_div
             (∫ w in {w : ℂ | b (σ k) / 2 ≤ ‖w - w₀ (σ k)‖ ∧ ‖w - w₀ (σ k)‖ ≤ 3 * b (σ k) / 2},
               ω.floerEnergyDensity Ks Kt (u (σ k)) (equivRealProdCLM w)) + b (σ k) ^ 2) := by
   set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
-  set A : ℕ → ℝ → ℝ → Set ℂ := fun n r₁ r₂ ↦ {w : ℂ | r₁ ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ r₂}
+  let A := fun n ↦ {w : ℂ | a n / 2 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 3 * b n / 2}
   have hecont : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
-  /- **The subsequence.** The points `pₙ = w₀ₙ + aₙ / 2` of the inner circles converge in `D` along
-  a subsequence, to `z₁`, and their images converge to `q`, through the closed embedding `e`. -/
-  set p : ℕ → ℂ := fun n ↦ w₀ n + ((a n / 2 : ℝ) : ℂ)
-  have hp (n : ℕ) : ‖p n - w₀ n‖ = a n / 2 := by
-    simp only [p, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos (half_pos (ha n))]
-  obtain ⟨⟨_, z₁⟩, ⟨⟨q, rfl⟩, hz₁⟩, σ, hσ, hlim⟩ :=
-    ((isCompact_range hecont).prod hD).tendsto_subseq
-      (x := fun n ↦ (e (u n (L' (p n))), L' (p n))) fun n ↦ ⟨mem_range_self _, hΩD n (hAΩ n _
-        ⟨by rw [hp]; linarith [ha n], by rw [hp]; linarith [hab n, ha n]⟩)⟩
-  have hq : Tendsto (fun k ↦ u (σ k) (L' (p (σ k)))) atTop (𝓝 q) :=
-    (hecont.isClosedEmbedding he_inj).isInducing.tendsto_nhds_iff.2
-      ((continuous_fst.tendsto _).comp hlim)
-  have hz : Tendsto (fun k ↦ L' (p (σ k))) atTop (𝓝 z₁) := (continuous_snd.tendsto _).comp hlim
+  have : FirstCountableTopology M :=
+    (hecont.isClosedEmbedding he_inj).isInducing.firstCountableTopology
   obtain ⟨hE₀, hb₀⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hJt
     (fun n ↦ (hΩD n).trans hDO) hfl hAΩ hE hb
+  obtain ⟨σ, hσ, q, z₁, hz₁, hq, hdiscs⟩ := exists_strictMono_tendsto_of_shrinking_annuli u hD
+    (fun n ↦ (ha n).le) (fun n ↦ by linarith [ha n, hab n]) (fun n w hw ↦ hΩD n (hAΩ n w hw)) hb₀
   have hEσ := hE₀.comp hσ.tendsto_atTop
   have hbσ : Tendsto (fun k ↦ b (σ k)) atTop (𝓝 0) := hb₀.comp hσ.tendsto_atTop
   have hb2 : Tendsto (fun k ↦ b (σ k) ^ 2) atTop (𝓝 0) := by simpa using hbσ.pow 2
-  -- **The chart at `q`**, with a radius `r` for which the estimates in the chart hold.
   obtain ⟨r, hr, hrt, hchart, δ₂, hδ₂, C₂, hcol⟩ :=
     hω.exists_pos_estimates_inChartAt hO hJ hXs hXt hJt q (hDO hz₁)
-  -- Eventually the annuli lie within `r` of `z₁` in the domain.
-  have hdom : ∀ᶠ k in atTop, ∀ w ∈ A (σ k) (a (σ k) / 4) (2 * b (σ k)),
-      L' w ∈ closedBall z₁ r := by
-    filter_upwards [hz.eventually (ball_mem_nhds z₁ (half_pos hr)),
-      (hbσ.const_mul 4).eventually (gt_mem_nhds (by rw [mul_zero]; exact half_pos hr))]
-      with k hk hbk w hw
-    have hwp : dist w (p (σ k)) ≤ 4 * b (σ k) := by
-      have h := norm_sub_le_norm_sub_add_norm_sub w (w₀ (σ k)) (p (σ k))
-      rw [norm_sub_rev (w₀ _) (p _), hp] at h
-      rw [dist_eq_norm]
-      linarith [hw.2, hab (σ k), ha (σ k)]
-    have hL : dist (L' w) (L' (p (σ k))) ≤ dist w (p (σ k)) := by
-      simpa [L'] using Complex.lipschitz_equivRealProd.dist_le_mul w (p (σ k))
-    exact mem_closedBall.2 ((dist_triangle _ _ _).trans (by linarith [mem_ball.1 hk]))
   -- **Localization.** Eventually the annuli are mapped into the chart, with small image there.
   have hev {ε : ℝ} (hε : 0 < ε) : ∀ᶠ k in atTop,
-      MapsTo (fun w ↦ u (σ k) (L' w)) (A (σ k) (a (σ k) / 2) (3 * b (σ k) / 2))
+      MapsTo (fun w ↦ u (σ k) (L' w)) (A (σ k))
         ((extChartAt I q).source ∩ extChartAt I q ⁻¹' closedBall (extChartAt I q q) r) ∧
-      ∀ w₁ ∈ A (σ k) (a (σ k) / 2) (3 * b (σ k) / 2),
-      ∀ w₂ ∈ A (σ k) (a (σ k) / 2) (3 * b (σ k) / 2),
+      ∀ w₁ ∈ A (σ k), ∀ w₂ ∈ A (σ k),
         ‖extChartAt I q (u (σ k) (L' w₁)) - extChartAt I q (u (σ k) (L' w₂))‖ < ε := by
     obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_mapsTo_and_norm_sub_lt_annulus he he_inj hO hD hDO
       hJ hXs hXt hJt hc hJc hBs hBt hr hrt hchart hε
-    exact (hdom.and ((hq.eventually (((continuousOn_extChartAt q).isOpen_inter_preimage
-      (isOpen_extChartAt_source q) isOpen_ball).mem_nhds ⟨mem_extChartAt_source q,
-        mem_ball_self (by positivity)⟩)).and ((hEσ.eventually (gt_mem_nhds hδ)).and
-          (hbσ.eventually (gt_mem_nhds hδ))))).mono fun k hk ↦ h (ha _) (hab _) (hΩ _) (hΩD _)
-            (hu _) (hfl _) (fun w hw ↦ ⟨hAΩ _ w hw, hk.1 w hw⟩) hk.2.1 hk.2.2.1 hk.2.2.2
+    have hnear := hq.eventually (inter_mem (extChartAt_source_mem_nhds (I := I) q)
+      ((continuousAt_extChartAt (I := I) q).preimage_mem_nhds
+        (ball_mem_nhds _ (by positivity : 0 < r / 8))))
+    filter_upwards [hdiscs hr, hnear, hEσ.eventually (gt_mem_nhds hδ),
+      hbσ.eventually (gt_mem_nhds hδ)] with k hdk hk hEk hbk
+    exact h (ha _) (hΩ _) (hΩD _) (hu _) (hfl _)
+      (fun w hw ↦ ⟨hAΩ _ w hw, hdk w hw⟩) hk hEk hbk
   refine ⟨σ, hσ, fun ε hε ↦ ?_, C₂, ?_⟩
-  · -- **Small image.** On the ball `closedBall (φ q) r` the map `e ∘ φ⁻¹` is uniformly continuous.
-    obtain ⟨δg, hδg, hgu⟩ := Metric.uniformContinuousOn_iff.1
-      ((isCompact_closedBall _ r).uniformContinuousOn_of_continuous
-        (hecont.comp_continuousOn ((continuousOn_extChartAt_symm q).mono hrt))) ε hε
-    filter_upwards [hev hδg] with k hk w₁ hw₁ w₂ hw₂
-    have h := hgu _ (hk.1 hw₁).2 _ (hk.1 hw₂).2 (by rw [dist_eq_norm]; exact hk.2 w₁ hw₁ w₂ hw₂)
-    rwa [Function.comp_apply, Function.comp_apply, (extChartAt I q).left_inv (hk.1 hw₁).1,
-      (extChartAt I q).left_inv (hk.1 hw₂).1] at h
+  · obtain ⟨δ, hδ, hg⟩ := hecont.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt q hrt hε
+    filter_upwards [hev hδ] with k hk w₁ hw₁ w₂ hw₂
+    exact hg _ (hk.1 hw₁) _ (hk.1 hw₂) (hk.2 w₁ hw₁ w₂ hw₂)
   · -- **Collar control** in the chart, into which the annuli are eventually mapped.
-    filter_upwards [hev (by positivity : 0 < r / 4), hdom, hEσ.eventually (gt_mem_nhds hδ₂),
+    filter_upwards [hev (by positivity : 0 < r / 4), hdiscs hr, hEσ.eventually (gt_mem_nhds hδ₂),
       hb2.eventually (gt_mem_nhds hδ₂)] with k hk hdk hEk hbk hkab
     have hi := integrableOn_floerEnergyDensity_annulus
       (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) (hΩ (σ k))
@@ -681,14 +659,13 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_lt_one_div
       hω.setIntegral_annulus_le_setIntegral_annulus (hfl (σ k))
         (fun y hy ↦ hJt y (hDO (hΩD _ hy)) _) (hAΩ _) hi
         (setOf_le_norm_sub_le_subset h₁ h₂)
-    have hmid : a (σ k) / 4 ≤ a (σ k) / 2 ∧ 3 * b (σ k) / 2 ≤ 2 * b (σ k) :=
-      ⟨by linarith [ha (σ k)], by linarith [ha (σ k), hab (σ k)]⟩
+    have hak := ha (σ k)
+    have hmid : A (σ k) ⊆ {w | a (σ k) / 4 ≤ ‖w - w₀ (σ k)‖ ∧ ‖w - w₀ (σ k)‖ ≤ 2 * b (σ k)} :=
+      setOf_le_norm_sub_le_subset (by linarith) (by linarith)
     exact (hcol hkab (hΩ _) (hu _) (hfl _)
-      (fun w hw ↦ ⟨hAΩ _ w ⟨hmid.1.trans hw.1, hw.2.trans hmid.2⟩,
-        hdk w ⟨hmid.1.trans hw.1, hw.2.trans hmid.2⟩⟩) hk.1
-      (hi.mono_set (setOf_le_norm_sub_le_subset hmid.1 hmid.2))
-      ((hle (by linarith [ha (σ k)]) (by linarith)).trans_lt hEk)
-      ((hle (by linarith [ha (σ k)]) (by linarith)).trans_lt hEk) hbk).2
+      (fun w hw ↦ ⟨hAΩ _ w (hmid hw), hdk w (hmid hw)⟩) hk.1 (hi.mono_set hmid)
+      ((hle (by linarith) (by linarith)).trans_lt hEk)
+      ((hle (by linarith) (by linarith)).trans_lt hEk) hbk).2
 
 /-- **A long annulus of small energy of a Floer solution in a closed manifold has small image.**
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, and let `e : M → F` be

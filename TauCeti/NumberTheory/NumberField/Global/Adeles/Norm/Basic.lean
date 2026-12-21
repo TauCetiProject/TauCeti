@@ -49,6 +49,8 @@ over a fixed place `v` add up to `[L : K]`. The induced maps on ideles and idele
 * `TauCeti.GlobalNumberFields.finiteAdeleNorm_apply`,
   `TauCeti.GlobalNumberFields.infiniteAdeleNorm_apply`: the component at a place `v` of `K` is the
   product of the local norms at the places above `v`.
+* `TauCeti.GlobalNumberFields.finiteAdeleNorm_mem_integralAdeles`: the finite adele norm carries
+  `Ô_L` into `Ô_K`.
 * `TauCeti.GlobalNumberFields.adeleNorm_algebraMap`: the adele norm of a principal adele is the
   principal adele of the global norm.
 * `TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_unitEmbedding`: the norm of a principal
@@ -126,6 +128,17 @@ theorem finiteAdeleNorm_apply (x : FiniteAdeleRing (𝓞 L) L) (v : HeightOneSpe
       ∏ᶠ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal},
         Algebra.norm (v.adicCompletion K) (x w.val) :=
   (rfl)
+
+variable {K L} in
+/-- The finite adele norm carries integral finite adeles to integral finite adeles: the local
+norms carry `𝒪_w` into `𝒪_v`. -/
+theorem finiteAdeleNorm_mem_integralAdeles {a : FiniteAdeleRing (𝓞 L) L}
+    (ha : a ∈ FiniteAdeleRing.integralAdeles (𝓞 L) L) :
+    finiteAdeleNorm K L a ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K :=
+  FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ by
+    rw [finiteAdeleNorm_apply]
+    exact finprod_norm_mem_adicCompletionIntegers K L _ v
+      fun w _ ↦ FiniteAdeleRing.mem_integralAdeles.mp ha w
 
 attribute [local instance] Fintype.ofFinite in
 /-- The finite adele norm extends the norm of `L / K` along the diagonal embeddings. -/

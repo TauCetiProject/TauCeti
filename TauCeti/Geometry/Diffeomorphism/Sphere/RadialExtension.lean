@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Diffeomorphism.Sphere.LocalIsotopy
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Analysis.Normed.MulAction
 
 /-!
@@ -305,7 +305,7 @@ theorem exists_diffeomorph_closedBall_of_joined_unitSphereDiffeomorph [FiniteDim
   obtain ⟨Φ, hΦ⟩ := (joined_iff_exists_diffeotopy_mul_final_eq hk₁).1 h
   -- `e ∘ φ₁` is `(e ∘ φ₁ ∘ e⁻¹) ∘ e`, the final diffeomorphism of the conjugated diffeotopy
   -- followed by the isometry.
-  obtain ⟨G, hG⟩ := (Φ.transDiffeomorph (e.unitSphereDiffeomorph k)
+  obtain ⟨G, hG⟩ := (Φ.transDiffeomorph (e.unitSphereDiffeomorph (k := n) k)
     ).exists_diffeomorph_closedBall_final_mul_unitSphereDiffeomorph hk e
   refine ⟨G, fun u ↦ ?_⟩
   rw [hG, Diffeotopy.final_transDiffeomorph_eq_mul_mul_inv, inv_mul_cancel_right, hΦ]

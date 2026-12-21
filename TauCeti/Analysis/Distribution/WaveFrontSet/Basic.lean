@@ -269,7 +269,8 @@ cutoff `g φ`. -/
 @[simp]
 theorem localFourier_smulLeftCLM (T : 𝓓'(Ω, ℂ)) {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (φ : 𝓓(Ω, ℂ)) (η : E) :
-    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM Ω ℂ ⊤ g φ) η :=
+    (smulLeftCLM Ω ℂ ⊤ g T).localFourier φ η =
+      T.localFourier (TestFunction.smulLeftCLM Ω ℂ ⊤ g φ) η :=
   localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM hg T)
     (TestFunction.smulLeftCLM_apply_apply hg) φ η
 

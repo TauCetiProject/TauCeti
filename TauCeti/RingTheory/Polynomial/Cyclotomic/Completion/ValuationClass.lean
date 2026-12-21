@@ -172,7 +172,7 @@ theorem prod_pow_mem_valuationOrders (a : Δ.primeFactors → ℕ) :
     ∏ p : Δ.primeFactors, (p : ℕ) ^ a p ∈ valuationOrders Δ a := by
   have hp (p : Δ.primeFactors) : (p : ℕ).Prime := Nat.prime_of_mem_primeFactors p.property
   refine ⟨Finset.prod_pos fun p _ ↦ pow_pos (hp p).pos _, fun q ↦ ?_⟩
-  rw [Nat.factorization_prod fun p _ ↦ pow_ne_zero _ (hp p).ne_zero, Finsupp.finsetSum_apply,
+  rw [Nat.factorization_prod fun p _ ↦ pow_ne_zero _ (hp p).ne_zero, sum_apply,
     Finset.sum_eq_single q (fun p _ hpq ↦ ?_) (by simp), (hp q).factorization_pow,
     Finsupp.single_eq_same]
   rw [(hp p).factorization_pow, Finsupp.single_eq_of_ne (Subtype.val_injective.ne hpq.symm)]
@@ -193,7 +193,7 @@ theorem mul_mem_valuationOrders_iff {m : ℕ} (hm : 0 < m) (hmΔ : m.Coprime Δ)
   · simp [mem_valuationOrders]
   simp only [mem_valuationOrders, Nat.mul_pos_iff_of_pos_right hm, hn, true_and]
   refine forall_congr' fun p ↦ ?_
-  rw [Nat.factorization_mul hn.ne' hm.ne', Finsupp.add_apply,
+  rw [Nat.factorization_mul hn.ne' hm.ne', _root_.add_apply,
     Nat.factorization_eq_zero_of_not_dvd (hmΔ.symm.not_dvd_of_mem_primeFactors p.property),
     add_zero]
 

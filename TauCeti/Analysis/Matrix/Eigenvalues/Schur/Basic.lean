@@ -87,7 +87,7 @@ private theorem exists_unitary_schur_first_column {n : ℕ}
   have hTb : T (b.toBasis 0) = z • b.toBasis 0 := by
     simpa only [OrthonormalBasis.coe_toBasis, hb] using hTw
   rw [hmatrix, LinearMap.toMatrix_apply, hTb, map_smul, Module.Basis.repr_self]
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 private theorem exists_unitary_initial_schur_block {n : ℕ}
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) (d : Fin (n + 1) → 𝕜)

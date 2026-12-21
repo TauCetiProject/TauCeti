@@ -71,6 +71,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `B` at `∑ j, c j • b j` is `∑ j, hB.eigenvalues j * ‖c j‖ ^ 2`;
 * `Matrix.IsHermitian.dotProduct_mulVec_eq_sum` — over `ℝ`, the bilinear form splits in
   eigen-coordinates: `x ⬝ T y = ∑ j, μ j * (c j x * c j y)`;
+* `Matrix.IsHermitian.dotProduct_pow_mulVec_eq_sum` — over `ℝ`, the bilinear form of `T ^ m`
+  splits in eigen-coordinates: `x ⬝ (T ^ m) y = ∑ j, μ j ^ m * (c j x * c j y)`;
 * `Matrix.IsHermitian.posDef_one_sub_smul_iff` — `1 - c • B` is positive definite exactly when
   `c * hB.eigenvalues j < 1` for every `j`;
 * `Matrix.IsHermitian.eventually_posDef_one_sub_smul` — `1 - c • B` is positive definite for all
@@ -107,6 +109,10 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   multiplies an eigenvector for `λ k₀` by the product of the gaps `λ k₀ - λ k`, `k ≠ k₀`;
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_of_simple` — a unit eigenvector `u` of a simple
   eigenvalue `λ k₀` satisfies `⟪u, C u⟫ = (Uᴴ C U) k₀ k₀` for every matrix `C`;
+* `Matrix.IsHermitian.transpose_eigenvectorUnitary_mul_mul` and
+  `Matrix.IsHermitian.eigenvectorUnitary_mulVec_dotProduct_mulVec` — for a real symmetric `H` and
+  `U = hH.eigenvectorUnitary`, `Uᵀ H U` is the diagonal matrix of eigenvalues and
+  `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`;
 * `Matrix.IsSymm.exists_orthogonal_diagonal` — a real symmetric matrix is `O * diagonal d * O⁻¹`
   for an invertible `O` with `O⁻¹ = Oᵀ`;
 * `Matrix.PosDef.exists_simultaneous_diagonal_real` — a real positive-definite matrix `A` and
@@ -243,6 +249,36 @@ namespace Matrix.IsHermitian
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : Matrix ι ι ℝ}
 
+/-- **Bilinear expansion of powers of a Hermitian matrix.** For a real Hermitian matrix `T`,
+`x ⬝ (T ^ m) y = ∑_j μ_j ^ m c_j(x) c_j(y)`, where `μ_j` are the eigenvalues and
+`c_j` the eigen-coordinates. -/
+theorem dotProduct_pow_mulVec_eq_sum (hT : T.IsHermitian) (m : ℕ) (x y : ι → ℝ) :
+    x ⬝ᵥ ((T ^ m) *ᵥ y) =
+      ∑ j, hT.eigenvalues j ^ m *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
+  have hb : ∀ i, (T ^ m).toEuclideanLin (hT.eigenvectorBasis i) =
+      hT.eigenvalues i ^ m • hT.eigenvectorBasis i := fun i ↦ by
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+      hT.toEuclideanLin_pow_eigenvectorBasis m i
+  have hcoord : ∀ j, hT.eigenvectorBasis.repr
+        ((T ^ m).toEuclideanLin (WithLp.toLp 2 y)) j =
+      hT.eigenvalues j ^ m * hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j :=
+    fun j ↦ hT.eigenvectorBasis.repr_apply_of_eigenbasis (T ^ m).toEuclideanLin hb
+      (WithLp.toLp 2 y) j
+  calc x ⬝ᵥ ((T ^ m) *ᵥ y) =
+        ⟪WithLp.toLp 2 x, (T ^ m).toEuclideanLin (WithLp.toLp 2 y)⟫_ℝ := by
+        simp only [Matrix.toLpLin_apply,
+          EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm]
+    _ = ∑ j, hT.eigenvalues j ^ m *
+          (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+            hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
+        rw [hT.eigenvectorBasis.inner_eq_sum_repr]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [hcoord j]
+        simp only [conj_trivial]
+        ring
+
 /-- **Bilinear expansion of a Hermitian form.** For a real Hermitian matrix `T`,
 `x ⬝ T y = ∑_j μ_j c_j(x) c_j(y)`, where `μ_j` are the eigenvalues and
 `c_j` the eigen-coordinates. -/
@@ -251,27 +287,7 @@ theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : ι → ℝ) :
       ∑ j, hT.eigenvalues j *
         (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
           hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
-  have hb : ∀ i, T.toEuclideanLin (hT.eigenvectorBasis i) =
-      hT.eigenvalues i • hT.eigenvectorBasis i := fun i ↦ by
-    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
-      hT.toEuclideanLin_eigenvectorBasis i
-  have hcoord : ∀ j, hT.eigenvectorBasis.repr
-        (T.toEuclideanLin (WithLp.toLp 2 y)) j =
-      hT.eigenvalues j * hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j :=
-    fun j ↦ hT.eigenvectorBasis.repr_apply_of_eigenbasis T.toEuclideanLin hb
-      (WithLp.toLp 2 y) j
-  calc x ⬝ᵥ (T *ᵥ y) =
-        ⟪WithLp.toLp 2 x, T.toEuclideanLin (WithLp.toLp 2 y)⟫_ℝ := by
-        simp only [Matrix.toLpLin_apply,
-          EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm]
-    _ = ∑ j, hT.eigenvalues j *
-          (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
-            hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
-        rw [hT.eigenvectorBasis.inner_eq_sum_repr]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [hcoord j]
-        simp only [conj_trivial]
-        ring
+  simpa only [pow_one] using hT.dotProduct_pow_mulVec_eq_sum 1 x y
 
 end Matrix.IsHermitian
 
@@ -622,6 +638,30 @@ theorem exists_orthogonal_diagonal {X : Matrix ι ι ℝ} (hX : X.IsSymm) :
   simp [Unitary.conjStarAlgAut_apply, hstar]
 
 end Matrix.IsSymm
+
+namespace Matrix.IsHermitian
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℝ}
+
+/-- **Orthogonal diagonalization of a real symmetric matrix as a matrix product**: `Uᵀ H U` is the
+diagonal matrix of the eigenvalues of `H`, where `U = hH.eigenvectorUnitary`. -/
+theorem transpose_eigenvectorUnitary_mul_mul (hH : H.IsHermitian) :
+    (hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ * H * hH.eigenvectorUnitary =
+      diagonal hH.eigenvalues := by
+  simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
+    hH.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary
+
+/-- **The quadratic form of a real symmetric matrix in its eigenbasis**: with
+`U = hH.eigenvectorUnitary`, `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`. -/
+theorem eigenvectorUnitary_mulVec_dotProduct_mulVec (hH : H.IsHermitian) (y : ι → ℝ) :
+    ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) ⬝ᵥ
+        (H *ᵥ ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y)) =
+      ∑ i, hH.eigenvalues i * y i ^ 2 := by
+  rw [mulVec_mulVec, ← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, ← Matrix.mul_assoc,
+    hH.transpose_eigenvectorUnitary_mul_mul, dotProduct]
+  simp [mulVec_diagonal, sq, mul_left_comm]
+
+end Matrix.IsHermitian
 
 namespace Matrix.IsHermitian
 

@@ -54,7 +54,13 @@ isomorphism is also natural in the module of values `N`
 sequence of representations gives a short exact sequence of the local systems `L_{Sᵢ}`, and the
 homology isomorphisms carry its connecting map to `groupHomology.δ`
 (`TauCeti.IsAspherical.twistedHomologyδ_comp_twistedHomologyIsoGroupHomology_hom`), so they
-identify the two long exact sequences.
+identify the two long exact sequences. When the module of `A` is projective over `k`, the fibres of
+`L_A` are projective, a short exact sequence `0 ⟶ N₁ ⟶ N₂ ⟶ N₃ ⟶ 0` of modules of values has a
+Bockstein homomorphism in twisted cohomology, and the cohomology isomorphisms carry it to the
+connecting map `groupCohomology.δ` of `0 ⟶ Homₖ(A, N₁) ⟶ Homₖ(A, N₂) ⟶ Homₖ(A, N₃) ⟶ 0`
+(`TauCeti.IsAspherical.twistedCohomologyBockstein_comp_twistedCohomologyIsoGroupCohomology_hom`):
+the Bockstein homomorphisms commute with the map induced by `c` and with the change of
+coefficients, and the compatibility on Milnor's model finishes.
 
 No CW structure on `X` is needed once `c` is given. A Hausdorff CW complex aspherical at `x` has
 such a map for every `Ψ` (`TauCeti.IsAspherical.exists_basedHomotopyEquiv_classifyingSpace`),
@@ -80,6 +86,9 @@ coefficients its second homology is `ℤ`, while `H₂(ℤ, ℤ) = 0`.
   the representation and in the module of values.
 * `TauCeti.IsAspherical.twistedHomologyδ_comp_twistedHomologyIsoGroupHomology_hom`: compatibility
   with the connecting maps of a short exact sequence of representations.
+* `TauCeti.IsAspherical.twistedCohomologyBockstein_comp_twistedCohomologyIsoGroupCohomology_hom`:
+  compatibility with the Bockstein homomorphisms of a short exact sequence of modules of values,
+  for a representation on a projective module.
 * `TauCeti.nonempty_twistedHomology_iso_groupHomology`,
   `TauCeti.nonempty_twistedCohomology_iso_groupCohomology`: the same for every Hausdorff CW complex
   aspherical at `x`, without a chosen map to `BG`.
@@ -421,6 +430,67 @@ theorem twistedCohomologyIsoGroupCohomology_hom_naturality_right (g : N →ₗ[k
   rw [← Category.assoc]
   apply (Iso.eq_comp_inv _).1
   exact (twistedCohomologyIsoGroupCohomology_inv_naturality_right hX Ψ hc hcΨ A g n).symm
+
+section Bockstein
+
+variable [Module.Projective k A] {S : ShortComplex (ModuleCat.{u} k)} (hS : S.ShortExact)
+
+/-- The inverse isomorphisms `twistedCohomologyIsoGroupCohomology` carry Mathlib's connecting map
+`groupCohomology.δ` of the short exact sequence `0 ⟶ Homₖ(A, N₁) ⟶ Homₖ(A, N₂) ⟶ Homₖ(A, N₃) ⟶ 0`
+to the Bockstein homomorphism `Hⁿ(X; L_A, N₃) ⟶ Hᵐ(X; L_A, N₁)`, `n + 1 = m`, of a short exact
+sequence `0 ⟶ N₁ ⟶ N₂ ⟶ N₃ ⟶ 0` of `k`-modules, when the module of `A` is projective over `k`. -/
+@[reassoc]
+theorem groupCohomology_δ_comp_twistedCohomologyIsoGroupCohomology_inv (n m : ℕ)
+    (h : n + 1 = m := by lia) :
+    groupCohomology.δ (Rep.shortExact_map_ihom A (Rep.shortExact_map_trivialFunctor hS)) n m h ≫
+        (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A S.X₁ m).inv =
+      (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A S.X₃ n).inv ≫
+        twistedCohomologyBockstein.{u, u, u, u} k
+          (ofRepresentation (X := TopCat.of X) x (A.ρ.comp Ψ.toMonoidHom)) hS n m h := by
+  -- The inverse form of the compatibility on Milnor's model.
+  have hBG : groupCohomology.δ (Rep.shortExact_map_ihom A (Rep.shortExact_map_trivialFunctor hS))
+      n m h ≫ (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A S.X₁ m).inv =
+      (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A S.X₃ n).inv ≫
+        twistedCohomologyBockstein.{u, u, u, u} k (classifyingSpaceLocalSystem k A) hS n m h := by
+    rw [Iso.comp_inv_eq, Category.assoc,
+      twistedCohomologyBockstein_comp_classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom
+        (A := A) hS n m h, Iso.inv_hom_id_assoc]
+  -- Instance search does not find `projective_pullback_obj_obj` under the binder of the fibres of
+  -- the pullback along `c` of a space bundled as `TopCat.of`, so it is supplied here.
+  have : ∀ z, Projective (((pullback (X := TopCat.of X) (Y := TopCat.of (classifyingSpace G))
+      c).obj (classifyingSpaceLocalSystem k A)).obj z) :=
+    fun z ↦ projective_pullback_obj_obj _ _ z
+  -- The Bockstein homomorphisms commute with the map induced by `c` and with the change of
+  -- coefficients along the identification of `L_A` with the pullback of the system on `BG`.
+  rw [twistedCohomologyIsoGroupCohomology_inv, twistedCohomologyIsoGroupCohomology_inv,
+    reassoc_of% hBG, twistedCohomologyBockstein_naturality_assoc k hS (TopCat.ofHom c) n m h,
+    Category.assoc, Category.assoc]
+  simp only [TopCat.hom_ofHom]
+  rw [twistedCohomologyBockstein_naturality_coefficient k hS
+    (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom n m h]
+
+/-- **The cohomology isomorphism respects the Bockstein homomorphisms**: for a representation `A`
+of `G` whose module is projective over `k` and a short exact sequence `0 ⟶ N₁ ⟶ N₂ ⟶ N₃ ⟶ 0` of
+`k`-modules, the isomorphisms `Hⁿ(X; L_A, Nᵢ) ≅ Hⁿ(G, Homₖ(A, Nᵢ))` of
+`twistedCohomologyIsoGroupCohomology` carry the Bockstein homomorphism
+`Hⁿ(X; L_A, N₃) ⟶ Hᵐ(X; L_A, N₁)`, `n + 1 = m`, of twisted cohomology to Mathlib's connecting map
+`groupCohomology.δ` of the short exact sequence of representations
+`0 ⟶ Homₖ(A, N₁) ⟶ Homₖ(A, N₂) ⟶ Homₖ(A, N₃) ⟶ 0`. Together with
+`twistedCohomologyIsoGroupCohomology_hom_naturality_right`, they identify the long exact sequence of
+twisted cohomology in the module of values with that of group cohomology. -/
+@[reassoc]
+theorem twistedCohomologyBockstein_comp_twistedCohomologyIsoGroupCohomology_hom (n m : ℕ)
+    (h : n + 1 = m := by lia) :
+    twistedCohomologyBockstein.{u, u, u, u} k
+        (ofRepresentation (X := TopCat.of X) x (A.ρ.comp Ψ.toMonoidHom)) hS n m h ≫
+        (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A S.X₁ m).hom =
+      (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A S.X₃ n).hom ≫
+        groupCohomology.δ (Rep.shortExact_map_ihom A (Rep.shortExact_map_trivialFunctor hS))
+          n m h := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  exact (groupCohomology_δ_comp_twistedCohomologyIsoGroupCohomology_inv hX Ψ hc hcΨ A hS n m h).symm
+
+end Bockstein
 
 end IsAspherical
 

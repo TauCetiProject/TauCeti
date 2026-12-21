@@ -107,6 +107,22 @@ noncomputable def includeRightCompletion :
   G.mapCompletionₐ (F.tensorProduct R G) (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)
     id monotone_id fun k => F.ideal_le_comap_includeRight R G (k + 1)
 
+/-- The completed left inclusion is the completion map of the left tensor inclusion. -/
+theorem includeLeftCompletion_eq_mapCompletionₐ :
+    F.includeLeftCompletion R G =
+      F.mapCompletionₐ (F.tensorProduct R G)
+        (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B) id monotone_id
+        fun k => F.ideal_le_comap_includeLeft R G (k + 1) :=
+  (rfl)
+
+/-- The completed right inclusion is the completion map of the right tensor inclusion. -/
+theorem includeRightCompletion_eq_mapCompletionₐ :
+    F.includeRightCompletion R G =
+      G.mapCompletionₐ (F.tensorProduct R G)
+        (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) id monotone_id
+        fun k => F.ideal_le_comap_includeRight R G (k + 1) :=
+  (rfl)
+
 /-- The completed left inclusion extends the ordinary tensor inclusion. -/
 @[simp]
 theorem includeLeftCompletion_toCompletion (a : A) :

@@ -35,6 +35,8 @@ another only through the remaining factor.
 * `Module.Basis.equivMvPolynomial_symmetricAlgebra_apply`: the basis-induced equivalence sends the
   basis vector `b.symmetricAlgebra d` to the monomial `xᵈ`; these basis vectors are homogeneous of
   degree `d.degree` and multiply by adding exponents.
+* `Module.Basis.symmetricAlgebra_eq_prod`: the basis vector `b.symmetricAlgebra d` is the monomial
+  `∏ᵢ (b i) ^ d i` in the generators of the basis vectors.
 * `SymmetricAlgebra.equivMvPolynomial_map`: a linear map carrying basis vectors to basis vectors
   acts on the polynomial rings by renaming variables.
 * `Module.Basis.symmetricAlgebra_reindex`: reindexing a basis reindexes the monomial basis of the
@@ -152,6 +154,16 @@ theorem _root_.Module.Basis.symmetricAlgebra_pow {ι : Type w} (b : Basis ι R M
     b.symmetricAlgebra d ^ k = b.symmetricAlgebra (k • d) :=
   (SymmetricAlgebra.equivMvPolynomial b).injective <| by
     simp [MvPolynomial.monomial_pow]
+
+variable {R M} in
+/-- The basis vector `b.symmetricAlgebra d` is the monomial `∏ᵢ (b i) ^ d i` in the generators of
+the basis vectors. The algebra is commutative, so no order on `ι` is needed; for an ordered index
+type, `Multiset.prod_map_sort` rewrites it as a product over the sorted support, the form of
+`Module.Basis.exteriorAlgebra_eq_prod_map_sort`. -/
+theorem _root_.Module.Basis.symmetricAlgebra_eq_prod {ι : Type w} (b : Basis ι R M)
+    (d : ι →₀ ℕ) :
+    b.symmetricAlgebra d = d.prod fun i k ↦ SymmetricAlgebra.ι R M (b i) ^ k := by
+  simp [Basis.symmetricAlgebra, MvPolynomial.monomial_eq, map_finsuppProd]
 
 /-- The restriction of the polynomial equivalence induced by `b` to homogeneous components. -/
 noncomputable def homogeneousSubmoduleEquivMvPolynomial {ι : Type w} (b : Basis ι R M) (n : ℕ) :

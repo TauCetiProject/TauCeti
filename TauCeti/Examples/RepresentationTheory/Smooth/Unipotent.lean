@@ -82,7 +82,7 @@ theorem toSubmodule_smoothVectors_unipotentRep :
 /-- The smooth part of the unipotent representation has dimension `1`, not `2`. -/
 theorem finrank_smoothVectors_unipotentRep :
     finrank ℚ_[p] (unipotentRep p).smoothVectors.toSubmodule = 1 := by
-  rw [toSubmodule_smoothVectors_unipotentRep, LinearMap.ker_snd,
+  rw [toSubmodule_smoothVectors_unipotentRep, LinearMap.ker_snd, ← LinearMap.range_inl,
     LinearMap.finrank_range_of_inj LinearMap.inl_injective, finrank_self]
 
 /-- **The unipotent representation is not smooth**, although it is an extension of two smooth

@@ -78,7 +78,7 @@ private def DegreeGE (w : σ → ℤ) (g : ι → ℤ) (a : ℤ) (z : ι →₀ 
 private theorem DegreeGE.sub {a : ℤ} {z z' : ι →₀ MvPolynomial σ R} (hz : DegreeGE w g a z)
     (hz' : DegreeGE w g a z') : DegreeGE w g a (z - z') := by
   intro i e he
-  rw [Finsupp.sub_apply, AddMonoidAlgebra.coeff_sub_apply] at he
+  rw [sub_apply, AddMonoidAlgebra.coeff_sub_apply] at he
   by_cases h : (z i).coeff e = 0
   · exact hz' i e fun h' ↦ he (by rw [h, h', sub_zero])
   · exact hz i e h
@@ -165,8 +165,8 @@ private theorem exists_sub_apply_mem_pow_idealOfVars
     · exact MvPolynomial.mem_support_iff.mpr h
   let y : ι →₀ MvPolynomial σ R := ∑ e ∈ E, (u' e).mapRange (monomial e) (map_zero _)
   have hy (e : σ →₀ ℕ) (i : ι) : (y i).coeff e = if e ∈ E then u' e i else 0 := by
-    simp only [y, Finsupp.finsetSum_apply, Finsupp.mapRange_apply, coeff_sum, coeff_monomial]
-    rw [Finset.sum_ite_eq']
+    simp only [y, sum_apply, Finsupp.mapRange_apply, coeff_sum, coeff_monomial]
+    rw [Finset.sum_ite_eq]
   have hyk (i : ι) : y i ∈ idealOfVars σ R ^ k := by
     rw [mem_pow_idealOfVars_iff]
     intro e he
@@ -186,7 +186,7 @@ private theorem exists_sub_apply_mem_pow_idealOfVars
     · exact absurd rfl he
   · rw [mem_pow_idealOfVars_iff']
     intro e he
-    rw [Finsupp.sub_apply, AddMonoidAlgebra.coeff_sub_apply]
+    rw [sub_apply, AddMonoidAlgebra.coeff_sub_apply]
     rcases Nat.lt_succ_iff_lt_or_eq.mp he with he | he
     · rw [(mem_pow_idealOfVars_iff' k _).mp (hzk j) e he,
         (mem_pow_idealOfVars_iff' k _).mp (hdyk j) e he, sub_zero]
@@ -198,7 +198,7 @@ private theorem exists_sub_apply_mem_pow_idealOfVars
         simp
       · have : y.mapRange (lcoeff R e) (map_zero _) = 0 := Finsupp.ext fun i ↦ by
           simp [hy, heE]
-        rw [this, map_zero, Finsupp.zero_apply, hE he heE]
+        rw [this, map_zero, zero_apply, hE he heE]
 
 omit hhom in
 /-- **Graded Nakayama lemma for free complexes over a polynomial ring.** Let `d` be a square-zero
@@ -319,10 +319,10 @@ theorem homologyMap_bijective_of_mapRange_constantCoeff
       ext <;> simp
     ext (j | j)
     · simp only [sumMappingCone_apply, sumFinsuppLEquivProdFinsupp_symm_inl, mappingCone_apply,
-        Finsupp.coe_neg, Pi.neg_apply, Finsupp.mapRange_apply, map_neg, hε]
+        FunLike.coe_neg, Pi.neg_apply, Finsupp.mapRange_apply, map_neg, hε]
       exact congr(-$(hdd₀ _) j)
     · simp only [sumMappingCone_apply, sumFinsuppLEquivProdFinsupp_symm_inr, mappingCone_apply,
-        Finsupp.coe_add, Pi.add_apply, Finsupp.mapRange_apply, map_add, hε]
+        FunLike.coe_add, Pi.add_apply, Finsupp.mapRange_apply, map_add, hε]
       exact congr($(hff₀ _) j + $(hee₀ _) j)
   · rintro _ ⟨i | i, rfl⟩
     · have := hG ⟨i, rfl⟩

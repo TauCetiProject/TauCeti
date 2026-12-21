@@ -73,7 +73,7 @@ private theorem coeff_eq_zero_one_add_p_X_add_p_cube_X_sq {n : ℕ} (hn : 2 < n)
     (1 + C (p : ℚ_[p]) * X + C ((p : ℚ_[p]) ^ 3) * X ^ 2 : ℚ_[p][X]).coeff n = 0 := by
   simp only [coeff_add, coeff_one, coeff_C_mul, coeff_X, coeff_X_pow]
   have h0 : n ≠ 0 := by omega
-  have h1 : 1 ≠ n := by omega
+  have h1 : n ≠ 1 := by omega
   have h2 : n ≠ 2 := by omega
   simp [h0, h1, h2]
 

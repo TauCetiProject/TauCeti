@@ -101,7 +101,7 @@ theorem _root_.FDRep.exists_sub_eq_index_nsmul_character_of_forall_notMem (V : F
     simp only [G, mul_sub, sum_sub_distrib, ← sum_mul, hω.sum_monoidHom_pow_eq_zero hj,
       zero_mul, mul_zero, sub_zero]
     refine congrArg _ (sum_congr rfl fun x _ => ?_)
-    simp only [MonoidHom.mul_apply, MonoidHom.pow_apply, Units.val_mul, Units.val_pow_eq_pow_val]
+    simp only [mul_apply, pow_apply, Units.val_mul, Units.val_pow_eq_pow_val]
     ring
   -- The sum over `i < |B| |A : B|` is `|A : B|` times the sum of `F_{|B|}, …, F_{2|B| - 1}`.
   obtain ⟨U, hU⟩ := exists_character_eq_sum_nsmul (range m) (fun r => W (r + m)) fun _ => 1

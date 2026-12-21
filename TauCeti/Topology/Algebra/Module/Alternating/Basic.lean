@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.Alternating.Basic
+public import Mathlib.Topology.Algebra.Module.Alternating.Topology
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Fin.VecNotation
 
@@ -38,8 +38,9 @@ form a complex vector space, and these operations are complex-linear or conjugat
   of vectors agree when they agree on every constant family.
 * `ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff`: a linear map read as an alternating map
   of one vector vanishes exactly when the linear map does.
-* `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map of two vectors changes sign
-  when they are exchanged.
+* `ContinuousAlternatingMap.apply_vecCons_vecCons_swap`,
+  `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map changes sign when its first two
+  vectors are exchanged.
 * `ContinuousAlternatingMap.apply_vecCons_add_right`,
   `ContinuousAlternatingMap.apply_vecCons_smul_right` and
   `ContinuousAlternatingMap.apply_vecCons_neg_right`: an alternating map of two vectors is linear in
@@ -59,6 +60,11 @@ form a complex vector space, and these operations are complex-linear or conjugat
   `pr₁^* ω₁ + pr₂^* ω₂` on a product evaluated on two vectors.
 * `ContinuousAlternatingMap.map_linearDependent`: an alternating map vanishes on linearly
   dependent families.
+* `ContinuousAlternatingMap.inv_factorial_smul_alternatization`: when the arity factorial is
+  nonzero in the scalar semifield, dividing the alternatization of the underlying multilinear
+  map by the arity factorial recovers an alternating map.
+* `ContinuousMultilinearMap.alternatizationL_eq_alternatization`: the bundled alternatization is
+  the pointwise one.
 -/
 
 public section
@@ -132,12 +138,21 @@ theorem ofSubsingleton_eq_zero_iff {R M N ι : Type*} [Semiring R]
   · ext
     simp [h]
 
+/-- A continuous alternating map changes sign when its first two vectors are exchanged. -/
+theorem apply_vecCons_vecCons_swap {R M N : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommGroup N] [Module R N] [TopologicalSpace N] {n : ℕ}
+    (f : M [⋀^Fin (n + 2)]→L[R] N) (v w : M) (u : Fin n → M) :
+    f (Matrix.vecCons w (Matrix.vecCons v u)) = -f (Matrix.vecCons v (Matrix.vecCons w u)) := by
+  simpa using f.map_swap (Matrix.vecCons v (Matrix.vecCons w u)) (i := 0) (j := 1)
+    Fin.zero_ne_one
+
 /-- A continuous alternating map of two vectors changes sign when they are exchanged. -/
 theorem apply_vecCons_swap {R M N : Type*} [Semiring R]
     [AddCommMonoid M] [Module R M] [TopologicalSpace M]
     [AddCommGroup N] [Module R N] [TopologicalSpace N]
-    (f : M [⋀^Fin 2]→L[R] N) (v w : M) : f ![w, v] = -f ![v, w] := by
-  simpa using f.map_swap ![v, w] (i := 0) (j := 1) Fin.zero_ne_one
+    (f : M [⋀^Fin 2]→L[R] N) (v w : M) : f ![w, v] = -f ![v, w] :=
+  f.apply_vecCons_vecCons_swap v w ![]
 
 /-- A continuous alternating map of two vectors is additive in the second vector. -/
 theorem apply_vecCons_add_right {R M N : Type*} [Semiring R]
@@ -301,6 +316,40 @@ theorem map_linearDependent {R M N ι : Type*} [Ring R] [IsDomain R] [AddCommGro
     f v = 0 := by
   rw [← coe_toAlternatingMap]
   exact f.toAlternatingMap.map_linearDependent v h
+
+end ContinuousAlternatingMap
+
+namespace ContinuousMultilinearMap
+
+/-- The bundled alternatization `alternatizationL` agrees with the pointwise alternatization
+`alternatization` of a continuous multilinear map. -/
+@[simp]
+theorem alternatizationL_eq_alternatization
+    {𝕜 E F ι : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+    (f : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) F) :
+    alternatizationL f = alternatization f := by
+  ext v
+  rw [alternatizationL_apply, alternatization_apply_apply]
+
+end ContinuousMultilinearMap
+
+namespace ContinuousAlternatingMap
+
+/-- Normalized alternatization recovers an alternating map when the arity factorial
+is nonzero in the scalar semifield `𝕜`. -/
+@[simp]
+theorem inv_factorial_smul_alternatization
+    {𝕜 E F ι : Type*} [Semifield 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+    [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
+    ((Fintype.card ι).factorial : 𝕜)⁻¹ •
+      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap = φ := by
+  rw [ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
+    ← Nat.cast_smul_eq_nsmul 𝕜,
+    inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
 
 end ContinuousAlternatingMap
 

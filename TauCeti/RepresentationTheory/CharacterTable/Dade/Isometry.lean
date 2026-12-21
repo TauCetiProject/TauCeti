@@ -56,8 +56,9 @@ Applied to `g ↦ (τ f)(g) ψ(g)*`, this gives Dade reciprocity and the isometr
   characters.
 
 That `τ` carries virtual characters of `L` to virtual characters of `G` (Peterfalvi (2.6)(b)) is
-not proved here in general; for trivial complements it is
-`TauCeti.DadeDatum.isDadeExtension_indClassFunction`.
+`TauCeti.DadeDatum.dadeMap_mem_virtualCharacters`, proved from the expansion of `τ f` as a signed
+sum of induced class functions. So the Dade map is the Dade isometry
+(`TauCeti.DadeDatum.isDadeExtension_dadeMap`).
 
 ## Implementation notes
 

@@ -186,7 +186,7 @@ def piRingLinearIsometryEquiv :
     rw [← heq] at h
     have hn (f : IsRestricted.subring (R := R) c) :
         ‖ofAddSubgroup (IsRestrictedFamily.subringLinearEquiv f)‖₊ = ‖f‖₊ :=
-      Subtype.ext (norm_subringLinearEquiv f)
+      NNReal.eq (norm_subringLinearEquiv f)
     simpa only [Pi.norm_def, hn] using h
 
 /-- Each coordinate scalar series has the indicated coordinate of each coefficient. -/

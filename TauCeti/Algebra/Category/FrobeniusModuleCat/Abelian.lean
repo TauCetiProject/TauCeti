@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
@@ -18,6 +19,7 @@ For an automorphism of a commutative ring, the category of all linearized Froben
 is abelian. More generally, it suffices that extension of scalars along the endomorphism preserve
 finite limits. Addition of horizontal maps comes from addition of the underlying module maps,
 and the forgetful functor computes kernels and cokernels.
+A short exact sequence splits on underlying modules if the quotient carrier is projective.
 
 We use Mathlib's preadditive structure on algebras for an additive endofunctor. The proof of
 abelianity follows Sophie Morel's coimage-image argument in
@@ -56,9 +58,41 @@ variable {M N : FrobeniusModuleCat σ}
 instance : (forget σ).Additive :=
   inferInstanceAs (inducedFunctor (toAlgebra (σ := σ)) ⋙ Endofunctor.Algebra.forget _).Additive
 
+/-- The hom module over the fixed subring acts by scaling the underlying map. -/
+noncomputable instance homModule (M N : FrobeniusModuleCat σ) :
+    Module (σ.eqLocus (RingHom.id S)) (M ⟶ N) := by
+  have hsmul (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
+      (ModuleCat.extendScalars σ).map ((c : S) • f.hom.f) ≫ N.linearization.hom =
+        M.linearization.hom ≫ ((c : S) • f.hom.f) := by
+    let H := homSubmodule (σ.eqLocus (RingHom.id S)) (fun a ↦ a.property) M N
+    have hf : f.hom.f.hom ∈ H := (mem_homSubmodule_iff _ _ M N).mpr (map_frobenius f)
+    exact (map_comp_linearization_hom_iff _).mpr
+      ((mem_homSubmodule_iff _ _ M N).mp (H.smul_mem c hf))
+  letI : SMul (σ.eqLocus (RingHom.id S)) (M ⟶ N) :=
+    ⟨fun c f ↦ homMk ((c : S) • f.hom.f) (hsmul c f)⟩
+  exact Function.Injective.module (σ.eqLocus (RingHom.id S))
+    ((forget σ).mapAddHom (X := M) (Y := N)) (forget σ).map_injective
+    (fun c f ↦ homMk_hom_f ((c : S) • f.hom.f) (hsmul c f))
+
+/-- Scalar multiplication by a fixed element acts on the underlying module map. -/
+@[simp]
+theorem smul_hom_f {M N : FrobeniusModuleCat σ} (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
+    (c • f).hom.f = (c : S) • f.hom.f :=
+  homMk_hom_f _ _
+
+/-- `FrobeniusModuleCat σ` is linear over the fixed subring `σ.eqLocus (RingHom.id S)`. -/
+noncomputable instance : Linear (σ.eqLocus (RingHom.id S)) (FrobeniusModuleCat σ) where
+  homModule M N := homModule M N
+  smul_comp _ _ _ c f g := hom_ext <| by simp
+  comp_smul _ _ _ f c g := hom_ext <| by simp
+
 /-- Finite direct sums of linearized modules exist for every ring endomorphism. -/
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
+
+/-- The forgetful functor computes finite biproducts on the underlying modules. -/
+instance {J : Type*} [Finite J] : PreservesBiproductsOfShape J (forget σ) :=
+  preservesBiproductsOfShape_of_preservesCoproductsOfShape _
 
 /-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
 instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
@@ -77,3 +111,18 @@ noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u}
 noncomputable example (e : S ≃+* S) : Abelian (FrobeniusModuleCat e.toRingHom) := inferInstance
 
 end TauCeti.FrobeniusModuleCat
+
+open CategoryTheory CategoryTheory.Limits TauCeti
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+
+/-- The underlying module sequence of a short exact sequence of linearized Frobenius modules
+with projective quotient carrier splits. -/
+noncomputable def
+  CategoryTheory.ShortComplex.ShortExact.splittingMapFrobeniusModuleCatForgetOfProjective
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
+    [hp : Module.Projective R S₀.X₃.carrier] :
+    (S₀.map (FrobeniusModuleCat.forget σ)).Splitting := by
+  have : Module.Projective R ((S₀.map (FrobeniusModuleCat.forget σ)).X₃) := hp
+  exact (hS.map_of_exact (FrobeniusModuleCat.forget σ)).splittingOfProjective

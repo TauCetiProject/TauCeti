@@ -67,8 +67,7 @@ theorem Module.Basis.exteriorPower_map_eq_id_iff (b : Module.Basis ι R M)
       have h := TauCeti.exteriorPower_pairing_eq_of_map_eq_id hf (b.coord p.1) (b.coord p.2)
         (b q.1) (b q.2)
       simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply] at h
-      simp only [one_mul, Matrix.pairMinor_eq, A, Matrix.of_apply, Matrix.one_apply,
-        @eq_comm _ p.1, @eq_comm _ p.2]
+      simp only [one_mul, Matrix.pairMinor_eq, A, Matrix.of_apply, Matrix.one_apply]
       linear_combination h
     obtain ⟨c, hc, hAc⟩ := Matrix.exists_eq_smul_one_of_pairMinor_eq_mul hι isUnit_one hA
     refine ⟨c, hc, b.ext fun i ↦ b.repr.injective (Finsupp.ext fun k ↦ ?_)⟩

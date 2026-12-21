@@ -153,28 +153,16 @@ private theorem prod_infiniteFactors_ideleExtension (x : IdeleGroup (𝓞 K) K) 
       (∏ v, completionNormalizedAbsValue v (v.ideleInfiniteCoord x)) ^
         Module.finrank K L := by
   classical
-  rw [← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap K L))]
-  have h (v : InfinitePlace K) :
-      (∏ w : {w : InfinitePlace L // w.comap (algebraMap K L) = v},
-        completionNormalizedAbsValue w.val
-          (w.val.ideleInfiniteCoord (ideleExtension K L x))) =
-        completionNormalizedAbsValue v (v.ideleInfiniteCoord x) ^
-          Module.finrank K L := by
-    let e : {w : InfinitePlace L // w.comap (algebraMap K L) = v} ≃
-        {w : InfinitePlace L // w.LiesOver v} := Equiv.subtypeEquivRight fun w ↦
-      ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ InfinitePlace.LiesOver.comap_eq w v⟩
-    rw [← prod_completionNormalizedAbsValue_completionMap v (v.ideleInfiniteCoord x)]
-    apply Fintype.prod_equiv e
-    rintro ⟨w, hw⟩
-    simp only [e, Equiv.subtypeEquivRight_apply]
-    have hw' : w.comap (algebraMap K L) = v := hw
-    subst v
-    rw [ideleInfiniteCoord_ideleExtension, Units.coe_map,
-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-    -- The subtype equivalence preserves the place; its lies-over witnesses are proof-irrelevant.
-    rfl
-  simp_rw [h]
-  exact Finset.prod_pow _ _ _
+  rw [prod_eq_prod_finprod_liesOver (K := L) K, ← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun v _ ↦ ?_
+  rw [finprod_eq_prod_of_fintype,
+    ← prod_completionNormalizedAbsValue_completionMap v (v.ideleInfiniteCoord x)]
+  refine Fintype.prod_congr _ _ ?_
+  rintro ⟨w, hw⟩
+  have hw' : w.comap (algebraMap K L) = v := InfinitePlace.LiesOver.comap_eq w v
+  subst v
+  rw [ideleInfiniteCoord_ideleExtension, Units.coe_map,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 private theorem prod_finiteFactors_ideleExtension (x : IdeleGroup (𝓞 K) K) :
     (∏ᶠ w : HeightOneSpectrum (𝓞 L),

@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.OqSL2.Star
+public import TauCeti.QuantumGroups.OqSL2.Basis
+public import Mathlib.Analysis.CStarAlgebra.Classes
+import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Analysis.Normed.Module.Bases.NormBounds
+
+/-!
+# Uniform C*-representation bounds for the compact quantum coordinate algebra
+
+For a real nonzero parameter, every star algebra homomorphism from `OqSL2 q` into a
+C*-algebra sends the four matrix generators to contractions. Consequently every ordered
+monomial is a contraction, and the norm of the image of any element is bounded by the sum
+of the absolute values of its monomial coefficients.
+
+The bound depends only on the element, independently of the target algebra and the
+homomorphism. In particular, it supplies the finiteness estimate needed to take the supremum
+of representation norms in the universal C*-completion of the compact real form. No
+restriction on the size of the real nonzero parameter is needed for this estimate.
+
+## References
+
+* T. Timmermann, *An Invitation to Quantum Groups and Duality*, §6.2, for the
+  universal C*-presentation of `SU_q(2)` by a unitary fundamental matrix.
+-/
+
+public section
+
+open TauCeti TauCeti.OqSL2
+
+namespace StarAlgHom
+
+variable {q : ℂ} [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
+  {B : Type*} [CStarAlgebra B]
+
+/-- Every matrix generator of the compact real form is a contraction in every
+C*-representation. -/
+theorem norm_oqSL2_generator_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (g : Generator) :
+    ‖φ (generator q g)‖ ≤ 1 := by
+  -- These order instances supply the C*-norm on matrices over B.
+  let := CStarAlgebra.spectralOrder B
+  let := CStarAlgebra.spectralOrderedRing B
+  let u : CStarMatrix (Fin 2) (Fin 2) B := CStarMatrix.ofMatrixStarAlgEquiv
+    ((fundamentalMatrix q).map φ)
+  have hu : u ∈ unitary (CStarMatrix (Fin 2) (Fin 2) B) := by
+    apply Unitary.map_mem CStarMatrix.ofMatrixStarAlgEquiv
+    exact Matrix.map_mem_unitary φ.toRingHom (map_star φ) (fundamentalMatrix_mem_unitary q)
+  have h (i j : Fin 2) : ‖u i j‖ ≤ 1 :=
+    CStarMatrix.norm_entry_le_norm.trans (CStarRing.norm_le_one_of_mem_unitary hu)
+  simpa only [u, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv,
+    CStarMatrix.ofMatrix_apply, Matrix.map_apply, fundamentalMatrix_row_col] using h g.row g.col
+
+/-- Every ordered monomial of the compact real form is a contraction in every
+C*-representation. -/
+theorem norm_oqSL2_monomial_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : ℤ × ℕ × ℕ) :
+    ‖φ (monomial q x)‖ ≤ 1 := by
+  nontriviality B
+  have h (g : Generator) (n : ℕ) : ‖φ (generator q g) ^ n‖ ≤ 1 :=
+    (norm_pow_le _ _).trans (pow_le_one₀ (norm_nonneg _)
+      (norm_oqSL2_generator_le_one φ g))
+  simp only [monomial_def, map_mul, map_pow]
+  simpa only [one_mul] using norm_mul_le_of_le
+    (norm_mul_le_of_le (norm_mul_le_of_le (h .a _) (h .d _)) (h .b _)) (h .c _)
+
+/-- The coefficient sum in the ordered monomial basis bounds every C*-representation
+of the compact real form. In particular the set of representation norms of any fixed
+algebra element has a finite bound independent of the representation and its target. -/
+theorem norm_oqSL2_apply_le_sum_norm_repr (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : OqSL2 q) :
+    ‖φ x‖ ≤ ((monomialBasis q).repr x).sum (fun _ r => ‖r‖) := by
+  simpa only [one_mul, AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom] using
+    (monomialBasis q).norm_apply_le_mul_sum_norm_repr (C := 1) φ.toAlgHom.toLinearMap
+      (fun i => by simpa using norm_oqSL2_monomial_le_one φ i) x
+
+end StarAlgHom

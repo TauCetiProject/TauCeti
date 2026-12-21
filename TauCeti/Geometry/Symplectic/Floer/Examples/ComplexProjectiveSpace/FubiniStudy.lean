@@ -208,6 +208,23 @@ theorem exists_degree_eq_iff_projectiveSpace_of_firstChernHom (m : ℤ) :
     exact ⟨k • projectiveSpaceGenerator ω c (affineUnitVector 1 0) n.add_one_ne_zero, by
       rw [map_zsmul, hℓ, smul_eq_mul, mul_comm]⟩
 
+/-- **Twice the first Chern number of a line divides every degree of the period group of
+`CPⁿ⁺¹`** when `c` is the first Chern number of the Fubini–Study form on Hurewicz classes, for
+every area class `ω`: recapping preserves gradings modulo `2 (n + 2)`. -/
+theorem dvd_degree_projectiveSpace_of_firstChernHom (B : SphericalPeriodGroup ω c) :
+    ((2 * (n + 2) : ℕ) : ℤ) ∣ PeriodGroup.degree _ _ B := by
+  push_cast
+  exact (exists_degree_eq_iff_projectiveSpace_of_firstChernHom hc _).1 ⟨B, rfl⟩
+
+/-- **Every spherical class of `CPⁿ⁺¹` with vanishing first Chern number has vanishing area**
+when `c` is the first Chern number of the Fubini–Study form on Hurewicz classes, for every area
+class `ω`, since the first Chern number is injective on the period group. -/
+theorem ker_chern_le_ker_area_projectiveSpace_of_firstChernHom :
+    (c.comp (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker ≤
+      (ω.comp (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker :=
+  chern_injective_iff.1 <| degree_injective_iff.1 <|
+    degree_injective_projectiveSpace_of_firstChernHom hc
+
 end FirstChernHom
 
 /-- **The generator of the period group of `CPⁿ⁺¹` has Fubini–Study area `1`.** Not a simp lemma:
@@ -303,8 +320,8 @@ area, the hypothesis of the integer coordinates `TauCeti.Floer.PeriodGroup.chern
 theorem ker_chern_le_ker_area_projectiveSpace_fubiniStudyForm :
     (AddMonoidHom.comp c₁_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker ≤
       (AddMonoidHom.comp ω_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker :=
-  ker_le_ker_of_area_eq_mul_chern
-    fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s
+  ker_chern_le_ker_area_projectiveSpace_of_firstChernHom
+    (SmoothTwoForm.IsNondegenerate.homologyFirstChernHom_hurewiczIntHom _)
 
 /-- On `CPⁿ⁺¹` the first Chern number does not vanish on spherical classes. -/
 theorem chern_ne_zero_projectiveSpace_fubiniStudyForm :

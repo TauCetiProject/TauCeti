@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Order.Monotone.Basic
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The energy of Floer cylinders in a manifold and the action of their loops
@@ -1225,11 +1226,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The end Hamiltonians are restrictions of `K_t`, hence continuous.
   have hH₀c : Continuous (uncurry H₀) :=
-    (hKt.continuous.comp (by fun_prop : Continuous fun p : ℝ × M ↦ ((-c, p.1), p.2))).congr
-      fun p ↦ by simp [hK₀ (-c, p.1) le_rfl, uncurry_def]
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c, t) le_rfl
   have hH₁c : Continuous (uncurry H₁) :=
-    (hKt.continuous.comp (by fun_prop : Continuous fun p : ℝ × M ↦ ((c, p.1), p.2))).congr
-      fun p ↦ by simp [hK₁ (c, p.1) le_rfl, uncurry_def]
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c, t) le_rfl
   -- Along converging loops, the Hamiltonian terms converge by dominated convergence.
   have hloop {H : ℝ → M → ℝ} (hHc : Continuous (uncurry H)) {B : ℝ}
       (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B)

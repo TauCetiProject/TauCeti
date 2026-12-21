@@ -108,7 +108,7 @@ theorem rootTorusSubgroup_hom_ext_of_weightLattice_eq_top
 /-- Over a ring with divisible units, homomorphisms on the generated group are determined by
 both signs of the simple root subgroups, even for a proper weight lattice. In particular this
 applies over algebraically closed fields. -/
-theorem rootTorusSubgroup_hom_ext_of_rootable [RootableBy Aˣ ℕ] : f = g :=
+theorem rootTorusSubgroup_hom_ext_of_rootable [IsRootableBy Aˣ ℕ] : f = g :=
   D.rootTorusSubgroup_hom_ext_of_surjective f g hpos hneg
     (D.fullWeightTorusRestriction_surjective A)
 

@@ -179,13 +179,13 @@ theorem mapDomain_coeff_toMonoidAlgebra_apply (f : HeckeCosetModule Δ H₁ H₂
       ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) H₁ H₂).indicator 1 x := by
   classical
   rw [toMonoidAlgebra_apply, sum_def, MonoidAlgebra.coeff_sum,
-    Finsupp.mapDomain_finsetSum, Finsupp.finsetSum_apply]
+    Finsupp.mapDomain_finsetSum, _root_.sum_apply]
   refine Finset.sum_congr rfl fun D hD ↦ ?_
   have := hf D hD
   have := Fintype.ofFinite (DecompQuotient H₁ H₂ (D.rep : G))
   have hb := Subgroup.isCosetSystem_out_mul H₁ H₂ (D.rep : G)
   rw [finsum_eq_sum_of_fintype, MonoidAlgebra.coeff_smul, Finsupp.mapDomain_smul,
-    Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum]
+    _root_.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum]
   simp only [MonoidAlgebra.coeff_single]
   rw [hb.coe_mapDomain_sum_single]
   congr 1
@@ -330,8 +330,8 @@ private theorem mapDomain_coeff_toMonoidAlgebra_mul_apply_rep (f₁ f₂ : 𝕋 
   simp only [HeckeCosetModule.sum_apply, HeckeCosetModule.smul_apply]
   rw [toMonoidAlgebra_eq_sum f₁]
   simp only [Finset.sum_mul, smul_mul_assoc, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
-    Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_smul, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.mapDomain_coeff_single_mul_apply,
+    Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_smul, _root_.sum_apply,
+    _root_.smul_apply, smul_eq_mul, MonoidAlgebra.mapDomain_coeff_single_mul_apply,
     _root_.one_mul, mapDomain_coeff_toMonoidAlgebra_apply f₂ fun _ _ ↦ inferInstance,
     HeckeCosetModule.sum_def]
   refine Finset.sum_congr rfl fun D₁ _ ↦ ?_

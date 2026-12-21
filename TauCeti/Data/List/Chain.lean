@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Cycle
+public import TauCeti.Data.List.Zip
 
 /-!
 # Chains on extended lists
@@ -18,6 +19,8 @@ A list followed by itself is a chain for a relation exactly when the list is a c
 consecutive entries are related, and so is the last entry to the first. This cyclic condition is
 invariant under rotating the list, and it can be assembled from two chains, one leading from a
 nonempty block to another and one leading back.
+
+The chain relation also holds on every member of the list of consecutive pairs.
 -/
 
 public section
@@ -25,6 +28,21 @@ public section
 namespace List
 
 variable {α : Type*} {R : α → α → Prop}
+
+/-- The chain relation holds on every pair occurring consecutively in the list. -/
+theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
+    (hl : l.IsChain R) (he : (a, b) ∈ l.consecutivePairs) : R a b := by
+  induction l with
+  | nil => simp [consecutivePairs] at he
+  | cons c t ih =>
+    cases t with
+    | nil => simp [consecutivePairs] at he
+    | cons d t =>
+      rw [consecutivePairs_cons_cons, mem_cons] at he
+      rcases he with he | he
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he.symm
+        exact (isChain_cons_cons.mp hl).1
+      · exact ih (isChain_cons_cons.mp hl).2 he
 
 /-- A list extended by one entry is a chain exactly when the list is a chain whose last entry, if
 any, is related to the new entry. -/

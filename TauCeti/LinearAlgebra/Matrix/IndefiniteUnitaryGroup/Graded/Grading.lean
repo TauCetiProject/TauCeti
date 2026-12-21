@@ -46,7 +46,9 @@ those of `TauCeti.gradedStringGram m N`.
 
 ## Main results
 
-* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`: `J` pairs only opposite grades.
+* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`,
+  `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
+  grades.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
 * `Matrix.Grading.gram_mul_apply_symm_inl`: the rows of `J` at `X` are those of the identity.
 * `Matrix.Grading.transpose_stringIncl_mul`: multiplying by the transpose of the string inclusion
@@ -149,6 +151,21 @@ def stringIncl : Matrix ι (Fin m) R :=
   rw [stringIncl, submatrix_apply, Matrix.one_apply]
 
 end Basic
+
+section Inverse
+
+variable [CommRing R] [Fintype ι] [DecidableEq ι] {J : Matrix ι ι R} {N c : R}
+  (Y : J.Grading X m N c)
+
+/-- **`J⁻¹` pairs only opposite grades.** -/
+theorem inv_gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι}
+    (h : Y.grade i + Y.grade j ≠ 0) : J⁻¹ i j = 0 := by
+  -- `X` is finite, as it embeds in `ι`
+  let : Fintype X := @Fintype.sumLeft X (Fin m) (Fintype.ofEquiv ι Y.indexEquiv)
+  rw [Y.gram_eq, inv_submatrix_equiv]
+  exact inv_gradedGram_apply_eq_zero_of_add_ne_zero (by simpa [grade_def] using h)
+
+end Inverse
 
 /-! ### The shift -/
 

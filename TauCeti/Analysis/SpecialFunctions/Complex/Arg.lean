@@ -56,6 +56,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
+* `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
+  upper half-plane or on the negative real axis.
+* `Complex.arg_add_pos`: the sum of two complex numbers of positive argument has positive argument.
 * `Complex.ne_zero_of_im_pos`: a point of the open upper half-plane is nonzero.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.im_div_sub_ofReal_neg`: if `0 < z.im` and `0 < r`, then `z / (z - r)` has
@@ -63,6 +66,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_div_sub_ofReal`: under the same hypotheses,
   `arg (-(z / (z - r))) = π + arg z - arg (z - r)`.
 * `Complex.arg_neg_inv_of_im_pos`: if `0 < z.im`, then `arg (-z⁻¹) = π - arg z`.
+* `Complex.arg_I_mul`, `Complex.arg_neg_I_mul`: multiplication by `±I` shifts the argument of
+  `z ≠ 0` by `±π / 2`, when the result is still in `(-π, π]`.
 * `Complex.arg_div_of_im_neg`: if `x.im < 0` and `y.im < 0`, then `arg (x / y) = arg x - arg y`.
 * `Complex.arg_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `arg (x / y) = arg x - arg y`.
 * `Complex.arg_add_arg_mem_Ioo_of_im_mul_nonpos`: two points of the slit plane whose imaginary
@@ -77,6 +82,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
   `π / 2 - arg z ≤ re z / im z`.
 * `Complex.abs_arg_div_comm`: swapping numerator and denominator preserves `|arg (x / y)|`.
+* `Complex.arg_ofReal_div`: `arg (t / w) = -arg w` for `t > 0` and `arg w ≠ π`.
 * `Complex.abs_arg_ofReal_div`: `|arg (t / w)| = |arg w|` for `t > 0`.
 * `Complex.exists_norm_eq_one_mul_sq_eq_neg_norm`: every `c` has a unit `ω` with `c ω² = -‖c‖`.
 * `Complex.exp_arg_mul_I`: `exp (i arg z) = z / |z|` for `z ≠ 0`.
@@ -139,6 +145,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_sub_arg_neg_mul_im`, `Complex.arg_sub_arg_neg_mul_abs_im`: off the real axis the
   branches `arg z` and `arg (-z)` differ by `π` with the sign of `im z`, written without a case
   split as `(arg z - arg (-z)) im z = π |im z|` and `(arg z - arg (-z)) |im z| = π im z`.
+* `Complex.abs_arg_neg`: for `x ≠ 0`, `|arg (-x)| = π - |arg x|`.
 * `Complex.arg_one_div_one_sub_pos`, `Complex.arg_one_sub_one_div_of_im_pos`,
   `Complex.arg_add_arg_one_div_one_sub_lt_pi`: for `0 < z.im`, the angles of the triangle
   `0, 1, z` are `arg z`, `arg (1 / (1 - z))` and `arg (1 - 1 / z) = π - arg z - arg (1 / (1 - z))`,
@@ -200,6 +207,25 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=
   (arg_nonneg_iff.2 hz.le).lt_of_ne' fun h ↦ hz.ne' (arg_eq_zero_iff.1 h).2
 
+/-- A complex number has positive argument exactly when it lies in the open upper half-plane or on
+the negative real axis. -/
+theorem arg_pos_iff {z : ℂ} : 0 < arg z ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases (arg_nonneg_iff.1 h.le).lt_or_eq with him | him
+    · exact .inl him
+    · exact .inr ⟨him.symm, not_le.1 fun hre ↦ h.ne' (arg_eq_zero_iff.2 ⟨hre, him.symm⟩)⟩
+  · rintro (h | ⟨him, hre⟩)
+    · exact arg_pos_of_im_pos h
+    · rw [arg_eq_pi_iff.2 ⟨hre, him⟩]
+      exact Real.pi_pos
+
+/-- The sum of two complex numbers of positive argument has positive argument: the semi-closed
+upper half-plane is closed under addition. -/
+theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z + w) := by
+  rw [arg_pos_iff] at hz hw ⊢
+  rw [add_im, add_re]
+  grind
+
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
   rintro rfl
@@ -240,6 +266,18 @@ theorem arg_neg_inv_of_im_pos {z : ℂ} (hz : 0 < z.im) :
   rw [arg_neg_eq_arg_add_pi_of_im_neg him, arg_inv]
   simp [hπ, sub_eq_add_neg, add_comm]
 
+/-- If `z ≠ 0` and `arg z ≤ π / 2`, then `arg (I * z) = arg z + π / 2`. -/
+theorem arg_I_mul {z : ℂ} (hz₀ : z ≠ 0) (hz : arg z ≤ π / 2) : arg (I * z) = arg z + π / 2 := by
+  rw [arg_mul I_ne_zero hz₀ (by rw [arg_I]; constructor <;> linarith [neg_pi_lt_arg z]), arg_I]
+  ring
+
+/-- If `z ≠ 0` and `-(π / 2) < arg z`, then `arg (-I * z) = arg z - π / 2`. -/
+theorem arg_neg_I_mul {z : ℂ} (hz₀ : z ≠ 0) (hz : -(π / 2) < arg z) :
+    arg (-I * z) = arg z - π / 2 := by
+  rw [arg_mul (neg_ne_zero.2 I_ne_zero) hz₀
+    (by rw [arg_neg_I]; constructor <;> linarith [arg_le_pi z]), arg_neg_I]
+  ring
+
 /-- The argument of the quotient of two points of the open lower half-plane is the difference of
 their arguments. -/
 theorem arg_div_of_im_neg {x y : ℂ} (hx : x.im < 0) (hy : y.im < 0) :
@@ -262,6 +300,12 @@ theorem arg_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
 quotient. -/
 theorem abs_arg_div_comm (a b : ℂ) : |(a / b).arg| = |(b / a).arg| := by
   rw [← inv_div, abs_arg_inv]
+
+/-- Dividing a positive real number by a complex number off the negative real axis negates the
+argument: `arg (t / w) = -arg w` for `t > 0` and `arg w ≠ π`. -/
+theorem arg_ofReal_div (w : ℂ) {t : ℝ} (ht : 0 < t) (hw : w.arg ≠ π) :
+    ((t : ℂ) / w).arg = -w.arg := by
+  rw [div_eq_mul_inv, arg_ofReal_mul ht, arg_inv, ite_eq_right hw]
 
 /-- Dividing a positive real number by a complex number preserves the absolute value of the
 argument: `|arg (t / w)| = |arg w|` for `t > 0`. -/
@@ -804,6 +848,23 @@ theorem arg_sub_arg_neg_mul_abs_im (z : ℂ) : (arg z - arg (-z)) * |z.im| = π 
     ring
   · simp [h]
   · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
+
+/-- For `x ≠ 0`, the angle of `-x` with the positive real axis is the supplement of that of `x`:
+`|arg (-x)| = π - |arg x|`. -/
+theorem abs_arg_neg {x : ℂ} (hx : x ≠ 0) : |arg (-x)| = π - |arg x| := by
+  rcases lt_trichotomy x.im 0 with hi | hi | hi
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg hi, abs_of_neg (arg_neg_iff.2 hi),
+      abs_of_nonneg (by linarith [neg_pi_lt_arg x])]
+    ring
+  · have hre : x.re ≠ 0 := fun h ↦ hx (Complex.ext h hi)
+    rcases hre.lt_or_gt with hr | hr
+    · rw [arg_neg_eq_arg_sub_pi_iff.2 (Or.inr ⟨hi, hr⟩), arg_eq_pi_iff.2 ⟨hr, hi⟩]
+      simp [abs_of_pos Real.pi_pos]
+    · rw [arg_neg_eq_arg_add_pi_iff.2 (Or.inr ⟨hi, hr⟩), arg_eq_zero_iff.2 ⟨hr.le, hi⟩]
+      simp [abs_of_pos Real.pi_pos]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos hi, abs_of_nonpos (by linarith [arg_le_pi x]),
+      abs_of_nonneg (arg_nonneg_iff.2 hi.le)]
     ring
 
 /-- For `z` in the open upper half-plane, the angle `arg (1 / (1 - z))` at `1` of the triangle

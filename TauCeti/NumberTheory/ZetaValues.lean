@@ -76,6 +76,15 @@ theorem bernoulliFun_ratCast (k : ℕ) (x : ℚ) :
     Polynomial.eval₂_at_apply]
   norm_cast
 
+/-- `bernoulliFun` at a real point, cast to `ℂ`, is the Bernoulli polynomial over `ℚ` mapped
+into `ℂ` and evaluated there. -/
+theorem ofReal_bernoulliFun (k : ℕ) (x : ℝ) :
+    (bernoulliFun k x : ℂ) = ((Polynomial.bernoulli k).map (algebraMap ℚ ℂ)).eval (x : ℂ) := by
+  have h := Polynomial.hom_eval₂ (Polynomial.bernoulli k) (algebraMap ℚ ℝ) Complex.ofRealHom x
+  rw [Subsingleton.elim (Complex.ofRealHom.comp (algebraMap ℚ ℝ)) (algebraMap ℚ ℂ)] at h
+  rw [bernoulliFun, Polynomial.eval_map, Polynomial.eval_map]
+  exact h
+
 private theorem hasSum_one_div_nat_pow_bernoulli {k : ℕ} (hk : k ≠ 0) :
     HasSum (fun n : ℕ ↦ 1 / (n : ℝ) ^ (2 * k))
       ((-1 : ℝ) ^ (k + 1) * ((2 * π) ^ (2 * k) / 2 / ((2 * k)! : ℝ)) *

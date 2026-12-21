@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
-public import TauCeti.LinearAlgebra.TensorProduct.Homology
+public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 
 import TauCeti.RingTheory.Flat.Extensions
 

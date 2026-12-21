@@ -23,6 +23,8 @@ so every word acts on them.
 On any total class, reachability from a seed agrees with the orbit of the word action
 (`IsTotal.reachable_iff`) and with `TauCeti.FoldReachable` (`IsTotal.reachable_iff_foldReachable`).
 This lets callers compare reachable seeds and their charts by following finite mutation words.
+Frozen coordinates are invariant along these words and quasi-commute with normalized monomials
+and coordinates of every reachable seed.
 
 Admitted words and reachability transport forward along injective ambient algebra homomorphisms
 and coefficient-system morphisms, and reachability lifts back along injective local ambient maps
@@ -244,12 +246,38 @@ theorem Reachable.admissible_iff (h : s.Reachable t) : t.Admissible ↔ s.Admiss
   obtain ⟨_, hw⟩ := reachable_iff_exists_isMutationWord.mp h
   exact hw.admissible_iff
 
+/-- Reachable seeds agree on every monomial supported on frozen coordinates. -/
+theorem Reachable.monomial_eq_of_apply_eq_zero (h : s.Reachable t) {b : I →₀ ℤ}
+    (hb : ∀ k, b (row k) = 0) : t.chart.monomial b = s.chart.monomial b := by
+  obtain ⟨_, hw⟩ := reachable_iff_exists_isMutationWord.mp h
+  exact hw.monomial_eq_of_apply_eq_zero fun k _ ↦ hb k
+
 /-- Frozen coordinates are constant across the reachable seeds. -/
 theorem Reachable.frozen_coordinate_eq (h : s.Reachable t) {i : I} (hi : i ∉ Set.range row) :
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1) := by
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp h
-  exact hw.monomial_eq_of_apply_eq_zero fun k _ ↦
+  exact h.monomial_eq_of_apply_eq_zero fun k ↦
     Finsupp.single_eq_of_ne (fun he ↦ hi ⟨k, he⟩)
+
+/-- Every frozen monomial quasi-commutes with every normalized monomial of every reachable seed,
+using the alternating form of the target seed. -/
+theorem Reachable.frozen_monomial_mul_monomial_eq_smul_mul (h : s.Reachable t) {b : I →₀ ℤ}
+    (hb : ∀ k, b (row k) = 0) (a : I →₀ ℤ) :
+    (s.chart.monomial b : B) * (t.chart.monomial a : B) =
+      ((u ^ (2 * t.form b a) : Rˣ) : R) •
+        ((t.chart.monomial a : B) * (s.chart.monomial b : B)) := by
+  rw [← h.monomial_eq_of_apply_eq_zero hb]
+  exact t.chart.val_monomial_mul_monomial_eq_smul_mul t.isAlt b a
+
+/-- Conjugating any monomial of a reachable seed by a frozen monomial rescales it by
+`u ^ (2 * t.form b a)`. -/
+theorem Reachable.frozen_monomial_mul_monomial_mul_inv_eq_smul (h : s.Reachable t) {b : I →₀ ℤ}
+    (hb : ∀ k, b (row k) = 0) (a : I →₀ ℤ) :
+    (s.chart.monomial b : B) * (t.chart.monomial a : B) *
+        ((s.chart.monomial b)⁻¹ : Bˣ) =
+      ((u ^ (2 * t.form b a) : Rˣ) : R) •
+        (t.chart.monomial a : B) := by
+  rw [← h.monomial_eq_of_apply_eq_zero hb]
+  exact t.chart.val_monomial_mul_monomial_mul_inv_eq_smul t.isAlt _ _
 
 /-! ### Total classes -/
 

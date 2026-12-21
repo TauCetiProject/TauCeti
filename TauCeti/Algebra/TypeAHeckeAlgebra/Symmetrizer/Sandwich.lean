@@ -52,7 +52,7 @@ theorem basisTw_repr_parabolicEigenSum_mul_Tw_mul_parabolicEigenSum
   classical
   rw [parabolicEigenSum_eq_sum, parabolicEigenSum_eq_sum]
   simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, map_sum, map_smul]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro x _
@@ -114,7 +114,7 @@ theorem smul_parabolicEigenSum_mul_Tw_mul_parabolicEigenSum_injective
       parabolicEigenSum cs K b)) := by
   intro r s h
   have hc := congrArg (fun z => (basisTw q cs).repr z d) h
-  simpa only [map_smul, Finsupp.smul_apply,
+  simpa only [map_smul, smul_apply,
     basisTw_repr_parabolicEigenSum_mul_Tw_mul_parabolicEigenSum_of_disjoint cs J K a b hJ hK hdis,
     smul_eq_mul, mul_one] using hc
 

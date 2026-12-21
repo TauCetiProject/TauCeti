@@ -225,8 +225,7 @@ theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero_of_submersion
     (fun φ m ↦ hlim φ φ.contDiff φ.hasCompactSupport m) hUO ρ ψ hρ₁ (h.mono fun _ hk ↦ hk.1)
   simp only [Pi.zero_apply, Finset.sum_const_zero] at hc
   -- Quantized charges tending to `0` are eventually one multiple of `2π`, which must be `0`.
-  obtain ⟨n, hn⟩ := Tendsto.exists_eventually_eq_mul_intCast Real.two_pi_pos hc
-    (h.mono fun _ hk ↦ hk.2)
+  obtain ⟨n, hn⟩ := Tendsto.exists_eventually_eq_mul_intCast hc (h.mono fun _ hk ↦ hk.2)
   have hn0 : 2 * π * (n : ℝ) = 0 :=
     tendsto_nhds_unique (tendsto_const_nhds.congr' (hn.mono fun k hk ↦ hk.symm)) hc
   filter_upwards [hn] with k hk

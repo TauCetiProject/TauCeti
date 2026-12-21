@@ -350,6 +350,12 @@ theorem RegularFormClass.wittIndex_zero :
   RegularFormClass.wittIndex_eq (m := 0) RegularFormClass.anisotropic_zero
     (by rw [zero_nsmul, add_zero])
 
+-- Not `@[simp]`, for the same reason as `wittIndex_nsmul_hyperbolicClass_add` above.
+/-- A sum of `m` hyperbolic planes has Witt index `m`. -/
+theorem RegularFormClass.wittIndex_nsmul_hyperbolicClass (m : ℕ) :
+    RegularFormClass.wittIndex (m • hyperbolicClass K) = m := by
+  simpa using RegularFormClass.wittIndex_nsmul_hyperbolicClass_add m (0 : RegularFormClass K)
+
 /-- An anisotropic class has Witt index zero, and conversely. -/
 @[simp]
 theorem RegularFormClass.wittIndex_eq_zero_iff {c : RegularFormClass K} :

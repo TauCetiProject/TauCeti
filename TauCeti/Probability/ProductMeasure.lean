@@ -66,6 +66,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
   measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
   blocks of coordinates.
+* `TauCeti.infinitePi_inter_preimage_shift_eq_mul`: for `ℕ`-indexed coordinates, an event of the
+  first `s` coordinates and the shift by `s` places of a null measurable event are independent.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
 * `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
@@ -286,6 +288,51 @@ theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [F
   exact Finset.prod_congr rfl fun i _ ↦
     (measurePreserving_infinitePi_comp_of_injective (fun _ ↦ ν) (he i)).measure_preimage
       (MeasurableSet.cylinder _ (hs i)).nullMeasurableSet
+
+/-- **Prefix events and shifted events are independent.** Under the product of copies of a
+measure `ρ` indexed by `ℕ`, an event `A` that depends only on the first `s`
+coordinates and the preimage of a null measurable event `B` under the shift by `s` places are
+independent. -/
+theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ] {ρ : Measure ξ}
+    {s : ℕ} {A B : Set (ℕ → ξ)} (hA : ∀ u v, (∀ k < s, u k = v k) → (u ∈ A ↔ v ∈ A))
+    (hB : NullMeasurableSet B (Measure.infinitePi fun _ : ℕ => ρ)) :
+    Measure.infinitePi (fun _ : ℕ => ρ) (A ∩ (fun u k => u (s + k)) ⁻¹' B) =
+      Measure.infinitePi (fun _ : ℕ => ρ) A * Measure.infinitePi (fun _ : ℕ => ρ) B := by
+  by_cases hρ : IsProbabilityMeasure ρ
+  swap
+  · simp [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure (μ := fun _ : ℕ => ρ)
+      fun h => hρ (h 0)]
+  have : Nonempty ξ := nonempty_of_isProbabilityMeasure ρ
+  obtain ⟨w₀⟩ : Nonempty ({k // ¬ k < s} → ξ) := inferInstance
+  have he := (measurePreserving_piEquivPiSubtypeProd_infinitePi (fun _ : ℕ => ρ) (· < s)).symm
+  have hsh : MeasurePreserving (fun (w : {k // ¬ k < s} → ξ) k => w ⟨s + k, by omega⟩)
+      (Measure.infinitePi fun _ => ρ) (Measure.infinitePi fun _ : ℕ => ρ) :=
+    measurePreserving_infinitePi_comp_of_injective (fun _ => ρ)
+      (f := fun k : ℕ => (⟨s + k, by omega⟩ : {k // ¬ k < s})) fun _ _ h =>
+        add_left_cancel (congrArg Subtype.val h)
+  -- The event `A` sees only the first block, and the shift sees only the second block.
+  have hfst : ∀ a w, (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w) ∈
+      A ↔ (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A :=
+    fun a w => hA _ _ fun k hk => by
+      simp [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hk]
+  have hsnd : ∀ a w, (fun k => (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ)
+      (· < s)).symm (a, w) (s + k)) = fun k => w ⟨s + k, by omega⟩ := fun a w => by
+    funext k
+    simp [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]
+  have hrect : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm ⁻¹'
+      (A ∩ (fun u k => u (s + k)) ⁻¹' B) =
+      {a | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A} ×ˢ
+        ((fun w k => w ⟨s + k, by omega⟩) ⁻¹' B) := by
+    ext ⟨a, w⟩
+    simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_prod, Set.mem_ofPred_eq, hfst a w,
+      hsnd a w]
+  have hrectA : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm ⁻¹' A =
+      {a | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A} ×ˢ
+        Set.univ := by
+    ext ⟨a, w⟩
+    simp only [Set.mem_preimage, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true, hfst a w]
+  rw [← he.measure_preimage_equiv (A ∩ _), ← he.measure_preimage_equiv A, hrect, hrectA,
+    Measure.prod_prod, Measure.prod_prod, hsh.measure_preimage hB, measure_univ, mul_one]
 
 /-- **Two distinct coordinates of an infinite product measure are independent**: the event
 `{ε | ε i ∈ a ∧ ε j ∈ b}` has mass `μ i a * μ j b`. -/

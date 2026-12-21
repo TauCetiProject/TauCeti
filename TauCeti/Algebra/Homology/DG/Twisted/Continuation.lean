@@ -50,6 +50,8 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
 * `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
+* `TauCeti.continuationMap_self_eq_vecMul`: on functions to `A` itself, the continuation map is
+  the product of row vectors with the matrix.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
@@ -58,6 +60,10 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
   `TauCeti.ContinuationCocycle.d_ν_eq_sum_sub_sum_of_eq_add_one`: for a continuation cocycle that
   does not increase the index, the entries between generators of equal index are cycles of degree
   zero, and the continuation equation at index difference one.
+* `TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos`,
+  `TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`: over a nonpositively graded algebra,
+  vanishing between distinct generators of equal index passes to composites, whose diagonal
+  entries are the products of the diagonal entries.
 
 ## References
 
@@ -198,6 +204,20 @@ theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
   exact Finset.sum_comm
 
 end MapMatrix
+
+section Self
+
+variable {R : Type uR} {A : Type uA} [CommSemiring R] [Semiring A] [Module R A]
+  [SMulCommClass R Aᵐᵒᵖ A] {P : Type uP} {Q : Type uQ} [Fintype P]
+
+/-- On functions to the coefficient ring itself, the continuation map of a matrix is the product
+of row vectors with the matrix. -/
+theorem continuationMap_self_eq_vecMul (G : Matrix P Q A) (φ : P → A) :
+    continuationMap R A G φ = Matrix.vecMul φ G :=
+  funext fun q => (continuationMap_apply G φ q).trans <| by
+    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
+
+end Self
 
 section Properties
 
@@ -584,6 +604,14 @@ theorem comp_ν (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
     (ν₂ : ContinuationCocycle mQ mS) : (ν₁.comp h ν₂).ν = Matrix.of ν₁.ν * Matrix.of ν₂.ν :=
   (rfl)
 
+/-- The entries of a composite of continuation cocycles: the entry from `x` to `y` is the sum over
+`z` of the entry of `ν₁` from `x` to `z` times the entry of `ν₂` from `z` to `y`. Unlike `comp_ν`,
+it applies to nested composites one at a time, without wrapping a matrix product in `Matrix.of`. -/
+theorem comp_ν_apply (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mS) (x : P) (y : S) :
+    (ν₁.comp h ν₂).ν x y = ∑ z, ν₁.ν x z * ν₂.ν z y := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+
 /-- The Kronecker continuation cocycle is a left identity for the composition. -/
 @[simp]
 theorem refl_comp [DecidableEq P] (h : IsDGAlgebra 𝒜 d) (ν : ContinuationCocycle mP mQ) :
@@ -631,6 +659,50 @@ theorem comp_ν_eq_zero_of_add_lt {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ
       calc actQ y + δ₂ ≤ actP x + δ₁ + δ₂ := by gcongr; exact not_lt.1 hxy
         _ < actS z := by rwa [add_assoc]
     rw [Matrix.of_apply, Matrix.of_apply, h₂ y z this, mul_zero]
+
+section NonposComp
+
+variable {m₁ m₂ m₃ : TwistingCocycle 𝒜 d P ind} {h : IsDGAlgebra 𝒜 d}
+
+omit [GradedAlgebra 𝒜] in
+/-- Over a nonpositively graded algebra, **a product `ν₁ x z * ν₂ z y` between generators `x` and
+`y` of equal index vanishes through every `z ≠ x`**, when `ν₁` vanishes between distinct
+generators of equal index: if `ind z ≠ ind x`, one of the two factors strictly increases the
+index. -/
+theorem ν_mul_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    {x y z : P} (hxy : ind x = ind y) (hzx : z ≠ x) : ν₁.ν x z * ν₂.ν z y = 0 := by
+  rcases lt_trichotomy (ind x) (ind z) with hxz | hxz | hxz
+  · rw [ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜 hxz, zero_mul]
+  · rw [hν₁ x z hxz (Ne.symm hzx), zero_mul]
+  · rw [ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜 (hxy ▸ hxz), mul_zero]
+
+/-- **The composite of continuation cocycles vanishing between distinct generators of equal index
+vanishes there too**, over a nonpositively graded algebra: a product `ν₁ x z * ν₂ z y` through a
+generator `z` of a different index has a factor that strictly increases the index. -/
+theorem comp_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    (hν₂ : ∀ x y, ind x = ind y → x ≠ y → ν₂.ν x y = 0) {x y : P} (hxy : ind x = ind y)
+    (hne : x ≠ y) : (ν₁.comp h ν₂).ν x y = 0 := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  by_cases hzx : z = x
+  · rw [hzx, hν₂ x y hxy hne, mul_zero]
+  · exact ν_mul_ν_eq_zero_of_nonpos h𝒜 ν₁ ν₂ hν₁ hxy hzx
+
+/-- **The diagonal of a composite of continuation cocycles is the product of the diagonals**, over a
+nonpositively graded algebra, when the first cocycle vanishes between distinct generators of equal
+index. -/
+theorem comp_ν_self_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0) (x : P) :
+    (ν₁.comp h ν₂).ν x x = ν₁.ν x x * ν₂.ν x x := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+  exact Finset.sum_eq_single x (fun z _ hzx ↦ ν_mul_ν_eq_zero_of_nonpos h𝒜 ν₁ ν₂ hν₁ rfl hzx)
+    (by simp)
+
+end NonposComp
 
 section AddCommMonoid
 

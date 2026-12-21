@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Field.GeomSum
 
 /-!
@@ -23,6 +24,7 @@ over `n` telescopes to a series with sum one.
 * `TauCeti.hasSum_inv_add_two_pow_add_two`: the geometric series with ratio `(n + 2)⁻¹`, from the
   exponent two.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add_two`: the telescoping series of reciprocal differences.
+* `TauCeti.hasSum_one_div_four_mul_sq_sub_one`: the reciprocals of `4(n + 1)² - 1` sum to `1 / 2`.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add`: reciprocal differences separated by `m` sum to the
   first `m` positive reciprocals.
 -/
@@ -99,5 +101,25 @@ theorem hasSum_inv_add_one_sub_inv_add_two :
     HasSum (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ - ((n : ℝ) + 2)⁻¹) 1 := by
   simpa [add_comm, add_left_comm, add_assoc, one_add_one_eq_two] using
     hasSum_inv_add_one_sub_inv_add 1
+
+/-- The reciprocals of `4(n + 1)² - 1` sum to one half by telescoping over odd reciprocals. -/
+theorem hasSum_one_div_four_mul_sq_sub_one :
+    HasSum (fun n : ℕ ↦ 1 / (4 * (n + 1 : ℝ) ^ 2 - 1)) (1 / 2) := by
+  let f (n : ℕ) : ℝ := (2 * n + 1)⁻¹
+  have hfactor (n : ℕ) : 4 * (n + 1 : ℝ) ^ 2 - 1 = (2 * n + 1) * (2 * (n + 1) + 1) := by
+    ring
+  have hterm (n : ℕ) : 1 / (4 * (n + 1 : ℝ) ^ 2 - 1) = (f n - f (n + 1)) / 2 := by
+    rw [hfactor]
+    simp only [f, Nat.cast_add, Nat.cast_one]
+    field_simp
+    ring
+  refine (hasSum_iff_tendsto_nat_of_nonneg (fun n ↦ ?_) _).mpr ?_
+  · rw [hfactor]
+    positivity
+  · simp_rw [hterm, ← sum_div, sum_range_sub']
+    have hf : Tendsto f atTop (𝓝 0) := tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ 1
+        (tendsto_natCast_atTop_atTop.const_mul_atTop (by norm_num : (0 : ℝ) < 2)))
+    simpa [f] using ((tendsto_const_nhds (x := (1 : ℝ))).sub hf).div_const (2 : ℝ)
 
 end TauCeti

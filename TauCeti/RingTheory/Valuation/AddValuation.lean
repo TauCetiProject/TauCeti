@@ -8,6 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Algebra.Order.AddGroupWithTop
+
+import Mathlib.Tactic.NoncommRing
+import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
 # Additive valuations of finite products
@@ -37,6 +41,11 @@ ring.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
   valuation.
+* `AddValuation.map_one_sub_mul_eq`: `v (1 - a * c) = v (b - 1)` when `a ≡ b` and `c ≡ 1` up to
+  a valuation `M > v (b - 1)` and `0 ≤ v a`.
+* `AddValuation.map_zpow`: over a division ring, `v (x ^ n) = n • v x` for integers `n`.
+* `AddValuation.map_inv_of_map_eq_zero`, `AddValuation.map_inv_sub_inv`,
+  `AddValuation.map_sub_one_le_map_zpow_sub_one`: over a division ring, elements of valuation `0`.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
   values on nonzero elements is infinite only at zero.
 * `AddValuation.IsSeqComplete`, `AddValuation.isSeqComplete_iff`: sequential completeness of an
@@ -45,6 +54,15 @@ ring.
   reverses the order of its values.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
   agreement of their orders, in the orientation of the value monoids.
+
+## Provenance
+
+`AddValuation.map_one_sub_mul_eq` and `AddValuation.map_inv_sub_inv` are adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/New/Congruences/Selmer/StickelbergerLine.lean`, declarations
+`New.Selmer.ellVal_one_sub_mul_eq` and `New.Selmer.ellVal_inv_sub_inv`, stated there for the
+valuation of an algebraic closure of `ℚ_ℓ`.
 -/
 
 public section
@@ -135,6 +153,16 @@ theorem isSeqComplete_iff {R Γ : Type*} [Ring R] [AddCancelCommMonoid Γ] [Line
         ∃ x : R, ∀ M : Γ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop Γ) ≤ v (x - u n) :=
   Iff.rfl
 
+/-- If `0 ≤ v a`, `a ≡ b` and `c ≡ 1` up to valuation `M`, and `v (b - 1) < M`, then
+`v (1 - a * c) = v (b - 1)`. -/
+theorem map_one_sub_mul_eq {R : Type*} [Ring R] (v : AddValuation R Γ₀) {a b c : R} {M : Γ₀}
+    (ha : 0 ≤ v a) (hab : M ≤ v (a - b)) (hc : M ≤ v (c - 1)) (hb : v (b - 1) < M) :
+    v (1 - a * c) = v (b - 1) := by
+  have h_rest : M ≤ v (a * (c - 1) + (a - b)) :=
+    v.map_le_add (by rw [v.map_mul]; exact le_add_of_nonneg_of_le ha hc) hab
+  rw [v.map_sub_swap, show a * c - 1 = (b - 1) + (a * (c - 1) + (a - b)) by noncomm_ring,
+    v.map_add_eq_of_lt_left (hb.trans_le h_rest)]
+
 variable {R Γ : Type*} [Ring R] [AddCancelCommMonoid Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
   [IntCast Γ] {v : AddValuation R (WithTop Γ)}
 
@@ -154,6 +182,50 @@ of its values. -/
 theorem toValuation_le_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R} :
     toValuation v x ≤ toValuation v y ↔ v y ≤ v x := by
   rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
+
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K]
+
+/-- Over a division ring, the inverse of an element of valuation `0` has valuation `0`. -/
+theorem map_inv_of_map_eq_zero (v : AddValuation K Γ₀) {a : K} (ha : v a = 0) : v a⁻¹ = 0 := by
+  rcases eq_or_ne a 0 with rfl | h0
+  · rwa [inv_zero]
+  have h := v.map_mul a a⁻¹
+  rwa [mul_inv_cancel₀ h0, v.map_one, ha, zero_add, eq_comm] at h
+
+/-- Over a division ring, for elements `a`, `b` of valuation `0`, `v (a⁻¹ - b⁻¹) = v (a - b)`. -/
+theorem map_inv_sub_inv (v : AddValuation K Γ₀) {a b : K} (ha : v a = 0) (hb : v b = 0) :
+    v (a⁻¹ - b⁻¹) = v (a - b) := by
+  rcases subsingleton_or_nontrivial Γ₀ with _ | _
+  · exact Subsingleton.elim _ _
+  rw [inv_sub_inv' (v.ne_top_iff.1 (by simp [ha])) (v.ne_top_iff.1 (by simp [hb])), v.map_mul,
+    v.map_mul, v.map_inv_of_map_eq_zero ha, v.map_inv_of_map_eq_zero hb, zero_add, add_zero,
+    v.map_sub_swap]
+
+/-- Over a division ring, if `v q = 0`, then `v (q - 1) ≤ v (q ^ k - 1)` for every integer `k`. -/
+theorem map_sub_one_le_map_zpow_sub_one (v : AddValuation K Γ₀) {q : K} (hq : v q = 0)
+    (k : ℤ) : v (q - 1) ≤ v (q ^ k - 1) := by
+  have h_one : v.toValuation q ≤ 1 := by
+    rw [← v.toValuation.map_one, toValuation_le_toValuation_iff, hq, v.map_one]
+  have h_nat (n : ℕ) : v (q - 1) ≤ v (q ^ n - 1) :=
+    (toValuation_le_toValuation_iff v).1 (v.toValuation.map_pow_sub_one_le h_one n)
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · simpa using h_nat n
+  · have hqn : v (q ^ n) = 0 := by rw [v.map_pow, hq, nsmul_zero]
+    calc v (q - 1) ≤ v (q ^ n - 1) := h_nat n
+      _ = v ((q ^ n)⁻¹ - 1⁻¹) := (v.map_inv_sub_inv hqn v.map_one).symm
+      _ = v (q ^ (-(n : ℤ)) - 1) := by rw [zpow_neg, zpow_natCast, inv_one]
+
+/-- Over a division ring, `v (x ^ n) = n • v x` for every integer `n`. -/
+@[simp]
+theorem map_zpow {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ] (v : AddValuation K Γ)
+    (x : K) (n : ℤ) : v (x ^ n) = n • v x := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, v.map_pow, natCast_zsmul]
+  · rw [zpow_neg, zpow_natCast, v.map_inv, v.map_pow, neg_zsmul, natCast_zsmul]
+
+end DivisionRing
 
 /-- Two additive valuations are equivalent exactly when they order the elements of the ring in the
 same way, read in their value monoids. -/

@@ -17,8 +17,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 # The scalar curvature of a cylinder over a path of metrics
 
 A smooth path `s ↦ g s` of metrics on `M` is recorded by a metric `G` on `M × ℝ` which is the
-cylinder metric `g τ + dτ²` at every point `(y, τ)`. In a basis of the model space let `A` be the
-Gram matrix of `g t` at `x`, and `A'`, `A''` the first and second derivatives at `t` of the Gram
+cylinder metric `g τ + dτ²` at every point `(y, τ)`. The curvature formulas below hold at any
+interior point `x` of `M`, even when `M` has boundary. In a basis of the model space let `A` be
+the Gram matrix of `g t` at `x`, and `A'`, `A''` the first and second derivatives at `t` of the Gram
 matrix of `g s` at `x`. The scalar curvature of `G` at `(x, t)` is
 `Scal(g t)(x) - tr (A⁻¹ A'') + (3 / 4) tr ((A⁻¹ A')²) - (1 / 4) (tr (A⁻¹ A'))²`
 (`Bundle.ContMDiffRiemannianMetric.scalarCurvature_eq_of_forall_inner_eq_cylinder`). In a product
@@ -49,13 +50,13 @@ bounded errors. Those tube estimates are not part of this file.
 ## Main results
 
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_eq_of_forall_inner_eq_cylinder`: the scalar
-  curvature of the cylinder metric `g t + dt²` of a path of metrics.
+  curvature of the cylinder metric `g t + dt²` over an interior point of `M`.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_compTime_of_forall_inner_eq_cylinder`: the
-  scalar curvature of the reparametrised cylinder metric `g (φ t) + dt²`.
+  scalar curvature of the reparametrised cylinder `g (φ t) + dt²` over an interior point of `M`.
 * `Bundle.ContMDiffRiemannianMetric.chartMetric_apply_of_forall_inner_eq_cylinder`: the cylinder
   metric in a product chart.
 * `Bundle.ContMDiffRiemannianMetric.contDiff_inner_of_forall_inner_eq_cylinder`: the path of
-  metrics recorded by a cylinder metric is smooth.
+  metrics recorded by a cylinder metric is smooth in time at every point of `M`.
 
 ## References
 
@@ -127,34 +128,37 @@ private theorem chartMetric_extChartAt_self_apply_of_forall_inner_eq_cylinder
     ContMDiffNondegenerateMetric.chartMetric_extChartAt_self_apply, mul_zero, add_zero]
   exact (g s).toNondegenerateMetric_apply x v w
 
+/-- The spatial coefficients of a smooth metric on `M × ℝ` are smooth on the chart target. -/
+private theorem contDiffOn_chartMetric_apply_prod (x : M) (t : ℝ) (v w : E) :
+    ContDiffOn ℝ ∞ (fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0) (w, 0))
+      ((extChartAt I x).target ×ˢ univ) := by
+  have hC := G.toNondegenerateMetric.contDiffOn_chartMetric (x, t)
+  rw [TauCeti.extChartAt_prod_target, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_target] at hC
+  exact (hC.clm_apply contDiffOn_const).clm_apply contDiffOn_const
+
+variable (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p)
+include hG
+
 /-- A metric on `M × ℝ` which is the cylinder metric `g τ + dτ²` at every point `(y, τ)` records a
-smooth path of metrics: the inner product of two fixed tangent vectors at `x` under `g s` is a
-smooth function of `s`. -/
-theorem contDiff_inner_of_forall_inner_eq_cylinder
-    (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) (x : M) (v w : E) :
+smooth path of metrics. For any `x`, the inner product of two fixed tangent vectors at `x` under
+`g s` is a smooth function of `s`. -/
+theorem contDiff_inner_of_forall_inner_eq_cylinder (x : M) (v w : E) :
     ContDiff ℝ ∞ fun s ↦ (g s).inner x v w := by
-  have hC := G.toNondegenerateMetric.contDiffOn_chartMetric (x, (0 : ℝ))
-  rw [TauCeti.extChartAt_prod_target] at hC
+  have hC := contDiffOn_chartMetric_apply_prod (G := G) x 0 v w
   have hline : ContDiff ℝ ∞ fun s : ℝ ↦ (extChartAt I x x, s) := by fun_prop
-  have := ((hC.comp (hline.contDiffOn (s := univ)) fun s _ ↦
-    (⟨mem_extChartAt_target x, by simp⟩ : (extChartAt I x x, s) ∈ _ ×ˢ _)).clm_apply
-      (contDiffOn_const (c := ((v, 0) : E × ℝ)))).clm_apply
-        (contDiffOn_const (c := ((w, 0) : E × ℝ)))
   rw [show (fun s ↦ (g s).inner x v w) = fun s ↦
       G.toNondegenerateMetric.chartMetric (x, 0) (extChartAt I x x, s) (v, 0) (w, 0) from
     funext fun s ↦
       (chartMetric_extChartAt_self_apply_of_forall_inner_eq_cylinder hG x 0 s v w).symm]
-  exact contDiffOn_univ.1 this
+  exact contDiffOn_univ.1 (hC.comp hline.contDiffOn fun _ _ ↦ ⟨mem_extChartAt_target x, trivial⟩)
 
 /-! ### The coordinate jet of a cylinder over a path of metrics -/
 
 section Jet
 
-variable [I.Boundaryless] (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) (x : M)
-  (t : ℝ)
-include hG
+variable (x : M) (t : ℝ)
 
-omit [I.Boundaryless] in
 /-- On the chart target, a coefficient of the chart metric of a cylinder metric involving the
 `ℝ`-direction `(0, 1)` is constant. -/
 private theorem eqOn_chartMetric_apply_of_forall_inner_eq_cylinder (u w : E × ℝ)
@@ -166,89 +170,71 @@ private theorem eqOn_chartMetric_apply_of_forall_inner_eq_cylinder (u w : E × �
   rw [chartMetric_apply_of_forall_inner_eq_cylinder hG x t hz]
   rcases hu with hu | hu <;> simp [hu]
 
-omit [I.Boundaryless] hG in
-/-- The coefficient of the chart metric of a cylinder metric on two `E`-vectors is smooth on the
-chart target. -/
-private theorem contDiffOn_chartMetric_apply_of_forall_inner_eq_cylinder (v w : E) :
-    ContDiffOn ℝ ∞ (fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0) (w, 0))
-      ((extChartAt I x).target ×ˢ univ) := by
-  have hC := G.toNondegenerateMetric.contDiffOn_chartMetric (x, t)
-  rw [TauCeti.extChartAt_prod_target, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_target] at hC
-  exact (hC.clm_apply contDiffOn_const).clm_apply contDiffOn_const
-
 /-- The first and second derivatives in the `E`-directions of a coefficient of the chart metric of
-a cylinder metric at `(z, t)` are those of the chart metric of `g t` at `z`. -/
+a cylinder metric at `(z, t)` are those of the chart metric of `g t` at `z` whenever `z` is in the
+interior of the chart target. -/
 private theorem fderiv_chartMetric_apply_of_forall_inner_eq_cylinder {z : E}
-    (hz : z ∈ (extChartAt I x).target) (u u' v w : E) :
+    (hz : z ∈ interior (extChartAt I x).target) (u u' v w : E) :
     fderiv ℝ (fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0) (w, 0)) (z, t) (u, 0) =
       fderiv ℝ (fun z ↦ (g t).toNondegenerateMetric.chartMetric x z v w) z u ∧
     fderiv ℝ (fun q ↦ fderiv ℝ (fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0)
         (w, 0)) q (u, 0)) (z, t) (u', 0) =
       fderiv ℝ (fun z ↦ fderiv ℝ (fun z ↦ (g t).toNondegenerateMetric.chartMetric x z v w) z u)
         z u' := by
-  set T := (extChartAt I x).target
-  have hT : IsOpen T := isOpen_extChartAt_target x
-  have hU : IsOpen (T ×ˢ (univ : Set ℝ)) := hT.prod isOpen_univ
   set F := fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0) (w, 0)
-  have hF := contDiffOn_chartMetric_apply_of_forall_inner_eq_cylinder (G := G) x t v w
+  have hF {z : E} (hz : z ∈ interior (extChartAt I x).target) :
+      ContDiffAt ℝ ∞ F (z, t) :=
+    (contDiffOn_chartMetric_apply_prod (G := G) x t v w).contDiffAt
+      (prod_mem_nhds (mem_interior_iff_mem_nhds.mp hz) univ_mem)
   -- On the slice through `t`, the coefficient is that of the chart metric of `g t`.
-  have h₁ {z : E} (hz : z ∈ T) :
+  have h₁ {z : E} (hz : z ∈ interior (extChartAt I x).target) :
       fderiv ℝ F (z, t) (u, 0) = fderiv ℝ (fun z ↦ (g t).toNondegenerateMetric.chartMetric x z v w)
         z u := by
-    have hd : DifferentiableAt ℝ F (z, t) :=
-      (hF.contDiffAt (hU.mem_nhds ⟨hz, trivial⟩)).differentiableAt (by simp)
+    have hd := (hF hz).differentiableAt (by simp)
     rw [show fderiv ℝ F (z, t) (u, 0) = fderiv ℝ (fun z ↦ F (z, t)) z u by
       simp [TauCeti.fderiv_slice_left hd]]
     refine congrArg (fun L : E →L[ℝ] ℝ ↦ L u) (Filter.EventuallyEq.fderiv_eq ?_)
-    filter_upwards [hT.mem_nhds hz] with z' hz'
+    filter_upwards [mem_interior_iff_mem_nhds.mp hz] with z' hz'
     simp [F, chartMetric_apply_of_forall_inner_eq_cylinder hG x t hz']
   refine ⟨h₁ hz, ?_⟩
   have hD : DifferentiableAt ℝ (fun q ↦ fderiv ℝ F q (u, 0)) (z, t) :=
-    (((hF.fderiv_of_isOpen hU (m := 1) (by simp)).clm_apply contDiffOn_const).contDiffAt
-      (hU.mem_nhds ⟨hz, trivial⟩)).differentiableAt (by simp)
+    (((hF hz).fderiv_right (m := 1) (by simp)).clm_apply contDiffAt_const).differentiableAt_one
   rw [show fderiv ℝ (fun q ↦ fderiv ℝ F q (u, 0)) (z, t) (u', 0) =
       fderiv ℝ (fun z ↦ fderiv ℝ F (z, t) (u, 0)) z u' by simp [TauCeti.fderiv_slice_left hD]]
   refine congrArg (fun L : E →L[ℝ] ℝ ↦ L u') (Filter.EventuallyEq.fderiv_eq ?_)
-  filter_upwards [hT.mem_nhds hz] with z' hz'
+  filter_upwards [isOpen_interior.mem_nhds hz] with z' hz'
   exact h₁ hz'
 
 /-- The first and second derivatives in the `ℝ`-direction of a coefficient of the chart metric
-of a cylinder metric at the centre of the chart are those of the path `s ↦ g s` at `x`. -/
-private theorem deriv_chartMetric_apply_of_forall_inner_eq_cylinder (v w : E) (s : ℝ) :
+of a cylinder metric over an interior point `x` are those of the path `s ↦ g s` at `x`. -/
+private theorem deriv_chartMetric_apply_of_forall_inner_eq_cylinder (hx : I.IsInteriorPoint x)
+    (v w : E) (s : ℝ) :
     fderiv ℝ (fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0) (w, 0))
         (extChartAt I x x, s) (0, 1) = deriv (fun s ↦ (g s).inner x v w) s ∧
     fderiv ℝ (fun q ↦ fderiv ℝ (fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0)
         (w, 0)) q (0, 1)) (extChartAt I x x, s) (0, 1) =
       deriv (deriv fun s ↦ (g s).inner x v w) s := by
-  have hU : IsOpen ((extChartAt I x).target ×ˢ (univ : Set ℝ)) :=
-    (isOpen_extChartAt_target x).prod isOpen_univ
-  have hmem (s : ℝ) : (extChartAt I x x, s) ∈ (extChartAt I x).target ×ˢ (univ : Set ℝ) :=
-    ⟨mem_extChartAt_target x, trivial⟩
   set F := fun q ↦ G.toNondegenerateMetric.chartMetric (x, t) q (v, 0) (w, 0)
-  have hF := contDiffOn_chartMetric_apply_of_forall_inner_eq_cylinder (G := G) x t v w
+  have hF (s : ℝ) : ContDiffAt ℝ ∞ F (extChartAt I x x, s) :=
+    (contDiffOn_chartMetric_apply_prod (G := G) x t v w).contDiffAt
+      (prod_mem_nhds (mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hx)) univ_mem)
   -- Along the line through the centre of the chart, the coefficient is the path `s ↦ g s`.
   have h₁ (s : ℝ) :
       fderiv ℝ F (extChartAt I x x, s) (0, 1) = deriv (fun s ↦ (g s).inner x v w) s := by
-    have hd : DifferentiableAt ℝ F (extChartAt I x x, s) :=
-      (hF.contDiffAt (hU.mem_nhds (hmem s))).differentiableAt (by simp)
+    have hd := (hF s).differentiableAt (by simp)
     rw [← (TauCeti.hasDerivAt_slice_right hd).deriv]
     exact congrArg (deriv · s) (funext fun s' ↦
       chartMetric_extChartAt_self_apply_of_forall_inner_eq_cylinder hG x t s' v w)
   refine ⟨h₁ s, ?_⟩
   have hD : DifferentiableAt ℝ (fun q ↦ fderiv ℝ F q (0, 1)) (extChartAt I x x, s) :=
-    (((hF.fderiv_of_isOpen hU (m := 1) (by simp)).clm_apply contDiffOn_const).contDiffAt
-      (hU.mem_nhds (hmem s))).differentiableAt (by simp)
+    (((hF s).fderiv_right (m := 1) (by simp)).clm_apply contDiffAt_const).differentiableAt_one
   rw [← (TauCeti.hasDerivAt_slice_right hD).deriv]
   exact congrArg (deriv · s) (funext h₁)
-
-end Jet
 
 /-- In the product chart at `(x, t)`, the Gram matrix of a cylinder metric at
 `(extChartAt I x x, t)` in the basis `b.prod (Module.Basis.singleton Unit ℝ)` is block diagonal,
 with the Gram matrix of the chart metric of `g t` and the `1 × 1` identity on the diagonal. -/
-private theorem toMatrix₂_chartMetric_of_forall_inner_eq_cylinder
-    (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) (x : M) (t : ℝ) {ι : Type*}
+private theorem toMatrix₂_chartMetric_of_forall_inner_eq_cylinder {ι : Type*}
     [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ E) :
     LinearMap.toMatrix₂ (b.prod (Module.Basis.singleton Unit ℝ))
         (b.prod (Module.Basis.singleton Unit ℝ))
@@ -263,14 +249,19 @@ private theorem toMatrix₂_chartMetric_of_forall_inner_eq_cylinder
       chartMetric_apply_of_forall_inner_eq_cylinder hG x t (mem_extChartAt_target x)] <;>
     simp
 
+end Jet
+
+/-! ### Scalar curvature at an interior point -/
+
+variable [FiniteDimensional ℝ E] [T2Space M] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
 /-- **The scalar curvature of a cylinder over a path of metrics.** Let `G` be a metric on `M × ℝ`
-which is the cylinder metric `g τ + dτ²` at every point `(y, τ)`. In a basis `b` of the model space,
-let `A` be the Gram matrix of `g t` at `x`, and `A'`, `A''` the entrywise first and second
-derivatives at `t` of the Gram matrix of `g s` at `x`. Then the scalar curvature of `G` at `(x, t)`
-is `Scal(g t)(x) - tr (A⁻¹ A'') + (3 / 4) tr ((A⁻¹ A')²) - (1 / 4) (tr (A⁻¹ A'))²`. -/
-theorem scalarCurvature_eq_of_forall_inner_eq_cylinder [I.Boundaryless] [FiniteDimensional ℝ E]
-    [T2Space M] (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ E) (x : M) (t : ℝ) :
+equal to the cylinder metric `g τ + dτ²` at every point `(y, τ)`. At an interior point `x` of `M`,
+let `A` be the Gram matrix of `g t` in a basis `b` of the model space and `A'`, `A''` the first and
+second time derivatives of this matrix. The scalar curvature of `G` at `(x, t)` is
+`Scal(g t)(x) - tr (A⁻¹ A'') + (3 / 4) tr ((A⁻¹ A')²) - (1 / 4) (tr (A⁻¹ A'))²`. -/
+theorem scalarCurvature_eq_of_forall_inner_eq_cylinder (b : Module.Basis ι ℝ E)
+    {x : M} (hx : I.IsInteriorPoint x) (t : ℝ) :
     G.scalarCurvature (x, t) = (g t).scalarCurvature x -
         ((of fun i j ↦ (g t).inner x (b i) (b j))⁻¹ *
           of fun i j ↦ iteratedDeriv 2 (fun s ↦ (g s).inner x (b i) (b j)) t).trace +
@@ -283,58 +274,57 @@ theorem scalarCurvature_eq_of_forall_inner_eq_cylinder [I.Boundaryless] [FiniteD
   set bb := b.prod (Module.Basis.singleton Unit ℝ)
   have hbl (i : ι) : bb (.inl i) = (b i, 0) := by simp [bb]
   have hbr (u : Unit) : bb (.inr u) = (0, 1) := by simp [bb]
-  have hz₀ : extChartAt I x x ∈ (extChartAt I x).target := mem_extChartAt_target x
-  have hU : IsOpen ((extChartAt I x).target ×ˢ (univ : Set ℝ)) :=
-    (isOpen_extChartAt_target x).prod isOpen_univ
+  -- The open part of the chart target suffices for all ordinary derivatives at (x, t).
+  have hz₀ := I.isInteriorPoint_iff.mp hx
+  have hU : IsOpen (interior (extChartAt I x).target ×ˢ (univ : Set ℝ)) :=
+    isOpen_interior.prod isOpen_univ
   have hw₀ : extChartAt (I.prod 𝓘(ℝ)) (x, t) (x, t) = (extChartAt I x x, t) := by simp
-  have hint₁ : extChartAt (I.prod 𝓘(ℝ)) (x, t) (x, t) ∈ interior (range (I.prod 𝓘(ℝ))) := by
-    rw [ModelWithCorners.range_prod, ModelWithCorners.Boundaryless.range_eq_univ,
-      ModelWithCorners.Boundaryless.range_eq_univ, univ_prod_univ, interior_univ]
-    trivial
-  have hint₂ : extChartAt I x x ∈ interior (range I) := by
-    rw [ModelWithCorners.Boundaryless.range_eq_univ, interior_univ]
-    trivial
-  rw [G.scalarCurvature_eq_scalarCurvatureOfJet bb (mem_extChartAt_source (x, t)) hint₁,
-    (g t).scalarCurvature_eq_scalarCurvatureOfJet b (mem_extChartAt_source x) hint₂, hw₀]
+  have hxt : (x, t) ∈ (I.prod 𝓘(ℝ)).interior (M × ℝ) := by
+    rw [ModelWithCorners.interior_prod]
+    exact ⟨hx, BoundarylessManifold.isInteriorPoint⟩
+  rw [G.scalarCurvature_eq_scalarCurvatureOfJet bb (mem_extChartAt_source (x, t)) hxt,
+    (g t).scalarCurvature_eq_scalarCurvatureOfJet b (mem_extChartAt_source x) hx, hw₀]
   have hAeq : _ = of fun i j ↦ (g t).inner x (b i) (b j) :=
     ((g t).toNondegenerateMetric.toMatrix₂_chartMetric_extChartAt_self b x).trans <|
       congrArg of <| funext₂ fun i j ↦ (g t).toNondegenerateMetric_apply x (b i) (b j)
   have hgram := toMatrix₂_chartMetric_of_forall_inner_eq_cylinder hG x t b
-  generalize hA' : LinearMap.toMatrix₂ b b
+  generalize LinearMap.toMatrix₂ b b
     ((g t).toNondegenerateMetric.chartMetric x (extChartAt I x x)).toBilinForm = A at hAeq hgram ⊢
-  have hA : IsUnit A := by
-    rw [Matrix.isUnit_iff_isUnit_det, ← hA']
-    exact ((g t).toNondegenerateMetric.det_toMatrix₂_chartMetric_ne_zero b hz₀).isUnit
   have hAs : A.IsSymm := by
     rw [hAeq]
     exact IsSymm.ext fun i j ↦ by simp [(g t).symm x (b i) (b j)]
   -- The coefficients involving the `ℝ`-direction are constant near the centre of the chart.
-  have hw₁ : (extChartAt I x x, t) ∈ (extChartAt I x).target ×ˢ (univ : Set ℝ) := ⟨hz₀, trivial⟩
+  have hw₁ : (extChartAt I x x, t) ∈ interior (extChartAt I x).target ×ˢ (univ : Set ℝ) :=
+    ⟨hz₀, trivial⟩
   have hz (a a' : ι ⊕ Unit) (h : (bb a).1 = 0 ∨ (bb a').1 = 0) (u v : E × ℝ) :=
-    have hc := eqOn_chartMetric_apply_of_forall_inner_eq_cylinder hG x t (bb a) (bb a') h
+    have hc := (eqOn_chartMetric_apply_of_forall_inner_eq_cylinder hG x t (bb a) (bb a') h).mono
+      (Set.prod_mono interior_subset (Set.Subset.refl _))
     And.intro (DFunLike.congr_fun (TauCeti.fderiv_eq_zero_of_eqOn_const ℝ hU hc hw₁) u)
       (DFunLike.congr_fun (TauCeti.fderiv_fderiv_apply_eq_zero_of_eqOn_const ℝ hU hc hw₁ u) v)
   have e₁ (u v w : E) := (fderiv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t hz₀ u 0 v w).1
   have e₂ (u u' v w : E) :=
     (fderiv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t hz₀ u u' v w).2
-  have e₃ (v w : E) := (deriv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t v w t).1
-  have e₄ (v w : E) := (deriv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t v w t).2
+  have e₃ (v w : E) := (deriv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t hx v w t).1
+  have e₄ (v w : E) := (deriv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t hx v w t).2
   have hsymm (v w : E) : (fun s ↦ (g s).inner x v w) = fun s ↦ (g s).inner x w v :=
     funext fun s ↦ (g s).symm x v w
-  rw [hgram, scalarCurvatureOfJet_fromBlocks_one hA (fun k i ↦ (hz _ _ (by simp [hbr]) _ 0).1)
-    (fun k j ↦ (hz _ _ (by simp [hbr]) _ 0).1) (fun k ↦ (hz _ _ (by simp [hbr]) _ 0).1)
-    (fun m k i ↦ (hz _ _ (by simp [hbr]) _ _).2) (fun m k j ↦ (hz _ _ (by simp [hbr]) _ _).2)
-    (fun m k ↦ (hz _ _ (by simp [hbr]) _ _).2) (fun i j ↦ by simp only [hbl, hbr, e₃, hsymm])
-    hAs (fun i j ↦ by simp only [hbl, hbr, e₄, hsymm])]
-  have h₂ (f : ℝ → ℝ) : iteratedDeriv 2 f = deriv (deriv f) := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-  simp only [hbl, hbr, e₁, e₂, e₃, e₄, hAeq, h₂]
+  rw [hgram, scalarCurvatureOfJet_fromBlocks_one (hAs := hAs)]
+  · have h₂ (f : ℝ → ℝ) : iteratedDeriv 2 f = deriv (deriv f) := by
+      rw [iteratedDeriv_succ, iteratedDeriv_one]
+    simp only [hbl, hbr, e₁, e₂, e₃, e₄, hAeq, h₂]
+  case hds => exact fun i j ↦ by simp only [hbl, hbr, e₃, hsymm]
+  all_goals
+    intros
+    first
+    | exact (hz _ _ (by simp [hbr]) _ 0).1
+    | exact (hz _ _ (by simp [hbr]) _ _).2
 
 /-- **The scalar curvature of a reparametrised cylinder.** Let `G` be a metric on `M × ℝ` which is
 the cylinder metric `g τ + dτ²` at every point `(y, τ)`, and `φ : ℝ → ℝ` smooth, so that
-`G.compTime hφ` is the cylinder metric `g (φ τ) + dτ²` of the reparametrised path. With `A` the Gram
-matrix of `g (φ t)` at `x` in a basis `b`, and `A'` the entrywise derivative at `φ t` of the Gram
-matrix of `g s` at `x`, its scalar curvature at `(x, t)` is
+`G.compTime hφ` is the cylinder metric `g (φ τ) + dτ²` of the reparametrised path.
+At an interior point `x` of `M`, let `A` be the Gram matrix of `g (φ t)` in a basis `b` and `A'`
+the derivative at `φ t` of the Gram matrix of `g s`. The scalar curvature of `G.compTime hφ` at
+`(x, t)` is
 `φ'(t)² Scal(G)(x, φ t) + (1 - φ'(t)²) Scal(g (φ t))(x) - φ''(t) tr (A⁻¹ A')`.
 
 Here `tr (A⁻¹ A') / 2` is the mean curvature, the trace of the shape operator, of the slice
@@ -342,10 +332,9 @@ Here `tr (A⁻¹ A') / 2` is the mean curvature, the trace of the shape operator
 angle `θ` with the `-τ` direction, with curvature `k`, then `φ' = -cos θ` and `φ'' = k sin θ`, and
 this is the scalar curvature of the hypersurface `{(y, φ t, h t)}` of `M × ℝ × ℝ` with the metric
 `G + dh²`. In the Gromov–Lawson construction it yields the bending term. -/
-theorem scalarCurvature_compTime_of_forall_inner_eq_cylinder [I.Boundaryless]
-    [FiniteDimensional ℝ E] [T2Space M] (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p)
-    {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι ℝ E) (x : M) (t : ℝ) :
+theorem scalarCurvature_compTime_of_forall_inner_eq_cylinder
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (b : Module.Basis ι ℝ E)
+    {x : M} (hx : I.IsInteriorPoint x) (t : ℝ) :
     (G.compTime hφ).scalarCurvature (x, t) =
       deriv φ t ^ 2 * G.scalarCurvature (x, φ t) +
         (1 - deriv φ t ^ 2) * (g (φ t)).scalarCurvature x -
@@ -354,8 +343,8 @@ theorem scalarCurvature_compTime_of_forall_inner_eq_cylinder [I.Boundaryless]
   have hG' (p : M × ℝ) : (G.compTime hφ).inner p = (g (φ p.2)).cylinder.inner p := by
     rw [compTime_inner, hG]
     exact cylinder_inner_mk _ _ _ _
-  rw [scalarCurvature_eq_of_forall_inner_eq_cylinder (g := fun s ↦ g (φ s)) hG' b x t,
-    scalarCurvature_eq_of_forall_inner_eq_cylinder hG b x (φ t)]
+  rw [scalarCurvature_eq_of_forall_inner_eq_cylinder (g := fun s ↦ g (φ s)) hG' b hx t,
+    scalarCurvature_eq_of_forall_inner_eq_cylinder hG b hx (φ t)]
   -- The chain rule for the reparametrised Gram matrix.
   have hψ (i j : ι) := contDiff_inner_of_forall_inner_eq_cylinder hG x (b i) (b j)
   have h₁ (i j : ι) : deriv (fun s ↦ (g (φ s)).inner x (b i) (b j)) t =
@@ -366,10 +355,8 @@ theorem scalarCurvature_compTime_of_forall_inner_eq_cylinder [I.Boundaryless]
   have h₂ (i j : ι) : iteratedDeriv 2 (fun s ↦ (g (φ s)).inner x (b i) (b j)) t =
       deriv φ t ^ 2 * iteratedDeriv 2 (fun s ↦ (g s).inner x (b i) (b j)) (φ t) +
         iteratedDeriv 2 φ t * deriv (fun s ↦ (g s).inner x (b i) (b j)) (φ t) := by
-    rw [show (fun s ↦ (g (φ s)).inner x (b i) (b j)) =
-      (fun s ↦ (g s).inner x (b i) (b j)) ∘ φ from rfl,
-      iteratedDeriv_comp_two ((hψ i j).contDiffAt.of_le (by simp)) (hφ.contDiffAt.of_le (by simp))]
-    ring
+    exact iteratedDeriv_scomp_two (g := fun s ↦ (g s).inner x (b i) (b j))
+      ((hψ i j).contDiffAt.of_le (by simp)) (hφ.contDiffAt.of_le (by simp))
   set A := of fun i j ↦ (g (φ t)).inner x (b i) (b j)
   set D₁ := of fun i j ↦ deriv (fun s ↦ (g s).inner x (b i) (b j)) (φ t)
   set D₂ := of fun i j ↦ iteratedDeriv 2 (fun s ↦ (g s).inner x (b i) (b j)) (φ t)

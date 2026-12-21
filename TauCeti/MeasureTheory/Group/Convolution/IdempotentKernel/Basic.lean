@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Idempotent kernels
@@ -51,6 +52,8 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 * `TauCeti.IsIdempotentKernel.integral_mul_inv_mul`: `∫ z, e z * e (z⁻¹ * y) ∂μ = e y` for any
   `μ`, which is `e ⋆ e = e` when `μ` is a left Haar measure.
+* `TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`: a left-invariant `μ` with an idempotent
+  kernel is locally finite.
 * `TauCeti.IsIdempotentKernel.star`: the complex conjugate of an idempotent kernel is one.
 * `TauCeti.IsIdempotentKernel.const`: for a finite nonzero `μ`, the constant `μ(G)⁻¹` is one.
 * `TauCeti.IsIdempotentKernel.comp_continuousMulEquiv`,
@@ -129,6 +132,15 @@ variable {e : G → ℂ} {μ : Measure G}
 theorem integral_mul_inv_mul (he : IsIdempotentKernel e μ) (y : G) :
     ∫ z, e z * e (z⁻¹ * y) ∂μ = e y := by
   simpa [div_self he.apply_one_ne_zero] using he.integral_mul_mul_inv_mul 1 y
+
+/-- A left invariant measure with an idempotent kernel is locally finite. -/
+theorem isLocallyFiniteMeasure [SeparatelyContinuousMul G] [MeasurableMul G]
+    [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) : IsLocallyFiniteMeasure μ := by
+  have h1 : 0 < ‖e 1‖ := norm_pos_iff.2 he.apply_one_ne_zero
+  -- the open set where `‖e 1‖ / 2 < ‖e z‖` contains `1` and has finite measure
+  exact isLocallyFiniteMeasure_of_smulInvariant G
+    (isOpen_lt continuous_const he.continuous.norm) ⟨1, half_lt_self h1⟩
+    (he.integrable.measure_norm_gt_lt_top (half_pos h1)).ne
 
 /-- The complex conjugate `star e` of an idempotent kernel `e` is an idempotent kernel: it is
 again continuous, integrable and hermitian, with `star e 1 ≠ 0`, and it satisfies the conjugate
@@ -268,8 +280,10 @@ variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvIn
 theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
     ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
-  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF.norm_coe_le_norm y
-  rw [coe_toBCF, hex, integral_inv_eq_self (fun a => ‖x a‖) μ] at h
+  have h := norm_integral_smul_le hx.comp_inv (Eventually.of_forall fun a =>
+    he.toBCF.norm_coe_le_norm (y * a))
+  simp only [smul_eq_mul, coe_toBCF, hex] at h
+  rw [integral_inv_eq_self (fun a => ‖x a‖) μ] at h
   rw [mul_comm]
   exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_eq.le
     (integral_nonneg fun _ => norm_nonneg _))

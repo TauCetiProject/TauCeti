@@ -27,6 +27,8 @@ divisor of `n` that does not divide `n / p` is divisible by the full `p`-part `p
 For a divisor `m` of `M ≠ 0`, `p` divides `M / m` exactly when `m` is not divisible by
 `p ^ v_p(M)` (`Nat.Prime.dvd_div_iff_not_ordProj_dvd`). If also `p ∣ M`, the same condition says
 that `m` divides `M / p` (`Nat.Prime.dvd_div_prime_iff_not_ordProj_dvd`).
+At a prime `p`, the exponent `n.factorization p` is the `p`-adic valuation `padicValNat p n`
+(`Nat.factorization_eq_padicValNat`).
 The product of any set of prime factors of `n` divides `n`, and for `n ≠ 0` a number is coprime to
 the product of all the prime factors of `n` exactly when it is coprime to `n`. Monomial products of
 an injective family of primes (or fixed positive powers of their casts in characteristic zero) are
@@ -207,12 +209,18 @@ theorem forall_mem_primeFactors_mem_empty_iff {n : ℕ} (hn : n ≠ 0) :
     primeFactors_eq_empty]
   omega
 
+/-- At a prime `p`, the exponent of `p` in the factorization of `n` is the `p`-adic valuation of
+`n`. -/
+theorem factorization_eq_padicValNat (n : ℕ) {p : ℕ} (hp : p.Prime) :
+    n.factorization p = padicValNat p n :=
+  (factorization_def n hp).trans padicValNat_def.symm
+
 /-- For a prime `p` and `m ≠ 0`, the exponent of `q` in `p ^ k * m` is that of `q` in `m`, plus
 `k` when `q = p`. -/
 theorem Prime.factorization_pow_mul_apply {p : ℕ} (hp : p.Prime) (k : ℕ) {m : ℕ} (hm : m ≠ 0)
     (q : ℕ) : (p ^ k * m).factorization q = (if p = q then k else 0) + m.factorization q := by
-  rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, Finsupp.add_apply, hp.factorization_pow,
-    Finsupp.single_apply]
+  rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, add_apply, hp.factorization_pow,
+    Finsupp.single_apply, if_congr eq_comm rfl rfl]
 
 /-- For a prime `p` and `m` not divisible by `p`, the exponent of `p` in `p ^ k * m` is `k`. -/
 theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : ℕ) (hm : ¬ p ∣ m) :
@@ -224,15 +232,15 @@ theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : �
 /-- For a prime `p` and `a ≠ 0`, the exponent of `p` in `a * p` is that of `p` in `a`, plus `1`. -/
 theorem Prime.factorization_mul_self_apply {p a : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
     (a * p).factorization p = a.factorization p + 1 := by
-  rw [factorization_mul ha hp.ne_zero, Finsupp.add_apply, hp.factorization_self]
+  rw [factorization_mul ha hp.ne_zero, add_apply, hp.factorization_self]
 
 /-- A product `∏ p ∈ s, p ^ e p` over a finite set `s` of primes has exponent `e q` at each
 `q ∈ s` and `0` elsewhere. -/
 theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) (e : ℕ → ℕ)
     (q : ℕ) : (∏ p ∈ s, p ^ e p).factorization q = if q ∈ s then e q else 0 := by
-  rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
+  rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, sum_apply,
     Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
-    Finset.sum_ite_eq']
+    Finset.sum_ite_eq]
 
 /-- For a finite set `s` of positive naturals below `p ^ k` with `p` prime, the sum of
 `m.factorization p` over `s` equals the sum over `1 ≤ i < k` of the number of multiples of `p ^ i`

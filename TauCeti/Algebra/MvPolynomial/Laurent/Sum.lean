@@ -76,7 +76,7 @@ theorem sumAlgEquiv_single_of_forall_inl_eq_zero {m : K ⊕ J →₀ ℤ}
         (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
   have h : (Finsupp.sumFinsuppAddEquivProdFinsupp m).1 = 0 := by
     ext k
-    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, hm, Finsupp.zero_apply]
+    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, hm, zero_apply]
   rw [sumAlgEquiv_single, h, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
     Algebra.algebraMap_self, RingHom.id_apply]
 

@@ -18,7 +18,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 A holomorphic logarithm `L` of a function near `a` specifies its power of exponent `r` as
 `z ↦ exp (r * L z)`. The Taylor series of this power is the formal complex power of the
 original Taylor series, with branch parameter `L a`. This lets coefficient formulas involving
-`PowerSeries.formalCpow` be interpreted analytically even on the principal branch cut.
+`PowerSeries.formalCpow` be interpreted analytically even on the principal branch cut. For
+`L = id` at `0` the series is the rescaled formal exponential
+(`TauCeti.taylorSeries_cexp_const_mul_zero`).
 -/
 
 public section
@@ -37,6 +39,15 @@ theorem taylorSeries_cpow_one (r : ℂ) :
   ext n
   rw [h.coeff_taylorSeries, PowerSeries.binomialSeries_coeff]
   simp [binomialSeries, FormalMultilinearSeries.coeff_ofScalars]
+
+/-- The Taylor series at `0` of `z ↦ exp (r * z)` is the exponential series rescaled by `r`. -/
+@[simp]
+theorem taylorSeries_cexp_const_mul_zero (r : ℂ) :
+    taylorSeries (fun z ↦ exp (r * z)) 0 = PowerSeries.rescale r (PowerSeries.exp ℂ) := by
+  ext n
+  rw [AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div (by fun_prop),
+    iteratedDeriv_cexp_const_mul, PowerSeries.coeff_rescale, PowerSeries.coeff_exp]
+  simp [div_eq_mul_inv]
 
 /-- If `L` is analytic at `a`, the Taylor series of `exp (r * L)` is the formal power of the
 Taylor series of `exp ∘ L` on the branch determined by `L a`. -/

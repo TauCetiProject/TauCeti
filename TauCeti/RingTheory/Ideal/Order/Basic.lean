@@ -294,6 +294,12 @@ theorem natCast_le_orderAt_iff (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
         maximalIdeal (Localization.AtPrime p.asIdeal) ^ n :=
   natCast_le_localOrder_iff _ _
 
+/-- An ideal contained in the `n`-th power of a prime has order at least `n` there. -/
+theorem natCast_le_orderAt_of_le_pow {I : Ideal R} {p : PrimeSpectrum R} {n : ℕ}
+    (h : I ≤ p.asIdeal ^ n) : (n : ℕ∞) ≤ I.orderAt p := by
+  rw [natCast_le_orderAt_iff, ← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.map_pow]
+  exact map_mono h
+
 /-- If the associated graded ring of a prime has no zero divisors, order thresholds at that
 prime are given by containment in its ordinary powers. -/
 theorem natCast_le_orderAt_iff_of_noZeroDivisors (I : Ideal R) (p : PrimeSpectrum R)

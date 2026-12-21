@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Probability.Distributions.BetaGas.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -49,6 +50,9 @@ coordinates, on any probability spaces, with no coupling across sizes.
   and `TauCeti.Probability.tendsto_measure_le_abs_l2_opNorm_gaussianEnsemble_sub_two`: for arrays
   with independent standard Gaussian coordinates, the largest eigenvalue tends to `2`, the
   smallest to `-2` and the operator norm to `2`, in probability.
+* `TauCeti.Probability.tendsto_betaGasMeasure_sq_div_two_setOf_exists_lt`: the same limit for the
+  largest particle of the Gaussian beta gas at `β = 1` and `β = 2`, which is the largest eigenvalue
+  of the GOE and the GUE.
 
 ## References
 
@@ -283,5 +287,35 @@ theorem tendsto_measure_le_abs_l2_opNorm_gaussianEnsemble_sub_two (β : ℕ)
       (fun _ ↦ Fin.val_injective.prodMap Fin.val_injective) hG
       (fun _ ↦ (continuous_norm.comp continuous_gaussianEnsemble).aemeasurable)
       (ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi β) hε
+
+open Set in
+/-- **The largest particle of the Gaussian beta gas at `β = 1, 2` tends to the edge.** For `M > 2`,
+the probability that some particle of the `n`-particle Gaussian beta gas at `β = 1` or `β = 2`
+exceeds `M` tends to `0`. The gas is the eigenvalue law of the Gaussian orthogonal or unitary
+ensemble (`TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`), whose largest eigenvalue
+tends to `2` in probability. -/
+theorem tendsto_betaGasMeasure_sq_div_two_setOf_exists_lt {β : ℕ} (hβ : β = 1 ∨ β = 2) {M : ℝ}
+    (hM : 2 < M) :
+    Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | ∃ j, M < y j}) atTop (𝓝 0) := by
+  refine (tendsto_add_atTop_iff_nat 1).1 ?_
+  have h := tendsto_measure_le_abs_eigenvalues₀_zero_gaussianEnsemble_sub_two β
+    (P := fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1) (G := fun _ ↦ id) (fun _ ↦ HasLaw.id)
+    (sub_pos.2 hM)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ bot_le)
+    fun n ↦ ?_
+  have hlaw := (hasLaw_iSup_eigenvalues_gaussianEnsemble (n := n + 1) hβ
+    (HasLaw.id (μ := Measure.pi fun _ : Fin (n + 1) × Fin (n + 1) ↦ gaussianReal 0 1))).map_eq
+  have hset : {y : Fin (n + 1) → ℝ | ∃ j, M < y j} = (fun y ↦ ⨆ i, y i) ⁻¹' Ioi M := by
+    ext y
+    simp [lt_ciSup_iff (finite_range y).bddAbove]
+  rw [hset, ← Measure.map_apply (.iSup measurable_pi_apply) measurableSet_Ioi, ← hlaw,
+    Measure.map_apply measurable_iSup_eigenvalues_gaussianEnsemble measurableSet_Ioi]
+  refine measure_mono fun g hg ↦ ?_
+  simp only [mem_preimage, mem_Ioi] at hg
+  simp only [mem_ofPred_eq, id]
+  set hA := isHermitian_gaussianEnsemble β (n + 1) g
+  have hle : ⨆ i, hA.eigenvalues i ≤ hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ :=
+    ciSup_le fun i ↦ hA.eigenvalues₀_antitone (Fin.le_def.2 (Nat.zero_le _))
+  exact (by linarith : M - 2 ≤ hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ - 2).trans (le_abs_self _)
 
 end TauCeti.Probability

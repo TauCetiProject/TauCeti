@@ -23,7 +23,10 @@ recovers the predicate from the invariant.
 ## Main results
 
 * `TauCeti.leastENatBound`: the infimum in `ℕ∞` of the natural numbers satisfying a predicate.
+* `TauCeti.leastENatBound_eq_iInf`: the least bound as the infimum `⨅ (n : ℕ) (_ : P n), n`.
 * `TauCeti.leastENatBound_le_iff`: `leastENatBound P ≤ n ↔ ∃ m ≤ n, P m`.
+* `TauCeti.leastENatBound_eq_natCast_iff`: the value is `n` exactly when `n` is the least natural
+  number satisfying the predicate.
 * `TauCeti.leastENatBound_le_iff_of_monotone`: for a monotone predicate,
   `leastENatBound P ≤ n ↔ P n`.
 * `TauCeti.leastENatBound_eq_top_iff`: the value is `⊤` exactly when the predicate never holds.
@@ -41,6 +44,12 @@ variable {P Q : ℕ → Prop}
 numbers satisfying `P`, which is `⊤` when there are none. -/
 noncomputable def leastENatBound (P : ℕ → Prop) : ℕ∞ :=
   ⨅ n : {n : ℕ // P n}, ((n : ℕ) : ℕ∞)
+
+/-- The least bound is the infimum in `ℕ∞` of the natural numbers satisfying the predicate,
+written as an infimum over `n` and over the proofs of `P n`. -/
+theorem leastENatBound_eq_iInf (P : ℕ → Prop) :
+    leastENatBound P = ⨅ (n : ℕ) (_ : P n), (n : ℕ∞) := by
+  rw [leastENatBound, iInf_subtype]
 
 /-- A lower bound for the least bound is a lower bound for every natural number satisfying the
 predicate. -/
@@ -77,6 +86,15 @@ theorem leastENatBound_le_iff {n : ℕ} : leastENatBound P ≤ n ↔ ∃ m ≤ n
   · rw [leastENatBound_eq_find h, ENat.natCast_le_natCast] at hle
     exact ⟨_, hle, Nat.find_spec h⟩
   · simp [leastENatBound_eq_top_iff.2 (not_exists.1 h)] at hle
+
+/-- The least bound is the natural number `n` exactly when `n` satisfies the predicate and no
+smaller natural number does. -/
+theorem leastENatBound_eq_natCast_iff {n : ℕ} : leastENatBound P = n ↔ P n ∧ ∀ m < n, ¬P m := by
+  classical
+  by_cases h : ∃ m, P m
+  · rw [leastENatBound_eq_find h, ENat.natCast_inj, Nat.find_eq_iff]
+  · rw [leastENatBound_eq_top_iff.2 (not_exists.1 h)]
+    exact iff_of_false (ENat.top_ne_natCast n) fun hn => h ⟨n, hn.1⟩
 
 /-- For a monotone predicate, the least bound is at most `n` exactly when `n` satisfies the
 predicate. -/

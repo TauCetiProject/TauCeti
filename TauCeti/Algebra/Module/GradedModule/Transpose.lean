@@ -81,7 +81,7 @@ theorem isHomogeneous_finsupp_neg_of_transpose
 /-- The coordinate pairing `⟨v, w⟩ = ∑ i', v i' * w (e i')` of `I' →₀ K` with `I →₀ K`, for which
 a map and its transpose along `e` are adjoint. -/
 private noncomputable def transposePairing : (I' →₀ K) →ₗ[K] (I →₀ K) →ₗ[K] K :=
-  Finsupp.linearCombination K fun i' => Finsupp.lapply (e i')
+  Finsupp.linearCombination K fun i' => FunLike.evalLinearMap K (I →₀ K) (e i')
 
 /-- The coordinate pairing with a basis vector of `I →₀ K` reads off a coordinate. -/
 private theorem transposePairing_single_right (v : I' →₀ K) (i' : I') :

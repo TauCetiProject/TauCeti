@@ -488,10 +488,10 @@ private theorem dvd_repr_of_mem_logForms (hs : ∀ i, D A R (x i) = b i)
     (pullback_d_sub_eq_sum b x s hs hω hθ)
   let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
   rw [pullback_toAlgHom_smul, ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_smul,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, repr_pullback_exteriorPower,
-    map_sum, Finset.sum_apply'] at heq
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, repr_pullback_exteriorPower,
+    map_sum, _root_.sum_apply] at heq
   simp only [← IsScalarTower.algebraMap_smul (R := R) (A := T), map_smul,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, repr_wedgeLeft_pullback] at heq
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, repr_wedgeLeft_pullback] at heq
   have hR : (∏ i ∈ s, x i) * (b.exteriorPower (n + 1)).repr (d A R n ω - θ) J =
       ∑ k ∈ s, (∏ j ∈ s.erase k, x j) * coeff k :=
     IsLocalization.injective T

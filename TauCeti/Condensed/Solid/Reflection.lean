@@ -13,18 +13,28 @@ import TauCeti.Condensed.Presentable
 /-!
 # Solidification
 
-Solid condensed `R`-modules are the objects local with respect to the solidification maps
-`R[S] ⟶ R[S]^solid`, for `S` ranging over profinite sets (`CondensedMod.isSolid_eq_isLocal`).
+For a ring `R`, Mathlib's predicate `CondensedMod.IsSolid R` singles out the condensed `R`-modules
+that are local with respect to the solidification maps `R[S] ⟶ R[S]^solid`, for `S` ranging over
+profinite sets (`CondensedMod.isSolid_eq_isLocal`). The docstring of `CondensedMod.IsSolid` in
+Mathlib warns that this is not the correct definition of solid `R`-modules for a general ring `R`:
+the correct one is obtained from the predicate over finite type `ℤ`-algebras (in particular
+over `ℤ[X]`) by requiring, for every ring homomorphism `ℤ[X] → R`, that the underlying
+`ℤ[X]`-module be solid. So the results below are about the predicate `CondensedMod.IsSolid R`
+for every ring `R`; they are statements about solid modules in the sense of Clausen and Scholze
+only for the rings `R` for which that predicate is the solidity condition (Mathlib uses it for
+finite type `ℤ`-algebras, such as `ℤ`); for a general ring `R` they do not concern solid
+`R`-modules.
 Condensed modules form a locally presentable category
 (`CondensedMod.isLocallyPresentable`), so every `R[S]` and every `R[S]^solid` is
 `κ`-presentable for a single regular cardinal `κ`, and Mathlib's orthogonal reflection
-(`CategoryTheory.MorphismProperty.isRightAdjoint_ι_isLocal`) shows that the inclusion of solid
-condensed modules has a left adjoint. This file records that left adjoint and its basic
-properties:
+(`CategoryTheory.MorphismProperty.isRightAdjoint_ι_isLocal`) shows that the inclusion of the
+full subcategory cut out by `CondensedMod.IsSolid R` has a left adjoint. This file records that
+left adjoint and its basic properties:
 
-* `CondensedMod.isRightAdjoint_ι_isSolid`: the inclusion of solid condensed modules into
-  condensed modules is a right adjoint. For `R = ℤ` this is the statement that
-  `TauCeti.SolidAb` is a reflective subcategory of `CondensedAb`.
+* `CondensedMod.isRightAdjoint_ι_isSolid`: for every ring `R`, the inclusion into condensed
+  `R`-modules of the full subcategory on the objects satisfying `CondensedMod.IsSolid R` is a
+  right adjoint. For `R = ℤ` this is the statement that `TauCeti.SolidAb` is a reflective
+  subcategory of `CondensedAb`.
 * `CondensedMod.solidification`: the left adjoint `L`, with `CondensedMod.solidificationAdjunction`,
   making the inclusion `Reflective`;
 * `CondensedMod.solidification.desc`: the extension of a morphism `A ⟶ B` into a solid module
@@ -56,8 +66,14 @@ namespace CondensedMod
 
 variable (R : Type (u + 1)) [Ring R]
 
-/-- The inclusion of solid condensed modules into condensed modules has a left adjoint,
-solidification. -/
+/-- For every ring `R`, the inclusion into condensed `R`-modules of the full subcategory on the
+objects satisfying Mathlib's predicate `CondensedMod.IsSolid R` (the objects local with respect
+to the solidification maps `R[S] ⟶ R[S]^solid`) has a left adjoint, solidification.
+
+Mathlib's docstring of `CondensedMod.IsSolid` warns that this predicate is not the correct
+definition of solid `R`-modules for a general ring `R`. So for a general ring this is a statement
+about the predicate, not about solid `R`-modules; for `R = ℤ` (or `ULift ℤ`) it says that solid
+abelian groups form a reflective subcategory of condensed abelian groups. -/
 instance isRightAdjoint_ι_isSolid :
     (ObjectProperty.ι (C := CondensedMod.{u} R) (IsSolid R)).IsRightAdjoint := by
   let P := ObjectProperty.ofObj (Sum.elim (profiniteFree R).obj (profiniteSolid R).obj :
@@ -75,19 +91,20 @@ instance isRightAdjoint_ι_isSolid :
   rintro _ _ _ ⟨S⟩
   exact ⟨hκ _ (.mk (Sum.inl S)), hκ _ (.mk (Sum.inr S))⟩
 
-/-- Solidification: the left adjoint of the inclusion of solid condensed modules into all
-condensed modules. -/
+/-- Solidification: the left adjoint of the inclusion into all condensed modules of the full
+subcategory on the objects satisfying `CondensedMod.IsSolid R`. -/
 noncomputable def solidification :
     CondensedMod.{u} R ⥤ ObjectProperty.FullSubcategory (IsSolid R) :=
   (ObjectProperty.ι (IsSolid R)).leftAdjoint
 
-/-- Solidification is left adjoint to the inclusion of solid condensed modules. -/
+/-- Solidification is left adjoint to the inclusion of the objects satisfying
+`CondensedMod.IsSolid R`. -/
 noncomputable def solidificationAdjunction :
     solidification R ⊣ ObjectProperty.ι (C := CondensedMod.{u} R) (IsSolid R) :=
   Adjunction.ofIsRightAdjoint _
 
-/-- Solid condensed modules form a reflective subcategory of condensed modules, with reflector
-`CondensedMod.solidification`. -/
+/-- The objects satisfying `CondensedMod.IsSolid R` form a reflective subcategory of condensed
+modules, with reflector `CondensedMod.solidification`. -/
 noncomputable instance reflectiveιIsSolid :
     Reflective (ObjectProperty.ι (C := CondensedMod.{u} R) (IsSolid R)) where
   L := solidification R

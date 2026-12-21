@@ -190,7 +190,7 @@ theorem coe_monomialQuasisymmetricBasis (α : {α : Composition n // α.length �
     rw [monomialQuasisymmetricBasis_repr_apply _ β (firstLetters σ β),
       coeff_sum_single_monomialQuasisymmetric _ _ (firstLetters σ β).strictMono,
       Finsupp.single_apply]
-    exact if_congr Subtype.ext_iff.symm rfl rfl
+    exact if_congr (Subtype.ext_iff.symm.trans eq_comm) rfl rfl
   exact congrArg Subtype.val ((monomialQuasisymmetricBasis σ R n).repr.injective h)
 
 /-! ### The dimension -/

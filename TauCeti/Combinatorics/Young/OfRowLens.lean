@@ -36,6 +36,8 @@ are matched against weight data for `GL n`.
   `YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le`: the row lengths of `ofRowLensFin f hf`
   are `f` on `Fin n` and `0` beyond it; `YoungDiagram.rowLen_ofRowLensFin_of_eq_zero_of_le`
   reads them off at every index from a function on `ℕ` vanishing from `n` on.
+* `YoungDiagram.exists_rowLen_eq`: every weakly decreasing `g : ℕ → ℕ` that reaches zero gives the
+  row lengths of a Young diagram.
 * `YoungDiagram.colLen_zero_ofRowLensFin_le` and
   `YoungDiagram.ofRowLensFin_rowLen`: `ofRowLensFin` lands in the diagrams with at most
   `n` rows, and is there inverse to reading off the first `n` row lengths.
@@ -78,6 +80,12 @@ theorem rowLen_ofRowLensFin_of_eq_zero_of_le {g : ℕ → ℕ} (hg : Antitone fu
   by_cases hi : i < n
   · exact rowLen_ofRowLensFin _ hg ⟨i, hi⟩
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ hg (not_lt.mp hi), hg0 i (not_lt.mp hi)]
+
+/-- **Weakly decreasing row lengths that reach zero are those of a Young diagram.** -/
+theorem exists_rowLen_eq {g : ℕ → ℕ} (hg : Antitone g) (hn : g n = 0) :
+    ∃ μ : _root_.YoungDiagram, ∀ i, μ.rowLen i = g i :=
+  ⟨ofRowLensFin (fun i : Fin n => g i) fun _ _ h => hg h,
+    rowLen_ofRowLensFin_of_eq_zero_of_le _ fun _ hi => Nat.le_zero.mp ((hg hi).trans_eq hn)⟩
 
 /-- `ofRowLensFin f hf` has at most `n` rows. -/
 theorem colLen_zero_ofRowLensFin_le (f : Fin n → ℕ) (hf : Antitone f) :

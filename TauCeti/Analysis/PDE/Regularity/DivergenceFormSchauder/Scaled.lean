@@ -481,7 +481,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball
     (memLp_sub_of_holderOnWith (μ := volume) (p := 2) B'.isOpen.measurableSet hsub hα hGK)
     (hfB'.mono_exponent hq)
   have hM' : (Ka : ℝ) * (r / 2) ^ (α : ℝ) ≤ M := (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.property) Ka.property).trans hM
+    (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.val_nonneg) Ka.val_nonneg).trans hM
   have hH := hS (Omega := B') (u := W1p.restrictL hB' u) (S := ball x₀ r) (R := r / 2)
     (h.mono_set (ball_subset_ball (by linarith))) (by rw [hth]; exact haK.mono hsub)
     (by rw [hth]; exact hGK.mono hsub) hM' (by rw [hth]; exact hfB') hu' (half_pos hr) hth.le

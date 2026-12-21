@@ -195,6 +195,20 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   rw [tensorProduct_piece_eq_iSup]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
 
+/-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
+theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
+    [AddLeftMono ι] [AddRightMono ι] (G : InternalGrading R M ι)
+    (H : InternalGrading R N ι) {a b d : ι}
+    (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
+    (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
+  apply le_bot_iff.mp
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  rcases lt_or_lt_of_add_lt_add (hpq.trans_lt hd) with hp | hq
+  · rw [hG p hp, Submodule.mem_bot] at hx
+    simp [hx]
+  · rw [hH q hq, Submodule.mem_bot] at hy
+    simp [hy]
+
 /-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
 theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
     (G : InternalGrading R M ι) (H : InternalGrading R N ι) (c d : ι) :

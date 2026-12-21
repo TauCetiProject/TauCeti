@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import Mathlib.CategoryTheory.Bicategory.LocallyGroupoid
 public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import Mathlib.CategoryTheory.Category.Cat
 public import Mathlib.CategoryTheory.Comma.Over.Basic
@@ -51,6 +52,12 @@ comparison isomorphisms objectwise together with their naturality, associativity
 -/
 
 @[expose] public section
+
+open CategoryTheory Bicategory in
+/-- Every two-cell in a locally discrete bicategory is invertible. -/
+instance CategoryTheory.LocallyDiscrete.isLocallyGroupoid {C : Type*} [Category* C] :
+    IsLocallyGroupoid (LocallyDiscrete C) := fun X Y ↦
+  inferInstanceAs (IsGroupoid (Discrete (X.as ⟶ Y.as)))
 
 namespace CategoryTheory.PrelaxFunctor
 

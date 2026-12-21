@@ -8,6 +8,9 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
+import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Trace.Pi
+import TauCeti.RingTheory.NormTrace.Prod
 
 /-!
 # The regular trace form of a possibly noncommutative algebra
@@ -29,6 +32,8 @@ matrix algebras, by a dual lattice.
   trace.
 * `Algebra.regularTraceForm_baseChange`: for `S` finite free over `R`, the regular trace form of
   `A ⊗[R] S` over a commutative `R`-algebra `A` is the base change of that of `S`.
+* `Algebra.regularTraceForm_prod_apply`, `Algebra.regularTraceForm_pi_apply`: the regular trace form
+  of a finite product of algebras is the sum of those of the factors.
 * `Algebra.isIntegral_trace_lmul`: over a field `K` which is an `R`-algebra, the regular trace of an
   element integral over `R` is integral over `R`.
 -/
@@ -86,5 +91,26 @@ theorem isIntegral_trace_lmul {R K E : Type*} [CommRing R] [Field K] [Ring E] [A
   let b := Module.finBasis K E
   rw [LinearMap.trace_eq_matrix_trace K b, ← leftMulMatrix_apply]
   exact Matrix.isIntegral_trace (hx.map ((leftMulMatrix b).restrictScalars R))
+
+section Product
+
+/-- The regular trace form of a product of two algebras is the sum of the regular trace forms of
+the factors. -/
+theorem regularTraceForm_prod_apply {A B : Type*} [Ring A] [Ring B] [Algebra R A] [Algebra R B]
+    [Module.Free R A] [Module.Finite R A] [Module.Free R B] [Module.Finite R B] (x y : A × B) :
+    regularTraceForm R (A × B) x y =
+      regularTraceForm R A x.1 y.1 + regularTraceForm R B x.2 y.2 := by
+  simp only [regularTraceForm_apply, Prod.fst_mul, Prod.snd_mul, TauCeti.Algebra.lmul_prod,
+    trace_prodMap']
+
+/-- The regular trace form of a finite product of algebras is the sum of the regular trace forms
+of the factors. -/
+theorem regularTraceForm_pi_apply {ι : Type*} [Fintype ι] {A : ι → Type*} [∀ i, Ring (A i)]
+    [∀ i, Algebra R (A i)] [∀ i, Module.Free R (A i)] [∀ i, Module.Finite R (A i)]
+    (x y : ∀ i, A i) :
+    regularTraceForm R (∀ i, A i) x y = ∑ i, regularTraceForm R (A i) (x i) (y i) := by
+  simp only [regularTraceForm_apply, Algebra.lmul_pi, trace_piMap, Pi.mul_apply]
+
+end Product
 
 end Algebra

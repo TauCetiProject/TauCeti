@@ -74,11 +74,11 @@ noncomputable def compactlySupportedCoboundary (h : G.LocallyFiniteNonLoop) :
     map_add' := by
       intro c c'
       ext e
-      simp only [Finsupp.ofSupportFinite_coe, Finsupp.add_apply, map_add, Pi.add_apply]
+      simp only [Finsupp.ofSupportFinite_coe, add_apply, map_add, Pi.add_apply]
     map_smul' := by
       intro a c
       ext e
-      simp only [Finsupp.ofSupportFinite_coe, Finsupp.smul_apply, map_smul, Pi.smul_apply,
+      simp only [Finsupp.ofSupportFinite_coe, smul_apply, map_smul, Pi.smul_apply,
         RingHom.id_apply] }
 
 variable (h : G.LocallyFiniteNonLoop)
@@ -119,7 +119,7 @@ theorem mem_H0c_iff {c : G.Vertex →₀ M} :
   have ker : c ∈ G.H0c R M h ↔
       ∀ e : G.Edge, (G.tgt? e).elim 0 c = (G.src? e).elim 0 c := by
     simp only [LinearMap.mem_ker, DFunLike.ext_iff, compactlySupportedCoboundary_apply,
-      Finsupp.zero_apply, sub_eq_zero]
+      zero_apply, sub_eq_zero]
   have leg (e : (↑G.compactEdgesᶜ : Type _)) :
       (G.tgt? e).elim 0 c = (G.src? e).elim 0 c ↔ (G.legEndpoint e).elim c c = 0 := by
     rw [tgt?_leg, src?_leg]

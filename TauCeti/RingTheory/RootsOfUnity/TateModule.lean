@@ -616,7 +616,7 @@ character sends `1 / n` to the component `ζ_n`. -/
 theorem ratChar_injective : Function.Injective (ratChar E) := by
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ext fun n ↦ Subtype.ext ?_
   have h := ratChar_ofAdd_intCast_div x n 1
-  rw [hx, MonoidHom.one_apply, zpow_one] at h
+  rw [hx, one_apply, zpow_one] at h
   rw [← h, map_one, OneMemClass.coe_one]
 
 /-- If every component `ζ_n` of `ζ` is a primitive `n`-th root of unity, then the character

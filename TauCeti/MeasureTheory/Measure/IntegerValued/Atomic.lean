@@ -28,7 +28,9 @@ No topology or local finiteness is required in the standard Borel reconstruction
 On a nonempty space the occurrences can be numbered by an initial segment `{n | n < κ}` of `ℕ`,
 for some `κ : ℕ∞` (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_ite_dirac`).
 They can also be indexed by the naturals below the total mass
-(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`).
+(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`), so that a finite one is
+the sum `∑ᵢ δ_{xᵢ}` over a finite tuple `x : Fin k → X`
+(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_fin_dirac`).
 An integer-valued measure has finitely many atoms in a set of finite mass
 (`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons`). On a standard Borel
 space a σ-finite one has finite mass in every set with finitely many atoms
@@ -171,6 +173,19 @@ theorem IsIntegerValued.exists_eq_sum_dirac_lt_floor [StandardBorelSpace X] [Sig
   obtain ⟨e⟩ := TauCeti.nonempty_equiv_of_enatCard_eq
     ((ENat.card_subtype_natCast_lt _).trans hcard)
   exact ⟨f ∘ e, hsum.trans (Measure.sum_comp_equiv e _).symm⟩
+
+/-- A finite integer-valued measure on a standard Borel space is the sum of the Dirac measures at
+the entries of a finite tuple, one entry for each unit of mass. -/
+theorem IsIntegerValued.exists_eq_sum_fin_dirac [StandardBorelSpace X] [IsFiniteMeasure μ]
+    (hμ : μ.IsIntegerValued) : ∃ (k : ℕ) (x : Fin k → X), μ = ∑ i, dirac (x i) := by
+  obtain ⟨x, hx⟩ := hμ.exists_eq_sum_dirac_lt_floor
+  obtain ⟨k, hk⟩ := hμ.exists_eq_natCast MeasurableSet.univ (measure_lt_top μ univ)
+  let e : Fin k ≃ {n : ℕ // (n : ℕ∞) < ENat.floor (μ univ)} :=
+    Fin.equivSubtype.trans (Equiv.subtypeEquivRight fun n ↦ by
+      rw [hk, ← ENat.toENNReal_coe, ENat.floor_natCast, Nat.cast_lt])
+  refine ⟨k, x ∘ e, ?_⟩
+  rw [← sum_fintype]
+  exact hx.trans (Measure.sum_comp_equiv e _).symm
 
 /-- A σ-finite integer-valued measure on a standard Borel space is a sum of a sequence
 of Dirac occurrences. Missing indices contribute zero and repeated locations retain

@@ -60,6 +60,8 @@ smooth collar, a diffeomorphism onto its image, is a stronger statement not trea
   half-space is collared.
 * `TauCeti.isCollared_subtypeVal_boundary_of_compactSpace`: the boundary of a compact Hausdorff
   charted space over the half-space is collared.
+* `TauCeti.IsCollar.apply_mem_interior_iff`: a collar of the boundary meets the interior exactly at
+  positive depth.
 
 ## References
 
@@ -190,6 +192,15 @@ theorem isCollared_subtypeVal_boundary_of_isLocallyCollared_of_compactSpace
     IsCollared ((↑) : I.boundary M → M) :=
   isCollared_subtypeVal_boundary_of_isLocallyCollared h
     (I.isClosed_boundary_of_finiteDimensional M).isCompact
+
+/-- **A collar of the boundary meets the interior exactly at positive depth.** For a collar
+`c : ∂M × [0, 1) → M` of the inclusion of the boundary, `c (y, t)` is an interior point of `M`
+exactly when `t ≠ 0`: at depth `0` it is the boundary point `y`, and by injectivity no point of
+positive depth is a boundary point. -/
+theorem IsCollar.apply_mem_interior_iff {c : I.boundary M × Ico (0 : ℝ) 1 → M}
+    (hc : IsCollar (Subtype.val : I.boundary M → M) c) (p : I.boundary M × Ico (0 : ℝ) 1) :
+    c p ∈ I.interior M ↔ (p.2 : ℝ) ≠ 0 := by
+  rw [← I.compl_boundary, mem_compl_iff, Ne, ← hc.apply_mem_range_iff, Subtype.range_val]
 
 end Model
 

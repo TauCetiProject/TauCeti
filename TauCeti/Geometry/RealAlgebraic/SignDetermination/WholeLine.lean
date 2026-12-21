@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.RealClosed.Sampling
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Polynomial
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Geometry.RealAlgebraic.SignDetermination.Roots
 
 /-! # Sign determination on the whole real line
@@ -51,7 +52,7 @@ public section
 
 namespace TauCeti.SignDetermination
 
-open Polynomial Finset SignType
+open _root_.Polynomial Finset SignType
 open scoped Matrix
 
 section Product
@@ -180,13 +181,10 @@ theorem exists_sign_eval_eq_iff (Q : J → R[X]) (τ : J → SignType) :
         (∀ j, sign (Q j).leadingCoeff = τ j) ∨
         (∀ j, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = τ j) := by
   -- The outer samples lie strictly beyond every root of the sampling polynomial.
-  have hbound (r : R) (hr : r ∈ (sampleProduct Q).roots.toFinset) :
-      |r| < (∑ y ∈ (sampleProduct Q).roots.toFinset, |y|) + 1 :=
-    (single_le_sum (fun y _ => abs_nonneg y) hr).trans_lt (lt_add_one _)
   have hpos := sign_eval_eq_sign_leadingCoeff_of_forall_lt Q
-    fun r hr => (abs_lt.mp (hbound r hr)).2
+    fun r hr => (abs_lt.mp ((sampleProduct Q).abs_lt_sum_abs_roots_add_one hr)).2
   have hneg := sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt Q
-    fun r hr => (abs_lt.mp (hbound r hr)).1
+    fun r hr => (abs_lt.mp ((sampleProduct Q).abs_lt_sum_abs_roots_add_one hr)).1
   have hroots : (sampleProduct Q).roots.toFinset ∪
       (derivative (sampleProduct Q)).roots.toFinset ⊆
         (sampleProduct Q * derivative (sampleProduct Q)).roots.toFinset := by

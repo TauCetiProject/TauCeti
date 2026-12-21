@@ -102,7 +102,7 @@ theorem coefficientMatrix_eq_zero_of_comp_eq {ι κ : Type*}
     refine bN.ext fun l ↦ ?_
     rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, ← hb]
     simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, LinearMap.zero_apply]
-    exact ite_eq_right fun h ↦ absurd h (hi l)
+    exact ite_eq_right fun h ↦ absurd h.symm (hi l)
   rw [coefficientMatrix_apply, hb]
   exact N.carrier.matrixCoefficient_eq_zero_of_mem_dualAnnihilator (N.coact_mem (bN j).property)
     ((Submodule.mem_dualAnnihilator _).2 fun w hw ↦

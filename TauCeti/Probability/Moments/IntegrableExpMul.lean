@@ -39,6 +39,8 @@ moments are dominated by those of a measure for which it is finite.
   integrable when `X` is bounded below, so every negative rate is an interior point of the
   exponential-integrability domain (`TauCeti.Iio_subset_interior_integrableExpSet`), where the
   moment-generating function is analytic;
+* `MeasureTheory.Integrable.Ioo_subset_interior_integrableExpSet` — moments at
+  two rates put the open interval between them inside the exponential-integrability domain.
 * `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
   by `g + b` for some `g` with `exp ∘ g` integrable;
 * `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
@@ -100,6 +102,16 @@ theorem Iio_subset_interior_integrableExpSet [IsFiniteMeasure μ] (b : ℝ) (hX 
     Set.Iio 0 ⊆ interior (integrableExpSet X μ) := by
   rw [← interior_Iic]
   exact interior_mono fun t ht ↦ integrable_exp_mul_of_ge t b (Set.mem_Iic.1 ht) hX hb
+
+/-- If exponential moments exist at both endpoints of an interval, every point strictly
+between them is interior to the exponential-integrability domain. -/
+theorem _root_.MeasureTheory.Integrable.Ioo_subset_interior_integrableExpSet {a b : ℝ}
+    (ha : Integrable (fun x ↦ Real.exp (a * X x)) μ)
+    (hb : Integrable (fun x ↦ Real.exp (b * X x)) μ) :
+    Set.Ioo a b ⊆ interior (integrableExpSet X μ) := by
+  refine isOpen_Ioo.subset_interior_iff.2 fun _ hr ↦ ?_
+  rw [integrableExpSet, Set.mem_ofPred_eq]
+  exact integrable_exp_mul_of_le_of_le ha hb hr.1.le hr.2.le
 
 /-- **Exponential integrability under a dominating exponent.** `exp ∘ f` is integrable when `f` is
 a.e.-measurable and bounded above a.e. by `g + b` for a function `g` with `exp ∘ g` integrable.
@@ -252,6 +264,7 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
 /-- The exponential-integrability domain of an observable depends only on the law of the random
 variable. -/
+@[to_fun integrableExpSet_fun_comp]
 theorem integrableExpSet_comp (hX : HasLaw X μ P) (hf : AEMeasurable f μ) :
     integrableExpSet (f ∘ X) P = integrableExpSet f μ := by
   ext t

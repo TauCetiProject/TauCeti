@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.Topology
-public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+public import TauCeti.Probability.Process.SkorokhodSpace.Separable
 
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
@@ -14,15 +13,17 @@ import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 
 /-!
-# Completeness of the Ethier–Kurtz J1 distance
+# Completeness of the Ethier–Kurtz J1 distance, and Polishness
 
 The main declarations are `TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`,
-`TauCeti.Cadlag.exists_tendsto_j1EDist_of_cauchy`, and the complete-metrizability instance on
-`TauCeti.Cadlag`. A fast controlled sequence supplies clocks with geometrically decaying
-log-slope and aligned-state errors. Their forward composites give clocks `μ k` satisfying the
-recurrence and tail bounds of `OrderIso.exists_eq_trans_of_tsum_logSlope_ne_top`, with log-slopes
-tending to zero. The paths realigned by `(μ k).symm` converge locally uniformly to a càdlàg limit,
-which is also the J1 limit.
+`TauCeti.Cadlag.exists_tendsto_j1EDist_of_cauchy`, the complete-metrizability instance on
+`TauCeti.Cadlag`, and `TauCeti.Cadlag.polishSpace`: the half-line J1 space is Polish for a
+complete separable extended metric state space.
+
+A fast controlled sequence supplies clocks with geometrically decaying log-slope and aligned-state
+errors. Their forward composites give clocks `μ k` satisfying the recurrence and tail bounds of
+`OrderIso.exists_eq_trans_of_tsum_logSlope_ne_top`, with log-slopes tending to zero. The paths
+realigned by `(μ k).symm` converge locally uniformly to a càdlàg limit, which is also the J1 limit.
 
 ## References
 
@@ -32,6 +33,8 @@ which is also the J1 limit.
   github.com/igor-kortchemski/random-trees-lean,
   `BGW/Skorokhod/CompleteMetricLimits.lean` (`isCadlag_comp_timeChange`);
   `BGW/Skorokhod/CompleteMetricCompleteness.lean` (`controlled_sequence_converges`).
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
+  Theorem 16.3, p. 170 (the Polish statement for real-valued paths).
 -/
 public section
 
@@ -242,5 +245,14 @@ instance isCompletelyMetrizableSpace [EMetricSpace E] [CompleteSpace E] :
   @IsCompletelyMetrizableSpace.of_completeSpace_metrizable
     (Cadlag E) (j1PseudoEMetricSpace (E := E)).toUniformSpace
     completeSpace_j1PseudoEMetricSpace _ _
+
+/-- The half-line J1 space is Polish for a complete separable extended metric state space
+(Ethier–Kurtz, Theorem 5.6, p. 121; Billingsley, Theorem 16.3, p. 170, for real-valued paths).
+
+Instance search finds `PolishSpace (Cadlag E)` under these assumptions, so this theorem need not
+be applied by hand. -/
+theorem polishSpace [EMetricSpace E] [CompleteSpace E] [SeparableSpace E] :
+    PolishSpace (Cadlag E) := by
+  infer_instance
 
 end TauCeti.Cadlag

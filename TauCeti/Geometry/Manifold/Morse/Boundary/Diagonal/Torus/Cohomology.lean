@@ -180,8 +180,8 @@ private theorem eq_sum_smul_morseCrossProduct_lapply (hδ : 0 < δ) (hδ' : 0 < 
       Φ (Finsupp.single ((criticalPointsCompFstAddCompSndEquiv _ _ hX.mdifferentiable
           hY.mdifferentiable).symm (circleCosTwoMaxCrit δ r i, circleCosTwoMaxCrit δ' r' j)) 1) •
         morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-          (Finsupp.lapply (circleCosTwoMaxCrit δ r i))
-          (Finsupp.lapply (circleCosTwoMaxCrit δ' r' j)) := by
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r i))
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) := by
   classical
   refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
   obtain ⟨⟨x, y⟩, rfl⟩ :=
@@ -248,9 +248,9 @@ theorem exists_eq_comp_signedMorseBoundary_prod_circleCosTwo (hδ : 0 < δ) (hδ
     exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo hδ' hY 𝔬' oS hg R
   set w := morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable u u'
   set s : Fin 2 → Fin 2 → R := fun i j ↦
-    Finsupp.lapply (R := R) (M := R) (circleCosTwoMaxCrit δ r i)
+    FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r i)
         (hX.signedMorseFundamentalChain 𝔬 oS hf R) *
-      Finsupp.lapply (R := R) (M := R) (circleCosTwoMaxCrit δ' r' j)
+      FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)
         (hY.signedMorseFundamentalChain 𝔬' oS hg R)
   set t := ∑ i : Fin 2, ∑ j : Fin 2, Φ (Finsupp.single
     ((criticalPointsCompFstAddCompSndEquiv _ _ hX.mdifferentiable hY.mdifferentiable).symm
@@ -262,8 +262,8 @@ theorem exists_eq_comp_signedMorseBoundary_prod_circleCosTwo (hδ : 0 < δ) (hδ
         ((criticalPointsCompFstAddCompSndEquiv _ _ hX.mdifferentiable hY.mdifferentiable).symm
           (circleCosTwoMaxCrit δ r i, circleCosTwoMaxCrit δ' r' j)) 1) •
         (morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-          (Finsupp.lapply (circleCosTwoMaxCrit δ r i))
-          (Finsupp.lapply (circleCosTwoMaxCrit δ' r' j)) - s i j • w) := by
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r i))
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) - s i j • w) := by
       conv_lhs => rw [hdecomp]
       simp only [smul_sub, Finset.sum_sub_distrib, smul_smul, t, Finset.sum_smul]
     rw [heq]

@@ -34,8 +34,8 @@ The underlying compact chart tests follow Hirsch, *Differential Topology*, Chapt
 
 public section
 
-open Set Topology
-open scoped Manifold TauCeti.ManifoldWeakWhitney
+open Bornology Filter Manifold Set TopologicalSpace Topology
+open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffMap
 
@@ -100,6 +100,31 @@ theorem isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le
     refine ((ContinuousMap.norm_le _ (le_max_right R 0)).2 fun y ↦ ?_).trans_lt
       (lt_add_one _)
     exact (hR f hf y y.property).trans (le_max_left R 0)
+
+/-- Eventual bounds for coordinate derivatives of orders at most `n` on compact subsets of
+each chart target imply boundedness of the sequence of `C^n` maps in the weak Whitney topology. -/
+theorem isVonNBounded_range_of_eventually_norm_iteratedFDeriv_le
+    [I.Boundaryless]
+    (f : ℕ → C^n⟮I, M; 𝓘(𝕜, F), F⟯)
+    (hb : ∀ (x : M) (K : Set E), IsCompact K → K ⊆ (extChartAt I x).target →
+      ∀ m : ℕ, m ≤ n → ∃ R : ℝ, ∀ᶠ i : ℕ in atTop, ∀ y ∈ K,
+        ‖iteratedFDeriv 𝕜 m (f i ∘ (extChartAt I x).symm) y‖ ≤ R) :
+    IsVonNBounded 𝕜 (range f) := by
+  rw [← image_univ, withSeminorms_manifoldWeakWhitney.image_isVonNBounded_iff_seminorm_bounded]
+  rintro ⟨x, ⟨m, hm⟩, K⟩
+  let T := (extChartAt I x).target
+  obtain ⟨R, hR⟩ := hb x (Subtype.val '' (K : Set T)) (K.isCompact.image continuous_subtypeVal)
+    (image_val_subset (γ := (K : Set T))) m hm
+  have hp : IsBoundedUnder (· ≤ ·) atTop fun i ↦ chartDerivativeSeminorm x K m hm (f i) := by
+    refine ⟨max 0 R, hR.mono fun i hi ↦ ?_⟩
+    refine (chartDerivativeSeminorm_le_iff x K m hm (f i) (le_max_left ..)).2 fun y hy ↦ ?_
+    rw [chartIteratedFDeriv_self_target_apply,
+      iteratedFDerivWithin_of_isOpen m (isOpen_extChartAt_target x) y.property]
+    exact (hi y ⟨y, hy, rfl⟩).trans (le_max_right ..)
+  obtain ⟨B, hB⟩ := hp.bddAbove_range
+  refine ⟨max 0 B + 1, by positivity, fun i _ ↦ ?_⟩
+  rw [chartSeminormFamily_apply]
+  exact ((hB (mem_range_self i)).trans (le_max_right ..)).trans_lt (lt_add_one _)
 
 /-- Addition and negation are continuous for the vector-valued weak Whitney topology. -/
 theorem isTopologicalAddGroup_manifoldWeakWhitney :

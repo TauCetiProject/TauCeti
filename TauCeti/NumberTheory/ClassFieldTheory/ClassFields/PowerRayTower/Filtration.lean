@@ -61,8 +61,12 @@ level `n`, so they assemble to a `p`-th root in the inverse limit, and `x ↦ x 
   `TauCeti.ClassFieldTheory.map_powMonoidHom_ker_proj_rayTowerClassGroupTower` and
   `TauCeti.ClassFieldTheory.injOn_pow_ker_proj_rayTowerClassGroupTower`: in `lim_n Cl_{pⁿ 𝔣}`,
   `[Uₘ : Uₙ] = p ^ ([K : ℚ] (n - m))`, and `x ↦ x ^ p` maps `Uₘ` bijectively onto `Uₘ₊₁`.
+* `TauCeti.ClassFieldTheory.pow_pow_mem_ker_restrictNormalHom_rayTowerField`: for `1 ≤ m ≤ n`,
+  the `p ^ (n - m)`-th power of an automorphism of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` is trivial
+  on `K(pⁿ 𝔣)`.
 * `TauCeti.ClassFieldTheory.relIndex_ker_restrictNormalHom_rayTowerField`,
-  `TauCeti.ClassFieldTheory.exists_pow_eq_of_restrictNormalHom_eq_one` and
+  `TauCeti.ClassFieldTheory.exists_pow_eq_of_restrictNormalHom_eq_one`,
+  `TauCeti.ClassFieldTheory.range_powMonoidHom_ker_restrictNormalHom_rayTowerField` and
   `TauCeti.ClassFieldTheory.injOn_pow_ker_restrictNormalHom_rayTowerField`: the same for the
   kernels of restriction from `K(p^∞ 𝔣)` to the fields `K(pᵐ 𝔣)`.
 
@@ -420,6 +424,49 @@ theorem exists_pow_eq_of_restrictNormalHom_eq_one (hp : p.Prime) {m : ℕ} (hm :
   refine ⟨rayTowerArtinEquiv p 𝔣 x, ?_, by simp⟩
   rw [← MonoidHom.mem_ker, ← map_ker_proj_rayTowerArtinEquiv]
   exact ⟨x, hx, rfl⟩
+
+/-- **The filtration of `Gal(K(p^∞ 𝔣)/K)` modulo `p`-power exponents.** For `1 ≤ m ≤ n`, the
+`p ^ (n - m)`-th power of an automorphism of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` is trivial on
+`K(pⁿ 𝔣)`. No condition on the units of `𝓞 K` is needed. -/
+theorem pow_pow_mem_ker_restrictNormalHom_rayTowerField {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n)
+    {σ : Gal(rayTowerField p 𝔣/K)}
+    (hσ : σ ∈ (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker) :
+    σ ^ p ^ (n - m) ∈ (inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom.ker := by
+  rw [← map_ker_proj_rayTowerArtinEquiv] at hσ ⊢
+  obtain ⟨x, hx, rfl⟩ := hσ
+  refine ⟨x ^ p ^ (n - m), ?_, map_pow _ _ _⟩
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, GroupTower.proj_apply] at hx
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, map_pow, GroupTower.proj_apply]
+  exact pow_pow_eq_one_of_classMap_eq_one p 𝔣 hm hmn
+    ((classMap_rayTowerClassGroupTower_lim p 𝔣 x hmn).trans hx)
+
+section Comm
+
+open scoped IsMulCommutative
+
+-- The numeral is typed as `(1 : ℕ)`: with an untyped `1`, resolving `.ker` searches for the
+-- `Normal` instance of `K(pᵐ⁺¹ 𝔣)` before the level is known to be a natural number, and times out.
+/-- **The `p`-th powers in the filtration of `Gal(K(p^∞ 𝔣)/K)`.** Let `p` be prime and `m ≥ 2` be
+such that no unit `u ≠ 1` of `𝓞 K` is congruent to one modulo `pᵐ 𝔣`. Inside the group `Uₘ` of
+automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)`, the `p`-th powers are exactly the elements of
+`Uₘ₊₁`. -/
+theorem range_powMonoidHom_ker_restrictNormalHom_rayTowerField (hp : p.Prime) {m : ℕ}
+    (hm : 2 ≤ m) (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) :
+    (powMonoidHom p : (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker →*
+      (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker).range =
+      Subgroup.subgroupOf
+        (inclusion (rayClassField_le_rayTowerField p 𝔣 (m + (1 : ℕ)))).restrictNormalHom.ker
+        (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
+  ext ⟨σ, hσ⟩
+  simp only [MonoidHom.mem_range, powMonoidHom_apply, Subgroup.mem_subgroupOf]
+  refine ⟨fun ⟨τ, hτ⟩ ↦ ?_, fun h ↦ ?_⟩
+  · have h := pow_pow_mem_ker_restrictNormalHom_rayTowerField (n := m + 1) (by omega) m.le_succ
+      τ.property
+    rwa [Nat.add_sub_cancel_left, pow_one, ← Subgroup.coe_pow, hτ] at h
+  · obtain ⟨τ, hτ, hτσ⟩ := exists_pow_eq_of_restrictNormalHom_eq_one hp hm hU h
+    exact ⟨⟨τ, hτ⟩, Subtype.ext hτσ⟩
+
+end Comm
 
 /-- **`p`-th roots in the filtration of `Gal(K(p^∞ 𝔣)/K)` are unique.** If `m ≥ 2` and no unit
 `u ≠ 1` of `𝓞 K` is congruent to one modulo `pᵐ 𝔣`, then `σ ↦ σ ^ p` is injective on the
