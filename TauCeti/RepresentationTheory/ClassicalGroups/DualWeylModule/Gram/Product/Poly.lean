@@ -24,7 +24,8 @@ multi-place dual Weyl module, twisted by `G`. For one place it is
 ## Main definitions
 
 * `TauCeti.DualWeylModule.prodGramPoly`: the multi-place Gram polynomial map, with defining
-  equation `TauCeti.DualWeylModule.prodGramPoly_def` and expansion
+  equation `TauCeti.DualWeylModule.prodGramPoly_def`, membership lemma
+  `TauCeti.DualWeylModule.prodGramPoly_mem_multiDualWeylModule`, and expansion
   `TauCeti.DualWeylModule.prodGramPoly_apply`.
 
 ## Provenance
@@ -60,6 +61,12 @@ theorem prodGramPoly_def (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLe
         (multiStandardBasis R N hμ).equivFun.symm.toLinearMap ∘ₗ
           (prodGramMatrix R N μ).mulVecLin :=
   (rfl)
+
+/-- Every polynomial in the image of `prodGramPoly` belongs to the multi-place dual Weyl module. -/
+theorem prodGramPoly_mem_multiDualWeylModule (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+    prodGramPoly R N μ hμ ξ ∈ multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s :=
+  ((multiStandardBasis R N hμ).equivFun.symm (prodGramMatrix R N μ *ᵥ ξ)).property
 
 /-- Expansion of `prodGramPoly` in the products of standard bideterminants. -/
 theorem prodGramPoly_apply (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)

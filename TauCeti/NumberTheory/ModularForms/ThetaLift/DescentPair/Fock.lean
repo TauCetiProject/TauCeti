@@ -87,17 +87,6 @@ height `h`. -/
 def weightShape (τ : InfinitePlace E) : YoungDiagram :=
   YoungDiagram.ofColCounts n (O.columnWeight τ)
 
-/-- The complement of the diagram of `k⁻` at `τ`, turned by a half-turn, in the rectangle with
-`n` rows and as many columns. -/
-def complementShape (τ : InfinitePlace E) : YoungDiagram :=
-  (YoungDiagram.rectComplement
-    ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩).val
-
-/-- The complement of the diagram of `k⁻` has the reflected column counts `h ↦ k⁻(τ, n - h)`. -/
-theorem complementShape_eq (τ : InfinitePlace E) :
-    O.complementShape τ = YoungDiagram.ofColCounts n fun h ↦ O.colsMinus τ (n - h) :=
-  YoungDiagram.rectComplement_ofColCounts n (O.colsMinus τ)
-
 /-- `plusShape` is the diagram of the column counts of `k⁺`. -/
 theorem plusShape_def (τ : InfinitePlace E) :
     O.plusShape τ = YoungDiagram.ofColCounts n (O.colsPlus τ) :=
@@ -112,6 +101,33 @@ theorem minusShape_def (τ : InfinitePlace E) :
 theorem weightShape_def (τ : InfinitePlace E) :
     O.weightShape τ = YoungDiagram.ofColCounts n (O.columnWeight τ) :=
   (rfl)
+
+/-- The diagram of `k⁺` fits into the rectangle with `n` rows and as many columns. -/
+theorem plusShape_le_rect (τ : InfinitePlace E) :
+    O.plusShape τ ≤ YoungDiagram.rect n ((O.plusShape τ).rowLen 0) :=
+  YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ)
+
+/-- The diagram of `k⁻` fits into the rectangle with `n` rows and as many columns. -/
+theorem minusShape_le_rect (τ : InfinitePlace E) :
+    O.minusShape τ ≤ YoungDiagram.rect n ((O.minusShape τ).rowLen 0) :=
+  YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)
+
+/-- The complement of the diagram of `k⁻` at `τ`, turned by a half-turn, in the rectangle with
+`n` rows and as many columns. -/
+def complementShape (τ : InfinitePlace E) : YoungDiagram :=
+  (YoungDiagram.rectComplement ⟨O.minusShape τ, O.minusShape_le_rect τ⟩).val
+
+/-- `complementShape` is the half-turned complement of `minusShape` in the rectangle with `n` rows
+and as many columns. -/
+theorem complementShape_def (τ : InfinitePlace E) :
+    O.complementShape τ =
+      (YoungDiagram.rectComplement ⟨O.minusShape τ, O.minusShape_le_rect τ⟩).val :=
+  (rfl)
+
+/-- The complement of the diagram of `k⁻` has the reflected column counts `h ↦ k⁻(τ, n - h)`. -/
+theorem complementShape_eq (τ : InfinitePlace E) :
+    O.complementShape τ = YoungDiagram.ofColCounts n fun h ↦ O.colsMinus τ (n - h) :=
+  YoungDiagram.rectComplement_ofColCounts n (O.colsMinus τ)
 
 /-- **The weight `c_O` is the mixed weight of `k⁺` and `k⁻`.** The rows of the diagram of `c_O`
 are those of the diagram of `k⁺` and of the complement of that of `k⁻` added up. -/
@@ -131,9 +147,9 @@ theorem rowLen_zero_complementShape (τ : InfinitePlace E) :
     rw [minusShape, YoungDiagram.rowLen_ofColCounts]
     exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
   have h := YoungDiagram.rowLen_rectComplement
-    ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩ ⟨0, hn⟩
+    ⟨O.minusShape τ, O.minusShape_le_rect τ⟩ ⟨0, hn⟩
   simp only [Fin.val_rev] at h
-  exact h.trans (by rw [h0, Nat.sub_zero]; rfl)
+  exact h.trans (by rw [h0, Nat.sub_zero])
 
 /-- The columns of the complement of the diagram of `k⁻`, read in reversed order, complete those
 of that diagram to height `n`. -/
@@ -142,7 +158,7 @@ theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
     (O.complementShape τ).colLen (j.rev.cast (O.rowLen_zero_complementShape τ).symm) +
       (O.minusShape τ).colLen j = n := by
   have hle := ((O.minusShape τ).colLen_anti 0 j (Nat.zero_le _)).trans
-    (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1
+    (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1
   have hc : (O.complementShape τ).colLen j.rev =
       n - (O.minusShape τ).colLen ((O.minusShape τ).rowLen 0 - 1 - j.rev) :=
     YoungDiagram.colLen_rectComplement _ j.rev.isLt
@@ -220,12 +236,10 @@ def tensorPoly :
       MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
   Fintype.linearCombination ℂ fun p ↦
     O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape
-        (fun τ ↦
-          (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ))).1)
+        (fun τ ↦ (YoungDiagram.le_rect_iff.mp (O.plusShape_le_rect τ)).1)
         (Pi.single p.1 1)) *
       O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape
-        (fun τ ↦
-          (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1)
+        (fun τ ↦ (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1)
         (Pi.single p.2 1))
 
 open Classical in
@@ -237,8 +251,6 @@ def fockPoly :
       MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
   O.tensorPoly ∘ₗ (O.fockMatrix.map (Int.cast : ℤ → ℂ)).mulVecLin
 
--- The column bounds are transported along `plusShape_def`/`minusShape_def`: the statement cannot
--- unfold the shapes, whose definitions are not exposed.
 open Classical in
 /-- On a pure tensor `α ⊗ β`, `tensorPoly` is the product of the polynomial of `α` in the
 variables of sign `1` and that of `β` in the variables of sign `-1`. -/
@@ -246,12 +258,10 @@ theorem tensorPoly_apply_mul (α : (∀ τ, BoundedSSYT n (O.plusShape τ)) → 
     (β : (∀ τ, BoundedSSYT n (O.minusShape τ)) → ℂ) :
     O.tensorPoly (fun p ↦ α p.1 * β p.2) =
       O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape
-          (fun τ ↦ O.plusShape_def τ ▸
-            (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ))).1)
+          (fun τ ↦ (YoungDiagram.le_rect_iff.mp (O.plusShape_le_rect τ)).1)
           α) *
         O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape
-          (fun τ ↦ O.minusShape_def τ ▸
-            (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ))).1)
+          (fun τ ↦ (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1)
           β) := by
   classical
   conv_rhs => rw [pi_eq_sum_univ' α, pi_eq_sum_univ' β]
