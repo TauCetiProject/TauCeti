@@ -122,9 +122,7 @@ theorem smul_toConeComplex_inj {x y : B.DualComplex} {r s : ℝ≥0} (hr : r ≠
   · intro h
     have hrs : r = s := by simpa only [totalWeight_smul_toConeComplex] using congrArg totalWeight h
     subst s
-    have h' := congrArg (r⁻¹ • ·) h
-    rw [smul_smul, smul_smul, inv_mul_cancel₀ hr, one_smul, one_smul] at h'
-    exact ⟨toConeComplex_injective h', rfl⟩
+    exact ⟨toConeComplex_injective (MulAction.injective₀ hr h), rfl⟩
   · rintro ⟨rfl, rfl⟩
     rfl
 
@@ -213,7 +211,7 @@ theorem toConeComplex_posHomeomorph_symm_fst
     ((posHomeomorph B).symm x).1.toConeComplex = x.val.totalWeight⁻¹ • x.val := by
   obtain ⟨p, rfl⟩ := (posHomeomorph B).surjective x
   rw [Homeomorph.symm_apply_apply, posHomeomorph_apply, totalWeight_smul_toConeComplex,
-    smul_smul, inv_mul_cancel₀ (show p.2.val ≠ 0 from ne_of_gt p.2.property), one_smul]
+    inv_smul_smul₀ (ne_of_gt (Set.mem_Ioi.mp p.2.property))]
 
 namespace DualComplex
 
