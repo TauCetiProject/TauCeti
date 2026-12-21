@@ -65,6 +65,8 @@ and it holds at boundary and corner points as well.
   the type decomposition.
 * `TauCeti.SmoothAlmostComplexStructure.map_eq_of_forall_isOfType`: additive maps agreeing on the
   forms of each type agree.
+* `TauCeti.SmoothAlmostComplexStructure.typeProjection_eq_zero_of_alternatingDerivation_eq_smul`:
+  an eigenform of the derivation of `J` has no component of a type of another eigenvalue.
 * `TauCeti.SmoothForm.isOfType_one_zero_iff_eigenspace_le_ker`,
   `TauCeti.SmoothForm.isOfType_zero_one_iff_eigenspace_le_ker`: one-forms of type `(1,0)` and
   `(0,1)` through their complex-linear extensions to the complexified tangent spaces.
@@ -382,6 +384,16 @@ theorem typeProjection_typeProjection (φ : SmoothForm I M F k) :
   refine Subtype.ext <| funext fun x ↦ ?_
   split_ifs with h <;>
   simp [ContinuousLinearMap.typeProjection_typeProjection (J.apply_apply x), h]
+
+/-- The type-`(p,q)` component of an eigenform of the derivation induced by `J` vanishes unless its
+eigenvalue is `(p - q) * I`, the eigenvalue on the forms of type `(p,q)`. -/
+theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul {c : ℂ}
+    (hφ : J.toEndomorphism.alternatingDerivation φ = c • φ) (hc : c ≠ ((p : ℂ) - q) * Complex.I) :
+    J.typeProjection p q φ = 0 := by
+  refine Subtype.ext <| funext fun x ↦ ?_
+  rw [coe_typeProjection]
+  exact (J.toEndomorphism x).typeProjection_eq_zero_of_alternatingDerivation_eq_smul
+    (J.apply_apply x) (congrArg (·.val x) hφ) hc
 
 end SmoothAlmostComplexStructure
 
