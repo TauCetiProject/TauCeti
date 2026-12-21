@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Multiple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Tensor
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
-import Mathlib.Data.Rat.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.Frobenius
 
@@ -152,28 +152,6 @@ noncomputable def standardBlockPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : �
   standardBlockPiIsoOfMatrix hσπ _ (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.1
     (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.2
 
-/-- For `r > 0` and `q = s / r`, the block `D(s, r)` is `D(g q.num, g q.den)` with
-`g = r / q.den`. -/
-private theorem reduced_parameters (s : ℤ) (r : ℕ) [NeZero r] :
-    (((r / ((s : ℚ) / r).den : ℕ) : ℤ) * ((s : ℚ) / r).num = s) ∧
-      r / ((s : ℚ) / r).den * ((s : ℚ) / r).den = r := by
-  set q := (s : ℚ) / r
-  have hr : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne r)
-  have hdvd : q.den ∣ r := by
-    have h := Rat.den_dvd s r
-    rw [Rat.divInt_eq_div, Int.cast_natCast] at h
-    exact Int.natCast_dvd_natCast.1 h
-  have hmul : r / q.den * q.den = r := Nat.div_mul_cancel hdvd
-  refine ⟨?_, hmul⟩
-  -- `q.num * r = s * q.den`, from `q * q.den = q.num`.
-  have hnum : (q.num : ℚ) * r = s * q.den := by
-    rw [← Rat.mul_den_eq_num q, mul_right_comm, div_mul_cancel₀ _ hr]
-  have hden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.2 q.den_ne_zero
-  have h : (((r / q.den : ℕ) : ℤ) : ℚ) * q.num = s := by
-    apply mul_right_cancel₀ hden
-    rw [Int.cast_natCast, mul_right_comm, ← Nat.cast_mul, hmul, mul_comm, hnum]
-  exact_mod_cast h
-
 /-- **Reduction to a block with coprime parameters.** Over `k((X))` with `k` algebraically
 closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For `r > 0` and
 `q = s / r`, the block `D(s, r)` is the direct sum of `r / q.den` copies of `D(q.num, q.den)`,
@@ -185,37 +163,16 @@ noncomputable def standardBlockReducedPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (h�
         standardBlock σ hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
       standardBlock σ hπ s r :=
   haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-  standardBlockPiIso hσ hf hπ hσπ _ _ _ ≪≫
-    eqToIso (by rw [(reduced_parameters s r).1, (reduced_parameters s r).2])
+  -- `r / q.den * q.num = s` and `r / q.den * q.den = r`.
+  standardBlockPiIso hσ hf hπ hσπ _ _ _ ≪≫ eqToIso (by
+    rw [Rat.natCast_div_den_mul_num s (NeZero.ne r), Nat.div_mul_cancel
+      ((Rat.den_dvd_iff_exists_eq_intCast_div (NeZero.ne r)).2 ⟨s, rfl⟩)])
 
-/-- `a` copies of `b` copies of `D` are `a * b` copies of `D`, the `(i, j)`-th summand going to
-the `(b i + j)`-th one. -/
-private noncomputable def piPiIso (D : FiniteIsocrystal.{u} σ) (a b : ℕ) :
-    pi (fun _ : Fin a => pi (fun _ : Fin b => D)) ≅ pi (fun _ : Fin (a * b) => D) :=
-  isoMk ((LinearEquiv.curry k⸨X⸩ D (Fin a) (Fin b)).symm.trans
-    (LinearEquiv.funCongrLeft k⸨X⸩ D finProdFinEquiv.symm)) fun _ => by
-    ext
-    simp [LinearEquiv.funCongrLeft_apply]
-
-/-- With `m = lcm(a.den, b.den)` and `t = a.num * (m / a.den) + b.num * (m / b.den)`, the slope
-`t / m` is `a + b`. -/
-private theorem tensor_slope (a b : ℚ) :
-    (((a.num * (a.den.lcm b.den / a.den : ℕ) + b.num * (a.den.lcm b.den / b.den : ℕ) : ℤ) : ℚ) /
-      (a.den.lcm b.den : ℕ)) = a + b := by
-  have hm : ((a.den.lcm b.den : ℕ) : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero)
-  have ha : (((a.den.lcm b.den / a.den : ℕ) : ℚ)) = (a.den.lcm b.den : ℕ) / a.den :=
-    Nat.cast_div (Nat.dvd_lcm_left _ _) (Nat.cast_ne_zero.2 a.den_ne_zero)
-  have hb : (((a.den.lcm b.den / b.den : ℕ) : ℚ)) = (a.den.lcm b.den : ℕ) / b.den :=
-    Nat.cast_div (Nat.dvd_lcm_right _ _) (Nat.cast_ne_zero.2 b.den_ne_zero)
-  rw [Int.cast_add, Int.cast_mul, Int.cast_mul, Int.cast_natCast, Int.cast_natCast, ha, hb,
-    add_div, mul_div_assoc, mul_div_assoc, div_div_cancel_left₀ hm, div_div_cancel_left₀ hm,
-    ← div_eq_mul_inv, ← div_eq_mul_inv, Rat.num_div_den, Rat.num_div_den]
-
-/-- **Tensor products of simple standard blocks.** Over `k((X))` with `k` algebraically closed,
-let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For a rational `a`, write
-`D_a = D(a.num, a.den)`, the block of slope `a` with coprime parameters. Then `D_a ⊗ D_b` is the
-direct sum of `a.den * b.den / (a + b).den` copies of `D_(a + b)`. -/
+/-- **Tensor products of standard blocks with coprime parameters.** Over `k((X))` with `k`
+algebraically closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For a
+rational `a`, write `D_a = D(a.num, a.den)`, the block of slope `a` with coprime parameters; for
+`π = X` these blocks are simple (`simple_standardBlock_iff_of_coefficientFrobenius`). Then
+`D_a ⊗ D_b` is the direct sum of `a.den * b.den / (a + b).den` copies of `D_(a + b)`. -/
 noncomputable def standardBlockTensorReducedIso {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π)
     (a b : ℚ) :
     pi (fun _ : Fin (a.den * b.den / (a + b).den) =>
@@ -224,12 +181,18 @@ noncomputable def standardBlockTensorReducedIso {π : k⸨X⸩} (hπ : π ≠ 0)
   haveI : NeZero a.den := ⟨a.den_ne_zero⟩
   haveI : NeZero b.den := ⟨b.den_ne_zero⟩
   haveI : NeZero (a.den.lcm b.den) := ⟨Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero⟩
+  -- The summand `D(t, lcm)` of `standardBlockTensorIso` has slope `t / lcm = a + b`.
+  have hslope : (((a.num * (a.den.lcm b.den / a.den : ℕ) +
+      b.num * (a.den.lcm b.den / b.den : ℕ) : ℤ) : ℚ) / (a.den.lcm b.den : ℕ)) = a + b := by
+    rw [Int.cast_add, add_div,
+      Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_left _ _) (NeZero.ne _),
+      Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_right _ _) (NeZero.ne _)]
   -- `a.den * b.den / (a + b).den = gcd * (lcm / (a + b).den)`, and `D(t, lcm)` is
   -- `lcm / (a + b).den` copies of `D_(a + b)`.
   eqToIso (by
       rw [← Nat.gcd_mul_lcm a.den b.den, Nat.mul_div_assoc _ (Rat.add_den_dvd_lcm a b)]) ≪≫
-    (piPiIso _ _ _).symm ≪≫ (biproductIsoPi _).symm ≪≫
-    Limits.biproduct.mapIso (fun _ => eqToIso (by rw [tensor_slope a b]) ≪≫
+    (piFinPiFinIso _ _ _).symm ≪≫ (biproductIsoPi _).symm ≪≫
+    Limits.biproduct.mapIso (fun _ => eqToIso (by rw [hslope]) ≪≫
       standardBlockReducedPiIso hσ hf hπ hσπ _ _) ≪≫
     biproductIsoPi _ ≪≫ standardBlockTensorIso hπ hσπ a.num b.num a.den b.den
 

@@ -52,9 +52,9 @@ Frobenius is `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFr
 * `TauCeti.FiniteIsocrystal.standardBlock_den_dvd_finrank`: the denominator of `s / r` divides
   the dimension of every Frobenius-stable subspace of `D(s, r)`.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock`: `D(s, r)` is simple for coprime `(s, r)`.
-* `TauCeti.FiniteIsocrystal.frobenius_iterate_sum_zpow_smul_frobenius_iterate`: from a vector
-  `e` with `Φ ^ (d n) e = π ^ (d m) e`, the sum `∑_(j < d) π ^ (-(m j)) Φ ^ (j n) e` satisfies
-  `Φ ^ n v = π ^ m v`.
+* `TauCeti.FiniteIsocrystal.frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate`: from a
+  vector `e` with `Φ ^ (d n) e = π ^ (d m) e` and coefficients `y` with `y (j + 1) = σ ^ n (y j)`
+  modulo `d`, the sum `v = ∑_(j < d) y j π ^ (-(m j)) Φ ^ (j n) e` satisfies `Φ ^ n v = π ^ m v`.
 * `TauCeti.FiniteIsocrystal.not_simple_standardBlock`: `D(s, r)` is not simple when `s` and `r`
   are not coprime.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff`: for `r > 0`, `D(s, r)` is simple iff `s`
@@ -159,31 +159,35 @@ theorem simple_standardBlock [NeZero r] {Γ₀ : Type*} [LinearOrderedCommGroupW
 
 /-! ### Non-coprime blocks -/
 
-/-- If `σ` fixes `π ≠ 0` and `Φ ^ (d n) e = π ^ (d m) • e`, then the vector
-`v = ∑_(j < d) π ^ (-(m j)) • Φ ^ (j n) e` satisfies `Φ ^ n v = π ^ m • v`. So a vector on which
-`Φ ^ (d n)` acts by `π ^ (d m)` gives a morphism out of `D(m, n)`. -/
-theorem frobenius_iterate_sum_zpow_smul_frobenius_iterate (hσπ : σ π = π) (hπ : π ≠ 0)
+/-- If `σ` fixes `π ≠ 0`, `Φ ^ (d n) e = π ^ (d m) • e` and the coefficients `y : Fin d → L`
+satisfy `y (j + 1) = σ ^ n (y j)`, indices taken modulo `d`, then the vector
+`v = ∑_(j < d) y j • π ^ (-(m j)) • Φ ^ (j n) e` satisfies `Φ ^ n v = π ^ m • v`. So it gives a
+morphism out of `D(m, n)`; the constant coefficients `y = 1` are always allowed. -/
+theorem frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate (hσπ : σ π = π) (hπ : π ≠ 0)
     {D : FiniteIsocrystal.{u} σ} {n d : ℕ} {m : ℤ} {e : D}
-    (he : D.frobenius^[d * n] e = π ^ (d * m) • e) :
-    D.frobenius^[n] (∑ j ∈ Finset.range d, π ^ (-(m * j)) • D.frobenius^[j * n] e) =
-      π ^ m • ∑ j ∈ Finset.range d, π ^ (-(m * j)) • D.frobenius^[j * n] e := by
+    (he : D.frobenius^[d * n] e = π ^ (d * m) • e) {y : Fin d → L}
+    (hy : ∀ j, y (finRotate d j) = (σ ^ n) (y j)) :
+    D.frobenius^[n] (∑ j : Fin d, y j • π ^ (-(m * (j : ℕ))) • D.frobenius^[(j : ℕ) * n] e) =
+      π ^ m • ∑ j : Fin d, y j • π ^ (-(m * (j : ℕ))) • D.frobenius^[(j : ℕ) * n] e := by
   have hσ (k : ℤ) : σ^[n] (π ^ k) = π ^ k := iterate_fixed (by rw [map_zpow₀, hσπ]) n
-  rw [TauCeti.iterate_map_sum]
-  simp only [frobenius_iterate_smul, hσ, ← iterate_add_apply]
-  rcases d with _ | d
-  · simp
-  -- The last term of the left side wraps around to the first term of the right side.
-  rw [Finset.sum_range_succ, Finset.sum_range_succ', smul_add, Finset.smul_sum]
+  rw [TauCeti.iterate_map_sum, Finset.smul_sum, ← Equiv.sum_comp (finRotate d)
+    fun j => π ^ m • y j • π ^ (-(m * (j : ℕ))) • D.frobenius^[(j : ℕ) * n] e]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [frobenius_iterate_smul, frobenius_iterate_smul, hσ, hy, AlgEquiv.coe_pow, smul_comm (π ^ m),
+    ← iterate_add_apply, smul_smul (π ^ m), ← zpow_add₀ hπ]
   congr 1
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    rw [smul_smul, ← zpow_add₀ hπ]
+  -- The last term wraps around to the first one, through `Φ ^ (d n) e = π ^ (d m) • e`.
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero j.pos.ne'
+  induction j using Fin.lastCases with
+  | last =>
+    rw [finRotate_last, Fin.val_last, Fin.val_zero, Nat.zero_mul, iterate_zero_apply,
+      show n + d * n = (d + 1) * n by ring, he, smul_smul, ← zpow_add₀ hπ]
     congr 2
-    · push_cast
-      ring
-    · ring
-  · rw [show n + d * n = (d + 1) * n by ring, he, smul_smul, ← zpow_add₀ hπ]
-    simp only [Nat.cast_zero, mul_zero, neg_zero, zpow_zero, zero_mul, iterate_zero_apply,
-      one_smul]
+    push_cast
+    ring
+  | cast i =>
+    rw [coe_finRotate_of_ne_last (Fin.castSucc_ne_last i), Fin.val_castSucc,
+      show n + i * n = (i + 1) * n by ring]
     congr 2
     push_cast
     ring
@@ -233,8 +237,11 @@ theorem not_simple_standardBlock (hσπ : σ π = π) (hsr : ¬s.natAbs.Coprime 
     exact standardBlock_frobenius_iterate_rank_single_zero
   obtain ⟨w, hwdef⟩ : ∃ w : D, w = ∑ j ∈ Finset.range d, π ^ (-(s' * j)) • D.frobenius^[j * r'] e :=
     ⟨_, rfl⟩
-  have hw := frobenius_iterate_sum_zpow_smul_frobenius_iterate hσπ hπ he
-  rw [← hwdef] at hw
+  have hw := frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate hσπ hπ he (y := 1)
+    fun _ => by simp
+  simp only [Pi.one_apply, one_smul] at hw
+  rw [Fin.sum_univ_eq_sum_range (fun j => π ^ (-(s' * j)) • D.frobenius^[j * r'] e), ← hwdef]
+    at hw
   -- The coordinate of `w` at `e_0` is `1`, from the term `j = 0`.
   have hw0 : w ≠ 0 := by
     intro h

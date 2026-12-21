@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
+import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Algebra.Module.LinearMap.Iterate
 
 /-!
 # The block `D(g s, g r)` as `g` copies of `D(s, r)`
@@ -16,8 +16,9 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 Let `L` be a field with an automorphism `σ : L ≃ₐ[E] L` fixing a nonzero `π ∈ L`. The standard
 block `D(s, r)` is `L ^ r` with the Frobenius `Φ e_i = e_(i+1)` for `i < r - 1` and
 `Φ e_(r-1) = π ^ s • e_0`. The blocks `D(g s, g r)` and `D(s, r)` have the same slope `s / r`, and
-over the coefficient field `k((π))` with `k` algebraically closed the first is the direct sum of
-`g` copies of the second. This file proves the part of that decomposition which is linear
+over the coefficient field `k((π))`, with `k` algebraically closed and `σ` raising each coefficient
+to the power `p ^ f` for some `f > 0` and fixing `π`, the first is the direct sum of `g` copies of
+the second. This file proves the part of that decomposition which is linear
 algebra, and isolates the one input which is not: an invertible `g × g` matrix `B` over `L` with
 
   `B (m + 1) j = σ ^ r (B m j)`, indices `m` taken modulo `g`.
@@ -29,7 +30,9 @@ block `D(0, g)` over `σ ^ r`. Over `k((π))` such a matrix is given by Lang's t
 Given `B`, put `w_m = π ^ (-(s m)) • e_(r m)` in `D(g s, g r)` for `m < g`. Then
 `Φ ^ r w_m = π ^ s • w_(m + 1)`, the last vector wrapping around through
 `Φ ^ (g r) e_0 = π ^ (g s) • e_0`. So each column `v_j = ∑_m B m j • w_m` of `B` gives a vector
-with `Φ ^ r v_j = π ^ s • v_j`, that is, a morphism `D(s, r) → D(g s, g r)`. The sum of these `g`
+with `Φ ^ r v_j = π ^ s • v_j`
+(`TauCeti.FiniteIsocrystal.frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate`), that is, a
+morphism `D(s, r) → D(g s, g r)`. The sum of these `g`
 morphisms is surjective: as `B` is invertible, `e_0 = w_0` is a combination of the `v_j`, and the
 image is Frobenius-stable, so it contains every `e_k = Φ ^ k e_0`. Both sides have dimension
 `g r`, so it is an isomorphism.
@@ -67,59 +70,37 @@ variable (hπ s g r) in
 private noncomputable def blockVector (m : Fin g) : standardBlock σ hπ (g * s) (g * r) :=
   π ^ (-(s * m)) • (Pi.single (finProdFinEquiv (m, 0)) 1 : Fin (g * r) → L)
 
-/-- `w_m = π ^ (-(s m)) • Φ ^ (r m) e_0`. -/
+/-- `w_m = π ^ (-(s m)) • Φ ^ (m r) e_0`. -/
 private theorem blockVector_eq [NeZero g] (m : Fin g) :
-    blockVector hπ s g r m = π ^ (-(s * m)) •
-      (standardBlock σ hπ (g * s) (g * r)).frobenius^[r * m] (Pi.single 0 1) := by
-  have hrm : r * m < g * r := by
-    rw [mul_comm g]
-    exact Nat.mul_lt_mul_of_pos_left m.isLt (Nat.pos_of_ne_zero (NeZero.ne r))
-  rw [blockVector, standardBlock_frobenius_iterate_single_zero ⟨r * m, hrm⟩]
+    blockVector hπ s g r m = π ^ (-(s * (m : ℕ))) •
+      (standardBlock σ hπ (g * s) (g * r)).frobenius^[(m : ℕ) * r] (Pi.single 0 1) := by
+  have hrm : (m : ℕ) * r < g * r :=
+    Nat.mul_lt_mul_of_pos_right m.isLt (Nat.pos_of_ne_zero (NeZero.ne r))
+  rw [blockVector, standardBlock_frobenius_iterate_single_zero ⟨m * r, hrm⟩]
   congr 3
   ext
-  simp [finProdFinEquiv]
+  simp [finProdFinEquiv, Nat.mul_comm r]
 
 /-- `w_0 = e_0`. -/
 private theorem blockVector_zero [NeZero g] : blockVector hπ s g r (σ := σ) 0 = Pi.single 0 1 := by
   rw [blockVector_eq]
   simp
 
-/-- `Φ ^ r w_m = π ^ s • w_(m + 1)`, the index taken modulo `g`. -/
-private theorem frobenius_iterate_blockVector (hσπ : σ π = π) (m : Fin g) :
-    (standardBlock σ hπ (g * s) (g * r)).frobenius^[r] (blockVector hπ s g r m) =
-      π ^ s • blockVector hπ s g r (finRotate g m) := by
-  have : NeZero g := ⟨m.pos.ne'⟩
-  set D := standardBlock σ hπ (g * s) (g * r)
-  have hσ (n : ℕ) (t : ℤ) : σ^[n] (π ^ t) = π ^ t := iterate_fixed (by rw [map_zpow₀, hσπ]) n
-  rw [blockVector_eq, blockVector_eq, frobenius_iterate_smul, hσ, smul_smul, ← iterate_add_apply,
-    ← zpow_add₀ hπ]
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne g)
-  induction m using Fin.lastCases with
-  | last =>
-    rw [finRotate_last, Fin.val_last, Fin.val_zero, Nat.mul_zero, iterate_zero_apply,
-      show r + r * n = (n + 1) * r by ring, standardBlock_frobenius_iterate_rank_single_zero,
-      smul_smul, ← zpow_add₀ hπ]
-    congr 2
-    push_cast
-    ring
-  | cast i =>
-    rw [coe_finRotate_of_ne_last (Fin.castSucc_ne_last i), Fin.val_castSucc,
-      show r + r * i = r * (i + 1) by ring]
-    congr 2
-    push_cast
-    ring
-
 /-- If `y (m + 1) = σ ^ r (y m)` for all `m` (indices modulo `g`), then `v = ∑_m y m • w_m`
-satisfies `Φ ^ r v = π ^ s • v`. -/
+satisfies `Φ ^ r v = π ^ s • v`: this is
+`frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate` for `e = e_0`, which satisfies
+`Φ ^ (g r) e_0 = π ^ (g s) • e_0`. -/
 private theorem frobenius_iterate_sum_smul_blockVector (hσπ : σ π = π) {y : Fin g → L}
     (hy : ∀ m, y (finRotate g m) = (σ ^ r) (y m)) :
     (standardBlock σ hπ (g * s) (g * r)).frobenius^[r] (∑ m, y m • blockVector hπ s g r m) =
       π ^ s • ∑ m, y m • blockVector hπ s g r m := by
-  rw [TauCeti.iterate_map_sum, Finset.smul_sum,
-    ← Equiv.sum_comp (finRotate g) fun m => π ^ s • (y m • blockVector hπ s g r m)]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [frobenius_iterate_smul, frobenius_iterate_blockVector hσπ, hy, AlgEquiv.coe_pow,
-    smul_comm]
+  rcases Nat.eq_zero_or_pos g with rfl | hg
+  · simp only [Finset.univ_eq_empty, Finset.sum_empty, smul_zero]
+    exact iterate_fixed (map_zero _) r
+  have : NeZero g := ⟨hg.ne'⟩
+  simp only [blockVector_eq]
+  exact frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate hσπ hπ
+    standardBlock_frobenius_iterate_rank_single_zero hy
 
 /-- The column vector `v_j = ∑_m B m j • w_m` of `D(g s, g r)`. -/
 private noncomputable def columnVector (B : Matrix (Fin g) (Fin g) L) (j : Fin g) :
