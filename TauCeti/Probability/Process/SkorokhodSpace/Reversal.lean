@@ -32,8 +32,8 @@ reversed at `t`, a Lévy path has the law of the path stopped at `t`.
 ## Main declarations
 
 * `TauCeti.Cadlag.reverseAt`: the path reversed at a time.
-* `TauCeti.Cadlag.reverseAt_apply_of_lt`, `TauCeti.Cadlag.reverseAt_apply_of_le`: its values.
-* `TauCeti.Cadlag.leftLim_reverseAt_of_le`, `TauCeti.Cadlag.leftLim_reverseAt_of_lt`: its left
+* `TauCeti.Cadlag.reverseAt_apply_of_lt`, `TauCeti.Cadlag.reverseAt_apply_of_ge`: its values.
+* `TauCeti.Cadlag.leftLim_reverseAt_of_le`, `TauCeti.Cadlag.leftLim_reverseAt_of_gt`: its left
   limits.
 * `TauCeti.Cadlag.reverseAt_reverseAt_apply`: reversing twice stops the path.
 * `TauCeti.Cadlag.measurable_reverseAt₂`, `TauCeti.Cadlag.measurable_reverseAt`: measurability.
@@ -120,7 +120,7 @@ theorem reverseAt_apply_of_lt (x : Cadlag E) (h : s < t) :
 
 /-- From the reversal time on, the reversed path is frozen at `x t`. -/
 @[simp]
-theorem reverseAt_apply_of_le (x : Cadlag E) (h : t ≤ s) : reverseAt t x s = x t := by
+theorem reverseAt_apply_of_ge (x : Cadlag E) (h : t ≤ s) : reverseAt t x s = x t := by
   simp [reverseAt_apply, h.not_gt]
 
 /-- Reversed at time `0`, every path is constant at its initial value. -/
@@ -130,7 +130,8 @@ theorem reverseAt_zero (x : Cadlag E) : reverseAt 0 x = const (x 0) := by
   simp
 
 /-- At `0 < s ≤ t`, the left limit of the path reversed at `t` is the increment `x t - x (t - s)`.
-In particular its jump at `t` is `x 0`. -/
+In particular, when `E` is commutative, its jump `reverseAt t x t - leftLim (reverseAt t x) t`
+at `t` is `x 0`. -/
 theorem leftLim_reverseAt_of_le (x : Cadlag E) (hs : 0 < s) (hst : s ≤ t) :
     leftLim (reverseAt t x) s = x t - x (t - s) := by
   have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs⟩
@@ -140,11 +141,11 @@ theorem leftLim_reverseAt_of_le (x : Cadlag E) (hs : 0 < s) (hst : s ≤ t) :
   exact (reverseAt_apply_of_lt x (lt_of_lt_of_le hs' hst)).symm
 
 /-- After the reversal time, the left limit of the reversed path is `x t`. -/
-theorem leftLim_reverseAt_of_lt (x : Cadlag E) (h : t < s) : leftLim (reverseAt t x) s = x t := by
+theorem leftLim_reverseAt_of_gt (x : Cadlag E) (h : t < s) : leftLim (reverseAt t x) s = x t := by
   have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨t, h⟩
   refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
   filter_upwards [Ioo_mem_nhdsLT h] with s' hs'
-  exact (reverseAt_apply_of_le x hs'.1.le).symm
+  exact (reverseAt_apply_of_ge x hs'.1.le).symm
 
 /-- The path reversed at `t` only depends on the values of the path on `[0, t]`. -/
 theorem reverseAt_congr {x y : Cadlag E} (h : ∀ u ≤ t, x u = y u) :
@@ -159,7 +160,7 @@ theorem reverseAt_congr {x y : Cadlag E} (h : ∀ u ≤ t, x u = y u) :
       filter_upwards [self_mem_nhdsWithin] with u hu
       exact h u ((le_of_lt (mem_Iio.1 hu)).trans tsub_le_self)
     rw [reverseAt_apply_of_lt _ hst, reverseAt_apply_of_lt _ hst, h t le_rfl, hl]
-  · rw [reverseAt_apply_of_le _ hts, reverseAt_apply_of_le _ hts, h t le_rfl]
+  · rw [reverseAt_apply_of_ge _ hts, reverseAt_apply_of_ge _ hts, h t le_rfl]
 
 end Path
 
@@ -173,10 +174,10 @@ theorem reverseAt_reverseAt_apply (x : Cadlag E) (t s : ℝ≥0) :
     reverseAt t (reverseAt t x) s = x (min s t) := by
   rcases lt_or_ge s t with hst | hts
   · have h0 : 0 < t - s := tsub_pos_of_lt hst
-    rw [reverseAt_apply_of_lt _ hst, reverseAt_apply_of_le x le_rfl,
+    rw [reverseAt_apply_of_lt _ hst, reverseAt_apply_of_ge x le_rfl,
       leftLim_reverseAt_of_le x h0 tsub_le_self, tsub_tsub_cancel_of_le hst.le, sub_sub_cancel,
       min_eq_left hst.le]
-  · rw [reverseAt_apply_of_le _ hts, reverseAt_apply_of_le x le_rfl, min_eq_right hts]
+  · rw [reverseAt_apply_of_ge _ hts, reverseAt_apply_of_ge x le_rfl, min_eq_right hts]
 
 end Comm
 

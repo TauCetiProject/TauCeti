@@ -75,7 +75,7 @@ theorem identDistrib_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
       rw [Cadlag.reverseAt_apply_of_lt _ hst]
       exact congrArg (X ω t - ·) hω.symm
     · filter_upwards [hX.ae_eval_zero] with ω hω
-      simp [Y, Cadlag.reverseAt_apply_of_le _ hts, tsub_eq_zero_of_le hts, hω]
+      simp [Y, Cadlag.reverseAt_apply_of_ge _ hts, tsub_eq_zero_of_le hts, hω]
   refine (IdentDistrib.of_ae_eq hfin.aemeasurable_fst ?_).symm
   filter_upwards [ae_all_iff.2 fun s : J ↦ hae s] with ω hω
   exact funext hω
