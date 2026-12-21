@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 import Mathlib.RingTheory.DedekindDomain.Dvr
-import Mathlib.RingTheory.Localization.Algebra
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Localization
+import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BaseChange
+import TauCeti.RingTheory.Flat.DedekindLocalization
 
 /-!
 # The Hopf algebra structure on the specialized integral form
@@ -35,13 +38,19 @@ how it is verified. It holds in the following cases, for every Cartan datum.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.HasIntegralCoproduct D R`: the condition on `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.instHopfAlgebraBaseChange`: the Hopf algebra `U_R`.
-* `TauCeti.QuantizedEnvelopingAlgebra.baseChangeBialgEquiv`: `R' ⊗[R] U_R ≃ U_(R')` as bialgebras.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormBaseChangeCancelBialgEquiv`:
+  `R' ⊗[R] U_R ≃ U_(R')` as bialgebras.
 
 ## Main results
 
 * `comul_specializedK`, `comul_specializedDividedE`, `comul_specializedDividedF`,
   `comul_specializedToralBinomial`, `comul_specializedSimpleToralBinomial`: the coproduct on the
   generators of `U_R`.
+* `counit_specializedK`, `counit_specializedDividedE`, `counit_specializedDividedF`,
+  `counit_specializedToralBinomial`, `counit_specializedSimpleToralBinomial`: the counit on the
+  generators of `U_R`.
+* `antipode_specializedK`, `antipode_specializedDividedE`, `antipode_specializedDividedF`,
+  `antipode_specializedToralBinomial`: the antipode on generators of `U_R`.
 * `counit_tmul`, `antipode_tmul`: the counit and the antipode are the base changes of those of
   `U_A`.
 
@@ -54,40 +63,6 @@ public section
 
 open LaurentPolynomial Finset
 open scoped TensorProduct nonZeroDivisors
-
-namespace LaurentPolynomial
-
-/-- `ℚ[T;T⁻¹]` is the localization of `ℤ[T;T⁻¹]` at the nonzero integers. -/
-theorem isLocalization_map_intCast_rat :
-    letI : Algebra ℤ[T;T⁻¹] ℚ[T;T⁻¹] :=
-      (AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom ℚ)).toAlgebra
-    IsLocalization (Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰) ℚ[T;T⁻¹] := by
-  let _ : Algebra ℤ[T;T⁻¹] ℚ[T;T⁻¹] :=
-    (AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom ℚ)).toAlgebra
-  let _ : Algebra (Polynomial ℤ) (Polynomial ℚ) := Polynomial.algebra ℤ ℚ
-  let _ : Algebra (Polynomial ℤ) ℚ[T;T⁻¹] :=
-    ((algebraMap (Polynomial ℚ) ℚ[T;T⁻¹]).comp (algebraMap (Polynomial ℤ) (Polynomial ℚ))).toAlgebra
-  have : IsScalarTower (Polynomial ℤ) (Polynomial ℚ) ℚ[T;T⁻¹] := .of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower (Polynomial ℤ) ℤ[T;T⁻¹] ℚ[T;T⁻¹] := by
-    refine .of_algebraMap_eq' (Polynomial.ringHom_ext (fun n => ?_) ?_)
-    · simp [RingHom.algebraMap_toAlgebra]
-    · change Polynomial.toLaurent (Polynomial.map (algebraMap ℤ ℚ) Polynomial.X) =
-        AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom ℚ) (Polynomial.toLaurent Polynomial.X)
-      simp
-  have : IsLocalization (Submonoid.map (Polynomial.C : ℤ →+* Polynomial ℤ) ℤ⁰) (Polynomial ℚ) :=
-    Polynomial.isLocalization ℤ⁰ ℚ
-  have : IsLocalization (Algebra.algebraMapSubmonoid (Polynomial ℚ)
-      (Submonoid.powers (Polynomial.X : Polynomial ℤ))) ℚ[T;T⁻¹] := by
-    rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers]
-    convert LaurentPolynomial.isLocalization (R := ℚ)
-    exact Polynomial.map_X _
-  convert IsLocalization.commutes ℤ[T;T⁻¹] (Polynomial ℚ) ℚ[T;T⁻¹]
-    (Submonoid.powers (Polynomial.X : Polynomial ℤ))
-    (Submonoid.map (Polynomial.C : ℤ →+* Polynomial ℤ) ℤ⁰)
-  ext p
-  simp [Algebra.algebraMapSubmonoid, Submonoid.mem_map]
-
-end LaurentPolynomial
 
 namespace TauCeti
 
@@ -102,7 +77,7 @@ abbrev HasIntegralCoproduct : Prop :=
   (integralForm D (FractionRing ℤ[T;T⁻¹])).IsTensorSeparated (FractionRing ℤ[T;T⁻¹]) R
 
 /-- `U_A` spans `U_v` over the field of fractions of `ℤ[v, v⁻¹]`. -/
-theorem span_integralForm_fractionRing :
+theorem span_integralForm_fractionRing_eq_top :
     Submodule.span (FractionRing ℤ[T;T⁻¹]) (integralForm D (FractionRing ℤ[T;T⁻¹]) :
       Set (QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹])))) = ⊤ :=
   span_integralForm_eq_top D _ fun i =>
@@ -118,7 +93,7 @@ theorem HasIntegralCoproduct.of_tower (R' : Type*) [CommRing R'] [Algebra ℤ[T;
 /-- The condition holds for a domain `R` containing `ℤ[v, v⁻¹]` over which `U_R` is flat. -/
 theorem HasIntegralCoproduct.of_flat [IsDomain R] [FaithfulSMul ℤ[T;T⁻¹] R]
     [Module.Flat R (IntegralFormBaseChange D R)] : HasIntegralCoproduct D R :=
-  Subalgebra.IsTensorSeparated.of_flat ℤ[T;T⁻¹]⁰ (span_integralForm_fractionRing D)
+  Subalgebra.IsTensorSeparated.of_flat ℤ[T;T⁻¹]⁰ (span_integralForm_fractionRing_eq_top D)
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
       (FaithfulSMul.algebraMap_injective _ _))
 
@@ -132,7 +107,7 @@ theorem HasIntegralCoproduct.of_isDedekindDomain (N : Submonoid ℤ[T;T⁻¹]) (
       (QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) :=
     .trans_faithfulSMul _ (FractionRing ℤ[T;T⁻¹]) _
   have : Module.Flat R (IntegralFormBaseChange D R) :=
-    Subalgebra.flat_baseChange_of_isDedekindDomain (S := R) N
+    Module.Flat.tensorProduct_of_isDedekindDomain R _ N
   exact .of_flat D R
 
 /-- If `U_A` is flat over `ℤ[v, v⁻¹]`, the condition holds for every `R`. -/
@@ -145,10 +120,8 @@ instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹])
 factors through the principal ideal domain `ℚ[v, v⁻¹]`. -/
 instance [Algebra ℚ R] : HasIntegralCoproduct D R := by
   let _ : Algebra ℤ[T;T⁻¹] ℚ[T;T⁻¹] :=
-    (AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom ℚ)).toAlgebra
-  have hloc := isLocalization_map_intCast_rat
-  have : IsDedekindDomain ℚ[T;T⁻¹] := IsLocalization.isDedekindDomain (Polynomial ℚ)
-    (powers_le_nonZeroDivisors_of_noZeroDivisors Polynomial.X_ne_zero) _
+    (AddMonoidAlgebra.mapRingHom ℤ (algebraMap ℤ ℚ)).toAlgebra
+  have hloc := isLocalization_map_C ℤ⁰ ℚ
   have hN : Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰ ≤ ℤ[T;T⁻¹]⁰ :=
     map_le_nonZeroDivisors_of_injective _
       (Function.LeftInverse.injective (g := LaurentPolynomial.eval₂ (RingHom.id ℤ) 1)
@@ -171,6 +144,22 @@ variable [HasIntegralCoproduct D R]
 noncomputable instance instHopfAlgebraBaseChange : HopfAlgebra R (IntegralFormBaseChange D R) :=
   isStableUnderHopfOps_integralForm.baseChangeHopfAlgebra R
 
+/-- The comultiplication of `U_R` is the one induced from `U_v`. -/
+private theorem comul_integralFormBaseChange (x : IntegralFormBaseChange D R) :
+    Coalgebra.comul (R := R) x = isStableUnderHopfOps_integralForm.baseChangeComul R x :=
+  isStableUnderHopfOps_integralForm.comul_baseChangeBialgebra R x
+
+/-- The counit of `U_R` is the one induced from `U_v`. -/
+private theorem counit_integralFormBaseChange (x : IntegralFormBaseChange D R) :
+    Coalgebra.counit (R := R) x = isStableUnderHopfOps_integralForm.baseChangeCounit R x :=
+  isStableUnderHopfOps_integralForm.counit_baseChangeBialgebra R x
+
+/-- The antipode of `U_R` is the one induced from `U_v`. -/
+private theorem antipode_integralFormBaseChange :
+    HopfAlgebra.antipode R (A := IntegralFormBaseChange D R) =
+      isStableUnderHopfOps_integralForm.antipode.baseChange R :=
+  isStableUnderHopfOps_integralForm.antipode_baseChangeHopfAlgebra R
+
 /-- The coproduct of `1 ⊗ x` in `U_R` is the image of any lift of `Δ(x)` to `U_A ⊗_A U_A`. -/
 theorem comul_one_tmul (x : integralForm D (FractionRing ℤ[T;T⁻¹]))
     (t : integralForm D (FractionRing ℤ[T;T⁻¹]) ⊗[ℤ[T;T⁻¹]]
@@ -179,8 +168,25 @@ theorem comul_one_tmul (x : integralForm D (FractionRing ℤ[T;T⁻¹]))
       comulAlgHom D _
         (x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹])))) :
     Coalgebra.comul (R := R) (1 ⊗ₜ x : IntegralFormBaseChange D R) =
-      Subalgebra.baseChangeSquare (integralForm D (FractionRing ℤ[T;T⁻¹])) R t :=
-  isStableUnderHopfOps_integralForm.baseChangeComul_one_tmul R x t h
+      Subalgebra.baseChangeSquare (integralForm D (FractionRing ℤ[T;T⁻¹])) R t := by
+  rw [comul_integralFormBaseChange]
+  exact isStableUnderHopfOps_integralForm.baseChangeComul_one_tmul R x t h
+
+/-- The counit of `U_R` is the base change of the counit of `U_A`. -/
+@[simp] theorem counit_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    Coalgebra.counit (R := R) (r ⊗ₜ x : IntegralFormBaseChange D R) =
+      integralFormCounit D (FractionRing ℤ[T;T⁻¹]) x • r := by
+  rw [counit_integralFormBaseChange, Subalgebra.IsStableUnderHopfOps.baseChangeCounit_tmul]
+  refine congrArg (· • r)
+    (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) ?_)
+  rw [Subalgebra.IsStableUnderHopfOps.algebraMap_counitAlgHom, algebraMap_integralFormCounit]
+  simp
+
+/-- The antipode of `U_R` is the base change of the antipode of `U_A`. -/
+@[simp] theorem antipode_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    HopfAlgebra.antipode R (r ⊗ₜ x : IntegralFormBaseChange D R) =
+      r ⊗ₜ isStableUnderHopfOps_integralForm.antipode x := by
+  rw [antipode_integralFormBaseChange, LinearMap.baseChange_tmul]
 
 /-! ### Values on the generators -/
 
@@ -209,8 +215,7 @@ theorem comul_specializedDividedE (i : ι) (n : ℕ) :
     simp only [map_sum, map_smul, Subalgebra.tensorSquareMap_tmul]
     refine sum_congr rfl fun a _ => ?_
     rw [← algebraMap_smul (FractionRing ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow,
-      zpow_natCast, pow_mul, simpleK_def]
-    rfl
+      zpow_natCast, pow_mul, simpleK_def, Subalgebra.coe_mul, Subalgebra.coe_pow]
 
 /-- `Δ(Fᵢ^(n)) = ∑ₐ vᵢ^(a(n - a)) Fᵢ^(a) ⊗ Fᵢ^(n - a) Kᵢ^(-a)` in `U_R`. -/
 theorem comul_specializedDividedF (i : ι) (n : ℕ) :
@@ -231,8 +236,7 @@ theorem comul_specializedDividedF (i : ι) (n : ℕ) :
     simp only [map_sum, map_smul, Subalgebra.tensorSquareMap_tmul]
     refine sum_congr rfl fun a _ => ?_
     rw [← algebraMap_smul (FractionRing ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow,
-      zpow_natCast, pow_mul, simpleKInv_def]
-    rfl
+      zpow_natCast, pow_mul, simpleKInv_def, Subalgebra.coe_mul, Subalgebra.coe_pow]
 
 /-- `Δ([K_y; c choose m]) = ∑ₐ v^(c(m - a)) [K_y; c choose a] K_y^(m - a) ⊗
 K_y^(-a) [K_y; 0 choose m - a]` in `U_R`. -/
@@ -251,8 +255,8 @@ theorem comul_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :
       (isGenericQuantumParameter_laurentParameter _) s]
     simp only [map_sum, map_smul, Subalgebra.tensorSquareMap_tmul]
     refine sum_congr rfl fun a _ => ?_
-    rw [← algebraMap_smul (FractionRing ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow]
-    rfl
+    rw [← algebraMap_smul (FractionRing ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow,
+      Subalgebra.coe_mul, Subalgebra.coe_mul]
 
 /-- `Δ([Kᵢ; 0 choose m]) = ∑ₐ [Kᵢ; 0 choose a] Kᵢ^(m - a) ⊗ Kᵢ^(-a) [Kᵢ; 0 choose m - a]` in
 `U_R`. -/
@@ -269,44 +273,123 @@ theorem comul_specializedSimpleToralBinomial (i : ι) (m : ℕ) :
         ⟨_, simpleToralBinomial_mem_integralForm i (m - a)⟩))]
   · simp only [map_sum, Subalgebra.baseChangeSquare_tmul, specializedSimpleToralBinomial_def,
       specializedK_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  · change _ = comulAlgHom D _
-      (simpleToralBinomial D (laurentParameter (FractionRing ℤ[T;T⁻¹])) i m)
+  · dsimp only
     rw [simpleToralBinomial_def, comulAlgHom_toralBinomial _ _ fun s _ =>
       zpow_sub_zpow_neg_ne_zero
         ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) s]
     simp only [map_sum, Subalgebra.tensorSquareMap_tmul, zero_mul, zpow_zero, one_smul,
-      ← simpleToralBinomial_def]
-    rfl
+      ← simpleToralBinomial_def, Subalgebra.coe_mul]
 
-/-- The counit of `U_R` is the base change of the counit of `U_A`. -/
-@[simp] theorem counit_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
-    Coalgebra.counit (R := R) (r ⊗ₜ x : IntegralFormBaseChange D R) =
-      integralFormCounit D (FractionRing ℤ[T;T⁻¹]) x • r := by
-  refine (isStableUnderHopfOps_integralForm.baseChangeCounit_tmul R r x).trans
-    (congrArg (· • r) (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) ?_))
-  rw [Subalgebra.IsStableUnderHopfOps.algebraMap_counitAlgHom, algebraMap_integralFormCounit]
-  simp
+/-- The antipode of `U_R` on the image of an element of `U_A`. -/
+private theorem antipode_one_tmul_eq {x x' : integralForm D (FractionRing ℤ[T;T⁻¹])}
+    (h : antipodeLinearEquiv D (laurentParameter (FractionRing ℤ[T;T⁻¹])) x = x') :
+    HopfAlgebra.antipode R (1 ⊗ₜ x : IntegralFormBaseChange D R) = 1 ⊗ₜ x' := by
+  rw [antipode_tmul]
+  refine congrArg _ (Subtype.ext ((isStableUnderHopfOps_integralForm.coe_antipode x).trans ?_))
+  rw [hopfAlgebra_antipode]
+  exact h
 
-/-- The antipode of `U_R` is the base change of the antipode of `U_A`. -/
-@[simp] theorem antipode_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
-    HopfAlgebra.antipode R (r ⊗ₜ x : IntegralFormBaseChange D R) =
-      r ⊗ₜ isStableUnderHopfOps_integralForm.antipode x :=
-  rfl
+/-- `S(K_y) = K_(-y)` in `U_R`. -/
+@[simp] theorem antipode_specializedK (y : Y) :
+    HopfAlgebra.antipode R (specializedK D R y) = specializedK D R (-y) := by
+  rw [specializedK_def, specializedK_def]
+  exact antipode_one_tmul_eq D R (antipodeLinearEquiv_k D _ y)
+
+/-- `S([K_y; c choose m]) = [K_(-y); c choose m]` in `U_R`. -/
+@[simp] theorem antipode_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    HopfAlgebra.antipode R (specializedToralBinomial D R y c m) =
+      specializedToralBinomial D R (-y) c m := by
+  rw [specializedToralBinomial_def, specializedToralBinomial_def]
+  exact antipode_one_tmul_eq D R (antipodeLinearEquiv_toralBinomial D _ _ y c m)
+
+/-- `S(Eᵢ^(n)) = (-1)^n vᵢ^(n(n - 1)) Kᵢ^(-n) Eᵢ^(n)` in `U_R`. -/
+theorem antipode_specializedDividedE (i : ι) (n : ℕ) :
+    HopfAlgebra.antipode R (specializedDividedE D R i n) =
+      ((-1) ^ n * T ((D.symmetrizer i * (n * (n - 1)) : ℕ) : ℤ) : ℤ[T;T⁻¹]) •
+        (specializedK D R (-(n • D.simpleTorus i)) * specializedDividedE D R i n) := by
+  rw [specializedDividedE_def, specializedK_def, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, ← TensorProduct.tmul_smul]
+  refine antipode_one_tmul_eq D R ((antipodeLinearEquiv_quantumDividedPower_e D _ i n).trans ?_)
+  have hc : (-1) ^ n * (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i) ^
+      (n * (n - 1)) = algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹])
+        ((-1) ^ n * T ((D.symmetrizer i * (n * (n - 1)) : ℕ) : ℤ)) := by
+    rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, zpow_natCast,
+      pow_mul _ (D.symmetrizer i)]
+  rw [hc, algebraMap_smul, simpleKInv_pow, Subalgebra.coe_smul, Subalgebra.coe_mul]
+
+/-- `S(Fᵢ^(n)) = (-1)^n vᵢ^(-n(n - 1)) Fᵢ^(n) Kᵢ^n` in `U_R`. -/
+theorem antipode_specializedDividedF (i : ι) (n : ℕ) :
+    HopfAlgebra.antipode R (specializedDividedF D R i n) =
+      ((-1) ^ n * T (-(D.symmetrizer i * (n * (n - 1)) : ℕ)) : ℤ[T;T⁻¹]) •
+        (specializedDividedF D R i n * specializedK D R (n • D.simpleTorus i)) := by
+  rw [specializedDividedF_def, specializedK_def, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, ← TensorProduct.tmul_smul]
+  refine antipode_one_tmul_eq D R ((antipodeLinearEquiv_quantumDividedPower_f D _ i n).trans ?_)
+  have hc : (-1) ^ n * ((laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i)⁻¹) ^
+      (n * (n - 1)) = algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹])
+        ((-1) ^ n * T (-(D.symmetrizer i * (n * (n - 1)) : ℕ))) := by
+    rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, zpow_neg,
+      zpow_natCast, pow_mul _ (D.symmetrizer i), inv_pow]
+  rw [hc, algebraMap_smul, simpleK_pow, Subalgebra.coe_smul, Subalgebra.coe_mul]
+
+/-- The counit of `U_R` on the image of an element of `U_A`. -/
+private theorem counit_one_tmul_eq {x : integralForm D (FractionRing ℤ[T;T⁻¹])} {a : ℤ[T;T⁻¹]}
+    (h : counitAlgHom D (laurentParameter (FractionRing ℤ[T;T⁻¹])) x =
+      algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) a) :
+    Coalgebra.counit (R := R) (1 ⊗ₜ x : IntegralFormBaseChange D R) = algebraMap ℤ[T;T⁻¹] R a := by
+  rw [counit_tmul, Algebra.algebraMap_eq_smul_one]
+  congr 1
+  exact FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹])
+    ((algebraMap_integralFormCounit x).trans h)
+
+/-- `ε(K_y) = 1` in `U_R`. -/
+@[simp] theorem counit_specializedK (y : Y) :
+    Coalgebra.counit (R := R) (specializedK D R y) = 1 := by
+  rw [specializedK_def, counit_one_tmul_eq D R (a := 1) (by simp), map_one]
+
+/-- `ε([K_y; c choose m]) = [c choose m]_v` in `U_R`. -/
+@[simp] theorem counit_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    Coalgebra.counit (R := R) (specializedToralBinomial D R y c m) =
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial c m) := by
+  rw [specializedToralBinomial_def]
+  exact counit_one_tmul_eq D R (counitAlgHom_toralBinomial_laurentParameter y c
+    (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter _) m))
+
+/-- `ε([Kᵢ; 0 choose m]) = 0` in `U_R` for `m ≠ 0`. -/
+theorem counit_specializedSimpleToralBinomial (i : ι) {m : ℕ} (hm : m ≠ 0) :
+    Coalgebra.counit (R := R) (specializedSimpleToralBinomial D R i m) = 0 := by
+  rw [specializedSimpleToralBinomial_def, counit_one_tmul_eq D R (a := 0), map_zero]
+  rw [map_zero]
+  dsimp only
+  rw [simpleToralBinomial_def, counitAlgHom_toralBinomial]
+  exact Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.pos_of_ne_zero hm)) (by simp)
+
+/-- `ε(Eᵢ^(n)) = 0` in `U_R` for `n ≠ 0`. -/
+theorem counit_specializedDividedE (i : ι) {n : ℕ} (hn : n ≠ 0) :
+    Coalgebra.counit (R := R) (specializedDividedE D R i n) = 0 := by
+  rw [specializedDividedE_def, counit_one_tmul_eq D R (a := 0), map_zero]
+  simp [quantumDividedPower_def, hn]
+
+/-- `ε(Fᵢ^(n)) = 0` in `U_R` for `n ≠ 0`. -/
+theorem counit_specializedDividedF (i : ι) {n : ℕ} (hn : n ≠ 0) :
+    Coalgebra.counit (R := R) (specializedDividedF D R i n) = 0 := by
+  rw [specializedDividedF_def, counit_one_tmul_eq D R (a := 0), map_zero]
+  simp [quantumDividedPower_def, hn]
 
 /-! ### Functoriality -/
 
 /-- **`U_R` is functorial in `R`**: `R' ⊗[R] U_R ≃ U_(R')` as bialgebras over `R'`, so the Hopf
 structures on all the `U_R` are compatible with specialization. -/
-noncomputable def baseChangeBialgEquiv (R' : Type*) [CommRing R'] [Algebra ℤ[T;T⁻¹] R']
-    [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R'] :
+noncomputable def integralFormBaseChangeCancelBialgEquiv (R' : Type*) [CommRing R']
+    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R'] :
     R' ⊗[R] IntegralFormBaseChange D R ≃ₐc[R'] IntegralFormBaseChange D R' :=
   isStableUnderHopfOps_integralForm.baseChangeCancelBialgEquiv R R'
 
 /-- The isomorphism `R' ⊗[R] U_R ≃ U_(R')` sends `r' ⊗ (r ⊗ x)` to `(r • r') ⊗ x`. -/
-@[simp] theorem baseChangeBialgEquiv_tmul (R' : Type*) [CommRing R'] [Algebra ℤ[T;T⁻¹] R']
-    [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R'] (r' : R') (r : R)
-    (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
-    baseChangeBialgEquiv D R R' (r' ⊗ₜ (r ⊗ₜ x)) = (r • r') ⊗ₜ x :=
+@[simp] theorem integralFormBaseChangeCancelBialgEquiv_tmul (R' : Type*) [CommRing R']
+    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R']
+    (r' : R') (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    integralFormBaseChangeCancelBialgEquiv D R R' (r' ⊗ₜ (r ⊗ₜ x)) = (r • r') ⊗ₜ x :=
   isStableUnderHopfOps_integralForm.baseChangeCancelBialgEquiv_tmul R R' r' r x
 
 end QuantizedEnvelopingAlgebra
