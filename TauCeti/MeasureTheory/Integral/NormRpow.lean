@@ -62,11 +62,11 @@ at most `|x - Re e| ^ s`.
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
   `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
-  `s < -d`.
-* `TauCeti.integrableOn_dist_rpow_compl_closedBall_iff`,
-  `TauCeti.integrableOn_dist_rpow_compl_closedBall`,
-  `TauCeti.integral_dist_rpow_compl_closedBall`: the translated counterparts for
-  `x ↦ dist x x₀ ^ s` outside a closed ball centred at `x₀`.
+  `s ≤ -d` and `0 ≤ R`.
+* `TauCeti.integrableOn_norm_sub_rpow_compl_closedBall_iff`,
+  `TauCeti.integrableOn_norm_sub_rpow_compl_closedBall`,
+  `TauCeti.integral_norm_sub_rpow_compl_closedBall`: the translated counterparts for
+  `x ↦ ‖x₀ - x‖ ^ s` outside a closed ball centred at `x₀`.
 * `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
   `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
@@ -294,27 +294,28 @@ theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
           (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
             (by nlinarith)).setLIntegral_lt_top)
 
-/-- On a nontrivial space, a translated distance power is integrable outside a positive-radius
-closed ball centred at `x₀` exactly when the exponent is below the negative dimension. -/
-theorem integrableOn_dist_rpow_compl_closedBall_iff [Nontrivial E] {x₀ : E} {s R : ℝ}
-    (hR : 0 < R) :
-    IntegrableOn (fun x : E => dist x x₀ ^ s) (closedBall x₀ R)ᶜ mu ↔
+/-- On a nontrivial space, the translated kernel `x ↦ ‖x₀ - x‖ ^ s` is integrable outside a
+positive-radius closed ball centred at `x₀` exactly when the exponent is below the negative
+dimension. -/
+theorem integrableOn_norm_sub_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (hR : 0 < R)
+    (x₀ : E) :
+    IntegrableOn (fun x : E => ‖x₀ - x‖ ^ s) (closedBall x₀ R)ᶜ mu ↔
       s < -(Module.finrank ℝ E : ℝ) := by
-  have hpre : (fun x : E => x + x₀) ⁻¹' (closedBall x₀ R)ᶜ = (closedBall (0 : E) R)ᶜ := by
-    ext x; simp [dist_eq_norm]
+  have hpre : (fun z : E => x₀ + z) ⁻¹' (closedBall x₀ R)ᶜ = (closedBall (0 : E) R)ᶜ := by
+    ext z; simp [mem_closedBall]
   rw [← integrableOn_norm_rpow_compl_closedBall_iff (mu := mu) hR,
-    ← (measurePreserving_add_right mu x₀).integrableOn_comp_preimage
-      (MeasurableEquiv.addRight x₀).measurableEmbedding, hpre]
-  simp only [Function.comp_def, dist_eq_norm, add_sub_cancel_right]
+    ← (measurePreserving_add_left mu x₀).integrableOn_comp_preimage
+      (measurableEmbedding_addLeft x₀), hpre]
+  simp only [Function.comp_def, sub_add_cancel_left, norm_neg]
 
-/-- A translated distance power is integrable outside a positive-radius closed ball centred at `x₀`
-when the exponent is below the negative dimension. -/
-theorem integrableOn_dist_rpow_compl_closedBall {x₀ : E} {s R : ℝ} (hR : 0 < R)
-    (hs : s < -(Module.finrank ℝ E : ℝ)) :
-    IntegrableOn (fun x : E => dist x x₀ ^ s) (closedBall x₀ R)ᶜ mu := by
+/-- The translated kernel `x ↦ ‖x₀ - x‖ ^ s` is integrable outside a positive-radius closed ball
+centred at `x₀` when the exponent is below the negative dimension. -/
+theorem integrableOn_norm_sub_rpow_compl_closedBall {s : ℝ}
+    (hs : s < -(Module.finrank ℝ E : ℝ)) {R : ℝ} (hR : 0 < R) (x₀ : E) :
+    IntegrableOn (fun x : E => ‖x₀ - x‖ ^ s) (closedBall x₀ R)ᶜ mu := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · exact integrableOn_empty.mono_set fun x hx => hx (by simp [Subsingleton.elim x x₀, hR.le])
-  · exact (integrableOn_dist_rpow_compl_closedBall_iff (mu := mu) hR).2 hs
+  · exact (integrableOn_norm_sub_rpow_compl_closedBall_iff (mu := mu) hR x₀).2 hs
 
 /-- A norm power is integrable at infinity when its exponent is below the negative dimension. -/
 theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ)) :
@@ -338,73 +339,69 @@ theorem memLp_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (hR : 0 
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) s),
     ← Real.rpow_mul (norm_nonneg x)]
 
-/-- The exact integral of the kernel `x ↦ ‖x‖ ^ s` outside a closed ball of positive radius
-centred at the origin, for `s < -dim E`. -/
-theorem integral_norm_rpow_compl_closedBall {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ))
-    {R : ℝ} (hR : 0 < R) :
+/-- The exact integral of the kernel `x ↦ ‖x‖ ^ s` outside a closed ball of nonnegative radius
+centred at the origin, for `s ≤ -dim E`. At the degenerate boundaries `R = 0` or `s = -dim E`
+both sides vanish (the left-hand side by non-integrability or an empty domain, and the right-hand
+side by `0 ^ x = 0` or division by zero). -/
+theorem integral_norm_rpow_compl_closedBall {s : ℝ} (hs : s ≤ -(Module.finrank ℝ E : ℝ))
+    {R : ℝ} (hR : 0 ≤ R) :
     ∫ x in (closedBall (0 : E) R)ᶜ, ‖x‖ ^ s ∂mu =
       (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) *
         (R ^ ((Module.finrank ℝ E : ℝ) + s) / -((Module.finrank ℝ E : ℝ) + s)) := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · rw [closedBall_eq_singleton_of_subsingleton hR.le, eq_of_nonempty_of_subsingleton {0} univ,
+  · rw [closedBall_eq_singleton_of_subsingleton hR, eq_of_nonempty_of_subsingleton {0} univ,
       compl_univ]
     simp [Module.finrank_zero_of_subsingleton]
-  let d := Module.finrank ℝ E
-  have hd : 1 ≤ d := Module.finrank_pos
-  let f : ℝ → ℝ := (Ioi R).indicator fun r => r ^ s
-  have hconv : ∫ x in (closedBall (0 : E) R)ᶜ, ‖x‖ ^ s ∂mu = ∫ x : E, f ‖x‖ ∂mu := by
-    rw [← integral_indicator isClosed_closedBall.measurableSet.compl]
-    congr 1
-    funext x
-    simp [f, Set.indicator, mem_closedBall, not_le]
-  have heq : EqOn (fun r : ℝ => r ^ (d - 1) • f r)
-      ((Ioi R).indicator fun r => r ^ ((d : ℝ) - 1 + s)) (Ioi 0) :=
-    radial_indicator_rpow_eqOn hd s R
-  have hradial : ∫ r in Ioi (0 : ℝ), r ^ (d - 1) • f r =
-      -R ^ ((d : ℝ) + s) / ((d : ℝ) + s) := by
-    rw [setIntegral_congr_fun measurableSet_Ioi heq, setIntegral_indicator measurableSet_Ioi,
-      inter_eq_right.mpr (Ioi_subset_Ioi hR.le),
-      integral_Ioi_rpow_of_lt (by linarith) hR]
-    ring_nf
-  rw [hconv, integral_fun_norm_addHaar mu f, hradial, nsmul_eq_mul, smul_eq_mul, div_neg,
-    neg_div]
-  ring
-
-/-- The exact integral of the translated kernel `x ↦ dist x x₀ ^ s` outside a closed ball of
-nonnegative radius centred at `x₀`, for `s ≤ -dim E`. At the degenerate boundaries `R = 0` or
-`s = -dim E` both sides vanish (the left-hand side by non-integrability or an empty domain,
-and the right-hand side by `0 ^ x = 0` or division by zero). -/
-theorem integral_dist_rpow_compl_closedBall {x₀ : E} {s R : ℝ} (hR : 0 ≤ R)
-    (hs : s ≤ -(Module.finrank ℝ E : ℝ)) :
-    ∫ x in (closedBall x₀ R)ᶜ, dist x x₀ ^ s ∂mu =
-      (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) *
-        (R ^ ((Module.finrank ℝ E : ℝ) + s) / -((Module.finrank ℝ E : ℝ) + s)) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · rw [closedBall_eq_singleton_of_subsingleton hR, eq_of_nonempty_of_subsingleton {x₀} univ,
-      compl_univ]; simp [Module.finrank_zero_of_subsingleton]
   rcases hR.eq_or_lt with rfl | hR'
   · rw [show (0 : ℝ) ^ ((Module.finrank ℝ E : ℝ) + s) / -((Module.finrank ℝ E : ℝ) + s) = 0 by
       rcases hs.eq_or_lt with rfl | hs'
       · simp
       · rw [Real.zero_rpow (by linarith), zero_div], mul_zero]
     refine integral_undef fun (h : IntegrableOn _ _ _) => ?_
-    have h1 : IntegrableOn (fun x : E => ‖x₀ - x‖ ^ s) (ball x₀ 1) mu := by
+    have h1 : IntegrableOn (fun x : E => ‖x‖ ^ s) (ball (0 : E) 1) mu := by
       have h2 := h.mono_set (fun x hx => by simpa [mem_closedBall] using hx.2 :
-        ball x₀ 1 \ {x₀} ⊆ (closedBall x₀ 0)ᶜ)
+        ball (0 : E) 1 \ {0} ⊆ (closedBall (0 : E) 0)ᶜ)
       simpa only [IntegrableOn, sdiff_eq, ← Measure.restrict_restrict measurableSet_ball,
-        restrict_compl_singleton, dist_comm, dist_eq_norm] using h2
-    linarith [(integrableOn_norm_rpow_ball_iff (mu := mu) one_pos).1
-      ((integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball x₀).1 h1)]
+        restrict_compl_singleton] using h2
+    linarith [(integrableOn_norm_rpow_ball_iff (mu := mu) one_pos).1 h1]
   rcases hs.eq_or_lt with rfl | hs'
   · rw [add_neg_cancel, neg_zero, div_zero, mul_zero]
     exact integral_undef fun h =>
-      (lt_irrefl _) ((integrableOn_dist_rpow_compl_closedBall_iff (mu := mu) hR').1 h)
-  have hpre : (fun x : E => x + x₀) ⁻¹' (closedBall x₀ R)ᶜ = (closedBall (0 : E) R)ᶜ := by
-    ext x; simp [dist_eq_norm]
-  rw [← (measurePreserving_add_right mu x₀).setIntegral_preimage_emb
-    (MeasurableEquiv.addRight x₀).measurableEmbedding, hpre]
-  simpa only [dist_eq_norm, add_sub_cancel_right] using
-    integral_norm_rpow_compl_closedBall (mu := mu) hs' hR'
+      (lt_irrefl _) ((integrableOn_norm_rpow_compl_closedBall_iff (mu := mu) hR').1 h)
+  let d := Module.finrank ℝ E
+  have hd : 1 ≤ d := Module.finrank_pos
+  let f : ℝ → ℝ := (Ioi R).indicator fun r => r ^ s
+  have hconv : ∫ x in (closedBall (0 : E) R)ᶜ, ‖x‖ ^ s ∂mu = ∫ x : E, f ‖x‖ ∂mu := by
+    rw [← integral_indicator isClosed_closedBall.measurableSet.compl]
+    congr 1; funext x; simp [f, Set.indicator, mem_closedBall, not_le]
+  have heq : EqOn (fun r : ℝ => r ^ (d - 1) • f r)
+      ((Ioi R).indicator fun r => r ^ ((d : ℝ) - 1 + s)) (Ioi 0) :=
+    radial_indicator_rpow_eqOn hd s R
+  have hradial : ∫ r in Ioi (0 : ℝ), r ^ (d - 1) • f r =
+      -R ^ ((d : ℝ) + s) / ((d : ℝ) + s) := by
+    rw [setIntegral_congr_fun measurableSet_Ioi heq, setIntegral_indicator measurableSet_Ioi,
+      inter_eq_right.mpr (Ioi_subset_Ioi hR'.le),
+      integral_Ioi_rpow_of_lt (by linarith) hR']
+    ring_nf
+  rw [hconv, integral_fun_norm_addHaar mu f, hradial, nsmul_eq_mul, smul_eq_mul, div_neg,
+    neg_div]
+  ring
+
+/-- The exact integral of the translated kernel `x ↦ ‖x₀ - x‖ ^ s` outside a closed ball of
+nonnegative radius centred at `x₀`, for `s ≤ -dim E`. At the degenerate boundaries `R = 0` or
+`s = -dim E` both sides vanish (the left-hand side by non-integrability or an empty domain,
+and the right-hand side by `0 ^ x = 0` or division by zero). -/
+theorem integral_norm_sub_rpow_compl_closedBall {s : ℝ} (hs : s ≤ -(Module.finrank ℝ E : ℝ))
+    {R : ℝ} (hR : 0 ≤ R) (x₀ : E) :
+    ∫ x in (closedBall x₀ R)ᶜ, ‖x₀ - x‖ ^ s ∂mu =
+      (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) *
+        (R ^ ((Module.finrank ℝ E : ℝ) + s) / -((Module.finrank ℝ E : ℝ) + s)) := by
+  have hpre : (fun z : E => x₀ + z) ⁻¹' (closedBall x₀ R)ᶜ = (closedBall (0 : E) R)ᶜ := by
+    ext z; simp [mem_closedBall]
+  rw [← (measurePreserving_add_left mu x₀).setIntegral_preimage_emb
+    (measurableEmbedding_addLeft x₀), hpre]
+  simpa only [sub_add_cancel_left, norm_neg] using
+    integral_norm_rpow_compl_closedBall (mu := mu) hs hR
 
 /-- The exact integral of the kernel `x ↦ ‖x‖ ^ s` on a ball centred at the origin, for
 `-dim E < s`. The coefficient is stated using the chosen additive Haar measure, so the result
