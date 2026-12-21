@@ -40,7 +40,7 @@ with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_sect
 A normal scheme is its own normalization along a dominant quasi-compact open immersion
 (`Hom.isIso_fromNormalization_of_isOpenImmersion`). More generally, if `W` maps to a normal scheme
 `T` by a dominant open immersion and `T` is integral over `Y`, then `T` is the relative
-normalization of `Y` in `W` when the composite is quasi-compact and quasi-separated
+normalization of `Y` in `W` when the composite is quasi-compact
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
 
 ## References
@@ -168,12 +168,12 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNor
   exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 
 /-- If `a : W ⟶ T` is a dominant open immersion, `T` is normal, `h : T ⟶ Y` is integral, and
-`a ≫ h` is quasi-compact and quasi-separated, then `T` realizes the relative normalization of `Y`
-in `W`. -/
+`a ≫ h` is quasi-compact, then `T` realizes the relative normalization of `Y` in `W`. -/
 theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
     (a : W ⟶ T) [IsOpenImmersion a] [IsDominant a] [IsNormalScheme T]
-    (h : T ⟶ Y) [IsIntegralHom h] (b : W ⟶ Y) [QuasiCompact b] [QuasiSeparated b]
-    (hb : b = a ≫ h) : IsIso (b.normalizationDesc a h hb) := by
+    (h : T ⟶ Y) [IsIntegralHom h] (b : W ⟶ Y) [QuasiCompact b] (hb : b = a ≫ h) :
+    haveI : QuasiSeparated b := by rw [hb]; infer_instance
+    IsIso (b.normalizationDesc a h hb) := by
   subst b
   have : QuasiCompact a := QuasiCompact.of_comp a h
   have := a.isIso_fromNormalization_of_isOpenImmersion
