@@ -199,7 +199,7 @@ theorem map_eval_rationalRightMaurerCartan_eq
   rw [Matrix.map_apply, rationalRightMaurerCartan_apply, hrat, Polynomial.eval₂_id,
     Polynomial.eval₂_id, hm, hden_ev]
   have hunit := (Matrix.isUnit_iff_isUnit_det (P s)).mpr hP_det'.isUnit
-  have hi := inv_smul_add_smul_mul_smul_inv (p s) dp (P s) dP hp_ne' hunit
+  have hi := inv_smul_add_smul_mul_smul_ringInverse (p s) dp (P s) dP hp_ne' hunit
   rw [← Matrix.nonsing_inv_eq_ringInverse] at hi
   have h := (Matrix.inv_smul_smul_mul_adjugate_sub_smul_one (p s) dp (P s) dP hp_ne' hP_det').trans
     hi.symm

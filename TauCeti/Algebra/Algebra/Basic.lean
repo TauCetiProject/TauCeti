@@ -124,7 +124,7 @@ theorem pow_mul_eq_smul_pow_mul_of_commute {R A : Type*} [CommSemiring R]
 
 /-- Multiplying the scalar quotient rule by the rescaled inverse separates the
 logarithmic derivatives of the algebra element and the scalar. -/
-theorem inv_smul_add_smul_mul_smul_inv {K 𝔸 : Type*} [Field K] [Ring 𝔸] [Algebra K 𝔸]
+theorem inv_smul_add_smul_mul_smul_ringInverse {K 𝔸 : Type*} [Field K] [Ring 𝔸] [Algebra K 𝔸]
     (p dp : K) (P dP : 𝔸) (hp : p ≠ 0) (hP : IsUnit P) :
     (p⁻¹ • dP + (-(p ^ 2)⁻¹ * dp) • P) * (p • Ring.inverse P) =
       dP * Ring.inverse P - (dp / p) • 1 := by

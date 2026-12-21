@@ -31,7 +31,7 @@ variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGrou
 /-- The transformed family has Fréchet derivative zero at `s` when `B₂` is unit-valued near
 `s`, the differentiable frames satisfy `∂Bᵢ = Ωᵢ Bᵢ`, and the differentiable family `A` satisfies
 the Lax equation there. -/
-theorem DifferentiableAt.hasFDerivAt_ringInverse_mul_mul_eq_zero
+theorem DifferentiableAt.hasFDerivAt_ringInverse_mul_mul_zero
     {A B₁ B₂ : E → 𝔸}
     {Ω₁ Ω₂ : E → 𝔸} {s : E}
     (hA : DifferentiableAt 𝕜 A s) (hB : DifferentiableAt 𝕜 B₁ s)
@@ -64,7 +64,7 @@ theorem IsOpen.ringInverse_mul_mul_eq_of_frame_and_lax_eqs [IsRCLikeNormedField 
     (B₂ s)⁻¹ʳ * A s * B₁ s = (B₂ t)⁻¹ʳ * A t * B₁ t := by
   have hderiv (x : E) (hx : x ∈ U) :
       HasFDerivAt (fun t ↦ (B₂ t)⁻¹ʳ * A t * B₁ t) (0 : E →L[𝕜] 𝔸) x :=
-    (hA.differentiableAt (hU.mem_nhds hx)).hasFDerivAt_ringInverse_mul_mul_eq_zero
+    (hA.differentiableAt (hU.mem_nhds hx)).hasFDerivAt_ringInverse_mul_mul_zero
       (hB.differentiableAt (hU.mem_nhds hx)) (hB₂.differentiableAt (hU.mem_nhds hx))
       (Filter.eventually_of_mem (hU.mem_nhds hx) hB₂u) (hdB x hx) (hdB₂ x hx) (hlax x hx)
   let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
