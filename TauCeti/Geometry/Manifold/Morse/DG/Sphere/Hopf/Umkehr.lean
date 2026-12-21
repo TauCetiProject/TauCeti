@@ -20,9 +20,9 @@ so that `-f₁` is the height function of the opposite pole `-w`, and take as co
 local system `𝓕 = C_*(F')` of the Hopf map `S³ → S²` (`TauCeti.fibrationLocalSystem`), where `F'`
 is the fibre over the pole `b` of its Moore-path replacement.
 
-The DG Morse homology of `-f₁` with coefficients in `𝓕` is the homology of `S³`, and in degree
-`-3`, the degree of the fundamental class `[S³]`, the component at the maximum is an isomorphism
-onto `H₁(F')`, the homology of the circle fibre
+The DG Morse homology of `-f₁` with coefficients in `𝓕` plays the part of the homology of `S³`,
+and in degree `-3`, which plays the part of `H₃(S³)`, the component at the maximum is an
+isomorphism onto `H₁(F')`, the homology of the circle fibre
 (`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_hopfSphere2`). The component at the
 maximum detects the shriek map of a point
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`),
@@ -30,11 +30,13 @@ for a continuation chain system `T` representing fundamental classes of the cont
 So in degree `-3` the shriek map kills no nonzero class
 (`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2`): every nonzero class of
 degree `-3` lives over the fundamental class of `S²`, in the sense of Barraud, Damian, Humilière and
-Oancea (Definition 2.3). Over a nontrivial ring, the class `[S³]` whose component at the maximum is
-the class `[S¹]` of the fibre exists and lives over the fundamental class
+Oancea (Definition 2.3). Over a nontrivial ring, a generator of degree `-3`, playing the part of
+`[S³]`, whose component at the maximum is the class `[S¹]` of the fibre exists and lives over the
+fundamental class
 (`exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero_hopfSphere2`,
 in the same namespace). This is the DG Morse form of the statement that `[S³]` lives over
-`[S²]`, whose topological form is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`.
+`[S²]`, whose topological form is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`;
+the generator is not identified here with the fundamental class of `S³`.
 The value `i_![S³] = [S¹]` itself is not computed here: it reads the DG Morse homology of the point
 as `H(𝓕)` and needs the action on `H₁(F')` of the class of the entry of the cochain continuation
 cocycle between the minima, which multiplies the component at the maximum
@@ -51,9 +53,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2`: in degree `-3`, the shriek map of a
   point kills exactly the zero class of the DG Morse homology of `S²` with coefficients in the DG
   local system of the Hopf fibration.
-* `exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero_hopfSphere2`: the
-  class `[S³]`, whose component at the maximum is the class `[S¹]` of the fibre, lives over the
-  fundamental class of `S²`.
+* `exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero_hopfSphere2`: a
+  class of degree `-3` playing the part of `[S³]`, whose component at the maximum is the class
+  `[S¹]` of the fibre, lives over the fundamental class of `S²`.
 
 ## References
 
@@ -98,17 +100,6 @@ variable {v : Sphere2} {h : Fintype.card (Fin 3) = 0 + 3} {g : Sphere2 → ℝ}
 /-- The DG local system `C_*(F')` of the Hopf map at the pole. -/
 local notation "𝓕" => fibrationLocalSystem k hopfSphere2 (spherePolePoint h)
 
-omit [Fintype (criticalPoints (𝓡 2) g)] in
-include hxmax in
-/-- The critical point of top index of a function equal to the height function `sphereHeight v`
-on `S²` is the north pole `v`. -/
-private theorem coe_eq_of_eq_sphereHeight (hgv : g = sphereHeight v) : (xmax : Sphere2) = v := by
-  subst hgv
-  rcases mem_criticalPoints_sphereHeight_iff.1 xmax.property with hx | hx
-  · exact hx
-  · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hx, finrank_euclideanSpace_fin] at hxmax
-    exact absurd hxmax.symm two_ne_zero
-
 include hxmax in
 /-- **The component at the maximum is an isomorphism in degree `-3`** for any function `g` equal
 to a height function on `S²`, with coefficients in the DG local system of the Hopf fibration:
@@ -116,8 +107,10 @@ to a height function on `S²`, with coefficients in the DG local system of the H
 equation `g = sphereHeight v`. -/
 private theorem bijective_dgMorseMaxComponent_hopfSphere2_of_eq (hgv : g = sphereHeight v) :
     Function.Bijective (hX.dgMorseMaxComponent hg hdense hθ hc S 𝓕 hxmax (-3)) := by
-  have hp := coe_eq_of_eq_sphereHeight hxmax hgv
   subst hgv
+  have hp : (xmax : Sphere2) = v := congrArg Subtype.val
+    (eq_of_manifoldMorseIndex_sphereHeight_eq (p := ⟨v, mem_criticalPoints_sphereHeight_iff.2
+      (Or.inl rfl)⟩) rfl two_ne_zero (hxmax.trans finrank_euclideanSpace_fin))
   exact bijective_dgMorseMaxComponent_hopfSphere2 hp
     (q := ⟨-v, mem_criticalPoints_sphereHeight_iff.2 (Or.inr rfl)⟩) rfl
 
@@ -139,8 +132,10 @@ private theorem exists_coe_dgMorseMaxComponent_eq_hopfSphere2_of_eq (hgv : g = s
             ((DGRightModuleCat.isDGRightModule 𝓕).map_op_smul_eq_zero_of_map_eq_zero
               (cubicalChainDifferential_sphereAttachingChain h k)
               (cubicalChainModuleDifferential_lof_zero _))⟩ := by
-  have hp := coe_eq_of_eq_sphereHeight hxmax hgv
   subst hgv
+  have hp : (xmax : Sphere2) = v := congrArg Subtype.val
+    (eq_of_manifoldMorseIndex_sphereHeight_eq (p := ⟨v, mem_criticalPoints_sphereHeight_iff.2
+      (Or.inl rfl)⟩) rfl two_ne_zero (hxmax.trans finrank_euclideanSpace_fin))
   set q : criticalPoints (𝓡 2) (sphereHeight v) :=
     ⟨-v, mem_criticalPoints_sphereHeight_iff.2 (Or.inr rfl)⟩
   obtain ⟨u, huT, hDu, hup⟩ := exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2
@@ -244,8 +239,9 @@ the shriek map `i_!` of the inclusion of a point, and let `T` represent classes 
 continuation spaces, fundamental from `x_max` to the critical point `z_max` of top index of
 `-sphereHeight w` whose basin contains `φ x_max`. Then on the DG Morse homology of `S²` in degree
 `-3`, with coefficients in the DG local system `C_*(F')` of the Hopf fibration, the shriek map
-`i_!` kills exactly the zero class. The homology in this degree is free of rank one on the class
-`[S³]`, so `[S³]` lives over the fundamental class of `S²`. -/
+`i_!` kills exactly the zero class. The homology in this degree is free of rank one on a
+generator playing the part of `[S³]`, so this generator, the DG Morse form of `[S³]`, lives over the
+fundamental class of `S²`. -/
 theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
@@ -262,13 +258,13 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2
     (sphereHeight_neg w).symm).1.eq_iff' (map_zero _)
 
 include hφs h₀ h₁ hf₀ hxmax hzmax in
-/-- **The class `[S³]` lives over the fundamental class of `S²`, with `i_![S³] ≠ 0`.** Under the
+/-- **The DG Morse form of `[S³]` lives over the fundamental class of `S²`.** Under the
 hypotheses of `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2`, over a nontrivial ring,
 let `e₀` be a point of the fibre `F'` and `x` the attaching cycle of the top cell of `S²`, so that
 `e₀ · x` is a cycle of the circle fibre whose class `[S¹]` generates `H₁(F')`. Then the DG Morse
 homology of `S²` with coefficients in the DG local system of the Hopf fibration has a class of
-degree `-3` whose component at the maximum `z_max` is `[S¹]`, the class `[S³]` of the total space,
-and the shriek map `i_!` of the inclusion of a point does not kill it. -/
+degree `-3` whose component at the maximum `z_max` is `[S¹]`, a generator playing the part of
+`[S³]`, and the shriek map `i_!` of the inclusion of a point does not kill it. -/
 theorem exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero_hopfSphere2
     [Nontrivial k] (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting

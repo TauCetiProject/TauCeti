@@ -63,9 +63,11 @@ only critical point of index `2`, every nonzero class of degree `-3` is therefor
 top column `E^∞_{2,*}` of the index spectral sequence
 (`TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_ne_zero_hopfSphere2`). This is the DG Morse
 form of the statement that `[S³]` lives over `[S²]` with `j_![S³] = [S¹]`, whose topological form
-is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`. The component at the maximum
-detects the shriek map of the inclusion of a point, which therefore kills no nonzero class of
-degree `-3`; this is drawn in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`.
+is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`. For a Morse–Smale map whose
+source function `-f₀` has a single critical point and a continuation chain system representing
+fundamental classes, the component at the maximum detects the shriek map of the inclusion of a
+point, which therefore kills no nonzero class of degree `-3`; this is drawn in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`.
 
 A twisted complex in which the loops act trivially would instead have the homology
 `H_*(S²) ⊗ H_*(S¹)` of the trivial fibration, with `k` in degrees `-1` and `-2` as well; here these
@@ -559,10 +561,12 @@ in total degree `-3`, bijectively onto `H^{-1}(C_*(F')) = H₁(F')`. Both are fr
 the class of a cycle `g` whose coefficient of `p` is `x₀ · x` and on the class of `x₀ · x`
 (`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyπ_hopfSphere2`). In the
 homological grading it is a map `H₃ → H₁(F')` from the DG Morse homology in the degree of the
-fundamental class of the total space `S³`, and it detects the shriek map of the inclusion of a
-point of `S²` (`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`). It holds for every
-twisting chain system: unlike the vanishing in the degrees `-1` and `-2`, it does not need the
-Barraud–Cornea entry to be a unit multiple of the attaching cycle. -/
+fundamental class of the total space `S³`. The bijectivity holds for every twisting chain system:
+unlike the vanishing in the degrees `-1` and `-2`, it does not need the Barraud–Cornea entry to be
+a unit multiple of the attaching cycle. Under the hypotheses of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`, the
+component at the maximum detects the shriek map of the inclusion of a point of `S²`
+(`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`). -/
 theorem bijective_dgMorseMaxComponent_hopfSphere2 : Function.Bijective μ :=
   ⟨injective_dgMorseMaxComponent_hopfSphere2 hp hq,
     surjective_dgMorseMaxComponent_hopfSphere2 hp hq⟩
