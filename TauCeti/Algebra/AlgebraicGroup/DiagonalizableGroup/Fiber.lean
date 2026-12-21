@@ -72,6 +72,12 @@ theorem fiberIdeal_def :
       (RingHom.ker (point u : MonoidAlgebra R G →ₐ[R] R).toRingHom).map (mapDomainRingHom R p) :=
   (rfl)
 
+/-- The fibre ideal in the form used for the fibre of an algebra homomorphism. -/
+theorem fiberIdeal_eq_map_ker : fiberIdeal p u =
+    (RingHom.ker ((point u : MonoidAlgebra R G →ₐ[R] R) : MonoidAlgebra R G →+* R)).map
+      (mapDomainAlgHom R R p : MonoidAlgebra R G →+* MonoidAlgebra R H) :=
+  (rfl)
+
 variable {p u}
 
 /-- An ideal contains the ideal of the fibre over `u` exactly when it contains the generators
@@ -82,7 +88,7 @@ theorem fiberIdeal_le_iff {I : Ideal (MonoidAlgebra R H)} :
     (Algebra.ofId R _).comp (point u)) ?_ ?_
   · have h := AlgHom.comp_eq_ofId_comp_iff_map_ker_le
       (f := mapDomainAlgHom R R p) (y := point u) (x := Ideal.Quotient.mkₐ R I)
-    rw [fiberIdeal_def]
+    rw [fiberIdeal_eq_map_ker]
     rw [Ideal.Quotient.mkₐ_ker] at h
     exact h.symm
   · constructor
@@ -125,7 +131,8 @@ theorem mk_mapDomain_fiberIdeal (x : MonoidAlgebra R G) :
       algebraMap R _ (point u x : R) := by
   have h : (Ideal.Quotient.mkₐ R (fiberIdeal p u)).comp (mapDomainAlgHom R R p) =
       (Algebra.ofId R _).comp (point u) :=
-    AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr (by rw [Ideal.Quotient.mkₐ_ker]; exact le_rfl)
+    AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr <| by
+      rw [Ideal.Quotient.mkₐ_ker, fiberIdeal_eq_map_ker]
   simpa using DFunLike.congr_fun h x
 
 /-- In the coordinate ring of the fibre over `u`, the class of a monomial `p g` is the scalar
@@ -167,67 +174,67 @@ theorem fiberPointsEquiv_symm_apply_mk {S : Type*} [Semiring S] [Algebra R S]
 
 section CosetBasis
 
-/-- The group-algebra map associated to `p` gives the scalar tower used by the coset basis. -/
-private theorem isScalarTower_mapDomain (p : G →* H) :
-    letI : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-    IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) := by
-  let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  exact .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
-
+variable (u) in
 /-- For an injective `p`, the coordinate ring of the fibre has a basis that is indexed by
 `H ⧸ p(G)`. It is the base change of the coset basis of `R[H]` over `R[G]`. -/
 noncomputable def basisQuotientFiberIdeal (hp : Function.Injective p) :
     Module.Basis (H ⧸ p.range) R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  have := isScalarTower_mapDomain (R := R) p
+  have := TauCeti.MonoidAlgebra.isScalarTower_mapDomain (R := R) p
   -- The quotient ideal in `quotientMapKer` is definitionally `fiberIdeal p u`:
   -- its algebra map is `mapDomainRingHom R p` by `RingHom.toAlgebra`, and coercing
   -- the point to a ring homomorphism gives its `toRingHom` field.
   exact (TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer (point u)
 
+variable (u) in
+/-- The basis vectors of the fibre ring are the classes of the corresponding coset monomials. -/
 @[simp]
 theorem basisQuotientFiberIdeal_apply (hp : Function.Injective p) (q : H ⧸ p.range) :
-    basisQuotientFiberIdeal (u := u) hp q =
+    basisQuotientFiberIdeal u hp q =
       Ideal.Quotient.mk (fiberIdeal p u) (single q.out⁻¹ (1 : R)) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  have := isScalarTower_mapDomain (R := R) p
+  have := TauCeti.MonoidAlgebra.isScalarTower_mapDomain (R := R) p
   -- This uses the quotient-ideal identification documented in `basisQuotientFiberIdeal`.
   exact ((TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_apply (point u) q).trans
     (congrArg (Ideal.Quotient.mk (fiberIdeal p u))
       (TauCeti.MonoidAlgebra.basisCosets_apply R p hp q))
 
+variable (u) in
 /-- The coordinates of a quotient class are the coset coordinates evaluated at the point. -/
 @[simp]
 theorem basisQuotientFiberIdeal_repr_mk (hp : Function.Injective p) (x : MonoidAlgebra R H)
     (q : H ⧸ p.range) :
     letI : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-    (basisQuotientFiberIdeal (u := u) hp).repr (Ideal.Quotient.mk (fiberIdeal p u) x) q =
+    (basisQuotientFiberIdeal u hp).repr (Ideal.Quotient.mk (fiberIdeal p u) x) q =
       point u ((TauCeti.MonoidAlgebra.basisCosets R p hp).repr x q) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
-  have := isScalarTower_mapDomain (R := R) p
+  have := TauCeti.MonoidAlgebra.isScalarTower_mapDomain (R := R) p
   -- The same quotient-ideal identification gives the equality of coordinate maps.
   exact (TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_repr_mk (point u) x q
 
 end CosetBasis
 
+variable (u) in
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is free over the base if the homomorphism on
 characters is injective. -/
 theorem free_quotient_fiberIdeal (hp : Function.Injective p) :
     Module.Free R (MonoidAlgebra R H ⧸ fiberIdeal p u) :=
-  .of_basis (basisQuotientFiberIdeal (u := u) hp)
+  .of_basis (basisQuotientFiberIdeal u hp)
 
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is finite over the base if the homomorphism
 on characters has a finite cokernel. -/
 instance moduleFinite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
     Module.Finite R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
+  rw [fiberIdeal_eq_map_ker]
   exact AlgHom.Finite.finite_quotient_map_ker (f := mapDomainAlgHom R R p)
     (TauCeti.MonoidAlgebra.mapDomainRingHom_finite_of_finite_quotient R p) (point u)
 
+variable (u) in
 /-- The rank of each fibre of `D(H) → D(G)` is the order of the cokernel on characters, if the
 homomorphism on characters is injective. -/
 theorem finrank_quotient_fiberIdeal [Nontrivial R] (hp : Function.Injective p) :
     Module.finrank R (MonoidAlgebra R H ⧸ fiberIdeal p u) = Nat.card (H ⧸ p.range) :=
-  Module.finrank_eq_nat_card_basis (basisQuotientFiberIdeal (u := u) hp)
+  Module.finrank_eq_nat_card_basis (basisQuotientFiberIdeal u hp)
 
 end Fiber
 

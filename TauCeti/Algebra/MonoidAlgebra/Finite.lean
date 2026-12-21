@@ -20,6 +20,8 @@ For a homomorphism `p : M →* N` of commutative groups, `R[N]` is finite over `
 through `mapDomainRingHom R p` if the cokernel of `p` is finite. Over a nonzero coefficient
 ring the converse holds as well. No injectivity or finite generation of the groups is needed.
 
+The map on monoid algebras gives a scalar tower over the coefficient semiring.
+
 Coset representatives span the target as a module over the source. Conversely, the group
 algebra of the cokernel is a quotient of the target on which the source acts through its
 augmentation, so finiteness forces its standard basis to be finite.
@@ -56,6 +58,14 @@ public section
 namespace TauCeti.MonoidAlgebra
 
 open _root_.MonoidAlgebra
+
+/-- The map on monoid algebras gives a scalar tower over the coefficient semiring. -/
+theorem isScalarTower_mapDomain {R : Type*} [Semiring R] {M N : Type*} [Monoid M] [Monoid N]
+    (p : M →* N) :
+    letI := (mapDomainRingHom R p).toModule
+    IsScalarTower R (MonoidAlgebra R M) (MonoidAlgebra R N) := by
+  let := (mapDomainRingHom R p).toModule
+  exact ⟨fun c a b ↦ by simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
 
 /-- If every element of `N` is a translate `s i * p m` of an element of `p`'s image by a member of
 a family `s : ι → N`, then the monomials `single (s i) 1` span `R[N]` as an `R[M]`-module along
@@ -150,8 +160,7 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
     letI := (mapDomainRingHom R p).toModule
     Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) := by
   let := (mapDomainRingHom R p).toModule
-  have : IsScalarTower R (MonoidAlgebra R M) (MonoidAlgebra R N) := ⟨fun c a b ↦ by
-    simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
+  have := isScalarTower_mapDomain (R := R) p
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
 
 end TauCeti.MonoidAlgebra

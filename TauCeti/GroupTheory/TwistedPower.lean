@@ -27,17 +27,16 @@ is finite free by the results in `TauCeti/Algebra/AlgebraicGroup/DiagonalizableG
 * `MonoidHom.exists_map_eq_zpow_mul_of_isRootableBy`: solvability for divisible targets.
 * `MonoidHom.injective_div_zpowGroupHom`: the injectivity.
 * `MonoidHom.finite_quotient_range_div_zpowGroupHom`: the finiteness of the cokernel.
-* `TauCeti.zpow_pow_sub_one_eq_one_of_iterate_eq_zpow`: the computation.
+* `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: the computation.
 -/
 
 public section
 
-/-- If `x` is fixed by `F^[m]` and its image under `t` is related to that iterate by the
-power `q ^ m`, then `t x ^ (q ^ m - 1) = 1`. -/
-theorem TauCeti.zpow_pow_sub_one_eq_one_of_iterate_eq_zpow {G A : Type*} [Group A] {F : G → G}
-    {t : G → A} {q : ℤ} {m : ℕ} {x : G} (hm : t (F^[m] x) = t x ^ q ^ m)
-    (hF : F^[m] x = x) : t x ^ (q ^ m - 1) = 1 := by
-  rw [zpow_sub_one, ← hm, hF, mul_inv_cancel]
+/-- If an integer power of an element equals that element, subtracting one from the exponent
+makes the power equal to one. -/
+theorem TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self {A : Type*} [Group A] {a : A} {n : ℤ}
+    (h : a ^ n = a) : a ^ (n - 1) = 1 := by
+  rw [zpow_sub_one, h, mul_inv_cancel]
 
 namespace MonoidHom
 
@@ -52,8 +51,7 @@ theorem injective_div_zpowGroupHom [IsMulTorsionFree G] (hF : ∀ x, F^[m] x = x
     simpa using Function.Commute.iterate_eq_of_map_eq (f := F) (g := (· ^ q))
       (fun y ↦ map_zpow F y q) m hx'
   have h1 : x ^ (q ^ m - 1) = 1 :=
-    TauCeti.zpow_pow_sub_one_eq_one_of_iterate_eq_zpow (G := G) (A := G)
-      (F := F) (t := fun z : G ↦ z) (q := q) (m := m) (x := x) hm (hF x)
+    TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self (by rw [← hm, hF x])
   exact (IsMulTorsionFree.zpow_eq_one_iff_left (sub_ne_zero.mpr hq)).mp h1
 
 /-- For a finitely generated group, the cokernel of `x ↦ F x / x ^ q` is finite if `F^[m] = id` and
@@ -70,8 +68,7 @@ theorem finite_quotient_range_div_zpowGroupHom [Group.FG G] (hF : ∀ x, F^[m] x
     exact (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
   have hm : t (F^[m] x) = t x ^ q ^ m := by
     simpa using Function.Semiconj.iterate_right (f := t) (ga := F) (gb := (· ^ q)) h m x
-  exact TauCeti.zpow_pow_sub_one_eq_one_of_iterate_eq_zpow (F := F) (t := t)
-    (q := q) (m := m) (x := x) hm (hF x)
+  exact TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self (by rw [← hm, hF x])
 
 /-- Suppose `G` is a torsion-free commutative group, `A` is a divisible commutative group,
 `F^[m] = id` and `q ^ m ≠ 1`. For every homomorphism `u : G →* A`, there is a homomorphism
