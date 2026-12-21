@@ -155,18 +155,22 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
   have h1val := congrArg Units.val h1
   simp only [Units.val_mul, GeneralLinearGroup.val_map_apply] at h1val
   have he : GInf⁻¹.val.map (meromorphicGerms.rescale q).symm *
-      (GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf⁻¹).val =
+      (DInf⁻¹ : GL (Fin n) ℂ).val.map (algebraMap ℂ (meromorphicGerms ℂ 0)) =
       M.val * GInf⁻¹.val := by
     have h := (MatrixDifferenceSystem.map_symm_mul_reverseMatrix_eq_mul_iff σ
       (GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf)
-      (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInf⁻¹.val).mpr h1val
+      (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInf⁻¹.val).mpr (by
+        simp only [GeneralLinearGroup.val_map_apply]
+        exact h1val)
     have hσ : (↑(σ.symm : _ →+* _) : _ → _) = ⇑(meromorphicGerms.rescale q).symm := rfl
     rw [hσ, MatrixDifferenceSystem.reverseMatrix_symm_reverseMatrix] at h
-    simpa only [σ, MatrixDifferenceSystem.reverseMatrix_map_algebraMap, ← map_inv] using h
+    simpa only [σ, MatrixDifferenceSystem.reverseMatrix_map_algebraMap, ← map_inv,
+      GeneralLinearGroup.val_map_apply] using h
   have hs : (meromorphicGerms.rescale q).symm = meromorphicGerms.rescale q⁻¹ := by
     rw [map_inv, AlgEquiv.aut_inv]
   rw [← hs]
-  exact he
+  simpa only [M, GeneralLinearGroup.val_map_apply, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom] using he
 
 private theorem exists_generalLinearGroup_of_horizontal {S : Type*} [Field S] [Algebra ℂ S]
     {n : Type*} [Fintype n] [DecidableEq n]
@@ -743,20 +747,6 @@ def fromBlocks {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_fromBlocks,
     fundamentalSolutionInfty_fromBlocks, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
--- The semiring lemmas use `Units.map`. Read them through `GeneralLinearGroup.map` in the
--- endpoint formulas, where the coefficients are rings.
-private theorem map_kroneckerHom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (P : GL m R × GL n R) :
-    GeneralLinearGroup.map f (GeneralLinearGroup.kroneckerHom P) =
-      GeneralLinearGroup.kroneckerHom
-        (GeneralLinearGroup.map f P.1, GeneralLinearGroup.map f P.2) := by
-  simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
-
-private theorem map_inverseTranspose {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (P : GL n R) : GeneralLinearGroup.map f (GeneralLinearGroup.inverseTranspose P) =
-      GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map f P) := by
-  simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
-
 private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
     (hq : ‖(q : ℂ)‖ < 1) (F : GL m R) (G : GL n R) (C : GL m ℂ) (D : GL n ℂ) :
     GeneralLinearGroup.map ρ (GeneralLinearGroup.kroneckerHom (F, G)) *
@@ -765,7 +755,7 @@ private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
       GeneralLinearGroup.kroneckerHom
         (GeneralLinearGroup.map ρ F * constantFundamentalSolution q hq C,
           GeneralLinearGroup.map ρ G * constantFundamentalSolution q hq D) := by
-  rw [map_kroneckerHom, mul_assoc, ← kroneckerHom_constantFundamentalSolution,
+  rw [GeneralLinearGroup.map_kroneckerHom, mul_assoc, ← kroneckerHom_constantFundamentalSolution,
     ← map_mul, Prod.mk_mul_mk]
 
 private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
@@ -774,8 +764,8 @@ private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
         constantFundamentalSolution q hq (GeneralLinearGroup.inverseTranspose C) =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map ρ F *
         constantFundamentalSolution q hq C) * constantDualEllipticFactor q hq C := by
-  rw [map_inverseTranspose, constantFundamentalSolution_inverseTranspose,
-    map_mul, mul_assoc]
+  rw [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+    constantFundamentalSolution_inverseTranspose, map_mul, mul_assoc]
 
 /-- Tensor (Kronecker) product of endpoint data. -/
 def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -784,12 +774,12 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   C₀ := GeneralLinearGroup.kroneckerHom (d₁.C₀, d₂.C₀)
   F₀ := GeneralLinearGroup.kroneckerHom (d₁.F₀, d₂.F₀)
   hF₀ := by
-    simp only [map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
+    simp only [GeneralLinearGroup.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hF₀ d₂.hF₀)
   CInf := GeneralLinearGroup.kroneckerHom (d₁.CInf, d₂.CInf)
   FInf := GeneralLinearGroup.kroneckerHom (d₁.FInf, d₂.FInf)
   hFInf := by
-    simp only [map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
+    simp only [GeneralLinearGroup.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hFInf d₂.hFInf)
 
 @[simp] theorem kronecker_C₀ {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -818,7 +808,7 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁.kronecker d₂).gluingMatrix =
       GeneralLinearGroup.kroneckerHom (d₁.gluingMatrix, d₂.gluingMatrix) := by
   simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, kronecker_F₀, kronecker_FInf,
-    map_kroneckerHom, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
+    GeneralLinearGroup.map_kroneckerHom, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The zero tensor endpoint solution includes the inverse tensor character factor. -/
 @[simp] theorem fundamentalSolutionZero_kronecker
@@ -854,7 +844,7 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
         (tensorEllipticFactor q d₁.C₀ d₂.C₀)⁻¹ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, map_kroneckerHom,
+  simp only [map_mul, map_inv, GeneralLinearGroup.map_kroneckerHom,
     map_comapQuotientZPowers_tensorEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionInfty_kronecker,
     fundamentalSolutionZero_kronecker, mul_inv_rev, inv_inv]
@@ -866,12 +856,12 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
   C₀ := GeneralLinearGroup.inverseTranspose d.C₀
   F₀ := GeneralLinearGroup.inverseTranspose d.F₀
   hF₀ := by
-    simp only [map_inverseTranspose, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hF₀
   CInf := GeneralLinearGroup.inverseTranspose d.CInf
   FInf := GeneralLinearGroup.inverseTranspose d.FInf
   hFInf := by
-    simp only [map_inverseTranspose, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hFInf
 
 @[simp] theorem inverseTranspose_C₀ {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
@@ -895,7 +885,8 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
     (d : BirkhoffEndpointData q A) :
     d.inverseTranspose.gluingMatrix = GeneralLinearGroup.inverseTranspose d.gluingMatrix := by
   simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, inverseTranspose_F₀,
-    inverseTranspose_FInf, map_inverseTranspose, map_mul, map_inv]
+    inverseTranspose_FInf, GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+    map_mul, map_inv]
 
 /-- The zero dual endpoint solution includes the dual character factor. -/
 @[simp] theorem fundamentalSolutionZero_inverseTranspose
@@ -924,7 +915,7 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
         dualEllipticFactor q d.C₀ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, map_inverseTranspose,
+  simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
     map_comapQuotientZPowers_dualEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_inverseTranspose,
     fundamentalSolutionInfty_inverseTranspose, mul_inv_rev, map_mul, map_inv, mul_assoc]

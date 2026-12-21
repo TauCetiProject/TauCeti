@@ -145,6 +145,12 @@ theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
   apply Units.ext
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
 
+/-- The entrywise general linear group map commutes with inverse transpose. -/
+@[simp] theorem map_inverseTranspose_eq_inverseTranspose_map {R S : Type*}
+    [CommRing R] [CommRing S] (f : R →+* S) (P : GL n R) :
+    map f (inverseTranspose P) = inverseTranspose (map f P) := by
+  simp only [map_eq_unitsMap, map_inverseTranspose]
+
 /-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
 inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/
 theorem inverseTranspose_mem_range_map_subtype_iff {S : Type*} [CommRing S] (s : Subring S)

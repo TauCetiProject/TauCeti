@@ -767,8 +767,7 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
-    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_kroneckerHom, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
   rw [kroneckerHom_constantFundamentalSolution] at h2
   simpa only [inv_mul_cancel_left] using
@@ -910,9 +909,8 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
-    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
-      map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+      map_rescale_constantFundamentalSolution, map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
   simpa only [inv_mul_cancel_left] using
     (GeneralLinearGroup.map (n := n) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
