@@ -12,11 +12,16 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.LinearAlgebra.Matrix.Basis
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.FieldTheory.Separable.Splits
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Diagonalization by a split separable annihilating polynomial
@@ -43,11 +48,15 @@ diagonal with eigenvalues `n`-th roots of unity, which are powers of the primiti
   separable polynomial has spanning eigenspaces.
 * `Module.End.iSup_eigenspace_eq_top_of_pow_eq_one`: so does an endomorphism `f` with
   `f ^ n = 1`, when `K` contains a primitive `n`-th root of unity.
+* `Module.End.IsSemisimple.iSup_eigenspace_eq_top_of_splits`: so does a semisimple endomorphism
+  whose minimal polynomial splits over `K`.
 * `Module.End.exists_basis_apply_eq_smul`: in finite dimension, spanning eigenspaces give a basis
   of eigenvectors; `Module.End.exists_basis_apply_eq_smul_of_pow_eq_one` for `f ^ n = 1`.
 * `Module.End.splits_charpoly_of_pow_eq_one`: an endomorphism `f` of a finite free module over a
   domain containing a primitive `n`-th root of unity, with `f ^ n = 1`, has split characteristic
   polynomial.
+* `Matrix.exists_inv_mul_mul_eq_diagonal_of_pow_eq_one`: the matrix form of the case `B ^ n = 1`,
+  `E⁻¹ * B * E = diagonal d` for an invertible `E` and `n`-th roots of unity `d i`.
 -/
 
 public section
@@ -105,6 +114,15 @@ theorem iSup_eigenspace_eq_top_of_pow_eq_one {f : End K V} {n : ℕ} [NeZero n] 
   refine iSup_eigenspace_eq_top_of_aeval_eq_zero (X_pow_sub_one_splits hζ)
     (separable_X_pow_sub_C 1 (NeZero.ne _) one_ne_zero) ?_
   simp [hf]
+
+/-- A semisimple endomorphism of a finite-dimensional space whose minimal polynomial splits over
+`K` has eigenspaces spanning the whole space: the minimal polynomial is squarefree, hence
+separable once it splits. Mathlib's `Module.End.IsSemisimple.iSup_eigenspace_eq_top` is the case of
+an algebraically closed field. -/
+theorem IsSemisimple.iSup_eigenspace_eq_top_of_splits [FiniteDimensional K V] {f : End K V}
+    (hf : f.IsSemisimple) (h : (minpoly K f).Splits) : ⨆ μ : K, f.eigenspace μ = ⊤ :=
+  iSup_eigenspace_eq_top_of_aeval_eq_zero h (h.separable_iff_squarefree.mpr hf.minpoly_squarefree)
+    (minpoly.aeval K f)
 
 /-- **A basis of eigenvectors.** In finite dimension, if the eigenspaces of `f` span the space,
 then `f` is diagonal in some basis indexed by `Fin (finrank K V)`. -/
@@ -165,3 +183,32 @@ theorem splits_charpoly_of_pow_eq_one {f : End O M} {n : ℕ} [NeZero n] {ζ : O
 end Domain
 
 end Module.End
+
+namespace Matrix
+
+variable {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
+
+/-- A square matrix `B` with `B ^ n = 1` over a field containing a primitive `n`-th root of unity
+is diagonalized by an invertible matrix `E`, with diagonal entries `n`-th roots of unity. -/
+theorem exists_inv_mul_mul_eq_diagonal_of_pow_eq_one {n : ℕ} [NeZero n] {ζ : K}
+    (hζ : IsPrimitiveRoot ζ n) {B : Matrix ι ι K} (hB : B ^ n = 1) :
+    ∃ (E : GL ι K) (d : ι → K), (∀ i, d i ^ n = 1) ∧
+      (↑E⁻¹ : Matrix ι ι K) * B * E = diagonal d := by
+  have hf : B.mulVecLin ^ n = 1 := by
+    rw [← mulVecLin_pow, hB, mulVecLin_one, Module.End.one_eq_id]
+  obtain ⟨b₀, d₀, hb₀, hd₀⟩ := Module.End.exists_basis_apply_eq_smul_of_pow_eq_one hζ hf
+  -- Index the eigenbasis by `ι`; the matrix `E` has the eigenbasis as its columns.
+  let e : Fin (finrank K (ι → K)) ≃ ι :=
+    (Fintype.equivFinOfCardEq (finrank_fintype_fun_eq_card K).symm).symm
+  let b := b₀.reindex e
+  let s := Pi.basisFun K ι
+  refine ⟨⟨s.toMatrix b, b.toMatrix s, s.toMatrix_mul_toMatrix_flip b,
+    b.toMatrix_mul_toMatrix_flip s⟩, fun i ↦ d₀ (e.symm i), fun i ↦ hd₀ _, ?_⟩
+  have hdiag : LinearMap.toMatrix b b B.mulVecLin = diagonal fun i ↦ d₀ (e.symm i) :=
+    (b.toMatrix_eq_diagonal_iff b B.mulVecLin _).2 fun i ↦ by rw [Basis.reindex_apply, hb₀]
+  have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (b' := s)
+    (c := b) (c' := s) B.mulVecLin
+  rw [Units.inv_mk, Units.val_mk, Units.val_mk]
+  rwa [LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin, hdiag] at key
+
+end Matrix

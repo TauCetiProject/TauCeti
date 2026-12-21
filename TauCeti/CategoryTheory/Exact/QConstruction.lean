@@ -9,7 +9,9 @@ public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Split
 public import Mathlib.CategoryTheory.Bicategory.Span.Basic
+public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Subobject.Lattice
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
 # Quillen's Q-construction of an exact category
@@ -59,6 +61,13 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   both legs of its span are isomorphisms of `C`.
 * `TauCeti.ExactStructure.QConstruction.isIso_iff_exists_iso`: the isomorphisms of the
   Q-construction are exactly those `ofIso e` coming from isomorphisms `e` of `C`.
+* `TauCeti.ExactStructure.QConstruction.subsingleton_hom_of_isZero`: there is at most one
+  Q-morphism into a zero object.
+* `TauCeti.ExactStructure.QConstruction.isConnected`: the Q-construction is a connected
+  category.
+* `TauCeti.ExactStructure.QConstruction.ofInflation_zero_comp_ofDeflation`: for a conflation
+  `X₁ ↣ X₂ ↠ X₃`, the zero subobject of `X₃` followed by the reversed deflation is the Q-morphism
+  `0 ⟶ X₂` of the admissible subobject `X₁ ↣ X₂`.
 
 ## References
 
@@ -562,6 +571,52 @@ theorem ofInflation_zero_eq_ofDeflation_zero_iff (Y : C) :
     simpa [IsZero.iff_id_eq_zero] using congrArg (e.inv ≫ ·) he
   · intro hY
     exact ⟨(isZero_zero C).iso hY, (isZero_zero C).eq_of_src _ _, hY.eq_of_tgt _ _⟩
+
+/-- The Q-morphism of the inflation `0 ↣ Y`, the zero subobject of `Y`, factors through the
+Q-morphism of every inflation `X ↣ Y`. -/
+@[reassoc (attr := simp)]
+theorem ofInflation_zero_comp_ofInflation {X Y : C} {i : X ⟶ Y} (hi : E.IsInflation i) :
+    ofInflation (0 : 0 ⟶ X) (E.isInflation_zero X) ≫ ofInflation i hi =
+      ofInflation (0 : 0 ⟶ Y) (E.isInflation_zero Y) := by
+  rw [← ofInflation_comp, ofInflation_inj, zero_comp]
+
+/-- The reversed Q-morphism of the deflation `X ↠ 0`, the whole subobject of `X`, factors through
+the reversed Q-morphism of every deflation `X ↠ Y`. -/
+@[reassoc (attr := simp)]
+theorem ofDeflation_zero_comp_ofDeflation {X Y : C} {p : X ⟶ Y} (hp : E.IsDeflation p) :
+    ofDeflation (0 : Y ⟶ 0) (E.isDeflation_zero Y) ≫ ofDeflation p hp =
+      ofDeflation (0 : X ⟶ 0) (E.isDeflation_zero X) := by
+  rw [← ofDeflation_comp, ofDeflation_inj, comp_zero]
+
+/-- For a conflation `X₁ ↣ X₂ ↠ X₃`, the zero subobject of `X₃` followed by the reversed deflation
+`X₂ ↠ X₃` is the Q-morphism `0 ⟶ X₂` of the admissible subobject `X₁ ↣ X₂`, because `X₁` is the
+kernel of the deflation. By `ofDeflation_comp_ofInflation`, the whole subobject of `X₁` followed by
+the inflation `X₁ ↣ X₂` is the same Q-morphism. -/
+theorem ofInflation_zero_comp_ofDeflation {S : ShortComplex C} (hS : E.Conflation S) :
+    ofInflation (0 : 0 ⟶ S.X₃) (E.isInflation_zero _) ≫ ofDeflation S.g (E.isDeflation_g hS) =
+      homMk (0 : S.X₁ ⟶ 0) (E.isDeflation_zero _) S.f (E.isInflation_f hS) := by
+  have sq : IsPullback S.f (0 : S.X₁ ⟶ 0) S.g (0 : 0 ⟶ S.X₃) :=
+    IsPullback.of_isLimit_kernelFork (E.isKernelCokernelPair S hS).fIsKernel
+  rw [ofInflation_comp_ofDeflation _ _ sq.flip, ofDeflation_comp_ofInflation]
+
+/-- There is at most one Q-morphism into a zero object `Z`: in a span `X ↞ M ↣ Z` the inflation
+`M ↣ Z` is a monomorphism, so `M` is a zero object too, and any two such spans are isomorphic. -/
+theorem subsingleton_hom_of_isZero (X : C) {Z : C} (hZ : IsZero Z) :
+    Subsingleton (mk E X ⟶ mk E Z) := ⟨fun f g ↦ by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  obtain ⟨M', p', hp', i', hi', rfl⟩ := homMk_surjective g
+  have := hi.mono
+  have := hi'.mono
+  have hM : IsZero M := IsZero.of_mono i hZ
+  exact homMk_eq_homMk_iff.2 ⟨hM.iso (IsZero.of_mono i' hZ), hM.eq_of_src _ _, hM.eq_of_src _ _⟩⟩
+
+/-- **The Q-construction is connected.** Every object `X` receives the Q-morphism of the inflation
+`0 ↣ X`, so any two objects are joined through the zero object. -/
+instance isConnected : IsConnected E.QConstruction :=
+  have : Nonempty E.QConstruction := ⟨mk E 0⟩
+  zigzag_isConnected fun X Y =>
+    Zigzag.of_inv_hom (ofInflation (0 : (0 : C) ⟶ X.obj) (E.isInflation_zero X.obj))
+      (ofInflation (0 : (0 : C) ⟶ Y.obj) (E.isInflation_zero Y.obj))
 
 end QConstruction
 

@@ -73,6 +73,22 @@ theorem polynomialShift_comp_swap (c : σ → I) {a b : σ} (hab : a ⋖ b) :
     (fun x y ↦ if c x < c y then -(A.symmetrizer (c x) : ℤ) * A.cartan (c x) (c y)
       else 0) hab
 
+/-- For distinct adjacent colours, subtracting the exchanged summand shift gives the
+ordered factor degree plus the input polynomial degree. -/
+theorem polynomialShift_crossing_degree (c : σ → I) {a b : σ} (hab : a ⋖ b)
+    (hc : c a ≠ c b) (d : ℤ) :
+    d - (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) -
+        polynomialShift A (c ∘ Equiv.swap a b) =
+      (if c a < c b then -2 * (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b)
+        else 0) + (d - polynomialShift A c) := by
+  rw [polynomialShift_comp_swap A c hab]
+  rcases lt_or_gt_of_ne hc with h | h
+  · simp only [h, not_lt_of_gt h, ite_true, ite_false]
+    ring
+  · simp only [h, not_lt_of_gt h, ite_true, ite_false, neg_mul]
+    rw [← A.symmetrizes (c a) (c b)]
+    ring
+
 section Polynomial
 
 variable [CommSemiring k]
@@ -90,6 +106,18 @@ theorem mem_polynomialGrade (c : σ → I) (d : ℤ) (f : MvPolynomial σ k) :
     f ∈ polynomialGrade A c d ↔
       f.IsWeightedHomogeneous (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
         (d - polynomialShift A c) := Iff.rfl
+
+/-- Swapping the variables of a homogeneous input preserves its unshifted weight when
+its colour sequence is swapped as well. -/
+theorem isWeightedHomogeneous_rename_swap_of_mem_polynomialGrade
+    (c : σ → I) (a b : σ) {d : ℤ} {f : MvPolynomial σ k}
+    (hf : f ∈ polynomialGrade A c d) :
+    (rename (Equiv.swap a b) f).IsWeightedHomogeneous
+      (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ))
+      (d - polynomialShift A c) := by
+  apply (mem_polynomialGrade A c d f).mp hf |>.rename
+  intro t
+  simp
 
 /-- The shifted polynomial pieces are the weighted pieces reindexed by subtraction of the shift.
 -/
@@ -177,34 +205,20 @@ theorem IsHomogeneous.polynomialCrossing_mem_polynomialGrade (hP : P.IsHomogeneo
     polynomialCrossing P.crossingFactor (c a) (c b) hab.ne f ∈
       polynomialGrade A (c ∘ Equiv.swap a b)
         (d - (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b)) := by
-  rw [mem_polynomialGrade] at hf ⊢
-  have hshift := polynomialShift_comp_swap A c hab
+  rw [mem_polynomialGrade]
   by_cases hc : c a = c b
   · have he : c ∘ Equiv.swap a b = c := funext (Equiv.apply_swap_eq_self hc)
     rw [hc, polynomialCrossing_self, LinearMap.neg_apply, he]
     have hw : (2 * A.symmetrizer (c a) : ℤ) = 2 * A.symmetrizer (c b) := by rw [hc]
     apply IsWeightedHomogeneous.neg
     apply demazure_isWeightedHomogeneous hab.ne hw
-    convert hf using 1
-    rw [hc, A.diag]
+    convert (mem_polynomialGrade A c d f).mp hf using 1
+    rw [hc, A.cartan_apply_self]
     ring
   · rw [polynomialCrossing_apply_of_ne _ hc]
-    have hrename : (rename (Equiv.swap a b) f).IsWeightedHomogeneous
-        (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ))
-        (d - polynomialShift A c) := by
-      apply hf.rename
-      intro t
-      simp
-    have hout := (crossingFactor_rename_homogeneous hP c a b).mul hrename
-    convert hout using 1
-    rcases lt_or_gt_of_ne hc with h | h
-    · simp only [h, not_lt_of_gt h, ite_true, ite_false] at hshift ⊢
-      rw [hshift]
-      ring
-    · simp only [h, not_lt_of_gt h, ite_true, ite_false] at hshift ⊢
-      simp only [neg_mul] at hshift
-      rw [hshift, ← A.symmetrizes (c a) (c b)]
-      ring
+    rw [polynomialShift_crossing_degree A c hab hc]
+    exact (crossingFactor_rename_homogeneous hP c a b).mul
+      (isWeightedHomogeneous_rename_swap_of_mem_polynomialGrade A c a b hf)
 
 end Parameters
 

@@ -24,10 +24,14 @@ import TauCeti.Probability.HasLaw
 
 Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence`:
 independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
-`IsGaussianProcess` is preserved by finite continuous linear combinations and measure completion,
+`IsGaussianProcess` is preserved by finite continuous linear combinations, by taking differences
+`X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), and by measure
+completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
+A Gaussian process indexed by a finite type has a Gaussian law as a random vector
+(`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_pi`).
 The finite-dimensional laws of a real Gaussian process are the multivariate Gaussian laws with the
 means and covariances of the process
 (`ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`). For an almost everywhere
@@ -128,6 +132,17 @@ end Independence
 
 namespace IsGaussianProcess
 
+/-- A Gaussian process indexed by a finite type has a Gaussian law as a random vector. -/
+theorem hasGaussianLaw_pi [NormedSpace ℝ E] [Finite T] {X : T → Ω → E}
+    (hX : IsGaussianProcess X P) : HasGaussianLaw (fun ω t ↦ X t ω) P := by
+  have := Fintype.ofFinite T
+  let L : (↥(univ : Finset T) → E) →L[ℝ] (T → E) :=
+    { toFun y t := y ⟨t, mem_univ t⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      cont := by fun_prop }
+  exact (hX.hasGaussianLaw univ).map L
+
 /-- The finite-dimensional laws of a real Gaussian process: the values at finitely many times
 `s i`, collected into a Euclidean vector, have the multivariate Gaussian law whose mean and
 covariance matrix are those of the process. The times need not be distinct. -/
@@ -192,6 +207,17 @@ theorem sum_comp_left [NormedSpace ℝ E] {ι F : Type*} [NormedAddCommGroup F] 
       map_add' _ _ := by simp [sum_add_distrib], map_smul' _ _ := by simp [smul_sum]
       cont := by fun_prop }, fun ω ↦ by
     simpa [restrict_def] using (sum_attach s fun i ↦ L i t (X i t ω)).symm⟩
+
+/-- Differences `X (f s) - X (g s)` of values of a Gaussian process, such as its increments, form a
+Gaussian process. -/
+theorem sub_comp [NormedSpace ℝ E] {S : Type*} {X : T → Ω → E} (hX : IsGaussianProcess X P)
+    (f g : S → T) : IsGaussianProcess (fun s ω ↦ X (f s) ω - X (g s) ω) P := by
+  classical
+  exact hX.of_isGaussianProcess fun s ↦ ⟨{f s, g s},
+    { toFun x := x ⟨f s, by simp⟩ - x ⟨g s, by simp⟩
+      map_add' x y := by simp only [Pi.add_apply]; abel
+      map_smul' a x := by simp only [Pi.smul_apply, RingHom.id_apply, smul_sub]
+      cont := by fun_prop }, by simp⟩
 
 /-- Finite pointwise linear combinations of jointly Gaussian scalar processes are Gaussian. -/
 theorem sum_smul {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]

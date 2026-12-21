@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -28,12 +29,18 @@ subtraction when `n = 0`), and is therefore solvable, over every ring.
 ## Main declarations
 
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup`: the subgroup `U^r` whose first
-  `r - 1` superdiagonals vanish.
+  `r - 1` superdiagonals vanish, that is, of the `g` with `g - 1` vanishing below the `r`-th
+  superdiagonal in the sense of `Matrix.VanishesBelow`
+  (`TauCeti.UpperUnitriangularGroup.mem_superdiagonalSubgroup_iff_vanishesBelow`), equivalently
+  in the support submodule `Matrix.vanishesBelowSubmodule`
+  (`TauCeti.UpperUnitriangularGroup.mem_superdiagonalSubgroup_iff_sub_one_mem`).
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_antitone`: the filtration is
   decreasing.
 * `TauCeti.UpperUnitriangularGroup.commutator_superdiagonalSubgroup_le`: the central-series
   estimate `[U^r, U^s] ≤ U^(r+s)`.
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_normal`: every `U^r` is normal.
+* `TauCeti.UpperUnitriangularGroup.conj_apply_of_le_add`: conjugation by `Uₙ(R)` does not change
+  the entries of `Q ∈ U^r` up to the `r`-th superdiagonal.
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_le_comap_map`: base change preserves
   every `U^r`.
 * `TauCeti.UpperUnitriangularGroup.lowerCentralSeries_le_superdiagonalSubgroup`: the `r`-th
@@ -63,68 +70,12 @@ universe u
 
 variable {R : Type u} [Ring R] {n : ℕ}
 
-/-- A matrix vanishes strictly below its `r`-th superdiagonal. This private predicate is the
-calculation behind `superdiagonalSubgroup`; the public membership theorem is its stable API. -/
-private def VanishesBelow (r : ℕ) (M : Matrix (Fin n) (Fin n) R) : Prop :=
-  ∀ i j, j.val < i.val + r → M i j = 0
-
-private theorem VanishesBelow.zero (r : ℕ) :
-    VanishesBelow (R := R) r (0 : Matrix (Fin n) (Fin n) R) := by
-  intro i j _
-  rfl
-
-private theorem VanishesBelow.add {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M + N) := by
-  intro i j hij
-  simp [hM i j hij, hN i j hij]
-
-private theorem VanishesBelow.neg {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) : VanishesBelow r (-M) := by
-  intro i j hij
-  simp [hM i j hij]
-
-private theorem VanishesBelow.sub {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M - N) := by
-  simpa only [sub_eq_add_neg] using hM.add hN.neg
-
-private theorem VanishesBelow.mono {r s : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow s M) (hrs : r ≤ s) : VanishesBelow r M := by
-  intro i j hij
-  exact hM i j (by omega)
-
-/-- Products add the number of forced zero superdiagonals. -/
-private theorem VanishesBelow.mul {r s : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow s N) :
-    VanishesBelow (r + s) (M * N) := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : k.val < i.val + r
-  · rw [hM i k hik, zero_mul]
-  · rw [hN k j (by omega), mul_zero]
-
-/-- Right multiplication by an upper-triangular matrix preserves the number of forced zero
-superdiagonals. -/
-private theorem VanishesBelow.mul_isUpperTriangular {r : ℕ}
-    {M N : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M)
-    (hN : N.IsUpperTriangular) : VanishesBelow r (M * N) := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : k.val < i.val + r
-  · rw [hM i k hik, zero_mul]
-  · have hjk : j < k := by omega
-    rw [hN hjk, mul_zero]
-
-private theorem sub_one_vanishesBelow_one
+/-- For an upper-unitriangular `g`, the matrix `g - 1` vanishes on and below the diagonal. -/
+theorem vanishesBelow_one_sub_one
     (g : upperUnitriangularGroup (Fin n) R) :
     VanishesBelow 1
       (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) := by
-  intro i j hij
+  refine vanishesBelow_iff.2 fun i j hij => ?_
   by_cases hji : j < i
   · simp [Matrix.sub_apply, isUpperTriangular g hji, ne_of_gt hji]
   · have hji' : j = i := by
@@ -193,10 +144,28 @@ theorem mem_superdiagonalSubgroup_iff (r : ℕ)
           (1 : Matrix (Fin n) (Fin n) R) i j := by
   constructor
   · intro hg i j hij
-    have h := hg i j hij
+    have h := (vanishesBelow_iff.1 hg) i j hij
     simpa only [Matrix.sub_apply, sub_eq_zero] using h
-  · intro hg i j hij
+  · intro hg
+    refine vanishesBelow_iff.2 fun i j hij => ?_
     simpa only [Matrix.sub_apply, sub_eq_zero] using hg i j hij
+
+/-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
+theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
+    (g : upperUnitriangularGroup (Fin n) R) :
+    g ∈ superdiagonalSubgroup (R := R) r ↔
+      VanishesBelow r
+        (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) :=
+  Iff.rfl
+
+/-- Membership in `U^r` means that `g - 1` lies in the support submodule `N_r` of the matrices
+vanishing below the `r`-th superdiagonal. -/
+theorem mem_superdiagonalSubgroup_iff_sub_one_mem (r : ℕ)
+    (g : upperUnitriangularGroup (Fin n) R) :
+    g ∈ superdiagonalSubgroup (R := R) r ↔
+      ((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1 ∈
+        vanishesBelowSubmodule R r :=
+  (mem_superdiagonalSubgroup_iff_vanishesBelow r g).trans mem_vanishesBelowSubmodule.symm
 
 /-- The superdiagonal filtration is decreasing: requiring more initial superdiagonals to vanish
 gives a smaller subgroup. -/
@@ -211,7 +180,7 @@ theorem superdiagonalSubgroup_one :
     superdiagonalSubgroup (R := R) (n := n) 1 = ⊤ := by
   rw [eq_top_iff]
   intro g _
-  exact sub_one_vanishesBelow_one g
+  exact vanishesBelow_one_sub_one g
 
 /-- Once the filtration index reaches the matrix size, the superdiagonal subgroup is trivial. -/
 theorem superdiagonalSubgroup_eq_bot_of_le {r : ℕ} (hnr : n ≤ r) :
@@ -282,6 +251,31 @@ instance superdiagonalSubgroup_normal (r : ℕ) :
     rw [← superdiagonalSubgroup_one (R := R) (n := n)]
     exact (commutator_superdiagonalSubgroup_le 1 r).trans
       (superdiagonalSubgroup_antitone (Nat.le_add_left r 1))
+
+/-- Conjugation by any `g ∈ Uₙ(R)` does not change the entries of `Q ∈ U^r` up to the `r`-th
+superdiagonal: `(g Q g⁻¹)_{ij} = Q_{ij}` whenever `j ≤ i + r`. -/
+theorem conj_apply_of_le_add (g : upperUnitriangularGroup (Fin n) R) {r : ℕ}
+    {Q : upperUnitriangularGroup (Fin n) R} (hQ : Q ∈ superdiagonalSubgroup r) {i j : Fin n}
+    (hij : (j : ℕ) ≤ i + r) :
+    ((g * Q * g⁻¹ : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R) i j =
+      (Q : GL (Fin n) R) i j := by
+  let G : Matrix (Fin n) (Fin n) R := (g : GL (Fin n) R)
+  let Y : Matrix (Fin n) (Fin n) R := (Q : GL (Fin n) R)
+  let Z : Matrix (Fin n) (Fin n) R :=
+    ((g * Q * g⁻¹ : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R)
+  have hZ : VanishesBelow r (Z - 1) := (superdiagonalSubgroup_normal r).conj_mem Q hQ g
+  have hZG : Z * G = G * Y := by
+    simp only [Z, G, Y]
+    rw [← coe_mul, ← coe_mul, inv_mul_cancel_right]
+  -- From `Z G = G Y`, the difference `Z - Y` is `(G - 1) (Y - 1) - (Z - 1) (G - 1)`, which
+  -- vanishes below the `(r + 1)`-th superdiagonal.
+  have heq : Z - Y = (G - 1) * (Y - 1) - (Z - 1) * (G - 1) + (Z * G - G * Y) := by
+    noncomm_ring
+  rw [hZG, sub_self, add_zero] at heq
+  have hdiff : VanishesBelow (1 + r) (Z - Y) :=
+    heq ▸ ((vanishesBelow_one_sub_one g).mul hQ).sub (by
+      simpa only [Nat.add_comm] using hZ.mul (vanishesBelow_one_sub_one g))
+  exact sub_eq_zero.1 (hdiff.apply_eq_zero (by omega))
 
 /-- The `r`-th lower central subgroup has zero entries on the first `r` superdiagonals.
 Mathlib numbers the lower central series starting with the whole group at `r = 0`. -/

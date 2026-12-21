@@ -62,9 +62,10 @@ finite sets, and that each breaks off a periodic orbit at each of its three ends
 
 These are the asymptotic orbits of the two pair-of-pants levels of the limit configuration. At the
 end `q` of the receiving pair of pants `v` breaks off an orbit of `Hb q`, and at the end `∞` of the
-inserted one `v'` breaks off an orbit of `Ha ∞ = Hb q`, the Hamiltonian of the neck. Nothing here
-links these two orbits through the Floer cylinders that break off along the neck; those cylinders
-and the bubbles at the points of `Z` and `Z'` are not treated here.
+inserted one `v'` breaks off an orbit of `Ha ∞ = Hb q`, the Hamiltonian of the neck. The Floer
+cylinders that break off along the neck, and the matching of their orbits with these two, are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Neck`; the bubbles at the
+points of `Z` and `Z'` are not treated here.
 
 ## Main results
 
@@ -102,7 +103,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Ha Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
 

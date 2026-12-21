@@ -106,7 +106,7 @@ theorem norm_smoothing (m : Mean G) {h : Lp ℝ 1 μ} (hh : 0 ≤ h)
       fun _ hy => Real.norm_of_nonneg hy)).trans h₁
   refine (norm_smoothing_le m h |>.trans_eq hn).antisymm ?_
   have hu : ‖(1 : Lp ℝ ∞ μ)‖ ≤ 1 := by
-    rw [← BoundedContinuousFunction.toLpTop_one μ]
+    rw [← BoundedContinuousFunction.toLpTop_one μ (𝕜 := ℝ)]
     simpa using BoundedContinuousFunction.norm_toLpTop_le μ (𝕜 := ℝ) (1 : G →ᵇ ℝ)
   calc
     1 = ‖m.smoothing h 1‖ := by rw [smoothing_one, h₁, norm_one]

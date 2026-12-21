@@ -44,6 +44,11 @@ then `M` is free as soon as `F₀` and every cokernel `Fₙ₊₁ ⧸ φₙ(Fₙ
 the legs form an exhaustive filtration of `M` by free subquotients. This is how freeness passes to
 the homology of a space exhausted by subspaces whose successive relative homology is free.
 
+If the index category is nonempty and each two of its objects have maps to a common object, then the
+images of the legs are directed, so each element of the colimit comes from one stage. Filtered and
+sifted categories have this property. The category of two parallel arrows has it too, but it is not
+sifted.
+
 ## Main declarations
 
 * `TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit`: the ranges of the legs of a colimit cocone
@@ -67,11 +72,19 @@ the homology of a space exhausted by subspaces whose successive relative homolog
 * `ModuleCat.telescopeDiff`: the map `⨁ₙ Fₙ → ⨁ₙ Fₙ`, `x ↦ x - φₙ(x)`, which is injective
   (`ModuleCat.telescopeDiff_injective`).
 * `ModuleCat.telescopeShortComplex`: the telescope sequence of a cocone over `F : ℕ ⥤ ModuleCat R`,
-  short exact when the cocone is a colimit (`ModuleCat.shortExact_telescopeShortComplex`).
+  short exact when the cocone is a colimit (`ModuleCat.shortExact_telescopeShortComplex`); its
+  exactness at the middle term, stated for the underlying linear maps, is
+  `ModuleCat.exact_telescopeDiff`.
 * `ModuleCat.injective_ι_app_of_isColimit`: the legs of a colimit of a sequence of injections are
   injective.
 * `ModuleCat.free_of_isColimit`: a colimit of a sequence of injections with free cokernels,
   starting at a free module, is free.
+* `CategoryTheory.Limits.IsColimit.exists_ι_apply_eq_of_cocone_objs` and
+  `CategoryTheory.Limits.IsColimit.exists_ι_apply_eq_pair_of_cocone_objs`: the elements of a colimit
+  come from one stage, if the index category is nonempty and each two of its objects have maps to a
+  common object.
+* `CategoryTheory.Limits.IsColimit.bilinear_ext_of_cocone_objs`: a bilinear map on such colimits is
+  determined by its values on pairs of elements from a common stage.
 
 ## References
 
@@ -354,6 +367,14 @@ theorem shortExact_telescopeShortComplex {c : Cocone F} (hc : IsColimit c) :
   exact LinearMap.mem_range.1 <| (Submodule.Quotient.mk_eq_zero _).1 <|
     (key a).symm.trans ((congrArg _ ha).trans (map_zero _))
 
+/-- The telescope sequence of a colimit cocone over a sequence of modules is exact at its middle
+term: an element of `⨁ₙ Fₙ` maps to zero in the colimit if and only if it lies in the image of
+`telescopeDiff F`. -/
+theorem exact_telescopeDiff {c : Cocone F} (hc : IsColimit c) :
+    Function.Exact (telescopeDiff F) (toModule R ℕ c.pt fun n ↦ (c.ι.app n).hom) :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (shortExact_telescopeShortComplex F hc).exact
+
 /-- **The legs of a sequential colimit of injections are injective.** If the transition maps
 `Fₙ → Fₙ₊₁` of a sequence of modules are injective, so are the legs `Fₙ → c.pt` of a colimit
 cocone. -/
@@ -364,12 +385,7 @@ theorem injective_ι_app_of_isColimit {c : Cocone F} (hc : IsColimit c)
   -- Placed in degree `n`, `x` lies in the kernel of the telescope sequence, hence in the image
   -- of the difference map: `x = a n - φ (a (n - 1))` and `a (m + 1) = φ (a m)` in other degrees.
   obtain ⟨a, ha'⟩ : ∃ a : ⨁ n, F.obj n, telescopeDiff F a = lof R ℕ (fun n ↦ F.obj n) n x :=
-    (ShortComplex.moduleCat_exact_iff _).1 (shortExact_telescopeShortComplex F hc).exact
-      (lof R ℕ (fun n ↦ F.obj n) n x) (by
-        -- The second map of the telescope sequence is by definition induced by the legs.
-        change toModule R ℕ c.pt (fun n ↦ (c.ι.app n).hom) (lof R ℕ (fun n ↦ F.obj n) n x) = 0
-        rw [toModule_lof]
-        exact hx)
+    (exact_telescopeDiff F hc _).1 (by rw [toModule_lof]; exact hx)
   have hlt (m : ℕ) (hm : m < n) : a m = 0 := by
     induction m with
     | zero => simpa [lof_eq_of, of_eq_of_ne _ _ _ hm.ne] using congr($ha' 0)
@@ -429,3 +445,65 @@ theorem free_of_isColimit {c : Cocone F} (hc : IsColimit c) (h0 : Module.Free R 
       exact ⟨_, ⟨x, rfl⟩, Subtype.ext (hN n x)⟩
 
 end ModuleCat
+
+open CategoryTheory Limits
+
+namespace CategoryTheory.Limits.IsColimit
+
+universe w w₁ w₂
+
+variable {J : Type*} [Category* J]
+
+/-- Suppose that each two objects of the nonempty category `J` have maps to a common object. Then
+every element of a colimit of modules of shape `J` comes from one stage. -/
+theorem exists_ι_apply_eq_of_cocone_objs [Nonempty J] {R : Type*} [Ring R]
+    {F : J ⥤ ModuleCat.{w} R} {c : Cocone F} (hc : IsColimit c)
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) (a : c.pt) :
+    ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a := by
+  -- The ranges of the legs span the colimit, and they are directed.
+  have ha : a ∈ ⨆ i, LinearMap.range (ModuleCat.Hom.hom (B := c.pt) (c.ι.app i)) :=
+    (TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit hc).ge Submodule.mem_top
+  have hd : Directed (· ≤ ·) fun i ↦
+      LinearMap.range (ModuleCat.Hom.hom (B := c.pt) (c.ι.app i)) := fun i j ↦ by
+    obtain ⟨t, u, v, -⟩ := hJ i j
+    refine ⟨t, ?_, ?_⟩
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨F.map u x, c.w_apply u x⟩
+    · rintro _ ⟨y, rfl⟩
+      exact ⟨F.map v y, c.w_apply v y⟩
+  exact (Submodule.mem_iSup_of_directed _ hd).1 ha
+
+/-- Suppose that each two objects of the nonempty category `J` have maps to a common object. Then
+two elements of colimits of modules, for two diagrams of shape `J`, come from one common stage. The
+two diagrams can have different base rings. -/
+theorem exists_ι_apply_eq_pair_of_cocone_objs [Nonempty J] {R₁ R₂ : Type*} [Ring R₁] [Ring R₂]
+    {F : J ⥤ ModuleCat.{w₁} R₁} {G : J ⥤ ModuleCat.{w₂} R₂} {cF : Cocone F} (hF : IsColimit cF)
+    {cG : Cocone G} (hG : IsColimit cG) (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True)
+    (a : cF.pt) (b : cG.pt) :
+    ∃ (i : J) (x : F.obj i) (y : G.obj i), (cF.ι.app i).hom x = a ∧ (cG.ι.app i).hom y = b := by
+  obtain ⟨i, x, rfl⟩ := hF.exists_ι_apply_eq_of_cocone_objs hJ a
+  obtain ⟨j, y, rfl⟩ := hG.exists_ι_apply_eq_of_cocone_objs hJ b
+  obtain ⟨t, u, v, -⟩ := hJ i j
+  exact ⟨t, F.map u x, G.map v y, cF.w_apply u x, cG.w_apply v y⟩
+
+/-- Suppose that each two objects of `J` have maps to a common object. Then two bilinear maps on
+colimits of shape `J` are equal if they agree on the pairs of elements that come from a common
+stage. -/
+theorem bilinear_ext_of_cocone_objs {R : Type*} [CommRing R] {F : J ⥤ ModuleCat.{w₁} R}
+    {G : J ⥤ ModuleCat.{w₂} R}
+    {cF : Cocone F} (hF : IsColimit cF) {cG : Cocone G} (hG : IsColimit cG)
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) {P : Type*} [AddCommMonoid P]
+    [Module R P] {m m' : cF.pt →ₗ[R] cG.pt →ₗ[R] P}
+    (h : ∀ (i : J) (x : F.obj i) (y : G.obj i),
+      m ((cF.ι.app i).hom x) ((cG.ι.app i).hom y) =
+        m' ((cF.ι.app i).hom x) ((cG.ι.app i).hom y)) : m = m' := by
+  refine LinearMap.ext₂ fun a b ↦ ?_
+  cases isEmpty_or_nonempty J
+  · -- The colimit of the empty diagram is zero.
+    have h0 : 𝟙 cF.pt = 0 := hF.hom_ext isEmptyElim
+    have ha : a = 0 := by simpa using congr($h0 a)
+    rw [ha, map_zero, map_zero]
+  · obtain ⟨i, x, y, rfl, rfl⟩ := hF.exists_ι_apply_eq_pair_of_cocone_objs hG hJ a b
+    exact h i x y
+
+end CategoryTheory.Limits.IsColimit

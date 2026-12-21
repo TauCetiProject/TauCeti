@@ -46,10 +46,15 @@ rightmost branch the upper bound is `1 / 0`, to which `Rat.mediant` does not app
   larger value than `w`.
 * `TauCeti.sternBrocot_append_false_lt`: every node of the left subtree of `w` has a smaller
   value than `w`.
+* `TauCeti.exists_sternBrocot_append_eq_iff`: the values of the subtree of `w` are exactly the
+  rationals strictly between the bounds of `w`.
+* `TauCeti.range_sternBrocot`, `TauCeti.sternBrocot_injective`: every positive rational occurs
+  exactly once in the Stern–Brocot tree.
 
 ## References
 
-* A. Hatcher, *Topology of Numbers*, Section 1.1.
+* A. Hatcher, *Topology of Numbers*, Section 1.1 (the tree, p. 21, and Proposition 1.3, p. 26,
+  that every positive rational occurs in it).
 -/
 
 public section
@@ -326,6 +331,138 @@ theorem sternBrocot_append_false_lt (w v : List Bool) :
   rw [List.append_assoc, List.singleton_append] at hupper hd'
   exact (sternBrocot_lt_div hd').trans_le hupper
 
+/-! ### Every positive rational occurs exactly once -/
+
+/-- Let `((a, b), (c, d))` be the bounds of `w`. If `U = b * num q - a * den q` and
+`V = c * den q - d * num q` are positive, then some node of the subtree of `w` has value `q`. -/
+private theorem exists_sternBrocot_append_eq_of_pos (q : ℚ) (w : List Bool)
+    (hU : 0 < ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den)
+    (hV : 0 < ((sternBrocotBounds w).2.1 : ℤ) * q.den - (sternBrocotBounds w).2.2 * q.num) :
+    ∃ v, sternBrocot (w ++ v) = q := by
+  -- Induct on a bound `n` for `U + V`. If `U = V`, the value of `w` is `q`; if `U < V` the
+  -- left child has `(U, V - U)`, and if `U > V` the right child has `(U - V, V)`.
+  suffices h : ∀ (n : ℕ) (w : List Bool),
+      0 < ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den →
+      0 < ((sternBrocotBounds w).2.1 : ℤ) * q.den - (sternBrocotBounds w).2.2 * q.num →
+      ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den +
+          ((sternBrocotBounds w).2.1 * q.den - (sternBrocotBounds w).2.2 * q.num) ≤ n →
+      ∃ v, sternBrocot (w ++ v) = q from
+    h _ w hU hV (Int.self_le_toNat _)
+  clear hU hV
+  intro n
+  induction n with
+  | zero =>
+    intro w hU hV hn
+    push_cast at hn
+    linarith
+  | succ n ih =>
+    intro w hU hV hn
+    have hpos := sternBrocotBounds_fst_snd_add_snd_snd_pos w
+    have hval := sternBrocot_eq_div w
+    have hleft := sternBrocotBounds_concat_false w
+    have hright := sternBrocotBounds_concat_true w
+    rcases hB : sternBrocotBounds w with ⟨⟨a, b⟩, ⟨c, d⟩⟩
+    rw [hB] at hU hV hn hpos hval hleft hright
+    dsimp only at hU hV hn hpos hval hleft hright
+    push_cast at hn
+    rcases lt_trichotomy ((b : ℤ) * q.num - a * q.den) (c * q.den - d * q.num)
+      with hlt | heq | hgt
+    · -- `U < V`: the target lies in the left subtree.
+      obtain ⟨v, hv⟩ := ih (w ++ [false])
+        (by rw [hleft]; dsimp only; linarith)
+        (by rw [hleft]; dsimp only [Prod.fst_add, Prod.snd_add]; push_cast; linarith)
+        (by rw [hleft]; dsimp only [Prod.fst_add, Prod.snd_add]; push_cast; linarith)
+      exact ⟨false :: v, by rwa [List.append_assoc, List.singleton_append] at hv⟩
+    · -- `U = V`: the target is the value at `w`, since `num q * (b + d) = (a + c) * den q`.
+      refine ⟨[], ?_⟩
+      have hbd : ((b + d : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hpos.ne'
+      have hden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.2 q.den_ne_zero
+      push_cast at hbd
+      have hcross : ((a + c : ℕ) : ℤ) * q.den = q.num * ((b + d : ℕ) : ℤ) := by
+        push_cast
+        linarith
+      rw [List.append_nil, hval, ← Rat.num_div_den q, div_eq_div_iff hbd hden]
+      exact_mod_cast hcross
+    · -- `U > V`: the target lies in the right subtree.
+      obtain ⟨v, hv⟩ := ih (w ++ [true])
+        (by rw [hright]; dsimp only [Prod.fst_add, Prod.snd_add]; push_cast; linarith)
+        (by rw [hright]; dsimp only; linarith)
+        (by rw [hright]; dsimp only [Prod.fst_add, Prod.snd_add]; push_cast; linarith)
+      exact ⟨true :: v, by rwa [List.append_assoc, List.singleton_append] at hv⟩
+
+/-- **The subtree of a node.** The values of the nodes of the subtree of `w` are exactly the
+rationals `q` strictly between the bounds `a / b` and `c / d` of `w`. The upper inequality is
+cross-multiplied, `q * d < c`: on the rightmost branch, where the upper bound is `1 / 0`, it holds
+for every `q`. -/
+theorem exists_sternBrocot_append_eq_iff {w : List Bool} {q : ℚ} :
+    (∃ v, sternBrocot (w ++ v) = q) ↔
+      ((sternBrocotBounds w).1.1 : ℚ) / (sternBrocotBounds w).1.2 < q ∧
+        q * (sternBrocotBounds w).2.2 < (sternBrocotBounds w).2.1 := by
+  constructor
+  · rintro ⟨v, rfl⟩
+    refine ⟨(sternBrocotBounds_fst_div_le_append w v).trans_lt (div_lt_sternBrocot _), ?_⟩
+    by_cases hd : (sternBrocotBounds w).2.2 = 0
+    · rw [hd, Nat.cast_zero, mul_zero, Nat.cast_pos]
+      exact Nat.pos_of_ne_zero (sternBrocotBounds_snd_fst_ne_zero w)
+    · rw [← lt_div_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd))]
+      exact (sternBrocot_lt_div (sternBrocotBounds_append_snd_snd_ne_zero hd v)).trans_le
+        (sternBrocotBounds_append_snd_div_le hd v)
+  · rintro ⟨hlo, hhi⟩
+    have hb : (0 : ℚ) < (sternBrocotBounds w).1.2 :=
+      Nat.cast_pos.2 (Nat.pos_of_ne_zero (sternBrocotBounds_fst_snd_ne_zero w))
+    have hden : (0 : ℚ) < q.den := Nat.cast_pos.2 q.den_pos
+    rw [← Rat.num_div_den q, div_lt_div_iff₀ hb hden] at hlo
+    rw [← Rat.num_div_den q, div_mul_eq_mul_div, div_lt_iff₀ hden] at hhi
+    -- Clear denominators: `U = b * num q - a * den q` and `V = c * den q - d * num q` are
+    -- positive integers.
+    have hlo' : ((sternBrocotBounds w).1.1 : ℤ) * q.den < q.num * (sternBrocotBounds w).1.2 := by
+      exact_mod_cast hlo
+    have hhi' : q.num * ((sternBrocotBounds w).2.2 : ℤ) < (sternBrocotBounds w).2.1 * q.den := by
+      exact_mod_cast hhi
+    exact exists_sternBrocot_append_eq_of_pos q w (by linarith) (by linarith)
+
+/-- **Every positive rational occurs in the Stern–Brocot tree.** The values of the Stern–Brocot
+tree are exactly the positive rationals. -/
+theorem range_sternBrocot : Set.range sternBrocot = Set.Ioi 0 := by
+  ext q
+  simpa using exists_sternBrocot_append_eq_iff (w := []) (q := q)
+
+/-- **Every positive rational occurs only once in the Stern–Brocot tree.** Distinct paths have
+distinct values. -/
+theorem sternBrocot_injective : Function.Injective sternBrocot := by
+  -- Two paths either diverge, and then their values are separated by the value at the node where
+  -- they diverge, or one lies in a subtree of the other.
+  -- Induct on the path `w`, generalising over a common prefix `u`.
+  suffices h : ∀ w u w' : List Bool, sternBrocot (u ++ w) = sternBrocot (u ++ w') → w = w' from
+    fun w w' hw => h w [] w' hw
+  intro w
+  induction w with
+  | nil =>
+    rintro u (_ | ⟨_ | _, v⟩) h
+    · rfl
+    all_goals rw [List.append_nil] at h
+    · exact absurd h (sternBrocot_append_false_lt u v).ne'
+    · exact absurd h (sternBrocot_lt_sternBrocot_append_true u v).ne
+  | cons b v ih =>
+    rintro u (_ | ⟨b', v'⟩) h
+    · rw [List.append_nil] at h
+      cases b
+      · exact absurd h (sternBrocot_append_false_lt u v).ne
+      · exact absurd h (sternBrocot_lt_sternBrocot_append_true u v).ne'
+    · cases b <;> cases b'
+      · rw [ih (u ++ [false]) v' (by simpa only [List.append_assoc, List.singleton_append])]
+      · -- The paths diverge at `u`: the left one ends below `u`, the right one above.
+        exact absurd h ((sternBrocot_append_false_lt u v).trans
+          (sternBrocot_lt_sternBrocot_append_true u v')).ne
+      · exact absurd h ((sternBrocot_append_false_lt u v').trans
+          (sternBrocot_lt_sternBrocot_append_true u v)).ne'
+      · rw [ih (u ++ [true]) v' (by simpa only [List.append_assoc, List.singleton_append])]
+
+/-- Two nodes of the Stern–Brocot tree have the same value only if they are the same node. -/
+@[simp]
+theorem sternBrocot_inj {w w' : List Bool} : sternBrocot w = sternBrocot w' ↔ w = w' :=
+  sternBrocot_injective.eq_iff
+
 /-! ### Examples -/
 
 /-- The root is `1 / 1`. -/
@@ -356,5 +493,12 @@ example : (sternBrocot [false]).den = 2 := by
   have h : sternBrocotBounds [false] = ((0, 1), (1, 1)) := by
     simp [sternBrocotBounds_eq_foldl]
   simp [den_sternBrocot, h]
+
+/-- `3 / 8 = [0; 2, 1, 2]` is the value along left, left, right, left, through `1 / 2`, `1 / 3`
+and `2 / 5`. -/
+example : sternBrocot [false, false, true, false] = 3 / 8 := by
+  have h : sternBrocotBounds [false, false, true, false] = ((1, 3), (2, 5)) := by
+    simp [sternBrocotBounds_eq_foldl]
+  norm_num [sternBrocot_eq_div, h]
 
 end TauCeti

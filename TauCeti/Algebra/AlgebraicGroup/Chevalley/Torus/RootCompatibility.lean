@@ -193,7 +193,7 @@ theorem map_torusPoints_of_rootSubgroupPoints_of_surjective
 
 /-- With divisible units, a root-preserving homomorphism matches the actual tori by restriction
 of characters. In particular this applies over every algebraically closed field. -/
-theorem map_torusPoints_of_rootSubgroupPoints [RootableBy Aˣ ℕ]
+theorem map_torusPoints_of_rootSubgroupPoints [IsRootableBy Aˣ ℕ]
     (h : E.weightLattice ≤ D.weightLattice) (s : Fin t.rank → Aˣ) :
     f (D.torusPoints A s) = E.torusPoints A (D.torusRestriction E h s) :=
   D.map_torusPoints_of_rootSubgroupPoints_of_surjective E f hpos hneg

@@ -38,11 +38,15 @@ invariant, which is what makes it a Markov chain Monte Carlo sampler for `π`.
 
 ## Main statements
 
+* `MeasureTheory.Measure.glauber_apply_of_singleton_ne_zero`: at a configuration of nonzero mass
+  no conditioning event is null, and the row is the average of the conditional laws.
 * `MeasureTheory.Measure.glauber_apply_singleton_of_ne`: the transition mass between two
   distinct configurations is the average of the single-site conditional probabilities.
 * `MeasureTheory.Measure.glauber_apply_singleton_pos_iff`: for a finite measure, the dynamics
   moves from `x` to a distinct `y` with positive probability exactly when `y` has positive mass
   and agrees with `x` off a single site.
+* `MeasureTheory.Measure.glauber_apply_eq_zero`: the dynamics gives no mass from `x` to a set
+  containing no configuration that agrees with `x` off a single site.
 * `MeasureTheory.Measure.isMarkovKernel_glauber`: for a finite measure and at least one site,
   the Glauber dynamics is a Markov kernel.
 * `MeasureTheory.Measure.isReversible_glauber`: the Glauber dynamics satisfies detailed balance
@@ -86,6 +90,16 @@ theorem glauber_apply (π : Measure (V → A)) (x : V → A) :
       if π (({v}ᶜ : Set V).pi fun w ↦ {x w}) = 0 then dirac x
       else π[|({v}ᶜ : Set V).pi fun w ↦ {x w}] := (rfl)
 
+/-- At a configuration `x` of nonzero mass no conditioning event is `π`-null, and the row of the
+Glauber dynamics is the average over the sites `v` of the law of `π` conditioned on agreement with
+`x` off `v`. -/
+theorem glauber_apply_of_singleton_ne_zero (π : Measure (V → A)) {x : V → A} (hx : π {x} ≠ 0) :
+    π.glauber x =
+      (Fintype.card V : ℝ≥0∞)⁻¹ • ∑ v, π[|({v}ᶜ : Set V).pi fun w ↦ {x w}] := by
+  have h (v : V) : π (({v}ᶜ : Set V).pi fun w ↦ {x w}) ≠ 0 := fun h0 ↦
+    hx (measure_mono_null (singleton_subset_iff.2 (mem_pi.2 fun w _ ↦ mem_singleton _)) h0)
+  simp only [glauber_apply, h, ite_false]
+
 /-- Off the diagonal, the Glauber dynamics moves from `x` to `y` with the average over the sites
 `v` of the conditional probability of `{y}` given agreement with `x` off `v`. A `π`-null
 conditioning event contributes `0` on both sides. -/
@@ -113,6 +127,23 @@ theorem glauber_apply_singleton_pos_iff (π : Measure (V → A)) [IsFiniteMeasur
   rw [glauber_apply_singleton_of_ne π hxy, CanonicallyOrderedAdd.mul_pos, Finset.sum_pos_iff]
   simp only [ENNReal.inv_pos, ne_eq, ENNReal.natCast_ne_top, not_false_eq_true, true_and,
     Finset.mem_univ, hterm, exists_and_left]
+
+/-- The Glauber dynamics moves from `x` into a set `s` with probability zero when no
+configuration of `s` agrees with `x` off a single site: one step changes the value at one site
+only. -/
+theorem glauber_apply_eq_zero (π : Measure (V → A)) {x : V → A} {s : Set (V → A)}
+    (hs : ∀ y ∈ s, ∀ v, y ∉ ({v}ᶜ : Set V).pi fun w ↦ {x w}) : π.glauber x s = 0 := by
+  classical
+  rw [← biUnion_of_singleton s, measure_biUnion_null_iff (to_countable _)]
+  intro y hy
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [glauber_apply]
+  have hxy : x ≠ y := by
+    rintro rfl
+    exact hs x hy (Classical.arbitrary V) fun w _ ↦ rfl
+  rw [glauber_apply_singleton_of_ne π hxy]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun v _ ↦ ?_)
+  simp [cond_apply_singleton, hs y hy v]
 
 /-- For a finite measure `π` and at least one site, the Glauber dynamics is a Markov kernel. -/
 instance isMarkovKernel_glauber [Nonempty V] {π : Measure (V → A)} [IsFiniteMeasure π] :

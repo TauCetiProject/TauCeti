@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -43,7 +45,9 @@ and `(A *ᵥ y)' = A' *ᵥ y + A *ᵥ y'` (`Matrix.hasDerivAt_mulVec_of_entries`
 again differentiated entrywise. Their entries may lie in any normed algebra over the parameter
 field, not necessarily commutative. Combining them differentiates the real quadratic form
 `Re ⟪w, C w⟫` along real curves over `RCLike 𝕜`
-(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). For a symmetric matrix at the
+(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). Hence a curve of Hermitian matrices
+whose derivative is positive semidefinite increases in the Loewner order
+(`Matrix.posSemidef_sub_of_hasDerivAt_of_entries`). For a symmetric matrix at the
 evaluation point over a commutative normed algebra, the two vector-derivative terms
 agree
 (`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
@@ -87,16 +91,35 @@ theorem HasDerivAt.matrix_inv {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [
   simpa only [Function.comp_def, neg_apply, ContinuousLinearMap.mulLeftRight_apply] using!
     (Matrix.hasFDerivAt_inv hdet).comp_hasDerivAt a hA
 
+/-- Product rule for the dot product of two vector curves within a set. -/
+theorem HasDerivWithinAt.dotProduct {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸]
+    [NormedAlgebra 𝕜 𝔸] [Fintype ι] {x y : 𝕜 → ι → 𝔸} {x' y' : ι → 𝔸}
+    {s : Set 𝕜} {t : 𝕜} (hx : HasDerivWithinAt x x' s t) (hy : HasDerivWithinAt y y' s t) :
+    HasDerivWithinAt (fun τ ↦ x τ ⬝ᵥ y τ) (x' ⬝ᵥ y t + x t ⬝ᵥ y') s t := by
+  unfold _root_.dotProduct
+  rw [← Finset.sum_add_distrib]
+  exact HasDerivWithinAt.fun_sum fun i _ ↦ (hasDerivWithinAt_pi.1 hx i).mul
+    (hasDerivWithinAt_pi.1 hy i)
+
 /-- **Product rule for the dot product** of two vector curves. -/
 theorem HasDerivAt.dotProduct {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸]
     [NormedAlgebra 𝕜 𝔸] [Fintype ι] {x y : 𝕜 → ι → 𝔸} {x' y' : ι → 𝔸} {t : 𝕜}
     (hx : HasDerivAt x x' t) (hy : HasDerivAt y y' t) :
-    HasDerivAt (fun τ ↦ x τ ⬝ᵥ y τ) (x' ⬝ᵥ y t + x t ⬝ᵥ y') t := by
-  unfold _root_.dotProduct
-  rw [← Finset.sum_add_distrib]
-  exact HasDerivAt.fun_sum fun i _ ↦ (hasDerivAt_pi.1 hx i).mul (hasDerivAt_pi.1 hy i)
+    HasDerivAt (fun τ ↦ x τ ⬝ᵥ y τ) (x' ⬝ᵥ y t + x t ⬝ᵥ y') t :=
+  (hx.hasDerivWithinAt.dotProduct hy.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
 namespace Matrix
+
+/-- Product rule for matrix-vector multiplication within a set, with entrywise derivatives
+of the matrix curve. -/
+theorem hasDerivWithinAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] [Fintype ι] {A : 𝕜 → Matrix κ ι 𝔸}
+    {A' : Matrix κ ι 𝔸} {y : 𝕜 → ι → 𝔸} {y' : ι → 𝔸} {s : Set 𝕜} {t : 𝕜}
+    (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t)
+    (hy : HasDerivWithinAt y y' s t) :
+    HasDerivWithinAt (fun τ ↦ A τ *ᵥ y τ) (A' *ᵥ y t + A t *ᵥ y') s t :=
+  hasDerivWithinAt_pi.2 fun i ↦ by
+    simpa only [mulVec, Pi.add_apply] using (hasDerivWithinAt_pi.2 fun j ↦ hA i j).dotProduct hy
 
 /-- **Product rule for `mulVec`.** If every entry of a matrix curve `A` has derivative given by
 the corresponding entry of `A'` at `t`, and the vector curve `y` has derivative `y'` there, then
@@ -106,8 +129,8 @@ theorem hasDerivAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNorm
     {A' : Matrix κ ι 𝔸} {y : 𝕜 → ι → 𝔸} {y' : ι → 𝔸} {t : 𝕜}
     (hA : ∀ i j, HasDerivAt (fun τ ↦ A τ i j) (A' i j) t) (hy : HasDerivAt y y' t) :
     HasDerivAt (fun τ ↦ A τ *ᵥ y τ) (A' *ᵥ y t + A t *ᵥ y') t :=
-  hasDerivAt_pi.2 fun i ↦ by
-    simpa only [mulVec, Pi.add_apply] using (hasDerivAt_pi.2 fun j ↦ hA i j).dotProduct hy
+  (hasDerivWithinAt_mulVec_of_entries (fun i j ↦ (hA i j).hasDerivWithinAt)
+    hy.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
 section QuadraticForm
 
@@ -115,13 +138,24 @@ variable {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
   {M : 𝕜 → Matrix ι ι 𝔸} {M' : Matrix ι ι 𝔸}
   {u : 𝕜 → ι → 𝔸} {u' : ι → 𝔸} {t : 𝕜}
 
+/-- The derivative within a set of a matrix quadratic form with varying coefficients and
+argument. -/
+theorem hasDerivWithinAt_dotProduct_mulVec_self_of_entries [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {s : Set 𝕜} (hM : ∀ i j, HasDerivWithinAt (fun r ↦ M r i j) (M' i j) s t)
+    (hu : HasDerivWithinAt u u' s t) :
+    HasDerivWithinAt (fun r ↦ u r ⬝ᵥ (M r *ᵥ u r))
+      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) s t := by
+  simpa only [dotProduct_add, add_assoc] using
+    hu.dotProduct (hasDerivWithinAt_mulVec_of_entries hM hu)
+
 /-- The derivative of a matrix quadratic form with varying coefficients and argument. -/
 theorem hasDerivAt_dotProduct_mulVec_self_of_entries [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
     (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t)
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
-      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) t := by
-  simpa only [dotProduct_add, add_assoc] using hu.dotProduct (hasDerivAt_mulVec_of_entries hM hu)
+      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) t :=
+  (hasDerivWithinAt_dotProduct_mulVec_self_of_entries (fun i j ↦ (hM i j).hasDerivWithinAt)
+    hu.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
 /-- Symmetry combines the two terms from differentiating the argument of the quadratic form. -/
 theorem IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries [NormedCommRing 𝔸]
@@ -147,6 +181,34 @@ theorem hasDerivAt_re_star_dotProduct_mulVec_of_entries {𝕜 ι : Type*} [RCLik
   have h := RCLike.reCLM.hasFDerivAt.comp_hasDerivAt t
     (hw.star.dotProduct (hasDerivAt_mulVec_of_entries hC hw))
   simpa only [Function.comp_def, RCLike.reCLM_apply, dotProduct_add, map_add, add_assoc] using h
+
+open scoped ComplexOrder in
+/-- **A matrix curve with positive semidefinite derivative increases.** Let `C` be a real curve of
+Hermitian matrices over `RCLike 𝕜`, continuous on a convex set `s`, whose entries have at each
+interior point `t` of `s` the derivatives given by the entries of a positive semidefinite matrix
+`C' t`. Then `C b - C a` is positive semidefinite for `a ≤ b` in `s`. -/
+theorem posSemidef_sub_of_hasDerivAt_of_entries {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
+    {C C' : ℝ → Matrix ι ι 𝕜} {s : Set ℝ} (hs : Convex ℝ s) (hC : ∀ t ∈ s, (C t).IsHermitian)
+    (hcont : ContinuousOn C s)
+    (hC' : ∀ t ∈ interior s, ∀ i j, HasDerivAt (fun τ ↦ C τ i j) (C' t i j) t)
+    (hpos : ∀ t ∈ interior s, (C' t).PosSemidef) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
+    (hab : a ≤ b) :
+    (C b - C a).PosSemidef := by
+  have := Fintype.ofFinite ι
+  have hH : (C b - C a).IsHermitian := (hC b hb).sub (hC a ha)
+  refine PosSemidef.of_dotProduct_mulVec_nonneg hH fun v ↦
+    RCLike.nonneg_iff.2 ⟨?_, hH.im_star_dotProduct_mulVec_self v⟩
+  -- The real quadratic form of `C` at `v` is continuous on `s` and has nonnegative derivative on
+  -- its interior, so it is monotone.
+  have hq (t : ℝ) (ht : t ∈ interior s) : HasDerivAt (fun τ ↦ RCLike.re (star v ⬝ᵥ (C τ *ᵥ v)))
+      (RCLike.re (star v ⬝ᵥ (C' t *ᵥ v))) t := by
+    simpa using hasDerivAt_re_star_dotProduct_mulVec_of_entries (hasDerivAt_const t v) (hC' t ht)
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg hs
+    ((RCLike.continuous_re.comp (continuous_const.dotProduct
+      (continuous_id.matrix_mulVec continuous_const))).comp_continuousOn hcont)
+    (fun t ht ↦ (hq t ht).hasDerivWithinAt)
+    fun t ht ↦ (hpos t ht).re_dotProduct_nonneg v
+  simpa [sub_mulVec, dotProduct_sub] using hmono ha hb hab
 
 /-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
 has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry

@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # The sorted Laplacian eigenvalues of a finite simple graph
@@ -24,7 +27,11 @@ index `0` carries the largest eigenvalue `ν₁` and index `n - 1` the smallest 
 Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian. Their sum is twice the number of
 edges (`SimpleGraph.sum_lapEigenvalues`), by `SimpleGraph.trace_lapMatrix_eq_twice_card_edges` and
 `Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace` and
-`SimpleGraph.sum_degrees_eq_twice_card_edges`.
+`SimpleGraph.sum_degrees_eq_twice_card_edges`. Eigenvalue counts below a threshold agree
+with the spectrum-multiset count
+(`SimpleGraph.card_filter_lapEigenvalues_lt_eq_card_filter_lapSpectrum`),
+and the at-or-above and below counts partition the vertex count
+(`SimpleGraph.card_filter_lapEigenvalues_ge_add_lt`).
 
 The Laplacian is positive semidefinite, so all its eigenvalues are nonnegative. Its kernel has
 one dimension for every connected component, so its rank is `n` minus the number `c` of
@@ -36,11 +43,15 @@ eigenvalue at index `i` vanishes exactly when `n ≤ i + c`
 (`SimpleGraph.card_lapEigenvalues_eq_zero`). In particular the smallest eigenvalue is `0`.
 
 The largest eigenvalue `SimpleGraph.largestLapEigenvalue` is the entry at index `0` on a nonempty
-vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
-(`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
-`SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
-and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
-connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
+vertex type, and the prefix sum of length one (`SimpleGraph.prefixSum_one_lapEigenvalues`); it
+bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx` (`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The
+algebraic connectivity `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue
+`νₙ₋₁`, at index `n - 2`, and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly
+when the graph is connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). If `c` is a
+Laplacian eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the eigenvalue at index
+`n - 1 - j` (`SimpleGraph.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`); at
+`j = 1` this gives `a(G) = c`
+(`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
@@ -51,7 +62,9 @@ row sums of the signless Laplacian. This gives
 `SimpleGraph.lapSpectrum` is the multiset of roots of the real Laplacian characteristic polynomial.
 `SimpleGraph.card_lapSpectrum` counts its entries, `SimpleGraph.mem_lapSpectrum_iff` identifies its
 support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
-`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list.
+`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list, and
+`SimpleGraph.lapEigenvalues_eq_of_lapSpectrum_eq` reads the sorted list off the multiset when the
+multiset is given as the values of a nonincreasing function.
 
 The second-moment identity `SimpleGraph.sum_map_sq_lapSpectrum` is adapted from
 `ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
@@ -168,6 +181,28 @@ theorem sum_lapEigenvalues : ∑ i, G.lapEigenvalues i = 2 * (G.edgeFinset.card 
 theorem lapEigenvalues_antitone : Antitone G.lapEigenvalues :=
   (G.isHermitian_lapMatrix ℝ).eigenvalues₀_antitone
 
+/-- Counting eigenvalues below a threshold as a `Finset.filter` agrees with
+counting them in the Laplacian spectrum multiset. -/
+theorem card_filter_lapEigenvalues_lt_eq_card_filter_lapSpectrum (c : ℝ) :
+    #{i | G.lapEigenvalues i < c} = (G.lapSpectrum.filter (· < c)).card := by
+  rw [G.lapSpectrum_eq_map_lapEigenvalues, Finset.card_def, Finset.filter_val,
+    Multiset.filter_map, Multiset.card_map]
+  simp only [Function.comp_def]
+
+/-- The eigenvalues at least a threshold and those below it partition the sorted list:
+`#{i | c ≤ νᵢ} + #{i | νᵢ < c} = n`. -/
+theorem card_filter_lapEigenvalues_ge_add_lt (c : ℝ) :
+    #{i | c ≤ G.lapEigenvalues i} + #{i | G.lapEigenvalues i < c} = Fintype.card V := by
+  have h := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset (Fin (Fintype.card V))))
+    (p := fun i => c ≤ G.lapEigenvalues i)
+  rw [Finset.card_univ, Fintype.card_fin] at h
+  have h2 : (Finset.univ.filter (fun i => ¬ c ≤ G.lapEigenvalues i)) =
+      Finset.univ.filter (fun i => G.lapEigenvalues i < c) :=
+    Finset.filter_congr fun i _ => not_le
+  rw [h2] at h
+  exact h
+
 /-- The Laplacian eigenvalues are nonnegative. -/
 theorem lapEigenvalues_nonneg (i : Fin (Fintype.card V)) : 0 ≤ G.lapEigenvalues i :=
   (posSemidef_lapMatrix ℝ G).eigenvalues₀_nonneg i
@@ -202,6 +237,20 @@ theorem lapEigenvalues_eq_zero_of_add_one_eq {i : Fin (Fintype.card V)}
   have := Fintype.card_pos (α := G.ConnectedComponent)
   exact (G.lapEigenvalues_eq_zero_iff i).mpr (by omega)
 
+/-- The sorted Laplacian eigenvalues are determined by the Laplacian spectrum: if the spectrum is
+the multiset of values `f 0, …, f (n - 1)` of a nonincreasing `f : ℕ → ℝ`, then the eigenvalue at
+index `j` is `f j`. -/
+theorem lapEigenvalues_eq_of_lapSpectrum_eq {f : ℕ → ℝ} (hf : Antitone f)
+    (h : G.lapSpectrum = (Multiset.range (Fintype.card V)).map f) (j : Fin (Fintype.card V)) :
+    G.lapEigenvalues j = f j := by
+  have hl : List.ofFn G.lapEigenvalues = List.ofFn fun j : Fin (Fintype.card V) ↦ f j := by
+    refine List.Perm.eq_of_sortedGE ?_ ?_ ?_
+    · exact List.sortedGE_ofFn_iff.2 G.lapEigenvalues_antitone
+    · exact List.sortedGE_ofFn_iff.2 (hf.comp_monotone Fin.val_strictMono.monotone)
+    · rw [← Multiset.coe_eq_coe, ← Fin.univ_val_map, ← Fin.univ_val_map,
+        ← lapSpectrum_eq_map_lapEigenvalues, h, Fin.univ_val_map_eq_map_range]
+  exact congrFun (List.ofFn_injective hl) j
+
 /-! ### The largest eigenvalue -/
 
 /-- The largest Laplacian eigenvalue `ν₁` of a graph on a nonempty vertex type, at index `0`. -/
@@ -218,6 +267,12 @@ theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.ca
 
 theorem largestLapEigenvalue_nonneg [Nonempty V] : 0 ≤ G.largestLapEigenvalue :=
   G.lapEigenvalues_nonneg _
+
+/-- The prefix sum of length one of the Laplacian eigenvalues is the largest eigenvalue. -/
+theorem prefixSum_one_lapEigenvalues [Nonempty V] :
+    TauCeti.prefixSum 1 G.lapEigenvalues = G.largestLapEigenvalue := by
+  rw [← zero_add 1, TauCeti.prefixSum_succ Fintype.card_pos, TauCeti.prefixSum_zero, zero_add,
+    largestLapEigenvalue_def]
 
 /-- **The variational upper bound for the largest Laplacian eigenvalue.** For every real vector
 `x`, the quadratic form `xᵀLx` is at most `ν₁ · xᵀx`. -/
@@ -240,6 +295,74 @@ theorem algebraicConnectivity_of_two_le (h : 2 ≤ Fintype.card V) :
 theorem algebraicConnectivity_of_lt_two (h : Fintype.card V < 2) :
     G.algebraicConnectivity = 0 :=
   dite_eq_right (by omega)
+
+/-- A Laplacian eigenvalue keeps the below-count under the vertex count: the index at `c`
+itself is not counted. -/
+theorem card_filter_lapEigenvalues_lt_lt_card_of_mem_lapSpectrum {c : ℝ}
+    (hc : c ∈ G.lapSpectrum) : #{i | G.lapEigenvalues i < c} < Fintype.card V := by
+  rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
+  obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
+  have hge1 : 1 ≤ #{i | c ≤ G.lapEigenvalues i} :=
+    Finset.card_pos.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩⟩
+  have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
+  omega
+
+/-- **The eigenvalue at a prescribed position from a below-count.** If `c` is a Laplacian
+eigenvalue of `G` and exactly `j` sorted eigenvalues lie strictly below `c`, then `c` is
+the eigenvalue at index `n - 1 - j`, the `(j+1)`-th smallest. -/
+theorem lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt
+    {c : ℝ} {j : ℕ} (hc : c ∈ G.lapSpectrum)
+    (hcount : #{i | G.lapEigenvalues i < c} = j) (hj : j < Fintype.card V) :
+    G.lapEigenvalues ⟨Fintype.card V - 1 - j, by omega⟩ = c := by
+  have hj' := G.card_filter_lapEigenvalues_lt_lt_card_of_mem_lapSpectrum hc
+  rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
+  obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
+  have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
+  apply le_antisymm
+  · by_contra h
+    push Not at h
+    have hgt : Fintype.card V - 1 - j < #{i | c < G.lapEigenvalues i} :=
+      (Tuple.lt_card_gt_iff_apply_gt_of_antitone G.lapEigenvalues_antitone).2 h
+    have hsub : Finset.univ.filter (fun i => c < G.lapEigenvalues i) ⊂
+        Finset.univ.filter (fun i => c ≤ G.lapEigenvalues i) := by
+      rw [Finset.ssubset_iff_subset_ne]
+      refine ⟨?_, ?_⟩
+      · intro i hi
+        rw [Finset.mem_filter] at hi ⊢
+        exact ⟨hi.1, hi.2.le⟩
+      · intro heq
+        have hk' : k ∈ Finset.univ.filter (fun i => c ≤ G.lapEigenvalues i) :=
+          Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩
+        rw [← heq, Finset.mem_filter] at hk'
+        rw [hk] at hk'
+        exact lt_irrefl _ hk'.2
+    have hlt := Finset.card_lt_card hsub
+    omega
+  · by_contra h
+    push Not at h
+    have hge : ¬ (⟨Fintype.card V - 1 - j, by omega⟩ : Fin (Fintype.card V)) <
+        #{i | c ≤ G.lapEigenvalues i} := by
+      rw [Tuple.lt_card_ge_iff_apply_ge_of_antitone G.lapEigenvalues_antitone]
+      exact not_le.2 h
+    have hle : #{i | c ≤ G.lapEigenvalues i} ≤ Fintype.card V - 1 - j := by
+      by_contra hc'
+      push Not at hc'
+      exact hge (by exact_mod_cast hc')
+    omega
+
+/-- **The algebraic connectivity from a one-below spectral count.** If `c` is a Laplacian
+eigenvalue of `G` and exactly one sorted eigenvalue lies strictly below `c`, then the
+algebraic connectivity `a(G)` equals `c`: the `j = 1` case of
+`lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`. -/
+theorem algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one
+    {c : ℝ} (hc : c ∈ G.lapSpectrum)
+    (hcount : #{i | G.lapEigenvalues i < c} = 1) :
+    G.algebraicConnectivity = c := by
+  have h2 : 2 ≤ Fintype.card V := by
+    have hlt := G.card_filter_lapEigenvalues_lt_lt_card_of_mem_lapSpectrum hc
+    omega
+  rw [G.algebraicConnectivity_of_two_le h2]
+  exact G.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt hc hcount (by omega)
 
 theorem algebraicConnectivity_nonneg : 0 ≤ G.algebraicConnectivity := by
   unfold algebraicConnectivity

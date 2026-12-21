@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Ring.Hom
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Circles centred on the real line
@@ -21,15 +23,28 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the 
 extended norm `‖w‖ₑ` through `normSq` (`Complex.eNorm_sq_eq_ofReal_normSq`), and its fourth power
 as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and records that a
 nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
+It also writes the inverse of `x ± y i` in coordinates, with denominator
+`normSq (x ± y i) = x² + y²` (`Complex.inv_ofReal_add_ofReal_mul_I`,
+`Complex.inv_ofReal_sub_ofReal_mul_I`). Under a ring homomorphism to `ℂ`, a square root of an
+integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`).
 
 ## Main results
 
+* `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
+  root of an integer `D` has norm `√|D|`.
+* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
+* `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
+  `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
 * `Complex.sq_norm_eq_of_sub_ofReal_sq_eq`: if `(z - m) ^ 2 = r` with `m` real and `r ≤ 0`,
   then `‖z‖ ^ 2 = m ^ 2 - r`.
+* `Complex.inv_ofReal_add_ofReal_mul_I`, `Complex.inv_ofReal_sub_ofReal_mul_I`: the inverse of
+  `x ± y i` in coordinates, `x / (x² + y²) ∓ (y / (x² + y²)) i`.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `TauCeti.setOf_norm_lt_and_norm_div_sub_one_lt`: a disc intersected with a bound on
+  `‖z / (z - 1)‖` is a disc intersected with an Apollonius region.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
 * `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
@@ -47,6 +62,8 @@ nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Comp
   `2 |re z| / R`.
 * `Complex.sqrt_sq_add_sq_le_norm_add_mul_I`: a lower bound from a nonnegative real-coordinate
   margin at a fixed imaginary height.
+* `Complex.norm_le_norm_of_im_eq_of_abs_re_le`: at a fixed imaginary part, the norm increases
+  with the absolute value of the real part.
 * `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
 * `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
 * `Complex.eNorm_of_nonneg`: `‖(r : ℂ)‖ₑ = ENNReal.ofReal r` for `0 ≤ r`.
@@ -63,6 +80,15 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
 
+open scoped ComplexConjugate in
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+theorem sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
+
 /-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
 theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
     ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 + 2 * t * z.re := by
@@ -75,6 +101,19 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
+
+/-- The squared distance from `z` to a natural-number point on the real axis, in coordinates. -/
+theorem normSq_sub_natCast (z : ℂ) (c : ℕ) :
+    normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
+  rw [← ofReal_natCast, normSq_sub_ofReal]
+
+/-- The monic quadratic with roots `r` and `conj r` has real coefficients:
+`(w - r) (w - conj r) = w ^ 2 - 2 (re r) w + normSq r`. -/
+theorem sub_mul_sub_conj (w r : ℂ) :
+    (w - r) * (w - (starRingEnd ℂ) r) = w ^ 2 - 2 * (r.re : ℂ) * w + (normSq r : ℂ) := by
+  have h := add_conj r
+  push_cast at h
+  linear_combination (-w) * h + mul_conj r
 
 /-- If `(z - m) ^ 2 = r` for real `m` and `r ≤ 0`, then `z` lies on the vertical line through
 `m`, so `‖z‖ ^ 2 = m ^ 2 - r`. -/
@@ -92,6 +131,21 @@ theorem sq_norm_eq_of_sub_ofReal_sq_eq {z : ℂ} {m r : ℝ} (hr : r ≤ 0)
   rw [Complex.sq_norm, normSq_apply, show z.re = m by linarith]
   rw [show z.re = m by linarith] at hre
   nlinarith
+
+/-- The inverse of `x + y i` in coordinates: `(x + y i)⁻¹ = x / (x² + y²) - (y / (x² + y²)) i`. -/
+theorem inv_ofReal_add_ofReal_mul_I (x y : ℝ) :
+    ((x : ℂ) + y * I)⁻¹ =
+      ((x / (x ^ 2 + y ^ 2) : ℝ) : ℂ) - ((y / (x ^ 2 + y ^ 2) : ℝ) : ℂ) * I := by
+  rw [inv_def, normSq_add_mul_I]
+  simp only [map_add, conj_ofReal, map_mul, conj_I]
+  push_cast
+  ring
+
+/-- The inverse of `x - y i` in coordinates: `(x - y i)⁻¹ = x / (x² + y²) + (y / (x² + y²)) i`. -/
+theorem inv_ofReal_sub_ofReal_mul_I (x y : ℝ) :
+    ((x : ℂ) - y * I)⁻¹ =
+      ((x / (x ^ 2 + y ^ 2) : ℝ) : ℂ) + ((y / (x ^ 2 + y ^ 2) : ℝ) : ℂ) * I := by
+  simpa [sub_eq_add_neg, neg_div] using inv_ofReal_add_ofReal_mul_I x (-y)
 
 /-- The transformation `z ↦ z / (z - 1)` has modulus greater than one precisely to the right of
 the line `re z = 1 / 2`, except at `1`, where Lean's division by zero gives zero. -/
@@ -198,6 +252,14 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
   rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   nlinarith only [ha, hac, sq_abs c]
 
+/-- A complex number has norm at most that of one with the same imaginary part and a real part
+of at least the same absolute value. -/
+theorem norm_le_norm_of_im_eq_of_abs_re_le (z : ℂ) {w : ℂ} (him : z.im = w.im)
+    (hre : |z.re| ≤ |w.re|) : ‖z‖ ≤ ‖w‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply, him]
+  nlinarith [sq_le_sq.2 hre]
+
 /-- The square of the extended norm of a complex number is its squared norm, in `ℝ≥0∞`. -/
 theorem eNorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), normSq_eq_norm_sq]
@@ -215,6 +277,21 @@ theorem eNorm_of_nonneg {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.
 
 end Complex
 
+namespace TauCeti
+
+/-- For `r ≤ 1`, the set of the `z` with `‖z‖ < r` and `‖z/(z - 1)‖ < s` is the intersection of
+the disc `‖z‖ < r` with the region `‖z‖ < s ‖z - 1‖`. -/
+theorem setOf_norm_lt_and_norm_div_sub_one_lt {r : ℝ} (hr : r ≤ 1) (s : ℝ) :
+    {z : ℂ | ‖z‖ < r ∧ ‖z / (z - 1)‖ < s} = Metric.ball 0 r ∩ {z | ‖z‖ < s * ‖z - 1‖} := by
+  ext z
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, mem_ball_zero_iff]
+  refine and_congr_right fun hz ↦ ?_
+  have hz1 : 0 < ‖z - 1‖ :=
+    norm_pos_iff.2 (sub_one_ne_zero_of_norm_lt_one (hz.trans_le hr))
+  rw [norm_div, div_lt_iff₀ hz1]
+
+end TauCeti
+
 namespace Real
 
 /-- The modulus of `x / (x - 1)` is less than one for a real `x < 1 / 2`. -/
@@ -231,3 +308,15 @@ theorem mem_sphere_of_normSq_sub_eq (x : ℝ) {m ρ : ℝ} (hρ : 0 ≤ ρ)
     Real.sqrt_sq hρ]
 
 end Real
+
+namespace RingHom
+
+/-- Under a ring homomorphism to `ℂ`, a square root of an integer `D` has norm `√|D|`. -/
+theorem norm_apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Ring E] (σ : E →+* ℂ) {D : ℤ}
+    {b : E} (hb : b ^ 2 = (D : E)) : ‖σ b‖ = √|(D : ℝ)| := by
+  have hs : ‖σ b‖ ^ 2 = |(D : ℝ)| := by
+    simpa only [norm_pow, Complex.norm_intCast] using
+      congrArg (fun z : ℂ ↦ ‖z‖) (TauCeti.sq_map_of_sq_eq_intCast σ hb)
+  rw [← hs, Real.sqrt_sq (norm_nonneg _)]
+
+end RingHom

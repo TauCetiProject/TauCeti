@@ -31,6 +31,8 @@ Let `C` be a preadditive category with finite biproducts and `M` an object of `C
 * `TauCeti.additiveClosure_iff_exists_sum_comp_eq_id`: `X ∈ add M` exactly when `𝟙 X` is a finite
   sum of composites `X ⟶ M ⟶ X`.
 * `CategoryTheory.Retract.additiveClosure_le`: `add M ≤ add N` when `M` is a direct summand of `N`.
+* `CategoryTheory.ObjectProperty.directed_additiveClosure_subtype`: the additive closures of
+  objects in a property closed under binary products form a directed family.
 * `CategoryTheory.Functor.additiveClosure_le_inverseImage`: a functor preserving finite products
   carries `add M` into `add (F M)`.
 -/
@@ -98,6 +100,17 @@ theorem additiveClosure_le_iff {Q : ObjectProperty C} [Q.IsStableUnderRetracts]
 theorem _root_.CategoryTheory.Retract.additiveClosure_le {N : C} (h : Retract M N) :
     additiveClosure M ≤ additiveClosure N :=
   additiveClosure_le_iff.2 ((additiveClosure N).prop_of_retract h (additiveClosure_self N))
+
+attribute [local instance] hasBinaryBiproducts_of_finite_biproducts in
+/-- If `P` is closed under binary products, the additive closures of its objects form a
+directed family. A common upper bound is the additive closure of their biproduct. -/
+theorem _root_.CategoryTheory.ObjectProperty.directed_additiveClosure_subtype
+    (P : ObjectProperty C) [P.IsClosedUnderBinaryProducts] :
+    Directed (· ≤ ·) (fun T : Subtype P ↦ additiveClosure T.val) := by
+  intro X Y
+  let b := BinaryBiproduct.bicone X.val Y.val
+  exact ⟨⟨b.pt, P.prop_of_isLimit_binaryFan (BinaryBiproduct.isLimit _ _) X.property Y.property⟩,
+    b.retract_left.additiveClosure_le, b.retract_right.additiveClosure_le⟩
 
 /-- **Additive closures through sums of composites**: `X` lies in `add M` exactly when the identity
 of `X` is a finite sum of composites `X ⟶ M ⟶ X`. This form mentions no biproducts. -/

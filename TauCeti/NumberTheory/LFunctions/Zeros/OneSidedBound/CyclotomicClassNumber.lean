@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ClassNumber
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv

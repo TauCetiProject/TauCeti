@@ -38,6 +38,10 @@ symplectic vector space target is its specialization to the constant form
   equal to `H_q(t) dt` beyond the height `2` on such an end.
 * `Floer.exists_forall_eq_pairOfPantsPerturbation_add`: the same for a family of core
   perturbations vanishing off a common set, beyond any height `T ≥ 2`.
+* `Floer.exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture`: the same for a
+  parameter family vanishing off a common set for the parameters of a window, on all three ends.
+* `Floer.contMDiffAt_pairOfPantsPerturbation_add`: the perturbed datum `K + δ` is `C^n` on `S × M`
+  when the Hamiltonians and the perturbation are.
 * `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`: for a
   single perturbation supported in the core, on any manifold target, the curvature allowance of
   the sum is at most `B₀ + B₁ + B_∞` plus the curvature allowance of the core perturbation.
@@ -123,6 +127,50 @@ theorem exists_forall_eq_pairOfPantsPerturbation_add {ι M : Type*} {H : Punctur
         K i w x = H q (q.endCoord w).im x • q.endAngularForm w := by
   choose K hK1 hKI hKH using fun i ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs i) (ht i)
   exact ⟨K, hK1, hKI, fun i w x hw ↦ hKH i w x (hT.trans hw)⟩
+
+/-- **A parameter family of core-perturbed data as one-forms, on every end.** If the core
+perturbations `δ_p = δ_{s,p} ds + δ_{t,p} dt` with `p ∈ A` all vanish off the same set `D` on which
+the signed longitudinal coordinate of every end is at most `1`, then the data `K + δ_p` are
+one-forms on `ℂ`, for every parameter `p`, whose `ds` and `dt` components are `K_s + δ_{s,p}` and
+`K_t + δ_{t,p}` in the real coordinates of `S`, and which for `p ∈ A` are `H_q(t) dt` beyond the
+height `2` of every end `q`. -/
+theorem exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture {P M : Type*}
+    {H : Puncture → ℝ → M → ℝ} {δs δt : P → ℝ × ℝ → M → ℝ} {A : Set P} {D : Set (ℝ × ℝ)}
+    (hcore : ∀ z ∈ D, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
+    ∃ K : P → ℂ → M → ℂ →L[ℝ] ℝ,
+      (∀ p z x, K p (Complex.equivRealProdCLM.symm z) x 1 =
+        pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x) ∧
+      (∀ p z x, K p (Complex.equivRealProdCLM.symm z) x Complex.I =
+        pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt p z x) ∧
+      ∀ p ∈ A, ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
+        K p w x = H q (q.endCoord w).im x • q.endAngularForm w :=
+  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + (δs p (Complex.equivRealProdCLM w) x •
+      Complex.reCLM + δt p (Complex.equivRealProdCLM w) x • Complex.imCLM),
+    fun _ _ _ ↦ by simp, fun _ _ _ ↦ by simp,
+    fun p hp q _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
+      (fun z hz ↦ hcore z hz q) (hs p hp) (ht p hp) hw x⟩
+
+/-- **A core-perturbed datum is smooth.** For Hamiltonians of period one which are `C^n` on
+`ℝ × M` and a perturbation `δ = δ_s ds + δ_t dt` whose components are `C^n` on `(ℝ × ℝ) × M`, the
+datum `K + δ`, as a one-form on `ℂ`, is `C^n` on `S × M`. -/
+theorem contMDiffAt_pairOfPantsPerturbation_add {E G M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
+    [ChartedSpace G M] {n : ℕ∞} {H : Puncture → ℝ → M → ℝ} (hH : ∀ q, Function.Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry (H q)))
+    {δs δt : ℝ × ℝ → M → ℝ} (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (Function.uncurry δs))
+    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (Function.uncurry δt))
+    (w : ThricePuncturedSphere) (x : M) :
+    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
+      (fun p : ℂ × M ↦ pairOfPantsPerturbation H p.1 p.2 +
+        (δs (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
+          δt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM)) ((w : ℂ), x) := by
+  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
+      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
+    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
+  exact (contMDiffAt_pairOfPantsPerturbation hH hHs w x).add
+    (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
+      ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
 
 end TauCeti.Floer
 

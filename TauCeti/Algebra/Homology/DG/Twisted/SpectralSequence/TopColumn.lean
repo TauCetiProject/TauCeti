@@ -114,6 +114,10 @@ and does not prove the identification of the restriction with the shriek map.
   index, a class has zero component exactly when it comes from the generators of lower index.
 * `TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`: and
   exactly when it vanishes on the top column of the limit page.
+* `TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_of_indexToTopColumnEInfty_eq_zero`: with
+  several generators of top index, a class vanishing on the top column has zero component at each.
+* `TauCeti.TwistingCocycle.coe_topComponentCohomology_congr`: the component at a generator of top
+  index does not depend on how the top index is written.
 * `TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`,
   `TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`: the
   restriction to the generators of top index and the component at one of them are natural in the
@@ -368,6 +372,17 @@ theorem topComponentCohomology_eq_zero_iff (x : {x // ind x = q + 1})
   rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.map_eq_zero_iff, m.homologyMap_topComponent_eq_zero_iff dM hM hq x hx]
 
+/-- **A class vanishing on the top column has zero component at every generator of top index.**
+This needs no uniqueness of the generator of top index: the component at `x` factors through the
+restriction to all the generators of top index, which vanishes with the top column. -/
+theorem topComponentCohomology_eq_zero_of_indexToTopColumnEInfty_eq_zero
+    (x : {x // ind x = q + 1}) {k : ℤ} {α : (m.twistedCochainComplex dM hM).homology k}
+    (hα : (m.indexToTopColumnEInfty dM hM hq k).hom α = 0) :
+    m.topComponentCohomology dM hM hq x k α = 0 := by
+  rw [indexToTopColumnEInfty_eq_zero_iff] at hα
+  rw [topComponentCohomology, LinearMap.comp_apply, topComponent, homologyMap_comp,
+    ModuleCat.hom_comp, LinearMap.comp_apply, hα, map_zero, map_zero]
+
 /-- **Classes detected on the top column, by their component at the top generator.** If `x` is the
 only generator of index `q + 1`, a cohomology class of the twisted complex vanishes on the top
 column of the limit page of the index spectral sequence exactly when its component at `x` vanishes
@@ -379,6 +394,17 @@ theorem indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero
       m.topComponentCohomology dM hM hq x k α = 0 := by
   rw [indexToTopColumnEInfty_eq_zero_iff, homologyMap_topIndexRestriction_eq_zero_iff,
     m.topComponentCohomology_eq_zero_iff dM hM hq x hx]
+
+/-- The class in `H(ℳ)` of the component at a generator of top index does not depend on how the
+top index `q + 1` is written: for `q = q'`, the components at the same generator agree. -/
+theorem coe_topComponentCohomology_congr {q' : ℤ} (hqq' : q = q') (hq' : ∀ x, ind x ≤ q' + 1)
+    (x : {x // ind x = q + 1}) (x' : {x // ind x = q' + 1}) (hx : x.val = x'.val) (k : ℤ)
+    (α : (m.twistedCochainComplex dM hM).homology k) :
+    (m.topComponentCohomology dM hM hq x k α : hM.Cohomology) =
+      m.topComponentCohomology dM hM hq' x' k α := by
+  subst hqq'
+  obtain rfl : x = x' := Subtype.ext hx
+  rfl
 
 /-! ### Naturality in the coefficients -/
 

@@ -67,6 +67,10 @@ variable (a : R)
 @[simp] theorem orderTwoForm_a₄ : (orderTwoForm a).a₄ = 1 := (rfl)
 @[simp] theorem orderTwoForm_a₆ : (orderTwoForm a).a₆ = 0 := (rfl)
 
+/-- The coefficient `a₄` of `y² + axy = x³ + x` is a unit (it is `1`). -/
+theorem isUnit_orderTwoForm_a₄ : IsUnit (orderTwoForm a).a₄ := by
+  simp
+
 /-- The invariant `b₂` of `y² + axy = x³ + x` is `a²`. -/
 @[simp]
 theorem orderTwoForm_b₂ : (orderTwoForm a).b₂ = a ^ 2 := by

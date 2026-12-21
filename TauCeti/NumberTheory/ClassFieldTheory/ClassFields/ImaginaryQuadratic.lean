@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
 public import TauCeti.NumberTheory.NumberField.Quadratic.ResidueUnits
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
+import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.Global.RayClass.ImaginaryQuadratic
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
@@ -32,6 +33,9 @@ see `TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic`,
 * Unconditional relative tower degrees `[K_(6) : K_(2)] = (3 - χ_D(3)).toNat` and
   `[K_(8) : K_(2)] = 8`, valid uniformly for every imaginary quadratic discriminant `D`.
 
+The relative degree formulas hold for any module structure of the upper field over the lower
+one. In particular, the degrees do not depend on the choice of embedding.
+
 ## References
 
 * D. H. Shin, *Generation of class fields by Siegel–Ramachandra invariants*, §§2, 4.
@@ -43,10 +47,11 @@ public noncomputable section
 
 open IsDedekindDomain Module NumberField TauCeti.GlobalNumberFields TauCeti.NumberField
 open scoped NumberField nonZeroDivisors
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar
   fundamentalDiscriminantChar_le_one fundamentalDiscriminantChar_neg_four_two
   fundamentalDiscriminantChar_neg_four_three fundamentalDiscriminantChar_neg_three_two
   fundamentalDiscriminantChar_neg_three_three)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.ClassFieldTheory
 
@@ -63,8 +68,7 @@ variable [IsTotallyComplex K]
 `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`. -/
 theorem finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
     (hK : finrank ℚ K = 2) {N : ℕ} [NeZero N] (hN : 3 ≤ N)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    [Module (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) *
         Nat.card (𝓞 K)ˣ =
       Nat.card (𝓞 K ⧸ Ideal.span {(N : 𝓞 K)})ˣ := by
@@ -78,8 +82,7 @@ theorem finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
 `#(𝓞 K)ˣ` evaluated by discriminant. -/
 private theorem intCast_finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
     (hK : finrank ℚ K = 2) {N : ℕ} [NeZero N] (hN : 3 ≤ N)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    [Module (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
     (Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) : ℤ) *
         (if discr K = -4 then 4 else if discr K = -3 then 6 else 2) =
       (Nat.card (𝓞 K ⧸ Ideal.span {(N : 𝓞 K)})ˣ : ℤ) := by
@@ -93,15 +96,15 @@ omit [IsTotallyComplex K] in
 (and the uniform bound `χ_D(2), χ_D(3) ≤ 1` away from `-4` and `-3`). -/
 private theorem discr_cases_char_two_three (hK : finrank ℚ K = 2) :
     (discr K = -4 ∧
-      fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 2 = 0 ∧
-      fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 3 = -1) ∨
+      fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2 = 0 ∧
+      fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3 = -1) ∨
     (discr K = -3 ∧
-      fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 2 = -1 ∧
-      fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 3 = 0) ∨
+      fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2 = -1 ∧
+      fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3 = 0) ∨
     (discr K ≠ -4 ∧ discr K ≠ -3 ∧
-      fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 2 ≤ 1 ∧
-      fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 3 ≤ 1) := by
-  generalize hD : isFundamentalDiscr_discr hK = hD'
+      fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2 ≤ 1 ∧
+      fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3 ≤ 1) := by
+  generalize hD : @isFundamentalDiscr_discr K _ _ ⟨hK⟩ = hD'
   clear hD
   generalize discr K = D at hD' ⊢
   rcases eq_or_ne D (-4) with rfl | h4
@@ -117,11 +120,11 @@ private theorem discr_cases_char_two_three (hK : finrank ℚ K = 2) :
 fourth or sixth roots of unity surject onto `(𝓞 K ⧸ (2))ˣ`), and `(2 - χ_D(2)).toNat` (`1`, `2`,
 or `3` according as `2` splits, ramifies, or is inert) for `D < -4`. -/
 theorem finrank_hilbertClassField_rayClassField_two (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 2))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 2))] :
+    [Module (hilbertClassField K) (rayClassField (Modulus.spanNat K 2))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 2)) =
       if discr K = -4 ∨ discr K = -3 then 1
-      else (2 - fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 2).toNat := by
+      else (2 - fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2).toNat := by
   have hrel := congrArg (Nat.cast : ℕ → ℤ) <|
     finrank_hilbertClassField_rayClassField_mul_index_of_infinitePart_eq_empty
       (Modulus.spanNat_infinitePart (K := K) 2)
@@ -136,11 +139,11 @@ theorem finrank_hilbertClassField_rayClassField_two (hK : finrank ℚ K = 2)
 `(3 - χ_D(3)).toNat` (`2`, `3`, or `4` according as `3` splits, ramifies, or is inert) for
 `D < -4`. -/
 theorem finrank_hilbertClassField_rayClassField_three (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 3))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 3))] :
+    [Module (hilbertClassField K) (rayClassField (Modulus.spanNat K 3))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 3)) =
       if discr K = -4 then 2 else if discr K = -3 then 1
-      else (3 - fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 3).toNat := by
+      else (3 - fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3).toNat := by
   have hrel := intCast_finrank_hilbertClassField_rayClassField_spanNat_mul_card_units hK (le_refl 3)
   rw [Nat.cast_ofNat, card_units_quotient_span_three hK] at hrel
   rcases discr_cases_char_two_three hK with ⟨hD, _, hc3⟩ | ⟨hD, _, hc3⟩ | ⟨h4, h3, _, _⟩
@@ -150,12 +153,13 @@ theorem finrank_hilbertClassField_rayClassField_three (hK : finrank ℚ K = 2)
 
 /-- **Degree of `K_(6)` over the Hilbert class field** for all imaginary quadratic fields. -/
 theorem finrank_hilbertClassField_rayClassField_six (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 6))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 6))] :
+    [Module (hilbertClassField K) (rayClassField (Modulus.spanNat K 6))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 6)) =
       (if discr K = -4 ∨ discr K = -3 then 1
-        else (2 - fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 2).toNat) *
-        (3 - fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 3).toNat := by
+        else (2 - fundamentalDiscriminantChar (discr K)
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2).toNat) *
+        (3 - fundamentalDiscriminantChar (discr K)
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3).toNat := by
   have hrel := intCast_finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
     hK (N := 6) (by decide)
   rw [Nat.cast_ofNat, card_units_quotient_span_six hK] at hrel
@@ -168,12 +172,11 @@ theorem finrank_hilbertClassField_rayClassField_six (hK : finrank ℚ K = 2)
 
 /-- **Degree of `K_(8)` over the Hilbert class field** for all imaginary quadratic fields. -/
 theorem finrank_hilbertClassField_rayClassField_eight (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 8))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 8))] :
+    [Module (hilbertClassField K) (rayClassField (Modulus.spanNat K 8))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 8)) =
       8 * (if discr K = -4 ∨ discr K = -3 then 1
         else (2 - fundamentalDiscriminantChar (discr K)
-          (isFundamentalDiscr_discr hK) 2).toNat) := by
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2).toNat) := by
   have hrel := intCast_finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
     hK (N := 8) (by decide)
   rw [Nat.cast_ofNat, card_units_quotient_span_eight hK] at hrel
@@ -182,61 +185,34 @@ theorem finrank_hilbertClassField_rayClassField_eight (hK : finrank ℚ K = 2)
   · simp [hD, hc2] at hrel ⊢; omega
   · simp [h4, h3] at hrel ⊢; omega
 
+/-- The inclusion used to compute auxiliary degrees over the Hilbert class field. -/
+local instance (𝔪 : Modulus K) : Algebra (hilbertClassField K) (rayClassField 𝔪) :=
+  (IntermediateField.inclusion (hilbertClassField_le_rayClassField 𝔪)).toAlgebra
+
 /-- **Unconditional relative degree `[K_(6) : K_(2)] = 3 - χ_D(3)`** for every imaginary quadratic
 field `K` (including `D = -4` and `D = -3`, since the unit congruence subgroup shrinks from `{±1}`
 to `{1}` between levels `2` and `6`). -/
 theorem finrank_rayClassField_two_rayClassField_six (hK : finrank ℚ K = 2)
-    [Algebra (rayClassField (Modulus.spanNat K 2)) (rayClassField (Modulus.spanNat K 6))]
-    [IsScalarTower K (rayClassField (Modulus.spanNat K 2))
-      (rayClassField (Modulus.spanNat K 6))] :
+    [Module (rayClassField (Modulus.spanNat K 2)) (rayClassField (Modulus.spanNat K 6))] :
     Module.finrank (rayClassField (Modulus.spanNat K 2))
         (rayClassField (Modulus.spanNat K 6)) =
-      (3 - fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) 3).toNat := by
-  let : Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 2)) :=
-    (IntermediateField.inclusion
-      (hilbertClassField_le_rayClassField (Modulus.spanNat K 2))).toAlgebra
-  have : IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 2)) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  let : Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 6)) :=
-    (IntermediateField.inclusion
-      (hilbertClassField_le_rayClassField (Modulus.spanNat K 6))).toAlgebra
-  have : IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 6)) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  have hmul := finrank_hilbertClassField_mul_finrank_rayClassField
-    (Modulus.spanNat K 2) (Modulus.spanNat K 6)
-  rw [finrank_hilbertClassField_rayClassField_two hK,
-    finrank_hilbertClassField_rayClassField_six hK] at hmul
-  refine Nat.mul_left_cancel ?_ hmul
-  split_ifs
-  · omega
-  · have := fundamentalDiscriminantChar_le_one (isFundamentalDiscr_discr hK) 2; omega
+      (3 - fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3).toNat := by
+  apply Nat.mul_left_cancel (Module.finrank_pos (R := hilbertClassField K)
+    (M := rayClassField (Modulus.spanNat K 2)))
+  rw [Module.finrank_mul_finrank_of_numberField, finrank_hilbertClassField_rayClassField_six hK,
+    finrank_hilbertClassField_rayClassField_two hK]
 
 /-- **Unconditional relative degree `[K_(8) : K_(2)] = 8`** for every imaginary quadratic field `K`
 (including `D = -4` and `D = -3`). -/
 theorem finrank_rayClassField_two_rayClassField_eight (hK : finrank ℚ K = 2)
-    [Algebra (rayClassField (Modulus.spanNat K 2)) (rayClassField (Modulus.spanNat K 8))]
-    [IsScalarTower K (rayClassField (Modulus.spanNat K 2))
-      (rayClassField (Modulus.spanNat K 8))] :
+    [Module (rayClassField (Modulus.spanNat K 2)) (rayClassField (Modulus.spanNat K 8))] :
     Module.finrank (rayClassField (Modulus.spanNat K 2))
         (rayClassField (Modulus.spanNat K 8)) = 8 := by
-  let : Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 2)) :=
-    (IntermediateField.inclusion
-      (hilbertClassField_le_rayClassField (Modulus.spanNat K 2))).toAlgebra
-  have : IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 2)) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  let : Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 8)) :=
-    (IntermediateField.inclusion
-      (hilbertClassField_le_rayClassField (Modulus.spanNat K 8))).toAlgebra
-  have : IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 8)) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  have hmul := finrank_hilbertClassField_mul_finrank_rayClassField
-    (Modulus.spanNat K 2) (Modulus.spanNat K 8)
-  rw [finrank_hilbertClassField_rayClassField_two hK,
-    finrank_hilbertClassField_rayClassField_eight hK] at hmul
-  refine Nat.mul_left_cancel ?_ (hmul.trans (mul_comm 8 _))
-  split_ifs
-  · omega
-  · have := fundamentalDiscriminantChar_le_one (isFundamentalDiscr_discr hK) 2; omega
+  apply Nat.mul_left_cancel (Module.finrank_pos (R := hilbertClassField K)
+    (M := rayClassField (Modulus.spanNat K 2)))
+  rw [Module.finrank_mul_finrank_of_numberField, finrank_hilbertClassField_rayClassField_eight hK,
+    finrank_hilbertClassField_rayClassField_two hK, mul_comm]
 
 end Degrees
 

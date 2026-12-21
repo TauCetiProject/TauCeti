@@ -679,6 +679,21 @@ theorem product_inl_mulSingle_smul [DecidableEq ι] (i : ι) (g : D) (x : ι →
     simp
   · simp [hji]
 
+variable {D ι} in
+/-- The product action moves a function supported at `i` to one supported at the image of `i`
+under the top permutation, scaled there by the base coordinate. -/
+@[simp]
+theorem smul_single [DecidableEq ι] {M : Type*} [AddMonoid M] [DistribMulAction D M]
+    (w : WreathProduct D ι) (i : ι) (a : M) :
+    w • (Pi.single i a : ι → M) = Pi.single (w.right i) (w.left (w.right i) • a) := by
+  funext k
+  rw [product_smul]
+  by_cases hk : k = w.right i
+  · subst hk
+    simp
+  · have hk' : w.right⁻¹ k ≠ i := fun h ↦ hk (by rw [← h]; simp)
+    rw [Pi.single_eq_of_ne hk, Pi.single_eq_of_ne hk', smul_zero]
+
 /-- The permutation representation of the product wreath-product action on `ι → Λ`. -/
 def productToPerm : WreathProduct D ι →* Equiv.Perm (ι → Λ) :=
   MulAction.toPermHom (WreathProduct D ι) (ι → Λ)

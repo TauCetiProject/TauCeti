@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.BigOperators.Group.List
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Tactic.Linarith
-public import TauCeti.Combinatorics.Network.WeightedDistance
+public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
 /-!
 # Weighted distances on small arrow families

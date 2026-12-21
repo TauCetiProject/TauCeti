@@ -116,7 +116,7 @@ theorem mem_traceDual {I : Submodule Λ E} {x : E} :
     x ∈ traceDual K I ↔ ∀ y ∈ I, Algebra.trace K E (x * y) ∈ (algebraMap R K).range := by
   rw [← Submodule.restrictScalars_mem R, restrictScalars_traceDual,
     LinearMap.BilinForm.mem_dualSubmodule]
-  simp [Algebra.traceForm_apply, Submodule.mem_one, RingHom.mem_range]
+  simp [Algebra.traceForm_apply, Submodule.mem_one]
 
 /-- Taking trace duals reverses inclusions. -/
 theorem traceDual_anti {I J : Submodule Λ E} (h : I ≤ J) : traceDual K J ≤ traceDual K I :=
@@ -218,7 +218,7 @@ private theorem trace_eq (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) (c�
     have h0 : b 0 = 1 := by simp [b, basisK_apply, hb]
     have h := congrArg (fun x => b.repr x 1) hc
     simp only [Algebra.algebraMap_eq_smul_one, ← h0, ← basisK_apply bΛ hΛ, map_smul,
-      Basis.repr_self, Finsupp.smul_apply] at h
+      Basis.repr_self, smul_apply] at h
     simp [b] at h
   have htr : Algebra.trace K E (bΛ 1) = algebraMap R K (Algebra.trace R Λ (bΛ 1)) := by
     rw [Algebra.IsQuadraticExtension.trace_eq_neg_of_sq_add_mul_add_eq_zero hα
@@ -422,7 +422,7 @@ generate the discriminant ideal of `Λ` in `R`. The generator itself has norm `N
 this is an equality of ideals rather than of elements. -/
 theorem map_norm_comap_different (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤)
     (hd : Algebra.discr R bΛ ≠ 0) :
-    Ideal.map (Algebra.norm R) ((different K Λ).comap (Algebra.linearMap Λ E)) =
+    Ideal.span (Algebra.norm R '' ((different K Λ).comap (Algebra.linearMap Λ E) : Set Λ)) =
       Ideal.span {Algebra.discr R bΛ} := by
   have := isDomain (R := R) K
   have := Algebra.IsQuadraticExtension.of_basis bΛ
@@ -443,7 +443,7 @@ theorem map_norm_comap_different (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = �
     rw [map_mul]
     exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
   · rw [Set.singleton_subset_iff]
-    exact Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self _)
+    exact Ideal.subset_span ⟨_, Ideal.mem_span_singleton_self _, rfl⟩
 
 end RankTwo
 

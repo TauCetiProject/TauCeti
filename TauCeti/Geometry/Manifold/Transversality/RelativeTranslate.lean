@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Analysis.Calculus.Incidence.RelativeTranslate
 public import TauCeti.Geometry.Manifold.Transversality.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -49,6 +51,9 @@ identically to `V = ℝ`, `M` a point, `f = 0` and `β = 1`, every parameter is 
 * `IsClosed.exists_forall_isTransverseAt_relativeTranslate`: on a Hausdorff σ-compact manifold
   every closed set is the zero set of a suitable cutoff, so a map transverse to `j` along a closed
   set has arbitrarily small transverse perturbations fixing it on that set.
+* `TauCeti.exists_forall_mem_interior_isTransverseAt_relativeTranslate`: on a second-countable
+  manifold with boundary or corners, small relative translates are transverse to `j` at every
+  interior point, the interior being a boundaryless manifold modelled on the model vector space.
 
 ## References
 
@@ -188,5 +193,40 @@ theorem _root_.IsClosed.exists_forall_isTransverseAt_relativeTranslate [T2Space 
     (fun x ↦ (hrange (mem_range_self x)).1) (fun x hx ↦ hgood x ((hzero x).2 hx))
     (le_min hn (by simp)) hr
   exact ⟨p, hpr, hp, fun x hx ↦ hpC ((hzero x).1 hx)⟩
+
+section Interior
+
+variable {E' H' D : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace D] [ChartedSpace H' D]
+
+/-- **Small relative transverse perturbations at the interior points of a manifold with
+corners.** Let `D` be a second-countable `C^n` manifold over a finite-dimensional model with
+corners, `j : N → V` a `C^n` map from a boundaryless Lindelöf manifold, and `f : D → V`,
+`β : D → ℝ` `C^n` maps with `β ≥ 0`, where `n` is at least `dim E' + dim F - dim V + 1`. If `f` is
+transverse to `j` at every interior point of `D` where `β` vanishes, then for every `r > 0` some
+`p` with `‖p‖ < r` makes `relativeTranslate f β p` transverse to `j` at every interior point of
+`D`. The interior is a boundaryless manifold modelled on `E'`
+(`ModelWithCorners.instChartedSpaceInterior`), whose inclusion is a local diffeomorphism, so
+`TauCeti.exists_forall_isTransverseAt_relativeTranslate` applies to it. -/
+theorem exists_forall_mem_interior_isTransverseAt_relativeTranslate [SecondCountableTopology D]
+    [LindelofSpace N] {f : D → V} {β : D → ℝ} {j : N → V} {n : ℕ∞ω} [IsManifold I' n D]
+    [IsManifold J n N] (hf : ContMDiff I' 𝓘(ℝ, V) n f) (hβ : ContMDiff I' 𝓘(ℝ) n β)
+    (hj : ContMDiff J 𝓘(ℝ, V) n j) (hnonneg : ∀ x, 0 ≤ β x)
+    (hgood : ∀ x ∈ I'.interior D, β x = 0 → IsTransverseAt I' J f j x)
+    (hn : ((finrank ℝ E' + finrank ℝ F - finrank ℝ V + 1 : ℕ) : ℕ∞ω) ≤ n) {r : ℝ} (hr : 0 < r) :
+    ∃ p : V, ‖p‖ < r ∧
+      ∀ x ∈ I'.interior D, IsTransverseAt I' J (relativeTranslate f β p) j x := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  have hι := I'.isLocalDiffeomorph_subtypeVal_interior (n := n) (M := D)
+  obtain ⟨p, hp, hpt, -⟩ := exists_forall_isTransverseAt_relativeTranslate (I := 𝓘(ℝ, E'))
+    (hf.comp I'.contMDiff_subtypeVal_interior) (hβ.comp I'.contMDiff_subtypeVal_interior) hj
+    (fun x ↦ hnonneg x)
+    (fun x hx ↦ ((hι x).isTransverseAt_comp_iff hn0).2 (hgood x x.property hx)) hn hr
+  refine ⟨p, hp, fun x hx ↦ ?_⟩
+  have h := hpt ⟨x, hx⟩
+  rw [relativeTranslate_comp] at h
+  exact ((hι ⟨x, hx⟩).isTransverseAt_comp_iff hn0).1 h
+
+end Interior
 
 end TauCeti

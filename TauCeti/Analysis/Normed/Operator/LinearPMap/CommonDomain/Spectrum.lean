@@ -53,7 +53,9 @@ invertible, are dense (`ContinuousLinearMap.eventually_isInvertible_ofReal_smul_
 (`ContinuousLinearMap.exists_mem_Ioo_eventually_isInvertible_ofReal_smul_sub`), and over a compact
 set `s` of times, given a nonempty open interval, there is a radius `δ > 0` such that every
 `δ`-ball of times in `s` carries a common admissible shift from that interval
-(`ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`). These are
+(`ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`; over `ℝ`,
+with the shift chosen for every time and written `A - c • ι`,
+`ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`). These are
 the local choices from which constructions along a path of unbounded self-adjoint operators,
 such as the spectral flow of the bounded transforms `c A (c ι - A)⁻¹`, are glued.
 
@@ -89,6 +91,8 @@ from one point to another
   an admissible real shift.
 * `ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`: uniformly
   local admissible real shifts along a compact family.
+* `ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`: the same over `ℝ`,
+  as a choice of shift at every time.
 * `ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_add`: the number of eigenvalues of a
   real pencil in an open interval is additive.
 
@@ -249,25 +253,26 @@ compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent po
 meets every bounded set in finitely many points. -/
 theorem finite_inter_spectrum_domainOperator [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) {s : Set 𝕜}
-    (hs : Bornology.IsBounded s) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty)
+    {s : Set 𝕜} (hs : Bornology.IsBounded s) :
     (s ∩ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum).Finite := by
   obtain ⟨c₀, hc₀⟩ := h₀
   refine (finite_inter_setOf_not_isInvertible_smul_sub hcpt
-    (mem_resolventSet_domainOperator_iff.1 hc₀) hs).subset fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
-  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_resolventSet_domainOperator_iff.2 h)
+    (mem_continuousResolventSet_domainOperator_iff.1 hc₀) hs).subset
+      fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
+  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_continuousResolventSet_domainOperator_iff.2 h)
 
 /-- **The spectrum of an operator on a compactly embedded domain consists of eigenvalues.** If `ι`
 is compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent point, then `c` lies
 in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `c` is nonzero. -/
 theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty) :
     c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum ↔
       ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker ≠ ⊥ := by
   obtain ⟨c₀, hc₀⟩ := h₀
-  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_domainOperator_iff,
-    isInvertible_smul_sub_iff_injective hcpt (mem_resolventSet_domainOperator_iff.1 hc₀)]
+  rw [LinearPMap.mem_spectrum_iff, mem_continuousResolventSet_domainOperator_iff,
+    isInvertible_smul_sub_iff_injective hcpt (mem_continuousResolventSet_domainOperator_iff.1 hc₀)]
   refine not_congr ⟨fun hinj ↦ (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_, fun hker ↦ ?_⟩
   · -- An eigenvector `ι x` gives `(c • ι - A) x = 0`, so `x = 0`.
     obtain ⟨hy, hAy⟩ := LinearPMap.mem_ker_subScalar_iff.1 hy
@@ -350,6 +355,30 @@ theorem exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub {X : Type*
   exact ⟨c i, hc i, fun u hu hut ↦ hV i u ⟨hi (mem_ball.2 hut), hu⟩⟩
 
 end RCLike
+
+section Real
+
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
+  [NormedAddCommGroup H] [NormedSpace ℝ H] {ι : D →L[ℝ] H}
+
+/-- **Uniformly local admissible shifts, chosen.** Let `ι` be compact and `A` a family of real
+operators continuous on a compact set `s`, such that every `A t` with `t ∈ s` has some invertible
+shift `c₀ • ι - A t`. Given a nonempty open interval `(p, q)`, there are a radius `δ > 0` and a
+choice `c t ∈ (p, q)` for every `t ∈ s` such that `A u - c t • ι` is invertible for all `u ∈ s`
+within `δ` of `t`. -/
+theorem exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul {X : Type*} [PseudoMetricSpace X]
+    (hcpt : IsCompactOperator ι) {A : X → D →L[ℝ] H} {s : Set X} (hs : IsCompact s)
+    (hA : ContinuousOn A s) (h₀ : ∀ t ∈ s, ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible) {p q : ℝ}
+    (hpq : p < q) :
+    ∃ δ > 0, ∃ c : X → ℝ, (∀ t ∈ s, c t ∈ Ioo p q) ∧
+      ∀ t ∈ s, ∀ u ∈ s, dist u t < δ → (A u - c t • ι).IsInvertible := by
+  obtain ⟨δ, hδ, hloc⟩ :=
+    exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hcpt hs hA h₀ hpq
+  choose! c hc hinv using hloc
+  exact ⟨δ, hδ, c, hc, fun t ht u hu hut ↦
+    isInvertible_sub_comm.1 (by simpa using hinv t ht u hu hut)⟩
+
+end Real
 
 section Count
 

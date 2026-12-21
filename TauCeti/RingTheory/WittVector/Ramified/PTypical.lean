@@ -37,7 +37,7 @@ section Ghost
 variable {O : Type*} [CommRing O]
 
 /-- For `π = q = p` the ramified Witt polynomials are Mathlib's `p`-typical Witt polynomials. -/
-theorem ramifiedWittPolynomial_natCast_self (p n : ℕ) :
+theorem ramifiedWittPolynomial_natCast_self (p n : ℕ) [Fact p.Prime] :
     ramifiedWittPolynomial (p : O) p n = wittPolynomial p O n := by
   simp [ramifiedWittPolynomial_def, wittPolynomial_eq_sum_C_mul_X_pow]
 

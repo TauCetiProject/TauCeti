@@ -16,6 +16,7 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Manifold.Instances.PUnit
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -63,12 +64,15 @@ reduced symplectic form.
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+All declarations except the last are in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `levelSubMulActionChartedSpace`, `isManifold_levelSubMulAction`,
   `isSmoothEmbedding_coe_levelSubMulAction`, `range_mfderiv_coe_levelSubMulAction`: the regular
   level `μ⁻¹(c)`, as a `G_c`-space, is an embedded submanifold with tangent spaces `ker dμ`.
 * `contMDiff_levelSubMulActionSubtype`: its `G_c`-equivariant inclusion into `M` is smooth.
+* `isSubmersion_levelSubMulAction_punit`: the map from the regular level to the point is a
+  submersion.
 * `orbitRelQuotientChartedSpace`, `isManifold_orbitRelQuotient`,
   `isSubmersion_quotientMk_levelSubMulAction`: the reduced space `μ⁻¹(c) / G_c` is a smooth
   manifold and the orbit projection is a submersion.
@@ -89,8 +93,13 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   reduced space.
 * `existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`: **the Marsden–Weinstein–Meyer
   theorem**, the unique reduced symplectic form.
+* `mpullback_quotientMk_comp_eq`: a map into the level, read in the reduced space, pulls a
+  two-form `τ` with `π^* τ = i^* σ`, such as the reduced form, back to the pullback of `σ`.
 * `finrank_quotientModelSpace_add_finrank_add_finrank_lieAnnihilator`: when the level is nonempty,
   the reduced space has dimension `dim M - dim 𝔤 - dim 𝔤_c`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`: more generally,
+  for the whole group `G` and a moment map `μ` that need not be equivariant, the pullback of `σ`
+  along any smooth `G`-equivariant map into a level vanishes on the orbit directions.
 
 ## References
 
@@ -105,6 +114,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 public section
 
 noncomputable section
+
+universe u
 
 open Module
 open scoped Manifold ContDiff Topology
@@ -221,6 +232,17 @@ theorem range_mfderiv_coe_levelSubMulAction (z : h.levelSubMulAction c) :
   rw [← h.coe_comp_levelSubMulActionDiffeomorph hreg hn,
     ((h.levelSubMulActionDiffeomorph hreg hn).isLocalDiffeomorph _).range_mfderiv_comp (by simp)]
   exact h.toIsMomentMap.range_mfderiv_coe_level hreg hn _
+
+/-- **The map from a regular level to the point is a submersion**, for the atlas
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulActionChartedSpace`. When the level is a
+single orbit, this map presents the reduced space as a point. -/
+theorem isSubmersion_levelSubMulAction_punit :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    Manifold.IsSubmersion 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, PUnit.{u + 1}) ∞
+      fun _ : h.levelSubMulAction c ↦ PUnit.unit :=
+  letI := h.levelSubMulActionChartedSpace c hreg hn
+  haveI := h.isManifold_levelSubMulAction hreg hn
+  Manifold.isSubmersion_punit _
 
 end Level
 
@@ -426,37 +448,6 @@ theorem diffeomorphOfOrbitSubmersion_symm_apply
   obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
   exact ProperSMul.diffeomorphOfOrbitSubmersion_symm_apply 𝓘(ℝ, F) le_rfl p hp hp_surj hfib z
 
-omit [I'.Boundaryless] [ProperSMul G M] [FiniteDimensional ℝ F]
-  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
-/-- The orbit directions of `G_c` on the level are orbit directions of `G`: the inclusion of the
-level is `G_c`-equivariant, and `G_c` acts on `M` through its inclusion into `G`, so the
-differential of the inclusion carries the fundamental vector field of `ξ ∈ Lie(G_c)` to that of
-its image in `𝔤`. -/
-private theorem mfderiv_coe_fundamentalVectorField
-    [ChartedSpace F ((Lie.coadjointRepresentation ℝ I G).stabilizer c)]
-    [ChartedSpace (Fin n → ℝ) (h.levelSubMulAction c)]
-    [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, Fin n → ℝ) ∞ ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-      (h.levelSubMulAction c)]
-    (hGc : ContMDiff 𝓘(ℝ, F) I ∞
-      (Subtype.val : (Lie.coadjointRepresentation ℝ I G).stabilizer c → G))
-    (hi : ContMDiff 𝓘(ℝ, Fin n → ℝ) I' ∞ (Subtype.val : h.levelSubMulAction c → M))
-    (z : h.levelSubMulAction c)
-    (ξ : GroupLieAlgebra 𝓘(ℝ, F) ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) :
-    mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z
-        (fundamentalVectorField 𝓘(ℝ, Fin n → ℝ) ξ z) =
-      fundamentalVectorField I'
-        (((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
-          𝓘(ℝ, F) I ξ) (z : M) := by
-  have h1 := mfderiv_fundamentalVectorField_of_map_smul (I := 𝓘(ℝ, F))
-    (hi.mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, Fin n → ℝ)) (n := ∞)
-      z).mdifferentiableAt (by simp)) (fun g ↦ SubMulAction.val_smul g z) ξ
-  have h2 := MonoidHom.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := I') (M := M)
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype
-    (hGc.mdifferentiableAt (by simp)) (fun k x ↦ Subgroup.smul_def k x) ξ
-  rw [h2]
-  exact h1
-
 omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- **The orbit directions of the stabilizer on the level.** At a point `z` of the level
@@ -492,7 +483,14 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
   have hφ : φ.range = (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule :=
     Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation d
   -- The inclusion carries the generator of `ξ ∈ Lie(G_c)` to the generator of `φ ξ ∈ 𝔤`.
-  have hcomm := h.mfderiv_coe_fundamentalVectorField d.contMDiff_subtypeVal hemb.contMDiff z
+  have hcomm := fun ξ ↦ mfderiv_fundamentalVectorField_of_map_smul_monoidHom (I := 𝓘(ℝ, F))
+    (IR := I) ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype
+    (hemb.contMDiff.mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, Fin n → ℝ)) (n := ∞)
+      z).mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞)
+      (z : M)).mdifferentiableAt (by simp))
+    (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun g ↦ SubMulAction.val_smul g z) ξ
   ext v
   constructor
   · rintro ⟨u, hu, rfl⟩
@@ -585,12 +583,10 @@ theorem mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent
       InfinitesimalAction.eval_apply, ← h.differential_apply_eq_eval₂]
     exact LinearMap.congr_fun
       ((h.range_mfderiv_coe_levelSubMulAction hreg hn z).le ⟨w, rfl⟩) ξ
-  intro v j hj
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ← SmoothBundleForm.eval₂_apply]
-  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-  · exact key _ _ hj
-  · rw [SmoothBundleForm.eval₂_swap, key _ _ hj, neg_zero]
+  -- So the orbit tangent space of `G_c` lies in the null space of `i^* σ` at `z`.
+  exact fun v j hj ↦ SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
+    (fun u hu ↦ SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ by
+      rw [← SmoothBundleForm.eval₂_apply, key u w hu]) v hj
 
 omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
@@ -753,6 +749,45 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback (hσ : σ.Is
       MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact hzz'.symm)))
     Subtype.val fun k z ↦ SubMulAction.val_smul k z
 
+/-- **Maps into the level, read in the reduced space.** Let `τ` be a two-form on the reduced
+space `μ⁻¹(c) / G_c` with `π^* τ = i^* σ`, such as the reduced symplectic form. For a map `t` from
+a manifold `X` into the level `μ⁻¹(c)`, smooth at `x` as a map into `M`, the map `π ∘ t` into the
+reduced space pulls `τ` back to the pullback of `σ` along `i ∘ t` at `x`. -/
+theorem mpullback_quotientMk_comp_eq
+    {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    (τ : letI := h.orbitRelQuotientChartedSpace c hreg hn d
+      haveI := h.isManifold_orbitRelQuotient hreg hn d
+      SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c)))
+    (hτ : letI := h.levelSubMulActionChartedSpace c hreg hn
+      letI := h.orbitRelQuotientChartedSpace c hreg hn d
+      haveI := h.isManifold_levelSubMulAction hreg hn
+      haveI := h.isManifold_orbitRelQuotient hreg hn d
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff τ =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ)
+    {t : X → h.levelSubMulAction c} {x : X}
+    (ht : ContMDiffAt IX I' ∞ (Subtype.val ∘ t) x) :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    TauCeti.mpullback IX 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (Quotient.mk _ ∘ t) τ.val x =
+      TauCeti.mpullback IX I' (Subtype.val ∘ t) σ.val x := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have hπ := (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
+  -- `t` is smooth into the level, since the level is embedded.
+  have htZ : MDifferentiableAt IX 𝓘(ℝ, Fin n → ℝ) t x :=
+    (hemb.contMDiffAt_iff_comp.2 ht).mdifferentiableAt (by simp)
+  have hτ' := congrArg Subtype.val hτ
+  simp only [SmoothForm.coe_mpullback] at hτ'
+  rw [mpullback_comp_at htZ ((hπ _).mdifferentiableAt (by simp)), hτ',
+    ← mpullback_comp_at htZ ((hemb.contMDiff _).mdifferentiableAt (by simp))]
+
 include hreg hn d in
 /-- **The dimension of the reduced space.** If the form is nondegenerate and the level `μ⁻¹(c)` is
 nonempty, the reduced space `μ⁻¹(c) / G_c` has dimension `dim M - dim 𝔤 - dim 𝔤_c`: its model
@@ -779,6 +814,65 @@ theorem finrank_quotientModelSpace_add_finrank_add_finrank_lieAnnihilator
 end Quotient
 
 end IsEquivariantMomentMap
+
+/-! ### Equivariant maps into a level -/
+
+namespace IsMomentMap
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M]
+  [MulAction G M] [ContMDiffSMul I J ∞ G M]
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P]
+  [MulAction G P] [ContMDiffSMul I I' ∞ G P]
+  {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {f : P → M}
+  {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-- **A form pulled back into a level vanishes on the orbit directions.** Let `μ` be a moment map
+for the fundamental vector fields of `G` on `M`, and let `f : P → M` be a smooth `G`-equivariant
+map into the level `μ⁻¹(c)`, such as the inclusion of a level. Then `f^* σ` vanishes at `z` as soon
+as one of its arguments lies in the orbit tangent space `𝔤 · z` of `P`: `df` carries `ξ_P(z)` to
+`ξ_M(f z)`, and `σ(ξ_M, df w) = d μ_ξ (df w)` is the derivative of the constant `μ_ξ ∘ f`. -/
+theorem mpullback_apply_eq_zero_of_mem_orbitTangent
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hf : ContMDiff I' J ∞ f)
+    (hfG : ∀ (g : G) (z : P), f (g • z) = g • f z) (hμf : ∀ z, μ (f z) = c) (z : P)
+    (v : Fin 2 → TangentSpace I' z) (j : Fin 2)
+    (hj : v j ∈ (InfinitesimalAction.fundamental I G I' P).orbitTangent z) :
+    (SmoothForm.mpullback f hf σ).val z v = 0 := by
+  -- `σ(df ξ_P, df w) = σ(ξ_M, df w) = d μ_ξ (df w) = d (μ_ξ ∘ f) w = 0`.
+  have key (u w : TangentSpace I' z)
+      (hu : u ∈ (InfinitesimalAction.fundamental I G I' P).orbitTangent z) :
+      SmoothBundleForm.eval₂ (SmoothForm.mpullback f hf σ) z u w = 0 := by
+    obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ z).1 hu
+    have hfz : MDifferentiableAt I' J f z := hf.mdifferentiableAt (by simp)
+    -- `df` carries the fundamental vector field of `P` to that of `M`.
+    have hdf : mfderiv I' J f z (InfinitesimalAction.fundamental I G I' P ξ z) =
+        InfinitesimalAction.fundamental I G J M ξ (f z) := by
+      simpa only [InfinitesimalAction.fundamental_apply] using
+        mfderiv_fundamentalVectorField_of_map_smul hfz
+          ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) z).mdifferentiableAt
+            (by simp)) (hfG · z) ξ
+    -- `μ_ξ ∘ f` is constant on `P`, so its derivative vanishes.
+    have hconst : mvfderiv I' ((fun y ↦ μ y ξ) ∘ f) z = 0 := by
+      have : (fun y ↦ μ y ξ) ∘ f = fun _ ↦ c ξ := funext fun y ↦ by
+        simp only [Function.comp_apply, hμf]
+      rw [this, mvfderiv_const]
+    rw [SmoothForm.eval₂_mpullback, hdf, h.eval₂_apply,
+      ← mvfderiv_comp_apply z (h.mdifferentiableAt ξ (f z)) hfz, hconst]
+    simp
+  -- So the orbit tangent space lies in the null space of `f^* σ` at `z`.
+  exact SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
+    (fun u hu ↦ SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ by
+      rw [← SmoothBundleForm.eval₂_apply, key u w hu]) v hj
+
+end IsMomentMap
 
 end SmoothTwoForm
 

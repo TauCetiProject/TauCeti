@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SkewLaurent
-import TauCeti.Algebra.SkewMonoidAlgebra.Division
+import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -60,9 +60,9 @@ public theorem coeff_cyclicOperator
   rw [cyclicOperator, SkewPolynomial.coeff_sub, SkewPolynomial.coeff_monomial,
     SkewPolynomial.coeff_sum_monomial_fin]
   by_cases hj : j < n
-  · have hn : n ≠ j := by omega
+  · have hn : j ≠ n := by omega
     simp [hj, hn]
-  · simp [hj, eq_comm]
+  · simp [hj]
 
 /-- The coefficient of the cyclic operator at the leading exponent is one. -/
 @[simp] public theorem coeff_cyclicOperator_self
@@ -113,7 +113,7 @@ private theorem eq_zero_of_smul_cyclicVector_of_window
     simp only [h.basis_apply]
     exact he
   have hc (i : Fin n) : r.coeff (ofAdd (i.val : ℤ)) = 0 := by
-    simpa only [h.basis.repr_sum_self, map_zero, Finsupp.zero_apply] using
+    simpa only [h.basis.repr_sum_self, map_zero, zero_apply] using
       congrArg (fun x ↦ h.basis.repr x i) he'
   rw [← sum_single_coeff_of_window r hr]
   simp only [hc, single_zero, Finset.sum_const_zero]
@@ -146,7 +146,7 @@ public theorem eq_cyclicOperator_of_monic
   apply sub_eq_zero.mp
   apply eq_zero_of_smul_cyclicVector_of_window h
   · intro j hj
-    rw [coeff_sub, Finsupp.sub_apply]
+    rw [coeff_sub, sub_apply]
     rcases hj with hj | hj
     · rw [SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ hj,
         coeff_toLaurent_cyclicOperator_eq_zero h (Or.inl hj), sub_self]

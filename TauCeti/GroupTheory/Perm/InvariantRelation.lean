@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Card
+import Mathlib.GroupTheory.Perm.Finite
 
 /-!
 # Anchor profiles and common-neighbor counts for invariant binary relations
@@ -23,8 +24,14 @@ finite invariants of a point `x : α` are then preserved by `g`:
   preserving `r` and fixing the anchors in `l` (`TauCeti.commonNeighborCount_apply`). Using a
   `Bool`-valued relation avoids `DecidableRel` dictionary overhead during kernel evaluation.
 
+On a finite type, the hypothesis that a permutation preserves a relation need only be checked in
+one direction: a permutation that maps a relation into itself preserves it
+(`Equiv.Perm.rel_apply_iff_of_imp`).
+
 ## Main declarations
 
+* `Equiv.Perm.rel_apply_iff_of_imp`: a permutation of a finite type that maps a relation into
+  itself preserves it.
 * `TauCeti.relationProfile`, `TauCeti.relationProfile_apply`: anchor profiles of a binary valuation
   and their invariance under relation-preserving injective maps fixing the anchors.
 * `TauCeti.commonNeighborCount`, `TauCeti.commonNeighborCount_apply`: common-neighbor counts for a
@@ -34,6 +41,16 @@ finite invariants of a point `x : α` are then preserved by `g`:
 public section
 
 namespace TauCeti
+
+/-- A permutation `g` of a finite type that maps a relation `R` into itself preserves it: `g x`
+and `g y` are related exactly when `x` and `y` are. -/
+theorem _root_.Equiv.Perm.rel_apply_iff_of_imp {α : Type*} [Finite α] {R : α → α → Prop}
+    (g : Equiv.Perm α) (h : ∀ x y, R x y → R (g x) (g y)) (x y : α) :
+    R (g x) (g y) ↔ R x y := by
+  refine ⟨fun hxy ↦ ?_, h x y⟩
+  -- the permutation of the pairs induced by `g` maps the finite set of related pairs into itself
+  simpa using Equiv.Perm.perm_symm_on_of_perm_on_finite (f := g.prodCongr g)
+    (p := fun q : α × α ↦ R q.1 q.2) (fun q ↦ h q.1 q.2) (x := (g x, g y)) hxy
 
 /-- The profile of `x` relative to a binary valuation `r` and an ordered list `l` of anchor
 points: for each `z ∈ l`, whether `x = z` together with `r z x`. Recording equality alongside
@@ -89,17 +106,35 @@ theorem commonNeighborCount_nil {α : Type*} [Fintype α] (r : α → α → Boo
     commonNeighborCount r [] x = (Finset.univ.filter fun y ↦ r x y = true).card := by
   simp [commonNeighborCount]
 
+/-- Transport the anchors with the permutation. No anchor needs to be fixed, and their
+order and multiplicities in the new list are irrelevant. -/
+theorem commonNeighborCount_apply_of_mem_iff {α : Type*} [Fintype α] {r : α → α → Bool}
+    {g : Equiv.Perm α} (hg : ∀ x y, r (g x) (g y) = r x y) {l l' : List α}
+    (hl : ∀ z, g z ∈ l' ↔ z ∈ l) (x : α) :
+    commonNeighborCount r l' (g x) = commonNeighborCount r l x := by
+  symm
+  apply Finset.card_equiv g
+  intro y
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hg]
+  refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
+  · intro h z hz
+    obtain ⟨w, rfl⟩ := g.surjective z
+    rw [hg]
+    exact h w ((hl w).mp hz)
+  · intro h z hz
+    rw [← hg]
+    exact h _ ((hl z).mpr hz)
+
 /-- A permutation preserving `r` and fixing every anchor in `l` preserves
 `commonNeighborCount r l`. -/
 theorem commonNeighborCount_apply {α : Type*} [Fintype α] {r : α → α → Bool} {g : Equiv.Perm α}
     (hg : ∀ x y, r (g x) (g y) = r x y) {l : List α} (hl : ∀ z ∈ l, g z = z) (x : α) :
     commonNeighborCount r l (g x) = commonNeighborCount r l x := by
-  symm
-  apply Finset.card_equiv g
-  intro y
-  have h (z : α) (hz : z ∈ l) : r z (g y) = r z y := by
-    simpa only [hl z hz] using hg z y
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hg]
-  exact and_congr_right fun _ ↦ forall_congr' fun z ↦ forall_congr' fun hz ↦ by rw [h z hz]
+  refine commonNeighborCount_apply_of_mem_iff hg (fun z ↦ ?_) x
+  constructor
+  · intro hz
+    rwa [g.injective (hl _ hz)] at hz
+  · intro hz
+    rwa [hl _ hz]
 
 end TauCeti

@@ -51,6 +51,9 @@ The sign-normalized charts and their Hamiltonians are developed in
   `‖w‖ ≤ 2` it lies in `S` (`TauCeti.Floer.mem_thricePuncturedSphereReal_of_two_le_norm`). The
   exchange `w ↦ 1 - w` maps `S` onto itself
   (`TauCeti.Floer.const_sub_mem_thricePuncturedSphereReal_iff`).
+* `TauCeti.Floer.isConnected_thricePuncturedSphereReal`,
+  `TauCeti.Floer.finite_compl_thricePuncturedSphereReal`: `S` is connected, and its complement in
+  the plane is finite.
 * `TauCeti.Floer.isCompact_preimage_truncation`,
   `TauCeti.Floer.preimage_truncation_subset_thricePuncturedSphereReal`,
   `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates the
@@ -66,6 +69,12 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
+* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal_of_nonneg` and
+  `TauCeti.Floer.continuous_apply_endChart_of_nonneg`: on an input end, the circles at heights
+  `x ≥ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
+* `TauCeti.Floer.endChart_inf_mem_thricePuncturedSphereReal_of_nonpos` and
+  `TauCeti.Floer.continuous_apply_endChart_inf_of_nonpos`: on the output end, the circles at
+  heights `x ≤ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
   `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
   radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
@@ -146,15 +155,26 @@ theorem isOpen_thricePuncturedSphereReal : IsOpen thricePuncturedSphereReal :=
   (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const).inter
     (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const)
 
+/-- The pair of pants is the complement of its two punctures `0` and `1`, in real coordinates. -/
+private theorem thricePuncturedSphereReal_eq_compl :
+    thricePuncturedSphereReal =
+      ({Complex.equivRealProdCLM 0, Complex.equivRealProdCLM 1} : Set (ℝ × ℝ))ᶜ := by
+  ext z
+  simp [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_eq, Prod.mk_zero_zero]
+
 /-- The pair of pants `S = ℂ ∖ {0, 1}` is connected in real coordinates: it is the complement of
 two points in the plane. -/
 theorem isConnected_thricePuncturedSphereReal : IsConnected thricePuncturedSphereReal := by
-  have hS : thricePuncturedSphereReal =
-      ({Complex.equivRealProdCLM 0, Complex.equivRealProdCLM 1} : Set (ℝ × ℝ))ᶜ := by
-    ext z
-    simp [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_eq, Prod.mk_zero_zero]
-  rw [hS]
+  rw [thricePuncturedSphereReal_eq_compl]
   exact (Set.toFinite _).countable.isConnected_compl_of_one_lt_rank (by simp [one_add_one_eq_two])
+
+/-- The pair of pants `S = ℂ ∖ {0, 1}` is the plane minus finitely many points, its two punctures.
+So the Newton iteration of a conformal metric applies on `S` with the bound on the reference map
+required on `S` only
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_finite_compl`). -/
+theorem finite_compl_thricePuncturedSphereReal : thricePuncturedSphereRealᶜ.Finite := by
+  rw [thricePuncturedSphereReal_eq_compl, compl_compl]
+  exact Set.toFinite _
 
 /-- The signed longitudinal coordinate `±s` of the end `q` is continuous in real coordinates away
 from the center of the end. -/
@@ -519,6 +539,31 @@ theorem periodic_comp_endChart {α : Type*} (q : Puncture) (f : ℝ × ℝ → �
     Periodic (fun t ↦ (f ∘ endChart q) (s, t)) 1 := fun t ↦ by
   simp only [comp_apply, endChart_add_one]
 
+/-- The end charts at `0` and at `∞` differ by a translation of the cylinder: the end chart at `0`
+is the end chart at `∞` shifted by `log 4 / (2π)` (`Puncture.cylindricalEndLift_zero_eq_inf_add`).
+-/
+theorem endChart_zero_eq_inf_add (s t : ℝ) :
+    endChart .zero (s, t) = endChart .inf (s + Real.log 4 / (2 * Real.pi), t) := by
+  rw [endChart_mk, endChart_mk, Puncture.cylindricalEndLift_zero_eq_inf_add]
+  congr 2
+  push_cast
+  ring
+
+/-- A map whose loops converge along the ends `q ≠ 1`, read in the end charts `φ_q`, converges
+along both of them when read in the end chart of `0`: as `s → ∞` along the end at `0`, and as
+`s → -∞` along the end at `∞`, since `φ_0(s, t) = φ_∞(s + log 4 / (2π), t)`
+(`endChart_zero_eq_inf_add`). -/
+theorem tendsto_endChart_zero_of_forall_tendsto_endChart {α : Type*} [TopologicalSpace α]
+    {f : ℝ × ℝ → α} {x : Puncture → ℝ → α} (h : ∀ q, q ≠ .one → ∀ t,
+      Tendsto (fun s ↦ f (endChart q (q.endSign * s, t))) atTop (𝓝 (x q t)))
+    (t : ℝ) : Tendsto (fun s ↦ f (endChart .zero (s, t))) atTop (𝓝 (x .zero t)) ∧
+      Tendsto (fun s ↦ f (endChart .zero (s, t))) atBot (𝓝 (x .inf t)) := by
+  refine ⟨by simpa only [Puncture.endSign_zero, one_mul] using h .zero (by decide) t, ?_⟩
+  have hc : Tendsto (fun s : ℝ ↦ -(s + Real.log 4 / (2 * Real.pi))) atBot atTop :=
+    tendsto_neg_atBot_atTop.comp (tendsto_atBot_add_const_right _ _ tendsto_id)
+  refine ((h .inf (by decide) t).comp hc).congr fun s ↦ ?_
+  rw [comp_apply, Puncture.endSign_inf, neg_one_mul, neg_neg, endChart_zero_eq_inf_add]
+
 /-- In complex coordinates the end chart is the end lift. -/
 @[simp]
 theorem equivRealProdCLM_symm_endChart (q : Puncture) (z : ℝ × ℝ) :
@@ -629,6 +674,38 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
   exact Complex.equivRealProdCLM.contDiff.comp
     (((q.contDiff_cylindricalEndLift n).restrict_scalars ℝ).comp
       Complex.equivRealProdCLM.symm.contDiff)
+
+/-- The point of an input end at a height `x ≥ 0` lies in the pair of pants. -/
+theorem endChart_mem_thricePuncturedSphereReal_of_nonneg {q : Puncture} (hq : q ≠ inf) {x : ℝ}
+    (hx : 0 ≤ x) (t : ℝ) : endChart q (x, t) ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; exact hx)
+
+/-- The point of the output end at a height `x ≤ 0` lies in the pair of pants. -/
+theorem endChart_inf_mem_thricePuncturedSphereReal_of_nonpos {x : ℝ} (hx : x ≤ 0) (t : ℝ) :
+    endChart inf (x, t) ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by simp; linarith)
+
+/-- The point `φ_∞(x, t)` of the output end lies on the circle of radius `R_∞(x)` about `0`. -/
+theorem norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf z)‖ = inf.endRadius z.1 := by
+  simpa [equivRealProdCLM_symm_endChart] using
+    norm_cylindricalEndLift_sub_endCenter inf (Complex.equivRealProdCLM.symm z)
+
+/-- The loop `t ↦ u(φ_q(x, t))` of a map `u` continuous on the pair of pants, along an input end
+`q` at a height `x ≥ 0`, is continuous. -/
+theorem continuous_apply_endChart_of_nonneg {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ inf) {x : ℝ}
+    (hx : 0 ≤ x) : Continuous fun t : ℝ ↦ u (endChart q (x, t)) :=
+  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
+    (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hx)
+
+/-- The loop `t ↦ u(φ_∞(x, t))` of a map `u` continuous on the pair of pants, along the output end
+at a height `x ≤ 0`, is continuous. -/
+theorem continuous_apply_endChart_inf_of_nonpos {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u thricePuncturedSphereReal) {x : ℝ} (hx : x ≤ 0) :
+    Continuous fun t : ℝ ↦ u (endChart inf (x, t)) :=
+  hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
+    (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hx)
 
 /-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
 other end `r ≠ q` is nonpositive. -/

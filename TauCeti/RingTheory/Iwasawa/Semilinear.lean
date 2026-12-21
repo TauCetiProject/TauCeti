@@ -140,8 +140,8 @@ private theorem comap_span_C_mul_of_comap_verticalPrime
   let τ := RingHomInvPair.toRingEquiv σ σ'
   have hτ : (τ : O⟦X⟧ →+* O⟦X⟧) = σ := RingHom.ext (RingHomInvPair.toRingEquiv_apply σ σ')
   have hV : (verticalPrime O).asIdeal.comap τ = (verticalPrime O).asIdeal := by
-    rw [← Ideal.comap_coe, hτ, ← PrimeSpectrum.comap_asIdeal, hσ]
-  rw [← hτ, Ideal.comap_coe, Ideal.comap_coe, ← Ideal.span_singleton_mul_span_singleton,
+    rw [hτ, ← PrimeSpectrum.comap_asIdeal, hσ]
+  rw [← hτ, ← Ideal.span_singleton_mul_span_singleton,
     Ideal.comap_mul_of_ringEquiv, map_pow, ← Ideal.span_singleton_pow,
     ← verticalPrime_asIdeal_eq_span hϖ, Ideal.comap_pow_of_ringEquiv, hV]
 

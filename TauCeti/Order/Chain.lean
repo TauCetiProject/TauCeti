@@ -9,9 +9,12 @@ public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Order.Preorder.Finite
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
+import Mathlib.Order.Bounds.Basic
 
 /-!
-# Finite chains: extrema and injectivity
+# Extrema, injectivity and weights on finite chains
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
@@ -21,21 +24,33 @@ For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast
 `Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
 rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
 `Set.Finite.exists_minimal`, so they also apply to a relation carrying no `Preorder` instance.
-Every preorder supplies both instances.
+Every preorder supplies both instances. `Finset.exists_forall_of_isChain` states the greatest
+element for a reflexive transitive relation `r` written as such, for relations that are not the
+`≤` of their type.
 
 The file also records that a function strictly monotone on a chain is injective on it and reflects
 the order on it; these lemmas assume a partial order on the domain. Finally, monotone Boolean
 functions on a finite chain are compared by the number of elements where they are false.
+
+If a finite family meets each chain of a strict order in at most `k` points, weights `l x`
+and `u x` bound the number of its points on a chain strictly below and strictly above `x`,
+respectively. Together with the membership indicator at `x`, they sum to `k`.
 
 ## Main results
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
+* `IsChain.exists_embedding_mem_iff_subset`: for each set `F` in a finite chain strictly above `I`,
+  choose a representative outside `I` that first appears at `F`.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
 * `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
   at some element of a finite chain, then `g` is false at fewer elements of the chain than `f`.
+* `Finset.exists_chain_weights` constructs the weights `l` and `u`. Along a step from `x` to `y`,
+  `l` increases by at least the indicator at `x` and `u` decreases by at least the indicator at `y`.
+* `Finset.exists_forall_of_isChain`: a nonempty finite set that is a chain for a reflexive
+  transitive relation `r` has an element above all its elements for `r`.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -65,6 +80,41 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- The supremum of a finite chain is bottom or belongs to the chain. -/
+theorem IsChain.sSup_eq_bot_or_mem {α : Type*} [PartialOrder α] [OrderBot α] [OrderSupSet α]
+    {S : Set α} (hS : IsChain (· ≤ ·) S) (hfin : S.Finite) : sSup S = ⊥ ∨ sSup S ∈ S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · exact Or.inl sSup_empty
+  obtain ⟨a, ha⟩ := hS.exists_isGreatest hfin hne
+  rw [ha.isLUB.sSup_eq]
+  exact Or.inr ha.1
+
+open Set Function in
+/-- Choose distinct representatives outside `I` for a finite chain strictly above `I`.
+The representative of `F` first appears at `F` in the chain. -/
+theorem IsChain.exists_embedding_mem_iff_subset {α : Type*} {C : Set (Set α)} {I : Set α}
+    (hC : IsChain (· ⊆ ·) C) (hfin : C.Finite) (hI : ∀ F ∈ C, I ⊂ F) :
+    ∃ p : C ↪ α, (∀ F, p F ∉ I) ∧ ∀ F G : C, p F ∈ G.val ↔ F.val ⊆ G.val := by
+  have hD := hC.insert (a := I) fun F hF _ ↦ Or.inl (hI F hF).1
+  have step (F : C) : ∃ x ∉ I, ∀ G : C, x ∈ G.val ↔ F.val ⊆ G.val := by
+    -- Find the last set before `F`, including `I` as a possible predecessor.
+    let D := {G ∈ insert I C | G ⊂ F.val}
+    have hID : I ∈ D := ⟨mem_insert .., hI _ F.property⟩
+    have hchain : IsChain (· ⊆ ·) D := hD.mono fun _ h ↦ h.1
+    obtain ⟨A, hA, htop⟩ := hchain.exists_isGreatest ((hfin.insert I).sep (· ⊂ F.val)) ⟨I, hID⟩
+    obtain ⟨x, hx, hxA⟩ := exists_of_ssubset hA.2
+    refine ⟨x, fun hi ↦ hxA (htop hID hi), fun G ↦ ⟨fun hg ↦ ?_, fun h ↦ h hx⟩⟩
+    by_contra hn
+    have hGF := (hC.total F.property G.property).resolve_left hn
+    exact hxA (htop ⟨mem_insert_of_mem _ G.property, hGF, hn⟩ hg)
+  choose p hpI hp using step
+  have hinj : Injective p := by
+    intro F G he
+    have hself (A : C) := (hp A A).2 Subset.rfl
+    exact Subtype.ext (Subset.antisymm ((hp F G).1 (he.symm ▸ hself G))
+      ((hp G F).1 (he ▸ hself F)))
+  exact ⟨⟨p, hinj⟩, hpI, hp⟩
 
 /-- A function that is strictly monotone on a chain is injective on it. -/
 theorem IsChain.injOn_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β] {s : Set α}
@@ -102,6 +152,51 @@ theorem IsChain.card_filter_eq_false_lt {α : Type*} [Preorder α] {c : Finset �
   · simpa [hgx] using (mem_filter.1 (h (mem_filter.2 ⟨hx, hfx⟩))).2
 
 namespace Finset
+
+/-- If every chain in `s` for a strict order `r` has at most `k` elements, the membership
+indicator `w` extends to a sum `l + w + u = k` at every point. When `r x y` holds, `l`
+increases by at least `w x` and `u` decreases by at least `w y`. -/
+theorem exists_chain_weights {α : Type*} {r : α → α → Prop} [IsStrictOrder α r]
+    {s : Finset α} [DecidablePred (· ∈ s)] {k : ℕ}
+    (hs : ∀ t ⊆ s, IsChain r (t : Set α) → #t ≤ k) :
+    ∃ l u : α → ℕ, (∀ x, l x + (if x ∈ s then 1 else 0) + u x = k) ∧
+      ∀ x y, r x y → l x + (if x ∈ s then 1 else 0) ≤ l y ∧
+        u y + (if y ∈ s then 1 else 0) ≤ u x := by
+  let w (x : α) := if x ∈ s then 1 else 0
+  classical
+  let := partialOrderOfSO r
+  let C (x : α) := s.powerset.filter fun t : Finset α ↦ IsChain r (t : Set α) ∧ ∀ z ∈ t, z < x
+  choose t ht hm using fun x ↦ (C x).exists_max_image card ⟨∅, by simp [C]⟩
+  have he (x : α) : ∃ a ⊆ s, IsChain r (a : Set α) ∧
+      #a = #(t x) + w x ∧ ∀ z ∈ a, z ≤ x := by
+    obtain ⟨hts, hc, hl⟩ := mem_filter.mp (ht x)
+    have hsub := mem_powerset.mp hts
+    by_cases hx : x ∈ s
+    · refine ⟨insert x (t x), insert_subset hx hsub, ?_, ?_, ?_⟩
+      · rw [coe_insert]
+        exact hc.insert fun z hz _ ↦ Or.inr (hl z hz)
+      · have hn : x ∉ t x := fun h ↦ (hl x h).false
+        simp [hn, w, hx]
+      · simpa using fun z hz ↦ (hl z hz).le
+    · exact ⟨t x, hsub, hc, by simp [w, hx], fun z hz ↦ (hl z hz).le⟩
+  have hb (x) : #(t x) + w x ≤ k := by
+    obtain ⟨a, ha, hc, heq, -⟩ := he x
+    exact heq ▸ hs a ha hc
+  refine ⟨fun x ↦ #(t x), fun x ↦ k - (#(t x) + w x), fun x ↦ Nat.add_sub_of_le (hb x), ?_⟩
+  intro x y hxy
+  obtain ⟨a, ha, hc, heq, hl⟩ := he x
+  have h := hm y a (mem_filter.mpr ⟨mem_powerset.mpr ha, hc,
+    fun z hz ↦ (hl z hz).trans_lt hxy⟩)
+  have := hb y
+  dsimp only [w] at *
+  omega
+
+/-- A nonempty finite set that is a chain for a reflexive transitive relation `r` has an element
+`a` with `r b a` for all of its elements `b`. -/
+theorem exists_forall_of_isChain {α : Type*} {r : α → α → Prop} [Std.Refl r] [IsTrans α r]
+    {s : Finset α} (hs : IsChain r (s : Set α)) (hne : s.Nonempty) : ∃ a ∈ s, ∀ b ∈ s, r b a :=
+  letI : LE α := ⟨r⟩
+  (hs.exists_isGreatest s.finite_toSet hne).imp fun _ ha => ⟨ha.1, fun _ hb => ha.2 hb⟩
 
 /-- On a nonempty finite set on which the values of `C` are pairwise comparable, some point has the
 greatest value. -/

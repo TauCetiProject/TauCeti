@@ -14,6 +14,8 @@ import Mathlib.LinearAlgebra.DirectSum.Finsupp
 -- Non-public: the rank of a product with finitely many nontrivial factors is used only inside the
 -- proof of the hom-space dimension formula.
 import TauCeti.LinearAlgebra.Pi
+-- Non-public: supported target finiteness is used only inside the hom-dimension formula.
+import TauCeti.LinearAlgebra.FiniteDimensional.LinearMap
 -- Non-public: flatness of a vector space is used only inside the proof that a multiplicity space
 -- is simple for a commuting action.
 import Mathlib.RingTheory.Flat.Basic
@@ -91,8 +93,8 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 * `TauCeti.directSumIsotypicEval_comp`, `TauCeti.directSumIsotypicTensorEquiv_map` and
   `TauCeti.directSumIsotypicTensorEquiv_symm_apply_map`: naturality of the decomposition in the
   target, so that `A`-linear maps act on the multiplicity spaces alone.
-* `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and finite-dimensional
-  multiplicity spaces of `N`,
+* `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and multiplicity spaces of `N`
+  that are finite-dimensional wherever `M` has nonzero multiplicity,
   `dim (M →ₗ[A] N) = ∑ⱼ dim (S j →ₗ[A] M) · dim (S j →ₗ[A] N)`.
 * `TauCeti.isotypicComponent_eq_top_of_commuting` and
   `TauCeti.isSimpleModule_linearMap_of_commuting`: for two commuting actions of `A` and `B` with no
@@ -585,17 +587,21 @@ theorem endAlgEquivPiEnd_symm_apply_apply [IsSemisimpleModule A M]
     (endAlgEquivPiEnd k S hS hcover).symm T (φ s) = T j φ s :=
   linearMapEquivPiLinearMap_symm_apply_apply k S hS hcover T φ s
 
-/-- **The dimension of a hom space with finite-dimensional multiplicities.** With the `S j` as in
-`TauCeti.linearMapEquivPiLinearMap` for the semisimple module `M`,
-`dim Hom_A(M, N) = ∑ⱼ dim Hom_A(S j, M) · dim Hom_A(S j, N)` for finite-dimensional `M`
-and finite-dimensional multiplicity spaces of `N`; only finitely many terms of the sum are
-nonzero. -/
+/-- **The dimension of a hom space with supported finite-dimensional multiplicities.** With the
+`S j` as in `TauCeti.linearMapEquivPiLinearMap` for the semisimple module `M`,
+`dim Hom_A(M, N) = ∑ⱼ dim Hom_A(S j, M) · dim Hom_A(S j, N)` for finite-dimensional `M`.
+Only multiplicity spaces of `N` where `M` has nonzero multiplicity need to be finite-dimensional;
+only finitely many terms of the sum are nonzero. -/
 theorem finrank_linearMap_eq_finsum [IsSemisimpleModule A M] [FiniteDimensional k M]
-    [∀ j, FiniteDimensional k (S j →ₗ[A] N)] (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
-    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m)) :
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
+    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
+    (hN : ∀ j, Module.finrank k (S j →ₗ[A] M) ≠ 0 →
+      FiniteDimensional k (S j →ₗ[A] N)) :
     Module.finrank k (M →ₗ[A] N) =
       ∑ᶠ j, Module.finrank k (S j →ₗ[A] M) * Module.finrank k (S j →ₗ[A] N) := by
   classical
+  have (j : κ) : FiniteDimensional k ((S j →ₗ[A] M) →ₗ[k] (S j →ₗ[A] N)) :=
+    Module.finite_linearMap_of_finrank_ne_zero_imp_finite (hN j)
   rw [(linearMapEquivPiLinearMap k S hS hcover).finrank_eq, finrank_pi_eq_finsum]
   · simp_rw [Module.finrank_linearMap]
   · have : IsNoetherian A M := isNoetherian_of_tower k inferInstance

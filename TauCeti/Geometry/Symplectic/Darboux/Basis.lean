@@ -114,7 +114,7 @@ theorem IsDarbouxBasis.apply_fst (hb : ω.IsDarbouxBasis b) (i : Fin n) (v : V) 
   have h : ω.toBilinForm (b (i, 0)) = b.coord (i, 1) := b.ext fun ⟨j, a⟩ ↦ by
     fin_cases a
     · simp [hb.apply_fst_fst]
-    · simp [hb.apply_fst_snd, Finsupp.single_apply, eq_comm]
+    · simp [hb.apply_fst_snd, Finsupp.single_apply]
   exact LinearMap.congr_fun h v
 
 /-- In a Darboux basis, pairing with `pᵢ` reads off minus the `qᵢ`-coordinate:

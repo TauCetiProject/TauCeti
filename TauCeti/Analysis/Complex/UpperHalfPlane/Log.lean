@@ -23,7 +23,11 @@ conformal ends.
 The rescaled exponential `z ↦ exp (π z) + a` is the corresponding coordinate on the strip
 `0 < z.im < 1` of height `1`: it maps the open strip onto the upper half-plane, the closed strip
 onto the closed upper half-plane with `a` removed, the two boundary lines onto the real line with
-`a` removed, and the negative and positive ends of the strip to `a` and to infinity.
+`a` removed, and the negative and positive ends of the strip to `a` and to infinity. In the
+rotated form `z ↦ exp (π i z)` on the vertical strip `0 ≤ re z ≤ 1`, the closed strip, the open
+strip and the two boundary lines go to the closed upper half-plane, the open upper half-plane and
+the real axis (`TauCeti.exp_pi_mul_I_mul_im_nonneg`, `TauCeti.exp_pi_mul_I_mul_im_pos`,
+`TauCeti.exp_pi_mul_I_mul_im_eq_zero`).
 
 Conversely, for real `p < q` the coordinate `w ↦ log ((w - q) / (w - p)) / π` is a holomorphic
 bijection of the upper half-plane onto that strip. It sends the real points `q` and `p` to the
@@ -143,6 +147,27 @@ theorem bijOn_exp_pi_mul_add_strip_boundary (a : ℝ) :
     rcases lt_or_gt_of_ne (fun h : (w - a).re = 0 => hne (Complex.ext h him)) with h | h
     · exact .inr (by rw [arg_eq_pi_iff.mpr ⟨h, him⟩, div_self Real.pi_ne_zero])
     · exact .inl (by rw [arg_eq_zero_iff.mpr ⟨h.le, him⟩, zero_div])
+
+/-- On the vertical strip `0 ≤ re z ≤ 1`, the rotated coordinate `exp (π i z)` lies in the closed
+upper half-plane. -/
+theorem exp_pi_mul_I_mul_im_nonneg {z : ℂ} (hz : z.re ∈ Icc 0 1) :
+    0 ≤ (cexp (π * I * z)).im := by
+  have h := ((bijOn_exp_pi_mul_add_closedStrip 0).mapsTo (x := I * z) (by simpa using hz)).1
+  simpa [mul_assoc] using h
+
+/-- On the open vertical strip `0 < re z < 1`, the rotated coordinate `exp (π i z)` lies in the
+open upper half-plane. -/
+theorem exp_pi_mul_I_mul_im_pos {z : ℂ} (hz : z.re ∈ Ioo 0 1) :
+    0 < (cexp (π * I * z)).im := by
+  have h := (bijOn_exp_pi_mul_add_strip 0).mapsTo (x := I * z) (by simpa using hz)
+  simpa [mul_assoc] using h
+
+/-- On the two boundary lines `re z = 0` and `re z = 1` of the vertical strip, the rotated
+coordinate `exp (π i z)` is real. -/
+theorem exp_pi_mul_I_mul_im_eq_zero {z : ℂ} (hz : z.re = 0 ∨ z.re = 1) :
+    (cexp (π * I * z)).im = 0 := by
+  have h := ((bijOn_exp_pi_mul_add_strip_boundary 0).mapsTo (x := I * z) (by simpa using hz)).1
+  simpa [mul_assoc] using h
 
 /-- `exp (π z) + a` tends to `a` at the negative end of the strip. -/
 theorem tendsto_exp_pi_mul_add_comap_re_atBot (a : ℝ) :

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Generator norms for Lusztig's form
@@ -16,7 +17,8 @@ import TauCeti.Algebra.FreeAlgebra
 A choice of scalars `c i` changes the simple-generator norms of the half algebra pairing.
 On words this multiplies the original pairing by the product of `c i` over the letters in
 one word. When the norms are units, the radical is independent of this choice and the descended
-form is nondegenerate. In particular one can use Lusztig's norms `(1 - qᵢ⁻²)⁻¹` on the same algebra.
+form is nondegenerate, also on each multidegree component. In particular one can use Lusztig's
+norms `(1 - qᵢ⁻²)⁻¹` on the same algebra.
 
 ## References
 
@@ -39,11 +41,11 @@ variable {R I : Type*} [CommSemiring R] [DecidableEq I] (χ : I → I → R) (c 
 /-- The free pairing with generator norms `c i`, obtained by weighting the first argument
 by the diagonal scaling attached to `c`. -/
 def freePairingWithNorms : LinearMap.BilinForm R (FreeAlgebra R I) :=
-  (freePairing χ).compLeft (freeHalfScale c).toLinearMap
+  (freePairing χ).compLeft (diagScale c).toLinearMap
 
 /-- The new norms act by diagonal scaling on the first argument of the free pairing. -/
 theorem freePairingWithNorms_apply (x y : FreeAlgebra R I) :
-    freePairingWithNorms χ c x y = freePairing χ (freeHalfScale c x) y :=
+    freePairingWithNorms χ c x y = freePairing χ (diagScale c x) y :=
   LinearMap.BilinForm.compLeft_apply ..
 
 /-- Assigning norm one to every generator recovers the original free pairing. -/
@@ -101,7 +103,7 @@ theorem isSymm_freePairingWithNorms (hχ : ∀ i j, χ i j = χ j i) :
   constructor
   intro x y
   simp only [freePairingWithNorms_apply]
-  rw [freePairing_freeHalfScale_left, (isSymm_freePairing χ hχ).eq x]
+  rw [freePairing_diagScale_left, (isSymm_freePairing χ hχ).eq x]
 
 /-- The weighted free pairing is uniquely determined by the unit and left-skew-derivative rules. -/
 theorem eq_freePairingWithNorms_iff {B : LinearMap.BilinForm R (FreeAlgebra R I)} :
@@ -122,8 +124,8 @@ theorem ker_freePairingWithNorms (hc : ∀ i, IsUnit (c i)) :
   ext x
   rw [LinearMap.mem_ker, LinearMap.ext_iff]
   simp only [freePairingWithNorms_apply, LinearMap.zero_apply, ← mem_halfRadical]
-  refine ⟨fun hx => ?_, freeHalfScale_mem_halfRadical c⟩
-  simpa [hdc] using freeHalfScale_mem_halfRadical d hx
+  refine ⟨fun hx => ?_, diagScale_mem_halfRadical c⟩
+  simpa [hdc] using diagScale_mem_halfRadical d hx
 
 end Free
 
@@ -192,6 +194,23 @@ theorem halfPairingWithNorms_mul_generator_left (i : I) (x y : Half χ hχ) :
       c i * halfPairingWithNorms χ hχ c x (halfRemoveRight χ hχ i y) := by
   simp [halfPairingWithNorms_apply, halfPairing_mul_generator_left]
 
+/-- The descended diagonal scaling preserves the multidegree. -/
+theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) : halfScale χ hχ c x ∈ halfGradedPiece χ hχ ν := by
+  rw [halfGradedPiece_eq_wordSpan] at hx ⊢
+  exact GradedAlgebra.map_mem_of_mem_wordSpan (halfScale χ hχ c) (AddMonoidHom.id _)
+    (fun i => by
+      rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
+      exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
+
+/-- The form with generator norms pairs distinct multidegree components to zero. -/
+theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
+    {x y : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ μ) (hy : y ∈ halfGradedPiece χ hχ ν) :
+    halfPairingWithNorms χ hχ c x y = 0 := by
+  rw [halfPairingWithNorms_apply]
+  exact halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ h
+    (halfScale_mem_halfGradedPiece χ hχ c hx) hy
+
 /-- The form on the half algebra is nondegenerate when every generator norm is a unit. -/
 theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
     (halfPairingWithNorms χ hχ c).Nondegenerate := by
@@ -202,6 +221,14 @@ theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
   rw [← ker_freePairingWithNorms χ c hc, LinearMap.mem_ker, LinearMap.ext_iff]
   intro y
   simpa only [halfPairingWithNorms_halfMk, LinearMap.zero_apply] using hx (halfMk χ hχ y)
+
+/-- When every generator norm is a unit, the form restricted to one multidegree component is
+nondegenerate. -/
+theorem halfPairingWithNorms_restrict_nondegenerate (hc : ∀ i, IsUnit (c i)) (ν : I →₀ ℕ) :
+    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).Nondegenerate :=
+  (halfPairingWithNorms_nondegenerate χ hχ c hc).restrict_of_orthogonal (halfGradedPiece χ hχ)
+    (fun _ _ h _ hx _ hy ↦ halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ c h hx hy)
+    ν
 
 end Half
 

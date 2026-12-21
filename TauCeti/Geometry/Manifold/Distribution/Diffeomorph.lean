@@ -38,7 +38,9 @@ inverses pull the pullback back to it.
 In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
 inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
 carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
-(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`).
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`). The same holds for any map between open
+subsets that carries `D` onto `D'`, whether or not it is the restriction of a map `M → N`
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff`).
 The differential of a local diffeomorphism `f` at `x` carries `D x` onto `D' (f x)` exactly when
 `D x` is the preimage of `D' (f x)` (`IsLocalDiffeomorphAt.map_mfderiv_eq`,
 `IsLocalDiffeomorphAt.eq_comap_mfderiv_of_map_mfderiv_eq`).
@@ -174,7 +176,7 @@ theorem IsContMDiffDistribution.exists_isDistributionFrameOn_of_eventually_eq_co
     (hf : IsLocalDiffeomorphAt I J n f x) (hmn : m + 1 ≤ n)
     (hDf : ∀ᶠ z in 𝓝 x, D z = (D' (f z)).comap (mfderiv I J f z).toLinearMap) :
     ∃ U ∈ 𝓝 x, ∃ X : Fin k → Π y : M, TangentSpace I y, IsDistributionFrameOn I m D X U := by
-  obtain ⟨Φ, hxΦ, -, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn isOpen_univ (mem_univ x)
+  obtain ⟨Φ, hxΦ, -, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn Filter.univ_mem
   obtain ⟨U', hU', hxU', X', hX'⟩ := isContMDiffDistribution_iff.mp hD' (f x)
   have hY := hX'.comap_mfderivWithin Φ hmn
   have hsrc : Φ.source ∈ 𝓝 x := Φ.open_source.mem_nhds hxΦ
@@ -257,6 +259,22 @@ theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq {U : TopologicalSpace.Opens 
   exact (hΦD x v).trans (Iff.of_eq (congrArg
     (fun p : TotalSpace F (TangentSpace J : N → Type _) ↦ p.snd ∈ D' p.proj)
     (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
+
+omit [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **A map between open subsets carrying `D` onto `D'` carries the restrictions.** If the
+differential of `Ψ : U → U'` carries `D` onto `D'` at the points of `U`, the tangent spaces of `U`
+and `U'` being those of `M` and `N`, then `Ψ` carries the restriction of `D` to `U` onto that of
+`D'` to `U'`. Unlike `TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`, `Ψ` need not be the
+restriction of a map `M → N`, as for a local chart. -/
+theorem mem_comap_mfderiv_subtypeVal_iff {U : TopologicalSpace.Opens M}
+    {U' : TopologicalSpace.Opens N} {Ψ : U → U'}
+    (hΨ : ∀ (x : U) (v : TangentSpace I (x : M)), v ∈ D x ↔ mfderiv I J Ψ x v ∈ D' (Ψ x))
+    (x : U) (v : TangentSpace I x) :
+    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
+      mfderiv I J Ψ x v ∈
+        (D' (Ψ x)).comap (mfderiv J J (Subtype.val : U' → N) (Ψ x)).toLinearMap := by
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  exact hΨ x v
 
 omit [CompleteSpace E] in
 /-- **Descent of a distribution along a surjective local diffeomorphism.** Let `f` be a surjective
@@ -638,7 +656,7 @@ theorem IsInvolutiveDistributionOn.comap_mfderiv_of_isLocalDiffeomorph [Complete
   refine isInvolutiveDistributionOn_iff.1
     (isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn fun x hx ↦ ?_) hU subset_rfl
   -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `U`, whose target lies in `t`.
-  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hU hx
+  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn (hU.mem_nhds hx)
   have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
     Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
   have hΨt : Ψ.target ⊆ t := fun y hy ↦ by
@@ -678,7 +696,7 @@ theorem IsInvolutiveDistributionOn.of_comap_mfderiv_of_isLocalDiffeomorph {s : S
   refine isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn ?_
   rintro _ ⟨x, hx, rfl⟩
   -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `s`; its target is open.
-  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hs hx
+  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn (hs.mem_nhds hx)
   have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
     Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
   refine ⟨Ψ.target, Ψ.open_target, (hfΨ' hxΨ).symm ▸ Ψ.map_source hxΨ, ?_⟩

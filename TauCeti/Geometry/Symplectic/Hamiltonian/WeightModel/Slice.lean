@@ -56,8 +56,8 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   under `z ↦ (v - ν - μ_α(z), z)`
   (`TauCeti.isPreconnected_prod_inter_preimage_add_weightMomentMap`).
 * **Transport through a chart.** A map `f` reading as this model in a chart
-  `e : X → P × (A × ℂ^ι)` has, when `P` is locally connected, a convexity chart around every point
-  of the source of `e` on the zero section `z = 0`, that is, on the orbit
+  `e : X → P × (A × ℂ^ι)` has, when `P` is locally connected, a convexity chart inside the source
+  of `e` around every point of the source on the zero section `z = 0`, that is, on the orbit
   (`TauCeti.exists_isConvexChart_of_eqOn_add_weightMomentMap`), and the germ of the image of `f`
   at every point of the source is that of the local cone `ν + A + cone{-αₖ}`
   (`TauCeti.map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap`). At a point `x` of the zero
@@ -80,7 +80,9 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`). The vectors
   supported in a set `s` of coordinates form the subspace `TauCeti.coordSubmodule s`, a complement
   of the one for the complement of `s` (`TauCeti.isCompl_coordSubmodule`) and symplectically
-  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`).
+  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`). On the vectors
+  whose coordinates of positive weight `αₖ(η)` vanish, `μ_α(·)(η)` is nonnegative, with zeros the
+  vectors supported on the weights `αₖ(η) = 0` (`TauCeti.weightMomentMap_nonneg_and_eq_zero_iff`).
 
 The disjointness of `A` from the span of the weights is what makes the `A`-component of a value
 well defined; it holds in the slice model since `𝔥⁰ ∩ 𝔪⁰ = (𝔥 + 𝔪)⁰ = 0`. Constructing such
@@ -114,7 +116,12 @@ the weight normal form at a fixed point.
 * `TauCeti.map_nhds_eq_nhdsWithin_of_comp_eq_weightMomentMap`: the germ of its image there is the
   local cone `f(x) + {ν | ν ∘ i ∈ cone{-βₖ}}`.
 * `TauCeti.coe_ker_precomp_add_range_weightMomentMap`: for a left inverse `r` of `i`, this cone is
-  the annihilator of the image of `i` plus the cone of the `-βₖ ∘ r`.
+  the annihilator of the image of `i` plus the cone of the `-βₖ ∘ r`; more generally, the
+  annihilator of the image of `i` plus the cone of any weights `-αₖ ∈ 𝔱*` is the set of `ν` with
+  `ν ∘ i` in the cone of the `-αₖ ∘ i` (`TauCeti.coe_ker_precomp_add_range_weightMomentMap_comp`).
+* `TauCeti.range_weightMomentMap_of_forall_notMem_eq_zero`: dropping zero weights does not change
+  the moment image, and `TauCeti.stdSymplecticForm_extendFinsetCoord`: the extension by zero of
+  the coordinates in `s` is symplectic.
 
 ## References
 
@@ -254,6 +261,20 @@ theorem extendFinsetCoord_apply_of_notMem [DecidableEq ι]
     (extendFinsetCoord s z).1 k = 0 ∧ (extendFinsetCoord s z).2 k = 0 := by
   simp [hk]
 
+/-- **The extension by zero is symplectic**: it pulls the standard symplectic form of `ℂ^ι` back
+to that of `ℂ^s`. -/
+theorem stdSymplecticForm_extendFinsetCoord [DecidableEq ι]
+    (z w : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+    stdSymplecticForm (extendFinsetCoord s z) (extendFinsetCoord s w) = stdSymplecticForm z w := by
+  have key (f g : EuclideanSpace ℝ s) :
+      ∑ k : ι, (if h : k ∈ s then f ⟨k, h⟩ else 0) * (if h : k ∈ s then g ⟨k, h⟩ else 0) =
+        ∑ k : s, f k * g k := by
+    rw [← Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [hk],
+      ← Finset.sum_coe_sort s]
+    simp
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+    extendFinsetCoord_apply_fst, extendFinsetCoord_apply_snd, key]
+
 /-- The weight model moment map only sees the coordinates of nonzero weight: if `βₖ = 0` for
 `k ∉ s`, then `μ_β` composed with a continuous linear map `r` is the weight model moment map of
 the weights `βₖ ∘ r`, `k ∈ s`, read in the coordinates `zₖ`, `k ∈ s`. -/
@@ -267,6 +288,18 @@ theorem weightMomentMap_comp_eq {𝔥 : Type*} [NormedAddCommGroup 𝔥] [Normed
     finsetCoord_apply_snd]
   rw [Finset.sum_coe_sort s fun k ↦ (β k) (r ξ) * (v.1 k ^ 2 + v.2 k ^ 2),
     Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [hs k hk]]
+
+/-- **Dropping the zero weights.** If `βₖ = 0` for `k ∉ s`, the weight model of the weights `βₖ`,
+`k ∈ s`, has the same moment image as the weight model of all the `βₖ`. -/
+theorem range_weightMomentMap_of_forall_notMem_eq_zero {β : ι → StrongDual ℝ 𝔱}
+    (hs : ∀ k ∉ s, β k = 0) :
+    range (weightMomentMap fun k : s ↦ β k) = range (weightMomentMap β) := by
+  classical
+  have h (v) : weightMomentMap β v = weightMomentMap (fun k : s ↦ β k) (finsetCoord s v) := by
+    simpa using weightMomentMap_comp_eq s hs (ContinuousLinearMap.id ℝ 𝔱) v
+  ext ν
+  exact ⟨fun ⟨z, hz⟩ ↦ ⟨extendFinsetCoord s z, by rw [h, finsetCoord_extendFinsetCoord, hz]⟩,
+    fun ⟨v, hv⟩ ↦ ⟨finsetCoord s v, by rw [← h, hv]⟩⟩
 
 end Coordinates
 
@@ -342,6 +375,37 @@ theorem mem_coordSubmodule_of_weightMomentMap_apply_eq_zero {η : 𝔱}
   have hk' := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn i).1 hsum k (Finset.mem_univ k)
   rw [hη k hk, one_mul] at hk'
   constructor <;> nlinarith [sq_nonneg (w.1 k), sq_nonneg (w.2 k)]
+
+/-- **The weight model moment map off the positive weights.** At a point `z` of `ℂ^ι` whose
+coordinates of positive weight `αₖ(η) > 0` vanish, the component `μ_α(z)(η)` is nonnegative, and it
+vanishes exactly when the coordinates of `z` of nonzero weight `αₖ(η) ≠ 0` vanish too. -/
+theorem weightMomentMap_nonneg_and_eq_zero_iff {η : 𝔱}
+    {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hz : z ∈ coordSubmodule {k | ¬0 < α k η}) :
+    0 ≤ weightMomentMap α z η ∧
+      (weightMomentMap α z η = 0 ↔ z ∈ coordSubmodule {k | α k η = 0}) := by
+  rw [mem_coordSubmodule] at hz
+  -- Every term `-αₖ(η) (qₖ² + pₖ²)` of `2 μ_α(z)(η)` is nonnegative.
+  have hterm (k : ι) : 0 ≤ -(α k η * (z.1 k ^ 2 + z.2 k ^ 2)) := by
+    by_cases hk : 0 < α k η
+    · simp [(hz k (by simpa using hk)).1, (hz k (by simpa using hk)).2]
+    · exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hk) (by positivity))
+  have hw : weightMomentMap α z η = (1 / 2) * ∑ k, -(α k η * (z.1 k ^ 2 + z.2 k ^ 2)) := by
+    rw [weightMomentMap_apply, Finset.sum_neg_distrib]
+    ring
+  refine ⟨hw ▸ mul_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ hterm k), ?_⟩
+  rw [hw, mul_eq_zero, or_iff_right (by norm_num),
+    Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hterm k, mem_coordSubmodule]
+  refine forall_congr' fun k ↦ ?_
+  simp only [Finset.mem_univ, true_implies, neg_eq_zero, mul_eq_zero, mem_ofPred_eq]
+  constructor
+  · rintro (hk | hk) hk'
+    · exact absurd hk hk'
+    · exact ⟨by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)],
+        by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)]⟩
+  · intro hk
+    by_cases hk' : α k η = 0
+    · exact Or.inl hk'
+    · simp [(hk hk').1, (hk hk').2]
 
 end CoordSubmodule
 
@@ -468,14 +532,15 @@ variable {X P : Type*} [TopologicalSpace X]
 /-- **Convexity charts of a map reading as the slice model.** Let `A` be a subspace of `𝔱*`
 meeting the span of the weights `αₖ` trivially. If, in a chart `e : X → P × (A × ℂ^ι)`, a map `f`
 reads `(θ, a, z) ↦ ν + a - ½ Σₖ |zₖ|² αₖ` with `P` locally connected, then every point of the
-source of `e` sent to the zero section `z = 0` lies in a convexity chart of `f`. -/
+source of `e` sent to the zero section `z = 0` lies in a convexity chart of `f` contained in the
+source of `e`. -/
 theorem exists_isConvexChart_of_eqOn_add_weightMomentMap [TopologicalSpace P]
     [LocallyConnectedSpace P]
     {e : OpenPartialHomeomorph X (P × (A × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)))}
     {f : X → StrongDual ℝ 𝔱} {ν : StrongDual ℝ 𝔱} (hA : Disjoint A (Submodule.span ℝ (range α)))
     (hf : EqOn f ((fun y ↦ ν + ((y.2.1 : StrongDual ℝ 𝔱) + weightMomentMap α y.2.2)) ∘ e)
       e.source) {x : X} (hx : x ∈ e.source) (hx0 : (e x).2.2 = 0) :
-    ∃ U, x ∈ U ∧ IsConvexChart f U := by
+    ∃ U ⊆ e.source, x ∈ U ∧ IsConvexChart f U := by
   -- A product of a connected open set of `P`, a ball of `A` and a ball `‖q‖² + ‖p‖² < ε²` inside
   -- the target of `e`.
   have hex : e x = ((e x).1, ((e x).2.1, 0)) := Prod.ext rfl (Prod.ext rfl hx0)
@@ -506,7 +571,7 @@ theorem exists_isConvexChart_of_eqOn_add_weightMomentMap [TopologicalSpace P]
   have hηa' : ((↑) : A → StrongDual ℝ 𝔱) ⁻¹' ball ((e x).2.1 : StrongDual ℝ 𝔱) η ⊆ a :=
     fun b hb ↦ hηa (by rwa [mem_preimage, mem_ball, ← Subtype.dist_eq] at hb)
   have hDt : D ⊆ e.target := (prod_mono hBu ((prod_mono hηa' hRw).trans haw)).trans huw
-  refine ⟨e.source ∩ e ⁻¹' D, ⟨hx, ?_⟩, hD.source_inter_preimage hDt hf⟩
+  refine ⟨e.source ∩ e ⁻¹' D, inter_subset_left, ⟨hx, ?_⟩, hD.source_inter_preimage hDt hf⟩
   rw [mem_preimage, hex]
   exact ⟨hxB, mem_ball_self hη, by simpa using pow_pos hε 2⟩
 
@@ -609,27 +674,39 @@ private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 
   simp [dualRestrict_apply, e]
 
 omit [FiniteDimensional ℝ 𝔱] in
-/-- **Covectors restricting into a weight cone.** Let `r` be a left inverse of `i : 𝔥 → 𝔱`. The
-covectors `ν ∈ 𝔱*` with `ν ∘ i` in the cone of the negative weights `-βₖ ∈ 𝔥*` are the covectors
-vanishing on the image of `i`, plus the cone of the negatives of the weights `βₖ ∘ r ∈ 𝔱*`. -/
+/-- **Covectors restricting into a weight cone.** For weights `αₖ ∈ 𝔱*` and a continuous linear
+map `i : 𝔥 → 𝔱`, the covectors vanishing on the image of `i`, plus the cone of the negative weights
+`-αₖ`, are the covectors `ν ∈ 𝔱*` with `ν ∘ i` in the cone of the negatives of the restricted
+weights `αₖ ∘ i ∈ 𝔥*`. -/
+theorem coe_ker_precomp_add_range_weightMomentMap_comp {i : 𝔥 →L[ℝ] 𝔱}
+    (α : ι → StrongDual ℝ 𝔱) :
+    ((ContinuousLinearMap.precomp ℝ i : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥).ker :
+        Set (StrongDual ℝ 𝔱)) + range (weightMomentMap α) =
+      {ν | ν.comp i ∈ range (weightMomentMap fun k ↦ (α k).comp i)} := by
+  ext ν
+  constructor
+  · rintro ⟨a, ha, _, ⟨z, rfl⟩, rfl⟩
+    have ha' : a.comp i = 0 := by simpa using ha
+    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, weightMomentMap_comp]⟩
+  · rintro ⟨z, hz⟩
+    -- Split `ν` into a covector vanishing on the image of `i` and a value of the weight model.
+    refine ⟨ν - weightMomentMap α z,
+      by simp [ContinuousLinearMap.sub_comp, hz], _, ⟨z, rfl⟩,
+      sub_add_cancel _ _⟩
+
+omit [FiniteDimensional ℝ 𝔱] in
+/-- **Covectors restricting into a weight cone, through a left inverse.** Let `r` be a left
+inverse of `i : 𝔥 → 𝔱`. The covectors `ν ∈ 𝔱*` with `ν ∘ i` in the cone of the negative weights
+`-βₖ ∈ 𝔥*` are the covectors vanishing on the image of `i`, plus the cone of the negatives of the
+weights `βₖ ∘ r ∈ 𝔱*`. -/
 theorem coe_ker_precomp_add_range_weightMomentMap {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 𝔥}
     (hr : LeftInverse r i) (β : ι → StrongDual ℝ 𝔥) :
     ((ContinuousLinearMap.precomp ℝ i : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥).ker :
         Set (StrongDual ℝ 𝔱)) + range (weightMomentMap fun k ↦ (β k).comp r) =
       {ν | ν.comp i ∈ range (weightMomentMap β)} := by
-  -- Composing the weight model of the `βₖ ∘ r` with `i` recovers the weight model of the `βₖ`.
-  have hw (z) : (weightMomentMap (fun k ↦ (β k).comp r) z).comp i = weightMomentMap β z := by
-    ext η
-    simp [weightMomentMap_apply, hr η]
-  ext ν
-  constructor
-  · rintro ⟨a, ha, _, ⟨z, rfl⟩, rfl⟩
-    have ha' : a.comp i = 0 := by simpa using ha
-    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, hw]⟩
-  · rintro ⟨z, hz⟩
-    -- Split `ν` into a covector vanishing on the image of `i` and a value of the weight model.
-    refine ⟨ν - weightMomentMap (fun k ↦ (β k).comp r) z, by simp [ContinuousLinearMap.sub_comp,
-      hw, hz], _, ⟨z, rfl⟩, sub_add_cancel _ _⟩
+  have hri : r.comp i = ContinuousLinearMap.id ℝ 𝔥 := ContinuousLinearMap.ext hr
+  simp only [coe_ker_precomp_add_range_weightMomentMap_comp, ContinuousLinearMap.comp_assoc, hri,
+    ContinuousLinearMap.comp_id]
 
 /-- **Slice coordinates from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which
@@ -717,7 +794,8 @@ theorem exists_isConvexChart_of_comp_eq_weightMomentMap
   classical
   obtain ⟨r, -, C, e, hA, hfe, hxe, hx0⟩ := exists_eqOn_add_weightMomentMap_of_comp_eq hx hψx hi
     (s := Finset.univ.filter fun k ↦ β k ≠ 0) (by simp) hf hD hrange hvan
-  exact exists_isConvexChart_of_eqOn_add_weightMomentMap hA hfe hxe hx0
+  obtain ⟨U, -, hxU, hU⟩ := exists_isConvexChart_of_eqOn_add_weightMomentMap hA hfe hxe hx0
+  exact ⟨U, hxU, hU⟩
 
 /-- **The local cone from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which
@@ -742,15 +820,9 @@ theorem map_nhds_eq_nhdsWithin_of_comp_eq_weightMomentMap
     (s := Finset.univ.filter fun k ↦ β k ≠ 0) (by simp) hf hD hrange hvan
   have hs : ∀ k ∉ Finset.univ.filter fun k ↦ β k ≠ 0, β k = 0 := fun k hk ↦ by simpa using hk
   -- The weight model of the `βₖ ∘ r`, `βₖ ≠ 0`, has the image of that of all the `βₖ ∘ r`.
-  have hw (v) : weightMomentMap (fun k ↦ (β k).comp r) v = (weightMomentMap β v).comp r := by
-    ext η
-    simp [weightMomentMap_apply]
-  have hrange : range (weightMomentMap fun k : (Finset.univ.filter fun k ↦ β k ≠ 0) ↦
-      (β k).comp r) = range (weightMomentMap fun k ↦ (β k).comp r) := by
-    ext ν
-    refine ⟨fun ⟨z, hz⟩ ↦ ⟨extendFinsetCoord _ z, ?_⟩, fun ⟨v, hv⟩ ↦ ⟨finsetCoord _ v, ?_⟩⟩
-    · rw [hw, weightMomentMap_comp_eq _ hs, finsetCoord_extendFinsetCoord, hz]
-    · rw [← weightMomentMap_comp_eq _ hs, ← hw, hv]
+  have hrange := range_weightMomentMap_of_forall_notMem_eq_zero (β := fun k ↦ (β k).comp r)
+    (Finset.univ.filter fun k ↦ β k ≠ 0) fun k hk ↦ by simp [hs k hk]
+  beta_reduce at hrange
   rw [map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap hA hfe hxe hx0, hrange,
     coe_ker_precomp_add_range_weightMomentMap hr]
 

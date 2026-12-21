@@ -121,24 +121,16 @@ theorem hasBasis_nhds_one_ker_restrictNormalHom_iSup [Nonempty ι] [∀ i, Finit
   refine ⟨fun s ↦ ?_⟩
   simp_rw [krullTopology_mem_nhds_one_iff, AlgHom.ker_restrictNormalHom, true_and]
   refine ⟨fun ⟨E, hE, hEs⟩ ↦ ?_, fun ⟨i, hi⟩ ↦ ⟨R i, hR i, hi⟩⟩
-  -- `E` is a compact element of the lattice of subspaces, below the directed union of the `R i`.
-  have hcomp : IsCompactElement (Subalgebra.toSubmodule E.toSubalgebra) :=
-    (Submodule.fg_iff_compact _).mp (Module.Finite.iff_fg.mp hE)
-  have hdirR : DirectedOn (· ≤ ·)
-      (Set.range fun i ↦ Subalgebra.toSubmodule (R i).toSubalgebra) := by
+  have hdirR : Directed (· ≤ ·) R := fun i j ↦ by
     have hmono {i j : ι} (hij : K i ≤ K j) : R i ≤ R j := by
       rintro _ ⟨y, rfl⟩
       exact ⟨inclusion hij y, rfl⟩
-    refine directedOn_range.mpr fun i j ↦ ?_
     obtain ⟨l, hil, hjl⟩ := dir i j
-    exact ⟨l, fun x hx ↦ hmono hil hx, fun x hx ↦ hmono hjl hx⟩
-  have hle : Subalgebra.toSubmodule E.toSubalgebra ≤
-      sSup (Set.range fun i ↦ Subalgebra.toSubmodule (R i).toSubalgebra) := fun x _ ↦ by
+    exact ⟨l, hmono hil, hmono hjl⟩
+  have hle : E ≤ ⨆ i, R i := fun x _ ↦ by
     obtain ⟨i, hi⟩ := (mem_iSup_of_directed dir).mp x.property
-    rw [sSup_range]
-    exact Submodule.mem_iSup_of_mem i ⟨⟨x, hi⟩, rfl⟩
-  obtain ⟨_, ⟨j, rfl⟩, hj⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).mp hcomp _
-    (Set.range_nonempty _) hdirR hle
-  exact ⟨j, (SetLike.coe_subset_coe.mpr (fixingSubgroup_antitone fun x hx ↦ hj hx)).trans hEs⟩
+    exact le_iSup R i ⟨⟨x, hi⟩, rfl⟩
+  obtain ⟨j, hj⟩ := IntermediateField.exists_le_of_le_iSup_of_directed hdirR hle
+  exact ⟨j, (SetLike.coe_subset_coe.mpr (fixingSubgroup_antitone hj)).trans hEs⟩
 
 end IntermediateField

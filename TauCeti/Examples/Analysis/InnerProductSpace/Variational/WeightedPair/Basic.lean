@@ -167,7 +167,7 @@ theorem unitConstraint_span_eq_empty : (weightedPair 𝕜).unitConstraint (𝕜 
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hW
   have hcoord (n : ℕ) : u n = c := by
     have h := congrArg (fun v : L2 𝕜 ↦ v n) hc
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, j_apply, x_apply] at h
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, j_apply, x_apply] at h
     have hn : ((n : 𝕜) + 1) ≠ 0 := by exact_mod_cast n.succ_ne_zero
     field_simp at h
     exact h.symm

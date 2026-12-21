@@ -117,7 +117,7 @@ private theorem signedChecked_castAdd_single_append_apply (x : TypeAHeckeAlgebra
     funext fun i ↦ by simpa using congrFun h (Fin.castAdd b i)
   rw [← mapDomain_single (f := fun u' ↦ Fin.append u' v'),
     signedChecked_castAdd_mapDomain_append, ← smul_single_one, map_smul, mapDomain_smul,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   by_cases hv : v' = v
   · subst hv
     rw [single_eq_same]
@@ -141,7 +141,7 @@ theorem signedChecked_castAdd_mul_natAdd_single_append_apply (x : TypeAHeckeAlge
   induction g using Finsupp.induction_linear with
   | zero => simp
   | add g g' hg hg' =>
-    rw [mapDomain_add, map_add, Finsupp.add_apply, hg, hg', Finsupp.add_apply, add_mul]
+    rw [mapDomain_add, map_add, add_apply, hg, hg', add_apply, add_mul]
   | single v' r => rw [mapDomain_single, signedChecked_castAdd_single_append_apply]
 
 variable [Finite ι] (p : ι → R)

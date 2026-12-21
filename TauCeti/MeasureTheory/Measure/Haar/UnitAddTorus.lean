@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
@@ -20,6 +21,8 @@ those results can be read for `volume`.
 ## Main results
 
 * An instance stating that the volume on the unit circle `UnitAddCircle` is a probability measure.
+* `TauCeti.UnitAddCircle.map_mul_toCircle_haarAddCircle`: rotating the circle-valued variable
+  `z ↦ z.toCircle` of Haar probability by a fixed point of the circle preserves its law.
 * `TauCeti.UnitAddCircle.haarAddCircle_eq_volume`: on the unit circle the Haar probability
   measure is the volume.
 * `TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle`: the volume on the unit torus is the product of
@@ -38,8 +41,9 @@ those results can be read for `volume`.
 * `open scoped TauCeti.UnitAddTorus.Haar` makes the Haar probability measure the volume on the
   unit circle, as in Mathlib's own proofs, so that results such as
   `UnitAddTorus.orthonormal_mFourier` apply to `volume` directly;
-  `TauCeti.UnitAddTorus.Haar.isProbabilityMeasure_volume` records that this volume is a
-  probability measure.
+  `TauCeti.UnitAddTorus.Haar.isProbabilityMeasure_volume` and
+  `TauCeti.UnitAddTorus.Haar.isAddHaarMeasure_volume` record that this volume is a probability
+  measure and an additive Haar measure.
 -/
 
 public section
@@ -54,6 +58,21 @@ instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   ⟨by simp [AddCircle.measure_univ]⟩
 
 namespace UnitAddCircle
+
+/-- Rotating the circle-valued variable `z ↦ z.toCircle` of Haar probability on `AddCircle 1` by
+a fixed point of the circle does not change its law. -/
+theorem map_mul_toCircle_haarAddCircle (a : Circle) :
+    (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (fun z ↦ a * z.toCircle) =
+      (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
+  let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
+  have hrot : (fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle) = AddCircle.toCircle ∘ (· + θ) := by
+    funext z
+    rw [Function.comp_apply, AddCircle.toCircle_add,
+      ← AddCircle.homeomorphCircle_apply one_ne_zero θ,
+      (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
+  have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
+  rw [hrot, ← Measure.map_map hm (measurable_add_const θ),
+    (measurePreserving_add_right AddCircle.haarAddCircle θ).map_eq]
 
 /-- On the unit circle `ℝ / ℤ`, of length one, the Haar probability measure is the volume. -/
 theorem haarAddCircle_eq_volume :
@@ -81,6 +100,21 @@ theorem map_coe_restrict_Ioc (a : ℝ) (n : ℕ) :
 theorem volume_eq_haarAddCircle :
     (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle := by
   rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
+
+/-- A measure-preserving coordinate in the unit additive circle gives a circle-valued variable
+whose law is unchanged by rotation. -/
+theorem _root_.MeasureTheory.MeasurePreserving.map_mul_toCircle
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {u : Ω → AddCircle (1 : ℝ)}
+    (hu : MeasurePreserving u μ volume) (a : Circle) :
+    μ.map (fun ω ↦ a * (u ω).toCircle) = μ.map (fun ω ↦ (u ω).toCircle) := by
+  have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
+  calc μ.map (fun ω ↦ a * (u ω).toCircle)
+      = (μ.map u).map (fun z ↦ a * z.toCircle) :=
+        (Measure.map_map (g := fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle)
+          ((measurable_const_mul a).comp hm) hu.measurable).symm
+    _ = (μ.map u).map AddCircle.toCircle := by
+        rw [hu.map_eq, volume_eq_haarAddCircle, map_mul_toCircle_haarAddCircle]
+    _ = μ.map (fun ω ↦ (u ω).toCircle) := Measure.map_map hm hu.measurable
 
 /-- The covering map `ℝ → ℝ / ℤ` carries Lebesgue measure on the fundamental domain `[0, 1]` to
 the Haar probability measure. -/
@@ -139,15 +173,25 @@ theorem map_coe_restrict_pi_Ioc (a : d → ℝ) (n : ℕ) :
   simp only [smul_apply, Measure.pi_pi, ENNReal.smul_def, smul_eq_mul,
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
 
+/-- Reducing the angles modulo `1` carries the uniform measure on `[0,1]^d` to the Haar measure of
+the torus `(ℝ / ℤ)^d`. -/
+theorem measurePreserving_coe_pi_Icc :
+    MeasurePreserving (fun (t : d → ℝ) i ↦ (t i : UnitAddCircle))
+      (volume.restrict (univ.pi fun _ : d ↦ Icc (0 : ℝ) 1)) volume := by
+  rw [volume_pi, volume_eq_pi_haarAddCircle, Measure.restrict_pi_pi]
+  exact measurePreserving_pi _ _ fun _ ↦ UnitAddCircle.measurePreserving_coe_Icc
+
 end UnitAddTorus
 
 /-! ### The Haar probability measure as the volume
 
 Mathlib states its Fourier results on the torus, such as `UnitAddTorus.orthonormal_mFourier`, for
 the measure space `instMeasureSpaceUnitAddCircle` on the unit circle, whose volume is the Haar
-probability measure `AddCircle.haarAddCircle`, but makes it an instance only locally. Opening the
-scope `TauCeti.UnitAddTorus.Haar` makes it the measure space on the unit circle, and hence gives
-the product of the Haar probability measures as the volume on the torus. -/
+probability measure `AddCircle.haarAddCircle`, but makes it an instance only locally, as it does
+the facts that this volume is a probability measure and an additive Haar measure. Opening the
+scope `TauCeti.UnitAddTorus.Haar` makes it the measure space on the unit circle, with those two
+facts as instances, and hence gives the product of the Haar probability measures as the volume on
+the torus. -/
 
 namespace UnitAddTorus.Haar
 
@@ -158,6 +202,12 @@ probability measure, so it is a probability measure. -/
 scoped instance isProbabilityMeasure_volume :
     IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+
+/-- With the scope `TauCeti.UnitAddTorus.Haar` open, the volume on the unit circle is the Haar
+probability measure, so it is an additive Haar measure. -/
+scoped instance isAddHaarMeasure_volume :
+    Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
+  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
 
 end UnitAddTorus.Haar
 

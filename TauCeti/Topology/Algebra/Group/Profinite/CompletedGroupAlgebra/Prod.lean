@@ -322,7 +322,7 @@ theorem coeff_proj_monoidAlgebraProdHom (f : MonoidAlgebra (completedGroupAlgebr
   classical
   induction f using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hx, hy]
   | single c' x =>
     rw [monoidAlgebraProdHom_single, map_mul, proj_of, MonoidAlgebra.coeff_mul_single_apply,
       mul_one, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, Prod.inv_mk, Prod.mk_mul_mk, inv_one,
@@ -331,7 +331,7 @@ theorem coeff_proj_monoidAlgebraProdHom (f : MonoidAlgebra (completedGroupAlgebr
     · subst hc
       rw [Finsupp.single_eq_same, mul_inv_cancel, coeff_proj_map_inr_one]
     · rw [Finsupp.single_eq_of_ne (Ne.symm hc), map_zero, MonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply,
+        zero_apply,
         coeff_proj_map_inr_of_ne_one _ _ _ (mul_inv_eq_one.not.mpr (Ne.symm hc))]
 
 /-- The map `R[[Γ]][C] → R[[C × Γ]]` is injective, for every group `C` with the discrete topology

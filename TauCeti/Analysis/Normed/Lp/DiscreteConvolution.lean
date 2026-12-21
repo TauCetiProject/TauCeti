@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+public import TauCeti.Analysis.Normed.Lp.L2Norm
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.WeightedSum
@@ -32,14 +33,38 @@ hypotheses, and then transferred to real sums.
 
 ## Main statements
 
-* `DiscreteConvolution.addConvolutionExists_of_memℓp`: on a right-cancellative additive monoid,
-  the convolution of a bounded family with a summable one exists.
+* `DiscreteConvolution.convolutionExists_of_memℓp`: on a right-cancellative monoid, the
+  convolution of a bounded family with a summable one exists; and
+  `DiscreteConvolution.convolutionExists_of_memℓp'`: on a left-cancellative one, the convolution
+  of a summable family with a bounded one exists. The additive versions are
+  `DiscreteConvolution.addConvolutionExists_of_memℓp` and
+  `DiscreteConvolution.addConvolutionExists_of_memℓp'`.
 * `DiscreteConvolution.enorm_addConvolution_le`: on an additive monoid,
   `‖(f ⋆ g) x‖ₑ ≤ ‖L‖ₑ (‖f‖ₑ ⋆ ‖g‖ₑ) x`.
-* `DiscreteConvolution.tsum_addRingConvolution_sq_le` and
+* `DiscreteConvolution.tsum_ringConvolution_sq_le` and
+  `DiscreteConvolution.tsum_ringConvolution_sq_le'`, with additive versions
+  `DiscreteConvolution.tsum_addRingConvolution_sq_le` and
   `DiscreteConvolution.tsum_addRingConvolution_sq_le'`: **Young's inequality**
-  `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families, in squared form,
-  and `DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`, the second with square roots.
+  `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families on a group, in
+  squared form, and `DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`, the second with
+  square roots.
+* `DiscreteConvolution.convolutionExists_of_summable_of_summable_sq`: on a left-cancellative
+  monoid, the convolution of a summable real family with a square-summable one exists.
+* `DiscreteConvolution.summable_ringConvolution_sq`,
+  `DiscreteConvolution.tsum_ringConvolution_sq_le_real` and
+  `DiscreteConvolution.l2Norm_ringConvolution_le`: for real families on a group, with `μ`
+  summable and `f` square summable, `μ ⋆ᵣ f` is square summable and
+  `‖μ ⋆ᵣ f‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`; `DiscreteConvolution.l2Norm_ringConvolution_le_of_nonneg`
+  is the case of nonnegative `μ` with sum `m`;
+  `DiscreteConvolution.l2Norm_ringConvolution_le_of_summable_right` is the other orientation,
+  `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`.
+* `DiscreteConvolution.l2Norm_ringConvolution_le_of_forall_finsupp`: a bound
+  `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` on the finitely supported `f` extends to every square-summable `f`.
+* `DiscreteConvolution.tsum_ringConvolution_mul_eq_tsum_mul_tsum`: for summable `μ` and
+  square-summable `f` and `h`, `∑' x, (μ ⋆ᵣ f) x * h x = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x`.
+* `DiscreteConvolution.tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution`: for summable
+  symmetric `μ` (`μ g⁻¹ = μ g`), convolution by `μ` is symmetric for the `ℓ²` pairing,
+  `∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, f x * (μ ⋆ᵣ h) x`.
 * `DiscreteConvolution.mul_sum_le_addRingConvolution`: a weighted sum of almost orthogonal pieces
   is dominated by a convolution with a kernel supported near the origin.
 * `DiscreteConvolution.tsum_sq_mul_addRingConvolution_le`: the weighted (tame) estimate
@@ -70,24 +95,28 @@ namespace DiscreteConvolution
 
 section Existence
 
-variable {𝕜 M E E' F : Type*} [NontriviallyNormedField 𝕜] [AddRightCancelMonoid M]
+variable {𝕜 M E E' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- On a right-cancellative additive monoid, the convolution of a bounded family with a
-summable family exists. -/
-theorem addConvolutionExists_of_memℓp [CompleteSpace F] (L : E →L[𝕜] E' →L[𝕜] F) {f : M → E}
+/-- On a right-cancellative monoid, the convolution of a bounded family with a summable family
+exists. -/
+@[to_additive (dont_translate := 𝕜 E E' F) addConvolutionExists_of_memℓp
+  /-- On a right-cancellative additive monoid, the convolution of a bounded family with a
+  summable family exists. -/]
+theorem convolutionExists_of_memℓp [RightCancelMonoid M] [CompleteSpace F]
+    (L : E →L[𝕜] E' →L[𝕜] F) {f : M → E}
     {g : M → E'} (hf : Memℓp f ∞) (hg : Memℓp g 1) :
-    AddConvolutionExists L.toLinearMap₁₂ f g := by
+    ConvolutionExists L.toLinearMap₁₂ f g := by
   intro x
   obtain ⟨C, hC⟩ := memℓp_infty_iff.1 hf
   have hg' : Summable fun y ↦ ‖g y‖ := by simpa using (memℓp_gen_iff (by simp)).1 hg
   -- The second coordinate is injective on the fibre at `x`.
-  have hinj : Function.Injective fun ab : addFiber x ↦ ab.val.2 := fun ab ab' h ↦ by
-    have h₁ := mem_addFiber.1 ab.property
-    have h₂ := mem_addFiber.1 ab'.property
+  have hinj : Function.Injective fun ab : mulFiber x ↦ ab.val.2 := fun ab ab' h ↦ by
+    have h₁ := mem_mulFiber.1 ab.property
+    have h₂ := mem_mulFiber.1 ab'.property
     have h' : ab.val.2 = ab'.val.2 := h
-    refine Subtype.ext <| Prod.ext (add_right_cancel (b := ab.val.2) ?_) h
+    refine Subtype.ext <| Prod.ext (mul_right_cancel (b := ab.val.2) ?_) h
     rw [h₁, h', h₂]
   refine Summable.of_norm_bounded ((hg'.comp_injective hinj).mul_left (‖L‖ * C)) fun ab ↦ ?_
   calc ‖L.toLinearMap₁₂ (f ab.val.1) (g ab.val.2)‖ ≤ ‖L‖ * ‖f ab.val.1‖ * ‖g ab.val.2‖ :=
@@ -96,32 +125,61 @@ theorem addConvolutionExists_of_memℓp [CompleteSpace F] (L : E →L[𝕜] E' �
         gcongr
         exact hC ⟨_, rfl⟩
 
+/-- On a left-cancellative monoid, the convolution of a summable family with a bounded family
+exists. -/
+@[to_additive (dont_translate := 𝕜 E E' F) addConvolutionExists_of_memℓp'
+  /-- On a left-cancellative additive monoid, the convolution of a summable family with a
+  bounded family exists. -/]
+theorem convolutionExists_of_memℓp' [LeftCancelMonoid M] [CompleteSpace F]
+    (L : E →L[𝕜] E' →L[𝕜] F) {f : M → E} {g : M → E'} (hf : Memℓp f 1) (hg : Memℓp g ∞) :
+    ConvolutionExists L.toLinearMap₁₂ f g := by
+  intro x
+  obtain ⟨C, hC⟩ := memℓp_infty_iff.1 hg
+  have hf' : Summable fun y ↦ ‖f y‖ := by simpa using (memℓp_gen_iff (by simp)).1 hf
+  -- The first coordinate is injective on the fibre at `x`.
+  have hinj : Function.Injective fun ab : mulFiber x ↦ ab.val.1 := fun ab ab' h ↦ by
+    have h₁ := mem_mulFiber.1 ab.property
+    have h₂ := mem_mulFiber.1 ab'.property
+    have h' : ab.val.1 = ab'.val.1 := h
+    refine Subtype.ext <| Prod.ext h (mul_left_cancel (a := ab.val.1) ?_)
+    rw [h₁, h', h₂]
+  refine Summable.of_norm_bounded ((hf'.comp_injective hinj).mul_left (‖L‖ * C)) fun ab ↦ ?_
+  calc ‖L.toLinearMap₁₂ (f ab.val.1) (g ab.val.2)‖ ≤ ‖L‖ * ‖f ab.val.1‖ * ‖g ab.val.2‖ :=
+        L.le_opNorm₂ _ _
+    _ ≤ ‖L‖ * ‖f ab.val.1‖ * C := by
+        gcongr
+        exact hC ⟨_, rfl⟩
+    _ = ‖L‖ * C * ‖f ab.val.1‖ := by ring
+
 end Existence
 
 section ENNReal
 
 variable {G : Type*}
 
-/-- **Young's inequality** `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` for families in `ℝ≥0∞` on an additive group,
-in squared form. No summability hypotheses are needed. -/
-theorem tsum_addRingConvolution_sq_le [AddGroup G] (f g : G → ℝ≥0∞) :
-    ∑' x, (f ⋆ᵣ₊ g) x ^ 2 ≤ (∑' x, g x) ^ 2 * ∑' x, f x ^ 2 := by
-  -- Each correlation `∑' x, f (x - y) * f (x - z)` of two translates of `f` is at most
+/-- **Young's inequality** `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` for families in `ℝ≥0∞` on a group, in squared
+form. No summability hypotheses are needed. -/
+@[to_additive tsum_addRingConvolution_sq_le
+  /-- **Young's inequality** `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` for families in `ℝ≥0∞` on an additive group,
+  in squared form. No summability hypotheses are needed. -/]
+theorem tsum_ringConvolution_sq_le [Group G] (f g : G → ℝ≥0∞) :
+    ∑' x, (f ⋆ᵣ g) x ^ 2 ≤ (∑' x, g x) ^ 2 * ∑' x, f x ^ 2 := by
+  -- Each correlation `∑' x, f (x / y) * f (x / z)` of two translates of `f` is at most
   -- `∑' x, f x ^ 2`, by the Cauchy–Schwarz inequality.
-  have hcorr (y z : G) : ∑' x, f (x - y) * f (x - z) ≤ ∑' x, f x ^ 2 := by
-    have hshift (w : G) : ∑' x, f (x - w) ^ (2 : ℝ) = ∑' x, f x ^ 2 := by
-      simpa only [ENNReal.rpow_two, Equiv.subRight_apply] using
-        (Equiv.subRight w).tsum_eq fun x ↦ f x ^ (2 : ℝ)
-    calc ∑' x, f (x - y) * f (x - z)
-        ≤ (∑' x, f (x - y) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) * (∑' x, f (x - z) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) :=
+  have hcorr (y z : G) : ∑' x, f (x / y) * f (x / z) ≤ ∑' x, f x ^ 2 := by
+    have hshift (w : G) : ∑' x, f (x / w) ^ (2 : ℝ) = ∑' x, f x ^ 2 := by
+      simpa only [ENNReal.rpow_two, Equiv.divRight_apply] using
+        (Equiv.divRight w).tsum_eq fun x ↦ f x ^ (2 : ℝ)
+    calc ∑' x, f (x / y) * f (x / z)
+        ≤ (∑' x, f (x / y) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) * (∑' x, f (x / z) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) :=
           ENNReal.inner_le_Lp_mul_Lq_tsum _ _ Real.HolderConjugate.two_two
       _ = ∑' x, f x ^ 2 := by
           rw [hshift, hshift, ← sq, ← ENNReal.rpow_mul_natCast]
           norm_num
   -- Expand the square and sum over `x` first.
-  calc ∑' x, (f ⋆ᵣ₊ g) x ^ 2
-      = ∑' y, ∑' z, g y * g z * ∑' x, f (x - y) * f (x - z) := by
-        simp_rw [addRingConvolution_eq_tsum_sub, sq, ← ENNReal.tsum_mul_right,
+  calc ∑' x, (f ⋆ᵣ g) x ^ 2
+      = ∑' y, ∑' z, g y * g z * ∑' x, f (x / y) * f (x / z) := by
+        simp_rw [ringConvolution_eq_tsum_div, sq, ← ENNReal.tsum_mul_right,
           ← ENNReal.tsum_mul_left]
         rw [_root_.tsum_comm]
         refine tsum_congr fun y ↦ ?_
@@ -133,25 +191,30 @@ theorem tsum_addRingConvolution_sq_le [AddGroup G] (f g : G → ℝ≥0∞) :
         simp only [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, sq]
 
 /-- **Young's inequality** in the other orientation, `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂`, for families in
-`ℝ≥0∞` on an additive group, in squared form. On a noncommutative group it does not follow from
-`tsum_addRingConvolution_sq_le` by commutativity; it is that inequality on the opposite group. -/
-theorem tsum_addRingConvolution_sq_le' [AddGroup G] (f g : G → ℝ≥0∞) :
-    ∑' x, (f ⋆ᵣ₊ g) x ^ 2 ≤ (∑' x, f x) ^ 2 * ∑' x, g x ^ 2 := by
-  -- Convolution on `G` is convolution in the opposite order on `Gᵃᵒᵖ`.
-  have hop (x : G) : (f ⋆ᵣ₊ g) x =
-      ((g ∘ AddOpposite.unop) ⋆ᵣ₊ (f ∘ AddOpposite.unop)) (AddOpposite.op x) := by
-    rw [addRingConvolution_eq_tsum_neg_add, addRingConvolution_eq_tsum_sub,
-      ← (AddOpposite.opEquiv (α := G)).tsum_eq]
+`ℝ≥0∞` on a group, in squared form. On a noncommutative group it does not follow from
+`tsum_ringConvolution_sq_le` by commutativity; it is that inequality on the opposite group. -/
+@[to_additive tsum_addRingConvolution_sq_le'
+  /-- **Young's inequality** in the other orientation, `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂`, for families in
+  `ℝ≥0∞` on an additive group, in squared form. On a noncommutative group it does not follow from
+  `tsum_addRingConvolution_sq_le` by commutativity; it is that inequality on the opposite
+  group. -/]
+theorem tsum_ringConvolution_sq_le' [Group G] (f g : G → ℝ≥0∞) :
+    ∑' x, (f ⋆ᵣ g) x ^ 2 ≤ (∑' x, f x) ^ 2 * ∑' x, g x ^ 2 := by
+  -- Convolution on `G` is convolution in the opposite order on `Gᵐᵒᵖ`.
+  have hop (x : G) : (f ⋆ᵣ g) x =
+      ((g ∘ MulOpposite.unop) ⋆ᵣ (f ∘ MulOpposite.unop)) (MulOpposite.op x) := by
+    rw [ringConvolution_eq_tsum_inv_mul, ringConvolution_eq_tsum_div,
+      ← (MulOpposite.opEquiv (α := G)).tsum_eq]
     exact tsum_congr fun y ↦ mul_comm _ _
-  calc ∑' x, (f ⋆ᵣ₊ g) x ^ 2
-      = ∑' x : Gᵃᵒᵖ, ((g ∘ AddOpposite.unop) ⋆ᵣ₊ (f ∘ AddOpposite.unop)) x ^ 2 := by
+  calc ∑' x, (f ⋆ᵣ g) x ^ 2
+      = ∑' x : Gᵐᵒᵖ, ((g ∘ MulOpposite.unop) ⋆ᵣ (f ∘ MulOpposite.unop)) x ^ 2 := by
         simp only [hop]
-        exact AddOpposite.opEquiv.tsum_eq fun x ↦
-          ((g ∘ AddOpposite.unop) ⋆ᵣ₊ (f ∘ AddOpposite.unop)) x ^ 2
-    _ ≤ _ := tsum_addRingConvolution_sq_le _ _
+        exact MulOpposite.opEquiv.tsum_eq fun x ↦
+          ((g ∘ MulOpposite.unop) ⋆ᵣ (f ∘ MulOpposite.unop)) x ^ 2
+    _ ≤ _ := tsum_ringConvolution_sq_le _ _
     _ = (∑' x, f x) ^ 2 * ∑' x, g x ^ 2 := by
-        rw [← AddOpposite.opEquiv.symm.tsum_eq f, ← AddOpposite.opEquiv.symm.tsum_eq (g · ^ 2)]
-        simp only [AddOpposite.opEquiv_symm_apply, Function.comp_apply]
+        rw [← MulOpposite.opEquiv.symm.tsum_eq f, ← MulOpposite.opEquiv.symm.tsum_eq (g · ^ 2)]
+        simp only [MulOpposite.opEquiv_symm_apply, Function.comp_apply]
 
 /-- **Young's inequality** `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for families in `ℝ≥0∞` on an additive group,
 with the `ℓ²` norms written as square roots of sums of squares. -/
@@ -222,6 +285,250 @@ theorem tsum_sq_mul_addRingConvolution_le [AddGroup G] {ω : G → ℝ≥0∞} {
         · exact tsum_addRingConvolution_sq_le' _ _
 
 end ENNReal
+
+section Real
+
+open TauCeti
+
+variable {G : Type*} [Group G] {μ f h : G → ℝ}
+
+/-- Pointwise, `(μ ⋆ᵣ f)(x)²` is at most the square of the convolution of the norms. -/
+private theorem ofReal_ringConvolution_sq_le (μ f : G → ℝ) (x : G) :
+    ENNReal.ofReal ((μ ⋆ᵣ f) x ^ 2) ≤ ((fun s ↦ ‖μ s‖ₑ) ⋆ᵣ fun s ↦ ‖f s‖ₑ) x ^ 2 := by
+  rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs]
+  gcongr
+  rw [ringConvolution_eq_tsum_inv_mul, ringConvolution_eq_tsum_inv_mul]
+  exact eNorm_tsum_le_tsum_eNorm.trans_eq (tsum_congr fun s ↦ eNorm_mul _ _)
+
+omit [Group G] in
+/-- For summable `μ` and square-summable `f`, `‖μ‖₁² ‖f‖₂²` computed in `ℝ≥0∞` is the real
+`(∑' s, |μ s|)² ∑' x, f x²`. -/
+private theorem tsum_enorm_sq_mul_tsum_enorm_sq (hμ : Summable μ)
+    (hf : Summable fun x ↦ f x ^ 2) :
+    (∑' s, ‖μ s‖ₑ) ^ 2 * ∑' x, ‖f x‖ₑ ^ 2 = ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2) := by
+  have h1 : ∑' s, ‖μ s‖ₑ = ENNReal.ofReal (∑' s, |μ s|) := by
+    rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ abs_nonneg _) hμ.abs]
+    simp only [Real.eNorm_eq_ofReal_abs]
+  have h2 : ∑' x, ‖f x‖ₑ ^ 2 = ENNReal.ofReal (∑' x, f x ^ 2) := by
+    rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hf]
+    refine tsum_congr fun x ↦ ?_
+    rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  rw [h1, h2, ← ENNReal.ofReal_pow (tsum_nonneg fun _ ↦ abs_nonneg _),
+    ← ENNReal.ofReal_mul (sq_nonneg _)]
+
+omit [Group G] in
+/-- The `ℝ≥0∞` form `∑' x, ofReal (u x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)` of
+Young's inequality gives square-summability of `u` and the same bound in `ℝ`. -/
+private theorem summable_sq_and_tsum_sq_le_of_tsum_ofReal_le {u : G → ℝ}
+    (h : ∑' x, ENNReal.ofReal (u x ^ 2) ≤ ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)) :
+    (Summable fun x ↦ u x ^ 2) ∧ ∑' x, u x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 := by
+  have hs : Summable fun x ↦ u x ^ 2 := by
+    simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using
+      ENNReal.summable_toReal (h.trans_lt ENNReal.ofReal_lt_top).ne
+  refine ⟨hs, ?_⟩
+  rwa [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hs, ENNReal.ofReal_le_ofReal_iff
+    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))] at h
+
+omit [Group G] in
+/-- The `ℝ≥0∞` form `∑' x, ofReal (u x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)` of
+Young's inequality gives `‖u‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
+private theorem l2Norm_le_of_tsum_ofReal_le {u : G → ℝ}
+    (h : ∑' x, ENNReal.ofReal (u x ^ 2) ≤ ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)) :
+    l2Norm u ≤ (∑' s, |μ s|) * l2Norm f := by
+  rw [l2Norm_def, l2Norm_def, ← Real.sqrt_sq (tsum_nonneg fun _ ↦ abs_nonneg _),
+    ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt (summable_sq_and_tsum_sq_le_of_tsum_ofReal_le h).2
+
+/-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form
+and in `ℝ≥0∞`: for summable `μ` and square-summable `f`,
+`∑' x, ofReal ((μ ⋆ᵣ f) x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)`. -/
+theorem tsum_ofReal_ringConvolution_sq_le (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+    ∑' x, ENNReal.ofReal ((μ ⋆ᵣ f) x ^ 2) ≤
+      ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2) :=
+  calc ∑' x, ENNReal.ofReal ((μ ⋆ᵣ f) x ^ 2)
+      ≤ ∑' x, ((fun s ↦ ‖μ s‖ₑ) ⋆ᵣ fun s ↦ ‖f s‖ₑ) x ^ 2 :=
+        _root_.tsum_le_tsum (ofReal_ringConvolution_sq_le μ f)
+    _ ≤ (∑' s, ‖μ s‖ₑ) ^ 2 * ∑' x, ‖f x‖ₑ ^ 2 := tsum_ringConvolution_sq_le' _ _
+    _ = _ := tsum_enorm_sq_mul_tsum_enorm_sq hμ hf
+
+/-- For summable `μ` on a group, convolution by `μ` maps square-summable real functions to
+square-summable functions. -/
+theorem summable_ringConvolution_sq (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+    Summable fun x ↦ (μ ⋆ᵣ f) x ^ 2 :=
+  (summable_sq_and_tsum_sq_le_of_tsum_ofReal_le (tsum_ofReal_ringConvolution_sq_le hμ hf)).1
+
+/-- On a left-cancellative monoid, the convolution `μ ⋆ᵣ φ` of a summable real family `μ` with a
+square-summable one `φ` exists. -/
+theorem convolutionExists_of_summable_of_summable_sq {M : Type*} [LeftCancelMonoid M]
+    {μ φ : M → ℝ} (hμ : Summable μ) (hφ : Summable fun x ↦ φ x ^ 2) :
+    ConvolutionExists (.mul ℕ ℝ) μ φ := by
+  -- `φ` is in `ℓ²`, hence bounded, so the convolution exists for the bilinear map
+  -- `ContinuousLinearMap.mul ℝ ℝ`; on each term it acts as `LinearMap.mul ℕ ℝ` does.
+  have h := convolutionExists_of_memℓp' (ContinuousLinearMap.mul ℝ ℝ)
+    ((memℓp_gen_iff (by simp)).2 (by simpa using hμ.abs))
+    ((memℓp_two_iff_summable_sq.2 hφ).of_exponent_ge le_top)
+  unfold ConvolutionExists ConvolutionExistsAt at h ⊢
+  exact fun x ↦ (h x).congr fun ab ↦ by simp
+
+/-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form:
+for summable `μ` and square-summable `f`,
+`∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2`. -/
+theorem tsum_ringConvolution_sq_le_real (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+    ∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 :=
+  (summable_sq_and_tsum_sq_le_of_tsum_ofReal_le (tsum_ofReal_ringConvolution_sq_le hμ hf)).2
+
+/-- **Young's inequality** for real families on a group: for summable `μ` and square-summable
+`f`, `‖μ ⋆ᵣ f‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
+theorem l2Norm_ringConvolution_le (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+    l2Norm (μ ⋆ᵣ f) ≤ (∑' s, |μ s|) * l2Norm f :=
+  l2Norm_le_of_tsum_ofReal_le (tsum_ofReal_ringConvolution_sq_le hμ hf)
+
+/-- For nonnegative `μ` with sum `m` on a group and square-summable `f`,
+`‖μ ⋆ᵣ f‖₂ ≤ m ‖f‖₂`. -/
+theorem l2Norm_ringConvolution_le_of_nonneg {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m)
+    (hf : Summable fun x ↦ f x ^ 2) : l2Norm (μ ⋆ᵣ f) ≤ m * l2Norm f := by
+  have habs : (fun s ↦ |μ s|) = μ := funext fun s ↦ abs_of_nonneg (h0 s)
+  simpa only [habs, hμ.tsum_eq] using l2Norm_ringConvolution_le hμ.summable hf
+
+/-- **Young's inequality** in the other orientation, `‖f ⋆ μ‖₂ ≤ ‖μ‖₁ ‖f‖₂`, for real families on
+a group: for square-summable `f` and summable `μ`, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
+theorem l2Norm_ringConvolution_le_of_summable_right (hf : Summable fun x ↦ f x ^ 2)
+    (hμ : Summable μ) :
+    l2Norm (f ⋆ᵣ μ) ≤ (∑' s, |μ s|) * l2Norm f :=
+  l2Norm_le_of_tsum_ofReal_le <|
+    calc ∑' x, ENNReal.ofReal ((f ⋆ᵣ μ) x ^ 2)
+        ≤ ∑' x, ((fun s ↦ ‖f s‖ₑ) ⋆ᵣ fun s ↦ ‖μ s‖ₑ) x ^ 2 :=
+          _root_.tsum_le_tsum (ofReal_ringConvolution_sq_le f μ)
+      _ ≤ (∑' s, ‖μ s‖ₑ) ^ 2 * ∑' x, ‖f x‖ₑ ^ 2 := tsum_ringConvolution_sq_le _ _
+      _ = _ := tsum_enorm_sq_mul_tsum_enorm_sq hμ hf
+
+/-- A bound `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` for every finitely supported `f` forces `0 ≤ r`. -/
+theorem nonneg_of_forall_l2Norm_ringConvolution_le {M : Type*} [Monoid M] {μ : M → ℝ} {r : ℝ}
+    (hr : ∀ f : M →₀ ℝ, l2Norm (μ ⋆ᵣ ⇑f) ≤ r * l2Norm ⇑f) : 0 ≤ r := by
+  classical
+  have h1 := (l2Norm_nonneg _).trans (hr (Finsupp.single 1 1))
+  rwa [Finsupp.coe_single, l2Norm_pi_single, abs_one, mul_one] at h1
+
+/-- **Bounds on finitely supported functions extend to `ℓ²`.** If convolution by a summable `μ`
+on a group satisfies `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` for every finitely supported `f`, then it does so for
+every square-summable `g`. -/
+theorem l2Norm_ringConvolution_le_of_forall_finsupp {r : ℝ} (hμ : Summable μ)
+    (hr : ∀ f : G →₀ ℝ, l2Norm (μ ⋆ᵣ ⇑f) ≤ r * l2Norm ⇑f) {g : G → ℝ}
+    (hg : Summable fun x ↦ g x ^ 2) : l2Norm (μ ⋆ᵣ g) ≤ r * l2Norm g := by
+  have hr0 : 0 ≤ r := nonneg_of_forall_l2Norm_ringConvolution_le hr
+  classical
+  set m := ∑' s, |μ s|
+  have hm : 0 ≤ m := tsum_nonneg fun _ ↦ abs_nonneg _
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  -- split `g` into its restriction `f` to a finite set `s` and a remainder `h` of small norm
+  obtain ⟨s, hs⟩ := ((tendsto_order.1 (tendsto_tsum_compl_atTop_zero fun x ↦ g x ^ 2)).2
+    ((ε / (m + 1)) ^ 2) (by positivity)).exists
+  set f : G →₀ ℝ := Finsupp.ofSupportFinite ((s : Set G).indicator g)
+    (s.finite_toSet.subset Set.support_indicator_subset)
+  set h := (s : Set G)ᶜ.indicator g
+  have hgfh : g = ⇑f + h := by
+    simp only [f, h, Finsupp.ofSupportFinite_coe, Set.indicator_self_add_compl]
+  have habs (t : Set G) (x : G) : |t.indicator g x| ≤ |g x| := by
+    by_cases hx : x ∈ t <;> simp [hx]
+  have hsq (t : Set G) : Summable fun x ↦ t.indicator g x ^ 2 :=
+    hg.of_nonneg_of_le (fun _ ↦ sq_nonneg _) fun x ↦ sq_le_sq.2 (habs t x)
+  have hfs : Summable fun x ↦ f x ^ 2 := by
+    simpa only [f, Finsupp.ofSupportFinite_coe] using hsq _
+  have hf : l2Norm ⇑f ≤ l2Norm g := by
+    simpa only [f, Finsupp.ofSupportFinite_coe] using l2Norm_le_l2Norm_of_abs_le hg (habs _)
+  have hh : l2Norm h ≤ ε / (m + 1) := by
+    have hsq' : (fun x ↦ h x ^ 2) = ((s : Set G)ᶜ).indicator fun x ↦ g x ^ 2 := by
+      funext x
+      by_cases hx : x ∈ (s : Set G)ᶜ <;> simp [h, hx]
+    rw [l2Norm_def, Real.sqrt_le_left (by positivity), hsq', ← tsum_subtype]
+    exact hs.le
+  calc l2Norm (μ ⋆ᵣ g) = l2Norm (μ ⋆ᵣ ⇑f + μ ⋆ᵣ h) := by
+        rw [hgfh, ringConvolution_add _ _ _ (convolutionExists_of_summable_of_summable_sq hμ hfs)
+          (convolutionExists_of_summable_of_summable_sq hμ (hsq _))]
+    _ ≤ l2Norm (μ ⋆ᵣ ⇑f) + l2Norm (μ ⋆ᵣ h) :=
+        l2Norm_add_le (summable_ringConvolution_sq hμ hfs) (summable_ringConvolution_sq hμ (hsq _))
+    _ ≤ r * l2Norm g + m * (ε / (m + 1)) := by
+        gcongr
+        · exact (hr f).trans (mul_le_mul_of_nonneg_left hf hr0)
+        · exact (l2Norm_ringConvolution_le hμ (hsq _)).trans (mul_le_mul_of_nonneg_left hh hm)
+    _ ≤ r * l2Norm g + ε := by
+        gcongr
+        rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+        nlinarith
+
+/-- For summable `μ` and square-summable `f`, the double family
+`(x, s) ↦ |μ s| * f (s⁻¹ * x) ^ 2` is summable. -/
+private theorem summable_abs_mul_sq_inv_mul (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+    Summable fun p : G × G ↦ |μ p.2| * f (p.2⁻¹ * p.1) ^ 2 := by
+  have hrow (s : G) : Summable fun x ↦ |μ s| * f (s⁻¹ * x) ^ 2 :=
+    (hf.comp_injective (mul_right_injective s⁻¹)).mul_left |μ s|
+  have hcol : Summable fun s ↦ ∑' x, |μ s| * f (s⁻¹ * x) ^ 2 := by
+    refine (hμ.abs.mul_right (∑' x, f x ^ 2)).congr fun s ↦ ?_
+    rw [tsum_mul_left]
+    exact congrArg (|μ s| * ·) ((Equiv.mulLeft s⁻¹).tsum_eq fun y ↦ f y ^ 2).symm
+  have hA : Summable fun q : G × G ↦ |μ q.1| * f (q.1⁻¹ * q.2) ^ 2 :=
+    (summable_prod_of_nonneg fun q ↦ mul_nonneg (abs_nonneg _) (sq_nonneg _)).2 ⟨hrow, hcol⟩
+  exact hA.prod_symm
+
+/-- For summable `μ` and square-summable `f` and `h` on a group, the double family
+`(x, s) ↦ μ s * f (s⁻¹ * x) * h x`, whose iterated sum over `s` and then `x` is the pairing
+`∑' x, (μ ⋆ᵣ f) x * h x`, is summable. -/
+theorem summable_mul_inv_mul_mul (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) :
+    Summable fun p : G × G ↦ μ p.2 * f (p.2⁻¹ * p.1) * h p.1 := by
+  -- The terms are dominated by `|μ s| * f (s⁻¹ * x) ^ 2 + h x ^ 2 * |μ s|`.
+  refine ((summable_abs_mul_sq_inv_mul hμ hf).add
+    (hh.mul_of_nonneg hμ.abs (fun _ ↦ sq_nonneg _) fun _ ↦ abs_nonneg _)).of_norm_bounded
+    fun p ↦ ?_
+  rw [Real.norm_eq_abs, abs_mul, abs_mul]
+  nlinarith [abs_nonneg (μ p.2),
+    mul_nonneg (abs_nonneg (μ p.2)) (sq_nonneg (|f (p.2⁻¹ * p.1)| - |h p.1|)),
+    sq_abs (f (p.2⁻¹ * p.1)), sq_abs (h p.1)]
+
+/-- The `ℓ²` pairing with a convolution, summed over the steps first: for summable `μ` and
+square-summable `f` and `h` on a group,
+`∑' x, (μ ⋆ᵣ f) x * h x = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x`. -/
+theorem tsum_ringConvolution_mul_eq_tsum_mul_tsum (hμ : Summable μ)
+    (hf : Summable fun x ↦ f x ^ 2) (hh : Summable fun x ↦ h x ^ 2) :
+    ∑' x, (μ ⋆ᵣ f) x * h x = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x := by
+  have hE := summable_mul_inv_mul_mul hμ hf hh
+  calc ∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, ∑' s, μ s * f (s⁻¹ * x) * h x := by
+        refine tsum_congr fun x ↦ ?_
+        rw [ringConvolution_eq_tsum_inv_mul, ← tsum_mul_right]
+    _ = ∑' s, ∑' x, μ s * f (s⁻¹ * x) * h x :=
+        (hE.tsum_comm (f := fun x s ↦ μ s * f (s⁻¹ * x) * h x)).symm
+    _ = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x := by
+        refine tsum_congr fun s ↦ ?_
+        rw [← tsum_mul_left]
+        exact tsum_congr fun x ↦ mul_assoc _ _ _
+
+/-- For summable symmetric `μ` (`μ g⁻¹ = μ g`) on a group, convolution by `μ` is symmetric for
+the `ℓ²` pairing of square-summable real functions: `⟨μ ⋆ᵣ f, h⟩ = ⟨f, μ ⋆ᵣ h⟩`. -/
+theorem tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution (hμ : Summable μ)
+    (hs : ∀ g, μ g⁻¹ = μ g) (hf : Summable fun x ↦ f x ^ 2) (hh : Summable fun x ↦ h x ^ 2) :
+    ∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, f x * (μ ⋆ᵣ h) x := by
+  set E : G × G → ℝ := fun p ↦ μ p.2 * f (p.2⁻¹ * p.1) * h p.1 with hE_def
+  have hE : Summable E := summable_mul_inv_mul_mul hμ hf hh
+  -- The substitution `(x, s) ↦ (s⁻¹ * x, s⁻¹)` is an involution of `G × G`.
+  let e : Equiv.Perm (G × G) :=
+    Function.Involutive.toPerm (fun p ↦ (p.2⁻¹ * p.1, p.2⁻¹)) fun p ↦ by simp
+  have he_apply (p : G × G) : e p = (p.2⁻¹ * p.1, p.2⁻¹) :=
+    congrFun (Function.Involutive.coe_toPerm _) p
+  have he : Summable fun p ↦ E (e p) := e.summable_iff.2 hE
+  calc ∑' x, (μ ⋆ᵣ f) x * h x = ∑' p, E p := by
+        rw [hE.tsum_prod' hE.prod_factor]
+        refine tsum_congr fun x ↦ ?_
+        rw [ringConvolution_eq_tsum_inv_mul, ← tsum_mul_right]
+    _ = ∑' p, E (e p) := (e.tsum_eq E).symm
+    _ = ∑' x, f x * (μ ⋆ᵣ h) x := by
+        rw [he.tsum_prod' he.prod_factor]
+        refine tsum_congr fun y ↦ ?_
+        rw [ringConvolution_eq_tsum_inv_mul, ← tsum_mul_left]
+        refine tsum_congr fun t ↦ ?_
+        simp only [hE_def, he_apply, inv_inv, mul_inv_cancel_left, hs]
+        ring
+
+end Real
 
 section Seminormed
 

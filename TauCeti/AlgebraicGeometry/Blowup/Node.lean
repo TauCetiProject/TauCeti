@@ -306,14 +306,16 @@ discrete valuation ring, it is the only singular point of the blowup
 def blowupBaseChartOrigin (hπ : π ∈ nonZeroDivisors R) (ha : a ∈ IsLocalRing.maximalIdeal R) :
     Proj (grade (originIdeal π (π ^ 2 * a))) :=
   blowupBaseChartι a hπ ⟨((IsLocalRing.maximalIdeal R).comap
-      (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map (NodeAlgebra.mk a),
+      (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a),
     (isMaximal_map_quotient_X_mul_X_sub_C ha).isPrime⟩
 
 /-- The origin of the `π`-chart is the image under the `π`-chart of the prime `(𝔪_R, u, v)`. -/
 theorem blowupBaseChartOrigin_def (hπ : π ∈ nonZeroDivisors R)
     (ha : a ∈ IsLocalRing.maximalIdeal R) :
     blowupBaseChartOrigin hπ ha = blowupBaseChartι a hπ ⟨((IsLocalRing.maximalIdeal R).comap
-      (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map (NodeAlgebra.mk a),
+      (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a),
     (isMaximal_map_quotient_X_mul_X_sub_C ha).isPrime⟩ :=
   (rfl)
 
@@ -447,7 +449,8 @@ theorem isRegularLocalRing_stalk_blowup_of_ne (hπ : Irreducible π) {n : ℕ}
     ⟨y, rfl⟩ | hx'
   · -- on the `π`-chart, `y` is not the origin of `R[u, v] ⧸ (uv - πⁿ)`
     have hy : y.asIdeal ≠ ((IsLocalRing.maximalIdeal R).comap
-        (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map (NodeAlgebra.mk (π ^ n)) :=
+        (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
+          (NodeAlgebra.mk (π ^ n) : MvPolynomial (Fin 2) R →+* NodeAlgebra R (π ^ n)) :=
       fun h ↦ hx (congrArg (blowupBaseChartι (π ^ n) hπ0) (PrimeSpectrum.ext h))
     have := y.isPrime
     have := isRegularLocalRing_localization_of_ne hπ n y.asIdeal hy

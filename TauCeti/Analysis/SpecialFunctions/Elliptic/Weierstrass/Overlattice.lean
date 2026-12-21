@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -25,7 +24,9 @@ the lattice sums over the two disjoint cosets `Λ` and `Λ - u` gives
 `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)` and `℘'_M(z) = ℘'_Λ(z) + ℘'_Λ(z + u)`.
 
 Conversely, for every `u` with `2 u ∈ Λ` such a period pair exists
-(`PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`).
+(`PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`), because every subgroup lying between the
+lattices of two period pairs is itself the lattice of a period pair
+(`Submodule.exists_periodPair_lattice_eq_of_le_of_le`).
 
 ## Main results
 
@@ -105,10 +106,7 @@ theorem exists_mem_lattice_iff_of_two_mul_mem (L : PeriodPair) {u : ℂ} (hu : 2
         ring
     convert (L.mul_mem_lattice_smul_iff c).mpr h2x using 1
     simp [c]
-  have : DiscreteTopology Λ := DiscreteTopology.of_subset (inferInstance : DiscreteTopology
-    (c • L).lattice) hle
-  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) le_sup_left
-  obtain ⟨M, hM⟩ := Λ.exists_periodPair_lattice_eq_of_isZLattice
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le le_sup_left hle
   exact ⟨M, fun x ↦ by rw [hM, hmem]⟩
 
 /-- If the lattice of `M` is `Λ ∪ (Λ - u)`, then `u` has order two modulo `Λ`: `-u ∈ Λ_M`, so

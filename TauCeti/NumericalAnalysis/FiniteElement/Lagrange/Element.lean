@@ -206,6 +206,30 @@ theorem lagrangeBasis_eq_zero_of_coord_eq_zero {α : LatticeIndex d k} {i : Fin 
   exact prod_eq_zero (mem_univ i)
     (prod_eq_zero (mem_range.mpr (Nat.pos_of_ne_zero hα)) (by simp [hx]))
 
+/-- On the closed simplex every Lagrange basis function of degree `k` is bounded by `k ^ k` in
+absolute value: each of its `k` factors `(k λᵢ - j) / (αᵢ - j)` lies in `[-k, k]`, because the
+barycentric coordinates `λᵢ` lie in `[0, 1]`. -/
+theorem abs_lagrangeBasis_le (α : LatticeIndex d k) {x : EuclideanSpace ℝ ι}
+    (hx : x ∈ K.closedInterior) : |K.lagrangeBasis hK k α x| ≤ (k : ℝ) ^ k := by
+  have hc (i : Fin (d + 1)) : (K.affineBasis hK).coord i x ∈ Set.Icc (0 : ℝ) 1 := by
+    refine (K.affineCombination_mem_closedInterior_iff
+      ((K.affineBasis hK).sum_coord_apply_eq_one x)).1 ?_ i
+    rwa [← K.coe_affineBasis hK, (K.affineBasis hK).affineCombination_coord_eq_self]
+  rw [lagrangeBasis_apply, abs_prod]
+  calc ∏ i, |∏ j ∈ range (α.val i),
+        ((k : ℝ) * (K.affineBasis hK).coord i x - j) / ((α.val i : ℝ) - j)|
+      ≤ ∏ i, ∏ _j ∈ range (α.val i), (k : ℝ) := by
+        refine prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ ?_
+        rw [abs_prod]
+        refine prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j hj ↦ ?_
+        have hj' : (j : ℝ) + 1 ≤ α.val i := by exact_mod_cast mem_range.mp hj
+        have hαk : (α.val i : ℝ) ≤ k := by exact_mod_cast α.entry_le i
+        obtain ⟨h₀, h₁⟩ := hc i
+        rw [abs_div, abs_of_pos (a := (α.val i : ℝ) - j) (by linarith), div_le_iff₀ (by linarith),
+          abs_le]
+        constructor <;> nlinarith [j.cast_nonneg (α := ℝ)]
+    _ = (k : ℝ) ^ k := by simp [prod_pow_eq_pow_sum, α.sum_eq]
+
 /-- A combination of Lagrange basis functions of degree `k` is a polynomial function of degree at
 most `k`. -/
 theorem sum_smul_lagrangeBasis_mem_polynomialsDegLE [Finite ι] (c : LatticeIndex d k → ℝ) :

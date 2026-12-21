@@ -89,14 +89,6 @@ variable (T : NumericalType.{u})
 
 /-! ### The weighted intersection matrix -/
 
-/-- The weight of the `j`-th component divides every intersection number `aᵢⱼ`.
-
-The axiom `weight_dvd` of a numerical type says that `wⱼ` divides every entry of the `j`-th
-*row*; symmetry of the intersection matrix turns that into divisibility of the `j`-th column. -/
-lemma weight_dvd_intersection (i j : T.Component) : (T.weight j : ℤ) ∣ T.intersection i j := by
-  rw [T.intersection_comm]
-  exact T.weight_dvd j i
-
 /-- The weighted intersection matrix `a'ᵢⱼ = aᵢⱼ / wⱼ` of a numerical type. Its `i`-th row is the
 multidegree attached to the `i`-th component: geometrically, the `j`-th entry is the degree, over
 the constant field `κⱼ` of the `j`-th component, of the restriction to `Cⱼ` of the line bundle

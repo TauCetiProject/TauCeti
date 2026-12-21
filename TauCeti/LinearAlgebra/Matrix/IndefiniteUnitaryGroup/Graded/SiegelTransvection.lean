@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.BesselGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
+public import Mathlib.Topology.Algebra.Star
+public import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Siegel (Eichler) transformations in the unipotent group of the grades
@@ -48,6 +50,10 @@ the row entries `(u - 1)_{q,X}` needed when averaging on the Bessel group.
   unipotent group of the grades.
 * `TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`: the Eichler map with
   `ς = h(y, y) / 2` is the matrix of an element of the unipotent group of the grades.
+* `TauCeti.gradedRowTransvection`: the row transvection `S(x, -y, -h(y, y) / 2)` of `y : X → R`,
+  with `TauCeti.gradedRowTransvection_mem_gradedUnipotent`, its row entries
+  `TauCeti.gradedRowTransvection_apply_inr_inl` and its continuity
+  `TauCeti.continuous_gradedRowTransvection`.
 
 ## References
 
@@ -152,5 +158,79 @@ theorem exists_mem_gradedUnipotent_val_eq_siegelTransvection [Invertible (2 : R)
     unitaryGroupOf.val_siegelTransvection hJ hxx hxw hc⟩
 
 end CommRing
+
+/-! ### Row transvections -/
+
+section RowTransvection
+
+variable [CommRing R] [StarRing R] [Invertible (2 : R)] (hJ : (gradedGram X s N).IsHermitian)
+  {x : X ⊕ Fin s → R} (hx : ∀ p, gradedGrade X s p ≤ 0 → x p = 0)
+
+omit [StarRing R] [Fintype X] [DecidableEq X] [Invertible (2 : R)] in
+/-- A vector `y` on `X`, extended by zero on the string, vanishes in negative grades (stated as
+grades `< -0`, the form of the support condition with `d = 0`). -/
+private theorem sumElim_zero_eq_zero_of_gradedGrade_neg (y : X → R) :
+    ∀ q, gradedGrade X s q < -0 → (-Sum.elim y 0 : X ⊕ Fin s → R) q = 0 := by
+  rintro (q | q) hq
+  · simp at hq
+  · simp
+
+/-- The **row transvection** of `y : X → R` along a vector `x` supported in positive grades: the
+Siegel transformation `S(x, -y, -h(y, y) / 2)` of the graded Gram matrix, with `y` extended by zero
+on the string. -/
+def gradedRowTransvection (y : X → R) : unitaryGroupOf (gradedGram X s N) :=
+  unitaryGroupOf.siegelTransvection hJ
+    (star_dotProduct_gradedGram_mulVec_eq_zero hx fun q hq ↦ hx q (by omega))
+    (star_dotProduct_gradedGram_mulVec_eq_zero hx (sumElim_zero_eq_zero_of_gradedGrade_neg y))
+    (hJ.neg_half_norm_add_star_add_norm (-Sum.elim y 0))
+
+/-- The matrix of the row transvection of `y` is the Siegel transformation
+`S(x, -y, -h(y, y) / 2)`. -/
+theorem val_gradedRowTransvection (y : X → R) :
+    (gradedRowTransvection hJ hx y).val.val = (gradedGram X s N).siegelTransvection (starRingEnd R)
+      1 x (-Sum.elim y 0) (-(⅟2 * (star (-Sum.elim y 0) ⬝ᵥ gradedGram X s N *ᵥ -Sum.elim y 0))) :=
+  unitaryGroupOf.val_siegelTransvection ..
+
+/-- The matrix of the inverse of the row transvection of `y` is the Siegel transformation
+`S(x, y, star c)` with `c = -h(y, y) / 2`. -/
+theorem val_inv_gradedRowTransvection (y : X → R) :
+    ((gradedRowTransvection hJ hx y)⁻¹).val.val = (gradedGram X s N).siegelTransvection
+      (starRingEnd R) 1 x (- -Sum.elim y 0)
+      (star (-(⅟2 * (star (-Sum.elim y 0) ⬝ᵥ gradedGram X s N *ᵥ -Sum.elim y 0)))) :=
+  unitaryGroupOf.val_inv_siegelTransvection ..
+
+/-- The row transvection lies in the unipotent group of the grades. -/
+theorem gradedRowTransvection_mem_gradedUnipotent (y : X → R) :
+    gradedRowTransvection hJ hx y ∈ gradedUnipotent X s N :=
+  siegelTransvection_mem_gradedUnipotent _ _ _ _ le_rfl hx
+    (sumElim_zero_eq_zero_of_gradedGrade_neg y)
+
+/-- The entry of the row transvection of `y` in the row of a string index `a` and the column of
+`x' ∈ X` is `x a * star (y x')`. -/
+theorem gradedRowTransvection_apply_inr_inl (y : X → R) (a : Fin s) (x' : X) :
+    (gradedRowTransvection hJ hx y).val.val (.inr a) (.inl x') = x (.inr a) * star (y x') := by
+  have hx' (x' : X) : x (.inl x') = 0 := hx _ (by simp)
+  simp [val_gradedRowTransvection, siegelTransvection_def, vecMulVec_apply, vecMul,
+    dotProduct, Fintype.sum_sum_type, hx', Matrix.one_apply, starRingEnd_apply]
+
+/-- The row transvection depends continuously on `y`. -/
+theorem continuous_gradedRowTransvection [TopologicalSpace R] [IsTopologicalRing R]
+    [ContinuousStar R] : Continuous (gradedRowTransvection hJ hx) := by
+  have h : Continuous fun y : X → R ↦ (Sum.elim y 0 : X ⊕ Fin s → R) :=
+    continuous_pi fun i ↦ by cases i <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+  -- The matrix and its inverse `S(x, y, star c)` are polynomial in `y` and `star y`. The `change`
+  -- steps restate the goals of `Units.continuous_iff`, about `Units.val` of the image in `GL`, as
+  -- goals about the coercions of the unitary group, to which the two matrix formulas apply.
+  refine Continuous.subtype_mk (Units.continuous_iff.2 ⟨?_, ?_⟩) _
+  · change Continuous fun y ↦ (gradedRowTransvection hJ hx y).val.val
+    simp only [val_gradedRowTransvection, siegelTransvection_def, Function.comp_def,
+      starRingEnd_apply]
+    fun_prop
+  · change Continuous fun y ↦ ((gradedRowTransvection hJ hx y)⁻¹).val.val
+    simp only [val_inv_gradedRowTransvection, siegelTransvection_def, Function.comp_def,
+      starRingEnd_apply]
+    fun_prop
+
+end RowTransvection
 
 end TauCeti

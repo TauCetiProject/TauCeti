@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
@@ -30,8 +31,10 @@ homogeneous symbol has only one degree (`HomogeneousSymbol.degree_eq_of_coeffici
 The file develops:
 
 * the module structure on homogeneous symbols of a fixed degree, over every scalar ring acting
-  on `V →L[ℂ] W` compatibly with `ℝ` (in particular `ℝ` and `ℂ`), with the joint continuity of
-  straight lines `s ↦ (1 - s) a + s b` (`HomogeneousSymbol.continuousOn_coefficient_lineMap`),
+  on `V →L[ℂ] W` compatibly with `ℝ` (in particular `ℝ` and `ℂ`), with the joint continuity and
+  smoothness of straight lines `s ↦ (1 - s) a + s b`
+  (`HomogeneousSymbol.continuousOn_coefficient_lineMap`,
+  `HomogeneousSymbol.contDiffOn_coefficient_lineMap`),
   and the pointwise composition `HomogeneousSymbol.comp`, which adds degrees and has the identity
   symbol `HomogeneousSymbol.id` of degree `0` as its unit;
 * transport along an equality of degrees (`HomogeneousSymbol.castDegree`);
@@ -303,6 +306,15 @@ theorem continuousOn_coefficient_lineMap (a b : HomogeneousSymbol X E V W m) :
     fun _ hq ↦ hq) (b.continuousOn_coefficient.comp continuous_snd.continuousOn fun _ hq ↦ hq)
     continuous_fst.continuousOn
 
+/-- The straight line `s ↦ (1 - s) a + s b` between two homogeneous symbols is jointly smooth in
+the time and the point at every nonzero frequency. -/
+theorem contDiffOn_coefficient_lineMap (a b : HomogeneousSymbol X E V W m) :
+    ContDiffOn ℝ ∞ (fun q : ℝ × X × E ↦ (AffineMap.lineMap a b q.1).coefficient q.2)
+      {q | q.2.2 ≠ 0} := by
+  simp only [coefficient_lineMap]
+  exact ContDiffOn.lineMap (a.contDiffOn_coefficient.comp contDiff_snd.contDiffOn fun _ hq ↦ hq)
+    (b.contDiffOn_coefficient.comp contDiff_snd.contDiffOn fun _ hq ↦ hq) contDiff_fst.contDiffOn
+
 /-! ### Changing the degree -/
 
 /-- Transport a homogeneous symbol along an equality of degrees, for instance to identify the
@@ -374,7 +386,7 @@ def comp (b : HomogeneousSymbol X E W U m') (a : HomogeneousSymbol X E V W m) :
   zero_covector x := by simp
   contDiffOn_coefficient :=
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-    ((((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
+    ((((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn
       b.contDiffOn_coefficient).clm_apply a.contDiffOn_coefficient).congr fun _ _ ↦ by simp
   homogeneous x ξ t ht := by
     ext v

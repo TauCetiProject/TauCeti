@@ -51,7 +51,9 @@ value by the product of their L² norms (`ContinuousMap.abs_integral_mul_le_norm
 More generally, the L² pairing of an L² function with the class of any square-integrable
 function is the integral of their pointwise inner product (`MeasureTheory.L2.inner_toLp`), also
 in the other order for an L² function given by an almost-everywhere representative
-(`MeasureTheory.L2.toLp_inner_of_ae_eq`). Integration against a square-integrable real function
+(`MeasureTheory.L2.toLp_inner_of_ae_eq`), and it is bounded by the `L¹` seminorm of any function
+dominating the product of the pointwise norms (`MeasureTheory.L2.enorm_inner_le_eLpNorm_of_ae_le`).
+Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
 constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), in the other
@@ -119,6 +121,18 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     {F : Type*} [NormedAddCommGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
+
+/-- The integral of the square of a sum of real square-integrable functions expands into
+its two square integrals and twice their product integral. -/
+theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, (f x + g x) ^ 2 ∂μ =
+      (∫ x, f x ^ 2 ∂μ) + (∫ x, g x ^ 2 ∂μ) + 2 * ∫ x, f x * g x ∂μ := by
+  have hsum : Integrable (fun x ↦ f x ^ 2 + g x ^ 2) μ :=
+    hf.integrable_sq.add hg.integrable_sq
+  have hprod : Integrable (fun x ↦ f x * g x) μ := hf.integrable_mul hg
+  simp_rw [add_sq', mul_assoc]
+  rw [integral_add hsum (hprod.const_mul 2),
+    integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
 
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
@@ -349,6 +363,18 @@ theorem L2.toLp_inner_of_ae_eq {g : α → E} (hg : MemLp g 2 μ) {f : Lp E 2 μ
   refine integral_congr_ae ?_
   filter_upwards [hg.coeFn_toLp, hfw] with x hx hx'
   rw [hx, hx']
+
+/-- The L² inner product of `u₁` and `u₂` is bounded by the `L¹` seminorm of any function `g`
+dominating almost everywhere the product `‖f₁‖ ‖f₂‖` of the norms of their representatives. -/
+theorem L2.enorm_inner_le_eLpNorm_of_ae_le {u₁ u₂ : Lp E 2 μ} {f₁ f₂ : α → E} {g : α → ℝ}
+    (h₁ : u₁ =ᵐ[μ] f₁) (h₂ : u₂ =ᵐ[μ] f₂) (hgm : AEStronglyMeasurable g μ)
+    (hg : ∀ᵐ x ∂μ, ‖f₁ x‖ * ‖f₂ x‖ ≤ g x) :
+    ‖⟪u₁, u₂⟫_𝕜‖ₑ ≤ eLpNorm g 1 μ := by
+  rw [L2.inner_def, eLpNorm_one_eq_lintegral_eNorm hgm]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
+  filter_upwards [h₁, h₂, hg] with x hx₁ hx₂ hx
+  rw [hx₁, hx₂, eNorm_le_iff_norm_le]
+  exact (norm_inner_le_norm _ _).trans (hx.trans (le_abs_self _))
 
 /-- For a square-integrable real function `h`, integration against `h` is Lipschitz on
 `Lp ℝ 2 μ`, with constant the `L²` norm of `h`: it is the inner product with `h`. -/
@@ -633,7 +659,7 @@ theorem topologicalClosure_span_indicatorConstLp_Iic_eq_top
     exact Submodule.zero_mem _
   have hgen : ‹MeasurableSpace α› =
       MeasurableSpace.generateFrom (Set.range Set.Iic) :=
-    (BorelSpace.measurable_eq (α := α)).trans (borel_eq_generateFrom_Iic α)
+    (BorelSpace.measurable_eq (X := α)).trans (borel_eq_generateFrom_Iic α)
   have hcover : IsCountablySpanning (Set.range (Set.Iic : α → Set α)) := by
     obtain ⟨u, hu⟩ := Filter.exists_seq_tendsto (Filter.atTop : Filter α)
     refine ⟨fun n ↦ Set.Iic (u n), fun n ↦ Set.mem_range_self _, ?_⟩

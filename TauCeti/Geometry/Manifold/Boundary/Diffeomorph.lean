@@ -42,7 +42,6 @@ namespace Diffeomorph
 variable {n : ℕ} {k : ℕ∞ω} {M M' M'' : Type*} [TopologicalSpace M] [TopologicalSpace M']
   [TopologicalSpace M''] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M'']
-  [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k M'] [IsManifold (𝓡∂ (n + 1)) k M'']
 
 /-- **The restriction of a diffeomorphism to the boundary.** A `C^k` diffeomorphism `M ≃ M'` of
 manifolds modelled on the half-space restricts to a `C^k` diffeomorphism `∂M ≃ ∂M'` of their

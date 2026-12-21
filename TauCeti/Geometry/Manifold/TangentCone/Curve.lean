@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.DerivativeTest
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -42,6 +44,13 @@ chart, is injective along the curve and increases along the tangent vector
 intersections of stable and unstable manifolds in Morse theory, whose tangent lines are oriented
 pointwise.
 
+A real function `g`, `C¹` at `z`, whose derivative along a tangent vector of `s` at `z` is nonzero,
+parametrizes `s` near `z` by its values: near `z`, the points of `s` are the images of an open set
+`T` of values containing `g z` under a continuous map `c` with `g ∘ c = id` on `T`
+(`TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`). Along the line
+`t ↦ q z + t • u` the function has nonzero strict derivative at `t = 0`, so the inverse function
+theorem in dimension one inverts it near `0`.
+
 ## Main results
 
 * `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`: two functions with positive
@@ -51,6 +60,8 @@ pointwise.
   function `κ` ordering the curve as `G` does, with `ε G` increasing along the tangent vector.
 * `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`: a linear form read in a slice chart is a
   coordinate of the curve with positive derivative along a given nonzero tangent vector.
+* `TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`: a function with nonzero
+  derivative along the curve parametrizes it near the point by its values.
 * `TauCeti.isOrientingCoordinates_of_mvfderiv_pos`: functions with positive derivatives along a
   common tangent vector at each point of a curve orient it.
 * `TauCeti.isOrientingCoordinates_of_mvfderiv_pos_of_subset`: the same for a part of a curve.
@@ -196,8 +207,83 @@ theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M
   refine ⟨ℓ, ContinuousLinearMap.coe_coe ℓ ▸ hs.injOn_comp (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hL huL
     (by rw [ContinuousLinearMap.coe_coe, hℓ]; exact one_ne_zero), ?_⟩
   rw [ℓ.mvfderiv_comp_apply ((contMDiffAt_of_mem_maximalAtlas hq hz).mdifferentiableAt hn) τ,
-    mvfderiv_apply_eq_mfderiv_apply, hu, hℓ]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hu, hℓ]
   exact one_pos
+
+/-- Along the line `t ↦ q z + t • u` of the chart `q`, with `u` the image of a tangent vector `τ`
+under the derivative of `q`, a function `C¹` at `z` has strict derivative at `t = 0` its derivative
+along `τ`. -/
+private theorem hasStrictDerivAt_comp_symm (hn : n ≠ 0)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) (hz : z ∈ q.source) {g : M → ℝ}
+    (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 1 g z) {τ : TangentSpace 𝓘(ℝ, E) z} {u : E}
+    (hu : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u) :
+    HasStrictDerivAt (fun t : ℝ ↦ g (q.symm (q z + t • u))) (mvfderiv 𝓘(ℝ, E) g z τ) 0 := by
+  have hq₁ := IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.2 hn) hq
+  have hG : ContDiffAt ℝ 1 (g ∘ q.symm) (q z) :=
+    contMDiffAt_iff_contDiffAt.1 <| hg.comp_of_eq (x := q z)
+      (contMDiffAt_symm_of_mem_maximalAtlas hq₁ (q.map_source hz)) (q.left_inv hz)
+  have hG' : HasStrictFDerivAt (g ∘ q.symm) (fderiv ℝ (g ∘ q.symm) (q z)) (q z + (0 : ℝ) • u) := by
+    rw [zero_smul, add_zero]
+    exact hG.hasStrictFDerivAt_fderiv one_ne_zero
+  have hline : HasStrictDerivAt (fun t : ℝ ↦ q z + t • u) u 0 := by
+    simpa using ((hasStrictDerivAt_id (0 : ℝ)).smul_const u).const_add (q z)
+  rw [mvfderiv_apply_eq_fderiv_comp_symm hq₁ hz g τ, hu]
+  exact hG'.comp_hasStrictDerivAt (0 : ℝ) hline
+
+/-- **A function with nonzero derivative along a curve parametrizes it.** Let a chart `q` of the
+maximal atlas flatten `s` onto a line `L` near a point `z` of `s`, and let `g` be a real function,
+`C¹` at `z`, whose derivative along a tangent vector `τ` of `s` at `z` is nonzero. Then near `z` the
+points of `s` are parametrized by their values under `g`: there are an open neighbourhood `U` of
+`z`, an open set `T` of reals containing `g z` and a map `c`, continuous on `T` with `g (c t) = t`
+for `t ∈ T`, such that `s ∩ U` is the image of `T` under `c`. -/
+theorem IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero [IsManifold 𝓘(ℝ, E) n M]
+    (hn : n ≠ 0) (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
+    (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
+    (hzs : z ∈ s) {g : M → ℝ} (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 1 g z)
+    {τ : TangentSpace 𝓘(ℝ, E) z} (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z))
+    (hgτ : mvfderiv 𝓘(ℝ, E) g z τ ≠ 0) :
+    ∃ (U : Set M) (T : Set ℝ) (c : ℝ → M), IsOpen U ∧ z ∈ U ∧ IsOpen T ∧ g z ∈ T ∧
+      ContinuousOn c T ∧ (∀ t ∈ T, g (c t) = t) ∧ s ∩ U = c '' T := by
+  have : FiniteDimensional ℝ L := Module.finite_of_finrank_eq_succ hL
+  -- Read in the chart, `τ` is a vector `u` of the line `L`, nonzero since `g` varies along it.
+  obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u := ⟨_, rfl⟩
+  have huL : u ∈ L :=
+    hu ▸ hs.mfderiv_mem_of_mem_span hn hq (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
+  have hh := hasStrictDerivAt_comp_symm hn hq hz hg hu
+  have hu0 : u ≠ 0 := by
+    rintro rfl
+    exact hgτ (hh.hasDerivAt.unique (by simpa using hasDerivAt_const (0 : ℝ) (g (q.symm (q z)))))
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu0
+  -- The inverse function theorem in dimension one, on the part of the line inside the chart.
+  have hO : IsOpen {t : ℝ | q z + t • u ∈ q.target} :=
+    q.open_target.preimage (continuous_const.add (continuous_id.smul continuous_const))
+  set φ := ((hh.hasStrictFDerivAt_equiv hgτ).toOpenPartialHomeomorph _).restrOpen _ hO
+  have h0 : (0 : ℝ) ∈ φ.source :=
+    ⟨(hh.hasStrictFDerivAt_equiv hgτ).mem_toOpenPartialHomeomorph_source, by simp [q.map_source hz]⟩
+  set c : ℝ → M := fun t ↦ q.symm (q z + φ.symm t • u)
+  have hc : ∀ t ∈ φ.target, c t ∈ q.source ∧ q (c t) = q z + φ.symm t • u := fun t ht ↦
+    ⟨q.map_target (φ.map_target ht).2, q.right_inv (φ.map_target ht).2⟩
+  refine ⟨q.source ∩ q ⁻¹' ((fun y ↦ ℓ (y - q z)) ⁻¹' φ.source), φ.target, c,
+    q.isOpen_inter_preimage (φ.open_source.preimage (ℓ.continuous.comp
+      (continuous_id.sub continuous_const))), ⟨hz, by simpa using h0⟩, φ.open_target,
+    by simpa [φ, q.left_inv hz] using φ.map_source h0, ?_, fun t ht ↦ φ.right_inv ht, ?_⟩
+  · exact q.continuousOn_symm.comp (continuousOn_const.add
+      (φ.continuousOn_symm.smul continuousOn_const)) fun t ht ↦ (φ.map_target ht).2
+  -- Near `z` the points of `s` are `q.symm (q z + σ • u)`, with `σ = ℓ (q w - q z)`.
+  ext w
+  refine ⟨fun ⟨hws, hw, hwℓ⟩ ↦ ?_, ?_⟩
+  · obtain ⟨σ, hσ⟩ := hs.exists_sub_eq_smul hL huL hu0 ⟨hw, hws⟩ ⟨hz, hzs⟩
+    have hσs : ℓ (q w - q z) ∈ φ.source := hwℓ
+    rw [hσ, map_smul, hℓ, smul_eq_mul, mul_one] at hσs
+    refine ⟨φ σ, φ.map_source hσs, ?_⟩
+    simp only [c, φ.left_inv hσs, ← hσ, add_sub_cancel, q.left_inv hw]
+  · rintro ⟨t, ht, rfl⟩
+    obtain ⟨hcq, hqc⟩ := hc t ht
+    refine ⟨(isSliceChart_iff.1 hs _ hcq).2 ?_, hcq, ?_⟩
+    · rw [hqc]
+      exact L.add_mem ((isSliceChart_iff.1 hs z hz).1 hzs) (L.smul_mem _ huL)
+    · simpa [hqc, hℓ] using φ.map_target ht
 
 /-- **Functions increasing along a common tangent vector orient a part of a curve.** Let `s` be a
 subset of a set `t` which is flattened onto a line near each point of `s` by a chart of the maximal

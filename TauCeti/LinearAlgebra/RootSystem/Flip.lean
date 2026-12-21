@@ -40,6 +40,7 @@ construction of the Langlands dual group with its Galois action.
 
 ## Main results
 
+* `RootPairing.flip_root'`: the root functionals of the coroot flip are the coroot functionals.
 * `RootPairing.pairingIn_flip`: flipping transposes the *chosen* preimage of a pairing in
   the coefficient ring `S`, not only the pairing itself.
 * `RootPairing.Base.cartanMatrixIn_flip`: the Cartan matrix of the flipped base is the
@@ -82,6 +83,13 @@ preimage in `S` is transposed too, which needs `algebraMap S R` to be injective.
     P.flip.pairingIn S i j = P.pairingIn S j i :=
   FaithfulSMul.algebraMap_injective S R <| by simp
 
+variable (P : RootPairing ι R M N) in
+/-- The root functionals of the coroot flip are the coroot functionals. -/
+@[simp]
+theorem flip_root' (i : ι) : P.flip.root' i = P.coroot' i := by
+  ext x
+  simp only [root', coroot', flip_toLinearMap, flip_root, LinearMap.flip_apply]
+
 namespace Base
 
 variable {P : RootPairing ι R M N} (b : P.Base)
@@ -95,6 +103,11 @@ def flipSupportEquiv : b.flip.support ≃ b.support :=
 /-- `RootPairing.Base.flipSupportEquiv` does not change the underlying root index. -/
 @[simp] lemma coe_flipSupportEquiv_apply (i : b.flip.support) :
     (b.flipSupportEquiv i : ι) = i := (rfl)
+
+/-- The inverse of `RootPairing.Base.flipSupportEquiv` does not change the underlying root
+index. -/
+@[simp] lemma coe_flipSupportEquiv_symm_apply (i : b.support) :
+    (b.flipSupportEquiv.symm i : ι) = i := (rfl)
 
 /-- **The Cartan matrix of the flipped base is the transpose of the Cartan matrix of the base**,
 for Cartan matrices with entries in any coefficient ring `S` injecting into `R`. -/

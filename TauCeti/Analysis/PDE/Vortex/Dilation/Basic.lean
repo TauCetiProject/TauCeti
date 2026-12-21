@@ -57,6 +57,10 @@ group, through which dilation intertwines the framed gauge actions
 (`dilateField_framedGaugeGroup_smul`), so framed gauge orbits go to framed gauge orbits
 (`exists_framedGaugeGroup_smul_dilateField_eq_iff`).
 
+The coupled equation is a polynomial of degree two in the field: it expands exactly about every
+field, with first variation the last three rows of the coupled gauge-fixed operator
+(`coupledEquation_add`).
+
 ## References
 
 * A. Jaffe and C. H. Taubes, *Vortices and Monopoles*, Birkhäuser, 1980, Chapter III.
@@ -338,6 +342,30 @@ theorem coupledEquation_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
   ext z i
   fin_cases i <;> simp [coupledEquation]
 
+/-- The curvature row of `coupledEquation c` is that of the normalized equation, corrected by
+`(c - 1) (|α|² - 1) / 8`. -/
+theorem coupledEquation_apply_zero_eq_equation (c : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4))
+    (z : ℂ) :
+    coupledEquation c x z 0 =
+      equation x z 0 + (c - 1) * (4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 8 := by
+  rw [coupledEquation_apply_zero, equation_apply_zero]
+  ring
+
+/-- **The coupled equation is smooth in the field.** If the field `x` is `Cⁿ` and `l + 1 ≤ n`,
+then its coupled defect is `Cˡ`. -/
+theorem contDiff_coupledEquation (c : ℝ) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {n l : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hln : l + 1 ≤ n) :
+    ContDiff ℝ l (coupledEquation c x) := by
+  have he := contDiff_euclidean.1 (contDiff_equation hx hln)
+  have hc (j : Fin 4) : ContDiff ℝ l fun z ↦ x z j :=
+    (contDiff_euclidean.1 hx j).of_le (le_self_add.trans hln)
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i
+  · exact (he 0).add ((contDiff_const.mul ((contDiff_const.mul
+      (((hc 2).pow 2).add ((hc 3).pow 2))).sub contDiff_const)).div_const 8)
+  · exact he 1
+  · exact he 2
+
 /-- Dilation multiplies the curvature row by `t²` and the complex rows by `t`,
 while changing the coupling from `c` to `t² c`. -/
 theorem coupledEquation_dilateField (c t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
@@ -533,6 +561,26 @@ theorem hasDerivAt_coupledEquation (c : ℝ)
       ring
   · simpa [coupledEquation, coupledGaugeFixedOperator] using he 1
   · simpa [coupledEquation, coupledGaugeFixedOperator] using he 2
+
+/-- **Exact quadratic expansion of the coupled equation.** Row `i` of the coupled defect of `x + y`
+is that of `x`, plus row `i + 1` of the coupled gauge-fixed operator at `x` on `y`, plus the
+quadratic term of `y` with its curvature row multiplied by `c`. -/
+theorem coupledEquation_add (c : ℝ) {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
+    (hx : ∀ i, DifferentiableAt ℝ (fun w ↦ x w i) z)
+    (hy : ∀ i, DifferentiableAt ℝ (fun w ↦ y w i) z) (i : Fin 3) :
+    coupledEquation c (x + y) z i = coupledEquation c x z i +
+      coupledGaugeFixedOperator c x y z i.succ + ![c, 1, 1] i * quadraticTerm y z i := by
+  have h (j : Fin 3) := congrArg (· j) (equation_add_smul hx hy 1)
+  simp only [one_smul, one_pow, PiLp.add_apply] at h
+  fin_cases i
+  · rw [Fin.zero_eta, coupledEquation_apply_zero_eq_equation,
+      coupledEquation_apply_zero_eq_equation, h 0]
+    simp only [coupledGaugeFixedOperator_apply, Fin.succ_zero_eq_one, PiLp.add_apply,
+      gaugeFixedOperator_apply_one, quadraticTerm_apply_zero, Pi.add_apply, equation_apply_zero,
+      linearizedEquation_apply_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
+    ring
+  · simp [h 1, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_two]
+  · simp [h 2, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_three]
 
 /-- Both real rows of the gauge-fixed operator scale quadratically, and its
 complex rows scale linearly. The input variation is the pulled-back field variation. -/

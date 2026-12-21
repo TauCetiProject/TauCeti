@@ -6,7 +6,7 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.SinTheta.Basic
 
@@ -47,12 +47,9 @@ theorem mul_projectionGap_le_norm_sub_of_pointIntervalExteriorGap
     (hgap : Module.End.PointIntervalExteriorGap (A : E →ₗ[𝕜] E) U
       (B : E →ₗ[𝕜] E) Vᗮ a b δ) :
     δ * U.projectionGap V ≤ ‖B - A‖ := by
-  have hround (T : E →L[𝕜] E) :
-      LinearMap.toContinuousLinearMap (T : E →ₗ[𝕜] E) = T := by
-    exact ContinuousLinearMap.coe_injective rfl
   have hsin : δ * ‖Vᗮ.starProjection ∘L U.starProjection‖ ≤ ‖B - A‖ := by
     simpa only [TauCeti.UnitarilyInvariantSeminorm.opNorm_apply,
-      map_sub, hround] using
+      map_sub, LinearMap.toContinuousLinearMap_coe] using
       (TauCeti.UnitarilyInvariantSeminorm.mul_map_starProjection_comp_starProjection_le_map_sub
         (TauCeti.UnitarilyInvariantSeminorm.opNorm 𝕜 E E)
         (A := A) (B := B) (U := U) (V := V) hA hB hU hV hgap)

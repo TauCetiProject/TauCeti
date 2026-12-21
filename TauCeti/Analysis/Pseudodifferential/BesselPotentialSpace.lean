@@ -554,7 +554,8 @@ private theorem HasCompactSpatialSupport.norm_toBesselPotentialSpaceCLM_quantize
     toLp_toBesselPotentialSpaceCLM, toLp_toBesselPotentialSpaceCLM, norm_toLp, norm_toLp, key,
     ← ENNReal.coe_toReal C, ← ENNReal.toReal_mul]
   rw [← hw]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (w.memLp p).eLpNorm_ne_top)
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (w.memLp p (zero_lt_one.trans_le Fact.out).ne').eLpNorm_ne_top)
     (hC w)
 
 /-- On Schwartz functions, `Op(a) : H^{s,p} → H^{s - m,p}` is bounded. -/
@@ -1199,7 +1200,7 @@ theorem exists_norm_quantizeUniformBesselPotentialSpace_le_seminorm
       rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal])
   rw [hqB, quantizeUniformBesselPotentialSpace]
   refine LinearMap.opNorm_extendOfNorm_le (denseRange_toBesselPotentialSpaceCLM s hp_top)
-    (mul_nonneg L.property hB0) fun u ↦ ?_
+    (mul_nonneg L.val_nonneg hB0) fun u ↦ ?_
   simpa [NNReal.coe_mul, Real.coe_toNNReal _ hB0] using hu u
 
 /-- **Continuity in the symbol.** Let `1 < p < ∞`. If `t ↦ a t` is a continuous family of symbols

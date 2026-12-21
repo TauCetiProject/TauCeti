@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
 # Chain homotopy equivalences of modules with an endomorphism
@@ -20,14 +21,27 @@ an endomorphism `e` consists of chain maps `f : M → N` and `g : N → M`, `f �
 records the four maps as linear maps, and the endomorphisms need not square to zero. Chain
 homotopy equivalences form an equivalence relation: there is an identity
 (`TauCeti.LinearHomotopyEquiv.refl`), an inverse (`TauCeti.LinearHomotopyEquiv.symm`) and a
-composite (`TauCeti.LinearHomotopyEquiv.trans`). Filtered chain homotopy equivalences
+composite (`TauCeti.LinearHomotopyEquiv.trans`). An isomorphism of complexes is a chain homotopy
+equivalence (`TauCeti.LinearHomotopyEquiv.ofLinearEquiv`), and tensoring the maps and homotopies
+with a module gives a chain homotopy equivalence of the tensored complexes
+(`TauCeti.LinearHomotopyEquiv.rTensor`). Filtered chain homotopy equivalences
 (`LinearMap.FilteredHomotopyEquiv`) extend this structure.
+
+For gradings `𝒜` of `M` and `ℬ` of `N` by families of submodules, a chain homotopy equivalence is
+graded with homotopies of degree `c` (`TauCeti.LinearHomotopyEquiv.IsGraded`) when its chain maps
+have degree zero and its homotopies degree `c`, in the sense of `LinearMap.IsHomogeneous`; when `d`
+and `e` have degree `-c`, these are the homotopy equivalences of graded complexes. The identity,
+inverses and composites of graded equivalences are graded.
 
 ## Main definitions
 
 * `TauCeti.LinearHomotopyEquiv d e`: the chain homotopy equivalences from `(M, d)` to `(N, e)`.
 * `TauCeti.LinearHomotopyEquiv.refl`, `TauCeti.LinearHomotopyEquiv.symm`,
   `TauCeti.LinearHomotopyEquiv.trans`: the identity, the inverse and the composite.
+* `TauCeti.LinearHomotopyEquiv.ofLinearEquiv`: an isomorphism of complexes, with zero homotopies.
+* `TauCeti.LinearHomotopyEquiv.rTensor`: the tensor product of an equivalence with a module.
+* `TauCeti.LinearHomotopyEquiv.IsGraded`: a chain homotopy equivalence whose maps have degree zero
+  and whose homotopies have degree `c`.
 -/
 
 public section
@@ -161,6 +175,86 @@ theorem symm_homotopyInvHomId : E.symm.homotopyInvHomId = E.homotopyHomInvId :=
 theorem symm_symm : E.symm.symm = E :=
   (rfl)
 
+section OfLinearEquiv
+
+variable (f : M ≃ₗ[R] N) (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap)
+
+include hf in
+/-- An isomorphism of complexes, a linear equivalence `f` with `f ∘ d = e ∘ f`, is a chain
+homotopy equivalence, with inverse `f.symm` and zero homotopies. -/
+@[expose] def ofLinearEquiv : LinearHomotopyEquiv d e where
+  hom := f.toLinearMap
+  inv := f.symm.toLinearMap
+  homotopyHomInvId := 0
+  homotopyInvHomId := 0
+  hom_comm := hf
+  inv_comm := by
+    ext y
+    apply f.injective
+    simpa using (congr($hf (f.symm y))).symm
+  homotopyHomInvId_comm := by simp
+  homotopyInvHomId_comm := by simp
+
+@[simp]
+theorem ofLinearEquiv_hom : (ofLinearEquiv f hf).hom = f.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_inv : (ofLinearEquiv f hf).inv = f.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_homotopyHomInvId : (ofLinearEquiv f hf).homotopyHomInvId = 0 :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_homotopyInvHomId : (ofLinearEquiv f hf).homotopyInvHomId = 0 :=
+  (rfl)
+
+end OfLinearEquiv
+
+/-! ### Graded homotopy equivalences -/
+
+section Grading
+
+variable {ι : Type*} [AddZeroClass ι] {𝒜 : ι → Submodule R M} {ℬ : ι → Submodule R N} {c : ι}
+
+variable (𝒜 ℬ c) in
+/-- A chain homotopy equivalence is **graded**, for gradings `𝒜` of `M` and `ℬ` of `N` and a
+degree `c`, when its chain maps `hom` and `inv` have degree zero and its two homotopies have
+degree `c`. When `d` and `e` have degree `-c`, these are the homotopy equivalences of graded
+complexes: the relations `inv ∘ hom - 1 = d ∘ h + h ∘ d` and `hom ∘ inv - 1 = e ∘ k + k ∘ e` then
+hold between maps of degree zero. -/
+structure IsGraded : Prop where
+  /-- The chain map `hom` has degree zero. -/
+  hom : LinearMap.IsHomogeneous E.hom 𝒜 ℬ 0
+  /-- The chain map `inv` has degree zero. -/
+  inv : LinearMap.IsHomogeneous E.inv ℬ 𝒜 0
+  /-- The homotopy on `M` has degree `c`. -/
+  homotopyHomInvId : LinearMap.IsHomogeneous E.homotopyHomInvId 𝒜 𝒜 c
+  /-- The homotopy on `N` has degree `c`. -/
+  homotopyInvHomId : LinearMap.IsHomogeneous E.homotopyInvHomId ℬ ℬ c
+
+variable (d 𝒜 c) in
+/-- The identity chain homotopy equivalence is graded. -/
+theorem isGraded_refl : (refl d).IsGraded 𝒜 𝒜 c where
+  hom := LinearMap.isHomogeneous_id 𝒜
+  inv := LinearMap.isHomogeneous_id 𝒜
+  homotopyHomInvId := LinearMap.isHomogeneous_zero 𝒜 𝒜 c
+  homotopyInvHomId := LinearMap.isHomogeneous_zero 𝒜 𝒜 c
+
+/-- The inverse of a chain homotopy equivalence is graded exactly when the equivalence is. -/
+@[simp]
+theorem isGraded_symm : E.symm.IsGraded ℬ 𝒜 c ↔ E.IsGraded 𝒜 ℬ c :=
+  ⟨fun h ↦ ⟨h.inv, h.hom, h.homotopyInvHomId, h.homotopyHomInvId⟩,
+    fun h ↦ ⟨h.inv, h.hom, h.homotopyInvHomId, h.homotopyHomInvId⟩⟩
+
+/-- The inverse of a graded chain homotopy equivalence is graded. -/
+theorem IsGraded.symm (h : E.IsGraded 𝒜 ℬ c) : E.symm.IsGraded ℬ 𝒜 c :=
+  E.isGraded_symm.2 h
+
+end Grading
+
 end LinearHomotopyEquiv
 
 end Semiring
@@ -215,8 +309,74 @@ theorem trans_homotopyInvHomId :
       E'.homotopyInvHomId + E'.hom ∘ₗ E.homotopyInvHomId ∘ₗ E'.inv :=
   (rfl)
 
+/-- The composite of graded chain homotopy equivalences, with homotopies of the same degree `c`,
+is graded. -/
+theorem IsGraded.trans {ι : Type*} [AddMonoid ι] {𝒜 : ι → Submodule R M} {ℬ : ι → Submodule R N}
+    {𝒞 : ι → Submodule R P} {c : ι} (h : E.IsGraded 𝒜 ℬ c) (h' : E'.IsGraded ℬ 𝒞 c) :
+    (E.trans E').IsGraded 𝒜 𝒞 c where
+  hom := by simpa using h'.hom.comp h.hom
+  inv := by simpa using h.inv.comp h'.inv
+  homotopyHomInvId := by
+    rw [trans_homotopyHomInvId]
+    exact h.homotopyHomInvId.add (by simpa using h.inv.comp (h'.homotopyHomInvId.comp h.hom))
+  homotopyInvHomId := by
+    rw [trans_homotopyInvHomId]
+    exact h'.homotopyInvHomId.add (by simpa using h'.hom.comp (h.homotopyInvHomId.comp h'.inv))
+
 end LinearHomotopyEquiv
 
 end Ring
+
+section CommRing
+
+variable [CommRing R] [Module R M] [Module R N]
+
+namespace LinearHomotopyEquiv
+
+variable {d : Module.End R M} {e : Module.End R N} (E : LinearHomotopyEquiv d e)
+  (Q : Type*) [AddCommGroup Q] [Module R Q]
+
+/-- Tensoring with `Q` preserves a chain homotopy `g ∘ f - 1 = d ∘ h + h ∘ d`. -/
+private theorem rTensor_homotopy_comm {f : M →ₗ[R] N} {g : N →ₗ[R] M} {h : Module.End R M}
+    (hfg : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d) :
+    g.rTensor Q ∘ₗ f.rTensor Q - LinearMap.id =
+      d.rTensor Q ∘ₗ h.rTensor Q + h.rTensor Q ∘ₗ d.rTensor Q := by
+  rw [← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp,
+    ← LinearMap.rTensor_add, ← hfg, LinearMap.rTensor_sub, LinearMap.rTensor_id]
+
+/-- Tensoring a chain homotopy equivalence on the right with a module `Q`: the chain maps and the
+homotopies of `E`, tensored with the identity of `Q`, form a chain homotopy equivalence from
+`(M ⊗ Q, d ⊗ 1)` to `(N ⊗ Q, e ⊗ 1)`. -/
+noncomputable def rTensor : LinearHomotopyEquiv (d.rTensor Q) (e.rTensor Q) where
+  hom := E.hom.rTensor Q
+  inv := E.inv.rTensor Q
+  homotopyHomInvId := E.homotopyHomInvId.rTensor Q
+  homotopyInvHomId := E.homotopyInvHomId.rTensor Q
+  hom_comm := by rw [← LinearMap.rTensor_comp, E.hom_comm, LinearMap.rTensor_comp]
+  inv_comm := by rw [← LinearMap.rTensor_comp, E.inv_comm, LinearMap.rTensor_comp]
+  homotopyHomInvId_comm := rTensor_homotopy_comm Q E.homotopyHomInvId_comm
+  homotopyInvHomId_comm := rTensor_homotopy_comm Q E.homotopyInvHomId_comm
+
+@[simp]
+theorem rTensor_hom : (E.rTensor Q).hom = E.hom.rTensor Q :=
+  (rfl)
+
+@[simp]
+theorem rTensor_inv : (E.rTensor Q).inv = E.inv.rTensor Q :=
+  (rfl)
+
+@[simp]
+theorem rTensor_homotopyHomInvId :
+    (E.rTensor Q).homotopyHomInvId = E.homotopyHomInvId.rTensor Q :=
+  (rfl)
+
+@[simp]
+theorem rTensor_homotopyInvHomId :
+    (E.rTensor Q).homotopyInvHomId = E.homotopyInvHomId.rTensor Q :=
+  (rfl)
+
+end LinearHomotopyEquiv
+
+end CommRing
 
 end TauCeti

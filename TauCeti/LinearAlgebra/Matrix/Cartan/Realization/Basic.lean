@@ -22,6 +22,9 @@ We prove the sharp dimension bound, construct a realization attaining it, and de
 Cartan center, including its intersection with the coroot span. The ambient space is arbitrary,
 so these results apply to rational realizations and to realizations over other fields alike.
 Minimal realizations are constructed by adjoining a complement to the transpose matrix's image.
+For an index type of any cardinality, `TauCeti.CartanRealization.ofFinsupp` realizes every matrix
+on `(I →₀ K) × (I →₀ K)`; for a finite index type its dimension is `2 · |I|`, so it is minimal
+only when the matrix has rank `0`.
 Restriction to a subspace containing the coroots preserves the realization whenever that subspace
 and the Cartan center together span the ambient space.
 
@@ -596,6 +599,37 @@ theorem isMinimal_ofSupplement (hZ : IsCompl (LinearMap.range A.transpose.mulVec
   rw [hrank, Module.finrank_fintype_fun_eq_card] at h
   rw [Module.finrank_prod, Module.finrank_fintype_fun_eq_card]
   omega
+
+omit [Fintype I] in
+/-- The **realization of a matrix on `(I →₀ K) × (I →₀ K)`**, for an index type of any
+cardinality: the coroot `hᵢ` is `(eᵢ, 0)` and the root `αⱼ` is `(u, v) ↦ Σᵢ uᵢ aᵢⱼ + vⱼ`. -/
+noncomputable def ofFinsupp : CartanRealization A ((I →₀ K) × (I →₀ K)) where
+  coroot i := (Finsupp.single i 1, 0)
+  root j := Finsupp.linearCombination K (fun i ↦ A i j) ∘ₗ LinearMap.fst K _ _ +
+    Finsupp.basisSingleOne.coord j ∘ₗ LinearMap.snd K _ _
+  coroot_linearIndependent := by
+    have := (Finsupp.basisSingleOne (R := K) (ι := I)).linearIndependent.map'
+      (LinearMap.inl K (I →₀ K) (I →₀ K)) (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
+    convert this using 1
+    ext i : 1
+    simp
+  root_linearIndependent := by
+    classical
+    refine LinearIndependent.of_comp (LinearMap.inr K (I →₀ K) (I →₀ K)).dualMap ?_
+    refine linearIndependent_iff'.mpr fun s g hg k hk ↦ ?_
+    simpa [Finsupp.single_apply, hk] using LinearMap.congr_fun hg (Finsupp.single k 1)
+  root_coroot i j := by simp
+
+omit [Fintype I] in
+@[simp]
+theorem ofFinsupp_coroot (i : I) : (ofFinsupp A).coroot i = (Finsupp.single i 1, 0) :=
+  (rfl)
+
+omit [Fintype I] in
+@[simp]
+theorem ofFinsupp_root_apply (j : I) (h : (I →₀ K) × (I →₀ K)) :
+    (ofFinsupp A).root j h = Finsupp.linearCombination K (fun i ↦ A i j) h.1 + h.2 j := by
+  simp [ofFinsupp]
 
 end Construction
 

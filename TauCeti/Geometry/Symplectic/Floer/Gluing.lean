@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -99,24 +98,10 @@ private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : �
           ((η : Lp (V × V × V) q stripMeasure) z).2.2 -
             ω.hamiltonianVectorField (H z.2) (w z + continuousValue q η z)) = 0) ↔ η = ξ) := by
   set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-  -- The coefficients of the Floer section and their derivatives in `y`.
-  have hpt {n : WithTop ℕ∞} : ContDiff ℝ n fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    contDiff_fst.snd.prodMk contDiff_snd
-  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.comp hpt
-  have hGz : ContDiff ℝ 1 (uncurry G) :=
-    ω.contDiff_uncurry_floerZerothOrder hJz contDiff_const (hH.comp hpt)
-  -- Both are `C¹` in `(z, y)`, so their `y`-derivatives exist and are jointly continuous.
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z.2) (fderiv ℝ (J z.2) y) y :=
-    (hJz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (G z) (fderiv ℝ (G z) y) y :=
-    (hGz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hJ'c : Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (J z.2) y) :=
-    continuous_iff_continuousAt.2 fun _ ↦ (hJz.contDiffAt.fderiv_slice (m := 0) le_rfl).continuousAt
-  have hG'c : Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (G z) y) :=
-    continuous_iff_continuousAt.2 fun _ ↦ (hGz.contDiffAt.fderiv_slice (m := 0) le_rfl).continuousAt
+  -- The coefficients of the Floer section are continuous, with jointly continuous `y`-derivatives.
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
   have hKt (z : ℝ × ℝ) : DifferentiableAt ℝ (ω.hamiltonianVectorField (H z.2)) (w z) :=
-    ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).comp
-      (contDiff_const (c := z.2).prodMk contDiff_id)).differentiable one_ne_zero _
+    (hX z (w z)).2
   have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
   have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0)
   have hΛ0 : 0 ≤ Λ :=
@@ -125,21 +110,21 @@ private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : �
     (by positivity : 0 ≤ 2 * A * ‖c‖).trans ((by gcongr : 2 * A * ‖c‖ ≤ 2 * A * δ).trans hδr)
   -- The Newton iteration around `w` has a zero of norm at most `2 A δ`, unique in the `r`-ball.
   obtain ⟨ξ, hξQ, hξn, hξc⟩ := exists_mem_range_norm_le_add_floerSection_eq_zero
-    (J' := fun z y ↦ fderiv ℝ (J z.2) y) (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJz.continuous
-    hGz.continuous hJ'c hG'c hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd
+    (J' := fun z y ↦ fderiv ℝ (J z.2) y) (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJc
+    hGc hJ'c hG'c hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd
     (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hGd hG'K hG'L
     (fun _ ↦ by simp [hamiltonianVectorField_const]) hKt hQ (lt_of_le_of_lt (by gcongr) hδ)
   have hξ : ‖ξ‖ ≤ 2 * A * δ := hξn.trans (by gcongr)
   refine ⟨ξ, hξQ, hξ, fun η hηQ hηr ↦ ?_⟩
   -- The zeros of `c + S` are the weak solutions.
-  have hiff := add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hq hqt) hJz.continuous
-    hGz.continuous hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y)
+  have hiff := add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hq hqt) hJc
+    hGc hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y)
     (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'K z.2))
     (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hG'K z)) hc η
   simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
   rw [← hiff]
   refine ⟨fun hη ↦ eq_of_add_floerSection_eq_zero (J' := fun z y ↦ fderiv ℝ (J z.2) y)
-    (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJz.continuous hGz.continuous hJ'c hG'c
+    (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJc hGc hJ'c hG'c
     hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd (fun z y ↦ hJ'K z.2 y)
     (fun z ↦ hJ'L z.2) hGd hG'K hG'L (fun _ ↦ by simp [hamiltonianVectorField_const]) hKt hQ
     (lt_of_le_of_lt (by gcongr) hr) hηr (hξ.trans hδr) hηQ hη hξQ hξc, ?_⟩

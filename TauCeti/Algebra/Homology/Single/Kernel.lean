@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
@@ -19,7 +20,8 @@ makes `K` exact there. No injectivity of the terms of `K` is needed. This is the
 of `TauCeti/Algebra/Homology/Single/Cokernel.lean`. The coaugmentations are natural in morphisms of
 coaugmented complexes (`CochainComplex.fromSingle₀Equiv_comp_f_zero`), and a functor preserving zero
 morphisms sends the coaugmentation into the degree-zero cycles of the image complex
-(`CategoryTheory.Functor.map_fromSingle₀Equiv_val_comp_d`).
+(`CochainComplex.map_augmentation_comp_d` applied to the property of
+`CochainComplex.fromSingle₀Equiv`).
 
 The argument uses Mathlib's `ShortComplex.quasiIso_iff_of_zeros`.
 -/
@@ -28,7 +30,7 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-universe v v' u u'
+universe v u
 
 namespace CochainComplex
 
@@ -86,20 +88,35 @@ lemma fromSingle₀Equiv_comp_f_zero (hφ : ι ≫ φ = (single₀ C).map f ≫ 
 
 end Naturality
 
+/-- Applying a zero-preserving functor to a coaugmentation applies it to the degree-zero
+component, after identifying the image of the single complex with a single complex. -/
+lemma singleMapHomologicalComplex_inv_app_comp_map_f_zero
+    {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
+    [HasZeroObject C] [HasZeroObject D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    {X : C} {K : CochainComplex C ℕ} (ι : (single₀ C).obj X ⟶ K) :
+    ((HomologicalComplex.singleMapHomologicalComplex F (.up ℕ) 0).inv.app X ≫
+      (F.mapHomologicalComplex (.up ℕ)).map ι).f 0 = F.map (ι.f 0) := by
+  simp
+
+/-- The mapped coaugmentation is a quasi-isomorphism in degree zero exactly when the mapped
+short complex is exact and its first arrow is mono. -/
+lemma quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono
+    {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroObject C] [Abelian D]
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] {X : C} {K : CochainComplex C ℕ}
+    (ι : (single₀ C).obj X ⟶ K) :
+    QuasiIsoAt ((singleMapHomologicalComplex F (.up ℕ) 0).inv.app X ≫
+      (F.mapHomologicalComplex (.up ℕ)).map ι) 0 ↔
+      ((ShortComplex.mk (ι.f 0) (K.d 0 1) (single_f_d ι 1)).map F).Exact ∧
+        Mono (F.map (ι.f 0)) := by
+  let ε := (singleMapHomologicalComplex F (.up ℕ) 0).inv.app X ≫
+    (F.mapHomologicalComplex (.up ℕ)).map ι
+  let S := ShortComplex.mk (ι.f 0) (K.d 0 1) (single_f_d ι 1)
+  let T := ShortComplex.mk (ε.f 0) _ (single_f_d ε 1)
+  have hε : ε.f 0 = F.map (ι.f 0) := singleMapHomologicalComplex_inv_app_comp_map_f_zero F ι
+  have e : S.map F ≅ T := ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (by simp [S, T, hε]) (by simp [S, T])
+  exact (quasiIsoAt_zero_iff_exact_and_mono_f_zero ε).trans
+    (and_congr (ShortComplex.exact_iff_of_iso e).symm
+      (congrArg (fun g ↦ Mono g) hε).to_iff)
+
 end CochainComplex
-
-namespace CategoryTheory.Functor
-
-open CochainComplex
-
-/-- The image under `F` of the coaugmentation `X ⟶ K⁰` of `ι : X[0] ⟶ K` lands in the
-degree-zero cycles of `F(K)`. This is the side condition for the `liftCycles` maps describing the
-degree-zero normalization of computations by resolutions. -/
-lemma map_fromSingle₀Equiv_val_comp_d {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
-    [HasZeroObject C] {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D)
-    [F.PreservesZeroMorphisms] {X : C} {K : CochainComplex C ℕ} (ι : (single₀ C).obj X ⟶ K) :
-    F.map (fromSingle₀Equiv K X ι).val ≫ ((F.mapHomologicalComplex _).obj K).d 0 1 = 0 := by
-  dsimp
-  rw [← F.map_comp, (fromSingle₀Equiv K X ι).property, F.map_zero]
-
-end CategoryTheory.Functor

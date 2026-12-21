@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -63,6 +64,8 @@ AINTLIB `LeanModularForms` project
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.
+* `ModularFormClass.eq_zero_of_slash_eqOn_zero`: the identity theorem, a modular form whose slash
+  vanishes on a nonempty open subset of the upper half-plane is zero.
 * `ModularForm.slash_scalar`: a real scalar matrix acts by its scalar to the power `k - 2`
   under the weight-`k` slash action.
 * `SlashAction.slash_eq_of_rightCoset_eq`: slashing a `H₁`-invariant element by `x` depends
@@ -80,6 +83,9 @@ AINTLIB `LeanModularForms` project
   every integer power of `A`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
   slash action of `-1` vanishes.
+* `TauCeti.ModularForm.sum_slash_out_inv_slash_eq_self`: the trace to level one, the sum of the
+  slashes of a `Γ`-invariant function over the cosets of `Γ` in `SL(2, ℤ)`, is invariant under
+  `SL(2, ℤ)`.
 * `TauCeti.ModularForm.SL_slash_S_slash_S`: `(f ∣[k] S) ∣[k] S = (-1)^k • f`, the action of
   `S² = -I`.
 * `Subgroup.IsArithmetic.isCusp_of_isCusp`: any two arithmetic groups have the same cusps.
@@ -250,6 +256,21 @@ theorem SL_slash_zpow_eq_self_of_slash_eq {A : SL(2, ℤ)} (hA : f ∣[k] A = f)
   rw [hGL]
   exact slash_zpow_eq_self_of_slash_eq k f hA j
 
+/-- **The trace to level one.** If `f` is invariant in weight `k` under a subgroup `Γ` of finite
+index in `SL(2, ℤ)`, the sum of the slashes `f ∣[k] q.out⁻¹` over the cosets `q ∈ SL(2, ℤ) ⧸ Γ`
+is invariant under `SL(2, ℤ)`. This is Mathlib's `SlashInvariantForm.trace` to level one, with the
+cosets indexed in `SL(2, ℤ)` rather than in `GL(2, ℝ)`. -/
+theorem sum_slash_out_inv_slash_eq_self {Γ : Subgroup SL(2, ℤ)} [Fintype (SL(2, ℤ) ⧸ Γ)]
+    (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (σ : SL(2, ℤ)) :
+    (∑ q : SL(2, ℤ) ⧸ Γ, f ∣[k] q.out⁻¹) ∣[k] σ = ∑ q : SL(2, ℤ) ⧸ Γ, f ∣[k] q.out⁻¹ := by
+  rw [SlashAction.sum_slash]
+  refine Fintype.sum_equiv (MulAction.toPerm σ⁻¹) _ _ fun q ↦ ?_
+  obtain ⟨γ, hγ⟩ := QuotientGroup.mk_out_eq_mul Γ (σ⁻¹ * q.out)
+  have hq : σ⁻¹ • q = QuotientGroup.mk (σ⁻¹ * q.out) := by
+    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, QuotientGroup.out_eq']
+  rw [MulAction.toPerm_apply, hq, hγ, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv,
+    SlashAction.slash_mul, hf _ (inv_mem γ.property), SlashAction.slash_mul]
+
 end TauCeti.ModularForm
 
 /-- **The weight-`k` slash formula at a positive-determinant matrix**, free of the `σ` twist:
@@ -354,6 +375,24 @@ theorem _root_.ModularForm.slash_comp_ofComplex_eventuallyEq {g : GL (Fin 2) ℝ
   simp only [Function.comp_apply, ofComplex_apply, ModularForm.slash_apply,
     σ_eq_refl_of_det_pos hg, ContinuousAlgEquiv.refl_apply]
   ring
+
+/-- **The identity theorem for modular forms.** A modular form whose slash by some `g` vanishes on
+a nonempty open subset of the upper half-plane is zero. -/
+theorem _root_.ModularFormClass.eq_zero_of_slash_eqOn_zero {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k] (f : F) (g : GL (Fin 2) ℝ)
+    {W : Set ℂ} (hWo : IsOpen W) (hWU : W ⊆ {z | 0 < z.im}) (hW : W.Nonempty)
+    (h : Set.EqOn ((⇑f ∣[k] g) ∘ ofComplex) 0 W) : ⇑f = 0 := by
+  obtain ⟨z₀, hz₀⟩ := hW
+  have hd := (UpperHalfPlane.mdifferentiable_iff.mp
+    ((ModularFormClass.holo f).slash k g)).analyticOnNhd isOpen_upperHalfPlaneSet
+  have hzero := hd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+    (convex_halfSpace_im_gt 0).isPreconnected (hWU hz₀)
+    (Filter.eventually_of_mem (hWo.mem_nhds hz₀) h)
+  have hslash : ⇑f ∣[k] g = 0 := funext fun τ ↦ by
+    simpa [ofComplex_apply] using hzero τ.im_pos
+  have := congrArg (· ∣[k] g⁻¹) hslash
+  rwa [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one, SlashAction.zero_slash]
+    at this
 
 /-- **Scalars pass through the slash of a positive-determinant matrix.** Mathlib's
 `ModularForm.smul_slash` carries the twist `σ A c`, which is complex conjugation when the
@@ -615,13 +654,8 @@ lemma SlashInvariantForm.restrict_trace (hΓ' : Γ' ≤ Γ)
   -- the two traces sum over `Γ' ⧸ (𝒢 ⊓ Γ')` and `Γ ⧸ (𝒢 ⊓ Γ)`; the coset map induced by the
   -- inclusion `Γ' → Γ` is injective, and the factorization hypothesis makes it surjective
   let e := Subgroup.quotientSubgroupOfEmbeddingOfLE 𝒢 hΓ'
-  have he : Function.Bijective e := by
-    refine ⟨e.injective, fun q ↦ ?_⟩
-    induction q using QuotientGroup.induction_on with | H h => ?_
-    obtain ⟨x, hx, g, hg, hxg⟩ := hmul h h.property
-    refine ⟨QuotientGroup.mk ⟨x, hx⟩, Quotient.sound' ?_⟩
-    rw [QuotientGroup.leftRel_apply, Subgroup.mem_subgroupOf]
-    simpa [← hxg] using hg
+  have he : Function.Bijective e :=
+    ⟨e.injective, Subgroup.quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul 𝒢 hΓ' hmul⟩
   ext τ
   rw [coe_restrict, coe_trace, coe_trace, Finset.sum_apply, Finset.sum_apply]
   refine (Fintype.sum_bijective e he _ _ fun q ↦ ?_).symm

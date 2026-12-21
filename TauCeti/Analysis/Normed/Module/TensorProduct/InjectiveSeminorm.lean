@@ -284,7 +284,7 @@ theorem contractStrongDual_injective [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   let b := Module.finBasis 𝕜 E₀
   suffices u₀ = 0 by simp [this]
   refine (_root_.TensorProduct.equivFinsuppOfBasisLeft b).injective (Finsupp.ext fun i ↦ ?_)
-  rw [_root_.TensorProduct.equivFinsuppOfBasisLeft_apply, map_zero, Finsupp.coe_zero,
+  rw [_root_.TensorProduct.equivFinsuppOfBasisLeft_apply, map_zero, FunLike.coe_zero,
     Pi.zero_apply]
   -- Extend the `i`-th coordinate functional of `E₀` to `E` by the Hahn–Banach theorem.
   obtain ⟨f, hf, -⟩ := exists_extension_norm_eq E₀ (LinearMap.toContinuousLinearMap (b.coord i))
@@ -518,6 +518,17 @@ model fibre does not reach the instance above: there it must find the normed-spa
 noncomputable instance ProjectiveTensor.instNormedAddCommGroupContinuousLinearMap
     {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
     NormedAddCommGroup (ProjectiveTensor 𝕜 E (F →L[𝕜] G)) :=
+  inferInstance
+
+/-- The norm of `ProjectiveTensor 𝕜 (F →L[𝕜] G) E`, with the operator space as the first factor,
+registered directly for the same reason as
+`TauCeti.ProjectiveTensor.instNormedAddCommGroupContinuousLinearMap`. Without it, instance search
+does not find the norm of `ProjectiveTensor 𝕜 ((F →L[𝕜] 𝕜) →L[𝕜] 𝕜) (G →L[𝕜] 𝕜)`, the model fibre
+of the external tensor product of a double dual-density bundle `Hom(Hom(W, |Λ|), |Λ|)` with a
+dual-density bundle `Hom(V, |Λ|)`. -/
+noncomputable instance ProjectiveTensor.instNormedAddCommGroupContinuousLinearMapLeft
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
+    NormedAddCommGroup (ProjectiveTensor 𝕜 (F →L[𝕜] G) E) :=
   inferInstance
 
 noncomputable instance : NormedAddCommGroup (InjectiveTensor 𝕜 E F) :=

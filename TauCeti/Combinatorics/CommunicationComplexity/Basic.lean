@@ -51,6 +51,8 @@ that `X` or `Y` is finite.
   `D(f) ≤ ⌈log₂ |X|⌉ + 1`, by the protocol in which Alice sends her input and Bob sends the
   answer; `TauCeti.CommunicationComplexity.commComplexity_le_right` is the same bound for
   finite `Y`.
+* `TauCeti.CommunicationComplexity.commComplexity_le_add_one_of_card_le_two_pow`: if `X` has
+  at most `2 ^ k` elements, then `D(f) ≤ k + 1`.
 * `TauCeti.CommunicationComplexity.commComplexity_eq_zero_iff`: if some protocol computes `f`,
   then `D(f) = 0` exactly when `f` is constant. In particular `D(f) = 0` when `X` or `Y` is
   empty.
@@ -284,5 +286,11 @@ theorem commComplexity_le [Fintype X] (f : X → Y → Bool) :
 theorem commComplexity_le_right [Fintype Y] (f : X → Y → Bool) :
     commComplexity f ≤ Nat.clog 2 (Fintype.card Y) + 1 :=
   commComplexity_swap f ▸ commComplexity_le (Function.swap f)
+
+/-- If `X` has at most `2 ^ k` elements, then `D(f) ≤ k + 1`: Alice sends her input in `k` bits
+and Bob sends the value. For `X` the `k`-bit strings this is the bound `D(f) ≤ k + 1`. -/
+theorem commComplexity_le_add_one_of_card_le_two_pow [Fintype X] (f : X → Y → Bool) {k : ℕ}
+    (hX : Fintype.card X ≤ 2 ^ k) : commComplexity f ≤ k + 1 :=
+  (commComplexity_le f).trans (Nat.add_le_add_right (Nat.clog_le_of_le_pow hX) 1)
 
 end TauCeti.CommunicationComplexity

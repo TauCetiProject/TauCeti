@@ -67,6 +67,8 @@ multiplied by its volume of `U₀`.
   (`TauCeti.HaarMeasureWithValues.isUnit_apply_toCompactOpens_of_hasUnitProOrder`).
 * `TauCeti.HaarMeasureWithValues.map_normalized`: the normalised measure is compatible with change
   of coefficients along a ring homomorphism.
+* `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_ne_zero`: a nonzero Haar measure gives
+  every compact open subgroup of invertible pro-order nonzero volume.
 
 ## Implementation notes
 
@@ -500,6 +502,13 @@ theorem isUnit_apply_toCompactOpens_of_hasUnitProOrder (μ : HaarMeasureWithValu
   have hU₀A := μ.hasUnitProOrder_of_isUnit U₀ hU₀ h₀
   rw [μ.apply_eq_normalized_mul hU₀ hU₀A]
   exact ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hU₀A U hU).2 hUA).mul h₀
+
+include h in
+/-- **Nonzero Haar measures give compact open subgroups nonzero volume.** A Haar measure vanishing
+on a compact open subgroup `U₀` of invertible pro-order in `A` is zero by uniqueness. -/
+theorem apply_toCompactOpens_ne_zero {μ : HaarMeasureWithValues A G} (hμ : μ ≠ 0) :
+    μ (U₀.toCompactOpens hU₀) ≠ 0 := fun h0 ↦
+  hμ <| ext_of_apply_toCompactOpens_eq hU₀ h (by simp [h0])
 
 /-- **Change of coefficients.** The image of the normalised `A`-valued Haar measure under a ring
 homomorphism `f : A →+* B` is the normalised `B`-valued Haar measure. -/

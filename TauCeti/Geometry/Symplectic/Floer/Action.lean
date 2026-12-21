@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Area.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Energy
+import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -15,6 +16,7 @@ import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The Hamiltonian action and the energy of cylindrical Floer solutions
@@ -116,6 +118,14 @@ convergence of the derivatives.
   the two boundary circles, is the change of action minus the integrated curvature.
 * `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub`: the energy of a map over
   `[a, b] × [0, 1]` for a cylindrical perturbation is the change of action.
+* `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`,
+  `integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq`,
+  `setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq`,
+  `SymplecticForm.monotoneOn_hamiltonianAction_of_floer_of_integral_eq` and
+  `setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq`: the energy
+  identity over a rectangle, in slices and as a lower integral, the monotonicity of the action, and
+  the energy of a half-strip, for maps whose horizontal sides contribute equally to the area. The
+  statements for loops here and for strips with isotropic boundary are their cases.
 * `SymplecticForm.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq`: the same identity
   through Fubini's theorem, for the energies `∫₀¹ e(r, t) dt` of the slices.
 * `SymplecticForm.hamiltonianAction_le_hamiltonianAction`: the action increases along Floer
@@ -140,9 +150,12 @@ convergence of the derivatives.
 * `SymplecticForm.tendsto_hamiltonianAction`: the action is continuous for uniform `C¹`
   convergence of loops.
 * `SymplecticForm.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`: the
-  loops of a map converging in `C¹` to an orbit converge, and so do their actions.
+  loops of a map converging in `C¹` to an orbit converge, and so do their actions; the
+  `_of_contDiffOn` form for a map `C¹` only on an open set containing the loops.
 * `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly`: the actions of the
   loops of maps converging locally uniformly in `C¹` converge.
+* `SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`: the
+  same for the loops of maps on an open set read through a `C¹` chart, such as that of an end.
 * `SymplecticForm.tendsto_hamiltonianAction_comp_add`: the same for the loops of translates.
 * `SymplecticForm.tendsto_hamiltonianAction_sub_hamiltonianAction`: loops of bounded speed with a
   common uniform limit have asymptotically equal actions.
@@ -162,8 +175,9 @@ convergence of the derivatives.
   energy identity of a continuation cylinder over the whole cylinder.
 * `lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral_of_integral_eq`:
   the same on the strip, when the horizontal sides contribute equally to the area.
-* `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral`: the expansion of the
-  action at an orbit, without linear term.
+* `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq`: the expansion
+  of the action at an orbit, without linear term, for paths whose endpoint terms agree.
+* `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral`: the same for loops.
 
 ## References
 
@@ -441,6 +455,24 @@ section Energy
 
 variable [FiniteDimensional ℝ V] {H : ℝ → V → ℝ} {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)} {a b : ℝ}
 
+/-- **The energy identity with matching horizontal sides.** Let `H` be a `C¹` time-dependent
+Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `[a, b] × [0, 1]`, such that the
+integrals of the primitive `ω(γ, γ')` along the top side `s ↦ u(s, 1)` and along the bottom side
+`s ↦ u(s, 0)` agree: for instance the two sides agree, or each lies in an isotropic subspace. For
+the cylindrical perturbation `K = H_t dt`, the Floer energy of `u` over the rectangle is the action
+of the path at `s = b` minus the action of the path at `s = a`. -/
+theorem integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq (ω : SymplecticForm V)
+    (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b)
+    (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
+    (hside : ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s)) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
+      ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) := by
+  -- A cylindrical family does not depend on `s`.
+  simpa only [fderiv_cylindrical_apply_stdComplexLineReal, integral_zero, sub_zero] using
+    ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq
+      (H := fun w ↦ H w.2) (contDiff_uncurry_cylindrical hH) hU hu hab hRU hside
+
 /-- **The energy identity for a cylindrical perturbation.** Let `H` be a `C¹` time-dependent
 Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `[a, b] × [0, 1]`, with
 `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`. For the cylindrical perturbation `K = H_t dt`, the Floer
@@ -450,11 +482,30 @@ theorem integral_floerEnergyDensity_eq_hamiltonianAction_sub (ω : SymplecticFor
     (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b)
     (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U) (hper : ∀ s ∈ Icc a b, u (s, 1) = u (s, 0)) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
-      ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) := by
-  -- A cylindrical family does not depend on `s`.
-  simpa only [fderiv_cylindrical_apply_stdComplexLineReal, integral_zero, sub_zero] using
-    ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral
-      (H := fun w ↦ H w.2) (contDiff_uncurry_cylindrical hH) hU hu hab hRU hper
+      ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) :=
+  ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq hH hU hu hab hRU
+    (ω.integral_symplecticForm_deriv_eq_of_eqOn hab hper)
+
+/-- **The energy identity in slices, with matching horizontal sides.** Under the hypotheses of
+`SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`, the energy
+`∫₀¹ e(r, t) dt` of the slice at `r` is integrable over `[a, b]`, and its integral is the change
+`A_H(u(b, ·)) - A_H(u(a, ·))` of the action. -/
+theorem integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq
+    (ω : SymplecticForm V) (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b) (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
+    (hside : ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s)) :
+    IntegrableOn (fun r ↦ ∫ t in Icc (0 : ℝ) 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (r, t)) (Icc a b) ∧
+      ∫ r in Icc a b, ∫ t in Icc (0 : ℝ) 1,
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (r, t) =
+        ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) := by
+  have hRint := ω.integrableOn_floerEnergyDensity (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) hU
+    (hu.of_le one_le_two) contDiffOn_const (contDiff_uncurry_cylindrical hH).contDiffOn
+    (isCompact_Icc.prod isCompact_Icc) hRU
+  refine ⟨integrableOn_setIntegral_slice hRint, ?_⟩
+  rw [setIntegral_setIntegral_slice_eq_setIntegral_rect hRint]
+  exact ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq hH hU hu hab hRU hside
 
 /-- **The energy identity in slices.** Let `u` be a `C²` map on an open set containing
 `[a, b] × [0, 1]` whose loops satisfy `u(s, 1) = u(s, 0)`, and let `H` be a `C¹` Hamiltonian. For
@@ -469,15 +520,9 @@ theorem integrableOn_and_integral_setIntegral_floerEnergyDensity_eq (ω : Symple
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (r, t)) (Icc a b) ∧
       ∫ r in Icc a b, ∫ t in Icc (0 : ℝ) 1,
           ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (r, t) =
-        ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) := by
-  set e : ℝ × ℝ → ℝ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u
-  have hRint : IntegrableOn e (Icc a b ×ˢ Icc (0 : ℝ) 1) :=
-    ((ω.continuousOn_floerEnergyDensity hU (hu.of_le one_le_two) contDiffOn_const
-      (contDiff_uncurry_cylindrical hH).contDiffOn).mono hRU).integrableOn_compact
-      (isCompact_Icc.prod isCompact_Icc)
-  refine ⟨integrableOn_setIntegral_slice hRint, ?_⟩
-  rw [setIntegral_setIntegral_slice_eq_setIntegral_rect hRint]
-  exact ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH hU hu hab hRU hper
+        ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) :=
+  ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq hH hU hu hab hRU
+    (ω.integral_symplecticForm_deriv_eq_of_eqOn hab hper)
 
 /-- The Floer energy density of a solution of the Floer equation
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` for the cylindrical perturbation `K = H_t dt` is
@@ -505,6 +550,33 @@ theorem hamiltonianAction_le_hamiltonianAction (ω : SymplecticForm V)
   ω.hamiltonianAction_le_hamiltonianAction_of_monotone (H := fun w ↦ H w.2) hJ
     (contDiff_uncurry_cylindrical hH) (fun _ _ _ _ _ ↦ le_rfl) hU hu hab hRU hper hfloer
 
+/-- **The energy of a Floer solution over a rectangle, with matching horizontal sides.** Under the
+hypotheses of `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`,
+if `u` solves the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the rectangle for almost
+complex structures `J z` tamed by `ω`, then the Floer energy of `u` over `[a, b] × [0, 1]`, as the
+lower Lebesgue integral of its nonnegative energy density, is the increase
+`A_H(u(b, ·)) - A_H(u(a, ·))` of the action. -/
+theorem setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq
+    (ω : SymplecticForm V) {J : ℝ × ℝ → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, ω.Tames (J z)) (hH : ContDiff ℝ 1 (uncurry H))
+    (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b) (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
+    (hside : ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) :
+    ∫⁻ z in Icc a b ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (ω.hamiltonianAction H (fun t ↦ u (b, t)) -
+        ω.hamiltonianAction H (fun t ↦ u (a, t))) := by
+  rw [← ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq hH hU hu hab hRU
+      hside, ofReal_integral_eq_lintegral_ofReal
+      (ω.integrableOn_floerEnergyDensity (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) hU
+        (hu.of_le one_le_two) contDiffOn_const (contDiff_uncurry_cylindrical hH).contDiffOn
+        (isCompact_Icc.prod isCompact_Icc) hRU)
+      (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc)
+        fun z hz ↦ ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz))]
+
 /-- **The energy of a Floer solution over a rectangle.** Under the hypotheses of
 `TauCeti.SymplecticForm.hamiltonianAction_le_hamiltonianAction`, with the Floer equation stated as
 complex linearity of the perturbed derivative, the Floer energy of `u` over `[a, b] × [0, 1]`, as
@@ -520,14 +592,38 @@ theorem setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub (ω : Sy
     ∫⁻ z in Icc a b ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
       ENNReal.ofReal (ω.hamiltonianAction H (fun t ↦ u (b, t)) -
-        ω.hamiltonianAction H (fun t ↦ u (a, t))) := by
-  rw [← ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH hU hu hab hRU hper,
-    ofReal_integral_eq_lintegral_ofReal
-      (((ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) hU
-        (hu.of_le one_le_two) contDiffOn_const (contDiff_uncurry_cylindrical hH).contDiffOn).mono
-        hRU).integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
-      (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc)
-        fun z hz ↦ ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz))]
+        ω.hamiltonianAction H (fun t ↦ u (a, t))) :=
+  ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq hJ hH hU hu hab
+    hRU (ω.integral_symplecticForm_deriv_eq_of_eqOn hab hper) hfloer
+
+/-- **The action increases along a Floer solution with matching horizontal sides.** Let `S` be an
+open interval of `s`-values, for instance a half-line `s > a`, and let `u` be a `C²` solution of the
+Floer equation on `S × [0, 1]` with tame almost complex structures, such that over every interval
+`[s₁, s₂] ⊆ S` the integrals of the primitive `ω(γ, γ')` along the two horizontal sides agree. Then
+the action `A_H(u(s, ·))` of the path at `s` is monotone in `s ∈ S`. -/
+theorem monotoneOn_hamiltonianAction_of_floer_of_integral_eq (ω : SymplecticForm V)
+    {J : ℝ × ℝ → AlmostComplexStructure V} {S : Set ℝ} (hS : IsOpen S) [S.OrdConnected]
+    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 2 u (S ×ˢ univ))
+    (hside : ∀ s₁ ∈ S, ∀ s₂ ∈ S, s₁ ≤ s₂ →
+      ∫ s in s₁..s₂, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+        ∫ s in s₁..s₂, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hJ : ∀ z ∈ S ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ S ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) :
+    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) S := by
+  intro s₁ hs₁ s₂ hs₂ hs
+  have hR : Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1 ⊆ S ×ˢ Icc 0 1 :=
+    Set.prod_mono (Set.Icc_subset S hs₁ hs₂) le_rfl
+  -- The energy of the rectangle `[s₁, s₂] × [0, 1]` is nonnegative.
+  have h := ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq hH
+    (hS.prod isOpen_univ) hu hs (hR.trans (Set.prod_mono le_rfl (subset_univ _)))
+    (hside s₁ hs₁ s₂ hs₂ hs)
+  have h0 : 0 ≤ ∫ z in Icc s₁ s₂ ×ˢ Icc 0 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z :=
+    setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
+      ω.floerEnergyDensity_nonneg (hJ z (hR hz)) (hfloer z (hR hz))
+  simp only
+  linarith
 
 /-- **The action increases along a Floer solution.** Let `S` be an open interval of `s`-values,
 for instance a half-line `s > a` or `s < a`, and let `u` be a `C²` solution of the Floer equation on
@@ -540,14 +636,10 @@ theorem monotoneOn_hamiltonianAction_of_floer (ω : SymplecticForm V)
     (hJ : ∀ z ∈ S ×ˢ Icc 0 1, ω.Tames (J z))
     (hfloer : ∀ z ∈ S ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) :
-    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) S := by
-  intro s₁ hs₁ s₂ hs₂ hs
-  have hR : Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1 ⊆ S ×ˢ Icc 0 1 :=
-    Set.prod_mono (Set.Icc_subset S hs₁ hs₂) le_rfl
-  exact ω.hamiltonianAction_le_hamiltonianAction (fun z hz ↦ hJ z (hR hz)) hH
-    (hS.prod isOpen_univ) hu hs (hR.trans (Set.prod_mono le_rfl (subset_univ _)))
-    (fun s h ↦ by simpa using hper s (Set.Icc_subset S hs₁ hs₂ h) 0) fun z hz ↦ by
-      simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hfloer z (hR hz))
+    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) S :=
+  ω.monotoneOn_hamiltonianAction_of_floer_of_integral_eq hS hH hu
+    (fun _ hs₁ _ hs₂ h ↦ ω.integral_symplecticForm_deriv_eq_of_eqOn h fun s hs ↦ by
+      simpa using hper s (Set.Icc_subset S hs₁ hs₂ hs) 0) hJ hfloer
 
 /-- **The action increases along a Floer solution on the whole cylinder.** Let `u` be a `C²`
 solution of the Floer equation on `ℝ × [0, 1]` with `1`-periodic loops and tame almost complex
@@ -583,6 +675,37 @@ theorem integral_floerEnergyDensity_le_hamiltonianAction_sub (ω : SymplecticFor
   rw [ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH isOpen_univ hu.contDiffOn hab
     (subset_univ _) fun s _ ↦ by simpa using hper s 0]
   linarith [hmono ha, hmono hb]
+
+/-- **The energy of a Floer half-strip with matching horizontal sides.** Let `u` be a `C²` solution
+of the Floer equation on `(a, ∞) × [0, 1]` with tame almost complex structures, such that over every
+interval `[s₁, s₂] ⊆ (a, ∞)` the integrals of the primitive `ω(γ, γ')` along the two horizontal
+sides agree. If the actions `A_H(u(s, ·))` tend to `A` as `s → ∞`, then for `b > a` the energy of
+`u` over `[b, ∞) × [0, 1]` is `A - A_H(u(b, ·))`. -/
+theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq
+    (ω : SymplecticForm V) {J : ℝ × ℝ → AlmostComplexStructure V} (hH : ContDiff ℝ 1 (uncurry H))
+    (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ))
+    (hside : ∀ s₁ s₂, a < s₁ → s₁ ≤ s₂ →
+      ∫ s in s₁..s₂, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+        ∫ s in s₁..s₂, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {b A : ℝ} (hb : a < b)
+    (hA : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 A)) :
+    ∫⁻ z in Ici b ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (A - ω.hamiltonianAction H (fun t ↦ u (b, t))) := by
+  have hRsub (n : ℕ) : Icc b (b + n) ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
+    Set.prod_mono (fun s h ↦ hb.trans_le h.1) le_rfl
+  -- Exhaust the half-strip by the rectangles `[b, b + n] × [0, 1]`, on which the energy is the
+  -- change of action.
+  exact setLIntegral_Ici_prod_eq_ofReal_of_tendsto (fun n ↦
+    ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq
+      (fun z hz ↦ hJ z (hRsub n hz)) hH (isOpen_Ioi.prod isOpen_univ) hu
+      (le_add_of_nonneg_right n.cast_nonneg)
+      ((hRsub n).trans (Set.prod_mono le_rfl (subset_univ _)))
+      (hside b (b + n) hb (le_add_of_nonneg_right n.cast_nonneg))
+      fun z hz ↦ hfloer z (hRsub n hz)) hA
 
 /-- **The energy of a Floer solution on the strip with matching horizontal sides.** Let `H` be a
 `C¹` time-dependent Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`,
@@ -640,15 +763,17 @@ section Expansion
 variable [FiniteDimensional ℝ V] {H : ℝ → V → ℝ} {x : ℝ → V}
 
 open intervalIntegral in
-/-- **The action near a critical loop.** Let `x` be an orbit of the Hamiltonian vector field of a
-`C¹` Hamiltonian `H` with `x 1 = x 0`, and let `γ` be a loop with continuous derivative `γ'` and
-`γ 1 = γ 0`. Since `x` is a critical point of the action, the action difference has no term linear
-in `ξ = γ - x`:
+/-- **The action near a critical path.** Let `x` be an orbit of the Hamiltonian vector field of a
+`C¹` Hamiltonian `H`, and let `γ` be a path with continuous derivative `γ'` whose endpoint terms
+`ω(x, γ - x)` agree at `t = 0` and `t = 1`, as for loops, or for paths from an isotropic subspace
+`L₀` to an isotropic subspace `L₁` when `x` also runs from `L₀` to `L₁`. Then the action difference
+has no term linear in `ξ = γ - x`:
 `A_H(γ) - A_H(x) = ∫₀¹ (½ ω(ξ, ξ') + H_t(γ) - H_t(x) - dH_t(x) ξ) dt`. -/
-theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm V)
+theorem hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq (ω : SymplecticForm V)
     (hH : ContDiff ℝ 1 (uncurry H))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
-    {γ γ' : ℝ → V} (hγ' : Continuous γ') (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ1 : γ 1 = γ 0) :
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    {γ γ' : ℝ → V} (hγ' : Continuous γ') (hγ : ∀ t, HasDerivAt γ (γ' t) t)
+    (hend : ω (x 1) (γ 1 - x 1) = ω (x 0) (γ 0 - x 0)) :
     ω.hamiltonianAction H γ - ω.hamiltonianAction H x =
       ∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) *
         ω (γ t - x t) (γ' t - ω.hamiltonianVectorField (H t) (x t)) +
@@ -667,14 +792,14 @@ theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm
     hH.continuous.comp (continuous_id.prodMk hp)
   have hξc : Continuous ξ := hγc.sub hxc
   have hξ'c : Continuous ξ' := hγ'.sub (hXcomp hxc)
-  -- The derivative of `ω(x, ξ)` integrates to zero over a period.
+  -- The derivative of `ω(x, ξ)` integrates to zero over `[0, 1]`.
   have i₆ : IntervalIntegrable (fun t ↦ ω (X t (x t)) (ξ t) + ω (x t) (ξ' t)) volume 0 1 :=
     ((ω.continuous_apply_comp (hXcomp hxc) hξc).add
       (ω.continuous_apply_comp hxc hξ'c)).intervalIntegrable _ _
   have hφ : ∫ t in (0 : ℝ)..1, (ω (X t (x t)) (ξ t) + ω (x t) (ξ' t)) = 0 := by
     rw [integral_eq_sub_of_hasDerivAt (f := fun t ↦ ω (x t) (ξ t))
       (fun t _ ↦ ω.hasDerivAt_apply_comp (hx t) ((hγ t).sub (hx t))) i₆]
-    simp [hξdef, hγ1, hx1]
+    simp only [hξdef, hend, sub_self]
   -- Pointwise, the action density differs from the claimed integrand by half that derivative.
   have hpt (t : ℝ) : (1 / 2 : ℝ) * ω (γ t) (γ' t) + H t (γ t) -
       ((1 / 2 : ℝ) * ω (x t) (X t (x t)) + H t (x t)) =
@@ -703,6 +828,22 @@ theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm
     intervalIntegral.integral_const_mul, hφ] at h
   rw [hamiltonianAction_def, hamiltonianAction_def, loopArea_def, loopArea_def, hdγ, hdx]
   linear_combination h
+
+/-- **The action near a critical loop.** Let `x` be an orbit of the Hamiltonian vector field of a
+`C¹` Hamiltonian `H` with `x 1 = x 0`, and let `γ` be a loop with continuous derivative `γ'` and
+`γ 1 = γ 0`. Since `x` is a critical point of the action, the action difference has no term linear
+in `ξ = γ - x`:
+`A_H(γ) - A_H(x) = ∫₀¹ (½ ω(ξ, ξ') + H_t(γ) - H_t(x) - dH_t(x) ξ) dt`. -/
+theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm V)
+    (hH : ContDiff ℝ 1 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
+    {γ γ' : ℝ → V} (hγ' : Continuous γ') (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ1 : γ 1 = γ 0) :
+    ω.hamiltonianAction H γ - ω.hamiltonianAction H x =
+      ∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) *
+        ω (γ t - x t) (γ' t - ω.hamiltonianVectorField (H t) (x t)) +
+        (H t (γ t) - H t (x t) - fderiv ℝ (H t) (x t) (γ t - x t))) :=
+  ω.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq hH hx hγ' hγ (by
+    rw [hx1, hγ1])
 
 end Expansion
 
@@ -804,6 +945,52 @@ theorem tendsto_hamiltonianAction (ω : SymplecticForm V) (hH : Continuous (uncu
     (tendsto_const_nhds.mul (hP.tendsto_intervalIntegral_comp hg1 hPc)).add
       (hP.tendsto_intervalIntegral_comp hg2 hPc)
 
+/-- **The loops of a map converging in `C¹` to an orbit, for a map `C¹` on an open set.** Let `H`
+be a continuous time-dependent Hamiltonian and `y` an orbit of `X_{H_t}`, and let `u` be `C¹` on an
+open set `U` that eventually contains the segments `{s} × [0, 1]`. If the `C¹` distance on
+`[0, 1]` between the loops of `u` and `y`, that is, the sum of `‖u(s, t) - y(t)‖` and of the
+distance between `du(s, t)` and the derivative `(σ, τ) ↦ τ X_{H_t}(y(t))` of the stationary
+cylinder over `y`, is eventually at most `f(s)` for a rate `f → 0`, then the loops converge at the
+time `0` to `y(0)` and their actions converge to `A_H(y)`. The map need not be defined on the
+whole plane, as for the reading of a map on a punctured surface in an end chart. -/
+theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn
+    (ω : SymplecticForm V) {l : Filter ℝ} [l.IsCountablyGenerated] (hH : Continuous (uncurry H))
+    {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U)
+    (hsU : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, (s, t) ∈ U) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {f : ℝ → ℝ}
+    (hf : Tendsto f l (𝓝 0))
+    (hb : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - y t‖ +
+      ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
+          f s) :
+    Tendsto (fun s ↦ u (s, 0)) l (𝓝 (y 0)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
+        (𝓝 (ω.hamiltonianAction H y)) := by
+  have hderiv {s t : ℝ} (hst : (s, t) ∈ U) :
+      deriv (fun t ↦ u (s, t)) t = fderiv ℝ u (s, t) (0, 1) :=
+    (hasDerivAt_slice_right ((hu.contDiffAt (hU.mem_nhds hst)).differentiableAt
+      one_ne_zero)).deriv
+  -- Both terms of the bound are at most `f s`, which is eventually below every `ε > 0`.
+  have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
+      (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
+      TendstoUniformlyOn g g₀ l (Icc 0 1) :=
+    TauCeti.tendstoUniformlyOn_of_dist_le hf (hg.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]; exact hs t ht)
+  have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
+    hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
+  refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
+    (hsU.mono fun s hs ↦ hu.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn
+      hs)
+    (hsU.mono fun s hs ↦ hu.continuousOn_deriv_slice_right hU hs) hloop
+    (hsmall ((hb.and hsU).mono fun s hs t ht ↦ ?_))⟩
+  -- The derivative of the loop is `du(s, t)(0, 1)`, and that of `y` is `X_{H_t}(y(t))`.
+  rw [hderiv (hs.2 t ht), (hy t).deriv]
+  refine le_trans ?_ ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs.1 t ht))
+  have h := (fderiv ℝ u (s, t) -
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))).le_opNorm
+      ((0 : ℝ), (1 : ℝ))
+  simpa using h
+
 /-- **The loops of a map converging in `C¹` to an orbit.** Let `H` be a continuous time-dependent
 Hamiltonian and `y` an orbit of `X_{H_t}`. If the `C¹` distance on `[0, 1]` between the loops of a
 `C¹` map `u` and `y`, that is, the sum of `‖u(s, t) - y(t)‖` and of the distance between
@@ -821,28 +1008,75 @@ theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
           f s) :
     Tendsto (fun s ↦ u (s, 0)) l (𝓝 (y 0)) ∧
       Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
-        (𝓝 (ω.hamiltonianAction H y)) := by
-  have hderiv (s t : ℝ) : deriv (fun t ↦ u (s, t)) t = fderiv ℝ u (s, t) (0, 1) :=
-    (hasDerivAt_slice_right ((hu.differentiable one_ne_zero) (s, t))).deriv
-  -- Both terms of the bound are at most `f s`, which is eventually below every `ε > 0`.
-  have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
-      (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
-      TendstoUniformlyOn g g₀ l (Icc 0 1) :=
-    TauCeti.tendstoUniformlyOn_of_dist_le hf (hg.mono fun s hs t ht ↦ by
-      rw [dist_eq_norm]; exact hs t ht)
-  have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
-    hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
-  refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
-    (.of_forall fun s ↦ (hu.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
-    (.of_forall fun s ↦ hu.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
-      fun _ _ ↦ mem_univ _) hloop (hsmall (hb.mono fun s hs t ht ↦ ?_))⟩
-  -- The derivative of the loop is `du(s, t)(0, 1)`, and that of `y` is `X_{H_t}(y(t))`.
-  rw [hderiv, (hy t).deriv]
-  refine le_trans ?_ ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
-  have h := (fderiv ℝ u (s, t) -
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))).le_opNorm
-      ((0 : ℝ), (1 : ℝ))
-  simpa using h
+        (𝓝 (ω.hamiltonianAction H y)) :=
+  ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn hH
+    isOpen_univ hu.contDiffOn (.of_forall fun _ _ _ ↦ mem_univ _) hy hf hb
+
+/-- **Actions of loops converge under uniform `C¹` convergence on a slice.** Let `H` be a
+continuous time-dependent Hamiltonian, and `U` an open set containing the segment
+`{s} × [0, 1]`. If maps `u_i`, eventually `C¹` on `U`, and a map `g`, `C¹` on `U`, are such that
+`u_i(s, ·) → g(s, ·)` and `du_i(s, ·) → dg(s, ·)` uniformly on `[0, 1]`, then the actions of the
+loops `u_i(s, ·)` converge to the action of the loop `g(s, ·)`. The maps need not be defined on the
+whole plane, as for the readings of a map on a punctured surface in an end chart. -/
+theorem tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn (ω : SymplecticForm V)
+    (hH : Continuous (uncurry H)) {v : ι → ℝ × ℝ → V} {g : ℝ × ℝ → V} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {s : ℝ} (hsU : ∀ t ∈ Icc (0 : ℝ) 1, (s, t) ∈ U)
+    (hv : ∀ᶠ i in l, ContDiffOn ℝ 1 (v i) U) (hg : ContDiffOn ℝ 1 g U)
+    (hlim : TendstoUniformlyOn (fun i t ↦ v i (s, t)) (fun t ↦ g (s, t)) l (Icc 0 1))
+    (hdlim : TendstoUniformlyOn (fun i t ↦ fderiv ℝ (v i) (s, t)) (fun t ↦ fderiv ℝ g (s, t)) l
+      (Icc 0 1)) :
+    Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ v i (s, t))) l
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) := by
+  -- The derivative of the loop at `s` of a map `C¹` near the segment is its derivative in the
+  -- direction `(0, 1)`.
+  have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) :
+      EqOn (fun t ↦ fderiv ℝ f (s, t) (0, 1)) (deriv fun t ↦ f (s, t)) (Icc 0 1) := fun t ht ↦
+    (hasDerivAt_slice_right ((hf.contDiffAt (hU.mem_nhds (hsU t ht))).differentiableAt
+      one_ne_zero)).deriv.symm
+  have hdunif := (ContinuousLinearMap.apply ℝ V ((0 : ℝ), (1 : ℝ))).uniformContinuous
+    |>.comp_tendstoUniformlyOn hdlim
+  refine ω.tendsto_hamiltonianAction hH
+    (hv.mono fun i hi ↦ hi.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn
+      hsU)
+    (hv.mono fun i hi ↦ hi.continuousOn_deriv_slice_right hU hsU) hlim
+    ((hdunif.congr (hv.mono fun i hi ↦ hd hi)).congr_right (hd hg))
+
+/-- **The loops of readings in a chart converge.** Let `H` be a continuous time-dependent
+Hamiltonian, and let maps `w_k`, `C¹` on an open set `U`, converge to a map `u`, `C¹` on `U`, in
+`C¹`, locally uniformly on `U`, and let `φ` be a `C¹` map sending the half-plane `(a₀, ∞) × ℝ` into
+`U`, such as the chart of a cylindrical end of a punctured surface. Then at every height `s > a₀`
+the loops `t ↦ w_k(φ(s, t))` converge to `t ↦ u(φ(s, t))`, at `t = 0` and in action. -/
+theorem tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
+    (ω : SymplecticForm V) (hH : Continuous (uncurry H)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    {w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u U)
+    (hw : ∀ k, ContDiffOn ℝ 1 (w k) U) (hwu : TendstoLocallyUniformlyOn w u l U)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l U)
+    {φ : ℝ × ℝ → ℝ × ℝ} (hφ : ContDiff ℝ 1 φ) {a₀ : ℝ} (hφU : MapsTo φ (Ioi a₀ ×ˢ univ) U)
+    {s : ℝ} (hs : a₀ < s) :
+    Tendsto (fun k ↦ (w k ∘ φ) (s, 0)) l (𝓝 ((u ∘ φ) (s, 0))) ∧
+      Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ (w k ∘ φ) (s, t))) l
+        (𝓝 (ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t)))) := by
+  have hφ' {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) :
+      ContDiffOn ℝ 1 (f ∘ φ) (Ioi a₀ ×ˢ univ) :=
+    hf.comp hφ.contDiffOn hφU
+  -- On the segment `{s} × [0, 1]` the readings converge uniformly in `C¹`.
+  have h {ε : ℝ} (hε : 0 < ε) := eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le hU
+    (fun k ↦ (hw k).differentiableOn one_ne_zero) (hu.differentiableOn one_ne_zero) hφ hwu hdwu
+    (K := Icc s s ×ˢ Icc (0 : ℝ) 1) (isCompact_Icc.prod isCompact_Icc)
+    (fun z hz ↦ hφU ⟨hs.trans_le hz.1.1, mem_univ _⟩) (half_pos hε)
+  obtain ⟨h₀, h₁⟩ : TendstoUniformlyOn (fun k t ↦ (w k ∘ φ) (s, t)) (fun t ↦ (u ∘ φ) (s, t)) l
+        (Icc 0 1) ∧
+      TendstoUniformlyOn (fun k t ↦ fderiv ℝ (w k ∘ φ) (s, t)) (fun t ↦ fderiv ℝ (u ∘ φ) (s, t))
+        l (Icc 0 1) := by
+    constructor <;> refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_ <;>
+      filter_upwards [h hε] with k hk t ht <;>
+      have hkt := hk (s, t) ⟨⟨le_rfl, le_rfl⟩, ht⟩ <;>
+      rw [dist_comm, dist_eq_norm] <;>
+      linarith [norm_nonneg ((w k ∘ φ) (s, t) - (u ∘ φ) (s, t)),
+        norm_nonneg (fderiv ℝ (w k ∘ φ) (s, t) - fderiv ℝ (u ∘ φ) (s, t))]
+  exact ⟨h₀.tendsto_at ⟨le_rfl, zero_le_one⟩,
+    ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH (isOpen_Ioi.prod isOpen_univ)
+      (fun t _ ↦ ⟨hs, mem_univ t⟩) (.of_forall fun k ↦ hφ' (hw k)) (hφ' hu) h₀ h₁⟩
 
 /-- **Actions of loops converge under locally uniform `C¹` convergence.** Let `H` be a continuous
 time-dependent Hamiltonian. If maps `u_i`, eventually `C¹`, converge locally uniformly to a `C¹`
@@ -854,44 +1088,42 @@ theorem tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly (ω : Symplec
     (hlim : TendstoLocallyUniformly v g l)
     (hdlim : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (v i)) (fderiv ℝ g) l) (s : ℝ) :
     Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ v i (s, t))) l
-      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) := by
-  -- The derivative of the loop at `s` of a `C¹` map is its derivative in the direction `(0, 1)`.
-  have hd {f : ℝ × ℝ → V} (hf : ContDiff ℝ 1 f) :
-      deriv (fun t ↦ f (s, t)) = fun t ↦ fderiv ℝ f (s, t) (0, 1) :=
-    funext fun t ↦ (hasDerivAt_slice_right ((hf.differentiable one_ne_zero) (s, t))).deriv
-  -- On the segment `{s} × [0, 1]` the loops and their derivatives converge uniformly.
-  have hdslice : TendstoUniformlyOn (fun i t ↦ fderiv ℝ (v i) (s, t)) (fun t ↦ fderiv ℝ g (s, t))
-      l (Icc 0 1) := (hdlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right
-    isCompact_Icc fun _ _ ↦ mem_univ _
-  have hdunif := (ContinuousLinearMap.apply ℝ V ((0 : ℝ), (1 : ℝ))).uniformContinuous
-    |>.comp_tendstoUniformlyOn hdslice
-  refine ω.tendsto_hamiltonianAction hH
-    (hv.mono fun i hi ↦ (hi.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
-    (hv.mono fun i hi ↦ hi.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
-      fun _ _ ↦ mem_univ _)
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) :=
+  ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH isOpen_univ (fun _ _ ↦ mem_univ _)
+    (hv.mono fun _ hi ↦ hi.contDiffOn) hg.contDiffOn
     ((hlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
-      fun _ _ ↦ mem_univ _) ?_
-  rw [hd hg]
-  exact hdunif.congr (hv.mono fun i hi t _ ↦ by simp [hd hi])
+      fun _ _ ↦ mem_univ _)
+    ((hdlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
+      fun _ _ ↦ mem_univ _)
 
 /-- **Actions of loops of translates converge under locally uniform `C¹` convergence.** Let `H` be
-a continuous time-dependent Hamiltonian, and let maps `w_i`, eventually `C¹`, translated in `s` by
-`c_i`, converge locally uniformly to a `C¹` map `u` together with their derivatives. Then for every
-`s` the actions of the loops `w_i(s + c_i, ·)` converge to the action of the loop `u(s, ·)`. This is
-`SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly` for the translates. -/
+a continuous time-dependent Hamiltonian, and let maps `w_i`, translated in `s` by `c_i`, converge
+locally uniformly to a `C¹` map `u` together with their derivatives. If the `w_i` are eventually
+`C¹` on the half-plane `(s + c_i - 1, ∞) × ℝ`, for instance `C¹` everywhere, or `C¹` on a fixed
+half-plane `(a₀, ∞) × ℝ` with `c_i → ∞`, then the actions of the loops `w_i(s + c_i, ·)` converge to
+the action of the loop `u(s, ·)`. This is
+`SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn` for the translates. -/
 theorem tendsto_hamiltonianAction_comp_add (ω : SymplecticForm V) (hH : Continuous (uncurry H))
-    {w : ι → ℝ × ℝ → V} {c : ι → ℝ} {u : ℝ × ℝ → V} (hw : ∀ᶠ i in l, ContDiff ℝ 1 (w i))
+    {w : ι → ℝ × ℝ → V} {c : ι → ℝ} {u : ℝ × ℝ → V} {s : ℝ}
+    (hw : ∀ᶠ i in l, ContDiffOn ℝ 1 (w i) (Ioi (s + c i - 1) ×ˢ univ))
     (hu : ContDiff ℝ 1 u) (hwu : TendstoLocallyUniformly (fun i z ↦ w i (z + (c i, 0))) u l)
-    (hdwu : TendstoLocallyUniformly (fun i z ↦ fderiv ℝ (w i) (z + (c i, 0))) (fderiv ℝ u) l)
-    (s : ℝ) :
+    (hdwu : TendstoLocallyUniformly (fun i z ↦ fderiv ℝ (w i) (z + (c i, 0))) (fderiv ℝ u) l) :
     Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ w i (s + c i, t))) l
       (𝓝 (ω.hamiltonianAction H (fun t ↦ u (s, t)))) := by
   have hd : (fun i ↦ fderiv ℝ (fun z ↦ w i (z + (c i, 0)))) =
       fun i z ↦ fderiv ℝ (w i) (z + (c i, 0)) :=
     funext fun i ↦ funext fun z ↦ fderiv_comp_add_right _
-  have h := ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH
-    (v := fun i z ↦ w i (z + (c i, 0)))
-    (hw.mono fun i hi ↦ hi.comp (contDiff_id.add contDiff_const)) hu hwu (hd ▸ hdwu) s
+  -- The translates are `C¹` near the segment `{s} × [0, 1]`; the first coordinate of the
+  -- translate of `z` is `z.1 + c_i`, by definition of the sum.
+  have hC : ∀ᶠ i in l, ContDiffOn ℝ 1 (fun z ↦ w i (z + (c i, 0))) (Ioi (s - 1) ×ˢ univ) :=
+    hw.mono fun i hi ↦ hi.comp (contDiff_id.add contDiff_const).contDiffOn
+      fun z hz ↦ ⟨show s + c i - 1 < z.1 + c i by linarith [mem_Ioi.1 hz.1], mem_univ _⟩
+  have h := ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH
+    (isOpen_Ioi.prod isOpen_univ) (fun t _ ↦ ⟨sub_one_lt s, mem_univ t⟩) hC hu.contDiffOn
+    ((hwu.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
+      fun _ _ ↦ mem_univ _)
+    (((hd ▸ hdwu).tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right
+      isCompact_Icc fun _ _ ↦ mem_univ _)
   simpa only [Prod.mk_add_mk, add_zero] using h
 
 /-- **Loops of bounded speed with a common uniform limit have asymptotically equal actions.** Let

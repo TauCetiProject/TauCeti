@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Dilation scaling of the `Lᵖ` seminorm
@@ -37,6 +38,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 
 ## Main declarations
 
+* `MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop`: the
+  mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ` for `1 < p < ∞`.
 * `MeasureTheory.Measure.eLpNorm_comp_inv_smul`: `‖u (r⁻¹ • ·)‖_p = |r| ^ (n / p) * ‖u‖_p`, and
   `MeasureTheory.Measure.eLpNorm_comp_inv_smul_restrict_smul`, the same law for the `Lᵖ` seminorms
   on `r • s` and on `s`.
@@ -181,9 +184,14 @@ an additive Haar measure. -/
 theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage {p : ℝ≥0∞}
     {u : E → G} {s : Set E} (hu : MemLp u p (μ.restrict s)) (e : E ≃L[ℝ] E) :
     MemLp (fun x ↦ u (e x)) p (μ.restrict (e ⁻¹' s)) := by
-  rw [memLp_iff, ← Function.comp_def, eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
-  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-    ENNReal.ofReal_ne_top) hu.eLpNorm_lt_top
+  have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
+  have hmap : map e μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| • μ :=
+    map_linearMap_addHaar_eq_smul_addHaar μ hdet
+  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  have h : MemLp u p (map e (μ.restrict (e ⁻¹' s))) := by
+    rw [← he.restrict_map, hmap, restrict_smul]
+    exact hu.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+  exact (memLp_map_measure_iff h.aestronglyMeasurable he.measurable.aemeasurable).1 h
 
 variable {μ} in
 /-- Precomposition with a linear automorphism preserves `Lᵖ` for an additive Haar measure. -/
@@ -296,6 +304,32 @@ theorem eLpNorm_rpow_neg_smul_comp_inv_smul (u : E → F) (hr : 0 < r) (a : ℝ)
   rw [h, eLpNorm_const_smul, eLpNorm_comp_inv_smul μ u hr.ne', ← mul_assoc, abs_of_pos hr,
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
     neg_add_eq_sub]
+
+omit [Fact (1 ≤ p)] in
+/-- The mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ`, for
+`1 < p < ∞`, on a nonzero finite-dimensional real space. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop
+    [Nontrivial E] {u : E → F} (hu : MemLp u p μ) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    Filter.Tendsto (fun r : ℝ ↦
+      eLpNorm (fun x ↦ (r ^ finrank ℝ E)⁻¹ • u (r⁻¹ • x)) p μ)
+      Filter.atTop (nhds 0) := by
+  have hp' : 1 < p.toReal := by
+    exact_mod_cast (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
+  have hd : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  have hneg : (finrank ℝ E : ℝ) / p.toReal - finrank ℝ E < 0 := by
+    have := (div_lt_self hd hp')
+    linarith
+  have hlim := _root_.tendsto_rpow_neg_atTop (neg_pos.2 hneg)
+  simp only [neg_neg] at hlim
+  have h := ENNReal.Tendsto.mul_const (ENNReal.continuous_ofReal.tendsto 0 |>.comp hlim)
+    (Or.inr hu.eLpNorm_ne_top)
+  simp only [ENNReal.ofReal_zero, zero_mul] at h
+  apply h.congr'
+  filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with r hr
+  simp only [Function.comp_apply]
+  rw [← Measure.eLpNorm_rpow_neg_smul_comp_inv_smul μ u hr (finrank ℝ E) p]
+  congr 2
+  rw [Real.rpow_neg hr.le, Real.rpow_natCast]
 
 variable (μ) in
 /-- **`Lᵠ` seminorm of a translated dilate:**
@@ -427,10 +461,10 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
     MemLp φ p ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
   have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
   have hd : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) p := by
-    have hnorm : eLpNorm (fun s : ℝ ↦ g (c⁻¹ • s)) p volume < ∞ := by
-      rw [Measure.eLpNorm_comp_inv_smul volume g hc.ne' p]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top
-    exact memLp_iff.mpr (by simpa only [smul_eq_mul] using hnorm)
+    have h : MemLp g p (Measure.map (c⁻¹ * ·) volume) := by
+      rw [Real.map_volume_mul_left (inv_ne_zero hc.ne')]
+      exact hg.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+    exact (memLp_map_measure_iff h.aestronglyMeasurable (measurable_const_mul _).aemeasurable).1 h
   refine ⟨hd.const_smul (c⁻¹ : ℝ), ?_⟩
   filter_upwards [hq.ae h] with s hs hst
   have habs : c * |c⁻¹ * s| = |s| := by

@@ -39,11 +39,27 @@ or lies in the finite union `P.support.biUnion fun j ↦ (P.coeff j).coeffs`
 We also record basic nonvanishing facts for coefficients: a polynomial with a nonzero coefficient is
 nonzero (`Polynomial.ne_zero_of_coeff_ne_zero`), and any divisor of a polynomial with nonzero
 constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`).
+
+A nonzero coefficient of a bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the supports of
+polynomial-valued finitely supported functions `c` and `d`, comes from nonzero coefficients of
+`c x`, `d y` and `coef x y` whose degrees add up
+(`Polynomial.exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero`).
+
+Comparing the coefficients of `X³` and `X²` shows that the polynomials
+`X⁴ + a X³ + b X² - a X + 1` are distinct for distinct `(a, b)`
+(`TauCeti.injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one`).
 -/
 
 public section
 
 namespace Polynomial
+
+/-- The coefficients of the quadratic `X² - b X + c`. -/
+theorem coeff_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) (i : ℕ) :
+    (X ^ 2 - C b * X + C c : R[X]).coeff i =
+      if i = 0 then c else if i = 1 then -b else if i = 2 then 1 else 0 := by
+  rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
+  rcases i with _ | _ | _ | i <;> simp
 
 /-- The coefficients of `X ^ l * p` vanish outside the window from `l` to `l + n`
 when `p.natDegree ≤ n`. -/
@@ -155,4 +171,43 @@ theorem coeff_zero_ne_zero_of_dvd {R : Type*} [Semiring R] {p q : R[X]}
   obtain ⟨r, rfl⟩ := hdvd
   exact left_ne_zero_of_mul (by rwa [← mul_coeff_zero])
 
+/-- A nonzero coefficient of `X ^ m` in the bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the
+supports of polynomial-valued finitely supported functions `c` and `d`, with matrix coefficients
+`coef x y` comes from nonzero coefficients of `X ^ i` in `c x`, `X ^ j` in `d y` and `X ^ l` in
+`coef x y` with `i + j + l = m`. -/
+theorem exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero {R α β : Type*}
+    [Semiring R] {coef : α → β → R[X]} {c : α →₀ R[X]} {d : β →₀ R[X]} {m : ℕ}
+    (h : (c.sum fun x a => d.sum fun y b => a * b * coef x y).coeff m ≠ 0) :
+    ∃ x y i j l, (c x).coeff i ≠ 0 ∧ (d y).coeff j ≠ 0 ∧ (coef x y).coeff l ≠ 0 ∧
+      i + j + l = m := by
+  rw [Finsupp.sum, finsetSum_coeff] at h
+  obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  rw [Finsupp.sum, finsetSum_coeff] at hx
+  obtain ⟨y, -, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+  rw [coeff_mul] at hy
+  obtain ⟨⟨k, l⟩, hkl, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
+  rw [coeff_mul] at hne
+  obtain ⟨⟨i, j⟩, hij, hne'⟩ := Finset.exists_ne_zero_of_sum_ne_zero (left_ne_zero_of_mul hne)
+  rw [Finset.mem_antidiagonal] at hkl hij
+  exact ⟨x, y, i, j, l, left_ne_zero_of_mul hne', right_ne_zero_of_mul hne',
+    right_ne_zero_of_mul hne, by omega⟩
+
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+/-- The polynomials `X⁴ + a X³ + b X² - a X + 1` over a ring `R` are distinct for distinct
+`(a, b)`: the polynomial determines `a` and `b` as its coefficients of `X³` and `X²`. -/
+theorem injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one
+    {R : Type*} [Ring R] :
+    Function.Injective fun ab : R × R ↦
+      (X ^ 4 + C ab.1 * X ^ 3 + C ab.2 * X ^ 2 - C ab.1 * X + 1 : R[X]) := by
+  rintro ⟨a, b⟩ ⟨a', b'⟩ h
+  have h₃ := congrArg (fun p : R[X] ↦ p.coeff 3) h
+  have h₂ := congrArg (fun p : R[X] ↦ p.coeff 2) h
+  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one] at h₃ h₂
+  simp_all
+
+end TauCeti

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.LeftAction
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
@@ -130,22 +130,11 @@ theorem mfderiv_orbitRelFiberDiffeomorph_rightFundamentalVectorField (ξ : Group
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelFiberBundle I G I' M
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
-  set φ := orbitRelFiberDiffeomorph I G I' M
-  -- `φ (x · g) = g⁻¹ • φ x`: the orbit map of `x` read through `φ` is the orbit map of `φ x`
-  -- composed with inversion, whose differential at `1` is `-id`.
-  have hfun : (φ ∘ fun g : G ↦ op g • x) = (fun g : G ↦ g • φ x) ∘ fun g : G ↦ g⁻¹ :=
-    funext fun g ↦ orbitRelFiberDiffeomorph_op_smul g x
-  have hinv : MDifferentiableAt I I (fun g : G ↦ g⁻¹) 1 :=
-    (contMDiff_inv I ∞).mdifferentiableAt (by simp)
-  have horbit : MDifferentiableAt I I' (fun g : G ↦ g • φ x) 1 :=
-    (ContMDiffSMul.contMDiff_smul_const (n := ∞) (I := I) (φ x) _).mdifferentiableAt (by simp)
-  rw [rightFundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : G)
-    (φ.mdifferentiable (by simp) x) (PrincipalBundle.mdifferentiableAt_orbit (n := ∞) (by simp) x 1)
-    (by simp), hfun, mfderiv_comp_apply_of_eq (1 : G) horbit hinv inv_one,
-    GroupLieAlgebra.mfderiv_inv_one_apply, map_neg, fundamentalVectorField_apply]
-  -- Both sides negate the same vector, once in `TangentSpace I' (φ x)` and once in the model
-  -- space `E'` it abbreviates.
-  rfl
+  -- `φ (x · g) = g⁻¹ • φ x`.
+  exact PrincipalBundle.mfderiv_rightFundamentalVectorField_of_apply_op_smul_eq_inv_smul
+    ((orbitRelFiberDiffeomorph I G I' M).mdifferentiable (by simp) x)
+    ((ContMDiffSMul.contMDiff_smul_const (n := ∞) (I := I) _ _).mdifferentiableAt (by simp))
+    (fun g ↦ orbitRelFiberDiffeomorph_op_smul g x) ξ
 
 /-- The inverse of the identification of the bundle of orbits with `M` carries the fundamental
 vector field `ξ_M` of the left action to the negative of the fundamental vector field `ξ♯` of the
@@ -328,7 +317,7 @@ theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaC
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
   -- The orbit space is Hausdorff and σ-compact, so the bundle of orbits has a connection form.
   have : SigmaCompactSpace (MulAction.orbitRel.Quotient G M) :=
-    isSigmaCompact_univ_iff.1 (Quotient.mk_surjective.range_eq ▸
+    isSigmaCompact_univ_iff.1 ((Quotient.mk_surjective (s := MulAction.orbitRel G M)).range_eq ▸
       isSigmaCompact_range continuous_quotient_mk')
   obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G M)
     (G := G) (IB := 𝓘(ℝ, QuotientModelSpace E E')) (IG := I) (P := orbitRelFiber G M)

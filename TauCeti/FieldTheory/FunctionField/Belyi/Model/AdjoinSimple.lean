@@ -56,31 +56,25 @@ noncomputable def modelOfAdjoinSimple {K : Type u} [Field K] [CharZero K] [Algeb
       letI := X.ratFuncAlgebra K
       Module.finrank (RatFunc K) (RatFunc K)⟮z⟯ = Module.finrank (RatFunc k) X) :
     Model K X :=
-  letI : Algebra (RatFunc K) (RatFunc k) := (ratFuncMapRingHom K k).toAlgebra
+  letI := ratFuncMapAlgebra K k
   letI := X.ratFuncAlgebra K
   haveI : IsScalarTower (RatFunc K) (RatFunc k) X := X.isScalarTower_ratFuncAlgebra K
   letI : Algebra K X := ((algebraMap k X).comp (algebraMap K k)).toAlgebra
   haveI : IsScalarTower K k X := IsScalarTower.of_algebraMap_eq' rfl
-  haveI : IsScalarTower K (RatFunc K) X :=
-    IsScalarTower.of_algebraMap_eq (R := K) (S := RatFunc K) (A := X) fun c ↦ by
-      rw [IsScalarTower.algebraMap_apply K k X, IsScalarTower.algebraMap_apply k (RatFunc k) X,
-        algebraMap_ratFuncAlgebra_apply]
-      simp only [_root_.RatFunc.algebraMap_eq_C, ratFuncMapRingHom_C]
+  haveI := isScalarTower_ratFuncMapAlgebra K k
+  haveI := IsScalarTower.to₁₃₄ K k (RatFunc k) X
+  haveI := IsScalarTower.to₁₂₄ K (RatFunc K) (RatFunc k) X
   let E : IntermediateField (RatFunc K) X := (RatFunc K)⟮z⟯
   letI : Algebra K E := ((algebraMap (RatFunc K) E).comp (algebraMap K (RatFunc K))).toAlgebra
   haveI : IsScalarTower K (RatFunc K) E := IsScalarTower.of_algebraMap_eq' rfl
-  haveI : IsScalarTower K E X :=
-    IsScalarTower.of_algebraMap_eq (R := K) (S := E) (A := X) fun c ↦ by
-      rw [IsScalarTower.algebraMap_apply K (RatFunc K) X,
-        IsScalarTower.algebraMap_apply (RatFunc K) E X,
-        ← IsScalarTower.algebraMap_apply K (RatFunc K) E]
+  haveI := IsScalarTower.to₁₃₄ K (RatFunc K) E X
   haveI : FiniteDimensional (RatFunc K) E :=
     FiniteDimensional.of_finrank_pos (hfinrank ▸ Module.finrank_pos)
   have hX_E : algebraMap E X (algebraMap (RatFunc K) E RatFunc.X) =
       algebraMap (RatFunc k) X RatFunc.X := by
     rw [← IsScalarTower.algebraMap_apply (RatFunc K) E X,
       IsScalarTower.algebraMap_apply (RatFunc K) (RatFunc k) X,
-      RingHom.algebraMap_toAlgebra, ratFuncMapRingHom_X]
+      algebraMap_ratFuncMapAlgebra, ratFuncMapRingHom_X]
   have hcomp : constantCompositum E k X = ⊤ :=
     constantCompositum_adjoin_simple_ratFunc_eq_top (ratFuncMapRingHom_X K k) hgen
   have hadj : IntermediateField.adjoin k (Set.range (algebraMap E X)) = ⊤ :=

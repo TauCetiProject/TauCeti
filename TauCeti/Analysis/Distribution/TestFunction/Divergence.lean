@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 public import TauCeti.Topology.Algebra.Module.Trace
+public import TauCeti.Analysis.Calculus.FDeriv.Smul
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -52,11 +53,8 @@ total variation of a function and the perimeter of a set are suprema of the pair
   is the translate of its divergence.
 * `TauCeti.integral_divergenceCLM_mul_congr_ae`: the pairing `∫ u div φ` only depends on `u`
   almost everywhere on `Ω`.
-* `TauCeti.smulTestField`: a scalar test function times a vector field smooth on `Ω`.
+* `TauCeti.smulTestField`: a `Cⁿ` scalar test function times a vector field of class `Cⁿ` on `Ω`.
 * `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
-* `TauCeti.trace_fderiv_smul` and `TauCeti.trace_fderiv_smul_const`: the Leibniz rule
-  `div (χ φ) = χ div φ + Dχ φ` for the divergence `tr (D ·)` of a vector field multiplied by a
-  scalar function.
 * `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
   `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
 * `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence
@@ -211,9 +209,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Ω V : Opens E} {h : E}
 
 omit [FiniteDimensional ℝ E] in
-/-- The test vector field `φ b`, for a test function `φ` and a vector field `b` smooth on `Ω`. -/
-noncomputable def smulTestField {b : E → E} (hb : ContDiffOn ℝ ∞ b Ω) (φ : 𝓓(Ω, ℝ)) :
-    𝓓(Ω, E) :=
+/-- The test vector field `φ b`, for a `Cⁿ` test function `φ` and a vector field `b` of class
+`Cⁿ` on `Ω`. -/
+noncomputable def smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
+    (φ : 𝓓^{n}(Ω, ℝ)) : 𝓓^{n}(Ω, E) :=
   ⟨fun x ↦ φ x • b x, hb.contDiff_smul_of_tsupport_subset Ω.isOpen φ.contDiff.contDiffOn
     φ.tsupport_subset, φ.hasCompactSupport.smul_right,
     (tsupport_smul_subset_left _ _).trans φ.tsupport_subset⟩
@@ -221,8 +220,16 @@ noncomputable def smulTestField {b : E → E} (hb : ContDiffOn ℝ ∞ b Ω) (φ
 omit [FiniteDimensional ℝ E] in
 /-- The test field `φ b` evaluated at a point. -/
 @[simp]
-theorem smulTestField_apply {b : E → E} (hb : ContDiffOn ℝ ∞ b Ω) (φ : 𝓓(Ω, ℝ))
+theorem smulTestField_apply {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
+    (φ : 𝓓^{n}(Ω, ℝ))
     (x : E) : smulTestField hb φ x = φ x • b x :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] in
+/-- The test field `φ b`, as a function. -/
+@[simp]
+theorem coe_smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
+    (φ : 𝓓^{n}(Ω, ℝ)) : ⇑(smulTestField hb φ) = fun x ↦ φ x • b x :=
   (rfl)
 
 /-- The divergence of a translated test vector field is the translate of its divergence. -/
@@ -232,19 +239,6 @@ theorem divergenceCLM_translateTestFunction (hVO : MapsTo (· + h) V Ω) (φ : �
       translateTestFunction hVO (divergenceCLM φ) := by
   ext y
   simp only [divergenceCLM_apply, fderiv_translateTestFunction, translateTestFunction_apply]
-
-/-- **Leibniz rule for the divergence**: `div (χ φ) = χ div φ + Dχ φ`, where the divergence of a
-vector field is the trace of its Fréchet derivative. -/
-theorem trace_fderiv_smul {χ : E → ℝ} {φ : E → E} {x : E} (hχ : DifferentiableAt ℝ χ x)
-    (hφ : DifferentiableAt ℝ φ x) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • φ y) x : E →ₗ[ℝ] E) =
-      χ x * LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) + fderiv ℝ χ x (φ x) := by
-  simp [fderiv_fun_smul hχ hφ, LinearMap.trace_smulRight]
-
-/-- **Divergence of a scalar function times a constant vector**: `div (χ v) = Dχ v`. -/
-theorem trace_fderiv_smul_const {χ : E → ℝ} {x : E} (hχ : DifferentiableAt ℝ χ x) (v : E) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • v) x : E →ₗ[ℝ] E) = fderiv ℝ χ x v := by
-  simpa using trace_fderiv_smul hχ (differentiableAt_const v)
 
 /-- **The divergence in Euclidean coordinates**: the trace of the derivative of a map
 `f : ℝⁿ → ℝⁿ` is `∑ⱼ ∂ⱼ fⱼ`, the sum of the derivatives of its coordinates in the coordinate
@@ -270,10 +264,7 @@ theorem divergenceCLM_smulTestField {F : Type*} [NormedAddCommGroup F]
     TestFunction.divergenceCLM (smulTestField hb φ) x =
       φ x * LinearMap.trace ℝ F (fderiv ℝ b x : F →ₗ[ℝ] F) +
         ⟪∇ (φ : F → ℝ) x, b x⟫_ℝ := by
-  have hcoe : (smulTestField hb φ : F → F) = fun y ↦ φ y • b y := by
-    funext y
-    exact smulTestField_apply hb φ y
-  rw [TestFunction.divergenceCLM_apply, hcoe, trace_fderiv_smul
+  rw [TestFunction.divergenceCLM_apply, coe_smulTestField, trace_fderiv_smul
       (φ.contDiff.differentiable (by simp) x)
       ((hb.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt (by simp)), gradient,
     InnerProductSpace.toDual_symm_apply]

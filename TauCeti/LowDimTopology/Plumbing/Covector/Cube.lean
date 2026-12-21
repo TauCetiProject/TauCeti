@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Plumbing.SpinC
 import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LowDimTopology.Plumbing.Cube.Face.Translation
 import TauCeti.LowDimTopology.Plumbing.OneVertex
 
@@ -70,6 +71,8 @@ vanishes, the two faces of `[0, {v}]` coincide and cancel, and `[0, {v}]` is a c
 * `TauCeti.PlumbingGraph.toCovectorChain`: the map `(x, E) ↦ [k + 2 A x, E]` from Némethi's
   complex of `k`.
 * `TauCeti.PlumbingGraph.covectorOrbitPart`: the summand of the chains supported on one orbit.
+* `TauCeti.PlumbingGraph.covectorOrbitDifferential`: the differential restricted to the summand
+  of an orbit.
 * `TauCeti.PlumbingGraph.latticeChainEquivCovectorOrbitPart`: for `det A ≠ 0`, the isomorphism
   of Némethi's complex of `k` with the summand of the orbit of `k`.
 
@@ -159,6 +162,12 @@ noncomputable def covectorDifferential :
     P.CovectorChain →ₗ[PlumbingCoefficient] P.CovectorChain :=
   Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator
 
+/-- The differential is the linear combination of the differentials of the generators. -/
+theorem covectorDifferential_eq_linearCombination :
+    P.covectorDifferential =
+      Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator := by
+  rw [covectorDifferential]
+
 /-- The differential sends a generator with coefficient `a` to `a` times its differential. -/
 @[simp]
 theorem covectorDifferential_single (C : P.CovectorCube) (a : PlumbingCoefficient) :
@@ -171,19 +180,9 @@ theorem covectorDifferential_apply_eq_sum (x : P.CovectorChain) (D : P.CovectorC
     {s : Finset P.CovectorCube}
     (hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s) :
     P.covectorDifferential x D = ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D := by
-  classical
-  conv_lhs => rw [← Finsupp.sum_single x]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply]
-  simp only [covectorDifferential_single, Finsupp.smul_apply, smul_eq_mul]
-  have h₁ : ∑ C ∈ x.support, x C * P.covectorDifferentialOnGenerator C D =
-      ∑ C ∈ x.support ∪ s, x C * P.covectorDifferentialOnGenerator C D :=
-    Finset.sum_subset Finset.subset_union_left fun C _ hC => by
-      rw [Finsupp.notMem_support_iff.mp hC, zero_mul]
-  have h₂ : ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D =
-      ∑ C ∈ x.support ∪ s, x C * P.covectorDifferentialOnGenerator C D :=
-    Finset.sum_subset Finset.subset_union_right fun C _ hC => by
-      rw [not_not.mp (mt (hs C) hC), mul_zero]
-  rw [h₁, h₂]
+  rw [covectorDifferential_eq_linearCombination,
+    Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero x D hs]
+  simp only [smul_eq_mul]
 
 /-! ### Comparison with Némethi's complex -/
 
@@ -207,6 +206,12 @@ theorem toCovectorCube_zero (k : P.characteristicVectors) (E : Finset V) :
 noncomputable def toCovectorChain (k : P.characteristicVectors) :
     PlumbingChain V →ₗ[PlumbingCoefficient] P.CovectorChain :=
   Finsupp.lmapDomain PlumbingCoefficient PlumbingCoefficient (P.toCovectorCube k)
+
+/-- The comparison map is the relabelling of the cubes `(x, E) ↦ [k + 2 A x, E]`. -/
+theorem toCovectorChain_def (k : P.characteristicVectors) :
+    P.toCovectorChain k =
+      Finsupp.lmapDomain PlumbingCoefficient PlumbingCoefficient (P.toCovectorCube k) :=
+  (rfl)
 
 /-- The comparison map on a single cube. -/
 @[simp]
@@ -277,6 +282,43 @@ theorem covectorDifferential_single_mk_singleton (K : P.characteristicVectors) (
   simp [covectorDifferentialOnGenerator_mk, ← Finset.univ_eq_attach, characteristicWeight_single,
     hlower, hupper]
 
+/-! ### Faces of a generator -/
+
+/-- **The differential removes one direction.** If the generator `D` occurs in the differential of
+the generator `C`, then the directions of `D` are those of `C` with one of them removed. -/
+theorem exists_mem_directions_eq_erase_of_covectorDifferentialOnGenerator_apply_ne_zero
+    {C D : P.CovectorCube} (h : P.covectorDifferentialOnGenerator C D ≠ 0) :
+    ∃ v ∈ C.directions, D.directions = C.directions.erase v := by
+  obtain ⟨K, E⟩ := C
+  rw [covectorDifferentialOnGenerator_mk, sum_apply] at h
+  obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  refine ⟨v, hv, ?_⟩
+  by_contra hD
+  have h₁ : (⟨K, E.erase v⟩ : P.CovectorCube) ≠ D := fun h ↦ hD (by rw [← h])
+  have h₂ : (⟨P.addTwoMulVec K (Pi.single v 1), E.erase v⟩ : P.CovectorCube) ≠ D :=
+    fun h ↦ hD (by rw [← h])
+  simp [h₁, h₂] at hne
+
+/-- **The coefficient of a codimension-one face.** For `v ∈ E`, the coefficient of `[K', E ∖ v]` in
+the differential of `[K, E]` is that of `K'` in `U ^ (A_v - g) K + U ^ (B_v - g) (K + 2 v*)`: the
+lower face `[K, E ∖ v]` and the upper face `[K + 2 v*, E ∖ v]` are the only faces in the direction
+`v`. -/
+theorem covectorDifferentialOnGenerator_mk_apply_mk_erase {K K' : P.characteristicVectors}
+    {E : Finset V} {v : V} (hv : v ∈ E) :
+    P.covectorDifferentialOnGenerator ⟨K, E⟩ ⟨K', E.erase v⟩ =
+      (Finsupp.single K (Polynomial.X ^ P.characteristicLowerFaceExponent K 0 E v) +
+        Finsupp.single (P.addTwoMulVec K (Pi.single v 1))
+          (Polynomial.X ^ P.characteristicUpperFaceExponent K 0 E hv) :
+        P.characteristicVectors →₀ PlumbingCoefficient) K' := by
+  classical
+  rw [covectorDifferentialOnGenerator_mk, sum_apply,
+    Finset.sum_eq_single_of_mem ⟨v, hv⟩ (Finset.mem_attach _ _)]
+  · simp [Finsupp.single_apply, CovectorCube.mk.injEq]
+  · -- The faces in another direction `w` have the directions `E ∖ w ≠ E ∖ v`.
+    rintro ⟨w, hw⟩ - hwv
+    have hE : E.erase w ≠ E.erase v := fun h ↦ hwv (Subtype.ext ((E.erase_inj hw).1 h))
+    simp [hE]
+
 /-! ### Orbits of characteristic covectors -/
 
 /-- The summand of the chains supported on the generators `[K, E]` whose covector `K` lies in the
@@ -322,6 +364,24 @@ theorem covectorDifferential_mem_covectorOrbitPart {o : P.characteristicOrbits}
   rw [← range_toCovectorChain] at hc ⊢
   obtain ⟨b, rfl⟩ := hc
   exact ⟨P.latticeDifferential k b, (P.covectorDifferential_toCovectorChain k b).symm⟩
+
+/-- The differential on the characteristic covectors, restricted to the summand of the orbit
+`o`. -/
+noncomputable def covectorOrbitDifferential (o : P.characteristicOrbits) :
+    P.covectorOrbitPart o →ₗ[PlumbingCoefficient] P.covectorOrbitPart o :=
+  P.covectorDifferential.restrict fun _ => P.covectorDifferential_mem_covectorOrbitPart
+
+/-- The restricted differential is the differential on the characteristic covectors. -/
+@[simp]
+theorem coe_covectorOrbitDifferential_apply (o : P.characteristicOrbits)
+    (c : P.covectorOrbitPart o) :
+    (P.covectorOrbitDifferential o c : P.CovectorChain) = P.covectorDifferential c :=
+  (rfl)
+
+/-- The restricted differential squares to zero. -/
+theorem covectorOrbitDifferential_comp_self (o : P.characteristicOrbits) :
+    P.covectorOrbitDifferential o ∘ₗ P.covectorOrbitDifferential o = 0 :=
+  LinearMap.ext fun c => Subtype.ext <| by simp
 
 /-- **The differential preserves the characteristic orbits.** If the generator `D` occurs in the
 differential of the generator `C`, then the covectors of `C` and `D` lie in the same orbit. -/

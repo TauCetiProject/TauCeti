@@ -269,8 +269,8 @@ theorem memLp_top_of_norming (hf : AEStronglyMeasurable f μ) (hE : IsSeparable 
     (hfE : ∀ᵐ s ∂μ, f s ∈ E) (hι : ‖ι‖ ≤ 1)
     (hιE : ∀ x ∈ E, ∀ r < ‖x‖, ∃ y, ‖y‖ ≤ 1 ∧ r < ‖ι y x‖)
     (hfι : ∀ y, MemLp (fun s ↦ ι y (f s)) ∞ μ) : MemLp f ∞ μ :=
-  memLp_iff.2 <| (eLpNorm_top_le_ofReal_norm_scalarEvalLp hf hE hfE hι hιE hfι).trans_lt
-    ENNReal.ofReal_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (eLpNorm_top_le_ofReal_norm_scalarEvalLp hf hE hfE hι hιE hfι).trans_lt ENNReal.ofReal_lt_top
 
 /-- Under the hypotheses of `TauCeti.memLp_top_of_norming`, the norm of the scalar-evaluation
 operator into `L∞(μ)` is the essential supremum of `‖f‖`. -/
@@ -340,7 +340,8 @@ theorem eLpNorm_top_eq_iSup_strongDual_apply (hf : AEStronglyMeasurable f μ) :
 of its scalar tests are. -/
 theorem memLp_top_iff_forall_strongDual_apply (hf : AEStronglyMeasurable f μ) :
     MemLp f ∞ μ ↔ ∀ y : StrongDual 𝕜 X, MemLp (fun s ↦ y (f s)) ∞ μ := by
-  refine ⟨fun h y ↦ y.comp_memLp' h, fun h ↦ memLp_iff.2 ?_⟩
+  refine ⟨fun h y ↦ y.comp_memLp' h,
+    fun h ↦ (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ?_⟩
   rw [eLpNorm_top_eq_iSup_strongDual_apply (𝕜 := 𝕜) hf]
   refine lt_of_le_of_lt (iSup₂_le fun y hy ↦ ?_)
     (ENNReal.ofReal_lt_top (r := ‖scalarEvalLp f (ContinuousLinearMap.id 𝕜 _) h‖))
