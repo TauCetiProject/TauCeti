@@ -52,12 +52,8 @@ commutes with `z` as its compression `e x` does. -/
 theorem val_mem_center_iff (hc : IsMulCentral e) {z : he.Corner} :
     z.val ∈ Set.center A ↔ z ∈ Set.center he.Corner := by
   simp only [Semigroup.mem_center_iff]
-  refine ⟨fun h y ↦ Subtype.ext (h y.val), fun h x ↦ ?_⟩
-  have hz := congrArg Subtype.val (h (he.compress x))
-  rw [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute (hc.comm x)] at hz
-  calc x * z.val = e * x * z.val := by rw [(hc.comm x).eq, mul_assoc, he.mul_corner_val]
-    _ = z.val * (e * x) := hz
-    _ = z.val * x := by rw [← mul_assoc, he.corner_val_mul]
+  exact ⟨fun h y ↦ Subtype.ext (h y.val),
+    fun h x ↦ (he.commute_compress_iff (hc.comm x)).1 (h (he.compress x))⟩
 
 end NonUnitalSemiring
 
@@ -68,6 +64,7 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {e : A}
 
 /-- The centre of the corner `eAe` of a central idempotent `e` is the image of the centre of `A`
 under compression `x ↦ e x`. -/
+@[simp]
 theorem map_compressAlgHom_center (hc : IsMulCentral e) :
     (Subalgebra.center R A).map (he.compressAlgHom R hc) = Subalgebra.center R he.Corner := by
   refine le_antisymm (Subalgebra.map_center_le_center (he.compressAlgHom_surjective R hc))
