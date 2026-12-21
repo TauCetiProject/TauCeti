@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Disk
 import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Measure.Map.Subtype
 
 /-!
 # Green potentials on a disc as `L¹` functions, and mollified Riesz measures
@@ -305,12 +306,9 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
   have hmap : ∫ t, planarGreenKernelDiskL1 c R t ∂ν =
       ∫ y, planarGreenKernelDiskL1 c R y ∂(ν.map (↑)) :=
     (integral_map hval (continuous_planarGreenKernelDiskL1 c R).aestronglyMeasurable).symm
-  have hK : IsCompact (((↑) : Ω → ℂ) ⁻¹' closedBall c R) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall c R
-  have hfin : ν.map (↑) (ball c R) ≠ ⊤ := by
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  have hfin : ν.map (↑) (ball c R) ≠ ⊤ :=
+    ν.map_subtypeVal_apply_ne_top measurableSet_ball (isCompact_closedBall c R) hΩ
+      ball_subset_closedBall
   -- Once the kernels are small, the mollification is smooth on a neighbourhood of the closed disc,
   -- so its Laplacian is integrable on the disc.
   refine h.congr' ?_
