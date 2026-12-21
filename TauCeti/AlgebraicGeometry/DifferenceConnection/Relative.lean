@@ -115,6 +115,9 @@ abbrev homMk {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf)
 @[simp] lemma homMk_hom_hom {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf) (h) :
     (homMk f h).hom.hom = f := (rfl)
 
+@[simp] lemma comp_hom_hom {E F G : RelativeDifferenceConnection σ I} (f : E ⟶ F) (g : F ⟶ G) :
+    (f ≫ g).hom.hom = f.hom.hom ≫ g.hom.hom := (rfl)
+
 @[ext] lemma hom_ext {E F : RelativeDifferenceConnection σ I} {f g : E ⟶ F}
     (h : f.hom.hom = g.hom.hom) : f = g := ObjectProperty.hom_ext _ (Inserter.hom_ext h)
 

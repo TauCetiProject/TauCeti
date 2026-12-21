@@ -94,7 +94,8 @@ private lemma enlargeIso_hom_hom {X : Scheme.{u}} {σ : X ⟶ X} {I' I : X.Ideal
             ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) (X.homOfLE_ι h)) ≫
         eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι I'.support.compl)
           ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)).symm := by
-  simp only [enlargeIso_hom, ObjectProperty.FullSubcategory.comp_hom,
+  simp only [enlargeIso_hom_eq_restrictOpenHom, FiniteLocallyFreeSheaf.restrictOpenHom_def,
+    ObjectProperty.FullSubcategory.comp_hom,
     Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Iso.trans_inv, Iso.symm_inv,
     FiniteLocallyFreeSheaf.pullback_map_hom, FiniteLocallyFreeSheaf.pullbackComp_app_hom_hom,
     FiniteLocallyFreeSheaf.pullbackComp_inv_app_hom, eqToIso.hom, eqToIso.inv, eqToHom_app,
@@ -146,7 +147,8 @@ private lemma pullbackIso_hom_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' �
           ((FiniteLocallyFreeSheaf.pullback σ').obj
             ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf))).symm := by
   intro hU
-  simp only [pullbackIso_hom, ObjectProperty.FullSubcategory.comp_hom,
+  simp only [pullbackIso_hom_eq_pullbackOpenHom, FiniteLocallyFreeSheaf.pullbackOpenHom_def,
+    ObjectProperty.FullSubcategory.comp_hom,
     Iso.symm_hom, Iso.symm_inv, FiniteLocallyFreeSheaf.pullback_map_hom,
     FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_hom,
     FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_inv_app_hom,

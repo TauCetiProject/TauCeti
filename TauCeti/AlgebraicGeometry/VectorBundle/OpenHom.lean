@@ -94,11 +94,8 @@ theorem toModuleHom_restrictOpenHom (h : V ≤ U)
         (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom f) ≫
         (Scheme.Modules.pullbackComp (X.homOfLE h) (ι U)).hom.app F.obj ≫
         eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj F.obj) (X.homOfLE_ι h)) := by
-  simp only [restrictOpenHom, toModuleHom, ObjectProperty.FullSubcategory.comp_hom,
-    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Iso.trans_inv, Iso.symm_inv,
-    pullback_map_hom, pullbackComp_app_hom_hom, pullbackComp_inv_app_hom, eqToIso.hom,
-    eqToIso.inv, eqToHom_app, ObjectProperty.eqToHom_hom, Category.assoc, eqToHom_trans_assoc,
-    Functor.map_comp, eqToHom_map, eqToHom_trans]
+  simp [restrictOpenHom, toModuleHom, pullback_map_hom, eqToHom_map,
+    pullbackComp_app_hom_hom, pullbackComp_inv_app_hom]
 
 @[simp] lemma restrictOpenHom_rfl (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     restrictOpenHom le_rfl f = f :=
@@ -180,10 +177,8 @@ theorem toModuleHom_pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
         (Scheme.Modules.pullback (g.resLE U V hle)).map (toModuleHom f) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).hom.app F.obj ≫
         (Scheme.Modules.pullback (ι V)).map (eqToHom (pullback_obj_obj g F).symm) := by
-  simp only [pullbackOpenHom, toModuleHom, ObjectProperty.FullSubcategory.comp_hom,
-    Iso.symm_hom, Iso.symm_inv, pullback_map_hom, pullbackCompIsoOfCommSq_inv_app_hom,
-    pullbackCompIsoOfCommSq_hom_app_hom, Category.assoc, eqToHom_trans_assoc, Functor.map_comp,
-    eqToHom_map, eqToHom_trans]
+  simp [pullbackOpenHom, toModuleHom, pullback_map_hom, eqToHom_map,
+    pullbackCompIsoOfCommSq_inv_app_hom, pullbackCompIsoOfCommSq_hom_app_hom]
 
 @[simp] lemma pullbackOpenHom_id (hle : V ≤ g ⁻¹ᵁ U) (E : FiniteLocallyFreeSheaf X) :
     pullbackOpenHom g hle (𝟙 ((pullback (ι U)).obj E)) = 𝟙 _ := by simp [pullbackOpenHom]
@@ -246,6 +241,119 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
   rw [reassoc_of% hcore]
 
 end PullbackHom
+
+/-- The comparison around vertically pasted squares is the composite of the two comparisons,
+up to the pullback composition isomorphisms. -/
+@[reassoc]
+lemma pullbackCompIsoOfCommSq_vert_comp_hom_app {Y Z W W' Z' : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
+    {b' : W' ⟶ Z'} (sq : CommSq t l r b) (sq' : CommSq b l' r' b')
+    (M : FiniteLocallyFreeSheaf Z') :
+    (pullback t).map ((pullbackComp r r').hom.app M) ≫
+        (pullbackCompIsoOfCommSq (sq.vert_comp sq')).hom.app M =
+      (pullbackCompIsoOfCommSq sq).hom.app ((pullback r').obj M) ≫
+        (pullback l).map ((pullbackCompIsoOfCommSq sq').hom.app M) ≫
+          (pullbackComp l l').hom.app ((pullback b').obj M) := by
+  apply ObjectProperty.hom_ext
+  have hn := (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.naturality
+    (eqToHom (pullback_obj_obj r' M))
+  have hm := (Scheme.Modules.pullbackComp l l').hom.naturality
+    (eqToHom (pullback_obj_obj b' M).symm)
+  dsimp only [Functor.comp_map, Functor.comp_obj] at hn hm
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
+    pullbackComp_app_hom_hom, pullbackCompIsoOfCommSq_hom_app_hom, Category.assoc,
+    Functor.map_comp, eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_vert_comp_hom_app_assoc sq sq' M.obj]
+  simp only [eqToHom_map] at hn hm
+  rw [← reassoc_of% hn, reassoc_of% hm]
+  simp only [eqToHom_trans_assoc, eqToHom_trans]
+
+/-- The inverse comparisons for two pasted squares transport a composite pullback. -/
+lemma pullbackCompIsoOfCommSq_vert_comp_inv_app {Y Z W W' Z' : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
+    {b' : W' ⟶ Z'} (sq : CommSq t l r b) (sq' : CommSq b l' r' b')
+    (M : FiniteLocallyFreeSheaf Z') :
+    (pullback l).map ((pullbackCompIsoOfCommSq sq').inv.app M) ≫
+        (pullbackCompIsoOfCommSq sq).inv.app ((pullback r').obj M) ≫
+          (pullback t).map ((pullbackComp r r').hom.app M) =
+      (pullbackComp l l').hom.app ((pullback b').obj M) ≫
+        (pullbackCompIsoOfCommSq (sq.vert_comp sq')).inv.app M := by
+  rw [← cancel_mono ((pullbackCompIsoOfCommSq (sq.vert_comp sq')).hom.app M)]
+  simp only [Category.assoc, pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq',
+    Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, ← Functor.map_comp_assoc]
+  simp
+
+lemma pullbackCompIsoOfCommSq_flip_hom_app {Y Z W : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) (M : FiniteLocallyFreeSheaf Z) :
+    (pullbackCompIsoOfCommSq sq.flip).hom.app M = (pullbackCompIsoOfCommSq sq).inv.app M := by
+  apply ObjectProperty.hom_ext
+  rw [pullbackCompIsoOfCommSq_hom_app_hom, pullbackCompIsoOfCommSq_inv_app_hom,
+    Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip]
+
+
+
+/-- Pulling a morphism back twice on opens agrees with pullback along the composite. -/
+lemma pullbackOpenHom_comp_base {Y Z : Scheme.{u}} (p : Y ⟶ X) (q : Z ⟶ Y)
+    {V : Y.Opens} {W : Z.Opens} (hp : V ≤ p ⁻¹ᵁ U) (hq : W ≤ q ⁻¹ᵁ V)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    pullbackOpenHom q hq (pullbackOpenHom p hp f) ≫
+        (pullback (ι W)).map ((pullbackComp q p).hom.app F) =
+      (pullback (ι W)).map ((pullbackComp q p).hom.app E) ≫
+        pullbackOpenHom (q ≫ p) (hq.trans (Set.preimage_mono hp)) f := by
+  let a := CommSq.mk (Scheme.Hom.resLE_comp_ι q hq)
+  let b := CommSq.mk (Scheme.Hom.resLE_comp_ι p hp)
+  let c := (a.flip.vert_comp b.flip).flip
+  have hc : pullbackOpenHom (q ≫ p) (hq.trans (Set.preimage_mono hp)) f =
+      (pullbackCompIsoOfCommSq c).inv.app E ≫
+        (pullback (q.resLE V W hq ≫ p.resLE U V hp)).map f ≫
+        (pullbackCompIsoOfCommSq c).hom.app F := by
+    have aux (k : (W : Scheme) ⟶ (U : Scheme)) (sq : CommSq k (ι W) (ι U) (q ≫ p))
+        (he : k = (q ≫ p).resLE U W (hq.trans (Set.preimage_mono hp))) :
+        pullbackOpenHom (q ≫ p) (hq.trans (Set.preimage_mono hp)) f =
+          (pullbackCompIsoOfCommSq sq).inv.app E ≫ (pullback k).map f ≫
+            (pullbackCompIsoOfCommSq sq).hom.app F := by
+      subst k
+      exact pullbackOpenHom_def _ _ _
+    exact aux _ c (Scheme.Hom.resLE_comp_resLE q hq p hp)
+  rw [hc]
+  have h (K : FiniteLocallyFreeSheaf X) :
+      (pullback (ι W)).map ((pullbackComp q p).hom.app K) ≫
+          (pullbackCompIsoOfCommSq c).inv.app K =
+        (pullbackCompIsoOfCommSq a).inv.app ((pullback p).obj K) ≫
+          (pullback (q.resLE V W hq)).map ((pullbackCompIsoOfCommSq b).inv.app K) ≫
+          (pullbackComp (q.resLE V W hq) (p.resLE U V hp)).hom.app ((pullback (ι U)).obj K) := by
+    have hh := pullbackCompIsoOfCommSq_vert_comp_hom_app a.flip b.flip K
+    rw [pullbackCompIsoOfCommSq_flip_hom_app a, pullbackCompIsoOfCommSq_flip_hom_app b] at hh
+    rw [← pullbackCompIsoOfCommSq_flip_hom_app c]
+    exact hh
+  have hn := (pullbackComp (q.resLE V W hq) (p.resLE U V hp)).hom.naturality f
+  dsimp only [Functor.comp_map] at hn
+  rw [← cancel_mono ((pullbackCompIsoOfCommSq c).inv.app F)]
+  simp only [pullbackOpenHom_def, Iso.symm_hom, Iso.symm_inv, Functor.map_comp, Category.assoc,
+    Iso.hom_inv_id_app, h, reassoc_of% h E]
+  rw [← reassoc_of% hn]
+  simp only [Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
+    Iso.hom_inv_id_app]
+  erw [Category.comp_id, Category.comp_id]
+
+/-- Pulling an open morphism back along the identity conjugates it by the unit comparison. -/
+lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    pullbackOpenHom (𝟙 X) (V := U) (by simp) f =
+      (pullback (ι U)).map ((pullbackId X).hom.app E) ≫ f ≫
+        (pullback (ι U)).map ((pullbackId X).inv.app F) := by
+  apply hom_ext_of_toModuleHom_eq
+  have hle : U ≤ (𝟙 X) ⁻¹ᵁ U := by simp
+  have hj : 𝟙 (U : Scheme.{u}) ≫ Scheme.Hom.resLE (𝟙 X) U U hle = 𝟙 _ := by
+    rw [← cancel_mono (ι U), Category.id_comp, Scheme.Hom.resLE_comp_ι]
+    simp
+  have hc := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_section
+    (Category.id_comp (ι U)) hj ⟨Scheme.Hom.resLE_comp_ι (𝟙 X) hle⟩ (toModuleHom f)
+  rw [Scheme.Modules.pullbackComp_conjugate_id (ι U) _ rfl (Category.id_comp (ι U))] at hc
+  rw [toModuleHom_pullbackOpenHom, reassoc_of% hc]
+  simp only [toModuleHom_comp, toModuleHom_map, pullbackId_app_hom_hom, pullbackId_inv_app_hom,
+    Functor.map_comp, Category.assoc]
+
 
 /-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
 lemma pullbackOpenHom_pullbackOpenHom_of_commSq {Y Z W : Scheme.{u}}
