@@ -84,9 +84,7 @@ theorem continuationHom_smul (r : R) (ν : ContinuationCocycle mP mQ)
   rw [continuationHom_f_apply, smul_ν]
   simp only [HomologicalComplex.smul_f_apply, ModuleCat.hom_smul, LinearMap.smul_apply, map_smul,
     Submodule.coe_smul, continuationHom_f_apply]
-  ext y
-  simp only [continuationMap_apply, Pi.smul_apply, Finset.smul_sum, MulOpposite.op_smul,
-    smul_assoc]
+  exact LinearMap.congr_fun (continuationMap_smul r ν.ν) _
 
 end ContinuationCocycle
 
