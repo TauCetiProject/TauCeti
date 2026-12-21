@@ -137,8 +137,12 @@ theorem re_inner_sectionChartSobolevRealization_nonneg (hm : 0 ≤ m)
   -- Both sides are continuous on `H^m(M; E)`, in which the smooth sections are dense.
   refine (sectionChartReading he ψ t ρ hρ b m).denseRange_toRangeClosure.induction_on x
     (isClosed_le continuous_const (by fun_prop)) fun u ↦ ?_
-  rw [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ (by simp),
-    sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace,
+  -- On a smooth section `u` the realization is `P`.
+  rw [← sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+      (y := ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
+        hψ hρψ P hm u⟩)
+      (sectionChartSobolevToLpSection_toSectionChartSobolevSpace he ψ t ρ hρ b hμ hψ hρψ hm u),
+    sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm hP,
     sectionChartSobolevToLpSection_toSectionChartSobolevSpace, ContMDiffSection.inner_toLp]
   exact hPnn u
 
@@ -372,6 +376,19 @@ theorem IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealiz
       hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
     (by rw [hk]; positivity) (forall_integral_inner_id_add_comp_eq hPP')
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- If `P' : Γ(F) → Γ(E)` is a formal adjoint of `P : Γ(E) → Γ(F)`, then `P' P` is nonnegative on
+smooth sections: `∫ ⟪P' P u, u⟫ dμ = ‖P u‖²_{L²}`. -/
+private theorem re_integral_inner_comp_nonneg
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    0 ≤ RCLike.re (∫ x, ⟪(P' ∘ₗ P) u x, u x⟫_ℂ ∂μ) := by
+  rw [LinearMap.comp_apply, ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP',
+    ← ContMDiffSection.inner_toLp, inner_self_eq_norm_sq]
+  positivity
+
 /-- **`1 + P' P` is bounded below by `1`.** Let `P' : Γ(F) → Γ(E)` be a formal adjoint of
 `P : Γ(E) → Γ(F)`, both classical pseudodifferential operators of order `m`. The realization `A` of
 `1 + P' P` in `L²(E, μ)`, with domain `H^{2 m}(M; E)`, satisfies `‖f‖² ≤ Re ⟪A f, f⟫`. -/
@@ -383,18 +400,10 @@ theorem norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp (hmm : 0 
       (LinearMap.id + P' ∘ₗ P) hmm).domain) :
     ‖(f : LpSection ℂ V E 2 μ)‖ ^ 2 ≤
       RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-        (LinearMap.id + P' ∘ₗ P) hmm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ := by
-  -- Read `P` through some chart and frame data of `F`.
-  obtain ⟨N, c, φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
-      (F := W) (V := F)
-  obtain ⟨hf, h⟩ := re_inner_sectionChartSobolevRealization_id_add_comp
-    (e' := fun j ↦ chartAt (CoordinateSpace n) (c j))
-    (he' := fun j ↦ IsManifold.chart_mem_maximalAtlas (c j)) (φ := φ)
-    (t' := fun j ↦ trivializationAt W F (c j)) (hχ := hχ) (b' := Module.finBasis ℂ W) (hφ := hφ)
-    (hχφ := hχφ) (by linarith) hmm hP hP' hPP' f
-  rw [h]
-  exact le_add_of_nonneg_right (sq_nonneg _)
+        (LinearMap.id + P' ∘ₗ P) hmm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ :=
+  norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hmm
+    (comp_mem_sectionClassicalPseudodifferentialOperators hP' hP)
+    (re_integral_inner_comp_nonneg hPP') f
 
 /-- **`1 + P' P` is nonnegative.** Under the hypotheses of
 `TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`, the realization `A` of
@@ -419,11 +428,9 @@ theorem ker_sectionChartSobolevRealization_id_add_comp (hmm : 0 ≤ m + m)
     (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (LinearMap.id + P' ∘ₗ P) hmm).ker = ⊥ := by
-  refine LinearPMap.ker_eq_bot'.2 fun f hf ↦ ?_
-  have h := norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp hmm hP hP' hPP' f
-  rw [hf, inner_zero_left, map_zero] at h
-  exact Subtype.ext (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm h (sq_nonneg _))))
+      (LinearMap.id + P' ∘ₗ P) hmm).ker = ⊥ :=
+  ker_sectionChartSobolevRealization_id_add hmm
+    (comp_mem_sectionClassicalPseudodifferentialOperators hP' hP)
+    (re_integral_inner_comp_nonneg hPP')
 
 end TauCeti
