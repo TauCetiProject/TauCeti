@@ -26,45 +26,45 @@ solid tori along the three boundary parametrizations computed algebraically in
 `TauCeti.LowDimTopology.Bordered.Torus.Pairing`.
 
 **The diagram.** Draw the punctured torus as the unit square of
-`TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`: the arc `1` is the bottom side, running
-from the point `2` to the point `0`, and the arc `0` is the left side, running from the point `1`
-to the point `3`. The `β`-circle is a closed line of slope `n + 1`, oriented downwards. It crosses
-the left side once, at the intersection point `0`, and the bottom side `n + 1` times, at the
-intersection points `1, …, n + 1` from right to left, and it meets them in this order
-(`TauCeti.BorderedHeegaardRegionSystem.lensSolidTorus_betaNext`). Its `n + 2` segments cut the
-square into the `n + 3` regions `0, …, n + 2`: the segment starting at the point `j` has the region
-`j` on its left and the region `j + 1` on its right. The region `0` is the triangle at the
-lower-right corner, the region `n + 2` the triangle at the upper-left corner, and the regions
-between them are strips; the strip `n + 1` contains the lower-left corner, with the basepoint, and
-the strip `1` the upper-right corner. This is `TauCeti.BorderedHeegaardRegionSystem.lensSolidTorus`.
+`TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`: the arc `1` is the bottom side, running from
+the boundary point `2` to the boundary point `0`, and the arc `0` is the left side, running from the
+boundary point `1` to the boundary point `3`. The `β`-circle is a closed line of slope `n + 1`,
+oriented downwards. It crosses the left side once, at the intersection point `0`, and the bottom
+side `n + 1` times, at the intersection points `1, …, n + 1` from right to left, and it meets them
+in this order (`TauCeti.BorderedHeegaardRegionSystem.lensSolidTorus_betaNext`). Its `n + 2` segments
+cut the square into the `n + 3` regions `0, …, n + 2`: the segment starting at the intersection
+point `j` has the region `j` on its left and the region `j + 1` on its right. The region `0` is the
+triangle at the lower-right corner, the region `n + 2` the triangle at the upper-left corner, and
+the regions between them are strips; the strip `n + 1` contains the lower-left corner, with the
+basepoint, and the strip `1` the upper-right corner. This is
+`TauCeti.BorderedHeegaardRegionSystem.lensSolidTorus`.
 
 **Generators and domains.** A generator is a single intersection point
-(`TauCeti.BorderedHeegaardIntersectionSystem.genusOneGeneratorEquiv`); the point `0` occupies the
-arc `0` and the others the arc `1`. Let `D` be a domain from `x` to `y`, both on the arc `1`, and
-let `δ_j = D j - D (j + 1)` be the coefficient of its boundary on the `β`-segment starting at `j`.
-Going along the `β`-circle, `δ` jumps by one at the points of `x` and of `y`, so the sum of the
-`δ_j`, which telescopes to `D 0 - D (n + 2)`, is `(n + 2) δ_0` plus the difference of the positions
-of the two points. When the border class of `D` vanishes at the point `1`, the regions `n + 2` and
-`1` have the same multiplicity, so this sum is `δ_0`. Then `(n + 1) δ_0` is a difference of two
-positions in `1, …, n + 1`, which forces `δ_0 = 0` and `x = y`, and `D` is constant
-(`TauCeti.BorderedHeegaardRegionSystem.eq_of_isDomainBetween_lensSolidTorus`,
+(`TauCeti.BorderedHeegaardIntersectionSystem.genusOneGeneratorEquiv`); the intersection point `0`
+occupies the arc `0` and the others the arc `1`. Let `D` be a domain from `x` to `y`, both on the
+arc `1`, and let `δ_j = D j - D (j + 1)` be the coefficient of its boundary on the `β`-segment
+starting at `j`. Going along the `β`-circle, `δ` jumps by one at the points of `x` and of `y`, so
+the sum of the `δ_j`, which telescopes to `D 0 - D (n + 2)`, is `(n + 2) δ_0` plus the difference of
+the positions of the two points. When the border class of `D` vanishes at the boundary point `1`,
+the regions `n + 2` and `1` have the same multiplicity, so this sum is `δ_0`. Then `(n + 1) δ_0` is
+a difference of two positions in `1, …, n + 1`, which forces `δ_0 = 0` and `x = y`, and `D` is
+constant (`TauCeti.BorderedHeegaardRegionSystem.eq_of_isDomainBetween_lensSolidTorus`,
 `TauCeti.BorderedHeegaardRegionSystem.apply_eq_of_isDomainBetween_lensSolidTorus`). This is where
 the factor `n + 1` of `H₁(L(n + 1, 1)) = ℤ / (n + 1)` appears.
 
 **The glued diagram.** Glued to `solidTorus`, whose generator occupies the arc `0`, the generators
 of `TauCeti.BorderedHeegaardRegionSystem.glueLensSolidTorus n` are the `n + 1` points on the arc
 `1` (`TauCeti.BorderedHeegaardRegionSystem.card_generator_glueLensSolidTorus`). Seen from
-`solidTorus`, the intervals on both sides of the point `1` lie beside its region `1`, so the
-restriction of a domain of the glued diagram to `lensSolidTorus n` has no border there. Hence
-every domain of the glued diagram joins a generator to itself and is a multiple of the whole
-surface
+`solidTorus`, the intervals on both sides of the boundary point `1` lie beside its region `1`, so
+the restriction of a domain of the glued diagram to `lensSolidTorus n` has no border there. Hence
+every domain of the glued diagram joins a generator to itself and is a multiple of the whole surface
 (`TauCeti.BorderedHeegaardRegionSystem.eq_of_isDomainBetween_glueLensSolidTorus`,
-`TauCeti.BorderedHeegaardRegionSystem.apply_eq_of_isDomainBetween_glueLensSolidTorus`).
-So the glued diagram has no nonzero periodic domain and is weakly admissible, its hat
-differential vanishes, and its hat homology has rank `n + 1`
-(`TauCeti.BorderedHeegaardRegionSystem.finrank_hatHomology_glueLensSolidTorus`). For `n = 0` this
-is a second diagram of the three-sphere. That the incidence data come from actual surfaces, and
-that the glued diagram presents `L(n + 1, 1)`, is geometric and not part of this file.
+`TauCeti.BorderedHeegaardRegionSystem.apply_eq_of_isDomainBetween_glueLensSolidTorus`). So the glued
+diagram has no nonzero periodic domain and is weakly admissible, its hat differential vanishes, and
+its hat homology has rank `n + 1`
+(`TauCeti.BorderedHeegaardRegionSystem.finrank_hatHomology_glueLensSolidTorus`). For `n = 0` this is
+a second diagram of the three-sphere. That the incidence data come from actual surfaces, and that
+the glued diagram presents `L(n + 1, 1)`, is geometric and not part of this file.
 
 ## Main definitions
 
@@ -79,7 +79,7 @@ that the glued diagram presents `L(n + 1, 1)`, is geometric and not part of this
   pieces have opposite boundaries.
 * `TauCeti.BorderedHeegaardRegionSystem.eq_of_isDomainBetween_lensSolidTorus`,
   `TauCeti.BorderedHeegaardRegionSystem.apply_eq_of_isDomainBetween_lensSolidTorus`: domains of
-  `lensSolidTorus n` between generators on the arc `1` with no border at the point `1`.
+  `lensSolidTorus n` between generators on the arc `1` with no border at the boundary point `1`.
 * `TauCeti.BorderedHeegaardRegionSystem.card_generator_glueLensSolidTorus`: the glued diagram has
   `n + 1` generators.
 * `TauCeti.BorderedHeegaardRegionSystem.eq_of_isDomainBetween_glueLensSolidTorus`,
@@ -114,8 +114,8 @@ open Equiv
 variable (n : ℕ)
 
 /-- The successor along the `α`-arcs of `lensSolidTorus n`: the rotation of `Fin (n + 2)` and the
-transposition of `Fin 2`, carried over by exchanging the point `0` with the boundary node of the
-arc `1`. -/
+transposition of `Fin 2`, carried over by exchanging the intersection point `0` with the boundary
+node of the arc `1`. -/
 private def lensSolidTorusAlphaNext : Perm (Fin (n + 2) ⊕ Fin 2) :=
   swap (.inl 0) (.inr 1) * Perm.sumCongr (finRotate (n + 2)) (swap 0 1) * swap (.inl 0) (.inr 1)
 
@@ -123,9 +123,9 @@ private def lensSolidTorusAlphaNext : Perm (Fin (n + 2) ⊕ Fin 2) :=
 private def lensSolidTorusAlpha (j : Fin (n + 2)) : Fin 2 ⊕ Empty :=
   .inl (if j = 0 then 0 else 1)
 
-/-- The nodes on each `α`-arc of `lensSolidTorus n` form one cycle: after exchanging the point `0`
-with the boundary node of the arc `1`, the nodes of the arc `1` are those of the rotation of
-`Fin (n + 2)`, and those of the arc `0` those of the transposition of `Fin 2`. -/
+/-- The nodes on each `α`-arc of `lensSolidTorus n` form one cycle: after exchanging the
+intersection point `0` with the boundary node of the arc `1`, the nodes of the arc `1` are those of
+the rotation of `Fin (n + 2)`, and those of the arc `0` those of the transposition of `Fin 2`. -/
 private theorem lensSolidTorusAlphaNext_isCycleOn (c : Fin 2 ⊕ Empty) :
     (lensSolidTorusAlphaNext n).IsCycleOn
       {v | Sum.elim (lensSolidTorusAlpha n) Sum.inl v = c} := by
@@ -191,13 +191,14 @@ private theorem lensSolidTorusAlphaNext_symm_inl_succ {i : Fin (n + 1)} (hi : i 
 
 /-- **The bordered Heegaard diagram of a solid torus whose meridian winds `n + 1` times**: the
 punctured torus with the arcs of `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`, the arc `1`
-along the bottom side from the point `2` to the point `0` and the arc `0` along the left side from
-the point `1` to the point `3`, and a `β`-circle of slope `n + 1`. The `β`-circle crosses the arc
-`0` at the intersection point `0` and the arc `1` at the intersection points `1, …, n + 1`, in
-this order along both curves; the segment of the `β`-circle starting at the point `j` has the
-region `j` on its left and the region `j + 1` on its right. The basepoint lies in the region
-`n + 1`. Glued to `TauCeti.BorderedHeegaardRegionSystem.solidTorus`, it gives a diagram of the lens
-space `L(n + 1, 1)` (`TauCeti.BorderedHeegaardRegionSystem.glueLensSolidTorus`). -/
+along the bottom side from the boundary point `2` to the boundary point `0` and the arc `0` along
+the left side from the boundary point `1` to the boundary point `3`, and a `β`-circle of slope
+`n + 1`. The `β`-circle crosses the arc `0` at the intersection point `0` and the arc `1` at the
+intersection points `1, …, n + 1`, in this order along both curves; the segment of the `β`-circle
+starting at the intersection point `j` has the region `j` on its left and the region `j + 1` on its
+right. The basepoint lies in the region `n + 1`. Glued to
+`TauCeti.BorderedHeegaardRegionSystem.solidTorus`, it gives a diagram of the lens space
+`L(n + 1, 1)` (`TauCeti.BorderedHeegaardRegionSystem.glueLensSolidTorus`). -/
 def lensSolidTorus :
     BorderedHeegaardRegionSystem 1 4 (Fin 2) Empty (Fin (n + 2)) (Fin (n + 3)) where
   alpha := lensSolidTorusAlpha n
@@ -261,19 +262,21 @@ theorem lensSolidTorus_alpha (j : Fin (n + 2)) :
   (rfl)
 
 /-- The arcs of `lensSolidTorus n` end where those of
-`TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus` do: the arc `0` runs from the point `1` to
-the point `3`, the arc `1` from the point `2` to the point `0`. -/
+`TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus` do: the arc `0` runs from the boundary point
+`1` to the boundary point `3`, the arc `1` from the boundary point `2` to the boundary point `0`. -/
 theorem lensSolidTorus_arcEnd : ⇑(lensSolidTorus n).arcEnd = Sum.elim ![1, 2] ![3, 0] :=
   dualSolidTorus_arcEnd
 
-/-- Along the arc `1` of `lensSolidTorus n`, the boundary node is followed by the points
-`1, 2, …, n + 1`; along the arc `0`, the boundary node and the point `0` follow each other. -/
+/-- Along the arc `1` of `lensSolidTorus n`, the boundary node is followed by the
+intersection points `1, 2, …, n + 1`; along the arc `0`, the boundary node and the intersection
+point `0` follow each other. -/
 theorem lensSolidTorus_alphaNext : (lensSolidTorus n).alphaNext =
     swap (.inl 0) (.inr 1) * Perm.sumCongr (finRotate (n + 2)) (swap 0 1) *
       swap (.inl 0) (.inr 1) :=
   (rfl)
 
-/-- Along the `β`-circle of `lensSolidTorus n`, the points follow each other in their order. -/
+/-- Along the `β`-circle of `lensSolidTorus n`, the intersection points follow each other in
+their order. -/
 @[simp]
 theorem lensSolidTorus_betaNext : (lensSolidTorus n).betaNext = finRotate (n + 2) :=
   (rfl)
@@ -289,15 +292,15 @@ theorem lensSolidTorus_alphaRight :
     (lensSolidTorus n).alphaRight = Sum.elim Fin.castSucc ![1, 0] :=
   (rfl)
 
-/-- The `β`-segment starting at the point `j` of `lensSolidTorus n` has the region `j` on its
-left. -/
+/-- The `β`-segment starting at the intersection point `j` of `lensSolidTorus n` has the region `j`
+on its left. -/
 @[simp]
 theorem lensSolidTorus_betaLeft (j : Fin (n + 2)) :
     (lensSolidTorus n).betaLeft j = j.castSucc :=
   (rfl)
 
-/-- The `β`-segment starting at the point `j` of `lensSolidTorus n` has the region `j + 1` on its
-right. -/
+/-- The `β`-segment starting at the intersection point `j` of `lensSolidTorus n` has the region
+`j + 1` on its right. -/
 @[simp]
 theorem lensSolidTorus_betaRight (j : Fin (n + 2)) :
     (lensSolidTorus n).betaRight j = j.succ :=
@@ -315,13 +318,12 @@ theorem lensSolidTorus_borderRegion_zero :
     (lensSolidTorus n).borderRegion 0 = (Fin.last (n + 1)).castSucc :=
   (rfl)
 
-/-- The generator of `lensSolidTorus n` at the point `0` occupies the arc `0`, every other
-generator the arc `1`. -/
+/-- The generator of `lensSolidTorus n` at the intersection point `0` occupies the arc `0`, every
+other generator the arc `1`. -/
 @[simp]
 theorem occupied_lensSolidTorus (x : (lensSolidTorus n).Generator) :
-    (lensSolidTorus n).occupied x = {if x.point 0 = 0 then 0 else 1} := by
-  ext a
-  simp [Fin.exists_fin_one, lensSolidTorus_alpha, eq_comm]
+    (lensSolidTorus n).occupied x = {if x.point 0 = 0 then 0 else 1} :=
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq (lensSolidTorus_alpha _)
 
 /-- **The solid torus with winding meridian and the solid torus have opposite boundaries**, as
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus` and `solidTorus` do. -/
@@ -340,7 +342,8 @@ theorem isPointCovered_lensSolidTorus : (lensSolidTorus n).IsPointCovered := by
 
 /-! ### Domains of the solid torus with winding meridian -/
 
-/-- The generators of `lensSolidTorus n` on the arc `1` are those away from the point `0`. -/
+/-- The generators of `lensSolidTorus n` on the arc `1` are those away from the intersection
+point `0`. -/
 private theorem val_point_ne_zero_of_occupied_lensSolidTorus {z : (lensSolidTorus n).Generator}
     (hz : (lensSolidTorus n).occupied z = {1}) : (z.point 0 : ℕ) ≠ 0 := by
   rw [occupied_lensSolidTorus, Finset.singleton_inj] at hz
@@ -348,8 +351,8 @@ private theorem val_point_ne_zero_of_occupied_lensSolidTorus {z : (lensSolidToru
   simp [show z.point 0 = 0 from Fin.ext h0] at hz
 
 /-- Along the `β`-circle of `lensSolidTorus n`, the coefficient `D j - D (j + 1)` of the boundary of
-a domain from `x` to `y`, both away from the point `0`, drops by one at the point of `x` and rises
-by one at the point of `y`. -/
+a domain from `x` to `y`, both away from the intersection point `0`, drops by one at the point of
+`x` and rises by one at the point of `y`. -/
 private theorem sub_eq_of_isDomainBetween_lensSolidTorus {x y : (lensSolidTorus n).Generator}
     {D : Fin (n + 3) → ℤ} (hD : (lensSolidTorus n).IsDomainBetween x y D)
     (hx : (x.point 0 : ℕ) ≠ 0) (hy : (y.point 0 : ℕ) ≠ 0) (q : Fin (n + 2)) :
@@ -369,9 +372,9 @@ private theorem sub_eq_of_isDomainBetween_lensSolidTorus {x y : (lensSolidTorus 
     simp only [Fin.ext_iff, Fin.val_succ, Fin.val_castSucc] at h ih ⊢
     split_ifs at h ih ⊢ <;> omega
 
-/-- The counting argument behind `eq_of_isDomainBetween_lensSolidTorus`: a domain between
-generators on the arc `1` whose border class vanishes at the point `1` has no `β`-boundary, and
-joins a generator to itself. -/
+/-- The counting argument behind `eq_of_isDomainBetween_lensSolidTorus`: a domain between generators
+on the arc `1` whose border class vanishes at the boundary point `1` has no `β`-boundary, and joins
+a generator to itself. -/
 private theorem point_eq_and_forall_of_isDomainBetween_lensSolidTorus
     {x y : (lensSolidTorus n).Generator} {D : Fin (n + 3) → ℤ}
     (hD : (lensSolidTorus n).IsDomainBetween x y D) (hx : (lensSolidTorus n).occupied x = {1})
@@ -383,7 +386,7 @@ private theorem point_eq_and_forall_of_isDomainBetween_lensSolidTorus
   set a := x.point 0
   set b := y.point 0
   -- Adding up along the `β`-circle, the coefficients telescope to `D 0 - D (n + 2)`, and the
-  -- border class at the point `1` is `D (n + 2) - D 1`.
+  -- border class at the boundary point `1` is `D (n + 2) - D 1`.
   have hcount (c : Fin (n + 2)) :
       ∑ q : Fin (n + 2), (if (c : ℕ) ≤ q then (1 : ℤ) else 0) = n + 2 - c := by
     have hfilter : Finset.univ.filter (fun q : Fin (n + 2) ↦ (c : ℕ) ≤ q) = Finset.Ici c := by
@@ -421,10 +424,11 @@ private theorem point_eq_and_forall_of_isDomainBetween_lensSolidTorus
   rw [hab, hk0] at this
   linarith
 
-/-- **A domain of `lensSolidTorus n` between generators on the arc `1` with no border at the point
-`1` joins a generator to itself**: the `β`-boundary of a domain from `x` to `y` jumps by one at
-their points, and adding up its coefficients along the `β`-circle gives `(n + 1) (D 0 - D 1)` as
-the difference of the positions of the two points, of absolute value at most `n`. -/
+/-- **A domain of `lensSolidTorus n` between generators on the arc `1` with no border at the
+boundary point `1` joins a generator to itself**: the `β`-boundary of a domain from `x` to `y` jumps
+by one at their points, and adding up its coefficients along the `β`-circle gives
+`(n + 1) (D 0 - D 1)` as the difference of the positions of the two points, of absolute value at
+most `n`. -/
 theorem eq_of_isDomainBetween_lensSolidTorus {x y : (lensSolidTorus n).Generator}
     {D : Fin (n + 3) → ℤ} (hD : (lensSolidTorus n).IsDomainBetween x y D)
     (hx : (lensSolidTorus n).occupied x = {1}) (hy : (lensSolidTorus n).occupied y = {1})
@@ -433,8 +437,8 @@ theorem eq_of_isDomainBetween_lensSolidTorus {x y : (lensSolidTorus n).Generator
     simpa using (point_eq_and_forall_of_isDomainBetween_lensSolidTorus hD hx hy h1).1
 
 /-- **Such a domain is a multiple of the whole surface**: a domain of `lensSolidTorus n` between
-generators on the arc `1` with no border at the point `1` has the same multiplicity in every
-region. In particular its border class vanishes. -/
+generators on the arc `1` with no border at the boundary point `1` has the same multiplicity in
+every region. In particular its border class vanishes. -/
 theorem apply_eq_of_isDomainBetween_lensSolidTorus {x y : (lensSolidTorus n).Generator}
     {D : Fin (n + 3) → ℤ} (hD : (lensSolidTorus n).IsDomainBetween x y D)
     (hx : (lensSolidTorus n).occupied x = {1}) (hy : (lensSolidTorus n).occupied y = {1})
@@ -516,7 +520,8 @@ private theorem eq_and_apply_eq_of_isDomainBetween_glue_lensSolidTorus
       ((lensSolidTorus n).borderRegion i) =
         glueRegionRight (lensSolidTorus n) solidTorus (solidTorus.borderRegion i.rev) :=
     glueRegionLeft_borderRegion _ _ i
-  -- The intervals on either side of the point `1` lie beside the region `1` of `solidTorus`.
+  -- The intervals on either side of the boundary point `1` lie beside the region `1` of
+  -- `solidTorus`.
   have h1 : (lensSolidTorus n).borderClass (D ∘ glueRegionLeft (lensSolidTorus n) solidTorus) 1 =
       0 := by
     rw [borderClass_apply, Function.comp_apply, Function.comp_apply, hR, hR]
@@ -544,9 +549,9 @@ private theorem eq_and_apply_eq_of_isDomainBetween_glue_lensSolidTorus
 end Glue
 
 /-- **No domain of the glued diagram of `L(n + 1, 1)` joins two distinct generators.** The
-restriction of a domain to `lensSolidTorus n` is a domain between generators on the arc `1` with
-no border at the point `1`, since the intervals on both sides of that point lie beside the region
-`1` of `solidTorus`; so it joins a generator to itself
+restriction of a domain to `lensSolidTorus n` is a domain between generators on the arc `1` with no
+border at the boundary point `1`, since the intervals on both sides of that point lie beside the
+region `1` of `solidTorus`; so it joins a generator to itself
 (`TauCeti.BorderedHeegaardRegionSystem.eq_of_isDomainBetween_lensSolidTorus`). This is the
 combinatorial form of the `n + 1` generators lying in distinct classes of
 `H₁(L(n + 1, 1)) = ℤ / (n + 1)`. -/
