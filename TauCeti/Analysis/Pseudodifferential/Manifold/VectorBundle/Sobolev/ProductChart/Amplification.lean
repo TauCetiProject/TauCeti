@@ -23,7 +23,8 @@ file shows that this action extends to a continuous linear map
 
 `P ⊗ 1 : H^r(M × N; E₀ ⊠ F) → H^q(M × N; E₁ ⊠ F)`, `q ≤ r - m`,
 
-between the Sobolev spaces of any chart and frame data of `M × N` (in the namespace `TauCeti`,
+between the Sobolev spaces of any chart and frame data of `M × N`, those of `E₀ ⊠ F` with cutoffs
+adding up to `1` and frame cutoffs equal to `1` over them (in the namespace `TauCeti`,
 `exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul`),
 and likewise `1 ⊗ Q` for `Q = ∑ᵢ Op_{e'ᵢ}(bᵢ)` on `N`
 (`exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectionChartQuantization`).
@@ -250,26 +251,20 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChar
           u p.2 : ExternalTensor ℂ E₁ F p)) →
         T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
           toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ q σ' := by
-  -- Charts `e' y` of `N` over which `F` is trivial, with cutoffs `θ y` whose pullbacks add up to
-  -- `1` over the finitely many `y ∈ S`, and cutoffs `θ' y` equal to `1` on their supports.
+  -- Charts `e' (c j)` of `N` over which `F` is trivial, with cutoffs `θ j` whose pullbacks add up
+  -- to `1`, and cutoffs `θ' j` equal to `1` on their supports.
   choose e' he' hy hτ _ using fun y : N ↦
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n') ∞ G F G F y
-  obtain ⟨S, θ, hθ⟩ := exists_sum_complexCutoffPullback_eq_one e' he' hy
+  obtain ⟨N', c, θ, -, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_source e' he'
+    (fun y _ ↦ hy y) (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
   obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) θ
-  have hθ1 (y : N) : ∑ j : S, (e' j).cutoffPullback (he' j) (θ j) 1 y = 1 := by
-    have h := congrArg (fun g ↦ g y) hθ
-    simp only [ContMDiffMap.coe_sum, Finset.sum_apply,
-      OpenPartialHomeomorph.complexCutoffPullback_one_apply, ContMDiffMap.coe_one,
-      Pi.one_apply] at h
-    rw [Finset.sum_coe_sort S fun j ↦ (e' j).cutoffPullback (he' j) (θ j) 1 y]
-    exact_mod_cast h
   -- The chart estimates for one fixed `ε = R = 1`, against a classical operator of order `m`.
   obtain ⟨C, -, hC⟩ :=
     exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_rTensor_le
       (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁)
       (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he hE₀ hE₁ φ ψ a
-      (e' := fun j : S ↦ e' j) (fun j ↦ he' j) (τ := fun j : S ↦ trivializationAt G F j)
-      (fun j ↦ hτ j) (θ := fun j ↦ θ j) (θ' := fun j ↦ θ' j) hθ1
+      (e' := fun j ↦ e' (c j)) (fun j ↦ he' (c j)) (τ := fun j ↦ trivializationAt G F (c j))
+      (fun j ↦ hτ (c j)) (θ := θ) (θ' := θ') (fun y ↦ hθ y (mem_univ y))
       (fun j _ hz ↦ hθ' j _ (subset_tsupport _ hz)) hψ₀ hρψ₀ r
   exact exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_sub_le _
     LinearMap.id (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
@@ -361,26 +356,20 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectio
           ExternalTensor ℂ E F₁ p)) →
         T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
           toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ q σ' := by
-  -- Charts `e x` of `M` over which `E` is trivial, with cutoffs `θ x` whose pullbacks add up to `1`
-  -- over the finitely many `x ∈ S`, and cutoffs `θ' x` equal to `1` on their supports.
+  -- Charts `e (c j)` of `M` over which `E` is trivial, with cutoffs `θ j` whose pullbacks add up
+  -- to `1`, and cutoffs `θ' j` equal to `1` on their supports.
   choose e he hx hE _ using fun x : M ↦
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E V E x
-  obtain ⟨S, θ, hθ⟩ := exists_sum_complexCutoffPullback_eq_one e he hx
+  obtain ⟨N', c, θ, -, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_source e he
+    (fun x _ ↦ hx x) (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
   obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) θ
-  have hθ1 (x : M) : ∑ j : S, (e j).cutoffPullback (he j) (θ j) 1 x = 1 := by
-    have h := congrArg (fun g ↦ g x) hθ
-    simp only [ContMDiffMap.coe_sum, Finset.sum_apply,
-      OpenPartialHomeomorph.complexCutoffPullback_one_apply, ContMDiffMap.coe_one,
-      Pi.one_apply] at h
-    rw [Finset.sum_coe_sort S fun j ↦ (e j).cutoffPullback (he j) (θ j) 1 x]
-    exact_mod_cast h
   -- The chart estimates for one fixed `ε = R = 1`, against a classical operator of order `m`.
   obtain ⟨C, -, hC⟩ :=
     exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le
       (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁)
       (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he' hτ₀ hτ₁ φ ψ b
-      (e := fun j : S ↦ e j) (fun j ↦ he j) (t := fun j : S ↦ trivializationAt V E j)
-      (fun j ↦ hE j) (θ := fun j ↦ θ j) (θ' := fun j ↦ θ' j) hθ1
+      (e := fun j ↦ e (c j)) (fun j ↦ he (c j)) (t := fun j ↦ trivializationAt V E (c j))
+      (fun j ↦ hE (c j)) (θ := θ) (θ' := θ') (fun x ↦ hθ x (mem_univ x))
       (fun j _ hz ↦ hθ' j _ (subset_tsupport _ hz)) hψ₀ hρψ₀ r
   exact exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_sub_le LinearMap.id
     _ (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
