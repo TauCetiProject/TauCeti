@@ -34,7 +34,7 @@ tensoring with `A` and `B`, in the two orders, and the braiding relates these le
 * `MonoidalClosed.ihomSwapEquiv_comp_pre_app`, `MonoidalClosed.ihomSwapEquiv_comp`: its
   naturality in the exponent and in the source.
 * `MonoidalClosed.ihomCompIhomIso A B : ihom A ⋙ ihom B ≅ ihom B ⋙ ihom A`, the internal form
-  of the exchange.
+  of the exchange, with components `MonoidalClosed.ihomCompIhomIso_hom_app`.
 -/
 
 public section
@@ -94,6 +94,22 @@ noncomputable def ihomCompIhomIso (A B : C) [Closed A] [Closed B] :
   conjugateIsoEquiv ((ihom.adjunction B).comp (ihom.adjunction A))
     ((ihom.adjunction A).comp (ihom.adjunction B))
     ((tensorLeftTensor B A).symm ≪≫ (tensoringLeft C).mapIso (β_ B A) ≪≫ tensorLeftTensor A B)
+
+/-- The exchange `[B, [A, X]] ⟶ [A, [B, X]]` is the double currying of the map
+`B ⊗ (A ⊗ [B, [A, X]]) ⟶ X` that braids `B` past `A` and then evaluates at `B` and at `A`. -/
+lemma ihomCompIhomIso_hom_app (A B X : C) [Closed A] [Closed B] :
+    (ihomCompIhomIso A B).hom.app X = curry (curry ((α_ B A _).inv ≫ (β_ B A).hom ▷ _ ≫
+      (α_ A B _).hom ≫ A ◁ (ihom.ev B).app _ ≫ (ihom.ev A).app X)) := by
+  rw [eq_curry_iff, eq_curry_iff, uncurry_eq, uncurry_eq, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  -- Both sides are the transposes along the counits in the defining property of the conjugate.
+  refine Eq.trans ?_ ((conjugateEquiv_counit ((ihom.adjunction B).comp (ihom.adjunction A))
+    ((ihom.adjunction A).comp (ihom.adjunction B))
+    ((tensorLeftTensor B A).symm ≪≫ (tensoringLeft C).mapIso (β_ B A) ≪≫
+      tensorLeftTensor A B).hom X).trans ?_)
+  · simp only [ihomCompIhomIso, conjugateIsoEquiv_apply_hom, Adjunction.comp_counit_app]
+    rfl
+  · simp
 
 end Braided
 

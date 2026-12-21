@@ -20,6 +20,7 @@ import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.ModuleCat.KInjective.Flat
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
@@ -510,8 +511,13 @@ theorem derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt (T : Subm
     rw [derivedCompleteAt_Q_obj_iff_acyclic]
     have hc := Homotopy.acyclic ((Homotopy.ofEq (F.map_id _).symm).trans
       ((Functor.mapHomotopy _ h₀).trans (Homotopy.ofEq (F.map_zero _ _))))
-    exact fun n ↦ (hc n).of_iso ((NatIso.mapHomologicalComplex (MonoidalClosed.ihomCompIhomIso
-      (ModuleCat.of A (Localization T)) (ModuleCat.of A (Localization S))) _).app J)
+    -- Rewrite `Hom_A(S⁻¹A, Hom_A(T⁻¹A, J))` as the image of `J` under the termwise composite
+    -- functor, exchange the two internal Homs, and split the composite again.
+    exact fun n ↦ (hc n).of_iso
+      ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app J ≪≫
+        (NatIso.mapHomologicalComplex (MonoidalClosed.ihomCompIhomIso
+          (ModuleCat.of A (Localization T)) (ModuleCat.of A (Localization S))) _).app J ≪≫
+        ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app J).symm)
   -- The derived completion is the cone of `Hom_A(S⁻¹A, J) ⟶ J`.
   rw [derivedCompletionAt_obj]
   exact ObjectProperty.ext_of_isTriangulatedClosed₃ _ _
@@ -521,8 +527,7 @@ theorem derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt (T : Subm
 objects. -/
 theorem isIso_derivedCompletionAtUnit_app_iff (M : DerivedCategory (ModuleCat.{u} A)) :
     IsIso ((derivedCompletionAtUnit S).app M) ↔ derivedCompleteAt S M :=
-  (reflectorAdjunction (derivedCompleteAt S).ι).isIso_unit_app_iff_mem_essImage.trans (by
-    rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self])
+  ObjectProperty.isIso_unit_app_iff (reflectorAdjunction _) M
 
 variable {S}
 
@@ -532,16 +537,8 @@ theorem derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp
     (M : DerivedCategory (ModuleCat.{u} A)) {N : DerivedCategory (ModuleCat.{u} A)}
     (hN : derivedCompleteAt S N) :
     Function.Bijective fun f : (derivedCompletionAt S).obj M ⟶ N ↦
-      (derivedCompletionAtUnit S).app M ≫ f := by
-  have hN' : (derivedCompleteAt S).ι.essImage N := by
-    rw [ObjectProperty.essImage_ι, ObjectProperty.isoClosure_eq_self]
-    exact hN
-  have hfun : (fun f : (derivedCompletionAt S).obj M ⟶ N ↦ (derivedCompletionAtUnit S).app M ≫ f) =
-      (unitCompPartialBijective M hN').symm := by
-    funext f
-    exact (unitCompPartialBijective_symm_apply M hN' f).symm
-  rw [hfun]
-  exact (unitCompPartialBijective M hN').symm.bijective
+      (derivedCompletionAtUnit S).app M ≫ f :=
+  ObjectProperty.bijective_unit_app_comp (reflectorAdjunction _) M hN
 
 end Derived
 
