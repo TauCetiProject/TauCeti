@@ -62,7 +62,9 @@ theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsL
 
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance
-`∑ᶠ y ∉ S, N.cond x y`. -/
+`∑ᶠ y ∉ S, N.cond x y`. This is the intended wiring only when `N` is locally finite
+(`IsLocallyFiniteNetwork`): if `x` has infinitely many neighbours outside `S`, the `finsum`
+takes its junk value `0`, so the edge from `x` to `none` is silently dropped. -/
 noncomputable def wired (S : Finset V) : ElectricalNetwork (Option S) where
   cond
     | some x, some y => N.cond x y
@@ -108,7 +110,9 @@ noncomputable def wiredResistance (S : Finset V) (a : V) : ℝ := by
   exact if ha : a ∈ S then (N.wired S).effResistance (some ⟨a, ha⟩) none else 0
 
 /-- The resistance to infinity `R(a ↔ ∞) ∈ [0, ∞]`: the supremum of the wired resistances over
-all finite sets of vertices. On a finite or disconnected network this is a junk value. -/
+all finite sets of vertices. This is the intended quantity only for a locally finite network
+(`IsLocallyFiniteNetwork`): otherwise `wired` silently drops the edges to `none` whose `finsum`
+is infinite. On a finite or disconnected network it is also a junk value. -/
 noncomputable def resistanceToInfty (a : V) : ℝ≥0∞ :=
   ⨆ S : Finset V, ENNReal.ofReal (N.wiredResistance S a)
 
