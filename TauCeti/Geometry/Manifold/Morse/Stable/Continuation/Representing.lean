@@ -57,7 +57,7 @@ critical point `x` of `f₀` and `y` of `f₁`, as for two Morse functions on a 
   the unbroken configurations `IsMorseSmalePair.dense_compl_morseContinuationSpaceBoundary`), and
   the interior of each face misses every other face;
 * in dimension at most two the boundary is a manifold of dimension `ind x - ind y - 1`
-  (`IsMorseSmalePair.nonempty_chartedSpace_morseContinuationSpaceBoundary`);
+  (`IsMorseSmaleMap.nonempty_chartedSpace_morseContinuationSpaceBoundary`);
 * in dimension one it is collared (`IsMorseSmalePair.isCollared_morseContinuationSpaceBoundary`),
   and in dimension zero it is empty.
 
@@ -578,8 +578,9 @@ theorem nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpac
   have hIoo₁ (x y : criticalPoints 𝓘(ℝ, E) f₁) : Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁) :=
     Ioo_subset_Ioi_self.trans (hdense₁ y)
   rw [compl_range_subtypeVal_compl]
-  exact h.nonempty_chartedSpace_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁
-    hIoo₀ hIoo₁ (hdense₀ x) (hdense₁ y) hxy fun _ ↦ by omega
+  exact IsMorseSmaleMap.nonempty_chartedSpace_morseContinuationSpaceBoundary (φ := .id M)
+    (isMorseSmaleMap_id_iff.2 h) h₀ h₁ hf₀ hc₀ hc₁ hIoo₀ hIoo₁ contMDiff_id (hdense₀ x)
+    (hdense₁ y) hxy fun _ ↦ by omega
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **The boundary of a continuation space is collared in dimension at most two**, given the
