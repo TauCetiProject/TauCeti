@@ -37,36 +37,12 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
 
-private theorem verticalPath_whiskerLeft
-    {a b c : (leftAdjointDoubleCategory B).VerticalBicategory}
-    (f : a ⟶ b) {g h : b ⟶ c} (α : g ⟶ h) :
-    ((verticalEvaluation B a.obj c.obj).map (f ◁ α)).unop =
-      (Path.evalAdjunctionComp f.edge h.edge).hom ≫
-        f.edge.evalAdjunction ◁ ((verticalEvaluation B b.obj c.obj).map α).unop ≫
-          (Path.evalAdjunctionComp f.edge g.edge).inv := by
-  have hp := verticalEvaluation_vComp (𝟙 f) α
-  erw [(verticalEvaluation B _ _).map_id, unop_id, id_whiskerRight,
-    Category.id_comp] at hp
-  exact hp
-
-private theorem verticalPath_whiskerRight
-    {a b c : (leftAdjointDoubleCategory B).VerticalBicategory}
-    {f g : a ⟶ b} (α : f ⟶ g) (h : b ⟶ c) :
-    ((verticalEvaluation B a.obj c.obj).map (α ▷ h)).unop =
-      (Path.evalAdjunctionComp g.edge h.edge).hom ≫
-        ((verticalEvaluation B a.obj b.obj).map α).unop ▷ h.edge.evalAdjunction ≫
-          (Path.evalAdjunctionComp f.edge h.edge).inv := by
-  have hp := verticalEvaluation_vComp α (𝟙 h)
-  erw [(verticalEvaluation B _ _).map_id, unop_id, whiskerLeft_id,
-    Category.id_comp] at hp
-  have he : (leftAdjointDoubleCategory B).transpose.hCompFunctor.map
-      (Prod.mkHom α (𝟙 h)) = α ▷ h := by
-    apply HorizontalGlobular.hom_ext
-    erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
-  -- Reduce the globular wrappers so the evaluated endpoints agree in the local functor.
-  erw [he] at hp
-  dsimp only [hCompFunctor, verticalEvaluation] at hp ⊢
-  exact hp
+private theorem verticalEvaluation_map_eqToHom_unop
+    {a b : (leftAdjointDoubleCategory B).VerticalBicategory} {f g : a ⟶ b} (h : f = g) :
+    ((verticalEvaluation B a.obj b.obj).map (eqToHom h)).unop =
+      eqToHom (congrArg (fun p : a ⟶ b ↦ p.edge.evalAdjunction) h.symm) := by
+  rw [eqToHom_map, CategoryTheory.eqToHom_unop]
+  rfl
 
 private theorem verticalPath_map_associator
     {a b c d : (leftAdjointDoubleCategory B).VerticalBicategory}
@@ -87,11 +63,8 @@ private theorem verticalPath_map_associator
           (Path.evalAdjunctionComp g.edge h.edge).symm.op.inv) ≫
         (Path.evalAdjunctionComp f.edge (g ≫ h).edge).symm.op.inv := by
   apply Quiver.Hom.unop_inj
-  rw [CategoryTheory.Bicategory.Strict.associator_eqToIso]
-  simp only [eqToIso.hom]
-  rw [eqToHom_map]
-  dsimp only [verticalEvaluation]
-  erw [CategoryTheory.eqToHom_unop]
+  rw [CategoryTheory.Bicategory.Strict.associator_eqToIso, eqToIso.hom,
+    verticalEvaluation_map_eqToHom_unop]
   -- Evaluate the equality of paths and reverse the target's coherence maps.
   change eqToHom (congrArg Path.evalAdjunction
     (@Path.comp_assoc B (adjunctionQuiver B) _ _ _ _ f.edge g.edge h.edge).symm) =
@@ -118,17 +91,36 @@ private theorem verticalPath_map_leftUnitor
         (@CategoryTheory.Bicategory.leftUnitor (Co (Adj B)) _
           (Co.co ⟨a.obj⟩) (Co.co ⟨b.obj⟩) (Opposite.op f.edge.evalAdjunction)).hom := by
   apply Quiver.Hom.unop_inj
-  rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso]
-  simp only [eqToIso.hom]
-  rw [eqToHom_map]
-  dsimp only [verticalEvaluation]
-  erw [CategoryTheory.eqToHom_unop]
+  rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom,
+    verticalEvaluation_map_eqToHom_unop]
   -- Compute the reversed left unitor and the identity comparison.
   change eqToHom (congrArg Path.evalAdjunction
     (@Path.nil_comp B (adjunctionQuiver B) _ _ f.edge).symm) = ((λ_ f.edge.evalAdjunction).inv ≫
     𝟙 _ ▷ f.edge.evalAdjunction) ≫
     (Path.evalAdjunctionComp (@Path.nil B (adjunctionQuiver B) a.obj) f.edge).inv
   simp [Path.nil_evalAdjunctionComp]
+
+private theorem verticalPath_map_rightUnitor
+    {a b : (leftAdjointDoubleCategory B).VerticalBicategory} (f : a ⟶ b) :
+    (verticalEvaluation B a.obj b.obj).map (ρ_ f).hom =
+      (Path.evalAdjunctionComp f.edge (𝟙 b : b ⟶ b).edge).symm.op.hom ≫
+        (@CategoryTheory.Bicategory.whiskerLeft (Co (Adj B)) _
+          (Co.co ⟨a.obj⟩) (Co.co ⟨b.obj⟩) (Co.co ⟨b.obj⟩)
+          (Opposite.op f.edge.evalAdjunction) _ _
+          (𝟙 (𝟙 (Co.co (⟨b.obj⟩ : Adj B))))) ≫
+        (@CategoryTheory.Bicategory.rightUnitor (Co (Adj B)) _
+          (Co.co ⟨a.obj⟩) (Co.co ⟨b.obj⟩) (Opposite.op f.edge.evalAdjunction)).hom := by
+  apply Quiver.Hom.unop_inj
+  rw [CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom,
+    verticalEvaluation_map_eqToHom_unop]
+  -- Compute the reversed right unitor and the identity comparison.
+  change eqToHom (congrArg Path.evalAdjunction
+    (@Path.comp_nil B (adjunctionQuiver B) _ _ f.edge).symm) =
+    ((ρ_ f.edge.evalAdjunction).inv ≫ f.edge.evalAdjunction ◁ 𝟙 _) ≫
+    (Path.evalAdjunctionComp f.edge (@Path.nil B (adjunctionQuiver B) b.obj)).inv
+  simp only [Path.comp_nil, whiskerLeft_id, Category.comp_id,
+    Path.evalAdjunctionComp_nil, Iso.symm_inv, Iso.inv_hom_id]
+  erw [eqToHom_refl]
 
 /-- Evaluate the strict vertical path bicategory in the 2-cell dual of specified
 adjunctions. Its comparisons retain the units and counits of every path composite.
@@ -145,39 +137,25 @@ def verticalPathEvaluation :
   mapComp f g := (Path.evalAdjunctionComp f.edge g.edge).symm.op
   map₂_whisker_left {a b c} f g h α := by
     apply Quiver.Hom.unop_inj
-    -- Compute the opposite hom-category operations after fixing the evaluated endpoints.
-    change ((verticalEvaluation B a.obj c.obj).map (f ◁ α)).unop =
-      ((Path.evalAdjunctionComp f.edge h.edge).hom ≫
-        f.edge.evalAdjunction ◁ ((verticalEvaluation B b.obj c.obj).map α).unop) ≫
-          (Path.evalAdjunctionComp f.edge g.edge).inv
-    erw [Category.assoc]
-    exact verticalPath_whiskerLeft B f α
+    have he : f ◁ α = ((leftAdjointDoubleCategory B).transpose.hWhiskerLeft f.edge).map α :=
+      HorizontalGlobular.hom_ext rfl
+    refine (congrArg (fun γ ↦ ((verticalEvaluation B a.obj c.obj).map γ).unop) he).trans
+      ((verticalEvaluation_hWhiskerLeft f α).trans ?_)
+    -- `Co.instBicategory` wraps `Category.opposite` inside `verticalEvaluation`'s target.
+    erw [CategoryTheory.unop_comp, CategoryTheory.unop_comp, Category.assoc]
+    rfl
   map₂_whisker_right {a b c} {f g} α h := by
     apply Quiver.Hom.unop_inj
-    -- Opposite composition reverses the two comparison factors.
-    change ((verticalEvaluation B a.obj c.obj).map (α ▷ h)).unop =
-      ((Path.evalAdjunctionComp g.edge h.edge).hom ≫
-        ((verticalEvaluation B a.obj b.obj).map α).unop ▷ h.edge.evalAdjunction) ≫
-          (Path.evalAdjunctionComp f.edge h.edge).inv
-    erw [Category.assoc]
-    exact verticalPath_whiskerRight B α h
+    have he : α ▷ h = ((leftAdjointDoubleCategory B).transpose.hWhiskerRight h.edge).map α :=
+      HorizontalGlobular.hom_ext rfl
+    refine (congrArg (fun γ ↦ ((verticalEvaluation B a.obj c.obj).map γ).unop) he).trans
+      ((verticalEvaluation_hWhiskerRight α h).trans ?_)
+    -- `Co.instBicategory` wraps `Category.opposite` inside `verticalEvaluation`'s target.
+    erw [CategoryTheory.unop_comp, CategoryTheory.unop_comp, Category.assoc]
+    rfl
   map₂_associator f g h := by exact verticalPath_map_associator B f g h
   map₂_left_unitor f := by exact verticalPath_map_leftUnitor B f
-  map₂_right_unitor {a b} f := by
-    apply Quiver.Hom.unop_inj
-    rw [CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso]
-    simp only [eqToIso.hom]
-    rw [eqToHom_map]
-    dsimp only [verticalEvaluation]
-    erw [CategoryTheory.eqToHom_unop]
-    -- Compute the reversed right unitor and the identity comparison.
-    change eqToHom (congrArg Path.evalAdjunction
-      (@Path.comp_nil B (adjunctionQuiver B) _ _ f.edge).symm) =
-      ((ρ_ f.edge.evalAdjunction).inv ≫ f.edge.evalAdjunction ◁ 𝟙 _) ≫
-      (Path.evalAdjunctionComp f.edge (@Path.nil B (adjunctionQuiver B) b.obj)).inv
-    simp only [Path.comp_nil, whiskerLeft_id, Category.comp_id,
-      Path.evalAdjunctionComp_nil, Iso.symm_inv, Iso.inv_hom_id]
-    erw [eqToHom_refl]
+  map₂_right_unitor f := by exact verticalPath_map_rightUnitor B f
 
 @[simp]
 theorem verticalPathEvaluation_obj (a : (leftAdjointDoubleCategory B).VerticalBicategory) :
@@ -235,7 +213,7 @@ private theorem verticalGeneratorEvaluationAux_mapComp
       (Path.evalAdjunctionComp
         (@Quiver.Hom.toPath B (adjunctionQuiver B) a.obj b.obj f)
         (@Quiver.Hom.toPath B (adjunctionQuiver B) b.obj c.obj g)).symm.op.hom = 𝟙 _
-  erw [verticalRepresentation_mulIso_inv, Path.evalAdjunctionComp_cons_toPath, Category.id_comp]
+  erw [verticalRepresentation_mulIso_inv, Path.evalAdjunctionComp_toPath_toPath, Category.id_comp]
   rfl
 
 /-- Evaluation identifies the vertical generator bicategory with the 2-cell dual of
@@ -360,7 +338,7 @@ theorem verticalCellEquiv_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (λ_ F.l).inv := by
   have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_leftUnitor_hom F)
-  -- `singletonFunctor`, `verticalEvaluation`, and `Co` wrap endpoints semireducibly.
+  -- `singletonFunctor` and `inductionData` wrap the singleton endpoints semireducibly.
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply,
     Co.unop_leftUnitor_hom, Adj.leftUnitor_inv_τl] at hτ
   exact hτ
@@ -377,7 +355,7 @@ theorem verticalCellEquiv_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (ρ_ F.l).inv := by
   have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_rightUnitor_hom F)
-  -- `singletonFunctor`, `verticalEvaluation`, and `Co` wrap endpoints semireducibly.
+  -- `singletonFunctor` and `inductionData` wrap the singleton endpoints semireducibly.
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply,
     Co.unop_rightUnitor_hom, Adj.rightUnitor_inv_τl] at hτ
   exact hτ
@@ -421,6 +399,7 @@ theorem verticalGeneratorInclusion_map₂_cell
         (@Quiver.Hom.toPath B (adjunctionQuiver B) a.unco.obj b.unco.obj (Opposite.unop g))).symm
         α.unop.τl := by
   apply (verticalCellEquiv _ _).injective
+  -- `verticalGeneratorInclusion` wraps `sectionOf` and `inductionData.map` around `toPath`.
   erw [Equiv.apply_symm_apply]
   have h := congrArg (fun σ ↦ σ.unop.τl)
     (verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂ B α)
