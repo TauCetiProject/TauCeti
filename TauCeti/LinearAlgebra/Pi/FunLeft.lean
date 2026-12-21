@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Pi.Swap
 
@@ -84,14 +85,13 @@ theorem mem_range_funLeft_iff (b : ι → κ) {v : ι → M} :
 /-- A tuple factors through `b` exactly when every permutation preserving each fibre of `b`
 fixes the tuple. -/
 theorem mem_range_funLeft_iff_forall_perm (b : ι → κ) {v : ι → M} :
-    v ∈ range (funLeft R M b) ↔ ∀ σ : Equiv.Perm ι, b ∘ σ = b → v ∘ σ = v := by
+    v ∈ range (funLeft R M b) ↔ ∀ σ ∈ TauCeti.fiberSubgroup b, v ∘ σ = v := by
   classical
   rw [mem_range_funLeft_iff]
   constructor
-  · exact fun hv _ hσ ↦ funext fun i ↦ hv (congrFun hσ i)
+  · exact fun hv _ hσ ↦ funext fun i ↦ hv (TauCeti.mem_fiberSubgroup.mp hσ i)
   · intro hv i k hik
-    exact TauCeti.comp_swap_eq_self_iff.mp
-      (hv (Equiv.swap i k) (TauCeti.comp_swap_eq_self_iff.mpr hik))
+    exact TauCeti.comp_swap_eq_self_iff.mp (hv _ (TauCeti.swap_mem_fiberSubgroup hik))
 
 end LinearMap
 

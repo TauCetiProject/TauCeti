@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.CompleteLattice.Basic
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.LinearAlgebra.Pi.FunLeft
 
@@ -127,17 +127,13 @@ theorem range_blockTuple_eq_range_funLeft :
     rw [blockTuple_eq_funLeft]
     exact congrArg _ (funext fun t ↦ by cases t <;> rfl)
 
-open scoped Pointwise in
 /-- A tuple belongs to the block space exactly when it is fixed by every permutation
 preserving the cut. In particular the Weyl group of the two blocks acts trivially on
 the block space, even though it can move other tuples. -/
 theorem mem_range_blockTuple_iff {v : Fin n → M} :
     v ∈ LinearMap.range (blockTuple R M n j) ↔
-      ∀ σ ∈ MulAction.stabilizer (Equiv.Perm (Fin n)) {i : Fin n | i.val < j}, v ∘ σ = v := by
+      ∀ σ ∈ fiberSubgroup (fun i : Fin n ↦ decide (i.val < j)), v ∘ σ = v := by
   rw [range_blockTuple_eq_range_funLeft, LinearMap.mem_range_funLeft_iff_forall_perm]
-  refine forall_congr' fun σ ↦ imp_congr ?_ Iff.rfl
-  rw [funext_iff, MulAction.mem_stabilizer_set]
-  simp only [Function.comp_apply, decide_eq_decide, Equiv.Perm.smul_def, Set.mem_ofPred_eq]
 
 /-- Every constant tuple is a block tuple at every `j`. -/
 theorem range_const_le_range_blockTuple :
