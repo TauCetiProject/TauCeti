@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Euclidean.Finrank
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Genus
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 
@@ -20,8 +20,11 @@ Let `S` and `N` be compact connected Riemann surfaces and give `X = S × N` its 
 structure `J`, a complex manifold modelled on `ℂ × ℂ` through the product charts
 (`TauCeti.chartedSpaceProd`, used here as a local instance). For every `p ∈ N` the fibre
 `S × {p}` is the image of the embedded `J`-holomorphic curve `z ↦ (z, p)`
-(`TauCeti.prodMkLeftCurve`). This file computes the numerical data of these curves that Taubes's
-count of embedded curves uses.
+(`TauCeti.prodMkLeftCurve`). Its smooth embedding is the horizontal slice
+`TauCeti.SmoothEmbedding.prodMkLeft`, up to the equality `modelWithCornersSelf_prod` of models
+(`TauCeti.prodMkLeftCurve_toSmoothEmbedding`), so the slice API describes its tangent and normal
+directions. This file computes the numerical data of these curves that Taubes's count of embedded
+curves uses.
 
 * **All fibres have the same class.** The maps `z ↦ (z, p)` and `z ↦ (z, q)` are homotopic, since
   `N` is path connected, so the fibres have the same class `A ∈ H₂(X; ℤ)`
@@ -127,6 +130,22 @@ theorem homologyClass_prodMkLeftCurve [ConnectedSpace N] (p q : N) :
       (ContinuousMap.homotopic_const_iff.2 (PathConnectedSpace.joined p q)).some⟩
 
 variable [T2Space N]
+
+/-- The smooth embedding of the fibre curve through `p` is the horizontal slice
+`TauCeti.SmoothEmbedding.prodMkLeft` through `p`. The two are only heterogeneously equal: the
+curve is modelled on `𝓘(ℝ, ℂ × ℂ)` and the slice on `𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)`, and these models are
+equal (`modelWithCornersSelf_prod`) but not definitionally. -/
+theorem prodMkLeftCurve_toSmoothEmbedding (p : N) :
+    HEq (prodMkLeftCurve S p).toSmoothEmbedding
+      (SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (B := S) p) := by
+  have key : ∀ I : ModelWithCorners ℝ (ℂ × ℂ) (ℂ × ℂ), I = 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ) →
+      ∀ f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ (prodMkLeftCurve S p).carrier (S × N),
+        (∀ z, f z = (z, p)) → HEq f (SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (B := S) p) := by
+    rintro _ rfl f h
+    exact heq_of_eq <| SmoothEmbedding.ext fun z ↦
+      (h z).trans (SmoothEmbedding.prodMkLeft_apply (B := S) p z).symm
+  exact key _ modelWithCornersSelf_prod _ fun z ↦
+    congrFun (EmbeddedPseudoholomorphicCurve.coe_toSmoothEmbedding _) z
 
 /-- The class of the fibre `S × {p}` is the class of the fibre curve through any point `q`. -/
 theorem embeddedCurveClass_univ_prod_singleton [ConnectedSpace N] (p q : N) :
