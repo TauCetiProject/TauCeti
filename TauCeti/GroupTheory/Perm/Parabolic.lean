@@ -313,9 +313,8 @@ noncomputable def shuffleBlockWord {n m : ℕ} (ω : Equiv.Perm (Fin (n + m)) �
     ((permCoxeterSystem m).reducedWord p.2.2).map
       (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1))))
 
-/-- Evaluate the reduced word obtained from the shuffle and block factorization. -/
-@[simp]
-theorem shuffleBlockWord_apply {n m : ℕ}
+/-- Unfold the reduced word obtained from the shuffle and block factorization. -/
+theorem shuffleBlockWord_def {n m : ℕ}
     (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (w : Equiv.Perm (Fin (n + m))) :
     shuffleBlockWord ω w =

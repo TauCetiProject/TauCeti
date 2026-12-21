@@ -121,7 +121,7 @@ theorem shuffleConcatMap_bijective (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
       basisOfReducedWords_apply, Pi.basis_apply, shuffleConcatMap_apply,
       Finset.sum_eq_single u (fun v _ hv ↦ by simp [hv]) (by simp)]
     simp only [Pi.single_eq_same, Module.Basis.tensorProduct_apply, bn, bm,
-      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e, shuffleBlockWord_apply,
+      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e, shuffleBlockWord_def,
       Equiv.symm_apply_apply]
     simp only [List.map_append, List.prod_append, mul_assoc]
   rw [h]
@@ -170,6 +170,22 @@ theorem shuffleConcatEquiv_symm_mul_concat
     rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_mul_concat,
       ← shuffleConcatEquiv_apply ω hω hprod, LinearEquiv.apply_symm_apply]
   exact congrFun h u
+
+/-- The coordinates of `ψ_(ω u) ι(x)` over the shuffle crossings are `x` at `u` and zero
+elsewhere. -/
+@[simp]
+theorem shuffleConcatEquiv_symm_psi_mul_concat
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    (shuffleConcatEquiv P ω hω hprod).symm (((ω u).map psi).prod * concat P n m x) =
+      Pi.single u x := by
+  rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_apply,
+    Finset.sum_eq_single u (fun v _ hv ↦ by simp [hv]) (by simp), Pi.single_eq_same]
 
 open scoped Classical in
 /-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`
