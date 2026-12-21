@@ -196,6 +196,30 @@ theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
     simp only [comp_μ, Functor.whiskerRight_app, Category.assoc, μ_natural_assoc, cancel_epi] at h
     simpa using h
 
+/-- The comparison of two right adjoints is monoidal if both adjunctions are
+compatible with the same oplax monoidal structure on their left adjoint. -/
+theorem of_isMonoidal_ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
+    [F.OplaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (adj : F ⊣ G) (e : G ≅ H)
+    [adj.IsMonoidal] [(adj.ofNatIsoRight e).IsMonoidal] : NatTrans.IsMonoidal e.hom where
+  unit := by
+    rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := adj),
+      Adjunction.IsMonoidal.leftAdjoint_ε (adj := adj.ofNatIsoRight e)]
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc, e.hom.naturality]
+  tensor A B := by
+    rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj),
+      Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj.ofNatIsoRight e)]
+    simp only [Adjunction.ofNatIsoRight_unit, Adjunction.ofNatIsoRight_counit,
+      NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+    simp only [Category.assoc]
+    -- The transported adjunction has the same left functor. Its composites with H
+    -- must reduce on objects before the naturality equations match.
+    rw [← Adjunction.unit_naturality_assoc]
+    erw [e.hom.naturality]
+    rw [e.hom.naturality_assoc,
+      ← H.map_comp, ← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom]
+    simp only [← Category.assoc, ← F.map_comp, Iso.hom_inv_id_app, F.map_id, Category.id_comp]
+
 end CategoryTheory.NatTrans.IsMonoidal
 
 namespace TauCeti

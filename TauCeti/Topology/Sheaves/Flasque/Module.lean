@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Module
 public import TauCeti.Topology.Sheaves.Flasque.Locality
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Flasque sheaves of modules are acyclic, also with supports
@@ -115,20 +113,9 @@ sequence of sheaves of `R`-modules with `F₁` flasque, then
 theorem map_Γ_of_isFlasque
     [TopCat.Presheaf.IsFlasque S.X₁.obj] :
     (S.map (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))).ShortExact := by
-  obtain ⟨h, hm⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono
-    (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))).1 inferInstance S hS
-  refine ShortComplex.ShortExact.mk' h hm ?_
-  -- `Γ` is the functor of sections over `X`, on which `F₂ ⟶ F₃` is surjective
-  let e := Sheaf.ΓNatIsoSheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} R) isTerminalTop
   have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
     (ModuleCat.epi_iff_surjective _).2 (hS.surjective_app_of_isFlasque (Opposite.op ⊤))
-  have hg : (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map S.g =
-      e.hom.app _ ≫ ((sheafSections _ _).obj (Opposite.op ⊤)).map S.g ≫ e.inv.app _ := by
-    rw [← Category.assoc, ← e.hom.naturality, Category.assoc, Iso.hom_inv_id_app,
-      Category.comp_id]
-  dsimp
-  rw [hg]
-  infer_instance
+  exact hS.map_Γ_of_epi_sections isTerminalTop
 
 end CategoryTheory.ShortComplex.ShortExact
 

@@ -17,8 +17,10 @@ public import TauCeti.MeasureTheory.Function.Lp.Basic
 independent coefficients of law `ν`. The product model makes sense for arbitrary laws,
 including laws without finite moments. It provides the random norm used in type and
 cotype tests. A finite scalar moment makes every finite-vector test finite
-(`MeasureTheory.MemLp.lawNorm_ne_top`), and a tuple supported at one coordinate has the scalar
-moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`).
+(`MeasureTheory.MemLp.lawNorm_ne_top`), a tuple supported at one coordinate has the scalar
+moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`), and a tuple of
+multiples of one vector has the random norm of its scalar coefficients times the norm of that
+vector (`MeasureTheory.Measure.lawNorm_smul_const`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -145,5 +147,17 @@ theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
     convert measurePreserving_funUnique ν ι
   rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
   exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
+
+/-- Random sums of multiples of a single vector: the random norm of `(aᵢ • v)ᵢ` is the random
+norm of the scalar tuple `a` times the norm of `v`, for every coefficient law and moment. -/
+@[simp]
+theorem lawNorm_smul_const (a : ι → 𝕜) (v : E) :
+    lawNorm ν s (fun i ↦ a i • v) = lawNorm ν s a * ‖v‖ₑ := by
+  have hsum : (fun z : ι → 𝕜 ↦ ∑ i, z i • a i • v) = fun z ↦ (∑ i, z i • a i) • v := by
+    funext z
+    simp [Finset.sum_smul, smul_smul]
+  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • a i) (Measure.pi fun _ : ι ↦ ν) :=
+    (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
+  rw [lawNorm_def, lawNorm_def, hsum, hm.eLpNorm_smul_const v s]
 
 end MeasureTheory.Measure

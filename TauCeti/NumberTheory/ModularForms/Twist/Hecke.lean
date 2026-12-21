@@ -81,7 +81,7 @@ private theorem heckeTNat_eq_smul_of_qExpansion_coeff [NeZero N] [NeZero L]
     ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map L),
     PowerSeries.coeff_smul, hFc, hGc, smul_eq_mul,
     qExpansion_coeff_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_mem_modFormCharSpace k hp
-      hpN χ hf, MonoidHom.mul_apply, MonoidHom.comp_apply, MonoidHom.pow_apply,
+      hpN χ hf, mul_apply, MonoidHom.comp_apply, pow_apply,
     unitsMap_unitOfCoprime, Units.val_mul, Units.val_pow_eq_pow_val, MulChar.coe_toUnitHom,
     coe_unitOfCoprime]
   split_ifs with hpm

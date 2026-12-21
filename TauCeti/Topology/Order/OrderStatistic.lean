@@ -37,7 +37,7 @@ theorem continuous_orderStatistic (k : Fin n) :
     simp only [mem_iUnion, mem_univ, iff_true]
     exact ⟨Tuple.sort x, Tuple.monotone_sort x⟩
   · intro σ
-    exact (isClosed_monotone (α := α) (β := Fin n)).preimage
+    exact (isClosed_monotone (X := α) (Y := Fin n)).preimage
       (f := fun x : Fin n → α ↦ x ∘ σ) (by fun_prop)
   · intro σ
     apply (continuous_apply (σ k)).continuousOn.congr

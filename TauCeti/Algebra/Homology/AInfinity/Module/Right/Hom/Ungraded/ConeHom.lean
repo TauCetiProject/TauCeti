@@ -24,6 +24,12 @@ the identity. Then the second components of `Φ` form a homotopy between `f` and
 second component of the relation of `Φ`, where the cone contributes `f_{n+1} + g_{n+1}` through
 the identity components.
 
+In the same way, let `Φ` be a morphism from a module identified with `M × M'`, block triangular
+with off-diagonal part `f`, to one identified with `N × N'`, block triangular with off-diagonal
+part `u`. If the components of `Φ` have no block from `M'` to `N`, and its diagonal blocks are the
+components of morphisms `k` and `l`, then its corner is a homotopy between `l ∘ f` and `u ∘ k`
+(`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.ofConeHomCorner`).
+
 This is how homotopies pass to constructions that are functorial in morphisms of modules: such a
 construction carries `(id, h)` to a morphism into its value on the mapping cone, and when that
 value is block triangular with off-diagonal part the sum of the images of `f` and `g`, the second
@@ -40,6 +46,8 @@ morphism `(id, h)` of a homotopy whose components vanish from some arity on.
 
 * `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.ofConeHom`: the homotopy given by a morphism
   into a block triangular module.
+* `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.ofConeHomCorner`: the homotopy between
+  composites given by a morphism between block triangular modules.
 
 ## Main results
 
@@ -176,6 +184,86 @@ theorem ofConeHom_map_apply [CharP R 2] (Cc : UngradedAInfinityRightModule d P)
     (hΦ : ∀ n a m, (e (Φ.map n a m)).1 = (id Mm).map n a m) (n : ℕ) (a : Fin n → A) (m : M) :
     (ofConeHom Cc e he Φ hΦ).map n a m = (e (Φ.map n a m)).2 :=
   (rfl)
+
+
+/-- **A morphism between block triangular modules gives a homotopy between composites.** Over a
+ring of characteristic two, let `e : P ≃ₗ[R] M × M'` carry the operations of `Cc` to the block
+triangular form with off-diagonal components those of `f`, and `e' : Q ≃ₗ[R] N × N'` those of `Dd`
+to the block triangular form with off-diagonal components those of `u`. Let `Φ` be a morphism from
+`Cc` to `Dd` whose components, read through `e` and `e'`, have no block from `M'` to `N`, the
+components of a morphism `k` as block from `M` to `N` and those of a morphism `l` as block from
+`M'` to `N'`. Then its block from `M` to `N'` is a homotopy between `l ∘ f` and `u ∘ k`: its
+relation is the corner of the relation of `Φ`, where the composites of the diagonal blocks of `Φ`
+with the corners `f` and `u` contribute `l ∘ f` and `u ∘ k`. For `u` the identity, this compares a
+composite with a morphism induced on mapping cones. -/
+def ofConeHomCorner [CharP R 2] {N N' Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup N']
+    [Module R N'] [AddCommGroup Q] [Module R Q] {Nn : UngradedAInfinityRightModule d N}
+    {Nn' : UngradedAInfinityRightModule d N'} (f : UngradedAInfinityRightModuleHom Mm Mm')
+    (u : UngradedAInfinityRightModuleHom Nn Nn') (Cc : UngradedAInfinityRightModule d P)
+    (e : P ≃ₗ[R] M × M')
+    (he : ∀ n a p, e (Cc.act n a p) = (Mm.act n a (e p).1, Mm'.act n a (e p).2 + f.map n a (e p).1))
+    (Dd : UngradedAInfinityRightModule d Q) (e' : Q ≃ₗ[R] N × N')
+    (he' : ∀ n a q, e' (Dd.act n a q) =
+      (Nn.act n a (e' q).1, Nn'.act n a (e' q).2 + u.map n a (e' q).1))
+    (Φ : UngradedAInfinityRightModuleHom Cc Dd) (k : UngradedAInfinityRightModuleHom Mm Nn)
+    (l : UngradedAInfinityRightModuleHom Mm' Nn')
+    (hk : ∀ n a m, (e' (Φ.map n a (e.symm (m, 0)))).1 = k.map n a m)
+    (hl : ∀ n a m', e' (Φ.map n a (e.symm (0, m'))) = (0, l.map n a m')) :
+    Homotopy (l.comp f) (u.comp k) where
+  map n := (LinearMap.llcomp R M Q N' (LinearMap.snd R N N' ∘ₗ e'.toLinearMap) ∘ₗ
+    LinearMap.lcomp R Q (e.symm.toLinearMap ∘ₗ LinearMap.inl R M M')).compMultilinearMap (Φ.map n)
+  stasheff n a m := by
+    set K : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N') := fun n =>
+      (LinearMap.llcomp R M Q N' (LinearMap.snd R N N' ∘ₗ e'.toLinearMap) ∘ₗ
+        LinearMap.lcomp R Q (e.symm.toLinearMap ∘ₗ LinearMap.inl R M M')).compMultilinearMap
+          (Φ.map n) with hK
+    have hKapp (j : ℕ) (c : Fin j → A) (p : M) : K j c p = (e' (Φ.map j c (e.symm (p, 0)))).2 := by
+      simp [hK]
+    -- On the points `e⁻¹ (m, 0)` the operations of `Cc` read `(m_{j+1}(m, b…), f_{j+1}(m, b…))`.
+    have hC (j : ℕ) (b : Fin j → A) :
+        Cc.act j b (e.symm (m, 0)) = e.symm (Mm.act j b m, f.map j b m) :=
+      e.injective (by rw [he, e.apply_symm_apply, e.apply_symm_apply, map_zero, zero_add])
+    -- The components of `Φ` through `e` and `e'`.
+    have hΦ (j : ℕ) (c : Fin j → A) (p₁ : M) (p₂ : M') :
+        e' (Φ.map j c (e.symm (p₁, p₂))) = (k.map j c p₁, K j c p₁ + l.map j c p₂) := by
+      have hp : (p₁, p₂) = (p₁, 0) + (0, p₂) := by simp
+      rw [hp, map_add, map_add, map_add, hl]
+      exact Prod.ext (by rw [Prod.fst_add, hk, add_zero]) (by rw [Prod.snd_add, hKapp])
+    have hdiff : (e' (ungradedStasheffDiff Φ.map d n a (e.symm (m, 0)))).2 =
+        ungradedStasheffDiff K d n a m := by
+      simp [ungradedStasheffDiff_apply, Prod.snd_sum, hKapp]
+    have hmul : (e' (ungradedStasheffMul Φ.map n a (e.symm (m, 0)))).2 =
+        ungradedStasheffMul K n a m := by
+      cases n with
+      | zero => simp
+      | succ n => simp [ungradedStasheffMul_succ_apply, Prod.snd_sum, hKapp]
+    -- The corner of the relation of `Φ` at `e⁻¹ (m, 0)`.
+    have h := congrArg (fun q => (e' q).2) (Φ.stasheff n a (e.symm (m, 0)))
+    simp only [map_add, map_sum, Prod.snd_add, Prod.snd_sum, map_zero, Prod.snd_zero, hC, hΦ, he',
+      add_zero, sum_add_distrib] at h
+    rw [← hdiff, ← hmul, comp_map_apply, comp_map_apply]
+    refine (add_eq_zero_iff_eq_of_charTwo R).mp ?_
+    rw [← h]
+    abel
+
+@[simp]
+theorem ofConeHomCorner_map_apply [CharP R 2] {N N' Q : Type*} [AddCommGroup N] [Module R N]
+    [AddCommGroup N'] [Module R N'] [AddCommGroup Q] [Module R Q]
+    {Nn : UngradedAInfinityRightModule d N} {Nn' : UngradedAInfinityRightModule d N'}
+    (f : UngradedAInfinityRightModuleHom Mm Mm') (u : UngradedAInfinityRightModuleHom Nn Nn')
+    (Cc : UngradedAInfinityRightModule d P) (e : P ≃ₗ[R] M × M')
+    (he : ∀ n a p, e (Cc.act n a p) = (Mm.act n a (e p).1, Mm'.act n a (e p).2 + f.map n a (e p).1))
+    (Dd : UngradedAInfinityRightModule d Q) (e' : Q ≃ₗ[R] N × N')
+    (he' : ∀ n a q, e' (Dd.act n a q) =
+      (Nn.act n a (e' q).1, Nn'.act n a (e' q).2 + u.map n a (e' q).1))
+    (Φ : UngradedAInfinityRightModuleHom Cc Dd) (k : UngradedAInfinityRightModuleHom Mm Nn)
+    (l : UngradedAInfinityRightModuleHom Mm' Nn')
+    (hk : ∀ n a m, (e' (Φ.map n a (e.symm (m, 0)))).1 = k.map n a m)
+    (hl : ∀ n a m', e' (Φ.map n a (e.symm (0, m'))) = (0, l.map n a m')) (n : ℕ) (a : Fin n → A)
+    (m : M) :
+    (ofConeHomCorner f u Cc e he Dd e' he' Φ k l hk hl).map n a m =
+      (e' (Φ.map n a (e.symm (m, 0)))).2 := by
+  simp [ofConeHomCorner]
 
 end Homotopy
 

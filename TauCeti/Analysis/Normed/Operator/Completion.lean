@@ -71,6 +71,8 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
 * `ContinuousLinearMap.norm_completion_apply_le`: pointwise norm bounds pass to the completions.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
+* `ContinuousLinearMap.norm_fromCompletion_apply_le`: pointwise norm bounds pass to the extension
+  over semirings with uniformly continuous constant scalar multiplication.
 * `ContinuousLinearMap.pow_completion_apply_coe`, `ContinuousLinearMap.aeval_completion_apply_coe`:
   on `E`, powers of and polynomials in `f.completion` act as those of `f`.
 * `ContinuousLinearMap.kerToCompletion`: the linear isometry induced by completion coercion
@@ -129,6 +131,19 @@ theorem norm_completion_apply_le {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [
   | hp => exact isClosed_le (by fun_prop) (by fun_prop)
   | ih x => simpa only [completion_apply_coe, Completion.norm_coe] using h x
 
+/-- A pointwise norm bound for a bounded semilinear map into a complete Hausdorff space
+also bounds its extension to the completion over semirings with uniformly continuous
+constant scalar multiplication. -/
+theorem norm_fromCompletion_apply_le {S R E F : Type*} [Semiring S] [Semiring R]
+    {σ : S →+* R} [SeminormedAddCommGroup E] [Module S E] [UniformContinuousConstSMul S E]
+    [SeminormedAddCommGroup F] [Module R F] [UniformContinuousConstSMul R F]
+    [T0Space F] [CompleteSpace F]
+    (f : E →SL[σ] F) {C : ℝ} (h : ∀ x, ‖f x‖ ≤ C * ‖x‖) (x : Completion E) :
+    ‖f.fromCompletion x‖ ≤ C * ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x => simpa only [fromCompletion_apply_coe, Completion.norm_coe] using h x
+
 section Semilinear
 
 variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
@@ -158,9 +173,7 @@ theorem norm_fromCompletion [T0Space F] [CompleteSpace F] (f : E →SL[σ₁₂]
   ext c
   refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · simpa only [fromCompletion_apply_coe, Completion.norm_coe] using h x
-  · induction x using Completion.induction_on with
-    | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-    | ih x => simpa only [fromCompletion_apply_coe, Completion.norm_coe] using h x
+  · exact f.norm_fromCompletion_apply_le h x
 
 /-- If `f` lifts every vector of norm less than `r` to a vector of norm less than `r`, then so
 does its extension `f.completion` to the completions. -/

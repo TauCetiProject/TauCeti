@@ -39,8 +39,12 @@ The weak global dimension is bounded by the global dimension of `Mod C`
 (`TauCeti.ModCat.weakGlobalDimension_le_globalDimension`), hence, by the symmetry, also by that of
 `Mod Cᵒᵖ`, and by any uniform bound on the projective dimensions of finitely presented right
 modules (`TauCeti.ModCat.weakGlobalDimension_le_of_finitelyPresented_hasProjectiveDimensionLE`).
-An additive equivalence of essentially small preadditive categories preserves the weak global
-dimension (`CategoryTheory.Equivalence.weakGlobalDimension_eq`). It is at most `0` exactly when
+The weak global dimension is a Morita invariant: essentially small preadditive categories with
+equivalent module categories have the same weak global dimension
+(`TauCeti.ModCat.weakGlobalDimension_eq_of_equivalence`), since such an equivalence preserves flat
+dimension (`CategoryTheory.Equivalence.flatDimension_functor_obj`). In particular an additive
+equivalence of essentially small preadditive categories preserves the weak global dimension
+(`CategoryTheory.Equivalence.weakGlobalDimension_eq`). It is at most `0` exactly when
 `C` is von Neumann regular
 (`TauCeti.isVonNeumannRegularCategory_tfae`), and it is at most `2` exactly when flat modules
 are closed under kernels (`TauCeti.ModCat.forall_flat_kernel_iff`), by dimension shifting along
@@ -59,7 +63,9 @@ follows that of `CategoryTheory.Abelian.globalDimension_eq_iSup_injectiveDimensi
   p. 103, for the weak global dimension of a small preadditive category through `Tor` and its
   invariance under passing to the opposite category.
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
-  §5D, Theorem (5.63), p. 185, and Theorem (5.69), p. 187, for the symmetry and the cyclic test.
+  §5D, Theorem (5.63), p. 185, and Theorem (5.69), p. 187, for the symmetry and the cyclic test,
+  and §18A, pp. 481–482, for the Morita invariance of flat dimension and of the weak global
+  dimension.
 * W. Crawley-Boevey, *Locally finitely presented additive categories*, Comm. Algebra 22 (1994),
   1641–1674, §2.3, Theorem, (2) ⇔ (3), p. 1651, for closure of flat modules under kernels.
 * B. Stenström, *Purity in functor categories*, J. Algebra 8 (1968), 352–361, §5, Theorem 4,
@@ -214,6 +220,19 @@ theorem forall_flat_kernel_iff :
       (((ShortComplex.kernelSequence_exact f).shortExact_factorThruImage.hasFlatDimensionLT_X₃_iff
         0).1 hI)
 
+variable {C} in
+/-- **The weak global dimension is a Morita invariant.** Essentially small preadditive categories
+with equivalent module categories have the same weak global dimension. -/
+theorem weakGlobalDimension_eq_of_equivalence {S : Type u'} [Category.{v} S] [Preadditive S]
+    [EssentiallySmall.{v} S] (E : ModCat.{v} C ≌ ModCat.{v} S) :
+    weakGlobalDimension C = weakGlobalDimension S := by
+  refine le_antisymm ((weakGlobalDimension_le_iff C _).2 fun F ↦ ?_)
+    ((weakGlobalDimension_le_iff S _).2 fun G ↦ ?_)
+  · rw [← E.flatDimension_functor_obj]
+    exact flatDimension_le_weakGlobalDimension _
+  · rw [← E.symm.flatDimension_functor_obj]
+    exact flatDimension_le_weakGlobalDimension _
+
 end TauCeti.ModCat
 
 namespace CategoryTheory.Equivalence
@@ -226,14 +245,8 @@ variable {S : Type u'} [Category.{v} S] [Preadditive S] [EssentiallySmall.{v} S]
 /-- An additive equivalence of essentially small preadditive categories preserves the weak global
 dimension. -/
 theorem weakGlobalDimension_eq (e : S ≌ C) [e.functor.Additive] :
-    weakGlobalDimension S = weakGlobalDimension C := by
-  refine le_antisymm ((weakGlobalDimension_le_iff S _).2 fun G ↦ ?_)
-    ((weakGlobalDimension_le_iff C _).2 fun F ↦ ?_)
-  · have h := flatDimension_eq_of_iso (e.restrictModCat.counitIso.app G)
-    rw [Functor.comp_obj, e.flatDimension_restrictModCat_functor_obj, Functor.id_obj] at h
-    exact h ▸ flatDimension_le_weakGlobalDimension _
-  · rw [← e.flatDimension_restrictModCat_functor_obj]
-    exact flatDimension_le_weakGlobalDimension _
+    weakGlobalDimension S = weakGlobalDimension C :=
+  (weakGlobalDimension_eq_of_equivalence e.restrictModCat).symm
 
 end CategoryTheory.Equivalence
 
