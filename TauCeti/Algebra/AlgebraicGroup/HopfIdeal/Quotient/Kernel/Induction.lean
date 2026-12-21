@@ -32,10 +32,11 @@ variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q 
 the tensor product of the kernel map and the section. -/
 theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
     (sectionProductAlgHom i s).toLinearMap = CoalgHom.mapComul i.hom.toCoalgHom s.toLinearMap := by
-  rw [sectionProductAlgHom_def, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-    TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_comulAlgHom,
-    AlgHom.toLinearMap_eq_coe i.hom.toAlgHom, BialgHom.toAlgHom_toLinearMap,
-    CoalgHom.mapComul_def, BialgHom.toCoalgHom_toLinearMap]
+  apply LinearMap.ext
+  intro x
+  simp [sectionProductAlgHom_def, CoalgHom.mapComul_apply,
+    TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
+    BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
 
 /-- Induction preserves epimorphisms for a flat group with a section of the quotient map. This
 holds for a split extension, and for a short exact sequence with finite constant quotient
