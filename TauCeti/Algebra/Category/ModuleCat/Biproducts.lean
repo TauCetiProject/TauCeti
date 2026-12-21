@@ -204,8 +204,8 @@ components do. -/
 theorem biprod_lift_apply_eq_zero_iff {X : ModuleCat.{v} R} (f : X ⟶ M) (g : X ⟶ N) (x : X) :
     biprod.lift f g x = 0 ↔ f x = 0 ∧ g x = 0 := by
   rw [← (ConcreteCategory.bijective_of_isIso (biprodIsoProd M N).hom).1.eq_iff' (map_zero _),
-    biprodIsoProd_hom_apply, Prod.mk_eq_zero, ← ConcreteCategory.comp_apply,
-    ← ConcreteCategory.comp_apply, biprod.lift_fst, biprod.lift_snd]
+    biprodIsoProd_hom_apply, Prod.mk_eq_zero]
+  simp only [← ConcreteCategory.comp_apply, biprod.lift_fst, biprod.lift_snd]
 
 /-- The first biproduct inclusion followed by the identification of the biproduct with the product
 module is the first inclusion `LinearMap.inl` into the product. -/

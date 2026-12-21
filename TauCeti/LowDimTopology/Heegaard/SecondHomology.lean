@@ -160,10 +160,19 @@ theorem exists_injective_range_eq_ker_inf_ker
   rw [TauCeti.mayerVietorisToBiprod_eq_lift]
   refine (ModuleCat.biprod_lift_apply_eq_zero_iff _ _ (b y)).trans ?_
   rw [Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker]
+  -- Each component is a functor map, which
+  -- `ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map` identifies with
+  -- `singularHomologyMap`. Rewriting with that lemma finds no match: the maps act on the `SSet`
+  -- homology objects of the Mayer–Vietoris sequence, which are the `singularChains` homology of
+  -- the statement only up to unfolding. So `change` states the `singularHomologyMap` form.
   refine and_congr ?_ ?_
   · simp only [R, b, LinearEquiv.ofBijective_apply]
+    change singularHomologyMap ℤ 1 (inclusion (inter_subset_left (s := U) (t := V)))
+        (singularHomologyMap ℤ 1 (inclusion (inter_subset_inter hLU hRV)) y) = 0 ↔ _
     exact singularHomologyMap_inclusion_eq_zero_iff hLU inter_subset_left _ _ hU₁ y
   · simp only [R, b, LinearEquiv.ofBijective_apply]
+    change -singularHomologyMap ℤ 1 (inclusion (inter_subset_right (s := U) (t := V)))
+        (singularHomologyMap ℤ 1 (inclusion (inter_subset_inter hLU hRV)) y) = 0 ↔ _
     exact neg_eq_zero.trans
       (singularHomologyMap_inclusion_eq_zero_iff hRV inter_subset_right _ _ hV₁ y)
 

@@ -244,27 +244,32 @@ theorem rightMeridian_def :
 first solid torus. -/
 @[simp]
 theorem circleProdFirstHomologyEquiv_leftMeridian :
-    circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ) (s.leftMeridian hE φ) = ![1, 0] :=
-  FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass ..
+    circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ) (s.leftMeridian hE φ) = ![1, 0] := by
+  rw [leftMeridian_def]
+  exact FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass ..
 
 /-- The meridian `[β]` is the `(1, 0)` curve in the parametrization of the Heegaard torus by the
 second solid torus. -/
 @[simp]
 theorem circleProdFirstHomologyEquiv_rightMeridian :
-    circleProdFirstHomologyEquiv (s.rightTorusHomeomorph hE ψ) (s.rightMeridian hE ψ) = ![1, 0] :=
-  FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass ..
+    circleProdFirstHomologyEquiv (s.rightTorusHomeomorph hE ψ) (s.rightMeridian hE ψ) =
+      ![1, 0] := by
+  rw [rightMeridian_def]
+  exact FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass ..
 
 /-- **The meridian `[α]` is nonzero.** The class in `H₁(H₁ ∩ H₂; ℤ)` of the meridian of the first
 solid torus of a genus-one Heegaard splitting is nonzero: in the parametrization of the Heegaard
 torus by that solid torus it is the `(1, 0)` curve. -/
-theorem leftMeridian_ne_zero : s.leftMeridian hE φ ≠ 0 :=
-  fun h ↦ one_ne_zero ((FramedBoundaryTorus.torusCurveClass_eq_zero_iff _ 1 0).1 h).1
+theorem leftMeridian_ne_zero : s.leftMeridian hE φ ≠ 0 := by
+  rw [leftMeridian_def]
+  exact fun h ↦ one_ne_zero ((FramedBoundaryTorus.torusCurveClass_eq_zero_iff _ 1 0).1 h).1
 
 /-- **The meridian `[β]` is nonzero.** The class in `H₁(H₁ ∩ H₂; ℤ)` of the meridian of the second
 solid torus of a genus-one Heegaard splitting is nonzero: in the parametrization of the Heegaard
 torus by that solid torus it is the `(1, 0)` curve. -/
-theorem rightMeridian_ne_zero : s.rightMeridian hE ψ ≠ 0 :=
-  fun h ↦ one_ne_zero ((FramedBoundaryTorus.torusCurveClass_eq_zero_iff _ 1 0).1 h).1
+theorem rightMeridian_ne_zero : s.rightMeridian hE ψ ≠ 0 := by
+  rw [rightMeridian_def]
+  exact fun h ↦ one_ne_zero ((FramedBoundaryTorus.torusCurveClass_eq_zero_iff _ 1 0).1 h).1
 
 /-- **The `α` curve generates the kernel of the first handlebody.** For a homeomorphism `φ` of the
 first handlebody of a Heegaard splitting of a `3`-manifold onto the solid torus, the kernel of the
