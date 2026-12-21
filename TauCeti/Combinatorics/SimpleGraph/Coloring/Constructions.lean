@@ -16,6 +16,8 @@ vertices is independent and the subgraph induced on its complement is `k`-colour
 graph is `(k + 1)`-colourable (`SimpleGraph.IsIndepSet.colorable_succ`). A vertex with fewer than
 `k` neighbours can take a colour none of them has: if the rest of the graph is `k`-colourable, so
 is the graph (`SimpleGraph.Colorable.of_induce_compl_singleton_of_degree_lt`).
+A `k`-clique missing two colours of a `k`-colouring of `G - w` contains `w`, and the two colours
+agree (`SimpleGraph.IsNClique.eq_and_mem_of_coloring_induce_compl`).
 -/
 
 public section
@@ -63,5 +65,31 @@ theorem Colorable.of_induce_compl_singleton_of_degree_lt {v : V} [Fintype (G.nei
   · subst hb
     exact hn a ha hab.symm
   · exact c.valid (induce_adj.2 hab)
+
+/-- Let `c` colour `G - w` with `k` colours and let `S` be a `k`-clique of `G`. If no vertex of `S`
+other than `w` has colour `a`, and none has colour `b`, then `a = b` and `w ∈ S`. -/
+theorem IsNClique.eq_and_mem_of_coloring_induce_compl {w : V} {S : Finset V}
+    (hS : G.IsNClique k S) (c : (G.induce {w}ᶜ).Coloring (Fin k)) {a b : Fin k}
+    (ha : ∀ x (hx : x ≠ w), x ∈ S → c ⟨x, hx⟩ ≠ a) (hb : ∀ x (hx : x ≠ w), x ∈ S → c ⟨x, hx⟩ ≠ b) :
+    a = b ∧ w ∈ S := by
+  classical
+  -- colour `w` with `b`: this colouring of `S` is injective, so it takes the colour `a`
+  let g (x : V) : Fin k := if hx : x = w then b else c ⟨x, hx⟩
+  have hinj : Set.InjOn g S := fun x hx y hy hxy ↦ by
+    by_contra hne
+    unfold g at hxy
+    split_ifs at hxy with hxw hyw hyw
+    · exact hne (hxw.trans hyw.symm)
+    · exact hb y hyw hy hxy.symm
+    · exact hb x hxw hx hxy
+    · have hadj : (G.induce {w}ᶜ).Adj ⟨x, hxw⟩ ⟨y, hyw⟩ := induce_adj.2 (hS.isClique hx hy hne)
+      exact c.valid hadj hxy
+  obtain ⟨x, hx, hxa⟩ := Finset.surjOn_of_injOn_of_card_le g
+    (fun _ _ ↦ Finset.mem_coe.2 (Finset.mem_univ _)) hinj (by simp [hS.card_eq])
+    (Finset.mem_coe.2 (Finset.mem_univ a))
+  unfold g at hxa
+  split_ifs at hxa with hxw
+  · exact ⟨hxa.symm, by rwa [← hxw]⟩
+  · exact (ha x hxw hx hxa).elim
 
 end SimpleGraph

@@ -364,6 +364,19 @@ theorem Matrix.abs_inv_sub_inv_apply_le {A B : Matrix ι ι R} {L d : R}
 
 end InverseBound
 
+/-- Composing a rectangular intertwiner with the inverse of an invertible intertwiner
+gives an intertwiner between their sources. -/
+public theorem Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul {m n l k R : Type*}
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype l] [CommRing R]
+    {F : Matrix m m R} {F' : Matrix n n R} {A B : Matrix n m R}
+    {G : Matrix m k R} {G' : Matrix n l R} {C : Matrix l k R}
+    (hf : F' * B = A * F) (hg : G' * C = A * G) (hF : IsUnit F.det) (hF' : IsUnit F'.det) :
+    (F'⁻¹ * G') * C = B * (F⁻¹ * G) := by
+  have hinv := congrArg (fun M ↦ F'⁻¹ * M * F⁻¹) hf
+  rw [Matrix.nonsing_inv_mul_cancel_left _ _ hF', Matrix.mul_assoc _ (A * F),
+    Matrix.mul_nonsing_inv_cancel_right _ _ hF] at hinv
+  rw [Matrix.mul_assoc, hg, ← Matrix.mul_assoc, ← hinv, Matrix.mul_assoc]
+
 /-- If `G` is invertible, `S' * S = 1`, and both `G` and `A` are preserved under
 `M ↦ P * M * S'`, then `G⁻¹ * A` commutes with `S`. -/
 theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
@@ -376,11 +389,4 @@ theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [Decida
   have hA_comm : P * A = A * S := by
     calc P * A = (P * A * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
       _ = A * S := by rw [hA_inv]
-  have hmul : G * (S * (G⁻¹ * A)) = G * ((G⁻¹ * A) * S) := by
-    calc G * (S * (G⁻¹ * A)) = (P * G) * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, hG_comm]
-      _ = P * A := by simp only [Matrix.mul_assoc, ← Matrix.mul_assoc G,
-            Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
-      _ = (G * G⁻¹) * A * S := by rw [hA_comm, Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
-      _ = G * ((G⁻¹ * A) * S) := by simp only [Matrix.mul_assoc]
-  simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
-    (congrArg (G⁻¹ * ·) hmul).symm
+  exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hG_comm.symm hA_comm.symm hG hG

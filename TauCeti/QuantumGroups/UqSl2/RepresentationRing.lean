@@ -214,7 +214,7 @@ private theorem multiplicityHom_of_ladderModule (hq : IsGenericQuantumParameter 
     (ε δ : ℤˣ) :
     multiplicityHom hq m ε (SplitK0.of (.of (LadderModule q n δ))) =
       if m = n ∧ ε = δ then 1 else 0 := by
-  simp only [multiplicityHom, AddMonoidHom.comp_apply, AddMonoidHom.sub_apply,
+  simp only [multiplicityHom, AddMonoidHom.comp_apply, sub_apply,
     FunLike.evalAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     AddEquiv.toAddMonoidHom_eq_coe, MonoidAlgebra.coeffAddEquiv_apply, repRingCharacter_of_of]
   exact formalCharacter_ladderModule_coeff_sub hq n m δ ε

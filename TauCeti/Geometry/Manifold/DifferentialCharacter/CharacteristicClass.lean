@@ -326,7 +326,7 @@ theorem ker_ofForm : (ofForm (I := I) (M := M) (k := k)).ker = integralPeriodFor
   refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
   · have hz := congrArg (fun χ : differentialCharacters I M k ↦
       (χ : (𝓒).cycles k →+ UnitAddCircle) z) h
-    simp only [ofForm_apply, ZeroMemClass.coe_zero, AddMonoidHom.zero_apply] at hz
+    simp only [ofForm_apply, ZeroMemClass.coe_zero, zero_apply] at hz
     exact UnitAddCircle.coe_eq_zero_iff.1 hz
   · ext z
     obtain ⟨n, hn⟩ := h z

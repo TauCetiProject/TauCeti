@@ -74,8 +74,9 @@ polynomials of locally bounded degree with a root `r x` of locally constant posi
 `isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
 this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
 characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
-(`Polynomial.eventually_atTop_not_isRoot_natCast`). So `p(k) t(k) = 0` for large `k` forces
-`t(k) = 0` for large `k` when `p ≠ 0`
+(`Polynomial.eventually_atTop_not_isRoot_natCast`), so two polynomials that agree at all large
+natural numbers are equal (`Polynomial.eq_of_eventually_eval_natCast_eq`). So `p(k) t(k) = 0` for
+large `k` forces `t(k) = 0` for large `k` when `p ≠ 0`
 (`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
 `t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
 
@@ -320,6 +321,14 @@ theorem eventually_atTop_not_isRoot_natCast [CharZero R] {p : R[X]} (hp : p ≠ 
     ∀ᶠ k : ℕ in atTop, ¬p.IsRoot (k : R) := by
   rw [← Nat.cofinite_eq_atTop]
   exact Nat.cast_injective.tendsto_cofinite.eventually (eventually_cofinite_not_isRoot hp)
+
+/-- In characteristic zero two polynomials that agree at all large natural numbers are equal. -/
+theorem eq_of_eventually_eval_natCast_eq [CharZero R] {p q : R[X]}
+    (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) = q.eval (k : R)) : p = q := by
+  rw [← sub_eq_zero]
+  by_contra hpq
+  obtain ⟨k, hk, hpk⟩ := ((eventually_atTop_not_isRoot_natCast hpq).and h).exists
+  exact hk (by simp [hpk])
 
 /-- In characteristic zero a nonzero polynomial `p` can be cancelled eventually: if
 `p(k) t(k) = 0` for all large `k : ℕ`, then `t(k) = 0` for all large `k`. -/

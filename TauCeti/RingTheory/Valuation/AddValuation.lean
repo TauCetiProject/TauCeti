@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Ring.Action.Int
 import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
@@ -43,6 +46,7 @@ ring.
   valuation.
 * `AddValuation.map_one_sub_mul_eq`: `v (1 - a * c) = v (b - 1)` when `a ≡ b` and `c ≡ 1` up to
   a valuation `M > v (b - 1)` and `0 ≤ v a`.
+* `AddValuation.map_zpow`: over a division ring, `v (x ^ n) = n • v x` for integers `n`.
 * `AddValuation.map_inv_of_map_eq_zero`, `AddValuation.map_inv_sub_inv`,
   `AddValuation.map_sub_one_le_map_zpow_sub_one`: over a division ring, elements of valuation `0`.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
@@ -53,6 +57,12 @@ ring.
   reverses the order of its values.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
   agreement of their orders, in the orientation of the value monoids.
+
+* `TauCeti.ShiftInvariantValuation`: a bundled real-valued additive valuation invariant
+  under the integer action on the ring.
+* `MulSemiringActionHom.addValuation_smul_eq` and `RingHom.addValuation_smul_eq_of_comp`:
+  a nonzero scaling of valuation values along an equivariant ring map transfers invariance
+  under the action to the source.
 
 ## Provenance
 
@@ -95,6 +105,14 @@ theorem map_prod_castLE {n k : ℕ} (hk : k ≤ n) (s : Fin n → R) :
   rw [map_prod, TauCeti.prefixSum_eq_sum_castLE hk]
 
 section Ring
+
+/-- The additive valuation of a unit is finite. -/
+theorem ne_top_of_isUnit {R : Type*} [Ring R] [Nontrivial Γ₀]
+    (v : AddValuation R Γ₀) {x : R} (hx : IsUnit x) : v x ≠ ⊤ := by
+  intro htop
+  have h := congrArg v hx.unit.mul_inv
+  rw [v.map_mul, hx.unit_spec, htop, top_add, v.map_one] at h
+  exact LinearOrderedAddCommMonoidWithTop.top_ne_zero h
 
 /-- A sign `(-1) ^ k` has valuation zero. -/
 theorem map_neg_one_pow {R : Type*} [Ring R] (v : AddValuation R Γ₀) (k : ℕ) :
@@ -216,6 +234,14 @@ theorem map_sub_one_le_map_zpow_sub_one (v : AddValuation K Γ₀) {q : K} (hq :
       _ = v ((q ^ n)⁻¹ - 1⁻¹) := (v.map_inv_sub_inv hqn v.map_one).symm
       _ = v (q ^ (-(n : ℤ)) - 1) := by rw [zpow_neg, zpow_natCast, inv_one]
 
+/-- Over a division ring, `v (x ^ n) = n • v x` for every integer `n`. -/
+@[simp]
+theorem map_zpow {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ] (v : AddValuation K Γ)
+    (x : K) (n : ℤ) : v (x ^ n) = n • v x := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, v.map_pow, natCast_zsmul]
+  · rw [zpow_neg, zpow_natCast, v.map_inv, v.map_pow, neg_zsmul, natCast_zsmul]
+
 end DivisionRing
 
 /-- Two additive valuations are equivalent exactly when they order the elements of the ring in the
@@ -227,3 +253,45 @@ theorem isEquiv_iff_val_le_val {R Γ'₀ : Type*} [Ring R] [LinearOrderedAddComm
   ⟨fun h x y ↦ h y x, fun h _ _ ↦ h⟩
 
 end AddValuation
+
+namespace MulSemiringActionHom
+
+/-- Invariance descends along an equivariant ring map scaling valuations by a nonzero factor. -/
+theorem addValuation_smul_eq {G K L : Type*} [Monoid G] [Ring K] [Ring L]
+    [MulSemiringAction G K] [MulSemiringAction G L] (f : K →+*[G] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    (hvL : ∀ (a : G) (x : L), vL (a • x) = vL x)
+    {r : ℝ} (hr : r ≠ 0) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (a : G) (x : K) : vK (a • x) = vK x := by
+  apply WithTop.map_injective (mul_right_injective₀ hr)
+  rw [← hval, ← hval, map_smul, hvL]
+
+end MulSemiringActionHom
+
+namespace TauCeti
+
+/-- An additive valuation preserved by every integer power of the coefficient shift. -/
+abbrev ShiftInvariantValuation (K : Type*) [Ring K] [MulSemiringAction (Multiplicative ℤ) K] :=
+  {v : AddValuation K (WithTop ℝ) // ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x}
+
+end TauCeti
+
+namespace RingHom
+
+/-- Shift invariance descends along an equivariant ring homomorphism that scales valuation
+values by a nonzero factor. -/
+theorem addValuation_smul_eq_of_comp {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+* L)
+    (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K
+      (Multiplicative.ofAdd (1 : ℤ)) : K →+* K) =
+        (MulSemiringAction.toRingEquiv (Multiplicative ℤ) L
+          (Multiplicative.ofAdd (1 : ℤ)) : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} (vL : TauCeti.ShiftInvariantValuation L)
+    {r : ℝ} (hr : r ≠ 0) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
+    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
+  (f.toMulSemiringActionHomOfComp hf).addValuation_smul_eq vL.prop hr fun x ↦ by
+    rw [RingHom.toMulSemiringActionHomOfComp_apply]
+    exact hval x
+
+end RingHom

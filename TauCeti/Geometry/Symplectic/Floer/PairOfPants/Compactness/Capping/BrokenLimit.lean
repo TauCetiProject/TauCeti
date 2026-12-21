@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LimitOrbit
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels
 
 /-!
 # Solutions of the capping family converge to a broken configuration
@@ -26,10 +26,14 @@ orbit of the solutions at that end.
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: the broken limit. It combines the compactness
   theorem of the family with the convergence of its limit along each whole end
   (`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_capping_ne_zero`) and the
-  chains of levels along both ends
-  (`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping`). The chains hold
-  along every further subsequence of their own extraction, so they hold along the subsequence on
-  which the solutions converge on `S₀`. The first orbit of a chain is the end orbit of every limit
+  chains of levels along both ends. These are the free ends of the receiving pair of pants of the
+  plumbing with `Ha = Pi.single ∞ H_1`, on which the datum is `H_q(t) dt` beyond the height `2` for
+  every neck length, so the chains are the chains of levels along both free ends of plumbed
+  four-punctured spheres
+  (`exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation`),
+  applied to the restrictions of the solutions to the plumbed spheres. The chains hold along every
+  further subsequence of their own extraction, so they hold along the subsequence on which the
+  solutions converge on `S₀`. The first orbit of a chain is the end orbit of every limit
   of the solutions along the end, and `v` is such a limit
   (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`).
 
@@ -71,17 +75,16 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
 /-- **Solutions of the capping family converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
-`⊤ : ℕ∞ω`), and let `K_L` be the datum obtained by plumbing the negative plane with Hamiltonian
-`Hb 1` into the input end at `1` of the pair of pants with Hamiltonians `Hb`, along a neck of length
-`L`, on the capped plane `S₀ = ℂ ∖ {0}` (in real coordinates). Suppose the hypotheses of the
-compactness theorem of the capping family with its end orbits,
-`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_capping_ne_zero`: the
+nondegenerate two-form on a closed smooth manifold `M`, and let `K_L` be the datum obtained by
+plumbing the negative plane with Hamiltonian `Hb 1` into the input end at `1` of the pair of pants
+with Hamiltonians `Hb`, along a neck of length `L`, on the capped plane `S₀ = ℂ ∖ {0}` (in real
+coordinates). Suppose the hypotheses of the compactness theorem of the capping family with its end
+orbits, `exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_capping_ne_zero`: the
 Hamiltonians `Hb r` are `C⁴`, of period one and bounded by `Bb r`, the structures `J_L(z, x)` are
 `C³` in the charts of `M` jointly in `(L, z)` on an open `W ⊇ C × S₀` for a compact window
 `C ⊆ (4, ∞)` of neck lengths, tamed by `ω` and uniformly tame with respect to `e` over compact parts
@@ -90,7 +93,7 @@ chart `φ_q`, and every one-periodic orbit of `Hb 0` and of `Hb ∞` is nondegen
 that every one-periodic orbit of the end Hamiltonians `H'_q` of the positive end charts of these
 two ends is nondegenerate. Let `e : M → F` be an injective `C¹` map with injective differential
 into a finite-dimensional normed space. Then there are a threshold `δ > 0` and constants
-`δ_q > 0`, `ℓ_q > 0` and `κ_q > 0` for the ends with the following property.
+`δ_q > 0`, `ℓ_q > 0` and `κ_q > 0` for the two ends `q ≠ 1` with the following property.
 
 Let `uₖ` be smooth solutions of the capping family on `S₀` for neck lengths `Lₖ ∈ C`, whose loops
 `t ↦ uₖ(φ_q(±s, t))` converge as `s → ∞` to a one-periodic orbit `x_q` of `Hb q`, the same for all
@@ -103,7 +106,7 @@ capped action at most `A`. Write `E = A + Bb 1 + ∑ r, Bb r`. Then along a subs
   `Z`, and energy of `v` plus the masses at most `E`;
 * along every end `q ≠ 1` there are heights `σ i n`, `i < N`, above `max T₀ 2 + 1`, escaping along
   the end and drifting apart, at which the energy of `u_(φ n) ∘ φ'_q` concentrates, with the window
-  conditions of `exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping` for the
+  conditions of `exists_pos_forall_exists_strictMono_levels_positiveEndChart` for the
   constants `δ_q` and `ℓ_q`, and levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(±t)` of
   energy at most `E` off finite sets `Z i` with `#(Z i) * κ_q ≤ E`, to which the ends translated by
   the heights converge;
@@ -133,7 +136,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 0 1) (x 0)) :
-    ∃ δ > 0, ∃ δ' ℓ κ : Puncture → ℝ, (∀ q, 0 < δ' q ∧ 0 < ℓ q ∧ 0 < κ q) ∧
+    ∃ δ > 0, ∃ δ' ℓ κ : {q : Puncture // q ≠ one} → ℝ, (∀ q, 0 < δ' q ∧ 0 < ℓ q ∧ 0 < κ q) ∧
       ∀ ⦃L : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : Puncture → ℝ → M⦄ ⦃A : ℝ⦄,
       (∀ k, L k ∈ C) →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 0}) →
@@ -204,23 +207,23 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
           (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L₀
             (equivRealProdCLM.symm z) x Complex.I) v y) + ∑ z ∈ Z, m z ≤
           A + Bb one + ∑ r, Bb r ∧
-        ∀ q, q ≠ one → ∃ N : ℕ, ∃ σ : Fin N → ℕ → ℝ,
+        ∀ q (hq : q ≠ one), ∃ N : ℕ, ∃ σ : Fin N → ℕ → ℝ,
           (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
           (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
-          (∀ i n, ENNReal.ofReal (δ' q) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ q) ×ˢ Icc 0 1,
+          (∀ i n, ENNReal.ofReal (δ' ⟨q, hq⟩) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ ⟨q, hq⟩) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian Hb q w.2) (u (φ n) ∘ positiveEndChart q) z)) ∧
           (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
-            ∫⁻ z in Ioo s (s + ℓ q) ×ˢ Icc 0 1,
+            ∫⁻ z in Ioo s (s + ℓ ⟨q, hq⟩) ×ˢ Icc 0 1,
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian Hb q w.2) (u (φ n) ∘ positiveEndChart q) z) <
-              ENNReal.ofReal (δ' q)) ∧
+              ENNReal.ofReal (δ' ⟨q, hq⟩)) ∧
           ∃ (γ : Fin (N + 1) → ℝ → M) (Zq : Fin N → Finset (ℝ × ℝ)) (w : Fin N → ℝ × ℝ → M),
             γ (Fin.last N) = (fun t ↦ x q (q.endSign * t)) ∧
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1) ∧
             (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
-              (Zq i).card * κ q ≤ A + Bb one + ∑ r, Bb r ∧
+              (Zq i).card * κ ⟨q, hq⟩ ≤ A + Bb one + ∑ r, Bb r ∧
               ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
               (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
               TendstoLocallyUniformlyOn
@@ -248,17 +251,21 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   -- Without neck lengths there are no solutions; else the end structures are along circles of `S₀`.
   rcases C.eq_empty_or_nonempty with rfl | ⟨L₁, hL₁⟩
   · exact ⟨δ, hδ, 1, 1, 1, fun _ ↦ by simp, fun L _ _ _ hLC ↦ absurd (hLC 0) (notMem_empty _)⟩
-  have hJq q := contDiffOn_and_tames_and_periodic_of_comp hω hCW hJ hJt hL₁
-    ((contDiff_endChart q 3).comp (contDiff_const.prodMk contDiff_id))
+  -- In the positive end chart, the end structures are `t ↦ J_q(±t)`.
+  have hJq q := contDiffOn_and_tames_and_periodic_of_comp (Jq := fun t ↦ Jq q (q.endSign * t))
+    (c := fun t ↦ positiveEndChart q (max T₀ 1, t)) hω hCW hJ hJt hL₁
+    ((contDiff_positiveEndChart q 3).comp (contDiff_const.prodMk contDiff_id))
     (fun t ↦ (mem_thricePuncturedSphereReal_iff.1
-      (endChart_mem_thricePuncturedSphereReal (by simp [← mul_assoc]))).1)
-    (endChart_add_one q _) fun t x ↦ hJe L₁ hL₁ q (max T₀ 0) t x (le_max_left _ _)
-  -- The chains of levels along the two ends.
-  obtain ⟨δ', ℓ, κ, hδ', hℓ, hκ, hlev⟩ :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping
-      (fun q _ ↦ hHb q) (fun q _ ↦ hHbs q) (fun q _ ↦ (hJq q).1) (fun q _ ↦ (hJq q).2.1)
-      (fun q _ ↦ (hJq q).2.2) he he_inj hde hnd'
-  refine ⟨δ, hδ, δ', ℓ, κ, fun q ↦ ⟨hδ' q, hℓ q, hκ q⟩, fun L u x A hLC hu hfl hx hux hAr hA ↦ ?_⟩
+      (positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))).1)
+    (positiveEndChart_add_one q _) fun t x ↦ by
+      simp only [positiveEndChart_mk]; exact hJe L₁ hL₁ q _ _ x (le_max_left _ _)
+  -- The chains of levels along the two ends, the free ends of the receiving pair of pants of the
+  -- plumbing with `Ha = Pi.single ∞ (Hb 1)`.
+  obtain ⟨δ', ℓ, κ, hpos, hlev⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation
+      (Ha := Pi.single inf (Hb one)) (by decide) (hHb ·) (hHbs ·) (fun q ↦ (hJq q).1)
+      (fun q ↦ (hJq q).2.1) (fun q ↦ (hJq q).2.2) he he_inj hde fun q ↦ hnd' q q.property
+  refine ⟨δ, hδ, δ', ℓ, κ, hpos, fun L u x A hLC hu hfl hx hux hAr hA ↦ ?_⟩
   -- The asymptotic orbits in the end coordinates of `0`, in which the capped action is measured.
   have hx₀ (k : ℕ) := tendsto_endChart_zero_of_forall_tendsto_endChart fun q hq ↦ hux q hq k
   -- The energy over `S₀` is at most `E = A + Bb 1 + ∑ r, Bb r`, which bounds the energy measures.
@@ -269,14 +276,20 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
     (fun t ↦ (hx₀ k t).1) (fun t ↦ (hx₀ k t).2) (hAr k) (hA k) hS₀ subset_rfl
   obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω hS₀
     (fun k ↦ hJt _ (hLC k)) hfl (fun k ↦ (hE k).1) fun k ↦ (hE k).2
-  -- In the positive end charts, the asymptotic orbits are `t ↦ x_q(±t)`.
-  have hux₁ q (hq : q ≠ one) k : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
-      (𝓝 (e (x q (q.endSign * 0)))) := by
-    simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
-  obtain ⟨φ, hφ, hch⟩ := hlev (J := fun k ↦ J (L k)) (x₁ := fun q t ↦ x q (q.endSign * t))
-    (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num)) (fun q _ k ↦ hJe _ (hLC k) q) hu hfl
-    hE0 hEl (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
-      (by simpa only [endSign_mul_endSign_mul] using hx q hq)) hux₁
+  -- The solutions restrict from `S₀` to the plumbed spheres, and their energy over `S₀` bounds
+  -- their energy over the plane, since `S ⊆ S₀` has null complement. In the positive end charts,
+  -- the asymptotic orbits are `t ↦ x_q(±t)`.
+  obtain ⟨φ, hφ, hch⟩ := hlev (T₀ := T₀) (J := fun k ↦ J (L k))
+    (x := fun q t ↦ x q ((q : Puncture).endSign * t))
+    (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num))
+    (fun q k s t y hs ↦ by rw [positiveEndChart_mk]; exact hJe _ (hLC k) q s _ y hs)
+    (fun k ↦ (hu k).mono fun _ hz ↦ hz.1.1) (fun k z hz ↦ hfl k z hz.1.1) hE0
+    (fun k ↦ by
+      rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
+      exact (lintegral_mono_set fun _ h ↦ (mem_thricePuncturedSphereReal_iff.1 h).1).trans (hEl k))
+    (fun q ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
+      (by simpa only [endSign_mul_endSign_mul] using hx q q.property)) fun ⟨q, hq⟩ k ↦ by
+      simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
   -- Along `φ`, a further subsequence `ψ` converges on `S₀` off the bubbling points.
   obtain ⟨ψ, hψ, L₀, hL₀, hLψ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, hend⟩ := hlim (L := fun k ↦ L (φ k)) (u := fun k ↦ u (φ k)) (fun k ↦ hLC _)
@@ -284,12 +297,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
       (fun k ↦ hAr _) fun k ↦ hA _
   refine ⟨φ ∘ ψ, hφ.comp hψ, L₀, hL₀, hLψ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl,
     hint_v, hδm, hm, hmE, fun q hq ↦ ?_⟩
-  obtain ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγN, hγ, hw, hbase⟩ := hch hψ q hq
+  obtain ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγN, hγ, hw, hbase⟩ := hch ⟨q, hq⟩ hψ
   obtain ⟨y, hy, hyu, hyp⟩ := hend q hq
   -- The chain starts at the end orbit of `v`, a limit of the solutions on `S \ Z ⊆ S₀ \ Z`.
   exact ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγN, hγ, hw,
     tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he.continuous q
       (fun z hz ↦ hpt z ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).1, hz.2⟩) hy hyu hyp
-      fun g hg x hx hgx ↦ hbase strictMono_id hg hx hgx⟩
+      fun g hg x hx hgx ↦ hbase strictMono_id (g := g ∘ positiveEndChart q) hg hx hgx⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -40,6 +40,10 @@ in two adjacent columns, it degenerates at the page `2` with no condition on the
 (`CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`): a differential of the page
 `r ≥ 2` changes the column by `r`, so one of its ends lies outside the two columns.
 
+For a homological spectral sequence, whose differentials on the page `r` go from `(p, q)` to
+`(p - r, q + r - 1)`, a first page living in a single row gives degeneration at the page `2`
+(`CategoryTheory.SpectralSequence.degeneratesAt_two_of_oneRow`).
+
 ## Main results
 
 * `CategoryTheory.SpectralSequence.isZero_page_X_of_le`: a zero object stays zero on later pages.
@@ -67,6 +71,8 @@ in two adjacent columns, it degenerates at the page `2` with no condition on the
   at the page `2` when the differentials of the page `2` between the two rows vanish.
 * `CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`: degeneration of a
   cohomological spectral sequence whose page `2` lives in two adjacent columns.
+* `CategoryTheory.SpectralSequence.degeneratesAt_two_of_oneRow`: degeneration at the page `2` of
+  a homological spectral sequence whose first page lives in one row.
 
 ## References
 
@@ -317,5 +323,28 @@ lemma degeneratesAt_two_of_twoColumns (p₀ : ℤ)
     exact E.page_d_eq_zero_of_le le_rfl (Or.inl (hE pq hpq.1 hpq.2)) r hr
 
 end Cohomological
+
+section Homological
+
+variable (E : SpectralSequence C (fun r ↦ ComplexShape.up' ((-r, r - 1) : ℤ × ℤ)) r₀)
+
+/-- **Degeneration with one row.** If the first page `r₀ ≤ 2` of a homological spectral sequence
+vanishes outside the row `q₀`, the spectral sequence degenerates at the page `2`: a differential
+`d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}` of the page `r ≥ 2` changes the row by `r - 1 ≠ 0`, so one of
+its ends lies outside the row. -/
+lemma degeneratesAt_two_of_oneRow (hr₀ : r₀ ≤ 2) (q₀ : ℤ)
+    (h : ∀ pq : ℤ × ℤ, pq.2 ≠ q₀ → IsZero ((E.page r₀).X pq)) : E.DegeneratesAt 2 hr₀ := by
+  refine (E.degeneratesAt_iff 2 hr₀).2 fun r hr pq pq' ↦ ?_
+  by_cases hrel : (ComplexShape.up' ((-r, r - 1) : ℤ × ℤ)).Rel pq pq'
+  · obtain ⟨p, q⟩ := pq
+    simp only [ComplexShape.up', Prod.mk_add_mk] at hrel
+    subst hrel
+    refine E.page_d_eq_zero_of_le le_rfl ?_ r (by lia)
+    by_cases hq : q = q₀
+    · exact Or.inr (h _ (by simp only; lia))
+    · exact Or.inl (h _ hq)
+  · exact HomologicalComplex.shape _ _ _ hrel
+
+end Homological
 
 end CategoryTheory.SpectralSequence

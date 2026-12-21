@@ -48,8 +48,10 @@ the same rank is injective, so the pairing is bijective and so is the component 
 (`TauCeti.Toric.IsDelzant.surjective_facetRingAlgHom_iff`). Conversely, the top-degree part of the
 facet ring is spanned by `pt`, so surjectivity of `φ` forces `φ(pt)` to generate.
 
-What remains of the theorem of Danilov and Jurkiewicz is that `φ(pt)` generates
-`H^{2n}(M_Δ; ℤ)`, that is, that it evaluates to `±1` on the fundamental class of `M_Δ`.
+That `φ(pt)` generates `H^{2n}(M_Δ; ℤ)`, that is, that it evaluates to `±1` on the fundamental
+class of `M_Δ`, is proved in
+`TauCeti.Geometry.Toric.Delzant.Quotient.DanilovJurkiewicz.Isomorphism`, which completes the
+theorem (`TauCeti.Toric.IsDelzant.bijective_facetRingAlgHom`).
 
 ## Main results
 
@@ -142,7 +144,7 @@ section PointClass
 include hΔ hi
 
 /-- The image of the point class under the facet ring map is its component of top degree. -/
-private theorem facetRingAlgHom_pointClass :
+private theorem facetRingAlgHom_pointClass_eq_of_cohomologyMap :
     hΔ.facetRingAlgHom hi (hΔ.pointClass ℤ hi) = DirectSum.of _ (finrank ℤ N)
       (hΔ.facetRingCohomologyMap hi (finrank ℤ N)
         ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩) :=
@@ -157,8 +159,8 @@ private theorem facetRingAlgHom_mul {m m' : ℕ} (hmm : m + m' = finrank ℤ N)
       (hΔ.facetRingPairing ℤ hi hmm a b • hΔ.facetRingCohomologyMap hi (finrank ℤ N)
         ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩) := by
   -- Both actions of the pairing are the canonical actions of `ℤ` on additive groups.
-  rw [← map_mul, ← facetRingPairing_smul_pointClass, map_zsmul, facetRingAlgHom_pointClass,
-    map_zsmul]
+  rw [← map_mul, ← facetRingPairing_smul_pointClass, map_zsmul,
+    facetRingAlgHom_pointClass_eq_of_cohomologyMap, map_zsmul]
 
 /-- **The facet ring map is injective in each degree once `φ(pt) ≠ 0`.** A nonzero class `a` of
 degree `m` pairs with some class `b` of degree `n - m` to `r ≠ 0`, so `φ(a) φ(b) = r • φ(pt) ≠ 0`,
@@ -304,7 +306,7 @@ theorem injective_facetRingAlgHom_iff :
   refine ⟨fun h ↦ (map_ne_zero_iff _ h).2 (hΔ.pointClass_ne_zero hi), fun h ↦ ?_⟩
   rw [injective_facetRingAlgHom_iff_forall]
   refine hΔ.injective_facetRingCohomologyMap hi fun hg ↦ h ?_
-  rw [facetRingAlgHom_pointClass, hg, map_zero]
+  rw [facetRingAlgHom_pointClass_eq_of_cohomologyMap, hg, map_zero]
 
 /-- **The facet ring map is surjective exactly when the point class generates.** The homomorphism
 `φ` from the facet ring to the even integral cohomology ring of `M_Δ` is surjective if and only if
@@ -336,7 +338,7 @@ theorem bijective_facetRingAlgHom_iff :
         ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩ = ⊤ := by
   refine ⟨fun h ↦ (hΔ.surjective_facetRingAlgHom_iff hi).1 h.2, fun h ↦
     ⟨(hΔ.injective_facetRingAlgHom_iff hi).2 ?_, (hΔ.surjective_facetRingAlgHom_iff hi).2 h⟩⟩
-  rw [facetRingAlgHom_pointClass]
+  rw [facetRingAlgHom_pointClass_eq_of_cohomologyMap]
   exact (map_ne_zero_iff _ (DirectSum.of_injective _)).2 (hΔ.ne_zero_of_span_eq_top hi h)
 
 end Criterion

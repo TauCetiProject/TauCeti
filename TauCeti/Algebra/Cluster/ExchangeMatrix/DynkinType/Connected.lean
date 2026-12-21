@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Components
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
+import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.Realization
 import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.RootLength
 import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.FiniteType
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.FiniteType
@@ -263,3 +264,39 @@ theorem exists_equiv_range_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
 end ConnectedClassification
 
 end Matrix.IsSkewSymmetrizable
+
+namespace TauCeti.ExchangeMatrix
+
+open scoped _root_.Matrix
+
+/-- Distinct valid Dynkin types have realizations in different mutation classes, even after
+simultaneous relabelling of their indices. -/
+theorem exists_inequivalent_realizations_of_dynkinType_ne {t₁ t₂ : DynkinType}
+    (ht₁ : t₁.Valid) (ht₂ : t₂.Valid) (hne : t₁ ≠ t₂) :
+    ∃ (B₁ : ExchangeMatrix (Function.Embedding.refl (Fin t₁.rank)))
+      (B₂ : ExchangeMatrix (Function.Embedding.refl (Fin t₂.rank))),
+      B₁.matrix.cartanCompanion = t₁.cartanMatrixᵀ ∧ B₂.matrix.cartanCompanion = t₂.cartanMatrixᵀ ∧
+      TauCeti.IsFiniteType B₁.matrix.cartanCompanion ∧
+      TauCeti.IsFiniteType B₂.matrix.cartanCompanion ∧
+      ¬ ∃ (e : Fin t₁.rank ≃ Fin t₂.rank) (w : List (Fin t₂.rank)),
+        B₁.matrix = (matrixMutationWord (Function.Embedding.refl (Fin t₂.rank))
+          B₂.matrix w).submatrix e e := by
+  obtain ⟨B₁, hB₁, -, hft₁, hc₁⟩ := DynkinType.exists_exchangeMatrix_cartanCompanion_eq_transpose
+    t₁ ht₁
+  obtain ⟨B₂, hB₂, -, hft₂, hc₂⟩ := DynkinType.exists_exchangeMatrix_cartanCompanion_eq_transpose
+    t₂ ht₂
+  refine ⟨B₁, B₂, hB₁, hB₂, hft₁, hft₂, fun hmut ↦ hne ?_⟩
+  have hs₁ : B₁.matrix.IsSkewSymmetrizable := B₁.isSkewSymmetrizer.isSkewSymmetrizable
+  have hs₂ : B₂.matrix.IsSkewSymmetrizable := B₂.isSkewSymmetrizer.isSkewSymmetrizable
+  have ht₁' := hs₁.dynkinTypeOfConnected_eq_of_valid hc₁
+    ⟨[], by simpa using hft₁⟩ ht₁ [] (Equiv.refl _) fun i j ↦ by
+      simpa using congrArg (fun M ↦ M i j) hB₁
+  have ht₂' := hs₂.dynkinTypeOfConnected_eq_of_valid hc₂
+    ⟨[], by simpa using hft₂⟩ ht₂ [] (Equiv.refl _) fun i j ↦ by
+      simpa using congrArg (fun M ↦ M i j) hB₂
+  rw [← ht₁', ← ht₂']
+  exact (Matrix.IsSkewSymmetrizable.exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
+    hs₁ hc₁ ⟨[], by simpa using hft₁⟩
+    hs₂ hc₂ ⟨[], by simpa using hft₂⟩).mp hmut
+
+end TauCeti.ExchangeMatrix
