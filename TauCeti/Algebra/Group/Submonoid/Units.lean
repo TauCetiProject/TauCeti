@@ -19,8 +19,8 @@ subgroup `S.units` of units of `M` lying in `S` together with their inverses. An
 submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
 submonoid. In any monoid, a unit lies in the units of a centralizer exactly when it lies in the
 centralizer. The additive versions are stated for additive units.
-For a monoid action, `Submonoid.orbit_units_eq` identifies the orbits of the units of
-a submonoid with those of its unit subgroup in the ambient monoid.
+For a scalar multiplication by a monoid, `Submonoid.orbit_units_eq` identifies the orbits
+of the units of a submonoid with those of its unit subgroup in the ambient monoid.
 By `Submonoid.orbit_units_mono`, an inclusion of these subgroups gives an inclusion of orbits.
 -/
 
@@ -59,7 +59,7 @@ theorem isUnit_iff_inv_mem {G : Type*} [Group G] {S : Submonoid G} (a : S) :
 
 section Action
 
-variable {M X : Type*} [Monoid M] [MulAction M X] (S : Submonoid M)
+variable {M X : Type*} [Monoid M] [SMul M X] (S : Submonoid M)
 
 /-- Bundling an ambient unit as a unit of the submonoid leaves its action unchanged. -/
 @[to_additive (attr := simp)
@@ -67,7 +67,8 @@ variable {M X : Type*} [Monoid M] [MulAction M X] (S : Submonoid M)
 action unchanged. -/]
 theorem smul_unitsEquivUnitsType (g : S.units) (x : X) :
     S.unitsEquivUnitsType g • x = g • x := by
-  simp only [Units.smul_def, Submonoid.smul_def, Subgroup.smul_def,
+  change S.unitsEquivUnitsType g • x = (g : Mˣ) • x
+  simp only [Units.smul_def, Submonoid.smul_def,
     val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
 
 /-- The units of a submonoid have the same orbits as their image in the ambient unit group. -/

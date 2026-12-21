@@ -22,10 +22,7 @@ import TauCeti.GroupTheory.Index.Exact
 # Pointwise scalar actions on submodules
 
 For a linear group action, `Submodule.equivSMul` restricts the action of a group element to
-an equivalence from a submodule to its translate. For two families in the same orbit,
-`Submodule.iSup_eq_top_iff_of_mem_orbit` compares whether they span the whole module and
-`Submodule.iInf_eq_bot_iff_of_mem_orbit` compares whether they have zero intersection.
-The order isomorphism `Submodule.smulOrderIso` sends each submodule to its translate.
+an equivalence from a submodule to its translate.
 
 This file also records how scalar products that fix or annihilate a scalar control its
 pointwise image of the whole module, and that `b M ≤ a M` when `a` divides `b`, as well as
@@ -148,38 +145,6 @@ theorem equivSMul_symm_apply_coe (a : G) (W : Submodule R M) (y : ↥(a • W)) 
     ↑((equivSMul a W).symm y) = a⁻¹ • (y : M) := by
   -- The inverse in `DistribMulAction.toLinearEquiv` is the action of the inverse.
   rfl
-
-/-- The order automorphism on submodules induced by a linear group action. -/
-def smulOrderIso (a : G) : Submodule R M ≃o Submodule R M :=
-  orderIsoMapComap (DistribMulAction.toLinearEquiv R M a)
-
-/-- The order automorphism associated to a group element sends a submodule to its translate. -/
-@[simp]
-theorem smulOrderIso_apply (a : G) (W : Submodule R M) : smulOrderIso a W = a • W := by
-  simp [smulOrderIso, orderIsoMapComap_apply, pointwise_smul_def]
-
-/-- The inverse order automorphism translates by the inverse group element. -/
-@[simp]
-theorem smulOrderIso_symm_apply (a : G) (W : Submodule R M) :
-    (smulOrderIso a).symm W = a⁻¹ • W := by
-  apply (smulOrderIso a).injective
-  rw [OrderIso.apply_symm_apply, smulOrderIso_apply, smul_inv_smul]
-
-variable {ι : Type*} {P Q : ι → Submodule R M}
-
-/-- A family of submodules spans the whole module exactly when any translate does. -/
-theorem iSup_eq_top_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
-    (⨆ i, P i) = ⊤ ↔ (⨆ i, Q i) = ⊤ := by
-  obtain ⟨a, rfl⟩ := h
-  rw [← (smulOrderIso a).injective.eq_iff (a := ⨆ i, P i)]
-  simp only [OrderIso.map_iSup, OrderIso.map_top, smulOrderIso_apply, Pi.smul_apply]
-
-/-- A family of submodules has zero intersection exactly when any translate does. -/
-theorem iInf_eq_bot_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
-    (⨅ i, P i) = ⊥ ↔ (⨅ i, Q i) = ⊥ := by
-  obtain ⟨a, rfl⟩ := h
-  rw [← (smulOrderIso a).injective.eq_iff (a := ⨅ i, P i)]
-  simp only [OrderIso.map_iInf, OrderIso.map_bot, smulOrderIso_apply, Pi.smul_apply]
 
 end GroupAction
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Algebra.Order.Group.Action
 public import TauCeti.LinearAlgebra.Dimension.Submodule
 public import TauCeti.LinearAlgebra.End.SemilinearCentralizer.Basic
 
@@ -136,7 +137,7 @@ theorem units_le_of_iterate {n : ℕ} (hψ : ⇑ψ = φ^[n]) :
   Submonoid.units_mono (toSubmonoid_le_of_iterate hψ)
 
 /-- Centralizer-unit orbits grow upon iteration on any space with an endomorphism action. -/
-theorem orbit_mono_of_iterate {X : Type*} [MulAction (Module.End E V) X]
+theorem orbit_mono_of_iterate {X : Type*} [SMul (Module.End E V) X]
     {n : ℕ} (hψ : ⇑ψ = φ^[n]) (x : X) :
     MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ x ⊆
       MulAction.orbit (semilinearCentralizer K τ hτ ψ)ˣ x :=
@@ -230,7 +231,7 @@ variable {F σ hσ φ}
 
 /-- Membership in the stable submodule action is precisely stability under `φ`. -/
 @[simp]
-theorem mem_stableSubmodules_iff (P : Submodule E V) :
+theorem mem_stableSubmodules_iff {P : Submodule E V} :
     P ∈ stableSubmodules F σ hσ φ ↔ Set.MapsTo φ P P :=
   Iff.rfl
 

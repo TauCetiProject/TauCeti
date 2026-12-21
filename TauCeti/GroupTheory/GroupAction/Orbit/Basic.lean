@@ -125,7 +125,7 @@ theorem orbit_eq_of_eq_top {G α : Type*} [Group G] [MulAction G α] {H : Subgro
 /-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
 @[to_additive /-- The orbit of a point under an additive submonoid lies in its orbit under any
 larger additive submonoid. -/]
-theorem orbit_submonoid_mono {M α : Type*} [Monoid M] [MulAction M α] {S T : Submonoid M}
+theorem orbit_submonoid_mono {M α : Type*} [Monoid M] [SMul M α] {S T : Submonoid M}
     (hST : S ≤ T) (a : α) : orbit S a ⊆ orbit T a := by
   rintro _ ⟨g, rfl⟩
   exact ⟨⟨g, hST g.property⟩, rfl⟩
@@ -133,7 +133,7 @@ theorem orbit_submonoid_mono {M α : Type*} [Monoid M] [MulAction M α] {S T : S
 /-- The orbit of a point under a subgroup lies in its orbit under any larger subgroup. -/
 @[to_additive /-- The orbit of a point under an additive subgroup lies in its orbit under any
 larger additive subgroup. -/]
-theorem orbit_subgroup_mono {G α : Type*} [Group G] [MulAction G α] {L H : Subgroup G}
+theorem orbit_subgroup_mono {G α : Type*} [Group G] [SMul G α] {L H : Subgroup G}
     (hLH : L ≤ H) (a : α) : orbit L a ⊆ orbit H a :=
   orbit_submonoid_mono (S := L.toSubmonoid) (T := H.toSubmonoid) hLH a
 
