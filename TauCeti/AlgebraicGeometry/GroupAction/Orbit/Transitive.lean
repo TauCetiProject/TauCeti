@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
@@ -20,7 +21,9 @@ scheme-theoretic stabilizer is smooth. The acting group need not be reduced.
 
 These statements transfer the orbit projection's scheme-theoretic properties to a homogeneous
 variety. In particular they provide the cover needed to descend morphisms from the group to
-the variety; a bijection on rational points alone would not provide such descent.
+the variety; a bijection on rational points alone would not provide such descent: the orbit
+map induces a locally surjective map of fppf sheaves of points
+(`TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`).
 
 ## References
 
@@ -126,5 +129,21 @@ theorem smooth_orbitMap_iff_of_transitive [IsReduced X.left]
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   simpa only [Category.assoc, IsIso.hom_inv_id, Category.comp_id] using
     (inferInstance : Smooth ((toOrbit G x ≫ orbitι G x) ≫ inv (orbitι G x)))
+
+omit [CompactSpace X.left] in
+/-- **Transitive orbit maps are fppf covers.** For a finite-type group acting transitively on the
+rational points of a reduced finite-type scheme over an algebraically closed field, every
+`A`-valued point of the scheme lifts along the orbit map after an fppf cover of `Spec A`. -/
+theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Sheaf.IsLocallySurjective ((CommAlgCat.pointsSheafFunctor k).map (orbitMap G x)) := by
+  have := surjective_orbitMap_of_transitive G x h
+  have : CompactSpace X.left :=
+    Function.Surjective.compactSpace (orbitMap G x).left.continuous (orbitMap G x).left.surjective
+  have := flat_orbitMap_of_transitive G x h
+  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
+  -- Over the noetherian scheme `X`, finite type gives finite presentation.
+  infer_instance
 
 end TauCeti.SchemeAction

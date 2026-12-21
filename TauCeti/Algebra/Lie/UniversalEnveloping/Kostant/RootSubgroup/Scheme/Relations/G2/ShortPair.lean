@@ -58,7 +58,6 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_g2_short_pair
     (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
     (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
     (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
-    (hkl : ⁅e k, e l⁆ = 0) (hkm : ⁅e k, e m⁆ = 0) (hlm : ⁅e l, e m⁆ = 0)
     (hi : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
     (hj : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e j))))
     (hk : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e k))))
@@ -91,7 +90,7 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_g2_short_pair
           (f ≫ (kostantRootSubgroup e h ρ M hM i hi basis).hom.hom) := by
   simp only [schemePointsMulEquiv_kostantRootSubgroup]
   have hpoints := kostantRootSubgroupPoints_mul_of_g2_short_pair e h ρ M hM
-    hij hik hkj hil him hjm hkl hkm hlm hi hj hk hl hm
+    hij hik hkj hil him hjm hi hj hk hl hm
     ((AdditiveGroup.groupSchemePointMulEquiv A).symm f)
     ((AdditiveGroup.groupSchemePointMulEquiv A).symm g)
     ((AdditiveGroup.groupSchemePointMulEquiv A).symm p)
@@ -112,7 +111,6 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_g2_short_pair'
     (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
     (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
     (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
-    (hkl : ⁅e k, e l⁆ = 0) (hkm : ⁅e k, e m⁆ = 0) (hlm : ⁅e l, e m⁆ = 0)
     (hi : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
     (hj : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e j))))
     (hk : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e k))))
@@ -147,7 +145,7 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_g2_short_pair'
         GeneralLinear.schemePointsMulEquiv n A
           (f ≫ (kostantRootSubgroup e h ρ M hM i hi basis).hom.hom) :=
   schemePointsMulEquiv_kostantRootSubgroup_mul_of_g2_short_pair
-    e h ρ M hM basis A hij hik hkj hil him hjm hkl hkm hlm hi hj hk hl hm f g _ _ _
+    e h ρ M hM basis A hij hik hkj hil him hjm hi hj hk hl hm f g _ _ _
       (congrArg Multiplicative.toAdd
         ((AdditiveGroup.schemePointsMulEquiv A).apply_symm_apply _))
       (congrArg Multiplicative.toAdd

@@ -63,9 +63,10 @@ def cechComplexIso :
     (eqToIso (congrArg (fun V : Y → Opens X ↦ cechComplexFunctor (A := A) V)
       (inverseOpens_mapHomeomorph h U).symm)) ≪≫
     NatIso.ofComponents (fun P ↦
-      cechComplexCompIso h.opensCongr.equivalence.inverse (U.mapHomeomorph h).opens P
+      CategoryTheory.Functor.cechComplexCompIso h.opensCongr.equivalence.inverse
+        (U.mapHomeomorph h).opens P
         (fun _ _ ↦ inferInstance))
-      (fun φ ↦ cechComplexFunctor_map_comp_cechComplexCompIso_hom
+      (fun φ ↦ CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom
         h.opensCongr.equivalence.inverse (U.mapHomeomorph h).opens _
         (fun _ _ ↦ inferInstance) φ)
 
@@ -94,12 +95,12 @@ private lemma cechComplexIso_hom_app_f_commSq (n : ℕ) (a : Fin (n + 1) → Y) 
   let V := (U.mapHomeomorph h).opens
   -- Compose the native projection laws as terms: rewriting the hidden tuple carrier can
   -- otherwise choose a different product-cone presentation of the dependent codomain.
-  have hc : (cechComplexCompIso G V P (fun _ _ ↦ inferInstance)).hom.f n ≫
+  have hc : (CategoryTheory.Functor.cechComplexCompIso G V P (fun _ _ ↦ inferInstance)).hom.f n ≫
       (cechXIso V (G.op ⋙ P) n).hom ≫ Pi.π _ a =
       (cechXIso (fun i ↦ G.obj (V i)) P n).hom ≫ Pi.π _ a ≫
         P.map (Pi.lift fun j ↦ G.map (Pi.π (fun j ↦ V (a j)) j)).op :=
     (_ ≫= cechXIso_hom_π V (G.op ⋙ P) n a).trans <|
-      (cechComplexCompIso_hom_f_π G V P (fun _ _ ↦ inferInstance) n a).trans
+      (CategoryTheory.Functor.cechComplexCompIso_hom_f_π G V P (fun _ _ ↦ inferInstance) n a).trans
         (cechXIso_hom_π_assoc _ P n a _).symm
   have hi : ((Equiv.cechComplexReindexIso h.symm.toEquiv U.opens).inv.app P).f n ≫
       (cechXIso (U.opens ∘ h.symm.toEquiv) P n).hom ≫ Pi.π _ a =
@@ -169,7 +170,8 @@ theorem cechAugmentation_comp_cechComplexIso_hom_app [HasZeroObject A] :
   let r := Equiv.cechComplexReindexIso (A := A) h.symm.toEquiv U.opens
   let q := eqToIso (congrArg (cechComplexFunctor.{v} (A := A))
     (inverseOpens_mapHomeomorph h U).symm)
-  let c := cechComplexCompIso G (U.mapHomeomorph h).opens P (fun _ _ ↦ inferInstance)
+  let c := CategoryTheory.Functor.cechComplexCompIso G (U.mapHomeomorph h).opens P
+    (fun _ _ ↦ inferInstance)
   -- Give the terminal comparison the same native G.obj carrier as the augmentation.
   let α : P.obj (op ⊤) ⟶ P.obj (op (G.obj ⊤)) :=
     P.map (eqToHom h.opensCongr.symm.map_top).op
@@ -189,7 +191,8 @@ theorem cechAugmentation_comp_cechComplexIso_hom_app [HasZeroObject A] :
   have hr := (Iso.eq_comp_inv (r.app P)).mpr
     (Equiv.cechAugmentation_comp_cechComplexReindexIso_hom_app
       h.symm.toEquiv U.opens P isTerminalTop)
-  have hc := cechAugmentation_comp_cechComplexCompIso_hom G (U.mapHomeomorph h).opens P
+  have hc := CategoryTheory.Functor.cechAugmentation_comp_cechComplexCompIso_hom G
+    (U.mapHomeomorph h).opens P
     (fun _ _ ↦ inferInstance) isTerminalTop hGT
   -- Unfold Iso.trans and NatIso.ofComponents to read the composite as r⁻¹ ≫ q ≫ c.
   change cechAugmentation U.opens isTerminalTop P ≫
@@ -287,7 +290,8 @@ theorem cechComplexMap_comp_cechComplexIso_hom_app {V : PointOpenCover X}
     (inverseOpens_mapHomeomorph h V) φ ψG hf (fun _ ↦ Subsingleton.elim _ _)
   have hs : CommSq ((r V).app P).hom (cechComplexMap.{v, u, b, u, a} P ψG)
       (cechComplexMap.{u, u, b, u, a} P φ) ((r U).app P).hom := ⟨hr.symm⟩
-  have hc := cechComplexMap_comp_cechComplexCompIso_hom G (U.mapHomeomorph h).opens P
+  have hc := CategoryTheory.Functor.cechComplexMap_comp_cechComplexCompIso_hom G
+    (U.mapHomeomorph h).opens P
     (fun _ _ ↦ inferInstance) ψ (fun _ _ ↦ inferInstance)
   have hw := (hs.horiz_inv.horiz_comp ⟨hc.symm⟩).w.symm
   simpa only [r, G, ψ, Iso.app_inv, Iso.trans_inv, NatTrans.comp_app,
@@ -681,9 +685,10 @@ variable {A : Type a} [Category.{b} A] [Preadditive A] [HasProducts.{u} A]
 
 /-- Native transport followed by continuous-map pullback is the actual refinement map
 from the preimage of the transported cover to the original cover. -/
-theorem cechComplexIso_hom_app_comp_cechComplexPullback :
+theorem cechComplexIso_hom_app_comp_cechComplexPullbackAlong :
     (h.cechComplexIso (A := A) U).hom.app P ≫
-        (TopCat.isoOfHomeo h).hom.cechComplexPullback (U.mapHomeomorph h).opens
+        Functor.cechComplexPullbackAlong (Opens.map (TopCat.isoOfHomeo h).hom)
+          (U.mapHomeomorph h).opens P (fun _ _ ↦ inferInstance)
           (𝟙 ((TopCat.Presheaf.pushforward A (TopCat.isoOfHomeo h).hom).obj P)) =
       cechComplexMap P (h.cechPullbackRefinement U) := by
   ext n : 2
@@ -693,7 +698,7 @@ theorem cechComplexIso_hom_app_comp_cechComplexPullback :
   let B := fun y ↦ (Opens.map f).obj (V y)
   let g : (cechComplexFunctor U.opens).obj P ⟶ (cechComplexFunctor V).obj Q :=
     (h.cechComplexIso (A := A) U).hom.app P
-  let k := f.cechComplexPullback V (𝟙 Q)
+  let k := Functor.cechComplexPullbackAlong (Opens.map f) V P (fun _ _ ↦ inferInstance) (𝟙 Q)
   apply (cancel_mono (cechXIso B P n).hom).mp
   apply Pi.hom_ext
   intro a
@@ -702,7 +707,7 @@ theorem cechComplexIso_hom_app_comp_cechComplexPullback :
         NatTrans.app (𝟙 Q) (op (∏ᶜ fun j ↦ V (a j))) ≫
         P.map (inv (piComparison (Opens.map f) (fun j ↦ V (a j)))).op :=
     (_ ≫= cechXIso_hom_π B P n a).trans
-      (TopCat.Hom.cechComplexPullback_f_π f V (𝟙 Q) n a)
+      (Functor.cechComplexPullbackAlong_f_π (Opens.map f) V P (fun _ _ ↦ inferInstance) (𝟙 Q) n a)
   rw [NatTrans.id_app, Category.id_comp] at hp
   have hg := cechComplexIso_hom_app_f_π h U P n a
   have hm := (_ ≫= cechXIso_hom_π B P n a).trans
@@ -743,9 +748,10 @@ theorem cechCohomologyIso_inv_app_eq_cechCohomologyPullback :
   have hι := congrArg (fun α ↦ α.app Q) (toCechCohomology_opens A n V)
   have hcomp := (HomologicalComplex.homologyMap_comp
     ((h.cechComplexIso (A := A) U).hom.app P)
-    (f.cechComplexPullback V.opens (𝟙 Q)) n).symm.trans
+    (Functor.cechComplexPullbackAlong (Opens.map f) V.opens P
+      (fun _ _ ↦ inferInstance) (𝟙 Q)) n).symm.trans
       (congrArg (fun g ↦ HomologicalComplex.homologyMap g n)
-        (cechComplexIso_hom_app_comp_cechComplexPullback h U P))
+        (cechComplexIso_hom_app_comp_cechComplexPullbackAlong h U P))
   have hr := homologyMap_cechComplexMap_comp_toCechCohomology_app A n
     (h.cechPullbackRefinement U) U.isOpenCover (V.isOpenCover.comap f.hom) P
   have hx := congrArg (fun α ↦ α.app P) (toCechCohomology_opens A n U)
@@ -758,7 +764,8 @@ theorem cechCohomologyIso_inv_app_eq_cechCohomologyPullback :
       (Category.assoc _ _ _).symm.trans ((hi =≫ _).trans (Category.assoc _ _ _))
     _ = HomologicalComplex.homologyMap
         ((h.cechComplexIso (A := A) U).hom.app P) n ≫
-        HomologicalComplex.homologyMap (f.cechComplexPullback V.opens (𝟙 Q)) n ≫
+        HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) V.opens P
+          (fun _ _ ↦ inferInstance) (𝟙 Q)) n ≫
           (toCechCohomology A n B (V.isOpenCover.comap f.hom)).app P :=
       _ ≫= ((hι.symm =≫ _).trans hp)
     _ = HomologicalComplex.homologyMap (cechComplexMap P (h.cechPullbackRefinement U)) n ≫

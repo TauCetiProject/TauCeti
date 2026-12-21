@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 public import TauCeti.Probability.FreeProbability.FreeProduct.Positive
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # The reduced C⋆-free product associated to states
@@ -235,8 +236,10 @@ theorem state_mul (S T : algebra φ hφ) :
 theorem state_star_mul_self (T : algebra φ hφ) :
     state φ hφ (star T * T) =
       (‖(T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) (vacuum φ hφ)‖ : ℂ) ^ 2 := by
-  simp [state_mul, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
+  rw [state_apply, ← StarSubalgebra.coe_subtype,
+    TauCeti.inner_star_mul_right (algebra φ hφ).subtype (vacuum φ hφ) (vacuum φ hφ) T T,
     inner_self_eq_norm_sq_to_K]
+  simp
 
 /-- The reduced-product vacuum state restricts to each prescribed factor state. -/
 theorem state_factor (i : I) (a : A i) : state φ hφ (factor φ hφ i a) = φ i a := by

@@ -327,29 +327,23 @@ theorem HNegOneRes_natural {N : Rep R G} (f : M ⟶ N) :
     (tateCohomologyFunctor (-1)).map f ≫ HNegOneRes N H =
       HNegOneRes M H ≫ (tateCohomologyFunctor (-1)).map ((Rep.resFunctor H.subtype).map f) := by
   let g := (Rep.resFunctor H.subtype).map f
-  let hφ : M.ρ.IsIntertwiningMap
-      (N.ρ.comp ((MulEquiv.refl G : G ≃* G) : G →* G)) f.hom.toLinearMap :=
-    ⟨fun g v ↦ Rep.hom_comm_apply f g v⟩
-  let hφH : (Rep.res H.subtype M).ρ.IsIntertwiningMap
-      ((Rep.res H.subtype N).ρ.comp ((MulEquiv.refl H : H ≃* H) : H →* H))
-      g.hom.toLinearMap := ⟨fun x v ↦ Rep.hom_comm_apply g x v⟩
-  -- Along the identity of the group, the Tate map of a compatible pair is coefficient
-  -- functoriality (`map_refl`), so `HNegOneπ_comp_map` computes both coefficient maps.
-  have hmap : HNegOneπ M ≫ (tateCohomologyFunctor (-1)).map f =
-      ModuleCat.ofHom (mapKerNorm hφ) ≫ HNegOneπ N :=
-    (map_refl hφ (-1)).symm ▸ HNegOneπ_comp_map hφ
-  have hmapH : HNegOneπ (Rep.res H.subtype M) ≫ (tateCohomologyFunctor (-1)).map g =
-      ModuleCat.ofHom (mapKerNorm hφH) ≫ HNegOneπ (Rep.res H.subtype N) :=
-    (map_refl hφH (-1)).symm ▸ HNegOneπ_comp_map hφH
+  -- Along the identity of the group, Tate cohomology of a morphism is coefficient functoriality
+  -- (`map_refl`), so `HNegOneπ_comp_map` computes both coefficient maps.
+  have hmap := HNegOneπ_comp_map (e := MulEquiv.refl G) f
+  have hmapH := HNegOneπ_comp_map (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+    (N := Rep.res H.subtype N) g
+  rw [map_refl] at hmap hmapH
   -- The relative transfer commutes with the coefficient map on norm kernels.
-  have htransfer : ModuleCat.ofHom (mapKerNorm hφ) ≫
+  have htransfer : ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl G) f) ≫
         ModuleCat.ofHom (Representation.relTransferKerNorm N.ρ H) =
       ModuleCat.ofHom (Representation.relTransferKerNorm M.ρ H) ≫
-        ModuleCat.ofHom (mapKerNorm hφH) := by
+        ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+          (N := Rep.res H.subtype N) g) := by
     ext x
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
-    rw [Representation.coe_relTransferKerNorm, mapKerNorm_apply_coe,
-      mapKerNorm_apply_coe, Representation.coe_relTransferKerNorm,
+    rw [Representation.coe_relTransferKerNorm, mapKerNorm_apply_coe (e := MulEquiv.refl G) f,
+      mapKerNorm_apply_coe (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+        (N := Rep.res H.subtype N) g, Representation.coe_relTransferKerNorm,
       Representation.relTransfer_apply, Representation.relTransfer_apply, map_sum]
     exact Finset.sum_congr rfl fun q _ ↦ (Rep.hom_comm_apply f q.out⁻¹ x).symm
   rw [← cancel_epi (HNegOneπ M), reassoc_of% hmap, HNegOneπ_comp_HNegOneRes,
@@ -375,15 +369,16 @@ with Tate cohomology of the restriction to `S` of the trivial integral represent
 def trivialResIso (S : Subgroup G) (n : ℤ) :
     tateCohomology (Rep.trivial ℤ S ℤ) n ≅
       tateCohomology (Rep.res S.subtype (Rep.trivial ℤ G ℤ)) n :=
-  mapIso (e := MulEquiv.refl S) (e' := LinearEquiv.refl ℤ ℤ) (isIntertwiningMap_trivial_res S) n
+  _root_.TateCohomology.mapIso (MulEquiv.refl S) (LinearEquiv.refl ℤ ℤ)
+    (fun g ↦ LinearMap.ext ((isIntertwiningMap_trivial_res S).isIntertwining g)) n
 
 /-- The comparison `trivialResIso` is the Tate map attached to the compatible pair
 `isIntertwiningMap_trivial_res`. -/
 @[simp]
 theorem trivialResIso_hom (S : Subgroup G) (n : ℤ) :
     (trivialResIso S n).hom =
-      map (e := MulEquiv.refl S) (isIntertwiningMap_trivial_res S) n := by
-  rw [trivialResIso, mapIso_hom]
+      _root_.TateCohomology.map (MulEquiv.refl S) (isIntertwiningMap_trivial_res S).toRes n :=
+  mapIso_hom_eq_map_toRes (isIntertwiningMap_trivial_res S) n
 
 /-- The class of `1 ∈ ℤ` in degree-zero Tate cohomology of the restriction to `S` of the trivial
 integral representation of `G`. -/

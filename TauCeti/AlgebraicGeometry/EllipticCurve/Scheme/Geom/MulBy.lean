@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
+import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
@@ -76,6 +77,14 @@ namespace TauCeti.AlgebraicGeometry
 namespace EllipticCurveGeom
 
 variable {S : Scheme.{u}} (E : EllipticCurveGeom S)
+
+/-- The structure map of an elliptic curve regarded as a group object over `S` is smooth. -/
+instance smooth_overMk_hom : Smooth (Over.mk E.structureMap).hom :=
+  SmoothOfRelativeDimension.smooth 1 E.structureMap
+
+/-- The structure map of an elliptic curve regarded as a group object over `S` is proper. -/
+instance isProper_overMk_hom : IsProper (Over.mk E.structureMap).hom :=
+  inferInstanceAs (IsProper E.structureMap)
 
 /-! ### Multiplication by an integer -/
 
@@ -151,10 +160,8 @@ theorem mulBy_left_structureMap (n : ℤ) :
 
 /-- **Multiplication by `n` is proper**, as a morphism over `S` between schemes proper over `S`. -/
 instance isProper_mulBy_left (n : ℤ) : IsProper (E.mulBy n).left := by
-  have : IsProper ((E.mulBy n).left ≫ E.structureMap) := by
-    rw [mulBy_left_structureMap]
-    infer_instance
-  exact .of_comp _ E.structureMap
+  rw [mulBy_eq_zpow]
+  infer_instance
 
 /-- **Multiplication by `n` is locally of finite presentation**: it is a morphism over `S` between
 schemes smooth over `S`. -/

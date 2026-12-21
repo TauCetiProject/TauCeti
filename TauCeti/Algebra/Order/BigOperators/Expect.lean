@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Order.Module.Defs
+import Mathlib.Algebra.Order.BigOperators.Expect
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -21,6 +23,12 @@ nonnegative rational scalar multiplication are monotone (`IsOrderedAddMonoid E` 
   most `c`.
 * `TauCeti.expect_le_of_nonneg`: the expectation over any finset (including empty, where it is `0`)
   of terms bounded above by a nonnegative bound `c` is at most `c`.
+
+In an ordered field:
+
+* `TauCeti.dens_ne_ite_le_expect_sq_sub`: rounding a function `g` to the sign `1` where `g ≥ 0`
+  and `-1` elsewhere disagrees with a sign-valued `f` on a fraction of the points at most the mean
+  square `𝔼 x, (f x - g x) ^ 2` of `f - g`.
 -/
 
 public section
@@ -59,5 +67,26 @@ theorem expect_le_of_nonneg (hc : 0 ≤ c) (hf : ∀ i ∈ s, f i ≤ c) : 𝔼 
   · exact expect_le hs hf
 
 end Order
+
+section Field
+
+variable {α K : Type*} [Fintype α] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+open Finset in
+/-- **Rounding to a sign.** Rounding `g` to `1` where `g ≥ 0` and to `-1` elsewhere disagrees with
+a sign-valued `f` on a fraction of the points at most the mean square of `f - g`: wherever the
+two disagree, `|f x - g x| ≥ 1`. -/
+theorem dens_ne_ite_le_expect_sq_sub {f g : α → K} (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    (({x | f x ≠ if 0 ≤ g x then 1 else -1} : Finset α).dens : K) ≤ 𝔼 x, (f x - g x) ^ 2 := by
+  rw [← expect_indicator_one]
+  refine expect_le_expect fun x _ ↦ ?_
+  by_cases hx : f x ≠ if 0 ≤ g x then 1 else -1
+  · rw [Set.indicator_of_mem (by simpa using hx), Pi.one_apply]
+    split_ifs at hx with hg <;> rcases hf x with h | h <;> rw [h] at hx ⊢ <;>
+      first | exact absurd rfl hx | nlinarith
+  · rw [Set.indicator_of_notMem (by simpa using hx)]
+    positivity
+
+end Field
 
 end TauCeti

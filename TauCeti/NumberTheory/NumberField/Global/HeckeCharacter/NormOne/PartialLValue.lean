@@ -1,0 +1,321 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.ContinuationAtOne
+
+/-!
+# Partial L-values of characters of the norm-one torus
+
+Let `E` be a CM field, `ν` an automorphic character of its norm-one torus `U(1)`, with base change
+the Hecke character `ν_E(x) = ν(x / conj x)` of `E`
+(`ofNormOneHom`), `ϖ` a family of uniformizers of the
+completions `E_v`, and `S` a set of finite places. The **partial Euler product**
+(`normOnePartialEulerProduct`) is
+
+  `L^S(s, ν) = ∏_{v ∉ S ∪ conj S} (1 - ν_E(ϖ_v) N(v)^{-s})⁻¹`,
+
+the Euler product of `ν_E` with the factors at `S` and at the conjugates of its places removed. It
+converges for `Re s > 1`. The **partial L-value**
+(`normOnePartialLValue`) at a real `z ≥ 1` is the Euler
+product for `z > 1`, and its limit as `x → 1⁺` at `z = 1`, which exists and is nonzero when `ν`
+has nonzero weight and `S` is finite
+(`tendsto_normOnePartialEulerProduct_normOnePartialLValue_one`,
+`normOnePartialLValue_ne_zero`). The Euler factors do not depend
+on the uniformizers at the places where `ν_E` is unramified, so neither does `L^S(z, ν)` when `ν_E`
+is unramified outside `S ∪ conj S`.
+
+For `e ∈ ℕ`, the **product of partial L-values**
+(`normOnePartialLValueProd`) is
+
+  `L_*(S, ν, e) = (∏_{v ∈ S} N(v))^{e²} ∏_{z = 1}^{e} |L^S(z, ν)|²`,
+
+and `L_*(S, ν, -e) = L_*(S, ν, e)⁻¹` extends it to the integers
+(`normOnePartialLValueProdInt`). These are the normalising
+factors of the theta integrals with finite data at `S`. The factor from `L_*(e)` to `L_*(e + 1)`
+is the square of the **one-step factor** (`normOnePartialLSharp`) at `e + 1`,
+
+  `L♯(S, ν, z) = |L^S(z, ν)| (∏_{v ∈ S} N(v))^{z - 1/2}`.
+
+## Main definitions
+
+All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter`.
+
+
+* `normOnePartialEulerProduct`: `L^S(s, ν)` for complex `s`.
+* `normOnePartialLValue`: `L^S(z, ν)` for real `z ≥ 1`.
+* `normOnePartialLValueProd`: `L_*(S, ν, e)` for `e ∈ ℕ`.
+* `normOnePartialLValueProdInt`: `L_*(S, ν, e)` for `e ∈ ℤ`.
+* `normOnePartialLSharp`: `L♯(S, ν, z)` for real `z`.
+
+## Main results
+
+* `tendsto_normOnePartialEulerProduct_normOnePartialLValue_one`:
+  for `ν` of nonzero weight, uniformizers `ϖ` and finite `S`, `L^S(x, ν) → L^S(1, ν)` as
+  `x → 1⁺`.
+* `normOnePartialLValue_ne_zero`: under the same hypotheses,
+  `L^S(z, ν) ≠ 0`, in particular for real `z ≥ 1`.
+* `continuousOn_normOnePartialLValue`: under the same hypotheses, `x ↦ L^S(x, ν)` is continuous on
+  `[1, ∞)`.
+* `normOnePartialLValueProd_pos`,
+  `normOnePartialLValueProdInt_pos`: then `L_*(S, ν, e) > 0`.
+* `normOnePartialLSharp_pos`: then `L♯(S, ν, z) > 0`.
+* `normOnePartialLValueProd_succ`:
+  `L_*(e + 1) = (∏_{v ∈ S} N(v))^{2e + 1} |L^S(e + 1, ν)|² L_*(e)`.
+* `normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul`,
+  `normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_mul`:
+  `L_*(e + 1) = L♯(e + 1)² L_*(e)` for `e ∈ ℕ`.
+* `normOnePartialLValueProdInt_neg_natCast_eq_normOnePartialLSharp_sq_mul`: for `ν` of nonzero
+  weight, uniformizers `ϖ` and finite `S`, `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`.
+
+## References
+
+Adapted from `New.Exchange.lValueProd`, `New.Exchange.lValueProdInt`,
+`New.Exchange.continuousOn_L`, `New.Exchange.lSharp`, `New.Exchange.lSharp_pos`,
+`New.Exchange.lValueProd_succ`, `New.Exchange.lValueProdInt_succ` and
+`New.Exchange.lValueProdInt_neg` in `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean`, and from
+`New.AutChar.L` in `src/Lib/ClassField/Avatar/HeckeBaseChange.lean`, of the community Riemann
+Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the partial
+L-value is a limit along the reals greater than `z` at every `z`; here it is the Euler product for
+`z > 1` and the limit at `1`, and the uniformizers are a parameter, as in the continuation theorem
+`exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero` that the limit at `1` rests on. In
+`L♯` the power `z - 1/2` is taken of the product of the norms, not of each norm, which agrees for
+finite `S`.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Topology IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+
+namespace TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+  (ν : normOneAutomorphicCharacters E) (ϖ : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ)
+  (S : Set (HeightOneSpectrum (𝓞 E)))
+
+/-- The **partial Euler product** `L^S(s, ν) = ∏_{v ∉ S ∪ conj S} (1 - ν_E(ϖ_v) N(v)^{-s})⁻¹` of the
+base change `ν_E` of `ν`, with the factors at the places of `S` and at their conjugates removed,
+computed with the family `ϖ`, meant to be uniformizers. It converges for `Re s > 1`. -/
+def normOnePartialEulerProduct (s : ℂ) : ℂ :=
+  primeEulerProduct ((S ∪ conjPlace ⁻¹' S)ᶜ.indicator
+    fun v ↦ ((ofNormOneHom ν).finiteComponent v (ϖ v) : ℂ)) s
+
+/-- The defining formula of `normOnePartialEulerProduct`. -/
+theorem normOnePartialEulerProduct_def (s : ℂ) :
+    normOnePartialEulerProduct ν ϖ S s = primeEulerProduct ((S ∪ conjPlace ⁻¹' S)ᶜ.indicator
+      fun v ↦ ((ofNormOneHom ν).finiteComponent v (ϖ v) : ℂ)) s :=
+  (rfl)
+
+/-- The **partial L-value** `L^S(z, ν)` at a real `z ≥ 1`: the partial Euler product for `z > 1`,
+and its limit as `x → 1⁺` at `z = 1`. Below `1` it takes the value at `1`, a junk value. -/
+def normOnePartialLValue (z : ℝ) : ℂ :=
+  if 1 < z then normOnePartialEulerProduct ν ϖ S z
+  else limUnder (𝓝[>] (1 : ℝ)) fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x
+
+/-- For real `z > 1` the partial L-value is the partial Euler product. -/
+theorem normOnePartialLValue_of_one_lt {z : ℝ} (hz : 1 < z) :
+    normOnePartialLValue ν ϖ S z = normOnePartialEulerProduct ν ϖ S z := by
+  simp [normOnePartialLValue, hz]
+
+/-- For real `z ≤ 1` the partial L-value is the limit of the partial Euler product as `x → 1⁺`,
+its value at `1`. -/
+theorem normOnePartialLValue_of_le_one {z : ℝ} (hz : z ≤ 1) :
+    normOnePartialLValue ν ϖ S z =
+      limUnder (𝓝[>] (1 : ℝ)) fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x := by
+  simp [normOnePartialLValue, not_lt.2 hz]
+
+/-- The partial L-value at `1` is the limit of the partial Euler product as `x → 1⁺`. -/
+theorem normOnePartialLValue_one :
+    normOnePartialLValue ν ϖ S 1 =
+      limUnder (𝓝[>] (1 : ℝ)) fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x :=
+  normOnePartialLValue_of_le_one ν ϖ S le_rfl
+
+/-- The **product of partial L-values** `L_*(S, ν, e) = (∏_{v ∈ S} N(v))^{e²} ∏_{z = 1}^{e}
+|L^S(z, ν)|²` for `e ∈ ℕ`, with `N(v)` the absolute norm of `v`. -/
+def normOnePartialLValueProd (e : ℕ) : ℝ :=
+  (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ e ^ 2 *
+    ∏ z ∈ Finset.Icc 1 e, ‖normOnePartialLValue ν ϖ S z‖ ^ 2
+
+/-- The defining formula of `normOnePartialLValueProd`. -/
+theorem normOnePartialLValueProd_def (e : ℕ) :
+    normOnePartialLValueProd ν ϖ S e = (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ e ^ 2 *
+      ∏ z ∈ Finset.Icc 1 e, ‖normOnePartialLValue ν ϖ S z‖ ^ 2 :=
+  (rfl)
+
+/-- `L_*(S, ν, 0) = 1`. -/
+@[simp]
+theorem normOnePartialLValueProd_zero : normOnePartialLValueProd ν ϖ S 0 = 1 := by
+  simp [normOnePartialLValueProd_def]
+
+/-- The recursion `L_*(e + 1) = (∏_{v ∈ S} N(v))^{2e + 1} |L^S(e + 1, ν)|² L_*(e)`. -/
+theorem normOnePartialLValueProd_succ (e : ℕ) :
+    normOnePartialLValueProd ν ϖ S (e + 1) = (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (2 * e + 1) *
+      ‖normOnePartialLValue ν ϖ S (e + 1 : ℕ)‖ ^ 2 * normOnePartialLValueProd ν ϖ S e := by
+  rw [normOnePartialLValueProd_def, normOnePartialLValueProd_def,
+    Finset.prod_Icc_succ_top (by omega), show (e + 1) ^ 2 = 2 * e + 1 + e ^ 2 by ring, pow_add]
+  ring
+
+/-- The product `L_*(S, ν, e)` for every integer `e`, extended to negative `e` by
+`L_*(S, ν, -e) = L_*(S, ν, e)⁻¹`. -/
+def normOnePartialLValueProdInt (e : ℤ) : ℝ :=
+  normOnePartialLValueProd ν ϖ S e.toNat / normOnePartialLValueProd ν ϖ S (-e).toNat
+
+/-- On natural numbers the integer extension is `L_*(S, ν, e)`. -/
+@[simp]
+theorem normOnePartialLValueProdInt_natCast (e : ℕ) :
+    normOnePartialLValueProdInt ν ϖ S e = normOnePartialLValueProd ν ϖ S e := by
+  simp [normOnePartialLValueProdInt]
+
+/-- `L_*(S, ν, -e) = L_*(S, ν, e)⁻¹`. -/
+@[simp]
+theorem normOnePartialLValueProdInt_neg (e : ℤ) :
+    normOnePartialLValueProdInt ν ϖ S (-e) = (normOnePartialLValueProdInt ν ϖ S e)⁻¹ := by
+  simp [normOnePartialLValueProdInt]
+
+/-- The **one-step factor** `L♯(S, ν, z) = |L^S(z, ν)| (∏_{v ∈ S} N(v))^{z - 1/2}` at a real `z`,
+with `N(v)` the absolute norm of `v`. Its square at `e + 1` is the factor from `L_*(e)` to
+`L_*(e + 1)`. -/
+def normOnePartialLSharp (z : ℝ) : ℝ :=
+  ‖normOnePartialLValue ν ϖ S z‖ * (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (z - 1 / 2)
+
+/-- The defining formula of `normOnePartialLSharp`. -/
+theorem normOnePartialLSharp_def (z : ℝ) :
+    normOnePartialLSharp ν ϖ S z =
+      ‖normOnePartialLValue ν ϖ S z‖ * (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (z - 1 / 2) :=
+  (rfl)
+
+/-- `L♯(S, ν, z) ≥ 0`. -/
+theorem normOnePartialLSharp_nonneg (z : ℝ) : 0 ≤ normOnePartialLSharp ν ϖ S z :=
+  mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (finprod_mem_absNorm_pos S).le _)
+
+/-- The recursion `L_*(e + 1) = L♯(e + 1)² L_*(e)`. -/
+theorem normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
+    normOnePartialLValueProd ν ϖ S (e + 1) =
+      normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 * normOnePartialLValueProd ν ϖ S e := by
+  have hpow : ((∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (((e + 1 : ℕ) : ℝ) - 1 / 2)) ^ 2 =
+      (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (2 * e + 1) := by
+    rw [← Real.rpow_mul_natCast (finprod_mem_absNorm_pos S).le, ← Real.rpow_natCast]
+    congr 1
+    push_cast
+    ring
+  rw [normOnePartialLValueProd_succ, normOnePartialLSharp_def, mul_pow, hpow]
+  ring
+
+/-- The recursion `L_*(e + 1) = L♯(e + 1)² L_*(e)` for the integer extension at `e ∈ ℕ`. -/
+theorem normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
+    normOnePartialLValueProdInt ν ϖ S (e + 1) =
+      normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 * normOnePartialLValueProdInt ν ϖ S e := by
+  rw [← Nat.cast_succ, normOnePartialLValueProdInt_natCast, normOnePartialLValueProdInt_natCast,
+    normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul]
+
+
+section NonzeroWeight
+
+variable {ν ϖ S} {μ : InfinitePlace E → ℤ}
+  (he : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+    IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+    (ν.val x : ℂ) = ∏ w, InfinitePlace.Completion.extensionEmbedding w
+      (w.ideleInfiniteCoord x.val : w.Completion) ^ μ w)
+  (hne : μ ≠ 0) (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+  (hS : S.Finite)
+
+include he hne hϖ hS
+
+/-- The continuation at `1` of the partial Euler product of a character of nonzero weight: a
+function `F`, nonzero at real `s ≥ 1`, that is `L^S(s, ν)` for real `s > 1` and the limit of
+`L^S(x, ν)` as `x → 1⁺` at `1`. -/
+private theorem exists_tendsto_normOnePartialEulerProduct :
+    ∃ F : ℂ → ℂ, Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (𝓝[>] 1) (𝓝 (F 1)) ∧
+      (∀ s : ℝ, 1 < s → F s = normOnePartialEulerProduct ν ϖ S s) ∧ ∀ s : ℝ, 1 ≤ s → F s ≠ 0 := by
+  obtain ⟨F, hF, -, -, hF_real, hF_ne⟩ := exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero
+    (mem_normOneAutomorphicCharacters_iff.mp ν.property) he hne hϖ
+    (hS.union (hS.preimage (Function.Involutive.injective conjPlace_conjPlace).injOn))
+  have hF_eq (s : ℝ) (hs : 1 < s) : F s = normOnePartialEulerProduct ν ϖ S s := by
+    rw [normOnePartialEulerProduct_def, ofNormOneHom_apply]
+    exact hF_real s hs
+  -- `x ↦ F x` is continuous at `1` along the reals, and agrees with the Euler product for `x > 1`.
+  have h_cont : Tendsto (fun x : ℝ ↦ F x) (𝓝[>] 1) (𝓝 (F 1)) :=
+    (hF.continuousAt.comp_of_eq Complex.continuous_ofReal.continuousAt Complex.ofReal_one).tendsto
+      |>.mono_left nhdsWithin_le_nhds
+  exact ⟨F, h_cont.congr' (eventually_nhdsWithin_of_forall hF_eq), hF_eq, hF_ne⟩
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the partial
+Euler product `L^S(x, ν)` tends to `L^S(1, ν)` as `x → 1⁺`. -/
+theorem tendsto_normOnePartialEulerProduct_normOnePartialLValue_one :
+    Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (𝓝[>] 1)
+      (𝓝 (normOnePartialLValue ν ϖ S 1)) := by
+  obtain ⟨F, h_tendsto, -, -⟩ := exists_tendsto_normOnePartialEulerProduct he hne hϖ hS
+  rwa [normOnePartialLValue_one, h_tendsto.limUnder_eq]
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the partial
+L-value `L^S(z, ν)` does not vanish, in particular at every real `z ≥ 1`. -/
+theorem normOnePartialLValue_ne_zero (z : ℝ) : normOnePartialLValue ν ϖ S z ≠ 0 := by
+  obtain ⟨F, h_tendsto, hF_eq, hF_ne⟩ := exists_tendsto_normOnePartialEulerProduct he hne hϖ hS
+  by_cases hz : 1 < z
+  · rw [normOnePartialLValue_of_one_lt _ _ _ hz, ← hF_eq z hz]
+    exact hF_ne z hz.le
+  · rw [normOnePartialLValue_of_le_one _ _ _ (not_lt.1 hz), h_tendsto.limUnder_eq]
+    simpa using hF_ne 1 le_rfl
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the partial
+L-value `x ↦ L^S(x, ν)` is continuous on `[1, ∞)`. -/
+theorem continuousOn_normOnePartialLValue :
+    ContinuousOn (normOnePartialLValue ν ϖ S) (Set.Ici 1) := by
+  have hshift : (ofNormOneHom ν).shift = 0 := by
+    rw [ofNormOneHom_apply]
+    exact shift_ofNormOne _
+  have hE : ContinuousOn (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (Set.Ioi 1) := by
+    refine (continuousOn_primeEulerProduct fun v ↦ ?_).congr fun x _ ↦
+      normOnePartialEulerProduct_def ν ϖ S x
+    exact (norm_indicator_le_norm_self _ v).trans
+      (norm_finiteComponent_eq_one_of_shift_eq_zero hshift v (ϖ v)).le
+  intro x hx
+  rcases (Set.mem_Ici.1 hx).eq_or_lt with rfl | hx1
+  · -- at `1` the partial L-value is the limit of the Euler product from the right
+    refine continuousWithinAt_Ioi_iff_Ici.1 ?_
+    exact (tendsto_normOnePartialEulerProduct_normOnePartialLValue_one he hne hϖ hS).congr'
+      (eventually_nhdsWithin_of_forall fun y hy ↦ (normOnePartialLValue_of_one_lt ν ϖ S hy).symm)
+  · -- on `(1, ∞)` the partial L-value is the Euler product
+    refine (((hE x hx1).continuousAt (Ioi_mem_nhds hx1)).congr ?_).continuousWithinAt
+    filter_upwards [Ioi_mem_nhds hx1] with y hy
+    exact (normOnePartialLValue_of_one_lt ν ϖ S hy).symm
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
+`L_*(S, ν, e) > 0` for every `e ∈ ℕ`. -/
+theorem normOnePartialLValueProd_pos (k : ℕ) : 0 < normOnePartialLValueProd ν ϖ S k := by
+  rw [normOnePartialLValueProd_def]
+  exact mul_pos (pow_pos (finprod_mem_absNorm_pos S) _) (Finset.prod_pos fun z _ ↦
+    pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _)
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
+`L_*(S, ν, e) > 0` for every integer `e`. -/
+theorem normOnePartialLValueProdInt_pos (k : ℤ) : 0 < normOnePartialLValueProdInt ν ϖ S k :=
+  div_pos (normOnePartialLValueProd_pos he hne hϖ hS _)
+    (normOnePartialLValueProd_pos he hne hϖ hS _)
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
+`L♯(S, ν, z) > 0` for every real `z`, in particular for `z ≥ 1`. -/
+theorem normOnePartialLSharp_pos (z : ℝ) : 0 < normOnePartialLSharp ν ϖ S z :=
+  mul_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z))
+    (Real.rpow_pos_of_pos (finprod_mem_absNorm_pos S) _)
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the downward
+recursion `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`. -/
+theorem normOnePartialLValueProdInt_neg_natCast_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
+    normOnePartialLValueProdInt ν ϖ S (-e) =
+      normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 *
+        normOnePartialLValueProdInt ν ϖ S (-(e + 1)) := by
+  rw [normOnePartialLValueProdInt_neg, normOnePartialLValueProdInt_neg,
+    normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_mul, mul_inv,
+    mul_inv_cancel_left₀ (pow_pos (normOnePartialLSharp_pos he hne hϖ hS _) 2).ne']
+
+end NonzeroWeight
+
+end TauCeti.GlobalNumberFields.HeckeCharacter

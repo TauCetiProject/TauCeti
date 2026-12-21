@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Points
 public import TauCeti.GroupTheory.GroupExtension.Gauge
-public import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
 # Regular factor sets of vector extensions
@@ -37,7 +36,7 @@ The factor-set and gauge calculations reuse `TauCeti.GroupExtension.factorSetFun
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct
+open scoped TensorProduct TauCeti.Comodule
 
 namespace TauCeti.CommHopfAlgCat.IsShortExact
 
@@ -92,6 +91,11 @@ theorem vectorPointsExtension_inl (A : CommAlgCat.{u} R)
 @[simp]
 theorem vectorPointsExtension_rightHom (A : CommAlgCat.{u} R) :
     (h.vectorPointsExtension s hs A).rightHom = BialgHom.mapDomain p.hom := (rfl)
+
+/-- The point section of a regular section is a section of the projection of points. -/
+theorem mapDomain_vectorPointsSection (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :
+    BialgHom.mapDomain p.hom (h.vectorPointsSection s hs A g) = g :=
+  (h.vectorPointsSection s hs A).rightHom_section g
 
 /-- Tensor coordinates for the kernel inclusion are natural in the value algebra. -/
 theorem mapValue_vectorPointsExtension_inl {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
@@ -196,24 +200,17 @@ theorem hochschildDifferential_vectorFactorSet :
     Comodule.hochschildDifferential R D (Module.Dual R P) 2 (h.vectorFactorSet s hs) = 0 := by
   apply (Comodule.hochschildDifferential_two_eq_zero_iff (Module.Dual R P) _).mpr
   intro A _ _ g j k
-  let := MulDistribMulAction.compHom (Multiplicative (A ⊗[R] Module.Dual R P))
-    (Comodule.pointsRepresentation (R := R) (H := D) (A := A) (Module.Dual R P)).toMulAut
-  have hsmul (g : WithConv (D →ₐ[R] A)) (x : Multiplicative (A ⊗[R] Module.Dual R P)) :
-      g • x = Multiplicative.ofAdd (Comodule.endOfPoint (Module.Dual R P) g.ofConv x.toAdd) := by
-    exact (Representation.toMulAut_apply _ g x).trans
-      (congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd))
-        (Comodule.pointsRepresentation_apply (Module.Dual R P) g))
   have ha : (h.vectorPointsExtension s hs (CommAlgCat.of R A)).InducesAction := by
     apply GroupExtension.inducesAction_iff.mpr
     intro e x
-    rw [hsmul]
+    rw [WithConv.points_smul_def]
     simpa only [ofAdd_toAdd] using hact (CommAlgCat.of R A) e x.toAdd
   have hc := GroupExtension.isMulCocycle₂_factorSetFun
     (h.vectorPointsSection s hs (CommAlgCat.of R A)) ha g j k
   have hadd := congrArg Multiplicative.toAdd hc
   simp only [toAdd_mul] at hadd
   simp only [h.pointTwoCochain_vectorFactorSet s hs (CommAlgCat.of R A)]
-  simp only [hsmul, toAdd_ofAdd] at hadd
+  simp only [WithConv.points_smul_def, toAdd_ofAdd] at hadd
   linear_combination (norm := module) -hadd
 
 /-- Changing a regular section by a regular one-cochain changes its factor set by `db`.

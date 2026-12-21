@@ -75,7 +75,7 @@ variable {R H : Type*} [CommRing R] [AddCommGroup H] {N : H →+ ℝ} {ψ : H �
 
 /-- When `ψ = 0`, the lifts of degree `n` of the generators are the generators of degree `n`. -/
 private theorem dvd_sub_iff_of_eq_zero (hψ₀ : ψ = 0) {n d : ℤ} : ψ g ∣ n - d ↔ d = n := by
-  rw [hψ₀, AddMonoidHom.zero_apply, zero_dvd_iff, sub_eq_zero, eq_comm]
+  rw [hψ₀, zero_apply, zero_dvd_iff, sub_eq_zero, eq_comm]
 
 /-- When `ψ = 0`, the coefficient of the lift of `k` in the differential of the lift of `i` in the
 integer complex is the entry of the parity matrix, whatever the degrees `n` and `n'`: it vanishes
@@ -90,7 +90,7 @@ private theorem repr_integerComplex_d_integerComplexBasis (hψ₀ : ψ = 0) (n n
   · subst h
     rw [integerComplex_d_basis, Basis.repr_sum_self]
   rw [(integerComplex ψ g deg D hg hD hDD).shape n n' h, ModuleCat.hom_zero,
-    LinearMap.zero_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply, eq_comm]
+    LinearMap.zero_apply, map_zero, FunLike.coe_zero, Pi.zero_apply, eq_comm]
   by_contra hne
   have hik := deg_eq_add_one_of_parityMatrix_ne_zero_of_eq_zero hψ₀ hD i k hne
   have hi := (dvd_sub_iff_of_eq_zero hψ₀).1 i.property

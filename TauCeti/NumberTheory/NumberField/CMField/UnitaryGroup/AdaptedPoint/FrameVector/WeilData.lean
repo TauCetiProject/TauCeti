@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.Matrix
 
 /-!
 # Finite frame vectors and Weil data
@@ -25,6 +25,9 @@ expressed in the frames.
   `finVec(F_f(a, w, b)) = F(finVec a, finVec b, finVec w)` for the adelic frames `F`.
 * `TauCeti.IsotropicSplitting.semichar_finFrameVector`: `semi(F_f(a, w, b)) = semi(w)` when
   `a* b + b* a = 0`.
+* `TauCeti.IsotropicSplitting.IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt`: for `g` adapted
+  to `t`, a real vector `y` is `F` applied to the real vectors of its frame coordinates
+  `Φ(F_l)ᴴ y`, `Φ(F_k)ᴴ y`, `Φ(F_ι)ᴴ y`.
 
 ## References
 
@@ -32,7 +35,9 @@ Ported from steps of the proofs of `New.Space.Splitting.IsMixedLaw.apply_omega_r
 (the finite vector) and `New.Space.Splitting.IsAdapted.omega_projOn_of_isMixedLaw` (the
 semicharacter) in `src/Lib/Weil/MixedModel/ZeroTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The frame coordinates of a real vector are a
+step of the proof of `New.Space.Splitting.IsAdapted.exists_apply_zero_omega_integrated_eq` in
+`src/Lib/Weil/MixedModel/RealTheta.lean` at the same commit.
 -/
 
 public section
@@ -75,5 +80,22 @@ theorem semichar_finFrameVector {a : p → 𝔸ᶠ[E]} (w : n₀ → 𝔸ᶠ[E])
   rw [h, zero_add] at h_dot
   simp only [dotProduct, Pi.star_apply] at h_dot
   rw [semichar_apply, semichar_apply, h_dot]
+
+variable {D g t} in
+/-- **Frame coordinates of a real vector.** For `g` adapted to `t`, let `F` be the frames of `D`
+seen from `g` and scaled by `t`, with blocks `F_l`, `F_k`, `F_ι`. A real vector `y` is `F` applied
+to the real vectors of its frame coordinates `Φ(F_l)ᴴ y`, `Φ(F_k)ᴴ y` and `Φ(F_ι)ᴴ y`. -/
+theorem IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt (hg : D.IsAdapted g t)
+    [DecidableEq (InfinitePlace E)] (y : InfinitePlace E × n → ℂ) :
+    W.realVec y = (D.adelicFramesAt g t).adelicMulVec
+      (W.realBlockVec ((Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
+        ((Φ.realMatrixK (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
+        ((Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ *ᵥ y)) := by
+  have h_card : Fintype.card n = Fintype.card ((p ⊕ p) ⊕ n₀) := by
+    rw [D.card_eq, Fintype.card_sum, Fintype.card_sum]
+    ring
+  exact W.realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one _
+    ((mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq h_card.symm)).1
+      (isAdapted_iff.1 hg).conjTranspose_mul_self) y
 
 end TauCeti.IsotropicSplitting

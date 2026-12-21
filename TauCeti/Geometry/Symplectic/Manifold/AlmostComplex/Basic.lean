@@ -59,6 +59,8 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
   model manifold.
 * `TauCeti.SmoothAlmostComplexStructure.product`: the standard smooth almost complex structure on
   `V × V`, sending `(v, w)` to `(-w, v)`.
+* `TauCeti.SmoothAlmostComplexStructure.product_eq_constSmooth`: for finite-dimensional `V` it is
+  the constant structure of `TauCeti.AlmostComplexStructure.product V`.
 * `TauCeti.SmoothAlmostComplexStructure.ofTangentCoordChangeISMul`: multiplication by `i` on the
   tangent spaces of a manifold modelled on a complex normed space, as a smooth almost complex
   structure, when the tangent coordinate changes commute with multiplication by `i`. The almost
@@ -441,6 +443,13 @@ lemma constSmooth_apply (J : AlmostComplexStructure V) (x v : V) :
   congrArg (fun A : V →L[ℝ] V ↦ A v)
     (SmoothAlmostComplexStructure.const_toEndomorphism_apply _ _ x)
 
+/-- The constant smooth almost complex structure of `J` is the constant structure of the
+continuous linear map underlying `J`. -/
+lemma constSmooth_eq_const (J : AlmostComplexStructure V) :
+    J.constSmooth = SmoothAlmostComplexStructure.const
+      (LinearMap.toContinuousLinearMap J.toLinearMap) J.apply_apply :=
+  (rfl)
+
 /-- Under the canonical identification of a self-model tangent fiber with the model space,
 evaluating a constant smooth almost complex structure is evaluating its defining linear map. -/
 @[simp]
@@ -490,6 +499,13 @@ lemma product_almostComplexStructureAt {V : Type*} [NormedAddCommGroup V] [Norme
     (product V).almostComplexStructureAt x = AlmostComplexStructure.product V := by
   ext v
   exact product_apply x v
+
+/-- On a finite-dimensional space `V`, the standard smooth almost complex structure on `V × V` is
+the constant structure made from the pointwise structure `AlmostComplexStructure.product V`. -/
+lemma product_eq_constSmooth {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] : product V = (AlmostComplexStructure.product V).constSmooth :=
+  ext fun x v ↦ (product_apply x v).trans
+    (AlmostComplexStructure.constSmooth_apply (AlmostComplexStructure.product V) x v).symm
 
 end SmoothAlmostComplexStructure
 

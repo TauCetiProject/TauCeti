@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalHomeomorph
 public import TauCeti.CategoryTheory.Preadditive.NSMul
+public import TauCeti.Topology.Homeomorph.Action
 public import TauCeti.Topology.ImplicitAtlas.Basic
 
 import TauCeti.Topology.IsLocalHomeomorph.Basic
@@ -186,7 +187,7 @@ theorem localHomologyMap_zeroSetAct_comp_localHomologyFootprintMapIso_hom {I J :
     (h : I ⊆ J) (g : (α : J) → Γ α) {x y : kuranishiZeroSet 𝒜.kuranishi I J}
     (hxy : 𝒜.zeroSetAct I g x = y) (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I) (k : ℕ) :
     localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-          (𝒜.zeroSetAct_preimage_singleton_subset I g hxy) k ≫
+          (Homeomorph.preimage_singleton_subset_of_apply_eq hxy) k ≫
         (𝒜.localHomologyFootprintMapIso R h y
           (𝒜.footprintMap_zeroSetAct_mem_regLocus h g hxy hx) k).hom =
       (𝒜.localHomologyFootprintMapIso R h x hx k).hom ≫
@@ -219,16 +220,16 @@ theorem localHomologyMap_zeroSetAct_comp_localHomologyFootprintMapIso_hom {I J :
   -- On `Z_IJ`, the action of `g` is read on `P` by excision.
   have e₂ : (localHomologyIsoOfIsOpenEmbedding R hP ⟨x, hx'⟩ k).hom ≫
       localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-        (𝒜.zeroSetAct_preimage_singleton_subset I g rfl) k =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq (e := 𝒜.zeroSetAct I g) rfl) k =
       localHomologyMap R gP.toContinuousMap hgP k ≫
         (localHomologyIsoOfIsOpenEmbedding R hP ⟨𝒜.zeroSetAct I g x, hy⟩ k).hom :=
     localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hP hP ⟨x, hx'⟩
       ⟨𝒜.zeroSetAct I g x, hy⟩ (fun z ↦ (hgP_coe z).symm) hgP
-      (𝒜.zeroSetAct_preimage_singleton_subset I g rfl) k
+      (Homeomorph.preimage_singleton_subset_of_apply_eq (e := 𝒜.zeroSetAct I g) rfl) k
   have e₃ : (localHomologyIsoOfIsOpenEmbedding R hP ⟨x, hx'⟩ k).inv ≫
       localHomologyMap R gP.toContinuousMap hgP k =
       localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-        (𝒜.zeroSetAct_preimage_singleton_subset I g rfl) k ≫
+        (Homeomorph.preimage_singleton_subset_of_apply_eq (e := 𝒜.zeroSetAct I g) rfl) k ≫
         (localHomologyIsoOfIsOpenEmbedding R hP ⟨𝒜.zeroSetAct I g x, hy⟩ k).inv := by
     rw [Iso.inv_comp_eq, reassoc_of% e₂, Iso.hom_inv_id, Category.comp_id]
   rw [localHomologyFootprintMapIso_hom, localHomologyFootprintMapIso_hom, Category.assoc,
@@ -243,7 +244,7 @@ theorem localHomologyMap_zeroSetAct_eq_zsmul_id_iff {I J : Finset A} (h : I ⊆ 
     (g : (α : J) → Γ α) {x : kuranishiZeroSet 𝒜.kuranishi I J} (hgx : 𝒜.zeroSetAct I g x = x)
     (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I) (k : ℕ) (c : ℤ) :
     localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-        (𝒜.zeroSetAct_preimage_singleton_subset I g hgx) k = c • 𝟙 _ ↔
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hgx) k = c • 𝟙 _ ↔
       localHomologyMap R (act I (Finset.restrict₂ (π := Γ) h g)).toContinuousMap
         (𝒜.act_preimage_singleton_footprintMap_subset h g hgx) k = c • 𝟙 _ :=
   (𝒜.localHomologyFootprintMapIso R h x hx k).eq_zsmul_id_iff_of_comp_hom_eq_hom_comp

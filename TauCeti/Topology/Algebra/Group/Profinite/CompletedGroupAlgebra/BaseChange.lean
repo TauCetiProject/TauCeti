@@ -57,6 +57,8 @@ compactness/finite-quotient hypotheses beyond `[Group Γ] [TopologicalSpace Γ]`
   `TauCeti.completedGroupAlgebra.mapRingHom_of`: levelwise and group-element formulas for
   `mapRingHom`, together with `mapRingHom_id`, `mapRingHom_comp`, `mapRingHom_injective`, and
   `continuous_mapRingHom`.
+* `TauCeti.completedGroupAlgebra.mapRingHom_surjective`: over a compact Hausdorff coefficient
+  ring, change of coefficients along a surjection with closed kernel is surjective.
 * `TauCeti.completedGroupAlgebra.baseChange_bijective`: `baseChange R S Γ` is bijective whenever
   `S` is finite and free over `R`.
 * `TauCeti.completedGroupAlgebra.baseChangeEquiv_symm_baseChange`,
@@ -264,6 +266,29 @@ theorem continuous_mapRingHom [TopologicalSpace R] [TopologicalSpace S] {f : R �
     continuous_mapAddMonoidHom (Γ := Γ) (f := (f : R →+ S))
       (by simpa only [AddMonoidHom.coe_ofClass] using hf)
 
+/-- **Change of coefficients along a surjection is surjective.** Over a compact Hausdorff
+coefficient ring `R`, and when the open normal quotients of `Γ` are finite, a surjective ring
+homomorphism `f : R →+* S` with closed kernel, such as the residue map `ℤ_p → 𝔽_p`, induces a
+surjection `R[[Γ]] → S[[Γ]]`. -/
+theorem mapRingHom_surjective [TopologicalSpace R] [IsTopologicalAddGroup R] [CompactSpace R]
+    [T2Space R] [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)] {f : R →+* S}
+    (hf : Function.Surjective f) (hker : IsClosed (RingHom.ker f : Set R)) :
+    Function.Surjective (mapRingHom Γ f) := by
+  refine surjective_of_isClosed_of_exists_proj_eq (fun y V ↦ ?_) (fun y V ↦ ?_)
+  · -- At each coefficient the condition is membership in a translate of the closed ideal `ker f`.
+    have : {x | proj S Γ V (mapRingHom Γ f x) = proj S Γ V y} = ⋂ g,
+        (fun x ↦ (proj R Γ V x).coeff g) ⁻¹'
+          {r | r - (hf ((proj S Γ V y).coeff g)).choose ∈ RingHom.ker f} := by
+      ext x
+      simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_ofPred_eq, RingHom.mem_ker, map_sub,
+        (hf _).choose_spec, sub_eq_zero, ← MonoidAlgebra.coeff_inj, Finsupp.ext_iff,
+        coeff_proj_mapRingHom]
+    rw [this]
+    exact isClosed_iInter fun g ↦ (hker.preimage (continuous_sub_right _)).preimage
+      (continuous_coeff_proj R Γ V g)
+  · obtain ⟨x, hx⟩ := mapRingHom_comp_proj_surjective hf V (proj S Γ V y)
+    exact ⟨x, by simpa using hx⟩
+
 end MapCoefficients
 
 section BaseChange
@@ -279,7 +304,7 @@ theorem mapAddMonoidHom_smul_mapRingHom (g : S →ₗ[R] R) (s : S) (x : complet
     mapAddMonoidHom Γ g.toAddMonoidHom (s • mapRingHom Γ (algebraMap R S) x) = g s • x :=
   ext fun U ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun a ↦ by
     simp only [coeff_proj_mapAddMonoidHom, map_smul, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, coeff_proj_mapRingHom, LinearMap.toAddMonoidHom_coe, smul_eq_mul]
+      smul_apply, coeff_proj_mapRingHom, LinearMap.toAddMonoidHom_coe, smul_eq_mul]
     rw [mul_comm s, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
 
 variable {R S Γ} in
@@ -350,7 +375,7 @@ private theorem baseChange_comp_baseChangeInvAux {ι : Type*} [Fintype ι]
   apply MonoidAlgebra.coeff_injective
   ext a
   simp only [map_sum, map_smul, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, coeff_proj_mapRingHom,
+    sum_apply, smul_apply, coeff_proj_mapRingHom,
     coeff_proj_mapAddMonoidHom, LinearMap.toAddMonoidHom_coe, Module.Basis.coord_apply,
     smul_eq_mul, mul_comm (b _), ← Algebra.smul_def]
   exact b.sum_repr ((proj S Γ U y).coeff a)

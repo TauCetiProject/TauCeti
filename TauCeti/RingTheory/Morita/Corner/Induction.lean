@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Morita.Corner.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.RingTheory.Morita.Corner.Exact
+public import TauCeti.Algebra.Module.Projective.Semilinear
 
 /-!
 # Induction along a ring homomorphism into a corner ring
@@ -47,6 +49,12 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
   `algebraMap k B`, for a `k`-algebra `B`.
 * `IsIdempotentElem.Induction.spanSingletonEquiv he φ hf`: the module induced from the left
   ideal `Af` of an idempotent `f` is the left ideal `B φ(f)`.
+
+## Main results
+
+* `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
+  preserves finitely generated modules and projective modules. Projectivity follows by lifting
+  maps through surjections on corners and applying the universal property of induction.
 
 ## References
 
@@ -89,6 +97,13 @@ def toIdeal : he.InductionBimodule φ ≃ₗ[B] (Ideal.span {e} : Ideal B) := Li
 
 /-- The underlying element of `B`. -/
 def val (x : he.InductionBimodule φ) : B := (toIdeal x : B)
+
+@[simp]
+theorem coe_toIdeal (x : he.InductionBimodule φ) : (toIdeal x : B) = x.val := (rfl)
+
+@[simp]
+theorem val_toIdeal_symm (x : (Ideal.span {e} : Ideal B)) :
+    ((toIdeal (φ := φ)).symm x).val = (x : B) := (rfl)
 
 /-- The element `b * e` of `Be`. -/
 def mk (b : B) : he.InductionBimodule φ :=
@@ -276,6 +291,24 @@ def includeRight : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (he.Induction 
 theorem coe_includeRight_apply (n : N) : (includeRight he φ N n : he.Induction φ N) =
     tmul he φ 1 n := (rfl)
 
+/-- The unit of induction along a surjection onto a corner is surjective. -/
+theorem includeRight_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (includeRight he φ N) := by
+  rintro ⟨x, hx⟩
+  suffices ∃ n : N, tmul he φ 1 n = e • x by
+    obtain ⟨n, hn⟩ := this
+    refine ⟨n, Subtype.ext ?_⟩
+    rw [coe_includeRight_apply, hn, he.smul_eq_self_of_mem_smul_top hx]
+  clear hx
+  induction x using induction_on with
+  | tmul b n =>
+    obtain ⟨a, ha⟩ := hφ (he.compress b)
+    exact ⟨a • n, by rw [tmul_smul, ha, one_mul, val_compress, tmul_mul_self, smul_tmul]⟩
+  | add x y hx hy =>
+    obtain ⟨m, hm⟩ := hx
+    obtain ⟨n, hn⟩ := hy
+    exact ⟨m + n, by rw [tmul_add, hm, hn, smul_add]⟩
+
 /-- The balanced biadditive map `(x, n) ↦ x • g n` attached to a `φ`-semilinear map `g`. -/
 private def liftAux (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) :
     he.InductionBimodule φ →ₗ[ℤ] N →ₗ[ℤ] Q :=
@@ -422,6 +455,19 @@ noncomputable def functor : ModuleCat.{v} A ⥤ ModuleCat.{max u₂ v} B where
   map g := ModuleCat.ofHom (map he φ g.hom)
   map_id _ := ModuleCat.hom_ext map_id
   map_comp g g' := ModuleCat.hom_ext (map_comp g.hom g'.hom)
+
+variable {he φ} in
+/-- Induction depends only on the idempotent and the underlying values of its scalar action. -/
+theorem functor_congr {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+    (hφ : ∀ x, (φ x).val = (ψ x).val) :
+    functor.{u₁, u₂, v} he φ = functor hf ψ := by
+  have h : e = f := by simpa using hφ 1
+  subst f
+  have hψ : φ = ψ := by
+    ext x
+    exact Subtype.ext (hφ x)
+  subst ψ
+  rfl
 
 @[simp]
 theorem functor_obj (N : ModuleCat.{v} A) :
@@ -578,7 +624,76 @@ theorem spanSingletonEquiv_symm_apply (y : (Ideal.span {(φ f).val} : Ideal B)) 
     LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.toSpanSingleton_apply, smul_tmul,
     mul_one]
 
+variable (he φ) {g : B} (hg : (φ f).val = g)
+
+/-- Induction of the principal ideal `Af`, with the image of `f` identified with `g`:
+`Be ⊗_A Af ≅ Bg`. -/
+noncomputable def spanSingletonEquivOfEq :
+    he.Induction φ (Ideal.span {f} : Ideal A) ≃ₗ[B] (Ideal.span {g} : Ideal B) :=
+  (spanSingletonEquiv he φ hf).trans
+    (LinearEquiv.ofEq _ _ (by rw [← hg]))
+
+/-- Induction of `Af` with image generator `g` sends `be ⊗ x` to `be φ(x)`. -/
+@[simp]
+theorem coe_spanSingletonEquivOfEq_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
+    (spanSingletonEquivOfEq he φ hf hg (tmul he φ b x) : B) = b * (φ x.val).val := by
+  rw [spanSingletonEquivOfEq, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_spanSingletonEquiv_tmul]
+
+/-- The inverse of induction of `Af` with image generator `g` sends `y ∈ Bg` to `y ⊗ f`. -/
+@[simp]
+theorem spanSingletonEquivOfEq_symm_apply (y : (Ideal.span {g} : Ideal B)) :
+    (spanSingletonEquivOfEq he φ hf hg).symm y =
+      tmul he φ y.val (TauCeti.spanSingletonGenerator f) := by
+  rw [spanSingletonEquivOfEq, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    spanSingletonEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
+
 end SpanSingleton
+
+section FiniteProjective
+
+variable {he φ} {N : Type v} [AddCommGroup N] [Module A N]
+
+/-- Induction preserves finite generation: `Be ⊗_A N` is generated over `B` by the tensors
+`e ⊗ n` for `n` running over generators of `N`. -/
+instance finite [Module.Finite A N] : Module.Finite B (he.Induction φ N) := by
+  classical
+  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := A) (M := N)
+  refine ⟨⟨S.image (tmul he φ 1), Submodule.eq_top_iff'.2 fun x ↦ ?_⟩⟩
+  induction x using induction_on with
+  | tmul b n =>
+    rw [tmul_eq_smul_one_tmul]
+    refine Submodule.smul_mem _ b ?_
+    have hn : n ∈ Submodule.span A (S : Set N) := hS ▸ Submodule.mem_top
+    induction hn using Submodule.span_induction with
+    | mem x hx => exact Submodule.subset_span (by simpa using ⟨x, hx, rfl⟩)
+    | zero => simp
+    | add x y _ _ hx hy => rw [tmul_add]; exact add_mem hx hy
+    | smul a x _ hx => rw [one_tmul_smul]; exact Submodule.smul_mem _ _ hx
+  | add x y hx hy => exact add_mem hx hy
+
+/-- Induction preserves projectivity: lift the unit map through the surjection on corners,
+then extend the lift by the universal property of induction. -/
+instance projective [Module.Projective A N] : Module.Projective B (he.Induction φ N) := by
+  apply Module.Projective.of_lifting_property''
+  intro f hf
+  let F : ↥(e • (⊤ : Submodule ℤ (he.Induction φ N →₀ B))) →ₗ[he.Corner]
+      ↥(e • (⊤ : Submodule ℤ (he.Induction φ N))) :=
+    (he.cornerFunctor.map (ModuleCat.ofHom f)).hom
+  have hF_apply (x) : (F x).val = f x.val :=
+    he.coe_cornerFunctor_map_hom_apply (ModuleCat.ofHom f) x
+  have : CategoryTheory.Epi (ModuleCat.ofHom f) :=
+    (ModuleCat.epi_iff_surjective _).2 hf
+  have hF : Function.Surjective F :=
+    (ModuleCat.epi_iff_surjective _).1
+      (CategoryTheory.Functor.map_epi he.cornerFunctor (ModuleCat.ofHom f))
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property_semilinear F hF (includeRight he φ N)
+  refine ⟨lift g, hom_ext fun n ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.id_apply, lift_tmul, one_smul]
+  simpa only [LinearMap.comp_apply, hF_apply, coe_includeRight_apply] using
+    congrArg Subtype.val (LinearMap.congr_fun hg n)
+
+end FiniteProjective
 
 end Induction
 

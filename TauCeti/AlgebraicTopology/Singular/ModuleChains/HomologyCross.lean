@@ -325,7 +325,7 @@ theorem singularChains_d_shuffleChainOneOne {x : (toSSet.obj (of A)) _⦋1⦌}
   rw [← iCycles_cyclesMap_cyclesCross x y _
     (iCycles_moduleCatCyclesMk (hm := ChainComplex.next_nat_succ 0) (hx := hx)) _
     (iCycles_moduleCatCyclesMk (hm := ChainComplex.next_nat_succ 0) (hx := hy))]
-  exact iCycles_d_apply _ 2 1 _
+  exact moduleCat_d_iCycles_apply _ 2 1 _
 
 /-- **The cross product of two classes of degree one** is the class of the shuffle product: for
 cycles `z` of `A` and `z'` of `B` lying over the chains of singular `1`-simplices `x` and `y`, and

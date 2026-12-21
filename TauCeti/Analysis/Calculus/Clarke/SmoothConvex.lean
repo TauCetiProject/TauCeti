@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Clarke's generalized gradient of smooth and of convex functions
@@ -33,11 +33,15 @@ below `c` for every `y` near `x` and every `t ∈ (0, s]`.
 
 ## Main results
 
+* `TauCeti.limsup_slope_le_clarkeDirDeriv`: the upper limit of the difference quotients at `x`
+  is at most `f°(x; v)`.
 * `TauCeti.le_clarkeDirDeriv_of_tendsto`, `HasLineDerivAt.le_clarkeDirDeriv`: a limit of the
   difference quotients at `x` is at most `f°(x; v)`.
 * `TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt`, `HasFDerivAt.mem_clarkeSubdiff`: a
   Gâteaux derivative, in particular a Fréchet derivative, is a generalized gradient.
-* `HasStrictFDerivAt.tendsto_clarke_slope`, `HasStrictFDerivAt.clarkeDirDeriv_eq`,
+* `HasStrictFDerivAt.tendsto_inv_smul_clarke_slope`, `HasStrictFDerivAt.tendsto_clarke_slope`:
+  for a strict derivative `A`, the difference quotients tend to `A v` as `(y, t) → (x, 0⁺)`.
+* `HasStrictFDerivAt.clarkeDirDeriv_eq`,
   `HasStrictFDerivAt.clarkeSubdiff_eq`: for a strict derivative `f'`, `f°(x; v) = f' v` and the
   generalized gradient is `{f'}`.
 * `TauCeti.mem_clarkeSubdiff_of_hasFDerivAt_and_eq_of_hasStrictFDerivAt`: both statements.
@@ -57,16 +61,23 @@ section TopologicalVectorSpace
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {f : E → ℝ} {x v : E}
 
+/-- The upper limit of the difference quotients `(f (x + t • v) - f x) / t` as `t ↓ 0` is at
+most Clarke's generalized directional derivative `f°(x; v)`. -/
+theorem TauCeti.limsup_slope_le_clarkeDirDeriv :
+    limsup (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0) ≤
+      TauCeti.clarkeDirDeriv f x v := by
+  have hφ : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) :=
+    tendsto_const_nhds.prodMk tendsto_id
+  rw [TauCeti.clarkeDirDeriv_def]
+  exact hφ.limsup_comp_le_limsup
+    (u := fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal))
+
 /-- A limit `d` of the difference quotients `(f (x + t • v) - f x) / t` as `t ↓ 0` is at most
 Clarke's generalized directional derivative `f°(x; v)`. -/
 theorem TauCeti.le_clarkeDirDeriv_of_tendsto {d : EReal}
     (h : Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0) (𝓝 d)) :
-    d ≤ TauCeti.clarkeDirDeriv f x v := by
-  have hφ : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) :=
-    tendsto_const_nhds.prodMk tendsto_id
-  rw [← h.limsup_eq, TauCeti.clarkeDirDeriv_def]
-  exact limsup_le_limsup_of_le
-    (u := fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal)) hφ
+    d ≤ TauCeti.clarkeDirDeriv f x v :=
+  h.limsup_eq ▸ TauCeti.limsup_slope_le_clarkeDirDeriv
 
 /-- A line derivative `d` of `f` at `x` in the direction `v` is at most Clarke's generalized
 directional derivative `f°(x; v)`. -/
@@ -94,29 +105,37 @@ theorem HasFDerivAt.mem_clarkeSubdiff (hf : HasFDerivAt f f' x) :
     f' ∈ TauCeti.clarkeSubdiff f x :=
   TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt fun v ↦ hf.hasLineDerivAt v
 
-/-- For `f` strictly differentiable at `x` with derivative `f'`, the difference quotients
-`(f (y + t • v) - f y) / t` tend to `f' v` as `y → x` and `t ↓ 0`. -/
-theorem HasStrictFDerivAt.tendsto_clarke_slope (hf : HasStrictFDerivAt f f' x) (v : E) :
-    Tendsto (fun p : E × ℝ ↦ (f (p.1 + p.2 • v) - f p.1) / p.2) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
-      (𝓝 (f' v)) := by
+/-- For `F` strictly differentiable at `x` with derivative `A`, the difference quotients
+`t⁻¹ • (F (y + t • v) - F y)` tend to `A v` as `y → x` and `t ↓ 0`. -/
+theorem HasStrictFDerivAt.tendsto_inv_smul_clarke_slope {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] {F : E → Y} {A : E →L[ℝ] Y} (hF : HasStrictFDerivAt F A x) (v : E) :
+    Tendsto (fun p : E × ℝ ↦ p.2⁻¹ • (F (p.1 + p.2 • v) - F p.1)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
+      (𝓝 (A v)) := by
   have hψ : Tendsto (fun p : E × ℝ ↦ (p.1 + p.2 • v, p.1)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) (𝓝 (x, x)) := by
     refine Tendsto.mono_left ?_ (prod_mono le_rfl nhdsWithin_le_nhds)
     rw [← nhds_prod_eq]
     exact ((continuous_fst.add (continuous_snd.smul continuous_const)).prodMk
       continuous_fst).tendsto' _ _ (by simp)
-  have ho : (fun p : E × ℝ ↦ f (p.1 + p.2 • v) - f p.1 - p.2 * f' v) =o[𝓝 x ×ˢ 𝓝[>] (0 : ℝ)]
+  have ho : (fun p : E × ℝ ↦ F (p.1 + p.2 • v) - F p.1 - p.2 • A v) =o[𝓝 x ×ˢ 𝓝[>] (0 : ℝ)]
       fun p ↦ p.2 := by
-    refine ((hf.isLittleO.comp_tendsto hψ).congr_left fun p ↦ ?_).trans_isBigO
+    refine ((hF.isLittleO.comp_tendsto hψ).congr_left fun p ↦ ?_).trans_isBigO
       (Asymptotics.isBigO_of_le' (c := ‖v‖) _ fun p ↦ ?_)
     · simp [map_smul]
     · simp [norm_smul, mul_comm]
   have hpos : ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] (0 : ℝ), p.2 ≠ 0 :=
     (eventually_mem_nhdsWithin.prod_inr (𝓝 x)).mono fun _ hp ↦ (mem_Ioi.1 hp).ne'
-  have := ho.tendsto_div_nhds_zero.const_add (f' v)
+  have := ho.tendsto_inv_smul_nhds_zero.const_add (A v)
   rw [add_zero] at this
   refine this.congr' (hpos.mono fun p hp ↦ ?_)
-  field_simp
-  ring
+  rw [smul_sub, inv_smul_smul₀ hp]
+  abel
+
+/-- For `f` strictly differentiable at `x` with derivative `f'`, the difference quotients
+`(f (y + t • v) - f y) / t` tend to `f' v` as `y → x` and `t ↓ 0`. -/
+theorem HasStrictFDerivAt.tendsto_clarke_slope (hf : HasStrictFDerivAt f f' x) (v : E) :
+    Tendsto (fun p : E × ℝ ↦ (f (p.1 + p.2 • v) - f p.1) / p.2) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
+      (𝓝 (f' v)) := by
+  simpa only [smul_eq_mul, div_eq_inv_mul] using hf.tendsto_inv_smul_clarke_slope v
 
 /-- For `f` strictly differentiable at `x` with derivative `f'`, Clarke's generalized directional
 derivative is `f°(x; v) = f' v` (Clarke, Theorem 10.8, p. 197). -/
@@ -154,7 +173,7 @@ theorem ConvexOn.clarkeDirDeriv_eq_dirDeriv (hf : ConvexOn ℝ univ f) (hc : Con
       (((f (y + t • v) - f y) / t : ℝ) : EReal) := by
     rw [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
   refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun c hc' ↦ ?_)
-    (TauCeti.le_clarkeDirDeriv_of_tendsto (by simpa only [F, hq] using hepi.tendsto_dirDeriv x v))
+    (TauCeti.le_clarkeDirDeriv_of_tendsto (hf.tendsto_slope_dirDeriv x v))
   -- A quotient at `x` lies below `c`; it stays below `c` near `x` and for smaller steps.
   rw [TauCeti.dirDeriv_def, iInf_lt_iff] at hc'
   obtain ⟨⟨s, hs⟩, hsc⟩ := hc'

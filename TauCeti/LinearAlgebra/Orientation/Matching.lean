@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The matching map of two constraints and its sign
@@ -362,14 +363,6 @@ theorem linearMapSign_matchingMap_of_even (oU : Orientation K U (Fin k))
         (Orientation.reindex K (V × V) (finCongr (by omega)) (prod oV oV hV hV))
         (LinearMap.matchingMap a b) =
       (-1) ^ k * linearMapSign (prod oU oS hU hS) oV (a.coprod b) := by
-  rw [linearMapSign_matchingMap]
-  congr 1
-  rcases Nat.even_or_odd k with hk | hk
-  · rw [(hk.mul_right l).neg_one_pow, hk.neg_one_pow]
-  · have hl : Odd l := by
-      obtain ⟨r, hr⟩ := hkl
-      obtain ⟨t, ht⟩ := hk
-      exact ⟨r - t - 1, by omega⟩
-    rw [(hk.mul hl).neg_one_pow, hk.neg_one_pow]
+  rw [linearMapSign_matchingMap, TauCeti.neg_one_pow_mul_eq_neg_one_pow_of_even_add hkl]
 
 end Orientation

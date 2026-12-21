@@ -108,7 +108,8 @@ theorem map_antidiagDiagEquiv_range_inr :
 theorem isCompl_graph_neg_id_graph_id :
     IsCompl (-LinearMap.id : M →ₗ[R] M).graph (LinearMap.id : M →ₗ[R] M).graph := by
   rw [← map_antidiagDiagEquiv_range_inl, ← map_antidiagDiagEquiv_range_inr]
-  exact (orderIsoMapComap (antidiagDiagEquiv R M)).isCompl_iff.1 isCompl_range_inl_inr
+  exact (orderIsoMapComap (antidiagDiagEquiv R M)).isCompl_iff.1
+    (by rw [LinearMap.range_inl, LinearMap.range_inr]; exact Submodule.isCompl_fst_snd _ _ _)
 
 /-- The automorphism `antidiagDiagEquiv` commutes with any linear map acting diagonally. -/
 theorem antidiagDiagEquiv_prodMap {M' : Type*} [AddCommGroup M'] [Module R M']

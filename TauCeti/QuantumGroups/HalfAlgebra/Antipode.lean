@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.LinearAlgebra.Basis.SMul
-import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Algebra.Star.Free
@@ -41,63 +41,6 @@ namespace TauCeti
 
 open FreeAlgebra Finset
 
-section WordWeight
-
-variable {R I : Type*} [CommMonoid R] (χ : I → I → Rˣ)
-
-/-- The product of the braiding units for the increasing pairs of positions in a word. -/
-def halfWordBraidWeight (w : List I) : Rˣ :=
-  ∏ p ∈ (univ.filter fun p : Fin w.length × Fin w.length => p.1 < p.2), χ w[p.1] w[p.2]
-
-/-- The empty word has braiding weight one. -/
-@[simp]
-theorem halfWordBraidWeight_nil : halfWordBraidWeight χ [] = 1 := by
-  simp [halfWordBraidWeight]
-
-/-- A single letter has no pairs of positions. -/
-@[simp]
-theorem halfWordBraidWeight_singleton (i : I) : halfWordBraidWeight χ [i] = 1 := by
-  apply Finset.prod_eq_one
-  intro p hp
-  have h := (Finset.mem_filter.mp hp).2
-  have hbound := p.2.isLt
-  simp only [List.length_cons, List.length_nil, Nat.zero_add] at hbound
-  omega
-
-private theorem halfWordBraidWeight_eq_prod_prod_Ioi (w : List I) :
-    halfWordBraidWeight χ w = ∏ i : Fin w.length, ∏ j ∈ Ioi i, χ w[i] w[j] := by
-  rw [halfWordBraidWeight, Finset.prod_filter, Fintype.prod_prod_type]
-  simp_rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi]
-
-/-- The weight of a concatenation includes one crossing for each pair of letters from
-different words. -/
-theorem halfWordBraidWeight_append (u v : List I) :
-    halfWordBraidWeight χ (u ++ v) = halfWordBraidWeight χ u * halfWordBraidWeight χ v *
-      ∏ i : Fin u.length, ∏ j : Fin v.length, χ u[i] v[j] := by
-  have h : (u ++ v).length = u.length + v.length := List.length_append
-  have happend (i : Fin (u.length + v.length)) :
-      (u ++ v)[i.cast h.symm] = Fin.append (fun j => u[j]) (fun j => v[j]) i := by
-    induction i using Fin.addCases <;> simp [List.getElem_append_left, List.getElem_append_right]
-  simp only [halfWordBraidWeight_eq_prod_prod_Ioi]
-  rw [← (finCongr h).symm.prod_comp]
-  simp only [finCongr_symm, finCongr_apply, Fin.prod_Ioi_cast]
-  simp_rw [happend]
-  exact prod_prod_Ioi_append χ _ _
-
-/-- Reversing a word preserves its braiding weight when the braiding is symmetric. -/
-theorem halfWordBraidWeight_reverse (hχ : ∀ i j, χ i j = χ j i) (w : List I) :
-    halfWordBraidWeight χ w.reverse = halfWordBraidWeight χ w := by
-  have h : w.reverse.length = w.length := List.length_reverse
-  have hreverse (i : Fin w.length) : w.reverse[i.cast h.symm] = w[Fin.revPerm i] := by
-    simp [Fin.revPerm, List.getElem_reverse, Nat.sub_sub, Nat.add_comm 1]
-  simp only [halfWordBraidWeight_eq_prod_prod_Ioi]
-  rw [← (finCongr h).symm.prod_comp]
-  simp only [finCongr_symm, finCongr_apply, Fin.prod_Ioi_cast]
-  simp_rw [hreverse]
-  exact prod_prod_Ioi_comp_perm (fun i j => χ w[i] w[j]) Fin.revPerm (fun _ _ => hχ _ _)
-
-end WordWeight
-
 variable {R I : Type*} [CommRing R] (χ : I → I → Rˣ)
 
 local notation "χ₊" => fun i j => (χ i j : R)
@@ -118,14 +61,14 @@ private theorem diagScale_signs_involutive :
 /-- The free braided reversal with a minus sign on every letter, as a linear equivalence. -/
 def freeHalfBraidedReverse : FreeAlgebra R I ≃ₗ[R] FreeAlgebra R I :=
   let b := basisFreeMonoid R I
-  let scaled := b.unitsSMul fun w => (-1 : Rˣ) ^ w.toList.length * halfWordBraidWeight χ w.toList
+  let scaled := b.unitsSMul fun w => (-1 : Rˣ) ^ w.toList.length * w.toList.pairProd χ
   let reverse := FreeAlgebra.starHom.toLinearEquiv.trans (MulOpposite.opLinearEquiv R).symm
   (b.equiv scaled (Equiv.refl _)).trans reverse
 
 /-- Braided reversal reverses a word and multiplies it by its signed braiding weight. -/
 theorem freeHalfBraidedReverse_word (w : List I) :
     freeHalfBraidedReverse χ (word(w)) =
-      ((-1 : R) ^ w.length * (halfWordBraidWeight χ w : R)) • word(w.reverse) := by
+      ((-1 : R) ^ w.length * ↑(w.pairProd χ)) • word(w.reverse) := by
   have hw : word(w) = basisFreeMonoid R I (FreeMonoid.ofList w) := by
     rw [basisFreeMonoid_apply, FreeMonoid.toList_ofList]
   rw [hw, freeHalfBraidedReverse, LinearEquiv.trans_apply, Module.Basis.equiv_apply]
@@ -136,10 +79,10 @@ theorem freeHalfBraidedReverse_word (w : List I) :
 reversed word. -/
 theorem freeHalfBraidedReverse_symm_word (w : List I) :
     (freeHalfBraidedReverse χ).symm (word(w)) =
-      ((-1 : R) ^ w.length * (↑(halfWordBraidWeight χ w.reverse)⁻¹ : R)) • word(w.reverse) := by
+      ((-1 : R) ^ w.length * (↑(w.reverse.pairProd χ)⁻¹ : R)) • word(w.reverse) := by
   rw [LinearEquiv.symm_apply_eq, map_smul, freeHalfBraidedReverse_word,
-    List.length_reverse, List.reverse_reverse, smul_smul]
-  simp [mul_mul_mul_comm, ← mul_pow]
+    List.length_reverse, List.reverse_reverse, smul_smul, mul_mul_mul_comm, ← mul_pow]
+  simp [← Units.val_mul]
 
 /-- Free braided reversal fixes the unit. -/
 @[simp]
@@ -182,7 +125,13 @@ theorem freePairing_inv_freeHalfBraidedReverse (x y : FreeAlgebra R I) :
   rw [← hstar] at hpair
   rw [← freePairing_diagScale_left, diagScale_signs_word, LinearMap.map_smul₂,
     smul_eq_mul, hpair, mul_assoc]
-  simp [halfWordBraidWeight, star_list_prod, List.map_reverse, Function.comp_def]
+  rw [List.pairProd_eq_prod_prod_Ioi]
+  have hweight : (∏ p ∈ univ.filter (fun p : Fin w.toList.length × Fin w.toList.length =>
+      p.1 < p.2), χ w.toList[p.1.val] w.toList[p.2.val]) =
+      ∏ i : Fin w.toList.length, ∏ j ∈ Ioi i, χ w.toList[i.val] w.toList[j.val] := by
+    rw [Finset.prod_filter, Fintype.prod_prod_type]
+    simp_rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi]
+  simp [hweight, star_list_prod, List.map_reverse, Function.comp_def]
 
 include hχ in
 /-- An element is in the radical exactly when its free braided reversal is in the radical. -/
@@ -235,7 +184,7 @@ theorem halfBraidedReverse_generator (i : I) :
 in reverse order. -/
 theorem halfBraidedReverse_word (w : List I) :
     halfBraidedReverse χ hχ (w.map (halfGenerator χ₊ symm₊)).prod =
-      ((-1 : R) ^ w.length * (halfWordBraidWeight χ w : R)) •
+      ((-1 : R) ^ w.length * ↑(w.pairProd χ)) •
         (w.reverse.map (halfGenerator χ₊ symm₊)).prod := by
   simpa only [freeHalfBraidedReverse_word, map_smul, halfMk_list_prod_map_ι] using
     halfBraidedReverse_halfMk χ hχ (word(w))
@@ -243,19 +192,21 @@ theorem halfBraidedReverse_word (w : List I) :
 /-- The inverse reversal on a half-algebra word uses the reciprocal of its signed weight. -/
 theorem halfBraidedReverse_symm_word (w : List I) :
     (halfBraidedReverse χ hχ).symm (w.map (halfGenerator χ₊ symm₊)).prod =
-      ((-1 : R) ^ w.length * (↑(halfWordBraidWeight χ w)⁻¹ : R)) •
+      ((-1 : R) ^ w.length * (↑(w.pairProd χ)⁻¹ : R)) •
         (w.reverse.map (halfGenerator χ₊ symm₊)).prod := by
   rw [← halfMk_list_prod_map_ι, LinearEquiv.symm_apply_eq, ← halfMk_list_prod_map_ι,
-    ← map_smul, halfBraidedReverse_halfMk, ← halfWordBraidWeight_reverse χ hχ w,
+    ← map_smul, halfBraidedReverse_halfMk,
+    ← w.reverse_perm.pairProd_eq (List.pairwise_of_forall hχ),
     ← freeHalfBraidedReverse_symm_word χ w, LinearEquiv.apply_symm_apply]
 
 /-- The square of braided reversal multiplies a word by the square of its braiding weight. -/
 theorem halfBraidedReverse_halfBraidedReverse_word (w : List I) :
     halfBraidedReverse χ hχ (halfBraidedReverse χ hχ (w.map (halfGenerator χ₊ symm₊)).prod) =
-      (halfWordBraidWeight χ w : R) ^ 2 • (w.map (halfGenerator χ₊ symm₊)).prod := by
+      (↑(w.pairProd χ) : R) ^ 2 • (w.map (halfGenerator χ₊ symm₊)).prod := by
   rw [halfBraidedReverse_word, map_smul, halfBraidedReverse_word, List.length_reverse,
-    List.reverse_reverse, halfWordBraidWeight_reverse χ hχ, smul_smul]
-  simp [mul_mul_mul_comm, ← mul_pow, pow_two]
+    List.reverse_reverse, w.reverse_perm.pairProd_eq (List.pairwise_of_forall hχ), smul_smul,
+    mul_mul_mul_comm, ← mul_pow]
+  simp [pow_two]
 
 /-- On products of words, the reversal exchanges the two words with the product of all
 braiding factors between them. -/
@@ -268,7 +219,7 @@ theorem halfBraidedReverse_mul_words (u v : List I) :
   rw [← List.prod_append, ← List.map_append, halfBraidedReverse_word,
     halfBraidedReverse_word χ hχ u, halfBraidedReverse_word χ hχ v]
   simp only [List.reverse_append, List.map_append, List.prod_append, List.length_append, pow_add,
-    halfWordBraidWeight_append, Units.val_mul, Units.coe_prod, smul_mul_smul_comm, smul_smul,
+    List.pairProd_append, Units.val_mul, Units.coe_prod, smul_mul_smul_comm, smul_smul,
     Fin.getElem_fin]
   congr 1
   ac_rfl

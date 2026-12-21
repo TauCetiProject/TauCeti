@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Instances.EuclideanProd
@@ -66,11 +65,11 @@ boundary. Running along one arc backwards and then along the other is a chart at
 So for `ind x ≤ 2` the boundary `∂Ū(x)` is a topological manifold of dimension `ind x - 1`
 (`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`): empty in index `0`, a finite set of
 points in index `1`, and a one-dimensional manifold in index `2`, also at its corners. For a Morse
-function all of whose critical points have index at most two, as on a surface, the representing
-twisting and cell chain systems therefore exist as soon as the boundaries of the Latour cells of
-index two are collared, those of index one being collared already
-(`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_two`).
-From index two on the boundary has corners, and those collars are not treated here.
+function all of whose critical points have index at most two, as on a surface, these are the
+dimensions that the existence of representing twisting and cell chain systems asks for; the
+collars of the boundaries are the other input
+(`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_two`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo`).
 
 ## Main results
 
@@ -88,9 +87,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `eq_or_eq_of_morseLatourCellComp_eq`: a corner lies only on the faces of its two breaks.
 * `nonempty_chartedSpace_morseLatourCellBoundary`: in index at most two, the boundary of a Latour
   cell is a topological manifold of dimension `ind x - 1`.
-* `exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_two`: representing
-  twisting and cell chain systems from the collars of the index-two cells alone, when every index
-  is at most two.
 
 ## References
 
@@ -562,73 +558,6 @@ theorem nonempty_chartedSpace_morseLatourCellBoundary [Countable ι]
     by simpa using he⟩
 
 end Charts
-
-/-! ### Representing chain systems in index at most two -/
-
-section Representing
-
--- The representing chain systems are stated for spaces and levels in the lowest universe.
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
-  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-  {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-
-include h hf hc hdense in
-/-- **Representing twisting and cell chain systems from the collars, in index at most two.** Suppose
-that every critical point has Morse index at most two, as for every Morse function on a surface,
-and let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`. If the boundary `∂Ū(x)`
-of the Latour cell of every critical point `x` of Morse index two is collared, then some twisting
-chain system on the trajectory spaces represents their fundamental classes relative to the
-boundaries, and some cell chain system over it represents the fundamental classes of the Latour
-cells relative to their boundaries: the boundaries are manifolds of dimension `ind x - 1`
-(`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`), and in index one they are collared
-(`IsMorseSmale.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one`). -/
-theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_two [Countable ι]
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hind : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ 2)
-    (hcol : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = 2 →
-      IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x)) :
-    ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-          ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-      (∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-          IsFundamentalClassRel (μ x y)) ∧
-      ∃ S : TwistingChainSystem
-          (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
-            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-          (hX.morseBrokenTrajectorySpaceComp hc) k,
-        TwistingChainSystem.IsRepresenting
-          (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
-            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (ι := hX.morseBrokenTrajectorySpaceComp hc)
-          (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ ∧
-        ∃ ν : ∀ x : criticalPoints 𝓘(ℝ, E) f,
-            ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
-              (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
-              (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
-          (∀ x, IsFundamentalClassRel (ν x)) ∧
-          ∃ Γ : CellChainSystem
-          (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
-          (hX.morseLatourCellComp hc) S,
-            CellChainSystem.IsRepresenting
-              (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
-              (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν :=
-  h.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting hf hc hdense k
-    (fun x y ↦ by have := hind x; omega)
-    (fun x hx ↦ h.nonempty_chartedSpace_morseLatourCellBoundary hf hc hdense (hind x)
-      fun _ ↦ by omega)
-    fun x hx ↦ (by have := hind x; omega : manifoldMorseIndex 𝓘(ℝ, E) f x = 1 ∨
-      manifoldMorseIndex 𝓘(ℝ, E) f x = 2).elim
-      (fun h₁ ↦ h.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc h₁
-        (hdense x)) (hcol x)
-
-end Representing
 
 end IsMorseSmale
 

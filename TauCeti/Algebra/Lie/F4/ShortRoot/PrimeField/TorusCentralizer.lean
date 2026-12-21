@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The centralizer of the short-root F₄ weight torus
@@ -60,41 +59,12 @@ theorem mem_centralizer_range_weightTorusPoints_iff_apply_eq_zero_of_weightChar_
     g ∈ Subgroup.centralizer (Set.range (weightTorusPoints A)) ↔
       ∀ i j, f4ShortRootWeight i ≠ f4ShortRootWeight j →
         (((g : GL (Fin 26) A) : Matrix (Fin 26) (Fin 26) A) i j) = 0 := by
-  constructor
-  · intro hg i j hij
-    have hchar_ne : weightChar A (f4ShortRootWeight i) ≠
-        weightChar A (f4ShortRootWeight j) :=
-      hchar.ne hij
-    obtain ⟨s, hs⟩ := DFunLike.ne_iff.mp hchar_ne
-    simp only [weightChar_apply] at hs
-    have hcomm := Subgroup.mem_centralizer_iff.mp hg (weightTorusPoints A s) ⟨s, rfl⟩
-    have hmatrix := congrArg (fun x : points A ↦
-      ((x : GL (Fin 26) A) : Matrix (Fin 26) (Fin 26) A)) hcomm
-    simp only [Subgroup.coe_mul, Units.val_mul, coe_weightTorusPoints,
-      F4ShortRoot.coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-          GeneralLinearGroup.coe_diagonal_apply] at hmatrix
-    exact apply_eq_zero_of_commute_diagonal hmatrix (fun h ↦ hs (Units.ext h))
-  · intro hblock
-    rw [Subgroup.mem_centralizer_iff]
-    intro d hd
-    obtain ⟨s, rfl⟩ := hd
-    have hmatrix : Commute
-        (Matrix.diagonal fun i ↦ (torusCharacter s (f4ShortRootWeight i) : A))
-        ((g : GL (Fin 26) A) : Matrix (Fin 26) (Fin 26) A) := by
-      rw [Commute]
-      ext i j
-      simp only [Matrix.diagonal_mul, Matrix.mul_diagonal]
-      by_cases hij : f4ShortRootWeight i = f4ShortRootWeight j
-      · rw [hij, mul_comm]
-      · rw [hblock i j hij, mul_zero, zero_mul]
-    have hgeneralLinear : Commute
-        (weightTorusPoints A s : GL (Fin 26) A) (g : GL (Fin 26) A) := by
-      apply Units.ext
-      rw [Units.val_mul, Units.val_mul, coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-        UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, GeneralLinearGroup.coe_diagonal_apply]
-      exact hmatrix.eq
-    exact (Commute.of_map (points A).subtype_injective hgeneralLinear).eq
+  rw [mem_centralizer_range_iff_apply_eq_zero_of_coe_eq_diagGL
+    (fun s ↦ (coe_weightTorusPoints A s).trans ((F4ShortRoot.coe_weightTorusPoints A s).trans
+      (UniversalEnvelopingAlgebra.kostantTorusMatrix_apply _ _ _ s))) g]
+  refine forall₂_congr fun i j ↦ imp_congr_left ⟨fun ⟨s, hs⟩ h ↦ hs (by rw [h]), fun hij ↦ ?_⟩
+  obtain ⟨s, hs⟩ := DFunLike.ne_iff.mp (hchar.ne hij)
+  exact ⟨s, by simpa only [weightChar_apply] using hs⟩
 
 /-- When distinct weights define distinct characters, the torus centralizer consists of
 exactly the diagonal carrier points. -/

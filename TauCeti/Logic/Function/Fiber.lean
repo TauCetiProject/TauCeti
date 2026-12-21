@@ -17,6 +17,8 @@ For `p : E → X`, the fibre of `p` over `x` is the set `p ⁻¹' {x}`. This fil
 fibre constructions used in covering-space development and finite-preimage criteria used for
 finite-branch fibres. These results are stated for bare functions and equivalences. A
 `ContinuousMap` or a `Homeomorph` is applied through its underlying function or equivalence.
+The file also gives descent through a surjection for maps constant on its fibres. Two
+surjections with identical fibres induce a bijection of their codomains.
 
 * `Function.fiberMap`: a map `f : E → F` commuting with the projections to `X` restricts to the
   fibres over each point. It is `Set.MapsTo.restrict` for the fibre inclusion, so its application,
@@ -30,10 +32,14 @@ finite-branch fibres. These results are stated for bare functions and equivalenc
 
 ## Main declarations
 
+* `Function.Surjective.bijective_extend_of_same_fibers`: surjections with identical fibers induce a
+  bijective map.
 * `Function.mapsTo_fiber`: a map over `X` sends each fibre into the corresponding fibre.
 * `Function.fiberMap`: the restriction of a map over `X` to the fibre over `x`.
 * `Function.bijective_fiberMap_of_comp_eq`: a map of double covers, intertwining the involutions
   exchanging the two points of each fibre, is a bijection on every fibre.
+* `Function.factorsThrough_of_subset_range`, `Function.factorsThrough_iff_comp_eq_comp`: descent
+  through a map `q` whose fibre product with itself is covered by a pair of maps `d₀`, `d₁`.
 * `Equiv.compFiberEquiv`: the relabelling of fibres under an equivalence of bases.
 * `Equiv.fiberEquivOfPreimage`: an equivalence onto the preimage of a subset, commuting with
   projections, identifies the fibres over points of that subset. This transfers sheet counts
@@ -44,6 +50,21 @@ public section
 
 namespace Function
 
+/-- Surjections with identical fibers induce a bijection between their codomains. -/
+theorem Surjective.bijective_extend_of_same_fibers {A X Y : Type*} {p : A → X} {q : A → Y}
+    (hp : Surjective p) (hq : Surjective q) (h : ∀ a b, q a = q b ↔ p a = p b) (e' : X → Y) :
+    Bijective (extend p q e') := by
+  have hfactor : FactorsThrough q p := fun {a b} ↦ (h a b).2
+  have happ := hfactor.extend_apply e'
+  constructor
+  · intro x y hxy
+    obtain ⟨a, rfl⟩ := hp x
+    obtain ⟨b, rfl⟩ := hp y
+    exact (h a b).1 ((happ a).symm.trans (hxy.trans (happ b)))
+  · intro y
+    obtain ⟨a, rfl⟩ := hq y
+    exact ⟨p a, happ a⟩
+
 variable {E F G X : Type*} {p : E → X} {q : F → X} {r : G → X}
 
 /-- A map over `X` sends the fibre over `x` into the fibre over `x`. -/
@@ -51,6 +72,24 @@ theorem mapsTo_fiber (f : E → F) (hf : q ∘ f = p) (x : X) :
     Set.MapsTo f (p ⁻¹' {x}) (q ⁻¹' {x}) := by
   rw [← hf, Set.preimage_comp]
   exact Set.mapsTo_preimage f _
+
+/-- If the range of `(d₀, d₁)` contains the fibre product of `q` with itself, then every map `g`
+with `g ∘ d₀ = g ∘ d₁` is constant on the fibres of `q`. -/
+theorem factorsThrough_of_subset_range {X Y Z R : Type*} {q : X → Y} {d₀ d₁ : R → X}
+    (hd : {p : X × X | q p.1 = q p.2} ⊆ Set.range fun r ↦ (d₀ r, d₁ r)) {g : X → Z}
+    (hg : g ∘ d₀ = g ∘ d₁) : FactorsThrough g q := by
+  intro x x' h
+  obtain ⟨r, hr⟩ := hd (Set.mem_ofPred.2 h : (x, x') ∈ {p : X × X | q p.1 = q p.2})
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hr
+  exact congrFun hg r
+
+/-- If the range of `(d₀, d₁)` is the fibre product of `q` with itself, then a map `g` is constant
+on the fibres of `q` exactly when `g ∘ d₀ = g ∘ d₁`. -/
+theorem factorsThrough_iff_comp_eq_comp {X Y Z R : Type*} {q : X → Y} {d₀ d₁ : R → X}
+    (hd : Set.range (fun r ↦ (d₀ r, d₁ r)) = {p : X × X | q p.1 = q p.2}) {g : X → Z} :
+    FactorsThrough g q ↔ g ∘ d₀ = g ∘ d₁ :=
+  ⟨fun h ↦ funext fun r ↦ h (Set.mem_ofPred.1 (hd.subset ⟨r, rfl⟩)),
+    factorsThrough_of_subset_range hd.symm.subset⟩
 
 /-- The restriction of a map over `X` to the fibre over `x`. -/
 def fiberMap (f : E → F) (hf : q ∘ f = p) (x : X) : p ⁻¹' {x} → q ⁻¹' {x} :=

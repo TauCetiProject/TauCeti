@@ -16,7 +16,8 @@ Let `x`, `y`, `z`, `w`, and `s` belong to an associative algebra over `ℚ`, wit
 x * y = y * x + 2 • z,   x * z = z * x + 3 • w,   z * y = y * z + 3 • s,
 ```
 
-`w` and `s` commuting with `x`, `s` commuting with `y`, and `z`, `w`, `s` commuting pairwise.
+`w` and `s` commuting with `x`, and `s` commuting with `y`. The three correction terms then
+commute pairwise.
 This is the second configuration of positive roots in type `G₂`: if `x` and `y` are the root
 vectors of `α` and `α + β`, respectively, then `z`, `w`, and `s` belong to the root spaces of
 `2α + β`, `3α + β`, and `3α + 2β`. The last root has coordinates `(1, 2)` relative to the pair
@@ -53,6 +54,8 @@ namespace TauCeti.Associative
 
 open Finset
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w s : A}
 
 /-! ## Moving one element across a normal-ordered monomial -/
@@ -61,8 +64,7 @@ variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w s : A}
 -- combinations of the roots represented by `x` and `y`.
 private theorem mul_dividedPower_shortPairMonomial (hxy : x * y = y * x + z)
     (hxz : x * z = z * x + 2 • w) (hzy : z * y = y * z + 2 • s) (hxw : Commute x w)
-    (hxs : Commute x s) (hys : Commute y s) (hzw : Commute z w) (hzs : Commute z s)
-    (hws : Commute w s) (a b c d : ℕ) :
+    (hxs : Commute x s) (hys : Commute y s) (a b c d : ℕ) :
     x * (dividedPower a y * (dividedPower b z * (dividedPower c w * dividedPower d s))) =
       dividedPower a y * (dividedPower b z * (dividedPower c w * dividedPower d s)) * x +
         (if 0 < a then (b + 1) • (dividedPower (a - 1) y *
@@ -71,6 +73,11 @@ private theorem mul_dividedPower_shortPairMonomial (hxy : x * y = y * x + z)
           (dividedPower (b - 1) z * (dividedPower (c + 1) w * dividedPower d s))) else 0) +
         (if 1 < a then (d + 1) • (dividedPower (a - 2) y *
           (dividedPower b z * (dividedPower c w * dividedPower (d + 1) s))) else 0) := by
+  -- The rational action supplies subtraction for the Jacobi identity.
+  let : Ring A := Algebra.semiringToRing ℚ
+  have hxy' : x * y = y * x + 1 • z := by simpa only [one_smul] using hxy
+  obtain ⟨_, hzw, hzs, hws⟩ := commute_of_g2_short_pair hxy' hxz hzy hxw hxs hys
+    (IsSMulRegular.one _) (.nat_of_hasUniqueDiv two_ne_zero)
   rw [← mul_assoc, mul_dividedPower_of_commutator_eq_two_nsmul hxy hzy hys a]
   -- Move `x` across the tail `z⁽ᵇ⁾ w⁽ᶜ⁾ s⁽ᵈ⁾`, and absorb the new factor of each of the two terms
   -- released by `y⁽ᵃ⁾` into its own divided power.
@@ -151,8 +158,7 @@ private theorem sum_g2ShortPairMonomial_shift {n k : ℕ}
 
 private theorem mul_g2ShortPairMonomial (hxy : x * y = y * x + z)
     (hxz : x * z = z * x + 2 • w) (hzy : z * y = y * z + 2 • s) (hxw : Commute x w)
-    (hxs : Commute x s) (hys : Commute y s) (hzw : Commute z w) (hzs : Commute z s)
-    (hws : Commute w s) (n : ℕ) (p : ℕ × ℕ × ℕ) :
+    (hxs : Commute x s) (hys : Commute y s) (n : ℕ) (p : ℕ × ℕ × ℕ) :
     x * g2ShortPairMonomial y z w s n p = g2ShortPairMonomial y z w s n p * x +
       (if 0 < n - p.1 - p.2.1 - 2 * p.2.2 then
         (p.1 + 1) • g2ShortPairMonomial y z w s n (p.1 + 1, p.2.1, p.2.2) else 0) +
@@ -183,7 +189,7 @@ private theorem mul_g2ShortPairMonomial (hxy : x * y = y * x + z)
     · rw [hC hc]
     · rfl
   simp only [g2ShortPairMonomial]
-  rw [mul_dividedPower_shortPairMonomial hxy hxz hzy hxw hxs hys hzw hzs hws
+  rw [mul_dividedPower_shortPairMonomial hxy hxz hzy hxw hxs hys
     (n - b - c - 2 * d) b c d, hA, eqB, eqC]
 
 -- The reindexing architecture of the next four lemmas follows the proof of the other type-`G₂`
@@ -264,13 +270,12 @@ private theorem sum_g2ShortPairMonomial_combine {n k : ℕ} :
 
 private theorem mul_g2ShortPairSeries (hxy : x * y = y * x + z)
     (hxz : x * z = z * x + 2 • w) (hzy : z * y = y * z + 2 • s) (hxw : Commute x w)
-    (hxs : Commute x s) (hys : Commute y s) (hzw : Commute z w) (hzs : Commute z s)
-    (hws : Commute w s) (n k : ℕ) :
+    (hxs : Commute x s) (hys : Commute y s) (n k : ℕ) :
     x * g2ShortPairSeries y z w s n k =
       g2ShortPairSeries y z w s n k * x + (k + 1) • g2ShortPairSeries y z w s n (k + 1) := by
   rw [g2ShortPairSeries, Finset.mul_sum, Finset.sum_mul,
     Finset.sum_congr rfl fun p _ =>
-      mul_g2ShortPairMonomial hxy hxz hzy hxw hxs hys hzw hzs hws n p]
+      mul_g2ShortPairMonomial hxy hxz hzy hxw hxs hys n p]
   simp only [Finset.sum_add_distrib, ← Finset.sum_filter]
   rw [sum_g2ShortPairMonomial_shift_fst, sum_g2ShortPairMonomial_shift_snd_fst,
     sum_g2ShortPairMonomial_shift_snd_snd, add_assoc, add_assoc, ← add_assoc,
@@ -308,16 +313,14 @@ theorem g2ShortPairIndex_degree_lt {m n : ℕ} {p : ℕ × ℕ × ℕ}
 /-- **Coefficient-one normal ordering for scaled short-pair root vectors in type `G₂`.**
 The bracket constants are `1, 2, 2`: `x * y = y * x + z`, `x * z = z * x + 2 • w`, and
 `z * y = y * z + 2 • s`. Assume also that `w` and `s` commute with `x`, that `s` commutes
-with `y`, and that `z`, `w`, `s` commute pairwise. Then every coefficient in the displayed
-divided-power expansion is `1`.
+with `y`. Then every coefficient in the displayed divided-power expansion is `1`.
 
 For Chevalley root vectors with bracket constants `2, 3, 3`, apply this identity to
 `2 • z`, `3 • w`, and `3 • s`; see `dividedPower_mul_dividedPower_of_g2_short_pair`. -/
 theorem dividedPower_mul_dividedPower_of_g2_short_pair_scaled
     (hxy : x * y = y * x + z)
     (hxz : x * z = z * x + 2 • w) (hzy : z * y = y * z + 2 • s) (hxw : Commute x w)
-    (hxs : Commute x s) (hys : Commute y s) (hzw : Commute z w) (hzs : Commute z s)
-    (hws : Commute w s) (m n : ℕ) :
+    (hxs : Commute x s) (hys : Commute y s) (m n : ℕ) :
     dividedPower m x * dividedPower n y =
       ∑ p ∈ g2ShortPairIndex m n,
         dividedPower (n - p.1 - p.2.1 - 2 * p.2.2) y * dividedPower p.1 z *
@@ -326,7 +329,7 @@ theorem dividedPower_mul_dividedPower_of_g2_short_pair_scaled
   classical
   have hseries := dividedPower_mul_of_ad_dividedPower_series (x := x)
     (d := g2ShortPairSeries y z w s n)
-    m (fun k _ ↦ mul_g2ShortPairSeries hxy hxz hzy hxw hxs hys hzw hzs hws n k)
+    m (fun k _ ↦ mul_g2ShortPairSeries hxy hxz hzy hxw hxs hys n k)
   rw [g2ShortPairSeries_zero] at hseries
   rw [hseries]
   simp only [mul_assoc]
@@ -356,7 +359,7 @@ theorem dividedPower_mul_dividedPower_of_g2_short_pair_scaled
 x * y = y * x + 2 • z,   x * z = z * x + 3 • w,   z * y = y * z + 3 • s,
 ```
 
-that `w` and `s` commute with `x`, `s` commutes with `y`, and `z`, `w`, `s` commute pairwise. Then
+that `w` and `s` commute with `x`, and that `s` commutes with `y`. Then
 
 ```text
 x⁽ᵐ⁾ y⁽ⁿ⁾ = ∑ b + c + 2d ≤ n, b + 2c + d ≤ m,
@@ -369,8 +372,7 @@ introduced by passing from the scaled vectors `2 • z`, `3 • w`, and `3 • s
 Chevalley basis. In particular, every displayed coefficient is a natural number. -/
 theorem dividedPower_mul_dividedPower_of_g2_short_pair (hxy : x * y = y * x + 2 • z)
     (hxz : x * z = z * x + 3 • w) (hzy : z * y = y * z + 3 • s) (hxw : Commute x w)
-    (hxs : Commute x s) (hys : Commute y s) (hzw : Commute z w) (hzs : Commute z s)
-    (hws : Commute w s) (m n : ℕ) :
+    (hxs : Commute x s) (hys : Commute y s) (m n : ℕ) :
     dividedPower m x * dividedPower n y =
       ∑ p ∈ g2ShortPairIndex m n,
         (2 ^ p.1 * 3 ^ (p.2.1 + p.2.2)) •
@@ -388,9 +390,7 @@ theorem dividedPower_mul_dividedPower_of_g2_short_pair (hxy : x * y = y * x + 2 
     simp only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat]
   have h := dividedPower_mul_dividedPower_of_g2_short_pair_scaled hxy' hxz' hzy'
     (hxw.smul_right (3 : ℚ)) (hxs.smul_right (3 : ℚ)) (hys.smul_right (3 : ℚ))
-    ((hzw.smul_left (2 : ℚ)).smul_right (3 : ℚ))
-    ((hzs.smul_left (2 : ℚ)).smul_right (3 : ℚ))
-    ((hws.smul_left (3 : ℚ)).smul_right (3 : ℚ)) m n
+    m n
   rw [h]
   refine Finset.sum_congr rfl fun p _ => ?_
   simp only [dividedPower_smul, mul_assoc, mul_smul_comm, smul_mul_assoc, smul_smul,

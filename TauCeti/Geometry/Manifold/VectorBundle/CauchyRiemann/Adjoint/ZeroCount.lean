@@ -12,20 +12,26 @@ import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyRiemann
 
 /-!
-# The zero count for the kernel of the formal adjoint of a real Cauchy–Riemann operator
+# The zero count for the formal adjoint equation of a real Cauchy–Riemann operator
 
-Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a smooth real
-Cauchy–Riemann operator on `L`, and `D*` its formal adjoint on `(0,1)`-forms with values in `L`,
-for compatible metrics and a smooth connection. This file proves the zero count for the kernel of
-`D*`: a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
+Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a `C^n` real
+Cauchy–Riemann operator on `L`, and `D*` the operator given by the formal adjoint formula
+for a smooth conformal metric on `M`, a continuous real metric on `L` and a smooth connection.
+We prove that a `C¹` `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
 `-(c₁(L)[M] + χ(M))` zeros
 (`TauCeti.IsRealCauchyRiemannOperator.`
-`ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`).
-On a connected `M` with `c₁(L)[M] + χ(M) > 0` the kernel of `D*` is therefore zero
+`ncard_le_neg_evalFundamentalClass_add_eulerChar_of_formalAdjoint_eq_zero`), and on a connected
+`M` such an `η` vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero
 (`TauCeti.IsRealCauchyRiemannOperator.`
-`eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`).
-Since the kernel of `D*` is the cokernel of `D`, this is the surjectivity half of the vanishing
-theorem for line bundles (McDuff–Salamon, Theorem C.1.10 (iii)); the injectivity half is
+`eq_zero_of_formalAdjoint_eq_zero_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`).
+On a connected `M` with `c₁(L)[M] + χ(M) > 0` all such `C¹` solutions vanish
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_formalAdjoint_eq_zero`).
+The type of `η` uses the complex structure of the atlas, while `D` can use any smooth almost
+complex structure on the base. When `D` uses the structure of the atlas and is smooth, the smooth
+kernel of `D*` for a smooth Hermitian metric and a metric connection represents the cokernel of
+`D`. This gives the surjectivity half of the vanishing theorem
+for line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). The injectivity half is
 `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg`.
 
 The number `c₁(L)[M] + χ(M)` is the first Chern number of the complex line bundle `Λ^{0,1} ⊗ L` of
@@ -35,7 +41,7 @@ of which `η` is a section. In a chart `i` of a finite bundle atlas, the values 
 the readings of `η` solve the Cauchy–Riemann inequality `‖∂r‖ ≤ C ‖r‖` for the complex-linear
 Wirtinger derivative `∂`
 (`TauCeti.FiniteBundleAtlas.`
-`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`),
+`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero`),
 so the zero count for sections solving such an inequality
 (`TauCeti.VectorBundleOrientation.`
 `ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le`)
@@ -57,11 +63,14 @@ constant factor. That zero count is stated for bundles with model fibre `ℂ`, w
 ## Main results
 
 * `TauCeti.IsRealCauchyRiemannOperator.`
-  `ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`: the zero count for
-  the kernel of `D*`.
+  `ncard_le_neg_evalFundamentalClass_add_eulerChar_of_formalAdjoint_eq_zero`: the zero count for
+  `C¹` solutions of the formal adjoint equation.
 * `TauCeti.IsRealCauchyRiemannOperator.`
-  `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`: the kernel of `D*`
-  vanishes when `c₁(L)[M] + χ(M) > 0`.
+  `eq_zero_of_formalAdjoint_eq_zero_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`: a `C¹`
+  solution of `D* η = 0` vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero.
+* `TauCeti.IsRealCauchyRiemannOperator.`
+  `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_formalAdjoint_eq_zero`: all solutions
+  vanish when `c₁(L)[M] + χ(M) > 0`.
 
 ## References
 
@@ -161,7 +170,9 @@ private def b₀ : ℂ := finBasis ℝ ℂ k₀
 
 section Chart
 
-variable [RiemannianBundle L] (A : FiniteBundleAtlas ℂ M ℂ L)
+omit [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)]
+
+variable (A : FiniteBundleAtlas ℂ M ℂ L)
 
 /-- The trivialization of `Λ^{0,1} ⊗ L` given by the chart frame form `zeroOneFrame A i k₀`. -/
 private def frameTriv (i : Fin A.n) : Trivialization Model (π Model (Fib L)) :=
@@ -206,10 +217,9 @@ private local instance instIsLinearRealChartTriv (i : Fin A.n) : (chartTriv A i)
 `b₀⁻¹` times the value at `1` of its reading in chart `i`. -/
 private theorem chartTriv_apply_snd_eq {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
     (hη : ∀ x, η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (i : Fin A.n)
-    {y : ℂ} (hy : y ∈ A.image i) :
+    {y : ℂ} (hx : (A.chart i).symm y ∈ (A.tangentHom.triv i).baseSet) :
     (chartTriv A i ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hη _⟩⟩).2 =
       b₀⁻¹ * A.tangentHom.coord i η y 1 := by
-  have hx := (A.image_subset_target_inter_preimage_baseSet_tangentHom i hy).2
   set c := (frameTriv A i ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hη _⟩⟩).2 default
   have hc := coe_eq_frameTriv_smul A i hx ⟨η ((A.chart i).symm y), hη _⟩
   -- The reading of `η` at `y` is that of the form `c • zeroOneFrame A i k₀`, which agrees with `η`
@@ -218,7 +228,8 @@ private theorem chartTriv_apply_snd_eq {η : Π x : M, TangentSpace 𝓘(ℝ, �
     rw [← coord_tangentHom_smul, A.tangentHom.coord_def i η y, A.tangentHom.coord_def i _ y]
     exact congrArg (fun θ ↦ (A.tangentHom.triv i ⟨(A.chart i).symm y, θ⟩).2) hc
   rw [chartTriv, Trivialization.transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph,
-    ContinuousLinearEquiv.coe_funUnique, Function.eval, hcoord, coord_zeroOneFrame A i k₀ hx]
+    ContinuousLinearEquiv.coe_funUnique, Function.eval, hcoord,
+    coord_zeroOneFrame A i k₀ (A.mem_tangentHom_triv_baseSet_iff.1 hx)]
   simp only [smul_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply_one, smul_eq_mul, b₀]
   rw [mul_comm c, ← mul_assoc, inv_mul_cancel₀ ((finBasis ℝ ℂ).ne_zero k₀), one_mul]
 
@@ -230,15 +241,11 @@ open scoped RealInnerProductSpace
 
 variable [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L]
   {D : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
-  (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+  {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) M} (hD : IsRealCauchyRiemannOperator ℂ j D)
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) ℂ L)
-  [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-  (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
-  (hV : ∀ x (u v : L x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
   {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
 
 /-- The bound `λᵢ ‖Kᵢ‖ / 2` of the Cauchy–Riemann inequality solved by the readings of the kernel
@@ -246,14 +253,18 @@ of `D*` in chart `i`. -/
 private def chartBound (A : FiniteBundleAtlas ℂ M ℂ L) (i : Fin A.n) (y : ℂ) : ℝ :=
   A.chartConformalFactor i y * ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L]
-  [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
-include hJ in
-/-- **The readings of the kernel of `D*` in the trivializations `chartTriv A i`.** On the image of
-chart `i`, the reading of a smooth `(0,1)`-form `η` with `D* η = 0` in `chartTriv A i` is `C¹` and
+variable {n : ℕ∞ω} (hDs : ContMDiffCovariantDerivativeOn ℂ n D univ)
+  (hηs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) 1
+    (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] L y) x (η x)))
+  (hη01 : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x))
+  (hη0 : ∀ x, hD.formalAdjoint cov η x = 0)
+
+include hJ hηs hη0 in
+/-- **Readings of solutions of `D* η = 0` in the trivializations `chartTriv A i`.** On the image of
+chart `i`, the reading of a `C¹` `(0,1)`-form `η` with `D* η = 0` in `chartTriv A i` is `C¹` and
 solves the Cauchy–Riemann inequality `‖∂f‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖f‖` for the complex-linear
 Wirtinger derivative `∂`. -/
-private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η ∈ hD.kerFormalAdjoint cov)
+private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L)
     (hmem : ∀ x, η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (i : Fin A.n) :
     ContDiffOn ℝ 1 (fun y ↦ (chartTriv A i
         ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2) (A.image i) ∧
@@ -262,14 +273,13 @@ private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η 
         chartBound hD cov A i y * ‖(chartTriv A i
           ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2‖ := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
-  have hηs := ((hD.mem_kerFormalAdjoint cov).1 hη).1
   have hr : ContDiffOn ℝ 1 (fun y ↦ A.tangentHom.coord i η y 1) (A.image i) :=
     image_tangentHom A i ▸
-      ((A.tangentHom.contDiffOn_coord_image hηs i).clm_apply contDiffOn_const).of_le (by simp)
+      (A.tangentHom.contDiffOn_coord_image hηs i).clm_apply contDiffOn_const
   have heq : EqOn (fun y ↦ (chartTriv A i
       ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2)
       (b₀⁻¹ • fun y ↦ A.tangentHom.coord i η y 1) (A.image i) := fun y hy ↦
-    chartTriv_apply_snd_eq A hmem i hy
+    chartTriv_apply_snd_eq A hmem i (A.image_subset_target_inter_preimage_baseSet_tangentHom i hy).2
   refine ⟨(contDiffOn_const.smul hr).congr heq, fun y hy ↦ ?_⟩
   -- Near `y` the reading is `b₀⁻¹` times the value at `1` of the chart reading of `η`, which solves
   -- the inequality.
@@ -278,8 +288,10 @@ private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η 
       wirtingerDeriv (b₀⁻¹ • fun y ↦ A.tangentHom.coord i η y 1) y := by
     rw [wirtingerDeriv_eq_complexLinearPart, wirtingerDeriv_eq_complexLinearPart,
       (Filter.eventuallyEq_of_mem ((A.image i).isOpen.mem_nhds hy) heq).fderiv_eq]
-  have hb := A.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint hD cov hJ
-    hη i hy
+  have hb := A.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero hD cov i
+    (A.image_subset_target_inter_preimage_baseSet_tangentHom i hy) (hJ _)
+    (Eventually.of_forall fun x ↦ ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).1
+      (hmem x)) (hη0 _)
   rw [ContinuousLinearMap.complexLinearPartL_apply, ← wirtingerDeriv_eq_complexLinearPart] at hb
   have hy' := heq hy
   simp only [Pi.smul_apply] at hy'
@@ -290,34 +302,37 @@ private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η 
             ‖A.tangentHom.coord i η y 1‖) := by gcongr
     _ = _ := by ring
 
-include hDs hJ hV in
+variable [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) 0 ℂ L]
+  [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+
+include hDs in
 /-- The bound `λᵢ ‖Kᵢ‖ / 2` is locally bounded on the image of chart `i`. -/
-private theorem exists_eventually_chartBound_le [T2Space M] (A : FiniteBundleAtlas ℂ M ℂ L)
+private theorem exists_eventually_chartBound_le (A : FiniteBundleAtlas ℂ M ℂ L)
     (i : Fin A.n)
     {y : ℂ} (hy : y ∈ A.image i) : ∃ B, ∀ᶠ w in 𝓝 y, chartBound hD cov A i w ≤ B := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
+  have hK := A.contDiffOn_chartZeroOneZeroOrder_of_univ (n := 0) i hD cov hDs bot_le
   have hC : ContinuousOn (chartBound hD cov A i) (A.image i) :=
-    (((A.contDiffOn_chartConformalFactor i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
-      ((A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs hJ hV).continuousOn.mono
-        hsub).norm).div_const 2
+    (((A.contDiffOn_chartConformalFactor (n := ∞) i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
+      (hK.continuousOn.mono hsub).norm).div_const 2
   exact (hC.continuousAt ((A.image i).isOpen.mem_nhds hy)).tendsto.isBoundedUnder_le
 
 variable [T2Space M] [CompactSpace M]
 
-include hD hDs hJ hV in
-/-- **The zero count for the kernel of the formal adjoint.** On a compact Riemann surface `M`, let
-`D` be a smooth real Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its
-formal adjoint for compatible metrics and a smooth connection. A smooth `(0,1)`-form `η` with
+include hJ hDs hηs hη01 hη0
+
+/-- **The zero count for the formal adjoint equation.** On a compact Riemann surface `M`, let
+`D` be a `C^n` real Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` the
+operator built from the metric and a smooth connection. A `C¹` `(0,1)`-form `η` with
 `D* η = 0` and finitely many zeros has at most `-(c₁(L)[M] + χ(M))` zeros. -/
-theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
-    (hη : η ∈ hD.kerFormalAdjoint cov) (hZ : {x | η x = 0}.Finite) :
+theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_formalAdjoint_eq_zero
+    (hZ : {x | η x = 0}.Finite) :
     ({x | η x = 0}.ncard : ℤ) ≤
       -(((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) := by
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := L)
-  obtain ⟨hηs, hη01, -⟩ := (hD.mem_kerFormalAdjoint cov).1 hη
   have hmem (x : M) : η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
     ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2 (hη01 x)
   choose idx hidx using A.exists_mem_dom
@@ -340,26 +355,43 @@ theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (fun z _ ↦ localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas (n := 1) _) (A.dom_subset_chart_source _ (hidx z)))
     (fun z _ ↦ (A.image _).isOpen) (fun z _ ↦ A.mem_image.2 ⟨z, hidx z, rfl⟩)
-    (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).1)
-    (fun z _ _ hy ↦ exists_eventually_chartBound_le hD cov hDs hJ hV A _ hy)
-    (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
+    (fun z _ ↦ (chartTriv_reading hD cov hJ hηs hη0 A hmem _).1)
+    (fun z _ _ hy ↦ exists_eventually_chartBound_le hD cov hDs A _ hy)
+    (fun z _ ↦ (chartTriv_reading hD cov hJ hηs hη0 A hmem _).2)
 
-include hD hDs hJ hV in
-/-- **Vanishing of the kernel of the formal adjoint in large degree.** On a compact connected
-Riemann surface `M`, if `c₁(L)[M] + χ(M) > 0`, every smooth `(0,1)`-form `η` with `D* η = 0` is
-zero. -/
-theorem eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint [ConnectedSpace M]
-    (hpos : 0 < ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
+/-- **A solution of the adjoint equation vanishing at more than `-(c₁(L)[M] + χ(M))` points
+vanishes identically.** On a compact connected Riemann surface `M`, let `D` be a `C^n` real
+Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` the operator built from the
+metric and a smooth connection. A `C¹` `(0,1)`-form `η` with `D* η = 0` which vanishes on a set
+`S` with `-(c₁(L)[M] + χ(M)) < S.ncard` is zero. Since `Set.ncard` is `0` for an infinite set, an
+infinite `S` satisfies this condition exactly when `c₁(L)[M] + χ(M) > 0`. -/
+theorem eq_zero_of_formalAdjoint_eq_zero_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard
+    [ConnectedSpace M] {S : Set M} (hS : ∀ x ∈ S, η x = 0)
+    (hlt : -(((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
-        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M)
-    (hη : η ∈ hD.kerFormalAdjoint cov) : η = 0 := by
-  -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M)) < 0` of them.
+        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) < S.ncard) :
+    η = 0 := by
+  -- A nonzero solution has finitely many zeros, at most `-(c₁(L)[M] + χ(M))` of them.
   by_contra hne
   obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
-  have := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ hV
-    hη hZ
+  have hZ := hD.finite_setOf_eq_zero_of_formalAdjoint_eq_zero cov hJ hDs hηs hη01 hη0 ⟨x, hx⟩
+  have h1 := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_formalAdjoint_eq_zero hD cov hJ
+    hDs hηs hη01 hη0 hZ
+  have h2 : S.ncard ≤ {x | η x = 0}.ncard := Set.ncard_le_ncard hS hZ
   omega
+
+/-- **Vanishing of adjoint solutions in large degree.** On a compact connected
+Riemann surface `M`, if `c₁(L)[M] + χ(M) > 0`, every `C¹` `(0,1)`-form `η` with `D* η = 0` is
+zero. -/
+theorem eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_formalAdjoint_eq_zero
+    [ConnectedSpace M]
+    (hpos : 0 < ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) :
+    η = 0 :=
+  -- This is the case `S = ∅`: then `-(c₁(L)[M] + χ(M)) < 0 = ∅.ncard`.
+  eq_zero_of_formalAdjoint_eq_zero_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard hD cov hJ
+    hDs hηs hη01 hη0 (S := ∅) (fun _ h ↦ h.elim) (by rw [Set.ncard_empty]; omega)
 
 end IsRealCauchyRiemannOperator
 

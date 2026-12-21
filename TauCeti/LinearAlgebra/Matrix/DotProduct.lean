@@ -61,11 +61,15 @@ the coordinate `u` makes the form negative.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
+* `Matrix.dotProduct_smul_transpose_mul_self_mulVec`: the quadratic form of `a • (Xᵀ * X)`
+  is `a` times the sum of squares of the entries of `X *ᵥ v`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
+* `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
+  is the form on the extensions by zero.
 * `Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one`: if
   `c • (Aᴴ * diagonal m * A) = 1` (a scaled tight frame), the standard form is the weighted sum of
   the row-wise forms.
@@ -73,6 +77,8 @@ the coordinate `u` makes the form negative.
   `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * B` pulls back
   the standard form along `A` and `B`.
+* `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
+  by its conjugate transpose.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
@@ -149,6 +155,14 @@ theorem TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul {m n R : Type*} [Fintype m] 
   rwa [hx, hy, dotProduct_comm x, dotProduct_comm y', smul_dotProduct, smul_dotProduct,
     dotProduct_comm y, eq_comm] at key
 
+/-- The quadratic form of a scaled column Gram matrix is the scaled sum of squares of the
+coordinates of the image vector. -/
+theorem Matrix.dotProduct_smul_transpose_mul_self_mulVec {m n R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] (X : Matrix m n R) (a : R) (v : n → R) :
+    v ⬝ᵥ (a • (Xᵀ * X)) *ᵥ v = a * ∑ i, (X *ᵥ v) i ^ 2 := by
+  rw [smul_mulVec, dotProduct_smul, ← mulVec_mulVec, dotProduct_transpose_mulVec]
+  simp [dotProduct, sq]
+
 /-! ### Sesquilinear and star identities -/
 
 /-- Scaling both arguments of the sesquilinear form `(x, y) ↦ star x ⬝ᵥ y` by `c` multiplies it
@@ -178,6 +192,20 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂
     star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
 
+/-- The form of a principal submatrix `M.submatrix e e`, along an injective `e`, is the form of `M`
+on the extensions by zero: `star v ⬝ᵥ M.submatrix e e *ᵥ v = star v' ⬝ᵥ M *ᵥ v'` for
+`v' = Function.extend e v 0`. -/
+theorem Matrix.star_dotProduct_submatrix_mulVec {p q α : Type*} [Fintype p] [Fintype q]
+    [Semiring α] [StarRing α] {e : q → p} (he : Function.Injective e) (M : Matrix p p α)
+    (v : q → α) :
+    star v ⬝ᵥ M.submatrix e e *ᵥ v =
+      star (Function.extend e v 0) ⬝ᵥ M *ᵥ Function.extend e v 0 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix p p α) M e
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  rw [← one_mulVec (Function.extend e v 0), mulVec_extend_zero he,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, h]
+
 /-- **The weighted frame identity.** If `c • (Aᴴ * diagonal m * A) = 1`, so that the rows of `A`
 form a scaled tight frame with weights `m`, then
 `star x ⬝ᵥ y = ∑ i, c * (m i * (star ((A *ᵥ x) i) * (A *ᵥ y) i))`. -/
@@ -205,6 +233,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l₁ l₂ α : Type*}
     (B : Matrix k l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ B *ᵥ y := by
   rw [← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+
+/-- Moving a matrix across the form `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its conjugate transpose:
+`star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y)`. -/
+theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
+    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
+  rw [star_mulVec, ← dotProduct_mulVec]
 
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/
@@ -518,6 +553,21 @@ theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} 
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
 
+/-- **A vector with integral coordinates and norm one is `±eₐ`**, in any ring of characteristic
+zero: its coordinates form an integral vector of norm one, a signed coordinate vector. -/
+theorem exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one {R : Type*} [Ring R]
+    [CharZero R] {v : ι → R} (hv : ∀ a, ∃ z : ℤ, v a = z) (h1 : v ⬝ᵥ v = 1) :
+    ∃ a, v = Pi.single a 1 ∨ v = -Pi.single a 1 := by
+  choose z hz using hv
+  obtain rfl : v = fun a ↦ (z a : R) := funext hz
+  have hz1 : z ⬝ᵥ z = 1 := by
+    rw [← Int.cast_inj (α := R), Int.cast_one, ← h1]
+    simp [dotProduct]
+  obtain ⟨a, ha | ha⟩ := mem_signedCoordinateVectors.mp
+    (mem_signedCoordinateVectors_iff_dotProduct_self_eq_one.mpr hz1) <;>
+    refine ⟨a, ?_⟩ <;> [left; right] <;> funext b <;> rcases eq_or_ne b a with rfl | hb <;>
+    simp [*]
+
 /-- The zero vector is not a signed coordinate vector. -/
 @[simp]
 theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordinateVectors ι := by
@@ -548,3 +598,34 @@ theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 
   simp
 
 end TauCeti
+
+namespace Matrix
+
+/-- For a hermitian matrix `T` on `R^κ` whose rows at `e (Sum.inr i)` agree with those of the
+identity matrix, evaluating the hermitian form `v ↦ star v ⬝ᵥ T *ᵥ v` on `Sum.elim w z ∘ e.symm`
+splits orthogonally into the form of `T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)` at `w` plus
+`star z ⬝ᵥ z`. -/
+theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_apply_eq_one_apply {R κ₂ B κ : Type*}
+    [NonAssocSemiring R] [StarAddMonoid R] [Fintype κ₂] [Fintype B] [Fintype κ] [DecidableEq κ]
+    {T : Matrix κ κ R} (hT : T.IsHermitian) (e : κ₂ ⊕ B ≃ κ)
+    (h_orth : ∀ (i : B) (k : κ), T (e (Sum.inr i)) k = (1 : Matrix κ κ R) (e (Sum.inr i)) k)
+    (w : κ₂ → R) (z : B → R) :
+    star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm) =
+      star w ⬝ᵥ T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) *ᵥ w + star z ⬝ᵥ z := by
+  classical
+  have hsub : T.submatrix e e =
+      Matrix.fromBlocks (T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)) 0 0 1 := by
+    ext (i | i) (j | j)
+    · simp
+    · simpa [hT.apply] using congrArg star (h_orth j (e (Sum.inl i)))
+    · simpa using h_orth i (e (Sum.inl j))
+    · simpa [Matrix.one_apply] using h_orth i (e (Sum.inr j))
+  calc star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm)
+      = star (Sum.elim w z) ⬝ᵥ (T.submatrix e e *ᵥ Sum.elim w z) := by
+        rw [Matrix.submatrix_mulVec_equiv]
+        exact comp_equiv_symm_dotProduct (star (Sum.elim w z)) _ e
+    _ = star w ⬝ᵥ T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) *ᵥ w + star z ⬝ᵥ z := by
+        rw [hsub]
+        simp [fromBlocks_mulVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
+
+end Matrix

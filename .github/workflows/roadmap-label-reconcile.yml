@@ -19,6 +19,10 @@ on:
         description: Maintain roadmap label colours and descriptions
         type: boolean
         default: false
+      backfill-prs:
+        description: PR numbers, separated by spaces, to label in any state (replaces the open-PR pass)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -104,8 +108,19 @@ jobs:
           REPO: ${{ github.repository }}
           FULL_SCAN: ${{ inputs.full-scan && '1' || '' }}
           SYNC_LABELS: ${{ inputs.sync-labels && '1' || '' }}
+          BACKFILL_PRS: ${{ inputs.backfill-prs }}
         run: |
           set -euo pipefail
+          if [[ -n "$BACKFILL_PRS" ]]; then
+            # The open-PR pass never revisits a PR that closed unlabelled. Dispatch input is
+            # untrusted text: only digit runs reach the command line.
+            [[ "$BACKFILL_PRS" =~ ^[0-9\ ]+$ ]] || { echo "::error::backfill-prs takes PR numbers only"; exit 2; }
+            failed=0
+            for pr in $BACKFILL_PRS; do
+              python3 scripts/roadmap_label.py --repo "$REPO" --roadmap-dir roadmap --pr "$pr" --apply --max-wait 15 || failed=1
+            done
+            exit "$failed"
+          fi
           extra=()
           if [[ "$FULL_SCAN" == 1 ]]; then
             extra+=(--since 1970-01-01T00:00:00Z --retry-exhausted)

@@ -137,7 +137,8 @@ theorem adjoin_conjRingEquiv_eq_top {x : X} (hx : k⟮x⟯ = ⊤) : k'⟮conjRin
 @[simp]
 theorem finrank_conj :
     Module.finrank (RatFunc k') (X.conj σ) = Module.finrank (RatFunc k) X :=
-  finrank_eq_of_mapRingEquiv σ _ (conjRingEquiv_algebraMap_ratFunc σ X)
+  (Algebra.finrank_eq_of_equiv_equiv (RatFunc.mapRingEquiv σ) (conjRingEquiv σ X)
+    (RingHom.ext fun x ↦ (conjRingEquiv_algebraMap_ratFunc σ X x).symm)).symm
 
 variable {X} {Y : AlgebraicBelyiPair k}
 

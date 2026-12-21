@@ -171,6 +171,15 @@ def relativePicardAddPresheafPullback (h : X ⟶ Y) :
     Functor.whiskerRight (relativePicardPresheafPullback h) CommGrpCat.toAddCommGrp ≫
       eqToHom (relativePicardAddPresheaf_eq X.hom).symm
 
+/-- Additive Picard pullback is the multiplicative pullback transported along the additive
+presheaf identifications. -/
+theorem relativePicardAddPresheafPullback_def (h : X ⟶ Y) :
+    relativePicardAddPresheafPullback h =
+      eqToHom (relativePicardAddPresheaf_eq Y.hom) ≫
+        Functor.whiskerRight (relativePicardPresheafPullback h) CommGrpCat.toAddCommGrp ≫
+        eqToHom (relativePicardAddPresheaf_eq X.hom).symm := by
+  rw [relativePicardAddPresheafPullback]
+
 /-- Additive Picard pullback sends a represented section to the class of the pulled-back
 line bundle. -/
 @[simp]
@@ -223,7 +232,7 @@ lemma relativePicardAddPresheafPullback_eq_zero (h : X ⟶ Y)
     refine ⟨LineBundleClass.pullback
       (pullback.lift (𝟙 T.unop.left) (T.unop.hom ≫ s.left) (by simp)) a, ?_⟩
     simp only [LineBundleClass.pullbackHom_apply, LineBundleClass.pullback_comp, hmap]
-  simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
+  simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero, zero_apply]
   rw [relativePicardAddPresheafMk_eq]
   exact (congrArg ((eqToHom (relativePicardAddPresheaf_eq X.hom).symm).app T)
     (congrArg Additive.ofMul hclass)).trans (map_zero _)
@@ -271,6 +280,27 @@ lemma relativePicardFppfSheafPullback_comp (h : X ⟶ Y) (k : Y ⟶ Z) :
     relativePicardToFppfSheaf_comp_pullback, relativePicardAddPresheafPullback_comp,
     ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
     relativePicardToFppfSheaf_comp_pullback_assoc]
+
+/-- An isomorphism over the base induces a contravariant isomorphism of relative Picard
+fppf sheaves. -/
+def relativePicardFppfSheafPullbackIso (e : X ≅ Y) :
+    relativePicardFppfSheaf Y.hom ≅ relativePicardFppfSheaf X.hom where
+  hom := relativePicardFppfSheafPullback e.hom
+  inv := relativePicardFppfSheafPullback e.inv
+  hom_inv_id := by rw [← relativePicardFppfSheafPullback_comp, e.inv_hom_id,
+    relativePicardFppfSheafPullback_id]
+  inv_hom_id := by rw [← relativePicardFppfSheafPullback_comp, e.hom_inv_id,
+    relativePicardFppfSheafPullback_id]
+
+/-- The forward morphism is pullback along the forward map of the isomorphism. -/
+@[simp]
+theorem relativePicardFppfSheafPullbackIso_hom (e : X ≅ Y) :
+    (relativePicardFppfSheafPullbackIso e).hom = relativePicardFppfSheafPullback e.hom := (rfl)
+
+/-- The inverse morphism is pullback along the inverse map of the isomorphism. -/
+@[simp]
+theorem relativePicardFppfSheafPullbackIso_inv (e : X ≅ Y) :
+    (relativePicardFppfSheafPullbackIso e).inv = relativePicardFppfSheafPullback e.inv := (rfl)
 
 /-- A map factoring through a section of the base induces zero on the relative Picard
 fppf sheaf. -/

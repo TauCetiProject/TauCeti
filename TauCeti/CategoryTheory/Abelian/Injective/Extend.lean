@@ -47,7 +47,7 @@ lemma singleObjHomologySelfIso_inv_homologyMap_extendHomologyIso_hom {X : C}
     (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0 (F.obj X)).inv ≫
       HomologicalComplex.homologyMap (((F.mapCochainComplexSingleFunctor 0).inv.app X ≫
         (F.mapHomologicalComplex _).map I.ι') ≫
-        (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom) 0 ≫
+        (HomologicalComplex.mapExtendIso F I.cocomplex ComplexShape.embeddingUpNat).hom) 0 ≫
       (((F.mapHomologicalComplex _).obj I.cocomplex).extendHomologyIso
         ComplexShape.embeddingUpNat (j := 0) (j' := 0) rfl).hom =
     I.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom := by
@@ -72,9 +72,9 @@ lemma singleObjHomologySelfIso_inv_homologyMap_extendHomologyIso_hom {X : C}
   erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f]
   simp only [mapCochainComplexSingleFunctor,
     HomologicalComplex.singleMapHomologicalComplex_inv_app_self,
-    mapHomologicalComplex_map_f, mapHomologicalComplexExtendObjIso_hom_f]
-  erw [F.mapHomologicalComplexExtendXIso_hom ComplexShape.embeddingUpNat (K := I.cocomplex)
-    (i := 0) (i' := 0) rfl]
+    mapHomologicalComplex_map_f]
+  erw [HomologicalComplex.mapExtendIso_hom_f F I.cocomplex ComplexShape.embeddingUpNat
+    (j := 0) (j' := 0) rfl]
   -- Restate the goal through `I.cochainComplexXIso`, which is by definition the identification
   -- `HomologicalComplex.extendXIso` of the extension of `I.cocomplex` produced by the rewrite;
   -- in this form the source of the isomorphism is the degree-`0` term of `I.cochainComplex`.

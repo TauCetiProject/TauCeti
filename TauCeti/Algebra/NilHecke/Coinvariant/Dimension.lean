@@ -95,6 +95,14 @@ Over a field it is simple, and its graded dimension is `[n]!`. -/
 abbrev normalizedCoinvariantModule : GradedModuleCat (gradedPiece R n) :=
   (coinvariantModule R n).shiftObj (-(n.choose 2 : ℤ))
 
+variable (R n) in
+/-- The grading of the normalized coinvariant module is the coinvariant grading shifted by
+`n.choose 2`; internal grading shifts have the opposite sign to module shifts. -/
+theorem normalizedCoinvariantModule_grading :
+    (normalizedCoinvariantModule R n).grading =
+      (coinvariantGrading R n).shift (n.choose 2 : ℤ) := by
+  simp [normalizedCoinvariantModule]
+
 /-- In the normalized coinvariant module the Artin vector of exponent `a` has degree
 `2 * ∑ i, a i - n.choose 2`. -/
 theorem basisOfSymmetric_artinMonomialBasis_mem_normalizedCoinvariantModule_grading_piece

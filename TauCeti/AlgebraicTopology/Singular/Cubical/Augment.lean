@@ -24,6 +24,8 @@ normalized ones without any condition.
 
 * `TauCeti.NormalizedCubicalChain.augment_boundary`: `ε ∘ ∂ = 0`.
 * `TauCeti.NormalizedCubicalChain.augment_map`: the augmentation is natural.
+* `TauCeti.NormalizedCubicalChain.augment_eq_sum_zeroEquiv`: the augmentation of a `0`-chain is
+  the sum of its coefficients as a formal combination of points.
 
 ## References
 
@@ -124,6 +126,29 @@ theorem map_const_zero (y : Y) (c : NormalizedCubicalChain X R 0) :
       rw [map_mk, CubicalChain.map_single, augment_mk, CubicalChain.augment_single,
         h, ofCube_def, ← smul_single_one]
       simp only [← Submodule.mkQ_apply, map_smul]
+
+/-- The augmentation of a formal combination of points is the sum of its coefficients. -/
+@[simp]
+theorem augment_zeroEquiv_symm (f : X →₀ R) :
+    augment X R ((zeroEquiv X R).symm f) = f.sum fun _ r ↦ r := by
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg =>
+    rw [map_add, map_add, hf, hg, Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl]
+  | single x r => simp
+
+/-- The augmentation of a `0`-chain is the sum of its coefficients, read as a formal combination
+of points through `TauCeti.NormalizedCubicalChain.zeroEquiv`. -/
+theorem augment_eq_sum_zeroEquiv (c : NormalizedCubicalChain X R 0) :
+    augment X R c = (zeroEquiv X R c).sum fun _ r ↦ r := by
+  rw [← augment_zeroEquiv_symm, LinearEquiv.symm_apply_apply]
+
+/-- On a space with at most one point, the augmentation of a `0`-chain is its coefficient at any
+point. -/
+theorem augment_eq_zeroEquiv_apply [Subsingleton X] (c : NormalizedCubicalChain X R 0) (x : X) :
+    augment X R c = zeroEquiv X R c x := by
+  rw [augment_eq_sum_zeroEquiv,
+    Finsupp.sum_eq_single x (fun y _ hyx ↦ absurd (Subsingleton.elim y x) hyx) fun _ ↦ rfl]
 
 /-- The augmentation is surjective when a point of the space is given. -/
 theorem augment_surjective (x : X) : Function.Surjective (augment X R) := by

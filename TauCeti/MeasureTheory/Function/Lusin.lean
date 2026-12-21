@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Regular
+import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Dynamics.Ergodic.MeasurePreserving
 
 /-!
 # Lusin's theorem
@@ -32,6 +34,10 @@ almost-everywhere measurable map, the measurable subset is further shrunk by the
 the map differs from a measurable one. A strongly measurable map has separable range, which is
 second countable in a pseudometrizable target, so the theorem applies to it through its range.
 
+For the compact versions, the graph measure concentrates on points of the form
+`(x, f x)`. The first projection from a compact set of such points onto its image is
+a quotient map. The second projection gives continuity of `f` on that image.
+
 The theorem is the bridge from measurability to topology in arguments about weak convergence of
 measures: it lets a Borel map be treated as a continuous one on a closed set carrying almost all
 of the mass, so that the portmanteau theorem, which only sees closed and open sets, applies to
@@ -40,6 +46,9 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
 
 ## Main statements
 
+* `AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn` — compact approximation on a
+  finite-measure set under inner regularity of the graph measure. The target must have a
+  measurable diagonal. It needs no topological countability or separation hypothesis.
 * `Measurable.exists_isClosed_measure_sdiff_lt_continuousOn` — **Lusin's theorem**: a measurable
   map into a second-countable space is continuous on a closed subset of any null measurable set
   `s` of finite measure whose complement in `s` has measure less than any prescribed `ε > 0`;
@@ -58,6 +67,8 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
   semicontinuous function, with values in a second-countable linear order, of a map that is
   continuous on measurable sets with arbitrarily small complement mass is almost-everywhere
   measurable.
+* `AEMeasurable.exists_isCompact_measure_compl_lt_continuousOn` gives a compact subset of
+  a conull set with small complement. The target need not have a countable basis.
 
 ## References
 
@@ -219,3 +230,67 @@ theorem _root_.LowerSemicontinuous.aemeasurable_comp_of_forall_exists_measurable
   exact aemeasurable_iUnion_iff.2 hmeas
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+  [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X]
+  [TopologicalSpace Y] [MeasurableEq Y]
+
+/-- Lusin's theorem on a null measurable set of finite measure. Inner regularity
+of the graph measure suffices, even when the target has no countable basis. -/
+theorem _root_.AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn {μ : Measure X}
+    {f : X → Y} (hf : AEMeasurable f μ)
+    [hreg : (μ.map fun x ↦ (x, f x)).InnerRegularCompactLTTop]
+    {A : Set X} (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ C ⊆ A, IsCompact C ∧ μ (A \ C) < ε ∧ ContinuousOn f C := by
+  let ν := μ.map fun x ↦ (x, f x)
+  have hp : MeasurePreserving Prod.fst ν μ :=
+    ⟨measurable_fst, (Measure.fst_map_prodMk₀ aemeasurable_id hf).trans Measure.map_id⟩
+  have hm : ∀ᵐ z ∂ν, z.2 = hf.mk f z.1 :=
+    (ae_map_iff (aemeasurable_id.prodMk hf)
+      (measurableSet_eq_fun measurable_snd (hf.measurable_mk.comp measurable_fst))).mpr
+      hf.ae_eq_mk
+  have hg : ∀ᵐ z ∂ν, z.2 = f z.1 := by
+    filter_upwards [hm, hp.quasiMeasurePreserving.ae hf.ae_eq_mk] with z hz he
+    exact hz.trans he.symm
+  obtain ⟨D, hDA, hD, he⟩ := hA.exists_measurable_subset_ae_eq
+  obtain ⟨B, hBae, hB, hb⟩ := hg.exists_measurable_mem
+  have hmass : ν (B ∩ Prod.fst ⁻¹' D) = μ A := by
+    rw [Measure.measure_inter_eq_of_ae (t := B) hBae, hp.measure_preimage hD.nullMeasurableSet,
+      measure_congr he]
+  obtain ⟨K, hK, hc, hlt⟩ := (hB.inter (hD.preimage measurable_fst)).exists_isCompact_lt_add
+    (hmass.trans_ne hμA) hε
+  have hsub : Prod.fst '' K ⊆ A := image_subset_iff.mpr fun _ hz ↦ hDA (hK hz).2
+  have hcomp := hc.image continuous_fst
+  refine ⟨_, hsub, hcomp, ?_, ?_⟩
+  · have hle : ν K ≤ μ (Prod.fst '' K) :=
+      (measure_mono (subset_preimage_image Prod.fst K)).trans (hp.measure_preimage_le _)
+    rw [hmass] at hlt
+    exact measure_sdiff_lt_of_lt_add hcomp.nullMeasurableSet hsub
+      (ne_top_of_le_ne_top hμA (measure_mono hsub)) (hlt.trans_le (add_le_add hle le_rfl))
+  · have : CompactSpace K := isCompact_iff_compactSpace.mp hc
+    have hq : IsQuotientMap (imageFactorization Prod.fst K) :=
+      .of_surjective_continuous imageFactorization_surjective
+        (continuous_fst.comp continuous_subtypeVal |>.subtype_mk _)
+    rw [continuousOn_iff_continuous_domRestrict, hq.continuous_iff]
+    refine (continuous_snd.comp continuous_subtypeVal).congr fun z ↦ ?_
+    simp only [Function.comp_apply, Set.imageFactorization, Set.domRestrict]
+    exact hb z (hK z.property).1
+
+/-- Lusin's theorem inside a prescribed conull set for a finite measure. -/
+theorem _root_.AEMeasurable.exists_isCompact_measure_compl_lt_continuousOn
+    {μ : Measure X} [IsFiniteMeasure μ]
+    {f : X → Y} (hf : AEMeasurable f μ)
+    [(μ.map fun x ↦ (x, f x)).InnerRegularCompactLTTop]
+    {A : Set X} (hA : ∀ᵐ x ∂μ, x ∈ A)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ C ⊆ A, IsCompact C ∧ μ Cᶜ < ε ∧ ContinuousOn f C := by
+  have hm : NullMeasurableSet A μ := (NullMeasurableSet.of_null hA).of_compl
+  obtain ⟨C, hC, hc, hlt, hcont⟩ := hf.exists_isCompact_measure_sdiff_lt_continuousOn hm
+    (measure_ne_top μ _) hε
+  rw [Set.sdiff_eq, μ.measure_inter_eq_of_ae hA] at hlt
+  exact ⟨C, hC, hc, hlt, hcont⟩
+
+end MeasureTheory

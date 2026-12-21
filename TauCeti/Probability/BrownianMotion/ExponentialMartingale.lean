@@ -332,7 +332,7 @@ martingale relative to `ℱ`. -/
 theorem martingale_exponentialMartingale (hW : IsFilteredPreBrownianReal ℱ W P) (θ : ℝ) :
     Martingale (exponentialMartingale θ W) ℱ P := by
   have := hW.isGaussianProcess.isProbabilityMeasure
-  refine ⟨hW.adapted.stronglyAdapted_exponentialMartingale θ, fun s t hst ↦ ?_⟩
+  refine ⟨hW.adapted.stronglyAdapted_exponentialMartingale θ, fun {s t} hst ↦ ?_⟩
   -- The factor carrying `Z` from time `s` to time `t` is the exponential martingale, at time
   -- `t - s`, of the Brownian motion `u ↦ W (s + u) - W s` restarted at time `s`.
   let Y := exponentialMartingale θ (fun u ω ↦ W (s + u) ω - W s ω) (t - s)

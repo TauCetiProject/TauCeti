@@ -275,7 +275,7 @@ theorem characteristicWeightProjection_apply (n : ℤ) (c : PlumbingChain V) (C 
   classical
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c d hc hd => simp only [map_add, Finsupp.add_apply, hc, hd, coeff_add]; split_ifs <;> simp
+  | add c d hc hd => simp only [map_add, add_apply, hc, hd, coeff_add]; split_ifs <;> simp
   | single D p =>
     rw [characteristicWeightProjection_single]
     by_cases hDC : D = C
@@ -319,7 +319,7 @@ theorem characteristicWeightProjection_characteristicWeightEmbedding_of_ne {n m 
     P.characteristicWeightProjection k m (P.characteristicWeightEmbedding k n c) = 0 := by
   ext C
   rw [characteristicWeightProjection_apply, characteristicWeightEmbedding_apply,
-    Finsupp.zero_apply]
+    zero_apply]
   by_cases hC : c C = 0
   · simp [hC]
   have hn := characteristicWeight_le_of_apply_ne_zero hc hC
@@ -336,7 +336,7 @@ theorem X_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →�
     (X : PlumbingCoefficient) • P.characteristicWeightEmbedding k n c =
       P.characteristicWeightEmbedding k (n + 1) c := by
   ext C : 1
-  rw [Finsupp.smul_apply, characteristicWeightEmbedding_apply, characteristicWeightEmbedding_apply,
+  rw [smul_apply, characteristicWeightEmbedding_apply, characteristicWeightEmbedding_apply,
     smul_eq_mul, X_mul_monomial]
   by_cases hC : c C = 0
   · simp [hC]
@@ -363,7 +363,7 @@ theorem characteristicWeightProjection_X_smul (n : ℤ) (c : PlumbingChain V) :
       P.characteristicWeightProjection k n c := by
   ext C
   rw [characteristicWeightProjection_apply, characteristicWeightProjection_apply,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   by_cases hn : C.characteristicWeight P k ≤ n
   · have hn' : C.characteristicWeight P k ≤ n + 1 := by omega
     have hexp : (n + 1 - C.characteristicWeight P k).toNat =

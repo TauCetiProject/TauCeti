@@ -554,6 +554,44 @@ theorem exists_forall_ge_compConeHom_coeff_eq_zero (hf : ∃ K, ∀ k, K ≤ k �
   ⟨K₁ + K₂, fun k hk => MultilinearMap.ext fun a => by
     simp [h₁ k (by omega), h₂ k (by omega)]⟩
 
+section CompConeLevel
+
+omit [Fintype Y] [Fintype Y'] [Fintype Y''] [DecidableEq Y'']
+
+variable (Y Y' Y'') in
+/-- The level of the generators of the mapping cone of `fromBlocks (g ∘ f) 0 0 g`, from the
+mapping cone of `f : P → P'` to that of the identity of `P''`: `0` on those of `P`, `1` on the
+first copy of `P''`, `2` on those of `P'` and `3` on the second copy of `P''`. -/
+def compConeLevel : (Y ⊕ Y') ⊕ (Y'' ⊕ Y'') → ℕ :=
+  Sum.elim (Sum.elim (fun _ => 0) fun _ => 2) (Sum.elim (fun _ => 1) fun _ => 3)
+
+@[simp]
+theorem compConeLevel_inl_inl (y : Y) : compConeLevel Y Y' Y'' (.inl (.inl y)) = 0 :=
+  (rfl)
+
+@[simp]
+theorem compConeLevel_inr_inl (y'' : Y'') : compConeLevel Y Y' Y'' (.inr (.inl y'')) = 1 :=
+  (rfl)
+
+@[simp]
+theorem compConeLevel_inl_inr (y' : Y') : compConeLevel Y Y' Y'' (.inl (.inr y')) = 2 :=
+  (rfl)
+
+@[simp]
+theorem compConeLevel_inr_inr (y'' : Y'') : compConeLevel Y Y' Y'' (.inr (.inr y'')) = 3 :=
+  (rfl)
+
+end CompConeLevel
+
+/-- **The mapping cone of `fromBlocks (g ∘ f) 0 0 g` does not lower its level**
+`TauCeti.TypeDAHom.compConeLevel`. -/
+theorem compConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (a : Fin n → A)
+    (v v' : (Y ⊕ Y') ⊕ (Y'' ⊕ Y''))
+    (h : compConeLevel Y Y' Y'' v' < compConeLevel Y Y' Y'' v) :
+    (compConeHom hdB hι hdι g f).cone.coeff n a v v' = 0 := by
+  rcases v with (v | v) | (v | v) <;> rcases v' with (v' | v') | (v' | v') <;>
+    simp_all
+
 end CompCone
 
 end Comp

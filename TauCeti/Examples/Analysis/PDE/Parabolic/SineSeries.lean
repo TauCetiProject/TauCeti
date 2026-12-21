@@ -96,6 +96,7 @@ theorem summable_inv_smul_sinClass : Summable fun k : ℕ => ((k : ℝ) + 1)⁻�
     exact_mod_cast this
   convert ((sineHilbertBasis Real.pi_pos).hasSum_repr_symm ⟨_, hg⟩).summable using 2 with k
   rw [sinClass, smul_smul, mul_comm]
+  rfl
 
 /-- The initial value `∑ₖ sin (k x) / k`, `k ≥ 1`, in `L²(0, π)`. -/
 def sinSeries : Lp ℝ 2 (volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))) :=

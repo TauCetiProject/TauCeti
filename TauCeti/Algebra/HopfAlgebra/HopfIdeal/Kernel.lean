@@ -132,11 +132,7 @@ variable [HopfAlgebra R H] [HopfAlgebra R K]
 
 /-- The kernel of a surjective bialgebra morphism, as a Hopf ideal. -/
 def kerOfSurjective (f : H →ₐc[R] K) (hf : Function.Surjective f) : HopfIdeal R H :=
-  f.kerOfComul (by
-    intro x hx
-    rw [← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal
-      f.toAlgHom f.toAlgHom hf hf]
-    exact f.comul_mem_ker_tensorProduct_map hx)
+  f.kerOfComul fun _ hx ↦ f.comul_mem_leftTensorIdeal_sup_rightTensorIdeal_of_surjective hf hx
 
 /-- The underlying ideal of the kernel Hopf ideal is the ring-hom kernel. -/
 @[simp]

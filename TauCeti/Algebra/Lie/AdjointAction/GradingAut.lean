@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
-public import TauCeti.LinearAlgebra.LinearMap.EqOn
+public import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
@@ -103,7 +103,7 @@ private theorem gradingMap_lie_of_mem (s : Rˣ) {i : ℤ} {x : L}
     (hx : x ∈ (ad R L h).eigenspace (i : R)) (y : L) :
     gradingMap hh s ⁅x, y⁆ = ⁅gradingMap hh s x, gradingMap hh s y⁆ := by
   -- Both sides are linear in `y`, so it suffices to compare them on eigenvectors.
-  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top
+  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top
     (f := gradingMap hh s ∘ₗ ad R L x) (g := ad R L (gradingMap hh s x) ∘ₗ gradingMap hh s)
     fun j y hy ↦ ?_) y
   have hxy : ⁅x, y⁆ ∈ (ad R L h).eigenspace ((i + j : ℤ) : R) := by
@@ -118,7 +118,7 @@ private theorem gradingMap_lie_of_mem (s : Rˣ) {i : ℤ} {x : L}
 private theorem gradingMap_lie (s : Rˣ) (x y : L) :
     gradingMap hh s ⁅x, y⁆ = ⁅gradingMap hh s x, gradingMap hh s y⁆ := by
   -- Both sides are linear in `y`; on an eigenvector `y` use antisymmetry and the previous lemma.
-  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top
+  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top
     (f := gradingMap hh s ∘ₗ ad R L x) (g := ad R L (gradingMap hh s x) ∘ₗ gradingMap hh s)
     fun j y hy ↦ ?_) y
   simp only [LinearMap.comp_apply, ad_apply]
@@ -152,7 +152,7 @@ grading automorphism at `s`. -/
 theorem eq_gradingAut {s : Rˣ} {φ : L →ₗ[R] L}
     (hφ : ∀ (j : ℤ) (x : L), x ∈ (ad R L h).eigenspace (j : R) → φ x = ((s ^ j : Rˣ) : R) • x) :
     φ = ((gradingAut hh s : L ≃ₗ[R] L) : L →ₗ[R] L) :=
-  LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun j x hx ↦ by
+  Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun j x hx ↦ by
     rw [hφ j x hx, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       gradingAut_apply_of_mem hh s hx]
 
@@ -197,7 +197,7 @@ theorem _root_.LieHom.map_gradingAut (φ : L →ₗ⁅R⁆ L') {h : L} {h' : L'}
     (s : Rˣ) (x : L) : φ (gradingAut hh s x) = gradingAut hh' s (φ x) := by
   -- Both sides are linear in `x`; on the `j`-eigenspace of `ad h` both scale by `s ^ j`, because
   -- `φ` carries it into the `j`-eigenspace of `ad h'`.
-  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top
+  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top
     (f := (φ : L →ₗ[R] L') ∘ₗ (gradingAut hh s : L →ₗ[R] L))
     (g := (gradingAut hh' s : L' →ₗ[R] L') ∘ₗ (φ : L →ₗ[R] L')) fun j y hy ↦ ?_) x
   have hφy : φ y ∈ (ad R L' h').eigenspace (j : R) := by

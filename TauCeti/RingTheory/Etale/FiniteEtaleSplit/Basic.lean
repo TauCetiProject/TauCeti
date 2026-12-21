@@ -15,7 +15,6 @@ public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.Unramified.Section.Idempotent
 
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Finiteness.Small
@@ -25,6 +24,7 @@ import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdjoinRoot.Separable
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Pi
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
@@ -470,7 +470,6 @@ theorem Algebra.IsTotallySplit.of_isFiniteEtaleSplit [IsFiniteEtaleSplit R] (T :
     [CommRing T] [Algebra R T] [Algebra.Etale R T] [Module.Finite R T] :
     Algebra.IsTotallySplit R T := by
   have : Small.{u} T := Module.Finite.small R T
-  have : Algebra.Etale R (Shrink.{u} T) := .of_equiv (Shrink.algEquiv R T).symm
   exact (IsFiniteEtaleSplit.isTotallySplit (Shrink.{u} T)).of_algEquiv (Shrink.algEquiv R T)
 
 /-- Over a ring with preconnected prime spectrum and without nonsplit finite étale covers, every
@@ -530,7 +529,6 @@ theorem IsFiniteEtaleSplit.of_essSurj_baseChange [IsFiniteEtaleSplit R]
     let F := FiniteEtale.baseChange.{u} R R'
     -- `F` lands in algebras in the universe of `R' ⊗[R] A`, which may be larger than that of
     -- `T`, so lift `T` there.
-    have : Algebra.Etale R' (ULift.{u} T) := .of_equiv ULift.algEquiv.symm
     have : Module.Finite R' (ULift.{u} T) := .equiv ULift.algEquiv.symm.toLinearEquiv
     let A := F.objPreimage (.of R' (ULift.{u} T))
     -- `F.obj A` is by definition `R' ⊗[R] A`, so `F.obj A ≅ ULift T` is an `AlgEquiv`.

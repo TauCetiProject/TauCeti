@@ -43,8 +43,9 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
 * **It contains the fibres over the open star of `p`.** If `μ(x) = B q` for a point `q ∈ t` with
   `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, in particular for every `q` in the open star of `p` (the
   open faces of the chamber whose closure contains `p`), then `x ∈ Y_p`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`):
-  `B q` vanishes on `𝔪_p`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`,
+  and `mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq` with `𝔪_p` written as
+  the image of `ad p`): `B q` vanishes on `𝔪_p`
   (`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`), and its Kirillov form is
   nondegenerate on the planes of the roots not vanishing at `q`
   (`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup`). In
@@ -80,6 +81,8 @@ point with `μ(g • y) = B q'` for `q'` in the closed chamber, then `g` fixes `
   a symplectic submanifold.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`:
   the cross-section at `p` contains the fibres of `μ` over the open star of `p`.
+* `mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq`, in the namespace
+  `TauCeti.SmoothTwoForm.IsMomentMap`: the same for the cross-section along the image of `ad p`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.map_eval_ker_ad_le_range_mfderiv_coe_crossSection`: the orbit
   directions of the centralizer of `p` are tangent to the cross-sections along the image of
   `ad p`.
@@ -199,6 +202,21 @@ theorem mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq (h : σ.IsMo
   rw [mem_kirillovOpens, hx]
   exact ⟨fun _ hZ hZ' ↦ hD.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup hB hq hZ hZ',
     hD.apply_mem_dualAnnihilator_biSup hB (fun i hi h0 ↦ hq i hi (by simp [h0])) q⟩
+
+/-- **The cross-section along the image of `ad p` contains the fibres over the open star of `p`.**
+Let `𝔤 = t + Σ P_i` be a root-plane decomposition for an invariant form `B`, and `p ∈ t`. If
+`μ(x) = B q` for a point `q ∈ t` with `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, then `x` lies in the
+cross-section `{x ∈ kirillovOpens 𝔪_p | μ(x) ∈ 𝔪_p°}` along the image `𝔪_p = ⁅p, 𝔤⁆` of `ad p`,
+which is the sum of the planes of the roots not vanishing at `p`
+(`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`). -/
+theorem mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq
+    (h : σ.IsMomentMap a μ) (hD : IsRootPlaneDecomposition B t α P J) (hB : B.lieInvariant 𝔤)
+    {p q : t} (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) {x : M} (hx : μ x = B q) :
+    x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)) ∧
+      μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)).dualAnnihilator := by
+  rw [hD.range_ad_eq_biSup p]
+  exact h.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq hD hB (fun i hi ↦ hpq i hi)
+    hx
 
 end RootPlane
 

@@ -7,25 +7,68 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 public import TauCeti.Analysis.Convex.TangentGrowth
+import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Convex.MongeAmpere.StrictConvexity
+import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hölder gradients from contained sections and Monge–Ampère bounds
 
-For a differentiable convex globally Lipschitz potential, two-sided Aleksandrov measure bounds and a
-common height of bounded sections with closure inside the domain give a Hölder bound for its
-gradient on compact subsets of the allowed centers. The section containment and regularity
-hypotheses are explicit. Engulfing gives a comparison of tangent errors, and the tangent-growth
-estimate converts this comparison into the standard `HolderOnWith` conclusion.
+Let `Ω` be an open set and `u : E → ℝ` satisfy two-sided Aleksandrov Monge–Ampère bounds
+`λ μ ≤ MA_u ≤ Λ μ`, `0 < λ` (which forces `Ω` to be convex and `u` to be convex on it), and let
+`H > 0` be a common height of sections, centred at points of an open `U ⊆ Ω` with a supporting
+slope chosen at each centre, that are bounded with closure inside `Ω`. Then `u` is differentiable
+on every compact `K ⊆ U`, and its gradient is Hölder there with exponent `(1 + C Λ / λ)⁻¹`. The
+engulfing constant `C` depends only on the space and the Haar measure. Neither differentiability
+of `u` nor a Lipschitz bound outside `Ω` is assumed: the supporting slopes near `K` are bounded
+because `u` is bounded on a compact neighbourhood of `K`.
+Engulfing gives a comparison of tangent errors using the chosen slopes. The tangent-growth
+estimate yields differentiability and the `HolderOnWith` conclusion.
 
-This is a conditional section estimate in Caffarelli's interior regularity argument. The
-engulfing theorem and its sources are in `TauCeti.Analysis.Convex.MongeAmpere.Engulfing`; the
-analytic tangent-growth argument and its sources are in `TauCeti.Analysis.Convex.TangentGrowth`.
+This is a conditional section estimate in Caffarelli's interior regularity argument.
+
+For a global solution `u : E → ℝ` with `MA_u ≤ Λ μ` on `E` and `λ μ ≤ MA_u` on an open set `X`
+(`0 < λ`, forcing `u` to be convex on `E`), Caffarelli's global strict convexity theorem
+(`TauCeti.eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure`) implies that every plane
+supporting `u` at `x₀ ∈ X` touches `u` only at `x₀`. By compactness
+(`ConvexOn.exists_forall_mem_ball_of_lt_add_inner`), sections of a small common height centred
+near `x₀` lie inside a ball contained in `X`, where the conditional estimate gives
+differentiability and `α`-Hölder regularity of `∇ u` with the same exponent `(1 + C Λ / λ)⁻¹`.
+Gluing these local bounds over finite covers
+(`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`) yields **Caffarelli's interior
+`C^{1,α}` regularity** for global solutions.
+
+## Main statements
+
+* `Measure.exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_bounds`
+  — the conditional section estimate;
+* `Measure.exists_differentiableAt_and_holderOnWith_gradient_of_smul_restrict_le_mongeAmpereMeasure`
+  — **Caffarelli's interior `C^{1,α}` regularity** for global solutions, with exponent
+  `(1 + C Λ / λ)⁻¹` depending only on `E`, `μ` and `Λ / λ`.
+
+## Formalization provenance
+
+The global `C^{1,α}` argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
+`VarOpt/Regularity/BrenierRegularity.lean` at revision `842ae3b`.
+
+## References
+
+* L. A. Caffarelli, *The regularity of mappings with a convex potential*, J. Amer. Math. Soc. 5
+  (1992), 99–104.
+* G. De Philippis and A. Figalli, *The Monge–Ampère equation and its link to optimal
+  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580 (arXiv:1310.6167v1),
+  Theorem 2.14 (arXiv p. 15).
+
+The engulfing theorem and its sources are in `TauCeti.Analysis.Convex.MongeAmpere.Engulfing`; the
+analytic tangent-growth argument and its sources are in `TauCeti.Analysis.Convex.TangentGrowth`;
+strict convexity is in `TauCeti.Analysis.Convex.MongeAmpere.StrictConvexity`.
 -/
 
 public section
 
 open MeasureTheory Measure Set Metric
-open scoped Gradient ContDiff NNReal ENNReal
+open scoped Gradient NNReal ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -65,86 +108,162 @@ private lemma reverse_gap_le_of_convexSection
   nlinarith only [hs.2, hδε]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E]
 
-/-- Two-sided Monge–Ampère bounds and a uniform height of sections compactly contained in the
-open convex domain give a Hölder gradient for a differentiable convex globally Lipschitz
-potential. -/
-theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
-    (μ : Measure E) [μ.IsAddHaarMeasure]
-    {Ω U K : Set E} [DecidablePred (· ∈ Ω)]
-    (hΩ : IsOpen Ω) (hcΩ : Convex ℝ Ω) (hU : IsOpen U) (hUΩ : U ⊆ Ω)
-    (hK : IsCompact K) (hKU : K ⊆ U)
-    {u : E → ℝ} (hu : ConvexOn ℝ univ u) (hd : Differentiable ℝ u)
-    {L : ℝ≥0} (hLip : LipschitzWith L u) {H : ℝ} (hH : 0 < H)
-    (hsections : ∀ x ∈ U,
-      Bornology.IsBounded (convexSection Ω u x (innerₗ E (gradient u x)) H) ∧
-      closure (convexSection Ω u x (innerₗ E (gradient u x)) H) ⊆ Ω)
-    {lam Lam : ℝ≥0} (hlam : 0 < lam)
-    (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
-      mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤))
-    (hhi : mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) ≤
-      (Lam : ℝ≥0∞) • μ.restrict Ω) :
-    ∃ α C : ℝ≥0, 0 < α ∧ α ≤ 1 ∧ HolderOnWith C α (gradient u) K := by
-  obtain ⟨C, heng⟩ := exists_convexSection_subset_convexSection μ (E := E)
-  let θ : ℝ≥0 := 1 + C * Lam / lam
-  have hθ : 1 ≤ θ := by
-    dsimp only [θ]
-    exact le_add_of_nonneg_right (by positivity)
-  have hθ' : (1 : ℝ) ≤ θ := by exact_mod_cast hθ
-  have hsupport (x : E) : ∀ y ∈ Ω,
-      u x + ((innerₗ E (gradient u x)) y - (innerₗ E (gradient u x)) x) ≤ u y := by
-    intro y _
-    have hs := hu.inner_gradient_sub_le (hd x) y
-    rw [← map_sub, innerₗ_apply_apply]
-    linarith only [hs]
-  have hgrad (x : E) : ‖gradient u x‖ ≤ L := by
-    rw [norm_gradient_eq_norm_fderiv]
-    exact norm_fderiv_le_of_lipschitz ℝ hLip
-  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_cthickening_subset_open hU hKU
-  let r := min ρ (H / (8 * ((L : ℝ) + 1)))
-  have hr : 0 < r := lt_min hρ (by positivity)
-  have hrρ : r ≤ ρ := min_le_left _ _
-  have hrH : 8 * ((L : ℝ) + 1) * r ≤ H := by
-    have h := (le_div_iff₀ (by positivity : 0 < 8 * ((L : ℝ) + 1))).1
-      (show r ≤ H / (8 * ((L : ℝ) + 1)) from min_le_right _ _)
-    simpa only [mul_comm] using h
-  have hsoft : ∀ x ∈ K, ∀ z : E, ‖z - x‖ ≤ r →
-      u z - u x - inner ℝ (gradient u x) (z - x) ≤
-        θ * (u x - u z - inner ℝ (gradient u z) (x - z)) := by
-    intro x hx z hz
-    have hxU := hKU hx
-    have hzU : z ∈ U := hρU (mem_cthickening_of_dist_le z x ρ K hx
-      (by simpa only [dist_eq_norm] using hz.trans hrρ))
-    let ℓ := innerₗ E (gradient u z)
-    let m := innerₗ E (gradient u x)
-    have hD : 0 ≤ u x - u z - ℓ (x - z) := by
-      have hs := hsupport z x (hUΩ hxU)
-      rw [← map_sub] at hs
-      linarith only [hs]
-    have hgap : u x - u z - ℓ (x - z) ≤ 2 * (L : ℝ) * ‖z - x‖ := by
-      have huabs := hLip.dist_le_mul x z
-      rw [dist_eq_norm, dist_eq_norm, Real.norm_eq_abs, norm_sub_rev x z] at huabs
-      have hi : -inner ℝ (gradient u z) (x - z) ≤ L * ‖z - x‖ := by
-        calc
-          -inner ℝ (gradient u z) (x - z) ≤ |inner ℝ (gradient u z) (x - z)| := neg_le_abs _
-          _ ≤ ‖gradient u z‖ * ‖x - z‖ := abs_real_inner_le_norm _ _
-          _ ≤ L * ‖z - x‖ := by rw [norm_sub_rev x z]; gcongr; exact hgrad z
-      simp only [ℓ, innerₗ_apply_apply]
-      linarith only [huabs, hi, le_abs_self (u x - u z)]
-    have hheight : 2 * (u x - u z - ℓ (x - z)) < H := by
-      nlinarith [L.coe_nonneg]
-    have hreverse := reverse_gap_le_of_convexSection (Ω := Ω) (u := u)
-      (x := z) (y := x) (ℓ := ℓ) (m := m) (hUΩ hzU) hθ' hD hheight
-      (fun h hh hH' ↦ ?_)
-    · simpa only [ℓ, m, innerₗ_apply_apply] using hreverse
-    · have hloc := isBounded_convexSection_and_closure_subset_of_le hH' (hsections z hzU)
-      have hxS : x ∈ convexSection Ω u z ℓ h := mem_convexSection_iff.2
-        ⟨hUΩ hxU, by linarith only [hh]⟩
-      have hi := heng Ω u z ℓ h lam Lam hΩ (hu.subset (subset_univ _) hcΩ)
-        (hsupport z) hloc.1 hloc.2 hlam hlo hhi x hxS m (hsupport x)
-      simpa only [θ, NNReal.coe_add, NNReal.coe_one, NNReal.coe_div, NNReal.coe_mul] using hi
-  obtain ⟨B, hB⟩ := exists_holderOnWith_gradient_of_soft_comparison hu hd hLip hr hθ hsoft
-  refine ⟨θ⁻¹, B, inv_pos.2 (lt_of_lt_of_le zero_lt_one hθ), inv_le_one_of_one_le₀ hθ, hB⟩
+omit [FiniteDimensional ℝ E] in
+/-- A slope `p` supporting `u` relative to `Ω` at `x` gives a linear functional supporting it. -/
+private lemma add_innerₗ_sub_le {Ω : Set E} {u : E → ℝ} {x p : E}
+    (hp : ∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) : ∀ y ∈ Ω, u x + (innerₗ E p y - innerₗ E p x) ≤ u y :=
+  fun y hy => by
+    rw [← map_sub, innerₗ_apply_apply, real_inner_comm]
+    exact hp y hy
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Hölder gradients from contained sections and Monge–Ampère bounds.** For an additive Haar
+measure `μ` there is a constant `C`, depending only on `E` and `μ`, with the following property.
+Let `0 < λ`, let `Ω` be an open set and let `u : E → ℝ` satisfy `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for
+the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (which forces `Ω` to be convex and `u` to
+be convex on it), and let `U ⊆ Ω` be open. Suppose there is a height `H > 0` such that for every
+centre in `U`, some slope supporting `u` relative to `Ω` gives a section of height `H` that is
+bounded with closure in `Ω`. Then `u` is differentiable at every point of each compact `K ⊆ U`,
+and its gradient is `α`-Hölder on `K` for `α = (1 + C Λ / λ)⁻¹ ∈ (0, 1]`, which depends only on
+`E`, `μ` and `Λ / λ`. -/
+theorem exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
+    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∃ C : ℝ≥0, ∀ (lam Lam : ℝ≥0), 0 < lam →
+      ∀ (Ω U K : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ),
+      IsOpen Ω → IsOpen U → U ⊆ Ω → IsCompact K → K ⊆ U → 0 < H →
+      (∀ x ∈ U, ∃ p : E, (∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) ∧
+        Bornology.IsBounded (convexSection Ω u x (innerₗ E p) H) ∧
+        closure (convexSection Ω u x (innerₗ E p) H) ⊆ Ω) →
+      (lam : ℝ≥0∞) • μ.restrict Ω ≤
+        mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) →
+      mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) ≤
+        (Lam : ℝ≥0∞) • μ.restrict Ω →
+      (∀ x ∈ K, DifferentiableAt ℝ u x) ∧
+        ∃ A : ℝ≥0, HolderOnWith A (1 + C * Lam / lam)⁻¹ (gradient u) K := by
+  obtain ⟨C, heng⟩ := exists_convexSection_subset_convexSection μ (E := E)
+  refine ⟨C, fun lam Lam hlam Ω U K _ u H hΩ hU hUΩ hK hKU hH hsections hlo hhi => ?_⟩
+  set θ : ℝ≥0 := 1 + C * Lam / lam
+  have hθ : 1 ≤ θ := le_add_of_nonneg_right zero_le
+  have hu : ConvexOn ℝ Ω u := by
+    rcases Ω.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨convex_empty, fun x hx => hx.elim⟩
+    refine convexOn_iff_convex_epigraph_ite.2 ?_
+    by_contra hf
+    rw [mongeAmpereMeasure_eq_zero_of_not_convex μ hf] at hlo
+    simpa [hlam.ne', (hΩ.measure_pos μ hne).ne'] using Measure.le_iff'.1 hlo Ω
+  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_cthickening_subset_open hU hKU
+  obtain ⟨L, hL⟩ := hu.exists_norm_le_of_forall_add_inner_le hK.cthickening
+    (by simpa only [hΩ.interior_eq] using hρU.trans hUΩ)
+  -- The radius `r` keeps the tangent errors below `H / 2` and the balls inside `U`.
+  set r := min ρ (H / (8 * (|L| + 1)))
+  have hr : 0 < r := lt_min hρ (by positivity)
+  have hrK (x : E) (hx : x ∈ K) : closedBall x r ⊆ cthickening ρ K :=
+    (closedBall_subset_cthickening hx r).trans (cthickening_mono (min_le_left _ _) K)
+  have hrU (x : E) (hx : x ∈ K) : closedBall x r ⊆ U := (hrK x hx).trans hρU
+  have hrH : 8 * (|L| + 1) * r ≤ H := by
+    rw [mul_comm, ← le_div_iff₀ (by positivity)]
+    exact min_le_right _ _
+  refine differentiableAt_and_exists_holderOnWith_gradient_of_soft_comparison
+    (L := L) hr (zero_lt_one.trans_le hθ) fun x hx => ?_
+  have hxΩ := hUΩ (hKU hx)
+  obtain ⟨p, hp, -, -⟩ := hsections x (hKU hx)
+  have hpL := hL x (hrK x hx (mem_closedBall_self hr.le)) p hp
+  refine ⟨p, fun y hy => hp y (hUΩ (hrU x hx hy)), hpL, fun z hz => ?_⟩
+  have hzU := hrU x hx hz
+  obtain ⟨q, hq, hqb, hqc⟩ := hsections z hzU
+  have hqL := hL z (hrK x hx hz) q hq
+  refine ⟨q, fun y hy => hq y (hUΩ (hrU x hx hy)), hqL, ?_⟩
+  -- Engulfing at the centre z, with its chosen slope q, compares the two tangent errors.
+  have hgap : u x - u z - innerₗ E q (x - z) ≤ 2 * |L| * ‖z - x‖ := by
+    simpa only [innerₗ_apply_apply, real_inner_comm q (x - z), norm_sub_rev x z] using
+      sub_sub_inner_le_two_mul_norm_of_support (hqL.trans (le_abs_self L))
+        (hpL.trans (le_abs_self L)) (hp z (hUΩ hzU))
+  have hq' := add_innerₗ_sub_le hq
+  have hreverse := reverse_gap_le_of_convexSection (Ω := Ω) (u := u) (x := z) (y := x)
+    (ℓ := innerₗ E q) (m := innerₗ E p) (θ := θ) (H := H) (hUΩ hzU) (by exact_mod_cast hθ)
+    (by rw [map_sub]; linarith only [hq' x hxΩ])
+    (by nlinarith [abs_nonneg L, mem_closedBall_iff_norm.1 hz]) (fun h hh hH' => ?_)
+  · simpa only [innerₗ_apply_apply, real_inner_comm] using hreverse
+  · have hloc := isBounded_convexSection_and_closure_subset_of_le hH' ⟨hqb, hqc⟩
+    have hxS : x ∈ convexSection Ω u z (innerₗ E q) h :=
+      mem_convexSection_iff.2 ⟨hxΩ, by linarith only [hh]⟩
+    have hi := heng Ω u z (innerₗ E q) h lam Lam hΩ hu hq' hloc.1 hloc.2 hlam
+      hlo hhi x hxS (innerₗ E p) (add_innerₗ_sub_le hp)
+    simpa only [θ, NNReal.coe_add, NNReal.coe_one, NNReal.coe_div, NNReal.coe_mul] using hi
+
+/-- **Caffarelli's interior `C^{1,α}` regularity for global solutions** (Caffarelli 1992;
+De Philippis–Figalli, Theorem 2.14, arXiv p. 15). For an additive Haar measure `μ` there is a
+constant `C`, depending only on `E` and `μ`, with the following property. Let `0 < λ`, let `X` be
+open, and let `u : E → ℝ` satisfy `MA_u ≤ Λ μ` on `E` and `λ μ ≤ MA_u` on `X`. Then `u` is
+differentiable at every point of `X`, and its gradient is `α`-Hölder on every compact `K ⊆ X` for
+the exponent `α = (1 + C Λ / λ)⁻¹ ∈ (0, 1]`, which depends only on `E`, `μ` and `Λ / λ`. -/
+theorem exists_differentiableAt_and_holderOnWith_gradient_of_smul_restrict_le_mongeAmpereMeasure
+    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∃ C : ℝ≥0, ∀ (lam Lam : ℝ≥0), 0 < lam →
+      ∀ (X : Set E) (u : E → ℝ), IsOpen X →
+      (lam : ℝ≥0∞) • μ.restrict X ≤ mongeAmpereMeasure μ (fun y ↦ (u y : EReal)) →
+      mongeAmpereMeasure μ (fun y ↦ (u y : EReal)) ≤ (Lam : ℝ≥0∞) • μ →
+      (∀ x ∈ X, DifferentiableAt ℝ u x) ∧
+        ∀ K, IsCompact K → K ⊆ X →
+          ∃ A : ℝ≥0, HolderOnWith A (1 + C * Lam / lam)⁻¹ (gradient u) K := by
+  classical
+  obtain ⟨C, hloc⟩ :=
+    μ.exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_bounds (E := E)
+  refine ⟨C, fun lam Lam hlam X u hX hlo hhi => ?_⟩
+  rcases X.eq_empty_or_nonempty with rfl | hXne
+  · exact ⟨fun _ hx => hx.elim, fun _ _ hK => ⟨0, fun _ hx => (hK hx).elim⟩⟩
+  have hu : ConvexOn ℝ univ u := by
+    have hlo' : (lam : ℝ≥0∞) • μ.restrict X ≤
+        mongeAmpereMeasure μ (fun y => if y ∈ (univ : Set E) then (u y : EReal) else ⊤) := by
+      simpa only [mem_univ, ↓reduceIte] using hlo
+    exact μ.convexOn_of_mongeAmpereMeasure_ne_zero
+      (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le (ENNReal.coe_pos.2 hlam)
+        (hX.measure_pos μ hXne) hlo')
+  -- Near each point of `X`, strict convexity forces small-height sections into a ball inside `X`.
+  have key (x₀ : E) (hx₀ : x₀ ∈ X) : ∃ r > 0, (∀ x ∈ closedBall x₀ r, DifferentiableAt ℝ u x) ∧
+      ∃ A : ℝ≥0, HolderOnWith A (1 + C * Lam / lam)⁻¹ (gradient u) (closedBall x₀ r) := by
+    obtain ⟨δ, hδ, hδX⟩ := Metric.isOpen_iff.1 hX x₀ hx₀
+    obtain ⟨δ₁, hδ₁, H, hH, hsec⟩ := hu.exists_forall_mem_ball_of_lt_add_inner isOpen_univ
+      (half_pos hδ) (subset_univ _) fun p hp y hy =>
+        lt_of_le_of_ne (hp y (mem_univ y)) fun heq => (half_pos hδ).ne <| by
+          have h := eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure μ hX hlam hlo hhi hx₀
+            (fun z => hp z (mem_univ z)) heq.symm
+          have hy' := mem_sphere.1 hy
+          rwa [h, dist_self] at hy'
+    set r := min δ₁ (δ / 2)
+    have hr : 0 < r := lt_min hδ₁ (half_pos hδ)
+    have hΩMA : mongeAmpereMeasure μ (fun y => if y ∈ ball x₀ δ then (u y : EReal) else ⊤) =
+        (mongeAmpereMeasure μ (fun y => (u y : EReal))).restrict (ball x₀ δ) := by
+      simpa only [mem_univ, ↓reduceIte] using
+        mongeAmpereMeasure_ite_eq_restrict μ isOpen_ball (convex_ball x₀ δ) (subset_univ _) hu
+    refine ⟨r / 2, half_pos hr, hloc lam Lam hlam (ball x₀ δ) (ball x₀ r) (closedBall x₀ (r / 2))
+      u H isOpen_ball isOpen_ball (ball_subset_ball ((min_le_right _ _).trans (half_le_self hδ.le)))
+      (isCompact_closedBall _ _) (closedBall_subset_ball (half_lt_self hr)) hH (fun x hx => ?_)
+      ?_ ?_⟩
+    · obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le isOpen_univ (mem_univ x)
+      have hS : convexSection (ball x₀ δ) u x (innerₗ E p) H ⊆ ball x₀ (δ / 2) := fun y hy =>
+        hsec x (ball_subset_ball (min_le_left _ _) hx) p hp y (mem_univ y) (by
+          simpa only [innerₗ_apply_apply, real_inner_comm] using (mem_convexSection_iff.1 hy).2)
+      exact ⟨p, fun y _ => hp y (mem_univ y), isBounded_ball.subset hS,
+        (closure_mono hS).trans (closure_ball_subset_closedBall.trans
+          (closedBall_subset_ball (half_lt_self hδ)))⟩
+    · rw [hΩMA, ← Measure.restrict_restrict_of_subset hδX, ← Measure.restrict_smul]
+      exact Measure.restrict_mono_measure hlo _
+    · rw [hΩMA, ← Measure.restrict_smul]
+      exact Measure.restrict_mono_measure hhi _
+  refine ⟨fun x hx => by obtain ⟨r, hr, hd, -⟩ := key x hx; exact hd x (mem_closedBall_self hr.le),
+    fun K hK hKX => hK.exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl fun x hx => by
+      obtain ⟨r, hr, -, A, hA⟩ := key x (hKX hx)
+      exact ⟨closedBall x r, closedBall_mem_nhds x hr, A, hA.mono inter_subset_left⟩⟩
+
+end MeasureTheory.Measure

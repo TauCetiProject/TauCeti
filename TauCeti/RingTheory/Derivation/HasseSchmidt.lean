@@ -362,7 +362,7 @@ private noncomputable def jetPolynomial (D : HasseSchmidtDerivation R A B m) (a 
 private theorem coeff_jetPolynomial (D : HasseSchmidtDerivation R A B m) (a : A) (k : ℕ) :
     (jetPolynomial D a).coeff k = D k a := by
   rw [jetPolynomial, finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq',
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq,
     Finset.mem_range]
   split_ifs with hk
   · rfl

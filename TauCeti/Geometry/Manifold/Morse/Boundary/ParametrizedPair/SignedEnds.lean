@@ -178,48 +178,31 @@ private theorem parametrizedRecordClosure_localModels :
       ∀ᶠ w in 𝓝[≠] y, w ∉ ((↑) ⁻¹' hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ :
         Set (parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁)) := by
   have hΦc : Continuous (uncurry Φ) := hΦ.continuous
-  have hΦ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ) := hΦ.of_le (by simp)
-  set S := hX₀.parametrizedPairSlice hX₁ Φ p q
-  set ρ := hX₀.parametrizedRecord hX₁ Φ c₀ c₁ with hρ
-  set B := hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ with hB
-  have hends (w : M × (ℝ × M) × M) (hw : w ∈ B) :=
-    h.exists_homeomorph_Ico_of_mem_ends h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀ hc₁ hgap₁ hΦ hΨ hΨΦ hΦΨ
-      p.property q.property hedge hw
-  have hBc (x : closure (ρ '' S)) (hx : x ∈ (↑) ⁻¹' B) :
-      ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-        (e ⟨0, left_mem_Ico.2 hδ⟩ : closure (ρ '' S)) = x := by
-    obtain ⟨_, N, hN, δ, hδ, e, he⟩ := hends x hx
-    exact ⟨N, hN, δ, hδ, e, he⟩
+  have hBc := h.exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦc hind
+    hc₀ hgap₀ hc₁ hgap₁ hΦ hΨ hΨΦ hΦΨ p.property q.property hedge
+  have hX := h.exists_nhds_homeomorph_of_notMem_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦc hind hc₀
+    hgap₀ hc₁ hgap₁ (hΦ.of_le (by simp)) p.property q.property
   -- The points which are not ends are records of points with `0 < λ < 1`.
-  have hint (x : closure (ρ '' S)) (hx : x ∉ (↑) ⁻¹' B) :
-      x ∈ interiorRecords hX₀ hX₁ Φ p q c₀ c₁ ∧
-        (x : M × (ℝ × M) × M) = ρ (x : M × (ℝ × M) × M).2.1 := by
+  have hint (x : parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁)
+      (hx : x ∉ ((↑) ⁻¹' hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ :
+        Set (parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁))) :
+      x ∈ interiorRecords hX₀ hX₁ Φ p q c₀ c₁ ∧ (x : M × (ℝ × M) × M) =
+        hX₀.parametrizedRecord hX₁ Φ c₀ c₁ (x : M × (ℝ × M) × M).2.1 := by
     obtain ⟨w, hw⟩ := x
-    simp only [hB, parametrizedEndRecords_def, mem_preimage, mem_union, not_or] at hx
-    obtain ⟨z, hz, rfl⟩ :=
-      (h.closure_parametrizedRecords_subset h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀ hc₁ hgap₁
-        hw).resolve_right fun hw' ↦ hw'.elim hx.1.1 hx.1.2
-    obtain ⟨⟨h0, h1⟩, -, -⟩ := mem_parametrizedPairSlice.1 hz
-    have hρz : (ρ z).2.1 = z := by rw [hρ, parametrizedRecord_apply]
+    obtain ⟨z, hz, hz₁, rfl⟩ :=
+      h.exists_parametrizedRecord_eq_of_notMem_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦc hind hc₀
+        hgap₀ hc₁ hgap₁ hw hx
+    have hρz : (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ z).2.1 = z := by rw [parametrizedRecord_apply]
     refine ⟨?_, by rw [hρz]⟩
     rw [mem_ofPred_eq, hρz]
-    exact ⟨hz, lt_of_le_of_ne h0 fun h0' ↦ hx.2.1 ⟨z, ⟨hz, h0'.symm⟩, rfl⟩,
-      lt_of_le_of_ne h1 fun h1' ↦ hx.2.2 ⟨z, ⟨hz, h1'⟩, rfl⟩⟩
-  have hX (x : closure (ρ '' S)) (hx : x ∉ (↑) ⁻¹' B) :
-      ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
-    obtain ⟨w, hw⟩ := x
-    obtain ⟨⟨hz, hz₁⟩, hxρ⟩ := hint ⟨w, hw⟩ hx
-    dsimp only at hz hz₁ hxρ
-    have hw' : ρ w.2.1 ∈ closure (ρ '' S) := hxρ ▸ hw
-    have := h.exists_nhds_homeomorph_of_fst_mem_Ioo h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀ hc₁ hgap₁
-      hΦ₁ p.property q.property hz hz₁ hw'
-    have heq : (⟨ρ w.2.1, hw'⟩ : closure (ρ '' S)) = ⟨w, hw⟩ := Subtype.ext hxρ.symm
-    rwa [heq] at this
-  have hcpt : CompactSpace (closure (ρ '' S)) :=
-    isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
-  have hfin := finite_of_forall_exists_homeomorph_Ico (F := ℝ) (Module.finrank_self ℝ) hBc hX
+    exact ⟨hz, hz₁⟩
+  have hcpt : CompactSpace (parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁) :=
+    hX₀.compactSpace_closure_image_parametrizedRecord hX₁ Φ p q c₀ c₁
+  have hfin := finite_of_forall_exists_homeomorph_Ico (F := ℝ)
+    (B := Subtype.val ⁻¹' hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) (Module.finrank_self ℝ) hBc hX
   -- The ends are finitely many, so near every point the other points are not ends.
-  exact ⟨hcpt, hBc, hX, fun w hw ↦ (hends w hw).1, hfin, hint,
+  exact ⟨hcpt, hBc, hX, h.parametrizedEndRecords_subset_closure h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀
+    hc₁ hgap₁ hΦ hΨ hΨΦ hΦΨ p.property q.property hedge, hfin, hint,
     mem_codiscrete_iff_forall_mem_nhdsNE.1 hfin.compl_mem_codiscrete⟩
 
 include h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁ in
@@ -738,11 +721,8 @@ private theorem finite_ends :
       (morseTargetBrokenDegreeOneSet f₀ (hX₀.parametrizedPairSlice hX₁ Φ) hX₁ p q).Finite ∧
       (hX₀.flow.unstableSet p ∩ Φ 0 ⁻¹' hX₁.flow.stableSet q).Finite ∧
       (hX₀.flow.unstableSet p ∩ Φ 1 ⁻¹' hX₁.flow.stableSet q).Finite := by
-  obtain ⟨-, -, -, hBsub, hfin, -, -⟩ := parametrizedRecordClosure_localModels h h₀ h₁ hf₀ hf₁
-    hΦ hΨ hΨΦ hΦΨ hedge hind hc₀ hgap₀ hc₁ hgap₁
-  have hfinE : (hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁).Finite := by
-    have := hfin.image ((↑) : parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁ → M × (ℝ × M) × M)
-    rwa [Subtype.image_preimage_coe, inter_eq_right.2 hBsub] at this
+  have hfinE := h.finite_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦ.continuous hind hc₀ hgap₀ hc₁
+    hgap₁ hΦ hΨ hΨΦ hΦΨ p.property q.property hedge
   rw [parametrizedEndRecords_def, hX₀.parametrizedSourceBrokenRecords_eq_image hX₁ Φ hc₀ hgap₀,
     hX₀.parametrizedTargetBrokenRecords_eq_image hX₁ Φ hc₁ hgap₁,
     image_parametrizedRecord_edge (.inl rfl), image_parametrizedRecord_edge (.inr rfl)] at hfinE
@@ -1004,7 +984,7 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_parametrizedEdgeMap_s
       hX₀.parametrizedEdgeMap hX₁ 𝔬₀ 𝔬₁ Φ 0 hf₁ R - hX₀.parametrizedEdgeMap hX₁ 𝔬₀ 𝔬₁ Φ 1 hf₁ R :=
   (h.signedMorseBoundary_comp_signedDegreeOneMap_add_eq_iff hf₁ h₀ hf₀ h₁ hΦ.continuous
     fun _ _ _ z _ ↦ hΦ.mdifferentiable (by simp) z).2 fun p q ↦ by
-      rw [LinearMap.sub_apply, Finsupp.sub_apply, parametrizedEdgeMap_single_apply,
+      rw [LinearMap.sub_apply, sub_apply, parametrizedEdgeMap_single_apply,
         parametrizedEdgeMap_single_apply, one_mul, one_mul, ← Int.cast_add, ← Int.cast_sub,
         finsum_mem_brokenDegreeOneSign_eq_parametrizedEdgeCoeff_sub h h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ
           hedge 𝔬₀ 𝔬₁ p q]

@@ -5,415 +5,537 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.CornerChop
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.Prod
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.TopDegree
-public import TauCeti.Geometry.Toric.Delzant.Volume
+public import TauCeti.Geometry.Toric.Delzant.Face.Quotient
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
+public import TauCeti.Geometry.Toric.Delzant.Pyramid
 
-import Mathlib.Algebra.BigOperators.Option
-import TauCeti.Algebra.BigOperators.Ring.Finset
-import TauCeti.Algebra.Ring.Commute
-import TauCeti.Algebra.Ring.Parity
+import Mathlib.Analysis.Normed.Group.Quotient
+import Mathlib.RingTheory.Ideal.Colon
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# The volume identity in the facet ring of a Delzant polytope
+# The volume identity in the facet ring of every Delzant polytope
 
-Let `Δ = {x | c j ≤ ⟨x, u j⟩ for every j}` be a Delzant polytope of dimension `n` in an integral
-lattice, and let `FacetRing i u c ℝ = ℝ[D j | j ∈ ι] ⧸ (I_SR + J)` be its facet presentation ring
-(`TauCeti.Toric.FacetRing`), the presentation of the cohomology ring of the symplectic toric
-manifold `M_Δ`. The class `-2π ∑ j, c j D j` corresponds to the class `[ω]` of the reduced
-symplectic form, and the degree-`n` part of the facet ring is spanned by the point class `pt`
-(`TauCeti.Toric.IsDelzant.pointClass`). Since `M_Δ` has symplectic volume `(2π)ⁿ vol(Δ)`
-(`TauCeti.Toric.IsDelzant.liouvilleMeasure_univ_delzantQuotientSymplecticForm`), the expected
-identity `∫ ωⁿ / n! = vol(M_Δ)` reads, in the facet ring,
+Let `Δ = {x | c j ≤ ⟨x, u j⟩ for every j}` be a Delzant polytope in an integral lattice
+`i : N →+ V` of rank `n`, and let `FacetRing i u c ℝ = ℝ[D j | j ∈ ι] ⧸ (I_SR + J)` be its facet
+presentation ring (`TauCeti.Toric.FacetRing`), the presentation of the cohomology ring of the
+symplectic toric manifold `M_Δ`. Write `h = -∑ j, c j D j`, the class corresponding to `[ω] / 2π`,
+and `pt` for the point class (`TauCeti.Toric.IsDelzant.pointClass`). This file proves the volume
+identity
 
-`(-∑ j, c j D j) ^ n = n! vol(Δ) pt`,
+`hⁿ = n! vol(Δ) pt`
 
-with `vol` the lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). This file
-proves it for the standard simplices and shows that it passes to products and to small corner
-chops. So it holds for every polytope obtained from simplices by products and small corner chops,
-for instance the rectangles of `S² × S²` and the polytopes of the blowups of `ℂPⁿ` at fixed points
-with small weights.
-The general case is not proved here.
+for every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`), with `vol` the
+lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). It is the facet-ring
+counterpart of `∫ ωⁿ / n! = (2π)ⁿ vol(Δ)` on `M_Δ`; that equation follows once the facet classes
+are compared with de Rham cohomology, which is not done here. For the Hirzebruch
+trapezoids the identity is also computed in an explicit presentation of the facet ring
+(`TauCeti.Toric.sq_smul_add_smul_hirzebruch`), and for polygons the facet step is computed from
+the edge lengths in `TauCeti.Geometry.Toric.Delzant.FacetRing.Polygon`.
 
-* **Simplices.** For the simplex of size `a > 0` in `ℝⁿ`, every generator is the hyperplane class
-  `x = D none`, the class `-∑ j, c j D j` is `a x` and the point class is `xⁿ`, while the volume is
-  `aⁿ / n!` (`TauCeti.Toric.mk_neg_supportClass_pow_simplex`).
-* **Products.** The facet ring of `Δ × Δ'` receives the facet rings of the factors by
-  `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`. The class of the product is the sum of the images
-  `h` and `h'` of the classes of the factors, and the point class of the product is the product of
-  the images of their point classes (`TauCeti.Toric.IsDelzant.pointClass_prod`). In
-  `(h + h') ^ (n + n')`, only the term `binom(n + n', n) hⁿ h'ⁿ'` survives, since the powers of
-  `h` and `h'` beyond the dimensions vanish
-  (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_eq_zero`). The identity follows from
-  `binom(n + n', n) n! n'! = (n + n')!` and `vol(Δ × Δ') = vol(Δ) vol(Δ')`
-  (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_prod`).
-* **Corner chops.** Chopping a vertex `v` off `Δ` at a small depth `ε`, the operation of the toric
-  blowup at the fixed point over `v`, adds the exceptional generator `E = D none`, and the blowdown
-  pullback `π : D j ↦ D (some j) + [j ∈ s] E` (`TauCeti.Toric.cornerChopPullback`) is a map of
-  facet rings. The class `-∑ j, c j D j` of the chop is `π h - ε E`
-  (`TauCeti.Toric.supportClass_cornerChop`). The exceptional divisor meets the pullback of every
-  divisor trivially: `E π(D j) = 0`, by the nonfaces `{E, D (some l)}` for `l ∉ s` and, for
-  `j ∈ s`, the linear relation of the coordinate on `u j` at `v`
-  (`TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`). Hence
-  `(π h - ε E) ^ n = π (hⁿ) + (-ε)ⁿ Eⁿ`. The pullback of the point class is the point class
-  (`TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`), read at the far end
-  of an edge from `v`, and the self-intersection of the exceptional divisor is
-  `Eⁿ = (-1)ⁿ⁻¹ pt` (`TauCeti.Toric.IsDelzant.eventually_mk_X_none_pow_cornerChop`), read at a
-  new vertex, since `E D (some j) = -E²` for `j ∈ s`. So the chop has
-  `(n! vol(Δ) - εⁿ) pt`, and chopping removes `εⁿ / n!` from the volume
-  (`TauCeti.Toric.IsDelzant.eventually_mk_neg_supportClass_pow_cornerChop`).
+The proof is by induction on the rank, through the facets.
+
+* **Multiplication by a divisor factors through a facet.** The facet `F j` is a Delzant polytope
+  of the quotient lattice `N ⧸ ℤ u j` (`TauCeti.Toric.IsDelzant.isDelzant_face`), with one facet
+  for each facet `m` of `Δ` meeting `F j`. Send each generator `D m` of its facet ring to `D m`.
+  Then `p ↦ D j p` is well defined on its facet ring: `D j` times a nonface monomial of `F j` is a
+  nonface monomial of `Δ`, `D j` times a linear relation of `N ⧸ ℤ u j` differs from a linear
+  relation of `N` by multiples of `D j D l` with `F j ∩ F l = ∅`, and these vanish.
+* **The point class of a facet.** At a vertex `v` of `Δ` on `F j`, `D j` times the monomial of the
+  facets of `F j` through `v` is the monomial of the facets of `Δ` through `v`, so the point class
+  of `F j` goes to the point class of `Δ`.
+* **The facet step.** Translating to a point of `F j`, `h` has no `D j` term, and multiplied by
+  `D j` only the terms of the facets meeting `F j` survive; these form the class `h` of `F j`. So
+  the volume identity of `F j`, in rank `n - 1`, gives `D j hⁿ⁻¹ = (n - 1)! vol(F j) pt`
+  (`TauCeti.Toric.IsDelzant.mk_X_mul_mk_neg_supportClass_pow`), where `vol(F j)` is the
+  lattice-normalized volume of `F j` in `N ⧸ ℤ u j`. It is the Lebesgue measure of `F j` in the
+  coordinates `⟨·, b (k + 1)⟩` of its hyperplane, for an integral basis `b` with `b 0 = u j`.
+* **The pyramids.** For a point `x₀` inside `Δ`, at lattice distances `d j = ⟨x₀, u j⟩ - c j > 0`
+  from the facets, `h = ∑ j, d j D j`, so `hⁿ = ∑ j, d j (n - 1)! vol(F j) pt`. The polytope is the
+  union of the pyramids with apex `x₀` over its facets, overlapping in a null set, and the pyramid
+  over `F j` has volume `d j vol(F j) / n`
+  (`TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`,
+  `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`). Hence `hⁿ = n! vol(Δ) pt`.
+
+In rank zero the polytope is a point, of volume one, and its point class is `1`.
 
 ## Main results
 
-* `TauCeti.Toric.mk_neg_supportClass_pow_simplex`: the volume identity for the simplex.
-* `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_prod`: the volume identity for a product.
-* `TauCeti.Toric.IsDelzant.eventually_mk_neg_supportClass_pow_cornerChop`: the volume identity for
-  a small corner chop.
-* `TauCeti.Toric.mk_neg_supportClass_pow_simplex_prod`: the volume identity for a product of two
-  simplices, the polytope of `ℂPᵐ × ℂPⁿ`.
+* `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`: the volume identity `hⁿ = n! vol(Δ) pt` for
+  every Delzant polytope.
+* `TauCeti.Toric.IsDelzant.mk_X_mul_mk_neg_supportClass_pow`: the facet step
+  `D j hⁿ⁻¹ = (n - 1)! vol(F j) pt`.
 
 ## References
 
 * W. Fulton, *Introduction to Toric Varieties*, Annals of Mathematics Studies 131, Princeton
-  University Press, 1993, Sections 2.4 (blowups), 5.2 (the cohomology ring) and 5.3 (the volume
-  of a polytope as an intersection number).
+  University Press, 1993, Sections 5.2 (the cohomology ring) and 5.3 (the volume of a polytope as
+  an intersection number).
 * V. Guillemin, *Moment Maps and Combinatorial Invariants of Hamiltonian `T^n`-spaces*,
   Birkhäuser, 1994, Chapter 1 and Appendix 2.
 -/
 
 public section
 
-noncomputable section
-
-open Filter Module Set Topology MvPolynomial
-open scoped ENNReal Nat
+open Module Set MvPolynomial MeasureTheory
+open scoped Nat ENNReal
 
 namespace TauCeti.Toric
 
-variable {ι N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {i : N →+ V} {u : ι → N} {c : ι → ℝ}
+section Facet
 
-variable [Fintype ι]
+variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {u : ι → N} {c : ι → ℝ} {k : Type*} [CommRing k]
 
-/-! ### The simplex -/
+/-! ### Multiplication by a divisor -/
 
-section Simplex
+omit [Fintype ι] in
+/-- A facet `l ≠ j` which does not meet the facet `j` forms a nonface `{l, j}` with it. -/
+private theorem isNonface_pair_of_notMem_faceFacets [DecidableEq ι] {j l : ι}
+    (hl : l ∉ faceFacets i u c {j}) (hlj : l ≠ j) : IsNonface i u c {l, j} := by
+  refine isNonface_def.2 fun x hx hsub ↦
+    hl (mem_faceFacets.2 ⟨by simpa using hlj, x, mem_facetFace.2 ⟨hx, ?_⟩⟩)
+  intro m hm
+  exact mem_activeSet_facetPairing.1 (hsub (by simpa [Finset.coe_insert] using hm))
 
-variable {a : ℝ}
+/-- Multiplying by `D j` kills the generators of the facets not meeting the facet `j`: for
+coefficients `a` with `a j = 0`, the products of `D j` with `∑ l, a l D l` and with its part
+`∑_{m ∈ faceFacets} a m D m` over the facets meeting `j` agree in the facet ring. -/
+private theorem X_mul_sum_sub_X_mul_rename_mem {j : ι} [Fintype (faceFacets i u c {j})]
+    (a : ι → k) (ha : a j = 0) :
+    X j * ∑ l, C (a l) * X l -
+        X j * rename Subtype.val (∑ m : faceFacets i u c {j}, C (a m) * X m) ∈
+      facetIdeal i u c k := by
+  classical
+  have hr : rename Subtype.val (∑ m : faceFacets i u c {j}, C (a m) * X m) =
+      ∑ l ∈ Finset.univ.filter (· ∈ faceFacets i u c {j}), C (a l) * X l := by
+    simp only [map_sum, map_mul, rename_C, rename_X]
+    exact (Finset.sum_subtype _ (fun l ↦ by simp) fun l ↦ C (a l) * X l).symm
+  rw [hr, ← mul_sub,
+    ← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ faceFacets i u c {j}),
+    add_sub_cancel_left, Finset.mul_sum]
+  refine Submodule.sum_mem _ fun l hl ↦ ?_
+  have hlF : l ∉ faceFacets i u c {j} := (Finset.mem_filter.1 hl).2
+  by_cases hlj : l = j
+  · subst hlj
+    simp [ha]
+  · rw [mul_left_comm, mul_comm (X j), ← Finset.prod_pair hlj]
+    exact Ideal.mul_mem_left _ _ (stanleyReisnerIdeal_le_facetIdeal i u c k
+      (isNonface_pair_of_notMem_faceFacets hlF hlj).prod_mem_stanleyReisnerIdeal)
 
-/-- **The volume identity for the simplex.** For the standard simplex of size `a > 0` in `ℝⁿ`, the
-polytope of `ℂPⁿ`, the class `-∑ j, c j D j` satisfies
-`(-∑ j, c j D j) ^ n = n! vol(Δ) pt`: it is `a x` for the hyperplane class `x`, the point class is
-`xⁿ`, and the volume is `aⁿ / n!`. -/
-theorem mk_neg_supportClass_pow_simplex (n : ℕ) [NeZero n] (ha : 0 < a) :
-    Ideal.Quotient.mk (facetIdeal ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
-        (simplexSupport a) ℝ) (-supportClass (simplexSupport a)) ^ finrank ℝ (Fin n → ℝ) =
-      ((finrank ℝ (Fin n → ℝ))! * ((isIntegralLattice_intCast n).dualMeasure
-        (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
-          (simplexSupport a))).toReal) •
-        (isDelzant_simplex (κ := Fin n) ha).pointClass ℝ (isIntegralLattice_intCast n) := by
-  set I := facetIdeal ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
-    (simplexSupport a) ℝ
-  have hΔ := isDelzant_simplex (κ := Fin n) ha
-  -- The point class is the monomial of the corner `0`, the product of the coordinate generators,
-  -- each of which is the generator `x = D none`.
-  have h0 : (0 : StrongDual ℝ (Fin n → ℝ)) ∈ (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin n))
-      (simplexNormal (Fin n)) (simplexSupport a)).extremePoints ℝ :=
-    (mem_extremePoints_facetPolyhedron_simplex_iff ha).2 (Or.inl rfl)
-  have hpt : hΔ.pointClass ℝ (isIntegralLattice_intCast n) =
-      Ideal.Quotient.mk I (X none) ^ n := by
-    rw [← hΔ.mk_activeMonomial_eq_pointClass (isIntegralLattice_intCast n) ⟨0, h0⟩,
-      activeMonomial_eq_prod (coe_map_some_eq_activeSet_simplex_zero ha.ne'), map_prod,
-      Finset.prod_map]
-    simp [I, mk_X_simplex]
-  -- The class `-∑ j, c j D j` is `a x`, and `n! vol(Δ) = aⁿ`.
-  have hx : Ideal.Quotient.mk I (-supportClass (simplexSupport a)) =
-      a • Ideal.Quotient.mk I (X none) := by
-    rw [supportClass_simplex, neg_neg, C_mul', ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
-  have hvol : (n ! : ℝ) * ((isIntegralLattice_intCast n).dualMeasure
-      (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
-        (simplexSupport a))).toReal = a ^ n := by
-    rw [dualMeasure_facetPolyhedron_simplex n ha.le, ENNReal.toReal_ofReal (by positivity)]
-    field_simp
-  rw [finrank_fin_fun, hvol, hx, hpt, smul_pow]
+/-! ### The facet ring of a facet -/
 
-end Simplex
+section Face
 
-/-! ### Products -/
+variable {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i' : N' →+ V'} {f : N →+ N'} {g : V →L[ℝ] V'} {j : ι} {x₀ : StrongDual ℝ V}
 
-section Prod
+/-- **Multiplication by a divisor factors through the facet ring of the facet.** Present the
+facet `F j` in a quotient lattice as in `TauCeti.Toric.facetFace_eq_image_facetPolyhedron`, with
+normals `f (u m)` and support constants `c m - ⟨x₀, u m⟩` for the facets `m` meeting it. For every
+`p` in the ideal of that presentation, `D j` times the image of `p` under `D m ↦ D m` lies in the
+ideal of `Δ`. -/
+private theorem X_mul_rename_mem_facetIdeal [Fintype (faceFacets i u c {j})]
+    [FiniteDimensional ℝ V'] (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0)
+    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}))
+    (hF : (facetFace i u c {j}).Nonempty) (hx₀ : x₀ (i (u j)) = c j)
+    {p : MvPolynomial (faceFacets i u c {j}) k}
+    (hp : p ∈ facetIdeal i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - x₀ (i (u m))) k) :
+    X j * rename Subtype.val p ∈ facetIdeal i u c k := by
+  classical
+  suffices h : facetIdeal i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - x₀ (i (u m))) k ≤
+        Ideal.comap (rename (R := k) (Subtype.val : faceFacets i u c {j} → ι))
+          ((facetIdeal i u c k).colon {X j}) by
+    simpa [Submodule.mem_colon_singleton, mul_comm] using h hp
+  rw [facetIdeal_le_iff, stanleyReisnerIdeal_le_iff, linearRelationIdeal_le_iff]
+  refine ⟨fun s hs ↦ ?_, fun w ↦ ?_⟩
+  · -- `D j` times the monomial of a nonface of the facet is the monomial of a nonface of `Δ`.
+    rw [Ideal.mem_comap, Submodule.mem_colon_singleton, smul_eq_mul, map_prod]
+    simp only [AlgHom.coe_toRingHom, rename_X]
+    have hj : j ∉ s.map (Function.Embedding.subtype _) := by
+      simp only [Finset.mem_map, Function.Embedding.subtype_apply, not_exists, not_and]
+      exact fun m _ hm ↦ notMem_of_mem_faceFacets m.property (mem_singleton_iff.2 hm)
+    rw [show ∏ m ∈ s, (X (m : ι) : MvPolynomial ι k) =
+        ∏ l ∈ s.map (Function.Embedding.subtype _), X l by
+          rw [Finset.prod_map]; simp only [Function.Embedding.subtype_apply],
+      mul_comm, ← Finset.prod_insert hj]
+    refine stanleyReisnerIdeal_le_facetIdeal i u c k (IsNonface.prod_mem_stanleyReisnerIdeal ?_)
+    refine isNonface_def.2 fun x hx hsub ↦ ?_
+    have hxF : x ∈ facetFace i u c {j} :=
+      mem_facetFace_singleton.2 ⟨hx, mem_activeSet_facetPairing.1 (hsub (by simp))⟩
+    obtain ⟨y, hy, rfl⟩ := facetFace_eq_image_facetPolyhedron hfg (forall_mem_singleton.2 hf) hg
+      hF (forall_mem_singleton.2 hx₀) ▸ hxF
+    refine isNonface_def.1 hs y hy fun m hm ↦ ?_
+    rw [activeSet_facetPairing_face hfg]
+    exact hsub (Finset.mem_coe.2 (Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ hm)))
+  · -- `D j` times a linear relation of the facet is `D j` times a linear relation of `Δ`.
+    rw [Ideal.mem_comap, Submodule.mem_colon_singleton, smul_eq_mul, mul_comm, linearRelation_def]
+    have h₁ := X_mul_sum_sub_X_mul_rename_mem (i := i) (u := u) (c := c) (j := j)
+      (a := fun l ↦ w (f (u l))) (by simp only [hf, map_zero])
+    have h₂ : X j * linearRelation u k (w.comp f) ∈ facetIdeal i u c k :=
+      Ideal.mul_mem_left _ _ (linearRelationIdeal_le_facetIdeal i u c k
+        (linearRelation_mem_linearRelationIdeal u k _))
+    rw [linearRelation_def] at h₂
+    simp only [AddMonoidHom.coe_comp, Function.comp_apply] at h₂
+    simpa only [sub_sub_cancel, AlgHom.coe_toRingHom] using sub_mem h₂ h₁
 
-variable {ι' N' V' : Type*} [Fintype ι'] [AddCommGroup N'] [NormedAddCommGroup V']
-  [NormedSpace ℝ V'] {i' : N' →+ V'} {u' : ι' → N'} {c' : ι' → ℝ}
+omit [Fintype ι] in
+/-- Presenting the facet `j` with base point `v`, the facets of the presentation through the
+origin are the facets of `Δ` through `v`. -/
+private theorem activeSet_face_zero (hfg : ∀ n, g (i n) = i' (f n)) (v : StrongDual ℝ V) :
+    activeSet (facetPairing i' fun m : faceFacets i u c {j} ↦ f (u m))
+        (fun m ↦ c m - v (i (u m))) 0 =
+      Subtype.val ⁻¹' activeSet (facetPairing i u) c v := by
+  rw [activeSet_facetPairing_face hfg, ContinuousLinearMap.zero_comp, add_zero]
 
-variable (hΔ : IsDelzant i u c) (hΔ' : IsDelzant i' u' c') (hi : IsIntegralLattice i)
-  (hi' : IsIntegralLattice i')
-include hΔ hΔ' hi hi'
+omit [Fintype ι] in
+/-- **A vertex on a facet is a vertex of the facet.** Presenting the facet `j` with base point a
+vertex `v` of `Δ` on it, the origin is a vertex of the presentation. -/
+private theorem zero_mem_extremePoints_face [Finite ι] [FiniteDimensional ℝ V]
+    [FiniteDimensional ℝ V']
+    (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0) (hgs : Function.Surjective g)
+    {v : StrongDual ℝ V} (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
+    (hjv : j ∈ activeSet (facetPairing i u) c v) :
+    (0 : StrongDual ℝ V') ∈ (facetPolyhedron i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      fun m ↦ c m - v (i (u m))).extremePoints ℝ := by
+  have hvF : v ∈ facetFace i u c {j} :=
+    mem_facetFace_singleton.2 ⟨hv.1, mem_activeSet_facetPairing.1 hjv⟩
+  obtain ⟨hvP, hspan⟩ := mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv
+  refine mem_extremePoints_facetPolyhedron_iff_span_eq_top.2
+    ⟨mem_facetPolyhedron.2 fun m ↦ by simpa using mem_facetPolyhedron.1 hvP m, ?_⟩
+  -- The normals of the facets of the presentation through the origin are the images under `g`
+  -- of the normals of the facets of `Δ` through `v` other than `j`.
+  have himage : (fun m : faceFacets i u c {j} ↦ i' (f (u m))) ''
+      activeSet (facetPairing i' fun m : faceFacets i u c {j} ↦ f (u m))
+        (fun m ↦ c m - v (i (u m))) 0 =
+      (g.toLinearMap ∘ fun l ↦ i (u l)) '' (activeSet (facetPairing i u) c v \ {j}) := by
+    rw [activeSet_face_zero hfg, ← image_val_preimage_activeSet hvF, image_image]
+    simp [hfg]
+  rw [himage]
+  exact Submodule.span_image_comp_sdiff_eq_top hspan hgs fun l hl ↦ by
+    simp [mem_singleton_iff.1 hl, hfg, hf]
 
-/-- **The volume identity for a product.** If the identity `(-∑ j, c j D j) ^ n = n! vol(Δ) pt`
-holds for two Delzant polytopes `Δ` and `Δ'`, it holds for their product `Δ × Δ'`, the polytope of
-the product of their symplectic toric manifolds. -/
-theorem IsDelzant.mk_neg_supportClass_pow_prod
-    [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)]
-    [MeasurableSpace (StrongDual ℝ V')] [BorelSpace (StrongDual ℝ V')]
-    [MeasurableSpace (StrongDual ℝ (V × V'))] [BorelSpace (StrongDual ℝ (V × V'))]
-    (h : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ finrank ℝ V =
-      ((finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) • hΔ.pointClass ℝ hi)
-    (h' : Ideal.Quotient.mk (facetIdeal i' u' c' ℝ) (-supportClass c') ^ finrank ℝ V' =
-      ((finrank ℝ V')! * (hi'.dualMeasure (facetPolyhedron i' u' c')).toReal) •
-        hΔ'.pointClass ℝ hi') :
-    Ideal.Quotient.mk (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') ℝ)
-        (-supportClass (Sum.elim c c')) ^ finrank ℝ (V × V') =
-      ((finrank ℝ (V × V'))! * ((hi.prod hi').dualMeasure
-        (facetPolyhedron (i.prodMap i') (prodNormal u u') (Sum.elim c c'))).toReal) •
-        (hΔ.prod hi.injective hi'.injective hΔ').pointClass ℝ (hi.prod hi') := by
+omit [Fintype ι] in
+/-- **The point class of a facet.** Presenting the facet `j` with base point a vertex `v` of `Δ`
+on it, `D j` times the monomial of the facets of the presentation through the origin is the
+monomial of the facets of `Δ` through `v`. -/
+private theorem X_mul_rename_activeMonomial_face [Finite ι] (hfg : ∀ n, g (i n) = i' (f n))
+    {v : StrongDual ℝ V} (hvF : v ∈ facetFace i u c {j})
+    (hjv : j ∈ activeSet (facetPairing i u) c v) :
+    X j * rename Subtype.val (activeMonomial i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - v (i (u m))) k 0) = activeMonomial i u c k v := by
+  classical
+  rw [activeMonomial_eq_X_mul_prod hjv, activeMonomial_def, map_prod]
+  congr 1
+  simp only [rename_X]
+  rw [← Finset.prod_image (g := Subtype.val) fun _ _ _ _ h ↦ Subtype.val_injective h]
+  congr 1
+  ext l
+  rw [Finset.mem_image, Finite.mem_toFinset, ← image_val_preimage_activeSet hvF,
+    ← activeSet_face_zero hfg]
+  simp
+
+end Face
+
+/-- Multiplying by `D j` only sees the facets meeting `j`: for coefficients `a` with `a j = 0`,
+`D j (∑ l, a l D l) ^ n` is `D j` times the image of `(∑_{m ∈ faceFacets} a m D m) ^ n` in the facet
+ring. -/
+private theorem mk_X_mul_pow_eq {j : ι} [Fintype (faceFacets i u c {j})] (a : ι → k)
+    (ha : a j = 0) (n : ℕ) :
+    Ideal.Quotient.mk (facetIdeal i u c k) (X j) *
+        Ideal.Quotient.mk (facetIdeal i u c k) (∑ l, C (a l) * X l) ^ n =
+      Ideal.Quotient.mk (facetIdeal i u c k)
+        (X j * rename Subtype.val ((∑ m : faceFacets i u c {j}, C (a m) * X m) ^ n)) := by
+  set mk := Ideal.Quotient.mk (facetIdeal i u c k)
+  set P := mk (∑ l, C (a l) * X l)
+  set R := mk (rename Subtype.val (∑ m : faceFacets i u c {j}, C (a m) * X m))
+  have hPR : mk (X j) * (P - R) = 0 := by
+    rw [mul_sub, ← map_mul, ← map_mul, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
+    exact X_mul_sum_sub_X_mul_rename_mem a ha
+  obtain ⟨q, hq⟩ := sub_dvd_pow_sub_pow P R n
+  rw [map_mul, map_pow, map_pow, ← sub_eq_zero, ← mul_sub, hq, ← mul_assoc, hPR, zero_mul]
+
+variable {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i' : N' →+ V'} {f : N →+ N'} {g : V →L[ℝ] V'} {j : ι} {x₀ : StrongDual ℝ V} in
+/-- Two polynomials with the same class in the facet ring of the facet `j` have images with the
+same products with `D j` in the facet ring of `Δ`. -/
+private theorem mk_X_mul_rename_eq [Fintype (faceFacets i u c {j})] [FiniteDimensional ℝ V']
+    (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0)
+    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}))
+    (hF : (facetFace i u c {j}).Nonempty) (hx₀ : x₀ (i (u j)) = c j)
+    {p q : MvPolynomial (faceFacets i u c {j}) k}
+    (hpq : Ideal.Quotient.mk (facetIdeal i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - x₀ (i (u m))) k) p = Ideal.Quotient.mk _ q) :
+    Ideal.Quotient.mk (facetIdeal i u c k) (X j * rename Subtype.val p) =
+      Ideal.Quotient.mk (facetIdeal i u c k) (X j * rename Subtype.val q) := by
+  rw [Ideal.Quotient.eq] at hpq ⊢
+  rw [← mul_sub, ← map_sub]
+  exact X_mul_rename_mem_facetIdeal hfg hf hg hF hx₀ hpq
+
+variable {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i' : N' →+ V'} {f : N →+ N'} {g : V →L[ℝ] V'} {j : ι} in
+/-- **From the facet ring of a facet to the facet ring of `Δ`.** Present the facet `j` of a
+Delzant polytope `Δ` with base point a vertex `v` on it, in a quotient lattice as in
+`TauCeti.Toric.IsDelzant.isDelzant_face`. If `(-∑ m, c m D m) ^ n = r pt` in the facet ring of the
+presentation, then `D j (-∑ l, c l D l) ^ n = r pt` in the facet ring of `Δ`. -/
+private theorem IsDelzant.mk_X_mul_pow_eq_smul_of_face [Fintype (faceFacets i u c {j})]
+    [FiniteDimensional ℝ V'] (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+    (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0)
+    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}))
+    (hgs : Function.Surjective g) {v : StrongDual ℝ V}
+    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
+    (hjv : j ∈ activeSet (facetPairing i u) c v)
+    (hΔ' : IsDelzant i' (fun m : faceFacets i u c {j} ↦ f (u m)) fun m ↦ c m - v (i (u m)))
+    (hi' : IsIntegralLattice i') {n : ℕ} {r : ℝ}
+    (h : Ideal.Quotient.mk (facetIdeal i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - v (i (u m))) ℝ)
+        (-supportClass fun m : faceFacets i u c {j} ↦ c m - v (i (u m))) ^ n =
+        r • hΔ'.pointClass ℝ hi') :
+    Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
+        Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ n =
+      r • hΔ.pointClass ℝ hi := by
   have := hi.finiteDimensional
-  have := hi'.finiteDimensional
-  set f := Ideal.quotientMapₐ (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') ℝ)
-    (rename Sum.inl) (facetIdeal_le_comap_rename_inl ℝ)
-  set f' := Ideal.quotientMapₐ (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') ℝ)
-    (rename Sum.inr) (facetIdeal_le_comap_rename_inr ℝ)
-  set x := Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c)
-  set x' := Ideal.Quotient.mk (facetIdeal i' u' c' ℝ) (-supportClass c')
-  set n := finrank ℝ V
-  set n' := finrank ℝ V'
-  -- The class of the product is `f x + f' x'`.
-  have hsum : Ideal.Quotient.mk (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') ℝ)
-      (-supportClass (Sum.elim c c')) = f x + f' x' := by
-    rw [supportClass_prod, neg_add, map_add, ← map_neg, ← map_neg, Ideal.quotient_map_mkₐ,
-      Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
-  -- In the binomial expansion of `(f x + f' x') ^ (n + n')`, only the term of `xⁿ x'ⁿ'` survives.
-  have hexp : (f x + f' x') ^ (n + n') = ((n + n').choose n : ℝ) • (f (x ^ n) * f' (x' ^ n')) := by
-    rw [add_pow, Finset.sum_eq_single n]
-    · rw [Nat.add_sub_cancel_left, map_pow, map_pow, mul_comm, ← nsmul_eq_mul,
-        ← Nat.cast_smul_eq_nsmul ℝ]
-    · intro m _ hmn
-      rcases lt_or_gt_of_ne hmn with hm | hm
-      · rw [← map_pow f', hΔ'.mk_neg_supportClass_pow_eq_zero hi' (by rw [hi'.finrank_eq]; omega),
-          map_zero, mul_zero, zero_mul]
-      · rw [← map_pow f, hΔ.mk_neg_supportClass_pow_eq_zero hi (hi.finrank_eq ▸ hm), map_zero,
-          zero_mul, zero_mul]
-    · intro hn
-      simp at hn
-  -- The scalars: `binom(n + n', n) n! vol(Δ) n'! vol(Δ') = (n + n')! vol(Δ × Δ')`.
-  have hvol : ((n + n').choose n : ℝ) * ((n ! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) *
-      (n' ! * (hi'.dualMeasure (facetPolyhedron i' u' c')).toReal)) =
-      (n + n')! * ((hi.prod hi').dualMeasure
-        (facetPolyhedron (i.prodMap i') (prodNormal u u') (Sum.elim c c'))).toReal := by
-    rw [hi.dualMeasure_facetPolyhedron_prod hi', ENNReal.toReal_mul,
-      ← Nat.add_choose_mul_factorial_mul_factorial n n', Nat.choose_symm_add]
-    push_cast
-    ring
-  rw [hsum, finrank_prod, hexp, h, h', map_smul, map_smul, smul_mul_smul_comm,
-    ← hΔ.pointClass_prod ℝ hΔ' hi hi', smul_smul, hvol]
+  have hx₀ : v (i (u j)) = c j := mem_activeSet_facetPairing.1 hjv
+  have hvF : v ∈ facetFace i u c {j} := mem_facetFace_singleton.2 ⟨hv.1, hx₀⟩
+  set h' := -supportClass fun m : faceFacets i u c {j} ↦ c m - v (i (u m))
+  set M := activeMonomial i' (fun m : faceFacets i u c {j} ↦ f (u m))
+    (fun m ↦ c m - v (i (u m))) ℝ 0
+  -- Move `-∑ l, c l D l` to the base point `v`, where its coefficient on `D j` vanishes, so that
+  -- only the facets meeting `j` contribute.
+  set a : ι → ℝ := fun l ↦ v (i (u l)) - c l
+  have hc : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) =
+      Ideal.Quotient.mk (facetIdeal i u c ℝ) (∑ l, C (a l) * X l) := by
+    rw [mk_neg_supportClass_eq_sum_smul v, map_sum]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [C_mul', ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
+  have hc' : ∑ m : faceFacets i u c {j}, C (a m) * X m = h' := by
+    simp only [h', a, supportClass_def, map_sub, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun m _ ↦ by ring
+  have hred : Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
+      Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ n =
+        Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j * rename Subtype.val (h' ^ n)) := by
+    rw [hc, mk_X_mul_pow_eq a (sub_eq_zero.2 hx₀), hc']
+  -- Transfer `h' ^ n = r M` from the facet ring of the facet, with its point class read at the
+  -- origin, the vertex `v`, as the monomial `M`.
+  have hM : Ideal.Quotient.mk (facetIdeal i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - v (i (u m))) ℝ) (h' ^ n) = Ideal.Quotient.mk _ (r • M) := by
+    rw [map_pow, h, ← hΔ'.mk_activeMonomial_eq_pointClass hi'
+      ⟨0, zero_mem_extremePoints_face hfg hf hgs hv hjv⟩, ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
+  have htrans : Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j * rename Subtype.val (h' ^ n)) =
+      r • Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j * rename Subtype.val M) := by
+    rw [mk_X_mul_rename_eq hfg hf hg ⟨v, hvF⟩ hx₀ hM, map_smul, mul_smul_comm,
+      ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
+  -- `D j M` is the monomial of `Δ` at `v`, which represents the point class.
+  rw [hred, htrans, X_mul_rename_activeMonomial_face hfg hvF hjv,
+    hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩]
 
-omit hΔ hΔ' hi hi' in
-/-- **The volume identity for `ℂPᵐ × ℂPⁿ`.** For the product of the standard simplices of sizes
-`a, b > 0` in `ℝᵐ` and `ℝⁿ`, `(-∑ j, c j D j) ^ (m + n) = (m + n)! vol(Δ) pt`. For `m = n = 1` this
-is the rectangle `[0, a] × [0, b]` of `S² × S²`, of area `a b`. -/
-theorem mk_neg_supportClass_pow_simplex_prod (m n : ℕ) [NeZero m] [NeZero n] {a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) :
-    Ideal.Quotient.mk (facetIdeal (((Int.castAddHom ℝ).compLeft (Fin m)).prodMap
-        ((Int.castAddHom ℝ).compLeft (Fin n))) (prodNormal (simplexNormal (Fin m))
-        (simplexNormal (Fin n))) (Sum.elim (simplexSupport a) (simplexSupport b)) ℝ)
-        (-supportClass (Sum.elim (simplexSupport a) (simplexSupport b))) ^
-          finrank ℝ ((Fin m → ℝ) × (Fin n → ℝ)) =
-      ((finrank ℝ ((Fin m → ℝ) × (Fin n → ℝ)))! *
-        (((isIntegralLattice_intCast m).prod (isIntegralLattice_intCast n)).dualMeasure
-          (facetPolyhedron (((Int.castAddHom ℝ).compLeft (Fin m)).prodMap
-            ((Int.castAddHom ℝ).compLeft (Fin n))) (prodNormal (simplexNormal (Fin m))
-            (simplexNormal (Fin n))) (Sum.elim (simplexSupport a) (simplexSupport b)))).toReal) •
-        ((isDelzant_simplex ha).prod (isIntegralLattice_intCast m).injective
-          (isIntegralLattice_intCast n).injective (isDelzant_simplex hb)).pointClass ℝ
-          ((isIntegralLattice_intCast m).prod (isIntegralLattice_intCast n)) :=
-  (isDelzant_simplex ha).mk_neg_supportClass_pow_prod (isDelzant_simplex hb)
-    (isIntegralLattice_intCast m) (isIntegralLattice_intCast n)
-    (mk_neg_supportClass_pow_simplex m ha) (mk_neg_supportClass_pow_simplex n hb)
+end Facet
 
-end Prod
+/-! ### The volume identity -/
 
-/-! ### Corner chops -/
+section Volume
 
-section CornerChop
+universe uι uN uV
 
-variable [DecidableEq ι] {s : Finset ι} {ε : ℝ} (k : Type*) [CommRing k]
+variable {ι : Type uι} {N : Type uN} {V : Type uV} [Fintype ι] [AddCommGroup N]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- At a smooth vertex in an integral lattice, the facets `s` meeting there number `finrank ℝ V`. -/
-private theorem IsSmoothVertex.card_eq_finrank_real (hi : IsIntegralLattice i)
-    {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
-    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = finrank ℝ V :=
-  (hv.card_eq_finrank hs).trans hi.finrank_eq
+omit [Fintype ι] in
+/-- Modulo the line of the normal `u j`, the first vector of an integral basis `b` of a lattice of
+rank `n + 1`, the ambient space has dimension `n`. -/
+private theorem finrank_quotient_span_singleton (hi : IsIntegralLattice i) {n : ℕ}
+    (b : Basis (Fin (n + 1)) ℤ N) {j : ι} (hb : b 0 = u j) :
+    finrank ℝ (V ⧸ (ℝ ∙ i (u j))) = n := by
+  have := hi.finiteDimensional
+  have h₁ := (ℝ ∙ i (u j)).finrank_quotient_add_finrank
+  have h₂ : finrank ℝ (ℝ ∙ i (u j)) = 1 := finrank_span_singleton fun h ↦
+    b.ne_zero 0 (hi.injective (by rw [hb, h, map_zero]))
+  have h₃ : finrank ℝ V = n + 1 := by
+    rw [← hi.finrank_eq, Module.finrank_eq_card_basis b, Fintype.card_fin]
+  omega
 
-/-- With `E π(D j) = 0` for every `j`, the exceptional divisor satisfies
-`E ∏_{j ∈ T} D (some j) = (-1) ^ |T| E ^ (|T| + 1)` for every set `T` of corner facets. -/
-private theorem mk_X_none_mul_prod_X_some
-    (hE : ∀ j, Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-      (X none) * Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0)
-    {T : Finset ι} (hT : T ⊆ s) :
-    Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (X none) *
-        ∏ j ∈ T, Ideal.Quotient.mk _ (X (some j)) =
-      (-1) ^ T.card * Ideal.Quotient.mk _ (X none) ^ (T.card + 1) := by
-  induction T using Finset.induction_on with
-  | empty => simp
-  | insert j T hj ih =>
-    have hjs := hT (Finset.mem_insert_self j T)
-    have hEj := hE j
-    simp only [cornerChopPullback_X, hjs, ↓reduceIte, map_add] at hEj
-    have ih' := ih ((Finset.subset_insert j T).trans hT)
-    rw [Finset.prod_insert hj, Finset.card_insert_of_notMem hj]
-    linear_combination Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s)
-        (cornerChopSupport c s ε) k) (X (some j)) * ih' +
-      (-1) ^ T.card * Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s)
-        (cornerChopSupport c s ε) k) (X none) ^ T.card * hEj
+/-- The volume identity in rank `n`, for the Delzant polytopes in the given universes. -/
+private def VolumeIdentity (n : ℕ) : Prop :=
+  ∀ {ι : Type uι} {N : Type uN} {V : Type uV} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)]
+    {i : N →+ V} {u : ι → N} {c : ι → ℝ} (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i),
+    finrank ℝ V = n →
+      Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ n =
+        (n ! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) • hΔ.pointClass ℝ hi
 
-variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
-  (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
-  (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
-
-include hΔ hi hv hs
-
-omit [DecidableEq ι] in
-/-- **The self-intersection of the exceptional divisor.** Let `v` be a vertex of a Delzant polytope
-`Δ` of dimension `n ≥ 1`, at which the facets `s` meet. For every sufficiently small `ε > 0`, if
-the polyhedron chopped at depth `ε` is Delzant, the exceptional generator `E = D none` of its facet
-ring satisfies `Eⁿ = (-1)ⁿ⁻¹ pt`, as the exceptional divisor `ℂPⁿ⁻¹` of the blowup of a point has
-normal bundle `O(-1)`. -/
-theorem IsDelzant.eventually_mk_X_none_pow_cornerChop (hV : 0 < finrank ℝ V) :
-    ∀ᶠ ε in 𝓝[>] 0, ∀ hΔ' : IsDelzant i (cornerChopNormal u s) (cornerChopSupport c s ε),
-      Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-          (X none) ^ finrank ℝ V =
-        ((-1 : k) ^ (finrank ℝ V - 1)) • hΔ'.pointClass k hi := by
+/-- **The facet step.** If the volume identity holds in rank `n`, then for a Delzant polytope of
+rank `n + 1` and an integral basis `b` whose first vector is the normal of the facet `j`,
+`D j (-∑ l, c l D l) ^ n = n! vol(F j) pt`, with `vol(F j)` the Lebesgue measure of the facet in
+the coordinates `⟨·, b (k + 1)⟩` of its hyperplane. -/
+private theorem IsDelzant.mk_X_mul_pow_of_volumeIdentity {n : ℕ}
+    (IH : VolumeIdentity.{uι, uN, uV} n) (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+    (b : Basis (Fin (n + 1)) ℤ N) {j : ι} (hb : b 0 = u j) :
+    Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
+        Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ n =
+      (n ! * (volume ((fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j})).toReal) •
+        hΔ.pointClass ℝ hi := by
   classical
-  have hsv := hΔ.isSmoothVertex v hv
-  have hvP := extremePoints_subset hv
-  filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
-    nhdsWithin_le_nhds,
-    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs]
-    with ε (hε0 : 0 < ε) hε hE hΔ'
-  have hcard := hsv.card_eq_finrank_real hi hs
-  obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hcard ▸ hV)
-  obtain ⟨x, hx, hxA⟩ := hsv.exists_mem_extremePoints_cornerChop_activeSet_eq hi hs hε0 hε hj₀
-  -- The monomial of the new vertex is `E ∏_{j ∈ s, j ≠ j₀} D (some j) = (-1)ⁿ⁻¹ Eⁿ`.
-  rw [← hΔ'.mk_activeMonomial_eq_pointClass hi ⟨x, hx⟩, activeMonomial_eq_prod hxA.symm,
-    Finset.prod_insertNone, map_mul, map_prod, mk_X_none_mul_prod_X_some k hE
-      (Finset.erase_subset _ _), Finset.card_erase_of_mem hj₀, hcard, Nat.sub_add_cancel hV]
-  simp [← smul_mul_assoc, ← smul_pow]
+  have := hi.finiteDimensional
+  -- A vertex `v` of `Δ` on the facet `j`, the base point of the presentation of the facet.
+  obtain ⟨v, hv, hjv⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
+  have hx₀ : v (i (u j)) = c j := mem_activeSet_facetPairing.1 hjv
+  have hF : (facetFace i u c {j}).Nonempty := ⟨v, mem_facetFace_singleton.2 ⟨hv.1, hx₀⟩⟩
+  -- The quotient lattice `N ⧸ ℤ u j` in the quotient space `V ⧸ ℝ i (u j)`.
+  set L : Submodule ℝ V := ℝ ∙ i (u j)
+  have : IsClosed (L : Set V) := L.isClosed_of_finiteDimensional
+  set H := (Submodule.span ℤ (u '' {j})).toAddSubgroup
+  set g : V →L[ℝ] V ⧸ L := LinearMap.toContinuousLinearMap L.mkQ
+  have hH : H ≤ ((g : V →ₗ[ℝ] V ⧸ L).toAddMonoidHom.comp i).ker := by
+    intro x hx
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 (by simpa [H] using hx)
+    simp only [AddMonoidHom.mem_ker, AddMonoidHom.coe_comp, Function.comp_apply, map_zsmul,
+      LinearMap.toAddMonoidHom_coe, LinearMap.coe_toContinuousLinearMap, g]
+    rw [Submodule.mkQ_apply,
+      (Submodule.Quotient.mk_eq_zero _).2 (Submodule.mem_span_singleton_self _), smul_zero]
+  set i' : N ⧸ H →+ V ⧸ L := QuotientAddGroup.lift H _ hH
+  set f : N →+ N ⧸ H := QuotientAddGroup.mk' H
+  have hfg (x : N) : g (i x) = i' (f x) := by
+    simp [i', f]
+  have hf₀ : f (u j) = 0 :=
+    (QuotientAddGroup.eq_zero_iff _).2 (Submodule.subset_span (mem_image_of_mem u rfl))
+  have hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}) := by
+    simp [g, L, image_singleton]
+  have hgs : Function.Surjective g := L.mkQ_surjective
+  have hΔ' := hΔ.isDelzant_face hi hfg (QuotientAddGroup.ker_mk' H)
+    (QuotientAddGroup.mk'_surjective H) hg hgs hF (forall_mem_singleton.2 hx₀)
+  have hi' := hΔ.isIntegralLattice_face hi hfg (QuotientAddGroup.ker_mk' H)
+    (QuotientAddGroup.mk'_surjective H) hg hgs hF
+  let : MeasurableSpace (StrongDual ℝ (V ⧸ L)) := borel _
+  have : BorelSpace (StrongDual ℝ (V ⧸ L)) := ⟨rfl⟩
+  let := Fintype.ofFinite (faceFacets i u c {j})
+  -- The volume identity of the facet, with its point class read at the origin, the vertex `v`.
+  have hfs : Function.Surjective f.toIntLinearMap := QuotientAddGroup.mk'_surjective H
+  obtain ⟨b', hb'⟩ := b.exists_basis_apply_eq_apply_succ (by
+    rw [AddMonoidHom.coe_toIntLinearMap_ker, QuotientAddGroup.ker_mk', hb, ← image_singleton,
+      Submodule.toAddSubgroup_toIntSubmodule]) hfs
+  have hIH := IH hΔ' hi' (finrank_quotient_span_singleton hi b hb)
+  rw [← volume_image_facetFace_eq_dualMeasure hi' b b' hb' hfg hf₀ hg hF hx₀] at hIH
+  exact hΔ.mk_X_mul_pow_eq_smul_of_face hi hfg hf₀ hg hgs hv hjv hΔ' hi' hIH
 
-/-- **The blowdown pullback of the point class is the point class.** Let `v` be a vertex of a
-Delzant polytope `Δ` of dimension `n ≥ 1`, at which the facets `s` meet. For every sufficiently
-small `ε > 0`, if the polyhedron chopped at depth `ε` is Delzant, the blowdown pullback
-`D j ↦ D (some j) + [j ∈ s] E` sends every representative of the point class of `Δ` to a
-representative of the point class of the chop. It is read at the far end of an edge from `v`,
-whose monomial pulls back to its own monomial, since `E` meets no facet off the corner. -/
-theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finrank ℝ V) :
-    ∀ᶠ ε in 𝓝[>] 0, ∀ hΔ' : IsDelzant i (cornerChopNormal u s) (cornerChopSupport c s ε),
-      ∀ p : MvPolynomial ι k, Ideal.Quotient.mk (facetIdeal i u c k) p = hΔ.pointClass k hi →
-        Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-          (cornerChopPullback s k p) = hΔ'.pointClass k hi := by
-  have hsv := hΔ.isSmoothVertex v hv
-  have hvP := extremePoints_subset hv
-  filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
-    nhdsWithin_le_nhds,
-    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs,
-    hsv.eventually_facetIdeal_le_comap_cornerChopPullback (k := k) hi hvP hs]
-    with ε (hε0 : 0 < ε) hε hE hle hΔ' p hp
-  obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hsv.card_eq_finrank_real hi hs ▸ hV)
-  obtain ⟨y, hy', j', hj's, hy, hyA, hyA'⟩ :=
-    hΔ.exists_edgeEnd_mem_extremePoints_cornerChop hi hv hs hε0 hε hj₀
-  -- Replace `p` by the monomial of `y`, which represents the same class.
-  have hpy : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-      (cornerChopPullback s k p) = Ideal.Quotient.mk _
-        (cornerChopPullback s k (∏ l ∈ insert j' (s.erase j₀), X l)) := by
-    rw [Ideal.Quotient.eq, ← map_sub]
-    refine hle (Ideal.Quotient.eq.1 ?_)
-    rw [hp, ← activeMonomial_eq_prod hyA.symm, hΔ.mk_activeMonomial_eq_pointClass hi ⟨y, hy⟩]
-  have hj'E : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-      (X (some j')) * Ideal.Quotient.mk _ (X none) = 0 := by
-    rw [mul_comm]
-    simpa only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero] using hE j'
-  have hj' : j' ∉ s.erase j₀ := fun h ↦ hj's (Finset.mem_of_mem_erase h)
-  -- The corner facets other than `j₀` pull back to `D (some l) + E`, and `j'` to `D (some j')`.
-  have hprod : ∏ l ∈ s.erase j₀, Ideal.Quotient.mk
-      (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-        (cornerChopPullback s k (X l)) =
-      ∏ l ∈ s.erase j₀, (Ideal.Quotient.mk _ (X (some l)) + Ideal.Quotient.mk _ (X none)) :=
-    Finset.prod_congr rfl fun l hl ↦ by
-      simp only [cornerChopPullback_X, Finset.mem_of_mem_erase hl, ↓reduceIte, map_add]
-  rw [hpy, ← hΔ'.mk_activeMonomial_eq_pointClass hi ⟨y, hy'⟩, activeMonomial_eq_prod hyA'.symm,
-    map_prod, map_prod, Finset.prod_insert hj', Finset.prod_map, Finset.prod_insert hj', hprod]
-  simp only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero, map_mul, map_prod,
-    Function.Embedding.some_apply]
-  -- Since `D (some j') E = 0`, the factors `D (some l) + E` multiply `D (some j')` as `D (some l)`.
-  exact Finset.mul_prod_add_eq_of_mul_eq_zero _ hj'E _
-
-omit [DecidableEq ι] in
-/-- **The volume identity for a small corner chop.** Let `v` be a vertex of a Delzant polytope `Δ`
-of dimension `n ≥ 1`, at which the facets `s` meet, and suppose that
-`(-∑ j, c j D j) ^ n = n! vol(Δ) pt` in the facet ring of `Δ`. Then for every sufficiently small
-`ε > 0`, if the polyhedron chopped at depth `ε` is Delzant (as it is for small `ε` in dimension at
-least two, `TauCeti.Toric.IsDelzant.eventually_isDelzant_cornerChop`), the same identity holds for
-it. This is the toric symplectic blowup at the fixed point over `v`, of weight `ε`: in the facet
-ring, `(π h - ε E) ^ n = π(hⁿ) + (-ε)ⁿ Eⁿ = (n! vol(Δ) - εⁿ) pt`, and the chop removes `εⁿ / n!`
-from the volume. -/
-theorem IsDelzant.eventually_mk_neg_supportClass_pow_cornerChop
-    [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] (hV : 0 < finrank ℝ V)
-    (h : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ finrank ℝ V =
-      ((finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) • hΔ.pointClass ℝ hi) :
-    ∀ᶠ ε in 𝓝[>] 0, ∀ hΔ' : IsDelzant i (cornerChopNormal u s) (cornerChopSupport c s ε),
-      Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
-          (-supportClass (cornerChopSupport c s ε)) ^ finrank ℝ V =
-        ((finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i (cornerChopNormal u s)
-          (cornerChopSupport c s ε))).toReal) • hΔ'.pointClass ℝ hi := by
+/-- **Rank zero.** A Delzant polytope in a lattice of rank zero is a point, of volume one, through
+which no facet passes, so its point class is `1`. -/
+private theorem volumeIdentity_zero : VolumeIdentity.{uι, uN, uV} 0 := by
+  intro ι N V _ _ _ _ _ _ i u c hΔ hi hn
   classical
-  have hsv := hΔ.isSmoothVertex v hv
-  have hvP := extremePoints_subset hv
-  filter_upwards [self_mem_nhdsWithin,
-    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := ℝ) hi hvP hs,
-    hΔ.eventually_mk_X_none_pow_cornerChop ℝ hi hv hs hV,
-    hΔ.eventually_mk_cornerChopPullback_eq_pointClass ℝ hi hv hs hV,
-    hsv.eventually_facetIdeal_le_comap_cornerChopPullback (k := ℝ) hi hvP hs,
-    hi.eventually_dualMeasure_facetPolyhedron_cornerChop_add hsv hvP hs]
-    with ε (hε0 : 0 < ε) hE hEpow hpt hle hvol hΔ'
-  set f := Ideal.quotientMapₐ (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
-    (cornerChopPullback s ℝ) hle
-  set E := Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
-    (X none)
-  set x := Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c)
-  -- The class of the chop is `f x - ε E`, and `f x E = 0`.
-  have hsc : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
-      (-supportClass (cornerChopSupport c s ε)) = f x + (-ε) • E := by
-    rw [supportClass_cornerChop, C_mul', neg_add, ← map_neg, ← neg_smul,
-      ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_add, map_smul, Ideal.quotient_map_mkₐ,
-      Ideal.Quotient.mkₐ_eq_mk]
-  have hxE : f x * E = 0 := by
-    have hfx : f x = Ideal.Quotient.mk
-        (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
-        (cornerChopPullback s ℝ (-supportClass c)) := by
-      rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
-    have hneg : -supportClass c = ∑ j, C (-c j) * X j := by
-      simp [supportClass_def, ← Finset.sum_neg_distrib]
-    rw [hfx, hneg, map_sum, map_sum, Finset.sum_mul]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [map_mul, map_mul, MvPolynomial.algHom_C, mul_assoc, mul_comm _ E, hE j, mul_zero]
-  obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective (hΔ.pointClass ℝ hi)
-  have hfpt : f (hΔ.pointClass ℝ hi) = hΔ'.pointClass ℝ hi := by
-    rw [← hq]
-    exact hpt hΔ' q hq
-  -- The scalars: `n! vol(Δ) - εⁿ = n! vol(chop)`.
-  have hvol' : (finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i u c)).toReal -
-      ε ^ finrank ℝ V = (finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i (cornerChopNormal u s)
-        (cornerChopSupport c s ε))).toReal := by
-    rw [← hvol, ENNReal.toReal_add (hΔ'.dualMeasure_facetPolyhedron_lt_top hi).ne
-      ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity)]
-    field_simp
-    ring
-  rw [hsc, (Commute.all _ _).add_pow_eq_pow_add_pow_of_mul_eq_zero
-      (by rw [mul_smul_comm, hxE, smul_zero]) hV.ne', ← map_pow, h,
-    map_smul, hfpt, smul_pow, hEpow hΔ', smul_smul, ← add_smul,
-    neg_pow_mul_neg_one_pow_sub_one ε hV.ne', ← sub_eq_add_neg, hvol']
+  have := hi.finiteDimensional
+  have := hi.free
+  have := hi.finite
+  rw [pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul]
+  -- No facet passes through a vertex, since the normals there form a basis of `N = 0`.
+  obtain ⟨v, hv⟩ := hΔ.extremePoints_nonempty
+  have := Fintype.ofFinite (activeSet (facetPairing i u) c v)
+  have hcard : Fintype.card (activeSet (facetPairing i u) c v) = 0 := by
+    rw [← Module.finrank_eq_card_basis (hΔ.isSmoothVertex v hv).basis, hi.finrank_eq, hn]
+  have hA : activeSet (facetPairing i u) c v = ∅ :=
+    Set.isEmpty_coe_sort.1 (Fintype.card_eq_zero_iff.1 hcard)
+  have hpt : hΔ.pointClass ℝ hi = 1 := by
+    rw [← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩,
+      activeMonomial_eq_prod (F := ∅) (by simp [hA]), Finset.prod_empty, map_one]
+  -- The polytope is the whole zero-dimensional space `V*`, of volume one.
+  have : Subsingleton V := Module.finrank_zero_iff.1 hn
+  have : Subsingleton (StrongDual ℝ V) := ⟨fun x y ↦ ContinuousLinearMap.ext fun w ↦ by
+    rw [Subsingleton.elim w 0, map_zero, map_zero]⟩
+  let b := Module.finBasisOfFinrankEq ℤ N (hi.finrank_eq.trans hn)
+  have hvol : hi.dualMeasure (facetPolyhedron i u c) = 1 := by
+    rw [hΔ.nonempty.eq_univ, ← preimage_univ (f := (hi.dualBasis b).equivFun),
+      hi.dualMeasure_preimage_dualBasis_equivFun, volume_pi, Measure.pi_univ]
+    simp
+  rw [hpt, hvol, ENNReal.toReal_one, one_smul]
 
-end CornerChop
+/-- **From rank `n` to rank `n + 1`.** Cut `Δ` into the pyramids over its facets with apex an
+interior point `x₀`. Writing `-∑ l, c l D l = ∑ j, d j D j` with the lattice distances
+`d j = ⟨x₀, u j⟩ - c j` from `x₀` to the facets, the facet step gives
+`(-∑ l, c l D l) ^ (n + 1) = ∑ j, d j n! vol(F j) pt`, and the pyramid over `F j` has volume
+`d j vol(F j) / (n + 1)`. -/
+private theorem volumeIdentity_succ {n : ℕ} (IH : VolumeIdentity.{uι, uN, uV} n) :
+    VolumeIdentity.{uι, uN, uV} (n + 1) := by
+  intro ι N V _ _ _ _ _ _ i u c hΔ hi hn
+  classical
+  have := hi.finiteDimensional
+  choose b hb using hΔ.exists_basis_apply_zero (hi.finrank_eq.trans hn)
+  -- An apex `x₀` on none of the facets, at lattice distance `d j > 0` from the facet `j`.
+  obtain ⟨x₀, hx₀P, hx₀⟩ := hΔ.exists_activeSet_eq_empty hi.injective
+  have hlt (l : ι) : c l < x₀ (i (u l)) := (mem_facetPolyhedron.1 hx₀P l).lt_of_ne fun h ↦ by
+    simpa [hx₀] using (mem_activeSet_facetPairing.2 h.symm : l ∈ activeSet (facetPairing i u) c x₀)
+  set d : ι → ℝ := fun l ↦ x₀ (i (u l)) - c l
+  have hd (l : ι) : 0 < d l := sub_pos.2 (hlt l)
+  -- The volumes of the facets, read in their hyperplanes, are finite.
+  set w : ι → ℝ≥0∞ := fun j ↦
+    volume ((fun y (k : Fin n) ↦ y (i (b j k.succ))) '' facetFace i u c {j})
+  have hw (j : ι) : w j ≠ ⊤ :=
+    ((hΔ.isCompact.of_isClosed_subset (isClosed_facetFace _)
+      (facetFace_subset_facetPolyhedron _)).image
+        (continuous_pi fun _ ↦ continuous_eval_const _)).measure_lt_top.ne
+  -- There are facets, since the lattice basis given by the normals at a vertex is nonempty.
+  obtain ⟨v₀, hv₀⟩ := hΔ.extremePoints_nonempty
+  have : Nontrivial N :=
+    Module.nontrivial_of_finrank_pos (R := ℤ) (by rw [hi.finrank_eq, hn]; omega)
+  obtain ⟨⟨j₀, -⟩⟩ := (hΔ.isSmoothVertex v₀ hv₀).basis.index_nonempty
+  have : Nonempty ι := ⟨j₀⟩
+  have hvol : hi.dualMeasure (facetPolyhedron i u c) =
+      ∑ j, ENNReal.ofReal (d j / (n + 1)) * w j := by
+    rw [dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin hi hΔ.isBounded hΔ.irredundant
+      hlt]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [dualMeasure_convexJoin_facetFace_eq_mul_volume hi (b j) (hb j) x₀, abs_of_pos (hd j)]
+  have hpow : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ (n + 1) =
+      (∑ j, d j * (n ! * (w j).toReal)) • hΔ.pointClass ℝ hi := by
+    rw [pow_succ']
+    nth_rw 1 [mk_neg_supportClass_eq_sum_smul x₀]
+    rw [Finset.sum_mul, Finset.sum_smul]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [smul_mul_assoc, hΔ.mk_X_mul_pow_of_volumeIdentity IH hi (b j) (hb j), smul_smul]
+  rw [hpow, hvol, ENNReal.toReal_sum fun j _ ↦ ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hw j),
+    Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (div_pos (hd j) (by positivity)).le]
+  push_cast [Nat.factorial_succ]
+  field_simp
+
+/-- The volume identity holds in every rank. -/
+private theorem volumeIdentity (n : ℕ) : VolumeIdentity.{uι, uN, uV} n := by
+  induction n with
+  | zero => exact volumeIdentity_zero
+  | succ n IH => exact volumeIdentity_succ IH
+
+variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
+
+/-- **The volume identity for a Delzant polytope.** For a Delzant polytope `Δ` in an integral
+lattice of rank `n`, the class `-∑ j, c j D j` of the facet ring satisfies
+`(-∑ j, c j D j) ^ n = n! vol(Δ) pt`, for the lattice-normalized measure and the point class `pt`.
+Once the facet ring is identified with the cohomology of the symplectic toric manifold of `Δ`,
+with `-2π ∑ j, c j D j` the class of the symplectic form, this is expected to read as
+`∫ ωⁿ / n! = (2π)ⁿ vol(Δ)`; that comparison is not proved here. -/
+theorem IsDelzant.mk_neg_supportClass_pow [MeasurableSpace (StrongDual ℝ V)]
+    [BorelSpace (StrongDual ℝ V)] :
+    Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ finrank ℝ V =
+      ((finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) •
+        hΔ.pointClass ℝ hi :=
+  volumeIdentity _ hΔ hi rfl
+
+/-- **The class `-∑ l, c l D l` restricted to a facet.** Let `Δ` be a Delzant polytope in an
+integral lattice of rank `n + 1`, and `b` an integral basis whose first vector is the normal
+`u j` of the facet `F j`. In the facet ring, `D j (-∑ l, c l D l) ^ n = n! vol(F j) pt`, where
+`vol(F j)` is the Lebesgue measure of the facet read in the coordinates `⟨·, b (k + 1)⟩` of its
+hyperplane, the lattice-normalized volume of `F j` as a Delzant polytope of the quotient lattice
+`N ⧸ ℤ u j` (`TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`). -/
+theorem IsDelzant.mk_X_mul_mk_neg_supportClass_pow {n : ℕ} (b : Basis (Fin (n + 1)) ℤ N) {j : ι}
+    (hb : b 0 = u j) :
+    Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
+        Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ n =
+      (n ! * (volume ((fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j})).toReal) •
+        hΔ.pointClass ℝ hi :=
+  hΔ.mk_X_mul_pow_of_volumeIdentity (volumeIdentity n) hi b hb
+
+end Volume
 
 end TauCeti.Toric

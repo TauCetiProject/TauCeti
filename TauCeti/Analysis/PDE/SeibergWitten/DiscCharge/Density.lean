@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
 public import TauCeti.MeasureTheory.Integral.Tent
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.Polynomial.SimpleRoots.Lipschitz
 
 /-!
 # Lower density of the normalized current from its slices
@@ -57,7 +59,22 @@ with continuous coefficients, the continuity of roots
 radius `r` depends on `t` in an uncontrolled way. If, for some `L ≥ 1 / 2`, a root lies within
 `L |z - z₀|` of `w₀` over every `z` in `closedBall z₀ (t / (2 L))`, the choice `r = t / (2 L)`
 gives `ν (closedBall (z₀, w₀) t) ≥ c t²` with `c = π² / (64 L²)`; at a branch point, where the
-roots move like `|z - z₀|^(1/2)`, these theorems alone give no quadratic bound. The bound is a
+roots move like `|z - z₀|^(1/2)`, these theorems alone give no quadratic bound.
+
+**Simple roots.** At a simple root `w₀` of a monic polynomial `f` of degree `m`, the root
+hypothesis holds whenever the Newton coefficients are close to those of `f`: a simple root moves
+linearly with the coefficients (`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`).
+So there are `C > 0` and `t₀ > 0` such that at every scale `t ≤ t₀` the root hypothesis over
+`closedBall z₀ r` follows from Newton coefficients within `t / C` of those of `f` there
+(`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`).
+For the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, the bound reads
+`ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²`
+(`TauCeti.SeibergWitten.`
+`exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one`); here `κ` and the
+coefficient condition over `closedBall z₀ (κ t)` are hypotheses. The bound is quadratic in `t`
+whenever that condition holds for one `κ` at every small scale `t`. One expects this when the
+Newton coefficients tend to those of a family that is Lipschitz in the base point and equal to `f`
+at `z₀`, but no theorem here proves that step. The bound is a
 normalized estimate: it uses the slices of the dilated current, not the monotonicity of the
 physical defect measure of the undilated fields, whose lower density is
 `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_tendsto`. The
@@ -74,6 +91,11 @@ have to supply.
   measure dominating a limit of such pairings.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto`: the same
   from small negative mass and Newton variance of the slices.
+* `TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`:
+  the same at a simple root of a limit polynomial, from Newton coefficients close to it.
+* `TauCeti.SeibergWitten.`
+  `exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one`: the resulting
+  quadratic lower density over the base `ℂ`.
 
 ## References
 
@@ -265,5 +287,111 @@ theorem exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto (m : ℕ) {R t
   exact ofReal_mul_measure_closedBall_le_of_tendsto
     (hF.mono fun i hi z hz ↦ h _ (hi z hz).1 (hi z hz).2.1 (hi z hz).2.2.1 (hi z hz).2.2.2.1)
     (hF.mono fun i hi z hz ↦ (hi z hz).2.2.2.2) hFi hr₀ hrt ht le_rfl hR hT hν
+
+/-! ### Simple roots of the limit -/
+
+/-- **Lower density at a simple root.** Let `f` be a monic polynomial of degree `m` with a simple
+root `w₀`, and let `R` be a radius. There are `C > 0` and `t₀ > 0` such that, for every scale
+`0 < t ≤ t₀`, there is `δ > 0` with the following property. Let `0 < r ≤ t`, and let `F i` be
+densities on the tube `E × ℂ`, along a filter `l`, such that eventually, over every base point `z`
+of `closedBall z₀ r`, the normalized slice `F i (z, ·) dλ / 2π` on the closed disc of radius `R`
+has mass `m`, negative mass at most `δ` and Newton variance at most `δ`, and the coefficients of its
+Newton polynomial below degree `m` are within `t / C` of those of `f`. If the pairings of the `F i`
+with the product `ψ` of the tents of height `r` about `z₀` and of height `t` about `w₀` converge to
+`T` and a measure `ν` on the tube dominates the limit, `T ≤ ∫ ψ dν`, then
+`ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (r / 2))`.
+
+A simple root moves linearly with the coefficients
+(`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`), so the Newton polynomials
+have a root within `t / 2` of `w₀` over the whole base ball. For a base `ℂ` and `r = κ t`, see
+`TauCeti.SeibergWitten.`
+`exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one`. -/
+theorem exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one {m : ℕ}
+    {f : Polynomial ℂ} (hf : f.Monic) (hfm : f.natDegree = m) {w₀ : ℂ}
+    (hw₀ : f.rootMultiplicity w₀ = 1) (R : ℝ) :
+    ∃ C > 0, ∃ t₀ > 0, ∀ t, 0 < t → t ≤ t₀ → ∃ δ > 0, ∀ {ι : Type*} {l : Filter ι} [l.NeBot]
+      {F : ι → E × ℂ → ℝ} {r T : ℝ} {z₀ : E} {ν : Measure (E × ℂ)}, 0 < r → r ≤ t →
+      closedBall w₀ t ⊆ closedBall 0 R →
+      (∀ᶠ i in l, ∀ z ∈ closedBall z₀ r,
+        IntegrableOn (fun w ↦ F i (z, w)) (closedBall 0 R) ∧
+        (posSliceMeasure (fun w ↦ F i (z, w)) R).real univ -
+          (negSliceMeasure (fun w ↦ F i (z, w)) R).real univ = m ∧
+        (negSliceMeasure (fun w ↦ F i (z, w)) R).real univ ≤ δ ∧
+        ∫ w, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂posSliceMeasure (fun w ↦ F i (z, w)) R -
+          ∫ w, w ^ k ∂negSliceMeasure (fun w ↦ F i (z, w)) R) m).eval w‖ ^ 2
+            ∂posSliceMeasure (fun w ↦ F i (z, w)) R ≤ δ ∧
+        ∀ j < m, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂posSliceMeasure (fun w ↦ F i (z, w)) R -
+          ∫ w, w ^ k ∂negSliceMeasure (fun w ↦ F i (z, w)) R) m).coeff j - f.coeff j‖ ≤ t / C) →
+      (∀ᶠ i in l, Integrable (fun p : E × ℂ ↦
+        max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p) (μ.prod volume)) →
+      Tendsto (fun i ↦ ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p
+        ∂μ.prod volume) l (𝓝 T) →
+      T ≤ ∫ p, max (r - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν →
+      ENNReal.ofReal (π / 4) * μ (closedBall z₀ (r / 2)) ≤ ν (closedBall (z₀, w₀) t) := by
+  obtain ⟨δr, hδr, Cr, hCr, hroot⟩ := hf.exists_forall_exists_mem_roots_norm_sub_le_mul hw₀
+  -- With `C = 2 (Cr + 1)`, a defect `t / C` of the coefficients moves the root by at most `t / 2`.
+  set C := 2 * (Cr + 1)
+  have hC : 0 < C := by positivity
+  refine ⟨C, hC, min 1 (δr * C / 2), lt_min one_pos (by positivity), fun t ht₀ ht ↦ ?_⟩
+  obtain ⟨δ, hδ, h⟩ := exists_forall_ofReal_mul_measure_closedBall_le_of_tendsto (E := E) (μ := μ)
+    m (R := R) ht₀ (ht.trans (min_le_left _ _))
+  have hη : t / C < δr := by
+    rw [div_lt_iff₀ hC]
+    nlinarith [min_le_right 1 (δr * C / 2)]
+  have hCt : Cr * (t / C) ≤ t / 2 := by
+    rw [mul_div_assoc', div_le_div_iff₀ hC two_pos]
+    nlinarith
+  refine ⟨δ, hδ, fun hr₀ hrt hR hF hFi hT hν ↦ h hr₀ hrt hR ?_ hFi hT hν⟩
+  refine hF.mono fun i hi z hz ↦ ⟨(hi z hz).1, (hi z hz).2.1, (hi z hz).2.2.1,
+    (hi z hz).2.2.2.1, ?_⟩
+  obtain ⟨V, hV, hVw⟩ := hroot _ (monic_newtonPolynomial _ m)
+    ((natDegree_newtonPolynomial _ m).trans hfm.symm) _ hη
+    fun j hj ↦ (hi z hz).2.2.2.2 j (hfm ▸ hj)
+  exact ⟨V, hV, (dist_eq_norm V w₀).trans_le (hVw.trans hCt)⟩
+
+/-- **Quadratic lower bound at a simple root, over a base `ℂ`.** There are `C`, `t₀` and, at each
+scale `t ≤ t₀`, a tolerance `δ` such that the bound of
+`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`
+holds for Lebesgue measure on the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, where it
+reads `ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²` at the scale `t`. The hypotheses on `F`, `T`
+and `ν`, and the tolerance `δ`, concern this one scale; the measure `ν` has quadratic lower density
+at `(z₀, w₀)` only when they hold at every small scale `t` with the same `κ`. -/
+theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one {m : ℕ}
+    {f : Polynomial ℂ} (hf : f.Monic) (hfm : f.natDegree = m) {w₀ : ℂ}
+    (hw₀ : f.rootMultiplicity w₀ = 1) (R : ℝ) :
+    ∃ C > 0, ∃ t₀ > 0, ∀ t, 0 < t → t ≤ t₀ → ∃ δ > 0, ∀ {ι : Type*} {l : Filter ι} [l.NeBot]
+      {F : ι → ℂ × ℂ → ℝ} {κ T : ℝ} {z₀ : ℂ} {ν : Measure (ℂ × ℂ)}, 0 < κ → κ ≤ 1 →
+      closedBall w₀ t ⊆ closedBall 0 R →
+      (∀ᶠ i in l, ∀ z ∈ closedBall z₀ (κ * t),
+        IntegrableOn (fun w ↦ F i (z, w)) (closedBall 0 R) ∧
+        (posSliceMeasure (fun w ↦ F i (z, w)) R).real univ -
+          (negSliceMeasure (fun w ↦ F i (z, w)) R).real univ = m ∧
+        (negSliceMeasure (fun w ↦ F i (z, w)) R).real univ ≤ δ ∧
+        ∫ w, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂posSliceMeasure (fun w ↦ F i (z, w)) R -
+          ∫ w, w ^ k ∂negSliceMeasure (fun w ↦ F i (z, w)) R) m).eval w‖ ^ 2
+            ∂posSliceMeasure (fun w ↦ F i (z, w)) R ≤ δ ∧
+        ∀ j < m, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂posSliceMeasure (fun w ↦ F i (z, w)) R -
+          ∫ w, w ^ k ∂negSliceMeasure (fun w ↦ F i (z, w)) R) m).coeff j - f.coeff j‖ ≤ t / C) →
+      (∀ᶠ i in l, Integrable (fun p : ℂ × ℂ ↦
+        max (κ * t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p) (volume.prod volume)) →
+      Tendsto (fun i ↦ ∫ p, max (κ * t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 * F i p
+        ∂volume.prod volume) l (𝓝 T) →
+      T ≤ ∫ p, max (κ * t - dist p.1 z₀) 0 * max (t - dist p.2 w₀) 0 ∂ν →
+      ENNReal.ofReal (π ^ 2 * κ ^ 2 / 16 * t ^ 2) ≤ ν (closedBall (z₀, w₀) t) := by
+  obtain ⟨C, hC, t₀, ht₀, h⟩ :=
+    exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one (E := ℂ)
+      (μ := volume) hf hfm hw₀ R
+  refine ⟨C, hC, t₀, ht₀, fun t ht htt₀ ↦ ?_⟩
+  obtain ⟨δ, hδ, h⟩ := h t ht htt₀
+  refine ⟨δ, hδ, ?_⟩
+  intro ι l _ F κ T z₀ ν hκ hκ₁ hR hF hFi hT hν
+  have hb := h (mul_pos hκ ht) (mul_le_of_le_one_left ht.le hκ₁) hR hF hFi hT hν
+  -- The base ball of radius `κ t / 2` has Lebesgue measure `π (κ t / 2) ^ 2`.
+  rw [Complex.volume_closedBall] at hb
+  refine le_of_eq_of_le ?_ hb
+  -- The real identity `π² κ² t² / 16 = (π / 4) ((κ t / 2)² π)`, then split `ENNReal.ofReal`.
+  rw [show π ^ 2 * κ ^ 2 / 16 * t ^ 2 = π / 4 * ((κ * t / 2) ^ 2 * π) by ring,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_pow (by positivity), ← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
 
 end TauCeti.SeibergWitten

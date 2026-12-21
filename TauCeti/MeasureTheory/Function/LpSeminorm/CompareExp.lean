@@ -32,7 +32,8 @@ This comparison is useful for embeddings of real interpolation spaces. A functio
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
 function to a set of finite measure on which it is bounded
-(`MeasureTheory.memLp_indicator_of_forall_norm_le`).
+(`MeasureTheory.memLp_indicator_of_forall_norm_le`), in particular of an essentially bounded
+function (`MeasureTheory.memLp_indicator_of_memLp_top`).
 
 ## Main declarations
 
@@ -397,6 +398,12 @@ theorem memLp_indicator_of_forall_norm_le {f : α → E} (hf : AEStronglyMeasura
   · rw [Set.indicator_of_mem hx, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (hc x hx)
   · simp [hx]
+
+/-- The restriction of an essentially bounded `f` to a null measurable set `s` of finite measure
+lies in every `Lᵖ`. -/
+theorem memLp_indicator_of_memLp_top {f : α → E} (hf : MemLp f ∞ μ) {s : Set α}
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) (p : ℝ≥0∞) : MemLp (s.indicator f) p μ :=
+  (hf.indicator hs).mono_exponent_of_measure_support_ne_top (fun x hx ↦ by simp [hx]) hμs le_top
 
 /-- The square of the norm of a function in `L^q` lies in `L^{q/2}`. -/
 theorem MemLp.norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α → F}

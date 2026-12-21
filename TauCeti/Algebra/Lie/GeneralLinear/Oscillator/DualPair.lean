@@ -452,7 +452,7 @@ theorem sum_abs_le_of_fockRowHom_single_self [CharZero K] {d : ℕ} {P : MvPolyn
       have h := fockRowHom_single_self_monomial (ε := ε) (ε' := ε') a 0 (1 : K)
       rw [← C_apply, map_one, fockRowHom_single_self_one] at h
       have h' := smul_left_injective K one_ne_zero h
-      simp only [Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero, zero_add] at h'
+      simp only [FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero, zero_add] at h'
       exact h'.symm
     have h := coeff_apply_eq_mul_of_apply_monomial
       (fockRowHom_single_self_monomial (ε := ε) (ε' := ε') a) P m

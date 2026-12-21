@@ -90,14 +90,15 @@ theorem restrictCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] 
 
 /-- Restriction commutes with multiplication by a smooth function. -/
 @[simp]
-theorem restrictCLM_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    (restrictCLM (smulLeftCLM hg T) : 𝓓'^{n}(Ω', F)) = smulLeftCLM hg (restrictCLM T) := by
+theorem restrictCLM_smulLeftCLM (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (smulLeftCLM Ω F n g T) : 𝓓'^{n}(Ω', F)) =
+      smulLeftCLM Ω' F n g (restrictCLM T) := by
   ext φ
   simp
 
 /-- Restriction to `Ω' ≤ Ω` commutes with multiplication by a function `C^n` on `Ω`. -/
 @[simp]
-theorem restrictCLM_smulLeftCLMOfContDiffOn [FiniteDimensional ℝ E] {g : E → ℝ}
+theorem restrictCLM_smulLeftCLMOfContDiffOn {g : E → ℝ}
     (hg : ContDiffOn ℝ n g Ω) (h : Ω' ≤ Ω) (T : 𝓓'^{n}(Ω, F)) :
     (restrictCLM (smulLeftCLMOfContDiffOn hg T) : 𝓓'^{n}(Ω', F)) =
       smulLeftCLMOfContDiffOn (hg.mono h) (restrictCLM T) := by

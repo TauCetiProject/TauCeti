@@ -38,7 +38,9 @@ The definition determines an actual operator and graded action: the monodromy op
 recovers `N` as `a⁻¹ log ρ(σ)`, and the twist of the tame character forces
 `ρ(Φ) N ρ(Φ)⁻¹ = q⁻¹ N` (`IsMonodromyOperator.conj_frobenius`), so `ρ(Φ)` preserves the
 monodromy filtration. Rescaling the tame character by `c` replaces `N` by `c⁻¹ N`, which has the
-same monodromy filtration, so purity does not depend on the normalization of the tame character.
+same monodromy filtration, so purity does not depend on the normalization of the tame character;
+this is the special case of transport along an isomorphism of data proved in
+`TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Transport`.
 
 ## Main definitions
 
@@ -57,8 +59,6 @@ same monodromy filtration, so purity does not depend on the normalization of the
   preserve the monodromy filtration.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator`: purity may be
   tested on any monodromy operator.
-* `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_smul_iff`: purity relative to `c • D` is
-  purity relative to `D`.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_of_subsingleton`: the zero representation is
   pure of every weight.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator_zero`: when an open
@@ -169,18 +169,6 @@ theorem IsMonodromyOperator.monodromyFiltration_le_comap (h : D.IsMonodromyOpera
   rw [← Submodule.map_le_iff_le_comap]
   exact (N.map_monodromyFiltration_of_conj_eq_smul e hq he a).le
 
-/-- Rescaling the tame character by `c` turns a monodromy operator `c N` for `D` into the
-monodromy operator `N` for `c • D`. -/
-theorem isMonodromyOperator_smul_iff (c : ℚ_[ℓ]ˣ) :
-    (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) := by
-  have hc : algebraMap ℚ_[ℓ] E c ≠ 0 := (map_ne_zero _).2 c.ne_zero
-  have hexp : ∀ σ : D.inertia, algebraMap ℚ_[ℓ] E ((c • D).tame σ).toAdd • N =
-      algebraMap ℚ_[ℓ] E (D.tame σ).toAdd • algebraMap ℚ_[ℓ] E c • N := fun σ ↦ by
-    rw [toAdd_smul_tame, map_mul, mul_comm, mul_smul]
-  refine ⟨fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN.smul _, U, hU, fun σ hσ ↦ by rw [hρ σ hσ, hexp]⟩,
-    fun ⟨hN, U, hU, hρ⟩ ↦ ⟨?_, U, hU, fun σ hσ ↦ by rw [hρ σ hσ, hexp]⟩⟩
-  simpa [smul_smul, inv_mul_cancel₀ hc] using hN.smul (algebraMap ℚ_[ℓ] E c)⁻¹
-
 /-- The zero endomorphism is a monodromy operator exactly when an open subgroup of inertia acts
 trivially. -/
 theorem isMonodromyOperator_zero_iff :
@@ -221,24 +209,6 @@ theorem isWeightMonodromyPure_iff_of_isMonodromyOperator (hN : D.IsMonodromyOper
     D.IsWeightMonodromyPure ρ w ↔
       ∀ Φ ∈ D.frobenius, IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ) :=
   ⟨fun ⟨_, hN', h⟩ ↦ hN'.unique hN ▸ h, fun h ↦ ⟨N, hN, h⟩⟩
-
-/-- **Purity does not depend on the normalization of the tame character**: purity relative to
-`c • D` is purity relative to `D`, the monodromy operator `N` being replaced by `c⁻¹ N`, which has
-the same monodromy filtration. -/
-@[simp]
-theorem isWeightMonodromyPure_smul_iff (c : ℚ_[ℓ]ˣ) :
-    (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w := by
-  have hc : algebraMap ℚ_[ℓ] E c ≠ 0 := (map_ne_zero _).2 c.ne_zero
-  constructor
-  · rintro ⟨N, hN, h⟩
-    refine ⟨_, (isMonodromyOperator_smul_iff c).1 hN, fun Φ hΦ ↦ ?_⟩
-    rw [Module.End.monodromyFiltration_smul N hc]
-    exact h Φ (by rwa [smul_frobenius])
-  · rintro ⟨N, hN, h⟩
-    refine ⟨(algebraMap ℚ_[ℓ] E c)⁻¹ • N, (isMonodromyOperator_smul_iff c).2 ?_, fun Φ hΦ ↦ ?_⟩
-    · rwa [smul_smul, mul_inv_cancel₀ hc, one_smul]
-    · rw [Module.End.monodromyFiltration_smul N (inv_ne_zero hc), smul_q]
-      exact h Φ (by rwa [smul_frobenius] at hΦ)
 
 /-- The zero representation is pure of every weight. -/
 @[simp]

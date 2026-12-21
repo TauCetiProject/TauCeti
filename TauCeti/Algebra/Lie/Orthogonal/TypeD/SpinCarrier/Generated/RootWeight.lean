@@ -210,7 +210,7 @@ theorem weightCharacter_rootGeneratorWeight_mem_nontrivialAdjointWeights [Nontri
   · intro h
     have hdiag := congrArg
       (fun c : Multiplicative (Fin n →₀ ℤ) ↦ Multiplicative.toAdd c (Sum.elim id id k)) h
-    simp only [SplitTorus.toAdd_weightCharacter, toAdd_one, Finsupp.zero_apply] at hdiag
+    simp only [SplitTorus.toAdd_weightCharacter, toAdd_one, zero_apply] at hdiag
     cases k <;> simp [TypeDStd.rootGeneratorWeight_inl, TypeDStd.rootGeneratorWeight_inr,
       CartanMatrix.D_diag] at hdiag
   · have hv := generatedRootVector_mem_adjointWeightSpace n hn R k
