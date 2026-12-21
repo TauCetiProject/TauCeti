@@ -276,6 +276,12 @@ using the pullback composition comparison on the source and target sheaves. -/
     (E : RelativeDifferenceConnection σ I) :
     ((enlarge σ h).obj E).iso = enlargeIso σ h E := Iso.ext rfl
 
+theorem enlarge_obj_iso_hom {X : Scheme.{u}} (σ : X ⟶ X)
+    {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+    (E : RelativeDifferenceConnection σ I) :
+    ((enlarge σ h).obj E).iso.hom =
+      restrictOpenHom h E.iso.hom := (rfl)
+
 @[simp] lemma enlarge_map_hom {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     ((enlarge σ h).map f).hom.hom = f.hom.hom := (rfl)
@@ -394,6 +400,14 @@ complements and then uses the square expressing equivariance. -/
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
     (E : RelativeDifferenceConnection σ I) :
     ((pullback h hcomm I).obj E).iso = pullbackIso h hcomm I E := Iso.ext rfl
+
+theorem pullback_obj_iso_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
+    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
+    (E : RelativeDifferenceConnection σ I) :
+    ((pullback h hcomm I).obj E).iso.hom =
+      pullbackOpenHom h (I.compl_support_comap h).le E.iso.hom ≫
+      (FiniteLocallyFreeSheaf.pullback (ι (I.comap h).support.compl)).map
+        ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf) := (rfl)
 
 @[simp] lemma pullback_map_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)

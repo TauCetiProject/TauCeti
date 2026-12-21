@@ -141,11 +141,8 @@ lemma enlargeIso_hom_comp {I'' I' I : X.IdealSheafData}
     (h₁ : I'.support.compl ≤ I.support.compl) (h₂ : I''.support.compl ≤ I'.support.compl)
     (E : RelativeDifferenceConnection σ I) :
     (enlargeIso σ h₂ ((enlarge σ h₁).obj E)).hom = (enlargeIso σ (h₂.trans h₁) E).hom := by
-  simp only [enlargeIso_hom_eq_restrictOpenHom, enlarge_obj_iso]
-  -- The outer restriction uses the sheaf of the enlarged connection, which reduces
-  -- to `E.sheaf` by `enlarge_obj_sheaf`.
-  erw [FiniteLocallyFreeSheaf.restrictOpenHom_trans]
-  rfl
+  simp only [enlargeIso_hom_eq_restrictOpenHom, enlarge_obj_iso_hom]
+  exact FiniteLocallyFreeSheaf.restrictOpenHom_trans h₁ h₂ E.iso.hom
 
 /-- Composing two divisor enlargements is naturally isomorphic to enlarging directly along the
 composite inclusion. -/
@@ -248,14 +245,13 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
     (E : RelativeDifferenceConnection σ I) :
     (pullbackIso h hcomm I' ((enlarge σ hle).obj E)).hom =
       (enlargeIso σ' hle' ((pullback h hcomm I).obj E)).hom := by
-  simp only [pullbackIso_hom_eq_pullbackOpenHom, enlarge_obj_iso, pullback_obj_iso,
+  simp only [pullbackIso_hom_eq_pullbackOpenHom, enlarge_obj_iso_hom, pullback_obj_iso_hom,
     enlargeIso_hom_eq_restrictOpenHom]
-  -- The enlarged sheaf reduces to `E.sheaf`, and the pulled-back connection's
-  -- sheaf reduces to the pullback of `E.sheaf` by `pullback_obj_sheaf`.
-  erw [FiniteLocallyFreeSheaf.restrictOpenHom_comp, FiniteLocallyFreeSheaf.restrictOpenHom_map,
+  dsimp only [enlarge, pullback, mk_sheaf]
+  simp only [
+    FiniteLocallyFreeSheaf.restrictOpenHom_comp, FiniteLocallyFreeSheaf.restrictOpenHom_map,
     FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
     FiniteLocallyFreeSheaf.pullbackOpenHom_restrictOpenHom]
-  rfl
 
 /-- Divisor enlargement commutes up to canonical natural isomorphism with equivariant pullback. -/
 def enlargePullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
@@ -333,23 +329,16 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
           ((FiniteLocallyFreeSheaf.pullback σ).map
             ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)) := by
-  simp only [enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
-    pullbackIso_hom_eq_pullbackOpenHom]
-  -- For the open restriction rules, the sheaf of the pulled-back connection reduces
-  -- to `(FiniteLocallyFreeSheaf.pullback (𝟙 X)).obj E.sheaf` by `pullback_obj_sheaf`.
-  erw [FiniteLocallyFreeSheaf.restrictOpenHom_comp,
+  simp only [enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso_hom]
+  dsimp only [pullback, mk_sheaf]
+  simp only [
+    FiniteLocallyFreeSheaf.restrictOpenHom_comp,
     FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
-    FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map]
-  -- The square comparison uses those same reduced sheaves, before restriction.
-  erw [FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm]
-  -- Expand the comparison under the open pullback and reassociate to put the unit
-  -- and its inverse next to one another. The middle objects reduce via `Functor.comp_obj`.
-  erw [Functor.map_comp, Category.assoc, Category.assoc]
-  -- Cancel the unit inside the open pullback. The remaining endpoint sheaves
-  -- again reduce by `pullback_obj_sheaf`.
-  erw [← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id,
+    FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map,
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm, Functor.map_comp,
+    Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.id_obj,
+    CategoryTheory.Functor.map_id,
     Category.id_comp]
-  rfl
 
 /-- Pulling back along the identity endomorphism of `X` is naturally isomorphic to the identity
 functor on relative difference connections. -/

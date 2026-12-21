@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
@@ -209,11 +208,5 @@ theorem comap_subschemeι_comp_comp {X' S S' : Scheme.{u}} (I : X.IdealSheafData
     ((I.comap g).subschemeι ≫ q') ≫ f =
       subschemeMap (I.comap g) I g (I.le_map_comap g) ≫ I.subschemeι ≫ q := by
   rw [subschemeMap_subschemeι_assoc, w, Category.assoc]
-
-/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
-of the complement for `K`. -/
-theorem compl_support_mul_comap_le_preimage {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
-  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
 
 end AlgebraicGeometry.Scheme.IdealSheafData

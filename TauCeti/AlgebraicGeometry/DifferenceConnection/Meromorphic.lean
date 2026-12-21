@@ -63,13 +63,13 @@ structure PoleClass {X : Scheme.{u}} (σ : X ⟶ X) where
   /-- Membership predicate on ideal sheaves of `X`. -/
   carrier : Set X.IdealSheafData
   /-- Every allowed pole divisor is effective Cartier. -/
-  isEffectiveCartier : ∀ {I : X.IdealSheafData}, I ∈ carrier → I.IsEffectiveCartier
+  isEffectiveCartier' : ∀ {I : X.IdealSheafData}, I ∈ carrier → I.IsEffectiveCartier
   /-- The empty divisor is allowed. -/
   top_mem' : ⊤ ∈ carrier
   /-- Sums (products of ideal sheaves) of allowed divisors are allowed. -/
-  mul_mem : ∀ {I J : X.IdealSheafData}, I ∈ carrier → J ∈ carrier → (I * J) ∈ carrier
+  mul_mem' : ∀ {I J : X.IdealSheafData}, I ∈ carrier → J ∈ carrier → (I * J) ∈ carrier
   /-- Pullback along `σ` preserves allowed divisors. -/
-  comap_mem : ∀ {I : X.IdealSheafData}, I ∈ carrier → (I.comap σ) ∈ carrier
+  comap_mem' : ∀ {I : X.IdealSheafData}, I ∈ carrier → (I.comap σ) ∈ carrier
 
 namespace PoleClass
 
@@ -85,23 +85,39 @@ instance : SetLike (PoleClass σ) X.IdealSheafData where
   SetLike.ext h
 
 @[simp] lemma top_mem (𝒟 : PoleClass σ) : (⊤ : X.IdealSheafData) ∈ 𝒟 := 𝒟.top_mem'
+
+/-- Every divisor in the pole class is effective Cartier. -/
+theorem isEffectiveCartier (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟) :
+    I.IsEffectiveCartier :=
+  𝒟.isEffectiveCartier' hI
+
+/-- The product of two divisors in the pole class belongs to the pole class. -/
+theorem mul_mem (𝒟 : PoleClass σ) {I J : X.IdealSheafData} (hI : I ∈ 𝒟) (hJ : J ∈ 𝒟) :
+    I * J ∈ 𝒟 :=
+  𝒟.mul_mem' hI hJ
+
+/-- Pullback along the endomorphism preserves membership in the pole class. -/
+theorem comap_mem (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟) :
+    I.comap σ ∈ 𝒟 :=
+  𝒟.comap_mem' hI
+
 /-- The class of all effective Cartier divisors on `X`, for a flat endomorphism `σ`. -/
 def effectiveCartier (σ : X ⟶ X) [Flat σ] : PoleClass σ where
   carrier := {I | I.IsEffectiveCartier}
-  isEffectiveCartier h := h
+  isEffectiveCartier' h := h
   top_mem' := Scheme.IdealSheafData.isEffectiveCartier_top X
-  mul_mem := TauCeti.isEffectiveCartier_mul
-  comap_mem hI := hI.comap σ
+  mul_mem' := TauCeti.isEffectiveCartier_mul
+  comap_mem' hI := hI.comap σ
 @[simp] lemma mem_effectiveCartier_iff (σ : X ⟶ X) [Flat σ] {I : X.IdealSheafData} :
     I ∈ effectiveCartier σ ↔ I.IsEffectiveCartier := Iff.rfl
 /-- The class of all effective Cartier divisors relative to `S`, for a flat `S`-endomorphism `σ`. -/
 def relativeEffectiveCartier {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat σ]
     (hσ : σ ≫ f = f) : PoleClass σ where
   carrier := {I | I.IsRelativeEffectiveCartier f}
-  isEffectiveCartier h := h.isEffectiveCartier
+  isEffectiveCartier' h := h.isEffectiveCartier
   top_mem' := Scheme.IdealSheafData.isRelativeEffectiveCartier_top f
-  mul_mem := TauCeti.isRelativeEffectiveCartier_mul
-  comap_mem hI := hσ ▸ hI.comap_of_flat σ
+  mul_mem' := TauCeti.isRelativeEffectiveCartier_mul
+  comap_mem' hI := hσ ▸ hI.comap_of_flat σ
 @[simp] lemma mem_relativeEffectiveCartier_iff {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat σ]
     (hσ : σ ≫ f = f) {I : X.IdealSheafData} :
     I ∈ relativeEffectiveCartier f σ hσ ↔ I.IsRelativeEffectiveCartier f := Iff.rfl
@@ -169,6 +185,13 @@ namespace Meromorphic
 section Core
 
 variable {X : Scheme.{u}} {σ : X ⟶ X} {𝒟 : PoleClass σ}
+
+/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
+of the complement for `K`. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage
+    {X : Scheme.{u}} {σ : X ⟶ X} (K : X.IdealSheafData) :
+    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
+  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
 
 /-- A representative of a meromorphic horizontal morphism: a morphism on `X ∖ V(bound)` for an
 allowed divisor `bound`, intertwining the connections on `X ∖ V(bound * bound.comap σ)`. -/
@@ -817,14 +840,19 @@ preserving allowed pole divisors. -/
     simp only [restrictOpenHom_rfl, restrictOpenHom_comp, restrictOpenHom_pullbackOpenHom,
       pullbackOpenHom_comp, pullbackOpenHom_restrictOpenHom]
 
-@[simp] theorem pullback_obj (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
+theorem pullback_obj (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟') (E : Meromorphic 𝒟) :
     (pullback h hcomm h𝒟).obj E = ⟨E.pole.comap h, h𝒟 E.pole_mem,
       (RelativeDifferenceConnection.pullback h hcomm E.pole).obj E.conn⟩ := (rfl)
 
-@[simp↓] theorem pullback_obj_pole (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
+@[simp] theorem pullback_obj_pole (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟') (E : Meromorphic 𝒟) :
     ((pullback h hcomm h𝒟).obj E).pole = E.pole.comap h := (rfl)
+
+@[simp] theorem pullback_obj_conn (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
+    (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟') (E : Meromorphic 𝒟) :
+    ((pullback h hcomm h𝒟).obj E).conn =
+      (RelativeDifferenceConnection.pullback h hcomm E.pole).obj E.conn := (rfl)
 
 @[simp] theorem pullback_map_mkHom (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟')
@@ -927,10 +955,10 @@ def pullbackId : pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟) ≅ �
       (HomRep.pullbackId 𝒟 F)) = mkHom ((HomRep.pullbackId 𝒟 E).comp r)
     refine (mkHom_eq_iff _ _).mpr ((HomRep.rel_iff_exists _ _).mpr ?_)
     refine ⟨r.bound, r.bound_mem, ?_, ?_, ?_⟩
-    · -- The functor object and the pullback representative have definitionally equal poles.
-      erw [HomRep.comp_bound, HomRep.pullback_bound, HomRep.pullbackId_bound, compl_support_mul,
-        Scheme.IdealSheafData.comap_id]
-      exact le_inf le_rfl r.le_tgt
+    · refine HomRep.le_compl_support_comp _ _ ?_ ?_
+      · rw [HomRep.pullback_bound, Scheme.IdealSheafData.comap_id]
+      · rw [HomRep.pullbackId_bound]
+        exact r.le_tgt
     · rw [HomRep.comp_bound, HomRep.pullbackId_bound, compl_support_mul]
       exact le_inf r.le_src le_rfl
     -- The objects in this square reduce to the component sheaves.
@@ -959,39 +987,53 @@ variable {X'' : Scheme.{u}} {σ'' : X'' ⟶ X''} {𝒟'' : PoleClass σ''}
   (dp : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap p ∈ 𝒟')
   (dq : ∀ {J : X'.IdealSheafData}, J ∈ 𝒟' → J.comap q ∈ 𝒟'')
 
+/-- The sheaf comparison for iterated pullback intertwines the connections. -/
+lemma pullbackComp_hom_app_horizontal (E : Meromorphic 𝒟) :
+    let A := (Meromorphic.pullback q hq dq).obj ((Meromorphic.pullback p hp dp).obj E)
+    let B := (Meromorphic.pullback (q ≫ p) ((CommSq.mk hq.symm).vert_comp
+      (CommSq.mk hp.symm)).w.symm (PoleClass.comap_comp_mem p q dp dq)).obj E
+    let h : B.pole.support.compl ≤ A.pole.support.compl :=
+      by simp [A, B, Scheme.IdealSheafData.comap_comp]
+    let U := FiniteLocallyFreeSheaf.pullback (ι B.pole.support.compl)
+    let f := (FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf
+    ((RelativeDifferenceConnection.enlarge σ'' h).obj A.conn).iso.hom ≫
+        U.map ((FiniteLocallyFreeSheaf.pullback σ'').map f) = U.map f ≫ B.conn.iso.hom := by
+  dsimp only
+  dsimp only [Meromorphic.pullback, RelativeDifferenceConnection.enlarge,
+    RelativeDifferenceConnection.pullback, mk_sheaf]
+  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+  -- The enlarged source has the sheaf of the iterated pullback by `enlarge_obj_sheaf`.
+  erw [enlargeIso_hom_eq_restrictOpenHom]
+  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+  -- Pull back the inner open morphism and its comparison separately. The sheaf
+  -- projections of the intermediate connection reduce by `pullback_obj_sheaf`.
+  erw [pullbackOpenHom_comp, pullbackOpenHom_map]
+  -- Push restriction through pullback and composition, using the same reduced
+  -- sheaves at the twice-comapped complement.
+  erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
+    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
+  -- Collect the three comparison arrows under the open pullback. The iterated
+  -- pullback objects here are also the objects of the composite functors.
+  erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
+    Category.assoc (pullbackOpenHom _ _ _) _ _,
+    ← Functor.map_comp, ← Functor.map_comp]
+  -- Paste the equivariance squares before restricting. Their source and target
+  -- are the reduced sheaves of the iterated and composite pullbacks.
+  erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
+    Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
+  -- Compose the base maps. The restriction uses the composite-comap open on
+  -- the left, transported from the twice-comapped open by the enlargement.
+  erw [pullbackOpenHom_comp_base,
+    Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]
+
 /-- The comparison between two successive pullbacks and pullback along their composite. -/
 @[expose] def HomRep.pullbackComp (E : Meromorphic 𝒟) :
     HomRep ((Meromorphic.pullback q hq dq).obj ((Meromorphic.pullback p hp dp).obj E))
       ((Meromorphic.pullback (q ≫ p) ((CommSq.mk hq.symm).vert_comp
         (CommSq.mk hp.symm)).w.symm (PoleClass.comap_comp_mem p q dp dq)).obj E) :=
   ofEnlarged (by simp [Scheme.IdealSheafData.comap_comp])
-    (homMk ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf) (by
-      dsimp only [Meromorphic.pullback, RelativeDifferenceConnection.enlarge,
-        RelativeDifferenceConnection.pullback, mk_sheaf]
-      simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-      -- The enlarged source has the sheaf of the iterated pullback by `enlarge_obj_sheaf`.
-      erw [enlargeIso_hom_eq_restrictOpenHom]
-      simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-      -- Pull back the inner open morphism and its comparison separately. The sheaf
-      -- projections of the intermediate connection reduce by `pullback_obj_sheaf`.
-      erw [pullbackOpenHom_comp, pullbackOpenHom_map]
-      -- Push restriction through pullback and composition, using the same reduced
-      -- sheaves at the twice-comapped complement.
-      erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
-        restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
-      -- Collect the three comparison arrows under the open pullback. The iterated
-      -- pullback objects here are also the objects of the composite functors.
-      erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
-        Category.assoc (pullbackOpenHom _ _ _) _ _,
-        ← Functor.map_comp, ← Functor.map_comp]
-      -- Paste the equivariance squares before restricting. Their source and target
-      -- are the reduced sheaves of the iterated and composite pullbacks.
-      erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
-        Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
-      -- Compose the base maps. The restriction uses the composite-comap open on
-      -- the left, transported from the twice-comapped open by the enlargement.
-      erw [pullbackOpenHom_comp_base,
-        Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]))
+    (homMk ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf)
+      (pullbackComp_hom_app_horizontal p q hp hq dp dq E))
 
 @[simp] lemma HomRep.pullbackComp_bound (E : Meromorphic 𝒟) :
     (pullbackComp p q hp hq dp dq E).bound = E.pole.comap (q ≫ p) := (rfl)
@@ -1037,7 +1079,7 @@ def pullbackComp : pullback p hp dp ⋙ pullback q hq dq ≅
         restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
         restrictOpenHom_rfl, pullbackOpenHom_comp_base]
       -- Only the witnesses of the inclusion of pole complements differ.
-      rfl
+      exact Eq.refl _
 
 @[simp] theorem pullbackComp_hom_app (E : Meromorphic 𝒟) :
     (pullbackComp p q hp hq dp dq).hom.app E =
