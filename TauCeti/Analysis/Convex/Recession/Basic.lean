@@ -77,6 +77,17 @@ def recessionCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
 theorem mem_recessionCone {P : Set V} {v : V} :
     v ∈ recessionCone R P ↔ ∀ x ∈ P, ∀ t : R, 0 ≤ t → x + t • v ∈ P := (Iff.rfl)
 
+/-- A direction preserves a cylinder exactly when its first component preserves the base. -/
+theorem mem_recessionCone_prod_univ_iff {W : Type*} [AddCommMonoid W] [Module R W]
+    {P : Set V} {v : V × W} :
+    v ∈ recessionCone R (P ×ˢ univ) ↔ v.1 ∈ recessionCone R P := by
+  rw [mem_recessionCone, mem_recessionCone]
+  constructor
+  · intro hv x hx t ht
+    exact (hv (x, 0) ⟨hx, mem_univ _⟩ t ht).1
+  · intro hv x hx t ht
+    exact ⟨hv x.1 hx.1 t ht, mem_univ _⟩
+
 /-- The recession cone of the empty set is the whole space, by vacuity. -/
 @[simp]
 theorem recessionCone_empty : recessionCone R (∅ : Set V) = ⊤ := by

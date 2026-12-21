@@ -53,8 +53,8 @@ theorem truncated_wall (k : ℕ) (n : Γ) (m : Λ →+ ℤ) :
 @[simp]
 theorem mapTangent_truncated {Λ' : Type*} [AddCommMonoid Λ'] (π : Λ →+ Λ') (k : ℕ) :
     (H.mapTangent π).truncated d k = (H.truncated d k).mapTangent π := by
-  ext n m
-  simp only [truncated_wall, mapTangent_wall]
+  unfold truncated
+  exact H.mapTangent_map π _ _ _
 
 /-- The canonical graded quotient homomorphism preserves directed wall spaces. -/
 theorem mkQ_mem_truncated_wall (k : ℕ) {n : Γ} {m : Λ →+ ℤ} {x : L}

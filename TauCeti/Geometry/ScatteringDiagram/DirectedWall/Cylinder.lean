@@ -68,23 +68,17 @@ def cylinder : DirectedWall (d := d) (h.prod h') H where
   support := W.support ×ˢ (univ : Set E)
   support_nonempty := W.support_nonempty.prod univ_nonempty
   rational_support := by
-    obtain ⟨P, hP⟩ := isRationalNormalPolyhedron_iff.mp W.rational_support
     let f := (ContinuousLinearMap.fst ℝ V E).toContinuousAffineMap
     have hf : Toric.IsRationalLinearMap (h.prod h') h f.toAffineMap.linear :=
       Toric.IsRationalLinearMap.fst h h'
-    apply isRationalNormalPolyhedron_iff.mpr
-    refine ⟨P.preimage f hf, (P.carrier_preimage f hf).trans ?_⟩
-    rw [hP, Set.prod_univ]
-    ext x
-    simp [f]
+    rw [Set.prod_univ]
+    exact W.rational_support.preimage f hf
   direction_support := by
     rw [Set.prod_univ]
     rw [← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst)]
     rw [(LinearMap.fst ℝ V E).direction_affineSpan_preimage
         LinearMap.fst_surjective W.support_nonempty, W.direction_support,
-      h.realCharacter_comp_fst h']
-    ext x
-    simp
+      h.realCharacter_comp_fst h', LinearMap.ker_comp]
   label := W.label
   label_mem := by
     simpa only [DirectedWallSpaces.restrictScalars_mapTangent,
@@ -106,13 +100,6 @@ theorem cylinder_support : (W.cylinder h').support = W.support ×ˢ (univ : Set 
 @[simp]
 theorem cylinder_label : (W.cylinder h').label = W.label := (rfl)
 
-/-- The real cylinder normal is the original real normal composed with projection. -/
-theorem realCharacter_cylinder_normal :
-    (h.prod h').realCharacter (W.cylinder h').normal =
-      (h.realCharacter W.normal).comp (LinearMap.fst ℝ V E) := by
-  rw [cylinder_normal]
-  exact h.realCharacter_comp_fst h' W.normal
-
 /-- Projection of the lifted spatial velocity is the original velocity. -/
 @[simp]
 theorem fst_cylinder_direction : (W.cylinder h').direction.1 = W.direction := by
@@ -122,21 +109,14 @@ theorem fst_cylinder_direction : (W.cylinder h').direction.1 = W.direction := by
 unrestricted coordinate creates no recession condition. -/
 @[simp]
 theorem incoming_cylinder_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
-  rw [incoming_iff, incoming_iff]
-  constructor
-  · intro hw x hx t ht
-    exact (hw (x, 0) ⟨hx, mem_univ _⟩ t ht).1
-  · intro hw x hx t ht
-    exact ⟨hw x.1 hx.1 t ht, mem_univ _⟩
+  simpa only [incoming_iff, cylinder_support, cylinder_ray, Set.mem_recessionCone] using!
+    (Set.mem_recessionCone_prod_univ_iff (R := ℝ) (P := W.support)
+      (v := (i.prodMap j) (ρ W.ray.generator)))
 
 /-- Cylinder lifting also preserves and reflects outgoingness. -/
 @[simp]
 theorem outgoing_cylinder_iff : (W.cylinder h').Outgoing ↔ W.Outgoing := by
-  rw [outgoing_iff, outgoing_iff]
-  constructor
-  · rintro ⟨x, hx, t, ht, h⟩
-    exact ⟨x.1, hx.1, t, ht, fun ha ↦ h ⟨ha, mem_univ _⟩⟩
-  · rintro ⟨x, hx, t, ht, h⟩
-    exact ⟨(x, 0), ⟨hx, mem_univ _⟩, t, ht, fun ha ↦ h ha.1⟩
+  simpa only [outgoing_iff, incoming_iff, not_forall, exists_prop] using
+    (W.incoming_cylinder_iff h').not
 
 end TauCeti.DirectedWall
