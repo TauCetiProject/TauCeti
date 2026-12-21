@@ -23,7 +23,9 @@ product space has second moment `‖ξ‖₂² ∑ᵢ ‖xᵢ‖²`, where `‖�
 `lawNorm ν 2 x = ‖ξ‖₂ ‖x‖_ℓ²` of the random norm, and `MeasureTheory.integral_norm_sum_smul_sq`
 gives the underlying integral identity. A repeated vector spans a single line, so the
 same identity holds for repeated vectors in every normed space
-(`MeasureTheory.Measure.lawNorm_two_const`).
+(`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
+norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
+(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -106,6 +108,20 @@ theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
   rw [norm_one, mul_one, ← Function.const_def] at h1
   rw [← Function.const_def] at hx
   rw [h1, hx]
+
+/-- For a centred law with second absolute moment one, the random norm at moment two of a tuple
+in an inner product space is its Euclidean norm `√(∑ᵢ ‖xᵢ‖²)`. The law may be taken with respect
+to any Borel σ-algebra on `𝕜`. -/
+theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → H) :
+    ν.lawNorm 2 x = ENNReal.ofReal √(∑ i, ‖x i‖ ^ 2) := by
+  -- `lawNorm_two_eq` is stated for the Borel σ-algebra `RCLike.measurableSpace`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace :=
+    BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
+  have hmem : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
+    (by simpa using Integrable.of_integral_ne_zero (h2 ▸ one_ne_zero))
+  rw [lawNorm_two_eq hmem h0, hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
+  simp only [PiLp.norm_eq_of_L2, id_eq, h2, Real.sqrt_one, ENNReal.ofReal_one, one_mul]
 
 end Measure
 

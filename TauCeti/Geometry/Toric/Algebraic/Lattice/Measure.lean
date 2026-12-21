@@ -35,11 +35,9 @@ one for it (`TauCeti.Toric.IsIntegralLattice.covolume_weightLattice`), and the c
 dual basis carry it to Lebesgue measure on `ℝ^κ`
 (`TauCeti.Toric.IsIntegralLattice.measurePreserving_dualBasis_equivFun`).
 
-The measure is natural. A lattice isomorphism `f : N ≃+ N'` with compatible real-linear
-`g : V ≃L[ℝ] V'` has transpose `y ↦ y ∘ g` carrying one lattice-normalized measure to the other
-(`TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure`), and on a product of lattices the
-measure is the product measure, under `V* × V'* ≃ (V × V')*`
-(`TauCeti.Toric.IsIntegralLattice.dualMeasure_prod`).
+On a product of lattices the measure is the product measure, under `V* × V'* ≃ (V × V')*`
+(`TauCeti.Toric.IsIntegralLattice.dualMeasure_prod`). Its naturality under maps of lattices is
+in `TauCeti/Geometry/Toric/Algebraic/Lattice/Measure/FiniteIndex.lean`.
 
 This is the normalization in which the Duistermaat–Heckman density of a Hamiltonian torus action
 and the volume formula `vol(M) = (2π)^n vol(Δ)` for a symplectic toric manifold with moment polytope
@@ -59,7 +57,6 @@ and the volume formula `vol(M) = (2π)^n vol(Δ)` for a symplectic toric manifol
   `dualMeasure` to Lebesgue measure.
 * `TauCeti.Toric.IsIntegralLattice.dualMeasure_preimage_dualBasis_equivFun`: so the measure of a
   set described in dual coordinates is the Lebesgue measure of its coordinate description.
-* `TauCeti.Toric.IsIntegralLattice.map_comp_dualMeasure`: naturality under lattice isomorphisms.
 * `TauCeti.Toric.IsIntegralLattice.dualMeasure_prod`: products.
 
 ## References
@@ -167,35 +164,10 @@ theorem dualMeasure_preimage_dualBasis_equivFun (b : Basis κ ℤ N) (S : Set (�
     simpa using (h.dualBasis b).equivFun.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
   exact (h.measurePreserving_dualBasis_equivFun b).measure_preimage_emb hemb S
 
-/-! ### Naturality and products -/
+/-! ### Products -/
 
 variable {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
   {i' : N' →+ V'} [MeasurableSpace (StrongDual ℝ V')] [BorelSpace (StrongDual ℝ V')]
-
-/-- **Naturality of the lattice-normalized measure.** If a lattice isomorphism `f : N ≃+ N'` and a
-real-linear isomorphism `g : V ≃L[ℝ] V'` are compatible, `g ∘ i = i' ∘ f`, then the transpose
-`y ↦ y ∘ g` carries the lattice-normalized measure of `i'` to that of `i`. -/
-theorem map_comp_dualMeasure (h' : IsIntegralLattice i') (f : N ≃+ N') (g : V ≃L[ℝ] V')
-    (hfg : ∀ n, g (i n) = i' (f n)) :
-    h'.dualMeasure.map (fun y : StrongDual ℝ V' ↦ y.comp (g : V →L[ℝ] V')) = h.dualMeasure := by
-  classical
-  have := h.free
-  have := h.finite
-  let b := Free.chooseBasis ℤ N
-  let T : StrongDual ℝ V' ≃L[ℝ] StrongDual ℝ V :=
-    g.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-  have hT : ⇑T = fun y : StrongDual ℝ V' ↦ y.comp (g : V →L[ℝ] V') := by
-    ext y v
-    simp [T]
-  have hB : (h'.dualBasis (b.map f.toIntLinearEquiv)).map T.toLinearEquiv = h.dualBasis b := by
-    refine Basis.eq_of_apply_eq fun j ↦ (h.dualBasis b).ext_elem fun k ↦ ?_
-    have hk := h'.dualBasis_repr (b.map f.toIntLinearEquiv)
-      (h'.dualBasis (b.map f.toIntLinearEquiv) j) k
-    simp only [Basis.repr_self, Basis.map_apply, AddEquiv.coe_toIntLinearEquiv] at hk
-    simp [hT, hfg, ← hk]
-  have := (h.dualBasis b).finiteDimensional_of_finite
-  rw [← hT, ← h'.addHaar_dualBasis (b.map f.toIntLinearEquiv), Basis.map_addHaar, hB,
-    h.addHaar_dualBasis]
 
 variable [MeasurableSpace (StrongDual ℝ (V × V'))] [BorelSpace (StrongDual ℝ (V × V'))]
 

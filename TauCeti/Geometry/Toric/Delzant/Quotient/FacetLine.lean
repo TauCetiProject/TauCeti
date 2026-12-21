@@ -61,6 +61,11 @@ homeomorphism `TauCeti.Toric.DelzantQuotient.homeomorphOrbitRelQuotient`.
   `m : N →+ ℤ`.
 * `TauCeti.Toric.IsDelzant.facetSection_eq_zero_iff`: the coordinate section of the `j`-th facet
   line vanishes exactly over the `j`-th facet.
+* `TauCeti.Toric.IsDelzant.facetClass_eq_firstChernClass`: `D_j` is the first Chern class of the
+  facet line pulled back to `M_Δ`.
+* `TauCeti.Toric.IsDelzant.trivializationAt_facetSection_mk_snd`: in a preferred trivialization,
+  the coordinate section at the class of `z` reads as `χ_j(g) z_j`, for the coordinate `g` of `z`
+  in the corresponding trivialization of `Z → Z / N_Δ`.
 
 ## References
 
@@ -224,6 +229,21 @@ theorem facetClass_def (j : ι) :
         (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) (facetCharacter i u j)) :=
   (rfl)
 
+/-- **The facet class is the first Chern class of the facet line on `M_Δ`.** The facet class `D_j`
+is the first Chern class of the facet line `Z ×_{χ_j} ℂ`, pulled back from the orbit space
+`Z / N_Δ` to `M_Δ`. -/
+theorem facetClass_eq_firstChernClass (j : ι) :
+    letI := hΔ.kernelTorusFiberBundle hi
+    haveI := hΔ.principalBundle_kernelTorus hi
+    hΔ.facetClass hi j = firstChernClass (CharacterLine (facetCharacter i u j))
+      (⇑(DelzantQuotient.homeomorphOrbitRelQuotient i u c).toContinuousMap *ᵖ
+        (AssociatedBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
+          (CharacterLine (facetCharacter i u j)))) := by
+  let _ := hΔ.kernelTorusFiberBundle hi
+  have := hΔ.principalBundle_kernelTorus hi
+  rw [firstChernClass_pullback, firstChernClass_eq_lineFirstChernClass
+    (CharacterLine.finrank_eq_one _), facetClass_def, PrincipalBundle.characterFirstChernClass_def]
+
 /-- **The linear relations among the facet classes.** For every integral character
 `m : N →+ ℤ`, `∑_j m(u_j) D_j = 0` in `H²(M_Δ; ℤ)`: the line of the trivial character
 `∏_j χ_j ^ m(u_j)` (`TauCeti.Toric.prod_facetCharacter_zpow_eq_one`) has first Chern class zero,
@@ -298,6 +318,31 @@ theorem facetSection_mk (j : ι) (x : delzantLevel i u c) :
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
   exact AssociatedBundle.continuousSectionEquiv_symm_apply _ _
+
+/-- **The facet sections in the preferred trivializations.** At the class of a point `z` of the
+level, the coordinate section `z_j` of the facet line reads, in the preferred trivialization at
+`b`, as `χ_j(g) z_j`, where `g` is the coordinate of `z` in the preferred trivialization at `b` of
+the principal bundle `Z → Z / N_Δ`. -/
+theorem trivializationAt_facetSection_mk_snd (j : ι) (z : delzantLevel i u c)
+    {b : MulAction.orbitRel.Quotient (kernelTorus i u) (delzantLevel i u c)}
+    (hb : letI := hΔ.kernelTorusFiberBundle hi
+      Quotient.mk _ z ∈ (trivializationAt (kernelTorus i u)
+        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) b).baseSet) :
+    letI := hΔ.kernelTorusFiberBundle hi
+    haveI := hΔ.principalBundle_kernelTorus hi
+    (trivializationAt _ (AssociatedBundle (kernelTorus i u)
+        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
+        (CharacterLine (facetCharacter i u j))) b
+        ⟨Quotient.mk _ z, hΔ.facetSection hi j (Quotient.mk _ z)⟩).2 =
+      (facetCharacter i u j (trivializationAt (kernelTorus i u)
+        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) b
+          ⟨_, ⟨LeftToRightAction.equiv _ _ z, orbitRelFiber.proj_equiv z⟩⟩).2 : ℂ) •
+        (CharacterLine.toComplex (facetCharacter i u j)).symm
+          ((complexEuclideanEquivRealProd ι).symm
+            (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) j) := by
+  let _ := hΔ.kernelTorusFiberBundle hi
+  have := hΔ.principalBundle_kernelTorus hi
+  rw [hΔ.facetSection_mk hi, AssociatedBundle.trivializationAt_mk_snd hb, CharacterLine.smul_def]
 
 /-- The coordinate section of a facet line is continuous. -/
 theorem continuous_facetSection (j : ι) :

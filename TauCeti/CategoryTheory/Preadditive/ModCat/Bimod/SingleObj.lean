@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 
 /-!
 # Bimodules over one-object categories

@@ -342,6 +342,26 @@ theorem isUnit_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : Finite
       rw [← Circle.coe_inj, ← h, Circle.coe_one, map_eq_one_iff σ σ.injective,
         Circle.coe_eq_one]
 
+/-- Scaling the self-dual character forces every component of `b * star b` to be a local unit. -/
+theorem valued_mul_star_eq_one_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : 𝔸ᶠ[E]}
+    (h : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (b * star b * z)) :
+    ∀ w, Valued.v ((b * star b) w) = 1 := by
+  obtain ⟨hc, a, ha⟩ := exists_isUnit_of_forall_mul_mem_integralAdeles_iff
+    (c := b * star b) fun z ↦ by
+      rw [← W.forall_selfDualAddChar_mul_eq_one_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+      simp_rw [mul_assoc (b * star b), ← Circle.coe_eq_one, ← h,
+        map_eq_one_iff σ σ.injective]
+  let v : 𝔸ᶠ[E]ˣ := Units.map (integralAdeles (𝓞 E) E).val.toRingHom a
+  have hv : v ∈ integralUnits (𝓞 E) E := by
+    rw [← range_units_map_val_eq_integralUnits]
+    exact ⟨a, rfl⟩
+  have hvb : (v : 𝔸ᶠ[E]) = b * star b := by
+    unfold v
+    rw [Units.coe_map]
+    exact congrArg Subtype.val ha
+  rw [← hvb]
+  exact mem_integralUnits_iff.mp hv
+
 /-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
 `ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/
 theorem exists_selfDualAddChar_mul_ne_one {x : FiniteAdeleRing (𝓞 E) E} (hx : x ≠ 0) :

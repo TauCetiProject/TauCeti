@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice.Orientation
 public import TauCeti.Order.Interval.Set.Basic
@@ -70,6 +71,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseTrajectoryHomologicalOrientation_neg_left`,
   `morseTrajectoryHomologicalOrientation_neg_right`: reversing the orientation of an unstable
   manifold reverses the orientation.
+* `morseTrajectoryHomologicalOrientation_reverse`: for orientation data `𝔬`, reversing the
+  orientations of the unstable manifolds at the critical points of a set `S` keeps the orientation
+  when `x` and `y` both lie in `S` or both lie outside it, and reverses it otherwise.
 
 ## References
 
@@ -179,6 +183,33 @@ theorem morseTrajectoryHomologicalOrientation_neg_right :
     morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox (-oy) hF =
       -morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox oy hF := by
   simp [morseTrajectoryHomologicalOrientation]
+
+/-- **Reversing orientations of unstable manifolds.** For orientation data `𝔬`, reversing the
+orientations of the unstable manifolds at the critical points of `S` keeps the orientation of the
+unbroken trajectories from `x` to `y` when `x` and `y` both lie in `S` or both lie outside it, and
+reverses it otherwise. -/
+theorem morseTrajectoryHomologicalOrientation_reverse (𝔬 : MorseOrientation f X)
+    (S : Set (criticalPoints 𝓘(ℝ, E) f)) [DecidablePred (· ∈ S)] :
+    morseTrajectoryHomologicalOrientation ((𝔬.reverse S).coord_mfderiv_chart x)
+        ((𝔬.reverse S).coord_mfderiv_chart y) e he hcover hs hi hMS hf hk
+        ((𝔬.reverse S).orientation x) ((𝔬.reverse S).orientation y) hF =
+      if (x ∈ S ↔ y ∈ S) then
+        morseTrajectoryHomologicalOrientation (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart y)
+          e he hcover hs hi hMS hf hk (𝔬.orientation x) (𝔬.orientation y) hF
+      else -morseTrajectoryHomologicalOrientation (𝔬.coord_mfderiv_chart x)
+          (𝔬.coord_mfderiv_chart y) e he hcover hs hi hMS hf hk (𝔬.orientation x)
+          (𝔬.orientation y) hF := by
+  -- The reversed data has the Morse charts `𝔬.chart` by definition
+  -- (`MorseOrientation.reverse_chart`), and the orientations `±𝔬.orientation`.
+  have h : morseTrajectoryHomologicalOrientation ((𝔬.reverse S).coord_mfderiv_chart x)
+        ((𝔬.reverse S).coord_mfderiv_chart y) e he hcover hs hi hMS hf hk
+        ((𝔬.reverse S).orientation x) ((𝔬.reverse S).orientation y) hF =
+      morseTrajectoryHomologicalOrientation (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart y)
+        e he hcover hs hi hMS hf hk (if x ∈ S then -𝔬.orientation x else 𝔬.orientation x)
+        (if y ∈ S then -𝔬.orientation y else 𝔬.orientation y) hF :=
+    rfl
+  rw [h]
+  by_cases hx : x ∈ S <;> by_cases hy : y ∈ S <;> simp [hx, hy]
 
 end Orientation
 

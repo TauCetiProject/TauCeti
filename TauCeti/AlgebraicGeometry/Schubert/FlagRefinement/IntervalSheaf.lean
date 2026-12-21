@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+public import TauCeti.AlgebraicGeometry.VectorBundle.Subbundle
 public import TauCeti.RingTheory.Grassmannian.Interval.BaseChange
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # The bundle between two flag steps
@@ -27,13 +27,23 @@ inclusion holds on every affine open and the ambient quotient ranks are `e + d` 
 this gives the vector bundle `flagIntervalBundle` of rank `e` in which to choose the
 intermediate steps of a refinement. The ambient sheaf need not be finite locally free.
 
+Each compatible step is locally split (`IsCompatibleFlagStep.isLocallySplit`) and has finite
+locally free quotient (`IsCompatibleFlagStep.isFiniteLocallyFree_quotient`). When the ambient
+sheaf is finite locally free, `AffineSubmoduleData.isFiniteLocallyFree_sheaf` therefore gives
+a subbundle. For nested steps, `AffineSubmoduleData.shortExact_subquotient` gives the exact
+sequence with third term `flagIntervalSheaf`. Equal quotient ranks make the inclusion an
+isomorphism (`IsCompatibleFlagStep.isIso_inclusion_of_rank_eq`) and the interval sheaf zero
+(`IsCompatibleFlagStep.isZero_flagIntervalSheaf_of_rank_eq`).
+
 The graded pieces used for the flag refinement product in SGA 5, Exposé VII, §5, (5.1)
 are examples of these bundles.
 
 ## Source
 
-Adapted from `Grassmannians.Refinement.IntervalSheaf` in Richard Eager's unpublished Lean
-formalization of Grassmannians.
+Adapted from `Grassmannians.Refinement.IntervalSheaf` and
+`Grassmannians.Refinement.IntervalSequence` in Richard Eager's unpublished Lean formalization
+of Grassmannians. The affine argument for the quotient of a step also appears for a section
+of the relative Grassmannian in `TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified`.
 -/
 
 public section
@@ -81,6 +91,44 @@ abbrev flagIntervalSheaf (U : ∀ W : X.affineOpens, G(e, Γ(E, W); Γ(X, W)))
     (V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W)))
     (hU : E.IsCompatibleFlagStep U) (hV : E.IsCompatibleFlagStep V) : X.Modules :=
   ((E.flagStepData U hU).submoduleOf (E.flagStepData V hV)).quotient
+
+namespace IsCompatibleFlagStep
+
+variable {E} {U : ∀ W : X.affineOpens, G(e, Γ(E, W); Γ(X, W))}
+  {V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W))}
+  (hU : E.IsCompatibleFlagStep U) (hV : E.IsCompatibleFlagStep V)
+
+omit [E.IsQuasicoherent] in
+/-- The kernels of a compatible step are direct summands on every affine open. -/
+theorem isLocallySplit : (E.flagStepData U hU).IsLocallySplit :=
+  AffineSubmoduleData.isLocallySplit_iff.mpr fun W ↦
+    (U W).toSubmodule.isComplemented_of_projective_quotient
+
+/-- The quotient of the ambient sheaf by a compatible step is finite locally free. -/
+theorem isFiniteLocallyFree_quotient : isFiniteLocallyFree X (E.flagStepData U hU).quotient :=
+  (isFiniteLocallyFree_iff_forall_isAffineOpen _).mpr fun W hW ↦
+    let f := (E.flagStepData U hU).sectionsQuotientEquiv ⟨W, hW⟩
+    ⟨Module.Finite.equiv f.symm, Module.Projective.of_equiv f.symm⟩
+
+variable (h : ∀ W, (U W).toSubmodule ≤ (V W).toSubmodule)
+
+/-- The inclusion of two nested steps of the same quotient rank is an isomorphism. -/
+theorem isIso_inclusion_of_rank_eq (hd : e = d) :
+    IsIso ((E.flagStepData U hU).inclusion (E.flagStepData V hV) h) := by
+  subst e
+  have huv : U = V := funext fun W ↦ Module.Grassmannian.eq_of_le (h W)
+  subst U
+  simp only [AffineSubmoduleData.inclusion_self]
+  infer_instance
+
+include h in
+/-- The interval between nested steps of the same quotient rank vanishes. -/
+theorem isZero_flagIntervalSheaf_of_rank_eq (hd : e = d) :
+    Limits.IsZero (E.flagIntervalSheaf U V hU hV) :=
+  ((E.flagStepData U hU).shortExact_subquotient (E.flagStepData V hV) h).isIso_f_iff.mp
+    (hU.isIso_inclusion_of_rank_eq hV h hd)
+
+end IsCompatibleFlagStep
 
 variable (U : ∀ W : X.affineOpens, G(e + d, Γ(E, W); Γ(X, W)))
   (V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W)))

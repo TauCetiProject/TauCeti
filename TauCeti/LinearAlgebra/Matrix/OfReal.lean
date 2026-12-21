@@ -52,6 +52,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
+* `Matrix.map_ofReal_mulVec_map_ofReal_mulVec`: acting on a complex vector by two complexified
+  real matrices in turn is acting by the complexification of their product.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
@@ -198,6 +200,13 @@ theorem I_smul_add_mul_neg_I_smul_add [Fintype n] {C D : Matrix n n ℂ} (h : C 
 theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
     X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
   funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
+
+/-- Applying the complexifications of two real matrices in turn is applying the complexification
+of their product. -/
+theorem map_ofReal_mulVec_map_ofReal_mulVec [Fintype m] [Fintype n] (X : Matrix l m ℝ)
+    (Y : Matrix m n ℝ) (z : n → ℂ) :
+    X.map (↑) *ᵥ (Y.map (↑) *ᵥ z) = (X * Y).map ((↑) : ℝ → ℂ) *ᵥ z := by
+  rw [mulVec_mulVec, map_ofReal_mul]
 
 /-- A real matrix sends the real parts of a complex vector `z` to the real parts of its image
 `X z`, with `X` viewed as a complex matrix. -/

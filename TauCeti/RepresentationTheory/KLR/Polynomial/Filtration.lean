@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Filtered
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Grading
 public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 
 /-!
 # The shifted filtration of coloured polynomial summands
@@ -16,7 +17,7 @@ Give each monomial its polynomial weight plus the shift of its colour sequence.
 These integer sublevels give an increasing, exhaustive filtration, with zero steps below
 the shift. For filtered parameters every adjacent polynomial crossing has filtered degree
 `-dᵢ aᵢⱼ`, including the equal-colour crossing, whose degree is negative. Dots have
-filtered degree `2dᵢ`.
+filtered degree `2dᵢ`. The family filtration bounds all colour summands by the same integer.
 
 This is the filtered polynomial module used when comparing a quiver Hecke algebra with
 its homogeneous degeneration. The statements hold over any commutative ring.
@@ -126,6 +127,17 @@ theorem polynomialFiltration_eq_iSup_polynomialGrade (c : σ → I) (d : ℤ) :
   · exact iSup_le fun e ↦ (polynomialGrade_le_polynomialFiltration A c e).trans
       (polynomialFiltration_mono A c e.property)
 
+/-- A polynomial of filtered degree at most `d` has no homogeneous component above `d`. -/
+theorem coe_decompose_polynomialGrade_eq_zero_of_mem_polynomialFiltration
+    (c : σ → I) {d e : ℤ} {f : MvPolynomial σ k}
+    (hf : f ∈ polynomialFiltration A c d) (hde : d < e) :
+    (DirectSum.decompose (polynomialGrade A c) f e : MvPolynomial σ k) = 0 := by
+  rw [coe_decompose_polynomialGrade]
+  apply weightedHomogeneousComponent_eq_zero'
+  intro u hu
+  have := (mem_polynomialFiltration A c d f).mp hf u hu
+  omega
+
 /-- A dot raises the filtered degree by twice the symmetrizer of its colour. -/
 theorem X_mul_mem_polynomialFiltration (c : σ → I) (a : σ) {d : ℤ}
     {f : MvPolynomial σ k} (hf : f ∈ polynomialFiltration A c d) :
@@ -141,7 +153,61 @@ theorem X_mul_mem_polynomialFiltration (c : σ → I) (a : σ) {d : ℤ}
       (polynomialGrade_le_polynomialFiltration A c _ (X_mul_mem_polynomialGrade A c a hf))
   exact hle hf
 
+/-- Polynomial families bounded by the same shifted degree in every colour summand. -/
+def polynomialFamilyFiltration (d : ℤ) :
+    Submodule k ((σ → I) → MvPolynomial σ k) :=
+  Submodule.pi Set.univ fun c ↦ polynomialFiltration A c d
+
+/-- The family filtration is the product of the shifted summand filtrations. -/
+theorem polynomialFamilyFiltration_def (d : ℤ) :
+    polynomialFamilyFiltration (σ := σ) (k := k) A d =
+      Submodule.pi Set.univ (fun c ↦ polynomialFiltration A c d) := (rfl)
+
+/-- A polynomial family is filtered precisely when every summand is filtered. -/
+@[simp]
+theorem mem_polynomialFamilyFiltration {d : ℤ}
+    {f : (σ → I) → MvPolynomial σ k} :
+    f ∈ polynomialFamilyFiltration A d ↔ ∀ c, f c ∈ polynomialFiltration A c d := by
+  simp [polynomialFamilyFiltration, Submodule.mem_pi]
+
+/-- A family supported in one colour sequence is filtered exactly when its polynomial is. -/
+@[simp high]
+theorem single_mem_polynomialFamilyFiltration_iff (c : σ → I) (p : MvPolynomial σ k) (d : ℤ) :
+    Pi.single c p ∈ polynomialFamilyFiltration A d ↔ p ∈ polynomialFiltration A c d := by
+  classical
+  rw [polynomialFamilyFiltration_def]
+  exact SetLike.ext_iff.mp (Submodule.comap_single_pi
+    (fun j ↦ polynomialFiltration (k := k) A j d) (Set.mem_univ c)) p
+
+/-- The filtration of polynomial families is increasing. -/
+theorem polynomialFamilyFiltration_mono :
+    Monotone (polynomialFamilyFiltration (σ := σ) (k := k) A) := by
+  intro d e h
+  rw [polynomialFamilyFiltration_def, polynomialFamilyFiltration_def]
+  exact Submodule.pi_mono fun c _ ↦ polynomialFiltration_mono A c h
+
 end Polynomial
+
+section Remainder
+
+variable [CommRing k]
+
+/-- Subtracting the degree-`d` component from a polynomial of filtered degree at most `d`
+leaves a polynomial of filtered degree at most `d - 1`. -/
+theorem sub_decompose_mem_polynomialFiltration (c : σ → I) {d : ℤ}
+    {f : MvPolynomial σ k} (hf : f ∈ polynomialFiltration A c d) :
+    f - (DirectSum.decompose (polynomialGrade A c) f d : MvPolynomial σ k) ∈
+      polynomialFiltration A c (d - 1) := by
+  rw [coe_decompose_polynomialGrade, mem_polynomialFiltration]
+  intro u hu
+  have h := weight_sub_weightedHomogeneousComponent_lt
+    (fun t ↦ (2 * A.symmetrizer (c t) : ℤ))
+    (fun v hv ↦ by
+      have := (mem_polynomialFiltration A c d f).mp hf v hv
+      omega) hu
+  omega
+
+end Remainder
 
 namespace Parameters
 
