@@ -221,7 +221,8 @@ theorem quantumInteger_add (q : K) (a b : ℤ) :
   field_simp
   ring
 
-/-- The second symmetric quantum integer is the sum of the parameter and its inverse. -/
+/-- The second symmetric quantum integer is the sum of the parameter and its inverse whenever
+its defining denominator `q - q⁻¹` is nonzero. -/
 theorem quantumInteger_two {q : K} (hq : q - q⁻¹ ≠ 0) :
     quantumInteger q 2 = q + q⁻¹ := by
   rw [show (2 : ℤ) = 1 + 1 by norm_num, quantumInteger_add]
