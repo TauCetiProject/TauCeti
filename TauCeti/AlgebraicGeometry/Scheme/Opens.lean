@@ -744,12 +744,6 @@ namespace AlgebraicGeometry
 
 open CategoryTheory
 
-/-- The opens underlying affine opens form a basis for the topology of a scheme. -/
-theorem Scheme.isBasis_range_affineOpens (X : Scheme.{u}) :
-    Opens.IsBasis (Set.range (fun U : X.affineOpens ↦ U.val)) := by
-  rw [Subtype.range_val]
-  exact X.isBasis_affineOpens
-
 /-- An open subscheme of a preirreducible scheme is preirreducible. -/
 instance Scheme.Opens.preirreducibleSpace {X : Scheme.{u}} [PreirreducibleSpace X] (U : X.Opens) :
     PreirreducibleSpace U :=

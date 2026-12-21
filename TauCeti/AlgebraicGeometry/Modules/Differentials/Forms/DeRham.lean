@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.Additive
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Pullback
-import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -33,10 +33,11 @@ presheaves of `R`-modules `differentialFormsD R X p : Ωᵖ_{X/R} ⟶ Ωᵖ⁺¹
 `deRhamComplex R X` of `X` over `R` as a cochain complex of presheaves of `R`-modules.
 
 For any morphism `j : U ⟶ X` over `Spec R`, the adjoint of the pullback of forms
-`differentialFormsPullbackHom` gives the restriction map
+`differentialFormsPullbackHom` gives the pullback-of-forms morphism
 `differentialFormsToPushforward : Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}`, which matches algebraic pullback on
 affine charts (`differentialFormsToPushforward_app_sectionsEquiv`) and commutes with the de Rham
-differential (`differentialFormsDApp_toPushforward`). These component maps
+differential (`differentialFormsDApp_toPushforward`). For an open immersion it gives restriction.
+These component maps
 `differentialFormsToPushforwardPresheaf R j` assemble into a morphism of cochain complexes
 `deRhamComplexToPushforward R j` from the de Rham complex of `X` to the pushforward of the de Rham
 complex of `U`. The morphism is the identity for `j = 𝟙 X` and respects composition
@@ -146,7 +147,8 @@ theorem differentialFormsToPushforward_app_sectionsEquiv
   | elem c v =>
     rw [TauCeti.DeRham.pullback_elementary, differentialFormsSectionsEquiv_elementary,
       differentialFormsSectionsEquiv_elementary, Scheme.Modules.Hom.app_smul,
-      pushforward_obj_smul, differentialFormsToPushforward_app_wedge R j W.val p v,
+      pushforward_obj_smul,
+      differentialFormsToPushforward_app_exteriorPowerSections_mk_d R j W.val p v,
       Scheme.Modules.map_smul]
     have hr (x : Γ(X, W)) :
         U.presheaf.map (homOfLE hVW).op (j.app W.val x) =
@@ -154,7 +156,8 @@ theorem differentialFormsToPushforward_app_sectionsEquiv
       -- The scalar tower is induced by appLE, the composite of app and restriction.
       exact (CommRingCat.comp_apply (j.app W.val) (U.presheaf.map (homOfLE hVW).op) x).symm
     refine congrArg₂ (· • ·) (hr c) ?_
-    exact differentialForms_map_wedge_d R U hVW p (fun k ↦ j.app W.val (v k)) _ (fun k ↦ hr (v k))
+    exact differentialForms_map_exteriorPowerSections_mk_d R U hVW p
+      (fun k ↦ j.app W.val (v k)) _ (fun k ↦ hr (v k))
 
 end Pushforward
 
@@ -308,8 +311,14 @@ lemma differentialFormsZeroIso_inv_app_eq_sectionsEquiv (U : X.affineOpens) (g :
   rw [differentialFormsSectionsEquiv_elementary]
   have h := differentialFormsZeroIso_hom_app_exteriorPowerSections_mk R X U.val (fun k : Fin 0 ↦
     (X.universalDerivation R).d (X := op U.val) ((![] : Fin 0 → Γ(X, U)) k))
-  erw [← e.modules_hom_inv_id_app_apply U.val (g • _), Scheme.Modules.Hom.app_smul, h]
-  exact congrArg (e.inv.app U.val) (mul_one g).symm
+  let t := (eqToHom (differentialForms_def R X 0).symm).app U.val
+    ((X.relativeDifferentials R).exteriorPowerSections U.val 0
+      (ModuleCat.exteriorPower.mk fun k : Fin 0 ↦
+        (X.universalDerivation R).d (X := op U.val) ((![] : Fin 0 → Γ(X, U)) k)))
+  change e.inv.app U.val g = g • t
+  refine (congrArg (e.inv.app U.val) ?_).trans (e.modules_hom_inv_id_app_apply U.val (g • t))
+  exact (mul_one g).symm.trans ((congrArg (g * ·) h).symm.trans
+    (Scheme.Modules.Hom.app_smul e.hom g t).symm)
 
 /-- The degree-one identification agrees with the affine equivalence for differentials. -/
 lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
@@ -321,7 +330,7 @@ lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
       (differentialFormsSectionsEquiv R X U 1 (exteriorPower.ιMulti Γ(X, U) 1 ![ω])) =
         relativeDifferentialsSectionsEquiv R X U ω := by
   rw [differentialFormsSectionsEquiv_ιMulti]
-  erw [differentialFormsOneIso_hom_app_exteriorPowerSections_mk]
+  rw [differentialFormsOneIso_hom_app_exteriorPowerSections_mk]
   rw [Matrix.cons_val_zero]
 
 /-- On functions, the de Rham differential is the universal relative derivation. -/
@@ -335,8 +344,9 @@ lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
   let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   let g : Γ(X, V) := X.presheaf.map (homOfLE hUW).op f
   let e := differentialFormsZeroIso R (X ↘ Spec (.of R))
-  erw [← Scheme.Modules.Hom.naturality_apply, map_differentialFormsDApp,
-    ← e.inv.naturality_apply (homOfLE hUW) f, ← (X.universalDerivation R).d_map]
+  rw [← Scheme.Modules.Hom.naturality_apply, map_differentialFormsDApp,
+    ← e.inv.naturality_apply (homOfLE hUW) f]
+  refine Eq.trans ?_ ((X.universalDerivation R).d_map (homOfLE hUW).op f)
   -- Name the restricted function `g` and regard `U` as the underlying open of the affine open `V`.
   change (differentialFormsOneIso R X).hom.app U
     (differentialFormsDApp R X 0 V.val (e.inv.app U g)) = _
@@ -354,12 +364,9 @@ theorem differentialFormsDApp_differentialFormsDApp (p : ℕ) (W : X.Opens)
   let U' : X.affineOpens := ⟨U, hU⟩
   let : Algebra R Γ(X, U') := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   rw [map_differentialFormsDApp R X (p + 1) hUW, map_differentialFormsDApp R X p hUW, map_zero]
-  let α := (differentialFormsSectionsEquiv R X U' p).symm
+  obtain ⟨α, hα⟩ := (differentialFormsSectionsEquiv R X U' p).surjective
     ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hUW).op ω)
-  have hα : (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hUW).op ω =
-      differentialFormsSectionsEquiv R X U' p α :=
-    ((differentialFormsSectionsEquiv R X U' p).apply_symm_apply _).symm
-  rw [hα]
+  rw [← hα]
   exact (congrArg (differentialFormsDApp R X (p + 1) U)
       (differentialFormsDApp_sectionsEquiv R X U' p α)).trans
     ((differentialFormsDApp_sectionsEquiv R X U' (p + 1) _).trans
@@ -398,7 +405,7 @@ theorem deRhamComplex_X (p : ℕ) :
 
 end GluedDifferential
 
-section OpenImmersion
+section PushforwardComplex
 
 variable {U X : Scheme.{u}} [X.Over (Spec (.of R))] [U.Over (Spec (.of R))]
   (j : U ⟶ X) [j.IsOver (Spec (.of R))]
@@ -413,20 +420,17 @@ private lemma differentialFormsDApp_toPushforward_affine (p : ℕ) (W : X.affine
   let V : U.affineOpens := ⟨V₁, hV₁⟩
   let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
   let : Algebra R Γ(U, V) := ((U.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
-  let α := (differentialFormsSectionsEquiv R X W p).symm ω
-  have hα : ω =
-      differentialFormsSectionsEquiv R X W p α :=
-    ((differentialFormsSectionsEquiv R X W p).apply_symm_apply _).symm
+  obtain ⟨α, hα⟩ := (differentialFormsSectionsEquiv R X W p).surjective ω
   refine (map_differentialFormsDApp R U p hVW
     ((differentialFormsToPushforward R j p).app W.val ω)).trans ?_
-  rw [hα,
+  rw [← hα,
     differentialFormsToPushforward_app_sectionsEquiv R j W V hVW p,
     differentialFormsDApp_sectionsEquiv R X W,
     differentialFormsToPushforward_app_sectionsEquiv R j W V hVW (p + 1),
     TauCeti.DeRham.pullback_d]
   exact differentialFormsDApp_sectionsEquiv R U V p _
 
-/-- The restriction morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` commutes with the algebraic de Rham
+/-- The pullback-of-forms morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` commutes with the algebraic de Rham
 differential. -/
 theorem differentialFormsDApp_toPushforward (p : ℕ) (W : X.Opens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
@@ -457,12 +461,12 @@ def differentialFormsToPushforwardPresheaf (p : ℕ) :
       (Opens.map j.base).op ⋙ (Scheme.Modules.sectionsBasePresheafFunctor R).obj
         (differentialForms R (U ↘ Spec (.of R)) p) where
   -- Sections on the inverse image have the same elements but carry the base action via U.
-  app W := by
+  app W :=
     letI := Scheme.Modules.sectionsBaseModule R ((Scheme.Modules.pushforward j).obj
       (differentialForms R (U ↘ Spec (.of R)) p)) W.unop
     letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (U ↘ Spec (.of R)) p)
       (j ⁻¹ᵁ W.unop)
-    exact ((Scheme.Modules.sectionsBasePresheafFunctor R).map
+    ((Scheme.Modules.sectionsBasePresheafFunctor R).map
       (differentialFormsToPushforward R j p)).app W ≫
       ModuleCat.ofHom (Y := Γ(differentialForms R (U ↘ Spec (.of R)) p, j ⁻¹ᵁ W.unop))
         (Scheme.Modules.pushforwardSectionsBaseLinearEquiv R j
@@ -490,10 +494,14 @@ theorem differentialFormsToPushforwardPresheaf_comp_differentialFormsD (p : ℕ)
         Functor.whiskerLeft (Opens.map j.base).op (differentialFormsD R U p) =
       differentialFormsD R X p ≫ differentialFormsToPushforwardPresheaf R j (p + 1) := by
   ext W x
-  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply]
-  erw [differentialFormsToPushforwardPresheaf_app_apply R j p W x,
-    differentialFormsToPushforwardPresheaf_app_apply R j (p + 1) W]
-  exact differentialFormsDApp_toPushforward R j p W.unop x
+  change differentialFormsDApp R U p (j ⁻¹ᵁ W.unop)
+      (((differentialFormsToPushforwardPresheaf R j p).app W).hom x) =
+    ((differentialFormsToPushforwardPresheaf R j (p + 1)).app W).hom
+      (differentialFormsDApp R X p W.unop x)
+  exact (congrArg (differentialFormsDApp R U p (j ⁻¹ᵁ W.unop))
+    (differentialFormsToPushforwardPresheaf_app_apply R j p W x)).trans
+      ((differentialFormsDApp_toPushforward R j p W.unop x).trans
+        (differentialFormsToPushforwardPresheaf_app_apply R j (p + 1) W _).symm)
 
 /-- Pullback of differential forms as a morphism to the pushed-forward de Rham complex. -/
 def deRhamComplexToPushforward :
@@ -510,14 +518,16 @@ def deRhamComplexToPushforward :
     (deRhamComplexToPushforward R j).f p = differentialFormsToPushforwardPresheaf R j p :=
   (rfl)
 
+/-- Pullback of the presheaf of forms along the identity is the identity. -/
 @[simp] theorem differentialFormsToPushforwardPresheaf_id (p : ℕ) :
     differentialFormsToPushforwardPresheaf R (𝟙 X) p = 𝟙 _ := by
   ext W x
-  erw [differentialFormsToPushforwardPresheaf_app_apply R (𝟙 X) p W x,
-    differentialFormsToPushforward_id]
-  -- The identity pushforward comparison is the identity on sections.
-  rfl
+  rw [differentialFormsToPushforwardPresheaf_app_apply R (𝟙 X) p W x,
+    differentialFormsToPushforward_id, Scheme.Modules.pushforwardId_inv_app_app]
+  rw [NatTrans.id_app]
+  exact (ConcreteCategory.id_apply x).trans (ModuleCat.id_apply _ x).symm
 
+/-- Pullback of the presheaf of forms along a composite is successive pullback. -/
 theorem differentialFormsToPushforwardPresheaf_comp {V : Scheme.{u}} [V.Over (Spec (.of R))]
     (f : U ⟶ V) (g : V ⟶ X) [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
     differentialFormsToPushforwardPresheaf R (f ≫ g) p =
@@ -529,12 +539,20 @@ theorem differentialFormsToPushforwardPresheaf_comp {V : Scheme.{u}} [V.Over (Sp
   refine Eq.trans ?_ (ModuleCat.comp_apply
     ((differentialFormsToPushforwardPresheaf R g p).app W)
     ((differentialFormsToPushforwardPresheaf R f p).app ((Opens.map g.base).op.obj W)) x).symm
-  erw [differentialFormsToPushforwardPresheaf_app_apply R (f ≫ g) p W x,
-    differentialFormsToPushforward_comp,
-    differentialFormsToPushforwardPresheaf_app_apply R g p W x,
-    differentialFormsToPushforwardPresheaf_app_apply R f p]
-  -- The pushforward composition comparison identifies the two section modules by definition.
-  rfl
+  let W' := (Opens.map g.base).op.obj W
+  have h₁ := differentialFormsToPushforwardPresheaf_app_apply R g p W x
+  have h₂ := differentialFormsToPushforwardPresheaf_app_apply R f p W'
+    ((differentialFormsToPushforward R g p).app W.unop x)
+  refine (differentialFormsToPushforwardPresheaf_app_apply R (f ≫ g) p W x).trans ?_
+  refine Eq.trans ?_ (h₂.symm.trans (congrArg
+    ((differentialFormsToPushforwardPresheaf R f p).app W').hom h₁.symm))
+  change (differentialFormsToPushforward R (f ≫ g) p).app W.unop x =
+    (differentialFormsToPushforward R f p).app (g ⁻¹ᵁ W.unop)
+      ((differentialFormsToPushforward R g p).app W.unop x)
+  rw [differentialFormsToPushforward_comp, Scheme.Modules.Hom.comp_app,
+    Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforwardComp_hom_app_app,
+    Scheme.Modules.pushforward_map_app]
+  exact ConcreteCategory.comp_apply _ _ _
 
 /-- Pullback of the de Rham complex along the identity is the identity. -/
 @[simp] theorem deRhamComplexToPushforward_id :
@@ -553,7 +571,7 @@ theorem deRhamComplexToPushforward_comp {V : Scheme.{u}} [V.Over (Spec (.of R))]
   ext p : 1
   exact differentialFormsToPushforwardPresheaf_comp R f g p
 
-end OpenImmersion
+end PushforwardComplex
 
 end
 

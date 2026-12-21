@@ -252,13 +252,13 @@ instance isIso_differentialFormsPullbackHom (j : X ⟶ Y)
     [j.IsOver (Spec (.of R))] [IsIso (cotangentMap R j)] (p : ℕ) :
     IsIso (differentialFormsPullbackHom R j p) := by
   rw [differentialFormsPullbackHom_def]
-  -- Apply the equality-transport instance explicitly at the category of scheme modules.
-  let := CategoryTheory.instIsIsoEqToHom (differentialForms_def R Y p)
+  have : IsIso (eqToHom (differentialForms_def R Y p)) :=
+    (eqToIso (differentialForms_def R Y p)).isIso_hom
   exact IsIso.comp_isIso'
     (Functor.map_isIso (Scheme.Modules.pullback j) (eqToHom (differentialForms_def R Y p)))
     (IsIso.comp_isIso' (Scheme.Modules.isIso_pullbackExteriorPowerComparison_app _ _ _)
       (IsIso.comp_isIso' (Functor.map_isIso _ (cotangentMap R j))
-        (CategoryTheory.instIsIsoEqToHom (differentialForms_def R X p).symm)))
+        (eqToIso (differentialForms_def R X p).symm).isIso_hom))
 
 end Sheaf
 
@@ -437,8 +437,9 @@ open Opposite
 
 variable {U : Scheme.{u}} [U.Over (Spec (.of R))] (j : U ⟶ X) [j.IsOver (Spec (.of R))]
 
-/-- The canonical restriction morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` along a morphism
-`j : U ⟶ X` over `Spec R`. -/
+/-- The pullback-of-forms morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` along a morphism
+`j : U ⟶ X` over `Spec R`. It is adjoint to `differentialFormsPullbackHom` and gives restriction
+when `j` is an open immersion. -/
 def differentialFormsToPushforward (p : ℕ) :
     differentialForms R (X ↘ Spec (.of R)) p ⟶
       (Scheme.Modules.pushforward j).obj (differentialForms R (U ↘ Spec (.of R)) p) :=
@@ -470,6 +471,7 @@ theorem differentialFormsToPushforward_app_apply (p : ℕ) (W : X.Opens)
   rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_id]
   exact Scheme.Hom.pullbackSections_id _ W s
 
+/-- Pullback of forms along a composite is successive pullback via `pushforwardComp`. -/
 theorem differentialFormsToPushforward_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
     differentialFormsToPushforward R (f ≫ g) p =
@@ -482,6 +484,7 @@ theorem differentialFormsToPushforward_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_comp
       (differentialFormsPullbackHom R g p) (differentialFormsPullbackHom R f p) (𝟙 _)
 
+/-- On global sections, the pullback-of-forms morphism agrees with `differentialFormsPullback`. -/
 theorem differentialFormsToPushforward_app_top (p : ℕ)
     (s : Γ(differentialForms R (X ↘ Spec (.of R)) p, ⊤)) :
     (differentialFormsToPushforward R j p).app ⊤ s = differentialFormsPullback R j p s := by
@@ -489,8 +492,8 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
   -- The inverse image of the top open is definitionally the top open.
   rfl
 
-/-- Restriction along a morphism preserves wedges of exact one-forms. -/
-@[simp↓] lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
+/-- Pullback sends the exterior-power generator of exact forms to that of their pullbacks. -/
+@[simp↓] lemma differentialFormsToPushforward_app_exteriorPowerSections_mk_d (W : X.Opens) (p : ℕ)
     (v : Fin p → Γ(X, W)) :
     (differentialFormsToPushforward R j p).app W
       ((eqToHom (differentialForms_def R X p).symm).app W

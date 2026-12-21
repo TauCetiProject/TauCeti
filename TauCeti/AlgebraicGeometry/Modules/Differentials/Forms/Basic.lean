@@ -143,8 +143,10 @@ theorem differentialFormsZeroIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
   refine (differentialForms_hom_app_exteriorPowerSections_mk R X _ _
     (SheafOfModules.unit_comp_val_exteriorPowerZeroIso_hom_app (R := X.sheaf)
       (X.relativeDifferentials R)) U m).trans ?_
-  erw [PresheafOfModulesOfCommRing.exteriorPowerZeroIso_hom_app_app,
-    ModuleCat.exteriorPower.iso₀_hom_apply]
+  rw [PresheafOfModulesOfCommRing.exteriorPowerZeroIso_hom_app_app]
+  exact ModuleCat.exteriorPower.iso₀_hom_apply
+    (M := PresheafOfModulesOfCommRing.obj (R := X.presheaf)
+      (X.relativeDifferentials R).val (op U)) m
 
 @[simp↓]
 theorem differentialFormsOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
@@ -157,12 +159,13 @@ theorem differentialFormsOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
   refine (differentialForms_hom_app_exteriorPowerSections_mk R X _ _
     (SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf)
       (X.relativeDifferentials R)) U m).trans ?_
-  erw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app,
-    ModuleCat.exteriorPower.iso₁_hom_apply (M := PresheafOfModulesOfCommRing.obj
-      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m]
+  rw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app]
+  exact ModuleCat.exteriorPower.iso₁_hom_apply
+    (M := PresheafOfModulesOfCommRing.obj (R := X.presheaf)
+      (X.relativeDifferentials R).val (op U)) m
 
 /-- Restriction to a smaller open preserves wedges of exact one-forms. -/
-lemma differentialForms_map_wedge_d
+lemma differentialForms_map_exteriorPowerSections_mk_d
     {V W : X.Opens} (h : V ≤ W) (p : ℕ) (v : Fin p → Γ(X, W)) (w : Fin p → Γ(X, V))
     (hw : ∀ k, X.presheaf.map (homOfLE h).op (v k) = w k) :
     (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE h).op
