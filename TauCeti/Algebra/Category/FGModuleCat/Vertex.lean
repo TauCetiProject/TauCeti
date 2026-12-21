@@ -30,6 +30,25 @@ universe u v w z
 
 open FGModuleCat
 
+/-- Over a local ring, an epic structure map from the image of the regular module
+gives an indecomposable object. Its endomorphisms are determined by their left components. -/
+theorem CategoryTheory.Comma.indecomposable_of_epi_of_left_regular
+    {D : Type u} [Ring D] [IsLocalRing D] {A : Type*} [Category* A] [Preadditive A]
+    {F : FGModuleCat.{u} D ⥤ A} [F.Additive] [HasBinaryBiproducts (Comma F (𝟭 _))]
+    {Y : A} (p : F.obj (of D D) ⟶ Y) [Epi p] :
+    Indecomposable (⟨of D D, Y, p⟩ : Comma F (𝟭 _)) := by
+  refine TauCeti.indecomposable_of_injective_of_isLocalRing
+    (X := (⟨of D D, Y, p⟩ : Comma F (𝟭 _))) (R := D)
+    (fun f ↦ f.left.hom.hom (1 : D)) ?_ rfl rfl ?_
+  · intro f g h
+    have he : f.left = g.left := FGModuleCat.hom_ext (LinearMap.ext_ring h)
+    refine Comma.hom_ext _ _ he ((cancel_epi p).mp ?_)
+    exact f.w.symm.trans ((congrArg (fun k ↦ F.map k ≫ p) he).trans g.w)
+  · intro f
+    let g : D →ₗ[D] D := f.left.hom.hom
+    rw [Comma.comp_left, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
+    simpa using g.map_smul (g 1) (1 : D)
+
 /-- The regular module at the sink is indecomposable over a local ring. -/
 theorem CategoryTheory.Comma.indecomposable_atSink {A : Type*} [Category* A] [Preadditive A]
     [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
