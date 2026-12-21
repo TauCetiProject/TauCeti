@@ -145,6 +145,12 @@ theorem extend_zero : extend (0 : holomorphicFunctions U) = 0 := by
   · simp [extend_apply _ ⟨z, hz⟩]
   · simp [hz]
 
+/-- The zero extension of a sum is the sum of the zero extensions. -/
+@[simp]
+theorem extend_add (f g : holomorphicFunctions U) : extend (f + g) = extend f + extend g := by
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_add Subtype.val (f : C(U, ℂ)) g 0 0
+
 /-- The zero extension of a product is the product of the zero extensions. -/
 @[simp]
 theorem extend_mul (f g : holomorphicFunctions U) : extend (f * g) = extend f * extend g := by

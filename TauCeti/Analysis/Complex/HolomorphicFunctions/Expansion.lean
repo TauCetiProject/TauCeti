@@ -1,0 +1,422 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Complex.HolomorphicFunctions.LocalRing
+public import TauCeti.Analysis.Meromorphic.LaurentSeries
+
+/-!
+# Taylor and Laurent expansions of holomorphic functions at a point
+
+Let `U ⊆ ℂ` be open and `a ∈ U`, and write `s = z - a` for the local coordinate. This file
+constructs the scalar maps that compare the ring `holomorphicFunctions U`, its local ring
+`R = 𝒪(U)_{𝔪_a}` at `a` and its fraction field `K` with formal power series and formal Laurent
+series in `s`:
+
+* the **Taylor expansion** `𝒪(U) → ℂ⟦s⟧`, a `ℂ`-algebra map sending `f` to its Taylor series at
+  `a`, which turns the analytic order at `a` into the order of a power series;
+* the **germ map** `𝒪(U) → ℂ({s})` to the field `ℂ({s})` of meromorphic germs at `a`;
+* on a connected `U`, the Taylor expansion of the local ring, `R → ℂ⟦s⟧`, which identifies the
+  normalized valuation of the discrete valuation ring `R` with the order of a power series;
+* on a connected `U`, the **Laurent expansion** `K → ℂ⸨s⸩`, an injective field map through the
+  meromorphic germs;
+* on a connected `U`, the **Taylor-jet isomorphisms** `R / 𝔪^N ≃ ℂ[s] / (s^N)`, sending the class
+  of `x` to the truncation below degree `N` of its Taylor expansion.
+
+The Laurent expansion is not surjective: `ℂ⸨s⸩` contains divergent series. These maps are the
+scalar maps along which a finite algebra over `K` is compared with its completion at `a`, the
+setting in which a finite cover of a punctured disc is compared with the places of an algebraic
+function field above a point.
+
+## Main definitions
+
+* `TauCeti.HolomorphicFunctions.taylorSeries`: the Taylor expansion at `a`.
+* `TauCeti.HolomorphicFunctions.germ`: the meromorphic germ at `a`.
+* `TauCeti.HolomorphicFunctions.localTaylorSeries`: the Taylor expansion of the local ring at `a`.
+* `TauCeti.HolomorphicFunctions.fractionGerm`: the meromorphic germ at `a` of an element of the
+  fraction field.
+* `TauCeti.HolomorphicFunctions.laurentSeries`: the Laurent expansion of the fraction field at `a`.
+* `TauCeti.HolomorphicFunctions.jetEquiv`: the Taylor-jet isomorphism `R / 𝔪^N ≃ ℂ[s] / (s^N)`.
+
+## Main results
+
+* `TauCeti.HolomorphicFunctions.order_taylorSeries`: the order of the Taylor expansion is the
+  analytic order at `a`.
+* `TauCeti.HolomorphicFunctions.taylorSeries_injective`,
+  `TauCeti.HolomorphicFunctions.germ_injective`: on a connected domain, a holomorphic function is
+  determined by its Taylor expansion, and by its germ, at any point.
+* `TauCeti.HolomorphicFunctions.order_localTaylorSeries`: the order of the Taylor expansion of the
+  local ring is its normalized additive valuation.
+* `TauCeti.HolomorphicFunctions.laurentSeries_injective`,
+  `TauCeti.HolomorphicFunctions.laurentSeries_not_surjective`: the Laurent expansion of the
+  fraction field is injective but not surjective.
+* `TauCeti.HolomorphicFunctions.mem_maximalIdeal_pow_iff`: an element of the local ring lies in
+  `𝔪^N` exactly when its Taylor expansion is divisible by `s^N`.
+* `TauCeti.HolomorphicFunctions.jetEquiv_mk`: the jet isomorphism is truncation of the Taylor
+  expansion.
+-/
+
+public noncomputable section
+
+open Filter Topology TopologicalSpace IsLocalRing HahnSeries
+
+namespace TauCeti.HolomorphicFunctions
+
+variable {U : Opens ℂ} {a : ℂ}
+
+/-- Near a point of the domain, the zero extension of a constant function is that constant. -/
+private theorem extend_algebraMap_eventuallyEq (ha : a ∈ U) (c : ℂ) :
+    extend (algebraMap ℂ (holomorphicFunctions U) c) =ᶠ[𝓝 a] fun _ ↦ c := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
+
+/-- Near a point of the domain, the zero extension of `z - a` is `z - a`. -/
+private theorem extend_coordinate_sub_eventuallyEq (ha : a ∈ U) :
+    extend (coordinate U - algebraMap ℂ _ a) =ᶠ[𝓝 a] fun z ↦ z - a := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
+
+/-! ### The Taylor expansion -/
+
+section Taylor
+
+variable (ha : a ∈ U)
+
+/-- The **Taylor expansion** at a point `a` of the domain: the `ℂ`-algebra map sending a
+holomorphic function to its Taylor series at `a`, a formal power series in the coordinate
+`z - a`. -/
+def taylorSeries : holomorphicFunctions U →ₐ[ℂ] PowerSeries ℂ where
+  toFun f := TauCeti.taylorSeries (extend f) a
+  map_one' := by
+    rw [← map_one (algebraMap ℂ (holomorphicFunctions U)),
+      taylorSeries_congr (extend_algebraMap_eventuallyEq ha 1), taylorSeries_const, map_one]
+  map_mul' f g := by
+    rw [extend_mul, TauCeti.taylorSeries_mul (analyticOnNhd_extend le_rfl f a ha)
+      (analyticOnNhd_extend le_rfl g a ha)]
+  map_zero' := by rw [extend_zero, taylorSeries_zero]
+  map_add' f g := by
+    rw [extend_add, TauCeti.taylorSeries_add (analyticOnNhd_extend le_rfl f a ha)
+      (analyticOnNhd_extend le_rfl g a ha)]
+  commutes' c := by
+    rw [taylorSeries_congr (extend_algebraMap_eventuallyEq ha c), taylorSeries_const]
+    rfl
+
+theorem taylorSeries_apply (f : holomorphicFunctions U) :
+    taylorSeries ha f = TauCeti.taylorSeries (extend f) a := (rfl)
+
+/-- The constant coefficient of the Taylor expansion is the value at the point. -/
+@[simp]
+theorem constantCoeff_taylorSeries (f : holomorphicFunctions U) :
+    PowerSeries.constantCoeff (taylorSeries ha f) = eval a ha f := by
+  rw [taylorSeries_apply, TauCeti.constantCoeff_taylorSeries, eval_apply, extend_apply f ⟨a, ha⟩]
+
+/-- The Taylor expansion of the coordinate `z - a` is the variable. -/
+theorem taylorSeries_coordinate_sub :
+    taylorSeries ha (coordinate U - algebraMap ℂ _ a) = PowerSeries.X := by
+  rw [taylorSeries_apply, taylorSeries_congr (extend_coordinate_sub_eventuallyEq ha),
+    taylorSeries_sub_const]
+
+/-- The order of the Taylor expansion at `a` is the analytic order at `a`. -/
+@[simp]
+theorem order_taylorSeries (f : holomorphicFunctions U) :
+    (taylorSeries ha f).order = analyticOrderAt (extend f) a := by
+  have hf := analyticOnNhd_extend le_rfl f a ha
+  cases h : analyticOrderAt (extend f) a with
+  | top =>
+    rw [PowerSeries.order_eq_top, taylorSeries_apply,
+      taylorSeries_congr (analyticOrderAt_eq_top.mp h), taylorSeries_const, map_zero]
+  | coe n =>
+    obtain ⟨g, hg, hga, hfg⟩ := hf.analyticOrderAt_eq_natCast.mp h
+    have hu : IsUnit (TauCeti.taylorSeries g a) :=
+      PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hga)
+    have hs : AnalyticAt ℂ (fun z ↦ z - a) a := by fun_prop
+    have he : TauCeti.taylorSeries (extend f) a =
+        PowerSeries.X ^ n * TauCeti.taylorSeries g a := by
+      rw [taylorSeries_congr (g := (fun z ↦ z - a) ^ n * g) (hfg.mono fun z hz ↦ by simpa using hz),
+        TauCeti.taylorSeries_mul (hs.pow n) hg, TauCeti.taylorSeries_pow hs,
+        taylorSeries_sub_const]
+    rw [taylorSeries_apply, he, PowerSeries.order_mul, PowerSeries.order_X_pow,
+      PowerSeries.order_zero_of_isUnit hu, add_zero]
+
+/-- On a connected domain, a holomorphic function is determined by its Taylor expansion at any
+point. -/
+theorem taylorSeries_injective [PreconnectedSpace U] :
+    Function.Injective (taylorSeries (U := U) ha) := by
+  refine (injective_iff_map_eq_zero _).mpr fun f hf ↦ ?_
+  rw [← analyticOrderAt_extend_eq_top_iff ha, ← order_taylorSeries ha, hf,
+    PowerSeries.order_zero]
+
+end Taylor
+
+/-! ### The meromorphic germ -/
+
+section Germ
+
+variable (ha : a ∈ U)
+
+/-- The germ at a point `a` of the domain, as a `ℂ`-algebra map from holomorphic functions to the
+field of meromorphic germs at `a`. -/
+def germ : holomorphicFunctions U →ₐ[ℂ] meromorphicGerms ℂ a where
+  toFun f := meromorphicGerms.mk (extend f) (analyticOnNhd_extend le_rfl f a ha).meromorphicAt
+  map_one' := by
+    rw [← meromorphicGerms.mk_one, meromorphicGerms.mk_eq_mk_iff, ← map_one (algebraMap ℂ _)]
+    exact nhdsWithin_le_nhds (extend_algebraMap_eventuallyEq ha 1)
+  map_mul' f g := by
+    rw [← meromorphicGerms.mk_mul, meromorphicGerms.mk_eq_mk_iff, extend_mul]
+  map_zero' := by
+    rw [← meromorphicGerms.mk_zero, meromorphicGerms.mk_eq_mk_iff, extend_zero]
+    rfl
+  map_add' f g := by
+    rw [← meromorphicGerms.mk_add, meromorphicGerms.mk_eq_mk_iff, extend_add]
+  commutes' c := by
+    rw [← meromorphicGerms.mk_const, meromorphicGerms.mk_eq_mk_iff]
+    exact nhdsWithin_le_nhds (extend_algebraMap_eventuallyEq ha c)
+
+theorem germ_apply (f : holomorphicFunctions U) :
+    germ ha f =
+      meromorphicGerms.mk (extend f) (analyticOnNhd_extend le_rfl f a ha).meromorphicAt := (rfl)
+
+/-- The germ of the coordinate `z - a` is the coordinate germ. -/
+theorem germ_coordinate_sub :
+    germ ha (coordinate U - algebraMap ℂ _ a) = meromorphicGerms.coordinate a := by
+  rw [germ_apply, meromorphicGerms.coordinate_eq_mk, meromorphicGerms.mk_eq_mk_iff]
+  exact nhdsWithin_le_nhds (extend_coordinate_sub_eventuallyEq ha)
+
+/-- The Laurent expansion of the germ of a holomorphic function is its Taylor expansion. -/
+@[simp]
+theorem laurentSeries_germ (f : holomorphicFunctions U) :
+    meromorphicGerms.laurentSeries a (germ ha f) = ofPowerSeries ℤ ℂ (taylorSeries ha f) :=
+  meromorphicGerms.laurentSeries_mk_of_analyticAt (analyticOnNhd_extend le_rfl f a ha)
+
+/-- The order of the germ of a holomorphic function is its analytic order at `a`. -/
+@[simp]
+theorem order_germ (f : holomorphicFunctions U) :
+    meromorphicGerms.order (germ ha f) = (analyticOrderAt (extend f) a).map (↑) := by
+  rw [germ_apply, meromorphicGerms.order_mk,
+    (analyticOnNhd_extend le_rfl f a ha).meromorphicOrderAt_eq]
+
+/-- On a connected domain, a holomorphic function is determined by its germ at any point. -/
+theorem germ_injective [PreconnectedSpace U] : Function.Injective (germ (U := U) ha) := by
+  intro f g h
+  apply taylorSeries_injective ha
+  apply ofPowerSeries_injective (Γ := ℤ)
+  rw [← laurentSeries_germ, ← laurentSeries_germ, h]
+
+end Germ
+
+/-! ### The local ring -/
+
+section LocalRing
+
+variable (ha : a ∈ U) (R : Type*) [CommRing R] [Algebra (holomorphicFunctions U) R]
+  [IsLocalization.AtPrime R (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ))]
+  [Algebra ℂ R] [IsScalarTower ℂ (holomorphicFunctions U) R]
+
+/-- The Taylor expansion of the local ring of holomorphic functions at `a`: the extension of
+`TauCeti.HolomorphicFunctions.taylorSeries` to the localization, which exists because a function
+not vanishing at `a` has a Taylor series with nonzero constant coefficient. -/
+def localTaylorSeries : R →ₐ[ℂ] PowerSeries ℂ :=
+  IsLocalization.liftAlgHom
+    (M := (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ)).primeCompl)
+    (f := taylorSeries ha) fun y ↦ PowerSeries.isUnit_iff_constantCoeff.mpr <| by
+      rw [constantCoeff_taylorSeries, isUnit_iff_ne_zero]
+      exact fun h ↦ y.property (RingHom.mem_ker.mpr h)
+
+@[simp]
+theorem localTaylorSeries_algebraMap (f : holomorphicFunctions U) :
+    localTaylorSeries ha R (algebraMap _ R f) = taylorSeries ha f :=
+  IsLocalization.lift_eq _ f
+
+/-- The Taylor expansion of the uniformizer `z - a` of the local ring is the variable. -/
+theorem localTaylorSeries_algebraMap_coordinate_sub :
+    localTaylorSeries ha R (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) = PowerSeries.X := by
+  rw [localTaylorSeries_algebraMap, taylorSeries_coordinate_sub]
+
+/-- The Taylor expansion of a polynomial in the uniformizer `z - a` is that polynomial. -/
+theorem localTaylorSeries_aeval (P : Polynomial ℂ) :
+    localTaylorSeries ha R (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P) =
+      (P : PowerSeries ℂ) := by
+  rw [← Polynomial.aeval_algHom_apply, localTaylorSeries_algebraMap_coordinate_sub,
+    Polynomial.aeval_def, ← Polynomial.eval₂_C_X_eq_coe]
+  rfl
+
+variable [ConnectedSpace U]
+
+/-- The order of the Taylor expansion of the local ring at `a` is its normalized additive
+valuation. -/
+@[simp]
+theorem order_localTaylorSeries [IsDomain R] [IsDiscreteValuationRing R] (x : R) :
+    (localTaylorSeries ha R x).order = IsDiscreteValuationRing.addVal R x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have hϖ := irreducible_algebraMap_coordinate_sub ha R
+  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx hϖ
+  rw [IsDiscreteValuationRing.addVal_def _ u hϖ n rfl, map_mul, map_pow,
+    localTaylorSeries_algebraMap_coordinate_sub, PowerSeries.order_mul, PowerSeries.order_X_pow,
+    PowerSeries.order_zero_of_isUnit ((Units.isUnit u).map _), zero_add]
+
+/-- The Taylor expansion of the local ring at `a` is injective. -/
+theorem localTaylorSeries_injective : Function.Injective (localTaylorSeries ha R) := by
+  have := IsLocalization.isDomain_of_le_nonZeroDivisors R
+    (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ)).primeCompl_le_nonZeroDivisors
+  have := isDiscreteValuationRing ha R
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  rw [← IsDiscreteValuationRing.addVal_eq_top_iff, ← order_localTaylorSeries ha, hx,
+    PowerSeries.order_zero]
+
+/-- An element of the local ring at `a` lies in the `N`-th power of the maximal ideal exactly when
+its Taylor expansion is divisible by `(z - a) ^ N`. -/
+theorem mem_maximalIdeal_pow_iff [IsLocalRing R] (x : R) (N : ℕ) :
+    x ∈ maximalIdeal R ^ N ↔ PowerSeries.X ^ N ∣ localTaylorSeries ha R x := by
+  have := IsLocalization.isDomain_of_le_nonZeroDivisors R
+    (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ)).primeCompl_le_nonZeroDivisors
+  have := isDiscreteValuationRing ha R
+  have hϖ := irreducible_algebraMap_coordinate_sub ha R
+  rw [maximalIdeal_eq_span_coordinate_sub ha R, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton, ← IsDiscreteValuationRing.addVal_le_iff_dvd,
+    IsDiscreteValuationRing.addVal_pow, IsDiscreteValuationRing.addVal_uniformizer hϖ,
+    nsmul_one, ← order_localTaylorSeries ha, PowerSeries.X_pow_dvd_iff,
+    ← PowerSeries.nat_le_order_iff]
+
+end LocalRing
+
+/-! ### The Taylor-jet isomorphisms -/
+
+section JetAeval
+
+variable (U a) (R : Type*) [CommRing R] [Algebra (holomorphicFunctions U) R] [Algebra ℂ R]
+  [IsLocalRing R] (N : ℕ)
+
+/-- Evaluation of polynomials at the uniformizer `z - a` of a local ring of holomorphic functions,
+followed by reduction modulo `𝔪 ^ N`. -/
+private def jetAeval : Polynomial ℂ →ₐ[ℂ] R ⧸ maximalIdeal R ^ N :=
+  (Ideal.Quotient.mkₐ ℂ _).comp
+    (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)))
+
+private theorem jetAeval_apply (P : Polynomial ℂ) :
+    jetAeval U a R N P = Ideal.Quotient.mk _
+      (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P) := (rfl)
+
+end JetAeval
+
+section Jet
+
+variable (ha : a ∈ U) (R : Type*) [CommRing R] [Algebra (holomorphicFunctions U) R]
+  [IsLocalization.AtPrime R (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ))]
+  [Algebra ℂ R] [IsScalarTower ℂ (holomorphicFunctions U) R] [ConnectedSpace U] [IsLocalRing R]
+  (N : ℕ)
+
+include ha
+
+/-- Every class modulo `𝔪 ^ N` is represented by the truncation below degree `N` of the Taylor
+expansion of any representative. -/
+private theorem jetAeval_trunc (x : R) :
+    jetAeval U a R N (PowerSeries.trunc N (localTaylorSeries ha R x)) =
+      Ideal.Quotient.mk _ x := by
+  rw [jetAeval_apply, Ideal.Quotient.eq, mem_maximalIdeal_pow_iff ha, map_sub,
+    localTaylorSeries_aeval, PowerSeries.X_pow_dvd_iff]
+  intro m hm
+  simp [Polynomial.coeff_coe, PowerSeries.coeff_trunc, hm]
+
+private theorem jetAeval_surjective : Function.Surjective (jetAeval U a R N) := by
+  intro y
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨_, jetAeval_trunc ha R N x⟩
+
+private theorem ker_jetAeval :
+    RingHom.ker (jetAeval U a R N : Polynomial ℂ →+* R ⧸ maximalIdeal R ^ N) =
+      Ideal.span {Polynomial.X ^ N} := by
+  ext P
+  rw [RingHom.mem_ker, RingHom.coe_coe, jetAeval_apply, Ideal.Quotient.eq_zero_iff_mem,
+    mem_maximalIdeal_pow_iff ha, localTaylorSeries_aeval, Ideal.mem_span_singleton,
+    PowerSeries.X_pow_dvd_iff, Polynomial.X_pow_dvd_iff]
+  simp [Polynomial.coeff_coe]
+
+/-- The **Taylor-jet isomorphism**: the quotient of the local ring of holomorphic functions at `a`
+by the `N`-th power of its maximal ideal is the ring `ℂ[s] / (s ^ N)` of truncated polynomials in
+the coordinate `s = z - a`. The class of `x` goes to the truncation below degree `N` of its
+Taylor expansion (`TauCeti.HolomorphicFunctions.jetEquiv_mk`). -/
+def jetEquiv :
+    (R ⧸ maximalIdeal R ^ N) ≃ₐ[ℂ] Polynomial ℂ ⧸ Ideal.span {(Polynomial.X : Polynomial ℂ) ^ N} :=
+  ((Ideal.quotientEquivAlgOfEq ℂ (ker_jetAeval ha R N)).symm.trans
+    (Ideal.quotientKerAlgEquivOfSurjective (jetAeval_surjective ha R N))).symm
+
+/-- The inverse jet isomorphism evaluates a polynomial at the uniformizer `z - a`. -/
+@[simp]
+theorem jetEquiv_symm_mk (P : Polynomial ℂ) :
+    (jetEquiv ha R N).symm (Ideal.Quotient.mk _ P) = Ideal.Quotient.mk _
+      (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P) := by
+  simp [jetEquiv, jetAeval_apply]
+
+/-- The jet isomorphism sends the class of `x` to the truncation below degree `N` of its Taylor
+expansion. -/
+@[simp]
+theorem jetEquiv_mk (x : R) :
+    jetEquiv ha R N (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (PowerSeries.trunc N (localTaylorSeries ha R x)) := by
+  rw [← AlgEquiv.eq_symm_apply, jetEquiv_symm_mk, ← jetAeval_apply, jetAeval_trunc]
+
+end Jet
+
+/-! ### The Laurent expansion of the fraction field -/
+
+section Laurent
+
+variable (ha : a ∈ U) [ConnectedSpace U] (K : Type*) [Field K]
+  [Algebra (holomorphicFunctions U) K] [IsFractionRing (holomorphicFunctions U) K]
+  [Algebra ℂ K] [IsScalarTower ℂ (holomorphicFunctions U) K]
+
+/-- The meromorphic germ at `a` of an element of the fraction field of holomorphic functions on a
+connected domain: the field map extending `TauCeti.HolomorphicFunctions.germ`. -/
+def fractionGerm : K →ₐ[ℂ] meromorphicGerms ℂ a :=
+  IsFractionRing.liftAlgHom (germ_injective ha)
+
+@[simp]
+theorem fractionGerm_algebraMap (f : holomorphicFunctions U) :
+    fractionGerm ha K (algebraMap _ K f) = germ ha f :=
+  IsFractionRing.lift_algebraMap (germ_injective ha) f
+
+/-- The **Laurent expansion** at `a` of the fraction field of holomorphic functions on a connected
+domain: the field map to formal Laurent series in `z - a` given by the Laurent expansion of the
+meromorphic germ at `a`. -/
+def laurentSeries : K →ₐ[ℂ] LaurentSeries ℂ :=
+  (meromorphicGerms.laurentSeries a).comp (fractionGerm ha K)
+
+theorem laurentSeries_apply (x : K) :
+    laurentSeries ha K x = meromorphicGerms.laurentSeries a (fractionGerm ha K x) := (rfl)
+
+/-- On holomorphic functions, the Laurent expansion is the Taylor expansion. -/
+@[simp]
+theorem laurentSeries_algebraMap (f : holomorphicFunctions U) :
+    laurentSeries ha K (algebraMap _ K f) = ofPowerSeries ℤ ℂ (taylorSeries ha f) := by
+  rw [laurentSeries_apply, fractionGerm_algebraMap, laurentSeries_germ]
+
+/-- The Laurent expansion of the coordinate `z - a` is the variable. -/
+theorem laurentSeries_algebraMap_coordinate_sub :
+    laurentSeries ha K (algebraMap _ K (coordinate U - algebraMap ℂ _ a)) = single 1 1 := by
+  rw [laurentSeries_algebraMap, taylorSeries_coordinate_sub, ofPowerSeries_X]
+
+/-- The Laurent expansion is injective, as is every field map. -/
+theorem laurentSeries_injective : Function.Injective (laurentSeries ha K) :=
+  (laurentSeries ha K).toRingHom.injective
+
+/-- The Laurent expansion is not surjective: not every formal Laurent series in `z - a` is the
+expansion of an element of the fraction field. -/
+theorem laurentSeries_not_surjective : ¬ Function.Surjective (laurentSeries ha K) := fun h ↦
+  meromorphicGerms.laurentSeries_not_surjective fun y ↦
+    let ⟨x, hx⟩ := h y
+    ⟨fractionGerm ha K x, (laurentSeries_apply ha K x).symm.trans hx⟩
+
+/-- The order of the Laurent expansion of a holomorphic function is its analytic order at `a`. -/
+theorem orderTop_laurentSeries_algebraMap (f : holomorphicFunctions U) :
+    (laurentSeries ha K (algebraMap _ K f)).orderTop =
+      (analyticOrderAt (extend f) a).map (↑) := by
+  rw [laurentSeries_apply, meromorphicGerms.orderTop_laurentSeries, fractionGerm_algebraMap,
+    order_germ]
+
+end Laurent
+
+end TauCeti.HolomorphicFunctions
