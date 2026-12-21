@@ -194,12 +194,4 @@ lemma rightAdjointLeftLinear_μₗ [F.LeftLinear C] [RightRigidCategory C] (c : 
   exact (Functor.LeftLinear.ofLaxLeftLinear_μₗ G c d).trans
     (adj.rightAdjointLaxLeftLinear_μₗ c d)
 
-/-- The oplax lineator of the right adjoint is the inverse of its lax lineator. -/
-lemma rightAdjointLeftLinear_δₗ [F.LeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
-    letI := adj.rightAdjointLeftLinear C
-    δₗ G c d = CategoryTheory.inv (μₗ G c d) := by
-  let := adj.rightAdjointLeftLinear C
-  apply IsIso.eq_inv_of_hom_inv_id
-  simp
-
 end CategoryTheory.Adjunction
