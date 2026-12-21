@@ -59,6 +59,11 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 * `TauCeti.integral_rpow_mul_exp_neg_le`, `TauCeti.integral_sub_rpow_mul_exp_neg_le`: the
   special case `∫₀ᵗ u ^ (-α) exp (-x u) du ≤ (1 / x) ^ (1 - α) Γ(1 - α)` for `α < 1`, and its
   reflection by `u = t - s`.
+* `TauCeti.lintegral_ofReal_rpow_mul_exp_neg_mul_Ioi`: Euler's Gamma integral as a lower Lebesgue
+  integral over `(0, ∞)`.
+* `TauCeti.lintegral_ofReal_inv_add_rpow_of_integral_exp_eq`: on any s-finite measure space where
+  `∫ exp (-t * q x) ∂ν = C * t ^ (-a)` for `t > 0`, the lower Lebesgue integral of
+  `(c + q x)⁻¹ ^ s` equals `C / Γ(s) * ((1 / c) ^ (s - a) * Γ(s - a))`.
 -/
 
 public section
@@ -428,5 +433,76 @@ theorem integral_sub_rpow_mul_exp_neg_le (hα : α < 1) {x t : ℝ} (hx : 0 < x)
   rw [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(x * u))) t,
     sub_self, sub_zero]
   exact integral_rpow_mul_exp_neg_le hα hx ht
+
+/-- Euler's Gamma integral as a lower Lebesgue integral: for `0 < b` and `0 < r`,
+`∫⁻ t in Ioi 0, ENNReal.ofReal (t ^ (b - 1) * exp (-(r * t))) = ENNReal.ofReal ((1 / r) ^ b * Γ b)`.
+
+Adapted from `New.lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi` in
+`grh/src/Lib/General/Measure/HaarNormalisation.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem lintegral_ofReal_rpow_mul_exp_neg_mul_Ioi {b r : ℝ} (hb : 0 < b) (hr : 0 < r) :
+    ∫⁻ t : ℝ in Ioi 0, ENNReal.ofReal (t ^ (b - 1) * Real.exp (-(r * t))) =
+      ENNReal.ofReal ((1 / r) ^ b * Real.Gamma b) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_exp_neg_mul_Ioi hb hr)
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity),
+    Real.integral_rpow_mul_exp_neg_mul_Ioi hb hr]
+
+/-- Let `ν` be an s-finite measure on `V` and `q : V → ℝ` an a.e.-measurable, a.e.-nonnegative
+function whose Laplace transform satisfies `∫ x, exp (-t * q x) ∂ν = C * t ^ (-a)` for all
+`t > 0` with `0 < C`. Then for `0 < c`, `0 < s`, and `a < s`,
+`∫⁻ x, ENNReal.ofReal ((c + q x)⁻¹ ^ s) ∂ν =
+  ENNReal.ofReal (C / Γ(s) * ((1 / c) ^ (s - a) * Γ(s - a)))`.
+
+Adapted from `New.lintegral_inv_add_rpow` in
+`grh/src/Lib/General/Measure/HaarNormalisation.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem lintegral_ofReal_inv_add_rpow_of_integral_exp_eq {V : Type*} [MeasurableSpace V]
+    {ν : Measure V} [SFinite ν] {q : V → ℝ} {C a s c : ℝ} (hC : 0 < C) (hc : 0 < c)
+    (hs : 0 < s) (ha : a < s) (hq_nonneg : ∀ᵐ x ∂ν, 0 ≤ q x) (hq : AEMeasurable q ν)
+    (hgauss : ∀ t : ℝ, 0 < t → ∫ x : V, Real.exp (-t * q x) ∂ν = C * t ^ (-a)) :
+    ∫⁻ x : V, ENNReal.ofReal ((c + q x)⁻¹ ^ s) ∂ν =
+      ENNReal.ofReal (C / Real.Gamma s * ((1 / c) ^ (s - a) * Real.Gamma (s - a))) := by
+  let F (x : V) (t : ℝ) : ℝ := (Real.Gamma s)⁻¹ * (t ^ (s - 1) * Real.exp (-((c + q x) * t)))
+  have hΓs : 0 < Real.Gamma s := Real.Gamma_pos_of_pos hs
+  have h_point : ∀ᵐ x ∂ν,
+      ENNReal.ofReal ((c + q x)⁻¹ ^ s) = ∫⁻ t : ℝ in Ioi 0, ENNReal.ofReal (F x t) := by
+    filter_upwards [hq_nonneg] with x hx
+    simp_rw [F, ENNReal.ofReal_mul (inv_nonneg.mpr hΓs.le)]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+      lintegral_ofReal_rpow_mul_exp_neg_mul_Ioi hs (add_pos_of_pos_of_nonneg hc hx),
+      ← ENNReal.ofReal_mul (inv_nonneg.mpr hΓs.le)]
+    congr 1
+    field_simp
+  have h_slice : ∀ t ∈ Ioi (0 : ℝ), ∫⁻ x : V, ENNReal.ofReal (F x t) ∂ν =
+      ENNReal.ofReal (C / Real.Gamma s * (t ^ (s - a - 1) * Real.exp (-(c * t)))) := by
+    intro t (ht : 0 < t)
+    have h_split (x : V) :
+        F x t = ((Real.Gamma s)⁻¹ * t ^ (s - 1) * Real.exp (-(c * t))) * Real.exp (-t * q x) := by
+      simp only [F, mul_assoc, ← Real.exp_add]
+      ring_nf
+    have h_int_val : ∫ x : V, F x t ∂ν =
+        C / Real.Gamma s * (t ^ (s - a - 1) * Real.exp (-(c * t))) := by
+      have hrpow : t ^ (s - 1) * t ^ (-a) = t ^ (s - a - 1) := by
+        rw [← Real.rpow_add ht, ← sub_eq_add_neg, sub_right_comm]
+      simp_rw [h_split]
+      rw [integral_const_mul, hgauss t ht, ← hrpow]
+      ring
+    rw [← h_int_val, ← ofReal_integral_eq_lintegral_ofReal
+      (.of_integral_ne_zero (h_int_val.trans_ne (by positivity)))
+      (Filter.Eventually.of_forall fun x ↦ by dsimp only [F]; positivity)]
+  have hF_meas : AEMeasurable (Function.uncurry fun x t ↦ ENNReal.ofReal (F x t))
+      (ν.prod (volume.restrict (Ioi (0 : ℝ)))) :=
+    ENNReal.measurable_ofReal.comp_aemeasurable <|
+      aemeasurable_const.mul ((measurable_snd.aemeasurable.pow_const _).mul
+        (Real.measurable_exp.comp_aemeasurable
+          (((aemeasurable_const.add hq.comp_fst).mul measurable_snd.aemeasurable).neg)))
+  rw [lintegral_congr_ae h_point, lintegral_lintegral_swap hF_meas,
+    setLIntegral_congr_fun measurableSet_Ioi h_slice]
+  simp_rw [ENNReal.ofReal_mul (div_nonneg hC.le hΓs.le)]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_ofReal_rpow_mul_exp_neg_mul_Ioi (sub_pos.mpr ha) hc,
+    ← ENNReal.ofReal_mul (div_nonneg hC.le hΓs.le)]
 
 end TauCeti
