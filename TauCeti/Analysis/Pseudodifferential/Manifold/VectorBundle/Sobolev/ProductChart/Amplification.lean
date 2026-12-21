@@ -253,7 +253,7 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChar
   -- Charts `e' j` of `N` over which `F` is trivial, with cutoffs `θ j` whose pullbacks add up to
   -- `1`, and cutoffs `θ' j` equal to `1` on their supports.
   obtain ⟨N', e', he', c, θ, θ', hτ, hθ, hθθ'⟩ :=
-    exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt
+    exists_sum_cutoffPullback_eq_one_and_source_subset_baseSet
       (EM := CoordinateSpace n') G F
   -- The chart estimates for one fixed `ε = R = 1`, against a classical operator of order `m`.
   obtain ⟨C, -, hC⟩ :=
@@ -369,7 +369,7 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectio
   -- Charts `e j` of `M` over which `E` is trivial, with cutoffs `θ j` whose pullbacks add up to
   -- `1`, and cutoffs `θ' j` equal to `1` on their supports.
   obtain ⟨N', e, he, c, θ, θ', hE, hθ, hθθ'⟩ :=
-    exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt
+    exists_sum_cutoffPullback_eq_one_and_source_subset_baseSet
       (EM := CoordinateSpace n) V E
   -- The chart estimates for one fixed `ε = R = 1`, against a classical operator of order `m`.
   obtain ⟨C, -, hC⟩ :=

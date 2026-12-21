@@ -103,7 +103,7 @@ together with smooth functions `ρᵢ` supported in these base sets and equal to
 Likewise, finitely many charts `eⱼ` of the maximal atlas with sources inside the base sets of
 trivializations of `V` carry cutoffs `θⱼ` whose pullbacks add up to `1` and cutoffs `θ'ⱼ` equal to
 `1` on their supports
-(`TauCeti.exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt`). These
+(`TauCeti.exists_sum_cutoffPullback_eq_one_and_source_subset_baseSet`). These
 are the data through which sections of a bundle are read in charts and frames, as in Sobolev
 norms of sections on a compact manifold. A smooth section all of whose readings
 `ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ e'ᵢ⁻¹)` vanish, for cutoffs whose pullbacks add up to `1` and a basis
@@ -843,7 +843,7 @@ variable (F V) in
 `M` has finitely many charts `eⱼ` of the maximal atlas and points `cⱼ`, the source of `eⱼ` lying
 in the base set of the trivialization of `V` at `cⱼ`, with cutoffs `θⱼ` in the charts whose
 pullbacks add up to `1` and cutoffs `θ'ⱼ` equal to `1` on the supports of the `θⱼ`. -/
-theorem exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt :
+theorem exists_sum_cutoffPullback_eq_one_and_source_subset_baseSet :
     ∃ (N : ℕ) (e : Fin N → OpenPartialHomeomorph M EM)
       (he : ∀ j, e j ∈ IsManifold.maximalAtlas 𝓘(ℝ, EM) ∞ M) (c : Fin N → M)
       (θ θ' : ∀ j, 𝓓(⟨(e j).target, (e j).open_target⟩, ℝ)),
