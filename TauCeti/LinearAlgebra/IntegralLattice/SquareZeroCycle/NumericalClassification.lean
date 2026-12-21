@@ -7,6 +7,7 @@ module
 
 import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
 public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.NumericalLattice
+public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.MultiplicativeType
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Rank
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.NegativeChain
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
@@ -93,61 +94,55 @@ theorem saturationIndex_eq_one_of_four_of_isEven_isotropicQuotient {C : SquareZe
 
 /-! ## The ten numerical pairs and exhaustion -/
 
-/-- The ten pairs `(n, s)` of boundary component count and saturation index for square-zero
-cycles in unimodular rank-ten lattices with even isotropic quotient. -/
-def multiplicativeNumericalPairs : Finset (ℕ × ℕ) :=
-  {(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 1), (8, 2), (9, 3)}
-
-/-- There are exactly ten numerical pairs in `multiplicativeNumericalPairs`. -/
-@[simp] theorem card_multiplicativeNumericalPairs : multiplicativeNumericalPairs.card = 10 := by
-  decide
-
-theorem multiplicativeNumericalPairs_def : multiplicativeNumericalPairs =
-    {(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 1), (8, 2), (9, 3)} := by rfl
-
-@[simp] theorem mem_multiplicativeNumericalPairs_iff {a b : ℕ} :
-    (a, b) ∈ multiplicativeNumericalPairs ↔
-      (a = 1 ∧ b = 1) ∨ (a = 2 ∧ b = 1) ∨ (a = 3 ∧ b = 1) ∨ (a = 4 ∧ b = 1) ∨
-      (a = 5 ∧ b = 1) ∨ (a = 6 ∧ b = 1) ∨ (a = 7 ∧ b = 1) ∨ (a = 8 ∧ b = 1) ∨
-      (a = 8 ∧ b = 2) ∨ (a = 9 ∧ b = 3) := by
-  simp [multiplicativeNumericalPairs_def]
-
-/-- Every cycle in a unimodular rank-ten lattice with even saturated quotient has
-`(n, s) ∈ multiplicativeNumericalPairs`. -/
-theorem mem_multiplicativeNumericalPairs_of_isEven (hL : L.IsUnimodular)
+/-- The component count and saturation index of a cycle in a unimodular lattice of rank at
+most ten with even saturated quotient come from a multiplicative boundary type. -/
+theorem exists_multiplicativeBoundaryType_of_isEven_saturatedCycleQuotientLattice
+    (hL : L.IsUnimodular)
     (hrank : Module.finrank ℤ L ≤ 10)
     (heven : C.saturatedCycleQuotientLattice.IsEven) :
-    (n, C.saturationIndex) ∈ multiplicativeNumericalPairs := by
+    ∃ t : MultiplicativeBoundaryType, t.componentCount = n ∧
+      t.expectedSaturationIndex = C.saturationIndex := by
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
   have hn1 := NeZero.pos n; have hn9 := C.le_nine_of_finrank_le_ten hrank
   have hspos := C.saturationIndex_pos; have hdvd := C.saturationIndex_sq_dvd
-  have hle : C.saturationIndex ^ 2 ≤ n := Nat.le_of_dvd hn1 hdvd
-  have hs12 : n ≤ 8 → C.saturationIndex = 1 ∨ C.saturationIndex = 2 := fun _ ↦ by
-    have := C.saturationIndex_le_two_of_lt_nine (by omega)
-    omega
-  by_cases h3 : n ≤ 3
-  · rw [show C.saturationIndex = 1 by nlinarith]; interval_cases n <;> decide
-  · by_cases h4 : n = 4
-    · subst h4; simp [C.saturationIndex_eq_one_of_four_of_isEven heven]
-    · by_cases h9 : n = 9
-      · subst h9; simp [C.saturationIndex_eq_three_of_nine hL hrank]
-      · rcases hs12 (by omega) with hs | hs
-        · rw [hs]; interval_cases n <;> first | contradiction | decide
-        · rw [hs] at hdvd ⊢; interval_cases n <;>
-            first | contradiction | (norm_num at hdvd; done) | decide
+  by_cases h9 : n = 9
+  · subst n
+    exact ⟨.a8, rfl, (C.saturationIndex_eq_three_of_nine hL hrank).symm⟩
+  have hn8 : n ≤ 8 := by omega
+  have hs := C.saturationIndex_le_two_of_lt_nine (by omega)
+  by_cases h1 : C.saturationIndex = 1
+  · rw [h1]
+    interval_cases n
+    · exact ⟨.a0Star, rfl, rfl⟩
+    · exact ⟨.a1, rfl, rfl⟩
+    · exact ⟨.a2, rfl, rfl⟩
+    · exact ⟨.a3, rfl, rfl⟩
+    · exact ⟨.a4, rfl, rfl⟩
+    · exact ⟨.a5, rfl, rfl⟩
+    · exact ⟨.a6, rfl, rfl⟩
+    · exact ⟨.a7, rfl, rfl⟩
+  have h2 : C.saturationIndex = 2 := by omega
+  rw [h2] at hdvd ⊢
+  have h4 : n ≠ 4 := by
+    rintro rfl
+    exact h1 (C.saturationIndex_eq_one_of_four_of_isEven heven)
+  norm_num at hdvd
+  exact ⟨.a7Prime, show 8 = n by omega, rfl⟩
 
 /-- Evenness of the isotropic quotient suffices for the classification. -/
-theorem mem_multiplicativeNumericalPairs (hL : L.IsUnimodular) (hrank : Module.finrank ℤ L ≤ 10)
+theorem exists_multiplicativeBoundaryType (hL : L.IsUnimodular) (hrank : Module.finrank ℤ L ≤ 10)
     (heven : (L.isotropicQuotient C.nullClass).IsEven) :
-    (n, C.saturationIndex) ∈ multiplicativeNumericalPairs :=
-  C.mem_multiplicativeNumericalPairs_of_isEven hL hrank
+    ∃ t : MultiplicativeBoundaryType, t.componentCount = n ∧
+      t.expectedSaturationIndex = C.saturationIndex :=
+  C.exists_multiplicativeBoundaryType_of_isEven_saturatedCycleQuotientLattice hL hrank
     (C.isEven_saturatedCycleQuotientLattice_of_isEven_isotropicQuotient heven)
 
-/-- Variant of `mem_multiplicativeNumericalPairs` when `δ` is characteristic in `L`. -/
-theorem mem_multiplicativeNumericalPairs_of_isCharacteristicVector (hL : L.IsUnimodular)
+/-- A characteristic null class suffices for the multiplicative boundary classification. -/
+theorem exists_multiplicativeBoundaryType_of_isCharacteristicVector (hL : L.IsUnimodular)
     (hrank : Module.finrank ℤ L ≤ 10) (hchar : L.IsCharacteristicVector C.nullClass) :
-    (n, C.saturationIndex) ∈ multiplicativeNumericalPairs :=
-  C.mem_multiplicativeNumericalPairs hL hrank
+    ∃ t : MultiplicativeBoundaryType, t.componentCount = n ∧
+      t.expectedSaturationIndex = C.saturationIndex :=
+  C.exists_multiplicativeBoundaryType hL hrank
     (L.isEven_isotropicQuotient_of_isCharacteristicVector hchar)
 
 /-! ## Realization of all ten pairs in `U ⊕ E₈(-1)` and sharpness counterexample -/
@@ -239,30 +234,29 @@ private theorem exists_enriques_cycle_nine_three :
       decide
   exact ⟨ofNegativeChain hβ, saturationIndex_eq_three_of_nine hU hrank.le⟩
 
-/-- Every pair `(n, s) ∈ multiplicativeNumericalPairs` is realized by a square-zero cycle in the
-Enriques lattice `U ⊕ E₈(-1)`. -/
-theorem exists_enriquesNumericalLattice_cycle_of_mem {n s : ℕ} [NeZero n]
-    (h : (n, s) ∈ multiplicativeNumericalPairs) :
-    ∃ C : SquareZeroCycle enriquesNumericalLattice n, C.saturationIndex = s := by
-  rw [mem_multiplicativeNumericalPairs_iff] at h
-  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+/-- Every multiplicative boundary type is realized numerically in the Enriques lattice. -/
+theorem exists_enriquesNumericalLattice_cycle (t : MultiplicativeBoundaryType) :
+    ∃ C : SquareZeroCycle enriquesNumericalLattice t.componentCount,
+      C.saturationIndex = t.expectedSaturationIndex := by
+  cases t <;>
     first | exact exists_enriques_cycle_one _ (by decide)
           | exact exists_enriques_cycle_eight_two | exact exists_enriques_cycle_nine_three
 
 /-- **Exact numerical exhaustion of square-zero cycles in rank-ten unimodular lattices with even
 isotropic quotient.** -/
-theorem mem_multiplicativeNumericalPairs_iff_exists_cycle {n s : ℕ} [NeZero n] :
-    (n, s) ∈ multiplicativeNumericalPairs ↔
+theorem exists_multiplicativeBoundaryType_iff_exists_cycle {n s : ℕ} [NeZero n] :
+    (∃ t : MultiplicativeBoundaryType, t.componentCount = n ∧ t.expectedSaturationIndex = s) ↔
       ∃ (V : Type) (_ : AddCommGroup V) (_ : Module ℚ V) (L : IntegralLattice V),
         L.IsUnimodular ∧ Module.finrank ℤ L = 10 ∧ ∃ C : SquareZeroCycle L n,
           (L.isotropicQuotient C.nullClass).IsEven ∧ C.saturationIndex = s :=
-  ⟨fun h ↦ let ⟨C, hC⟩ := exists_enriquesNumericalLattice_cycle_of_mem h
-      ⟨_, _, _, enriquesNumericalLattice, isUnimodular_enriquesNumericalLattice,
+  ⟨by
+      rintro ⟨t, rfl, rfl⟩
+      obtain ⟨C, hC⟩ := exists_enriquesNumericalLattice_cycle t
+      exact ⟨_, _, _, enriquesNumericalLattice, isUnimodular_enriquesNumericalLattice,
         finrank_enriquesNumericalLattice, C,
         isEven_isotropicQuotient_of_isEven isEven_enriquesNumericalLattice C.nullClass, hC⟩,
     fun ⟨_, _, _, _, hL, hrank, C, heven, hs⟩ ↦
-      hs ▸ C.mem_multiplicativeNumericalPairs hL hrank.le heven⟩
+      hs ▸ C.exists_multiplicativeBoundaryType hL hrank.le heven⟩
 
 private def oddFourTwoCoords : Fin 3 → Fin 8 → ℤ :=
   ![![1, 1, 0, 0, 0, 0, 0, 0], ![-1, 0, -1, 0, 0, 0, 0, 0], ![1, -1, 0, 0, 0, 0, 0, 0]]
