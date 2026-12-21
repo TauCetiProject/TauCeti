@@ -77,6 +77,13 @@ theorem pointCoeffMap_dual_pointCoeffMap (P : W₁.PointCoeff) :
   rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_dual_comp_ofIsogeny,
     pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
 
+/-- **`φ ∘ φ̂ = [deg φ]` on the points over `Kˢ`.** -/
+@[simp]
+theorem pointCoeffMap_pointCoeffMap_dual (Q : W₂.PointCoeff) :
+    (ofIsogeny φ).pointCoeffMap ((ofIsogeny φ.dual).pointCoeffMap Q) = φ.degree • Q := by
+  rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_comp_ofIsogeny_dual,
+    pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
+
 /-! ### The coefficient maps -/
 
 /-- **The inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)[deg φ]`**: a point killed by `φ` is killed by
