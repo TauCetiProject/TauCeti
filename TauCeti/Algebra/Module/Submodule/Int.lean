@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Module.Submodule.Defs
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 
 /-!
 # Integer multiples of a vector in a subgroup
@@ -49,11 +50,7 @@ theorem mem_zsmul_top_additive_iff {G : Type*} [CommGroup G] {a : ℤ} {x : Addi
   obtain ⟨u, hu, habs⟩ := Int.exists_unit_of_abs a
   have hsmul : (a.natAbs : ℤ) • (⊤ : Submodule ℤ (Additive G)) = a • ⊤ := by
     rw [habs, mul_smul, Submodule.smul_eq_self_of_isUnit hu]
-  rw [← hsmul, Submodule.mem_smul_pointwise_iff_exists, MonoidHom.mem_range]
-  refine ⟨fun ⟨y, _, hy⟩ ↦ ⟨y.toMul, ?_⟩, fun ⟨g, hg⟩ ↦ ⟨Additive.ofMul g, trivial, ?_⟩⟩
-  · rw [powMonoidHom_apply, ← zpow_natCast, ← toMul_zsmul, hy]
-  · apply Additive.toMul.injective
-    rw [toMul_zsmul, zpow_natCast]
-    exact hg
+  rw [← hsmul, ← Submodule.mem_toAddSubgroup, TauCeti.zsmulTop_toAddSubgroup_eq_powerSubgroup,
+    Additive.mem_toAddSubgroup, TauCeti.powerSubgroup_eq_range_powMonoidHom]
 
 end Submodule

@@ -61,10 +61,10 @@ theorem homCokernelMap_surjective (snf : Basis.SmithNormalForm S ι r) :
   classical
   intro q
   choose m hm using fun i ↦ Submodule.Quotient.mk_surjective _ (q i)
-  refine ⟨snf.bN.constr R fun i ↦ if hi : ¬ IsUnit (snf.a i) then m ⟨i, hi⟩ else 0, ?_⟩
-  funext ⟨i, hi⟩
-  rw [homCokernelMap_apply, Basis.constr_basis, dite_eq_left hi]
-  exact hm ⟨i, hi⟩
+  refine ⟨snf.bN.constr R (Function.extend Subtype.val m 0), ?_⟩
+  funext i
+  rw [homCokernelMap_apply, Basis.constr_basis, Subtype.val_injective.extend_apply]
+  exact hm i
 
 /-- The kernel of the Smith coordinate map is the image of restriction. -/
 theorem ker_homCokernelMap (snf : Basis.SmithNormalForm S ι r) :
@@ -81,11 +81,9 @@ theorem ker_homCokernelMap (snf : Basis.SmithNormalForm S ι r) :
     · exact hi.smul_bijective.surjective _
     · exact h ⟨i, hi⟩
   choose y hy using hex
-  refine ⟨snf.bM.constr R fun j ↦ if hj : ∃ i, snf.f i = j then y hj.choose else 0,
-    snf.bN.ext fun i ↦ ?_⟩
+  refine ⟨snf.bM.constr R (Function.extend snf.f y 0), snf.bN.ext fun i ↦ ?_⟩
   simp only [LinearMap.lcomp_apply, Submodule.coe_subtype, snf.snf, map_smul, Basis.constr_basis]
-  have h : ∃ k : Fin r, snf.f k = snf.f i := ⟨i, rfl⟩
-  rw [dite_eq_left h, congrArg y (snf.f.injective h.choose_spec), hy i]
+  rw [snf.f.injective.extend_apply, hy i]
 
 /-- **Smith normal form decomposition of the Hom-cokernel.** `(S →ₗ[R] M) ⧸ range (S.subtype.lcomp
 R M)` is isomorphic to `∏_{¬ IsUnit a_i} M ⧸ a_i M`. -/

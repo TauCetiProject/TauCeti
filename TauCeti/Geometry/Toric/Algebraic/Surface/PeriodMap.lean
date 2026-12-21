@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Period
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Algebra.Group.PowMonoidHom
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.Algebra.Category.ModuleCat.Ext.QuotientRange
 public import TauCeti.Algebra.Homology.Ext.Basic
@@ -170,14 +171,6 @@ fibre of `periodMap`. -/
 abbrev rationalOrbitCokernel (A : Type*) [CommRing A] :=
   (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) ⧸
     (u.torusToImagePoints j (A := A)).range
-
-/-- A surjective invariant with kernel the torus image identifies the orbit cokernel. -/
-noncomputable def rationalOrbitCokernelEquivOfKerEq (A : Type*) [CommRing A]
-    {G : Type*} [Group G]
-    (χ : (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) →* G)
-    (hs : Function.Surjective χ) (hk : χ.ker = (u.torusToImagePoints j (A := A)).range) :
-    u.rationalOrbitCokernel j A ≃* G :=
-  QuotientGroup.liftEquiv _ hs hk.symm
 
 private noncomputable def rationalOrbitCokernelEquivSubtype [Module.Free ℤ N]
     (A : Type*) [CommRing A] :
@@ -371,25 +364,15 @@ theorem exists_sameTorusOrbit_finiteExtension {k : Type*} [Field k] {t₁ t₂ :
   have : FiniteDimensional k L :=
     IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
   let sL : Multiplicative S →* Lˣ := (Units.map (algebraMap k L).toMonoidHom).comp s
-  have h1 : snf.mulHomCokernelEquiv Lˣ (QuotientGroup.mk sL) = 1 := funext fun ⟨i, _⟩ ↦ by
-    rw [Basis.SmithNormalForm.mulHomCokernelEquiv_mk_apply, Pi.one_apply, QuotientGroup.eq_one_iff]
-    exact ⟨Units.mk0 ⟨y i, IntermediateField.subset_adjoin k _ ⟨i, rfl⟩⟩ fun h0 ↦
-      (s (Multiplicative.ofAdd (snf.bN i))).ne_zero
-        ((injective_iff_map_eq_zero _).mp (algebraMap k (AlgebraicClosure k)).injective _
-          (by rw [← hy i, show y i = 0 from congrArg Subtype.val h0, zero_pow (hdpos i).ne'])),
-      Units.ext (Subtype.ext (hy i))⟩
-  obtain ⟨ψ, hψ⟩ := (QuotientGroup.eq_one_iff sL).mp
-    ((snf.mulHomCokernelEquiv Lˣ).injective (h1.trans (map_one _).symm))
-  let τ := ψ.comp (u.detDualEquiv hN).symm.toAddMonoidHom.toMultiplicative
-  have hτ : u.torusToImagePoints j τ = sL := by
-    refine Eq.trans ?_ hψ
-    rw [u.torusToImagePoints_eq_comp hN, MonoidHom.comp_apply]
-    refine MonoidHom.ext fun v ↦ ?_
-    change ψ (Multiplicative.ofAdd ((u.detDualEquiv hN).symm
-      (u.detDualEquiv hN v.toAdd.val))) = ψ (Multiplicative.ofAdd v.toAdd.val)
-    rw [LinearEquiv.symm_apply_apply]
+  have h1 : u.rationalOrbitCokernelEquivPi hN j snf L (QuotientGroup.mk sL) = 1 :=
+    funext fun ⟨i, _⟩ ↦ by
+      rw [rationalOrbitCokernelEquivPi_mk_apply, Pi.one_apply,
+        powMonoidHom_range_mk_eq_one_iff_exists_pow]
+      exact ⟨⟨y i, IntermediateField.subset_adjoin k _ ⟨i, rfl⟩⟩, Subtype.ext (hy i)⟩
+  obtain ⟨τ, hτ⟩ := (QuotientGroup.eq_one_iff sL).mp
+    ((u.rationalOrbitCokernelEquivPi hN j snf L).injective (h1.trans (map_one _).symm))
   have hact : u.torusActionPoints j τ = imagePointsMap (u ∘ j) sL := by
-    rw [← u.imagePointsMap_comp_torusToImagePoints j, MonoidHom.comp_apply, hτ]
+    rw [← u.imagePointsMap_torusToImagePoints j τ, hτ]
   refine ⟨L, inferInstance, τ, funext fun i ↦ ?_⟩
   rw [hact, Pi.mul_apply, imagePointsMap_apply]
   have hsi := congrFun hs i
