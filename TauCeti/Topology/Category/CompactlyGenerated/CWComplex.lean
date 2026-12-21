@@ -151,11 +151,13 @@ def cwComplexKelleyProd : CWComplex (kelleyProd.{u} C D) where
   cell := ProdCell C D
   map _ c := prodCellMap c
   source_eq _ := source_prodCellMap
-  continuousOn _ c := by
+  continuousOn n c := by
     -- Closed balls are compact Hausdorff, so continuity on them survives the finer topology.
-    have h := TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
-      (continuousOn_iff_continuous_domRestrict.1 (continuousOn_prodCellMap c))
-    let : TopologicalSpace (X × Y) := TopologicalSpace.compactlyGenerated.{u} (X × Y)
+    have h : Continuous[_, TopologicalSpace.compactlyGenerated.{u} (X × Y)]
+        ((closedBall (0 : Fin n → ℝ) 1).domRestrict (prodCellMap c)) :=
+      TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
+        (continuousOn_iff_continuous_domRestrict.1 (continuousOn_prodCellMap c))
+    -- The carrier of `k(X × Y)` is `X × Y` with the topology `compactlyGenerated (X × Y)`.
     exact continuousOn_iff_continuous_domRestrict.2 h
   continuousOn_symm _ c :=
     (continuousOn_symm_prodCellMap c).mono_dom (TopologicalSpace.compactlyGenerated_le.{u} _)
@@ -174,6 +176,13 @@ def cellKelleyProdEquiv (n : ℕ) :
 
 variable {n : ℕ} (c : Σ pq : Finset.antidiagonal n, cell C pq.val.1 × cell D pq.val.2)
 
+/-- The characteristic maps of `TauCeti.cwComplexKelleyProd` are by definition the maps
+`TauCeti.prodCellMap`, and `TauCeti.cellKelleyProdEquiv` is the identity, so this holds by `rfl`
+once the carrier `k(X × Y)` of the Kelley product unfolds to `X × Y`. -/
+private theorem map_cellKelleyProdEquiv_symm_eq_prodCellMap :
+    map n ((cellKelleyProdEquiv.{u} n).symm c) = prodCellMap c :=
+  (rfl)
+
 /-- The characteristic map of a product cell of the Kelley product is the product of the
 characteristic maps of its factors, after splitting the coordinates of `Fin n → ℝ` into
 `(Fin p → ℝ) × (Fin q → ℝ)`. -/
@@ -182,21 +191,22 @@ theorem map_cellKelleyProdEquiv_symm_apply (x : Fin n → ℝ) :
     map n ((cellKelleyProdEquiv.{u} n).symm c) x =
       (map _ c.2.1 ((Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm x).1,
         map _ c.2.2 ((Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm x).2)
-            :=
-  -- The characteristic maps of `TauCeti.cwComplexKelleyProd` are the maps `prodCellMap`.
-  prodCellMap_apply c x
+            := by
+  rw [map_cellKelleyProdEquiv_symm_eq_prodCellMap, prodCellMap_apply, Prod.map_apply]
 
 /-- The open product cell of the Kelley product is the product of the open cells of its factors. -/
 @[simp]
 theorem openCell_cellKelleyProdEquiv_symm :
-    openCell n ((cellKelleyProdEquiv.{u} n).symm c) = openCell _ c.2.1 ×ˢ openCell _ c.2.2 :=
+    openCell n ((cellKelleyProdEquiv.{u} n).symm c) =
+      kelleyProd.{u} (openCell _ c.2.1) (openCell _ c.2.2) :=
   image_ball_prodCellMap c
 
 /-- The closed product cell of the Kelley product is the product of the closed cells of its
 factors. -/
 @[simp]
 theorem closedCell_cellKelleyProdEquiv_symm :
-    closedCell n ((cellKelleyProdEquiv.{u} n).symm c) = closedCell _ c.2.1 ×ˢ closedCell _ c.2.2 :=
+    closedCell n ((cellKelleyProdEquiv.{u} n).symm c) =
+      kelleyProd.{u} (closedCell _ c.2.1) (closedCell _ c.2.2) :=
   image_closedBall_prodCellMap c
 
 /-- The cell frontier of a product cell of the Kelley product is the union of each factor's cell
@@ -204,8 +214,10 @@ frontier times the other factor's closed cell. -/
 @[simp]
 theorem cellFrontier_cellKelleyProdEquiv_symm :
     cellFrontier n ((cellKelleyProdEquiv.{u} n).symm c) =
-      cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 :=
-  cellFrontier_prodCellMap c
+      kelleyProd.{u} (cellFrontier _ c.2.1) (closedCell _ c.2.2) ∪
+        kelleyProd.{u} (closedCell _ c.2.1) (cellFrontier _ c.2.2) := by
+  rw [cellFrontier, map_cellKelleyProdEquiv_symm_eq_prodCellMap]
+  exact cellFrontier_prodCellMap c
 
 omit c in
 /-- The skeleta of the Kelley product are the product-cell skeleta: a point lies in the
@@ -214,7 +226,7 @@ theorem skeletonLT_cwComplexKelleyProd (n : ℕ∞) :
     (skeletonLT (kelleyProd.{u} C D) n :
         Set (TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y)))) =
       ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) < n),
-        (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) :=
+        kelleyProd.{u} (skeleton C p : Set X) (skeleton D q : Set Y) :=
   skeletonLT_prod (t := TopologicalSpace.compactlyGenerated.{u} (X × Y))
     (ht := TopologicalSpace.t2Space_compactlyGenerated.{u} (X × Y))
     (hCD := cwComplexKelleyProd.{u}) cellKelleyProdEquiv.{u}
@@ -227,11 +239,8 @@ theorem skeleton_cwComplexKelleyProd (m : ℕ∞) :
     (skeleton (kelleyProd.{u} C D) m :
         Set (TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y)))) =
       ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) ≤ m),
-        (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) := by
-  rw [skeleton, skeletonLT_cwComplexKelleyProd]
-  simp_rw [ENat.natCast_lt_add_one_iff]
-  -- The two sides differ only in the ambient type, `Set (X × Y)` against `Set k(X × Y)`.
-  rfl
+        kelleyProd.{u} (skeleton C p : Set X) (skeleton D q : Set Y) := by
+  simp_rw [skeleton, skeletonLT_cwComplexKelleyProd, ENat.natCast_lt_add_one_iff]
 
 end TauCeti
 
