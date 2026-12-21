@@ -21,9 +21,10 @@ A ring with four elements is a field as soon as it has an element `x` such that 
 are units (`TauCeti.isField_of_natCard_eq_four`): its elements are then `0`, `1`, `x` and `1 - x`.
 
 A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
-elements (`TauCeti.four_le_enatCard_of_sq_eq_neg_one`): if `-1 = 1` then `0, 1, x, x + 1` are
-distinct, and otherwise `0, 1, -1, i` are. Both hypotheses are needed: `𝔽₃` has no square root
-of `-1`, and `𝔽₂` has no element outside `{0, 1}`.
+elements (`TauCeti.four_le_enatCard_of_sq_eq_neg_one`): if `-1 = 1` then `x` lies outside
+`{0, 1, -1}`, and otherwise `i` does, so the four-element bound for such an element (see below)
+applies. Both hypotheses are needed: `𝔽₃` has no square root of `-1`, and `𝔽₂` has no element
+outside `{0, 1}`.
 
 A root of `t² - t + 1` in a nontrivial ring supplies such an element
 (`TauCeti.ne_zero_and_ne_one_of_sq_sub_add_one`).
@@ -84,39 +85,6 @@ theorem isField_of_natCard_eq_four {A : Type*} [Ring A] (hA : Nat.card A = 4) {x
   · rcases hmem y with rfl | rfl | rfl | rfl
     exacts [absurd rfl hy, ⟨1, mul_one 1⟩, hx.exists_right_inv, hx1.exists_right_inv]
 
-/-- A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
-elements. -/
-theorem four_le_enatCard_of_sq_eq_neg_one {R : Type*} [Ring R] [Nontrivial R] {i x : R}
-    (hi : i ^ 2 = -1) (hx0 : x ≠ 0) (hx1 : x ≠ 1) : 4 ≤ ENat.card R := by
-  classical
-  -- Exhibit two distinct elements `a`, `b` outside `{0, 1}`.
-  obtain ⟨a, b, ha0, ha1, hb0, hb1, hab⟩ :
-      ∃ a b : R, a ≠ 0 ∧ a ≠ 1 ∧ b ≠ 0 ∧ b ≠ 1 ∧ a ≠ b := by
-    rcases eq_or_ne (-1 : R) 1 with h | h
-    · -- If `-1 = 1`, take `x` and `x + 1`.
-      refine ⟨x, x + 1, hx0, hx1, fun h' => hx1 ((eq_neg_of_add_eq_zero_left h').trans h),
-        fun h' => hx0 (by simpa using h'), fun h' => by simp at h'⟩
-    · -- Otherwise take `-1` and `i`.
-      refine ⟨-1, i, neg_ne_zero.2 one_ne_zero, h, fun h' => ?_, fun h' => h ?_, fun h' => h ?_⟩
-      · simp [h'] at hi
-      · simpa [h'] using hi.symm
-      · simpa [← h'] using hi.symm
-  have : ({0, 1, a, b} : Finset R).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [ha0.symm, hb0.symm]),
-      Finset.card_insert_of_notMem (by simp [ha1.symm, hb1.symm]), Finset.card_pair hab]
-  exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, a, b} : Finset R)
-
-/-- A ring without zero divisors and with at least four elements, finite or not, has a nonzero
-element whose square is not one: only `1` and `-1` square to one, so any element outside
-`{0, 1, -1}` works. -/
-theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZeroDivisors R]
-    (hR : 4 ≤ ENat.card R) : ∃ a : R, a ≠ 0 ∧ a ^ 2 ≠ 1 := by
-  classical
-  obtain ⟨a, ha⟩ := Finset.exists_notMem_of_card_lt_enatCard (s := ({0, 1, -1} : Finset R))
-    (((Nat.cast_le.2 Finset.card_le_three).trans_lt (by decide)).trans_le hR)
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  exact ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
-
 /-- A ring with an element `x` outside `{0, 1, -1}` has at least four elements: `0, 1, x, x + 1`
 are distinct. In particular this is a converse of
 `TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`, since a nonzero `x` with `x ^ 2 ≠ 1` is
@@ -130,6 +98,31 @@ theorem four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one {R : Type*} [Ring R]
     rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hx1n.symm]),
       Finset.card_insert_of_notMem (by simp [hx1.symm, hx0]), Finset.card_pair (by simp)]
   exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, x, x + 1} : Finset R)
+
+/-- A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
+elements. -/
+theorem four_le_enatCard_of_sq_eq_neg_one {R : Type*} [Ring R] [Nontrivial R] {i x : R}
+    (hi : i ^ 2 = -1) (hx0 : x ≠ 0) (hx1 : x ≠ 1) : 4 ≤ ENat.card R := by
+  rcases eq_or_ne (-1 : R) 1 with h | h
+  · -- If `-1 = 1`, then `x ≠ -1`.
+    exact four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one hx0 hx1 (by rwa [h])
+  · -- Otherwise `i` lies outside `{0, 1, -1}`, since each of these squares to `0` or `1`.
+    refine four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one (x := i) (fun h' => ?_)
+      (fun h' => h ?_) (fun h' => h ?_)
+    · simp [h'] at hi
+    · simpa [h'] using hi.symm
+    · simpa [h'] using hi.symm
+
+/-- A ring without zero divisors and with at least four elements, finite or not, has a nonzero
+element whose square is not one: only `1` and `-1` square to one, so any element outside
+`{0, 1, -1}` works. -/
+theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZeroDivisors R]
+    (hR : 4 ≤ ENat.card R) : ∃ a : R, a ≠ 0 ∧ a ^ 2 ≠ 1 := by
+  classical
+  obtain ⟨a, ha⟩ := Finset.exists_notMem_of_card_lt_enatCard (s := ({0, 1, -1} : Finset R))
+    (((Nat.cast_le.2 Finset.card_le_three).trans_lt (by decide)).trans_le hR)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
+  exact ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
 
 section NatCast
 
