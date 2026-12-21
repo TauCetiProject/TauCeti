@@ -268,10 +268,8 @@ theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
 
 /-- **Restriction of the Vandermonde alternant**: setting the last of `n + 1` variables to `0`
 turns the alternant of the exponents `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of
-the exponents `0, 1, …, n - 1`.
-
-Not a `simp` lemma: `simp` rewrites `MvPolynomial.aeval` into `MvPolynomial.bind₁` first, so the
-left-hand side is not in simp normal form. -/
+the exponents `0, 1, …, n - 1`. -/
+@[simp]
 theorem aeval_snoc_zero_alternant_fin_val (n : ℕ) :
     aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0)
         (alternant (Fin (n + 1)) R fun j => (j : ℕ)) =

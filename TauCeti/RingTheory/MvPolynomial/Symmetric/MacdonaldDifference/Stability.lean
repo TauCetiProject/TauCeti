@@ -121,9 +121,13 @@ theorem algebraMap_aeval_snoc_zero_of_eq_difference {q t : R} {r : ℕ}
   refine mul_left_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective
     (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)))).2
     (alternant_ne_zero_of_injective (α := fun j : Fin N ↦ (j : ℕ)) Fin.val_injective)) ?_
-  rw [← map_mul, mul_left_cancel₀ hX key, mul_add, mul_left_comm,
-    algebraMap_alternant_mul_difference, mul_left_comm, algebraMap_alternant_mul_difference]
+  have hsucc := algebraMap_alternant_mul_difference q t (r + 1)
+    (aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0) f)
+  have hr := algebraMap_alternant_mul_difference q t r
+    (aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0) f)
+  rw [← map_mul, mul_left_cancel₀ hX key]
   simp only [map_add, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  linear_combination -algebraMap R _ (t ^ (r + 1)) * hsucc - algebraMap R _ (t ^ r) * hr
 
 /-- **Restriction of joint eigenpolynomials**: let `t` be a unit and let `P` be a polynomial in
 `N + 1` variables with `D_{N+1}^s P = e_s P` for some scalar `e_s`, for each `s ≤ r`. Then `P` with
