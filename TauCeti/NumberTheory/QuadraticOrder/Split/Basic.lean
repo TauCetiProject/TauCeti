@@ -163,7 +163,9 @@ theorem map_toSubalgebra_of_sq (s : ℤ)
       (productSubalgebra s).map
         (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
   let fℚ := f.toRingHom.toRatAlgHom
-  have hfℚ : Function.Injective fℚ := fun x y h ↦ hf h
+  have hfℚ : Function.Injective fℚ := fun x y h ↦
+    hf (by simpa only [fℚ, RingHom.toRatAlgHom_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe] using h)
   have htr : (f ω).1 + (f ω).2 = 0 := by
     simpa [fℚ] using (trace_eq_fst_add_snd_of_algHom_prod fℚ hfℚ ω).symm
   have h2 : (f ω).2 = -(f ω).1 := eq_neg_of_add_eq_zero_right htr
@@ -198,6 +200,11 @@ noncomputable def equivProdOfOne : toSubalgebra 1 (by decide) ≃ₐ[ℤ] ℤ ×
   (equivProductOfSq 1 (by decide)).trans
     ((Subalgebra.equivOfEq _ _ productSubalgebra_one).trans (Subalgebra.topEquiv))
 
+/-- `equivProdOfOne` agrees with `equivProductOfSq 1` on underlying integer pairs. -/
+theorem equivProdOfOne_apply (z : toSubalgebra 1 (by decide)) :
+    equivProdOfOne z = (equivProductOfSq 1 (by decide) z : ℤ × ℤ) := by
+  simp [equivProdOfOne]
+
 /-- The rational coordinates of the discriminant-one order equivalence evaluate at both roots. -/
 @[simp↓] theorem coe_equivProdOfOne_apply (z : toSubalgebra 1 (by decide)) :
     (((equivProdOfOne z).1 : ℚ), ((equivProdOfOne z).2 : ℚ)) =
@@ -205,11 +212,11 @@ noncomputable def equivProdOfOne : toSubalgebra 1 (by decide) ≃ₐ[ℤ] ℤ ×
         (z : QuadraticAlgebra ℚ ((1 : ℤ) : ℚ) 0).im,
        (z : QuadraticAlgebra ℚ ((1 : ℤ) : ℚ) 0).re -
         (z : QuadraticAlgebra ℚ ((1 : ℤ) : ℚ) 0).im) := by
-  have h₁ := coe_equivProductOfSq_fst 1 (by decide) z
-  have h₂ := coe_equivProductOfSq_snd 1 (by decide) z
   ext
-  · simpa [equivProdOfOne] using h₁
-  · simpa [equivProdOfOne] using h₂
+  · rw [equivProdOfOne_apply, coe_equivProductOfSq_fst 1 (by decide) z]
+    simp only [Int.cast_one, one_mul]
+  · rw [equivProdOfOne_apply, coe_equivProductOfSq_snd 1 (by decide) z]
+    simp only [Int.cast_one, one_mul]
 
 /-- The discriminant-one order has four units. -/
 theorem card_units_toSubalgebra_one :

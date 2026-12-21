@@ -90,7 +90,7 @@ sending its square-root generator to `(u, -u)`. -/
 def algEquivProdOfSq [Invertible (2 : R)] {a : R}
     (u : Rˣ) (ha : a = (u : R) ^ 2) : QuadraticAlgebra R a 0 ≃ₐ[R] R × R :=
   algEquivProdOfRoots (u : R) (-(u : R)) (unitOfInvertible (2 : R) * u)
-    (by simp; ring) (by rw [ha]; ring) (by simp)
+    (by rw [Units.val_mul, val_unitOfInvertible]; ring) (by rw [ha]; ring) (by ring)
 
 /-- The unit-square specialization evaluates at the two opposite square roots. -/
 @[simp]
@@ -107,10 +107,14 @@ theorem algEquivProdOfSq_symm_apply [Invertible (2 : R)] {a : R} (u : Rˣ)
       ⟨⅟(2 : R) * (z.1 + z.2), (u⁻¹ : Rˣ) * ⅟(2 : R) * (z.1 - z.2)⟩ := by
   rw [algEquivProdOfSq, algEquivProdOfRoots_symm_apply]
   have hmul : (u : R) * (u⁻¹ : Rˣ) = 1 := Units.mul_inv u
+  have hinv : (((unitOfInvertible (2 : R) * u)⁻¹ : Rˣ) : R) = (u⁻¹ : Rˣ) * ⅟(2 : R) := by
+    rw [mul_inv_rev, Units.val_mul, val_inv_unitOfInvertible]
   ext
-  · simp
+  · dsimp only
+    rw [hinv]
     linear_combination ⅟(2 : R) * (z.1 + z.2) * hmul
-  · simp
+  · dsimp only
+    rw [hinv]
     ring
 
 /-- Under any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the norm is the
