@@ -203,35 +203,6 @@ theorem exists_norm_apply_dyadicWaveletAt_far {δ : ℝ} (hδ : 0 < δ) :
 
 /-! ### Case 2: Near-diagonal decay estimate -/
 
-/-- Exact radial integral of `u ↦ dist u y ^ (-(n + δ))` outside `closedBall y r`. -/
-private theorem integral_compl_closedBall_dist_rpow_neg {δ : ℝ} (hδ : 0 < δ) {r : ℝ} (hr : 0 < r)
-    (y : V) :
-    ∫ u in (closedBall y r)ᶜ, dist u y ^ (-((Module.finrank ℝ V : ℝ) + δ)) =
-      (Module.finrank ℝ V : ℝ) * (volume : Measure V).real (ball (0 : V) 1) * (r ^ (-δ) / δ) := by
-  have hpres := measurePreserving_add_right (volume : Measure V) y
-  have hemb := (MeasurableEquiv.addRight y : V ≃ᵐ V).measurableEmbedding
-  have hpre : (fun z : V ↦ z + y) ⁻¹' (closedBall y r)ᶜ = (closedBall (0 : V) r)ᶜ := by
-    ext z; simp [mem_closedBall, dist_eq_norm]
-  rw [← hpres.setIntegral_preimage_emb hemb, hpre]
-  have hfun : (fun z : V ↦ dist (z + y) y ^ (-((Module.finrank ℝ V : ℝ) + δ))) =
-      fun z ↦ ‖z‖ ^ (-((Module.finrank ℝ V : ℝ) + δ)) := by
-    ext z; simp [dist_eq_norm]
-  rw [hfun, integral_norm_rpow_compl_closedBall (by linarith) hr]
-  congr 1
-  have h1 : (Module.finrank ℝ V : ℝ) + -((Module.finrank ℝ V : ℝ) + δ) = -δ := by ring
-  rw [h1, neg_neg]
-
-
-/-- The sphere `sphere y r` has measure zero for `0 < r` in every finite-dimensional space
-(including subsingletons). -/
-private theorem ae_notMem_sphere (y : V) {r : ℝ} (hr : 0 < r) :
-    (sphere y r)ᶜ ∈ ae (volume : Measure V) := by
-  by_cases hnt : Nontrivial V
-  · rw [mem_ae_iff, compl_compl]; exact Measure.addHaar_sphere volume y r
-  · rw [not_nontrivial_iff_subsingleton] at hnt
-    have : (sphere y r)ᶜ = Set.univ := by ext z; simp [Subsingleton.elim z y, hr.ne]
-    rw [this]; exact Filter.univ_mem
-
 /-- Outer-region (`u ∉ closedBall y r`) pointwise bound on the near-diagonal tail integrand. -/
 private theorem norm_tail_integrand_outer_le
     {K : V → V → ℂ} {C_K : ℝ≥0} {δ' M₀ : ℝ} (_hM₀0 : 0 ≤ M₀)
@@ -291,7 +262,7 @@ private theorem ae_norm_tail_integrand_le
   have hr : 0 < r := zpow_pos (by norm_num) _
   have hs : 0 < s := zpow_pos (by norm_num) _
   set η := dyadicCutoffAt y s hs
-  filter_upwards [ae_notMem_sphere y hr] with u hu
+  filter_upwards [compl_mem_ae_iff.2 (Measure.addHaar_sphere_of_ne_zero volume y hr.ne')] with u hu
   by_cases hu4 : u ∈ ball y (4 * s)
   · rw [dyadicCutoffAt_eq_one_of_mem_ball hs hu4, sub_self, mul_zero, zero_mul, norm_zero]
     exact add_nonneg (Set.indicator_nonneg (fun _ _ ↦ by positivity) u)
@@ -371,7 +342,8 @@ private theorem norm_tail_inner_integral_le
   have hint2 : ∫ u, f₂ u = cVol * (2 * M₀ / δ') * (C_K : ℝ) *
       (2 : ℝ) ^ (-((k - j : ℤ) : ℝ) * δ') * (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) := by
     rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul,
-      integral_compl_closedBall_dist_rpow_neg hδ'0 hr y, ← hsr_pow]; ring
+      integral_dist_rpow_compl_closedBall hr (by linarith), ← sub_eq_add_neg, sub_add_cancel_left,
+      ← hsr_pow]; ring
   calc ‖∫ u, (K u v - K u y) * (1 - dyadicCutoffAt y s hs u) *
         (dyadicWaveletAt j x u - dyadicWaveletAt j x y)‖
       ≤ ∫ u, ‖(K u v - K u y) * (1 - dyadicCutoffAt y s hs u) *

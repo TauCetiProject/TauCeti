@@ -22,8 +22,8 @@ David–Journé almost-orthogonality kernel estimate
 2. Consequently, for any scale pair `(j, k)` and nonnegative measurable functions `f, g : V → ℝ≥0∞`,
    `∫⁻ x, ∫⁻ y, g x * (‖B (ψ_k^y) (ψ_j^x)‖ₑ * f y) ≤`
    `C * (C_K + C_W) * 2 ^ (-|k - j| * δ') * ‖g‖₂ * ‖f‖₂`.
-3. Summing over all scales `j, k : ℤ` via the discrete Schur test gives the full bilinear `L²`
-   frame bound:
+3. Summing over all scales `j, k : ℤ` via the discrete Schur test gives the multi-scale
+   bilinear `L²` Schur bound:
    `∑' j, ∑' k, ∫⁻ x, ∫⁻ y, g j x * (‖B (ψ_k^y) (ψ_j^x)‖ₑ * f k y) ≤`
    `C' * (C_K + C_W) * (∑' j, ‖g j‖₂²) ^ (1/2) * (∑' k, ‖f k‖₂²) ^ (1/2)`.
 
@@ -64,13 +64,8 @@ private theorem ae_scaleKernel_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r) (x : 
           (closedBall x r)ᶜ.indicator (fun y ↦ r ^ δ * dist y x ^ (-(n + δ))) y := by
   dsimp only
   set n : ℝ := (Module.finrank ℝ V : ℝ)
-  have hnull : (sphere x r)ᶜ ∈ ae (volume : Measure V) := by
-    by_cases hnt : Nontrivial V
-    · rw [mem_ae_iff, compl_compl]; exact Measure.addHaar_sphere volume x r
-    · rw [not_nontrivial_iff_subsingleton] at hnt
-      have : (sphere x r)ᶜ = Set.univ := by ext z; simp [Subsingleton.elim z x, hr.ne]
-      rw [this]; exact Filter.univ_mem
-  filter_upwards [hnull] with y hy
+  filter_upwards [compl_mem_ae_iff.2 (Measure.addHaar_sphere_of_ne_zero volume x hr.ne')]
+    with y hy
   by_cases hball : y ∈ ball x r
   · have hpow : r ^ (n + δ) ≤ (r + dist x y) ^ (n + δ) :=
       Real.rpow_le_rpow hr.le (le_add_of_nonneg_right dist_nonneg) (by positivity)
@@ -121,14 +116,7 @@ theorem lintegral_scaleKernel_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r) (x : V
           rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
   have hI₂ : ∫ y, g₂ y = (volume : Measure V).real (ball (0 : V) 1) * (n / δ) := by
     rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul]
-    have hpres := measurePreserving_add_right (volume : Measure V) x
-    have hemb := (MeasurableEquiv.addRight x : V ≃ᵐ V).measurableEmbedding
-    have hpre : (fun z : V ↦ z + x) ⁻¹' (closedBall x r)ᶜ = (closedBall (0 : V) r)ᶜ := by
-      ext z; simp [mem_closedBall, dist_eq_norm]
-    rw [← hpres.setIntegral_preimage_emb hemb, hpre]
-    have hfun : (fun z : V ↦ dist (z + x) x ^ (-(n + δ))) = fun z ↦ ‖z‖ ^ (-(n + δ)) := by
-      ext z; simp [dist_eq_norm]
-    rw [hfun, integral_norm_rpow_compl_closedBall (by linarith) hr]
+    rw [integral_dist_rpow_compl_closedBall hr (by linarith)]
     have h1 : n + -(n + δ) = -δ := by ring
     rw [h1, neg_neg]
     calc r ^ δ * (n * (volume : Measure V).real (ball (0 : V) 1) * (r ^ (-δ) / δ))

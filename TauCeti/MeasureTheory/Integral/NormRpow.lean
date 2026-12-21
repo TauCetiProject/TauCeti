@@ -359,6 +359,20 @@ theorem integral_norm_rpow_compl_closedBall {s : ℝ} (hs : s < -(Module.finrank
     neg_div]
   ring
 
+/-- The exact integral of the translated kernel `x ↦ dist x x₀ ^ s` outside a closed ball of
+positive radius centred at `x₀`, for `s < -dim E`. -/
+theorem integral_dist_rpow_compl_closedBall {x₀ : E} {s R : ℝ} (hR : 0 < R)
+    (hs : s < -(Module.finrank ℝ E : ℝ)) :
+    ∫ x in (closedBall x₀ R)ᶜ, dist x x₀ ^ s ∂mu =
+      (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) *
+        (R ^ ((Module.finrank ℝ E : ℝ) + s) / -((Module.finrank ℝ E : ℝ) + s)) := by
+  have hpre : (fun x : E => x + x₀) ⁻¹' (closedBall x₀ R)ᶜ = (closedBall (0 : E) R)ᶜ := by
+    ext x; simp [dist_eq_norm]
+  rw [← (measurePreserving_add_right mu x₀).setIntegral_preimage_emb
+    (MeasurableEquiv.addRight x₀).measurableEmbedding, hpre]
+  simpa only [dist_eq_norm, add_sub_cancel_right] using
+    integral_norm_rpow_compl_closedBall (mu := mu) hs hR
+
 /-- The exact integral of the kernel `x ↦ ‖x‖ ^ s` on a ball centred at the origin, for
 `-dim E < s`. The coefficient is stated using the chosen additive Haar measure, so the result
 applies to both Lebesgue volume and its scalar multiples. -/

@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -89,6 +87,7 @@ theorem neg (h : HasOffDiagKernel B K) : HasOffDiagKernel (-B) (-K) := by
 
 /-- For a standard kernel `K` and compactly supported Schwartz functions `f, g` with disjoint
 supports, the product `(x, y) ↦ K x y * f y * g x` is integrable on `V × V`. -/
+-- nolint: placement (Schwartz-test-function integrability for off-diagonal kernels)
 theorem integrable_uncurry_of_isStandardKernel {C : ℝ≥0} {δ : ℝ}
     (hK : IsStandardKernel K C δ) {f g : 𝓢(V, ℂ)}
     (hf : HasCompactSupport f) (hg : HasCompactSupport g)
@@ -354,6 +353,7 @@ variable {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ}
 /-- For a standard kernel `K` and a bounded measurable function `w : V → ℂ` vanishing on
 `ball x₀ (2 * r)`, the kernel difference `y ↦ (K x y - K x₀ y) * w y` is integrable for every
 `x ∈ ball x₀ r`. -/
+-- nolint: placement (Schwartz-test-function integrability for the `T(1)` pairing)
 theorem integrable_sub_mul_of_eqOn_zero (hK : IsStandardKernel K C δ) {x₀ x : V} {r : ℝ}
     (hx : x ∈ ball x₀ r) {w : V → ℂ} (hwm : AEStronglyMeasurable w volume) {M : ℝ}
     (hwM : ∀ y, ‖w y‖ ≤ M) (hw0 : ∀ y ∈ ball x₀ (2 * r), w y = 0) :
@@ -440,6 +440,7 @@ private theorem aestronglyMeasurable_uncurry_sub_mul (hK : IsStandardKernel K C 
 /-- For a standard kernel `K`, a bounded measurable function `w` vanishing on
 `ball x₀ (2 * r)`, and a Schwartz function `g` supported in `ball x₀ r`, the product
 `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable on `V × V`. -/
+-- nolint: placement (Schwartz-test-function integrability for the `T(1)` pairing)
 theorem integrable_uncurry_sub_mul (hK : IsStandardKernel K C δ) {x₀ : V} {r : ℝ} (hr : 0 < r)
     {w : V → ℂ} (hwm : AEStronglyMeasurable w volume) {M : ℝ} (hwM : ∀ y, ‖w y‖ ≤ M)
     (hw0 : ∀ y ∈ ball x₀ (2 * r), w y = 0) {g : 𝓢(V, ℂ)} (hgs : tsupport g ⊆ ball x₀ r) :
@@ -502,6 +503,7 @@ private theorem integrable_kernel_center_mul (hK : IsStandardKernel K C δ) {x�
   exact (integrableOn_iff_integrable_of_support_subset hsupp).1 (hcont.integrableOn_compact hhc)
 
 /-- Product integrability of the tail integrand `(x, y) ↦ (K x y - K x₀ y) * (1 - η y) * g x`. -/
+-- nolint: placement (Schwartz-test-function integrability for the `T(1)` pairing)
 theorem integrable_uncurry_sub_mul_one_sub (hK : IsStandardKernel K C δ) {x₀ : V} {r : ℝ}
     (hr : 0 < r) {η g : 𝓢(V, ℂ)} (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1)
     (hgs : tsupport g ⊆ ball x₀ r) :
@@ -622,25 +624,6 @@ theorem hasOneEqZero_iff {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] 
       pairingOne B K x₀ η g = 0 := by
   simp [HasOneEqZero, HasOneInBMO, memBMO_zero]
 
-/-- A locally integrable function multiplied by a compactly supported Schwartz function is
-integrable. -/
-theorem integrable_mul_schwartz_of_locallyIntegrable {b : V → ℂ}
-    (hb : LocallyIntegrable b volume) {g : 𝓢(V, ℂ)} (hgc : HasCompactSupport g) :
-    Integrable (fun x ↦ b x * g x) volume := by
-  have hloc : IntegrableOn b (tsupport g) volume := hb.integrableOn_isCompact hgc
-  have hm : AEStronglyMeasurable (fun x ↦ b x * g x) volume :=
-    hb.aestronglyMeasurable.mul g.continuous.aestronglyMeasurable
-  have hmaj : Integrable ((tsupport g).indicator fun x ↦
-      SchwartzMap.seminorm ℝ 0 0 g * ‖b x‖) volume := by
-    rw [integrable_indicator_iff (isClosed_tsupport _).measurableSet]
-    exact hloc.norm.const_mul _
-  refine hmaj.mono' hm (ae_of_all _ fun x ↦ ?_)
-  by_cases hx : x ∈ tsupport g
-  · rw [Set.indicator_of_mem hx, norm_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (SchwartzMap.norm_le_seminorm ℝ g x) (norm_nonneg _)
-  · have hgx : g x = 0 := (notMem_tsupport_iff_eventuallyEq.1 hx).self_of_nhds
-    simp [hx, hgx]
-
 namespace HasOneInBMO
 
 variable {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {b b' : V → ℂ}
@@ -650,7 +633,9 @@ theorem add_const (h : HasOneInBMO B K b) (c : ℂ) :
     HasOneInBMO B K (fun x ↦ b x + c) := by
   refine ⟨h.1.add (memLp_top_const c).memBMO, fun x₀ r η g hηc hη hgc hgs hg0 ↦ ?_⟩
   rw [h.2 x₀ r η g hηc hη hgc hgs hg0]
-  have hbg := integrable_mul_schwartz_of_locallyIntegrable h.1.locallyIntegrable hgc
+  have hbg : Integrable (fun x ↦ b x * g x) volume := by
+    simpa only [smul_eq_mul] using
+      h.1.locallyIntegrable.integrable_smul_right_of_hasCompactSupport g.continuous hgc
   have hcg : Integrable (fun x ↦ c * g x) volume := g.integrable.const_mul c
   simp_rw [add_mul]
   rw [integral_add hbg hcg, integral_const_mul, hg0, mul_zero, add_zero]
