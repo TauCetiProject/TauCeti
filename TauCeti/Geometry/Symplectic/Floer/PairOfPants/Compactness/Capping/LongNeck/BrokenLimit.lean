@@ -625,17 +625,7 @@ private theorem exists_strictMono_mass_and_isBubbleTree_capping_pants
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hLN n).1 hD subset_rfl hΩ.measurableSet hΩD
     (fun z hz ↦ hJt z (hDS hz)) ((hu (n + N)).of_le (by simp)) (hfl (n + N)) (hLN n).2 (hE (n + N))
   have hshift : Tendsto (fun n : ℕ ↦ n + N) atTop atTop := tendsto_add_atTop_nat N
-  -- Off the bubbling points the energy densities converge, since the maps converge in `C¹`.
   have hΩZ : Ω \ ↑Z ⊆ thricePuncturedSphereReal \ ↑Z := sdiff_subset_sdiff_left (hΩD.trans hDS)
-  have hlim := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
-    (fun z hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1).of_le (by simp))
-    (fun z hz x ↦
-      (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I).of_le (by simp))
-    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
-    (hΩ.sdiff Z.finite_toSet.isClosed) (hΩZ.trans sdiff_subset) (u := fun n ↦ u (n + N))
-    (fun n ↦ ((hu (n + N)).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩZ hz).1).mdifferentiableOn
-      (by simp)) (hv.mono hΩZ) ((hloc.mono hΩZ).comp_tendsto hshift)
-    fun α ↦ ((hdconv α).mono (inter_subset_inter_left _ hΩZ)).comp_tendsto hshift
   -- Near a bubbling point the capping datum is the pair-of-pants datum, so energy at least `δ`
   -- of the pair-of-pants datum concentrates there.
   have hconc' (z : ℝ × ℝ) (hz : z ∈ Z) (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in atTop,
@@ -647,10 +637,13 @@ private theorem exists_strictMono_mass_and_isBubbleTree_capping_pants
     filter_upwards [hshift.eventually (hconc z hz (min ε r) (lt_min hε hr))] with n hn
     exact le_setIntegral_ball_inter_of_le_setLIntegral_capping hq (hLN n).1 hΩ hΩD (hw n).2.1
       (hw n).1 (min_le_left _ _) ((ball_subset_ball (min_le_right _ _)).trans hrΩ) hn
-  -- The masses at the bubbling points.
+  -- The masses at the bubbling points, since off them the maps converge in `C¹`.
   obtain ⟨ψ, m, hψ, hf, -, hδm, hm, -⟩ :=
-    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration hΩ hZΩ
-      (fun n ↦ (hw n).1) (fun n ↦ (hw n).2.1) (fun n ↦ (hw n).2.2) hlim hconc'
+    hω.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants hq hHb
+      hHbs hD subset_rfl hΩ hΩD (fun z hz ↦ hJt z (hDS hz)) he he_inj (fun n ↦ (hLN n).1)
+      (fun n ↦ (hu (n + N)).of_le (by simp)) (fun n ↦ hfl (n + N)) (fun n ↦ (hLN n).2)
+      (fun n ↦ hE (n + N)) hZΩ hconc' (hv.mono hΩZ) ((hloc.mono hΩZ).comp_tendsto hshift)
+      fun α ↦ ((hdconv α).mono (inter_subset_inter_left _ hΩZ)).comp_tendsto hshift
   -- A further subsequence carries a bubble tree at every bubbling point.
   obtain ⟨⟨c, hc, hJcD⟩, B, hBD⟩ := And.intro (hJc _ hD hDS) (hB _ hD hDS)
   obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree_capping_pants hq hHb
