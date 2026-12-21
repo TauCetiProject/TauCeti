@@ -15,15 +15,16 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.Dynamics.FixedPoints.Persistence
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Transcritical bifurcations of the zeros of a one-parameter family of maps
 
-Let `f s : E → E` be a one-parameter family of maps of a finite-dimensional real normed space,
-jointly `C²` near `(t, 0)`, with the trivial zero `f s 0 = 0` for every `s` near `t`, and suppose
-that the derivative `D(f t)_0` vanishes. Write
+Let `f s : E → F` be a one-parameter family of maps from a finite-dimensional real normed space
+`E` to a real normed space `F`, jointly `C²` near `(t, 0)`, with the trivial zero `f s 0 = 0` for
+every `s` near `t`, and suppose that the derivative `D(f t)_0` vanishes. Write
 
 `A = ∂ₛ D(f s)_0 |_{s = t}`, `B = D²(f t)_0`, `H w = A w + B (w, w) / 2`,
 
@@ -56,11 +57,11 @@ orbit of period three, which shrinks onto the fixed point and re-emerges on the 
 of `(s, y) ↦ D(f s)_y` at `(t, 0)` is `(σ, h) ↦ σ A + B h`
 (`TauCeti.hasFDerivAt_fderiv_slice_right`).
 The zeros of `H` are nondegenerate, and they lie in a bounded ball, so the zeros of `K σ` in a
-slightly larger ball are in bijection with them, by the persistence of nondegenerate fixed points
-under small `C¹` perturbations (`IsCompact.exists_pos_forall_exists_bijOn_fixedPoints_inter`,
-applied to `w ↦ w - K σ w`). The positivity of `B (w, w)` away from `0` gives the a priori bound
-`‖y‖ ≤ C |s - t|` on the zeros of `f s`, which places every zero of `f s` in the ball of radius `r`
-at a point `σ w` with `w` in that larger ball.
+slightly larger ball are in bijection with them, by the persistence of nondegenerate zeros under
+small `C¹` perturbations (`IsCompact.exists_pos_forall_exists_bijOn_setOf_apply_eq_zero`). The
+positivity of `B (w, w)` away from `0` gives the a priori bound `‖y‖ ≤ C |s - t|` on the zeros of
+`f s`, which places every zero of `f s` in the ball of radius `r` at a point `σ w` with `w` in that
+larger ball.
 
 ## Main results
 
@@ -82,41 +83,10 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
 
-/-- Half the diagonal `w ↦ B (w, w) / 2` of a symmetric bounded bilinear map has derivative
-`B (w, ·)` at `w`. -/
-private theorem hasFDerivAt_half_smul_apply_apply {B : E →L[ℝ] E →L[ℝ] E}
-    (hB : ∀ v w, B v w = B w v) (w : E) :
-    HasFDerivAt (fun z ↦ (1 / 2 : ℝ) • B z z) (B w) w := by
-  refine ((B.hasFDerivAt_apply_self w).const_smul (1 / 2 : ℝ)).congr_fderiv
-    (ContinuousLinearMap.ext fun h ↦ ?_)
-  rw [smul_apply, add_apply, ContinuousLinearMap.flip_apply, hB h w, ← two_smul ℝ (B w h),
-    smul_smul]
-  norm_num
-
-/-- A bilinear map whose diagonal vanishes only at `0` grows quadratically on the diagonal, in
-finite dimensions. -/
-private theorem exists_pos_mul_norm_sq_le [FiniteDimensional ℝ E] {B : E →L[ℝ] E →L[ℝ] E}
-    (hB : ∀ w ≠ 0, B w w ≠ 0) : ∃ μ > 0, ∀ w, μ * ‖w‖ ^ 2 ≤ ‖B w w‖ := by
-  -- The minimum of `‖B w w‖` on the unit sphere is positive.
-  obtain ⟨μ, hμ, hμS⟩ := (isCompact_sphere (0 : E) 1).exists_forall_le'
-    (f := fun w ↦ ‖B w w‖) (Continuous.continuousOn (by fun_prop)) (a := 0) fun w hw ↦
-      norm_pos_iff.2 (hB w (ne_zero_of_mem_unit_sphere ⟨w, hw⟩))
-  refine ⟨μ, hμ, fun w ↦ ?_⟩
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp
-  -- Scale `w` to the unit sphere.
-  have hn : 0 < ‖w‖ := norm_pos_iff.2 hw
-  have hu := hμS (‖w‖⁻¹ • w) (by simp [norm_smul, hn.ne'])
-  have hBu : ‖B (‖w‖⁻¹ • w) (‖w‖⁻¹ • w)‖ = ‖B w w‖ / ‖w‖ ^ 2 := by
-    simp only [map_smul]
-    simp [norm_smul]
-    field_simp
-  rw [hBu, le_div_iff₀ (by positivity)] at hu
-  exact hu
-
-variable {f : ℝ → E → E} {t : ℝ}
+variable {f : ℝ → E → F} {t : ℝ}
 
 /-- **The linearization of `(s, y) ↦ D(f s)_y` at a transcritical point.** If `(s, y) ↦ f s y` is
 `C²` at `(t, 0)` and `D(f t)_0 = 0`, then for every `η > 0`, on a box around `(t, 0)`, the slice
@@ -127,7 +97,7 @@ private theorem exists_pos_norm_fderiv_sub_le (hf : ContDiffAt ℝ 2 (uncurry f)
     ∃ ρ > 0, ∀ s y, |s - t| < ρ → ‖y‖ < ρ → f s 0 = 0 ∧ DifferentiableAt ℝ (f s) y ∧
       ‖fderiv ℝ (f s) y - ((s - t) • deriv (fun s ↦ fderiv ℝ (f s) 0) t +
         fderiv ℝ (fderiv ℝ (f t)) 0 y)‖ ≤ η * (|s - t| + ‖y‖) := by
-  set G : ℝ × E → E →L[ℝ] E := fun p ↦ fderiv ℝ (f p.1) p.2
+  set G : ℝ × E → E →L[ℝ] F := fun p ↦ fderiv ℝ (f p.1) p.2
   obtain ⟨G', hG⟩ : ∃ G', HasFDerivAt G G' (t, 0) := ⟨_, hasFDerivAt_fderiv_slice_right hf⟩
   -- The derivative of `G` along the parameter is `A`, and along `E` it is `B`.
   have hpath : HasDerivAt (fun s : ℝ ↦ (s, (0 : E))) ((1 : ℝ), (0 : E)) t :=
@@ -169,19 +139,19 @@ private theorem exists_pos_norm_fderiv_sub_le (hf : ContDiffAt ℝ 2 (uncurry f)
 
 /-- **The second-order Taylor expansion of `f s` at a transcritical point.** On a box around
 `(t, 0)`, `f s y` is within `η (|s - t| + ‖y‖) ‖y‖` of `(s - t) A y + B (y, y) / 2`. -/
-private theorem norm_apply_sub_le {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[ℝ] E}
+private theorem norm_apply_sub_le {B : E →L[ℝ] E →L[ℝ] F} {A : E →L[ℝ] F}
     (hB : ∀ v w, B v w = B w v) {η ρ s : ℝ} (hη : 0 ≤ η) {y : E} (hs : |s - t| < ρ) (hy : ‖y‖ < ρ)
     (hbox : ∀ s y, |s - t| < ρ → ‖y‖ < ρ → f s 0 = 0 ∧ DifferentiableAt ℝ (f s) y ∧
       ‖fderiv ℝ (f s) y - ((s - t) • A + B y)‖ ≤ η * (|s - t| + ‖y‖)) :
-    ‖f s y - ((s - t) • A) y - (1 / 2 : ℝ) • B y y‖ ≤ η * (|s - t| + ‖y‖) * ‖y‖ := by
+    ‖f s y - ((s - t) • A) y - (2⁻¹ : ℝ) • B y y‖ ≤ η * (|s - t| + ‖y‖) * ‖y‖ := by
   -- The mean value inequality on the ball of radius `‖y‖`, where the derivative of the remainder
   -- is at most `η (|s - t| + ‖y‖)`.
   have hder (z : E) (hz : z ∈ closedBall (0 : E) ‖y‖) :
-      HasFDerivWithinAt (fun z ↦ f s z - ((s - t) • A) z - (1 / 2 : ℝ) • B z z)
+      HasFDerivWithinAt (fun z ↦ f s z - ((s - t) • A) z - (2⁻¹ : ℝ) • B z z)
         (fderiv ℝ (f s) z - (s - t) • A - B z) (closedBall 0 ‖y‖) z := by
     have hz' : ‖z‖ < ρ := (mem_closedBall_zero_iff.1 hz).trans_lt hy
     exact ((((hbox s z hs hz').2.1.hasFDerivAt.sub ((s - t) • A).hasFDerivAt)).sub
-      (hasFDerivAt_half_smul_apply_apply hB z)).hasFDerivWithinAt
+      (B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB z)).hasFDerivWithinAt
   have hbound (z : E) (hz : z ∈ closedBall (0 : E) ‖y‖) :
       ‖fderiv ℝ (f s) z - (s - t) • A - B z‖ ≤ η * (|s - t| + ‖y‖) := by
     have hz' := mem_closedBall_zero_iff.1 hz
@@ -199,7 +169,7 @@ private theorem norm_apply_sub_le {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[�
 `σ⁻¹ D(f (t + σ))_{σ w}`, and
 on the ball of radius `R` it is within `η (1 + R) R` of `H w = A w + B (w, w) / 2`, with derivative
 within `η (1 + R)` of `A + B (w, ·)`. -/
-private theorem rescale_estimates {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[ℝ] E}
+private theorem rescale_estimates {B : E →L[ℝ] E →L[ℝ] F} {A : E →L[ℝ] F}
     (hB : ∀ v w, B v w = B w v) {η ρ R σ : ℝ} (hη : 0 ≤ η) (hR : 0 ≤ R) (hσ : σ ≠ 0)
     (hσρ : |σ| * (R + 1) < ρ)
     (hbox : ∀ s y, |s - t| < ρ → ‖y‖ < ρ → f s 0 = 0 ∧ DifferentiableAt ℝ (f s) y ∧
@@ -207,7 +177,7 @@ private theorem rescale_estimates {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[�
     HasFDerivAt (fun w ↦ (σ ^ 2)⁻¹ • f (t + σ) (σ • w))
         (σ⁻¹ • fderiv ℝ (f (t + σ)) (σ • w)) w ∧
       ‖σ⁻¹ • fderiv ℝ (f (t + σ)) (σ • w) - (A + B w)‖ ≤ η * (1 + R) ∧
-      ‖(σ ^ 2)⁻¹ • f (t + σ) (σ • w) - (A w + (1 / 2 : ℝ) • B w w)‖ ≤ η * (1 + R) * R := by
+      ‖(σ ^ 2)⁻¹ • f (t + σ) (σ • w) - (A w + (2⁻¹ : ℝ) • B w w)‖ ≤ η * (1 + R) * R := by
   have hσ0 : 0 < |σ| := abs_pos.2 hσ
   have hs : |t + σ - t| < ρ := by
     rw [add_sub_cancel_left]
@@ -236,12 +206,12 @@ private theorem rescale_estimates {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[�
   · -- The value of `K σ` is `σ⁻²` times the Taylor remainder of `f (t + σ)` at `σ w`.
     have h := norm_apply_sub_le hB hη hs hy hbox
     rw [add_sub_cancel_left, norm_smul, Real.norm_eq_abs] at h
-    have heq : (σ ^ 2)⁻¹ • f (t + σ) (σ • w) - (A w + (1 / 2 : ℝ) • B w w) =
-        (σ ^ 2)⁻¹ • (f (t + σ) (σ • w) - (σ • A) (σ • w) - (1 / 2 : ℝ) • B (σ • w) (σ • w)) := by
+    have heq : (σ ^ 2)⁻¹ • f (t + σ) (σ • w) - (A w + (2⁻¹ : ℝ) • B w w) =
+        (σ ^ 2)⁻¹ • (f (t + σ) (σ • w) - (σ • A) (σ • w) - (2⁻¹ : ℝ) • B (σ • w) (σ • w)) := by
       simp only [smul_apply, map_smul, smul_sub]
       match_scalars <;> field_simp
     rw [heq, norm_smul, norm_inv, norm_pow, Real.norm_eq_abs]
-    calc (|σ| ^ 2)⁻¹ * ‖f (t + σ) (σ • w) - (σ • A) (σ • w) - (1 / 2 : ℝ) • B (σ • w) (σ • w)‖
+    calc (|σ| ^ 2)⁻¹ * ‖f (t + σ) (σ • w) - (σ • A) (σ • w) - (2⁻¹ : ℝ) • B (σ • w) (σ • w)‖
         ≤ (|σ| ^ 2)⁻¹ * (η * (|σ| + |σ| * ‖w‖) * (|σ| * ‖w‖)) := by gcongr
       _ = η * (1 + ‖w‖) * ‖w‖ := by field_simp
       _ ≤ η * (1 + R) * R := by gcongr
@@ -249,7 +219,7 @@ private theorem rescale_estimates {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[�
 /-- **The a priori bound.** If the diagonal of `B` grows like `μ ‖w‖²`, then on the box of
 `TauCeti.exists_pos_norm_fderiv_sub_le` for `η = μ / 4`, every zero `y` of `f s` has
 `‖y‖ ≤ (4 ‖A‖ / μ + 1) |s - t|`. -/
-private theorem norm_le_of_apply_eq_zero {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[ℝ] E}
+private theorem norm_le_of_apply_eq_zero {B : E →L[ℝ] E →L[ℝ] F} {A : E →L[ℝ] F}
     (hB : ∀ v w, B v w = B w v) {μ ρ s : ℝ} (hμ : 0 < μ) (hμB : ∀ w, μ * ‖w‖ ^ 2 ≤ ‖B w w‖)
     (hbox : ∀ s y, |s - t| < ρ → ‖y‖ < ρ → f s 0 = 0 ∧ DifferentiableAt ℝ (f s) y ∧
       ‖fderiv ℝ (f s) y - ((s - t) • A + B y)‖ ≤ μ / 4 * (|s - t| + ‖y‖))
@@ -258,16 +228,15 @@ private theorem norm_le_of_apply_eq_zero {B : E →L[ℝ] E →L[ℝ] E} {A : E 
   have h := norm_apply_sub_le hB (by positivity) hs hy hbox
   rw [hfy, zero_sub] at h
   -- `μ ‖y‖² / 2 ≤ ‖B (y, y) / 2‖ ≤ ‖A‖ |s - t| ‖y‖ + μ (|s - t| + ‖y‖) ‖y‖ / 4`.
-  have h₁ : ‖(1 / 2 : ℝ) • B y y‖ ≤ ‖A‖ * |s - t| * ‖y‖ + μ / 4 * (|s - t| + ‖y‖) * ‖y‖ := by
+  have h₁ : ‖(2⁻¹ : ℝ) • B y y‖ ≤ ‖A‖ * |s - t| * ‖y‖ + μ / 4 * (|s - t| + ‖y‖) * ‖y‖ := by
     have hA : ‖((s - t) • A) y‖ ≤ ‖A‖ * |s - t| * ‖y‖ := by
       rw [smul_apply, norm_smul, Real.norm_eq_abs]
       nlinarith [A.le_opNorm y, abs_nonneg (s - t)]
-    have := norm_sub_le (-((s - t) • A) y - (1 / 2 : ℝ) • B y y) (-((s - t) • A) y)
+    have := norm_sub_le (-((s - t) • A) y - (2⁻¹ : ℝ) • B y y) (-((s - t) • A) y)
     simp only [sub_sub_cancel_left, norm_neg] at this
     linarith
-  have h₂ : μ / 2 * ‖y‖ ^ 2 ≤ ‖(1 / 2 : ℝ) • B y y‖ := by
-    rw [norm_smul]
-    norm_num
+  have h₂ : μ / 2 * ‖y‖ ^ 2 ≤ ‖(2⁻¹ : ℝ) • B y y‖ := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
     linarith [hμB y]
   rcases (norm_nonneg y).eq_or_lt with hy0 | hy0
   · rw [← hy0]
@@ -279,15 +248,14 @@ private theorem norm_le_of_apply_eq_zero {B : E →L[ℝ] E →L[ℝ] E} {A : E 
 
 /-- The zeros of `H w = A w + B (w, w) / 2` satisfy `‖w‖ ≤ 4 ‖A‖ / μ` when the diagonal of `B`
 grows like `μ ‖w‖²`. -/
-private theorem norm_le_of_add_eq_zero {B : E →L[ℝ] E →L[ℝ] E} {A : E →L[ℝ] E} {μ : ℝ}
+private theorem norm_le_of_add_eq_zero {B : E →L[ℝ] E →L[ℝ] F} {A : E →L[ℝ] F} {μ : ℝ}
     (hμ : 0 < μ) (hμB : ∀ w, μ * ‖w‖ ^ 2 ≤ ‖B w w‖) {w : E}
-    (hw : A w + (1 / 2 : ℝ) • B w w = 0) : ‖w‖ ≤ 4 * ‖A‖ / μ := by
-  have h₁ : ‖(1 / 2 : ℝ) • B w w‖ ≤ ‖A‖ * ‖w‖ := by
+    (hw : A w + (2⁻¹ : ℝ) • B w w = 0) : ‖w‖ ≤ 4 * ‖A‖ / μ := by
+  have h₁ : ‖(2⁻¹ : ℝ) • B w w‖ ≤ ‖A‖ * ‖w‖ := by
     rw [eq_neg_of_add_eq_zero_right hw, norm_neg]
     exact A.le_opNorm w
-  have h₂ : μ / 2 * ‖w‖ ^ 2 ≤ ‖(1 / 2 : ℝ) • B w w‖ := by
-    rw [norm_smul]
-    norm_num
+  have h₂ : μ / 2 * ‖w‖ ^ 2 ≤ ‖(2⁻¹ : ℝ) • B w w‖ := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
     linarith [hμB w]
   rcases (norm_nonneg w).eq_or_lt with hw0 | hw0
   · rw [← hw0]
@@ -295,91 +263,49 @@ private theorem norm_le_of_add_eq_zero {B : E →L[ℝ] E →L[ℝ] E} {A : E �
   rw [le_div_iff₀ hμ]
   nlinarith [norm_nonneg A]
 
-/-- **Persistence of nondegenerate zeros.** Let `H` be a `C¹` map of a finite-dimensional space
-whose zeros are nondegenerate and lie in the open ball of radius `R`. For every `ε > 0` there is
-`δ > 0` such that the zeros in the closed ball of every map `K` that is `δ`-close to `H` in `C¹` on
-the ball are matched bijectively with those of `H`, each within `ε` of its partner, with `DK`
-invertible there. This is `IsCompact.exists_pos_forall_exists_bijOn_fixedPoints_inter` for the
-maps `w ↦ w - H w` and `w ↦ w - K w`. -/
-private theorem exists_pos_bijOn_setOf_eq_zero [FiniteDimensional ℝ E] {H : E → E}
-    {DH : E → E →L[ℝ] E} (hHd : ∀ w, HasFDerivAt H (DH w) w) (hDH : Continuous DH)
-    (hnd : ∀ w, H w = 0 → (DH w).IsInvertible) {R : ℝ} (hR : 0 < R)
-    (hZR : ∀ w, H w = 0 → ‖w‖ < R) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ K : E → E, (∀ w ∈ closedBall (0 : E) R, DifferentiableAt ℝ K w) →
-      (∀ w ∈ closedBall (0 : E) R, ‖K w - H w‖ ≤ δ) →
-      (∀ w ∈ closedBall (0 : E) R, ‖fderiv ℝ K w - DH w‖ ≤ δ) →
-      ∃ ψ : E → E, BijOn ψ {w | H w = 0} {w ∈ closedBall (0 : E) R | K w = 0} ∧
-        ∀ w, H w = 0 → dist (ψ w) w ≤ ε ∧ (fderiv ℝ K (ψ w)).IsInvertible := by
-  have hd (F : E → E) (w : E) (hF : DifferentiableAt ℝ F w) :
-      HasFDerivAt (fun w ↦ w - F w) (ContinuousLinearMap.id ℝ E - fderiv ℝ F w) w :=
-    (hasFDerivAt_id w).sub hF.hasFDerivAt
-  have hfix (F : E → E) (w : E) : IsFixedPt (fun w ↦ w - F w) w ↔ F w = 0 := by
-    simp only [IsFixedPt, sub_eq_self]
-  have hset (F : E → E) : fixedPoints (fun w ↦ w - F w) ∩ closedBall 0 R =
-      {w ∈ closedBall (0 : E) R | F w = 0} := by
-    ext w
-    simp only [mem_inter_iff, mem_fixedPoints, hfix, mem_ofPred_eq]
-    exact and_comm
-  have hHfd : fderiv ℝ H = DH := funext fun w ↦ (hHd w).fderiv
-  obtain ⟨δ, hδ, hpers⟩ :=
-    (isCompact_closedBall (0 : E) R).exists_pos_forall_exists_bijOn_fixedPoints_inter
-      (f := fun w ↦ w - H w)
-      (continuous_iff_continuousAt.2 fun w ↦
-        (hd H w (hHd w).differentiableAt).continuousAt).continuousOn
-      (fun x _ _ ↦ by
-        rw [show fderiv ℝ (fun w ↦ w - H w) = fun w ↦ ContinuousLinearMap.id ℝ E - DH w from
-          funext fun w ↦ by rw [(hd H w (hHd w).differentiableAt).fderiv, hHfd]]
-        exact (continuous_const.sub hDH).continuousAt)
-      (fun x _ hx ↦
-        ((hd H x (hHd x).differentiableAt).isNondegenerateFixedPt_iff_isInvertible_id_sub hx).2
-          (by rw [sub_sub_cancel, hHfd]; exact hnd x ((hfix H x).1 hx)))
-      (fun x _ hx ↦ by
-        rw [interior_closedBall _ hR.ne', mem_ball_zero_iff]
-        exact hZR x ((hfix H x).1 hx)) hε
-  refine ⟨δ, hδ, fun K hK hK₀ hK₁ ↦ ?_⟩
-  obtain ⟨ψ, hψ, hψp⟩ := hpers (fun w ↦ w - K w) (fun w hw ↦ (hd K w (hK w hw)).differentiableAt)
-    (fun w hw ↦ by simpa only [sub_sub_sub_cancel_left, norm_sub_rev] using hK₀ w hw)
-    (fun w hw ↦ by
-      rw [(hd K w (hK w hw)).fderiv, (hd H w (hHd w).differentiableAt).fderiv,
-        sub_sub_sub_cancel_left, norm_sub_rev, hHfd]
-      exact hK₁ w hw)
-  have hZ : fixedPoints (fun w ↦ w - H w) ∩ closedBall 0 R = {w | H w = 0} := by
-    rw [hset]
-    exact Set.ext fun w ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨mem_closedBall_zero_iff.2 (hZR w h).le, h⟩⟩
-  rw [hZ, hset] at hψ
-  refine ⟨ψ, hψ, fun w hw ↦ ⟨(hψp w (hZ ▸ hw)).1, ?_⟩⟩
-  -- At a nondegenerate fixed point of `w ↦ w - K w`, `DK` is invertible.
-  have h := ((hd K (ψ w) (hK _ (hψ.mapsTo hw).1)).isNondegenerateFixedPt_iff_isInvertible_id_sub
-    (hψp w (hZ ▸ hw)).2.1.isFixedPt).1 (hψp w (hZ ▸ hw)).2.1
-  rwa [sub_sub_cancel] at h
-
 /-- **Persistence of the zeros of `H` for the rescaled maps.** If the zeros of `H` are
 nondegenerate and lie in the open ball of radius `R`, then for every `ε > 0` and every small
 `σ ≠ 0`, the zeros of `w ↦ f (t + σ) (σ w)` in the closed ball of radius `R` are matched bijectively
 with those of `H`, each within `ε` of its partner, with `D(f (t + σ))` invertible at `σ` times
 it. -/
-private theorem exists_pos_bijOn_rescale [FiniteDimensional ℝ E] {B : E →L[ℝ] E →L[ℝ] E}
-    {A : E →L[ℝ] E} (hB : ∀ v w, B v w = B w v)
-    (hH : ∀ w, A w + (1 / 2 : ℝ) • B w w = 0 → (A + B w).IsInvertible)
+private theorem exists_pos_bijOn_rescale [FiniteDimensional ℝ E] {B : E →L[ℝ] E →L[ℝ] F}
+    {A : E →L[ℝ] F} (hB : ∀ v w, B v w = B w v)
+    (hH : ∀ w, A w + (2⁻¹ : ℝ) • B w w = 0 → (A + B w).IsInvertible)
     (hbox : ∀ η > 0, ∃ ρ > 0, ∀ s y, |s - t| < ρ → ‖y‖ < ρ → f s 0 = 0 ∧
       DifferentiableAt ℝ (f s) y ∧ ‖fderiv ℝ (f s) y - ((s - t) • A + B y)‖ ≤ η * (|s - t| + ‖y‖))
-    {R : ℝ} (hR : 0 < R) (hZR : ∀ w, A w + (1 / 2 : ℝ) • B w w = 0 → ‖w‖ < R) {ε : ℝ}
+    {R : ℝ} (hR : 0 < R) (hZR : ∀ w, A w + (2⁻¹ : ℝ) • B w w = 0 → ‖w‖ < R) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ κ > 0, ∀ σ ≠ 0, |σ| < κ → ∃ ψ : E → E,
-      BijOn ψ {w | A w + (1 / 2 : ℝ) • B w w = 0} {w ∈ closedBall 0 R | f (t + σ) (σ • w) = 0} ∧
-      ∀ w, A w + (1 / 2 : ℝ) • B w w = 0 →
+      BijOn ψ {w | A w + (2⁻¹ : ℝ) • B w w = 0} {w ∈ closedBall 0 R | f (t + σ) (σ • w) = 0} ∧
+      ∀ w, A w + (2⁻¹ : ℝ) • B w w = 0 →
         dist (ψ w) w ≤ ε ∧ (fderiv ℝ (f (t + σ)) (σ • ψ w)).IsInvertible := by
-  obtain ⟨δ, hδ, hpers⟩ := exists_pos_bijOn_setOf_eq_zero
-    (fun w ↦ A.hasFDerivAt.add (hasFDerivAt_half_smul_apply_apply hB w))
-    (continuous_const.add B.continuous) hH hR hZR hε
+  -- The persistence of the zeros of `H` in the closed ball of radius `R`.
+  have hHd (w : E) : HasFDerivAt (fun w ↦ A w + (2⁻¹ : ℝ) • B w w) (A + B w) w :=
+    A.hasFDerivAt.add (B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB w)
+  have hHfd : fderiv ℝ (fun w ↦ A w + (2⁻¹ : ℝ) • B w w) = fun w ↦ A + B w :=
+    funext fun w ↦ (hHd w).fderiv
+  have hZ : {w ∈ closedBall (0 : E) R | A w + (2⁻¹ : ℝ) • B w w = 0} =
+      {w | A w + (2⁻¹ : ℝ) • B w w = 0} :=
+    Set.ext fun w ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨mem_closedBall_zero_iff.2 (hZR w h).le, h⟩⟩
+  obtain ⟨δ, hδ, hpers⟩ :=
+    (isCompact_closedBall (0 : E) R).exists_pos_forall_exists_bijOn_setOf_apply_eq_zero
+      (fun w _ ↦ (hHd w).differentiableAt)
+      (fun w _ _ ↦ by rw [hHfd]; exact (continuous_const.add B.continuous).continuousAt)
+      (fun w _ hw ↦ by rw [hHfd]; exact hH w hw)
+      (fun w _ hw ↦ by rw [interior_closedBall _ hR.ne', mem_ball_zero_iff]; exact hZR w hw) hε
   -- The rescaled maps are `δ`-close to `H` in `C¹` on the ball, for `σ` small.
   obtain ⟨η, hη0, hηδ₁, hηδ₂⟩ : ∃ η > 0, η * (1 + R) ≤ δ ∧ η * (1 + R) * R ≤ δ := by
-    refine ⟨δ / ((1 + R) * (R + 1)), by positivity, ?_, ?_⟩ <;>
-      rw [div_mul_eq_mul_div] <;> try rw [div_mul_eq_mul_div]
-    all_goals
-      rw [div_le_iff₀ (by positivity)]
-      nlinarith [mul_nonneg (mul_nonneg hδ.le (by positivity : (0 : ℝ) ≤ 1 + R)) hR.le,
-        mul_nonneg hδ.le (by positivity : (0 : ℝ) ≤ 1 + R)]
+    have h1R : 0 < 1 + R := by linarith
+    have hηc : δ / ((1 + R) * (1 + R)) * (1 + R) = δ / (1 + R) := by field_simp
+    have hδc : δ / (1 + R) ≤ δ := div_le_self hδ.le (by linarith)
+    have hδcR : δ / (1 + R) * R ≤ δ := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ h1R]
+      nlinarith
+    refine ⟨δ / ((1 + R) * (1 + R)), by positivity, ?_, ?_⟩
+    · rw [hηc]
+      exact hδc
+    · rw [hηc]
+      exact hδcR
   obtain ⟨ρ, hρ, hboxρ⟩ := hbox η hη0
   refine ⟨ρ / (R + 1), by positivity, fun σ hσ hσκ ↦ ?_⟩
   have hσρ : |σ| * (R + 1) < ρ := by rwa [lt_div_iff₀ (by positivity)] at hσκ
@@ -387,17 +313,20 @@ private theorem exists_pos_bijOn_rescale [FiniteDimensional ℝ E] {B : E →L[�
     rescale_estimates hB hη0.le hR.le hσ hσρ hboxρ (mem_closedBall_zero_iff.1 hw)
   obtain ⟨ψ, hψ, hψp⟩ := hpers (fun w ↦ (σ ^ 2)⁻¹ • f (t + σ) (σ • w))
     (fun w hw ↦ (hest w hw).1.differentiableAt) (fun w hw ↦ (hest w hw).2.2.trans hηδ₂)
-    (fun w hw ↦ by rw [(hest w hw).1.fderiv]; exact (hest w hw).2.1.trans hηδ₁)
+    (fun w hw ↦ by rw [(hest w hw).1.fderiv, hHfd]; exact (hest w hw).2.1.trans hηδ₁)
   -- The zeros of `σ⁻² f (t + σ) (σ w)` are those of `f (t + σ) (σ w)`.
   have hset : {w ∈ closedBall (0 : E) R | (σ ^ 2)⁻¹ • f (t + σ) (σ • w) = 0} =
       {w ∈ closedBall (0 : E) R | f (t + σ) (σ • w) = 0} := by
     simp only [smul_eq_zero, inv_eq_zero, pow_eq_zero_iff two_ne_zero, hσ, false_or]
-  rw [hset] at hψ
-  refine ⟨ψ, hψ, fun w hw ↦ ⟨(hψp w hw).1, ?_⟩⟩
-  have h := (hψp w hw).2
+  rw [hset, hZ] at hψ
+  have hψp' (w : E) (hw : A w + (2⁻¹ : ℝ) • B w w = 0) :=
+    hψp w (mem_closedBall_zero_iff.2 (hZR w hw).le) hw
+  refine ⟨ψ, hψ, fun w hw ↦ ⟨(hψp' w hw).1, ?_⟩⟩
+  have h := (hψp' w hw).2
   rwa [(hest _ (hψ.mapsTo hw).1).1.fderiv,
     ContinuousLinearMap.isInvertible_smul_iff (inv_ne_zero hσ)] at h
 
+omit [NormedSpace ℝ F] in
 /-- **Scaling the rescaled zeros.** If every zero `y` of `f s` in the ball of radius `r` has
 `‖y‖ ≤ C |σ|`, with `C ≤ R` and `|σ| R ≤ r`, then multiplication by `σ ≠ 0` maps the zeros of
 `w ↦ f s (σ w)` in the ball of radius `R` bijectively onto the zeros of `f s` in the ball of
@@ -415,10 +344,11 @@ private theorem bijOn_smul_setOf_apply_eq_zero {s σ r R C : ℝ} (hσ : σ ≠ 
       inv_mul_le_iff₀ (abs_pos.2 hσ)]
     nlinarith [hprio y hy hfy, abs_nonneg σ]
 
-/-- **The zeros near a transcritical point.** Let `f s` be a family of maps of a finite-dimensional
-real normed space, jointly `C²` at `(t, 0)`, with `f s 0 = 0` for `s` near `t` and `D(f t)_0 = 0`.
-Put `A = ∂ₛ D(f s)_0 |_{s = t}`, `B = D²(f t)_0` and `H w = A w + B (w, w) / 2`, and suppose that
-`B (w, w) ≠ 0` for `w ≠ 0` and that `A + B (w, ·)` is invertible at every zero `w` of `H`.
+/-- **The zeros near a transcritical point.** Let `f s : E → F` be a family of maps from a
+finite-dimensional real normed space, jointly `C²` at `(t, 0)`, with `f s 0 = 0` for `s` near `t`
+and `D(f t)_0 = 0`. Put `A = ∂ₛ D(f s)_0 |_{s = t}`, `B = D²(f t)_0` and
+`H w = A w + B (w, w) / 2`, and suppose that `B (w, w) ≠ 0` for `w ≠ 0` and that `A + B (w, ·)` is
+invertible at every zero `w` of `H`.
 
 Then there are `r > 0`, with the closed ball of radius `r` inside any prescribed neighbourhood `V`
 of `0`, and `C` such that every zero `y` of `f s` in that ball satisfies `‖y‖ ≤ C |s - t|` for `s`
@@ -429,23 +359,28 @@ theorem exists_pos_setOf_apply_eq_zero_transcritical [FiniteDimensional ℝ E]
     (hf : ContDiffAt ℝ 2 (uncurry f) (t, 0)) (h0 : ∀ᶠ s in 𝓝 t, f s 0 = 0)
     (hD : fderiv ℝ (f t) 0 = 0) (hB : ∀ w ≠ 0, fderiv ℝ (fderiv ℝ (f t)) 0 w w ≠ 0)
     (hH : ∀ w, deriv (fun s ↦ fderiv ℝ (f s) 0) t w +
-        (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ (f t)) 0 w w = 0 →
+        (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ (f t)) 0 w w = 0 →
       (deriv (fun s ↦ fderiv ℝ (f s) 0) t + fderiv ℝ (fderiv ℝ (f t)) 0 w).IsInvertible)
     {V : Set E} (hV : V ∈ 𝓝 0) :
     ∃ r > 0, closedBall 0 r ⊆ V ∧ {y ∈ closedBall 0 r | f t y = 0} = {0} ∧
       ∃ C, (∀ᶠ s in 𝓝 t, ∀ y ∈ closedBall (0 : E) r, f s y = 0 → ‖y‖ ≤ C * |s - t|) ∧
       ∀ ε > 0, ∀ᶠ s in 𝓝[≠] t, ∃ φ : E → E,
         BijOn φ {w | deriv (fun s ↦ fderiv ℝ (f s) 0) t w +
-            (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ (f t)) 0 w w = 0}
+            (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ (f t)) 0 w w = 0}
           {y ∈ closedBall 0 r | f s y = 0} ∧
         ∀ w, deriv (fun s ↦ fderiv ℝ (f s) 0) t w +
-            (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ (f t)) 0 w w = 0 →
+            (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ (f t)) 0 w w = 0 →
           ‖φ w - (s - t) • w‖ ≤ ε * |s - t| ∧ (fderiv ℝ (f s) (φ w)).IsInvertible := by
   set A := deriv (fun s ↦ fderiv ℝ (f s) 0) t
   set B := fderiv ℝ (fderiv ℝ (f t)) 0
   have hBs : ∀ v w, B v w = B w v := (hf.uncurry_left).isSymmSndFDerivAt (by simp)
   have hbox := fun η (hη : 0 < η) ↦ exists_pos_norm_fderiv_sub_le hf h0 hD hη
-  obtain ⟨μ, hμ, hμB⟩ := exists_pos_mul_norm_sq_le hB
+  -- The diagonal of `B` grows quadratically, as an anisotropic quadratic map.
+  obtain ⟨μ, hμ, hμB⟩ := QuadraticMap.Anisotropic.exists_pos_mul_norm_sq_le
+    (Q := LinearMap.BilinMap.toQuadraticMap (ContinuousLinearMap.toLinearMap₁₂ B))
+    (fun w hw ↦ by_contra fun h ↦ hB w h (by simpa using hw))
+    ((show Continuous fun w ↦ B w w by fun_prop).congr fun w ↦ by simp)
+  replace hμB (w : E) : μ * ‖w‖ ^ 2 ≤ ‖B w w‖ := by simpa using hμB w
   obtain ⟨C, hC⟩ : ∃ C, C = 4 * ‖A‖ / μ + 1 := ⟨_, rfl⟩
   have hC1 : 1 ≤ C := by
     rw [hC]

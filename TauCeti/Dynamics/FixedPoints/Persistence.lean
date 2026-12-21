@@ -58,6 +58,10 @@ On a compact set `K` the local statements combine.
   in `K` and their signed count `∑ sign det (1 - D)` do not change
   (`IsCompact.exists_pos_forall_ncard_fixedPoints_inter_eq`,
   `IsCompact.exists_pos_forall_finsum_sign_det_eq`).
+* In the same way, the nondegenerate zeros in `K` of a map `H : E → F` from a finite-dimensional
+  space, lying in the interior of `K`, correspond bijectively to the zeros in `K` of every map that
+  is `C¹`-close to `H` on `K` (`IsCompact.exists_pos_forall_exists_bijOn_setOf_apply_eq_zero`):
+  they are the fixed points of `x ↦ x - L (H x)`, for the inverse `L` of `DH` at one zero.
 
 These are the openness statements behind the genericity of nondegenerate fixed points: the maps
 whose fixed points in `K` are all nondegenerate form a `C¹`-open set. Once a localized
@@ -355,5 +359,116 @@ theorem exists_pos_forall_finsum_sign_det_eq [FiniteDimensional ℝ E]
   refine ⟨δ, hδ, fun g hg hg₀ hg₁ ↦ ?_⟩
   obtain ⟨φ, hφ, hφx⟩ := h g hg hg₀ hg₁
   exact (finsum_mem_eq_of_bijOn φ hφ fun x hx ↦ by rw [(hφx x hx).2.2]).symm
+
+omit [NormedSpace ℝ E] in
+/-- A map with no zeros in a compact set `K`, continuous on `K`, is bounded away from `0` on `K`,
+so there is `δ > 0` such that no map within `δ` of it on `K` vanishes on `K`. -/
+private theorem exists_pos_forall_ne_zero {F : Type*} [NormedAddCommGroup F] {H : E → F}
+    (hK : IsCompact K) (hH : ContinuousOn H K) (h0 : ∀ x ∈ K, H x ≠ 0) :
+    ∃ δ > 0, ∀ G : E → F, (∀ x ∈ K, ‖G x - H x‖ ≤ δ) → ∀ x ∈ K, G x ≠ 0 := by
+  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le' hH.norm fun x hx ↦ norm_pos_iff.2 (h0 x hx)
+  refine ⟨m / 2, half_pos hm, fun G hG x hx hGx ↦ ?_⟩
+  have h := hG x hx
+  rw [hGx, zero_sub, norm_neg] at h
+  linarith [hmK x hx]
+
+/-- The nonempty case of `IsCompact.exists_pos_forall_exists_bijOn_setOf_apply_eq_zero`, given a
+linear isomorphism `e : E ≃ F`: the zeros of a map `G : E → F` are the fixed points of
+`x ↦ x - e⁻¹ (G x)`, to which `IsCompact.exists_pos_forall_exists_bijOn_fixedPoints_inter`
+applies. -/
+private theorem exists_pos_forall_exists_bijOn_setOf_apply_eq_zero_of_equiv [FiniteDimensional ℝ E]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃L[ℝ] F) {H : E → F}
+    (hK : IsCompact K) (hHd : ∀ x ∈ K, DifferentiableAt ℝ H x)
+    (hH₁ : ∀ x ∈ K, H x = 0 → ContinuousAt (fderiv ℝ H) x)
+    (hnd : ∀ x ∈ K, H x = 0 → (fderiv ℝ H x).IsInvertible)
+    (hint : ∀ x ∈ K, H x = 0 → x ∈ interior K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ G : E → F, (∀ x ∈ K, DifferentiableAt ℝ G x) →
+      (∀ x ∈ K, ‖G x - H x‖ ≤ δ) → (∀ x ∈ K, ‖fderiv ℝ G x - fderiv ℝ H x‖ ≤ δ) →
+      ∃ ψ : E → E, BijOn ψ {x ∈ K | H x = 0} {x ∈ K | G x = 0} ∧
+        ∀ x ∈ K, H x = 0 → dist (ψ x) x ≤ ε ∧ (fderiv ℝ G (ψ x)).IsInvertible := by
+  have hHc : ContinuousOn H K := fun x hx ↦ (hHd x hx).continuousAt.continuousWithinAt
+  -- The zeros of a map `G` are the fixed points of `x ↦ x - L (G x)`, with `L = e⁻¹ : F → E`.
+  set L : F →L[ℝ] E := (e.symm : F →L[ℝ] E)
+  have hd (G : E → F) (x : E) (hG : DifferentiableAt ℝ G x) :
+      HasFDerivAt (fun x ↦ x - L (G x)) (ContinuousLinearMap.id ℝ E - L.comp (fderiv ℝ G x)) x :=
+    (hasFDerivAt_id x).sub (L.hasFDerivAt.comp x hG.hasFDerivAt)
+  have hfix (G : E → F) (x : E) : IsFixedPt (fun x ↦ x - L (G x)) x ↔ G x = 0 := by
+    simp only [IsFixedPt, sub_eq_self, L, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.map_eq_zero_iff]
+  have hset (G : E → F) : fixedPoints (fun x ↦ x - L (G x)) ∩ K = {x ∈ K | G x = 0} :=
+    Set.ext fun x ↦ ⟨fun h ↦ ⟨h.2, (hfix G x).1 h.1⟩, fun h ↦ ⟨(hfix G x).2 h.2, h.1⟩⟩
+  have hinv (D : E →L[ℝ] F) :
+      (ContinuousLinearMap.id ℝ E - (ContinuousLinearMap.id ℝ E - L.comp D)).IsInvertible ↔
+        D.IsInvertible := by
+    rw [sub_sub_cancel, ContinuousLinearMap.isInvertible_equiv_comp]
+  have hcont (x : E) (hx : x ∈ K) (hHx : H x = 0) :
+      ContinuousAt (fderiv ℝ fun x ↦ x - L (H x)) x := by
+    have heq : (fun y ↦ ContinuousLinearMap.id ℝ E - L.comp (fderiv ℝ H y)) =ᶠ[𝓝 x]
+        fderiv ℝ fun x ↦ x - L (H x) := by
+      filter_upwards [mem_interior_iff_mem_nhds.1 (hint x hx hHx)] with y hy
+      exact (hd H y (hHd y hy)).fderiv.symm
+    exact (continuousAt_const.sub (continuousAt_const.clm_comp (hH₁ x hx hHx))).congr heq
+  obtain ⟨δ, hδ, hpers⟩ := hK.exists_pos_forall_exists_bijOn_fixedPoints_inter
+    (f := fun x ↦ x - L (H x)) (continuousOn_id.sub (L.continuous.comp_continuousOn hHc))
+    (fun x hx hfx ↦ hcont x hx ((hfix H x).1 hfx))
+    (fun x hx hfx ↦ ((hd H x (hHd x hx)).isNondegenerateFixedPt_iff_isInvertible_id_sub hfx).2
+      ((hinv _).2 (hnd x hx ((hfix H x).1 hfx))))
+    (fun x hx hfx ↦ hint x hx ((hfix H x).1 hfx)) hε
+  -- A map `δ / (‖L‖ + 1)`-close to `H` gives a map `δ`-close to `x ↦ x - L (H x)`.
+  set η := δ / (‖L‖ + 1)
+  have hsmall (a : ℝ) (ha : a ≤ η) : ‖L‖ * a ≤ δ := by
+    have h1 : (‖L‖ + 1) * η = δ := mul_div_cancel₀ δ (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_left ha (norm_nonneg L), (by positivity : 0 ≤ η)]
+  refine ⟨η, by positivity, fun G hG hG₀ hG₁ ↦ ?_⟩
+  obtain ⟨ψ, hψ, hψp⟩ := hpers (fun x ↦ x - L (G x))
+    (fun x hx ↦ (hd G x (hG x hx)).differentiableAt)
+    (fun x hx ↦ by
+      rw [sub_sub_sub_cancel_left, ← map_sub]
+      exact (L.le_opNorm _).trans (hsmall _ (by rw [norm_sub_rev]; exact hG₀ x hx)))
+    (fun x hx ↦ by
+      rw [(hd G x (hG x hx)).fderiv, (hd H x (hHd x hx)).fderiv, sub_sub_sub_cancel_left,
+        ← ContinuousLinearMap.comp_sub]
+      exact (L.opNorm_comp_le _).trans (hsmall _ (by rw [norm_sub_rev]; exact hG₁ x hx)))
+  rw [hset, hset] at hψ
+  refine ⟨ψ, hψ, fun x hx hHx ↦ ⟨(hψp x ⟨(hfix H x).2 hHx, hx⟩).1, ?_⟩⟩
+  have hy := hψ.mapsTo ⟨hx, hHx⟩
+  exact (hinv _).1 (((hd G _ (hG _ hy.1)).isNondegenerateFixedPt_iff_isInvertible_id_sub
+    ((hfix G _).2 hy.2)).1 (hψp x ⟨(hfix H x).2 hHx, hx⟩).2.1)
+
+/-- **The zeros in a compact set persist under small `C¹` perturbations.**
+
+Let `H : E → F` be a map from a finite-dimensional real normed space, differentiable on a compact
+set `K`, with derivative continuous at its zeros in `K`, which are nondegenerate (`DH` is
+invertible there) and lie in the interior of `K`. For every `ε > 0` there is `δ > 0` with the
+following property. If `G` is differentiable on `K`, within `δ` of `H` on `K`, and its derivative
+is within `δ` of that of `H` on `K`, then some map `ψ` is a bijection from the zeros of `H` in `K`
+to those of `G` in `K`. It moves each point by at most `ε`, and `DG` is invertible at its values.
+
+This is `IsCompact.exists_pos_forall_exists_bijOn_fixedPoints_inter` for the maps
+`x ↦ x - L (H x)` and `x ↦ x - L (G x)`, where `L` is the inverse of `DH` at a zero of `H`. -/
+theorem exists_pos_forall_exists_bijOn_setOf_apply_eq_zero [FiniteDimensional ℝ E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {H : E → F} (hK : IsCompact K)
+    (hHd : ∀ x ∈ K, DifferentiableAt ℝ H x)
+    (hH₁ : ∀ x ∈ K, H x = 0 → ContinuousAt (fderiv ℝ H) x)
+    (hnd : ∀ x ∈ K, H x = 0 → (fderiv ℝ H x).IsInvertible)
+    (hint : ∀ x ∈ K, H x = 0 → x ∈ interior K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ G : E → F, (∀ x ∈ K, DifferentiableAt ℝ G x) →
+      (∀ x ∈ K, ‖G x - H x‖ ≤ δ) → (∀ x ∈ K, ‖fderiv ℝ G x - fderiv ℝ H x‖ ≤ δ) →
+      ∃ ψ : E → E, BijOn ψ {x ∈ K | H x = 0} {x ∈ K | G x = 0} ∧
+        ∀ x ∈ K, H x = 0 → dist (ψ x) x ≤ ε ∧ (fderiv ℝ G (ψ x)).IsInvertible := by
+  have hHc : ContinuousOn H K := fun x hx ↦ (hHd x hx).continuousAt.continuousWithinAt
+  by_cases hZ : ∃ x ∈ K, H x = 0
+  swap
+  · -- Without zeros of `H` in `K`, the maps close to `H` have none either.
+    push Not at hZ
+    obtain ⟨δ, hδ, hG⟩ := hK.exists_pos_forall_ne_zero hHc hZ
+    refine ⟨δ, hδ, fun G _ hG₀ _ ↦ ⟨id, ?_, fun x hx hHx ↦ absurd hHx (hZ x hx)⟩⟩
+    have he (G' : E → F) (h : ∀ x ∈ K, G' x ≠ 0) : {x ∈ K | G' x = 0} = ∅ :=
+      eq_empty_of_forall_notMem fun x hx ↦ h x hx.1 hx.2
+    rw [he H hZ, he G (hG G hG₀)]
+    exact bijOn_empty id
+  obtain ⟨x₀, hx₀K, hx₀⟩ := hZ
+  obtain ⟨e, -⟩ := hnd x₀ hx₀K hx₀
+  exact hK.exists_pos_forall_exists_bijOn_setOf_apply_eq_zero_of_equiv e hHd hH₁ hnd hint hε
 
 end IsCompact
