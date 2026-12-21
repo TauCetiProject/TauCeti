@@ -22,7 +22,8 @@ the hat complex of the new diagram, by block Gaussian elimination
 the same homology.
 
 **The two families.** Write `K` for the generators of the new diagram using `Sum.inr 1` on `A`
-and `L` for those using `Sum.inr 0` (`TauCeti.HeegaardRegionSystem.fingerMoveTipGenerators`).
+and `L` for those using `Sum.inr 0` (`TauCeti.HeegaardRegionSystem.fingerMoveTipGenerators`, in
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Tip`).
 Exchanging the new point is a bijection `K ≃ L`
 (`TauCeti.HeegaardRegionSystem.fingerMoveTipEquiv`), and the generators outside `K ∪ L` are
 exactly the old ones (`TauCeti.HeegaardRegionSystem.compl_union_fingerMoveTipGenerators`,
@@ -54,11 +55,6 @@ differential between old and new generators, which are not computed here.
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.fingerMoveTipGenerators`: the generators of the new diagram using
-  a given new point.
-* `TauCeti.HeegaardRegionSystem.fingerMoveTipEquiv`: exchanging the new point.
-* `TauCeti.HeegaardRegionSystem.fingerMoveGeneratorComplEquiv`: the old generators are the
-  generators using neither new point.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipContraction`: the contraction of the
   hat complex of the new diagram cancelling the pairs of new generators.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipHomologyEquiv`: the induced
@@ -93,114 +89,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
 
-section Generator
-
-/-- The generators of the diagram after a finger move using the new point `Sum.inr k` on the
-`α`-curve of the finger. -/
-def fingerMoveTipGenerators (k : Fin 2) : Set (H.fingerMove hP).Generator :=
-  {g | (g.2 (H.alpha P.alphaStart) : Point ⊕ Fin 2) = Sum.inr k}
-
-variable {H hP} {g : (H.fingerMove hP).Generator} {k : Fin 2}
-
-@[simp]
-theorem mem_fingerMoveTipGenerators :
-    g ∈ H.fingerMoveTipGenerators hP k ↔
-      (g.2 (H.alpha P.alphaStart) : Point ⊕ Fin 2) = Sum.inr k :=
-  Iff.rfl
-
-/-- A generator using a new point matches the `α`-curve of the finger with the `β`-curve it
-crosses, on which the new points lie. -/
-theorem fst_alpha_of_mem_fingerMoveTipGenerators (hg : g ∈ H.fingerMoveTipGenerators hP k) :
-    g.1 (H.alpha P.alphaStart) = H.beta P.betaStart := by
-  have hβ := (H.fingerMove hP).beta_coe g (H.alpha P.alphaStart)
-  rw [mem_fingerMoveTipGenerators.mp hg] at hβ
-  simpa using hβ.symm
-
-theorem fingerMoveTipGenerator_mem_fingerMoveTipGenerators (y : (H.fingerMove hP).Generator)
-    (hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart) (k : Fin 2) :
-    H.fingerMoveTipGenerator hP y hy k ∈ H.fingerMoveTipGenerators hP k :=
-  fingerMoveTipGenerator_val_alpha k
-
-/-- A generator using the new point `Sum.inr k` is the generator using `Sum.inr k` built from
-itself. -/
-theorem fingerMoveTipGenerator_eq_self (hg : g ∈ H.fingerMoveTipGenerators hP k) :
-    H.fingerMoveTipGenerator hP g (fst_alpha_of_mem_fingerMoveTipGenerators hg) k = g := by
-  refine (H.fingerMove hP).point_injective (funext fun i => ?_)
-  by_cases hi : i = H.alpha P.alphaStart
-  · subst hi
-    simpa using hg.symm
-  · simp [hi]
-
-/-- For distinct `k ≠ l`, the generators using `Sum.inr k` and those using `Sum.inr l` are
-disjoint. -/
-theorem disjoint_fingerMoveTipGenerators {k l : Fin 2} (hkl : k ≠ l) :
-    Disjoint (H.fingerMoveTipGenerators hP k) (H.fingerMoveTipGenerators hP l) :=
-  Set.disjoint_left.mpr fun _ hk hl => hkl (Sum.inr_injective (hk.symm.trans hl))
-
-variable (H hP) in
-/-- **Exchanging the new point.** The generators using the new point `Sum.inr k` correspond to
-those using `Sum.inr l`, by replacing the point on the `α`-curve of the finger with `Sum.inr l`.
-For `k ≠ l` this exchanges the two new points; for `k = l` it is the identity. -/
-def fingerMoveTipEquiv (k l : Fin 2) :
-    H.fingerMoveTipGenerators hP k ≃ H.fingerMoveTipGenerators hP l where
-  toFun g := ⟨H.fingerMoveTipGenerator hP g
-    (fst_alpha_of_mem_fingerMoveTipGenerators g.property) l,
-    fingerMoveTipGenerator_mem_fingerMoveTipGenerators _ _ l⟩
-  invFun g := ⟨H.fingerMoveTipGenerator hP g
-    (fst_alpha_of_mem_fingerMoveTipGenerators g.property) k,
-    fingerMoveTipGenerator_mem_fingerMoveTipGenerators _ _ k⟩
-  left_inv g := Subtype.ext <| by
-    simp only [fingerMoveTipGenerator_fingerMoveTipGenerator]
-    exact fingerMoveTipGenerator_eq_self g.property
-  right_inv g := Subtype.ext <| by
-    simp only [fingerMoveTipGenerator_fingerMoveTipGenerator]
-    exact fingerMoveTipGenerator_eq_self g.property
-
-@[simp]
-theorem coe_fingerMoveTipEquiv_apply {k l : Fin 2} (g : H.fingerMoveTipGenerators hP k) :
-    (H.fingerMoveTipEquiv hP k l g : (H.fingerMove hP).Generator) =
-      H.fingerMoveTipGenerator hP g (fst_alpha_of_mem_fingerMoveTipGenerators g.property) l :=
-  (rfl)
-
-@[simp]
-theorem fingerMoveTipEquiv_symm {k l : Fin 2} :
-    (H.fingerMoveTipEquiv hP k l).symm = H.fingerMoveTipEquiv hP l k :=
-  (rfl)
-
-variable (H hP) in
-/-- **The old generators are the generators using neither new point.** -/
-theorem compl_union_fingerMoveTipGenerators :
-    (H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ =
-      Set.range (H.fingerMoveGenerator hP) := by
-  ext g
-  simp only [Set.mem_compl_iff, Set.mem_union, mem_fingerMoveTipGenerators, not_or,
-    Set.mem_range]
-  refine ⟨fun ⟨h₁, h₀⟩ => ?_, ?_⟩
-  · rcases H.exists_eq_fingerMoveGenerator_or_eq_fingerMoveTipGenerator hP g with
-      ⟨x, rfl⟩ | ⟨hy, k, hk⟩
-    · exact ⟨x, rfl⟩
-    · rw [hk, fingerMoveTipGenerator_val_alpha] at h₁ h₀
-      fin_cases k <;> simp_all
-  · rintro ⟨x, rfl⟩
-    simp
-
-variable (H hP) in
-/-- The old generators, as the generators of the diagram after the finger move using neither new
-point. -/
-noncomputable def fingerMoveGeneratorComplEquiv :
-    H.Generator ≃ ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
-      Set (H.fingerMove hP).Generator) :=
-  (Equiv.ofInjective _ (H.fingerMoveGenerator_injective hP)).trans
-    (Equiv.subtypeEquivRight fun g => by rw [compl_union_fingerMoveTipGenerators])
-
-@[simp]
-theorem coe_fingerMoveGeneratorComplEquiv_apply (x : H.Generator) :
-    (H.fingerMoveGeneratorComplEquiv hP x : (H.fingerMove hP).Generator) =
-      H.fingerMoveGenerator hP x := by
-  simp [fingerMoveGeneratorComplEquiv]
-
-end Generator
-
 section Order
 
 variable {H hP}
@@ -215,14 +103,11 @@ private theorem TipPrecedes.trans {g g' g'' : (H.fingerMove hP).Generator}
     (h : TipPrecedes g g') (h' : TipPrecedes g' g'') : TipPrecedes g g'' := by
   obtain ⟨D, hD, hz, h0, hne⟩ := h
   obtain ⟨E, hE, hz', h0', -⟩ := h'
-  have hc : (D + E) ∘ Sum.inl = D ∘ Sum.inl + E ∘ Sum.inl := by
-    ext r
-    simp
   refine ⟨D + E, hD.add hE, fun z => by rw [Pi.add_apply, hz z, hz' z, add_zero], ?_,
     fun h => hne ?_⟩
-  · rw [hc]
+  · rw [Pi.add_comp]
     exact add_nonneg h0 h0'
-  · rw [hc] at h
+  · rw [Pi.add_comp] at h
     exact ((add_eq_zero_iff_of_nonneg_left h0 h0').mp h).1
 
 private theorem WeaklyAdmissible.not_tipPrecedes_self (hW : H.WeaklyAdmissible)
@@ -245,6 +130,7 @@ private theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.Weakl
       (H.fingerMoveTipEquiv hP 1 0 g) = 1 := by
   have h := hW.hatCoefficient_fingerMoveTipGenerator_one_zero (hP := hP) (y := g)
     (hy := fst_alpha_of_mem_fingerMoveTipGenerators g.property) χ e
+  rw [coe_fingerMoveTipEquiv_apply]
   rwa [fingerMoveTipGenerator_eq_self g.property] at h
 
 /-- A domain counted by the hat differential from a generator `g` using the second new point to
@@ -260,6 +146,7 @@ private theorem tipPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 �
   have hT : (H.fingerMove hP).IsDomainBetween g' (H.fingerMoveTipEquiv hP 1 0 g') T := by
     have := isDomainBetween_fingerMove_single_inr_one (hP := hP) (y := g')
       (hy := fst_alpha_of_mem_fingerMoveTipGenerators g'.property)
+    rw [coe_fingerMoveTipEquiv_apply]
     rwa [fingerMoveTipGenerator_eq_self g'.property] at this
   have hE : (H.fingerMove hP).IsDomainBetween g g' (D + -T) := hD.add hT.neg
   have hinl : (D + -T) ∘ Sum.inl = D ∘ Sum.inl := by
