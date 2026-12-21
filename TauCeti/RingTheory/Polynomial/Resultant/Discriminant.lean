@@ -190,11 +190,13 @@ are `1`. -/
   nontriviality R
   have hderiv : (X ^ n - C a).derivative = C (n : R) * X ^ (n - 1) := by
     simp [derivative_X_pow]
-  rw [(monic_X_pow_sub_C a hn).discr_eq_neg_one_pow_mul_resultant_deriv, natDegree_X_pow_sub_C,
-    hderiv, resultant_C_mul_right, resultant_X_pow_right _ _ _ (natDegree_X_pow_sub_C a).le]
+  have hcoeff : (X ^ n - C a).coeff 0 = -a := by
+    simp [coeff_X_pow, Ne.symm hn]
   -- The extra sign `(-1) ^ (n * (n - 1))` from `resultant_X_pow_right` is `1` since `n * (n - 1)`
   -- is even.
-  simp [coeff_X_pow, Ne.symm hn, (Nat.even_mul_pred_self n).neg_one_pow]
+  rw [(monic_X_pow_sub_C a hn).discr_eq_neg_one_pow_mul_resultant_deriv, natDegree_X_pow_sub_C,
+    hderiv, resultant_C_mul_right, resultant_X_pow_right _ _ _ (natDegree_X_pow_sub_C a).le,
+    hcoeff, (Nat.even_mul_pred_self n).neg_one_pow]
   ring
 
 end Polynomial
@@ -306,7 +308,7 @@ theorem discr_C_mul_of_natDegree_eq {f : R[X]} (a : R)
   have hfilt : (univ.filter fun i : Fin (f.natDegree - 1 + f.natDegree) ↦
       ¬ (i : ℕ) = 2 * f.natDegree - 2) = univ.erase ⟨2 * f.natDegree - 2, by omega⟩ := by
     ext i; simp [Fin.ext_iff]
-  simp [hfilt]
+  simp only [hfilt, card_erase_of_mem, mem_univ, card_univ, Fintype.card_fin]
   omega
 
 /-- Over a commutative ring without zero divisors, scaling a polynomial of degree `n` by a nonzero
