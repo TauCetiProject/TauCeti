@@ -41,6 +41,27 @@ section RationalMaurerCartan
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [DecidableEq ι] [DecidableEq 𝕜]
 
+omit [DecidableEq 𝕜] in
+/-- The right Maurer–Cartan form of a finite power sum divided by a scalar power sum
+at a fixed spectral parameter where the denominator does not vanish. -/
+theorem rightMaurerCartan_inv_smul_sum {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {d m : ℕ} (p_c : Fin d → E → 𝕜)
+    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) (v : E) :
+    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
+    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
+    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
+      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v) +
+        (-(p s ^ 2)⁻¹ * (∑ k : Fin d, z ^ (k : ℕ) * fderiv 𝕜 (p_c k) s v)) • P s) *
+        ((p s)⁻¹ • P s)⁻¹ʳ := by
+  intro p P
+  rw [(hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).rightMaurerCartan_apply]
+  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
+    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
+  rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
+
 /-- Evaluating the entrywise rational quotient gives the frame wherever its scalar
 denominator does not vanish. -/
 theorem map_eval_div_eq_rationalFrame {K T : Type*} [Field K] [DecidableEq K]

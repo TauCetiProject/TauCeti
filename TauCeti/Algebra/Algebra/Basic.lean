@@ -130,8 +130,7 @@ theorem inv_smul_add_smul_mul_smul_inv {K 𝔸 : Type*} [Field K] [Ring 𝔸] [A
     (p⁻¹ • dP + (-(p ^ 2)⁻¹ * dp) • P) * (p • Ring.inverse P) =
       dP * Ring.inverse P - (dp / p) • 1 := by
   have h : p * (-(p ^ 2)⁻¹ * dp) = -(dp / p) := by field_simp
-  rw [mul_smul_comm, add_mul, smul_mul_assoc, smul_mul_assoc, smul_add, smul_smul,
-    smul_smul, mul_inv_cancel₀ hp, one_smul, Ring.mul_inverse_cancel _ hP, h, neg_smul,
-    sub_eq_add_neg]
+  simp only [add_mul, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul, mul_inv_cancel₀ hp,
+    one_smul, Ring.mul_inverse_cancel _ hP, h, neg_smul, sub_eq_add_neg]
 
 end TauCeti

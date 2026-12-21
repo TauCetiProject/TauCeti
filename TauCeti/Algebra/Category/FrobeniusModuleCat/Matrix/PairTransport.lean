@@ -210,24 +210,40 @@ private theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).hom.app a).val = (G a.as).val := by
-  change ((h.toFunctorObjIso a).inv ≫ (gaugeFamilyIso σ G A s₀).hom ≫
-    ((h.gauge G).toFunctorObjIso a).hom).val = _
+  have happ : (h.gaugeNatIso G).hom.app a =
+      (h.toFunctorObjIso a).inv ≫ (gaugeFamilyIso σ G A s₀).hom ≫
+        ((h.gauge G).toFunctorObjIso a).hom := by
+    unfold gaugeNatIso
+    rw [Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom]
+    rw [Iso.trans_hom, NatTrans.comp_app, Functor.mapIso_hom, Functor.const_map_app]
+    rw [toFunctorIso, toFunctorIso, Functor.isoCopyObj_hom_app, Functor.isoCopyObj_inv_app]
+    -- The copied functors' object images reduce to the corresponding rank-`n` systems.
+    rfl
+  rw [happ]
   simp only [comp_val, toFunctorObjIso_inv_val, gaugeFamilyIso_hom_val, toFunctorObjIso_hom_val]
   have he : (G a.as * B a.as * (G s₀)⁻¹) * G s₀ * (B a.as)⁻¹ = G a.as := by
     simp [mul_assoc]
-  simpa only [Units.val_mul, Matrix.mul_assoc] using congrArg Units.val he
+  simpa only [Units.val_mul, Matrix.mul_assoc] using! congrArg Units.val he
 
 /-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
 private theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val := by
-  change ((((h.gauge G).toFunctorObjIso a).inv ≫ (gaugeFamilyIso σ G A s₀).inv) ≫
-    (h.toFunctorObjIso a).hom).val = _
+  have happ : (h.gaugeNatIso G).inv.app a =
+      (((h.gauge G).toFunctorObjIso a).inv ≫ (gaugeFamilyIso σ G A s₀).inv) ≫
+        (h.toFunctorObjIso a).hom := by
+    unfold gaugeNatIso
+    rw [Iso.trans_inv, NatTrans.comp_app, Iso.symm_inv]
+    rw [Iso.trans_inv, NatTrans.comp_app, Functor.mapIso_inv, Functor.const_map_app]
+    rw [toFunctorIso, toFunctorIso, Functor.isoCopyObj_hom_app, Functor.isoCopyObj_inv_app]
+    -- The copied functors' object images reduce to the corresponding rank-`n` systems.
+    rfl
+  rw [happ]
   simp only [comp_val, toFunctorObjIso_hom_val, gaugeFamilyIso_inv_val, toFunctorObjIso_inv_val]
   have he : B a.as * (G s₀)⁻¹ * (G a.as * B a.as * (G s₀)⁻¹)⁻¹ = (G a.as)⁻¹ := by
     simp [mul_assoc]
-  simpa only [Units.val_mul, Matrix.mul_assoc] using congrArg Units.val he
+  simpa only [Units.val_mul, Matrix.mul_assoc] using! congrArg Units.val he
 
 /-- The hom component after identifying the endpoints with the given system families. -/
 @[simp↓] theorem IsPairTrivialized.eqToHom_comp_gaugeNatIso_hom_app_comp_eqToHom_val

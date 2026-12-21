@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import TauCeti.Analysis.Calculus.FDeriv.Div
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
@@ -71,6 +70,12 @@ variable {𝕜}
 theorem rightMaurerCartan_apply (O : E → 𝔸) (x v : E) :
     rightMaurerCartan 𝕜 O x v = fderiv 𝕜 O x v * (O x)⁻¹ʳ :=
   (rfl)
+
+/-- Compute the right Maurer–Cartan form directly from a specified Fréchet derivative. -/
+theorem _root_.HasFDerivAt.rightMaurerCartan_apply {O : E → 𝔸} {L : E →L[𝕜] 𝔸} {x : E}
+    (h : HasFDerivAt O L x) (v : E) :
+    rightMaurerCartan 𝕜 O x v = L v * (O x)⁻¹ʳ := by
+  rw [TauCeti.rightMaurerCartan_apply, h.fderiv]
 
 /-- The `fderiv` is the right Maurer–Cartan form multiplied by the value of the map at an
 invertible point. -/
@@ -214,25 +219,6 @@ theorem _root_.DifferentiableAt.fderiv_comp_apply_eq_rightMaurerCartan_apply_mul
   simpa only [sub_apply, comp_apply, flip_apply, mul_apply'] using
     DFunLike.congr_fun
       (hB.hasFDerivAt_comp_of_eventuallyEq_mul_right hB₂ hφ hBu hB₂u hhor).fderiv v
-
-/-- The right Maurer–Cartan form of a finite power sum divided by a scalar power sum
-at a fixed spectral parameter where the denominator does not vanish. -/
-theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) (v : E) :
-    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
-    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
-    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
-      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v) +
-        (-(p s ^ 2)⁻¹ * (∑ k : Fin d, z ^ (k : ℕ) * fderiv 𝕜 (p_c k) s v)) • P s) *
-        ((p s)⁻¹ • P s)⁻¹ʳ := by
-  intro p P
-  rw [rightMaurerCartan_apply, (hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).fderiv]
-  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
-    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
-  rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
 
 section Inverse
 

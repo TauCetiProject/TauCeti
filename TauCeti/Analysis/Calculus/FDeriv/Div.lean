@@ -10,11 +10,15 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
-# Fréchet derivative of quotients into a normed field
+# Fréchet derivative of scalar and vector-valued quotients
 
 This file provides the Fréchet quotient rule (`HasStrictFDerivAt.div`, `HasFDerivWithinAt.div`,
 and `HasFDerivAt.div`) for functions taking values in a normed field `𝕜'` over a nontrivially
 normed base field `𝕜`.
+
+`HasFDerivAt.inv_smul` differentiates `t ↦ p(t)⁻¹ • P(t)` with a scalar denominator and
+a numerator in a normed space. For finite power sums at a fixed spectral parameter,
+see `TauCeti.hasFDerivAt_inv_smul_sum` in `FDeriv/RationalFrame`.
 -/
 
 public section
@@ -66,25 +70,13 @@ theorem _root_.HasFDerivAt.div (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' 
   exact hf.div hg hq
 
 open ContinuousLinearMap in
-/-- Derivative of a finite power sum in a normed algebra divided by a nonzero scalar
-power sum, differentiating the coefficients at a fixed parameter `z`. -/
-theorem hasFDerivAt_inv_smul_sum {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) :
-    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
-    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
+/-- Derivative of a vector-valued map scaled by the reciprocal of a scalar function
+at a point where the scalar is nonzero. -/
+theorem _root_.HasFDerivAt.inv_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {p : E → 𝕜} {P : E → F} {dp : E →L[𝕜] 𝕜} {dP : E →L[𝕜] F}
+    (hp : HasFDerivAt p dp x) (hP : HasFDerivAt P dP x) (hu : p x ≠ 0) :
     HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
-      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) +
-        ((toSpanSingleton 𝕜 (-(p s ^ 2)⁻¹)).comp
-          (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s)).smulRight (P s)) s := by
-  intro p P
-  have hp_f : HasFDerivAt p (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s) s :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (z ^ (k : ℕ))
-  have hP_f : HasFDerivAt P (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) s :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (z ^ (k : ℕ))
-  exact ((hasFDerivAt_inv hp_ne).comp s hp_f).fun_smul hP_f
+      ((p x)⁻¹ • dP + ((toSpanSingleton 𝕜 (-(p x ^ 2)⁻¹)).comp dp).smulRight (P x)) x :=
+  ((hasFDerivAt_inv hu).comp x hp).fun_smul hP
 
 end TauCeti

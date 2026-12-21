@@ -322,22 +322,20 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
 theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
-    ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val := by
-  unfold gaugeNatIso
-  -- The endpoints of the component reduce to the rank-`n` systems at `a.back`.
-  erw [@NatIso.ofComponents_hom_app]
-  exact gaugeFamilyIso_hom_val σ γ A a.back
+    ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
+  -- NatIso.ofComponents uses gaugeFamilyIso σ γ A a.back by definition.
+  -- The endpoints are not syntactically in toFunctor_obj form.
+  gaugeFamilyIso_hom_val σ γ A a.back
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
 @[simp]
 theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
-    ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val := by
-  unfold gaugeNatIso
-  -- The endpoints of the component reduce to the rank-`n` systems at `a.back`.
-  erw [@NatIso.ofComponents_inv_app]
-  exact gaugeFamilyIso_inv_val σ γ A a.back
+    ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
+  -- NatIso.ofComponents uses gaugeFamilyIso σ γ A a.back by definition.
+  -- The endpoints are not syntactically in toFunctor_obj form.
+  gaugeFamilyIso_inv_val σ γ A a.back
 
 end TimeTransport
 
