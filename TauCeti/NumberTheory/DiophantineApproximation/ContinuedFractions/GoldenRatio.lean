@@ -45,8 +45,9 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
   `TauCeti.tendsto_den_convergent_goldenRatio_mul_abs`: at the `n`-th convergent `p / q`,
   `q * |q * φ - p| = (1 - (-ψ ^ 2) ^ (n + 1)) / √5`, which tends to `1 / √5`.
-* `Odd.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five`: at every odd index the scaled
-  error is strictly below its limit `1 / √5`.
+* `TauCeti.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff`,
+  `Even.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio` show that the scaled error is
+  strictly below `1 / √5` exactly at odd indices and strictly above it at even indices.
 
 ## References
 
@@ -212,12 +213,23 @@ theorem den_convergent_goldenRatio_mul_abs (n : ℕ) :
         simp only [mul_pow]; ring
     _ = (1 - (-ψ ^ 2) ^ (n + 1)) / √5 := by rw [h1, h2, one_pow]
 
-/-- At every odd index the scaled error for the golden ratio is strictly below `1 / √5`. -/
-theorem _root_.Odd.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five {k : ℕ} (hk : Odd k) :
-    (convDen φ k : ℝ) * |convErr φ k| < 1 / √5 := by
-  rw [convErr_def, convDen_def, convNum_def, den_convergent_goldenRatio_mul_abs]
-  refine div_lt_div_of_pos_right (sub_lt_self _ (hk.add_one.pow_pos ?_)) (by positivity)
-  exact neg_ne_zero.mpr (pow_ne_zero _ goldenConj_ne_zero)
+/-- At every even index the scaled error for the golden ratio is strictly above `1 / √5`. -/
+theorem _root_.Even.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio {k : ℕ} (hk : Even k) :
+    1 / √5 < (convDen φ k : ℝ) * |convErr φ k| := by
+  rw [convErr_def, convDen_def, convNum_def, den_convergent_goldenRatio_mul_abs,
+    div_lt_div_iff_of_pos_right (by positivity), lt_sub_iff_add_lt]
+  exact add_lt_of_neg_right _ (hk.add_one.pow_neg (neg_neg_of_pos (sq_pos_of_neg goldenConj_neg)))
+
+/-- The scaled error for the golden ratio is strictly below `1 / √5` exactly at odd indices. -/
+theorem convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff (k : ℕ) :
+    (convDen φ k : ℝ) * |convErr φ k| < 1 / √5 ↔ Odd k := by
+  rcases Nat.even_or_odd k with hk | hk
+  · exact iff_of_false hk.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio.not_gt
+      (Nat.not_odd_iff_even.mpr hk)
+  · refine iff_of_true ?_ hk
+    rw [convErr_def, convDen_def, convNum_def, den_convergent_goldenRatio_mul_abs]
+    refine div_lt_div_of_pos_right (sub_lt_self _ (hk.add_one.pow_pos ?_)) (by positivity)
+    exact neg_ne_zero.mpr (pow_ne_zero _ goldenConj_ne_zero)
 
 /-- Along the convergents `p / q` of the golden ratio, `q * |q * φ - p|` tends to `1 / √5`: the
 constant `√5` in Hurwitz's theorem is attained in the limit by the convergents of `φ`. -/

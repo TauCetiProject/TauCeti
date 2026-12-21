@@ -133,7 +133,8 @@ example : ¬∀ q : ℕ, 0 < q → q < 3 →
 
 /-- **Check.** Explicitly, `‖2√2‖ = 3 - 2√2 = 0.17…` is smaller than `‖3√2‖ = 3√2 - 4 = 0.24…`. -/
 example : ‖((2 * √2 : ℝ) : UnitAddCircle)‖ < ‖((3 * √2 : ℝ) : UnitAddCircle)‖ := by
-  obtain ⟨hlo, hhi⟩ := TauCeti.sqrt_two_bounds
+  have hlo := sqrt_two_gt_d6
+  have hhi := sqrt_two_lt_d6
   have r2 : round (2 * √2) = 3 := by
     rw [round_eq, Int.floor_eq_iff]
     constructor <;> push_cast <;> linarith
@@ -155,18 +156,15 @@ example : 5 * |5 * √2 - 7| < 1 / √5 ∧ 5 * √2 - 7 < 1 / 12 := by
   have hlt := abs_convErr_lt_inv_convDen_succ (irrational_sqrt_two.not_of_terminatedAt 3)
   rw [herr, h3] at hlt
   refine ⟨?_, (le_abs_self _).trans_lt (by exact_mod_cast hlt)⟩
-  obtain ⟨hlo, hhi⟩ := TauCeti.sqrt_two_bounds
-  have h5 := TauCeti.sqrt_five_bounds.2
-  rw [lt_div_iff₀ (sqrt_pos.2 (by norm_num)), abs_of_pos (by linarith)]
-  nlinarith
+  rw [lt_div_iff₀ (sqrt_pos.2 (by norm_num)), abs_of_pos (by linarith [sqrt_two_gt_d6])]
+  nlinarith [sqrt_two_gt_d6, sqrt_two_lt_d6, sqrt_five_lt_d6]
 
 /-- **Check.** At `7/5`, the error `5√2 - 7` rounds to `0.0711` and the scaled error
 `5 |5√2 - 7|` rounds to `0.3553`. -/
 example : 0.07106 < 5 * √2 - 7 ∧ 5 * √2 - 7 < 0.07107 ∧
     0.3553 < 5 * |5 * √2 - 7| ∧ 5 * |5 * √2 - 7| < 0.35535 := by
-  obtain ⟨hl, hu⟩ := TauCeti.sqrt_two_bounds
-  rw [abs_of_pos (by linarith)]
-  and_intros <;> linarith
+  rw [abs_of_pos (by linarith [sqrt_two_gt_d6])]
+  and_intros <;> linarith [sqrt_two_gt_d6, sqrt_two_lt_d6]
 
 /-! ### Three gaps -/
 

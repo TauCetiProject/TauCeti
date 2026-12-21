@@ -21,12 +21,20 @@ open Real
 
 namespace TauCeti
 
-/-- The square root of two lies between `1.414213` and `1.414214`. -/
-theorem sqrt_two_bounds : 1.414213 < √2 ∧ √2 < 1.414214 :=
-  ⟨lt_sqrt_of_sq_lt (by norm_num), (sqrt_lt' (by norm_num)).2 (by norm_num)⟩
+/-- The square root of two is greater than `1.414213`. -/
+theorem sqrt_two_gt_d6 : 1.414213 < √2 :=
+  lt_sqrt_of_sq_lt (by norm_num)
 
-/-- The square root of five lies between `2.2360679` and `2.236068`. -/
-theorem sqrt_five_bounds : 2.2360679 < √5 ∧ √5 < 2.236068 :=
-  ⟨lt_sqrt_of_sq_lt (by norm_num), (sqrt_lt' (by norm_num)).2 (by norm_num)⟩
+/-- The square root of two is less than `1.414214`. -/
+theorem sqrt_two_lt_d6 : √2 < 1.414214 :=
+  (sqrt_lt' (by norm_num)).2 (by norm_num)
+
+/-- The square root of five is greater than `2.2360679`. -/
+theorem sqrt_five_gt_d7 : 2.2360679 < √5 :=
+  lt_sqrt_of_sq_lt (by norm_num)
+
+/-- The square root of five is less than `2.236068`. -/
+theorem sqrt_five_lt_d6 : √5 < 2.236068 :=
+  (sqrt_lt' (by norm_num)).2 (by norm_num)
 
 end TauCeti
