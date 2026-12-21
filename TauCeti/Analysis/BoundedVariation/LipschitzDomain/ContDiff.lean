@@ -11,6 +11,7 @@ import TauCeti.Analysis.BoundedVariation.ReducedBoundary.ContinuousNormal
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
+import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!

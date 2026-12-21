@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.BoundedVariation.BlowUp
@@ -19,6 +18,7 @@ import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
+import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -64,15 +64,8 @@ Lebesgue measure with surface measure in a chart then give the almost-everywhere
 At a point near which `s` is an open half-space `{z | ⟪z - x, ν⟫ < 0}`, as on a facet of a convex
 polytope, the outer normal is `ν` (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`).
 
-A point of the graph at which the function is differentiable is an essential boundary point of
-the epigraph (`TauCeti.mem_essentialBoundary_of_eventually_mem_iff`), since near it the set is the
-superlevel set of a function with nonzero derivative. Every frontier point of a local epigraph is
-such a graph point (`TauCeti.fst_eq_of_mem_frontier_of_eventually_mem_iff`).
-
 ## Main results
 
-* `TauCeti.mem_essentialBoundary_of_eventually_mem_iff`: a point of a differentiable graph is an
-  essential boundary point of the epigraph.
 * `TauCeti.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_fst_inter`: blow-ups of an epigraph
   at a point of differentiability converge to the tangent half-space.
 * `TauCeti.outerNormal_eq_of_hasGradientAt`: at a reduced-boundary point where the set is locally
@@ -102,48 +95,6 @@ open scoped ENNReal NNReal Topology RealInnerProductSpace Gradient symmDiff
 
 namespace TauCeti
 
-section Graph
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set F}
-  {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {x : F}
-
-/-- The height `z ↦ (e z).fst - γ (e z).snd` of `e z` above the graph of `γ` has the nonzero
-derivative `z ↦ (A z).fst - D (A z).snd` at `x`, where `A` is the linear part of `e` and `D` the
-derivative of `γ` at `(e x).snd`. -/
-private theorem hasFDerivAt_fst_sub_comp_snd {D : E →L[ℝ] ℝ} (hγ : HasFDerivAt γ D (e x).snd) :
-    ∃ ℓ : F →L[ℝ] ℝ, ℓ ≠ 0 ∧
-      (∀ z, ℓ z = (e.linearIsometryEquiv z).fst - D (e.linearIsometryEquiv z).snd) ∧
-      HasFDerivAt (fun z => (e z).fst - γ (e z).snd) ℓ x := by
-  set A := e.linearIsometryEquiv
-  set ℓ : F →L[ℝ] ℝ := (WithLp.fstL 2 ℝ ℝ E - D.comp (WithLp.sndL 2 ℝ ℝ E)).comp
-    (A.toContinuousLinearEquiv : F →L[ℝ] WithLp 2 (ℝ × E))
-  have hℓ (z : F) : ℓ z = (A z).fst - D (A z).snd := by simp [ℓ]
-  refine ⟨ℓ, fun h => ?_, hℓ, ((WithLp.fstL 2 ℝ ℝ E).hasFDerivAt.comp x e.hasFDerivAt).sub
-    (hγ.comp x ((WithLp.sndL 2 ℝ ℝ E).hasFDerivAt.comp x e.hasFDerivAt))⟩
-  simpa [hℓ] using congrArg (fun f : F →L[ℝ] ℝ => f (A.symm (WithLp.toLp 2 (1, 0)))) h
-
-variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {μ : Measure F}
-  [μ.IsAddHaarMeasure]
-
-/-- **A point of a differentiable graph is an essential boundary point of the epigraph.** Let
-`e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` be an affine isometry and let `x` be a point with
-`e x = (γ y, y)`, near which a set `s` is the strict epigraph `{z | γ (e z).snd < (e z).fst}`. If
-`γ` is differentiable at `y`, then, against an additive Haar measure, `s` has neither density zero
-nor density one at `x`. -/
-theorem mem_essentialBoundary_of_eventually_mem_iff {D : E →L[ℝ] ℝ}
-    (hγ : HasFDerivAt γ D (e x).snd) (hx : (e x).fst = γ (e x).snd)
-    (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst) : x ∈ essentialBoundary μ s := by
-  obtain ⟨ℓ, hℓ0, -, hu⟩ := hasFDerivAt_fst_sub_comp_snd hγ
-  -- Near `x`, the set `s` is the superlevel set of the height through `x`, which is `0`.
-  rw [mem_essentialBoundary_congr_of_eventuallyEq
-    (t := {z | (e x).fst - γ (e x).snd < (e z).fst - γ (e z).snd}) ?_]
-  · exact hu.mem_essentialBoundary_setOf_lt hℓ0
-  filter_upwards [hs] with z hz
-  rw [hz, hx, sub_self, sub_pos]
-
-end Graph
-
 section Epigraph
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -169,7 +120,7 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_fst_inter {s : Set F
       (𝓝[>] 0) (𝓝 0) := by
   -- `u z = (e z).fst - γ (e z).snd` is the height of `e z` above the graph; its derivative at `x`
   -- is the height `ℓ` above the tangent hyperplane.
-  obtain ⟨ℓ, hℓ0, hℓ, hu⟩ := hasFDerivAt_fst_sub_comp_snd hγ
+  obtain ⟨ℓ, hℓ0, hℓ, hu⟩ := exists_hasFDerivAt_fst_sub_comp_snd hγ
   set A := e.linearIsometryEquiv
   have hH : {z | 0 < ℓ z} = {z | D (A z).snd < (A z).fst} := by
     ext z
