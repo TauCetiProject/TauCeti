@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import Mathlib.RingTheory.TensorProduct.Quotient
@@ -53,6 +54,8 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
   `R → S`.
 * `AddMonoidAlgebra.ext_threefold'`: linear maps out of `M ⊗ (R[G] ⊗ N)` are determined by
   their values on `m ⊗ (single g 1 ⊗ n)`.
+* `AddMonoidAlgebra.tmul_single_induction`: a linear property of the elements of `M ⊗ R[G]`, for a
+  graded module `M`, may be checked on `m ⊗ single g 1` with `m` homogeneous.
 * `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv_tmul` and
   `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv_symm_mk_single`: the base-change equivalence
   of monomial quotients on pure tensors, and its inverse on classes of monomials.
@@ -261,5 +264,30 @@ theorem ext_threefold' {R G M N P : Type*} [CommSemiring R] [AddCommMonoid M] [M
   | single g c =>
     have hc : single g c = c • single g (1 : R) := by simp
     rw [hc, ← smul_tmul', tmul_smul, map_smul, map_smul, h]
+
+open TensorProduct in
+/-- Let `M` be a graded module. A property of the elements of `M ⊗ R[G]` that is stable under sums
+and scalars and holds for `m ⊗ single g 1` with `m` homogeneous holds for every element. -/
+@[elab_as_elim]
+theorem tmul_single_induction {R G M I : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [DecidableEq I] (ℳ : I → Submodule R M) [DirectSum.Decomposition ℳ]
+    {P : M ⊗[R] AddMonoidAlgebra R G → Prop} (zero : P 0) (add : ∀ v w, P v → P w → P (v + w))
+    (smul : ∀ (c : R) v, P v → P (c • v))
+    (tmul_single : ∀ i, ∀ m ∈ ℳ i, ∀ g, P (m ⊗ₜ single g 1)) (v : M ⊗[R] AddMonoidAlgebra R G) :
+    P v := by
+  induction v using TensorProduct.inductionOn with
+  | add v w hv hw => exact add v w hv hw
+  | tmul m a =>
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simpa using zero
+  | add a b ha hb => simpa only [tmul_add] using add _ _ ha hb
+  | single g c =>
+  have hc : single g c = c • single g (1 : R) := by simp
+  rw [hc, tmul_smul]
+  refine smul c _ ?_
+  induction m using DirectSum.Decomposition.inductionOn ℳ with
+  | zero => simpa using zero
+  | homogeneous m => exact tmul_single _ m m.property g
+  | add m n hm hn => simpa only [add_tmul] using add _ _ hm hn
 
 end AddMonoidAlgebra

@@ -162,6 +162,22 @@ theorem map_val_comulAlgHom (x : A) :
     TensorProduct.AlgebraTensorModule.map_eq]
   exact hA.toSubcoalgebra.map_subtype_comulLinearMap x
 
+/-- `map_val_comulAlgHom` for the tensor square of the inclusion as a linear map. -/
+theorem map_val_toLinearMap_comulAlgHom (x : A) :
+    TensorProduct.map A.val.toLinearMap A.val.toLinearMap (hA.comulAlgHom x) =
+      Coalgebra.comul (R := R) (x : H) := by
+  have h := hA.map_val_comulAlgHom x
+  rwa [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq] at h
+
+/-- Restrictions to a Hopf subalgebra of linear maps on `H`, applied to the two legs of its
+comultiplication, are the linear maps applied to the comultiplication of `H`. -/
+theorem map_comp_val_comulAlgHom {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+    [Module R N] (φ : H →ₗ[R] M) (ψ : H →ₗ[R] N) (x : A) :
+    TensorProduct.map (φ ∘ₗ A.val.toLinearMap) (ψ ∘ₗ A.val.toLinearMap) (hA.comulAlgHom x) =
+      TensorProduct.map φ ψ (Coalgebra.comul (R := R) (x : H)) := by
+  rw [TensorProduct.map_comp, LinearMap.comp_apply, hA.map_val_toLinearMap_comulAlgHom]
+
 /-- The restriction of the antipode of `H` to a Hopf subalgebra. -/
 def antipode : A →ₗ[R] A :=
   (HopfAlgebra.antipode R).restrict (p := toSubmodule A) (q := toSubmodule A)
@@ -185,10 +201,7 @@ private theorem mul_antipode_rTensor_comulAlgHom (x : A) :
     | tmul a b => simp [coe_antipode]
     | add s t hs ht => simp only [map_add, Subalgebra.coe_add, hs, ht]
   apply Subtype.val_injective
-  have hcomul := hA.map_val_comulAlgHom x
-  rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-    TensorProduct.AlgebraTensorModule.map_eq] at hcomul
-  simp [h, hcomul]
+  simp [h, hA.map_val_toLinearMap_comulAlgHom]
 
 private theorem mul_antipode_lTensor_comulAlgHom (x : A) :
     LinearMap.mul' R A ((antipode hA).lTensor A (hA.comulAlgHom x)) =
@@ -201,10 +214,7 @@ private theorem mul_antipode_lTensor_comulAlgHom (x : A) :
     | tmul a b => simp [coe_antipode]
     | add s t hs ht => simp only [map_add, Subalgebra.coe_add, hs, ht]
   apply Subtype.val_injective
-  have hcomul := hA.map_val_comulAlgHom x
-  rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-    TensorProduct.AlgebraTensorModule.map_eq] at hcomul
-  simp [h, hcomul]
+  simp [h, hA.map_val_toLinearMap_comulAlgHom]
 
 private theorem coalgebra_comul_apply (x : A) :
     letI : Module.Flat R hA.toSubcoalgebra.toSubmodule := inferInstanceAs (Module.Flat R A)

@@ -86,6 +86,36 @@ noncomputable def counitAlgHom : QuantizedEnvelopingAlgebra D q →ₐ[K] K :=
 @[simp] theorem counitAlgHom_normalizedF (i : ι) : counitAlgHom D q (normalizedF D q i) = 0 := by
   simp [normalizedF_def]
 
+/-- The counit restricts to the augmentation of `f` along `x ↦ x(E)`. -/
+@[simp] theorem counitAlgHom_positiveHalf
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    counitAlgHom D q (positiveHalf D q x) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) x := by
+  have h : (counitAlgHom D q).comp (positiveHalf D q) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) := by
+    ext i
+    simp
+  exact DFunLike.congr_fun h x
+
+/-- The counit restricts to the augmentation of `f` along `x ↦ x(F)`. -/
+@[simp] theorem counitAlgHom_negativeHalf
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    counitAlgHom D q (negativeHalf D q x) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) x := by
+  have h : (counitAlgHom D q).comp (negativeHalf D q) =
+      halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) := by
+    ext i
+    simp
+  exact DFunLike.congr_fun h x
+
+/-- The counit restricts to the augmentation `e_y ↦ 1` of `K[Y]`. -/
+@[simp] theorem counitAlgHom_torusAlgHom (a : AddMonoidAlgebra K Y) :
+    counitAlgHom D q (torusAlgHom D q a) = AddMonoidAlgebra.lift K K Y 1 a := by
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add]
+  | single w c => simp
+
 /-- The unconditional counit `counitAlgHom D q : U_q(D) →ₐ[K] K` witnesses nontriviality of
 `QuantizedEnvelopingAlgebra D q` for every parameter `q : K`, including degenerate ones. -/
 noncomputable instance : Nontrivial (QuantizedEnvelopingAlgebra D q) :=

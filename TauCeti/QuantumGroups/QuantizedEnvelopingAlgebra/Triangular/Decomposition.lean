@@ -39,6 +39,8 @@ derivatives, this gives the decomposition by
   maps `f ⊗ K[Y] ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularEquiv`: the triangular decomposition as a linear
   equivalence, and `triangularPartsEquiv`, the same for the subalgebras `U⁻`, `U⁰` and `U⁺`.
+* `TauCeti.QuantizedEnvelopingAlgebra.oppositeTriangularEquiv`: the opposite triangular
+  decomposition as a linear equivalence.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativePartEquiv`, `torusPartEquiv`, `positivePartEquiv`:
   the isomorphisms of `f`, `K[Y]` and `f` with `U⁻`, `U⁰` and `U⁺`.
 
@@ -299,6 +301,24 @@ theorem oppositeTriangularMap_bijective (hq : q ≠ 0) :
   exact TensorProduct.map_bijective Function.bijective_id
     (TensorProduct.map_bijective
       (AddMonoidAlgebra.mapDomainLinearEquiv K K (Equiv.neg Y)).bijective Function.bijective_id)
+
+/-- The opposite triangular decomposition `f ⊗ K[Y] ⊗ f ≃ₗ[K] U` for `q ≠ 0`. -/
+def oppositeTriangularEquiv (hq : q ≠ 0) : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H) ≃ₗ[K] U :=
+  LinearEquiv.ofBijective _ (oppositeTriangularMap_bijective hq)
+
+/-- The forward map of the opposite triangular equivalence is multiplication. -/
+@[simp]
+theorem oppositeTriangularEquiv_apply (hq : q ≠ 0) (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    oppositeTriangularEquiv hq v = oppositeTriangularMap D q v := by
+  rw [oppositeTriangularEquiv, LinearEquiv.ofBijective_apply]
+
+/-- The inverse opposite triangular equivalence sends an ordered product to its three
+coordinates. -/
+@[simp] theorem oppositeTriangularEquiv_symm_mul (hq : q ≠ 0) (x z : H)
+    (a : AddMonoidAlgebra K Y) :
+    (oppositeTriangularEquiv hq).symm
+        (positiveHalf D q x * (torusAlgHom D q a * negativeHalf D q z)) = x ⊗ₜ (a ⊗ₜ z) := by
+  rw [LinearEquiv.symm_apply_eq, oppositeTriangularEquiv_apply, oppositeTriangularMap_tmul]
 
 /-! ### Checks -/
 
