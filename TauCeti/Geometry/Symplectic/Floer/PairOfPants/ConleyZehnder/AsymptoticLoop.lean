@@ -58,6 +58,13 @@ so the two coefficient fields come together off compact subsets of `S`
 principal part `∂s + i ∂t`, so the two operators differ by a compact operator and have the same
 index (`TauCeti.ConformalSobolev.isFredholm_and_index_eq_of_tendsto_zero`).
 
+The loops `S_q` are assumed `C³` only because of this proof: the vector-space formula it compares
+with needs `C³` end Hamiltonians, and the cut-off Hamiltonians are exactly as smooth as the loops.
+The index formula itself needs only continuous loops, as for cylinders. Removing the assumption
+needs an approximation of the `S_q` by smooth nondegenerate loops with the same Conley–Zehnder
+indices, together with the stability of the Fredholm index under the resulting perturbation of
+`M`. Until that is done, `C³` loops are a temporary restriction of the theorem.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
@@ -247,7 +254,12 @@ cylinder operator `∂s + i (∂t - S_q(t))`. Then the realization
 
 `CZ(Ψ_0) + CZ(Ψ_1) + CZ(Ψ_∞) - n`,
 
-for the propagators `Ψ_q` on `[0, 1]` of `ζ' = S_q(t) ζ`. -/
+for the propagators `Ψ_q` on `[0, 1]` of `ζ' = S_q(t) ζ`.
+
+The `C³` assumption on the loops is a temporary restriction that comes from the proof, which
+compares with the vector-space formula through `C³` end Hamiltonians; the formula needs only
+continuous loops, as for the cylinder theorem
+`TauCeti.Floer.index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub`. -/
 theorem isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub
     {M : ℝ × ℝ → F × F × F →L[ℝ] F}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))

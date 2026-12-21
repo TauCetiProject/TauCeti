@@ -14,7 +14,8 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 # Hamiltonians whose vector field near the origin is a prescribed loop of linear maps
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `S : ℝ → V →L[ℝ] V` a
-one-periodic loop of infinitesimally symplectic maps, `ω(S_t v, w) + ω(v, S_t w) = 0`. The
+one-periodic `Cⁿ` loop, with `2 ≤ n`, of infinitesimally symplectic maps,
+`ω(S_t v, w) + ω(v, S_t w) = 0`. The
 quadratic Hamiltonian `Q_t(y) = ω(S_t y, y) / 2` has the linear Hamiltonian vector field
 `y ↦ S_t y` (`TauCeti.SymplecticForm.hamiltonianVectorField_apply_apply_div_two`, with the
 convention `ι_{X_H} ω = dH`),
@@ -32,10 +33,11 @@ radius `2`, gives the Hamiltonian `H_t(y) = χ(y) Q_t(y)`. It has the following 
   (`Function.Periodic.exists_lipschitzWith_of_isCompact`).
 
 So the origin is a one-periodic orbit of `H` whose linearized Hamiltonian equation is
-`ζ' = S_t ζ`: every loop of infinitesimally symplectic maps is the linearized Hamiltonian vector
-field along a constant orbit of a Hamiltonian with a global flow. In Floer theory, this realizes
-every asymptotic operator `J (d/dt - S_t)` of a real Cauchy–Riemann operator on a cylindrical end
-as the asymptotic operator at a constant orbit of an end Hamiltonian.
+`ζ' = S_t ζ`: every one-periodic `C²` loop of infinitesimally symplectic maps is the linearized
+Hamiltonian vector field along a constant orbit of a Hamiltonian with a global flow. In Floer
+theory, this realizes every asymptotic operator `J (d/dt - S_t)` of a real Cauchy–Riemann operator
+on a cylindrical end whose loop `S` is one-periodic and `C²` as the asymptotic operator at a
+constant orbit of an end Hamiltonian.
 
 ## References
 
