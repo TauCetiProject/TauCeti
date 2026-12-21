@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Normed.Field.ZPowers
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 
@@ -24,7 +22,9 @@ This gives the rank-one case of the central twisting criterion for essential tem
 
 public section
 
-namespace TauCeti
+namespace ContinuousMonoidHom
+
+open TauCeti
 
 variable {G : Type*} [Monoid G] [TopologicalSpace G]
 
@@ -56,4 +56,4 @@ theorem existsUnique_positive_twist_isCompact_closure_range (χ : G →ₜ* ℂ�
     rw [hnorm b g r hr hbr] at hunit
     rw [hbr, ha, eq_inv_of_mul_eq_one_left hunit]
 
-end TauCeti
+end ContinuousMonoidHom
