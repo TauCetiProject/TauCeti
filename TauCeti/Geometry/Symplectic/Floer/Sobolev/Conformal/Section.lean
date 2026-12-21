@@ -204,10 +204,11 @@ theorem continuousOn_fderiv_structure_and_floerConformalZerothOrder (ω : Symple
     ContinuousOn (uncurry J') (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G') (U ×ˢ Set.univ) := by
   have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
   have hG1 := ω.contDiffOn_uncurry_floerZerothOrder hU hJ1 hKs hKt
-  refine ⟨(continuousOn_fderiv_slice_right hW hJ1).congr fun q hq ↦
-    (hJ q.1 hq.1 q.2).fderiv.symm, ?_⟩
+  refine ⟨(((hJ1 : ContDiffOn ℝ (0 + 1) _ _).fderiv_right (n := 0) isOpen_univ).continuousOn).congr
+    fun q hq ↦ (hJ q.1 hq.1 q.2).fderiv.symm, ?_⟩
   refine ((continuousOn_inv_sqrt_fst hρc hρ).smul
-    (continuousOn_fderiv_slice_right hW hG1)).congr fun q hq ↦ ?_
+    ((hG1 : ContDiffOn ℝ (0 + 1) _ _).fderiv_right (n := 0) isOpen_univ).continuousOn).congr
+    fun q hq ↦ ?_
   -- The `y`-slice of the `C¹` unweighted term `G` through `q` is differentiable.
   have h := ((hG1.differentiableOn one_ne_zero q hq).differentiableAt
     (hW.mem_nhds hq)).comp q.2 (differentiableAt_const q.1 |>.prodMk differentiableAt_id)

@@ -166,9 +166,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.continuous_deriv_slice_right_graph`: the partial derivative in a scalar second variable
   of a map that is `C¹` along a continuous graph `a ↦ (a, φ a)` is continuous along it.
 * `TauCeti.continuous_fderiv_apply_slice_right`: for a `C¹` map, `t ↦ df(a, t) v` is continuous.
-* `TauCeti.continuousOn_fderiv_slice_right`, `TauCeti.continuous_fderiv_slice_right`: the
-  derivative of the second-variable slices of a function of two variables that is `C¹` on an open
-  set is continuous in both variables there.
+* `TauCeti.continuous_fderiv_slice_right`: the derivative of the second-variable slices of a `C¹`
+  function of two variables is continuous in both variables.
 * `TauCeti.contDiff_uncurry_of_comp_eq`: a family that is, along a `Cⁿ` curve, the slices of a
   family `Cⁿ` jointly on `U × F` is `Cⁿ` jointly.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
@@ -860,24 +859,13 @@ theorem continuous_fderiv_apply_slice_right {f : E × F → G} (hf : ContDiff �
   ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
     (Continuous.prodMk_right a)
 
-/-- The derivative `fderiv 𝕜 (f a) y` of the second-variable slices of a function of `(a, y)` that
-is `C¹` on an open set `s` is continuous in `(a, y)` there. -/
-theorem continuousOn_fderiv_slice_right {f : E → F → G} {s : Set (E × F)} (hs : IsOpen s)
-    (hf : ContDiffOn 𝕜 1 (fun p : E × F ↦ f p.1 p.2) s) :
-    ContinuousOn (fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2) s := by
-  refine ((hf.continuousOn_fderiv_of_isOpen hs le_rfl).clm_comp
-    (continuousOn_const (c := ContinuousLinearMap.inr 𝕜 E F))).congr fun p hp ↦ ?_
-  -- The slice through `p` is the map along `y ↦ (p.1, y)`, whose derivative is `inr`.
-  have h := ((hf.differentiableOn one_ne_zero p hp).differentiableAt
-    (hs.mem_nhds hp)).hasFDerivAt.comp p.2 (hasFDerivAt_prodMk_right p.1 p.2)
-  exact h.fderiv
-
 /-- The derivative `fderiv 𝕜 (f a) y` of the second-variable slices of a `C¹` function of `(a, y)`
 is continuous in `(a, y)`. -/
 theorem continuous_fderiv_slice_right {f : E → F → G}
     (hf : ContDiff 𝕜 1 fun p : E × F ↦ f p.1 p.2) :
     Continuous fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2 :=
-  continuousOn_univ.1 (continuousOn_fderiv_slice_right isOpen_univ hf.contDiffOn)
+  (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
+    (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
 
 /-- **A family that is, along a curve, the slices of a regular family is as regular.** If `f` is
 `Cⁿ` jointly in `(x, y)` on `U × F` and `g t` is the slice `f (χ t)` along a `Cⁿ` map `χ` with
