@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Prod
+
+/-!
+# Carleson measures
+
+Let `X` be a pseudometric space with a measure `μ`, and model the upper half-space over `X`
+as `X × ℝ`. The **Carleson box** over `B(x, r)` is `S(B(x, r)) = B(x, r) × (0, r)`
+(`TauCeti.Carleson.carlesonBox`). The **Carleson norm** of `ν` on `X × ℝ` is
+`‖ν‖_C = sup_{x, r} ν(S(B(x, r))) / μ(B(x, r))` (`MeasureTheory.Measure.carlesonNorm`), and
+`ν` is a **Carleson measure** (`MeasureTheory.Measure.IsCarlesonMeasure`) when `‖ν‖_C < ∞`.
+
+## References
+
+* L. Carleson, *Interpolations by bounded analytic functions and the corona problem*, Ann. of
+  Math. (2) **76** (1962), 547–559.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter II, §2.2.
+-/
+
+public section
+
+open MeasureTheory Metric Set
+open scoped ENNReal
+
+namespace TauCeti.Carleson
+
+variable {X : Type*} [PseudoMetricSpace X]
+
+/-- The **Carleson box** over the open ball `B(x, r)`: `S(B(x, r)) = B(x, r) × (0, r)`. -/
+def carlesonBox (x : X) (r : ℝ) : Set (X × ℝ) :=
+  ball x r ×ˢ Ioo 0 r
+
+/-- Unfolding lemma for `TauCeti.Carleson.carlesonBox`. -/
+theorem carlesonBox_def (x : X) (r : ℝ) : carlesonBox x r = ball x r ×ˢ Ioo 0 r := (rfl)
+
+/-- Membership characterization for `TauCeti.Carleson.carlesonBox`. -/
+@[simp]
+theorem mem_carlesonBox {x : X} {r : ℝ} {p : X × ℝ} :
+    p ∈ carlesonBox x r ↔ dist p.1 x < r ∧ 0 < p.2 ∧ p.2 < r := by
+  simp [carlesonBox_def, mem_prod, mem_ball, mem_Ioo]
+
+/-- A Carleson box of nonpositive radius is empty. -/
+@[simp]
+theorem carlesonBox_eq_empty_of_nonpos {x : X} {r : ℝ} (hr : r ≤ 0) : carlesonBox x r = ∅ := by
+  simp [carlesonBox_def, Ioo_eq_empty_of_le hr]
+
+/-- Carleson boxes are open. -/
+theorem isOpen_carlesonBox (x : X) (r : ℝ) : IsOpen (carlesonBox x r) :=
+  isOpen_ball.prod isOpen_Ioo
+
+/-- Carleson boxes are measurable. -/
+theorem measurableSet_carlesonBox [MeasurableSpace X] [OpensMeasurableSpace X] (x : X) (r : ℝ) :
+    MeasurableSet (carlesonBox x r) :=
+  (isOpen_carlesonBox x r).measurableSet
+
+end TauCeti.Carleson
+
+namespace MeasureTheory.Measure
+
+open TauCeti.Carleson
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+
+/-- The **Carleson norm** of `ν` with respect to `μ`:
+`‖ν‖_C = sup_{x, r} ν(S(B(x, r))) / μ(B(x, r))`. -/
+noncomputable def carlesonNorm (ν : Measure (X × ℝ)) (μ : Measure X) : ℝ≥0∞ :=
+  ⨆ (x : X) (r : ℝ), ν (carlesonBox x r) / μ (ball x r)
+
+/-- Unfolding lemma for `MeasureTheory.Measure.carlesonNorm`. -/
+theorem carlesonNorm_def (ν : Measure (X × ℝ)) (μ : Measure X) :
+    ν.carlesonNorm μ = ⨆ (x : X) (r : ℝ), ν (carlesonBox x r) / μ (ball x r) := (rfl)
+
+/-- Characterization of upper bounds for the Carleson norm. -/
+theorem carlesonNorm_le_iff {ν : Measure (X × ℝ)} {μ : Measure X} {C : ℝ≥0∞} :
+    ν.carlesonNorm μ ≤ C ↔ ∀ (x : X) (r : ℝ), ν (carlesonBox x r) / μ (ball x r) ≤ C := by
+  simp [carlesonNorm_def]
+
+/-- Each box ratio `ν (carlesonBox x r) / μ (ball x r)` is at most the Carleson norm. -/
+theorem measure_carlesonBox_div_le_carlesonNorm (ν : Measure (X × ℝ)) (μ : Measure X) (x : X)
+    (r : ℝ) : ν (carlesonBox x r) / μ (ball x r) ≤ ν.carlesonNorm μ :=
+  le_iSup₂_of_le x r le_rfl
+
+/-- Box measure bound from the Carleson norm when `0 < μ(B(x, r)) < ∞`. -/
+theorem measure_carlesonBox_le_carlesonNorm_mul (ν : Measure (X × ℝ)) (μ : Measure X)
+    {x : X} {r : ℝ} (hpos : μ (ball x r) ≠ 0) (hfin : μ (ball x r) ≠ ∞) :
+    ν (carlesonBox x r) ≤ ν.carlesonNorm μ * μ (ball x r) :=
+  (ENNReal.div_le_iff hpos hfin).1 (measure_carlesonBox_div_le_carlesonNorm ν μ x r)
+
+/-- The Carleson norm of the zero measure is zero. -/
+@[simp]
+theorem carlesonNorm_zero (μ : Measure X) : (0 : Measure (X × ℝ)).carlesonNorm μ = 0 := by
+  simp [carlesonNorm_def]
+
+/-- The Carleson norm is monotone in `ν`. -/
+theorem carlesonNorm_mono {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X} (h : ν₁ ≤ ν₂) :
+    ν₁.carlesonNorm μ ≤ ν₂.carlesonNorm μ :=
+  carlesonNorm_le_iff.2 fun x r => (ENNReal.div_le_div_right (h (carlesonBox x r)) _).trans
+    (measure_carlesonBox_div_le_carlesonNorm ν₂ μ x r)
+
+/-- The Carleson norm is subadditive. -/
+theorem carlesonNorm_add_le (ν₁ ν₂ : Measure (X × ℝ)) (μ : Measure X) :
+    (ν₁ + ν₂).carlesonNorm μ ≤ ν₁.carlesonNorm μ + ν₂.carlesonNorm μ := by
+  refine carlesonNorm_le_iff.2 fun x r => ?_
+  rw [add_apply, ENNReal.add_div]
+  exact add_le_add (measure_carlesonBox_div_le_carlesonNorm ν₁ μ x r)
+    (measure_carlesonBox_div_le_carlesonNorm ν₂ μ x r)
+
+/-- The product of `μ` with a point mass in the height variable has Carleson norm at most `1`. -/
+theorem carlesonNorm_prod_dirac_le (μ : Measure X) (t : ℝ) :
+    (μ.prod (dirac t)).carlesonNorm μ ≤ 1 := by
+  refine carlesonNorm_le_iff.2 fun x r => ENNReal.div_le_of_le_mul ?_
+  rw [carlesonBox_def, prod_prod, one_mul]
+  exact mul_le_of_le_one_right' prob_le_one
+
+/-- `ν` is a **Carleson measure** with respect to `μ` if its Carleson norm is finite. -/
+def IsCarlesonMeasure (ν : Measure (X × ℝ)) (μ : Measure X) : Prop :=
+  ν.carlesonNorm μ < ∞
+
+/-- Unfolding lemma for `MeasureTheory.Measure.IsCarlesonMeasure`. -/
+theorem isCarlesonMeasure_iff {ν : Measure (X × ℝ)} {μ : Measure X} :
+    ν.IsCarlesonMeasure μ ↔ ν.carlesonNorm μ < ∞ := Iff.rfl
+
+/-- The zero measure is a Carleson measure. -/
+@[simp]
+theorem isCarlesonMeasure_zero (μ : Measure X) : (0 : Measure (X × ℝ)).IsCarlesonMeasure μ := by
+  simp [IsCarlesonMeasure]
+
+/-- The product of `μ` with a point mass in the height variable is a Carleson measure. -/
+theorem isCarlesonMeasure_prod_dirac (μ : Measure X) (t : ℝ) :
+    (μ.prod (dirac t)).IsCarlesonMeasure μ :=
+  (carlesonNorm_prod_dirac_le μ t).trans_lt ENNReal.one_lt_top
+
+/-- A measure dominated by a Carleson measure is a Carleson measure. -/
+theorem IsCarlesonMeasure.mono {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X}
+    (hν : ν₂.IsCarlesonMeasure μ) (h : ν₁ ≤ ν₂) : ν₁.IsCarlesonMeasure μ :=
+  (carlesonNorm_mono h).trans_lt hν
+
+/-- The sum of two Carleson measures is a Carleson measure. -/
+theorem IsCarlesonMeasure.add {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X}
+    (h₁ : ν₁.IsCarlesonMeasure μ) (h₂ : ν₂.IsCarlesonMeasure μ) : (ν₁ + ν₂).IsCarlesonMeasure μ :=
+  (carlesonNorm_add_le ν₁ ν₂ μ).trans_lt (ENNReal.add_lt_top.2 ⟨h₁, h₂⟩)
+
+end MeasureTheory.Measure
