@@ -51,6 +51,8 @@ field it lies in the valuation ring (`TauCeti.mem_integer_of_sq_eq_neg_one`).
   `‖p‖ ≤ ‖ζ - 1‖ ^ (p - 1)` for every primitive root of order `n ≠ 1`.
 * `IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt`: a root of unity with
   `‖ζ - 1‖ ^ (p - 1) < ‖p‖` is one.
+* `IsOfFinOrder.norm_sub_eq_one_iff`: two roots of unity `x, y` lie at distance `1` if and only if
+  `x ^ p ^ u ≠ y ^ p ^ u` for all `u : ℕ`.
 * `TauCeti.norm_eq_one_of_sq_eq_neg_one`, `TauCeti.mem_integer_of_sq_eq_neg_one`: a square root
   of `-1` has norm one and lies in the valuation ring.
 
@@ -132,6 +134,46 @@ theorem IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt {K : Type*} [NormedField K]
   by_contra hne
   exact ((IsPrimitiveRoot.orderOf ζ).norm_natCast_le_norm_sub_one_pow hp hpK
     (by rwa [Ne, orderOf_eq_one_iff])).not_gt h
+
+/-- If a prime `p` has norm less than one in an ultrametric normed field `K`, then two roots of
+unity `x, y : K` lie at distance `1` if and only if `x ^ p ^ u ≠ y ^ p ^ u` for all `u : ℕ`.
+
+Adapted from `New.Selmer.norm_pow_sub_pow_eq_one` in
+`grh/src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem IsOfFinOrder.norm_sub_eq_one_iff {K : Type*} [NormedField K] [IsUltrametricDist K]
+    {p : ℕ} (hp : p.Prime) (hpK : ‖(p : K)‖ < 1) {x y : K} (hx : IsOfFinOrder x)
+    (hy : IsOfFinOrder y) :
+    ‖x - y‖ = 1 ↔ ∀ u : ℕ, x ^ p ^ u ≠ y ^ p ^ u := by
+  have hy0 : y ≠ 0 := fun h0 ↦ zero_ne_one (α := ℝ) (by simpa [h0] using hy.norm_eq_one)
+  have hxy : IsOfFinOrder (x * y⁻¹) := hx.mul <|
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨orderOf y, hy.orderOf_pos, by
+      rw [inv_pow, pow_orderOf_eq_one, inv_one]⟩
+  have hnorm : ‖x - y‖ = ‖x * y⁻¹ - 1‖ := by
+    rw [← mul_one ‖x * y⁻¹ - 1‖, ← hy.norm_eq_one, ← norm_mul, sub_mul,
+      inv_mul_cancel_right₀ hy0, one_mul]
+  rw [hnorm]
+  constructor
+  · intro h1 u hu
+    have hpow : (x * y⁻¹) ^ p ^ u = 1 := by
+      rw [mul_pow, inv_pow, hu, mul_inv_cancel₀ (pow_ne_zero _ hy0)]
+    obtain ⟨k, -, hk⟩ := (Nat.dvd_prime_pow hp).mp (orderOf_dvd_of_pow_eq_one hpow)
+    cases k with
+    | zero =>
+      rw [(orderOf_eq_one_iff (x := x * y⁻¹)).mp (by simpa using hk), sub_self, norm_zero] at h1
+      exact zero_ne_one h1
+    | succ k =>
+      have : Fact p.Prime := ⟨hp⟩
+      have htot := (hk ▸ IsPrimitiveRoot.orderOf (x * y⁻¹)).norm'_sub_one_pow_totient_prime_pow
+      rw [h1, one_pow] at htot
+      exact hpK.ne htot.symm
+  · intro hne
+    have : NeZero (orderOf (x * y⁻¹)) := ⟨hxy.orderOf_pos.ne'⟩
+    refine (IsPrimitiveRoot.orderOf (x * y⁻¹)).norm_sub_one_eq_one_of_ne_pow hp hpK fun u hu ↦ ?_
+    have hpow : (x * y⁻¹) ^ p ^ u = 1 := hu ▸ pow_orderOf_eq_one (x * y⁻¹)
+    rw [mul_pow, inv_pow, mul_inv_eq_one₀ (pow_ne_zero _ hy0)] at hpow
+    exact hne u hpow
 
 namespace TauCeti
 
