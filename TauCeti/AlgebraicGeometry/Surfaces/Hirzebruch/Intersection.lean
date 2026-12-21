@@ -169,45 +169,6 @@ end IntersectionNumbers
 
 section PicardSplitInjection
 
-/-- For any class this map records `(a, d + n a)`, where `a` and `d` are its restriction
-degrees on the fibre over infinity and the zero section. It recovers the coordinates on the
-image of `picardHom`. -/
-def picardRetract (k : Type u) [Field k] (n : ℕ) :
-    Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ :=
-  let a := LineBundleClass.intersectionNumberHom k
-    (fiberToTotalSpace k k n (projectiveLine.infinitySection k))
-  let b := LineBundleClass.intersectionNumberHom k (zeroSection k n)
-  a.prod (b + n • a)
-
-/-- The retraction evaluates the fibre degree and the zero-section degree adjusted by `n`
-times the fibre degree. -/
-@[simp] theorem picardRetract_apply (k : Type u) [Field k] (n : ℕ)
-    (L : Additive (LineBundleClass (hirzebruchSurface k n))) :
-    picardRetract k n L =
-      (LineBundleClass.intersectionNumber k
-        (fiberToTotalSpace k k n (projectiveLine.infinitySection k)) L.toMul,
-       LineBundleClass.intersectionNumber k (zeroSection k n) L.toMul +
-         (n : ℤ) * LineBundleClass.intersectionNumber k
-           (fiberToTotalSpace k k n (projectiveLine.infinitySection k)) L.toMul) := by
-  simp only [picardRetract, AddMonoidHom.prod_apply, AddMonoidHom.add_apply,
-    AddMonoidHom.nsmul_apply, nsmul_eq_mul, LineBundleClass.intersectionNumberHom_apply]
-
-/-- The retraction `picardRetract` is a left inverse to `picardHom`. -/
-@[simp]
-theorem picardRetract_comp_picardHom (k : Type u) [Field k] (n : ℕ) :
-    (picardRetract k n).comp (picardHom k n) = AddMonoidHom.id (ℤ × ℤ) := by
-  ext ⟨a, b⟩ <;>
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, picardHom_apply,
-      picardRetract_apply, toMul_ofMul, intersectionNumber_fiberToTotalSpace_zpow_mul_zpow,
-      intersectionNumber_zeroSection_zpow_mul_zpow]
-  ring
-
-/-- Evaluating the retraction on `a s + b f` recovers `(a, b)`. -/
-@[simp↓]
-theorem picardRetract_apply_picardHom (k : Type u) [Field k] (n : ℕ) (p : ℤ × ℤ) :
-    picardRetract k n (picardHom k n p) = p :=
-  DFunLike.congr_fun (picardRetract_comp_picardHom k n) p
-
 /-- Restricting to the infinity section and then to a field detects the fibre coefficient. -/
 theorem intersectionNumber_baseChangeProjection_pullback_infinitySection
     (R k : Type u) [CommRing R] [Field k] [Algebra R k] (n : ℕ) (a b : ℤ) :
@@ -222,6 +183,37 @@ theorem intersectionNumber_baseChangeProjection_pullback_infinitySection
     projectiveLine.pullback_twistingSheafClass_baseChangeProjection,
     projectiveLine.eulerDegree_twistingSheafClass, mul_zero, mul_one, zero_add]
 
+variable (R k : Type u) [CommRing R] [Field k] [Algebra R k] (n : ℕ)
+
+/-- Record restriction degrees on the fibre over infinity and the base-changed infinity section. -/
+def picardRetract : Additive (LineBundleClass (hirzebruchSurface R n)) →+ ℤ × ℤ :=
+  (LineBundleClass.intersectionNumberHom k (fiberToTotalSpace R k n
+    (projectiveLine.infinitySection k ≫ projectiveLine.baseChangeProjection R k))).prod
+    (LineBundleClass.intersectionNumberHom k
+      (projectiveLine.baseChangeProjection R k ≫ infinitySection R n))
+
+@[simp] theorem picardRetract_apply (L : Additive (LineBundleClass (hirzebruchSurface R n))) :
+    picardRetract R k n L =
+      (LineBundleClass.intersectionNumber k (fiberToTotalSpace R k n
+        (projectiveLine.infinitySection k ≫ projectiveLine.baseChangeProjection R k)) L.toMul,
+       LineBundleClass.intersectionNumber k (projectiveLine.baseChangeProjection R k)
+         (LineBundleClass.pullback (infinitySection R n) L.toMul)) := by
+  simp only [picardRetract, AddMonoidHom.prod_apply, LineBundleClass.intersectionNumberHom_apply,
+    LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_comp]
+
+/-- The two degrees recover the Picard coordinates. -/
+@[simp↓] theorem picardRetract_apply_picardHom (p : ℤ × ℤ) :
+    picardRetract R k n (picardHom R n p) = p := by
+  obtain ⟨a, b⟩ := p
+  simp only [picardRetract_apply, picardHom_apply, toMul_ofMul,
+    intersectionNumber_fiberToTotalSpace_zpow_mul_zpow,
+    intersectionNumber_baseChangeProjection_pullback_infinitySection]
+
+/-- The restriction map splits the Picard coordinate homomorphism. -/
+@[simp] theorem picardRetract_comp_picardHom :
+    (picardRetract R k n).comp (picardHom R n) = AddMonoidHom.id (ℤ × ℤ) :=
+  AddMonoidHom.ext (picardRetract_apply_picardHom R k n)
+
 /-- Over any nontrivial ring the two classes generate a free abelian subgroup of rank two.
 The two coefficients are detected over a single residue field. -/
 theorem picardHom_injective (R : Type u) [CommRing R] [Nontrivial R] (n : ℕ) :
@@ -229,18 +221,7 @@ theorem picardHom_injective (R : Type u) [CommRing R] [Nontrivial R] (n : ℕ) :
   obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal R
   let k := R ⧸ 𝔪
   let : Field k := Ideal.Quotient.field 𝔪
-  let p := projectiveLine.infinitySection k ≫ projectiveLine.baseChangeProjection R k
-  rintro ⟨a, b⟩ ⟨c, d⟩ he
-  rw [picardHom_apply, picardHom_apply] at he
-  have he' := congrArg Additive.toMul he
-  simp only [toMul_ofMul] at he'
-  apply Prod.ext
-  · simpa only [intersectionNumber_fiberToTotalSpace_zpow_mul_zpow] using
-      congrArg (LineBundleClass.intersectionNumber k (fiberToTotalSpace R k n p)) he'
-  · simpa only [intersectionNumber_baseChangeProjection_pullback_infinitySection] using
-      congrArg (fun L ↦ LineBundleClass.intersectionNumber k
-        (projectiveLine.baseChangeProjection R k)
-        (LineBundleClass.pullback (infinitySection R n) L)) he'
+  exact Function.LeftInverse.injective (picardRetract_apply_picardHom R k n)
 
 end PicardSplitInjection
 

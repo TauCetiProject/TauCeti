@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 /-!
 # Fibres of Hirzebruch surfaces
 
-The fibre over a field-valued point of the projective line is parametrized by a projective line.
+Over a local-ring-valued point the fibre is parametrized by a projective line.
 We identify its pullback square and compute the restrictions of the classes `s` and `f`
 (`negativeSectionClass`, `fiberClass`).
 -/
@@ -26,7 +26,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.hirzebruchSurface
 
-variable (R : Type u) [CommRing R] (k : Type u) [Field k] (n : ℕ)
+variable (R : Type u) [CommRing R] (k : Type u) [CommRing k] [IsLocalRing k] (n : ℕ)
 
 /-- The fibre map over `p`, parametrized by the choice of `projectiveBundle.fiberIso`. -/
 def fiberToTotalSpace (p : Spec (.of k) ⟶ projectiveLine R) :
@@ -96,7 +96,7 @@ theorem fiberToTotalSpace_over {p : Spec (.of k) ⟶ projectiveLine k}
       projectiveLine k ↘ Spec (.of k) := by
   rw [over_eq, fiberToTotalSpace_projection_assoc, hp, Category.comp_id]
 
-/-- The parametrized fibre over a rational point maps to the surface over the base field. -/
+/-- The parametrized fibre over a rational point maps to the surface over the base ring. -/
 instance isOver_fiberToTotalSpace (p : Spec (.of k) ⟶ projectiveLine k) [p.IsOver (Spec (.of k))] :
     (fiberToTotalSpace k k n p).IsOver (Spec (.of k)) := by
   refine ⟨fiberToTotalSpace_over k n ?_⟩

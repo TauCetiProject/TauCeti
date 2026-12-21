@@ -13,13 +13,13 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 
 /-!
-# Fibers of projective bundles at field-valued points
+# Fibers of projective bundles at local-ring-valued points
 
 We choose a basis of the pullback of a bundle of rank `r` at the chosen point. This choice
 parametrizes the fiber by the projective space associated to `k^r`. The construction uses the
 affine comparison `relativeProjIsoProj` for the spectrum and changes scalars from global sections
-to the field. The pullback square comes from `projectiveBundle.isPullback`, and the twisting-sheaf
-comparison uses `pullbackHomTwistingSheafIso`.
+to the local ring. The pullback square comes from `projectiveBundle.isPullback`, and the
+twisting-sheaf comparison uses `pullbackHomTwistingSheafIso`.
 
 ## Main results
 
@@ -41,7 +41,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
 
-variable (k : Type u) [Field k] {X : Scheme.{u}} {r : ℕ}
+variable (k : Type u) [CommRing k] [IsLocalRing k] {X : Scheme.{u}} {r : ℕ}
   (E : FiniteLocallyFreeSheaf X)
 
 local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin r → k)
@@ -52,14 +52,16 @@ private abbrev fiberQC : QuasicoherentSheaf X :=
 private abbrev specRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
   (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
 
-private lemma pullbackSectionsEquiv_pair (p : Spec (.of k) ⟶ X) (hr : E.rank (p default) = r) :
+private lemma pullbackSectionsEquiv_pair (p : Spec (.of k) ⟶ X)
+    (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
     Nonempty (((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj) ≃ₗ[Γ(Spec (.of k), ⊤)]
       (Fin r → Γ(Spec (.of k), ⊤))) := by
   let F := FiniteLocallyFreeSheaf.pullbackFixedRank p E (r := r) fun x ↦ by
-    rw [Subsingleton.elim x default, hr]
-  obtain ⟨b⟩ := F.nonempty_basis_sections_top_of_specializes (x := default)
-    fun y ↦ by rw [Subsingleton.elim y default]
+    exact (((IsLocalRing.specializes_closedPoint (R := k) x).map p.continuous).map
+      E.rank.continuous).eq.trans hr
+  obtain ⟨b⟩ := F.nonempty_basis_sections_top_of_specializes
+    (x := IsLocalRing.closedPoint k) (IsLocalRing.specializes_closedPoint (R := k))
   have hF : F.obj.obj = ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj := by
     dsimp only [F]
     rw [FiniteLocallyFreeSheaf.pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
@@ -77,21 +79,22 @@ private local instance :
       (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) :=
   RingHomInvPair.of_ringEquiv_symm (specRingEquiv k)
 
-private def pullbackSectionsEquiv (p : Spec (.of k) ⟶ X) (hr : E.rank (p default) = r) :
+private def pullbackSectionsEquiv (p : Spec (.of k) ⟶ X)
+    (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj) ≃ₛₗ[
         (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)] (Fin r → k) :=
   (pullbackSectionsEquiv_pair k E p hr).some.trans
     (LinearEquiv.piCongrRightₛₗ fun _ : Fin r ↦ (specRingEquiv k).toSemilinearEquiv)
 
-variable (p : Spec (.of k) ⟶ X) (hr : E.rank (p default) = r)
+variable (p : Spec (.of k) ⟶ X) (hr : E.rank (p (IsLocalRing.closedPoint k)) = r)
 
 private abbrev fiberGrading :=
   SymmetricAlgebra.homogeneousSubmodule Γ(Spec (.of k), ⊤)
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj)
 
-/-- Change from the field to the global sections of its spectrum in projective coordinates. -/
+/-- Change from the local ring to the global sections of its spectrum in projective coordinates. -/
 private def fiberChartIso : Proj 𝒜 ≅ Proj (fiberGrading k E p) :=
   Proj.mapIso (SymmetricAlgebra.gradedMapₛₗ (pullbackSectionsEquiv k E p hr).toLinearMap)
     (SymmetricAlgebra.gradedMapₛₗ (pullbackSectionsEquiv k E p hr).symm.toLinearMap)
@@ -111,6 +114,7 @@ private def sectionsIso :
     (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F a)
     (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F a)).symm
 
+omit [IsLocalRing k] in
 private lemma sectionsIso_hom_toSpecCoeff :
     (sectionsIso k E p).hom ≫ Proj.toSpecCoeff ((fiberAlg k E p).gradedSectionsGrading ⊤) =
       Proj.toSpecCoeff (fiberGrading k E p) := by
@@ -118,7 +122,7 @@ private lemma sectionsIso_hom_toSpecCoeff :
   rw [Proj.map_toSpecCoeff _ _ _ (gradedSymmetricAlgebraSectionsGradedHom_algebraMap
     ((QuasicoherentSheaf.pullback p).obj (fiberQC E)) (isAffineOpen_top _))]
 
-/-- The chosen coordinates on the fiber of a projective bundle at a field-valued point. -/
+/-- The chosen coordinates on the fiber of a projective bundle at a local-ring-valued point. -/
 def fiberIso : Proj 𝒜 ≅ projectiveBundle (Spec (.of k))
     ((QuasicoherentSheaf.pullback p).obj ⟨E.obj, inferInstance⟩).obj :=
   fiberChartIso k E p hr ≪≫ sectionsIso k E p ≪≫ (fiberAlg k E p).relativeProjIsoProj.symm
@@ -155,7 +159,7 @@ private lemma fiberIso_hom_eq :
       (fiberChartIso k E p hr).hom ≫ (sectionsIso k E p).hom ≫
         (fiberAlg k E p).relativeProjIsoProj.inv := (rfl)
 
-/-- The chosen parametrization of the fiber respects the projection to the field. -/
+/-- The chosen parametrization of the fiber respects the projection to the local ring. -/
 @[reassoc (attr := simp)]
 theorem fiberIso_hom_projection :
     (fiberIso k E p hr).hom ≫ projection (Spec (.of k))
@@ -203,6 +207,7 @@ private def fiberCoordMap : (fiberAlg k E p).gradedSectionsGrading ⊤ →+*ᵍ 
     (gradedSymmetricAlgebraSectionsGradedHomInv
       ((QuasicoherentSheaf.pullback p).obj (fiberQC E)) (isAffineOpen_top _))
 
+omit [IsLocalRing k] in
 private lemma irrelevant_le_map_sectionsInv :
     HomogeneousIdeal.irrelevant (fiberGrading k E p) ≤
       (HomogeneousIdeal.irrelevant ((fiberAlg k E p).gradedSectionsGrading ⊤)).map
