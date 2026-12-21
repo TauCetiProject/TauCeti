@@ -26,8 +26,8 @@ This module provides:
   `eval_or_unpair_iff`), pulling out bound-variable-independent connectives, and dropping dummy
   variables;
 * `QuantifierPrefix.IsClass`, matching each prefix to the corresponding arithmetical pointclass
-  `IsSigma` or `IsPi`, together with closure under conjunction, disjunction, `addExists`, and
-  `addForall`.
+  `IsSigma` or `IsPi`, together with closure under conjunction, disjunction, `addExists`,
+  `addForall`, and bounded quantification (`exists_lt`, `forall_lt`, `exists_le`, `forall_le`).
 
 ## References
 
@@ -932,6 +932,45 @@ theorem IsClass.forall_nat {Z : Set ℕ} {p : QuantifierPrefix} {α : Type*} [Pr
   | pi _ =>
     rw [addForall_pi, isClass_pi]
     exact IsPi.forall_nat (isClass_pi.1 h)
+
+private theorem IsClass.closure_lt_le {Z : Set ℕ} {p : QuantifierPrefix} {α : Type*} [Primcodable α]
+    {r : α × ℕ → Prop} (q : α → Prop)
+    (hz : IsSigma Z 0 r → IsSigma Z 0 q)
+    (hs : ∀ n, IsSigma Z (n + 1) r → IsSigma Z (n + 1) q)
+    (hp : ∀ n, IsPi Z (n + 1) r → IsPi Z (n + 1) q)
+    (hr : p.IsClass Z r) : p.IsClass Z q := by
+  cases p with
+  | zero => exact isClass_zero.2 (hz (isClass_zero.1 hr))
+  | sigma n => exact isClass_sigma.2 (hs n (isClass_sigma.1 hr))
+  | pi n => exact isClass_pi.2 (hp n (isClass_pi.1 hr))
+
+/-- Every prefix pointclass is closed under strict bounded existential quantification with an
+oracle-computable bound. -/
+theorem IsClass.exists_lt {Z : Set ℕ} {p : QuantifierPrefix} {α : Type*} [Primcodable α]
+    {r : α × ℕ → Prop} (hr : p.IsClass Z r) {b : α → ℕ} (hb : ComputableIn {Z.oracle} b) :
+    p.IsClass Z (fun x => ∃ y < b x, r (x, y)) :=
+  hr.closure_lt_le _ (·.exists_lt hb) (fun _ h => h.exists_lt hb) (fun _ h => h.exists_lt hb)
+
+/-- Every prefix pointclass is closed under strict bounded universal quantification with an
+oracle-computable bound. -/
+theorem IsClass.forall_lt {Z : Set ℕ} {p : QuantifierPrefix} {α : Type*} [Primcodable α]
+    {r : α × ℕ → Prop} (hr : p.IsClass Z r) {b : α → ℕ} (hb : ComputableIn {Z.oracle} b) :
+    p.IsClass Z (fun x => ∀ y < b x, r (x, y)) :=
+  hr.closure_lt_le _ (·.forall_lt hb) (fun _ h => h.forall_lt hb) (fun _ h => h.forall_lt hb)
+
+/-- Every prefix pointclass is closed under non-strict bounded existential quantification with an
+oracle-computable bound. -/
+theorem IsClass.exists_le {Z : Set ℕ} {p : QuantifierPrefix} {α : Type*} [Primcodable α]
+    {r : α × ℕ → Prop} (hr : p.IsClass Z r) {b : α → ℕ} (hb : ComputableIn {Z.oracle} b) :
+    p.IsClass Z (fun x => ∃ y ≤ b x, r (x, y)) :=
+  hr.closure_lt_le _ (·.exists_le hb) (fun _ h => h.exists_le hb) (fun _ h => h.exists_le hb)
+
+/-- Every prefix pointclass is closed under non-strict bounded universal quantification with an
+oracle-computable bound. -/
+theorem IsClass.forall_le {Z : Set ℕ} {p : QuantifierPrefix} {α : Type*} [Primcodable α]
+    {r : α × ℕ → Prop} (hr : p.IsClass Z r) {b : α → ℕ} (hb : ComputableIn {Z.oracle} b) :
+    p.IsClass Z (fun x => ∀ y ≤ b x, r (x, y)) :=
+  hr.closure_lt_le _ (·.forall_le hb) (fun _ h => h.forall_le hb) (fun _ h => h.forall_le hb)
 
 end QuantifierPrefix
 
