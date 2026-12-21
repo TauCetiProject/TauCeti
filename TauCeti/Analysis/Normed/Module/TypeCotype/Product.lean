@@ -13,10 +13,10 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 /-!
 # Products of optimal finite type and cotype constants
 
-At matching sequence and random exponents, the optimal constants for a unit law are
-submultiplicative in the length. In particular this gives the block estimates at
-exponent two for real signs and complex phases. Iteration propagates a finite-length
-gain to every power of that length.
+At matching sequence and random exponents `p ≥ 1`, the optimal constants for a unit
+probability law are submultiplicative in the length. In particular this gives the block
+estimates at exponent two for real signs and complex phases. Iteration propagates a
+finite-length gain to every power of that length.
 
 The estimates include empty tuples and the zero space. No completeness is required.
 The row randomization identity is `MeasureTheory.Measure.lawNorm_prod_eq_eLpNorm_lawNorm_sum`.
@@ -37,8 +37,8 @@ namespace TauCeti.TypeCotype
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- At matching exponents at least one, finite-length type constants for a unit law
-are submultiplicative. This includes real signs and complex uniform phases. -/
+/-- At matching exponents at least one, finite-length type constants for a unit probability
+law are submultiplicative. This includes real signs and complex uniform phases. -/
 theorem typeAt_mul_le_mul (hν : IsUnitLaw ν) (m n : ℕ) :
     typeAt E ν p p (m * n) ≤ typeAt E ν p p m * typeAt E ν p p n := by
   have hcard : Fintype.card (Fin m × Fin n) = m * n := by simp
@@ -50,7 +50,7 @@ theorem typeAt_mul_le_mul (hν : IsUnitLaw ν) (m n : ℕ) :
     simp only [ofReal_norm]
     rw [eLpNorm_eNorm _ .of_discrete, eLpNorm_count_eq_enorm_toLp]
     simp only [← ofReal_norm]
-    rw [PiLp.norm_toLp_prod]
+    rw [PiLp.norm_toLp_prod (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne']
   have hm : AEStronglyMeasurable (fun z : Fin m × Fin n → 𝕜 ↦
       lawNorm ν p (fun i ↦ ∑ j, z (i, j) • x (i, j)))
       (Measure.pi fun _ : Fin m × Fin n ↦ ν) := by
@@ -87,7 +87,8 @@ private theorem ofReal_norm_toLp_prod_le_cotypeAt_mul (hν : IsUnitLaw ν) (m n 
   calc
     ENNReal.ofReal ‖WithLp.toLp p x‖ = eLpNorm
         (fun i : Fin m ↦ WithLp.toLp p (fun j : Fin n ↦ x (i, j))) p Measure.count := by
-      rw [eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, PiLp.norm_toLp_prod]
+      rw [eLpNorm_count_eq_enorm_toLp, ← ofReal_norm,
+        PiLp.norm_toLp_prod (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne']
     _ ≤ cotypeAt E ν p p n * eLpNorm
         (fun i : Fin m ↦ lawNorm ν p (fun j : Fin n ↦ x (i, j))) p Measure.count :=
       eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p .of_discrete
@@ -111,8 +112,8 @@ private theorem ofReal_norm_toLp_prod_le_cotypeAt_mul (hν : IsUnitLaw ν) (m n 
       rw [← lawNorm_prod_eq_eLpNorm_lawNorm_sum hν.symmetricLaw hν.ae_norm_eq_one x]
       ac_rfl
 
-/-- At matching exponents at least one, finite-length cotype constants for a unit law
-are submultiplicative. This includes real signs and complex uniform phases. -/
+/-- At matching exponents at least one, finite-length cotype constants for a unit probability
+law are submultiplicative. This includes real signs and complex uniform phases. -/
 theorem cotypeAt_mul_le_mul (hν : IsUnitLaw ν) (m n : ℕ) :
     cotypeAt E ν p p (m * n) ≤ cotypeAt E ν p p m * cotypeAt E ν p p n := by
   rcases subsingleton_or_nontrivial E with hE | hE

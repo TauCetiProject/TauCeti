@@ -17,8 +17,8 @@ For probability laws, inserting zero coordinates also preserves the random norm,
 including at the essential supremum and when the law has no finite moments.
 These identities allow finite type and cotype tests to be transported between
 index types and compared at different lengths.
-Restricting to a single row of an array indexed by `ι × κ` likewise identifies the
-`ℓᵖ` norm of the row sums with the sequence of row moments
+Restricting to a single row of an array indexed by `ι × κ` likewise shows that the `Lᵖ`
+norm of the `ℓᵖ`-valued random row sums equals the `ℓᵖ` norm of their individual `Lᵖ` norms
 (`MeasureTheory.Measure.eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm`).
 
 ## References
@@ -36,7 +36,7 @@ namespace MeasureTheory.Measure
 
 variable {𝕜 E ι κ : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
   {ν : Measure 𝕜} {s : ℝ≥0∞}
 
 /-- Relabelling a finite tuple preserves its random norm for every coefficient law. -/
@@ -80,13 +80,30 @@ theorem eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm [IsProbabilityMeasure ν]
     eLpNorm (fun z : ι × κ → 𝕜 ↦ WithLp.toLp s (fun i ↦ ∑ j, z (i, j) • x (i, j))) s
         (Measure.pi fun _ : ι × κ ↦ ν) =
       eLpNorm (fun i ↦ lawNorm ν s (fun j ↦ x (i, j))) s Measure.count := by
-  rw [← eLpNorm_count_eLpNorm_eval_piLp]
+  -- Pass to the real norms of the row sums, which live in a normed space.
+  have hrow (i : ι) : Continuous (fun z : ι × κ → 𝕜 ↦ ∑ j, z (i, j) • x (i, j)) := by fun_prop
+  have hnorm : eLpNorm (fun z : ι × κ → 𝕜 ↦ WithLp.toLp s (fun i ↦ ∑ j, z (i, j) • x (i, j))) s
+        (Measure.pi fun _ : ι × κ ↦ ν) =
+      eLpNorm (fun z : ι × κ → 𝕜 ↦ WithLp.toLp s (fun i ↦ ‖∑ j, z (i, j) • x (i, j)‖)) s
+        (Measure.pi fun _ : ι × κ ↦ ν) :=
+    eLpNorm_congr_eNorm_ae
+      (by fun_prop : Continuous (fun z : ι × κ → 𝕜 ↦
+        WithLp.toLp s (fun i ↦ ∑ j, z (i, j) • x (i, j)))).aestronglyMeasurable
+      (by fun_prop : Continuous (fun z : ι × κ → 𝕜 ↦
+        WithLp.toLp s (fun i ↦ ‖∑ j, z (i, j) • x (i, j)‖))).aestronglyMeasurable
+      (.of_forall fun z ↦ by
+        simp only [← ofReal_norm]
+        exact congrArg ENNReal.ofReal
+          (PiLp.norm_norm (WithLp.toLp s fun i ↦ ∑ j, z (i, j) • x (i, j))).symm)
+  rw [hnorm, ← eLpNorm_count_eLpNorm_eval_piLp]
   congr 1
   funext i
   rw [lawNorm_def]
+  refine (eLpNorm_congr_eNorm_ae (hrow i).norm.aestronglyMeasurable
+    (hrow i).aestronglyMeasurable (.of_forall fun _ ↦ eNorm_norm _)).trans ?_
   exact eLpNorm_comp_measurePreserving
     (by fun_prop : Continuous (fun z : κ → 𝕜 ↦ ∑ j, z j • x (i, j))).aestronglyMeasurable
     (TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι × κ ↦ ν)
-      ⟨fun j ↦ (i, j), fun _ _ h ↦ (Prod.mk.inj h).2⟩)
+      (Function.Embedding.sectR i κ))
 
 end MeasureTheory.Measure

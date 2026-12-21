@@ -26,7 +26,7 @@ coordinate identity (`ContinuousLinearMap.norm_id_piLp`).
 For constant fibres we deduce the bound for the image of a family under a map of bounded growth,
 the norm of a family
 of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing; for
-`p ≥ 1`, the iterated norm along rows and columns is the norm on the product index type
+`p ≠ 0`, the iterated norm along rows and columns is the norm on the product index type
 (`PiLp.norm_toLp_prod`). For
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
@@ -378,19 +378,23 @@ theorem norm_toLp_comp_equiv {E : Type*} [Norm E] {κ : Type*} [Fintype κ]
     exact congrArg (· ^ _) (Fintype.sum_equiv e _ _ fun _ ↦ rfl)
 
 /-- Taking the finite `ℓᵖ` norm first along rows and then along columns is the same
-as taking it on the product index type, for every `p ≥ 1`, including infinity. This is the
-product-index form of `LinearIsometryEquiv.piLpCurry`. -/
+as taking it on the product index type, for every nonzero exponent, including infinity.
+At infinity this is the product-index form of `LinearIsometryEquiv.piLpCurry`. -/
 @[simp]
-theorem norm_toLp_prod {κ E : Type*} [Fintype κ] [SeminormedAddCommGroup E] [Fact (1 ≤ p)]
+theorem norm_toLp_prod {κ E : Type*} [Fintype κ] [SeminormedAddCommGroup E] (hp : p ≠ 0)
     (x : ι × κ → E) :
     ‖WithLp.toLp p (fun i ↦ WithLp.toLp p (fun j ↦ x (i, j)))‖ =
       ‖WithLp.toLp p x‖ := by
-  have h := (LinearIsometryEquiv.piLpCurry ℤ p (fun _ : ι ↦ fun _ : κ ↦ E)).norm_map
-    (WithLp.toLp p (x ∘ Equiv.sigmaEquivProd ι κ))
-  have hrow : Sigma.curry (x ∘ Equiv.sigmaEquivProd ι κ) = fun i j ↦ x (i, j) := by
-    funext i j
-    simp only [Sigma.curry, Function.comp_apply, Equiv.sigmaEquivProd_apply]
-  simpa only [LinearIsometryEquiv.piLpCurry_apply, hrow, norm_toLp_comp_equiv] using h
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · have h := (LinearIsometryEquiv.piLpCurry ℤ ∞ (fun _ : ι ↦ fun _ : κ ↦ E)).norm_map
+      (WithLp.toLp ∞ (x ∘ Equiv.sigmaEquivProd ι κ))
+    have hrow : Sigma.curry (x ∘ Equiv.sigmaEquivProd ι κ) = fun i j ↦ x (i, j) := by
+      funext i j
+      simp only [Sigma.curry, Function.comp_apply, Equiv.sigmaEquivProd_apply]
+    simpa only [LinearIsometryEquiv.piLpCurry_apply, hrow, norm_toLp_comp_equiv] using h
+  · have hp0 : 0 < p.toReal := ENNReal.toReal_pos hp hp'
+    rw [norm_eq_sum hp0, norm_eq_sum hp0, Fintype.sum_prod_type]
+    simp only [norm_rpow_eq_sum hp0]
 
 /-- Extending a finite family by zero along an embedding preserves its `Lᵖ` norm,
 for every exponent, including zero and infinity. -/

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.Probability.Independence.PhaseContraction
 
@@ -56,9 +57,12 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-variable {𝕜 E ι : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [Fintype ι]
   {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
+
+section NormedAddCommGroup
+
+variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Conditioning on field-symmetric coefficients: the random norm with a field-symmetric law
 `g` is the `Lᵖ(g)` norm of the random norms, with an almost surely unimodular law `u`, of the
@@ -94,6 +98,10 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
     Function.comp_def, ← hlaw,
     TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop)]
   simp only [lawNorm_def, smul_eq_mul, mul_smul]
+
+end NormedAddCommGroup
+
+variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 omit [IsProbabilityMeasure u] in
 /-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
@@ -141,15 +149,15 @@ theorem lawNorm_prod_eq_eLpNorm_lawNorm_sum [SigmaFinite ν]
         (Measure.pi fun _ : ι × κ ↦ ν) := by
   have hm : Continuous (fun w : (ι → 𝕜) × (ι × κ → 𝕜) ↦
       ∑ i, w.1 i • ∑ j, w.2 (i, j) • x (i, j)) := by fun_prop
-  have heq : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ u),
-      eLpNorm (fun z : ι × κ → 𝕜 ↦ ∑ i, a i • ∑ j, z (i, j) • x (i, j)) p
-        (Measure.pi fun _ : ι × κ ↦ ν) = lawNorm ν p x := by
-    have hall : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ u), ∀ i, ‖a i‖ = 1 :=
-      ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ u) i).quasiMeasurePreserving.ae hu
-    filter_upwards [hall] with a ha
+  -- For almost every choice of row units, the rotated array has the original random norm.
+  have heq : (fun a : ι → 𝕜 ↦ eLpNorm (fun z : ι × κ → 𝕜 ↦ ∑ i, a i • ∑ j, z (i, j) • x (i, j))
+      p (Measure.pi fun _ : ι × κ ↦ ν)) =ᵐ[Measure.pi fun _ : ι ↦ u]
+      fun _ ↦ eLpNorm (fun z : ι × κ → 𝕜 ↦ ∑ ij, z ij • x ij) p
+        (Measure.pi fun _ : ι × κ ↦ ν) := by
+    filter_upwards [Measure.ae_pi_of_ae (p := fun _ a ↦ ‖a‖ = 1) fun _ ↦ hu] with a ha
     have h := lawNorm_smul_of_norm_eq_one (p := p) hν (fun ij : ι × κ ↦ a ij.1)
       (fun ij ↦ ha ij.1) x
-    rw [lawNorm_def] at h
+    rw [lawNorm_def, lawNorm_def] at h
     convert h using 2
     funext z
     rw [Fintype.sum_prod_type]
@@ -159,30 +167,15 @@ theorem lawNorm_prod_eq_eLpNorm_lawNorm_sum [SigmaFinite ν]
     congr 1
     funext j
     exact smul_comm _ _ _
-  by_cases hp : p = 0
-  · subst p
-    rw [lawNorm_def, eLpNorm_exponent_zero
-      (by fun_prop : Continuous (fun z : ι × κ → 𝕜 ↦ ∑ i, z i • x i)).aestronglyMeasurable]
-    have hmeas : AEStronglyMeasurable (fun z : ι × κ → 𝕜 ↦
-        lawNorm u 0 (fun i ↦ ∑ j, z (i, j) • x (i, j)))
-        (Measure.pi fun _ : ι × κ ↦ ν) := by
-      simpa only [lawNorm_def] using
-        (hm.aestronglyMeasurable (μ := (Measure.pi fun _ : ι ↦ u).prod
-          (Measure.pi fun _ : ι × κ ↦ ν))).eLpNorm_prod_left (p := 0)
-    exact (eLpNorm_exponent_zero hmeas).symm
-  calc
-    lawNorm ν p x = eLpNorm (fun _ : ι → 𝕜 ↦ lawNorm ν p x) p
-        (Measure.pi fun _ : ι ↦ u) := by
-      simp only [eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero _), measure_univ,
-        ENNReal.one_rpow, mul_one, eNorm_eq_self]
-    _ = eLpNorm (fun a : ι → 𝕜 ↦
-        eLpNorm (fun z : ι × κ → 𝕜 ↦ ∑ i, a i • ∑ j, z (i, j) • x (i, j)) p
-          (Measure.pi fun _ : ι × κ ↦ ν)) p (Measure.pi fun _ : ι ↦ u) :=
-      eLpNorm_congr_ae (heq.mono fun _ h ↦ h.symm)
-    _ = _ := by
-      rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hm.aestronglyMeasurable,
-        TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hm.aestronglyMeasurable]
-      simp only [lawNorm_def]
+  -- Condition on independent row units, rotate, and integrate the units out.
+  rw [lawNorm_def, ← eLpNorm_comp_measurePreserving
+      (by fun_prop : Continuous (fun z : ι × κ → 𝕜 ↦ ∑ ij, z ij • x ij)).aestronglyMeasurable
+      (measurePreserving_snd (μ := Measure.pi fun _ : ι ↦ u)
+        (ν := Measure.pi fun _ : ι × κ ↦ ν)),
+    Function.comp_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop),
+    ← eLpNorm_congr_ae heq, ← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hm.aestronglyMeasurable,
+    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hm.aestronglyMeasurable]
+  simp only [lawNorm_def]
 
 end RowRandomization
 
