@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Operational rules for the Hankel transform
@@ -146,30 +147,6 @@ theorem hankelTransform_deriv_of_integrable_mul {ν : ℂ} (hν : ν ≠ 0) {f f
   simp only [c₁, c₂]
   ring
 
-/-- In logarithmic coordinates both the boundary term and its derivative are integrable. -/
-private theorem tendsto_mul_of_integrable_deriv {u g : ℝ → ℂ}
-    (hu : IntegrableOn u (Ioi 0)) (hg : IntegrableOn g (Ioi 0))
-    (hd : ∀ r : ℝ, 0 < r → HasDerivAt (fun t : ℝ ↦ u t * t) (g r) r) :
-    Tendsto (fun r : ℝ ↦ u r * r) (𝓝[>] 0) (𝓝 0) ∧
-      Tendsto (fun r : ℝ ↦ u r * r) atTop (𝓝 0) := by
-  let F := fun r : ℝ ↦ u r * r
-  have hi : Integrable (F ∘ Real.exp) := by
-    simpa only [F, Function.comp_def, real_smul, mul_comm] using (integrable_comp_exp u).2 hu
-  have hi' := (integrable_comp_exp g).2 hg
-  have hd' (x : ℝ) : HasDerivAt (F ∘ Real.exp) (Real.exp x • g (Real.exp x)) x :=
-    (hd _ (Real.exp_pos x)).scomp x (Real.hasDerivAt_exp x)
-  have hbot : Tendsto (F ∘ Real.exp) atBot (𝓝 0) :=
-    tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := 0) (fun x _ ↦ hd' x)
-      hi'.integrableOn hi.integrableOn
-  have htop : Tendsto (F ∘ Real.exp) atTop (𝓝 0) :=
-    tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0) (fun x _ ↦ hd' x)
-      hi'.integrableOn hi.integrableOn
-  constructor
-  · exact (hbot.comp Real.tendsto_log_nhdsGT_zero).congr'
-      (eventually_mem_nhdsWithin.mono fun r hr ↦ congrArg F (Real.exp_log hr))
-  · exact (htop.comp Real.tendsto_log_atTop).congr'
-      ((eventually_gt_atTop 0).mono fun r hr ↦ congrArg F (Real.exp_log hr))
-
 /-- **Derivative rule** for the Hankel transform (Sneddon (5-4-2)): for `ν ≠ 0` and real `k`, if
 `f` has derivative `f'` on `(0, ∞)`, the integrands of `H_ν f'(k)` and `H_{ν±1} f(k)` are
 integrable, then
@@ -188,12 +165,16 @@ theorem hankelTransform_deriv {ν : ℂ} (hν : ν ≠ 0) {f f' : ℝ → ℂ} {
     simp only [Pi.add_apply]
     field_simp
     linear_combination -f r * two_mul_self_mul_besselJ ν (k * r)
-  obtain ⟨h0, hinf⟩ := tendsto_mul_of_integrable_deriv hu
+  have hlim := hu.tendsto_id_smul_zero_of_hasDerivAt_of_integrableOn
     (h'.add ((hu.const_mul (1 - ν)).add (h₁.const_mul (k : ℂ)))) (by
       intro r hr
       have hd := (hf r hr).mul (hasDerivAt_ofReal_mul_besselJ_mul ν k hr.ne')
-      simpa only [Pi.mul_def, Pi.add_apply, mul_add, mul_assoc, mul_comm, mul_left_comm] using hd)
-  exact hankelTransform_deriv_of_integrable_mul hν hf h' (h₁.const_mul _) (h₂.const_mul _) h0 hinf
+      simpa only [real_smul, Pi.mul_def, Pi.add_apply, mul_add, mul_assoc, mul_comm,
+        mul_left_comm] using hd)
+  have hsmul (r : ℝ) (z : ℂ) : r • z = z * r := by rw [real_smul, mul_comm]
+  simp only [hsmul] at hlim
+  exact hankelTransform_deriv_of_integrable_mul hν hf h' (h₁.const_mul _) (h₂.const_mul _)
+    hlim.1 hlim.2
 
 /-- **Derivative rule of order one** for the Hankel transform: for real `k`, if `f` has derivative
 `f'` on `(0, ∞)`, the integrands of `H_1 f'(k)` and `H_0 f(k)` are integrable and
