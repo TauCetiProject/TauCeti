@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.PDE.CompensatedCompactness.DivCurl
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -14,34 +14,37 @@ import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.GroupTheory.Perm.Sign
+import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Adjugate
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # The Piola identity and the Coifman–Lions–Meyer–Semmes Jacobian estimate
 
-This file proves the Piola identity for the cofactor vector of a `C²` map `u : ℝⁿ → ℝⁿ`
-(`n ≥ 2`) and deduces the Coifman–Lions–Meyer–Semmes `H¹` maximal-function bound for the
-Jacobian determinant `det ∇u`.
+This file proves the Piola identity for the first-row cofactor vector of a `C²` map
+`u : ℝ^{n+1} → ℝ^{n+1}` and deduces the Coifman–Lions–Meyer–Semmes `H¹` maximal-function bound
+for the Jacobian determinant `det ∇u`.
 
 ## Main results
 
 * `TauCeti.fderivMatrix`: the Jacobian matrix `(∂_j u^i(x))_{i, j}` of a map
   `u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)`.
-* `TauCeti.cofactorVector`: the first-row cofactor vector `σ(x)` of `fderivMatrix u x`.
+* `TauCeti.cofactorVector`: the first-row cofactor vector `σ(x)` of `fderivMatrix u x`,
+  defined via column `0` of `Matrix.adjugate`.
 * `TauCeti.det_fderivMatrix_eq_inner_cofactorVector_gradient`: Laplace expansion
   `det (fderivMatrix u x) = ⟪cofactorVector u x, ∇ (fun y => u y 0) x⟫`.
 * `TauCeti.sum_fderiv_cofactorVector_eq_zero`: the **Piola identity**
-  `∑ j, ∂_j (cofactorVector u · j)(x) = 0` for every `C²` map `u` on `ℝ^{n+1}`.
-* `TauCeti.isWeakDivFree_cofactorVector`: the cofactor vector of a `C²` map is weakly
-  divergence-free.
+  `∑ j, ∂_j (cofactorVector u · j)(x) = 0` at any point where `u` is `C²`.
+* `TauCeti.isSolenoidalOn_cofactorVector`: the cofactor vector of a `C²` map is solenoidal on
+  any open set with respect to any additive Haar measure.
 * `TauCeti.norm_cofactorVector_le`: pointwise bound
   `‖cofactorVector u x‖ ≤ (n + 1) * n! * ‖fderiv ℝ u x‖ ^ n`.
 * `TauCeti.exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le`: for `n ≥ 1` (so
-  dimension `n + 1 ≥ 2`) and `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, there is a finite constant
-  `C = C(n, M)` such that every `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` satisfies
-  `∫⁻ x, M_φ(det ∇u)(x) ≤ C · ‖Du‖_{L^{n+1}}^{n+1}`.
+  dimension `n + 1 ≥ 2`), an additive Haar measure `μ`, and `φ ∈ C_c¹(B(0, 1))` with
+  `‖∇φ‖ ≤ M`, there is a finite constant `C = C(n, M, μ)` such that every `C²` map
+  `u : ℝ^{n+1} → ℝ^{n+1}` satisfies `∫⁻ x, M_φ(det ∇u)(x) ∂μ ≤ C · ‖Du‖_{L^{n+1}(μ)}^{n+1}`.
 
 ## References
 
@@ -54,7 +57,7 @@ public section
 namespace TauCeti
 
 open _root_.MeasureTheory Metric Module Set
-open scoped ENNReal Gradient RealInnerProductSpace
+open scoped ENNReal Gradient Matrix RealInnerProductSpace
 
 section Definitions
 
@@ -75,19 +78,17 @@ theorem fderivMatrix_apply
   rw [fderivMatrix]; rfl
 
 /-- The first-row cofactor vector of the Jacobian matrix of `u : ℝ^{n+1} → ℝ^{n+1}`:
-its `j`-th entry is `(-1)^j det (minor omitting row 0 and column j)`. -/
+its `j`-th entry is `(fderivMatrix u x).adjugate j 0`. -/
 noncomputable def cofactorVector
     (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
     (x : EuclideanSpace ℝ (Fin (n + 1))) : EuclideanSpace ℝ (Fin (n + 1)) :=
-  WithLp.toLp 2 fun j : Fin (n + 1) =>
-    (-1 : ℝ) ^ (j : ℕ) * ((fderivMatrix u x).submatrix Fin.succ j.succAbove).det
+  WithLp.toLp 2 fun j : Fin (n + 1) => (fderivMatrix u x).adjugate j 0
 
 /-- Componentwise unfolding lemma for `TauCeti.cofactorVector`. -/
 theorem cofactorVector_apply
     (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
     (x : EuclideanSpace ℝ (Fin (n + 1))) (j : Fin (n + 1)) :
-    cofactorVector u x j =
-      (-1 : ℝ) ^ (j : ℕ) * ((fderivMatrix u x).submatrix Fin.succ j.succAbove).det := by
+    cofactorVector u x j = (fderivMatrix u x).adjugate j 0 := by
   rw [cofactorVector]
 
 /-- **Laplace expansion of the Jacobian determinant.** For any map `u`,
@@ -96,59 +97,22 @@ theorem det_fderivMatrix_eq_inner_cofactorVector_gradient
     (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
     (x : EuclideanSpace ℝ (Fin (n + 1))) :
     (fderivMatrix u x).det = ⟪cofactorVector u x, ∇ (fun y => u y 0) x⟫ := by
-  rw [Matrix.det_succ_row_zero, EuclideanSpace.inner_eq_star_dotProduct]
+  rw [Matrix.det_eq_sum_mul_adjugate_row _ 0, EuclideanSpace.inner_eq_star_dotProduct]
   simp only [dotProduct, star_trivial, cofactorVector_apply]
   refine Finset.sum_congr rfl fun j _ => ?_
   have hgrad : ∇ (fun y => u y 0) x j = fderivMatrix u x 0 j := by
-    have h1 : ⟪∇ (fun y => u y 0) x, EuclideanSpace.single j (1 : ℝ)⟫ =
-        fderiv ℝ (fun y => u y 0) x (EuclideanSpace.single j 1) := by
-      rw [gradient, InnerProductSpace.toDual_symm_apply]
-    rw [fderivMatrix_apply, ← h1, EuclideanSpace.inner_single_right]
+    rw [fderivMatrix_apply, ← inner_gradient_left, EuclideanSpace.inner_single_right]
     simp
-  rw [hgrad]
-  ring
-
-/-- Leibniz-sum representation of the `j`-th cofactor:
-`cofactorVector u x j` equals the signed sum over `τ : Perm (Fin (n + 1))` with `τ 0 = j`
-of `∏ i, ∂_{τ i.succ} u^{i.succ}(x)`. -/
-private theorem cofactorVector_apply_eq_sum_perm
-    (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
-    (x : EuclideanSpace ℝ (Fin (n + 1))) (j : Fin (n + 1)) :
-    cofactorVector u x j =
-      ∑ τ : Equiv.Perm (Fin (n + 1)),
-        if τ 0 = j then
-          (Equiv.Perm.sign τ : ℝ) * ∏ i : Fin n, fderivMatrix u x i.succ (τ i.succ)
-        else 0 := by
-  let A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-    Matrix.of fun i k =>
-      Fin.cases (if k = j then (1 : ℝ) else 0) (fun i' => fderivMatrix u x i'.succ k) i
-  have hrow0 : A.det = cofactorVector u x j := by
-    rw [Matrix.det_succ_row_zero, cofactorVector_apply]
-    have hsub : ∀ k : Fin (n + 1),
-        A.submatrix Fin.succ k.succAbove = (fderivMatrix u x).submatrix Fin.succ k.succAbove := by
-      intro k; ext i l; simp [A]
-    simp only [hsub, A, Matrix.of_apply, Fin.cases_zero]
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro k _ hkj; simp [hkj]
-    · intro hj; exact absurd (Finset.mem_univ j) hj
-  rw [← hrow0, ← Matrix.det_transpose, Matrix.det_apply]
-  refine Finset.sum_congr rfl fun τ _ => ?_
-  rw [Fin.prod_univ_succ]
-  simp only [Matrix.transpose_apply, A, Matrix.of_apply, Fin.cases_zero, Fin.cases_succ,
-    Units.smul_def, zsmul_eq_mul]
-  split_ifs with hτ
-  · simp
-  · simp
+  rw [hgrad, mul_comm]
 
 /-- Each entry of `fderivMatrix u` is `C^k` when `u` is `C^{k+1}`. -/
 private theorem contDiff_fderivMatrix_entry {m : ℕ} {k : ℕ∞}
     {u : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)} (hu : ContDiff ℝ (k + 1) u)
     (i j : Fin m) :
-    ContDiff ℝ k (fun y => fderivMatrix u y i j) := by
-  have hcd : ContDiff ℝ k (fderiv ℝ (fun y => u y i)) :=
-    (((contDiff_piLp (p := 2)).1 hu) i).fderiv_right (by exact_mod_cast le_rfl)
-  exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp hcd
+    ContDiff ℝ k (fun x => fderivMatrix u x i j) := by
+  have hcd : ContDiff ℝ (k + 1) (fun x => u x i) := ((contDiff_piLp (p := 2)).1 hu) i
+  have hfd : ContDiff ℝ k (fderiv ℝ (fun x => u x i)) := hcd.fderiv_right le_rfl
+  exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp hfd
 
 /-- The cofactor vector of a `C^{k+1}` map is `C^k`. -/
 theorem contDiff_cofactorVector {k : ℕ∞}
@@ -157,85 +121,31 @@ theorem contDiff_cofactorVector {k : ℕ∞}
     ContDiff ℝ k (cofactorVector u) := by
   rw [contDiff_piLp (p := 2)]
   intro j
-  simp only [cofactorVector_apply_eq_sum_perm]
-  refine ContDiff.sum fun τ _ => ?_
-  split_ifs
-  · exact contDiff_const.mul <|
-      contDiff_prod fun (i : Fin n) _ => contDiff_fderivMatrix_entry hu i.succ (τ i.succ)
-  · exact contDiff_const
+  have hsub : (fun x => cofactorVector u x j) =
+      fun x => (-1 : ℝ) ^ (0 + (j : ℕ)) *
+        ((fderivMatrix u x).submatrix Fin.succ j.succAbove).det := funext fun x => by
+    rw [cofactorVector_apply, Matrix.adjugate_fin_succ_eq_det_submatrix, Fin.val_zero,
+      Fin.succAbove_zero]
+  rw [hsub]
+  refine contDiff_const.mul ?_
+  simp only [Matrix.det_apply, Units.smul_def, zsmul_eq_mul]
+  refine ContDiff.sum fun σ _ => contDiff_const.mul ?_
+  exact contDiff_prod fun i _ => contDiff_fderivMatrix_entry hu (σ i).succ (j.succAbove i)
 
-/-- Helper: differentiate the Leibniz-sum formula for `cofactorVector u · j` along `e_j`. -/
-private theorem fderiv_cofactorVector_apply
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) (j : Fin (n + 1)) :
-    fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) =
-      ∑ τ : Equiv.Perm (Fin (n + 1)),
-        if τ 0 = j then
-          (Equiv.Perm.sign τ : ℝ) *
-            ∑ k : Fin n,
-              fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
-                (EuclideanSpace.single j 1) *
-              ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)
-        else 0 := by
-  -- Rewrite the `j`-th cofactor as a Leibniz sum and differentiate term by term.
-  have hfun : (fun y => cofactorVector u y j) =
-      fun y => ∑ τ : Equiv.Perm (Fin (n + 1)),
-        if τ 0 = j then
-          (Equiv.Perm.sign τ : ℝ) * ∏ i : Fin n, fderivMatrix u y i.succ (τ i.succ)
-        else 0 := funext fun y => cofactorVector_apply_eq_sum_perm u y j
-  rw [hfun]
-  have hterm : ∀ τ : Equiv.Perm (Fin (n + 1)),
-      HasFDerivAt
-        (fun y => if τ 0 = j then
-          (Equiv.Perm.sign τ : ℝ) * ∏ i : Fin n, fderivMatrix u y i.succ (τ i.succ)
-        else 0)
-        (if τ 0 = j then
-          (Equiv.Perm.sign τ : ℝ) •
-            ∑ k : Fin n,
-              (∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) •
-                fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
-        else 0) x := fun τ => by
-    split_ifs with hτ
-    · have hprod : HasFDerivAt
-          (fun y => ∏ i : Fin n, fderivMatrix u y i.succ (τ i.succ))
-          (∑ k : Fin n,
-            (∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) •
-              fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x) x :=
-        HasFDerivAt.finsetProd fun i _ =>
-          ((contDiff_fderivMatrix_entry (k := 1) hu i.succ (τ i.succ)).differentiable
-            one_ne_zero x).hasFDerivAt
-      exact hprod.const_mul _
-    · exact hasFDerivAt_const _ _
-  have hsum := HasFDerivAt.fun_sum (u := Finset.univ) fun τ _ => hterm τ
-  rw [hsum.fderiv]
-  have happly_sum : ∀ {ι : Type} (s : Finset ι)
-      (g : ι → EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) (v : EuclideanSpace ℝ (Fin (n + 1))),
-      (∑ i ∈ s, g i) v = ∑ i ∈ s, g i v := fun s g v =>
-    map_sum (ContinuousLinearMap.apply ℝ ℝ v) g s
-  refine (happly_sum Finset.univ _ _).trans (Finset.sum_congr rfl fun τ _ => ?_)
-  split_ifs
-  · refine (map_smul (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ)))
-        (Equiv.Perm.sign τ : ℝ) _).trans ?_
-    rw [smul_eq_mul]
-    refine congrArg ((Equiv.Perm.sign τ : ℝ) * ·)
-      ((happly_sum Finset.univ _ _).trans (Finset.sum_congr rfl fun k _ => ?_))
-    refine (map_smul (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))) _ _).trans ?_
-    rw [smul_eq_mul, ContinuousLinearMap.apply_apply, mul_comm]
-  · simp
-
-/-- Helper: symmetry of mixed partial derivatives of `u` (Schwarz's theorem). -/
+/-- Mixed partial derivatives of `u` commute at any point where `u` is `C²`. -/
 private theorem fderiv_fderivMatrix_symm
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) (r j₁ j₂ : Fin (n + 1)) :
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {x : EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiffAt ℝ 2 u x)
+    (r j₁ j₂ : Fin (n + 1)) :
     fderiv ℝ (fun y => fderivMatrix u y r j₁) x (EuclideanSpace.single j₂ 1) =
       fderiv ℝ (fun y => fderivMatrix u y r j₂) x (EuclideanSpace.single j₁ 1) := by
-  have hcd : ContDiffAt ℝ 2 (fun y => u y r) x := (((contDiff_piLp (p := 2)).1 hu) r).contDiffAt
+  have hcd : ContDiffAt ℝ 2 (fun y => u y r) x := ((contDiffAt_piLp (p := 2)).1 hu) r
   have hfd1 : ∀ j : Fin (n + 1),
       fderiv ℝ (fun y => fderivMatrix u y r j) x =
         (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).comp
           (fderiv ℝ (fderiv ℝ (fun y => u y r)) x) := fun j => by
     have hdiff : DifferentiableAt ℝ (fderiv ℝ (fun y => u y r)) x :=
-      ((((contDiff_piLp (p := 2)).1 hu) r).fderiv_right (by norm_num)).differentiable one_ne_zero x
+      (hcd.fderiv_right (by norm_num)).differentiableAt one_ne_zero
     exact ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).hasFDerivAt.comp x
       hdiff.hasFDerivAt).fderiv
   rw [hfd1 j₁, hfd1 j₂]
@@ -243,78 +153,43 @@ private theorem fderiv_fderivMatrix_symm
   exact (hcd.isSymmSndFDerivAt (by simp)).eq (EuclideanSpace.single j₂ 1)
     (EuclideanSpace.single j₁ 1)
 
-/-- **The Piola identity.** For every `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` and every point `x`,
+/-- **The Piola identity.** At any point `x` where `u : ℝ^{n+1} → ℝ^{n+1}` is `C²`,
 the classical divergence of the first-row cofactor vector vanishes:
 `∑ j, ∂_j (cofactorVector u · j)(x) = 0`. -/
 theorem sum_fderiv_cofactorVector_eq_zero
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) :
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {x : EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiffAt ℝ 2 u x) :
     ∑ j : Fin (n + 1),
       fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) = 0 := by
-  -- Differentiate each cofactor component and collapse the sum over `j = τ 0`.
-  simp_rw [fderiv_cofactorVector_apply hu x]
-  rw [Finset.sum_comm]
-  have hcollapse : ∀ τ : Equiv.Perm (Fin (n + 1)),
-      (∑ j : Fin (n + 1),
-        if τ 0 = j then
-          (Equiv.Perm.sign τ : ℝ) *
-            ∑ k : Fin n,
-              fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
-                (EuclideanSpace.single j 1) *
-              ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)
-        else 0) =
-      ∑ k : Fin n,
-        (Equiv.Perm.sign τ : ℝ) *
-          (fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
-              (EuclideanSpace.single (τ 0) 1) *
-            ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) := fun τ => by
-    rw [Finset.sum_eq_single (τ 0)]
-    · simp [Finset.mul_sum]
-    · intro j _ hj; simp [Ne.symm hj]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  simp_rw [hcollapse]
-  rw [Finset.sum_comm]
-  -- For each `k`, the involution `τ ↦ τ * swap 0 k.succ` negates every summand by Schwarz.
-  refine Finset.sum_eq_zero fun k _ => ?_
-  set F : Equiv.Perm (Fin (n + 1)) → ℝ := fun τ =>
-    (Equiv.Perm.sign τ : ℝ) *
-      (fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
-          (EuclideanSpace.single (τ 0) 1) *
-        ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ))
-  have hneg : ∀ τ : Equiv.Perm (Fin (n + 1)), F (τ * Equiv.swap 0 k.succ) = -F τ := fun τ => by
-    have hsign : (Equiv.Perm.sign (τ * Equiv.swap 0 k.succ) : ℝ) = -(Equiv.Perm.sign τ : ℝ) := by
-      rw [map_mul, Equiv.Perm.sign_swap (Fin.succ_ne_zero k).symm]; push_cast; ring
-    have hprod_eq :
-        ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ ((τ * Equiv.swap 0 k.succ) i.succ) =
-          ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ) := by
-      refine Finset.prod_congr rfl fun i hi => ?_
-      have h2 : i.succ ≠ k.succ := Fin.succ_injective _ |>.ne (Finset.ne_of_mem_erase hi)
-      simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero i) h2]
-    have h0 : (τ * Equiv.swap 0 k.succ) 0 = τ k.succ := by simp
-    have hk : (τ * Equiv.swap 0 k.succ) k.succ = τ 0 := by simp
-    have hsymm := fderiv_fderivMatrix_symm hu x k.succ (τ 0) (τ k.succ)
-    simp only [F, hsign, h0, hk, hprod_eq, hsymm]
-    ring
-  have hsum_eq : ∑ τ : Equiv.Perm (Fin (n + 1)), F τ = ∑ τ : Equiv.Perm (Fin (n + 1)), -F τ := by
-    conv_lhs =>
-      rw [← Equiv.sum_comp (Equiv.mulRight (Equiv.swap (0 : Fin (n + 1)) k.succ)) F]
-    exact Finset.sum_congr rfl fun τ _ => hneg τ
-  rw [Finset.sum_neg_distrib] at hsum_eq
-  linarith
+  have hco : ∀ j, (fun y => cofactorVector u y j) =
+      fun y => (fderivMatrix u y)ᵀ.adjugate 0 j := fun j => funext fun y => by
+    rw [cofactorVector_apply, ← Matrix.adjugate_transpose, Matrix.transpose_apply]
+  simp_rw [hco]
+  refine Matrix.sum_fderiv_adjugate_eq_zero_of_comm (fun y => (fderivMatrix u y)ᵀ)
+    (fun j => EuclideanSpace.single j 1) x (fun k l => ?_)
+    (fun j k l => fderiv_fderivMatrix_symm hu l k j) 0
+  have hcd : ContDiffAt ℝ 2 (fun y => u y l) x := ((contDiffAt_piLp (p := 2)).1 hu) l
+  have hfd : DifferentiableAt ℝ (fderiv ℝ (fun y => u y l)) x :=
+    (hcd.fderiv_right (by norm_num)).differentiableAt one_ne_zero
+  exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k (1 : ℝ))).differentiableAt.comp
+    x hfd
 
-/-- The cofactor vector of a `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` is weakly divergence-free. -/
-theorem isWeakDivFree_cofactorVector
+/-- The cofactor vector of a `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` is solenoidal on every open set
+with respect to any additive Haar measure. -/
+theorem isSolenoidalOn_cofactorVector
+    (μ : Measure (EuclideanSpace ℝ (Fin (n + 1)))) [μ.IsAddHaarMeasure]
+    (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1))))
     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u) :
-    IsWeakDivFree (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) (cofactorVector u) := by
+    IsSolenoidalOn μ Ω (cofactorVector u) := by
   let b := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
-  refine isWeakDivFree_of_sum_inner_fderiv_eq_zero b
-    (contDiff_cofactorVector (k := 1) hu) fun x => ?_
+  refine (contDiff_cofactorVector (k := 1) hu).contDiffOn.isSolenoidalOn_iff.mpr fun x _ => ?_
+  rw [LinearMap.trace_eq_sum_inner _ b]
   have hproj : ∀ j : Fin (n + 1),
-      ⟪fderiv ℝ (cofactorVector u) x (b j), b j⟫ =
+      ⟪b j, (fderiv ℝ (cofactorVector u) x).toLinearMap (b j)⟫ =
         fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) := fun j => by
     have hbj : b j = EuclideanSpace.single j (1 : ℝ) := by
       simp [b, EuclideanSpace.basisFun_apply]
-    rw [hbj]
+    rw [hbj, ContinuousLinearMap.coe_coe, real_inner_comm]
     have hcomp : fderiv ℝ (fun y => cofactorVector u y j) x =
         (PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) j).comp (fderiv ℝ (cofactorVector u) x) :=
       ((PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) j).hasFDerivAt.comp x
@@ -323,7 +198,7 @@ theorem isWeakDivFree_cofactorVector
       EuclideanSpace.inner_single_right]
     simp
   simp_rw [hproj]
-  exact sum_fderiv_cofactorVector_eq_zero hu x
+  exact sum_fderiv_cofactorVector_eq_zero hu.contDiffAt
 
 /-- Pointwise bound on the cofactor vector in terms of `‖fderiv ℝ u x‖ ^ n`. -/
 theorem norm_cofactorVector_le
@@ -343,26 +218,14 @@ theorem norm_cofactorVector_le
       _ ≤ ‖fderiv ℝ u x (EuclideanSpace.single j 1)‖ := PiLp.norm_apply_le _ i
       _ ≤ ‖fderiv ℝ u x‖ * ‖EuclideanSpace.single j (1 : ℝ)‖ := ContinuousLinearMap.le_opNorm _ _
       _ = ‖fderiv ℝ u x‖ := by simp [PiLp.norm_single]
-  -- Bound each `n × n` minor determinant by `n! * ‖fderiv ℝ u x‖ ^ n`.
+  -- Bound each `n × n` minor determinant via `Matrix.det_le`.
   have hcomp_bd : ∀ j : Fin (n + 1),
       |cofactorVector u x j| ≤ (Nat.factorial n : ℝ) * ‖fderiv ℝ u x‖ ^ n := fun j => by
-    rw [cofactorVector_apply, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-      Matrix.det_apply']
-    simp only [Matrix.submatrix_apply]
-    calc |∑ σ : Equiv.Perm (Fin n),
-            (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin n, fderivMatrix u x (σ i).succ (j.succAbove i)|
-        ≤ ∑ σ : Equiv.Perm (Fin n),
-            |(Equiv.Perm.sign σ : ℝ) * ∏ i : Fin n, fderivMatrix u x (σ i).succ (j.succAbove i)| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _σ : Equiv.Perm (Fin n), ‖fderiv ℝ u x‖ ^ n := by
-          refine Finset.sum_le_sum fun σ _ => ?_
-          have hsign : |(Equiv.Perm.sign σ : ℝ)| = 1 := by
-            rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-          rw [abs_mul, hsign, one_mul, Finset.abs_prod]
-          calc ∏ i : Fin n, |fderivMatrix u x (σ i).succ (j.succAbove i)|
-              ≤ ∏ _i : Fin n, ‖fderiv ℝ u x‖ := by gcongr with i _; exact hentry _ _
-            _ = ‖fderiv ℝ u x‖ ^ n := by simp
-      _ = (Nat.factorial n : ℝ) * ‖fderiv ℝ u x‖ ^ n := by simp [Fintype.card_perm]
+    rw [cofactorVector_apply, Matrix.adjugate_fin_succ_eq_det_submatrix, Fin.val_zero,
+      Fin.succAbove_zero, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+    simpa [Fintype.card_fin, nsmul_eq_mul] using
+      Matrix.det_le (A := (fderivMatrix u x).submatrix Fin.succ j.succAbove)
+        (abv := AbsoluteValue.abs) (fun i k => hentry _ _)
   -- Combine the `n + 1` components via `‖v‖₂ ≤ ∑ j, ‖v j‖`.
   calc ‖cofactorVector u x‖
       ≤ ∑ j : Fin (n + 1), ‖cofactorVector u x j‖ := by
@@ -381,11 +244,11 @@ theorem norm_cofactorVector_le
         simp [mul_assoc]
 
 /-- `L^((n+1)/n)` bound for the cofactor vector in terms of `‖fderiv ℝ u‖_{L^{n+1}}^n`. -/
-theorem eLpNorm_cofactorVector_le
+theorem eLpNorm_cofactorVector_le (μ : Measure (EuclideanSpace ℝ (Fin (n + 1))))
     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 1 u) :
-    eLpNorm (cofactorVector u) (ENNReal.ofReal ((n + 1 : ℝ) / (n : ℝ))) volume ≤
+    eLpNorm (cofactorVector u) (ENNReal.ofReal ((n + 1 : ℝ) / (n : ℝ))) μ ≤
       ENNReal.ofReal ((n + 1 : ℝ) * (Nat.factorial n : ℝ)) *
-        eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ n := by
+        eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ n := by
   rcases eq_or_ne n 0 with rfl | hn0
   · simp only [Nat.cast_zero, div_zero, ENNReal.ofReal_zero,
       eLpNorm_exponent_zero
@@ -398,9 +261,9 @@ theorem eLpNorm_cofactorVector_le
   have hp_pos : 0 < p := div_pos (by positivity) (by exact_mod_cast hn)
   have hp'_pos : (0 : ℝ) < (n + 1 : ℝ) := by positivity
   have hK0 : 0 ≤ K := by positivity
-  have hfu_meas : AEStronglyMeasurable (fderiv ℝ u) volume :=
+  have hfu_meas : AEStronglyMeasurable (fderiv ℝ u) μ :=
     (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable
-  have hσ_meas : AEStronglyMeasurable (cofactorVector u) volume :=
+  have hσ_meas : AEStronglyMeasurable (cofactorVector u) μ :=
     (contDiff_cofactorVector (k := 0) (by simpa using hu)).continuous.aestronglyMeasurable
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hσ_meas,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hfu_meas,
@@ -417,26 +280,26 @@ theorem eLpNorm_cofactorVector_le
           ENNReal.mul_rpow_of_nonneg _ _ hp_pos.le
       _ = ENNReal.ofReal K ^ p * ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) := by
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; congr 2; simp only [p]; field_simp
-  calc (∫⁻ x, ‖cofactorVector u x‖ₑ ^ p ∂volume) ^ p⁻¹
-      ≤ (∫⁻ x, ENNReal.ofReal K ^ p * ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ p⁻¹ := by
+  calc (∫⁻ x, ‖cofactorVector u x‖ₑ ^ p ∂μ) ^ p⁻¹
+      ≤ (∫⁻ x, ENNReal.ofReal K ^ p * ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ p⁻¹ := by
         gcongr with x; exact hpt x
-    _ = (ENNReal.ofReal K ^ p * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ p⁻¹ := by
+    _ = (ENNReal.ofReal K ^ p * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ p⁻¹ := by
         rw [lintegral_const_mul' _ _
           (ENNReal.rpow_ne_top_of_nonneg hp_pos.le ENNReal.ofReal_ne_top)]
     _ = (ENNReal.ofReal K ^ p) ^ p⁻¹ *
-          (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ p⁻¹ :=
+          (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ p⁻¹ :=
         ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp_pos.le)
     _ = ENNReal.ofReal K *
-          ((∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ ((n + 1 : ℝ)⁻¹)) ^ n := by
+          ((∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ ((n + 1 : ℝ)⁻¹)) ^ n := by
         rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hp_pos.ne', ENNReal.rpow_one,
           ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
         congr 2; simp only [p]; field_simp
 
 /-- Helper: the `L^{n+1}` norm of `∇(u · 0)` is at most that of `fderiv ℝ u`. -/
-private theorem eLpNorm_gradient_coord_zero_le
+private theorem eLpNorm_gradient_coord_zero_le (μ : Measure (EuclideanSpace ℝ (Fin (n + 1))))
     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 1 u) :
-    eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) volume ≤
-      eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume := by
+    eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) μ ≤
+      eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ := by
   refine eLpNorm_mono
     ((((contDiff_piLp (p := 2)).1 hu) 0).continuous_gradient one_ne_zero).aestronglyMeasurable
     fun x => ?_
@@ -456,20 +319,21 @@ private theorem eLpNorm_gradient_coord_zero_le
     _ = ‖fderiv ℝ u x‖ := one_mul _
 
 /-- **The Coifman–Lions–Meyer–Semmes Jacobian estimate in `H¹` (maximal-function form).**
-For `n ≥ 1` (dimension `n + 1 ≥ 2`) and `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, there exists a
-finite constant `C = C(n, M)` such that every `C²` map
+For `n ≥ 1` (dimension `n + 1 ≥ 2`), an additive Haar measure `μ`, and `φ ∈ C_c¹(B(0, 1))` with
+`‖∇φ‖ ≤ M`, there exists a finite constant `C = C(n, M, μ)` such that every `C²` map
 `u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))` satisfies
 
-`∫⁻ x, M_φ(det ∇u)(x) ≤ C · ‖Du‖_{L^{n+1}}^{n+1}`. -/
+`∫⁻ x, M_φ(det ∇u)(x) ∂μ ≤ C · ‖Du‖_{L^{n+1}(μ)}^{n+1}`. -/
 theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
+    (μ : Measure (EuclideanSpace ℝ (Fin (n + 1)))) [μ.IsAddHaarMeasure]
     (hn : 1 ≤ n) {φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hφ : ContDiff ℝ 1 φ)
     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧
       ∀ {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))},
         ContDiff ℝ 2 u →
-        ∫⁻ x, mollifierMaximalFunction (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) φ
-            (fun y => (fderivMatrix u y).det) x ∂volume ≤
-          C * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ (n + 1) := by
+        ∫⁻ x, mollifierMaximalFunction μ φ
+            (fun y => (fderivMatrix u y).det) x ∂μ ≤
+          C * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ (n + 1) := by
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
   have hdim : 2 ≤ finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) := by
     rw [finrank_euclideanSpace_fin]; omega
@@ -479,8 +343,7 @@ theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
     refine ⟨(one_lt_div hn_pos).2 (by linarith), ?_⟩
     simp only [p]; field_simp
   obtain ⟨C₁, hC₁_ne, hC₁⟩ :=
-    exists_lintegral_mollifierMaximalFunction_inner_gradient_le
-      (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) hdim hp hφ hsupp hM
+    exists_lintegral_mollifierMaximalFunction_inner_gradient_le μ hdim hp hφ hsupp hM
   set K : ℝ := (n + 1 : ℝ) * (Nat.factorial n : ℝ)
   refine ⟨C₁ * ENNReal.ofReal K, ENNReal.mul_ne_top hC₁_ne ENNReal.ofReal_ne_top, fun {u} hu => ?_⟩
   have hdet_eq :
@@ -488,18 +351,18 @@ theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
         fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫ :=
     funext fun y => det_fderivMatrix_eq_inner_cofactorVector_gradient u y
   rw [hdet_eq]
-  have hmain := hC₁ (isWeakDivFree_cofactorVector hu)
+  have hmain := hC₁ (isSolenoidalOn_cofactorVector μ ⊤ hu)
     ((((contDiff_piLp (p := 2)).1 hu) 0).of_le one_le_two)
-  have hσ_norm := eLpNorm_cofactorVector_le (hu.of_le one_le_two)
-  have hgrad0_norm := eLpNorm_gradient_coord_zero_le (hu.of_le one_le_two)
-  calc ∫⁻ x, mollifierMaximalFunction volume φ
-          (fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫) x ∂volume
-      ≤ C₁ * eLpNorm (cofactorVector u) (ENNReal.ofReal p) volume *
-          eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) volume := hmain
-    _ ≤ C₁ * (ENNReal.ofReal K * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ n) *
-          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume := by gcongr
+  have hσ_norm := eLpNorm_cofactorVector_le μ (hu.of_le one_le_two)
+  have hgrad0_norm := eLpNorm_gradient_coord_zero_le μ (hu.of_le one_le_two)
+  calc ∫⁻ x, mollifierMaximalFunction μ φ
+          (fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫) x ∂μ
+      ≤ C₁ * eLpNorm (cofactorVector u) (ENNReal.ofReal p) μ *
+          eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) μ := hmain
+    _ ≤ C₁ * (ENNReal.ofReal K * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ n) *
+          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ := by gcongr
     _ = C₁ * ENNReal.ofReal K *
-          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ (n + 1) := by
+          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ (n + 1) := by
         rw [pow_succ]; ring
 
 end Definitions
