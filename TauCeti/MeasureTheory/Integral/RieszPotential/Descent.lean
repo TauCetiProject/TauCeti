@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import TauCeti.MeasureTheory.Measure.Vague
-public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 
 /-!
 # The principle of descent for Riesz potentials
@@ -50,35 +49,9 @@ theorem rieszPotential_le_liminf {ι : Type*} {l : Filter ι} (α : ℝ) {μs : 
   let krn : E × E → ℝ≥0∞ := fun p ↦ ‖p.1 - p.2‖ₑ ^ (α - Module.finrank ℝ E)
   have hkrn : Continuous krn := ENNReal.continuous_rpow_const.comp
     (continuous_eNorm.comp (continuous_fst.sub continuous_snd))
-  -- Fold the expanded Riesz kernel into `krn` before localizing it by cutoff functions.
+  -- Fold the expanded Riesz kernel into `krn` before applying the general vague Fatou lemma.
   change (∫⁻ y, krn (x, y) ∂μ) ≤ liminf (fun i ↦ ∫⁻ y, krn (xs i, y) ∂μs i) l
-  have hcut (χ : C(E, ℝ)) (hχcomp : HasCompactSupport χ) (hχ0 : ∀ y, 0 ≤ χ y)
-      (hχ1 : ∀ y, χ y ≤ 1) :
-      ∫⁻ y, ENNReal.ofReal (χ y) * krn (x, y) ∂μ ≤
-        liminf (fun i ↦ ∫⁻ y, krn (xs i, y) ∂μs i) l := by
-    have hlim := Measure.tendsto_withDensity_ofReal_of_tendsto_integral_compactlySupported
-      hμ χ hχcomp hχ0
-    have h := le_liminf_lintegral_of_tendsto_of_tendsto hkrn.lowerSemicontinuous hlim hx
-    have hdens (z : E) (ρ : Measure E) :
-        ∫⁻ y, krn (z, y) ∂ρ.withDensity (fun y ↦ ENNReal.ofReal (χ y)) =
-          ∫⁻ y, ENNReal.ofReal (χ y) * krn (z, y) ∂ρ :=
-      lintegral_withDensity_eq_lintegral_mul _ χ.continuous.measurable.ennreal_ofReal
-        (hkrn.comp (continuous_const.prodMk continuous_id)).measurable
-    simp only [FiniteMeasure.toMeasure_mk, hdens] at h
-    refine h.trans (liminf_le_liminf (.of_forall fun i ↦ lintegral_mono fun y ↦ ?_))
-    exact (mul_le_mul_left (ENNReal.ofReal_le_one.2 (hχ1 y)) _).trans_eq (one_mul _)
-  rw [← setLIntegral_univ, ← Metric.iUnion_closedBall_nat (0 : E),
-    setLIntegral_iUnion_of_directed _ (Monotone.directed_le fun m n hmn ↦
-      Metric.closedBall_subset_closedBall (by exact_mod_cast hmn))]
-  refine iSup_le fun n ↦ ?_
-  obtain ⟨χ, hχone, hχcomp, -, hχrange⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
-    (isCompact_closedBall (0 : E) n) isOpen_univ (Set.subset_univ _)
-  calc
-    ∫⁻ y in Metric.closedBall 0 n, krn (x, y) ∂μ
-        = ∫⁻ y in Metric.closedBall 0 n, ENNReal.ofReal (χ y) * krn (x, y) ∂μ := by
-      refine setLIntegral_congr_fun measurableSet_closedBall fun y hy ↦ ?_
-      simp [hχone hy]
-    _ ≤ ∫⁻ y, ENNReal.ofReal (χ y) * krn (x, y) ∂μ := setLIntegral_le_lintegral _ _
-    _ ≤ _ := hcut χ hχcomp (fun y ↦ (hχrange y).1) (fun y ↦ (hχrange y).2)
+  exact le_liminf_lintegral_of_tendsto_integral_compactlySupported
+    hkrn.lowerSemicontinuous hμ hx
 
 end TauCeti

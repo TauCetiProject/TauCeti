@@ -35,7 +35,8 @@ function: the weak topology on measures is defined by pairing with exactly these
 * `TauCeti.iSup_ofReal_lscApproxAux`: at a point where `f` is lower semicontinuous, the
   approximations increase to the value of `f`; `TauCeti.tendsto_lscApproxAux` is the resulting
   convergence of real numbers where `f` is finite.
-* `TauCeti.lscApprox`: the same sequence bundled as bounded continuous `ℝ≥0`-valued functions.
+* `TauCeti.lscApprox`: the same sequence bundled as bounded continuous `ℝ≥0`-valued functions;
+  `TauCeti.lipschitzWith_lscApprox` records that its `n`-th term is Lipschitz with constant `n`.
 * `LowerSemicontinuous.exists_boundedContinuous_monotone_iSup_eq`: the resulting interface,
   stating only that some monotone sequence of bounded continuous functions has pointwise
   supremum `f`.
@@ -186,6 +187,18 @@ theorem lscApprox_apply (f : Ω → ℝ≥0∞) (n : ℕ) (x : Ω) :
 theorem coe_lscApprox_apply (f : Ω → ℝ≥0∞) (n : ℕ) (x : Ω) :
     (lscApprox f n x : ℝ≥0∞) = ENNReal.ofReal (lscApproxAux f n x) :=
   (rfl)
+
+/-- The `n`-th bundled approximation is Lipschitz with constant `n`. -/
+theorem lipschitzWith_lscApprox (f : Ω → ℝ≥0∞) (n : ℕ) :
+    LipschitzWith (n : ℝ≥0) (lscApprox f n) := by
+  rw [lipschitzWith_iff_dist_le_mul]
+  intro x y
+  rw [lscApprox_apply, lscApprox_apply]
+  calc
+    _ ≤ dist (lscApproxAux f n x) (lscApproxAux f n y) := by
+      simpa using Real.lipschitzWith_toNNReal.dist_le_mul
+        (lscApproxAux f n x) (lscApproxAux f n y)
+    _ ≤ n * dist x y := (lipschitzWith_lscApproxAux f n).dist_le_mul _ _
 
 /-- The bundled approximations increase pointwise with `n`. -/
 theorem monotone_coe_lscApprox (f : Ω → ℝ≥0∞) :
