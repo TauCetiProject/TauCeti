@@ -26,9 +26,9 @@ It is the case `c = 1` of the bound for factors of norm at most `c`,
 `‖∏ i ∈ s, a i - ∏ i ∈ s, b i‖ ≤ c ^ (#s - 1) * ∑ i ∈ s, ‖a i - b i‖`
 (`TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub`).
 
-The bounds on a single product, Mathlib's `Finset.norm_prod_le`, `TauCeti.norm_prod_le_one` and
-its nonempty form `TauCeti.norm_prod_le_one_of_nonempty` (which needs no `‖1‖ = 1`), are in
-`TauCeti.Analysis.Normed.Ring.Basic`. The real-valued corollary
+The single-product bound is Mathlib's `Finset.norm_prod_le` (`Mathlib.Analysis.Normed.Ring.Basic`);
+`TauCeti.norm_prod_le_one` and its nonempty form `TauCeti.norm_prod_le_one_of_nonempty` (which
+needs no `‖1‖ = 1`) are in `TauCeti.Analysis.Normed.Ring.Basic`. The real-valued corollary
 `abs_prod_sub_prod_le_sum_abs_sub` is phrased with `|·|`.
 
 This is the elementary step that turns coordinatewise convergence of finitely many bounded

@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Factorial determinant bounds for norms and logarithms
