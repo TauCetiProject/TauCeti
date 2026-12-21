@@ -270,6 +270,23 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty {X : Scheme.{u
   TauCeti.SheafOfModules.isZero_of_forall_subsingleton (S := X.ringCatSheaf)
     (fun U ↦ inferInstanceAs (Subsingleton Γ(X, U.unop))) M
 
+/-- A morphism factors through a monomorphism if its image on sections over every open lies
+in the image of the monomorphism on those sections. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_comp_eq_iff_range_subset {M N P : X.Modules}
+    (i : N ⟶ P) [Mono i] (g : M ⟶ P) :
+    (∃ f : M ⟶ N, f ≫ i = g) ↔ ∀ W : X.Opens, Set.range (g.app W) ⊆ Set.range (i.app W) := by
+  refine ⟨fun ⟨f, hf⟩ W _ ⟨m, hm⟩ ↦ ⟨f.app W m, by simpa [← hf] using hm⟩, fun hsub ↦ ?_⟩
+  have hg : g ≫ cokernel.π i = 0 := by
+    apply Scheme.Modules.hom_ext
+    intro W
+    ext x
+    obtain ⟨y, hy⟩ := hsub W (Set.mem_range_self x)
+    have hzero := congrArg (fun k : N ⟶ cokernel i ↦ k.app W y) (cokernel.condition i)
+    simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at hzero ⊢
+    rw [← hy]
+    simpa using hzero
+  exact ⟨Abelian.monoLift i g hg, Abelian.monoLift_comp i g hg⟩
+
 end Scheme.Modules
 
 end

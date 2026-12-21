@@ -60,6 +60,23 @@ theorem hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
   apply (cancel_mono isoN.hom).mp
   exact free_hom_ext_of_pullback_map_eq jW (I := I) hres
 
+/-- For a quasi-compact scheme-theoretically dominant morphism `j : U ⟶ X`, the unit of
+`j^* ⊣ j_*` on any finite locally free `𝒪_X`-module is a monomorphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mono_pullbackPushforwardAdjunction_unit
+    {U X : Scheme.{u}} (j : U ⟶ X) [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+    {M : X.Modules}
+    (hM : Scheme.Modules.isFiniteLocallyFree X M) :
+    Mono ((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M) where
+  right_cancellation _ _ hfg := Scheme.Modules.hom_ext_of_pullback_map_eq j hM <| by
+    have htri : (Scheme.Modules.pullback j).map
+        ((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M) ≫
+        (Scheme.Modules.pullbackPushforwardAdjunction j).counit.app
+          ((Scheme.Modules.pullback j).obj M) = 𝟙 _ :=
+      (Scheme.Modules.pullbackPushforwardAdjunction j).left_triangle_components M
+    simpa only [Functor.map_comp, Category.assoc, htri, Category.comp_id] using
+      congrArg (fun k ↦ (Scheme.Modules.pullback j).map k ≫
+        (Scheme.Modules.pullbackPushforwardAdjunction j).counit.app _) hfg
+
 end
 
 end AlgebraicGeometry.Scheme.Modules

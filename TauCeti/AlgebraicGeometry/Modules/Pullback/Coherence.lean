@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import Mathlib.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 
 /-!
@@ -111,6 +112,60 @@ theorem pullbackCompIsoOfCommSq_conjugate_paste {X X' : Scheme.{u}} (h : X' ⟶ 
   have hnat := (pullbackCompIsoOfCommSq ha).hom.naturality ψ
   dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
   rw [reassoc_of% hnat]
+
+open Scheme.Opens (ι)
+open Scheme.Hom (resLE_comp_ι)
+
+/-- Conjugating around two adjacent open restriction squares agrees with conjugating around
+the opposite two squares and the comparison for the equivariant scheme maps. -/
+theorem pullbackCompIsoOfCommSq_conjugate_cube {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
+    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {U Uσ : X.Opens} {V Vσ' : X'.Opens}
+    (hUσ : Uσ ≤ σ ⁻¹ᵁ U) (hV : V ≤ h ⁻¹ᵁ U) (hVσ' : Vσ' ≤ σ' ⁻¹ᵁ V) (hVh : Vσ' ≤ h ⁻¹ᵁ Uσ)
+    {M N : X.Modules} (φ : (pullback (ι U)).obj M ⟶ (pullback (ι U)).obj N) :
+    (pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ' hVσ'⟩).inv.app ((pullback h).obj M) ≫
+      (pullback (σ'.resLE V Vσ' hVσ')).map
+        ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hV⟩).inv.app M ≫
+          (pullback (h.resLE U V hV)).map φ ≫
+          (pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hV⟩).hom.app N) ≫
+      (pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ' hVσ'⟩).hom.app ((pullback h).obj N) =
+    (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).hom.app M) ≫
+      (pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hVh⟩).inv.app ((pullback σ).obj M) ≫
+      (pullback (h.resLE Uσ Vσ' hVh)).map
+        ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ hUσ⟩).inv.app M ≫
+          (pullback (σ.resLE U Uσ hUσ)).map φ ≫
+          (pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ hUσ⟩).hom.app N) ≫
+      (pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hVh⟩).hom.app ((pullback σ).obj N) ≫
+      (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app N) := by
+  have hfront : h.resLE Uσ Vσ' hVh ≫ σ.resLE U Uσ hUσ = σ'.resLE V Vσ' hVσ' ≫ h.resLE U V hV := by
+    rw [← cancel_mono (ι U)]; simp [Category.assoc, resLE_comp_ι, hcomm]
+  let sqU := CommSq.mk (resLE_comp_ι σ hUσ)
+  let sqV := CommSq.mk (resLE_comp_ι σ' hVσ')
+  let sqH := CommSq.mk (resLE_comp_ι h hV)
+  let sqHσ := CommSq.mk (resLE_comp_ι h hVh)
+  let sqA := CommSq.mk hfront
+  have hside (K : X.Modules) :=
+    pullbackCompIsoOfCommSq_cube_comm sqU.flip sqV.flip ⟨hcomm⟩ sqH sqHσ sqA K
+  simp only [← pullbackCompIsoOfCommSq_inv_app_eq_flip sqV,
+    ← pullbackCompIsoOfCommSq_inv_app_eq_flip sqU] at hside
+  have hside_inv (K : X.Modules) :
+      (pullback (σ'.resLE V Vσ' hVσ')).map
+          ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hV⟩).hom.app K) ≫
+        (pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ' hVσ'⟩).hom.app ((pullback h).obj K) =
+      (pullbackCompIsoOfCommSq ⟨hfront⟩).inv.app ((pullback (ι U)).obj K) ≫
+        (pullback (h.resLE Uσ Vσ' hVh)).map
+          ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ hUσ⟩).hom.app K) ≫
+        (pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hVh⟩).hom.app ((pullback σ).obj K) ≫
+        (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm⟩).hom.app K) := by
+    simpa only [IsIso.inv_comp, ← Functor.map_inv, NatIso.inv_hom_app,
+      NatIso.inv_inv_app, Category.assoc] using
+      IsIso.inv_eq_inv.mpr (hside K)
+  have hnat (Z : (↑Vσ' : Scheme).Modules) :=
+    NatIso.naturality_2_assoc (pullbackCompIsoOfCommSq ⟨hfront⟩) φ (Z := Z)
+  dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
+  simp only [Functor.map_comp, Category.assoc]
+  rw [reassoc_of% (hside M), hside_inv N, hnat,
+    ← pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hcomm⟩ M,
+    pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hcomm.symm⟩ N]
 
 /-- Transport along a section reduces to conjugation by the identity comparison. -/
 theorem pullbackCompIsoOfCommSq_conjugate_section {X : Scheme.{u}} :
