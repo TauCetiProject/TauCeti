@@ -524,7 +524,7 @@ theorem isClosedEmbedding_complexifyL2StarAlgHom [CompleteSpace X] :
   have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
   -- Naming the codomain lets its metric instance be synthesized before unification.
   exact this ▸ (complexifyL2ₗᵢ X X).isometry.isClosedEmbedding
-    (γ := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
+    (Z := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
 
 /-- A bounded operator on a real Hilbert space is self-adjoint exactly when its complexification
 is. -/

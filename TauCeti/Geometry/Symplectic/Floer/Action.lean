@@ -150,7 +150,8 @@ convergence of the derivatives.
 * `SymplecticForm.tendsto_hamiltonianAction`: the action is continuous for uniform `C¹`
   convergence of loops.
 * `SymplecticForm.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`: the
-  loops of a map converging in `C¹` to an orbit converge, and so do their actions.
+  loops of a map converging in `C¹` to an orbit converge, and so do their actions; the
+  `_of_contDiffOn` form for a map `C¹` only on an open set containing the loops.
 * `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly`: the actions of the
   loops of maps converging locally uniformly in `C¹` converge.
 * `SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`: the
@@ -944,6 +945,52 @@ theorem tendsto_hamiltonianAction (ω : SymplecticForm V) (hH : Continuous (uncu
     (tendsto_const_nhds.mul (hP.tendsto_intervalIntegral_comp hg1 hPc)).add
       (hP.tendsto_intervalIntegral_comp hg2 hPc)
 
+/-- **The loops of a map converging in `C¹` to an orbit, for a map `C¹` on an open set.** Let `H`
+be a continuous time-dependent Hamiltonian and `y` an orbit of `X_{H_t}`, and let `u` be `C¹` on an
+open set `U` that eventually contains the segments `{s} × [0, 1]`. If the `C¹` distance on
+`[0, 1]` between the loops of `u` and `y`, that is, the sum of `‖u(s, t) - y(t)‖` and of the
+distance between `du(s, t)` and the derivative `(σ, τ) ↦ τ X_{H_t}(y(t))` of the stationary
+cylinder over `y`, is eventually at most `f(s)` for a rate `f → 0`, then the loops converge at the
+time `0` to `y(0)` and their actions converge to `A_H(y)`. The map need not be defined on the
+whole plane, as for the reading of a map on a punctured surface in an end chart. -/
+theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn
+    (ω : SymplecticForm V) {l : Filter ℝ} [l.IsCountablyGenerated] (hH : Continuous (uncurry H))
+    {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U)
+    (hsU : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, (s, t) ∈ U) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {f : ℝ → ℝ}
+    (hf : Tendsto f l (𝓝 0))
+    (hb : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - y t‖ +
+      ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
+          f s) :
+    Tendsto (fun s ↦ u (s, 0)) l (𝓝 (y 0)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
+        (𝓝 (ω.hamiltonianAction H y)) := by
+  have hderiv {s t : ℝ} (hst : (s, t) ∈ U) :
+      deriv (fun t ↦ u (s, t)) t = fderiv ℝ u (s, t) (0, 1) :=
+    (hasDerivAt_slice_right ((hu.contDiffAt (hU.mem_nhds hst)).differentiableAt
+      one_ne_zero)).deriv
+  -- Both terms of the bound are at most `f s`, which is eventually below every `ε > 0`.
+  have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
+      (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
+      TendstoUniformlyOn g g₀ l (Icc 0 1) :=
+    TauCeti.tendstoUniformlyOn_of_dist_le hf (hg.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]; exact hs t ht)
+  have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
+    hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
+  refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
+    (hsU.mono fun s hs ↦ hu.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn
+      hs)
+    (hsU.mono fun s hs ↦ hu.continuousOn_deriv_slice_right hU hs) hloop
+    (hsmall ((hb.and hsU).mono fun s hs t ht ↦ ?_))⟩
+  -- The derivative of the loop is `du(s, t)(0, 1)`, and that of `y` is `X_{H_t}(y(t))`.
+  rw [hderiv (hs.2 t ht), (hy t).deriv]
+  refine le_trans ?_ ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs.1 t ht))
+  have h := (fderiv ℝ u (s, t) -
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))).le_opNorm
+      ((0 : ℝ), (1 : ℝ))
+  simpa using h
+
 /-- **The loops of a map converging in `C¹` to an orbit.** Let `H` be a continuous time-dependent
 Hamiltonian and `y` an orbit of `X_{H_t}`. If the `C¹` distance on `[0, 1]` between the loops of a
 `C¹` map `u` and `y`, that is, the sum of `‖u(s, t) - y(t)‖` and of the distance between
@@ -961,28 +1008,9 @@ theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
           f s) :
     Tendsto (fun s ↦ u (s, 0)) l (𝓝 (y 0)) ∧
       Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
-        (𝓝 (ω.hamiltonianAction H y)) := by
-  have hderiv (s t : ℝ) : deriv (fun t ↦ u (s, t)) t = fderiv ℝ u (s, t) (0, 1) :=
-    (hasDerivAt_slice_right ((hu.differentiable one_ne_zero) (s, t))).deriv
-  -- Both terms of the bound are at most `f s`, which is eventually below every `ε > 0`.
-  have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
-      (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
-      TendstoUniformlyOn g g₀ l (Icc 0 1) :=
-    TauCeti.tendstoUniformlyOn_of_dist_le hf (hg.mono fun s hs t ht ↦ by
-      rw [dist_eq_norm]; exact hs t ht)
-  have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
-    hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
-  refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
-    (.of_forall fun s ↦ (hu.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
-    (.of_forall fun s ↦ hu.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
-      fun _ _ ↦ mem_univ _) hloop (hsmall (hb.mono fun s hs t ht ↦ ?_))⟩
-  -- The derivative of the loop is `du(s, t)(0, 1)`, and that of `y` is `X_{H_t}(y(t))`.
-  rw [hderiv, (hy t).deriv]
-  refine le_trans ?_ ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
-  have h := (fderiv ℝ u (s, t) -
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))).le_opNorm
-      ((0 : ℝ), (1 : ℝ))
-  simpa using h
+        (𝓝 (ω.hamiltonianAction H y)) :=
+  ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn hH
+    isOpen_univ hu.contDiffOn (.of_forall fun _ _ _ ↦ mem_univ _) hy hf hb
 
 /-- **Actions of loops converge under uniform `C¹` convergence on a slice.** Let `H` be a
 continuous time-dependent Hamiltonian, and `U` an open set containing the segment

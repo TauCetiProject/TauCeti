@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Limits.Affine.SpreadOut
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
 import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.RingTheory.Flat.Models
 import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.RingHom.PreIndSpreads
 
@@ -26,7 +28,10 @@ stable under base change, satisfying `P ≤ LocallyOfFinitePresentation`, and gi
 (`CategoryTheory.MorphismProperty.PreIndSpreads`), holds for the base change of `p` to some
 `Dⱼ` as soon as it holds for the base change of `p` to `S`
 (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_hasRingHomProperty`). This applies to
-smooth and to étale morphisms (Stacks, Lemmas 32.8.9 (0C0C) and 32.8.10 (07RP)).
+smooth and to étale morphisms (Stacks, Lemmas 32.8.9 (0C0C) and 32.8.10 (07RP)). It also applies
+to flat morphisms locally of finite presentation, because flat ring maps of finite presentation
+spread out of filtered colimits (`RingHom.preIndSpreads_flat_and_finitePresentation`); hence
+flatness is inherited by a finite stage (Stacks, Lemma 32.8.7 (04AI)).
 
 The relative form, under the same assumptions on `P` and `Q`, for a morphism `g : X ⟶ Y` of
 schemes over a member, follows by applying this to the diagram `Dⱼ ×_{D_{i₀}} Y`
@@ -58,10 +63,14 @@ The first and last of these general statements are proved in
 * `CategoryTheory.Limits.IsLimit.exists_smooth_pullback_snd` and
   `CategoryTheory.Limits.IsLimit.exists_etale_pullback_snd`: smoothness and étaleness are
   inherited from the limit by a finite stage.
+* `CategoryTheory.Limits.IsLimit.exists_flat_pullback_snd` and
+  `CategoryTheory.Limits.IsLimit.exists_flat_pullbackMap`: flatness is inherited from the limit
+  by a finite stage, in absolute and relative form.
 
 ## References
 
-* The Stacks Project, Lemmas 32.8.9 ([Tag 0C0C](https://stacks.math.columbia.edu/tag/0C0C)) and
+* The Stacks Project, Lemmas 32.8.7 ([Tag 04AI](https://stacks.math.columbia.edu/tag/04AI)),
+  32.8.9 ([Tag 0C0C](https://stacks.math.columbia.edu/tag/0C0C)) and
   32.8.10 ([Tag 07RP](https://stacks.math.columbia.edu/tag/07RP)).
 -/
 
@@ -201,5 +210,57 @@ theorem exists_etale_pullback_snd (hc : IsLimit c) {i₀ : I} [CompactSpace (D.o
     ∃ (j : I) (a : j ⟶ i₀), Etale (pullback.snd p (D.map a)) :=
   hc.exists_pullback_snd_of_hasRingHomProperty @Etale
     (fun _ _ f (_ : Etale f) ↦ inferInstanceAs (LocallyOfFinitePresentation f)) p ‹_›
+
+section Flat
+
+/-- Flat morphisms locally of finite presentation, the property to which the general theorems
+apply: it is given by the ring-map property "flat and of finite presentation", which spreads out of
+filtered colimits (`RingHom.preIndSpreads_flat_and_finitePresentation`). -/
+private abbrev FlatOfFinitePresentation : MorphismProperty Scheme.{u} :=
+  @Flat ⊓ @LocallyOfFinitePresentation
+
+private instance : HasRingHomProperty FlatOfFinitePresentation
+    (fun f ↦ f.Flat ∧ f.FinitePresentation) :=
+  HasRingHomProperty.inf
+
+private instance : FlatOfFinitePresentation.IsStableUnderBaseChange :=
+  MorphismProperty.IsStableUnderBaseChange.inf
+
+/-- **Flatness at a finite stage.** Let `S = lim Dᵢ` be a cofiltered limit of schemes with affine
+transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact and locally of finite presentation over
+a quasi-compact member. If the base change of `p` to `S` is flat, then so is its base change to
+some `Dⱼ`. Stacks, Lemma 32.8.7 (04AI). -/
+@[stacks 04AI]
+theorem exists_flat_pullback_snd (hc : IsLimit c) {i₀ : I} [CompactSpace (D.obj i₀)]
+    {X : Scheme.{u}} (p : X ⟶ D.obj i₀) [QuasiCompact p] [LocallyOfFinitePresentation p]
+    [Flat (pullback.snd p (c.π.app i₀))] :
+    ∃ (j : I) (a : j ⟶ i₀), Flat (pullback.snd p (D.map a)) := by
+  obtain ⟨j, a, h⟩ := hc.exists_pullback_snd_of_hasRingHomProperty FlatOfFinitePresentation
+    inf_le_right p ⟨‹_›, inferInstance⟩
+  exact ⟨j, a, h.1⟩
+
+/-- **Flatness at a finite stage**, relative form. Let `S = lim Dᵢ` be a cofiltered limit of
+schemes with affine transition maps, and let `g : X ⟶ Y` be a quasi-compact morphism, locally of
+finite presentation, of schemes over a member `Dᵢ`, with `Y` quasi-compact. If the base change
+`X ×_{Dᵢ} S ⟶ Y ×_{Dᵢ} S` of `g` to `S` is flat, then so is its base change
+`X ×_{Dᵢ} Dⱼ ⟶ Y ×_{Dᵢ} Dⱼ` to some `Dⱼ`. Stacks, Lemma 32.8.7 (04AI). -/
+@[stacks 04AI]
+theorem exists_flat_pullbackMap (hc : IsLimit c) {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i}
+    {q : Y ⟶ D.obj i} [CompactSpace Y] (g : X ⟶ Y) (hg : g ≫ q = p) [QuasiCompact g]
+    [LocallyOfFinitePresentation g]
+    [Flat (pullback.map (c.π.app i) p (c.π.app i) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg]))] :
+    ∃ (j : I) (a : j ⟶ i), Flat (pullback.map (D.map a) p (D.map a) q (𝟙 _) g (𝟙 _)
+      (by simp) (by simp [hg])) := by
+  -- The base change of `g` to the limit is locally of finite presentation, as `g` is.
+  have hfp : LocallyOfFinitePresentation
+      (pullback.map (c.π.app i) p (c.π.app i) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])) :=
+    MorphismProperty.pullbackMap (P := @LocallyOfFinitePresentation)
+      (inferInstanceAs (LocallyOfFinitePresentation (𝟙 c.pt))) ‹_› (Category.id_comp _).symm
+      hg.symm
+  obtain ⟨j, a, h⟩ := hc.exists_pullbackMap_of_hasRingHomProperty FlatOfFinitePresentation
+    inf_le_right g hg ⟨‹_›, hfp⟩
+  exact ⟨j, a, h.1⟩
+
+end Flat
 
 end CategoryTheory.Limits.IsLimit

@@ -10,12 +10,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
@@ -129,6 +131,11 @@ For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻�
 between positive quantities into a relative bound of size `ε` between their powers of exponent
 `θ ≤ 1`, such as the negative powers of comparable operators.
 
+For `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
+`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`: the concavity of `x ↦ x ^ α` compares
+the pairs `(l a, b)` and `(l b, l a + b - l b)`, which have the same sum. This is Enger's
+two-number inequality, the induction step of the power inequality for a reliability function.
+
 For `0 ≤ x` and `0 < ε ≤ 1`, `log (x + 1) ≤ x ^ ε / ε`. Unlike Mathlib's `Real.log_le_rpow_div`
 for `log x`, the shifted logarithm is dominated by the power of `x` itself, so a coefficient bound
 `log (n + 1)` becomes a power bound `n ^ ε / ε` at every `n ≥ 0`. Applying `Real.log_le_rpow_div`
@@ -191,6 +198,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.log_add_one_le_rpow_div`: `log (x + 1) ≤ x ^ ε / ε` for `0 ≤ x` and `0 < ε ≤ 1`.
 * `Real.one_sub_le_inv_rpow_and_inv_rpow_le`: `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
+* `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
+  `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -720,6 +729,26 @@ theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ
       _ ≤ 1 + ε := by
           rw [inv_eq_one_div, div_le_iff₀ hδ1]
           nlinarith
+
+/-- **Enger's two-number inequality.** For `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
+`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`. This is the form
+`z ^ α + u ^ α - v ^ α ≥ (z + u - v) ^ α` of J. Enger, *Om IFRA-fördelningar* (KTH course note,
+SF2937), with `z = l a`, `u = b` and `v = l b`. -/
+theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
+    (hl : l ∈ Set.Icc 0 1) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
+    (l * a + (1 - l) * b) ^ α ≤ l ^ α * a ^ α + (1 - l ^ α) * b ^ α := by
+  have hv : 0 ≤ l * b := mul_nonneg hl.1 hb
+  have hz : l * b ≤ l * a := mul_le_mul_of_nonneg_left hba hl.1
+  have hu : l * b ≤ b := mul_le_of_le_one_left hb hl.2
+  -- The pair `(l * a, b)` lies between `l * b` and `l * a + b - l * b`, with the same sum.
+  have hconv : ConvexOn ℝ (Set.Icc (l * b) (l * a + b - l * b)) (-fun x : ℝ ↦ x ^ α) :=
+    ((Real.concaveOn_rpow hα₀ hα₁).subset
+      (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.2 hv)) (convex_Icc _ _)).neg
+  have h := hconv.map_add_map_add_sub_le (x := l * a) ⟨hz, by linarith⟩
+  rw [show l * b + (l * a + b - l * b) - l * a = b by ring] at h
+  simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
+  rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
+  linarith
 
 end Real
 

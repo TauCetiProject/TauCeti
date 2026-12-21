@@ -53,6 +53,9 @@ subgroup quotiented out.
 Over a single point the stabiliser also counts the group elements carrying a base point into a
 subset of its orbit: each target point is reached by exactly one coset of the stabiliser.
 
+The stabilizer of a point for the action of a subgroup `H` is, inside the ambient group, the
+intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`).
+
 A set is stabilized by a group element exactly when the element and its inverse both map the set
 into itself; this is how stabilizers of sets are compared with monoids of maps preserving a set.
 
@@ -74,6 +77,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `TauCeti.finite_iff_finite_orbit_of_finite_stabilizer` and
   `Subgroup.finite_iff_finite_orbit_of_finite_stabilizer`: when a point has a finite stabilizer,
   the group, or any subgroup of it, is finite exactly when the orbit of that point is finite.
+* `MulAction.stabilizerEquivTransporter`: if an element carries `x` to `y`, then the elements that
+  do this form a torsor under the stabilizer of `x`.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
@@ -216,6 +221,15 @@ theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Sub
   have hfix : k⁻¹ * g ∈ stabilizer G x := by
     rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
   simpa using H.mul_mem hk (hH hfix)
+
+/-- The stabilizer of a point for the action of a subgroup `H`, viewed as a subgroup of the
+ambient group, is the intersection of `H` with the stabilizer of the point. -/
+@[to_additive (attr := simp) /-- The stabilizer of a point for the action of an additive subgroup
+`H`, viewed as a subgroup of the ambient group, is the intersection of `H` with the stabilizer of
+the point. -/]
+theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
+    (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
+  rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
 
 end Subgroup
 
@@ -791,6 +805,27 @@ theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G]
   calc g • x = g • (t • x) := by rw [ht]
     _ = (g * t) • x := (mul_smul g t x).symm
     _ = x := hI _ hgt
+
+/-- **If `y` lies in the orbit of `x`, then the elements that carry `x` to `y` form a torsor under
+the stabilizer of `x`.** An element `g₀` with `g₀ • x = y` gives the bijection `u ↦ g₀ * u`. -/
+@[to_additive /-- **If `y` lies in the orbit of `x`, then the elements that carry `x` to `y` form a
+torsor under the stabilizer of `x`.** An element `g₀` with `g₀ +ᵥ x = y` gives the bijection
+`u ↦ g₀ + u`. -/]
+def stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X} {g₀ : G}
+    (h : g₀ • x = y) : stabilizer G x ≃ {g : G // g • x = y} :=
+  (Equiv.mulLeft g₀).subtypeEquiv fun u ↦ by simp [mem_stabilizer_iff, mul_smul, ← h]
+
+@[to_additive (attr := simp)]
+theorem coe_stabilizerEquivTransporter_apply {G X : Type*} [Group G] [MulAction G X]
+    {x y : X} {g₀ : G}
+    (h : g₀ • x = y) (u : stabilizer G x) : (stabilizerEquivTransporter h u : G) = g₀ * u :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem coe_stabilizerEquivTransporter_symm_apply {G X : Type*} [Group G] [MulAction G X] {x y : X}
+    {g₀ : G} (h : g₀ • x = y) (g : {g : G // g • x = y}) :
+    ((stabilizerEquivTransporter h).symm g : G) = g₀⁻¹ * g :=
+  (rfl)
 
 end MulAction
 

@@ -46,6 +46,9 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `n`-th power is `inr (a ^ n)`.
 * `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
   under `φ g`.
+* `SemidirectProduct.pow_left`, `SemidirectProduct.pow_right`: the coordinates of a power; the first
+  one is a twisted norm.
+* `SemidirectProduct.mul_eq_pow_mul_iff`: the relation `x * y = y ^ q * x` as one equation in `N`.
 * `MonoidHom.map_left_pow`: for any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A`
   into a commutative monoid to `(s ^ k).left` gives
   `∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left)`.
@@ -756,6 +759,12 @@ theorem prodActionMulEquiv_inr (e : E) :
 
 end ProductAction
 
+/-- The second coordinate of a power is the power of the second coordinate. -/
+@[simp]
+theorem _root_.SemidirectProduct.pow_right {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (x : N ⋊[φ] Q) (n : ℕ) : (x ^ n).right = x.right ^ n :=
+  map_pow SemidirectProduct.rightHom x n
+
 /-- For any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A` into a commutative
 monoid to `(s ^ k).left` gives the product of `ν ((φ s.right ^ i) s.left)` for `0 ≤ i < k`. -/
 theorem map_left_pow {N Q A : Type*} [Group N] [Group Q] [CommMonoid A] {φ : Q →* MulAut N}
@@ -764,8 +773,8 @@ theorem map_left_pow {N Q A : Type*} [Group N] [Group Q] [CommMonoid A] {φ : Q 
   induction k with
   | zero => simp
   | succ k ih =>
-    have hright : (s ^ k).right = s.right ^ k := map_pow SemidirectProduct.rightHom s k
-    rw [pow_succ, SemidirectProduct.mul_left, map_mul, ih, Finset.prod_range_succ, hright, map_pow]
+    rw [pow_succ, SemidirectProduct.mul_left, map_mul, ih, Finset.prod_range_succ,
+      SemidirectProduct.pow_right, map_pow]
 
 end MonoidHom
 
@@ -801,6 +810,26 @@ theorem inl_mul_inl_mul_inr_mul_inv_eq_of_eq {N Q : Type*} [Group N] [Group Q]
 end TauCeti
 
 namespace SemidirectProduct
+
+/-- The first coordinate of `x ^ n` is the twisted norm `a * φ g a * ⋯ * (φ g)^(n - 1) a` for
+`x = (a, g)`. -/
+@[simp]
+theorem pow_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (x : N ⋊[φ] Q) (n : ℕ) :
+    (x ^ n).left = (φ x.right).toMonoidHom.twistedNorm n x.left := by
+  conv_lhs => rw [← inl_left_mul_inr_right x, TauCeti.inl_mul_inr_pow]
+  simp [-map_pow]
+
+/-- If the second coordinates of `x` and `y` satisfy `g * h = h ^ q * g`, then
+`x * y = y ^ q * x` is equivalent to the equation of the first coordinates. For the tame relation
+between a Frobenius lift and a generator of tame inertia, this is the equation that the values of a
+crossed cocycle on these two elements satisfy. -/
+theorem mul_eq_pow_mul_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {x y : N ⋊[φ] Q}
+    {q : ℕ} (h : x.right * y.right = y.right ^ q * x.right) :
+    x * y = y ^ q * x ↔
+      x.left * φ x.right y.left =
+        (φ y.right).toMonoidHom.twistedNorm q y.left * φ (y.right ^ q) x.left := by
+  rw [SemidirectProduct.ext_iff]
+  simp only [mul_left, mul_right, pow_left, pow_right, h, and_true]
 
 /-- Splitting the normalized Hermitian pairing on a finite semidirect product `N ⋊[φ] Q` over the
 cosets of `N` separates the identity coset from the non-identity cosets `σ ≠ 1`. -/

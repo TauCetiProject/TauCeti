@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Fourier transforms of zero-extended half-line functions
 
 The half-line integral of `f s * exp (2 i s x)` is Mathlib's real Fourier transform of the zero
-extension of `f` from `[0, ∞)` to `ℝ`, evaluated at frequency `-x / π`.
+extension of `f` from `[0, ∞)` to `ℝ`, evaluated at frequency `-x / π`. Conversely, the Fourier
+transform of an integrable function on `ℝ` folds onto `(0, ∞)`
+(`MeasureTheory.Integrable.fourier_eq_setIntegral_Ioi`).
 -/
 
 public section
@@ -34,3 +37,16 @@ theorem integral_Ioi_mul_exp_eq_fourier_indicator (f : ℝ → ℂ) (x : ℝ) :
   rw [hphase, smul_eq_mul, mul_comm]
 
 end TauCeti
+
+/-- The Fourier transform of an integrable function on `ℝ`, folded onto `(0, ∞)`:
+`𝓕 F ξ = ∫₀^∞ (e^{-2πixξ} F x + e^{2πixξ} F (-x)) dx`. -/
+theorem MeasureTheory.Integrable.fourier_eq_setIntegral_Ioi {F : ℝ → ℂ} (hF : Integrable F)
+    (ξ : ℝ) :
+    𝓕 F ξ = ∫ x in Ioi (0 : ℝ), (exp (-(2 * Real.pi * x * ξ : ℝ) * I) * F x +
+      exp ((2 * Real.pi * x * ξ : ℝ) * I) * F (-x)) := by
+  rw [Real.fourier_real_eq_integral_exp_smul, integral_eq_setIntegral_Ioi_add_comp_neg]
+  · refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [smul_eq_mul]
+    congr 3 <;> push_cast <;> ring
+  · simpa only [Real.fourierChar_apply, Circle.smul_def, Real.inner_apply, mul_neg,
+      neg_mul, mul_assoc, mul_comm ξ] using (Real.fourierIntegral_convergent_iff ξ).2 hF

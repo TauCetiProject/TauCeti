@@ -15,9 +15,13 @@ import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.ODE.BoundedSlab
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 
 /-!
-# Acoustical functions and the propagation equation for `κ`
+# Acoustical functions: the propagation equation for `κ` and uniqueness on slabs
 
 A sound-cone field on the Galilean spacetime `ℝ × E` is a pair `(c, v)` of a sound speed and a
 velocity at each point. Its acoustical metric has inverse `g⁻¹ = −c⁻² B ⊗ B + Σᵢ ∂ᵢ ⊗ ∂ᵢ`, with
@@ -35,6 +39,14 @@ and `κ` measures the spacing of the fronts. The main result is the propagation 
 for a `C²` acoustical function of a differentiable field, obtained by differentiating the eikonal
 equation along `T̂` and using the symmetry of the second derivative of `u`.
 
+An acoustical function is nondecreasing along every curve whose velocity lies in the sound cone,
+and constant along the integral curves of `L`. Let `E` be finite-dimensional and let `(c, v)` be
+a `C¹` field with `c ≥ 0` on a slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on each closed
+subslab `[t₀, t₂] × E`, `t₂ < t₁`. Then every point of the slab is the endpoint of a null curve
+from the initial slice along which a given `C²` acoustical function is constant; comparing a
+second acoustical function along it shows that a `C²` acoustical function on the slab is
+determined among `C²` ones by its values on `{t₀} × E`.
+
 The main declarations are:
 
 * `TauCeti.CompressibleEuler.IsAcousticalFunction`: acoustical functions of a sound-cone field
@@ -45,6 +57,13 @@ The main declarations are:
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa_polytropic`: its form
   `L κ = m′ + e′ κ` for a polytropic gas, with `m′ = −((γ + 1) / (γ − 1)) T(c)` and
   `e′ = −c⁻¹ T̂ʲ L(vʲ)`;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.monotoneOn_of_norm_sub_le`: acoustical
+  functions are nondecreasing along future causal curves;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.exists_null_curve_of_mem_slab`: on a slab,
+  every point is the endpoint of a null curve from the initial slice along which `u` is constant;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.le_of_mem_slab` and
+  `TauCeti.CompressibleEuler.IsAcousticalFunction.eqOn_slab`: comparison and uniqueness of
+  acoustical functions on a slab with given values on the initial slice;
 * `TauCeti.CompressibleEuler.isAcousticalFunction_const`: the plane sound fronts of a constant
   field.
 
@@ -245,6 +264,144 @@ theorem IsAcousticalFunction.transport_kappa_polytropic {n : ℕ} {k γ : ℝ} (
   have hγ1' : γ - 1 ≠ 0 := sub_ne_zero.2 hγ1
   field_simp
   ring
+
+section Slab
+
+/-- **Acoustical functions are nondecreasing along future causal curves.** Let `u` be an
+acoustical function on `W` of the field `(c, v)`, and `t ↦ (t, x t)` a curve in `W` over a convex
+set `D ⊆ ℝ` whose velocity lies in the sound cone, `‖x′ − v‖ ≤ c`. Then `t ↦ u (t, x t)` is
+monotone on `D`. -/
+theorem IsAcousticalFunction.monotoneOn_of_norm_sub_le {c : ℝ × E → ℝ} {v : ℝ × E → E}
+    (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) W u) {D : Set ℝ} (hD : Convex ℝ D)
+    {x x' : ℝ → E} (hxW : ∀ t ∈ D, (t, x t) ∈ W) (hx : ∀ t ∈ D, HasDerivWithinAt x (x' t) D t)
+    (hcausal : ∀ t ∈ D, ‖x' t - v (t, x t)‖ ≤ c (t, x t)) :
+    MonotoneOn (fun t ↦ u (t, x t)) D := by
+  -- The derivative of `t ↦ u (t, x t)` is `du(1, x′)`.
+  have hdu (t : ℝ) (ht : t ∈ D) : HasDerivWithinAt (fun s ↦ u (s, x s))
+      (fderivWithin ℝ u W (t, x t) (1, x' t)) D t :=
+    (hu.contDiffOn.differentiableOn one_ne_zero _ (hxW t ht)).hasFDerivWithinAt
+      |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t D).prodMk (hx t ht)) hxW
+  refine monotoneOn_of_hasDerivWithinAt_nonneg hD (fun t ht ↦ (hdu t ht).continuousWithinAt)
+    (fun t ht ↦ (hdu t (interior_subset ht)).mono interior_subset) fun t ht ↦ ?_
+  replace ht := interior_subset ht
+  set du := fderivWithin ℝ u W (t, x t)
+  set φ := du.comp (ContinuousLinearMap.inr ℝ ℝ E)
+  -- `du(1, x′) = du(1, v) + ∇u · (x′ − v) ≥ c |∇u| − |∇u| ‖x′ − v‖ ≥ 0`.
+  have hsplit : du (1, x' t) = du (1, v (t, x t)) + φ (x' t - v (t, x t)) := by
+    rw [ContinuousLinearMap.comp_apply, ← map_add]
+    congr 1
+    ext <;> simp
+  have hφ := (abs_le.1 (by simpa only [Real.norm_eq_abs] using φ.le_opNorm (x' t - v (t, x t)))).1
+  rw [hsplit, hu.fderivWithin_apply_eq _ (hxW t ht)]
+  nlinarith [mul_nonneg (norm_nonneg φ) (sub_nonneg.2 (hcausal t ht))]
+
+variable [FiniteDimensional ℝ E]
+
+/-- **Null curves of constant `u` on a slab reach the initial slice.** Let `u` be a `C²`
+acoustical function on the slab `[t₀, t₁) × E` of a `C¹` field `(c, v)` with `c ≥ 0`, such that
+`c` and `‖v‖` are bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Through every point `p` of the
+slab runs a curve `t ↦ (t, x t)`, `t₀ ≤ t ≤ p.1`, ending at `p`, which is null for the acoustical
+metric (`‖x′ − v‖ = c`) and along which `u` is constant. -/
+theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E}
+    {t₀ t₁ : ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
+    (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ)) (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ))
+    (hv : ContDiffOn ℝ 1 v (Ico t₀ t₁ ×ˢ univ)) (hc₀ : ∀ q ∈ Ico t₀ t₁ ×ˢ univ, 0 ≤ c q)
+    (hbdd : ∀ t₂ < t₁, ∃ M, ∀ q ∈ Icc t₀ t₂ ×ˢ (univ : Set E), c q ≤ M ∧ ‖v q‖ ≤ M)
+    {p : ℝ × E} (hp : p ∈ Ico t₀ t₁ ×ˢ univ) :
+    ∃ x x' : ℝ → E, x p.1 = p.2 ∧ ∀ t ∈ Icc t₀ p.1, HasDerivWithinAt x (x' t) (Icc t₀ p.1) t ∧
+      ‖x' t - v (t, x t)‖ = c (t, x t) ∧ u (t, x t) = u p := by
+  set S := Ico t₀ t₁ ×ˢ (univ : Set E)
+  have hp₀ := hp.1.1
+  have hp₁ := hp.1.2
+  have hsub : Icc t₀ p.1 ×ˢ (univ : Set E) ⊆ S := prod_mono (Icc_subset_Ico_right hp₁) le_rfl
+  -- The gradient `∇u` and the spatial part `w = v − c T̂` of the generator `L` are `C¹`.
+  set g : ℝ × E → E := fun q ↦
+    (toDual ℝ E).symm ((fderivWithin ℝ u S q).comp (ContinuousLinearMap.inr ℝ ℝ E))
+  have hg₀ (q : ℝ × E) (hq : q ∈ S) : g q ≠ 0 := hu.toDual_symm_ne_zero hq
+  have hg : ContDiffOn ℝ 1 g S :=
+    (toDual ℝ E).symm.contDiff.comp_contDiffOn
+      ((hu₂.fderivWithin ((uniqueDiffOn_Ico t₀ t₁).prod uniqueDiffOn_univ) (by norm_num)).clm_comp
+        contDiffOn_const)
+  set w : ℝ × E → E := fun q ↦ v q - (c q * ‖g q‖⁻¹) • g q
+  have hw : ContDiffOn ℝ 1 w S :=
+    hv.sub ((hc.mul ((hg.norm ℝ hg₀).inv fun q hq ↦ norm_ne_zero_iff.2 (hg₀ q hq))).smul hg)
+  have hnorm (q : ℝ × E) (hq : q ∈ S) : ‖w q - v q‖ = c q := by
+    simp [w, norm_smul, abs_of_nonneg (hc₀ q hq), norm_ne_zero_iff.2 (hg₀ q hq)]
+  -- The curve is the integral curve of the generator `L = B − c T̂`, run back from `p`.
+  -- `w` is bounded on `[t₀, p.1] × E`, so its integral curve through `p` reaches `t₀`.
+  obtain ⟨M, hM⟩ := hbdd p.1 hp₁
+  have hwM (t : ℝ) (ht : t ∈ Icc t₀ p.1) (y : E) : ‖w (t, y)‖ ≤ (2 * M).toNNReal := by
+    have hq : (t, y) ∈ S := hsub ⟨ht, mem_univ y⟩
+    obtain ⟨hcM, hvM⟩ := hM (t, y) ⟨ht, mem_univ y⟩
+    calc ‖w (t, y)‖ ≤ ‖v (t, y)‖ + ‖w (t, y) - v (t, y)‖ := norm_le_insert' _ _
+      _ ≤ (2 * M).toNNReal := by
+        rw [hnorm _ hq, Real.coe_toNNReal']
+        exact (by linarith : ‖v (t, y)‖ + c (t, y) ≤ 2 * M).trans (le_max_left _ _)
+  obtain ⟨x, hx₀, hx⟩ := LocallyLipschitzOn.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded
+    ((hw.mono hsub).locallyLipschitzOn ((convex_Icc t₀ p.1).prod convex_univ)) ⟨hp₀, le_rfl⟩ _
+    hwM p.2
+  have hxS (t : ℝ) (ht : t ∈ Icc t₀ p.1) : (t, x t) ∈ S := hsub ⟨ht, mem_univ _⟩
+  -- Along the curve the derivative of `u` is `L u = 0`, so `u` is constant on it.
+  have hdu (t : ℝ) (ht : t ∈ Ico t₀ p.1) :
+      HasDerivWithinAt (fun s ↦ u (s, x s)) 0 (Ici t) t := by
+    have hxt := hxS t (Ico_subset_Icc_self ht)
+    have h := (hu.contDiffOn.differentiableOn one_ne_zero _ hxt).hasFDerivWithinAt
+      |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t _).prodMk
+        (hx t (Ico_subset_Icc_self ht))) hxS
+    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 :=
+      hu.fderivWithin_apply_generator_eq_zero hxt
+    rw [hL] at h
+    exact h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
+  have hconst := constant_of_has_deriv_right_zero
+    (fun t ht ↦ ContinuousWithinAt.comp (f := fun s ↦ (s, x s))
+      (hu.contDiffOn.continuousOn _ (hxS t ht))
+      (continuousWithinAt_id.prodMk (hx t ht).continuousWithinAt) hxS) hdu
+  refine ⟨x, fun t ↦ w (t, x t), hx₀, fun t ht ↦ ⟨hx t ht, hnorm _ (hxS t ht), ?_⟩⟩
+  have h := (hconst t ht).trans (hconst p.1 ⟨hp₀, le_rfl⟩).symm
+  simpa only [Function.comp_apply, hx₀] using h
+
+/-- **Comparison of acoustical functions on a slab.** Let `(c, v)` be a `C¹` field with `c ≥ 0`
+on the slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. If
+`u` is a `C²` acoustical function and `u′` an acoustical function of this field on the slab, and
+`u ≤ u′` on the initial slice `{t₀} × E`, then `u ≤ u′` on the slab. -/
+theorem IsAcousticalFunction.le_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E} {t₀ t₁ : ℝ}
+    {u' : ℝ × E → ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
+    (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ))
+    (hu' : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u')
+    (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ)) (hv : ContDiffOn ℝ 1 v (Ico t₀ t₁ ×ˢ univ))
+    (hc₀ : ∀ q ∈ Ico t₀ t₁ ×ˢ univ, 0 ≤ c q)
+    (hbdd : ∀ t₂ < t₁, ∃ M, ∀ q ∈ Icc t₀ t₂ ×ˢ (univ : Set E), c q ≤ M ∧ ‖v q‖ ≤ M)
+    (h₀ : ∀ y, u (t₀, y) ≤ u' (t₀, y)) {p : ℝ × E} (hp : p ∈ Ico t₀ t₁ ×ˢ univ) :
+    u p ≤ u' p := by
+  obtain ⟨x, x', hx₀, hx⟩ := hu.exists_null_curve_of_mem_slab hu₂ hc hv hc₀ hbdd hp
+  have hxS (t : ℝ) (ht : t ∈ Icc t₀ p.1) : (t, x t) ∈ Ico t₀ t₁ ×ˢ (univ : Set E) :=
+    ⟨⟨ht.1, ht.2.trans_lt hp.1.2⟩, mem_univ _⟩
+  have hmono := hu'.monotoneOn_of_norm_sub_le (convex_Icc t₀ p.1) hxS (fun t ht ↦ (hx t ht).1)
+    fun t ht ↦ (hx t ht).2.1.le
+  have hstart : t₀ ∈ Icc t₀ p.1 := ⟨le_rfl, hp.1.1⟩
+  have hend : p.1 ∈ Icc t₀ p.1 := ⟨hp.1.1, le_rfl⟩
+  calc u p = u (t₀, x t₀) := ((hx t₀ hstart).2.2).symm
+    _ ≤ u' (t₀, x t₀) := h₀ _
+    _ ≤ u' (p.1, x p.1) := hmono hstart hend hp.1.1
+    _ = u' p := by rw [hx₀]
+
+/-- **Uniqueness of acoustical functions on a slab.** Let `(c, v)` be a `C¹` field with `c ≥ 0`
+on the slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Two
+`C²` acoustical functions of this field on the slab with the same values on the initial slice
+`{t₀} × E` agree on the slab. -/
+theorem IsAcousticalFunction.eqOn_slab {c : ℝ × E → ℝ} {v : ℝ × E → E} {t₀ t₁ : ℝ}
+    {u' : ℝ × E → ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
+    (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ))
+    (hu' : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u')
+    (hu'₂ : ContDiffOn ℝ 2 u' (Ico t₀ t₁ ×ˢ univ))
+    (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ)) (hv : ContDiffOn ℝ 1 v (Ico t₀ t₁ ×ˢ univ))
+    (hc₀ : ∀ q ∈ Ico t₀ t₁ ×ˢ univ, 0 ≤ c q)
+    (hbdd : ∀ t₂ < t₁, ∃ M, ∀ q ∈ Icc t₀ t₂ ×ˢ (univ : Set E), c q ≤ M ∧ ‖v q‖ ≤ M)
+    (h₀ : ∀ y, u (t₀, y) = u' (t₀, y)) : EqOn u u' (Ico t₀ t₁ ×ˢ univ) := fun _ hp ↦
+  le_antisymm (hu.le_of_mem_slab hu₂ hu' hc hv hc₀ hbdd (fun y ↦ (h₀ y).le) hp)
+    (hu'.le_of_mem_slab hu'₂ hu hc hv hc₀ hbdd (fun y ↦ (h₀ y).ge) hp)
+
+end Slab
 
 /-- **Plane sound fronts.** For the constant field `(c₀, v₀)` and a unit vector `e`, the function
 `u(t, x) = (⟪v₀, e⟫ + c₀) (t − t₀) − ⟪e, x⟫` is an acoustical function on every set of unique

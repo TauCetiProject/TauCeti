@@ -51,6 +51,21 @@ theorem proj_compl_eq_id_of_proj_eq_zero (P : ProjValMeasure X H)
     P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H := by
   rw [P.proj_compl B hB, hzero, sub_zero]
 
+/-- The spectral projection of the whole space vanishes exactly when the Hilbert space is
+trivial, because that projection is the identity. -/
+theorem proj_univ_eq_zero_iff (P : ProjValMeasure X H) :
+    P.proj Set.univ MeasurableSet.univ = 0 ↔ Subsingleton H := by
+  constructor
+  · intro hzero
+    have hid : (ContinuousLinearMap.id ℂ H) = 0 := by
+      simpa only [P.proj_univ] using hzero
+    have hall : ∀ x : H, x = 0 := fun x => by
+      simpa using congrArg (fun C : H →L[ℂ] H => C x) hid
+    exact ⟨fun a b => by rw [hall a, hall b]⟩
+  · intro _
+    ext x
+    exact Subsingleton.elim _ _
+
 /-- The filter of sets conull for every diagonal measure of the PVM. -/
 noncomputable def ae (P : ProjValMeasure X H) : Filter X :=
   ⨆ ξ : H, MeasureTheory.ae (P.diag ξ)

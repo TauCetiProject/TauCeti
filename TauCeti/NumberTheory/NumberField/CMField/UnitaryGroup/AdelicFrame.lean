@@ -74,6 +74,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.lattice`: the lattice `Λ_V`.
 * `TauCeti.FramedHermitianSpace.frameCoords`: the frame coordinates `u ↦ x u` of `𝔸^ι`, an
   additive homeomorphism `E_∞^ι × 𝔸_f^ι ≃ₜ+ 𝔸[E]^ι`.
+* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `g ↦ x g x⁻¹` of
+  `G(s)` in `M_n(E_∞) × M_n(𝔸_f)`, a monoid homomorphism.
 * The right action `V · g` of `G(s)`, as a `MulAction` of `G(s)ᵐᵒᵖ`.
 * `TauCeti.FramedHermitianSpace.standard E ι`: the standard space `I_n`.
 
@@ -618,6 +620,29 @@ theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
     rw [ContinuousAddEquiv.apply_symm_apply]
     funext i
     simp [mulVec_mulVec]
+
+/-! ### Rational coordinates -/
+
+/-- The **rational coordinates** `g ↦ x g x⁻¹` of `G(s)`, at the infinite and at the finite
+places: the conjugation by the frame, read in the matrix rings, a monoid homomorphism. -/
+def rationalCoords :
+    adelicUnitaryGroup E s →* Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E] :=
+  ((Units.coeHom _).prodMap (Units.coeHom _)).comp
+    ((MulAut.conj V.frame).toMonoidHom.comp (adelicUnitaryGroup E s).subtype)
+
+/-- The rational coordinates of `g` at the infinite places are `x_∞ g_∞ x_∞⁻¹`. -/
+theorem rationalCoords_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).1 = (V.frame.1 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι _) *
+        (V.frame.1 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
+/-- The rational coordinates of `g` at the finite places are `x_f g_f x_f⁻¹`. -/
+theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).2 = (V.frame.2 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι _) *
+        (V.frame.2 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
 
 /-! ### The moved space -/
 

@@ -185,9 +185,6 @@ structure IsDelzant : Prop where
 
 variable {i u c}
 
-theorem facetPolyhedron_def : facetPolyhedron i u c = polyhedron (facetPairing i u) c :=
-  (rfl)
-
 @[simp]
 theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
     x ∈ facetPolyhedron i u c ↔ ∀ j, c j ≤ x (i (u j)) := by

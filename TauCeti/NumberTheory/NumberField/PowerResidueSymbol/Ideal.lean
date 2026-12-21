@@ -52,6 +52,8 @@ zero ideal, which has no prime factors, is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_pow_div`: when `d ∣ n` and `N 𝔞` is prime to `n`, raising the
   character to `n / d` gives the `d`-th power residue character.
 * `Ideal.powerResidueSymbolIdeal_neg`: `(-x / 𝔞)_n = (x / 𝔞)_n` for odd `n`.
+* `Ideal.powerResidueSymbolIdeal_span_singleton_neg`: `(b / -a)_n = (b / a)_n` at principal
+  ideals.
 * `Ideal.powerResidueSymbolIdeal_mk_of_pow_eq_one`: `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)` for an
   `n`-th root of unity `ζ` of `𝓞 K`, when `N 𝔞` is prime to `n`.
 * `Ideal.map_powerResidueSymbolIdeal`: Galois equivariance, `σ ((α / 𝔞)_n) = (σ α / σ 𝔞)_n` for a
@@ -275,6 +277,16 @@ theorem powerResidueSymbolIdeal_neg (hn : Odd n) (x : 𝓞 K ⧸ 𝔞) :
     powerResidueSymbolIdeal 𝔞 n (-x) = powerResidueSymbolIdeal 𝔞 n x := by
   rw [neg_eq_neg_one_mul, map_mul,
     MulChar.val_neg_one_eq_one_of_odd_order hn powerResidueSymbolIdeal_pow_self, one_mul]
+
+/-- The symbol at the principal ideal `a 𝓞 K` is unchanged when `a` changes sign:
+`(b / -a)_n = (b / a)_n`. It is stated for the whole application so that `simp` can strip the
+sign; `simp` cannot rewrite with `Ideal.span_singleton_neg` alone, since the quotient type
+depends on the ideal. -/
+@[simp]
+theorem powerResidueSymbolIdeal_span_singleton_neg (a b : 𝓞 K) :
+    powerResidueSymbolIdeal (span {-a}) n (Quotient.mk _ b) =
+      powerResidueSymbolIdeal (span {a}) n (Quotient.mk _ b) := by
+  rw [span_singleton_neg]
 
 /-- **The power residue symbol of a root of unity at an ideal.** If `N 𝔞` is prime to `n` and `ζ`
 is an `n`-th root of unity of `𝓞 K`, then `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)`. At a prime this is

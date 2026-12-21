@@ -147,6 +147,17 @@ theorem incoming_of_degreeDirection_eq_zero (hz : ρ W.ray.generator = 0) : W.In
   rw [Incoming, hz, map_zero]
   exact (recessionCone ℝ W.support).zero_mem
 
+/-- Every wall with tangent lattice `ℤ` is incoming: its nonzero normal has trivial kernel. -/
+theorem incoming_of_int {ρ : Γ →+ ℤ} {i : ℤ →+ V} {h : Toric.IsIntegralLattice i}
+    {H : DirectedWallSpaces ρ ℒ} (W : DirectedWall (d := d) h H) : W.Incoming := by
+  apply W.incoming_of_degreeDirection_eq_zero
+  have he (n : ℤ) : W.normal n = n * W.normal 1 := by
+    simpa only [smul_eq_mul, mul_one] using W.normal.map_zsmul n 1
+  have hn : W.normal 1 ≠ 0 := fun h0 => W.normal_ne_zero (by
+    ext
+    exact h0)
+  exact (mul_eq_zero.mp ((he _).symm.trans W.normal_direction)).resolve_right hn
+
 /-- The extended normal takes a constant value along the support. -/
 theorem normal_apply_eq {x y : V} (hx : x ∈ W.support) (hy : y ∈ W.support) :
     h.realCharacter W.normal x = h.realCharacter W.normal y :=

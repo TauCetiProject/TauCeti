@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -428,6 +429,27 @@ theorem Fintype.linearCombination_intCast {ι R N M : Type*} [Fintype ι] [Ring 
 section Reindex
 
 variable {ι κ R M : Type*} [Fintype ι] [Fintype κ] [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- Group a linear combination of a reindexed family by the fibers of the index map. -/
+theorem Fintype.linearCombination_comp_eq_sum_fiber {R N ι κ : Type*} [Semiring R]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : ι → N) (j : κ → ι) (x : κ → R) :
+    Fintype.linearCombination R (v ∘ j) x =
+      Fintype.linearCombination R v (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) := by
+  rw [Fintype.linearCombination_apply, Fintype.linearCombination_apply,
+    ← Finset.sum_fiberwise Finset.univ j (fun i ↦ x i • (v ∘ j) i)]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [Finset.sum_smul]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [Function.comp_apply, (Finset.mem_filter.mp hi).2]
+
+/-- Summing coefficients over fibers preserves and reflects membership in the kernel. -/
+theorem Fintype.sum_fiber_mem_ker_linearCombination_iff {R N ι κ : Type*} [Semiring R]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : ι → N) (j : κ → ι) (x : κ → R) :
+    (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) ∈
+        LinearMap.ker (Fintype.linearCombination R v) ↔
+      x ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ j)) := by
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, Fintype.linearCombination_comp_eq_sum_fiber]
 
 /-- Reindexing a family `v` along an equivalence `e : κ ≃ ι` reindexes the coefficients of its
 linear combinations along `e.symm`. -/

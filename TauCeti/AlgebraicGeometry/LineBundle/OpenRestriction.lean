@@ -70,7 +70,7 @@ theorem pullback_mk_toInvertibleSheaf_vanishingIdeal_closure_singleton_of_isOpen
     (hju : (vanishingIdeal ⟨closure {j u}, isClosed_closure⟩).IsEffectiveCartier)
     (hu : (vanishingIdeal ⟨closure {u}, isClosed_closure⟩).IsEffectiveCartier) :
     pullback j (mk hju.toInvertibleSheaf) = mk hu.toInvertibleSheaf := by
-  have hcomap := comap_vanishingIdeal_closure_singleton_of_isOpenImmersion j u
+  have hcomap := comap_vanishingIdeal_closure_singleton_apply j u
   have hU : ((vanishingIdeal ⟨closure {j u}, isClosed_closure⟩).comap j).IsEffectiveCartier :=
     hcomap ▸ hu
   rw [hju.pullback_mk_toInvertibleSheaf hU, mk_toInvertibleSheaf_congr hU hu hcomap]

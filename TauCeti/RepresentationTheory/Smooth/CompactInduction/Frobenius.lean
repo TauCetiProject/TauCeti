@@ -109,14 +109,8 @@ theorem compactInductionUnit_apply_val_val (hH : IsOpen (H : Set G)) (w : W) (x 
 the identity-coset vector of `v` to that of `φ v`. -/
 theorem compactInductionMap_compactInductionUnit [IsSmooth σ] (hH : IsOpen (H : Set G))
     (φ : σ.IntertwiningMap τ) (v : V) :
-    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) := by
-  classical
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-  rw [compactInductionMap_apply_apply, compactInductionUnit_apply_val_val,
-    compactInductionUnit_apply_val_val]
-  by_cases hx : x ∈ H
-  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
-  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) :=
+  compactInductionMap_compactInductionOfSmooth hH φ _ _
 
 /-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
 identity-coset embedding. -/

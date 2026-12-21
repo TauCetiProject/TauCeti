@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -428,6 +429,25 @@ instance free_extendScalars_obj (M : ModuleCat.{w} R) [Module.Free R M] :
     Module.Free S ((extendScalars f).obj M) := by
   let _ : Algebra R S := f.toAlgebra
   exact Module.Free.of_equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
+
+/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] (p : PrimeSpectrum S) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
+      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
+  let := f.toAlgebra
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv
+    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
+      (Module.rankAtStalk_baseChange p)
+
+/-- Extension of scalars preserves equality of local rank functions. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] [Module.Finite R N] [Module.Flat R N]
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
+      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
+  ext p
+  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
 
 end FiniteProjective
 

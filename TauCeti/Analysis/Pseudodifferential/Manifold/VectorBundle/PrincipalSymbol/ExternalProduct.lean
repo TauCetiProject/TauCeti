@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.DirectSum
+public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
+public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
+import TauCeti.Algebra.Order.Ring.WeightedSquares
 import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.LinearMap
 import TauCeti.LinearAlgebra.Isomorphisms
 
@@ -51,21 +54,28 @@ representative of the external product of the symbols of `P` and `Q`.
   `χ(q₁ / d)² q₁ + χ(q₂ / d)² q₂`, `d = q₁ + q₂`
   (`TauCeti.sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol`).
   The cross terms cancel because `a ⊗ 1` and `1 ⊗ b` commute. At a nonzero covector one of the
-  two cutoffs is `1`, so the scalar is at least `d / 2 > 0` (`TauCeti.ConicCutoff.add_le_two_mul`)
+  two cutoffs is `1` (`TauCeti.ConicCutoff.apply_div_add_eq_one_or`), so the scalar is positive
   and `A_χ` is bijective (`TauCeti.bijective_sectionExternalProductCotangentSymbol`).
-* **Changing the cutoff and the normalization.** Let `c = r₁ a`, `c' = r₁ a'`, `d = r₂ b` and
-  `d' = r₂ b'` at nonzero covectors, for functions `r₁`, `r₂` positive there, as for the
-  normalizations of the same two symbols for other Riemannian metrics on `M₁`, `M₂` (other
-  covector lengths), with the bundle metrics fixed. For every other conic cutoff `χ'` and
-  every other pair `q₁'`, `q₂'` to read it with, each point
+* **Changing the cutoff and the normalization.** Let the factors be normalized by functions `s₁`,
+  `s₂`, positive at nonzero covectors, which need not be the functions `q₁`, `q₂` in the ratios:
+  `a' a = a a' = s₁` and `b' b = b b' = s₂`. For another cutoff `χ'` and other functions `q₁'`,
+  `q₂'`, the segment `S = (1 - τ) A_χ + τ A_χ'` between the cut-off external products of the same
+  factors is inverted by the same segment `S'` for `(a', a, -b, -b')` up to a scalar:
+  `S' S = c₁² s₁ + c₂² s₂`, `cᵢ = (1 - τ) χ(qᵢ / d) + τ χ'(qᵢ' / d')`
+  (`TauCeti.smul_add_smul_comp_smul_add_smul_sectionExternalProductCotangentSymbol`). More
+  generally, let `c = r₁ a`, `c' = r₁ a'`, `d = r₂ b` and `d' = r₂ b'` at nonzero covectors, for
+  functions `r₁`, `r₂` positive there, as for the normalizations of the same two symbols for other
+  Riemannian metrics on `M₁`, `M₂` (other covector lengths), with the bundle metrics fixed. For
+  every other conic cutoff `χ'` and every other pair `q₁'`, `q₂'` to read it with, each point
   `(1 - τ) A_χ(a, a', b, b') + τ A_χ'(c, c', d, d')`, `τ ∈ [0, 1]`, of the segment between the two
   cut-off external products is bijective at nonzero covectors
   (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`). Its entries are
   `C₁ a ⊗ 1`, `C₂ 1 ⊗ b'`, `C₂ 1 ⊗ b` and `C₁ a' ⊗ 1` with nonnegative scalars `C₁`, `C₂`, so the
-  same cancellation inverts it up to `C₁² q₁ + C₂² q₂`, and each end contributes a positive part of
-  this scalar. Since the index of an elliptic operator only depends on its principal symbol up to
-  such segments (`TauCeti.index_sectionChartSobolevExtension_eq_of_segment`), on compact `M₁`,
-  `M₂` quantizations of `A_χ` for different cutoffs and normalizations have the same index
+  same cancellation inverts it up to `C₁² s₁ + C₂² s₂`. At each end one cutoff is `1`, so one
+  `Cᵢ` is positive, and this scalar is positive (`TauCeti.sq_mul_add_sq_mul_pos`). Since the
+  index of an elliptic operator only depends on its principal symbol up to such segments
+  (`TauCeti.index_sectionChartSobolevExtension_eq_of_segment`), on compact `M₁`, `M₂`
+  quantizations of `A_χ` for different cutoffs and normalizations have the same index
   (`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`).
 * **Hermitian bundles.** For Hermitian `E₀`, `E₁`, `F₀`, `F₁` and the fibrewise adjoints
   `a' = a†`, `b' = b†` (`TauCeti.sectionSymbolAdjoint`), no normalization is needed. `A_χ` is a
@@ -101,6 +111,11 @@ representative of the external product of the symbols of `P` and `Q`.
   for Hermitian bundles and bijective factors,
   `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol_adjoint`
   ).
+* **Orthogonal sums.** For Hermitian bundles, the even and odd bundles may instead carry the
+  orthogonal sums of the tensor product metrics (`TauCeti.HermitianSum`). An operator between them
+  whose principal symbol is `A_χ` for normalized factors, read on the fibres through
+  `TauCeti.HermitianSum.toProd`, is elliptic
+  (`TauCeti.isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol`).
 
 Smooth sections over `M₁ × M₂` need the external tensor products as real smooth vector bundles.
 These structures are instance arguments here; for Hermitian bundles they come from restricting
@@ -120,6 +135,9 @@ scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChar
 * `TauCeti.bijective_sectionExternalProductCotangentSymbol`: for normalized factors, `A_χ` is
   bijective at nonzero covectors.
 * `TauCeti.sectionExternalProductCotangentSymbol_conicCutoffLineMap`: `A_χ` is affine in `χ`.
+* `TauCeti.smul_add_smul_comp_smul_add_smul_sectionExternalProductCotangentSymbol`: the segment
+  between two cut-off external products of the same normalized factors is invertible up to a
+  scalar.
 * `TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`: the segment from `A_χ`
   to a cut-off external product with another cutoff and rescaled factors consists of symbols
   bijective at nonzero covectors.
@@ -135,6 +153,9 @@ scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChar
 * `TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`:
   for Hermitian bundles and fibre maps adjoint to each other, `A_χ(a, a†, b, b†)` is invariant
   under products of diffeomorphisms when `a` and `b` are.
+* `TauCeti.isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol`: an operator
+  between the orthogonal sums whose principal symbol is a cut-off external product of normalized
+  factors, for any normalization, is elliptic.
 
 ## References
 
@@ -482,49 +503,6 @@ private theorem bijective_smul_add_smul_of_apply_eq {s s' C₁ C₂ q q' : ℂ}
   · exact fun w ↦ by simpa only [Pi.neg_apply, LinearMap.neg_apply, map_neg, neg_neg] using hnb w
   · exact fun w ↦ by simpa only [Pi.neg_apply, LinearMap.neg_apply, map_neg, neg_neg] using hnb' w
 
-/-- **The scalar of the segment is positive.** Let `k₁, k₂` and `l₁, l₂` be the values of two conic
-cutoffs at `(q₁, q₂)` and `(q₁', q₂')`, so that `q₁ + q₂ ≤ 2 (k₁² q₁ + k₂² q₂)` and
-`q₁' + q₂' ≤ 2 (l₁² q₁' + l₂² q₂')`, and let `rᵢ` and `qᵢ` be positive wherever `lᵢ ≠ 0`. Then
-`C₁² q₁ + C₂² q₂ > 0` for `C₁ = (1 - τ) k₁ + τ l₁ r₁`, `C₂ = (1 - τ) k₂ + τ l₂ r₂` and
-`τ ∈ [0, 1]`. -/
-private theorem lineMap_sq_mul_add_sq_mul_pos {k₁ k₂ l₁ l₂ r₁ r₂ q₁ q₂ q₁' q₂' τ : ℝ}
-    (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂) (hl₁ : 0 ≤ l₁) (hl₂ : 0 ≤ l₂) (hq₁ : 0 ≤ q₁) (hq₂ : 0 ≤ q₂)
-    (hK : q₁ + q₂ ≤ 2 * (k₁ ^ 2 * q₁ + k₂ ^ 2 * q₂))
-    (hL : q₁' + q₂' ≤ 2 * (l₁ ^ 2 * q₁' + l₂ ^ 2 * q₂')) (hsum : 0 < q₁ + q₂)
-    (hsum' : 0 < q₁' + q₂') (hr₁ : l₁ ≠ 0 → 0 < r₁ ∧ 0 < q₁) (hr₂ : l₂ ≠ 0 → 0 < r₂ ∧ 0 < q₂)
-    (hτ : τ ∈ Set.Icc (0 : ℝ) 1) :
-    0 < ((1 - τ) * k₁ + τ * (l₁ * r₁)) ^ 2 * q₁ + ((1 - τ) * k₂ + τ * (l₂ * r₂)) ^ 2 * q₂ := by
-  obtain ⟨hτ₀, hτ₁⟩ := hτ
-  -- The rescaled weights `eᵢ = lᵢ rᵢ` are nonnegative, and `e₁² q₁ + e₂² q₂ > 0`.
-  have he (l r q : ℝ) (hl : 0 ≤ l) (h : l ≠ 0 → 0 < r ∧ 0 < q) : 0 ≤ l * r := by
-    rcases eq_or_ne l 0 with h' | h'
-    · simp [h']
-    · exact mul_nonneg hl (h h').1.le
-  have he₁ := he l₁ r₁ q₁ hl₁ hr₁
-  have he₂ := he l₂ r₂ q₂ hl₂ hr₂
-  have hE : 0 < (l₁ * r₁) ^ 2 * q₁ + (l₂ * r₂) ^ 2 * q₂ := by
-    rcases (show 0 < l₁ ^ 2 * q₁' ∨ 0 < l₂ ^ 2 * q₂' by
-        by_contra! h
-        linarith [h.1, h.2]) with h | h
-    · have hl : l₁ ≠ 0 := by rintro rfl; simp at h
-      have := mul_pos (pow_pos (mul_pos (lt_of_le_of_ne hl₁ (Ne.symm hl)) (hr₁ hl).1) 2) (hr₁ hl).2
-      positivity
-    · have hl : l₂ ≠ 0 := by rintro rfl; simp at h
-      have := mul_pos (pow_pos (mul_pos (lt_of_le_of_ne hl₂ (Ne.symm hl)) (hr₂ hl).1) 2) (hr₂ hl).2
-      positivity
-  -- The cross terms are nonnegative, so the sum is at least `(1 - τ)² X + τ² Y`.
-  have h₁ : ((1 - τ) * k₁) ^ 2 + (τ * (l₁ * r₁)) ^ 2 ≤ ((1 - τ) * k₁ + τ * (l₁ * r₁)) ^ 2 := by
-    nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hτ₁) hk₁) (mul_nonneg hτ₀ he₁)]
-  have h₂ : ((1 - τ) * k₂) ^ 2 + (τ * (l₂ * r₂)) ^ 2 ≤ ((1 - τ) * k₂ + τ * (l₂ * r₂)) ^ 2 := by
-    nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hτ₁) hk₂) (mul_nonneg hτ₀ he₂)]
-  have h₃ : 0 < (1 - τ) ^ 2 * (k₁ ^ 2 * q₁ + k₂ ^ 2 * q₂) +
-      τ ^ 2 * ((l₁ * r₁) ^ 2 * q₁ + (l₂ * r₂) ^ 2 * q₂) := by
-    rcases eq_or_lt_of_le hτ₀ with h | h
-    · subst h
-      simpa using (by linarith : 0 < k₁ ^ 2 * q₁ + k₂ ^ 2 * q₂)
-    · exact add_pos_of_nonneg_of_pos (by positivity) (by positivity)
-  nlinarith [mul_le_mul_of_nonneg_right h₁ hq₁, mul_le_mul_of_nonneg_right h₂ hq₂]
-
 /-- On the segment, an entry `g` that is a multiple `r f` of `f` wherever its weight `l` is nonzero
 combines with `f` into a multiple of `f`: `(1 - τ) k f + τ l g = ((1 - τ) k + τ l r) f`. -/
 private theorem smul_add_smul_apply_eq_of_ne_zero {X Y : Type*} [AddCommGroup X] [Module ℂ X]
@@ -540,9 +518,97 @@ private theorem smul_add_smul_apply_eq_of_ne_zero {X Y : Type*} [AddCommGroup X]
 
 omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
   [∀ y, TopologicalSpace (F₁ y)] in
+/-- **The segment between two cut-off external products is invertible up to a scalar.** Suppose
+that `q₁`, `q₂`, `q₁'` and `q₂'` vanish at the zero covector and that `a' a = a a' = s₁` and
+`b' b = b b' = s₂` at nonzero covectors. Let `S = (1 - τ) A_χ(a, a', b, b') + τ A_χ'(a, a', b, b')`,
+with the ratios of `A_χ` formed by `q₁`, `q₂` and those of `A_χ'` by `q₁'`, `q₂'`, and let `S'` be
+the same combination for `(a', a, -b, -b')`. Then at every covector `ζ` of `M₁ × M₂`, with
+components `ξ` and `η`,
+
+`S' S = c₁² s₁ + c₂² s₂`, `cᵢ = (1 - τ) χ(qᵢ / d) + τ χ'(qᵢ' / d')`,
+
+where `d = q₁ + q₂` and `d' = q₁' + q₂'`. Replacing `(a, a', b, b')` by `(a', a, -b, -b')` gives the
+same identity in the other order. -/
+theorem smul_add_smul_comp_smul_add_smul_sectionExternalProductCotangentSymbol
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁'0 : ∀ x, q₁' x 0 = 0) (hq₂'0 : ∀ y, q₂' y 0 = 0)
+    {s₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {s₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (s₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (s₂ y η : ℂ) • LinearMap.id)
+    (τ : ℝ) (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    ((1 - τ : ℂ) • sectionExternalProductCotangentSymbol χ q₁ q₂ a' a (-b) (-b') p ζ +
+        (τ : ℂ) • sectionExternalProductCotangentSymbol χ' q₁' q₂' a' a (-b) (-b') p ζ) ∘ₗ
+      ((1 - τ : ℂ) • sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ +
+        (τ : ℂ) • sectionExternalProductCotangentSymbol χ' q₁' q₂' a a' b b' p ζ) =
+      ((((1 - τ) * χ (q₁ p.1 (prodCotangentFst p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) +
+          τ * χ' (q₁' p.1 (prodCotangentFst p ζ) /
+            (q₁' p.1 (prodCotangentFst p ζ) + q₂' p.2 (prodCotangentSnd p ζ)))) ^ 2 *
+          s₁ p.1 (prodCotangentFst p ζ) +
+        ((1 - τ) * χ (q₂ p.2 (prodCotangentSnd p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) +
+          τ * χ' (q₂' p.2 (prodCotangentSnd p ζ) /
+            (q₁' p.1 (prodCotangentFst p ζ) + q₂' p.2 (prodCotangentSnd p ζ)))) ^ 2 *
+          s₂ p.2 (prodCotangentSnd p ζ) : ℝ) : ℂ) • LinearMap.id := by
+  set ξ := prodCotangentFst p ζ with hξ
+  set η := prodCotangentSnd p ζ with hη
+  -- The four cutoffs, which vanish at the zero covector of their factor.
+  set k₁ := χ (q₁ p.1 ξ / (q₁ p.1 ξ + q₂ p.2 η)) with hk₁
+  set k₂ := χ (q₂ p.2 η / (q₁ p.1 ξ + q₂ p.2 η)) with hk₂
+  set l₁ := χ' (q₁' p.1 ξ / (q₁' p.1 ξ + q₂' p.2 η)) with hl₁
+  set l₂ := χ' (q₂' p.2 η / (q₁' p.1 ξ + q₂' p.2 η)) with hl₂
+  -- The entries of both segments are `c₁ a`, `c₁ a'`, `c₂ b`, `c₂ b'`, up to signs.
+  set c₁ := (1 - τ) * k₁ + τ * (l₁ * 1) with hc₁
+  set c₂ := (1 - τ) * k₂ + τ * (l₂ * 1) with hc₂
+  have hc₁0 : c₁ ≠ 0 → ξ ≠ 0 := fun h h0 ↦ h (by simp [hc₁, hk₁, hl₁, h0, hq₁0, hq₁'0])
+  have hc₂0 : c₂ ≠ 0 → η ≠ 0 := fun h h0 ↦ h (by simp [hc₂, hk₂, hl₂, h0, hq₂0, hq₂'0])
+  obtain ⟨hS₁, hS₂⟩ := smul_add_smul_sectionExternalProductCotangentSymbol_apply_tmul χ q₁ q₂ χ'
+    q₁' q₂' (c := a) (c' := a') (d := b) (d' := b') hξ.symm hη.symm hk₁.symm hk₂.symm hl₁.symm
+    hl₂.symm
+    (smul_add_smul_apply_eq_of_ne_zero τ k₁ (l := l₁) (r := 1)
+      (f := a p.1 ξ) (g := a p.1 ξ) fun _ ↦ by simp)
+    (smul_add_smul_apply_eq_of_ne_zero τ k₁ (l := l₁) (r := 1)
+      (f := a' p.1 ξ) (g := a' p.1 ξ) fun _ ↦ by simp)
+    (smul_add_smul_apply_eq_of_ne_zero τ k₂ (l := l₂) (r := 1)
+      (f := b p.2 η) (g := b p.2 η) fun _ ↦ by simp)
+    (smul_add_smul_apply_eq_of_ne_zero τ k₂ (l := l₂) (r := 1)
+      (f := b' p.2 η) (g := b' p.2 η) fun _ ↦ by simp)
+  obtain ⟨hN₁, hN₂⟩ := smul_add_smul_sectionExternalProductCotangentSymbol_apply_tmul χ q₁ q₂ χ'
+    q₁' q₂' (a := a') (a' := a) (b := -b) (b' := -b') (c := a') (c' := a) (d := -b) (d' := -b')
+    hξ.symm hη.symm hk₁.symm hk₂.symm hl₁.symm hl₂.symm
+    (smul_add_smul_apply_eq_of_ne_zero τ k₁ (l := l₁) (r := 1)
+      (f := a' p.1 ξ) (g := a' p.1 ξ) fun _ ↦ by simp)
+    (smul_add_smul_apply_eq_of_ne_zero τ k₁ (l := l₁) (r := 1)
+      (f := a p.1 ξ) (g := a p.1 ξ) fun _ ↦ by simp)
+    (smul_add_smul_apply_eq_of_ne_zero τ k₂ (l := l₂) (r := 1)
+      (f := (-b) p.2 η) (g := (-b) p.2 η) fun _ ↦ by simp)
+    (smul_add_smul_apply_eq_of_ne_zero τ k₂ (l := l₂) (r := 1)
+      (f := (-b') p.2 η) (g := (-b') p.2 η) fun _ ↦ by simp)
+  refine (comp_eq_smul_of_apply_tmul hS₁ hS₂ hN₁ hN₂
+    (fun _ ↦ by simp only [Pi.neg_apply, LinearMap.neg_apply])
+    (fun _ ↦ by simp only [Pi.neg_apply, LinearMap.neg_apply])
+    (smul_apply_apply_eq_of_ne_zero fun h ↦ ha p.1 ξ (hc₁0 h))
+    (smul_apply_apply_eq_of_ne_zero fun h ↦ ha' p.1 ξ (hc₁0 h))
+    (smul_apply_apply_eq_of_ne_zero fun h ↦ hb p.2 η (hc₂0 h))
+    (smul_apply_apply_eq_of_ne_zero fun h ↦ hb' p.2 η (hc₂0 h))).trans ?_
+  congr 1
+  simp only [mul_one]
+  push_cast
+  ring
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
 /-- **Changing the cutoff and the normalization of the cut-off external product.** Let `q₁`, `q₂`
 and `q₁'`, `q₂'` vanish at the zero covector and be positive at nonzero covectors, and let
-`a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors. Let `c = r₁ a`, `c' = r₁ a'`,
+`a' a = a a' = s₁` and `b' b = b b' = s₂` at nonzero covectors, for functions `s₁`, `s₂` positive
+there, which need not be `q₁`, `q₂`. Let `c = r₁ a`, `c' = r₁ a'`,
 `d = r₂ b` and `d' = r₂ b'` at nonzero covectors, for functions `r₁`, `r₂` positive there: for
 instance the normalizations of the same two symbols for other Riemannian metrics on `M₁`, `M₂`
 (other covector lengths), with the bundle metrics fixed. Then for every other conic
@@ -552,21 +618,27 @@ cutoff `χ'` and every `τ ∈ [0, 1]`, the point
 
 of the segment between the two cut-off external products is bijective at every nonzero covector
 of `M₁ × M₂`, where the cutoffs of `A_χ'` are read with `q₁'` and `q₂'`. No normalization of
-`c`, `c'`, `d`, `d'` against `q₁'`, `q₂'` is needed. -/
+`c`, `c'`, `d`, `d'` against `q₁'`, `q₂'` is needed. So the index of an elliptic operator with
+principal symbol `A_χ` depends neither on the cutoff `χ` nor on the functions `q₁`, `q₂` in its
+ratios
+(`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`). -/
 theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol
     [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
     (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
     (hq₁'0 : ∀ x, q₁' x 0 = 0) (hq₂'0 : ∀ y, q₂' y 0 = 0)
     (hq₁'pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁' x ξ) (hq₂'pos : ∀ y η, η ≠ 0 → 0 < q₂' y η)
+    {s₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {s₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hs₁ : ∀ x ξ, ξ ≠ 0 → 0 < s₁ x ξ) (hs₂ : ∀ y η, η ≠ 0 → 0 < s₂ y η)
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
     {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
     {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
     {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
-    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
-    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id)
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (s₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (s₂ y η : ℂ) • LinearMap.id)
     {c : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
     {c' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
     {d : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
@@ -608,7 +680,8 @@ theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol
     (smul_apply_apply_eq_of_ne_zero fun h ↦ ha' p.1 ξ (mt hC₁0 h))
     (smul_apply_apply_eq_of_ne_zero fun h ↦ hb p.2 η (mt hC₂0 h))
     (smul_apply_apply_eq_of_ne_zero fun h ↦ hb' p.2 η (mt hC₂0 h)) ?_
-  -- The scalar `C₁² q₁ + C₂² q₂` is positive.
+  -- The scalar `C₁² s₁ + C₂² s₂` is positive: `sᵢ > 0` wherever `Cᵢ ≠ 0`, and at each end one
+  -- cutoff is `1`, so one `Cᵢ` is positive.
   have hq₁ := nonneg_of_apply_zero_of_pos hq₁0 hq₁pos p.1 ξ
   have hq₂ := nonneg_of_apply_zero_of_pos hq₂0 hq₂pos p.2 η
   have hq₁' := nonneg_of_apply_zero_of_pos hq₁'0 hq₁'pos p.1 ξ
@@ -620,36 +693,64 @@ theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol
     rcases hne with h | h <;> [linarith [hq₁pos _ _ h]; linarith [hq₂pos _ _ h]]
   have hsum' : 0 < q₁' p.1 ξ + q₂' p.2 η := by
     rcases hne with h | h <;> [linarith [hq₁'pos _ _ h]; linarith [hq₂'pos _ _ h]]
-  have hpos := lineMap_sq_mul_add_sq_mul_pos (χ.nonneg _) (χ.nonneg _) (χ'.nonneg _)
-    (χ'.nonneg _) hq₁ hq₂ (χ.add_le_two_mul hq₁ hq₂) (χ'.add_le_two_mul hq₁' hq₂') hsum
-    hsum' (fun h ↦ ⟨hr₁ _ _ (mt hl₁0 h), hq₁pos _ _ (mt hl₁0 h)⟩)
-    (fun h ↦ ⟨hr₂ _ _ (mt hl₂0 h), hq₂pos _ _ (mt hl₂0 h)⟩) hτ
+  have hk₁n : 0 ≤ k₁ := χ.nonneg _
+  have hk₂n : 0 ≤ k₂ := χ.nonneg _
+  have he {l r : ℝ} (hl : 0 ≤ l) (h : l ≠ 0 → 0 < r) : 0 ≤ l * r := by
+    rcases eq_or_ne l 0 with h' | h'
+    · simp [h']
+    · exact mul_nonneg hl (h h').le
+  have he₁ := he (χ'.nonneg _) fun h ↦ hr₁ p.1 ξ (mt hl₁0 h)
+  have he₂ := he (χ'.nonneg _) fun h ↦ hr₂ p.2 η (mt hl₂0 h)
+  obtain ⟨hτ₀, hτ₁⟩ := hτ
+  have hC : C₁ ≠ 0 ∨ C₂ ≠ 0 := by
+    rcases le_total τ (1 / 2) with hτ' | hτ'
+    · rcases χ.apply_div_add_eq_one_or hsum.ne' with h | h
+      · refine .inl (ne_of_gt ?_)
+        rw [hC₁, show k₁ = 1 from h]
+        nlinarith [mul_nonneg hτ₀ he₁]
+      · refine .inr (ne_of_gt ?_)
+        rw [hC₂, show k₂ = 1 from h]
+        nlinarith [mul_nonneg hτ₀ he₂]
+    · rcases χ'.apply_div_add_eq_one_or hsum'.ne' with h | h
+      · have hr := hr₁ p.1 ξ (mt hl₁0 (by rw [show l₁ = 1 from h]; exact one_ne_zero))
+        refine .inl (ne_of_gt ?_)
+        rw [hC₁, show l₁ = 1 from h, one_mul]
+        nlinarith [mul_nonneg (sub_nonneg.2 hτ₁) hk₁n, mul_pos (by linarith : (0 : ℝ) < τ) hr]
+      · have hr := hr₂ p.2 η (mt hl₂0 (by rw [show l₂ = 1 from h]; exact one_ne_zero))
+        refine .inr (ne_of_gt ?_)
+        rw [hC₂, show l₂ = 1 from h, one_mul]
+        nlinarith [mul_nonneg (sub_nonneg.2 hτ₁) hk₂n, mul_pos (by linarith : (0 : ℝ) < τ) hr]
+  have hpos := sq_mul_add_sq_mul_pos
+    ((eq_or_ne ξ 0).imp hC₁0 fun h ↦ hs₁ p.1 ξ h) ((eq_or_ne η 0).imp hC₂0 fun h ↦ hs₂ p.2 η h) hC
   exact_mod_cast hpos.ne'
 
 omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
   [∀ y, TopologicalSpace (F₁ y)] in
 /-- **The cut-off external product of normalized factors is elliptic.** Suppose `q₁` and `q₂`
-vanish at the zero covector and are positive at nonzero covectors, and that `a' a = a a' = q₁` and
-`b' b = b b' = q₂` at nonzero covectors. Then `A_χ(a, a', b, b')` is bijective at every nonzero
-covector of `M₁ × M₂`. -/
+vanish at the zero covector and are positive at nonzero covectors, and that `a' a = a a' = s₁` and
+`b' b = b b' = s₂` at nonzero covectors, for functions `s₁`, `s₂` positive there, which need not be
+`q₁`, `q₂`. Then `A_χ(a, a', b, b')` is bijective at every nonzero covector of `M₁ × M₂`. -/
 theorem bijective_sectionExternalProductCotangentSymbol
     [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
     (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {s₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {s₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hs₁ : ∀ x ξ, ξ ≠ 0 → 0 < s₁ x ξ) (hs₂ : ∀ y η, η ≠ 0 → 0 < s₂ y η)
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
     {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
     {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
     {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
-    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
-    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id)
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (s₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (s₂ y η : ℂ) • LinearMap.id)
     {p : M₁ × M₂} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
     Function.Bijective (sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ) := by
   -- This is the end `τ = 0` of the segment from `A_χ` to itself.
   simpa using bijective_smul_add_smul_sectionExternalProductCotangentSymbol χ q₁ q₂ χ q₁ q₂ hq₁0
-    hq₂0 hq₁pos hq₂pos hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb hb' (c := a) (c' := a') (d := b)
-    (d' := b') (r₁ := 1) (r₂ := 1) (fun _ _ _ ↦ one_pos) (fun _ _ _ ↦ one_pos)
+    hq₂0 hq₁pos hq₂pos hq₁0 hq₂0 hq₁pos hq₂pos hs₁ hs₂ ha ha' hb hb' (c := a) (c' := a')
+    (d := b) (d' := b') (r₁ := 1) (r₂ := 1) (fun _ _ _ ↦ one_pos) (fun _ _ _ ↦ one_pos)
     (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
     (τ := 0) ⟨le_rfl, zero_le_one⟩ hζ
 
@@ -885,8 +986,8 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangen
   refine ⟨P, hP, hPs, isSectionClassicalElliptic_iff.2 fun p ↦
     isSectionClassicalEllipticAt_iff.2 fun ζ hζ ↦ ?_⟩
   rw [hPs]
-  exact bijective_sectionExternalProductCotangentSymbol χ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb
-    hb' hζ
+  exact bijective_sectionExternalProductCotangentSymbol χ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos hq₁pos
+    hq₂pos ha ha' hb hb' hζ
 
 end Symbol
 
@@ -1181,5 +1282,91 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangen
 end Smooth
 
 end Hermitian
+
+section HermitianSum
+
+/-! ### Ellipticity between the orthogonal sums of the tensor product metrics -/
+
+variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
+  [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+  [TopologicalSpace M₂] [ChartedSpace (CoordinateSpace n₂) M₂]
+  [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+  [IsManifold 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂)]
+  {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  {E₀ : M₁ → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
+  [∀ x, InnerProductSpace ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₀ x)] [FiberBundle V₀ E₀]
+  [VectorBundle ℂ V₀ E₀]
+  {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
+  {E₁ : M₁ → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, NormedAddCommGroup (E₁ x)]
+  [∀ x, InnerProductSpace ℂ (E₁ x)] [∀ x, FiniteDimensional ℂ (E₁ x)] [FiberBundle V₁ E₁]
+  [VectorBundle ℂ V₁ E₁]
+  {W₀ : Type*} [NormedAddCommGroup W₀] [NormedSpace ℂ W₀] [FiniteDimensional ℂ W₀]
+  {F₀ : M₂ → Type*} [TopologicalSpace (TotalSpace W₀ F₀)] [∀ y, NormedAddCommGroup (F₀ y)]
+  [∀ y, InnerProductSpace ℂ (F₀ y)] [∀ y, FiniteDimensional ℂ (F₀ y)] [FiberBundle W₀ F₀]
+  [VectorBundle ℂ W₀ F₀]
+  {W₁ : Type*} [NormedAddCommGroup W₁] [NormedSpace ℂ W₁] [FiniteDimensional ℂ W₁]
+  {F₁ : M₂ → Type*} [TopologicalSpace (TotalSpace W₁ F₁)] [∀ y, NormedAddCommGroup (F₁ y)]
+  [∀ y, InnerProductSpace ℂ (F₁ y)] [∀ y, FiniteDimensional ℂ (F₁ y)] [FiberBundle W₁ F₁]
+  [VectorBundle ℂ W₁ F₁]
+
+-- The real smooth structures of the two orthogonal sums are hypotheses. Instance search finds the
+-- real structure of a fibre of a complex external tensor product through the tensor product of
+-- modules, which is not reducibly the restriction of the complex structure of its metric used by
+-- the real structure of `TauCeti.HermitianSum`, so the latter cannot be inferred from hypotheses on
+-- the summands.
+variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+    (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+
+/-- **An operator with the cut-off external product as principal symbol is elliptic.** Let `q₁`,
+`q₂` vanish at the zero covector and be positive at nonzero covectors, and let `a`, `a'`, `b`, `b'`
+satisfy `a' a = a a' = s₁` and `b' b = b b' = s₂` at nonzero covectors, for functions `s₁`, `s₂`
+positive there, which need not be `q₁`, `q₂`. A classical
+pseudodifferential operator `P` of order `m` from `Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁)` to `Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`,
+with the orthogonal sums of the metrics, whose principal symbol is the cut-off external product
+`A_χ(a, a', b, b')`, read on the fibres through `TauCeti.HermitianSum.toProd`, is elliptic. -/
+theorem isSectionClassicalElliptic_of_sectionExternalProductCotangentSymbol
+    (χ : ConicCutoff)
+    {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {s₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {s₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hs₁ : ∀ x ξ, ξ ≠ 0 → 0 < s₁ x ξ) (hs₂ : ∀ y η, η ≠ 0 → 0 < s₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (s₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (s₂ y η : ℂ) • LinearMap.id) {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+    (hPA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m P p ζ =
+      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ ∘ₗ
+          (HermitianSum.toProd p).toLinearMap) :
+    IsSectionClassicalElliptic m P := by
+  refine isSectionClassicalElliptic_iff.2 fun p ↦ isSectionClassicalEllipticAt_iff.2 fun ζ hζ ↦ ?_
+  rw [hPA p ζ hζ, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
+  exact (HermitianSum.toProd p).symm.bijective.comp
+    ((bijective_sectionExternalProductCotangentSymbol χ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos hs₁ hs₂ ha ha'
+      hb hb' hζ).comp (HermitianSum.toProd p).bijective)
+
+end HermitianSum
 
 end TauCeti

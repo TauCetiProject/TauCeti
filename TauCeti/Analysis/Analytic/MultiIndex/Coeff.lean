@@ -71,6 +71,10 @@ coordinate by coordinate, as in transcendence proofs by auxiliary functions in s
 * `TauCeti.summable_norm_sum_Iic_smul_mul_pow` and
   `TauCeti.hasSum_prod_pow_smul_sum_Iic_smul`: Cauchy convolution over `Finset.Iic` preserves
   normal summability and evaluates the product of two absolutely summable multi-index power series.
+* `TauCeti.hasSum_prod_pow_mul_choose_mul_prod_pow`: the binomial expansion of
+  `∏ p, (z (c p) + w)` as a finite multi-index power series in `z`, and
+  `TauCeti.norm_prod_neg_one_pow_mul_choose_le`: the coefficients of `∏ p, (z (c p) - 1)`, for
+  `c : Fin k → Fin m`, have norm at most `2 ^ k`.
 * `HasFPowerSeriesOnBall.hasSum_mvCoeff`: a function with a power series is the sum of its
   multi-index series wherever the operator-norm bounds `(card ι) ^ k * ‖p k‖ * ‖z‖ ^ k` are
   summable.
@@ -82,7 +86,8 @@ coordinate by coordinate, as in transcendence proofs by auxiliary functions in s
   `TauCeti.eq_zero_of_tsum_prod_pow_smul_eventuallyEq_zero`, and
   `TauCeti.eq_zero_of_forall_mem_ball_tsum_prod_pow_smul_eq_zero`: the identity theorem in
   coefficient form, so that the coefficients only depend on the function
-  (`HasFPowerSeriesAt.mvCoeff_eq_of_eventuallyEq`).
+  (`HasFPowerSeriesAt.mvCoeff_eq_of_eventuallyEq`); two normally convergent series that agree on
+  a polydisc have the same coefficients (`TauCeti.eq_of_forall_mem_ball_tsum_prod_pow_smul_eq`).
 
 ## References
 
@@ -344,6 +349,53 @@ theorem hasSum_prod_pow_smul_sum_Iic_smul {𝕜 ι A F : Type*} [CommMonoid 𝕜
       rw [← pow_add, Pi.sub_apply, add_tsub_cancel_of_le (mem_Iic.1 hβ i)]
   rw [smul_assoc (∏ i, y i ^ β i) (a β), ← smul_comm (∏ i, y i ^ (ν - β) i) (a β),
     smul_smul, hpow]
+
+/-- **The binomial expansion of `∏ p, (z (c p) + w)`.** For a map `c : Fin k → Fin m`, with
+`n j = #{p | c p = j}` points over `j`, the product `∏ p, (z (c p) + w)` is the finite multi-index
+power series `∑ a, (∏ j, w ^ (n j - a j) * C(n j, a j)) * ∏ j, z j ^ a j`. -/
+theorem hasSum_prod_pow_mul_choose_mul_prod_pow {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    {m k : ℕ} (c : Fin k → Fin m) (z : Fin m → R) (w : R) :
+    HasSum (fun a : Fin m → ℕ ↦
+      (∏ j, w ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : R)) *
+        ∏ j, z j ^ a j)
+      (∏ p, (z (c p) + w)) := by
+  have hprod : ∏ p, (z (c p) + w) = ∏ j, (z j + w) ^ #{p | c p = j} := by
+    rw [← prod_fiberwise' univ c fun j ↦ z j + w]
+    exact prod_congr rfl fun j _ ↦ prod_const _
+  have hterm (a : Fin m → ℕ) :
+      (∏ j, w ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : R)) *
+        ∏ j, z j ^ a j =
+      ∏ j, z j ^ a j * w ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : R) := by
+    rw [← prod_mul_distrib]
+    exact prod_congr rfl fun j _ ↦ by ring
+  simp_rw [hterm, hprod, add_pow, prod_univ_sum]
+  refine hasSum_sum_of_ne_finset_zero fun a ha ↦ ?_
+  obtain ⟨j, hj⟩ : ∃ j, a j ∉ range (#{p | c p = j} + 1) := by
+    simpa [Fintype.mem_piFinset] using ha
+  refine prod_eq_zero (mem_univ j) ?_
+  rw [Nat.choose_eq_zero_of_lt (by simpa [Nat.lt_succ_iff] using hj)]
+  simp
+
+/-- The coefficients `∏ j, (-1) ^ (n j - a j) * C(n j, a j)` of `∏ p, (z (c p) - 1)`, with
+`n j = #{p | c p = j}`, have norm at most `2 ^ k`: their absolute values are coefficients of
+`∏ p, (z (c p) + 1)`, which sum to `2 ^ k`. -/
+theorem norm_prod_neg_one_pow_mul_choose_le {R : Type*} [NormedCommRing R] [NormOneClass R]
+    {m k : ℕ} (c : Fin k → Fin m) (a : Fin m → ℕ) :
+    ‖∏ j, (-1 : R) ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : R)‖ ≤ 2 ^ k := by
+  have h := le_hasSum (hasSum_prod_pow_mul_choose_mul_prod_pow (R := ℝ) c 1 1) a
+    fun _ _ ↦ by
+      simp only [Pi.one_apply, one_pow, mul_one, prod_const_one]
+      positivity
+  simp only [Pi.one_apply, one_pow, one_mul, mul_one, prod_const_one] at h
+  norm_num at h
+  refine (Finset.norm_prod_le _ _).trans (le_trans (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
+    fun j _ ↦ (norm_mul_le _ _).trans ?_) h)
+  calc ‖(-1 : R) ^ (#{p | c p = j} - a j)‖ * ‖((#{p | c p = j}).choose (a j) : R)‖
+      ≤ 1 * (((#{p | c p = j}).choose (a j) : ℕ) : ℝ) := by
+        gcongr
+        · exact (norm_pow_le _ _).trans (by simp)
+        · simpa using Nat.norm_cast_le (α := R) _
+    _ = _ := one_mul _
 
 end TauCeti
 
@@ -700,5 +752,28 @@ theorem eq_zero_of_forall_mem_ball_tsum_prod_pow_smul_eq_zero [CompleteSpace F]
     (α : ι → ℕ) : c α = 0 :=
   eq_zero_of_tsum_prod_pow_smul_eventuallyEq_zero hr hsum
     (eventually_of_mem (Metric.ball_mem_nhds 0 hr) h0) α
+
+/-- **Identity theorem on a polydisc, for two series**: if `‖c α‖ * r ^ (∑ i, α i)` and
+`‖d α‖ * r ^ (∑ i, α i)` are summable for some `r > 0` and the series
+`∑' α, (∏ i, z i ^ α i) • c α` and `∑' α, (∏ i, z i ^ α i) • d α` agree at every `z` in the open
+polydisc `Metric.ball 0 r`, then `c = d`. -/
+theorem eq_of_forall_mem_ball_tsum_prod_pow_smul_eq [CompleteSpace F]
+    {c d : (ι → ℕ) → F} {r : ℝ≥0} (hr : 0 < r)
+    (hc : Summable fun α : ι → ℕ ↦ ‖c α‖ * (r : ℝ) ^ (∑ i, α i))
+    (hd : Summable fun α : ι → ℕ ↦ ‖d α‖ * (r : ℝ) ^ (∑ i, α i))
+    (h : ∀ z ∈ Metric.ball (0 : ι → 𝕜) r,
+      ∑' α : ι → ℕ, (∏ i, z i ^ α i) • c α = ∑' α : ι → ℕ, (∏ i, z i ^ α i) • d α) :
+    c = d := by
+  funext α
+  refine sub_eq_zero.1 (eq_zero_of_forall_mem_ball_tsum_prod_pow_smul_eq_zero (𝕜 := 𝕜)
+    (c := c - d) hr ((hc.add hd).of_nonneg_of_le (fun _ ↦ by positivity) fun β ↦ ?_)
+    (fun z hz ↦ ?_) α)
+  · rw [Pi.sub_apply, ← add_mul]
+    gcongr
+    exact norm_sub_le _ _
+  · have hz' : ‖z‖ ≤ r := (mem_ball_zero_iff.1 hz).le
+    simp only [Pi.sub_apply, smul_sub]
+    rw [(summable_norm_prod_pow_smul_of_le hc hz').of_norm.tsum_sub
+      (summable_norm_prod_pow_smul_of_le hd hz').of_norm, h z hz, sub_self]
 
 end TauCeti
