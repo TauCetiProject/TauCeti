@@ -302,7 +302,7 @@ theorem baseChange_lefschetz_comp_complexContraction_sub_antiholomorphicPart (v 
   simp
 
 /-- On `ℂ ⊗[ℝ] ⋀¹ V`, `Λ (e_{v^(1,0)} x) = i i_{v^(0,1)} x` for an orthogonal `J`: the commutator
-`[Λ, e_{v^(1,0)}]` is `Λ e_{v^(1,0)}`, since `Λ` is zero on `ℂ ⊗[ℝ] ⋀⁰ V`. -/
+`[Λ, e_{v^(1,0)}]` is `Λ e_{v^(1,0)}`, since `Λ` is zero on `ℂ ⊗[ℝ] ⋀¹ V`. -/
 theorem baseChange_dualLefschetz_zero_comp_complexWedgeLeft_holomorphicPart (v : V) :
     (J.dualLefschetz 0).baseChange ℂ ∘ₗ complexWedgeLeft 1 (J.holomorphicPart v) =
       Complex.I • complexContraction 0 (J.antiholomorphicPart v) := by
@@ -312,7 +312,7 @@ theorem baseChange_dualLefschetz_zero_comp_complexWedgeLeft_holomorphicPart (v :
   simp [Complex.conj_I]
 
 /-- On `ℂ ⊗[ℝ] ⋀¹ V`, `Λ (e_{v^(0,1)} x) = -i i_{v^(1,0)} x` for an orthogonal `J`: the commutator
-`[Λ, e_{v^(0,1)}]` is `Λ e_{v^(0,1)}`, since `Λ` is zero on `ℂ ⊗[ℝ] ⋀⁰ V`. -/
+`[Λ, e_{v^(0,1)}]` is `Λ e_{v^(0,1)}`, since `Λ` is zero on `ℂ ⊗[ℝ] ⋀¹ V`. -/
 theorem baseChange_dualLefschetz_zero_comp_complexWedgeLeft_antiholomorphicPart (v : V) :
     (J.dualLefschetz 0).baseChange ℂ ∘ₗ complexWedgeLeft 1 (J.antiholomorphicPart v) =
       -Complex.I • complexContraction 0 (J.holomorphicPart v) := by
