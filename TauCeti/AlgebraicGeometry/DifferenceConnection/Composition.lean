@@ -266,8 +266,8 @@ theorem compIso_idIso_right_hom {σ : X ⟶ X} {I : X.IdealSheafData}
   simp only [Category.assoc]
   have h := compIso_idIso_right_aux J E
   simp only [eqToIso.hom, eqToHom_app, eqToHom_map] at h
-  rw [h, Category.comp_id]
-  simp only [enlargeIso_hom, mk_iso]
+  rw [h]
+  simp only [enlargeIso_hom_eq_restrictOpenHom, mk_iso, Functor.comp_obj, Category.comp_id]
 
 variable {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData}
 
