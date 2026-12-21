@@ -160,7 +160,8 @@ theorem exists_finset_map_eq_C_mul_prod {p : ℕ} [Fact p.Prime] {f g : ℤ[X]} 
       C (Int.castRingHom (ZMod p) g.leadingCoeff) *
         ∏ i ∈ S, (u i).map (Int.castRingHom (ZMod p)) := by
   set π := Int.castRingHom (ZMod p)
-  have hπ {a : ℤ} : π a = 0 ↔ (p : ℤ) ∣ a := ZMod.intCast_zmod_eq_zero_iff_dvd a p
+  have hπ {a : ℤ} : π a = 0 ↔ (p : ℤ) ∣ a := by
+    rw [eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
   have hF : f.map π = C (π f.leadingCoeff) * ∏ i, (u i).map π := by
     simpa only [Polynomial.map_mul, map_C, Polynomial.map_prod] using
       C_natCast_dvd_sub_iff_map_zmod_eq.mp hfac
@@ -191,7 +192,7 @@ theorem exists_finset_C_pow_dvd_sub {p : ℕ} (hp : p.Prime) {f g q : ℤ[X]} (h
   -- `p ∤ lc(f)`: otherwise `f ≡ 0 mod p`, which is not squarefree.
   have hlc : ¬ (p : ℤ) ∣ f.leadingCoeff := fun h ↦ not_squarefree_zero <| by
     have h0 := C_natCast_dvd_sub_iff_map_zmod_eq.mp (hpl.trans hfac)
-    rw [Polynomial.map_mul, map_C, show π f.leadingCoeff = 0 from
+    rw [Polynomial.map_mul, map_C, eq_intCast,
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h, C_0, zero_mul] at h0
     exact h0 ▸ hsq
   obtain ⟨S, hS⟩ := exists_finset_map_eq_C_mul_prod (hfgq ▸ dvd_mul_right g q) hlc hmon hirr
