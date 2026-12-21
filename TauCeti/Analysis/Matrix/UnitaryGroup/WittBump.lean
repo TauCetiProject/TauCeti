@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.FrameProjector
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Analysis.Matrix.Hermitian.FrameProjector
 import TauCeti.Analysis.Matrix.UnitaryGroup.LocalWitt
 
 /-!
@@ -24,26 +25,22 @@ matrices that carries the span of `X` onto the span of `Y`, for `Y` near `X`. Th
 smooth function `γ` on all square matrices that inverts the Gram matrices of the frames near `X`,
 and a bump function `σ` supported on the frames where both properties hold.
 
-With `γ` in the place of the inverse Gram matrix, the projection of `X` to the span of a frame `Y`,
-orthogonal for `J`, becomes a function `Matrix.gramProjection γ J X Y` of `Y` that is smooth
-everywhere. If `σ` does not vanish at this projection, then `Y = k Y' * X * C` for the projection
-`Y'` and some square matrix `C`.
+The modified Gram projection `Y' = Matrix.gramProjection γ J X Y` has `γ` in the place of the
+inverse Gram matrix, so it is smooth in `Y` everywhere. It agrees with the projection of `X` to the
+span of `Y`, orthogonal for `J`, where `γ` inverts the Gram matrix of `Y`, in particular for `Y`
+near `X`. If `σ Y' ≠ 0`, then `Y = k Y' * X * C` for some square matrix `C`.
 
 ## Main definitions
 
-* `Matrix.gramProjection`: the projection of a frame to the span of another one, formed with a
-  given function in the place of the inversion of the Gram matrix.
 * `Matrix.IsWittBump`: the properties of `γ`, `k` and `σ`.
 
 ## Main results
 
 * `Matrix.IsHermitian.exists_isWittBump`: `γ`, `k` and `σ` exist near a nondegenerate frame.
-* `Matrix.gramProjection_mul_right`: the projection depends only on the span of `Y`, where `γ`
-  inverts the Gram matrices.
-* `Matrix.IsWittBump.exists_mul_eq_of_ne_zero`: a frame at whose projection `σ` does not vanish has
-  the form `k Y' * X * C`, and `C` carries the Gram matrix of `X` to that of the frame.
-* `Matrix.IsWittBump.eventually_gramProjection_ne_zero`: `σ` does not vanish at the projections to
-  the spans of the frames near `X`.
+* `Matrix.IsWittBump.exists_mul_eq_of_ne_zero`: if `σ Y' ≠ 0` for `Y' = gramProjection γ J X Y`,
+  then `Y = k Y' * X * C`, and `C` carries the Gram matrix of `X` to that of `Y`.
+* `Matrix.IsWittBump.eventually_bump_gramProjection_ne_zero`: `σ (gramProjection γ J X Y) ≠ 0`
+  for the frames `Y` near `X`.
 
 ## Provenance
 
@@ -51,10 +48,10 @@ Adapted from `src/New/Determinant/Exchange/RealVectors.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean): `New.Exchange.IsWittBump`,
 `New.Exchange.exists_contDiff_witt_and_bump`, `New.Exchange.exists_contDiff_eventuallyEq_inv`,
-`New.Exchange.exists_mul_mul_eq_and_gram_eq`, `New.Exchange.frameProjection`,
+`New.Exchange.exists_mul_mul_eq_and_gram_eq`,
 `New.Exchange.IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero` and
 `New.Exchange.IsWittBump.eventually_bump_frameProjection_ne_zero`. The source takes `σ` on finite
-families of frames, and states the last three for the frame `(1, 0)` and a diagonal form of signs;
+families of frames, and states the last two for the frame `(1, 0)` and a diagonal form of signs;
 here `σ` is a function of one frame, and `X` and `J` are arbitrary.
 -/
 
@@ -65,62 +62,8 @@ open scoped Matrix.Norms.Frobenius Matrix ContDiff
 
 namespace Matrix
 
-/-! ### Projections with a given inversion of Gram matrices -/
-
-section GramProjection
-
-variable {R n m : Type*} [CommRing R] [StarRing R] [Fintype n] [Fintype m]
-
-/-- The projection of the frame `X` to the span of the frame `Y`, orthogonal for the form `J`, with
-the function `γ` in the place of the inversion of the Gram matrix `Yᴴ * J * Y`. -/
-def gramProjection (γ : Matrix m m R → Matrix m m R) (J : Matrix n n R) (X Y : Matrix n m R) :
-    Matrix n m R :=
-  Y * (γ (Yᴴ * J * Y) * (Yᴴ * J * X))
-
-/-- The defining formula of `gramProjection`. -/
-theorem gramProjection_def (γ : Matrix m m R → Matrix m m R) (J : Matrix n n R)
-    (X Y : Matrix n m R) : gramProjection γ J X Y = Y * (γ (Yᴴ * J * Y) * (Yᴴ * J * X)) :=
-  (rfl)
-
-variable [DecidableEq m] {γ : Matrix m m R → Matrix m m R} {J : Matrix n n R}
-
-/-- Where `γ` inverts the Gram matrix of `Y`, `gramProjection γ J X Y` is the image of `X` under
-the frame projector of `Y`. -/
-theorem gramProjection_eq_frameProjector_mul {Y : Matrix n m R}
-    (hY : γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹) (X : Matrix n m R) :
-    gramProjection γ J X Y = frameProjector J Y * X := by
-  rw [gramProjection_def, frameProjector_def, hY]
-  simp only [Matrix.mul_assoc]
-
-/-- The projection of `X` to the span of `Y` does not change when `Y` is multiplied on the right by
-an invertible matrix, if `γ` inverts both Gram matrices. -/
-theorem gramProjection_mul_right {Y : Matrix n m R} {C : Matrix m m R}
-    (hY : γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹)
-    (hYC : γ ((Y * C)ᴴ * J * (Y * C)) = ((Y * C)ᴴ * J * (Y * C))⁻¹) (hC : IsUnit C)
-    (X : Matrix n m R) : gramProjection γ J X (Y * C) = gramProjection γ J X Y := by
-  rw [gramProjection_eq_frameProjector_mul hYC, gramProjection_eq_frameProjector_mul hY,
-    frameProjector_mul_right J Y hC]
-
-end GramProjection
-
-variable {𝕜 : Type*} [RCLike 𝕜] {n m : Type*} [Fintype n] [Fintype m]
-
-/-- If `γ` is smooth, then so is the projection formed with `γ`, as a function of the frame to whose
-span one projects. -/
-theorem contDiff_gramProjection {r : WithTop ℕ∞} {γ : Matrix m m 𝕜 → Matrix m m 𝕜}
-    (hγ : ContDiff ℝ r γ) (J : Matrix n n 𝕜) (X : Matrix n m 𝕜) :
-    ContDiff ℝ r (gramProjection γ J X) := by
-  have h₁ := hγ.comp (contDiff_frobenius_conjTranspose_mul_mul (m := m) J)
-  have h₂ : ContDiff ℝ r fun Y : Matrix n m 𝕜 ↦ Yᴴ * J * X :=
-    contDiff_frobenius_mul.comp
-      ((contDiff_frobenius_conjTranspose_mul J).prodMk contDiff_const)
-  have h := contDiff_frobenius_mul.comp
-    (contDiff_id.prodMk (contDiff_frobenius_mul.comp (h₁.prodMk h₂)))
-  simpa only [Function.comp_def, id_eq, ← gramProjection_def] using h
-
-variable [DecidableEq n] [DecidableEq m]
-
-/-! ### Witt data -/
+variable {𝕜 : Type*} [RCLike 𝕜] {n m : Type*} [Fintype n] [Fintype m] [DecidableEq n]
+  [DecidableEq m]
 
 /-- *Smooth Witt data* near a frame `X` for a form `J`: a smooth function `γ` on square matrices, a
 smooth family `k` of `J`-unitary matrices indexed by all frames, and a bump function `σ` on frames,
@@ -174,21 +117,21 @@ variable {J : Matrix n n 𝕜} {X : Matrix n m 𝕜} {γ : Matrix m m 𝕜 → M
   {k : Matrix n m 𝕜 → unitaryGroupOf J} {σ : Matrix n m 𝕜 → ℝ} (h : IsWittBump J X γ k σ)
 include h
 
-/-- The projection of `X` to its own span is `X`. -/
+/-- The modified Gram projection of `X` along `X` itself is `X`. -/
 theorem gramProjection_self : gramProjection γ J X X = X := by
   have hX : σ X ≠ 0 := by simp [h.bump_base]
   rw [gramProjection_eq_frameProjector_mul (h.inv_gram hX),
     frameProjector_mul_frame (h.isUnit_gram hX)]
 
-/-- If the bump function does not vanish at the projection `Y'` of `X` to the span of a frame `Y`,
-then `Y = k Y' * X * C` for a square matrix `C` that carries the Gram matrix of `X` to that of
-`Y`. -/
+/-- If `σ Y' ≠ 0` for the modified Gram projection `Y' = gramProjection γ J X Y`, then
+`Y = k Y' * X * C` for a square matrix `C` that carries the Gram matrix of `X` to that of `Y`. -/
 theorem exists_mul_eq_of_ne_zero {Y : Matrix n m 𝕜} (hY : σ (gramProjection γ J X Y) ≠ 0) :
     ∃ C : Matrix m m 𝕜,
       Y = ((k (gramProjection γ J X Y) : GL n 𝕜) : Matrix n n 𝕜) * X * C ∧
         Cᴴ * (Xᴴ * J * X) * C = Yᴴ * J * Y := by
   obtain ⟨C, hC⟩ := h.exists_eq_mul hY
-  -- The projection is `Y * A` for a square matrix `A`, which is invertible with the Gram matrix.
+  -- The modified Gram projection is `Y * A` for a square matrix `A`, which is invertible
+  -- because the Gram matrix of the projection is.
   set A := γ (Yᴴ * J * Y) * (Yᴴ * J * X)
   have hA : IsUnit A.det := by
     have h_unit := (isUnit_iff_isUnit_det _).1 (h.isUnit_gram hY)
@@ -201,9 +144,10 @@ theorem exists_mul_eq_of_ne_zero {Y : Matrix n m 𝕜} (hY : σ (gramProjection 
   conv_rhs => rw [hYC]
   simp only [conjTranspose_mul, Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_mul_cancel]
 
-/-- The bump function does not vanish at the projections of `X` to the spans of the frames
+/-- The bump function does not vanish at the modified Gram projections of `X` along the frames
 near `X`. -/
-theorem eventually_gramProjection_ne_zero : ∀ᶠ Y in 𝓝 X, σ (gramProjection γ J X Y) ≠ 0 := by
+theorem eventually_bump_gramProjection_ne_zero :
+    ∀ᶠ Y in 𝓝 X, σ (gramProjection γ J X Y) ≠ 0 := by
   have h_cont := h.contDiff_bump.continuous.comp
     (contDiff_gramProjection h.contDiff_inv J X).continuous
   refine h_cont.continuousAt.eventually_ne ?_
