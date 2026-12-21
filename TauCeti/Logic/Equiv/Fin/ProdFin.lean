@@ -27,7 +27,6 @@ public section
 namespace Equiv
 
 /-- Product of two equivalences in flattened coordinates. -/
-@[expose]
 def finProdFinCongr {m₁ m₂ n₁ n₂ : ℕ} (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     Fin (m₁ * m₂) ≃ Fin (n₁ * n₂) :=
   finProdFinEquiv.symm.trans ((e₁.prodCongr e₂).trans finProdFinEquiv)

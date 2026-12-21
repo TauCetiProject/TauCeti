@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.Algebra.Group.End
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
@@ -36,6 +36,12 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+/-- Reindexing a unit of a matrix ring reindexes its underlying matrix. -/
+theorem val_map_reindexRingEquiv {K m n : Type*} [Semiring K] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (e : m ≃ n) (U : (Matrix m m K)ˣ) :
+    (Units.map (Matrix.reindexRingEquiv K e).toMonoidHom U).val = Matrix.reindex e e U.val := by
+  rw [Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, Matrix.coe_reindexRingEquiv]
 
 /-- Powers of a simultaneous row and column relabelling fixing a matrix still fix it. -/
 theorem reindex_pow_eq_self {I J R : Type*} (B : Matrix I J R)

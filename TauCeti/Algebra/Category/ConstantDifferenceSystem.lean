@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.HorizontalLaurent
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Reindex
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.Reindex
 
 /-!
 # The category of constant q-difference systems with Laurent morphisms
@@ -120,20 +122,14 @@ def ofConstHom {A B : ConstantDifferenceSystem q}
       ofConstHom (Y * X) (by rw [Matrix.mul_assoc, hX, ← Matrix.mul_assoc, hY, Matrix.mul_assoc]) :=
   by ext; simp
 
-private theorem val_map_reindexRingEquiv {m n : ℕ} (e : Fin m ≃ Fin n)
-    (U : (Matrix (Fin m) (Fin m) K)ˣ) :
-    (Units.map (Matrix.reindexRingEquiv K e).toMonoidHom U).val = Matrix.reindex e e U.val := by
-  rw [Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom,
-    Matrix.coe_reindexRingEquiv]
-
 /-- Reindexing a system along an equivalence of index sets gives an isomorphism. -/
 def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
     (h : B.matrix = Units.map (Matrix.reindexRingEquiv K e).toMonoidHom A.matrix) : A ≅ B where
   hom := ofConstHom e.symm.toPEquiv.toMatrix (by
-    rw [h, val_map_reindexRingEquiv]
+    rw [h, Matrix.val_map_reindexRingEquiv]
     exact PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul e A.matrix.val)
   inv := ofConstHom e.toPEquiv.toMatrix (by
-    rw [h, val_map_reindexRingEquiv]
+    rw [h, Matrix.val_map_reindexRingEquiv]
     simpa [Matrix.reindex_apply, Matrix.submatrix_submatrix] using
       PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul e.symm (Matrix.reindex e e A.matrix.val))
   hom_inv_id := by
@@ -145,13 +141,13 @@ def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size
 
 @[simp] theorem reindexIso_hom_val {A B : ConstantDifferenceSystem q}
     (e : Fin A.size ≃ Fin B.size) (h) :
-    (reindexIso (A := A) (B := B) e h).hom.val = laurentReindexMatrix e :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+    (reindexIso (A := A) (B := B) e h).hom.val = laurentReindexMatrix e := by
+  simp only [reindexIso, ofConstHom_val, laurentReindexMatrix_eq_single]
 
 @[simp] theorem reindexIso_inv_val {A B : ConstantDifferenceSystem q}
     (e : Fin A.size ≃ Fin B.size) (h) :
-    (reindexIso (A := A) (B := B) e h).inv.val = laurentReindexMatrix e.symm :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+    (reindexIso (A := A) (B := B) e h).inv.val = laurentReindexMatrix e.symm := by
+  simp only [reindexIso, ofConstHom_val, laurentReindexMatrix_eq_single, Equiv.symm_symm]
 
 private theorem reindexIso_naturality {A B A' B' : ConstantDifferenceSystem q}
     (eA : Fin A.size ≃ Fin A'.size) (eB : Fin B.size ≃ Fin B'.size)
@@ -233,26 +229,27 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
     (g : Y ⟶ Z) (X : ConstantDifferenceSystem q) :
     (g ▷ X).val = (g.val.laurentKronecker (Finsupp.single 0 1)).laurentFlatten := (rfl)
 
+-- The monoidal fields are defined by reindexIso for the corresponding index equivalences.
 @[simp] theorem associator_hom_val (A B C : ConstantDifferenceSystem q) :
     (α_ A B C).hom.val = laurentReindexMatrix (finCongr (Nat.mul_assoc A.size B.size C.size)) :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_hom_val _ _
 @[simp] theorem leftUnitor_hom_val (A : ConstantDifferenceSystem q) :
     (λ_ A).hom.val = laurentReindexMatrix (finCongr (Nat.one_mul A.size)) :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_hom_val _ _
 @[simp] theorem rightUnitor_hom_val (A : ConstantDifferenceSystem q) :
     (ρ_ A).hom.val = laurentReindexMatrix (finCongr (Nat.mul_one A.size)) :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_hom_val _ _
 
 @[simp] theorem associator_inv_val (A B C : ConstantDifferenceSystem q) :
     (α_ A B C).inv.val =
       laurentReindexMatrix (finCongr (Nat.mul_assoc A.size B.size C.size)).symm :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_inv_val _ _
 @[simp] theorem leftUnitor_inv_val (A : ConstantDifferenceSystem q) :
     (λ_ A).inv.val = laurentReindexMatrix (finCongr (Nat.one_mul A.size)).symm :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_inv_val _ _
 @[simp] theorem rightUnitor_inv_val (A : ConstantDifferenceSystem q) :
     (ρ_ A).inv.val = laurentReindexMatrix (finCongr (Nat.mul_one A.size)).symm :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_inv_val _ _
 
 private theorem tensorHom_id_id (A B : ConstantDifferenceSystem q) :
     tensorHom (𝟙 A) (𝟙 B) = 𝟙 (tensorObj A B) :=
@@ -384,13 +381,14 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
         (laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix
           X.size (finMulCommEquiv (m := Y.size) (n := Z.size)))).symm
 
+-- The braiding field is defined by reindexIso for the equivalence swapping the factors.
 @[simp] theorem braiding_hom_val (A B : ConstantDifferenceSystem q) :
     (β_ A B).hom.val = laurentReindexMatrix (finMulCommEquiv : Fin (A.size * B.size) ≃ _) :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_hom_val _ _
 
 @[simp] theorem braiding_inv_val (A B : ConstantDifferenceSystem q) :
     (β_ A B).inv.val = laurentReindexMatrix (finMulCommEquiv : Fin (A.size * B.size) ≃ _).symm :=
-  by rw [laurentReindexMatrix_eq_single]; rfl
+  reindexIso_inv_val _ _
 
 instance : SymmetricCategory (ConstantDifferenceSystem q) where
   symmetry A B := by
