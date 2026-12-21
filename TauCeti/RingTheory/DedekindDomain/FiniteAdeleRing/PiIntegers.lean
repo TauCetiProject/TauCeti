@@ -42,6 +42,10 @@ finite idele.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_map_mem_integralUnits`: a unit of
   `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral finite idele.
 
+* `IsDedekindDomain.FiniteAdeleRing.extendByZeroAt_mem_integralAdeles_iff`: an element of
+  `∏_{v ∈ S} K_v`, extended by `0` off `S`, is an integral finite adele exactly when it lies in
+  `∏_{v ∈ S} 𝒪_v`.
+
 ## References
 
 The reduction plays the role of `New.Exchange.residueAt` and
@@ -49,6 +53,9 @@ The reduction plays the role of `New.Exchange.residueAt` and
 `src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean); there it is read one place at a time.
+The criterion for the extension by zero to be integral is adapted from a step of
+`New.Exchange.exists_semilocalModReduction` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit.
 -/
 
 public section
@@ -121,6 +128,20 @@ theorem isLocallyConstant_piIntegersResidue (hS : S.Finite) :
   refine isOpen_iInter_of_finite fun v ↦ IsOpen.preimage ?_ ?_
   · exact Continuous.subtype_mk ((continuous_apply v).comp continuous_subtypeVal) _
   · simpa using v.val.isOpen_maximalIdeal_pow_adicCompletionIntegers (K := K) 1
+
+/-- The extension by zero of `y ∈ ∏_{v ∈ S} K_v` is an integral finite adele exactly when
+`y ∈ ∏_{v ∈ S} 𝒪_v`. -/
+theorem extendByZeroAt_mem_integralAdeles_iff (hS : S.Finite)
+    {y : ∀ v : S, v.val.adicCompletion K} :
+    extendByZeroAt hS y ∈ integralAdeles R K ↔ y ∈ piIntegers K S := by
+  rw [mem_integralAdeles, mem_piIntegers]
+  refine ⟨fun h v ↦ by simpa only [extendByZeroAt_apply_of_mem hS y v.property] using h v.val,
+    fun h v ↦ ?_⟩
+  by_cases hv : v ∈ S
+  · rw [extendByZeroAt_apply_of_mem hS y hv]
+    exact h ⟨v, hv⟩
+  · rw [extendByZeroAt_apply_of_notMem hS y hv]
+    exact zero_mem _
 
 /-- For a finite set `S` of places, the finite idele with components a unit `t` of
 `∏_{v ∈ S} 𝒪_v` at the places of `S` and `1` elsewhere is an everywhere-integral unit. -/

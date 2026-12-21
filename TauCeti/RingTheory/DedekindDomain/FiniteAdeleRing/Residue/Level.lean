@@ -29,6 +29,14 @@ For a place `v` dividing a nonzero ideal `𝔪`, reducing the class of `x ∈ Ô
 at `v` gives the residue of the component `x_v`. Both facts use that the component at `v` of the
 diagonal image of `r ∈ R` is the image of `r` in `𝒪_v`
 (`IsDedekindDomain.FiniteAdeleRing.integralProj_algebraMap`).
+
+## References
+
+`IsDedekindDomain.FiniteAdeleRing.quotientMk_completedIdeal_eq_of_forall_apply_eq` is adapted from
+a step of `New.Exchange.exists_semilocalModReduction` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -196,5 +204,17 @@ theorem mem_completedIdeal_of_forall_integralProj_eq_zero {R K : Type*} [CommRin
   refine Ideal.comap_mono ((Ideal.span_singleton_le_iff_mem _).2 ?_)
   exact (v.residue_integralProj_eq_zero_iff _).1 ((IsLocalRing.residue_eq_zero_iff _).2
     ((IsLocalRing.mem_maximalIdeal _).2 (mem_nonunits_iff.2 hu)))
+
+/-- Two integral finite adeles with the same components at the places dividing `N` are congruent
+modulo `NÔ`. -/
+theorem quotientMk_completedIdeal_eq_of_forall_apply_eq {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] {N : Ideal R}
+    {x y : integralAdeles R K}
+    (h : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal →
+      (x : FiniteAdeleRing R K) v = (y : FiniteAdeleRing R K) v) :
+    Ideal.Quotient.mk (completedIdeal K N) x = Ideal.Quotient.mk _ y := by
+  refine Ideal.Quotient.eq.2 (mem_completedIdeal_of_forall_integralProj_eq_zero fun v hv ↦ ?_)
+  rw [map_sub, sub_eq_zero]
+  exact Subtype.ext (by simpa only [coe_integralProj_apply] using h v hv)
 
 end IsDedekindDomain.FiniteAdeleRing
