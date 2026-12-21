@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKindOperatorNorm
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKind.OperatorNorm
 
 /-!
 # The heavy-ball method on quadratic functions

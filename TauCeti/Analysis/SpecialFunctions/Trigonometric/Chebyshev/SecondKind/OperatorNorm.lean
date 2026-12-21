@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKindBound
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKind.Bound
 
 /-!
 # The Chebyshev polynomials of the second kind at a self-adjoint contraction
