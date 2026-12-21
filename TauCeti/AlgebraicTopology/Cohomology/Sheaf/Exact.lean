@@ -50,8 +50,9 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
   have hVU : V' ≤ U := hVW.trans hWU
   let i : V' ⟶ U := homOfLE hVU
   refine ⟨V', hVU, hxV, ?_⟩
-  have hi : ((Opens.toTopCat X).map i).hom.Nullhomotopic := by
-    exact hW.comp_left (ContinuousMap.inclusion hVW)
+  -- The composite of subtype inclusions is definitionally the continuous map induced by i.
+  have hi : ((Opens.toTopCat X).map i).hom.Nullhomotopic :=
+    hW.comp_left (ContinuousMap.inclusion hVW)
   -- Transport the neighborhood restriction through the objectwise cohomology comparison.
   let e := K.asFunctorCompHomologyFunctorIso n
   let a (T : Opens X) : K.asFunctor.obj (op T) ≅
@@ -74,6 +75,9 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
     rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
     rw [hmap, zero_comp]
   rw [hrestrict]
-  exact LinearMap.zero_apply s
+  -- View the concrete-category projection as the ModuleCat morphism's underlying linear map.
+  change (0 : ((K.sc n).homology.obj (op U)) ⟶
+    ((K.sc n).homology.obj (op V'))).hom s = 0
+  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
 
 end TopCat
