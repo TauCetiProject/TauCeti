@@ -139,10 +139,8 @@ theorem isHomogeneous_ofBasis_iff [Add ι] {b : Module.Basis α R M} {d : α →
 
 /-- The coordinates `b.repr` have degree zero, from the grading of `b` to the grading of the
 coordinates by `d`. -/
-theorem isHomogeneous_repr_ofBasis (b : Module.Basis α R M) (d : α → ι) [AddZeroClass ι] :
-    LinearMap.IsHomogeneous b.repr.toLinearMap (ofBasis b d).piece (finsupp R d).piece 0 := by
-  refine isHomogeneous_ofBasis_iff.2 fun a ↦ ?_
-  rw [LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, add_zero]
-  exact single_mem_finsupp_piece a 1
+theorem isHomogeneous_repr_ofBasis (b : Module.Basis α R M) (d : α → ι) [AddMonoid ι] :
+    LinearMap.IsHomogeneous b.repr.toLinearMap (ofBasis b d).piece (finsupp R d).piece 0 :=
+  (finsupp R d).isHomogeneous_map_symm b.repr.symm
 
 end TauCeti.InternalGrading
