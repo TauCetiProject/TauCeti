@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Finrank
+public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
@@ -28,7 +28,7 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
   a weak stability function
   (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
-  (`TauCeti.Quiver.Kronecker.A2Rep`, with `Unit` as the type of arrows), the charges
+  (`TauCeti.Quiver.Kronecker.FinDimRep`, with `Unit` as the type of arrows), the charges
   `Z(M) = d₁ z₁ + d₂ z₂` of a representation with dimension vector `(d₁, d₂)` form a stability
   function `a2Charge` whenever `0 < arg z₁` and `0 < arg z₂`. Write `S₁`, `S₂` for the simple
   representations at the source and the target and `P₁` for the projective at the source, with
@@ -155,7 +155,7 @@ variable (k) in
 `(d₁, d₂)`, for `z₁` and `z₂` of positive argument: the dimension vector on `K₀`
 (`TauCeti.quiverRepDimensionVectorK0`) followed by `d ↦ d₁ • z₁ + d₂ • z₂`. -/
 def a2Charge (z₁ z₂ : ℂ) (h₁ : 0 < z₁.arg) (h₂ : 0 < z₂.arg) :
-    StabilityFunction.{u} (A2Rep k Unit) where
+    StabilityFunction.{u} (FinDimRep k Unit) where
   centralCharge :=
     AddMonoidHom.comp
       ((zmultiplesHom ℂ z₁).comp (Pi.evalAddMonoidHom (fun _ : Quiver.Kronecker Unit ↦ ℤ) src) +
@@ -184,14 +184,14 @@ variable {z₁ z₂ : ℂ} {h₁ : 0 < z₁.arg} {h₂ : 0 < z₂.arg}
 
 /-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ z₁ + d₂ z₂`. -/
 @[simp]
-theorem a2Charge_centralCharge_of (M : A2Rep k Unit) :
+theorem a2Charge_centralCharge_of (M : FinDimRep k Unit) :
     (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of M) =
       dimVector M.obj src * z₁ + dimVector M.obj tgt * z₂ := by
   simp [a2Charge]
 
 variable (k) in
 /-- The stability function with `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i`. -/
-def stableCharge : StabilityFunction.{u} (A2Rep k Unit) :=
+def stableCharge : StabilityFunction.{u} (FinDimRep k Unit) :=
   a2Charge k (-1 + Complex.I) (1 + Complex.I) (Complex.arg_pos_of_im_pos (by simp))
     (Complex.arg_pos_of_im_pos (by simp))
 
@@ -203,7 +203,7 @@ theorem stableCharge_def :
 
 variable (k) in
 /-- The stability function with `Z(S₁) = 1 + i` and `Z(S₂) = -1 + i`. -/
-def exchangedCharge : StabilityFunction.{u} (A2Rep k Unit) :=
+def exchangedCharge : StabilityFunction.{u} (FinDimRep k Unit) :=
   a2Charge k (1 + Complex.I) (-1 + Complex.I) (Complex.arg_pos_of_im_pos (by simp))
     (Complex.arg_pos_of_im_pos (by simp))
 
@@ -274,7 +274,7 @@ private def factorOneIso :
         (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k Unit)).symm) ≪≫
     -- `(a2Sequence k Unit).f` and `(a2Sequence k Unit).X₃` are `simpleTgtToProjSrc k Unit` and
     -- `simpleSrc k Unit` (`a2Sequence_f`, `a2Sequence_X₃`, both `rfl`)
-    (cokernelIsCokernel _).coconePointUniqueUpToIso shortExact_a2Sequence.gIsCokernel
+    (cokernelIsCokernel _).coconePointUniqueUpToIso (shortExact_a2Sequence k Unit).gIsCokernel
 
 variable (k) in
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`.** -/
