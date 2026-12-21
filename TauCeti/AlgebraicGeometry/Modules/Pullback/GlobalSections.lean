@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -36,6 +39,9 @@ ring map into `R` (`restrictScalars_moduleSpecΓPullbackAdjoint_naturality_iff`)
 The construction uses `tildeFunctorCompPullbackIso`, the tilde/global-sections adjunction,
 and the extension/restriction-of-scalars adjunction. The characteristic equation identifies
 it with the map adjoint to pulling back global sections.
+
+Both the affine base-change comparison `moduleSpecΓPullback φ` and the sheafification
+comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
 
 ## References
 
@@ -266,6 +272,58 @@ lemma ker_moduleSpecΓFunctor_map_unit (hφ : Function.Surjective φ.hom)
   ext m
   rw [LinearMap.mem_ker, LinearMap.mem_ker, ← moduleSpecΓPullback_app_one_tmul φ M m]
   exact (ConcreteCategory.bijective_of_isIso ((moduleSpecΓPullback φ).app M)).1.eq_iff' (map_zero _)
+
+section Monoidal
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-- The global-sections comparison for affine pushforward is monoidal. -/
+instance isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom (φ : R ⟶ S) :
+    NatTrans.IsMonoidal (pushforwardCompModuleSpecΓFunctorIso φ).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun A B ↦
+    ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ by
+      simp only [Functor.LaxMonoidal.comp_μ, ModuleCat.comp_apply,
+        ModuleCat.MonoidalCategory.tensorHom_tmul]
+      let P := pushforward (Spec.map φ)
+      let ΓR := moduleSpecΓFunctor (R := R)
+      let ΓS := moduleSpecΓFunctor (R := S)
+      -- The composite functors evaluate to `ΓR` on pushforward and restricted `ΓS`.
+      -- Write their maps as module homomorphisms to apply the pure tensor formulas.
+      change ((pushforwardCompModuleSpecΓFunctorIso φ).hom.app (A ⊗ B)).hom
+        ((ΓR.map (μ P A B)).hom (μ ΓR (P.obj A) (P.obj B) (a ⊗ₜ b))) =
+          (μ ΓS A B).hom (μ (ModuleCat.restrictScalars φ.hom) (ΓS.obj A) (ΓS.obj B)
+            (((pushforwardCompModuleSpecΓFunctorIso φ).hom.app A).hom a ⊗ₜ
+              ((pushforwardCompModuleSpecΓFunctorIso φ).hom.app B).hom b))
+      rw [pushforwardCompModuleSpecΓFunctorIso_hom_app_apply,
+        pushforwardCompModuleSpecΓFunctorIso_hom_app_apply,
+        pushforwardCompModuleSpecΓFunctorIso_hom_app_apply]
+      have h := moduleSpecΓFunctor_μ_tmul (P.obj A) (P.obj B) a b
+      have hW := ModuleCat.restrictScalars_μ_tmul φ.hom (ΓS.obj A) (ΓS.obj B) a b
+      rw [moduleSpecΓFunctor_map_apply, h, hW]
+      exact (_root_.SheafOfModules.pushforward_μ_app_tmul
+        (Spec.map φ).toRingCatSheafHom A B (.op ⊤) a b).trans
+          (moduleSpecΓFunctor_μ_tmul A B a b).symm
+
+/-- `tildeFunctorCompPullbackIso φ` is a monoidal natural isomorphism. -/
+instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
+    NatTrans.IsMonoidal (tildeFunctorCompPullbackIso φ).hom := by
+  let adj₁ := (tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))
+  let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
+  have hconj := conjugateEquiv_tildeFunctorCompPullbackIso_inv φ
+  let e := (tildeFunctorCompPullbackIso φ).symm
+  have : NatTrans.IsMonoidal e.hom :=
+    NatTrans.IsMonoidal.of_oplax _
+      (Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv adj₁ adj₂ hconj)
+      (Adjunction.app_tensor_comp_δ_of_conjugateEquiv adj₁ adj₂ hconj)
+  exact Iso.instIsMonoidalInvFunctor e
+
+/-- Affine base change of global sections `moduleSpecΓPullback φ` is monoidal. -/
+instance isMonoidal_moduleSpecΓPullback (φ : R ⟶ S) :
+    NatTrans.IsMonoidal (moduleSpecΓPullback φ) := by
+  unfold moduleSpecΓPullback
+  repeat' apply NatTrans.IsMonoidal.comp
+
+end Monoidal
 
 end
 

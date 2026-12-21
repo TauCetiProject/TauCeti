@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.SumIntegralComparisons
 
 /-!
 # Integrals against the square root of a quadratic between its roots
@@ -57,11 +58,15 @@ the time quadrature of a one-dimensional motion between two simple turning point
 * `TauCeti.hasDerivAt_arcsin_two_mul_sub_sub_div_sub`,
   `TauCeti.hasDerivAt_arcsin_add_mul_sub_div_sub_mul` and
   `TauCeti.hasDerivAt_sqrt_mul_sub_mul_sub`: the derivatives of the antiderivatives on `(a, b)`.
+* `TauCeti.sum_Ico_one_div_sqrt_mul_sub_le_pi`: the discrete counterpart
+  `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` of the first quadrature.
 
 ## References
 
 * I. S. Gradshteyn, I. M. Ryzhik, *Table of Integrals, Series, and Products*, 7th ed., Academic
   Press, 2007, Section 2.26.
+* A. Maurer, *A note on the PAC Bayesian theorem*, arXiv:cs/0411099 (2004), Lemma 4 (p. 5), for
+  `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π`.
 -/
 
 public section
@@ -546,5 +551,61 @@ theorem intervalIntegrable_one_div_sqrt_of_hasDerivWithinAt (hab : a < b)
     exact one_div_le_one_div_of_le hpos' hsq
 
 end SimpleZero
+
+/-! ### Riemann sums of `1 / √(k (n - k))` -/
+
+/-- The Riemann sum of `1 / √(x (n - x))` at the interior integers is at most its integral `π`:
+`∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` for every `n : ℕ` (the upper bound of Maurer 2004,
+Lemma 4). -/
+theorem sum_Ico_one_div_sqrt_mul_sub_le_pi (n : ℕ) :
+    ∑ k ∈ Finset.Ico 1 n, 1 / √((k : ℝ) * (n - k)) ≤ π := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [pi_pos.le]
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  let f : ℝ → ℝ := fun x => 1 / √(x * (n - x))
+  let m := n / 2
+  have hm : m + 1 ≤ n := by omega
+  have hm₁ : (m : ℝ) + 1 ≤ n := by exact_mod_cast hm
+  have hu : (m : ℝ) + 1 + ↑(n - (m + 1)) = n := by exact_mod_cast Nat.add_sub_of_le hm
+  have hi : IntegrableOn f (Icc 0 n) := by
+    rw [← intervalIntegrable_iff_integrableOn_Icc_of_le hn0.le]
+    simpa only [sub_zero] using intervalIntegrable_one_div_sqrt_mul_sub_mul_sub (a := 0) (b := n)
+  -- Right endpoints on the decreasing half and left endpoints on the increasing half.
+  have hleft : ∑ i ∈ Finset.Ico 1 (m + 1), f i ≤ ∫ x in (0 : ℝ)..m, f x := by
+    have hl : AntitoneOn f (Ioc 0 (0 + (m : ℝ))) := by
+      rw [zero_add]
+      intro x hx y hy hxy
+      have hm₂ : 2 * (m : ℝ) ≤ n := by exact_mod_cast (by omega : 2 * m ≤ n)
+      refine one_div_le_one_div_of_le ?_ (sqrt_le_sqrt ?_)
+      · exact sqrt_pos.2 (mul_pos hx.1 (sub_pos.2 (by linarith [hy.2])))
+      nlinarith only [mul_nonneg (sub_nonneg.2 hxy) (by linarith [hy.2] : 0 ≤ n - y - x)]
+    rw [Finset.sum_Ico_eq_sum_range]
+    simpa only [zero_add, Nat.add_sub_cancel, add_comm 1] using
+      AntitoneOn.sum_le_integral_of_integrableOn hl
+        (hi.mono_set (Icc_subset_Icc le_rfl (by linarith)))
+  have hright : ∑ i ∈ Finset.Ico (m + 1) n, f i ≤ ∫ x in (m : ℝ) + 1..n, f x := by
+    have hr : MonotoneOn f (Ico ((m : ℝ) + 1) (m + 1 + ↑(n - (m + 1)))) := by
+      rw [hu]
+      intro x hx y hy hxy
+      have hn₂ : (n : ℝ) ≤ 2 * (m + 1) := by exact_mod_cast (by omega : n ≤ 2 * (m + 1))
+      refine one_div_le_one_div_of_le ?_ (sqrt_le_sqrt ?_)
+      · exact sqrt_pos.2 (mul_pos (by linarith [hx.1]) (sub_pos.2 hy.2))
+      nlinarith only [mul_nonneg (sub_nonneg.2 hxy) (by linarith [hx.1] : 0 ≤ x + y - n)]
+    rw [Finset.sum_Ico_eq_sum_range]
+    simpa only [hu, Nat.cast_add, Nat.cast_one] using
+      MonotoneOn.sum_le_integral_of_integrableOn hr
+        (hi.mono_set (Icc_subset_Icc (by positivity) hu.le))
+  -- Enlarge the right integral across the missing interval and join the two pieces.
+  have hl := (intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg m)).2
+    (hi.mono_set (Icc_subset_Icc le_rfl (by linarith)))
+  have hr := (intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith : (m : ℝ) ≤ n)).2
+    (hi.mono_set (Icc_subset_Icc (Nat.cast_nonneg m) le_rfl))
+  have hpos : ∀ x, 0 ≤ f x := fun x => one_div_nonneg.2 (sqrt_nonneg _)
+  have hle := intervalIntegral.integral_mono_interval (by linarith : (m : ℝ) ≤ m + 1) hm₁
+    le_rfl (Filter.Eventually.of_forall hpos) hr
+  rw [← Finset.sum_Ico_consecutive _ (by omega : 1 ≤ m + 1) hm]
+  refine (add_le_add hleft (hright.trans hle)).trans ?_
+  rw [intervalIntegral.integral_add_adjacent_intervals hl hr]
+  simpa only [sub_zero] using (integral_one_div_sqrt_mul_sub_mul_sub hn0).le
 
 end TauCeti
