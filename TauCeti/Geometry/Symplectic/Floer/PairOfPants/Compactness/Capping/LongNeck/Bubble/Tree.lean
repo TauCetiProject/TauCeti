@@ -95,7 +95,7 @@ energy of the pair-of-pants datum concentrates along solutions `uₖ` of the cap
 points of a finite set `Z ⊆ Ω`, with masses `m z > 0` over a function `f` integrable on `Ω \ Z`,
 then a subsequence carries a bubble tree of mass `m z` at every `z ∈ Z`, for the structure
 `J(z, ·)` frozen there. -/
-private theorem exists_strictMono_forall_mem_exists_isBubbleTree_capping_pants
+theorem exists_strictMono_forall_mem_exists_isBubbleTree_capping_pants
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {R : ℝ}
     {D : Set (ℝ × ℝ)} (hD : IsCompact D) (hDT : D ⊆ equivRealProdCLM.symm ⁻¹' truncation R)

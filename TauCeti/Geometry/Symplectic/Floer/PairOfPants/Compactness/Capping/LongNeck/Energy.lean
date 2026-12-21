@@ -181,7 +181,7 @@ omit [I.Boundaryless] [CompactSpace M] in
 a solution of the capping datum `K_L` for structures equal to `J` on `Ω` and tamed there solves
 the Floer equation of the pair-of-pants datum, so its energy density for that datum is nonnegative
 on `Ω`; it is integrable over `Ω`, with integral at most the energy `E` of the solution. -/
-private theorem nonneg_and_integrableOn_and_setIntegral_le_capping_pants
+theorem nonneg_and_integrableOn_and_setIntegral_le_capping_pants
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {R L : ℝ}
     (hLR : R + 2 ≤ L) {D Ω : Set (ℝ × ℝ)} (hD : IsCompact D)

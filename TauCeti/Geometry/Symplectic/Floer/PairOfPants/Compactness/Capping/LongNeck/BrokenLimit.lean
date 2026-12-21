@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Bubble.Tree
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -82,7 +82,7 @@ convergence (`IsNondegenerate.tendstoLocallyUniformlyOn_floerEnergyDensity_of_co
 namespace `TauCeti.SmoothTwoForm`), and a subsequence carries their masses
 (`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`)
 and a further one their bubble trees
-(`exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation`). The chain along the
+(`exists_strictMono_forall_mem_exists_isBubbleTree_capping_pants`). The chain along the
 neck is extracted after them; masses and trees pass to every further subsequence.
 
 The bubble trees at the bubbling points of the inserted plane and of the levels, the pole of the
@@ -96,6 +96,9 @@ here.
   unit of the pair-of-pants product.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 3, on compactness up to breaking.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Section 4.6 (bubbling off at the points where energy
+  concentrates) and the proof of Theorem 5.3.1 (the bubble tree).
 -/
 
 public section
@@ -486,66 +489,6 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_capping_longNeck
 
 /-! ### Masses and bubble trees at the bubbling points of the pair of pants -/
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **A solution of a capping datum on a window of the pair of pants.** Let `u` be a `C¹` map on the
-capped cylinder solving the Floer equation of the capping datum `K_L` there for structures `Jk`,
-which are `J` on the truncation `S_{(L - 2)/2}`, with Floer energy at most `E₀`, and let
-`L ≥ max (R + 2) (2R + 2)`. On the truncation `S_R` the map `u` solves the Floer equation of the
-pair-of-pants datum of `Hb` for `J`, and on the interior of `S_R` its energy density for that datum
-is nonnegative and integrable, with integral at most `E₀`. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_pairOfPants_capping
-    (hω : ω.IsNondegenerate) (hq : q ≠ inf)
-    (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r)))
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    {R L : ℝ} (hRL : max (R + 2) (2 * R + 2) ≤ L) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z = q.endCenter ∨
-      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
-    {Jk : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hfl : ∀ z, equivRealProdCLM.symm z = q.endCenter ∨
-        equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-            (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-            (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    (hJΩ : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation ((L - 2) / 2), Jk z = J z) {E₀ : ℝ≥0}
-    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-        (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-        (equivRealProdCLM.symm z) x Complex.I) u z) ≤ E₀) :
-    (∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedMFDeriv
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
-        u z).toLinearMap) ∧
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) u)
-      (equivRealProdCLM.symm ⁻¹' interior (truncation R)) ∧
-    ∫ z in equivRealProdCLM.symm ⁻¹' interior (truncation R), ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) u z ≤ E₀ ∧
-    ∀ y ∈ equivRealProdCLM.symm ⁻¹' interior (truncation R), 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) u y := by
-  have hRL' : R + 2 ≤ L := (le_max_left _ _).trans hRL
-  have hΩD : equivRealProdCLM.symm ⁻¹' interior (truncation R) ⊆
-      equivRealProdCLM.symm ⁻¹' truncation R := preimage_mono interior_subset
-  -- On `S_R` the structures are `J`, since `S_R` lies in `S_{(L - 2)/2}`.
-  have hpfl := isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_subset_truncation hq
-    hRL' hfl subset_rfl fun z hz ↦ hJΩ z
-      (truncation_mono (by linarith [(le_max_right _ _).trans hRL]) hz)
-  obtain ⟨hint, hle⟩ :=
-    hω.integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hq hHb hHbs hRL'
-      (isCompact_preimage_truncation R) subset_rfl
-      (isOpen_interior.preimage equivRealProdCLM.symm.continuous).measurableSet hΩD hu hE
-  exact ⟨hpfl, hint, hle, fun y hy ↦ floerEnergyDensity_nonneg hω
-    (hJt y (preimage_truncation_subset_thricePuncturedSphereReal R (hΩD hy)) _) (hpfl y (hΩD hy))⟩
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **Concentrated energy of a capping datum on a window of the pair of pants.** On a truncation
 `S_R` of the pair of pants, with `L ≥ R + 2`, the capping datum `K_L` is the pair-of-pants datum of
@@ -662,31 +605,35 @@ private theorem exists_strictMono_mass_and_isBubbleTree_capping_pants
           (fun _ z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
           (fun _ z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) J' e η
           (u ∘ σ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
-  set S := thricePuncturedSphereReal
   -- The bubbling points lie in the interior of a truncation `S_R`, the window `Ω`.
   obtain ⟨R, hR⟩ := exists_subset_interior_truncation (Z.finite_toSet.image _).isCompact
     (by rintro _ ⟨z, hz, rfl⟩; exact hZ hz)
   set Ω := equivRealProdCLM.symm ⁻¹' interior (truncation R)
+  have hD := isCompact_preimage_truncation R
+  have hDS := preimage_truncation_subset_thricePuncturedSphereReal R
   have hΩ : IsOpen Ω := isOpen_interior.preimage equivRealProdCLM.symm.continuous
-  have hΩS : Ω ⊆ S := (preimage_mono interior_subset).trans
-    (preimage_truncation_subset_thricePuncturedSphereReal R)
+  have hΩD : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation R := preimage_mono interior_subset
   have hZΩ : ↑Z ⊆ Ω := fun z hz ↦ hR ⟨z, hz, rfl⟩
   -- From some index `N` on, the necks are long enough that on `S_R` the capping datum is the
   -- pair-of-pants datum and the structures are `J`.
   obtain ⟨N, hN⟩ := (hL.eventually_ge_atTop (max (R + 2) (2 * R + 2))).exists_forall_of_atTop
-  have hw (n : ℕ) := floer_and_integrableOn_and_setIntegral_le_pairOfPants_capping hω hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) hJt (hN _ (Nat.le_add_left N n))
-    ((hu (n + N)).of_le (by simp)) (hfl (n + N)) (hJΩ (n + N)) (hE (n + N))
+  have hLN (n : ℕ) : R + 2 ≤ L (n + N) ∧ ∀ z ∈ Ω, Jk (n + N) z = J z := by
+    have := hN _ (Nat.le_add_left N n)
+    exact ⟨(le_max_left _ _).trans this, fun z hz ↦ hJΩ _ z
+      (truncation_mono (by linarith [(le_max_right _ _).trans this]) (hΩD hz))⟩
+  have hw (n : ℕ) := hω.nonneg_and_integrableOn_and_setIntegral_le_capping_pants hq hHb
+    (fun r ↦ (hHbs r).of_le (by norm_num)) (hLN n).1 hD subset_rfl hΩ.measurableSet hΩD
+    (fun z hz ↦ hJt z (hDS hz)) ((hu (n + N)).of_le (by simp)) (hfl (n + N)) (hLN n).2 (hE (n + N))
   have hshift : Tendsto (fun n : ℕ ↦ n + N) atTop atTop := tendsto_add_atTop_nat N
   -- Off the bubbling points the energy densities converge, since the maps converge in `C¹`.
-  have hΩZ : Ω \ ↑Z ⊆ S \ ↑Z := sdiff_subset_sdiff_left hΩS
+  have hΩZ : Ω \ ↑Z ⊆ thricePuncturedSphereReal \ ↑Z := sdiff_subset_sdiff_left (hΩD.trans hDS)
   have hlim := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
     (fun z hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1).of_le (by simp))
     (fun z hz x ↦
       (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I).of_le (by simp))
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
-    (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS) (u := fun n ↦ u (n + N))
-    (fun n ↦ ((hu (n + N)).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩS hz.1)).mdifferentiableOn
+    (hΩ.sdiff Z.finite_toSet.isClosed) (hΩZ.trans sdiff_subset) (u := fun n ↦ u (n + N))
+    (fun n ↦ ((hu (n + N)).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩZ hz).1).mdifferentiableOn
       (by simp)) (hv.mono hΩZ) ((hloc.mono hΩZ).comp_tendsto hshift)
     fun α ↦ ((hdconv α).mono (inter_subset_inter_left _ hΩZ)).comp_tendsto hshift
   -- Near a bubbling point the capping datum is the pair-of-pants datum, so energy at least `δ`
@@ -698,22 +645,20 @@ private theorem exists_strictMono_mass_and_isBubbleTree_capping_pants
         (u (n + N)) y := by
     obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.1 hΩ z (hZΩ hz)
     filter_upwards [hshift.eventually (hconc z hz (min ε r) (lt_min hε hr))] with n hn
-    exact le_setIntegral_ball_inter_of_le_setLIntegral_capping hq
-      ((le_max_left _ _).trans (hN _ (Nat.le_add_left N n))) hΩ (preimage_mono interior_subset)
-      (hw n).2.1 (hw n).2.2.2 (min_le_left _ _)
-      ((ball_subset_ball (min_le_right _ _)).trans hrΩ) hn
+    exact le_setIntegral_ball_inter_of_le_setLIntegral_capping hq (hLN n).1 hΩ hΩD (hw n).2.1
+      (hw n).1 (min_le_left _ _) ((ball_subset_ball (min_le_right _ _)).trans hrΩ) hn
   -- The masses at the bubbling points.
   obtain ⟨ψ, m, hψ, hf, -, hδm, hm, -⟩ :=
     exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration hΩ hZΩ
-      (fun n ↦ (hw n).2.2.2) (fun n ↦ (hw n).2.1) (fun n ↦ (hw n).2.2.1) hlim hconc'
+      (fun n ↦ (hw n).1) (fun n ↦ (hw n).2.1) (fun n ↦ (hw n).2.2) hlim hconc'
   -- A further subsequence carries a bubble tree at every bubbling point.
-  obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
-    hω hHb hHbs hΩ hΩS (fun α ↦ (hJ α).mono (prod_mono hΩS subset_rfl))
-    (fun z hz ↦ hJt z (hΩS hz)) he he_inj
-    (fun C hC hCΩ ↦ hJc C hC (hCΩ.trans hΩS)) (fun C hC hCΩ ↦ hB C hC (hCΩ.trans hΩS))
-    (w := fun n ↦ u (ψ n + N)) (fun n ↦ (hu _).mono fun y hy ↦ Or.inr (hΩS hy))
-    (fun n y hy ↦ (hw (ψ n)).1 y (preimage_mono interior_subset hy)) (fun n ↦ (hw (ψ n)).2.1) hZΩ
-    (fun z hz ↦ hJs z (hZ hz)) hf hm fun z hz ↦ hδ.trans_le (hδm z hz)
+  obtain ⟨⟨c, hc, hJcD⟩, B, hBD⟩ := And.intro (hJc _ hD hDS) (hB _ hD hDS)
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree_capping_pants hq hHb
+    hHbs hD subset_rfl hJ (fun z hz ↦ hJt z (hDS hz)) (fun z hz ↦ hJs z (hDS hz)) he he_inj hc hJcD
+    (fun z hz x ↦ (hBD z hz x).1) (fun z hz x ↦ (hBD z hz x).2) hΩ hΩD
+    (L := fun n ↦ L (ψ n + N)) (u := fun n ↦ u (ψ n + N)) (Jk := fun n ↦ Jk (ψ n + N))
+    (fun _ ↦ (hLN _).1) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ (hLN _).2) (fun _ ↦ hE _) hZΩ hf hm
+    fun z hz ↦ hδ.trans_le (hδm z hz)
   refine ⟨fun n ↦ ψ (χ n) + N, fun a b hab ↦ Nat.add_lt_add_right (hψ (hχ hab)) N, m, hδm,
     fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop, htree⟩
 
