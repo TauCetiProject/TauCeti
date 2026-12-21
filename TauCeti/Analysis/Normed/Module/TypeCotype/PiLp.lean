@@ -18,7 +18,9 @@ random sum with coefficient law `ν` has `r`-th moment `n ^ (1 / r)` times the s
 `n ^ (1 / p)` (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`). So the type constant of `F` at
 length `n` is at least `‖ξ‖ᵣ n ^ (1/r - 1/p)`, and the cotype constant at least
 `n ^ (1/q - 1/r) / ‖ξ‖ᵣ`. If such copies exist for every `n`, these bounds make the optimal type
-constant infinite for `p > r` and the optimal cotype constant infinite for `q < r`.
+constant infinite for `p > r`, moments `s ≥ r` and `‖ξ‖ᵣ ≠ 0`, and the optimal cotype constant
+infinite for `q < r`, moments `s ≤ r` and `‖ξ‖ᵣ < ∞`. Without these moment conditions the bounds
+are vacuous: for `ν = dirac 0` every random sum vanishes and the type constant is `0`.
 
 ## Main results
 
