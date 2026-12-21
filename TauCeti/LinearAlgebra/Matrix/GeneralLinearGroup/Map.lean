@@ -357,13 +357,6 @@ theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :
     ((map f x).det : S) = f (x.det : R) := by
   simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
 
-/-- Mapping along a composite of two ring maps agrees with mapping in two stages. -/
-theorem map_map_of_comp_eq {R S T n : Type*} [CommRing R] [CommRing S] [CommRing T]
-    [Fintype n] [DecidableEq n] (f : R →+* S) (g : S →+* T) (h : R →+* T)
-    (hfg : g.comp f = h) (M : GL n R) :
-    GeneralLinearGroup.map g (GeneralLinearGroup.map f M) = GeneralLinearGroup.map h M := by
-  rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, hfg]
-
 /-- An algebra homomorphism sends an invertible matrix from the base ring to its scalar
 extension in the target algebra. -/
 @[simp]
@@ -371,7 +364,21 @@ theorem map_algHom_map_algebraMap {R S T n : Type*} [CommRing R] [CommRing S] [C
     [Algebra R S] [Algebra R T] [Fintype n] [DecidableEq n] (f : S →ₐ[R] T) (C : GL n R) :
     GeneralLinearGroup.map (f : S →+* T) (GeneralLinearGroup.map (algebraMap R S) C) =
       GeneralLinearGroup.map (algebraMap R T) C :=
-  map_map_of_comp_eq _ _ _ (AlgHom.comp_algebraMap f) C
+  by rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, AlgHom.comp_algebraMap]
+
+/-- Conjugating the constant coefficient by `G` changes the horizontal matrix by right
+multiplication by the image of `G⁻¹`. -/
+theorem map_mul_map_algebraMap_conj_eq_mul {K S n : Type*} [CommRing K] [CommRing S]
+    [Algebra K S] [Fintype n] [DecidableEq n] (σ : S →ₐ[K] S) (G : GL n K)
+    {F A : GL n S} {C : GL n K}
+    (hF : GeneralLinearGroup.map (σ : S →+* S) F *
+      GeneralLinearGroup.map (algebraMap K S) C = A * F) :
+    GeneralLinearGroup.map (σ : S →+* S) (F * GeneralLinearGroup.map (algebraMap K S) G⁻¹) *
+      GeneralLinearGroup.map (algebraMap K S) (G * C * G⁻¹) =
+        A * (F * GeneralLinearGroup.map (algebraMap K S) G⁻¹) := by
+  rw [map_mul, map_algHom_map_algebraMap, mul_assoc, ← map_mul,
+    show G⁻¹ * (G * C * G⁻¹) = C * G⁻¹ by simp [mul_assoc],
+    map_mul, ← mul_assoc, hF, mul_assoc]
 
 /-- An inverse eigenvector scalar cancels the eigenvalue in a gauge equation. -/
 theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [CommRing K] [CommRing R]
@@ -406,11 +413,8 @@ theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
       (σT : T →+* T).comp (ρ : S →+* T) := RingHom.ext fun x => hσ x
   have hι' : (ρ : S →+* T).comp (ιR : R →+* S) = (ιT : R →+* T) := RingHom.ext hι
   have h := congrArg (GeneralLinearGroup.map (ρ : S →+* T)) hF
-  rw [map_mul, map_mul, map_map_of_comp_eq _ _ _ hσ', map_algHom_map_algebraMap ρ,
-    map_map_of_comp_eq _ _ _ hι',
-    ← map_map_of_comp_eq (ρ : S →+* T) (σT : T →+* T)
-      ((σT : T →+* T).comp (ρ : S →+* T)) rfl] at h
-  exact h
+  simp only [map_mul, map_algHom_map_algebraMap] at h
+  simpa only [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, hσ', hι'] using h
 
 end Matrix.GeneralLinearGroup
 

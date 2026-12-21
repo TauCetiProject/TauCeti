@@ -552,9 +552,9 @@ theorem constantSemisimpleSolution_scalar_q_mul (C : GL n ℂ) :
     have hps := qCharFun_mul_param_left q hq (q⁻¹ * c)
     rw [mul_inv_cancel_left] at hps
     exact hps.symm
-  rw [Units.val_mul, Units.val_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    h2, Matrix.mulVec_smul, h1, Matrix.mulVec_smul, Matrix.mulVec_smul,
-    GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
+  simp only [Units.val_mul, ← Matrix.mulVec_mulVec]
+  simp only [h2, h1, Matrix.mulVec_smul]
+  rw [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
   funext i
   simp only [Pi.smul_apply, smul_eq_mul, Units.val_mk0, Matrix.mulVec_diagonal,
     Function.comp_apply]
