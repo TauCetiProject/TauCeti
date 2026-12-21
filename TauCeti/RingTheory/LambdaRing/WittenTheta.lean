@@ -49,7 +49,8 @@ any ring homomorphism `R →+* A⟦x⟧` sending the two lines to `eˣ` and `e�
 * `TauCeti.PreLambdaStructure.hasProd_wittenTheta`: `Θ_q(x)` is the infinite product of the
   factors `σ_{qⁿ}(x)`.
 * `TauCeti.PreLambdaStructure.coeff_one_wittenTheta`: `Θ_q(x) = 1 + x q + O(q²)`.
-* `TauCeti.PreLambdaStructure.wittenTheta_add`: `Θ_q(x + y) = Θ_q(x) Θ_q(y)`.
+* `TauCeti.PreLambdaStructure.wittenTheta_add`: `Θ_q(x + y) = Θ_q(x) Θ_q(y)`, with the finite
+  sum form `TauCeti.PreLambdaStructure.wittenTheta_sum`.
 * `TauCeti.PreLambdaHom.map_wittenTheta`: morphisms of pre-λ structures preserve `Θ_q`.
 * `TauCeti.PreLambdaStructure.IsLine.symSeries_add_sub_two_mul`: for line elements `l`, `m`,
   `σ_t(l + m - 2) (1 - l t) (1 - m t) = (1 - t)²`.
@@ -143,6 +144,19 @@ theorem wittenTheta_neg_mul (x : R) : Λ.wittenTheta (-x) * Λ.wittenTheta x = 1
 
 theorem wittenTheta_mul_neg (x : R) : Λ.wittenTheta x * Λ.wittenTheta (-x) = 1 := by
   rw [mul_comm, wittenTheta_neg_mul]
+
+/-- The finite sum law: `Θ_q(∑ᵢ xᵢ) = ∏ᵢ Θ_q(xᵢ)`. -/
+theorem wittenTheta_sum {ι : Type*} (s : Finset ι) (f : ι → R) :
+    Λ.wittenTheta (∑ i ∈ s, f i) = ∏ i ∈ s, Λ.wittenTheta (f i) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih => rw [sum_cons, prod_cons, wittenTheta_add, ih]
+
+/-- `Θ_q(n x) = Θ_q(x)ⁿ`. -/
+theorem wittenTheta_nsmul (n : ℕ) (x : R) : Λ.wittenTheta (n • x) = Λ.wittenTheta x ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, wittenTheta_add, ih, pow_succ]
 
 /-! ### Line elements and the characteristic series of the Witten genus -/
 
