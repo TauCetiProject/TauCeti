@@ -94,6 +94,12 @@ The disc about the centre is read through `univBall 0 (1 / 4)`, the homeomorphis
 
 variable {X : Type} [TopologicalSpace X] {u : C(Fin 2 → I, X)}
 
+/-- An offset of norm less than `1 / 4` is the offset of the point of the square it names. -/
+private theorem squareCenterOffset_squareOfOffset_of_norm_lt {w : ℂ} (hw : ‖w‖ < 4⁻¹) :
+    squareCenterOffset (squareOfOffset w) = w :=
+  squareCenterOffset_squareOfOffset ((Complex.abs_re_le_norm w).trans (by linarith))
+    ((Complex.abs_im_le_norm w).trans (by linarith))
+
 /-- A point of the square glued to a point near the centre is that point: the coordinates of the
 two differ by integers, and those of the second lie in `(1 / 4, 3 / 4)`. -/
 private theorem eq_squareOfOffset_of_apply_eq
@@ -106,7 +112,7 @@ private theorem eq_squareOfOffset_of_apply_eq
     · exact h.symm
     · norm_num at ha
     · norm_num at ha
-  have hoff := squareCenterOffset_squareOfOffset (hw.le.trans (by norm_num) : ‖w‖ ≤ 1 / 2)
+  have hoff := squareCenterOffset_squareOfOffset_of_norm_lt hw
   obtain ⟨h0, h1⟩ := Fin.forall_fin_two.1 (hfib _ _ h)
   obtain ⟨n₀, hn₀⟩ := h0
   obtain ⟨n₁, hn₁⟩ := h1
@@ -162,7 +168,7 @@ theorem isFramedTube_squareCenterTube (hu : IsQuotientMap u)
       mem_ball_zero_iff.1 (univBall_mem_ball (by norm_num) 0 z)
     have hoff (z : ℂ) : squareCenterOffset (squareOfOffset (univBall (0 : ℂ) 4⁻¹ z)) =
         univBall (0 : ℂ) 4⁻¹ z :=
-      squareCenterOffset_squareOfOffset ((hlt z).le.trans (by norm_num))
+      squareCenterOffset_squareOfOffset_of_norm_lt (hlt z)
     refine .of_continuous_injective_isOpenMap ((map_continuous u).comp hP) ?_ fun U hU ↦ ?_
     · rintro ⟨⟨⟩, z⟩ ⟨⟨⟩, z'⟩ h
       have h₁ := eq_squareOfOffset_of_apply_eq hfib (hlt z') h
@@ -346,9 +352,9 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
       fun z ↦ by
         simp only [ContinuousMap.coe_mk, IsFramedTube.normalDisc_apply, squareCenterTube_apply]
         rw [hsu]
-        have hz : ‖univBall (0 : ℂ) 4⁻¹ z‖ ≤ 1 / 2 :=
-          (mem_ball_zero_iff.1 (univBall_mem_ball (by norm_num) 0 (z : ℂ))).le.trans (by norm_num)
-        simp only [G, P, squareCenterOffset_squareOfOffset hz],
+        have hz : ‖univBall (0 : ℂ) 4⁻¹ z‖ < 4⁻¹ :=
+          mem_ball_zero_iff.1 (univBall_mem_ball (by norm_num) 0 (z : ℂ))
+        simp only [G, P, squareCenterOffset_squareOfOffset_of_norm_lt hz],
     zeroCharge_signedPow_univBall_zero_quarter]
 
 /-! ### The first Chern class -/

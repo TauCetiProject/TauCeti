@@ -698,7 +698,7 @@ theorem squareCenterOffset_ne_zero_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.bou
     norm_num [hi] at h0
 
 /-- The point of the square with offset `w` from the centre: the inverse of
-`TauCeti.squareCenterOffset` on offsets of norm at most `1 / 2`
+`TauCeti.squareCenterOffset` on offsets with `|re w| ≤ 1 / 2` and `|im w| ≤ 1 / 2`
 (`TauCeti.squareCenterOffset_squareOfOffset`). Other offsets are clamped to the square. -/
 def squareOfOffset (w : ℂ) : Fin 2 → I :=
   ![Set.projIcc 0 1 zero_le_one (1 / 2 + w.re), Set.projIcc 0 1 zero_le_one (1 / 2 + w.im)]
@@ -728,12 +728,13 @@ private theorem coe_projIcc_half_add {x : ℝ} (hx : |x| ≤ 1 / 2) :
   obtain ⟨h₁, h₂⟩ := abs_le.1 hx
   rw [Set.coe_projIcc, min_eq_right (by linarith), max_eq_right (by linarith)]
 
-/-- The point with offset `w` from the centre has offset `w`, when `‖w‖ ≤ 1 / 2`. -/
-theorem squareCenterOffset_squareOfOffset {w : ℂ} (hw : ‖w‖ ≤ 1 / 2) :
-    squareCenterOffset (squareOfOffset w) = w := by
+/-- The point with offset `w` from the centre has offset `w`, when `w` lies in the square
+`|re w| ≤ 1 / 2`, `|im w| ≤ 1 / 2`. -/
+theorem squareCenterOffset_squareOfOffset {w : ℂ} (hre : |w.re| ≤ 1 / 2)
+    (him : |w.im| ≤ 1 / 2) : squareCenterOffset (squareOfOffset w) = w := by
   apply Complex.ext
-  · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_re_le_norm w).trans hw)]
-  · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_im_le_norm w).trans hw)]
+  · simp [squareOfOffset, coe_projIcc_half_add hre]
+  · simp [squareOfOffset, coe_projIcc_half_add him]
 
 /-- Every point of the square is the point with its own offset from the centre. -/
 @[simp]
