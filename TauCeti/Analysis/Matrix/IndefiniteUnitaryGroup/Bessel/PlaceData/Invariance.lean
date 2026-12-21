@@ -204,7 +204,7 @@ theorem lintegral_mul_right_floorMeasure {f : unitaryGroupOf (splitGram ϱ T) �
 right translation by `Q_{l+1} ∩ G_l`, which is the product of `G_{l+1}` and the Heisenberg group of
 floor `l`. -/
 private theorem mconv_floorHeisenbergMeasureAt_mconv_dirac (hT : T.IsHermitian) (hTu : IsUnit T)
-    {μ : Measure (unitaryGroupOf (splitGram ϱ T))} [SFinite μ]
+    {μ : Measure (unitaryGroupOf (splitGram ϱ T))}
     (hμ : ∀ γ ∈ floorFixingSubgroup ϱ T (l + 1), μ ∗ₘ .dirac γ = μ)
     {t : unitaryGroupOf (splitGram ϱ T)} (htQ : t ∈ partialUnitriangularSubgroup ϱ T (l + 1))
     (htG : t ∈ floorFixingSubgroup ϱ T l) :
