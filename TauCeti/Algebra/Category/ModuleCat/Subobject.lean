@@ -102,9 +102,9 @@ lemma ofLE_subobjectModuleSymmIso_hom :
     Subobject.ofLE (M.subobjectModule.symm A) (M.subobjectModule.symm B)
         (M.subobjectModule.symm.monotone h) ≫ (M.subobjectModuleSymmIso B).hom =
       (M.subobjectModuleSymmIso A).hom ≫ ofHom (Submodule.inclusion h) := by
-  rw [← cancel_mono (ofHom B.subtype), Category.assoc, subobjectModuleSymmIso_hom_comp_subtype,
-    Subobject.ofLE_arrow, Category.assoc, ← ofHom_comp, Submodule.subtype_comp_inclusion,
-    subobjectModuleSymmIso_hom_comp_subtype]
+  rw [← cancel_mono (ofHom B.subtype)]
+  simp only [Category.assoc, subobjectModuleSymmIso_hom_comp_subtype, Subobject.ofLE_arrow,
+    ← ofHom_comp, Submodule.subtype_comp_inclusion]
 
 /-- For submodules `A ≤ B` of `M`, the quotient of the subobject of `B` by that of `A` is the
 subquotient `B ⧸ A`: the cokernel of the inclusion of the subobject of `A` into the subobject of

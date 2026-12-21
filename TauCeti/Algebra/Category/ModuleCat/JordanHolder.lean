@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Category.ModuleCat.Artinian
 public import TauCeti.Algebra.Category.ModuleCat.Noetherian
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
@@ -57,10 +56,11 @@ theorem jordanHolderMultiplicity_eq (M S : ModuleCat.{v} R) [IsNoetherian R M] [
     (by simp [s, ht]), ← TauCeti.compositionMultiplicity_eq_jordanHolderMultiplicity t hb ht,
     Subobject.compositionMultiplicity_def, TauCeti.compositionMultiplicity_def]
   refine Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ ?_)
-  -- The terms of `s` are the images of those of `t`, so its factor at `i` is the subquotient.
   let e := cokernelOfLESubobjectModuleSymmIso (t.step i).le
   refine Subobject.isCompositionFactorAt_iff.trans
     (.trans ?_ (TauCeti.isCompositionFactorAt_iff (s := t) (i := i)).symm)
+  -- By definition of `RelSeries.map`, `s` has the length of `t` and `s j` is
+  -- `M.subobjectModule.symm (t j)`, so `e` starts at the factor of `s` at `i`.
   exact ⟨fun ⟨f⟩ ↦ ⟨(e.symm ≪≫ f).toLinearEquiv⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f.toModuleIso⟩⟩
 
 end ModuleCat

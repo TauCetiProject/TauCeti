@@ -16,8 +16,8 @@ import TauCeti.CategoryTheory.Subobject.Limits
 
 In an abelian category, the quotient of an object by a maximal subobject is simple: the cokernel
 of a monomorphism `i : X ⟶ Y` whose subobject `Subobject.mk i` is a coatom of the subobject
-lattice of `Y` is a simple object. This is how maximal subobjects produce simple quotients, for
-instance when a projective cover of a finitely generated object is assembled from projective
+lattice of `Y` is a simple object. This is how maximal subobjects produce simple quotients,
+for instance when a projective cover of a finitely generated object is assembled from projective
 covers of its simple quotients. Conversely, the kernel of an epimorphism onto a simple object is a
 maximal subobject, so an object with a simple quotient has a maximal subobject.
 
