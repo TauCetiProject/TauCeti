@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.FieldTheory.Finite.PowNeOne
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
 
 /-!
@@ -163,8 +164,7 @@ instance instSubsingletonMonoidHomUnits : Subsingleton (SpecialLinearGroup ι F 
     ext g
     simpa using DFunLike.congr_fun
       (((Units.coeHom F).comp ψ).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero hcard) g
-  · rw [← MonoidHom.ker_eq_top_iff, eq_top_iff, ← Group.IsPerfect.commutator_eq_top]
-    exact Group.Abelianization.commutator_le_ker ψ
+  · exact Subsingleton.elim ψ 1
 
 end Matrix.SpecialLinearGroup
 
