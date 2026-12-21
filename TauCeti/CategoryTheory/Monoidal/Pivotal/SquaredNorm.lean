@@ -407,6 +407,22 @@ theorem doubleDualTrace_scalar_ne_zero (X : C) [Simple X] [RightRigidCategory C]
 
 end Simple
 
+section UnitEndFinite
+
+variable (k : Type*) [DivisionRing k] [Preadditive C] [Linear k C] [RightRigidCategory C]
+  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
+
+/-- The endomorphisms of the rigid structure's right dual of the unit are finite-dimensional. -/
+instance finiteDimensional_end_rightDual_unit :
+    FiniteDimensional k
+      (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)) ⟶
+        @HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C))) := by
+  let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
+  let e : (𝟙_ C)ᘁ ≅ 𝟙_ C := rightDualIso HasRightDual.exact exactPairingUnit
+  exact Module.Finite.equiv (Linear.homCongr k e e).symm
+
+end UnitEndFinite
+
 section Normalized
 
 variable (k : Type*) [Field k] [IsAlgClosed k]
@@ -575,6 +591,38 @@ theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
   apply eq_normalizedDoubleDualIso k
   simpa only [Functor.Monoidal.εIso_inv] using
     doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η (C := C)
+
+/-- On the right dual of the unit, the normalized forward comparison is the mate of the unit
+inverse. This also normalizes the leftover factor in fourth-dual unit components. -/
+@[simp] theorem normalizedDoubleDualIso_rightDual_unit_hom :
+    (normalizedDoubleDualIso k
+      (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)))).hom =
+      @rightAdjointMate C _ _ _ _ (RightRigidCategory.rightDual _)
+        (RightRigidCategory.rightDual _) (Functor.OplaxMonoidal.η (doubleRightDualFunctor C)) := by
+  let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
+  have h := normalizedDoubleDualIso_rightDual_hom_of_trace k (𝟙_ C)
+      (Functor.Monoidal.εIso (doubleRightDualFunctor C)) 1
+      (by simp only [Functor.Monoidal.εIso_hom, doubleDualTrace_doubleRightDualFunctor_ε,
+        one_smul])
+  simp only [Functor.Monoidal.εIso_inv, one_smul] at h
+  convert h using 1
+  rfl
+
+/-- On the right dual of the unit, the normalized inverse comparison is the mate of the unit
+map. This makes the simple-object and unit routes for fourth-dual simplification agree. -/
+@[simp] theorem normalizedDoubleDualIso_rightDual_unit_inv :
+    (normalizedDoubleDualIso k
+      (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)))).inv =
+      @rightAdjointMate C _ _ _ _ (RightRigidCategory.rightDual _)
+        (RightRigidCategory.rightDual _) (Functor.LaxMonoidal.ε (doubleRightDualFunctor C)) := by
+  let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
+  have h := normalizedDoubleDualIso_rightDual_inv_of_trace k (𝟙_ C)
+      (Functor.Monoidal.εIso (doubleRightDualFunctor C)) 1
+      (by simp only [Functor.Monoidal.εIso_hom, doubleDualTrace_doubleRightDualFunctor_ε,
+        one_smul])
+  simp only [Functor.Monoidal.εIso_hom, inv_one, one_smul] at h
+  convert h using 1
+  rfl
 
 end Normalized
 

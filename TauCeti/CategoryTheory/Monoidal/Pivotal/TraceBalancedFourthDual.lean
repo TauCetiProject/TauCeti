@@ -311,12 +311,18 @@ theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app 
     doubleDualTrace_smul, hi, he]
 
 /-- The trace-balanced fourth-dual comparison satisfies unit compatibility. -/
-theorem traceBalancedFourthDualNatIso_hom_app_unit :
+@[simp 2000] theorem traceBalancedFourthDualNatIso_hom_app_unit :
     (traceBalancedFourthDualNatIso k (C := C)).hom.app (𝟙_ C) =
       ε (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
   rw [← Iso.app_hom, traceBalancedFourthDualNatIso_app_unit,
     Functor.Monoidal.εIso_hom]
 
+/-- The inverse unit component is the fourth-dual unit inverse. -/
+@[simp 2000] theorem traceBalancedFourthDualNatIso_inv_app_unit :
+    (traceBalancedFourthDualNatIso k (C := C)).inv.app (𝟙_ C) =
+      η (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
+  rw [← Iso.app_inv, traceBalancedFourthDualNatIso_app_unit,
+    Functor.Monoidal.εIso_inv]
 
 /-- A natural transformation from the fourth right dual to the identity is determined
 by the inverse trace equation on all objects; invertibility need not be assumed. -/
