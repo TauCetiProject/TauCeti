@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
-import TauCeti.Analysis.InnerProductSpace.Coercive
-import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKindBound
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKindOperatorNorm
 
 /-!
 # The heavy-ball method on quadratic functions
@@ -84,6 +82,13 @@ theorem heavyBall_def (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
     heavyBall f α β x₀ k = ((heavyBallStep f α β)^[k] (x₀, x₀)).1 :=
   (rfl)
 
+/-- After `k + 1` steps the state of the method is the pair of the iterates `k + 1` and `k`. -/
+theorem heavyBallStep_iterate_succ (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
+    (heavyBallStep f α β)^[k + 1] (x₀, x₀) =
+      (heavyBall f α β x₀ (k + 1), heavyBall f α β x₀ k) := by
+  rw [Function.iterate_succ_apply', heavyBallStep_def, heavyBall_def, heavyBall_def,
+    Function.iterate_succ_apply', heavyBallStep_def]
+
 @[simp]
 theorem heavyBall_zero (f : E → ℝ) (α β : ℝ) (x₀ : E) : heavyBall f α β x₀ 0 = x₀ :=
   (rfl)
@@ -112,18 +117,6 @@ theorem heavyBall_zero_right (f : E → ℝ) (α : ℝ) (x₀ : E) (k : ℕ) :
     | zero => simp
     | succ k => rw [heavyBall_add_two, ih, zero_smul, add_zero, gradientDescent_succ _ _ _ (k + 1)]
 
-/-- For a self-adjoint operator `S` with `|⟪S v, v⟫| ≤ ‖v‖²`, the operator `U_n(S)` has norm at
-most `|n + 1|`. -/
-private theorem norm_aeval_U_le {S : E →L[ℝ] E} (hS : IsSelfAdjoint S)
-    (h : ∀ v, |⟪S v, v⟫_ℝ| ≤ ‖v‖ ^ 2) (n : ℤ) :
-    ‖aeval S (Chebyshev.U ℝ n)‖ ≤ |(n : ℝ) + 1| := by
-  rw [← cfc_polynomial (Chebyshev.U ℝ n) S]
-  refine norm_cfc_le (abs_nonneg _) fun t ht ↦ Chebyshev.abs_eval_U_real_le n (abs_le.2 ⟨?_, ?_⟩)
-  · exact ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner S
-      (fun v ↦ by simpa using (abs_le.1 (h v)).1) ht
-  · exact ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq S
-      (fun v ↦ by simpa using (abs_le.1 (h v)).2) ht
-
 /-- The errors of the heavy-ball method with momentum `q²` on a function with gradient
 `x ↦ A x - A x⋆`, in terms of the Chebyshev polynomials of the second kind at the operator `S` with
 `2 q S = (1 + q²) - α A`. -/
@@ -142,7 +135,7 @@ private theorem heavyBall_sub_eq {S : E →L[ℝ] E} (hf : ∀ x, ∇ f x = A x 
   | one =>
     simp only [heavyBall_one, hstep, Nat.cast_one, sub_self, Chebyshev.U_one, Chebyshev.U_zero,
       map_mul, map_ofNat, aeval_X, map_one, pow_one]
-    simp [two_mul, add_smul, sq]
+    simp only [two_mul, add_apply, one_apply_eq_self]
     module
   | more k ih₀ ih₁ =>
     have hU (n : ℤ) (v : E) : aeval S (Chebyshev.U ℝ (n + 2)) v =
@@ -192,7 +185,7 @@ theorem norm_heavyBall_sub_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hq : 0 �
       (conj_trivial _)
   have hinner (v : E) : ⟪S v, v⟫_ℝ = (2 * q)⁻¹ * ((1 + q ^ 2) * ‖v‖ ^ 2 - α * ⟪A v, v⟫_ℝ) := by
     simp [hSdef, inner_sub_left, real_inner_smul_left]
-  have hU := norm_aeval_U_le (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hSsymm)
+  have hU := Chebyshev.norm_aeval_U_le (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hSsymm)
     fun v ↦ by
       rw [hinner, abs_mul, abs_of_nonneg (by positivity), inv_mul_eq_div]
       refine div_le_of_le_mul₀ (by positivity) (by positivity) (abs_le.2 ⟨?_, ?_⟩)

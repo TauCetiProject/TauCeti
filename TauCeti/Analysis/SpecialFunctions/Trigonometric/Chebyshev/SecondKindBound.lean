@@ -52,8 +52,9 @@ theorem abs_eval_U_real_le (n : ℤ) {x : ℝ} (hx : |x| ≤ 1) :
         have h : (-((m + 1 + 1 : ℕ) : ℤ)) = -(m : ℤ) - 2 := by push_cast; ring
         rw [h, U_neg_sub_two, eval_neg, abs_neg]
         refine (key m).trans ((le_abs_self _).trans_eq ?_)
-        rw [← abs_neg]
+        rw [← abs_neg ((m : ℝ) + 1)]
+        congr 1
         push_cast
-        ring_nf
+        ring
 
 end Polynomial.Chebyshev
