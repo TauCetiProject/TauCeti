@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Contact.ConformalSymplecticNormal
 public import TauCeti.Geometry.Contact.PrescribedDerivative.Distribution
 import TauCeti.Geometry.Contact.Levi
+import TauCeti.Geometry.Contact.PrescribedDerivative.Isotropic.Distribution
 import TauCeti.Geometry.Manifold.PartitionOfUnity.TangentCoordinates
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -59,7 +60,12 @@ this is the gluing of `TauCeti.Geometry.Contact.Legendrian.Glue`.
 
 The neighbourhood theorem with prescribed first-order data makes the differential of `φ` at each
 point `i q` agree with the glued data modulo `ξ'`, so `φ` induces `c` on contact lines along
-`i(Q)`. It is not claimed to induce any prescribed map of conformal symplectic normal spaces.
+`i(Q)`. When `i` has closed image, its version for closed isotropic embeddings
+(`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq`)
+makes the differential of `φ` at `i q` equal to the glued data on `ξ (i q)`, hence to `B q` on
+`L_q`
+(`exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal`). Then
+`φ` induces on the conformal symplectic normal spaces `L_q ⧸ d i_q (T_q Q)` the map given by `B`.
 
 ## Main results
 
@@ -67,6 +73,9 @@ point `i q` agree with the glued data modulo `ξ'`, so `φ` induces `c` on conta
   `TauCeti.SmoothEmbedding`: first-order data along an isotropic embedding which induce the same
   map of contact lines and agree on the Levi orthogonal of the tangent image glue to a global
   contact neighbourhood germ inducing that map of contact lines.
+* `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal`, in
+  the namespace `TauCeti.SmoothEmbedding`: for an embedding with closed image, the global germ can
+  be chosen with differential equal to the common values on the Levi orthogonals.
 
 ## References
 
@@ -274,6 +283,32 @@ private theorem distributionLeviForm_restrict_of_mem_isotropicDataSet
 
 namespace SmoothEmbedding
 
+/-- **Gluing local first-order data.** First-order data along `i` and `g` which are given near
+every point of `Q`, admissible for `c` there and equal to `B` on the Levi orthogonal, glue to global
+admissible data, smooth in tangent coordinates. -/
+private theorem exists_forall_mem_isotropicDataSet [FiniteDimensional ℝ E'] [T2Space Q]
+    [SigmaCompactSpace Q] [Nonempty M]
+    (hξ : IsContactDistribution I ∞ ξ) (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ')
+    (hg : ContMDiff J K ∞ g) (hgh : IsHorizontalMap J ξ' g) (hdim : finrank ℝ E = finrank ℝ F)
+    (hc : ∀ q, Injective (c q))
+    (hloc : ∀ q₀, ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
+      ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (g q),
+        (∀ q ∈ U, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i g A q) q) ∧
+        ∀ q ∈ U, A q ∈ isotropicDataSet J ξ ξ' i g c B q) :
+    ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (g q),
+      (∀ q, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i g A q) q) ∧
+      ∀ q, A q ∈ isotropicDataSet J ξ ξ' i g c B q := by
+  -- The dimension of `N` is that of the odd-dimensional contact manifold `M`, so it is positive.
+  have hF : finrank ℝ F - 1 + 1 = finrank ℝ F := by
+    have := hξ.finrank_sub_one_add_one
+    omega
+  exact exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local
+    (S := isotropicDataSet J ξ ξ' i g c B)
+    (convex_isotropicDataSet hξ hξ' hF hdim hgh (hg.of_le (by simp)) hc) hloc
+
+variable [FiniteDimensional ℝ E'] [J.Boundaryless] [Nonempty Q] [I.Boundaryless] [T2Space M]
+  [SecondCountableTopology M] [K.Boundaryless] [T2Space N] [SecondCountableTopology N]
+
 /-- **Contact neighbourhood germs of an isotropic submanifold from local first-order data.** Let
 `ξ` be a smooth contact structure and `ξ'` a smooth hyperplane field on Hausdorff second-countable
 boundaryless manifolds `M` and `N` of the same dimension, let `i : Q → M` be a smooth embedding of
@@ -290,8 +325,6 @@ source, and which induces `c` on contact lines along `i(Q)`: `dφ_(i q) v = c q 
 `ξ' (g q)`. No contact form, coorientation or compactness is needed. The local data force `i` to be
 isotropic for `ξ`, as `c q` is injective. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
-    [FiniteDimensional ℝ E'] [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
-    [J.Boundaryless] [K.Boundaryless] [T2Space N] [SecondCountableTopology N] [Nonempty Q]
     (i : SmoothEmbedding J I ∞ Q M) (hξ : IsContactDistribution I ∞ ξ)
     (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ') (hg : ContMDiff J K ∞ g)
     (hgh : IsHorizontalMap J ξ' g) (hgi : Topology.IsInducing g) (hdim : finrank ℝ E = finrank ℝ F)
@@ -313,14 +346,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
   have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
   have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
   have : Nonempty M := ⟨i (Classical.arbitrary Q)⟩
-  -- The dimension of `N` is that of the odd-dimensional contact manifold `M`, so it is positive.
-  have hF : finrank ℝ F - 1 + 1 = finrank ℝ F := by
-    have := hξ.finrank_sub_one_add_one
-    omega
   -- Glue the local data into global admissible data.
-  obtain ⟨A, hA, hAm⟩ := exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local
-    (S := isotropicDataSet J ξ ξ' i g c B)
-    (convex_isotropicDataSet hξ hξ' hF hdim hgh (hg.of_le (by simp)) hc) hloc
+  obtain ⟨A, hA, hAm⟩ := exists_forall_mem_isotropicDataSet hξ hξ' hg hgh hdim hc hloc
   have hAξ (q : Q) := eq_comap_of_mem_isotropicDataSet (hc q) (hAm q)
   exact (i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ.isContMDiffDistribution hξ'
     (fun q ↦ hξ.bijective_distributionLeviForm (i q)) hg hgi hA
@@ -329,6 +356,53 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
     fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v).imp
     fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1, fun q v ↦
       (h.2.2.2 q v).trans (mkQ_apply_of_mem_isotropicDataSet (hAm q) v)⟩
+
+/-- **Contact neighbourhood germs of a closed isotropic submanifold from local first-order data,
+with the prescribed values on the Levi orthogonal.** In the setting of
+`exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal`, suppose moreover that
+`i` has closed image. Then the partial diffeomorphism `φ` can be chosen so that, besides inducing
+`c` on contact lines along `i(Q)`, its differential at `i q` equals `B q` on the Levi orthogonal of
+the tangent image of `i`. In particular it induces on the conformal symplectic normal spaces of
+`i(Q)` the map given by `B`. -/
+theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal
+    (i : SmoothEmbedding J I ∞ Q M) (hi : IsClosed (range i)) (hξ : IsContactDistribution I ∞ ξ)
+    (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ') (hg : ContMDiff J K ∞ g)
+    (hgh : IsHorizontalMap J ξ' g) (hgi : Topology.IsInducing g) (hdim : finrank ℝ E = finrank ℝ F)
+    (c : ∀ q, (TangentSpace I (i q) ⧸ ξ (i q)) →ₗ[ℝ] TangentSpace K (g q) ⧸ ξ' (g q))
+    (hc : ∀ q, Injective (c q)) (B : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (g q))
+    (hloc : ∀ q₀, ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
+      ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (g q),
+        (∀ q ∈ U, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i g A q) q) ∧
+        ∀ q ∈ U, (A q).comp (mfderiv J I i q) = mfderiv J K g q ∧
+          (∀ v, (ξ' (g q)).mkQ (A q v) = c q ((ξ (i q)).mkQ v)) ∧
+          (∀ (u v : ξ (i q)) (hu : A q u ∈ ξ' (g q)) (hv : A q v ∈ ξ' (g q)),
+            distributionLeviForm ξ' (g q) ⟨A q u, hu⟩ ⟨A q v, hv⟩ =
+              c q (distributionLeviForm ξ (i q) u v)) ∧
+          ∀ v ∈ leviOrthogonal J ξ i q, A q v = B q v) :
+    ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = g ∧
+      (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
+      (∀ q v, (ξ' (g q)).mkQ (mfderiv I K φ (i q) v) = c q ((ξ (i q)).mkQ v)) ∧
+      ∀ q, ∀ v ∈ leviOrthogonal J ξ i q, mfderiv I K φ (i q) v = B q v := by
+  have : T2Space Q := i.isEmbedding.t2Space
+  have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
+  have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
+  have : Nonempty M := ⟨i (Classical.arbitrary Q)⟩
+  -- Glue the local data into global admissible data.
+  obtain ⟨A, hA, hAm⟩ := exists_forall_mem_isotropicDataSet hξ hξ' hg hgh hdim hc hloc
+  have hAξ (q : Q) := eq_comap_of_mem_isotropicDataSet (hc q) (hAm q)
+  -- The data force `i` to be isotropic: `A q` carries `d i_q t` to `d g_q t ∈ ξ' (g q)`.
+  have hiξ : IsHorizontalMap J ξ i := isHorizontalMap_iff.2 fun q t ↦ by
+    rw [hAξ q, Submodule.mem_comap, ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.comp_apply,
+      comp_mfderiv_of_mem_isotropicDataSet (hAm q)]
+    exact hgh.mfderiv_mem q t
+  obtain ⟨φ, hφS, hφi, hφ, hφL, hφd⟩ :=
+    i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq hi hξ hξ' hiξ hg hgi hA
+      (fun q ↦ isInvertible_of_mem_isotropicDataSet hξ hdim (hc q) (hAm q))
+      (fun q ↦ comp_mfderiv_of_mem_isotropicDataSet (hAm q)) hAξ
+      fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v
+  exact ⟨φ, hφS, hφi, hφ, fun q v ↦ (hφL q v).trans (mkQ_apply_of_mem_isotropicDataSet (hAm q) v),
+    fun q v hv ↦
+      (hφd q v (leviOrthogonal_le hv)).trans (apply_eq_of_mem_isotropicDataSet (hAm q) hv)⟩
 
 end SmoothEmbedding
 
