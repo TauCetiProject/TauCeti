@@ -16,10 +16,10 @@ import TauCeti.Topology.Sets.Closeds
 /-!
 # Branches over the non-crossing locus
 
-The branch map of a strict normal crossings datum is an isomorphism over the open locus
-`SNCData.nonCrossingOpen` where at most one component passes through each point. Its inverse
-induces the section `SNCData.nonCrossingToBranches` over that locus. For transverse data, the
-locus is dense in the divisor, its preimage is dense in the branch scheme, and its inclusion
+The morphism `C.branchToDivisor` from the branch scheme to the divisor is an isomorphism over
+`C.nonCrossingOpen`, the open locus where at most one component passes through each point.
+Its inverse induces the section `C.nonCrossingToBranches` over that locus. For transverse data,
+the locus is dense in the divisor, its preimage is dense in the branch scheme, and its inclusion
 into the divisor is quasi-compact.
 -/
 

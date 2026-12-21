@@ -39,8 +39,8 @@ A dominant generic section of a morphism with reduced source identifies its norm
 with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_section`).
 A normal scheme is its own normalization along a dominant quasi-compact open immersion
 (`Hom.isIso_fromNormalization_of_isOpenImmersion`). The same conclusion holds after flat base
-change to a normal scheme (`Hom.isIso_pullback_normalization`). More generally, if `W` maps to
-a normal scheme `T` by a dominant quasi-compact open immersion and `T` is integral over `Y`,
+change to a normal scheme (`Hom.isIso_pullbackSnd_fromNormalization`). More generally, if `W`
+maps to a normal scheme `T` by a dominant quasi-compact open immersion and `T` is integral over `Y`,
 then `T` is the relative normalization of `Y` in `W`
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
 
@@ -152,7 +152,7 @@ private theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIn
   exact f.isIso_fromNormalization_of_isDominant_section f.fromBaseFunctionField
     (by rw [f.fromBaseFunctionField_comp, fromSpecFunctionField_def])
 
-private theorem Hom.isIso_pullback_normalization_of_isIso {X Y S : Scheme.{u}}
+private theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
     [IsReduced S] (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f]
     (g : S ⟶ Y) [Flat g] [IsIso (pullback.snd f g).fromNormalization] :
     IsIso (pullback.snd f.fromNormalization g) := by
@@ -188,16 +188,16 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNor
   let g := Y.fromSpecStalk y
   have hn : Nonempty (Limits.pullback f g : Scheme.{u}) := (pullback.snd f g).denseRange.nonempty
   have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
-  exact f.isIso_pullback_normalization_of_isIso g
+  exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 
 /-- After flat base change to a normal scheme, the relative normalization along
 a scheme-theoretically dominant quasi-compact open immersion is trivial. -/
-theorem Hom.isIso_pullback_normalization {X Y S : Scheme.{u}}
+theorem Hom.isIso_pullbackSnd_fromNormalization {X Y S : Scheme.{u}}
     [IsNormalScheme S]
     (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f] [IsSchemeTheoreticallyDominant f]
     (g : S ⟶ Y) [Flat g] : IsIso (pullback.snd f.fromNormalization g) := by
   have := (pullback.snd f g).isIso_fromNormalization_of_isOpenImmersion
-  exact f.isIso_pullback_normalization_of_isIso g
+  exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 
 /-- If `a : W ⟶ T` is a dominant quasi-compact open immersion, `T` is normal and `h : T ⟶ Y`
 is integral, then `T` realizes the relative normalization of `Y` in `W`. -/
