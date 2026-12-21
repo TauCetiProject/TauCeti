@@ -148,9 +148,10 @@ theorem IsKQuasiregularMap.weaken (hf : IsKQuasiregularMap oM oN K f) (hKK' : K 
 
 /-- Every map out of an empty manifold satisfies every admissible bound. -/
 @[simp]
-theorem isKQuasiregularMap_of_isEmpty [IsEmpty M] (hK : 1 ≤ K) :
-    IsKQuasiregularMap oM oN K f :=
-  ⟨hK, isSobolevMap_iff.mpr ⟨continuous_of_discreteTopology, isEmptyElim⟩,
+theorem isKQuasiregularMap_iff_of_isEmpty [IsEmpty M] :
+    IsKQuasiregularMap oM oN K f ↔ 1 ≤ K := by
+  refine ⟨IsKQuasiregularMap.one_le, fun hK ↦ ?_⟩
+  exact ⟨hK, isSobolevMap_iff.mpr ⟨continuous_of_discreteTopology, isEmptyElim⟩,
     0, hasWeakMFDerivMap_iff.mpr isEmptyElim, Eventually.of_forall isEmptyElim⟩
 
 /-- Test quasiregularity with any weak differential of the map. -/
@@ -184,6 +185,16 @@ theorem isKQuasiregularMap_iff_ae_outerDistortion_le
     ((oM.orientationAt x).outerDistortion_le_ofReal_iff (oN.orientationAt (f x))
       (NeZero.pos n) (zero_le_one.trans hK) (A := (Df x).toLinearMap)).symm
 
+/-- Every weak differential of a quasiregular map satisfies the signed distortion bound. -/
+theorem IsKQuasiregularMap.ae_norm_pow_le_mul_orientedJacobian
+    (hf : IsKQuasiregularMap oM oN K f) (hDf : HasWeakMFDerivMap I J f Df) :
+    ∀ᶠ x in Manifold.ae I M,
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      ‖Df x‖ ^ n ≤ K * (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x))
+        (Df x).toLinearMap :=
+  ((isKQuasiregularMap_iff hDf).mp hf).2.2
+
 /-- The signed Jacobian is nonnegative almost everywhere for every weak differential. -/
 theorem IsKQuasiregularMap.ae_orientedJacobian_nonneg (hf : IsKQuasiregularMap oM oN K f)
     (hDf : HasWeakMFDerivMap I J f Df) :
@@ -191,7 +202,7 @@ theorem IsKQuasiregularMap.ae_orientedJacobian_nonneg (hf : IsKQuasiregularMap o
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       0 ≤ (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x)) (Df x).toLinearMap := by
-  filter_upwards [((isKQuasiregularMap_iff hDf).mp hf).2.2] with x hx
+  filter_upwards [hf.ae_norm_pow_le_mul_orientedJacobian hDf] with x hx
   exact nonneg_of_mul_nonneg_right ((pow_nonneg (Df x).opNorm_nonneg n).trans hx)
     (zero_lt_one.trans_le hf.one_le)
 
@@ -203,7 +214,7 @@ theorem IsKQuasiregularMap.ae_eq_zero_of_orientedJacobian_eq_zero
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x)) (Df x).toLinearMap = 0 →
         Df x = 0 := by
-  filter_upwards [((isKQuasiregularMap_iff hDf).mp hf).2.2] with x hx hzero
+  filter_upwards [hf.ae_norm_pow_le_mul_orientedJacobian hDf] with x hx hzero
   by_contra hne
   have hpos := (norm_pos_iff (a := Df x)).mpr hne
   rw [hzero, mul_zero] at hx
@@ -211,8 +222,9 @@ theorem IsKQuasiregularMap.ae_eq_zero_of_orientedJacobian_eq_zero
 
 /-- Constant maps satisfy every admissible bound in positive dimension. -/
 @[simp]
-theorem isKQuasiregularMap_const (hK : 1 ≤ K) (c : N) :
-    IsKQuasiregularMap oM oN K (fun _ : M ↦ c) := by
+theorem isKQuasiregularMap_const_iff (c : N) :
+    IsKQuasiregularMap oM oN K (fun _ : M ↦ c) ↔ 1 ≤ K := by
+  refine ⟨IsKQuasiregularMap.one_le, fun hK ↦ ?_⟩
   refine (isKQuasiregularMap_iff (contMDiff_const.hasWeakMFDerivMap_mfderiv)).mpr
     ⟨hK, isSobolevMap_const c, Eventually.of_forall fun x ↦ ?_⟩
   let := oM.fact_finrank_tangentSpace x
@@ -220,10 +232,11 @@ theorem isKQuasiregularMap_const (hK : 1 ≤ K) (c : N) :
   simp [mfderiv_const, ContinuousLinearMap.opNorm_zero, zero_pow (NeZero.ne n),
     Orientation.orientedJacobian_zero_of_pos _ _ (NeZero.pos n)]
 
-/-- The identity with the same orientation on both sides is `1`-quasiregular. -/
+/-- The identity with the same orientation on both sides satisfies every admissible bound. -/
 @[simp]
-theorem isKQuasiregularMap_id (oM : Manifold.Orientation I M (Fin n)) :
-    IsKQuasiregularMap oM oM 1 id := by
+theorem isKQuasiregularMap_id_iff (oM : Manifold.Orientation I M (Fin n)) :
+    IsKQuasiregularMap oM oM K id ↔ 1 ≤ K := by
+  refine ⟨IsKQuasiregularMap.one_le, fun hK ↦ IsKQuasiregularMap.weaken ?_ hK⟩
   refine (isKQuasiregularMap_iff hasWeakMFDerivMap_id).mpr
     ⟨le_rfl, isSobolevMap_id, Eventually.of_forall fun x ↦ ?_⟩
   let := oM.fact_finrank_tangentSpace x
@@ -234,7 +247,7 @@ theorem isKQuasiregularMap_id (oM : Manifold.Orientation I M (Fin n)) :
 /-- Reversing the target orientation rules out every finite bound for the identity
 of a nonempty manifold. -/
 @[simp]
-theorem not_isQuasiregularMap_id_neg [Nonempty M] (oM : Manifold.Orientation I M (Fin n)) :
+theorem not_isQuasiregularMap_neg_right_id [Nonempty M] (oM : Manifold.Orientation I M (Fin n)) :
     ¬ IsQuasiregularMap oM (-oM) id := by
   rintro ⟨K, hf⟩
   obtain ⟨x, hx⟩ := (hf.ae_orientedJacobian_nonneg

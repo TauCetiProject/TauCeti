@@ -71,14 +71,14 @@ variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 namespace Manifold.Orientation
 
 /-- Outer distortion is infinite unless the map is Sobolev and admits a weak differential. -/
-theorem outerDistortion_eq_top_of_not
+theorem outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap
     (h : ¬ (IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df)) :
     oM.outerDistortion oN f = ⊤ := by
   rw [outerDistortion, dite_eq_right h]
 
 theorem outerDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
     oM.outerDistortion oN f = ⊤ :=
-  outerDistortion_eq_top_of_not fun h ↦ hf h.1
+  outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap fun h ↦ hf h.1
 
 @[simp]
 theorem one_le_outerDistortion : 1 ≤ oM.outerDistortion oN f := by
@@ -162,7 +162,8 @@ theorem isKQuasiregularMap_iff_outerDistortion_le_ofReal :
     rw [isKQuasiregularMap_iff_ae_outerDistortion_le hDf,
       Manifold.Orientation.outerDistortion_le_iff hs hDf, ENNReal.one_le_ofReal,
       and_iff_right hs]
-  · rw [Manifold.Orientation.outerDistortion_eq_top_of_not h]
+  · rw [Manifold.Orientation.outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap
+      h]
     exact iff_of_false (fun hf ↦ h ⟨hf.isSobolevMap, hf.exists_hasWeakMFDerivMap⟩)
       (not_le.mpr ENNReal.ofReal_lt_top)
 
