@@ -151,9 +151,9 @@ theorem log_glaisherConstant_eq_sub_deriv_riemannZeta_two :
   have h : deriv riemannZeta (-1) =
       ((1 - Real.eulerMascheroniConstant - Real.log (2 * Real.pi)) / 12 : ℝ) +
         deriv riemannZeta 2 / (2 * Real.pi ^ 2 : ℝ) := by
-    rw [deriv_riemannZeta_neg_one]
+    rw [deriv_riemannZeta_neg_one_eq_add_deriv_riemannZeta_two]
     push_cast
-    rfl
+    ring
   rw [log_glaisherConstant_eq_sub_deriv_riemannZeta_neg_one, h, add_re, ofReal_re, div_ofReal_re]
   ring
 

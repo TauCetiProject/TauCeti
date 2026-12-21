@@ -491,20 +491,37 @@ theorem norm_barnesRemainder_le_norm_ofReal_div_cos_half_arg {N : ℕ} (hN : 1 �
         mul_le_mul_of_nonneg_left h (by positivity)
     _ = _ := by ring
 
-/-- On the positive real axis the remainder is smaller than the first omitted term:
-`‖R_N(x)‖ < ‖T_N(x)‖` for `N ≥ 1` and `x > 0`. -/
-theorem norm_barnesRemainder_ofReal_lt {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
-    ‖barnesRemainder N x‖ < ‖barnesTerm N (x : ℂ)‖ := by
+private theorem neg_one_pow_mul_barnesRemainder_ofReal_re_lt {N : ℕ} (hN : 1 ≤ N)
+    {x : ℝ} (hx : 0 < x) :
+    (-1 : ℝ) ^ N * (barnesRemainder N x).re < (-1 : ℝ) ^ N * barnesTerm N x := by
   have hrec := congrArg Complex.re
     (barnesRemainder_eq_barnesTerm_add hN (ofReal_mem_slitPlane.mpr hx))
   rw [Complex.add_re, ← ofReal_barnesTerm, Complex.ofReal_re] at hrec
   have hb := neg_one_pow_mul_barnesRemainder_ofReal_re_pos (N := N + 1) (by omega) hx
+  rw [pow_succ] at hb
+  rw [hrec]
+  linarith
+
+/-- On the positive real axis the real part of the Barnes remainder is a strict fraction
+of the first omitted term. -/
+theorem exists_mem_Ioo_barnesRemainder_ofReal_re_eq {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
+    ∃ θ ∈ Ioo (0 : ℝ) 1, (barnesRemainder N x).re = θ * barnesTerm N x := by
+  have hR := neg_one_pow_mul_barnesRemainder_ofReal_re_pos hN hx
+  have hlt := neg_one_pow_mul_barnesRemainder_ofReal_re_lt hN hx
+  have hT := hR.trans hlt
+  have hne := right_ne_zero_of_mul hT.ne'
+  refine ⟨(barnesRemainder N x).re / barnesTerm N x, ?_, (div_mul_cancel₀ _ hne).symm⟩
+  rw [← mul_div_mul_left _ _ (left_ne_zero_of_mul hT.ne')]
+  exact ⟨div_pos hR hT, (div_lt_one hT).mpr hlt⟩
+
+/-- On the positive real axis the remainder is smaller than the first omitted term:
+`‖R_N(x)‖ < ‖T_N(x)‖` for `N ≥ 1` and `x > 0`. -/
+theorem norm_barnesRemainder_ofReal_lt {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
+    ‖barnesRemainder N x‖ < ‖barnesTerm N (x : ℂ)‖ := by
   rw [norm_barnesRemainder_ofReal hN hx, ← ofReal_barnesTerm, Complex.norm_real, Real.norm_eq_abs]
   calc (-1 : ℝ) ^ N * (barnesRemainder N x).re
-      < (-1 : ℝ) ^ N * barnesTerm N x := by
-        rw [pow_succ] at hb
-        rw [hrec]
-        nlinarith
+      < (-1 : ℝ) ^ N * barnesTerm N x :=
+        neg_one_pow_mul_barnesRemainder_ofReal_re_lt hN hx
     _ ≤ |barnesTerm N x| := by
         refine le_trans (le_abs_self _) (le_of_eq ?_)
         rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]

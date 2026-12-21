@@ -41,7 +41,7 @@ The functional equation also reflects zeros: if `ζ(s) = 0` and `s` is not a tri
 * `TauCeti.logDeriv_riemannZeta_add_one_sub` and
   `TauCeti.logDeriv_riemannZeta_add_one_sub_eq_digamma`: the symmetric functional equation for
   `ζ'/ζ`, with gamma or digamma terms.
-* `TauCeti.deriv_riemannZeta_neg_one`: its case `s = 2`,
+* `TauCeti.deriv_riemannZeta_neg_one_eq_add_deriv_riemannZeta_two`: its case `s = 2`,
   `ζ'(-1) = (1 - γ - log (2π)) / 12 + ζ'(2) / (2π²)`.
 
 ## References
@@ -147,7 +147,7 @@ theorem logDeriv_riemannZeta_add_one_sub_eq_digamma {s : ℂ} (hs₀ : s ≠ 0) 
 
 /-- The derivative of `ζ` at `-1` in terms of the derivative at `2`:
 `ζ'(-1) = (1 - γ - log (2π)) / 12 + ζ'(2) / (2π²)`. -/
-theorem deriv_riemannZeta_neg_one :
+theorem deriv_riemannZeta_neg_one_eq_add_deriv_riemannZeta_two :
     deriv riemannZeta (-1) =
       (1 - Real.eulerMascheroniConstant - Real.log (2 * Real.pi)) / 12 +
         deriv riemannZeta 2 / (2 * Real.pi ^ 2) := by

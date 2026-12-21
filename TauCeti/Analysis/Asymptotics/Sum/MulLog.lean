@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.BigOperators.Intervals
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.BarnesG.GlaisherConstant
 
@@ -53,12 +54,6 @@ open Asymptotics Complex Filter Finset MeasureTheory Topology
 
 namespace TauCeti
 
-/-- The sum over `1 ≤ j ≤ n` is the sum over `j < n + 1`, since the term `j = 0` vanishes. -/
-private theorem sum_Icc_mul_log_eq_sum_range (n : ℕ) :
-    ∑ j ∈ Icc 1 n, (j : ℝ) * Real.log j = ∑ j ∈ range (n + 1), (j : ℝ) * Real.log j := by
-  rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega), Nat.cast_zero, zero_mul, zero_add, zero_add,
-    Ico_add_one_right_eq_Icc]
-
 /-- The terms of the expansion of the Barnes `G`-function, numbered as in DLMF 2.10.4. -/
 private theorem barnesTerm_eq (k : ℕ) (x : ℝ) :
     barnesTerm k x = (bernoulli (2 * (k + 1)) : ℝ) /
@@ -78,7 +73,7 @@ private theorem sum_Icc_mul_log_eq_sub_barnesRemainder {m n : ℕ} (hm : 2 ≤ m
           (2 * s * (2 * s - 1) * (2 * s - 2) * (n : ℝ) ^ (2 * s - 2)) -
         (barnesRemainder (m - 1) n).re := by
   obtain ⟨N, rfl⟩ : ∃ N, m = N + 1 := ⟨m - 1, by omega⟩
-  rw [sum_Icc_mul_log_eq_sum_range,
+  rw [← sum_Icc_zero_eq_sum_Icc_one (by simp), ← Nat.range_succ_eq_Icc_zero,
     sum_range_mul_log_eq_sub_barnesRemainder (N := N) (by omega) hn, Nat.add_sub_cancel,
     ← sum_Ico_add' _ 1 N 1, sum_congr rfl fun k _ => barnesTerm_eq k n]
   ring
@@ -124,29 +119,10 @@ theorem exists_mem_Ioo_sum_Icc_mul_log_eq {m n : ℕ} (hm : 2 ≤ m) (hn : 1 ≤
   obtain ⟨N, rfl⟩ : ∃ N, m = N + 1 := ⟨m - 1, by omega⟩
   have hN : 1 ≤ N := by omega
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  -- `R_N = T_N + R_{N+1}`, where `(-1)^N R_N > 0` and `(-1)^(N+1) R_{N+1} > 0`.
-  have h₁ := neg_one_pow_mul_barnesRemainder_ofReal_re_pos hN hn0
-  have h₂ := neg_one_pow_mul_barnesRemainder_ofReal_re_pos (N := N + 1) (by omega) hn0
-  have hrec := congrArg re
-    (barnesRemainder_eq_barnesTerm_add hN (ofReal_mem_slitPlane.mpr hn0))
-  rw [add_re, ← ofReal_barnesTerm, ofReal_re] at hrec
-  set R := (barnesRemainder N (n : ℝ)).re
-  set T := barnesTerm N (n : ℝ) with hT
-  have hTR : (-1) ^ N * R < (-1) ^ N * T := by
-    rw [pow_succ] at h₂
-    rw [hrec]
-    linarith
-  have hT0 : T ≠ 0 := fun h => by
-    rw [h, mul_zero] at hTR
-    exact hTR.not_gt h₁
-  have hsign : (-1 : ℝ) ^ N ≠ 0 := pow_ne_zero N (by norm_num)
-  refine ⟨R / T, ⟨?_, ?_⟩, ?_⟩
-  · rw [← mul_div_mul_left _ _ hsign]
-    exact div_pos h₁ (h₁.trans hTR)
-  · rw [← mul_div_mul_left _ _ hsign, div_lt_one (h₁.trans hTR)]
-    exact hTR
-  · rw [sum_Icc_mul_log_eq_sub_barnesRemainder hm hn, ← barnesTerm_eq, ← hT,
-      div_mul_cancel₀ _ hT0, Nat.add_sub_cancel, ← ofReal_natCast]
+  obtain ⟨θ, hθ, hR⟩ := exists_mem_Ioo_barnesRemainder_ofReal_re_eq hN hn0
+  refine ⟨θ, hθ, ?_⟩
+  rw [sum_Icc_mul_log_eq_sub_barnesRemainder hm hn, Nat.add_sub_cancel, ← ofReal_natCast,
+    hR, barnesTerm_eq]
 
 /-- **The asymptotic expansion of `∑ j log j`** (DLMF 2.10.4). As `n → ∞`,
 `∑_{j=1}^n j log j - (n²/2 log n - n²/4 + n/2 log n + (log n)/12 + log A)`
@@ -171,11 +147,13 @@ theorem hasAsymptoticExpansion_sum_Icc_mul_log :
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hR := norm_barnesRemainder_ofReal_lt (N := N + 1) (by omega)
     (by exact_mod_cast hn : (0 : ℝ) < n)
-  rw [← ofReal_barnesTerm, norm_real, hterm, norm_mul, mul_comm, Real.norm_eq_abs (c _)] at hR
+  rw [← ofReal_barnesTerm, norm_real, hterm, norm_mul] at hR
+  rw [mul_comm _ ‖c (N + 1)‖, Real.norm_eq_abs (c (N + 1))] at hR
   refine ((abs_re_le_norm _).trans hR.le).trans' (le_of_eq ?_)
-  rw [sum_Icc_mul_log_eq_sum_range,
-    sum_range_mul_log_eq_sub_barnesRemainder (N := N + 1) (by omega) hn, sum_range_eq_add_Ico _
-      (by omega), Real.norm_eq_abs, ← abs_neg, ofReal_natCast]
+  rw [← sum_Icc_zero_eq_sum_Icc_one (by simp), ← Nat.range_succ_eq_Icc_zero,
+    sum_range_mul_log_eq_sub_barnesRemainder (N := N + 1) (by omega) hn]
+  rw [sum_range_eq_add_Ico _ (by omega), Real.norm_eq_abs, ofReal_natCast]
+  refine (abs_neg _).symm.trans ?_
   simp only [hterm, smul_eq_mul, mul_neg, sum_neg_distrib]
   congr 1
   simp only [c, Nat.cast_zero, mul_zero, zero_mul, div_zero]
@@ -190,7 +168,7 @@ theorem tendsto_sum_mul_log_sub :
       atTop (𝓝 (1 / 12 - (deriv riemannZeta (-1)).re)) := by
   rw [← log_glaisherConstant_eq_sub_deriv_riemannZeta_neg_one]
   refine tendsto_log_glaisherConstant.congr fun n => ?_
-  rw [sum_Icc_mul_log_eq_sum_range]
+  rw [← sum_Icc_zero_eq_sum_Icc_one (by simp), ← Nat.range_succ_eq_Icc_zero]
   ring
 
 end TauCeti
