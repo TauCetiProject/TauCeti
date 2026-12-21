@@ -66,9 +66,26 @@ theorem _root_.Isometry.isCoarseEmbedding {f : X → Y} (hf : Isometry f) :
   exists_dist_le S := ⟨S, fun x x' hx ↦ by rwa [hf.dist_eq] at hx⟩
 
 /-- A characterization of coarse equivalences in terms of inverses up to closeness. -/
+@[grind =]
 theorem isCoarseEquivalence_def {f : X → Y} :
     IsCoarseEquivalence f ↔ Bornologous f ∧ ∃ g : Y → X, Bornologous g ∧
       CoarselyClose (g ∘ f) id ∧ CoarselyClose (f ∘ g) id := Iff.rfl
+
+/-- The identity map is a coarse embedding. -/
+@[simp]
+theorem isCoarseEmbedding_id : IsCoarseEmbedding (id : X → X) :=
+  isometry_id.isCoarseEmbedding
+
+/-- The identity map is bornologous. -/
+@[simp]
+theorem bornologous_id : Bornologous (id : X → X) :=
+  isCoarseEmbedding_id.bornologous
+
+/-- The identity map is a coarse equivalence, with itself as coarse inverse. -/
+@[simp]
+theorem isCoarseEquivalence_id : IsCoarseEquivalence (id : X → X) := by
+  have hclose : CoarselyClose (id : X → X) id := coarselyClose_iff.mpr ⟨0, CloseWith.refl id⟩
+  exact isCoarseEquivalence_def.mpr ⟨bornologous_id, id, bornologous_id, hclose, hclose⟩
 
 /-- Composing bornologous maps preserves uniform distance bounds. -/
 theorem Bornologous.comp {f : X → Y} {g : Y → Z} (hg : Bornologous g)
@@ -88,8 +105,8 @@ theorem IsCoarseEmbedding.comp {f : X → Y} {g : Y → Z} (hg : IsCoarseEmbeddi
     exact ⟨R, fun x x' hx ↦ hR _ _ (hT _ _ hx)⟩
 
 /-- A bornologous map preserves closeness under postcomposition. -/
-theorem Bornologous.coarselyClose {T : Type*} {f g : T → X} {h : X → Y}
-    (hh : Bornologous h) (hfg : CoarselyClose f g) : CoarselyClose (h ∘ f) (h ∘ g) := by
+theorem CoarselyClose.comp_left {T : Type*} {f g : T → X} {h : X → Y}
+    (hfg : CoarselyClose f g) (hh : Bornologous h) : CoarselyClose (h ∘ f) (h ∘ g) := by
   obtain ⟨C, hC⟩ := coarselyClose_iff.mp hfg
   obtain ⟨S, hS⟩ := hh C
   exact coarselyClose_iff.mpr ⟨S, closeWith_iff.mpr fun x ↦ hS _ _ (closeWith_iff.mp hC x)⟩
@@ -122,5 +139,17 @@ theorem isCoarseEquivalence_iff {f : X → Y} :
         _ ≤ D + S + D := add_le_add (add_le_add (hg y) hy) (by rw [dist_comm]; exact hg y')
     · obtain ⟨R, hR⟩ := hf.exists_dist_le D
       exact coarselyClose_iff.mpr ⟨R, closeWith_iff.mpr fun x ↦ hR _ _ (hg (f x))⟩
+
+/-- Every coarse equivalence is a coarse embedding. -/
+theorem IsCoarseEquivalence.isCoarseEmbedding {f : X → Y} (hf : IsCoarseEquivalence f) :
+    IsCoarseEmbedding f := (isCoarseEquivalence_iff.mp hf).1
+
+/-- Every coarse equivalence is bornologous. -/
+theorem IsCoarseEquivalence.bornologous {f : X → Y} (hf : IsCoarseEquivalence f) :
+    Bornologous f := hf.isCoarseEmbedding.bornologous
+
+/-- A coarse equivalence has coarsely dense image. -/
+theorem IsCoarseEquivalence.exists_dist_le {f : X → Y} (hf : IsCoarseEquivalence f) :
+    ∃ D : ℝ, ∀ y, ∃ x, dist (f x) y ≤ D := (isCoarseEquivalence_iff.mp hf).2
 
 end Metric
