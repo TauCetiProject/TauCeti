@@ -18,7 +18,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
