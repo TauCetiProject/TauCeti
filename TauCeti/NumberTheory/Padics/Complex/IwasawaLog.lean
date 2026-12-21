@@ -15,8 +15,9 @@ Density transfers admissible pairs from the algebraic closure to its completion.
 This gives the branch of the logarithm vanishing at `p` on all of `ℂ_[p]`, including
 arguments outside the convergence disc of the logarithm series.
 
-Use `TauCeti.localIwasawaLog p ℂ_[p]` for this branch. Its restriction to finite extensions
-is given by `TauCeti.IsIwasawaLog.map_algHom_of_finiteDimensional`.
+Use `TauCeti.localIwasawaLog p ℂ_[p]` for this branch. For its restriction to finite extensions,
+import `TauCeti.NumberTheory.LocalField.IwasawaLog.Basic` and use
+`TauCeti.IsIwasawaLog.map_algHom_of_finiteDimensional`.
 
 See H. Furusho, *p-adic multiple zeta values I*, §2.1, for the normalization of branches.
 -/

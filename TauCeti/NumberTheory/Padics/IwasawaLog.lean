@@ -151,8 +151,8 @@ theorem localIwasawaLog_zero : localIwasawaLog p K 0 = 0 := by
 
 end Defs
 
-/-- The Iwasawa decomposition passes through a continuous field embedding with dense image.
-A sufficiently close approximation gives the very same admissible pair. -/
+/-- The Iwasawa decomposition passes along a continuous ring map with dense image
+into an ultrametric normed field. -/
 theorem HasIwasawaDecomposition.of_denseRange {p : ℕ} {K E : Type*}
     [NormedField K] [NormedField E] [IsUltrametricDist E]
     (hK : HasIwasawaDecomposition p K) (f : K →+* E) (hf : Continuous f)

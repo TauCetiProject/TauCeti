@@ -15,18 +15,16 @@ import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 /-!
 # Iwasawa decomposition in algebraic extensions of `ℚ_[p]`
 
-In a finite normed extension of `ℚ_[p]`, a positive power of each nonzero element can be
-written as an integer power of `p` times a principal unit. The valuative decomposition is
-`TauCeti.exists_forall_pow_eq_mem_unitFiltration_mul_zpow`, and the principal units are those
-at distance strictly less than one from `1`. This is the decomposition used to define the
-Iwasawa logarithm.
+In any normed algebraic extension of `ℚ_[p]` and in its completion, a positive power of each
+nonzero element is an integer power of `p` times a principal unit. This decomposition supplies
+the admissible pairs used to define the Iwasawa logarithm. In finite extensions the valuative
+form is `TauCeti.exists_forall_pow_eq_mem_unitFiltration_mul_zpow`.
 
 ## Main results
 
 * `TauCeti.hasIwasawaDecomposition_of_isAlgebraic` and
   `TauCeti.hasIwasawaDecomposition_completion_of_isAlgebraic`: the decomposition for arbitrary
   algebraic extensions and their completions.
-* `TauCeti.IsIwasawaLog.map_algHom_of_finiteDimensional`: restriction to finite extensions.
 * `TauCeti.hasIwasawaDecomposition_finiteDimensional`: the decomposition for a finite
   normed extension of `ℚ_[p]`.
 * `TauCeti.hasIwasawaDecomposition_finitePadicExtension`: the decomposition for the
@@ -80,8 +78,7 @@ theorem hasIwasawaDecomposition_finitePadicExtension (K : Type*) [Field K] [Valu
   exact hasIwasawaDecomposition_finiteDimensional p K
 
 open IntermediateField in
-/-- Each element of an algebraic extension of the p-adics already has an admissible pair
-in the finite extension it generates. -/
+/-- Every normed algebraic extension of `ℚ_[p]` has the Iwasawa decomposition. -/
 theorem hasIwasawaDecomposition_of_isAlgebraic (p : ℕ) [Fact p.Prime] (K : Type*)
     [NormedField K] [NormedAlgebra ℚ_[p] K] [Algebra.IsAlgebraic ℚ_[p] K] :
     HasIwasawaDecomposition p K := by
@@ -107,40 +104,5 @@ theorem hasIwasawaDecomposition_completion_of_isAlgebraic (p : ℕ) [Fact p.Prim
   have : IsUltrametricDist (Completion K) := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   exact (hasIwasawaDecomposition_of_isAlgebraic p K).of_denseRange
     Completion.coeRingHom Completion.continuous_coeRingHom Completion.denseRange_coe
-
-/-- A finite normed extension of the p-adics has a unique normalized Iwasawa logarithm. -/
-theorem existsUnique_isIwasawaLog_of_finiteDimensional (p : ℕ) [Fact p.Prime] (K : Type*)
-    [NormedField K] [NormedAlgebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K] :
-    ∃! L : K → K, IsIwasawaLog p L := by
-  have := FiniteDimensional.completeSpace ℚ_[p] K
-  exact existsUnique_isIwasawaLog (hasIwasawaDecomposition_finiteDimensional p K)
-
-/-- An Iwasawa logarithm restricts along any p-adic embedding of a finite extension to
-the intrinsic logarithm of that extension. In particular it preserves the embedded field. -/
-theorem IsIwasawaLog.map_algHom_of_finiteDimensional {p : ℕ} [Fact p.Prime]
-    {K E : Type*} [NormedField K] [NormedField E] [NormedAlgebra ℚ_[p] K]
-    [NormedAlgebra ℚ_[p] E] [FiniteDimensional ℚ_[p] K] {L : E → E}
-    (hL : IsIwasawaLog p L) (f : K →ₐ[ℚ_[p]] E) (x : K) :
-    f (localIwasawaLog p K x) = L (f x) := by
-  have := FiniteDimensional.completeSpace ℚ_[p] K
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have hK := hasIwasawaDecomposition_finiteDimensional p K
-  exact (isIwasawaLog_localIwasawaLog hK).map_of_continuous hL hK f
-    f.toLinearMap.continuous_of_finiteDimensional x
-
-open IntermediateField in
-/-- The logarithm of an algebraic element belongs to the field it generates.
-Consequently the logarithm preserves every algebraic intermediate field. -/
-theorem IsIwasawaLog.map_mem_adjoin_simple {p : ℕ} [Fact p.Prime]
-    {E : Type*} [NormedField E] [NormedAlgebra ℚ_[p] E] {L : E → E}
-    (hL : IsIwasawaLog p L) {x : E} (hx : IsAlgebraic ℚ_[p] x) : L x ∈ ℚ_[p]⟮x⟯ := by
-  let F := ℚ_[p]⟮x⟯
-  have : FiniteDimensional ℚ_[p] F := adjoin.finiteDimensional hx.isIntegral
-  let y : F := ⟨x, mem_adjoin_simple_self _ _⟩
-  have hy : F.val y = x := rfl
-  have he := hL.map_algHom_of_finiteDimensional F.val y
-  rw [hy] at he
-  rw [← he]
-  exact (localIwasawaLog p F y).property
 
 end TauCeti
