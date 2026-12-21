@@ -45,17 +45,6 @@ variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} {p q s : ℝ≥0∞} {n : ℕ}
 
-/-- The sequence-exponent comparison for length-`n` families, in extended reals. -/
-private theorem ofReal_norm_toLp_le_card_rpow_mul (hp : p ≠ 0) (hpq : p ≤ q) (x : Fin n → E) :
-    ENNReal.ofReal ‖WithLp.toLp p x‖ ≤
-      (n : ℝ≥0∞) ^ (1 / p.toReal - 1 / q.toReal) * ENNReal.ofReal ‖WithLp.toLp q x‖ := by
-  have hnorm := PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm (WithLp.toLp q x) hp hpq
-    (fun i ↦ norm_nonneg (x i))
-  have he := ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp hpq
-  have h := ENNReal.ofReal_le_ofReal hnorm
-  rwa [Fintype.card_fin, ENNReal.ofReal_mul (Real.rpow_nonneg (Nat.cast_nonneg n) _),
-    ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg n) he, ENNReal.ofReal_natCast] at h
-
 /-- Increasing the sequence exponent in a fixed-length type constant costs at most
 the corresponding power of the length. The random moment and coefficient law are arbitrary. -/
 theorem typeAt_le_card_rpow_mul (hp : p ≠ 0) (hpq : p ≤ q) :
@@ -63,7 +52,8 @@ theorem typeAt_le_card_rpow_mul (hp : p ≠ 0) (hpq : p ≤ q) :
       typeAt E ν p s n := by
   rw [typeAt_le_iff]
   intro x
-  have h := ofReal_norm_toLp_le_card_rpow_mul hp hpq x
+  have h := PiLp.ofReal_norm_toLp_ofLp_le_card_rpow_mul (WithLp.toLp q x) hp hpq
+  rw [WithLp.ofLp_toLp, Fintype.card_fin] at h
   calc
     lawNorm ν s x ≤ typeAt E ν p s n * ENNReal.ofReal ‖WithLp.toLp p x‖ :=
       lawNorm_le_typeAt_mul x
@@ -79,7 +69,8 @@ theorem cotypeAt_le_card_rpow_mul (hp : p ≠ 0) (hpq : p ≤ q) :
       cotypeAt E ν q s n := by
   rw [cotypeAt_def]
   refine iSup_le fun x ↦ ?_
-  have h := ofReal_norm_toLp_le_card_rpow_mul hp hpq x
+  have h := PiLp.ofReal_norm_toLp_ofLp_le_card_rpow_mul (WithLp.toLp q x) hp hpq
+  rw [WithLp.ofLp_toLp, Fintype.card_fin] at h
   calc
     _ ≤ ((n : ℝ≥0∞) ^ (1 / p.toReal - 1 / q.toReal) *
         ENNReal.ofReal ‖WithLp.toLp q x‖) / lawNorm ν s x :=
