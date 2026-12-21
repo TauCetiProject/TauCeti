@@ -147,11 +147,12 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   conjugation by `g` is the bijection.
 * `MulAction.normal_stabilizer_iff_isCancelSMul`: for a faithful transitive action, a point
   stabiliser is normal if and only if the action is free.
-* `MonoidHom.comap_stabilizer_eq_ker_iff` and
+* `MonoidHom.comap_stabilizer_rangeRestrict`, `MonoidHom.comap_stabilizer_eq_ker_iff`, and
   `MonoidHom.normal_comap_stabilizer_iff_isCancelSMul`: the pullback of a point stabiliser along
-  `ρ : G →* H` is `ρ.ker` exactly when `ρ.range` has trivial stabiliser at that point, and when
-  `ρ.range` acts faithfully and transitively, normality of the pullback is equivalent to freeness
-  of `ρ.range`.
+  `ρ : G →* H` agrees with pulling back the stabiliser in `ρ.range` along `ρ.rangeRestrict`,
+  equals `ρ.ker` exactly when `ρ.range` has trivial stabiliser at that point, and when `ρ.range`
+  acts faithfully and transitively, normality of the pullback is equivalent to freeness of
+  `ρ.range`.
 -/
 
 public section
@@ -757,40 +758,32 @@ namespace MonoidHom
 
 variable {G H α : Type*} [Group G] [Group H] [MulAction H α]
 
+/-- Pulling back the point stabiliser in `ρ.range` along `ρ.rangeRestrict` agrees with pulling
+back the point stabiliser in `H` along `ρ`. -/
+@[to_additive (attr := simp) /-- Pulling back the additive point stabiliser in `ρ.range` along
+`ρ.rangeRestrict` agrees with pulling back the additive point stabiliser in `H` along `ρ`. -/]
+theorem comap_stabilizer_rangeRestrict (ρ : G →* H) (i : α) :
+    (MulAction.stabilizer ρ.range i).comap ρ.rangeRestrict =
+      (MulAction.stabilizer H i).comap ρ := by
+  ext g
+  simp [MulAction.mem_stabilizer_iff, Subgroup.smul_def]
+
 /-- The pullback of a point stabiliser along a group homomorphism equals the kernel if and only
 if the image of the homomorphism has trivial stabiliser at that point. -/
 @[to_additive /-- The pullback of a point stabiliser along an additive group homomorphism equals
 the kernel if and only if the image of the homomorphism has trivial stabiliser at that point. -/]
 theorem comap_stabilizer_eq_ker_iff (ρ : G →* H) (i : α) :
     (MulAction.stabilizer H i).comap ρ = ρ.ker ↔ MulAction.stabilizer ρ.range i = ⊥ := by
-  constructor
-  · intro h
-    refine (Subgroup.eq_bot_iff_forall _).mpr ?_
-    rintro ⟨_, g, rfl⟩ hg
-    rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def] at hg
-    have hg' : g ∈ (MulAction.stabilizer H i).comap ρ := by
-      rwa [Subgroup.mem_comap, MulAction.mem_stabilizer_iff]
-    rw [h, MonoidHom.mem_ker] at hg'
-    exact Subtype.ext hg'
-  · intro h
-    ext g
-    rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MonoidHom.mem_ker]
-    refine ⟨fun hg ↦ ?_, fun hg ↦ by rw [hg, one_smul]⟩
-    have hg' : (⟨ρ g, ⟨g, rfl⟩⟩ : ρ.range) ∈ MulAction.stabilizer ρ.range i := by
-      rwa [MulAction.mem_stabilizer_iff, Subgroup.smul_def]
-    rw [h, Subgroup.mem_bot] at hg'
-    exact congrArg Subtype.val hg'
+  rw [← ρ.comap_stabilizer_rangeRestrict i, ← ρ.ker_rangeRestrict, ← MonoidHom.comap_bot,
+    (Subgroup.comap_injective ρ.rangeRestrict_surjective).eq_iff]
 
 /-- For a group homomorphism whose image acts faithfully and transitively on `α`, a point
 stabiliser pulled back to the source is normal if and only if the image acts freely. -/
 theorem normal_comap_stabilizer_iff_isCancelSMul (ρ : G →* H) [FaithfulSMul ρ.range α]
     (hρ : MulAction.IsPretransitive ρ.range α) (i : α) :
     ((MulAction.stabilizer H i).comap ρ).Normal ↔ IsCancelSMul ρ.range α := by
-  have hcomap : (MulAction.stabilizer H i).comap ρ =
-      (MulAction.stabilizer ρ.range i).comap ρ.rangeRestrict := by
-    ext g
-    simp [MulAction.mem_stabilizer_iff, Subgroup.smul_def]
-  rw [hcomap, Subgroup.normal_comap_iff_of_surjective ρ.rangeRestrict_surjective]
+  rw [← ρ.comap_stabilizer_rangeRestrict i,
+    Subgroup.normal_comap_iff_of_surjective ρ.rangeRestrict_surjective]
   exact MulAction.normal_stabilizer_iff_isCancelSMul i
 
 end MonoidHom
