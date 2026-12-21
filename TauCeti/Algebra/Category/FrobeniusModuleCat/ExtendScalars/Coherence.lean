@@ -180,6 +180,46 @@ theorem extendScalars_comp_id_app (M : FrobeniusModuleCat σ₁) :
 
 end Coherence
 
+section NamedComposite
+
+variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+  {σ₁ : R₁ →+* R₁} {σ₂ : R₂ →+* R₂} {σ₃ : R₃ →+* R₃} {σ₄ : R₄ →+* R₄}
+
+/-- The inverse comparison with the identity map agrees with the unit comparison. -/
+theorem extendScalarsComp'_comp_id_inv_app (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+    (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf).inv.app M =
+      (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M) := by
+  apply hom_ext
+  simp only [extendScalarsComp'_inv_app_hom_f, extendScalarsId_hom_app_hom_f]
+  have h := ModuleCat.extendScalarsComp'_comp_id_inv_app f (RingHom.id R₂) f rfl
+    (RingHom.id_comp f).symm M.carrier
+  simp only [ModuleCat.extendScalarsId'_rfl, eqToHom_refl, Category.comp_id] at h
+  exact h
+
+/-- The inverse comparisons for named composites satisfy associativity. -/
+theorem extendScalarsComp'_assoc_inv_app (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+    (g : R₂ →+* R₃) (hg : g.comp σ₂ = σ₃.comp g) (h : R₃ →+* R₄) (hh : h.comp σ₃ = σ₄.comp h)
+    (fg : R₁ →+* R₃) (hfg_eq : g.comp f = fg) (hfg : fg.comp σ₁ = σ₃.comp fg)
+    (hgh : (h.comp g).comp σ₂ = σ₄.comp (h.comp g))
+    (fgh : R₁ →+* R₄) (hfgh_eq : (h.comp g).comp f = fgh) (hfgh : fgh.comp σ₁ = σ₄.comp fgh)
+    (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp g hg h hh hgh).hom.app ((extendScalars f hf).obj M) ≫
+      (extendScalars h hh).map ((extendScalarsComp' f hf g hg fg hfg_eq.symm hfg).inv.app M) ≫
+      (extendScalarsComp' fg hfg h hh fgh
+        (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) hfgh).inv.app M =
+      (extendScalarsComp' f hf (h.comp g) hgh fgh hfgh_eq.symm hfgh).inv.app M := by
+  apply hom_ext
+  simp only [comp_hom_f, extendScalarsComp_hom_app_hom_f, extendScalars_map_hom_f,
+    extendScalarsComp'_inv_app_hom_f]
+  have h' := ModuleCat.extendScalarsComp'_assoc_inv_app f g h fg (h.comp g) fgh fgh
+    hfg_eq.symm rfl hfgh_eq.symm
+    (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) M.carrier
+  simp only [ModuleCat.extendScalarsComp'_rfl, eqToHom_refl, Category.comp_id] at h'
+  exact h'.symm
+
+end NamedComposite
+
 section Dual
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
