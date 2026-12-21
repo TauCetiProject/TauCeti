@@ -230,11 +230,11 @@ variable {α : Type*} [LinearOrder α] {n : ℕ}
 
 /-- The length-one Lyndon factor consisting of the letter `a`. -/
 def letterFactor (a : α) : Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon} :=
-  ⟨1, fun _ ↦ a, List.isLyndon_singleton a⟩
+  ⟨1, fun _ ↦ a, by simp⟩
 
 /-- As an indexed word, the one-letter factor is the constant word on `Fin 1`. -/
 theorem letterFactor_def (a : α) :
-    letterFactor a = ⟨1, fun _ ↦ a, List.isLyndon_singleton a⟩ := (rfl)
+    letterFactor a = ⟨1, fun _ ↦ a, by simp⟩ := (rfl)
 
 /-- The length of a one-letter factor is one. -/
 @[simp]
@@ -248,11 +248,12 @@ theorem letterFactor_snd_apply (a : α) (i : Fin (letterFactor a).fst) :
 -- Rewrite before `letterFactor_fst` simplifies the length argument of `List.ofFn`.
 /-- As a list, the factor for `a` is the singleton `[a]`. -/
 @[simp↓]
-theorem ofFn_letterFactor (a : α) : List.ofFn (letterFactor a).snd.val = [a] := (rfl)
+theorem ofFn_letterFactor (a : α) : List.ofFn (letterFactor a).snd.val = [a] := by
+  simp only [letterFactor_fst, List.ofFn_succ, letterFactor_snd_apply, List.ofFn_zero]
 
 /-- The Lyndon factors of length one are precisely the factors of single letters,
 each arising from a unique letter. -/
-theorem _root_.Sigma.fst_eq_one_iff_existsUnique_letterFactor
+theorem fst_eq_one_iff_existsUnique_letterFactor
     (w : Σ d, {v : Fin d → α // (List.ofFn v).IsLyndon}) :
     w.fst = 1 ↔ ∃! a, letterFactor a = w := by
   constructor
@@ -265,7 +266,7 @@ theorem _root_.Sigma.fst_eq_one_iff_existsUnique_letterFactor
 /-- Two one-letter factors agree exactly when their letters agree. -/
 @[simp]
 theorem letterFactor_inj {a b : α} : letterFactor a = letterFactor b ↔ a = b :=
-  ⟨fun h ↦ ((letterFactor b).fst_eq_one_iff_existsUnique_letterFactor.mp
+  ⟨fun h ↦ ((fst_eq_one_iff_existsUnique_letterFactor (letterFactor b)).mp
       (letterFactor_fst b)).unique h rfl,
     congrArg letterFactor⟩
 
