@@ -744,7 +744,8 @@ private theorem exists_fWord_eq_smul (hv : IsGenericQuantumParameter v) (i : ι)
 /-- **Check (rank one)**: for a datum with one simple root `i` and `⟨λ, hᵢ⟩ = n ≥ 0`, the lattice
 `V_A(λ)` is the `ℤ[v, v⁻¹]`-span of the divided powers `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, when `v` is not
 a root of unity. -/
-theorem weylLattice_eq_span_of_subsingleton (hv : IsGenericQuantumParameter v) (i : ι) {n : ℕ} (hn : D.coweight lam i = n) :
+theorem weylLattice_eq_span_of_subsingleton (hv : IsGenericQuantumParameter v) (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) :
     (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] = Submodule.span ℤ[T;T⁻¹]
       (Set.range fun j : Fin (n + 1) =>
         quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam) := by
