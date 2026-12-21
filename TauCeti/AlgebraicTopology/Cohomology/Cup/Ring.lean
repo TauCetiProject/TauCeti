@@ -91,6 +91,8 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
+* `TopCat.bijective_singularCohomologyAlgHom`: a map inducing isomorphisms in every degree induces
+  a bijection of cohomology rings.
 * `TopCat.of_singularCohomologyPow`, `TopCat.singularCohomologyMap_singularCohomologyPow`:
   the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
@@ -519,6 +521,28 @@ theorem singularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (singularCohomologyAlgHom f).comp (singularCohomologyAlgHom g) := by
   ext n a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- A continuous map which induces isomorphisms on cohomology in every degree induces a bijection
+of cohomology rings. -/
+theorem bijective_singularCohomologyAlgHom (f : X ⟶ Y)
+    (hf : ∀ n, IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f n)) :
+    Function.Bijective (singularCohomologyAlgHom (k := k) f) := by
+  have hbij (n : ℕ) := ConcreteCategory.bijective_of_isIso
+    (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f n)
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ DirectSum.ext fun n ↦ ?_, fun y ↦ ?_⟩
+  · refine (hbij n).1 ?_
+    rw [← singularCohomologyAlgHom_apply, hx, DirectSum.zero_apply, DirectSum.zero_apply, map_zero]
+  · induction y using DirectSum.induction_on with
+    | zero => exact ⟨0, map_zero _⟩
+    | add y z hy hz =>
+      obtain ⟨y', rfl⟩ := hy
+      obtain ⟨z', rfl⟩ := hz
+      exact ⟨y' + z', map_add _ _ _⟩
+    | of n a =>
+      obtain ⟨b, rfl⟩ := (hbij n).2 a
+      exact ⟨DirectSum.of _ n b, singularCohomologyAlgHom_of f b⟩
 
 /-- **Pullback on the even cohomology ring**: a continuous map `f : X ⟶ Y` induces a
 homomorphism of commutative `k`-algebras `⨁ i, H²ⁱ(Y; k) → ⨁ i, H²ⁱ(X; k)`, given in each degree
