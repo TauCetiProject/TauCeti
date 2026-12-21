@@ -9,6 +9,7 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Canc
 import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Geometry.Convex.PolyhedralCochain.Complex
 import TauCeti.Geometry.Convex.PolyhedralCochain.Sweep.Homotopy
+import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 import TauCeti.Geometry.ScatteringDiagram.Path.Stokes
 
 /-!
@@ -35,7 +36,8 @@ makes the diagram consistent at order `k + 1`.
   coboundary matches that of the chamber-defect cochain gives a corrected diagram consistent at
   the next order.
 * `DirectedDiagram.IsAdapted.exists_jointSweepCorrection_isLevelConsistent_succ_sum`: on any
-  adapted complex, joint meridians and a swept correction family with this property exist.
+  adapted complex, loops at joints and a swept correction family along them whose adjunction is
+  consistent at the next order exist.
 * `DirectedDiagram.exists_isLevelConsistent_succ_sum`: the central step, stated as the existence
   of a finite family of outgoing walls with pure birth logarithms of order `k + 1` whose
   adjunction is consistent at order `k + 1`.
@@ -85,9 +87,9 @@ variable {C : FinitePolyhedralComplex h} {A : D.IsAdapted (k + 1) C}
   (E : D.JointSweepCorrection (fun j => A.pathPrefunctor.mapPath (p j)) σ)
 
 open PolyhedralCochain in
-/-- **Consistency after a swept correction.** If the swept correction cochain has the same
-coboundary as the chamber-defect cochain `A_k`, then adjoining the swept walls makes the diagram
-consistent at order `k + 1`. -/
+/-- **Consistency after a swept correction.** For `D` consistent at order `k`, if the swept
+correction cochain has the same coboundary as the chamber-defect cochain `A_k`, then adjoining the
+swept walls makes the diagram consistent at order `k + 1`. -/
 theorem isLevelConsistent_succ_sum (T : ChamberTrivialization A) (hk : D.IsLevelConsistent k)
     (hE : coboundary E.cochain = coboundary (map (K).toSubmodule.subtype T.defectCochain)) :
     (D.sum E.diagram).IsLevelConsistent (k + 1) := by
@@ -149,9 +151,8 @@ variable {C : FinitePolyhedralComplex h}
 
 /-- **The central step on an adapted complex.** For a diagram consistent through order `k`
 whose degree-`k + 1` linear terms come from full hyperplanes, an adapted complex at order `k + 1`
-carries joint meridian loops and a swept correction family whose adjunction is consistent at
-order `k + 1`. The meridian loops can be chosen to wind positively for prescribed joint
-orientations. -/
+carries base points `x j` off its walls, loops `p j` at them and a swept correction family along
+these loops whose adjunction is consistent at order `k + 1`. -/
 theorem exists_jointSweepCorrection_isLevelConsistent_succ_sum [Module.Free ℤ Γ]
     (A : D.IsAdapted (k + 1) C) (hk : D.IsLevelConsistent k)
     (σ : C.joints → OrientedCell h 2) (hσ : ∀ j : C.joints, (σ j).carrier = (j : Set V))
@@ -163,20 +164,10 @@ theorem exists_jointSweepCorrection_isLevelConsistent_succ_sum [Module.Free ℤ 
       (p : ∀ j : C.joints, AdmissiblePLPath (x j) (x j))
       (E : D.JointSweepCorrection (fun j => A.pathPrefunctor.mapPath (p j)) σ),
       (D.sum E.diagram).IsLevelConsistent (k + 1) := by
-  let := h.finiteDimensional
-  obtain ⟨y, -, hy⟩ := AffineSubspace.exists_mem_open_genericLocus
-    (fun Q : C.walls => affineSpan ℝ (Q : Set V))
-    (fun Q => (affineSpan ℝ (Q : Set V)).ne_top_of_finrank_direction_add_one_eq
-      (FinitePolyhedralComplex.mem_cellsOfCodimension.mp Q.property).2) isOpen_univ
-    Set.univ_nonempty
-  let b : WallComplement (fun Q : C.walls => (Q : Set V)) :=
-    ⟨y, fun Q hQ => hy Q (subset_affineSpan ℝ _ hQ)⟩
+  obtain ⟨b⟩ := C.nonempty_wallComplement
   obtain ⟨T, -⟩ := A.exists_chamberTrivialization hk b
-  have hq (j : C.joints) : (intrinsicInterior ℝ (j : Set V)).Nonempty :=
-    (intrinsicInterior_nonempty (C.isConvexPolyhedron
-      (FinitePolyhedralComplex.mem_cellsOfCodimension.mp j.property).1).convex).mpr
-      (C.nonempty _ (FinitePolyhedralComplex.mem_cellsOfCodimension.mp j.property).1)
-  choose q hq using hq
+  choose q hq using fun j : C.joints =>
+    C.intrinsicInterior_nonempty (FinitePolyhedralComplex.mem_cellsOfCodimension.mp j.property).1
   choose U hU using fun j : C.joints =>
     Submodule.exists_isCompl (affineSpan ℝ (j : Set V)).direction
   obtain ⟨-, x, p, E, -, hE, hzeta, -⟩ :=
