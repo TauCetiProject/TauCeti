@@ -50,6 +50,12 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `H`-invariant open set moved into itself only by elements of `H`, the map `S / H → X / G` of
   orbit spaces is an open embedding. For `H = ⊥` this recovers
   `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
+* `SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding`: if the map
+  `S / H → X / G` of orbit spaces is a topological embedding, then near each point of `S`, every
+  point whose orbit meets `S` has translates in `S` arbitrarily close to it. This is a partial
+  converse of the embedding criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`: it recovers
+  the local-return hypothesis `hloc`, but not the hypothesis `hS` that only elements of `H` carry a
+  point of `S` into `S`.
 * `MulActionHom.isOpenEmbedding_orbitRelQuotientMap`: an equivariant open embedding descends to an
   open embedding of orbit spaces when the acting-group map is surjective. For instance, an
   inclusion `p ≤ q` of invariant subsets with `p` open induces an open embedding `p / G → q / G`
@@ -206,6 +212,39 @@ theorem _root_.SubMulAction.isEmbedding_orbitRelQuotientMap {H : Subgroup G}
   · -- A point `y ∈ S` over `A` lies in the interior of `E`, hence in `V`.
     exact fun hy ↦ ⟨y, mem_iUnion.mpr ⟨1, by simpa only [mem_preimage, one_smul] using hE y hy⟩,
       rfl⟩
+
+/-- **Embedded slices return near themselves.** Let `S` be an `H`-invariant subset of `X` whose
+orbit map `S / H → X / G` is a topological embedding. Then near every point `s` of `S`, every point
+whose `G`-orbit meets `S` has a translate in `S` lying in any prescribed neighbourhood of `s`. This
+is a partial converse of the criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`: it recovers
+the local-return hypothesis `hloc`, but not the hypothesis `hS` that only elements of `H` carry a
+point of `S` into `S`. -/
+theorem _root_.SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding {H : Subgroup G}
+    (S : SubMulAction H X) (hS : IsEmbedding S.orbitRelQuotientMap) {s : X} (hs : s ∈ S)
+    {O : Set X} (hO : O ∈ 𝓝 s) :
+    ∀ᶠ y in 𝓝 s, (∃ g : G, g • y ∈ S) → ∃ g : G, g • y ∈ S ∧ g • y ∈ O := by
+  have : ContinuousConstSMul H S :=
+    ⟨fun k ↦ ((continuous_const_smul (k : G)).comp continuous_subtypeVal).subtype_mk _⟩
+  -- The orbits through the points of `S` in the interior of `O` form an open set `A` of `S / H`.
+  set A : Set (orbitRel.Quotient H S) :=
+    Quotient.mk (orbitRel H S) '' (Subtype.val ⁻¹' interior O)
+  have hA : IsOpen A := isOpenMap_quotient_mk'_mul _
+    (isOpen_interior.preimage continuous_subtypeVal)
+  -- It is the trace of an open set `B` of `X / G`.
+  obtain ⟨B, hB, hBA⟩ := hS.isInducing.isOpen_iff.1 hA
+  have hsB : Quotient.mk (orbitRel G X) s ∈ B := by
+    rw [← S.orbitRelQuotientMap_mk ⟨s, hs⟩, ← mem_preimage, hBA]
+    exact ⟨⟨s, hs⟩, mem_interior_iff_mem_nhds.2 hO, rfl⟩
+  filter_upwards [(hB.preimage continuous_quot_mk).mem_nhds hsB] with y hy ⟨g, hg⟩
+  -- The `H`-orbit of `g • y ∈ S` lies over `B`, so it contains a point of `S ∩ interior O`.
+  have hgy : Quotient.mk (orbitRel H S) ⟨g • y, hg⟩ ∈ A := by
+    rw [← hBA, mem_preimage, S.orbitRelQuotientMap_mk]
+    rwa [show Quotient.mk (orbitRel G X) (g • y) = Quotient.mk (orbitRel G X) y from
+      Quotient.sound (orbitRel_apply.2 ⟨g, rfl⟩)]
+  obtain ⟨z, hzO, hz⟩ := hgy
+  obtain ⟨k, -, hkz⟩ := S.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq.1 hz.symm
+  refine ⟨k * g, ?_, ?_⟩ <;> rw [mul_smul, hkz]
+  exacts [z.property, interior_subset hzO]
 
 end Slice
 

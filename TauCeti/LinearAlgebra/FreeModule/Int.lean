@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.Index.Inverse
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -105,15 +106,12 @@ theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ
     exact Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
   have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   set c := (range f).toAddSubgroup.index
-  let g : N →ₗ[ℤ] M := (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ
-    (c • LinearMap.id).codRestrict (range f) fun y ↦ (range f).toAddSubgroup.nsmul_index_mem y
-  have hfg : f ∘ₗ g = c • LinearMap.id := by
-    ext y
-    simp [g]
-  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, hfg, ?_⟩
-  ext x
-  apply hf
-  simpa using congr($hfg (f x))
+  let g := (f.toAddMonoidHom.indexInverse hf).toIntLinearMap
+  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, ?_, ?_⟩
+  · ext y
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.apply_indexInverse hf y
+  · ext x
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.indexInverse_apply_apply hf x
 
 /-- **The index of the image of a map is the absolute value of its determinant**: for bases `b` of
 `M` and `c` of `N` indexed by the same finite type, the image of a `ℤ`-linear map `f : M → N` has

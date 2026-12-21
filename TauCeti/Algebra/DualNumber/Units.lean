@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.DualNumber.Map
 import TauCeti.RingTheory.Extension.SquareZero.Units
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Units of the dual numbers modulo scalars
@@ -200,5 +201,30 @@ theorem _root_.RingHom.dualNumberUnitsMulEquiv_naturality {A B : Type*} [CommRin
   · apply Units.ext
     simp
   · simp [dualNumberUnitsMulEquiv_snd, ← map_inv]
+
+open DualNumber in
+/-- The normalized infinitesimal coefficient of a unit relating two first-order
+equations satisfies the difference identity after clearing denominators. -/
+theorem _root_.Units.dualNumber_snd_mul_fst_inv_of_mul_eq
+    {A : Type*} [CommRing A] {a b s t : A} (v : (DualNumber A)ˣ)
+    (hv : (v : DualNumber A) * (inl t - inr a) = inl s - inr b) :
+    s * t * (snd (v : DualNumber A) * fst (↑v⁻¹ : DualNumber A)) = a * s - b * t := by
+  let u := (v : DualNumber A).fst
+  set w := (↑v⁻¹ : DualNumber A).fst
+  set r := (v : DualNumber A).snd
+  have hs : u * t = s := by
+    simpa [u] using congrArg fst hv
+  have hr : u * -a + t * r = -b := by
+    simpa [u, r, DualNumber.snd_mul, mul_comm (snd (v : DualNumber A)) t] using congrArg snd hv
+  have huw : u * w = 1 := dualNumber_fst_mul_fst_inv v
+  have hsw : s * w = t := by
+    rw [← hs]
+    linear_combination t * huw
+  have he : t * r = u * a - b := by linear_combination hr
+  calc
+    s * t * (r * w) = s * w * (t * r) := by ring
+    _ = s * w * (u * a - b) := by rw [he]
+    _ = a * s * (u * w) - b * (s * w) := by ring
+    _ = a * s - b * t := by rw [huw, hsw, mul_one]
 
 end TauCeti
