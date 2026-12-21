@@ -11,6 +11,9 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
+public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -282,3 +285,34 @@ theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [Line
     _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
 
 end Fin
+
+open Finset in
+/-- For a nondecreasing sequence, the sum of the squares of the consecutive differences between
+two indices is at most the square of the difference of the values at these indices. -/
+theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
+    {m : ℕ} {g : Fin (m + 1) → R} (hg : Monotone g) (i j : Fin (m + 1)) :
+    ∑ k : Fin m with i ≤ k.castSucc ∧ k.succ ≤ j, (g k.succ - g k.castSucc) ^ 2 ≤
+      (g i - g j) ^ 2 := by
+  rw [sum_filter]
+  rcases lt_or_ge j i with hij | hij
+  · refine (sum_eq_zero fun k _ ↦ ite_eq_right ?_).trans_le
+      (pow_nonneg (sub_nonneg.2 (hg hij.le)) 2)
+    rintro ⟨h₁, h₂⟩
+    exact (h₁.trans (k.castSucc_le_succ.trans h₂)).not_gt hij
+  -- Clamp the index between `i` and `j`: the differences that remain telescope to `g j - g i`.
+  let c : Fin (m + 1) → R := fun k ↦ g (max i (min j k))
+  have hc : Monotone c := fun k l hkl ↦ hg (by gcongr)
+  have htel : ∑ k : Fin m, (c k.succ - c k.castSucc) = g j - g i := by
+    rw [Fin.sum_univ_succ_sub_castSucc]
+    simp [c, Fin.le_last, hij]
+  calc
+    _ ≤ ∑ k : Fin m, (c k.succ - c k.castSucc) ^ 2 := by
+      refine sum_le_sum fun k _ ↦ ?_
+      split_ifs with h
+      · have h₁ : max i (min j k.succ) = k.succ := by grind
+        have h₂ : max i (min j k.castSucc) = k.castSucc := by grind
+        simp only [c, h₁, h₂, le_refl]
+      · exact pow_nonneg (sub_nonneg.2 (hc k.castSucc_le_succ)) 2
+    _ ≤ (∑ k : Fin m, (c k.succ - c k.castSucc)) ^ 2 :=
+      sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hc k.castSucc_le_succ)
+    _ = (g i - g j) ^ 2 := by rw [htel, ← neg_sub, neg_sq]
