@@ -25,17 +25,18 @@ Passing from a family `S` of operators `X →L[𝕜] Y` to a hull does not chang
   which is equivalent to the hull condition by the bipolar theorem
   (`StrongDual.mem_closedAbsConvexHull_insert_zero_iff`).
 * `TauCeti.RBounded.familyBound_balancedHull` and `TauCeti.RBounded.familyBound_absConvexHull`:
-  multiplying the operators by scalars of norm at most one, or passing to the absolutely convex
-  hull, does not change the bound of a field-symmetric law.
+  adjoining all multiples of the operators by scalars of norm at most one, or passing to the
+  absolutely convex hull, does not change the bound of a field-symmetric law. In particular,
+  replacing each operator by such a multiple cannot increase the bound.
 * `TauCeti.RBounded.familyBound_convexHull`: passing to the convex hull does not change the bound,
   for every coefficient law.
 
-The hull may be taken separately at each input: the combination representing `F x` can depend
-on `x`. Fix a finite test and all but one entry of the tuple of outputs. The values of that entry
-for which the random norm is at most a given bound form a closed set, by lower semicontinuity of
-the random norm, a convex set, by the triangle inequality, and a balanced set, by the contraction
-principle for field-symmetric laws. Replacing the entries one at a time by operators of `S` then
-reduces each test for `T` to tests for `S`.
+The hull may be taken separately at each input: the absolutely convex combinations approximating
+`F x` can depend on `x`. Fix a finite test and all but one entry of the tuple of outputs. The
+values of that entry for which the random norm is at most a given bound form a closed set, by
+lower semicontinuity of the random norm, a convex set, by the triangle inequality, and a balanced
+set, by the contraction principle for field-symmetric laws. Replacing the entries one at a time
+by operators of `S` then reduces each test for `T` to tests for `S`.
 
 ## References
 
@@ -68,10 +69,8 @@ private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin
   -- A convex combination in the `j`-th entry is the same convex combination of whole tuples.
   have hdecomp : Function.update y j ((α : 𝕜) • z₁ + (β : 𝕜) • z₂) =
       (α : 𝕜) • Function.update y j z₁ + (β : 𝕜) • Function.update y j z₂ := by
-    ext i
-    rcases eq_or_ne i j with rfl | hi
-    · simp
-    · simp [Function.update_of_ne hi, ← add_smul, ← RCLike.ofReal_add, hαβ]
+    rw [← Function.update_smul, ← Function.update_smul, ← Function.update_add, ← add_smul,
+      ← RCLike.ofReal_add, hαβ, RCLike.ofReal_one, one_smul]
   simp only [mem_ofPred_eq] at hz₁ hz₂ ⊢
   rw [hdecomp]
   calc lawNorm ν p ((α : 𝕜) • Function.update y j z₁ + (β : 𝕜) • Function.update y j z₂)
@@ -80,9 +79,10 @@ private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin
         rw [lawNorm_smul, lawNorm_smul]
         gcongr
     _ = M := by
-        rw [← add_mul, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
-          (norm_nonneg _), RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_nonneg hα,
-          abs_of_nonneg hβ, hαβ, ENNReal.ofReal_one, one_mul]
+        rw [← add_mul]
+        simp only [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg hα, abs_of_nonneg hβ,
+          ← ENNReal.ofReal_add hα hβ, hαβ]
+        simp
 
 /-- For a field-symmetric probability law and `1 ≤ p`, the values of one entry of a tuple for
 which the random norm stays below `M` form a balanced set. -/
@@ -93,14 +93,12 @@ private theorem balanced_setOf_lawNorm_update_le [IsProbabilityMeasure ν]
   -- Scaling the `j`-th entry by `c` scales the tuple by the coefficients `update 1 j c`.
   have heq : Function.update y j (c • z) =
       Function.update (1 : Fin k → 𝕜) j c • Function.update y j z := by
-    ext i
-    rcases eq_or_ne i j with rfl | hi
-    · simp
-    · simp [Function.update_of_ne hi]
-  have hcoef (i : Fin k) : ‖Function.update (1 : Fin k → 𝕜) j c i‖ ≤ (1 : ℝ≥0) := by
-    rcases eq_or_ne i j with rfl | hi
-    · simpa using hc
-    · simp [Function.update_of_ne hi]
+    funext i
+    simpa using
+      (Function.apply_update₂ (fun _ (a : 𝕜) (b : Y) ↦ a • b) (1 : Fin k → 𝕜) y j c z i).symm
+  have hcoef (i : Fin k) : ‖Function.update (1 : Fin k → 𝕜) j c i‖ ≤ (1 : ℝ≥0) :=
+    (Function.forall_update_iff (1 : Fin k → 𝕜) fun _ (a : 𝕜) ↦ ‖a‖ ≤ (1 : ℝ≥0)).2
+      ⟨by simpa using hc, fun _ _ ↦ by simp⟩ i
   simp only [mem_ofPred_eq] at hz ⊢
   rw [heq]
   exact (lawNorm_smul_le_of_forall_norm_le hν hp hcoef _).trans (by simpa using hz)
@@ -196,8 +194,9 @@ theorem familyBound_le_of_forall_enorm_apply_le [IsProbabilityMeasure ν]
   rw [iSup_image]
   exact hT F hF x f
 
-/-- For a field-symmetric probability law and `1 ≤ p`, multiplying the operators of a family by
-scalars of norm at most one does not change its bound. -/
+/-- For a field-symmetric probability law and `1 ≤ p`, adjoining to a family all multiples of its
+operators by scalars of norm at most one does not change its bound. In particular, replacing
+each operator by such a multiple cannot increase the bound. -/
 @[simp]
 theorem familyBound_balancedHull [IsProbabilityMeasure ν] (hν : SymmetricLaw 𝕜 id ν)
     (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
@@ -206,22 +205,6 @@ theorem familyBound_balancedHull [IsProbabilityMeasure ν] (hν : SymmetricLaw �
     (familyBound_mono (subset_balancedHull 𝕜))
   obtain ⟨r, hr, G, hG, rfl⟩ := mem_balancedHull_iff.1 hF
   exact balanced_setOf_lawNorm_update_le hν hp y j M r hr ⟨G x, hM G hG, rfl⟩
-
-/-- For a field-symmetric probability law and `1 ≤ p`, passing to the absolutely convex hull of
-a family does not change its bound. -/
-@[simp]
-theorem familyBound_absConvexHull [IsProbabilityMeasure ν] (hν : SymmetricLaw 𝕜 id ν)
-    (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
-    familyBound ν p q (absConvexHull 𝕜 S) = familyBound ν p q S := by
-  refine le_antisymm (familyBound_le_of_forall_lawNorm_update_le fun F hF x k y j M hM ↦ ?_)
-    (familyBound_mono subset_absConvexHull)
-  -- The operators whose value at `x` satisfies the bound form an absolutely convex set.
-  let ev : (X →L[𝕜] Y) →L[𝕜] Y := ContinuousLinearMap.apply 𝕜 Y x
-  have habs : AbsConvex 𝕜 (ev ⁻¹' {z : Y | lawNorm ν p (Function.update y j z) ≤ M}) :=
-    ⟨(balanced_setOf_lawNorm_update_le hν hp y j M).mulActionHom_preimage
-        ev.toLinearMap.toMulActionHom,
-      (convex_setOf_lawNorm_update_le hp y j M).linear_preimage ev.toLinearMap⟩
-  exact absConvexHull_min (fun G hG ↦ hM G hG) habs hF
 
 /-- For `1 ≤ p`, passing to the convex hull of a family does not change its bound. This holds
 for every coefficient law. -/
@@ -234,5 +217,14 @@ theorem familyBound_convexHull (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
   let ev : (X →L[𝕜] Y) →L[𝕜] Y := ContinuousLinearMap.apply 𝕜 Y x
   exact convexHull_min (fun G hG ↦ hM G hG)
     ((convex_setOf_lawNorm_update_le hp y j M).linear_preimage ev.toLinearMap) hF
+
+/-- For a field-symmetric probability law and `1 ≤ p`, passing to the absolutely convex hull of
+a family does not change its bound. -/
+@[simp]
+theorem familyBound_absConvexHull [IsProbabilityMeasure ν] (hν : SymmetricLaw 𝕜 id ν)
+    (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (absConvexHull 𝕜 S) = familyBound ν p q S := by
+  rw [absConvexHull_eq_convexHull_balancedHull, familyBound_convexHull hp,
+    familyBound_balancedHull hν hp]
 
 end TauCeti.RBounded
