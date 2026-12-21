@@ -30,10 +30,10 @@ sense for entries in any seminormed additive commutative group.
   irreducible matrix lies in its Brualdi set.
 * `Matrix.spectrum_subset_minimalGersgorinSet` shows that every eigenvalue of a square matrix over
   a normed field lies in its minimal Geršgorin set.
-* For an entrywise nonnegative real matrix, every nonnegative upper bound on the spectral
-  radius also bounds the modulus of every point in the complex minimal Geršgorin set
-  (`Matrix.minimalGersgorinSet_map_ofReal_subset_closedBall`). On a nonempty index type the
-  Perron root lies on the frontier of this set, even when the spectral radius is zero
+* `Matrix.minimalGersgorinSet_subset_closedBall` bounds the norm of every point in the minimal
+  Geršgorin set by the spectral radius of the matrix of entrywise norms.
+* For an entrywise nonnegative real matrix on a nonempty index type, the Perron root lies on
+  the frontier of the complex minimal Geršgorin set, even when the spectral radius is zero
   (`Matrix.ofReal_mem_frontier_minimalGersgorinSet`).
 
 ## References
@@ -223,6 +223,20 @@ theorem minimalGersgorinSet_subset_brualdiSet (hA : A.IsWeaklyIrreducible) :
   obtain ⟨v, hv, hv₀, h⟩ := mem_minimalGersgorinSet_iff_exists_nonneg.mp hz
   exact mem_brualdiSet_of_le_sum hA hv hv₀ h
 
+/-- If `r ≥ 0` bounds the spectral radius of the matrix of entrywise norms of `A`, then
+the minimal Geršgorin set of `A` lies in the closed ball of radius `r` about zero. -/
+theorem minimalGersgorinSet_subset_closedBall {r : ℝ} (hr : 0 ≤ r)
+    (hρ : spectralRadius ℂ ((A.map (‖·‖)).map ((↑) : ℝ → ℂ)) ≤ ENNReal.ofReal r) :
+    A.minimalGersgorinSet ⊆ closedBall 0 r := by
+  intro z hz
+  obtain ⟨v, hv, hv₀, h⟩ := mem_minimalGersgorinSet_iff_exists_nonneg.mp hz
+  rw [mem_closedBall_zero_iff, ← ENNReal.ofReal_le_ofReal_iff hr]
+  refine le_trans ?_ hρ
+  refine ofReal_le_spectralRadius_of_smul_le_mulVec (fun i j ↦ by simp) hv hv₀ fun i ↦ ?_
+  rw [Pi.smul_apply, smul_eq_mul, mulVec_apply_eq_sum, ← add_sum_erase _ _ (mem_univ i)]
+  refine (mul_le_mul_of_nonneg_right (norm_le_norm_add_norm_sub' z (A i i)) (hv i)).trans ?_
+  simpa only [add_mul, map_apply, add_le_add_iff_left] using h i
+
 end SeminormedAddCommGroup
 
 section NormedField
@@ -244,20 +258,6 @@ section Nonnegative
 
 variable [Fintype n] {A : Matrix n n ℝ}
 
-/-- If `r ≥ 0` bounds the spectral radius of an entrywise nonnegative matrix, the complex
-minimal Geršgorin set lies in the closed disc of radius `r` about zero. -/
-theorem minimalGersgorinSet_map_ofReal_subset_closedBall (hA : ∀ i j, 0 ≤ A i j) {r : ℝ}
-    (hr : 0 ≤ r) (hρ : spectralRadius ℂ (A.map ((↑) : ℝ → ℂ)) ≤ ENNReal.ofReal r) :
-    (A.map ((↑) : ℝ → ℂ)).minimalGersgorinSet ⊆ closedBall 0 r := by
-  intro z hz
-  obtain ⟨v, hv, hv₀, h⟩ := mem_minimalGersgorinSet_iff_exists_nonneg.mp hz
-  rw [mem_closedBall_zero_iff, ← ENNReal.ofReal_le_ofReal_iff hr]
-  refine le_trans (ofReal_le_spectralRadius_of_smul_le_mulVec hA hv hv₀ fun i ↦ ?_) hρ
-  rw [Pi.smul_apply, smul_eq_mul, mulVec_apply_eq_sum, ← add_sum_erase _ _ (mem_univ i)]
-  refine (mul_le_mul_of_nonneg_right (norm_le_norm_add_norm_sub' z (A i i : ℂ)) (hv i)).trans ?_
-  rw [add_mul, Complex.norm_of_nonneg (hA i i), add_le_add_iff_left]
-  simpa only [map_apply, Complex.norm_of_nonneg, hA] using h i
-
 /-- If an entrywise nonnegative real matrix on a nonempty index type has spectral radius
 `r ≥ 0`, then `r` lies on the frontier of its complex minimal Geršgorin set. This also holds
 for reducible matrices. -/
@@ -270,8 +270,11 @@ theorem ofReal_mem_frontier_minimalGersgorinSet [Nonempty n] (hA : ∀ i j, 0 �
   · rw [← Complex.coe_algebraMap, algebraMap_mem_spectrum_map_iff,
       mem_spectrum_iff_exists_mulVec_eq_smul]
     exact ⟨v, hv₀, hAv⟩
-  · apply Set.notMem_subset (interior_mono
-      (minimalGersgorinSet_map_ofReal_subset_closedBall hA hr hρ.le))
+  · have hnorm : (A.map ((↑) : ℝ → ℂ)).map (‖·‖) = A := by
+      ext i j
+      simp only [map_apply, Complex.norm_of_nonneg, hA]
+    apply Set.notMem_subset (interior_mono
+      (minimalGersgorinSet_subset_closedBall hr (by rw [hnorm, hρ])))
     rw [interior_closedBall', mem_ball_zero_iff, Complex.norm_of_nonneg hr]
     exact lt_irrefl _
 
