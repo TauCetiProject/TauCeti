@@ -13,6 +13,7 @@ import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.Dilation
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -98,8 +99,8 @@ median, and replacing the median by the mean costs a factor `2`
   same for an inequality over `W^{1,p}(B)` on each ball `B`, for every `1 ≤ p ≤ ∞`.
 * `TauCeti.W1p.exists_forall_ball_eLpNorm_value_sub_setAverage_le_iff`: for finite `q`, the
   inequality over `W^{1,p}(B)` holds uniformly on all balls exactly at the exponent `p⋆`.
-* `TauCeti.lintegral_enorm_sub_setAverage_ball_rpow_le_of_contDiffOn`: the scale-invariant
-  inequality on a ball, in lower-integral form, for a function of class `C¹` near the ball.
+* `ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le`: the scale-invariant inequality
+  on a ball, in lower-integral form, for a function of class `C¹` on the closed ball.
 
 ## References
 
@@ -628,15 +629,14 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
 
 /-- **The Sobolev–Poincaré inequality on balls for `C¹` functions.** For an additive Haar
 measure `mu` on a finite-dimensional real inner product space `E` of dimension `n`, a function
-`f : E → ℝ` of class `C¹` on an open set `U` containing the closed ball `closedBall x t`, and
-exponents `1 ≤ q`, `0 < qstar` with `qstar⁻¹ = q⁻¹ - n⁻¹`,
+`f : E → ℝ` of class `C¹` on the closed ball `closedBall x t`, and exponents `1 ≤ q`,
+`0 < qstar` with `qstar⁻¹ = q⁻¹ - n⁻¹`,
 
 `(∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
   ofReal (2 ^ (n + 5) * qstar / mu.real (ball 0 1) ^ n⁻¹) *
   (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹`. -/
-theorem lintegral_enorm_sub_setAverage_ball_rpow_le_of_contDiffOn {f : E → ℝ} {U : Set E}
-    (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) {x : E} {t : ℝ} (htU : closedBall x t ⊆ U)
-    {q qstar : ℝ} (hq : 1 ≤ q) (hqstar : 0 < qstar)
+theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E} {t : ℝ}
+    (hf : ContDiffOn ℝ 1 f (closedBall x t)) {q qstar : ℝ} (hq : 1 ≤ q) (hqstar : 0 < qstar)
     (hexp : qstar⁻¹ = q⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
     (∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 5) * qstar /
@@ -650,36 +650,38 @@ theorem lintegral_enorm_sub_setAverage_ball_rpow_le_of_contDiffOn {f : E → ℝ
         measure_ball_lt_top.ne, ENNReal.zero_rpow_of_pos hqstar], lintegral_zero,
       ENNReal.zero_rpow_of_pos (inv_pos.2 hqstar)]
     exact bot_le
+  -- Realise `f` on `ball x t` as a `W^{1,q}` element via its Lipschitz bound on `closedBall x t`.
   have hn' : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 finrank_pos
   have hq0 : 0 < q := by linarith
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
-  obtain ⟨u, hu_val, hu_grad⟩ :=
-    W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := mu)
-      (Omega := ⟨ball x t, isOpen_ball⟩) (p := ENNReal.ofReal q) hU hf
-      (isCompact_closedBall x t) ball_subset_closedBall htU
+  obtain ⟨K, hK⟩ := hf.exists_lipschitzOnWith one_ne_zero (convex_closedBall x t)
+    (isCompact_closedBall x t)
+  obtain ⟨K₀, hK₀⟩ := (isCompact_closedBall x t).exists_bound_of_continuousOn hf.continuousOn
+  obtain ⟨u, hu_val, hu_grad⟩ := W1p.exists_value_gradient_ae_eq_of_lipschitzOnWith (mu := mu)
+    (Omega := ⟨ball x t, isOpen_ball⟩) (p := ENNReal.ofReal q) (hK.mono ball_subset_closedBall)
+    (fun y hy => (Real.norm_eq_abs _).symm.trans_le (hK₀ y (ball_subset_closedBall hy)))
+    measure_ball_lt_top.ne
+  -- Apply the `W^{1,q}` ball inequality and convert from `eLpNorm` to lower-integral form.
   have hexp' : (ENNReal.ofReal qstar)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = (ENNReal.ofReal q)⁻¹ := by
     rw [← ENNReal.ofReal_inv_of_pos hqstar, ← ENNReal.ofReal_inv_of_pos hq0,
       ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos hn',
       ← ENNReal.ofReal_add (by positivity) (by positivity)]
     congr 1; linarith
-  have hball : ball x t ⊆ U := ball_subset_closedBall.trans htU
-  -- `gradient f` is by definition `(toDual ℝ E).symm ∘ fderiv ℝ f`.
-  have hgrad : ContinuousOn (gradient f) U :=
-    (LinearIsometryEquiv.continuous (InnerProductSpace.toDual ℝ E).symm).comp_continuousOn
-      (hf.continuousOn_fderiv_of_isOpen hU le_rfl)
-  have hsub : ContinuousOn (fun y => f y - ⨍ z in ball x t, f z ∂mu) (ball x t) :=
-    (hf.continuousOn.mono hball).sub continuousOn_const
   have h := W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
     (pstar := ENNReal.ofReal qstar) ENNReal.ofReal_ne_top hexp' (c := x) (R := t) subset_rfl u
   simp only [Opens.coe_mk] at hu_val hu_grad
-  rw [average_congr hu_val, eLpNorm_congr_ae (hu_val.mono fun y hy => congrArg (· - _) hy),
-    eLpNorm_congr_ae hu_grad,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hqstar).ne' ENNReal.ofReal_ne_top
-      (hsub.aestronglyMeasurable measurableSet_ball),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top
-      ((hgrad.mono hball).aestronglyMeasurable measurableSet_ball),
-    ENNReal.toReal_ofReal hqstar.le, ENNReal.toReal_ofReal hq0.le, one_div, one_div] at h
-  exact h
+  have hfm : AEStronglyMeasurable (fun y => f y - ⨍ z in ball x t, f z ∂mu)
+      (mu.restrict (ball x t)) :=
+    ((Lp.aestronglyMeasurable (W1p.value u)).congr hu_val).sub aestronglyMeasurable_const
+  have hgm : AEStronglyMeasurable (gradient f) (mu.restrict (ball x t)) :=
+    (Lp.aestronglyMeasurable (W1p.gradient u)).congr hu_grad
+  rw [average_congr hu_val, eLpNorm_congr_ae (hu_val.mono fun _ hy => congrArg (· - _) hy),
+    eLpNorm_congr_ae hu_grad] at h
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hqstar).ne'
+      ENNReal.ofReal_ne_top hfm,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq0).ne'
+      ENNReal.ofReal_ne_top hgm] at h
+  simpa only [ENNReal.toReal_ofReal hqstar.le, ENNReal.toReal_ofReal hq0.le, one_div] using h
 
 /-! ### Only the critical exponent is uniform over balls -/
 
