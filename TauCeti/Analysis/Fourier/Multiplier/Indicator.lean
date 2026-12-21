@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 /-!
 # Operator coefficients for randomized indicator projections
 
-A randomized Fourier estimate for measurable frequency sets combines with Rademacher-bounded
-operator coefficients on either fibre. A common slice estimate then passes to parameter
+A randomized Fourier estimate combines with Rademacher-bounded operator coefficients on the
+input fibre for arbitrary integrable frequency functions, and on the output fibre for
+measurable frequency projections. A common slice estimate then passes to parameter
 averages of jointly measurable frequency sets. These arguments generalize the interval proofs
 of `RadBound.randomized_intervalProjection_le` and its codomain variant in
 `TauCeti.Analysis.Fourier.RieszTransform.Hilbert.RademacherLocalization`, and
@@ -35,29 +36,29 @@ variable {ι V X Y : Type*} [Fintype ι]
   {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
   {p : ℝ≥0∞} {C K : ℝ≥0}
 
-/-- Rademacher-bounded coefficients following measurable frequency projections multiply
-any randomized projection estimate by the Rademacher bound. -/
-theorem RadBound.randomized_indicator_le
+/-- Rademacher-bounded coefficients multiply any randomized Fourier estimate for an
+integrable family of frequency functions by the Rademacher bound. -/
+theorem RadBound.randomized_comp_le
     {s : Set (X →L[ℂ] Y)} (hA : RadBound p.toReal s K) (hp_top : p ≠ ∞)
     (A : ι → X →L[ℂ] Y) (hAs : ∀ i, A i ∈ s)
-    (S : ι → Set V) (g : ι → V → X)
-    (hi : ∀ i, Integrable (fun ξ ↦ (S i).indicator (g i) ξ))
+    (f g : ι → V → X)
+    (hf : ∀ i, Integrable (f i))
     (hproj : eLpNorm (fun z : V × (ι → Circle) ↦
-      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ (S i).indicator (g i) ξ) z.1) p
+      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (f i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) ≤
       C * eLpNorm (fun z : V × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν))) :
     eLpNorm (fun z : V × (ι → Circle) ↦
-      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ A i ((S i).indicator (g i) ξ)) z.1) p
+      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ A i (f i ξ)) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) ≤
       (K * C : ℝ≥0) * eLpNorm (fun z : V × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  simp_rw [(A _).fourierInv_comp (hi _)]
+  simp_rw [(A _).fourierInv_comp (hf _)]
   have h := hA.eLpNorm_sum_apply_prod_le (ν := ν) (σ := volume) A hAs
-    (fun i ↦ 𝓕⁻ (fun ξ ↦ (S i).indicator (g i) ξ))
-    (fun i ↦ (hi i).continuous_fourierInv.aestronglyMeasurable)
+    (fun i ↦ 𝓕⁻ (f i))
+    (fun i ↦ (hf i).continuous_fourierInv.aestronglyMeasurable)
   rw [ENNReal.ofReal_toReal hp_top] at h
   exact h.trans (by
     simpa only [ENNReal.coe_mul, mul_assoc] using mul_le_mul_right hproj (K : ℝ≥0∞))

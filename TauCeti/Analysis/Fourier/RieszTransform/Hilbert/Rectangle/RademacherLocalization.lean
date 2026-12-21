@@ -69,14 +69,12 @@ theorem RadBound.randomized_rectangleProjection_le
         (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  classical
-  simpa only [← rectangleProjectionSymbol_apply_eq_indicator, ENNReal.coe_pow] using
-    hA.randomized_indicator_le (ν := ν) (C := C ^ Fintype.card d) hp_top A hAs
-      (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g (fun i ↦ by
-        simpa only [← rectangleProjectionSymbol_apply_eq_indicator] using
-          (isFourierSymbol_rectangleProjectionSymbol (X := X) (a i) (b i)).integrable_apply
-            (hg i)) (by
-        simpa only [← rectangleProjectionSymbol_apply_eq_indicator, ENNReal.coe_pow] using
+  simpa only [ENNReal.coe_pow] using
+    hA.randomized_comp_le (ν := ν) (C := C ^ Fintype.card d) hp_top A hAs
+      (fun i ξ ↦ rectangleProjectionSymbol X (a i) (b i) ξ (g i ξ)) g
+      (fun i ↦ (isFourierSymbol_rectangleProjectionSymbol (X := X) (a i) (b i)).integrable_apply
+        (hg i)) (by
+        simpa only [ENNReal.coe_pow] using
           hX.randomized_rectangleProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Rectangular projections may act on the output fibre instead. Only its line Hilbert
@@ -153,7 +151,7 @@ theorem eLpNorm_sum_fourierInv_integral_operator_rectangleProjection_le
     A hA B hB hAB g hg
     (by simpa only [← rectangleProjectionSymbol_apply_eq_indicator,
       ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc] using hslice)
-  simpa only [← rectangleProjectionSymbol_comp_eq_indicator,
+  simpa only [← comp_rectangleProjectionSymbol_eq_indicator,
     mul_left_comm, mul_assoc] using hbound
 
 end TauCeti

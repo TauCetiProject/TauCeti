@@ -71,7 +71,7 @@ theorem eLpNorm_sum_fourierInv_integral_intervalProjection_le_of_bound
   have hs (i : ι) : MeasurableSet {z : α × ℝ | z.2 ∈ Ioo (a i z.1) (b i z.1)} :=
     (measurableSet_lt ((ha i).comp measurable_fst) measurable_snd).inter
       (measurableSet_lt measurable_snd ((hb i).comp measurable_fst))
-  simpa only [← intervalProjectionSymbol_comp_eq_indicator] using
+  simpa only [← comp_intervalProjectionSymbol_eq_indicator] using
     eLpNorm_sum_fourierInv_integral_indicator_le_of_bound hp
       (fun i t ↦ Ioo (a i t) (b i t)) hs A hA B hB hAB g hg
       (by simpa only [← intervalProjectionSymbol_apply_eq_indicator] using hslice)

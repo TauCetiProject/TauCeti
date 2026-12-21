@@ -56,7 +56,7 @@ theorem intervalProjectionSymbol_apply_eq_indicator (a b : ℝ) (g : ℝ → X) 
 
 /-- Composing an operator with the interval symbol restricts the constant operator
 family to the open interval. -/
-theorem intervalProjectionSymbol_comp_eq_indicator
+theorem comp_intervalProjectionSymbol_eq_indicator
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     (a b : ℝ) (A : X →L[ℂ] Y) :
     (fun ξ ↦ A.comp (intervalProjectionSymbol X a b ξ)) =

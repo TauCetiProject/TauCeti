@@ -62,7 +62,7 @@ theorem rectangleProjectionSymbol_apply_eq_indicator (a b : d → ℝ)
 
 /-- Composing an operator with the rectangle symbol restricts the constant operator
 family to the open rectangle. -/
-theorem rectangleProjectionSymbol_comp_eq_indicator
+theorem comp_rectangleProjectionSymbol_eq_indicator
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     (a b : d → ℝ) (A : X →L[ℂ] Y) :
     (fun ξ ↦ A.comp (rectangleProjectionSymbol X a b ξ)) =

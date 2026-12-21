@@ -51,15 +51,11 @@ theorem RadBound.randomized_intervalProjection_le
       (K * C : ℝ≥0) * eLpNorm (fun z : ℝ × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  classical
-  simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
-    hA.randomized_indicator_le (ν := ν) hp_top A hAs
-      (fun i ↦ Ioo (a i) (b i)) g (fun i ↦ by
-        simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
-          (isFourierSymbol_intervalProjectionSymbol (X := X) (a i) (b i)).integrable_apply
-            (hg i)) (by
-        simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
-          hX.randomized_intervalProjection_le (ν := ν) hp a b g hg hgp)
+  exact hA.randomized_comp_le (ν := ν) hp_top A hAs
+    (fun i ξ ↦ intervalProjectionSymbol X (a i) (b i) ξ (g i ξ)) g
+    (fun i ↦ (isFourierSymbol_intervalProjectionSymbol (X := X) (a i) (b i)).integrable_apply
+      (hg i))
+    (hX.randomized_intervalProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Interval projections may instead act on the output space; only its Hilbert bound
 is needed for the same randomized operator-coefficient estimate. -/
