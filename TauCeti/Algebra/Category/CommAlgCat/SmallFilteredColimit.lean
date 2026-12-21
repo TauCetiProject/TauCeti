@@ -20,15 +20,14 @@ import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 # Small filtered colimits of commutative algebras
 
 An essentially small algebra-valued diagram whose base ring is small in the algebra universe has a
-colimit algebra with canonical stage maps and a descent map for each cocone. The stage maps
-generate the colimit algebra (`adjoin_range_stage_eq_top`), so algebra maps out of it into a target
-in any universe are determined stagewise (`hom_ext`), both deduced from the general colimit-cocone
-lemmas in `TauCeti.Algebra.Category.CommAlgCat.HasColimits`. When the indexing category is also
-filtered, every element of the colimit comes from some stage and every finite family comes from a
-common stage. A compatible family of stage maps into a target in any universe descends to the
-colimit algebra, and any colimit cocone on the diagram inherits this descent via its canonical
-isomorphism with the colimit algebra. These interfaces are shared by the henselization,
-strict-henselization, and ind-étale lifting constructions.
+colimit algebra with canonical stage maps and a descent map for each cocone. Algebra maps out of
+the colimit into a target in any universe are determined stagewise (`hom_ext`), deduced from the
+general colimit-cocone lemmas in `TauCeti.Algebra.Category.CommAlgCat.HasColimits`. When the
+indexing category is also filtered, every element of the colimit comes from some stage and every
+finite family comes from a common stage. A compatible family of stage maps into a target in any
+universe descends to the colimit algebra, and any colimit cocone on the diagram inherits this
+descent via its canonical isomorphism with the colimit algebra. These interfaces are shared by the
+henselization, strict-henselization, and ind-étale lifting constructions.
 -/
 
 public section
@@ -145,12 +144,6 @@ theorem exists_stage_family [IsFiltered Index] {ι : Type*} [Finite ι]
       ∀ i, stage functor object (values i) = elements i :=
   have := preservesColimitsOfShape_forget (Base := Base) (Index := Index)
   Concrete.isColimit_exists_rep_fin functor (colimit.isColimit functor) elements
-
-/-- The stage maps generate the colimit algebra. -/
-theorem adjoin_range_stage_eq_top :
-    Algebra.adjoin Base (Set.range fun p : Σ object, functor.obj object =>
-      stage functor p.1 p.2) = ⊤ :=
-  CommAlgCat.adjoin_range_ι_eq_top_of_isColimit (colimit.isColimit functor)
 
 /-- Algebra maps out of the colimit into a target in any universe agree when they agree on each
 stage. -/
