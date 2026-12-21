@@ -19,11 +19,19 @@ import TauCeti.Topology.Instances.Matrix.LocallyConstant
 Let `O` be a subring of a commutative topological ring `A`, such as the integers of a finite
 product of non-archimedean local fields. The standard row and column data of an integral matrix
 `s` are extended by zero from integral matrices. They are locally constant when `O` is open and
-the character `χ` of `O` is locally constant, and compactly supported when `O` is compact.
+the character `χ` of `O` is locally constant, and compactly supported when `O` is compact. Over an
+open compact subring, for a locally constant `χ`, they are packaged as compactly supported locally
+constant functions (`LocallyConstant.compactlySupported`) of the matrix entries.
 
 A tame character is locally constant: its inverse on units is inflated from a character of the
 residue ring along the reduction modulo a uniformizer, which is locally constant
 (`MulChar.isLocallyConstant_of_comp_eq_inv`, `TauCeti.isLocallyConstant_of_ker_eq_span`).
+
+## Main definitions
+
+* `Subring.standardRowSchwartzBruhat`, `Subring.standardColSchwartzBruhat`: over an open compact
+  subring, the standard data of a locally constant character, as compactly supported
+  locally constant functions of the entries `(i, j) ↦ x i j` of a matrix `x`.
 
 ## Main results
 
@@ -31,12 +39,6 @@ residue ring along the reduction modulo a uniformizer, which is locally constant
   the standard data of a locally constant character over an open subring are locally constant.
 * `Subring.hasCompactSupport_standardRowDatum`, `Subring.hasCompactSupport_standardColDatum`:
   over a compact subring the standard data have compact support.
-
-## Main definitions
-
-* `Subring.standardRowSchwartzBruhat`, `Subring.standardColSchwartzBruhat`: over an open compact
-  subring, the standard data of a locally constant character, as compactly supported
-  locally constant functions of the entries `(i, j) ↦ x i j` of a matrix `x`.
 
 The support of the column datum consists of matrices with an integral left inverse by
 `Subring.exists_leftInverse_of_standardColDatum_ne_zero`.

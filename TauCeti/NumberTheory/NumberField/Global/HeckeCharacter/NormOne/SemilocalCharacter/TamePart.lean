@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MulChar.Prod
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.Basic
 
 /-!
-# The integral character of a split tame character
+# The integral character of a character with a tame part
 
 Let `E` be a CM field, `ν` a continuous character of the norm-one ideles of `E` with values in the
 circle and `S` a finite set of finite places. The integral character of `ν` at `S`
