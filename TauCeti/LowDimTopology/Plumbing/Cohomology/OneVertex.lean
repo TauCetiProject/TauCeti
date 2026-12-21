@@ -14,8 +14,9 @@ import TauCeti.Algebra.Polynomial.DivX
 # Némethi's lattice cohomology of a single vertex
 
 This file computes Némethi's lattice cohomology `H^*(Γ, k)` (Némethi, §3.1.4 and §3.2.1;
-`TauCeti.PlumbingGraph.genusLatticeCohomology`) for graphs with one vertex, and in particular for
-the `(-1)`-vertex of genus zero and of genus one, the checks of Némethi's Example 4.2.4.
+`TauCeti.PlumbingGraph.genusLatticeCohomology`) for graphs with one vertex: in every degree but
+zero, in degree zero for a vertex of genus zero, and in degree zero for the `(-1)`-vertex of genus
+one of Némethi's Example 4.2.4.
 
 **Rank one: concentration in degree zero.** When the lattice has rank one, its cubes are the
 lattice points `[n]` and the edges `[n, n + 1]`, so the cochains of every dimension other than `0`
@@ -29,44 +30,45 @@ cohomology vanishes in every degree but zero
 particular for every one-vertex plumbing graph of any framing and genus
 (`TauCeti.PlumbingGraph.isZero_genusLatticeCohomology_of_unique`).
 
-**The `(-1)`-vertex.** Take the vertex of framing `-1` with the characteristic covector
+**Genus zero.** Take the vertex of framing `-p` with a characteristic covector `k` such that
+`|k(E)| ≤ p`. The characteristic weight `χ(n E) = (p n² - k(E) n) / 2` is nonnegative, vanishes at
+`0`, and does not decrease along the edge `[n, n + 1]` for `n ≥ 0` nor along `[n - 1, n]` for
+`n ≤ 0`. In genus zero the edge weighs the larger weight of its ends, so along every edge the end
+further from `0` carries no power of `U` in the coboundary and the value of a cocycle there is a
+multiple of its value at the end nearer to `0`. So a cocycle is determined by its value at `[0]`,
+and `H⁰`, the module of cocycles (`TauCeti.PlumbingGraph.genusLatticeCohomologyZeroEquiv`), is
+`T⁺` (`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv`), the class of a cocycle going
+to its value `φ[0]`. The inverse is Némethi's augmentation `T⁺ → H⁰`
+(`TauCeti.PlumbingCube.latticeCochainAugmentation` for the minimal weight `0`), so the reduced
+cohomology `H⁰_red` vanishes. For the `(-1)`-vertex this is the check of Némethi's genus-zero
+`(-1)`-vertex with the canonical covector `k(E) = -1`, whose weight `χ(n E) = n (n + 1) / 2` has the
+minima `[-1]` and `[0]`; it also covers the conjugate covector `k(E) = 1`.
+
+**The genus-one `(-1)`-vertex.** Take the vertex of framing `-1` with the characteristic covector
 `k(E) = 1`. The characteristic weight `χ(n E) = n (n - 1) / 2` increases by `n` along the edge
 `[n, n + 1]`, so its jump vanishes only on the edge `[0, 1]`, between the two minima `[0]` and
 `[1]` of weight `0`. For genus `g ≤ 1` the genus correction `M^g(|n|)` vanishes on every other edge,
-and the edge `[0, 1]` weighs `M^g(0)`, which is `0` in genus zero and `1` in genus one. So a
-`0`-cochain `φ` is a cocycle exactly when
+and the edge `[0, 1]` weighs `M^g(0)`, which is `1` in genus one. So a `0`-cochain `φ` is a cocycle
+exactly when
 
 * `φ[n + 1] = U ^ n φ[n]` for `n ≥ 1`,
 * `φ[n] = U ^ (-n) φ[n + 1]` for `n ≤ -1`,
-* `U ^ M^g(0) φ[0] = U ^ M^g(0) φ[1]`.
+* `U φ[0] = U φ[1]`.
 
-A cocycle is thus determined by its values at the two minima, subject to the last relation, and
-`H⁰` is the module of cocycles (`TauCeti.PlumbingGraph.genusLatticeCohomologyZeroEquiv`):
-
-* in genus zero, `φ[0] = φ[1]` and `H⁰ ≅ T⁺`
-  (`TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv`), the class of a cocycle
-  going to its value `φ[0]`;
-* in genus one, `U φ[0] = U φ[1]`, the difference `φ[1] - φ[0]` is a multiple of `1 = U⁰`, the
-  element of `T⁺` killed by `U`, and `H⁰ ≅ T⁺ ⊕ R[U] / (U)`
-  (`TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv`), the class of a cocycle
-  going to `(φ[0], c)` where `φ[1] - φ[0] = c U⁰`.
-
-In both cases the tower summand is the image of Némethi's augmentation `T⁺ → H⁰`
-(`TauCeti.PlumbingCube.latticeCochainAugmentation` for the minimal weight `0`), so the reduced
-cohomology `H⁰_red` is `0` in genus zero and `R[U] / (U)`, a copy of `R` in degree `0`, in genus
-one. This is Némethi's `H⁰ = T⁺₀ ⊕ T₀(1)` of Example 4.2.4: a cocycle of degree `d` has values of
-degree `d` at the two lattice points of weight `0`. The spherical rule, which forgets the genus,
-gives the genus-zero answer `T⁺₀` and loses the summand `T₀(1)`; the homological counterpart is
-`TauCeti.genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv`.
-
-For the conjugate covector `k(E) = -1` the weight `x (x + 1) / 2` is that of `k(E) = 1` reflected
-by `x ↦ -x`, with its two minima at `[-1]` and `[0]`, and the computation is the same with
-`[-1], [0]` in place of `[0], [1]`.
+A cocycle is thus determined by its values at the two minima, subject to the last relation: the
+difference `φ[1] - φ[0]` is a multiple of `1 = U⁰`, the element of `T⁺` killed by `U`, and
+`H⁰ ≅ T⁺ ⊕ R[U] / (U)` (`TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv`), the
+class of a cocycle going to `(φ[0], c)` where `φ[1] - φ[0] = c U⁰`. The tower summand is again the
+image of the augmentation, so the reduced cohomology `H⁰_red` is `R[U] / (U)`, a copy of `R` in
+degree `0`. This is Némethi's `H⁰ = T⁺₀ ⊕ T₀(1)` of Example 4.2.4: a cocycle of degree `d` has
+values of degree `d` at the two lattice points of weight `0`. The spherical rule, which forgets the
+genus, gives the genus-zero answer `T⁺₀` and loses the summand `T₀(1)`; the homological counterpart
+is `TauCeti.genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv`.
 
 ## Main definitions
 
-* `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv`: `H⁰ ≅ T⁺` for the
-  genus-zero `(-1)`-vertex.
+* `TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv`: `H⁰ ≅ T⁺` for a genus-zero
+  vertex of framing `-p` and a characteristic covector with `|k(E)| ≤ p`.
 * `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv`: `H⁰ ≅ T⁺ ⊕ R[U] / (U)` for
   the genus-one `(-1)`-vertex.
 
@@ -76,10 +78,10 @@ by `x ↦ -x`, with its two minima at `[-1]` and `[0]`, and the computation is t
   outside degree zero.
 * `TauCeti.PlumbingGraph.isZero_genusLatticeCohomology_of_unique`: so does Némethi's cohomology of
   a one-vertex plumbing graph.
-* `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv_apply`,
+* `TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_apply`,
   `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_apply`: the isomorphisms on
   a cocycle.
-* `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv_symm_apply`,
+* `TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_symm_apply`,
   `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk_zero`: the tower
   summand is the image of the augmentation.
 * `TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk`: the inverse
@@ -237,37 +239,196 @@ theorem PlumbingGraph.isZero_genusLatticeCohomology_of_unique {V : Type*} [Linea
     ← PlumbingCube.latticeCohomology_def]
   exact PlumbingCube.isZero_latticeCohomology_of_unique _ hq
 
-/-! ### The `(-1)`-vertex of genus at most one -/
+/-! ### A single vertex of genus zero, and the `(-1)`-vertex of genus one -/
 
-section NegOneVertex
+section OneVertex
 
 open PlumbingGraph PlumbingCube
 
 variable (R : Type*) [CommRing R]
 
-/-- The characteristic covector `1` of the `(-1)`-framed vertex. -/
-private abbrev κ : (oneVertexPlumbing (-1)).characteristicVectors :=
-  ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩
-
 /-- The lattice point `n E`, as a cube. -/
 private abbrev vtx (n : ℤ) : PlumbingCube (Fin 1) := ⟨fun _ => n, ∅⟩
 
 /-- The coboundary of a cochain on the edge `[n, n + 1]`. -/
-private theorem latticeCoboundary_apply_edge (g : Fin 1 → ℕ)
-    (φ : PlumbingCube (Fin 1) → TowerPlus R) (n : ℤ) :
-    latticeCoboundary R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) φ ⟨fun _ => n, {0}⟩ =
-      (X : R[X]) ^ oneVertexPlumbingNegOneUpperExponent g n • φ (vtx (n + 1)) -
-        (X : R[X]) ^ oneVertexPlumbingNegOneLowerExponent g n • φ (vtx n) := by
+private theorem latticeCoboundary_apply_edge {P : PlumbingGraph (Fin 1)}
+    (k : P.characteristicVectors) (g : Fin 1 → ℕ) (φ : PlumbingCube (Fin 1) → TowerPlus R)
+    (n : ℤ) :
+    latticeCoboundary R (P.genusCubeWeight k g) φ ⟨fun _ => n, {0}⟩ =
+      (X : R[X]) ^ P.genusUpperEdgeExponent k g (fun _ => n) 0 • φ (vtx (n + 1)) -
+        (X : R[X]) ^ P.genusLowerEdgeExponent k g (fun _ => n) 0 • φ (vtx n) := by
   simp [latticeCoboundary_apply_mk_singleton, const_add_single_of_subsingleton,
-    oneVertexPlumbingNegOneLowerExponent_def, oneVertexPlumbingNegOneUpperExponent_def]
+    genusLowerEdgeExponent_def, genusUpperEdgeExponent_def]
 
 /-- Along the edge `[n, n + 1]`, the values of a cocycle at its two ends are related by the
 exponents of the edge. -/
-private theorem cocycle_edge {g : Fin 1 → ℕ} {φ : PlumbingCube (Fin 1) → TowerPlus R}
-    (hφ : latticeCoboundary R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) φ = 0) (n : ℤ) :
-    (X : R[X]) ^ oneVertexPlumbingNegOneUpperExponent g n • φ (vtx (n + 1)) =
-      (X : R[X]) ^ oneVertexPlumbingNegOneLowerExponent g n • φ (vtx n) := by
+private theorem cocycle_edge {P : PlumbingGraph (Fin 1)} {k : P.characteristicVectors}
+    {g : Fin 1 → ℕ} {φ : PlumbingCube (Fin 1) → TowerPlus R}
+    (hφ : latticeCoboundary R (P.genusCubeWeight k g) φ = 0) (n : ℤ) :
+    (X : R[X]) ^ P.genusUpperEdgeExponent k g (fun _ => n) 0 • φ (vtx (n + 1)) =
+      (X : R[X]) ^ P.genusLowerEdgeExponent k g (fun _ => n) 0 • φ (vtx n) := by
   rw [← sub_eq_zero, ← latticeCoboundary_apply_edge, hφ, Pi.zero_apply]
+
+/-- When the characteristic weights of the lattice points are nonnegative, so are the weights of
+all cubes. -/
+private theorem genusCubeWeight_nonneg {P : PlumbingGraph (Fin 1)} {k : P.characteristicVectors}
+    (hk : ∀ n : ℤ, 0 ≤ P.characteristicWeight k (fun _ => n)) (g : Fin 1 → ℕ)
+    (C : PlumbingCube (Fin 1)) : 0 ≤ P.genusCubeWeight k g C := by
+  obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton <;>
+    exact (hk n).trans (P.characteristicWeight_base_le_genusCubeWeight k g _)
+
+/-- The augmentation for the minimal weight `0`, a `0`-cocycle. -/
+private theorem augmentation_mem_latticeZeroCocycles {P : PlumbingGraph (Fin 1)}
+    {k : P.characteristicVectors} (hk : ∀ n : ℤ, 0 ≤ P.characteristicWeight k (fun _ => n))
+    (g : Fin 1 → ℕ) (t : TowerPlus R) :
+    latticeCochainAugmentation R (P.genusCubeWeight k g) 0 t ∈
+      latticeZeroCocycles R (P.genusCubeWeight k g) :=
+  mem_latticeZeroCocycles_iff.2 ⟨latticeCochainAugmentation_mem_latticeCochains _ _ t,
+    LinearMap.congr_fun (latticeCoboundary_comp_latticeCochainAugmentation
+      (P.isFaceMonotone_genusCubeWeight k g) fun C _ => genusCubeWeight_nonneg hk g C) t⟩
+
+/-- The augmentation takes the value `t` at a lattice point of weight `0`. -/
+private theorem augmentation_apply_vtx {P : PlumbingGraph (Fin 1)} {k : P.characteristicVectors}
+    (g : Fin 1 → ℕ) (t : TowerPlus R) {n : ℤ} (hn : P.characteristicWeight k (fun _ => n) = 0) :
+    latticeCochainAugmentation R (P.genusCubeWeight k g) 0 t (vtx n) = t := by
+  rw [latticeCochainAugmentation_apply_of_dimension_eq_zero _ _ _ (by simp [vtx]), vtx,
+    genusCubeWeight_mk_empty, hn]
+  simp
+
+/-! #### Genus zero -/
+
+variable {p : ℤ} {k : (oneVertexPlumbing (-p)).characteristicVectors}
+
+/-- On the vertex of framing `-p`, the lattice point `n E` has the weight
+`χ(n E) = (p n² - k(E) n) / 2`. -/
+private theorem two_mul_characteristicWeight_vtx (n : ℤ) :
+    2 * (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) =
+      p * n ^ 2 - k.val 0 * n := by
+  rw [PlumbingGraph.two_mul_characteristicWeight, PlumbingGraph.characteristicWeightNumerator_def,
+    PlumbingGraph.intersectionForm_apply, oneVertexPlumbing_intersectionMatrix]
+  simp only [Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val_fin_one]
+  ring
+
+/-- For `|k(E)| ≤ p` the weight does not decrease along the edge `[n, n + 1]` for `n ≥ 0`. -/
+private theorem characteristicWeight_vtx_le_add_one (hk : |k.val 0| ≤ p) {n : ℤ} (hn : 0 ≤ n) :
+    (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) ≤
+      (oneVertexPlumbing (-p)).characteristicWeight k ((fun _ => n) + Pi.single 0 1) := by
+  rw [const_add_single_of_subsingleton]
+  have h := two_mul_characteristicWeight_vtx (k := k) n
+  have h1 := two_mul_characteristicWeight_vtx (k := k) (n + 1)
+  obtain ⟨-, hk₂⟩ := abs_le.1 hk
+  nlinarith [mul_nonneg ((abs_nonneg _).trans hk) hn]
+
+/-- For `|k(E)| ≤ p` the weight does not increase along the edge `[n, n + 1]` for `n ≤ -1`. -/
+private theorem characteristicWeight_vtx_add_one_le (hk : |k.val 0| ≤ p) {n : ℤ} (hn : n ≤ -1) :
+    (oneVertexPlumbing (-p)).characteristicWeight k ((fun _ => n) + Pi.single 0 1) ≤
+      (oneVertexPlumbing (-p)).characteristicWeight k (fun _ => n) := by
+  rw [const_add_single_of_subsingleton]
+  have h := two_mul_characteristicWeight_vtx (k := k) n
+  have h1 := two_mul_characteristicWeight_vtx (k := k) (n + 1)
+  obtain ⟨hk₁, -⟩ := abs_le.1 hk
+  nlinarith [mul_nonneg ((abs_nonneg _).trans hk) (by omega : (0 : ℤ) ≤ -n - 1)]
+
+/-- **In genus zero a cocycle is determined by its value at `[0]`**, for `|k(E)| ≤ p`: the weight
+does not decrease away from `0`, so along every edge the end further from `0` carries no power of
+`U` and its value is that of the nearer end, multiplied by a power of `U`. -/
+private theorem eq_zero_of_mem_latticeZeroCocycles_genus_zero (hk : |k.val 0| ≤ p)
+    {φ : PlumbingCube (Fin 1) → TowerPlus R}
+    (hφ : φ ∈ latticeZeroCocycles R ((oneVertexPlumbing (-p)).genusCubeWeight k 0))
+    (h0 : φ (vtx 0) = 0) : φ = 0 := by
+  have hpos : ∀ j : ℕ, φ (vtx j) = 0 := by
+    intro j
+    induction j with
+    | zero => simpa using h0
+    | succ j ih =>
+      have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 j
+      rw [genusUpperEdgeExponent_eq_zero_of_le _ _ _
+          (characteristicWeight_vtx_le_add_one hk (Nat.cast_nonneg j)) (Nat.zero_le _),
+        pow_zero, one_smul, ih, smul_zero] at h
+      rw [Nat.cast_succ, h]
+  have hneg : ∀ j : ℕ, φ (vtx (-j)) = 0 := by
+    intro j
+    induction j with
+    | zero => simpa using h0
+    | succ j ih =>
+      have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (-(j + 1 : ℕ))
+      rw [genusLowerEdgeExponent_eq_zero_of_le _ _ _
+          (characteristicWeight_vtx_add_one_le hk (by omega)) (Nat.zero_le _), pow_zero, one_smul,
+        neg_natCast_add_one_add_one, ih, smul_zero] at h
+      exact h.symm
+  funext C
+  obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton
+  · rcases le_or_gt 0 n with hn | hn
+    · obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      exact hpos j
+    · obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = -j := ⟨(-n).toNat, by omega⟩
+      exact hneg j
+  · exact mem_latticeCochains_iff.1 (mem_latticeZeroCocycles_iff.1 hφ).1 _ (by simp)
+
+variable (k) in
+/-- In genus zero, a cocycle is read off at `[0]`. -/
+private noncomputable def readZero :
+    latticeZeroCocycles R ((oneVertexPlumbing (-p)).genusCubeWeight k 0) →ₗ[R[X]] TowerPlus R :=
+  (LinearMap.proj (vtx 0)).comp (Submodule.subtype _)
+
+private theorem readZero_apply
+    (φ : latticeZeroCocycles R ((oneVertexPlumbing (-p)).genusCubeWeight k 0)) :
+    readZero R k φ = (φ : PlumbingCube (Fin 1) → TowerPlus R) (vtx 0) :=
+  rfl
+
+private theorem readZero_bijective (hk : |k.val 0| ≤ p) : Function.Bijective (readZero R k) :=
+  ⟨(injective_iff_map_eq_zero _).2 fun φ h0 => Subtype.ext <|
+      eq_zero_of_mem_latticeZeroCocycles_genus_zero R hk φ.property
+        ((readZero_apply R φ).symm.trans h0),
+    fun t => ⟨⟨_, augmentation_mem_latticeZeroCocycles R
+        (fun _ => characteristicWeight_oneVertexPlumbing_nonneg k hk _) 0 t⟩,
+      augmentation_apply_vtx R 0 t (n := 0) ((oneVertexPlumbing (-p)).characteristicWeight_zero k)⟩⟩
+
+variable (k) in
+/-- **Némethi's `H⁰` of a vertex of genus zero** and framing `-p`, for a characteristic covector
+with `|k(E)| ≤ p`, is the tower `T⁺`. The weight `χ(n E) = (p n² - k(E) n) / 2` is nonnegative,
+vanishes at `0` and does not decrease away from `0`, so a cocycle is determined by its value at
+`[0]`, and its class goes to that value
+(`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_apply`). This covers both
+characteristic covectors `k(E) = ±1` of the `(-1)`-vertex: the canonical one `k(E) = -1`, with
+`χ(n E) = n (n + 1) / 2` and minima `[-1]` and `[0]`, and its conjugate `k(E) = 1`, with
+`χ(n E) = n (n - 1) / 2` and minima `[0]` and `[1]`. -/
+noncomputable def genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv (hk : |k.val 0| ≤ p) :
+    (oneVertexPlumbing (-p)).genusLatticeCohomology k 0 R 0 ≃ₗ[R[X]] TowerPlus R :=
+  (oneVertexPlumbing (-p)).genusLatticeCohomologyZeroEquiv k 0 R ≪≫ₗ
+    LinearEquiv.ofBijective (readZero R k) (readZero_bijective R hk)
+
+/-- The isomorphism `H⁰ ≅ T⁺` of a genus-zero vertex reads a cocycle at the lattice point `0`. -/
+theorem genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_apply (hk : |k.val 0| ≤ p)
+    (x : (oneVertexPlumbing (-p)).genusLatticeCohomology k 0 R 0) :
+    genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv R k hk x =
+      ((oneVertexPlumbing (-p)).genusLatticeCohomologyZeroEquiv k 0 R x :
+          PlumbingCube (Fin 1) → TowerPlus R) ⟨fun _ => 0, ∅⟩ := by
+  rw [genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.ofBijective_apply, readZero_apply]
+
+/-- The inverse of `H⁰ ≅ T⁺` for a genus-zero vertex is Némethi's augmentation for the minimal
+weight `0`: the class of `t` is the cocycle `l ↦ U ^ χ(l) t`. So the reduced cohomology vanishes. -/
+theorem genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_symm_apply (hk : |k.val 0| ≤ p)
+    (t : TowerPlus R) :
+    ((oneVertexPlumbing (-p)).genusLatticeCohomologyZeroEquiv k 0 R
+        ((genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv R k hk).symm t) :
+          PlumbingCube (Fin 1) → TowerPlus R) =
+      latticeCochainAugmentation R ((oneVertexPlumbing (-p)).genusCubeWeight k 0) 0 t := by
+  have h : (LinearEquiv.ofBijective (readZero R k) (readZero_bijective R hk)).symm t =
+      ⟨_, augmentation_mem_latticeZeroCocycles R
+        (fun _ => characteristicWeight_oneVertexPlumbing_nonneg k hk _) 0 t⟩ := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, readZero_apply,
+      Submodule.coe_mk,
+      augmentation_apply_vtx R 0 t (n := 0) ((oneVertexPlumbing (-p)).characteristicWeight_zero k)]
+  rw [genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv, LinearEquiv.trans_symm,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, h]
+
+/-! #### Genus one -/
+
+/-- The characteristic covector `1` of the `(-1)`-framed vertex. -/
+private abbrev κ : (oneVertexPlumbing (-1)).characteristicVectors :=
+  ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩
 
 /-- **A cocycle is determined by its values at the two minima** `[0]` and `[1]`, in genus at most
 one. -/
@@ -281,7 +442,8 @@ private theorem eq_zero_of_mem_latticeZeroCocycles {g : Fin 1 → ℕ} (hg : g 0
     | zero => simpa using h1
     | succ k ih =>
       have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (k + 1)
-      rw [oneVertexPlumbingNegOneUpperExponent_of_one_le hg (by omega), pow_zero, one_smul] at h
+      rw [genusUpperEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_genus_le (by omega),
+        pow_zero, one_smul] at h
       rw [Nat.cast_succ, h, ih, smul_zero]
   have hneg : ∀ k : ℕ, φ (vtx (-k)) = 0 := by
     intro k
@@ -289,8 +451,8 @@ private theorem eq_zero_of_mem_latticeZeroCocycles {g : Fin 1 → ℕ} (hg : g 0
     | zero => simpa using h0
     | succ k ih =>
       have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (-(k + 1 : ℕ))
-      rw [oneVertexPlumbingNegOneLowerExponent_of_le_neg_one hg (by omega), pow_zero, one_smul,
-        neg_natCast_add_one_add_one, ih, smul_zero] at h
+      rw [genusLowerEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_le_neg_genus (by omega),
+        pow_zero, one_smul, neg_natCast_add_one_add_one, ih, smul_zero] at h
       exact h.symm
   funext C
   obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton
@@ -300,31 +462,6 @@ private theorem eq_zero_of_mem_latticeZeroCocycles {g : Fin 1 → ℕ} (hg : g 0
     · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -k := ⟨(-n).toNat, by omega⟩
       exact hneg k
   · exact mem_latticeCochains_iff.1 (mem_latticeZeroCocycles_iff.1 hφ).1 _ (by simp)
-
-/-- The characteristic weights of the lattice points are nonnegative. -/
-private theorem genusCubeWeight_nonneg (g : Fin 1 → ℕ) (C : PlumbingCube (Fin 1)) :
-    0 ≤ (oneVertexPlumbing (-1)).genusCubeWeight κ g C := by
-  obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton <;>
-    exact (characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg n).trans
-      ((oneVertexPlumbing (-1)).characteristicWeight_base_le_genusCubeWeight κ g _)
-
-/-- The augmentation for the minimal weight `0`, a `0`-cocycle. -/
-private theorem augmentation_mem_latticeZeroCocycles (g : Fin 1 → ℕ) (t : TowerPlus R) :
-    latticeCochainAugmentation R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) 0 t ∈
-      latticeZeroCocycles R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) :=
-  mem_latticeZeroCocycles_iff.2 ⟨latticeCochainAugmentation_mem_latticeCochains _ _ t,
-    LinearMap.congr_fun (latticeCoboundary_comp_latticeCochainAugmentation
-      ((oneVertexPlumbing (-1)).isFaceMonotone_genusCubeWeight κ g)
-      fun C _ => genusCubeWeight_nonneg g C) t⟩
-
-/-- The augmentation takes the value `t` at a lattice point of weight `0`. -/
-private theorem augmentation_apply_vtx (g : Fin 1 → ℕ) (t : TowerPlus R) {n : ℤ}
-    (hn : (oneVertexPlumbing (-1)).characteristicWeight κ (fun _ => n) = 0) :
-    latticeCochainAugmentation R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) 0 t (vtx n) =
-      t := by
-  rw [latticeCochainAugmentation_apply_of_dimension_eq_zero _ _ _ (by simp [vtx]), vtx,
-    genusCubeWeight_mk_empty, hn]
-  simp
 
 /-- The augmentation takes the value `t` at the minimum `[0]`. -/
 private theorem augmentation_apply_vtx_zero (g : Fin 1 → ℕ) (t : TowerPlus R) :
@@ -336,77 +473,14 @@ private theorem augmentation_apply_vtx_one (g : Fin 1 → ℕ) (t : TowerPlus R)
     latticeCochainAugmentation R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) 0 t (vtx 1) = t :=
   augmentation_apply_vtx R g t characteristicWeight_oneVertexPlumbing_neg_one_one_one
 
-/-! #### Genus zero -/
-
-/-- In genus zero, a cocycle is read off at `[0]`. -/
-private noncomputable def readZero :
-    latticeZeroCocycles R ((oneVertexPlumbing (-1)).genusCubeWeight κ 0) →ₗ[R[X]] TowerPlus R :=
-  (LinearMap.proj (vtx 0)).comp (Submodule.subtype _)
-
-private theorem readZero_apply
-    (φ : latticeZeroCocycles R ((oneVertexPlumbing (-1)).genusCubeWeight κ 0)) :
-    readZero R φ = (φ : PlumbingCube (Fin 1) → TowerPlus R) (vtx 0) :=
-  rfl
-
-private theorem readZero_bijective : Function.Bijective (readZero R) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun φ h0 => Subtype.ext ?_, fun t =>
-    ⟨⟨_, augmentation_mem_latticeZeroCocycles R 0 t⟩, augmentation_apply_vtx_zero R 0 t⟩⟩
-  have h0' := (readZero_apply R φ).symm.trans h0
-  have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 φ.property).2 0
-  rw [oneVertexPlumbingNegOneLowerExponent_zero, oneVertexPlumbingNegOneUpperExponent_zero,
-    Pi.zero_apply, genusCorrection_zero_left, pow_zero, one_smul, one_smul,
-    zero_add, h0'] at h
-  exact eq_zero_of_mem_latticeZeroCocycles R (by simp) φ.property h0' h
-
-/-- **Némethi's `H⁰` of the genus-zero `(-1)`-vertex** with `k(E) = 1` is the tower `T⁺`: a
-cocycle takes equal values at the two minima `[0]` and `[1]` and is determined by them, and its
-class goes to its value at `[0]`
-(`TauCeti.genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv_apply`). -/
-noncomputable def genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv :
-    (oneVertexPlumbing (-1)).genusLatticeCohomology
-        ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ 0 R 0 ≃ₗ[R[X]]
-      TowerPlus R :=
-  (oneVertexPlumbing (-1)).genusLatticeCohomologyZeroEquiv κ 0 R ≪≫ₗ
-    LinearEquiv.ofBijective (readZero R) (readZero_bijective R)
-
-/-- The isomorphism `H⁰ ≅ T⁺` of the genus-zero `(-1)`-vertex reads a cocycle at the lattice point
-`0`. -/
-theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv_apply
-    (x : (oneVertexPlumbing (-1)).genusLatticeCohomology
-      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ 0 R 0) :
-    genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv R x =
-      ((oneVertexPlumbing (-1)).genusLatticeCohomologyZeroEquiv
-        ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ 0 R x :
-          PlumbingCube (Fin 1) → TowerPlus R) ⟨fun _ => 0, ∅⟩ := by
-  rw [genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.ofBijective_apply, readZero_apply]
-
-/-- The inverse of `H⁰ ≅ T⁺` for the genus-zero `(-1)`-vertex is Némethi's augmentation: the class
-of `t` is the cocycle `l ↦ U ^ χ(l) t`. -/
-theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv_symm_apply (t : TowerPlus R) :
-    ((oneVertexPlumbing (-1)).genusLatticeCohomologyZeroEquiv
-        ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ 0 R
-        ((genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv R).symm t) :
-          PlumbingCube (Fin 1) → TowerPlus R) =
-      latticeCochainAugmentation R
-        ((oneVertexPlumbing (-1)).genusCubeWeight
-          ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ 0) 0 t := by
-  have h : (LinearEquiv.ofBijective (readZero R) (readZero_bijective R)).symm t =
-      ⟨_, augmentation_mem_latticeZeroCocycles R 0 t⟩ := by
-    rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, readZero_apply,
-      Submodule.coe_mk, augmentation_apply_vtx_zero R 0 t]
-  rw [genusLatticeCohomologyOneVertexPlumbingNegOneGenusZeroEquiv, LinearEquiv.trans_symm,
-    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, h]
-
-/-! #### Genus one -/
-
 /-- In genus one, `U` kills the difference of the values of a cocycle at the two minima. -/
 private theorem X_smul_sub_eq_zero {φ : PlumbingCube (Fin 1) → TowerPlus R}
     (hφ : φ ∈ latticeZeroCocycles R ((oneVertexPlumbing (-1)).genusCubeWeight κ (fun _ => 1))) :
     (X : R[X]) • (φ (vtx 1) - φ (vtx 0)) = 0 := by
   have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 0
-  rw [oneVertexPlumbingNegOneLowerExponent_zero, oneVertexPlumbingNegOneUpperExponent_zero,
-    genusCorrection_one_zero, pow_one, zero_add] at h
+  rw [genusLowerEdgeExponent_oneVertexPlumbing_neg_one_zero,
+    genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, genusCorrection_one_zero, pow_one,
+    zero_add] at h
   rw [smul_sub, h, sub_self]
 
 /-- In genus one, the multiple of `U⁰` by which a cocycle jumps from `[0]` to `[1]`, modulo `U`. -/
@@ -460,11 +534,12 @@ private theorem jumpCochain_mem_latticeZeroCocycles (a : R) :
     simp [h] at hC
   obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton
   · exact latticeCoboundary_apply_mk_empty _ _ _
-  · rw [Fin.default_eq_zero, latticeCoboundary_apply_edge]
+  · rw [Fin.default_eq_zero, latticeCoboundary_apply_edge R κ]
     by_cases h0 : n = 0
-    · simp [jumpCochain, h0, oneVertexPlumbingNegOneUpperExponent_zero, hX]
+    · simp [jumpCochain, h0, genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, hX]
     by_cases h1 : n = 1
-    · simp [jumpCochain, h1, oneVertexPlumbingNegOneLowerExponent_one (g := fun _ => 1) le_rfl, hX]
+    · simp [jumpCochain, h1,
+        genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one (g := fun _ => 1) le_rfl, hX]
     · simp [jumpCochain, h0, h1]
 
 private theorem jumpCochain_vtx_zero (a : R) : jumpCochain R a (vtx 0) = 0 := by
@@ -486,7 +561,8 @@ private theorem jumpCochain_eq_single [DecidableEq (PlumbingCube (Fin 1))] (a : 
 /-- In genus one, the cocycle `l ↦ U ^ χ(l) t` plus the cochain with the value `q(0) U⁰` at `[1]`
 is read off as `(t, q mod U)`. -/
 private theorem readOne_augmentation_add_jumpCochain (t : TowerPlus R) (q : R[X]) :
-    readOne R ⟨_, add_mem (augmentation_mem_latticeZeroCocycles R _ t)
+    readOne R ⟨_, add_mem (augmentation_mem_latticeZeroCocycles R
+        characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg _ t)
       (jumpCochain_mem_latticeZeroCocycles R (q.coeff 0))⟩ = (t, Ideal.Quotient.mk _ q) := by
   refine Prod.ext ?_ ?_
   · rw [readOne_apply, Submodule.coe_mk, Pi.add_apply, augmentation_apply_vtx_zero R _ t,
@@ -555,7 +631,8 @@ theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk
         ((oneVertexPlumbing (-1)).genusCubeWeight
           ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1)) 0 t := by
   have h : (LinearEquiv.ofBijective (readOne R) (readOne_bijective R)).symm (t, 0) =
-      ⟨_, augmentation_mem_latticeZeroCocycles R _ t⟩ := by
+      ⟨_, augmentation_mem_latticeZeroCocycles R
+        characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg _ t⟩ := by
     simp [LinearEquiv.symm_apply_eq, readOne_apply, readJump_apply, augmentation_apply_vtx_zero,
       augmentation_apply_vtx_one]
   rw [genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv, LinearEquiv.trans_symm,
@@ -577,7 +654,8 @@ theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk
             ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1)) 0 t +
         Pi.single (⟨fun _ => 1, ∅⟩ : PlumbingCube (Fin 1)) (TowerPlus.single 0 (q.coeff 0)) := by
   have h : (LinearEquiv.ofBijective (readOne R) (readOne_bijective R)).symm
-      (t, Ideal.Quotient.mk _ q) = ⟨_, add_mem (augmentation_mem_latticeZeroCocycles R _ t)
+      (t, Ideal.Quotient.mk _ q) = ⟨_, add_mem (augmentation_mem_latticeZeroCocycles R
+        characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg _ t)
         (jumpCochain_mem_latticeZeroCocycles R (q.coeff 0))⟩ := by
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
       readOne_augmentation_add_jumpCochain]
@@ -585,6 +663,6 @@ theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk
     LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, h, Submodule.coe_mk,
     jumpCochain_eq_single]
 
-end NegOneVertex
+end OneVertex
 
 end TauCeti

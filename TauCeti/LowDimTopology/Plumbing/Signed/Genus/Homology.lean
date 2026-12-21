@@ -231,24 +231,27 @@ private theorem 𝒟_single_vtx (n : ℤ) (a : R[X]) : 𝒟 R (Finsupp.single (v
 
 private theorem 𝒟_single_edge (n : ℤ) (a : R[X]) :
     𝒟 R (Finsupp.single (edge n) a) =
-      Finsupp.single (vtx (n + 1)) (a * X ^ oneVertexPlumbingNegOneUpperExponent (fun _ => 1) n) -
-        Finsupp.single (vtx n) (a * X ^ oneVertexPlumbingNegOneLowerExponent (fun _ => 1) n) := by
-  rw [𝒟_eq, edge, genusLatticeDifferential_single,
-    PlumbingCube.signedWeightedBoundaryOnGenerator_def,
+      Finsupp.single (vtx (n + 1)) (a * X ^
+          (oneVertexPlumbing (-1)).genusUpperEdgeExponent κ (fun _ => 1) (fun _ => n) 0) -
+        Finsupp.single (vtx n) (a * X ^
+          (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => n) 0) := by
+  rw [genusUpperEdgeExponent_def, genusLowerEdgeExponent_def, 𝒟_eq, edge,
+    genusLatticeDifferential_single, PlumbingCube.signedWeightedBoundaryOnGenerator_def,
     Finset.sum_eq_single_of_mem ⟨0, Finset.mem_singleton_self 0⟩ (Finset.mem_attach _ _)
       fun b _ hb => absurd (Subsingleton.elim b _) hb]
   simp only [PlumbingCube.directionIndex_def, PlumbingCube.lowerFace_mk, PlumbingCube.upperFace_mk,
     Finset.erase_singleton, le_of_subsingleton, Finset.filter_true, Finset.card_singleton, pow_one,
     genusCubeWeight_mk_singleton, genusCubeWeight_mk_empty, const_add_single_of_subsingleton,
-    ← oneVertexPlumbingNegOneLowerExponent_def, ← oneVertexPlumbingNegOneUpperExponent_def,
     smul_sub, neg_smul, one_smul, smul_neg, Finsupp.smul_single, smul_eq_mul, vtx]
   abel
 
 /-- The coefficient of a lattice point in the boundary of a chain. -/
 private theorem 𝒟_apply_vtx (c : PlumbingCube (Fin 1) →₀ R[X]) (m : ℤ) :
     𝒟 R c (vtx m) =
-      c (edge (m - 1)) * X ^ oneVertexPlumbingNegOneUpperExponent (fun _ => 1) (m - 1) -
-        c (edge m) * X ^ oneVertexPlumbingNegOneLowerExponent (fun _ => 1) m := by
+      c (edge (m - 1)) *
+          X ^ (oneVertexPlumbing (-1)).genusUpperEdgeExponent κ (fun _ => 1) (fun _ => m - 1) 0 -
+        c (edge m) *
+          X ^ (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => m) 0 := by
   classical
   induction c using Finsupp.induction_linear with
   | zero => simp
@@ -313,18 +316,22 @@ private theorem single_sub_single_one_mem_range (j : ℕ) (a : R[X]) :
   induction j generalizing a with
   | zero => simp [χ, characteristicWeight_oneVertexPlumbing_neg_one_one_one]
   | succ j ih =>
-    have hn : (1 : ℤ) ≤ j + 1 := by omega
     have hd := 𝒟_single_edge R (j + 1) a
-    rw [oneVertexPlumbingNegOneUpperExponent_of_one_le le_rfl hn, pow_zero, mul_one] at hd
+    have hu := genusUpperEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_genus_le
+      (g := fun _ => 1) (show ((1 : ℕ) : ℤ) ≤ j + 1 by omega)
+    rw [hu, pow_zero, mul_one] at hd
     -- Both ends of the edge `[j + 1, j + 2]` carry its weight, the upper one with no power of `U`.
     have hχ : (χ (j + 1 + 1)).toNat =
-        oneVertexPlumbingNegOneLowerExponent (fun _ => 1) (j + 1) + (χ (j + 1)).toNat := by
-      have h := oneVertexPlumbingNegOneUpperExponent_add_toNat_eq_lowerExponent_add_toNat
-        (fun _ => 1) (j + 1)
-      rw [oneVertexPlumbingNegOneUpperExponent_of_one_le le_rfl hn, zero_add] at h
+        (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => (j : ℤ) + 1) 0 +
+          (χ (j + 1)).toNat := by
+      have h :=
+        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+          (fun _ => 1) (j + 1)
+      rw [hu, zero_add] at h
       exact h
-    have key := Submodule.add_mem _
-      (ih (a * X ^ oneVertexPlumbingNegOneLowerExponent (fun _ => 1) (j + 1))) ⟨_, hd⟩
+    have key := Submodule.add_mem _ (ih (a * X ^
+      (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => (j : ℤ) + 1) 0))
+      ⟨_, hd⟩
     push_cast
     convert key using 1
     rw [hχ, pow_add, mul_assoc]
@@ -338,20 +345,22 @@ private theorem single_sub_single_zero_mem_range (j : ℕ) (a : R[X]) :
   induction j generalizing a with
   | zero => simp [χ, characteristicWeight_oneVertexPlumbing_neg_one_one_zero]
   | succ j ih =>
-    have hn : -(j : ℤ) - 1 ≤ -1 := by omega
     have hd := 𝒟_single_edge R (-j - 1) a
-    rw [oneVertexPlumbingNegOneLowerExponent_of_le_neg_one le_rfl hn, pow_zero, mul_one,
-      sub_add_cancel] at hd
+    have hl := genusLowerEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_le_neg_genus
+      (g := fun _ => 1) (show -(j : ℤ) - 1 ≤ -((1 : ℕ) : ℤ) by omega)
+    rw [hl, pow_zero, mul_one, sub_add_cancel] at hd
     -- Both ends of the edge `[-j - 1, -j]` carry its weight, the lower one with no power of `U`.
     have hχ : (χ (-j - 1)).toNat =
-        oneVertexPlumbingNegOneUpperExponent (fun _ => 1) (-j - 1) + (χ (-j)).toNat := by
-      have h := oneVertexPlumbingNegOneUpperExponent_add_toNat_eq_lowerExponent_add_toNat
-        (fun _ => 1) (-j - 1)
-      rw [oneVertexPlumbingNegOneLowerExponent_of_le_neg_one le_rfl hn, zero_add,
-        sub_add_cancel] at h
+        (oneVertexPlumbing (-1)).genusUpperEdgeExponent κ (fun _ => 1) (fun _ => -(j : ℤ) - 1) 0 +
+          (χ (-j)).toNat := by
+      have h :=
+        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+          (fun _ => 1) (-j - 1)
+      rw [hl, zero_add, sub_add_cancel] at h
       exact h.symm
-    have key := Submodule.sub_mem _
-      (ih (a * X ^ oneVertexPlumbingNegOneUpperExponent (fun _ => 1) (-j - 1))) ⟨_, hd⟩
+    have key := Submodule.sub_mem _ (ih (a * X ^
+      (oneVertexPlumbing (-1)).genusUpperEdgeExponent κ (fun _ => 1) (fun _ => -(j : ℤ) - 1) 0))
+      ⟨_, hd⟩
     rw [show -((j + 1 : ℕ) : ℤ) = -j - 1 by push_cast; ring]
     convert key using 1
     rw [hχ, pow_add, mul_assoc]
@@ -466,19 +475,22 @@ private theorem read_comp_𝒟 : (read R).comp (𝒟 R) = 0 := by
     refine Prod.ext ?_ ?_
     · -- Both faces carry the weight of the edge.
       simp only [Prod.fst_sub, Prod.fst_zero, mul_assoc, ← pow_add]
-      rw [show oneVertexPlumbingNegOneUpperExponent (fun _ => 1) n + (χ (n + 1)).toNat =
-          oneVertexPlumbingNegOneLowerExponent (fun _ => 1) n + (χ n).toNat from
-        oneVertexPlumbingNegOneUpperExponent_add_toNat_eq_lowerExponent_add_toNat _ _, sub_self]
+      rw [show (oneVertexPlumbing (-1)).genusUpperEdgeExponent κ (fun _ => 1) (fun _ => n) 0 +
+            (χ (n + 1)).toNat =
+          (oneVertexPlumbing (-1)).genusLowerEdgeExponent κ (fun _ => 1) (fun _ => n) 0 +
+            (χ n).toNat from
+        genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_lowerEdgeExponent_add_toNat
+          _ _, sub_self]
     · -- Only the edges `[0, 1]` and `[1, 2]` meet `[1]`, and both faces carry `U` there.
       simp only [Prod.snd_sub, Prod.snd_zero, Finsupp.single_apply, vtx_injective.eq_iff]
       split_ifs with h1 h2 h2
       · omega
       · obtain rfl : n = 0 := by omega
-        rw [oneVertexPlumbingNegOneUpperExponent_zero, genusCorrection_one_zero, pow_one,
-          Submodule.Quotient.mk_zero, sub_zero, mk_mul_X_eq_zero]
+        rw [genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, genusCorrection_one_zero,
+          pow_one, Submodule.Quotient.mk_zero, sub_zero, mk_mul_X_eq_zero]
       · subst h2
-        rw [oneVertexPlumbingNegOneLowerExponent_one le_rfl, pow_one, Submodule.Quotient.mk_zero,
-          zero_sub, mk_mul_X_eq_zero, neg_zero]
+        rw [genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one le_rfl, pow_one,
+          Submodule.Quotient.mk_zero, zero_sub, mk_mul_X_eq_zero, neg_zero]
       · simp
 
 /-- The reading of a cycle only sees its reduction, since the reading vanishes on boundaries. -/
@@ -505,8 +517,9 @@ private theorem mem_range_of_read_eq_zero {z : PlumbingCube (Fin 1) →₀ R[X]}
   -- The reading forces `q = r U` and `p = -q`, and then `p [0] + q [1] = ∂ (r [0, 1])`.
   obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.1 hq
   refine ⟨Finsupp.single (edge 0) r, ?_⟩
-  rw [𝒟_single_edge, oneVertexPlumbingNegOneLowerExponent_zero,
-    oneVertexPlumbingNegOneUpperExponent_zero, genusCorrection_one_zero, pow_one, zero_add,
+  rw [𝒟_single_edge, genusLowerEdgeExponent_oneVertexPlumbing_neg_one_zero,
+    genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, genusCorrection_one_zero, pow_one,
+    zero_add,
     reduce_eq, eq_neg_of_add_eq_zero_left hp, ← hr, Finsupp.single_neg]
   abel
 
@@ -548,8 +561,9 @@ private theorem σ_add (p q p' q' : R[X]) : σ R (p + p') (q + q') = σ R p q + 
 private theorem π_σ_zero_X_mul (r : R[X]) : π R (σ R 0 (r * X)) = 0 := by
   rw [genusLatticeHomologyπ_eq_zero_iff, coe_σ, ← 𝒟_eq]
   refine ⟨Finsupp.single (edge 0) r, ?_⟩
-  rw [𝒟_single_edge, oneVertexPlumbingNegOneLowerExponent_zero,
-    oneVertexPlumbingNegOneUpperExponent_zero, genusCorrection_one_zero, pow_one, zero_add]
+  rw [𝒟_single_edge, genusLowerEdgeExponent_oneVertexPlumbing_neg_one_zero,
+    genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero, genusCorrection_one_zero, pow_one,
+    zero_add]
   simp
 
 /-- The map `R[U] ⊕ R[U] / (U) → ℍ`, `(p, q mod U) ↦ [p [0] + q ([1] - [0])]`. -/

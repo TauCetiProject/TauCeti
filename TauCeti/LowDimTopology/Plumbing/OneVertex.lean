@@ -67,8 +67,10 @@ vertex, whose boundary is the three-sphere, every characteristic covector is spi
   one-vertex plumbing of negative framing.
 * `TauCeti.oneVertexPlumbing_covectorSquare`: the rational square of a covector `k` is
   `k₀² / w`, where `k₀ = k 0`.
-* `TauCeti.oneVertexPlumbing_latticeCorrectionTerm`: for framing `-p < 0` and `|k₀| ≤ p`, where
-  `k₀ = k 0`, the lattice correction term is `(p - k₀²) / (4 p)`.
+* `TauCeti.characteristicWeight_oneVertexPlumbing_nonneg`: for framing `-p` and `|k₀| ≤ p`, where
+  `k₀ = k 0`, the characteristic weights are nonnegative.
+* `TauCeti.oneVertexPlumbing_latticeCorrectionTerm`: for framing `-p < 0` and `|k₀| ≤ p`, the
+  lattice correction term is `(p - k₀²) / (4 p)`.
 * `TauCeti.isCharacteristicVector_oneVertexPlumbing_neg_one_one`: the covector `1` is
   characteristic on the `(-1)`-framed vertex.
 * `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_single`: for that covector the
@@ -463,10 +465,10 @@ theorem oneVertexPlumbing_covectorSquare (w : ℤ) (k : Fin 1 → ℤ) :
     Matrix.adjugate_fin_one, Matrix.one_mulVec, Matrix.det_fin_one_of]
   simp [dotProduct, sq]
 
-/-- On the one-vertex plumbing with framing `-p < 0`, the characteristic weight of a
-characteristic covector `k` with `|k₀| ≤ p`, where `k₀ = k 0`, is nonnegative:
+/-- On the one-vertex plumbing with framing `-p`, the characteristic weight of a characteristic
+covector `k` with `|k₀| ≤ p`, where `k₀ = k 0`, is nonnegative:
 `2 χ_k(x) = p x₀² - k₀ x₀ ≥ 0`, where `x₀ = x 0`. -/
-private theorem oneVertexPlumbing_characteristicWeight_nonneg {p : ℤ}
+theorem characteristicWeight_oneVertexPlumbing_nonneg {p : ℤ}
     (k : (oneVertexPlumbing (-p)).characteristicVectors) (hk : |k.val 0| ≤ p) (x : Fin 1 → ℤ) :
     0 ≤ (oneVertexPlumbing (-p)).characteristicWeight k x := by
   have h2 := (oneVertexPlumbing (-p)).two_mul_characteristicWeight k x
@@ -491,7 +493,7 @@ theorem oneVertexPlumbing_latticeCorrectionTerm {p : ℤ} (hp : 0 < p)
     (oneVertexPlumbing (-p)).latticeCorrectionTerm k = (p - (k.val 0 : ℚ) ^ 2) / (4 * p) := by
   have hm : (oneVertexPlumbing (-p)).sInfCharacteristicWeight k = 0 := by
     refine le_antisymm ?_ ((oneVertexPlumbing (-p)).le_sInfCharacteristicWeight k
-      (oneVertexPlumbing_characteristicWeight_nonneg k hk))
+      (characteristicWeight_oneVertexPlumbing_nonneg k hk))
     simpa using (oneVertexPlumbing (-p)).sInfCharacteristicWeight_le
       (isNegativeDefinite_oneVertexPlumbing (neg_lt_zero.2 hp)) k 0
   have hp' : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne'
@@ -544,9 +546,8 @@ theorem two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one (n : ℤ) :
 lattice point is nonnegative. -/
 theorem characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg (n : ℤ) :
     0 ≤ (oneVertexPlumbing (-1)).characteristicWeight
-      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) := by
-  rcases le_or_gt n 0 with h | h <;>
-    nlinarith [two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one n]
+      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) :=
+  characteristicWeight_oneVertexPlumbing_nonneg _ (by simp) _
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight increases by `n` from the lattice
 point `n E` to `(n + 1) E`. -/
