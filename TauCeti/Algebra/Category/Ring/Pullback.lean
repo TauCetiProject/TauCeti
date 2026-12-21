@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Category.Ring.Constructions
@@ -14,8 +13,6 @@ public import TauCeti.RingTheory.Pullback
 
 import TauCeti.RingTheory.FiberProduct.Basic
 import Mathlib.Algebra.Category.Grp.Adjunctions
-import Mathlib.Algebra.Category.Ring.Adjunctions
-import Mathlib.Algebra.Category.Ring.Limits
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!

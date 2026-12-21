@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.Pushout
 
 import TauCeti.Topology.Category.TopCat.Pushout
-import TauCeti.Algebra.Category.Ring.Pullback
 
 /-!
 # Geometric pushouts of schemes
@@ -137,85 +136,3 @@ theorem of_iSup_eq_top (h : CommSq i j f g) {κ : Type*} (U : κ → Z.Opens) (h
 end IsGeometricPushout
 
 end TauCeti.AlgebraicGeometry
-
-section SectionsAndUnits
-
-open AlgebraicGeometry CategoryTheory
-
-variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-/-- The map `u ↦ (f^* u, g^* u)` on global units. -/
-def unitsPullbackProdHom (f : X ⟶ Z) (g : Y ⟶ Z) : Γ(Z, ⊤)ˣ →* Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ :=
-  MonoidHom.prod (Units.map f.appTop.hom.toMonoidHom) (Units.map g.appTop.hom.toMonoidHom)
-
-/-- The difference map `(uX, uY) ↦ i^* uX * (j^* uY)⁻¹` on global units. -/
-def unitsDiffHom (i : W ⟶ X) (j : W ⟶ Y) : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ →* Γ(W, ⊤)ˣ :=
-  (Units.map i.appTop.hom.toMonoidHom).coprod (Units.map j.appTop.hom.toMonoidHom)⁻¹
-
-@[simp]
-theorem unitsPullbackProdHom_apply (f : X ⟶ Z) (g : Y ⟶ Z) (u : Γ(Z, ⊤)ˣ) :
-    unitsPullbackProdHom f g u =
-      (Units.map f.appTop.hom.toMonoidHom u, Units.map g.appTop.hom.toMonoidHom u) := (rfl)
-
-@[simp]
-theorem unitsDiffHom_apply (i : W ⟶ X) (j : W ⟶ Y) (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    unitsDiffHom i j p =
-      Units.map i.appTop.hom.toMonoidHom p.1 * (Units.map j.appTop.hom.toMonoidHom p.2)⁻¹ := (rfl)
-
-end AlgebraicGeometry.Scheme.Hom
-
-namespace CategoryTheory.IsPushout
-
-open AlgebraicGeometry.Scheme.Hom
-
-/-- The global sections of a pushout form a pullback square of commutative rings. -/
-theorem isPullback_appTop (h : IsPushout i j f g) :
-    IsPullback f.appTop g.appTop i.appTop j.appTop :=
-  (Scheme.Γ.map_isPullback h.op).flip
-
-/-- Two global sections on `Z` with equal pullbacks to `X` and `Y` are equal. -/
-theorem appTop_ext (h : IsPushout i j f g) {r₁ r₂ : Γ(Z, ⊤)}
-    (hX : f.appTop r₁ = f.appTop r₂) (hY : g.appTop r₁ = g.appTop r₂) : r₁ = r₂ :=
-  (h.isPullback_appTop.existsUnique_of_isPullback_commRingCat (f.appTop r₁) (g.appTop r₁) (by
-    have := congrArg (fun k : W ⟶ Z ↦ k.appTop r₁) h.w
-    simpa only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply] using this)).unique
-    ⟨rfl, rfl⟩ ⟨hX.symm, hY.symm⟩
-
-/-- Compatible global sections on `X` and `Y` glue uniquely to a global section on `Z`. -/
-theorem existsUnique_section_top (h : IsPushout i j f g) (x : Γ(X, ⊤)) (y : Γ(Y, ⊤))
-    (hxy : i.appTop x = j.appTop y) :
-    ∃! r : Γ(Z, ⊤), f.appTop r = x ∧ g.appTop r = y :=
-  h.isPullback_appTop.existsUnique_of_isPullback_commRingCat x y hxy
-
-/-- Compatible global units on `X` and `Y` glue uniquely to a global unit on `Z`. -/
-theorem existsUnique_unit_top (h : IsPushout i j f g) (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ)
-    (hxy : i.appTop x.val = j.appTop y.val) :
-    ∃! r : Γ(Z, ⊤)ˣ, f.appTop r.val = x.val ∧ g.appTop r.val = y.val :=
-  h.isPullback_appTop.existsUnique_unit_of_isPullback_commRingCat x y hxy
-
-/-- The pullback map `Γ(Z, ⊤)ˣ → Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ` is injective. -/
-theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
-    Function.Injective (unitsPullbackProdHom f g) := fun _ _ hu ↦
-  Units.ext (h.appTop_ext (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
-
-/-- A pair of global units on `X` and `Y` descends to `Z` if and only if they agree on `W`. -/
-theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
-    (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDiffHom i j p = 1 := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    simp only [unitsPullbackProdHom_apply, unitsDiffHom_apply, mul_inv_eq_one]
-    ext
-    have := congrArg (fun k : W ⟶ Z ↦ k.appTop u.val) h.w
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-      Scheme.Hom.comp_appTop, CommRingCat.comp_apply] using this
-  · intro hp
-    rw [unitsDiffHom_apply, mul_inv_eq_one] at hp
-    obtain ⟨u, ⟨huX, huY⟩, -⟩ := h.existsUnique_unit_top p.1 p.2 (congrArg Units.val hp)
-    exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
-
-end CategoryTheory.IsPushout
-
-end SectionsAndUnits

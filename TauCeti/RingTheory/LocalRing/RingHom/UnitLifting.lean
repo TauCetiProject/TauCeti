@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.RingTheory.QuasiFinite.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!
-# Lifting units after localization of a finite algebra
+# Lifting units after localization of an integral quasi-finite algebra
 
 A unit in a surjective quotient lifts over a neighbourhood of a given prime by clearing
 denominators in the semilocal algebra over the local ring.
@@ -21,20 +21,17 @@ public section
 
 open scoped TensorProduct
 
-universe u
-
 namespace AlgHom
 
-/-- After localizing a finite algebra `A` over `R` at a prime `p`, a unit in a surjective
-quotient `φ : A →ₐ[R] C` lifts to `A` up to denominators in `p.primeCompl`. -/
-theorem exists_unit_lift_data_of_finite_surjective
-    {R A C : Type u} [CommRing R] [CommRing A] [CommRing C]
-    [Algebra R A] [Algebra R C] [Module.Finite R A]
+/-- After localizing an integral quasi-finite algebra `A` over `R` at a prime `p`, a unit in a
+surjective quotient `φ : A →ₐ[R] C` lifts to `A` up to denominators in `p.primeCompl`. -/
+theorem exists_unit_lift_data_of_isIntegral_of_quasiFinite
+    {R A C : Type*} [CommRing R] [CommRing A] [CommRing C]
+    [Algebra R A] [Algebra R C] [Algebra.IsIntegral R A] [Algebra.QuasiFinite R A]
     (φ : A →ₐ[R] C) (hφ : Function.Surjective φ)
     (p : Ideal R) [p.IsPrime] (u : Cˣ) :
-    ∃ (s₁ s₂ s₃ s₄ : p.primeCompl) (a b : A),
-      algebraMap R A s₃.val * (a * b) = algebraMap R A (s₃.val * (s₁.val * s₂.val)) ∧
-      algebraMap R C s₄.val * φ a = algebraMap R C s₄.val * (u.val * algebraMap R C s₁.val) := by
+    ∃ (s₁ s₂ s₃ : p.primeCompl) (a : A), a ∣ algebraMap R A s₂.val ∧
+      algebraMap R C s₃.val * φ a = algebraMap R C s₃.val * (u.val * algebraMap R C s₁.val) := by
   let S := p.primeCompl
   let Rp := Localization.AtPrime p
   let Ap := Rp ⊗[R] A
@@ -53,24 +50,18 @@ theorem exists_unit_lift_data_of_finite_surjective
     (Units.map (algebraMap C Cp).toMonoidHom u)
   have hvp_val : φp vp.val = algebraMap C Cp u.val := congrArg Units.val hvp
   obtain ⟨⟨a, t₁⟩, h₁⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid A S) vp.val
-  obtain ⟨⟨b, t₂⟩, h₂⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid A S) (↑vp⁻¹ : Ap)
+  have ha : IsUnit (algebraMap A Ap a) := h₁ ▸ vp.isUnit.mul (IsLocalization.map_units Ap t₁)
+  obtain ⟨_, ⟨s₂, hs₂, rfl⟩, hdvd⟩ :=
+    (IsLocalization.algebraMap_isUnit_iff (M := Algebra.algebraMapSubmonoid A S)).mp ha
   obtain ⟨s₁, hs₁, hs₁_eq⟩ := t₁.property
-  obtain ⟨s₂, hs₂, hs₂_eq⟩ := t₂.property
-  dsimp only at h₁ h₂
-  rw [← hs₁_eq] at h₁; rw [← hs₂_eq] at h₂
-  have hprod : algebraMap A Ap (a * b) = algebraMap A Ap (algebraMap R A (s₁ * s₂)) := by
-    rw [map_mul, map_mul, map_mul, ← h₁, ← h₂]
-    linear_combination algebraMap A Ap (algebraMap R A s₁) *
-      algebraMap A Ap (algebraMap R A s₂) * vp.mul_inv
-  obtain ⟨⟨_, ⟨s₃, hs₃, rfl⟩⟩, h₃⟩ :=
-    IsLocalization.exists_of_eq (M := Algebra.algebraMapSubmonoid A S) hprod
+  dsimp only at h₁
+  rw [← hs₁_eq] at h₁
   have hliftC : algebraMap C Cp (φ a) = algebraMap C Cp (u.val * algebraMap R C s₁) := by
     have hmap (x : A) : φp (algebraMap A Ap x) = algebraMap C Cp (φ x) :=
       Algebra.TensorProduct.map_tmul (AlgHom.id Rp Rp) φ 1 x
     rw [← hmap a, ← h₁, map_mul, hvp_val, hmap, AlgHom.commutes, map_mul]
-  obtain ⟨⟨_, ⟨s₄, hs₄, rfl⟩⟩, h₄⟩ :=
+  obtain ⟨⟨_, ⟨s₃, hs₃, rfl⟩⟩, h₃⟩ :=
     IsLocalization.exists_of_eq (M := Algebra.algebraMapSubmonoid C S) hliftC
-  exact ⟨⟨s₁, hs₁⟩, ⟨s₂, hs₂⟩, ⟨s₃, hs₃⟩, ⟨s₄, hs₄⟩, a, b,
-    by simpa only [map_mul] using h₃, by simpa only [map_mul] using h₄⟩
+  exact ⟨⟨s₁, hs₁⟩, ⟨s₂, hs₂⟩, ⟨s₃, hs₃⟩, a, hdvd, by simpa only [map_mul] using h₃⟩
 
 end AlgHom

@@ -480,6 +480,7 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
   exact c.val_mul _ _ _ (by simp) (by simp)
 
 /-- Evaluating a unit cocycle on an open cover along `U i ⊓ U j ↪ U i, U j` gives `valInf`. -/
+@[simp]
 lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
     c.val (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i))
       (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j))
@@ -604,22 +605,20 @@ lemma eq_ofOpens (c : UnitCocycle fun a ↦ (U a).ι) :
 
 /-- The overlap transition function of a pulled-back unit cocycle agrees with pulling back the
 overlap transition function along the restricted morphism. -/
-lemma pull_valInf_eq_appTop {Z : Scheme.{u}} {κ : Type u} {U : κ → Z.Opens}
-    {S : Scheme.{u}} (q : S ⟶ Z) (c : UnitCocycle fun a ↦ (U a).ι)
-    (p' : ∀ k, (q ⁻¹ᵁ U k).toScheme ⟶ (U k).toScheme)
-    (w : ∀ k, p' k ≫ (U k).ι = (q ⁻¹ᵁ U k).ι ≫ q) (a b : κ)
-    (pab : (q ⁻¹ᵁ (U a ⊓ U b)).toScheme ⟶ (U a ⊓ U b).toScheme)
-    (ha : pab ≫ Z.homOfLE inf_le_left = S.homOfLE (q.preimage_mono inf_le_left) ≫ p' a)
-    (hb : pab ≫ Z.homOfLE inf_le_right = S.homOfLE (q.preimage_mono inf_le_right) ≫ p' b) :
-    (c.pull (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id) (p' := p') w).valInf
-        a b = pab.appTop (c.valInf a b) := by
+@[simp]
+lemma pull_valInf_eq_appTop {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Opens}
+    (c : UnitCocycle fun a ↦ (U a).ι) {S : Scheme.{u}} (q : S ⟶ Z) (a b : κ) :
+    (c.pull (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
+      (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).valInf a b =
+        (q ∣_ (U a ⊓ U b)).appTop (c.valInf a b) := by
   rw [← val_homOfLE_inf, pull_val, ← val_homOfLE_inf, appTop_val]
-  simp only [ha, hb]
+  simp only [morphismRestrict_homOfLE q (U a ⊓ U b) (U a) inf_le_left,
+    morphismRestrict_homOfLE q (U a ⊓ U b) (U b) inf_le_right]
   rfl
 
 /-- An isomorphism from invertible descent data to a cocycle twist gives chart units
 satisfying the transition equation on intersections. -/
-lemma exists_units_of_iso_twist {Z : Scheme.{u}} {κ : Type u} {U : κ → Z.Opens}
+lemma exists_units_of_iso_twist {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Opens}
     {c : UnitCocycle fun a ↦ (U a).ι}
     {D : qcohPseudofunctor.DescentData fun a ↦ (U a).ι}
     (hD : ∀ a, SheafOfModules.isInvertible (U a).toScheme (D.obj a).obj)

@@ -755,15 +755,6 @@ instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U 
   U.ι.isOpenEmbedding.irreducibleSpace
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-/-- Restricting `f.app U₀ t` to `Y.basicOpen s` gives a unit whenever `t ∣ s`. -/
-lemma Scheme.Hom.isUnit_res_app_of_dvd_basicOpen {U₀ : Y.Opens}
-    {s t : Γ(Y, U₀)} (ht : t ∣ s) :
-    IsUnit (X.presheaf.map (homOfLE (f.preimage_mono (Y.basicOpen_le s))).op (f.app U₀ t)) := by
-  apply X.isUnit_res_of_le_basicOpen (f.app U₀ t)
-  obtain ⟨c, rfl⟩ := ht
-  rw [← f.preimage_basicOpen, Scheme.basicOpen_mul]
-  exact f.preimage_mono inf_le_left
-
 
 /-- The maps on sections induced by `f` and its section `s` compose to the identity
 on any pair of opens on which both maps restrict. -/

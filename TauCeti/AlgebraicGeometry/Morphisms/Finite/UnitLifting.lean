@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.LocalRing.RingHom.UnitLifting
@@ -46,35 +45,32 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
   have hφ (x) : φ x = i.app (f ⁻¹ᵁ U₀) x := rfl
   let u₀ := Units.map
     (W.presheaf.map (homOfLE (i.preimage_mono (f.preimage_mono hU₀U))).op).hom.toMonoidHom u
-  obtain ⟨s₁, s₂, s₃, s₄, a, b, hmul, hlift⟩ := φ.exists_unit_lift_data_of_finite_surjective
+  obtain ⟨s₁, s₂, s₃, a, hdvd, hlift⟩ := φ.exists_unit_lift_data_of_isIntegral_of_quasiFinite
     (i.app_surjective (f ⁻¹ᵁ U₀) (hU₀.preimage f)) (hU₀.primeIdealOf ⟨z, hz₀⟩).asIdeal u₀
-  let s : (hU₀.primeIdealOf ⟨z, hz₀⟩).asIdeal.primeCompl := ⟨s₁.val * s₂.val * s₃.val * s₄.val,
-    mul_mem (mul_mem (mul_mem s₁.property s₂.property) s₃.property) s₄.property⟩
+  let s : (hU₀.primeIdealOf ⟨z, hz₀⟩).asIdeal.primeCompl := ⟨s₁.val * s₂.val * s₃.val,
+    mul_mem (mul_mem s₁.property s₂.property) s₃.property⟩
   let V : Z.Opens := Z.basicOpen s.val
   let ρX := X.presheaf.map (homOfLE (f.preimage_mono (Z.basicOpen_le s.val))).op
   let ρW := W.presheaf.map (homOfLE (i.preimage_mono (f.preimage_mono (Z.basicOpen_le s.val)))).op
-  have hu1 := f.isUnit_res_app_of_dvd_basicOpen (s := s.val) (t := s₁.val)
-    ⟨↑s₂ * ↑s₃ * ↑s₄, by dsimp [s]; ring⟩
-  have hu2 := f.isUnit_res_app_of_dvd_basicOpen (s := s.val) (t := s₂.val)
-    ⟨↑s₁ * ↑s₃ * ↑s₄, by dsimp [s]; ring⟩
-  have hu3 := f.isUnit_res_app_of_dvd_basicOpen (s := s.val) (t := s₃.val)
-    ⟨↑s₁ * ↑s₂ * ↑s₄, by dsimp [s]; ring⟩
-  have hu4W := (f.isUnit_res_app_of_dvd_basicOpen (s := s.val) (t := s₄.val)
-    ⟨↑s₁ * ↑s₂ * ↑s₃, by dsimp [s]; ring⟩).map (i.app (f ⁻¹ᵁ V)).hom
-  have ha_unit : IsUnit (ρX a) := isUnit_of_mul_isUnit_left
-    ((hu3.mul_left_cancel (by simpa only [map_mul, Algebra.algebraMap_eq_smul_one,
-      RingHom.algebraMap_toAlgebra] using congrArg ρX hmul)).symm ▸ hu1.mul hu2)
+  have hs : IsUnit (ρX (f.app U₀ s.val)) := by
+    apply X.isUnit_res_of_le_basicOpen (f.app U₀ s.val)
+    rw [← f.preimage_basicOpen]
+  dsimp only [s] at hs
+  simp only [map_mul, IsUnit.mul_iff] at hs
+  obtain ⟨⟨hu₁, hu₂⟩, hu₃⟩ := hs
+  have hu₃W := hu₃.map (i.app (f ⁻¹ᵁ V)).hom
+  have ha_unit : IsUnit (ρX a) := isUnit_of_dvd_unit (map_dvd ρX.hom hdvd) hu₂
   have hnatW (x : Γ(X, f ⁻¹ᵁ U₀)) : ρW (i.app (f ⁻¹ᵁ U₀) x) = i.app (f ⁻¹ᵁ V) (ρX x) :=
     congrArg (fun k : Γ(X, f ⁻¹ᵁ U₀) ⟶ Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ V) ↦ k x)
       (i.naturality (homOfLE (f.preimage_mono (Z.basicOpen_le s.val))).op).symm
   have hliftV : i.app (f ⁻¹ᵁ V) (ρX a) = ρW u₀.val * i.app (f ⁻¹ᵁ V) (ρX (f.app U₀ s₁.val)) :=
-    hu4W.mul_left_cancel (by simpa only [map_mul, hnatW, hφ, Algebra.algebraMap_eq_smul_one,
+    hu₃W.mul_left_cancel (by simpa only [map_mul, hnatW, hφ, Algebra.algebraMap_eq_smul_one,
       RingHom.algebraMap_toAlgebra, CommRingCat.comp_apply] using congrArg ρW hlift)
   refine ⟨V, (Z.basicOpen_le s.val).trans hU₀U,
     (hU₀.mem_basicOpen_iff_notMem_primeIdealOf ⟨z, hz₀⟩ s.val).mpr s.property,
-    ha_unit.unit * hu1.unit⁻¹, ?_⟩
+    ha_unit.unit * hu₁.unit⁻¹, ?_⟩
   rw [Units.val_mul, IsUnit.unit_spec]
-  rw [map_mul, hliftV, mul_assoc, ← map_mul, hu1.mul_val_inv, map_one, mul_one]
+  rw [map_mul, hliftV, mul_assoc, ← map_mul, hu₁.mul_val_inv, map_one, mul_one]
   exact (congrArg (fun k : Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U) ⟶ Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ V) ↦ k u.val)
     (W.presheaf.map_comp (homOfLE (i.preimage_mono (f.preimage_mono hU₀U))).op
       (homOfLE (i.preimage_mono (f.preimage_mono (Z.basicOpen_le s.val)))).op)).symm
