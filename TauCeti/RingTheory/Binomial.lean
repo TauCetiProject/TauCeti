@@ -578,15 +578,10 @@ theorem choose_succ_mul_neg_add_mul_choose {R : Type*} [CommRing R] [BinomialRin
     (r : R) (i : ℕ) :
     _root_.Ring.choose (r + 1) (i + 1) * -(i : R) + r * _root_.Ring.choose r i =
       _root_.Ring.choose r (i + 1) := by
-  have hP := _root_.Ring.choose_succ_succ r i
-  have hA := _root_.Ring.choose_add_smul_choose r i 1
-  rw [Nat.choose_one_right, Nat.cast_one, _root_.Ring.choose_one_right, nsmul_eq_mul] at hA
-  push_cast at hA
-  have hr : r * _root_.Ring.choose r i =
-      ((i : R) + 1) * _root_.Ring.choose (r + 1) (i + 1) - _root_.Ring.choose r i := by
-    rw [hA]
-    ring
-  rw [hr, hP]
+  have h := mul_weighted_choose_add_mul_choose (r + 1) (-1) i
+  rw [add_sub_cancel_right, add_neg_cancel_right, nsmul_eq_mul] at h
+  push_cast at h
+  refine sub_eq_zero.mp ((?_ : _ = _).trans (sub_eq_zero.mpr h))
   ring
 
 /-! ## The product recursion for multiset coefficients -/

@@ -316,24 +316,24 @@ namespace VertexOperatorAlgebraAxioms
 variable {K V W : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   [AddCommGroup W] [Module K W] (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W)
 
-/-- The linear equivalence `e` as a morphism from `A` to its transport. -/
-private def transportHom : A.Hom (A.transport e).toFormalVertexAxioms where
-  toLinearMap := e.toLinearMap
-  map_vacuum' := by simp
-  map_ncoeff_field_apply' a b n := by
-    simp
-
-/-- The morphism `transportHom` preserves the grading. -/
-private theorem transportHom_mem_grading (d : ℤ) (u : V) (hu : u ∈ A.grading d) :
-    A.transportHom e u ∈ (A.transport e).grading d := by
-  rw [transport_grading]
+/-- The transport equivalence `A.toFormalVertexAxioms.transportEquiv e`, viewed as a
+grading-preserving morphism from `A` to `A.transport e`. -/
+private theorem exists_hom_transport :
+    ∃ φ : A.Hom (A.transport e).toFormalVertexAxioms, ⇑φ = e ∧
+      ∀ d u, u ∈ A.grading d → φ u ∈ (A.transport e).grading d := by
+  obtain ⟨φ, hφ⟩ : ∃ φ : A.Hom (A.transport e).toFormalVertexAxioms, ⇑φ = e :=
+    transport_toFormalVertexAxioms A e ▸
+      ⟨(A.toFormalVertexAxioms.transportEquiv e).toHom, by ext; simp⟩
+  refine ⟨φ, hφ, fun d u hu ↦ ?_⟩
+  rw [hφ, transport_grading]
   exact Submodule.mem_map_of_mem hu
 
 /-- Transport along `e` carries the residue products of `A` to those of `A.transport e`. -/
 @[simp]
 theorem transport_zhuResidueProduct (n : ℤ) (k : ℕ) (u v : V) :
-    (A.transport e).zhuResidueProduct n k (e u) (e v) = e (A.zhuResidueProduct n k u v) :=
-  ((A.transportHom e).map_zhuResidueProduct (A.transportHom_mem_grading e) n k u v).symm
+    (A.transport e).zhuResidueProduct n k (e u) (e v) = e (A.zhuResidueProduct n k u v) := by
+  obtain ⟨φ, hφe, hφ⟩ := A.exists_hom_transport e
+  simpa only [hφe] using (φ.map_zhuResidueProduct hφ n k u v).symm
 
 /-- Transport along `e` carries Zhu's product of `A` to that of `A.transport e`. -/
 @[simp]
@@ -350,9 +350,10 @@ theorem transport_zhuCircle (u v : V) :
 /-- The circle span of the transport is the image of `O(V)`. -/
 @[simp]
 theorem transport_zhuCircleSpan :
-    (A.transport e).zhuCircleSpan = A.zhuCircleSpan.map (e : V →ₗ[K] W) :=
-  ((A.transportHom e).map_zhuCircleSpan_of_surjective (A.transportHom_mem_grading e)
-    e.surjective).symm
+    (A.transport e).zhuCircleSpan = A.zhuCircleSpan.map (e : V →ₗ[K] W) := by
+  obtain ⟨φ, hφe, hφ⟩ := A.exists_hom_transport e
+  have h : (e : V →ₗ[K] W) = φ := LinearMap.ext fun u ↦ congrFun hφe.symm u
+  rw [h, φ.map_zhuCircleSpan_of_surjective hφ (hφe ▸ e.surjective)]
 
 end VertexOperatorAlgebraAxioms
 

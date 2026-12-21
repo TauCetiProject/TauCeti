@@ -60,12 +60,12 @@ namespace VertexOperator
 variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W]
   [Module R W]
 
-/-- The binomial residue sum is a finite sum below any cutoff of the field on the vector. -/
-private theorem finsum_choose_smul_eq_sum_range (w : ℤ) (k : ℕ) {Y : VertexOperator R V} {v : V}
-    {N M : ℕ} (hN : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) v = 0) (hM : N + k ≤ M) :
-    ∑ᶠ i : ℕ, Ring.choose w i • (Y[[(i : ℤ) - k]]) v =
-      ∑ i ∈ Finset.range M, Ring.choose w i • (Y[[(i : ℤ) - k]]) v := by
-  apply finsum_eq_sum_of_support_subset
+/-- The terms of the binomial residue sum vanish from any cutoff of the field on the vector,
+shifted by the pole order. -/
+private theorem support_choose_smul_subset (w : ℤ) (k : ℕ) {Y : VertexOperator R V} {v : V}
+    {N : ℕ} (hN : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) v = 0) :
+    Function.support (fun i : ℕ ↦ Ring.choose w i • (Y[[(i : ℤ) - k]]) v) ⊆
+      Finset.range (N + k) := by
   intro i hi
   rw [Finset.coe_range, Set.mem_Iio]
   by_contra h
@@ -73,12 +73,9 @@ private theorem finsum_choose_smul_eq_sum_range (w : ℤ) (k : ℕ) {Y : VertexO
 
 /-- The terms of the binomial residue sum have finite support, by lower truncation. -/
 private theorem hasFiniteSupport_choose_smul (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
-    (fun i : ℕ ↦ Ring.choose w i • (Y[[(i : ℤ) - k]]) v).HasFiniteSupport := by
-  obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
-  refine (Finset.range (N + k)).finite_toSet.subset fun i hi ↦ ?_
-  rw [Finset.coe_range, Set.mem_Iio]
-  by_contra h
-  exact hi (by simp only [hN _ (by omega : (N : ℤ) ≤ (i : ℤ) - k), smul_zero])
+    (fun i : ℕ ↦ Ring.choose w i • (Y[[(i : ℤ) - k]]) v).HasFiniteSupport :=
+  have ⟨_, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
+  (Finset.range _).finite_toSet.subset (support_choose_smul_subset w k hN)
 
 /-- Zhu's residue `Res_z ((1 + z)^w Y(z) v / z^k) = ∑_{i ∈ ℕ} (w choose i) Y₍ᵢ₋ₖ₎ v`, bilinear in
 the field `Y` and the vector `v`. The sum is finite by lower truncation of `Y(z) v`. -/
@@ -108,7 +105,8 @@ theorem zhuResidue_apply (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
 theorem zhuResidue_eq_sum_range {w : ℤ} {k : ℕ} {Y : VertexOperator R V} {v : V} {N M : ℕ}
     (hN : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) v = 0) (hM : N + k ≤ M) :
     zhuResidue w k Y v = ∑ i ∈ Finset.range M, Ring.choose w i • (Y[[(i : ℤ) - k]]) v :=
-  finsum_choose_smul_eq_sum_range w k hN hM
+  finsum_eq_sum_of_support_subset _ <| (support_choose_smul_subset w k hN).trans <|
+    Finset.coe_subset.mpr (Finset.range_subset_range.mpr hM)
 
 /-- For a natural exponent `n`, Zhu's residue is the finite binomial sum over `i ≤ n`. -/
 theorem zhuResidue_natCast (n k : ℕ) (Y : VertexOperator R V) (v : V) :
