@@ -207,12 +207,11 @@ noncomputable def inverse (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
     DGAlgHom hB hA where
   toAlgHom := (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm
   map_mem {_ b} hb := (Graded.map_mem_iff_of_injective f hf.1).1 <| by
-    change f ((AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm b) ∈ _
-    rwa [apply_ofBijective_symm_apply]
+    rwa [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom, RingHom.coe_coe,
+      apply_ofBijective_symm_apply]
   map_d' b := hf.1 <| by
-    change f (dA ((AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm b)) =
-      f ((AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm (dB b))
-    rw [← f.map_d, apply_ofBijective_symm_apply, apply_ofBijective_symm_apply]
+    rw [GradedAlgHom.coe_mk, AlgEquiv.coe_toAlgHom, ← f.map_d, apply_ofBijective_symm_apply,
+      apply_ofBijective_symm_apply]
 
 /-- A bijective morphism undoes its inverse. -/
 @[simp]
@@ -241,7 +240,7 @@ theorem inverse_comp (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
   rw [comp_apply, inverse_apply_apply, id_apply]
 
 /-- The inverse of a bijective morphism is bijective. -/
-theorem bijective_inverse (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+theorem inverse_bijective (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
     Function.Bijective (f.inverse hf) :=
   (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm.bijective
 

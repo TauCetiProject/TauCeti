@@ -112,7 +112,7 @@ theorem isStrictCommFormal_of_bijective_cohomologyMap {hA : IsDGAlgebra 𝒜 dA}
     ((g.cohomologyDGAlgHom.inverse hgH).comp (dgAlgHomCohomologyOfZero 𝒞))
   have hφ : Function.Bijective φ := by
     rw [DGAlgHom.coe_comp, DGAlgHom.coe_comp, coe_dgAlgHomCohomologyOfZero]
-    exact hfH.comp ((g.cohomologyDGAlgHom.bijective_inverse hgH).comp
+    exact hfH.comp ((g.cohomologyDGAlgHom.inverse_bijective hgH).comp
       (algEquivCohomologyOfZero 𝒞).bijective)
   rw [isStrictCommFormal_def]
   refine ⟨DGAlgCat.of R hM, hcomm, f, φ.comp g, hf, ?_⟩

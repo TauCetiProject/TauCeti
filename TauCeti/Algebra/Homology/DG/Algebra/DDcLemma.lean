@@ -65,6 +65,14 @@ theorem map_mem_cycles_of_add_eq_zero (hdc : IsDGAlgebra 𝒜 dc)
   rw [mem_cycles] at ha ⊢
   simpa only [ha, map_zero, zero_add] using hanti a
 
+/-- An element of a homogeneous subalgebra stable under `d` is a cycle of the restricted
+differential exactly when `d` kills it in the ambient algebra. -/
+private theorem mem_cycles_restrict_iff (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A}
+    [GradedAlgebra (T.grading 𝒜)] (hT : ∀ a ∈ T, d a ∈ T) (t : T) :
+    t ∈ (hA.restrict hT).cycles ↔ d t = 0 := by
+  rw [mem_cycles, ← Subtype.coe_inj, Subalgebra.coe_linearMapRestrict_apply,
+    ZeroMemClass.coe_zero]
+
 /-- **The inclusion `(ker dᶜ, d) → (A, d)` is a quasi-isomorphism** under the `ddᶜ`-lemma. Every
 `d`-cycle is cohomologous to one killed by `dᶜ`, and a `d`-cycle killed by `dᶜ` which is
 `d`-exact has a primitive killed by `dᶜ`. -/
@@ -77,14 +85,11 @@ theorem bijective_cohomologyMap_subalgebraVal_of_hasDDcLemma (hA : IsDGAlgebra �
     ⟨fun z hz ↦ ?_, fun t ht hex ↦ ?_⟩
   · obtain ⟨w, hw, hcw, hwz⟩ := exists_common_cycle_sub_mem_range_of_range_le hdc' hA.sq_zero
       hdc.sq_zero hanti (hA.mem_cycles.1 hz)
-    refine ⟨⟨w, hdc.mem_cycles.2 hcw⟩, (mem_cycles _).2 (Subtype.ext ?_), ?_⟩
-    · rw [Subalgebra.coe_linearMapRestrict_apply, ZeroMemClass.coe_zero, hw]
-    · rwa [DGAlgHom.coe_subalgebraVal]
-  · have hdt : d t = 0 := by
-      rw [← Subalgebra.coe_linearMapRestrict_apply _ _ (hdc.map_mem_cycles_of_add_eq_zero hanti),
-        (mem_cycles _).1 ht, ZeroMemClass.coe_zero]
-    rw [DGAlgHom.coe_subalgebraVal] at hex
-    obtain ⟨a, hca, hda⟩ := exists_dc_closed_primitive_of_range_le hd hdc.sq_zero hdt
+    refine ⟨⟨w, hdc.mem_cycles.2 hcw⟩, (mem_cycles_restrict_iff hA _ _).2 hw, ?_⟩
+    rwa [DGAlgHom.coe_subalgebraVal]
+  · rw [DGAlgHom.coe_subalgebraVal] at hex
+    obtain ⟨a, hca, hda⟩ := exists_dc_closed_primitive_of_range_le hd hdc.sq_zero
+      ((mem_cycles_restrict_iff hA _ t).1 ht)
       (hdc.mem_cycles.1 t.property) hex
     exact ⟨⟨a, hdc.mem_cycles.2 hca⟩, Subtype.ext (by
       rw [Subalgebra.coe_linearMapRestrict_apply, hda])⟩
@@ -130,17 +135,14 @@ theorem bijective_cohomologyMap_cohomologyMkOfHasDDcLemma (hA : IsDGAlgebra 𝒜
   · obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective y
     obtain ⟨w, hcw, hw, hwz⟩ := exists_common_cycle_sub_mem_range_of_range_le hd' hdc.sq_zero
       hA.sq_zero hanti' (hdc.mem_cycles.1 z.property)
-    refine ⟨⟨w, hdc.mem_cycles.2 hcw⟩, (IsDGAlgebra.mem_cycles _).2 (Subtype.ext ?_), ?_⟩
-    · rw [Subalgebra.coe_linearMapRestrict_apply, ZeroMemClass.coe_zero, hw]
-    · rw [cohomologyMkOfHasDDcLemma_apply, ← map_sub,
-        hdc.quotientMk_eq_zero_iff.2 (hdc.mem_boundaries.2 hwz)]
-      exact zero_mem _
-  · have hdt : d t = 0 := by
-      rw [← Subalgebra.coe_linearMapRestrict_apply _ _ (hdc.map_mem_cycles_of_add_eq_zero hanti),
-        (IsDGAlgebra.mem_cycles _).1 ht, ZeroMemClass.coe_zero]
-    rw [LinearMap.range_zero, Submodule.mem_bot, cohomologyMkOfHasDDcLemma_apply,
+    refine ⟨⟨w, hdc.mem_cycles.2 hcw⟩, (IsDGAlgebra.mem_cycles_restrict_iff hA _ _).2 hw, ?_⟩
+    rw [cohomologyMkOfHasDDcLemma_apply, ← map_sub,
+      hdc.quotientMk_eq_zero_iff.2 (hdc.mem_boundaries.2 hwz)]
+    exact zero_mem _
+  · rw [LinearMap.range_zero, Submodule.mem_bot, cohomologyMkOfHasDDcLemma_apply,
       hdc.quotientMk_eq_zero_iff, hdc.mem_boundaries] at hex
-    obtain ⟨e, he⟩ := LinearMap.HasDDcLemma.iff_forall_exists.1 h t hdt
+    obtain ⟨e, he⟩ := LinearMap.HasDDcLemma.iff_forall_exists.1 h t
+      ((IsDGAlgebra.mem_cycles_restrict_iff hA _ t).1 ht)
       (hdc.mem_cycles.1 t.property) (Or.inr hex)
     exact ⟨⟨dc e, hdc.map_mem_cycles e⟩, Subtype.ext (by
       rw [Subalgebra.coe_linearMapRestrict_apply, he])⟩
