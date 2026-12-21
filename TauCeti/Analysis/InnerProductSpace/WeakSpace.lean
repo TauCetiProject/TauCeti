@@ -31,8 +31,8 @@ open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-/-- **Weak–strong continuity of the inner product.** If `u n` converges weakly to `z` and `v n`
-converges in norm to `w`, then `⟪u n, v n⟫ → ⟪z, w⟫`. -/
+/-- **Weak–strong sequential continuity of the inner product.** If `u n` converges weakly to `z`
+and `v n` converges in norm to `w`, then `⟪u n, v n⟫ → ⟪z, w⟫`. -/
 theorem Filter.Tendsto.inner_of_toWeakSpace {u v : ℕ → E} {z w : E}
     (hu : Tendsto (fun n ↦ toWeakSpace 𝕜 E (u n)) atTop (𝓝 (toWeakSpace 𝕜 E z)))
     (hv : Tendsto v atTop (𝓝 w)) : Tendsto (fun n ↦ ⟪u n, v n⟫_𝕜) atTop (𝓝 ⟪z, w⟫_𝕜) := by
