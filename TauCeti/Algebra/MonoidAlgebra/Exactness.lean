@@ -61,7 +61,8 @@ relation module of a generating family (`TauCeti.MonoidAlgebra.relationModule`).
   element of augmentation zero is a left multiple of `a (single g 1 - 1)`, for any unit `a`; and
   `single g 1 - 1` is central (`MonoidAlgebra.commute_single_sub_one`, which only needs
   `g` to commute with every element), so that `(1 - single g 1) x = -x (single g 1 - 1)`
-  (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
+  (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`). A generator of a cyclic group
+  commutes with every element (`Subgroup.commute_of_zpowers_eq_top`).
 * `TauCeti.MonoidAlgebra.single_sub_one_mem_ker_mapDomainRingHom_iff`: over a nontrivial ring,
   a basis difference lies in the kernel of an induced monoid-algebra map exactly when its index
   lies in the kernel of the homomorphism.
@@ -623,14 +624,21 @@ theorem commute_single_sub_one {M : Type*} [Monoid M] {g : M} (hg : ∀ h, Commu
     (x : MonoidAlgebra R M) : Commute (single g (1 : R) - 1) x :=
   (single_commute hg Commute.one_left x).sub_left (Commute.one_left x)
 
-/-- In the group algebra of a cyclic group with generator `g`, `(1 - single g 1) x` equals
-`-x (single g 1 - 1)`: a generator commutes with every element, so `single g 1 - 1` is central
+/-- If `g` commutes with every element of the monoid, for instance a generator of a cyclic group,
+then `(1 - single g 1) x = -x (single g 1 - 1)`, since `single g 1 - 1` is central
 (`MonoidAlgebra.commute_single_sub_one`). -/
-theorem one_sub_single_mul_eq_neg_mul_single_sub_one {G : Type*} [Group G] {g : G}
-    (hg : Subgroup.zpowers g = ⊤) (x : MonoidAlgebra R G) :
+theorem one_sub_single_mul_eq_neg_mul_single_sub_one {M : Type*} [Monoid M] {g : M}
+    (hg : ∀ h, Commute g h) (x : MonoidAlgebra R M) :
     (1 - single g (1 : R)) * x = -x * (single g (1 : R) - 1) := by
-  rw [← neg_sub, neg_mul, (commute_single_sub_one (fun h ↦ by
-      obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg ▸ Subgroup.mem_top h)
-      exact (Commute.refl _).zpow_right k) x).eq, neg_mul]
+  rw [← neg_sub, neg_mul, (commute_single_sub_one hg x).eq, neg_mul]
 
 end MonoidAlgebra
+
+namespace Subgroup
+
+/-- A generator of a cyclic group commutes with every element. -/
+theorem commute_of_zpowers_eq_top {G : Type*} [Group G] {g : G} (hg : zpowers g = ⊤) (h : G) :
+    Commute g h :=
+  (mem_centralizer_singleton_iff.1 (zpowers_le_centralizer_singleton g (hg ▸ mem_top h))).symm
+
+end Subgroup
