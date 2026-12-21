@@ -172,7 +172,7 @@ theorem rationalDifferentialWedge_comp_weightThreeCobracket :
         ι ℚ (unitVector (1 - z)) * ι ℚ (unitVector z) * ι ℚ c := by
     simp [ιMulti_apply, mul_assoc]
   refine hom_ext (fun x ↦ Subtype.ext ?_) fun x y ↦ Subtype.ext ?_
-  · simp [hw, ← unitVector_coe, mul_assoc]
+  · simp [← unitVector_coe]
   -- Write every term through the letters `A = u(1−x)`, `B = u(1−y)`, `C = u(x−y)`, `U = u(x)`
   -- and `V = u(y)`; the two products of letters hold also at the degenerate arguments.
   have hx0 : (x : F) ≠ 0 := x.ne_zero
