@@ -181,15 +181,6 @@ noncomputable def _root_.LinearMap.symmetricAlgebraGradedMap (f : M →ₛₗ[φ
 @[simp] theorem _root_.LinearMap.symmetricAlgebraGradedMap_toRingHom (f : M →ₛₗ[φ] N) :
     (LinearMap.symmetricAlgebraGradedMap f).toRingHom = mapₛₗ f := (rfl)
 
-/-- For a linear map, the semilinear construction agrees with the graded linear construction. -/
-@[simp] theorem _root_.LinearMap.symmetricAlgebraGradedMap_eq_gradedMap
-    {N' : Type*} [AddCommMonoid N'] [Module R N']
-    (f : M →ₗ[R] N') :
-    LinearMap.symmetricAlgebraGradedMap f = _root_.SymmetricAlgebra.gradedMap R f := by
-  ext x
-  rw [LinearMap.symmetricAlgebraGradedMap_apply, _root_.SymmetricAlgebra.mapₛₗ_eq_map,
-    _root_.SymmetricAlgebra.gradedMap_apply, RingHom.coe_coe]
-
 /-- On degree zero the induced map commutes with the scalar maps over φ. -/
 theorem _root_.LinearMap.symmetricAlgebraGradedMap_gradedZeroRingHom_comp_algebraMap
     (f : M →ₛₗ[φ] N) :
@@ -201,17 +192,6 @@ theorem _root_.LinearMap.symmetricAlgebraGradedMap_gradedZeroRingHom_comp_algebr
     SetLike.GradeZero.coe_algebraMap, SetLike.GradeZero.coe_algebraMap,
     LinearMap.symmetricAlgebraGradedMap_apply]
   exact mapₛₗ_algebraMap f x
-
-/-- Passing to the graded symmetric algebra respects compatible semilinear composites. -/
-theorem _root_.LinearMap.symmetricAlgebraGradedMap_comp
-    {T P : Type*} [CommSemiring T] [AddCommMonoid P] [Module T P]
-    {ψ : S →+* T} {χ : R →+* T}
-    (f : M →ₛₗ[φ] N) (g : N →ₛₗ[ψ] P) (h : M →ₛₗ[χ] P)
-    (hχ : ∀ r, ψ (φ r) = χ r) (hh : ∀ m, g (f m) = h m) :
-    g.symmetricAlgebraGradedMap.comp f.symmetricAlgebraGradedMap = h.symmetricAlgebraGradedMap := by
-  apply GradedRingHom.ext
-  intro x
-  exact DFunLike.congr_fun (_root_.SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f g h hχ hh) x
 
 /-- The graded map of the inverse undoes the graded map of the semilinear equivalence. -/
 theorem _root_.LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse {ψ : S →+* R}
