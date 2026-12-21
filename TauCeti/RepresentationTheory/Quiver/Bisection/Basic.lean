@@ -36,18 +36,18 @@ structure Bisection (Q : Type u) [Quiver.{v} Q] where
   /-- The sign τ at the target. -/
   targetSign : ∀ {i j : Q}, (i ⟶ j) → Bool
   /-- Distinct outgoing arrows have distinct signs. -/
-  source_injective : ∀ i : Q, Function.Injective
+  sourceSign_injective : ∀ i : Q, Function.Injective
     (fun a : Σ j : Q, i ⟶ j => sourceSign a.2)
   /-- Distinct incoming arrows have distinct signs. -/
-  target_injective : ∀ i : Q, Function.Injective
+  targetSign_injective : ∀ i : Q, Function.Injective
     (fun a : Σ j : Q, j ⟶ i => targetSign a.2)
 
 variable {Q : Type u} [Quiver.{v} Q]
 
 /-- A bisection bounds both branch counts, including parallel arrows. -/
 theorem Bisection.hasTwoBranches (s : Bisection Q) : HasTwoBranches Q where
-  outgoing i := (ENat.card_le_card_of_injective (s.source_injective i)).trans_eq ENat.card_bool
-  incoming i := (ENat.card_le_card_of_injective (s.target_injective i)).trans_eq ENat.card_bool
+  outgoing i := (ENat.card_le_card_of_injective (s.sourceSign_injective i)).trans_eq ENat.card_bool
+  incoming i := (ENat.card_le_card_of_injective (s.targetSign_injective i)).trans_eq ENat.card_bool
 
 /-- A partial matching between outgoing and incoming arrows at each vertex can be
 realised by equality of signs on all matched pairs. Unmatched pairs may also agree. -/
@@ -62,8 +62,8 @@ theorem HasTwoBranches.exists_bisection (h : HasTwoBranches Q)
   exact ⟨{
     sourceSign := fun {i j} a => f i ⟨j, a⟩
     targetSign := fun {i j} a => g j ⟨i, a⟩
-    source_injective := fun i => (f i).injective
-    target_injective := fun i => (g i).injective }, hfg⟩
+    sourceSign_injective := fun i => (f i).injective
+    targetSign_injective := fun i => (g i).injective }, hfg⟩
 
 /-- The two branch bounds are precisely the obstruction to choosing signs. -/
 theorem hasTwoBranches_iff_nonempty_bisection :
@@ -107,12 +107,12 @@ theorem Bisection.Compatible.hasUniqueContinuation (h : s.Compatible I) :
     HasUniqueContinuation I where
   successor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext (s.source_injective j ?_)⟩
+    refine ⟨fun b c => Subtype.ext (s.sourceSign_injective j ?_)⟩
     exact (h.eq_of_mul_notMem a b.val.2 b.property).trans
       (h.eq_of_mul_notMem a c.val.2 c.property).symm
   predecessor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext (s.target_injective i ?_)⟩
+    refine ⟨fun b c => Subtype.ext (s.targetSign_injective i ?_)⟩
     exact (h.eq_of_mul_notMem b.val.2 a b.property).symm.trans
       (h.eq_of_mul_notMem c.val.2 a c.property)
 

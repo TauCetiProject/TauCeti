@@ -29,8 +29,8 @@ open TauCeti.Quiver.OneLoop (loop)
 def oneLoop (x y : Bool) : Bisection OneLoop where
   sourceSign _ := x
   targetSign _ := y
-  source_injective _ := Function.injective_of_subsingleton _
-  target_injective _ := Function.injective_of_subsingleton _
+  sourceSign_injective _ := Function.injective_of_subsingleton _
+  targetSign_injective _ := Function.injective_of_subsingleton _
 
 @[simp]
 theorem oneLoop_sourceSign (x y : Bool) {i j : OneLoop} (a : i ⟶ j) :

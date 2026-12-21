@@ -108,7 +108,7 @@ end BisectedPresentation
 
 /-- A fixed map supplies both halves of a bisected presentation precisely when it is
 surjective and its kernel is special biserial. -/
-theorem exists_bisectedPresentation_iff (f : pathAlgebra k Q →ₐ[k] A) :
+theorem exists_bisectedPresentation_p_eq_and_q_eq_iff (f : pathAlgebra k Q →ₐ[k] A) :
     (∃ P : BisectedPresentation k A Q, P.p = f ∧ P.q = f) ↔
       Function.Surjective f ∧ IsSpecialBiserialPresentation (RingHom.ker f.toRingHom) := by
   constructor
@@ -128,7 +128,7 @@ theorem isSpecialBiserialPresentation_iff_exists_bisectedPresentation_mkₐ [Com
     IsSpecialBiserialPresentation I ↔
       ∃ P : BisectedPresentation k (pathAlgebra k Q ⧸ I) Q,
         P.p = Ideal.Quotient.mkₐ k I ∧ P.q = Ideal.Quotient.mkₐ k I := by
-  simp only [exists_bisectedPresentation_iff, AlgHom.toRingHom_eq_coe,
+  simp only [exists_bisectedPresentation_p_eq_and_q_eq_iff, AlgHom.toRingHom_eq_coe,
     Ideal.Quotient.mkₐ_ker,
     and_iff_right (Ideal.Quotient.mkₐ_surjective k I)]
 

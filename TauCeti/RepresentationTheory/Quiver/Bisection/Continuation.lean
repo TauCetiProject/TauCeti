@@ -30,25 +30,25 @@ variable {Q : Type u} [Quiver.{v} Q] (s : Bisection Q) {i j l : Q}
 /-- At most one incoming arrow makes a good pair with a given arrow. -/
 theorem subsingleton_goodPredecessor (b : j ⟶ l) :
     Subsingleton {a : Σ i : Q, i ⟶ j // s.sourceSign b = s.targetSign a.2} := by
-  refine ⟨fun a c => Subtype.ext (s.target_injective j ?_)⟩
+  refine ⟨fun a c => Subtype.ext (s.targetSign_injective j ?_)⟩
   exact a.property.symm.trans c.property
 
 /-- At most one outgoing arrow makes a good pair with a given arrow. -/
 theorem subsingleton_goodSuccessor (a : i ⟶ j) :
     Subsingleton {b : Σ l : Q, j ⟶ l // s.sourceSign b.2 = s.targetSign a} := by
-  refine ⟨fun b c => Subtype.ext (s.source_injective j ?_)⟩
+  refine ⟨fun b c => Subtype.ext (s.sourceSign_injective j ?_)⟩
   exact b.property.trans c.property.symm
 
 /-- At most one incoming arrow makes a bad pair with a given arrow. -/
 theorem subsingleton_badPredecessor (b : j ⟶ l) :
     Subsingleton {a : Σ i : Q, i ⟶ j // s.sourceSign b ≠ s.targetSign a.2} := by
-  refine ⟨fun a c => Subtype.ext (s.target_injective j ?_)⟩
+  refine ⟨fun a c => Subtype.ext (s.targetSign_injective j ?_)⟩
   exact (Bool.not_eq.mpr a.property).symm.trans (Bool.not_eq.mpr c.property)
 
 /-- At most one outgoing arrow makes a bad pair with a given arrow. -/
 theorem subsingleton_badSuccessor (a : i ⟶ j) :
     Subsingleton {b : Σ l : Q, j ⟶ l // s.sourceSign b.2 ≠ s.targetSign a} := by
-  refine ⟨fun b c => Subtype.ext (s.source_injective j ?_)⟩
+  refine ⟨fun b c => Subtype.ext (s.sourceSign_injective j ?_)⟩
   exact (Bool.eq_not_of_ne b.property).trans (Bool.eq_not_of_ne c.property).symm
 
 /-- If a bad predecessor exists, the good predecessors are precisely the other
@@ -97,7 +97,7 @@ theorem HasSigns.eq_of_source {p : Path i j} {q : Path i l} (hp : s.HasSigns p x
       obtain ⟨hq', _⟩ := (s.hasSigns_cons q b).mp hq
       cases ih hp' hq' (Nat.succ.inj hlen)
       have he : (⟨j, a⟩ : Σ t : Q, u ⟶ t) = ⟨l, b⟩ :=
-        s.source_injective u (hp'.target_eq hq')
+        s.sourceSign_injective u (hp'.target_eq hq')
       cases he
       rfl
 
@@ -115,7 +115,7 @@ theorem HasSigns.eq_of_target {p : Path i l} {q : Path j l} (hp : s.HasSigns p x
       obtain ⟨hp', ha⟩ := (s.hasSigns_cons p a).mp hp
       obtain ⟨hq', hb⟩ := (s.hasSigns_cons q b).mp hq
       have he : (⟨u, a⟩ : Σ t : Q, t ⟶ l) = ⟨v, b⟩ :=
-        s.target_injective l (ha.trans hb.symm)
+        s.targetSign_injective l (ha.trans hb.symm)
       cases he
       cases ih hp' hq' (Nat.succ.inj hlen)
       rfl
