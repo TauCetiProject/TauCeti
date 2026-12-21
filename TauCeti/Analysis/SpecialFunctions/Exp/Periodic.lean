@@ -33,7 +33,9 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
-* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`.
+* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`;
+  `Complex.exp_intCast_mul_pi_mul_I`, `Complex.exp_neg_intCast_mul_pi_mul_I`:
+  `exp (±n π i) = (-1) ^ n`.
 * `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is real for real `x`, then
   `x` is an integer `k` and `exp (π x i) = (-1) ^ k`.
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
@@ -49,6 +51,10 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one`: pole-exclusion lemmas
   for `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
+* `Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one`: if
+  `exp (2 π i r) ^ n = 1`, then `n * r` is an integer, including `n = 0`.
+* `Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one`: for
+  `0 ≤ r < 1` and positive `t`, that integer lies in `[0, t)`.
 * `Complex.exp_two_pi_mul_I_mul_zpow_mul_exp`:
   `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
   and arbitrary complex `x`, `y` and `τ`.
@@ -95,6 +101,14 @@ theorem exp_pi_mul_I_mul_eq_of_sub_eq {a b : ℂ} {m : ℤ} (h : a - b = 2 * m) 
 /-- The sign `(-1) ^ n` as an exponential: `(-1) ^ n = exp (n π i)` for an integer `n`. -/
 theorem neg_one_zpow_eq_exp_intCast_mul_pi_mul_I (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
   rw [exp_intCast_mul, exp_pi_mul_I]
+
+/-- `exp (n π i) = (-1) ^ n` for an integer `n`. -/
+theorem exp_intCast_mul_pi_mul_I (n : ℤ) : cexp (n * π * I) = (-1) ^ n := by
+  rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
+
+/-- `exp (-(n π i)) = (-1) ^ n` for an integer `n`. -/
+theorem exp_neg_intCast_mul_pi_mul_I (n : ℤ) : cexp (-(n * π * I)) = (-1) ^ n := by
+  rw [exp_neg, exp_intCast_mul_pi_mul_I, ← inv_zpow, inv_neg_one]
 
 /-- If `exp (π x i)` is a real number `u` for a real number `x`, then `x` is an integer `k` with
 `(-1) ^ k = u`. -/
@@ -250,6 +264,31 @@ theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
     cexp (2 * π * I * x) = 1 ↔ ∃ n : ℤ, x = n := by
   rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
   exact_mod_cast Iff.rfl
+
+/-- If the shift exponential has `n`-th power one, then `n * r` has an integral lift.
+This also applies to `n = 0`. -/
+theorem exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (n : ℕ) (r : ℝ)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ n = 1) :
+    ∃ z : ℤ, (n : ℝ) * r = z := by
+  rw [exp_two_pi_mul_I_mul_pow] at h
+  exact (exp_two_pi_mul_I_mul_ofReal_eq_one_iff _).mp (by simpa [mul_assoc] using h)
+
+/-- For the normalized representative `0 ≤ r < 1`, the integral lift lies in the canonical
+residue interval `0 ≤ z < t`. -/
+theorem exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+    (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
+    ∃ z : ℤ, (t : ℝ) * r = z ∧ 0 ≤ z ∧ z < t := by
+  obtain ⟨z, hz⟩ := exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) r h
+  refine ⟨z, hz, ?_, ?_⟩
+  · have hz0 : (0 : ℝ) ≤ z := by
+      rw [← hz]
+      exact mul_nonneg (by positivity) hr0
+    exact_mod_cast hz0
+  · have hzlt : (z : ℝ) < t := by
+      rw [← hz]
+      nlinarith [show (0 : ℝ) < t by positivity]
+    exact_mod_cast hzlt
 
 /-- Off the real axis, `exp (2 π i (x τ + y)) = 1` for real `x` and `y` if and only if `x = 0` and
 `y` is an integer: the imaginary part `x Im τ` of `x τ + y` must vanish. This holds in both the

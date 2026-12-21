@@ -41,6 +41,10 @@ of a complex strictly bounded below by `n`, the cohomology is the kernel of the 
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
   strictly bounded below by `n`, then `K.truncLE n` is concentrated in degree `n`, where it is
   the cohomology `K.homology n`, naturally in `K`.
+* `CochainComplex.truncGETruncLEXIsoHomologyNatIso`: for any complex `K`, the degree `n` term of
+  `τ^{≤ n} τ^{≥ n} K` is the cohomology `K.homology n`, naturally in `K`;
+  `CochainComplex.truncGETruncLEXIsoHomologyNatIso_hom_app_homologyMap_πTruncGE` describes its
+  components.
 * `CochainComplex.isGE_shortComplexTruncLE_X₃`,
   `CochainComplex.isStrictlyGE_shortComplexTruncLE_X₃`: the cokernel of `K.truncLE n ⟶ K` is
   exact in degrees at most `n` and keeps the strict lower bounds of `K`.
@@ -170,6 +174,47 @@ lemma truncLEXIsoHomology_hom_naturality {L : CochainComplex A ℤ} [∀ i, L.Ha
   simp [← HomologicalComplex.cyclesMap_i_assoc, ← HomologicalComplex.cyclesMap_comp_assoc]
 
 end Truncation
+
+section TruncGETruncLE
+
+variable (A) [HasZeroObject A] [CategoryWithHomology A]
+
+/-- The degree `n` term of the canonical truncation `τ^{≤ n} τ^{≥ n} K` is the cohomology
+`K.homology n`, naturally in `K`: `K.truncGE n` is strictly bounded below by `n`, so this is
+`CochainComplex.truncLEXIsoHomology` for `K.truncGE n`, followed by the inverse of the map
+induced on cohomology in degree `n` by the projection `K ⟶ K.truncGE n`. -/
+noncomputable def truncGETruncLEXIsoHomologyNatIso (n : ℤ) :
+    (ComplexShape.embeddingUpIntGE n).truncGEFunctor A ⋙
+        (ComplexShape.embeddingUpIntLE n).truncLEFunctor A ⋙
+          HomologicalComplex.eval A (ComplexShape.up ℤ) n ≅
+      HomologicalComplex.homologyFunctor A (ComplexShape.up ℤ) n :=
+  have (K : CochainComplex A ℤ) : IsIso (HomologicalComplex.homologyMap (K.πTruncGE n) n) :=
+    (quasiIsoAt_iff_isIso_homologyMap _ _).1 (K.quasiIsoAt_πTruncGE n n le_rfl)
+  NatIso.ofComponents
+    (fun (K : CochainComplex A ℤ) ↦ (K.truncGE n).truncLEXIsoHomology n ≪≫
+      (asIso (HomologicalComplex.homologyMap (K.πTruncGE n) n)).symm)
+    fun {K L : CochainComplex A ℤ} f ↦ by
+      dsimp
+      rw [reassoc_of% truncLEXIsoHomology_hom_naturality (K.truncGE n) (L := L.truncGE n)
+        (truncGEMap f n) n, Category.assoc]
+      refine (cancel_epi ((K.truncGE n).truncLEXIsoHomology n).hom).2 ?_
+      rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp,
+        ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+      congr 1
+      exact πTruncGE_naturality f n
+
+/-- Followed by the map induced on cohomology by the projection `K ⟶ K.truncGE n`, the component
+of `CochainComplex.truncGETruncLEXIsoHomologyNatIso` at `K` is
+`CochainComplex.truncLEXIsoHomology` for `K.truncGE n`. -/
+@[reassoc (attr := simp)]
+lemma truncGETruncLEXIsoHomologyNatIso_hom_app_homologyMap_πTruncGE (n : ℤ)
+    (K : CochainComplex A ℤ) :
+    (truncGETruncLEXIsoHomologyNatIso A n).hom.app K ≫
+        HomologicalComplex.homologyMap (K.πTruncGE n) n =
+      ((K.truncGE n).truncLEXIsoHomology n).hom := by
+  simp [truncGETruncLEXIsoHomologyNatIso]
+
+end TruncGETruncLE
 
 section Abelian
 

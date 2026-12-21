@@ -237,17 +237,17 @@ theorem image_exp_setOf_pow_eq_zero (n : ℕ) :
 
 end IsNilpotent
 
+/-- Commutation is preserved by taking the finite logarithm on the right. -/
+theorem Commute.nilpotentLog_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
+    (h : Commute a b) : Commute a (IsNilpotent.log b) := by
+  rw [IsNilpotent.log_def]
+  exact Commute.sum_right _ _ _ fun i _ ↦
+    ((h.sub_right (Commute.one_right _)).pow_right i).smul_right _
+
 /-- Finite logarithms of commuting elements commute. -/
-theorem Commute.nilpotentLog {A : Type*} [Ring A] [Algebra ℚ A] {a b : A}
+theorem Commute.nilpotentLog {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute (IsNilpotent.log a) (IsNilpotent.log b) := by
-  rw [IsNilpotent.log_def, IsNilpotent.log_def]
-  apply Commute.sum_left
-  intro i _
-  apply Commute.sum_right
-  intro j _
-  have hab : Commute (a - 1) (b - 1) :=
-    (h.sub_left (Commute.one_left b)).sub_right (Commute.one_right (a - 1))
-  exact ((hab.pow_pow i j).smul_left _).smul_right _
+  exact h.symm.nilpotentLog_right.symm.nilpotentLog_right
 
 /-- The finite logarithm takes commuting unipotent products to sums. -/
 theorem IsNilpotent.log_mul_of_commute {A : Type*} [Ring A] [Algebra ℚ A]
@@ -302,5 +302,10 @@ theorem log_zpow {A : Type*} [Ring A] [Algebra ℚ A]
     (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℤ) :
     IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
   rw [← exp_zsmul_log u hu n, IsNilpotent.log_exp ((IsNilpotent.isNilpotent_log hu).smul n)]
+
+/-- The finite logarithm of the inverse of a unipotent unit is the negative logarithm. -/
+theorem log_inv {A : Type*} [Ring A] [Algebra ℚ A] (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) :
+    IsNilpotent.log ((u⁻¹ : Aˣ) : A) = -IsNilpotent.log (u : A) := by
+  simpa only [_root_.zpow_neg_one, neg_one_zsmul] using log_zpow u hu (-1)
 
 end Units

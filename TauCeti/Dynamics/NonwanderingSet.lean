@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.Conservative
+public import Mathlib.Dynamics.Transitive
+public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Homeomorph.Defs
 
@@ -36,6 +38,8 @@ of non-wandering points and proves its basic properties.
   support, every point is non-wandering (topological Poincaré recurrence).
 * `Dense.nonwanderingSet_eq_univ`: if every point of a dense set is non-wandering, so
   is every point.
+* `Continuous.nonwanderingSet_eq_univ_of_isTopologicallyTransitive`: a continuous map with dense
+  range that is topologically transitive in forward time has every point non-wandering.
 * `Function.Semiconj.mapsTo_nonwanderingSet`: a continuous semiconjugacy from `g` to `f` sends
   non-wandering points of `g` to non-wandering points of `f`; with dense range, it transfers
   `nonwanderingSet g = univ` to `nonwanderingSet f = univ`
@@ -135,6 +139,20 @@ theorem Function.Semiconj.nonwanderingSet_eq_univ {Y : Type*} [TopologicalSpace 
     (hg : nonwanderingSet g = univ) : nonwanderingSet f = univ :=
   hd.nonwanderingSet_eq_univ <| range_subset_iff.2 fun y ↦
     h.mapsTo_nonwanderingSet hφ (hg ▸ mem_univ y)
+
+/-- A continuous map `f` with dense range that is topologically transitive in forward time has
+every point non-wandering. -/
+theorem Continuous.nonwanderingSet_eq_univ_of_isTopologicallyTransitive
+    [MulAction.IsTopologicallyTransitive (IterateMulAct f) X] (hf : Continuous f)
+    (hd : DenseRange f) : nonwanderingSet f = univ := by
+  -- Transitivity carries `U` into its preimage `f ⁻¹' U` under some iterate `f^[n]`, so `U`
+  -- returns to itself at the positive time `n + 1`.
+  refine eq_univ_of_forall fun x ↦ mem_nonwanderingSet_iff_forall_isOpen.2 fun U hU hxU ↦ ?_
+  obtain ⟨⟨n⟩, -, ⟨y, hy, rfl⟩, hny⟩ :=
+    MulAction.IsTopologicallyTransitive.exists_smul_inter (M := IterateMulAct f) hU ⟨x, hxU⟩
+      (hU.preimage hf) (hd.exists_mem_open hU ⟨x, hxU⟩)
+  refine ⟨n + 1, n.succ_pos, f^[n + 1] y, mem_image_of_mem _ hy, ?_⟩
+  rwa [iterate_succ_apply', ← IterateMulAct.mk_smul]
 
 /-- A continuous map sends its non-wandering set into itself. -/
 theorem Continuous.mapsTo_nonwanderingSet (hf : Continuous f) :

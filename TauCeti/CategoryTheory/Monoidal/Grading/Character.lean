@@ -120,13 +120,13 @@ def monoidalAutCharacter : Aut (LaxMonoidalFunctor.of (𝟭 C)) →*
     apply universalGradingGroup.hom_ext
     intro S
     apply Units.ext
-    simp only [universalGradingGroup.lift_degree, MonoidHom.one_apply, simpleAutScalar_val,
+    simp only [universalGradingGroup.lift_degree, one_apply, simpleAutScalar_val,
       map_one, Aut.one_asIso, Iso.refl_hom, NatTrans.id_app, Functor.id_obj, End.of_id,
       Units.val_one]
   map_mul' a b := by
     apply universalGradingGroup.hom_ext
     intro S
-    simpa only [universalGradingGroup.lift_degree, MonoidHom.mul_apply] using
+    simpa only [universalGradingGroup.lift_degree, mul_apply] using
       simpleAutScalar_mul (hfin := hfin) k a b S.repr
 
 /-- The value of the character on a simple degree is the scalar of the corresponding component

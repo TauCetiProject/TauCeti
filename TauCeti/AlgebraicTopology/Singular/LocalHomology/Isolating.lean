@@ -50,9 +50,19 @@ develops the properties of this count under the hypothesis that `U` is *isolatin
   (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_sum_localIndex`). For a map between open
   subsets of a vector space, the local index at a solution where the derivative is invertible is
   the sign of the Jacobian (`TauCeti.HomologicalOrientation.localIndex_comap_eq_sign_det`), so the
-  count is then `∑ sign det Df(x)`. The counts of finitely many charts that together see every
-  point of a finite set exactly once add up to a sum over that set
-  (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`).
+  count is then `∑ sign det Df(x)`.
+* **Several charts.** Let finitely many charts count solutions that stand for points of a set `Z`,
+  each chart seeing its points once and all of them together a finite set `S`, with the local
+  index at each solution the value of a sign function `ν` at its point. A chart's count is the sum
+  of `ν` over the points it sees
+  (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_sum_image`), so the counts of the charts
+  add up to the sum over `S` of `ν`, each point weighted by the number of charts that see it
+  (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_ncard_mul`). When the charts see
+  pairwise disjoint sets of points this is `∑_{z ∈ S} ν z`
+  (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`). When they overlap, removing
+  from each chart the finitely many solutions whose points an earlier chart sees leaves open sets
+  whose charts see every point of `S` exactly once, with total count `∑_{z ∈ S} ν z`
+  (`TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum`).
 
 This is the form in which the solutions of finite-dimensional reductions of nonlinear elliptic
 equations are counted (Taubes): a positive boundary margin `b` on an isolating open set lets any
@@ -74,8 +84,12 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_localDegree`: excision.
 * `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sum_localIndex`: the count as a sum of
   local indices.
+* `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_ncard_mul`: the total count of
+  finitely many overlapping charts, each point weighted by the number of charts that see it.
 * `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`: the total count of a finite
-  family of charts that see every solution of a finite set exactly once.
+  family of charts that see every point of a finite set exactly once.
+* `TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum`: overlapping charts
+  shrink to charts that see every point exactly once.
 
 ## References
 
@@ -160,7 +174,7 @@ theorem localDegree_restrict_eq_localDegree {U : Opens M} {f : C(M, N)} {y : N}
     (h : f ⁻¹' {y} ⊆ U) :
     (o.comap U.isOpenEmbedding').localDegree o' hE (f.restrict U) y =
       o.localDegree o' hE f y :=
-  o.localDegree_comap_comp o' hE hF (j := ⟨Subtype.val, continuous_subtypeVal⟩)
+  o.localDegree_comap o' hE hF (j := ⟨Subtype.val, continuous_subtypeVal⟩)
     U.isOpenEmbedding' f (by simpa using h)
 
 include hF in
@@ -177,7 +191,7 @@ theorem localDegree_restrict_eq_of_le {U V : Opens M} (hVU : V ≤ U) {f : C(M, 
   -- `ContinuousMap.restrict`.
   have hy : f.restrict U ⁻¹' {y} ⊆ range ι := fun z hz ↦
     ⟨⟨z, h ⟨hz, z.property⟩⟩, rfl⟩
-  have key := (o.comap U.isOpenEmbedding').localDegree_comap_comp o' hE hF hι (f.restrict U) hy
+  have key := (o.comap U.isOpenEmbedding').localDegree_comap o' hE hF hι (f.restrict U) hy
   rwa [comap_comap_of_comp_eq _ _ hι V.isOpenEmbedding' rfl] at key
 
 include hF in
@@ -212,6 +226,62 @@ theorem localDegree_restrict_eq_sum_localIndex {U : Opens M} {f : C(M, N)} {y : 
   rwa [comap_id] at h
 
 include hF in
+/-- **The local degree on `U` as a sum over the points it sees.** Let the solutions of `f x = y`
+in `U` be finitely many, each standing for the point `s p` of a set `Z`, with `s` injective on
+them, and let the local index of `f` at each solution `p` be the value `ν (s p)` of a sign function
+`ν : Z → ℤ`. Then the local degree of `f` on `U` at `y` is the sum of `ν` over the points that the
+solutions stand for. -/
+theorem localDegree_restrict_eq_sum_image {Z : Type*} {U : Opens M} {f : C(M, N)} {y : N}
+    {s : M → Z} {ν : Z → ℤ} (hy : (f ⁻¹' {y} ∩ U).Finite) (hinj : InjOn s (f ⁻¹' {y} ∩ U))
+    (hν : ∀ p ∈ f ⁻¹' {y} ∩ U, o.localIndex o' f p = ν (s p)) :
+    (o.comap U.isOpenEmbedding').localDegree o' hE (f.restrict U) y =
+      ∑ z ∈ (hy.image s).toFinset, ν z := by
+  classical
+  rw [o.localDegree_restrict_eq_sum_localIndex o' hE hF hy, Finite.toFinset_image s hy,
+    Finset.sum_image fun p hp q hq hpq ↦ hinj ((Finite.mem_toFinset _).1 hp)
+      ((Finite.mem_toFinset _).1 hq) hpq]
+  exact Finset.sum_congr rfl fun p hp ↦ hν p ((Finite.mem_toFinset _).1 hp)
+
+include hF in
+/-- **The total count of finitely many overlapping charts.** Let finitely many charts `i` count the
+solutions of `f i x = y` in the open sets `U i`, each solution `p` standing for the point `s i p`
+of a set `Z`. Suppose that each chart sees its points once (`s i` is injective on the solutions of
+`f i x = y` in `U i`) and that all the points seen lie in the finite set `S`. If the local index of
+`f i` at each solution `p` is the value `ν (s i p)` of a sign function `ν : Z → ℤ`, then the local
+degrees of the charts add up to the sum over `S` of `ν`, each point weighted by the number of
+charts that see it. Different charts may see the same point: when they see pairwise
+disjoint sets of points, every weight is `1`
+(`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`). -/
+theorem sum_localDegree_restrict_eq_sum_ncard_mul {ι Z : Type*} [Fintype ι]
+    {U : ι → Opens M} {f : ι → C(M, N)} {y : N} {s : ι → M → Z} {S : Finset Z} {ν : Z → ℤ}
+    (hinj : ∀ i, InjOn (s i) (f i ⁻¹' {y} ∩ U i)) (hS : ⋃ i, s i '' (f i ⁻¹' {y} ∩ U i) ⊆ S)
+    (hν : ∀ i, ∀ p ∈ f i ⁻¹' {y} ∩ U i, o.localIndex o' (f i) p = ν (s i p)) :
+    ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hE ((f i).restrict (U i)) y =
+      ∑ z ∈ S, ({i | z ∈ s i '' (f i ⁻¹' {y} ∩ U i)}.ncard : ℤ) * ν z := by
+  classical
+  -- Each chart sees finitely many solutions, since it sees them once and their points lie in `S`.
+  have hZ (i : ι) : (f i ⁻¹' {y} ∩ U i).Finite :=
+    Finite.of_finite_image (S.finite_toSet.subset ((subset_iUnion _ i).trans hS)) (hinj i)
+  -- The finite set of points seen by the chart `i`, a part of `S`.
+  set T : ι → Finset Z := fun i ↦ ((hZ i).image (s i)).toFinset
+  have hTS (i : ι) : T i ⊆ S := fun z hz ↦
+    Finset.mem_coe.1 (hS (mem_iUnion_of_mem i ((Finite.mem_toFinset _).1 hz)))
+  -- Sum each chart over `S`, with the points it does not see contributing `0`, and swap the sums.
+  have hchart (i : ι) :
+      (o.comap (U i).isOpenEmbedding').localDegree o' hE ((f i).restrict (U i)) y =
+        ∑ z ∈ S, if z ∈ T i then ν z else 0 := by
+    rw [o.localDegree_restrict_eq_sum_image o' hE hF (hZ i) (hinj i) (hν i), Finset.sum_ite_mem,
+      Finset.inter_eq_right.2 (hTS i)]
+  simp_rw [hchart]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  -- The charts that see `z` are those whose `T i` contains it.
+  have hcard :
+      (Finset.univ.filter (z ∈ T ·)).card = {i | z ∈ s i '' (f i ⁻¹' {y} ∩ U i)}.ncard := by
+    simp [T, ncard_eq_toFinset_card']
+  simp [Finset.sum_ite, hcard]
+
+include hF in
 /-- **The total count of a finite family of charts.** Let finitely many charts `i` count the
 solutions of `f i x = y` in the open sets `U i`, each solution `p` standing for the point `s i p`
 of a set `Z`. Suppose that each chart sees its points once (`s i` is injective on the solutions of
@@ -221,28 +291,83 @@ exactly the finite set `S`. If the local index of `f i` at each solution `p` is 
 `∑_{z ∈ S} ν z`: no point of `S` is omitted or counted twice. -/
 theorem sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
     {U : ι → Opens M} {f : ι → C(M, N)} {y : N} {s : ι → M → Z} {S : Finset Z} {ν : Z → ℤ}
-    (hZ : ∀ i, (f i ⁻¹' {y} ∩ U i).Finite) (hinj : ∀ i, InjOn (s i) (f i ⁻¹' {y} ∩ U i))
+    (hinj : ∀ i, InjOn (s i) (f i ⁻¹' {y} ∩ U i))
     (hdisj : Pairwise fun i j ↦
       Disjoint (s i '' (f i ⁻¹' {y} ∩ U i)) (s j '' (f j ⁻¹' {y} ∩ U j)))
     (hS : ⋃ i, s i '' (f i ⁻¹' {y} ∩ U i) = S)
     (hν : ∀ i, ∀ p ∈ f i ⁻¹' {y} ∩ U i, o.localIndex o' (f i) p = ν (s i p)) :
     ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hE ((f i).restrict (U i)) y =
       ∑ z ∈ S, ν z := by
-  classical
-  -- The solutions seen by the chart `i`, as a finite set.
-  set T : ι → Finset Z := fun i ↦ (hZ i).toFinset.image (s i)
-  have hT (i : ι) : (T i : Set Z) = s i '' (f i ⁻¹' {y} ∩ U i) := by simp [T]
-  have hS' : Finset.univ.biUnion T = S := by
-    rw [← Finset.coe_inj, Finset.coe_biUnion, ← hS]
-    simp [hT]
-  rw [← hS', Finset.sum_biUnion fun i _ j _ hij ↦ by
-    rw [Function.onFun, ← Finset.disjoint_coe, hT, hT]
-    exact hdisj hij]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [o.localDegree_restrict_eq_sum_localIndex o' hE hF (hZ i),
-    Finset.sum_image fun p hp q hq hpq ↦ hinj i ((Finite.mem_toFinset _).1 hp)
-      ((Finite.mem_toFinset _).1 hq) hpq]
-  exact Finset.sum_congr rfl fun p hp ↦ hν i p ((Finite.mem_toFinset _).1 hp)
+  rw [o.sum_localDegree_restrict_eq_sum_ncard_mul o' hE hF hinj hS.subset hν]
+  refine Finset.sum_congr rfl fun z hz ↦ ?_
+  -- Each point of `S` is seen by exactly one chart.
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hS.symm ▸ Finset.mem_coe.2 hz :
+    z ∈ ⋃ i, s i '' (f i ⁻¹' {y} ∩ U i))
+  have hone : {j | z ∈ s j '' (f j ⁻¹' {y} ∩ U j)} = {i} :=
+    eq_singleton_iff_unique_mem.2 ⟨hi, fun j hj ↦ by_contra fun hji ↦
+      Set.disjoint_left.1 (hdisj hji) hj hi⟩
+  rw [hone, ncard_singleton, Nat.cast_one, one_mul]
+
+include hF in
+/-- **Choosing one chart for each point.** Let finitely many charts `i` count the solutions of
+`f i x = y` in the open sets `U i`, each solution `p` standing for the point `s i p` of a set `Z`,
+let each chart see its points once, and let the charts together see exactly the finite set `S`,
+possibly several charts the same point. If the local index of `f i` at each solution `p` is the
+value `ν (s i p)` of a sign function `ν : Z → ℤ`, the charts can be shrunk to open sets `V i ⊆ U i`
+that see pairwise disjoint sets of points, still together all of `S`, and the local degrees on
+them add up to `∑_{z ∈ S} ν z`. -/
+theorem exists_le_sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
+    {U : ι → Opens M} {f : ι → C(M, N)} {y : N} {s : ι → M → Z} {S : Finset Z} {ν : Z → ℤ}
+    (hinj : ∀ i, InjOn (s i) (f i ⁻¹' {y} ∩ U i))
+    (hS : ⋃ i, s i '' (f i ⁻¹' {y} ∩ U i) = S)
+    (hν : ∀ i, ∀ p ∈ f i ⁻¹' {y} ∩ U i, o.localIndex o' (f i) p = ν (s i p)) :
+    ∃ V : ι → Opens M, (∀ i, V i ≤ U i) ∧
+      (Pairwise fun i j ↦
+        Disjoint (s i '' (f i ⁻¹' {y} ∩ V i)) (s j '' (f j ⁻¹' {y} ∩ V j))) ∧
+      ⋃ i, s i '' (f i ⁻¹' {y} ∩ V i) = S ∧
+      ∑ i, (o.comap (V i).isOpenEmbedding').localDegree o' hE ((f i).restrict (V i)) y =
+        ∑ z ∈ S, ν z := by
+  -- Enumerate the charts, and remove from `U i` the finitely many solutions whose points an
+  -- earlier chart sees; they form a closed set.
+  set A : ι → Set M := fun i ↦ f i ⁻¹' {y} ∩ U i
+  have hZ (i : ι) : (A i).Finite :=
+    Finite.of_finite_image (S.finite_toSet.subset (hS ▸ subset_iUnion (fun j ↦ s j '' A j) i))
+      (hinj i)
+  set e := Fintype.equivFin ι
+  set B : ι → Set M := fun i ↦ {p ∈ A i | ∃ j, e j < e i ∧ s i p ∈ s j '' A j}
+  set V : ι → Opens M := fun i ↦ ⟨U i \ B i,
+    (U i).isOpen.sdiff ((hZ i).subset (sep_subset _ _)).isClosed⟩
+  have hmemV (i : ι) (p : M) : p ∈ V i ↔ p ∈ U i ∧ p ∉ B i := by
+    simp only [V, Opens.mem_mk, mem_sdiff, SetLike.mem_coe]
+  have hVA (i : ι) : f i ⁻¹' {y} ∩ V i ⊆ A i := fun p hp ↦ ⟨hp.1, ((hmemV i p).1 hp.2).1⟩
+  -- The chart `V i` sees exactly the points of `U i` that no earlier chart sees.
+  have hmem (i : ι) (z : Z) :
+      z ∈ s i '' (f i ⁻¹' {y} ∩ V i) ↔ z ∈ s i '' A i ∧ ∀ j, e j < e i → z ∉ s j '' A j := by
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      exact ⟨mem_image_of_mem _ (hVA i hp),
+        fun j hj hpj ↦ ((hmemV i p).1 hp.2).2 ⟨hVA i hp, j, hj, hpj⟩⟩
+    · rintro ⟨⟨p, hp, rfl⟩, hz⟩
+      exact ⟨p, ⟨hp.1, (hmemV i p).2 ⟨hp.2, fun hpB ↦ hpB.2.elim fun j hj ↦ hz j hj.1 hj.2⟩⟩,
+        rfl⟩
+  have hdisj : Pairwise fun i j ↦
+      Disjoint (s i '' (f i ⁻¹' {y} ∩ V i)) (s j '' (f j ⁻¹' {y} ∩ V j)) := by
+    intro i j hij
+    refine Set.disjoint_left.2 fun z hi hj ↦ ?_
+    rw [hmem] at hi hj
+    rcases lt_or_gt_of_ne (e.injective.ne hij) with h | h
+    · exact hj.2 i h hi.1
+    · exact hi.2 j h hj.1
+  have hcover : ⋃ i, s i '' (f i ⁻¹' {y} ∩ V i) = S := by
+    refine Subset.antisymm (hS ▸ iUnion_mono fun i ↦ image_mono (hVA i)) fun z hz ↦ ?_
+    -- A point of `S` is seen by the first chart that sees it.
+    rw [← hS] at hz
+    obtain ⟨i, hi, hmin⟩ := Set.exists_min_image {i | z ∈ s i '' A i} e (toFinite _)
+      (mem_iUnion.1 hz)
+    exact mem_iUnion.2 ⟨i, (hmem i z).2 ⟨hi, fun j hj hzj ↦ (hmin j hzj).not_gt hj⟩⟩
+  exact ⟨V, fun i ↦ le_iff_mem_imp_mem.2 fun p hp ↦ ((hmemV i p).1 hp).1, hdisj, hcover,
+    o.sum_localDegree_restrict_eq_sum o' hE hF (fun i ↦ (hinj i).mono (hVA i)) hdisj hcover
+      fun i p hp ↦ hν i p (hVA i hp)⟩
 
 end Manifold
 

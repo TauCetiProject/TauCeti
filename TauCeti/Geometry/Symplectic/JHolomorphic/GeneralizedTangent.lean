@@ -80,6 +80,10 @@ under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorp
 * `TauCeti.generalizedTangentSpace I u x`: the fibre of the generalized tangent bundle at `x`.
 * `TauCeti.criticalPointOrder I u x`: the order `ord(du; x)` of `x` as a critical point of `u`.
 * `TauCeti.totalCriticalPointOrder I u`: the total order `Z(du)` of the critical points of `u`.
+* `TauCeti.generalizedTangentSubbundle I u x`: the same fibre, as a subspace of the fibre of the
+  pullback `u *ᵖ TangentSpace I`, the form carrying the subbundle structure.
+* `TauCeti.generalizedTangentFrame u x₀ F`: the local frame with coordinates `F z 1` and `F z i`
+  given by a leading factor `F`.
 
 ## Main results
 
@@ -96,8 +100,9 @@ under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorp
 * `TauCeti.toEndomorphism_apply_mem_generalizedTangentSpace`,
   `TauCeti.finrank_generalizedTangentSpace`: each fibre is a `J`-invariant real plane, a complex
   line.
-* `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the fibres have smooth local
-  frames of size two in the pullback of the tangent bundle.
+* `TauCeti.isSubbundleFrameOn_generalizedTangentFrame`,
+  `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the leading factor frames are
+  smooth local frames of size two in the pullback of the tangent bundle.
 * `TauCeti.criticalPointOrder_eq_of_fderiv_eq`,
   `TauCeti.criticalPointOrder_eq_of_fderiv_eq_of_ball`: the order of a point is the exponent of a
   factorization of the derivative in charts.
@@ -159,6 +164,15 @@ theorem generalizedTangentSpace_def (u : S → N) (x : S) :
       (leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x) :
         Submodule ℝ E) :=
   (rfl)
+
+variable (I) in
+/-- The fibres of the generalized tangent bundle of `u`, as subspaces of the fibres of the pullback
+`u *ᵖ TangentSpace I` of the tangent bundle: the form in which they are a subbundle, with the
+topology `TauCeti.subbundleTopology` and the local frames of
+`TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`. -/
+abbrev generalizedTangentSubbundle (u : S → N) (x : S) :
+    Submodule ℝ ((u *ᵖ (TangentSpace I)) x) :=
+  generalizedTangentSpace I u x
 
 /-- Membership form of `TauCeti.generalizedTangentSpace_def`: a tangent vector at `u x`, which is a
 vector of the model space `E`, lies in the generalized tangent space exactly when it lies in the
@@ -366,6 +380,112 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
 
 end Factor
 
+section LeadingFactorFrame
+
+variable [IsManifold 𝓘(ℂ) ∞ S] [IsManifold I ∞ N] (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) {x₀ : S} {k : ℕ}
+  {r : ℝ} {F : ℂ → ℂ →L[ℝ] E}
+
+/-- The family of vectors of the pullback `u *ᵖ TangentSpace I` with coordinates `F z 1` and
+`F z i`, `z` the chart image of the point in the chart at `x₀`, in the trivialization of the tangent
+bundle at `u x₀`. When `F` is a leading factor of the derivative of `u` in the charts at `x₀` and
+`u x₀`, this is a smooth local frame of the generalized tangent bundle
+(`TauCeti.isSubbundleFrameOn_generalizedTangentFrame`); when `F` is moreover complex linear for
+`J`, the frame is adapted to `J` (`TauCeti.apply_generalizedTangentFrame_zero`). -/
+def generalizedTangentFrame (x₀ : S) (F : ℂ → ℂ →L[ℝ] E) (i : Fin 2) (x : S) :
+    ((u : S → N) *ᵖ (TangentSpace I)) x :=
+  (trivializationAt E (TangentSpace I) (u x₀)).symm (u x)
+    (F (extChartAt 𝓘(ℝ, ℂ) x₀ x) (Complex.basisOneI i))
+
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+/-- The leading factor frame is read off the trivialization of the tangent bundle at `u x₀`. This
+is the unfolding of `TauCeti.generalizedTangentFrame`. -/
+theorem generalizedTangentFrame_apply (x₀ : S) (F : ℂ → ℂ →L[ℝ] E) (i : Fin 2) (x : S) :
+    generalizedTangentFrame u x₀ F i x = (trivializationAt E (TangentSpace I) (u x₀)).symm (u x)
+      (F (extChartAt 𝓘(ℝ, ℂ) x₀ x) (Complex.basisOneI i)) :=
+  (rfl)
+
+variable {u}
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [IsManifold I ∞ N] in
+/-- If `u` maps the points of the chart at `x₀` with chart image in a ball about the chart image of
+`x₀` into the chart at `u x₀`, then it maps each such point `x` into the chart at `u x₀`. -/
+theorem apply_mem_extChartAt_source_of_mem_ball
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    {x : S} (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+      extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) :
+    u x ∈ (extChartAt I (u x₀)).source := by
+  have h := hs _ hx.2
+  rwa [(extChartAt 𝓘(ℝ, ℂ) x₀).left_inv hx.1] at h
+
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+/-- The form of `TauCeti.apply_mem_extChartAt_source_of_mem_ball` for the base set of the
+trivialization of the tangent bundle at `u x₀`. -/
+theorem apply_mem_trivializationAt_baseSet_of_mem_ball
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    {x : S} (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+      extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) :
+    u x ∈ (trivializationAt E (TangentSpace I) (u x₀)).baseSet := by
+  rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+  exact apply_mem_extChartAt_source_of_mem_ball hs hx
+
+/-- **The leading factor frame of the generalized tangent bundle.** Let the derivative of the
+coordinate expression of a smooth curve `u` in the preferred charts at `x₀` and `u x₀` factor as
+`dg_z = F z ∘ (z - a) ^ k` on a ball of radius `r` about the chart image `a` of `x₀` mapped into
+the target chart, with `F` smooth and injective there. Then the vectors with coordinates `F z 1`
+and `F z i` form a smooth local frame of the generalized tangent bundle over the points of the chart
+with chart image in the ball. -/
+theorem isSubbundleFrameOn_generalizedTangentFrame (hr : 0 < r)
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    (hF : ContDiffOn ℝ ∞ F (ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
+    (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
+    (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
+        F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) :
+    IsSubbundleFrameOn E (generalizedTangentSubbundle I u) (generalizedTangentFrame u x₀ F)
+        ((extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+          extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) ∧
+      ∀ i, ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+        (fun x ↦ TotalSpace.mk' E (E := (u : S → N) *ᵖ (TangentSpace I)) x
+          (generalizedTangentFrame u x₀ F i x))
+        ((extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+          extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) := by
+  set φ := extChartAt 𝓘(ℝ, ℂ) x₀
+  set τ := trivializationAt E (TangentSpace I) (u x₀)
+  let e := trivializationAt E ((u : S → N) *ᵖ (TangentSpace I)) x₀
+  let U := φ.source ∩ φ ⁻¹' ball (φ x₀) r
+  -- The base set of the pullback trivialization `e` is the preimage under `u` of that of the
+  -- trivialization at `u x₀`.
+  have hUe : U ⊆ e.baseSet := fun _ hx ↦ apply_mem_trivializationAt_baseSet_of_mem_ball hs hx
+  have he (x : S) (hx : x ∈ U) (v : E) : e.symm x v = τ.symm (u x) v :=
+    Trivialization.symm_pullback τ u (hUe hx) v
+  have hmem (x : S) (hx : x ∈ U) (v : E) :
+      v ∈ (F (φ x)).range ↔ e.symm x v ∈ generalizedTangentSpace I u x := by
+    have hux : u x ∈ τ.baseSet := hUe hx
+    have hC : τ.continuousLinearMapAt ℝ (u x) (τ.symm (u x) v) = v := by
+      rw [τ.continuousLinearMapAt_apply_of_mem (R := ℝ) hux, τ.apply_mk_symm hux]
+    have key := mem_generalizedTangentSpace_iff_trivializationAt (u.contMDiff.of_le (by simp)) hr
+      hs hF.continuousOn hinj hfac hx.1 hx.2 (τ.symm (u x) v)
+    rw [hC] at key
+    rw [he x hx]
+    exact key.symm
+  have hFφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ →L[ℝ] E) ∞ (fun x ↦ F (φ x)) U :=
+    hF.contMDiffOn.comp (contMDiffOn_extChartAt.mono fun y hy ↦ by
+      rw [← extChartAt_source 𝓘(ℝ, ℂ)]
+      exact hy.1) fun x hx ↦ hx.2
+  have hframe : ∀ i, ∀ x ∈ U, generalizedTangentFrame u x₀ F i x =
+      e.symm x (F (φ x) (Complex.basisOneI i)) := fun i x hx ↦ (he x hx _).symm
+  refine ⟨?_, fun i ↦ ?_⟩
+  · have h := e.isSubbundleFrameOn_symm_comp hUe hFφ.continuousOn Complex.basisOneI
+      (fun x hx ↦ hinj _ hx.2) hmem
+    exact h.congr hframe
+  · exact (e.contMDiffOn_section_symm hUe (hFφ.clm_apply contMDiffOn_const)).congr
+      fun x hx ↦ congrArg (TotalSpace.mk x) (hframe i x hx)
+
+end LeadingFactorFrame
+
 section Curve
 
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [IsManifold I ∞ N]
@@ -460,34 +580,9 @@ theorem hasLocalContMDiffSubbundleFrames_generalizedTangentSpace
   -- chart image `z` of the point.
   obtain ⟨k, r, hr, hs, F, hF, hinj, -, hfac⟩ :=
     exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow u.contMDiff hJu hne x₀
-  set φ := extChartAt 𝓘(ℝ, ℂ) x₀
-  set τ := trivializationAt E (TangentSpace I) (u x₀)
-  let e := trivializationAt E ((u : S → N) *ᵖ (TangentSpace I)) x₀
-  let U := φ.source ∩ φ ⁻¹' ball (φ x₀) r
-  have hUe : U ⊆ e.baseSet := fun x hx ↦ by
-    have h := hs _ hx.2
-    rwa [φ.left_inv hx.1, extChartAt_source] at h
-  have hmem (x : S) (hx : x ∈ U) (v : E) :
-      v ∈ (F (φ x)).range ↔ e.symm x v ∈ generalizedTangentSpace I u x := by
-    have hux : u x ∈ τ.baseSet := hUe hx
-    have he : e.symm x v = τ.symm (u x) v := Trivialization.symm_pullback τ u hux v
-    have hC : τ.continuousLinearMapAt ℝ (u x) (τ.symm (u x) v) = v := by
-      rw [τ.continuousLinearMapAt_apply_of_mem (R := ℝ) hux, τ.apply_mk_symm hux]
-    have key := mem_generalizedTangentSpace_iff_trivializationAt (u.contMDiff.of_le (by simp)) hr
-      hs hF.continuousOn hinj hfac hx.1 hx.2 (τ.symm (u x) v)
-    rw [hC] at key
-    rw [he]
-    exact key.symm
-  have hFφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ →L[ℝ] E) ∞ (fun x ↦ F (φ x)) U :=
-    hF.contMDiffOn.comp (contMDiffOn_extChartAt.mono fun y hy ↦ by
-      rw [← extChartAt_source 𝓘(ℝ, ℂ)]
-      exact hy.1) fun x hx ↦ hx.2
-  refine ⟨U, isOpen_extChartAt_preimage' x₀ isOpen_ball,
-    ⟨mem_extChartAt_source x₀, mem_ball_self hr⟩,
-    fun i x ↦ e.symm x (F (φ x) (Complex.basisOneI i)), ?_, fun i ↦ ?_⟩
-  · exact e.isSubbundleFrameOn_symm_comp hUe hFφ.continuousOn Complex.basisOneI
-      (fun x hx ↦ hinj _ hx.2) hmem
-  · exact e.contMDiffOn_section_symm hUe (hFφ.clm_apply contMDiffOn_const)
+  obtain ⟨hY, hYs⟩ := isSubbundleFrameOn_generalizedTangentFrame hr hs hF hinj hfac
+  exact ⟨_, isOpen_extChartAt_preimage' x₀ isOpen_ball,
+    ⟨mem_extChartAt_source x₀, mem_ball_self hr⟩, generalizedTangentFrame u x₀ F, hY, hYs⟩
 
 /-! ### The order of a critical point -/
 

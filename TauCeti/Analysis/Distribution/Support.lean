@@ -69,6 +69,10 @@ near the support.
   `Distribution.isCompact_dsupport_comp_evalCLM_comp_toBoundedContinuousFunctionCLM`: support under
   smooth multiples and cutoffs, open/regularity restriction, existence of a test cutoff equal to
   one near the support, and compactness of point-evaluation support.
+* `Distribution.comp_monoCLM_eq_zero_of_disjoint`,
+  `Distribution.notMem_dsupport_of_comp_monoCLM_eq_zero`: a continuous linear map on test
+  functions restricts to zero on an open set disjoint from its support, and is not supported on an
+  open set to which it restricts as zero.
 * `Distribution.exists_cutoff_abs_le_one`: a cutoff equal to one near the support of `T` can be
   replaced by one with `|ψ| ≤ 1` and the same germ, supported in any neighbourhood of that support.
 * `Distribution.augmentation`: the pairing `T (χ • c)` with a cutoff `χ` equal to one near the
@@ -515,6 +519,32 @@ theorem dsupport_comp_extDerivCLM_subset {k : ℕ} (f : 𝓓(Ω, E [⋀^Fin (k +
   dsupport_comp_subset_of_tsupport_subset f TestFunction.tsupport_extDerivCLM_subset
 
 end Augmentation
+
+section Restriction
+
+variable [AddCommMonoid V] [Module ℝ V] [TopologicalSpace V] {T : 𝓓^{n}(Ω, F) →L[ℝ] V}
+  {U : Opens E}
+
+/-- The restriction of a continuous linear map on test functions to an open set `U ≤ Ω` disjoint
+from its support vanishes. -/
+theorem comp_monoCLM_eq_zero_of_disjoint (hU : U ≤ Ω) (h : Disjoint (U : Set E) (dsupport T)) :
+    T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(U, F) →L[ℝ] 𝓓^{n}(Ω, F)) = 0 := by
+  ext φ
+  rw [ContinuousLinearMap.comp_apply, zero_apply]
+  refine map_eq_zero_of_disjoint_dsupport T (h.mono_left ?_)
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hU]
+  exact φ.tsupport_subset
+
+/-- A continuous linear map on test functions whose restriction to an open neighbourhood `U ≤ Ω`
+of `x` vanishes is not supported at `x`. -/
+theorem notMem_dsupport_of_comp_monoCLM_eq_zero (hU : U ≤ Ω)
+    (hT : T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(U, F) →L[ℝ] 𝓓^{n}(Ω, F)) = 0) {x : E}
+    (hx : x ∈ U) : x ∉ dsupport T := by
+  refine (notMem_dsupport_iff x).2 ⟨U, fun φ hφ ↦ ?_, U.isOpen, hx⟩
+  obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ hU hφ
+  exact DFunLike.congr_fun hT ψ
+
+end Restriction
 
 section AugmentationConst
 

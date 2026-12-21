@@ -63,12 +63,8 @@ instance resolutionFunctor_preservesLimitsOfSize [UnivLE.{t₂, max v w}] (n : �
     have e : resolutionFunctor R G n ⋙ coind₁Functor R G ≅
         resolutionFunctor R G (n + 1) :=
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
-        let g := _root_.ContinuousCohomology.resolutionMap (ContinuousMonoidHom.id G) f n
-        -- Expose the map of the coinduction abbrev and the successor resolution map.
-        change ofHom (ContRepresentation.coind₁Map g.hom) ≫ 𝟙 _ =
-          𝟙 _ ≫ ofHom (ContRepresentation.coind₁ResMap (ContinuousMonoidHom.id G) g.hom)
-        simp only [Category.comp_id, Category.id_comp]
-        exact (congrArg ofHom (ContRepresentation.coind₁ResMap_id _)).symm)
+        -- The successor resolution map is the coinduction of the previous one, by definition.
+        exact (Category.comp_id _).trans (Category.id_comp _).symm)
     exact preservesLimits_of_natIso e
 
 end TopRep

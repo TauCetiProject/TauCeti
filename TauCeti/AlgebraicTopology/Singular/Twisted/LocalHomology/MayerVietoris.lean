@@ -53,7 +53,8 @@ restrictions `TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction`.
   compact sets is a local property.
 * `TauCeti.LocalCoefficientSystem.twistedLocalHomology_hom_ext_of_union`: for closed `S` and `T`
   with `Hₖ₊₁(X, X ∖ (S ∩ T); L) = 0`, maps into `Hₖ(X, X ∖ (S ∪ T); L)` are determined by their
-  restrictions to `S` and to `T`.
+  restrictions to `S` and to `T`; `twistedLocalHomology_hom_ext_of_eq_union` is the same along a
+  set that equals `S ∪ T`.
 * `TauCeti.LocalCoefficientSystem.exists_twistedHomologyComplRestriction_union_eq`: classes along
   closed sets `S` and `T` with the same restriction to `S ∩ T` are the restrictions of a single
   class along `S ∪ T`.
@@ -264,6 +265,20 @@ theorem twistedLocalHomology_hom_ext_of_union {S T : Set X} (hS : IsClosed S) (h
     rw [hι subset_union_left, reassoc_of% hS']
   · simp only [Category.assoc, pairTwistedMayerVietorisToBiprod_snd, Preadditive.comp_neg]
     rw [hι subset_union_right, reassoc_of% hT']
+
+/-- `TauCeti.LocalCoefficientSystem.twistedLocalHomology_hom_ext_of_union` along a set `U` that is
+`S ∪ T` only up to equality, such as `{x, x'} = {x} ∪ {x'}`. -/
+theorem twistedLocalHomology_hom_ext_of_eq_union {S T U : Set X} (hS : IsClosed S)
+    (hT : IsClosed T) (hU : U = S ∪ T) (hSU : S ⊆ U) (hTU : T ⊆ U) {k : ℕ}
+    (h : IsZero ((TopPair.ofSubset (S ∩ T)ᶜ).twistedHomology L (k + 1)))
+    {Z : ModuleCat.{max v w} R} {f g : Z ⟶ (TopPair.ofSubset Uᶜ).twistedHomology L k}
+    (hS' : f ≫ L.twistedHomologyComplRestriction hSU k =
+      g ≫ L.twistedHomologyComplRestriction hSU k)
+    (hT' : f ≫ L.twistedHomologyComplRestriction hTU k =
+      g ≫ L.twistedHomologyComplRestriction hTU k) :
+    f = g := by
+  subst hU
+  exact twistedLocalHomology_hom_ext_of_union L hS hT h hS' hT'
 
 /-- Exactness of the Mayer–Vietoris sequence of the pairs `(Set.univ, X ∖ S)` and
 `(Set.univ, X ∖ T)` at the middle term, read through the excision isomorphisms: classes `a` and

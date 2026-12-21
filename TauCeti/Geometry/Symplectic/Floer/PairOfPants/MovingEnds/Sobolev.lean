@@ -40,8 +40,9 @@ property: finite-dimensional kernel and closed range.
   discs `|w - c j| < |a j| / 2` are pairwise disjoint, `ρ |w - c i|²` is bounded on the part
   `s ≥ 0` of the end (`TauCeti.Floer.movingEndsWeight_mul_norm_sub_sq_le`). Near `∞`, `ρ` is at
   most `4 |ι| + 1` times the cylindrical weight of the pair of pants
-  (`TauCeti.Floer.movingEndsWeight_le_mul_cylindricalWeight`). So the metric `ρ |dw|²` is bounded by
-  the cylindrical metric `ds² + dt²` of every end, up to constants, and
+  (`TauCeti.Floer.movingEndsWeight_le_mul_cylindricalWeight`), and `|w|² ρ(w)` tends to `|ι| + 1`
+  as `w → ∞` (`TauCeti.Floer.tendsto_norm_sq_mul_movingEndsWeight_cobounded`). So the metric
+  `ρ |dw|²` is bounded by the cylindrical metric `ds² + dt²` of every end, up to constants, and
   `ρ ≥ |w - c i|⁻²`, `ρ ≥ (1 + |w|²)⁻¹` bound it from below. Beyond the height `0` of an end, `ρ⁻¹`
   is at most the Jacobian of the end chart
   (`TauCeti.Floer.inv_movingEndsWeight_le_det_fderiv_movingEndChart`), and far out on the ends the
@@ -127,6 +128,39 @@ theorem movingEndsWeight_nonneg (c : ι → ℂ) (z : ℝ × ℝ) : 0 ≤ moving
 theorem movingEndsWeight_pos (c : ι → ℂ) (z : ℝ × ℝ) : 0 < movingEndsWeight c z := by
   rw [movingEndsWeight_apply]
   positivity
+
+/-- **The weight of a sphere with moving input ends near `∞`.** As `w → ∞` in `ℂ`, `|w|² ρ(w)`
+tends to `n + 1` for the cylindrical weight `ρ(w) = ∑ i |w - c i|⁻² + (1 + |w|²)⁻¹` of `n` input
+ends: each of its `n + 1` terms is about `|w|⁻²`. -/
+theorem tendsto_norm_sq_mul_movingEndsWeight_cobounded (c : ι → ℂ) :
+    Tendsto (fun w : ℂ ↦ ‖w‖ ^ 2 * movingEndsWeight c (Complex.equivRealProdCLM w))
+      (Bornology.cobounded ℂ) (𝓝 (Fintype.card ι + 1)) := by
+  have hinv : Tendsto (fun w : ℂ ↦ w⁻¹) (Bornology.cobounded ℂ) (𝓝 0) := tendsto_inv₀_cobounded
+  have hnorm : Tendsto (fun w : ℂ ↦ ‖w‖) (Bornology.cobounded ℂ) atTop :=
+    tendsto_norm_atTop_iff_cobounded.2 tendsto_id
+  -- The term of the center `c i` is `|1 - c i w⁻¹|⁻²`, which tends to `1`.
+  have hcenter (i : ι) : Tendsto (fun w : ℂ ↦ (‖1 - c i * w⁻¹‖ ^ 2)⁻¹)
+      (Bornology.cobounded ℂ) (𝓝 1) := by
+    simpa using (((tendsto_const_nhds.sub (hinv.const_mul (c i))).norm.pow 2).inv₀
+      (by norm_num) : Tendsto _ _ (𝓝 ((‖(1 : ℂ) - c i * 0‖ ^ 2)⁻¹)))
+  -- The last term is `1 - (1 + |w|²)⁻¹`, which tends to `1`.
+  have hlast : Tendsto (fun w : ℂ ↦ 1 - (1 + ‖w‖ ^ 2)⁻¹) (Bornology.cobounded ℂ) (𝓝 1) := by
+    simpa using tendsto_const_nhds.sub (tendsto_inv_atTop_zero.comp
+      (tendsto_const_nhds.add_atTop (hnorm.atTop_pow₀ two_ne_zero)) :
+        Tendsto (fun w : ℂ ↦ (1 + ‖w‖ ^ 2)⁻¹) _ (𝓝 0))
+  have hsum := (tendsto_finsetSum Finset.univ fun i _ ↦ hcenter i).add hlast
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hsum
+  refine hsum.congr' ?_
+  filter_upwards [hnorm.eventually_gt_atTop 0] with w hw
+  have hw0 : w ≠ 0 := norm_pos_iff.1 hw
+  simp only [movingEndsWeight_apply, ContinuousLinearEquiv.symm_apply_apply, mul_add,
+    Finset.mul_sum]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have h1 : 1 - c i * w⁻¹ = (w - c i) / w := by field_simp
+    rw [h1, norm_div, div_pow, inv_div, div_eq_mul_inv]
+  · field_simp
+    ring
 
 /-- The cylindrical weight of a sphere with moving input ends is measurable on all of `ℝ × ℝ`,
 including the centers, where it takes the junk value of the inverse at `0`. -/

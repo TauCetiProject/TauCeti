@@ -52,6 +52,8 @@ Related files:
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.action_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation, for commutative
+  values.
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
 * `TauCeti.CrossedCocycle.map_id` and `TauCeti.CrossedCocycle.map_map`: change of coefficients
   is functorial.
@@ -113,6 +115,29 @@ theorem apply_inv {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCo
     c γ⁻¹ = α γ⁻¹ (c γ)⁻¹ := by
   refine (mul_eq_one_iff_eq_inv.mp ?_).trans (map_inv (α γ⁻¹) (c γ)).symm
   simpa using (c.apply_mul γ⁻¹ γ).symm
+
+/-- Two elements with the same action have the same value under a crossed cocycle exactly when the
+value at their quotient is `1`. -/
+theorem apply_mul_inv_eq_one_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {γ δ : Γ} (h : α γ = α δ) : c (γ * δ⁻¹) = 1 ↔ c γ = c δ := by
+  simp [c.apply_mul, h, mul_inv_eq_one]
+
+/-- A crossed cocycle is multiplicative on the powers of an element that acts trivially. -/
+theorem apply_pow_of_eq_one (c : CrossedCocycle α) {τ : Γ} (hτ : α τ = 1) (n : ℕ) :
+    c (τ ^ n) = c τ ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, c.apply_mul, ih, hτ]
+
+/-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
+trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
+this says that the value is killed by `q - 1`, and for the inversion that it is killed by `q + 1`.
+-/
+theorem action_apply_eq_pow_of_mul_eq_pow_mul {H : Type*} [CommGroup H] {α : Γ →* MulAut H}
+    (c : CrossedCocycle α) {F τ : Γ} {q : ℕ} (h : F * τ = τ ^ q * F) (hτ : α τ = 1) :
+    α F (c τ) = c τ ^ q := by
+  have h1 := congrArg c h
+  simpa [c.apply_mul, c.apply_pow_of_eq_one hτ, hτ, mul_comm (c F)] using h1
 
 /-- The unit crossed cocycle `γ ↦ 1`. -/
 instance : One (CrossedCocycle α) :=
@@ -256,8 +281,8 @@ def equivMonoidHom : CrossedCocycle (1 : Γ →* MulAut H) ≃ (Γ →* H) where
   toFun c :=
     { toFun := c
       map_one' := c.apply_one
-      map_mul' γ δ := by rw [c.apply_mul, MonoidHom.one_apply, MulAut.one_apply] }
-  invFun f := ⟨f, fun γ δ ↦ by rw [map_mul, MonoidHom.one_apply, MulAut.one_apply]⟩
+      map_mul' γ δ := by rw [c.apply_mul, _root_.one_apply, MulAut.one_apply] }
+  invFun f := ⟨f, fun γ δ ↦ by rw [map_mul, _root_.one_apply, MulAut.one_apply]⟩
   left_inv c := ext fun _ ↦ by simp only [coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
   right_inv f := MonoidHom.ext fun _ ↦ by simp only [coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
 

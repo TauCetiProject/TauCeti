@@ -55,6 +55,10 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite`: for finite points `(1, k)`, `(1, k′)`,
+  the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
+  `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
   `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
   and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
@@ -373,6 +377,28 @@ theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
       onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
   conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
   rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- The finite part of `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the matrix
+`k′ ⊗ (k⁻¹)ᵀ`. -/
+theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    ((finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
+        GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      ((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ
+        (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
+  rw [coe_finitePart, coe_onHom_snd, coe_ofFinite, coe_ofFinite, InvMemClass.coe_inv]
+
+/-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
+integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/
+theorem finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup
+    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ integralAdelicUnitaryGroup E n)
+    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n') :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) ∈
+      integralAdelicUnitaryGroup E (n' × n) := by
+  refine mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦ ?_
+  rw [coe_finitePart_onHom_ofFinite, kronecker_apply, transpose_apply]
+  exact mul_mem (mem_integralAdelicUnitaryGroup_iff.1 hk' _ _)
+    (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hk) _ _)
 
 /-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
 @[simp]

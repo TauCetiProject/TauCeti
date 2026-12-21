@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
+public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney.Pi
 public import TauCeti.Topology.VectorBundle.Pullback
 
@@ -39,8 +41,14 @@ of the Thom class along the incidence section. In particular `μ^(r + 1) = 0` wh
 has its section vanishing at all the points
 (`TauCeti.degreeTwoCupMultilinear_firstChernClass_eq_zero_of_forall_exists_ne_zero`). For a
 universal line over a moduli space `Y`, this places the point insertion `μ^(r + 1)` on the solutions
-whose section vanishes at the `r + 1` points; identifying it with a count of those solutions needs,
-in addition, transversality of the incidence section.
+whose section vanishes at the `r + 1` points. When `Y` is a compact oriented manifold of dimension
+`2r + 2` and only finitely many parameters have their section vanishing at all the points, the
+point insertion `⟨μ^(r + 1), [Y]⟩` is the sum over these parameters of the local indices of the
+incidence section, for the complex orientation of `D_{x₀} ⊕ ⋯ ⊕ D_{x_r}`
+(`TauCeti.evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass_eq_sum_sectionIndex`).
+Reading these indices as signs of linearizations at transverse zeros, which turns the point
+insertion into a count of solutions, is done in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.PointIncidence`.
 
 The cup powers are the iterated products `TopCat.degreeTwoCupMultilinear` in the coefficients
 `ULift ℤ` of Euler classes; as for the Whitney product formula, `X`, `Y`, the fibres of `D` and its
@@ -56,6 +64,9 @@ model fibre lie in the lowest universe.
   the image of a relative class supported on the incidence locus of a section of `D`.
 * `TauCeti.degreeTwoCupMultilinear_firstChernClass_eq_zero_of_forall_exists_ne_zero`: `μ^(r + 1)`
   vanishes when the incidence locus is empty.
+* `TauCeti.evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass_eq_sum_sectionIndex`: on a
+  compact oriented manifold of dimension `2r + 2`, `⟨μ^(r + 1), [Y]⟩` is the sum of the local
+  indices of the incidence section at its finitely many zeros.
 
 ## References
 
@@ -81,7 +92,7 @@ variable {X Y F : Type} [TopologicalSpace X] [TopologicalSpace Y] {D : X × Y �
 
 /-- The incidence section `y ↦ (α(x₀, y), …, α(x_r, y))` of the point-incidence bundle defined by a
 continuous section `α` of `D` is continuous. -/
-private theorem continuous_totalSpaceMk_pi_pullback_prodMk_const {r : ℕ} {xs : Fin (r + 1) → X}
+theorem continuous_totalSpaceMk_pi_pullback_prodMk_const {r : ℕ} {xs : Fin (r + 1) → X}
     {α : ∀ p, D p} (hα : Continuous fun p ↦ TotalSpace.mk' F p (α p)) :
     Continuous fun y ↦ TotalSpace.mk' (Fin (r + 1) → F)
       (E := fun y ↦ ∀ j, (⇑((ContinuousMap.const Y (xs j)).prodMk (ContinuousMap.id Y)) *ᵖ D) y)
@@ -164,5 +175,51 @@ theorem degreeTwoCupMultilinear_firstChernClass_eq_zero_of_forall_exists_ne_zero
     (continuous_totalSpaceMk_pi_pullback_prodMk_const hα) fun y hy ↦ ?_
   obtain ⟨j, hj⟩ := hα₀ y
   exact hj (congrFun hy j)
+
+/-! ### The point insertion as a count of incidence zeros -/
+
+section Count
+
+variable {r : ℕ} (xs : Fin (r + 1) → X)
+
+/-- The underlying real vector bundle of the point-incidence bundle. -/
+local instance : VectorBundle ℝ (Fin (r + 1) → F)
+    (fun y ↦ ∀ j, (⇑((ContinuousMap.const Y (xs j)).prodMk (ContinuousMap.id Y)) *ᵖ D) y) :=
+  VectorBundle.restrictScalars ℝ ℂ _ _
+
+variable {E' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [ChartedSpace E' Y] [T2Space Y]
+
+/-- **The point insertion is the sum of the local indices of the incidence section.** Let `Y` be a
+compact manifold of dimension `2r + 2` with a homological orientation, `D` a complex line bundle
+over `X × Y` with a continuous section `α`, and `x₀, …, x_r` points of `X` in the path component of
+a point `x`. If only finitely many parameters `y` have `α(xⱼ, y) = 0` for every `j`, then the cup
+power `μ^(r + 1)` of the point class `μ = c₁(D_x)`, evaluated on the fundamental class of `Y`, is
+the sum over these parameters of the local indices of the incidence section
+`y ↦ (α(x₀, y), …, α(x_r, y))` of `D_{x₀} ⊕ ⋯ ⊕ D_{x_r}`, oriented as a complex vector bundle. -/
+theorem evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass_eq_sum_sectionIndex
+    [CompactSpace Y] (oY : HomologicalOrientation Y E' (2 * r + 2))
+    (hE : finrank ℝ E' = 2 * r + 2) (hF : finrank ℂ F = 1) {x : X} (hxs : ∀ j, Joined (xs j) x)
+    {α : ∀ p, D p} (hα : Continuous fun p ↦ TotalSpace.mk' F p (α p))
+    (hZ : {y | ∀ j, α (xs j, y) = 0}.Finite) :
+    (oY.evalFundamentalClass hE (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id Y)
+        ((TopCat.of Y).degreeTwoCupMultilinear r fun _ ↦
+          firstChernClass F (⇑((ContinuousMap.const Y x).prodMk (ContinuousMap.id Y)) *ᵖ D))).down =
+      ∑ y ∈ hZ.toFinset,
+        (VectorBundleOrientation.reindex (finCongr (by simp [Module.finrank_pi_fintype, hF]; ring))
+          (VectorBundleOrientation.complex (Fin (r + 1) → F)
+            (fun y ↦ ∀ j, (⇑((ContinuousMap.const Y (xs j)).prodMk (ContinuousMap.id Y)) *ᵖ D) y))
+          ).sectionIndex (by simp [finrank_real_eq_two_mul_finrank_complex,
+            Module.finrank_pi_fintype, hF]; ring) oY
+          (continuous_totalSpaceMk_pi_pullback_prodMk_const hα) y := by
+  have h : finrank ℂ (Fin (r + 1) → F) = r + 1 := by simp [Module.finrank_pi_fintype, hF]
+  rw [← complexEulerClass_pi_pullback_prodMk_const_eq_degreeTwoCupMultilinear hF h hxs,
+    complexEulerClass_def,
+    VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex _ _ oY
+      (continuous_totalSpaceMk_pi_pullback_prodMk_const hα) hE
+      (hZ.subset fun _ hy ↦ funext_iff.1 hy)]
+  exact Finset.sum_congr (Set.Finite.toFinset_inj.2 (Set.ext fun _ ↦ funext_iff)) fun _ _ ↦ rfl
+
+end Count
 
 end TauCeti

@@ -64,7 +64,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Complex.zpow_mul_conj_zpow_of_mem_sphere`: `z ^ k * conj (z ^ m) = z ^ (k - m)` for a point
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
-* `Circle.coe_mul_conj_self` and `Circle.conj_coe_mul_self`: `z * conj z = 1` and `conj z * z = 1`
+* `Circle.conj_coe_mul_self`: `conj z * z = 1`
   on the circle, `Circle.inv_conj_coe` and `Complex.inv_conj_eq_self_of_norm_eq_one`:
   `(conj z)⁻¹ = z` on the circle and for `‖z‖ = 1`,
   `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
@@ -104,8 +104,9 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.isCyclic_of_finite`: every finite subgroup of the circle is cyclic.
 * `Circle.mem_iff_pow_natCard_eq_one`: a finite subgroup of the circle with `N` elements is the
   group of `N`-th roots of unity.
-* `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`: the pointwise inverse of a
-  differentiable, respectively `Cⁿ`, circle-valued map is differentiable, respectively `Cⁿ`.
+* `Circle.continuousOn_coe_inv`, `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`:
+  the pointwise inverse of a continuous, differentiable, respectively `Cⁿ`, circle-valued map is
+  continuous, differentiable, respectively `Cⁿ`.
 * `Circle.contDiff_coe_of_mul_eq_norm`: a circle-valued map `u` with `u h = |h|` for a
   nowhere-vanishing `h` is `|h| / h`, so it is as regular as `h`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
@@ -357,13 +358,9 @@ theorem coe_inv_mul_sub_one (a b : Circle) :
     ((a⁻¹ * b : Circle) : ℂ) - 1 = ((a⁻¹ : Circle) : ℂ) * ((b : ℂ) - a) := by
   rw [mul_sub, ← coe_mul, ← coe_mul, inv_mul_cancel, coe_one]
 
-/-- A point of the unit circle times its conjugate is `1`. -/
-theorem coe_mul_conj_self (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
-  rw [← coe_inv_eq_conj, ← coe_mul, mul_inv_cancel, coe_one]
-
 /-- The conjugate of a point of the unit circle times the point is `1`. -/
 theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
-  rw [mul_comm, coe_mul_conj_self]
+  rw [mul_comm, coe_mul_conj]
 
 /-- A complex number of norm `1` is the inverse of its conjugate. -/
 theorem _root_.Complex.inv_conj_eq_self_of_norm_eq_one {z : ℂ} (h : ‖z‖ = 1) :
@@ -402,6 +399,14 @@ theorem im_conj_mul_add_smul (e : Circle) (z : ℂ) (t : ℝ) :
 theorem im_conj_mul_smul_I_mul (e : Circle) (r : ℝ) :
     (conj (e : ℂ) * (r • (Complex.I * e))).im = r := by
   simp [Complex.real_smul, mul_left_comm, conj_coe_mul_self]
+
+/-- The pointwise inverse of a circle-valued map that is continuous on `s`, as a map into `ℂ`, is
+continuous on `s`. -/
+theorem continuousOn_coe_inv {E : Type*} [TopologicalSpace E] {u : E → Circle} {s : Set E}
+    (hu : ContinuousOn (fun w ↦ (u w : ℂ)) s) :
+    ContinuousOn (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) s := by
+  simp only [Pi.inv_apply, coe_inv]
+  exact hu.inv₀ fun w _ ↦ coe_ne_zero _
 
 /-- The pointwise inverse of a circle-valued map that is differentiable at `z`, as a map into `ℂ`,
 is differentiable at `z`. -/

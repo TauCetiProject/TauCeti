@@ -104,6 +104,14 @@ noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
   CommRingCat.ofHom
     (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
 
+/-- The face map on chart functions is evaluation of the chart restriction ring homomorphism. -/
+theorem faceAffineChartRingMap_apply {σ δ : Φ.cones} (h : δ ≤ σ)
+    (x : affineChartRing R Φ.lattice σ.val) :
+    faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le σ.property δ.property h) x =
+      (chartRestrictRingHom R h).hom x :=
+  DFunLike.congr_fun (faceAffineChartRingMap_toRingHom R Φ.lattice
+    (Φ.isFaceOf_of_le σ.property δ.property h)) x
+
 /-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
 theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
     Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
@@ -114,6 +122,12 @@ instance isOpenImmersion_affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ �
     IsOpenImmersion ((Φ.affineChartDiagram R).map f) := by
   rw [affineChartDiagram_map]
   exact (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineChartMap R _ _
+
+/-- The spectrum map of a face restriction is an open immersion. -/
+instance isOpenImmersion_specMap_chartRestrictRingHom {τ σ : Φ.cones} (h : τ ≤ σ) :
+    IsOpenImmersion (Spec.map (chartRestrictRingHom R h)) := by
+  rw [spec_map_chartRestrictRingHom R (homOfLE h)]
+  exact isOpenImmersion_affineChartDiagram_map R (homOfLE h)
 
 /-- The diagram of affine charts of a fan is locally directed: if points of the charts of two
 faces `τ` and `υ` of a cone `σ` have the same image in the chart of `σ`, they come from a common
@@ -184,6 +198,13 @@ of the ambient cone. -/
 theorem faceAffineChartMap_comp_affineChartι {τ σ : Φ.cones} (h : τ.val.IsFaceOf σ.val) :
     faceAffineChartMap R Φ.lattice h ≫ Φ.affineChartι R σ = Φ.affineChartι R τ :=
   colimit.w (Φ.affineChartDiagram R) (homOfLE h.le)
+
+/-- The spectrum map of a face restriction commutes with the chart inclusions. -/
+@[reassoc (attr := simp)]
+theorem specMap_chartRestrictRingHom_comp_affineChartι {τ σ : Φ.cones} (h : τ ≤ σ) :
+    Spec.map (chartRestrictRingHom R h) ≫ Φ.affineChartι R σ = Φ.affineChartι R τ := by
+  rw [spec_map_chartRestrictRingHom R (homOfLE h)]
+  exact colimit.w (Φ.affineChartDiagram R) (homOfLE h)
 
 variable (Φ)
 

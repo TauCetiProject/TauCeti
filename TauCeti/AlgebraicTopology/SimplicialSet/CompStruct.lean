@@ -25,6 +25,8 @@ formed componentwise.
   composite.
 * `SSet.Edge.map_map_edge_of_comp_eq`: when `f ≫ g = h`, the image of an edge under `f` and then
   `g` has the same `1`-simplex as its image under `h`.
+* `SSet.Edge.exists_map_edge_eq_of_isPullback`: in a pullback square, an edge of one side and an
+  edge of the other with the same image in the base lift to an edge of the pullback.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
 * `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
@@ -63,6 +65,30 @@ lemma map_map_edge_of_comp_eq (e : Edge x y) {f : X ⟶ Y} {g : Y ⟶ Z} {h : X 
     (hfg : f ≫ g = h) : ((e.map f).map g).edge = (e.map h).edge := by
   subst hfg
   rw [map_comp]
+
+/-- In a pullback square with sides `t : X' ⟶ X`, `p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`,
+an edge `g` of `X` and an edge `e` of `S'` with the same image in `S`, starting at the images of a
+vertex `x'` of `X'`, are the images of an edge of `X'` starting at `x'`. -/
+lemma exists_map_edge_eq_of_isPullback {X X' S S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'}
+    {p : X ⟶ S} {b : S' ⟶ S} (sq : IsPullback t p' p b) {x' : X' _⦋0⦌} {y : X _⦋0⦌}
+    {s : S' _⦋0⦌} (g : Edge (t.app _ x') y) (e : Edge (p'.app _ x') s)
+    (h : p.app _ g.edge = b.app _ e.edge) :
+    ∃ (y' : X' _⦋0⦌) (f : Edge x' y'), (f.map t).edge = g.edge ∧ (f.map p').edge = e.edge := by
+  let φ : Δ[1] ⟶ X' := sq.lift (yonedaEquiv.symm g.edge) (yonedaEquiv.symm e.edge)
+    (by rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, h])
+  have hsrc : X'.δ 1 (yonedaEquiv φ) = x' := by
+    apply yonedaEquiv.symm.injective
+    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
+    refine sq.hom_ext ?_ ?_
+    · rw [Category.assoc, sq.lift_fst, stdSimplex.δ_comp_yonedaEquiv_symm, g.src_eq,
+        yonedaEquiv_symm_comp]
+    · rw [Category.assoc, sq.lift_snd, stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq,
+        yonedaEquiv_symm_comp]
+  refine ⟨_, Edge.mk (yonedaEquiv φ) hsrc rfl, ?_, ?_⟩
+  · simp only [Edge.map_edge, Edge.mk_edge]
+    rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
+  · simp only [Edge.map_edge, Edge.mk_edge]
+    rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
 
 end SSet.Edge
 

@@ -44,6 +44,11 @@ then `M` is free as soon as `F₀` and every cokernel `Fₙ₊₁ ⧸ φₙ(Fₙ
 the legs form an exhaustive filtration of `M` by free subquotients. This is how freeness passes to
 the homology of a space exhausted by subspaces whose successive relative homology is free.
 
+If the index category is nonempty and each two of its objects have maps to a common object, then the
+images of the legs are directed, so each element of the colimit comes from one stage. Filtered and
+sifted categories have this property. The category of two parallel arrows has it too, but it is not
+sifted.
+
 ## Main declarations
 
 * `TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit`: the ranges of the legs of a colimit cocone
@@ -74,6 +79,12 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   injective.
 * `ModuleCat.free_of_isColimit`: a colimit of a sequence of injections with free cokernels,
   starting at a free module, is free.
+* `CategoryTheory.Limits.IsColimit.exists_ι_apply_eq_of_cocone_objs` and
+  `CategoryTheory.Limits.IsColimit.exists_ι_apply_eq_pair_of_cocone_objs`: the elements of a colimit
+  come from one stage, if the index category is nonempty and each two of its objects have maps to a
+  common object.
+* `CategoryTheory.Limits.IsColimit.bilinear_ext_of_cocone_objs`: a bilinear map on such colimits is
+  determined by its values on pairs of elements from a common stage.
 
 ## References
 
@@ -434,3 +445,65 @@ theorem free_of_isColimit {c : Cocone F} (hc : IsColimit c) (h0 : Module.Free R 
       exact ⟨_, ⟨x, rfl⟩, Subtype.ext (hN n x)⟩
 
 end ModuleCat
+
+open CategoryTheory Limits
+
+namespace CategoryTheory.Limits.IsColimit
+
+universe w w₁ w₂
+
+variable {J : Type*} [Category* J]
+
+/-- Suppose that each two objects of the nonempty category `J` have maps to a common object. Then
+every element of a colimit of modules of shape `J` comes from one stage. -/
+theorem exists_ι_apply_eq_of_cocone_objs [Nonempty J] {R : Type*} [Ring R]
+    {F : J ⥤ ModuleCat.{w} R} {c : Cocone F} (hc : IsColimit c)
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) (a : c.pt) :
+    ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a := by
+  -- The ranges of the legs span the colimit, and they are directed.
+  have ha : a ∈ ⨆ i, LinearMap.range (ModuleCat.Hom.hom (B := c.pt) (c.ι.app i)) :=
+    (TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit hc).ge Submodule.mem_top
+  have hd : Directed (· ≤ ·) fun i ↦
+      LinearMap.range (ModuleCat.Hom.hom (B := c.pt) (c.ι.app i)) := fun i j ↦ by
+    obtain ⟨t, u, v, -⟩ := hJ i j
+    refine ⟨t, ?_, ?_⟩
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨F.map u x, c.w_apply u x⟩
+    · rintro _ ⟨y, rfl⟩
+      exact ⟨F.map v y, c.w_apply v y⟩
+  exact (Submodule.mem_iSup_of_directed _ hd).1 ha
+
+/-- Suppose that each two objects of the nonempty category `J` have maps to a common object. Then
+two elements of colimits of modules, for two diagrams of shape `J`, come from one common stage. The
+two diagrams can have different base rings. -/
+theorem exists_ι_apply_eq_pair_of_cocone_objs [Nonempty J] {R₁ R₂ : Type*} [Ring R₁] [Ring R₂]
+    {F : J ⥤ ModuleCat.{w₁} R₁} {G : J ⥤ ModuleCat.{w₂} R₂} {cF : Cocone F} (hF : IsColimit cF)
+    {cG : Cocone G} (hG : IsColimit cG) (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True)
+    (a : cF.pt) (b : cG.pt) :
+    ∃ (i : J) (x : F.obj i) (y : G.obj i), (cF.ι.app i).hom x = a ∧ (cG.ι.app i).hom y = b := by
+  obtain ⟨i, x, rfl⟩ := hF.exists_ι_apply_eq_of_cocone_objs hJ a
+  obtain ⟨j, y, rfl⟩ := hG.exists_ι_apply_eq_of_cocone_objs hJ b
+  obtain ⟨t, u, v, -⟩ := hJ i j
+  exact ⟨t, F.map u x, G.map v y, cF.w_apply u x, cG.w_apply v y⟩
+
+/-- Suppose that each two objects of `J` have maps to a common object. Then two bilinear maps on
+colimits of shape `J` are equal if they agree on the pairs of elements that come from a common
+stage. -/
+theorem bilinear_ext_of_cocone_objs {R : Type*} [CommRing R] {F : J ⥤ ModuleCat.{w₁} R}
+    {G : J ⥤ ModuleCat.{w₂} R}
+    {cF : Cocone F} (hF : IsColimit cF) {cG : Cocone G} (hG : IsColimit cG)
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) {P : Type*} [AddCommMonoid P]
+    [Module R P] {m m' : cF.pt →ₗ[R] cG.pt →ₗ[R] P}
+    (h : ∀ (i : J) (x : F.obj i) (y : G.obj i),
+      m ((cF.ι.app i).hom x) ((cG.ι.app i).hom y) =
+        m' ((cF.ι.app i).hom x) ((cG.ι.app i).hom y)) : m = m' := by
+  refine LinearMap.ext₂ fun a b ↦ ?_
+  cases isEmpty_or_nonempty J
+  · -- The colimit of the empty diagram is zero.
+    have h0 : 𝟙 cF.pt = 0 := hF.hom_ext isEmptyElim
+    have ha : a = 0 := by simpa using congr($h0 a)
+    rw [ha, map_zero, map_zero]
+  · obtain ⟨i, x, y, rfl, rfl⟩ := hF.exists_ι_apply_eq_pair_of_cocone_objs hG hJ a b
+    exact h i x y
+
+end CategoryTheory.Limits.IsColimit

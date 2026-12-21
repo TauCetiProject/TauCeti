@@ -32,6 +32,7 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 
 * `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
   root of an integer `D` has norm `√|D|`.
+* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
@@ -78,6 +79,15 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
     ‖((x : ℂ) + I * y) / (Real.sqrt 2 : ℝ)‖ ^ 2 = (x ^ 2 + y ^ 2) / 2 := by
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
+
+open scoped ComplexConjugate in
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+theorem sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
 
 /-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
 theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :

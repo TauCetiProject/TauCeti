@@ -24,7 +24,9 @@ only has to be square integrable.
 
 Both this bound and its `L¹` counterpart for integrable symbols come from the general estimate
 `‖T_m f‖_∞ ≤ ‖ψ • 𝓕 f‖₁` whenever `m = ψ` almost everywhere and `ψ • 𝓕 f` is integrable
-(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_integrable`).
+(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_integrable`). It rests on the identity
+of `T_m f` with the inverse Fourier integral of `ψ • 𝓕 f`
+(`MeasureTheory.Lp.coeFn_fourierMultiplierCLM_of_integrable`).
 -/
 
 public section
@@ -39,13 +41,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
-/-- **The `L^∞` bound for an integrable multiplied transform.** If the bounded symbol `m` agrees
-almost everywhere with `ψ` and `ψ • 𝓕 f` is integrable, then `T_m f` is the inverse Fourier
-integral of `ψ • 𝓕 f`, so `‖T_m f‖_∞ ≤ ‖ψ • 𝓕 f‖₁`. -/
-theorem eLpNorm_fourierMultiplierCLM_top_le_of_integrable {m : Lp ℂ ∞ (volume : Measure E)}
+/-- **An integrable multiplied transform is an inverse Fourier integral.** If the bounded symbol
+`m` agrees almost everywhere with `ψ` and `ψ • 𝓕 f` is integrable, then `T_m f` agrees almost
+everywhere with the inverse Fourier integral of `ψ • 𝓕 f`. -/
+theorem coeFn_fourierMultiplierCLM_of_integrable {m : Lp ℂ ∞ (volume : Measure E)}
     {ψ : E → ℂ} (hm : m =ᵐ[volume] ψ) {f : Lp F 2 (volume : Measure E)}
     (hg : Integrable (fun ξ ↦ ψ ξ • 𝓕 f ξ) volume) :
-    eLpNorm (fourierMultiplierCLM F m f) ∞ volume ≤ eLpNorm (fun ξ ↦ ψ ξ • 𝓕 f ξ) 1 volume := by
+    fourierMultiplierCLM F m f =ᵐ[volume] 𝓕⁻ (fun ξ ↦ ψ ξ • 𝓕 f ξ) := by
   set g : E → F := fun ξ ↦ ψ ξ • 𝓕 f ξ
   have hgm : ⇑(m • 𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] g := by
     filter_upwards [coeFn_lpSMul (r := 2) m (𝓕 f), hm] with ξ h₁ h₂
@@ -54,10 +56,19 @@ theorem eLpNorm_fourierMultiplierCLM_top_le_of_integrable {m : Lp ℂ ∞ (volum
   have hT : fourierMultiplierCLM F m f = 𝓕⁻ (hg₂.toLp g) := by
     rw [fourierMultiplierCLM_apply]
     exact congrArg 𝓕⁻ (Lp.ext (hgm.trans hg₂.coeFn_toLp.symm))
-  -- `T_m f` is the inverse Fourier integral of the integrable function `g`.
+  rw [hT]
+  exact hg.coeFn_fourierInv_toLp hg₂
+
+/-- **The `L^∞` bound for an integrable multiplied transform.** If the bounded symbol `m` agrees
+almost everywhere with `ψ` and `ψ • 𝓕 f` is integrable, then `T_m f` is the inverse Fourier
+integral of `ψ • 𝓕 f`, so `‖T_m f‖_∞ ≤ ‖ψ • 𝓕 f‖₁`. -/
+theorem eLpNorm_fourierMultiplierCLM_top_le_of_integrable {m : Lp ℂ ∞ (volume : Measure E)}
+    {ψ : E → ℂ} (hm : m =ᵐ[volume] ψ) {f : Lp F 2 (volume : Measure E)}
+    (hg : Integrable (fun ξ ↦ ψ ξ • 𝓕 f ξ) volume) :
+    eLpNorm (fourierMultiplierCLM F m f) ∞ volume ≤ eLpNorm (fun ξ ↦ ψ ξ • 𝓕 f ξ) 1 volume := by
+  set g : E → F := fun ξ ↦ ψ ξ • 𝓕 f ξ
   have hTg : ⇑(fourierMultiplierCLM F m f) =ᵐ[volume] 𝓕 g ∘ Neg.neg := by
-    rw [hT]
-    filter_upwards [hg.coeFn_fourierInv_toLp hg₂] with x hx
+    filter_upwards [coeFn_fourierMultiplierCLM_of_integrable hm hg] with x hx
     rw [hx, Real.fourierInv_eq_fourier_neg, Function.comp_apply]
   calc eLpNorm (fourierMultiplierCLM F m f) ∞ volume = eLpNorm (𝓕 g) ∞ volume := by
         rw [eLpNorm_congr_ae hTg, eLpNorm_comp_measurePreserving

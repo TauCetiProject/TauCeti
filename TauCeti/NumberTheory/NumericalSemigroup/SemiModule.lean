@@ -336,6 +336,20 @@ theorem semiModuleJump_add_mul (hh : 0 < h) (hbdd : BddBelow A)
     rw [Nat.cast_succ, add_one_mul, ← add_assoc, semiModuleJump_add_h hh hbdd hne', ih,
       add_assoc]
 
+/-- Suppose `0 < h` and `A` is bounded below. If `a + m - n * h ∈ A` for some `n : ℕ`,
+replacing `m` by `m + k * h` raises the jump at `a` by `k`. -/
+theorem semiModuleJump_add_mul_left (hh : 0 < h) (hbdd : BddBelow A)
+    (hne : {n : ℕ | a + m - (n : ℤ) * h ∈ A}.Nonempty) (k : ℕ) :
+    semiModuleJump (m + k * h) h A a = semiModuleJump m h A a + k := by
+  rw [← semiModuleJump_add_mul hh hbdd hne k]
+  simp only [semiModuleJump_def, Nat.cast_add, Nat.cast_mul, add_assoc, add_comm (m : ℤ)]
+
+/-- If `a + m ∈ A`, increasing `m` by `k * h` raises the jump at `a` by `k`. -/
+theorem semiModuleJump_add_mul_left_of_mem (hh : 0 < h) (hbdd : BddBelow A)
+    (ha : a + m ∈ A) (k : ℕ) :
+    semiModuleJump (m + k * h) h A a = semiModuleJump m h A a + k :=
+  semiModuleJump_add_mul_left hh hbdd ⟨0, by simpa using ha⟩ k
+
 /-- The jump is unchanged by translating `A` and `a` together. -/
 @[simp]
 theorem semiModuleJump_vadd (t a : ℤ) :

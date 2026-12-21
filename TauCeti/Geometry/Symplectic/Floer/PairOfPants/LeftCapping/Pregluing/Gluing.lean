@@ -43,7 +43,7 @@ Two of the inputs of the iteration, uniformly in `R`, are proved in
   `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_`
   `cappedDomain`).
 
-This file combines them with the third input, taken as a hypothesis:
+This file combines them with the third input, uniformly bounded right inverses along `w_R`:
 
 * **Gluing.** Given right inverses of the linearized operator
   `D_{w_R} : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)`
@@ -56,26 +56,26 @@ This file combines them with the third input, taken as a hypothesis:
   surface lies within `C'' e^{-κ R}` of `w_R` at every point
   (`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain`, in the same
   namespace).
+* **Gluing from regular pieces.** If instead `u` and `v` are regular, their linearized operators
+  `D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` having
+  bounded right inverses, then the uniformly bounded right inverses along `w_R` of
+  `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`
+  supply the hypothesis, and the same classical solutions exist
+  (`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`, in
+  the same namespace).
 
 These are the counterparts at the recentred output end of the gluing theorems at the input end of
 the capped surface, in the namespace `TauCeti.SymplecticForm`,
-`exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_cappedDomain` and
-`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain`, and on the capped
-surface of the gluing theorems at the recentred output end of the input-exchange family, in the same
-namespace, `exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_of_exchange` and
-`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange`.
+`exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_cappedDomain`,
+`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain` and
+`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain_of_regular`, and on the
+capped surface of the gluing theorems at the recentred output end of the input-exchange family, in
+the same namespace, `exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_of_`
+`exchange`, `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange` and
+`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange_of_regular`.
 
-The target is a symplectic vector space.
-
-**Regular pieces.** The uniformly bounded right inverses on `W^{1,p}_0(ℂ ∖ {1})`, `p > 2`, hold
-when `u` and `v` are regular: if `D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` and
-`D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses, then so does `D_{w_R}` for every large
-`R`, with a bound independent of `R` (in the namespace `TauCeti.SymplecticForm`,
-`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`).
-So gluing a Floer cylinder into the recentred output end of a regular solution on the capped
-surface gives classical solutions near the pre-glued maps
-(`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`, in
-the same namespace).
+The target is a symplectic vector space. The gluing theorems take uniformly bounded right inverses
+on `W^{1,p}_0(ℂ ∖ {1})`, `p > 2`, as a hypothesis, which regularity of `u` and `v` supplies.
 
 ## Main results
 

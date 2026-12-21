@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.MultiplicationStrand
+public import TauCeti.RingTheory.GradedAlgebra.MultiplicationStrand
 import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Relations
 
 /-!
