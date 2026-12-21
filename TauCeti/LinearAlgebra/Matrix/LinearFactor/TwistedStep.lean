@@ -253,12 +253,12 @@ theorem twistedSeq_add_mul (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matri
     (i : Fin d) : twistedSeq q L X i = X i :=
   AddEquiv.twistedPeriodicEquiv_symm_apply_coe X i
 
-theorem twistedSeq_sub_nat (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) (t : ℤ) :
+theorem twistedSeq_sub_period (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) (t : ℤ) :
     twistedSeq q L X (t - d) = twistMatrix q⁻¹ L⁻¹ (twistedSeq q L X t) := by
   have h := twistedSeq_add_mul q L X t (-1)
   rw [show t + (-1 : ℤ) * d = t - d by ring, zpow_neg_one, zpow_neg_one] at h; exact h
 
-theorem twistedSeq_add_nat (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) (t : ℤ) :
+theorem twistedSeq_add_period (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) (t : ℤ) :
     twistedSeq q L X (t + d) = twistMatrix q L (twistedSeq q L X t) := by
   simpa using twistedSeq_add_mul q L X t 1
 
@@ -292,7 +292,7 @@ def twistedWindow (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) 
   exact congrFun (eq_twistedSeq_of_coe_fin_eq_of_add_eq q L (twistedWindow q L X a d)
     (Q := fun u ↦ twistedSeq q L X (a + u))
     (fun i ↦ (twistedWindow_apply q L X a d i).symm)
-    (fun u ↦ by simpa only [← add_assoc] using twistedSeq_add_nat q L X (a + u))) t
+    (fun u ↦ by simpa only [← add_assoc] using twistedSeq_add_period q L X (a + u))) t
 
 end TwistedSeq
 
@@ -344,7 +344,7 @@ theorem map_C_mul_twistedProd_sub_nat (q : Rˣ) (L : (Matrix n n R)ˣ)
       charmatrixProd (fun r : Fin (d - k) ↦ twistMatrix q⁻¹ L⁻¹ (X ⟨k + r.val, by omega⟩)) := by
     unfold twistedProd; congr 1; funext r; simp only [twistedWindow]
     rw [show (k : ℤ) - d + r = ((k + r.val : ℕ) : ℤ) - d by push_cast; ring,
-      twistedSeq_sub_nat, twistedSeq_coe_fin q L X ⟨k + r.val, by omega⟩]
+      twistedSeq_sub_period, twistedSeq_coe_fin q L X ⟨k + r.val, by omega⟩]
   have hr : twistedProd q L X 0 k = charmatrixProd (fun r : Fin k ↦ X ⟨r.val, by omega⟩) := by
     unfold twistedProd; congr 1; funext r; simp only [twistedWindow, zero_add]
     exact twistedSeq_coe_fin q L X ⟨r.val, by omega⟩
@@ -681,7 +681,7 @@ theorem charpoly_schlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
     simp only [hidx, ite_eq_right (by omega : j.val - i.val - 1 + 1 ≠ d)] at h1
     have hl : (i : ℤ) + 1 - d + ((j.val - i.val - 1 : ℕ) : ℤ) = (j.val : ℤ) - d := by omega
     have hr : (i : ℤ) - d + ((j.val - i.val - 1 : ℕ) : ℤ) + 1 = (j.val : ℤ) - d := by omega
-    simp only [← add_assoc, hl, hr, twistedSeq_sub_nat, twistedSeq_coe_fin,
+    simp only [← add_assoc, hl, hr, twistedSeq_sub_period, twistedSeq_coe_fin,
       charpoly_twistMatrix] at h1
     rw [ite_eq_right (fun he ↦ by subst he; omega)]
     exact ((q⁻¹).charpoly_smul_inj _ _).mp h1
@@ -691,7 +691,7 @@ theorem charpoly_schlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
       simp only [hidx, ite_eq_left (by omega : j.val + d - j.val - 1 + 1 = d),
         add_zero] at h1
       have hl : (j : ℤ) + 1 - d + ((j.val + d - j.val - 1 : ℕ) : ℤ) = j.val := by omega
-      simpa only [hl, twistedSeq_sub_nat, twistedSeq_coe_fin, charpoly_twistMatrix, ite_true]
+      simpa only [hl, twistedSeq_sub_period, twistedSeq_coe_fin, charpoly_twistMatrix, ite_true]
         using h1
     · simp only [hidx, ite_eq_right (by omega : j.val + d - i.val - 1 + 1 ≠ d)] at h1
       have hl : (i : ℤ) + 1 - d + ((j.val + d - i.val - 1 : ℕ) : ℤ) = j.val := by omega
