@@ -94,7 +94,7 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
 
 /-- Two families of submodules lie in one orbit of the unit group precisely when
 one commuting automorphism identifies them level by level. -/
-theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
+theorem mem_orbit_units_iff_forall_map {ι : Type*} (P Q : ι → Submodule E V) :
     Q ∈ MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ P ↔
       ∃ e : V ≃ₗ[E] V, Function.Commute e φ ∧ ∀ i, (P i).map e.toLinearMap = Q i := by
   rw [MulAction.mem_orbit_iff]
@@ -116,10 +116,10 @@ theorem _root_.Submodule.mem_orbit_semilinearCentralizer_units_iff (P Q : Submod
     have h : (fun _ : Unit ↦ u • P) ∈
         MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ (fun _ : Unit ↦ P) :=
       ⟨u, funext fun i ↦ Pi.smul_apply u (fun _ : Unit ↦ P) i⟩
-    obtain ⟨e, he, hmap⟩ := (mem_orbit_iff (hσ := hσ) (φ := φ) _ _).mp h
+    obtain ⟨e, he, hmap⟩ := (mem_orbit_units_iff_forall_map (hσ := hσ) (φ := φ) _ _).mp h
     exact ⟨e, he, hmap ()⟩
   · rintro ⟨e, he, hmap⟩
-    obtain ⟨u, hu⟩ := (mem_orbit_iff (hσ := hσ) (φ := φ)
+    obtain ⟨u, hu⟩ := (mem_orbit_units_iff_forall_map (hσ := hσ) (φ := φ)
       (fun _ : Unit ↦ P) (fun _ : Unit ↦ Q)).mpr ⟨e, he, fun _ ↦ hmap⟩
     exact ⟨u, by simpa only [Pi.smul_apply] using congrFun hu ()⟩
 
@@ -175,7 +175,8 @@ theorem _root_.Units.smul_stable_semilinearCentralizer (hW : ∀ x ∈ W, φ x �
   exact (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun y ↦ hW y) hx
 
 /-- On a stable submodule the specified unit intertwines the restricted operators. -/
-theorem _root_.Units.semiconj_equivSMul_restrict (hW : ∀ x ∈ W, φ x ∈ W) :
+theorem _root_.Units.semiconj_equivSMul_restrict_semilinearCentralizer
+    (hW : ∀ x ∈ W, φ x ∈ W) :
     Function.Semiconj (Submodule.equivSMul u W) (φ.restrict hW)
       (φ.restrict (u.smul_stable_semilinearCentralizer W hW)) := by
   intro x
@@ -200,7 +201,7 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
   obtain ⟨u, rfl⟩ := h
   -- Infer the translated submodule from the equivalence's pointwise action instance.
   refine ⟨_, _, Submodule.equivSMul u W,
-    u.semiconj_equivSMul_restrict W hW, ?_,
+    u.semiconj_equivSMul_restrict_semilinearCentralizer W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
   simp only [Pi.smul_apply]

@@ -62,13 +62,18 @@ section Action
 variable {M X : Type*} [Monoid M] [MulAction M X] (S : Submonoid M)
 
 /-- Bundling an ambient unit as a unit of the submonoid leaves its action unchanged. -/
-@[simp]
+@[to_additive (attr := simp)
+/-- Bundling an ambient additive unit as an additive unit of the additive submonoid leaves its
+action unchanged. -/]
 theorem smul_unitsEquivUnitsType (g : S.units) (x : X) :
     S.unitsEquivUnitsType g • x = g • x := by
   simp only [Units.smul_def, Submonoid.smul_def, Subgroup.smul_def,
     val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
 
 /-- The units of a submonoid have the same orbits as their image in the ambient unit group. -/
+@[to_additive
+/-- The additive units of an additive submonoid have the same orbits as their image in the
+ambient additive unit group. -/]
 theorem orbit_units_eq (x : X) :
     MulAction.orbit Sˣ x = MulAction.orbit S.units x := by
   ext y
@@ -77,6 +82,9 @@ theorem orbit_units_eq (x : X) :
     S.unitsEquivUnitsType.surjective.exists (p := fun u : Sˣ ↦ u • x = y)
 
 /-- Inclusion of the unit subgroups of two submonoids gives inclusion of their orbits. -/
+@[to_additive
+/-- Inclusion of the additive unit subgroups of two additive submonoids gives inclusion of their
+orbits. -/]
 theorem orbit_units_mono {S T : Submonoid M} (h : S.units ≤ T.units) (x : X) :
     MulAction.orbit Sˣ x ⊆ MulAction.orbit Tˣ x := by
   rw [S.orbit_units_eq, T.orbit_units_eq]
