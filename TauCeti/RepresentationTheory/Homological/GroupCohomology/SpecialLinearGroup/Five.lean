@@ -8,12 +8,12 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.OfGL
+import all TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.GroupTheory.Sylow
-import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.TriangleGroup.ProjectiveSpecialLinear
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Five
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -26,10 +26,9 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 We prove that restriction from `SL₂(𝔽₅)` to any subgroup of order five induces a bijection on
 first cohomology with coefficients in the trace-zero adjoint over a commutative `𝔽₅`-algebra.
 
-We lift the adjoint action to an affine action of the icosahedral triangle group. The translation
-at the upper transvection `U` can be any trace-zero matrix `V`. We give translations at the other
-two generators for which all four triangle relations hold. Pulling the action back to `SL₂(𝔽₅)`
-gives a cocycle with prescribed value `V` at `U`. Conjugacy of Sylow subgroups then gives
+We prescribe values on the generators of the icosahedral triangle group and verify the four
+Fox relations. Pulling the resulting cocycle back to `SL₂(𝔽₅)` gives a cocycle with
+prescribed value `V` at `U`. Conjugacy of Sylow subgroups then gives
 surjectivity of restriction. Injectivity follows by corestriction since the index is `24`.
 
 ## References
@@ -43,7 +42,7 @@ public section
 open Matrix CategoryTheory Representation groupCohomology
 open scoped MatrixGroups
 
-namespace TauCeti
+namespace TauCeti.SLTwoZModFive
 
 open TriangleGroup
 
@@ -51,7 +50,7 @@ local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 private abbrev adSpace (k : Type*) [CommRing k] := ↥(LinearMap.ker (traceLinearMap (Fin 2) k k))
 
-section AffineAction
+section TriangleAction
 
 variable (k : Type*) [CommRing k] [Algebra (ZMod 5) k]
 
@@ -88,74 +87,55 @@ private theorem triangleAd_z (W : adSpace k) :
     SpecialLinearGroup.coe_mapGL_fin_two,
     -SpecialLinearGroup.mapGL_coe_matrix]
 
-private noncomputable def triangleShift (g : TriangleGroup 2 3 5) (v : adSpace k) :
-    adSpace k ≃ᵃ[k] adSpace k :=
-  AffineEquiv.ofLinearEquiv
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv k (adSpace k)
-      ((triangleAd k).asGroupHom g)) 0 v
-
-private theorem triangleShift_apply (g : TriangleGroup 2 3 5) (v w : adSpace k) :
-    triangleShift k g v w = triangleAd k g w + v := by
-  simp [triangleShift, LinearMap.GeneralLinearGroup.generalLinearEquiv, asGroupHom_apply]
-
-private theorem triangleShift_mul (g h : TriangleGroup 2 3 5) (v w : adSpace k) :
-    triangleShift k g v * triangleShift k h w =
-      triangleShift k (g * h) (triangleAd k g w + v) := by
-  apply AffineEquiv.ext
-  intro t
-  simp [triangleShift_apply, mul_apply_eq_comp, add_assoc]
-
-private theorem triangleShift_eq_one (v : adSpace k)
-    (hv : (v : Matrix (Fin 2) (Fin 2) k) = !![0, 0; 0, 0]) :
-    triangleShift k 1 v = 1 := by
-  have h : v = 0 := by
-    apply Subtype.ext
-    rw [hv]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  exact AffineEquiv.ext fun t ↦ by simp [triangleShift_apply, h]
 
 private def xValue (a b c : k) : adSpace k := ⟨!![a + b - c, 0; 0, -(a + b - c)], by simp⟩
 private def yValue (b c : k) : adSpace k := ⟨!![b, b - c; -c, -b], by simp⟩
 private def zValue (a b c : k) : adSpace k := ⟨!![a, b; c, -a], by simp⟩
 
-private theorem triangleShift_x_pow (a b c : k) :
-    triangleShift k (x 2 3 5) (xValue k a b c) ^ 2 = 1 := by
-  rw [pow_two, triangleShift_mul, ← pow_two, x_pow]
-  apply triangleShift_eq_one
-  simp [triangleAd_x, xValue]
-
-private theorem triangleShift_y_pow (b c : k) :
-    triangleShift k (y 2 3 5) (yValue k b c) ^ 3 = 1 := by
-  simp only [pow_succ', pow_zero, mul_one, triangleShift_mul]
-  rw [← pow_two, ← pow_succ', y_pow]
-  apply triangleShift_eq_one
-  simp [triangleAd_y, yValue]
-  grind
-
-private theorem triangleShift_z_pow (a b c : k) :
-    triangleShift k (z 2 3 5) (zValue k a b c) ^ 5 = 1 := by
-  simp only [pow_succ', pow_zero, mul_one, triangleShift_mul]
-  rw [← pow_two, ← pow_succ', ← pow_succ', ← pow_succ', z_pow]
-  apply triangleShift_eq_one
-  have h5 : (5 : k) = 0 := by
-    rw [← Nat.cast_ofNat, ← map_natCast (algebraMap (ZMod 5) k), CharP.cast_eq_zero, map_zero]
-  simp [triangleAd_z, zValue]
-  grind
-
-private theorem triangleShift_zyx (a b c : k) :
-    triangleShift k (z 2 3 5) (zValue k a b c) * triangleShift k (y 2 3 5) (yValue k b c) *
-      triangleShift k (x 2 3 5) (xValue k a b c) = 1 := by
-  rw [mul_assoc, triangleShift_mul, triangleShift_mul, ← mul_assoc, z_mul_y_mul_x]
-  apply triangleShift_eq_one
-  simp [triangleAd_z, triangleAd_y, xValue, yValue, zValue]
-  grind
-
-end AffineAction
+end TriangleAction
 
 -- Mathlib's bundled cocycles and cohomology take the coefficient ring and group
 -- in the same universe. Here the group is SL₂(𝔽₅).
 variable (k : Type) [CommRing k] [Algebra (ZMod 5) k]
+
+private def triangleValues (a b c : k) : Fin 3 → adSpace k :=
+  ![xValue k a b c, yValue k b c, zValue k a b c]
+
+private theorem triangleValues_mem (a b c : k) :
+    triangleValues k a b c ∈ ⨅ r ∈ triangleRelators 2 3 5,
+      LinearMap.ker (foxMap ((triangleAd k).comp (PresentedGroup.mk _)) r) := by
+  let σ := (triangleAd k).comp (PresentedGroup.mk (triangleRelators 2 3 5))
+  have hx : σ (FreeGroup.of 0) = triangleAd k (x 2 3 5) := rfl
+  have hy : σ (FreeGroup.of 1) = triangleAd k (y 2 3 5) := rfl
+  have hz : σ (FreeGroup.of 2) = triangleAd k (z 2 3 5) := rfl
+  have zero_of_matrix (v : adSpace k)
+      (hv : (v : Matrix (Fin 2) (Fin 2) k) = !![0, 0; 0, 0]) : v = 0 := by
+    apply Subtype.ext
+    rw [hv]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  simp only [Submodule.mem_iInf, LinearMap.mem_ker]
+  intro r hr
+  change foxMap σ r (triangleValues k a b c) = 0
+  simp only [triangleRelators, Set.mem_insert_iff, Set.mem_singleton_iff] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · simp only [pow_two, foxMap_mul, foxMap_of, hx]
+    apply zero_of_matrix
+    simp [triangleValues, triangleAd_x, xValue]
+  · simp only [pow_succ', pow_zero, mul_one, foxMap_mul, foxMap_of, hy]
+    apply zero_of_matrix
+    simp [triangleValues, triangleAd_y, yValue]
+    grind
+  · simp only [pow_succ', pow_zero, mul_one, foxMap_mul, foxMap_of, hz]
+    apply zero_of_matrix
+    have h5 : (5 : k) = 0 := by
+      rw [← Nat.cast_ofNat, ← map_natCast (algebraMap (ZMod 5) k), CharP.cast_eq_zero, map_zero]
+    simp [triangleValues, triangleAd_z, zValue]
+    grind
+  · simp only [mul_assoc, foxMap_mul, foxMap_of, hz, hy]
+    apply zero_of_matrix
+    simp [triangleValues, triangleAd_z, triangleAd_y, xValue, yValue, zValue]
+    grind
 
 /-- Every trace-zero matrix occurs as the value at the upper transvection of a one-cocycle
 on `SL₂(𝔽₅)` with coefficients in the trace-zero adjoint over `k`. -/
@@ -173,61 +153,26 @@ theorem surjective_cocycles₁_apply_adZeroRepresentation_transvection :
     apply Subtype.ext
     rw [hV, eq_neg_of_add_eq_zero_right htr]
     simp [zValue]
-  -- The three affine transformations obey the triangle relations.
-  let φ := TriangleGroup.lift (triangleShift k (x 2 3 5) (xValue k a b c))
-    (triangleShift k (y 2 3 5) (yValue k b c)) (triangleShift k (z 2 3 5) (zValue k a b c))
-    (triangleShift_x_pow k a b c) (triangleShift_y_pow k b c) (triangleShift_z_pow k a b c)
-    (triangleShift_zyx k a b c)
-  have hl : AffineEquiv.linearHom.comp φ =
-      (LinearMap.GeneralLinearGroup.generalLinearEquiv k (adSpace k)).toMonoidHom.comp
-        (triangleAd k).asGroupHom := by
-    apply TriangleGroup.hom_ext <;> simp [φ, triangleShift]
-  have happ (g : TriangleGroup 2 3 5) (W : adSpace k) :
-      φ g W = triangleAd k g W + φ g 0 := by
-    have h := DFunLike.congr_fun hl g
-    simp only [MonoidHom.comp_apply, AffineEquiv.linearHom_apply, MulEquiv.coe_toMonoidHom] at h
-    simpa [h, asGroupHom_apply] using (φ g).map_vadd 0 W
-  -- Pull the translation part back along SL₂ → PSL₂ ≃ Δ.
+  let f := (presentedCocyclesEquiv (triangleAd k)).symm
+    ⟨triangleValues k a b c, triangleValues_mem k a b c⟩
+  have hf : f (z 2 3 5) = zValue k a b c :=
+    presentedCocyclesEquiv_symm_apply_of (triangleAd k)
+      ⟨triangleValues k a b c, triangleValues_mem k a b c⟩ 2
+  -- Pull the cocycle back along SL₂ → PSL₂ ≃ Δ.
   let q := equivPSLTwoFive.symm.toMonoidHom.comp (QuotientGroup.mk' (Subgroup.center SL(2, ZMod 5)))
   have hq : q U = z 2 3 5 := by
     apply equivPSLTwoFive.injective
     simp [q, U, ProjectiveSpecialLinearGroup.upperRightHom_apply]
-  refine ⟨⟨fun g ↦ φ (q g) 0, (mem_cocycles₁_iff _).2 fun g h ↦ ?_⟩, ?_⟩
-  · rw [map_mul, map_mul, AffineEquiv.coe_mul, Function.comp_apply, happ]
+  refine ⟨⟨fun g ↦ f (q g), (mem_cocycles₁_iff _).2 fun g h ↦ ?_⟩, ?_⟩
+  · rw [map_mul, cocycles₁_map_mul]
     simp [q, triangleAd_symm_apply]
-  · suffices φ (q U) 0 = V from this
-    rw [hq]
-    simp [φ, triangleShift_apply, hv]
-
-private theorem index_of_card_five (H : Subgroup SL(2, ZMod 5)) (hH : Nat.card H = 5) :
-    H.index = 24 := by
-  have h := H.index_mul_card
-  rw [hH, natCard_SL_fin_two_zmod] at h
-  omega
-
-private theorem exists_conj_of_card_five (H : Subgroup SL(2, ZMod 5)) (hH : Nat.card H = 5) :
-    ∃ g : SL(2, ZMod 5), Subgroup.zpowers
-      (g * SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5) * g⁻¹) = H := by
-  let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
-  have hU : Nat.card (Subgroup.zpowers U) = 5 := by
-    rw [Nat.card_zpowers]
-    unfold U
-    apply orderOf_eq_prime
-    · rw [SpecialLinearGroup.transvection_pow, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul,
-        SpecialLinearGroup.transvection_coeff_zero]
-    · rw [Ne, SpecialLinearGroup.transvection_eq_one_iff]
-      decide
-  let P (S : Subgroup SL(2, ZMod 5)) (hS : Nat.card S = 5) : Sylow 5 SL(2, ZMod 5) :=
-    (IsPGroup.of_card (p := 5) (n := 1) (by simpa using hS : Nat.card S = 5 ^ 1)).toSylow
-      (by rw [index_of_card_five S hS]; decide)
-  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq SL(2, ZMod 5) (P _ hU) (P H hH)
-  refine ⟨g, ?_⟩
-  rw [← MulAut.conj_apply g U, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_zpowers]
-  exact congrArg Sylow.toSubgroup hg
+  · dsimp only [cocycles₁.coe_mk]
+    change f (q U) = V
+    rw [hq, hf, hv]
 
 /-- Restriction to any subgroup of order five induces a bijection on `H¹` of the trace-zero
 adjoint representation of `SL₂(𝔽₅)` over a commutative `𝔽₅`-algebra. -/
-theorem bijective_map_subtype_adZeroRepresentation_of_card_five
+theorem bijective_map_subtype_adZeroRepresentation_of_card_eq_five
     (H : Subgroup SL(2, ZMod 5)) (hH : Nat.card H = 5) :
     Function.Bijective (groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (Rep.of
       (adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))))) 1) := by
@@ -235,9 +180,9 @@ theorem bijective_map_subtype_adZeroRepresentation_of_card_five
   · intro v
     rw [← Nat.cast_smul_eq_nsmul k, ← map_natCast (algebraMap (ZMod 5) k),
       CharP.cast_eq_zero, map_zero, zero_smul]
-  · rw [index_of_card_five H hH]
+  · rw [index_of_card_eq_five H hH]
     decide
-  · obtain ⟨s, rfl⟩ := exists_conj_of_card_five H hH
+  · obtain ⟨s, rfl⟩ := exists_conj_of_card_eq_five H hH
     intro ξ
     refine H1_induction_on ξ fun c ↦ ?_
     let ρ := adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)
@@ -258,8 +203,9 @@ theorem bijective_map_subtype_adZeroRepresentation_of_card_five
     have hu : s⁻¹ * u * s = U := by unfold u; group
     dsimp only at hf
     rw [hu, hf] at hv
-    suffices d₀₁ToCocycles₁ (Rep.of ρ) (f s) u + f u = V from this
+    -- Unfold the identity morphism, subgroup inclusion, pointwise addition and V.
+    change d₀₁ToCocycles₁ (Rep.of ρ) (f s) u + f u = V
     rw [d₀₁ToCocycles₁_apply]
     simpa [ρ] using hv.symm
 
-end TauCeti
+end TauCeti.SLTwoZModFive
