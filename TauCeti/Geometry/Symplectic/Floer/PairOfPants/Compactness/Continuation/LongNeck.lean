@@ -322,8 +322,8 @@ theorem pairOfPantsContinuationAlmostComplex_realChart_endShift (h₀ : σ.Compa
 
 /-- **Solutions of the continuation family on its necks, for the structures of the family.** Let
 `χ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (L q - c)` be the translation moving the
-neck at `L q` to the position `c ≤ L q`, and let `u : ℝ × ℝ → M` be differentiable on `S`. At a
-point `w` whose signed longitudinal coordinate on the end `q` is at least `2`, if `u` solves at
+neck at `L q` to the position `c ≤ L q`, and let `u : ℝ × ℝ → M` be differentiable at `χ(w)`, for a
+point `w` whose signed longitudinal coordinate on the end `q` is at least `2`. If `u` solves at
 `χ(w)` the Floer equation of the continuation family with neck positions `L`, for its structure,
 then `u ∘ χ` solves at `w` the Floer equation of the family with every neck at `c`, for its
 structure. -/
@@ -336,7 +336,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinu
     (hc : c ≤ L q) {w : ℝ × ℝ} (hw : 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re)
     (hwS : w ∈ thricePuncturedSphereReal)
     (hχ : realChart (q.endShift (L q - c)) w ∈ thricePuncturedSphereReal)
-    {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal)
+    {u : ℝ × ℝ → M} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.endShift (L q - c)) w))
     (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
         ⟨equivRealProdCLM.symm (realChart (q.endShift (L q - c)) w), hχ⟩).almostComplexStructureAt
@@ -357,7 +357,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinu
         (u ∘ realChart (q.endShift (L q - c))) w).toLinearMap := by
   rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ hc hw hwS hχ] at h
   exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH hGs
-    hHs hc hw ((hu _ hχ).mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hχ)) h
+    hHs hc hw hu h
 
 /-- **On a truncation, the continuation family is the pair of pants of the inner data.** At a point
 `z` of the truncation `S_T`, once every neck is at `T` or beyond, a map `u : ℝ × ℝ → M` solves the
@@ -725,7 +725,9 @@ theorem
     (fun k w hwS hwΩ ↦
       isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
         J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hcL k) (hDq w (hΩD hwΩ)) hwS (hχS k (hΩD hwΩ))
-        ((hu k).mdifferentiableOn (by norm_num)) (hfl k _ (hχS k (hΩD hwΩ))))
+        (((hu k).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (hχS k (hΩD hwΩ)))).mdifferentiableAt
+          (by norm_num)) (hfl k _ (hχS k (hΩD hwΩ))))
     (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
       h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hcL k)) hD hDq
       ((hu k).of_le (by norm_num))).mono_set hΩD) hE

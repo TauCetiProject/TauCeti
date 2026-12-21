@@ -423,7 +423,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endShift_off_finset_p
         isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex
           h₀ J₁ J₂ hJ₁ hJ₂ hG hH (fun r ↦ (hGs r).of_le (by norm_num))
           (fun r ↦ (hHs r).of_le (by norm_num)) (hcL (φ n)) (hDq w (hΩD hw.1)) (hΩS hw)
-          (hχS (φ n) (hΩD hw.1)) ((hu (φ n)).mdifferentiableOn (by simp))
+          (hχS (φ n) (hΩD hw.1))
+          (((hu (φ n)).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+            (hχS (φ n) (hΩD hw.1)))).mdifferentiableAt (by simp))
           (hfl (φ n) _ (hχS (φ n) (hΩD hw.1))))
       hbd hv hconv hpt
   exact ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hvC1, hconv, hpt, hdconv, fun y _ hy ↦ hvfl y hy⟩

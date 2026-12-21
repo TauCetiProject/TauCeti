@@ -351,7 +351,9 @@ private theorem exists_strictMono_forall_isBubbleTree_neck (h₀ : σ.Compatible
     (fun n y hy hyΩ ↦
       isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
         J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) hy (hχS n (hΩD hyΩ))
-        ((hu n).mdifferentiableOn (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
+        (((hu n).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (hχS n (hΩD hyΩ)))).mdifferentiableAt
+          (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
     (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
       h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hLc k)) hD hDq
       ((hu k).of_le (by norm_cast))).mono_set hΩD)
