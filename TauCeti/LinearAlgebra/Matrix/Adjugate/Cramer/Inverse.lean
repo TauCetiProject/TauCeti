@@ -25,10 +25,10 @@ that it is `B⁻¹` on the rows `Q` and the columns `P`. Over every commutative 
 the Cramer kernel vectors `Matrix.cramerKerVec A P Q`.
 
 When `B` is invertible over a field and has size the rank of `A`, the minor inverse `G` is an inner
-inverse of `A`: `A * G * A = A` (`Matrix.mul_minorInv_mul`). Over every commutative ring, whenever
-`δ` is a unit and `G` is an inner inverse of `A`, `1 - G * A` is the projection onto `ker A` along
-the subspace of vectors vanishing off the columns `Q`, which is a complement of `ker A`
-(`Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul`,
+inverse of `A`: `A * G * A = A` (`Matrix.mul_minorInv_mul_eq_self`). Over every commutative ring,
+whenever `δ` is a unit and `G` is an inner inverse of `A`, `1 - G * A` is the projection onto
+`ker A` along the subspace of vectors vanishing off the columns `Q`, which is a complement of
+`ker A` (`Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul_eq_self`,
 `Matrix.mulVecLin_one_sub_minorInv_mul_eq_projection`). The results on inner inverses in
 `TauCeti.LinearAlgebra.Matrix.InnerInverse` then apply to `G`: `1 - A * G` is an idempotent with
 kernel `range A`, and `G` is a right inverse of `A` when `A` is surjective and a left inverse
@@ -50,10 +50,10 @@ heights that effective linear algebra over `ℚ` builds on.
 * `Matrix.minorAdjugate_mul_mul_minorAdjugate`: `S * A * S = δ • S`.
 * `Matrix.det_smul_one_sub_minorAdjugate_mul`: the columns of `δ • 1 - S * A` are the Cramer kernel
   vectors.
-* `Matrix.mul_minorInv_mul`: the minor inverse of a nonzero minor of maximal size is an inner
-  inverse.
+* `Matrix.mul_minorInv_mul_eq_self`: the minor inverse of a nonzero minor of maximal size is an
+  inner inverse.
 * `Matrix.ker_mulVecLin_one_sub_minorInv_mul`,
-  `Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul` and
+  `Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul_eq_self` and
   `Matrix.mulVecLin_one_sub_minorInv_mul_eq_projection`: `1 - G * A` is the projection onto
   `ker A` along the coordinate subspace of the columns `Q`.
 * `Matrix.abv_minorAdjugate_apply_le` and `Matrix.abs_minorAdjugate_apply_le_of_det_ne_zero`:
@@ -202,7 +202,7 @@ theorem minorAdjugate_mul_mul_minorAdjugate [Fintype m] [Fintype n] :
   rwa [Matrix.sub_mul, smul_mul, Matrix.one_mul, sub_eq_zero, eq_comm] at h
 
 /-- The minor inverse `G` satisfies `G * A * G = G`, over every commutative ring. -/
-theorem minorInv_mul_mul_minorInv [Fintype m] [Fintype n] :
+theorem minorInv_mul_mul_minorInv_eq_self [Fintype m] [Fintype n] :
     A.minorInv P Q * A * A.minorInv P Q = A.minorInv P Q := by
   by_cases hδ : IsUnit (A.submatrix P Q).det
   · rw [minorInv, smul_mul, Matrix.mul_smul, smul_mul, minorAdjugate_mul_mul_minorAdjugate,
@@ -257,7 +257,7 @@ variable {A P Q} in
 /-- If `det A_{P,Q}` is a unit and the minor inverse `G` is an inner inverse of `A`
 (`A * G * A = A`), then the kernel of `A` and the subspace of vectors vanishing at the columns
 outside `Q` are complementary. -/
-theorem isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul [Fintype m] [Fintype n]
+theorem isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul_eq_self [Fintype m] [Fintype n]
     (hdet : IsUnit (A.submatrix P Q).det) (h : A * A.minorInv P Q * A = A) :
     IsCompl (LinearMap.ker A.mulVecLin)
       (LinearMap.ker (LinearMap.funLeft R R (Subtype.val : ↥(Set.range Q)ᶜ → n))) := by
@@ -275,7 +275,7 @@ along the subspace of vectors vanishing at the columns outside `Q`. -/
 theorem mulVecLin_one_sub_minorInv_mul_eq_projection [Fintype m] [Fintype n] [DecidableEq n]
     (hdet : IsUnit (A.submatrix P Q).det) (h : A * A.minorInv P Q * A = A) :
     (1 - A.minorInv P Q * A).mulVecLin = (LinearMap.ker A.mulVecLin).projection _
-      (isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul hdet h) := by
+      (isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul_eq_self hdet h) := by
   set T := (1 - A.minorInv P Q * A).mulVecLin
   have hT : IsIdempotentElem T :=
     (isIdempotentElem_mul_of_mul_mul_eq_self h).one_sub.map mulVecModuleEnd
@@ -329,7 +329,8 @@ variable {K : Type*} [Field K] [Fintype m] [Fintype n] {A : Matrix m n K} {P : �
 /-- **Generalized inverses from a maximal minor.** Over a field, if the square submatrix `A_{P,Q}`
 has size the rank of `A` and nonzero determinant, the minor inverse `G` is an inner inverse of
 `A`: `A * G * A = A`. -/
-theorem mul_minorInv_mul (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.card κ = A.rank) :
+theorem mul_minorInv_mul_eq_self (hdet : (A.submatrix P Q).det ≠ 0)
+    (hκ : Fintype.card κ = A.rank) :
     A * A.minorInv P Q * A = A := by
   classical
   -- `A` kills the columns of `δ • (1 - G * A)`, which are Cramer kernel vectors.
@@ -425,11 +426,11 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
   · simpa using abs_minorAdjugate_apply_le_of_det_ne_zero hA hδ k i
   · simpa using abv_cramerKerVec_le (abv := AbsoluteValue.abs) hM P Q l k
   · rw [← hG]
-    exact mul_minorInv_mul hPQ hκ
+    exact mul_minorInv_mul_eq_self hPQ hκ
   · rw [hT', hG, smul_mul]
   · rw [hT']
-    exact (isIdempotentElem_mul_of_mul_mul_eq_self (mul_minorInv_mul hPQ hκ)).one_sub
+    exact (isIdempotentElem_mul_of_mul_mul_eq_self (mul_minorInv_mul_eq_self hPQ hκ)).one_sub
   · rw [hT']
-    exact range_mulVecLin_one_sub_mul_of_mul_mul_eq_self (mul_minorInv_mul hPQ hκ)
+    exact range_mulVecLin_one_sub_mul_of_mul_mul_eq_self (mul_minorInv_mul_eq_self hPQ hκ)
 
 end Matrix
