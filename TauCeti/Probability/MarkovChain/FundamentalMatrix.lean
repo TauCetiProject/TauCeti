@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Reachability
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 
 /-!
@@ -26,6 +28,12 @@ finite measure; stationarity of `π` is not needed for this. Indeed, if `(1 - P 
 `v - P v` is the constant `-E_π v`, which is nonnegative at a maximum of `v` and nonpositive at a
 minimum, hence zero; so `v` is harmonic (`P v = v`), therefore constant by the maximum principle
 for irreducible chains (`transitionMatrix_mulVec_eq_self_iff`), and its `π`-mean vanishes.
+
+For a Markov kernel and any probability measure `π`, the characteristic polynomials satisfy
+Brauer's identity `(X - 1) χ_{P - Π} = X χ_P`: since `P` fixes the constant function `1` and `Π`
+is the rank-one matrix `1 mᵀ`, where `m` is the mass vector of `π`, this is a case of the rank-one
+identity `Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul`. It locates the spectrum of `P - Π` and
+hence of `1 - P + Π = 1 - (P - Π)`.
 
 If `1 - P + Π` is invertible and `π` is an invariant probability, then `π Z = 0` even for
 a non-Markov kernel. If the kernel is Markov, `Z` also kills the constants (its rows sum to
@@ -48,6 +56,8 @@ and `Z`.
   transition matrix of an irreducible Markov kernel are the constants.
 * `ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`: `1 - P + Π`
   is invertible for an irreducible Markov kernel and a nonzero finite measure.
+* `ProbabilityTheory.Kernel.charpoly_transitionMatrix_sub_stationaryMatrix`: Brauer's identity
+  `(X - 1) χ_{P - Π} = X χ_P` for a Markov kernel and a probability measure `π`.
 * `ProbabilityTheory.Kernel.Invariant.smul_stationaryMatrix_mul_inv` and
   `ProbabilityTheory.Kernel.Invariant.stationaryMatrix_mul_inv`: left multiplication of
   `(1 - P + Π)⁻¹` by `Π` gives `Π` after scaling by the total mass of the invariant measure,
@@ -154,6 +164,35 @@ theorem isUnit_one_sub_transitionMatrix_add_stationaryMatrix (π : Measure S) [I
   exact sub_eq_zero.mp hc
 
 end Harmonic
+
+/-! ### Brauer's identity -/
+
+section Brauer
+
+variable [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
+  [IsProbabilityMeasure π]
+
+open Polynomial in
+/-- **Brauer's identity** `(X - 1) χ_{P - Π} = X χ_P` for a Markov kernel and a probability
+measure `π`, invariant or not. The stationary matrix `Π` is the rank-one matrix `1 mᵀ` built on
+the eigenvector `1` of `P`, where `m` is the mass vector of `π`, so subtracting it moves the
+eigenvalue `1` of that eigenvector to `1 - π(S) = 0` and leaves the other characteristic roots of
+`P` in place. -/
+theorem charpoly_transitionMatrix_sub_stationaryMatrix :
+    (X - 1) * (κ.transitionMatrix - π.stationaryMatrix).charpoly =
+      X * κ.transitionMatrix.charpoly := by
+  have hu : κ.transitionMatrix *ᵥ (fun _ ↦ 1) = (1 : ℝ) • fun _ ↦ 1 := by
+    rw [transitionMatrix_mulVec_const, one_smul]
+  have hrank : κ.transitionMatrix - π.stationaryMatrix =
+      κ.transitionMatrix + Matrix.vecMulVec (fun _ ↦ 1) fun y ↦ -π.real {y} := by
+    ext x y
+    simp [Matrix.vecMulVec_apply, sub_eq_add_neg]
+  have hdot : ((fun y ↦ -π.real {y}) ⬝ᵥ fun _ ↦ (1 : ℝ)) = -1 := by
+    simp [dotProduct]
+  have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu fun y ↦ -π.real {y}
+  rwa [hdot, add_neg_cancel, C_0, sub_zero, C_1, ← hrank] at h
+
+end Brauer
 
 /-! ### The fundamental matrix -/
 

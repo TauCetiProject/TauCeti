@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.Probability.MarkovChain.SpectralRadius
 
 /-!
 # Kemeny's constant and the eigenvalues of the transition matrix
@@ -130,14 +130,14 @@ theorem trace_fundamentalMatrix_eq_sum_roots_of_isUnit
   -- Over `ℂ`, `1 - P + Π = 1 - (P - Π)`, so its characteristic roots are the `1 - μ` for the
   -- characteristic roots `μ` of `P - Π`.
   have hMroots : M.charpoly.aroots ℂ = (B.charpoly.aroots ℂ).map (1 - ·) := by
-    have hMB : M.map (algebraMap ℝ ℂ) = aeval (B.map (algebraMap ℝ ℂ)) (1 - X : ℂ[X]) := by
-      rw [map_sub, map_one, aeval_X, hM, hB, sub_add, Matrix.map_sub _ (_root_.map_sub _),
-        Matrix.map_one _ (_root_.map_zero _) (_root_.map_one _)]
-    rw [← Matrix.roots_charpoly_map_eq_aroots, hMB,
-      Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
-      Matrix.roots_charpoly_map_eq_aroots]
-    simpa only [eval_sub, eval_one, eval_X, Multiset.map_map, Function.comp_def] using
-      roots_multiset_prod_X_sub_C ((B.charpoly.aroots ℂ).map (1 - ·))
+    have hMB : aeval (Matrix.toLinAlgEquiv' B) (1 - X : ℝ[X]) = Matrix.toLinAlgEquiv' M := by
+      rw [map_sub, map_one, aeval_X, ← map_one Matrix.toLinAlgEquiv', ← map_sub, hM, hB, sub_add]
+    have h := LinearMap.aroots_charpoly_aeval (S := ℂ) (Matrix.toLinAlgEquiv' B)
+      (IsAlgClosed.splits _) (1 - X)
+    have hlin (A : Matrix S S ℝ) : Matrix.toLinAlgEquiv' A = A.mulVecLin :=
+      LinearMap.ext fun _ ↦ Matrix.toLinAlgEquiv'_apply A _
+    rw [hMB, hlin, hlin, Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin] at h
+    simpa using h
   -- The characteristic roots of `(1 - P + Π)⁻¹` are the inverses of those of `1 - P + Π`.
   have htr : (M⁻¹.trace : ℂ) = ((M.charpoly.aroots ℂ).map (·⁻¹)).sum := by
     have hinv := Matrix.GeneralLinearGroup.aroots_charpoly_inv (Ω := ℂ) h.unit

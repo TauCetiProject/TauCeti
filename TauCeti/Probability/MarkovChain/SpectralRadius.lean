@@ -11,7 +11,6 @@ public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Mixing
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import TauCeti.Probability.MarkovChain.RelaxationTime
@@ -46,8 +45,6 @@ Irreducibility cannot be dropped: for the identity kernel on two states and the 
 
 ## Main declarations
 
-* `ProbabilityTheory.Kernel.charpoly_transitionMatrix_sub_stationaryMatrix`: Brauer's identity
-  `(X - 1) χ_{P - Π} = X χ_P` for a Markov kernel and a probability measure `π`.
 * `ProbabilityTheory.Kernel.spectrum_transitionMatrix_sub_stationaryMatrix`: for an irreducible
   chain and a probability measure `π`, the complex spectrum of `P - Π` is
   `{0} ∪ (spectrum P \ {1})`.
@@ -82,26 +79,6 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 section Spectrum
 
 variable [IsMarkovKernel κ] [IsProbabilityMeasure π]
-
-open Polynomial in
-/-- **Brauer's identity** `(X - 1) χ_{P - Π} = X χ_P` for a Markov kernel and a probability
-measure `π`, invariant or not. The stationary matrix `Π` is the rank-one matrix `1 mᵀ` built on
-the eigenvector `1` of `P`, where `m` is the mass vector of `π`, so subtracting it moves the
-eigenvalue `1` of that eigenvector to `1 - π(S) = 0` and leaves the other characteristic roots of
-`P` in place. -/
-theorem charpoly_transitionMatrix_sub_stationaryMatrix :
-    (X - 1) * (κ.transitionMatrix - π.stationaryMatrix).charpoly =
-      X * κ.transitionMatrix.charpoly := by
-  have hu : κ.transitionMatrix *ᵥ (fun _ ↦ 1) = (1 : ℝ) • fun _ ↦ 1 := by
-    rw [transitionMatrix_mulVec_const, one_smul]
-  have hrank : κ.transitionMatrix - π.stationaryMatrix =
-      κ.transitionMatrix + Matrix.vecMulVec (fun _ ↦ 1) fun y ↦ -π.real {y} := by
-    ext x y
-    simp [Matrix.vecMulVec_apply, sub_eq_add_neg]
-  have hdot : ((fun y ↦ -π.real {y}) ⬝ᵥ fun _ ↦ (1 : ℝ)) = -1 := by
-    simp [dotProduct]
-  have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu fun y ↦ -π.real {y}
-  rwa [hdot, add_neg_cancel, C_0, sub_zero, C_1, ← hrank] at h
 
 variable [IsIrreducible Measure.count κ]
 
