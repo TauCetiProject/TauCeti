@@ -144,4 +144,17 @@ theorem IsWhittleSpectral.unique (hκ : κ ≠ 0) {F G : Measure (EuclideanSpace
     (hF : IsWhittleSpectral d ν κ F) (hG : IsWhittleSpectral d ν κ G) : F = G := by
   rw [(isWhittleSpectral_iff hκ F).1 hF, (isWhittleSpectral_iff hκ G).1 hG]
 
+/-- If a finite scalar multiple of `F` solves Whittle's equation, then `F` is the Whittle
+measure scaled by the reciprocal scalar. The equation forces the scalar to be nonzero. -/
+theorem IsWhittleSpectral.eq_inv_smul (hκ : κ ≠ 0) {c : ℝ≥0∞} (hc : c ≠ ∞)
+    {F : Measure (EuclideanSpace ℝ (Fin d))} (hF : IsWhittleSpectral d ν κ (c • F)) :
+    F = c⁻¹ • volume.withDensity (fun k ↦ ENNReal.ofReal (whittleDensity d ν κ k)) := by
+  have heq := (isWhittleSpectral_iff hκ _).1 hF
+  have hc₀ : c ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at heq
+    obtain ⟨k, hk⟩ := (withDensity_eq_zero (by fun_prop) heq.symm).exists
+    exact (ENNReal.ofReal_pos.2 (whittleDensity_pos d ν hκ k)).ne' hk
+  rw [← heq, smul_smul, ENNReal.inv_mul_cancel hc₀ hc, one_smul]
+
 end TauCeti.Probability

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaussianMarkov.Whittle
+public import TauCeti.Probability.GaussianMarkov.Whittle.Basic
 public import TauCeti.Probability.RandomField.MaternSpectral
 public import TauCeti.Probability.RandomField.MeanSquareContinuity
 
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.CharFun.Bochner
 
 /-!
@@ -138,9 +139,9 @@ with density `whittleDensity d ν κ` is `h ↦ σ² φ_{ν,1/κ}(‖h‖)` with
 theorem charFun_whittleMeasure (hν : 0 < ν) (hκ : 0 < κ) (h : EuclideanSpace ℝ (Fin d)) :
     charFun (volume.withDensity fun k ↦ ENNReal.ofReal (whittleDensity d ν κ k)) h =
       ((whittleVariance d ν κ * maternCorrelation ν (1 / κ) ‖h‖ : ℝ) : ℂ) := by
-  rw [withDensity_whittleDensity_eq_smul hν hκ, charFun_apply, integral_smul_measure,
-    ← charFun_apply, charFun_maternSpectralMeasure hν (one_div_pos.2 hκ),
-    ENNReal.toReal_ofReal (whittleVariance_pos d hν hκ).le, Complex.real_smul, Complex.ofReal_mul]
+  rw [withDensity_whittleDensity_eq_smul hν hκ, charFun_smul_measure,
+    charFun_maternSpectralMeasure hν (one_div_pos.2 hκ),
+    ENNReal.toReal_ofReal (whittleVariance_pos d hν hκ).le, Complex.ofReal_mul]
 
 /-- **Scaling the solution divides the variance**: for `ν, κ > 0`, if `τ² F`, the spectral measure
 of `τ x` for a stationary field `x` with spectral measure `F`, solves Whittle's equation in spectral
@@ -149,17 +150,9 @@ theorem IsWhittleSpectral.charFun_eq (hν : 0 < ν) (hκ : 0 < κ) {τ : ℝ}
     {F : Measure (EuclideanSpace ℝ (Fin d))}
     (hF : IsWhittleSpectral d ν κ (ENNReal.ofReal (τ ^ 2) • F)) (h : EuclideanSpace ℝ (Fin d)) :
     charFun F h = ((whittleVariance d ν κ / τ ^ 2 * maternCorrelation ν (1 / κ) ‖h‖ : ℝ) : ℂ) := by
-  have hc (x : EuclideanSpace ℝ (Fin d)) : ((τ ^ 2 : ℝ) : ℂ) * charFun F x =
-      ((whittleVariance d ν κ * maternCorrelation ν (1 / κ) ‖x‖ : ℝ) : ℂ) := by
-    rw [← charFun_whittleMeasure hν hκ, ← (isWhittleSpectral_iff hκ.ne' _).1 hF, charFun_apply,
-      charFun_apply, integral_smul_measure, ENNReal.toReal_ofReal (sq_nonneg τ), Complex.real_smul]
-  -- The measure `0` does not solve the equation, so `τ ≠ 0`.
-  have hτ : τ ≠ 0 := by
-    rintro rfl
-    have h0 : (0 : ℂ) = (whittleVariance d ν κ : ℂ) := by simpa using hc 0
-    exact (whittleVariance_pos d hν hκ).ne (by exact_mod_cast h0)
-  rw [div_mul_eq_mul_div, Complex.ofReal_div, ← hc, mul_div_cancel_left₀]
-  exact_mod_cast pow_ne_zero 2 hτ
+  rw [hF.eq_inv_smul hκ.ne' ENNReal.ofReal_ne_top, charFun_smul_measure,
+    charFun_whittleMeasure hν hκ, ENNReal.toReal_inv, ENNReal.toReal_ofReal (sq_nonneg τ),
+    ← Complex.ofReal_mul, div_eq_mul_inv _ (τ ^ 2), mul_left_comm, mul_assoc]
 
 end TauCeti.Probability
 
