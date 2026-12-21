@@ -57,7 +57,8 @@ theorem existsUnique_positive_twist_isCompact_closure_range (χ : G →ₜ* ℂ�
     have hunit := (isCompact_closure_range_iff_norm_eq_one (b * χ).toMonoidHom).1 hb.2 g
     -- Express the norm of the twisted character using its two factors.
     change ‖((b * χ) g : ℂ)‖ = 1 at hunit
-    rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr] at hunit
+    rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos hr] at hunit
     have hr' : r = ‖(χ g : ℂ)‖⁻¹ := by
       rw [← one_div]
       exact (eq_div_iff_mul_eq (norm_ne_zero_iff.mpr (χ g).ne_zero)).2 hunit
