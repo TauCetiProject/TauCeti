@@ -30,6 +30,17 @@ masses act as dilations, so `δ₁` is the identity and `δ₀` is absorbing, an
 factor dilate `μ ⊠ ν`. It multiplies formal S-series, `S_{μ ⊠ ν} = S_μ S_ν`. It is commutative on
 measures on `[0, ∞)`, and associative: `(μ ⊠ ν) ⊠ ρ = μ ⊠ (ν ⊠ ρ)` whenever `ν` lives on `[0, ∞)`.
 
+Its moments and free cumulants are given by the free cumulants of `μ` and the moments or free
+cumulants of `ν`, glued along the Kreweras complement `K(π)` of a noncrossing partition `π`: for
+`n ≥ 1`,
+`∫ xⁿ d(μ ⊠ ν) = ∑_{π ∈ NC(n)} (∏_{B ∈ π} κ_{|B|}(μ)) ∏_{B ∈ K(π)} ∫ x^{|B|} dν` and
+`κ_n(μ ⊠ ν) = ∑_{π ∈ NC(n)} (∏_{B ∈ π} κ_{|B|}(μ)) ∏_{B ∈ K(π)} κ_{|B|}(ν)`.
+That is, the moment series of `μ ⊠ ν` is the boxed convolution of the free cumulant series of `μ`
+with the moment series of `ν`, and its free cumulant series is the boxed convolution of the free
+cumulant series of `μ` and `ν`. In particular the moment of order `n` of `μ ⊠ ν` is a polynomial in
+the moments of `μ` and `ν` of orders `1, …, n`, which gives the weak continuity of `⊠` in
+`TauCeti.Probability.FreeProbability.Law.Continuity`.
+
 ## Main declarations
 
 * `MeasureTheory.Measure.freeMulConv`: the free multiplicative convolution `μ ⊠ ν`.
@@ -45,6 +56,12 @@ measures on `[0, ∞)`, and associative: `(μ ⊠ ν) ⊠ ρ = μ ⊠ (ν ⊠ ρ
   commutativity and associativity.
 * `TauCeti.IsFreelyIndependentElements.ofReal_integral_pow_freeMulConv_law`: the moments of
   `μ_a ⊠ μ_b` are `φ ((a b) ^ n)` for free `a ≥ 0` and selfadjoint `b`.
+* `MeasureTheory.Measure.integral_pow_card_freeMulConv` and
+  `MeasureTheory.Measure.mk_integral_pow_freeMulConv`: the moments of `μ ⊠ ν` from the free
+  cumulants of `μ` and the moments of `ν`.
+* `MeasureTheory.Measure.freeCumulant_card_freeMulConv` and
+  `MeasureTheory.Measure.mk_freeCumulant_freeMulConv`: the free cumulants of `μ ⊠ ν` from those of
+  `μ` and `ν`.
 
 ## Implementation notes
 
@@ -328,6 +345,99 @@ theorem integral_id_freeMulConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hμ₀ hν
   rw [freeMulConv_law_law hφ ha hfree]
   exact hfree.integral_id_law_mul_mul hφ (by decide) (ha 0) (ha 1)
+
+/-! ### Moments and free cumulants -/
+
+/-- **Moments of a free multiplicative convolution.** For a compactly supported probability
+measure `μ` on `[0, ∞)`, a compactly supported probability measure `ν` and a finite set `s` of
+positions in a linear order,
+`∫ x ^ |s| d(μ ⊠ ν) = ∑_{π ∈ NC(s)} (∏_{B ∈ π} κ_{|B|}(μ)) ∏_{B ∈ K(π)} ∫ x^{|B|} dν`, where
+`K(π)` is the Kreweras complement of `π`. In particular `∫ xⁿ d(μ ⊠ ν)` is a polynomial in the
+moments of `μ` and `ν` of orders `1, …, n`. -/
+theorem integral_pow_card_freeMulConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
+    (hν : IsCompact ν.support) {α : Type*} [LinearOrder α] (s : Finset α) :
+    ∫ x, x ^ s.card ∂(μ.freeMulConv ν) = ∑ π : NoncrossingPartition s,
+      (∏ B ∈ π.val.parts, μ.freeCumulant B.card) *
+        ∏ B ∈ (NoncrossingPartition.kreweras π).val.parts, ∫ x, x ^ B.card ∂ν := by
+  obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hμ₀ hν
+  have hφ' : φ.toLinearMap 1 = 1 := by simpa using hφ
+  -- In a realization, `μ ⊠ ν` is the law of `a 0 * a 1 * a 0`, whose moments are those of
+  -- `a 0 ^ 2 * a 1`, and `a 0 ^ 2` is free from `a 1`.
+  have hpair := isFreelyIndependentElements_iff.mp (pair_sq hfree)
+  have key := hpair.apply_prod_mul_eq_sum_partitionCumulant_mul_partitionMoment hφ'
+    (by decide : (0 : Fin 2) ≠ 1) (s := s) (a := fun _ => a 0 ^ 2) (b := fun _ => a 1)
+    (fun _ _ => Algebra.self_mem_adjoin_singleton ℂ _)
+    (fun _ _ => Algebra.self_mem_adjoin_singleton ℂ _)
+  rw [List.map_const', List.prod_replicate, Finset.length_sort,
+    ← hfree.apply_pow_mul_mul_eq hφ' 0 1] at key
+  apply Complex.ofReal_injective
+  rw [freeMulConv_law_law hφ ha hfree, ofReal_integral_pow_law φ ((ha 1).conjugate_self (ha 0))]
+  refine key.trans ?_
+  simp only [partitionCumulant_eq_prod_freeCumulant, partitionMoment_const,
+    freeCumulant_const_eq_ofReal_freeCumulant_law φ ((ha 0).pow 2)]
+  simp only [coe_toLinearMap, ← ofReal_integral_pow_law φ (ha 1)]
+  simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_prod]
+
+/-- **Free cumulants of a free multiplicative convolution.** For a compactly supported
+probability measure `μ` on `[0, ∞)`, a compactly supported probability measure `ν` and a finite set
+`s` of positions in a linear order,
+`κ_{|s|}(μ ⊠ ν) = ∑_{π ∈ NC(s)} (∏_{B ∈ π} κ_{|B|}(μ)) ∏_{B ∈ K(π)} κ_{|B|}(ν)`, where `K(π)` is
+the Kreweras complement of `π`. -/
+theorem freeCumulant_card_freeMulConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
+    (hν : IsCompact ν.support) {α : Type*} [LinearOrder α] (s : Finset α) :
+    (μ.freeMulConv ν).freeCumulant s.card = ∑ π : NoncrossingPartition s,
+      (∏ B ∈ π.val.parts, μ.freeCumulant B.card) *
+        ∏ B ∈ (NoncrossingPartition.kreweras π).val.parts, ν.freeCumulant B.card := by
+  obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hμ₀ hν
+  have hφ' : φ.toLinearMap 1 = 1 := by simpa using hφ
+  -- In a realization, `a 0 * a 1 * a 0` and `a 0 ^ 2 * a 1` have the same moments, hence the same
+  -- free cumulants, and `a 0 ^ 2` is free from `a 1`.
+  have hpair := isFreelyIndependentElements_iff.mp (pair_sq hfree)
+  have key := hpair.freeCumulant_mul_eq_sum_partitionCumulant_mul_partitionCumulant hφ'
+    (by decide : (0 : Fin 2) ≠ 1) (s := s) (a := fun _ => a 0 ^ 2) (b := fun _ => a 1)
+    (fun _ _ => Algebra.self_mem_adjoin_singleton ℂ _)
+    (fun _ _ => Algebra.self_mem_adjoin_singleton ℂ _)
+  rw [← freeCumulant_const_eq_of_apply_pow_eq _ (hfree.apply_pow_mul_mul_eq hφ' 0 1)] at key
+  apply Complex.ofReal_injective
+  rw [freeMulConv_law_law hφ ha hfree,
+    ← freeCumulant_const_eq_ofReal_freeCumulant_law φ ((ha 1).conjugate_self (ha 0))]
+  refine key.trans ?_
+  simp only [partitionCumulant_eq_prod_freeCumulant,
+    freeCumulant_const_eq_ofReal_freeCumulant_law φ ((ha 0).pow 2),
+    freeCumulant_const_eq_ofReal_freeCumulant_law φ (ha 1)]
+  simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_prod]
+
+/-- **The moment series of a free multiplicative convolution.** For a compactly supported
+probability measure `μ` on `[0, ∞)` and a compactly supported probability measure `ν`, the moment
+series of `μ ⊠ ν` is the boxed convolution of the free cumulant series of `μ` with the moment
+series of `ν`. -/
+theorem mk_integral_pow_freeMulConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
+    (hν : IsCompact ν.support) :
+    PowerSeries.mk (fun n => ∫ x, x ^ n ∂(μ.freeMulConv ν)) =
+      (PowerSeries.mk μ.freeCumulant).boxedConvolution (PowerSeries.mk fun n => ∫ x, x ^ n ∂ν) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · have := isProbabilityMeasure_freeMulConv hμ hμ₀ hν
+    simp
+  simpa [PowerSeries.coeff_boxedConvolution hn] using
+    integral_pow_card_freeMulConv hμ hμ₀ hν (Finset.univ : Finset (Fin n))
+
+/-- **The free cumulant series of a free multiplicative convolution.** For a compactly supported
+probability measure `μ` on `[0, ∞)` and a compactly supported probability measure `ν`, the free
+cumulant series of `μ ⊠ ν` is the boxed convolution of the free cumulant series of `μ` and `ν`. -/
+theorem mk_freeCumulant_freeMulConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
+    (hν : IsCompact ν.support) :
+    PowerSeries.mk (μ.freeMulConv ν).freeCumulant =
+      (PowerSeries.mk μ.freeCumulant).boxedConvolution (PowerSeries.mk ν.freeCumulant) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  simpa [PowerSeries.coeff_boxedConvolution hn] using
+    freeCumulant_card_freeMulConv hμ hμ₀ hν (Finset.univ : Finset (Fin n))
 
 /-! ### Point masses and dilations -/
 
