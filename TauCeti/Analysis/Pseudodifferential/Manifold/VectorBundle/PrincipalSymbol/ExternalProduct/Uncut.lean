@@ -35,10 +35,15 @@ that it is a homotopy of the kind the index theorems for continuous homotopies o
 an operator whose principal symbol is positive relative to `A` can be compared with a quantization
 of `A_χ`.
 
+Throughout, `q₁` and `q₂` are the real functions on the cotangent bundles of `M₁` and `M₂` whose
+ratios `q₁ / (q₁ + q₂)` and `q₂ / (q₁ + q₂)` the cutoffs of `A_χ` read; the results about `A`
+alone do not involve them.
+
 * **Homogeneity.** If `a`, `a'`, `b`, `b'` are smooth homogeneous symbols of degree `m`, then `A`
-  and every point of the homotopy are positively homogeneous of degree `m`
-  (`TauCeti.sectionUncutExternalProductCotangentSymbol_smul`,
-  `TauCeti.sectionExternalProductCotangentHomotopy_smul`), as `A_χ` is
+  is positively homogeneous of degree `m`
+  (`TauCeti.sectionUncutExternalProductCotangentSymbol_smul`). If moreover `q₁` and `q₂` are
+  smooth positively homogeneous of a common degree `k`, then so is every point of the homotopy
+  (`TauCeti.sectionExternalProductCotangentHomotopy_smul`), as `A_χ` is
   (`TauCeti.sectionExternalProductCotangentSymbol_smul`).
 * **Continuity.** If moreover `m > 0`, the readings of `A` in all trivializations, in every chart of
   the maximal atlas of `M₁ × M₂`, are continuous on the chart target times all frequencies
@@ -46,10 +51,13 @@ of `A_χ`.
   entries are lifts of symbols of positive degree, whose readings are continuous
   (`TauCeti.continuousOn_chartCotangentSymbol_sectionLiftFstCotangentSymbol`), and so are those of
   a block of such entries (`TauCeti.continuousOn_chartCotangentSymbol_prod_coprod`). The readings
-  of the homotopy are then jointly continuous in the parameter, the position and the nonzero
-  frequency (`TauCeti.continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy`).
+  of the homotopy are jointly continuous in the parameter, the position and the nonzero frequency
+  when in addition `q₁` and `q₂` are smooth positively homogeneous of a common degree `k > 0` and
+  positive at nonzero covectors
+  (`TauCeti.continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy`).
 * **Invertibility.** For Hermitian bundles and `a' = a†`, `b' = b†` with `a` and `b` bijective at
-  nonzero covectors, every point of the homotopy is bijective at nonzero covectors
+  nonzero covectors, and `q₁`, `q₂` vanishing at the zero covector and positive at nonzero
+  covectors, every point of the homotopy is bijective at nonzero covectors
   (`TauCeti.bijective_sectionExternalProductCotangentHomotopy_adjoint`). Here `A` is the block of
   tensor products `[[a ⊗ 1, -(1 ⊗ b†)], [1 ⊗ b, a† ⊗ 1]]`
   (`TauCeti.sectionUncutExternalProductCotangentSymbol_adjoint`). At such a covector one of the two
