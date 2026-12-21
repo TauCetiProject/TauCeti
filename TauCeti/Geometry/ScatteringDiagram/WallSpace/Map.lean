@@ -57,7 +57,7 @@ theorem map_wall (f : L →ₗ⁅R⁆ L') (ℒ' : Γ → Submodule R L')
 /-- Changing the tangent lattice commutes with pushing wall spaces along a Lie homomorphism
 that preserves the indexed pieces. -/
 @[simp]
-theorem mapTangent_map {Λ' : Type*} [AddCommMonoid Λ'] (π : Λ →+ Λ')
+theorem map_mapTangent {Λ' : Type*} [AddCommMonoid Λ'] (π : Λ →+ Λ')
     (f : L →ₗ⁅R⁆ L') (ℒ' : Γ → Submodule R L')
     (hf : ∀ n, (ℒ n).map f.toLinearMap ≤ ℒ' n) :
     (H.mapTangent π).map f ℒ' hf = (H.map f ℒ' hf).mapTangent π := by

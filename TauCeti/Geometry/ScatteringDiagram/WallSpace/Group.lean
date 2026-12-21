@@ -236,7 +236,7 @@ completed BCH group, pulling back the integral normal. -/
 theorem mapTangent_wallGroup (w : SupportedRay d) (m : Λ' →+ ℤ) :
     (H.mapTangent π).wallGroup d w m = H.wallGroup d w (m.comp π) := by
   ext θ
-  simp only [mem_wallGroup_iff, mapTangent_truncated, mapTangent_raySubmodule]
+  simp only [mem_wallGroup_iff, truncated_mapTangent, mapTangent_raySubmodule]
 
 end Projection
 
