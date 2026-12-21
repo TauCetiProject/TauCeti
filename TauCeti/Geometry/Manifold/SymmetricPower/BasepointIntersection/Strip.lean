@@ -192,6 +192,7 @@ private theorem differentiableOn_of_basepointIntersectionOrder_eq_one {Ω : Set 
     (huniq : ∀ p ∈ Ω, ∀ z : ℂ, z.im ∈ Ioo 0 1 → p ∈ v z → z = u p)
     (horder : ∀ p ∈ Ω, basepointIntersectionOrder p v (u p) = 1) :
     DifferentiableOn ℂ u Ω := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
   intro p₀ hp₀
   set S := {z : ℂ | z.im ∈ Ioo 0 1}
   have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
@@ -203,7 +204,9 @@ private theorem differentiableOn_of_basepointIntersectionOrder_eq_one {Ω : Set 
   have hHa : AnalyticAt ℂ H (p₀, z₀) := Sym.analyticAt_eval_toMonic hSo hvd hz₀ p₀
   have hH0 : H (p₀, z₀) = 0 := Sym.eval_toMonic_eq_zero_iff.2 (hu p₀ hp₀)
   obtain ⟨g, hga, hg₀, hgz, -⟩ := hHa.exists_analyticAt_eventually_eq_zero_iff hH0
-    (deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀ (horder p₀ hp₀))
+    (deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one
+      (hvd.continuousOn.continuousAt (hSo.mem_nhds hz₀))
+      (analyticAt_symChartAt_of_mdifferentiableOn hSo hvd hz₀) (horder p₀ hp₀))
   -- `u` agrees with `g` near `p₀`, since `g p` is a parameter of the open strip with `p ∈ v (g p)`
   have hev : ∀ᶠ p in 𝓝 p₀, u p = g p := by
     have hgS : S ∈ 𝓝 (g p₀) := (show g p₀ = z₀ from hg₀) ▸ hSo.mem_nhds hz₀
