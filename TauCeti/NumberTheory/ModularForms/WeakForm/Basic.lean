@@ -52,7 +52,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
   `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`: closure properties.
 * `TauCeti.IsWeakForm.of_slash_eq`: a weak form on one subgroup that is invariant under another is
-  a weak form on the other.
+  a weak form on the other; `TauCeti.IsWeakForm.adjoinNegOne`: in even weight, a weak form on `Γ` is
+  one on `±Γ`.
 * `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`;
   `TauCeti.IsWeakForm.slash_of_normal`: on a normal subgroup, a weak form on `Γ` itself.
 * `ModularFormClass.isWeakForm`, `TauCeti.exists_modularForm_coe_eq_iff`: modular forms are the
@@ -122,6 +123,15 @@ theorem mono (hf : IsWeakForm Γ k f) (h : Γ' ≤ Γ) : IsWeakForm Γ' k f :=
 on `Γ`: holomorphy and the growth at the cusps do not depend on the group. -/
 theorem of_slash_eq (hf : IsWeakForm Γ' k f) (h : ∀ γ ∈ Γ, f ∣[k] γ = f) : IsWeakForm Γ k f :=
   ⟨hf.mdifferentiable, h, hf.exists_isBigO_exp⟩
+
+/-- In even weight, a weak form on `Γ` is a weak form on `±Γ`, since `-1` acts trivially. In odd
+weight this fails: there a weak form on a subgroup containing `-1` vanishes
+(`TauCeti.IsWeakForm.eq_zero_of_neg_one_mem`). -/
+theorem adjoinNegOne (hf : IsWeakForm Γ k f) (hk : Even k) : IsWeakForm Γ.adjoinNegOne k f :=
+  hf.of_slash_eq fun γ hγ ↦ by
+    rcases Subgroup.mem_adjoinNegOne_iff.mp hγ with h | h
+    · exact hf.slash_eq γ h
+    · simpa [ModularForm.SL_slash_neg, hk.neg_one_zpow] using hf.slash_eq _ h
 
 /-- The sum of two weak forms of the same weight is a weak form. -/
 theorem add (hf : IsWeakForm Γ k f) (hf' : IsWeakForm Γ k f') : IsWeakForm Γ k (f + f') where
