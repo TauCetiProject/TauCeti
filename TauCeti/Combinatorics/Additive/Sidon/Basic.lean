@@ -45,8 +45,12 @@ the quadruples with `(a₂, b₂) = (a₁, b₁)` or `(a₂, b₂) = (b₁, a₁
 * `Finset.isSidon_iff_addEnergy`: `A` is a Sidon set if and only if `E[A] + |A| = 2|A|²`.
 * `Finset.IsSidon.card_mul_card_sub_one_le`: a Sidon set `A` in a finite abelian group `G`
   satisfies `|A| (|A| - 1) ≤ |G| - 1`.
-* `Finset.IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq`: when equality holds,
-  every nonzero group element is the difference of a unique ordered pair from `A`.
+* `Finset.IsSidon.existsUnique_sub_of_card_le`: if the differences of distinct elements of a
+  Sidon set `A` lie in a finite set `S` with `|S| ≤ |A| (|A| - 1)`, then every element of `S` is
+  the difference of a unique ordered pair from `A`.
+* `Finset.IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq`: its corollary for
+  `S = G \ {0}`: when `|A| (|A| - 1) = |G| - 1`, every nonzero group element is the difference of a
+  unique ordered pair from `A`.
 
 ## References
 
