@@ -152,7 +152,7 @@ theorem sum_zsmul_whiskerRight_free_app_freeMk {C : Type v} [Category.{w} C]
       ∑ i ∈ s, c i • freeMk ((f i).app A x) := by
   rw [NatTrans.app_sum, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [NatTrans.app_zsmul, hom_zsmul, _root_.smul_apply, Functor.whiskerRight_app]
+  simp only [NatTrans.app_zsmul, hom_zsmul, smul_apply, Functor.whiskerRight_app]
   exact congrArg (c i • ·) (free_map_apply _ x)
 
 end AddCommGrpCat

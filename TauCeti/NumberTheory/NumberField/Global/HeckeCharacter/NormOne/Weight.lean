@@ -126,7 +126,7 @@ theorem HasWeightTamePart.mul {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTameP
   intro x hx
   rw [mul_apply, h x hx, h' x hx, normOneWeightCharacter_add,
     mul_apply]
-  simp only [Pi.mul_apply, _root_.mul_apply, Finset.prod_mul_distrib]
+  simp only [Pi.mul_apply, mul_apply, Finset.prod_mul_distrib]
   exact mul_mul_mul_comm _ _ _ _
 
 /-- The inverse of a character of weight `e` and tame part `ψ` has weight `-e` and tame part

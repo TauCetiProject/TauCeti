@@ -183,7 +183,7 @@ theorem _root_.Module.End.exists_norm_pow_le_of_hasEigenvalue (f : End ℂ E) {r
   have := FiniteDimensional.completeSpace ℂ E
   let g := LinearMap.toContinuousLinearMap f
   lift r to NNReal using hr
-  have hρ := spectrum.spectralRadius_lt_of_forall_lt g (r := r) fun μ hμ ↦ by
+  have hρ := spectralRadius_lt_of_forall_mem_spectrum_lt g (r := r) fun μ hμ ↦ by
     rw [ContinuousLinearMap.spectrum_eq, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
     exact_mod_cast hf μ hμ
   rw [spectralRadius_eq_gelfandRadius,

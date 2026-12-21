@@ -87,7 +87,7 @@ noncomputable def liftTamePart (j n : ℕ) {Q R : Finset (HeightOneSpectrum (�
     (χ : NormOneTameCharacter E⁺ E Q) (ξ : NormOneTameCharacter E⁺ E R)
     (w : HeightOneSpectrum (𝓞 E)) (u : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ) :
     liftTamePart j n χ ξ w u = (χ.residueCharacterAt w u) ^ j * (ξ.residueCharacterAt w u) ^ n := by
-  simp [liftTamePart, _root_.mul_apply, pow_apply]
+  simp [liftTamePart, mul_apply, pow_apply]
 
 /-- Outside the level modulus, only the twist contributes to the local character. -/
 @[simp] theorem liftTamePart_of_notMem_left (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}

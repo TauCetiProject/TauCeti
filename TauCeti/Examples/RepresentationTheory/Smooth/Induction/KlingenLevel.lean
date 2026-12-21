@@ -43,7 +43,7 @@ theorem unramifiedTorusCharacter_unitsMap {ι : Type*} [Fintype ι] (a : ι → 
     unramifiedTorusCharacter (p := p) a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 := by
   have h (v : ℤ_[p]ˣ) : Units.map (algebraMap ℤ_[p] ℚ_[p]) v = padicIntUnitsInclusion p v :=
     Units.ext (by simp)
-  simp [unramifiedTorusCharacter, prod_apply, h,
+  simp [unramifiedTorusCharacter, h,
     -unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]
 
 /-- The Borel subgroup and the Klingen parahoric subgroup of `GSp₄(ℚ_p)` have `4` double cosets. -/

@@ -183,7 +183,7 @@ private theorem subsingleton_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigr
       dualSemigroup hi σ := by
     rw [mem_dualSemigroup_iff_primitiveGenerator hi hσ]
     intro ρ'
-    simp only [add_apply, sub_apply, smul_apply,
+    simp only [add_apply, sub_apply, AddMonoidHom.smul_apply,
       nsmul_eq_mul, Int.toNat_of_nonneg hj.le, Int.toNat_of_nonneg hk.le]
     by_cases hρ' : ρ' = ρ
     · rw [hρ', ← hv, hmv]
@@ -201,7 +201,7 @@ private theorem subsingleton_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigr
       mul_zero, mul_one, zero_add] at this
     omega
   have hfv := congrArg (fun x : dualSemigroup hi σ ↦ (x : N →+ ℤ) v) hb₁
-  simp only [AddSubmonoid.coe_add, add_apply, smul_apply, hmv,
+  simp only [AddSubmonoid.coe_add, add_apply, AddMonoidHom.smul_apply, hmv,
     smul_zero] at hfv
   -- Now `0 = (θ a₃) v + b v ≥ a₃ k * β ≥ α * β > 0`.
   nlinarith [mul_le_coe_apply (fun l ↦ hnonneg (θ (single l 1))) a₃ k, hnonneg b,

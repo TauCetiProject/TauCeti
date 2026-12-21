@@ -190,7 +190,7 @@ theorem groupAlgebraRestrictScalarsK0_comp_groupAlgebraBaseChangeK0 :
   -- class is the scalar action on the value.
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
     AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe,
-    smul_apply, AddMonoidHom.id_apply]
+    _root_.smul_apply, AddMonoidHom.id_apply]
   exact groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0RingEquiv_of K V
 
 /-- **Restriction after extension of scalars on `G₀` is multiplication by the degree**:

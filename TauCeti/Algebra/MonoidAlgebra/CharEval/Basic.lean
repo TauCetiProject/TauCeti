@@ -123,9 +123,9 @@ theorem charEval_subgroupCharSum_of_le_ker (χ ψ : G →* Oˣ) (H : Subgroup G)
     (hH : H ≤ (χ * ψ).ker) :
     ψ.charEval (TauCeti.subgroupCharSum ((Units.coeHom O).comp χ) H) = Nat.card H := by
   have h (h : H) : ((χ h : Oˣ) : O) * ψ h = 1 := by
-    have hk := hH h.property
-    rw [MonoidHom.mem_ker, mul_apply] at hk
-    rw [← Units.val_mul, hk, Units.val_one]
+    -- The type ascription fixes `mul_apply`'s instance arguments, which `rw ←` cannot infer.
+    rw [← Units.val_mul, ← (mul_apply χ ψ (h : G) : (χ * ψ) (h : G) = _), hH h.property,
+      Units.val_one]
   simp [TauCeti.subgroupCharSum_def, map_sum, h, Nat.card_eq_fintype_card]
 
 /-- The norm element `∑_{h ∈ H} h` of a finite subgroup `H` on which `ψ` is trivial evaluates

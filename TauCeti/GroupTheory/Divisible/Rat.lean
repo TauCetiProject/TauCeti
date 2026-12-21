@@ -277,10 +277,10 @@ theorem exists_pow_eq_iff_apply_inv_natCast_eq_one {M : Type*} [CommMonoid M]
       χ (ofAdd (n : ℚ)⁻¹) = 1 := by
   refine ⟨fun ⟨τ, hτ1, hτ⟩ ↦ ?_, fun hinv ↦
     ⟨χ.comp (AddMonoidHom.mulRight (n : ℚ)⁻¹).toMultiplicative, ?_, MonoidHom.ext fun q ↦ ?_⟩⟩
-  · simpa [← hτ, _root_.pow_apply] using pow_apply_inv_natCast_eq_one hτ1 n
+  · simpa [← hτ, pow_apply] using pow_apply_inv_natCast_eq_one hτ1 n
   · simpa using hinv
   · have hq : (n : ℚ) * (q.toAdd * (n : ℚ)⁻¹) = q.toAdd := by
       rw [mul_left_comm, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), mul_one]
-    simp [χ.apply_ofAdd_pow, hq]
+    simp [pow_apply, χ.apply_ofAdd_pow, hq]
 
 end TauCeti

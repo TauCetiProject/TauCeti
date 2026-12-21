@@ -160,7 +160,7 @@ theorem MonoidHom.inv_eq_self_iff_forall_apply_inv_eq {G H : Type*} [Group G] [C
 additive monoid. -/]
 instance MonoidHom.instIsMulTorsionFree {M N : Type*} [MulOneClass M] [CommMonoid N]
     [IsMulTorsionFree N] : IsMulTorsionFree (M →* N) :=
-  FunLike.isMulTorsionFree
+  DFunLike.coe_injective.isMulTorsionFree (FunLike.coeMonoidHom (M →* N))
 
 namespace AddMonoidHom
 

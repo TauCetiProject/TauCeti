@@ -295,7 +295,7 @@ theorem isCompl_invariants_threeParticleRep :
       ⨅ g, End.eigenspace (threeParticleRep g) ((1 : Multiplicative (ZMod 2) →* ℝ) g) := by
     ext x
     simp [Representation.mem_invariants]
-  rw [hinv, h, h, cyclicTwoSign_ofAdd_one, _root_.one_apply]
+  rw [hinv, h, h, cyclicTwoSign_ofAdd_one, one_apply]
   exact isCompl_eigenspace_one_neg_one two_ne_zero.isUnit fun x ↦ by
     simpa [pow_two] using LinearEquiv.congr_fun threeParticleReflection_sq x
 

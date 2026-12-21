@@ -133,7 +133,7 @@ def ofSubsingleton (F : Formation G) [Subsingleton G] : ClassFormation F where
   range_inv L := by
     rw [L.degree_eq_one_of_top_eq_ground L.top_eq_ground_of_subsingleton]
     ext x
-    simp [AddSubgroup.torsionBy, eq_comm]
+    simp [AddSubgroup.torsionBy]
   inv_restrict _ _ := by simp
   inv_infl _ _ := by simp
   inv_conj _ _ _ := by simp

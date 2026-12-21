@@ -52,7 +52,7 @@ theorem zpowBichar_comm {B : A →+ A →+ ℤ} (hB : ∀ a b, B a b = B b a) (a
 theorem forall_zpowBichar_eq_one_iff {t : Mˣ} (ht : ¬IsOfFinOrder t) (a : A) :
     (∀ b, zpowBichar B t a b = 1) ↔ B a = 0 := by
   have hinj := injective_zpow_iff_not_isOfFinOrder.mpr ht
-  simp only [zpowBichar_apply, Units.val_eq_one, AddMonoidHom.ext_iff, zero_apply]
+  simp only [zpowBichar_apply, Units.val_eq_one, AddMonoidHom.ext_iff, _root_.zero_apply]
   exact forall_congr' fun b => ⟨fun h => hinj (h.trans (zpow_zero t).symm),
     fun h => by rw [h, zpow_zero]⟩
 

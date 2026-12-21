@@ -111,7 +111,7 @@ theorem torsionByZModLinearMap_neg (f : A →+ B) (n : ℕ)
     [Module (ZMod n) (AddSubgroup.torsionBy B (n : ℤ))] :
     (-f).torsionByZModLinearMap n = -(f.torsionByZModLinearMap n) := by
   ext x
-  rw [coe_torsionByZModLinearMap_apply, neg_apply, LinearMap.neg_apply,
+  rw [coe_torsionByZModLinearMap_apply, _root_.neg_apply, LinearMap.neg_apply,
     AddSubgroup.coe_neg, coe_torsionByZModLinearMap_apply]
 
 /-- If `f : A →+ B` is injective, then its `ZMod n`-linear restriction to `n`-torsion is

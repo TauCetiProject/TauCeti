@@ -66,7 +66,7 @@ variable (M : Type*) [AddCommMonoid M] [Module k M] [DistribMulAction G M]
 private theorem toAddMonoidEnd_comm (a : k) (g : G) :
     Module.toAddMonoidEnd k M (g • a) * DistribMulAction.toAddMonoidEnd G M g =
       DistribMulAction.toAddMonoidEnd G M g * Module.toAddMonoidEnd k M a :=
-  AddMonoid.End.ext fun x ↦ (smul_distrib_smul g a x).symm
+  AddMonoid.End.ext _ fun x ↦ (smul_distrib_smul g a x).symm
 
 /-- The action of `SkewMonoidAlgebra k G` on an equivariant `k`-module `M`, as a ring homomorphism
 to the additive endomorphisms of `M`: `single g a` acts by `x ↦ a • g • x`. -/
@@ -95,14 +95,14 @@ theorem toAddMonoidEnd_one_apply (x : M) :
   rw [map_one]
   exact AddMonoid.End.one_apply x
 
--- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`. Mathlib registers only `IsAddApply`
--- for `AddMonoid.End M`, so `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` and
--- `SkewMonoidAlgebra.toAddMonoidEnd_apply` apply the generic evaluation lemmas at `M →+ M`.
+-- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`, so this lemma and
+-- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` are the generic `add_apply` and `neg_apply` at
+-- `F := M →+ M`.
 /-- The action is additive in the operator. -/
 theorem toAddMonoidEnd_add_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (D + D') x = toAddMonoidEnd M D x + toAddMonoidEnd M D' x := by
   rw [map_add]
-  exact add_apply _ _ x
+  exact add_apply (F := M →+ M) _ _ x
 
 /-- The action of a product is the composition of the actions. -/
 theorem toAddMonoidEnd_mul_apply (D D' : SkewMonoidAlgebra k G) (x : M) :

@@ -76,7 +76,7 @@ noncomputable def characterTransgression :
       (α.map (equivariantCharacterEquiv G M A χ.toMul)).toCocycles₂ (g, h) +
       (α.map (equivariantCharacterEquiv G M A χ'.toMul)).toCocycles₂ (g, h)
     simp only [coe_toCocycles₂, map_apply, equivariantCharacterEquiv_apply, toMul_add,
-      Subgroup.coe_mul, _root_.mul_apply, ofMul_mul]
+      Subgroup.coe_mul]
     rfl
 
 @[simp]

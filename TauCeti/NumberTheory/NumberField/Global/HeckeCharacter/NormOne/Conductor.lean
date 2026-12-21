@@ -117,7 +117,7 @@ theorem conductorExponent_ofNormOne_eq_one_iff
         ((Valuation.mem_unitGroup_iff _ Valued.v _).mp u.property)
       rw [← finiteComponent_ofNormOne_apply_of_mem χ hχ ψ hψ v hvc u]
       exact h _ hu
-    · simpa only [h, one_apply, HeightOneSpectrum.coe_unitGroupOfMemUnitFiltration] using
+    · simpa only [h, _root_.one_apply, HeightOneSpectrum.coe_unitGroupOfMemUnitFiltration] using
         finiteComponent_ofNormOne_apply_of_mem χ hχ ψ hψ v hvc
           (v.val.unitGroupOfMemUnitFiltration hu)
   have hle := conductorExponent_ofNormOne_le_one χ hχ (Q := Q) (fun x z hx hz ↦ by

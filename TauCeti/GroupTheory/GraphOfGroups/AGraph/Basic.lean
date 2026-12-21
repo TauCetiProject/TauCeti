@@ -164,7 +164,7 @@ abbrev toGraphOfGroups : GraphOfGroups.{u', v', w, 0} B.graph where
   ω _ := 1
   ω_injective _ _ _ _ := Subsingleton.elim _ _
 
-@[simp] theorem toGraphOfGroups_ω (e : B.graph.E)
+theorem toGraphOfGroups_ω (e : B.graph.E)
     (c : B.toGraphOfGroups.edgeGroup (B.graph.toGeomEdge e)) : B.toGraphOfGroups.ω e c = 1 :=
   (rfl)
 

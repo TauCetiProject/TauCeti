@@ -235,7 +235,7 @@ theorem orderOf_teichmullerCharacter_of_surjective {ψ : Γ →* (ResidueField R
   · exact MonoidHom.ext fun h ↦ by simp [pow_card_eq_one']
   · rw [← orderOf_eq_card_of_forall_mem_zpowers hx]
     refine orderOf_dvd_of_pow_eq_one ?_
-    rw [← pow_apply, pow_orderOf_eq_one, one_apply]
+    exact DFunLike.congr_fun (pow_orderOf_eq_one ψ) g
 
 /-! ### The principal-unit part of a character -/
 

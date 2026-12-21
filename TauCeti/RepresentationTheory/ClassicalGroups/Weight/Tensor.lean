@@ -175,7 +175,10 @@ theorem iSup_weightSpace_tprod_eq_top (hρ : ⨆ a : Fin n → ℤ, weightSpace 
 character of the constant weight `m` times the character of `l - m`. -/
 private theorem weightChar_eq_prod_zpow_mul (m : ℤ) (l : Fin n → ℤ) (t : Fin n → kˣ) :
     weightChar k l t = (∏ i, t i) ^ m * weightChar k (l - fun _ ↦ m) t := by
-  rw [← weightChar_const k m t, ← mul_apply, ← weightChar_add, add_sub_cancel]
+  -- The type ascription fixes `mul_apply`'s instance arguments, which `rw ←` cannot infer.
+  rw [← weightChar_const k m t, ← (mul_apply (weightChar k (fun _ ↦ m))
+    (weightChar k (l - fun _ ↦ m)) t : (weightChar k (fun _ ↦ m) * _) t = _), ← weightChar_add,
+    add_sub_cancel]
 
 /-- **An equivalence that rescales the action by `det ^ m` translates weights by the constant
 sequence `m`.** A torus element acts on `det ^ m` by the character of the constant weight `m`, so

@@ -145,7 +145,7 @@ noncomputable instance : Mul (NormOneTameCharacter K L Q) where
       residueCharacter := fun w ↦ ξ.residueCharacter w * ψ.residueCharacter w
       apply_integral := by
         intro x hx
-        simp only [mul_apply, _root_.mul_apply, ξ.apply_integral x hx,
+        simp only [mul_apply, mul_apply, ξ.apply_integral x hx,
           ψ.apply_integral x hx, Finset.prod_mul_distrib] }
 
 /-- The global character of a product is the product of the global characters. -/

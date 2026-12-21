@@ -39,6 +39,8 @@ Definitions 37.11.1 (02H0) and 37.8.1 (02HG)). The test thickenings are Tau Ceti
   first-order thickenings; conversely `TauCeti.AlgebraicGeometry.formallySmooth_eq_rlp` identifies
   formal smoothness with `CategoryTheory.MorphismProperty.rlp` of the affine first-order
   thickenings.
+* `TauCeti.AlgebraicGeometry.FormallySmooth.of_representableBy`: a representative of a presheaf
+  that lifts sections along affine first-order thickenings is formally smooth.
 * `TauCeti.AlgebraicGeometry.FormallyEtale.formallySmooth`: a formally étale morphism is formally
   smooth.
 * `TauCeti.AlgebraicGeometry.formallyEtale_iff`: formally étale means formally smooth and formally
@@ -85,7 +87,7 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
-universe u
+universe u v
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -109,6 +111,26 @@ class FormallyEtale (f : X ⟶ S) : Prop where
       ∃! l : T' ⟶ X, i ≫ l = g ∧ l ≫ f = h
 
 namespace FormallySmooth
+
+/-- A scheme representing a presheaf over `S` is formally smooth over `S` if sections of the
+presheaf lift along all first-order thickenings with affine target. -/
+theorem of_representableBy {P : Over S}
+    {F : (Over S)ᵒᵖ ⥤ Type v} (r : F.RepresentableBy P)
+    (hF : ∀ {T T' : Over S} [IsAffine T'.left] (i : T ⟶ T') [IsFirstOrderThickening i.left],
+      Function.Surjective (F.map i.op)) :
+    FormallySmooth P.hom := by
+  refine ⟨fun {T T'} hAffine i _ g h w ↦ ?_⟩
+  let T₀ := Over.mk (i ≫ h)
+  let T₁ := Over.mk h
+  let i' : T₀ ⟶ T₁ := Over.homMk i
+  let g' : T₀ ⟶ P := Over.homMk g w
+  have : IsAffine T₁.left := hAffine
+  have : IsFirstOrderThickening i'.left := inferInstanceAs (IsFirstOrderThickening i)
+  obtain ⟨a, ha⟩ := hF i' (r.homEquiv g')
+  let l : T₁ ⟶ P := r.homEquiv.symm a
+  have hl : i' ≫ l = g' := by
+    rw [r.comp_homEquiv_symm, ha, Equiv.symm_apply_apply]
+  exact ⟨l.left, congrArg CommaMorphism.left hl, Over.w l⟩
 
 /-- A formally smooth morphism has the right lifting property against every first-order
 thickening with affine target. -/

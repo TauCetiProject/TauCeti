@@ -101,7 +101,8 @@ theorem exists_orderOf_mk_eq_pow [CommRing K] {ρ : G →* GL (Fin 2) K}
   -- Its order is a nontrivial divisor of `t ^ a`, the order of `ψ`.
   have hdvd : orderOf (ψ x ^ (q - 1)) ∣ t ^ a := by
     refine (orderOf_pow_dvd _).trans (orderOf_dvd_of_pow_eq_one ?_)
-    rw [← hψ, ← pow_apply, pow_orderOf_eq_one, one_apply]
+    rw [← hψ]
+    exact DFunLike.congr_fun (pow_orderOf_eq_one ψ) x
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow ht).1 hdvd
   refine ⟨x, j, Nat.pos_of_ne_zero fun hj0 ↦ hx ?_, hord.trans hj⟩
   exact orderOf_eq_one_iff.1 (by rw [hj, hj0, pow_zero])

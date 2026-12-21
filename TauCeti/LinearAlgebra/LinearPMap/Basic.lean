@@ -14,6 +14,9 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 
 ## Main results
 
+* `LinearPMap.toLinearMap_toPMap_top` and `LinearPMap.graph_toLinearMap`: converting a
+  full-domain partial linear map preserves its action and graph over arbitrary rings and modules.
+
 * `LinearPMap.comp_domain` and `LinearPMap.comp_apply`: the source domain and action of
   admitted semilinear composition.
 
@@ -262,6 +265,45 @@ theorem map_mem_ker_of_intertwines {G : Type*} [FunLike G E F] [ZeroHomClass G E
   obtain ⟨v, rfl, hv⟩ := mem_ker_iff.1 hu
   obtain ⟨h, hAv⟩ := hJ v
   exact mem_ker_iff.2 ⟨⟨J v, h⟩, rfl, by rw [hAv, hv, _root_.map_zero]⟩
+
+section FullDomain
+
+variable {K X Y : Type*} [Ring K] [AddCommGroup X] [Module K X]
+  [AddCommGroup Y] [Module K Y]
+
+/-- Converting a full-domain partial semilinear map to a semilinear map and back retains its
+domain and action. Mathlib's `LinearPMap.toLinearMap` and `LinearMap.toPMap` are semilinear,
+so this round trip is stated at that level. -/
+@[simp]
+theorem toLinearMap_toPMap_top {R S X' Y' : Type*} [Ring R] [Ring S] {σ : R →+* S}
+    [AddCommGroup X'] [Module R X'] [AddCommGroup Y'] [Module S Y']
+    (T : X' →ₛₗ.[σ] Y') (h : T.domain = ⊤) :
+    (T.toLinearMap h).toPMap ⊤ = T := by
+  symm
+  apply LinearPMap.ext h
+  intro x hx hL
+  simpa only [LinearMap.toPMap_apply] using
+    (T.toLinearMap_apply_eq h (x := x)).symm
+
+/-- A full-domain partial linear map and its associated linear map have the same graph. -/
+@[simp]
+theorem graph_toLinearMap (T : X →ₗ.[K] Y) (h : T.domain = ⊤) :
+    (T.toLinearMap h).graph = T.graph := by
+  ext z
+  rw [LinearMap.mem_graph_iff, LinearPMap.mem_graph_iff]
+  constructor
+  · intro hz
+    refine ⟨⟨z.1, ?_⟩, rfl, ?_⟩
+    · rw [h]
+      exact Submodule.mem_top
+    · exact (T.toLinearMap_apply_eq h (x := z.1)).symm.trans hz.symm
+  · rintro ⟨x, hx, hTx⟩
+    calc
+      z.2 = T x := hTx.symm
+      _ = T.toLinearMap h x := (T.toLinearMap_apply_eq h (x := x)).symm
+      _ = T.toLinearMap h z.1 := congrArg (T.toLinearMap h) hx
+
+end FullDomain
 
 end LinearPMap
 

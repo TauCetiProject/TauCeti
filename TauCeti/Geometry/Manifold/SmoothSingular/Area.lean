@@ -50,7 +50,6 @@ def areaHom (σ : closedForms I X 2) : secondHomology X →+ ℝ :=
 theorem areaHom_apply (σ : closedForms I X 2) (A : secondHomology X) :
     areaHom σ A =
       -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) := by
-  refine (neg_apply _ A).trans ?_
   refine congrArg Neg.neg ((AddMonoidHom.comp_apply _ _ A).trans ?_)
   exact congrArg (closedFormHomologyPeriod σ)
     (congrFun (LinearMap.toAddMonoidHom_coe (uliftIntHomologyIso (TopCat.of X) 2).hom.hom) A)

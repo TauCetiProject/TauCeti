@@ -121,7 +121,7 @@ theorem range_infiniteLayerInv (w : InfinitePlace K)
         rw [Subsingleton.elim x 0, map_zero, zero_apply]
       rw [hz]
       ext x
-      simp [AddSubgroup.torsionBy, eq_comm]
+      simp [AddSubgroup.torsionBy]
   · let _ : Subsingleton (AbsoluteGaloisGroup w.Completion) :=
       subsingleton_absoluteGaloisGroup_of_isComplex w hw
     rw [NormalLayer.degree_eq_one_of_top_eq_ground _

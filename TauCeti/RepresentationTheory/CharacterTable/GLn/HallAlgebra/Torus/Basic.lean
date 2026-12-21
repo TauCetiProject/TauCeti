@@ -440,7 +440,7 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
   · -- If `c z = y` for `c ∈ Gal(L/k)`, then `e ↦ a e c` maps the centraliser of `y` onto the `e`
     -- with `e (z ·) e⁻¹ = a (y ·) a⁻¹`.
     obtain ⟨c, rfl⟩ : ∃ c : Gal(L/k), c z = y :=
-      minpoly.exists_algEquiv_of_root (.of_finite k y) (mem_aroots.1 hz).2
+      minpoly.exists_algEquiv_of_root (mem_aroots.1 hz).2
     let E : (L ≃ₗ[k] L) ≃ (L ≃ₗ[k] L) :=
       (Equiv.mulRight (c.toLinearEquiv : L ≃ₗ[k] L)).trans (Equiv.mulLeft a)
     rw [Function.comp_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
