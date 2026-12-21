@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # Weak closure of a represented C⋆-inductive limit
@@ -44,7 +45,6 @@ theorem image_ofCLM_adjoin_range_eq_closure_iUnion
     exact (congrArg (fun φ : CStarInductiveLimit A f →⋆ₐ[ℂ] (H →L[ℂ] H) =>
       Set.range φ) (liftStarAlgHom_unique π)).symm.trans
       (range_liftStarAlgHom _ _)
-  have coe_range : (π.range : Set (H →L[ℂ] H)) = Set.range π := rfl
   rw [image_ofCLM_adjoin_eq_closure, ← coe_range, StarAlgebra.adjoin_eq, coe_range,
     hr, closure_image_closure continuous_ofCLM]
 

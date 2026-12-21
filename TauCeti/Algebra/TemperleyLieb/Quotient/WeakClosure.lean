@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Quotient.Limit
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.WeakClosure
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # Weak closures of the two Jones rows
@@ -54,7 +55,7 @@ theorem mem_jonesShiftClosure_iff {x : htr.jonesTrace.GNS →L[ℂ] htr.jonesTra
     x ∈ htr.jonesShiftClosure ↔
       x ∈
         (Set.range (htr.jonesTrace.gnsStarAlgHom.comp htr.jonesShift)).centralizer.centralizer := by
-  rw [jonesShiftClosure_def]
+  rw [jonesShiftClosure_def, ← StarAlgHom.coe_range]
   exact Set.ext_iff.mp (coe_adjoin_coe (htr.jonesTrace.gnsStarAlgHom.comp htr.jonesShift).range) x
 
 /-- A von Neumann algebra contains the shifted row exactly when it contains every
@@ -82,7 +83,7 @@ theorem jonesShiftClosure_le_gnsVonNeumannAlgebra :
   exact htr.jonesTrace.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra _
 
 /-- The full row starting at level `k` is weakly dense in the GNS von Neumann algebra. -/
-theorem image_ofCLM_gnsVonNeumannAlgebra_eq_closure_iUnion (k : ℕ) :
+theorem image_ofCLM_gnsVonNeumannAlgebra_eq_closure_iUnion_add (k : ℕ) :
     ofCLM '' (htr.jonesTrace.gnsVonNeumannAlgebra :
       Set (htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS)) =
       closure (ofCLM '' (⋃ n, Set.range (htr.jonesTrace.gnsStarAlgHom.comp
@@ -92,7 +93,7 @@ theorem image_ofCLM_gnsVonNeumannAlgebra_eq_closure_iUnion (k : ℕ) :
     htr.jonesTrace.gnsStarAlgHom.image_ofCLM_adjoin_range_eq_closure_iUnion_add k
 
 /-- The shifted row starting at level `k` is weakly dense in the shifted closure. -/
-theorem image_ofCLM_jonesShiftClosure_eq_closure_iUnion (k : ℕ) :
+theorem image_ofCLM_jonesShiftClosure_eq_closure_iUnion_add (k : ℕ) :
     ofCLM '' (htr.jonesShiftClosure : Set (htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS)) =
       closure (ofCLM '' (⋃ n, Set.range fun x =>
         htr.jonesTrace.gnsStarAlgHom
