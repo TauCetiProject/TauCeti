@@ -60,11 +60,6 @@ private def chargedZero (q : L →+ (H →ₗ[R] R)) :
       simp
     simp only [hw, chargeZeroMode_smul, RingHom.id_apply]
 
-/-- The charged zero operator is the zero mode for the evaluated charge weight. -/
-@[simp]
-private theorem chargedZero_apply (q : L →+ (H →ₗ[R] R)) (h : H) :
-    chargedZero q h = chargeZeroMode (chargeWeightAt q h) := (rfl)
-
 /-- Integer modes with zero-mode weight `q mu h` on the sector of charge `mu`. -/
 def chargedMode (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (n : ℤ) :
     H →ₗ[R] Module.End R (ChargeCarrier R H L) :=
@@ -77,7 +72,7 @@ def chargedMode (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (n : 
 @[simp]
 theorem chargedMode_zero (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (h : H) :
     chargedMode B q 0 h = chargeZeroMode (chargeWeightAt q h) := by
-  simp [chargedMode]
+  simp [chargedMode, chargedZero]
 
 /-- Nonzero modes retain the canonical oscillator tensor action. -/
 @[simp]
@@ -85,13 +80,6 @@ theorem chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
     (q : L →+ (H →ₗ[R] R)) {n : ℤ} (hn : n ≠ 0) (h : H) :
     chargedMode B q n h = (modeOperator B n h).rTensor (L →₀ R) := by
   simp [chargedMode, hn]
-
-/-- Diagonal zero modes commute on every charge state. -/
-private theorem chargedZero_commutator (q : L →+ (H →ₗ[R] R)) (h k : H) :
-    chargedZero q h * chargedZero q k - chargedZero q k * chargedZero q h = 0 := by
-  simpa only [chargedZero_apply] using
-    sub_eq_zero.mpr (commute_chargeZeroMode (H := H)
-      (chargeWeightAt q h) (chargeWeightAt q k)).eq
 
 /-- The Heisenberg relations hold for all integer modes on the whole charged carrier. -/
 theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
@@ -103,7 +91,9 @@ theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
   · subst m
     by_cases hn : n = 0
     · subst n
-      simpa [chargedMode_zero] using chargedZero_commutator q h k
+      simpa only [chargedMode_zero] using
+        sub_eq_zero.mpr (commute_chargeZeroMode (H := H)
+          (chargeWeightAt q h) (chargeWeightAt q k)).eq
     · rw [chargedMode_zero, chargedMode_of_ne_zero B q hn]
       simpa only [zero_add, hn, ite_false, zero_smul] using
         sub_eq_zero.mpr (commute_chargeZeroMode_rTensor
