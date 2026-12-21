@@ -44,7 +44,7 @@ each object: a chain of quotients of `E` is a chain of their kernels, which incr
 
 ## Implementation notes
 
-The proof follows Bridgeland's. Phases are compared in the subobject lattice of a fixed object `E`.
+The argument is Bridgeland's. Phases are compared in the subobject lattice of a fixed object `E`.
 The central charge of a subquotient `X / K` of `E`, for subobjects `K ≤ X`, is the difference of
 the central charges of `X` and `K`, so phases of subquotients are computed from a function on the
 lattice of subobjects. The second isomorphism theorem

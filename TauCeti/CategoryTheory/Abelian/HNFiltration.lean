@@ -303,12 +303,18 @@ noncomputable def factorZeroIso (F : HNFiltration P φ E) (h : F.n ≤ 1) : F.fa
   (SubquotientPresentation.quotient _ _ _).isoOfEq (SubquotientPresentation.refl E) (by simp)
     (by simpa using F.chain_eq_top 1 h)
 
+/-- `factorZeroIso` is the isomorphism between two objects presented inside `E` by `⊥ ≤ ⊤`. -/
+lemma factorZeroIso_def (F : HNFiltration P φ E) (h : F.n ≤ 1) :
+    F.factorZeroIso h = (SubquotientPresentation.quotient (F.chain 0) (F.chain 1)
+      (F.monotone_chain zero_le_one)).isoOfEq (SubquotientPresentation.refl E) (by simp)
+        (by simpa using F.chain_eq_top 1 h) := (rfl)
+
 /-- `factorZeroIso` is induced by the inclusion of the first step, which is `⊤`. -/
 @[reassoc (attr := simp)]
 lemma π_factorZeroIso_hom (F : HNFiltration P φ E) (h : F.n ≤ 1) :
     cokernel.π (Subobject.ofLE _ (F.chain 1) (F.monotone_chain zero_le_one)) ≫
       (F.factorZeroIso h).hom = (F.chain 1).arrow := by
-  simp [factorZeroIso]
+  simp [factorZeroIso_def]
 
 /-- When `P` is closed under isomorphisms and the Harder–Narasimhan filtrations of `E` are unique, a
 Harder–Narasimhan filtration of `E` has exactly one factor exactly when `E` lies in `P`. -/
@@ -526,6 +532,19 @@ noncomputable def ofShortExactFactorIsoOfLT {i : ℕ} (hi : i < F.n) :
     (ofShortExact hS F G h).factor i ≅ F.factor i :=
   shortExactFactorIsoOfLT hS F G hi
 
+/-- `ofShortExactFactorIsoOfLT` is the isomorphism between two objects presented by the same
+subobjects of `S.X₂`, where `ofMono S.f` presents the factor of `F`. -/
+lemma ofShortExactFactorIsoOfLT_def {i : ℕ} (hi : i < F.n) :
+    haveI := hS.mono_f
+    ofShortExactFactorIsoOfLT hS F G h hi =
+      (SubquotientPresentation.quotient ((ofShortExact hS F G h).chain i)
+          ((ofShortExact hS F G h).chain (i + 1))
+          ((ofShortExact hS F G h).monotone_chain i.le_succ)).isoOfEq
+        ((SubquotientPresentation.ofMono S.f).subquotient _ _ (F.monotone_chain i.le_succ))
+        (by simp [ofShortExact_chain_of_le hS F G h hi.le])
+        (by simp [ofShortExact_chain_of_le hS F G h hi]) :=
+  (rfl)
+
 /-- `(ofShortExactFactorIsoOfLT hS F G h hi).hom` is induced by the inverse of the isomorphism that
 `S.f` restricts to, from the `(i + 1)`-st step of `F` onto its image. -/
 @[reassoc (attr := simp)]
@@ -536,11 +555,9 @@ lemma π_ofShortExactFactorIsoOfLT_hom {i : ℕ} (hi : i < F.n) :
         (ofShortExactFactorIsoOfLT hS F G h hi).hom =
       Subobject.ofLE _ ((SubquotientPresentation.ofMono S.f).preimage (F.chain (i + 1)))
           (by rw [ofShortExact_chain_of_le hS F G h hi, SubquotientPresentation.preimage_ofMono]) ≫
-        (SubquotientPresentation.ofMono S.f).preimageπ (F.chain (i + 1)) ≫ cokernel.π _ :=
-  haveI := hS.mono_f
-  (SubquotientPresentation.cokernel_π_isoOfEq_hom _
-    ((SubquotientPresentation.ofMono S.f).subquotient _ _ (F.monotone_chain i.le_succ)) _ _).trans
-    (by simp only [SubquotientPresentation.π_subquotient', Subobject.ofLE_comp_ofLE_assoc])
+        (SubquotientPresentation.ofMono S.f).preimageπ (F.chain (i + 1)) ≫ cokernel.π _ := by
+  rw [ofShortExactFactorIsoOfLT_def, SubquotientPresentation.cokernel_π_isoOfEq_hom,
+    SubquotientPresentation.π_subquotient', Subobject.ofLE_comp_ofLE_assoc]
 
 /-- The first factors of `ofShortExact` have the phases of the factors of `F`. -/
 lemma phase_factor_ofShortExact_of_lt {i : ℕ} (hi : i < F.n) :
@@ -553,6 +570,18 @@ noncomputable def ofShortExactFactorIsoAdd {i j : ℕ} (hi : F.n + j = i) :
     (ofShortExact hS F G h).factor i ≅ G.factor j :=
   shortExactFactorIsoAdd hS F G hi
 
+/-- `ofShortExactFactorIsoAdd` is the isomorphism between two objects presented by the same
+subobjects of `S.X₂`, where `ofEpiTop S.g` presents the factor of `G`. -/
+lemma ofShortExactFactorIsoAdd_def {i j : ℕ} (hi : F.n + j = i) :
+    haveI := hS.epi_g
+    ofShortExactFactorIsoAdd hS F G h hi =
+      (SubquotientPresentation.quotient ((ofShortExact hS F G h).chain i)
+          ((ofShortExact hS F G h).chain (i + 1))
+          ((ofShortExact hS F G h).monotone_chain i.le_succ)).isoOfEq
+        ((SubquotientPresentation.ofEpiTop S.g).subquotient _ _ (G.monotone_chain j.le_succ))
+        (by simp [← hi]) (by simp [← hi, add_assoc]) :=
+  (rfl)
+
 /-- `(ofShortExactFactorIsoAdd hS F G h hi).hom` is induced by the restriction of `S.g` to a map
 from the preimage of the `(j + 1)`-st step of `G` to that step. -/
 @[reassoc (attr := simp)]
@@ -562,12 +591,11 @@ lemma π_ofShortExactFactorIsoAdd_hom {i j : ℕ} (hi : F.n + j = i) :
         (ofShortExactFactorIsoAdd hS F G h hi).hom =
       Subobject.ofLE _ ((Subobject.pullback S.g).obj (G.chain (j + 1)))
           (by rw [← ofShortExact_chain_add hS F G h, ← add_assoc, hi]) ≫
-        Subobject.pullbackπ S.g (G.chain (j + 1)) ≫ cokernel.π _ :=
-  haveI := hS.epi_g
-  (SubquotientPresentation.cokernel_π_isoOfEq_hom _
-    ((SubquotientPresentation.ofEpiTop S.g).subquotient _ _ (G.monotone_chain j.le_succ)) _ _).trans
-    (by simp only [SubquotientPresentation.π_subquotient',
-      SubquotientPresentation.preimageπ_ofEpiTop, Category.assoc, Subobject.ofLE_comp_ofLE_assoc])
+        Subobject.pullbackπ S.g (G.chain (j + 1)) ≫ cokernel.π _ := by
+  have := hS.epi_g
+  rw [ofShortExactFactorIsoAdd_def, SubquotientPresentation.cokernel_π_isoOfEq_hom,
+    SubquotientPresentation.π_subquotient', SubquotientPresentation.preimageπ_ofEpiTop]
+  simp only [Category.assoc, Subobject.ofLE_comp_ofLE_assoc]
 
 /-- The factors of `ofShortExact` from the `F.n`-th on have the phases of the factors of `G`. -/
 lemma phase_factor_ofShortExact_add {i j : ℕ} (hi : F.n + j = i) (hj : j < G.n) :

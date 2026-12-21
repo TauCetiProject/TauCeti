@@ -683,6 +683,10 @@ noncomputable def ofMono : SubquotientPresentation A X :=
   ofEpi (bot_le : ⊥ ≤ Subobject.mk f) (underlyingIso f).hom (by
     rw [pullback_bot, ← underlyingIso_hom_comp_eq_mk, kernelSubobject_comp_mono])
 
+/-- `ofMono f` is the presentation by the epimorphism `(Subobject.underlyingIso f).hom`. -/
+lemma ofMono_def : ofMono f = ofEpi (bot_le : ⊥ ≤ Subobject.mk f) (underlyingIso f).hom (by
+    rw [pullback_bot, ← underlyingIso_hom_comp_eq_mk, kernelSubobject_comp_mono]) := (rfl)
+
 @[simp]
 lemma ofMono_B : (ofMono f).B = ⊥ := (rfl)
 
@@ -693,7 +697,7 @@ lemma ofMono_Z : (ofMono f).Z = Subobject.mk f := (rfl)
 subobject, factored through `f`. -/
 @[reassoc (attr := simp)]
 lemma π_ofMono_comp : (ofMono f).π ≫ f = (ofMono f).Z.arrow := by
-  rw [ofMono, π_ofEpi', Category.assoc, underlyingIso_hom_comp_eq_mk, ofLE_arrow]
+  rw [ofMono_def, π_ofEpi', Category.assoc, underlyingIso_hom_comp_eq_mk, ofLE_arrow]
 
 /-- Taking preimages under the presentation given by a monomorphism is taking images under it. -/
 @[simp]
@@ -713,6 +717,10 @@ noncomputable def ofEpiTop : SubquotientPresentation A X :=
   ofEpi (le_top : kernelSubobject g ≤ ⊤) ((⊤ : Subobject A).arrow ≫ g)
     (pullback_kernelSubobject g _).symm
 
+/-- `ofEpiTop g` is the presentation by the epimorphism `g`, on the subobject `⊤`. -/
+lemma ofEpiTop_def : ofEpiTop g = ofEpi (le_top : kernelSubobject g ≤ ⊤)
+    ((⊤ : Subobject A).arrow ≫ g) (pullback_kernelSubobject g _).symm := (rfl)
+
 @[simp]
 lemma ofEpiTop_B : (ofEpiTop g).B = kernelSubobject g := (rfl)
 
@@ -721,7 +729,8 @@ lemma ofEpiTop_Z : (ofEpiTop g).Z = ⊤ := (rfl)
 
 /-- The projection of the presentation given by an epimorphism `g` is `g`, on the subobject `⊤`. -/
 @[simp]
-lemma π_ofEpiTop : (ofEpiTop g).π = (ofEpiTop g).Z.arrow ≫ g := π_ofEpi _ _ _
+lemma π_ofEpiTop : (ofEpiTop g).π = (ofEpiTop g).Z.arrow ≫ g := by
+  rw [ofEpiTop_def, π_ofEpi', ← Category.assoc, ofLE_arrow]
 
 /-- Taking preimages under the presentation given by an epimorphism is pulling back along it. -/
 @[simp]
