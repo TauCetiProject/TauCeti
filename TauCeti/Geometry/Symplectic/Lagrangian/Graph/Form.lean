@@ -18,8 +18,7 @@ the graph `{x + R x | x ∈ L}` of `R` is Lagrangian exactly when this form is s
 (`TauCeti.SymplecticForm.isLagrangian_range_iff_isSymm`). On `L + W`, `ω` only pairs `L` with `W`,
 `ω(x + w, x' + w') = ω(x, w') - ω(x', w)` (`TauCeti.SymplecticForm.apply_add_apply_add_eq_sub`),
 so `ω` restricted to the graph is
-`ω(x + R x, y + R y) = ω(x, R y) - ω(y, R x)`
-(`TauCeti.SymplecticForm.apply_add_apply_add_eq_graphForm_sub`). No finite dimension is needed.
+`ω(x + R x, y + R y) = ω(x, R y) - ω(y, R x)`. No finite dimension is needed.
 The proof reads `ω` on `L × W` through the splitting `L × W ≃ V`, where the graph of `R` is a graph
 in a product, and applies `TauCeti.SymplecticForm.isLagrangian_graph_iff_of_pairing`.
 
@@ -32,8 +31,6 @@ in a product, and applies `TauCeti.SymplecticForm.isLagrangian_graph_iff_of_pair
 * `TauCeti.SymplecticForm.graphForm_add`, `graphForm_neg`, `graphForm_sub`, `graphForm_smul`: the
   form of `R` is linear in `R`.
 * `TauCeti.SymplecticForm.apply_add_apply_add_eq_sub`: `ω` on `L + W` for `L`, `W` isotropic.
-* `TauCeti.SymplecticForm.apply_add_apply_add_eq_graphForm_sub`: `ω` on the graph of `R` is the
-  antisymmetrization of the form of `R`.
 * `TauCeti.SymplecticForm.isLagrangian_range_iff_isSymm`: the graph of `R` over a Lagrangian `L`
   with an isotropic complement `W` is Lagrangian exactly when the form of `R` is symmetric.
 
@@ -98,13 +95,6 @@ theorem apply_add_apply_add_eq_sub (hL : ω.IsIsotropic L) (hW : ω.IsIsotropic 
   have h₃ : ω w x' = -ω x' w := (ω.neg_eq _ _).symm
   simp only [map_add, LinearMap.add_apply] at h₁ h₂ h₃ ⊢
   linear_combination h₁ + h₂ + h₃
-
-/-- On the graph of `R : L → W`, for `L` and `W` isotropic, `ω` is the antisymmetrization of the
-form of `R`: `ω(x + R x, y + R y) = ω(x, R y) - ω(y, R x)`. -/
-theorem apply_add_apply_add_eq_graphForm_sub (hL : ω.IsIsotropic L) (hW : ω.IsIsotropic W)
-    (R : L →ₗ[ℝ] W) (x y : L) :
-    ω ((x : V) + R x) ((y : V) + R y) = ω.graphForm R x y - ω.graphForm R y x :=
-  apply_add_apply_add_eq_sub hL hW x y (R x) (R y)
 
 /-- **Lagrangian graphs over a splitting.** Let `L` be a Lagrangian subspace with an isotropic
 complement `W`. The graph `{x + R x}` of a linear map `R : L → W` is Lagrangian exactly when the
