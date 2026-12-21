@@ -19,8 +19,8 @@ of an adapted one at each time need not have this property when the index is unc
 countable index the two notions agree.
 
 Adaptedness itself is not invariant under indistinguishability unless the filtration contains the
-null sets, so the operations defined up to indistinguishability (compensators, brackets,
-stochastic integrals) are stated for this weaker notion.
+null sets, so this weaker notion is the natural hypothesis for operations defined up to
+indistinguishability, such as compensators, brackets and stochastic integrals.
 
 ## Main definitions
 
