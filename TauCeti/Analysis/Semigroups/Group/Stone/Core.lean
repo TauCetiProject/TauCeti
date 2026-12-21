@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Invariant dense subspaces are cores of the Stone generator
@@ -85,20 +86,13 @@ private theorem inner_eq_zero_of_inner_stoneGenerator_eq {c : ℂ} (hc : 0 < c.i
     convert h using 1
     rw [← U.generator_map ⟨x, hx⟩ t, U.generator_eq_I_smul_stoneGenerator hU _
       (U.map_mem_domain ⟨x, hx⟩ t), inner_smul_right, hrel t ht, hk, mul_assoc]
-  -- Hence `g t = exp (-k t) f t` is constant on `[0, ∞)`, and `f t = exp (k t) f 0` there.
-  set g : ℝ → ℂ := fun s => Complex.exp (-(k * s)) * f s with hg_def
-  have hg (t : ℝ) (ht : 0 ≤ t) : HasDerivAt g 0 t := by
-    have he : HasDerivAt (fun s : ℝ => Complex.exp (-(k * s)))
-        (Complex.exp (-(k * t)) * -(k * 1)) t :=
-      (((hasDerivAt_id t).ofReal_comp.const_mul k).neg).cexp
-    convert he.mul (hderiv t ht) using 1
-    ring
+  -- Hence `f t = exp (k t) f 0` on `[0, ∞)`, with primitive `s ↦ k s` of the coefficient `k`.
   have hexp (t : ℝ) (ht : 0 ≤ t) : f t = Complex.exp (k * t) * f 0 := by
-    have h := constant_of_has_deriv_right_zero
-      (fun s hs => (hg s hs.1).continuousAt.continuousWithinAt)
-      (fun s hs => (hg s hs.1).hasDerivWithinAt) t ⟨ht, le_rfl⟩
-    simp only [hg_def, Complex.ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, one_mul] at h
-    rw [← h, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+    simpa using isPreconnected_Ici.eq_exp_sub_smul_of_hasDerivWithinAt (A := fun s : ℝ => k * s)
+      (k := fun _ => k)
+      (fun s _ => ((hasDerivAt_id s).ofReal_comp.const_mul k).hasDerivWithinAt.congr_deriv
+        (by simp))
+      (fun s hs => (hderiv s hs).hasDerivWithinAt) Set.self_mem_Ici (Set.mem_Ici.mpr ht)
   -- The growth rate is `im c`, while unitarity bounds `‖f t‖` by `‖y‖ ‖x‖`.
   have hbound (t : ℝ) (ht : 0 ≤ t) : ‖f 0‖ * Real.exp (c.im * t) ≤ ‖y‖ * ‖x‖ := by
     have hre : (k * t).re = c.im * t := by
