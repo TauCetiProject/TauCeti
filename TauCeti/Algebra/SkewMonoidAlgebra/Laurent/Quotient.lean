@@ -43,8 +43,8 @@ difference module presented by a cyclic vector this width is the rank.
 * `SkewMonoidAlgebra.finite_quotient_span_of_ne_zero` gives finiteness for any nonzero
   operator over a division ring.
 * `SkewMonoidAlgebra.finrank_quotient_span_eq_degWidth`: `finrank L (D ⧸ D P) = P.degWidth`.
-* `SkewMonoidAlgebra.liftQ_prod_mkQ_bijective`: the kernel and width identities give a
-  bijection by comparing the dimensions of the cyclic quotient and the product of quotients.
+* `SkewMonoidAlgebra.liftQ_prod_mkQ_bijective` gives a bijection for nonzero `P` when the
+  diagonal map has kernel `D P` and the widths of the target relations sum to `P.degWidth`.
 * `SkewMonoidAlgebra.degWidth_eq_of_linearEquiv`: an isomorphism `D ⧸ D P ≃ D ⧸ D Q` of left
   `D`-modules forces `P.degWidth = Q.degWidth`.
 
@@ -234,8 +234,9 @@ theorem finrank_quotient_span_eq_degWidth (P : D) :
   rw [← Ideal.span_singleton_mul_left_unit u.isUnit P,
     finrank_quotient_span (hhi.symm ▸ isUnit_one) h₀.isUnit hwin]
 
-/-- The diagonal map to two cyclic quotients is bijective when the kernel is the
-relation ideal and the support widths add. No factorization is required. -/
+/-- For nonzero `P`, the diagonal map from `D ⧸ D P` to the product of the cyclic quotients
+by `R` and `Q'` is bijective when the original map from `D` has kernel `D P` and the widths of
+`R` and `Q'` sum to `P.degWidth`. -/
 theorem liftQ_prod_mkQ_bijective {P R Q' : D}
     (hP : P ≠ 0) (hwidth : P.degWidth = R.degWidth + Q'.degWidth)
     (hker : ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ).ker = Ideal.span {P}) :

@@ -23,19 +23,21 @@ slope. Here `L` is a division ring with a sequentially complete valuation preser
 of `ℤ`, as for formal Laurent series with the `q`-rescaling. The slopes of a difference module
 can therefore be read off from any cyclic presentation.
 
-The proof compares the two presentations at a geometric slope `γ` that is not a slope of either
-operator. There the threshold factorization `P = A * R` separates the slopes of `P` above `γ`,
-carried by `A`, from those below `γ`, carried by `R`. The submodule `D R ⧸ D P ≅ D ⧸ D A` is
-preserved by every isomorphism, because no nonzero element of `D ⧸ D R'` is killed by `A` when
+If either operator is zero, the common width is zero and both slope multisets are empty.
+For nonzero operators, the proof compares the presentations at a geometric slope `γ` outside
+both slope multisets. There the threshold factorization `P = A * R` separates the slopes of `P`
+above `γ`, carried by `A`, from those below `γ`, carried by `R`. The submodule `D R ⧸ D P ≅ D ⧸ D A`
+is preserved by every isomorphism, because no nonzero element of `D ⧸ D R'` is killed by `A` when
 the slopes of `A` lie above `γ` and those of `R'` lie below it. So `D ⧸ D R ≅ D ⧸ D R'`, and the
 support widths of `R` and `R'` agree. This width counts the slopes of `P` below `γ` with
 multiplicity. Taking `γ` just above and just below a given slope recovers its multiplicity.
 
 ## Main results
 
-* `SkewMonoidAlgebra.mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace`: if every slope of
-  `A` lies above `γ` and every slope of `R` lies below `γ`, then `A * U ∈ D R` forces
-  `U ∈ D R`, that is, `A` kills no nonzero element of `D ⧸ D R`.
+* `SkewMonoidAlgebra.mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace` gives
+  `U ∈ D R` from `A * U ∈ D R` when the action preserves the valuation, `A` has lower support
+  bound `0` and Newton face `{0}` at `γ`, and `R` has upper support bound `d` and Newton face
+  `{d}` at `γ`.
 * `SkewMonoidAlgebra.newtonSlopeMultiplicity_eq_of_linearEquiv`: isomorphic cyclic modules
   `D ⧸ D P ≅ D ⧸ D Q` give `P` and `Q` the same Newton slope multiplicities.
 
