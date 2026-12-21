@@ -44,6 +44,9 @@ theory.
 * `ZFSet.card_vonNeumann_omega0`, `ZFSet.card_vonNeumann_omega0_add`: `card (V_ ω) = ℵ₀` and
   `card (V_ (ω + α)) = ℶ_ α`.
 * `ZFSet.card_vonNeumann_ord`: `card (V_ κ.ord) = κ` for a regular strong limit cardinal `κ`.
+* `ZFSet.mem_vonNeumann_of_subset_of_card_lt_cof`: a subset of `V_ o` of cardinality smaller than
+  the cofinality of `o` is a member of `V_ o`.
+* `ZFSet.card_lt_card_vonNeumann`: every member of `V_ o` has cardinality smaller than `V_ o`.
 * `ZFSet.mem_vonNeumann_ord_iff`: for a regular strong limit cardinal `κ`, a set lies in
   `V_ κ.ord` exactly when it is included in `V_ κ.ord` and has cardinality smaller than `κ`.
 
@@ -156,27 +159,30 @@ theorem card_vonNeumann_ord {κ : Cardinal.{u}} (hreg : κ.IsRegular) (hlim : κ
   · rw [ord_aleph0, card_vonNeumann_omega0]
   · rw [card_vonNeumann, (isInaccessible_def.2 ⟨h, hreg, hlim⟩).preBeth_ord]
 
-/-- For a regular cardinal `κ`, a subset of `V_ κ.ord` of cardinality smaller than `κ` is a member
-of `V_ κ.ord`: the ranks of its members are fewer than the cofinality `κ` of `κ.ord`, so they are
-bounded below `κ.ord`. -/
-theorem mem_vonNeumann_ord_of_subset_of_card_lt {κ : Cardinal.{u}} (hreg : κ.IsRegular)
-    (hsub : x ⊆ V_ κ.ord) (hcard : card x < κ) : x ∈ V_ κ.ord := by
-  have hlt : ⨆ y : x, rank y.val + 1 < κ.ord := by
+/-- A subset of `V_ o` of cardinality smaller than the cofinality of `o` is a member of `V_ o`:
+the ranks of its members are fewer than `o.cof`, so they are bounded below `o`. -/
+theorem mem_vonNeumann_of_subset_of_card_lt_cof (hsub : x ⊆ V_ o) (hcard : card x < o.cof) :
+    x ∈ V_ o := by
+  have hlt : ⨆ y : x, rank y.val + 1 < o := by
     refine lift_iSup_add_one_lt_of_lt_cof ?_ fun y ↦ mem_vonNeumann.1 (hsub y.property)
-    rw [cardinalMk_coe_sort, Cardinal.lift_lift, ← lift_cof, hreg.cof_ord, Cardinal.lift_lt]
+    rw [cardinalMk_coe_sort, Cardinal.lift_lift, ← lift_cof, Cardinal.lift_lt]
     exact hcard
   refine mem_vonNeumann.2 ((rank_le_iff.2 fun y hy ↦ ?_).trans_lt hlt)
   exact lt_iSup_add_one (fun y : x ↦ rank y.val) ⟨y, hy⟩
 
+/-- Every member of a level `V_ o` of the cumulative hierarchy has cardinality smaller than that
+of `V_ o`. -/
+theorem card_lt_card_vonNeumann (hx : x ∈ V_ o) : card x < card (V_ o) :=
+  calc card x ≤ card (V_ (rank x)) := card_mono (subset_vonNeumann_self x)
+    _ < card (V_ o) := by
+      rw [card_vonNeumann, card_vonNeumann, preBeth_lt_preBeth]
+      exact mem_vonNeumann.1 hx
+
 /-- For a regular strong limit cardinal `κ`, every member of `V_ κ.ord` has cardinality smaller
 than `κ`. -/
 theorem card_lt_of_mem_vonNeumann_ord {κ : Cardinal.{u}} (hreg : κ.IsRegular)
-    (hlim : κ.IsStrongLimit) (hx : x ∈ V_ κ.ord) : card x < κ := by
-  calc card x ≤ card (V_ (rank x)) := card_mono (subset_vonNeumann_self x)
-    _ < card (V_ κ.ord) := by
-      rw [card_vonNeumann, card_vonNeumann, preBeth_lt_preBeth]
-      exact mem_vonNeumann.1 hx
-    _ = κ := card_vonNeumann_ord hreg hlim
+    (hlim : κ.IsStrongLimit) (hx : x ∈ V_ κ.ord) : card x < κ :=
+  (card_lt_card_vonNeumann hx).trans_eq (card_vonNeumann_ord hreg hlim)
 
 /-- For a regular strong limit cardinal `κ`, that is, `ℵ₀` or an inaccessible cardinal, a set lies
 in `V_ κ.ord` exactly when it is included in `V_ κ.ord` and has cardinality smaller than `κ`. -/
@@ -184,6 +190,6 @@ theorem mem_vonNeumann_ord_iff {κ : Cardinal.{u}} (hreg : κ.IsRegular) (hlim :
     x ∈ V_ κ.ord ↔ x ⊆ V_ κ.ord ∧ card x < κ :=
   ⟨fun hx ↦ ⟨(isTransitive_vonNeumann _).subset_of_mem hx,
       card_lt_of_mem_vonNeumann_ord hreg hlim hx⟩,
-    fun h ↦ mem_vonNeumann_ord_of_subset_of_card_lt hreg h.1 h.2⟩
+    fun h ↦ mem_vonNeumann_of_subset_of_card_lt_cof h.1 (h.2.trans_eq hreg.cof_ord.symm)⟩
 
 end ZFSet

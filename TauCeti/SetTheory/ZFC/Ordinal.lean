@@ -48,7 +48,6 @@ theorem toZFSet_natCast (n : ℕ) : toZFSet.{u} n = ZFSet.mk (PSet.ofNat n) := b
 
 /-- The von Neumann ordinal of `ω` is Mathlib's set `ZFSet.omega` of the finite von Neumann
 ordinals. -/
-@[simp]
 theorem toZFSet_omega0 : toZFSet.{u} ω = ZFSet.omega := by
   ext x
   rw [← ZFSet.mk_out x, mem_toZFSet_iff, ZFSet.omega, ZFSet.mk_mem_iff, PSet.mem_def]
