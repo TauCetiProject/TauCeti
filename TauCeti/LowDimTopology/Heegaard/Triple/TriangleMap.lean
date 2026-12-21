@@ -182,6 +182,15 @@ theorem hatTriangleDomains_subset_hatTriangleDomains_withBasepoints {W : Type*}
     mem_hatTriangleDomains_iff.mpr ⟨isTriangleDomain_withBasepoints.mpr hD, fun _ => hz _, hD0,
       by rwa [maslovIndex_withBasepoints]⟩
 
+/-- The domains counted by the minus triangle map do not involve the basepoints. -/
+@[simp]
+theorem minusTriangleDomains_withBasepoints {B : Type*} (b : B → Region) (χ : Region → ℤ)
+    (x : T.alphaBeta.Generator) (y : T.betaGamma.Generator) (w : T.alphaGamma.Generator) :
+    (T.withBasepoints b).minusTriangleDomains χ x y w = T.minusTriangleDomains χ x y w := by
+  ext D
+  simp only [mem_minusTriangleDomains_iff, isTriangleDomain_withBasepoints,
+    maslovIndex_withBasepoints]
+
 /-- Without nonzero triply periodic domains at most one domain is counted by the hat triangle map
 with given corners: two of them differ by a triply periodic domain. -/
 theorem subsingleton_hatTriangleDomains_of_triplyPeriodicDomains_eq_bot

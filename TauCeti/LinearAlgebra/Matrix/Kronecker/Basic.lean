@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -53,6 +54,10 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   commute.
 * `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a semiring,
   `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`.
+* `Matrix.IsUpperTriangular.kronecker`: the Kronecker product of two upper triangular matrices
+  is upper triangular for the lexicographic order.
+* `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
+  triangular matrices is upper triangular for the lexicographic order.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -249,6 +254,31 @@ theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableE
   rw [Matrix.mul_apply, Fintype.sum_prod_type]
   simp [Matrix.one_apply, ite_mul, mul_ite]
 
+/-- The Kronecker product of two upper triangular matrices is upper triangular for the
+lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [Preorder m]
+    [Preorder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
+    (hB : B.IsUpperTriangular) : (reindex toLex toLex (A ⊗ₖ B)).IsUpperTriangular := by
+  intro i j (hji : j < i)
+  rw [reindex_apply, submatrix_apply, kroneckerMap_apply]
+  rcases Prod.Lex.lt_iff.mp hji with h | ⟨-, h'⟩
+  · exact mul_eq_zero_of_left (hA h) _
+  · exact mul_eq_zero_of_right _ (hB h')
+
+/-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
+the lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*}
+    [NonUnitalNonAssocSemiring α] [One α] [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n]
+    {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
+    (reindex toLex toLex
+      (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
+  have h := (IsUpperTriangular.kronecker hA
+      (blockTriangular_one (b := id) : (1 : Matrix n n α).IsUpperTriangular)).add
+    (IsUpperTriangular.kronecker
+      (blockTriangular_one (b := id) : (1 : Matrix m m α).IsUpperTriangular) hB)
+  intro i j hij
+  simpa [reindex_apply, submatrix_apply] using h hij
+
 section
 
 variable {R S a b c d e g : Type*} [CommSemiring R] [CommSemiring S]
@@ -280,6 +310,12 @@ def pairSigns (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := ε 
 @[simp]
 theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
+  (rfl)
+
+/-- Relabelling the rows along `f` and the columns along `g` relabels the pair signs. -/
+@[simp]
+theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
+    (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
   (rfl)
 
 /-- Transposing the indices exchanges the two sign vectors. -/

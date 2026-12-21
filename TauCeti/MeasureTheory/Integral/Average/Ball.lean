@@ -30,6 +30,9 @@ open ball. For continuous real data the result agrees with the usual average. We
 When the mean is not `⊤`, a lower semicontinuous function never `⊥` on the closed ball is finite
 almost everywhere on the open ball and has integrable real part there, and the mean is the
 Lebesgue average of that real part (`LowerSemicontinuousOn.ballMean_eq_setAverage_toReal`).
+With a lower bound `c` on the closed ball, a mean at most `C` then bounds the `L¹` norm of the real
+part on the open ball by `μ(ball) (C + 2 |c|)`
+(`LowerSemicontinuousOn.setLIntegral_eNorm_toReal_ball_le`).
 
 On a compact closed ball one can use strict minorants. This allows a single member of a
 directed family to dominate a test function throughout the ball, and allows translation of
@@ -530,6 +533,43 @@ theorem _root_.LowerSemicontinuousOn.ballMean_eq_setAverage_toReal
   · have hcm := le_ballMean_of_forall_le h₀ measure_ball_lt_top.ne hc
     exact (EReal.coe_le_coe_iff.2 (havg h₀)).trans_eq
       (EReal.coe_toReal hmean (ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) hcm))
+
+/-- **`L¹` bound on a ball by the mean.** If a function is lower semicontinuous on a closed ball,
+bounded below there by `c` and has mean at most `C`, then its real part satisfies
+`∫_{ball x r} |s| ≤ μ(ball x r) (C + 2 |c|)`. -/
+theorem _root_.LowerSemicontinuousOn.setLIntegral_eNorm_toReal_ball_le
+    (hs : LowerSemicontinuousOn s (closedBall x r)) {c C : ℝ}
+    (hc : ∀ y ∈ closedBall x r, (c : EReal) ≤ s y) (hC : ballMean s x r μ ≤ C) :
+    ∫⁻ y in ball x r, ‖(s y).toReal‖ₑ ∂μ ≤ ENNReal.ofReal (μ.real (ball x r) * (C + 2 * |c|)) := by
+  have hbot (y : E) (hy : y ∈ closedBall x r) : s y ≠ ⊥ :=
+    ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) (hc y hy)
+  have hmean : ballMean s x r μ ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top C) hC
+  have hint := hs.integrableOn_toReal_of_ballMean_ne_top hbot hmean
+  have havg : ⨍ y in ball x r, (s y).toReal ∂μ ≤ C :=
+    EReal.coe_le_coe_iff.1 ((hs.ballMean_eq_setAverage_toReal hbot hmean).symm.trans_le hC)
+  have hfin : μ (ball x r) ≠ ⊤ := measure_ball_lt_top.ne
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hint]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc ∫ y in ball x r, ‖(s y).toReal‖ ∂μ
+      ≤ ∫ y in ball x r, ((s y).toReal + 2 * |c|) ∂μ := by
+        refine setIntegral_mono_on hint.norm (hint.add (integrableOn_const hfin)) measurableSet_ball
+          fun y hy ↦ ?_
+        -- A value `≥ c` has real part `≥ -|c|`, also when it is `⊤` and the real part is `0`.
+        have hlow : -|c| ≤ (s y).toReal := by
+          rcases eq_or_ne (s y) ⊤ with h | h
+          · simp [h]
+          · have := EReal.toReal_le_toReal (hc y (ball_subset_closedBall hy))
+              (EReal.coe_ne_bot c) h
+            rw [EReal.toReal_coe] at this
+            linarith [neg_abs_le c]
+        rw [Real.norm_eq_abs]
+        exact abs_le.2 ⟨by linarith [abs_nonneg c], by linarith [abs_nonneg c]⟩
+    _ = μ.real (ball x r) * ⨍ y in ball x r, (s y).toReal ∂μ + μ.real (ball x r) * (2 * |c|) := by
+        rw [integral_add hint (integrableOn_const hfin), setIntegral_const, smul_eq_mul,
+          ← measure_smul_setAverage _ hfin, smul_eq_mul]
+    _ ≤ μ.real (ball x r) * (C + 2 * |c|) := by
+        rw [mul_add]
+        gcongr
 
 /-- If `ENNReal.ofReal a` lies below the truncation at `0` of `e - c`, where `c ≤ e`, then
 `c + a ≤ e`. -/

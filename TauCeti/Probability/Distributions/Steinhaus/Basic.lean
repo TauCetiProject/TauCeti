@@ -106,27 +106,19 @@ theorem independentPhases_addCircle [Fintype ι] :
     iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
       (by fun_prop : Measurable _).aemeasurable
   map_mul i a := by
-    let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
-    have hrot : (fun z : AddCircle (1 : ℝ) => a * z.toCircle) =
-        AddCircle.toCircle ∘ (· + θ) := by
-      funext z
-      simp only [Function.comp_apply, AddCircle.toCircle_add]
-      rw [← AddCircle.homeomorphCircle_apply one_ne_zero θ,
-        (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
     have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
     have he : (volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i) = volume :=
       (measurePreserving_eval (fun _ : ι => (volume : Measure (AddCircle (1 : ℝ)))) i).map_eq
-    have hadd := (measurePreserving_add_right (volume : Measure (AddCircle (1 : ℝ))) θ).map_eq
     calc (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => a * (ω i).toCircle)
         = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
             (fun z => a * z.toCircle) :=
           (Measure.map_map ((measurable_const_mul a).comp hm) (measurable_pi_apply i)).symm
-      _ = (volume : Measure (AddCircle (1 : ℝ))).map (AddCircle.toCircle ∘ (· + θ)) := by
-          rw [he, hrot]
-      _ = (volume : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
-          rw [← Measure.map_map hm (measurable_add_const θ), hadd]
+      _ = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
+            AddCircle.toCircle := by
+          rw [he, UnitAddCircle.volume_eq_haarAddCircle,
+            UnitAddCircle.map_mul_toCircle_haarAddCircle]
       _ = (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => (ω i).toCircle) := by
-          rw [← he, Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
+          rw [Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
 
 /-- Rotating independent phases coordinatewise by fixed points of the circle does not change
 their joint law. -/

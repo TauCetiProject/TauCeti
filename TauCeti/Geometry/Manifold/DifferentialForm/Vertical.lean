@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Families of forms as vertical forms on a product
@@ -114,7 +114,7 @@ theorem inChartAt_verticalForm [IsManifold I 1 M] [IsManifold J 1 N]
   rw [RoughForm.inChartAt_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     RoughForm.inChartAt_apply]
   exact (verticalForm J σ).apply_congr (extChartAt_prod_symm_apply a x)
-    fun i ↦ Manifold.mfderivWithin_extChartAt_prod_symm_apply hx (v i)
+    fun i ↦ TauCeti.mfderivWithin_extChartAt_symm_prod_apply hx (v i)
 
 /-- **A vertical form is smooth where its family is smooth in coordinates.** The vertical form of
 a family `σ` is `C^n` at a point `z` in the domain of the product chart at `a` if the coordinate

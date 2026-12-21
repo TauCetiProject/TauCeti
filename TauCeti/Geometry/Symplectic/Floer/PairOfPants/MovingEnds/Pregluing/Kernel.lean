@@ -70,7 +70,8 @@ counterparts for the output end of a sphere with moving input ends of the result
 output end of the pair of pants in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Kernel`.
 
-The target is a symplectic vector space. The input ends are not treated here.
+The target is a symplectic vector space. The input ends are treated in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.Kernel`.
 
 ## References
 
