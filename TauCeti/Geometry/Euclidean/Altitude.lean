@@ -27,8 +27,7 @@ the height, `λᵢ(x) = ⟪aᵢ - x, nᵢ⟫ / hᵢ` with `aᵢ` the foot of the
 (`Affine.Simplex.coord_affineBasis_eq_inner`). So near a point of the facet where the other
 barycentric coordinates are positive, the open simplex is the half-space on which `⟪·, nᵢ⟫` is
 smaller (`Affine.Simplex.eventually_mem_interior_closedInterior_iff`), and `nᵢ` is the normal of
-its boundary in the divergence theorem. The facet normals of a segment `[v₀, v₁]` are
-`±(v₁ - v₀) / dist v₀ v₁` (`Affine.Simplex.facetNormal_zero`, `Affine.Simplex.facetNormal_one`).
+its boundary in the divergence theorem.
 -/
 
 public section
@@ -78,18 +77,6 @@ theorem facetNormal_def (i : Fin (n + 1)) :
 theorem norm_facetNormal (i : Fin (n + 1)) : ‖s.facetNormal i‖ = 1 := by
   rw [facetNormal, norm_smul, norm_inv, Real.norm_of_nonneg (s.height_pos i).le,
     norm_altitudeFoot_vsub_points, inv_mul_cancel₀ (s.height_pos i).ne']
-
-/-- On a segment `[v₀, v₁]`, the facet opposite `v₀` is the endpoint `v₁`. Its outward unit
-normal points from `v₀` to `v₁`. -/
-theorem facetNormal_zero (s : Simplex ℝ P 1) :
-    s.facetNormal 0 = (dist (s.points 0) (s.points 1))⁻¹ • (s.points 1 -ᵥ s.points 0) := by
-  simp [facetNormal_def]
-
-/-- On a segment `[v₀, v₁]`, the facet opposite `v₁` is the endpoint `v₀`. Its outward unit
-normal points from `v₁` to `v₀`. -/
-theorem facetNormal_one (s : Simplex ℝ P 1) :
-    s.facetNormal 1 = (dist (s.points 0) (s.points 1))⁻¹ • (s.points 0 -ᵥ s.points 1) := by
-  simp [facetNormal_def]
 
 /-- The facet normal is orthogonal to the facet: it is orthogonal to the difference of any two
 points of the affine span of the opposite face. -/

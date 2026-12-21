@@ -159,7 +159,7 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[0] := by
   set d := dist (K.points 0) (K.points 1) with hd_def
   have hd : d ≠ 0 := (dist_pos.2 (K.independent.injective.ne zero_ne_one)).ne'
-  set v := K.points 1 - K.points 0
+  set v := K.points 1 - K.points 0 with hv_def
   have hvd : ‖v‖ = d := (dist_eq_norm' _ _).symm
   -- In dimension one, `A v = (tr A) v`, so `tr A = ⟪v, A v⟫ / d ^ 2`.
   have htr (A : F →ₗ[ℝ] F) : LinearMap.trace ℝ F A = (d ^ 2)⁻¹ * ⟪v, A v⟫ := by
@@ -180,17 +180,17 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
     rw [← inner_sub_right, sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) hseg]
     exact (innerSL ℝ v).intervalIntegral_comp_comm (hcont.intervalIntegrable_of_Icc zero_le_one)
   -- The facet normals are `v / d` at `v₁` and `-v / d` at `v₀`.
-  have h0 : K.facetNormal 0 = d⁻¹ • v := K.facetNormal_zero
-  have h1 : K.facetNormal 1 = -(d⁻¹ • v) := by
-    rw [facetNormal_one, vsub_eq_sub, ← neg_sub, smul_neg]
+  have hnormal (i : Fin 2) : K.facetNormal i = d⁻¹ • (K.points i.rev - K.points i) := by
+    rw [facetNormal_def, height_eq_dist, altitudeFoot_eq_point_rev, vsub_eq_sub]
   rw [K.setIntegral_closedInterior_eq_dist_smul_intervalIntegral hF, ← hd_def,
     Fin.sum_univ_two, setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero,
-    setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero, h0, h1]
+    setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero, hnormal, hnormal]
   simp_rw [htr, ContinuousLinearMap.coe_coe]
   -- the facet opposite `vᵢ` is the other endpoint
   have hrev0 : (0 : Fin 2).rev = 1 := by decide
   have hrev1 : (1 : Fin 2).rev = 0 := by decide
-  rw [intervalIntegral.integral_const_mul, hftc, hrev0, hrev1]
+  rw [intervalIntegral.integral_const_mul, hftc, hrev0, hrev1,
+    ← neg_sub (K.points 1), ← hv_def, smul_neg]
   -- `d (d²)⁻¹ (⟪v, u v₁⟫ - ⟪v, u v₀⟫) = ⟪u v₁, d⁻¹ v⟫ + ⟪u v₀, -(d⁻¹ v)⟫`, as `d (d²)⁻¹ = d⁻¹`
   have hdd : d * (d ^ 2)⁻¹ = d⁻¹ := by field_simp
   simp only [smul_eq_mul, inner_neg_right, real_inner_smul_right, real_inner_comm v]
