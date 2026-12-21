@@ -65,6 +65,16 @@ section Coalgebra
 
 variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
+/-- For a comodule morphism `Φ` to the regular comodule, the matrix coefficient of a vector
+against the functional `counit ∘ Φ` is its image under `Φ`. -/
+@[simp]
+theorem matrixCoefficient_counit_comp {M : Type*} [AddCommMonoid M] [Module R M]
+    [Comodule R C M] (Φ : Hom R C M C) (m : M) :
+    matrixCoefficient (R := R) (C := C)
+      ((Coalgebra.counit (R := R) (A := C)).comp Φ.toLinearMap) m = Φ m := by
+  rw [← matrixCoefficient_map Φ (Coalgebra.counit (R := R) (A := C)) m,
+    matrixCoefficient_counit_self]
+
 /-- Pairing a vector in a regular subcomodule with the restricted counit recovers its
 underlying element of the coalgebra. -/
 @[simp]
@@ -72,10 +82,7 @@ theorem matrixCoefficient_counit_comp_subtype [Module.Flat R C]
     (N : Subcomodule R C C) (n : N) :
     matrixCoefficient (R := R) (C := C)
       ((Coalgebra.counit (R := R) (A := C)).comp (SMulMemClass.subtype N)) n = n := by
-  rw [← Subcomodule.subtype_toLinearMap]
-  rw [← matrixCoefficient_map (Subcomodule.subtype N)
-    (Coalgebra.counit (R := R) (A := C)) n]
-  simp
+  rw [← Subcomodule.subtype_toLinearMap, matrixCoefficient_counit_comp, Subcomodule.subtype_apply]
 
 /-- Every element of a coalgebra is a matrix coefficient of the regular comodule.
 
