@@ -247,20 +247,13 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
 theorem unitsMapProd_appTop_injective (h : IsPushout i j f g) :
     Function.Injective
       (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) := by
-  exact h.isPullback_appTop.unitsMapProd_injective_of_commRingCat
-
-/-- A pair of units descends to the pushout precisely when its restrictions agree. -/
-theorem mem_range_unitsMapProd_appTop_iff (h : IsPushout i j f g)
-    (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) ↔
-      unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom p = 1 := by
-  exact h.isPullback_appTop.mem_range_unitsMapProd_iff_of_commRingCat p
+  exact h.isPullback_appTop.units_leftExact_of_commRingCat.1
 
 /-- The global units sequence of a pushout is exact at the pair of units. -/
 theorem mulExact_unitsMapProd_appTop_unitsDivHom_appTop (h : IsPushout i j f g) :
     Function.MulExact (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom)
       (unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom) := by
-  exact fun p ↦ (h.mem_range_unitsMapProd_appTop_iff p).symm
+  exact h.isPullback_appTop.units_leftExact_of_commRingCat.2
 
 end CategoryTheory.IsPushout
 

@@ -38,20 +38,15 @@ theorem existsUnique_unit_of_commRingCat (h : IsPullback f g i j)
     ConcreteCategory.hom_ofHom] at H
   exact H hxy
 
-/-- A unit of a pullback ring is determined by its two images. -/
-theorem unitsMapProd_injective_of_commRingCat (h : IsPullback f g i j) :
-    Function.Injective (unitsMapProd f.hom.toMonoidHom g.hom.toMonoidHom) := by
-  let F := forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat
-  simpa only [F, Functor.comp_map, CommMonCat.hom_forget₂_map,
-    CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom, RingHom.toMonoidHom_eq_coe] using
-    (F.map_isPullback h).unitsMapProd_injective
-
-/-- The two units come from the pullback ring precisely when their images agree. -/
-theorem mem_range_unitsMapProd_iff_of_commRingCat (h : IsPullback f g i j) (p : Bˣ × Cˣ) :
-    p ∈ Set.range (unitsMapProd f.hom.toMonoidHom g.hom.toMonoidHom) ↔
-      unitsDivHom i.hom.toMonoidHom j.hom.toMonoidHom p = 1 := by
-  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
-    RingHom.toMonoidHom_eq_coe] using
-    ((forget₂ CommRingCat CommMonCat).map_isPullback h).mem_range_unitsMapProd_iff p
+/-- The units sequence of a pullback of commutative rings is left exact. -/
+theorem units_leftExact_of_commRingCat (h : IsPullback f g i j) :
+    Function.Injective (unitsMapProd f.hom.toMonoidHom g.hom.toMonoidHom) ∧
+      Function.MulExact (unitsMapProd f.hom.toMonoidHom g.hom.toMonoidHom)
+        (unitsDivHom i.hom.toMonoidHom j.hom.toMonoidHom) := by
+  have H := (forget₂ CommRingCat CommMonCat).map_isPullback h
+  simpa only [CommMonCat.hom_forget₂_map, CommRingCat.commMon_forget₂_map,
+    ConcreteCategory.hom_ofHom, RingHom.toMonoidHom_eq_coe] using
+    And.intro ((forget₂ CommMonCat MonCat).map_isPullback H).unitsMapProd_injective
+      H.mulExact_unitsMapProd_unitsDivHom
 
 end CategoryTheory.IsPullback

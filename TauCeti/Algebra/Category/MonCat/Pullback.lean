@@ -85,12 +85,11 @@ theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd_eq_one
 
 namespace CategoryTheory.IsPullback
 
-/-- A pair of units in `B` and `C` descends to `A` if and only if they have equal images in `D`. -/
-theorem mem_range_unitsMapProd_iff
-    (h : IsPullback f g i j)
-    (p : Bˣ × Cˣ) :
-    p ∈ Set.range (unitsMapProd f.hom g.hom) ↔
-      unitsDivHom i.hom j.hom p = 1 := by
+/-- The units sequence of a pullback of commutative monoids is exact at the middle term. -/
+theorem mulExact_unitsMapProd_unitsDivHom (h : IsPullback f g i j) :
+    Function.MulExact (unitsMapProd f.hom g.hom) (unitsDivHom i.hom j.hom) := by
+  intro p
+  symm
   constructor
   · rintro ⟨u, rfl⟩
     exact h.toCommSq.unitsDivHom_unitsMapProd_eq_one u
@@ -103,11 +102,6 @@ theorem mem_range_unitsMapProd_iff
     refine ⟨u, ?_⟩
     rw [unitsMapProd_apply]
     exact Prod.ext (Units.ext huX) (Units.ext huY)
-
-/-- The units sequence of a pullback of commutative monoids is exact at the middle term. -/
-theorem mulExact_unitsMapProd_unitsDivHom (h : IsPullback f g i j) :
-    Function.MulExact (unitsMapProd f.hom g.hom) (unitsDivHom i.hom j.hom) :=
-  fun p ↦ (h.mem_range_unitsMapProd_iff p).symm
 
 end CategoryTheory.IsPullback
 
