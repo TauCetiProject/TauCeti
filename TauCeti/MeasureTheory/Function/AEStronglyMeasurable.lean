@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Order.Filter.IndicatorFunction
@@ -86,8 +83,6 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
-- `TauCeti.aestronglyMeasurable_rpow_sub_rpow`: for each real `c`, the difference `f ^ c - g ^ c` of
-  real powers of a.e. measurable real functions `f` and `g` is a.e. strongly measurable.
 
 The antitone σ-algebra results hold for a codomain in any second-countable conditionally complete
 linear order with the order topology (`ℝ` qualifies); no σ-algebra on the codomain is needed, since
@@ -604,13 +599,6 @@ theorem aestronglyMeasurable_sum_smul_prod
     (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
     AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
-
-/-- For a real `c` and a.e. measurable real functions `f` and `g` on any measure space, the
-difference `f ^ c - g ^ c` of real powers is a.e. strongly measurable. -/
-theorem aestronglyMeasurable_rpow_sub_rpow {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f g : α → ℝ} {c : ℝ} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
-    AEStronglyMeasurable (fun x ↦ f x ^ c - g x ^ c) μ :=
-  (hf.pow_const c).aestronglyMeasurable.sub (hg.pow_const c).aestronglyMeasurable
 
 /-- A countable family of a.e. strongly measurable functions is jointly a.e. strongly
 measurable on a product whose first factor is the index space, for arbitrary measures. -/

@@ -11,11 +11,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UnitInterval
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Statistics.Estimation.MinContrast
 
@@ -177,13 +177,12 @@ theorem tendstoUniformly_contrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : 
     with n hn hn' θ
   have hbound : ∀ x y : ℝ, |x| ≤ M + 1 → |y| ≤ M + 1 → |x ^ c - y ^ c| ≤ 2 * (M + 1) ^ c :=
     fun x y hx hy ↦ (abs_sub _ _).trans (by linarith [hpowM x hx, hpowM y hy])
+  have hSm : ∀ θ, AEMeasurable (fun r ↦ S θ r ^ c) (volume.restrict (Icc t₀ t₁)) := fun θ ↦
+    ((hS.uncurry_left θ (mem_univ _)).aemeasurable measurableSet_Icc).pow_const c
   rw [Real.dist_eq, abs_sub_comm]
   refine (intervalIntegral.abs_integral_sq_sub_integral_sq_le (δ := ε / (L + 1)) ht
-    (aestronglyMeasurable_rpow_sub_rpow (hShatm n).aemeasurable
-      ((hS.uncurry_left θ (mem_univ _)).aemeasurable measurableSet_Icc))
-    (aestronglyMeasurable_rpow_sub_rpow
-      ((hS.uncurry_left θ₀ (mem_univ _)).aemeasurable measurableSet_Icc)
-      ((hS.uncurry_left θ (mem_univ _)).aemeasurable measurableSet_Icc))
+    (((hShatm n).aemeasurable.pow_const c).fun_sub (hSm θ)).aestronglyMeasurable
+    ((hSm θ₀).fun_sub (hSm θ)).aestronglyMeasurable
     (fun r hr ↦ hbound _ _ (abs_le.2 (hn r hr)) (abs_le.2 (hS1 θ r hr)))
     (fun r hr ↦ hbound _ _ (abs_le.2 (hS1 θ₀ r hr)) (abs_le.2 (hS1 θ r hr)))
     fun r hr ↦ ?_).trans_lt ?_
