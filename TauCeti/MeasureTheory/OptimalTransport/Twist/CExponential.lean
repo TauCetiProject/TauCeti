@@ -61,8 +61,8 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
 
 * `TauCeti.neg_fderiv_cExp` and `TauCeti.cExp_neg_fderiv` — the `c`-exponential is a right
   inverse of the momentum map on its image, and, for a twisted cost, a left inverse on `V`;
-* `TauCeti.hasStrictFDerivAt_cExp` — the derivative of the `c`-exponential of a twisted
-  nondegenerate cost is minus the inverse of the mixed derivative;
+* `TauCeti.hasStrictFDerivAt_cExp` and `ContDiffAt.hasStrictFDerivAt_cExp` — the derivative of
+  the `c`-exponential of a twisted nondegenerate cost is minus the inverse of the mixed derivative;
 * `TauCeti.contDiffAt_cExp` and `ContDiffAt.eventually_cExp_mem_and_neg_fderiv_cExp` — the
   `c`-exponential of a `C^(n + 1)` (`n ≠ 0`) twisted nondegenerate cost is `C^n` jointly in the
   source point and the momentum, and inverts the momentum map nearby;
@@ -298,6 +298,24 @@ theorem hasStrictFDerivAt_cExp (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c 
     hL.neg.congr_fderiv (by ext; simp)
   exact (hneg.to_local_left_inverse (eventually_of_mem hV fun y' hy' ↦
     cExp_neg_fderiv htw hy')).congr_fderiv (by ext; simp)
+
+/-- For a `C²` cost at `(x, y)` with `y` in the interior of `V`, twisted on `V` at `x` and
+nondegenerate at `(x, y)`, the `c`-exponential `cExp c V x` is strictly differentiable at
+`-Dₓ c (x, y)` with derivative minus the inverse of the mixed derivative. -/
+theorem _root_.ContDiffAt.hasStrictFDerivAt_cExp (hc : ContDiffAt ℝ 2 c (x, y))
+    {L : F ≃L[ℝ] StrongDual ℝ E}
+    (hL : (L : F →L[ℝ] StrongDual ℝ E) = fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y)
+    (htw : InjOn (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) V) (hV : V ∈ 𝓝 y) :
+    HasStrictFDerivAt (cExp c V x) (-(L.symm : StrongDual ℝ E →L[ℝ] F))
+      (-fderiv ℝ (fun x' ↦ c (x', y)) x) := by
+  have hg : ContDiffAt ℝ 1 (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y :=
+    ContDiffAt.fderiv (f := fun (y' : F) (x' : E) ↦ c (x', y'))
+      (hc.comp (y, x) (contDiffAt_snd.prodMk contDiffAt_fst)) contDiffAt_const le_rfl
+  have hgd : HasStrictFDerivAt (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x)
+      (L : F →L[ℝ] StrongDual ℝ E) y := by
+    have h1 := hg.hasStrictFDerivAt (hg.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero
+    rwa [← hL] at h1
+  exact TauCeti.hasStrictFDerivAt_cExp htw hV hgd
 
 /-- Near the momentum of an interior point `y` of `V`, the `c`-exponential, as a function of both
 the source point and the momentum, agrees with a `C^n` joint local inverse of the momentum map. -/

@@ -60,6 +60,11 @@ hull of a single compact set need not be in infinite dimension.
 If the unit ray `t • x`, for `t ∈ [0, 1]`, lies in an open set, it has an open parameter
 neighborhood whose rays stay in the set throughout a common closed time interval
 (`IsOpen.exists_open_radialParameterSet`).
+
+In a Hausdorff space with continuous addition and scalar multiplication over a linearly ordered
+division ring with compact closed intervals (`OrderClosedTopology`, `CompactIccSpace`), any
+preconnected subset of a closed segment `segment 𝕜 x y` containing both endpoints equals the whole
+segment (`IsPreconnected.segment_subset`).
 -/
 
 public section
@@ -283,6 +288,44 @@ theorem IsClosed.eventually_disjoint_segment {x₀ : E} {C s : Set E} (hC : IsCl
   exact hz (by simpa [sub_eq_add_neg] using hzC)
 
 end Segments
+
+/-- A preconnected subset of a closed segment `segment 𝕜 x y` that contains both endpoints contains
+the entire segment. -/
+theorem IsPreconnected.segment_subset {𝕜 E : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜] [CompactIccSpace 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {s : Set E} (hs : IsPreconnected s) {x y : E} (hx : x ∈ s) (hy : y ∈ s)
+    (hsub : s ⊆ segment 𝕜 x y) : segment 𝕜 x y ⊆ s := by
+  rcases eq_or_ne x y with rfl | hne
+  · simpa only [segment_same, singleton_subset_iff] using hx
+  let f : Icc (0 : 𝕜) 1 → E := fun t ↦ x + (t : 𝕜) • (y - x)
+  have hf_inj : Function.Injective f := fun t₁ t₂ h ↦ Subtype.ext <| by
+    have h0 : ((t₁ : 𝕜) - t₂) • (y - x) = 0 := by
+      rw [sub_smul, sub_eq_zero]
+      exact add_left_cancel h
+    exact sub_eq_zero.1 ((smul_eq_zero.1 h0).resolve_right (sub_ne_zero.2 hne.symm))
+  have : CompactSpace (Icc (0 : 𝕜) 1) := isCompact_iff_compactSpace.1 isCompact_Icc
+  have hf_emb : Topology.IsClosedEmbedding f :=
+    (by fun_prop : Continuous f).isClosedEmbedding hf_inj
+  have hrange : range f = segment 𝕜 x y := by
+    rw [segment_eq_image']
+    ext z
+    simp [f]
+  have hpre : IsPreconnected ((Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s)) := by
+    refine Topology.IsInducing.subtypeVal.isPreconnected_image.2
+      (hf_emb.isInducing.isPreconnected_image.1 ?_)
+    rwa [image_preimage_eq_of_subset (hrange.symm ▸ hsub)]
+  have h0 : (0 : 𝕜) ∈ (Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s) :=
+    ⟨⟨0, left_mem_Icc.2 zero_le_one⟩, by simpa only [mem_preimage, f, zero_smul, add_zero] using hx,
+      rfl⟩
+  have h1 : (1 : 𝕜) ∈ (Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s) :=
+    ⟨⟨1, right_mem_Icc.2 zero_le_one⟩,
+      by simpa only [mem_preimage, f, one_smul, add_sub_cancel] using hy, rfl⟩
+  intro z hz
+  rw [segment_eq_image'] at hz
+  obtain ⟨t, ht, rfl⟩ := hz
+  obtain ⟨t', ht', rfl⟩ := hpre.Icc_subset h0 h1 ht
+  exact ht'
 
 /-- The convex join of two compact sets is compact: it is the image of `s ×ˢ t ×ˢ [0, 1]` under
 `((a, b), θ) ↦ a + θ • (b - a)`. -/
