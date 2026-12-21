@@ -237,7 +237,7 @@ theorem norm_eval_le_l1Norm_mul_max_one_pow [NormOneClass R] [Fintype σ] (p : M
   have h_deg : ∑ i, d i ≤ p.totalDegree := by
     simpa [Finsupp.sum_fintype] using le_totalDegree hd
   calc ‖∏ i, l i ^ d i‖ ≤ ∏ i, ‖l i‖ ^ d i :=
-        (TauCeti.norm_prod_le_prod_norm _ _).trans
+        (Finset.norm_prod_le _ _).trans
           (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ norm_pow_le _ _)
     _ ≤ ∏ i, max 1 ‖l‖ ^ d i := prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
         pow_le_pow_left₀ (norm_nonneg _) ((norm_le_pi_norm l i).trans (le_max_right _ _)) _

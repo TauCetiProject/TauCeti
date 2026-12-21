@@ -66,7 +66,7 @@ theorem norm_det_le_factorial_prod_of_nonempty {R : Type*} [SeminormedCommRing R
   have hterm (σ : Equiv.Perm n) : ‖Equiv.Perm.sign σ • ∏ i, A (σ i) i‖ ≤ ∏ i, b i := by
     rw [norm_units_zsmul]
     calc ‖∏ i, A (σ i) i‖ ≤ ∏ i, ‖A (σ i) i‖ :=
-          TauCeti.norm_prod_le_prod_norm_of_nonempty univ_nonempty _
+          Finset.norm_prod_le' _ univ_nonempty _
       _ ≤ ∏ i, b (σ i) := Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hA _ _
       _ = ∏ i, b i := Equiv.prod_comp σ b
   rw [det_apply]
@@ -140,7 +140,7 @@ theorem norm_det_le_prod_sum_norm_of_nonempty {R : Type*} [SeminormedCommRing R]
         ≤ ∑ σ : Equiv.Perm n, ∏ i, ‖A i (σ i)‖ :=
         (norm_sum_le _ _).trans <| sum_le_sum fun σ _ ↦ by
           simpa only [norm_units_zsmul, transpose_apply] using
-            TauCeti.norm_prod_le_prod_norm_of_nonempty univ_nonempty fun i ↦ Aᵀ (σ i) i
+            Finset.norm_prod_le' _ univ_nonempty fun i ↦ Aᵀ (σ i) i
     _ ≤ ∑ f : n → n, ∏ i, ‖A i (f i)‖ :=
         sum_le_sum_of_injOn (⇑) DFunLike.coe_injective.injOn (subset_univ _)
           (fun _ _ ↦ le_rfl) fun _ _ _ ↦ prod_nonneg fun _ _ ↦ norm_nonneg _
