@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Multiplication
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Family
 
 /-!
-# Multiplication by smooth families of functions on the Sobolev scale of a vector bundle
+# Smooth families of multiplications and bundle maps on the Sobolev scale of a vector bundle
 
 Let `M` be a manifold modelled on `ℝⁿ` and `E` a smooth complex vector bundle over `M` with
 finite-dimensional model fibre `V`, with the Sobolev spaces `H^s(M; E)` of chart and frame data
@@ -29,6 +30,16 @@ vanishing `g`, multiplication by `g` is a unitary from `L²(E, |g|² μ)` to `L�
 continuity on the Sobolev scale along a family `g p` is what transports statements for a fixed
 density to a family of densities.
 
+More generally, an operator `G : Γ(E) → Γ(F)` into the sections of a second smooth complex vector
+bundle `F` with finite-dimensional model fibre `W` which is linear over the complex-valued smooth
+functions, that is, a smooth bundle map from `E` to `F`, is a classical pseudodifferential operator
+of order `0` (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul`). Along a
+family `G p` that is smooth jointly in a parameter `p` of a real normed space and the point of `M`,
+the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s`, again depend continuously on `p` in the operator
+norm (`TauCeti.continuous_sectionChartSobolevExtension_of_map_smul`). Such families arise as the
+bundle automorphisms `G p` relating a family of Hermitian metrics `h(G p ·, G p ·)` on `E` to a
+fixed one, or as the zeroth-order coefficients of a family of differential operators.
+
 ## The argument
 
 Write `Ψᵢ = ψᵢ ∘ eᵢ` for the chart cutoffs read on `M`, which add up to `1`, and let `ρᵢ` be the
@@ -44,12 +55,25 @@ continuous in `p` on the Sobolev scale of `M`, and tensoring with cut-off frames
 continuous
 (`TauCeti.continuous_sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff`).
 
+For a bundle map `G`, linearity over smooth functions gives in the same way
+`G u = ∑ᵢ ∑ₖ Ψᵢ ρᵢ b_k*(tᵢ u) · G(ρᵢ tᵢ⁻¹ b_k)`. Expanding each section `G(ρᵢ tᵢ⁻¹ b_k)` of `F`
+in the cut-off frames `χⱼ t'ⱼ⁻¹ b'ₗ` of target chart and frame data,
+
+`G u = ∑ᵢₖⱼₗ (Φⱼ χⱼ b'ₗ*(t'ⱼ G(ρᵢ tᵢ⁻¹ b_k)) Ψᵢ) ρᵢ b_k*(tᵢ u) · χⱼ t'ⱼ⁻¹ b'ₗ`,
+
+again a finite sum of scalar multiplications tensored with cut-off frames. The multipliers are
+jointly smooth in `p` and the point of `M` when `G p` is
+(`Bundle.Trivialization.contMDiff_cutoffFrameCoeff_of_contMDiff`), and the scalar argument applies.
+
 ## Main results
 
 * `TauCeti.continuous_sectionChartSobolevExtension_smul_id`: for a family `g p` of complex-valued
   smooth functions jointly smooth in `p` and the point of `M`, the extensions
   `H^s(M; E) → H^q(M; E)`, `q ≤ s`, of the multiplications by `g p` depend continuously on `p` in
   the operator norm.
+* `TauCeti.continuous_sectionChartSobolevExtension_of_map_smul`: for a family `G p` of smooth bundle
+  maps from `E` to `F`, jointly smooth in `p` and the point of `M`, the extensions
+  `H^s(M; E) → H^q(M; F)`, `q ≤ s`, depend continuously on `p` in the operator norm.
 * `TauCeti.sectionChartSobolevExtension_smul_comp_smul_id`: the extension of `s ↦ f P (g s)` is
   the extension of `P` between the extensions of the multiplications by `g` and `f`.
 -/
@@ -82,6 +106,41 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis μ ℂ V}
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- A smooth section `u` of a complex vector bundle `F` is the sum over the charts `e'ⱼ` and the
+basis vectors `b'ₗ` of the cut-off frame sections `χⱼ t'ⱼ⁻¹ b'ₗ` with the coefficients
+`Φⱼ χⱼ b'ₗ*(t'ⱼ u)`, where `Φⱼ = φⱼ ∘ e'ⱼ` add up to `1` and `χⱼ = 1` on `e'ⱼ⁻¹(supp φⱼ)`. -/
+private theorem eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W] {F : M → Type*}
+    [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)]
+    [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F]
+    [VectorBundle ℂ W F]
+    [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] {ν₁ μ₁ : Type*} [Fintype ν₁]
+    {e₁ : ν₁ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he₁ : ∀ j, e₁ j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ₁ : ∀ j, 𝓓(⟨(e₁ j).target, (e₁ j).open_target⟩, ℝ)} (t₁ : ν₁ → Trivialization W (π W F))
+    [∀ j, MemTrivializationAtlas (t₁ j)] {χ₁ : ν₁ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    (hχ₁ : ∀ j, tsupport (χ₁ j) ⊆ (t₁ j).baseSet) [Fintype μ₁] (b₁ : Module.Basis μ₁ ℂ W)
+    (hφ₁ : ∀ x, ∑ j, (e₁ j).cutoffPullback (he₁ j) (φ₁ j) 1 x = 1)
+    (hχφ₁ : ∀ j, ∀ y ∈ tsupport (φ₁ j), χ₁ j ((e₁ j).symm y) = 1)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    u = ∑ j, ∑ l, LinearMap.mulLeft ℂ
+      (ContMDiffMap.ofReal ((e₁ j).cutoffPullback (he₁ j) (φ₁ j) 1))
+        ((t₁ j).cutoffFrameCoeff (χ₁ j) (hχ₁ j) (b₁.coord l).toContinuousLinearMap u) •
+          (t₁ j).cutoffFrameSection (χ₁ j) (hχ₁ j) (b₁ l) := by
+  -- `χⱼ = 1` wherever `Φⱼ = φⱼ ∘ e'ⱼ` does not vanish.
+  have hΦχ (j : ν₁) (x : M) (hx : (e₁ j).cutoffPullback (he₁ j) (φ₁ j) 1 x ≠ 0) : χ₁ j x = 1 := by
+    obtain ⟨y, hy, rfl⟩ :=
+      (e₁ j).tsupport_cutoffPullback_subset (he₁ j) (φ₁ j) 1 (subset_tsupport _ hx)
+    exact hχφ₁ j y hy
+  calc u = ∑ j, ContMDiffMap.ofReal ((e₁ j).cutoffPullback (he₁ j) (φ₁ j) 1) • u := by
+        rw [← Finset.sum_smul]
+        ext y
+        rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+        simp [← Complex.ofReal_sum, hφ₁ y]
+    _ = _ := Finset.sum_congr rfl fun j _ ↦
+        (t₁ j).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (χ₁ j) (hχ₁ j) _ (hΦχ j) b₁ u
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Multiplication of sections by `g` is the sum over the charts `eᵢ` and the basis vectors `b_k` of
 the multiplications of the frame coefficients `ρᵢ b_k*(tᵢ u)` by `g Ψᵢ`, tensored with the cut-off
 frame sections `ρᵢ tᵢ⁻¹ b_k`, where `Ψᵢ = ψᵢ ∘ eᵢ` add up to `1` and `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`. -/
@@ -93,25 +152,12 @@ private theorem smul_id_eq_sum (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) 
           ((t i).cutoffFrameSection (ρ i) (hρ i) (b k))).restrictScalars ℂ ∘ₗ
         LinearMap.mulLeft ℂ (g * ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1)) ∘ₗ
           (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
-  ext u x
-  have hdec (i : κ) := congrArg (fun w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦ g • w)
-    ((t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u)
-  have hsum : (∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x : ℂ) = 1 := by
-    rw [← Complex.ofReal_sum, hψ x, Complex.ofReal_one]
-  -- `g u = ∑ᵢ g (Ψᵢ u)`, and each `g (Ψᵢ u)` is expanded in the cut-off frames of `tᵢ`.
-  have hgu : (g • u) x = ∑ i, (g • (ContMDiffMap.ofReal
-      ((e i).cutoffPullback (he i) (ψ i) 1) • u)) x := by
-    simp only [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply,
-      ← Finset.smul_sum, ← Finset.sum_smul, hsum, one_smul]
-  simp only [LinearMap.smul_apply, LinearMap.id_apply, hgu, hdec, LinearMap.sum_apply,
-    ContMDiffSection.coe_sum, Finset.sum_apply, LinearMap.comp_apply,
+  ext1 u
+  conv_lhs => rw [LinearMap.smul_apply, LinearMap.id_apply,
+    eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection t hρ b hψ hρψ u]
+  simp only [Finset.smul_sum, smul_smul, LinearMap.sum_apply, LinearMap.comp_apply,
     LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, LinearMap.mulLeft_apply,
-    Finset.smul_sum, ContMDiffSection.smul_apply_of_normedAlgebra, mul_smul]
+    mul_assoc]
 
 /-- **Multiplication by a smooth family of functions is continuous on the Sobolev scale of a
 bundle.** Let `g p` be complex-valued smooth functions on `M`, depending on a parameter `p` of a
@@ -180,5 +226,118 @@ theorem sectionChartSobolevExtension_smul_comp_smul_id
       (smul_mem_sectionClassicalPseudodifferentialOperators hid _) hψ hρψ hφ hχφ le_rfl
       (by rw [sub_zero]),
     LinearMap.smul_comp, LinearMap.id_comp]
+
+/-! ### Smooth families of bundle maps -/
+
+section BundleMap
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {ν₁ μ₁ : Type*} [Fintype ν₁] [Fintype μ₁]
+  {e₁ : ν₁ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he₁ : ∀ j, e₁ j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ₁ : ∀ j, 𝓓(⟨(e₁ j).target, (e₁ j).open_target⟩, ℝ)} {t₁ : ν₁ → Trivialization W (π W F)}
+  [∀ j, MemTrivializationAtlas (t₁ j)] {χ₁ : ν₁ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  {hχ₁ : ∀ j, tsupport (χ₁ j) ⊆ (t₁ j).baseSet} {b₁ : Module.Basis μ₁ ℂ W}
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+variable (t hρ b t₁ hχ₁ b₁) in
+/-- An operator `G : Γ(E) → Γ(F)` linear over the complex-valued smooth functions is a sum of
+scalar multiplications tensored with cut-off frames: with `σᵢₖ = ρᵢ tᵢ⁻¹ b_k` the cut-off frame
+sections of `E` and `σ'ⱼₗ = χⱼ t'ⱼ⁻¹ b'ₗ` those of `F`,
+
+`G u = ∑ᵢₖⱼₗ (Φⱼ χⱼ b'ₗ*(t'ⱼ (G σᵢₖ)) Ψᵢ) ρᵢ b_k*(tᵢ u) · σ'ⱼₗ`,
+
+where `Ψᵢ = ψᵢ ∘ eᵢ` and `Φⱼ = φⱼ ∘ e'ⱼ` add up to `1`, `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)` and
+`χⱼ = 1` on `e'ⱼ⁻¹(supp φⱼ)`. -/
+private theorem eq_sum_toSpanSingleton_comp_mulLeft_comp_cutoffFrameCoeff
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ₁ : ∀ x, ∑ j, (e₁ j).cutoffPullback (he₁ j) (φ₁ j) 1 x = 1)
+    (hχφ₁ : ∀ j, ∀ y ∈ tsupport (φ₁ j), χ₁ j ((e₁ j).symm y) = 1)
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hG : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s, G (f • s) = f • G s) :
+    G = ∑ a : (κ × ι) × (ν₁ × μ₁), (LinearMap.toSpanSingleton _ _
+          ((t₁ a.2.1).cutoffFrameSection (χ₁ a.2.1) (hχ₁ a.2.1) (b₁ a.2.2))).restrictScalars ℂ ∘ₗ
+        LinearMap.mulLeft ℂ
+          (ContMDiffMap.ofReal ((e₁ a.2.1).cutoffPullback (he₁ a.2.1) (φ₁ a.2.1) 1) *
+            (t₁ a.2.1).cutoffFrameCoeff (χ₁ a.2.1) (hχ₁ a.2.1)
+              (b₁.coord a.2.2).toContinuousLinearMap
+                (G ((t a.1.1).cutoffFrameSection (ρ a.1.1) (hρ a.1.1) (b a.1.2))) *
+            ContMDiffMap.ofReal ((e a.1.1).cutoffPullback (he a.1.1) (ψ a.1.1) 1)) ∘ₗ
+          (t a.1.1).cutoffFrameCoeff (ρ a.1.1) (hρ a.1.1)
+            (b.coord a.1.2).toContinuousLinearMap := by
+  ext1 u
+  conv_lhs => rw [eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection t hρ b hψ hρψ u]
+  simp only [map_sum, hG, LinearMap.sum_apply, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  -- Expand the image `G σᵢₖ` of each cut-off frame section of `E` in the cut-off frames of `F`.
+  conv_lhs => rw [eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection t₁ hχ₁ b₁ hφ₁ hχφ₁ (G _)]
+  simp only [Finset.smul_sum, smul_smul, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    LinearMap.toSpanSingleton_apply, LinearMap.mulLeft_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
+  congr 1
+  ring
+
+/-- **Smooth families of bundle maps are continuous on the Sobolev scale.** Let `G p : Γ(E) → Γ(F)`
+be operators linear over the complex-valued smooth functions, that is, smooth bundle maps from `E`
+to `F`, depending on a parameter `p` of a real normed space and smooth jointly in `p` and the point
+of `M`: for every smooth section `s` of `E`, the map `(p, x) ↦ (x, G p s x)` is smooth into the
+total space of `F`. For source and target chart and frame data whose chart cutoffs add up to `1`
+and whose frame cutoffs equal `1` over the chart cutoffs, the extensions
+`H^s(M; E) → H^q(M; F)`, `q ≤ s`, of the `G p` depend continuously on `p` in the operator norm.
+This is the bundle-map form of `TauCeti.continuous_sectionChartSobolevExtension_smul_id`. -/
+theorem continuous_sectionChartSobolevExtension_of_map_smul {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P]
+    {G : P → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hG : ∀ p (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s, G p (f • s) = f • G p s)
+    (hGs : ∀ s, ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n))
+      (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞ fun q : P × M ↦ TotalSpace.mk' W q.2 (G q.1 s q.2))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ₁ : ∀ x, ∑ j, (e₁ j).cutoffPullback (he₁ j) (φ₁ j) 1 x = 1)
+    (hχφ₁ : ∀ j, ∀ y ∈ tsupport (φ₁ j), χ₁ j ((e₁ j).symm y) = 1) {s q : ℝ} (hq : q ≤ s) :
+    Continuous fun p ↦
+      sectionChartSobolevExtension he ψ t ρ hρ b he₁ φ₁ t₁ χ₁ hχ₁ b₁ (G p) s q := by
+  have hq' : q ≤ s - 0 := by rwa [sub_zero]
+  have hmem (p : P) (a : (κ × ι) × (ν₁ × μ₁)) :=
+    toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+    (mulLeft_mem_classicalPseudodifferentialOperators
+      (ContMDiffMap.ofReal ((e₁ a.2.1).cutoffPullback (he₁ a.2.1) (φ₁ a.2.1) 1) *
+        (t₁ a.2.1).cutoffFrameCoeff (χ₁ a.2.1) (hχ₁ a.2.1) (b₁.coord a.2.2).toContinuousLinearMap
+          (G p ((t a.1.1).cutoffFrameSection (ρ a.1.1) (hρ a.1.1) (b a.1.2))) *
+        ContMDiffMap.ofReal ((e a.1.1).cutoffPullback (he a.1.1) (ψ a.1.1) 1)))
+    (t a.1.1) (ρ a.1.1) (hρ a.1.1) (b.coord a.1.2).toContinuousLinearMap
+    ((t₁ a.2.1).cutoffFrameSection (χ₁ a.2.1) (hχ₁ a.2.1) (b₁ a.2.2))
+  -- Each `G p` is a finite sum of scalar multiplications tensored with cut-off frames.
+  refine (continuous_congr fun p ↦ congrArg
+    (fun T ↦ sectionChartSobolevExtension he ψ t ρ hρ b he₁ φ₁ t₁ χ₁ hχ₁ b₁ T s q)
+    (eq_sum_toSpanSingleton_comp_mulLeft_comp_cutoffFrameCoeff t hρ b t₁ hχ₁ b₁ hψ hρψ hφ₁ hχφ₁
+      (hG p))).2 ?_
+  simp_rw [sectionChartSobolevExtension_sum_of_mem _ (fun a _ ↦ hmem _ a) hψ hρψ hq']
+  refine continuous_finsetSum _ fun a _ ↦ ?_
+  -- The multipliers `Φⱼ χⱼ b'ₗ*(t'ⱼ (G_p σᵢₖ)) Ψᵢ` are jointly smooth in `p` and the point of `M`.
+  have hc : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun q : P × M ↦ (ContMDiffMap.ofReal ((e₁ a.2.1).cutoffPullback (he₁ a.2.1) (φ₁ a.2.1) 1) *
+        (t₁ a.2.1).cutoffFrameCoeff (χ₁ a.2.1) (hχ₁ a.2.1) (b₁.coord a.2.2).toContinuousLinearMap
+          (G q.1 ((t a.1.1).cutoffFrameSection (ρ a.1.1) (hρ a.1.1) (b a.1.2))) *
+        ContMDiffMap.ofReal ((e a.1.1).cutoffPullback (he a.1.1) (ψ a.1.1) 1)) q.2 :=
+    ((((ContMDiffMap.ofReal ((e₁ a.2.1).cutoffPullback (he₁ a.2.1) (φ₁ a.2.1) 1)).contMDiff.comp
+      contMDiff_snd).mul ((t₁ a.2.1).contMDiff_cutoffFrameCoeff_of_contMDiff (χ₁ a.2.1) (hχ₁ a.2.1)
+        (b₁.coord a.2.2).toContinuousLinearMap (σ := fun p ↦ G p
+          ((t a.1.1).cutoffFrameSection (ρ a.1.1) (hρ a.1.1) (b a.1.2))) (hGs _))).mul
+      ((ContMDiffMap.ofReal ((e a.1.1).cutoffPullback (he a.1.1) (ψ a.1.1) 1)).contMDiff.comp
+        contMDiff_snd)).congr fun q ↦ by
+      simp only [ContMDiffMap.coe_mul, Pi.mul_apply, Function.comp_apply]
+  exact continuous_sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff
+    (hc := he) (φ₀ := ψ) (hc' := he) (φ₁ := ψ) hψ hρψ hψ hψ
+    (fun p ↦ mulLeft_mem_classicalPseudodifferentialOperators _) hq'
+    (continuous_chartSobolevExtension_mulLeft hc hψ hq) (t a.1.1) (ρ a.1.1) (hρ a.1.1)
+    (b.coord a.1.2).toContinuousLinearMap
+    ((t₁ a.2.1).cutoffFrameSection (χ₁ a.2.1) (hχ₁ a.2.1) (b₁ a.2.2))
+
+end BundleMap
 
 end TauCeti
