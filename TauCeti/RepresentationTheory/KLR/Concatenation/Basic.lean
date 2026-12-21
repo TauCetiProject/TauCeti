@@ -437,9 +437,10 @@ theorem concat_tmul_psi_mul_monomial_mul_e {n m : ℕ} (ω₁ : List (Fin (n - 1
       rw [Finsupp.sumElim_eq_add, Finsupp.mapDomain_add, ← Finsupp.mapDomain_comp,
         ← Finsupp.mapDomain_comp]
       simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
-    rw [hexp, concat_tmul, AlgHom.map_orderedProdEval, AlgHom.map_orderedProdEval, hy₁, hy₂,
-      ← orderedProdEval_y_rename, ← orderedProdEval_y_rename, ← orderedProdEval_y_mul,
-      rename_monomial, rename_monomial, monomial_mul_monomial, mul_one]
+    simp only [concat_tmul, AlgHom.map_orderedProdEval, hy₁, hy₂,
+      ← orderedProdEval_y_rename]
+    rw [← orderedProdEval_y_mul]
+    simp [hexp, rename_monomial]
   rw [← Algebra.TensorProduct.tmul_mul_tmul, ← Algebra.TensorProduct.tmul_mul_tmul,
     map_mul, map_mul, hcross, hpoly, concat_e_tmul_e]
 

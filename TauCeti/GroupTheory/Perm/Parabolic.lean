@@ -303,6 +303,56 @@ theorem minimalCosetRepProdFinSumPermEquiv_apply
     minimalCosetRepProdFinSumPermEquiv k l p = p.1.val * Equiv.Perm.finSumPerm p.2.1 p.2.2 := by
   simp [minimalCosetRepProdFinSumPermEquiv]
 
+/-- The word for `u (σ ⊕ τ)`: the chosen word of the shuffle `u`, followed by the
+standard reduced words of `σ` and `τ` placed on the two blocks. -/
+noncomputable def shuffleBlockWord {n m : ℕ} (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (w : Equiv.Perm (Fin (n + m))) : List (Fin (n + m - 1)) :=
+  let p := (minimalCosetRepProdFinSumPermEquiv n m).symm w
+  ω p.1 ++ (((permCoxeterSystem n).reducedWord p.2.1).map
+      (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
+    ((permCoxeterSystem m).reducedWord p.2.2).map
+      (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1))))
+
+/-- Evaluate the reduced word obtained from the shuffle and block factorization. -/
+@[simp]
+theorem shuffleBlockWord_apply {n m : ℕ}
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (w : Equiv.Perm (Fin (n + m))) :
+    shuffleBlockWord ω w =
+      let p := (minimalCosetRepProdFinSumPermEquiv n m).symm w
+      ω p.1 ++ (((permCoxeterSystem n).reducedWord p.2.1).map
+          (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
+        ((permCoxeterSystem m).reducedWord p.2.2).map
+          (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1)))) := by
+  rfl
+
+/-- The shuffle word followed by the two block words is reduced and represents the original
+permutation. -/
+theorem shuffleBlockWord_spec {n m : ℕ} (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u) (w : Equiv.Perm (Fin (n + m))) :
+    (permCoxeterSystem (n + m)).IsReduced (shuffleBlockWord ω w) ∧
+      (permCoxeterSystem (n + m)).wordProd (shuffleBlockWord ω w) = w := by
+  set p := (minimalCosetRepProdFinSumPermEquiv n m).symm w with hp
+  have hw : w = p.1.val * Equiv.Perm.finSumPerm p.2.1 p.2.2 := by
+    rw [← minimalCosetRepProdFinSumPermEquiv_apply, hp, Equiv.apply_symm_apply]
+  have hblock := permCoxeterSystem_wordProd_append_map (k := n) (l := m)
+    ((permCoxeterSystem n).reducedWord p.2.1) ((permCoxeterSystem m).reducedWord p.2.2)
+  simp only [CoxeterSystem.wordProd_reducedWord] at hblock
+  have hmem : Equiv.Perm.finSumPerm p.2.1 p.2.2 ∈
+      (permCoxeterSystem (n + m)).parabolic (blockParabolicSet n m) := by
+    rw [permCoxeterSystem_parabolic_blockParabolicSet]
+    exact ⟨p.2, Equiv.Perm.finSumPermHom_apply _⟩
+  refine ⟨?_, ?_⟩
+  · refine (hω _ p.1.property).append_of_length_mul (permCoxeterSystem_isReduced_append_map
+      ((permCoxeterSystem n).isReduced_reducedWord _)
+      ((permCoxeterSystem m).isReduced_reducedWord _)) ?_
+    rw [hprod _ p.1.property, hblock]
+    exact (permCoxeterSystem (n + m)).length_mul_of_isMinimalCosetRep p.1.property hmem
+  · rw [shuffleBlockWord, CoxeterSystem.wordProd_append, hprod _ p.1.property, ← hp, hblock, hw]
+
 /-- **A `(k, l)`-shuffle is uniquely determined by the image of the first `k` letters.** Two
 minimal coset representatives of `S_k × S_l` whose inverses send the same positions into
 `{0, …, k - 1}` are equal. -/

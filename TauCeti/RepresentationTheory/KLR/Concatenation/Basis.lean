@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Spanning
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # The quiver Hecke algebra is free over a concatenation
@@ -59,41 +58,6 @@ namespace QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n m : ℕ}
-
-/-- The reduced expression of `u (σ ⊕ τ)`: the chosen word of the shuffle `u`, followed by the
-standard reduced words of `σ` and `τ` placed on the two blocks. -/
-private def shuffleBlockWord (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
-    (w : Equiv.Perm (Fin (n + m))) : List (Fin (n + m - 1)) :=
-  let p := (minimalCosetRepProdFinSumPermEquiv n m).symm w
-  ω p.1 ++ (((permCoxeterSystem n).reducedWord p.2.1).map
-      (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
-    ((permCoxeterSystem m).reducedWord p.2.2).map
-      (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1))))
-
-private theorem shuffleBlockWord_spec (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
-    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
-      (permCoxeterSystem (n + m)).IsReduced (ω u))
-    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
-      (permCoxeterSystem (n + m)).wordProd (ω u) = u) (w : Equiv.Perm (Fin (n + m))) :
-    (permCoxeterSystem (n + m)).IsReduced (shuffleBlockWord ω w) ∧
-      (permCoxeterSystem (n + m)).wordProd (shuffleBlockWord ω w) = w := by
-  set p := (minimalCosetRepProdFinSumPermEquiv n m).symm w with hp
-  have hw : w = p.1.val * Equiv.Perm.finSumPerm p.2.1 p.2.2 := by
-    rw [← minimalCosetRepProdFinSumPermEquiv_apply, hp, Equiv.apply_symm_apply]
-  have hblock := permCoxeterSystem_wordProd_append_map (k := n) (l := m)
-    ((permCoxeterSystem n).reducedWord p.2.1) ((permCoxeterSystem m).reducedWord p.2.2)
-  simp only [CoxeterSystem.wordProd_reducedWord] at hblock
-  have hmem : Equiv.Perm.finSumPerm p.2.1 p.2.2 ∈
-      (permCoxeterSystem (n + m)).parabolic (blockParabolicSet n m) := by
-    rw [permCoxeterSystem_parabolic_blockParabolicSet]
-    exact ⟨p.2, Equiv.Perm.finSumPermHom_apply _⟩
-  refine ⟨?_, ?_⟩
-  · refine (hω _ p.1.property).append_of_length_mul (permCoxeterSystem_isReduced_append_map
-      ((permCoxeterSystem n).isReduced_reducedWord _)
-      ((permCoxeterSystem m).isReduced_reducedWord _)) ?_
-    rw [hprod _ p.1.property, hblock]
-    exact (permCoxeterSystem (n + m)).length_mul_of_isMinimalCosetRep p.1.property hmem
-  · rw [shuffleBlockWord, CoxeterSystem.wordProd_append, hprod _ p.1.property, ← hp, hblock, hw]
 
 omit [Fintype I] [DecidableEq I] in
 /-- The index equivalence matching the product of the tensor product bases with the quiver Hecke
@@ -157,7 +121,7 @@ theorem shuffleConcatMap_bijective (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
       basisOfReducedWords_apply, Pi.basis_apply, shuffleConcatMap_apply,
       Finset.sum_eq_single u (fun v _ hv ↦ by simp [hv]) (by simp)]
     simp only [Pi.single_eq_same, Module.Basis.tensorProduct_apply, bn, bm,
-      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e, shuffleBlockWord,
+      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e, shuffleBlockWord_apply,
       Equiv.symm_apply_apply]
     simp only [List.map_append, List.prod_append, mul_assoc]
   rw [h]
