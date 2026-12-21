@@ -128,11 +128,9 @@ theorem sumCond_map_piCongrLeft [SigmaFinite μ] (n k : ℕ) (σ : Equiv.Perm (F
 
 /-- The set of words of a given sum has finite mass. -/
 private theorem wordLaw_setOf_sum_eq_ne_top [SigmaFinite μ] (n k : ℕ) :
-    wordLaw μ n {w | ∑ i, w i = k} ≠ ∞ := by
-  refine (Set.Finite.measure_lt_top_of_sigmaFinite ?_).ne
-  refine (Set.Finite.pi (t := fun _ : Fin n ↦ Iic k) fun _ ↦ finite_Iic k).subset fun w hw i _ ↦ ?_
-  rw [mem_ofPred_eq] at hw
-  exact hw ▸ Finset.single_le_sum (fun j _ ↦ Nat.zero_le (w j)) (Finset.mem_univ i)
+    wordLaw μ n {w | ∑ i, w i = k} ≠ ∞ :=
+  ((Finset.Nat.antidiagonalTuple n k).finite_toSet.subset fun _ hw ↦
+    Finset.Nat.mem_antidiagonalTuple.2 hw).measure_lt_top_of_sigmaFinite.ne
 
 /-- The sum of no letters is `0`. -/
 @[simp]
@@ -187,30 +185,28 @@ theorem wordLaw_real_take_sum [SigmaFinite μ] {r n : ℕ} (h : r ≤ n) (k : �
   -- `k - ∑ i, u i`, which needs `∑ i, u i ≤ k`.
   have htake (a : Fin r → ℕ) (b : Fin s → ℕ) : Fin.take r h (Fin.append a b) = a :=
     (Fin.take_append_left r le_rfl a b).trans (Fin.take_eq_self a)
+  have hset : (fun z : (Fin r → ℕ) × (Fin s → ℕ) ↦ Fin.append z.1 z.2) ⁻¹'
+      {w | Fin.take r h w = u ∧ ∑ i, w i = k} =
+      {u} ×ˢ {v : Fin s → ℕ | ∑ i, u i + ∑ j, v j = k} := by
+    ext ⟨a, b⟩
+    simp only [mem_preimage, mem_ofPred_eq, htake, Fin.sum_univ_add, Fin.append_left,
+      Fin.append_right, mem_prod, mem_singleton_iff]
+    exact and_congr_right fun ha ↦ ha ▸ Iff.rfl
   rw [Nat.add_sub_cancel_left, measureReal_def,
     ← (measurePreserving_finAppend fun _ ↦ μ).measure_preimage
-      MeasurableSet.of_discrete.nullMeasurableSet]
+      MeasurableSet.of_discrete.nullMeasurableSet, hset, Measure.prod_prod]
   split_ifs with hk
-  · have hset : (fun z : (Fin r → ℕ) × (Fin s → ℕ) ↦ Fin.append z.1 z.2) ⁻¹'
-          {w | Fin.take r h w = u ∧ ∑ i, w i = k} =
-        {u} ×ˢ {v : Fin s → ℕ | ∑ j, v j = k - ∑ i, u i} := by
-      ext ⟨a, b⟩
-      simp only [mem_preimage, mem_ofPred_eq, htake, Fin.sum_univ_add, Fin.append_left,
-        Fin.append_right, mem_prod, mem_singleton_iff]
-      refine and_congr_right fun ha ↦ ?_
-      subst ha
+  · have hv : {v : Fin s → ℕ | ∑ i, u i + ∑ j, v j = k} = {v | ∑ j, v j = k - ∑ i, u i} := by
+      ext v
+      simp only [mem_ofPred_eq]
       omega
-    rw [hset, Measure.prod_prod, ENNReal.toReal_mul, Measure.pi_singleton, ENNReal.toReal_prod,
+    rw [hv, ENNReal.toReal_mul, Measure.pi_singleton, ENNReal.toReal_prod,
       sumMass_eq_wordLaw_real]
     simp only [measureReal_def]
-  · have hset : (fun z : (Fin r → ℕ) × (Fin s → ℕ) ↦ Fin.append z.1 z.2) ⁻¹'
-          {w | Fin.take r h w = u ∧ ∑ i, w i = k} = ∅ := by
-      refine Set.eq_empty_of_forall_notMem fun ⟨a, b⟩ hab ↦ hk ?_
-      simp only [mem_preimage, mem_ofPred_eq, htake, Fin.sum_univ_add, Fin.append_left,
-        Fin.append_right] at hab
-      obtain ⟨rfl, hab⟩ := hab
-      omega
-    rw [hset, measure_empty, ENNReal.toReal_zero]
+  · have hv : {v : Fin s → ℕ | ∑ i, u i + ∑ j, v j = k} = ∅ :=
+      eq_empty_of_forall_notMem fun v (hv : ∑ i, u i + ∑ j, v j = k) ↦
+        hk (hv ▸ Nat.le_add_right _ _)
+    rw [hv, measure_empty, mul_zero, ENNReal.toReal_zero]
 
 /-- The prefix formula: for `r ≤ n` and a prefix `u` of length `r` with sum `j`, the
 probability under `sumCond μ n k` that the first `r` letters are `u` is
@@ -221,9 +217,10 @@ theorem sumCond_real_take [SigmaFinite μ] {r n : ℕ} (h : r ≤ n) (k : ℕ) (
       if ∑ i, u i ≤ k then
         (∏ i, μ.real {u i}) * sumMass μ (n - r) (k - ∑ i, u i) / sumMass μ n k
       else 0 := by
-  rw [sumCond_def, measureReal_def, cond_apply .of_discrete, ENNReal.toReal_mul,
-    ENNReal.toReal_inv, ← measureReal_def, ← measureReal_def, ← sumMass_eq_wordLaw_real,
-    inter_comm, ← ofPred_and, wordLaw_real_take_sum]
+  rw [sumCond_def, measureReal_def, cond_apply .of_discrete,
+    inter_comm {w : Fin n → ℕ | ∑ i, w i = k}, ← ofPred_and]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ← measureReal_def,
+    ← sumMass_eq_wordLaw_real, wordLaw_real_take_sum]
   split_ifs <;> simp [div_eq_inv_mul]
 
 end TauCeti.Condensation
