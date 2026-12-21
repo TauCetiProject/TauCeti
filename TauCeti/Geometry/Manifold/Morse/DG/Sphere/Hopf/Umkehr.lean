@@ -28,15 +28,18 @@ maximum detects the shriek map of a point
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`),
 for a continuation chain system `T` representing fundamental classes of the continuation spaces.
 So in degree `-3` the shriek map kills no nonzero class
-(`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2`): every nonzero class of
-degree `-3` lives over the fundamental class of `S²`, in the sense of Barraud, Damian, Humilière and
-Oancea (Definition 2.3). Over a nontrivial ring, a generator of degree `-3`, playing the part of
-`[S³]`, whose component at the maximum is the class `[S¹]` of the fibre exists and lives over the
-fundamental class
+(`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2`). This is the DG Morse
+counterpart of the statement that every nonzero class of degree `-3` lives over the fundamental
+class of `S²`, in the sense of Barraud, Damian, Humilière and Oancea (Definition 2.3): `i_!` is
+nonzero on these classes. Over a nontrivial ring, a generator of degree `-3`, playing the part of
+`[S³]`, whose component at the maximum is the class `[S¹]` of the fibre exists and is not killed
+by `i_!`
 (`exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero_hopfSphere2`,
-in the same namespace). This is the DG Morse form of the statement that `[S³]` lives over
-`[S²]`, whose topological form is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`;
-the generator is not identified here with the fundamental class of `S³`.
+in the same namespace). This is the DG Morse counterpart of the statement that `[S³]` lives over
+`[S²]`, whose topological form is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`.
+The DG Morse homology is not identified here with `H_*(S³)`, the generator is not identified with
+the fundamental class of `S³`, and the predicate `TauCeti.LivesOverFundamentalClass` is not proved
+here.
 The value `i_![S³] = [S¹]` itself is not computed here: it reads the DG Morse homology of the point
 as `H(𝓕)` and needs the action on `H₁(F')` of the class of the entry of the cochain continuation
 cocycle between the minima, which multiplies the component at the maximum
@@ -55,7 +58,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
   local system of the Hopf fibration.
 * `exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero_hopfSphere2`: a
   class of degree `-3` playing the part of `[S³]`, whose component at the maximum is the class
-  `[S¹]` of the fibre, lives over the fundamental class of `S²`.
+  `[S¹]` of the fibre, is not killed by the shriek map of a point.
 
 ## References
 
@@ -196,15 +199,16 @@ namespace IsMorseSmaleMap
 variable (hφs : IsMorseSmaleMap hX₀ hX₁ φ)
 
 include hφs h₀ h₁ hf₀ hxmax hzmax in
-/-- **Every nonzero class of degree `-3` lives over the fundamental class of `S²`.** Let `-f₀` have
+/-- **In degree `-3` the shriek map of a point kills no nonzero class.** Let `-f₀` have
 a single critical point `x_max`, so that the Umkehr map along the Morse–Smale map `φ : M → S²` is
 the shriek map `i_!` of the inclusion of a point, and let `T` represent classes `μ` of the
 continuation spaces, fundamental from `x_max` to the critical point `z_max` of top index of
 `-sphereHeight w` whose basin contains `φ x_max`. Then on the DG Morse homology of `S²` in degree
 `-3`, with coefficients in the DG local system `C_*(F')` of the Hopf fibration, the shriek map
 `i_!` kills exactly the zero class. The homology in this degree is free of rank one on a
-generator playing the part of `[S³]`, so this generator, the DG Morse form of `[S³]`, lives over the
-fundamental class of `S²`. -/
+generator playing the part of `[S³]`, so `i_!` is nonzero on this generator: the DG Morse
+counterpart of `[S³]` living over the fundamental class of `S²`. The predicate
+`TauCeti.LivesOverFundamentalClass` is not proved here. -/
 theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
@@ -221,7 +225,7 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2
     (sphereHeight_neg w).symm).1.eq_iff' (map_zero _)
 
 include hφs h₀ h₁ hf₀ hxmax hzmax in
-/-- **The DG Morse form of `[S³]` lives over the fundamental class of `S²`.** Under the
+/-- **The shriek map of a point does not kill the DG Morse form of `[S³]`.** Under the
 hypotheses of `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2`, over a nontrivial ring,
 let `e₀` be a point of the fibre `F'` and `x` the attaching cycle of the top cell of `S²`, so that
 `e₀ · x` is a cycle of the circle fibre whose class `[S¹]` generates `H₁(F')`. Then the DG Morse

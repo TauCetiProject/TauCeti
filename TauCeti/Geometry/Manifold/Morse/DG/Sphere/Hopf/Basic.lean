@@ -486,9 +486,10 @@ include hp in
 as `TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2`
 provides. The component at the maximum sends its class to the class of `x₀ · x` in
 `H^{-1}(C_*(F')) = H₁(F')`, a generator of the homology of the circle fibre of the Hopf map
-(`TauCeti.exists_smul_op_sphereAttachingChain_smul_point_add_eq_hopfSphere2`). This is the DG Morse
-form of `j_![S³] = [S¹]`, with the component at the maximum in the place of the shriek map of the
-inclusion of a point. -/
+(`TauCeti.exists_smul_op_sphereAttachingChain_smul_point_add_eq_hopfSphere2`). So the component at
+the maximum sends the generator to `[S¹]`. It is related to the shriek map `i_!` of the inclusion
+of a point in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr` only up to an entry of the
+continuation cocycle between the minima, and the value of `i_!` is not computed. -/
 theorem coe_dgMorseMaxComponent_homologyπ_hopfSphere2 (g : (𝒦).X (-3))
     (hg : ((𝒦).d (-3) (-3 + 1)).hom g = 0) (hgp : (𝒦e (-3) g : _ → 𝓕) p = α₁) :
     (μ (((𝒦).homologyπ (-3)).hom ((𝒦).moduleCatCyclesMk g (-3 + 1) (by simp) hg)) :
