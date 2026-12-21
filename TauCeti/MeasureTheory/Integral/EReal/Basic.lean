@@ -153,10 +153,10 @@ theorem integrable_toReal_of_erealIntegral_ne_bot_of_ne_top (hf : AEMeasurable f
     Integrable (fun x ↦ (f x).toReal) μ := by
   have hN : ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞ := erealIntegral_eq_bot_iff.not.1 hbot
   have hP : ∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ := fun hP ↦ htop (erealIntegral_eq_top_iff.2 ⟨hP, hN⟩)
-  refine ⟨hf.ereal_toReal.aestronglyMeasurable, ?_⟩
+  refine ⟨hf.ereal_toReal.aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.2 ?_⟩
   -- `|f x|` is at most the sum of the positive and the negative part of `f x`.
-  refine ((lintegral_mono fun x ↦ ?_).trans_lt ((lintegral_add_left'
-    hf.ereal_toENNReal _).trans_lt (ENNReal.add_lt_top.2 ⟨hP.lt_top, hN.lt_top⟩)) :)
+  refine (lintegral_mono fun x ↦ ?_).trans_lt ((lintegral_add_left'
+    hf.ereal_toENNReal _).trans_lt (ENNReal.add_lt_top.2 ⟨hP.lt_top, hN.lt_top⟩))
   dsimp only
   generalize f x = a
   induction a using EReal.rec with
