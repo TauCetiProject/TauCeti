@@ -28,8 +28,8 @@ The real Gram matrix is the form in which positive definiteness enters analytic 
 Euclidean space, and the integral Gram matrix is the form in which it is checked on explicit
 lattices; these equivalences let either be used for `IsPosDef`. Ordered scalar extension uses
 `LinearMap.BilinForm.posDef_toQuadraticMap_baseChange_iff`. The Gram-matrix comparisons use
-rational congruence (`TauCeti.Matrix.posDef_map_ratCast_iff`) and clearing denominators
-(`TauCeti.Matrix.posDef_map_intCast_iff`).
+rational congruence (`Matrix.posDef_map_ratCast_iff`) and clearing denominators
+(`Matrix.posDef_map_intCast_iff`).
 
 ## Main results
 
@@ -114,8 +114,6 @@ definite**, and more generally its cast to any linearly ordered field `K` whose 
 order of the trivial star. -/
 theorem isPosDef_iff_posDef_map_gramMatrix {ι : Type*} [Finite ι] (b : Basis ι ℤ L) :
     L.IsPosDef ↔ ((L.gramMatrix b).map (Int.cast : ℤ → K)).PosDef := by
-  rw [L.isPosDef_iff_posDef_gramMatrix b, ← Matrix.posDef_map_intCast_iff,
-    ← Matrix.posDef_map_ratCast_iff (K := K), Matrix.map_map]
-  simp only [Function.comp_def, Rat.cast_intCast]
+  rw [L.isPosDef_iff_posDef_gramMatrix b, ← Matrix.posDef_map_intCast_iff (K := K)]
 
 end TauCeti.IntegralLattice
