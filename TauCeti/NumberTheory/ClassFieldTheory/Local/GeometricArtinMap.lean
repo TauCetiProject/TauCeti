@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 
 /-!
@@ -42,7 +43,9 @@ those of `artinMap K` read through inversion.
   (`exists_normalizedValuation_eq_and_geometricArtinMap_eq`).
 * Its finite restrictions are the inverses of the finite local Artin maps
   (`geometricArtinMap_restrict`), it is functorial for the norm of a finite extension
-  (`geometricArtinMap_norm`), and it is natural in the local field (`geometricArtinMap_congr`).
+  (`geometricArtinMap_norm`), also when `G_L` is carried into `G_K` by any isomorphism of algebraic
+  closures extending the embedding (`geometricArtinMap_norm_of_semiconj`), and it is natural in the
+  local field (`geometricArtinMap_congr`).
 
 ## Main definitions
 
@@ -182,6 +185,23 @@ theorem geometricArtinMap_norm (x : Lˣ) (τ : Field.absoluteGaloisGroup L)
   rw [geometricArtinMap_apply, ← artinMap_norm L iota x τ⁻¹ (by
     rw [QuotientGroup.mk_inv, hτ, geometricArtinMap_apply, inv_inv]), map_inv,
     QuotientGroup.mk_inv, inv_inv]
+
+/-- **Norm functoriality along an isomorphism of algebraic closures.** Let `L/K` be a finite
+extension of nonarchimedean local fields, embedded in `Kˢ` by `iota`, and let
+`e : AlgebraicClosure L ≃+* AlgebraicClosure K` extend `iota`. If `τ ∈ G_L` represents the
+geometric Artin symbol of `x ∈ Lˣ` and `τ' ∈ G_K` satisfies `e ∘ τ = τ' ∘ e`, then `τ'` represents
+the geometric Artin symbol of `N_{L/K} x`. -/
+theorem geometricArtinMap_norm_of_semiconj (e : AlgebraicClosure L ≃+* AlgebraicClosure K)
+    (he : ∀ y : L, e (algebraMap L (AlgebraicClosure L) y) = iota y) (x : Lˣ)
+    (τ : Field.absoluteGaloisGroup L) (τ' : Field.absoluteGaloisGroup K)
+    (hττ' : ∀ y, e (τ.toRingEquiv y) = τ'.toRingEquiv (e y))
+    (hτ : (τ : Field.absoluteGaloisGroupAbelianization L) = geometricArtinMap L x) :
+    (τ' : Field.absoluteGaloisGroupAbelianization K) =
+      geometricArtinMap K (Algebra.normUnits K x) := by
+  -- `absoluteGaloisGroupExtend K L iota τ` is a conjugate of `τ'`, invisible in `G_K^ab`.
+  obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K L iota e he
+  rw [← geometricArtinMap_norm L iota x τ hτ, hγ τ τ' hττ', QuotientGroup.mk_mul,
+    QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
 
 end Norm
 

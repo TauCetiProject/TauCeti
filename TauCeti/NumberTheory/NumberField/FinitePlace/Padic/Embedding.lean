@@ -81,8 +81,10 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
   `RingHom.norm_adicCompletionExtension_le_iff`, `RingHom.norm_adicCompletionExtension_le_one_iff`,
   `RingHom.norm_adicCompletionExtension_eq_iff`: its norm is the local-degree root of the norm of
   `E_v`, so it compares norms as the valuation of `E_v` does.
-* `RingHom.asIdeal_padicPrime_comp`, `RingHom.padicPrime_comp_ringEquiv`: the prime of `σ ∘ g`,
-  for a field embedding (or isomorphism) `g`, is the contraction of the prime of `σ` along `g`.
+* `RingHom.asIdeal_padicPrime_comp`, `RingHom.padicPrime_comp_ringEquiv`,
+  `RingHom.liesOver_padicPrime_comp_algebraMap`: the prime of `σ ∘ g`,
+  for a field embedding (or isomorphism) `g`, is the contraction of the prime of `σ` along `g`; in
+  a tower `K ⊆ L ⊆ Ω`, the prime of `L` induced by an embedding of `Ω` lies over that of `K`.
 
 ## References
 
@@ -365,5 +367,16 @@ theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : 
   refine HeightOneSpectrum.ext ?_
   rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
   rw [← RingOfIntegers.mapRingEquiv_toRingHom]
+
+/-- **Primes of embeddings in a tower.** For number fields `K ⊆ L` inside a field `Ω` and an
+embedding `e` of `Ω`, the prime of `L` induced by `e` lies over the prime of `K` induced by `e`. -/
+instance liesOver_padicPrime_comp_algebraMap {K L Ω : Type*} [Field K] [NumberField K] [Field L]
+    [NumberField L] [Algebra K L] [Field Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω]
+    (e : Ω →+* F) :
+    ((e.comp (algebraMap L Ω)).padicPrime p).asIdeal.LiesOver
+      ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal := by
+  rw [Ideal.liesOver_iff, IsScalarTower.algebraMap_eq K L Ω, ← RingHom.comp_assoc,
+    asIdeal_padicPrime_comp]
+  rfl
 
 end RingHom
