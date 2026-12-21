@@ -60,7 +60,8 @@ The convergence, the masses and the trees all pass to a further subsequence
 levels read at heights, each extracted again with trees along every subsequence, are extracted
 again along one subsequence, between the same orbits
 (`exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono`, also used for the levels
-along long necks in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Tree`).
+along half-cylinders in `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree` and along long necks
+in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Tree`).
 
 The trees are those of `exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`, in the
 same namespace (in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`), built on a bounded open set
@@ -349,7 +350,8 @@ bubbling point.** Let `e` be injective, and let levels `v i`, running from orbit
 sets `Z i`. Suppose that along every subsequence `ψ`, the maps read at the heights of each level
 have along a further subsequence a limit `v'` off the translates of a finite set `Z'`, with masses
 `μ` and a bubble tree at every point of `Z'`, as the one-height theorems
-`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical` and
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical`,
+`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ici` and
 `exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo` give. Then this holds along one
 subsequence `ψ` at the heights of every level, and every new limit runs between the same orbits as
 its level: off the translates of `Z i` and `Z'` both are limits of the same maps, so they agree far

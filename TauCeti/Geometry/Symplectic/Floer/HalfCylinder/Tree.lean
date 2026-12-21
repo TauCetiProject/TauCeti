@@ -12,8 +12,6 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
-import TauCeti.MeasureTheory.Measure.BubblingSet
-import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -48,11 +46,13 @@ All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
   subsequence, the chain of levels along the end carries at every bubbling point of every level a
   mass and a bubble tree of that mass. For each of the finitely many heights, the translates at
   that height have a limit with masses and trees along a further subsequence, and one subsequence
-  serves for all of them
-  (`TauCeti.extraction_forall_mem_finset`). This limit is the level at that height off the
-  translates of the two finite sets of bubbling points, where both are limits of the same maps, so
-  it agrees with the level far out along both ends, where there are no bubbling points, and runs
-  between the same two orbits. It replaces the level in the chain.
+  serves for all of them. This limit is the level at that height off the translates of the two
+  finite sets of bubbling points, where both are limits of the same maps, so it agrees with the
+  level far out along both ends, where there are no bubbling points, and runs between the same two
+  orbits. It replaces the level in the chain. The extraction is that of
+  `exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono` (in
+  `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree`), shared with the levels along
+  long necks, applied to the one-height tree theorem.
 
 As recorded in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`, a bubble tree does not record
 that no energy is lost on the necks between its levels, so the energy identity, that the areas of
@@ -213,45 +213,6 @@ theorem exists_pos_forall_exists_isBubbleTree_off_translates_add_Ici
 
 variable [FiniteDimensional ℝ F]
 
-variable (ω H J e) in
-/-- The maps `w n` converge to `v`, off the translates `Z + (0, ℤ)` of a finite set `Z` of the strip
-with `#Z * κ ≤ E₀`, as a Floer cylinder of finite energy with a mass `μ z ≥ κ` and a bubble tree of
-that mass at every point `z` of `Z`. -/
-private def IsTreeLimit (κ E₀ : ℝ) (w : ℕ → ℝ × ℝ → M) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M)
-    (μ : ℝ × ℝ → ℝ) : Prop :=
-  (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * κ ≤ E₀ ∧
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
-    (∀ s t, v (s, t + 1) = v (s, t)) ∧
-    TendstoLocallyUniformlyOn (fun n ↦ e ∘ w n) (e ∘ v) atTop
-      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
-    (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v y).toLinearMap) ∧
-    IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v) (univ ×ˢ Ico 0 1) ∧
-    (∀ z ∈ Z, κ ≤ μ z) ∧
-    (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (w n) y) atTop
-      (𝓝 (μ z + ∫ y in ball z ε \ {z},
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y))) ∧
-    (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y) +
-      ∑ z ∈ Z, μ z ≤ E₀ ∧
-    ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
-      ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H w.2) J₀ e η w (fun _ ↦ 0) (fun _ ↦ 1) z
-        (μ z)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] in
-/-- A tree limit along a sequence is a tree limit along every subsequence. -/
-private theorem IsTreeLimit.comp_strictMono {κ E₀ : ℝ} {w : ℕ → ℝ × ℝ → M}
-    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {μ : ℝ × ℝ → ℝ}
-    (h : IsTreeLimit ω H J e κ E₀ w Z v μ) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
-    IsTreeLimit ω H J e κ E₀ (w ∘ ψ) Z v μ := by
-  unfold IsTreeLimit at h ⊢
-  obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hκμ, hμ, hμE, htree⟩ := h
-  exact ⟨hZ, hcard, hvC1, hvper, hconv.comp_tendsto hψ.tendsto_atTop, hvfl, hvint, hκμ,
-    fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp hψ.tendsto_atTop, hμE,
-    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hψ⟩⟩
-
 /-- **Breaking Floer half-cylinders in a closed manifold converge to a chain of levels with a bubble
 tree at every bubbling point of every level.** Under the hypotheses of
 `exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`, with moreover every structure `J_t` a
@@ -359,40 +320,17 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, ⟨D, hlight⟩, γ, Z, v, hγm, hγ, hlevi, hbase⟩ :=
     hlev hab hu hper hfl hint hE hx₁ hux₁
   -- Along a further subsequence `ψ`, the translates at every height have a limit with masses and
-  -- bubble trees.
-  obtain ⟨ψ, hψ, htree⟩ := extraction_forall_mem_finset (s := (Finset.univ : Finset (Fin m)))
-    (P := fun i ψ ↦ ∃ Z' v' μ, IsTreeLimit ω H J e κ E₀
-      (fun n z ↦ u (φ (ψ n)) (z + (σ i (ψ n), 0))) Z' v' μ)
-    (fun i _ ψ hψ ↦ by
-      obtain ⟨χ, Z', v', μ, hχ, hZ', hcard, hvC1, hvper, hconv, hvfl, hvint, hκμ, hμ, hμE,
-          htree⟩ :=
-        htr (u := fun n ↦ u (φ (ψ n))) (R := fun n ↦ σ i (ψ n))
-          ((htop i).comp hψ.tendsto_atTop) hab (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
-          (fun _ ↦ hint _) fun _ ↦ hE _
-      exact ⟨χ, hχ, Z', v', μ, hZ', hcard, hvC1, hvper, hconv, hvfl, hvint, hκμ, hμ, hμE, htree⟩)
-    fun i _ ψ ψ' hψ' ⟨Z', v', μ, h⟩ ↦ ⟨Z', v', μ, h.comp_strictMono hψ'⟩
-  choose Z' v' μ hv' using fun i ↦ htree i (Finset.mem_univ i)
-  refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
+  -- bubble trees, which runs between the orbits of the level at that height.
+  obtain ⟨ψ, hψ, htree⟩ := exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono
+    (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) (J := fun z ↦ J z.2) (u := fun n ↦ u (φ n)) he_inj
+    (fun i ↦ by obtain ⟨-, -, -, -, hconvi, -⟩ := hlevi i; exact hconvi)
+    (fun i ↦ by obtain ⟨-, -, -, -, -, -, -, -, hendsi⟩ := hlevi i; exact hendsi) fun i ψ hψ ↦
+      htr (u := fun n ↦ u (φ (ψ n))) (R := fun n ↦ σ i (ψ n)) ((htop i).comp hψ.tendsto_atTop)
+        hab (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) fun _ ↦ hE _
+  choose Z' v' μ hv' using htree
+  exact ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
     fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), ⟨D, fun n s ↦ hlight (ψ n) s⟩, γ, Z', v', μ,
-    hγm, hγ, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ hbase (hψ.comp hχ) hg hx hgx⟩
-  have hvi := hv' i
-  unfold IsTreeLimit at hvi
-  obtain ⟨hZ', hcard, hvC1, hvper, hconv', hvfl, hvint, hκμ, hμ, hμE, htree⟩ := hvi
-  obtain ⟨-, -, -, -, hconv, -, -, -, hUs, hps, hUe, hpe⟩ := hlevi i
-  -- Both `v i` and `v' i` are limits of the translates at the height `σ i` along `φ ∘ ψ`, so they
-  -- agree far out along both ends, and `v' i` runs between the orbits of the level `v i`.
-  have hconvψ := hconv.comp_tendsto hψ.tendsto_atTop
-  have hagree {l : Filter ℝ} (hl : ∀ a, ∀ᶠ s in l, s ≠ a) :
-      ∀ᶠ s in l, ∀ t, v' i (s, t) = v i (s, t) :=
-    (eventually_forall_eq_of_forall_fract_snd_notMem (fun _ hz ↦ hconvψ.tendsto_at hz)
-      (fun _ hz ↦ hconv'.tendsto_at hz) hl).mono fun _ h t ↦ he_inj (h t)
-  have hs := hagree fun a ↦ eventually_ne_atBot a
-  have hs' := hagree fun a ↦ eventually_ne_atTop a
-  exact ⟨hZ', hcard, hvC1, hvper, hconv', hvfl, hvint, hκμ, hμ, hμE, htree,
-    (tendstoUniformly_congr (hs.mono fun _ h ↦ funext fun t ↦ by simp only [h t])).1 hUs,
-    fun t ↦ (hps t).congr' (hs.mono fun _ h ↦ (h t).symm),
-    (tendstoUniformly_congr (hs'.mono fun _ h ↦ funext fun t ↦ by simp only [h t])).1 hUe,
-    fun t ↦ (hpe t).congr' (hs'.mono fun _ h ↦ (h t).symm)⟩
+    hγm, hγ, hv', fun χ hχ g hg x hx hgx ↦ hbase (hψ.comp hχ) hg hx hgx⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
