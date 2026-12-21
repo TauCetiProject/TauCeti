@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
-import Mathlib.Algebra.Category.ModuleCat.Limits
 import Mathlib.Algebra.Homology.Single
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
