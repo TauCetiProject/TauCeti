@@ -10,8 +10,6 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
-public import Mathlib.Algebra.Ring.Action.Group
-public import Mathlib.GroupTheory.GroupAction.Hom
 import Mathlib.Algebra.Group.Action.Hom
 import Mathlib.Algebra.Group.Equiv.Opposite
 import Mathlib.Algebra.Group.Int.TypeTags
@@ -183,24 +181,6 @@ theorem apply_smul_of_apply_ofAdd_one_smul {α β : Type*}
     (h : ∀ x, f (Multiplicative.ofAdd (1 : ℤ) • x) = Multiplicative.ofAdd (1 : ℤ) • f x)
     (j : Multiplicative ℤ) (x : α) : f (j • x) = j • f x := by
   simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] using apply_zpow_smul h j.toAdd x
-
-/-- A ring homomorphism intertwining the shift generators is equivariant for the action of
-the multiplicative integers. -/
-def mulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
-    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
-    (f : K →+* L)
-    (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (.ofAdd 1)) =
-      (MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (.ofAdd 1) : L →+* L).comp f) :
-    K →+*[Multiplicative ℤ] L where
-  toRingHom := f
-  map_smul' j x :=
-    apply_smul_of_apply_ofAdd_one_smul (DFunLike.congr_fun hf) j x
-
-/-- The equivariant homomorphism acts by the original ring homomorphism. -/
-@[simp] theorem mulSemiringActionHomOfComp_apply {K L : Type*} [Semiring K] [Semiring L]
-    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
-    (f : K →+* L) (hf) (x : K) :
-    mulSemiringActionHomOfComp f hf x = f x := (rfl)
 
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,

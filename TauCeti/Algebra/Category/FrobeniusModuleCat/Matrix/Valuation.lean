@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.AddGroupWithTop
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
-public import TauCeti.Algebra.Order.AddGroupWithTop
 import Mathlib.LinearAlgebra.Determinant
 
 /-!
@@ -29,7 +28,8 @@ universe u
 /-- A valuation invariant under the coefficient endomorphism takes the same value on the
 system-matrix determinant in any two bases. -/
 theorem val_det_systemMatrix_eq {K : Type u} [CommRing K] [Nontrivial K] {σ : K →+* K}
-    {v : AddValuation K (WithTop ℝ)} (hv : ∀ x, v (σ x) = v x)
+    {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
+    {v : AddValuation K (WithTop Γ)} (hv : ∀ x, v (σ x) = v x)
     (M : FrobeniusModuleCat σ) {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     (b : Basis ι K M.carrier) (b' : Basis κ K M.carrier) :
     v (M.systemMatrix b).val.det = v (M.systemMatrix b').val.det := by
@@ -40,8 +40,10 @@ theorem val_det_systemMatrix_eq {K : Type u} [CommRing K] [Nontrivial K] {σ : K
   have hu : IsUnit (b.toMatrix (b'.reindex e)).det := by
     simpa only [Basis.det_apply] using b.isUnit_det (b'.reindex e)
   have hne : v (b.toMatrix (b'.reindex e)).det ≠ ⊤ := by
-    change v.toValuation (b.toMatrix (b'.reindex e)).det ≠ 0
-    exact (hu.map v.toValuation.toMonoidHom).ne_zero
+    intro htop
+    have h := congrArg v hu.unit.mul_inv
+    rw [v.map_mul, hu.unit_spec, htop, top_add, v.map_one] at h
+    exact WithTop.top_ne_coe (a := 0) h
   exact WithTop.add_right_cancel hne (by simpa only [add_comm] using hdet)
 
 end TauCeti.FrobeniusModuleCat

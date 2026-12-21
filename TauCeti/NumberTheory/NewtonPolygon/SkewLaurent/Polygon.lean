@@ -13,11 +13,11 @@ import TauCeti.Analysis.Convex.Sequence.Rationality
 /-!
 # Global invariants of skew Laurent Newton polygons
 
-For a nonzero skew Laurent operator `P` over a division ring `L` with an additive valuation
-`v : AddValuation L (WithTop ℝ)`, shifting the support interval `[laurentInfDegree P,
-laurentSupDegree P]` to `[0, degWidth P]` produces a finite convex polygon represented by
-`TauCeti.FiniteSlopeData`. Reading off its slope multiset gives four global properties of
-`SkewMonoidAlgebra.newtonSlopeMultiplicity`:
+Over any ring, the contact points of a lower Newton face give finite support and rationality
+for `SkewMonoidAlgebra.newtonSlopeMultiplicity`. For a nonzero skew Laurent operator `P` over
+a division ring, translating its support interval to `[0, degWidth P]` gives a finite convex
+polygon represented by `TauCeti.FiniteSlopeData`. The slope multiset gives the width and
+weighted-sum identities.
 
 * `finite_support_newtonSlopeMultiplicity`: only finitely many geometric slopes have nonzero
   multiplicity;

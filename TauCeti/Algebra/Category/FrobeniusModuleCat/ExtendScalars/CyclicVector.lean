@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Presentation
-public import TauCeti.Algebra.Group.Action.Pow
+public import TauCeti.Algebra.Ring.Action.Int
 
 /-!
 # Scalar extension of cyclic vectors
@@ -31,20 +31,11 @@ variable {K L : Type u} [CommRing K] [CommRing L]
 local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
 
-/-- Extending scalars along a shift-equivariant ring homomorphism sends a cyclic vector `e` to the
-cyclic vector `1 ⊗ e`, and applies the coefficient map to its cyclic operator. -/
-theorem isCyclicVector_extendScalars (f : K →+* L)
+private theorem extendScalars_frobenius_iterate_tmul_one (f : K →+* L)
     (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
-    letI := f.toAlgebra
-    ∃ h' : IsCyclicVector L ((extendScalars f hf).obj M).frobenius.toAddMonoidHom n
-        ((1 : L) ⊗ₜ[K] e),
-      SkewPolynomial.toLaurent L (cyclicOperator h') =
-        SkewMonoidAlgebra.mapRingHom (mulSemiringActionHomOfComp f hf)
-          (SkewPolynomial.toLaurent K (cyclicOperator h)) := by
-  let := f.toAlgebra
-  let eL : ((extendScalars f hf).obj M).carrier := (1 : L) ⊗ₜ[K] e
+    (M : FrobeniusModuleCat (σK : K →+* K)) (j : ℕ) (x : M.carrier) :
+    ((extendScalars f hf).obj M).frobenius^[j] ((1 : L) ⊗ₜ[K,f] x) =
+      (1 : L) ⊗ₜ[K,f] (M.frobenius^[j] x) := by
   have hs : Function.Semiconj
       (fun x ↦ (1 : L) ⊗ₜ[K,f] x) M.frobenius
       ((extendScalars f hf).obj M).frobenius := by
@@ -52,22 +43,52 @@ theorem isCyclicVector_extendScalars (f : K →+* L)
     have hstep := extendScalars_frobenius_tmul f hf M 1 x
     rw [map_one (σL : L →+* L)] at hstep
     exact hstep.symm
-  have hiter (j : ℕ) :
-      ((extendScalars f hf).obj M).frobenius^[j] eL = (1 : L) ⊗ₜ[K] (M.frobenius^[j] e) :=
-    (hs.iterate_right j e).symm
-  let bL : Basis (Fin n) L (((extendScalars f hf).obj M).carrier) := h.basis.baseChange L
-  have hbL (j : Fin n) : bL j = ((extendScalars f hf).obj M).frobenius^[j.val] eL := by
-    have h1 : bL j = (1 : L) ⊗ₜ[K] h.basis j := h.basis.baseChange_apply L j
-    have h2 : h.basis j = M.frobenius^[j.val] e := by
-      rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
-      exact h.basis_apply j
-    rw [h1, h2, ← hiter j.val]
-  have h' : IsCyclicVector L ((extendScalars f hf).obj M).frobenius.toAddMonoidHom n eL :=
-    IsCyclicVector.of_basis bL fun j ↦
-      (hbL j).trans
-        (congrFun (AddMonoid.End.coe_pow _
-          (((extendScalars f hf).obj M).frobenius.toAddMonoidHom) j.val) eL).symm
-  refine ⟨h', ?_⟩
+  exact (hs.iterate_right j x).symm
+
+private theorem cyclicBasis_baseChange_apply (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) (j : Fin n) :
+    let := f.toAlgebra
+    h.basis.baseChange L j =
+      ((extendScalars f hf).obj M).frobenius^[j.val] ((1 : L) ⊗ₜ[K] e) := by
+  let := f.toAlgebra
+  have hb : h.basis j = M.frobenius^[j.val] e := by
+    rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
+    exact h.basis_apply j
+  exact (h.basis.baseChange_apply L j).trans
+    ((congrArg (fun y ↦ (1 : L) ⊗ₜ[K] y) hb).trans
+      (extendScalars_frobenius_iterate_tmul_one f hf M j.val e).symm)
+
+/-- Equivariant scalar extension sends a cyclic vector `e` to the cyclic vector `1 ⊗ e`. -/
+theorem isCyclicVector_extendScalars (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
+    IsCyclicVector L ((extendScalars f hf).obj M).frobenius.toAddMonoidHom n
+      ((1 : L) ⊗ₜ[K,f] e) := by
+  let := f.toAlgebra
+  refine IsCyclicVector.of_basis (h.basis.baseChange L) fun j ↦ ?_
+  exact (cyclicBasis_baseChange_apply f hf h j).trans
+    (congrFun (AddMonoid.End.coe_pow _
+      (((extendScalars f hf).obj M).frobenius.toAddMonoidHom) j.val) _).symm
+
+/-- The Laurent cyclic operator of the extended cyclic vector is obtained by mapping the
+original coefficients along the equivariant ring homomorphism. -/
+theorem toLaurent_cyclicOperator_extendScalars (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
+    SkewPolynomial.toLaurent L (cyclicOperator (isCyclicVector_extendScalars f hf h)) =
+      SkewMonoidAlgebra.mapRingHom (mulSemiringActionHomOfComp f hf)
+        (SkewPolynomial.toLaurent K (cyclicOperator h)) := by
+  let := f.toAlgebra
+  let h' := isCyclicVector_extendScalars f hf h
+  have hbasis_eq : h'.basis = h.basis.baseChange L :=
+    Basis.eq_of_apply_eq fun j ↦ (h'.basis_apply j).trans
+      ((congrFun (AddMonoid.End.coe_pow _
+        (((extendScalars f hf).obj M).frobenius.toAddMonoidHom) j.val) _).trans
+        (cyclicBasis_baseChange_apply f hf h j).symm)
   ext a
   rw [coeff_mapRingHom, ← ofAdd_toAdd a]
   by_cases ha : 0 ≤ a.toAdd
@@ -77,11 +98,7 @@ theorem isCyclicVector_extendScalars (f : K →+* L)
     by_cases hlt : a.toAdd.toNat < n
     · rw [dite_eq_left hlt, dite_eq_left hlt, map_neg]
       congr 1
-      have hbasis_eq : h'.basis = bL :=
-        Basis.eq_of_apply_eq fun j ↦ by
-          rw [hbL, ← LinearMap.toAddMonoidHom_coe ((extendScalars f hf).obj M).frobenius]
-          exact h'.basis_apply j
-      rw [hbasis_eq, hiter n]
+      rw [hbasis_eq, extendScalars_frobenius_iterate_tmul_one f hf M]
       have hrepr := h.basis.baseChange_repr_tmul L 1 (M.frobenius^[n] e) ⟨a.toAdd.toNat, hlt⟩
       rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_one] at hrepr
       rw [mulSemiringActionHomOfComp_apply]
