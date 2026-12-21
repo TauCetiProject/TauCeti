@@ -126,6 +126,7 @@ theorem IsLocalizedModule.length_eq_length_localizedModule {A S M N : Type*} [Co
 /-- **The localized ring has the length of the localized module.** For a prime `𝔭` of `A`, the
 localization at `𝔭` of the `A`-module `A` has the same length over `A_𝔭` as the ring `A_𝔭` over
 itself. -/
+@[simp]
 theorem Ideal.length_localizedModule_self {A : Type*} [CommRing A] (𝔭 : Ideal A) [𝔭.IsPrime] :
     Module.length (Localization.AtPrime 𝔭) (LocalizedModule.AtPrime 𝔭 A) =
       Module.length (Localization.AtPrime 𝔭) (Localization.AtPrime 𝔭) :=

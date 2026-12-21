@@ -12,9 +12,8 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
+public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.LinearAlgebra.Pi.Detection
--- Proof-only: `QuotSMulTop` supplies the transport used to prove `length_quotient_lsmul_congr`;
--- no statement in this file mentions it.
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Data.ENat.BigOperators
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
@@ -22,7 +21,6 @@ import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.Ideal
-import Mathlib.RingTheory.QuotSMulTop
 import Mathlib.RingTheory.Support
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Pi
@@ -120,6 +118,9 @@ applies to the quotients appearing here without any further appeal to defeq.
   `TauCeti.isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes`: over a noetherian ring of
   dimension at most one, `A ⧸ (x)` and a finitely generated module killed by `x` have finite length
   when `x` lies outside every minimal prime.
+* `TauCeti.isFiniteLength_torsionBy_of_notMem_minimalPrimes` and
+  `TauCeti.isFiniteLength_quotSMulTop_of_notMem_minimalPrimes`: in that situation, the `x`-torsion
+  `M[x]` and the quotient `M ⧸ xM` of a finitely generated module `M` have finite length.
 * `TauCeti.isFiniteLength_of_nonZeroDivisor_mem_annihilator`: over a noetherian ring of dimension
   at most one, a finitely generated module killed by a non-zero-divisor has finite length; in
   particular a finitely generated torsion module does (`Module.IsTorsion.isFiniteLength`), such as
@@ -715,6 +716,22 @@ theorem isFiniteLength_of_nonZeroDivisor_mem_annihilator [IsNoetherianRing A]
     (hx : x ∈ nonZeroDivisors A) : IsFiniteLength A M :=
   isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes hxM fun _ hp hxp ↦
     notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp hx
+
+/-- In a Noetherian ring of Krull dimension at most one, the `x`-torsion of a finitely generated
+module has finite length when `x` lies outside every minimal prime. -/
+theorem isFiniteLength_torsionBy_of_notMem_minimalPrimes [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] [Module.Finite A M] {x : A} (hx : ∀ p ∈ minimalPrimes A, x ∉ p) :
+    IsFiniteLength A (Submodule.torsionBy A M x) :=
+  isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes (Module.mem_annihilator.mpr fun m ↦
+    Subtype.ext ((Submodule.mem_torsionBy_iff _ _).mp m.property)) hx
+
+/-- In a Noetherian ring of Krull dimension at most one, the quotient `M ⧸ xM` of a finitely
+generated module has finite length when `x` lies outside every minimal prime. -/
+theorem isFiniteLength_quotSMulTop_of_notMem_minimalPrimes [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] [Module.Finite A M] {x : A} (hx : ∀ p ∈ minimalPrimes A, x ∉ p) :
+    IsFiniteLength A (QuotSMulTop x M) :=
+  isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes
+    (QuotSMulTop.mem_annihilator (M := M) x) hx
 
 /-- In a Noetherian ring of Krull dimension at most one, a finitely generated torsion module has
 finite length. -/

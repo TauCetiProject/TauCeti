@@ -129,11 +129,6 @@ section Formula
 variable [IsNoetherianRing R] [Ring.KrullDimLE 1 R] {a : R} (ha : ∀ q ∈ minimalPrimes R, a ∉ q)
 include ha
 
-private lemma length_torsionBy_ne_top (M : Type*) [AddCommGroup M] [Module R M]
-    [Module.Finite R M] : Module.length R (torsionBy R M a) ≠ ⊤ :=
-  Module.length_ne_top_iff.mpr <| isFiniteLength_of_mem_annihilator_of_notMem_minimalPrimes
-    (Module.mem_annihilator.mpr fun m ↦ Subtype.ext ((mem_torsionBy_iff _ _).mp m.property)) ha
-
 omit [IsNoetherianRing R] in
 /-- The formula for a prime quotient `R ⧸ p`. If `p` is minimal, `a` acts injectively and both
 sides are `ord_{R/p}(a)`; otherwise `p` is maximal, `R ⧸ p` has finite length and the sum
@@ -203,7 +198,9 @@ private lemma length_quotSMulTop_eq_of_exact {N M P : Type*} [AddCommGroup N] [M
   rw [hN, hP] at h
   -- Cancel the finite lengths of the torsion of the outer terms.
   refine WithTop.add_left_cancel (WithTop.add_ne_top.mpr
-    ⟨length_torsionBy_ne_top ha N, length_torsionBy_ne_top ha P⟩) (h.trans ?_)
+    ⟨Module.length_ne_top_iff.mpr (isFiniteLength_torsionBy_of_notMem_minimalPrimes ha),
+      Module.length_ne_top_iff.mpr (isFiniteLength_torsionBy_of_notMem_minimalPrimes ha)⟩)
+    (h.trans ?_)
   rw [minimalPrimesSum_eq_add_of_exact a hf hg hfg]
   abel
 
