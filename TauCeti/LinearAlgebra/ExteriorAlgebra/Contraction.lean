@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.GroupTheory.Perm.Fin
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Order.Fin.Tuple
 import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
@@ -292,6 +293,25 @@ theorem ι_mul_basis {I : Type w} [LinearOrder I]
       (by simp [hi])
   · have h := basis_singleton_mul_basis_erase b i (insert i s) (Finset.mem_insert_self i s)
     rwa [Finset.erase_insert hi] at h
+
+/-- Inserting a vector at the front of an ordered exterior product contributes the sign
+that moves its index into sorted order. -/
+theorem ι_mul_prod_sort {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M]
+    [DecidableEq ι] [LinearOrder ι] (v : ι → M) (k : ι) (t : Finset ι) (hkt : k ∉ t) :
+    ExteriorAlgebra.ι S (v k) * ((t.sort.map v).map (ExteriorAlgebra.ι S)).prod =
+      TauCeti.ExteriorAlgebra.basisEraseSign k (insert k t) •
+        (((insert k t).sort.map v).map (ExteriorAlgebra.ι S)).prod := by
+  let f : (ι →₀ S) →ₗ[S] M := Finsupp.linearCombination S v
+  have h := congrArg (ExteriorAlgebra.map f)
+    (TauCeti.ExteriorAlgebra.ι_mul_basis (Finsupp.basisSingleOne : Module.Basis ι S (ι →₀ S)) k t)
+  simp only [ite_eq_right hkt, map_mul, map_zsmul_unit,
+    Module.Basis.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map,
+    Function.comp_def, ExteriorAlgebra.map_apply_ι, f, Finsupp.coe_basisSingleOne,
+    Finsupp.linearCombination_single, one_smul] at h
+  simp only [List.map_map, Function.comp_def]
+  convert h using 3
+  · ext; simp
+  · congr 2; ext; simp
 
 /-- Contracting an exterior-basis vector erases the contracted coordinate, with the shuffle sign
 that moves that coordinate to the front; it is zero when the coordinate is absent. -/

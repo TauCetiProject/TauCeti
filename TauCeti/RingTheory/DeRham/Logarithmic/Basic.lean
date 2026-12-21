@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.BigOperators.Associated
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.DeRham.FormallyEtale
@@ -366,7 +367,9 @@ theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
     (Finset.dvd_prod_of_mem x hi)
   simpa only [logBasisFactor_of_mem x s hi, h.unit_spec] using Units.mul_inv h.unit
 
-private theorem isUnit_logBasisFactor (i : ι) :
+/-- Every logarithmic basis factor is a unit in the localization. -/
+@[simp]
+theorem isUnit_logBasisFactor (i : ι) :
     IsUnit (logBasisFactor T x s i) := by
   classical
   by_cases hi : i ∈ s
@@ -395,15 +398,17 @@ theorem prod_mul_logBasisFactor (I : Finset ι) :
   rw [← logBasisCoeff_eq_prod, logBasisCoeff, map_prod, ← Finset.prod_mul_distrib]
   exact Finset.prod_eq_one fun i hi ↦ mul_logBasisFactor x s (Finset.mem_inter.mp hi).2
 
-private theorem prod_smul_logBasisCoeff (I : Finset ι) :
-    algebraMap R T (∏ i ∈ s, x i) * logBasisCoeff T x s I =
+/-- Multiplying the logarithmic basis factors by the full divisor equation leaves the
+product of the divisor coordinates omitted from the index. -/
+theorem prod_mul_prod_logBasisFactor (I : Finset ι) :
+    algebraMap R T (∏ i ∈ s, x i) * (∏ i ∈ I, logBasisFactor T x s i) =
       algebraMap R T (∏ i ∈ s \ I, x i) := by
   classical
   have hsplit : ∏ i ∈ s, x i = (∏ i ∈ I ∩ s, x i) * ∏ i ∈ s \ I, x i := by
     rw [Finset.inter_comm]
     exact (Finset.prod_inter_mul_prod_sdiff s I x).symm
   rw [hsplit, map_mul, mul_assoc, mul_comm (algebraMap R T (∏ i ∈ s \ I, x i)), ← mul_assoc,
-    logBasisCoeff_eq_prod, prod_mul_logBasisFactor x s I, one_mul]
+    prod_mul_logBasisFactor x s I, one_mul]
 
 end BasisFactors
 
@@ -417,17 +422,16 @@ private theorem prod_smul_logBasisVec {n : ℕ} (I : Set.powersetCard ι n) :
       pullback (IsScalarTower.toAlgHom A R T) n
         ((∏ i ∈ s \ I.val, x i) • b.exteriorPower n I) := by
   let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
-  rw [← IsScalarTower.algebraMap_smul (R := R) (A := T), smul_smul, prod_smul_logBasisCoeff,
+  rw [← IsScalarTower.algebraMap_smul (R := R) (A := T), smul_smul,
+    logBasisCoeff_eq_prod, prod_mul_prod_logBasisFactor,
     pullback_toAlgHom_smul, pullback_exteriorPower_basis b,
     ← IsScalarTower.algebraMap_smul (R := R) (A := T)]
 
 private theorem prod_logFactor_eq_logBasisCoeff {n : ℕ} (I : Set.powersetCard ι n) :
     ∏ k : Fin n, logBasisFactor T x s (Set.powersetCard.ofFinEmbEquiv.symm I k) =
       logBasisCoeff T x s I.val := by
-  rw [Set.powersetCard.prod_comp_ofFinEmbEquiv_symm I (logBasisFactor T x s), logBasisCoeff]
-  refine (Finset.prod_subset Finset.inter_subset_left fun i hi hni ↦ ?_).symm
-  have hns : i ∉ s := fun his ↦ hni (Finset.mem_inter.mpr ⟨hi, his⟩)
-  exact logBasisFactor_of_notMem x s hns
+  rw [Set.powersetCard.prod_comp_ofFinEmbEquiv_symm I (logBasisFactor T x s)]
+  exact (logBasisCoeff_eq_prod x s I.val).symm
 
 private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (I : Set.powersetCard ι n) :
@@ -804,6 +808,62 @@ theorem exteriorPowerLogFormsEquiv_ιMulti_family [LinearOrder ι]
     coe_exteriorPowerLogFormsEquiv_ιMulti, coe_logFormsBasis_eq_prod]
   simp only [Function.comp_apply]
 
+section BasisComputations
+
+variable (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+  (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
+
+variable (T) in
+/-- Under the inverse exterior-power equivalence, a logarithmic basis vector is the
+ordered product of its degree-one basis vectors. -/
+theorem coe_exteriorPowerLogFormsEquiv_symm_basis [LinearOrder ι] {m : ℕ}
+    (I : Set.powersetCard ι m) :
+    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx m).symm
+        (logFormsBasis T b x s hs hreg hx m I)).val =
+      ((I.val.sort.map (logFormsBasisOne T b x s hs hreg hx)).map (ExteriorAlgebra.ι R)).prod := by
+  have hval : (exteriorPowerLogFormsEquiv T b x s hs hreg hx m).symm
+      (logFormsBasis T b x s hs hreg hx m I) =
+      exteriorPower.ιMulti_family R m (logFormsBasisOne T b x s hs hreg hx) I :=
+    (exteriorPowerLogFormsEquiv T b x s hs hreg hx m).injective <| by
+      rw [LinearEquiv.apply_symm_apply]
+      exact (exteriorPowerLogFormsEquiv_ιMulti_family b x s hs hreg hx I).symm
+  rw [hval, ← exteriorPower.basis_apply, ← ExteriorAlgebra.basis_eq_coe_basis,
+    Module.Basis.exteriorAlgebra_eq_prod_map_sort]
+
+/-- The inverse exterior-power equivalence sends a logarithmic one-form basis vector
+to its exterior algebra generator. -/
+theorem coe_exteriorPowerLogFormsEquiv_symm_basisOne (i : ι) :
+    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).symm
+        (logFormsBasisOne T b x s hs hreg hx i)).val =
+      ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx i) := by
+  have hval : (exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).symm
+      (logFormsBasisOne T b x s hs hreg hx i) =
+      exteriorPower.ιMulti R 1 (fun _ ↦ logFormsBasisOne T b x s hs hreg hx i) :=
+    (exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).injective <| Subtype.ext <| Subtype.ext <| by
+      rw [LinearEquiv.apply_symm_apply, coe_exteriorPowerLogFormsEquiv_ιMulti]
+      simp
+  rw [hval, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]; simp
+
+/-- Pullback of a regular exterior basis vector is the logarithmic basis vector scaled
+by the product of the divisor coordinates in its index. -/
+theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [DecidableEq ι] [LinearOrder ι]
+    {n : ℕ}
+    (I : Set.powersetCard ι n) :
+    pullback (IsScalarTower.toAlgHom A R T) n (b.exteriorPower n I) =
+      (∏ i ∈ I.val ∩ s, x i) • (logFormsBasis T b x s hs hreg hx n I).val := by
+  have hu : IsUnit (algebraMap R T (∏ i ∈ s \ I.val, x i)) :=
+    IsLocalization.Away.isUnit_of_dvd (S := T) (∏ i ∈ s, x i)
+      (Finset.prod_dvd_prod_of_subset _ _ _ Finset.sdiff_subset)
+  apply hu.smul_left_cancel.mp
+  have hsplit : ∏ i ∈ s, x i = (∏ i ∈ s \ I.val, x i) * ∏ i ∈ I.val ∩ s, x i := by
+    rw [mul_comm, Finset.inter_comm]
+    exact (Finset.prod_inter_mul_prod_sdiff s I.val x).symm
+  simp only [IsScalarTower.algebraMap_smul (R := R) (A := T)]
+  rw [smul_smul, ← hsplit, prod_smul_coe_logFormsBasis, pullback_toAlgHom_smul]
+  congr 1; congr 1; ext; simp
+
+end BasisComputations
+
 /-- In degree `0`, every logarithmic form on `T` along a normal crossings divisor `∏ i ∈ s, x i`
 is already regular on `R`. -/
 theorem mem_logForms_zero_iff (hs : ∀ i, D A R (x i) = b i)
@@ -898,6 +958,50 @@ theorem coe_logFormsWedge (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
     (logFormsWedge T b x s hs hreg hx p q η ξ) : ExteriorAlgebra T Ω[T⁄A]) = _
   rw [logFormsWedge, LinearMap.codRestrict₂_apply, LinearMap.domRestrict₁₂_apply,
     LinearMap.restrictScalars₁₂_apply_apply, exteriorPower.coe_wedge]
+
+section WedgeComputations
+
+variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
+  [IsLocalization.Away (∏ i ∈ s, x i) T]
+variable (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+  (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
+
+/-- The inverse exterior-power equivalence sends logarithmic wedges to exterior
+algebra products. -/
+theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge {p q : ℕ}
+    (α : logForms A R T (∏ i ∈ s, x i) p) (β : logForms A R T (∏ i ∈ s, x i) q) :
+    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (p + q)).symm
+        (logFormsWedge T b x s hs hreg hx p q α β)).val =
+      ((exteriorPowerLogFormsEquiv T b x s hs hreg hx p).symm α).val *
+        ((exteriorPowerLogFormsEquiv T b x s hs hreg hx q).symm β).val := by
+  let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
+  have hval : (e (p + q)).symm (logFormsWedge T b x s hs hreg hx p q α β) =
+      exteriorPower.wedge R _ p q ((e p).symm α) ((e q).symm β) :=
+    (e (p + q)).injective <| Subtype.ext <| Subtype.ext <| by
+      rw [LinearEquiv.apply_symm_apply, coe_logFormsWedge]
+      exact (coe_exteriorPowerLogFormsEquiv_wedge b x s hs hreg hx
+        ((e p).symm α) ((e q).symm β)).trans (by simp [e]) |>.symm
+  exact (congrArg Subtype.val hval).trans (exteriorPower.coe_wedge _ _)
+
+/-- The left wedge by a logarithmic basis one-form, with its degree written as `n + 1`,
+agrees with multiplication in both exterior algebras. -/
+theorem exists_logFormsWedge_basisOne_left {n : ℕ} (j : ι)
+    (β : logForms A R T (∏ i ∈ s, x i) n) :
+    ∃ ξ : logForms A R T (∏ i ∈ s, x i) (n + 1),
+      ((ξ : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) =
+        ((logFormsBasisOne T b x s hs hreg hx j : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) *
+          ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) ∧
+      ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm ξ).val =
+        ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx j) *
+          ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm β).val := by
+  rw [← Nat.add_comm 1 n]
+  refine ⟨logFormsWedge T b x s hs hreg hx 1 n (logFormsBasisOne T b x s hs hreg hx j)
+    β, ?_, ?_⟩
+  · rw [coe_logFormsWedge]
+  · rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge,
+      coe_exteriorPowerLogFormsEquiv_symm_basisOne]
+
+end WedgeComputations
 
 /-- In normal crossings coordinates, `logForms A R T (∏ i ∈ s, x i) n` is a free `R`-module. -/
 theorem free_logForms (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
