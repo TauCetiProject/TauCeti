@@ -163,6 +163,33 @@ theorem basepointIntersectionNumber_eq_zero_iff
   rw [h, nonpos_iff_eq_zero, encard_eq_zero] at hle
   exact hle.subset ⟨hw, hwD⟩
 
+/-- **Multiplicity one.** If a curve has basepoint intersection number `1` on `U`, with analytic
+chart coordinates at its intersections with the divisor in `U`, then it meets the divisor at a
+single parameter `w` of `U`, with intersection order one there. -/
+theorem exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one
+    (ha : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z →
+      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (h : basepointIntersectionNumber z f U = 1) :
+    ∃ w, U ∩ f ⁻¹' Sym.basepointDivisor z = {w} ∧ basepointIntersectionOrder z f w = 1 := by
+  -- The intersections are in the support of the order, which is finite as the number is not `0`.
+  have hfin : (U ∩ f ⁻¹' Sym.basepointDivisor z).Finite := by
+    by_contra hinf
+    have hsupp : (U ∩ Function.support (basepointIntersectionOrder z f)).Infinite :=
+      fun hf => hinf (hf.subset fun w hw => ⟨hw.1, fun h0 =>
+        ((basepointIntersectionOrder_eq_zero_iff (ha w hw.1 hw.2)).1 h0) hw.2⟩)
+    rw [basepointIntersectionNumber_def, finsum_mem_eq_zero_of_infinite hsupp] at h
+    exact zero_ne_one h
+  have hle := encard_le_basepointIntersectionNumber hfin ha
+  rw [h] at hle
+  obtain hemp | ⟨w, hw⟩ := encard_le_one_iff_eq.1 hle
+  · rw [basepointIntersectionNumber_eq_zero_of_forall_notMem fun w hw hwD =>
+      (hemp.subset ⟨hw, hwD⟩ : _)] at h
+    exact absurd h zero_ne_one
+  have hwU : w ∈ U ∩ f ⁻¹' Sym.basepointDivisor z := hw ▸ mem_singleton w
+  refine ⟨w, hw, le_antisymm ?_ (Order.one_le_iff_ne_zero.2 fun h0 =>
+    ((basepointIntersectionOrder_eq_zero_iff (ha w hwU.1 hwU.2)).1 h0) hwU.2)⟩
+  exact h ▸ basepointIntersectionOrder_le_basepointIntersectionNumber hfin hwU.1
+
 /-- With finitely many intersections in `U`, each of finite order, the basepoint intersection
 number on `U` is finite. -/
 theorem basepointIntersectionNumber_ne_top
