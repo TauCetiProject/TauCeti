@@ -207,6 +207,15 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   · rfl
   · exact (hf hi).symm
 
+/-- The coordinate of a finitely supported combination of scaled basis vectors is the
+corresponding coefficient times the scaling factor. -/
+theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι → R) (i : ι) :
+    b.repr (c.sum fun j r ↦ r • (f j • b j)) i = c i * f i := by
+  rw [Finsupp.sum]
+  simp only [smul_smul]
+  exact b.repr_finsetSum_smul_self_apply c.support (fun j ↦ c j * f j) fun hi ↦ by
+    rw [Finsupp.notMem_support_iff.mp hi, zero_mul]
+
 /-- Expanding a finite linear combination `∑ j ∈ s, c j • u j` in a finite basis `b`.
 The multiplication order holds over any (possibly noncommutative) semiring. -/
 theorem sum_smul_eq_sum_repr {κ : Type*} [Fintype κ] (b : Basis κ R M) (s : Finset ι)

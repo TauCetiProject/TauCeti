@@ -1039,11 +1039,9 @@ theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add (hk : k ∈ s)
       (logFormsCoordinateContraction_pullbackLogForms Tk b x s hs hreg hx π k hk hxk _) hβ
   let ζ := logFormsWedgeLeft T b x s hs hreg hx (logFormsBasisOne T b x s hs hreg hx k) n β
   have hζcoe := coe_logFormsWedgeLeft b x s hs hreg hx (logFormsBasisOne T b x s hs hreg hx k) β
-  have ht' : t = Units.map (algebraMap R T).toMonoidHom u *
-      (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ i ∈ s, x i)
-        (Finset.dvd_prod_of_mem x hk)).unit := by
+  have ht' : t = Units.map (algebraMap R T).toMonoidHom u * branchUnit T x s hk := by
     apply Units.ext
-    simp [ht, map_mul, IsUnit.unit_spec]
+    simp [ht, map_mul]
   have hη_eq : η = ω + ζ + γ := Subtype.ext <| Subtype.ext <| by
     rw [hη, ht', dlogForm_mul, Submodule.coe_add, add_mul,
       ← coe_logFormsBasisOne_of_mem b x s hs hreg hx hk]
