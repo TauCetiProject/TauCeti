@@ -99,8 +99,8 @@ public section
 noncomputable section
 
 open CategoryTheory Limits Complex Set Topology TauCeti.HurewiczOne
-open ContinuousMap (singularHomologyMap circleClass singularHomologyMap_circleClass
-  circleClass_eq_of_homotopic)
+open ContinuousMap (singularHomologyMap circleClass circleClass_eq_of_apply_eq
+  singularHomologyMap_circleClass circleClass_eq_of_homotopic)
 open scoped Real
 
 namespace TauCeti
@@ -434,8 +434,9 @@ theorem singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian (k : Fin 
     ContinuousMap.singularHomologyMap_id]
 
 /-- **The meridional angle about a hole does not wind along the other meridians.** Seen from the
-core circle of the `k`-th hole, the meridian of another hole stays at distance at least `1` from
-the vertical axis of the `k`-th hole, so its meridional angle stays in `(-π / 2, π / 2)`. -/
+core circle of the `k`-th hole, the meridian of another hole stays at distance at least `2` from
+the vertical axis of the `k`-th hole, so its meridional weight has positive real part and its
+meridional angle stays in `(-π / 2, π / 2)`. -/
 theorem singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_of_ne {j k : Fin g}
     (hjk : j ≠ k) :
     singularHomologyMap ℤ 1 (handlebodyMeridianAngle g k)
@@ -486,8 +487,8 @@ private theorem mem_span_planarHoleCircle (c : ((singularChains ℤ).obj
       singularHomologyMap ℤ 1 ι (circleClass ℤ (planarHoleCircle k)) := by
     rw [handlebodyFirstHomologyBasis_apply k ⟨1, by norm_num, le_rfl⟩,
       singularHomologyMap_circleClass]
-    refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ Subtype.ext ?_)
-    rw [Path.map_coe, Function.comp_apply, coe_handlebodyHoleLoop_apply]
+    refine (circleClass_eq_of_apply_eq ℤ _ _ fun t ↦ Subtype.ext ?_).symm
+    rw [coe_handlebodyHoleLoop_apply]
     simp [ι, coe_handlebodyHomotopyEquiv_symm_apply, planarHoleCircle, Circle.coe_exp]
   have hc : singularHomologyMap ℤ 1 ι c ∈ Submodule.map (singularHomologyMap ℤ 1 ι)
       (Submodule.span ℤ (range fun k ↦ circleClass ℤ (planarHoleCircle (g := g) k))) := by
@@ -592,8 +593,8 @@ private theorem singularHomologyMap_subtypeVal_half_mem_span {ε : ℝ} (hε : |
   exact Submodule.mem_map_of_mem (mem_span_planarHoleCircle _)
 
 /-- The radius of the circle about the centre of a hole along the path in the profile plane from
-the bottom face down the wall of the hole to the top face: `1`, decreasing to `1 / 2` on
-`[1 / 4, 3 / 4]`, then increasing back to `1`. -/
+the bottom face down the wall of the hole to the top face: `1` at `0`, decreasing to `1 / 2` on
+`[0, 1 / 4]`, constant `1 / 2` on `[1 / 4, 3 / 4]`, then increasing back to `1` on `[3 / 4, 1]`. -/
 private def wallRadius (t : ℝ) : ℝ := 2⁻¹ + 2 * max 0 (max (4⁻¹ - t) (t - 3 / 4))
 
 /-- The height along the same path: `-1` up to `1 / 4`, then increasing to `1` at `3 / 4`. -/
@@ -626,11 +627,11 @@ private theorem wallPoint_mem_frontier (k : Fin g) (u : Circle) {t : ℝ} (ht₀
     rw [add_sub_cancel_left, hnorm, wallRadius, max_eq_left (max_le (by linarith) (by linarith))]
     norm_num
 
-/-- The loops around a hole on the bottom and top faces are homotopic on the boundary surface,
-down the wall of the hole. -/
+/-- The loop around a hole on the bottom face is homotopic on the boundary surface, down the wall
+of the hole, to the circle `TauCeti.handlebodyLongitudeCircle` of its longitude on the top face. -/
 private def wallHomotopy (k : Fin g) :
     (faceHoleCircle (g := g) (ε := -1) (by norm_num) k).Homotopy
-      (faceHoleCircle (ε := 1) (by norm_num) k) where
+      (handlebodyLongitudeCircle k) where
   toFun q := ⟨⟨((holeCenter g k : ℂ) + wallRadius q.1 * q.2, wallHeight q.1),
     (isClosed_handlebody g).frontier_subset
       (wallPoint_mem_frontier k q.2 q.1.property.1 q.1.property.2)⟩,
@@ -642,25 +643,15 @@ private def wallHomotopy (k : Fin g) :
   map_zero_left u := by
     ext <;> norm_num [faceHoleCircle, halfFace, planarHoleCircle, wallRadius, wallHeight]
   map_one_left u := by
-    ext <;> norm_num [faceHoleCircle, halfFace, planarHoleCircle, wallRadius, wallHeight]
-
-/-- The class of the `k`-th longitude of the handlebody in the first homology of its boundary
-surface. -/
-private abbrev longitudeClass (k : Fin g) :
-    ((singularChains ℤ).obj (TopCat.of (Bd g))).homology 1 :=
-  H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (Bd g)) (handlebodyLongitude k))
+    ext <;> norm_num [wallRadius, wallHeight]
 
 /-- The loop around the `k`-th hole on either face is homologous to the `k`-th longitude. -/
 private theorem circleClass_faceHoleCircle {ε : ℝ} (hε : |ε| = 1) (k : Fin g) :
-    circleClass ℤ (faceHoleCircle (g := g) hε k) = longitudeClass k := by
-  have h₁ :
-      circleClass ℤ (faceHoleCircle (g := g) (ε := 1) (by norm_num) k) = longitudeClass k := by
-    refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ Subtype.ext (Subtype.ext ?_))
-    rw [coe_handlebodyLongitude_apply, Path.map_coe, Function.comp_apply]
-    simp [faceHoleCircle, halfFace, planarHoleCircle, Circle.coe_exp]
+    circleClass ℤ (faceHoleCircle (g := g) hε k) = circleClass ℤ (handlebodyLongitudeCircle k) := by
   rcases (abs_eq zero_le_one).1 hε with rfl | rfl
-  · exact h₁
-  · exact (circleClass_eq_of_homotopic ⟨wallHomotopy k⟩).trans h₁
+  · exact congrArg _ (ContinuousMap.ext fun u ↦ Subtype.ext (Subtype.ext (by
+      simp [faceHoleCircle, halfFace, planarHoleCircle])))
+  · exact circleClass_eq_of_homotopic ⟨wallHomotopy k⟩
 
 /-! ### The Mayer–Vietoris sequence of the two halves -/
 
@@ -989,39 +980,30 @@ private theorem eq_zero_of_wallCount_eq_zero {ξ : WallH₀ g} (hψ : ∀ k, wal
 
 /-- A combination of longitudes vanishing in the handlebody is zero: the longitudes go to a basis of
 its first homology. -/
-private theorem eq_zero_of_mem_span_longitudeClass
+private theorem eq_zero_of_mem_span_handlebodyLongitudeCircle
     {y : ((singularChains ℤ).obj (TopCat.of (Bd g))).homology 1}
-    (hy : y ∈ Submodule.span ℤ (range (longitudeClass (g := g))))
+    (hy : y ∈ Submodule.span ℤ
+      (range fun k ↦ circleClass ℤ (handlebodyLongitudeCircle (g := g) k)))
     (h0 : singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal (Bd g)) y = 0) : y = 0 := by
-  -- Pushing the boundary surface vertically onto the top face of the handlebody kills `y`, since it
-  -- factors through the inclusion into the handlebody, and fixes the longitudes, which lie on the
-  -- top face.
-  let π' : C(handlebody g, planarSurface g) := (handlebodyHomotopyEquiv g).toFun
-  let r : C(Bd g, Bd g) := (ContinuousMap.subtypeVal _).comp
-    ((halfFace (ε := 1) (by norm_num)).comp (π'.comp (ContinuousMap.subtypeVal (Bd g))))
-  have hr : EqOn (singularHomologyMap ℤ 1 r) LinearMap.id
-      (Submodule.span ℤ (range (longitudeClass (g := g)))) :=
-    LinearMap.eqOn_span' <| by
-      rintro _ ⟨k, rfl⟩
-      rw [LinearMap.id_apply, ContinuousMap.singularHomologyMap_loopClass]
-      refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ Subtype.ext (Subtype.ext ?_))
-      rw [Path.map_coe, Function.comp_apply]
-      simp [r, π', halfFace, coe_handlebodyHomotopyEquiv_apply, coe_handlebodyLongitude_apply]
-  have hry : singularHomologyMap ℤ 1 r y = 0 := by
-    rw [show r = ((ContinuousMap.subtypeVal _).comp
-        ((halfFace (ε := 1) (by norm_num)).comp π')).comp (ContinuousMap.subtypeVal (Bd g)) from
-      rfl, ContinuousMap.singularHomologyMap_comp, h0, map_zero]
-  have := hr hy
-  rwa [LinearMap.id_apply, hry, eq_comm] at this
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).1 hy
+  have hb (k : Fin g) : singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal (Bd g))
+      (circleClass ℤ (handlebodyLongitudeCircle k)) = handlebodyFirstHomologyBasis g k := by
+    rw [circleClass_eq_of_apply_eq ℤ _ (handlebodyLongitude k) fun t ↦
+      Subtype.ext (Subtype.ext (by simp [Circle.coe_exp]))]
+    exact singularHomologyMap_handlebodyLongitude k
+  simp only [map_sum, LinearMap.map_smul, hb] at h0
+  have hc := Fintype.linearIndependent_iff.1 (handlebodyFirstHomologyBasis g).linearIndependent c h0
+  exact Finset.sum_eq_zero fun k _ ↦ by
+    rw [hc k]; exact Module.zero_smul _
 
 /-- The classes of the two halves of the boundary surface are combinations of longitudes. -/
-private theorem singularHomologyMap_subtypeVal_half_mem_span_longitudeClass {ε : ℝ}
-    (hε : |ε| = 1) (a : ((singularChains ℤ).obj (TopCat.of (half (g := g) ε))).homology 1) :
+private theorem singularHomologyMap_subtypeVal_half_mem_span_handlebodyLongitudeCircle
+    {ε : ℝ} (hε : |ε| = 1)
+    (a : ((singularChains ℤ).obj (TopCat.of (half (g := g) ε))).homology 1) :
     singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal (half (g := g) ε)) a ∈
-      Submodule.span ℤ (range (longitudeClass (g := g))) := by
+      Submodule.span ℤ (range fun k ↦ circleClass ℤ (handlebodyLongitudeCircle (g := g) k)) := by
   have := singularHomologyMap_subtypeVal_half_mem_span hε a
-  rwa [show (fun k ↦ circleClass ℤ (faceHoleCircle (g := g) hε k)) = longitudeClass from
-    funext (circleClass_faceHoleCircle hε)] at this
+  rwa [funext (circleClass_faceHoleCircle hε)] at this
 
 /-- **The Mayer–Vietoris boundary of a class along which no meridional angle winds vanishes.** The
 boundary in the zeroth homology of the walls is counted, on the wall of each hole, by the winding
@@ -1088,7 +1070,7 @@ private theorem eq_zero_of_forall_singularHomologyMap_handlebodyMeridianAngle_eq
   obtain ⟨b, hb⟩ := ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (TopCat.mayerVietoris_exact₃ (X := TopCat.of (Bd g)) R (isOpen_half 1) (isOpen_half (-1))
       half_union_half 1 0) y).1 (mayerVietorisδ_eq_zero hμ)
-  refine eq_zero_of_mem_span_longitudeClass ?_ h0
+  refine eq_zero_of_mem_span_handlebodyLongitudeCircle ?_ h0
   let f₁ := TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal (half (g := g) 1)))
   let f₂ := TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal (half (g := g) (-1))))
   let M₁ := (TopCat.toSSet.obj (TopCat.of (half (g := g) 1))).homology R 1
@@ -1111,8 +1093,9 @@ private theorem eq_zero_of_forall_singularHomologyMap_handlebodyMeridianAngle_eq
     -- morphisms of `ModuleCat` through `ConcreteCategory.hom` rather than `ModuleCat.Hom.hom`.
     rfl
   rw [hy]
-  exact add_mem (singularHomologyMap_subtypeVal_half_mem_span_longitudeClass (by norm_num) _)
-    (singularHomologyMap_subtypeVal_half_mem_span_longitudeClass (by norm_num) _)
+  exact add_mem
+    (singularHomologyMap_subtypeVal_half_mem_span_handlebodyLongitudeCircle (by norm_num) _)
+    (singularHomologyMap_subtypeVal_half_mem_span_handlebodyLongitudeCircle (by norm_num) _)
 
 /-- **The meridians generate the kernel of the inclusion of the boundary surface of a
 handlebody.** For the standard handlebody of genus `g`, the kernel of the map

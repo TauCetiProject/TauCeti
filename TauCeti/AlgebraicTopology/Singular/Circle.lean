@@ -191,13 +191,29 @@ variable (R : Type) [Ring R] {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace
 
 /-- The class in first singular homology, with coefficients in `R`, of the loop
 `t ↦ f (exp (2πit))` traced by a map `f` out of the unit circle `Circle`. -/
-abbrev circleClass (f : C(Circle, Y)) : ((singularChains R).obj (TopCat.of Y)).homology 1 :=
+def circleClass (f : C(Circle, Y)) : ((singularChains R).obj (TopCat.of Y)).homology 1 :=
   H₁AddEquivHomology R (TopCat.of Y) (loopClass R (Circle.expLoop.map f.continuous))
+
+/-- The class of a map `f` out of the circle is the class of the loop `Circle.expLoop` pushed
+forward along `f`. -/
+theorem circleClass_def (f : C(Circle, Y)) :
+    circleClass R f =
+      H₁AddEquivHomology R (TopCat.of Y) (loopClass R (Circle.expLoop.map f.continuous)) :=
+  (rfl)
+
+/-- The class of a map `f` out of the circle is the class of any loop `γ` tracing
+`t ↦ f (exp (2πit))`. -/
+theorem circleClass_eq_of_apply_eq (f : C(Circle, Y)) {y : Y} (γ : Path y y)
+    (hγ : ∀ t : unitInterval, f (Circle.exp (2 * Real.pi * t)) = γ t) :
+    circleClass R f = H₁AddEquivHomology R (TopCat.of Y) (loopClass R (X := TopCat.of Y) γ) := by
+  rw [circleClass_def]
+  exact congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ by
+    rw [Path.map_coe, Function.comp_apply, Circle.expLoop_apply, hγ])
 
 /-- A continuous map `h` sends the class of a map `f` out of the circle to the class of `h ∘ f`. -/
 theorem singularHomologyMap_circleClass (h : C(Y, Z)) (f : C(Circle, Y)) :
     singularHomologyMap R 1 h (circleClass R f) = circleClass R (h.comp f) := by
-  rw [singularHomologyMap_loopClass]
+  simp only [circleClass_def, singularHomologyMap_loopClass]
   exact congrArg _ (loopClass_eq_of_apply_eq _ _ fun _ ↦ rfl)
 
 variable {R} in
