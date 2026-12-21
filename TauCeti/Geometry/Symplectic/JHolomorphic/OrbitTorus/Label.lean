@@ -705,6 +705,21 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
   exact torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit A hp hp_top hℓ hd he₁ he₂ hS
     hper hsym hν hμ hνμ h₁₀ h₀₁ hχ
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- Signs `s` on the sign characters of `Λ` that are those prescribed by a matrix `M`, read through
+the basis `e`, have the untwisted sign and the twist label of `M`. -/
+private theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign [Module.Free ℤ Λ]
+    [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2) {s : (Λ →+ ZMod 2) → SignType}
+    {M : Matrix (Fin 2) (Fin 2) ℝ}
+    (hs : ∀ χ, s χ = orbitTorusTwistSign M (χ.comp e.toAddMonoidHom)) :
+    s 0 = orbitTorusTwistSign M 0 ∧
+      twistLabel hrank s = twistLabel (by simp) (orbitTorusTwistSign M) := by
+  have hs' : s = orbitTorusTwistSign M ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
+    rw [Function.comp_apply, hs, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
+      AddEquiv.toAddMonoidHom_eq_coe]
+  refine ⟨by rw [hs', Function.comp_apply, map_zero], Fin.ext ?_⟩
+  rw [val_twistLabel, val_twistLabel, hs', twistIndex_comp_addMonoidHomCongrLeft]
+
 open PowerSeries in
 /-- **The local series of an orbit torus is the local zeta factor of its orbit.** Under the
 hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, suppose that no iterate of the return
@@ -733,16 +748,8 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
     ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
       ℂ →ₗ[ℝ] ℂ)
   -- All four twisted signs are the signs of the return map, read through the basis `e`.
-  have hs : torusTwistSign A hν hμ hp hp_top =
-      orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
-      hν hμ hνμ, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
-      AddEquiv.toAddMonoidHom_eq_coe]
-  have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
-      twistLabel (by simp) (orbitTorusTwistSign P) :=
-    Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
-  have h₀ : torusTwistSign A hν hμ hp hp_top 0 = orbitTorusTwistSign P 0 := by
-    rw [hs, Function.comp_apply, map_zero]
+  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank
+    (torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym hν hμ hνμ)
   have hdet : P.det = 1 := by
     rw [LinearMap.det_toMatrix]
     exact det_dysonSeriesLeft_eq_one (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d
@@ -836,16 +843,9 @@ theorem torusWeightSeries_torusTwistSign_eq_of_frame [Module.Free ℤ Λ] [Modul
   obtain ⟨E, -⟩ := hΦ 0
   set b := basisOneI.map E.toLinearEquiv
   set M := LinearMap.toMatrix b b (P : V →ₗ[ℝ] V)
-  have hs : torusTwistSign A hν hμ hp hp_top =
-      orbitTorusTwistSign M ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign_of_frame A hp hp_top hℓ hd he₁
-      he₂ hΦ1 hΦ hσ hseam hν hμ hνμ b, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
-      AddEquiv.toAddMonoidHom_eq_coe]
-  have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
-      twistLabel (by simp) (orbitTorusTwistSign M) :=
-    Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
-  have h₀ : torusTwistSign A hν hμ hp hp_top 0 = orbitTorusTwistSign M 0 := by
-    rw [hs, Function.comp_apply, map_zero]
+  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank
+    (torusTwistSign_eq_orbitTorusTwistSign_of_frame A hp hp_top hℓ hd he₁ he₂ hΦ1 hΦ hσ hseam hν
+      hμ hνμ b)
   have hsub : (1 - M).det = LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V)) := by
     rw [← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_id]
   have hadd : (1 + M).det = LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) := by
