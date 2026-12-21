@@ -296,10 +296,8 @@ theorem ESubharmonicOn.eq_bot_iff_setLIntegral_greenFunction_ball_two_eq_top
     u x = ⊥ ↔ ∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R,
       greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) ∂ν = ⊤ := by
   rw [hu.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two e hfin huν hΩ hx]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, EReal.coe_ennreal_top, EReal.sub_top]⟩
-  by_contra hfin
-  rw [← EReal.coe_ennreal_toReal hfin, ← EReal.coe_sub] at h
-  exact EReal.coe_ne_bot _ h
+  rw [sub_eq_add_neg, EReal.add_eq_bot_iff, EReal.neg_eq_bot_iff, EReal.coe_ennreal_eq_top_iff,
+    or_iff_right (EReal.coe_ne_bot _)]
 
 /-- **The real Riesz representation on a disc at every point where the function is finite.**
 Let `u` be subharmonic on an open `Ω ⊆ ℂ` containing the closed disc `closedBall c R`, finite
@@ -320,36 +318,25 @@ theorem ESubharmonicOn.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKerne
     u x = ((planarPoissonIntegral (fun y ↦ (u y).toReal) c R x -
       ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν : ℝ) : EReal) := by
   let e : ℝ² ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
-  have hR : 0 < R := pos_of_mem_ball hx
-  have hxΩ : x ∈ Ω := hΩ (ball_subset_closedBall hx)
   have hxB : e.symm x ∈ ball (e.symm c) R := by
     rwa [← e.preimage_ball, mem_preimage, e.apply_symm_apply]
   have hk := (hu.eq_bot_iff_setLIntegral_greenFunction_ball_two_eq_top e hfin huν hΩ hx).not.1 hux
-  -- The Green function is `⊤` at the pole, so a finite potential forces `ν` to have no atom there.
-  have hatom : ν {⟨x, hxΩ⟩} = 0 :=
-    measure_singleton_eq_zero_of_setLIntegral_ne_top
-      (f := fun t : Ω ↦ greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t))
-      (show (⟨x, hxΩ⟩ : Ω) ∈ ((↑) : Ω → ℂ) ⁻¹' ball c R from hx)
-      (greenFunction_ball_two_self hxB) hk
-  -- Off the pole, the Green function is `ofReal` of the nonnegative Green kernel.
-  have hae : ∀ᵐ t : Ω ∂ν.restrict (((↑) : Ω → ℂ) ⁻¹' ball c R),
-      greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) =
-        ENNReal.ofReal (planarGreenKernelDisk c R t x) ∧ 0 ≤ planarGreenKernelDisk c R t x := by
-    filter_upwards [ae_restrict_mem (measurable_subtypeVal measurableSet_ball),
-      ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hatom)] with t ht htx
-    have htx' : (t : ℂ) ≠ x := fun h ↦ htx (Subtype.ext h)
-    have htB : e.symm t ∈ ball (e.symm c) R := by
-      rwa [← e.preimage_ball, mem_preimage, e.apply_symm_apply]
-    refine ⟨?_, (planarGreenKernelDisk_pos hR (mem_ball_iff_norm.1 ht)
-      (mem_ball_iff_norm.1 hx) htx'.symm).le⟩
-    rw [greenFunction_ball_two e hxB htB (e.symm.injective.ne htx'.symm), e.apply_symm_apply,
-      e.apply_symm_apply, e.apply_symm_apply, planarGreenKernelDisk_comm]
-  have hmeas : Measurable fun t : Ω ↦ planarGreenKernelDisk c R t x :=
-    (measurable_planarGreenKernelDisk c R).comp (measurable_subtypeVal.prodMk measurable_const)
+  -- On `ℝ²`, with `ν` pushed forward along `t ↦ e⁻¹ t`: the Green function is `⊤` at the pole,
+  -- so the finite potential forces the image of `ν` to have no atom there.
+  set ν' : Measure ℝ² := ν.map (fun t : Ω ↦ e.symm t)
+  have hpot : ∫⁻ z in ball (e.symm c) R, greenFunction (ball (e.symm c) R) (e.symm x) z ∂ν' =
+      ∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R,
+        greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) ∂ν := by
+    simpa only [e.symm_apply_apply] using setLIntegral_map_symm_comp_coe e fun t ↦
+      greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t)
+  have h := setIntegral_planarGreenKernelDisk_eq_toReal_setLIntegral_greenFunction_ball_two e hxB
+    (measure_singleton_eq_zero_of_setLIntegral_ne_top hxB (greenFunction_ball_two_self hxB)
+      (hpot.trans_ne hk))
+  rw [e.apply_symm_apply, e.apply_symm_apply, setIntegral_map_symm_comp_coe e
+    (planarGreenKernelDisk c R x), hpot] at h
+  simp only [planarGreenKernelDisk_comm c R x] at h
   rw [hu.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two e hfin huν hΩ hx,
-    ← EReal.coe_ennreal_toReal hk, ← EReal.coe_sub, integral_eq_lintegral_of_nonneg_ae
-      (hae.mono fun _ h ↦ h.2) hmeas.aestronglyMeasurable.restrict, lintegral_congr_ae
-      (hae.mono fun _ h ↦ h.1)]
+    ← EReal.coe_ennreal_toReal hk, ← EReal.coe_sub, h]
 
 end EveryPoint
 
