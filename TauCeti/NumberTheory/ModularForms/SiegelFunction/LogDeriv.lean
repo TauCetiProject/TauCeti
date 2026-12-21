@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Data.Int.Cast.Divisibility
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
@@ -93,11 +95,7 @@ private lemma hasSum_lambertTerm {s : ℝ} (hs : 0 ≤ s) (t : ℝ) (τ : ℍ) (
     simp [h]
   have hx : ‖x‖ < 1 := by
     simpa [x] using UpperHalfPlane.norm_exp_two_pi_I_mul_add_lt_one hpos (y := t) (by simp) τ
-  have hx1 := one_sub_ne_zero_of_norm_lt_one hx
-  refine (hasSum_pnat_iff (f := fun m : ℕ ↦ ((n : ℂ) + s) * x ^ m)).mpr ?_
-  convert (hasSum_geometric_of_norm_lt_one hx).mul_left ((n : ℂ) + s) using 1
-  field_simp
-  ring
+  simpa only [mul_div_assoc] using (hasSum_geometric_pnat hx).mul_left ((n : ℂ) + s)
 
 /-! ### The logarithmic derivative of the Siegel function -/
 
@@ -339,25 +337,6 @@ private lemma sum_coeffTerm_eq_qExpansion_coeff {a : Fin 2 → ZMod N} (ha : a �
     (Nat.mem_divisorsAntidiagonal.mp hx).1]
   ring
 
-/-- For `a ≠ 0` the index `a / N`, with the least nonnegative representatives, is not integral:
-it lies in `[0, 1)²` and is not zero. -/
-private lemma val_div_ne_intCast {a : Fin 2 → ZMod N} (ha : a ≠ 0) (s : Fin 2 → ℤ) :
-    (fun i ↦ ((a i).val : ℝ) / N) ≠ fun i ↦ (s i : ℝ) := by
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  intro hs
-  refine ha (funext fun i ↦ ?_)
-  have hi := congrFun hs i
-  have hlt : ((a i).val : ℝ) / N < 1 := (div_lt_one hN).mpr (mod_cast (a i).val_lt)
-  have hs0 : s i = 0 := by
-    have hle : (0 : ℝ) ≤ s i := hi ▸ by positivity
-    have hlt' : (s i : ℝ) < 1 := hi ▸ hlt
-    have : 0 ≤ s i := mod_cast hle
-    have : s i < 1 := mod_cast hlt'
-    omega
-  rw [hs0, Int.cast_zero, div_eq_zero_iff] at hi
-  have : (a i).val = 0 := by exact_mod_cast hi.resolve_right hN.ne'
-  simpa using this
-
 /-- **Kato's `dlog g = -F^(2)`.** For a torsion index `(α, β) = (a₀ / N, a₁ / N)`, with
 `0 ≤ a₀, a₁ < N` the least nonnegative representatives, the logarithmic derivative of the Siegel
 function `g_(α,β)` is `-2πi` times Kato's weight-two Eisenstein series `F^(2)_(α,β)`:
@@ -373,7 +352,7 @@ theorem logDeriv_siegelFunction_eq_katoEisensteinF2 (a : Fin 2 → ZMod N) (τ :
   set r : Fin 2 → ℝ := fun i ↦ ((a i).val : ℝ) / N with hr_def
   have h0 : 0 ≤ r 0 := by positivity
   have h1 : r 0 < 1 := (div_lt_one hN).mpr (mod_cast (a 0).val_lt)
-  have hr := val_div_ne_intCast ha
+  have hr := ZMod.fun_val_div_natCast_ne_fun_cast (K := ℝ) ha
   -- the two Lambert families converge, at the rational indices `(a₀ / N, a₁ / N)` and
   -- `((N - a₀) / N, -a₁ / N)`
   have hP0 : r 0 = (((a 0).val : ℕ) : ℝ) / N := rfl
@@ -435,6 +414,7 @@ theorem deriv_siegelFunction_eq_katoEisensteinF2_mul (a : Fin 2 → ZMod N) (τ 
   rcases eq_or_ne a 0 with rfl | ha
   · simp [← Pi.zero_def]
   rw [← logDeriv_siegelFunction_eq_katoEisensteinF2, logDeriv_apply,
-    div_mul_cancel₀ _ (siegelFunction_ne_zero (val_div_ne_intCast ha) τ.coe_im_pos)]
+    div_mul_cancel₀ _
+      (siegelFunction_ne_zero (ZMod.fun_val_div_natCast_ne_fun_cast ha) τ.coe_im_pos)]
 
 end TauCeti.ModularForm
