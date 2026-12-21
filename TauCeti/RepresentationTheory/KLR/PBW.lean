@@ -54,6 +54,8 @@ parameters.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded`: the comparison map from the
   polynomial–nilCoxeter algebra.
 * `TauCeti.KLR.QuiverHeckeAlgebra.crossingAssociatedGradedEquiv`: the PBW isomorphism.
+* `TauCeti.KLR.QuiverHeckeAlgebra.crossingAssociatedGradedBasis`: the basis of the associated
+  graded algebra by the symbols of the quiver Hecke basis vectors.
 
 ## Main results
 
@@ -511,8 +513,6 @@ polynomial–nilCoxeter algebra to the symbols of the quiver Hecke basis, which 
 independent. -/
 theorem toCrossingAssociatedGraded_injective :
     Function.Injective (toCrossingAssociatedGraded P n) := by
-  -- Ring instances on the operator model are slow to synthesize, so factor the map through
-  -- basis coordinates instead of using `LinearMap.injective_of_linearIndependent`.
   set b := polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)
   have hli : LinearIndependent k (toCrossingAssociatedGraded P n ∘ b) := by
     rw [← linearIndependent_equiv basisIndexEquiv]
@@ -521,12 +521,9 @@ theorem toCrossingAssociatedGraded_injective :
       span_reducedWordBasis_eq_crossingFiltrationInt using 1
     funext x
     exact toCrossingAssociatedGraded_basis_basisIndexEquiv x
-  have hfactor : ⇑(toCrossingAssociatedGraded P n) =
-      Finsupp.linearCombination k (toCrossingAssociatedGraded P n ∘ b) ∘ b.repr :=
-    congrArg DFunLike.coe (b.ext (f₁ := (toCrossingAssociatedGraded P n).toLinearMap)
-      (f₂ := Finsupp.linearCombination k _ ∘ₗ b.repr.toLinearMap) fun x => by simp)
-  rw [hfactor]
-  exact (linearIndependent_iff_injective_finsuppLinearCombination.mp hli).comp b.repr.injective
+  have h := b.injective_constr_of_linearIndependent (R₂ := k)
+    (v := fun x => (toCrossingAssociatedGraded P n).toLinearMap (b x)) hli
+  rwa [b.constr_self k (toCrossingAssociatedGraded P n).toLinearMap] at h
 
 variable (P n) in
 /-- **The PBW theorem for quiver Hecke algebras.** The associated graded algebra of the crossing
@@ -542,6 +539,35 @@ def crossingAssociatedGradedEquiv :
 theorem crossingAssociatedGradedEquiv_apply (x : polynomialNilCoxeterAlgebra k I n) :
     crossingAssociatedGradedEquiv P n x = toCrossingAssociatedGraded P n x :=
   AlgEquiv.ofBijective_apply _ _ x
+
+variable (P n) in
+/-- **PBW basis of the associated graded algebra.** The symbols of the quiver Hecke basis
+vectors `ψ_w y^a e(i)` in their crossing degrees `ℓ(w)` form a basis of the associated graded
+algebra of the crossing filtration. It is the basis of the polynomial–nilCoxeter algebra carried
+across the PBW isomorphism. -/
+def crossingAssociatedGradedBasis :
+    Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) k
+      (CrossingAssociatedGraded P n) :=
+  -- `(crossingAssociatedGradedEquiv P n).toLinearEquiv` times out synthesizing ring instances on
+  -- the operator model, so the linear equivalence is built from the comparison map directly.
+  ((polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)).reindex
+    basisIndexEquiv.symm).map
+    (LinearEquiv.ofBijective (toCrossingAssociatedGraded P n).toLinearMap
+      (show Function.Bijective (toCrossingAssociatedGraded P n).toLinearMap from
+        ⟨toCrossingAssociatedGraded_injective, toCrossingAssociatedGraded_surjective⟩))
+
+/-- The PBW basis vector indexed by `(w, a, i)` is the symbol in degree `ℓ(w)` of the quiver
+Hecke basis vector `ψ_w y^a e(i)`. -/
+theorem crossingAssociatedGradedBasis_apply
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
+    crossingAssociatedGradedBasis P n x =
+      totalSymbol _ one_mem_crossingFiltrationInt_one ((permCoxeterSystem n).length x.1)
+        (basisOfReducedWords P n (permCoxeterSystem n).reducedWord
+          (permCoxeterSystem n).isReduced_reducedWord
+          (permCoxeterSystem n).wordProd_reducedWord x) := by
+  rw [crossingAssociatedGradedBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Equiv.symm_symm, LinearEquiv.ofBijective_apply, AlgHom.toLinearMap_apply]
+  exact toCrossingAssociatedGraded_basis_basisIndexEquiv x
 
 end Isomorphism
 

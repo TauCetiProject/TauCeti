@@ -56,17 +56,16 @@ theorem linearIndependent_totalSymbol (v : Module.Basis κ R B) (d : κ → ℤ)
       funext fun k => totalSymbol_of_mem h1 (u k).property
     rw [hsym]
     refine hu.map (Submodule.disjoint_def.mpr fun z hz hker => ?_)
-    rw [LinearMap.mem_ker, symbol_eq_zero_iff, ← hv, v.mem_span_image] at hker
+    rw [LinearMap.mem_ker, symbol_eq_zero_iff, ← hv] at hker
     have hspan : Submodule.span R (Set.range u) ≤
         (Submodule.span R (v '' {k | d k = p})).comap (F p).subtype :=
       Submodule.span_le.mpr fun _ ⟨k, hk⟩ => hk ▸ Submodule.subset_span ⟨k, k.property, rfl⟩
-    have hz' := v.mem_span_image.mp (hspan hz)
-    have hrepr : v.repr z = 0 := Finsupp.support_eq_empty.mp <|
-      Finset.eq_empty_of_forall_notMem fun k hk => by
-        have h₁ : d k = p := hz' hk
-        have h₂ : d k ≤ p - 1 := hker hk
+    have hdisj : Disjoint {k | d k = p} {k | d k ≤ p - 1} :=
+      Set.disjoint_left.mpr fun k h₁ h₂ => by
+        simp only [Set.mem_ofPred_eq] at h₁ h₂
         omega
-    exact Subtype.ext (v.repr.map_eq_zero_iff.mp hrepr)
+    exact Subtype.ext (Submodule.disjoint_def.mp (v.linearIndependent.disjoint_span_image hdisj)
+      _ (hspan hz) hker)
   -- Distinct degrees land in independent graded pieces.
   have hpiece (p : ℤ) : Submodule.span R
       (Set.range fun k : {k // d k = p} => totalSymbol F h1 p (v k)) ≤ gradedPiece F h1 p :=
