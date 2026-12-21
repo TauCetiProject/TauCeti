@@ -42,8 +42,9 @@ edges of these statements.
   while its zeros and its critical points fill every disc
   (`setOf_ne_zero_notMem_codiscreteWithin_ball`,
   `setOf_fderiv_ne_zero_notMem_codiscreteWithin_ball`).
-  So the conclusions of Lemma 2.4.1 fail for it, and the hypothesis that the curve is not constant
-  cannot be dropped from `TauCeti.setOf_ne_mem_codiscreteWithin_of_cauchyRiemann` or
+  So the conclusions of Lemma 2.4.1 fail for it: the hypothesis that the curve is not identically
+  `x₀` (here `0`) cannot be dropped from `TauCeti.setOf_ne_mem_codiscreteWithin_of_cauchyRiemann`,
+  and the hypothesis that the curve is not constant cannot be dropped from
   `TauCeti.setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann`.
 
 ## References
@@ -64,11 +65,9 @@ namespace TauCeti.Examples.JHolomorphicLocalTheory
 /-! ### The critical point of `z ↦ z²` -/
 
 /-- The real derivative of `z ↦ z²` at `ζ` is multiplication by `2 ζ`. -/
-theorem fderiv_sq_apply (ζ v : ℂ) : fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ v = 2 * ζ * v := by
-  have h : HasDerivAt (fun z : ℂ ↦ z ^ 2) (2 * ζ) ζ := by
-    simpa using hasDerivAt_pow 2 ζ
-  rw [(h.hasFDerivAt.restrictScalars ℝ).fderiv]
-  simp [mul_comm]
+private theorem fderiv_sq_apply (ζ v : ℂ) : fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ v = 2 * ζ * v := by
+  rw [fderiv_pow_ring]
+  simp
 
 /-- `z ↦ z²` solves the Cauchy–Riemann equation `∂ₜu = i ∂ₛu` for the constant structure `i`. -/
 theorem fderiv_sq_apply_I (ζ : ℂ) :
@@ -124,8 +123,8 @@ theorem ncard_setOf_mem_ball_sq_eq {r : ℝ} {w : ℂ} (hr : 0 ≤ r) (hw : w �
 
 /-! ### A factorization through a critical second branch -/
 
-/-- The immersed holomorphic disc `z ↦ (z, 0)` in `ℂ²`. -/
-def lineDisc (z : ℂ) : ℂ × ℂ := (z, 0)
+/-- The immersed holomorphic disc `z ↦ (z, 0)` in `ℂ²`, the inclusion `ContinuousLinearMap.inl`. -/
+def lineDisc : ℂ → ℂ × ℂ := ContinuousLinearMap.inl ℝ ℂ ℂ
 
 /-- The holomorphic disc `ζ ↦ (ζ², 0)` in `ℂ²`, critical at `0`. -/
 def squaredLineDisc (ζ : ℂ) : ℂ × ℂ := (ζ ^ 2, 0)
@@ -139,22 +138,16 @@ theorem lineDisc_apply (z : ℂ) : lineDisc z = (z, 0) := (rfl)
 @[simp]
 theorem squaredLineDisc_apply (ζ : ℂ) : squaredLineDisc ζ = (ζ ^ 2, 0) := (rfl)
 
-/-- The real derivative of `z ↦ (z, 0)` is `v ↦ (v, 0)`. -/
-theorem hasFDerivAt_lineDisc (z : ℂ) :
-    HasFDerivAt lineDisc ((ContinuousLinearMap.id ℝ ℂ).prod 0) z := by
-  simpa [funext lineDisc_apply] using (hasFDerivAt_id z).prodMk (hasFDerivAt_const 0 z)
-
 /-- **The first disc is immersed**: its real derivative is `v ↦ (v, 0)`. -/
 @[simp]
 theorem fderiv_lineDisc_apply (z v : ℂ) : fderiv ℝ lineDisc z v = (v, 0) := by
-  simp [(hasFDerivAt_lineDisc z).fderiv]
+  simp [lineDisc, (ContinuousLinearMap.inl ℝ ℂ ℂ).fderiv]
 
 /-- The real derivative of `ζ ↦ (ζ², 0)` at `ζ` is `v ↦ (2 ζ v, 0)`. -/
 @[simp]
 theorem fderiv_squaredLineDisc_apply (ζ v : ℂ) : fderiv ℝ squaredLineDisc ζ v = (2 * ζ * v, 0) := by
-  have h : HasFDerivAt (fun z : ℂ ↦ z ^ 2) (fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ) ζ :=
-    (((hasDerivAt_pow 2 ζ).hasFDerivAt.restrictScalars ℝ).differentiableAt).hasFDerivAt
-  rw [funext squaredLineDisc_apply, (h.prodMk (hasFDerivAt_const (0 : ℂ) ζ)).fderiv]
+  rw [funext squaredLineDisc_apply,
+    DifferentiableAt.fderiv_prodMk (by fun_prop) (differentiableAt_const _)]
   simp [fderiv_sq_apply]
 
 /-- `z ↦ (z, 0)` solves the Cauchy–Riemann equation `∂ₜu = i ∂ₛu` for the constant structure
@@ -166,8 +159,7 @@ theorem fderiv_lineDisc_apply_I (z : ℂ) : fderiv ℝ lineDisc z I = I • fder
 `i`. -/
 theorem fderiv_squaredLineDisc_apply_I (ζ : ℂ) :
     fderiv ℝ squaredLineDisc ζ I = I • fderiv ℝ squaredLineDisc ζ 1 := by
-  rw [fderiv_squaredLineDisc_apply, fderiv_squaredLineDisc_apply, Prod.smul_mk, smul_zero,
-    smul_eq_mul, mul_one, mul_comm I]
+  simp [mul_comm]
 
 /-- **The second disc is not immersed at `0`.** -/
 theorem fderiv_squaredLineDisc_zero : fderiv ℝ squaredLineDisc 0 = 0 := by
@@ -197,7 +189,7 @@ theorem exists_eqOn_comp_lineDisc_and_eqOn_sq :
   -- McDuff–Salamon's Lemma 2.4.3 for the constant structure `i` and the coincidences
   -- `u₀(ζ_ν²) = u₁(ζ_ν)` at `ζ_ν = 1 / (ν + 1)`
   set J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ := fun _ ↦ I • ContinuousLinearMap.id ℝ (ℂ × ℂ)
-  have hline : ContDiff ℝ 2 lineDisc := contDiff_id.prodMk contDiff_const
+  have hline : ContDiff ℝ 2 lineDisc := (ContinuousLinearMap.inl ℝ ℂ ℂ).contDiff
   have hsq : ContDiff ℝ 1 squaredLineDisc := (contDiff_id.pow 2).prodMk contDiff_const
   obtain ⟨ε, hε, φ, hφ, hφ0, -, h⟩ := exists_eqOn_comp_of_cauchyRiemann (J := J)
     (U₀ := univ) (U₁ := univ) (u₀ := lineDisc) (u₁ := squaredLineDisc) isOpen_univ isOpen_univ
@@ -220,6 +212,12 @@ section Constant
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- The empty set is not codiscrete within a disc of positive radius. -/
+private theorem empty_notMem_codiscreteWithin_ball {r : ℝ} (hr : 0 < r) :
+    ∅ ∉ codiscreteWithin (ball (0 : ℂ) r) :=
+  haveI := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
+  Filter.empty_notMem _
+
 /-- The zero map solves the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` for every structure `J`. -/
 theorem fderiv_zero_apply_I (J : V → V →L[ℝ] V) (z : ℂ) :
     fderiv ℝ (fun _ : ℂ ↦ (0 : V)) z I =
@@ -233,18 +231,14 @@ that the curve is not identically `x₀` cannot be dropped from
 `TauCeti.setOf_ne_mem_codiscreteWithin_of_cauchyRiemann`. -/
 theorem setOf_ne_zero_notMem_codiscreteWithin_ball {r : ℝ} (hr : 0 < r) :
     {z : ℂ | (fun _ : ℂ ↦ (0 : V)) z ≠ 0} ∉ codiscreteWithin (ball (0 : ℂ) r) := by
-  have hne := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
-  rw [show {z : ℂ | (fun _ : ℂ ↦ (0 : V)) z ≠ 0} = ∅ by simp]
-  exact fun h ↦ hne.ne (empty_mem_iff_bot.1 h)
+  simpa using empty_notMem_codiscreteWithin_ball hr
 
 /-- **The critical points of the zero map are not isolated.** Every point is a critical point of the
 zero map, so the hypothesis that the curve is not constant cannot be dropped from
 `TauCeti.setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann`. -/
 theorem setOf_fderiv_ne_zero_notMem_codiscreteWithin_ball {r : ℝ} (hr : 0 < r) :
     {z : ℂ | fderiv ℝ (fun _ : ℂ ↦ (0 : V)) z ≠ 0} ∉ codiscreteWithin (ball (0 : ℂ) r) := by
-  have hne := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
-  rw [show {z : ℂ | fderiv ℝ (fun _ : ℂ ↦ (0 : V)) z ≠ 0} = ∅ by simp]
-  exact fun h ↦ hne.ne (empty_mem_iff_bot.1 h)
+  simpa using empty_notMem_codiscreteWithin_ball hr
 
 end Constant
 
