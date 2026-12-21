@@ -15,9 +15,9 @@ import Mathlib.MeasureTheory.Topology
 A measurable zero set has measure zero if the function is nonzero at zero and
 analytic on each line through zero. The result does not require joint analyticity.
 
-Apply the one-dimensional zero set theorem on each line through zero.
-Fubini's theorem gives a nonzero scalar for which the dilated function
-is nonzero almost everywhere. Scale back by its inverse.
+Use this criterion for a multivariate map when it is easier to check
+analyticity on lines. For example, a polynomial evaluated on a family
+of matrix exponentials gives such a map.
 -/
 
 public section

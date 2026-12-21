@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Analytic.ZeroSet.Lines
@@ -15,9 +15,10 @@ import Mathlib.Topology.Algebra.MvPolynomial
 /-!
 # Avoiding algebraic sets under left translation
 
-Start outside an algebraic set. On every exponential line the
-exceptional times have measure zero. Fubini's theorem and one
-nonzero scaling then give the same result on a full tangent frame.
+For `g` outside an algebraic set `S`, almost every exponential translation
+`linearExp ρ (B u) * g` stays outside `S`. The image of `B` must lie in the
+tangent space of a closed subgroup. This allows a transverse return
+argument to choose a small correction outside the exceptional set.
 -/
 
 public section
@@ -35,20 +36,25 @@ variable {k : ℕ} {G ι : Type*}
 variable [Group G] [TopologicalSpace G]
   [Fintype ι] [DecidableEq ι] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
   (hρ : IsClosedEmbedding ρ) {N : Subgroup G}
-  {B : (Fin k → ℝ) →L[ℝ] Matrix ι ι ℝ} {P : Matrix ι ι ℝ →L[ℝ] (Fin k → ℝ)}
-  (h : IsTangentFrame ρ N B P)
+  {B : (Fin k → ℝ) →L[ℝ] Matrix ι ι ℝ}
 
-include hρ h in
-/-- Left translation through the tangent frame preserves avoidance
-of an algebraic set for almost all parameters. -/
-theorem IsTangentFrame.ae_mul_notMem_algebraic {S : Set G}
+include hρ in
+/-- Almost every left translation along a linear family of tangent vectors
+keeps a point outside an algebraic set. -/
+theorem ae_mul_notMem_algebraic (hN : IsClosed (N : Set G))
+    (hB : ∀ u, B u ∈ linearTangent ρ N) {S : Set G}
     (hS : IsAlgebraicSet (matrixCoordinates ρ) S) {g : G} (hg : g ∉ S) :
     ∀ᵐ u ∂volume, linearExp ρ (B u) * g ∉ S := by
   let := hρ.isInducing.isTopologicalGroup ρ
   obtain ⟨p, hp, hn⟩ := not_forall.mp (mt (isAlgebraicSet_iff.mp hS g) hg) |>.imp fun _ ↦ not_imp.mp
   let F (u) := matrixCoordinates ρ (linearExp ρ (B u) * g)
+  have hmap (u) := TauCeti.map_linearExp hρ hN (hB u)
+  have hcont : Continuous (fun u ↦ linearExp ρ (B u)) := by
+    rw [hρ.isEmbedding.continuous_iff]
+    simp only [Function.comp_def, hmap]
+    exact TauCeti.continuous_expUnit.comp B.continuous
   have hc : Continuous F :=
-    (continuous_matrixCoordinates hρ.continuous).comp ((h.continuous_linearExp hρ).mul_const _)
+    (continuous_matrixCoordinates hρ.continuous).comp (hcont.mul_const _)
   have he : eval (F 0) p ≠ 0 := by simpa [F, linearExp_zero hρ.injective] using hn
   have ha (u) (t : ℝ) (_ : t ∈ univ) :
       AnalyticAt ℝ (fun r : ℝ ↦ eval (F (r • u)) p) t := by
@@ -61,7 +67,7 @@ theorem IsTangentFrame.ae_mul_notMem_algebraic {S : Set G}
         (Matrix.entryLinearMap ℝ ℝ i j) (exp (r • B u) * (ρ g).val) := by
       unfold F
       rw [matrixCoordinates_apply, map_mul]
-      erw [h.map_linearExp hρ (r • u), Units.val_mul, TauCeti.expUnit_coe, map_smul]
+      rw [hmap, Units.val_mul, TauCeti.expUnit_coe, map_smul]
       rw [Matrix.entryLinearMap_apply]
       -- The operator norm and the matrix ring give definitionally equal products.
       rfl

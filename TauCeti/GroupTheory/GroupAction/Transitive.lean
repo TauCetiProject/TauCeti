@@ -197,11 +197,7 @@ theorem card_filter_smul_eq_mul_natCard (x y : X) :
   -- Left multiplication by `h⁻¹` carries the elements sending `x` to `h • x` onto the stabiliser.
   have hcard : #{g : G | g • x = h • x} = Nat.card (stabilizer G x) := by
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-    exact Nat.card_congr
-      { toFun g := ⟨h⁻¹ * g, by simp [mem_stabilizer_iff, mul_smul, g.property]⟩
-        invFun k := ⟨h * k, by simp [mul_smul, mem_stabilizer_iff.mp k.property]⟩
-        left_inv g := by simp
-        right_inv k := by simp }
+    exact Nat.card_congr (stabilizerEquivTransporter (rfl : h • x = h • x)).symm
   rw [hcard, ← index_stabilizer_of_transitive G x, Subgroup.card_mul_index,
     Nat.card_eq_fintype_card]
 

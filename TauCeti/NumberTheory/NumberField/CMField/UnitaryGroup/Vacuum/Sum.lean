@@ -178,7 +178,8 @@ theorem tsum_ofReal_vacuumCoeffNorm_cosetRep_le_inv {c₀ : 𝔸ᶠ[E]}
         ENNReal.ofReal (vacuumCoeffNorm M (cosetRep q)) ≤
           c σ * ENNReal.ofReal (vacuumCoeffNorm M (cosetRep (ρ σ • q))) := by
     obtain ⟨σ, hσ⟩ := h_step q hq
-    have hN := NumberField.HeightOneSpectrum.one_lt_absNorm (σ.fst : HeightOneSpectrum (𝓞 E))
+    have hN := Ideal.one_lt_absNorm (σ.fst : HeightOneSpectrum (𝓞 E)).ne_bot
+      (σ.fst : HeightOneSpectrum (𝓞 E)).isPrime.ne_top
     refine ⟨σ, lt_of_lt_of_le (lt_mul_left (relIndexLattice_pos _) hN) hσ, ?_⟩
     rw [← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal (vacuumCoeffNorm_le_rpow_mul_of_mul_relIndexLattice_le M
