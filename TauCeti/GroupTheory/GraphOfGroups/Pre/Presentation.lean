@@ -8,7 +8,8 @@ module
 public import TauCeti.GroupTheory.GraphOfGroups.Pre.Basic
 public import TauCeti.GroupTheory.GraphOfGroups.Presentation
 public import TauCeti.Combinatorics.Graph.Serre.SpanningTree
-public import Mathlib.GroupTheory.PresentedGroup
+public import TauCeti.GroupTheory.FreeGroup.Basic
+public import TauCeti.GroupTheory.PresentedGroup
 import Mathlib.Tactic.Group
 
 /-!
@@ -805,42 +806,21 @@ theorem mem_rels_tree (P : 𝔸.Presentation) (T : Set Γ.E) {e : Γ.E} (he : e 
   simp only [Set.mem_union, Set.mem_image]
   exact Or.inr ⟨e, he, rfl⟩
 
-/-- `FreeGroup.lift` of a mapped word is the lift of the composite function. -/
-private theorem lift_map {α β M : Type*} [Group M] (f : α → β) (g : β → M)
-    (x : FreeGroup α) :
-    FreeGroup.lift g (FreeGroup.map f x) = FreeGroup.lift (g ∘ f) x := by
-  rw [FreeGroup.map_eq_lift]
-  exact FreeGroup.lift_unique ((FreeGroup.lift g).comp (FreeGroup.lift (FreeGroup.of ∘ f)))
-    (fun a => by simp)
-
-/-- The canonical map from a free group into a presented group followed by a lift. -/
-private theorem mk_map_eq_lift {α β : Type*} (f : α → β) (rels : Set (FreeGroup β))
-    (x : FreeGroup α) :
-    PresentedGroup.mk rels (FreeGroup.map f x) =
-      FreeGroup.lift (fun a => PresentedGroup.of (rels := rels) (f a)) x := by
-  have h : (PresentedGroup.mk rels).comp (FreeGroup.map f) =
-      FreeGroup.lift (fun a => PresentedGroup.of (rels := rels) (f a)) := by
-    refine FreeGroup.ext_hom _ _ fun a => ?_
-    rfl
-  exact congrArg (fun g => g x) h
-
 /-- The homomorphism `PresentedGroup (R_v) →* PresentedGroup (P.rels T)` induced by the
 inclusion of the vertex generators. -/
+@[expose]
 noncomputable def presentationToG (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V) :
     PresentedGroup (P.relator v) →* PresentedGroup (P.rels T) :=
-  PresentedGroup.toGroup (rels := P.relator v)
-    (f := fun s => PresentedGroup.of (rels := P.rels T) (Sum.inl ⟨v, s⟩))
-    (by
-      intro r hr
-      rw [← mk_map_eq_lift]
-      exact PresentedGroup.one_of_mem (P.mem_rels_vertex T hr))
+  PresentedGroup.map (FreeGroup.map fun s => (Sum.inl ⟨v, s⟩ : P.Gen))
+    (by intro x hx; exact P.mem_rels_vertex T hx)
 
 /-- `presentationToG` sends a generator to the corresponding vertex generator. -/
 @[simp] theorem presentationToG_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (s : P.generator v) :
     P.presentationToG T v (PresentedGroup.of s) =
       PresentedGroup.of (Sum.inl ⟨v, s⟩) := by
-  simp [presentationToG]
+  simp only [presentationToG, PresentedGroup.map_of, FreeGroup.map.of]
+  rfl
 
 /-- The homomorphism `A_v →* PresentedGroup (P.rels T)` induced by the presentation of `A_v`. -/
 noncomputable def vertexToG (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V) :
@@ -854,14 +834,6 @@ noncomputable def vertexToG (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V) :
       PresentedGroup.of (Sum.inl ⟨v, s⟩) := by
   simp [vertexToG]
 
-/-- `presentationToG` on a concrete word is the induced free-group lift. -/
-theorem presentationToG_mk (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
-    (w : FreeGroup (P.generator v)) :
-    P.presentationToG T v (PresentedGroup.mk (P.relator v) w) =
-      FreeGroup.lift (fun s => PresentedGroup.of (rels := P.rels T) (Sum.inl ⟨v, s⟩)) w := by
-  simp only [presentationToG]
-  rfl
-
 /-- The value of `vertexToG` on the image of `ω_e` at an edge generator. -/
 theorem vertexToG_ω (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
     (c : P.edgeGenerator (Γ.toGeomEdge e)) :
@@ -869,7 +841,7 @@ theorem vertexToG_ω (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
       PresentedGroup.mk (P.rels T)
         (FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.word e c)) := by
   rw [vertexToG, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, P.word_eq e c,
-    P.presentationToG_mk, ← mk_map_eq_lift]
+    presentationToG, PresentedGroup.map_mk]
 
 /-- The value of `vertexToG` on the image of `α_e` at an edge generator. -/
 theorem vertexToG_α (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
@@ -878,7 +850,7 @@ theorem vertexToG_α (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
       PresentedGroup.mk (P.rels T)
         (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen)) (P.word' e c)) := by
   rw [vertexToG, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, P.word'_eq e c,
-    P.presentationToG_mk, ← mk_map_eq_lift]
+    presentationToG, PresentedGroup.map_mk]
 
 /-- The generator map defining the homomorphism from the presented group to `π₁(𝔸, T)`. -/
 noncomputable def genMap (P : 𝔸.Presentation) (T : Set Γ.E) : P.Gen → 𝔸.π₁Tree T
@@ -906,7 +878,7 @@ noncomputable def toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     unfold rels at hr
     simp only [Set.mem_union, Set.mem_iUnion, Set.mem_image, Set.mem_range] at hr
     rcases hr with (((⟨v, r, hr, rfl⟩ | ⟨e, rfl⟩) | ⟨p, rfl⟩) | ⟨e, he, rfl⟩)
-    · rw [lift_map]
+    · rw [FreeGroup.lift_map]
       rw [lift_genMap_vertex]
       have hkill : PresentedGroup.mk (P.relator v) r = 1 :=
         PresentedGroup.one_of_mem (rels := P.relator v) hr
@@ -914,7 +886,7 @@ noncomputable def toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
     · simp [genMap]
     · obtain ⟨e, c⟩ := p
       simp only [map_mul, map_inv, FreeGroup.lift_apply_of, genMap]
-      rw [lift_map, lift_map]
+      rw [FreeGroup.lift_map, FreeGroup.lift_map]
       rw [lift_genMap_vertex, lift_genMap_vertex]
       rw [← P.word_eq e c, ← P.word'_eq e c]
       simp only [MulEquiv.symm_apply_apply]
