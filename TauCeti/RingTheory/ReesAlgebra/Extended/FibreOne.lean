@@ -6,7 +6,7 @@ Authors: GromovWitten Contributors, Codex
 module
 
 public import TauCeti.RingTheory.ReesAlgebra.Extended
-import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # The fibre over one of the extended Rees algebra
@@ -28,19 +28,27 @@ namespace Ideal.extendedReesAlgebra
 variable {R : Type*} [CommRing R] (I : Ideal R)
 
 /-- Evaluation at one on the extended Rees algebra. -/
-noncomputable def evalOne : I.extendedReesAlgebra →ₐ[R] R where
-  toRingHom := (eval₂ (RingHom.id R) (1 : Rˣ)).comp I.extendedReesAlgebra.val.toRingHom
-  commutes' r := by
-    -- The subalgebra inclusion carries the coefficient ring by its algebra map.
-    change eval₂ (RingHom.id R) (1 : Rˣ) (algebraMap R R[T;T⁻¹] r) = algebraMap R R r
-    rw [← C_eq_algebraMap, eval₂_C, RingHom.id_apply, Algebra.algebraMap_self_apply]
+noncomputable def evalOne : I.extendedReesAlgebra →ₐ[R] R :=
+  (TauCeti.laurentEval (1 : Rˣ)).comp I.extendedReesAlgebra.val
+
+/-- Evaluation is the restriction of Laurent evaluation at one. -/
+theorem evalOne_apply (f : I.extendedReesAlgebra) :
+    evalOne I f = TauCeti.laurentEval (1 : Rˣ) (f : R[T;T⁻¹]) := (rfl)
+
+/-- A Laurent monomial evaluates to its coefficient. -/
+@[simp]
+theorem evalOne_C_mul_T (r : R) (n : ℤ) (h : C r * T n ∈ I.extendedReesAlgebra) :
+    evalOne I ⟨C r * T n, h⟩ = r := by
+  simp [evalOne_apply]
+
+/-- Constants give all values of evaluation at one. -/
+theorem evalOne_surjective : Function.Surjective (evalOne I) :=
+  fun r ↦ ⟨algebraMap R _ r, (evalOne I).commutes r⟩
 
 /-- Evaluation at one sends the deformation parameter to one. -/
 @[simp]
 theorem evalOne_tInv : evalOne I (tInv I) = 1 := by
-  change eval₂ (RingHom.id R) (1 : Rˣ) (tInv I : R[T;T⁻¹]) = 1
-  rw [coe_tInv, eval₂_T]
-  simp
+  simp [evalOne_apply]
 
 private theorem exists_T_sub_one_eq (m : ℤ) : ∃ g : R[T;T⁻¹],
     T m - 1 = (T (-1) - 1) * g ∧
@@ -87,7 +95,8 @@ theorem ker_evalOne :
   rw [RingHom.mem_ker, Ideal.mem_span_singleton']
   constructor
   · intro h0
-    have heval : eval₂ (RingHom.id R) (1 : Rˣ) (f : R[T;T⁻¹]) = 0 := h0
+    have heval : evalOne I f = 0 := h0
+    rw [evalOne_apply, laurentEval_one_eq_sum, Finsupp.sum] at heval
     choose g hg hmem using exists_T_sub_one_eq I
     let z (n : ℤ) : I.extendedReesAlgebra :=
       ⟨C ((f : R[T;T⁻¹]).coeff n) * g n, hmem n _ (mem_extendedReesAlgebra_iff.mp f.property n)⟩
@@ -95,9 +104,9 @@ theorem ker_evalOne :
     have hsum : (f : R[T;T⁻¹]) =
         ∑ n ∈ (f : R[T;T⁻¹]).coeff.support, C ((f : R[T;T⁻¹]).coeff n) * (T n - 1) := by
       simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
-      rw [← map_sum, ← eval₂_id_one_eq_sum_coeff, heval, map_zero, sub_zero]
-      conv_lhs => rw [← AddMonoidAlgebra.sum_coeff_single (f : R[T;T⁻¹])]
-      simp [Finsupp.sum, single_eq_C_mul_T]
+      rw [← map_sum, heval, map_zero, sub_zero]
+      simpa only [AddSubmonoidClass.coe_finsetSum] using
+        congrArg Subtype.val (as_sum_support f)
     simp only [Subalgebra.coe_mul, Subalgebra.coe_sub, OneMemClass.coe_one,
       coe_tInv, AddSubmonoidClass.coe_finsetSum, z, Finset.sum_mul]
     conv_rhs => rw [hsum]
@@ -109,9 +118,23 @@ theorem ker_evalOne :
     simp [map_mul, map_sub]
 
 /-- The coordinate ring of the deformation fibre over one is the original ring. -/
-noncomputable def quotientEquivEvalOne :
+noncomputable def quotientSpanTInvSubOneEquiv :
     (I.extendedReesAlgebra ⧸ Ideal.span {tInv I - 1}) ≃ₐ[R] R :=
   (Ideal.quotientEquivAlgOfEq R (ker_evalOne I).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (fun r ↦ ⟨algebraMap R _ r, (evalOne I).commutes r⟩))
+    (Ideal.quotientKerAlgEquivOfSurjective (evalOne_surjective I))
+
+/-- The fibre identification sends the class of an element to its value at one. -/
+@[simp]
+theorem quotientSpanTInvSubOneEquiv_mk (f : I.extendedReesAlgebra) :
+    quotientSpanTInvSubOneEquiv I (Ideal.Quotient.mk _ f) = evalOne I f := (rfl)
+
+/-- The inverse fibre identification sends each scalar to its constant class. -/
+@[simp]
+theorem quotientSpanTInvSubOneEquiv_symm_apply (r : R) :
+    (quotientSpanTInvSubOneEquiv I).symm r =
+      Ideal.Quotient.mk _ (algebraMap R I.extendedReesAlgebra r) := by
+  apply (quotientSpanTInvSubOneEquiv I).injective
+  rw [AlgEquiv.apply_symm_apply, quotientSpanTInvSubOneEquiv_mk, AlgHom.commutes, Algebra.algebraMap_self,
+    RingHom.id_apply]
 
 end Ideal.extendedReesAlgebra
