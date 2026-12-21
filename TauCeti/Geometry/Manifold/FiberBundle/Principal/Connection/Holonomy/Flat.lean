@@ -263,22 +263,20 @@ variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ
 
 /-- **Every point lies in a basic open set of the leaf topology** of a flat connection: the image
 of a horizontal local section over an open set of the base. -/
-theorem exists_isHorizontalSectionOn_mem_image_mk
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+theorem exists_isHorizontalSectionOn_mem_image_mk (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) (x : WithHorizontalLeafTopology A) :
     ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
       x ∈ (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U := by
   obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
-    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.toTotalSpace
+    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF x.toTotalSpace
   exact ⟨s, U, hU, hs, _, hxU, WithHorizontalLeafTopology.ext hsx⟩
 
 /-- **The leaf topology is finer than the topology of the total space**, for a flat connection:
 the identity of the total space is continuous from the leaf topology. -/
-theorem continuous_toTotalSpace (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+theorem continuous_toTotalSpace (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     Continuous (toTotalSpace : WithHorizontalLeafTopology A → ManifoldTotalSpace G P) := by
   refine continuous_def.2 fun W hW ↦ isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
   have hsx : s b = x.toTotalSpace := congrArg toTotalSpace hb
   have hsW : s b ∈ W := by rw [hsx]; exact hx
   -- The image of `s` over the open set `U ∩ s⁻¹(W)` is a neighbourhood of `x` inside `W`.
@@ -291,8 +289,7 @@ theorem continuous_toTotalSpace (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
 /-- **The images of horizontal local sections form a basis of the leaf topology** of a flat
 connection: through every point passes a horizontal local section, and two of them agree near
 any common value, on a preconnected open neighbourhood of its base point. -/
-theorem isTopologicalBasis (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+theorem isTopologicalBasis (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsTopologicalBasis {W : Set (WithHorizontalLeafTopology A) |
       ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
         W = (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U} := by
@@ -314,7 +311,7 @@ theorem isTopologicalBasis (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a,
     exact ⟨⟨c, (hVU hc).1, rfl⟩,
       ⟨c, (hVU hc).2, congrArg WithHorizontalLeafTopology.mk (heq hc).symm⟩⟩
   · refine sUnion_eq_univ_iff.2 fun x ↦ ?_
-    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
     exact ⟨_, ⟨s, U, hU, hs, rfl⟩, hx⟩
 
 /-- **With the leaf topology of a flat connection, the total space covers the base.** For a flat
@@ -322,13 +319,12 @@ connection form, the projection from the total space with the leaf topology to t
 quotient covering map for the right action of `G`: it is a quotient map, the action is continuous
 and transitive on the fibres, and the image of a horizontal local section through a point is a
 neighbourhood disjoint from its right translates. -/
-theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+theorem isQuotientCoveringMap_proj (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ where
   toIsQuotientMap := by
     have hπ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous
-    refine IsOpenMap.isQuotientMap ?_ (hπ.comp (continuous_toTotalSpace hβ hA hF)) fun b ↦ ?_
-    · refine (isTopologicalBasis hβ hA hF).isOpenMap_iff.2 ?_
+    refine IsOpenMap.isQuotientMap ?_ (hπ.comp (continuous_toTotalSpace hA hF)) fun b ↦ ?_
+    · refine (isTopologicalBasis hA hF).isOpenMap_iff.2 ?_
       rintro _ ⟨s, U, hU, hs, rfl⟩
       rw [image_image]
       simp only [proj_mk]
@@ -344,7 +340,7 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
       exact proj_smul g e₂
   disjoint := by
     intro x
-    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
     refine ⟨_, (isOpen_image_mk hs hU).mem_nhds hx, fun g ↦ ?_⟩
     rintro ⟨_, ⟨_, ⟨c, hc, rfl⟩, hgc⟩, ⟨c', hc', hc'e⟩⟩
     -- A point `s c · g` of the image of `s` lies over `c`, so it is `s c` itself.
@@ -527,12 +523,12 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} [∀ b, Mul
 then `c` and `c'` have the same holonomy from time `0` to time `1`, based at every point over
 `b`. -/
 theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hF : gaugeCurvature β A = 0) {b : B}
+    (hF : gaugeCurvature β A = 0) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
     (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
     (hc' : ContMDiff 𝓘(ℝ, ℝ) IB 2 c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
     PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA hF
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
   rw [← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc hγc,
     ← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc' hγc',
     Path.Homotopic.Quotient.eq.2 h]
