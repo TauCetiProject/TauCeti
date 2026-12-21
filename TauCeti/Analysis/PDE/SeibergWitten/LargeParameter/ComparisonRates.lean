@@ -50,9 +50,10 @@ two rates into the comparison on this line gives
 
 (`TauCeti.SeibergWitten.abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero`),
 where `A₁` and `A₂` bound the derivatives of the test form `ζ` and the cutoff vanishes on
-`[0, ε)`. So the cutoff current `Θ / 2π` and the curvature current `i F / 2π = -dθ / 2π` of the
-solution have pairings with every fixed smooth test form that differ by `O(h)`, and the same weak
-limits as `r → ∞`.
+`[0, ε)`. The connection `d + i θ` of the solution has curvature `F_a = i dθ`, so its curvature
+current is `i F_a / 2π = -dθ / 2π`. Hence the cutoff current `Θ / 2π` and this curvature current
+have pairings with every fixed smooth test form that differ by `O(h)`, and the same weak limits as
+`r → ∞`.
 
 * **The vacuum defect of `α`.** Since `|α| = |P χ|` and `|χ|² = |P χ|² + |β|²`, the defect
   `1 - |α|²` is the defect `1 - |χ|²` of the whole spinor plus `|β|²`. Taubes's `L¹` defect bound
@@ -433,9 +434,10 @@ let `ζ` be a smooth two-form with `dζ` of comass at most `A₁` and `d((-j)^* 
 
 `|∫ Θ ∧ ζ + ∫ dθ ∧ ζ| ≤ (A₂ / (2 ε)) (2 C₀ + Vol(M)) / r + (2 A₁ / √ε) √B Vol(M) / √r`
 
-with `B = 8 C² (2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1))`. Since `i F = -dθ`
-is the curvature of `d + i θ`, the pairings of `Θ / 2π` and of the curvature current `i F / 2π` with
-`ζ` differ by `O(r^(-1/2))`, with constants independent of `r` and of the solution. -/
+with `B = 8 C² (2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1))`. The connection
+`d + i θ` has curvature `F_a = i dθ` (real curvature form `dθ`), so `i F_a = -dθ`, and the pairings
+of `Θ / 2π` and of the curvature current `i F_a / 2π` with `ζ` differ by `O(r^(-1/2))`, with
+constants independent of `r` and of the solution. -/
 theorem abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero [Nonempty M]
     (j : SmoothAlmostComplexStructure I M) (hj : ∀ x v, j x v = JT x v) {ψ : ℝ → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψnhds : ψ =ᶠ[𝓝 0] 0) {ε : ℝ} (hε : 0 < ε)
