@@ -109,20 +109,31 @@ noncomputable def rightDualIterateIndecomposableEquiv (h : M.FiniteLeft)
   induction k generalizing M with
   | zero => exact Equiv.refl _
   | succ k ih =>
-    revert hk
-    rw [Function.iterate_succ_apply]
-    intro hk
     have hr := finiteRight_of_finite_indecomposable h hf
-    exact (rightDualIndecomposableEquiv h hr).trans
-      (ih _ ((finite_indecomposable_rightDual_iff h hr).mpr hf) hk)
+    revert hk
+    exact (Function.iterate_succ_apply rightDual k M).symm ▸ fun hk ↦
+      (rightDualIndecomposableEquiv h hr).trans
+        (ih _ ((finite_indecomposable_rightDual_iff h hr).mpr hf) hk)
 
-/-- Every iterated right dual of a representation-finite arrow is left finite
-and has its indecomposable classes in bijection with the original ones. -/
-theorem exists_indecomposableEquiv_rightDualIterate (h : M.FiniteLeft)
-    (hf : Finite (M.IndecomposableClasses h)) (k : ℕ) :
-    ∃ hk : (rightDual^[k] M).FiniteLeft,
-      Nonempty (M.IndecomposableClasses h ≃ (rightDual^[k] M).IndecomposableClasses hk) :=
-  ⟨_, ⟨rightDualIterateIndecomposableEquiv h hf k⟩⟩
+/-- At zero iterations the identification of classes is the identity. -/
+@[simp]
+theorem rightDualIterateIndecomposableEquiv_zero (h : M.FiniteLeft)
+    (hf : Finite (M.IndecomposableClasses h)) :
+    rightDualIterateIndecomposableEquiv h hf 0 = Equiv.refl _ := by rfl
+
+/-- The first reflection is followed by the remaining reflections at the right dual.
+Transport along `Function.iterate_succ_apply` identifies the two target arrows. -/
+theorem rightDualIterateIndecomposableEquiv_succ (h : M.FiniteLeft)
+    (hf : Finite (M.IndecomposableClasses h)) (k : ℕ)
+    (hk : (rightDual^[k + 1] M).FiniteLeft) :
+    let hr := finiteRight_of_finite_indecomposable h hf
+    let e : ∀ hk : (rightDual^[k + 1] M).FiniteLeft,
+        M.IndecomposableClasses h ≃ (rightDual^[k + 1] M).IndecomposableClasses hk :=
+      (Function.iterate_succ_apply rightDual k M).symm ▸ fun hk ↦
+        (rightDualIndecomposableEquiv h hr).trans
+          (rightDualIterateIndecomposableEquiv _
+            ((finite_indecomposable_rightDual_iff h hr).mpr hf) k hk)
+    rightDualIterateIndecomposableEquiv h hf (k + 1) hk = e hk := by rfl
 
 /-- The number of indecomposable classes stays constant along the right-dual orbit. -/
 theorem card_indecomposable_rightDualIterate (h : M.FiniteLeft)

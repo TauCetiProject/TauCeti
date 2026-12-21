@@ -32,21 +32,35 @@ universe u v w z
 
 open FGModuleCat
 
+/-- A map to the regular module over a local ring is indecomposable as a
+comma object when the composites with mapped endomorphisms
+determine the original endomorphisms of the other vertex. -/
+theorem CategoryTheory.Comma.indecomposable_of_map_comp_injective
+    {A : Type*} [Category* A] [HasZeroMorphisms A]
+    {E : Type u} [Ring E] [IsLocalRing E] {F : A ⥤ FGModuleCat.{u} E} [F.PreservesZeroMorphisms]
+    [HasBinaryBiproducts (Comma F (𝟭 _))] {X : A} (p : F.obj X ⟶ of E E)
+    (hp : Function.Injective fun f : X ⟶ X ↦ F.map f ≫ p) :
+    Indecomposable (⟨X, of E E, p⟩ : Comma F (𝟭 _)) := by
+  let Y : Comma F (𝟭 _) := ⟨X, of E E, p⟩
+  refine TauCeti.indecomposable_of_injective_of_isLocalRing
+    (X := Y) (R := E) (fun f ↦ f.right.hom.hom (1 : E)) ?_ rfl rfl ?_
+  · intro f g h
+    have hr : f.right = g.right := FGModuleCat.hom_ext (LinearMap.ext_ring h)
+    refine Comma.hom_ext _ _ (hp ?_) hr
+    exact f.w.trans ((congrArg (fun a ↦ Y.hom ≫ (𝟭 _).map a) hr).trans g.w.symm)
+  · intro f
+    let g : E →ₗ[E] E := f.right.hom.hom
+    rw [Comma.comp_right, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
+    simpa using g.map_smul (g 1) (1 : E)
+
 /-- The regular module at the sink is indecomposable over a local ring. -/
 theorem CategoryTheory.Comma.indecomposable_atSink {A : Type*} [Category* A] [HasZeroMorphisms A]
     [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
     {F : A ⥤ FGModuleCat.{u} E} [F.PreservesZeroMorphisms]
     [HasBinaryBiproducts (Comma F (𝟭 _))] :
-    Indecomposable (Comma.atSink F (of E E)) := by
-  refine TauCeti.indecomposable_of_injective_of_isLocalRing
-    (X := Comma.atSink F (of E E)) (R := E) (fun f ↦ f.right.hom.hom (1 : E)) ?_ rfl rfl ?_
-  · intro f g h
-    refine Comma.hom_ext _ _ ((isZero_zero _).eq_of_src _ _) (FGModuleCat.hom_ext ?_)
-    exact LinearMap.ext_ring h
-  · intro f
-    let g : E →ₗ[E] E := f.right.hom.hom
-    rw [Comma.comp_right, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
-    simpa using g.map_smul (g 1) (1 : E)
+    Indecomposable (Comma.atSink F (of E E)) :=
+  Comma.indecomposable_of_map_comp_injective (F := F) (X := 0) 0
+    fun _ _ _ ↦ (isZero_zero _).eq_of_src _ _
 
 /-- A map from the regular module over a local ring is indecomposable as a
 comma object when the composites with mapped endomorphisms

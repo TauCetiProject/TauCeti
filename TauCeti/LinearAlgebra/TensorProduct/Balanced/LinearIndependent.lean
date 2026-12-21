@@ -32,7 +32,7 @@ variable (k : Type*) [CommRing k] {A : Type*} [Ring A] [Module k A]
 
 /-- A tensor with independent coordinates detects maps from a finite free left module
 to any product of copies of the regular module. -/
-theorem injective_lTensor_piRight_symm_of_linearIndependent
+theorem lTensor_piRight_symm_injective_of_linearIndependent
     {v : P → M} (hv : LinearIndependent Aᵐᵒᵖ v) :
     Function.Injective (fun f : (P → A) →ₗ[A] (Q → A) ↦
       lTensor k M f ((piRight k A M P).symm v)) := by
