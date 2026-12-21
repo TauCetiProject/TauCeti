@@ -18,9 +18,11 @@ times at which `X` differs from its adapted representative. A process that is on
 of an adapted one at each time need not have this property when the index is uncountable; on a
 countable index the two notions agree.
 
-Adaptedness itself is not invariant under indistinguishability unless the filtration contains the
-null sets, so this weaker notion is the natural hypothesis for operations defined up to
-indistinguishability, such as compensators, brackets and stochastic integrals.
+Adaptedness itself is not invariant under indistinguishability in general. It is when the
+filtration is complete and `E` is second-countable and pseudometrizable (see
+`TauCeti.AEStronglyAdapted.stronglyAdapted`). The weaker notion is thus the natural hypothesis for
+operations defined up to indistinguishability, such as compensators, brackets and stochastic
+integrals.
 
 ## Main definitions
 
@@ -81,9 +83,11 @@ namespace AEStronglyAdapted
 protected noncomputable def mk (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) : ι → Ω → E :=
   hX.choose
 
+/-- The representative `hX.mk X` is strongly adapted. -/
 theorem stronglyAdapted_mk (hX : AEStronglyAdapted X 𝓕 P) : StronglyAdapted 𝓕 (hX.mk X) :=
   hX.choose_spec.1
 
+/-- An a.e. strongly adapted process is indistinguishable from its representative `hX.mk X`. -/
 theorem indist_mk (hX : AEStronglyAdapted X 𝓕 P) : X ≡ᵐ[P] hX.mk X :=
   hX.choose_spec.2
 

@@ -104,6 +104,8 @@ theorem mk_eq_mk {X Y : ι → Ω → E} {hX : AEStronglyAdapted X 𝓕 P}
     {hY : AEStronglyAdapted Y 𝓕 P} : mk X hX = mk Y hY ↔ X ≡ᵐ[P] Y :=
   Quotient.eq''
 
+/-- A property that holds for `mk X hX`, for every a.e. strongly adapted process `X`, holds for
+every class of processes. -/
 @[elab_as_elim]
 theorem induction_on (X : Ω →ₚ[P, 𝓕] E) {p : (Ω →ₚ[P, 𝓕] E) → Prop}
     (H : ∀ X hX, p (mk X hX)) : p X :=
@@ -173,6 +175,7 @@ theorem ext_iff_forall_ae_eq [Countable ι] {X Y : Ω →ₚ[P, 𝓕] E} :
     X = Y ↔ ∀ t, X t =ᵐ[P] Y t :=
   AEEqProcess.ext_iff.trans ae_all_iff
 
+/-- The representative of the class of the constant process `c` is indistinguishable from it. -/
 theorem coeFn_const (c : E) : const 𝓕 P c ≡ᵐ[P] fun _ _ ↦ c :=
   coeFn_mk _ _
 
@@ -202,6 +205,8 @@ def comp (g : E → F) (hg : Continuous g) (X : Ω →ₚ[P, 𝓕] E) : Ω →�
 theorem comp_mk (g : E → F) (hg : Continuous g) (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) :
     comp g hg (mk X hX) = mk (fun t ω ↦ g (X t ω)) (hg.comp_aestronglyAdapted hX) := (rfl)
 
+/-- The representative of `comp g hg X` is indistinguishable from the image by `g` of the
+representative of `X`. -/
 theorem coeFn_comp (g : E → F) (hg : Continuous g) (X : Ω →ₚ[P, 𝓕] E) :
     comp g hg X ≡ᵐ[P] fun t ω ↦ g (X t ω) := by
   conv_lhs => rw [← X.mk_coeFn, comp_mk]
@@ -221,6 +226,8 @@ theorem comp₂_mk_mk (g : E → F → G) (hg : Continuous (Function.uncurry g))
     comp₂ g hg (mk X hX) (mk Y hY) =
       mk (fun t ω ↦ g (X t ω) (Y t ω)) (hg.comp_aestronglyAdapted₂ hX hY) := (rfl)
 
+/-- The representative of `comp₂ g hg X Y` is indistinguishable from the image by `g` of the
+representatives of `X` and `Y`. -/
 theorem coeFn_comp₂ (g : E → F → G) (hg : Continuous (Function.uncurry g)) (X : Ω →ₚ[P, 𝓕] E)
     (Y : Ω →ₚ[P, 𝓕] F) : comp₂ g hg X Y ≡ᵐ[P] fun t ω ↦ g (X t ω) (Y t ω) := by
   conv_lhs => rw [← X.mk_coeFn, ← Y.mk_coeFn, comp₂_mk_mk]
@@ -237,10 +244,12 @@ def toGerm (X : Ω →ₚ[P, 𝓕] E) : Germ (ae P) (ι → E) :=
 theorem mk_toGerm (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) :
     (mk X hX).toGerm = ((fun ω t ↦ X t ω : Ω → ι → E) : Germ (ae P) (ι → E)) := (rfl)
 
+/-- The germ of `X` is the germ of the path map of its representative. -/
 theorem toGerm_eq (X : Ω →ₚ[P, 𝓕] E) :
     X.toGerm = ((fun ω t ↦ X t ω : Ω → ι → E) : Germ (ae P) (ι → E)) := by
   rw [← mk_toGerm X X.aestronglyAdapted, mk_coeFn]
 
+/-- A class of processes is determined by the germ of its path map. -/
 theorem toGerm_injective :
     Function.Injective (toGerm : (Ω →ₚ[P, 𝓕] E) → Germ (ae P) (ι → E)) := fun X Y h ↦
   ext <| EventuallyEq.indist <| Germ.coe_eq.1 <| by rwa [← toGerm_eq, ← toGerm_eq]
@@ -271,6 +280,7 @@ instance instZero : Zero (Ω →ₚ[P, 𝓕] E) := ⟨const 𝓕 P 0⟩
 theorem zero_def :
     (0 : Ω →ₚ[P, 𝓕] E) = mk 0 (stronglyAdapted_zero E 𝓕).aestronglyAdapted := (rfl)
 
+/-- The representative of `0` is indistinguishable from the process `0`. -/
 theorem coeFn_zero : ⇑(0 : Ω →ₚ[P, 𝓕] E) ≡ᵐ[P] 0 := coeFn_const 0
 
 /-- If the measure is nonzero, the representative of `0` is the process `0`. -/
@@ -299,6 +309,7 @@ instance instAdd : Add (Ω →ₚ[P, 𝓕] E) := ⟨comp₂ (· + ·) continuous
 theorem mk_add_mk (X Y : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P)
     (hY : AEStronglyAdapted Y 𝓕 P) : mk X hX + mk Y hY = mk (X + Y) (hX.add hY) := (rfl)
 
+/-- The representative of `X + Y` is indistinguishable from the sum of the representatives. -/
 theorem coeFn_add (X Y : Ω →ₚ[P, 𝓕] E) : ⇑(X + Y) ≡ᵐ[P] ⇑X + ⇑Y := coeFn_comp₂ _ _ X Y
 
 @[simp]
@@ -317,6 +328,7 @@ instance instNeg : Neg (Ω →ₚ[P, 𝓕] E) := ⟨comp Neg.neg continuous_neg�
 theorem neg_mk (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) :
     -mk X hX = mk (-X) hX.neg := (rfl)
 
+/-- The representative of `-X` is indistinguishable from the negation of the representative. -/
 theorem coeFn_neg (X : Ω →ₚ[P, 𝓕] E) : ⇑(-X) ≡ᵐ[P] -⇑X := coeFn_comp _ _ X
 
 @[simp]
@@ -335,6 +347,8 @@ instance instSub : Sub (Ω →ₚ[P, 𝓕] E) := ⟨comp₂ (· - ·) continuous
 theorem mk_sub_mk (X Y : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P)
     (hY : AEStronglyAdapted Y 𝓕 P) : mk X hX - mk Y hY = mk (X - Y) (hX.sub hY) := (rfl)
 
+/-- The representative of `X - Y` is indistinguishable from the difference of the
+representatives. -/
 theorem coeFn_sub (X Y : Ω →ₚ[P, 𝓕] E) : ⇑(X - Y) ≡ᵐ[P] ⇑X - ⇑Y := coeFn_comp₂ _ _ X Y
 
 @[simp]
@@ -354,6 +368,7 @@ instance instSMul : SMul 𝕜 (Ω →ₚ[P, 𝓕] E) :=
 theorem smul_mk (c : 𝕜) (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) :
     c • mk X hX = mk (c • X) (hX.const_smul c) := (rfl)
 
+/-- The representative of `c • X` is indistinguishable from `c` times the representative of `X`. -/
 theorem coeFn_smul (c : 𝕜) (X : Ω →ₚ[P, 𝓕] E) : ⇑(c • X) ≡ᵐ[P] c • ⇑X := coeFn_comp _ _ X
 
 @[simp]
