@@ -30,6 +30,8 @@ rather than with the multi-index Hermite basis or the Bayesian updates that cons
 
 ## Main statements
 
+* `TauCeti.Probability.pi_gaussianReal_zero_var`: a finite product of zero-variance Gaussians is
+  the Dirac mass at the vector of means.
 * `TauCeti.Probability.prod_gaussianPDFReal_zero_one`: the joint density in closed form,
   `(2π)^(-d/2) · e^{-∑ᵢ xᵢ²/2}`, where `d` is the number of coordinates.
 * `TauCeti.Probability.pi_gaussianReal_eq_withDensity_prod_gaussianPDF`: a product of

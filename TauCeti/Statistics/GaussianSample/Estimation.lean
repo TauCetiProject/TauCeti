@@ -40,14 +40,14 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Tilting a centered Gaussian sample by its mean shifts each coordinate by the
-variance times the natural parameter divided by the sample size. -/
-theorem exponentialFamilyMeasure_finiteMean_gaussianSample (v : ℝ≥0) (η : ℝ) :
-    exponentialFamilyMeasure (Measure.pi fun _ : ι ↦ gaussianReal 0 v) (finiteMean ℝ) η =
-      Measure.pi fun _ : ι ↦ gaussianReal (v * (η / Fintype.card ι)) v := by
-  have h := Measure.pi_tilted (fun _ : ι ↦ gaussianReal 0 v)
+/-- Tilting a product of independent Gaussian laws by the sample mean shifts each coordinate mean
+by its variance times the natural parameter divided by the sample size. -/
+theorem exponentialFamilyMeasure_pi_gaussianReal_finiteMean (m : ι → ℝ) (v : ι → ℝ≥0) (η : ℝ) :
+    exponentialFamilyMeasure (Measure.pi fun i : ι ↦ gaussianReal (m i) (v i)) (finiteMean ℝ) η =
+      Measure.pi fun i : ι ↦ gaussianReal (m i + v i * (η / Fintype.card ι)) (v i) := by
+  have h := Measure.pi_tilted (fun i : ι ↦ gaussianReal (m i) (v i))
     (f := fun _ x ↦ (η / Fintype.card ι) * x) (fun _ ↦ by fun_prop)
-  simp only [Probability.gaussianReal_tilted_mul, zero_add, ← Finset.mul_sum] at h
+  simp only [Probability.gaussianReal_tilted_mul, ← Finset.mul_sum] at h
   rw [exponentialFamilyMeasure_def, h]
   congr 1
   funext x
@@ -59,8 +59,9 @@ private theorem gaussianSample_eq_exponentialFamilyMeasure [Nonempty ι]
     (Measure.pi fun _ : ι ↦ gaussianReal m v) =
       exponentialFamilyMeasure (Measure.pi fun _ : ι ↦ gaussianReal 0 v)
         (finiteMean ℝ) (m / v * Fintype.card ι) := by
-  rw [exponentialFamilyMeasure_finiteMean_gaussianSample, mul_div_cancel_right₀ _ (by positivity),
-    mul_div_cancel₀ _ (by exact_mod_cast hv)]
+  rw [exponentialFamilyMeasure_pi_gaussianReal_finiteMean (fun _ ↦ 0) (fun _ ↦ v),
+    mul_div_cancel_right₀ _ (by positivity), mul_div_cancel₀ _ (by exact_mod_cast hv)]
+  simp only [zero_add]
 
 /-- The sample mean is complete in the Gaussian location model with known variance. -/
 theorem isCompleteStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
@@ -79,14 +80,14 @@ theorem isCompleteStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
     intro η _
     by_contra hη
     have h := exponentialFamilyMeasure_of_notMem hη
-    rw [exponentialFamilyMeasure_finiteMean_gaussianSample] at h
+    rw [exponentialFamilyMeasure_pi_gaussianReal_finiteMean (fun _ ↦ 0) (fun _ ↦ v)] at h
     exact NeZero.ne _ h
   have hc := isCompleteStatistic_exponentialFamilyMeasure _ _ (by simp) hN
   rw [gaussianSample_eq_exponentialFamilyMeasure hv]
   refine (isCompleteStatistic_iff.mp hc) g hg ?_ ⟨_, Set.mem_univ _⟩
   intro η
-  rw [exponentialFamilyMeasure_finiteMean_gaussianSample]
-  exact hzero _
+  rw [exponentialFamilyMeasure_pi_gaussianReal_finiteMean (fun _ ↦ 0) (fun _ ↦ v)]
+  simpa only [zero_add] using hzero _
 
 /-- The sample mean is sufficient in the Gaussian location model with known variance. -/
 theorem isSufficientStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
