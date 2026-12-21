@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Trivialization
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.TwistSign
 import TauCeti.Algebra.Module.SignTwisted
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Classification
@@ -42,13 +43,23 @@ by the sign characters of `Λ` (`TauCeti.torusTwistSign`); Ionel and Parker read
 loop:
 
 * **The twisted signs** (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`). For every sign
-  character `χ` whose sign prescribed by `P` is nonzero, the twisted determinant sign is that sign:
-  `+` for `χ` nontrivial on the circle, `sgn det (1 - P)` for the trivial character and
-  `sgn det (1 + P)` for the character nontrivial on the orbit only.
+  character `χ` the twisted determinant sign is the sign prescribed by `P`: `+` for `χ` nontrivial
+  on the circle, `sgn det (1 - P)` for the trivial character and `sgn det (1 + P)` for the
+  character nontrivial on the orbit only. At a degenerate twist both signs are `0`.
 * **The local series** (`TauCeti.X_mul_derivative_torusWeightSeries_torusTwistSign`). If no
   iterate of `P` has the eigenvalue `1`, the local series `f_(σ, i)` of the label read off the
   twisted signs satisfies `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`: it is the local factor of
   the orbit in the zeta function of the return map.
+* **Unitary frames** (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`). In a unitary
+  frame `Φ(t) : ℂ → V` of the normal plane `V` along the orbit, compatible with the seam map `P` of
+  `V` by `P Φ(t + d) = Φ(t)`, the vertical operator `∂s + K(t) ∂t` reads as the operator of the
+  loop `S` given by the connection of the frame
+  (`TauCeti.orbitTorusVerticalOperator_frame_apply`). Its return map `Ψ(d)` is conjugate to `P`
+  (`TauCeti.comp_dysonSeriesLeft_frameConnection_eq_comp`), so the twisted signs are those
+  prescribed by `P` itself, whatever the frame. The local series of the torus is then the series
+  `f_(σ, i)` of the label `(det (1 - P) > 0, [det (1 + P) < 0])` of `P`
+  (`TauCeti.torusWeightSeries_torusTwistSign_eq_of_frame`), the label with which the orbit tori of
+  a symplectic suspension enter Taubes's count.
 
 The proof uses the model loops, the constant loops and the constant loops read in a rotating frame,
 which carry the signs of their return maps
@@ -78,8 +89,10 @@ untwisted sign of `S₁` (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rota
 both sides (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`).
 
 The finite covers of the orbit torus, whose return maps are the iterates of `P`, are not treated
-here, and neither is the identification of the normal operator of an actual orbit torus of a
-symplectic suspension with such a loop.
+here. The normal operator of the orbit torus is identified with the vertical operator only in the
+suspension cover (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Slice`); its identification
+with the normal operator of the embedded orbit torus in the symplectic suspension itself is not
+done here.
 
 ## References
 
@@ -646,21 +659,18 @@ orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let its norm
 symmetric real-linear maps of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`, so that `S` is smooth
 and `d`-periodic. Let `P` be
 the matrix in the basis `(1, i)` of the return map `Ψ(d)` of the loop equation `w' = i S(t) w`.
-For every sign character `χ` whose sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed by
-the return map is nonzero, the determinant sign of the operator twisted by `χ` is that sign:
-`+` for `χ` nontrivial on the circle, `sgn det (1 - P)` for the trivial character and
-`sgn det (1 + P)` for the character nontrivial on the orbit only.
+For every sign character `χ`, the determinant sign of the operator twisted by `χ` is the sign
+`TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed by the return map: `+` for `χ` nontrivial on
+the circle, `sgn det (1 - P)` for the trivial character and `sgn det (1 + P)` for the character
+nontrivial on the orbit only. Both signs vanish together at a degenerate twist
+(`TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`).
 
-So when `P` has neither `1` nor `-1` as an eigenvalue, the label of the orbit torus is the one its
-return map prescribes, for every such loop. -/
+So the label of the orbit torus is the one its return map prescribes, for every such loop. -/
 theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
     (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
     {S : ℝ → ℂ →L[ℝ] ℂ} (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
-    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) {χ : Λ →+ ZMod 2}
-    (hχ : orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
-      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-        ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) ≠ 0) :
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) (χ : Λ →+ ZMod 2) :
     torusTwistSign A hν hμ hp hp_top χ =
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
@@ -672,6 +682,14 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
     rw [he₂]
     push_cast
     ring
+  -- At a degenerate twist both signs vanish.
+  rcases eq_or_ne (orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom)) 0 with hχ | hχ
+  · have h := torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero A hν hμ hp hp_top hℓ hd hsym
+      (hS.of_le (by simp)) hper hνμ one_pos one_pos 0 e he₁' he₂' χ
+    rw [pow_one] at h
+    rw [hχ, h.2 hχ]
   by_cases h₁₀ : χ (e (1, 0)) = 0
   swap
   · -- A character nontrivial on the circle: both signs are `+`.
@@ -714,18 +732,12 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
   set P := LinearMap.toMatrix basisOneI basisOneI
     ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
       ℂ →ₗ[ℝ] ℂ)
-  have hP₁ : (1 - P).det ≠ 0 := by simpa using hP 1 one_ne_zero
-  have hP₂ : (1 + P).det ≠ 0 := by
-    have h := hP 2 two_ne_zero
-    rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - P ^ 2 = (1 - P) * (1 + P) by noncomm_ring,
-      det_mul] at h
-    exact right_ne_zero_of_mul h
   -- All four twisted signs are the signs of the return map, read through the basis `e`.
   have hs : torusTwistSign A hν hμ hp hp_top =
       orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
     rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
-      hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _),
-      AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
+      hν hμ hνμ, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
+      AddEquiv.toAddMonoidHom_eq_coe]
   have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
       twistLabel (by simp) (orbitTorusTwistSign P) :=
     Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
@@ -738,5 +750,109 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
   exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
 
 end Comparison
+
+/-! ### The signs in a unitary frame of the normal line -/
+
+section Frame
+
+variable {ℓ d : ℝ} {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
+  (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {e : ℤ × ℤ ≃+ Λ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ : ℝ → ℂ →L[ℝ] V}
+  {σ : V →L[ℝ] V →L[ℝ] ℝ} {P : V →L[ℝ] V}
+
+/-- **The twisted signs of an orbit torus in a unitary frame are those of its return map.** Let
+`ℂ ⧸ Λ` be the orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let `Φ` be a `C¹`
+frame of the normal plane `V` along the orbit, with invertible values `Φ(t) : ℂ → V`, pulling the
+two-form `σ` back to `⟪i x, y⟫` and compatible with the seam map `P`, `P Φ(t + d) = Φ(t)`. Let the
+coefficients `ν`, `μ` of the operator `∂bar + ν + μ conj` be smooth and present the connection
+`S = TauCeti.frameConnection i Φ` of the frame: `S (Im z) w = 2 (ν z w + μ z conj w)`. For every
+basis `b` of `V` and every sign character `χ`, the twisted determinant sign of this operator is the
+sign `TauCeti.orbitTorusTwistSign` prescribed by the matrix of `P` in `b`: `+` for `χ` nontrivial
+on the circle, `sgn det (1 - P)` for the trivial character and `sgn det (1 + P)` for the character
+nontrivial on the orbit only.
+
+When `Φ(t)` is moreover complex linear from `i` to the complex structure `K(t)` of `V`, the
+operator `∂s + i ∂t + S(t)` is the vertical operator `∂s + K(t) ∂t` of the orbit torus read in the
+frame (`TauCeti.orbitTorusVerticalOperator_frame_apply`); its twisted signs therefore depend only on
+the seam map `P`, not on the unitary frame. -/
+theorem torusTwistSign_eq_orbitTorusTwistSign_of_frame (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    (hΦ1 : ContDiff ℝ 1 Φ) (hΦ : ∀ t, (Φ t).IsInvertible)
+    (hσ : ∀ t x y, σ (Φ t x) (Φ t y) = ⟪I * x, y⟫) (hseam : ∀ t, P ∘L Φ (t + d) = Φ t)
+    {ν μ : ℂ ⧸ Λ → ℂ} (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hνμ : ∀ (z : ℂ) w, frameConnection (I • ContinuousLinearMap.id ℝ ℂ) Φ z.im w =
+      2 * (ν z * w + μ z * conj w))
+    (b : Module.Basis (Fin 2) ℝ V) (χ : Λ →+ ZMod 2) :
+    torusTwistSign A hν hμ hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix b b (P : V →ₗ[ℝ] V)) (χ.comp e.toAddMonoidHom) := by
+  set J₀ : ℂ →L[ℝ] ℂ := I • ContinuousLinearMap.id ℝ ℂ
+  have hJ₀ (x : ℂ) : J₀ x = I * x := by simp [J₀]
+  have hJ₀sq (x : ℂ) : J₀ (J₀ x) = -x := by rw [hJ₀, hJ₀, ← mul_assoc, I_mul_I, neg_one_mul]
+  -- The connection of a unitary frame is symmetric.
+  have hsym (t : ℝ) (v w : ℂ) : ⟪frameConnection J₀ Φ t v, w⟫ = ⟪v, frameConnection J₀ Φ t w⟫ :=
+    isSymmetric_frameConnection (fun x y ↦ by simpa only [hJ₀] using real_inner_I_mul_left x y)
+      ((hΦ1.differentiable one_ne_zero) t) (hΦ t) (fun t x y ↦ by rw [hσ, hJ₀]) v w
+  -- The return map of the connection is conjugate to `P`, so `det (1 ∓ ·)` agree.
+  have hdet (c : ℝ) : (1 + c • LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ J₀ ∘L frameConnection J₀ Φ t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ)).det = (1 + c • LinearMap.toMatrix b b (P : V →ₗ[ℝ] V)).det := by
+    have h := det_aeval_dysonSeriesLeft_frameConnection hΦ1 hΦ hJ₀sq hseam
+      (1 + Polynomial.C c * Polynomial.X)
+    -- Read both determinants through the matrices in the bases `(1, i)` and `b`.
+    rw [← LinearMap.det_toMatrix basisOneI, ← LinearMap.det_toMatrix b] at h
+    simpa only [map_add, map_one, map_mul, Polynomial.aeval_C, Polynomial.aeval_X,
+      Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, map_smul,
+      LinearMap.toMatrix_one] using h
+  have hsub := hdet (-1)
+  have hadd := hdet 1
+  rw [neg_one_smul, neg_one_smul, ← sub_eq_add_neg, ← sub_eq_add_neg] at hsub
+  rw [one_smul, one_smul] at hadd
+  rw [torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym hν hμ hνμ χ,
+    orbitTorusTwistSign_eq_of_sign_det_eq (congrArg SignType.sign hsub)
+      (congrArg SignType.sign hadd)]
+
+open PowerSeries in
+/-- **The local series of an orbit torus in a unitary frame is that of its return map.** Under
+the hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`, the local series of
+the orbit torus, of the label read off its four twisted determinant signs (the untwisted sign and
+the twist label), is the series `f_(det (1 - P) > 0, [det (1 + P) < 0])` of the label that the seam
+map `P` prescribes. This is the label with which the orbit tori of a symplectic suspension are
+weighted in Taubes's count, see
+`TauCeti.SmoothMappingTorus.configurationCount_circleCrossHom_eq_coeff_eulerProduct`. No
+nondegeneracy of `P` is needed. -/
+theorem torusWeightSeries_torusTwistSign_eq_of_frame [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hrank : Module.finrank ℤ Λ = 2) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
+    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) (hΦ1 : ContDiff ℝ 1 Φ)
+    (hΦ : ∀ t, (Φ t).IsInvertible) (hσ : ∀ t x y, σ (Φ t x) (Φ t y) = ⟪I * x, y⟫)
+    (hseam : ∀ t, P ∘L Φ (t + d) = Φ t) {ν μ : ℂ ⧸ Λ → ℂ}
+    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hνμ : ∀ (z : ℂ) w, frameConnection (I • ContinuousLinearMap.id ℝ ℂ) Φ z.im w =
+      2 * (ν z * w + μ z * conj w)) :
+    torusWeightSeries (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+        (twistLabel hrank (torusTwistSign A hν hμ hp hp_top)) =
+      torusWeightSeries (decide (0 < LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V))))
+        (if LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) < 0 then 1 else 0) := by
+  -- Read `P` in the basis of `V` that `Φ(0)` carries from `(1, i)`.
+  obtain ⟨E, -⟩ := hΦ 0
+  set b := basisOneI.map E.toLinearEquiv
+  set M := LinearMap.toMatrix b b (P : V →ₗ[ℝ] V)
+  have hs : torusTwistSign A hν hμ hp hp_top =
+      orbitTorusTwistSign M ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
+    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign_of_frame A hp hp_top hℓ hd he₁
+      he₂ hΦ1 hΦ hσ hseam hν hμ hνμ b, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
+      AddEquiv.toAddMonoidHom_eq_coe]
+  have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
+      twistLabel (by simp) (orbitTorusTwistSign M) :=
+    Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
+  have h₀ : torusTwistSign A hν hμ hp hp_top 0 = orbitTorusTwistSign M 0 := by
+    rw [hs, Function.comp_apply, map_zero]
+  have hsub : (1 - M).det = LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V)) := by
+    rw [← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_id]
+  have hadd : (1 + M).det = LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) := by
+    rw [← LinearMap.det_toMatrix b, map_add, LinearMap.toMatrix_id]
+  rw [hlabel, h₀, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero, hsub, hadd]
+  simp only [sign_eq_one_iff]
+
+end Frame
 
 end TauCeti
