@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.RingTheory.Nilpotent.Basic
-import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Square-zero elements: powers of `x + y` and the inverse of `1 + x`
@@ -103,8 +102,10 @@ open scoped Ring in
 /-- The inverse of one plus a square-zero element is one minus that element. -/
 theorem _root_.Ring.inverse_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
     (1 + x)⁻¹ʳ = 1 - x := by
-  have hu := isUnit_one_add_of_mul_self_eq_zero hx
-  exact (Ring.inverse_of_isUnit hu).trans (Units.val_inv_eq_one_sub hu.unit x hu.unit_spec hx)
+  simpa only [mul_one] using
+    (Ring.inverse_mul_eq_iff_eq_mul (1 + x) 1 (1 - x)
+      (isUnit_one_add_of_mul_self_eq_zero hx)).mpr
+      (one_add_mul_one_sub_of_mul_self_eq_zero hx).symm
 
 /-- If a unit `u` is `1 + x` with `x ^ 2 = 0`, then `u ^ n = 1 + n • x` for every integer `n`. -/
 theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}
