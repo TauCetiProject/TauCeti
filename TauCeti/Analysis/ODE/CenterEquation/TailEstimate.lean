@@ -10,7 +10,6 @@ public import TauCeti.Analysis.ODE.CenterEquation.Transverse
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.Inequalities.Hardy.Integral
 import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
@@ -335,7 +334,8 @@ private theorem eLpNorm_transverse_le {e : E} {v ξ x : ℝ → E}
     (g := fun t ↦ ρ t • η t) hq
     (hρd.continuous.smul (hηc.sub (hα'c.smul hv.continuous))).aestronglyMeasurable
     (hρd.continuous.smul hηc).aestronglyMeasurable hα'c.aestronglyMeasurable
-    (ae_of_all _ fun t ↦ ?_)).trans_eq (by rw [ENNReal.coe_one, one_mul]; rfl)
+    (ae_of_all _ fun t ↦ ?_)).trans_eq
+    (by rw [ENNReal.coe_one, one_mul, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ hε])
   rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ hε]
   rcases lt_or_ge b₀ t with ht | ht
   · have hvt : 0 < ‖v t‖ := norm_pos_iff.2 (hne t (by linarith))
@@ -536,7 +536,8 @@ private theorem eLpNorm_tailWeight_smul_deriv_starProjection_le [CompleteSpace E
       (hv.continuous.aestronglyMeasurable.starProjection_span_singleton (𝕜 := ℝ)
         ((hξ.continuous_deriv le_rfl).add (hB.clm_apply hξ.continuous)).aestronglyMeasurable))
     (hσ.sqrt.smul hξ.continuous).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans_eq
-    (by rw [ENNReal.coe_one, one_mul]; rfl)
+    (by rw [ENNReal.coe_one, one_mul, ← ENNReal.ofReal_coe_nnreal,
+      Real.coe_toNNReal _ (by positivity), Pi.smul_def', Pi.smul_def', Pi.add_def])
   simp only [Pi.smul_apply', Pi.add_apply]
   rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ (by positivity)]
   rcases lt_or_ge b₀ t with ht | ht
