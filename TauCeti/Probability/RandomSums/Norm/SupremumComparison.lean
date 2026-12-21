@@ -17,10 +17,11 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 # Supremum tests for universal moment comparisons
 
 A comparison with real signs at a fixed positive finite moment, valid in every finite complex
-supremum-norm space, bounds the essential supremum of each scalar random sum by the maximum of
-its signed sums. Put independent copies of the scalar sum on disjoint coordinates. Their signed
-sums have the same deterministic bound, while their random maximum tends in moment norm to the
-essential supremum of one copy. No integrability or boundedness of the scalar law is required.
+supremum-norm space, bounds the essential supremum of each scalar random sum by the comparison
+multiplier times the maximal norm of its signed sums. Put independent copies of the scalar sum
+on disjoint coordinates. Their signed sums have the same deterministic bound, while their random
+maximum tends in moment norm to the essential supremum of one copy. No integrability or
+boundedness of the scalar law is required.
 
 ## References
 
@@ -80,21 +81,28 @@ theorem tendsto_lawNorm_pi_single (ν : Measure 𝕜) [IsProbabilityMeasure ν]
     (TauCeti.aestronglyMeasurable_partialSups fun j _ ↦ by fun_prop)
     (by fun_prop : Continuous (fun ω : ℕ → ι → 𝕜 ↦
       ∑ i, ω i.1 i.2 • x i)).aestronglyMeasurable (.of_forall fun ω ↦ ?_)
-  suffices (⨆ j : ℕ, ⨆ _ : j ≤ n, ‖∑ i, ω j i • c i‖ₑ) =
-      ⨆ j : Fin (n + 1), ‖∑ i, ω j i • c i‖ₑ by
-    simpa [Pi.partialSups_apply, partialSups_eq_biSup, x, X, Pi.single_apply,
-      Fintype.sum_prod_type, eNorm_eq_nnNorm, Pi.nnNorm_def, ENNReal.coe_finset_sup,
-      Finset.sup_eq_iSup] using this
+  -- coordinate `j` of the block vector is the `j`-th copy of the scalar sum
+  have hblock : (∑ k, ω k.1 k.2 • x k) = fun j : Fin (n + 1) ↦ X j ω := by
+    ext j
+    simp only [x, X, Fintype.sum_prod_type, Finset.sum_apply, Pi.smul_apply, Pi.single_apply,
+      smul_ite, smul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true]
+  -- the sup norm of the block vector is the maximum of the norms of the copies
+  have hnorm : ‖fun j : Fin (n + 1) ↦ X j ω‖ₑ = ⨆ j : Fin (n + 1), ‖X j ω‖ₑ := by
+    simp only [eNorm_eq_nnNorm, Pi.nnNorm_def, ENNReal.coe_finset_sup, Finset.sup_eq_iSup,
+      Finset.mem_univ, iSup_pos]
+  -- the partial supremum up to `n` is the same maximum, indexed by `Fin (n + 1)`
+  rw [eNorm_eq_self, Pi.partialSups_apply, partialSups_eq_biSup, hblock, hnorm]
   apply le_antisymm
-  · refine iSup₂_le fun j hj ↦ ?_
-    exact le_iSup_of_le (⟨j, by omega⟩ : Fin (n + 1)) le_rfl
+  · exact iSup₂_le fun j hj ↦ le_iSup_of_le (⟨j, by omega⟩ : Fin (n + 1)) le_rfl
   · exact iSup_le fun j ↦ le_iSup₂_of_le j.val (by omega) le_rfl
 
-/-- A universal comparison with real signs on finite complex supremum-norm spaces bounds the
-essential supremum of a scalar sum by any uniform bound on its signed sums. The scalar law may
-be unbounded, and the moment exponent may be below one. -/
-theorem lawNorm_top_le_mul_of_forall_pi (ν : Measure ℂ) [IsProbabilityMeasure ν]
-    {p : ℝ} (hp : 0 < p) {K : ℝ≥0}
+/-- A universal comparison with real signs on finite complex supremum-norm spaces, with
+multiplier `K`, bounds the essential supremum of a scalar sum by `K` times any uniform bound `B`
+on the norms of its signed sums. The scalar law may be unbounded, and the moment exponent may be
+below one. -/
+theorem lawNorm_top_le_mul_of_forall_lawNorm_le_mul_rademacherMeasure (ν : Measure ℂ)
+    [IsProbabilityMeasure ν] {p : ℝ} (hp : 0 < p) {K : ℝ≥0}
     (h : ∀ (m n : ℕ) (x : Fin n → Fin m → ℂ),
       ν.lawNorm (.ofReal p) x ≤ K * rademacherMeasure.lawNorm (.ofReal p) x)
     {ι : Type*} [Fintype ι] (c : ι → ℂ) {B : ℝ≥0}
