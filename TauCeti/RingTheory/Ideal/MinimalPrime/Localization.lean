@@ -109,6 +109,24 @@ end IsLocalization
 
 namespace Ideal
 
+/-- In a reduced commutative semiring, localizing away from all minimal primes is localization at the
+nonzerodivisors. This is the nonzerodivisor criterion in the reduced order decomposition of
+Paul-Lez/GromovWitten, `GromovWitten/Algebra/ReducedOrderSum.lean` (Apache 2.0). -/
+theorem sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors (R : Type*) [CommSemiring R] [IsReduced R] :
+    Ideal.sInfPrimeCompl (minimalPrimes R) (fun p hp ↦ hp.isPrime) = nonZeroDivisors R := by
+  ext x
+  rw [Ideal.mem_sInfPrimeCompl_iff]
+  refine ⟨fun hx ↦ ?_, fun hx p hp hxp ↦
+    notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp hx⟩
+  rw [mem_nonZeroDivisors_iff_left]
+  intro y hxy
+  by_contra hy
+  have hmem : x ∈ ⋃ p ∈ minimalPrimes R, (p : Set R) := by
+    rw [minimalPrimes, iUnion_minimalPrimes, radical_bot_of_isReduced]
+    exact ⟨y, hy, mem_bot.mpr hxy⟩
+  obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp hmem
+  exact hx p hp hxp
+
 /-- Every element `x` of a prime `p` minimal over an ideal `I` has a power that a multiplier
 outside `p` carries into `I`: some `s ∉ p` and `n` have `s * x ^ n ∈ I`. Equivalently, the image of
 `x` in the localization at `p` is nilpotent modulo `I`. -/

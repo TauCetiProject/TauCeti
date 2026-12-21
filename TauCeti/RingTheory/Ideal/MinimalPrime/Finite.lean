@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Ideal.IsPrincipal
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Finite minimal primes and principal radical ideals
@@ -90,10 +91,12 @@ theorem mem_minimalPrimes_iff_disjoint_nonZeroDivisors {A : Type*} [CommRing A] 
   refine ⟨disjoint_nonZeroDivisors_of_mem_minimalPrimes, fun h ↦ ?_⟩
   -- Every zero divisor of the reduced ring `A` lies in a minimal prime.
   have hsub : (p : Set A) ⊆ ⋃ q ∈ minimalPrimes A, (q : Set A) := fun x hx ↦ by
-    obtain ⟨y, hyx, hy⟩ : ∃ y, y * x = 0 ∧ y ≠ 0 := by
-      simpa [mem_nonZeroDivisors_iff_right] using Set.disjoint_left.mp h hx
-    rw [minimalPrimes, iUnion_minimalPrimes, radical_bot_of_isReduced]
-    exact ⟨y, hy, mem_bot.mpr <| by rw [mul_comm, hyx]⟩
+    have hxn := Set.disjoint_left.mp h hx
+    change x ∉ nonZeroDivisors A at hxn
+    rw [← sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors A, Ideal.mem_sInfPrimeCompl_iff] at hxn
+    push Not at hxn
+    obtain ⟨q, hq, hxq⟩ := hxn
+    exact Set.mem_iUnion₂.mpr ⟨q, hq, hxq⟩
   obtain ⟨q, hq, hpq⟩ := (subset_union_prime_finite hfin (f := id) 0 0
     fun q hq _ _ ↦ hq.isPrime).mp hsub
   rwa [le_antisymm hpq (hq.2 ⟨‹_›, bot_le⟩ hpq)]
