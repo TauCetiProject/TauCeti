@@ -39,9 +39,6 @@ to the Wiener chaoses.
   any vector onto an orthogonal family of subspaces.
 * `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
   sets of vectors, directed by inclusion, converge strongly to the identity.
-* `TauCeti.exists_finset_subset_forall_norm_sub_starProjection_span_lt`: on a compact set, the
-  projections onto the spans of finite subsets of a set with dense span approximate the identity
-  uniformly.
 
 The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
@@ -178,42 +175,5 @@ theorem tendsto_starProjection_span_finset_atTop (x : E) :
   filter_upwards [eventually_ge_atTop {x}] with s hs
   exact (Submodule.starProjection_eq_self_iff.2
     (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
-
-/-- **Projections onto finite spans approximate uniformly on compact sets.** If a set `S` of
-vectors spans a dense subspace of `E`, then for every compact set `K` and every `ε > 0` there is a
-finite set `s ⊆ S` such that every `y ∈ K` lies within `ε` of its orthogonal projection onto the
-span of `s`. Applied to the closure of the image of the unit ball under a compact operator `T`,
-this shows that `T` is the uniform limit of the finite-rank operators `Π_s T`, with `Π_s` the
-projections onto spans of vectors of `S`. -/
-theorem exists_finset_subset_forall_norm_sub_starProjection_span_lt {S : Set E}
-    (hS : Dense (Submodule.span 𝕜 S : Set E)) {K : Set E} (hK : IsCompact K) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ s : Finset E, (s : Set E) ⊆ S ∧
-      ∀ y ∈ K, ‖y - (Submodule.span 𝕜 (s : Set E)).starProjection y‖ < ε := by
-  classical
-  -- Cover `K` by finitely many balls of radius `ε / 2`, and approximate each centre within `ε / 2`
-  -- by a vector of the span of a finite subset of `S`.
-  obtain ⟨t, -, ht, hKt⟩ := finite_cover_balls_of_compact hK (half_pos hε)
-  have hz (x : E) : ∃ s : Finset E, (s : Set E) ⊆ S ∧
-      ∃ z ∈ Submodule.span 𝕜 (s : Set E), ‖x - z‖ < ε / 2 := by
-    obtain ⟨z, hz, hxz⟩ := Metric.mem_closure_iff.1 (hS.closure_eq.symm ▸ Set.mem_univ x) _
-      (half_pos hε)
-    obtain ⟨s, hsS, hzs⟩ := Submodule.mem_span_finite_of_mem_span hz
-    exact ⟨s, hsS, z, hzs, by rwa [← dist_eq_norm]⟩
-  choose s hsS z hzs hxz using hz
-  refine ⟨ht.toFinset.biUnion s, by simpa using fun x _ ↦ hsS x, fun y hy ↦ ?_⟩
-  obtain ⟨x, hx, hyx⟩ := Set.mem_iUnion₂.1 (hKt hy)
-  -- The projection is the best approximation in the span, which contains `z x`.
-  have hzx : z x ∈ Submodule.span 𝕜
-      ((ht.toFinset.biUnion s : Finset E) : Set E) :=
-    Submodule.span_mono
-      (Finset.coe_subset.2 (Finset.subset_biUnion_of_mem s (ht.mem_toFinset.2 hx))) (hzs x)
-  rw [Submodule.starProjection_minimal]
-  calc ⨅ w : Submodule.span 𝕜 ((ht.toFinset.biUnion s : Finset E) : Set E), ‖y - w‖
-      ≤ ‖y - z x‖ :=
-        ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨z x, hzx⟩ : Submodule.span 𝕜 _)
-    _ ≤ ‖y - x‖ + ‖x - z x‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add (by rwa [← dist_eq_norm]) (hxz x)
-    _ = ε := add_halves ε
 
 end TauCeti

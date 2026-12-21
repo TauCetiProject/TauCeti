@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
-import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 
 /-!
 # Operators of order `-∞` approximate operators through `L²` from positive Sobolev order
@@ -27,9 +27,9 @@ in operator norm of the extensions to these Sobolev spaces of operators of order
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_comp_lt`).
 
 For instance `B` can be the extension to `L²` of an operator of order `0`, such as an operator of
-order `-∞` amplified to a product of manifolds, which is not itself of negative order. The order
-`-∞` approximants are then what lets such terms be added to classical pseudodifferential operators
-while staying close in operator norm, as in the approximation of the external product
+order `-∞` amplified to a product of manifolds, which in general is not of negative order. The
+order `-∞` approximants are then what lets such terms be added to classical pseudodifferential
+operators while staying close in operator norm, as in the approximation of the external product
 `D_P ⊗ 1 + Γ ⊗ D_Q` of two elliptic operators by classical operators on the product, where the
 bounded terms `S ⊗ 1` and `Γ ⊗ S'` coming from the smoothing remainders of the factors are replaced
 by finite-rank truncations.
@@ -37,13 +37,13 @@ by finite-rank truncations.
 ## The argument
 
 Rellich's theorem makes `ι` compact (`TauCeti.isCompactOperator_sectionChartSobolevToLpSection`),
-so the image of the unit ball of `H^r(M; E)` is relatively compact in `L²(E, μ)`. On a compact set,
-the orthogonal projections onto the spans of finite subsets of a set with dense span approximate
-the identity uniformly
-(`TauCeti.exists_finset_subset_forall_norm_sub_starProjection_span_lt`). Applied to the classes
-of smooth sections, which are dense (`ContMDiffSection.denseRange_toLp`), this gives a
-finite-dimensional space `U` of classes of smooth sections with `‖ι x - Π_U ι x‖ ≤ ε` for
-`‖x‖ ≤ 1`, so `B Π_U ι` lies within `‖B‖ ε` of `B ι`. For an orthonormal basis
+and a uniformly bounded family of operators converging strongly to `0` converges in operator norm
+after composition with a compact operator
+(`ContinuousLinearMap.tendsto_comp_zero_of_isCompactOperator`). The orthogonal projections onto the
+spans of the classes of finite sets of smooth sections converge strongly to the identity
+(`Submodule.starProjection_tendsto_self`), since these classes are dense
+(`ContMDiffSection.denseRange_toLp`). This gives a finite-dimensional space `U` of classes of smooth
+sections with `‖Π_U ι - ι‖ < ε`, so `B Π_U ι` lies within `‖B‖ ε` of `B ι`. For an orthonormal basis
 `[u₁], …, [u_N]` of `U`, `B Π_U ι x = ∑ₖ ⟪[uₖ], ι x⟫ B [uₖ]`. Choosing smooth sections `wₖ`
 close to `B [uₖ]` in `H^q(M; F)`, where smooth sections are dense, the finite-rank operator
 `Q s = ∑ₖ (∫ ⟪uₖ, s⟫ dμ) • wₖ` has order `-∞`
@@ -190,35 +190,47 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_comp_lt
       Q ∈ sectionSmoothingPseudodifferentialOperators ∧
         ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' Q r q -
           B ∘L sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hr.le‖ < δ := by
+  classical
   set ι₀ := sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hr.le
-  -- A finite set of classes of smooth sections whose span `U` approximates the image of the unit
-  -- ball within `ε`, by Rellich's theorem.
   set ε := δ / (2 * (‖B‖ + 1)) with hε_def
   have hε : 0 < ε := div_pos hδ (by positivity)
-  have hdense : Dense (Submodule.span ℂ (Set.range (ContMDiffSection.toLp 2 μ :
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ)) :
-        Set (LpSection ℂ V E 2 μ)) :=
-    (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ
-      ENNReal.ofNat_ne_top).mono Submodule.subset_span
-  obtain ⟨s, hsS, hs⟩ := exists_finset_subset_forall_norm_sub_starProjection_span_lt hdense
-    ((isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hr
-      ).isCompact_closure_image_closedBall 1) hε
-  set U := Submodule.span ℂ (s : Set (LpSection ℂ V E 2 μ))
+  let Uₛ (s : Finset Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : Submodule ℂ (LpSection ℂ V E 2 μ) :=
+    Submodule.span ℂ (s.image (ContMDiffSection.toLp 2 μ) : Set (LpSection ℂ V E 2 μ))
+  -- The spans `Uₛ s` of classes of finite sets of smooth sections increase to a dense subspace,
+  -- so their projections converge strongly to the identity.
+  have hmono : Monotone Uₛ := fun s s' h ↦
+    Submodule.span_mono (Finset.coe_subset.2 (Finset.image_subset_image h))
+  have htop : ⊤ ≤ (⨆ s, Uₛ s).topologicalClosure := by
+    refine (Submodule.dense_iff_topologicalClosure_eq_top.1 ((ContMDiffSection.denseRange_toLp
+      (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ ENNReal.ofNat_ne_top).mono ?_)).ge
+    rintro _ ⟨u, rfl⟩
+    exact Submodule.mem_iSup_of_mem {u} (Submodule.subset_span (by simp))
+  have hlim (f : LpSection ℂ V E 2 μ) :
+      Filter.Tendsto (fun s ↦ ((Uₛ s).starProjection - 1) f) Filter.atTop (nhds 0) := by
+    simpa using (Submodule.starProjection_tendsto_self Uₛ hmono f htop).sub_const f
+  -- By Rellich's theorem, `(Π_U - 1) ι` tends to `0` in norm, so some `U = Uₛ s` makes it `< ε`.
+  obtain ⟨s, hs⟩ := (Metric.tendsto_nhds.1
+    (ContinuousLinearMap.tendsto_comp_zero_of_isCompactOperator (C := 2)
+      (fun s ↦ (norm_sub_le _ _).trans ((add_le_add (Uₛ s).starProjection_norm_le
+        ContinuousLinearMap.norm_id_le).trans_eq one_add_one_eq_two)) hlim ι₀
+      (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hr)) ε hε).exists
+  set U := Uₛ s
   have hU (f : LpSection ℂ V E 2 μ) (hf : f ∈ U) :
       ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f :=
-    (Submodule.span_le (p := LinearMap.range (ContMDiffSection.toLp 2 μ))).2 hsS hf
+    (Submodule.span_le (p := LinearMap.range (ContMDiffSection.toLp 2 μ))).2
+      (by rw [Finset.coe_image, Set.image_subset_iff]; exact fun u _ ↦ LinearMap.mem_range_self _ u)
+      hf
   obtain ⟨Q, hQ, hQU⟩ :=
     exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_starProjection_le (t := t)
       (hρ := hρ) (b := b) hμ hE hψ hρψ hr.le B U hU (half_pos hδ)
   refine ⟨Q, hQ, ?_⟩
-  -- On the unit sphere, `‖B Π_U ι x - B ι x‖ ≤ ‖B‖ ‖ι x - Π_U ι x‖ ≤ ‖B‖ ε < δ / 2`.
+  -- `‖B Π_U ι - B ι‖ ≤ ‖B‖ ‖(Π_U - 1) ι‖ ≤ ‖B‖ ε < δ / 2`.
   have hle : ‖B ∘L U.starProjection ∘L ι₀ - B ∘L ι₀‖ ≤ ‖B‖ * ε := by
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) fun x hx ↦ ?_
-    have hx' : (B ∘L U.starProjection ∘L ι₀ - B ∘L ι₀) x = B (U.starProjection (ι₀ x) - ι₀ x) := by
-      simp
-    rw [hx', map_sub, norm_sub_rev, ← map_sub]
-    refine (B.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hs _ ?_).le (norm_nonneg _))
-    exact subset_closure (mem_image_of_mem _ (mem_closedBall_zero_iff.2 hx.le))
+    have : B ∘L U.starProjection ∘L ι₀ - B ∘L ι₀ = B ∘L ((U.starProjection - 1) ∘L ι₀) := by
+      ext; simp
+    rw [this]
+    rw [dist_zero_right] at hs
+    exact (B.opNorm_comp_le _).trans (mul_le_mul_of_nonneg_left hs.le (norm_nonneg _))
   have hBε : ‖B‖ * ε < δ / 2 := by
     rw [hε_def, mul_div_assoc', div_lt_div_iff₀ (by positivity) two_pos]
     nlinarith [norm_nonneg B]

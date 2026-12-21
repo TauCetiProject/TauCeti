@@ -24,10 +24,11 @@ operator of order `-∞` and the identity, the tensor product
 `A ⊗ A₂ : H^r(M × N; E ⊠ E₂) → H^q(M × N; F ⊠ F₂)`, `r ≥ 0 ≥ q`,
 
 sending `u ⊠ v` to `A u ⊠ A₂ v`
-(`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zero`), is not a
-pseudodifferential operator on `M × N` when `A₂` is the identity: its symbol does not decay in the
-frequency of the second factor. This file shows that for `r > 0` it is nevertheless a limit in
-operator norm of the extensions to these Sobolev spaces of operators of order `-∞` on `M × N`
+(`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zero`), need not be
+a pseudodifferential operator on `M × N`, for instance when `A` is a nonzero operator of order `-∞`
+and `A₂` the identity: its symbol does not decay in the frequency of the second factor. This file
+shows that for `r > 0` it is nevertheless a limit in operator norm of the extensions to these
+Sobolev spaces of operators of order `-∞` on `M × N`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_lt_of_forall_eq_tmul`).
 
 For an elliptic `P : Γ(E₀) → Γ(E₁)` of order `1` on `M`, the chart decomposition
