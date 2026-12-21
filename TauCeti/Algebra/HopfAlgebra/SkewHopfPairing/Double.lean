@@ -150,16 +150,10 @@ noncomputable instance : Algebra R (Double φ) :=
 
 noncomputable instance {R A B : Type*} [CommSemiring R] [Ring A] [Bialgebra R A] [Semiring B]
     [HopfAlgebra R B] (φ : SkewHopfPairing R A B) : Ring (Double φ) :=
-  letI : Neg φ.doubleSubalgebra := ⟨fun x ↦ ⟨-x.val, by
-    have h : SmashProduct.includeA (μ := φ.contractBoth) (-1) ∈ φ.doubleSubalgebra :=
-      ⟨(-1) ⊗ₜ[R] 1, by rw [toSmash_tmul, map_one, map_one, mul_one]⟩
-    simpa using mul_mem h x.property⟩⟩
-  letI : Ring φ.doubleSubalgebra :=
-    { (inferInstance : Semiring φ.doubleSubalgebra) with
-      zsmul := zsmulRec
-      neg_add_cancel := fun x ↦ Subtype.ext (neg_add_cancel (x.val :
-        LeftModuleAlgebra.SmashProduct φ.contractBoth)) }
-  inferInstanceAs (Ring φ.doubleSubalgebra)
+  have h : (-1 : SmashProduct φ.contractBoth) ∈ φ.doubleSubalgebra := by
+    refine ⟨(-1) ⊗ₜ[R] 1, ?_⟩
+    rw [toSmash_tmul, map_one, map_one, mul_one, map_neg, map_one]
+  inferInstanceAs (Ring (φ.doubleSubalgebra.toSubsemiring.toSubring h))
 
 /-- The underlying `R`-module of the double is `A ⊗ B`. -/
 noncomputable def linearEquivTensor : Double φ ≃ₗ[R] A ⊗[R] B :=
