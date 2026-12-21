@@ -68,6 +68,13 @@ def bundleObjIso :
     (bundle R n).obj.obj ≅ Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) :=
   projectiveLine.splitObjIso R 0 n
 
+/-- The coordinate comparison specializes the split comparison to twists zero and `n`. -/
+theorem bundleObjIso_eq :
+    bundleObjIso R n =
+      eqToIso (congrArg (fun E : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 ↦
+        E.obj.obj) (bundle_def R n)) ≪≫ projectiveLine.splitObjIso R 0 n := by
+  exact (Iso.refl_trans (projectiveLine.splitObjIso R 0 n)).symm
+
 private abbrev bundleQC : QuasicoherentSheaf (projectiveLine R) :=
   ⟨(bundle R n).obj.obj, inferInstance⟩
 
@@ -272,8 +279,16 @@ def zeroSectionTwistingSheafOneIso :
     @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
       (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
+/-- The zero comparison is induced by its coordinate quotient. -/
+theorem zeroSectionTwistingSheafOneIso_def :
+    zeroSectionTwistingSheafOneIso R n =
+      eqToIso (by rw [InvertibleSheaf.pullback_obj_obj, zeroSection_def, twistingSheaf_def]) ≪≫
+        @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
+          ⟨(bundle R n).obj.obj, inferInstance⟩
+          (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) :=
+  (rfl)
+
 /-- Pulling back `𝒪(1)` along `σ₀` gives the twist defining its quotient. -/
-@[simp]
 theorem pullback_zeroSection_twistingSheaf_one :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n 1)) = projectiveLine.twistingSheafClass R 0 := by
@@ -289,13 +304,46 @@ def infinitySectionTwistingSheafOneIso :
     @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
       (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
+/-- The infinity comparison is induced by its coordinate quotient. -/
+theorem infinitySectionTwistingSheafOneIso_def :
+    infinitySectionTwistingSheafOneIso R n =
+      eqToIso (by rw [InvertibleSheaf.pullback_obj_obj, infinitySection_def, twistingSheaf_def]) ≪≫
+        @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
+          ⟨(bundle R n).obj.obj, inferInstance⟩
+          (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) :=
+  (rfl)
+
 /-- Pulling back `𝒪(1)` along `σ_∞` gives the twist defining its quotient. -/
-@[simp]
 theorem pullback_infinitySection_twistingSheaf_one :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n 1)) = projectiveLine.twistingSheafClass R (n : ℤ) := by
   rw [projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨infinitySectionTwistingSheafOneIso R n⟩
+
+/-- The infinity section pulls each twist back to the corresponding power of its quotient. -/
+@[simp]
+theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
+        (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R (m * n) := by
+  rw [← LineBundleClass.pullback_mk, twistingSheaf_def,
+    projectiveBundle.lineBundleClass_twistingSheaf_eq_zpow,
+    LineBundleClass.pullback_zpow,
+    ← twistingSheaf_def, LineBundleClass.pullback_mk, pullback_infinitySection_twistingSheaf_one]
+  simp only [projectiveLine.twistingSheafClass_eq_mk,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n * m), mul_comm m, zpow_mul]
+
+/-- The zero section pulls each twist back to the corresponding power of its quotient. -/
+@[simp]
+theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
+        (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R 0 := by
+  rw [← LineBundleClass.pullback_mk, twistingSheaf_def,
+    projectiveBundle.lineBundleClass_twistingSheaf_eq_zpow,
+    LineBundleClass.pullback_zpow,
+    ← twistingSheaf_def, LineBundleClass.pullback_mk, pullback_zeroSection_twistingSheaf_one]
+  simp only [projectiveLine.twistingSheafClass_eq_mk,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, one_zpow]
 
 /-- Pulling back `f` along `σ₀` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]

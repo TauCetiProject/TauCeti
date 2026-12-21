@@ -47,4 +47,23 @@ def splitObjIso (a b : ℤ) : (split R a b).obj.obj ≅ 𝒪(a) ⊞ 𝒪(b) :=
   FiniteLocallyFreeSheaf.FixedRank.biprodObjIso _ _ ≪≫
     biprod.mapIso (eqToIso (by simp)) (eqToIso (by simp))
 
+local notation "𝓔(" n ")" => ObjectProperty.FullSubcategory.obj
+  (Functor.obj (InvertibleSheaf.toFixedRankOne _) (ℒ n))
+
+/-- The first coordinate of the split comparison is the transported first projection. -/
+@[reassoc (attr := simp)]
+theorem splitObjIso_hom_fst (a b : ℤ) :
+    (splitObjIso R a b).hom ≫ biprod.fst =
+      eqToHom (by simp [split_def, FiniteLocallyFreeSheaf.FixedRank.biprod_obj]) ≫
+        (biprod.fst : 𝓔(a) ⊞ 𝓔(b) ⟶ 𝓔(a)).hom ≫ eqToHom (by simp) := by
+  simp [splitObjIso, split]
+
+/-- The second coordinate of the split comparison is the transported second projection. -/
+@[reassoc (attr := simp)]
+theorem splitObjIso_hom_snd (a b : ℤ) :
+    (splitObjIso R a b).hom ≫ biprod.snd =
+      eqToHom (by simp [split_def, FiniteLocallyFreeSheaf.FixedRank.biprod_obj]) ≫
+        (biprod.snd : 𝓔(a) ⊞ 𝓔(b) ⟶ 𝓔(b)).hom ≫ eqToHom (by simp) := by
+  simp [splitObjIso, split]
+
 end TauCeti.AlgebraicGeometry.projectiveLine

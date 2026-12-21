@@ -68,7 +68,7 @@ theorem exists_isAffineOpen_basis_sections {X : Scheme.{u}} {r : ℕ}
   obtain ⟨U, hU, hxU, hUW, hb⟩ := exists_isAffineOpen_basis_sections_pi (fun _ : Unit ↦ E) hx
   exact ⟨U, hU, hxU, hUW, hb ()⟩
 
-/-- A frame at a point specializing from every point extends over the whole scheme. -/
+/-- A fixed-rank bundle admits a global frame if every point specializes to `x`. -/
 theorem nonempty_basis_sections_top_of_specializes {X : Scheme.{u}} {r : ℕ}
     (E : FixedRank X r) {x : X} (hx : ∀ y : X, y ⤳ x) :
     Nonempty (Module.Basis (Fin r) Γ(X, ⊤) Γ(E.obj.obj, ⊤)) := by
