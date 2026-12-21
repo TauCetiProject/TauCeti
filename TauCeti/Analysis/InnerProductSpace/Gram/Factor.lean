@@ -106,7 +106,12 @@ private theorem factorThru_apply_eq (y : G) :
 @[simp]
 theorem factorThru_apply_apply (h : ∃ C, ∀ x, ‖T x‖ ≤ C * ‖A x‖) (x : E) :
     T.factorThru A (A x) = T x := by
-  rw [factorThru_apply_eq, ← coe_coe A, LinearMap.orthogonalProjectionOnto_rangeClosure_apply]
+  -- `A.range` is by definition the range `LinearMap.range (A : E →ₗ[𝕜] G)` of the underlying
+  -- linear map, so the closure of the range of `A` is `(A : E →ₗ[𝕜] G).rangeClosure`.
+  have hP : A.range.topologicalClosure.orthogonalProjectionOnto (A x) =
+      (A : E →ₗ[𝕜] G).toRangeClosure x :=
+    (A : E →ₗ[𝕜] G).orthogonalProjectionOnto_rangeClosure_apply x
+  rw [factorThru_apply_eq, hP]
   exact LinearMap.extendOfNorm_eq ((A : E →ₗ[𝕜] G).denseRange_toRangeClosure)
     (by simpa only [LinearMap.norm_toRangeClosure, coe_coe] using h) x
 
