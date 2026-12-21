@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
 /-!
@@ -444,6 +445,28 @@ theorem _root_.MvPolynomial.analyticOnNhd_polynomialEvalₗ (p : MvPolynomial ι
 theorem _root_.MvPolynomial.contDiff_polynomialEvalₗ {n : WithTop ℕ∞} (p : MvPolynomial ι ℝ) :
     ContDiff ℝ n (polynomialEvalₗ ι p) :=
   p.analyticOnNhd_polynomialEvalₗ.contDiff.of_le le_top
+
+/-- Evaluation of a real polynomial is continuous in its Euclidean argument. -/
+@[fun_prop]
+theorem _root_.MvPolynomial.continuous_polynomialEvalₗ {ι : Type*} [Finite ι]
+    (p : MvPolynomial ι ℝ) :
+    Continuous (polynomialEvalₗ ι p) :=
+  letI := Fintype.ofFinite ι
+  (p.contDiff_polynomialEvalₗ (n := 1)).continuous
+
+/-- Evaluation of a real polynomial is differentiable in its Euclidean argument. -/
+@[fun_prop]
+theorem _root_.MvPolynomial.differentiable_polynomialEvalₗ {ι : Type*} [Finite ι]
+    (p : MvPolynomial ι ℝ) :
+    Differentiable ℝ (polynomialEvalₗ ι p) :=
+  letI := Fintype.ofFinite ι
+  (p.contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero
+
+/-- The gradient of a real polynomial is continuous. -/
+@[fun_prop]
+theorem _root_.MvPolynomial.continuous_gradient_polynomialEvalₗ (p : MvPolynomial ι ℝ) :
+    Continuous (∇ (polynomialEvalₗ ι p)) :=
+  p.contDiff_polynomialEvalₗ.continuous_gradient one_ne_zero
 
 /-- Every polynomial function in `polynomialsDegLE ι m` is real-analytic on `EuclideanSpace ℝ ι`. -/
 theorem analyticOnNhd_of_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}

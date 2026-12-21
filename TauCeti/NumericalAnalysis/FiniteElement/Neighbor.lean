@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 public import TauCeti.Geometry.Euclidean.Altitude
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
 # Neighbors across facets of a simplicial mesh
@@ -34,18 +35,17 @@ private theorem eventually_mem_cellOpen_iff (i : Fin M.numCells) (a : Fin (d + 1
         ⟪z - (M.cell i).faceOppositeCentroid a, (M.cell i).facetNormal a⟫ < 0 := by
   let K := M.cell i
   have hK := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  have hsum : ∑ _k ∈ ({a}ᶜ : Finset (Fin (d + 1))), (d : ℝ)⁻¹ = 1 := by
-    simp [Finset.card_compl, NeZero.ne d]
   have hpos (k : Fin (d + 1)) (hk : k ≠ a) :
       0 < (K.affineBasis hK).coord k (K.faceOppositeCentroid a) := by
-    rw [K.faceOppositeCentroid_eq_affineCombination, ← K.coe_affineBasis hK,
-      (K.affineBasis hK).coord_apply_combination_of_mem (by simpa using hk) hsum]
+    rw [K.coord_faceOppositeCentroid hK, ite_eq_right hk]
     exact inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d))
   apply K.eventually_mem_interior_closedInterior_iff hK _ hpos
   rw [K.mem_closedInterior_faceOpposite_iff_coord hK]
-  have hzero : (K.affineBasis hK).coord a (K.faceOppositeCentroid a) = 0 :=
-    (K.mem_affineSpan_faceOpposite_iff hK a).mp (K.faceOppositeCentroid_mem_affineSpan_face a)
-  exact ⟨fun k ↦ if hk : k = a then by rw [hk, hzero] else (hpos k hk).le, hzero⟩
+  constructor
+  · intro k
+    rw [K.coord_faceOppositeCentroid hK]
+    split <;> positivity
+  · simp [K.coord_faceOppositeCentroid hK]
 
 /-- The two outward normals at a shared facet are opposite. -/
 theorem facetNormal_eq_neg_of_range_eq (hij : i ≠ j)
@@ -77,42 +77,21 @@ theorem facetNormal_eq_neg_of_range_eq (hij : i ≠ j)
       ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin),
     ← (M.cell j).interior_closedInterior ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin)]
     at hdis
+  have hinner (p q : EuclideanSpace ℝ (Fin d)) (hp : ‖p‖ = 1) :
+      ⟪x - t • (p + q) - x, p⟫ = -t * (1 + ⟪p, q⟫) := by
+    rw [sub_sub_cancel_left, inner_neg_left, real_inner_smul_left, inner_add_left]
+    simp [hp, real_inner_comm p q]
   refine disjoint_left.mp hdis (hmem.1.mpr ?_) (hmem.2.mpr ?_)
-  · simpa only [x, u, v, sub_sub_cancel_left, inner_neg_left, real_inner_smul_left,
-      inner_add_left, real_inner_self_eq_norm_sq, Affine.Simplex.norm_facetNormal, one_pow,
-      real_inner_comm ((M.cell j).facetNormal b), neg_mul] using hneg
-  · simpa only [x, u, v, sub_sub_cancel_left, inner_neg_left, real_inner_smul_left,
-      inner_add_left, real_inner_self_eq_norm_sq, Affine.Simplex.norm_facetNormal, one_pow,
-      add_comm, neg_mul] using hneg
-
-/-- A cell containing all vertices of a facet has that same facet, possibly with a
-different vertex ordering. -/
-theorem exists_range_faceOpposite_eq
-    (h : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell j).points) :
-    ∃ b, range ((M.cell i).faceOpposite a).points =
-      range ((M.cell j).faceOpposite b).points := by
-  have hcard (i : Fin M.numCells) (a : Fin (d + 1)) :
-      (range ((M.cell i).faceOpposite a).points).ncard = d := by
-    rw [ncard_range_of_injective ((M.cell i).faceOpposite a).independent.injective,
-      Nat.card_fin]
-    exact Nat.sub_add_cancel (NeZero.one_le)
-  have hlt : (range ((M.cell i).faceOpposite a).points).ncard <
-      (range (M.cell j).points).ncard := by
-    rw [hcard, ncard_range_of_injective (M.cell j).independent.injective, Nat.card_fin]
-    omega
-  obtain ⟨_, ⟨b, rfl⟩, hb⟩ := exists_mem_notMem_of_ncard_lt_ncard hlt
-  refine ⟨b, eq_of_subset_of_ncard_le ?_ (by rw [hcard, hcard])⟩
-  rw [(M.cell j).range_faceOpposite_points b]
-  intro x hx
-  obtain ⟨k, rfl⟩ := h hx
-  exact ⟨k, fun he ↦ hb ((mem_singleton_iff.mp he) ▸ hx), rfl⟩
+  · rwa [hinner u v hu]
+  · rw [add_comm u v, hinner v u hv, real_inner_comm u]
+    exact hneg
 
 /-- At most one other cell can contain all the vertices of a given facet. -/
 theorem eq_of_faceOpposite_subset (hji : j ≠ i) (hli : l ≠ i)
     (hj : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell j).points)
     (hl : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell l).points) : j = l := by
-  obtain ⟨b, hb⟩ := M.exists_range_faceOpposite_eq hj
-  obtain ⟨c, hc⟩ := M.exists_range_faceOpposite_eq hl
+  obtain ⟨b, hb⟩ := (M.cell i).exists_range_faceOpposite_eq (M.cell j) a hj
+  obtain ⟨c, hc⟩ := (M.cell i).exists_range_faceOpposite_eq (M.cell l) a hl
   by_contra hjl
   have he := M.facetNormal_eq_neg_of_range_eq hjl (hb.symm.trans hc)
   rw [M.facetNormal_eq_neg_of_range_eq hji hb.symm,
@@ -193,16 +172,14 @@ theorem sum_eq_zero_of_neighbor {G : Type*} [AddCommMonoid G]
     obtain ⟨l, c⟩ := r
     have hjl : j = l := Option.some.inj (hq.1.symm.trans hr.1)
     subst l
-    have he := hq.2.symm.trans hr.2
-    simp only [Affine.Simplex.range_faceOpposite_points,
-      (M.cell j).independent.injective.image_injective.eq_iff, compl_inj_iff,
-      Set.singleton_eq_singleton_iff] at he
-    rw [he]
+    have hbc : b = c := (M.cell j).range_faceOpposite_points_injective (hq.2.symm.trans hr.2)
+    rw [hbc]
   have hex (p : F) : ∃ q, (M.neighbor p.1 p.2 = none ∧ q = p) ∨ R p q := by
     cases h : M.neighbor p.1 p.2 with
     | none => exact ⟨p, .inl ⟨rfl, rfl⟩⟩
     | some j =>
-      obtain ⟨b, hb⟩ := M.exists_range_faceOpposite_eq (M.neighbor_eq_some_iff.mp h).2
+      obtain ⟨b, hb⟩ := (M.cell p.1).exists_range_faceOpposite_eq (M.cell j) p.2
+        (M.neighbor_eq_some_iff.mp h).2
       exact ⟨(j, b), .inr ⟨h, hb⟩⟩
   choose g hg using hex
   rw [← Fintype.sum_prod_type']

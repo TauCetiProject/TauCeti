@@ -74,6 +74,41 @@ theorem brokenDirichletForm_self_nonneg : 0 ≤ M.brokenDirichletForm v v := by
   rw [brokenDirichletForm_self]
   exact Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
 
+section Dirichlet
+
+variable (w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (r : ℝ)
+
+/-- Symmetry of the cellwise gradient pairing. -/
+theorem brokenDirichletForm_comm : M.brokenDirichletForm u v = M.brokenDirichletForm v u := by
+  simp only [brokenDirichletForm_def, real_inner_comm (∇ (polynomialEvalₗ (Fin d) (u _)) _)]
+
+@[simp] theorem brokenDirichletForm_add_left :
+    M.brokenDirichletForm (u + v) w =
+      M.brokenDirichletForm u w + M.brokenDirichletForm v w := by
+  simp (disch := fun_prop) only [brokenDirichletForm_def, Pi.add_apply, map_add,
+    gradient_add, inner_add_left, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ integral_add ?_ ?_
+  all_goals
+    apply ContinuousOn.integrableOn_compact (M.cell i).isCompact_closedInterior
+    fun_prop
+
+@[simp] theorem brokenDirichletForm_smul_left :
+    M.brokenDirichletForm (r • u) v = r * M.brokenDirichletForm u v := by
+  simp only [brokenDirichletForm_def, Pi.smul_apply, map_smul, gradient_const_smul,
+    conj_trivial, real_inner_smul_left, integral_const_mul, Finset.mul_sum]
+
+@[simp] theorem brokenDirichletForm_add_right :
+    M.brokenDirichletForm u (v + w) =
+      M.brokenDirichletForm u v + M.brokenDirichletForm u w := by
+  rw [brokenDirichletForm_comm, brokenDirichletForm_add_left, brokenDirichletForm_comm M v,
+    brokenDirichletForm_comm M w]
+
+@[simp] theorem brokenDirichletForm_smul_right :
+    M.brokenDirichletForm u (r • v) = r * M.brokenDirichletForm u v := by
+  rw [brokenDirichletForm_comm, brokenDirichletForm_smul_left, brokenDirichletForm_comm]
+
+end Dirichlet
+
 variable [NeZero d] (i : Fin M.numCells) (a : Fin (d + 1))
 
 /-- A boundary facet is counted once, an interior facet twice with weight `1/2`. -/
@@ -108,6 +143,41 @@ theorem avgNormalDeriv_apply (x : EuclideanSpace ℝ (Fin d)) :
       M.faceWeight i a * (⟪∇ (polynomialEvalₗ (Fin d) (v i)) x, (M.cell i).facetNormal a⟫ +
         (M.neighbor i a).elim 0 fun j ↦
           ⟪∇ (polynomialEvalₗ (Fin d) (v j)) x, (M.cell i).facetNormal a⟫) := (rfl)
+
+section Neighbor
+
+variable {i a} {j : Fin M.numCells}
+
+@[simp] theorem faceWeight_of_neighbor_eq_none (h : M.neighbor i a = none) :
+    M.faceWeight i a = 1 := by
+  simp [faceWeight_def, h]
+
+@[simp] theorem faceWeight_of_neighbor_eq_some (h : M.neighbor i a = some j) :
+    M.faceWeight i a = 1 / 2 := by
+  simp [faceWeight_def, h]
+
+@[simp] theorem jumpPoly_of_neighbor_eq_none (h : M.neighbor i a = none) :
+    M.jumpPoly v i a = v i := by
+  simp [jumpPoly_def, h]
+
+@[simp] theorem jumpPoly_of_neighbor_eq_some (h : M.neighbor i a = some j) :
+    M.jumpPoly v i a = v i - v j := by
+  simp [jumpPoly_def, h]
+
+@[simp] theorem avgNormalDeriv_of_neighbor_eq_none (h : M.neighbor i a = none)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv v i a x =
+      ⟪∇ (polynomialEvalₗ (Fin d) (v i)) x, (M.cell i).facetNormal a⟫ := by
+  simp [avgNormalDeriv_apply, h]
+
+@[simp] theorem avgNormalDeriv_of_neighbor_eq_some (h : M.neighbor i a = some j)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv v i a x =
+      1 / 2 * (⟪∇ (polynomialEvalₗ (Fin d) (v i)) x, (M.cell i).facetNormal a⟫ +
+        ⟪∇ (polynomialEvalₗ (Fin d) (v j)) x, (M.cell i).facetNormal a⟫) := by
+  simp [avgNormalDeriv_apply, h]
+
+end Neighbor
 
 /-- The consistency term pairing the normal derivative of `u` with the jump of `v`. -/
 def sipgFlux : ℝ :=
@@ -164,6 +234,11 @@ theorem hasGradTrace_iff {k : ℕ} {c : ℝ} : M.HasGradTrace k c ↔
 
 /-! ### Assembly from the two orientations -/
 
+private theorem integrable_facet {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Continuous f) :
+    Integrable f (μHE[d - 1].restrict ((M.cell i).faceOpposite a).closedInterior) :=
+  ((M.cell i).faceOpposite a).integrableOn_closedInterior_euclideanHausdorffMeasure
+    hf.continuousOn
+
 /-- Summing the one-sided fluxes with facet weights is equivalent to using the average
 normal derivative on every oriented facet. -/
 theorem sipgFlux_eq_sum_avgNormalDeriv :
@@ -174,25 +249,20 @@ theorem sipgFlux_eq_sum_avgNormalDeriv :
   simp only [← Finset.sum_sub_distrib]
   apply M.sum_eq_zero_of_neighbor
   · intro i a h
-    simp [avgNormalDeriv_apply, faceWeight_def, h]
+    simp only [M.avgNormalDeriv_of_neighbor_eq_none u h, sub_self]
   · intro i a j b hi hj he hn
-    have hgi := (u i).contDiff_polynomialEvalₗ.continuous_gradient one_ne_zero
-    have hgj := (u j).contDiff_polynomialEvalₗ.continuous_gradient one_ne_zero
-    have hvi := ((v i).contDiff_polynomialEvalₗ (n := 1)).continuous
-    have hvj := ((v j).contDiff_polynomialEvalₗ (n := 1)).continuous
-    simp only [avgNormalDeriv_apply, faceWeight_def, jumpPoly_def, hi, hj, he, hn,
-      Option.elim_some, Option.isSome_some, ite_true, inner_neg_right, map_sub, Pi.sub_apply]
+    simp only [M.avgNormalDeriv_of_neighbor_eq_some u hi, M.avgNormalDeriv_of_neighbor_eq_some u hj,
+      M.faceWeight_of_neighbor_eq_some hi, M.faceWeight_of_neighbor_eq_some hj,
+      M.jumpPoly_of_neighbor_eq_some v hi, M.jumpPoly_of_neighbor_eq_some v hj, he, hn,
+      inner_neg_right]
     rw [sub_add_sub_comm, ← mul_add, ← mul_add, sub_eq_zero]
     congr 1
     rw [← integral_add, ← integral_add]
     · apply integral_congr_ae
-      exact Filter.Eventually.of_forall fun x ↦ by ring
-    all_goals
-      refine ((M.cell j).faceOpposite b).integrableOn_closedInterior_euclideanHausdorffMeasure
-        (Continuous.continuousOn ?_)
-      apply Continuous.mul
-      · fun_prop
-      · first | exact hvi.sub hvj | exact hvj.sub hvi
+      exact Filter.Eventually.of_forall fun x ↦ by
+        simp only [map_sub, Pi.sub_apply]
+        ring
+    all_goals exact M.integrable_facet j b (by fun_prop)
 
 section Bilinear
 
@@ -203,12 +273,12 @@ variable (w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (r η : ℝ)
 @[simp]
 theorem jumpPoly_add :
     M.jumpPoly (u + v) i a = M.jumpPoly u i a + M.jumpPoly v i a := by
-  cases h : M.neighbor i a <;> simp [jumpPoly_def, h]
+  cases h : M.neighbor i a <;> simp [h]
   abel
 
 @[simp]
 theorem jumpPoly_smul : M.jumpPoly (r • v) i a = r • M.jumpPoly v i a := by
-  cases h : M.neighbor i a <;> simp [jumpPoly_def, h, smul_sub]
+  cases h : M.neighbor i a <;> simp [h, smul_sub]
 
 theorem sipgPenalty_self_nonneg : 0 ≤ M.sipgPenalty v v := by
   rw [sipgPenalty_def]
@@ -221,47 +291,44 @@ theorem sipgNormSq_nonneg : 0 ≤ M.sipgNormSq v := by
   rw [sipgNormSq_def]
   exact add_nonneg (M.brokenDirichletForm_self_nonneg v) (M.sipgPenalty_self_nonneg v)
 
+/-- Symmetry of the weighted jump pairing. -/
+theorem sipgPenalty_comm : M.sipgPenalty u v = M.sipgPenalty v u := by
+  simp only [sipgPenalty_def, mul_comm (polynomialEvalₗ (Fin d) (M.jumpPoly u _ _) _)]
+
+@[simp] theorem sipgPenalty_add_left :
+    M.sipgPenalty (u + v) w = M.sipgPenalty u w + M.sipgPenalty v w := by
+  simp only [sipgPenalty_def, jumpPoly_add, map_add, Pi.add_apply, add_mul]
+  simp (disch := apply M.integrable_facet <;> fun_prop) only
+    [integral_add, mul_add, Finset.sum_add_distrib]
+
+@[simp] theorem sipgPenalty_smul_left : M.sipgPenalty (r • u) v = r * M.sipgPenalty u v := by
+  simp only [sipgPenalty_def, jumpPoly_smul, map_smul, Pi.smul_apply, smul_eq_mul,
+    mul_assoc r, integral_const_mul, mul_left_comm _ r, ← Finset.mul_sum]
+
+@[simp] theorem sipgPenalty_add_right :
+    M.sipgPenalty u (v + w) = M.sipgPenalty u v + M.sipgPenalty u w := by
+  rw [sipgPenalty_comm, sipgPenalty_add_left, sipgPenalty_comm M v, sipgPenalty_comm M w]
+
+@[simp] theorem sipgPenalty_smul_right : M.sipgPenalty u (r • v) = r * M.sipgPenalty u v := by
+  rw [sipgPenalty_comm, sipgPenalty_smul_left, sipgPenalty_comm]
+
 /-- The two flux terms make the method symmetric. -/
 theorem sipgForm_comm : M.sipgForm η u v = M.sipgForm η v u := by
-  have hD : M.brokenDirichletForm u v = M.brokenDirichletForm v u := by
-    simp only [brokenDirichletForm_def, real_inner_comm (∇ (polynomialEvalₗ (Fin d) (u _)) _)]
-  have hP : M.sipgPenalty u v = M.sipgPenalty v u := by
-    simp only [sipgPenalty_def, mul_comm (polynomialEvalₗ (Fin d) (M.jumpPoly u _ _) _)]
-  rw [sipgForm_def, sipgForm_def, hD, hP, sub_right_comm]
+  rw [sipgForm_def, sipgForm_def, brokenDirichletForm_comm, sipgPenalty_comm, sub_right_comm]
 
 /-- Additivity of the SIPG form in its trial function. -/
 @[simp] theorem sipgForm_add_left :
     M.sipgForm η (u + v) w = M.sipgForm η u w + M.sipgForm η v w := by
-  have hd (p : MvPolynomial (Fin d) ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-      DifferentiableAt ℝ (polynomialEvalₗ (Fin d) p) x :=
-    (p.contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero x
-  have hc (p : MvPolynomial (Fin d) ℝ) :=
-    (p.contDiff_polynomialEvalₗ (n := 1)).continuous
-  have hg (p : MvPolynomial (Fin d) ℝ) :=
-    p.contDiff_polynomialEvalₗ.continuous_gradient one_ne_zero
-  have hD : M.brokenDirichletForm (u + v) w =
-      M.brokenDirichletForm u w + M.brokenDirichletForm v w := by
-    simp only [brokenDirichletForm_def, Pi.add_apply, map_add, gradient_add (hd _ _) (hd _ _),
-      inner_add_left, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ integral_add ?_ ?_
-    all_goals
-      refine ContinuousOn.integrableOn_compact (M.cell i).isCompact_closedInterior
-        (Continuous.continuousOn ?_)
-      fun_prop
-  rw [sipgForm_def, sipgForm_def, sipgForm_def, hD]
-  simp only [sipgFlux_def, sipgPenalty_def, jumpPoly_add, Pi.add_apply, map_add,
-    gradient_add (hd _ _) (hd _ _), inner_add_left, add_mul, mul_add]
-  have hi (i : Fin M.numCells) (a : Fin (d + 1)) {f : EuclideanSpace ℝ (Fin d) → ℝ}
-      (hf : Continuous f) :
-      Integrable f (μHE[d - 1].restrict ((M.cell i).faceOpposite a).closedInterior) :=
-    ((M.cell i).faceOpposite a).integrableOn_closedInterior_euclideanHausdorffMeasure
-      hf.continuousOn
-  simp (disch := apply hi <;> fun_prop) only [integral_add, mul_add, Finset.sum_add_distrib]
+  simp (disch := fun_prop) only [sipgForm_def, brokenDirichletForm_add_left, sipgPenalty_add_left,
+    sipgFlux_def, jumpPoly_add, Pi.add_apply, map_add, gradient_add, inner_add_left,
+    add_mul, mul_add]
+  simp (disch := apply M.integrable_facet <;> fun_prop) only
+    [integral_add, mul_add, Finset.sum_add_distrib]
   ring
 
 /-- Homogeneity of the SIPG form in its trial function. -/
 @[simp] theorem sipgForm_smul_left : M.sipgForm η (r • u) v = r * M.sipgForm η u v := by
-  simp only [sipgForm_def, brokenDirichletForm_def, sipgFlux_def, sipgPenalty_def,
+  simp only [sipgForm_def, brokenDirichletForm_smul_left, sipgPenalty_smul_left, sipgFlux_def,
     jumpPoly_smul, Pi.smul_apply, map_smul, gradient_const_smul, conj_trivial,
     real_inner_smul_left, smul_eq_mul, mul_assoc r, mul_left_comm _ r, integral_const_mul,
     ← Finset.mul_sum]
@@ -294,21 +361,15 @@ private theorem two_mul_facet_flux_le (hd : 2 ≤ d)
   let F := (M.cell i).faceOpposite a
   let f := fun x ↦ ⟪∇ (polynomialEvalₗ (Fin d) (v i)) x, (M.cell i).facetNormal a⟫
   let g := polynomialEvalₗ (Fin d) (M.jumpPoly v i a)
-  have hf : Continuous f :=
-    ((v i).contDiff_polynomialEvalₗ.continuous_gradient one_ne_zero).inner continuous_const
-  have hg : Continuous g := (contDiff_polynomialEvalₗ (n := 1) _).continuous
-  have hint {φ : EuclideanSpace ℝ (Fin d) → ℝ} (hφ : Continuous φ) :
-      Integrable φ (μHE[d - 1].restrict F.closedInterior) :=
-    F.integrableOn_closedInterior_euclideanHausdorffMeasure hφ.continuousOn
   have : NeZero (d - 1) := ⟨by omega⟩
   -- Young’s inequality with scale h_F / t matches both the trace and jump weights.
   have hε := mul_pos F.cellDiam_pos (inv_pos.mpr ht)
-  have hy := integral_mono (hint ((continuous_const.mul hf).mul hg))
-    ((hint (continuous_const.mul (hf.pow 2))).add (hint (continuous_const.mul (hg.pow 2))))
-    (fun x ↦ two_mul_le_add_mul_sq (a := f x) (b := g x) hε)
-  rw [integral_add' (hint (continuous_const.mul (hf.pow 2)))
-    (hint (continuous_const.mul (hg.pow 2)))] at hy
-  simp only [Pi.mul_apply, Pi.pow_apply, mul_assoc (2 : ℝ), integral_const_mul,
+  have h₁ := M.integrable_facet i a (f := fun x ↦ F.cellDiam * t⁻¹ * f x ^ 2) (by fun_prop)
+  have h₂ := M.integrable_facet i a (f := fun x ↦ (F.cellDiam * t⁻¹)⁻¹ * g x ^ 2) (by fun_prop)
+  have hy := integral_mono (M.integrable_facet i a (f := fun x ↦ 2 * f x * g x) (by fun_prop))
+    (h₁.add h₂) (fun x ↦ two_mul_le_add_mul_sq hε)
+  rw [integral_add' h₁ h₂] at hy
+  simp only [mul_assoc (2 : ℝ), integral_const_mul,
     mul_inv_rev, inv_inv] at hy
   have htrace := (M.hasGradTrace_iff.mp htr) i a (v i) (M.mem_brokenPoly.mp hv i)
   have hw := M.faceWeight_pos i a

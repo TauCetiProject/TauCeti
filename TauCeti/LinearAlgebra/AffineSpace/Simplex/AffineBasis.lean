@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.Basis
-public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
@@ -85,6 +85,18 @@ theorem coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite [Nontrivial
     (hx : x ∈ (s.faceOpposite i).closedInterior) : (s.affineBasis hs).coord i x = 0 :=
   (s.mem_affineSpan_faceOpposite_iff hs i).1
     ((s.faceOpposite i).closedInterior_subset_affineSpan hx)
+
+/-- The facet centroid has equal barycentric weights except at the opposite vertex. -/
+theorem coord_faceOppositeCentroid {𝕜 E Q : Type*} [DivisionRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [AddTorsor E Q] [NeZero n] [NeZero (n : 𝕜)] (t : Simplex 𝕜 Q n)
+    (ht : affineSpan 𝕜 (Set.range t.points) = ⊤) (a i : Fin (n + 1)) :
+    (t.affineBasis ht).coord i (t.faceOppositeCentroid a) = if i = a then 0 else (n : 𝕜)⁻¹ := by
+  have hsum : ∑ _j ∈ ({a}ᶜ : Finset (Fin (n + 1))), (n : 𝕜)⁻¹ = 1 := by
+    simp [card_compl, NeZero.ne (n : 𝕜)]
+  rw [t.faceOppositeCentroid_eq_affineCombination, ← t.coe_affineBasis ht]
+  split
+  next h => exact (t.affineBasis ht).coord_apply_combination_of_notMem (by simp [h]) hsum
+  next h => exact (t.affineBasis ht).coord_apply_combination_of_mem (by simpa using h) hsum
 
 section Order
 

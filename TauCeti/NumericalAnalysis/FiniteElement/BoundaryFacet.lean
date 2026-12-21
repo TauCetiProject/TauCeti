@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
-import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 
 /-!
 # Boundary facets of a simplicial mesh
@@ -281,15 +280,9 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
   obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
   -- The centroid `c` of the facet has positive coordinates off `j`, and the points of the
   -- segment from `x` to `c` other than `x` lie in the relative interior of the facet.
-  set c := (M.cell i).faceOppositeCentroid j with hc_def
-  have hsum : ∑ _l ∈ ({j}ᶜ : Finset (Fin (d + 1))), ((d : ℝ))⁻¹ = 1 := by
-    simp [Finset.card_compl, NeZero.ne d]
-  have hcj : (M.bc i).coord j c = 0 := by
-    rw [hc_def, Affine.Simplex.faceOppositeCentroid_eq_affineCombination, ← M.coe_bc]
-    exact (M.bc i).coord_apply_combination_of_notMem (by simp) hsum
-  have hc : ∀ l, l ≠ j → (M.bc i).coord l c = (d : ℝ)⁻¹ := fun l hl => by
-    rw [hc_def, Affine.Simplex.faceOppositeCentroid_eq_affineCombination, ← M.coe_bc]
-    exact (M.bc i).coord_apply_combination_of_mem (by simpa using hl) hsum
+  let c := (M.cell i).faceOppositeCentroid j
+  have hc (l : Fin (d + 1)) : (M.bc i).coord l c = if l = j then 0 else (d : ℝ)⁻¹ :=
+    (M.cell i).coord_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j l
   have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) :=
     (AffineMap.tendsto_lineMap_zero x c).mono_left nhdsWithin_le_nhds
   refine isClosed_frontier.mem_of_tendsto hlim ?_
@@ -297,8 +290,8 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
   have hcoord (l : Fin (d + 1)) : (M.bc i).coord l (AffineMap.lineMap x c ε) =
       (1 - ε) * (M.bc i).coord l x + ε * (M.bc i).coord l c := by
     rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring]
-  refine M.mem_frontier_of_isBoundaryFacet hb (by rw [hcoord, hxj, hcj]; ring) fun l hl => ?_
-  rw [hcoord, hc l hl]
+  refine M.mem_frontier_of_isBoundaryFacet hb (by simp [hcoord, hxj, hc]) fun l hl => ?_
+  rw [hcoord, hc, ite_eq_right hl]
   have : 0 < ε * (d : ℝ)⁻¹ := mul_pos hε.1 (inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d)))
   nlinarith [hx0 l, hε.2]
 

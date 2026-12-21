@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 
 /-!
@@ -42,6 +43,45 @@ theorem exists_face_range_points {k V P : Type*} [Ring k] [AddCommGroup V] [Modu
     exact ⟨i, Finset.mem_coe.mp hi⟩
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_pos.mpr hne).ne'
   exact ⟨fs, m, hm, (s.range_face_points hm).trans himage⟩
+
+section Facets
+
+variable {k V P : Type*} [Ring k] [Nontrivial k] [AddCommGroup V] [Module k V]
+  [AddTorsor V P] {n : ℕ} [NeZero n] (s : Simplex k P n)
+
+/-- Any set of `n` vertices of an `n`-simplex is the vertex set of a facet. -/
+theorem exists_eq_range_faceOpposite_points_of_subset {t : Set P}
+    (h : t ⊆ Set.range s.points) (hc : t.ncard = n) :
+    ∃ i, t = Set.range (s.faceOpposite i).points := by
+  have hlt : t.ncard < (Set.range s.points).ncard := by
+    rw [hc, Set.ncard_range_of_injective s.independent.injective, Nat.card_fin]
+    exact Nat.lt_succ_self n
+  obtain ⟨_, ⟨i, rfl⟩, hi⟩ :=
+    Set.exists_mem_notMem_of_ncard_lt_ncard hlt ((Set.finite_range _).subset h)
+  refine ⟨i, Set.eq_of_subset_of_ncard_le ?_ ?_⟩
+  · rw [s.range_faceOpposite_points]
+    intro x hx
+    obtain ⟨j, rfl⟩ := h hx
+    exact ⟨j, fun he ↦ hi ((Set.mem_singleton_iff.mp he) ▸ hx), rfl⟩
+  · rw [hc, Set.ncard_range_of_injective (s.faceOpposite i).independent.injective,
+      Nat.card_fin, Nat.sub_add_cancel NeZero.one_le]
+
+/-- A simplex containing all vertices of another simplex's facet shares that facet. -/
+theorem exists_range_faceOpposite_eq (t : Simplex k P n) (a : Fin (n + 1))
+    (h : Set.range (s.faceOpposite a).points ⊆ Set.range t.points) :
+    ∃ b, Set.range (s.faceOpposite a).points = Set.range (t.faceOpposite b).points := by
+  apply t.exists_eq_range_faceOpposite_points_of_subset h
+  rw [Set.ncard_range_of_injective (s.faceOpposite a).independent.injective, Nat.card_fin,
+    Nat.sub_add_cancel NeZero.one_le]
+
+/-- The vertices of a facet determine its opposite vertex. -/
+theorem range_faceOpposite_points_injective :
+    Function.Injective fun i ↦ Set.range (s.faceOpposite i).points := by
+  intro i j h
+  simpa only [range_faceOpposite_points, s.independent.injective.image_injective.eq_iff,
+    compl_inj_iff, Set.singleton_eq_singleton_iff] using h
+
+end Facets
 
 /-- Two simplices with the same vertex set differ only by a reindexing. -/
 theorem exists_reindex_eq_of_range_points_eq {k V P : Type*} [Ring k] [Nontrivial k]
