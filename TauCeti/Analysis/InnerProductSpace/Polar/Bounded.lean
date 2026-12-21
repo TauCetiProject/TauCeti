@@ -442,7 +442,8 @@ theorem _root_.IsSelfAdjoint.polarFactor (h : IsSelfAdjoint A) :
   rw [isSelfAdjoint_iff', ← polarFactor_adjoint, h.adjoint_eq]
 
 /-- The polar factor of an injective self-adjoint operator is an involution. -/
-theorem involutive_polarFactor (h : IsSelfAdjoint A) (hi : Function.Injective A) :
+theorem _root_.IsSelfAdjoint.involutive_polarFactor (h : IsSelfAdjoint A)
+    (hi : Function.Injective A) :
     Function.Involutive A.polarFactor := by
   have e := adjoint_polarFactor_comp_polarFactor_of_injective hi
   rw [h.polarFactor.adjoint_eq] at e

@@ -6,7 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
-import TauCeti.Algebra.Star.Basic
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Normed.Operator.ComplexSmulI
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.OfMapSMul
 
@@ -47,18 +47,16 @@ theorem polarFactor_map_smul_eq_conj_smul_of_map_I_smul {A : H →L[ℝ] F}
     (c : ℂ) (x : H) : A.polarFactor (c • x) = conj c • A.polarFactor x := by
   let u := smulILinearIsometryEquiv H
   let v := (smulILinearIsometryEquiv F).symm
-  have e : (v : F →L[ℝ] F) ∘L A ∘L (u.symm : H →L[ℝ] H) = A := by
-    ext y
-    simp [v, u, h, smul_smul]
+  have he := polarFactor_comp_eq_comp_polarFactor_of_mem_unitary (T := A) (T' := A)
+    (Unitary.linearIsometryEquiv.symm u).property (Unitary.linearIsometryEquiv.symm v).property
+    (by ext y; simp [u, v, h])
   have hi (y : H) : A.polarFactor (I • y) = -(I • A.polarFactor y) := by
-    have he := polarFactor_conj v u A
-    rw [e] at he
-    simpa [v, u, smul_smul] using DFunLike.congr_fun he (u y)
+    simpa [u, v] using DFunLike.congr_fun he y
   exact A.polarFactor.toLinearMap.map_smul_eq_conj_smul_of_map_I_smul hi c x
 
 section Antiunitary
 
-variable {A : H →L[ℝ] F} (hi : Function.Injective A) (hd : DenseRange A)
+variable (A : H →L[ℝ] F) (hi : Function.Injective A) (hd : DenseRange A)
   (ha : ∀ x, A (I • x) = -(I • A x))
 
 /-- The antiunitary polar factor of an injective antilinear operator with dense range. -/
@@ -69,18 +67,19 @@ noncomputable def polarAntiunitary : H ≃ₗᵢ⋆[ℂ] F :=
     exact polarFactor_map_smul_eq_conj_smul_of_map_I_smul ha c x)
 
 /-- The underlying function of the antiunitary is the real polar factor of `A`. -/
-theorem coe_polarAntiunitary : ⇑(polarAntiunitary hi hd ha) = A.polarFactor := by
+theorem coe_polarAntiunitary : ⇑(A.polarAntiunitary hi hd ha) = A.polarFactor := by
   simp only [polarAntiunitary, LinearIsometryEquiv.coe_toSemilinearIsometryEquivOfMapSMul,
     coe_polarIsometryEquiv]
 
 /-- The antiunitary factor applied after the modulus recovers the operator. -/
 @[simp]
-theorem polarAntiunitary_modulus_apply (x : H) : polarAntiunitary hi hd ha (A.modulus x) = A x := by
+theorem polarAntiunitary_modulus_apply (x : H) :
+    A.polarAntiunitary hi hd ha (A.modulus x) = A x := by
   rw [coe_polarAntiunitary, polarFactor_modulus_apply]
 
 /-- The inverse antiunitary acts by the real adjoint of the polar factor. -/
 theorem coe_polarAntiunitary_symm :
-    ⇑(polarAntiunitary hi hd ha).symm = adjoint A.polarFactor := by
+    ⇑(A.polarAntiunitary hi hd ha).symm = adjoint A.polarFactor := by
   funext y
   rw [LinearIsometryEquiv.symm_apply_eq, coe_polarAntiunitary,
     ← coe_polarIsometryEquiv_symm A hi hd, ← coe_polarIsometryEquiv A hi hd,
@@ -88,15 +87,13 @@ theorem coe_polarAntiunitary_symm :
 
 /-- The antiunitary polar factor is characterized by its action on the range of the modulus. -/
 theorem eq_polarAntiunitary_iff {e : H ≃ₗᵢ⋆[ℂ] F} :
-    e = polarAntiunitary hi hd ha ↔ ∀ x, e (A.modulus x) = A x := by
+    e = A.polarAntiunitary hi hd ha ↔ ∀ x, e (A.modulus x) = A x := by
   constructor
   · rintro rfl
-    exact polarAntiunitary_modulus_apply hi hd ha
+    exact A.polarAntiunitary_modulus_apply hi hd ha
   · intro h
-    have hr := (LinearEquiv.coe_restrictScalarsₛₗ ℝ e.toLinearEquiv).trans
-      (LinearIsometryEquiv.coe_toLinearEquiv e)
-    let u : H ≃ₗᵢ[ℝ] F := ⟨e.toLinearEquiv.restrictScalarsₛₗ ℝ, by rw [hr]; exact e.norm_map⟩
-    have hu : ⇑u = e := hr
+    let u := e.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero e.map_zero
+    have hu : ⇑u = e := rfl
     have he : u = A.polarIsometryEquiv hi hd := by
       rw [eq_polarIsometryEquiv_iff]
       ext x
@@ -106,39 +103,41 @@ theorem eq_polarAntiunitary_iff {e : H ≃ₗᵢ⋆[ℂ] F} :
 
 end Antiunitary
 
-variable {A : H →L[ℝ] H} (h : IsSelfAdjoint A) (hi : Function.Injective A)
+variable (A : H →L[ℝ] H) (h : IsSelfAdjoint A) (hi : Function.Injective A)
   (ha : ∀ x, A (I • x) = -(I • A x))
 
 /-- The polar conjugation of an injective antilinear operator self-adjoint over the reals. -/
 noncomputable def polarConjugation : H ≃ₗᵢ⋆[ℂ] H :=
-  polarAntiunitary hi (by rw [← adjoint_injective_iff_denseRange, h.adjoint_eq]; exact hi) ha
+  A.polarAntiunitary hi (by rw [← adjoint_injective_iff_denseRange, h.adjoint_eq]; exact hi) ha
 
 /-- The underlying function of the conjugation is the real polar factor of `A`. -/
-theorem coe_polarConjugation : ⇑(polarConjugation h hi ha) = A.polarFactor := by
+theorem coe_polarConjugation : ⇑(A.polarConjugation h hi ha) = A.polarFactor := by
   rw [polarConjugation, coe_polarAntiunitary]
 
 /-- The involutive factor applied after the modulus recovers the operator. -/
 @[simp]
-theorem polarConjugation_modulus_apply (x : H) : polarConjugation h hi ha (A.modulus x) = A x := by
+theorem polarConjugation_modulus_apply (x : H) :
+    A.polarConjugation h hi ha (A.modulus x) = A x := by
   rw [polarConjugation, polarAntiunitary_modulus_apply]
 
 /-- The polar conjugation is characterized by its action on the range of the modulus. -/
 theorem eq_polarConjugation_iff {e : H ≃ₗᵢ⋆[ℂ] H} :
-    e = polarConjugation h hi ha ↔ ∀ x, e (A.modulus x) = A x := by
+    e = A.polarConjugation h hi ha ↔ ∀ x, e (A.modulus x) = A x := by
   rw [polarConjugation, eq_polarAntiunitary_iff]
 
 /-- The polar conjugation is an involution. -/
-theorem involutive_polarConjugation : Function.Involutive (polarConjugation h hi ha) := by
+theorem involutive_polarConjugation : Function.Involutive (A.polarConjugation h hi ha) := by
   rw [coe_polarConjugation]
-  exact involutive_polarFactor h hi
+  exact h.involutive_polarFactor hi
 
 @[simp↓]
 theorem polarConjugation_polarConjugation (x : H) :
-    polarConjugation h hi ha (polarConjugation h hi ha x) = x :=
-  involutive_polarConjugation h hi ha x
+    A.polarConjugation h hi ha (A.polarConjugation h hi ha x) = x :=
+  A.involutive_polarConjugation h hi ha x
 
 @[simp]
-theorem polarConjugation_symm : (polarConjugation h hi ha).symm = polarConjugation h hi ha := by
+theorem polarConjugation_symm :
+    (A.polarConjugation h hi ha).symm = A.polarConjugation h hi ha := by
   apply DFunLike.coe_injective
   rw [polarConjugation, coe_polarAntiunitary_symm, coe_polarAntiunitary, h.polarFactor.adjoint_eq]
 

@@ -49,7 +49,7 @@ local notation "T" => S.toClosedSubmodule.projectionSubModulus
 /-- The modular conjugation of a standard subspace, given by the real polar factor of
 the difference between the projections onto the subspace and its imaginary translate. -/
 public noncomputable def modularConjugation : H ≃ₗᵢ⋆[ℂ] H :=
-  ContinuousLinearMap.polarConjugation
+  (p - q).polarConjugation
     ((isSelfAdjoint_starProjection _).sub (isSelfAdjoint_starProjection _))
     S.injective_starProjection_sub_starProjection_mulI (by
       intro x
@@ -159,6 +159,8 @@ public theorem modularConjugation_starProjection_mulI_apply (x : H) :
       inferInstanceAs (K).mulI.toSubmodule.HasOrthogonalProjection
     J (((K).toSubmodule.map (scalarSMulCLE H UnitI).toLinearMap).starProjection x) =
       J x - p (J x) := by
+  -- Since `ClosedSubmodule.mapEquiv_apply` is rfl, the projection onto the map above is
+  -- definitionally the one onto `K.mulI.toSubmodule`, including the projection instance.
   change J (q x) = _
   apply (J).injective
   simp only [map_sub, S.modularConjugation_starProjection_apply,

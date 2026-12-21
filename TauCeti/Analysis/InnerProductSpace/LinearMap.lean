@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # The inner product as a continuous sesquilinear map
@@ -147,10 +148,9 @@ theorem real_inner_map_comm_of_involutive {R F : Type*} [Semiring R] {σ : R →
     [SeminormedAddCommGroup F] [Module R F] [InnerProductSpace ℝ F]
     (J : F →ₛₗᵢ[σ] F) (hJ : Function.Involutive J) (x y : F) :
     inner ℝ x (J y) = inner ℝ y (J x) := by
-  have h : ‖x + J y‖ = ‖y + J x‖ := by
-    rw [← J.norm_map (x + J y), map_add, hJ, add_comm]
-  rw [real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
-    real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
-    J.norm_map, J.norm_map, h, sub_right_comm]
+  have h := TauCeti.real_inner_map_map_of_dist_map_eq (s := Set.univ) (g := J)
+    (Set.mem_univ _) (map_zero J) (fun z _ w _ => J.dist_map z w)
+    (Set.mem_univ (J x)) (Set.mem_univ y)
+  rwa [hJ, real_inner_comm y (J x)] at h
 
 end LinearIsometry

@@ -162,10 +162,6 @@ theorem projectionSum_mulI : K.mulI.projectionSum = K.projectionSum := by
   ext x
   simp only [projectionSum_apply, mulI_mulI_eq, add_comm]
 
-/-- The symplectic complement reflects the projection sum about the identity. -/
-theorem projectionSum_symplComp : K.symplComp.projectionSum = 2 - K.projectionSum := by
-  simp only [symplComp, projectionSum_orthogonal, projectionSum_mulI]
-
 /-- The projection sum is at most twice the identity in the operator order. -/
 theorem projectionSum_le_two : K.projectionSum ≤ 2 := by
   rw [← sub_nonneg, ← projectionSum_orthogonal]
