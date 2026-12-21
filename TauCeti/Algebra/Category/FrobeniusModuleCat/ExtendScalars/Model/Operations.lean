@@ -281,6 +281,7 @@ namespace ScalarExtensionModel
   -- The inclusion forgets the finite-projectivity witness and preserves the underlying map.
   (Iso.ext rfl)
 
+-- Including a finite-projective object leaves the underlying Frobenius module as the endpoint.
 @[simp] theorem detCore_obj_comparison_hom (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.comparison.hom.hom =
@@ -290,17 +291,20 @@ namespace ScalarExtensionModel
   rw [comparison_eq_iso, comparison_eq_iso]
   exact congrArg Iso.hom (detCore_obj_iso f hf x)
 
+-- The composite projection and inclusion recover the underlying endpoints of the component.
 @[simp] theorem detCore_map_hom_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     ((detCore f hf).map a).iso.hom.fst.hom =
       (detIso (show x.of.fst.obj ≅ y.of.fst.obj from
-        (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)).hom := (rfl)
+        (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)).hom :=
+  congrArg Iso.hom (detCore_map_fst f hf a)
 
 @[simp] theorem detCore_map_hom_snd (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     ((detCore f hf).map a).iso.hom.snd.hom =
       (detIso (show x.of.snd.obj ≅ y.of.snd.obj from
-        (π₂ _ _ ⋙ (isFiniteProjective τ).ι).mapIso a.iso)).hom := (rfl)
+        (π₂ _ _ ⋙ (isFiniteProjective τ).ι).mapIso a.iso)).hom :=
+  congrArg Iso.hom (detCore_map_snd f hf a)
 
 end ScalarExtensionModel
 

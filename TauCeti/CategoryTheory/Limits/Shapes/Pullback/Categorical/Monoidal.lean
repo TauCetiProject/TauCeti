@@ -256,56 +256,56 @@ section Composite
 
 variable {F G} {D : Type*} [Category* D] [MonoidalCategory D]
 
-lemma π₁_comp_ε (K : A ⥤ D) [K.Monoidal] :
+lemma π₁_comp_ε (K : A ⥤ D) [K.LaxMonoidal] :
     Functor.LaxMonoidal.ε (π₁ F G ⋙ K) = Functor.LaxMonoidal.ε K := by
   rw [Functor.LaxMonoidal.comp_ε, π₁_ε]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.comp_id _
 
-lemma π₂_comp_ε (K : C ⥤ D) [K.Monoidal] :
+lemma π₂_comp_ε (K : C ⥤ D) [K.LaxMonoidal] :
     Functor.LaxMonoidal.ε (π₂ F G ⋙ K) = Functor.LaxMonoidal.ε K := by
   rw [Functor.LaxMonoidal.comp_ε, π₂_ε]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.comp_id _
 
-lemma π₁_comp_μ (K : A ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+lemma π₁_comp_μ (K : A ⥤ D) [K.LaxMonoidal] (x y : F ⊡ G) :
     Functor.LaxMonoidal.μ (π₁ F G ⋙ K) x y = Functor.LaxMonoidal.μ K x.fst y.fst := by
   rw [Functor.LaxMonoidal.comp_μ, π₁_μ]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.comp_id _
 
-lemma π₂_comp_μ (K : C ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+lemma π₂_comp_μ (K : C ⥤ D) [K.LaxMonoidal] (x y : F ⊡ G) :
     Functor.LaxMonoidal.μ (π₂ F G ⋙ K) x y = Functor.LaxMonoidal.μ K x.snd y.snd := by
   rw [Functor.LaxMonoidal.comp_μ, π₂_μ]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.comp_id _
 
-lemma π₁_comp_η (K : A ⥤ D) [K.Monoidal] :
+lemma π₁_comp_η (K : A ⥤ D) [K.OplaxMonoidal] :
     Functor.OplaxMonoidal.η (π₁ F G ⋙ K) = Functor.OplaxMonoidal.η K := by
   rw [Functor.OplaxMonoidal.comp_η, π₁_η]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.id_comp _
 
-lemma π₂_comp_η (K : C ⥤ D) [K.Monoidal] :
+lemma π₂_comp_η (K : C ⥤ D) [K.OplaxMonoidal] :
     Functor.OplaxMonoidal.η (π₂ F G ⋙ K) = Functor.OplaxMonoidal.η K := by
   rw [Functor.OplaxMonoidal.comp_η, π₂_η]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.id_comp _
 
-lemma π₁_comp_δ (K : A ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+lemma π₁_comp_δ (K : A ⥤ D) [K.OplaxMonoidal] (x y : F ⊡ G) :
     Functor.OplaxMonoidal.δ (π₁ F G ⋙ K) x y = Functor.OplaxMonoidal.δ K x.fst y.fst := by
   rw [Functor.OplaxMonoidal.comp_δ, π₁_δ]
   -- The projection preserves unit and tensor objects definitionally.
   erw [K.map_id]
   exact Category.id_comp _
 
-lemma π₂_comp_δ (K : C ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+lemma π₂_comp_δ (K : C ⥤ D) [K.OplaxMonoidal] (x y : F ⊡ G) :
     Functor.OplaxMonoidal.δ (π₂ F G ⋙ K) x y = Functor.OplaxMonoidal.δ K x.snd y.snd := by
   rw [Functor.OplaxMonoidal.comp_δ, π₂_δ]
   -- The projection preserves unit and tensor objects definitionally.
