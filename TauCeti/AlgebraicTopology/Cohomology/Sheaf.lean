@@ -163,9 +163,16 @@ theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U �
   have hs : IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) :=
     inferInstanceAs (IsSplitMono
       ((SSet.chainComplexMap (SSetPair.of (TopCat.toSSet.map f)).hom R).f n))
-  exact (ModuleCat.epi_iff_surjective
-    (((linearYoneda k C).obj M).map ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n).op)).mp
-    inferInstance
+  intro g
+  let eU := X.singularCochainPresheafSectionEquiv R k M U n
+  let eV := X.singularCochainPresheafSectionEquiv R k M V n
+  refine ⟨eV.symm (retraction ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) ≫
+    eU g), ?_⟩
+  apply eU.injective
+  rw [singularCochainPresheafComplex_X_map_apply]
+  change (SSet.chainComplexMap (TopCat.toSSet.map f) R).f n ≫
+    eV (eV.symm _) = eU g
+  rw [eV.apply_symm_apply, ← Category.assoc, IsSplitMono.id, Category.id_comp]
 
 /-- Each presheaf of singular cochains is flasque. -/
 instance singularCochainPresheafComplex_X_isFlasque (n : ℕ) :
