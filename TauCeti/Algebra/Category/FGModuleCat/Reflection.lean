@@ -86,6 +86,7 @@ theorem indecomposableSkeletonEquiv_atSink :
   apply ObjectProperty.optionSkeletonEquiv_none
 
 /-- On an epic structure map the bijection acts by sink reflection. -/
+@[simp]
 theorem indecomposableSkeletonEquiv_of_epi {X : Comma F (𝟭 _)} (hX : Indecomposable X)
     [Epi X.hom] :
     adj.indecomposableSkeletonEquiv (toSkeleton ⟨X, hX⟩) =
@@ -110,6 +111,7 @@ theorem indecomposableSkeletonEquiv_symm_atSource :
   adj.indecomposableSkeletonEquiv.symm_apply_eq.mpr adj.indecomposableSkeletonEquiv_atSink.symm
 
 /-- On a monic transpose the inverse acts by source reflection. -/
+@[simp]
 theorem indecomposableSkeletonEquiv_symm_of_mono {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
     [Mono (adj.commaEquivalence.inverse.obj Y).hom] :
     adj.indecomposableSkeletonEquiv.symm (toSkeleton ⟨Y, hY⟩) =
