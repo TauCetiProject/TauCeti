@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
@@ -48,6 +49,8 @@ derivatives, so sums over all variables such as `∑_i X_i^k ∂_i^(k) f` are sy
   version with a power of `X_i` in front.
 * `MvPolynomial.IsSymmetric.sum_X_pow_mul_hasseDeriv_single`: for symmetric `f`, the sum
   `∑_i X_i^k ∂_i^(k) f` over the Hasse derivatives of order `k` is symmetric.
+* `TauCeti.sum_X_pow_mul_hasseDeriv_single_alternant`: the operator `∑_i X_i^k ∂_i^(k)` multiplies
+  the alternant `a_β` by `∑_i (β_i choose k)`.
 
 ## References
 
@@ -139,3 +142,31 @@ theorem sum_X_pow_mul_hasseDeriv_single [Fintype σ] {f : MvPolynomial σ R} (hf
   exact Equiv.sum_comp τ fun i ↦ X i ^ k * hasseDeriv (Finsupp.single i k) f
 
 end MvPolynomial.IsSymmetric
+
+namespace TauCeti
+
+variable {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommRing R]
+
+/-- The operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)`, where `∂ⱼ^(k)` is the `k`-th Hasse derivative in `xⱼ`, multiplies
+the alternant `a_β` by `∑ⱼ (βⱼ choose k)`. It multiplies each monomial `xᵃ` by `∑ⱼ (aⱼ choose k)`,
+which does not change when the exponents are permuted. -/
+theorem sum_X_pow_mul_hasseDeriv_single_alternant (k : ℕ) (β : σ → ℕ) :
+    ∑ j, X j ^ k * hasseDeriv (Finsupp.single j k) (alternant σ R β) =
+      (∑ j, (β j).choose k) • alternant σ R β := by
+  have hm (τ : Equiv.Perm σ) : ∏ i, (X (τ i) : MvPolynomial σ R) ^ β i =
+      monomial (Finsupp.equivFunOnFinite.symm (β ∘ τ.symm)) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      ← Equiv.prod_comp τ (fun j ↦ X j ^ _)]
+    simp
+  have hc (τ : Equiv.Perm σ) : ∑ j, (β (τ.symm j)).choose k = ∑ j, (β j).choose k :=
+    Equiv.sum_comp τ.symm fun j ↦ (β j).choose k
+  simp only [alternant_eq_sum, hm, map_sum, mul_sum, smul_sum, Units.smul_def,
+    LinearMap.map_smul_of_tower, mul_smul_comm]
+  rw [sum_comm]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [X_pow_mul_hasseDeriv_single_monomial, Finsupp.equivFunOnFinite_symm_apply_apply,
+    Function.comp_apply]
+  rw [← hc τ, sum_smul]
+  exact sum_congr rfl fun _ _ ↦ smul_comm _ _ _
+
+end TauCeti
