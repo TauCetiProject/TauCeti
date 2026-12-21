@@ -8,11 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Normalization
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
-import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Normalization.Basic
-import TauCeti.AlgebraicGeometry.Normalization.Integral
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Localization.Reduced
@@ -37,13 +32,6 @@ Conversely, a normal integral scheme is its own normalization in its function fi
 (`AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint`), since the
 normalization is an isomorphism over each affine open with integrally closed ring of sections.
 
-A dominant generic section of a morphism with reduced source identifies its normalization
-with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_section`).
-For a normal scheme, normalization in a quasi-compact dense open is likewise trivial
-(`Opens.isIso_fromNormalization_of_dense`). An integral morphism from such a scheme realizes the
-relative normalization in an open when it is an isomorphism there and the preimage is dense
-(`Hom.isIso_normalizationDesc_of_isIso_morphismRestrict`).
-
 ## References
 
 * The Stacks Project, Definition 29.54.3 (035H), relative normalization.
@@ -52,13 +40,11 @@ relative normalization in an open when it is an isomorphism there and the preima
 * `AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint` adapts
   `QPainleve/AlgebraicGeometry/Normalization/Lift.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
-* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_isDominant_section` adapts
-  `QPainleve/AlgebraicGeometry/Morphisms/Modification/IsoLocus.lean` (Apache-2.0).
 -/
 
 public section
 
-open CategoryTheory Limits TauCeti TauCeti.AlgebraicGeometry
+open CategoryTheory TauCeti TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -120,105 +106,5 @@ instance isIso_fromNormalization_fromSpecStalk_genericPoint
     exact isIso_normalizationDesc_fromSpecStalk_genericPoint
       IsNormalScheme.isIntegrallyClosed_stalk (𝟙 Y)
   exact iso f (Category.comp_id f).symm
-
-/-- A dominant generic section over a normal integral scheme identifies the relative
-normalization with the target when the source is reduced. -/
-theorem Hom.isIso_fromNormalization_of_isDominant_section {X Y : Scheme.{u}}
-    [IsReduced X] [IsIntegral Y] [IsNormalScheme Y] (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (s : Spec Y.functionField ⟶ X)
-    (hs : s ≫ f = Y.fromSpecStalk (genericPoint Y)) [IsDominant s] :
-    IsIso f.fromNormalization := by
-  let g := Y.fromSpecStalk (genericPoint Y)
-  -- The generic section `s` induces `m` from the normalization of `Y` in its function field,
-  -- which is `Y` itself, to the normalization of `Y` in `X`; it is a section with dense range.
-  let m := g.normalizationMap f s hs
-  have : IsDominant (g.toNormalization ≫ m) :=
-    (g.toNormalization_normalizationMap f s hs).symm ▸
-      inferInstanceAs (IsDominant (s ≫ f.toNormalization))
-  have : IsDominant m := IsDominant.of_comp g.toNormalization m
-  have : IsDominant (inv g.fromNormalization ≫ m) := inferInstance
-  exact isIso_of_isDominant_of_comp_eq_id (s := inv g.fromNormalization ≫ m)
-    (by rw [Category.assoc, g.normalizationMap_fromNormalization, IsIso.inv_hom_id])
-
-/-- A nonempty quasi-compact open immersion into a normal integral scheme has trivial
-relative normalization. -/
-theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z]
-    [IsNormalScheme Z] (f : W ⟶ Z) [IsOpenImmersion f] [QuasiCompact f]
-    (hW : Nonempty W) : IsIso f.fromNormalization := by
-  obtain ⟨z⟩ := hW
-  have hη : genericPoint Z ∈ f.opensRange :=
-    (genericPoint_specializes (f z)).mem_open f.opensRange.isOpen ⟨z, rfl⟩
-  let g := Z.fromSpecStalk (genericPoint Z)
-  let s := f.opensRange.fromSpecStalkOfMem (genericPoint Z) hη ≫ f.isoOpensRange.inv
-  have hs : s ≫ f = g := by
-    simp only [s, Category.assoc, Scheme.Hom.isoOpensRange_inv_comp,
-      Scheme.Opens.fromSpecStalkOfMem_ι, g]
-  have : IsDominant (s ≫ f) := hs.symm ▸ inferInstance
-  have : IsDominant s := IsDominant.of_comp_of_isOpenImmersion s f
-  have : IsReduced W := isReduced_of_isOpenImmersion f
-  exact f.isIso_fromNormalization_of_isDominant_section s hs
-
-private theorem isIso_pullback_normalization {X Y S : Scheme.{u}}
-    [IsReduced X] [IsIntegral S] [IsNormalScheme S]
-    (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f] [IsSchemeTheoreticallyDominant f]
-    (g : S ⟶ Y) [Flat g] : IsIso (pullback.snd f.fromNormalization g) := by
-  let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
-  have sq : IsPullback (pullback.fst f g) m f.toNormalization
-      (pullback.fst f.fromNormalization g) :=
-    IsPullback.of_bot (by
-      simp only [m, Category.assoc, Hom.normalizationPullback_snd,
-        Hom.toNormalization_fromNormalization]
-      exact IsPullback.of_hasPullback f g)
-      (by simp [m]) (IsPullback.of_hasPullback f.fromNormalization g)
-  have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
-  have : IsReduced (Limits.pullback f g) := isReduced_of_isOpenImmersion (pullback.snd f g)
-  have : IsReduced (Limits.pullback f.fromNormalization g) :=
-    IsSchemeTheoreticallyDominant.isReduced m
-  have : IsDominant (f.normalizationPullback g) :=
-    IsDominant.of_comp (pullback.snd f g).toNormalization _
-  have hn : Nonempty (Limits.pullback f g : Scheme.{u}) := (pullback.snd f g).denseRange.nonempty
-  have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
-  exact isIso_of_isDominant_of_comp_eq_id
-    (s := inv (pullback.snd f g).fromNormalization ≫ f.normalizationPullback g)
-    (by rw [Category.assoc, Hom.normalizationPullback_snd, IsIso.inv_hom_id])
-
-/-- A normal scheme agrees with its normalization in a dense quasi-compact open immersion. -/
-theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsNormalScheme Y] (U : Y.Opens)
-    [QuasiCompact U.ι] (hU : Dense (U : Set Y)) : IsIso U.ι.fromNormalization := by
-  have : IsDominant U.ι := (isDominant_iff _).mpr (by rwa [DenseRange, U.range_ι])
-  have : IsSchemeTheoreticallyDominant U.ι := .of_isDominant _
-  apply Hom.isIso_of_isIso_pullback_stalk
-  intro y
-  have := IsNormalScheme.isDomain_stalk y
-  have : IsNormalScheme (Spec (Y.presheaf.stalk y)) :=
-    (isNormalScheme_Spec_iff _).mpr (IsNormalScheme.isIntegrallyClosed_stalk y)
-  exact isIso_pullback_normalization U.ι (Y.fromSpecStalk y)
-
-/-- If `f₂ : T ⟶ Y` is an integral morphism from a normal scheme `T` which is
-an isomorphism over an open `U ⊆ Y` with dense preimage `f₂ ⁻¹ᵁ U`, then `T` is the relative
-normalization of `Y` in `U`. -/
-theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
-    {T Y : Scheme.{u}} (f₂ : T ⟶ Y) [IsIntegralHom f₂]
-    [IsNormalScheme T] (U : Y.Opens) [QuasiCompact U.ι]
-    (hpre : Dense (f₂ ⁻¹ᵁ U : Set T)) [IsIso (f₂ ∣_ U)] :
-    IsIso (U.ι.normalizationDesc (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) f₂
-      (by rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc])) := by
-  have hcomp : U.ι = (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) ≫ f₂ := by
-    rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
-  have : QuasiCompact (f₂ ⁻¹ᵁ U).ι :=
-    MorphismProperty.of_isPullback (isPullback_morphismRestrict f₂ U) inferInstance
-  let a := inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι
-  have := (f₂ ⁻¹ᵁ U).isIso_fromNormalization_of_dense hpre
-  have : IsIso a.fromNormalization :=
-    a.isIso_fromNormalization_of_iso (f := (f₂ ⁻¹ᵁ U).ι) (asIso (f₂ ∣_ U)) (by simp [a])
-  -- The integral-composition comparison applies when the base map is literally `a ≫ f₂`.
-  -- A variable for the base map lets substitution put the normalization in that form.
-  have aux (b : U.toScheme ⟶ Y) [QuasiCompact b] [QuasiSeparated b] (hb : b = a ≫ f₂) :
-      IsIso (b.normalizationDesc a f₂ hb) := by
-    subst b
-    rw [← Hom.normalizationCompIntegralInv_fromNormalization,
-      ← Hom.normalizationCompIntegralIso_inv]
-    infer_instance
-  exact aux U.ι hcomp
 
 end AlgebraicGeometry.Scheme

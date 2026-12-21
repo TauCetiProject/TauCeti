@@ -13,7 +13,6 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
-import TauCeti.Algebra.BigOperators.Associated
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Regular.Pair
 import Mathlib.Algebra.Ring.Regular
@@ -35,8 +34,6 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 
 ## Main results
 
-* `Ideal.biInf_span_singleton_eq_prod`: the intersection of principal prime ideals whose
-  generators lie in none of the other ideals equals their product.
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
@@ -290,30 +287,6 @@ theorem mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (P : Ideal R) [P.IsPrime] {x 
     (h : x * y ∈ P) (hsq : x * y ∉ P ^ 2) : x ∈ P ↔ y ∉ P :=
   ⟨fun hx hy ↦ hsq (by simpa [pow_two] using mul_mem_mul hx hy),
     fun hy ↦ (‹P.IsPrime›.mem_or_mem h).resolve_right hy⟩
-
-/-- The intersection of distinct principal prime ideals is their product when no generator
-lies in another member of the family. -/
-theorem biInf_span_singleton_eq_prod {α : Type*} (s : Finset α) (f : α → R)
-    (hprime : ∀ i ∈ s, (Ideal.span {f i}).IsPrime)
-    (hndvd : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i ∉ Ideal.span {f j}) :
-    (⨅ i ∈ s, Ideal.span {f i}) = ∏ i ∈ s, Ideal.span {f i} := by
-  classical
-  by_cases hz : ∃ i ∈ s, f i = 0
-  · obtain ⟨i, hi, hzero⟩ := hz
-    have hs : s = {i} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hi, fun j hj ↦ by
-      by_contra hji
-      apply hndvd i hi j hj (fun hij ↦ hji hij.symm)
-      rw [hzero]
-      exact zero_mem _⟩
-    simp [hs]
-  refine le_antisymm ?_ (le_iInf₂ fun i hi ↦ Ideal.prod_le_inf.trans (Finset.inf_le hi))
-  rw [Ideal.prod_span_singleton]
-  intro y hy
-  rw [Ideal.mem_span_singleton]
-  exact Finset.prod_primes_dvd_of_pairwise_not_dvd
-    (fun i hi ↦ (Ideal.span_singleton_prime fun h ↦ hz ⟨i, hi, h⟩).mp (hprime i hi))
-    (fun i hi j hj hij h ↦ hndvd j hj i hi hij.symm (Ideal.mem_span_singleton.mpr h))
-    (fun j hj ↦ Ideal.mem_span_singleton.mp (Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hy j) hj))
 
 end CommSemiring
 

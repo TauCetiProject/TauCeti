@@ -145,14 +145,6 @@ theorem quasiSeparatedSpace_of_surjective [QuasiCompact f] [Surjective f]
 
 end OfCompSurjective
 
-/-- If a quasi-compact morphism is surjective over an open, quasi-compactness of the
-preimage inclusion implies quasi-compactness of the open inclusion. -/
-theorem Scheme.Hom.quasiCompact_ι_of_surjective_morphismRestrict {X Y : Scheme.{u}}
-    (f : X ⟶ Y) [QuasiCompact f] (U : Y.Opens)
-    [QuasiCompact (f ⁻¹ᵁ U).ι] [Surjective (f ∣_ U)] : QuasiCompact U.ι := by
-  have : QuasiCompact ((f ∣_ U) ≫ U.ι) := by rw [morphismRestrict_ι]; infer_instance
-  exact QuasiCompact.of_comp_surjective (f ∣_ U) U.ι
-
 /-- Quasi-compactness descends along surjections (`QuasiCompact.of_comp_surjective`). -/
 instance : MorphismProperty.HasOfPrecompProperty @QuasiCompact @Surjective.{u} where
   of_precomp f g _ (_ : QuasiCompact (f ≫ g)) := .of_comp_surjective f g
