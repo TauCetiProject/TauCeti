@@ -57,17 +57,20 @@ section General
 variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
 
-/-- **Continuous-time `q`-Lax equation**: suppose `A`, `B₁`, and `B₂` are differentiable
+/-- **Continuous-time `q`-Lax equation**: suppose `B₁` and `B₂` are differentiable
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
 for a constant `C`, the derivative of `A` is determined by the right Maurer–Cartan forms of
 `B₁` and `B₂`. -/
 theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
-    (hA : DifferentiableAt 𝕜 A s) (hB : DifferentiableAt 𝕜 B₁ s)
+    (hB : DifferentiableAt 𝕜 B₁ s)
     (hB₂ : DifferentiableAt 𝕜 B₂ s) (hBu : IsUnit (B₁ s)) (hB₂u : IsUnit (B₂ s))
     (hhor : ∀ᶠ t in 𝓝 s, A t * B₁ t = B₂ t * C) (v : E) :
     fderiv 𝕜 A s v =
       rightMaurerCartan 𝕜 B₂ s v * A s - A s * rightMaurerCartan 𝕜 B₁ s v := by
+  have hprod : DifferentiableAt 𝕜 (fun t ↦ A t * B₁ t) s :=
+    (hB₂.mul_const C).congr_of_eventuallyEq hhor
+  have hA := hprod.of_mul_right_isUnit hB hBu
   have hlhs := (hA.hasFDerivAt.fun_mul' hB.hasFDerivAt).congr_of_eventuallyEq
     (hhor.mono fun _ ht ↦ ht.symm)
   have hrhs := hB₂.hasFDerivAt.fun_mul' (hasFDerivAt_const C s)
@@ -86,11 +89,11 @@ theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ 
   exact eq_sub_of_add_eq' hmul
 
 /-- If the pulled-back families satisfy the horizontal equation near `u` for a constant `C`,
-differentiability of `A ∘ φ` at `u` and the hypotheses on the two frames yield the `q`-Lax
-equation with the respective pullbacks of the right Maurer–Cartan forms of `B₁` and `B₂`. -/
+the hypotheses on the two frames yield the `q`-Lax equation with the respective pullbacks
+of the right Maurer–Cartan forms of `B₁` and `B₂`. -/
 theorem _root_.DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul {E' : Type*}
     [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {A B₁ B₂ : E → 𝔸} {φ : E' → E} {C : 𝔸} {u : E'}
-    (hA : DifferentiableAt 𝕜 (A ∘ φ) u) (hB : DifferentiableAt 𝕜 B₁ (φ u))
+    (hB : DifferentiableAt 𝕜 B₁ (φ u))
     (hB₂ : DifferentiableAt 𝕜 B₂ (φ u)) (hφ : DifferentiableAt 𝕜 φ u)
     (hBu : IsUnit (B₁ (φ u))) (hB₂u : IsUnit (B₂ (φ u)))
     (hhor : ∀ᶠ w in 𝓝 u, A (φ w) * B₁ (φ w) = B₂ (φ w) * C) (v : E') :
@@ -98,7 +101,8 @@ theorem _root_.DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul {E'
       (rightMaurerCartan 𝕜 B₂ (φ u) ∘L fderiv 𝕜 φ u) v * A (φ u) -
         A (φ u) * (rightMaurerCartan 𝕜 B₁ (φ u) ∘L fderiv 𝕜 φ u) v := by
   rw [← hB₂.rightMaurerCartan_comp hφ, ← hB.rightMaurerCartan_comp hφ]
-  exact hA.fderiv_eq_rightMaurerCartan_mul_sub_mul (B₁ := B₁ ∘ φ) (B₂ := B₂ ∘ φ)
+  exact DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul (A := A ∘ φ)
+    (B₁ := B₁ ∘ φ) (B₂ := B₂ ∘ φ)
     (hB.comp u hφ) (hB₂.comp u hφ) hBu hB₂u hhor v
 
 private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
@@ -142,30 +146,6 @@ theorem _root_.DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul {A : E → �
     sub_mul, mul_assoc, Ring.mul_inverse_cancel _ hAu, mul_one]
   rw [← mul_assoc, Ring.inverse_mul_cancel _ hAu, one_mul]
   abel
-
-/-- Under the Maurer–Cartan and Lax equations on a preconnected open set where `B₂` is
-unit-valued, the family `t ↦ (B₂ t)⁻¹ʳ * A t * B₁ t` is constant. -/
-theorem _root_.IsOpen.ringInverse_mul_mul_eq_of_fderiv_eq [IsRCLikeNormedField 𝕜]
-    {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
-    (hU : IsOpen U) (hUc : IsPreconnected U)
-    (hA : DifferentiableOn 𝕜 A U) (hB : DifferentiableOn 𝕜 B₁ U)
-    (hB₂ : DifferentiableOn 𝕜 B₂ U)
-    (hB₂u : ∀ t ∈ U, IsUnit (B₂ t))
-    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₁ t v = Ω₁ t v * B₁ t)
-    (hdB₂ : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₂ t v = Ω₂ t v * B₂ t)
-    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 A t v = Ω₂ t v * A t - A t * Ω₁ t v)
-    {s t : E} (hs : s ∈ U) (ht : t ∈ U) :
-    (B₂ s)⁻¹ʳ * A s * B₁ s = (B₂ t)⁻¹ʳ * A t * B₁ t := by
-  have hz (x : E) (hx : x ∈ U) :
-      fderiv 𝕜 (fun t ↦ (B₂ t)⁻¹ʳ * (A * B₁) t) x = 0 := by
-    simpa only [Pi.mul_apply, mul_assoc] using
-      (hA.differentiableAt (hU.mem_nhds hx)).fderiv_ringInverse_mul_mul_eq_zero
-        (hB.differentiableAt (hU.mem_nhds hx)) (hB₂.differentiableAt (hU.mem_nhds hx))
-        (hB₂u x hx) (hdB x hx) (hdB₂ x hx) (hlax x hx)
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  simpa only [Pi.mul_apply, mul_assoc] using
-    hU.is_const_of_fderiv_eq_zero hUc ((hB₂.inverse hB₂u).mul (hA.mul hB)) hz hs ht
 
 /-- Frames satisfying the Maurer–Cartan equations with identity initial values intertwine
 the solution of the Lax equation with its initial value on a preconnected open set. -/

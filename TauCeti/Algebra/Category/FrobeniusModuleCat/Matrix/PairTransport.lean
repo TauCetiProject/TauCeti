@@ -94,9 +94,13 @@ theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S → GL (Fi
     (h.toFunctor.map f).val = (B b.as / B a.as).val := by
   simp only [IsPairTrivialized.toFunctor, Functor.copyObj, Functor.const_obj_map,
     Iso.trans_inv, Iso.trans_hom, eqToIso.inv, eqToIso.hom, comp_val,
-    eqToHom_val, gaugeIso_hom_val, gaugeIso_inv_val]
-  change (1 * (B b.as).val) * 1 * (((B a.as)⁻¹).val * 1) = _
-  simp [div_eq_mul_inv]
+    eqToHom_val, gaugeIso_hom_val, gaugeIso_inv_val, id_val]
+  -- All four objects have size `n`, so the index casts are reflexive.
+  change ((1 : Matrix (Fin n) (Fin n) R).submatrix (Fin.cast rfl) id * (B b.as).val) *
+    (1 : Matrix (Fin n) (Fin n) R) *
+    (((B a.as)⁻¹).val * (1 : Matrix (Fin n) (Fin n) R).submatrix (Fin.cast rfl) id) = _
+  simp only [Fin.cast_refl, Matrix.submatrix_id_id, Matrix.one_mul, Matrix.mul_one,
+    div_eq_mul_inv, Units.val_mul]
 
 /-- Re-normalizing the trivialization at a new base point `s₁` preserves `IsPairTrivialized`. -/
 theorem IsPairTrivialized.changeBasePoint {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}

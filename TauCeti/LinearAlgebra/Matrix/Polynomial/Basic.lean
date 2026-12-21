@@ -262,5 +262,4 @@ matrix of polynomials gives the corresponding sum of scalar multiples. -/
   rw [matPolyEquiv_symm_map_eval, Polynomial.eval_ofFn]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← map_pow]
-  change C k * algebraMap R (Matrix ι ι R) (z ^ (k : ℕ)) = _
-  rw [Algebra.algebraMap_eq_smul_one, Algebra.mul_smul_comm, mul_one]
+  rw [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
