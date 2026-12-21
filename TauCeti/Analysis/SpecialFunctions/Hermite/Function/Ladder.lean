@@ -40,7 +40,10 @@ The `n = 0` boundary is covered by the `√(n/2) = 0` coefficient, which annihil
 Summed over `k < n`, the position relation telescopes to the **Christoffel–Darboux formula**
 `TauCeti.sub_mul_sum_hermiteFunction_mul`:
 `(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n/2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`.
-Summed the same way, the derivative relation telescopes along the diagonal
+Eliminating `ψ_{n+1}` through the creation identity writes the kernel `∑_{k≤n} ψₖ(x) ψₖ(y)` through
+`ψₙ` and its derivative alone (`TauCeti.two_mul_sub_mul_sum_range_succ_hermiteFunction_mul`):
+`2 (x - y) ∑_{k≤n} ψₖ(x) ψₖ(y) = (x - y) ψₙ(x) ψₙ(y) + ψₙ(x) ψₙ'(y) - ψₙ'(x) ψₙ(y)`.
+Summed over `k < n` as well, the derivative relation telescopes along the diagonal
 (`TauCeti.hasDerivAt_sum_hermiteFunction_add_mul`):
 `d/dz ∑_{k<n} ψₖ(x + z) ψₖ(y + z) = -√(n/2) (ψ_{n-1}(x + z) ψₙ(y + z) + ψₙ(x + z) ψ_{n-1}(y + z))`.
 -/
@@ -221,6 +224,22 @@ theorem sub_mul_sum_hermiteFunction_mul (n : ℕ) (x y : ℝ) :
     (fun _ ↦ 0) (fun _ ↦ 1) (by simp)
     (fun k z ↦ by push_cast; linear_combination -mul_hermiteFunction k z) n x y
   simpa using h
+
+/-- **The Christoffel–Darboux formula through one Hermite function and its derivative**:
+`2 (x - y) ∑_{k≤n} ψₖ(x) ψₖ(y) = (x - y) ψₙ(x) ψₙ(y) + ψₙ(x) ψₙ'(y) - ψₙ'(x) ψₙ(y)`. The
+Wronskian-type numerator is the form whose local behaviour the ordinary differential equation of
+`ψₙ` controls. -/
+theorem two_mul_sub_mul_sum_range_succ_hermiteFunction_mul (n : ℕ) (x y : ℝ) :
+    2 * ((x - y) * ∑ k ∈ Finset.range (n + 1), hermiteFunction k x * hermiteFunction k y) =
+      (x - y) * hermiteFunction n x * hermiteFunction n y +
+        hermiteFunction n x * deriv (hermiteFunction n) y -
+          deriv (hermiteFunction n) x * hermiteFunction n y := by
+  have hc (z : ℝ) : 2 * (Real.sqrt (((n + 1 : ℕ) : ℝ) / 2) * hermiteFunction (n + 1) z) =
+      z * hermiteFunction n z - deriv (hermiteFunction n) z := by
+    rw [mul_sub_deriv_hermiteFunction, ← two_mul_sqrt_half, Nat.cast_add_one]
+    ring
+  rw [sub_mul_sum_hermiteFunction_mul, Nat.add_sub_cancel]
+  linear_combination hermiteFunction n y * hc x - hermiteFunction n x * hc y
 
 /-- **Derivative of the Hermite kernel along the diagonal.** The derivative of
 `z ↦ ∑_{k<n} ψₖ(x + z) ψₖ(y + z)` telescopes by the ladder relation
