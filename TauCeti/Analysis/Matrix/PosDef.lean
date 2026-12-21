@@ -64,8 +64,8 @@ bound. These inverse-segment arguments are adapted from the
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
 * `Matrix.isOpen_setOf_posDef_add_smul`, `Matrix.convex_setOf_posDef_add_smul` — the real
-  parameters `t` at which `X + t • V` is positive definite form an open (for Hermitian `V`) convex
-  set;
+  parameters `t` at which `X + t • V` is positive definite form a convex set, which is open for
+  Hermitian `V` and a finite index type;
 * `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
   form a strictly accretive array;
 * `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
@@ -229,7 +229,7 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
 
 /-- Along a line `t ↦ X + t V` with `V` Hermitian, the set of real parameters at which the matrix is
-positive definite is open. -/
+positive definite is open, for a finite index type. -/
 theorem isOpen_setOf_posDef_add_smul {n 𝕜 : Type*} [Finite n] [RCLike 𝕜] (X V : Matrix n n 𝕜)
     (hV : V.IsHermitian) : IsOpen {t : ℝ | (X + t • V).PosDef} := by
   by_cases hX : X.IsHermitian
