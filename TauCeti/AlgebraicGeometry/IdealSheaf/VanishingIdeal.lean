@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-import Mathlib.RingTheory.KrullDimension.Zero
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
@@ -116,17 +115,6 @@ theorem support_vanishingIdeal_closure_singleton_ne_top {p : X}
     exact Set.mem_univ q
   rw [ringKrullDim_stalk_eq_coheight, Order.coheight_eq_zero.mpr hp] at hdim
   exact (lt_irrefl 0) hdim
-
-/-- The closure ideal of a point with a reduced local ring and a nonzero maximal ideal
-has proper support. -/
-theorem support_vanishingIdeal_ne_top_of_maximalIdeal_ne_bot {ξ : X}
-    [_root_.IsReduced (X.presheaf.stalk ξ)]
-    (hξ : IsLocalRing.maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥) :
-    (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).support ≠ ⊤ := by
-  refine support_vanishingIdeal_closure_singleton_ne_top ?_
-  by_contra h
-  have : Ring.KrullDimLE 0 (X.presheaf.stalk ξ) := Ring.krullDimLE_iff.mpr (not_lt.mp h)
-  exact hξ (IsLocalRing.isField_iff_maximalIdeal_eq.mp Ring.KrullDimLE.isField_of_isReduced)
 
 /-- The reduced induced closed subscheme structure on a closed subset is reduced. -/
 instance isReduced_subscheme_vanishingIdeal (Z : Closeds X) :

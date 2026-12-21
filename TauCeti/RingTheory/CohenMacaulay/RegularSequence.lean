@@ -18,6 +18,7 @@ import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.QuasiFinite.Height
 import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular sequences in Cohen–Macaulay modules
@@ -398,6 +399,6 @@ theorem isRegular_pair_localization_of_isIntegrallyClosed (hdim : ringKrullDim A
     rfl
   exact Module.IsCohenMacaulay.isRegular_map_algebraMap_localization
     Module.isCohenMacaulay_self_of_isIntegrallyClosed_of_krullDimLE_two (rs := [x, y])
-    (by rw [ofList_cons, ofList_singleton, ← span_insert, hxy]) (by rw [hdim]; rfl)
+    ((Ideal.ofList_pair x y).trans hxy) (by rw [hdim]; rfl)
 
 end TauCeti

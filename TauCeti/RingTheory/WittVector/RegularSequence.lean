@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular pairs `(p, x)` in Witt vectors of a perfect ring
@@ -62,7 +63,7 @@ theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
     exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨w, trivial, hw.symm⟩
   · -- reducing `1 = a * p + b * x` to zeroth coordinates gives `1 = b₀ * x₀`
     have h1 : (1 : 𝕎 R) ∈ ofList [(p : 𝕎 R), x] • (⊤ : Ideal (𝕎 R)) := htop ▸ trivial
-    rw [smul_eq_mul, mul_top, ofList_cons, ofList_singleton, ← span_insert] at h1
+    rw [smul_eq_mul, mul_top, Ideal.ofList_pair] at h1
     obtain ⟨a, b, hab⟩ := mem_span_pair.mp h1
     refine IsUnit.of_mul_eq_one (b.coeff 0) ?_
     have := congrArg (fun z : 𝕎 R ↦ z.coeff 0) hab

@@ -186,11 +186,16 @@ theorem chart_blowupToBase_eq_iff {ξ : X} (U : X.affineOpens) (hξU : ξ ∈ U.
     rw [Category.assoc, I.blowupChart_blowupToBase hU, affineBlowupι_toSpecCoeff_assoc]
   rw [← Scheme.Hom.comp_apply, hcomp, Scheme.Hom.comp_apply]
   have hξ : hU.fromSpec (hU.primeIdealOf ⟨ξ, hξU⟩) = ξ := hU.fromSpec_primeIdealOf ⟨ξ, hξU⟩
-  conv_lhs =>
-    rhs
-    rw [← hξ]
-  erw [hU.fromSpec.isOpenEmbedding.injective.eq_iff, PrimeSpectrum.ext_iff,
-    Spec.map_apply, CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal]
+  let f := algebraMap Γ(X, U) ((I.ideal U).affineBlowup a S)
+  have hp : (Spec.map (CommRingCat.ofHom f)) p = PrimeSpectrum.comap f p := by
+    rw [Spec.map_apply, CommRingCat.hom_ofHom]
+  calc
+    _ ↔ hU.fromSpec (PrimeSpectrum.comap f p) = hU.fromSpec (hU.primeIdealOf ⟨ξ, hξU⟩) := by
+      rw [hp, hξ]
+    _ ↔ PrimeSpectrum.comap f p = hU.primeIdealOf ⟨ξ, hξU⟩ :=
+      hU.fromSpec.isOpenEmbedding.injective.eq_iff
+    _ ↔ _ := by
+      exact PrimeSpectrum.ext_iff
 
 /-- **Pullback of an ideal sheaf to an affine blowup chart.** Over an affine open `U` of `X` and
 `a ∈ I(U)`, pulling back an arbitrary ideal sheaf `L` on `X` to the chart `Spec Γ(X, U)[I(U)/a]`
