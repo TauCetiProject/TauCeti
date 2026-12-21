@@ -375,7 +375,8 @@ theorem sub_pow_smul_series {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} 
 theorem rescale {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (q : ℂ) (hq : q ≠ 0) :
     HasLaurentSeriesOnAnnulus (fun z ↦ f (c + q * (z - c))) (fun k ↦ q ^ k • a k)
-      c (r / ‖q‖) (R / ENNReal.ofReal ‖q‖) := by
+      c (r / ‖q‖) (R / ‖q‖ₑ) := by
+  rw [← ofReal_norm]
   have hp := norm_pos_iff.mpr hq
   have hn := (ENNReal.ofReal_pos.mpr hp).ne'
   refine ⟨div_nonneg h.r_nonneg hp.le, ?_, fun {z} hz ↦ ?_⟩
@@ -396,7 +397,7 @@ has Laurent coefficients `q ^ k • a k` on `ℂˣ`. -/
 theorem rescale_mul_zero_top {f : ℂ → E} {a : ℤ → E}
     (h : HasLaurentSeriesOnAnnulus f a 0 0 ⊤) (q : ℂ) (hq : q ≠ 0) :
     HasLaurentSeriesOnAnnulus (fun z ↦ f (q * z)) (fun k ↦ q ^ k • a k) 0 0 ⊤ := by
-  simpa only [sub_zero, zero_add, zero_div, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top]
+  simpa only [sub_zero, zero_add, zero_div, ENNReal.top_div_of_ne_top eNorm_ne_top]
     using h.rescale q hq
 
 /-- The radius of convergence of the nonnegative formal power series `laurentPosPowerSeries a` is
