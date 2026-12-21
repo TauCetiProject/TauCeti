@@ -419,7 +419,16 @@ to the class of `c(w)`. -/
     C.dualQuotRangeNegToDualEquivWeightedPairingQuot hs
       (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
       Submodule.Quotient.mk ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ := by
-  exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ w
+  have hw :
+      C.dualQuotRangeNegToDualEquivWeightedPairingQuot hs
+        (((LinearMap.range C.negToDual).mkQ.comp C.negPairingOnOrthogonal) w) =
+      (((C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
+        (LinearMap.range C.weightedPairing)).mkQ.comp C.weightedPairing.rangeRestrict) w :=
+    LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ w
+  have hwRange : C.weightedPairing.rangeRestrict w =
+      ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ :=
+    Subtype.ext (LinearMap.codRestrict_apply _ _ w)
+  simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, hwRange] using hw
 
 /-- For nondegenerate `L` and unimodular `E`, the discriminant group of the orthogonal
 complement is the quotient of the multiples of `s` by the multiples of `n / s` in `ZMod n`. -/
