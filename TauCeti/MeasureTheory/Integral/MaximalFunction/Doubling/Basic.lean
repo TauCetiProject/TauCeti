@@ -103,8 +103,8 @@ theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : 
   let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
   have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
     ext x
-    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists, lt_uncenteredMaximalFunction_iff,
-      I]
+    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
+      lt_uncenteredMaximalFunction_iff, I]
     exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
   rw [hU, ← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
   refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd)
