@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Hom
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.GroupTheory.Index.Inverse
@@ -50,13 +49,6 @@ theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
   apply nsmul_right_injective (M := ℤ) (n := P.toAddSubgroup.index) AddSubgroup.index_ne_zero
   have heq := LinearMap.congr_fun h ⟨_, P.toAddSubgroup.nsmul_index_mem n⟩
   simpa only [dualRestrict_apply, map_nsmul] using heq
-
-/-- A finite-index submodule inclusion has finite-index additive range. -/
-instance {R A : Type*} [Ring R] [AddCommGroup A]
-    [Module R A] (p : Submodule R A) [p.toAddSubgroup.FiniteIndex] :
-    p.subtype.toAddMonoidHom.range.FiniteIndex := by
-  rw [← LinearMap.range_toAddSubgroup, Submodule.range_subtype]
-  infer_instance
 
 end Submodule
 
@@ -123,7 +115,14 @@ theorem rationalDualExtendEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f
   rw [← rationalDualExtendEquiv_symm_apply (R := R) (S := S) f hf]
   exact (LinearEquiv.eq_symm_apply _).symm.trans eq_comm
 
-/-- Evaluate an extended character by dividing any nonzero integral multiple that lies in the
+/-- Extending the restriction of a character recovers the character. -/
+@[simp]
+theorem rationalDualExtendEquiv_comp (f : M →+ N) (hf : Function.Injective f)
+    [f.range.FiniteIndex] (a : N →+ R) :
+    f.rationalDualExtendEquiv S hf (a.comp f) = a :=
+  (f.rationalDualExtendEquiv_eq_iff hf _ _).mpr rfl
+
+/-- Evaluate an extended character by dividing any nonzero natural multiple that lies in the
 image of the embedding. -/
 theorem rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) {x : M} {y : N} {k : ℕ}
@@ -142,7 +141,7 @@ variable {M N R : Type*} [AddGroup M] [AddCommGroup N] [AddCommGroupWithOne R] [
   {S : Type*} [Semiring S] [Module S R]
 
 /-- The extension of an integral character `m` is `q⁻¹` times any integral character `m'` of the
-target with `m' ∘ f = q • m`. -/
+target with `m' ∘ f = q • m`, where `q` is a nonzero rational scalar. -/
 theorem rationalDualExtendEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] {m : M →+ ℤ} {m' : N →+ ℤ} {q : ℚ} (hq : q ≠ 0)
     (h : ∀ x, (m' (f x) : ℚ) = q * m x) :

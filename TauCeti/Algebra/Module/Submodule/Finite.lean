@@ -137,6 +137,13 @@ instance Module.Finite.span_image {ι R M : Type*} [Semiring R] [AddCommMonoid M
 
 namespace Submodule
 
+/-- A finite-index submodule inclusion has finite-index additive range. -/
+instance {R A : Type*} [Ring R] [AddCommGroup A]
+    [Module R A] (p : Submodule R A) [p.toAddSubgroup.FiniteIndex] :
+    p.subtype.toAddMonoidHom.range.FiniteIndex := by
+  rw [← LinearMap.range_toAddSubgroup, Submodule.range_subtype]
+  infer_instance
+
 variable {R M M' : Type*} [AddCommMonoid M] [AddCommMonoid M']
 
 section Semiring

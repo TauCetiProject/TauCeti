@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.BilinearMap.IntLinear
 
 /-!
 # Skew lattice data for scattering diagrams
@@ -184,22 +186,17 @@ private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ
 def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
   let f := d.dualSublattice.subtype.toAddMonoidHom
   have hf : Function.Injective f := Subtype.val_injective
-  LinearMap.mk₂ ℤ (fun n φ ↦
-    f.rationalDualExtendEquiv ℚ hf
-      ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n)
-    -- The subtype map here is the underlying additive homomorphism of the inclusion.
-    (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_zsmul _ _ _)
-    (fun n φ ψ ↦ by simp [AddMonoidHom.rationalDualExtendEquiv_apply_apply, mul_add])
-    (fun c n φ ↦ by
-      simp [AddMonoidHom.rationalDualExtendEquiv_apply_apply, zsmul_eq_mul, mul_left_comm])
+  let ext := (f.rationalDualExtendEquiv ℚ hf).toLinearMap.toAddMonoidHom
+  (ext.comp ((AddMonoidHom.compHom (Int.castAddHom ℚ)).comp
+    LinearMap.toAddMonoidHom')).flip.toIntLinearMap₂
 
 /-- Evaluate the rational pairing by extension along the dual sublattice inclusion. -/
 theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
       d.dualSublattice.subtype.toAddMonoidHom.rationalDualExtendEquiv ℚ Subtype.val_injective
-        ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n :=
-  -- The underlying function of the bilinear map is character extension.
-  (rfl)
+        ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n := by
+  rw [pair, AddMonoidHom.toIntLinearMap₂_apply]
+  rfl
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
@@ -229,10 +226,11 @@ theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n
 @[simp]
 theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
-  rw [d.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero
-    (d.dualSublattice.toAddSubgroup.nsmul_index_mem n), Submodule.dualRestrict_apply,
-    map_nsmul, nsmul_eq_mul, Int.cast_mul,
-    Int.cast_natCast, mul_div_cancel_left₀ _ d.index_cast_ne_zero]
+  rw [pair_apply]
+  exact DFunLike.congr_fun
+    (AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
+      d.dualSublattice.subtype.toAddMonoidHom Subtype.val_injective
+      ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)) n
 
 /-- Any `ℚ`-valued bilinear pairing on `N × M°` that restricts to evaluation on `N° × M°`
 equals `pair`. -/
