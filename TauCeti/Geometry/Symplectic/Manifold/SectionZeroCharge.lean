@@ -211,13 +211,9 @@ theorem sectionZeroCharge_comp_discRetraction {σ : C(𝔻, Y)} {r : ℝ} (hr : 
   obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
   rw [α.sectionZeroCharge_eq_comp hΦ hC (discRetraction r hr hr₁) fun _ ↦ rfl,
     α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id]
-  -- Both coordinates agree on the open disc of radius `r`, which contains the zeros of both.
-  have hzero (z : 𝔻) (hz : C z = 0) : ‖(z : ℂ)‖ < r :=
-    hσ z (by rw [snd_eq_frame_apply α hC z, hz, map_zero])
-  refine zeroCharge_congr (_root_.Complex.UnitDisc.isOpen_setOf_norm_lt r) (fun z hz ↦ ?_)
-    (fun z hz ↦ ?_) fun z hz ↦ hzero z hz
-  · simp [discRetraction_apply_of_norm_le (le_of_lt hz)]
-  · exact (discRetraction_apply_eq_and_norm_lt (hzero _ hz) le_rfl).2
+  -- The zeros of the coordinate of `σ` are those of `α ∘ σ`.
+  exact zeroCharge_comp_discRetraction hr hr₁ fun z hz ↦
+    hσ z (by rw [snd_eq_frame_apply α hC z, show C z = 0 from hz, map_zero])
 
 /-- **The zero charge in a local trivialization.** If `σ` lands in the base set of a linear
 trivialization `e` of `E` and `c` is the coordinate function `z ↦ (e (α (σ z))).2` of `α ∘ σ` in

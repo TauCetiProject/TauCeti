@@ -53,10 +53,10 @@ Only the vacuum half of the definition of a zero-charge limit enters the first t
 
 **Limits supported on framed cores.** Suppose now that `Y` is compact and Hausdorff and that `Z`
 lies in the union of the cores `f i (S i)` of finitely many framed tubes `τ i : S i × ℂ → Y` with
-compact path-connected cores and pairwise disjoint images, as it does for a limit curve with
-embedded components and their tubular neighbourhoods. Then `c₁(L)` is determined by the limit zero
-charges `mᵢ` of the normal discs of the tubes, the multiplicities of the limit along the
-cores:
+compact path-connected cores and pairwise disjoint images, as it does for a limit curve whose
+embedded components have trivial normal bundles, framed by tubular neighbourhoods. Then `c₁(L)` is
+determined by the limit zero charges `mᵢ` of the normal discs of the tubes, the multiplicities of
+the limit along the cores:
 
 `c₁(L) = ∑ i, mᵢ • c_(τ i)^* θ`
 
@@ -331,11 +331,13 @@ theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_limitSe
             (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
               (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (ht i).continuous⟩))
                 (y i) := by
-  obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ
-    (Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
-  rw [h.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul ht hd hZ hθ x]
-  exact exists_isFundamentalClass_singularCap_sum_zsmul_pontryaginThomCollapse ht _ hθ hn hz
+  obtain ⟨k, hk, hk'⟩ :=
+    (h.eventually_forall_ne_zero_and_sectionZeroCharge_normalDisc_eq ht hd hZ x).exists
+  -- The winding numbers of `s k` around the cores are the limit zero charges.
+  obtain ⟨y, hy, hy', hcap⟩ :=
+    exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_sectionZeroCharge_of_closedBall
+      (hs k) ht hd (by norm_num) (by norm_num) hk x hn hz
+  exact ⟨y, hy, hy', hcap.trans (Finset.sum_congr rfl fun i _ ↦ by rw [hk' i])⟩
 
 omit [Fintype κ] in
 /-- **A zero-charge limit with natural multiplicities on framed cores has the first Chern class of
