@@ -84,8 +84,12 @@ one when the value changes), that two words with a subsingleton index type are a
 most one, and that two words at distance
 at most `k + 1` are joined through a word at distance at most `1` from the first and `k` from the
 second (`TauCeti.exists_hammingDist_le_one_and_hammingDist_le`), the step of an induction along a
-path of single-coordinate changes. Changing coordinate `i` of `y` to `b` trades the contribution
-of `i` to the distance from `x` (`TauCeti.hammingDist_update_right_add`), the words at distance `1`
+path of single-coordinate changes. Iterating that split, two words at distance at most `s + t`
+are joined through a word at distance at most `s` from the first and `t` from the second
+(`TauCeti.exists_hammingDist_le_of_le_add`), and for `s = t` this is a common word within
+distance `t` of both (`TauCeti.exists_hammingDist_le_of_le_two_mul`). Changing coordinate `i` of
+`y` to `b` trades the contribution of `i` to the distance from `x`
+(`TauCeti.hammingDist_update_right_add`), the words at distance `1`
 are the single-coordinate changes (`TauCeti.hammingDist_eq_one_iff`), and permuting the coordinates
 together with a bijection of the letters at each coordinate preserves the Hamming distance
 (`Equiv.hammingDist_piCongr`). Two words that agree off one coordinate are at distance at most one;
@@ -639,6 +643,34 @@ theorem exists_hammingDist_le_one_and_hammingDist_le {x y : ∀ i, β i} {k : �
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
     have := hammingDist_update_add_one hi
     exact ⟨Function.update x i (y i), hammingDist_update_le_one x i (y i), by omega⟩
+
+omit [DecidableEq ι] in
+/-- Two words at Hamming distance at most `s + t` are joined through a word at distance at most
+`s` from the first and at most `t` from the second. -/
+theorem exists_hammingDist_le_of_le_add {x y : ∀ i, β i} {s t : ℕ}
+    (h : hammingDist x y ≤ s + t) :
+    ∃ z, hammingDist x z ≤ s ∧ hammingDist z y ≤ t := by
+  induction s generalizing x with
+  | zero =>
+    refine ⟨x, by simp, by simpa using h⟩
+  | succ s ih =>
+    obtain ⟨z, hxz, hzy⟩ :=
+      exists_hammingDist_le_one_and_hammingDist_le (x := x) (y := y) (k := s + t) (by omega)
+    obtain ⟨w, hzw, hwy⟩ := ih hzy
+    refine ⟨w, ?_, hwy⟩
+    calc hammingDist x w ≤ hammingDist x z + hammingDist z w := hammingDist_triangle x z w
+      _ ≤ 1 + s := add_le_add hxz hzw
+      _ = s + 1 := by omega
+
+omit [DecidableEq ι] in
+/-- Two words at Hamming distance at most `2 * t` have a common word within distance `t` of
+both. -/
+theorem exists_hammingDist_le_of_le_two_mul {x y : ∀ i, β i} {t : ℕ}
+    (h : hammingDist x y ≤ 2 * t) :
+    ∃ z, hammingDist x z ≤ t ∧ hammingDist y z ≤ t := by
+  obtain ⟨z, hxz, hzy⟩ :=
+    exists_hammingDist_le_of_le_add (s := t) (t := t) (by simpa [two_mul] using h)
+  exact ⟨z, hxz, by simpa [hammingDist_comm] using hzy⟩
 
 omit [DecidableEq ι] in
 /-- Two words have Hamming distance `1` exactly when they differ at a unique coordinate. -/

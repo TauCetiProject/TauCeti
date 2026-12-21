@@ -220,10 +220,11 @@ private theorem exists_sum_aeval_adjOne_apply_pos_and_eq_zero [DecidableEq ι] [
     {C : Finset (ι → α)} {t : ℕ} (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) {P : ℤ[X]}
     (hPm : P.Monic) (hPt : P.natDegree < t) (ht : t ≤ Fintype.card ι) :
     ∃ x y : ι → α, 0 < ∑ c ∈ C, aeval adjOne P x c ∧ ∑ c ∈ C, aeval adjOne P y c = 0 := by
-  obtain ⟨c₀, ⟨hc₀, -⟩, -⟩ := isPerfectSet_hammingRel_iff.1 hC fun _ ↦ Classical.arbitrary α
+  obtain ⟨c₀, ⟨hc₀, -⟩, -⟩ :=
+    isPerfect_iff.1 (isPerfectSet_hammingRel_iff.1 hC) fun _ ↦ Classical.arbitrary α
   have hfar (x : ι → α) (hx : hammingDist x c₀ ≤ t) (c : ι → α) (hc : c ∈ C) (hne : c ≠ c₀) :
       t < hammingDist x c := by
-    obtain ⟨c', -, huniq⟩ := isPerfectSet_hammingRel_iff.1 hC x
+    obtain ⟨c', -, huniq⟩ := isPerfect_iff.1 (isPerfectSet_hammingRel_iff.1 hC) x
     by_contra hle
     exact hne ((huniq c ⟨hc, not_lt.1 hle⟩).trans (huniq c₀ ⟨hc₀, hx⟩).symm)
   obtain ⟨x₀, hx₀⟩ := exists_hammingDist_eq c₀ (m := P.natDegree) (by omega)
