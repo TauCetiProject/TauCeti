@@ -76,9 +76,6 @@ theorem IsAlgebraicSpace.of_pullback {G F : SchemePresheaf.{u}} (α : G ⟶ F)
     obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
     obtain ⟨W, b, hb⟩ := (h a).exists_etaleAtlas
     -- The projection `U ×_F G ⟶ G` is a base change of the atlas `a`.
-    have := relative_isStableUnderBaseChange (F := yoneda) @Etale.{u}
-    have := relative_isStableUnderBaseChange (F := yoneda) @Surjective.{u}
-    exact ⟨W, b ≫ pullback.snd a α, hb.comp (MorphismProperty.pullback_snd _ _ ha.etale)
-      (MorphismProperty.pullback_snd _ _ ha.surjective)⟩
+    exact ⟨W, b ≫ pullback.snd a α, hb.comp_of_isPullback ha (IsPullback.of_hasPullback a α)⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

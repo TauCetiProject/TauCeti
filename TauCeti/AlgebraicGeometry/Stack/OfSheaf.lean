@@ -143,15 +143,12 @@ setoids it induces are equivalences: the components of the morphism of sheaves a
 bijections. -/
 theorem isIso_of_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
     (β : F ⟶ G) [hβ : ∀ S, ((ofSheafMap β).app S).toFunctor.IsEquivalence] : IsIso β := by
-  have (T : Scheme.{u}ᵒᵖ) : IsIso (β.hom.app T) := by
-    have : ((Pseudofunctor.ofPresheafMap.{u + 1} β.hom).app (.mk T)).toFunctor.IsEquivalence := by
+  have : ∀ S, ((Pseudofunctor.ofPresheafMap.{u + 1} β.hom).app S).toFunctor.IsEquivalence :=
+    fun S ↦ by
       rw [← ofSheafMap_def]
-      -- The instance `hβ` is stated for `ofSheafMap β`, which unfolds to `ofPresheafMap β.hom`
-      -- only at default transparency.
-      exact hβ _
-    exact (isIso_iff_bijective _).2
-      (Pseudofunctor.bijective_app_of_isEquivalence_ofPresheafMap_app β.hom (.mk T))
-  have : IsIso ((sheafToPresheaf _ _).map β) := NatIso.isIso_of_isIso_app β.hom
+      exact hβ S
+  have : IsIso ((sheafToPresheaf _ _).map β) :=
+    Pseudofunctor.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β.hom
   exact isIso_of_fully_faithful (sheafToPresheaf _ _) β
 
 /-- The stack represented by a scheme `X`: the stack in setoids of the fppf sheaf

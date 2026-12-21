@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ConnectedComponents
-public import Mathlib.CategoryTheory.Groupoid
 
 /-!
 # Zigzags in a groupoid

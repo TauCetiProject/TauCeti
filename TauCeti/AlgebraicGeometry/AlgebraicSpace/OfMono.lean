@@ -58,13 +58,6 @@ theorem IsAlgebraicSpace.of_mono (ι : G ⟶ F) [Mono ι] (hG : Presheaf.IsSheaf
     (hPa : IsAlgebraicSpace P) : IsAlgebraicSpace G := by
   refine ⟨hG, hF.of_mono ι, ?_⟩
   obtain ⟨V, b, hb⟩ := hPa.exists_etaleAtlas
-  -- Mathlib's `relative_isStableUnderBaseChange` is a lemma rather than an instance.
-  have : (MorphismProperty.presheaf @Etale.{u}).IsStableUnderBaseChange :=
-    MorphismProperty.relative_isStableUnderBaseChange _
-  have : (MorphismProperty.presheaf @Surjective.{u}).IsStableUnderBaseChange :=
-    MorphismProperty.relative_isStableUnderBaseChange _
-  -- The projection `p₂ : U ×_F G ⟶ G` is a base change of the atlas `a`.
-  exact ⟨V, b ≫ p₂, hb.comp (MorphismProperty.of_isPullback hP ha.etale)
-    (MorphismProperty.of_isPullback hP ha.surjective)⟩
+  exact ⟨V, b ≫ p₂, hb.comp_of_isPullback ha hP⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

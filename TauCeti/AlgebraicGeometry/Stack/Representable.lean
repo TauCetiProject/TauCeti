@@ -104,11 +104,8 @@ theorem isRepresentableBySpace_ofPresheaf_iff (F : SchemePresheaf.{u}) :
   refine ⟨fun h ↦ ?_, fun hF ↦ isRepresentableBySpace_ofSheaf ⟨F, hF.isSheaf⟩ hF⟩
   obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff _).1 h
   obtain ⟨β, rfl⟩ := Pseudofunctor.exists_eq_ofPresheafMap φ
-  have (T : Scheme.{u}ᵒᵖ) : IsIso (β.app T) :=
-    have : ((Pseudofunctor.ofPresheafMap.{u + 1} β).app (.mk T)).toFunctor.IsEquivalence :=
-      hφ (.mk T)
-    (isIso_iff_bijective _).2 (Pseudofunctor.bijective_app_of_isEquivalence_ofPresheafMap_app β _)
-  have : IsIso β := NatIso.isIso_of_isIso_app β
+  have : ∀ S, ((Pseudofunctor.ofPresheafMap.{u + 1} β).app S).toFunctor.IsEquivalence := hφ
+  have : IsIso β := Pseudofunctor.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β
   exact hG.of_iso (asIso β)
 
 namespace IsRepresentableBySpace
@@ -130,8 +127,7 @@ lemma isGroupoid (hP : IsRepresentableBySpace P) (a : LocallyDiscrete Scheme.{u}
     IsGroupoid (P.obj a) := by
   obtain ⟨F, φ, -, hφ⟩ := (isRepresentableBySpace_iff P).1 hP
   have := hφ a
-  have hff := (φ.app a).toFunctor.asEquivalence.symm.fullyFaithfulFunctor
-  exact ⟨fun m ↦ hff.isIso_of_isIso_map m⟩
+  exact isGroupoid_of_reflects_iso (φ.app a).toFunctor.asEquivalence.inverse
 
 end IsRepresentableBySpace
 

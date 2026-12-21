@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfPullback
 public import TauCeti.AlgebraicGeometry.Stack.Representable
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.ConnectedComponents
-public import TauCeti.CategoryTheory.Sites.Descent.Discrete.TwoFiberProduct
 
 /-!
 # Composites of morphisms representable by algebraic spaces
@@ -91,13 +90,11 @@ private lemma eq_and_isIso_of_base_change
   have hy := (ofPresheaf.eq_of_hom (X := op T) ((q.app _).toFunctor.map m)).symm
   have hB := hq (yonedaEquiv.symm (ofPresheaf.objEquiv _ ((q.app _).toFunctor.obj x)))
   have := hB.isThin (.mk (op T))
-  have := hB.isGroupoid (.mk (op T))
+  have hgroup := hB.isGroupoid (.mk (op T))
   let lift (m' : x ⟶ y) : basePoint q x rfl ⟶ basePoint q y hy :=
     ⟨𝟙 _, m', Subsingleton.elim _ _⟩
-  refine ⟨fun m' ↦ congrArg CategoricalPullback.Hom.snd (Subsingleton.elim (lift m') (lift m)),
-    ⟨(inv (lift m)).snd, ?_, ?_⟩⟩
-  · exact congrArg CategoricalPullback.Hom.snd (IsIso.hom_inv_id (lift m))
-  · exact congrArg CategoricalPullback.Hom.snd (IsIso.inv_hom_id (lift m))
+  exact ⟨fun m' ↦ congrArg CategoricalPullback.Hom.snd (Subsingleton.elim (lift m') (lift m)),
+    ((CategoricalPullback.isIso_iff _ _ (lift m)).1 (hgroup.all_isIso (lift m))).2⟩
 
 /-- When the base changes of `q : Q ⟶ ofPresheaf F` along the points of `F` are representable by
 algebraic spaces, the connected components of each fibre of `Q` form a `u`-small set: each is
@@ -151,9 +148,8 @@ private lemma isRepresentableBySpace_of_ofSheaf {F : Sheaf Scheme.fppfTopology.{
   -- `Q` is equivalent, through `ψ`, to the discrete pseudofunctor of a presheaf `G` over `F`.
   let ψ := Pseudofunctor.toConnectedComponents.{u + 1} Q
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-      (ψ.equivalenceOfIsEquivalence.inv.app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
-    infer_instance
+      (ψ.equivalenceOfIsEquivalence.inv.app S).toFunctor.IsEquivalence :=
+    ψ.equivalenceOfIsEquivalence.isEquivalence_inv_app S
   obtain ⟨α, hα⟩ := Pseudofunctor.exists_eq_ofPresheafMap (ψ.equivalenceOfIsEquivalence.inv ≫ q)
   -- The base change of `G` along a point `t` of `F` is that of `Q`.
   have hG :

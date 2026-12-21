@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ShrinkYoneda
 public import TauCeti.CategoryTheory.Groupoid.Zigzag
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 
@@ -95,13 +94,8 @@ variable (X : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'})
 component. All its coherence conditions hold because the target fibres are discrete. -/
 noncomputable def toConnectedComponents :
     X ⟶ ofPresheaf.{w'} (FunctorToTypes.shrink.{w} (connectedComponents X)) where
-  app a := Functor.toCatHom
-    { obj x := ⟨⟨equivShrink.{w} ((connectedComponents X).obj a.as) (ConnectedComponents.mk x)⟩⟩
-      map φ := ofPresheaf.homMk (X := a.as)
-        (congrArg (equivShrink.{w} ((connectedComponents X).obj a.as))
-          (_root_.Quotient.sound (Zigzag.of_hom φ)))
-      map_id _ := Subsingleton.elim _ _
-      map_comp _ _ := Subsingleton.elim _ _ }
+  app a := (ConnectedComponents.functorToDiscrete _
+    (equivShrink.{w} ((connectedComponents X).obj a.as)) ⋙ ULift.upFunctor).toCatHom
   naturality {a b} f := Cat.Hom.isoMk (NatIso.ofComponents
     -- Both sides are the shrunk component of the pullback of `x`.
     (fun x ↦ ofPresheaf.isoMk (X := b.as) (congrArg
@@ -130,11 +124,6 @@ instance essSurj_toConnectedComponents_app (a : LocallyDiscrete Cᵒᵖ) :
     ((equivShrink.{w} ((connectedComponents X).obj a.as)).symm c.down.as)
   exact ⟨x, ⟨ofPresheaf.isoMk (X := a.as)
     ((Equiv.eq_symm_apply (equivShrink.{w} ((connectedComponents X).obj a.as))).1 hx)⟩⟩
-
-/-- The components of `toConnectedComponents X` are faithful over a thin fibre. -/
-instance faithful_toConnectedComponents_app (a : LocallyDiscrete Cᵒᵖ) [Quiver.IsThin (X.obj a)] :
-    ((toConnectedComponents X).app a).toFunctor.Faithful :=
-  ⟨fun _ ↦ Subsingleton.elim _ _⟩
 
 /-- The components of `toConnectedComponents X` are full over a groupoid fibre: two objects of a
 groupoid in the same connected component are isomorphic. -/

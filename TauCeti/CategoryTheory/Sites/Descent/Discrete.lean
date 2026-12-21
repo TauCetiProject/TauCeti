@@ -211,6 +211,14 @@ lemma bijective_app_of_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} 
   let F := ((ofPresheafMap.{w'} α).app X).toFunctor
   exact ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as, eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩
 
+/-- A morphism of presheaves of types is an isomorphism if the components of the induced
+strong transformation of discrete pseudofunctors are equivalences. -/
+lemma isIso_of_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    [∀ X, ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence] : IsIso α :=
+  have (X : Cᵒᵖ) : IsIso (α.app X) :=
+    (isIso_iff_bijective _).2 (bijective_app_of_isEquivalence_ofPresheafMap_app.{w'} α (.mk X))
+  NatIso.isIso_of_isIso_app α
+
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/
 def ofPresheafMapId (P : Cᵒᵖ ⥤ Type w) :
