@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
-public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Base change of commutative algebras
@@ -15,9 +15,6 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 Extension of scalars sends a commutative `R`-algebra `A` to `S ⊗[R] A`. It is left adjoint
 to restriction of scalars, and therefore preserves colimits. In particular, a filtered
 presentation of an algebra base changes to a filtered presentation over the new base.
-
-Tensoring a morphism with the identity of a fixed algebra gives a map of the tensor products
-that intertwines the automorphisms induced on the other factor.
 
 The adjunction packages Mathlib's `Algebra.TensorProduct.liftEquivRight`, with the forward
 map given by restriction to `1 ⊗ a` and the inverse by `s ⊗ a ↦ s • f(a)`.
@@ -29,27 +26,6 @@ open CategoryTheory Limits
 open scoped TensorProduct
 
 universe u v w
-
-section TensorCoefficients
-
-variable {k : Type u} {K : Type v} [CommRing k] [Semiring K] [Algebra k K]
-
-namespace CommAlgCat.Hom
-
-variable (K) in
-/-- Tensoring a map on the right intertwines automorphisms tensored on the left. -/
-theorem rTensor_toRingHom_comp_lTensorRingEquiv
-    {R S : CommAlgCat.{w} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
-    (Algebra.TensorProduct.rTensor K f.hom).toRingHom.comp (σ.lTensorRingEquiv R).toRingHom =
-      (σ.lTensorRingEquiv S).toRingHom.comp (Algebra.TensorProduct.rTensor K f.hom).toRingHom := by
-  apply Algebra.TensorProduct.ringHom_ext <;>
-    ext x <;>
-    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
-      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply]
-
-end CommAlgCat.Hom
-
-end TensorCoefficients
 
 namespace CommAlgCat
 

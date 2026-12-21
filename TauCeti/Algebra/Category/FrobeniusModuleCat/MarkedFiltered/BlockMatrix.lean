@@ -400,7 +400,10 @@ private def homOfBlockUnitriangular
       ⟨G.submatrix Subtype.val Subtype.val, by
         rw [MarkedFilteredModule.ofBlockTriangular_step_systemMatrix,
           MarkedFilteredModule.ofBlockTriangular_step_systemMatrix]
-        exact hA₁.toBlock_map_mul_of_gauge τ hG.blockTriangular hgauge k⟩
+        have hdn : ∀ ⦃i j : Σ r : Fin n, α r⦄, j.fst ≤ i.fst → i.fst.val < k.val →
+            j.fst.val < k.val := fun _ _ hji hi ↦ lt_of_le_of_lt hji hi
+        simpa only [Matrix.toBlock_def, Matrix.submatrix_map] using
+          hA₁.toBlock_mul_eq_of_mul_eq hG.blockTriangular hdn hgauge⟩
   let hstep (k : Fin (n + 1)) (v : LeadingIdx α k → S) :
       (stepMap k).hom.f v = (G.submatrix Subtype.val Subtype.val) *ᵥ v := by
     -- Expose the linear map underlying the ModuleCat coercion before evaluating the inverse.

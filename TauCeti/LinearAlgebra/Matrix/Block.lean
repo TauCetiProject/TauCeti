@@ -596,6 +596,15 @@ public theorem BlockTriangular.toSquareBlockProp_mul [NonUnitalNonAssocSemiring 
   rw [Fintype.sum_eq_zero (fun k : {k // ¬p k} => B i k * A k j) fun k => ?_, add_zero]
   rw [hA (lt_of_not_ge fun h => k.property (hp h j.property)), mul_zero]
 
+/-- An equality of products with upper block triangular right factors restricts to the square
+block of any set of indices that is down-closed for the block order. -/
+public theorem BlockTriangular.toBlock_mul_eq_of_mul_eq [NonUnitalNonAssocSemiring R]
+    {A₁ A₂ B G : Matrix m m R} (hA₁ : A₁.BlockTriangular b) (hG : G.BlockTriangular b)
+    {p : m → Prop} [DecidablePred p] (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j)
+    (h : B * A₁ = A₂ * G) :
+    B.toBlock p p * A₁.toBlock p p = A₂.toBlock p p * G.toBlock p p := by
+  rw [← hA₁.toSquareBlockProp_mul hp B, ← hG.toSquareBlockProp_mul hp A₂, h]
+
 /-- A rectangular submatrix on initial segments of the rows and columns of `L * X * U`
 can be computed using only those rows and columns. The row and column embeddings need not
 have the same domain. -/

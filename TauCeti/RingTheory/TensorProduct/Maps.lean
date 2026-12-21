@@ -822,6 +822,17 @@ theorem includeRightRingHom_comp_eq_lTensorRingEquiv_comp (σ : K ≃ₐ[k] K) (
   simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
   exact (lTensorRingEquiv_tmul σ R 1 x).symm
 
+/-- Tensoring an algebra map on the left factor intertwines the automorphism acting on
+the right factor. -/
+theorem rTensor_toRingHom_comp_lTensorRingEquiv (σ : K ≃ₐ[k] K)
+    {R S : Type*} [Semiring R] [Semiring S] [Algebra k R] [Algebra k S] (f : R →ₐ[k] S) :
+    (Algebra.TensorProduct.rTensor K f).toRingHom.comp (σ.lTensorRingEquiv R).toRingHom =
+      (σ.lTensorRingEquiv S).toRingHom.comp (Algebra.TensorProduct.rTensor K f).toRingHom := by
+  apply Algebra.TensorProduct.ringHom_ext <;>
+    ext x <;>
+    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply]
+
 end LTensorRingEquiv
 
 variable {A B T S : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring T] [Semiring S]

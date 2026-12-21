@@ -132,26 +132,6 @@ theorem _root_.Matrix.BlockTriangular.submatrix_mul_inclusion_old
     (q := fun j ↦ j.val < i.succ.val)
     (Fin.isLowerSet_iff_exists_eq_setOf_val_lt.mpr ⟨_, rfl⟩) (fun _ hj ↦ Nat.lt_succ_of_lt hj)
 
-omit [∀ i, DecidableEq (α i)] in
-/-- A matrix relation `G.map τ * A₁ = A₂ * G` with upper block triangular `A₁` and `G`
-restricts to each leading block. -/
-theorem _root_.Matrix.BlockTriangular.toBlock_map_mul_of_gauge
-    (τ : S →+* S)
-    {A₁ A₂ G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hA₁ : A₁.BlockTriangular Sigma.fst) (hG : G.BlockTriangular Sigma.fst)
-    (hgauge : G.map τ * A₁ = A₂ * G) (k : Fin (n + 1)) :
-    (G.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val)).map τ *
-        A₁.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val) =
-      A₂.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val) *
-        G.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val) := by
-  have hdn : ∀ ⦃i j : Σ r : Fin n, α r⦄, j.fst ≤ i.fst → i.fst.val < k.val →
-      j.fst.val < k.val := fun _ _ hji hi ↦ lt_of_le_of_lt hji hi
-  have h₁ := hA₁.toSquareBlockProp_mul hdn (G.map τ)
-  have h₂ := hG.toSquareBlockProp_mul hdn A₂
-  rw [hgauge] at h₁
-  simp only [Matrix.toBlock_def, Matrix.submatrix_map] at h₁ h₂ ⊢
-  exact h₁.symm.trans h₂
-
 /-- The last-block coordinate projection intertwines a leading matrix with its last diagonal
 block. -/
 theorem _root_.Matrix.BlockTriangular.submatrix_last_eq_mul_submatrix_one
