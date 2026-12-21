@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Subharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic
 
-import TauCeti.MeasureTheory.Measure.Map.Subtype
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The Riesz representation on a ball holds at every point

@@ -10,7 +10,7 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Scheffe
-import TauCeti.MeasureTheory.Measure.Map.Subtype
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The Green kernel of a ball as a continuous `L¹`-valued map

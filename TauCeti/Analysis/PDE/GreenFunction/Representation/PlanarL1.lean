@@ -12,7 +12,7 @@ import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.MeasureTheory.Integral.Bochner.L1
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
-import TauCeti.MeasureTheory.Measure.Map.Subtype
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Green potentials on a disc as `L¹` functions, and mollified Riesz measures
