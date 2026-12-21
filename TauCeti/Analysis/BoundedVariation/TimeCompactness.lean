@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.BoundedVariation.Compactness
+import TauCeti.MeasureTheory.Integral.Lebesgue.EDist
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.Interval.Set.RealGrid
 
@@ -138,23 +139,6 @@ private theorem eventually_forall_setLIntegral_edist_le [TopologicalSpace E]
     _ = 6 * (ε / 6) := by ring
     _ = ε := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
 
-/-- **Cauchy sequences with a convergent subsequence.** If `f a` is within `η` of all late terms
-`f b` in `L¹(K)`, and `f b → v` in `L¹(K)` along a filter finer than `atTop`, then `f a` is within
-`η` of `v`. -/
-private theorem setLIntegral_edist_le_of_tendsto {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} {K : Set α} {f : ℕ → α → ℝ} (hf : ∀ n, AEStronglyMeasurable (f n) ν)
-    {v : α → ℝ} {l : Filter ℕ} [l.NeBot] (hl : l ≤ atTop) {a : ℕ} {η : ℝ≥0∞}
-    (hη : ∀ᶠ b in atTop, ∫⁻ x in K, edist (f a x) (f b x) ∂ν ≤ η)
-    (hv : Tendsto (fun b => ∫⁻ x in K, edist (f b x) (v x) ∂ν) l (𝓝 0)) :
-    ∫⁻ x in K, edist (f a x) (v x) ∂ν ≤ η := by
-  refine ge_of_tendsto (by simpa using hv.const_add η) ((hη.filter_mono hl).mono fun b hb => ?_)
-  calc ∫⁻ x in K, edist (f a x) (v x) ∂ν
-      ≤ ∫⁻ x in K, edist (f a x) (f b x) ∂ν + ∫⁻ x in K, edist (v x) (f b x) ∂ν :=
-        lintegral_edist_triangle (hf a).restrict (hf b).restrict
-    _ ≤ η + ∫⁻ x in K, edist (f b x) (v x) ∂ν := by
-        simp_rw [edist_comm (v _)]
-        gcongr
-
 open Metric in
 /-- The limit inherits the time modulus `ω`. -/
 private theorem lintegral_enorm_sub_le_of_tendsto [SeminormedAddCommGroup E] [ProperSpace E]
@@ -249,8 +233,9 @@ private theorem exists_tendsto_slice
   obtain ⟨v, hv, ψ, hψ, hlim⟩ := exists_subseq_tendsto_slice hmeas hbd ht φ
   refine ⟨v, hv, fun K hK => ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
   filter_upwards [(hc K hK ε hε).curry] with a ha
-  exact setLIntegral_edist_le_of_tendsto (f := fun n => w (φ n) t) (fun n => hmeas _ t ht)
-    hψ.tendsto_atTop (ha.mono fun b hb => hb t ht) (tendsto_map'_iff.2 (hlim K hK))
+  exact lintegral_edist_le_of_tendsto (f := fun n => w (φ n) t) (hmeas _ t ht).restrict
+    (fun n => (hmeas _ t ht).restrict) ((ha.mono fun b hb => hb t ht).filter_mono hψ.tendsto_atTop)
+    (tendsto_map'_iff.2 (hlim K hK))
 
 /-- **Compactness in `C([0, T]; L¹_loc)`.** Let `w k t` be functions on `E`, for `k : ℕ` and
 `t ∈ [0, T]`, that are a.e. strongly measurable. Suppose every compact set has an open
@@ -288,9 +273,9 @@ theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub
     fun K hK => ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
   filter_upwards [(hc K hK ε hε).curry] with a ha
   refine iSup₂_le fun t ht => ?_
-  simpa only [eDist_eq_eNorm_sub] using setLIntegral_edist_le_of_tendsto
-    (f := fun n => w (φ n) t) (fun n => hmeas _ t ht) le_rfl (ha.mono fun b hb => hb t ht)
-    (hw' t ht K hK)
+  simpa only [eDist_eq_eNorm_sub] using lintegral_edist_le_of_tendsto
+    (f := fun n => w (φ n) t) (hmeas _ t ht).restrict (fun n => (hmeas _ t ht).restrict)
+    (ha.mono fun b hb => hb t ht) (hw' t ht K hK)
 
 end Haar
 

@@ -14,9 +14,9 @@ public import TauCeti.MeasureTheory.Function.L1ContinuousOn
 Approximate solutions `w k : ℝ → ℝ → ℝ` of a scalar conservation law, functions of time and space,
 that are bounded by a constant, of uniformly bounded variation in space, and Lipschitz in time in
 `L¹` up to errors `ρ k → 0`, have a subsequence that converges in `L¹(K)` uniformly in
-`t ∈ [0, T]`, for every compact `K`, to a limit continuous in `L¹_loc` whose time
-differences satisfy a global `L¹` continuity estimate
-(`TauCeti.IsL1ContinuousOn`). This is the case of the line of the general compactness theorem
+`t ∈ [0, T]`, for every compact `K`, to a limit `w'` continuous in `L¹_loc`. For each
+`s ∈ [0, T]`, the integral of `|w' t - w' s|` over the whole line tends to zero as `t` tends to
+`s` within `[0, T]` (`TauCeti.IsL1ContinuousOn`). This is the line case of
 `TauCeti.exists_subseq_tendsto_iSup_setLIntegral_enorm_sub`.
 
 ## Main results
@@ -42,8 +42,8 @@ open scoped ENNReal NNReal Topology
 `|D (w k t)|(ℝ) ≤ V` for `t ∈ [0, T]`, and equicontinuous in time in `L¹` up to errors `ρ k → 0`,
 `∫⁻ |w k t - w k s| ≤ L |t - s| + ρ k` on `[0, T]`, has a subsequence converging in `L¹(K)`
 uniformly in `t ∈ [0, T]`, for every compact `K`, to a limit `w'` with a.e. strongly measurable
-slices, continuous in `L¹_loc` on `[0, T]` with a global `L¹` continuity estimate on
-time differences. -/
+slices. The limit satisfies `IsL1ContinuousOn w' (Icc 0 T)`, meaning that
+`∫⁻ |w' t - w' s| → 0` as `t → s` within `[0, T]` for each `s ∈ [0, T]`. -/
 theorem exists_subseq_tendsto_iSup_lintegral {w : ℕ → ℝ → ℝ → ℝ} {T C V L : ℝ} {ρ : ℕ → ℝ}
     (hmeas : ∀ k t, AEStronglyMeasurable (w k t) volume) (hbd : ∀ k t x, |w k t x| ≤ C)
     (hTV : ∀ k, ∀ t ∈ Icc 0 T, totalVariationOn volume ⊤ (w k t) ≤ ENNReal.ofReal V)
