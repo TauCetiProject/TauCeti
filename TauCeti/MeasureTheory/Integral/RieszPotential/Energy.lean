@@ -25,8 +25,8 @@ Taking `μ = ν` recovers the existing Riesz `s`-energy `TauCeti.energy s μ` wi
 ## Main declarations
 
 * `TauCeti.rieszMutualEnergy`: the mutual energy of two measures.
-* `TauCeti.rieszMutualEnergy_comm`: mutual energy is symmetric under measurability and
-  s-finiteness hypotheses.
+* `TauCeti.rieszMutualEnergy_comm`: mutual energy is symmetric for s-finite measures on a
+  second-countable space with a Borel-compatible σ-algebra (`OpensMeasurableSpace`).
 * `TauCeti.rieszMutualEnergy_self`: the self-interaction is the corresponding Riesz energy.
 
 ## References
@@ -70,12 +70,21 @@ theorem rieszMutualEnergy_zero_right (α : ℝ) (μ : Measure E) :
     rieszMutualEnergy α μ 0 = 0 := by
   simp [rieszMutualEnergy]
 
+/-- Mutual energy is additive in its left measure. -/
+@[simp]
+theorem rieszMutualEnergy_add_left (α : ℝ) (μ₁ μ₂ ν : Measure E) :
+    rieszMutualEnergy α (μ₁ + μ₂) ν =
+      rieszMutualEnergy α μ₁ ν + rieszMutualEnergy α μ₂ ν := by
+  simp [rieszMutualEnergy]
+
 /-- Scaling the left measure by a constant scales the mutual energy by that constant. -/
+@[simp]
 theorem rieszMutualEnergy_smul_left (α : ℝ) (μ ν : Measure E) (c : ℝ≥0∞) :
     rieszMutualEnergy α (c • μ) ν = c * rieszMutualEnergy α μ ν := by
   simp [rieszMutualEnergy]
 
 /-- Scaling the right measure by a finite constant scales the mutual energy by that constant. -/
+@[simp]
 theorem rieszMutualEnergy_smul_right (α : ℝ) (μ ν : Measure E) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     rieszMutualEnergy α μ (c • ν) = c * rieszMutualEnergy α μ ν := by
   simp only [rieszMutualEnergy, lintegral_smul_measure, smul_eq_mul,
@@ -88,7 +97,8 @@ theorem rieszMutualEnergy_mono (α : ℝ) {μ₁ μ₂ ν₁ ν₂ : Measure E}
     rieszMutualEnergy α μ₁ ν₁ ≤ rieszMutualEnergy α μ₂ ν₂ :=
   lintegral_mono' hμ fun _ ↦ lintegral_mono' hν le_rfl
 
-/-- Mutual energy is symmetric when the kernel is measurable and both measures are s-finite. -/
+/-- Mutual energy is symmetric for s-finite measures on a second-countable space with a
+Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
 theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology E]
     (α : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
     rieszMutualEnergy α μ ν = rieszMutualEnergy α ν μ := by
@@ -100,6 +110,16 @@ theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology
     simp only [Function.uncurry_apply_pair, eDist_eq_eNorm_sub]
   rw [rieszMutualEnergy_def, rieszMutualEnergy_def]
   exact (lintegral_lintegral_swap h.aemeasurable).trans (by simp only [eNorm_sub_rev])
+
+/-- Mutual energy is additive in its right measure for s-finite measures on a second-countable
+space with a Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
+@[simp]
+theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] [SecondCountableTopology E]
+    (α : ℝ) (μ ν₁ ν₂ : Measure E) [SFinite μ] [SFinite ν₁] [SFinite ν₂] :
+    rieszMutualEnergy α μ (ν₁ + ν₂) =
+      rieszMutualEnergy α μ ν₁ + rieszMutualEnergy α μ ν₂ := by
+  rw [rieszMutualEnergy_comm α μ (ν₁ + ν₂), rieszMutualEnergy_add_left,
+    rieszMutualEnergy_comm α ν₁ μ, rieszMutualEnergy_comm α ν₂ μ]
 
 /-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/
 @[simp]
