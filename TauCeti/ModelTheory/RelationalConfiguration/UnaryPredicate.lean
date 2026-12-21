@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.EZero
 public import TauCeti.ModelTheory.Infinitary.Count
-public import TauCeti.ModelTheory.RelationalConfiguration.LopezEscobar
 public import TauCeti.ModelTheory.RelationalConfiguration.Topology
 public import TauCeti.ModelTheory.Scott.Unary
 import Mathlib.Algebra.Group.Pointwise.Set.Card
@@ -72,10 +71,9 @@ class of configurations of one unary predicate is Borel complete.
 ## Main results
 
 * `TauCeti.RelationalConfiguration.codeSet_perm_smul`: relabelling moves the coded subset.
-* `TauCeti.RelationalConfiguration.isomorphismInvariant_setOf_finite_codeSet`,
-  `TauCeti.RelationalConfiguration.measurableSet_setOf_finite_codeSet` and
-  `TauCeti.RelationalConfiguration.exists_modelsOf_eq_setOf_finite_codeSet`: the configurations
-  with finitely many elements in `P` form an invariant Borel class, the model class of a sentence.
+* `TauCeti.RelationalConfiguration.isomorphismInvariant_setOf_finite_codeSet` and
+  `TauCeti.RelationalConfiguration.measurableSet_setOf_finite_codeSet`: the configurations
+  with finitely many elements in `P` form an invariant Borel class.
 * `TauCeti.RelationalConfiguration.modelsOf_cardEq_formula₁`,
   `TauCeti.RelationalConfiguration.modelsOf_cardEq_not_formula₁` and
   `TauCeti.RelationalConfiguration.modelsOf_not_cardEq_top_formula₁`: the configurations in which
@@ -261,14 +259,6 @@ theorem isomorphismInvariant_setOf_finite_codeSet (P : L.Relations 1) :
   rw [isomorphismInvariant_iff_isInvariantBlock]
   rintro σ _ ⟨c, hc, rfl⟩
   simpa only [mem_ofPred_eq, codeSet_perm_smul] using hc.smul_set
-
-/-- On a countable carrier, the configurations in which `P` holds of only finitely many elements
-are the models of a single `L_{ω₁ω}` sentence. By `not_isGδ_setOf_finite_codeSet` this model class
-is not Gδ when the carrier is infinite. -/
-theorem exists_modelsOf_eq_setOf_finite_codeSet [Countable V] (P : L.Relations 1) :
-    ∃ θ : L.Sentenceω, modelsOf (V := V) θ = {c | (codeSet P c).Finite} :=
-  exists_modelsOf_eq_iff.2
-    ⟨measurableSet_setOf_finite_codeSet P, isomorphismInvariant_setOf_finite_codeSet P⟩
 
 /-! ### Sentences counting the elements of a unary predicate -/
 
