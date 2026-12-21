@@ -217,7 +217,9 @@ theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
   refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
   rw [toLpLin_mul_same, LinearMap.comp_apply, map_smul, LinearMap.smul_apply,
     toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
-  exact Module.End.mem_eigenspace_iff.mp ((G.adjEigenspace θ).starProjection_apply_mem v)
+  have hv := (G.adjEigenspace θ).starProjection_apply_mem v
+  rw [adjEigenspace_def, Module.End.mem_eigenspace_iff] at hv
+  exact hv
 
 /-- The matrices `adjEigenspaceProjection θ`, over the distinct eigenvalues `θ`, sum to the
 identity matrix. -/

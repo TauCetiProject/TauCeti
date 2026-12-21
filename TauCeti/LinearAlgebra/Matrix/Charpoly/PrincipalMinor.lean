@@ -26,6 +26,7 @@ decomposition of the resolvent.
 
 ## Main results
 
+* `Matrix.charpoly_submatrix_ne`: `χ_{M[≠ i]} = adj (X • 1 - M) i i`.
 * `Matrix.eval_charpoly_submatrix_ne`: `χ_{M[≠ i]}(t) = adj (t I - M) i i`.
 * `Matrix.eval_charpoly_submatrix_ne_of_mul_eq_one`: if `(t I - M) * B = 1`, then
   `χ_{M[≠ i]}(t) = χ_M(t) * B i i`.
@@ -43,14 +44,22 @@ namespace Matrix
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- The characteristic polynomial of the principal submatrix of `M` obtained by deleting the row
+and the column of `i` is the diagonal entry at `i` of the adjugate of the characteristic matrix
+`X • 1 - M`. -/
+theorem charpoly_submatrix_ne (M : Matrix n n R) (i : n) :
+    (M.submatrix ((↑) : {j // j ≠ i} → n) (↑)).charpoly = M.charmatrix.adjugate i i := by
+  rw [adjugate_apply_self_eq_det_submatrix, charpoly, charmatrix_submatrix _ Subtype.val_injective]
+
+/-- The characteristic polynomial of the principal submatrix of `M` obtained by deleting the row
 and the column of `i`, evaluated at `t`, is the diagonal entry at `i` of the adjugate of
 `t I - M`. -/
 theorem eval_charpoly_submatrix_ne (M : Matrix n n R) (i : n) (t : R) :
     (M.submatrix ((↑) : {j // j ≠ i} → n) (↑)).charpoly.eval t = (scalar n t - M).adjugate i i := by
-  rw [adjugate_apply_self_eq_det_submatrix, eval_charpoly]
-  congr 1
+  rw [charpoly_submatrix_ne, ← Polynomial.coe_evalRingHom]
+  refine (congrFun₂ ((Polynomial.evalRingHom t).map_adjugate M.charmatrix) i i).trans
+    (congrArg (adjugate · i i) ?_)
   ext a b
-  simp [scalar_apply, diagonal_apply, Subtype.ext_iff]
+  obtain rfl | h := eq_or_ne a b <;> simp [*]
 
 /-- **Cramer's rule for the diagonal of the resolvent.** If `B` is a right inverse of `t I - M`,
 the characteristic polynomial of the principal submatrix of `M` obtained by deleting the row and
