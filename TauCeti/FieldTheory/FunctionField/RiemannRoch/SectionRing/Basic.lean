@@ -75,6 +75,8 @@ ring is a closed subscheme of the projective space of `L(D)`, by
   generated over its degree-zero part `L(0)`, then sufficiently divisible section rings are
   generated in degree one over `L(0)`, so over `k` when `L(0) = k`.
 * `TauCeti.Divisor.sectionRingAwayEquiv_mk`: the isomorphism sends `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`.
+* `TauCeti.Divisor.coe_sectionRingAwayEquiv_awayMap`: these isomorphisms are compatible with the
+  canonical maps `A₍f₎ → A₍f g₎` of homogeneous localizations.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne`: sections of `L(D)` without a
   common base point generate the irrelevant ideal up to radical.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne_poles`: for `D = (x)_∞`, the
@@ -453,6 +455,29 @@ theorem coe_sectionRingAwayEquiv_algebraMap (c : k) :
     AlgEquiv.ofInjective_apply]
   exact (awayLift hf hf0).commutes c
 
+/-- **The identification of homogeneous localizations is compatible with further localization.**
+For nonzero homogeneous elements `f Xᵈ` and `x = f g` of the section ring, the canonical map
+`A₍f₎ → A₍x₎`, `a / fʳ ↦ a gʳ / xʳ`, is the identity on the corresponding rings of functions
+of `TauCeti.Divisor.sectionRingAwayEquiv`. -/
+theorem coe_sectionRingAwayEquiv_awayMap {e m : ℕ} {g x : sectionRing D}
+    (hg : g ∈ sectionRingGrade D e) (hx : x = f * g) (hxm : x ∈ sectionRingGrade D m)
+    (hx0 : x ≠ 0) (w : Away (sectionRingGrade D) f) :
+    (sectionRingAwayEquiv hF hxm hx0 (awayMap _ hg hx w) : F) =
+      sectionRingAwayEquiv hF hf hf0 w := by
+  obtain ⟨r, a, ha, rfl⟩ := Away.mk_surjective _ hf w
+  have hm : m = n + e := DirectSum.degree_eq_of_mem_mem (sectionRingGrade D) hxm
+    (hx ▸ SetLike.mul_mem_graded hf hg) hx0
+  subst hm
+  have hg0 : g ≠ 0 := by rintro rfl; exact hx0 (by rw [hx, mul_zero])
+  have hag : a * g ^ r ∈ sectionRingGrade D (r • (n + e)) := by
+    rw [smul_add]; exact SetLike.mul_mem_graded ha (SetLike.pow_mem_graded r hg)
+  rw [awayMap_mk, sectionRingAwayEquiv_mk, sectionRingAwayEquiv_mk, ← evalOne_of_mem hag,
+    ← evalOne_of_mem hxm, ← evalOne_of_mem ha, ← evalOne_of_mem hf, hx,
+    map_mul, map_mul, map_pow, mul_pow]
+  have hg1 : evalOne D g ≠ 0 := by
+    rwa [evalOne_of_mem hg, Ne, coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hg]
+  field_simp
+
 /-! ### Sections without a common base point cover `Proj` -/
 
 /-- If the sections `sᵢ ∈ L(D)` have no common base point, then for every nonzero `a` the functions
@@ -617,6 +642,11 @@ theorem irrelevant_le_radical_span_monomialDegreeOne_poles (hF : IsFunctionField
 noncomputable abbrev polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
     sectionRing (poles hF z) :=
   monomialDegreeOne (one_mem_riemannRochSpace_iff.mpr (poles_nonneg hF z))
+
+theorem polesSectionOne_ne_zero (hF : IsFunctionField k F) (z : Fˣ) :
+    polesSectionOne hF z ≠ 0 := fun h ↦ (one_ne_zero : (1 : F) ≠ 0) <| by
+  simpa [coe_monomialDegreeOne] using
+    congrArg (fun p : sectionRing (poles hF z) ↦ (p : F[X]).coeff 1) h
 
 /-- The degree-one section `z X` in the section ring of the pole divisor of `z`. -/
 noncomputable abbrev polesSectionGenerator (hF : IsFunctionField k F) (z : Fˣ) :

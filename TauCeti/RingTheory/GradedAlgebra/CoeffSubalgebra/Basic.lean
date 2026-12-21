@@ -26,7 +26,7 @@ Two instances motivate the construction. For an ideal `I` of a commutative ring 
 `M n = Iⁿ` it is Mathlib's Rees algebra `reesAlgebra I`, whose grading in
 `TauCeti.RingTheory.ReesAlgebra.Grading` is the one constructed here. For a divisor `D` of an
 algebraic function field and `M n = L(nD)` it is the section ring `⨁ₙ L(nD)` of `D`
-(`TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing`), the graded ring from which
+(`TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic`), the graded ring from which
 projective models of a curve are built as `Proj`.
 
 ## Main definitions
