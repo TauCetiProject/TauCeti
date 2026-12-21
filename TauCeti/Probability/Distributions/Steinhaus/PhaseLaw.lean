@@ -42,7 +42,8 @@ theorem phaseLaw_def :
       (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (AddCircle.fourier 1) :=
   (rfl)
 
-instance : IsProbabilityMeasure phaseLaw :=
+/-- The uniform phase law is a probability measure. -/
+instance phaseLaw_probability : IsProbabilityMeasure phaseLaw :=
   (Measure.isProbabilityMeasure_map_iff
     (AddCircle.fourier 1).continuous.measurable.aemeasurable).2 inferInstance
 

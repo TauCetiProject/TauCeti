@@ -60,8 +60,8 @@ the orbits of the split hyperbolic flow through them.
   `L(p, r)` is compact and `a ⋆ b` is the only trajectory with the reading of `a ⋆ b`.
 
 So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the general criterion
-`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, and the collar is
-`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`.
+`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, which gives the collar
+(`TauCeti.exists_isCollar_of_injOn`).
 
 ## Main results
 
@@ -413,9 +413,9 @@ private theorem nonempty_inter_Ioo_of_morseBrokenTrajectorySpaceComp
 include hf hc hdense in
 /-- **Reading the trajectory space in a Morse box at a once-broken trajectory.** Near the trajectory
 `a ⋆ b` of `L(p, r)` broken at `x` into unbroken pieces, there is a map `Ξ` to `ℝ × ℝ^m₁ × ℝ^m₂`,
-continuous and injective on an open neighbourhood `O₁`, with nonnegative first coordinate there,
-vanishing exactly on the broken trajectories of `O₁`, and sending `a ⋆ b` to `0`; the points of
-positive first coordinate near `0` are its values at points converging to `a ⋆ b`. -/
+continuous and injective on an open neighbourhood `O₁`, with nonnegative first coordinate there
+and vanishing exactly on the broken trajectories of `O₁`; the points of positive first coordinate
+near `0` are its values at points converging to `a ⋆ b`. -/
 private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ : ℕ}
     (hpx : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f x + m₁ + 1)
     (hxr : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f r + m₂ + 1)
@@ -429,7 +429,6 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
         hX.morseBrokenTrajectorySpace c p r),
       IsOpen O₁ ∧ hX.morseBrokenTrajectorySpaceComp hc p x r (a, b) ∈ O₁ ∧ ContinuousOn Ξ O₁ ∧
       InjOn Ξ O₁ ∧ (∀ w ∈ O₁, 0 ≤ (Ξ w).1) ∧
-      Ξ (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) = 0 ∧
       Tendsto Λ (𝓝[{s | 0 < s.1}] 0) (𝓝 (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b))) ∧
       (∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s) ∧
       ∀ w ∈ O₁, (w ∈ hX.morseBrokenTrajectorySpaceBoundary c p r ↔ (Ξ w).1 = 0) := by
@@ -593,12 +592,10 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
     refine ⟨hK, ?_⟩
     rw [hΞ _ hK, show (⟨Ψ (R ⟨q, hq.1⟩ hq.2), hK⟩ : K) = e ⟨q, hq.1⟩ from
       Subtype.ext (hR ⟨q, hq.1⟩ hq.2).1, e.symm_apply_apply]
-  refine ⟨Ξ, O₁, Λ, hO₁, hw₀O₁, hΞc, hΞinj, fun w hw ↦ ?_, ?_, ?_,
+  refine ⟨Ξ, O₁, Λ, hO₁, hw₀O₁, hΞc, hΞinj, fun w hw ↦ ?_, ?_,
     hSev.mono fun q hq ↦ (hΞΛ hq).2, fun w hw ↦ ?_⟩
   · rw [hΞ _ (hΨK hw)]
     exact (e.symm _).property.1.1
-  · have hK : Ψ w₀ ∈ K := hΨw₀ ▸ (e _).property
-    rw [hΞ _ hK, show (⟨Ψ w₀, hK⟩ : K) = e ⟨0, h0S⟩ from Subtype.ext hΨw₀, e.symm_apply_apply]
   · -- A cluster point of `Λ` at `0` has the reading of `a ⋆ b`, so it is `a ⋆ b`.
     have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
     refine isCompact_univ.tendsto_nhds_of_unique_mapClusterPt (univ_mem' fun _ ↦ mem_univ _)
@@ -665,14 +662,14 @@ theorem exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace (h : hX.IsMor
       ∀ w : O, (w : hX.morseBrokenTrajectorySpace c p r) ∈
         hX.morseBrokenTrajectorySpaceBoundary c p r ↔
           (χ w : ℝ × (EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂))).1 = 0 := by
-  obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hzero, hΛ, hΞΛ, hbdry⟩ :=
+  obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hΛ, hΞΛ, hbdry⟩ :=
     exists_reading hf hc hdense h hpx hxr ha hb
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
   -- The trajectory space is compact, so `O₁` contains a compact neighbourhood of `a ⋆ b`.
   obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw₀)
   obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
     exists_homeomorph_Ico_prod_ball_of_injOn hNw hNc (hcont.mono hNO₁) (hinj.mono hNO₁)
-      (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) hzero hΛ hΞΛ
+      (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) hΛ hΞΛ
   exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hNO₁ (hON w.property))⟩
 
 include hf hc hdense in
@@ -695,13 +692,16 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
   obtain ⟨x, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
   have hpx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hxr := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
-  obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
-    hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
+  obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hΛ, hΞΛ, hbdry⟩ := exists_reading hf hc hdense
+    h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hχ
-  exact ⟨_, hO.preimage continuous_subtypeVal,
-    show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
+  -- The trajectory space is compact, so `O₁` contains a compact neighbourhood of `a ⋆ b`.
+  obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw₀)
+  rw [hab] at hNw hΛ
+  exact exists_isCollar_of_injOn hNw hNc (hcont.mono hNO₁) (hinj.mono hNO₁)
+    (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) (fun ρ hρ ↦ hbdry ρ (hNO₁ hρ)) hΛ hΞΛ
 
 include hf hc hdense in
 /-- **The boundary of a trajectory space is collared once it is locally collared at its

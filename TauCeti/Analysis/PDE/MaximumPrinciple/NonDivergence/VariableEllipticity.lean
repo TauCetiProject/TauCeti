@@ -90,15 +90,6 @@ open Filter Function Matrix Set Topology
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Dividing a matrix `A` with `l ‖ξ‖² ≤ ξᵀ A ξ`, for `l > 0`, by `l` gives a matrix that is
-elliptic with constant `1`. -/
-private theorem one_mul_norm_sq_le_toQuadraticForm'_inv_smul {A : Matrix ι ι ℝ} {l : ℝ}
-    (hl : 0 < l) (hA : ∀ ξ : EuclideanSpace ℝ ι, l * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
-    (ξ : EuclideanSpace ℝ ι) : 1 * ‖ξ‖ ^ 2 ≤ (l⁻¹ • A).toQuadraticForm' ξ := by
-  rw [toQuadraticForm'_apply, smul_mulVec, dotProduct_smul, smul_eq_mul,
-    ← toQuadraticForm'_apply, one_mul, le_inv_mul_iff₀ hl]
-  exact hA ξ
-
 /-- Dividing coefficients `A` and `v` with `l ‖ξ‖² ≤ ξᵀ A ξ` and `‖v‖ ≤ β l`, for `l > 0`, by `l`
 gives a matrix that is elliptic with constant `1` and a vector of norm at most `β`. -/
 private theorem one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le

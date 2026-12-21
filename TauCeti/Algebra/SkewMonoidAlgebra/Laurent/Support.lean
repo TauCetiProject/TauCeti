@@ -227,6 +227,13 @@ theorem degWidth_eq_toNat_sub (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
     P.degWidth = (P.laurentSupDegree -
       P.laurentInfDegree).toNat := (rfl)
 
+/-- The least support exponent plus the support width is the greatest support exponent. -/
+theorem laurentInfDegree_add_degWidth (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentInfDegree + P.degWidth = P.laurentSupDegree := by
+  have hle := P.laurentInfDegree_le_laurentSupDegree
+  rw [degWidth_eq_toNat_sub]
+  omega
+
 /-- The zero operator has support width zero. -/
 @[simp]
 theorem degWidth_zero : (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
@@ -258,6 +265,12 @@ theorem coeff_laurentSupDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative 
     P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
   simpa only [laurentSupDegree, TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
     ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.maxHomogPart_ne_zero (laurentGrade R) hP
+
+/-- A nonzero operator with no terms below `d` has least exponent at least `d`. -/
+theorem le_laurentInfDegree_of_forall_lt_coeff_eq_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} (h : ∀ i, i < d → P.coeff (ofAdd i) = 0) : d ≤ P.laurentInfDegree := by
+  by_contra! hlt
+  exact coeff_laurentInfDegree_ne_zero hP (h _ hlt)
 
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/

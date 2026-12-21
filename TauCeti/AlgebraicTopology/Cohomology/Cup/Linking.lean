@@ -174,7 +174,7 @@ def torsionLinkingPairing (p q n : ℕ) (h : p + q = n)
       -- Compute all three values with the sum of the chosen lifts of `α` and `α'`.
       obtain ⟨u, hu⟩ := exists_singularCohomologyBockstein_eq_of_mem_torsion α.property
       obtain ⟨u', hu'⟩ := exists_singularCohomologyBockstein_eq_of_mem_torsion α'.property
-      simp only [AddMonoidHom.mk'_apply, AddMonoidHom.add_apply]
+      simp only [AddMonoidHom.mk'_apply, add_apply]
       rw [torsionLinkingValue_eq p q n h z _ b.property (u + u')
           (by rw [map_add, hu, hu', AddSubgroup.coe_add]),
         torsionLinkingValue_eq p q n h z α b.property u hu,

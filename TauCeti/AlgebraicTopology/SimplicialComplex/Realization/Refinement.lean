@@ -103,4 +103,58 @@ theorem exists_face_support_subset_coordinateRealizationHomeomorph
     Finsupp.equivFunOnFinite_symm_coe] at hx
   exact (mem_standardSimplex_iff.mp hx).2.2
 
+/-- On a closed simplex `ρ` of a geometric refinement, the refinement homeomorphism is the
+inclusion of a closed simplex `σ` of `K` read through a map `φ` of barycentric coordinates, and it
+carries segments in `ρ` to the segments in `σ` between the images of their endpoints. -/
+theorem exists_coordinateRealizationHomeomorph_comp_lineMap_eq
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) (ρ : Face J.vertexScheme) :
+    ∃ (σ : Face K) (φ : StandardSimplex ρ.val → StandardSimplex σ.val),
+      (∀ z, faceInclusion K σ (φ z) =
+        h.coordinateRealizationHomeomorph hJ (faceInclusion J.vertexScheme ρ z)) ∧
+      ∀ b x, h.coordinateRealizationHomeomorph hJ ∘ faceInclusion J.vertexScheme ρ ∘
+        StandardSimplex.lineMap b x = faceInclusion K σ ∘ StandardSimplex.lineMap (φ b) (φ x) := by
+  obtain ⟨σ, hs⟩ := h.exists_face_support_subset_coordinateRealizationHomeomorph hJ ρ
+  set e := h.coordinateRealizationHomeomorph hJ
+  let φ : StandardSimplex ρ.val → StandardSimplex σ.val := fun z =>
+    ⟨(e (faceInclusion J.vertexScheme ρ z)).val,
+      Realization.mem_convexHull_of_support_subset K _ (hs z)⟩
+  have hφ (z : StandardSimplex ρ.val) :
+      (φ z : ι →₀ ℝ) = (e (faceInclusion J.vertexScheme ρ z)).val := (rfl)
+  -- In ambient coordinates `e` is the linear map `realizationToAmbient`.
+  have hcoord (z : StandardSimplex ρ.val) :
+      ⇑(e (faceInclusion J.vertexScheme ρ z)).val =
+        Finsupp.linearCombination ℝ (Subtype.val : J.vertices → ι → ℝ) (z : J.vertices →₀ ℝ) := by
+    rw [coe_coordinateRealizationHomeomorph_apply, realizationToAmbient_apply, faceInclusion_val]
+  refine ⟨σ, φ, fun z => faceInclusion_mk_val K σ _ _, fun b x => funext fun t => Subtype.ext ?_⟩
+  refine DFunLike.coe_injective ?_
+  simp only [Function.comp_apply, faceInclusion_val, StandardSimplex.coe_lineMap, hφ, hcoord,
+    AffineMap.lineMap_apply_module, map_add, map_smul, FunLike.coe_add, FunLike.coe_smul]
+
+/-- The geometric refinement homeomorphism preserves inclusions of carriers: if the carrier of
+`y` lies in the carrier of `x`, so does the carrier of its image. -/
+theorem support_coordinateRealizationHomeomorph_subset
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {x y : Realization J.vertexScheme}
+    (hxy : y.val.support ⊆ x.val.support) :
+    (h.coordinateRealizationHomeomorph hJ y).val.support ⊆
+      (h.coordinateRealizationHomeomorph hJ x).val.support := by
+  set e := h.coordinateRealizationHomeomorph hJ
+  -- In barycentric coordinates `e` is the linear extension of its values at the vertices.
+  have hlin (z : Realization J.vertexScheme) :
+      (e z).val = J.vertexScheme.linearExtension (fun v => ((e (vertex _ v)).val : ι →₀ ℝ)) z := by
+    refine DFunLike.coe_injective ?_
+    rw [linearExtension_apply, coe_coordinateRealizationHomeomorph_apply,
+      realizationToAmbient_apply, ← Finsupp.lcoeFun_apply (R := ℝ),
+      Finsupp.apply_linearCombination]
+    congr 2
+    funext v
+    simp [e]
+  intro i hi
+  rw [hlin, linearExtension_apply, Finsupp.linearCombination_apply] at hi
+  obtain ⟨v, hv, hvi⟩ := Finset.mem_biUnion.mp (Finsupp.support_sum hi)
+  rw [hlin]
+  exact support_subset_support_linearExtension (fun v => e (vertex _ v)) (hxy hv)
+    (Finsupp.support_smul hvi)
+
 end Geometry.SimplicialComplex.IsSubdivision

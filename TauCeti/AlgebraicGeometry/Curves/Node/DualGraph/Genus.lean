@@ -117,8 +117,6 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
     (X.topologicalKrullDim_le_one_of_atWorstNodal hnodal) (X.singularLocus K).blowupToBase
   -- the global functions on `X` are the constants, as `X` is geometrically reduced and
   -- geometrically connected
-  have : GeometricallyReduced (X ↘ Spec (.of K)) :=
-    PrestableFamily.atWorstNodalOfRelativeDimensionOne.geometricallyReduced
   rw [X.eulerCharBelow_blowup p, eulerCharBelow_trivial_eq_one_sub_genus_of_surjective K
     (X.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected K).2]
     at hχ

@@ -137,8 +137,10 @@ variable {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι} {α : ι → C(Y, �
 /-- **Zeros localize near `Z`.** Suppose that on every compact set missing `Z` the functions `α k`
 eventually have no zero. Let `σ : X → Y` be continuous, `A ⊆ X` compact and `N ⊆ X` open,
 containing every point of `A` that `σ` sends into `Z`. Then eventually every zero of `α k ∘ σ` in
-`A` lies in `N`. -/
-theorem eventually_forall_mem_of_apply_eq_zero {X : Type*} [TopologicalSpace X]
+`A` lies in `N`. The functions `α k` need not be continuous, and may be sections of a family of
+types `F y`. -/
+theorem eventually_forall_mem_of_apply_eq_zero {F : Y → Type*} [∀ y, Zero (F y)]
+    {α : ι → Π y, F y} {X : Type*} [TopologicalSpace X]
     (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
     {σ : C(X, Y)} {A N : Set X} (hA : IsCompact A) (hN : IsOpen N)
     (hAN : ∀ x ∈ A, σ x ∈ Z → x ∈ N) :
@@ -155,8 +157,10 @@ theorem eventually_forall_mem_of_apply_eq_zero {X : Type*} [TopologicalSpace X]
 functions `α k` eventually have no zero, and let `N ⊆ 𝔻` be an open set of points of norm less than
 `ρ` containing every point that `σ` sends into `Z`. Then eventually every zero of
 `α k ∘ σ ∘ D_ρ` lies in `N`, where `D_ρ` is the radial retraction onto the closed disc of
-radius `ρ`. -/
-theorem eventually_forall_mem_of_apply_discRetraction_eq_zero
+radius `ρ`. The functions `α k` need not be continuous, and may be sections of a family of types
+`F y`. -/
+theorem eventually_forall_mem_of_apply_discRetraction_eq_zero {F : Y → Type*} [∀ y, Zero (F y)]
+    {α : ι → Π y, F y}
     (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
     {σ : C(𝔻, Y)} {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) {N : Set 𝔻} (hN : IsOpen N)
     (hNρ : ∀ z ∈ N, ‖(z : ℂ)‖ < ρ) (hσN : ∀ z, σ z ∈ Z → z ∈ N) :
@@ -456,11 +460,8 @@ theorem limitZeroCharge_const [l.NeBot] {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
   refine (isZeroChargeLimit_const l f).limitZeroCharge_eq_of_eventually (hρ₀.trans hρ₀ρ.le) hρ₁
     hρ₀ρ
     (fun z hz ↦ hσρ₀ z hz) (Eventually.of_forall fun _ ↦ ?_)
-  -- `σ ∘ D_ρ` agrees with `σ` on the disc of radius `ρ₀`, which contains the zeros of both.
-  refine ContinuousMap.zeroCharge_congr (isOpen_setOf_norm_lt ρ₀) (fun z hz ↦ ?_)
-    (fun z hz ↦ ?_) fun z hz ↦ hσρ₀ z hz
-  · rw [ContinuousMap.comp_apply, discRetraction_apply_of_norm_le (hz.le.trans hρ₀ρ.le)]
-  · exact (discRetraction_apply_eq_and_norm_lt (hσρ₀ _ hz) hρ₀ρ.le).2
+  exact ContinuousMap.zeroCharge_comp_discRetraction _ hρ₁ fun z hz ↦
+    (hσρ₀ z hz).trans_le hρ₀ρ.le
 
 /-! ### The positive cohomology assignment of a zero-charge limit -/
 

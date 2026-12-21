@@ -155,7 +155,7 @@ theorem cechLocallyConstantComponent_d {n : ℕ} (k : Fin (n + 2) → ι)
     (N := (X.locallyConstantAddCommGrpSheaf R).obj.obj (op (∏ᶜ fun j ↦ U (k j))))) _ _)).trans ?_
   -- Each summand is the restriction map of the sheaf of locally constant functions, which is
   -- `LocallyConstant.comap` along the inclusion of opens by definition.
-  exact (AddMonoidHom.finsetSum_apply _ _ _).trans (Finset.sum_congr rfl fun m _ ↦ rfl)
+  exact (sum_apply _ _ _).trans (Finset.sum_congr rfl fun m _ ↦ rfl)
 
 /-- On a preconnected tuple intersection, the component of a Čech cochain at a simplex of the
 nerve is the constant function with the value of the cochain at that simplex. -/

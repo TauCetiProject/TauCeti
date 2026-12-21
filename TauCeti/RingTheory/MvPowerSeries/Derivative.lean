@@ -40,7 +40,6 @@ series only; here the substituted series may have any number of variables.
   the substituted derivatives weighted by a column of the matrix, by `MvPowerSeries.pderiv_subst`
   and `Matrix.pderiv_toMvPolynomial`.
 * `MvPowerSeries.le_order_pderiv`: if `n + 1 ≤ f.order` then `n ≤ (pderiv i f).order`.
-* `MvPowerSeries.pderiv_map`: partial differentiation commutes with a change of coefficients.
 * `MvPowerSeries.killCompl_pderiv`: setting the variables outside the range of an embedding `e` to
   zero commutes with the partial derivative in a variable `e i` of that range.
 * `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
@@ -92,13 +91,7 @@ theorem coeff_pderiv_mem [CommSemiring R] {S : Type*} [SetLike S R] [AddSubmonoi
   rw [coeff_pderiv, ← Nat.cast_succ, mul_comm, ← nsmul_eq_mul]
   exact nsmul_mem (hf _) _
 
-/-- Partial differentiation commutes with a change of coefficients. -/
-@[simp]
-theorem pderiv_map {S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
-    pderiv i (f.map φ) = (pderiv i f).map φ := by
-  ext n
-  simp only [coeff_pderiv, coeff_map, map_mul, map_add, map_natCast, map_one]
+attribute [simp] pderiv_map
 
 /-- Setting the variables outside the range of an embedding `e` to zero commutes with the partial
 derivative in a variable `e i` of that range. -/

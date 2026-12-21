@@ -357,7 +357,7 @@ noncomputable def leftMappingSpaceEdge {X Y : C} (f g : dgCycles R X Y) (η : DG
       (SSet.leftMappingSpace.obj₀Equiv.symm (edgeMk R C g)) :=
   (SSet.leftMappingSpace.edgeEquiv _ _).symm (.mk
     (Simplex.mk₂ f ⟨dgId R Y, (mem_dgCycles R).2 (dgDifferential_dgId R Y)⟩ g η
-      (by rw [hη, dgCompZero_def, dgComp_dgId]))
+      (by rw [hη, dgCompZero_dgId]))
     ((Simplex.mk₂_map_δ_two ..).trans (by simp))
     ((Simplex.mk₂_map_δ_zero ..).trans (by rw [← edgeMk_dgId, edgeMk_edge]))
     ((Simplex.mk₂_map_δ_one ..).trans (by simp)))
@@ -368,7 +368,7 @@ theorem leftMappingSpaceEdge_edge_coe {X Y : C} (f g : dgCycles R X Y) (η : DGH
     (hη : dgDifferential R (-1) η = f.val - g.val) :
     dsimp% (leftMappingSpaceEdge f g η hη).edge.val =
       Simplex.mk₂ f ⟨dgId R Y, (mem_dgCycles R).2 (dgDifferential_dgId R Y)⟩ g η
-        (by rw [hη, dgCompZero_def, dgComp_dgId]) :=
+        (by rw [hη, dgCompZero_dgId]) :=
   SSet.leftMappingSpace.coe_edgeEquiv_symm_apply_edge _
 
 /-- The chain map of the edge given by a homotopy from `f` to `g` has value `f` at its source. -/

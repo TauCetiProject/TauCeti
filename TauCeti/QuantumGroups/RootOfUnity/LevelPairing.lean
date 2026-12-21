@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The level-`ℓ` pairing of a root system
@@ -53,8 +54,9 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 ## Main results
 
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
-* `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`: the
-  level-`ℓ` pairing is crystallographic and reduced.
+* `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`,
+  `RootPairing.instLevelPairingIsIrreducible`: the level-`ℓ` pairing is crystallographic and
+  reduced, and irreducible when `P` is.
 * `RootPairing.corootSpan_levelPairing_of_coprime`, `RootPairing.corootSpan_levelPairing_of_dvd`
   and `RootPairing.corootSpan_levelPairing_eq_map_of_dvd`: the lattice `M_ℓ` spanned by the
   coroots `ℓ_β β` is `ℓ ℤΦ` when every `d_β` is prime to `ℓ`, and `ℓ ℤΦ^∨` through the form when
@@ -235,6 +237,10 @@ instance instLevelPairingIsCrystallographic : (P.levelPairing hd ℓ).IsCrystall
 instance instLevelPairingIsReduced : (P.levelPairing hd ℓ).IsReduced := by
   exact P.flip.instRescaleIsReduced _ _ _
 
+/-- **The level-`ℓ` pairing of an irreducible pairing is irreducible.** -/
+instance instLevelPairingIsIrreducible [P.IsIrreducible] : (P.levelPairing hd ℓ).IsIrreducible :=
+  P.flip.instRescaleIsIrreducible _ _ _
+
 /-- `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ gcd(ℓ, dⱼ) = gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`, as integers. -/
 theorem pairingIn_levelPairing_mul_gcd (i j : ι) :
     (P.levelPairing hd ℓ).pairingIn ℤ i j * ℓ.gcd (d j) = ℓ.gcd (d i) * P.pairingIn ℤ j i := by
@@ -344,6 +350,13 @@ noncomputable def levelPairing (b : P.Base) : (P.levelPairing hd ℓ).Base :=
 @[simp]
 theorem levelPairing_support (b : P.Base) : (b.levelPairing hd ℓ).support = b.support :=
   Base.mkOfPairwiseLEZero_support ..
+
+/-- **A root is positive for the base of the level-`ℓ` pairing exactly when it is positive for
+`b`.** -/
+@[simp]
+theorem isPos_levelPairing_iff (b : P.Base) (i : ι) : (b.levelPairing hd ℓ).IsPos i ↔ b.IsPos i :=
+  b.isPos_iff_of_reflectionPerm_eq (b.levelPairing hd ℓ) (levelPairing_support hd ℓ b)
+    (fun i j ↦ by rw [levelPairing_reflectionPerm]) i
 
 end Base
 

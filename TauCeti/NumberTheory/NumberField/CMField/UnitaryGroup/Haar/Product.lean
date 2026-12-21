@@ -8,6 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
+import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 
 /-!
 # The product Haar measure on the adelic unitary group
@@ -19,6 +23,11 @@ When `G_∞(s)` is compact and `ν` is finite, the integral over `G_∞ × u K` 
 `[K₀ : K]⁻¹ f(u)` when the level `K` fixes `f g = ∫_{G_∞} F (z, g) dν(z)`
 (`TauCeti.adelicUnitaryGroup.integral_prodHaar_indicator`).
 
+A Haar measure on `G_∞(s)` is `TauCeti.infiniteAdelicUnitaryGroup.placeHaar E s`, the product
+over the infinite places of Haar measures of `U(diag s)(ℂ)`, transported along `placeEquiv`. For it
+the inverse powers `‖z‖ ^ (-A)` of the size are integrable when `A > 4 n²`
+(`TauCeti.infiniteAdelicUnitaryGroup.integrable_inv_size_pow`).
+
 ## Attribution
 
 This follows the product `MeasureSpace` structure on `New.G` in `src/Lib/Adelic/Unitary/Defs.lean`
@@ -27,6 +36,11 @@ and `New.Space.integral_indicator_univ_prod_coset` in
 Copyright 2026 Anthropic, PBC),
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Unitary/Defs.lean
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Reduction/DefiniteClassSums.lean
+
+The integrability of `‖z‖ ^ (-A)` follows part of `New.integrable_majorant` in
+`src/Lib/Adelic/TraceFormula/KernelBound.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0, descended from grh-lean), where `G_∞(s)` is a product of complex unitary
+groups with its product Haar measure.
 -/
 
 public section
@@ -141,3 +155,54 @@ theorem integral_prodHaar_indicator [NormedSpace ℝ W]
   rw [integral_indicator_const _ hK.isOpen.measurableSet, hK.haar_real_eq_inv_relIndex]
 
 end TauCeti.adelicUnitaryGroup
+
+open Matrix
+open scoped Matrix.Norms.L2Operator
+
+namespace TauCeti.infiniteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] (s : ι → ℤˣ)
+
+variable (E) in
+/-- The Haar measure on `G_∞(s)` that is the product of Haar measures of `U(diag s)(ℂ)` over the
+infinite places, transported along `placeEquiv`. -/
+def placeHaar : Measure (infiniteAdelicUnitaryGroup E s) :=
+  (Measure.pi fun _ : InfinitePlace E ↦
+    (haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))).map
+    (placeEquiv E s).symm
+
+variable (E) in
+/-- Unfolding lemma for `TauCeti.infiniteAdelicUnitaryGroup.placeHaar`. -/
+theorem placeHaar_def :
+    placeHaar E s = (Measure.pi fun _ : InfinitePlace E ↦
+      (haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))).map
+      (placeEquiv E s).symm :=
+  (rfl)
+
+/-- The product of Haar measures over the infinite places is a Haar measure on `G_∞(s)`. -/
+instance : (placeHaar E s).IsHaarMeasure :=
+  have := Measure.pi.isHaarMeasure fun _ : InfinitePlace E ↦
+    (haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))
+  (placeEquiv E s).symm.isHaarMeasure_map _
+
+variable {s} in
+/-- The inverse powers `‖z‖ ^ (-A)` of the size are integrable on `G_∞(s)` for `A > 4 n²`. -/
+theorem integrable_inv_size_pow {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A) :
+    Integrable (fun z ↦ (size z ^ A)⁻¹) (placeHaar E s) := by
+  -- `placeHaar` is the image of the product measure under the measurable equivalence underlying
+  -- `(placeEquiv E s).symm`, whose coercion is that of `(placeEquiv E s).symm`
+  refine (integrable_map_equiv (placeEquiv E s).symm.toHomeomorph.toMeasurableEquiv _).2 ?_
+  have h_place : Integrable (fun u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) ↦
+      (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹) haar := by
+    have h := unitaryGroupOf.integrable_norm_rpow_neg haar
+      (diagonal_intCast_units_mem_unitary s) (A := A)
+      (by rw [finrank_real_matrix_complex]; exact_mod_cast (by omega : 2 * (2 * _) < A))
+    simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast] using h
+  refine (Integrable.fintype_prod
+    (f := fun _ (u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) ↦
+      (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹)
+    fun _ ↦ h_place).congr (.of_forall fun p ↦ ?_)
+  simp [size_def, Finset.prod_pow, Finset.prod_inv_distrib]
+
+end TauCeti.infiniteAdelicUnitaryGroup

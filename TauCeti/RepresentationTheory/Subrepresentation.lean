@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
@@ -155,6 +156,8 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
+* `Subrepresentation.exists_isCompl_of_basis`: a subrepresentation spanned by a part of a basis
+  has a stable complement, if the other basis vectors span a stable subspace.
 * `Subrepresentation.apply_eq_self_of_disjoint`
 * `Subrepresentation.instSemilatticeSupFG`
 -/
@@ -595,6 +598,28 @@ theorem apply_eq_self_of_disjoint {ρ₁ ρ₂ : Subrepresentation ρ} (h : Disj
     (ρ₂.toSubmodule.sub_mem (ρ₂.apply_mem_toSubmodule g hv) hv)
 
 end Splitting
+
+section Complement
+
+open Submodule
+
+variable {k G V ι : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+
+/-- Let `W` be a stable subspace that some vectors of the basis `b` span. If no operator `ρ g` maps
+one of the other basis vectors to a vector with a nonzero coordinate in `W`, then `W` has a stable
+complement. -/
+theorem exists_isCompl_of_basis {ρ : Representation k G V} (W : Subrepresentation ρ)
+    (b : Module.Basis ι k V) (s : Set ι) (hW : W.toSubmodule = span k (b '' s))
+    (h : ∀ g, ∀ j ∉ s, ∀ i ∈ s, b.repr (ρ g (b j)) i = 0) : ∃ C, IsCompl W C := by
+  let C : Subrepresentation ρ := ⟨span k (b '' sᶜ), fun g _ hv ↦
+    (b.map_span_image_le_iff (ρ g)).2 (fun j hj i hi ↦ h g j hj i (Set.notMem_compl_iff.1 hi))
+      (mem_map_of_mem hv)⟩
+  refine ⟨C, Subrepresentation.isCompl_toSubmodule.1 ?_⟩
+  rw [hW]
+  exact b.linearIndependent.isCompl_span_image b.span_eq isCompl_compl
+
+end Complement
+
 
 section FG
 
