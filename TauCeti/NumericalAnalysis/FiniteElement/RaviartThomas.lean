@@ -42,7 +42,7 @@ variable {ι : Type*} [Fintype ι] {d k : ℕ} [NeZero d]
 
 /-- The normal moments of an `RT_k` field against polynomials of degree at most `k` on
 one facet detect its normal component everywhere on that closed facet. -/
-theorem normalComp_eq_zero_of_raviartThomas_moments (hv : v ∈ raviartThomas ι ℝ k)
+theorem eqOn_normalComp_zero_of_raviartThomas_moments (hv : v ∈ raviartThomas ι ℝ k)
     (i : Fin (d + 1)) (h : ∀ r ∈ restrictTotalDegree ι ℝ k,
       ∫ x in (K.faceOpposite i).closedInterior,
         normalComp v (K.facetNormal i) x * polynomialEvalₗ ι r x ∂μHE[d - 1] = 0) :
@@ -211,7 +211,7 @@ theorem eq_zero_of_raviartThomas_moments [μ.IsOpenPosMeasure] (hv : v ∈ ravia
     (hcell : ∀ w : ι → MvPolynomial ι ℝ, (∀ l, (w l).totalDegree < k) →
       ∫ x in K.closedInterior, ∑ l, polynomialEvalₗ ι (v l) x * polynomialEvalₗ ι (w l) x ∂μ = 0) :
     v = 0 := by
-  have hz := fun i ↦ K.normalComp_eq_zero_of_raviartThomas_moments hv i (hF i)
+  have hz := fun i ↦ K.eqOn_normalComp_zero_of_raviartThomas_moments hv i (hF i)
   obtain ⟨p, hp, q, hq, rfl⟩ := mem_raviartThomas.1 hv
   choose t ht he using fun i ↦ K.exists_fluxCoord_factor hK hp hq.totalDegree_le i (hz i)
   have hae := K.ae_eq_zero_of_fluxCoord_moments hK he fun i ↦

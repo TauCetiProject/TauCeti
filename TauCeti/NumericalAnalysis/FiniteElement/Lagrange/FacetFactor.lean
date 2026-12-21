@@ -41,7 +41,6 @@ theorem exists_eq_coord_mul_of_eqOn_faceOpposite (i : Fin (d + 1))
   have : Finite ι := (PiLp.linearIndependent_single_one (ι := ι) 2 ℝ).finite
   obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
   obtain ⟨r, _, hr⟩ := (mem_polynomialsDegLE_iff ι).1 (b.coord i).coe_mem_polynomialsDegLE
-  have : Nontrivial (Fin (d + 1)) := Fin.nontrivial_iff_two_le.mpr (by have := NeZero.pos d; omega)
   obtain ⟨j, hj⟩ := exists_ne i
   have hrpos : 0 < r.totalDegree := by
     by_contra! h
