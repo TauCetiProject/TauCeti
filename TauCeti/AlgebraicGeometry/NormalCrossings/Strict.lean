@@ -403,21 +403,13 @@ theorem iInf_comp_eq_divisor {C : X.SNCData} (hC : C.IsTransverse)
   intro x
   by_cases hx : x ∈ C.divisor.support
   · have := hreg x hx
-    have hle : (⨅ i : C.ι, C.comp i).stalkIdeal x ≤ ⨅ i : C.ι, (C.comp i).stalkIdeal x :=
-      le_iInf fun i ↦ IdealSheafData.stalkIdeal_mono (iInf_le _ i) x
     obtain ⟨f, hf, hli, hdiv⟩ := hC.exists_stalkIdeal_eq_span x
-    refine hle.trans ?_
     rw [hdiv, ← Ideal.prod_span_singleton]
-    have heq : (⨅ i : C.ι, (C.comp i).stalkIdeal x) =
-        ⨅ i : {i : C.ι // x ∈ (C.comp i).support}, Ideal.span {(f i : X.presheaf.stalk x)} := by
-      refine le_antisymm (le_iInf fun i ↦ by rw [← hf i]; exact iInf_le _ i.val)
-        (le_iInf fun i ↦ ?_)
-      by_cases hi : x ∈ (C.comp i).support
-      · exact iInf_le_of_le ⟨i, hi⟩ (hf ⟨i, hi⟩).ge
-      · rw [(C.comp i).stalkIdeal_eq_top_of_notMem_support hi]; exact le_top
-    rw [heq, show (⨅ i : {i // x ∈ (C.comp i).support}, Ideal.span {(f i : X.presheaf.stalk x)}) =
-        ⨅ i ∈ (Finset.univ : Finset {i // x ∈ (C.comp i).support}),
-          Ideal.span {(f i : X.presheaf.stalk x)} by simp]
+    refine le_trans (b := ⨅ i ∈ (Finset.univ : Finset {i // x ∈ (C.comp i).support}),
+      Ideal.span {(f i : X.presheaf.stalk x)}) ?_ ?_
+    · exact le_iInf₂ fun i _ ↦ by
+        rw [← hf i]
+        exact IdealSheafData.stalkIdeal_mono (iInf_le _ i.val) x
     refine (Ideal.biInf_span_singleton_eq_prod Finset.univ (fun i ↦ (f i : X.presheaf.stalk x)) ?_
       fun _ _ _ _ hij ↦ Ideal.notMem_span_singleton_of_linearIndependent_toCotangent
         (maximalIdeal _) f hli hij).le

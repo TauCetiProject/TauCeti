@@ -130,7 +130,8 @@ theorem ker_eq_comap_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P �
 
 /-- A morphism between two closed immersions over the same base is an isomorphism
 over any open where the two defining ideal sheaves agree. -/
-theorem isIso_morphismRestrict_of_comap_eq {Y Z : Scheme.{u}}
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_comap_eq
+    {Y Z : Scheme.{u}}
     (f : Y ⟶ Z) (g : Y ⟶ X) (i : Z ⟶ X) [IsClosedImmersion g] [IsClosedImmersion i]
     (he : f ≫ i = g) (U : X.Opens) (hU : i.ker.comap U.ι = g.ker.comap U.ι) :
     IsIso (f ∣_ i ⁻¹ᵁ U) := by

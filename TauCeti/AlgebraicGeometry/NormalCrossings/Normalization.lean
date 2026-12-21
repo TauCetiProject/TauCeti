@@ -102,18 +102,11 @@ private lemma iSup_nonCrossingCompOpen_eq :
 private lemma comap_divisor_nonCrossingAmbientOpen (i : C.ι) :
     C.divisor.comap (C.nonCrossingAmbientOpen i).ι =
       (C.comp i).comap (C.nonCrossingAmbientOpen i).ι := by
-  rw [SNCData.divisor_def, IdealSheafData.comap_prod, Finset.prod_eq_single i]
-  · intro j _ hji
-    rw [IdealSheafData.one_eq_top, ← IdealSheafData.support_eq_bot_iff,
-      IdealSheafData.support_comap]
-    ext z
-    simp only [TopologicalSpace.Closeds.preimage, TopologicalSpace.Closeds.coe_mk,
-      Set.mem_preimage, TopologicalSpace.Closeds.coe_bot, Set.mem_empty_iff_false, iff_false]
-    intro hz
-    have hz' := z.property
-    simp only [nonCrossingAmbientOpen, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff] at hz'
-    exact hz' (Set.mem_iUnion₂.mpr ⟨j, hji, hz⟩)
-  · intro hi; exact (hi (Finset.mem_univ i)).elim
+  rw [SNCData.divisor_def, IdealSheafData.comap_prod, Fintype.prod_eq_single i]
+  intro j hji
+  rw [IdealSheafData.one_eq_top, IdealSheafData.comap_eq_top_iff, eq_top_iff]
+  intro z _
+  exact fun hz ↦ z.property (Set.mem_iUnion₂.mpr ⟨j, hji, hz⟩)
 
 private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.ι) :
     IsIso (C.branchToDivisor ∣_ C.nonCrossingCompOpen i) := by
@@ -129,8 +122,8 @@ private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.
       exact (C.comp j).range_subschemeι.le ⟨w, rfl⟩
     subst j
     exact ⟨w, rfl⟩
-  exact IdealSheafData.isIso_morphismRestrict_of_comap_eq
-    (ιi ≫ C.branchToDivisor) (C.comp i).subschemeι C.divisor.subschemeι
+  exact (ιi ≫ C.branchToDivisor).isIso_morphismRestrict_of_comap_eq
+    (C.comp i).subschemeι C.divisor.subschemeι
     (by rw [Category.assoc, C.branchToDivisor_subschemeι, C.sigmaι_branchMap])
     _ (by simpa only [IdealSheafData.ker_subschemeι] using C.comap_divisor_nonCrossingAmbientOpen i)
 

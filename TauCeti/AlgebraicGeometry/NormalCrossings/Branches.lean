@@ -566,12 +566,6 @@ noncomputable def branchesBaseChangeIso :
         Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i := by
   rw [branchesBaseChangeIso, IsPullback.isoPullback_hom_fst, Sigma.ι_comp_desc]
 
-/-- On each summand the base-changed branch map is the corresponding component inclusion. -/
-@[reassoc (attr := simp)] theorem sigmaι_branchMap_comap (i : C.ι) :
-    Sigma.ι (fun j : C.ι ↦ ((C.comp j).comap g).subscheme) i ≫ (C.comap g).branchMap =
-      ((C.comp i).comap g).subschemeι :=
-  (C.comap g).sigmaι_branchMap i
-
 /-- The inverse of `branchesBaseChangeIso` lies over `X'`. -/
 @[reassoc (attr := simp)] theorem branchesBaseChangeIso_inv_branchMap :
     (C.branchesBaseChangeIso g).inv ≫ (C.comap g).branchMap = pullback.snd C.branchMap g := by
@@ -612,6 +606,19 @@ noncomputable def distinctFiberPowerBaseChangeIso (m : ℕ) :
       pullback.snd (distinctFiberPower.toBase C.branchMap m) g := by
   simp [distinctFiberPowerBaseChangeIso]
 
+/-- The inverse comparison at each coordinate lifts the original coordinate to the base change
+of the branch scheme and then identifies it with a branch of the pulled-back datum. -/
+@[reassoc (attr := simp)] theorem distinctFiberPowerBaseChangeIso_inv_proj (m : ℕ) (k : Fin m) :
+    (C.distinctFiberPowerBaseChangeIso g m).inv ≫
+        distinctFiberPower.proj (C.comap g).branchMap m k =
+      pullback.lift
+          (pullback.fst (distinctFiberPower.toBase C.branchMap m) g ≫
+            distinctFiberPower.proj C.branchMap m k)
+          (pullback.snd (distinctFiberPower.toBase C.branchMap m) g)
+          (by rw [Category.assoc, distinctFiberPower.proj_comp, pullback.condition]) ≫
+        (C.branchesBaseChangeIso g).inv := by
+  simp [distinctFiberPowerBaseChangeIso]
+
 /-- Base change of ordered distinct branches commutes with reindexing along embeddings. -/
 @[reassoc (attr := simp)] theorem mapEmb_distinctFiberPowerBaseChangeIso_hom {k m : ℕ}
     (a : Fin k ↪ Fin m) :
@@ -649,7 +656,8 @@ private theorem stratum_subschemeMap_inclusion_comp {m : ℕ} (a : Fin m ↪ C.�
 /-- On the summand indexed by `a`, the first projection of `distinctFiberPowerBaseChangeIso`
 is the stratum's subscheme map followed by its inclusion into the original distinct fibre
 power. -/
-@[reassoc] theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom_fst
+@[reassoc (attr := simp)]
+theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom_fst
     {m : ℕ} (a : Fin m ↪ C.ι) :
     (C.comap g).stratumToDistinctFiberPower a ≫
         (C.distinctFiberPowerBaseChangeIso g m).hom ≫
