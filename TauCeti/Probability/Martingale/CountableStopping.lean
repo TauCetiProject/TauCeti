@@ -156,7 +156,7 @@ time the whole process is zero. -/
 theorem Martingale.stopIndicator_of_countable_range [OrderBot ι]
     (hX : Martingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
     Martingale (stopIndicator τ X) ℱ μ := by
-  simp only [stopIndicator_def, stoppedProcess_indicator_comm']
+  rw [stopIndicator_eq_indicator']
   refine (hX.stoppedProcess_of_countable_range hτ hc).indicator (fun t ↦ ℱ.mono bot_le _ ?_)
   simpa only [Set.compl_ofPred, not_le, WithTop.coe_bot] using (hτ ⊥).compl
 

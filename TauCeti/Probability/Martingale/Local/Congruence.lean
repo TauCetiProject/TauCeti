@@ -55,7 +55,8 @@ theorem locally_martingale_of_ae_stopped_eq (hX : IsStronglyProgressive ℱ X)
     ⟨τ, hτ, fun n ↦ (hZ n).congr (fun t ↦ ?_) (heq n)⟩
   rw [stopIndicator_eq_indicator]
   exact ((hX.stoppedProcess (hτ.isStoppingTime n)).stronglyAdapted t).indicator
-    (ℱ.mono bot_le _ ((hτ.isStoppingTime n).measurableSet_gt ⊥))
+    (ℱ.mono bot_le _ (by
+      simpa only [WithTop.coe_bot] using (hτ.isStoppingTime n).measurableSet_gt ⊥))
 
 /-- An indistinguishable strongly progressive replacement of a native local martingale is a
 native local martingale. No adaptation assumption is imposed on the original process.

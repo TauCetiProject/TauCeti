@@ -114,7 +114,7 @@ theorem Martingale.stopIndicator_of_ae_isRightContinuous
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω))
     (hτ : IsStoppingTime ℱ τ) :
     Martingale (stopIndicator τ M) ℱ μ := by
-  simp only [stopIndicator_def, stoppedProcess_indicator_comm']
+  rw [stopIndicator_eq_indicator']
   refine (hM.stoppedProcess_of_ae_isRightContinuous hprog hcont hτ).indicator
     (fun t ↦ ℱ.mono bot_le _ ?_)
   simpa only [WithTop.coe_bot] using hτ.measurableSet_gt ⊥

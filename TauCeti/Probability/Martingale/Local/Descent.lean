@@ -69,7 +69,8 @@ theorem StronglyAdapted.locally_martingale_of_le (hX : StronglyAdapted ℱ X)
     intro t
     simp only [Z, stopIndicator_eq_indicator]
     exact ((hY.stoppedProcess_of_countable_range (hη.isStoppingTime n) (hcount n)) t).indicator
-      (ℱ.mono bot_le _ ((hη.isStoppingTime n).measurableSet_gt 0))
+      (ℱ.mono bot_le _ (by
+        simpa only [WithTop.coe_bot] using (hη.isStoppingTime n).measurableSet_gt ⊥))
   have hZbound (n : ℕ) : ∀ᵐ ω ∂P, ∀ t, ‖Z n t ω‖ ≤ (n : ℝ) + 1 := by
     filter_upwards [hbound] with ω hω t
     simp only [Z, stopIndicator_eq_indicator, Set.indicator_apply]

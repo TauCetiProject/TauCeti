@@ -51,9 +51,8 @@ private theorem integrable_of_nonneg_localMartingale [SigmaFiniteFiltration P �
     Integrable (M t) P := by
   let Y := fun n ↦ stopIndicator (hM.localSeq n) M
   have hY : ∀ n, Martingale (Y n) ℱ P := hM.stopIndicator_localSeq
-  have hYpos : ∀ n u, 0 ≤ᵐ[P] Y n u := fun n u ↦ by
-    simpa only [Y, stopIndicator_def] using
-      ae_nonneg_stoppedProcess_indicator hpos (hM.localSeq n) u
+  have hYpos : ∀ n u, 0 ≤ᵐ[P] Y n u := fun n u ↦
+    ae_nonneg_stopIndicator hpos (hM.localSeq n) u
   have hbound : ∀ n, eLpNorm (Y n t) 1 P ≤ ENNReal.ofReal (∫ ω, M ⊥ ω ∂P) := by
     intro n
     rw [eLpNorm_one_eq_lintegral_eNorm ((hY n).integrable t).aestronglyMeasurable,
@@ -97,8 +96,7 @@ theorem StronglyAdapted.supermartingale_of_locally_martingale_of_nonneg
   have hfint : ∀ n, Integrable (f n) P := fun n ↦ ((hY n).integrable t).inf (hint t)
   have hfbound : ∀ n, ∀ᵐ ω ∂P, ‖f n ω‖ ≤ M t ω := by
     intro n
-    filter_upwards [ae_nonneg_stoppedProcess_indicator hpos (hM.localSeq n) t, hpos] with ω hn hω
-    rw [← stopIndicator_def] at hn
+    filter_upwards [ae_nonneg_stopIndicator hpos (hM.localSeq n) t, hpos] with ω hn hω
     rw [Real.norm_of_nonneg (le_min hn (hω t))]
     exact min_le_right _ _
   have hflim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ f n ω) atTop (𝓝 (M t ω)) := by

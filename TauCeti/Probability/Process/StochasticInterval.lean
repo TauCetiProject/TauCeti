@@ -106,12 +106,14 @@ theorem mem_stochIoc : p ∈ stochIoc σ τ ↔ σ p.2 < p.1 ∧ (p.1 : WithTop 
 theorem mem_stochIoo : p ∈ stochIoo σ τ ↔ σ p.2 < p.1 ∧ (p.1 : WithTop ι) < τ p.2 := Iff.rfl
 
 /-- The closed stochastic ray `[[τ, ∞[[` is `{(t, ω) | τ ω ≤ t}`. -/
+@[simp]
 theorem stochIco_top_eq (τ : Ω → WithTop ι) :
     stochIco τ (fun _ ↦ ⊤) = {p : ι × Ω | τ p.2 ≤ p.1} := by
   ext p
   simp
 
 /-- The open stochastic ray `]]τ, ∞[[` is `{(t, ω) | τ ω < t}`. -/
+@[simp]
 theorem stochIoo_top_eq (τ : Ω → WithTop ι) :
     stochIoo τ (fun _ ↦ ⊤) = {p : ι × Ω | τ p.2 < p.1} := by
   ext p

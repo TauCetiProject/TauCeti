@@ -26,8 +26,9 @@ agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
-scalar multiples among them), and the bound of its extended norm by the supremum of the extended
-norm of the path before `τ`.
+scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
+(`MeasureTheory.ae_nonneg_stopIndicator`), and the bound of its extended norm by the supremum of the
+extended norm of the path before `τ`.
 
 ## References
 
@@ -71,6 +72,12 @@ theorem stopIndicator_def (τ : Ω → WithTop ι) (X : ι → Ω → E) :
 theorem stopIndicator_eq_indicator (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) :
     stopIndicator τ X t = {ω | ⊥ < τ ω}.indicator (stoppedProcess X τ t) :=
   stoppedProcess_indicator_comm t
+
+/-- `stopIndicator τ X`, as a process, is the stopped process `X^τ` restricted at every time to the
+event `{⊥ < τ}`. -/
+theorem stopIndicator_eq_indicator' (τ : Ω → WithTop ι) (X : ι → Ω → E) :
+    stopIndicator τ X = fun t ↦ {ω | ⊥ < τ ω}.indicator (stoppedProcess X τ t) :=
+  stoppedProcess_indicator_comm'
 
 /-- The value of `stopIndicator τ X` at `(t, ω)`: the value of `X` at `min t (τ ω)` if
 `⊥ < τ ω`, and `0` otherwise. -/
@@ -135,7 +142,7 @@ theorem stopIndicator_stopIndicator (σ τ : Ω → WithTop ι) (X : ι → Ω �
   have h : {ω | ⊥ < σ ω} ∩ {ω | ⊥ < τ ω} = {ω | ⊥ < (σ ⊓ τ) ω} := by
     ext ω
     simp
-  simp_rw [stopIndicator_def, ← stoppedProcess_indicator_comm', Set.indicator_indicator, h,
+  simp_rw [stopIndicator_eq_indicator', stoppedProcess_indicator_comm', Set.indicator_indicator, h,
     stoppedProcess_stoppedProcess]
 
 /-- `stopIndicator τ` commutes with the restriction to an event. -/
@@ -193,6 +200,13 @@ theorem stopIndicator_const_smul {R : Type*} [Zero E] [SMulZeroClass R E] (τ : 
     (c : R) (X : ι → Ω → E) :
     stopIndicator τ (c • X) = c • stopIndicator τ X :=
   stopIndicator_comp τ X (c • ·) (smul_zero c)
+
+/-- If almost every path of `X` is nonnegative at all times, then `stopIndicator τ X` is almost
+surely nonnegative at each fixed time. The random time `τ` need not be a stopping time. -/
+theorem ae_nonneg_stopIndicator [Zero E] [Preorder E] {_ : MeasurableSpace Ω} {P : Measure Ω}
+    {X : ι → Ω → E} (hpos : ∀ᵐ ω ∂P, ∀ t, 0 ≤ X t ω) (τ : Ω → WithTop ι) (t : ι) :
+    0 ≤ᵐ[P] stopIndicator τ X t :=
+  ae_nonneg_stoppedProcess_indicator hpos τ t
 
 section ENorm
 
