@@ -34,7 +34,8 @@ condition is automatic (`Topology.CWComplex.mkFinite`).
   their open cells, closed cells and boundaries (`TauCeti.image_ball_prodCellMap`,
   `TauCeti.image_closedBall_prodCellMap`, `TauCeti.cellFrontier_prodCellMap`). These are the cells
   of every product CW structure below and of the Kelley product `TauCeti.cwComplexKelleyProd`, and
-  `TauCeti.skeletonLT_prod` computes the skeleta of any of them, whatever the topology of `X × Y`.
+  `TauCeti.skeletonLT_prod` computes the skeleta of any of them, for any Hausdorff topology on
+  `X × Y`.
 * `TauCeti.cwComplexProd`: the product CW structure on `C ×ˢ D`, an instance, which is finite
   (`TauCeti.finite_cwComplexProd`).
 * `TauCeti.cellProdEquiv`: the `n`-cells of `C ×ˢ D` are the pairs of a `p`-cell of `C` and a

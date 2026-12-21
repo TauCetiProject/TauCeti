@@ -21,13 +21,14 @@ isomorphism in `TopCat` on every Hausdorff CW complex.
 The product of two Hausdorff CW complexes `C ⊆ X` and `D ⊆ Y` is a CW complex in the compactly
 generated product `k(X × Y)`, the carrier of their product in `CompactlyGenerated`, with the
 product cells (Hatcher, Theorem A.6). Its cells and characteristic maps are those of the product of
-finite complexes (`TauCeti.cwComplexProd`), and its open cells, closed cells, cell frontiers and
-skeleta are the products of those of the factors. The ordinary product topology on `C ×ˢ D` can be
-strictly coarser than the weak topology of the product cells when neither factor is locally
-compact; the compactly generated topology is the weak topology. A subset of `C ×ˢ D` meeting every
-closed product cell in a closed set is closed in `k(X × Y)`: the image of a compact Hausdorff
-space in `X × Y` lies, over `C ×ˢ D`, in finitely many closed product cells, since its projections
-meet only finitely many cells of `C` and of `D`
+finite complexes (`TauCeti.cwComplexProd`). Its open and closed cells are the products of those of
+the factors, the frontier of the cell of `(e, e')` is `∂e × ē' ∪ ē × ∂e'`, and its `(< n)`-skeleton
+is the union of the products `skeleton C p ×ˢ skeleton D q` with `p + q < n`. The ordinary product
+topology on `C ×ˢ D` can be strictly coarser than the weak topology of the product cells when
+neither factor is locally compact; the compactly generated topology is the weak topology. A subset
+of `C ×ˢ D` meeting every closed product cell in a closed set is closed in `k(X × Y)`: the image of
+a compact Hausdorff space in `X × Y` lies, over `C ×ˢ D`, in finitely many closed product cells,
+since its projections meet only finitely many cells of `C` and of `D`
 (`TauCeti.finite_setOf_nonempty_inter_openCell_of_isCompact`). The characteristic maps remain
 continuous for the finer topology because closed balls are compact Hausdorff.
 
