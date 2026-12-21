@@ -99,26 +99,6 @@ private theorem isProperMap_apply_dualBases_basis (B : Basis (Fin n) ℝ (Strong
   rw [Module.DualBases.coe_basis]
   exact (B.repr_apply_of_dual hRB (LinearMap.toContinuousLinearMap (μ x)) i).symm
 
-omit [I.Boundaryless] [T2Space G] [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M]
-  [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- A space embedded onto a level of a moment map that is proper when read in a basis of `𝔤` has a
-reduced space of finite volume. -/
-private theorem liouvilleMeasure_univ_ne_top {r : ℕ}
-    [Fact (finrank ℝ (QuotientModelSpace E EP) = 2 * r)] {ι : Type*}
-    {b : Basis ι ℝ (GroupLieAlgebra I G)} (hμp : IsProperMap fun x i ↦ μ x (b i))
-    {c : Module.Dual ℝ (GroupLieAlgebra I G)} {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
-    [IsManifold IP ∞ P] [MulAction G P] [ContMDiffSMul I IP ∞ G P] [ProperSMul G P]
-    [IsCancelSMul G P] [MeasurableSpace (MulAction.orbitRel.Quotient G P)]
-    [BorelSpace (MulAction.orbitRel.Quotient G P)] [LindelofSpace (MulAction.orbitRel.Quotient G P)]
-    {i : P → M} (hi : Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ i) (hiμ : range i = μ ⁻¹' {c})
-    (τ : letI := orbitRelQuotientChartedSpace I G IP P
-      SmoothTwoForm 𝓘(ℝ, QuotientModelSpace E EP) (MulAction.orbitRel.Quotient G P)) :
-    letI := orbitRelQuotientChartedSpace I G IP P
-    τ.liouvilleMeasure r univ ≠ ⊤ := by
-  let _ := orbitRelQuotientChartedSpace I G IP P
-  have : CompactSpace P := IsMomentMap.compactSpace_of_isProperMap hμp hi hiμ
-  exact isCompact_univ.measure_lt_top.ne
-
 /-- **The Duistermaat–Heckman density is polynomial over a star-shaped set of free values.** Let
 `μ` be the moment map of Hamiltonian torus data for a symplectic form `σ` on a Lindelöf manifold
 `M` of dimension `2N`, proper when read in the continuous dual `𝔤*`, `B` a basis of `𝔤*` dual to
@@ -235,9 +215,11 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
     (fun c hc ↦ by simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val (hτσ c hc))]
   refine congrArg _ (congrArg _ (congrArg _ (funext fun a ↦ ?_)))
   by_cases ha : ∑ j, a j • B j ∈ C
-  · rw [indicator_of_mem ha, indicator_of_mem (show a ∈ {a | ∑ j, a j • B j ∈ C} from ha),
-      ← ofReal_measureReal (liouvilleMeasure_univ_ne_top hμb (hi _ ha)
-        (by rw [hiμ _ ha, hlev, T.apply_symm_apply]) _)]
+  · -- The level `μ⁻¹(c)` of the proper map `μ` is compact, so the reduced space has finite volume.
+    have : CompactSpace (P (∑ j, a j • B j)) :=
+      hμp.compactSpace_of_isInducing_of_range_eq (hi _ ha).isEmbedding.isInducing (hiμ _ ha)
+    rw [indicator_of_mem ha, indicator_of_mem (show a ∈ {a | ∑ j, a j • B j ∈ C} from ha),
+      ← ofReal_measureReal isCompact_univ.measure_lt_top.ne]
     -- Write the value as `T d`; the coordinates of `d` in the basis `R` are the `aᵢ`.
     obtain ⟨d, hd⟩ : ∃ d, T d = ∑ j, a j • B j := ⟨_, T.apply_symm_apply _⟩
     have hda : (fun i ↦ d (b i)) = a := funext fun i ↦
