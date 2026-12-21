@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.FieldTheory.SquareClassGroup.Real
 import TauCeti.Data.ZMod.FinEquiv
@@ -220,11 +221,7 @@ private theorem hirzebruchNegTwo_card :
     change (snf.a 1).natAbs = 2
     rw [ha]; rfl
   rw [hd]
-  have heq : (powMonoidHom 2 : ℝˣ →* ℝˣ).range = Subgroup.square ℝˣ := by
-    ext x
-    rw [Subgroup.mem_square]
-    simp [IsSquare, sq, eq_comm]
-  rw [heq]
+  rw [← TauCeti.square_eq_range_powMonoidHom]
   exact natCard_units_quotient_square_real
 
 /-- On `F_{-2}` (`hirzebruch (-2)`) with opposite centres `0` and `2`, `ker V` is trivial, `(1, 1)`

@@ -68,6 +68,8 @@ noncomputable def _root_.Submodule.linearHomCokernelEquivExt (S : Submodule A P�
   exact (Submodule.Quotient.equiv _ _ e hmap).trans
     (homCokernelEquivExt k S.shortExact_quotientShortComplex N)
 
+/-- The cokernel equivalence sends the class of `h` to the extension class of the submodule
+quotient sequence pushed out along `h`. -/
 @[simp]
 theorem _root_.Submodule.linearHomCokernelEquivExt_mk (S : Submodule A P₀)
     (N : ModuleCat.{max u v w} A) (h : S →ₗ[A] N) :

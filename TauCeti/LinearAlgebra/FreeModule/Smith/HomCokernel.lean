@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.RingTheory.Length
 
 /-!
 # Hom-cokernel decomposition from Smith normal form
@@ -40,6 +41,25 @@ universe u
 
 variable {N : Type u} [AddCommGroup N] {G : Type*} [CommGroup G]
 
+private def additiveQuotientEquiv {G : Type*} [CommGroup G] (H : Subgroup G) :
+    Additive (G ⧸ H) ≃+ Additive G ⧸ H.toAddSubgroup :=
+  AddEquiv.refl _
+
+private theorem additiveQuotientEquiv_mk {G : Type*} [CommGroup G] (H : Subgroup G) (x : G) :
+    additiveQuotientEquiv H (Additive.ofMul (QuotientGroup.mk x)) =
+      QuotientAddGroup.mk (Additive.ofMul x) := rfl
+
+-- A submodule quotient and the quotient by its underlying additive subgroup have the same
+-- representatives and coset relation.
+private def submoduleQuotientAddEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) :
+    (M ⧸ P.toAddSubgroup) ≃+ (M ⧸ P) :=
+  AddEquiv.refl _
+
+private theorem submoduleQuotientAddEquiv_mk {R M : Type*}
+    [Ring R] [AddCommGroup M] [Module R M] (P : Submodule R M) (x : M) :
+    submoduleQuotientAddEquiv P (QuotientAddGroup.mk x) = Submodule.Quotient.mk x := rfl
+
 /-- Passing from multiplicative characters to integer-linear maps identifies the two
 cokernels of restriction to a submodule. -/
 noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
@@ -52,23 +72,24 @@ noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Ty
     AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans (addMonoidHomLequivInt ℤ).toAddEquiv
   let res : (Multiplicative N →* G) →* Multiplicative S →* G :=
     MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative
-  QuotientAddGroup.congr res.range.toAddSubgroup
-    (LinearMap.range (S.subtype.lcomp ℤ (Additive G))).toAddSubgroup (e S) (by
-      ext h
-      constructor
-      · rintro ⟨_, ⟨φ, rfl⟩, rfl⟩
-        exact ⟨e N (Additive.ofMul φ), rfl⟩
-      · rintro ⟨φ, rfl⟩
-        exact ⟨_, ⟨Additive.toMul ((e N).symm φ), rfl⟩, rfl⟩)
+  let L := LinearMap.range (S.subtype.lcomp ℤ (Additive G))
+  let C := QuotientAddGroup.congr res.range.toAddSubgroup L.toAddSubgroup (e S) (by
+    ext h
+    constructor
+    · rintro ⟨_, ⟨φ, rfl⟩, rfl⟩
+      exact ⟨e N (Additive.ofMul φ), rfl⟩
+    · rintro ⟨φ, rfl⟩
+      exact ⟨_, ⟨Additive.toMul ((e N).symm φ), rfl⟩, rfl⟩)
+  ((additiveQuotientEquiv res.range).trans C).trans (submoduleQuotientAddEquiv L)
 
 /-- The comparison takes the class of a character to the class of its integer-linear map. -/
 @[simp] theorem Submodule.mulHomCokernelAddEquiv_mk (S : Submodule ℤ N)
     (φ : Multiplicative S →* G) :
     S.mulHomCokernelAddEquiv G (Additive.ofMul (QuotientGroup.mk φ)) =
       Submodule.Quotient.mk φ.toAdditiveRight.toIntLinearMap := by
-  -- The additive tag does not change the coset representative in the character quotient.
-  unfold Submodule.mulHomCokernelAddEquiv
-  exact QuotientAddGroup.congr_mk _ _ _ _ (Additive.ofMul φ)
+  simp only [Submodule.mulHomCokernelAddEquiv, AddEquiv.trans_apply, additiveQuotientEquiv_mk,
+    QuotientAddGroup.congr_mk, submoduleQuotientAddEquiv_mk]
+  rfl
 
 end CharacterComparison
 
@@ -97,10 +118,30 @@ private theorem smith_range (snf : Basis.SmithNormalForm S ι r) :
       LinearEquiv.coe_toLinearMap, Basis.constr_symm_apply, LinearMap.lcomp_apply,
       Submodule.subtype_apply, snf.snf, map_smul, Basis.constr_basis, snf.f.injective.extend_apply]
 
-private theorem range_lsmul_eq (a : R) :
-    LinearMap.range (LinearMap.lsmul R M a) = a • (⊤ : Submodule R M) := by
-  ext m
-  simp [Submodule.mem_smul_pointwise_iff_exists]
+private noncomputable def smithCokernelRestrictPi (snf : Basis.SmithNormalForm S ι r)
+    (M : Type*) [AddCommGroup M] [Module R M] :
+    (∀ i : Fin r, M ⧸ (snf.a i • (⊤ : Submodule R M))) ≃ₗ[R]
+      (∀ i : {i : Fin r // ¬ IsUnit (snf.a i)}, M ⧸ (snf.a i.val • (⊤ : Submodule R M))) :=
+  let Q (i : Fin r) := M ⧸ (snf.a i • (⊤ : Submodule R M))
+  let univIndex : (↑(Set.univ : Set (Fin r))) ≃ Fin r :=
+    ⟨Subtype.val, fun i ↦ ⟨i, Set.mem_univ _⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  (LinearEquiv.piCongrLeft R Q univIndex).symm ≪≫ₗ
+    LinearEquiv.piRestrictOfSubsingleton R Q (Set.subset_univ {i | ¬ IsUnit (snf.a i)})
+      (fun i _ hi ↦ by
+        have hu : IsUnit (snf.a i) := not_not.mp hi
+        apply Submodule.Quotient.subsingleton_iff.mpr
+        rw [← TauCeti.range_lsmul_eq_smul_top (M := M)]
+        exact LinearMap.range_eq_top.mpr hu.smul_bijective.surjective)
+
+private theorem smithCokernelRestrictPi_apply (snf : Basis.SmithNormalForm S ι r)
+    (M : Type*) [AddCommGroup M] [Module R M]
+    (x : ∀ i : Fin r, M ⧸ (snf.a i • (⊤ : Submodule R M)))
+    (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
+    smithCokernelRestrictPi snf M x i = x i.val := by
+  dsimp only [smithCokernelRestrictPi]
+  rw [LinearEquiv.trans_apply, LinearEquiv.piRestrictOfSubsingleton_apply,
+    LinearEquiv.piCongrLeft_symm_apply]
+  rfl
 
 /-- **Smith normal form decomposition of the Hom-cokernel.** `(S →ₗ[R] M) ⧸ range (S.subtype.lcomp
 R M)` is isomorphic to `∏_{¬ IsUnit a_i} M ⧸ a_i M`. -/
@@ -108,17 +149,11 @@ noncomputable def homCokernelEquiv (snf : Basis.SmithNormalForm S ι r)
     (M : Type*) [AddCommGroup M] [Module R M] :
     ((S →ₗ[R] M) ⧸ LinearMap.range (S.subtype.lcomp R M)) ≃ₗ[R]
       ∀ i : {i : Fin r // ¬ IsUnit (snf.a i)}, M ⧸ (snf.a i.val • (⊤ : Submodule R M)) :=
-  let Q (i : Fin r) := M ⧸ (snf.a i • (⊤ : Submodule R M))
   Submodule.Quotient.equiv _ _ (snf.bN.constr R).symm snf.smith_range ≪≫ₗ
     LinearMap.cokerPiMapEquiv (fun i ↦ LinearMap.lsmul R M (snf.a i)) ≪≫ₗ
-    LinearEquiv.piCongrRight (fun i ↦ Submodule.quotEquivOfEq _ _ (range_lsmul_eq (snf.a i))) ≪≫ₗ
-    (LinearEquiv.piCongrLeft R Q (Equiv.Set.univ _)).symm ≪≫ₗ
-    LinearEquiv.piRestrictOfSubsingleton R Q (Set.subset_univ {i | ¬ IsUnit (snf.a i)})
-      (fun i _ hi ↦ by
-        have hu : IsUnit (snf.a i) := not_not.mp hi
-        apply Submodule.Quotient.subsingleton_iff.mpr
-        rw [← range_lsmul_eq]
-        exact LinearMap.range_eq_top.mpr hu.smul_bijective.surjective)
+    LinearEquiv.piCongrRight
+      (fun i ↦ Submodule.quotEquivOfEq _ _ (TauCeti.range_lsmul_eq_smul_top (M := M) (snf.a i))) ≪≫ₗ
+    smithCokernelRestrictPi snf M
 
 /-- Evaluation of `homCokernelEquiv` on the class of `φ : S →ₗ[R] M`. -/
 @[simp]
@@ -127,22 +162,50 @@ theorem homCokernelEquiv_mk_apply (snf : Basis.SmithNormalForm S ι r)
     (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
     snf.homCokernelEquiv M (Submodule.Quotient.mk φ) i =
       Submodule.Quotient.mk (φ (snf.bN i.val)) := by
-  dsimp only [homCokernelEquiv]
-  -- First restrict and reindex the product. The inclusion into the universal index set retains
-  -- the underlying Smith index `i.val`.
-  erw [LinearEquiv.trans_apply, LinearEquiv.piRestrictOfSubsingleton_apply,
-    LinearEquiv.trans_apply, LinearEquiv.piCongrLeft_symm_apply,
-    LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.trans_apply]
-  -- Each cokernel equivalence acts on the displayed quotient representative.
-  erw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearMap.cokerPiMapEquiv_mk,
-    Submodule.quotEquivOfEq_mk]
-  exact congrArg Submodule.Quotient.mk (snf.bN.constr_symm_apply R φ i.val)
+  simp only [homCokernelEquiv, LinearEquiv.trans_apply, smithCokernelRestrictPi_apply,
+    LinearEquiv.piCongrRight_apply, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearMap.cokerPiMapEquiv_mk, Submodule.quotEquivOfEq_mk, LinearEquiv.coe_toLinearMap,
+    Basis.constr_symm_apply]
+
+private theorem homCokernelEquiv_toAddEquiv_mk_apply (snf : Basis.SmithNormalForm S ι r)
+    (M : Type*) [AddCommGroup M] [Module R M] (φ : S →ₗ[R] M)
+    (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
+    (snf.homCokernelEquiv M).toAddEquiv (Submodule.Quotient.mk φ) i =
+      Submodule.Quotient.mk (φ (snf.bN i.val)) :=
+  homCokernelEquiv_mk_apply snf M φ i
 
 end Linear
 
 section Multiplicative
 
 variable {N G ι : Type*} [AddCommGroup N] [CommGroup G] {S : Submodule ℤ N} {r : ℕ}
+
+private theorem piAdditive_symm_toMul_apply {κ : Type*} (P : κ → Type*)
+    [∀ i, Mul (P i)] (x : ∀ i, Additive (P i)) (i : κ) :
+    ((AddEquiv.piAdditive P).symm x).toMul i = (x i).toMul := rfl
+
+private def smithNatAbsIndexEquiv (snf : Basis.SmithNormalForm S ι r) :
+    {i : Fin r // 1 < (snf.a i).natAbs} ≃ {i : Fin r // ¬ IsUnit (snf.a i)} :=
+  ⟨fun i ↦ ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mpr i.property⟩,
+    fun i ↦ ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mp i.property⟩,
+    fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+private noncomputable def smithCokernelReindex (snf : Basis.SmithNormalForm S ι r)
+    (G : Type*) [CommGroup G] :
+    (∀ i : {i : Fin r // ¬ IsUnit (snf.a i)},
+      Additive G ⧸ (snf.a i.val • (⊤ : Submodule ℤ (Additive G)))) ≃+
+    (∀ i : {i : Fin r // 1 < (snf.a i).natAbs},
+      Additive G ⧸ (snf.a i.val • (⊤ : Submodule ℤ (Additive G)))) :=
+  (LinearEquiv.piCongrLeft ℤ (fun i : {i : Fin r // ¬ IsUnit (snf.a i)} ↦
+    Additive G ⧸ (snf.a i.val • (⊤ : Submodule ℤ (Additive G))))
+    (smithNatAbsIndexEquiv snf)).symm.toAddEquiv
+
+private theorem smithCokernelReindex_apply (snf : Basis.SmithNormalForm S ι r)
+    (G : Type*) [CommGroup G] (x : ∀ i : {i : Fin r // ¬ IsUnit (snf.a i)},
+      Additive G ⧸ (snf.a i.val • (⊤ : Submodule ℤ (Additive G))))
+    (i : {i : Fin r // 1 < (snf.a i).natAbs}) :
+    smithCokernelReindex snf G x i = x ⟨i.val,
+      (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mpr i.property⟩ := rfl
 
 /-- **Multiplicative Smith normal form decomposition.** The cokernel of restriction
 `(Multiplicative N →* G) →* (Multiplicative S →* G)` is isomorphic to
@@ -154,19 +217,13 @@ noncomputable def mulHomCokernelEquiv (snf : Basis.SmithNormalForm S ι r)
           (Multiplicative N →* G) →* (Multiplicative S →* G)).range) ≃*
       ∀ i : {i : Fin r // 1 < (snf.a i).natAbs},
         G ⧸ (powMonoidHom (snf.a i.val).natAbs : G →* G).range :=
-  let Q (i : Fin r) := Additive G ⧸ (snf.a i • (⊤ : Submodule ℤ (Additive G)))
-  let e : {i : Fin r // 1 < (snf.a i).natAbs} ≃ {i : Fin r // ¬ IsUnit (snf.a i)} :=
-    ⟨fun i ↦ ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mpr i.property⟩,
-      fun i ↦ ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mp i.property⟩,
-      fun _ ↦ rfl, fun _ ↦ rfl⟩
   let P (i : {i : Fin r // 1 < (snf.a i).natAbs}) :=
     G ⧸ (powMonoidHom (snf.a i.val).natAbs : G →* G).range
   let L := (S.mulHomCokernelAddEquiv G).trans (snf.homCokernelEquiv (Additive G)).toAddEquiv
-  let E := (LinearEquiv.piCongrLeft ℤ (fun i : {i : Fin r // ¬ IsUnit (snf.a i)} ↦ Q i.val)
-    e).symm.toAddEquiv
   let D := AddEquiv.piCongrRight (fun i : {i : Fin r // 1 < (snf.a i).natAbs} ↦
     TauCeti.quotSMulTopPowerClassEquivInt (snf.a i.val) G)
-  AddEquiv.toMultiplicative (((L.trans E).trans D).trans (AddEquiv.piAdditive P).symm)
+  MulEquiv.toAdditive.symm
+    (((L.trans (smithCokernelReindex snf G)).trans D).trans (AddEquiv.piAdditive P).symm)
 
 /-- Evaluation of `mulHomCokernelEquiv` on the class of `φ : Multiplicative S →* G`. -/
 @[simp]
@@ -175,15 +232,12 @@ theorem mulHomCokernelEquiv_mk_apply (snf : Basis.SmithNormalForm S ι r)
     (i : {i : Fin r // 1 < (snf.a i).natAbs}) :
     snf.mulHomCokernelEquiv G (QuotientGroup.mk φ) i =
       QuotientGroup.mk (φ (Multiplicative.ofAdd (snf.bN i.val))) := by
-  let j : {i : Fin r // ¬ IsUnit (snf.a i)} :=
-    ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mpr i.property⟩
-  -- The additive tag and reindexing retain the representative and its Smith index.
-  change Additive.toMul (TauCeti.quotSMulTopPowerClassEquivInt (snf.a i.val) G
-    (snf.homCokernelEquiv (Additive G)
-      (S.mulHomCokernelAddEquiv G (Additive.ofMul (QuotientGroup.mk φ))) j)) = _
-  rw [Submodule.mulHomCokernelAddEquiv_mk, homCokernelEquiv_mk_apply]
-  exact congrArg Additive.toMul (TauCeti.quotSMulTopPowerClassEquivInt_mk (snf.a i.val)
-    (φ.toAdditiveRight.toIntLinearMap (snf.bN i.val)))
+  simp only [mulHomCokernelEquiv, MulEquiv.toAdditive_symm_apply_apply, AddEquiv.trans_apply,
+    piAdditive_symm_toMul_apply, AddEquiv.piCongrRight_apply,
+    smithCokernelReindex_apply, Submodule.mulHomCokernelAddEquiv_mk,
+    homCokernelEquiv_toAddEquiv_mk_apply, TauCeti.quotSMulTopPowerClassEquivInt_mk,
+    toMul_ofMul, AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight,
+    Function.comp_apply]
 
 /-- If every elementary divisor `d = |snf.a i| > 1` has surjective `d`-th power map on `G`, then
 the multiplicative Hom-cokernel is trivial. -/

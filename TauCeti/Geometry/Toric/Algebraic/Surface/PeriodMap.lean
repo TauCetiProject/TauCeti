@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.FreeModule.Smith.HomCokernel
 public import TauCeti.Geometry.Toric.Algebraic.Surface.RayCycle
 
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Roots
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The toric period map and rational orbits
@@ -29,7 +30,8 @@ period map `TauCeti.SplitTorus.periodMap` using the signed inverse convention
 The point-level torus action on `(κ → Aˣ)` preserves the period (`periodMap_torusActionPoints_mul`),
 and the orbits in each nonempty period fibre are classified by `coker(T(A) → T_V(A))`.
 We describe this cokernel using `Ext¹` and Smith normal form, show it vanishes over algebraically
-closed fields and for torsion-free quotients, and trivialize it over finite field extensions.
+closed fields and for torsion-free quotients, and prove that any two same-period `k`-points
+lie in one torus orbit over some finite extension `L / k`.
 
 Here `T(A) = Hom(Dual ℤ N, Aˣ)` (written `Multiplicative (Dual ℤ N) →* Aˣ`)
 and `T_V(A) = Hom(range V, Aˣ)`.
@@ -178,9 +180,11 @@ private theorem torusToImagePoints_eq_domRestrictHom_comp :
       (MonoidHom.domRestrictHom S Aˣ).comp d.symm.monoidHomCongrLeft.toMonoidHom := by
   intro S d
   refine (u.torusToImagePoints_eq_comp hN j).trans ?_
-  ext τ x
+  refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun x ↦ ?_
   -- Subgroup inclusion uses the submodule subtype. The character equivalence precomposes with `d`.
-  rfl
+  rw [MonoidHom.comp_apply, MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply]
+  -- The restricted character uses the subgroup subtype in place of the submodule subtype.
+  erw [MonoidHom.comp_apply]
 
 private theorem map_ker_torusActionPoints :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
@@ -210,54 +214,35 @@ noncomputable def kerTorusActionPointsEquiv :
   let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
   let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
   (Subgroup.congrOfMapEq d.symm.monoidHomCongrLeft (u.map_ker_torusActionPoints hN j)).trans
-    (MonoidHom.domRestrictHomKerEquiv Aˣ S)
+    ((MonoidHom.domRestrictHomKerEquiv Aˣ S).trans
+      (Submodule.multiplicativeQuotientEquiv
+        (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j)))).symm.monoidHomCongrLeft)
 
--- The forward quotient lift evaluates on representatives by applying determinant duality.
+/-- The forward quotient lift evaluates on representatives via determinant duality. -/
 @[simp] theorem kerTorusActionPointsEquiv_apply_mk
     (τ : (u.torusActionPoints j (A := A)).ker) (x : N) :
     u.kerTorusActionPointsEquiv hN j τ (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
       τ.val (Multiplicative.ofAdd (u.detDualEquiv hN x)) := by
-  let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
-  let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
-  let e := d.symm.monoidHomCongrLeft (N := Aˣ)
-  -- Write the representative as an element of the multiplicative subgroup quotient so that
-  -- the quotient-lift evaluation lemma matches.
-  change MonoidHom.domRestrictHomKerEquiv Aˣ S
-    (Subgroup.congrOfMapEq e (u.map_ker_torusActionPoints hN j) τ)
-    (QuotientGroup.mk (Multiplicative.ofAdd x)) = _
-  rw [MonoidHom.domRestrictHomKerEquiv_apply_coe]
-  have hcoe :
-      (Subgroup.congrOfMapEq e (u.map_ker_torusActionPoints hN j) τ :
-        Multiplicative N →* Aˣ) = e τ.val :=
-    Subgroup.coe_congrOfMapEq_apply _ _ _
-  rw [hcoe, MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply]
-  -- The monoid-hom coercion evaluates through the additive form of determinant duality.
-  change τ.val (d (Multiplicative.ofAdd x)) = _
-  simp only [d, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, LinearEquiv.coe_toAddEquiv]
-  -- The remaining coercions read the forward function of the same linear equivalence.
-  rfl
+  rw [kerTorusActionPointsEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    MulEquiv.symm_symm, Submodule.multiplicativeQuotientEquiv_mk,
+    MonoidHom.domRestrictHomKerEquiv_apply_coe]
+  -- The kernel equality is stated using the local names of the subgroup and duality.
+  erw [Subgroup.coe_congrOfMapEq_apply,
+    MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply,
+    MonoidHom.coe_ofClass, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
+    LinearEquiv.coe_toAddEquiv]
 
--- The inverse lift precomposes with inverse determinant duality and the quotient map.
+/-- The inverse lift precomposes with inverse determinant duality and the quotient map. -/
 @[simp] theorem kerTorusActionPointsEquiv_symm_apply
     (ψ : Multiplicative (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ)
     (x : Module.Dual ℤ N) :
     ((u.kerTorusActionPointsEquiv hN j).symm ψ).val (Multiplicative.ofAdd x) =
       ψ (Multiplicative.ofAdd (Submodule.Quotient.mk ((u.detDualEquiv hN).symm x))) := by
-  let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
-  let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
-  let e := d.symm.monoidHomCongrLeft (N := Aˣ)
-  -- The inverse lift reads `ψ` as a character on the multiplicative subgroup quotient.
-  let ψS : Multiplicative N ⧸ S →* Aˣ := ψ
-  let t := (MonoidHom.domRestrictHomKerEquiv Aˣ S).symm ψS
-  have hcoe :
-      ((Subgroup.congrOfMapEq e (u.map_ker_torusActionPoints hN j)).symm t :
-        Multiplicative (Module.Dual ℤ N) →* Aˣ) = e.symm t.val :=
-    Subgroup.coe_congrOfMapEq_symm_apply _ _ _
-  change ((Subgroup.congrOfMapEq e (u.map_ker_torusActionPoints hN j)).symm t).val
-    (Multiplicative.ofAdd x) = _
-  rw [hcoe, MulEquiv.symm_monoidHomCongrLeft, MulEquiv.monoidHomCongrLeft_apply,
-    MonoidHom.comp_apply]
-  exact MonoidHom.domRestrictHomKerEquiv_symm_coe_apply Aˣ S ψS _
+  have h := u.kerTorusActionPointsEquiv_apply_mk hN j
+    ((u.kerTorusActionPointsEquiv hN j).symm ψ) ((u.detDualEquiv hN).symm x)
+  rw [MulEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] at h
+  exact h.symm
 
 omit [Module.Free ℤ N] in
 /-- The period map is invariant under the torus action `T(A)`. -/
