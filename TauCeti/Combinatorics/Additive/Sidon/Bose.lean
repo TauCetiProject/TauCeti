@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.Additive.Sidon.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.ZMod.Pow
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 
@@ -30,7 +31,7 @@ exponent of an element of the base field, and `(θ + a) / (θ + b)` lies in the 
 For an infinite base field `Nat.card k = 0`, the exponent range is empty and so is Bose's set;
 the statements below therefore need no finiteness hypothesis.
 
-* `TauCeti.boseSet` is the set of residues obtained from `θ`, and `TauCeti.mem_boseSet_iff`
+* `TauCeti.boseSet` is the set of residues obtained from `θ`, and `TauCeti.mem_boseSet_iff_val`
   describes its elements through their representatives.
 * `TauCeti.card_boseSet` and `TauCeti.isSidon_boseSet` give its cardinality and Sidon property.
 * `TauCeti.not_dvd_val_sub_of_mem_boseSet` and `TauCeti.existsUnique_sub_mem_boseSet` identify
@@ -78,7 +79,7 @@ theorem mem_boseSet {θ : L} {x : ZMod n} :
 
 /-- When `q² - 1 ≠ 0`, a residue `x` belongs to Bose's set exactly when `θ ^ x.val` lies in
 `θ + k`, where `x.val` is the representative of `x` in `[0, q² - 1)`. -/
-theorem mem_boseSet_iff [NeZero n] {θ : L} {x : ZMod n} :
+theorem mem_boseSet_iff_val [NeZero n] {θ : L} {x : ZMod n} :
     x ∈ boseSet k θ ↔ θ ^ x.val - θ ∈ Set.range (algebraMap k L) := by
   rw [mem_boseSet]
   constructor
@@ -147,27 +148,6 @@ private theorem bose_eq_of_mul_eq_mul [Finite k] (hθ : orderOf θ = n) {a b c d
     subst had
     exact .inr ⟨rfl, add_left_cancel (hs.trans (add_comm _ _))⟩
 
-omit [IsDomain L] [Algebra k L] in
-/-- Powers of `θ` indexed by residue representatives turn addition of residues into
-multiplication. -/
-private theorem bose_pow_val_add [Finite k] (hθ : orderOf θ = n) (x y : ZMod n) :
-    θ ^ (x + y).val = θ ^ x.val * θ ^ y.val := by
-  have := bose_neZero (k := k)
-  have hmod := pow_mod_orderOf θ (x.val + y.val)
-  rw [hθ] at hmod
-  rw [ZMod.val_add, hmod, pow_add]
-
-omit [IsDomain L] [Algebra k L] in
-/-- Powers of `θ` indexed by residue representatives distinguish the residues. -/
-private theorem bose_pow_val_injective [Finite k] (hθ : orderOf θ = n) :
-    Function.Injective fun x : ZMod n => θ ^ x.val := by
-  have := bose_neZero (k := k)
-  intro x y h
-  have hfin : IsOfFinOrder θ := orderOf_pos_iff.1 (hθ ▸ bose_order_pos)
-  have hmod := (hfin.pow_eq_pow_iff_modEq.1 h)
-  rw [hθ] at hmod
-  exact ZMod.val_injective _ (Nat.ModEq.eq_of_lt_of_lt hmod (ZMod.val_lt x) (ZMod.val_lt y))
-
 /-- Every translate of `θ` by the base field is `θ ^ x.val` for some residue `x`. -/
 private theorem bose_exists_pow_val [Finite k] (hθ : orderOf θ = n) (c : k) :
     ∃ x : ZMod n, θ ^ x.val = θ + algebraMap k L c := by
@@ -193,10 +173,10 @@ private theorem boseSet_eq_image [Fintype k] (hθ : orderOf θ = n) :
     boseSet k θ = univ.image (boseResidue hθ) := by
   have := bose_neZero (k := k)
   ext x
-  simp only [mem_boseSet_iff, mem_image, mem_univ, true_and]
+  simp only [mem_boseSet_iff_val, mem_image, mem_univ, true_and]
   constructor
   · rintro ⟨c, hc⟩
-    refine ⟨c, bose_pow_val_injective hθ ?_⟩
+    refine ⟨c, pow_val_injective hθ ?_⟩
     simp only [boseResidue_spec, hc, add_sub_cancel]
   · rintro ⟨c, rfl⟩
     exact ⟨c, by rw [boseResidue_spec, add_sub_cancel_left]⟩
@@ -216,11 +196,12 @@ theorem isSidon_boseSet (hθ : orderOf θ = n) : (boseSet k θ).IsSidon := by
   swap
   · simp [boseSet_of_infinite]
   have : Fintype k := Fintype.ofFinite k
+  have := bose_neZero (k := k)
   rw [boseSet_eq_image hθ, isSidon_iff]
   simp only [forall_mem_image, mem_univ, true_implies]
   intro a b c d h
   have hpow := congrArg (fun x : ZMod n => θ ^ x.val) h
-  simp only [bose_pow_val_add hθ, boseResidue_spec] at hpow
+  simp only [pow_val_add (hθ ▸ pow_orderOf_eq_one θ), boseResidue_spec] at hpow
   rcases bose_eq_of_mul_eq_mul hθ hpow with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact .inl ⟨rfl, rfl⟩
   · exact .inr ⟨rfl, rfl⟩
@@ -233,6 +214,7 @@ theorem not_dvd_val_sub_of_mem_boseSet (hθ : orderOf θ = n) {x y : ZMod n}
   swap
   · simp [boseSet_of_infinite] at hx
   have : Fintype k := Fintype.ofFinite k
+  have := bose_neZero (k := k)
   rw [boseSet_eq_image hθ, mem_image] at hx hy
   obtain ⟨a, -, rfl⟩ := hx
   obtain ⟨b, -, rfl⟩ := hy
@@ -242,7 +224,8 @@ theorem not_dvd_val_sub_of_mem_boseSet (hθ : orderOf θ = n) {x y : ZMod n}
     rw [hθ, hj, bose_order_eq]
     exact Dvd.intro j (by ring)
   obtain ⟨t, ht⟩ := FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd hdvd
-  have hpow := bose_pow_val_add hθ (boseResidue hθ a - boseResidue hθ b) (boseResidue hθ b)
+  have hpow := pow_val_add (hθ ▸ pow_orderOf_eq_one θ) (boseResidue hθ a - boseResidue hθ b)
+    (boseResidue hθ b)
   rw [sub_add_cancel, ← ht, boseResidue_spec, boseResidue_spec] at hpow
   obtain ⟨ht1, hab⟩ := bose_eq_zero_of_mul_add hθ (a := t - 1) (b := t * b - a) (by
     simp only [map_sub, map_mul, map_one]
