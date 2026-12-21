@@ -220,6 +220,47 @@ theorem content_comp (g : I → J) (i : Fin n → I) :
   simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
     Multiset.toFinsupp_toMultiset, Multiset.map_map]
 
+namespace Seq
+
+/-- Fixed-content sequences are equivalently sequences in their finite support with the
+restricted multiplicities. Keep the original strand type to avoid casts in normal forms. -/
+def supportSeqEquiv (ν : I →₀ ℕ) :
+    Seq ν ≃ {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)} where
+  toFun i := ⟨fun r => ⟨i r, i.apply_mem_support r⟩, by
+    ext c
+    simpa only [content_apply, Finsupp.subtypeDomain_apply, Subtype.ext_iff] using
+      i.card_filter_apply_eq c.val⟩
+  invFun j := Seq.ofContent (Subtype.val ∘ j.val) (by
+    have h := content_comp (Subtype.val : ν.support → I) j.val
+    rw [j.property] at h
+    exact h.trans (ν.mapDomain_subtypeDomain_of_support_subset _ (fun _ h => h)))
+  left_inv i := by
+    apply Seq.ext
+    intro r
+    simp only [Seq.coe_ofContent, Function.comp_apply]
+  right_inv j := by
+    apply Subtype.ext
+    funext r
+    apply Subtype.ext
+    simp only [Seq.coe_ofContent, Function.comp_apply]
+
+/-- Restricting a sequence to its support preserves its colours at each strand. -/
+@[simp]
+theorem val_supportSeqEquiv_apply (ν : I →₀ ℕ) (i : Seq ν) :
+    ((supportSeqEquiv ν i).val : Fin ν.degree → ν.support) =
+      fun r => ⟨i r, i.apply_mem_support r⟩ := (rfl)
+
+/-- Returning a support-valued sequence to the original colour type preserves each colour. -/
+@[simp]
+theorem supportSeqEquiv_symm_apply (ν : I →₀ ℕ)
+    (j : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (r : Fin ν.degree) :
+    (supportSeqEquiv ν).symm j r = (j.val r : I) := by
+  simp only [supportSeqEquiv, Equiv.symm_mk, Equiv.coe_fn_mk, Seq.coe_ofContent,
+    Function.comp_apply]
+
+end Seq
+
 /-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
 theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
     content (f ∘ i) = (content i).embDomain f := by

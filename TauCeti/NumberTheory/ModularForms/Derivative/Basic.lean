@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
-public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
 /-!
 # The normalized derivative in a cusp coordinate
