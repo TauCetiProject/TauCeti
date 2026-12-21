@@ -24,9 +24,9 @@ not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These fo
 centering identities for finite samples and Gaussian likelihood calculations. It also defines
 `Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
 observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
-when `x` is a unit vector and `A` is Hermitian, and gives the bilinear-form pullback identity
-`Matrix.inner_toEuclideanLin_eq_of_pullback` relating `⟪M₁ u, v⟫` to `⟪M₂ (L u), L v⟫` for a
-matrix `M₁` obtained by pulling back `M₂` along a linear map `L`.
+when `x` is a unit vector and `A` is Hermitian. It also proves
+`Matrix.inner_toEuclideanLin_eq_of_pullback`, relating `⟪M₁ u, v⟫` to `⟪M₂ (L u), L v⟫` when
+`M₁` is the pullback of `M₂` along a linear map `L`.
 
 ## References
 

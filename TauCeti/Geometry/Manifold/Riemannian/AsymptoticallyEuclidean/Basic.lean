@@ -55,13 +55,16 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
 * `TauCeti.pullbackMetricCoeff_comp_of_differentiableAt`: reparametrizing by a differentiable map
-  `ψ` pulls back the metric coefficients via `TauCeti.coordinatePullback`.
+  `ψ` pulls back the metric coefficients via `TauCeti.coordinatePullback` (adapted from
+  https://github.com/TauCetiProject/TauCeti/pull/59837).
 * `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap`: precomposing with a continuous linear
   map `L` of `ℝⁿ` with matrix `aₖᵢ` turns the coefficients into `Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image_of_subset`: an end maps open subsets of the
   exterior of its ball to open subsets of `M`.
-* `TauCeti.IsAsymptoticallyEuclideanEnd.toPartialDiffeomorph_symm_apply_apply`: the inverse of an
-  end, as a partial diffeomorphism, undoes the end on the exterior of its ball.
+* `TauCeti.IsAsymptoticallyEuclideanEnd.toPartialDiffeomorph_symm_apply_apply` and
+  `TauCeti.IsAsymptoticallyEuclideanEnd.contMDiffAt_toPartialDiffeomorph_symm`: the inverse of an
+  end, as a partial diffeomorphism, undoes the end on the exterior of its ball and is smooth on
+  its image.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.eventually_notMem_image_compl_closedBall`: every point of
   `M` lies outside the image of the exterior of all large balls.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image` and
@@ -170,21 +173,16 @@ theorem pullbackMetricCoeff_comp_of_differentiableAt {m : ℕ}
           mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
             (EuclideanSpace.basisFun (Fin n) ℝ k) := by
     have hcomp : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I (φ ∘ ψ) x
-        (EuclideanSpace.basisFun (Fin m) ℝ p) =
-        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
-          (fderiv ℝ ψ x (EuclideanSpace.single p 1)) :=
-      (mfderiv_comp_apply x hφ hψ.mdifferentiableAt
-        (EuclideanSpace.basisFun (Fin m) ℝ p)).trans <|
-        congrArg _ <| (hψ.hasFDerivAt.mfderiv_apply
-          (EuclideanSpace.basisFun (Fin m) ℝ p)).trans <|
-          (NormedSpace.fromTangentSpace_symm_apply _ _).trans <|
-            congrArg (fderiv ℝ ψ x) <|
-              (NormedSpace.fromTangentSpace_apply x
-                (EuclideanSpace.basisFun (Fin m) ℝ p)).trans
-                (EuclideanSpace.basisFun_apply (Fin m) ℝ p)
+        ((NormedSpace.fromTangentSpace x).symm (EuclideanSpace.basisFun (Fin m) ℝ p)) =
+        ((mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)).comp
+          (NormedSpace.fromTangentSpace (ψ x)).symm.toContinuousLinearMap)
+          (fderiv ℝ ψ x (EuclideanSpace.single p 1)) := by
+      rw [mfderiv_comp x hφ hψ.mdifferentiableAt, mfderiv_eq_fderiv]
+      simp
     have hexp := ((mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)).comp
       (NormedSpace.fromTangentSpace (ψ x)).symm.toContinuousLinearMap
         ).toLinearMap.apply_eq_sum_smul_piLpSingle (fderiv ℝ ψ x (EuclideanSpace.single p 1))
+    rw [NormedSpace.fromTangentSpace_symm_apply] at hcomp
     rw [hcomp]
     simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, NormedSpace.fromTangentSpace_symm_apply,
@@ -439,6 +437,15 @@ theorem toPartialDiffeomorph_symm_apply_apply [IsManifold I ∞ M]
     (h : IsAsymptoticallyEuclideanEnd I t R φ) {y : EuclideanSpace ℝ (Fin n)}
     (hy : y ∈ (closedBall 0 R)ᶜ) : h.toPartialDiffeomorph.symm (φ y) = y := by
   simpa using h.toPartialDiffeomorph.left_inv (x := y) (by simpa using hy)
+
+/-- The inverse of an end, as a partial diffeomorphism, is smooth at every point of its image. -/
+theorem contMDiffAt_toPartialDiffeomorph_symm [IsManifold I ∞ M]
+    (h : IsAsymptoticallyEuclideanEnd I t R φ) {p : M}
+    (hp : p ∈ φ '' (closedBall 0 R)ᶜ) :
+    ContMDiffAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ h.toPartialDiffeomorph.symm p :=
+  h.toPartialDiffeomorph.symm.contMDiffOn.contMDiffAt (by
+    rwa [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
+      toPartialDiffeomorph_target, h.isOpen_image.mem_nhds_iff])
 
 /-- In dimension at least two the image of an end is path-connected, as the image of the
 path-connected exterior of a ball. -/

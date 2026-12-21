@@ -32,6 +32,9 @@ For a map `ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ` and a coordinat
 * `ContinuousLinearMap.coordinatePullback_apply`: pullback along a continuous linear map.
 * `TauCeti.coordinatePullback_zero`, `TauCeti.coordinatePullback_add`,
   `TauCeti.coordinatePullback_smul`: linearity in the coefficient field.
+
+The `coordinatePullback` core is adapted from https://github.com/TauCetiProject/TauCeti/pull/59837
+(generalized here to non-square `ι → κ` without `[Fintype ι]` or `[DecidableEq κ]`).
 -/
 
 public noncomputable section
@@ -105,12 +108,14 @@ theorem coordinatePullback_zero : coordinatePullback ψ 0 = 0 := by
   simp [coordinatePullback_apply]
 
 /-- Pullback distributes over addition of coefficient fields. -/
+@[simp]
 theorem coordinatePullback_add :
     coordinatePullback ψ (g + h) = coordinatePullback ψ g + coordinatePullback ψ h := by
   ext x i j
   simp [coordinatePullback_apply, add_mul, Finset.sum_add_distrib]
 
 /-- Pullback commutes with constant scalar multiplication. -/
+@[simp]
 theorem coordinatePullback_smul (a : ℝ) :
     coordinatePullback ψ (a • g) = a • coordinatePullback ψ g := by
   ext x i j
