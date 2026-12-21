@@ -55,8 +55,7 @@ theorem smul_singleObjOrderIso_span_two_rat :
 theorem not_isZero_moduleCatEquivModCat_rat :
     ¬ IsZero ((moduleCatEquivModCat ℤ).functor.obj (ModuleCat.of ℤ ℚ)) := fun h ↦ by
   have hQ : IsZero (ModuleCat.of ℤ ℚ) :=
-    ((moduleCatEquivModCat ℤ).unitIso.app _).isZero_iff.2
-      ((moduleCatEquivModCat ℤ).inverse.map_isZero h)
+    IsZero.of_full_of_faithful_of_isZero (moduleCatEquivModCat ℤ).functor _ h
   have : Subsingleton ℚ := (ModuleCat.isZero_iff_subsingleton).1 hQ
   exact zero_ne_one (Subsingleton.elim (0 : ℚ) 1)
 
