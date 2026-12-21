@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Cohomology
+public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.CategoryTheory.Adjunction.Additive
@@ -19,6 +21,11 @@ are the higher hypercohomology groups. On degree-zero objects they recover ordin
 cohomology `Sheaf.functorH`. Along an exact left adjoint with a specified isomorphism between
 the constant integral sheaf and its image, they commute with the total right derived functor of
 the right adjoint.
+
+At the chain level, Hom from the constant integer sheaf in degree zero is the native global
+sections complex, without boundedness or injectivity assumptions. This model is adapted from
+Paul-Lez/HodgeConjecture, commit 2ead713179628a3c738197d5996f51c8a9c886ac,
+HodgeConjecture/Definitions/AlgebraicGeometry/Cohomology/GlobalSections.lean.
 -/
 
 public section
@@ -135,3 +142,79 @@ lemma rightDerivedFunctorCompHypercohomologyShiftIso_hom_app_apply (n : ℤ)
   rfl
 
 end CategoryTheory.Functor
+
+
+open CategoryTheory Limits Opposite
+
+universe u
+
+namespace CategoryTheory.Sheaf
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  [HasWeakSheafify J AddCommGrpCat.{w}]
+  [HasGlobalSectionsFunctor J AddCommGrpCat.{w}]
+
+local instance : HasZeroObject (Sheaf J AddCommGrpCat.{w}) :=
+  hasZeroObject_of_hasTerminal_object
+
+/-- The Hom complex from the constant integer sheaf in degree zero is the complex of
+global sections, lifted to the universe of sheaf morphisms. This holds for every complex. -/
+noncomputable def homComplexConstantIntegersIsoΓ
+    (K : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℤ) :
+    CochainComplex.HomComplex
+        ((CochainComplex.singleFunctor (Sheaf J AddCommGrpCat.{w}) 0).obj
+          ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K ≅
+      (Functor.mapHomologicalComplex
+        (Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}) (.up ℤ)).obj K :=
+  CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K ≪≫
+    (NatIso.mapHomologicalComplex (constantIntegersPreadditiveCoyonedaIsoΓ J) (.up ℤ)).app K
+
+/-- On cochains, the comparison takes the degree-zero source component and evaluates
+its adjoint at the integer one. -/
+@[simp]
+lemma homComplexConstantIntegersIsoΓ_hom_f_apply
+    (K : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℤ) (n : ℤ)
+    (z : CochainComplex.HomComplex.Cochain
+      ((CochainComplex.singleFunctor (Sheaf J AddCommGrpCat.{w}) 0).obj
+        ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K n) :
+    DFunLike.coe
+      (F := CochainComplex.HomComplex.Cochain
+        ((CochainComplex.singleFunctor (Sheaf J AddCommGrpCat.{w}) 0).obj
+          ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K n →+
+        ULift.{u} ((Γ J AddCommGrpCat.{w}).obj (K.X n)))
+      ((homComplexConstantIntegersIsoΓ J K).hom.f n).hom z =
+      ULift.up (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
+        (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) (ULift.up 1)) := by
+  -- Mapping the natural isomorphism acts degreewise after the single-source comparison.
+  change (constantIntegersPreadditiveCoyonedaIsoΓ J).hom.app (K.X n)
+    ((CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K).hom.f n z) = _
+  exact (congrArg
+    (fun f : _ ⟶ K.X n ↦ (constantIntegersPreadditiveCoyonedaIsoΓ J).hom.app (K.X n) f)
+    (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_hom_f_apply _ K n z)).trans
+      (constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply J (K.X n)
+        (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z))
+
+/-- The inverse comparison turns a section into the cochain supported on the degree-zero
+source term, via the constant-sheaf adjunction. -/
+@[simp]
+lemma homComplexConstantIntegersIsoΓ_inv_f_apply
+    (K : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℤ) (n : ℤ)
+    (s : ULift.{u} ((Γ J AddCommGrpCat.{w}).obj (K.X n))) :
+    DFunLike.coe
+      (F := ULift.{u} ((Γ J AddCommGrpCat.{w}).obj (K.X n)) →+
+        CochainComplex.HomComplex.Cochain
+          ((CochainComplex.singleFunctor (Sheaf J AddCommGrpCat.{w}) 0).obj
+            ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K n)
+      ((homComplexConstantIntegersIsoΓ J K).inv.f n).hom s =
+      CochainComplex.HomComplex.Cochain.fromSingleMk
+        (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _).symm
+          ((AddCommGrpCat.uliftZMultiplesAddEquiv _).symm s.down)) (zero_add n) := by
+  -- The inverse mapped natural isomorphism acts before the inverse single-source comparison.
+  change (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K).inv.f n
+    ((constantIntegersPreadditiveCoyonedaIsoΓ J).inv.app (K.X n) s) = _
+  exact (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply _ K n
+    ((constantIntegersPreadditiveCoyonedaIsoΓ J).inv.app (K.X n) s)).trans
+      (congrArg (fun f ↦ CochainComplex.HomComplex.Cochain.fromSingleMk f (zero_add n))
+        (constantIntegersPreadditiveCoyonedaIsoΓ_inv_app_apply J (K.X n) s))
+
+end CategoryTheory.Sheaf

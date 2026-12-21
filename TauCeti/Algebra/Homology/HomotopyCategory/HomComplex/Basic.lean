@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Additive
-public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
-public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
+public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
 
 /-!
-# Elementary calculus of cochain Hom complexes
+# The differential of a cochain complex as a cochain
 
 Mathlib's `CochainComplex.HomComplex.Cochain.diff K` is the differential of a cochain complex `K`
 read as a degree `1` cochain from `K` to itself, and `CochainComplex.HomComplex.δ` is the
@@ -25,14 +23,6 @@ and records how the components of a cochain absorb the identifications `K.X p �
 
 The indexing type `CochainComplex.HomComplex.Triplet n` is countable, since its second
 coordinate is determined by its first.
-
-The Hom complex from an object concentrated in degree zero is the ordinary degreewise
-coyoneda complex (`CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda`). This
-assembles Mathlib's degreewise equivalences and their differential equation.
-
-The single-source comparison is adapted from Paul-Lez/HodgeConjecture,
-commit 2ead713179628a3c738197d5996f51c8a9c886ac,
-`HodgeConjecture/Mathlib/Algebra/Homology/HomComplexSingle.lean`.
 
 These are general facts about Mathlib's Hom complex, independent of any particular use.
 
@@ -160,46 +150,3 @@ lemma ofHomotopy_compRight {K : CochainComplex C ℤ} {φ₁ φ₂ : F ⟶ G} (h
   simp [ofHomotopy]
 
 end CochainComplex.HomComplex.Cochain
-
-namespace CochainComplex.HomComplex
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [Limits.HasZeroObject C]
-
-/-- The Hom complex from an object in degree zero is the degreewise coyoneda complex.
-Its differential is postcomposition with the differential of the target. -/
-noncomputable def fromSingleZeroIsoPreadditiveCoyoneda (X : C) (K : CochainComplex C ℤ) :
-    HomComplex ((singleFunctor C 0).obj X) K ≅
-      ((preadditiveCoyoneda.obj (Opposite.op X)).mapHomologicalComplex (.up ℤ)).obj K :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (Cochain.fromSingleEquiv (zero_add n)).toAddCommGrpIso)
-    (fun i j _ ↦ by
-      apply AddCommGrpCat.hom_ext
-      ext z
-      obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective z i (zero_add i)
-      -- These are the native morphism-group differential and the Hom-complex differential.
-      change Cochain.fromSingleEquiv (zero_add i) (Cochain.fromSingleMk f (zero_add i)) ≫
-          K.d i j =
-        Cochain.fromSingleEquiv (zero_add j) (δ i j (Cochain.fromSingleMk f (zero_add i)))
-      rw [Cochain.δ_fromSingleMk f (zero_add i) j j (zero_add j)]
-      simp only [Cochain.fromSingleEquiv_fromSingleMk])
-
-/-- The comparison evaluates the unique possible nonzero source component of a cochain. -/
-@[simp]
-lemma fromSingleZeroIsoPreadditiveCoyoneda_hom_f_apply
-    (X : C) (K : CochainComplex C ℤ) (n : ℤ)
-    (z : Cochain ((singleFunctor C 0).obj X) K n) :
-    DFunLike.coe (F := Cochain ((singleFunctor C 0).obj X) K n →+ (X ⟶ K.X n))
-      ((fromSingleZeroIsoPreadditiveCoyoneda X K).hom.f n).hom z =
-      Cochain.fromSingleEquiv (zero_add n) z := by
-  rfl
-
-/-- The inverse comparison forms a cochain supported on the degree-zero source term. -/
-@[simp]
-lemma fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply
-    (X : C) (K : CochainComplex C ℤ) (n : ℤ) (f : X ⟶ K.X n) :
-    DFunLike.coe (F := (X ⟶ K.X n) →+ Cochain ((singleFunctor C 0).obj X) K n)
-      ((fromSingleZeroIsoPreadditiveCoyoneda X K).inv.f n).hom f =
-      Cochain.fromSingleMk f (zero_add n) := by
-  rfl
-
-end CochainComplex.HomComplex
