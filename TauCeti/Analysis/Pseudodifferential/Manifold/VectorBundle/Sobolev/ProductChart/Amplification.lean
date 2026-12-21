@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
 import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Lp
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
 import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor
@@ -53,7 +53,7 @@ approximations.
 **Classical operators.** A classical operator `P` of order `m ≥ 0` is the sum of its chart terms
 and of an operator `S` of order `-∞`, which is not a sum of chart terms. For Hermitian bundles and
 finite measures `μ` on `M` and `ν` on `N` with smooth positive densities, `S` is bounded on
-`L²(E₀, μ)` (`TauCeti.exists_continuousLinearMap_apply_toLp_eq_toLp`), so its amplification
+`L²(E₀, μ)` (`TauCeti.sectionLpExtension`), so its amplification
 `S ⊗ 1` acts on `L²(E₀, μ) ⊗̂ L²(F, ν)`, which is `L²(E₀ ⊠ F, μ ⊗ ν)`
 (`TauCeti.LpSection.completedTensorProdEquiv`). Adding the chart terms, read in
 `H⁰(M × N) = L²(M × N)`, gives for every `r ≥ m` a continuous linear map
@@ -622,7 +622,7 @@ sending every pure tensor `s ⊠ u` of smooth sections to the class of `P s ⊠ 
 (`TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
 The chart terms act from `H^r(M × N)` to `H⁰(M × N) = L²` (in the namespace `TauCeti`,
 `exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul`),
-and `S` is bounded on `L²(E₀, μ)` (`TauCeti.exists_continuousLinearMap_apply_toLp_eq_toLp`), so
+and `S` is bounded on `L²(E₀, μ)` (`TauCeti.sectionLpExtension`), so
 its amplification `S ⊗ 1` acts on `L²(E₀, μ) ⊗̂ L²(F₀, ν) = L²(E₀ ⊠ F₀, μ ⊗ ν)`
 (`TauCeti.LpSection.completedTensorProdEquiv`), which contains `H^r(M × N; E₀ ⊠ F₀)`. -/
 theorem exists_continuousLinearMap_toLp_eq_apply_tmul
@@ -670,9 +670,10 @@ theorem exists_continuousLinearMap_toLp_eq_apply_tmul
   obtain ⟨S, hS, T₁, hT₁⟩ := exists_continuousLinearMap_toLp_eq_sub_apply_tmul
     (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (F₀ := F₀) hμ hν hm hmr
     hP hψ₀ hρψ₀
-  obtain ⟨A, hA⟩ := exists_continuousLinearMap_apply_toLp_eq_toLp (μ := μ) hμ le_rfl
+  set A := sectionLpExtension 2 μ S
+  have hA := sectionLpExtension_toLp hμ
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
-      hS)
+      hS) le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top
   -- `T = (P - S) ⊗ 1 + U (A ⊗ 1) U⁻¹`, with `A` the extension of `S` to `L²` and `U` the
   -- identification of `L²` of an external tensor product with the completed tensor product.
   refine ⟨T₁ + (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₁) (V := E₁) (G := G₀)
@@ -892,9 +893,10 @@ theorem exists_continuousLinearMap_toLp_eq_tmul_apply
   obtain ⟨S, hS, T₁, hT₁⟩ := exists_continuousLinearMap_toLp_eq_tmul_sub_apply
     (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (E₀ := E₀) hμ hν hm hmr
     hQ hψ₀ hρψ₀
-  obtain ⟨A, hA⟩ := exists_continuousLinearMap_apply_toLp_eq_toLp (μ := ν) hν le_rfl
+  set A := sectionLpExtension 2 ν S
+  have hA := sectionLpExtension_toLp hν
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
-      hS)
+      hS) le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top
   -- `T = 1 ⊗ (Q - S) + U (1 ⊗ A) U⁻¹`, with `A` the extension of `S` to `L²` and `U` the
   -- identification of `L²` of an external tensor product with the completed tensor product.
   refine ⟨T₁ + (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₁)
