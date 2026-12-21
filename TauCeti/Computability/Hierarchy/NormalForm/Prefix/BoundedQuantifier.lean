@@ -248,7 +248,7 @@ theorem eval_exists_lt_iff (p : QuantifierPrefix) (b : ℕ) (R : ℕ → List �
     (eval_congr fun l => by simp).trans (not_eval_iff _ _ _).symm
   have hrhs :
       (∀ y < b, p.dual.Eval (fun l => ¬R y l) (ts y)) ↔ ¬∃ y < b, p.Eval (R y) (ts y) := by
-    simp only [← not_eval_iff]; push Not; rfl
+    simp only [← not_eval_iff, not_exists, not_and]
   exact not_iff_not.1 (hlhs.symm.trans (h.trans hrhs))
 
 /-! ### Bounded-quantifier closure for prefix pointclasses -/
