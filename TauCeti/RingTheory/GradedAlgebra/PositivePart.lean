@@ -98,8 +98,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   `TauCeti.Indecomposables.homogeneousMap_comp`: functoriality of the maps induced by graded
   algebra maps.
 * `TauCeti.Indecomposables.proj_mul`: for an augmentation `ε` such that
-  `a - algebraMap R A (ε a)` lies in `A⁺` for every `a`, the extended class map satisfies the augmentation Leibniz rule
-  `proj (a * b) = ε a • proj b + ε b • proj a`;
+  `a - algebraMap R A (ε a)` lies in `A⁺` for every `a`, the extended class map satisfies the
+  augmentation Leibniz rule `proj (a * b) = ε a • proj b + ε b • proj a`;
   `TauCeti.Indecomposables.augmentationLeibniz_iff_existsUnique_lift`: for such `ε`, a linear map
   satisfies that rule exactly when it factors uniquely through `proj`.
 
