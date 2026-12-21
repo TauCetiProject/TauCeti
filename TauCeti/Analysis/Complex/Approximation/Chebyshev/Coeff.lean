@@ -61,7 +61,7 @@ theorem chebyshevCoeff_eq_circleLaurentCoeff_add {g : ℝ → E}
       circleLaurentCoeff (fun w ↦ g w.re) 0 1 k + circleLaurentCoeff (fun w ↦ g w.re) 0 1 (-k) := by
   have h (n : ℤ) : circleLaurentCoeff (fun w ↦ g w.re) 0 1 n =
       π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by
-    rw [← fourierCoeffOn_comp_cos hg]
+    rw [← hg.fourierCoeffOn_comp_cos]
     simpa only [one_zpow, one_smul, circleMap_zero_re, one_mul] using
       zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn (fun w ↦ g w.re) 0 one_ne_zero n
   rw [chebyshevCoeff_of_ne_zero g hk, h, h]

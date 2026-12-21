@@ -100,7 +100,7 @@ theorem norm_sub_chebyshevProj_le_of_differentiableOn_bernsteinEllipse [Complete
     (hρ : 1 < ρ) (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
     (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     ‖f x - chebyshevProj (fun y : ℝ ↦ f y) n x‖ ≤ 2 * M / (ρ ^ n * (ρ - 1)) := by
-  exact (norm_sub_chebyshevProj_le_tsum (continuousOn_ofReal_of_differentiableOn hρ hf)
+  exact ((continuousOn_ofReal_of_differentiableOn hρ hf).norm_sub_chebyshevProj_le_tsum
     (summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse hρ hf) n hx).trans
       (tsum_norm_chebyshevCoeff_add_le hρ hf hM n)
 
@@ -110,7 +110,7 @@ private theorem norm_sub_chebyshevInterp_le_of_completeSpace [CompleteSpace E]
     (hρ : 1 < ρ) (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
     (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     ‖f x - chebyshevInterp (fun y : ℝ ↦ f y) n x‖ ≤ 4 * M / (ρ ^ n * (ρ - 1)) := by
-  refine (norm_sub_chebyshevInterp_le_tsum (continuousOn_ofReal_of_differentiableOn hρ hf)
+  refine ((continuousOn_ofReal_of_differentiableOn hρ hf).norm_sub_chebyshevInterp_le_two_mul_tsum
     (summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse hρ hf) n hx).trans
       ((mul_le_mul_of_nonneg_left (tsum_norm_chebyshevCoeff_add_le hρ hf hM n)
         zero_le_two).trans_eq ?_)
@@ -129,7 +129,7 @@ theorem norm_sub_chebyshevInterp_le_of_differentiableOn_bernsteinEllipse (hρ : 
   have hι (v : E) : ‖ι v‖ = ‖v‖ := UniformSpace.Completion.norm_coe v
   have h := norm_sub_chebyshevInterp_le_of_completeSpace (f := fun z ↦ ι (f z)) hρ
     (ι.differentiable.comp_differentiableOn hf) (fun z hz ↦ (hι _).trans_le (hM z hz)) n hx
-  have hmap := map_chebyshevInterp (ι.restrictScalars ℝ : E →ₗ[ℝ] UniformSpace.Completion E)
+  have hmap := (ι.restrictScalars ℝ : E →ₗ[ℝ] UniformSpace.Completion E).map_chebyshevInterp
     (fun y : ℝ ↦ f y) n x
   simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_restrictScalars'] at hmap
   rwa [← hmap, ← map_sub, hι] at h

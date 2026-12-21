@@ -239,8 +239,8 @@ theorem chebyshevInterp_node {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : �
   rw [Lagrange.eval_basis_of_ne hli hi', zero_smul]
 
 /-- A linear map sends the Chebyshev interpolant of `f` to that of its composition with `f`. -/
-theorem map_chebyshevInterp {M N : Type*} [AddCommMonoid M] [Module ℝ M] [AddCommMonoid N]
-    [Module ℝ N] (φ : M →ₗ[ℝ] N) (f : ℝ → M) (n : ℕ) (x : ℝ) :
+theorem _root_.LinearMap.map_chebyshevInterp {M N : Type*} [AddCommMonoid M] [Module ℝ M]
+    [AddCommMonoid N] [Module ℝ N] (φ : M →ₗ[ℝ] N) (f : ℝ → M) (n : ℕ) (x : ℝ) :
     φ (chebyshevInterp f n x) = chebyshevInterp (fun y ↦ φ (f y)) n x := by
   simp only [chebyshevInterp_def, map_sum, map_smul]
 

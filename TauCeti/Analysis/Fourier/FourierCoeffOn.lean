@@ -461,7 +461,7 @@ local instance fourierCoeffOnTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos�
 
 /-- The Fourier coefficients of `θ ↦ g (cos θ)` on a full period are cosine integrals
 over the half period `[0, π]`. -/
-theorem fourierCoeffOn_comp_cos {g : ℝ → E}
+theorem _root_.IntervalIntegrable.fourierCoeffOn_comp_cos {g : ℝ → E}
     (hg : IntervalIntegrable (fun θ ↦ g (Real.cos θ)) volume 0 π) (n : ℤ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (Real.cos θ)) n =
       π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by

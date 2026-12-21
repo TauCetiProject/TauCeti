@@ -37,7 +37,7 @@ projection are defined to be zero, even for nonzero constant functions.
 ## Main results
 
 * `TauCeti.chebyshevCoeff_eq_integral_measureT`: the weighted form of the coefficients.
-* `TauCeti.map_chebyshevCoeff`: continuous linear maps commute with the coefficients.
+* `ContinuousLinearMap.map_chebyshevCoeff`: continuous linear maps commute with the coefficients.
 * `TauCeti.chebyshevCoeff_T`: coefficients of a Chebyshev polynomial are Kronecker deltas.
 * `TauCeti.norm_chebyshevCoeff_le`: a bound `M` on `[-1, 1]` gives `‖a_k‖ ≤ c_k M`.
 * `TauCeti.norm_chebyshevCoeff_le_four_div_pi_mul`: the same bound gives `‖a_k‖ ≤ (4/π) M` for
@@ -205,8 +205,8 @@ theorem chebyshevCoeff_neg (f : ℝ → E) (k : ℕ) :
 
 /-- A continuous linear map sends the Chebyshev coefficients of `f` to those of its composition
 with `f`, if `f ∘ cos` is integrable on `[0, π]`. -/
-theorem map_chebyshevCoeff [CompleteSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] (φ : E →L[ℝ] F) {f : ℝ → E}
+theorem _root_.ContinuousLinearMap.map_chebyshevCoeff [CompleteSpace E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (φ : E →L[ℝ] F) {f : ℝ → E}
     (hf : IntervalIntegrable (fun θ ↦ f (Real.cos θ)) volume 0 π) (k : ℕ) :
     φ (chebyshevCoeff f k) = chebyshevCoeff (fun x ↦ φ (f x)) k := by
   have hint : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π :=

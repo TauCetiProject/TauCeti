@@ -28,11 +28,11 @@ are at most `∑_{k > n} ‖a_k‖` and `2 ∑_{k > n} ‖a_k‖`.
 
 ## Main results
 
-* `TauCeti.hasSum_chebyshevCoeff_of_summable_norm`: the series converges to `f` on `[-1, 1]`.
-* `TauCeti.hasSum_sub_chebyshevProj`, `TauCeti.hasSum_sub_chebyshevInterp`: the two error
+* `ContinuousOn.hasSum_chebyshevCoeff_of_summable_norm`: the series converges to `f` on `[-1, 1]`.
+* `ContinuousOn.hasSum_sub_chebyshevProj`, `ContinuousOn.hasSum_sub_chebyshevInterp`: the two error
   expansions.
-* `TauCeti.norm_sub_chebyshevProj_le_tsum`, `TauCeti.norm_sub_chebyshevInterp_le_tsum`: the two
-  error bounds.
+* `ContinuousOn.norm_sub_chebyshevProj_le_tsum`,
+  `ContinuousOn.norm_sub_chebyshevInterp_le_two_mul_tsum`: the two error bounds.
 
 ## References
 
@@ -49,7 +49,7 @@ open Polynomial Real MeasureTheory Set
 namespace TauCeti
 
 /-- The case of a real-valued function continuous on `ℝ` of
-`TauCeti.hasSum_chebyshevCoeff_of_summable_norm`, by Fourier series. -/
+`ContinuousOn.hasSum_chebyshevCoeff_of_summable_norm`, by Fourier series. -/
 private theorem hasSum_chebyshevCoeff_real {f : ℝ → ℝ} (hf : Continuous f)
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) (θ : ℝ) :
     HasSum (fun k : ℕ ↦ Real.cos (k * θ) * chebyshevCoeff f k) (f (Real.cos θ)) := by
@@ -60,7 +60,8 @@ private theorem hasSum_chebyshevCoeff_real {f : ℝ → ℝ} (hf : Continuous f)
       ((π⁻¹ * ∫ t in (0 : ℝ)..π, Real.cos (n * t) * f (Real.cos t) : ℝ) : ℂ) := by
     rw [Complex.ofReal_mul, ← intervalIntegral.integral_ofReal]
     simp only [Complex.ofReal_mul, ← Complex.real_smul]
-    exact fourierCoeffOn_comp_cos (g := fun x ↦ (f x : ℂ)) (hg.intervalIntegrable _ _) n
+    exact IntervalIntegrable.fourierCoeffOn_comp_cos (g := fun x ↦ (f x : ℂ))
+      (hg.intervalIntegrable _ _) n
   have h₀ : c 0 = chebyshevCoeff f 0 := by
     simp [hc, chebyshevCoeff_zero]
   have hcoe {k : ℕ} (hk : k ≠ 0) : c k = (2⁻¹ * chebyshevCoeff f k : ℝ) ∧
@@ -101,7 +102,8 @@ variable [CompleteSpace E] {f : ℝ → E}
 /-- **Convergence of absolutely convergent Chebyshev series.** If `f` is continuous on `[-1, 1]` and
 its Chebyshev coefficients `a_k` are absolutely summable, then `∑ a_k T_k(x) = f x` for every
 `x ∈ [-1, 1]`. -/
-theorem hasSum_chebyshevCoeff_of_summable_norm (hf : ContinuousOn f (Icc (-1) 1))
+theorem _root_.ContinuousOn.hasSum_chebyshevCoeff_of_summable_norm
+    (hf : ContinuousOn f (Icc (-1) 1))
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     HasSum (fun k : ℕ ↦ (Chebyshev.T ℝ k).eval x • chebyshevCoeff f k) (f x) := by
   have hsum : Summable fun k : ℕ ↦ (Chebyshev.T ℝ k).eval x • chebyshevCoeff f k := by
@@ -116,7 +118,7 @@ theorem hasSum_chebyshevCoeff_of_summable_norm (hf : ContinuousOn f (Icc (-1) 1)
   -- Compare the values of every continuous linear functional.
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ ↦ ?_
   have hφ (k : ℕ) : chebyshevCoeff (fun y ↦ φ (g y)) k = φ (chebyshevCoeff f k) := by
-    rw [← map_chebyshevCoeff φ ((hg.comp Real.continuous_cos).intervalIntegrable _ _),
+    rw [← φ.map_chebyshevCoeff ((hg.comp Real.continuous_cos).intervalIntegrable _ _),
       chebyshevCoeff_congr hgf]
   have hφs : Summable fun k ↦ ‖chebyshevCoeff (fun y ↦ φ (g y)) k‖ := by
     refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) (hs.mul_left ‖φ‖)
@@ -132,18 +134,18 @@ theorem hasSum_chebyshevCoeff_of_summable_norm (hf : ContinuousOn f (Icc (-1) 1)
 /-- **The error of the Chebyshev projection** (Trefethen, (4.8)): for `f` continuous on `[-1, 1]`
 with absolutely summable Chebyshev coefficients `a_k`, `f - f_n = ∑_{k > n} a_k T_k` on
 `[-1, 1]`. -/
-theorem hasSum_sub_chebyshevProj (hf : ContinuousOn f (Icc (-1) 1))
+theorem _root_.ContinuousOn.hasSum_sub_chebyshevProj (hf : ContinuousOn f (Icc (-1) 1))
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     HasSum (fun k : ℕ ↦ (Chebyshev.T ℝ (k + (n + 1) : ℕ)).eval x • chebyshevCoeff f (k + (n + 1)))
       (f x - chebyshevProj f n x) := by
   rw [chebyshevProj_def]
-  exact (hasSum_nat_add_iff' (n + 1)).2 (hasSum_chebyshevCoeff_of_summable_norm hf hs hx)
+  exact (hasSum_nat_add_iff' (n + 1)).2 (hf.hasSum_chebyshevCoeff_of_summable_norm hs hx)
 
 /-- **The error of Chebyshev interpolation** (Trefethen, (4.9)): for `f` continuous on `[-1, 1]`
 with absolutely summable Chebyshev coefficients `a_k`, `f - p_n = ∑_{k > n} a_k (T_k - q_k)` on
 `[-1, 1]`, where `q_k` is the interpolant of degree `n` of `T_k`. For `n ≠ 0` it is `T_m`,
 `m = chebyshevAlias n k` (`TauCeti.chebyshevInterp_T`); for `n = 0` it is the constant `1`. -/
-theorem hasSum_sub_chebyshevInterp (hf : ContinuousOn f (Icc (-1) 1))
+theorem _root_.ContinuousOn.hasSum_sub_chebyshevInterp (hf : ContinuousOn f (Icc (-1) 1))
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     HasSum (fun k : ℕ ↦ ((Chebyshev.T ℝ (k + (n + 1) : ℕ)).eval x -
         chebyshevInterp (fun y ↦ (Chebyshev.T ℝ (k + (n + 1) : ℕ)).eval y) n x) •
@@ -155,8 +157,8 @@ theorem hasSum_sub_chebyshevInterp (hf : ContinuousOn f (Icc (-1) 1))
       (chebyshevInterp f n x) := by
     simp only [chebyshevInterp_def, Finset.sum_smul, smul_eq_mul, mul_smul]
     exact hasSum_sum fun j _ ↦
-      (hasSum_chebyshevCoeff_of_summable_norm hf hs Chebyshev.node_mem_Icc).const_smul _
-  have h := (hasSum_chebyshevCoeff_of_summable_norm hf hs hx).sub hI
+      (hf.hasSum_chebyshevCoeff_of_summable_norm hs Chebyshev.node_mem_Icc).const_smul _
+  have h := (hf.hasSum_chebyshevCoeff_of_summable_norm hs hx).sub hI
   simp only [← sub_smul] at h
   -- The terms of degree at most `n` vanish, since interpolation reproduces `T_k`.
   have h₀ : ∑ k ∈ Finset.range (n + 1), ((Chebyshev.T ℝ k).eval x -
@@ -169,20 +171,21 @@ theorem hasSum_sub_chebyshevInterp (hf : ContinuousOn f (Icc (-1) 1))
 
 /-- The error of the Chebyshev projection on `[-1, 1]` is at most `∑_{k > n} ‖a_k‖`, for `f`
 continuous on `[-1, 1]` with absolutely summable Chebyshev coefficients `a_k`. -/
-theorem norm_sub_chebyshevProj_le_tsum (hf : ContinuousOn f (Icc (-1) 1))
+theorem _root_.ContinuousOn.norm_sub_chebyshevProj_le_tsum (hf : ContinuousOn f (Icc (-1) 1))
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     ‖f x - chebyshevProj f n x‖ ≤ ∑' k, ‖chebyshevCoeff f (k + (n + 1))‖ := by
-  refine (hasSum_sub_chebyshevProj hf hs n hx).norm_le_of_bounded
+  refine (hf.hasSum_sub_chebyshevProj hs n hx).norm_le_of_bounded
     ((summable_nat_add_iff (n + 1)).2 hs).hasSum fun k ↦ ?_
   rw [norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _) (Chebyshev.abs_eval_T_real_le_one _ (abs_le.2 hx))
 
 /-- The error of Chebyshev interpolation on `[-1, 1]` is at most `2 ∑_{k > n} ‖a_k‖`, for `f`
 continuous on `[-1, 1]` with absolutely summable Chebyshev coefficients `a_k`. -/
-theorem norm_sub_chebyshevInterp_le_tsum (hf : ContinuousOn f (Icc (-1) 1))
+theorem _root_.ContinuousOn.norm_sub_chebyshevInterp_le_two_mul_tsum
+    (hf : ContinuousOn f (Icc (-1) 1))
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     ‖f x - chebyshevInterp f n x‖ ≤ 2 * ∑' k, ‖chebyshevCoeff f (k + (n + 1))‖ := by
-  refine (hasSum_sub_chebyshevInterp hf hs n hx).norm_le_of_bounded
+  refine (hf.hasSum_sub_chebyshevInterp hs n hx).norm_le_of_bounded
     (((summable_nat_add_iff (n + 1)).2 hs).hasSum.mul_left 2) fun k ↦ ?_
   rw [norm_smul]
   gcongr
