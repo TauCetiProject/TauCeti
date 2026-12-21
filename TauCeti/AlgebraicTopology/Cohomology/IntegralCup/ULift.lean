@@ -144,6 +144,7 @@ theorem singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingular
 /-- **The class of the constant cocycle `1` is a right unit.** For the cup product along the
 multiplication of `ULift ℤ` (`ModuleCat.uliftTensorSelfIso`), `a ⌣ 1 = a` for every class `a` with
 values in `ULift ℤ`. -/
+@[simp]
 theorem singularCup_homologyπ_constSingularCocycle_right (p : ℕ)
     (a : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p) :
     X.singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom

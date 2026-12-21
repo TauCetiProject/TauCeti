@@ -153,6 +153,24 @@ private theorem listCoordinates_apply {A : Set ι} {l : List ι} (hl : ∀ j, j 
       (CharacterLine.toComplex _).symm (ζ ⟨l.get k, (hl _).1 (List.get_mem l k)⟩) :=
   (rfl)
 
+omit [FiniteDimensional ℝ V] in
+/-- In the orbit space, the inverse of the vertex chart sends a point of its target to the class of
+the point of the level lifting it. -/
+private theorem homeomorphOrbitRelQuotient_vertexChart_symm {v : StrongDual ℝ V}
+    (hsv : IsSmoothVertex i u c v) (hvP : v ∈ facetPolyhedron i u c)
+    [Fintype (activeSet (facetPairing i u) c v)]
+    {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
+      EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
+    (hw : w ∈ (DelzantQuotient.vertexChart hsv hi hvP).target) :
+    (DelzantQuotient.homeomorphOrbitRelQuotient i u c).toContinuousMap
+        ((DelzantQuotient.vertexChart hsv hi hvP).symm w) =
+      Quotient.mk _ ⟨DelzantQuotient.vertexLift hsv hi w,
+        DelzantQuotient.vertexLift_mem_delzantLevel hsv hi
+          (DelzantQuotient.le_of_mem_vertexChart_target hsv hi hvP hw)⟩ :=
+  (congrArg _ (DelzantQuotient.vertexChart_symm_apply hsv hi hvP
+    (DelzantQuotient.le_of_mem_vertexChart_target hsv hi hvP hw))).trans
+    (DelzantQuotient.homeomorphOrbitRelQuotient_mk _)
+
 include hΔ hi
 
 /-- Over the target of the vertex chart, the coordinate, in a principal trivialization containing
@@ -243,17 +261,17 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
   set Ψ := (complexEuclideanEquivRealProd ↑(activeSet (facetPairing i u) c v)).symm.trans
     ((listCoordinates (i := i) (u := u) hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
   have h0T : (0 : _) ∈ χ.target := DelzantQuotient.zero_mem_vertexChart_target hsv hi hvP
+  -- `φ` is the vertex chart followed by `Ψ`.
   have hφp : φ p = 0 := by
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, χ.right_inv h0T]
-    exact map_zero Ψ
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, χ.right_inv h0T,
+      ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
+  have hφ (y) : φ.symm y = χ.symm (Ψ.symm y) := by
+    rw [OpenPartialHomeomorph.transHomeomorph_symm_apply, Function.comp_apply,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph]
   set eP := trivializationAt (kernelTorus i u)
     (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) (e₀ p)
-  have hmk (w) (hw : w ∈ χ.target) : e₀ (χ.symm w) = Quotient.mk _
-      ⟨DelzantQuotient.vertexLift hsv hi w, DelzantQuotient.vertexLift_mem_delzantLevel hsv hi
-        (DelzantQuotient.le_of_mem_vertexChart_target hsv hi hvP hw)⟩ :=
-    (congrArg e₀ (DelzantQuotient.vertexChart_symm_apply hsv hi hvP
-      (DelzantQuotient.le_of_mem_vertexChart_target hsv hi hvP hw))).trans
-      (DelzantQuotient.homeomorphOrbitRelQuotient_mk _)
+  have hmk (w) (hw : w ∈ χ.target) : e₀ (χ.symm w) = _ :=
+    homeomorphOrbitRelQuotient_vertexChart_symm hi hsv hvP hw
   obtain ⟨g, hg, hgw⟩ := hΔ.exists_continuousAt_trivializationAt_vertexLift hi hsv hvP (e₀ p)
     (hmk 0 h0T ▸ mem_baseSet_trivializationAt _ _ _)
   -- The facet section of `l k` reads as `y_k` times the facet character of `g`.
@@ -262,8 +280,10 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
     (fun k ↦ (continuous_subtypeVal.comp (facetCharacter i u (l.get k)).continuous)
       |>.continuousAt.comp (ContinuousAt.comp (by rwa [map_zero]) Ψ.symm.continuous.continuousAt))
   refine ⟨_, hφp ▸ hA.congr_of_eventuallyEq ?_,
-    det_pi_lsmul_comp_proj_ne_zero fun _ ↦ Circle.coe_ne_zero _⟩
-  have hpsrc : p ∈ φ.source := χ.map_target h0T
+    det_piMap_lsmul_ne_zero fun _ ↦ Circle.coe_ne_zero _⟩
+  have hpsrc : p ∈ φ.source := by
+    rw [OpenPartialHomeomorph.transHomeomorph_source]
+    exact χ.map_target h0T
   -- Near the centre, `Ψ⁻¹ y` lies in the target of the chart and over the base set of `eP`.
   filter_upwards [Ψ.symm.continuous.continuousAt.eventually_mem (by
       rw [map_zero]; exact χ.open_target.mem_nhds h0T),
@@ -273,10 +293,9 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
         exact mem_baseSet_trivializationAt _ _ _))] with y hw hb
   funext k
   have hj : l.get k ∈ activeSet (facetPairing i u) c v := (hl _).1 (List.get_mem l k)
-  have h1 : e₀ (φ.symm y) = _ := hmk _ hw
-  rw [Function.comp_apply, h1] at hb
+  rw [Function.comp_apply, hφ, hmk _ hw] at hb
   simp only [Trivialization.pullback_apply, Pullback.lift_mk]
-  rw [h1, hΔ.trivializationAt_facetSection_mk_snd hi _ _ hb, hgw _ hw]
+  rw [hφ, hmk _ hw, hΔ.trivializationAt_facetSection_mk_snd hi _ _ hb, hgw _ hw]
   -- The remaining factor is the coordinate of the lift at `l k`, which is `y k`.
   congr 1
   conv_rhs => rw [← Ψ.apply_symm_apply y]
@@ -362,7 +381,8 @@ theorem span_facetMonomial_eq_top {v : StrongDual ℝ V}
     exact TopCat.uliftIntegralCohomologyEquiv_homologyπ_constSingularCocycle
       (TopCat.of (DelzantQuotient i u c)) ▸ span_singularCohomologyZeroOne_eq_top
   | cons j l =>
-    have hlen := hΔ.length_eq_finrank_of_forall_mem_iff hi hv hl hnd
+    have hlen : (j :: l).length = finrank ℝ V := by
+      rw [(hΔ.isSmoothVertex v hv).length_eq_finrank hl hnd, hi.finrank_eq]
     obtain ⟨o⟩ : Nonempty (HomologicalOrientation (DelzantQuotient i u c) 𝐄
         (2 * (j :: l).length)) := by
       rw [hlen]
@@ -383,8 +403,7 @@ theorem span_facetRingCohomologyMap_pointClass_eq_top :
   set l := (activeSet (facetPairing i u) c v).toFinset.toList
   have hl (j : ι) : j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v := by simp [l]
   have hnd : l.Nodup := Finset.nodup_toList _
-  have hlen : l.length = finrank ℤ N := by
-    rw [hΔ.length_eq_finrank_of_forall_mem_iff hi hv hl hnd, hi.finrank_eq]
+  have hlen : l.length = finrank ℤ N := (hΔ.isSmoothVertex v hv).length_eq_finrank hl hnd
   have h := congrArg (fun x ↦ x (finrank ℤ N)) (hΔ.facetRingAlgHom_apply_coe hi
     ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩)
   simp only [DirectSum.of_eq_same] at h

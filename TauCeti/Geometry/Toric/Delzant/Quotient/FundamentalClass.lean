@@ -70,8 +70,6 @@ computation is not made here.
 * `TauCeti.Toric.IsDelzant.facetMonomial_mem_range_singularCohomologyπ_compl_singleton`: the
   facet monomial of a vertex comes from the cohomology relative to the complement of the point over
   the vertex.
-* `TauCeti.Toric.IsDelzant.length_eq_finrank_of_forall_mem_iff`: a list enumerating the facets
-  through a vertex once each has length `n`.
 * `TauCeti.Toric.IsDelzant.span_facetMonomial_eq_top_iff_isUnit_localEval`: the facet monomial
   of a vertex generates `H²ⁿ(M_Δ; ℤ)` exactly when its local evaluation at a point carrying it is
   `±1`.
@@ -171,20 +169,6 @@ theorem facetMonomial_mem_range_singularCohomologyπ_compl_singleton
   rwa [DelzantQuotient.setOf_exists_reducedMomentMap_apply_ne_eq_compl_singleton hβ hi hv hl hp]
     at h
 
-omit [Fintype ι] [FiniteDimensional ℝ V] in
-/-- A list enumerating the facets through a vertex of `Δ` once each has length the dimension of
-`V`. -/
-theorem length_eq_finrank_of_forall_mem_iff {v : StrongDual ℝ V}
-    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
-    {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v) (hnd : l.Nodup) :
-    l.length = finrank ℝ V := by
-  classical
-  rw [← hi.finrank_eq, ← (hΔ.isSmoothVertex v hv).ncard_activeSet,
-    ← List.toFinset_card_of_nodup hnd, ← ncard_coe_finset]
-  congr 1
-  ext j
-  simp [hl]
-
 /-- **The facet monomial of a vertex generates the top cohomology exactly when its local
 evaluation is `±1`.** Let `v` be a vertex of `Δ`, `p` a point of `M_Δ`, `l` a list enumerating the
 facets through `v` once each, and `o` a homological orientation of `M_Δ`. For every class
@@ -213,7 +197,8 @@ theorem span_facetMonomial_eq_top_iff_isUnit_localEval
   have := hi.t2Space_delzantQuotient (u := u) (c := c)
   have := compactSpace_delzantQuotient (c := c) hΔ.isBounded
   -- `l` lists the `n` facets through the smooth vertex `v`, so `M_Δ` has dimension `2 · #l`.
-  have hlen := hΔ.length_eq_finrank_of_forall_mem_iff hi hv hl hnd
+  have hlen : l.length = finrank ℝ V := by
+    rw [(hΔ.isSmoothVertex v hv).length_eq_finrank hl hnd, hi.finrank_eq]
   have hn : finrank ℝ 𝐄 = 2 * l.length := by
     rw [hΔ.finrank_delzantQuotientModelSpace hi, hlen]
   rw [hΔ.span_singleton_eq_top_iff_isUnit_evalFundamentalClass hi o hn, ← hr,
