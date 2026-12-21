@@ -30,6 +30,16 @@ construction of outgoing completions: if the linear terms of degree `k + 1` come
 hyperplanes, adjoining finitely many outgoing walls with pure birth logarithms of order `k + 1`
 makes the diagram consistent at order `k + 1`.
 
+The consistency argument for a closed corrected cochain follows
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Consistency.lean`, and the central
+step follows `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Step.lean`, building on
+the pairing and exactness arguments of
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Pairing.lean` and
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Potential.lean`, in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors.
+
 ## Main results
 
 * `DirectedDiagram.JointSweepCorrection.isLevelConsistent_succ_sum`: a swept correction whose
