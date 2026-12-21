@@ -40,15 +40,13 @@ def homeomorphProd : (N ⋊[φ] G) ≃ₜ N × G :=
 /-- The coordinate homeomorphism sends an element to its pair of coordinates. -/
 @[simp]
 theorem homeomorphProd_apply (x : N ⋊[φ] G) : homeomorphProd x = (x.left, x.right) := by
-  rw [homeomorphProd]
-  rfl
+  simp [homeomorphProd]
 
 /-- The inverse coordinate homeomorphism constructs a semidirect product element. -/
 @[simp]
 theorem homeomorphProd_symm_apply (x : N × G) :
     (homeomorphProd (φ := φ)).symm x = ⟨x.1, x.2⟩ := by
-  rw [homeomorphProd]
-  rfl
+  ext <;> simp [homeomorphProd]
 
 /-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. -/
 def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G where
@@ -60,15 +58,15 @@ def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G whe
 @[simp]
 theorem continuousMulEquivProd_apply (x : N ⋊[(1 : G →* MulAut N)] G) :
     continuousMulEquivProd x = (x.left, x.right) := by
-  rw [continuousMulEquivProd]
-  rfl
+  change mulEquivProd x = (x.left, x.right)
+  simp
 
 /-- The inverse continuous multiplicative equivalence for the trivial action forms the pair. -/
 @[simp]
 theorem continuousMulEquivProd_symm_apply (x : N × G) :
     (continuousMulEquivProd (N := N) (G := G)).symm x = ⟨x.1, x.2⟩ := by
-  rw [continuousMulEquivProd]
-  rfl
+  apply continuousMulEquivProd.injective
+  simp only [ContinuousMulEquiv.apply_symm_apply, continuousMulEquivProd_apply]
 
 /-- A map into a semidirect product is continuous exactly when both coordinates are. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → N ⋊[φ] G} :
@@ -76,6 +74,13 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → N ⋊[φ] G} 
   rw [← homeomorphProd.comp_continuous_iff]
   simpa only [Function.comp_def, homeomorphProd_apply] using
     (continuous_prodMk (f := fun x ↦ (f x).left) (g := fun x ↦ (f x).right))
+
+/-- Continuous coordinates define a continuous map into a semidirect product. -/
+@[fun_prop]
+theorem _root_.Continuous.semidirectProduct_mk {X : Type*} [TopologicalSpace X]
+    {f : X → N} {g : X → G} (hf : Continuous f) (hg : Continuous g) :
+    Continuous (fun x ↦ (⟨f x, g x⟩ : N ⋊[φ] G)) :=
+  continuous_iff.mpr ⟨hf, hg⟩
 
 /-- The normal coordinate projection is continuous. -/
 @[fun_prop]
@@ -90,12 +95,12 @@ theorem continuous_right : Continuous (right : (N ⋊[φ] G) → G) :=
 /-- The inclusion of the normal factor is continuous. -/
 @[fun_prop]
 theorem continuous_inl : Continuous (inl : N → N ⋊[φ] G) :=
-  continuous_iff.mpr ⟨continuous_id, continuous_const⟩
+  continuous_id.semidirectProduct_mk continuous_const
 
 /-- The inclusion of the acting factor is continuous. -/
 @[fun_prop]
 theorem continuous_inr : Continuous (inr : G → N ⋊[φ] G) :=
-  continuous_iff.mpr ⟨continuous_const, continuous_id⟩
+  continuous_const.semidirectProduct_mk continuous_id
 
 /-- The projection homomorphism to the acting group is continuous. -/
 @[fun_prop]
@@ -117,6 +122,27 @@ theorem isClosedEmbedding_inl_iff : IsClosedEmbedding (inl : N → N ⋊[φ] G) 
     range_inl_eq_ker_rightHom, MonoidHom.coe_ker]
   exact (isOpenMap_rightHom.isQuotientMap continuous_rightHom rightHom_surjective).isClosed_preimage
 
+/-- The inclusion of the acting factor is a topological embedding. -/
+theorem isEmbedding_inr : IsEmbedding (inr : G → N ⋊[φ] G) :=
+  homeomorphProd.symm.isEmbedding.comp (isEmbedding_prodMkRight 1)
+
+/-- The inclusion of the acting factor is a closed embedding exactly when the identity of the
+normal group is closed. -/
+theorem isClosedEmbedding_inr_iff : IsClosedEmbedding (inr : G → N ⋊[φ] G) ↔
+    IsClosed ({1} : Set N) := by
+  rw [isClosedEmbedding_iff, and_iff_right isEmbedding_inr]
+  have hr : Set.range (inr : G → N ⋊[φ] G) = left ⁻¹' {1} := by
+    ext x
+    constructor
+    · rintro ⟨g, rfl⟩
+      rfl
+    · intro hx
+      exact ⟨x.right, SemidirectProduct.ext hx.symm rfl⟩
+  rw [hr]
+  have ho : IsOpenMap (left : (N ⋊[φ] G) → N) :=
+    isOpenMap_fst.comp homeomorphProd.isOpenMap
+  exact (ho.isQuotientMap continuous_left (fun n ↦ ⟨inl n, rfl⟩)).isClosed_preimage
+
 /-- The natural map of semidirect products is continuous exactly when both of its coordinate
 homomorphisms are continuous. -/
 theorem continuous_map_iff {N' G' : Type*} [Group N'] [Group G']
@@ -132,19 +158,37 @@ theorem continuous_map_iff {N' G' : Type*} [Group N'] [Group G']
     simp [Function.comp_def, Prod.map]
   rw [he, continuous_prodMap_iff]
 
+/-- Compatible continuous coordinate homomorphisms define a continuous semidirect product map. -/
+@[fun_prop]
+theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
+  (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
+
+/-- A jointly continuous action gives continuous multiplication on the semidirect product. -/
+theorem continuousMul_of_continuous_action [ContinuousMul N] [ContinuousMul G]
+    (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : ContinuousMul (N ⋊[φ] G) where
+  continuous_mul := by
+    exact ((continuous_left.comp continuous_fst).mul
+      (h.comp ((continuous_right.comp continuous_fst).prodMk
+        (continuous_left.comp continuous_snd)))).semidirectProduct_mk
+      ((continuous_right.comp continuous_fst).mul (continuous_right.comp continuous_snd))
+
+/-- A jointly continuous action gives continuous inversion on the semidirect product. -/
+theorem continuousInv_of_continuous_action [ContinuousInv N] [ContinuousInv G]
+    (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : ContinuousInv (N ⋊[φ] G) where
+  continuous_inv :=
+    (h.comp (continuous_right.inv.prodMk continuous_left.inv)).semidirectProduct_mk
+      continuous_right.inv
+
 /-- A semidirect product of topological groups is a topological group when the action is
 jointly continuous. -/
 theorem isTopologicalGroup_of_continuous_action [IsTopologicalGroup N] [IsTopologicalGroup G]
     (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : IsTopologicalGroup (N ⋊[φ] G) where
-  continuous_mul := by
-    apply continuous_iff.mpr
-    exact ⟨(continuous_left.comp continuous_fst).mul
-      (h.comp ((continuous_right.comp continuous_fst).prodMk
-        (continuous_left.comp continuous_snd))),
-      (continuous_right.comp continuous_fst).mul (continuous_right.comp continuous_snd)⟩
-  continuous_inv := by
-    apply continuous_iff.mpr
-    exact ⟨h.comp (continuous_right.inv.prodMk continuous_left.inv), continuous_right.inv⟩
+  toContinuousMul := continuousMul_of_continuous_action h
+  toContinuousInv := continuousInv_of_continuous_action h
 
 /-- Joint continuity of the defining action follows from continuous multiplication in the
 semidirect product. -/
@@ -154,6 +198,14 @@ theorem continuous_action [ContinuousMul (N ⋊[φ] G)] :
     ((continuous_inl (φ := φ)).comp continuous_snd))).congr ?_
   intro p
   simp
+
+/-- With continuous multiplication on both factors, multiplication on the semidirect product
+is continuous exactly when the action is jointly continuous. -/
+theorem continuousMul_iff [ContinuousMul N] [ContinuousMul G] :
+    ContinuousMul (N ⋊[φ] G) ↔ Continuous (fun p : G × N ↦ φ p.1 p.2) :=
+  ⟨fun h ↦ by
+    let := h
+    exact continuous_action (φ := φ), continuousMul_of_continuous_action⟩
 
 /-- A semidirect product of topological groups is a topological group exactly when its action
 is jointly continuous. -/
