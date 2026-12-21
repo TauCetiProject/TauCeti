@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Regular.Free
+public import TauCeti.RingTheory.AdicCompletion.Regular.Basis
 public import TauCeti.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Module.Torsion.Finite
-import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.RingTheory.AdicCompletion.Regular.Basis
 
 /-!
 # Invariants and coinvariants of a power series module
@@ -58,13 +56,7 @@ theorem free_iff_torsionBy_X_eq_bot_and_free_quotSMulTop [Module.Finite R⟦X⟧
     exact ⟨Module.Flat.isSMulRegular_of_nonZeroDivisors
       (MvPowerSeries.X_mem_nonZeroDivisors (i := ())), inferInstance⟩
   rintro ⟨h, hf⟩
-  let b := (Module.Free.chooseBasis (R⟦X⟧ ⧸ I) (QuotSMulTop (X : R⟦X⟧) M)).map
-    (QuotSMulTop.quotSpanSingletonSMulTopEquiv (X : R⟦X⟧) M).symm
-  choose v hv using fun i ↦ Submodule.Quotient.mk_surjective _ (b i)
-  refine Module.Free.of_basis (Module.Basis.mk (b.linearIndependent_lift v hv rfl h) ?_)
-  apply Submodule.le_of_map_mkQ_le_map_mkQ_of_le_jacobson Module.Finite.fg_top
-    (IsAdicComplete.le_jacobson I)
-  rw [Submodule.map_mkQ_span_eq_restrictScalars_span (J := I) hv, b.span_eq]
-  exact le_top
+  exact (Module.free_quotSMulTop_iff_free_of_isHausdorff R⟦X⟧ M
+    ((Ideal.span_singleton_le_iff_mem _).mp (IsAdicComplete.le_jacobson I)) h).mp hf
 
 end PowerSeries
