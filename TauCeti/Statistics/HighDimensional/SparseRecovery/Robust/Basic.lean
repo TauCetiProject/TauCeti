@@ -43,6 +43,8 @@ bound on `‖v_{B₀}‖`.
 * `Matrix.HasRIP.hasRobustNullspace`: restricted isometry of order `2s` with constant `δ` and
   `δ < 4 √(1 - δ²)` gives the robust nullspace property with
   `ρ = 4δ / (4 √(1 - δ²) - δ)` and `τ = 4 √(1 + δ) / (4 √(1 - δ²) - δ)`.
+* `Matrix.HasRIP.hasRobustNullspace_of_lt`: any RIP bound `0 ≤ δ < 4/√41` gives explicit
+  coefficients `0 ≤ ρ < 1` and `τ > 0`, including `ρ = 0` and `τ = 1` at zero deviation.
 * `Matrix.hasRobustNullspace_of_restrictedIsometryConstant_lt`: the explicit coefficients
   satisfy `0 ≤ ρ < 1` and `τ > 0` below the threshold `4/√41`.
 * `Matrix.hasRobustNullspace_of_rip`: for `δ < 4/√41` the constants can be chosen with
@@ -59,6 +61,10 @@ bound on `‖v_{B₀}‖`.
   the case `p = 2` of `Matrix.lpNorm_sub_le_of_isMinOn`.
 * `Matrix.stable_recovery_of_rip`: stable recovery under restricted isometry of order `2s` with
   constant `δ < 4/√41`.
+* `Matrix.HasRIP.stable_recovery_of_lt`: explicit error bounds for a fixed RIP bound
+  `0 ≤ δ < 4/√41`, with `C = 2` and `D = 6` at `δ = 0`.
+* `Matrix.isBasisPursuitSolution_iff_of_restrictedIsometryConstant_lt`: unique recovery
+  of every `s`-sparse signal below the threshold, including `s = 0`.
 
 ## References
 
@@ -186,11 +192,10 @@ theorem hasRobustNullspace (hA : A.HasRIP (2 * s) δ) (hδ : δ < 4 * √(1 - δ
 
 end HasRIP
 
--- The threshold makes the numerator of the robust coefficient smaller than its denominator.
-private theorem five_mul_lt_four_mul_sqrt {d : ℝ} (hdlt : d < 4 / √41) :
-    5 * d < 4 * √(1 - d ^ 2) := by
-  rcases lt_or_ge d 0 with hd0 | hd0
-  · linarith [Real.sqrt_nonneg (1 - d ^ 2)]
+-- The scalar bounds are uniform in the matrix and the sparsity order.
+private theorem robustNullspace_bounds {d : ℝ} (hd0 : 0 ≤ d) (hdlt : d < 4 / √41) :
+    d < 4 * √(1 - d ^ 2) ∧ 0 ≤ d / (√(1 - d ^ 2) - d / 4) ∧
+      d / (√(1 - d ^ 2) - d / 4) < 1 ∧ 0 < √(1 + d) / (√(1 - d ^ 2) - d / 4) := by
   have hd : d * √41 < 4 := (lt_div_iff₀ (by positivity)).1 hdlt
   have h41 : √41 ^ 2 = 41 := Real.sq_sqrt (by norm_num)
   have hd2 : 41 * d ^ 2 < 16 := by
@@ -198,30 +203,39 @@ private theorem five_mul_lt_four_mul_sqrt {d : ℝ} (hdlt : d < 4 / √41) :
     rw [mul_pow, h41] at this
     linarith
   have hR2 : √(1 - d ^ 2) ^ 2 = 1 - d ^ 2 := Real.sq_sqrt (by nlinarith)
-  nlinarith [Real.sqrt_nonneg (1 - d ^ 2)]
+  have h5 : 5 * d < 4 * √(1 - d ^ 2) := by nlinarith [Real.sqrt_nonneg (1 - d ^ 2)]
+  have hden : 0 < √(1 - d ^ 2) - d / 4 := by linarith
+  exact ⟨by linarith, div_nonneg hd0 hden.le, (div_lt_one hden).2 (by linarith),
+    div_pos (by positivity) hden⟩
 
-/-- **Explicit robust nullspace constants** (Foucart–Rauhut, Thm 6.13). Below the threshold
-`4/√41`, the optimal restricted isometry constant gives an admissible pair of coefficients,
-including `ρ = 0` and `τ = 1` when the Gram deviations vanish. -/
-theorem hasRobustNullspace_of_restrictedIsometryConstant_lt {A : Matrix m ι ℝ} {s : ℕ}
-    (hδ : A.restrictedIsometryConstant (2 * s) < 4 / √41) :
-    let δ := A.restrictedIsometryConstant (2 * s)
-    let ρ := δ / (√(1 - δ ^ 2) - δ / 4)
-    let τ := √(1 + δ) / (√(1 - δ ^ 2) - δ / 4)
-    0 ≤ ρ ∧ ρ < 1 ∧ 0 < τ ∧ A.HasRobustNullspace s ρ τ := by
-  intro δ ρ τ
-  have h0 : 0 ≤ δ := A.restrictedIsometryConstant_nonneg _
-  have h5 := five_mul_lt_four_mul_sqrt hδ
-  have hden : 0 < √(1 - δ ^ 2) - δ / 4 := by linarith
-  refine ⟨div_nonneg h0 hden.le, (div_lt_one hden).2 (by linarith),
-    div_pos (by positivity) hden, ?_⟩
+/-- **Explicit robust nullspace constants** (Foucart–Rauhut, Thm 6.13). Every nonnegative
+RIP bound below `4/√41` gives admissible coefficients, with `ρ = 0` and `τ = 1` at `δ = 0`. -/
+theorem HasRIP.hasRobustNullspace_of_lt {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+    (hA : A.HasRIP (2 * s) δ) (h0 : 0 ≤ δ) (hδ : δ < 4 / √41) :
+    0 ≤ δ / (√(1 - δ ^ 2) - δ / 4) ∧ δ / (√(1 - δ ^ 2) - δ / 4) < 1 ∧
+      0 < √(1 + δ) / (√(1 - δ ^ 2) - δ / 4) ∧
+      A.HasRobustNullspace s (δ / (√(1 - δ ^ 2) - δ / 4))
+        (√(1 + δ) / (√(1 - δ ^ 2) - δ / 4)) := by
+  obtain ⟨hlt, hρ0, hρ, hτ⟩ := robustNullspace_bounds h0 hδ
+  refine ⟨hρ0, hρ, hτ, ?_⟩
   have scale (x : ℝ) :
       x / (√(1 - δ ^ 2) - δ / 4) = 4 * x / (4 * √(1 - δ ^ 2) - δ) := by
     rw [← mul_div_mul_left x _ (by norm_num : (4 : ℝ) ≠ 0)]
     ring_nf
-  dsimp only [ρ, τ]
   rw [scale, scale]
-  exact (A.hasRIP_restrictedIsometryConstant _).hasRobustNullspace (by linarith)
+  exact hA.hasRobustNullspace hlt
+
+/-- The optimal restricted isometry constant of order `2s` gives explicit robust nullspace
+coefficients whenever it is below `4/√41`. -/
+theorem hasRobustNullspace_of_restrictedIsometryConstant_lt {A : Matrix m ι ℝ} {s : ℕ}
+    {δ : ℝ} (hδA : A.restrictedIsometryConstant (2 * s) = δ) (hδ : δ < 4 / √41) :
+    0 ≤ δ / (√(1 - δ ^ 2) - δ / 4) ∧ δ / (√(1 - δ ^ 2) - δ / 4) < 1 ∧
+      0 < √(1 + δ) / (√(1 - δ ^ 2) - δ / 4) ∧
+      A.HasRobustNullspace s (δ / (√(1 - δ ^ 2) - δ / 4))
+        (√(1 + δ) / (√(1 - δ ^ 2) - δ / 4)) := by
+  subst δ
+  exact (A.hasRIP_restrictedIsometryConstant _).hasRobustNullspace_of_lt
+    (A.restrictedIsometryConstant_nonneg _) hδ
 
 /-- **Foucart–Rauhut, Thm 6.13.** For `δ < 4/√41` there are constants `0 < ρ < 1` and `τ > 0`,
 depending only on `δ`, such that every matrix with the restricted isometry property of order
@@ -231,16 +245,14 @@ theorem hasRobustNullspace_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
     ∃ ρ τ : ℝ, 0 < ρ ∧ ρ < 1 ∧ 0 < τ ∧
       ∀ (n p s : ℕ) (A : Matrix (Fin n) (Fin p) ℝ), HasRIP A (2 * s) δ →
         HasRobustNullspace A s ρ τ := by
-  -- Apply `Matrix.HasRIP.hasRobustNullspace` at `d = max δ 0`, where `5 d < 4 √(1 - d²)`.
   set d := max δ 0
   have hd0 : 0 ≤ d := le_max_right _ _
-  have h5 := five_mul_lt_four_mul_sqrt (d := d) (max_lt hδ (by positivity))
-  have hden : 0 < 4 * √(1 - d ^ 2) - d := by linarith
-  refine ⟨max (4 * d / (4 * √(1 - d ^ 2) - d)) (1 / 2), 4 * √(1 + d) / (4 * √(1 - d ^ 2) - d),
-    lt_max_of_lt_right (by norm_num), max_lt ((div_lt_one hden).2 (by linarith)) (by norm_num),
-    div_pos (mul_pos four_pos (Real.sqrt_pos.2 (by linarith))) hden, fun n p s A hA ↦ ?_⟩
-  exact ((hA.mono le_rfl (le_max_left δ 0)).hasRobustNullspace (by linarith)).mono
-    (le_max_left _ _) le_rfl
+  have hdlt : d < 4 / √41 := max_lt hδ (by positivity)
+  obtain ⟨_, _, hρ, hτ⟩ := robustNullspace_bounds hd0 hdlt
+  refine ⟨max (d / (√(1 - d ^ 2) - d / 4)) (1 / 2), √(1 + d) / (√(1 - d ^ 2) - d / 4),
+    lt_max_of_lt_right (by norm_num), max_lt hρ (by norm_num), hτ, fun n p s A hA ↦ ?_⟩
+  obtain ⟨_, _, _, h⟩ := (hA.mono le_rfl (le_max_left δ 0)).hasRobustNullspace_of_lt hd0 hdlt
+  exact h.mono (le_max_left _ _) le_rfl
 
 /-! ### Stable recovery -/
 
@@ -463,5 +475,45 @@ theorem stable_recovery_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
   exact ⟨2 * (1 + ρ) ^ 2 / (1 - ρ), 2 * (3 + ρ) * τ / (1 - ρ), by positivity, by positivity,
     fun n p s A hs hA β y η hβ βs hβs hmin ↦
       stable_recovery hs hρ0.le hρ1 hτ.le (h n p s A hA) β y hβ hβs hmin⟩
+
+variable {A : Matrix m ι ℝ} {s : ℕ}
+
+/-- Explicit ℓ¹ and Euclidean error bounds for every feasible ℓ¹ minimizer at noise radius
+`η`, uniform over matrices with the same restricted isometry bound of order `2s`. -/
+theorem HasRIP.stable_recovery_of_lt {δ : ℝ} (hA : A.HasRIP (2 * s) δ)
+    (h0 : 0 ≤ δ) (hδ : δ < 4 / √41) (hs : 0 < s)
+    (x : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ m) {η : ℝ} (hx : ‖toEuclideanLin A x - y‖ ≤ η)
+    {b : EuclideanSpace ℝ ι} (hb : ‖toEuclideanLin A b - y‖ ≤ η)
+    (hmin : IsMinOn (fun z : EuclideanSpace ℝ ι ↦ z.restrictedL1Norm univ)
+      {z | ‖toEuclideanLin A z - y‖ ≤ η} b) :
+    (b - x).restrictedL1Norm univ ≤
+        2 * (1 + δ / (√(1 - δ ^ 2) - δ / 4)) ^ 2 / (1 - δ / (√(1 - δ ^ 2) - δ / 4)) *
+          x.bestSparseL1Error s +
+        2 * (3 + δ / (√(1 - δ ^ 2) - δ / 4)) * (√(1 + δ) / (√(1 - δ ^ 2) - δ / 4)) /
+          (1 - δ / (√(1 - δ ^ 2) - δ / 4)) * √(s : ℝ) * η ∧
+      ‖b - x‖ ≤
+        2 * (1 + δ / (√(1 - δ ^ 2) - δ / 4)) ^ 2 / (1 - δ / (√(1 - δ ^ 2) - δ / 4)) *
+          x.bestSparseL1Error s / √(s : ℝ) +
+        2 * (3 + δ / (√(1 - δ ^ 2) - δ / 4)) * (√(1 + δ) / (√(1 - δ ^ 2) - δ / 4)) /
+          (1 - δ / (√(1 - δ ^ 2) - δ / 4)) * η := by
+  obtain ⟨hρ0, hρ, hτ, h⟩ := hA.hasRobustNullspace_of_lt h0 hδ
+  exact stable_recovery hs hρ0 hρ hτ.le h x y hx hb hmin
+
+/-- Below the restricted isometry threshold, an `s`-sparse vector is the unique basis
+pursuit solution for its measurements. This includes order zero. -/
+theorem isBasisPursuitSolution_iff_of_restrictedIsometryConstant_lt
+    (hδ : A.restrictedIsometryConstant (2 * s) < 4 / √41)
+    (x : EuclideanSpace ℝ ι) (hx : hammingNorm (WithLp.ofLp x) ≤ s) (b : EuclideanSpace ℝ ι) :
+    A.IsBasisPursuitSolution (toEuclideanLin A x) b ↔ b = x := by
+  -- The cardinality of this support is the definition of the Hamming norm.
+  have hS : #{j | x j ≠ 0} ≤ s := hx
+  refine (A.hasRestrictedNullspace_iff_basisPursuit {j | x j ≠ 0}).1 ?_
+    x (fun j hj ↦ by simpa using hj) b
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · rw [card_eq_zero.mp (Nat.eq_zero_of_le_zero hS)]
+    exact A.hasRestrictedNullspace_empty
+  obtain ⟨_, hρ, _, hA⟩ :=
+    hasRobustNullspace_of_restrictedIsometryConstant_lt (A := A) (s := s) rfl hδ
+  exact (hA.hasRobustNullspaceAt hs hS).hasStableNullspace.hasRestrictedNullspace hρ
 
 end Matrix
