@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
@@ -35,12 +36,14 @@ suprema are taken in `[0, ∞]`. The measure is arbitrary, and the time index is
 * `TauCeti.TendstoUcp.tendstoInMeasure`: convergence in ucp implies convergence in measure at each
   time. The converse holds when the intervals `Iic T` are finite, in particular on `ℕ`:
   `TauCeti.tendstoUcp_iff_forall_tendstoInMeasure`.
+* `TauCeti.tendstoUcp_iff_tendstoInMeasure_uniformFun`: convergence in ucp is convergence in
+  measure, for every `T`, of the paths restricted to `Iic T`, in the space `Iic T →ᵤ G`.
 * `TauCeti.TendstoUcp.uniformContinuous_comp`, `TauCeti.TendstoUcp.prodMk`: convergence in ucp is
   preserved by uniformly continuous maps and by pairing, hence by sums, differences and continuous
   linear maps.
 * `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: a sequence converging in ucp has a
   subsequence which converges almost surely, uniformly on every interval `Iic T`.
-* `TauCeti.TendstoUcp.ae_eq`: limits in ucp are unique up to indistinguishability.
+* `TauCeti.TendstoUcp.indist`: limits in ucp are unique up to indistinguishability.
 * `TauCeti.TendstoUcp.stronglyAdapted`: a limit in ucp of processes adapted to a complete filtration
   is adapted.
 
@@ -106,10 +109,19 @@ theorem tendstoUcp_of_ne_top (h : ∀ (T : ι) (ε : ℝ≥0∞), 0 < ε → ε 
     (h T (min ε 1) (lt_min hε one_pos) (min_lt_of_right_lt ENNReal.one_lt_top).ne)
     (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω hω ↦ (min_le_left ε 1).trans hω
 
+/-- Convergence uniformly on compacts in probability is convergence in measure, for every time `T`,
+of the paths restricted to `Iic T` in the space `Iic T →ᵤ G` of uniform convergence. -/
+theorem tendstoUcp_iff_tendstoInMeasure_uniformFun : TendstoUcp P Y Z ↔ ∀ T : ι,
+    TendstoInMeasure P (fun n ω ↦ UniformFun.ofFun fun t : Iic T ↦ Y n t ω) atTop
+      (fun ω ↦ UniformFun.ofFun fun t : Iic T ↦ Z t ω) := by
+  have h (n : ℕ) (T : ι) (ω : Ω) : edist (UniformFun.ofFun fun t : Iic T ↦ Y n t ω)
+      (UniformFun.ofFun fun t : Iic T ↦ Z t ω) = ⨆ t ≤ T, ‖Y n t ω - Z t ω‖ₑ := by
+    simp [UniformFun.edist_def, iSup_subtype, eDist_eq_eNorm_sub]
+  simp only [TendstoUcp, TendstoInMeasure, h]
+
 /-- A constant sequence of processes converges uniformly on compacts in probability. -/
-theorem tendstoUcp_const (Z : ι → Ω → G) : TendstoUcp P (fun _ ↦ Z) Z := by
-  intro T ε hε
-  simp [hε.ne']
+theorem tendstoUcp_const (Z : ι → Ω → G) : TendstoUcp P (fun _ ↦ Z) Z :=
+  tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun _ ↦ tendstoInMeasure_const _
 
 namespace TendstoUcp
 
@@ -157,31 +169,22 @@ theorem of_absolutelyContinuous {Q : Measure Ω} [IsFiniteMeasure Q] (h : Tendst
 
 /-- Convergence uniformly on compacts in probability is preserved by uniformly continuous maps. -/
 theorem uniformContinuous_comp {Φ : G → G'} (h : TendstoUcp P Y Z) (hΦ : UniformContinuous Φ) :
-    TendstoUcp P (fun n t ω ↦ Φ (Y n t ω)) (fun t ω ↦ Φ (Z t ω)) := by
-  intro T ε hε
-  obtain ⟨η, hη, hηε⟩ := exists_between hε
-  obtain ⟨δ, hδ, hΦδ⟩ := EMetric.uniformContinuous_iff.1 hΦ η hη
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h T δ hδ)
-    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω hω ↦ ?_
-  rw [mem_ofPred_eq] at hω ⊢
-  by_contra! hlt
-  refine (hω.trans (iSup₂_le fun t ht ↦ ?_)).not_gt hηε
-  rw [← eDist_eq_eNorm_sub]
-  refine (hΦδ ?_).le
-  rw [eDist_eq_eNorm_sub]
-  exact (le_iSup₂_of_le t ht le_rfl).trans_lt hlt
+    TendstoUcp P (fun n t ω ↦ Φ (Y n t ω)) (fun t ω ↦ Φ (Z t ω)) :=
+  tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun T ↦
+    (tendstoUcp_iff_tendstoInMeasure_uniformFun.1 h T).uniformContinuous_comp
+      (UniformFun.postcomp_uniformContinuous hΦ)
 
 /-- If `Y n → Z` and `Y' n → Z'` uniformly on compacts in probability, then the processes of pairs
 `(Y n, Y' n)` converge to `(Z, Z')` uniformly on compacts in probability. -/
 theorem prodMk {Y' : ℕ → ι → Ω → G'} {Z' : ι → Ω → G'} (h : TendstoUcp P Y Z)
     (h' : TendstoUcp P Y' Z') :
     TendstoUcp P (fun n t ω ↦ (Y n t ω, Y' n t ω)) (fun t ω ↦ (Z t ω, Z' t ω)) := by
-  intro T ε hε
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using (h T ε hε).add (h' T ε hε)) (fun _ ↦ zero_le) fun n ↦
-      (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-  simpa only [mem_union, mem_ofPred_eq, ← eDist_eq_eNorm_sub, Prod.edist_eq, iSup_sup_eq,
-    le_sup_iff] using hω
+  refine tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun T ↦ ?_
+  have hΦ : UniformContinuous fun p : UniformFun (Iic T) G × UniformFun (Iic T) G' ↦
+      UniformFun.ofFun fun t ↦ (UniformFun.toFun p.1 t, UniformFun.toFun p.2 t) :=
+    UniformFun.uniformEquivProdArrow.symm.uniformContinuous
+  exact ((tendstoUcp_iff_tendstoInMeasure_uniformFun.1 h T).prodMk
+    (tendstoUcp_iff_tendstoInMeasure_uniformFun.1 h' T)).uniformContinuous_comp hΦ
 
 -- In the proofs of `add` and `sub`, `exact this` identifies the pointwise operation on processes
 -- with the operation on their values.
@@ -293,7 +296,7 @@ theorem TendstoUcp.exists_subseq_ae_tendstoUniformlyOn [SeminormedAddCommGroup G
     (ht.trans hkT)).trans_lt ((not_le.1 hk).trans hkε)
 
 /-- Limits uniformly on compacts in probability are unique up to indistinguishability. -/
-protected theorem TendstoUcp.ae_eq [NormedAddCommGroup G] {Y : ℕ → ι → Ω → G}
+protected theorem TendstoUcp.indist [NormedAddCommGroup G] {Y : ℕ → ι → Ω → G}
     {Z Z' : ι → Ω → G} (h : TendstoUcp P Y Z) (h' : TendstoUcp P Y Z') : Z ≡ᵐ[P] Z' := by
   obtain ⟨φ, hφ, hφ_lim⟩ := h.exists_subseq_ae_tendstoUniformlyOn
   obtain ⟨ψ, hψ, hψ_lim⟩ := (h'.comp hφ.tendsto_atTop).exists_subseq_ae_tendstoUniformlyOn

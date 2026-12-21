@@ -14,9 +14,7 @@ public import TauCeti.Probability.Process.TendstoUcp
 For a fixed simple process `V`, the supremum over `t ≤ T` of the elementary integral `V ●[B] X` is
 at most a constant times the supremum of `X` over the same times, with a constant which depends on
 neither `X`, `T` nor `ω`. Hence the elementary integral of `V` is continuous in the integrator for
-the convergence uniformly on compacts in probability. The stochastic integrals which extend the
-elementary integral inherit from this their continuity in the integrator, by approximation of the
-integrand by simple processes.
+the convergence uniformly on compacts in probability.
 
 ## Main statements
 
@@ -68,7 +66,7 @@ theorem exists_iSup_eNorm_integral_le (B : E →L[ℝ] F →L[ℝ] G) (V : Simpl
     _ = _ := by
         rw [Finset.sum_const, nsmul_eq_mul]
         push_cast
-        rw [← two_mul, ENNReal.ofReal, eNorm_eq_nnNorm]
+        rw [← two_mul, ← ENNReal.ofNNReal_toNNReal, eNorm_eq_nnNorm]
         ring
 
 /-- **The elementary integral is continuous in the integrator** for the convergence uniformly on
