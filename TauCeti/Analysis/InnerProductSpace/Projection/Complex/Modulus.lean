@@ -6,7 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.Complex.Basic
-public import TauCeti.Analysis.InnerProductSpace.Projection.AngleOperator
+public import TauCeti.Analysis.InnerProductSpace.Modulus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
@@ -65,19 +65,17 @@ public theorem projectionSubModulus_sq :
 public theorem restrictScalars_projectionSubModulus :
     K.projectionSubModulus.restrictScalars ℝ =
       (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection).modulus := by
-  rw [← Submodule.sinAngleOperator_def]
-  have hp : 0 ≤ K.projectionSubModulus.restrictScalars ℝ := by
-    rw [ContinuousLinearMap.nonneg_iff_isPositive,
-      ContinuousLinearMap.isPositive_restrictScalars_iff,
+  apply ContinuousLinearMap.eq_modulus_iff.mpr
+  refine ⟨?_, ?_⟩
+  · rw [ContinuousLinearMap.isPositive_restrictScalars_iff,
       ← ContinuousLinearMap.nonneg_iff_isPositive]
     exact K.projectionSubModulus_nonneg
-  apply (CFC.sq_eq_sq_iff _ _ hp (ContinuousLinearMap.nonneg_iff_isPositive.mpr
-    (Submodule.isPositive_sinAngleOperator _ _))).mp
-  rw [Submodule.sinAngleOperator_sq]
+  rw [((isSelfAdjoint_starProjection K.toSubmodule).sub
+    (isSelfAdjoint_starProjection K.mulI.toSubmodule)).adjoint_eq]
   ext x
   have h := DFunLike.congr_fun K.projectionSubModulus_sq x
   rw [pow_two, mul_apply_eq_comp, mul_apply_eq_comp, ← projectionSub_projectionSub_apply] at h
-  simpa only [pow_two, mul_apply_eq_comp, ContinuousLinearMap.coe_restrictScalars',
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     projectionSub_apply, sub_apply] using h
 
 /-- Applying the complex modulus agrees with applying the real modulus. -/

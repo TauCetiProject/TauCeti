@@ -142,10 +142,9 @@ theorem restrictScalars_two_sub_projectionSum :
 theorem projectionSum_nonneg : 0 ≤ K.projectionSum := by
   rw [ContinuousLinearMap.nonneg_iff_isPositive,
     ← ContinuousLinearMap.isPositive_restrictScalars_iff, restrictScalars_projectionSum,
-    ← ContinuousLinearMap.nonneg_iff_isPositive]
-  apply add_nonneg <;>
-    rw [← Submodule.starProjection_bot, Submodule.starProjection_le_starProjection_iff] <;>
-    exact bot_le
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff, ContinuousLinearMap.toLinearMap_add]
+  exact (Submodule.isSymmetricProjection_starProjection _).isPositive.add
+    (Submodule.isSymmetricProjection_starProjection _).isPositive
 
 /-- Taking the real orthogonal complement reflects the sum about the identity. -/
 @[simp]
