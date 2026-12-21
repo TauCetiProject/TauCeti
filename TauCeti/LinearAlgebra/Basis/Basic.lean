@@ -32,6 +32,8 @@ vectors indexed by `ι`.
   to a basis.
 * `Module.Basis.eq_smul_of_repr_support_subset_singleton`: a vector supported on one coordinate is
   that coordinate times the corresponding basis vector.
+* `Module.Basis.eq_zero_of_linearCombination_inl_eq_inr`: a common linear combination of
+  the two disjoint blocks of a sum-indexed basis has both coefficient families zero.
 * `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
   indexed by `s` exactly when its coordinates outside `s` vanish.
 * `Module.Basis.repr_map_eq_of_map_basis`: a linear map carrying one basis to another preserves
@@ -134,6 +136,26 @@ outside `s` vanish. -/
 theorem mem_span_image_iff_repr_eq_zero (b : Basis ι R M) {s : Set ι} {w : M} :
     w ∈ Submodule.span R (b '' s) ↔ ∀ i ∉ s, b.repr w i = 0 :=
   b.mem_span_image.trans Finsupp.support_subset_iff
+
+/-- If two linear combinations of the disjoint coordinate blocks of a basis indexed by a sum
+agree, both coefficient families are zero. -/
+theorem eq_zero_of_linearCombination_inl_eq_inr {κ : Type*} [Fintype ι] [Fintype κ]
+    (b : Basis (ι ⊕ κ) R M) (x : ι → R) (y : κ → R)
+    (h : Fintype.linearCombination R (b ∘ Sum.inl) x =
+      Fintype.linearCombination R (b ∘ Sum.inr) y) : x = 0 ∧ y = 0 := by
+  let e := Fintype.linearCombination R (b ∘ Sum.inl)
+  let f := Fintype.linearCombination R (b ∘ Sum.inr)
+  have he := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (b.linearIndependent.comp _ Sum.inl_injective)
+  have hf := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (b.linearIndependent.comp _ Sum.inr_injective)
+  have hdis : Disjoint (LinearMap.range e) (LinearMap.range f) := by
+    simp only [e, f, Fintype.range_linearCombination, Set.range_comp]
+    refine b.linearIndependent.disjoint_span_image (Set.disjoint_left.mpr ?_)
+    rintro z ⟨i, rfl⟩ ⟨j, h⟩
+    exact Sum.inr_ne_inl h
+  have hx : e x = 0 := Submodule.disjoint_def.mp hdis (e x) ⟨x, rfl⟩ ⟨y, h.symm⟩
+  exact ⟨he (hx.trans (e.map_zero).symm), hf (h.symm.trans (hx.trans (f.map_zero).symm))⟩
 
 /-- A linear map carrying one basis to another preserves the corresponding coordinates. -/
 theorem repr_map_eq_of_map_basis {N F : Type*} [AddCommMonoid N] [Module R N]

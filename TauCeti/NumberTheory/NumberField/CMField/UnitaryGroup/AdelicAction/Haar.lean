@@ -123,6 +123,16 @@ end finiteAdelicUnitaryGroup
 
 namespace adelicUnitaryGroup
 
+/-- Each `g ∈ G(s)` acts continuously on `𝔸^ι = E_∞^ι × 𝔸_f^ι`, componentwise. Stated directly,
+since searching for it through the subgroup instances is slow. -/
+local instance instContinuousConstSMulProd :
+    ContinuousConstSMul (adelicUnitaryGroup E s) ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :=
+  have : ContinuousConstSMul (adelicUnitaryGroup E s) (ι → InfiniteAdeleRing E) :=
+    ContinuousSMul.continuousConstSMul
+  have : ContinuousConstSMul (adelicUnitaryGroup E s) (ι → 𝔸ᶠ[E]) :=
+    ContinuousSMul.continuousConstSMul
+  Prod.continuousConstSMul
+
 /-- **The adelic unitary group has Haar character one** on `𝔸^ι = E_∞^ι × 𝔸_f^ι`: the character
 of the componentwise action is the product of the characters of `g_∞` on `E_∞^ι` and of `g_f` on
 `𝔸_f^ι`. -/

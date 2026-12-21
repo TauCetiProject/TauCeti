@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Function.Basic
+public import Mathlib.Data.Set.Basic
 
 /-!
 # Basic facts about functions
@@ -16,6 +16,11 @@ into a subtype whose values are those of an injective map is injective
 (`Function.Injective.of_val_eq`). A coordinatewise map `Pi.map f` between products of nonempty
 types is surjective, or bijective, exactly when every `f i` is (`Pi.map_surjective`,
 `Pi.map_bijective`), complementing Mathlib's `Pi.map_injective`.
+
+If the range of `b` lies in the range of `a`, then `b` factors through `a` as
+`a ∘ (invFun a ∘ b) = b` (`Function.comp_invFun_comp_of_range_subset`). If moreover `a` is
+injective and `range b = range a ∩ W`, then `invFun a ∘ b` has range `a⁻¹(W)`
+(`Function.Injective.range_invFun_comp`).
 -/
 
 public section
@@ -43,6 +48,30 @@ theorem bijective_of_retract {A B A' B' : Type*} {Φ : A → B} {Φ' : A' → B'
 theorem Injective.of_val_eq {α β : Sort*} {p : β → Prop} {f : α → β} {g : α → Subtype p}
     (hf : Injective f) (h : ∀ a, (g a : β) = f a) : Injective g :=
   fun a b hab => hf (by rw [← h, ← h, hab])
+
+section invFun
+
+open Set
+
+variable {A B C : Type*} [Nonempty A] {a : A → C} {b : B → C}
+
+/-- If the range of `b` lies in the range of `a`, then `b` factors through `a` as
+`a ∘ (invFun a ∘ b) = b`. -/
+theorem comp_invFun_comp_of_range_subset (h : range b ⊆ range a) : a ∘ (invFun a ∘ b) = b :=
+  funext fun y ↦ invFun_eq (h (mem_range_self y))
+
+/-- If `a` is injective and `range b = range a ∩ W`, then `invFun a ∘ b` has range `a⁻¹(W)`. -/
+theorem Injective.range_invFun_comp (ha : Injective a) {W : Set C} (h : range b = range a ∩ W) :
+    range (invFun a ∘ b) = a ⁻¹' W := by
+  have hab := comp_invFun_comp_of_range_subset (h.trans_le inter_subset_left)
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ((congrFun hab y).symm ▸ h.le (mem_range_self y)).2
+  · obtain ⟨y, hy⟩ := h.ge ⟨mem_range_self x, hx⟩
+    exact ⟨y, by rw [comp_apply, hy, leftInverse_invFun ha]⟩
+
+end invFun
 
 end Function
 

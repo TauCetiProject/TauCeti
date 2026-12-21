@@ -326,7 +326,7 @@ only finitely many distinct ambient component sets. -/
 theorem _root_.TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn
     {s : Set X} : Finite (ConnectedComponents s) ↔ (connectedComponentIn s '' s).Finite := by
   rw [← finite_range_iff (carrierIn_injective (s := s)),
-    ← (surjective_coe (α := s)).range_comp carrierIn, image_eq_range]
+    ← (surjective_coe (X := s)).range_comp carrierIn, image_eq_range]
   simp [Function.comp_def]
 
 /-- A clopen subset is saturated for the connected-components equivalence relation: pulling its
@@ -751,6 +751,18 @@ protected theorem _root_.IsClosed.connectedComponentIn {F : Set X} {x : X} (hF :
       (closure_minimal (connectedComponentIn_subset F x) hF) hy
   · rw [connectedComponentIn_eq_empty hx, closure_empty] at hy
     exact hy.elim
+
+/-- Removing a connected component from a closed, locally connected subspace leaves a
+closed set in the ambient space. -/
+protected theorem _root_.IsClosed.sdiff_connectedComponentIn {D : Set X} (hD : IsClosed D)
+    [LocallyConnectedSpace D] (p : X) : IsClosed (D \ connectedComponentIn D p) := by
+  by_cases hp : p ∈ D
+  · let pD : D := ⟨p, hp⟩
+    have himage := image_compl_eq_range_sdiff_image Subtype.val_injective (connectedComponent pD)
+    rw [Subtype.range_coe, ← connectedComponentIn_eq_image hp] at himage
+    rw [← himage]
+    exact hD.isClosedMap_subtypeVal _ isOpen_connectedComponent.isClosed_compl
+  · simpa only [connectedComponentIn_eq_empty hp, sdiff_empty] using hD
 
 /-- In a compact Hausdorff space, a clopen set sits between the connected component of a point and
 any open set containing that component. -/

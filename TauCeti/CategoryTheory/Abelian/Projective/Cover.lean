@@ -23,7 +23,8 @@ projection onto the cokernel of a monomorphism is essential exactly when the mon
 superfluous subobject.
 
 For an essential epimorphism `P ⟶ S` onto a simple object, a simple object `T` is isomorphic to
-`S` precisely when there is a nonzero map `P ⟶ T`. If `P` is projective, a nonzero map `P ⟶ X`
+`S` precisely when there is a nonzero map `P ⟶ T`. The map to `S` descends to an essential
+epimorphism from every nonzero quotient of `P`. If `P` is projective, a nonzero map `P ⟶ X`
 detects the occurrence of `S` as a subquotient of any object `X`.
 
 The module case of the kernel characterization is Wisbauer,
@@ -96,6 +97,25 @@ theorem nonempty_iso_iff_exists_ne_zero (hπ : IsEssentialEpi π) (T : C) [Simpl
     have : IsIso g := isIso_of_hom_simple fun h ↦ hf (by rw [← hg, h, comp_zero])
     exact ⟨asIso g⟩
 
+/-- Any nonzero quotient of an object with simple head has the same simple head,
+compatibly with the quotient map. -/
+theorem exists_comp_eq_of_epi (hπ : IsEssentialEpi π)
+    (g : P ⟶ M) [Epi g] (hg : g ≠ 0) :
+    ∃ p : M ⟶ S, g ≫ p = π ∧ IsEssentialEpi p := by
+  have hz : kernel.ι g ≫ π = 0 := by
+    by_contra h
+    exact kernel_not_epi_of_ne_zero hg (hπ.epi_of_epi_comp _ (epi_of_ne_zero_to_simple h))
+  let p := Abelian.epiDesc g π hz
+  have hp : g ≫ p = π := Abelian.comp_epiDesc g π hz
+  have := hπ.epi
+  refine ⟨p, hp, epi_of_epi_fac hp, ?_⟩
+  intro X f hf
+  have hfst : Epi (pullback.fst g f) := by
+    apply hπ.epi_of_epi_comp
+    rw [← hp, pullback.condition_assoc]
+    infer_instance
+  exact epi_of_epi_fac (pullback.condition (f := g) (g := f)).symm
+
 /-- Given a projective cover `P ⟶ S` of a simple object, `S` is a subquotient of `X` exactly
 when there is a nonzero morphism `P ⟶ X`. No length assumption on `X` is needed. -/
 theorem exists_mono_epi_iff_exists_ne_zero [Projective P] (hπ : IsEssentialEpi π) (X : C) :
@@ -107,11 +127,10 @@ theorem exists_mono_epi_iff_exists_ne_zero [Projective P] (hπ : IsEssentialEpi 
     refine ⟨g ≫ i, fun h ↦ Simple.not_isZero S (IsZero.of_epi_eq_zero π ?_)⟩
     rw [← hg, zero_of_comp_mono i h, zero_comp]
   · rintro ⟨f, hf⟩
-    -- The kernel of f is proper, so π descends to the coimage of f.
-    have hker : kernel.ι f ≫ π = 0 := by
-      by_contra h
-      exact kernel_not_epi_of_ne_zero hf (hπ.epi_of_epi_comp _ (epi_of_ne_zero_to_simple h))
-    exact ⟨_, Abelian.factorThruCoimage f, cokernel.desc _ π hker, inferInstance, inferInstance⟩
+    have hne : Abelian.coimage.π f ≠ 0 := fun h ↦
+      hf (by rw [← Abelian.coimage.fac f, h, zero_comp])
+    obtain ⟨q, -, hq⟩ := hπ.exists_comp_eq_of_epi _ hne
+    exact ⟨_, Abelian.factorThruCoimage f, q, inferInstance, hq.epi⟩
 
 end IsEssentialEpi
 

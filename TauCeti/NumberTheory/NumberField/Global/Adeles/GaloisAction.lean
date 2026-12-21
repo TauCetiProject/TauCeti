@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Galois.FixedField
@@ -33,7 +34,11 @@ place `e w` of `L`, the unique finite place with `|e x|_{e w} = |x|_w` for `x �
 `K_w ≃ L_{e w}` extending `e`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_apply_eq_adicCompletionCongr`). In particular,
 transport carries the indicator of a set `S` of finite places to the indicator of the set of the
-places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`).
+places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`), commutes
+with the diagonal embedding of units
+(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitEmbedding`), and transports single-place
+finite ideles via `adicCompletionCongr`
+(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -376,6 +381,43 @@ theorem finiteAdeleEquiv_indicatorOne (e : K ≃+* L) (S : Set (HeightOneSpectru
     FiniteAdeleRing.indicatorOne_apply, FiniteAdeleRing.indicatorOne_apply,
     (Equiv.injective _).mem_set_image]
   split_ifs <;> simp
+
+variable {K L} in
+/-- Transport of finite ideles along `e : K ≃+* L` commutes with the diagonal embedding of units
+`Kˣ → 𝔸ᶠ[K]ˣ`. -/
+theorem unitsMap_finiteAdeleEquiv_unitEmbedding (e : K ≃+* L) (x : Kˣ) :
+    Units.map (finiteAdeleEquiv K L e).toMonoidHom (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) =
+      FiniteAdeleRing.unitEmbedding (𝓞 L) L (Units.map e.toMonoidHom x) := by
+  apply Units.ext
+  simp [FiniteAdeleRing.unitEmbedding_apply, finiteAdeleEquiv_algebraMap]
+
+variable {K L} in
+/-- **Transport of single-place finite ideles.** If `e : K ≃+* L` carries the `v`-adic valuation
+to the `w`-adic valuation, then transporting the finite idele concentrated at `v` with local
+coordinate `x` along `e` gives the finite idele concentrated at `w` with local coordinate
+`adicCompletionCongr v w e hw x`. -/
+theorem unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion (e : K ≃+* L)
+    {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
+    (hw : ∀ x, w.valuation L (e x) = v.valuation K x) (x : (v.adicCompletion K)ˣ) :
+    Units.map (finiteAdeleEquiv K L e).toMonoidHom
+        (FiniteAdeleRing.unitsOfAdicCompletion K v x) =
+      FiniteAdeleRing.unitsOfAdicCompletion L w
+        (Units.map (HeightOneSpectrum.adicCompletionCongr v w e hw).toMonoidHom x) := by
+  have hweq : w = HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
+    (e.eq_equivOfRingEquiv_iff).mpr hw
+  subst hweq
+  apply Units.ext
+  refine FiniteAdeleRing.ext L fun w' ↦ ?_
+  obtain ⟨v', rfl⟩ :=
+    (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).surjective w'
+  rcases eq_or_ne v' v with rfl | hne
+  · simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v')]
+  · have hne' : HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v' ≠
+        HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
+      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).injective.ne hne
+    simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v'),
+      FiniteAdeleRing.ofAdicCompletion_apply_of_ne K hne,
+      FiniteAdeleRing.ofAdicCompletion_apply_of_ne L hne']
 
 /-- The ring equivalence of full adele rings induced by a field isomorphism. -/
 noncomputable def adeleEquiv (e : K ≃+* L) : AdeleRing (𝓞 K) K ≃+* AdeleRing (𝓞 L) L :=

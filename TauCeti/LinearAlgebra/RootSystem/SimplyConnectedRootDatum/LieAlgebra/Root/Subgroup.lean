@@ -358,14 +358,9 @@ theorem kostantWeylGL_conj_chevalleyRootSubgroup (i : Fin t.rank) (γ : Fin t.nu
           (t.simpleIndex ht i) γ))) := by
     rw [← weylAut_simpleIndex_eq i _ (isNilpotent_ad_rootGenerator_inl i)
       (isNilpotent_ad_rootGenerator_inr i), weylAut_chevalleySystem, map_zsmul, map_zsmul]
-  exact (baseChangeExp_congr hw M _
-    (hw ▸ fun n => dividedPower_weylAut_smul_mem _ _ ρ M hM (hnil (.inl i)) (hnil (.inr i))
-      ((t.lieBasis ht).isSl2Triple_rootGenerator i)
-      (isNilpotent_ad_rootGenerator_inl i).exists_pow_apply_eq_zero
-      (isNilpotent_ad_rootGenerator_inr i).exists_pow_apply_eq_zero n
-      (dividedPower_chevalleySystem_smul_mem ρ M hM hnil γ n)) u).trans
-    (baseChangeExp_zsmul _ M (dividedPower_chevalleySystem_smul_mem ρ M hM hnil _) _
-      (isNilpotent_apply_ι_chevalleySystem ρ hnil _) u)
+  exact (baseChangeExp_congr hw M _ _ u).trans
+    (baseChangeExp_zsmul _ M (dividedPower_chevalleySystem_smul_mem ρ M hM hnil _)
+      (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil _) u)
 
 /-- Conjugation by a simple Weyl representative carries an entire root subgroup onto the
 reflected root subgroup, independently of the sign in its parameter formula. -/

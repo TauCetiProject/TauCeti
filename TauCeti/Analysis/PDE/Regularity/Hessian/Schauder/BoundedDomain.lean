@@ -674,7 +674,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_add_fderiv
 `closure Ω` and entries `α`-Hölder with constant `L λ` and bounded by `M λ` there, and `b` and `c`
 are `α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`, then `λ⁻¹ • a`, `λ⁻¹ • b` and
 `λ⁻¹ • c` satisfy the same bounds with `λ = 1`. -/
-private theorem inv_smul_coefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio : ℝ}
+theorem inv_smul_holderCoefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio : ℝ}
     {L M B lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
     (hlam : 0 < lam)
     (hEll : ∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
@@ -693,16 +693,9 @@ private theorem inv_smul_coefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {rat
   have ht : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
   have hcancel : ∀ P : ℝ≥0, P * lam * ‖(lam : ℝ)⁻¹‖₊ = P := fun P => by
     rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
-  refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
-    (hcancel L).le, fun z hz i j => ?_, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_principal_coefficients_of_le_mul hlam hEll hEll' hL hM
+  refine ⟨h1, h2, h3, h4, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
     (hHc.smul _).mono_const (hcancel B).le, fun z hz => ?_⟩
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
-      one_mul]
-    exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
-    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring))
-  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-    exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j)
   · simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
     exact (inv_mul_le_iff₀' hlamR).2 (hb z hz)
   · simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
@@ -751,7 +744,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_
   refine ⟨C, fun {a b c lam} hlam hEll hEll' hL hM hHb hb hHc hc {U u N K V} hU hΩU hu hu0 hN0
     hN1 hN2 hV hK => ?_⟩
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
-    inv_smul_coefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
+    inv_smul_holderCoefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
   -- `L u` for the coefficients divided by `λ` is `L u / λ`, with Hölder constant `K / λ`.
   have hK₁ := hK.smul (lam : ℝ)⁻¹
   rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK₁
@@ -937,6 +930,8 @@ exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_
       hα1 hΩ hbdry ratio L M B one_pos
   refine ⟨C, fun {a b c lam} hlam hEll hEll' hL hM hHb hb hHc hc hc0 {U u K F V} hU hΩU hu hu0 hV
     hK hF => ?_⟩
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ :=
+    inv_smul_holderCoefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
   -- Divide the coefficients by `λ`, that is, multiply them by `t = λ⁻¹`.
   have hlamR : (0 : ℝ) < lam := hlam
   set t : ℝ := (lam : ℝ)⁻¹ with ht_def
@@ -944,8 +939,6 @@ exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_
   have htnorm : ‖t‖₊ = lam⁻¹ := by rw [ht_def, ← NNReal.coe_inv, NNReal.nnNorm_eq]
   have hdiv : ∀ P : ℝ≥0, ((P * ‖t‖₊ : ℝ≥0) : ℝ) = P / lam := fun P => by
     rw [NNReal.coe_mul, htnorm, NNReal.coe_inv, div_eq_mul_inv]
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ :=
-    inv_smul_coefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
   have hK₁ := hK.smul t
   rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK₁
   obtain ⟨h0, h2, h1, h2'⟩ := hC (K := K * ‖t‖₊) (F := F * ‖t‖₊) e1 e2 e3 e4 e5 e6 e7

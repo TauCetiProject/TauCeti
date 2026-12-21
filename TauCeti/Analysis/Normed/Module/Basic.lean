@@ -45,6 +45,11 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.sum_norm_inv_sqrt_smul_sq_le`: replacing each vector of a finite family by `n` copies
+  scaled by `(√n)⁻¹` does not increase the sum of the squared norms.
+* `TauCeti.norm_inv_norm_smul_smul`, `TauCeti.norm_sqrt_inv_norm_smul_smul`: rescaling `r • x` by
+  `‖x‖⁻¹` gives norm `‖r‖` when `‖x‖ ≠ 0`, and rescaling it by `‖x‖^{-1/2}` gives norm
+  `‖r‖ ‖x‖^{1/2}`.
 * `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
   `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
@@ -55,6 +60,8 @@ normed spaces:
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
+* `TauCeti.ne_zero_and_one_half_le_norm_fst_sq_div_or`: at a nonzero pair `p`, one of the
+  components is nonzero and its squared norm is at least half of `‖p.1‖² + ‖p.2‖²`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
 * `TauCeti.norm_one_sub_smul_add_smul_le`: closed balls are convex, so `‖(1 - s) • x + s • y‖ ≤ C`
@@ -268,6 +275,29 @@ theorem norm_inv_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpac
     (ha : 0 ≤ a) (x : E) : ‖(√a)⁻¹ • x‖ ^ 2 = ‖x‖ ^ 2 / a := by
   simp [norm_smul, mul_pow, Real.sq_sqrt ha, div_eq_inv_mul]
 
+/-- Replacing each vector of a finite family by `n` copies scaled by `(√n)⁻¹` does not increase
+the sum of the squared norms. -/
+theorem sum_norm_inv_sqrt_smul_sq_le {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (v : ι → E) (n : ℕ) :
+    ∑ j : ι × Fin n, ‖(√(n : ℝ))⁻¹ • v j.1‖ ^ 2 ≤ ∑ i, ‖v i‖ ^ 2 := by
+  simp only [norm_inv_sqrt_smul_sq (Nat.cast_nonneg n), Fintype.sum_prod_type, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  · rw [mul_div_cancel₀ _ (by positivity)]
+
+/-- Rescaling `r • x` by `‖x‖⁻¹` gives a vector of norm `‖r‖`, when `‖x‖ ≠ 0`. -/
+theorem norm_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E}
+    (hx : ‖x‖ ≠ 0) (r : ℝ) : ‖‖x‖⁻¹ • (r • x)‖ = ‖r‖ := by
+  rw [norm_smul, norm_smul, norm_inv, norm_norm, mul_left_comm, inv_mul_cancel₀ hx, mul_one]
+
+/-- Rescaling `r • x` by `‖x‖^{-1/2}` gives a vector of norm `‖r‖ ‖x‖^{1/2}`. -/
+theorem norm_sqrt_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) (r : ℝ) : ‖√‖x‖⁻¹ • (r • x)‖ = ‖r‖ * √‖x‖ := by
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm,
+    Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
+
 /-- A binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of vectors of norm at most `c` has norm
 at most `2 ^ r * c`. -/
 theorem norm_sum_choose_smul_le {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
@@ -298,6 +328,24 @@ theorem norm_sq_add_norm_sq_ne_zero {E F : Type*} [NormedAddCommGroup E] [Normed
   rcases not_and_or.1 (mt Prod.ext_iff.2 hp) with h | h
   · exact (add_pos_of_pos_of_nonneg (pow_pos (norm_pos_iff.2 h) 2) (sq_nonneg _)).ne'
   · exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos (norm_pos_iff.2 h) 2)).ne'
+
+/-- At a nonzero pair `p` one of the components is nonzero and carries at least half of the
+squared norm `‖p.1‖² + ‖p.2‖²`: either `p.1 ≠ 0` and `1 / 2 ≤ ‖p.1‖² / (‖p.1‖² + ‖p.2‖²)`, or
+`p.2 ≠ 0` and `1 / 2 ≤ ‖p.2‖² / (‖p.1‖² + ‖p.2‖²)`. -/
+theorem ne_zero_and_one_half_le_norm_fst_sq_div_or {E F : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup F] {p : E × F} (hp : p ≠ 0) :
+    (p.1 ≠ 0 ∧ 1 / 2 ≤ ‖p.1‖ ^ 2 / (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2)) ∨
+      (p.2 ≠ 0 ∧ 1 / 2 ≤ ‖p.2‖ ^ 2 / (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2)) := by
+  have hpos : 0 < ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 :=
+    (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne (norm_sq_add_norm_sq_ne_zero hp).symm
+  rw [le_div_iff₀ hpos, le_div_iff₀ hpos]
+  rcases le_total (‖p.2‖ ^ 2) (‖p.1‖ ^ 2) with h | h
+  · refine .inl ⟨fun h₁ ↦ ?_, by linarith⟩
+    rw [h₁, norm_zero] at h hpos
+    linarith
+  · refine .inr ⟨fun h₂ ↦ ?_, by linarith⟩
+    rw [h₂, norm_zero] at h hpos
+    linarith
 
 /-- **Cauchy–Schwarz for a combination of two vectors.** For real scalars `a`, `b`,
 `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)`. -/

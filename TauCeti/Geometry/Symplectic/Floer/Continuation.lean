@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
@@ -96,6 +97,11 @@ existence, compactness and counting of continuation cylinders are not treated he
 * `TauCeti.Floer.fderiv_continuationHomotopy_stdComplexLineReal`,
   `SymplecticForm.hamiltonianCurvature_continuationHomotopy`: the `s`-derivative and the curvature
   of the continuation homotopy are `β'(s) (H₁ - H₀)`.
+* `SymplecticForm.eqOn_floerOperator_of_continuationHomotopy`: a solution of the Floer equation of
+  the continuation homotopy solves the Floer equation of `H₀(t) dt` where `s ≤ 0`.
+* `SymplecticForm.floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq`: a map that is near
+  `ζ` a translate of such a solution by `c` solves at `ζ` the Floer equation of the continuation
+  homotopy frozen at the height `ζ.1 - c`.
 * `SymplecticForm.integral_abs_hamiltonianCurvature_continuationHomotopy_le`: its integrated
   curvature is at most `∫₀¹ h` for `|H₁ - H₀| ≤ h`, uniformly in the rectangle.
 * `SymplecticForm.integral_floerEnergyDensity_continuationHomotopy_le`,
@@ -353,6 +359,35 @@ theorem hamiltonianCurvature_continuationHomotopy (ω : SymplecticForm V) {z : �
     ω.hamiltonianCurvature (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) z x =
       deriv smoothTransition z.1 * (H₁ z.2 x - H₀ z.2 x) := by
   rw [hamiltonianCurvature_zero_left, fderiv_continuationHomotopy_stdComplexLineReal hH₀ hH₁]
+
+/-- **Below the height `0` a continuation cylinder solves the equation of `H₀`.** A solution of
+the Floer equation of the continuation homotopy from `H₀` to `H₁` solves, at the points `z` with
+`z.1 ≤ 0`, the Floer equation of the cylindrical datum `H₀(t) dt`. -/
+theorem eqOn_floerOperator_of_continuationHomotopy (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {v : ℝ × ℝ → V}
+    (hvF : ∀ z, ω.floerOperator J (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v z = 0) :
+    EqOn (ω.floerOperator J (fun _ _ ↦ 0) (fun p ↦ H₀ p.2) v) 0 (Iic 0 ×ˢ univ) := fun z hz ↦ by
+  rw [Pi.zero_apply, ← hvF z]
+  exact ω.floerOperator_congr_data v rfl rfl
+    (funext fun y ↦ (continuationHomotopy_of_nonpos hz.1 y).symm)
+
+/-- **A translate of a continuation cylinder solves the frozen continuation equation.** Let `v`
+solve the Floer equation of the continuation homotopy from `H₀` to `H₁` for structures `J_t`
+independent of `s`. If `f` agrees near `ζ` with the translate `y ↦ v (y - (c, 0))`, then at `ζ` the
+Floer operator of `f` vanishes for the cylindrical datum of the continuation homotopy frozen at the
+height `ζ.1 - c`. -/
+theorem floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {v f : ℝ × ℝ → V}
+    (hvF : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v z = 0)
+    {c : ℝ} {ζ : ℝ × ℝ} (hev : f =ᶠ[𝓝 ζ] fun y ↦ v (y - (c, 0))) :
+    ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0)
+      (fun q ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, q.2)) f ζ = 0 := by
+  have hζ : ζ - (c, 0) = (ζ.1 - c, ζ.2) := by ext <;> simp
+  rw [ω.floerOperator_congr_of_eventuallyEq _ _ _ hev,
+    ω.floerOperator_comp_sub J (fun t ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, t)) v c ζ, hζ,
+    ← hvF (ζ.1 - c, ζ.2)]
+  -- At `(ζ.1 - c, ζ.2)` the frozen datum is the continuation datum.
+  exact ω.floerOperator_congr_data v rfl rfl rfl
 
 /-- **Uniform curvature bound for the continuation homotopy.** Let `h` bound `|H₁ - H₀|` on
 `[c, d]`, uniformly on the target. Over any rectangle `[a, b] × [c, d]`, the integrated curvature of

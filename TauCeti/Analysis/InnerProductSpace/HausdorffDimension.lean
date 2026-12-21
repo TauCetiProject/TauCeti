@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # Hausdorff dimension of affine subspaces cut out by inner products

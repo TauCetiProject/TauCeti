@@ -65,6 +65,17 @@ theorem ae_notMem_imp_of_forall_isCompact {X : Type*} [TopologicalSpace X] [Loca
   refine measure_mono_null (fun y hy ↦ ?_) hK₀
   exact ⟨fun hp ↦ hy.1 fun _ ↦ hp, hy.2⟩
 
+/-- **Almost everywhere on an open set, from compact pieces.** In a second-countable locally
+compact space, a property that holds almost everywhere on every compact subset of an open set `U`
+holds almost everywhere on `U`. This is `TauCeti.ae_notMem_imp_of_forall_isCompact` for the
+complement of `U`. -/
+theorem ae_mem_imp_of_forall_isCompact {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
+    [SecondCountableTopology X] [MeasurableSpace X] {μ : Measure X} {U : Set X} (hU : IsOpen U)
+    {p : X → Prop} (h : ∀ K, IsCompact K → K ⊆ U → ∀ᵐ x ∂μ.restrict K, p x) :
+    ∀ᵐ x ∂μ, x ∈ U → p x :=
+  (ae_notMem_imp_of_forall_isCompact hU.isClosed_compl fun K hK hKU ↦
+    h K hK (disjoint_compl_right_iff_subset.1 hKU)).mono fun _ hx hxU ↦ hx (not_not.2 hxU)
+
 end TauCeti
 
 end

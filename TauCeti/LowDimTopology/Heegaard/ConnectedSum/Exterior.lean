@@ -60,7 +60,8 @@ count domains rather than holomorphic disks.
 * `TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereLensSpaceGenerator`: the generator of
   the diagram of `#ᵏ (S¹ × S²)` choosing `q` on the curves of a subset of `Fin k`.
 * `TauCeti.HeegaardRegionSystem.hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv`: the
-  identification `HF̂(#ᵏ (S¹ × S²)) ≃ Λ^* 𝔽₂ᵏ`.
+  identification `HF̂(#ᵏ (S¹ × S²)) ≃ Λ^* 𝔽₂ᵏ`, read off on chains by
+  `TauCeti.HeegaardRegionSystem.hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_apply`.
 
 ## Main results
 
@@ -193,6 +194,19 @@ noncomputable def hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv :
       (hatDifferential_iterateSumCircleTimesSphere_lensSpace k) ≪≫ₗ
     Finsupp.domLCongr (iterateSumCircleTimesSphereLensSpaceGeneratorEquiv k).symm ≪≫ₗ
     (Pi.basisFun (ZMod 2) (Fin k)).ExteriorAlgebra.repr.symm
+
+/-- The identification reads a class as the chain it is, since the hat differential vanishes,
+and sends the generator of `s` to the exterior basis vector `e_s`. -/
+theorem hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_apply
+    (y : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatHomology
+      (iterateSumCircleTimesSphereEuler 1 0 k) hd) :
+    hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv k hd y =
+      (Pi.basisFun (ZMod 2) (Fin k)).ExteriorAlgebra.repr.symm
+        (Finsupp.domLCongr (R := ZMod 2) (iterateSumCircleTimesSphereLensSpaceGeneratorEquiv k).symm
+          ((((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatDifferential
+            (iterateSumCircleTimesSphereEuler 1 0 k)).homologyEquivOfEqZero hd
+            (hatDifferential_iterateSumCircleTimesSphere_lensSpace k) y)) :=
+  (rfl)
 
 /-- The coordinate of the image of a class at `s`, in the exterior basis, is the coefficient of
 the generator of `s` in the chain that the class is. -/

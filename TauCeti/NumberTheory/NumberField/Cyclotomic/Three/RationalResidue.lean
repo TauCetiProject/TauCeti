@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 import Mathlib.RingTheory.Coprime.Lemmas
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -20,7 +21,8 @@ No primality or sign condition is needed: conjugation fixes both rational intege
 and their principal ideals, but squares every cube root of unity.
 
 The proof uses `Ideal.map_powerResidueSymbolIdeal` and Mathlib's cyclotomic Galois
-coordinate `IsCyclotomicExtension.Rat.galEquivZMod`. It applies also at denominators
+coordinate `IsCyclotomicExtension.Rat.galEquivZMod`, through
+`TauCeti.exists_gal_apply_eq_sq_of_three`. It applies also at denominators
 divisible by `3`, with the convention that prime factors above `3` contribute the
 trivial character to the power residue symbol.
 
@@ -46,8 +48,8 @@ and an integer `n` prime to `q`. The denominator is the principal ideal `m 𝓞 
 @[simp]
 theorem powerResidueSymbolIdeal_intCast_three {m n : ℤ} (h : IsCoprime n m) :
     powerResidueSymbolIdeal (span {(m : 𝓞 K)}) 3 n = 1 := by
-  let σ := (galEquivZMod 3 K).symm (-1)
-  let τ := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ
+  obtain ⟨σ, -, hτ⟩ := TauCeti.exists_gal_apply_eq_sq_of_three (K := K)
+  set τ := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ
   let x := powerResidueSymbolIdeal (span {(m : 𝓞 K)}) 3 (Quotient.mk _ (n : 𝓞 K))
   have hu : IsUnit (Quotient.mk (span {(m : 𝓞 K)}) (n : 𝓞 K)) := by
     apply Quotient.isUnit_mk_iff.mpr
@@ -60,11 +62,7 @@ theorem powerResidueSymbolIdeal_intCast_three {m n : ℤ} (h : IsCoprime n m) :
     have hf := map_powerResidueSymbolIdeal (n := 3) (span {(m : 𝓞 K)}) τ (n : 𝓞 K)
     rw [hmap, map_intCast τ] at hf
     exact hf
-  have hsq : τ x = x ^ 2 := by
-    have he := (galEquivZMod 3 K).apply_symm_apply (-1)
-    have hs := galEquivZMod_smul_of_pow_eq 3 K σ hx
-    rw [he] at hs
-    exact hs
+  have hsq : τ x = x ^ 2 := hτ x hx
   have hx0 : x ≠ 0 := by
     intro hz
     simp [hz] at hx

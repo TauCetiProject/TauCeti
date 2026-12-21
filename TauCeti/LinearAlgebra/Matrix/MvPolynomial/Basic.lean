@@ -49,6 +49,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
 
 * `Matrix.degreeOf_det_le_sum`: the partial degree of a determinant is bounded by
   the sum of the column-wise partial-degree bounds.
+* `Matrix.isHomogeneous_det`: the determinant of a matrix with entries homogeneous of degree `k`
+  is homogeneous of degree `Fintype.card n * k`.
 * `Matrix.isHomogeneous_det_mvPolynomialX`, `Matrix.totalDegree_det_mvPolynomialX` and
   `Matrix.totalDegree_det_mvPolynomialX_sub_one`: the generic determinant is homogeneous of
   degree `Fintype.card n`, and over a nontrivial ring both it and, for `n` nonempty, `det - 1`
@@ -57,6 +59,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   matrix is nonzero for `n` nonempty.
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
+* `Matrix.eval_mvPolynomialX_pow_apply`: the entries of `Z ^ k` are evaluations of the entries
+  of the `k`-th power of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
 * `Matrix.map_rename_sigmaMk_submatrix_mvPolynomialX`: renaming a submatrix of `mvPolynomialX`
   into the `τ`-th place of a multi-place polynomial ring yields the matrix of entries
@@ -104,18 +108,22 @@ theorem degreeOf_det_le_sum (A : Matrix n n (MvPolynomial σ R)) (i : σ) (e : n
     _ ≤ ∑ l, (A (p l) l).degreeOf i := degreeOf_prod_le i univ _
     _ ≤ ∑ l, e l := Finset.sum_le_sum fun l _ ↦ hA (p l) l
 
+/-- The determinant of a matrix with entries homogeneous of degree `k` is homogeneous of
+degree `Fintype.card n * k`. -/
+theorem isHomogeneous_det {k : ℕ} (M : Matrix n n (MvPolynomial σ R))
+    (hM : ∀ i j, (M i j).IsHomogeneous k) :
+    M.det.IsHomogeneous (Fintype.card n * k) := by
+  rw [det_apply']
+  apply IsHomogeneous.sum
+  intro s _
+  have hp := IsHomogeneous.prod Finset.univ (fun i ↦ M (s i) i) (fun _ ↦ k)
+    (fun i _ ↦ hM (s i) i)
+  simpa using hp.C_mul ((Equiv.Perm.sign s : ℤ) : R)
+
 /-- The generic determinant of an `n × n` matrix is homogeneous of degree `Fintype.card n`. -/
 theorem isHomogeneous_det_mvPolynomialX :
     (mvPolynomialX n n R).det.IsHomogeneous (Fintype.card n) := by
-  rw [det_apply]
-  refine IsHomogeneous.sum _ _ _ fun σ _ ↦ ?_
-  have h : (∏ i, mvPolynomialX n n R (σ i) i).IsHomogeneous (Fintype.card n) := by
-    simpa using IsHomogeneous.prod univ (fun i ↦ mvPolynomialX n n R (σ i) i) (fun _ ↦ 1)
-      fun i _ ↦ isHomogeneous_X R (σ i, i)
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hσ | hσ
-  · rwa [hσ, one_smul]
-  · rw [hσ, Units.neg_smul, one_smul]
-    exact h.neg
+  simpa using isHomogeneous_det (mvPolynomialX n n R) (k := 1) fun i j ↦ isHomogeneous_X R (i, j)
 
 /-- Over a nontrivial ring, the generic determinant of an `n × n` matrix has total degree
 `Fintype.card n`. -/
@@ -191,6 +199,15 @@ theorem aeval_det_submatrix_pow_mvPolynomialX [Fintype n] [DecidableEq n] (Z : M
     (mvPolynomialX_mapMatrix_aeval R Z)
 
 end Minors
+
+/-- Evaluating the entries of a power of the generic matrix `Matrix.mvPolynomialX n n R` at a
+matrix `Z` gives the entries of the same power of `Z`. -/
+@[simp]
+theorem eval_mvPolynomialX_pow_apply {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (Z : Matrix n n R) (k : ℕ) (a b : n) :
+    eval (fun p ↦ Z p.1 p.2) ((mvPolynomialX n n R ^ k) a b) = (Z ^ k) a b := by
+  rw [← map_apply (f := eval _), ← RingHom.mapMatrix_apply, map_pow,
+    mvPolynomialX_mapMatrix_eval]
 
 section Leibniz
 

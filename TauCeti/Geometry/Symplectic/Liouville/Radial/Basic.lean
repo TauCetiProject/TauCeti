@@ -31,6 +31,7 @@ the position field, `ι_Z ω = λ` for `Z(x) = x / 2`
 * `TauCeti.SymplecticForm.mextDeriv_radialPrimitive`: `dλ = ω`; as smooth forms,
   `TauCeti.SymplecticForm.mextDerivₗ_radialPrimitive`.
 * `TauCeti.SymplecticForm.constSmooth_interior_two_inv_smul`: `ι_Z ω = λ` for `Z(x) = x / 2`.
+* `TauCeti.SymplecticForm.mpullback_radialPrimitive`: linear symplectic maps preserve `λ`.
 
 ## References
 
@@ -95,6 +96,20 @@ theorem mextDeriv_radialPrimitive : mextDeriv ω.radialPrimitive.val = ω.constS
 @[simp]
 theorem mextDerivₗ_radialPrimitive : mextDerivₗ 𝓘(ℝ, V) 1 ω.radialPrimitive = ω.constSmooth :=
   Subtype.ext ((mextDerivₗ_apply (I := 𝓘(ℝ, V)) 1 _).trans ω.mextDeriv_radialPrimitive)
+
+/-- **Linear symplectic maps preserve the radial primitive.** A continuous linear map `R` with
+`ω(R v, R w) = ω(v, w)` pulls `λₓ(v) = ω(x, v) / 2` back to itself, since
+`λ_{R x}(R v) = ω(R x, R v) / 2 = ω(x, v) / 2`. -/
+theorem mpullback_radialPrimitive (R : V →L[ℝ] V) (hR : ∀ v w, ω (R v) (R w) = ω v w) :
+    SmoothForm.mpullback R R.contMDiff ω.radialPrimitive = ω.radialPrimitive := by
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  have hv : v = ![v 0] := by
+    funext i
+    fin_cases i
+    rfl
+  rw [hv, SmoothForm.mpullback_apply_one, radialPrimitive_apply, radialPrimitive_apply,
+    R.mfderiv_eq]
+  exact congrArg (2⁻¹ * ·) (hR x (v 0))
 
 /-- The Liouville field of the radial primitive is half the position field:
 `ι_Z ω = λ` for `Z(x) = x / 2`. -/

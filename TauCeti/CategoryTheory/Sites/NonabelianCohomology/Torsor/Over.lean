@@ -99,6 +99,16 @@ lemma overMapPullback_map_hom (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P �
     ((overMapPullback a).map φ).hom = (J.overMapPullback (Type w) a).map φ.hom :=
   restrictMap_hom (J.over V) (Over.map a) φ
 
+/-- When `G` is commutative, the restriction along `a : V ⟶ U` of the translation of a torsor by a
+compatible family `s` of sections of `G.over U` is the translation of the restricted torsor by the
+restriction of `s` along `Over.map a`. -/
+@[simp]
+lemma overMapPullback_map_translationHom [∀ U, IsMulCommutative (G.obj.obj U)] (a : V ⟶ U)
+    (P : Torsor (G.over U)) (s : ((G.over U).obj ⋙ forget GrpCat).sections) :
+    (overMapPullback a).map (P.translationHom s) =
+      ((overMapPullback a).obj P).translationHom (GrpCat.sectionsPrecomp (Over.map a).op s) :=
+  restrictMap_translationHom (J.over V) (Over.map a) P s
+
 /-- Restricting torsors and then taking underlying sheaves is taking underlying sheaves and then
 restricting them, through identities. -/
 def overMapPullbackCompToSheaf (a : V ⟶ U) :

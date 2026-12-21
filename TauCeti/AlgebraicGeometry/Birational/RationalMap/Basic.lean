@@ -112,11 +112,17 @@ theorem PartialMap.hom_eq_homOfLE_comp_toPartialMap [IsReduced X] [Y.IsSeparated
   subst hP
   exact P.toPartialMap_toRationalMap_restrict.symm.trans (PartialMap.restrict_hom _ _ _ _)
 
+/-- The domain of the representative of a rational map lies in its domain of definition. -/
+theorem RationalMap.representative_domain_le_domain (f : X ⤏ Y) :
+    f.representative.domain ≤ f.domain :=
+  f.representative.le_domain_toRationalMap.trans_eq
+    (congrArg RationalMap.domain f.toRationalMap_representative)
+
 /-- The representative of a rational map from a reduced scheme to a separated scheme lies in the
 domain of definition, where it is the restriction of `toPartialMap`. -/
 theorem RationalMap.representative_hom_eq [IsReduced X] [Y.IsSeparated] (f : X ⤏ Y) :
-    f.representative.hom = X.homOfLE (f.representative.le_domain_toRationalMap.trans_eq
-      (by rw [f.toRationalMap_representative, toPartialMap_domain])) ≫ f.toPartialMap.hom :=
+    f.representative.hom = X.homOfLE (f.representative_domain_le_domain.trans_eq
+      f.toPartialMap_domain.symm) ≫ f.toPartialMap.hom :=
   f.representative.hom_eq_homOfLE_comp_toPartialMap f.toRationalMap_representative _
 
 /-! ### Rational maps defined everywhere -/

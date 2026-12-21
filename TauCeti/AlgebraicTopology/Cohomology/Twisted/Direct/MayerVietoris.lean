@@ -521,11 +521,6 @@ variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) (U V : Set X)
 private abbrev pairFamily (U V : Set X) : Bool → Set X :=
   fun b ↦ Bool.rec (motive := fun _ ↦ Set X) U V b
 
-/-- Forgetting the `R`-module structure of cochain complexes. -/
-private abbrev forgetCochains (R : Type u) [Ring R] :
-    CochainComplex (ModuleCat.{w} R) ℕ ⥤ CochainComplex (ModuleCat.{w} ℤ) ℕ :=
-  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapHomologicalComplex _
-
 attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
 
 /-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for the identity of the

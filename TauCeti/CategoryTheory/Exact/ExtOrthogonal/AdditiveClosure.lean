@@ -100,4 +100,16 @@ theorem injectiveDimension_le_of_additiveClosure (h : additiveClosure T M) :
   exact projectiveDimension_le_of_additiveClosure
     ((𝟭 Cᵒᵖ).additiveClosure_obj_op_iff.2 h)
 
+/-- A projective dimension bound on an object holds throughout its additive closure. -/
+theorem hasProjectiveDimensionLE_of_additiveClosure {n : ℕ} (hd : HasProjectiveDimensionLE T n)
+    (X : C) (hX : additiveClosure T X) : HasProjectiveDimensionLE X n :=
+  (projectiveDimension_le_iff X n).1
+    ((projectiveDimension_le_of_additiveClosure hX).trans ((projectiveDimension_le_iff T n).2 hd))
+
+/-- An injective dimension bound on an object holds throughout its additive closure. -/
+theorem hasInjectiveDimensionLE_of_additiveClosure {n : ℕ} (hd : HasInjectiveDimensionLE T n)
+    (X : C) (hX : additiveClosure T X) : HasInjectiveDimensionLE X n :=
+  (injectiveDimension_le_iff X n).1
+    ((injectiveDimension_le_of_additiveClosure hX).trans ((injectiveDimension_le_iff T n).2 hd))
+
 end TauCeti

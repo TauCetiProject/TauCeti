@@ -26,8 +26,8 @@ generators `X` of `N` with coefficient matrix `δ`, `δ^k x` is the sum over the
 twist (`TauCeti.UngradedAInfinityRightModule.twistedDifferential`) of the module of row vectors
 over the matrix algebra (`TauCeti.UngradedAInfinityRightModule.matrix`) by the Maurer–Cartan
 element `δ` (`TauCeti.TypeDStructure.typeABoxDifferential`). This differential is defined on all
-row vectors `X → M`; it preserves the submodule `M ⊗ N` over the idempotents when `M` is strictly
-unital (see below).
+row vectors `X → M` and depends on `N` only through `δ`. In characteristic two it preserves the
+submodule `M ⊗ N` over the idempotents when `M` is strictly unital and the idempotents are cycles.
 
 The sum over `k` is infinite in general, and the box tensor product is only defined under a
 boundedness hypothesis. Two are treated here, over a ring of characteristic two; under either one
@@ -141,6 +141,13 @@ theorem typeABoxDifferential_def (N : TypeDStructure d ι X)
     (Mm : UngradedAInfinityRightModule d M) :
     N.typeABoxDifferential Mm = (Mm.matrix X).twistedDifferential N.coeff :=
   (rfl)
+
+/-- The box differential on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (Mm : UngradedAInfinityRightModule d M) :
+    N.withUnitIdem.typeABoxDifferential Mm = N.typeABoxDifferential Mm := by
+  rw [typeABoxDifferential_def, typeABoxDifferential_def, withUnitIdem_coeff]
 
 /-- **The box tensor differential as a sum over paths.** When the operations
 `m_{n+1}(·, δ, …, δ)` of the matrix module vanish for `n ≥ K`, the `z`-component of `∂ φ` is the

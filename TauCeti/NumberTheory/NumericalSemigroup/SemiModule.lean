@@ -10,11 +10,14 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Order.Interval.Set.Card
 public import TauCeti.NumberTheory.NumericalSemigroup.ResidueBasis
 import TauCeti.NumberTheory.NumericalSemigroup.Basic
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Data.Int.Interval
@@ -44,6 +47,9 @@ of `A` in its residue class modulo `h`; so it stays in `B` and returns to `b₀`
 and the tuple `(μ₀, …, μ_{h-1})`, the *type* of `A`, has sum `m`. For a semi-module with `m`
 coprime to `h`, the first `h` values run once through all of `B`, and every element of `A` is
 `bᵢ + n h` for exactly one `i < h` and `n : ℕ`. The type is unchanged by translating `A`.
+Conversely, for `m` coprime to `0 < h`, an `h`-tuple `μ` with sum `m` is the type of a semi-module
+exactly when the cycle it prescribes, `bⱼ = b₀ + j m - h (μ₀ + ⋯ + μ_{j-1})`, stays above `b₀` for
+`0 < j < h`, as it does for increasing `μ`; the semi-module is then the union of the `bⱼ + hℕ`.
 
 Viehmann studies the affine Deligne–Lusztig variety of a fixed nonnegative Hodge type `μ` for the
 superbasic element of `GL_h` of slope `m / h`, with `m` coprime to `h`. The strata of its
@@ -91,6 +97,13 @@ strata.
   `TauCeti.IsNormalizedSemiModule.eq_of_semiModuleType_eq`: a normalized semi-module is determined
   by its type; so `TauCeti.finite_setOf_isNormalizedSemiModule`: there are only finitely many
   normalized semi-modules.
+* `TauCeti.semiModuleCycle_eq_sInf_add_sub`: for `i ≤ h`, the `i`-th element of the cycle is
+  `min A + i m - h (μ₀ + ⋯ + μ_{i-1})`.
+* `TauCeti.exists_isNormalizedSemiModule_semiModuleType_eq_iff`: for `m` coprime to `0 < h`, an
+  `h`-tuple `μ` is the type of a normalized semi-module exactly when it has sum `m` and
+  `h (μ₀ + ⋯ + μ_{j-1}) < j m` for `0 < j < h`; in particular
+  `TauCeti.exists_isNormalizedSemiModule_semiModuleType_eq_of_monotone`: every increasing
+  `h`-tuple with sum `m` is a type.
 
 ## References
 
@@ -323,6 +336,20 @@ theorem semiModuleJump_add_mul (hh : 0 < h) (hbdd : BddBelow A)
     rw [Nat.cast_succ, add_one_mul, ← add_assoc, semiModuleJump_add_h hh hbdd hne', ih,
       add_assoc]
 
+/-- Suppose `0 < h` and `A` is bounded below. If `a + m - n * h ∈ A` for some `n : ℕ`,
+replacing `m` by `m + k * h` raises the jump at `a` by `k`. -/
+theorem semiModuleJump_add_mul_left (hh : 0 < h) (hbdd : BddBelow A)
+    (hne : {n : ℕ | a + m - (n : ℤ) * h ∈ A}.Nonempty) (k : ℕ) :
+    semiModuleJump (m + k * h) h A a = semiModuleJump m h A a + k := by
+  rw [← semiModuleJump_add_mul hh hbdd hne k]
+  simp only [semiModuleJump_def, Nat.cast_add, Nat.cast_mul, add_assoc, add_comm (m : ℤ)]
+
+/-- If `a + m ∈ A`, increasing `m` by `k * h` raises the jump at `a` by `k`. -/
+theorem semiModuleJump_add_mul_left_of_mem (hh : 0 < h) (hbdd : BddBelow A)
+    (ha : a + m ∈ A) (k : ℕ) :
+    semiModuleJump (m + k * h) h A a = semiModuleJump m h A a + k :=
+  semiModuleJump_add_mul_left hh hbdd ⟨0, by simpa using ha⟩ k
+
 /-- The jump is unchanged by translating `A` and `a` together. -/
 @[simp]
 theorem semiModuleJump_vadd (t a : ℤ) :
@@ -364,15 +391,9 @@ theorem semiModuleCycle_modEq (i : ℕ) : semiModuleCycle m h A i ≡ sInf A + i
 /-- For `m` coprime to `h`, two of the first `h` elements of the cycle that are congruent modulo
 `h` have the same index. -/
 theorem eq_of_semiModuleCycle_modEq (hmh : m.Coprime h) {i j : ℕ} (hi : i < h) (hj : j < h)
-    (hij : semiModuleCycle m h A i ≡ semiModuleCycle m h A j [ZMOD h]) : i = j := by
-  have := (semiModuleCycle_modEq (m := m) (h := h) (A := A) i).symm.trans
-    (hij.trans (semiModuleCycle_modEq j))
-  have : i * m ≡ j * m [MOD h] := by
-    rw [← Int.natCast_modEq_iff]
-    push_cast
-    exact Int.ModEq.add_left_cancel' (sInf A) this
-  have := Nat.ModEq.cancel_right_of_coprime (Nat.coprime_comm.mp hmh) this
-  rwa [Nat.ModEq, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at this
+    (hij : semiModuleCycle m h A i ≡ semiModuleCycle m h A j [ZMOD h]) : i = j :=
+  Int.eq_of_add_mul_modEq m (by rwa [Int.gcd_natCast_natCast]) hi hj
+    ((semiModuleCycle_modEq i).symm.trans (hij.trans (semiModuleCycle_modEq j)))
 
 /-- For `m` coprime to `h`, the first `h` elements of the cycle are pairwise distinct. -/
 theorem semiModuleCycle_injOn (hmh : m.Coprime h) :
@@ -580,6 +601,195 @@ theorem finite_setOf_isNormalizedSemiModule (hh : 0 < h) (hmh : m.Coprime h) :
   rintro _ ⟨A, hA, rfl⟩ i -
   exact (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)).trans_eq
     (sum_semiModuleType hA.nonempty hA.bddBelow hA.add_m_mem hh)
+
+/-! ### Semi-modules of a given type -/
+
+/-- For `i ≤ h`, the `i`-th element of the cycle is `sInf A + i m - h (μ₀ + ⋯ + μ_{i-1})`, where
+`μ` is the type of `A`. -/
+theorem semiModuleCycle_eq_sInf_add_sub {i : ℕ} (hi : i ≤ h) :
+    semiModuleCycle m h A i =
+      sInf A + i * m - h * ∑ l : Fin h with l.val < i, (semiModuleType m h A l : ℤ) := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [semiModuleCycle_succ, Fin.sum_filter_val_lt_succ _ (by omega : i < h), semiModuleType_apply]
+    push_cast
+    linear_combination ih (by omega)
+
+/-- For `m` coprime to `h`, the type `μ` of a semi-module satisfies `h (μ₀ + ⋯ + μ_{j-1}) < j m`
+for `0 < j < h` ([Vie06, Lemma 3.3]): the `j`-th element of the cycle lies strictly above its
+start `min A`. -/
+theorem IsSemiModule.mul_sum_semiModuleType_lt (hA : IsSemiModule m h A) (hmh : m.Coprime h)
+    {j : ℕ} (hj0 : 0 < j) (hjh : j < h) :
+    h * ∑ l : Fin h with l.val < j, semiModuleType m h A l < j * m := by
+  have hcyc := semiModuleCycle_eq_sInf_add_sub (m := m) (A := A) hjh.le
+  have hle : sInf A ≤ semiModuleCycle m h A j :=
+    csInf_le hA.bddBelow (semiModuleCycle_mem hA.nonempty hA.bddBelow hA.add_m_mem j)
+  have hne : semiModuleCycle m h A j ≠ sInf A := fun H =>
+    hj0.ne' (semiModuleCycle_injOn hmh hjh (Nat.zero_lt_of_lt hjh)
+      (by rw [H, semiModuleCycle_zero]))
+  have : ((h * ∑ l : Fin h with l.val < j, semiModuleType m h A l : ℕ) : ℤ) < (j * m : ℕ) := by
+    push_cast
+    linarith [lt_of_le_of_ne hle hne.symm]
+  exact_mod_cast this
+
+section OfType
+
+variable {μ : Fin h → ℕ}
+
+/-- The candidate cycle `j m - h (μ₀ + ⋯ + μ_{j-1})` of an `h`-tuple `μ`. -/
+private def typeCycle (m h : ℕ) (μ : Fin h → ℕ) (j : ℕ) : ℤ :=
+  j * m - h * ∑ l : Fin h with l.val < j, (μ l : ℤ)
+
+/-- The candidate semi-module of type `μ`: the union of the `typeCycle m h μ j + hℕ`, `j < h`. -/
+private def ofType (m h : ℕ) (μ : Fin h → ℕ) : Set ℤ :=
+  {x | ∃ j < h, typeCycle m h μ j ≤ x ∧ x ≡ typeCycle m h μ j [ZMOD h]}
+
+private theorem typeCycle_zero : typeCycle m h μ 0 = 0 := by
+  simp [typeCycle]
+
+private theorem typeCycle_self (hsum : ∑ i, μ i = m) : typeCycle m h μ h = 0 := by
+  have : (Finset.univ.filter fun l : Fin h => l.val < h) = Finset.univ :=
+    Finset.filter_true_of_mem fun l _ => l.isLt
+  rw [typeCycle, this, ← Nat.cast_sum, hsum]
+  ring
+
+private theorem typeCycle_succ {j : ℕ} (hj : j < h) :
+    typeCycle m h μ (j + 1) = typeCycle m h μ j + m - μ ⟨j, hj⟩ * h := by
+  rw [typeCycle, typeCycle, Fin.sum_filter_val_lt_succ _ hj]
+  push_cast
+  ring
+
+private theorem typeCycle_modEq (j : ℕ) : typeCycle m h μ j ≡ 0 + j * m [ZMOD h] :=
+  (Int.modEq_iff_dvd.mpr ⟨-∑ l : Fin h with l.val < j, (μ l : ℤ), by rw [typeCycle]; ring⟩).symm
+
+variable (hmh : m.Coprime h) (hsum : ∑ i, μ i = m)
+  (hpos : ∀ j : ℕ, 0 < j → j < h → h * ∑ l : Fin h with l.val < j, μ l < j * m)
+include hmh hsum hpos
+
+private theorem typeCycle_nonneg {j : ℕ} (hj : j ≤ h) : 0 ≤ typeCycle m h μ j := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · rw [typeCycle_zero]
+  rcases hj.lt_or_eq with hjh | rfl
+  · have := hpos j hj0 hjh
+    rw [typeCycle]
+    have : ((h * ∑ l : Fin h with l.val < j, μ l : ℕ) : ℤ) < (j * m : ℕ) := by exact_mod_cast this
+    push_cast at this
+    linarith
+  · rw [typeCycle_self hsum]
+
+omit hsum hpos in
+private theorem eq_of_typeCycle_modEq {j j' : ℕ} (hj : j < h) (hj' : j' < h)
+    (H : typeCycle m h μ j ≡ typeCycle m h μ j' [ZMOD h]) : j = j' :=
+  Int.eq_of_add_mul_modEq m (by rwa [Int.gcd_natCast_natCast]) hj hj'
+    ((typeCycle_modEq j).symm.trans (H.trans (typeCycle_modEq j')))
+
+omit hsum hpos in
+/-- An integer in the class of `typeCycle m h μ j` lies in `ofType m h μ` exactly when it is at
+least `typeCycle m h μ j`. -/
+private theorem mem_ofType_iff {j : ℕ} (hj : j < h) {x : ℤ}
+    (hx : x ≡ typeCycle m h μ j [ZMOD h]) : x ∈ ofType m h μ ↔ typeCycle m h μ j ≤ x := by
+  refine ⟨fun ⟨j', hj', hle, hmod⟩ => ?_, fun hle => ⟨j, hj, hle, hx⟩⟩
+  rwa [eq_of_typeCycle_modEq hmh hj hj' (hx.symm.trans hmod)]
+
+omit hmh hpos in
+/-- The class of `typeCycle m h μ (j + 1)` is that of some `typeCycle m h μ j'` with `j' < h`. -/
+private theorem exists_typeCycle_eq_typeCycle_succ {j : ℕ} (hj : j < h) :
+    ∃ j' < h, typeCycle m h μ j' = typeCycle m h μ (j + 1) := by
+  rcases (Nat.succ_le_of_lt hj).lt_or_eq with hjh | hjh
+  · exact ⟨j + 1, hjh, rfl⟩
+  · exact ⟨0, by omega, by rw [typeCycle_zero, show j + 1 = h from hjh, typeCycle_self hsum]⟩
+
+private theorem isSemiModule_ofType : IsSemiModule m h (ofType m h μ) := by
+  have h0 : (0 : ℤ) ∈ ofType m h μ :=
+    ⟨0, Nat.pos_of_ne_zero (by rintro rfl; simp_all), by rw [typeCycle_zero],
+      by rw [typeCycle_zero]⟩
+  refine ⟨⟨0, h0⟩, ⟨0, fun x ⟨j, hj, hle, _⟩ => (typeCycle_nonneg hmh hsum hpos hj.le).trans hle⟩,
+    fun x ⟨j, hj, hle, hmod⟩ => ?_, fun x ⟨j, hj, hle, hmod⟩ => ⟨j, hj, by omega, ?_⟩⟩
+  · -- `x + m` lies in the class of the next element of the candidate cycle, and above it.
+    obtain ⟨j', hj', hj'eq⟩ := exists_typeCycle_eq_typeCycle_succ hsum hj
+    have hsucc := typeCycle_succ (m := m) (μ := μ) hj
+    refine ⟨j', hj', ?_, ?_⟩
+    · rw [hj'eq, hsucc]
+      nlinarith [Nat.zero_le (μ ⟨j, hj⟩), Nat.zero_le h]
+    · rw [hj'eq, hsucc]
+      exact (hmod.add_right m).trans (Int.modEq_iff_dvd.mpr ⟨μ ⟨j, hj⟩, by ring⟩).symm
+  · exact Int.add_modulus_modEq_iff.mpr hmod
+
+omit hsum hpos in
+private theorem typeCycle_mem_residueBasis {j : ℕ} (hj : j < h) :
+    typeCycle m h μ j ∈ residueBasis h (ofType m h μ) := by
+  rw [mem_residueBasis, mem_ofType_iff hmh hj Int.ModEq.rfl,
+    mem_ofType_iff hmh hj (Int.modEq_iff_dvd.mpr ⟨1, by ring⟩)]
+  have : 0 < h := by omega
+  omega
+
+private theorem semiModuleJump_typeCycle {j : ℕ} (hj : j < h) :
+    semiModuleJump m h (ofType m h μ) (typeCycle m h μ j) = μ ⟨j, hj⟩ := by
+  have hA := isSemiModule_ofType hmh hsum hpos
+  rw [semiModuleJump_eq_iff_mem_residueBasis (by omega) hA.bddBelow hA.add_h_mem
+    (hA.add_m_mem _ (residueBasis_subset (typeCycle_mem_residueBasis hmh hj))),
+    ← typeCycle_succ]
+  obtain ⟨j', hj', hj'eq⟩ := exists_typeCycle_eq_typeCycle_succ hsum hj
+  exact hj'eq ▸ typeCycle_mem_residueBasis hmh hj'
+
+private theorem semiModuleType_ofType : semiModuleType m h (ofType m h μ) = μ := by
+  -- The cycle of `ofType m h μ` is the candidate cycle.
+  have hcyc (i : ℕ) (hi : i < h) : semiModuleCycle m h (ofType m h μ) i = typeCycle m h μ i := by
+    induction i with
+    | zero =>
+      rw [semiModuleCycle_zero, typeCycle_zero]
+      refine IsLeast.csInf_eq ⟨⟨0, hi, by rw [typeCycle_zero], by rw [typeCycle_zero]⟩, ?_⟩
+      rintro x ⟨j, hj, hle, -⟩
+      exact (typeCycle_nonneg hmh hsum hpos hj.le).trans hle
+    | succ i ih =>
+      rw [semiModuleCycle_succ, ih (by omega), semiModuleJump_typeCycle hmh hsum hpos (by omega),
+        typeCycle_succ]
+  funext i
+  rw [semiModuleType_apply, hcyc i i.isLt, semiModuleJump_typeCycle hmh hsum hpos i.isLt]
+
+end OfType
+
+/-- For `m` coprime to `0 < h`, an `h`-tuple `μ` is the type of a normalized semi-module exactly
+when it has sum `m` and its partial sums satisfy `h (μ₀ + ⋯ + μ_{j-1}) < j m` for `0 < j < h`
+([Vie06, Lemma 3.3]). The normalized semi-module is then unique
+(`TauCeti.IsNormalizedSemiModule.eq_of_semiModuleType_eq`). -/
+theorem exists_isNormalizedSemiModule_semiModuleType_eq_iff (hh : 0 < h) (hmh : m.Coprime h)
+    {μ : Fin h → ℕ} :
+    (∃ A, IsNormalizedSemiModule m h A ∧ semiModuleType m h A = μ) ↔
+      ∑ i, μ i = m ∧ ∀ j : ℕ, 0 < j → j < h → h * ∑ l : Fin h with l.val < j, μ l < j * m := by
+  refine ⟨?_, fun ⟨hsum, hpos⟩ => ?_⟩
+  · rintro ⟨A, hA, rfl⟩
+    exact ⟨sum_semiModuleType hA.nonempty hA.bddBelow hA.add_m_mem hh,
+      fun j hj0 hjh => hA.mul_sum_semiModuleType_lt hmh hj0 hjh⟩
+  -- Normalize the candidate semi-module of type `μ` by a translation.
+  have hA := isSemiModule_ofType hmh hsum hpos
+  obtain ⟨_, hc⟩ := hA.exists_Ici_subset hmh
+  obtain ⟨t, ht, -⟩ := hA.existsUnique_isNormalizedSemiModule_vadd hh hc
+  exact ⟨_, ht, by
+    rw [semiModuleType_vadd hA.nonempty hA.bddBelow, semiModuleType_ofType hmh hsum hpos]⟩
+
+/-- For `m` coprime to `h`, every increasing `h`-tuple with sum `m` is the type of a normalized
+semi-module. -/
+theorem exists_isNormalizedSemiModule_semiModuleType_eq_of_monotone (hmh : m.Coprime h)
+    {μ : Fin h → ℕ} (hμ : Monotone μ) (hsum : ∑ i, μ i = m) :
+    ∃ A, IsNormalizedSemiModule m h A ∧ semiModuleType m h A = μ := by
+  have hh : 0 < h := Nat.pos_of_ne_zero fun h0 => by subst h0; simp_all
+  refine (exists_isNormalizedSemiModule_semiModuleType_eq_iff hh hmh).mpr
+    ⟨hsum, fun j hj0 hjh => ?_⟩
+  -- Chebyshev's sum inequality for `μ` and the antitone indicator of `{l | l < j}` gives
+  -- `h (μ₀ + ⋯ + μ_{j-1}) ≤ j m`, and equality would make `h` divide `j m`.
+  have hanti : Antitone fun l : Fin h => if l.val < j then 1 else 0 := fun a b hab => by
+    have := Fin.le_iff_val_le_val.mp hab
+    dsimp only
+    split_ifs <;> omega
+  have hcheb := (hμ.antivary hanti).card_mul_sum_le_sum_mul_sum
+  simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite, Finset.sum_const_zero, add_zero,
+    Finset.sum_const, smul_eq_mul, Fintype.card_fin, hsum] at hcheb
+  rw [Fin.card_filter_val_lt, min_eq_right hjh.le] at hcheb
+  refine lt_of_le_of_ne (by rw [mul_comm j]; exact hcheb) fun heq => ?_
+  have : h ∣ j := (Nat.Coprime.dvd_of_dvd_mul_right hmh.symm ⟨_, heq.symm⟩)
+  exact absurd (Nat.le_of_dvd hj0 this) (by omega)
 
 /-- The residue basis of `[0, ∞)` for `h = 2` is `{0, 1}`. -/
 example : residueBasis 2 (Set.Ici 0) = {0, 1} := by

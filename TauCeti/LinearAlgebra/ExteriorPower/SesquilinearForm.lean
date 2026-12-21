@@ -53,9 +53,10 @@ orthonormal.
   orthogonal basis of `⋀[R]^n M`, with diagonal entries the products of those of `B`.
 * `LinearMap.eq_sesqExteriorPower_iff`: uniqueness by values on pure wedges.
 * `LinearMap.sesqExteriorPower_map_map`: naturality under `R`-linear maps preserving the form.
-* `LinearMap.sesqExteriorPower_smul`, `LinearMap.sesqExteriorPower_map_map_of_apply_eq_mul`:
+* `LinearMap.sesqExteriorPower_smul`, `LinearMap.sesqExteriorPower_map_map_of_similitude`:
   scaling the form by `ν` scales the degree-`n` Gram form by `ν ^ n`, so a similitude with
-  multiplier `ν` induces one with multiplier `ν ^ n` on `⋀[R]^n M`.
+  multiplier `ν` induces one with multiplier `ν ^ n` on `⋀[R]^n M`. The multiplier may come from
+  any monoid acting on `R`.
 * `LinearMap.sesqExteriorPower_comp_apply`, `LinearMap.sesqExteriorPower_compl₂_apply`:
   precomposing one argument of the form with an endomorphism `f` precomposes that argument of the
   Gram form with `exteriorPower.map n f`.
@@ -173,6 +174,25 @@ theorem sesqExteriorPower_zero (n : ℕ) [NeZero n] :
   simp only [LinearMap.zero_apply]
   exact (Matrix.det_eq_zero_of_row_eq_zero (0 : Fin n) (by simp)).symm
 
+section Scaling
+
+variable {S : Type*} [Monoid S] [DistribMulAction S R]
+
+/-- Rescaling a sesquilinear form by `ν` scales its degree `n` Gram form by `ν ^ n`. -/
+@[simp]
+theorem sesqExteriorPower_smul [SMulCommClass R S R] (H : M →ₛₗ[σ] M →ₗ[R] R)
+    (ν : S) (n : ℕ) :
+    (ν • H).sesqExteriorPower n = ν ^ n • H.sesqExteriorPower n := by
+  have : SMulCommClass S R R := SMulCommClass.symm ..
+  have := IsScalarTower.of_commMonoid S R
+  symm
+  rw [eq_sesqExteriorPower_iff]
+  intro v w
+  simp only [LinearMap.smul_apply, sesqExteriorPower_ιMulti_ιMulti]
+  have h : (Matrix.of fun i j ↦ ν • H (v i) (w j)) =
+      ν • (Matrix.of fun i j ↦ H (v i) (w j)) := by ext; simp
+  rw [h, Matrix.det_smul_of_tower, Fintype.card_fin]
+
 /-- **Naturality of the exterior Gram form**: an `R`-linear map pulling `B'` back to `B` pulls
 `B'.sesqExteriorPower n` back to `B.sesqExteriorPower n`. -/
 theorem sesqExteriorPower_map_map {B : M →ₛₗ[σ] M →ₗ[R] R} {B' : M' →ₛₗ[σ] M' →ₗ[R] R}
@@ -186,29 +206,19 @@ theorem sesqExteriorPower_map_map {B : M →ₛₗ[σ] M →ₗ[R] R} {B' : M' �
     simp [map_apply_ιMulti, Function.comp_def, hf]
   exact LinearMap.congr_fun₂ h x y
 
-/-- Scaling a form by `c` scales its `n`-th exterior Gram form by `c ^ n`. -/
-@[simp]
-theorem sesqExteriorPower_smul (c : R) (B : M →ₛₗ[σ] M →ₗ[R] R) (n : ℕ) :
-    (c • B).sesqExteriorPower n = c ^ n • B.sesqExteriorPower n := by
-  symm
-  rw [eq_sesqExteriorPower_iff]
-  intro v w
-  have h : (Matrix.of fun i j ↦ (c • B) (v i) (w j)) = c • Matrix.of fun i j ↦ B (v i) (w j) := by
-    ext i j
-    simp
-  rw [h, Matrix.det_smul]
-  simp
+/-- A linear map scaling the pairing by `ν` scales the induced Gram pairing by `ν ^ n`.
+The map may be singular and the two forms may be degenerate. -/
+theorem sesqExteriorPower_map_map_of_similitude [IsScalarTower S R R]
+    {H : M →ₛₗ[σ] M →ₗ[R] R}
+    {H' : M' →ₛₗ[σ] M' →ₗ[R] R} {f : M →ₗ[R] M'} {ν : S}
+    (hf : ∀ x y, H' (f x) (f y) = ν • H x y) (n : ℕ) (x y : ⋀[R]^n M) :
+    H'.sesqExteriorPower n (exteriorPower.map n f x) (exteriorPower.map n f y) =
+      ν ^ n • H.sesqExteriorPower n x y := by
+  have : SMulCommClass R S R := SMulCommClass.symm ..
+  rw [sesqExteriorPower_map_map (B := ν • H) hf, sesqExteriorPower_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply]
 
-/-- **Exterior powers of a similitude**: if an `R`-linear map `f` scales the forms by `ν`, in the
-sense that `B' (f u) (f w) = ν * B u w`, then `exteriorPower.map n f` scales the exterior Gram
-forms by `ν ^ n`. For `ν = 1` this is `LinearMap.sesqExteriorPower_map_map`. -/
-theorem sesqExteriorPower_map_map_of_apply_eq_mul {B : M →ₛₗ[σ] M →ₗ[R] R}
-    {B' : M' →ₛₗ[σ] M' →ₗ[R] R} {f : M →ₗ[R] M'} {ν : R}
-    (hf : ∀ u w, B' (f u) (f w) = ν * B u w) (n : ℕ) (x y : ⋀[R]^n M) :
-    B'.sesqExteriorPower n (exteriorPower.map n f x) (exteriorPower.map n f y) =
-      ν ^ n * B.sesqExteriorPower n x y := by
-  rw [sesqExteriorPower_map_map (B := ν • B) (by simpa using hf), sesqExteriorPower_smul,
-    LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
+end Scaling
 
 /-- Precomposing the first argument of `B` with an `R`-linear endomorphism `f` precomposes the first
 argument of the exterior Gram form with `exteriorPower.map n f`. -/

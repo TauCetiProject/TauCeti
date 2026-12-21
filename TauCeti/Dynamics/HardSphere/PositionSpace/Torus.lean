@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Haar
 # Lattice flat tori as hard-sphere position spaces
 
 For any integer submodule `L` of Euclidean space, the quotient projection is injective on
-the open ball about zero of radius `LatticeTorus.injectivityRadius L`. This radius is half
+every open ball of radius `LatticeTorus.injectivityRadius L`. This radius is half
 the first successive minimum in positive dimension and infinity in dimension zero.
 
 For a discrete full lattice the radius is positive and the quotient is a compact flat
@@ -115,27 +115,24 @@ theorem injectivityRadius_eq_of_finrank_pos (h : 0 < finrank ℝ E[d]) :
 theorem injectivityRadius_eq_top_iff : injectivityRadius L = ⊤ ↔ d = 0 := by
   cases d <;> simp [injectivityRadius_def]
 
-/-- The quotient projection is injective inside the injectivity ball. -/
-theorem injOn_mk :
-    InjOn (mk L) {a | ENNReal.ofReal ‖a‖ < injectivityRadius L} := by
+/-- The projection is injective on the open ball of injectivity radius about any center.
+In dimension zero this ball is the whole space. -/
+theorem injOn_mk_eball (c : E[d]) :
+    InjOn (mk L) (eball c (injectivityRadius L)) := by
   by_cases hd : 0 < finrank ℝ E[d]
-  · rw [coe_mk, injectivityRadius_eq_of_finrank_pos L hd]
-    simp only [ENNReal.ofReal_lt_ofReal_iff_of_nonneg (norm_nonneg _), ← mem_ball_zero_iff,
-      ofPred_mem_eq]
-    apply QuotientAddGroup.injOn_mk_ball_zero
+  · rw [coe_mk, injectivityRadius_eq_of_finrank_pos L hd, eball_ofReal]
+    apply QuotientAddGroup.injOn_mk_ball
     intro a ha ha0
     rw [mul_div_cancel₀ _ two_ne_zero]
     exact ZLattice.firstMinimum_le_norm L hd ha ha0
   · have : Subsingleton E[d] := Module.finrank_zero_iff.mp (Nat.eq_zero_of_not_pos hd)
     exact injOn_of_subsingleton _ _
 
-/-- The quotient projection is injective on every ball about the origin whose radius is at most
-the injectivity radius. -/
-theorem injOn_mk_ball {r : ℝ} (hr : ENNReal.ofReal r ≤ injectivityRadius L) :
-    InjOn (mk L) (ball (0 : E[d]) r) :=
-  (injOn_mk L).mono fun z hz ↦ by
-    have hz' := mem_ball_zero_iff.1 hz
-    exact ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (norm_nonneg z)).2 hz').trans_le hr
+/-- The projection is injective on every open ball of radius at most the injectivity radius. -/
+theorem injOn_mk_ball (c : E[d]) {r : ℝ} (hr : ENNReal.ofReal r ≤ injectivityRadius L) :
+    InjOn (mk L) (ball c r) := by
+  rw [← eball_ofReal]
+  exact (injOn_mk_eball L c).mono (eball_subset_eball hr)
 
 /-! ### Metric and measure structures -/
 
@@ -180,22 +177,25 @@ theorem injectivityRadius_pos : 0 < injectivityRadius L := by
         (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _))
   · exact ENNReal.zero_lt_top
 
-instance : FlatPositionSpace d (LatticeTorus L) where
-  cover := mk L
-  radius := injectivityRadius L
-  radius_pos := injectivityRadius_pos L
-  surjective_cover := by
-    rw [coe_mk]
-    exact QuotientAddGroup.mk_surjective
-  norm_cover_le a := by
-    rw [coe_mk]
-    exact QuotientAddGroup.norm_mk_le_norm
-  exists_lift x _ := by
-    rw [coe_mk]
-    exact QuotientAddGroup.exists_mk_eq_norm_eq x
-  injOn_cover := injOn_mk L
-  isAddLeftInvariant_volume := inferInstanceAs (ZLattice.quotientHaar L volume).IsAddLeftInvariant
-  volume_image_cover A hA hs := volume_image_mk L hA ((injOn_mk L).mono hs)
+instance : FlatPositionSpace d (LatticeTorus L) :=
+  -- The position-space axioms describe the ball about zero using the norm.
+  have hinj : InjOn (mk L) {a | ENNReal.ofReal ‖a‖ < injectivityRadius L} := by
+    simpa only [eball, edist_dist, dist_zero_right] using injOn_mk_eball L 0
+  { cover := mk L
+    radius := injectivityRadius L
+    radius_pos := injectivityRadius_pos L
+    surjective_cover := by
+      rw [coe_mk]
+      exact QuotientAddGroup.mk_surjective
+    norm_cover_le a := by
+      rw [coe_mk]
+      exact QuotientAddGroup.norm_mk_le_norm
+    exists_lift x _ := by
+      rw [coe_mk]
+      exact QuotientAddGroup.exists_mk_eq_norm_eq x
+    injOn_cover := hinj
+    isAddLeftInvariant_volume := inferInstanceAs (ZLattice.quotientHaar L volume).IsAddLeftInvariant
+    volume_image_cover A hA hs := volume_image_mk L hA (hinj.mono hs) }
 
 -- Both projection lemmas reduce to the fields of the instance above.
 /-- The position-space radius of a lattice torus is its lattice injectivity radius. -/

@@ -472,8 +472,7 @@ pairs of the matching, as soon as `1` is primitive in the coefficient semiring. 
 a pointed matched circle `Z`, these are the idempotents of the algebra `A(Z)`. -/
 theorem isPrimitiveIdempotent_matchedIdem (hR : IsPrimitiveIdempotent (1 : R)) {s : Finset β}
     (hs : s ⊆ univ.image M) :
-    IsPrimitiveIdempotent (⟨matchedIdem R M s, matchedIdem_mem_matchedSubalgebra M s⟩ :
-      matchedSubalgebra R M) := by
+    IsPrimitiveIdempotent (matchedSubalgebraIdem R M s) := by
   have := hR.nontrivial
   obtain ⟨S, hS⟩ := matchedChoices_nonempty_iff.2 hs
   have hsum : (matchedIdem R M s : StrandsAlgebra R α) = matchedSum R M (idOn S) := by
@@ -489,28 +488,30 @@ theorem isPrimitiveIdempotent_matchedIdem (hR : IsPrimitiveIdempotent (1 : R)) {
     classical
     rw [hsum, repr_matchedSum_apply, ite_ne_right_iff] at ht
     exact repr_eq_of_matchedSetoid f.property ((matchedSetoid M).iseqv.symm ht.1)
-  refine ⟨Subtype.ext (isIdempotentElem_matchedIdem M s), fun h0 ↦ ?_,
+  refine ⟨matchedSubalgebraIdem_mul_self M s, fun h0 ↦ ?_,
     fun {f₁ f₂} h₁ h₂ h₁₂ h₂₁ hsum ↦ ?_⟩
   · have := congrArg (fun x : matchedSubalgebra R M ↦ (basis R α).repr x (idOn S)) h0
-    simp only [he, ZeroMemClass.coe_zero, map_zero, zero_apply] at this
+    simp only [coe_matchedSubalgebraIdem, he, ZeroMemClass.coe_zero, map_zero, zero_apply] at this
     exact one_ne_zero this
   · refine (eq_zero_or_eq_zero_of_add_eq hR he (hcoord f₁) (hcoord f₂)
       (congrArg Subtype.val h₁) (congrArg Subtype.val h₂) (congrArg Subtype.val h₁₂)
-      (congrArg Subtype.val h₂₁) (congrArg Subtype.val hsum)).imp Subtype.ext Subtype.ext
+      (congrArg Subtype.val h₂₁)
+      ((congrArg Subtype.val hsum).trans (coe_matchedSubalgebraIdem M s))).imp
+      Subtype.ext Subtype.ext
 
 /-- **The idempotents `I(s)` are primitive exactly when expected.** The idempotent `I(s)` of the
 matched subalgebra is primitive exactly when `s` is a set of pairs of the matching and `1` is
 primitive in the coefficient semiring: otherwise `I(s)` is zero, or a splitting `1 = a + b` gives
 the splitting `I(s) = a I(s) + b I(s)`. -/
 theorem isPrimitiveIdempotent_matchedIdem_iff {s : Finset β} :
-    IsPrimitiveIdempotent
-        (⟨matchedIdem R M s, matchedIdem_mem_matchedSubalgebra M s⟩ : matchedSubalgebra R M) ↔
+    IsPrimitiveIdempotent (matchedSubalgebraIdem R M s) ↔
       IsPrimitiveIdempotent (1 : R) ∧ s ⊆ univ.image M := by
   refine ⟨fun hprim ↦ ?_, fun ⟨hR, hs⟩ ↦ isPrimitiveIdempotent_matchedIdem hR hs⟩
-  set e : matchedSubalgebra R M := ⟨matchedIdem R M s, matchedIdem_mem_matchedSubalgebra M s⟩
+  set e := matchedSubalgebraIdem R M s
   have hs : s ⊆ univ.image M := by
     by_contra hs
-    exact hprim.ne_zero (Subtype.ext ((matchedIdem_eq_horizontalCompletion M s).trans
+    exact hprim.ne_zero (Subtype.ext ((coe_matchedSubalgebraIdem M s).trans <|
+      (matchedIdem_eq_horizontalCompletion M s).trans
       (horizontalCompletion_eq_zero_of_not_subset _ hs)))
   obtain ⟨S, hS⟩ := matchedChoices_nonempty_iff.2 hs
   have : Nontrivial R := by
@@ -538,8 +539,8 @@ summing to its unit. With `TauCeti.StrandsAlgebra.isPrimitiveIdempotent_matchedI
 complete set of primitive orthogonal idempotents of the matched subalgebra. -/
 theorem completeOrthogonalIdempotents_matchedIdem :
     CompleteOrthogonalIdempotents fun s : (univ.image M).powerset ↦
-      (⟨matchedIdem R M s, matchedIdem_mem_matchedSubalgebra M s⟩ : matchedSubalgebra R M) where
-  idem s := Subtype.ext (isIdempotentElem_matchedIdem M s)
+      matchedSubalgebraIdem R M s where
+  idem s := matchedSubalgebraIdem_mul_self M s
   ortho s t hst := Subtype.ext <| by
     simp [matchedIdem_mul_matchedIdem, Subtype.coe_injective.ne hst]
   complete := Subtype.ext <| by

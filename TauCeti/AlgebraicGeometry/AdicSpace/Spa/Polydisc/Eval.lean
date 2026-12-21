@@ -94,7 +94,7 @@ theorem lipschitzWith_evalAtPowerBoundedHom_apply
   refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
   have hdist : ‖(fun i ↦ (a i : K)) - (fun i ↦ (b i : K))‖ = dist a b := by
     rw [← dist_eq_norm]
-    exact (isometry_subtypeVal.postcomp_pi (α := Fin k)).dist_eq a b
+    exact (isometry_subtypeVal.postcomp_pi (X := Fin k)).dist_eq a b
   rw [coe_nnNorm, dist_eq_norm, ← hdist]
   simpa only [evalAtPowerBoundedHom_apply] using norm_evalAtHom_sub_evalAtHom_le
     (fun i ↦ mem_powerBoundedSubring.mp (a i).property)

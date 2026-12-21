@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Distribution
 public import TauCeti.Topology.VectorBundle.Complex.LinearPart
+import TauCeti.Topology.VectorBundle.Complex.Conjugation
 
 /-!
 # The first Chern number of a symplectic distribution on tori
@@ -29,6 +30,14 @@ does not depend on the complex model fibre
 (`TauCeti.SmoothTwoForm.restrictTorusChernNumber_eq_of_model`), and it is invariant under
 homotopies through maps of the torus
 (`TauCeti.SmoothTwoForm.restrictTorusChernNumber_eq_of_homotopy`).
+
+**Reversing the form.** A continuous complex structure `J` on `D` with `σ(J v, v) > 0` for every
+nonzero `v`, the tameness convention in which a compatible `J` makes `σ(J ·, ·)` a metric, is tamed
+by `-σ|D`: it is the opposite `-I` of a structure `I` tamed by `σ|D`. Its complex vector bundle is
+the conjugate of that of `I`, so its torus clutching number is minus the first Chern number of
+`(D, σ|D)` (`TauCeti.SmoothTwoForm.torusClutchingNumber_eq_neg_restrictTorusChernNumber`), and the
+first Chern number of `(D, -σ|D)` is minus that of `(D, σ|D)`
+(`TauCeti.SmoothTwoForm.restrictTorusChernNumber_neg`).
 
 **Symplectic identifications.** Let `f : N → M` be a `C¹` map whose differential identifies every
 tangent space `T_y N` with the fibre `D (f y)`, carrying a two-form `σ'` on `N` to `σ`. Then the
@@ -82,6 +91,11 @@ the other symplectically, so it preserves vertical Chern numbers
   coordinates of the torus are exchanged.
 * `TauCeti.SmoothTwoForm.restrictTorusChernNumber_comp_squareReflect`: it changes sign when the
   first coordinate of the torus is reflected.
+* `TauCeti.SmoothTwoForm.torusClutchingNumber_eq_neg_restrictTorusChernNumber`: for a complex
+  structure `J` on the distribution with `σ(J v, v) > 0`, the torus clutching number is minus the
+  first Chern number.
+* `TauCeti.SmoothTwoForm.restrictTorusChernNumber_neg`: the first Chern number of `-σ` is minus
+  that of `σ`.
 * `TauCeti.SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber_comp`: along a map
   whose differential identifies a tangent bundle with the distribution, carrying a two-form to `σ`,
   it is the torus clutching number of every tame complex structure on that tangent bundle.
@@ -433,6 +447,78 @@ theorem restrictTorusChernNumber_comp_squareReflect (u : C(Fin 2 → unitInterva
   letI := hD.fiberBundle
   haveI := hD.vectorBundle
   torusClutchingNumber_comp_squareReflect u
+
+omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
+/-- A continuous complex structure `J` on `D` is tamed by `-σ|D` at `x` exactly when
+`σ(J v, v) > 0` for every nonzero `v ∈ D x`. -/
+private theorem tames_neg_restrictSymplecticForm_iff
+    (h' : ∀ x, (((-σ).bilinFormAt x).restrict (D x)).Nondegenerate) (x : M) :
+    letI := hD.fiberBundle
+    haveI := hD.vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
+      ((-σ).restrictSymplecticForm x (D x) (h' x)).Tames (J.almostComplexStructureAt x) ↔
+        ∀ v : D x, v ≠ 0 → 0 < σ.eval₂ x (J x v : TangentSpace I x) (v : TangentSpace I x) := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  refine fun J ↦ forall₂_congr fun v _ ↦ ?_
+  rw [restrictSymplecticForm_apply,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, SmoothBundleForm.eval₂_neg,
+    SmoothBundleForm.eval₂_swap, neg_neg]
+
+omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
+/-- The opposite `-J` of a continuous complex structure `J` on `D` is tamed by `σ|D` at `x` exactly
+when `σ(J v, v) > 0` for every nonzero `v ∈ D x`. -/
+private theorem tames_neg_almostComplexStructureAt_iff (x : M) :
+    letI := hD.fiberBundle
+    haveI := hD.vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
+      (σ.restrictSymplecticForm x (D x) (h x)).Tames ((-J).almostComplexStructureAt x) ↔
+        ∀ v : D x, v ≠ 0 → 0 < σ.eval₂ x (J x v : TangentSpace I x) (v : TangentSpace I x) := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  refine fun J ↦ forall₂_congr fun v _ ↦ ?_
+  rw [restrictSymplecticForm_apply,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply,
+    Bundle.ContinuousComplexStructure.neg_apply, Submodule.coe_neg,
+    SmoothBundleForm.eval₂_neg_right, SmoothBundleForm.eval₂_swap, neg_neg]
+
+/-- **The first Chern number for a complex structure with `σ(J v, v) > 0`.** On a map `u` of the
+torus, the torus clutching number of `J.Fiber` is minus the first Chern number of
+`(D, σ|D)` for every continuous complex structure `J` on `D` with `σ(J v, v) > 0` for every nonzero
+`v`, with any complex model fibre `G'`. Such a `J` is tamed by `-σ|D`, and `-J` by `σ|D`. -/
+theorem torusClutchingNumber_eq_neg_restrictTorusChernNumber (u : C(Fin 2 → unitInterval, M))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    letI := hD.fiberBundle
+    haveI := hD.vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
+      (∀ x (v : D x), v ≠ 0 →
+        0 < σ.eval₂ x (J x v : TangentSpace I x) (v : TangentSpace I x)) →
+        torusClutchingNumber G' J.Fiber u = -σ.restrictTorusChernNumber hD h G u := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  intro J hJ
+  -- `-J` is tamed by `σ|D`, and the complex vector bundle of `J = -(-J)` is conjugate to that of
+  -- `-J`.
+  have hJ' := σ.torusClutchingNumber_eq_restrictTorusChernNumber hD h G G' u hR hT (-J)
+    fun x ↦ (σ.tames_neg_almostComplexStructureAt_iff hD h x J).2 (hJ x)
+  have hneg := (-J).torusClutchingNumber_fiber_neg G' G' u hR hT
+  rw [neg_neg] at hneg
+  rw [hneg, hJ']
+
+/-- **The first Chern number of the reversed form.** On a map `u` of the torus, the first Chern
+number of the symplectic distribution `(D, -σ|D)` is minus that of `(D, σ|D)`. -/
+theorem restrictTorusChernNumber_neg
+    (h' : ∀ x, (((-σ).bilinFormAt x).restrict (D x)).Nondegenerate) (u : C(Fin 2 → unitInterval, M))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (-σ).restrictTorusChernNumber hD h' G u = -σ.restrictTorusChernNumber hD h G u := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  obtain ⟨J, hJ, -⟩ := (-σ).exists_compatible_restrictSymplecticForm_contMDiff hD h'
+  -- A structure tamed by `-σ|D` has `σ(J v, v) > 0`.
+  rw [← (-σ).torusClutchingNumber_eq_restrictTorusChernNumber hD h' G G u hR hT J
+    fun x ↦ (hJ x).tames]
+  exact σ.torusClutchingNumber_eq_neg_restrictTorusChernNumber hD h G G u hR hT J fun x ↦
+    (σ.tames_neg_restrictSymplecticForm_iff hD h' x J).1 (hJ x).tames
 
 /-- The chosen complex structure on `D` compatible with `σ|D` is tamed by `σ` on every fibre. -/
 private theorem tames_choose_restrict (x : M) (v : D x) (hv : v ≠ 0) :

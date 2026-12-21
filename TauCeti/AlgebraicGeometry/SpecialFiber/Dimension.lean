@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Components
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Subscheme
+public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # The components of the special fibre are curves
@@ -18,18 +20,23 @@ scheme over the residue field `κ` of `R` (`TauCeti.subschemeOverResidueField`).
 `X` have codimension at most `d + 1`, then the closure of a point of the special fibre which is
 not the generic point of an irreducible component of `X` has relative dimension at most `d` over
 `κ`. For a regular model of a curve, with `d = 1`, the irreducible components of the special
-fibre are therefore curves over the residue field.
+fibre are therefore curves over the residue field. When `X` is moreover proper over `R`, they are
+proper curves, so `H¹` of their structure sheaves is finite-dimensional over `κ`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton`:
   the closure of a non-generic point of the special fibre has relative dimension at most `d` over
   the residue field when all points of `X` have codimension at most `d + 1`.
+* `AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`:
+  `H¹` of the structure sheaf of each component of the special fibre is finite-dimensional over
+  the residue field when `X` is proper over `R` and all its points have codimension at most two.
 -/
 
 public section
 
 open AlgebraicGeometry IsLocalRing Order TauCeti TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.Scheme.Modules
 open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal)
 
 universe u
@@ -56,5 +63,23 @@ theorem relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton {d : ℕ}
       (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).subschemeι,
     IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
   exact topologicalKrullDim_closure_singleton_le_of_not_isMax hX hmax
+
+/-- **The components of the special fibre have finite-dimensional `H¹`.** If `X` is proper over
+`R` and all its points have codimension at most two, then each component `C` of the special fibre,
+with its reduced structure, is an integral proper scheme of dimension at most one over the residue
+field `κ`, so `H¹(C, 𝒪_C)` is finite-dimensional over `κ`. -/
+theorem finiteDimensional_cohomology_one_subscheme_closure_singleton [IsProper toBase]
+    (hX : ∀ x : X, coheight x ≤ 2) (η : CodimensionOnePoint X) (hc : toBase η = closedPoint R) :
+    letI := subschemeOverResidueField
+      (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
+    FiniteDimensional (ResidueField R) (Cohomology (InvertibleSheaf.trivial
+      (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme).obj 1) := by
+  let := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
+  have : IsProper ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘
+      Spec (.of (ResidueField R))) := isProper_subschemeOverResidueField _
+  have hdim := toBase.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX
+    (fun h ↦ one_ne_zero (η.property.symm.trans (coheight_eq_zero.mpr h))) hc
+  exact Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one _
+    (by exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1) _).mp hdim) 1
 
 end AlgebraicGeometry.Scheme.Hom

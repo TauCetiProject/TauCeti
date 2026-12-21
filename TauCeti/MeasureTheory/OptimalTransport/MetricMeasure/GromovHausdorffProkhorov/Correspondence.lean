@@ -5,23 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Cost
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov
 
 /-!
-# The correspondence bound for Gromov–Hausdorff–Prokhorov cost
+# The correspondence bound for the Gromov–Hausdorff–Prokhorov distance
 
 A correspondence `C` of distortion at most `2 * η`, together with a coupling of two measures that
 gives mass at most `ε` to `Cᶜ`, bounds the cost of the explicit bounded-infimum metric coupling by
-`η + max η ε`. The Hausdorff term is at most `η`, and the glued Lévy–Prokhorov term is at most
-`max η ε`. Neither closedness nor measurability of `C` is needed: all exceptional sets are
-evaluated by the outer measure.
+`η + max η ε`, and hence bounds the Gromov–Hausdorff–Prokhorov distance by the same quantity. The
+Hausdorff term is at most `η`, and the glued Lévy–Prokhorov term is at most `max η ε`. Neither
+closedness nor measurability of `C` is needed: all exceptional sets are evaluated by the outer
+measure.
 
 ## Main results
 
 * `TauCeti.ghpCost_le_of_isCorrespondence`: the correspondence bound for one explicit metric
-  coupling. Taking the infimum over metric couplings gives the corresponding distance bound.
+  coupling.
+* `TauCeti.ghpEDist_le_of_isCorrespondence`: the corresponding bound on the distance.
 
 ## References
 
@@ -63,5 +64,17 @@ theorem ghpCost_le_of_isCorrespondence {X : Type u} {Y : Type v}
           exact (not_le_of_gt ((le_max_left η ε).trans_lt hδ)) hz
     _ ≤ ε := hε
     _ ≤ δ := (le_max_right η ε).trans hδ.le
+
+/-- On pseudometric spaces with any σ-algebras, a correspondence `C` of distortion at most `2 * η`
+and a coupling of the measures whose outer mass on `Cᶜ` is at most `ε` bound the
+Gromov–Hausdorff–Prokhorov distance by `η + max η ε`. -/
+theorem ghpEDist_le_of_isCorrespondence {X : Type u} {Y : Type v}
+    [PseudoMetricSpace X] [MeasurableSpace X] [PseudoMetricSpace Y] [MeasurableSpace Y]
+    {μ : Measure X} {ν : Measure Y} {C : Set (X × Y)} (hC : IsCorrespondence C)
+    {η ε : ℝ≥0∞} (hη : distortion C ≤ 2 * η) {π : Measure (X × Y)}
+    (hπ : IsCoupling π μ ν) (hε : π Cᶜ ≤ ε) :
+    ghpEDist μ ν ≤ η + max η ε :=
+  (ghpEDist_le_ghpCost (isMetricCoupling_biInf_of_distortion_le hη) μ ν).trans
+    (ghpCost_le_of_isCorrespondence hC hη hπ hε)
 
 end TauCeti

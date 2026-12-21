@@ -28,6 +28,11 @@ theorem measurableSet_sigma_iff [∀ i, MeasurableSpace (X i)] {s : Set (Σ i, X
   simp only [MeasurableSpace.measurableSet_iInf,
     MeasurableSpace.map_def]
 
+/-- A dependent sum of discrete measurable spaces is discrete. -/
+instance _root_.Sigma.instDiscreteMeasurableSpace [∀ i, MeasurableSpace (X i)]
+    [∀ i, DiscreteMeasurableSpace (X i)] : DiscreteMeasurableSpace (Σ i, X i) :=
+  ⟨fun _ ↦ measurableSet_sigma_iff.mpr fun _ ↦ .of_discrete⟩
+
 /-- The inclusion of a summand into a dependent sum is measurable. -/
 @[fun_prop]
 theorem measurable_sigmaMk [∀ i, MeasurableSpace (X i)] (i : ι) :

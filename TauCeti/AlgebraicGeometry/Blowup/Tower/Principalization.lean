@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 public import TauCeti.AlgebraicGeometry.Blowup.Point.Transform
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
-import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.DivisorialPart
 import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteLength
@@ -127,8 +126,8 @@ private theorem exists_ringEquiv_stalkIdeal_blowupTransform {p : X} (hp : IsClos
   exact stalkIdeal_blowupTransform_of_notMem_support P I r hz'
 
 /-- Over a closed point `p` of the support at which the ideal has order `r`, the points of the
-support of the transform over `p` have smaller colength, and the other points have the colength,
-regularity and dimension of their images. -/
+support of the transform over `p` have smaller colength, and the other points lie in the
+isomorphism locus and have the colength of their images. -/
 private theorem blowupTransform_step {I : X.IdealSheafData}
     (hI : IsRegularSurfaceCosupported I) {p : X} (hp : p ∈ I.support) {r : ℕ} (hr0 : r ≠ 0)
     (hr : I.stalkIdeal p ≤ maximalIdeal (X.presheaf.stalk p) ^ r)
@@ -137,9 +136,7 @@ private theorem blowupTransform_step {I : X.IdealSheafData}
     {z : P.blowup} :
     (P.blowupToBase z = p → colength (P.blowupTransform I r) z < colength I p) ∧
       (P.blowupToBase z ≠ p → P.blowupToBase z ∈ P.blowupToBase.isoLocus ∧
-        colength (P.blowupTransform I r) z = colength I (P.blowupToBase z) ∧
-        (P.blowupToBase z ∈ I.support → IsRegularLocalRing (P.blowup.presheaf.stalk z) ∧
-          ringKrullDim (P.blowup.presheaf.stalk z) = 2)) := by
+        colength (P.blowupTransform I r) z = colength I (P.blowupToBase z)) := by
   obtain ⟨hpreg, hpdim, hpfin⟩ := hI.2 p hp
   have hpcl := I.isClosed_singleton_of_length_stalkIdeal_lt_top (fun x hx ↦ (hI.2 x hx).2.2) hp
   refine ⟨fun hzp ↦ ?_, fun hzp ↦ ?_⟩
@@ -148,23 +145,8 @@ private theorem blowupTransform_step {I : X.IdealSheafData}
     exact length_quotient_stalkIdeal_blowupTransform_lt hpdim
       ((le_vanishingIdeal_closure_singleton_pow_iff hpcl).mpr hr) hr0 hs hr' hzp
   obtain ⟨hiso, e, he⟩ := exists_ringEquiv_stalkIdeal_blowupTransform hpcl hP I r hzp
-  refine ⟨hiso, ?_, fun hzI ↦ ?_⟩
-  · rw [colength, colength, he, Ideal.length_quotient_map_ringEquiv]
-  obtain ⟨hreg, hdim, -⟩ := hI.2 _ hzI
-  exact ⟨.of_ringEquiv e, (ringKrullDim_eq_of_ringEquiv e).symm.trans hdim⟩
-
-/-- The local dimension two at closed points over a regular surface point, for the blowup along
-the reduced closure of the point. -/
-private theorem ringKrullDim_stalk_eq_two [IsLocallyNoetherian X] {p : X}
-    [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
-    {z : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup}
-    (hz : IsClosed ({z} : Set (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup))
-    (hzp : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowupToBase z = p) :
-    ringKrullDim
-      ((vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup.presheaf.stalk z) = 2 := by
-  revert z
-  rw [← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
-  exact fun hz hzp ↦ ringKrullDim_stalk_blowup_eq_two_of_isClosed hdim hz hzp
+  refine ⟨hiso, ?_⟩
+  rw [colength, colength, he, Ideal.length_quotient_map_ringEquiv]
 
 /-- **The induction step.** Blowing up a point of the support at which the ideal has order `r`
 keeps the hypotheses for the transform of order `r`. -/
@@ -181,7 +163,7 @@ private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian
   have hJ : ∀ z ∈ J.support, colength J z < ⊤ := fun z hz ↦ by
     by_cases hzp : P.blowupToBase z = p
     · exact ((hstep).1 hzp).trans hpfin
-    · rw [((hstep).2 hzp).2.1]
+    · rw [((hstep).2 hzp).2]
       exact (hI.2 _ (P.support_blowupTransform_le I r hz)).2.2
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
   refine ⟨?_, fun z hz ↦ ?_⟩
@@ -189,12 +171,10 @@ private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian
     exact J.finite_support_of_isLocallyArtinian
       ((P.blowupToBase.isProperMap.isCompact_preimage hI.1.isCompact).of_isClosed_subset
         J.support.isClosed (P.support_blowupTransform_le I r))
-  by_cases hzp : P.blowupToBase z = p
-  · exact ⟨isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hpdim hzp,
-      ringKrullDim_stalk_eq_two hpdim (J.isClosed_singleton_of_length_stalkIdeal_lt_top hJ hz) hzp,
-      hJ z hz⟩
-  · exact ⟨(((hstep).2 hzp).2.2 (P.support_blowupTransform_le I r hz)).1,
-      (((hstep).2 hzp).2.2 (P.support_blowupTransform_le I r hz)).2, hJ z hz⟩
+  obtain ⟨hreg, hdim, -⟩ := hI.2 _ (P.support_blowupTransform_le I r hz)
+  exact (isRegularLocalRing_stalk_blowup_vanishingIdeal_and_ringKrullDim_eq_two hpdim
+    (J.isClosed_singleton_of_length_stalkIdeal_lt_top hJ hz) hreg hdim).imp_right
+      fun h ↦ ⟨h, hJ z hz⟩
 
 /-- **The induction measure drops.** Blowing up a point of the support at which the colength
 attains its maximum `N` lowers the number of points of colength `N`, without creating points of
@@ -217,7 +197,7 @@ private theorem ncard_lt_of_blowupTransform {I : X.IdealSheafData}
   refine ⟨fun z hz ↦ ?_, ?_⟩
   · by_cases hzp : P.blowupToBase z = p
     · exact ((hstep).1 hzp).le.trans (hpN ▸ le_rfl)
-    · rw [((hstep).2 hzp).2.1]
+    · rw [((hstep).2 hzp).2]
       exact hN _ (P.support_blowupTransform_le I r hz)
   calc {z | z ∈ J.support ∧ colength J z = N}.ncard
       ≤ ({x | x ∈ I.support ∧ colength I x = N} \ {p}).ncard := by
@@ -225,7 +205,7 @@ private theorem ncard_lt_of_blowupTransform {I : X.IdealSheafData}
           ((P.blowupToBase.injOn_preimage_isoLocus).mono fun z hz ↦ ((hstep).2 (hne hz.2)).1)
           hS.sdiff
         · exact P.support_blowupTransform_le I r hz.1
-        · rw [← ((hstep).2 (hne hz.2)).2.1, hz.2]
+        · rw [← ((hstep).2 (hne hz.2)).2, hz.2]
     _ < {x | x ∈ I.support ∧ colength I x = N}.ncard :=
         Set.ncard_sdiff_singleton_lt_of_mem ⟨hp, hpN⟩ hS
 

@@ -81,10 +81,14 @@ identity from which the second derivative of an isometry between two metrics is 
 * `TauCeti.abs_fderiv_fderiv_norm_sq_apply_le`: hence `|D²(‖·‖²)(y)(u, v)| ≤ 2 ‖u‖ ‖v‖`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
   the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `ContinuousLinearMap.hasFDerivAt_norm_sq_div_two`: for a continuous linear map `ι` into a real
+  inner product space, `‖ι ·‖ ^ 2 / 2` has derivative `⟪ι u, ι ·⟫` at `u`.
 * `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
   for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
+* `TauCeti.hasFDerivAt_div_two_mul_norm_sq`: the derivative of `c / 2 * ‖·‖²` at `x` is
+  `c • ⟪x, ·⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
 * `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
@@ -184,6 +188,14 @@ theorem TauCeti.hasFDerivAt_one_sub_norm_sq (x : E) :
     HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
   (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
 
+/-- The derivative of the scaled squared norm `y ↦ c / 2 * ‖y‖ ^ 2` at `x` is `c • ⟪x, ·⟫`. -/
+theorem TauCeti.hasFDerivAt_div_two_mul_norm_sq (c : ℝ) (x : E) :
+    HasFDerivAt (fun y : E ↦ c / 2 * ‖y‖ ^ 2) (c • innerSL ℝ x) x := by
+  convert (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (c / 2) using 1
+  ext
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
+
 /-- The second derivative of `1 - ‖·‖²` is minus twice the inner product, evaluated:
 `D²(1 - ‖·‖²)(y)(u, v) = -2 ⟪u, v⟫`. -/
 theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
@@ -226,6 +238,17 @@ theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Su
   convert K.hasFDerivAt_norm_sq_starProjection x using 1
   ext v
   simp
+
+/-- For a continuous linear map `ι` into a real inner product space, `‖ι ·‖ ^ 2 / 2` has derivative
+`⟪ι u, ι ·⟫` at `u`. -/
+theorem ContinuousLinearMap.hasFDerivAt_norm_sq_div_two {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] (ι : X →L[ℝ] E) (u : X) :
+    HasFDerivAt (fun v ↦ ‖ι v‖ ^ 2 / 2) ((innerSL ℝ).bilinearComp ι ι u) u := by
+  convert (ι.hasFDerivAt (x := u)).norm_sq.mul_const (2⁻¹ : ℝ) using 1
+  · ext v
+    simp [div_eq_mul_inv]
+  · ext v
+    simp
 
 /-- For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`. -/
 theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {A : E →L[ℝ] E}

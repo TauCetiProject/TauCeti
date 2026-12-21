@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
@@ -52,8 +54,13 @@ Euler product `TauCeti.EulerProductData.hasProd_eulerFactor` already in the libr
   `TauCeti.continuousOn_primeEulerProduct`: the sum of the logarithms and the product are
   continuous in real `s > 1`.
 * `TauCeti.abs_log_norm_primeEulerProduct_le`: `|log ‖P(a, s)‖| ≤ 3 [K : ℚ]` for `Re s ≥ 2`.
-* `TauCeti.primeEulerProduct_indicator_compl_mul_prod`: deleting the factors at a finite set `Q`
-  of primes divides the product by them.
+* `TauCeti.primeEulerProduct_indicator_compl_mul_prod` and
+  `TauCeti.primeEulerProduct_union_compl_mul_sdiff`: deleting finitely many local Euler factors
+  multiplies the partial Euler product by an explicit finite product of inverse local factors.
+* `TauCeti.primeEulerProduct_swap_finset`: for any `s₀` with `Re s₀ > 0`, swapping two excluded
+  finite sets of primes multiplies the partial Euler product by a factor analytic at `s₀` (using
+  analyticity and nonvanishing of each individual local Euler factor,
+  `TauCeti.analyticAt_one_sub_div_absNorm_cpow` and `TauCeti.one_sub_div_absNorm_cpow_ne_zero`).
 * `TauCeti.hasSum_primeEulerProduct`: for a completely multiplicative `χ` with `‖χ‖ ≤ 1`, the
   Dirichlet series of `χ` over the nonzero ideals sums to `P(χ, s)`.
 
@@ -84,7 +91,7 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem IsDedekindDomain.HeightOneSpectrum.norm_div_absNorm_cpow (𝔭 : HeightOneSpectrum (𝓞 K))
     (x s : ℂ) :
     ‖x / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ = ‖x‖ * (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-s.re) := by
-  rw [norm_div, norm_natCast_cpow_of_pos (NumberField.HeightOneSpectrum.one_lt_absNorm 𝔭).pos,
+  rw [norm_div, norm_natCast_cpow_of_pos (Ideal.one_lt_absNorm 𝔭.ne_bot 𝔭.isPrime.ne_top).pos,
     Real.rpow_neg (Nat.cast_nonneg _), div_eq_mul_inv]
 
 /-- The norm power `N(𝔭) ^ s` never vanishes, since `N(𝔭) ≠ 0`. -/
@@ -292,6 +299,77 @@ theorem primeEulerProduct_indicator_compl_mul_prod (ha : ∀ 𝔭, ‖a 𝔭‖ 
   by_cases h𝔭 : 𝔭 ∈ (Q : Set (HeightOneSpectrum (𝓞 K)))
   · simp [g, h𝔭]
   · simp [g, h𝔭]
+
+/-- Every local Euler factor `s ↦ 1 - a N(𝔭) ^ (-s)` is analytic at every complex point `s₀`. -/
+theorem analyticAt_one_sub_div_absNorm_cpow (a : ℂ) (𝔭 : HeightOneSpectrum (𝓞 K)) (s₀ : ℂ) :
+    AnalyticAt ℂ (fun s : ℂ ↦ 1 - a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s) s₀ := by
+  have hpow : Differentiable ℂ (fun s : ℂ ↦ (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s) :=
+    differentiable_id.const_cpow (Or.inl 𝔭.natCast_absNorm_ne_zero)
+  have hdiff : Differentiable ℂ (fun s : ℂ ↦ 1 - a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s) :=
+    (differentiable_const _).sub
+      ((differentiable_const _).div hpow fun s ↦ 𝔭.natCast_absNorm_cpow_ne_zero s)
+  exact hdiff.analyticAt s₀
+
+/-- For `‖a‖ ≤ 1` and `Re s > 0`, the local Euler factor `1 - a N(𝔭) ^ (-s)` is nonzero. -/
+theorem one_sub_div_absNorm_cpow_ne_zero {a : ℂ} (ha : ‖a‖ ≤ 1) (𝔭 : HeightOneSpectrum (𝓞 K))
+    {s : ℂ} (hs : 0 < s.re) : 1 - a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s ≠ 0 := by
+  have hnorm_gt : 1 < ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ := by
+    rw [Complex.norm_natCast_cpow_of_pos (zero_lt_one.trans 𝔭.one_lt_absNorm)]
+    exact Real.one_lt_rpow (Nat.one_lt_cast.mpr 𝔭.one_lt_absNorm) hs
+  have hlt : ‖a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ < 1 := by
+    rw [norm_div]
+    exact (div_lt_one (zero_lt_one.trans hnorm_gt)).mpr (ha.trans_lt hnorm_gt)
+  exact sub_ne_zero.mpr fun h ↦ hlt.ne (by rw [← h, norm_one])
+
+/-- Deleting the Euler factors at `B \ A` from the partial Euler product outside `A` yields the
+partial Euler product outside `A ∪ B`. -/
+theorem primeEulerProduct_union_compl_mul_sdiff [DecidableEq (HeightOneSpectrum (𝓞 K))]
+    (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1) (hs : 1 < s.re) (A B : Finset (HeightOneSpectrum (𝓞 K))) :
+    primeEulerProduct (((A ∪ B : Finset (HeightOneSpectrum (𝓞 K))) : Set _)ᶜ.indicator a) s *
+        ∏ 𝔭 ∈ B \ A, (1 - a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s)⁻¹ =
+      primeEulerProduct ((A : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator a) s := by
+  have hind : ((A ∪ B : Finset (HeightOneSpectrum (𝓞 K))) : Set _)ᶜ.indicator a =
+      ((B \ A : Finset (HeightOneSpectrum (𝓞 K))) : Set _)ᶜ.indicator
+        ((A : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator a) := by
+    funext v; by_cases hvA : v ∈ A <;> by_cases hvB : v ∈ B <;> simp [hvA, hvB]
+  have h := primeEulerProduct_indicator_compl_mul_prod
+    (a := (A : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator a)
+    (fun v ↦ (norm_indicator_le_norm_self a v).trans (ha v)) hs (B \ A)
+  rw [hind]
+  refine (congrArg _ (Finset.prod_congr rfl fun v hv ↦ ?_)).symm.trans h
+  simp [Set.indicator_of_mem (Set.mem_compl (Finset.mem_sdiff.mp hv).2)]
+
+/-- For each complex point `s₀` with `0 < s₀.re`, swapping the excluded finite set of primes in a
+partial Euler product multiplies it by a factor `R` that is analytic at `s₀`. -/
+theorem primeEulerProduct_swap_finset (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1)
+    (T S : Finset (HeightOneSpectrum (𝓞 K))) {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
+    ∃ R : ℂ → ℂ, AnalyticAt ℂ R s₀ ∧
+      ∀ s : ℂ, 1 < s.re →
+        primeEulerProduct ((S : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator a) s =
+          primeEulerProduct ((T : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator a) s * R s := by
+  classical
+  let f (v : HeightOneSpectrum (𝓞 K)) (s : ℂ) : ℂ :=
+    1 - a v / (Ideal.absNorm v.asIdeal : ℂ) ^ s
+  let R (s : ℂ) : ℂ := (∏ v ∈ S \ T, f v s) * (∏ v ∈ T \ S, (f v s)⁻¹)
+  have hR₁ : AnalyticAt ℂ (fun s ↦ ∏ v ∈ S \ T, f v s) s₀ := by
+    convert Finset.analyticAt_prod (S \ T) fun v _ ↦ analyticAt_one_sub_div_absNorm_cpow (a v) v s₀
+    simp [f]
+  have hR₂ : AnalyticAt ℂ (fun s ↦ ∏ v ∈ T \ S, (f v s)⁻¹) s₀ := by
+    convert Finset.analyticAt_prod (T \ S) fun v _ ↦
+      (analyticAt_one_sub_div_absNorm_cpow (a v) v s₀).inv
+        (one_sub_div_absNorm_cpow_ne_zero (ha v) v hs₀)
+    simp [f]
+  refine ⟨R, hR₁.mul hR₂, fun s hs ↦ ?_⟩
+  have h1 := primeEulerProduct_union_compl_mul_sdiff ha hs S T
+  have h2 := primeEulerProduct_union_compl_mul_sdiff ha hs T S
+  rw [Finset.union_comm T S] at h2
+  have hne : ∏ v ∈ S \ T, f v s ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun v _ ↦
+      one_sub_div_absNorm_cpow_ne_zero (ha v) v (zero_lt_one.trans hs)
+  rw [← h1, ← h2]
+  simp only [R, Finset.prod_inv_distrib]
+  dsimp only [f] at hne ⊢
+  field_simp [hne]
 
 /-! ### Completely multiplicative coefficients -/
 

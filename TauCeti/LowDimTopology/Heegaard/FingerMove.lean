@@ -327,6 +327,23 @@ theorem fingerMoveBetaRight_inr_one :
     H.fingerMoveBetaRight P (Sum.inr 1) = Sum.inl (H.betaRight P.betaStart) :=
   (rfl)
 
+/-- No arc of the new diagram has the tip of the finger on its left. -/
+@[simp]
+theorem fingerMoveAlphaLeft_ne_inr_one (y : Point ⊕ Fin 2) :
+    H.fingerMoveAlphaLeft P y ≠ Sum.inr 1 := by
+  rcases y with q | k
+  · by_cases hq : q ∈ P.alphaLeftCut <;> simp [hq]
+  · fin_cases k <;> simp
+
+/-- The only arc of the new diagram having the tip of the finger on its right is the arc around
+the tip. -/
+@[simp]
+theorem fingerMoveAlphaRight_eq_inr_one_iff (y : Point ⊕ Fin 2) :
+    H.fingerMoveAlphaRight P y = Sum.inr 1 ↔ y = Sum.inr 0 := by
+  rcases y with q | k
+  · by_cases hq : q ∈ P.alphaRightCut <;> simp [hq]
+  · fin_cases k <;> simp
+
 /-- Along its `α`-curve, the start of the `α`-arc of the finger is followed by the first new
 point. -/
 @[simp]

@@ -56,6 +56,8 @@ to standard simplices.
   `i : L ⟶ K` and `p : X ⟶ S`, the map `j` lifts against every relative slice map for `i` exactly
   when the map `(A ⋆ K) ⨿_{A ⋆ L} (B ⋆ L) ⟶ B ⋆ K` from the pushout-join of `j` and `i` lifts
   against `p`.
+* `SSet.slice.rlp_map_of_rlp_monomorphisms`: postcomposition with a trivial fibration
+  induces a trivial fibration of slices.
 * `SSet.slice.forall_hasLiftingProperty_map_id_iff`: the map `j` lifts against `X_{/σ} ⟶ S_{/σ ≫ p}`
   for every `σ : K ⟶ X` exactly when `j ⋆ K` lifts against `p`.
 * `SSet.slice.rlp_restrictionMap_iff`: the extension criterion for the relative restriction
@@ -706,6 +708,20 @@ theorem rlp_restrictionMap_comp_left {M : SSet.{u}} {i : M ⟶ L} {k : L ⟶ K}
   rw [← Category.id_comp (𝟙 B), join.map_comp_assoc, hl₂, hd₂]
 
 end lifting
+
+open MorphismProperty in
+/-- Postcomposition with a trivial fibration induces a trivial fibration of slices,
+for arbitrary simplicial sets and any fixed diagram shape. -/
+lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
+    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
+    (monomorphisms SSet.{u}).rlp
+      (map (𝟙 K) f h : slice p ⟶ slice q) := by
+  rw [Category.id_comp] at h
+  subst q
+  intro A B i hi
+  have : Mono i := hi
+  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
+    (hf _ (monomorphisms.infer_property _)) p
 
 /-- Restriction maps are stable under base change: for a pullback square of simplicial sets
 with sides `t : X' ⟶ X`, `p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`, and a diagram

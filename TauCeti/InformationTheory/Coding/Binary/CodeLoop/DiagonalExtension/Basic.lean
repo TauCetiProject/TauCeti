@@ -339,6 +339,13 @@ theorem ofLoop_neg_one_mul_self :
   · ext : 1 <;> simp
   · simp
 
+/-- Multiplication by the central element `x_{-1}` of the diagonal extension is an involution:
+`x_{-1} * (x_{-1} * y) = y`. -/
+@[simp]
+theorem ofLoop_neg_one_mul_ofLoop_neg_one_mul (y : DiagonalExtension θ) :
+    ofLoop (-1 : CodeLoop θ) * (ofLoop (-1 : CodeLoop θ) * y) = y := by
+  rw [← mul_assoc, ofLoop_neg_one_mul_self, one_mul]
+
 /-- The central element `x_{-1}` of the diagonal extension is not the identity. -/
 theorem ofLoop_neg_one_ne_one : ofLoop (-1 : CodeLoop θ) ≠ 1 := fun h ↦ by
   simpa using congrArg (fun y ↦ y.loop.sign) h
@@ -365,6 +372,12 @@ theorem orderOf_ofLoop_neg_one : orderOf (ofLoop (-1 : CodeLoop θ)) = 2 :=
 /-- The central element `x_{-1}` of the diagonal extension lies in the centre. -/
 theorem ofLoop_neg_one_mem_center : ofLoop (-1 : CodeLoop θ) ∈ center (DiagonalExtension θ) :=
   center_eq_zpowers (θ := θ) ▸ mem_zpowers _
+
+/-- The central element `x_{-1}` of the diagonal extension moves to the left of a product:
+`x * (x_{-1} * y) = x_{-1} * (x * y)`. -/
+theorem mul_ofLoop_neg_one_mul (x y : DiagonalExtension θ) :
+    x * (ofLoop (-1 : CodeLoop θ) * y) = ofLoop (-1 : CodeLoop θ) * (x * y) := by
+  rw [← mul_assoc, Subgroup.mem_center_iff.mp ofLoop_neg_one_mem_center, mul_assoc]
 
 /-- **The centre of the diagonal extension is `{1, x_{-1}}`.** -/
 theorem mem_center_iff_eq_one_or {x : DiagonalExtension θ} :

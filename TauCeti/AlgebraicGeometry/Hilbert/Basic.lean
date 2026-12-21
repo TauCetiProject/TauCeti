@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Functor
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 import Mathlib.AlgebraicGeometry.Limits
@@ -239,6 +239,108 @@ theorem hilbertFunctor_map_val {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (I : (hilbertFunctor f d).obj T) :
     ((hilbertFunctor f d).map φ I).val =
       I.val.comap ((Over.pullback f).map φ.unop).left :=
+  (rfl)
+
+/-- Transport Hilbert families to an isomorphic model of the pullback and its base. -/
+def hilbertFunctorObjEquivOfIso {T : Over S} {Z U : Scheme.{u}} {p : Z ⟶ U}
+    (e : Z ≅ pullback T.hom f) (b : U ≅ T.left)
+    (w : CommSq e.hom p (pullback.fst T.hom f) b.hom) :
+    (hilbertFunctor f d).obj (Opposite.op T) ≃
+      {I : Z.IdealSheafData // I.IsFiniteLocallyFreeOfDegree p d} where
+  toFun I := ⟨I.val.comap e.hom,
+    ((mem_hilbertSubfunctor_obj_iff f d).mp I.property).comap_of_isPullback
+      (IsPullback.of_horiz_isIso w)⟩
+  invFun I := ⟨I.val.comap e.inv,
+    (mem_hilbertSubfunctor_obj_iff f d).mpr
+      (I.property.comap_of_isPullback (IsPullback.of_horiz_isIso w.horiz_inv))⟩
+  left_inv I := by
+    apply Subtype.ext
+    dsimp only
+    rw [← Scheme.IdealSheafData.comap_comp, Iso.inv_hom_id, Scheme.IdealSheafData.comap_id]
+  right_inv I := by
+    apply Subtype.ext
+    dsimp only
+    rw [← Scheme.IdealSheafData.comap_comp, Iso.hom_inv_id, Scheme.IdealSheafData.comap_id]
+
+/-- The defining ideal is pulled back along the isomorphism of pullback models. -/
+@[simp↓]
+theorem hilbertFunctorObjEquivOfIso_apply_val {T : Over S} {Z U : Scheme.{u}} {p : Z ⟶ U}
+    (e : Z ≅ pullback T.hom f) (b : U ≅ T.left)
+    (w : CommSq e.hom p (pullback.fst T.hom f) b.hom)
+    (I : (hilbertFunctor f d).obj (Opposite.op T)) :
+    (hilbertFunctorObjEquivOfIso f d e b w I).val = I.val.comap e.hom :=
+  (rfl)
+
+/-- Transporting a family back from a pullback model pulls its ideal back along the inverse. -/
+@[simp↓]
+theorem hilbertFunctorObjEquivOfIso_symm_apply_val {T : Over S} {Z U : Scheme.{u}} {p : Z ⟶ U}
+    (e : Z ≅ pullback T.hom f) (b : U ≅ T.left)
+    (w : CommSq e.hom p (pullback.fst T.hom f) b.hom)
+    (I : {J : Z.IdealSheafData // J.IsFiniteLocallyFreeOfDegree p d}) :
+    ((hilbertFunctorObjEquivOfIso f d e b w).symm I).val = I.val.comap e.inv :=
+  (rfl)
+
+/-- An isomorphism of ambient schemes transports Hilbert families over a fixed test scheme. -/
+def hilbertFunctorObjEquivOfOverIso {Y Z : Over S} (e : Y ≅ Z) (d : ℕ) (T : Over S) :
+    (hilbertFunctor Y.hom d).obj (Opposite.op T) ≃
+      (hilbertFunctor Z.hom d).obj (Opposite.op T) :=
+  (hilbertFunctorObjEquivOfIso Y.hom d (p := pullback.fst T.hom Z.hom)
+      (Over.pullbackLeftMapIso e.symm T) (Iso.refl _) ⟨by simp⟩).trans
+    (Equiv.subtypeEquivRight (fun _ ↦ (mem_hilbertSubfunctor_obj_iff Z.hom d).symm))
+
+/-- Forward transport pulls the defining ideal back along the pullback comparison
+induced by `e.symm`. -/
+@[simp]
+theorem hilbertFunctorObjEquivOfOverIso_apply_val {Y Z : Over S} (e : Y ≅ Z) (d : ℕ) (T : Over S)
+    (I : (hilbertFunctor Y.hom d).obj (Opposite.op T)) :
+    -- The `no_index` annotations allow matching after `Subfunctor.toFunctor_obj`
+    -- simplifies the dependent types.
+    (DFunLike.coe (F := no_index _) (α := no_index _)
+      (hilbertFunctorObjEquivOfOverIso e d T) I).val =
+      I.val.comap (Over.pullbackLeftMapIso e.symm T).hom :=
+  (rfl)
+
+/-- Reverse transport pulls the ideal back along the inverse of the comparison induced by
+`e.symm`. -/
+@[simp]
+theorem hilbertFunctorObjEquivOfOverIso_symm_apply_val {Y Z : Over S}
+    (e : Y ≅ Z) (d : ℕ) (T : Over S)
+    (I : (hilbertFunctor Z.hom d).obj (Opposite.op T)) :
+    (DFunLike.coe (F := no_index _) (α := no_index _)
+      (Equiv.symm (α := no_index _) (β := no_index _)
+        (hilbertFunctorObjEquivOfOverIso e d T)) I).val =
+      I.val.comap (Over.pullbackLeftMapIso e.symm T).inv :=
+  (rfl)
+
+/-- The Hilbert functors of two isomorphic ambient schemes over the same base
+are naturally isomorphic. -/
+def hilbertFunctorIsoOfOverIso {Y Z : Over S} (e : Y ≅ Z)
+    (d : ℕ) : hilbertFunctor Y.hom d ≅ hilbertFunctor Z.hom d :=
+  NatIso.ofComponents (fun T ↦ (hilbertFunctorObjEquivOfOverIso e d T.unop).toIso) (by
+    intro T T' a
+    apply ConcreteCategory.hom_ext
+    intro I
+    apply Subtype.ext
+    simp only [types_comp_apply, Equiv.toIso, ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk,
+      hilbertFunctorObjEquivOfOverIso_apply_val, hilbertFunctor_map_val]
+    rw [← Scheme.IdealSheafData.comap_comp, ← Scheme.IdealSheafData.comap_comp,
+      Over.pullbackLeftMapIso_hom_naturality e.symm T.unop a.unop])
+
+/-- The forward component of the ambient natural isomorphism transports families
+along the ambient comparison. -/
+@[simp↓]
+theorem hilbertFunctorIsoOfOverIso_hom_app {Y Z : Over S}
+    (e : Y ≅ Z) (d : ℕ) (T : Over S) (I : (hilbertFunctor Y.hom d).obj (Opposite.op T)) :
+    (hilbertFunctorIsoOfOverIso e d).hom.app (Opposite.op T) I =
+      hilbertFunctorObjEquivOfOverIso e d T I :=
+  (rfl)
+
+/-- The inverse component acts by the inverse family equivalence. -/
+@[simp↓]
+theorem hilbertFunctorIsoOfOverIso_inv_app {Y Z : Over S}
+    (e : Y ≅ Z) (d : ℕ) (T : Over S) (I : (hilbertFunctor Z.hom d).obj (Opposite.op T)) :
+    (hilbertFunctorIsoOfOverIso e d).inv.app (Opposite.op T) I =
+      (hilbertFunctorObjEquivOfOverIso e d T).symm I :=
   (rfl)
 
 end TauCeti.AlgebraicGeometry

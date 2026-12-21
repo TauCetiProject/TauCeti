@@ -10,6 +10,10 @@ public import TauCeti.GroupTheory.DoubleCoset.Orbits
 /-!
 # Fibres of maps between orbit spaces
 
+For any subgroup `K` of `H`, `Subgroup.exists_orbit_eq_iUnion_orbit_map` writes each
+`H`-orbit as a union of orbits under `K.map H.subtype`. It selects one point of the
+original orbit for each coset in `H ⧸ K`.
+
 If `H` has finite index in `K`, every fibre of the map from `H`-orbits to `K`-orbits
 is finite. The cosets of `H` in `K` cover each fibre by translating a representative of
 the larger orbit. This applies even when the ambient action has nontrivial stabilizers.
@@ -97,6 +101,16 @@ theorem preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate {H K : Subgroup G} 
   · rintro ⟨c, rfl⟩
     have := (cosetToOrbitRelMapFiber h x c).property
     rwa [cosetToOrbitRelMapFiber_apply] at this
+
+/-- A point belongs to the larger orbit if and only if its smaller orbit
+is the orbit of a coset translate. -/
+theorem mem_orbit_iff_exists_orbitOfCosetTranslate_eq {H K : Subgroup G} (h : H ≤ K)
+    (x z : X) : z ∈ orbit K x ↔
+      ∃ c : K ⧸ H.subgroupOf K, orbitOfCosetTranslate x c = Quotient.mk'' z := by
+  simpa only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_range, TauCeti.Setoid.map_of_le_mk,
+    Quotient.eq'', orbitRel_apply] using
+    Set.ext_iff.mp (preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate h x)
+      (Quotient.mk'' z : orbitRel.Quotient H X)
 
 /-- Every fibre of the orbit map for a finite-index subgroup inclusion is finite. -/
 theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
@@ -284,3 +298,26 @@ theorem natCard_orbitRelQuotient_eq_relIndex_mul {H K : Subgroup G} (h : H ≤ K
     Subgroup.index_eq_card, mul_comm]
 
 end TauCeti
+
+open Set in
+/-- For a subgroup `K` of `H`, an `H`-orbit is the union of the smaller orbits
+based at points of that orbit, indexed by the cosets of `K` in `H`. -/
+theorem Subgroup.exists_orbit_eq_iUnion_orbit_map {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) (K : Subgroup H) (y : X) :
+    ∃ x : H ⧸ K → X, (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit (K.map H.subtype) (x c) := by
+  let L := K.map H.subtype
+  have h : L ≤ H := Subgroup.map_subtype_le K
+  have he : L.subgroupOf H = K := Subgroup.comap_map_eq_self_of_injective H.subtype_injective K
+  suffices ∃ x : H ⧸ L.subgroupOf H → X, (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit L (x c) by
+    rw [he] at this
+    exact this
+  let F : H ⧸ L.subgroupOf H → orbitRel.Quotient L X := TauCeti.orbitOfCosetTranslate y
+  have hf := TauCeti.mem_orbit_iff_exists_orbitOfCosetTranslate_eq h y
+  refine ⟨fun c ↦ (F c).out, fun c ↦ (hf _).mpr ⟨c, (Quotient.out_eq (F c)).symm⟩, ?_⟩
+  ext z
+  rw [hf, mem_iUnion]
+  refine exists_congr fun c ↦ ?_
+  rw [← orbitRel.Quotient.orbit_eq_orbit_out (F c) Quotient.out_eq']
+  exact eq_comm.trans orbitRel.Quotient.mem_orbit.symm

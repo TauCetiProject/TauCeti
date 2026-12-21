@@ -53,6 +53,8 @@ exactly when it holds in the universe at the same elements.
   `ZFSet.IsTransitive.exists_mem_mem_and_iff_exists_mem`: in a transitive set, equality of an
   element with a set of elements, and quantifiers bounded by an element, are determined inside the
   set.
+* `ZFSet.IsTransitive.pair_mem_sep_prod_iff`: in a transitive set, membership of a pair in a
+  relation between two of its elements, cut out of their product by quantifiers over the set.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
@@ -194,6 +196,21 @@ that `simp` gives to the left side of `ZFSet.IsTransitive.exists_mem_and_iff_exi
 theorem IsTransitive.exists_mem_mem_and_iff_exists_mem {M X : ZFSet.{u}} (hM : M.IsTransitive)
     (hX : X ∈ M) {φ : ZFSet.{u} → Prop} : (∃ a ∈ X, a ∈ M ∧ φ a) ↔ ∃ a ∈ X, φ a :=
   ⟨fun ⟨a, ha, _, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, ha, hM.mem_trans ha hX, h⟩⟩
+
+/-- In a transitive set `M`, a pair belongs to the subset of a product `X × Y` of elements of `M`
+cut out by a relation `p`, quantified over the elements of `M`, exactly when its entries lie in
+`X` and `Y` and are related by `p`. -/
+theorem IsTransitive.pair_mem_sep_prod_iff {M X Y x y : ZFSet.{u}} (hM : M.IsTransitive)
+    {p : ZFSet.{u} → ZFSet.{u} → Prop} (hX : X ∈ M) (hY : Y ∈ M) :
+    pair x y ∈ (prod X Y).sep (fun w ↦ ∃ x y : M, w = pair (x : ZFSet.{u}) y ∧ p x y) ↔
+      x ∈ X ∧ y ∈ Y ∧ p x y := by
+  simp only [mem_sep, pair_mem_prod, Subtype.exists, exists_prop]
+  constructor
+  · rintro ⟨⟨hx, hy⟩, x', -, y', -, he, h⟩
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+    exact ⟨hx, hy, h⟩
+  · rintro ⟨hx, hy, h⟩
+    exact ⟨⟨hx, hy⟩, x, hM.mem_trans hx hX, y, hM.mem_trans hy hY, rfl, h⟩
 
 /-- A transitive set satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
