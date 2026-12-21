@@ -811,7 +811,8 @@ def lTensorRingEquiv (σ : K ≃ₐ[k] K) (R : Type*) [Semiring R] [Algebra k R]
 
 /-- Tensoring an algebra equivalence on the left applies it to the right factor. -/
 @[simp] theorem lTensorRingEquiv_tmul (σ : K ≃ₐ[k] K) (R : Type*) [Semiring R] [Algebra k R]
-    (r : R) (x : K) : lTensorRingEquiv σ R (r ⊗ₜ[k] x) = r ⊗ₜ[k] σ x := (rfl)
+    (r : R) (x : K) : lTensorRingEquiv σ R (r ⊗ₜ[k] x) = r ⊗ₜ[k] σ x := by
+  simp [lTensorRingEquiv]
 
 /-- The right tensor inclusion intertwines `σ` with `lTensorRingEquiv σ R`. -/
 theorem includeRightRingHom_comp_eq_lTensorRingEquiv_comp (σ : K ≃ₐ[k] K) (R : Type*)

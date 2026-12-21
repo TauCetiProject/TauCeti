@@ -46,7 +46,8 @@ def rTensorRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) : R ⊗[k] K →+* S �
 
 /-- The tensor-product map applies the homomorphism to the left factor. -/
 @[simp] theorem rTensorRingHom_tmul {R S : CommAlgCat.{w} k} (f : R ⟶ S) (r : R) (x : K) :
-    rTensorRingHom K f (r ⊗ₜ[k] x) = f.hom r ⊗ₜ[k] x := (rfl)
+    rTensorRingHom K f (r ⊗ₜ[k] x) = f.hom r ⊗ₜ[k] x := by
+  simp [rTensorRingHom, Algebra.TensorProduct.rTensor]
 
 variable (K) in
 /-- Tensoring on the right commutes with the right tensor inclusions. -/

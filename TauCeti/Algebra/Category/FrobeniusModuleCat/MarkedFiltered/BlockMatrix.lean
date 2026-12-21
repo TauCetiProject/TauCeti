@@ -643,7 +643,7 @@ def isoOfCompatibleLeadingBases
 
 /-- The realization associated to compatible leading bases sends a coordinate basis vector
 at each step to the corresponding vector of the chosen basis. -/
-theorem isoOfCompatibleLeadingBases_hom_stepMap_apply_basis
+@[simp↓] theorem isoOfCompatibleLeadingBases_hom_stepMap_apply_basis
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (M : MarkedFilteredModule P)
@@ -656,12 +656,13 @@ theorem isoOfCompatibleLeadingBases_hom_stepMap_apply_basis
       (M.proj i).hom.f (e i.succ (LeadingIdx.last i a)) = b i a)
     (k : Fin (n + 1)) (p : LeadingIdx α k) :
     ((isoOfCompatibleLeadingBases P b hA hdiag M e hmat hincl hproj).hom.stepMap k).hom.f
-        (Pi.basisFun S (LeadingIdx α k) p) =
+        (Pi.single p 1) =
       e k p := by
   simp only [isoOfCompatibleLeadingBases, MarkedFilteredModule.isoMk_hom_stepMap]
   rw [isoOfSystemMatrixEq_hom_hom_f
     (M := (MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).step k)
     (Pi.basisFun S (LeadingIdx α k)) (e k)]
+  rw [← Pi.basisFun_apply]
   exact Module.Basis.equiv_apply _ _ _ _
 
 variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]

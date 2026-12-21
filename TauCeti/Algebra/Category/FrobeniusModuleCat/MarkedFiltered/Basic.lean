@@ -560,6 +560,25 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   -- The local section `s` is the projective splitting section in the statement.
   rfl
 
+/-- The first coordinate of the product comparison is the chosen splitting retraction. -/
+@[simp↓] theorem stepCarrierIsoProd_hom_apply_fst (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (z : (M.step i.succ).carrier) :
+    ((stepCarrierIsoProd M i).hom z).1 =
+      (show (M.step i.succ).carrier ⟶ (M.step i.castSucc).carrier from
+        ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective
+          (hp := inferInstance)).r) z := by
+  let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  let e := ModuleCat.biprodIsoProd (M.step i.castSucc).carrier (P i).carrier
+  let ψ : (M.step i.succ).carrier ⟶ (M.step i.castSucc).carrier ⊞ (P i).carrier :=
+    sp.isoBinaryBiproduct.hom
+  have hhom : (stepCarrierIsoProd M i).hom = ψ ≫ e.hom :=
+    Iso.trans_hom sp.isoBinaryBiproduct e
+  have hproj : ψ ≫ biprod.fst = sp.r := biprod.lift_fst _ _
+  rw [hhom, ConcreteCategory.comp_apply]
+  dsimp only [e]
+  rw [ModuleCat.biprodIsoProd_hom_apply]
+  exact congrArg (fun φ : (M.step i.succ).carrier ⟶ (M.step i.castSucc).carrier ↦ φ z) hproj
+
 /-- The second coordinate of the product comparison is the filtration projection. -/
 @[simp] theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (z : (M.step i.succ).carrier) :

@@ -72,12 +72,16 @@ abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
     (leadingEquivLast α).symm p = ⟨p, p.fst.isLt⟩ := (rfl)
 
 @[simp] theorem leadingSumEquiv_apply_inl (i : Fin n) (p : LeadingIdx α i.castSucc) :
-    leadingSumEquiv i (Sum.inl p) = LeadingIdx.old i p :=
-  Subtype.ext rfl
+    leadingSumEquiv i (Sum.inl p) = LeadingIdx.old i p := by
+  apply Subtype.ext
+  simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inl,
+    LeadingIdx.old, Subtype.impEmbedding]
 
 @[simp] theorem leadingSumEquiv_apply_inr (i : Fin n) (a : α i) :
-    leadingSumEquiv i (Sum.inr a) = LeadingIdx.last i a :=
-  Subtype.ext rfl
+    leadingSumEquiv i (Sum.inr a) = LeadingIdx.last i a := by
+  apply Subtype.ext
+  simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inr,
+    Equiv.sigmaSubtype]
 
 @[simp] theorem leadingSumEquiv_symm_apply_old (i : Fin n) (p : LeadingIdx α i.castSucc) :
     (leadingSumEquiv i).symm (LeadingIdx.old i p) = Sum.inl p :=
