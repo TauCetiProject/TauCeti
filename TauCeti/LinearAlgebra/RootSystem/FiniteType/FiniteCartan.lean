@@ -18,8 +18,8 @@ symmetrizer with positive definite symmetrization over `ℚ`) agrees with Mathli
 
 ## Main results
 
-* `TauCeti.isFiniteType_iff_isFiniteCartan`: the two finite-type predicates agree; the rational
-  symmetrizer is made integral by clearing denominators.
+* `TauCeti.isFiniteType_iff_isFiniteCartan`: the two finite-type predicates agree on a finite
+  index type.
 -/
 
 public section
@@ -33,11 +33,12 @@ variable {B : Type*} {A : Matrix B B ℤ}
 /-- **`TauCeti.IsFiniteType` is Mathlib's `Matrix.IsFiniteCartan`.** The two conditions differ only
 in the ring of the symmetrizer and of the positivity test: Mathlib asks for a positive integer
 vector `d` with `diagonal d * A` positive definite over `ℤ`, and `TauCeti.IsFiniteType` for a
-positive rational one with the symmetrization positive definite over `ℚ`. A rational symmetrizer
-becomes integral after multiplying by the product of the denominators of its entries, and
-`TauCeti.Matrix.posDef_map_intCast_iff` moves positive definiteness between `ℤ` and `ℚ`. -/
+positive rational one with the symmetrization positive definite over `ℚ`. -/
 theorem isFiniteType_iff_isFiniteCartan [Fintype B] [DecidableEq B] :
     IsFiniteType A ↔ A.IsFiniteCartan := by
+  -- A rational symmetrizer becomes integral after multiplying by the product `N` of the
+  -- denominators of its entries; `posDef_map_intCast_iff` moves positive definiteness between
+  -- `ℤ` and `ℚ`.
   constructor
   · intro h
     have hA := h.isGeneralizedCartan
