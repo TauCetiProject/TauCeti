@@ -596,8 +596,8 @@ theorem
     m ≤ d ∧ (∀ᶠ x in l, (derivative^[m - 1] (F x)).natDegree ≤ d - (m - 1)) ∧
       (∀ᶠ x in l, (derivative^[m - 1] (F x)).IsRoot (r x)) ∧
       (derivative (derivative^[m - 1] (F x₀))).eval (r x₀) ≠ 0 := by
-  have h₀ : (F x₀).rootMultiplicity (r x₀) = m := hl hmult
-  have hdeg₀ : (F x₀).natDegree ≤ d := hl hdeg
+  have h₀ : (F x₀).rootMultiplicity (r x₀) = m := eventually_pure.mp (hmult.filter_mono hl)
+  have hdeg₀ : (F x₀).natDegree ≤ d := eventually_pure.mp (hdeg.filter_mono hl)
   have hne : F x₀ ≠ 0 := by
     rintro h
     simp [h] at h₀
