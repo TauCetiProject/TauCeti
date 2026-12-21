@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.Logic.Small.Opposite
@@ -42,8 +43,9 @@ When `A` is an `R`-algebra, `SingleObj A` is `R`-linear by the instance
 `TauCeti.ModCat.linear` makes `ModCat (SingleObj Aᵐᵒᵖ)` an `R`-linear category, with `r` acting
 through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`, and
 `TauCeti.moduleCatEquivModCat A` is `R`-linear for the action of `R` on `A`-modules through
-`algebraMap R A` (`TauCeti.moduleCatEquivModCat_functor_linear`); likewise the forward functor of
-`TauCeti.moduleCatMulOppositeEquivModCatOp A` is `R`-linear
+`algebraMap R A` (`TauCeti.moduleCatEquivModCat_functor_linear`); on its values, `r` acts as
+`algebraMap R A r` (`TauCeti.moduleCatEquivModCat_functor_obj_moduleObj_smul`). Likewise the
+forward functor of `TauCeti.moduleCatMulOppositeEquivModCatOp A` is `R`-linear
 (`TauCeti.moduleCatMulOppositeEquivModCatOp_functor_linear`). If `A` is `w`-small, then
 `SingleObj Aᵐᵒᵖ` is essentially `w`-small, by `TauCeti.small_mulOpposite`
 (`TauCeti/Logic/Small/Opposite.lean`).
@@ -274,6 +276,20 @@ instance moduleCatEquivModCat_functor_linear (R : Type*) [CommRing R] [Algebra R
     -- Both sides act on `f x`: on the left by `r`, through `algebraMap R A`, and on the right by
     -- `r • 1 : A`.
     exact (smul_one_smul A r _).symm
+
+/-- For an algebra `A` over a commutative ring `R`, on the values of the module over
+`SingleObj Aᵐᵒᵖ` corresponding to `M`, the scalar action of `R` induced by the source
+(`CategoryTheory.AdditiveFunctor.moduleObj`) is the action of `algebraMap R A`. -/
+theorem moduleCatEquivModCat_functor_obj_moduleObj_smul (R : Type*) [CommRing R] [Algebra R A]
+    (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (r : R) (m : M) :
+    HSMul.hSMul (β := ((moduleCatEquivModCat A).functor.obj M).moduleObj R X) r m =
+      algebraMap R A r • m := by
+  -- The scalar `r • 𝟙` of `SingleObj Aᵐᵒᵖ` is `op (r • 1)`, which acts on `M` as `r • 1`.
+  refine (AdditiveFunctor.moduleObj_smul R ((moduleCatEquivModCat A).functor.obj M) X r m).trans ?_
+  rw [moduleCatEquivModCat_functor_obj_obj_map, Algebra.algebraMap_eq_smul_one]
+  -- Both sides are `(r • 1) • m`: `unop (r • 𝟙 X).unop` is `r • 1` by definition of the
+  -- `R`-linear structure of `SingleObj Aᵐᵒᵖ`, and `AddCommGrpCat.ofHom` is applied as its map.
+  rfl
 
 /-- **The module `A` corresponds to the representable module `Hom(-, ∗)`**: the isomorphism
 `MulOpposite.op : A ≃+ Aᵐᵒᵖ` turns left multiplication by `a` into precomposition with `op a`. -/

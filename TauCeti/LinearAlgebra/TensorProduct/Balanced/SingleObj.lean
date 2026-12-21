@@ -501,16 +501,6 @@ attribute [local instance] moduleLeft isScalarTower_moduleLeft homRightModule
 variable {R : Type t} [CommRing R] {A : Type u} [Ring A] [Algebra R A]
 variable (N : ModuleCat.{v} A) (E : ModuleCat.{v} R)
 
-/-- On the values of the module over `SingleObj Aᵐᵒᵖ` corresponding to `N`, the scalar action of
-`R` induced by the source is that of `algebraMap R A`. -/
-private theorem moduleObj_smul (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (r : R) (n : N) :
-    HSMul.hSMul (β := ((moduleCatEquivModCat A).functor.obj N).moduleObj R X) r n = r • n := by
-  -- The scalar `r • 𝟙` of `SingleObj Aᵐᵒᵖ` is `op (algebraMap R A r)`, which acts on `N` as
-  -- `algebraMap R A r`, by definition the action of `r` through `moduleLeft`.
-  refine (AdditiveFunctor.moduleObj_smul R ((moduleCatEquivModCat A).functor.obj N) X r n).trans ?_
-  rw [moduleCatEquivModCat_functor_obj_obj_map]
-  exact smul_one_smul A r n
-
 /-- `R`-linear maps out of the value of the module over `SingleObj Aᵐᵒᵖ` corresponding to `N` are
 `R`-linear maps out of `N`. -/
 private def moduleObjHomAddEquiv (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) :
@@ -518,13 +508,17 @@ private def moduleObjHomAddEquiv (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) :
   toFun φ :=
     { toFun n := φ.hom n
       map_add' := φ.hom.map_add
-      map_smul' r n := (congrArg φ.hom (moduleObj_smul N X r n).symm).trans (φ.hom.map_smul r n) }
+      map_smul' r n :=
+        (congrArg φ.hom ((moduleCatEquivModCat_functor_obj_moduleObj_smul A R N X r n).trans
+          (moduleLeft_smul R N r n).symm).symm).trans (φ.hom.map_smul r n) }
   invFun f :=
     letI := AdditiveFunctor.valueModule R ((moduleCatEquivModCat A).functor.obj N) X
     ModuleCat.ofHom
     { toFun n := f n
       map_add' := f.map_add
-      map_smul' r n := (congrArg f (moduleObj_smul N X r n)).trans (f.map_smul r n) }
+      map_smul' r n :=
+        (congrArg f ((moduleCatEquivModCat_functor_obj_moduleObj_smul A R N X r n).trans
+          (moduleLeft_smul R N r n).symm)).trans (f.map_smul r n) }
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
