@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.Algebra.Module.CharacterModule.Torsion
-public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Module.Torsion.Powers
@@ -37,7 +37,7 @@ open Submodule CharacterModule TauCeti.CharacterModule
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- The ideal torsion in the adic dual is finite whenever the reduction is finite. -/
-theorem Ideal.finite_torsionBySet_primaryComponent (I J : Ideal R)
+theorem Ideal.finite_torsionBySet_primaryComponent_characterModule (I J : Ideal R)
     [Finite (M ⧸ (J • ⊤ : Submodule R M))] :
     Finite (torsionBySet R (I.primaryComponent (CharacterModule M)) J) := by
   have := Finite.of_equiv _ (quotientSMulTopEquiv M J).toEquiv
@@ -75,6 +75,16 @@ theorem Ideal.adicEval_injective_iff (I : Ideal R) :
     exact (Ideal.smodEq_iff_forall_torsionBySet _).mpr fun χ hχ ↦
       DFunLike.congr_fun hxy ⟨χ, (I.primaryComponent_mem _ _).mpr ⟨n, hχ⟩⟩
 
+-- At either finite level, pull the character back along the comparison map and
+-- represent the resulting character of the dual by evaluation.
+private theorem exists_eval_pullback {T X : Type*} [AddCommGroup T] [Finite T] [AddCommGroup X]
+    (g : CharacterModule T →+ X) (ψ : CharacterModule X) :
+    ∃ t : T, ∀ χ : CharacterModule T, χ t = ψ (g χ) := by
+  obtain ⟨t, ht⟩ := (TauCeti.CharacterModule.eval_bijective T).surjective (ψ.comp g)
+  refine ⟨t, fun χ ↦ ?_⟩
+  exact (AddMonoidHom.eval_apply_apply t χ).symm.trans
+    ((DFunLike.congr_fun ht χ).trans (AddMonoidHom.comp_apply ψ g χ))
+
 private theorem exists_eval_mod (I : Ideal R) (n : ℕ)
     [Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))]
     (ψ : CharacterModule (I.primaryComponent (CharacterModule M))) :
@@ -85,14 +95,12 @@ private theorem exists_eval_mod (I : Ideal R) (n : ℕ)
   let i : torsionBySet R (CharacterModule M) ↑(I ^ n) →ₗ[R]
       I.primaryComponent (CharacterModule M) :=
     inclusion fun χ hχ ↦ (I.primaryComponent_mem _ _).mpr ⟨n, hχ⟩
-  obtain ⟨q, hq⟩ := (TauCeti.CharacterModule.eval_bijective (M ⧸ Q)).surjective
-    (dual (i ∘ₗ e.toLinearMap) ψ)
+  obtain ⟨q, hq⟩ := exists_eval_pullback (i ∘ₗ e.toLinearMap).toAddMonoidHom ψ
   obtain ⟨x, rfl⟩ := Q.mkQ_surjective q
   refine ⟨x, fun χ hχ ↦ ?_⟩
-  have he : e.symm ⟨χ.val, hχ⟩ (Submodule.Quotient.mk x) = ψ (i (e (e.symm ⟨χ.val, hχ⟩))) :=
-    DFunLike.congr_fun hq (e.symm ⟨χ.val, hχ⟩)
-  rw [LinearEquiv.apply_symm_apply, Ideal.quotientSMulTopEquiv_symm_apply_mk] at he
-  exact he
+  simpa only [e, i, inclusion_apply, mkQ_apply, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    Ideal.quotientSMulTopEquiv_symm_apply_mk] using hq (e.symm ⟨χ.val, hχ⟩)
 
 /-- If all reductions are finite, adic precompleteness suffices for every character
 of the adic dual to be evaluation at a point. -/
@@ -216,14 +224,12 @@ noncomputable def discreteEvalEquiv (hI : I.FG) (hM : I.primaryComponent M = ⊤
   let e := torsionBySetDualEquiv M (I := I ^ n) hI.pow
   let φ := (quotientSMulTopEquiv (CharacterModule M) (I ^ n)).symm ⟨ψ.val, hn⟩
   have := hI.finite_torsionBySet_pow (M := M) n
-  obtain ⟨x, hx⟩ := (TauCeti.CharacterModule.eval_bijective
-    (torsionBySet R M ↑(I ^ n))).surjective (dual e.symm.toLinearMap φ)
+  obtain ⟨x, hx⟩ := exists_eval_pullback e.symm.toLinearMap.toAddMonoidHom φ
   refine ⟨x.val, ?_⟩
   ext χ
-  have he : e (Submodule.Quotient.mk χ) x = φ (e.symm (e (Submodule.Quotient.mk χ))) :=
-    DFunLike.congr_fun hx (e (Submodule.Quotient.mk χ))
-  rw [LinearEquiv.symm_apply_apply, torsionBySetDualEquiv_apply_mk] at he
-  exact he.trans (Ideal.quotientSMulTopEquiv_symm_apply_mk _ ⟨ψ.val, hn⟩ χ)
+  simpa only [e, φ, CharacterModule.discreteEval_apply, LinearMap.toAddMonoidHom_coe,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, torsionBySetDualEquiv_apply_mk,
+    Ideal.quotientSMulTopEquiv_symm_apply_mk] using hx (e (Submodule.Quotient.mk χ))
 
 /-- The discrete biduality isomorphism is evaluation, without any choice of trace. -/
 @[simp]

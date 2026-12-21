@@ -110,7 +110,9 @@ theorem Ideal.FG.ker_dual_torsionBySet_subtype {I : Ideal R} (hI : I.FG) :
     have he : dual f ψ = ∑ i, a i • η i := by
       ext x
       rw [coe_dual_eq_opDual, opDual_apply, ← Finset.univ_sum_single (f x), map_sum, sum_apply]
-      exact Finset.sum_congr rfl fun _ _ ↦ rfl
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      simp only [η, f, CharacterModule.smul_apply, coe_dual_eq_opDual, opDual_apply,
+        LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.single_apply]
     rw [he]
     exact _root_.sum_mem fun i _ ↦
       smul_mem_smul (ha ▸ Submodule.subset_span (Set.mem_range_self i)) mem_top
