@@ -42,7 +42,8 @@ does not construct the operators or prove their naturality.
 * `LinearMap.SemiInvariantPairing`: a natural family on a class of finite comodules.
 * `LinearMap.SemiInvariantPairing.pairing_eq_zero_of_matrixCoefficient_eq_zero` and
   `LinearMap.SemiInvariantPairing.pairing_eq_of_matrixCoefficient_eq`: the value depends only on the
-  matrix coefficient, for flat `C`.
+  matrix coefficient if `C` is flat and `P` contains every finite comodule that embeds into
+  the regular comodule `C`.
 * `LinearMap.SemiInvariantPairing.pairing_eq_pairing_range`: the value is that of the matrix
   coefficient itself, in the regular comodule, for flat `C`.
 
@@ -160,7 +161,8 @@ private theorem exists_pairing_eq_pairing_of_comp_eq [Module.Flat R C]
 -- The product comodule on `M × N` is not a global instance, as in `Comodule.Product`.
 attribute [local instance] TauCeti.Comodule.Prod
 
-/-- **The value of a natural pairing depends only on the matrix coefficient**, for flat `C`. -/
+/-- **The value of a natural pairing depends only on the matrix coefficient**
+if `C` is flat and `P` contains every finite comodule that embeds into the regular comodule `C`. -/
 theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
     {P : FGComoduleCat.{u, v, w} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
     (hC : ∀ (U : FGComoduleCat.{u, v, w} R C) (i : Hom R C U C), Function.Injective i → P U)
@@ -197,7 +199,8 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   rw [hp V hV i m φ hχi, hp W hW j n ψ hχj]
   exact congrArg (fun x ↦ Φ.pairing U hU x ε) (Subtype.ext hqij)
 
-/-- **A natural pairing vanishes when the matrix coefficient is zero**, for flat `C`. -/
+/-- **A natural pairing vanishes when the matrix coefficient is zero**
+if `C` is flat and `P` contains every finite comodule that embeds into the regular comodule `C`. -/
 theorem pairing_eq_zero_of_matrixCoefficient_eq_zero [Module.Flat R C]
     {P : FGComoduleCat.{u, v, w} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
     (hC : ∀ (U : FGComoduleCat.{u, v, w} R C) (i : Hom R C U C), Function.Injective i → P U)
