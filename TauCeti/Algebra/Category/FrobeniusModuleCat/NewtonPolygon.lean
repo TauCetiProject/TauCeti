@@ -35,7 +35,9 @@ is rational (`exists_rat_eq_and_den_dvd_of_slopeMultiplicity_ne_zero`).
 Over a field, `finsum_slopeMultiplicity_eq_finrank` gives the rank sum for any cyclic
 presentation. The companion comparison `slopeMultiplicity_ofCompanion` applies to a monic
 polynomial of degree `n + 1` with unit constant coefficient and a system of size `n + 1`.
-Additivity holds given presentations and a nonzero middle operator.
+The difference of the endpoint coefficient valuations gives the Newton degree
+(`newtonDegree_eq_of_cyclicPresentation`). Slope multiplicities and Newton degree are additive
+for short exact sequences of cyclically presented modules.
 
 For finite-dimensional modules over a field with infinite-order shift, the cyclic vector theorem
 provides presentations. In this case `newtonDegree_eq_neg_val_det_systemMatrix` computes the degree
@@ -63,7 +65,7 @@ namespace TauCeti.FrobeniusModuleCat
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 attribute [local instance] skewLaurentNatAction
 
-/-! ### Slope multiplicities and presentation independence -/
+/-! ### Slope multiplicities, Newton degree, finite support, and rationality -/
 
 section Defs
 
@@ -132,6 +134,8 @@ private theorem valuation_toMulSemiringActionHomOfComp (f : K →+* L)
 
 end EquivariantValuation
 
+/-! ### Presentation independence -/
+
 section Field
 
 variable {K : Type u} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
@@ -151,6 +155,22 @@ theorem slopeMultiplicity_eq_of_cyclicPresentation
   rw [slopeMultiplicity_def]
   obtain ⟨e'⟩ := (Exists.choose_spec hex).2
   exact newtonSlopeMultiplicity_eq_of_quotientEquiv v.prop (e'.trans e.symm) (-μ)
+
+/-- The Newton degree of a cyclic presentation is the valuation of the coefficient at the
+least exponent minus the valuation of the coefficient at the greatest exponent. -/
+theorem newtonDegree_eq_of_cyclicPresentation
+    (v : ShiftInvariantValuation K)
+    {M : Diff} {P : D} (hP : P ≠ 0)
+    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M) :
+    M.newtonDegree v ⟨P, hP, ⟨e⟩⟩ =
+      (v.val (P.coeff (ofAdd P.laurentInfDegree))).untop₀ -
+        (v.val (P.coeff (ofAdd P.laurentSupDegree))).untop₀ := by
+  rw [newtonDegree_def]
+  simp_rw [slopeMultiplicity_eq_of_cyclicPresentation v hP e]
+  rw [← neg_sub, ← finsum_mul_newtonSlopeMultiplicity, ← finsum_neg_distrib,
+    ← finsum_comp_equiv (Equiv.neg ℝ)
+      (f := fun μ ↦ -(μ * (P.newtonSlopeMultiplicity v.val μ : ℝ)))]
+  simp
 
 /-- Slope multiplicities can be read from the cyclic operator of any cyclic vector. -/
 theorem slopeMultiplicity_eq_of_isCyclicVector
@@ -210,7 +230,7 @@ theorem newtonDegree_eq_zero_of_subsingleton (v : ShiftInvariantValuation K)
     (hM : (0 : Diff).HasCyclicPresentation) : (0 : Diff).newtonDegree v hM = 0 := by
   simp [newtonDegree_def]
 
-/-! ### Support finiteness, rank sum, determinant formula, and rationality -/
+/-! ### Rank sum and determinant formula -/
 
 private noncomputable def restrictCyclicPresentation {P : D} {M : Diff}
     (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M) :
@@ -230,15 +250,6 @@ private theorem finsum_newtonSlopeMultiplicity_neg (P : D) (v : AddValuation K (
     ∑ᶠ μ : ℝ, P.newtonSlopeMultiplicity v (-μ) = P.degWidth :=
   (finsum_comp_equiv (Equiv.neg ℝ) (f := P.newtonSlopeMultiplicity v)).trans
     (finsum_newtonSlopeMultiplicity_eq_degWidth P v)
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem finsum_mul_newtonSlopeMultiplicity_neg (P : D) (v : AddValuation K (WithTop ℝ)) :
-    ∑ᶠ μ : ℝ, μ * (P.newtonSlopeMultiplicity v (-μ) : ℝ) =
-      -((v (P.coeff (ofAdd P.laurentSupDegree))).untop₀ -
-        (v (P.coeff (ofAdd P.laurentInfDegree))).untop₀) := by
-  rw [← finsum_mul_newtonSlopeMultiplicity, ← finsum_neg_distrib,
-    ← finsum_comp_equiv (Equiv.neg ℝ) (f := fun μ ↦ -(μ * (P.newtonSlopeMultiplicity v μ : ℝ)))]
-  simp
 
 /-- The sum of the multiplicities of a cyclically presented module equals its rank. -/
 theorem finsum_slopeMultiplicity_eq_finrank
@@ -260,8 +271,8 @@ theorem newtonDegree_eq_untop₀_val_coeff_zero
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
     M.newtonDegree v (hasCyclicPresentation_of_isCyclicVector h) =
        (v.val ((cyclicOperator h).coeff 0)).untop₀ := by
-  rw [newtonDegree_def]
-  simp_rw [slopeMultiplicity_eq_of_isCyclicVector v h]
+  rw [newtonDegree_eq_of_cyclicPresentation v (toLaurent_cyclicOperator_ne_zero h)
+    (cyclicPresentation h)]
   have hlo : (SkewPolynomial.toLaurent K (cyclicOperator h)).coeff
       (ofAdd (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentInfDegree) =
       (cyclicOperator h).coeff 0 := by
@@ -271,8 +282,7 @@ theorem newtonDegree_eq_untop₀_val_coeff_zero
       (ofAdd (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentSupDegree) = 1 := by
     simp only [laurentSupDegree_toLaurent_cyclicOperator, SkewPolynomial.coeff_toLaurent_natCast,
       coeff_cyclicOperator_self]
-  simp only [finsum_mul_newtonSlopeMultiplicity_neg, hlo, hhi, v.val.map_one, WithTop.untop₀_zero,
-    zero_sub, neg_neg]
+  simp only [hlo, hhi, v.val.map_one, WithTop.untop₀_zero, sub_zero]
 
 /-- For a cyclic vector of length `n`, the Newton degree equals `-v(det A)` for any basis and
 system matrix `A`. -/
@@ -323,17 +333,16 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix
 
 /-! ### Additivity in short exact sequences and direct sums -/
 
-/-- In a short exact sequence of cyclically presented modules, a nonzero middle operator
-suffices for additivity, even when the shift has finite order. -/
-theorem slopeMultiplicity_eq_add_of_shortExact_of_presentation
+/-- Slope multiplicities are additive in short exact sequences of cyclically presented modules. -/
+theorem slopeMultiplicity_eq_add_of_shortExact
     (v : ShiftInvariantValuation K)
     {S : ShortComplex Diff} (hS : S.ShortExact)
-    (h₁ : S.X₁.HasCyclicPresentation) (h₃ : S.X₃.HasCyclicPresentation)
-    {P : D} (hP : P ≠ 0)
-    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj S.X₂) (μ : ℝ) :
-    S.X₂.slopeMultiplicity v ⟨P, hP, ⟨e⟩⟩ μ =
+    (h₁ : S.X₁.HasCyclicPresentation) (h₂ : S.X₂.HasCyclicPresentation)
+    (h₃ : S.X₃.HasCyclicPresentation) (μ : ℝ) :
+    S.X₂.slopeMultiplicity v h₂ μ =
       S.X₁.slopeMultiplicity v h₁ μ + S.X₃.slopeMultiplicity v h₃ μ := by
   obtain ⟨P₁, hP₁, ⟨e₁⟩⟩ := h₁
+  obtain ⟨P, hP, ⟨e⟩⟩ := h₂
   obtain ⟨P₃, hP₃, ⟨e₃⟩⟩ := h₃
   have hSD := hS.map_of_exact (skewLaurentEquivalence K).functor
   rw [slopeMultiplicity_eq_of_cyclicPresentation v hP e,
@@ -343,20 +352,19 @@ theorem slopeMultiplicity_eq_add_of_shortExact_of_presentation
     hSD.moduleCat_injective_f hSD.moduleCat_surjective_g hSD.exact.moduleCat_range_eq_ker
     hP e₁ e e₃ (-μ)
 
-/-- Degree additivity for a short exact sequence with a nonzero middle operator. -/
-theorem newtonDegree_eq_add_of_shortExact_of_presentation
+/-- The Newton degree is additive in short exact sequences of cyclically presented modules. -/
+theorem newtonDegree_eq_add_of_shortExact
     (v : ShiftInvariantValuation K)
     {S : ShortComplex Diff} (hS : S.ShortExact)
-    (h₁ : S.X₁.HasCyclicPresentation) (h₃ : S.X₃.HasCyclicPresentation)
-    {P : D} (hP : P ≠ 0)
-    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj S.X₂) :
-    S.X₂.newtonDegree v ⟨P, hP, ⟨e⟩⟩ =
+    (h₁ : S.X₁.HasCyclicPresentation) (h₂ : S.X₂.HasCyclicPresentation)
+    (h₃ : S.X₃.HasCyclicPresentation) :
+    S.X₂.newtonDegree v h₂ =
       S.X₁.newtonDegree v h₁ + S.X₃.newtonDegree v h₃ := by
   have hterm (μ : ℝ) :
-      μ * (S.X₂.slopeMultiplicity v ⟨P, hP, ⟨e⟩⟩ μ : ℝ) =
+      μ * (S.X₂.slopeMultiplicity v h₂ μ : ℝ) =
       μ * (S.X₁.slopeMultiplicity v h₁ μ : ℝ) +
         μ * (S.X₃.slopeMultiplicity v h₃ μ : ℝ) := by
-    rw [slopeMultiplicity_eq_add_of_shortExact_of_presentation v hS h₁ h₃ hP e μ,
+    rw [slopeMultiplicity_eq_add_of_shortExact v hS h₁ h₂ h₃ μ,
       Nat.cast_add, mul_add]
   have hf1 :
       (Function.support (fun μ : ℝ ↦ μ * (S.X₁.slopeMultiplicity v h₁ μ : ℝ))).Finite :=
@@ -367,87 +375,27 @@ theorem newtonDegree_eq_add_of_shortExact_of_presentation
   simp_rw [newtonDegree_def, hterm]
   exact finsum_add_distrib hf1 hf3
 
-/-- The slope multiplicities of `M ⊞ N` are the sums of those of `M` and `N` when
-`M ⊞ N` has a cyclic presentation by a nonzero operator. -/
-theorem slopeMultiplicity_biprod_of_presentation
-    (v : ShiftInvariantValuation K)
-    {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
-    {P : D} (hP : P ≠ 0)
-    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj (M ⊞ N)) (μ : ℝ) :
-    (M ⊞ N).slopeMultiplicity v ⟨P, hP, ⟨e⟩⟩ μ =
-      M.slopeMultiplicity v hM μ + N.slopeMultiplicity v hN μ :=
-  slopeMultiplicity_eq_add_of_shortExact_of_presentation v
-    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hN hP e μ
-
-/-- The Newton degree of `M ⊞ N` is the sum of those of `M` and `N` when
-`M ⊞ N` has a cyclic presentation by a nonzero operator. -/
-theorem newtonDegree_biprod_of_presentation
-    (v : ShiftInvariantValuation K)
-    {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
-    {P : D} (hP : P ≠ 0)
-    (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj (M ⊞ N)) :
-    (M ⊞ N).newtonDegree v ⟨P, hP, ⟨e⟩⟩ =
-      M.newtonDegree v hM + N.newtonDegree v hN :=
-  newtonDegree_eq_add_of_shortExact_of_presentation v
-    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hN hP e
-
-/-- Slope multiplicities are additive in short exact sequences of finite-dimensional difference
-modules over an infinite-order shift. -/
-theorem slopeMultiplicity_eq_add_of_shortExact
-    (v : ShiftInvariantValuation K)
-    (hσ : ¬ IsOfFinOrder σ)
-    {S : ShortComplex Diff} (hS : S.ShortExact) [FiniteDimensional K S.X₂.carrier]
-    (h₁ : S.X₁.HasCyclicPresentation)
-    (h₃ : S.X₃.HasCyclicPresentation) (μ : ℝ) :
-    S.X₂.slopeMultiplicity v (S.X₂.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ =
-      S.X₁.slopeMultiplicity v h₁ μ + S.X₃.slopeMultiplicity v h₃ μ := by
-  obtain ⟨e, he⟩ := exists_cyclicVector S.X₂ hσ
-  exact slopeMultiplicity_eq_add_of_shortExact_of_presentation v hS h₁ h₃
-    (toLaurent_cyclicOperator_ne_zero he) (cyclicPresentation he) μ
-
-/-- The Newton degree is additive in short exact sequences of finite-dimensional difference
-modules over an infinite-order shift. -/
-theorem newtonDegree_eq_add_of_shortExact
-    (v : ShiftInvariantValuation K)
-    (hσ : ¬ IsOfFinOrder σ)
-    {S : ShortComplex Diff} (hS : S.ShortExact) [FiniteDimensional K S.X₂.carrier]
-    (h₁ : S.X₁.HasCyclicPresentation)
-    (h₃ : S.X₃.HasCyclicPresentation) :
-    S.X₂.newtonDegree v (S.X₂.hasCyclicPresentation_of_not_isOfFinOrder hσ) =
-      S.X₁.newtonDegree v h₁ + S.X₃.newtonDegree v h₃ := by
-  obtain ⟨e, he⟩ := exists_cyclicVector S.X₂ hσ
-  exact newtonDegree_eq_add_of_shortExact_of_presentation v hS h₁ h₃
-    (toLaurent_cyclicOperator_ne_zero he) (cyclicPresentation he)
-
-/-- Slope multiplicities are additive on direct sums of finite-dimensional difference modules
-with an infinite-order, valuation-preserving shift. -/
+/-- The slope multiplicities of `M ⊞ N` are the sums of those of `M` and `N` when all three modules
+have cyclic presentations. -/
 theorem slopeMultiplicity_biprod
     (v : ShiftInvariantValuation K)
-    (hσ : ¬ IsOfFinOrder σ) (M N : Diff)
-    [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier]
+    {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
     (hMN : (M ⊞ N).HasCyclicPresentation) (μ : ℝ) :
     (M ⊞ N).slopeMultiplicity v hMN μ =
-      M.slopeMultiplicity v (M.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ +
-        N.slopeMultiplicity v (N.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ := by
-  exact slopeMultiplicity_eq_add_of_shortExact v hσ
-    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact
-    (M.hasCyclicPresentation_of_not_isOfFinOrder hσ)
-    (N.hasCyclicPresentation_of_not_isOfFinOrder hσ) μ
+      M.slopeMultiplicity v hM μ + N.slopeMultiplicity v hN μ :=
+  slopeMultiplicity_eq_add_of_shortExact v
+    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hMN hN μ
 
-/-- The Newton degree is additive on direct sums of finite-dimensional difference modules with an
-infinite-order, valuation-preserving shift. -/
+/-- The Newton degree of `M ⊞ N` is the sum of those of `M` and `N` when all three modules
+have cyclic presentations. -/
 theorem newtonDegree_biprod
     (v : ShiftInvariantValuation K)
-    (hσ : ¬ IsOfFinOrder σ) (M N : Diff)
-    [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier]
+    {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
     (hMN : (M ⊞ N).HasCyclicPresentation) :
     (M ⊞ N).newtonDegree v hMN =
-      M.newtonDegree v (M.hasCyclicPresentation_of_not_isOfFinOrder hσ) +
-        N.newtonDegree v (N.hasCyclicPresentation_of_not_isOfFinOrder hσ) := by
-  exact newtonDegree_eq_add_of_shortExact v hσ
-    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact
-    (M.hasCyclicPresentation_of_not_isOfFinOrder hσ)
-    (N.hasCyclicPresentation_of_not_isOfFinOrder hσ)
+      M.newtonDegree v hM + N.newtonDegree v hN :=
+  newtonDegree_eq_add_of_shortExact v
+    (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hMN hN
 
 /-! ### Companion systems -/
 
