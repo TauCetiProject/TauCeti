@@ -75,12 +75,6 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 variable [HasZeroObject C] [HasBinaryBiproducts C]
 
-/-- A full subcategory of an additive category closed under binary products has binary
-biproducts: in a preadditive category binary products already are biproducts. -/
-instance (P : ObjectProperty C) [P.IsClosedUnderBinaryProducts] :
-    HasBinaryBiproducts P.FullSubcategory :=
-  HasBinaryBiproducts.of_hasBinaryProducts
-
 namespace ExactStructure
 
 /-- An object property is **extension closed** for an exact structure `E` when the middle term of

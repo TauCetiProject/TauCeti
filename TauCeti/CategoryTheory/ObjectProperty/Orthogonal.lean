@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Int.Defs
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -37,6 +38,9 @@ zero objects are right orthogonal to `P`, then the same holds for the image of `
 `G` detects zero objects (`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F`
 commutes with the shifts, the same criterion holds for the shifts of `P`
 (`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`).
+
+For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
+using scalars that act as monomorphisms and a class whose right orthogonal consists of zero objects.
 -/
 
 public section
@@ -75,6 +79,19 @@ theorem leftOrthogonal_ofObj_compl_iff (s : Set J) :
   · intro h j f
     by_contra hf
     exact j.property (h j ⟨f, hf⟩)
+
+/-- Let `Q` be a class of objects whose right orthogonal contains only zero objects. An object `X`
+is zero if each morphism from an object of `Q` to `X` is killed by a scalar that acts on `X` as a
+monomorphism. -/
+theorem isZero_of_forall_exists_smul_eq_zero {C : Type*} [Category* C] [Preadditive C]
+    {R : Type*} [Semiring R] [Linear R C] {Q : ObjectProperty C}
+    (hQ : Q.rightOrthogonal ≤ IsZero) {X : C}
+    (h : ∀ K, Q K → ∀ f : K ⟶ X, ∃ s : R, Mono (s • 𝟙 X) ∧ s • f = 0) : IsZero X := by
+  apply hQ
+  rw [ObjectProperty.rightOrthogonal_iff]
+  intro K f hK
+  obtain ⟨s, hs, hf⟩ := h K hK f
+  rw [← cancel_mono (s • 𝟙 X), zero_comp, Linear.comp_smul, Category.comp_id, hf]
 
 end TauCeti
 

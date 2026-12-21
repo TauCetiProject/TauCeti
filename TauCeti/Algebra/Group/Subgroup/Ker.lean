@@ -27,8 +27,11 @@ surjective).
 For a commutative source group, if the integer power map is bijective on the kernel, an element
 with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a preimage.
 
+The kernel of an equivariant group homomorphism has twisted conjugation endomorphisms.
+
 ## Main results
 
+* `MonoidHom.mul_inv_section_mem_ker`: division by the lift of the image lies in the kernel.
 * `MonoidHom.mem_eqLocus`: membership in the equality locus is pointwise equality.
 * `MonoidHom.range_comp_of_surjective`: precomposition with a surjection preserves the range.
 * `MonoidHom.range_le_comap_range_of_comp_eq`: in a commutative square, the range of one side is
@@ -51,6 +54,8 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
   triviality against that subgroup.
 * `MonoidHom.mem_ker_zpowGroupHom`, `AddMonoidHom.mem_ker_zsmulAddGroupHom`: membership in the
   kernel of an integer power map or of the multiplication by an integer.
+* `MonoidHom.mem_ker_evalMonoidHom`, `AddMonoidHom.mem_ker_evalAddMonoidHom`: membership in the
+  kernel of evaluation at a coordinate.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
@@ -75,6 +80,33 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 public section
 
 namespace MonoidHom
+
+variable {Γ H H' : Type*} [Monoid Γ] [Group H] [MulOneClass H']
+  {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} (f : H →* H')
+
+/-- The endomorphism `x ↦ h * α γ x * h⁻¹` of the kernel of an equivariant homomorphism. -/
+def kerConj (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H) : f.ker →* f.ker :=
+  ((MulAut.conj h * α γ).toMonoidHom.domRestrict f.ker).codRestrict f.ker fun x ↦ by
+    have hx : α γ x.val ∈ f.ker := by
+      rw [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property, map_one]
+    exact f.normal_ker.conj_mem _ hx h
+
+/-- The ambient value of the twisted kernel endomorphism. -/
+@[simp]
+theorem coe_kerConj_apply (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H)
+    (x : f.ker) : (MonoidHom.kerConj f hf γ h x : H) = h * α γ x * h⁻¹ := by
+  simp [kerConj]
+
+end MonoidHom
+
+namespace MonoidHom
+
+/-- Division of an element by the lift of its image gives an element of the kernel. The section `s`
+is not assumed to be a homomorphism. -/
+theorem mul_inv_section_mem_ker {G H : Type*} [Group G] [MulOneClass H] (f : G →* H) {s : H → G}
+    (hs : Function.RightInverse s f) (g : G) : g * (s (f g))⁻¹ ∈ f.ker := by
+  rw [← div_eq_mul_inv, f.div_mem_ker_iff]
+  exact (hs (f g)).symm
 
 variable {G M : Type*} [Group G] [Monoid M]
 
@@ -410,3 +442,10 @@ its `k`-th multiple is zero. -/]
 theorem MonoidHom.mem_ker_zpowGroupHom {M : Type*} [CommGroup M] {k : ℤ} {x : M} :
     x ∈ (zpowGroupHom (α := M) k).ker ↔ x ^ k = 1 := by
   rw [MonoidHom.mem_ker, zpowGroupHom_apply]
+
+/-- A family lies in the kernel of evaluation at `i` exactly when its `i`-th coordinate is one. -/
+@[to_additive /-- A family lies in the kernel of evaluation at `i` exactly when its `i`-th
+coordinate is zero. -/]
+theorem MonoidHom.mem_ker_evalMonoidHom {ι : Type*} {M : ι → Type*} [∀ i, Group (M i)]
+    {i : ι} {x : ∀ i, M i} : x ∈ (Pi.evalMonoidHom M i).ker ↔ x i = 1 := by
+  rw [MonoidHom.mem_ker, Pi.evalMonoidHom_apply]

@@ -415,7 +415,7 @@ theorem patternIsometryHom_literal {r : RootfulNiemeierType} (hr : r ≠ a5Fourt
     (word : List ℕ) (hp : GluePattern.literal word ∈ r.gluePatterns) :
     patternIsometryHom hr hp = 1 := by
   ext g
-  rw [Subsingleton.elim g 1, map_one, MonoidHom.one_apply]
+  rw [Subsingleton.elim g 1, map_one, map_one]
 
 /-- **For every row other than `A₅⁴ D₄`, each pattern symmetry group embeds faithfully into the
 isometry group of `N_r`.** -/

@@ -77,7 +77,7 @@ theorem tamePartCharacter_apply {M : Type*} [CommMonoid M] (𝔪 : Ideal R)
     (x : (R ⧸ 𝔪)ˣ) :
     tamePartCharacter 𝔪 hQ ψ x =
       ∏ v : Q, ψ v (Units.map (v.val.quotientResidue K (hQ v v.property)).toMonoidHom x) := by
-  simp [tamePartCharacter, MonoidHom.finsetProd_apply]
+  simp [tamePartCharacter, prod_apply]
 
 end TamePartCharacter
 

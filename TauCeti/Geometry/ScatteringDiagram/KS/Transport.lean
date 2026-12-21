@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Graded.Sign.Completion
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Sign factorization of KS transport
@@ -104,10 +105,13 @@ private theorem sign_evaluation_right_of_crossing
     rw [← s.normal_apply n] at hz
     simpa only [AffineMap.lineMap_apply_module, map_add, map_smul, smul_eq_mul,
       KSSpace.normal_apply] using hz
-  have hmul : t * s.evaluation y.val n = -((1 - t) * s.evaluation x.val n) := by
-    linarith only [he]
-  simpa only [sign_mul, Left.sign_neg, sign_pos ht'.1, sign_pos (sub_pos.mpr ht'.2), one_mul, hx]
-    using congrArg (sign : ℝ → SignType) hmul
+  rw [← hx]
+  by_cases hx0 : s.evaluation x.val n = 0
+  · rw [hx0, mul_zero, zero_add] at he
+    rw [hx0, (mul_eq_zero.mp he).resolve_left ht'.1.ne', sign_zero, neg_zero]
+  rcases opposite_signs_of_convex_combination_eq_zero ht' hx0 he with ⟨h, h'⟩ | ⟨h, h'⟩
+  · rw [sign_neg h, sign_pos h']; decide
+  · rw [sign_pos h, sign_neg h']
 
 /-- If all retained nonzero degrees have sign `σ ≠ 0` at the source, only degrees of
 sign `-σ` at the target can contribute to transport. If a character `φ` assigns a
