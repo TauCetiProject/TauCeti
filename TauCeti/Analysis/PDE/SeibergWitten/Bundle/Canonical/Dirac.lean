@@ -81,10 +81,11 @@ vectors, `c(J v) u₀ = i c(v) u₀`
 (`TauCeti.OrthonormalFrameBundle.cliffordMul_apply_apply_canonicalSpinor`); and, in the frame
 `[p, 1]`, with half-spinors read as model vectors (`TauCeti.SpinCStructure.halfSpinorFrame`),
 Clifford multiplication by the vector frame
-(`TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`), which carries `J` to the model complex
+(`TauCeti.SpinCStructure.halfSpinorFrame_cliffordMulL`), which carries `J` to the model complex
 structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
-model spinor `u` of `u₀` (`TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`).
+positive model half-spinor of `u₀`
+(`TauCeti.OrthonormalFrameBundle.halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors`).
 
 ## References
 
@@ -248,15 +249,11 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (τ := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
     (κ := SpinCStructure.halfSpinorFrame o hQ b ρ hρ 1 _ p')
     (κ' := SpinCStructure.halfSpinorFrame o hQ b ρ hρ (-1) _ p')
-    (hκc := fun v ψ ↦ by
-      rw [SpinCStructure.cliffordMulL_apply_apply]
-      exact SpinCStructure.halfSpinorFrame_cliffordMul _ rfl p' v ψ)
+    (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := by
-      rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
-        SpinCStructure.halfSpinorFrame_mk, positiveHalfSpinors_eq_eigenspace]
-      exact (toEigenspace u).property)
+    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
+      hρ hJV hu p)
 
 include hJV hu in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`.** Under the hypotheses of
@@ -494,15 +491,11 @@ theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_
     (τ := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
     (κ := SpinCStructure.halfSpinorFrame o hQ b ρ hρ 1 _ p')
     (κ' := SpinCStructure.halfSpinorFrame o hQ b ρ hρ (-1) _ p')
-    (hκc := fun v ψ ↦ by
-      rw [SpinCStructure.cliffordMulL_apply_apply]
-      exact SpinCStructure.halfSpinorFrame_cliffordMul _ rfl p' v ψ)
+    (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := by
-      rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
-        SpinCStructure.halfSpinorFrame_mk, positiveHalfSpinors_eq_eigenspace]
-      exact (toEigenspace u).property)
+    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
+      hρ hJV hu p)
     (hD₀ := diracOperator_unitSectionConnection_canonicalSpinor_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ
       b ρ hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ)
     (b := RoughForm.evalL a.val x)
@@ -512,7 +505,7 @@ theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_
           hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hs A' cov hcov hθ a σ w]
       simp only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply])
     hf hg hβ hdirac (L := L) (D := D) (fun w ↦ by rw [hL, RoughForm.evalL_apply])
-    (fun w ↦ by rw [hD]; rfl)
+    (fun w ↦ by rw [hD, LinearIsometryEquiv.coe_coe''])
 
 open SpinCStructure in
 include hJV hu in
