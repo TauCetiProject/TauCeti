@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
+public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Manifold.Immersion.ModelChange
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.AddCircle
@@ -29,7 +31,9 @@ diffeomorphisms; along them the isomorphism is the real-linear identification
 `ℂ ≃ ℝ × ℝ`, `z ↦ (Re z, Im z)`, which carries multiplication by `i` to `(a, b) ↦ (-b, a)`.
 
 So the torus `ℝ / pℤ × ℝ / qℤ` carries an honest Riemann surface structure, compact and
-connected, compatible with its standard almost complex structure. This is what turns a torus
+connected, compatible with its standard almost complex structure. Being homeomorphic to the
+product of two circles, this Riemann surface has genus one
+(`TauCeti.genus_rectangularLatticeQuotient`). This is what turns a torus
 parametrized by real circle coordinates into an embedded pseudoholomorphic curve in the sense of
 `TauCeti.EmbeddedPseudoholomorphicCurve`, whose parametrizing surfaces are Riemann surfaces: an
 injective `C¹` immersion `u : ℝ / pℤ × ℝ / qℤ → X` that is pseudoholomorphic for the standard
@@ -52,6 +56,7 @@ complex structure.
 
 * `TauCeti.isPseudoholomorphic_rectangularLatticeQuotientAddEquiv`: the isomorphism is
   pseudoholomorphic.
+* `TauCeti.genus_rectangularLatticeQuotient`: the Riemann surface `ℂ ⧸ (pℤ + qiℤ)` has genus one.
 * `TauCeti.IsPseudoholomorphic.isEmbeddedPseudoholomorphicImage_range`: the image of an injective
   pseudoholomorphic immersion of the torus is an embedded pseudoholomorphic image.
 
@@ -98,6 +103,21 @@ theorem isPseudoholomorphic_rectangularLatticeQuotientAddEquiv :
   rw [rectangularLatticeQuotientAddEquiv_comp_mk]
   exact (isPseudoholomorphic_iff.1 (isPseudoholomorphic_prodMap_coe p q) _).comp
     (isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM z)
+
+/-- **The complex torus `ℂ ⧸ (pℤ + qiℤ)` has genus one.** Through `[z] ↦ ([Re z], [Im z])` it is
+homeomorphic to the product of the circles `ℝ / pℤ` and `ℝ / qℤ`, whose Euler characteristic is
+`0`. -/
+@[simp]
+theorem genus_rectangularLatticeQuotient :
+    RiemannSurface.genus (ℂ ⧸ rectangularLattice p q) = 1 := by
+  have (i : Fin 2) : NeZero (![p, q] i) := by
+    fin_cases i
+    · exact ⟨(Fact.out : 0 < p).ne'⟩
+    · exact ⟨(Fact.out : 0 < q).ne'⟩
+  let e : (ℂ ⧸ rectangularLattice p q) ≃ₜ ∀ i, AddCircle (![p, q] i) :=
+    (rectangularLatticeQuotientDiffeomorph p q 0).toHomeomorph.trans
+      (Homeomorph.piFinTwo fun i ↦ AddCircle (![p, q] i)).symm
+  rw [e.toHomotopyEquiv.genus_eq, RiemannSurface.genus_torus]
 
 /-! ### Embedded pseudoholomorphic tori -/
 
