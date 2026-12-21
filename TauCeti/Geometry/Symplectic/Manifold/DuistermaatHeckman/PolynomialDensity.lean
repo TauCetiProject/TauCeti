@@ -248,10 +248,8 @@ private theorem duistermaatHeckmanMeasure_restrict_eq_withDensity_eval [I.Bounda
   by_cases ha : ∑ j, a j • B j ∈ C
   · rw [indicator_of_mem ha, indicator_of_mem (show a ∈ (fun a ↦ ∑ j, a j • B j) ⁻¹' C from ha),
       hQ _ ha]
-    have hBR (j : Fin n) : (∑ k, a k • B k) (R j) = a j := by
-      simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, hRB,
-        smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    exact congrArg (fun v ↦ ENNReal.ofReal (MvPolynomial.eval v Q)) (funext hBR)
+    exact congrArg (fun v ↦ ENNReal.ofReal (MvPolynomial.eval v Q))
+      (funext fun j ↦ by rw [← B.repr_apply_eq_of_dual hRB, B.repr_sum_self])
   · rw [indicator_of_notMem ha,
       indicator_of_notMem (show a ∉ (fun a ↦ ∑ j, a j • B j) ⁻¹' C from ha)]
 
