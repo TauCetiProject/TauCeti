@@ -715,6 +715,43 @@ namespace AlgebraicGeometry
 
 universe u
 
+/-- The residue-field spectrum at a point of an affine open is the spectrum of the residue
+field of its corresponding prime ideal in the coordinate ring. -/
+noncomputable def IsAffineOpen.specResidueFieldIso {S : Scheme.{u}} {U : S.Opens}
+    (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(S, U)) :
+    Spec (S.residueField (hU.fromSpec p)) ≅ Spec (.of p.asIdeal.ResidueField) :=
+  haveI := hU.isOpenImmersion_fromSpec
+  -- State the point as a point of the spectrum for residue-field instance search.
+  let q : Spec (.of Γ(S, U)) := p
+  (Scheme.Spec.mapIso (asIso (hU.fromSpec.residueFieldMap q)).op).symm ≪≫
+    Scheme.Spec.mapIso (Scheme.Spec.residueFieldIso (.of Γ(S, U)) p).symm.op
+
+/-- The comparison of residue-field spectra over an affine chart commutes with the maps to
+the ambient scheme. -/
+@[reassoc (attr := simp)]
+theorem IsAffineOpen.specResidueFieldIso_hom_comp_fromSpec {S : Scheme.{u}} {U : S.Opens}
+    (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(S, U)) :
+    (hU.specResidueFieldIso p).hom ≫
+        Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField)) ≫ hU.fromSpec =
+      S.fromSpecResidueField (hU.fromSpec p) := by
+  have := hU.isOpenImmersion_fromSpec
+  let q : Spec (.of Γ(S, U)) := p
+  let e := Scheme.Spec.mapIso (asIso (hU.fromSpec.residueFieldMap q)).op
+  simp only [specResidueFieldIso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
+  refine (congrArg (e.inv ≫ ·) (Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField_assoc
+    (.of Γ(S, U)) p hU.fromSpec)).trans ?_
+  exact e.inv_comp_eq.2
+    (hU.fromSpec.SpecMap_residueFieldMap_fromSpecResidueField p).symm
+
+/-- The inverse comparison of residue-field spectra also commutes with the maps to the
+ambient scheme. -/
+@[reassoc (attr := simp)]
+theorem IsAffineOpen.specResidueFieldIso_inv_comp_fromSpecResidueField
+    {S : Scheme.{u}} {U : S.Opens} (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(S, U)) :
+    (hU.specResidueFieldIso p).inv ≫ S.fromSpecResidueField (hU.fromSpec p) =
+      Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField)) ≫ hU.fromSpec :=
+  (hU.specResidueFieldIso p).inv_comp_eq.2 (hU.specResidueFieldIso_hom_comp_fromSpec p).symm
+
 /-- The map `Spec R ⟶ U ⊆ S` induced by the structure map of a `Γ(S, U)`-algebra `R` on an
 affine open `U` induces an isomorphism of residue fields at a point `u` as soon as the induced map
 `κ(p) → κ(u)` is bijective, where `u` lies over the prime `p` of `Γ(S, U)` corresponding to `s`. -/
