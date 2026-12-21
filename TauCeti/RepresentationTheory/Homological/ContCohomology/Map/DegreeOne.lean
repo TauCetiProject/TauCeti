@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cohomology
 /-!
 # Canonical first continuous cohomology along compatible pairs in independent universes
 
-Mathlib's `ContinuousCohomology.map` pulls continuous cohomology back along a compatible pair
+Mathlib's `ContinuousCohomology.resMap` pulls continuous cohomology back along a compatible pair
 `(φ : H →ₜ* G, f : res φ X ⟶ Y)`, but it is a morphism in a single category of topological
 modules, so it binds both groups to one universe and both coefficient objects to one universe.
 For discrete coefficient modules this file constructs the same pullback on Mathlib's
@@ -38,7 +38,7 @@ When all four types share one universe it is Mathlib's map
 * `TauCeti.ContCohomology.explicitH1AddEquivContinuousCohomology_continuousCohomologyMap1`: the
   comparison with the explicit model carries `explicitMap1` to `continuousCohomologyMap1`.
 * `TauCeti.ContCohomology.continuousCohomologyMap1_eq_map`: in a single universe this is
-  Mathlib's `ContinuousCohomology.map`.
+  Mathlib's `ContinuousCohomology.resMap`.
 * `TauCeti.ContCohomology.continuousCohomologyMap1_id` and
   `TauCeti.ContCohomology.continuousCohomologyMap1_comp`: functoriality, with the three groups in
   independent universes.
@@ -68,7 +68,7 @@ variable (G M : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 of `G` and `M` independent of those of `H` and `N`. On the explicit model it is
 `TauCeti.ContCohomology.explicitMap1`
 (`explicitH1AddEquivContinuousCohomology_continuousCohomologyMap1`), and in a single universe it
-is Mathlib's `ContinuousCohomology.map` (`continuousCohomologyMap1_eq_map`). -/
+is Mathlib's `ContinuousCohomology.resMap` (`continuousCohomologyMap1_eq_map`). -/
 def continuousCohomologyMap1 (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) :
     continuousCohomology 1 (ofDiscreteModule ℤ G M) →+
@@ -107,13 +107,13 @@ variable (H N : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
   [DistribMulAction H N] [ContinuousSMul H N]
 
-/-- In a single universe, `continuousCohomologyMap1` is Mathlib's `ContinuousCohomology.map`
+/-- In a single universe, `continuousCohomologyMap1` is Mathlib's `ContinuousCohomology.resMap`
 along the same compatible pair. -/
 theorem continuousCohomologyMap1_eq_map (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
     (x : continuousCohomology 1 (ofDiscreteModule ℤ G M)) :
     continuousCohomologyMap1 G M H N φ f hf x =
-      _root_.ContinuousCohomology.map φ
+      _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 1 x := by
   obtain ⟨y, rfl⟩ := (explicitH1AddEquivContinuousCohomology G M).surjective x
   rw [explicitH1AddEquivContinuousCohomology_continuousCohomologyMap1,

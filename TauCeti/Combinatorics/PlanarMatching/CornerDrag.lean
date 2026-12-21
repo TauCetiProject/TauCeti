@@ -10,7 +10,7 @@ import all TauCeti.Combinatorics.PlanarMatching.Glue
 import all TauCeti.Combinatorics.PlanarMatching.Associativity
 import all TauCeti.Combinatorics.PlanarMatching.Tensor
 import all TauCeti.Combinatorics.PlanarMatching.Rigid
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Corner-dragging is composition with a cup
@@ -45,7 +45,8 @@ The same statements in the diagram category `TauCeti.TLDiagCat` are
 
 * `TauCeti.TLDiagram.dragRight_comp`, `TauCeti.TLDiagram.dragRight_symm_comp`,
   `TauCeti.TLDiagram.dragLeft_comp`, `TauCeti.TLDiagram.dragLeft_symm_comp`: corner-dragging is
-  natural in the boundary it does not touch.
+  natural in the boundary it does not touch, and so is dragging several points
+  (`TauCeti.TLDiagram.dragRightN_comp`, `TauCeti.TLDiagram.dragLeftN_comp`).
 * `TauCeti.TLDiagram.dragRight_id`, `TauCeti.TLDiagram.dragRight_symm_id`,
   `TauCeti.TLDiagram.dragLeft_id`, `TauCeti.TLDiagram.dragLeft_symm_id`: dragging a corner of the
   identity diagram.
@@ -89,10 +90,6 @@ namespace TLDiagram
 open PlanarMatching
 
 /-! ### Partner functions next to a single arc -/
-
-private theorem pv_nested_one_zero : pv (nested 1) 0 = 1 := pv_nested 1 (by omega)
-
-private theorem pv_nested_one_one : pv (nested 1) 1 = 0 := pv_nested 1 (by omega)
 
 /-- A single arc inserted after the first `a` points of a matching `G` is a nested block of one
 arc inserted there. -/
@@ -236,7 +233,7 @@ private theorem appendFn_rotDownFn_insFn_apply {k M : ℕ} (φ ψ : ℕ → ℕ)
       ite_eq_right (by omega)]
   · rw [appendFn_of_lt _ _ (by omega), rotDownFn_of_lt _ (by omega), incN, ite_eq_left rfl]
   · rw [appendFn_of_le_of_lt _ _ le_rfl (by omega), Nat.sub_self,
-      (ins_of_lt (c := 1) (l := M) Nat.one_pos).symm, insFn_ins, pv_nested_one_zero,
+      (ins_of_lt (c := 1) (l := M) Nat.one_pos).symm, insFn_ins, pv_nested 1 (by omega),
       ins_of_le le_rfl]
     omega
   · rw [appendFn_of_le_of_lt _ _ (by omega) (by omega),
@@ -244,7 +241,7 @@ private theorem appendFn_rotDownFn_insFn_apply {k M : ℕ} (φ ψ : ℕ → ℕ)
     omega
   · rw [appendFn_of_le_of_lt _ _ (by omega) (by omega),
       show k + 1 + M + 1 - (k + 1) = ins 1 M 1 by rw [ins_of_le le_rfl]; omega, insFn_ins,
-      pv_nested_one_one, ins_of_lt (by omega)]
+      pv_nested 1 (by omega), ins_of_lt (by omega)]
 
 /-- Joining the last point of an inversely rotated matching to the first point of a single arc
 around a matching `ψ` pulls the strand straight: the result is the inverse rotation of the
@@ -373,6 +370,17 @@ theorem dragRight_symm_eq_comp (g : TLDiagram n (m + 1)) :
   rw [comp_id] at h
   rw [h, dragRight_symm_id]
 
+/-- **Dragging several points past the bottom-right corner is natural in the top boundary**:
+dragging the last `k` bottom points of `f ≫ g` up past the bottom-right corner drags those of `f`,
+and lets them pass `g` along `k` straight strands on its right. -/
+theorem dragRightN_comp (k : ℕ) {a : ℕ} (f : TLDiagram (a + k) m) (g : TLDiagram m p) :
+    dragRightN k (f.comp g) = (dragRightN k f).comp (g.tensor (id k)) := by
+  induction k generalizing a with
+  | zero => rw [dragRightN_zero, dragRightN_zero, tensor_id_zero]
+  | succ k ih =>
+    rw [dragRightN_succ, dragRightN_succ, ← cast_comp, ih, dragRight_comp,
+      tensor_id_tensor_id_one]
+
 /-! ### Dragging the bottom-left corner -/
 
 /-- **Dragging the bottom-left corner up is natural in the top boundary**: dragging the
@@ -463,6 +471,23 @@ theorem dragLeft_symm_eq_comp (g : TLDiagram n (m + 1)) :
   rw [comp_id, dragLeft_symm_id, ← cast_cast (show 2 + m = 1 + (m + 1) by omega) (Nat.zero_add m)
     (Nat.add_comm 1 (m + 1)) rfl, cast_comp_cast] at h
   exact h
+
+/-- **Dragging several points past the bottom-left corner is natural in the top boundary**:
+dragging the first `k` bottom points of `f ≫ g` up past the bottom-left corner drags those of `f`,
+and lets them pass `g` along `k` straight strands on its left. -/
+theorem dragLeftN_comp (k : ℕ) {a : ℕ} (f : TLDiagram (a + k) m) (g : TLDiagram m p) :
+    dragLeftN k (f.comp g) =
+      (dragLeftN k f).comp (cast (Nat.add_comm k m) (Nat.add_comm k p) ((id k).tensor g)) := by
+  induction k generalizing m p with
+  | zero =>
+    simp only [dragLeftN_zero, id_zero_tensor, cast_cast, cast_refl, Equiv.refl_apply]
+  | succ k ih =>
+    rw [dragLeftN_succ, dragLeftN_succ]
+    rw [dragLeft_comp, ih, ← comp_cast, cast_comp_eq_comp_cast, tensor_cast,
+      show (id k).tensor ((id 1).tensor g) =
+        cast (Nat.add_assoc k 1 m) (Nat.add_assoc k 1 p) ((id (k + 1)).tensor g) by
+        rw [← id_tensor_id, tensor_assoc, cast_cast, cast_refl, Equiv.refl_apply]]
+    simp only [cast_cast]
 
 end TLDiagram
 

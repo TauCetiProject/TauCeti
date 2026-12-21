@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.Square
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
@@ -19,6 +20,7 @@ Mathlib's `exteriorPower.baseChangeEquiv` identifies `A ⊗[R] (⋀[R]^n M)` wit
 exterior-algebra comparison `ExteriorAlgebra.baseChangeEquiv`, and shows that it is natural
 in `M`. No flatness or freeness assumption is needed: the grading splits the inclusion of each
 exterior power into the exterior algebra before scalar extension.
+It also shows that binary antisymmetrization `⋀²M → M ⊗ M` commutes with the comparison.
 
 These comparisons allow exterior powers of algebraic-group representations to be evaluated
 on arbitrary value algebras, and identify scalar extensions of their exterior lines.
@@ -101,3 +103,25 @@ theorem baseChangeEquiv_symm_map (n : ℕ) (f : M →ₗ[R] N) (x : ⋀[A]^n (A 
   exact ExteriorAlgebra.baseChangeEquiv_symm_map A f x
 
 end TauCeti.exteriorPower
+
+namespace exteriorPower
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Binary antisymmetrization commutes with extension of scalars to a commutative `R`-algebra
+`S`: through Mathlib's comparison `S ⊗[R] ⋀²M ≃ ⋀²(S ⊗[R] M)` and the distribution of `S` over
+the tensor square, it is the scalar extension of the antisymmetrization of `M`. -/
+theorem antisymmetrizeTwo_comp_baseChangeEquiv (S : Type*) [CommRing S] [Algebra R S] :
+    antisymmetrizeTwo ∘ₗ (baseChangeEquiv R M S 2).toLinearMap =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R S M M).toLinearMap ∘ₗ
+        antisymmetrizeTwo.baseChange S := by
+  apply TensorProduct.AlgebraTensorModule.curry_injective
+  apply LinearMap.ext_ring
+  -- The codomain is named so that its instances are known before unification.
+  refine linearMap_ext_ιMulti_two (N := (S ⊗[R] M) ⊗[S] (S ⊗[R] M)) fun u w ↦ ?_
+  have h : (fun i : Fin 2 ↦ (1 : S) ⊗ₜ[R] ![u, w] i) = ![1 ⊗ₜ u, 1 ⊗ₜ w] := by
+    ext i
+    fin_cases i <;> rfl
+  simp [h, TensorProduct.tmul_sub]
+
+end exteriorPower

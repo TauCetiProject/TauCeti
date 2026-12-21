@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Ordered eigenvalues of Gram matrices
@@ -14,7 +17,8 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues
 The decreasing eigenvalues of the row and column Gram matrices of a rectangular matrix are
 the squares of its singular values, up to the dimension of the corresponding Gram matrix.
 This includes zero eigenvalues when the two Gram matrices have different sizes or the
-rectangular matrix is rank deficient.
+rectangular matrix is rank deficient. Equivalently, the characteristic polynomials of the Gram
+matrices are the products of the factors `X - σᵢ²`.
 -/
 
 public section
@@ -48,6 +52,25 @@ theorem eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues
     LinearMap.singularValues_adjoint] using
     eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues Aᴴ i
 
+open Polynomial in
+/-- The characteristic polynomial of the row Gram matrix `A Aᴴ` is `∏ (X - σᵢ²)` over the
+singular values `σᵢ` of `A` with `i < card m`. -/
+theorem charpoly_mul_conjTranspose_self (A : Matrix m n 𝕜) :
+    (A * Aᴴ).charpoly =
+      ∏ i : Fin (Fintype.card m), (X - C (((toEuclideanLin A).singularValues i : 𝕜) ^ 2)) := by
+  rw [(isHermitian_mul_conjTranspose_self A).charpoly_eq_prod_eigenvalues₀]
+  simp [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
+
+open Polynomial in
+omit [DecidableEq m] in
+/-- The characteristic polynomial of the column Gram matrix `Aᴴ A` is `∏ (X - σᵢ²)` over the
+singular values `σᵢ` of `A` with `i < card n`. -/
+theorem charpoly_conjTranspose_mul_self (A : Matrix m n 𝕜) :
+    (Aᴴ * A).charpoly =
+      ∏ i : Fin (Fintype.card n), (X - C (((toEuclideanLin A).singularValues i : 𝕜) ^ 2)) := by
+  rw [(isHermitian_conjTranspose_mul_self A).charpoly_eq_prod_eigenvalues₀]
+  simp [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues]
+
 /-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of
 `Aᴴ A` (all `card n` of them) and of `A Aᴴ` (all `card m` of them); the eigenvalues past the
 number of nonzero singular values are `0`. -/
@@ -58,5 +81,16 @@ theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
       (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i :=
   ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
     fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
+
+omit [DecidableEq m] in
+/-- A lower bound for the scaled squared length of `Xv`, relative to that of `v`,
+is a lower bound for every eigenvalue of the scaled Gram matrix. -/
+theorem le_eigenvalues₀_smul_transpose_mul_self (X : Matrix m n ℝ) {a c : ℝ}
+    (hmin : ∀ v : n → ℝ, c * ∑ j, v j ^ 2 ≤ a * ∑ i, (X *ᵥ v) i ^ 2)
+    (k : Fin (Fintype.card n)) :
+    c ≤ (X.isHermitian_smul_transpose_mul_self a).eigenvalues₀ k := by
+  refine (X.isHermitian_smul_transpose_mul_self a).le_eigenvalues₀_of_forall_le_re (fun v ↦ ?_) k
+  rw [star_trivial, dotProduct_smul_transpose_mul_self_mulVec]
+  simpa only [RCLike.re_to_real, dotProduct, ← sq] using hmin v
 
 end Matrix

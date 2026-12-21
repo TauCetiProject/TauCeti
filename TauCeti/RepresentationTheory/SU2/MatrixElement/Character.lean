@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
-public import TauCeti.RepresentationTheory.SU2.Euler
+public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
 
 /-!

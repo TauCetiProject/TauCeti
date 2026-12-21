@@ -80,30 +80,33 @@ def slRelators : Set (FreeGroup (Fin 2)) :=
   {FreeGroup.of 0 ^ 4, FreeGroup.of 0 ^ 2 * (FreeGroup.of 1 ^ 3)⁻¹}
 
 /-- The relators of `⟨s, r | s⁴, s² r⁻³⟩` are exactly `s⁴` and `s² r⁻³`. -/
+@[simp]
 theorem mem_slRelators_iff {r : FreeGroup (Fin 2)} :
     r ∈ slRelators ↔ r = FreeGroup.of 0 ^ 4 ∨ r = FreeGroup.of 0 ^ 2 * (FreeGroup.of 1 ^ 3)⁻¹ :=
   Iff.rfl
 
 /-- The first generator of the presented group satisfies `s⁴ = 1`. -/
-private theorem of_zero_pow_four : (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 4 = 1 := by
+@[simp]
+theorem slRelators_of_zero_pow_four :
+    (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 4 = 1 := by
   rw [PresentedGroup.of, ← map_pow]
   exact PresentedGroup.one_of_mem (mem_slRelators_iff.2 (Or.inl rfl))
 
 /-- The generators of the presented group satisfy `s² = r³`. -/
-private theorem of_zero_sq : (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 2 =
-    PresentedGroup.of 1 ^ 3 := by
+theorem slRelators_of_zero_sq :
+    (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 2 = PresentedGroup.of 1 ^ 3 := by
   rw [PresentedGroup.of, PresentedGroup.of, ← map_pow, ← map_pow]
   exact PresentedGroup.mk_eq_mk_of_mul_inv_mem (mem_slRelators_iff.2 (Or.inr rfl))
 
 /-- The element `s²` of the presented group is central. -/
-private theorem of_zero_sq_mem_center :
+theorem slRelators_of_zero_sq_mem_center :
     (PresentedGroup.of 0 : PresentedGroup slRelators) ^ 2 ∈ Subgroup.center _ := by
   rw [← Subgroup.centralizer_univ, ← Subgroup.coe_top, ← PresentedGroup.closure_range_of,
     Subgroup.centralizer_closure, Subgroup.mem_centralizer_iff]
   rintro _ ⟨j, rfl⟩
   fin_cases j
   · exact Commute.self_pow _ 2
-  · rw [of_zero_sq]
+  · rw [slRelators_of_zero_sq]
     exact Commute.self_pow _ 3
 
 /-- The subgroup `⟨s²⟩` of the presented group. -/
@@ -112,7 +115,7 @@ private abbrev sqSubgroup : Subgroup (PresentedGroup slRelators) :=
 
 /-- The subgroup `⟨s²⟩` is normal, since `s²` is central. -/
 private instance : sqSubgroup.Normal :=
-  Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 of_zero_sq_mem_center)
+  Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 slRelators_of_zero_sq_mem_center)
 
 /-- The homomorphism from the presented group to `SL(2, ℤ)` sending `s` and `r` to `S` and
 `R = S T`. -/
@@ -130,7 +133,7 @@ private theorem slPresentationHom_of_one : slPresentationHom (PresentedGroup.of 
 private theorem of_zero_mul_of_one_inv_mul_of_zero_inv_pow_three_mem :
     (PresentedGroup.of 0 * (PresentedGroup.of 1)⁻¹ * (PresentedGroup.of 0)⁻¹ :
       PresentedGroup slRelators) ^ 3 ∈ sqSubgroup := by
-  rw [conj_pow, inv_pow, ← of_zero_sq,
+  rw [conj_pow, inv_pow, ← slRelators_of_zero_sq,
     show ∀ s : PresentedGroup slRelators, s * (s ^ 2)⁻¹ * s⁻¹ = (s ^ 2)⁻¹ from fun s ↦ by group]
   exact inv_mem (Subgroup.mem_zpowers _)
 
@@ -142,7 +145,8 @@ private theorem of_zero_inv_mul_of_one_mul_of_zero_mul_eq_one :
         PresentedGroup slRelators) = 1 := by
   set s : PresentedGroup slRelators := PresentedGroup.of 0
   set r : PresentedGroup slRelators := PresentedGroup.of 1
-  have hc : r * s ^ 2 = s ^ 2 * r := Subgroup.mem_center_iff.1 of_zero_sq_mem_center r
+  have hc : r * s ^ 2 = s ^ 2 * r :=
+    Subgroup.mem_center_iff.1 slRelators_of_zero_sq_mem_center r
   calc s⁻¹ * r * s * (s * r⁻¹ * s⁻¹) = s⁻¹ * (r * s ^ 2) * r⁻¹ * s⁻¹ := by
         simp only [pow_two, mul_assoc]
     _ = 1 := by rw [hc]; group
@@ -190,7 +194,7 @@ private theorem slPresentationHom_injective : Function.Injective slPresentationH
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 hmem
   rw [map_zpow, map_pow, slPresentationHom_of_zero, S_sq] at hw
   obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
-  · simp [zpow_mul, ← pow_mul, of_zero_pow_four]
+  · simp [zpow_mul, ← pow_mul]
   · rw [zpow_add_one, zpow_mul, show (-1 : SL(2, ℤ)) ^ (2 : ℤ) = 1 by decide, one_zpow,
       one_mul] at hw
     exact absurd hw (by decide)

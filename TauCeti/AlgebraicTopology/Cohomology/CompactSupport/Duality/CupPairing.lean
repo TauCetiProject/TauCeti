@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Manifo
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 
+import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -40,7 +42,10 @@ how integral intersection numbers on a closed manifold are computed by evaluatin
 homology classes. For instance, a class `v ∈ H²(Y; ℤ)` on a closed oriented three-manifold `Y`
 with `⟨v, x⟩ = 1` on some `x ∈ H₂(Y; ℤ)` has a partner `a ∈ H¹(Y; ℤ)` with `⟨a ⌣ v, [Y]_ℤ⟩ = 1`.
 The dual class is not unique in general, since torsion of `H_q(M; ℤ)` is invisible to the integral
-Kronecker pairing.
+Kronecker pairing. When `H₁(M; ℤ)` is finitely generated, the universal coefficient theorem in
+degree one makes the cup pairing `Hⁿ⁻¹(M; ℤ) × H¹(M; ℤ) → ℤ` perfect modulo torsion: there are
+classes `bᵢ` and `cᵢ` with `⟨bᵢ ⌣ cⱼ, [M]_ℤ⟩ = δᵢⱼ`, spanning both groups modulo torsion
+(`TauCeti.HomologicalOrientation.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum`).
 
 The two conventions are related by the linear equivalence `TopCat.integralCohomologyEquiv`. The
 proof compares the two cap products by their naturality in the chain coefficients
@@ -61,6 +66,9 @@ of the presentation of the `ℤ`-linear structure (`TopCat.singularCap_eqToHom`)
   the integral fundamental class `[M]_ℤ` is bijective.
 * `TauCeti.HomologicalOrientation.exists_forall_singularCupPairing_eq_singularKronecker`: every
   integral homology class has a Poincaré dual for the cup pairing on `[M]_ℤ`.
+* `TauCeti.HomologicalOrientation.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum`:
+  when `H₁(M; ℤ)` is finitely generated, the cup pairing on `[M]_ℤ` pairs `Hⁿ⁻¹(M; ℤ)` with
+  `H¹(M; ℤ)` perfectly modulo torsion.
 
 ## References
 
@@ -98,10 +106,8 @@ theorem singularCapLinearMap_intFundamentalClass_integralCohomologyEquiv {p q : 
   -- `TopCat.integralCohomologyEquiv` changes the `ℤ`-linear structure and then the chain
   -- coefficients along `TauCeti.integralCoeffIso`, which forgets the lift like
   -- `TauCeti.uliftIntIso`, the coefficient change defining `[M]_ℤ`.
-  have he : uliftIntIso.hom = integralCoeffIso.hom := by
-    ext x
-    rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
-  rw [TopCat.integralCohomologyEquiv_apply, intFundamentalClass_def, he]
+  rw [TopCat.integralCohomologyEquiv_apply, intFundamentalClass_def,
+    uliftIntIso_hom_eq_integralCoeffIso_hom]
   refine (TopCat.singularCapLinearMap_singularCohomologyChainCoefficientMap _ _ h integralCoeffIso
     (o.fundamentalClass hn) _).trans ?_
   rw [TopCat.singularCap_eqToHom _ _ (Subsingleton.elim _ _)]
@@ -154,5 +160,54 @@ theorem exists_forall_singularCupPairing_eq_singularKronecker {p q : ℕ} (h : p
   obtain ⟨α, hα⟩ := (o.bijective_singularCapLinearMap_intFundamentalClass hn h).2 x
   exact ⟨α, fun β ↦ by
     rw [TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap, hα]⟩
+
+/-- **Poincaré duality pairs `Hⁿ⁻¹(M; ℤ)` with `H¹(M; ℤ)` perfectly modulo torsion.** Let `M` be a
+closed manifold of dimension `n = p + 1` with a homological orientation, whose first integral
+homology `H₁(M; ℤ)` is finitely generated. Then there are finitely many classes `bᵢ ∈ Hᵖ(M; ℤ)`
+and `cᵢ ∈ H¹(M; ℤ)` with `⟨bᵢ ⌣ cⱼ, [M]_ℤ⟩ = δᵢⱼ` such that every class of `Hᵖ(M; ℤ)` differs
+from a combination of the `bᵢ`, and every class of `H¹(M; ℤ)` from a combination of the `cᵢ`, by
+an element of finite order. -/
+theorem exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum {p : ℕ} (h : p + 1 = n)
+    [Module.Finite ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj
+      (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of M))] :
+    ∃ (m : ℕ) (b : Fin m → (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+        (𝟙_ (ModuleCat.{0} ℤ)) p)
+      (c : Fin m → (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+        (𝟙_ (ModuleCat.{0} ℤ)) 1),
+      (∀ i j, (TopCat.of M).singularCupPairing ℤ h (o.intFundamentalClass hn) (b i) (c j) =
+        if i = j then 1 else 0) ∧
+      (∀ x, ∃ a : Fin m → ℤ, IsOfFinAddOrder (x - ∑ i, a i • b i)) ∧
+      ∀ y, ∃ a : Fin m → ℤ, IsOfFinAddOrder (y - ∑ i, a i • c i) := by
+  -- Dual families `e i`, `f i` of `H₁(M; ℤ)` modulo torsion; `bᵢ` is the Poincaré dual of `e i`,
+  -- and `cᵢ` evaluates as `f i` by the universal coefficient theorem in degree one.
+  obtain ⟨m, e, f, hef, hspan⟩ := exists_apply_eq_ite_and_isOfFinAddOrder_sub_sum_smul
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of M))
+  set PD := o.poincareDualEquiv hn h with hPD
+  choose c hc using fun i ↦ ((TopCat.of M).singularKroneckerEquivOne
+    (R := 𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))).surjective (ModuleCat.ofHom (f i))
+  replace hc (i) (y) : ((TopCat.of M).singularKronecker ℤ 1 (c i)).hom y = f i y := by
+    rw [← TopCat.singularKroneckerEquivOne_apply, hc i]
+    exact LinearMap.congr_fun (ModuleCat.hom_ofHom (f i)) y
+  refine ⟨m, fun i ↦ PD.symm (e i), c, fun i j ↦ ?_, fun x ↦ ⟨fun i ↦ f i (PD x), ?_⟩, fun y ↦ ?_⟩
+  · rw [TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap, hc,
+      ← poincareDualEquiv_apply, ← hPD, LinearEquiv.apply_symm_apply, hef]
+    simp only [eq_comm]
+  · simpa [map_sum, map_zsmul] using
+      PD.symm.toLinearMap.toAddMonoidHom.isOfFinAddOrder (hspan (PD x))
+  -- A functional on `H₁(M; ℤ)` kills torsion, so `y` is the combination of the `cᵢ` with
+  -- coefficients its values on the `e i`.
+  obtain ⟨k, hk⟩ : ∃ k : Fin m → ℤ,
+      ∀ i, k i = ((TopCat.of M).singularKronecker ℤ 1 y).hom (e i) :=
+    ⟨_, fun _ ↦ rfl⟩
+  suffices heq : y = ∑ i, k i • c i from
+    ⟨k, by rw [sub_eq_zero.mpr heq]; exact IsOfFinAddOrder.zero⟩
+  refine (TopCat.of M).singularCohomology_one_ext fun z ↦ ?_
+  have hz := (isOfFinAddOrder_iff_eq_zero _).1
+    (((TopCat.of M).singularKronecker ℤ 1 y).hom.toAddMonoidHom.isOfFinAddOrder (hspan z))
+  simp only [map_sum, map_zsmul, map_sub] at hz ⊢
+  rw [sub_eq_zero] at hz
+  refine hz.trans ?_
+  -- `zsmul_eq_mul` would cast the coefficients `k i` into the carrier of `𝟙_ (ModuleCat ℤ)`.
+  simp [ModuleCat.hom_sum, hc, hk, mul_comm, -zsmul_eq_mul]
 
 end TauCeti.HomologicalOrientation

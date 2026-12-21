@@ -17,6 +17,8 @@ import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Prime.Int
+import Mathlib.Data.Nat.Prime.Pow
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -53,6 +55,7 @@ to Habiro's restriction theorem.
 
 * `TauCeti.cycloAdjIndex_eq_zero_iff`, `TauCeti.cycloAdjIndex_eq_iff_of_prime`,
   `TauCeti.cycloAdjIndex_eq_one_iff`: the three possible values of the adjacency index.
+* `TauCeti.eval_one_cyclotomic_eq_cycloAdjIndex` computes the value of `Φ_n` at one.
 * `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
   of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
   two coprime orders other than one have adjacency index one.
@@ -98,6 +101,15 @@ def cycloAdjIndex (m n : ℕ) : ℕ :=
   else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
   else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
   else 1
+
+/-- The adjacency index as its case split, for instance to compute it with `decide`. -/
+theorem cycloAdjIndex_def (m n : ℕ) :
+    cycloAdjIndex m n =
+      if m = n then 0
+      else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
+      else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
+      else 1 := by
+  rw [cycloAdjIndex]
 
 /-- The three cases of the adjacency index. -/
 private theorem cycloAdjIndex_cases (m n : ℕ) :
@@ -216,6 +228,23 @@ theorem cycloAdjIndex_one_left (n : ℕ) :
   rcases eq_or_ne n 1 with rfl | hn
   · simp
   · simp [hn, Ne.symm hn, Nat.dvd_one]
+
+open Polynomial in
+/-- Evaluating a cyclotomic polynomial at one gives the adjacency index with order one. -/
+theorem eval_one_cyclotomic_eq_cycloAdjIndex (R : Type*) [Ring R] (n : ℕ) :
+    (cyclotomic n R).eval 1 = (cycloAdjIndex 1 n : R) := by
+  rw [cycloAdjIndex_one_left]
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp
+  rw [ite_eq_right hn]
+  by_cases h : IsPrimePow n
+  · rw [ite_eq_left h]
+    obtain ⟨p, k, hp, rfl⟩ := (isPrimePow_iff_pow_succ _).mp h
+    have hp' := Nat.prime_iff.mpr hp
+    have : Fact p.Prime := ⟨hp'⟩
+    rw [← map_cyclotomic_int _ R, eval_one_map, eval_one_cyclotomic_prime_pow,
+      map_natCast, hp'.pow_minFac (Nat.succ_ne_zero _)]
+  · rw [ite_eq_right h, eval_one_cyclotomic_of_not_isPrimePow hn h, Nat.cast_one]
 
 /-- Two coprime orders, neither of them one, have adjacency index one: neither divides the
 other. -/
@@ -510,7 +539,7 @@ theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
     have hc := h.reflTransGen (a := 1) (b := n) (by simp [hn]) (by simp [hn])
     refine isHausdorff_of_reflTransGen_cycloAdjacent
       (ReflTransGen.mono (fun _ _ h ↦ h.2.2) _ _ hc) ?_
-    rw [Nat.factorization_one, Finsupp.zero_apply]
+    rw [Nat.factorization_one, zero_apply]
     exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hp) hn
       (Nat.dvd_of_mem_primeFactors hp)).ne
   · intro h

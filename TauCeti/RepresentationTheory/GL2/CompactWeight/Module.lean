@@ -44,6 +44,13 @@ give explicit `𝔤𝔩₂(ℂ)`-modules, such as the discrete series of `GL₂(
   components of its vectors. As `H_c` acts on `v_ℓ` by the distinct scalars `ℓ`, applying
   `H_c - ℓ` to a vector removes its `ℓ`-component, and an induction on the size of the support
   finishes.
+* `TauCeti.CompactWeightModule.weightVector_add_two_mul_mem`,
+  `TauCeti.CompactWeightModule.weightVector_sub_two_mul_mem`: a Lie submodule containing `v_ℓ`
+  contains the weight vectors reached from `v_ℓ` by raising or lowering through nonzero
+  coefficients.
+* `TauCeti.CompactWeightModule.eq_bot_or_eq_of_forall_weightVector_mem`: a Lie submodule of a Lie
+  submodule of the vectors supported on `S` is `⊥` or everything as soon as one weight vector of
+  `S` in it brings every weight vector of `S` into it.
 * `TauCeti.CompactWeightModule.one_lie_lieSubmodule`: the central scalar of every Lie submodule of
   `TauCeti.CompactWeightModule k μ` is `μ`.
 * `TauCeti.CompactWeightModule.gl2Casimir_lieSubmodule`: the Casimir operator of every Lie
@@ -254,6 +261,10 @@ def weightBasis : Module.Basis ℤ ℂ (CompactWeightModule k μ) := Finsupp.bas
 theorem weightBasis_apply (ℓ : ℤ) : weightBasis k μ ℓ = weightVector k μ ℓ :=
   (rfl)
 
+/-- The weight vectors are nonzero. -/
+theorem weightVector_ne_zero (ℓ : ℤ) : weightVector k μ ℓ ≠ 0 :=
+  (weightBasis k μ).ne_zero ℓ
+
 /-- The coordinates in the weight basis are `TauCeti.CompactWeightModule.equivFinsupp k μ`. -/
 @[simp]
 theorem weightBasis_repr : (weightBasis k μ).repr = equivFinsupp k μ :=
@@ -337,9 +348,9 @@ theorem equivFinsupp_lie_compactCartanH_apply (v : CompactWeightModule k μ) (j 
   conv_lhs => rw [← sum_smul_weightVector v]
   simp only [lie_sum, lie_smul, lie_compactCartanH_weightVector, smul_smul, map_sum, map_smul,
     equivFinsupp_weightVector]
-  rw [Finset.sum_apply']
-  simp only [Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq']
+  rw [sum_apply]
+  simp only [smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq]
   split_ifs with h
   · rw [mul_comm]
   · rw [Finsupp.notMem_support_iff.mp h, mul_zero]
@@ -386,6 +397,52 @@ theorem weightVector_mem_of_mem
     {v : CompactWeightModule k μ} (hv : v ∈ N) {ℓ : ℤ} (hℓ : equivFinsupp k μ v ℓ ≠ 0) :
     weightVector k μ ℓ ∈ N :=
   (N.toSubmodule.smul_mem_iff hℓ).mp (smul_weightVector_mem hv ℓ)
+
+/-! ### Raising and lowering inside a Lie submodule -/
+
+/-- **Raising inside a Lie submodule**: if `k + ℓ ≠ 0`, so that `X_c v_ℓ` is a nonzero multiple of
+`v_{ℓ + 2}`, a Lie submodule containing `v_ℓ` contains `v_{ℓ + 2}`. -/
+theorem weightVector_add_two_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ}
+    (hk : k + ℓ ≠ 0) (h : weightVector k μ ℓ ∈ N) : weightVector k μ (ℓ + 2) ∈ N := by
+  have h' := N.lie_mem (x := compactCartanX) h
+  rw [lie_compactCartanX_weightVector] at h'
+  exact (N.toSubmodule.smul_mem_iff (div_ne_zero hk two_ne_zero)).mp h'
+
+/-- **Lowering inside a Lie submodule**: if `k - ℓ ≠ 0`, so that `Y_c v_ℓ` is a nonzero multiple
+of `v_{ℓ - 2}`, a Lie submodule containing `v_ℓ` contains `v_{ℓ - 2}`. -/
+theorem weightVector_sub_two_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ}
+    (hk : k - ℓ ≠ 0) (h : weightVector k μ ℓ ∈ N) : weightVector k μ (ℓ - 2) ∈ N := by
+  have h' := N.lie_mem (x := compactCartanY) h
+  rw [lie_compactCartanY_weightVector] at h'
+  exact (N.toSubmodule.smul_mem_iff (div_ne_zero hk two_ne_zero)).mp h'
+
+/-- **Raising `t` times inside a Lie submodule**: if `k + ℓ + 2s ≠ 0` for every `s < t`, a Lie
+submodule containing `v_ℓ` contains `v_{ℓ + 2t}`. -/
+theorem weightVector_add_two_mul_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ} {t : ℕ}
+    (hk : ∀ s < t, k + ((ℓ + 2 * s : ℤ) : ℂ) ≠ 0) (h : weightVector k μ ℓ ∈ N) :
+    weightVector k μ (ℓ + 2 * t) ∈ N := by
+  induction t with
+  | zero => simpa using h
+  | succ t ih =>
+    have := weightVector_add_two_mem (hk t t.lt_succ_self)
+      (ih fun s hs ↦ hk s (Nat.lt_succ_of_lt hs))
+    rwa [show ℓ + 2 * (t : ℤ) + 2 = ℓ + 2 * ((t + 1 : ℕ) : ℤ) by push_cast; ring] at this
+
+/-- **Lowering `t` times inside a Lie submodule**: if `k - (ℓ - 2s) ≠ 0` for every `s < t`, a Lie
+submodule containing `v_ℓ` contains `v_{ℓ - 2t}`. -/
+theorem weightVector_sub_two_mul_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ} {t : ℕ}
+    (hk : ∀ s < t, k - ((ℓ - 2 * s : ℤ) : ℂ) ≠ 0) (h : weightVector k μ ℓ ∈ N) :
+    weightVector k μ (ℓ - 2 * t) ∈ N := by
+  induction t with
+  | zero => simpa using h
+  | succ t ih =>
+    have := weightVector_sub_two_mem (hk t t.lt_succ_self)
+      (ih fun s hs ↦ hk s (Nat.lt_succ_of_lt hs))
+    rwa [show ℓ - 2 * (t : ℤ) - 2 = ℓ - 2 * ((t + 1 : ℕ) : ℤ) by push_cast; ring] at this
 
 end CompactWeightModule
 
@@ -467,6 +524,29 @@ theorem weightVector_mem_weightLieSubmodule {S : Set ℤ} {hX : ∀ ℓ ∈ S, �
     {hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0} {ℓ : ℤ} (hℓ : ℓ ∈ S) :
     weightVector k μ ℓ ∈ weightLieSubmodule k μ S hX hY :=
   mem_weightLieSubmodule.2 (Finsupp.single_mem_supported ℂ _ hℓ)
+
+/-- **Irreducibility of a Lie submodule spanned by weight vectors.** Let `L` be a Lie submodule of
+the vectors supported on a set `S` of weights. If one weight vector of `S` in a Lie submodule `N`
+brings every weight vector of `S` into `N`, then a Lie submodule `N ≤ L` is `⊥` or `L`. -/
+theorem eq_bot_or_eq_of_forall_weightVector_mem {S : Set ℤ}
+    {L N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
+    (hL : ∀ v, v ∈ L ↔ equivFinsupp k μ v ∈ Finsupp.supported ℂ ℂ S) (hN : N ≤ L)
+    (hall : ∀ ℓ ∈ S, ∀ j ∈ S, weightVector k μ ℓ ∈ N → weightVector k μ j ∈ N) :
+    N = ⊥ ∨ N = L := by
+  refine or_iff_not_imp_left.mpr fun hbot ↦ le_antisymm hN ?_
+  obtain ⟨v, hv, hv0⟩ : ∃ v ∈ N, v ≠ 0 := by
+    by_contra! h
+    exact hbot ((LieSubmodule.eq_bot_iff N).mpr h)
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ, equivFinsupp k μ v ℓ ≠ 0 := by
+    by_contra! h
+    exact hv0 ((equivFinsupp k μ).injective (by ext ℓ; simp [h ℓ]))
+  have hS {w : CompactWeightModule k μ} (hw : w ∈ L) {j : ℤ} (hj : equivFinsupp k μ w j ≠ 0) :
+      j ∈ S :=
+    (Finsupp.mem_supported ℂ _).mp ((hL w).mp hw) (Finsupp.mem_support_iff.mpr hj)
+  intro w hw
+  rw [← sum_smul_weightVector w]
+  exact sum_mem fun j hj ↦ N.smul_mem _ (hall ℓ (hS (hN hv) hℓ) j
+    (hS hw (Finsupp.mem_support_iff.mp hj)) (weightVector_mem_of_mem hv hℓ))
 
 end CompactWeightModule
 

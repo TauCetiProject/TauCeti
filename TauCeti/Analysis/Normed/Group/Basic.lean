@@ -23,8 +23,11 @@ of their squared distances to any third point: the triangle inequality through `
 three times the sum of their squared norms. The extended norm satisfies the triangle inequality
 `‖u - w‖ₑ ≤ ‖u - v‖ₑ + ‖v - w‖ₑ`, membership in an open ball of extended radius is an
 extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ < r`. For `g > 0`, a radius
-`r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`. Through the point
-`b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
+`r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`, and a product of
+extended norms is at most a finite bound exactly when the product of the norms is. A product
+`a * ‖x‖₊ ^ 2` formed in `ℝ≥0∞` is the image of the real one (`TauCeti.coe_mul_nnnorm_sq`).
+Through the point `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by
+`2 / c * r + 2 ‖b‖²`. The
 reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`. Bounds
 `‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` give `‖a‖² ≤ (r + s)² T`
 (`TauCeti.norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le`).
@@ -88,6 +91,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eNorm_lt_ofReal_iff` -- `‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r`.
 * `TauCeti.coe_le_ofReal_div_enorm_iff` -- `r ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g` for
   `g > 0`.
+* `TauCeti.enorm_mul_enorm_le_coe_iff` -- `‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C` for `C : ℝ≥0`.
 * `TauCeti.norm_sq_le_of_mul_norm_sub_sq_le` -- `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by
   `2 / c * r + 2 ‖b‖²`.
 * `TauCeti.inv_one_add_norm_sub_sq_le_one` -- the reciprocal transform of a squared distance is at
@@ -213,6 +217,20 @@ theorem coe_le_ofReal_div_enorm_iff {E : Type*} [SeminormedAddGroup E] {g : ℝ}
   rw [ENNReal.le_div_iff_mul_le (by simp [hg]) (by simp),
     ENNReal.le_ofReal_iff_toReal_le (by finiteness) hg.le]
   simp
+
+/-- A product of extended norms is at most a finite bound `C` exactly when the product of the
+real norms is. -/
+theorem enorm_mul_enorm_le_coe_iff {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {a : E} {b : F} {C : ℝ≥0} : ‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C := by
+  simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
+  norm_cast
+
+/-- A nonnegative real multiple of a squared norm, formed in `ℝ≥0∞`, is the image under
+`ENNReal.ofReal` of the same product of real numbers. -/
+theorem coe_mul_nnnorm_sq {E : Type*} [SeminormedAddGroup E] (a : ℝ≥0) (x : E) :
+    (a : ℝ≥0∞) * (‖x‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖x‖ ^ 2) := by
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ENNReal.coe_nnreal_eq, NNReal.coe_mul, NNReal.coe_pow,
+    coe_nnNorm]
 
 /-- If `c ‖a - b‖² ≤ r` with `c > 0`, then `‖a‖² ≤ 2 / c * r + 2 ‖b‖²`: the squared triangle
 inequality through `b`. -/

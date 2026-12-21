@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 
 /-!
@@ -22,7 +22,7 @@ Every element `g` of `W_ι(R)` maps to a monomial matrix `P_σ diag(v)`, with `P
 When `ι` has at least three elements, conjugation by `g` permutes the root generators accordingly:
 `g x_{kl}(t) g⁻¹ = x_{σk, σl}(v_k t v_l⁻¹)`, for every such factorization of the image of `g`.
 This is Milnor's Lemma 9.2. It is proved for the generators `w_{ij}(u)` in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl`, and it composes with the
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic`, and it composes with the
 multiplication of monomial matrices. In particular an element of `C_ι(R)` fixes every root
 generator, so the monomial kernel is central (Milnor, Lemma 9.5). Conjugation by `g` also sends
 the Weyl element `w_{ij}(u)` to `w_{σi, σj}(v_i u v_j⁻¹)` (Milnor, Corollary 9.3).

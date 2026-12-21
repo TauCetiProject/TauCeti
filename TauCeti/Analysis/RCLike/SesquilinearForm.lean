@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 
 /-!
-# Real quadratic forms, Cauchy--Schwarz, and real-part bilinear maps for sesquilinear forms
+# Sesquilinear forms: real quadratic forms, Cauchy--Schwarz, real forms, real-part bilinear maps
 
 Let `a` be a sesquilinear form on a module `V` over `𝕜` (`ℝ` or `ℂ`, written `[RCLike 𝕜]`),
 conjugate-linear in its first argument and `𝕜`-linear in its second. When `a` is Hermitian,
@@ -33,6 +33,10 @@ real-part bilinear pairing `(u, v) ↦ RCLike.re (a u v)`:
   Cauchy--Schwarz to `‖a u v‖² ≤ q(u) q(v)`, without assuming definiteness or a norm on `V`. As a
   consequence, the null space `{u | ∀ v, a u v = 0}` coincides with the isotropic cone
   `{u | q(u) = 0}`; indefiniteness breaks this equality (for `diag(1, -1)` at `(1, 1)`).
+* **Hermitian forms from real forms.** A real form `β` with the symmetries of the real part of a
+  Hermitian form is the real part of the Hermitian form `β x y + I * β (I • x) y`. Polarization
+  then turns a real-linear functional on the span of the squared moduli `‖φ i z‖ ^ 2` of a family
+  of linear functionals into the quadratic form of a Hermitian sesquilinear form.
 * **Real-part continuous bilinear form and Fréchet derivative.** On topological modules over `𝕜`
   equipped with compatible real scalar actions, a continuous sesquilinear form `a` induces an
   injectively associated continuous real-bilinear map `a.reBilin : E →L[ℝ] F →L[ℝ] ℝ`, which
@@ -52,6 +56,9 @@ real-part bilinear pairing `(u, v) ↦ RCLike.re (a u v)`:
 * `LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero` and
   `LinearMap.setOf_forall_apply_eq_zero_eq`: the kernel identity
   `{u | ∀ v, a u v = 0} = {u | q(u) = 0}` for nonnegative Hermitian forms.
+* `LinearMap.sesqOfRealForm`: the Hermitian form `β x y + I * β (I • x) y` with real part `β`.
+* `LinearMap.exists_isSymm_re_apply_self_eq`: polarization of a real-linear functional on the span
+  of the squared moduli of a family of linear functionals.
 * `ContinuousLinearMap.reBilin` and `ContinuousLinearMap.norm_reBilin`: the real part
   `(x, y) ↦ RCLike.re (a x y)` of a continuous sesquilinear form as an isometric continuous
   real-bilinear map.
@@ -243,6 +250,135 @@ theorem ker_eq_bot_iff_eq_zero_of_re_apply_self_eq_zero {a : V →ₗ⋆[𝕜] V
   refine forall_congr' fun u ↦ ?_
   simp only [mem_ker, LinearMap.ext_iff, LinearMap.zero_apply,
     a.forall_apply_eq_zero_iff_re_apply_self_eq_zero ha hpos]
+
+/-! ### Hermitian forms from real forms -/
+
+section RealForm
+
+open RCLike ComplexConjugate
+
+variable (β : V → V → ℝ) (hβ_add : ∀ x x' y, β (x + x') y = β x y + β x' y)
+  (hβ_smul : ∀ (c : 𝕜) x y, β (c • x) y = re c * β x y + im c * β ((I : 𝕜) • x) y)
+  (hβ_symm : ∀ x y, β y x = β x y) (hβ_I : ∀ x y, β ((I : 𝕜) • y) x = -β ((I : 𝕜) • x) y)
+
+include hβ_add hβ_smul hβ_symm hβ_I in
+/-- The laws of the complexification `β x y + i β (i x) y` of a real form `β`: conjugate
+symmetry, additivity and conjugate-linearity in the first variable. -/
+private lemma realForm_laws :
+    let ip : V → V → 𝕜 := fun x y ↦ (β x y : 𝕜) + I * (β ((I : 𝕜) • x) y : 𝕜)
+    (∀ x y, conj (ip y x) = ip x y) ∧ (∀ x x' y, ip (x + x') y = ip x y + ip x' y) ∧
+      ∀ (c : 𝕜) x y, ip (c • x) y = conj c * ip x y := by
+  -- `i (im i) = i` and `(im c) i² = -im c` hold both in `ℝ`, where `i = 0`, and in `ℂ`.
+  have hI₁ : (I : 𝕜) * (im (I : 𝕜) : 𝕜) = I := by
+    rcases I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h <;> simp [h]
+  have hI₂ (c : 𝕜) : (im c : 𝕜) * I * I = -(im c : 𝕜) := by
+    rcases I_mul_I (K := 𝕜) with h | h
+    · have : im c = 0 := by simpa [h] using (I_im c).symm
+      simp [this]
+    · rw [mul_assoc, h]
+      ring
+  refine ⟨fun x y ↦ ?_, fun x x' y ↦ ?_, fun c x y ↦ ?_⟩
+  · simp only [map_add, map_mul, conj_ofReal, conj_I]
+    rw [hβ_symm, hβ_I]
+    push_cast
+    ring
+  · simp only [smul_add, hβ_add]
+    push_cast
+    ring
+  · dsimp only
+    rw [smul_smul, hβ_smul c x y, hβ_smul ((I : 𝕜) * c) x y, I_mul_re, mul_im, I_re, zero_mul,
+      zero_add, conj_eq_re_sub_im]
+    push_cast
+    linear_combination ((re c : 𝕜) * (β ((I : 𝕜) • x) y : 𝕜)) * hI₁ +
+      (β ((I : 𝕜) • x) y : 𝕜) * hI₂ c
+
+/-- **Complexifying a real form.** A real form `β` that is additive in its first variable,
+symmetric, satisfies `β (c • x) y = re c * β x y + im c * β (I • x) y` and
+`β (I • y) x = -β (I • x) y` is the real part of the Hermitian sesquilinear form
+`(x, y) ↦ β x y + I * β (I • x) y` (`LinearMap.re_sesqOfRealForm_apply`,
+`LinearMap.isSymm_sesqOfRealForm`). -/
+def sesqOfRealForm : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜 :=
+  mk₂'ₛₗ (starRingEnd 𝕜) (RingHom.id 𝕜) (fun x y ↦ (β x y : 𝕜) + I * (β ((I : 𝕜) • x) y : 𝕜))
+    (realForm_laws β hβ_add hβ_smul hβ_symm hβ_I).2.1
+    (realForm_laws β hβ_add hβ_smul hβ_symm hβ_I).2.2
+    (fun x y y' ↦ by
+      have h := realForm_laws β hβ_add hβ_smul hβ_symm hβ_I
+      simp only at h
+      rw [← h.1, h.2.1, map_add, h.1, h.1])
+    fun c x y ↦ by
+      have h := realForm_laws β hβ_add hβ_smul hβ_symm hβ_I
+      simp only at h
+      rw [← h.1, h.2.2, map_mul, h.1, conj_conj, smul_eq_mul, RingHom.id_apply]
+
+/-- `LinearMap.sesqOfRealForm` evaluates to `β x y + I * β (I • x) y`. -/
+theorem sesqOfRealForm_apply (x y : V) :
+    sesqOfRealForm β hβ_add hβ_smul hβ_symm hβ_I x y =
+      (β x y : 𝕜) + I * (β ((I : 𝕜) • x) y : 𝕜) :=
+  (rfl)
+
+/-- The real part of `LinearMap.sesqOfRealForm` is the real form it complexifies. -/
+@[simp]
+theorem re_sesqOfRealForm_apply (x y : V) :
+    re (sesqOfRealForm β hβ_add hβ_smul hβ_symm hβ_I x y) = β x y := by
+  simp [sesqOfRealForm_apply]
+
+/-- The complexification `LinearMap.sesqOfRealForm` of a real form is Hermitian. -/
+theorem isSymm_sesqOfRealForm : (sesqOfRealForm β hβ_add hβ_smul hβ_symm hβ_I).IsSymm :=
+  ⟨fun x y ↦ (realForm_laws β hβ_add hβ_smul hβ_symm hβ_I).1 y x⟩
+
+/-- **Polarization on squared moduli.** A real-linear functional `L` on the real span of the
+functions `i ↦ ‖φ i z‖ ^ 2`, for a family `φ` of linear functionals on `V`, is
+`L ‖φ · x‖² = re (a x x)` for a Hermitian sesquilinear form `a`. -/
+theorem exists_isSymm_re_apply_self_eq {ι : Type*} (φ : ι → V →ₗ[𝕜] 𝕜)
+    (L : Submodule.span ℝ (Set.range fun (z : V) (i : ι) ↦ ‖φ i z‖ ^ 2) →ₗ[ℝ] ℝ) :
+    ∃ a : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜, a.IsSymm ∧
+      ∀ x, RCLike.re (a x x) = L ⟨_, Submodule.subset_span ⟨x, rfl⟩⟩ := by
+  let W := Submodule.span ℝ (Set.range fun (z : V) (i : ι) ↦ ‖φ i z‖ ^ 2)
+  -- The real part of the polarized form, `β x y = L (i ↦ re (conj (φ i x) * φ i y))`.
+  have hφ (x y : V) : (fun i ↦ re (conj (φ i x) * φ i y)) ∈ W := by
+    have : (fun i ↦ re (conj (φ i x) * φ i y)) = (1 / 4 : ℝ) •
+        ((fun i ↦ ‖φ i (x + y)‖ ^ 2) - fun i ↦ ‖φ i (x - y)‖ ^ 2) := by
+      ext i
+      simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, map_add, map_sub, norm_sq_eq_def,
+        mul_re, conj_re, conj_im]
+      ring
+    rw [this]
+    exact W.smul_mem _ (W.sub_mem (Submodule.subset_span ⟨_, rfl⟩)
+      (Submodule.subset_span ⟨_, rfl⟩))
+  let β : V → V → ℝ := fun x y ↦ L ⟨_, hφ x y⟩
+  have hβ_add (x x' y : V) : β (x + x') y = β x y + β x' y := by
+    simp only [β, ← map_add]
+    congr 1
+    ext i
+    simp only [map_add, add_mul, Submodule.coe_add, Pi.add_apply]
+  have hβ_smul (c : 𝕜) (x y : V) : β (c • x) y = re c * β x y + im c * β ((I : 𝕜) • x) y := by
+    simp only [β, ← smul_eq_mul, ← map_smul, ← map_add]
+    congr 1
+    ext i
+    simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, map_smul,
+      smul_eq_mul, map_mul, mul_re, mul_im, conj_re, conj_im, I_re]
+    linear_combination (im (φ i x) * re (φ i y) - re (φ i x) * im (φ i y)) * I_im c
+  have hβ_symm (x y : V) : β y x = β x y := by
+    simp only [β]
+    congr 2
+    ext i
+    rw [← conj_re, map_mul, conj_conj, mul_comm]
+  have hβ_I (x y : V) : β ((I : 𝕜) • y) x = -β ((I : 𝕜) • x) y := by
+    simp only [β, ← map_neg]
+    congr 1
+    ext i
+    simp only [Submodule.coe_neg, Pi.neg_apply, map_smul, smul_eq_mul, map_mul, mul_re, conj_re,
+      conj_im, I_re, mul_im]
+    ring
+  refine ⟨sesqOfRealForm β hβ_add hβ_smul hβ_symm hβ_I,
+    isSymm_sesqOfRealForm β hβ_add hβ_smul hβ_symm hβ_I, fun x ↦ ?_⟩
+  rw [re_sesqOfRealForm_apply]
+  exact congrArg L <| Subtype.ext <| funext fun i ↦ by
+    -- Both sides are coordinates of span elements given by their underlying functions.
+    change re (conj (φ i x) * φ i x) = ‖φ i x‖ ^ 2
+    rw [RCLike.conj_mul, ← ofReal_pow, ofReal_re]
+
+end RealForm
 
 end Algebraic
 

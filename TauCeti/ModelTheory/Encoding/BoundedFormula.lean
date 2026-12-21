@@ -42,6 +42,9 @@ these, following Mathlib's definitions.
   `primrec₂_imp`, `primrec_all`, … stating that they are primitive recursive.
 * `FirstOrder.Language.BoundedFormula.code_bot`, `code_imp`, `code_all`, …: the code of a
   compound formula is the corresponding operation applied to the codes of its parts.
+* `FirstOrder.Language.BoundedFormula.listEncode_ne_nil`,
+  `FirstOrder.Language.BoundedFormula.listEncode_castLE_of_eq`: the list encoding of a formula is
+  not empty, and is unchanged by casting the number of bound variables along an equality.
 
 The operations on codes are only meaningful on codes of formulas with matching numbers of bound
 variables; elsewhere they take junk values.
@@ -212,6 +215,31 @@ theorem primrec₂_iff : Primrec₂ FormulaCode.iff :=
 theorem primrec_ex : Primrec FormulaCode.ex :=
   primrec_not.comp (primrec_all.comp primrec_not)
 
+universe u v w
+
+variable {L : FirstOrder.Language.{u, v}} {α : Type w}
+variable [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)]
+
+/-- The code of a term letter. -/
+theorem encode_inl_letter {k : ℕ} (t : L.Term (α ⊕ Fin k)) :
+    encode (Sum.inl ⟨k, t⟩ : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
+      2 * Nat.pair k (encode t) := by
+  rw [encode_inl, encode_sigma_val, encode_nat]
+
+/-- The code of a number letter. -/
+theorem encode_inr_inr_letter (j : ℕ) :
+    encode (Sum.inr (Sum.inr j) : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
+      4 * j + 3 := by
+  simp only [encode_inr, encode_nat]
+  omega
+
+/-- The code of a relation letter. -/
+theorem encode_inr_inl_letter (R : Σ n, L.Relations n) :
+    encode (Sum.inr (Sum.inl R) : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
+      4 * encode R + 1 := by
+  simp only [encode_inr, encode_inl]
+  omega
+
 end TauCeti.FormulaCode
 
 namespace FirstOrder.Language.BoundedFormula
@@ -301,6 +329,19 @@ theorem code_iff (φ ψ : L.BoundedFormula α n) :
 theorem code_ex (φ : L.BoundedFormula α (n + 1)) : φ.ex.code = FormulaCode.ex φ.code := by
   rw [BoundedFormula.ex, code_not, code_all, code_not, FormulaCode.ex_def]
 
+omit [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)] in
+/-- The list encoding of a bounded formula is not empty. -/
+theorem listEncode_ne_nil (φ : L.BoundedFormula α n) : φ.listEncode ≠ [] := by
+  cases φ <;> simp [listEncode]
+
+omit [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)] in
+/-- Changing the number of bound variables along an equality keeps the list encoding, which
+records the number of bound variables only through the formula's letters. -/
+theorem listEncode_castLE_of_eq {m n : ℕ} (h : m = n) (φ : L.BoundedFormula α m) :
+    (φ.castLE h.le).listEncode = φ.listEncode := by
+  subst h
+  rw [castLE_rfl]
+
 /-! ### Checks
 
 The marker letters of implication and of universal quantification and the falsum letters have
@@ -311,12 +352,6 @@ section Checks
 
 /-- The alphabet of the list encoding of bounded formulas. -/
 local notation "Γ" => (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)
-
-example (k : ℕ) : encode (Sum.inr (Sum.inr k) : Γ) = 4 * k + 3 := by
-  simp only [encode_inr, encode_nat]; omega
-
-example (R : Σ n, L.Relations n) : encode (Sum.inr (Sum.inl R) : Γ) = 4 * encode R + 1 := by
-  simp only [encode_inr, encode_inl]; omega
 
 example (t : Σ k, L.Term (α ⊕ Fin k)) : encode (Sum.inl t : Γ) = 2 * encode t := encode_inl t
 

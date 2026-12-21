@@ -12,7 +12,7 @@ public import TauCeti.Order.Hereditary
 # Order-hereditary proper cones
 
 This file records basic order-heredity (`TauCeti.IsHereditary`) facts for `ProperCone`: the
-bottom cone `⊥` (in a `T₁` partially ordered space) and the positive cone `ProperCone.positive R E`
+bottom cone `⊥` (in a `T₁` partially ordered space) and the nonnegative cone `ProperCone.nonneg R E`
 are hereditary.
 -/
 
@@ -33,10 +33,10 @@ theorem isHereditary_bot [T1Space E] : IsHereditary (⊥ : ProperCone R E) := by
   rw [ProperCone.mem_bot] at hb ⊢
   exact le_antisymm (hab.trans_eq hb) ha
 
-/-- The positive cone `ProperCone.positive R E` is hereditary. -/
+/-- The nonnegative cone `ProperCone.nonneg R E` is hereditary. -/
 @[simp]
-theorem isHereditary_positive [IsOrderedAddMonoid E] [PosSMulMono R E] [OrderClosedTopology E] :
-    IsHereditary (ProperCone.positive R E) :=
+theorem isHereditary_nonneg [IsOrderedAddMonoid E] [PosSMulMono R E] [OrderClosedTopology E] :
+    IsHereditary (ProperCone.nonneg R E) :=
   isHereditary_def.mpr fun _ _ ha _ _ => ha
 
 end ProperCone

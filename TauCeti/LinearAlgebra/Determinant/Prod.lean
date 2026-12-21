@@ -24,6 +24,12 @@ products of modules:
   between product bases, shears, and endomorphisms conjugate by a shear to a block triangular map
   with involutive diagonal blocks.
 
+For two endomorphisms `A` and `B` of a finite free module `M`, the endomorphism
+`(u, w) ↦ (A u - w, B w - u)` of `M × M`, whose kernel is the set of orbits `u ↦ w ↦ u` of the
+pair, has determinant `det (1 - B ∘ₗ A)` times that of the exchange of factors. It is the
+derivative of the displacement whose zeros are the orbits of period two of a map, and `B ∘ₗ A` the
+derivative of the second iterate.
+
 For `R × R`, `LinearMap.det_finTwoProd` is `Matrix.det_fin_two` read through the basis
 `Module.Basis.finTwoProd R`, giving the Jacobian determinant in the change of variables formula for
 maps of the plane `ℝ × ℝ`, and `LinearMap.det_mul_wedge_finTwoProd` is the transformation rule of a
@@ -55,6 +61,8 @@ two-form on the plane under pullback.
   shear to a block triangular map with an involution on both diagonal blocks has determinant one.
 * `Module.End.det_blockTriangular`: the determinant of a block upper triangular endomorphism
   `a.blockTriangular b x` is `det a * det b`.
+* `LinearMap.det_prodMap_sub_prodComm`: the determinant of `(u, w) ↦ (A u - w, B w - u)` is
+  `det (1 - B ∘ₗ A)` times that of the exchange of factors.
 -/
 
 public section
@@ -353,3 +361,49 @@ theorem det_blockTriangular {R V W : Type*} [CommRing R] [AddCommGroup V] [Modul
   rw [h1, h2]
 
 end Module.End
+
+namespace LinearMap
+
+/-- **The determinant of `(u, w) ↦ (A u - w, B w - u)`** is `det (1 - B ∘ₗ A)` times the
+determinant of the exchange of the two factors, which is `±1`. The shear `(x, y) ↦ (x, y + B x)`
+and the exchange carry the map to the block triangular map `(u, w) ↦ (-u + A w, (B ∘ₗ A - 1) w)`.
+-/
+theorem det_prodMap_sub_prodComm {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] (A B : M →ₗ[R] M) :
+    (A.prodMap B - (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M)).det =
+      (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M).det * (1 - B ∘ₗ A).det := by
+  set c : Module.End R (M × M) := (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M)
+  set L : Module.End R (M × M) :=
+    ((LinearEquiv.refl R M).skewProd (LinearEquiv.refl R M) B : M × M →ₗ[R] M × M)
+  have hL : L.det = 1 := by
+    rw [← LinearEquiv.coe_det, LinearEquiv.det_skewProd, LinearEquiv.det_refl]
+    simp
+  -- The shear and the exchange make the map block triangular.
+  have hblock : L ∘ₗ (A.prodMap B - c) ∘ₗ c =
+      Module.End.blockTriangular (-1 : Module.End R M) (B ∘ₗ A - 1) A := by
+    refine LinearMap.ext fun z ↦ Prod.ext ?_ ?_ <;>
+      simp only [L, c, coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+        LinearEquiv.prodComm_apply, LinearMap.sub_apply, prodMap_apply, Prod.fst_swap,
+        Prod.snd_swap, Prod.swap_swap, LinearEquiv.skewProd_apply, Prod.fst_sub,
+        LinearEquiv.refl_apply, Prod.snd_sub, map_sub, Module.End.blockTriangular_apply,
+        LinearMap.neg_apply, one_apply_eq_self] <;>
+      abel
+  have hneg : (B ∘ₗ A - 1).det = (-1 : Module.End R M).det * (1 - B ∘ₗ A).det := by
+    rw [← det_comp]
+    congr 1
+    ext
+    simp
+  have hdet : (A.prodMap B - c).det * c.det = (1 - B ∘ₗ A).det := by
+    have h := congrArg LinearMap.det hblock
+    simp only [det_comp, hL, one_mul, Module.End.det_blockTriangular, hneg] at h
+    rw [h, ← mul_assoc, ← det_comp,
+      show (-1 : Module.End R M) ∘ₗ (-1) = 1 from LinearMap.ext fun _ ↦ by simp,
+      Module.End.one_eq_id, det_id, one_mul]
+  -- Swapping the factors twice is the identity, so `det c * det c = det (c ∘ₗ c) = 1`.
+  have hcc : c.det * c.det = 1 := by
+    rw [← det_comp, show c ∘ₗ c = LinearMap.id from LinearMap.ext fun z ↦ by simp [c], det_id]
+  rw [← hdet]
+  calc (A.prodMap B - c).det = (A.prodMap B - c).det * (c.det * c.det) := by rw [hcc, mul_one]
+    _ = c.det * ((A.prodMap B - c).det * c.det) := mul_left_comm _ _ _
+
+end LinearMap

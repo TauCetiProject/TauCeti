@@ -24,8 +24,7 @@ theorem Units.exists_ringEquiv_apply_stdAddChar_one {N : ℕ} [NeZero N] (d : (Z
     ∃ σ : ℂ ≃+* ℂ, σ (ZMod.stdAddChar (1 : ZMod N)) = ZMod.stdAddChar (d : ZMod N) := by
   let A := algebraicClosure ℚ ℂ
   let ζ : A := ⟨ZMod.stdAddChar (1 : ZMod N), mem_algebraicClosure_iff.mpr
-    (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top
-      (A := ℚ)).isAlgebraic⟩
+    ((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (A := ℚ) (NeZero.pos N)).isAlgebraic⟩
   have hζ : IsPrimitiveRoot ζ N :=
     (ZMod.isPrimitiveRoot_stdAddChar_one N).of_map_of_injective
       (f := algebraMap A ℂ) (algebraMap A ℂ).injective

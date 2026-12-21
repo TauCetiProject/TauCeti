@@ -26,8 +26,6 @@ public section
 
 namespace TauCeti.Propositional.ThreeCNF
 
-open Std.Sat (Literal)
-
 variable {V W : Type*} (orig : V → W) (aux : ℕ → W)
 
 /-- Split a clause whose first two literals have already been relabelled. -/

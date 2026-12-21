@@ -59,8 +59,8 @@ contains an operator `T` of rank one. -/
 theorem isAbsolutelyIrreducible_of_mem_span_of_finrank_range_eq_one [FiniteDimensional k V]
     (hρ : ρ.IsIrreducible) {T : Module.End k V} (hT : T ∈ Submodule.span k (Set.range ρ))
     (hT1 : finrank k (LinearMap.range T) = 1) : ρ.IsAbsolutelyIrreducible := by
-  refine ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ
-    fun f ↦ ?_⟩
+  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
+    fun f ↦ ?_
   -- `f` commutes with every operator in the span of the image, in particular with `T`.
   have hcomm := Commute.span_right (R := k) (x := f.toLinearMap) (s := Set.range ρ)
     (by rintro _ ⟨g, rfl⟩; exact f.isIntertwining' g)

@@ -41,7 +41,8 @@ Fano's inequality.
 
 * `TauCeti.klBin`: the binary Kullback–Leibler divergence, as a real number, with the
   simplification lemmas `TauCeti.klBin_self`, `TauCeti.klBin_zero_left`,
-  `TauCeti.klBin_one_left`, `TauCeti.klBin_zero_right` and `TauCeti.klBin_one_right`.
+  `TauCeti.klBin_one_left`, `TauCeti.klBin_zero_right`, `TauCeti.klBin_one_right` and the
+  symmetry `TauCeti.klBin_one_sub_one_sub`.
 * `TauCeti.klBin_nonneg`, `TauCeti.klBin_eq_zero_iff`: for `a ∈ [0, 1]` and `b ∈ (0, 1)`,
   `0 ≤ klBin a b`, with equality exactly when `a = b`.
 * `TauCeti.klDiv_bernoulliMeasure`: `klBin a b` is the divergence of `Ber(x, y, a)` from
@@ -87,8 +88,9 @@ namespace TauCeti
 /-- The binary Kullback–Leibler divergence `a log (a / b) + (1 - a) log ((1 - a) / (1 - b))`.
 For `a ∈ [0, 1]` and `b ∈ (0, 1)` it is the divergence of the Bernoulli law with mass `a` at
 `true` from that with mass `b` at `true`, on `Bool` (or on any space whose two atoms some
-measurable set separates, `TauCeti.klDiv_bernoulliMeasure`); at `b ∈ {0, 1}` it takes the junk
-value given by `Real.log 0 = 0`. -/
+measurable set separates, `TauCeti.klDiv_bernoulliMeasure`); at `b ∈ {0, 1}` with `a ≠ b` the
+divergence is infinite, and `klBin a b` takes the junk value given by `Real.log 0 = 0`, which is
+nonpositive for `a ∈ [0, 1]`, so a bound `exp (-(n klBin a b))` is trivial there. -/
 noncomputable def klBin (a b : ℝ) : ℝ :=
   a * log (a / b) + (1 - a) * log ((1 - a) / (1 - b))
 
@@ -125,6 +127,13 @@ from `Real.log 0 = 0`. -/
 @[simp]
 theorem klBin_one_right (a : ℝ) : klBin a 1 = a * log a := by
   simp [klBin_def]
+
+/-- Exchanging the two atoms leaves the binary divergence unchanged:
+`klBin (1 - a) (1 - b) = klBin a b`, for all real `a` and `b`. -/
+@[simp]
+theorem klBin_one_sub_one_sub (a b : ℝ) : klBin (1 - a) (1 - b) = klBin a b := by
+  simp only [klBin_def, sub_sub_cancel]
+  ring
 
 /-- The binary divergence as the `klFun` form of relative entropy, weighted by the reference
 masses `b` and `1 - b`. -/
@@ -208,7 +217,8 @@ private theorem klDiv_bernoulliMeasure_bool {a b : ℝ} (ha : a ∈ Icc 0 1) (hb
       rintro (_ | _)
       · exact Probability.bernoulliMeasure_singleton_right_ne_zero (x := true) hb'.2
       · exact Probability.bernoulliMeasure_singleton_left_ne_zero (y := false) hb'.1
-    rw [klDiv_eq_ofReal_sum_log_singleton hν, Fintype.sum_bool]
+    rw [klDiv_eq_ofReal_sum_log_singleton
+      (absolutelyContinuous_of_forall_singleton_ne_zero hν), Fintype.sum_bool]
     simp [klBin, add_comm]
   · simp
 

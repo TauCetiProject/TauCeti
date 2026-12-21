@@ -30,6 +30,11 @@ The interval, budget, and real-log splitting estimate follow `New.Data.lossProdu
 `New.Data.error_le_padicValNat_lossProduct`, and `New.Data.padicValNat_factorial_add_add_le` in
 `grh/src/New/Derivatives/Sharpness/NearPairs.lean`.
 
+The finite sum `sum_multiplicity_factorial_le_add_log` follows
+`New.Data.sum_padicValNat_factorial_le_add` in
+[Cases.lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Derivatives/Sharpness/Cases.lean)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 The source is [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
 
@@ -129,6 +134,23 @@ theorem multiplicity_factorial_add_add_le_log {p b u v w : ℕ} [hp : Fact p.Pri
       multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
         2 * (Nat.log p (2 * b) : ℝ) := by exact_mod_cast hsplit₃
   linarith only [hreal, hbound]
+
+open Finset in
+/-- Total factorial valuation after splitting a multi-index into three parts. The
+logarithmic error is charged only at the places in the summation set. -/
+theorem sum_multiplicity_factorial_le_add_log {ι : Type*} {p b : ℕ} [Fact p.Prime]
+    (t : Finset ι) {l u v w : ι → ℕ} (hl : ∀ i ∈ t, l i ≤ 2 * b)
+    (hsplit : ∀ i ∈ t, l i = u i + v i + w i) :
+    ∑ i ∈ t, (multiplicity p (l i).factorial : ℝ) ≤
+      ∑ i ∈ t, (multiplicity p (u i).factorial : ℝ) +
+      ∑ i ∈ t, (multiplicity p (v i).factorial : ℝ) +
+      ∑ i ∈ t, (multiplicity p (w i).factorial : ℝ) + 3 * t.card * (Real.log b + 2) := by
+  have h := sum_le_sum fun i hi ↦
+    multiplicity_factorial_add_add_le_log (p := p) ((hsplit i hi).symm.le.trans (hl i hi))
+  simp only [sum_add_distrib, sum_const, nsmul_eq_mul] at h
+  rw [sum_congr (show t = t from rfl) (fun i hi ↦ congrArg
+    (fun n : ℕ ↦ (multiplicity p n.factorial : ℝ)) (hsplit i hi))]
+  linarith only [h]
 
 -- Two shares of size `b / (kp)` pay for the logarithmic error and the jet-order shift.
 private theorem fixedLoss_le {x b kp : ℝ} (hx : 2 ≤ x) (hb64 : x ^ 64 ≤ b)

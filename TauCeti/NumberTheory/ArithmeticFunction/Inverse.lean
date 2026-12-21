@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
-import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.NumberTheory.ArithmeticFunction.Defs
 
 /-!
 # Dirichlet inverses of multiplicative functions
@@ -38,12 +38,7 @@ theorem IsMultiplicative.of_mul_eq_one (hf : f.IsMultiplicative) (hfg : f * g = 
       ∀ n ≠ 0, h n = n.factorization.prod fun p k ↦ g (p ^ k) :=
     ⟨⟨fun n ↦ if n = 0 then 0 else n.factorization.prod fun p k ↦ g (p ^ k), by simp⟩,
       fun n hn ↦ by simp [hn]⟩
-  have hh : h.IsMultiplicative := by
-    refine IsMultiplicative.iff_ne_zero.2 ⟨?_, fun {m n} hm hn hmn ↦ ?_⟩
-    · rw [h_apply 1 one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
-    · rw [h_apply _ (mul_ne_zero hm hn), h_apply m hm, h_apply n hn,
-        Nat.factorization_mul_of_coprime hmn, Finsupp.prod_add_index_of_disjoint]
-      simpa only [Nat.support_factorization] using hmn.disjoint_primeFactors
+  have hh : h.IsMultiplicative := IsMultiplicative.of_factorization_prod _ h_apply
   have h_pow {p k : ℕ} (hp : p.Prime) : h (p ^ k) = g (p ^ k) := by
     rw [h_apply _ (pow_ne_zero k hp.ne_zero), hp.factorization_pow, Finsupp.prod_single_index]
     rw [pow_zero, hg1]

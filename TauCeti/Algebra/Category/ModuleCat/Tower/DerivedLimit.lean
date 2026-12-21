@@ -134,8 +134,8 @@ theorem homotopyLimitFunctor_obj (K : CochainComplex (ModuleTower.{v} R) ℤ) :
   (rfl)
 
 theorem homotopyLimitFunctor_map {K L : CochainComplex (ModuleTower.{v} R) ℤ} (f : K ⟶ L) :
-    (homotopyLimitFunctor R).map f = (mappingCone.map _ _ ((productComplexFunctor R).map f)
-      ((productComplexFunctor R).map f) ((complexShift R).naturality f).symm)⟦(-1 : ℤ)⟧' :=
+    (homotopyLimitFunctor R).map f = mappingCocone.map _ _ ((productComplexFunctor R).map f)
+      ((productComplexFunctor R).map f) ((complexShift R).naturality f).symm :=
   (rfl)
 
 variable {R}
@@ -156,7 +156,7 @@ theorem homotopyLimitFunctor_map_comp_homotopyLimitFst
     {K L : CochainComplex (ModuleTower.{v} R) ℤ} (f : K ⟶ L) :
     (homotopyLimitFunctor R).map f ≫ homotopyLimitFst L =
       homotopyLimitFst K ≫ (productComplexFunctor R).map f :=
-  mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _
+  mappingCocone.map_fst _ _ _ _
     ((complexShift R).naturality f).symm
 
 variable (R) in
@@ -266,7 +266,7 @@ theorem homotopyLimitLift_naturality {K L : CochainComplex (ModuleTower.{v} R) �
     rw [homotopyLimitLift_comp_homotopyLimitFst, homotopyLimitFunctor_map_comp_homotopyLimitFst,
       homotopyLimitLift_comp_homotopyLimitFst_assoc]
     exact (limComplexι R).naturality f
-  have hsnd := mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v _ _
+  have hsnd := mappingCocone.map_f_snd_v _ _
     ((productComplexFunctor R).map f) ((productComplexFunctor R).map f)
     ((complexShift R).naturality f).symm
   ext p : 1
@@ -279,7 +279,7 @@ theorem homotopyLimitLift_naturality {K L : CochainComplex (ModuleTower.{v} R) �
       rw [homotopyLimitLift_f_snd_v, Limits.comp_zero]
     have h₂ : (homotopyLimitLift K).f p ≫ ((homotopyLimitFunctor R).map f).f p ≫
         (mappingCocone.snd _).v p (p + -1) rfl = 0 := by
-      -- `(homotopyLimitFunctor R).map f` is the shifted mapping cone map only up to unfolding.
+      -- `(homotopyLimitFunctor R).map f` is `mappingCocone.map` only up to unfolding.
       erw [hsnd p, homotopyLimitLift_f_snd_v_assoc K p (p + -1) rfl, Limits.zero_comp]
     exact (Category.assoc _ _ _).trans (h₁.trans (h₂.symm.trans (Category.assoc _ _ _).symm))
 

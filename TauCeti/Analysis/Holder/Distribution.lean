@@ -259,7 +259,7 @@ theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ
 `α ≤ 1`. -/
 theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα : α ≤ 1)
     {g : E → ℝ} (hg : ContDiff ℝ ∞ g) :
-    (Distribution.smulLeftCLM hg T).IsLocallyCkHolderAt k α x := by
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyCkHolderAt k α x := by
   obtain ⟨U, hU, hUΩ, f, hT⟩ := h
   -- For a bump `χ` equal to one on `ball x 1`, the compactly supported `χ g` agrees with `g`
   -- there, and `χ g • f ∈ C_b^{k,α}`.
@@ -272,8 +272,9 @@ theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα 
     ((f.holderWith_iteratedFDeriv_of_le hα le_rfl).holderOnWith univ)
   refine ⟨U ∩ Metric.ball x 1, inter_mem hU (Metric.ball_mem_nhds x one_pos),
     inter_subset_left.trans hUΩ, fg, fun ψ hψ ↦ ?_⟩
-  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right _ ψ).trans
-    (hψ.trans inter_subset_left))]
+  rw [Distribution.smulLeftCLM_apply_apply,
+    hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right _ ψ).trans
+      (hψ.trans inter_subset_left))]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
   rw [show fg y = (χ y * g y) • f y from CkHolderSpace.cutoff_apply ..]
@@ -334,7 +335,8 @@ theorem cutoffTempered_eq_smulLeftCLM_toLpTop {U : Set E} {f : CkHolderSpace k �
       (g.smooth ⊤) χ) ⊆ U := by
     simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.mul_apply']
     exact tsupport_mul_subset_left.trans hχU
-  rw [smulLeftCLM_apply_apply, toTemperedDistribution_toLpTop_apply, cutoffTempered_def,
+  rw [TemperedDistribution.smulLeftCLM_apply_apply, toTemperedDistribution_toLpTop_apply,
+    cutoffTempered_def,
     complexPairing_eq_integral (f.contDiff.continuous.locallyIntegrable.locallyIntegrableOn U)
       hT hsupp]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)

@@ -79,10 +79,20 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 * `TauCeti.CotangentBundle.eval₂_balancedProductInducedForm_mfderiv_one`: its value at `[1, n]`.
 * `TauCeti.CotangentBundle.eval₂_balancedProductInducedForm_mfderiv_quotientMk`: its value on
   images of tangent vectors of `G × N` is that of the induced form.
+* `TauCeti.CotangentBundle.mpullback_mk_one_balancedProductInducedForm`: it pulls back to `σ`
+  along the inclusion `n ↦ [1, n]` of the fibre.
 * `TauCeti.CotangentBundle.isClosed_balancedProductInducedForm`: it is closed when `σ` is.
 * `TauCeti.CotangentBundle.mpullback_smul_balancedProductInducedForm`: it is `G`-invariant.
-* `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`: the moment map of
-  the action of `G`.
+* `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`: the momentum map
+  `[g, n] ↦ Ad*_g (f n)` of the action of `G`, which is `f` on the fibre
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`); at a class `[g, n]` with
+  `Ad*_g ν = ν` it takes the value `ν` exactly when `f n = ν`
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_eq_iff_apply_eq`).
+* `TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`,
+  `TauCeti.CotangentBundle.balancedProductInducedMomentMap_smul_of_isMulCommutative`,
+  `TauCeti.CotangentBundle.range_balancedProductInducedMomentMap_of_isMulCommutative`: for a
+  commutative group `G` the momentum map is `[g, n] ↦ f n`, it is `G`-invariant, and its image is
+  that of `f`.
 
 ## References
 
@@ -325,6 +335,44 @@ theorem eval₂_balancedProductInducedForm_mfderiv_one (n : N)
   have h := eval₂_inducedForm_one (I := I) (G := G) (σ := σ) hf n
   exact h v w
 
+/-- **The fibre of `G ×_K N` carries `σ`.** Along the inclusion `n ↦ [1, n]` of the fibre, the
+induced form on `G ×_K N` pulls back to `σ`. -/
+theorem mpullback_mk_one_balancedProductInducedForm :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    SmoothForm.mpullback (fun n : N ↦ BalancedProduct.mk K (K.toRightTranslation 1) n)
+        (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := IN) (F := F) 1)
+        (balancedProductInducedForm I G σ hf hfK hσK hμ) = σ := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have hq := (BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := N) (I := I)
+    (IZ := IN) (F := F)).contMDiff
+  -- A tangent vector of the fibre has no component along `G`, so of the induced form
+  -- `df_n u' v - df_n u w + f n ⁅v, w⁆ + σ(u, u')` at `[1, n]` only `σ(u, u')` remains.
+  refine SmoothBundleForm.ext_eval₂ fun n u w ↦ ?_
+  -- The differential of `n ↦ [1, n]` sends `u` to the image of `(0, u)` under the projection.
+  have hd (u : TangentSpace IN n) :
+      mfderiv IN 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN))
+          (fun n : N ↦ BalancedProduct.mk K (K.toRightTranslation 1) n) n u =
+        mfderiv (I.prod IN) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN))
+          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × N)))
+          (K.toRightTranslation 1, n) (0, u) := by
+    have hi : MDifferentiableAt IN (I.prod IN) (fun n : N ↦ (K.toRightTranslation 1, n)) n :=
+      mdifferentiableAt_const.prodMk mdifferentiableAt_id
+    refine (mfderiv_comp_apply (g := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × N)))
+      n ((hq _).mdifferentiableAt (by simp)) hi u).trans ?_
+    rw [mfderiv_prod_right]
+    exact congrArg _ (ContinuousLinearMap.inr_apply u)
+  rw [SmoothForm.eval₂_mpullback, hd, hd]
+  refine (eval₂_balancedProductInducedForm_mfderiv_one (hf := hf) (hfK := hfK) (hσK := hσK)
+    (hμ := hμ) n (0, u) (0, w)).trans ?_
+  simp only [map_zero, sub_zero, zero_add]
+  -- The Kirillov–Kostant–Souriau term vanishes on the zero vectors of the Lie algebra.
+  convert zero_add (σ.eval₂ n u w) using 2
+  exact LinearMap.map_zero₂ _ _
+
 /-- **The induced form on `G ×_K N` is closed** when `σ` is. -/
 theorem isClosed_balancedProductInducedForm (hσ : σ.IsClosed) :
     letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
@@ -424,6 +472,70 @@ theorem balancedProductInducedMomentMap_mk (g : G) (n : N) :
     balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
       Lie.coadjointRepresentation ℝ I G g (f n : E →ₗ[ℝ] ℝ) := by
   simp [balancedProductInducedMomentMap]
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The momentum map on the fibre.** On the fibre `n ↦ [1, n]`, the momentum map
+`[g, n] ↦ Ad*_g (f n)` of `G ×_K N` is `f`. -/
+theorem balancedProductInducedMomentMap_mk_one (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation 1) n) =
+      (f n : E →ₗ[ℝ] ℝ) := by
+  rw [balancedProductInducedMomentMap_mk, map_one]
+  exact one_apply_eq_self _
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The level of the momentum map through a class `[g, n]`.** If `g` fixes `ν` under the
+coadjoint action, the momentum map `[g, n] ↦ Ad*_g (f n)` of `G ×_K N` takes the value `ν` at
+`[g, n]` exactly when `f n = ν`. -/
+theorem balancedProductInducedMomentMap_mk_eq_iff_apply_eq {ν : E →L[ℝ] ℝ} (g : G)
+    (hν : Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ)) (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
+        (ν : E →ₗ[ℝ] ℝ) ↔ f n = ν := by
+  rw [balancedProductInducedMomentMap_mk, ← ContinuousLinearMap.coe_inj]
+  -- `Ad*_g` is injective and fixes `ν`.
+  conv_lhs => rw [← hν]
+  exact (Function.LeftInverse.injective
+    (Representation.inv_self_apply (Lie.coadjointRepresentation ℝ I G) g)).eq_iff
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The momentum map of a commutative group** is read off the fibre: if `G` is commutative, its
+coadjoint action is trivial, so the momentum map of `G ×_K N` is `[g, n] ↦ f n`. -/
+theorem balancedProductInducedMomentMap_mk_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
+      (f n : E →ₗ[ℝ] ℝ) := by
+  rw [balancedProductInducedMomentMap_mk, Lie.coadjointRepresentation_eq_one]
+  exact one_apply_eq_self _
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The momentum map of a commutative group is invariant**: if `G` is commutative, the momentum
+map of `G ×_K N` satisfies `μ_Y (g • y) = μ_Y y`. -/
+@[simp]
+theorem balancedProductInducedMomentMap_smul_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (y : BalancedProduct K K.RightTranslation N) :
+    balancedProductInducedMomentMap G hfK (g • y) = balancedProductInducedMomentMap G hfK y := by
+  induction y using BalancedProduct.induction_on_toRightTranslation with
+  | h g' n =>
+    rw [BalancedProduct.smul_mk_toRightTranslation,
+      balancedProductInducedMomentMap_mk_of_isMulCommutative,
+      balancedProductInducedMomentMap_mk_of_isMulCommutative]
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The image of the momentum map of a commutative group** is that of `f`: if `G` is
+commutative, the momentum map of `G ×_K N` takes exactly the values of `f`, read in `𝔤*`. -/
+theorem range_balancedProductInducedMomentMap_of_isMulCommutative [IsMulCommutative G] :
+    Set.range (balancedProductInducedMomentMap G hfK) = Set.range fun n ↦ (f n : E →ₗ[ℝ] ℝ) := by
+  ext c
+  constructor
+  · rintro ⟨y, rfl⟩
+    induction y using BalancedProduct.induction_on_toRightTranslation with
+    | h g n => exact ⟨n, (balancedProductInducedMomentMap_mk_of_isMulCommutative g n).symm⟩
+  · rintro ⟨n, rfl⟩
+    exact ⟨_, balancedProductInducedMomentMap_mk_of_isMulCommutative 1 n⟩
 
 /-- **The moment map of the induced space** `G ×_K N`. For the left action `k • [g, n] = [k g, n]`
 of `G`, the map `[g, n] ↦ Ad*_g (f n)` is a coadjoint-equivariant moment map of the induced form

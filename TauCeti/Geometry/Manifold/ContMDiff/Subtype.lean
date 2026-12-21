@@ -35,8 +35,9 @@ atlas of `M`, so data given in every chart of `M`, such as a density, can be rea
   `TauCeti.ContMDiffOn.subtypeVal_comp_iff`, and `TauCeti.ContMDiff.subtypeVal_comp_iff`: a map
   into an open submanifold is `C^n` (within a set, at a point, on a set, globally) iff its
   composition with the inclusion is.
-* `ContMDiff.restrictPreimage`: the restriction `f⁻¹(U) → U` of a `C^n` map to the preimage
-  of an open subset is `C^n`.
+* `ContMDiff.restrictPreimage`, `ContMDiff.restrict_of_val_eq`: the restriction `f⁻¹(U) → U`
+  of a `C^n` map to the preimage of an open subset is `C^n`, and so is any map `U → V` of open
+  subsets that agrees with a `C^n` map `f` after the inclusions.
 * `ContMDiffAt.extend_subtypeVal`, `TauCeti.contMDiffAt_extend_subtypeVal_iff`,
   `ContDiffOn.contMDiff_comp_subtypeVal`, and `ContMDiff.exists_contDiffOn_extend`: an extension
   to `M` of a map on an open submanifold is `C^n` at a point of the submanifold exactly when the
@@ -48,7 +49,7 @@ atlas of `M`, so data given in every chart of `M`, such as a density, can be rea
   `C^n` extension by `1` (or `0`) of a `C^n` map on an open submanifold whose topological support
   lies in the submanifold, and of a `C^n` family `U × N → M'` trivial outside a closed subset of
   `U` in the first factor.
-* `OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas`: a chart of the maximal `C^n` atlas
+* `OpenPartialHomeomorph.liftOpenEmbedding_mem_maximalAtlas`: a chart of the maximal `C^n` atlas
   of an open submanifold `U ⊆ M`, extended along the inclusion, lies in the maximal `C^n` atlas of
   `M`.
 * `TopologicalSpace.Opens.contMDiffAt_retraction`: the retraction of `M` onto an open subset `U`,
@@ -131,6 +132,12 @@ theorem ContMDiff.restrictPreimage {f : M → M'} (hf : ContMDiff I I' n f) (U :
     (M := (⟨f ⁻¹' U, U.isOpen.preimage hf.continuous⟩ : Opens M)) U
     ((U : Set M').restrictPreimage f)).1 (hf.comp contMDiff_subtypeVal)
 
+/-- A map `g : U → V` of open subsets that restricts a `C^n` map `f : M → M'` (that is,
+`(g x : M') = f x`) is `C^n`, at every regularity. -/
+theorem ContMDiff.restrict_of_val_eq {U : Opens M} {V : Opens M'} {f : M → M'} {g : U → V}
+    (hf : ContMDiff I I' n f) (hfg : ∀ x, (g x : M') = f x) : ContMDiff I I' n g :=
+  (TauCeti.ContMDiff.subtypeVal_comp_iff V g).1 ((hf.comp contMDiff_subtypeVal).congr hfg)
+
 /-- **Extending a map from an open submanifold.** If `g : U → M'` is `C^n` at a point `x` of the
 open set `U`, then any extension of `g` to all of `M`, for instance by zero, is `C^n` at `x`: it
 agrees with `g` on the neighbourhood `U` of `x`. -/
@@ -174,6 +181,16 @@ theorem ContMDiff.extend_one_of_mulTSupport_subset [One M'] {U : Opens M} {g : U
     (hg : ContMDiff I I' n g) (hsupp : mulTSupport (Subtype.val.extend g 1) ⊆ (U : Set M)) :
     ContMDiff I I' n (Subtype.val.extend g 1) :=
   contMDiff_of_mulTSupport fun x hx ↦ (hg ⟨x, hsupp hx⟩).extend_subtypeVal 1
+
+/-- **Gluing a map along an open submanifold.** If `f : M → M'` is `C^n` on an open set `U` and
+constant off a closed subset `K ⊆ U`, then `f` is `C^n`. -/
+theorem ContMDiff.of_comp_subtypeVal_of_eqOn_compl {U : Opens M} {K : Set M} (hK : IsClosed K)
+    (hKU : K ⊆ U) {f : M → M'} (hf : ContMDiff I I' n fun x : U ↦ f x) {a : M'}
+    (ha : EqOn f (fun _ ↦ a) Kᶜ) : ContMDiff I I' n f :=
+  contMDiff_of_contMDiffOn_union_of_isOpen
+    (fun x hx ↦ (contMDiffAt_subtype_iff.1 (hf ⟨x, hx⟩)).contMDiffWithinAt)
+    (contMDiffOn_const.congr ha)
+    (eq_univ_of_forall fun x ↦ (em (x ∈ K)).imp (fun h ↦ hKU h) id) U.isOpen hK.isOpen_compl
 
 /-- **Extending a smooth family from an open submanifold.** If `g : U × N → M'` is `C^n` on the
 product of an open subset `U ⊆ M` with a manifold `N` and equals `1` outside `s ×ˢ univ` for a
@@ -222,18 +239,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- **Charts of an open submanifold are charts of the manifold.** A chart `e` of the maximal `C^n`
 atlas of an open subset `U ⊆ M`, extended along the inclusion `U → M`
-(`OpenPartialHomeomorph.lift_openEmbedding`), lies in the maximal `C^n` atlas of `M`. -/
-theorem OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas [IsManifold I n M]
+(`OpenPartialHomeomorph.liftOpenEmbedding`), lies in the maximal `C^n` atlas of `M`. -/
+theorem OpenPartialHomeomorph.liftOpenEmbedding_mem_maximalAtlas [IsManifold I n M]
     {U : Opens M} {e : OpenPartialHomeomorph U H} (he : e ∈ IsManifold.maximalAtlas I n U) :
-    e.lift_openEmbedding U.isOpenEmbedding' ∈ IsManifold.maximalAtlas I n M := by
-  refine e.lift_openEmbedding U.isOpenEmbedding' |>.mem_maximalAtlas_of_contMDiffOn ?_
+    e.liftOpenEmbedding U.isOpenEmbedding' ∈ IsManifold.maximalAtlas I n M := by
+  refine e.liftOpenEmbedding U.isOpenEmbedding' |>.mem_maximalAtlas_of_contMDiffOn ?_
     (contMDiff_subtypeVal.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
   -- On `U` the extended chart is `e`, which is `C^n` on its source.
   rintro _ ⟨x, hx, rfl⟩
   refine ContMDiffAt.contMDiffWithinAt ?_
   rw [← contMDiffAt_subtype_iff]
   exact (contMDiffAt_of_mem_maximalAtlas he hx).congr_of_eventuallyEq
-    (.of_forall fun z ↦ e.lift_openEmbedding_apply U.isOpenEmbedding')
+    (.of_forall fun z ↦ e.liftOpenEmbedding_apply U.isOpenEmbedding')
 
 end Chart
 

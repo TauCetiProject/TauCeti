@@ -46,6 +46,9 @@ When `∑ a = ∑ b` the log-sum inequality is the Gibbs inequality.
   for a point `p` of the probability simplex and a function `x`, the `p`-mean of `x` is at most
   `log (∑ i, p i * exp (x i))` (Jensen's inequality for `exp`), and this logarithm is at most the
   mean of `x` under the Gibbs distribution `normalizeWeights fun i ↦ p i * exp (x i)`.
+* `TauCeti.sum_mul_log_div_sub_log_nonneg`,
+  `TauCeti.eq_div_sum_of_sum_mul_log_div_sub_log_eq_zero`: unnormalized discrete Gibbs inequality
+  and its equality case on a finset with sub-probability weights `y`.
 
 The proofs of the log-sum inequality are Jensen's inequality for the strictly convex function
 `x ↦ x * log x` (`Real.strictConvexOn_mul_log`) with weights `b i / ∑ b` at the points
@@ -225,5 +228,94 @@ theorem log_sum_mul_exp_le_sum_normalizeWeights_mul [Fintype κ] {p : κ → ℝ
     rw [hdiv, log_div (exp_ne_zero _) hZ.ne', log_exp, mul_sub]
   rw [sum_congr rfl fun i _ ↦ hterm i, sum_sub_distrib, ← sum_mul, hq'.2, one_mul] at h
   linarith
+
+private theorem sum_mul_log_div_sub_log_eq_sub {α : Type*} (s : Finset α)
+    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k) (hW : 0 < ∑ k ∈ s, w k)
+    (hypos : ∀ k ∈ s, 0 < w k → 0 < y k) :
+    ∑ k ∈ s, w k * (log (w k / ∑ j ∈ s, w j) - log (y k)) =
+      (∑ k ∈ s, w k * log (w k / y k)) - (∑ j ∈ s, w j) * log (∑ j ∈ s, w j) := by
+  set W := ∑ j ∈ s, w j
+  rw [sum_mul, ← sum_sub_distrib]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rcases (hw k hk).eq_or_lt with hw0 | hwk
+  · simp [← hw0]
+  · have hyk : 0 < y k := hypos k hk hwk
+    rw [log_div hwk.ne' hW.ne', log_div hwk.ne' hyk.ne']
+    ring
+
+/-- Discrete Gibbs inequality: for nonnegative weights `w` on `s` with total `W = ∑ k ∈ s, w k`
+and nonnegative `y` with `∑ k ∈ s, y k ≤ 1` and `y k > 0` whenever `w k > 0`,
+`∑ k ∈ s, w k * (log (w k / W) - log (y k)) ≥ 0`. -/
+theorem sum_mul_log_div_sub_log_nonneg {α : Type*} (s : Finset α)
+    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k)
+    (hy : ∀ k ∈ s, 0 ≤ y k) (hysum : ∑ k ∈ s, y k ≤ 1)
+    (hypos : ∀ k ∈ s, 0 < w k → 0 < y k) :
+    0 ≤ ∑ k ∈ s, w k * (log (w k / ∑ j ∈ s, w j) - log (y k)) := by
+  rcases (sum_nonneg hw).eq_or_lt with hW0 | hW
+  · have hzero := (sum_eq_zero_iff_of_nonneg hw).mp hW0.symm
+    exact le_of_eq (sum_eq_zero fun k hk ↦ by rw [hzero k hk, zero_mul]).symm
+  · set W := ∑ j ∈ s, w j
+    have hzero : ∀ k ∈ s, y k = 0 → w k = 0 := fun k hk hy0 ↦
+      le_antisymm (not_lt.mp fun hwk ↦ (hypos k hk hwk).ne' hy0) (hw k hk)
+    have hls := sum_mul_log_div_le_of_nonneg (s := s) hw hy hzero
+    have hy_pos : 0 < ∑ k ∈ s, y k := by
+      obtain ⟨k, hks, hwk⟩ := exists_ne_zero_of_sum_ne_zero hW.ne'
+      exact sum_pos' hy ⟨k, hks, hypos k hks ((hw k hks).lt_of_ne' hwk)⟩
+    have hlog : log W ≤ log (W / ∑ k ∈ s, y k) :=
+      log_le_log hW ((le_div_iff₀ hy_pos).mpr (by nlinarith))
+    rw [sum_mul_log_div_sub_log_eq_sub s hw hW hypos]
+    nlinarith
+
+/-- Equality case of the discrete Gibbs inequality: when `∑ k ∈ s, y k ≤ 1` and the Gibbs sum
+vanishes, `y k = w k / ∑ j ∈ s, w j` for every `k ∈ s`. -/
+theorem eq_div_sum_of_sum_mul_log_div_sub_log_eq_zero {α : Type*} (s : Finset α)
+    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k) (hW : 0 < ∑ k ∈ s, w k)
+    (hy : ∀ k ∈ s, 0 ≤ y k) (hysum : ∑ k ∈ s, y k ≤ 1)
+    (hypos : ∀ k ∈ s, 0 < w k → 0 < y k)
+    (heq : ∑ k ∈ s, w k * (log (w k / ∑ j ∈ s, w j) - log (y k)) = 0) :
+    ∀ k ∈ s, y k = w k / ∑ j ∈ s, w j := by
+  classical
+  set W := ∑ j ∈ s, w j
+  set t := s.filter fun k ↦ 0 < w k
+  have hwt : ∑ k ∈ t, w k = W :=
+    sum_filter_of_ne fun k hk hne ↦ (hw k hk).lt_of_ne' hne
+  have hwl : ∑ k ∈ t, w k * log (w k / y k) = ∑ k ∈ s, w k * log (w k / y k) :=
+    sum_filter_of_ne fun k hk hne ↦ (hw k hk).lt_of_ne' (left_ne_zero_of_mul hne)
+  have hsplit := sum_mul_log_div_sub_log_eq_sub s hw hW hypos
+  have hyt_pos : 0 < ∑ k ∈ t, y k := by
+    obtain ⟨k, hkt, _⟩ := exists_ne_zero_of_sum_ne_zero (by rw [hwt]; exact hW.ne')
+    exact sum_pos' (fun j hj ↦ hy j (mem_filter.mp hj).1)
+      ⟨k, hkt, hypos k (mem_filter.mp hkt).1 (mem_filter.mp hkt).2⟩
+  have hyt_le : ∑ k ∈ t, y k ≤ 1 :=
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun k hks _ ↦ hy k hks).trans hysum
+  have hsum_eq : ∑ k ∈ t, w k * log (w k / y k) = W * log W := by linarith
+  have hls := sum_mul_log_div_le (s := t) (fun k hk ↦ hw k (mem_filter.mp hk).1)
+    (fun k hk ↦ hypos k (mem_filter.mp hk).1 (mem_filter.mp hk).2)
+  rw [hwt, hsum_eq] at hls
+  have hlog_ge : log W ≤ log (W / ∑ k ∈ t, y k) :=
+    log_le_log hW ((le_div_iff₀ hyt_pos).mpr (by nlinarith))
+  have hlog_eq : log (W / ∑ k ∈ t, y k) = log W := by nlinarith
+  have hyt_eq : ∑ k ∈ t, y k = 1 := by
+    have hdiv : W / ∑ k ∈ t, y k = W := log_injOn_pos (div_pos hW hyt_pos) hW hlog_eq
+    exact mul_left_cancel₀ hW.ne' (by rw [mul_one]; exact ((div_eq_iff hyt_pos.ne').mp hdiv).symm)
+  obtain ⟨c, hc⟩ := (sum_mul_log_div_eq_iff (s := t) (fun k hk ↦ hw k (mem_filter.mp hk).1)
+    (fun k hk ↦ hypos k (mem_filter.mp hk).1 (mem_filter.mp hk).2)).mp
+    (by rw [hwt, hyt_eq, div_one, hsum_eq])
+  have hc_eq : c = W := by
+    have hsum_c : ∑ k ∈ t, w k = c * ∑ k ∈ t, y k := by rw [mul_sum]; exact sum_congr rfl hc
+    rw [hwt, hyt_eq, mul_one] at hsum_c; exact hsum_c.symm
+  intro k hks
+  by_cases hwk : 0 < w k
+  · have hck := hc k (mem_filter.mpr ⟨hks, hwk⟩)
+    rw [hc_eq] at hck
+    exact eq_div_of_mul_eq hW.ne' (by linarith)
+  · have hw0 : w k = 0 := le_antisymm (not_lt.mp hwk) (hw k hks)
+    have hcompl : ∑ j ∈ s \ t, y j = 0 := by
+      have := sum_sdiff (filter_subset (fun j ↦ 0 < w j) s) (f := y)
+      exact le_antisymm (by linarith) (sum_nonneg fun j hj ↦ hy j (mem_sdiff.mp hj).1)
+    have hy0 : y k = 0 := (sum_eq_zero_iff_of_nonneg
+      (fun j hj ↦ hy j (mem_sdiff.mp hj).1)).mp hcompl k
+        (mem_sdiff.mpr ⟨hks, by simpa [t, hks] using hwk⟩)
+    simp [hw0, hy0]
 
 end TauCeti

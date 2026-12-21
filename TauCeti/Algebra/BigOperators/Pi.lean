@@ -37,7 +37,7 @@ coordinate `i` to another coordinate.
 * `Fintype.sum_add_pi_single_sq`: adding `a` at coordinate `j` changes `∑ i, f i ^ 2` by
   `2 a f j + a²`.
 * `Pi.exists_eq_add_single_one`: an exponent vector with a positive `i`-th entry is `γ + e_i`.
-* `Pi.eq_single_of_apply_eq_sum`: an exponent vector of degree `d` with `i`-th entry `d` is
+* `Pi.eq_single_of_apply_eq_sum`: a nonnegative vector of sum `d` with `i`-th entry `d` is
   `Pi.single i d`.
 * `Fintype.exists_ne_pos_of_apply_lt_sum`: an exponent vector whose `i`-th entry is less than its
   degree has another positive entry.
@@ -124,12 +124,13 @@ theorem Pi.exists_eq_add_single_one [DecidableEq ι] {β : ι → ℕ} {i : ι} 
   · subst hk; simp; omega
   · simp [hk]
 
-/-- An exponent vector of degree `d` whose `i`-th entry is `d` is the pure power `d e_i`. -/
-theorem Pi.eq_single_of_apply_eq_sum [Fintype ι] [DecidableEq ι] {α : ι → ℕ} {d : ℕ}
-    (hα : ∑ j, α j = d) {i : ι} (hi : α i = d) : α = Pi.single i d := by
+/-- A nonnegative vector whose sum equals its `i`-th entry is supported at `i`. -/
+theorem Pi.eq_single_of_apply_eq_sum [Fintype ι] [DecidableEq ι] {M : Type*}
+    [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M] {α : ι → M} {d : M}
+    (hα₀ : 0 ≤ α) (hα : ∑ j, α j = d) {i : ι} (hi : α i = d) : α = Pi.single i d := by
   have h0 : ∀ j ∈ univ.erase i, α j = 0 := by
-    rw [← sum_eq_zero_iff, ← add_right_cancel_iff (a := α i), sum_erase_add _ _ (mem_univ i)]
-    omega
+    rw [← sum_eq_zero_iff_of_nonneg (fun j _ ↦ hα₀ j), ← add_right_cancel_iff (a := α i),
+      sum_erase_add _ _ (mem_univ i), zero_add, hα, hi]
   ext j
   by_cases hj : j = i
   · subst hj; simp [hi]
@@ -157,7 +158,7 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
   induction hm : d - α i generalizing α with
   | zero =>
     have hi : α i ≤ d := hα ▸ single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ i)
-    rwa [Pi.eq_single_of_apply_eq_sum (i := i) hα (by omega)]
+    rwa [Pi.eq_single_of_apply_eq_sum (i := i) (fun _ ↦ Nat.zero_le _) hα (by omega)]
   | succ m ih =>
     obtain ⟨j, hji, hj⟩ := Fintype.exists_ne_pos_of_apply_lt_sum (α := α) (i := i) (by omega)
     obtain ⟨β, rfl⟩ := Pi.exists_eq_add_single_one hj
@@ -174,7 +175,7 @@ theorem Pi.monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Finty
     (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
   -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
   change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
-  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  simp only [prod_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
 
 namespace MonoidHom
 

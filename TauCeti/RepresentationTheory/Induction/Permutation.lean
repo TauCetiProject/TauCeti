@@ -17,8 +17,8 @@ import TauCeti.RepresentationTheory.OfMulAction.Trace
 # The permutation representation as an induced representation
 
 For a subgroup `H` of a group `G`, inducing the trivial `H`-representation along `H.subtype`
-gives the permutation representation of `G` on the left cosets `G ⧸ H`, and its character is the
-number of fixed cosets, cast into the coefficient field.
+gives the permutation representation of `G` on the left cosets `G ⧸ H`. If `H` has finite index,
+its character is the number of fixed cosets, cast into the commutative coefficient ring `k`.
 
 More generally, for subgroups `D ≤ C ≤ G`, inducing the permutation representation of `C` on
 `C ⧸ (D ⊓ C)` gives the permutation representation of `G` on `G ⧸ D`: a permutation
@@ -448,10 +448,10 @@ end TransitiveRes
 
 section PermutationCharacter
 
-variable (k : Type u) [Field k] {G : Type v} [Monoid G]
+variable (k : Type u) [CommRing k] {G : Type v} [Monoid G]
 
-/-- **The permutation character.** The character of the permutation representation `k[X]` at `g`
-is the number of points of `X` fixed by `g`, cast into `k`. -/
+/-- **The permutation character.** For a monoid acting on a finite set `X`, the character of
+`k[X]` at `g` is the number of points fixed by `g`, cast into `k`. -/
 @[simp]
 theorem char_ofMulAction (X : Type w) [MulAction G X] [Finite X] (g : G) :
     (Representation.ofMulAction k G X).character g = Nat.card {x : X // g • x = x} := by
@@ -461,7 +461,7 @@ end PermutationCharacter
 
 section Character
 
-variable (k : Type u) [Field k] {G : Type v} [Group G] (H : Subgroup G)
+variable (k : Type u) [CommRing k] {G : Type v} [Group G] (H : Subgroup G)
 
 /-- **The permutation character of an induced trivial representation.** The character of
 `Ind_H^G (trivial)` at `g` is the number of cosets in `G ⧸ H` fixed by `g`, cast into `k`. -/

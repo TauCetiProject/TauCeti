@@ -315,6 +315,17 @@ theorem isGood_of_injective {p : ℕ} (s : ZMod f → Perm (Fin n)) {μ : ZMod f
   rw [← Fin.sum_univ_eq_sum_range (fun k => (g (k + (D - d)) - g k) * q ^ k)] at hrot
   exact Int.not_dvd_sum_mul_pow_of_sum_eq_zero hc hs hc0 hrot
 
+/-- If `0 < μ_j a - μ_j b < p` for every `j` and all `a < b`, that is, if `μ - η` lies in the
+lowest alcove, then distinct entries of each `μ_j` differ by less than `p` in absolute value. -/
+theorem abs_sub_lt_of_lowestAlcove {p : ℕ} {μ : ZMod f → Fin n → ℤ}
+    (hμ : ∀ j a b, a < b → 0 < μ j a - μ j b ∧ μ j a - μ j b < p) (j : ZMod f) {a b : Fin n}
+    (hab : a ≠ b) : |μ j a - μ j b| < p := by
+  rcases hab.lt_or_gt with h | h
+  · obtain ⟨h1, h2⟩ := hμ j a b h
+    exact abs_lt.2 ⟨by omega, h2⟩
+  · obtain ⟨h1, h2⟩ := hμ j b a h
+    exact abs_lt.2 ⟨by omega, by omega⟩
+
 /-- **Alcove presentations are good** (BHHMS23, Lemma 3.2.3). If `μ - η` lies in the lowest
 alcove `C₀`, with `η = (n - 1, …, 1, 0)`, that is, `0 < μ_j a - μ_j b < p` for every `j` and all
 `a < b`, or `0 < ⟨μ_j, α^∨⟩ < p` for every positive root `α` of `GL_n`, then `(s, μ)` is good for
@@ -322,15 +333,9 @@ every tuple `s` of permutations. Equivalently, `(s, μ - η)` is a lowest-alcove
 (BHHMS23, Definition 2.3.3: its weight `μ - η` is `0`-deep), and the conclusion concerns the
 shifted pair `(s, μ)`, not `(s, μ - η)`. -/
 theorem isGood_of_lowestAlcove {p : ℕ} (s : ZMod f → Perm (Fin n)) {μ : ZMod f → Fin n → ℤ}
-    (hμ : ∀ j a b, a < b → 0 < μ j a - μ j b ∧ μ j a - μ j b < p) : IsGood p s μ := by
-  have key : ∀ j a b, a ≠ b → μ j a ≠ μ j b ∧ |μ j a - μ j b| < p := by
-    intro j a b hab
-    rcases hab.lt_or_gt with h | h
-    · obtain ⟨h1, h2⟩ := hμ j a b h
-      exact ⟨by omega, by rw [abs_of_pos h1]; exact h2⟩
-    · obtain ⟨h1, h2⟩ := hμ j b a h
-      exact ⟨by omega, by rw [abs_sub_comm, abs_of_pos h1]; exact h2⟩
-  exact isGood_of_injective s
-    (fun j a b h => by_contra fun hab => (key j a b hab).1 h) fun j a b hab => (key j a b hab).2
+    (hμ : ∀ j a b, a < b → 0 < μ j a - μ j b ∧ μ j a - μ j b < p) : IsGood p s μ :=
+  isGood_of_injective s
+    (fun j => StrictAnti.injective fun a b hab => sub_pos.1 (hμ j a b hab).1)
+    fun j _ _ hab => abs_sub_lt_of_lowestAlcove hμ j hab
 
 end TauCeti.TamePresentation

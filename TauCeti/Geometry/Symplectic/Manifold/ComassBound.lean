@@ -409,6 +409,22 @@ theorem IsCurveClass.closedFormHomologyPeriod_pos {σ : closedForms I X 2}
 
 end SmoothAlmostComplexStructure
 
+omit [T2Space X] [SigmaCompactSpace X] in
+/-- **Curve classes with integer coefficients.** For a continuous map `u` from a compact Riemann
+surface `C`, the class `u_*[C]` of the complex orientation, carried to chain coefficients `ℤ` by
+`TauCeti.uliftIntHomologyIso`, is the image of the integral fundamental class of `C` under `u`. -/
+theorem uliftIntHomologyIso_hom_mapFundamentalClass_eq_singularHomologyMap {C : Type}
+    [TopologicalSpace C] [T2Space C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C]
+    (u : C(C, X)) :
+    (uliftIntHomologyIso (TopCat.of X) 2).hom.hom
+        ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex u) =
+      ContinuousMap.singularHomologyMap ℤ 2 u
+        ((complexHomologicalOrientation C).intFundamentalClass Complex.finrank_real_complex) := by
+  rw [uliftIntHomologyIso_hom]
+  -- The map of the singular homology functor on `TopCat.ofHom u` is
+  -- `ContinuousMap.singularHomologyMap` by definition.
+  exact (complexHomologicalOrientation C).map_uliftIntIso_mapFundamentalClass _ _
+
 open SmoothAlmostComplexStructure in
 open scoped ComplexManifold in
 /-- **Classes of closed curves are curve classes, after one sign.** For every nonconstant smooth
@@ -426,15 +442,7 @@ theorem isCurveClass_neg_mapFundamentalClass {C : Type} [TopologicalSpace C] [T2
       ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
         ⟨u, hu.continuous⟩)) := by
   have h : 2 * finrank ℂ ℂ = 2 := by simp
-  have hcls : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom
-      ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
-        ⟨u, hu.continuous⟩) = ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩
-        ((complexHomologicalOrientation C).intFundamentalClass Complex.finrank_real_complex) := by
-    rw [uliftIntHomologyIso_hom]
-    -- The map of the singular homology functor on `TopCat.ofHom u` is
-    -- `ContinuousMap.singularHomologyMap` by definition.
-    exact (complexHomologicalOrientation C).map_uliftIntIso_mapFundamentalClass _ _
-  rw [hcls]
+  rw [uliftIntHomologyIso_hom_mapFundamentalClass_eq_singularHomologyMap]
   -- The frames `(e, i e)` are positive for the complex orientation of `C`.
   have hc := isCurveClass_zsmul_singularHomologyMap hu
     (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold h)

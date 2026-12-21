@@ -18,7 +18,8 @@ On a finite state space with measurable singletons, entropy is continuous in the
 for a finite reference measure. Squaring and taking entropy preserves the limit of strictly
 positive approximations to a nonnegative test function. For a probability measure, the
 square of every real observable has nonnegative entropy, and some square has nonzero entropy
-unless the measure is a point mass.
+unless the measure is a point mass. On `Bool`, `MeasureTheory.Measure.entropy_bool` writes the
+entropy out in terms of the two masses.
 -/
 
 public section
@@ -70,5 +71,17 @@ theorem exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one (μ : M
   rw [hsq, entropy_def, hlog, integral_zero, integral_indicator_one (measurableSet_singleton x),
     zero_sub, neg_ne_zero]
   exact mul_ne_zero hx (Real.log_ne_zero_of_pos_of_ne_one hp (h x).ne)
+
+/-- The entropy of a function `g` on `Bool` is
+`π₀ g₀ log g₀ + π₁ g₁ log g₁ - m log m`, where `π₀ = π {false}`, `π₁ = π {true}`, `g₀ = g false`,
+`g₁ = g true` and `m = π₀ g₀ + π₁ g₁`. -/
+theorem entropy_bool (π : Measure Bool) [IsFiniteMeasure π] (g : Bool → ℝ) :
+    π.entropy g = π.real {false} * (g false * Real.log (g false)) +
+      π.real {true} * (g true * Real.log (g true)) -
+      (π.real {false} * g false + π.real {true} * g true) *
+        Real.log (π.real {false} * g false + π.real {true} * g true) := by
+  rw [entropy_def, integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite]
+  simp only [Fintype.sum_bool, smul_eq_mul]
+  ring_nf
 
 end MeasureTheory.Measure

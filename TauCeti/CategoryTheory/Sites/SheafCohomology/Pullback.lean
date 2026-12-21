@@ -265,7 +265,10 @@ private lemma map_comp_app_comp_map {U₁ U₂ : C} {V : D} (ψ : V ⟶ u.obj U�
   exact congrArg _ (c.naturality i).symm
 
 omit [pb.Additive] in
-private lemma map_comp_app_comp_map_of_comm {U₁ U₂ : C} {V₁ V₂ : D} (ψ₁ : V₁ ⟶ u.obj U₁)
+/-- The comparison `ℤ[V₁] ⟶ ℤ[u(U₁)] ⟶ pb ℤ[U₁]` followed by `pb ℤ[i]` is `ℤ[j]` followed by the
+comparison `ℤ[V₂] ⟶ ℤ[u(U₂)] ⟶ pb ℤ[U₂]`, for a commutative square `j ≫ ψ₂ = ψ₁ ≫ u(i)`. -/
+@[reassoc]
+lemma map_comp_app_comp_map_of_comm {U₁ U₂ : C} {V₁ V₂ : D} (ψ₁ : V₁ ⟶ u.obj U₁)
     (ψ₂ : V₂ ⟶ u.obj U₂) (i : U₁ ⟶ U₂) (j : V₁ ⟶ V₂) (h : j ≫ ψ₂ = ψ₁ ≫ u.map i) :
     ((freeYonedaSheafFunctor K).map ψ₁ ≫ c.app U₁) ≫ pb.map ((freeYonedaSheafFunctor J).map i) =
       (freeYonedaSheafFunctor K).map j ≫ (freeYonedaSheafFunctor K).map ψ₂ ≫ c.app U₂ := by

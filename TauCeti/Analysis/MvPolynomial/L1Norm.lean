@@ -103,7 +103,7 @@ theorem l1Norm_eq_zero_iff {A : Type*} [NormedCommRing A] (p : MvPolynomial σ A
 /-- Negating a polynomial does not change its length. -/
 @[simp]
 theorem l1Norm_neg (p : MvPolynomial σ R) : (-p).l1Norm = p.l1Norm := by
-  simp only [l1Norm_def, support_neg, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
+  simp only [l1Norm_def, support_neg, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
     norm_neg]
 
 /-- A norm-preserving ring homomorphism preserves the length. -/

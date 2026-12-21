@@ -101,7 +101,10 @@ zero, whose wedge decomposition has a single summand that is not the point.
 Reindexing a colimit cofan along an equivalence of index types and summand isomorphisms yields a
 colimit cofan (`Cofan.isColimitOfEquiv`), and a cofan whose summands each decompose as coproducts
 is a colimit whenever the resulting sigma-indexed cofan is a colimit
-(`Cofan.isColimitOfIsColimitSigma`, converse to `Cofan.isColimitTrans`).
+(`Cofan.isColimitOfIsColimitSigma`, converse to `Cofan.isColimitTrans`). Dually, a limit fan
+reindexed along an equivalence and factor isomorphisms is a limit fan (`Fan.isLimitOfEquiv`), and a
+fan whose factors each decompose as products is a limit whenever the resulting sigma-indexed fan is
+a limit (`Fan.isLimitOfIsLimitSigma`).
 Zero summands can be dropped from a coproduct: restricting a colimit cofan to a set of indices
 outside of which every summand is a zero object gives a colimit cofan
 (`Cofan.isColimitRestrictOfIsZero`).
@@ -473,6 +476,38 @@ lemma isIso_inj_of_isInitial {C : Type*} [Category* C] {ι : Type*} {X : ι → 
 end IsColimit
 
 end CategoryTheory.Limits.Cofan
+
+namespace CategoryTheory.Limits.Fan
+
+/-- Reindexing a limit fan along an equivalence of index types and factor isomorphisms yields a
+limit fan. This is the dual of `CategoryTheory.Limits.Cofan.isColimitOfEquiv`. -/
+def isLimitOfEquiv {C : Type*} [Category* C] {S J : Type*} {Q : S → C} {P : J → C}
+    (c : Fan P) (hc : IsLimit c) (e : S ≃ J) (iso : ∀ s, Q s ≅ P (e s)) :
+    IsLimit (Fan.mk c.pt fun s ↦ c.proj (e s) ≫ (iso s).inv) :=
+  IsLimit.ofIsoLimit
+    ((IsLimit.postcomposeHomEquiv (Discrete.natIso fun ⟨s⟩ ↦ (iso s).symm) _).symm
+      ((Fan.isLimitEquivOfEquiv e c) hc))
+    (Fan.ext (Iso.refl _) fun _ ↦ (Category.id_comp _).symm)
+
+/-- Converse to `CategoryTheory.Limits.Fan.IsLimit.prod` over a sigma type: if each `X a` is a
+product of `Y a` via `π a` and the composite family `p ↦ c.proj p.1 ≫ π p.1 p.2` exhibits `c.pt` as
+a product over `Σ a, β a`, then `c` is a limit fan. This is the dual of
+`CategoryTheory.Limits.Cofan.isColimitOfIsColimitSigma`. -/
+def isLimitOfIsLimitSigma {C : Type*} [Category* C] {α : Type*} {β : α → Type*} {X : α → C}
+    (c : Fan X) {Y : ∀ a, β a → C} (π : ∀ a b, X a ⟶ Y a b)
+    (hs : ∀ a, IsLimit (Fan.mk (X a) (π a)))
+    (htot : IsLimit (Fan.mk (f := fun p : Σ a, β a ↦ Y p.1 p.2) c.pt
+      (fun p ↦ c.proj p.1 ≫ π p.1 p.2))) : IsLimit c :=
+  Fan.IsLimit.mk _
+    (fun t ↦ Fan.IsLimit.lift htot fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2)
+    (fun t a ↦ Fan.IsLimit.hom_ext (hs a) _ _ fun b ↦ by
+      dsimp only [fan_mk_proj]; rw [Category.assoc]
+      exact Fan.IsLimit.fac htot (fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2) ⟨a, b⟩)
+    (fun t m hm ↦ Fan.IsLimit.hom_ext htot _ _ fun ⟨a, b⟩ ↦ by
+      dsimp only [mk_pt, fan_mk_proj]; rw [← Category.assoc, hm]
+      exact (Fan.IsLimit.fac htot (fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2) ⟨a, b⟩).symm)
+
+end CategoryTheory.Limits.Fan
 
 namespace CategoryTheory.Limits.Sigma
 

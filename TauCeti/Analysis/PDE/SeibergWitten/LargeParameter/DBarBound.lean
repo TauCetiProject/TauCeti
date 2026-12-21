@@ -338,7 +338,7 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
       1024 * C ^ 2 / r * (∫ x, ‖L x - D x‖ ^ 2 ∂riemannianVolume I M +
         (c₁ ^ 2 + 1) * riemannianTotalVolume I M) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   set μ := riemannianVolume I M
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hCr' : C ^ 2 + 8 * C ≤ r := by nlinarith
@@ -388,7 +388,7 @@ theorem sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_diracOperator_eq_zero 
       32 * C / √r * (√(∫ x, ‖L x - D x‖ ^ 2 ∂riemannianVolume I M) +
         √((c₁ ^ 2 + 1) * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have h := integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero o hQ hkl
     hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂
@@ -535,7 +535,7 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   have hC0 := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   -- `∫ |φ|² ≤ 2 Vol M`, from the coarse bound `|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2`.
@@ -635,7 +635,7 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConne
       1024 * C ^ 2 / r * (∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M +
         (c₀ ^ 2 + 1) * riemannianTotalVolume I M) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   set μ := riemannianVolume I M
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hCr' : C ^ 2 + 8 * C ≤ r := by nlinarith
@@ -681,7 +681,7 @@ theorem sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_unitSectionConnection 
       32 * C / √r * (√(∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M) +
         √((c₀ ^ 2 + 1) * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have h := integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConnection o hQ hkl
     hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
