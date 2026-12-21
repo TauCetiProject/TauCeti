@@ -280,14 +280,14 @@ theorem coeff_mul_add_of_forall_le [NonUnitalNonAssocSemiring R] {x y : HahnSeri
 
 /-- **Locality of products**: if `x` is supported at nonnegative exponents, the coefficient of
 `x * y` at `a` only depends on the coefficients of `y` at exponents at most `a`. -/
-theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocRing R] {x y y' : HahnSeries Γ R} {a : Γ}
-    (hx : ∀ i ∈ x.support, 0 ≤ i) (h : ∀ j ≤ a, y.coeff j = y'.coeff j) :
+theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocSemiring R] {x y y' : HahnSeries Γ R}
+    {a : Γ} (hx : ∀ i ∈ x.support, 0 ≤ i) (h : ∀ j ≤ a, y.coeff j = y'.coeff j) :
     (x * y).coeff a = (x * y').coeff a := by
-  rw [← sub_eq_zero, ← coeff_sub, ← mul_sub, coeff_mul]
-  refine Finset.sum_eq_zero fun ij hij ↦ ?_
+  have hs := y.isPWO_support.union y'.isPWO_support
+  rw [coeff_mul_right' hs Set.subset_union_left, coeff_mul_right' hs Set.subset_union_right]
+  refine Finset.sum_congr rfl fun ij hij ↦ ?_
   obtain ⟨hi, -, hsum⟩ := Finset.mem_antidiagonal.mp hij
-  have hj : ij.2 ≤ a := hsum ▸ le_add_of_nonneg_left (hx _ hi)
-  rw [coeff_sub, h _ hj, sub_self, mul_zero]
+  rw [h _ (hsum ▸ le_add_of_nonneg_left (hx _ hi))]
 
 /-- If `x` is supported at exponents at least `a` and `y` at exponents at least `b`, then `x * y`
 is supported at exponents at least `a + b`. -/

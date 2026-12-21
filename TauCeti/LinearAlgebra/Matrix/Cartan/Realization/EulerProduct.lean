@@ -90,8 +90,9 @@ variable {σ : Type*} {w : σ → Dual K H}
 /-! ### Partitions -/
 
 private theorem weight_mem_posRootCone (hw : R.IsPartitionFamily w) (n : σ →₀ ℕ) :
-    Finsupp.weight w n ∈ R.posRootCone :=
-  Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hw.mem_posRootCone i)
+    Finsupp.weight w n ∈ R.posRootCone := by
+  rw [Finsupp.weight_apply]
+  exact Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦ Submodule.smul_mem _ _ (hw.mem_posRootCone i)
 
 /-- Removing part of a partition leaves an element of `Q₊`. -/
 private theorem weight_sub_weight_mem (hw : R.IsPartitionFamily w) {m n : σ →₀ ℕ} (hmn : m ≤ n) :
@@ -156,10 +157,7 @@ theorem IsPartitionFamily.finite_setOf_weight_eq (hw : R.IsPartitionFamily w) (�
 
 private theorem finite_avoiding (hw : R.IsPartitionFamily w) (F : Finset σ) (ν : Dual K H) :
     Finite {n : σ →₀ ℕ // Disjoint n.support F ∧ Finsupp.weight w n = ν} :=
-  have := (hw.finite_setOf_weight_eq ν).to_subtype
-  Finite.of_injective
-    (fun n ↦ (⟨n.val, n.property.2⟩ : {n : σ →₀ ℕ | Finsupp.weight w n = ν}))
-    fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h :)
+  ((hw.finite_setOf_weight_eq ν).inter_of_right {n | Disjoint n.support F}).to_subtype
 
 /-- Splitting the partitions avoiding `F` according to whether they use `i`: those that do not
 avoid `insert i F`, and removing one copy of `w i` from the others is a bijection onto the
@@ -268,7 +266,7 @@ variable [Finite I] (S : Type*)
 
 section PartitionSeries
 
-variable [Semiring S]
+variable [AddMonoidWithOne S]
 
 /-- The series of the partitions avoiding the indices in `F`, an auxiliary interpolation between
 the partition series (`F = ∅`) and `1` (`F` containing every `i` with `w i ≤ ν`, at `e^{-ν}`). -/
@@ -380,14 +378,10 @@ theorem coeff_eulerProduct (hw : R.IsPartitionFamily w) {ν : Dual K H} {s : Fin
     (hs : ∀ i, ν - w i ∈ R.posRootCone → i ∈ s) :
     (eulerProduct S hw).coeff (toConeExponent (-ν)) =
       (∏ i ∈ s, (1 - R.formalExp S (.ofAdd (-w i)))).coeff (toConeExponent (-ν)) := by
-  classical
-  have h₀ : ∀ i, ν - w i ∈ R.posRootCone → i ∈ (hw.finite_setOf_sub_mem (-(-ν))).toFinset :=
-    fun i hi ↦ by simpa using hi
-  rw [eulerProduct, HahnSeries.coeff_ofConeBounded,
-    coeff_prod_eq_of_subset S hw Finset.inter_subset_left fun i hi ↦
-      Finset.mem_inter.mpr ⟨h₀ i hi, hs i hi⟩,
-    coeff_prod_eq_of_subset S hw Finset.inter_subset_right fun i hi ↦
-      Finset.mem_inter.mpr ⟨h₀ i hi, hs i hi⟩]
+  rw [eulerProduct, HahnSeries.coeff_ofConeBounded]
+  exact (coeff_prod_eq_of_subset S hw
+    (Set.Finite.toFinset_subset.mpr fun i hi ↦ hs i (by simpa using hi))
+    fun i hi ↦ by simpa using hi).symm
 
 /-- **The partition series inverts the Euler product**:
 `(∑_ν p(ν) e^{-ν}) ∏ᵢ (1 - e^{-wᵢ}) = 1`. -/
@@ -422,11 +416,9 @@ theorem isUnit_eulerProduct (hw : R.IsPartitionFamily w) : IsUnit (eulerProduct 
 /-- The inverse of the Euler product is the partition series:
 `∏ᵢ (1 - e^{-wᵢ})⁻¹ = ∑_ν p(ν) e^{-ν}`. -/
 theorem ringInverse_eulerProduct (hw : R.IsPartitionFamily w) :
-    Ring.inverse (eulerProduct S hw) = partitionSeries S hw := by
-  calc Ring.inverse (eulerProduct S hw)
-      = Ring.inverse (eulerProduct S hw) * (eulerProduct S hw * partitionSeries S hw) := by
-        rw [mul_comm (eulerProduct S hw), partitionSeries_mul_eulerProduct, mul_one]
-    _ = partitionSeries S hw := Ring.inverse_mul_cancel_left _ _ (isUnit_eulerProduct S hw)
+    Ring.inverse (eulerProduct S hw) = partitionSeries S hw :=
+  (left_inv_eq_right_inv (partitionSeries_mul_eulerProduct S hw)
+    (Ring.mul_inverse_cancel _ (isUnit_eulerProduct S hw))).symm
 
 end EulerProduct
 
