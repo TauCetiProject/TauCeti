@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Topology
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Alternating.LinearDependent
 
@@ -16,16 +17,18 @@ import TauCeti.LinearAlgebra.Alternating.LinearDependent
 This file collects general API lemmas for `ContinuousAlternatingMap` (and related maps on
 `ContinuousMultilinearMap` and `ContinuousLinearMap`):
 
-* **Pullback and postcomposition:** functoriality of `compContinuousLinearMap` and
-  `compContinuousAlternatingMap`, compatibility with `toContinuousMultilinearMap`, linearity of
-  pullback (`ContinuousAlternatingMap.compContinuousLinearMapLinear`) and semilinearity of
-  postcomposition (`ContinuousLinearMap.compContinuousAlternatingMapSemilinear`) over additional
-  scalars acting on the codomain, and evaluation of `pr₁^* ω₁ + pr₂^* ω₂` on a product.
+* **Pullback and postcomposition:** functoriality of `compContinuousLinearMap` and the identity
+  law for `compContinuousAlternatingMap`, compatibility with `toContinuousMultilinearMap`,
+  linearity of pullback (`ContinuousAlternatingMap.compContinuousLinearMapLinear`) and
+  semilinearity of postcomposition (`ContinuousLinearMap.compContinuousAlternatingMapSemilinear`)
+  over additional scalars acting on the codomain, and evaluation of `pr₁^* ω₁ + pr₂^* ω₂` on a
+  product.
 * **Subsingleton and degree-one forms:** extensionality on constant families
   (`ContinuousAlternatingMap.ext_of_subsingleton`), vanishing criteria for `Fin 1` and
   `ofSubsingleton`.
 * **Operations on `Matrix.vecCons` arguments:** swapping the first two vectors, linearity and
-  oddness in the first and second arguments, and displacements along a shared vector.
+  oddness in the second argument, oddness in the first argument, and displacements along a shared
+  vector.
 * **Coordinate expansions of two-forms:** expanding a two-form in a basis (in the second argument,
   in both arguments, over ordered pairs `i < j`, in the standard basis of `ι → R`, and on `Fin 4`).
 * **Linear dependence and alternatization:** vanishing on linearly dependent families
@@ -305,29 +308,18 @@ theorem apply_vecCons_eq_sum_repr_lt {ι : Type*} [Fintype ι] [LinearOrder ι]
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
   have hzero (i : ι) : ω ![b i, b i] = 0 :=
     ω.map_eq_zero_of_eq ![b i, b i] (i := 0) (j := 1) rfl Fin.zero_ne_one
-  have hterm (i j : ι) :
-      (b.repr u i * b.repr v j) • ω ![b i, b j] =
-        (if i < j then (b.repr u i * b.repr v j) • ω ![b i, b j] else 0) +
-          (if j < i then (b.repr u i * b.repr v j) • ω ![b i, b j] else 0) := by
-    rcases lt_trichotomy i j with h | rfl | h
-    · simp [h, h.asymm]
-    · simp [hzero]
-    · simp [h, h.asymm]
-  rw [apply_vecCons_eq_sum_repr b]
-  trans ∑ i, ∑ j,
-      ((if i < j then (b.repr u i * b.repr v j) • ω ![b i, b j] else 0) +
-        if j < i then (b.repr u i * b.repr v j) • ω ![b i, b j] else 0)
-  · exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ hterm i j
-  simp_rw [Finset.sum_add_distrib]
-  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-    (f := fun i j ↦ if j < i then (b.repr u i * b.repr v j) • ω ![b i, b j] else 0)]
-  simp_rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_filter]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  -- Expand in the basis, fold the diagonal-vanishing double sum onto pairs `i < j`, and combine
+  -- each `(i, j)` term with its swapped `(j, i)` term by antisymmetry.
+  set c : ι → ι → N := fun i j ↦ (b.repr u i * b.repr v j) • ω ![b i, b j]
+  rw [apply_vecCons_eq_sum_repr b, ← Fintype.sum_prod_type' c,
+    TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun i ↦ by simp [c, hzero],
+    Finset.sum_filter, Fintype.sum_prod_type]
+  simp only [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   split_ifs
-  · rw [ω.apply_vecCons_swap (b i) (b j), smul_neg, ← sub_eq_add_neg, sub_smul]
-  · simp
+  · simp only [Prod.fst_swap, Prod.snd_swap, c, ω.apply_vecCons_swap (b i) (b j), smul_neg,
+      ← sub_eq_add_neg, sub_smul]
+  · rfl
 
 /-- **A two-form on a four-dimensional space in coordinates.** In the coordinates of a basis `b`
 indexed by `Fin 4`, a two-form `ω` is `ω(u, v) = ∑_{i < j} (uᵢ vⱼ - uⱼ vᵢ) ω(bᵢ, bⱼ)`. -/
