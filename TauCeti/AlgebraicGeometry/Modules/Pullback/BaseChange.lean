@@ -360,8 +360,7 @@ theorem isBaseChange_pullbackSections [M.IsQuasicoherent]
   have := Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have := IsScalarTower.to₁₃₄ R S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)
   have : Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
-    CommRingCat.isPushout_iff_isPushout.mp
-      (Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU)
+    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
   let e : Γ(Y, g ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, g ⁻¹ᵁ U)]
       Γ((pullback g).obj M, g ⁻¹ᵁ U) := g.pullbackSectionsEquiv M hU (hU.preimage g)
