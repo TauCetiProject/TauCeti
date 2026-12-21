@@ -17,9 +17,9 @@ has intrinsic dimension `1` exactly when it is invertible, that is when it has a
 (`TauCeti.intrinsicDimension_eq_one_iff_isInvertible`). In fact intrinsic dimension never lies
 strictly between `1` and `√2`: a nonzero object with a right dual and intrinsic dimension less
 than `√2` is already invertible (`TauCeti.isInvertible_of_intrinsicDimension_lt_sqrt_two`). This is
-consistent with Jones's index theorem, by which the intrinsic dimensions below `2` are the numbers
-`2 cos (π / n)` for `n ≥ 3`, the first two being `1` and `√2`; the argument here is direct and
-does not use it.
+consistent with Jones's index theorem, by which the intrinsic dimensions below `2` of nonzero
+objects with a right dual are the numbers `2 cos (π / n)` for `n ≥ 3`, the first two being `1` and
+`√2`; the argument here is direct and does not use it.
 
 These results are stated for solutions of the conjugate equations, that is exact pairings, so
 they also say that a solution with norm product less than `√2` consists of isomorphisms, and that
