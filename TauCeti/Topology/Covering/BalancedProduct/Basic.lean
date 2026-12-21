@@ -216,6 +216,17 @@ theorem mapRight_mk (f : A → B) (hf : ∀ (g : G) a, f (g • a) = g • f a) 
     mapRight f hf (mk G e a) = mk G e (f a) :=
   (rfl)
 
+/-- An injective equivariant map of labels induces an injective map of balanced products. -/
+theorem mapRight_injective {f : A → B} (hf : ∀ (g : G) a, f (g • a) = g • f a)
+    (hinj : Function.Injective f) : Function.Injective (mapRight (G := G) (E := E) f hf) := by
+  intro y y' h
+  induction y using Quotient.inductionOn with
+  | h x =>
+    induction y' using Quotient.inductionOn with
+    | h x' =>
+      obtain ⟨g, hg₁, hg₂⟩ := mk_eq_mk_iff.1 h
+      exact mk_eq_mk_iff.2 ⟨g, hg₁, hinj (by rw [hf, hg₂])⟩
+
 @[simp]
 theorem mapRight_id : mapRight (G := G) (E := E) (id : A → A) (fun _ _ => rfl) = id :=
   funext fun z => Quotient.inductionOn z fun _ => rfl

@@ -138,6 +138,15 @@ theorem characterRotationAction_smul_def (g : G) (z : EuclideanSpace ℝ ι × E
     g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z :=
   (rfl)
 
+/-- The action through characters preserves the standard symplectic form, since it acts by
+rotations. -/
+theorem stdSymplecticForm_smul_characterRotationAction (g : G)
+    (u w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    letI := characterRotationAction χ
+    stdSymplecticForm (g • u) (g • w) = stdSymplecticForm u w := by
+  rw [characterRotationAction_smul_def, characterRotationAction_smul_def]
+  exact stdSymplecticForm_weightRotation _ u w
+
 /-- The action through characters is real-linear. -/
 theorem smulCommClass_characterRotationAction :
     letI := characterRotationAction χ
