@@ -1067,6 +1067,48 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge {p q : ℕ}
         ((e p).symm α) ((e q).symm β)).trans (by simp [e]) |>.symm
   exact (congrArg Subtype.val hval).trans (exteriorPower.coe_wedge _ _)
 
+variable (T) in
+/-- Left multiplication by a logarithmic one-form, with target degree written as `n + 1`. -/
+noncomputable def logFormsWedgeLeft (α : logForms A R T (∏ i ∈ s, x i) 1) (n : ℕ) :
+    logForms A R T (∏ i ∈ s, x i) n →ₗ[R] logForms A R T (∏ i ∈ s, x i) (n + 1) :=
+  let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
+  (e (n + 1)).toLinearMap.comp <|
+    (TauCeti.ExteriorAlgebra.wedgeLeft (exteriorPower.oneEquiv R _ ((e 1).symm α)) n).comp
+      (e n).symm.toLinearMap
+
+/-- Under the exterior-power comparison, left wedge becomes multiplication. -/
+theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft {n : ℕ}
+    (α : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) n) :
+    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm
+      (logFormsWedgeLeft T b x s hs hreg hx α n β)).val =
+      ((exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).symm α).val *
+        ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm β).val := by
+  simp only [logFormsWedgeLeft, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply,
+    exteriorPower.ι_oneEquiv]
+
+/-- Inside the localized exterior algebra, left wedge is multiplication by the one-form. -/
+@[simp]
+theorem coe_logFormsWedgeLeft {n : ℕ}
+    (α : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) n) :
+    ((logFormsWedgeLeft T b x s hs hreg hx α n β : Forms A T (n + 1)) :
+        ExteriorAlgebra T Ω[T⁄A]) =
+      ((α : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) *
+        ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) := by
+  let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
+  suffices ∀ ξ : logForms A R T (∏ i ∈ s, x i) (n + 1),
+      ((e (n + 1)).symm ξ).val = ((e 1).symm α).val * ((e n).symm β).val →
+      ((ξ : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) =
+        ((α : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) *
+          ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) from
+    this _ (coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft b x s hs hreg hx α β)
+  rw [← Nat.add_comm 1 n]
+  intro ξ hξ
+  have he : ξ = logFormsWedge T b x s hs hreg hx 1 n α β :=
+    (e (1 + n)).symm.injective <| Subtype.ext <| hξ.trans
+      (coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge b x s hs hreg hx α β).symm
+  rw [he, coe_logFormsWedge]
+
 end WedgeComputations
 
 /-- In normal crossings coordinates, `logForms A R T (∏ i ∈ s, x i) n` is a free `R`-module. -/

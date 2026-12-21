@@ -420,6 +420,17 @@ theorem contractLeft_mem_exteriorPower (d : Module.Dual R M) {n : ℕ}
     · rw [Nat.add_sub_cancel] at ih
       exact ι_mul_mem_exteriorPower v ih
 
+/-- Left contraction by a functional as a linear map between successive exterior powers. -/
+noncomputable def contractLeftLinear (d : Module.Dual R M) (n : ℕ) :
+    ⋀[R]^(n + 1) M →ₗ[R] ⋀[R]^n M :=
+  (contractLeft (Q := (0 : QuadraticForm R M)) d).restrict fun x hx ↦
+    contractLeft_mem_exteriorPower d (n := n) (x := x) hx
+
+/-- The restricted contraction agrees with contraction in the exterior algebra. -/
+@[simp] theorem coe_contractLeftLinear (d : Module.Dual R M) (n : ℕ) (x : ⋀[R]^(n + 1) M) :
+    (contractLeftLinear d n x : ExteriorAlgebra R M) =
+      contractLeft (Q := (0 : QuadraticForm R M)) d x := (rfl)
+
 /-- **A double contraction annihilates exterior degrees below two.** -/
 theorem contractLeft_contractLeft_eq_zero_of_lt_two (d d' : Module.Dual R M) {n : ℕ} (hn : n < 2)
     {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^n M) :

@@ -118,17 +118,22 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
 
-/-- A product of generators has vanishing semilinear contraction when the scalar
-component of every factor is zero. -/
-theorem semilinearContraction_prod_map_ι_eq_zero (φ : M →ₛₗ[a] R' × M') (l : List M)
-    (h : ∀ m ∈ l, (φ m).fst = 0) :
-    semilinearContraction φ (l.map (ExteriorAlgebra.ι R)).prod = 0 := by
-  induction l with
-  | nil => simp
-  | cons m l ih =>
-    rw [List.map_cons, List.prod_cons, semilinearContraction_ι_mul,
-      h m (List.mem_cons_self ..), ih (fun n hn ↦ h n (List.mem_cons_of_mem _ hn)),
-      zero_smul, mul_zero, sub_zero]
+/-- If the scalar component is the image of a functional on the source, contract
+by this functional before applying the semilinear map on the vector component. -/
+theorem semilinearContraction_eq_semilinearMap_contractLeft (φ : M →ₛₗ[a] R' × M')
+    (d : Module.Dual R M) (h : ∀ m, (φ m).1 = a (d m)) (x : ExteriorAlgebra R M) :
+    semilinearContraction φ x =
+      semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ)
+        (contractLeft (Q := (0 : QuadraticForm R M)) d x) := by
+  induction x using CliffordAlgebra.left_induction with
+  | algebraMap r => simp [contractLeft_algebraMap]
+  | add x y hx hy => rw [map_add, hx, hy, map_add, map_add]
+  | ι_mul x m ih =>
+    -- The generator in Clifford left induction at the zero form is the exterior generator.
+    change semilinearContraction φ (ExteriorAlgebra.ι R m * x) = _
+    rw [semilinearContraction_ι_mul, contractLeft_ι_mul, map_sub, semilinearMap_smul,
+      map_mul, h, ih]
+    simp
 
 /-- Semilinear contraction vanishes whenever the scalar component `(φ m).fst` vanishes
 for all `m`. -/
