@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.MulChar.Circle
+public import TauCeti.NumberTheory.MulChar.Prod
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
@@ -23,7 +23,7 @@ and `0` on the other elements of `𝒪_S`.
 
 If `ν` has weight `e` and tame part `ψ` on `S` (`TauCeti.CMType.HasWeightTamePart`) and `S`
 contains no place together with its conjugate, then on `𝒪_S` the integral character is the
-character `x ↦ ∏_{v ∈ S} ψ_v(x mod v)` (`MulChar.circlePiCoprod`) of the reductions of `x`. In
+character `x ↦ ∏_{v ∈ S} ψ_v(x mod v)` (`MulChar.piCoprod`) of the reductions of `x`. In
 particular it is locally constant. Both hypotheses hold for a split tame character
 (`TauCeti.CMType.IsSplitTame.hasWeightTamePart` and `TauCeti.CMType.IsSplitTame.conjPlace_notMem`).
 
@@ -124,12 +124,14 @@ theorem semilocalIntegerCharacter_apply_units (h : Φ.HasWeightTamePart e ψ ν)
 theorem semilocalIntegerCharacter_apply (h : Φ.HasWeightTamePart e ψ ν)
     (hS : ∀ v ∈ S, v.conjPlace ∉ S) (x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
     semilocalIntegerCharacter S.finite_toSet ν x =
-      MulChar.circlePiCoprod ψ (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) := by
+      MulChar.piCoprod (fun v ↦ Circle.toUnits.comp (ψ v))
+        (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) := by
   by_cases hx : IsUnit x
   · obtain ⟨t, rfl⟩ := hx
     rw [h.semilocalIntegerCharacter_apply_units hS,
       ← (t.isUnit.map (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))))).unit_spec,
-      MulChar.circlePiCoprod_apply_units]
+      MulChar.piCoprod_apply_units]
+    simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
     -- both factors at `v` are `ψ_v` at the residue of the component of `t` at `v`
     refine Finset.prod_congr rfl fun v _ ↦ congrArg _ (congrArg _ (Units.ext ?_))
     simp only [MulEquiv.val_piUnits_apply, IsUnit.unit_spec, Units.coe_map,
@@ -145,7 +147,8 @@ theorem isLocallyConstant_semilocalIntegerCharacter (h : Φ.HasWeightTamePart e 
     (hS : ∀ v ∈ S, v.conjPlace ∉ S) :
     IsLocallyConstant (semilocalIntegerCharacter S.finite_toSet ν) := by
   have heq : ⇑(semilocalIntegerCharacter S.finite_toSet ν) =
-      MulChar.circlePiCoprod ψ ∘ piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) :=
+      MulChar.piCoprod (fun v ↦ Circle.toUnits.comp (ψ v)) ∘
+        piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) :=
     funext (h.semilocalIntegerCharacter_apply hS)
   rw [heq]
   exact (isLocallyConstant_piIntegersResidue S.finite_toSet).comp _
