@@ -29,7 +29,7 @@ Two facts give the subbundle:
   polynomial in the derivation induced by `J`, and in bundle coordinates that derivation is a
   continuous bilinear expression in the coordinates of `J` and of the form. The regularity
   statements are proved for forms along an arbitrary map into `M`, here the bundle projection
-  (`ContMDiffAt.aeval_alternatingDerivation_sectionAlong`);
+  (`ContMDiffWithinAt.aeval_alternatingDerivation_sectionAlong`);
 * the fibres have constant dimension (`TauCeti.SmoothAlmostComplexStructure.finrank_typeForms`).
   A complex linear isomorphism `(ℂᵐ, i) ≃ (T_x M, J x)` pulls the forms of type `(p,q)` for `J x`
   back to the forms of type `(p,q)` on `ℂᵐ` (`ContinuousLinearMap.typeFormsCongr`), so every fibre
@@ -69,81 +69,52 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 section SectionAlong
 
-variable [IsManifold I 1 M]
+variable [IsManifold I 1 M] {s : Set N}
 
 /-- Applying a fixed linear map to the values of forms along a map preserves `C^n` regularity. -/
-theorem _root_.ContMDiffAt.compContinuousAlternatingMap_sectionAlong (L : F →L[ℝ] G)
+theorem _root_.ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong (L : F →L[ℝ] G)
     {α : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Trivial M F (b z)}
-    (hα : ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+    (hα : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
       (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (α z)) z₀) :
-    ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (α z)) s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
       (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
         (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M G x) (b z)
-        (L.compContinuousAlternatingMap (α z))) z₀ := by
-  rw [contMDiffAt_continuousAlternatingMap_bundle] at hα ⊢
+        (L.compContinuousAlternatingMap (α z))) s z₀ := by
+  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hα ⊢
   refine ⟨hα.1, ((ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k)
-    L).contDiff.comp_contMDiffAt hα.2).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)⟩
-  ext v
-  simp [ContinuousAlternatingMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization]
-
-/-- The derivation of forms along a map, by a `C^n` endomorphism field of the tangent bundle read
-along the same map, preserves `C^n` regularity. -/
-theorem _root_.ContMDiffAt.alternatingDerivation_sectionAlong
-    {A : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
-    {α : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Trivial M F (b z)}
-    (hA : ContMDiffAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b z) (A (b z))) z₀)
-    (hα : ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (α z)) z₀) :
-    ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z)
-        ((A (b z)).alternatingDerivation (α z))) z₀ := by
-  classical
-  rw [contMDiffAt_hom_bundle] at hA
-  rw [contMDiffAt_continuousAlternatingMap_bundle] at hα ⊢
-  refine ⟨hα.1, (((ContinuousAlternatingMap.fderivCompContinuousLinearMapCLM F
-    (ContinuousLinearMap.id ℝ E) (ι := Fin k)).contDiff.comp_contMDiffAt hα.2).clm_apply
-      hA.2).congr_of_eventuallyEq ?_⟩
-  filter_upwards [hα.1.continuousAt.preimage_mem_nhds
-    ((trivializationAt E (TangentSpace I) (b z₀)).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (b z₀)))] with z hz
-  simpa only [Function.update_self, Function.comp_apply,
-    ContinuousAlternatingMap.fderivCompContinuousLinearMapCLM_apply] using
-    inCoordinates_alternatingDerivation A
-    (Function.update (0 : RoughForm I M F k) (b z) (α z)) (b z₀) (b z) hz
+    L).contDiff.comp_contMDiffWithinAt hα.2).congr (fun z _ ↦ ?_) ?_⟩ <;>
+  · ext v
+    simp [ContinuousAlternatingMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+      Trivial.continuousLinearMapAt_trivialization]
 
 /-- A complex polynomial in the derivation of forms along a map, by a `C^n` endomorphism field of
-the tangent bundle, preserves `C^n` regularity. -/
-theorem _root_.ContMDiffAt.aeval_alternatingDerivation_sectionAlong
+the tangent bundle read along the same map, preserves `C^n` regularity. -/
+theorem _root_.ContMDiffWithinAt.aeval_alternatingDerivation_sectionAlong
     {A : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
-    (hA : ContMDiffAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+    (hA : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b z) (A (b z))) z₀)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b z) (A (b z))) s z₀)
     (g : ℂ[X]) {α : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Trivial M F (b z)}
-    (hα : ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+    (hα : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
       (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (α z)) z₀) :
-    ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (α z)) s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
       (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
         (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z)
-        (aeval (A (b z)).alternatingDerivation g (α z))) z₀ := by
+        (aeval (A (b z)).alternatingDerivation g (α z))) s z₀ := by
   induction g using Polynomial.induction_on' generalizing α with
   | add g₁ g₂ h₁ h₂ =>
     simpa only [map_add, LinearMap.add_apply] using (h₁ hα).add_sectionAlong (h₂ hα)
   | monomial m c =>
     have hpow : ∀ (m : ℕ) {β : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Trivial M F (b z)},
-        ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+        ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
           (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-            (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (β z)) z₀ →
-        ContMDiffAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+            (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (β z)) s z₀ →
+        ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
           (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
             (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z)
-            (((A (b z)).alternatingDerivation ^ m) (β z))) z₀ := by
+            (((A (b z)).alternatingDerivation ^ m) (β z))) s z₀ := by
       intro m
       induction m with
       | zero => intro β hβ; simpa using hβ
@@ -152,10 +123,9 @@ theorem _root_.ContMDiffAt.aeval_alternatingDerivation_sectionAlong
         simpa only [pow_succ, mul_apply_eq_comp] using ih (hA.alternatingDerivation_sectionAlong hβ)
     -- `c • β` is `β` followed by multiplication by `c` on the coefficients.
     refine ((hpow m hα).compContinuousAlternatingMap_sectionAlong
-      ((c • ContinuousLinearMap.id ℂ F).restrictScalars ℝ)).congr_of_eventuallyEq
-        (.of_forall fun z ↦ congrArg (TotalSpace.mk' _ (b z))
-          (ContinuousAlternatingMap.ext fun v ↦ ?_))
-    simp [aeval_monomial, mul_apply_eq_comp]
+      ((c • ContinuousLinearMap.id ℂ F).restrictScalars ℝ)).congr (fun z _ ↦ ?_) ?_ <;>
+    · refine congrArg (TotalSpace.mk' _ (b _)) (ContinuousAlternatingMap.ext fun v ↦ ?_)
+      simp [aeval_monomial, mul_apply_eq_comp]
 
 end SectionAlong
 
@@ -172,10 +142,12 @@ theorem contMDiff_totalSpace_I_smul_complexForm :
         TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
           (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) v.proj
           (Complex.I • v.snd)) := fun _ ↦
-  (contMDiffAt_id.compContinuousAlternatingMap_sectionAlong
-    ((Complex.I • ContinuousLinearMap.id ℂ F).restrictScalars ℝ)).congr_of_eventuallyEq
-      (.of_forall fun v ↦ congrArg (TotalSpace.mk' _ v.proj)
-        (ContinuousAlternatingMap.ext fun w ↦ by simp))
+  contMDiffWithinAt_univ.1 <|
+    (contMDiffWithinAt_id.compContinuousAlternatingMap_sectionAlong
+      ((Complex.I • ContinuousLinearMap.id ℂ F).restrictScalars ℝ)).congr
+        (fun v _ ↦ congrArg (TotalSpace.mk' _ v.proj)
+          (ContinuousAlternatingMap.ext fun w ↦ by simp))
+        (congrArg (TotalSpace.mk' _ _) (ContinuousAlternatingMap.ext fun w ↦ by simp))
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℂ F]
 
@@ -217,10 +189,11 @@ theorem contMDiff_totalSpace_typeProjection :
           (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) ↦
         TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
           (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) v.proj
-          ((J.toEndomorphism v.proj).typeProjection p q v.snd)) := fun _ ↦ by
+          ((J.toEndomorphism v.proj).typeProjection p q v.snd)) := fun v₀ ↦ by
   simp only [ContinuousLinearMap.typeProjection_eq_aeval]
-  exact ContMDiffAt.aeval_alternatingDerivation_sectionAlong
-    (J.toEndomorphism.contMDiff.comp (Bundle.contMDiff_proj _)).contMDiffAt _ contMDiffAt_id
+  exact contMDiffWithinAt_univ.1 <|
+    ((J.toEndomorphism.contMDiff.comp (Bundle.contMDiff_proj _)) v₀).contMDiffWithinAt
+      |>.aeval_alternatingDerivation_sectionAlong _ contMDiffWithinAt_id
 
 variable [FiniteDimensional ℝ E]
 
