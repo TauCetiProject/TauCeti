@@ -214,7 +214,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
       Scheme.IdealSheafData.exists_coheight_one_closure_eq_preimage_blowupToBase hp hdimp
     by_cases hcl : IsClosed ({g ηp} : Set P.blowup)
     · obtain ⟨g', -, hg'⟩ :=
-        Scheme.IdealSheafData.exists_factor_blowup_of_closure_eq_preimage_of_isClosed_apply
+        Scheme.IdealSheafData.exists_blowupToBase_comp_eq_and_comp_eq_of_isClosed_apply
           hp hdimp hηp_cl g hcl P.blowupToBase (T'.toBase ≫ f) hg
       exact (Nat.find_min hne (hm ▸ Nat.lt_succ_self n) ⟨W', T', g', hT', hg'⟩).elim
     · have hg_ηp : P.blowupToBase (g ηp) = (T'.toBase ≫ f) p := by

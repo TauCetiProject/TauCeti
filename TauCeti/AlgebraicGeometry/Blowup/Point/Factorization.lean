@@ -178,7 +178,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 /-- A morphism that sends the exceptional generic point to a closed point descends along the
 projection of the regular point blowup. -/
-theorem exists_factor_blowup_of_closure_eq_preimage_of_isClosed_apply
+theorem exists_blowupToBase_comp_eq_and_comp_eq_of_isClosed_apply
     {W' Z Y : Scheme.{u}} [IsLocallyNoetherian W'] {p : W'} (hp : IsClosed ({p} : Set W'))
     [IsRegularLocalRing (W'.presheaf.stalk p)] (hdim : ringKrullDim (W'.presheaf.stalk p) = 2)
     {η : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}
