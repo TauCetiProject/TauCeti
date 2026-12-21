@@ -38,6 +38,12 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   map_preimage _ := (rfl)
   preimage_map _ := (rfl)
 
+/-- The embedding of the categorical pullback into the comma category is full. -/
+instance : (toComma F G).Full := (fullyFaithfulToComma F G).full
+
+/-- The embedding of the categorical pullback into the comma category is faithful. -/
+instance : (toComma F G).Faithful := (fullyFaithfulToComma F G).faithful
+
 /-- A faithful second functor makes the first projection faithful on morphisms. -/
 theorem hom_ext_of_faithful {F : A ⥤ B} {G : C ⥤ B} [G.Faithful] {x y : F ⊡ G}
     {a b : x ⟶ y} (h : a.fst = b.fst) : a = b := by

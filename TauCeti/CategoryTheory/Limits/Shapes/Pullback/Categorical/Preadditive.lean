@@ -129,6 +129,9 @@ variable [Preadditive A] [Preadditive B] [Preadditive C] [F.Additive] [G.Additiv
 instance instPreadditive : Preadditive (F ⊡ G) :=
   Preadditive.ofFullyFaithful (fullyFaithfulToComma F G)
 
+/-- The comma embedding is additive for the transported preadditive structure. -/
+instance : (toComma F G).Additive := (fullyFaithfulToComma F G).additive_ofFullyFaithful
+
 variable {F G}
 
 @[simp] lemma add_fst {x y : F ⊡ G} (f g : x ⟶ y) : (f + g).fst = f.fst + g.fst := (rfl)
@@ -173,17 +176,6 @@ instance instHasBinaryBiproducts [HasBinaryBiproducts A] [HasBinaryBiproducts C]
   has_binary_biproduct x y :=
     HasBinaryBiproduct.mk ⟨binaryBicone x y, binaryBiconeIsBilimit x y⟩
 
-private theorem mapBiprod_comp_iso {X : Type u₄} [Category.{v₄} X] [HasZeroMorphisms X]
-    (H : X ⥤ A) [H.PreservesZeroMorphisms] [PreservesBinaryBiproducts H]
-    (x y : X) [HasBinaryBiproduct x y] [HasBinaryBiproduct (H.obj x) (H.obj y)] :
-    F.mapIso (H.mapBiprod x y) ≪≫ F.mapBiprod (H.obj x) (H.obj y) =
-      (H ⋙ F).mapBiprod x y := by
-  apply Iso.ext
-  rw [Iso.trans_hom, Functor.mapIso_hom, H.mapBiprod_hom, biprod.map_lift_mapBiprod,
-    Functor.mapBiprod_hom]
-  -- Both lifts use the maps of the projections under the composite functor.
-  rfl
-
 /-- The comparison of the canonical binary biproduct is the biproduct of the two comparisons,
 transported along the projection and functor biproduct isomorphisms. -/
 theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ G) :
@@ -196,8 +188,8 @@ theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ 
   refine Eq.trans (b := eF ≪≫ biprod.mapIso x.iso y.iso ≪≫ eG.symm) ?_ ?_
   swap
   · exact congrArg₂ (fun a b ↦ a ≪≫ biprod.mapIso x.iso y.iso ≪≫ b.symm)
-      (mapBiprod_comp_iso (F := F) (π₁ F G) x y).symm
-      (mapBiprod_comp_iso (F := G) (π₂ F G) x y).symm
+      ((π₁ F G).mapBiprod_comp_iso F x y).symm
+      ((π₂ F G).mapBiprod_comp_iso G x y).symm
   apply Iso.ext
   apply (cancel_mono eG.hom).mp
   -- Express the composite isomorphism as the three underlying comparison maps.

@@ -36,4 +36,17 @@ instance (priority := 100) preservesBinaryBiproducts_comp (F : C ⥤ D) (G : D �
   preserves := { preserves := fun hb =>
     ⟨isBinaryBilimitOfPreserves G (isBinaryBilimitOfPreserves F hb)⟩ }
 
+/-- The binary biproduct comparison for a composite is the composite of the two comparisons. -/
+theorem _root_.CategoryTheory.Functor.mapBiprod_comp_iso (F : C ⥤ D) (G : D ⥤ E)
+    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
+    [PreservesBinaryBiproducts F] [PreservesBinaryBiproducts G]
+    (x y : C) [HasBinaryBiproduct x y] [HasBinaryBiproduct (F.obj x) (F.obj y)] :
+    G.mapIso (F.mapBiprod x y) ≪≫ G.mapBiprod (F.obj x) (F.obj y) =
+      (F ⋙ G).mapBiprod x y := by
+  apply Iso.ext
+  rw [Iso.trans_hom, Functor.mapIso_hom, F.mapBiprod_hom, biprod.map_lift_mapBiprod,
+    Functor.mapBiprod_hom]
+  -- Both lifts use the maps of the projections under the composite functor.
+  rfl
+
 end CategoryTheory.Limits
