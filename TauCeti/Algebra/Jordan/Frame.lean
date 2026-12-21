@@ -19,11 +19,10 @@ import TauCeti.Algebra.Ring.Idempotent.Basic
 # Refinement to a Jordan frame
 
 A Jordan frame (`IsJordanFrame`) is a complete system of primitive idempotents.
-Equivalently, each member of the system fixes only itself among nonzero
-idempotents under multiplication (`isJordanFrame_iff`).
-In a commutative ring, a nonzero idempotent is primitive exactly when it cannot
-be written as a sum of two nonzero orthogonal idempotents (`isPrimitive_iff`).
-This criterion requires subtraction but no unit, associativity or Jordan identity.
+Each member admits no decomposition into two nonzero orthogonal idempotents
+(`TauCeti.IsPrimitiveIdempotent`). Over a commutative ring, even without
+associativity, this is equivalent to each member fixing only itself among
+nonzero idempotents under multiplication (`isJordanFrame_iff`).
 
 Let a Jordan algebra be finitely generated and torsion-free as a module over an
 integral domain of characteristic different from two. Then
@@ -40,41 +39,23 @@ public section
 
 namespace TauCeti.Jordan
 
-/-- A nonzero idempotent `p` is primitive if every idempotent `q` satisfying
-`p * q = q` equals `0` or `p`. -/
-structure IsPrimitive {J : Type*} [CommMagma J] [Zero J] (p : J) : Prop where
-  /-- A primitive idempotent is nonzero. -/
-  ne_zero : p ≠ 0
-  /-- A primitive idempotent is idempotent. -/
-  isIdempotentElem : IsIdempotentElem p
-  /-- An idempotent fixed by multiplication by `p` is either `0` or `p`. -/
-  eq_zero_or_eq ⦃q : J⦄ : IsIdempotentElem q → p * q = q → q = 0 ∨ q = p
-
-/-- In a commutative ring, Jordan primitivity agrees with the criterion by
-orthogonal decomposition in `TauCeti.IsPrimitiveIdempotent`. -/
-theorem isPrimitive_iff {J : Type*} [NonUnitalNonAssocCommRing J] {p : J} :
-    IsPrimitive p ↔ IsPrimitiveIdempotent p := by
-  rw [isPrimitiveIdempotent_iff_eq_zero_or_eq]
-  exact ⟨fun h ↦ ⟨h.isIdempotentElem, h.ne_zero, fun _ hq hpq _ ↦ h.eq_zero_or_eq hq hpq⟩,
-    fun ⟨hp, hp₀, h⟩ ↦ ⟨hp₀, hp, fun q hq hpq ↦ h q hq hpq ((mul_comm q p).trans hpq)⟩⟩
-
 /-- A Jordan frame is a complete system whose members are primitive. -/
-structure IsJordanFrame {ι J : Type*} [Fintype ι] [NonAssocCommSemiring J] (p : ι → J) : Prop
+structure IsJordanFrame {ι J : Type*} [Fintype ι] [NonAssocSemiring J] (p : ι → J) : Prop
     extends IsCompleteSystem p where
   /-- Every member of a Jordan frame is primitive. -/
-  isPrimitive : ∀ i, IsPrimitive (p i)
+  isPrimitive : ∀ i, IsPrimitiveIdempotent (p i)
 
-/-- A family is a Jordan frame exactly when it is complete and each member is the
-only nonzero idempotent fixed by multiplication by that member. -/
-theorem isJordanFrame_iff {ι J : Type*} [Fintype ι] [NonAssocCommSemiring J] {p : ι → J} :
+/-- In a nonassociative commutative ring, a complete system is a Jordan frame exactly
+when each member fixes only itself among nonzero idempotents under multiplication. -/
+theorem isJordanFrame_iff {ι J : Type*} [Fintype ι] [NonAssocCommRing J] {p : ι → J} :
     IsJordanFrame p ↔ IsCompleteSystem p ∧
       ∀ i d, IsIdempotentElem d → p i * d = d → d ≠ 0 → d = p i := by
   constructor
   · exact fun hp ↦ ⟨hp.toIsCompleteSystem, fun i _ hd h hd₀ ↦
-      ((hp.isPrimitive i).eq_zero_or_eq hd h).resolve_left hd₀⟩
+      ((hp.isPrimitive i).eq_zero_or_eq hd h ((mul_comm _ _).trans h)).resolve_left hd₀⟩
   · rintro ⟨hp, h⟩
-    exact ⟨hp, fun i ↦ ⟨hp.nonzero i, hp.isIdempotentElem i,
-      fun d hd he ↦ or_iff_not_imp_left.mpr (h i d hd he)⟩⟩
+    exact ⟨hp, fun i ↦ isPrimitiveIdempotent_of_eq_zero_or_eq (hp.isIdempotentElem i)
+      (hp.nonzero i) fun d hd he _ ↦ or_iff_not_imp_left.mpr (h i d hd he)⟩
 
 namespace IsCompleteSystem
 
@@ -145,15 +126,15 @@ theorem exists_frame_refinement [Fintype ι] {p : ι → J} (hp : IsCompleteSyst
     simpa only [Fintype.card_fin] using (hq.linearIndependent (R := K)).fintype_card_le_finrank
   -- A proper split would give a longer refinement with the same fibre sums.
   obtain ⟨q, f, hq, hf⟩ := Nat.sSup_mem hS hb
+  -- The scalar ring supplies additive inverses for splitting.
+  let : NonAssocCommRing J :=
+    { ‹NonAssocCommSemiring J›, Module.addCommMonoidToAddCommGroup K (M := J) with }
   refine ⟨_, q, f, isJordanFrame_iff.mpr ⟨hq, ?_⟩, hf⟩
   intro k d hd hkd hd0
   by_contra hdq
   have h2 : IsSMulRegular J (2 : ℕ) := by
     rw [← isSMulRegular_natCast_iff (R := K), Nat.cast_ofNat]
     exact IsSMulRegular.of_ne_zero (NeZero.ne (2 : K))
-  -- The scalar ring supplies additive inverses for splitting.
-  let : NonAssocCommRing J :=
-    { ‹NonAssocCommSemiring J›, Module.addCommMonoidToAddCommGroup K (M := J) with }
   obtain ⟨r, g, hr, hg⟩ := hq.exists_refinement_succ h2 f k hd hkd hd0 hdq
   have hsucc : sSup S + 1 ∈ S := ⟨r, g, hr, fun i ↦ (hf i).trans (hg i)⟩
   exact (Nat.not_succ_le_self _) (le_csSup hb hsucc)

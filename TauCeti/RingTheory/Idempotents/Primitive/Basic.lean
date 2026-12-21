@@ -100,6 +100,18 @@ structure IsPrimitiveIdempotent (e : A) : Prop where
   eq_zero_or_eq_zero_of_add {e₁ e₂ : A} (h₁ : IsIdempotentElem e₁) (h₂ : IsIdempotentElem e₂)
     (h₁₂ : e₁ * e₂ = 0) (h₂₁ : e₂ * e₁ = 0) (hsum : e₁ + e₂ = e) : e₁ = 0 ∨ e₂ = 0
 
+/-- A semiring carrying a primitive idempotent is nontrivial: that idempotent is nonzero. -/
+theorem IsPrimitiveIdempotent.nontrivial (he : IsPrimitiveIdempotent e) : Nontrivial A :=
+  ⟨e, 0, he.ne_zero⟩
+
+/-- The sum of two orthogonal primitive idempotents is not primitive: it splits into two nonzero
+orthogonal idempotents. -/
+theorem not_isPrimitiveIdempotent_add {f : A} (he : IsPrimitiveIdempotent e)
+    (hf : IsPrimitiveIdempotent f) (hef : e * f = 0) (hfe : f * e = 0) :
+    ¬ IsPrimitiveIdempotent (e + f) := fun h ↦
+  (h.eq_zero_or_eq_zero_of_add he.isIdempotentElem hf.isIdempotentElem hef hfe rfl).elim
+    he.ne_zero hf.ne_zero
+
 /-- A nonzero idempotent `e` is primitive if the only idempotents `f` with `ef = fe = f`
 are `0` and `e`. -/
 theorem isPrimitiveIdempotent_of_eq_zero_or_eq (he : IsIdempotentElem e) (h0 : e ≠ 0)
@@ -121,18 +133,6 @@ end NonUnitalNonAssocSemiring
 section Semiring
 
 variable {A : Type u} [Semiring A] {e : A}
-
-/-- A semiring carrying a primitive idempotent is nontrivial: that idempotent is nonzero. -/
-theorem IsPrimitiveIdempotent.nontrivial (he : IsPrimitiveIdempotent e) : Nontrivial A :=
-  ⟨e, 0, he.ne_zero⟩
-
-/-- The sum of two orthogonal primitive idempotents is not primitive: it splits into two nonzero
-orthogonal idempotents. -/
-theorem not_isPrimitiveIdempotent_add {f : A} (he : IsPrimitiveIdempotent e)
-    (hf : IsPrimitiveIdempotent f) (hef : e * f = 0) (hfe : f * e = 0) :
-    ¬ IsPrimitiveIdempotent (e + f) := fun h ↦
-  (h.eq_zero_or_eq_zero_of_add he.isIdempotentElem hf.isIdempotentElem hef hfe rfl).elim
-    he.ne_zero hf.ne_zero
 
 /-- Primitivity transports along a semiring isomorphism: a decomposition of `σ e` pulls back along
 `σ.symm` to a decomposition of `e`. -/
