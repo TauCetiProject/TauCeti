@@ -96,7 +96,8 @@ nonlinear gluing theorem. The main results are:
   transversality and local uniqueness of the glued cylinders at the negative end of data `D`, for
   the translated data `D(s - R, t)` and under hypotheses on `u`, `v` and `D` alone, as for their
   existence. The bounds asked of the cylindrical data of `u` are those of `D` at a large
-  negative `s`.
+  negative `s`. Their counterparts at the positive end, for the translated data `D(s + R, t)`, are
+  in `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.PositiveEnd`.
 
 The data `(J_t, 0, H_t)` at every point satisfy these hypotheses, so the gluing theorems for the
 cylindrical datum in `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` are derived from these.

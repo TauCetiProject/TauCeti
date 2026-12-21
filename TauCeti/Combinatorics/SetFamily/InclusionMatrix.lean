@@ -27,7 +27,8 @@ The spans `U_0 ⊆ U_1 ⊆ ⋯ ⊆ U_k` are nested and `U_k` is the whole space 
 `k`-element subsets. This filtration of the functions on the `k`-element subsets, with
 `dim U_j = C(n, j)` for `j + k ≤ n` (in particular for every `j ≤ k` when `2k ≤ n`), is the
 starting point of the spectral analysis of the Johnson scheme `J(n, k)`, whose eigenspaces are the
-orthogonal complements of `U_(j - 1)` in `U_j`.
+orthogonal complements of `U_(j - 1)` in `U_j`. The inclusion-row spans also characterize
+families with uniform containment counts.
 
 The proof of linear independence is by induction on `j`. A function `f` on the `j + 1`-element
 subsets whose sums over the subsets of every `k`-element set vanish is unchanged when one element
@@ -49,6 +50,8 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
 * `Finset.linearIndependent_containsVec`, `Finset.finrank_span_range_containsVec`: for `j ≤ k`
   and `j + k ≤ n`, the vectors `T.containsVec k` with `#T = j` are linearly independent and span a
   space of dimension `C(n, j)`.
+* `Finset.card_filter_subset_eq_iff_sum_eq_mul_sum`: uniform containment counts in a sample
+  are equivalent to density-scaled sums on the corresponding inclusion-row span.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
 * `Finset.span_image_containsVec_ssubset_le`: for `j ≤ k`, the indicators of the proper subsets
   of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
@@ -373,3 +376,56 @@ theorem span_range_containsVec_eq_top {j k : ℕ} (hjk : j ≤ k) (hn : Fintype.
     exact eq_top_iff.mpr fun v _ => Subsingleton.elim v 0 ▸ Submodule.zero_mem _
 
 end Finset
+
+open Finset
+
+namespace Set.powersetCard
+
+variable {α : Type*} [Fintype α] [DecidableEq α] {t k : ℕ}
+
+/-- Uniform containment counts are equivalent to the sample density sum identity on the
+real span of the inclusion rows of all `t`-sets. This includes the empty sample. -/
+theorem _root_.Finset.card_filter_subset_eq_iff_sum_eq_mul_sum
+    (Y : Finset (powersetCard α k)) :
+    (∀ T U : powersetCard α t, #{B ∈ Y | T.val ⊆ B.val} = #{B ∈ Y | U.val ⊆ B.val}) ↔
+      ∀ f ∈ Submodule.span ℝ (Set.range fun T : powersetCard α t => T.val.containsVec k),
+        ∑ B ∈ Y, f B = (#Y : ℝ) / Fintype.card (powersetCard α k) * ∑ B, f B := by
+  by_cases hk : k ≤ Fintype.card α
+  case neg =>
+    have hY : Y = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun B _ => hk (le_card B)
+    simp [hY]
+  have hrowZero (htk : ¬ t ≤ k) (T : powersetCard α t) : T.val.containsVec k = 0 :=
+    containsVec_eq_zero_of_lt_card (by simpa only [card_eq T] using lt_of_not_ge htk)
+  constructor
+  · intro h f hf
+    induction hf using Submodule.span_induction with
+    | mem g hg =>
+      obtain ⟨T, rfl⟩ := hg
+      by_cases htk : t ≤ k
+      · have hc := mul_choose_eq_of_card_filter_subset_eq htk (Y := Y) (fun U => h U T)
+        have hne : ((Fintype.card α).choose k : ℝ) ≠ 0 :=
+          Nat.cast_ne_zero.mpr (Nat.choose_ne_zero_iff.mpr hk)
+        simp only [containsVec_apply, sum_boole, card_filter_subset_val htk, fintypeCard]
+        rw [div_mul_eq_mul_div, eq_div_iff hne]
+        exact_mod_cast hc
+      · dsimp only
+        simp only [hrowZero htk T, Pi.zero_apply, sum_const_zero, mul_zero]
+    | zero => simp
+    | add f g _ _ hf hg =>
+      simp only [Pi.add_apply, sum_add_distrib, hf, hg, mul_add]
+    | smul a f _ hf =>
+      simp only [Pi.smul_apply, smul_eq_mul, ← mul_sum, hf]
+      rw [mul_left_comm a]
+  · intro h T U
+    have hamb : (∑ B, T.val.containsVec k B) = ∑ B, U.val.containsVec k B := by
+      by_cases htk : t ≤ k
+      · simp only [containsVec_apply, sum_boole, card_filter_subset_val htk]
+      · simp only [hrowZero htk T, hrowZero htk U, Pi.zero_apply, sum_const_zero]
+    have hT := h (T.val.containsVec k) (Submodule.subset_span ⟨T, rfl⟩)
+    have hU := h (U.val.containsVec k) (Submodule.subset_span ⟨U, rfl⟩)
+    rw [hamb] at hT
+    have heq := hT.trans hU.symm
+    simp only [containsVec_apply, sum_boole] at heq
+    exact_mod_cast heq
+
+end Set.powersetCard

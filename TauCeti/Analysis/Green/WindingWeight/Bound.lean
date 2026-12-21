@@ -108,7 +108,7 @@ theorem integral_abs_windingWeight_le (hab : a ≤ b)
   rw [← hγ.integral_norm_deriv_eq_eVariationOn_toReal hab]
   have hR0 : 0 ≤ R := dist_nonneg.trans (mem_closedBall.mp (hR a left_mem_uIcc))
   have hconstant : AbsolutelyContinuousOnInterval (fun _ : ℝ ↦ γ a) a b :=
-    (LipschitzWith.const (α := ℝ) (γ a)).lipschitzOnWith.absolutelyContinuousOnInterval
+    (LipschitzWith.const (X := ℝ) (γ a)).lipschitzOnWith.absolutelyContinuousOnInterval
   have hW := integral_norm_windingWeight_sub_le_cauchyPotential hab hconstant hγ rfl hclosed
     (fun _ _ ↦ hR a left_mem_uIcc) hR
   have hW' : (∫ z : ℂ, |windingWeight γ a b z|) ≤

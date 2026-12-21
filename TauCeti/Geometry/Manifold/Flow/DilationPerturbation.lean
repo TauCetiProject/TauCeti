@@ -274,8 +274,8 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
           returnDerivative (I := 𝓘(ℝ, E)) (v + a • W) g T₀ 0 =
             Real.exp a • returnDerivative (I := 𝓘(ℝ, E)) v g T₀ 0 := by
   obtain ⟨r, hr, hrv⟩ := Metric.eventually_nhds_iff_ball.1 (hvu.and hN)
-  have hu : u ≠ 0 :=
-    (hrv 0 (mem_ball_self hr)).1 ▸ apply_ne_zero_of_forall_flowOf_ne (I := 𝓘(ℝ, E)) hv hT₀ hmin
+  have hv0 : v 0 = u := hvu.self_of_nhds
+  have hu : u ≠ 0 := hv0 ▸ hv.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
   -- Dilate across the middle third of a short axis segment in the flow box.
   obtain ⟨σ, hball, hσ, hσT⟩ :=
@@ -311,7 +311,6 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
     · exact image_eq_zero_of_notMem_tsupport fun hW ↦ hχR t ⟨h.le, ht.2⟩ (htsW hW)
   obtain ⟨hw, hw_axis, hw_deriv⟩ := axis_add_smul_cutoff hℓ hΨ hs₀.le hs₁.le hσ.le hΨ₀ hΨ₁ hZ
     hZout hTDF hχ hχ1 hball hv (fun z hz ↦ (hrv z hz).1) a
-  have hv0 : v 0 = u := (hrv 0 (mem_ball_self hr)).1
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv hP hp
     (hv_axis σ hσσ).1 hw (hw_axis σ hσσ).1
     ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
@@ -444,7 +443,8 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   have hn : ((⊤ : ℕ∞) : ℕ∞ω) ≠ 0 := by simp
   -- In the chart `φ` the orbit runs along the axis `[0, σ] • u` with constant velocity `u`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
-    exists_partialDiffeomorph_axis hv (apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin) hT₀ hN
+    exists_partialDiffeomorph_axis hv
+      (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)

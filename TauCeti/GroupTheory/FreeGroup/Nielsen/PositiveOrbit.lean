@@ -63,6 +63,8 @@ coarse Nielsen orbit.
 * `TauCeti.mem_exteriorInversionGroup_iff`, `TauCeti.mem_orbit_exteriorInversionGroup_iff`: the
   elements of the exterior inversion group are the simultaneous conjugations and their products
   with `γ₋ᵢ`.
+* `TauCeti.mk_eq_mk_exteriorInversionGroup_iff`: equality of exterior classes is simultaneous
+  conjugacy, possibly after inverting both entries.
 * `TauCeti.exists_smul_inv_eq_conjAct_smul_inv`: positive Nielsen moves commute with `γ₋ᵢ` up to
   simultaneous conjugation; they commute with simultaneous conjugation on the nose
   (`TauCeti.apply_conjAct_smul_of_mem_positiveNielsenGroup` and the `SMulCommClass` instance).
@@ -274,6 +276,13 @@ theorem mem_orbit_exteriorInversionGroup_iff {x y : G × G} :
   · rintro ⟨g, rfl | rfl⟩
     · exact ⟨⟨_, mem_exteriorInversionGroup_iff.mpr ⟨g, Or.inl rfl⟩⟩, rfl⟩
     · exact ⟨⟨_, mem_exteriorInversionGroup_iff.mpr ⟨g, Or.inr rfl⟩⟩, rfl⟩
+
+/-- Two exterior classes are equal exactly when one pair is a simultaneous conjugate of the
+other or of its entrywise inverse. -/
+theorem mk_eq_mk_exteriorInversionGroup_iff {x y : G × G} :
+    (Quotient.mk _ x : orbitRel.Quotient (exteriorInversionGroup G) _) = Quotient.mk _ y ↔
+      ∃ g : ConjAct G, x = g • y ∨ x = g • y⁻¹ := by
+  rw [Quotient.eq, orbitRel_apply, mem_orbit_exteriorInversionGroup_iff]
 
 /-- The conjugacy class of the commutator is constant on orbits of the exterior inversion group. -/
 theorem isConj_commutatorElement_of_mem_orbit_exteriorInversionGroup {x y : G × G}

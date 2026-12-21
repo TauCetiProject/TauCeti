@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.MulChar.Prod
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.Basic
+
+/-!
+# The integral character of a character with a tame part
+
+Let `E` be a CM field, `ν` a continuous character of the norm-one ideles of `E` with values in the
+circle and `S` a finite set of finite places. The integral character of `ν` at `S`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.semilocalIntegerCharacter`) is the multiplicative
+character of the integers `𝒪_S = ∏_{v ∈ S} 𝒪_v` that is `t ↦ ν(t / conj t)` on the units of `𝒪_S`
+and `0` on the other elements of `𝒪_S`.
+
+If `ν` has weight `e` and tame part `ψ` on `S` (`TauCeti.CMType.HasWeightTamePart`) and `S`
+contains no place together with its conjugate, then on `𝒪_S` the integral character is the
+character `x ↦ ∏_{v ∈ S} ψ_v(x mod v)` (`MulChar.piCoprod`) of the reductions of `x`. In
+particular it is locally constant. Both hypotheses hold for a split tame character
+(`TauCeti.CMType.IsSplitTame.hasWeightTamePart` and `TauCeti.CMType.IsSplitTame.conjPlace_notMem`).
+
+## Main results
+
+* `TauCeti.CMType.HasWeightTamePart.semilocalIntegerCharacter_apply_units`,
+  `TauCeti.CMType.HasWeightTamePart.semilocalIntegerCharacter_apply`: for a character with tame
+  part `ψ` on `S`, where `S` contains no place together with its conjugate (so in particular no
+  place equal to its own conjugate), the integral character is the character `∏_{v ∈ S} ψ_v` of
+  the reduction.
+* `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: it is locally
+  constant.
+
+## References
+
+Adapted from `New.Exchange.SplitTameChar.localChar_apply_of_isUnit` and
+`New.Exchange.SplitTameChar.semilocalChar` in
+`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+it descends from https://github.com/lsernau/grh-lean). There the local character is evaluated on
+the integral elements of `E_S` directly, one place at a time, and the character is bundled with
+its tame part; here the integral character is a character of the subring `𝒪_S`, and it is
+identified with the character `∏_{v ∈ S} ψ_v` of the reduction for every character with a tame
+part on `S`, provided `S` contains no place together with its conjugate.
+-/
+
+public section
+
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
+
+namespace TauCeti
+
+namespace CMType
+
+open GlobalNumberFields GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
+  {e : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
+
+namespace HasWeightTamePart
+
+variable {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+
+/-- On a unit `t` of `∏_{v ∈ S} 𝒪_v`, the integral character of a character `ν` with tame part
+`ψ` on `S`, where `S` contains no place together with its conjugate, is
+`∏_{v ∈ S} ψ_v(t_v mod v)`. -/
+theorem semilocalIntegerCharacter_apply_units (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (t : (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))))ˣ) :
+    semilocalIntegerCharacter S.finite_toSet ν t = ∏ v : S,
+      (ψ v (Units.map (IsLocalRing.residue _).toMonoidHom
+        (Units.map (piIntegersEval E (S : Set (HeightOneSpectrum (𝓞 E))) v).toMonoidHom t)) :
+          ℂ) := by
+  -- the idele `a` with components `t` at `S` and `1` elsewhere is an integral unit
+  let t' := Units.map (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype.toMonoidHom t
+  let a : integralUnits (𝓞 E) E := ⟨_, extendByOneUnits_map_mem_integralUnits S.finite_toSet t⟩
+  have hz : IdeleGroup.toFiniteIdele (𝓞 E) E (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E
+      a)).val = ((a / star a : integralUnits (𝓞 E) E) : (FiniteAdeleRing (𝓞 E) E)ˣ) := by
+    rw [coe_ideleDivConj_ofFiniteIdele, IdeleGroup.toFiniteIdele_ofFiniteIdele, Subgroup.coe_div,
+      coe_star_integralUnits]
+  have hint : IdeleGroup.toFiniteIdele (𝓞 E) E (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E
+      a)).val ∈ integralUnits (𝓞 E) E := hz ▸ (a / star a).property
+  have ht' : (t : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).val = t' := by
+    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Subring.coe_subtype]
+  rw [HeckeCharacter.semilocalIntegerCharacter_apply_units, ht', semilocalCharacter_apply_units,
+    h.apply _ hint, Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
+      rw [coe_ideleDivConj_ofFiniteIdele, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele], one_mul]
+  refine (map_prod Circle.coeHom _ _).trans (Finset.prod_congr rfl fun v _ ↦ ?_)
+  refine congrArg _ (congrArg _ ?_)
+  -- at `v ∈ S` the reduction of `a / conj a` is that of `t_v`, as `a` is `1` at `conj v ∉ S`
+  have hstar : v.val.integralUnitsReduction (star a) = 1 :=
+    (v.val.integralUnitsReduction_star_eq_one_iff a).2 <|
+      v.val.conjPlace.integralUnitsReduction_eq_one_of_unitsProj_eq_one a <| Units.ext <| by
+        rw [FiniteAdeleRing.coe_unitsProj_apply]
+        exact extendByOneUnits_apply_of_notMem _ _ (by simpa using hS v v.property)
+  let u := (v.val.adicCompletionIntegers E).unitGroupMulEquiv.symm
+    (Units.map (piIntegersEval E _ v).toMonoidHom t)
+  have ha : (⟨_, hint⟩ : integralUnits (𝓞 E) E) = a / star a := Subtype.ext hz
+  rw [ha, map_div, hstar, div_one,
+    v.val.integralUnitsReduction_eq_of_unitsProj_eq a u (Units.ext ?_)]
+  · -- both sides are the residue of the component of `t` at `v`
+    ext
+    simp only [u, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+      MulEquiv.apply_symm_apply, Units.coe_map, RingHom.coe_toMonoidHom]
+    exact (IsLocalRing.residue_def _).symm
+  · -- `u` is the component of `t` at `v`
+    rw [FiniteAdeleRing.coe_unitsProj_apply, extendByOneUnits_apply_of_mem _ _ v.property]
+    simp only [u, ValuationSubring.coe_unitGroupMulEquiv_symm_apply, Units.coe_map,
+      RingHom.coe_toMonoidHom]
+    -- `v` is a point of the finset `S`, so simp lemmas stated over `(S : Set _)` need `exact`
+    exact (coe_piIntegersEval_apply v _).symm
+
+/-- **The integral character of a character with tame part on `S`.** If `ν` has tame part `ψ` on
+`S` and `S` contains no place together with its conjugate, then its integral character at `S` is
+`x ↦ ∏_{v ∈ S} ψ_v(x mod v)` on `∏_{v ∈ S} 𝒪_v`. -/
+theorem semilocalIntegerCharacter_apply (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
+    semilocalIntegerCharacter S.finite_toSet ν x =
+      MulChar.piCoprod (fun v ↦ Circle.toUnits.comp (ψ v))
+        (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) := by
+  -- `piIntegersResidue` is a local homomorphism; restate it with the reduction indexed by the
+  -- finset `S` rather than by its coercion to a set, as `MulChar.piCoprod` expects
+  have : IsLocalHom (show piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))) →+*
+      ∀ v : S, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E) from
+        piIntegersResidue E _) :=
+    ⟨fun _ ↦ isUnit_of_isUnit_piIntegersResidue⟩
+  -- both characters vanish off the units, so it suffices to compare them on units
+  suffices heq : semilocalIntegerCharacter S.finite_toSet ν =
+      (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v)).compLocalHom
+        (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E)))) from
+    DFunLike.congr_fun heq x
+  refine MulChar.ext fun t ↦ ?_
+  rw [h.semilocalIntegerCharacter_apply_units hS, MulChar.compLocalHom_apply,
+    ← (t.isUnit.map (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))))).unit_spec,
+    MulChar.piCoprod_apply_units]
+  simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
+  -- both factors at `v` are `ψ_v` at the residue of the component of `t` at `v`
+  refine Finset.prod_congr rfl fun v _ ↦ congrArg _ (congrArg _ (Units.ext ?_))
+  simp only [MulEquiv.val_piUnits_apply, IsUnit.unit_spec, Units.coe_map,
+    RingHom.coe_toMonoidHom]
+  -- as above, `piIntegersResidue_apply` is stated over `(S : Set _)`
+  exact (piIntegersResidue_apply _ _).symm
+
+/-- The integral character of a character with tame part on `S`, where `S` contains no place
+together with its conjugate, is locally constant on `∏_{v ∈ S} 𝒪_v`. -/
+theorem isLocallyConstant_semilocalIntegerCharacter (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) :
+    IsLocallyConstant (semilocalIntegerCharacter S.finite_toSet ν) := by
+  have heq : ⇑(semilocalIntegerCharacter S.finite_toSet ν) =
+      MulChar.piCoprod (fun v ↦ Circle.toUnits.comp (ψ v)) ∘
+        piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) :=
+    funext (h.semilocalIntegerCharacter_apply hS)
+  rw [heq]
+  exact (isLocallyConstant_piIntegersResidue S.finite_toSet).comp _
+
+end HasWeightTamePart
+
+end CMType
+
+end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.InvariantLattice
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
 
@@ -51,19 +52,17 @@ theorem exists_systemMatrix_eq_map_of_invariant (L : Submodule R M.carrier) [L.I
     (b : Basis ι R L) :
     ∃ B : GL ι R, M.systemMatrix (b.extendOfIsFullLattice K) =
       GeneralLinearGroup.map (algebraMap R K) B := by
-  let F := M.restrictFrobeniusEquiv hρ L hF hFinv
-  let : IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap (ρ : R →+* R)
-      (ModuleCat.of R L) (ModuleCat.of R L)).symm F.toLinearMap) :=
-    (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff ρ _).mpr F.bijective
-  let P := ofFrobenius (ModuleCat.of R L) F.toLinearMap
+  let P := M.restrictToSubmodule (algebraMap R K) (RingHom.ext hρ) L hF hFinv
+  -- By `restrictToSubmodule_carrier`, the basis `b` is a basis of `P.carrier = ModuleCat.of R L`.
   let B := P.systemMatrix b
   refine ⟨B, (M.systemMatrix_eq_iff _ _).mpr fun j ↦ ?_⟩
-  have hb : F (b j) = ∑ i, (B⁻¹).val i j • b i :=
-    (DFunLike.congr_fun (frobenius_ofFrobenius (ModuleCat.of R L) F.toLinearMap) (b j)).symm.trans
-      (P.frobenius_basis b j)
+  have hb : P.frobenius (b j) = ∑ i, (B⁻¹).val i j • b i := P.frobenius_basis b j
   calc
-    M.frobenius (b.extendOfIsFullLattice K j) = (F (b j) : M.carrier) := by
-      simp only [Basis.extendOfIsFullLattice_apply, F, coe_restrictFrobeniusEquiv_apply]
+    -- Restricting scalars leaves the underlying carrier of `M` unchanged.
+    M.frobenius (b.extendOfIsFullLattice K j) = (show M.carrier from (P.frobenius (b j)).val) := by
+      rw [Basis.extendOfIsFullLattice_apply]
+      exact (restrictToSubmodule_frobenius_val M (algebraMap R K) (RingHom.ext hρ) L hF hFinv
+        (b j)).symm
     _ = _ := by
       rw [hb, Submodule.coe_sum, ← map_inv]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -147,8 +146,19 @@ end Matrix
 
 section Operations
 
-variable [IsPrincipalIdealRing R] [IsFractionRing R K] {ρ : R ≃+* R}
+variable [IsFractionRing R K] {ρ : R ≃+* R}
   (hρ : Semiconj (algebraMap R K) ρ τ)
+
+include hρ in
+/-- The tensor unit has an invariant lattice in its standard basis. -/
+theorem HasInvariantLattice.tensorUnit :
+    (𝟙_ (FrobeniusModuleCat (τ : K →+* K))).HasInvariantLattice R := by
+  refine hasInvariantLattice_of_systemMatrix_eq_map hρ
+    (Module.Basis.singleton Unit K) (1 : GL Unit _) ?_
+  rw [map_one]
+  exact systemMatrix_tensorUnit (σ := (τ : K →+* K))
+
+variable [IsPrincipalIdealRing R]
 
 include hρ in
 /-- An invariant lattice provides integral coordinates indexed by the dimension of the module. -/

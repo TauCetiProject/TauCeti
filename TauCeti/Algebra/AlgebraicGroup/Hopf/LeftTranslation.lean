@@ -82,7 +82,7 @@ theorem lTensor_pointConjugationAlgHom_comul_rightTranslationAlgHom (g : WithCon
 
 end RightTranslation
 
-variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
+variable {R H : Type*} [CommSemiring R] [CommSemiring H] [_root_.HopfAlgebra R H]
 
 /-- Pullback by left translation by a base-valued point. -/
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
@@ -121,7 +121,7 @@ theorem leftTranslationAlgEquiv_of_isGroupLikeElem (g : WithConv (H →ₐ[R] R)
 
 /-- Precomposition by left translation multiplies an arbitrary algebra-valued point
 on the left by the constant translating point. -/
-theorem toConv_comp_leftTranslationAlgEquiv {A : Type*} [CommRing A] [Algebra R A]
+theorem toConv_comp_leftTranslationAlgEquiv {A : Type*} [CommSemiring A] [Algebra R A]
     (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
     toConv (x.ofConv.comp (leftTranslationAlgEquiv g).toAlgHom) =
       AlgHom.mapValue (Algebra.ofId R A) g * x := by
@@ -162,7 +162,7 @@ theorem leftTranslationAlgEquiv_inv (g : WithConv (H →ₐ[R] R)) :
 /-- Left translation by a base-valued point fixes a point valued in an algebra with injective
 structure map only when the translating point is the identity. Thus the left translation action
 of the rational points is free on algebra-valued points. -/
-theorem comp_leftTranslationAlgEquiv_eq_self_iff {A : Type*} [CommRing A] [Algebra R A]
+theorem comp_leftTranslationAlgEquiv_eq_self_iff {A : Type*} [CommSemiring A] [Algebra R A]
     (hA : Function.Injective (algebraMap R A)) (g : WithConv (H →ₐ[R] R)) (x : H →ₐ[R] A) :
     x.comp (leftTranslationAlgEquiv g).toAlgHom = x ↔ g = 1 := by
   have hmul := toConv_comp_leftTranslationAlgEquiv g (toConv x)
@@ -177,8 +177,8 @@ theorem comp_leftTranslationAlgEquiv_eq_self_iff {A : Type*} [CommRing A] [Algeb
 
 /-- Over a field `k`, left translation by a rational point `g ≠ 1` fixes no point valued in a
 residue field of `H`: the differences `leftTranslationAlgEquiv g a - a` generate the unit ideal. -/
-theorem span_range_leftTranslationAlgEquiv_sub_eq_top {k : Type*} [Field k] [_root_.HopfAlgebra k H]
-    {g : WithConv (H →ₐ[k] k)} (hg : g ≠ 1) :
+theorem span_range_leftTranslationAlgEquiv_sub_eq_top {k H : Type*} [Field k] [CommRing H]
+    [_root_.HopfAlgebra k H] {g : WithConv (H →ₐ[k] k)} (hg : g ≠ 1) :
     Ideal.span (Set.range fun a : H ↦ leftTranslationAlgEquiv g a - a) = ⊤ := by
   -- Otherwise the differences lie in a maximal ideal `m`, and translation by `g` fixes the
   -- point `H → H ⧸ m`.

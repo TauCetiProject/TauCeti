@@ -529,3 +529,41 @@ theorem isLeftLinear_counit :
 
 end CategoryTheory.Equivalence
 
+namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+open CategoryTheory MonoidalCategory
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
+
+/-- The fixed-source action functor is oplax left-linear with action associator lineators. -/
+@[instance_reducible] def actionRightOplaxLeftLinear (m : M) :
+    (actionRight C m).OplaxLeftLinear C where
+  δₗ X Y := (αₗ X Y m).hom
+  δₗ_naturality_left f Y := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change (f ▷ Y) ⊵ₗ m ≫ (αₗ _ Y m).hom = (αₗ _ Y m).hom ≫ f ⊵ₗ (Y ⊙ₗ m)
+    rw [whiskerRight_actionHomLeft]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  δₗ_naturality_right X _ _ f := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change (X ◁ f) ⊵ₗ m ≫ (αₗ X _ m).hom = (αₗ X _ m).hom ≫ X ⊴ₗ f ⊵ₗ m
+    rw [whiskerLeft_actionHomLeft]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  δₗ_associativity X Y Z := (associator_actionHom X Y Z m).symm
+  δₗ_unitality_inv Y := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change (λₗ (Y ⊙ₗ m)).inv = (λ_ Y).inv ⊵ₗ m ≫ (αₗ (𝟙_ C) Y m).hom
+    rw [← cancel_mono (λₗ (Y ⊙ₗ m)).hom]
+    simp only [Category.assoc, Iso.inv_hom_id]
+    rw [← leftUnitor_actionHom, ← comp_actionHomLeft, Iso.inv_hom_id, id_actionHomLeft]
+
+/-- The oplax lineator of the fixed-source action functor is its action associator. -/
+theorem actionRightOplaxLeftLinear_δₗ (m : M) (X Y : C) :
+    letI := actionRightOplaxLeftLinear (C := C) m
+    Functor.OplaxLeftLinear.δₗ (actionRight C m) X Y = (αₗ X Y m).hom := by
+  rfl
+
+end CategoryTheory.MonoidalCategory.MonoidalLeftAction

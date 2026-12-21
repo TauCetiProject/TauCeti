@@ -55,8 +55,8 @@ sections `Op_χ(d)` is the sum `Q` of the chart quantizations
 (`OpenPartialHomeomorph.sectionChartQuantization`) of the `dᵢ`, a classical operator of order
 `2 σ`. Read back through the charts and frames, the chart principal symbols add up to
 `∑ᵢ φᵢ(eᵢ x) (-r(x, ξ)) ^ σ • id = (-r(x, ξ)) ^ σ • id`
-(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`): in each chart,
-`qᵢ(eᵢ x, η) = -r(x, ξ)` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`):
+in each chart, `qᵢ(eᵢ x, η) = -r(x, ξ)` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`
 (`TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`).
 
 ## Main results
@@ -211,8 +211,9 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub
   refine ⟨∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
     (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ),
     sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt hφt d,
-    fun x ξ hξ r hr ↦ sectionClassicalPrincipalSymbol_sum_sectionChartQuantization b he ht g hφ
-      hφψ hθψ hθt hφt hb' hk' hpq heq hprin x hξ hr, fun s ↦ ?_⟩
+    fun x ξ hξ r hr ↦
+      sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul b he ht g hφ
+        hφψ hθψ hθt hφt hb' hk' hpq heq hprin x hξ hr, fun s ↦ ?_⟩
   · -- Apply Seeley's description to the chart readings of order `2 σ` of `u`, whose class in `L²`
     -- is that of `u`, and compose its remainder `L² → H^{2 (s / 2)}` with the inclusion into
     -- `H^s`.
