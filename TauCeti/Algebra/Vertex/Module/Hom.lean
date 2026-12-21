@@ -19,6 +19,9 @@ Identity and composition give concrete morphisms and satisfy the usual laws.
 If the underlying linear map is a linear equivalence, its inverse is also a
 weak-module morphism, and the two compositions are identity morphisms.
 
+The linear maps intertwining every mode form a submodule `Hom.submodule B C` of all linear
+maps, so `Hom B C` is a module over the scalar ring, and composition is bilinear.
+
 -/
 
 public section
@@ -179,6 +182,135 @@ theorem comp_symmOfLinearEquiv (f : Hom B C) (e : M ≃ₗ[R] N)
   ext y
   simp only [comp_apply, symmOfLinearEquiv_apply, id_apply, ← coe_toLinearMap,
     ← he, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+
+/-! ### Linear structure -/
+
+/-- The submodule of linear maps that intertwine every state mode. -/
+def submodule (B : A.WeakModule M) (C : A.WeakModule N) : Submodule R (M →ₗ[R] N) where
+  carrier := {f | ∀ (a : V) (n : ℤ) (x : M),
+    f (((B.field a)[[n]]) x) = ((C.field a)[[n]]) (f x)}
+  zero_mem' _ _ _ := by simp
+  add_mem' hf hg a n x := by simp [hf a n x, hg a n x]
+  smul_mem' r f hf a n x := by simp [hf a n x]
+
+/-- A linear map lies in `Hom.submodule B C` exactly when it intertwines every state mode. -/
+@[simp]
+theorem mem_submodule_iff {f : M →ₗ[R] N} :
+    f ∈ submodule B C ↔ ∀ (a : V) (n : ℤ) (x : M),
+      f (((B.field a)[[n]]) x) = ((C.field a)[[n]]) (f x) := Iff.rfl
+
+/-- Weak-module morphisms are the elements of the submodule of mode-intertwining maps. -/
+def equivSubmodule (B : A.WeakModule M) (C : A.WeakModule N) : Hom B C ≃ submodule B C where
+  toFun f := ⟨f.toLinearMap, f.map_ncoeff_field_apply⟩
+  invFun f := ⟨f.val, f.property⟩
+
+/-- The element of `Hom.submodule B C` given by a morphism is its underlying linear map. -/
+@[simp]
+theorem coe_equivSubmodule_apply (f : Hom B C) :
+    (equivSubmodule B C f : M →ₗ[R] N) = f.toLinearMap := (rfl)
+
+instance : AddCommGroup (Hom B C) := fast_instance% (equivSubmodule B C).addCommGroup
+
+instance : Module R (Hom B C) := fast_instance% (equivSubmodule B C).addEquiv.module R
+
+/-- The zero morphism has zero underlying linear map. -/
+@[simp]
+theorem toLinearMap_zero : (0 : Hom B C).toLinearMap = 0 := (rfl)
+
+/-- The zero morphism is the zero function. -/
+@[simp]
+theorem coe_zero : ⇑(0 : Hom B C) = 0 := (rfl)
+
+/-- The zero morphism vanishes at every vector. -/
+theorem zero_apply (x : M) : (0 : Hom B C) x = 0 := (rfl)
+
+/-- A sum of morphisms has the sum of the underlying linear maps. -/
+@[simp]
+theorem toLinearMap_add (f g : Hom B C) :
+    (f + g).toLinearMap = f.toLinearMap + g.toLinearMap := (rfl)
+
+/-- A sum of morphisms has the sum of the underlying functions. -/
+@[simp]
+theorem coe_add (f g : Hom B C) : ⇑(f + g) = ⇑f + ⇑g := (rfl)
+
+/-- A sum of morphisms has the sum of the values. -/
+theorem add_apply (f g : Hom B C) (x : M) : (f + g) x = f x + g x := (rfl)
+
+/-- The negative of a morphism has the negated underlying linear map. -/
+@[simp]
+theorem toLinearMap_neg (f : Hom B C) : (-f).toLinearMap = -f.toLinearMap := (rfl)
+
+/-- The negative of a morphism has the negated underlying function. -/
+@[simp]
+theorem coe_neg (f : Hom B C) : ⇑(-f) = -⇑f := (rfl)
+
+/-- The negative of a morphism has the negated values. -/
+theorem neg_apply (f : Hom B C) (x : M) : (-f) x = -f x := (rfl)
+
+/-- A difference of morphisms has the difference of the underlying linear maps. -/
+@[simp]
+theorem toLinearMap_sub (f g : Hom B C) :
+    (f - g).toLinearMap = f.toLinearMap - g.toLinearMap := (rfl)
+
+/-- A difference of morphisms has the difference of the underlying functions. -/
+@[simp]
+theorem coe_sub (f g : Hom B C) : ⇑(f - g) = ⇑f - ⇑g := (rfl)
+
+/-- A difference of morphisms has the difference of the values. -/
+theorem sub_apply (f g : Hom B C) (x : M) : (f - g) x = f x - g x := (rfl)
+
+/-- A scalar multiple of a morphism has the scaled underlying linear map. -/
+@[simp]
+theorem toLinearMap_smul (r : R) (f : Hom B C) : (r • f).toLinearMap = r • f.toLinearMap := (rfl)
+
+/-- A scalar multiple of a morphism has the scaled underlying function. -/
+@[simp]
+theorem coe_smul (r : R) (f : Hom B C) : ⇑(r • f) = r • ⇑f := (rfl)
+
+/-- A scalar multiple of a morphism has the scaled values. -/
+theorem smul_apply (r : R) (f : Hom B C) (x : M) : (r • f) x = r • f x := (rfl)
+
+/-- Composing with the zero morphism on the right gives zero. -/
+@[simp]
+theorem comp_zero (g : Hom C D) :
+    g.comp (0 : Hom B C) = 0 := by
+  ext x
+  simp
+
+/-- Composing with the zero morphism on the left gives zero. -/
+@[simp]
+theorem zero_comp (f : Hom B C) :
+    (0 : Hom C D).comp f = 0 := by
+  ext x
+  simp
+
+/-- Composition is additive in the first morphism applied. -/
+@[simp]
+theorem comp_add (g : Hom C D) (f f' : Hom B C) :
+    g.comp (f + f') = g.comp f + g.comp f' := by
+  ext x
+  simp
+
+/-- Composition is additive in the second morphism applied. -/
+@[simp]
+theorem add_comp (g g' : Hom C D) (f : Hom B C) :
+    (g + g').comp f = g.comp f + g'.comp f := by
+  ext x
+  simp
+
+/-- Composition commutes with scalars in the first morphism applied. -/
+@[simp]
+theorem comp_smul (g : Hom C D) (r : R) (f : Hom B C) :
+    g.comp (r • f) = r • g.comp f := by
+  ext x
+  simp
+
+/-- Composition commutes with scalars in the second morphism applied. -/
+@[simp]
+theorem smul_comp (r : R) (g : Hom C D) (f : Hom B C) :
+    (r • g).comp f = r • g.comp f := by
+  ext x
+  simp
 
 end Hom
 end TauCeti.FormalVertexAxioms.WeakModule

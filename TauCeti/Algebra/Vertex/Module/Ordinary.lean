@@ -56,6 +56,9 @@ algebra, fusion) rest on.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.exact_weightSpaceMap` and
   `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.finrank_weightSpace_eq_add`: exactness and
   dimension additivity at every weight.
+* `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.hom_ext` and
+  `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.bijective_iff_forall_weightSpaceMap`:
+  equality and bijectivity of morphisms are detected on weight spaces.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.restrict` and
   `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.quotient`: stable submodules and their
   quotients are ordinary.
@@ -174,6 +177,20 @@ theorem weightSpaceMap_comp (g : Hom C D) (f : Hom B C) (α : K) :
   ext x
   simp
 
+/-- The induced map on weight spaces is additive in the morphism. -/
+@[simp]
+theorem weightSpaceMap_add (f g : Hom B C) (α : K) :
+    (f + g).weightSpaceMap α = f.weightSpaceMap α + g.weightSpaceMap α := by
+  ext x
+  simp
+
+/-- The induced map on weight spaces is linear in the morphism. -/
+@[simp]
+theorem weightSpaceMap_smul (r : K) (f : Hom B C) (α : K) :
+    (r • f).weightSpaceMap α = r • f.weightSpaceMap α := by
+  ext x
+  simp
+
 /-- An injective morphism is injective on every weight space. -/
 theorem injective_weightSpaceMap {f : Hom B C} (hf : Function.Injective f) (α : K) :
     Function.Injective (f.weightSpaceMap α) := fun x y h ↦
@@ -269,6 +286,44 @@ theorem IsOrdinary.surjective_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdi
     exact y.property
   obtain ⟨x, hx, hxy⟩ := hy
   exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
+
+/-- Morphisms out of an ordinary module that agree on every weight space are equal. -/
+theorem IsOrdinary.hom_ext {B : A.WeakModule M} (hB : B.IsOrdinary) {C : A.WeakModule N}
+    {f g : Hom B C} (h : ∀ α, f.weightSpaceMap α = g.weightSpaceMap α) : f = g := by
+  have hle : ⨆ α, B.weightSpace α ≤ LinearMap.eqLocus f.toLinearMap g.toLinearMap :=
+    iSup_le fun α x hx ↦ congrArg Subtype.val (LinearMap.congr_fun (h α) ⟨x, hx⟩)
+  ext x
+  exact hle (hB.iSup_weightSpace_eq_top ▸ Submodule.mem_top)
+
+/-- **Injectivity is detected on weight spaces** for morphisms out of an ordinary module. -/
+theorem IsOrdinary.injective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : B.IsOrdinary) {C : A.WeakModule N} {f : Hom B C} :
+    Function.Injective f ↔ ∀ α, Function.Injective (f.weightSpaceMap α) := by
+  refine ⟨Hom.injective_weightSpaceMap, fun h ↦ ?_⟩
+  -- The kernel is homogeneous, and each of its homogeneous pieces vanishes.
+  rw [← Hom.coe_toLinearMap, ← LinearMap.ker_eq_bot, ← hB.iSup_inf_weightSpace_eq f.isStable_ker,
+    iSup_eq_bot]
+  refine fun α ↦ (Submodule.eq_bot_iff _).2 fun x ⟨hx, hxα⟩ ↦ ?_
+  have h0 : (⟨x, hxα⟩ : B.weightSpace α) = 0 := h α (Subtype.ext (by simpa using hx))
+  exact congrArg Subtype.val h0
+
+/-- **Surjectivity is detected on weight spaces** for morphisms between ordinary modules. -/
+theorem IsOrdinary.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : B.IsOrdinary) {C : A.WeakModule N} (hC : C.IsOrdinary) {f : Hom B C} :
+    Function.Surjective f ↔ ∀ α, Function.Surjective (f.weightSpaceMap α) := by
+  refine ⟨hB.surjective_weightSpaceMap, fun h ↦ ?_⟩
+  rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC.iSup_weightSpace_eq_top]
+  refine iSup_le fun α y hy ↦ ?_
+  obtain ⟨x, hx⟩ := h α ⟨y, hy⟩
+  exact ⟨x, congrArg Subtype.val hx⟩
+
+/-- A morphism of ordinary modules is bijective exactly when it is bijective on every weight
+space. -/
+theorem IsOrdinary.bijective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : B.IsOrdinary) {C : A.WeakModule N} (hC : C.IsOrdinary) {f : Hom B C} :
+    Function.Bijective f ↔ ∀ α, Function.Bijective (f.weightSpaceMap α) := by
+  simp only [Function.Bijective, forall_and, hB.injective_iff_forall_weightSpaceMap,
+    hB.surjective_iff_forall_weightSpaceMap hC]
 
 /-- **Exactness at each weight.** If two composable morphisms, the first out of an ordinary
 module, are exact on the underlying spaces, then they are exact on the weight spaces of every
