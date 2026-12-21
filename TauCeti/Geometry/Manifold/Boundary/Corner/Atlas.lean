@@ -9,10 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Corner.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd.HalfSpace
 public import TauCeti.Geometry.Manifold.Gluing.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.Diffeomorph.Prod
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
 # Rounding the corner of a product of manifolds with boundary

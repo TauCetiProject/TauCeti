@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.Analysis.Real.Sqrt
