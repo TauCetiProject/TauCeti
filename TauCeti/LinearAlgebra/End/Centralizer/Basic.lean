@@ -19,7 +19,7 @@ centralizer of `Set.range (Algebra.lsmul R R M)` with `Module.End A M`.
 When `s` generates `A`, `TauCeti.centralizerLsmulAlgEquivEnd` deduces the corresponding
 equivalence for `Algebra.lsmul R R M '' s` from `AlgHom.centralizer_image_of_adjoin_eq_top`.
 Specializing to a subalgebra `A` of `Module.End K N` identifies its centralizer with
-`Module.End A N` (`Subalgebra.centralizerAlgEquivEnd`); in particular, restricting scalars sends
+`Module.End A N` (`Subalgebra.centralizerEndAlgEquivEnd`); in particular, restricting scalars sends
 every `A`-linear endomorphism into the centralizer of `A`
 (`Subalgebra.restrictScalars_mem_centralizer`). All results use only semiring scalars and an
 additive commutative monoid, independently of semisimplicity or finiteness assumptions.
@@ -42,12 +42,15 @@ def centralizerRangeLsmulAlgEquivEnd :
   toFun f :=
     { toFun := f.val
       map_add' := f.val.map_add
-      map_smul' a x := (congrArg (fun g : Module.End R M => g x)
-        ((Subalgebra.mem_centralizer_iff R).1 f.property _ ⟨a, rfl⟩)).symm }
+      map_smul' a x := by
+        simpa only [mul_apply_eq_comp, Algebra.lsmul_apply, RingHom.id_apply] using
+          (congrArg (fun g : Module.End R M => g x)
+            ((Subalgebra.mem_centralizer_iff R).1 f.property _ ⟨a, rfl⟩)).symm }
   invFun f := ⟨f.restrictScalars R, (Subalgebra.mem_centralizer_iff R).2 <| by
     rintro _ ⟨a, rfl⟩
     ext x
-    exact (f.map_smul a x).symm⟩
+    simp only [mul_apply_eq_comp, Algebra.lsmul_apply, LinearMap.coe_restrictScalars,
+      f.map_smul]⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -106,38 +109,38 @@ namespace Subalgebra
 
 variable {K N : Type*} [CommSemiring K] [AddCommMonoid N] [Module K N]
 
+private theorem lsmul_eq_val (A : Subalgebra K (Module.End K N)) :
+    (Algebra.lsmul K K N : A →ₐ[K] Module.End K N) = A.val :=
+  AlgHom.ext fun _ => LinearMap.ext fun _ => by
+    rw [Algebra.lsmul_apply, Subalgebra.smul_def, Module.End.smul_def, Subalgebra.coe_val]
+
 /-- The centralizer of a subalgebra `A` of `Module.End K N` is the `K`-algebra of `A`-linear
 endomorphisms of `N`. -/
-def centralizerAlgEquivEnd (A : Subalgebra K (Module.End K N)) :
+def centralizerEndAlgEquivEnd (A : Subalgebra K (Module.End K N)) :
     centralizer K (A : Set (Module.End K N)) ≃ₐ[K] Module.End A N :=
-  (equivOfEq _ _ (by
-    have h (a : A) : Algebra.lsmul K K N a = a.val :=
-      LinearMap.ext fun x => by rw [Algebra.lsmul_apply, Subalgebra.smul_def, Module.End.smul_def]
-    congr 1
-    ext f
-    exact ⟨fun hf => ⟨⟨f, hf⟩, h ⟨f, hf⟩⟩,
-      by rintro ⟨a, rfl⟩; rw [h]; exact a.property⟩)).trans
+  (equivOfEq _ _ (congrArg (centralizer K) (by
+    rw [← AlgHom.coe_range, lsmul_eq_val, range_val]))).trans
     (TauCeti.centralizerRangeLsmulAlgEquivEnd K A N)
 
 /-- The centralizer equivalence preserves the underlying endomorphism. -/
 @[simp]
-theorem centralizerAlgEquivEnd_apply (A : Subalgebra K (Module.End K N))
+theorem centralizerEndAlgEquivEnd_apply (A : Subalgebra K (Module.End K N))
     (f : centralizer K (A : Set (Module.End K N))) (x : N) :
-    A.centralizerAlgEquivEnd f x = f.val x := by
-  simp [centralizerAlgEquivEnd]
+    A.centralizerEndAlgEquivEnd f x = f.val x := by
+  simp [centralizerEndAlgEquivEnd]
 
 /-- The inverse centralizer equivalence restricts scalars to `K`. -/
 @[simp]
-theorem centralizerAlgEquivEnd_symm_apply (A : Subalgebra K (Module.End K N))
+theorem centralizerEndAlgEquivEnd_symm_apply (A : Subalgebra K (Module.End K N))
     (g : Module.End A N) :
-    (A.centralizerAlgEquivEnd.symm g).val = g.restrictScalars K := by
-  simp [centralizerAlgEquivEnd]
+    (A.centralizerEndAlgEquivEnd.symm g).val = g.restrictScalars K := by
+  simp [centralizerEndAlgEquivEnd]
 
 /-- An endomorphism linear over a subalgebra of `Module.End K N` lies in its centralizer after
 restricting scalars to `K`. -/
 theorem restrictScalars_mem_centralizer (A : Subalgebra K (Module.End K N))
     (g : Module.End A N) :
     g.restrictScalars K ∈ centralizer K (A : Set (Module.End K N)) :=
-  A.centralizerAlgEquivEnd_symm_apply g ▸ (A.centralizerAlgEquivEnd.symm g).property
+  A.centralizerEndAlgEquivEnd_symm_apply g ▸ (A.centralizerEndAlgEquivEnd.symm g).property
 
 end Subalgebra

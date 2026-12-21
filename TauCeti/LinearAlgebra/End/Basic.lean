@@ -298,6 +298,9 @@ theorem Module.End.submonoid_unit_smul_apply {R M S : Type*} [Semiring R] [AddCo
     [Module R M] [SetLike S (Module.End R M)] [SubmonoidClass S (Module.End R M)] {s : S}
     (u : sˣ) (x : M) : u • x = u.val.val x := by
   rw [Units.smul_def]
+  -- The generic `SetLike` `SMul` instance from `Submonoid/MulAction` is definitionally
+  -- `(m : End R M) • x` and has no named unfolding lemma (`Submonoid.smul_def` covers only
+  -- `Submonoid`).
   exact Module.End.smul_def u.val.val x
 
 namespace Submodule
