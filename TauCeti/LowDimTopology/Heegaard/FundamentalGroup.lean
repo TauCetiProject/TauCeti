@@ -119,35 +119,6 @@ private theorem exists_fg_rank_le {A : Set M} (e : A ≃ₜ handlebody s.genus) 
     Group.fg_of_surjective (f := φ.symm.toMonoidHom) φ.symm.surjective
   exact ⟨this, (Group.rank_congr φ).trans_le (rank_fundamentalGroup_handlebody _).le⟩
 
-/-- **The cover of the van Kampen argument.** If `W` is relatively open in the second handlebody
-and contains the Heegaard surface, then the interiors of the union of the first handlebody with
-`W` and of the second handlebody cover the space. -/
-private theorem interior_union_interior_right_eq_univ {W : Set M}
-    (hW : IsOpen ((↑) ⁻¹' W : Set s.right)) (hLRW : s.left ∩ s.right ⊆ W) :
-    interior (s.left ∪ W) ∪ interior s.right = univ := by
-  have hLR (p : M) : p ∈ s.left ∪ s.right := s.union_eq_univ ▸ mem_univ p
-  obtain ⟨O, hO, hOW⟩ := isOpen_induced_iff.1 hW
-  have hint : O ∪ s.rightᶜ ⊆ interior (s.left ∪ W) := by
-    refine interior_maximal ?_ (hO.union s.isClosed_right.isOpen_compl)
-    rintro p (hpO | hpR)
-    · by_cases hpR : p ∈ s.right
-      · have hp : (⟨p, hpR⟩ : s.right) ∈ (↑) ⁻¹' O := hpO
-        rw [hOW] at hp
-        exact .inr hp
-      · exact .inl ((hLR p).resolve_right hpR)
-    · exact .inl ((hLR p).resolve_right hpR)
-  refine eq_univ_of_forall fun p ↦ ?_
-  by_cases hpR : p ∈ s.right
-  · by_cases hpL : p ∈ s.left
-    · have hp : (⟨p, hpR⟩ : s.right) ∈ (↑) ⁻¹' W := hLRW ⟨hpL, hpR⟩
-      rw [← hOW] at hp
-      exact .inl (hint (.inl hp))
-    · -- A point of the second handlebody off the first is off the frontier of the second.
-      refine .inr ?_
-      rw [← self_sdiff_frontier, ← s.inter_eq_frontier_right]
-      exact ⟨hpR, fun h ↦ hpL h.1⟩
-  · exact .inl (hint (.inr hpR))
-
 /-- The Heegaard surface carries the fundamental group of the first handlebody: at every point of
 `H₁ ∩ H₂`, the inclusion `H₁ ∩ H₂ → H₁` is surjective on fundamental groups. -/
 theorem fundamentalGroup_map_inclusion_inter_left_surjective (hE : finrank ℝ E = 3)
@@ -240,15 +211,6 @@ private theorem apply_mem_of_mem_union_image {P Q : Set M} {g : ℕ} (e : P ≃�
   rcases ha with haQ | ⟨b, hb, hba⟩
   · exact hSV ((hmem ⟨a, haP⟩).1 haQ)
   · rwa [(Subtype.ext hba.symm : (⟨a, haP⟩ : P) = b)]
-
-/-- The points of a handlebody `e : P ≃ₜ handlebody g` of `M` lying in `Q`, which correspond to
-the boundary surface, lie in the subset corresponding to a neighbourhood `V` of it. -/
-private theorem inter_subset_image {P Q : Set M} {g : ℕ} (e : P ≃ₜ handlebody g)
-    (hmem : ∀ p : P, (p : M) ∈ Q ↔ (e p : ℂ × ℝ) ∈ frontier (handlebody g))
-    {V : Set (handlebody g)}
-    (hSV : {x : handlebody g | (x : ℂ × ℝ) ∈ frontier (handlebody g)} ⊆ V) :
-    P ∩ Q ⊆ (↑) '' (e ⁻¹' V) :=
-  fun p hp ↦ ⟨⟨p, hp.1⟩, hSV ((hmem ⟨p, hp.1⟩).1 hp.2), rfl⟩
 
 end Collar
 
@@ -414,28 +376,6 @@ private theorem exists_homotopyEquiv_inter (hE : finrank ℝ E = 3)
     · have haL := (hLR a).resolve_right ha
       exact hHL (1, a) haL ▸ ⟨Subtype.coe_prop _, collarDeform_one_mem eL F hVL hmemL hF₁ a haL⟩
 
-/-- **The overlap of the thickened handlebodies is path connected.** If `V` is a path-connected
-neighbourhood of the boundary surface in the standard handlebody and `W₁`, `W₂` are the
-corresponding neighbourhoods of the Heegaard surface in the two handlebodies, then
-`(H₁ ∪ W₂) ∩ (H₂ ∪ W₁) = W₁ ∪ W₂` is path connected. -/
-private theorem isPathConnected_inter (hE : finrank ℝ E = 3) (eL : s.left ≃ₜ handlebody s.genus)
-    (eR : s.right ≃ₜ handlebody s.genus) {V : Set (handlebody s.genus)} (hVc : IsPathConnected V)
-    (hSV : {x : handlebody s.genus | (x : ℂ × ℝ) ∈ frontier (handlebody s.genus)} ⊆ V) {x : M}
-    (hxL : x ∈ s.left) (hxR : x ∈ s.right) :
-    IsPathConnected ((s.left ∪ (↑) '' (eR ⁻¹' V)) ∩ (s.right ∪ (↑) '' (eL ⁻¹' V))) := by
-  have hSWL := inter_subset_image eL (s.coe_mem_right_iff hE eL) hSV
-  have hSWR := (inter_comm s.left s.right).subset.trans
-    (inter_subset_image eR (s.coe_mem_left_iff hE eR) hSV)
-  have hAB : (s.left ∪ (↑) '' (eR ⁻¹' V)) ∩ (s.right ∪ (↑) '' (eL ⁻¹' V)) =
-      (↑) '' (eL ⁻¹' V) ∪ (↑) '' (eR ⁻¹' V) := by
-    refine Subset.antisymm ?_ (union_subset (subset_inter
-      ((Subtype.coe_image_subset _ _).trans subset_union_left) subset_union_right)
-      (subset_inter subset_union_right ((Subtype.coe_image_subset _ _).trans subset_union_left)))
-    rintro p ⟨hpL | hpWR, hpR | hpWL⟩
-    exacts [.inr (hSWR ⟨hpL, hpR⟩), .inl hpWL, .inr hpWR, .inr hpWR]
-  exact hAB ▸ (isPathConnected_image_preimage eL hVc).union (isPathConnected_image_preimage eR hVc)
-    ⟨x, hSWL ⟨hxL, hxR⟩, hSWR ⟨hxL, hxR⟩⟩
-
 /-- **Open thickenings of a Heegaard splitting.** For a Heegaard splitting of a manifold without
 boundary charted on a three-dimensional real normed space, there are open sets `U ⊇ H₁` and
 `V ⊇ H₂` covering the manifold such that the inclusions `H₁ → U`, `H₂ → V` and
@@ -482,29 +422,15 @@ theorem isPushout_fundamentalGroup (hE : finrank ℝ E = 3) {x : M} (hxL : x ∈
         (⟨x, hxL, hxR⟩ : ↥(s.left ∩ s.right))))
       (GrpCat.ofHom (FundamentalGroup.map (ContinuousMap.subtypeVal s.left) ⟨x, hxL⟩))
       (GrpCat.ofHom (FundamentalGroup.map (ContinuousMap.subtypeVal s.right) ⟨x, hxR⟩)) := by
-  obtain ⟨eL⟩ := s.nonempty_homeomorph_left
-  obtain ⟨eR⟩ := s.nonempty_homeomorph_right
-  obtain ⟨V, hVo, hVc, hSV, F, hF₀, hF₁, hFfix⟩ := exists_deformation_frontier_handlebody s.genus
-  -- Van Kampen applies to the thickened handlebodies `A = H₁ ∪ W₂` and `B = H₂ ∪ W₁`, where `Wᵢ`
-  -- is a collar of the Heegaard surface in `Hᵢ`. Each deformation retracts onto its handlebody,
-  -- and their intersection `W₁ ∪ W₂` onto the Heegaard surface.
-  obtain ⟨eA, heA⟩ := exists_homotopyEquiv_union s.isClosed_left s.isClosed_right
-    s.union_eq_univ eR (s.coe_mem_left_iff hE eR) hSV F hF₀ hF₁ hFfix
-  obtain ⟨eB, heB⟩ := exists_homotopyEquiv_union s.isClosed_right s.isClosed_left
-    ((union_comm _ _).trans s.union_eq_univ) eL (s.coe_mem_right_iff hE eL) hSV F hF₀ hF₁ hFfix
-  obtain ⟨eAB, heAB⟩ := s.exists_homotopyEquiv_inter hE eL eR hSV F hF₀ hF₁ hFfix
-  have hcover : interior (s.left ∪ (↑) '' (eR ⁻¹' V)) ∪
-      interior (s.right ∪ (↑) '' (eL ⁻¹' V)) = univ :=
-    eq_univ_of_univ_subset <| (s.interior_union_interior_right_eq_univ
-      (by rw [Subtype.val_injective.preimage_image]; exact hVo.preimage eR.continuous)
-      ((inter_comm s.left s.right).subset.trans
-        (inter_subset_image eR (s.coe_mem_left_iff hE eR) hSV))).ge.trans
-      (union_subset_union_right _ (interior_mono subset_union_left))
-  have hvk := TauCeti.isPushout_fundamentalGroup hcover
+  -- Van Kampen applies to the open thickenings `U ⊇ H₁` and `V ⊇ H₂` of the handlebodies, which
+  -- are homotopy equivalent to them, with `U ∩ V` homotopy equivalent to the Heegaard surface.
+  obtain ⟨U, V, hLU, hRV, hU, hV, hUV, ⟨eA, heA⟩, ⟨eB, heB⟩, eAB, heAB⟩ :=
+    s.exists_isOpen_homotopyEquiv_inclusion hE
+  have := isPathConnected_iff_pathConnectedSpace.1 (s.isPathConnected_left_inter_right hE)
+  have hvk := TauCeti.isPushout_fundamentalGroup (by rw [hU.interior_eq, hV.interior_eq, hUV])
     (isPathConnected_iff_pathConnectedSpace.2 eA.pathConnectedSpace)
     (isPathConnected_iff_pathConnectedSpace.2 eB.pathConnectedSpace)
-    (s.isPathConnected_inter hE eL eR hVc hSV hxL hxR)
-    (Or.inl hxL : x ∈ s.left ∪ (↑) '' (eR ⁻¹' V)) (Or.inl hxR : x ∈ s.right ∪ (↑) '' (eL ⁻¹' V))
+    (isPathConnected_iff_pathConnectedSpace.2 eAB.pathConnectedSpace) (hLU hxL) (hRV hxR)
   -- Transport the square along the isomorphisms induced by the three retractions; all the maps
   -- are induced by inclusions, so the four compatibility squares commute on representatives.
   refine hvk.of_iso'

@@ -68,8 +68,9 @@ the first homology `H₁(M; ℤ) ≅ ℤ / q` (`TauCeti.HeegaardSplitting.firstH
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
-  three-manifolds*, Annals of Mathematics 159 (2004), Section 2.2 (periodic domains and
-  `H₂(Y; ℤ)`).
+  three-manifolds*, Ann. of Math. **159** (2004),
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4, Proposition 2.15 (periodic
+  domains and `H₂(Y; ℤ)`).
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press (2002), Section 2.2 (the
   Mayer–Vietoris sequence).
 * D. Rolfsen, *Knots and Links*, Publish or Perish (1976), Chapter 9 (genus-one Heegaard splittings
@@ -106,7 +107,8 @@ include hE in
 /-- **The Mayer–Vietoris sequence of a Heegaard splitting in degree two.** If neither handlebody
 has integral homology in degree two, the second homology of the manifold maps injectively into
 the first homology of the Heegaard surface, onto the classes vanishing in both handlebodies. The
-map is the Mayer–Vietoris connecting map of open thickenings of the two handlebodies. -/
+map is obtained in the proof from the Mayer–Vietoris connecting map of open thickenings of the two
+handlebodies. -/
 theorem exists_injective_range_eq_ker_inf_ker
     (hL : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
       (TopCat.of s.left)))
@@ -190,9 +192,10 @@ private theorem isZero_singularHomology_two_of_homeomorph {A : Type} [Topologica
 
 /-- **The second homology of a genus-one Heegaard splitting embeds in the Heegaard torus.** For a
 Heegaard splitting of a `3`-manifold `M` into two solid tori, given by homeomorphisms `φ` and `ψ`
-onto `D² × S¹`, there is an injective linear map `H₂(M; ℤ) → H₁(H₁ ∩ H₂; ℤ)`, the Mayer–Vietoris
-connecting map of open thickenings of the two solid tori, whose range is the intersection
-`⟨[α]⟩ ⊓ ⟨[β]⟩` of the cyclic subgroups spanned by the meridian classes of `φ` and `ψ`. -/
+onto `D² × S¹`, there is an injective linear map `H₂(M; ℤ) → H₁(H₁ ∩ H₂; ℤ)`, obtained in the
+proof from the Mayer–Vietoris connecting map of open thickenings of the two solid tori, whose
+range is the intersection `⟨[α]⟩ ⊓ ⟨[β]⟩` of the cyclic subgroups spanned by the meridian classes
+of `φ` and `ψ`. -/
 theorem exists_injective_range_eq_inf_span :
     ∃ f : ((singularChains ℤ).obj (TopCat.of M)).homology 2 →ₗ[ℤ]
         ((singularChains ℤ).obj (TopCat.of ↥(s.left ∩ s.right))).homology 1,
