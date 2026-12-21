@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Tactic.Linarith
 
 /-!

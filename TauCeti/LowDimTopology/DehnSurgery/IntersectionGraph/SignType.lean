@@ -124,17 +124,13 @@ theorem representsType_iff_sign {a : ι → ℤ} {τ : ι → ℤˣ} :
 @[simp]
 theorem representsType_neg_right {a : ι → ℤ} {τ : ι → ℤˣ} :
     RepresentsType a (-τ) ↔ RepresentsType a τ := by
-  refine and_congr Iff.rfl ⟨fun ⟨η, h⟩ ↦ ⟨-η, fun i ↦ ?_⟩, fun ⟨η, h⟩ ↦ ⟨-η, fun i ↦ ?_⟩⟩
-  · simpa using h i
-  · simpa using h i
+  exact and_congr Iff.rfl ((Equiv.neg ℤˣ).exists_congr (by simp))
 
 /-- `-a` represents `τ` exactly when `a` does. -/
 @[simp]
 theorem representsType_neg_left {a : ι → ℤ} {τ : ι → ℤˣ} :
     RepresentsType (-a) τ ↔ RepresentsType a τ := by
-  refine and_congr (by simp) ⟨fun ⟨η, h⟩ ↦ ⟨-η, fun i ↦ ?_⟩, fun ⟨η, h⟩ ↦ ⟨-η, fun i ↦ ?_⟩⟩
-  · simpa using h i
-  · simpa using h i
+  exact and_congr (by simp) ((Equiv.neg ℤˣ).exists_congr (by simp))
 
 end TauCeti
 
@@ -215,13 +211,10 @@ coordinates on which all vectors vanish does not change whether a set represents
 theorem representsAllTypes_comp_iff {f : κ → ι} (hf : f.Injective) {A : Set (ι → ℤ)}
     (hA : ∀ a ∈ A, ∀ i ∉ Set.range f, a i = 0) :
     ((· ∘ f) '' A).RepresentsAllTypes ↔ A.RepresentsAllTypes := by
-  refine ⟨fun h τ ↦ ?_, fun h σ ↦ ?_⟩
-  · obtain ⟨-, ⟨a, ha, rfl⟩, hτ⟩ := h (τ ∘ f)
-    exact ⟨a, ha, (hf.representsType_comp_iff (hA a ha) τ).1 hτ⟩
-  · obtain ⟨a, ha, hσ⟩ := h (Function.extend f σ 1)
-    refine ⟨a ∘ f, ⟨a, ha, rfl⟩, ?_⟩
-    rw [← Function.extend_comp hf σ 1]
-    exact (hf.representsType_comp_iff (hA a ha) _).2 hσ
+  rw [Set.representsAllTypes_def, Set.representsAllTypes_def,
+    (hf.surjective_comp_right (γ := ℤˣ)).forall]
+  exact forall_congr' fun τ ↦ Set.exists_mem_image.trans <|
+    exists_congr fun a ↦ and_congr_right fun ha ↦ hf.representsType_comp_iff (hA a ha) τ
 
 end Function.Injective
 
