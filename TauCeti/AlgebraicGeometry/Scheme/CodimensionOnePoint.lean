@@ -248,12 +248,12 @@ def ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
       (fun _ hq h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq ha) hP⟩
 
 /-- The underlying point of `ofMemMinimalPrimes` is the given minimal prime. -/
-theorem coe_ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+@[simp] theorem coe_ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
     (hP : P ∈ (Ideal.span {a}).minimalPrimes) :
     (ofMemMinimalPrimes ha hP : Spec (.of R)) = ⟨P, hP.1.1⟩ := (rfl)
 
 /-- The prime of `CodimensionOnePoint.ofMemMinimalPrimes ha hP` is `P`. -/
-@[simp] theorem asIdeal_ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+theorem asIdeal_ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
     (hP : P ∈ (Ideal.span {a}).minimalPrimes) :
     (ofMemMinimalPrimes ha hP).val.asIdeal = P :=
   (rfl)

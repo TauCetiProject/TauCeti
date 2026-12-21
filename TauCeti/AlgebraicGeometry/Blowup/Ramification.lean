@@ -28,8 +28,9 @@ power of the exceptional ideal `I.comap I.blowupToBase`.
 * `comap_ramificationIdealSheaf_of_subset_compl_support`: on an open of the blowup lying over the
   complement of the center, both the ramification ideal and any power of the exceptional ideal are
   the unit ideal.
-* `exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular`: a weakly regular tuple near the
-  image of a point gives the ramification formula on an affine chart through that point.
+* `exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular`: if `m + 1` generators of `I(U)`
+  remain weakly regular when any entry is moved to the front, then the ramification ideal agrees
+  with `(I.comap I.blowupToBase) ^ m` on an affine chart through the given blowup point.
 * `ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`: on a locally Noetherian scheme, if
   `I` is locally regular of codimension `c`, then
   `ramificationIdealSheaf R I.blowupToBase = (I.comap I.blowupToBase) ^ (c - 1)`.
@@ -106,8 +107,10 @@ theorem comap_ramificationIdealSheaf_of_subset_compl_support (k : ℕ)
     exact top_unique (j.preimage_opensRange.symm.le.trans (j.preimage_mono hj))),
     ← one_eq_top, one_pow]
 
-/-- Around a blowup point above an affine open with a weakly regular generating tuple,
-the ramification ideal agrees with the expected exceptional power on an affine chart. -/
+/-- Suppose `s : Fin (m + 1) → Γ(X, U)` generates `I(U)` and remains weakly regular
+when any entry is moved to the front, with the other entries in their original order.
+On an affine chart through the given blowup point over `U`, the ramification ideal agrees with
+`(I.comap I.blowupToBase) ^ m`. -/
 theorem exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular
     {m : ℕ} {y : I.blowup} (U : X.affineOpens) (hfyU : I.blowupToBase y ∈ U.val)
     (s : Fin (m + 1) → Γ(X, U)) (hof : Ideal.ofList (List.ofFn s) = I.ideal U)

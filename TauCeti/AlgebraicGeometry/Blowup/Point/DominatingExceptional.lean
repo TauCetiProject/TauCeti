@@ -25,7 +25,6 @@ import TauCeti.RingTheory.DiscreteValuationRing.LocalOrder
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 import TauCeti.RingTheory.Regular.RegularSequence
-import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 
 /-!
 # The dominating exceptional divisor of a blowup at a regular point
@@ -44,7 +43,7 @@ Its generic point `η` is independent of the chart, is regular of codimension on
 discrete valuation ring stalk), specializes to every point of the blowup lying over `ξ`, and is
 the unique codimension-one point of `Bl_I X` mapping to `ξ`. Moreover, at `η` the exceptional
 divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `π` agrees with
-`E ^ (c - 1)` in every stalk over `ξ`, and its stalk order at `η` is `c - 1`.
+`E ^ (c - 1)` at `η`, where its stalk order is `c - 1`.
 
 ## Main declarations
 
@@ -377,8 +376,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   rw [hst]
   exact ((c.j 0).map_maximalIdeal_stalkMap_of_formallyUnramified (c.Q 0)).symm
 
-/-- **The exceptional divisor is reduced and prime at `η_Z`.** Its stalk order at the dominating
-exceptional point is `1`. -/
+/-- The exceptional divisor has multiplicity one at the dominating exceptional point `η_Z`. -/
 @[simp]
 theorem stalkOrder_exceptional_dominatingExceptionalPoint :
     let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
@@ -415,7 +413,10 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
   intro I
   rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint hξ R hdim,
     stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
-  rw [Ideal.localOrder_pow, Ideal.localOrder_maximalIdeal_eq_one, nsmul_one]
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible
+    (I.blowup.presheaf.stalk (dominatingExceptionalPoint ξ hξ))
+  rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.localOrder_span_singleton_eq_addVal,
+    hϖ.addVal_pow]
 
 end ExceptionalAndRamification
 
