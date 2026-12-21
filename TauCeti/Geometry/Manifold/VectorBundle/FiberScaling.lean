@@ -12,13 +12,15 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Fibre scaling on a vector bundle
 
 Fibre scaling `H : V × [0, 1] → V`, `(v, t) ↦ t • v` (`TauCeti.vectorBundleFiberScaling`), is a
 homotopy from the retraction `v ↦ 0_(π v)` of a real vector bundle onto its zero section to the
-identity. It fixes the zero section at all times and is smooth on the cylinder `V × [0, 1]`
+identity. It fixes the zero section at all times, is continuous for any topological vector bundle
+(`TauCeti.continuous_vectorBundleFiberScaling`) and is smooth on the cylinder `V × [0, 1]`
 (`TauCeti.contMDiff_vectorBundleFiberScaling`). Since it is constant in time along the zero
 section, its derivative kills the time direction there
 (`TauCeti.mfderiv_vectorBundleFiberScaling_zeroSection_time`).
@@ -84,6 +86,10 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
   [NormedAddCommGroup FV] [NormedSpace ℝ FV]
   [∀ b, TopologicalSpace (V b)] [TopologicalSpace (TotalSpace FV V)] [FiberBundle FV V]
   [VectorBundle ℝ FV V]
+
+/-- Fibre scaling is continuous on the cylinder `V × [0, 1]`, for any topological vector bundle. -/
+theorem continuous_vectorBundleFiberScaling : Continuous (vectorBundleFiberScaling FV V) :=
+  (continuous_subtypeVal.comp continuous_snd).smul_totalSpace continuous_fst
 
 /-- Fibre scaling is smooth on the cylinder `V × [0, 1]`. Only the vector bundle structure is
 used: the total space need not be a smooth manifold. -/
