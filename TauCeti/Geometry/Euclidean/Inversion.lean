@@ -88,18 +88,22 @@ theorem contDiffAt_inversion {c x : E} {R : ℝ} {n : ℕ∞ω} (hx : x ≠ c) :
     contDiffAt_const.div (contDiffAt_id.dist ℝ contDiffAt_const hx) (dist_ne_zero.2 hx)
   exact ((h.pow 2).smul (contDiffAt_id.sub contDiffAt_const)).add contDiffAt_const
 
-/-- Inversion in a sphere is Borel measurable. -/
-@[fun_prop]
-theorem measurable_inversion [MeasurableSpace E] [BorelSpace E] (c : E) (R : ℝ) :
-    Measurable (inversion c R) := by
-  refine measurable_of_continuousOn_compl_singleton c ?_
-  exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
-
 end EuclideanGeometry
 
 variable {V V₂ P P₂ : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P] [NormedAddCommGroup V₂] [InnerProductSpace ℝ V₂] [MetricSpace P₂]
   [NormedAddTorsor V₂ P₂]
+
+namespace EuclideanGeometry
+
+/-- Inversion in a sphere is Borel measurable. -/
+@[fun_prop]
+theorem measurable_inversion [MeasurableSpace P] [BorelSpace P] (c : P) (R : ℝ) :
+    Measurable (inversion c R) := by
+  refine measurable_of_continuousOn_compl_singleton c ?_
+  exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
+
+end EuclideanGeometry
 
 /-- An affine isometry carries the inversion in the sphere of centre `c` and radius `R` to the
 inversion in the sphere of centre `f c` and radius `R`. -/
