@@ -16,8 +16,8 @@ having Krull dimension at most one and being integrally closed. This transports 
 property of a ring of integers `𝓞 K` to an explicit model of it, such as `ℤ[√d]`.
 
 It follows that the image of a Dedekind domain under a ring map to a domain is a Dedekind domain
-(`IsDedekindDomain.range`): the kernel is a prime ideal, so the image is isomorphic to the
-domain itself when the kernel is zero, and is a field otherwise.
+(`RingHom.isDedekindDomain_range`): the kernel is a prime ideal, so the image is isomorphic to
+the domain itself when the kernel is zero, and is a field otherwise.
 -/
 
 public section
@@ -34,8 +34,8 @@ theorem IsDedekindDomain.of_ringEquiv {R A : Type*} [CommRing R] [CommRing A]
 /-- The image of a Dedekind domain under a ring map to a domain is a Dedekind domain: the kernel
 is a prime ideal, so the image is isomorphic to the domain when the kernel is zero, and is a field
 otherwise. -/
-theorem IsDedekindDomain.range {R S : Type*} [CommRing R] [IsDedekindDomain R] [CommRing S]
-    [IsDomain S] (f : R →+* S) : IsDedekindDomain f.range := by
+theorem RingHom.isDedekindDomain_range {R S : Type*} [CommRing R] [IsDedekindDomain R]
+    [CommRing S] [IsDomain S] (f : R →+* S) : IsDedekindDomain f.range := by
   by_cases h : RingHom.ker f = ⊥
   · exact .of_ringEquiv
       ((RingEquiv.quotientBot R).symm.trans ((Ideal.quotEquivOfEq h).symm.trans

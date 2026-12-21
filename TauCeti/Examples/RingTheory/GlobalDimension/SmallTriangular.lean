@@ -538,11 +538,11 @@ private theorem projective_range : Module.Projective (SmallTriangular D K) (alge
 
 /-- When `D` is a Dedekind domain, every left submodule of a free module over the image of `D`,
 with Small's triangular ring acting through the top left entry, is projective: it is a submodule
-over the image of `D`, a Dedekind domain (`IsDedekindDomain.range`). -/
+over the image of `D`, a Dedekind domain (`RingHom.isDedekindDomain_range`). -/
 private theorem projective_submodule [IsDedekindDomain D] {ι : Type u}
     (N : Submodule (SmallTriangular D K) (ι →₀ (algebraMap D K).range)) :
     Module.Projective (SmallTriangular D K) N := by
-  have := IsDedekindDomain.range (algebraMap D K)
+  have := (algebraMap D K).isDedekindDomain_range
   have := projective_range (D := D) (K := K)
   -- The top left entry is surjective, so `N` is also a submodule over the image of `D`.
   let N' : Submodule (algebraMap D K).range (ι →₀ (algebraMap D K).range) :=
