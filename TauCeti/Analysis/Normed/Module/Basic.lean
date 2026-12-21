@@ -277,9 +277,9 @@ theorem norm_inv_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpac
     (ha : 0 ≤ a) (x : E) : ‖(√a)⁻¹ • x‖ ^ 2 = ‖x‖ ^ 2 / a := by
   simp [norm_smul, mul_pow, Real.sq_sqrt ha, div_eq_inv_mul]
 
-/-- Dividing a vector `x` with `‖x‖² ≤ b c` by `b` gives a vector whose squared norm, weighted by
-`b`, is at most `c`. The degenerate case `b = 0` is included. -/
-theorem mul_norm_inv_smul_sq_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+/-- If `0 ≤ c`, then dividing `x` with `‖x‖² ≤ b c` by `b` gives an element whose squared norm,
+weighted by `b`, is at most `c`. The degenerate case `b = 0` is included. -/
+theorem mul_norm_inv_smul_sq_le {E : Type*} [Norm E] [SMul ℝ E] [NormSMulClass ℝ E]
     {b c : ℝ} (hc : 0 ≤ c) {x : E} (hx : ‖x‖ ^ 2 ≤ b * c) : b * ‖b⁻¹ • x‖ ^ 2 ≤ c := by
   rcases le_or_gt b 0 with hb | hb
   · exact (mul_nonpos_of_nonpos_of_nonneg hb (sq_nonneg _)).trans hc

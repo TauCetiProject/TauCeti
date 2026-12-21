@@ -95,7 +95,7 @@ theorem _root_.MeasureTheory.NullMeasurableSet.condExp_indicator_of_aestronglyMe
 
 section SecondMoment
 
-variable {F : Type*} [NormedAddCommGroup F] {B : Set Ω} {ζ : Ω → F} {h : Ω → ℝ}
+variable {F : Type*} [SeminormedAddGroup F] {B : Set Ω} {ζ : Ω → F} {h : Ω → ℝ}
 
 /-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
 everywhere, for a null-measurable event `B`, then the second moment of `ζ` over `B` is at most the

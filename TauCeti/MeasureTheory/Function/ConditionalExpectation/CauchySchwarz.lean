@@ -20,8 +20,9 @@ values in a Banach space is `‖E[u • f | m]‖² ≤ E[u² | m] E[‖f‖² |
 
 They bound the conditional mean of `f` on a null-measurable set `A` of finite measure by the
 conditional probability of `A` and the conditional second moment of `f` on `A`:
-`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`. For a finite measure and a conditionally centered `f`,
-that is `E[f | m] = 0`, the bound improves to
+`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`. This only requires `f` to be square integrable on `A`.
+For a finite measure and a conditionally centered `f`, that is `E[f | m] = 0`, an alternative bound
+in terms of the full conditional second moment of `f` is
 `‖E[1_A f | m]‖² ≤ P[A | m] P[Aᶜ | m] E[‖f‖² | m]`.
 
 ## Main results
@@ -102,15 +103,15 @@ theorem norm_condExp_smul_sq_le {u : Ω → ℝ} (hu : MemLp u 2 P) (hf : MemLp 
   rw [h_sq] at h2
   exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans h2
 
-/-- **Conditional Cauchy–Schwarz inequality on a set**: for a square-integrable `f` and a
-null-measurable set `A` of finite measure, `‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]` almost
-everywhere. -/
-theorem norm_condExp_indicator_sq_le (hf : MemLp f 2 P) (hA : NullMeasurableSet A P)
+/-- **Conditional Cauchy–Schwarz inequality on a set**: for a null-measurable set `A` of finite
+measure and a function `f` which is square integrable on `A`,
+`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]` almost everywhere. -/
+theorem norm_condExp_indicator_sq_le (hf : MemLp f 2 (P.restrict A)) (hA : NullMeasurableSet A P)
     (hPA : P A ≠ ∞) :
     ∀ᵐ ω ∂P, ‖P[A.indicator f | m] ω‖ ^ 2 ≤
       P[A.indicator (1 : Ω → ℝ) | m] ω * P[A.indicator fun ω ↦ ‖f ω‖ ^ 2 | m] ω := by
   have hA1 : MemLp (A.indicator (1 : Ω → ℝ)) 2 P := memLp_indicator_const 2 hA 1 (.inr hPA)
-  have h := hA1.norm_condExp_smul_sq_le (m := m) (hf.indicator hA)
+  have h := hA1.norm_condExp_smul_sq_le (m := m) ((memLp_indicator_iff_restrict hA).2 hf)
   have h1 : A.indicator (1 : Ω → ℝ) • A.indicator f = A.indicator f := funext fun ω ↦ by
     simpa [indicator_indicator] using
       (indicator_smul_apply_left A (1 : Ω → ℝ) (A.indicator f) ω).symm
@@ -134,9 +135,9 @@ theorem norm_condExp_indicator_sq_le_mul [IsFiniteMeasure P] (hf : MemLp f 2 P)
   have h_add := condExp_add (μ := P) (hfi.indicator₀ hA) (hfi.indicator₀ hA.compl) m
   have h_add2 := condExp_add (μ := P) (hf2.indicator₀ hA) (hf2.indicator₀ hA.compl) m
   rw [indicator_self_add_compl] at h_add h_add2
-  filter_upwards [hf.norm_condExp_indicator_sq_le (m := m) hA (measure_ne_top P A),
-    hf.norm_condExp_indicator_sq_le (m := m) hA.compl (measure_ne_top P Aᶜ), h_add, h_add2,
-    hf_cond, TauCeti.condExp_indicator_one_add_compl hm hA,
+  filter_upwards [(hf.restrict A).norm_condExp_indicator_sq_le (m := m) hA (measure_ne_top P A),
+    (hf.restrict Aᶜ).norm_condExp_indicator_sq_le (m := m) hA.compl (measure_ne_top P Aᶜ),
+    h_add, h_add2, hf_cond, TauCeti.condExp_indicator_one_add_compl hm hA,
     condExp_nonneg (μ := P) (m := m) (ae_of_all _ (indicator_nonneg (s := A) fun ω _ ↦
       zero_le_one (α := ℝ))),
     condExp_nonneg (μ := P) (m := m) (ae_of_all _ (indicator_nonneg (s := Aᶜ) fun ω _ ↦
