@@ -79,7 +79,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- If the images under `φ⁻¹` of the graphs of the multiples `t θ` are the graphs of the time
-slices of a diffeotopy `G`, and the image of the graph `S_t` of `t θ` is also the graph of the
+slices of a diffeotopy `G`, and the image of the rescaled graph `S_t` of `θ` is the graph of the
 inverse chart of `S_t`, then the time-`t` slice of `G` is that inverse chart. -/
 private theorem timeSlice_eq_diagonalChartSymm {θ : SmoothForm I M ℝ 1}
     (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
@@ -91,18 +91,14 @@ private theorem timeSlice_eq_diagonalChartSymm {θ : SmoothForm I M ℝ 1}
       ((vectorBundleFiberSMul (t : ℝ)).comp (SmoothForm.degreeOneEquiv θ).toContMDiffMap) (f x))) :
     G.timeSlice t = φ.diagonalChartSymm
       ((vectorBundleFiberSMul (t : ℝ)).comp (SmoothForm.degreeOneEquiv θ).toContMDiffMap) := by
-  refine Diffeomorph.ext fun z ↦ ?_
-  obtain ⟨x, rfl⟩ : ∃ x, f x = z := f.surjective z
   -- The rescaled graph is the graph of `t θ`, so both descriptions are of the same point of `V`.
-  have hS : (vectorBundleFiberSMul (t : ℝ)).comp (SmoothForm.degreeOneEquiv θ).toContMDiffMap x =
-      TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) := by
+  have hS (x : M) :
+      (vectorBundleFiberSMul (t : ℝ)).comp (SmoothForm.degreeOneEquiv θ).toContMDiffMap x =
+        TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) := by
     rw [vectorBundleFiberSMul_comp_toContMDiffMap, ← map_smul,
       ContMDiffSection.toContMDiffMap_apply]
-  have hpt : (⟨_, hVt x⟩ : V) = ⟨_, hV t x⟩ := Subtype.ext hS
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj
-    ((hf x).symm.trans ((congrArg (fun v ↦ (φ.symm v : M × M)) hpt).trans (hgr t x)))
-  rw [TauCeti.Diffeotopy.timeSlice_apply, h₁]
-  exact (h₁ ▸ h₂).symm
+  exact Diffeomorph.ext (congrFun (φ.timeSlice_eq_of_symm_section_smul_eq_graph hV hgr t
+    fun x ↦ (congrArg (fun v ↦ (φ.symm v : M × M)) (Subtype.ext (hS x).symm)).trans (hf x)))
 
 /-- **Short symplectic isotopies near the identity.** Let `M` be compact and let `φ : U ≃ V` be a
 Weinstein chart of the diagonal for a two-form `σ`, sending `(x, x)` to the zero covector at `x` and

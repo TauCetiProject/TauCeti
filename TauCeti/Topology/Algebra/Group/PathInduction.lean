@@ -75,16 +75,16 @@ theorem path_induction_of_trans (P : ∀ {g : G}, Path (1 : G) g → Prop)
     have hqe : q = (γ.subpath 0 b).cast γ.source.symm hy := Path.ext (funext hq)
     rw [hqe, ← Path.cast_trans]
     exact (Path.Homotopic.subpath_trans_subpath γ 0 a b).pathCast _ _
-  have hTo : IsOpen T := isOpen_iff_mem_nhds.2 fun s hs ↦ by
-    obtain ⟨O, hO, hOT⟩ := hloc s
-    exact mem_of_superset hO fun b hb ↦ hOT s (mem_of_mem_nhds hO) b hb hs
-  have hTc : IsOpen Tᶜ := isOpen_iff_mem_nhds.2 fun s hs ↦ by
-    obtain ⟨O, hO, hOT⟩ := hloc s
-    exact mem_of_superset hO fun b hb hbT ↦ hs (hOT b hb s (mem_of_mem_nhds hO) hbT)
   have h0 : (0 : I) ∈ T := fun _ p hp ↦ hconst p fun t ↦ by
     rw [hp, Path.subpath_self, Path.refl_apply, γ.source]
-  have hT : T = univ := IsClopen.eq_univ ⟨isOpen_compl_iff.1 hTc, hTo⟩ ⟨0, h0⟩
-  exact (hT ▸ mem_univ (1 : I) : (1 : I) ∈ T) g γ fun t ↦ by
+  -- `[0, 1]` is connected, so membership in `T` passes from `0` to `1`.
+  have h1 : (1 : I) ∈ T := PreconnectedSpace.induction₂' (fun a b : I ↦ a ∈ T → b ∈ T)
+    (fun s ↦ by
+      obtain ⟨O, hO, hOT⟩ := hloc s
+      filter_upwards [hO] with b hb
+      exact ⟨hOT s (mem_of_mem_nhds hO) b hb, hOT b hb s (mem_of_mem_nhds hO)⟩)
+    ⟨fun _ _ _ h₁ h₂ h ↦ h₂ (h₁ h)⟩ 0 1 h0
+  exact h1 g γ fun t ↦ by
     rw [Path.subpath_zero_one, Path.cast_coe]
 
 end TauCeti
