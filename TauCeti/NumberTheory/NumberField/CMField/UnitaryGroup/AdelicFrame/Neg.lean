@@ -22,11 +22,18 @@ at the infinite places `x_∞* (−J) x_∞ = −diag(s)`, and at the finite pla
 
 * `TauCeti.FramedHermitianSpace.neg`: the negative `V⁻` of `V`.
 
+## Main results
+
+* `TauCeti.FramedHermitianSpace.negEquiv_mem_rationalPoints_neg_iff`: `V` and `V⁻` have the same
+  rational points, under the isomorphism `G(s) ≃ G(-s)` keeping the matrices.
+
 ## Provenance
 
 Ported from `New.Space.neg` in `src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
+`TauCeti.FramedHermitianSpace.negEquiv_mem_rationalPoints_neg_iff` is adapted from
+`New.Exchange.neg_mem_neg_Gamma_iff` in `src/New/Determinant/Exchange/RemovingPlanes.lean` there.
 -/
 
 public section
@@ -72,6 +79,31 @@ theorem frame_fst_neg : (V.neg hc).frame.1 = V.frame.1 :=
 theorem val_frame_snd_neg :
     ((V.neg hc).frame.2 : Matrix ι ι 𝔸ᶠ[E]) = c • (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   GeneralLinearGroup.coe_mul_scalar _ _
+
+/-- **`V` and `V⁻` have the same rational points**: `g⁻ ∈ G(-s)` lies in `Γ_{V⁻}` exactly when
+`g ∈ Γ_V`. -/
+@[simp]
+theorem negEquiv_mem_rationalPoints_neg_iff (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.negEquiv E s g ∈ (V.neg hc).rationalPoints ↔ g ∈ V.rationalPoints := by
+  have hU : unitaryGroupOf (V.neg hc).gram = unitaryGroupOf V.gram := by
+    rw [gram_neg, unitaryGroupOf_neg]
+  -- The frames `x_f` and `x_f c` differ by a scalar, so they conjugate `γ` to the same matrix.
+  obtain ⟨a, ha⟩ : ∃ a, (V.neg hc).frame.2 = V.frame.2 * GeneralLinearGroup.scalar ι a := ⟨_, rfl⟩
+  have hemb (γ : unitaryGroupOf V.gram) :
+      (V.neg hc).rationalEmbedding ((MulEquiv.subgroupCongr hU).symm γ) =
+        adelicUnitaryGroup.negEquiv E s (V.rationalEmbedding γ) := by
+    refine Subtype.ext ?_
+    rw [adelicUnitaryGroup.coe_negEquiv, coe_rationalEmbedding, coe_rationalEmbedding, ha,
+      frame_fst_neg, MulEquiv.subgroupCongr_symm_apply,
+      ← GeneralLinearGroup.scalar_commute a V.frame.2]
+    refine Prod.ext rfl ?_
+    simp only [_root_.mul_inv_rev, mul_assoc]
+    rw [← mul_assoc _ (GeneralLinearGroup.scalar ι a),
+      ← GeneralLinearGroup.scalar_commute a]
+    simp [mul_assoc]
+  rw [rationalPoints_def, rationalPoints_def, MonoidHom.mem_range, MonoidHom.mem_range]
+  refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨MulEquiv.subgroupCongr hU γ, ?_⟩, fun ⟨γ, hγ⟩ ↦ ⟨_, hγ ▸ hemb γ⟩⟩
+  exact (adelicUnitaryGroup.negEquiv E s).injective (by rw [← hemb, MulEquiv.symm_apply_apply, hγ])
 
 end FramedHermitianSpace
 
