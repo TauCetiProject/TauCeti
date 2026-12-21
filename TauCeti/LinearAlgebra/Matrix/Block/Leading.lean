@@ -41,7 +41,7 @@ def LeadingIdx.lastEquivSigma (α : Fin n → Type*) : LeadingIdx α (Fin.last n
   Equiv.subtypeUnivEquiv fun p ↦ p.fst.isLt
 
 /-- Successive leading index sets differ by the indices in the current block. -/
-def leadingSumEquiv (i : Fin n) : LeadingIdx α i.castSucc ⊕ α i ≃ LeadingIdx α i.succ :=
+def LeadingIdx.sumEquiv (i : Fin n) : LeadingIdx α i.castSucc ⊕ α i ≃ LeadingIdx α i.succ :=
   let p : (Σ j : Fin n, α j) → Prop := fun x ↦ x.fst.val < i.val
   let q : (Σ j : Fin n, α j) → Prop := fun x ↦ x.fst = i
   let h : Disjoint p q := Pi.disjoint_iff.mpr fun x ↦
@@ -71,24 +71,24 @@ abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
 @[simp] theorem LeadingIdx.lastEquivSigma_symm_apply (p : Σ i : Fin n, α i) :
     (LeadingIdx.lastEquivSigma α).symm p = ⟨p, p.fst.isLt⟩ := (rfl)
 
-@[simp] theorem leadingSumEquiv_apply_inl (i : Fin n) (p : LeadingIdx α i.castSucc) :
-    leadingSumEquiv i (Sum.inl p) = LeadingIdx.castSucc i p := by
+@[simp] theorem LeadingIdx.sumEquiv_apply_inl (i : Fin n) (p : LeadingIdx α i.castSucc) :
+    LeadingIdx.sumEquiv i (Sum.inl p) = LeadingIdx.castSucc i p := by
   apply Subtype.ext
-  simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inl]
+  simp [LeadingIdx.sumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inl]
 
-@[simp] theorem leadingSumEquiv_apply_inr (i : Fin n) (a : α i) :
-    leadingSumEquiv i (Sum.inr a) = LeadingIdx.last i a := by
+@[simp] theorem LeadingIdx.sumEquiv_apply_inr (i : Fin n) (a : α i) :
+    LeadingIdx.sumEquiv i (Sum.inr a) = LeadingIdx.last i a := by
   apply Subtype.ext
-  simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inr,
+  simp [LeadingIdx.sumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inr,
     Equiv.sigmaSubtype]
 
-@[simp] theorem leadingSumEquiv_symm_apply_castSucc (i : Fin n) (p : LeadingIdx α i.castSucc) :
-    (leadingSumEquiv i).symm (LeadingIdx.castSucc i p) = Sum.inl p :=
-  (leadingSumEquiv i).symm_apply_eq.mpr (leadingSumEquiv_apply_inl i p).symm
+@[simp] theorem LeadingIdx.sumEquiv_symm_apply_castSucc (i : Fin n) (p : LeadingIdx α i.castSucc) :
+    (LeadingIdx.sumEquiv i).symm (LeadingIdx.castSucc i p) = Sum.inl p :=
+  (LeadingIdx.sumEquiv i).symm_apply_eq.mpr (LeadingIdx.sumEquiv_apply_inl i p).symm
 
-@[simp] theorem leadingSumEquiv_symm_apply_last (i : Fin n) (a : α i) :
-    (leadingSumEquiv i).symm (LeadingIdx.last i a) = Sum.inr a :=
-  (leadingSumEquiv i).symm_apply_eq.mpr (leadingSumEquiv_apply_inr i a).symm
+@[simp] theorem LeadingIdx.sumEquiv_symm_apply_last (i : Fin n) (a : α i) :
+    (LeadingIdx.sumEquiv i).symm (LeadingIdx.last i a) = Sum.inr a :=
+  (LeadingIdx.sumEquiv i).symm_apply_eq.mpr (LeadingIdx.sumEquiv_apply_inr i a).symm
 
 /-- A leading index at a successor step that lies outside the earlier blocks is a last-block
 index. -/

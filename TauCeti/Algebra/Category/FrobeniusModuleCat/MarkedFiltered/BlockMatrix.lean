@@ -693,7 +693,7 @@ private def extendLeadingBasis (M : MarkedFilteredModule P) (i : Fin n)
     (ePrev : Module.Basis (LeadingIdx α i.castSucc) S (M.step i.castSucc).carrier) :
     Module.Basis (LeadingIdx α i.succ) S (M.step i.succ).carrier :=
   ((ePrev.prod (b i)).map (M.stepCarrierIsoProd i).toLinearEquiv.symm).reindex
-    (leadingSumEquiv i)
+    (LeadingIdx.sumEquiv i)
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 private lemma extendLeadingBasis_incl (M : MarkedFilteredModule P) (i : Fin n)
@@ -702,8 +702,9 @@ private lemma extendLeadingBasis_incl (M : MarkedFilteredModule P) (i : Fin n)
     (p : LeadingIdx α i.castSucc) :
     (M.incl i).hom.f (ePrev p) =
       extendLeadingBasis P b M i ePrev (LeadingIdx.castSucc i p) := by
-  simp only [extendLeadingBasis, Module.Basis.reindex_apply, leadingSumEquiv_symm_apply_castSucc,
-    Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inl, Function.comp_apply,
+  simp only [extendLeadingBasis, Module.Basis.reindex_apply,
+    LeadingIdx.sumEquiv_symm_apply_castSucc, Module.Basis.map_apply, Module.Basis.prod_apply,
+    Sum.elim_inl, Function.comp_apply,
     LinearMap.inl_apply]
   rw [Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom,
     M.stepCarrierIsoProd_inv_apply, map_zero, add_zero]
@@ -714,7 +715,7 @@ private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)
     (ePrev : Module.Basis (LeadingIdx α i.castSucc) S (M.step i.castSucc).carrier) (a : α i) :
     (M.proj i).hom.f (extendLeadingBasis P b M i ePrev (LeadingIdx.last i a)) =
       b i a := by
-  simp only [extendLeadingBasis, Module.Basis.reindex_apply, leadingSumEquiv_symm_apply_last,
+  simp only [extendLeadingBasis, Module.Basis.reindex_apply, LeadingIdx.sumEquiv_symm_apply_last,
     Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inr, Function.comp_apply,
     LinearMap.inr_apply]
   -- The inverse linear equivalence evaluates as the underlying inverse morphism.
