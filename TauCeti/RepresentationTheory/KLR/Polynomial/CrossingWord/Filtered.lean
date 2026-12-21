@@ -78,7 +78,7 @@ theorem IsFiltered.coe_decompose_polynomialGrade_polynomialCrossingWord
     rw [ih] at h
     rw [polynomialCrossingWord_cons, polynomialCrossingWord_cons,
       mul_apply_eq_comp, mul_apply_eq_comp, comp_inv_wordProd_cons,
-      A.add_wordDegree_cons_eq_sub_symmetrizer_mul_cartan]
+      A.wordDegree_cons_eq_sub_symmetrizer_mul_cartan, ← add_sub_assoc]
     simp only [Function.comp_apply] at h
     exact h
 

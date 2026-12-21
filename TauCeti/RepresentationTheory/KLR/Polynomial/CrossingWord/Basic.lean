@@ -106,7 +106,7 @@ theorem polynomialCrossingWord_mem [DecidableEq I] (A : SymmetrizableDatum I)
   | nil => simpa using hf
   | cons r ω ih =>
     rw [polynomialCrossingWord_cons, mul_apply_eq_comp, comp_inv_wordProd_cons,
-      A.add_wordDegree_cons_eq_sub_symmetrizer_mul_cartan]
+      A.wordDegree_cons_eq_sub_symmetrizer_mul_cartan, ← add_sub_assoc]
     exact hS (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) r ih
 
 /-- Concatenating crossing words composes their operators, transporting the source colours
