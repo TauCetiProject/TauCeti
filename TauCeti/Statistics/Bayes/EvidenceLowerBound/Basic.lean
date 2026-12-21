@@ -91,7 +91,7 @@ theorem elbo_def (p r : Measure Z) : elbo p r = ∫ z, Real.log (isWeight p r z)
 
 /-- The evidence lower bound is the integral of the log-likelihood ratio `llr p r` against `r`. -/
 theorem elbo_eq_integral_llr (p r : Measure Z) : elbo p r = ∫ z, llr p r z ∂r := by
-  simp only [elbo_def, isWeight_def, llr_def]
+  rw [elbo_def, log_isWeight_eq_llr]
 
 /-- The evidence lower bound of the zero measure is the junk value `0`. -/
 @[simp]
@@ -152,12 +152,6 @@ theorem iwElbo_one (p q : Measure Z) [IsProbabilityMeasure q] : iwElbo p q 1 = e
 section Identity
 
 variable {p r : Measure Z} [IsFiniteMeasure p]
-
-/-- The function `log (dp/dr)` integrated by the evidence lower bound is the log-likelihood ratio
-`llr p r`. -/
-private theorem log_isWeight_eq_llr (p r : Measure Z) :
-    (fun z ↦ Real.log (isWeight p r z)) = llr p r := by
-  simp only [isWeight_def, llr_def]
 
 /-- **The evidence lower bound identity.** For a finite measure `p` and a probability measure
 `r ≪ p` with `log (dp/dr)` integrable under `r`, the evidence lower bound of `r` plus the relative

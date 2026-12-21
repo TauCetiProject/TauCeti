@@ -8,8 +8,9 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import Mathlib.Analysis.SpecialFunctions.Log.PosLog
+public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import Mathlib.Probability.StrongLaw
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
@@ -41,7 +42,8 @@ written `p.withDensity (‖f ·‖ₑ) ≪ q`. It is weaker than `p ≪ q`. Unde
   estimate converges almost surely to `∫ f dp` (strong consistency).
 
 Without any support condition, the estimate is additive in `f` (`TauCeti.isEstimator_add`) and
-has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`). For a finite
+has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`). The logarithm
+of the weight is the log-likelihood ratio `llr p q` (`TauCeti.log_isWeight_eq_llr`). For a finite
 proposal with `log w ∈ L¹(q)`, the logarithm of the estimate of the constant `1`, the average
 weight, is integrable (`TauCeti.integrable_log_isEstimator_one`). Scaling a
 finite target by `c ≠ ∞` scales the weight by `c`, almost everywhere for `q`
@@ -114,6 +116,11 @@ theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
   (Measure.measurable_rnDeriv p q).ennreal_toReal
+
+/-- The logarithm of the importance weight is the log-likelihood ratio `llr p q`. -/
+theorem log_isWeight_eq_llr (p q : Measure α) :
+    (fun x ↦ Real.log (isWeight p q x)) = llr p q := by
+  simp only [isWeight_def, llr_def]
 
 /-- For σ-finite `p`, the importance weight read back in `ℝ≥0∞` is `p.rnDeriv q`, almost
 everywhere for `q`: `MeasureTheory.Measure.ofReal_toReal_rnDeriv` stated for `TauCeti.isWeight`. -/
@@ -238,36 +245,6 @@ theorem integral_abs_isEstimator_le [SigmaFinite p] {P : Measure Ω} {X : ℕ �
     _ ≤ ∫ x, |f x| ∂p := integral_mono_measure (Measure.withDensity_rnDeriv_le p q)
         (ae_of_all _ fun x ↦ abs_nonneg _) hf.abs
 
-/-- The logarithm of the average of `k` nonnegative reals `x i` is at most
-`∑_{i<k} |log (x i)| + log k` in absolute value. -/
-private theorem abs_log_inv_mul_sum_le {x : ℕ → ℝ} (hx : ∀ i, 0 ≤ x i) (k : ℕ) :
-    |Real.log ((k : ℝ)⁻¹ * ∑ i ∈ range k, x i)| ≤
-      ∑ i ∈ range k, |Real.log (x i)| + Real.log k := by
-  rcases (sum_nonneg fun i (_ : i ∈ range k) ↦ hx i).eq_or_lt with h0 | hpos
-  · rw [← h0, mul_zero, Real.log_zero, abs_zero]
-    exact add_nonneg (sum_nonneg fun i _ ↦ abs_nonneg _) (Real.log_natCast_nonneg k)
-  obtain ⟨j, hj, hxj⟩ := (sum_pos_iff_of_nonneg fun i _ ↦ hx i).1 hpos
-  have hk : (1 : ℝ) ≤ k := Nat.one_le_cast.2 (Nat.one_le_of_lt (mem_range.1 hj))
-  have hj_le : |Real.log (x j)| ≤ ∑ i ∈ range k, |Real.log (x i)| :=
-    single_le_sum (f := fun i ↦ |Real.log (x i)|) (fun i _ ↦ abs_nonneg _) hj
-  refine abs_le.2 ⟨?_, ?_⟩
-  · -- The average is at least `x j / k`.
-    have : Real.log (x j) - Real.log k ≤ Real.log ((k : ℝ)⁻¹ * ∑ i ∈ range k, x i) := by
-      rw [← Real.log_div hxj.ne' (by positivity), div_eq_inv_mul]
-      exact Real.log_le_log (by positivity) (by gcongr; exact single_le_sum (fun i _ ↦ hx i) hj)
-    linarith [neg_abs_le (Real.log (x j))]
-  · -- The average is at most the sum, whose positive logarithm `Real.posLog_sum` bounds.
-    have hM : (k : ℝ)⁻¹ * ∑ i ∈ range k, x i ≤ ∑ i ∈ range k, x i :=
-      mul_le_of_le_one_left hpos.le (inv_le_one_of_one_le₀ hk)
-    calc Real.log ((k : ℝ)⁻¹ * ∑ i ∈ range k, x i)
-        ≤ Real.posLog (∑ i ∈ range k, x i) :=
-          (Real.log_le_log (by positivity) hM).trans (le_max_right 0 _)
-      _ ≤ Real.log (#(range k) : ℕ) + ∑ i ∈ range k, Real.posLog (x i) := Real.posLog_sum _ _
-      _ ≤ ∑ i ∈ range k, |Real.log (x i)| + Real.log k := by
-        rw [card_range, add_comm]
-        gcongr with i
-        exact max_le (abs_nonneg _) (le_abs_self _)
-
 /-- **Integrability of the logarithm of the average weight.** For a finite proposal `q` with
 `log (dp/dq)` integrable under `q`, the logarithm of the average of the importance weights of the
 first `k` samples `X i` of law `q` is integrable. Neither independence, `q ≪ p` nor finiteness of
@@ -283,7 +260,8 @@ theorem integrable_log_isEstimator_one [IsFiniteMeasure q] {P : Measure Ω} {X :
     (integrable_const (Real.log k))).mono'
     (by simpa only [isEstimator_one] using hM.log.aestronglyMeasurable) (ae_of_all _ fun ω ↦ ?_)
   simpa only [isEstimator_one, Real.norm_eq_abs, Pi.add_apply, Finset.sum_apply,
-    Function.comp_apply] using abs_log_inv_mul_sum_le (fun i ↦ isWeight_nonneg p q (X i ω)) k
+    Function.comp_apply, card_range] using
+    Real.abs_log_inv_mul_sum_le (range k) fun i _ ↦ isWeight_nonneg p q (X i ω)
 
 /-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
 minus its integral against the singular part of `p` with respect to `q`: importance sampling
