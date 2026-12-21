@@ -427,7 +427,7 @@ setting of `TauCeti.SeibergWitten.sqrt_mul_integral_norm_le_of_diracOperator_eq_
 nonempty closed oriented four-manifold with an almost complex structure `j` whose endomorphism
 field is `JT`, read the canonical component `α = ⟪u, χ⟫ + i ⟪J u, χ⟫` of a solution as a section of
 the trivial line `M × ℂ` with the connection `d + i θ`, whose curvature form is `dθ`. Let `Θ` be its
-cutoff current for a smooth cutoff `χ` with `|χ| ≤ 1` that vanishes near `0` and on `[0, ε)`, and
+cutoff current for a smooth cutoff `ψ` with `|ψ| ≤ 1` that vanishes near `0` and on `[0, ε)`, and
 let `ζ` be a smooth two-form with `dζ` of comass at most `A₁` and `d((-j)^* dζ)` of comass at most
 `A₂`. Then for `r ≥ max (max 1 (2 C₀)) (C² + 8 C)`,
 
@@ -437,9 +437,9 @@ with `B = 8 C² (2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1
 is the curvature of `d + i θ`, the pairings of `Θ / 2π` and of the curvature current `i F / 2π` with
 `ζ` differ by `O(r^(-1/2))`, with constants independent of `r` and of the solution. -/
 theorem abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero [Nonempty M]
-    (j : SmoothAlmostComplexStructure I M) (hj : ∀ x v, j x v = JT x v) {χ : ℝ → ℝ}
-    (hχ : ContDiff ℝ ∞ χ) (hχnhds : χ =ᶠ[𝓝 0] 0) {ε : ℝ} (hε : 0 < ε)
-    (hχε : ∀ t, 0 ≤ t → t < ε → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1) (ζ : SmoothForm I M ℝ 2)
+    (j : SmoothAlmostComplexStructure I M) (hj : ∀ x v, j x v = JT x v) {ψ : ℝ → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψnhds : ψ =ᶠ[𝓝 0] 0) {ε : ℝ} (hε : 0 < ε)
+    (hψε : ∀ t, 0 ≤ t → t < ε → ψ t = 0) (hψ₁ : ∀ t, |ψ t| ≤ 1) (ζ : SmoothForm I M ℝ 2)
     {A₁ A₂ : ℝ} (hA₁ : ∀ x, ‖mextDeriv ζ.val x‖ ≤ A₁)
     (hA₂ : ∀ x, ‖mextDeriv (fun y ↦
       (mextDeriv ζ.val y).compContinuousLinearMap (-j.toEndomorphism y)) x‖ ≤ A₂)
@@ -448,7 +448,7 @@ theorem abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero 
     (hC₀ : 64 * (C + 1) ^ 6 ≤ C₀) (hr1 : 1 ≤ r) (hr : 2 * C₀ ≤ r) (hrK : C ^ 2 + 8 * C ≤ r) :
     |integralTopForm oM ((((_root_.CovariantDerivative.trivial ℂ).addOneForm
         (smulRightOneForm θ (Bundle.Trivial.complexStructure M))).cutoffCurrent
-          (Bundle.Trivial.complexStructure M) χ
+          (Bundle.Trivial.complexStructure M) ψ
           (fun y ↦ (⟨⟪u y, σ y⟫, ⟪J y (u y), σ y⟫⟩ : ℂ))).wedge ζ.val) +
         integralTopForm oM ((mextDeriv θ.val).wedge ζ.val)| ≤
       A₂ / (2 * ε) * ((2 * C₀ + riemannianTotalVolume I M) / r) +
@@ -469,7 +469,7 @@ theorem abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero 
       rw [hDeq]
   have hcmp := (_root_.CovariantDerivative.isHermitianLine_trivial_addOneForm_smulRightOneForm
     θ).abs_integralTopForm_cutoffCurrent_wedge_add_le j
-    (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩) hχ hχnhds hε hχε hχ₁ oM ζ hA₁ hA₂ hDc
+    (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩) hψ hψnhds hε hψε hψ₁ oM ζ hA₁ hA₂ hDc
     fun x ↦ (congrArg norm (hDeq x)).le
   rw [_root_.CovariantDerivative.lineCurvatureForm_trivial_addOneForm_smulRightOneForm] at hcmp
   -- Read both integrals against the Riemannian measure.

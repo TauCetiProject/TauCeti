@@ -76,14 +76,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Multiplication by `i` is a smooth section of the endomorphism bundle of `M × ℂ`. -/
 theorem contMDiff_complexStructure :
     ContMDiff I (I.prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) ∞ (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ)
-      (E := fun y ↦ Trivial M ℂ y →L[ℝ] Trivial M ℂ y) x (complexStructure M x)) := by
-  intro x
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, Trivial.symmL_trivialization,
-    ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id]
-  exact contMDiffAt_const
+      (E := fun y ↦ Trivial M ℂ y →L[ℝ] Trivial M ℂ y) x (complexStructure M x)) :=
+  contMDiff_const_trivialHom (Complex.I • ContinuousLinearMap.id ℝ ℂ)
 
 end Bundle.Trivial
 
