@@ -12,14 +12,15 @@ public import TauCeti.CategoryTheory.Dagger.OrthogonalExtension
 # The universal property of finite unitary completion
 
 The finite unitary completion of a preadditive dagger category is obtained by forming matrices
-and then splitting self-adjoint idempotents. Its universal property only uses daggers
-and additivity. For a target with finite orthogonal sums and unitary splittings:
+and then splitting self-adjoint idempotents.
 
-* `TauCeti.FiniteUnitaryCompletion.lift` extends additive dagger functors, preserving
+* For a preadditive dagger target with finite orthogonal sums and unitary splittings,
+  `TauCeti.FiniteUnitaryCompletion.lift` extends additive dagger functors, preserving
   linearity over any common semiring of scalars.
-* `TauCeti.FiniteUnitaryCompletion.restrictNatTransEquiv` identifies transformations
+* For any preadditive target,
+  `TauCeti.FiniteUnitaryCompletion.restrictNatTransEquiv` identifies transformations
   between additive extensions with transformations between their restrictions.
-* For dagger functors, restriction detects unitarity.
+* For additive dagger functors into any preadditive dagger target, restriction detects unitarity.
   `TauCeti.FiniteUnitaryCompletion.unitaryIsoOfRestrict` gives the unique unitary
   comparison of extensions compatible with the given identifications on the original
   category, independently of the choices of sums and splittings.
@@ -46,10 +47,11 @@ orthogonal sums and unitary splittings of all self-adjoint idempotents. -/
 class IsFinitelyUnitarilyCauchyComplete (C : Type*) [Category* C] [HasZeroMorphisms C]
     [DaggerCategory C] : Prop extends HasFiniteOrthogonalBiproducts C, HasUnitarySplittings C
 
-/-- Splitting projections in a category with finite orthogonal sums gives a finitely
-unitarily Cauchy complete category. In particular this applies to the matrix category. -/
-instance {C : Type*} [Category* C] [Preadditive C] [DaggerCategory C]
-    [HasFiniteOrthogonalBiproducts C] : IsFinitelyUnitarilyCauchyComplete (DaggerKaroubi C) where
+/-- Finite orthogonal sums and unitary splittings together give finite unitary
+Cauchy completeness. -/
+instance (priority := 100) {C : Type*} [Category* C] [HasZeroMorphisms C] [DaggerCategory C]
+    [HasFiniteOrthogonalBiproducts C] [HasUnitarySplittings C] :
+    IsFinitelyUnitarilyCauchyComplete C where
 
 variable (C : Type*) [Category* C] [Preadditive C] [DaggerCategory C] [DaggerPreadditive C]
 
@@ -161,7 +163,7 @@ theorem unitaryIsoOfRestrict_inv_app_embedding (X : C) :
   apply (cancel_epi ((unitaryIsoOfRestrict α β hα hβ).hom.app ((embedding C).obj X))).1
   rw [Iso.hom_inv_id_app, unitaryIsoOfRestrict_hom_app_embedding,
     Category.assoc, β.inv_hom_id_app_assoc, α.hom_inv_id_app]
-  rfl
+  simp only [Functor.comp_obj]
 
 /-- The comparison is unitary on all formal projection ranges. -/
 theorem isUnitary_unitaryIsoOfRestrict_hom_app (P : FiniteUnitaryCompletion C) :
@@ -223,8 +225,7 @@ theorem embeddingCompLiftIso_hom_app (X : C) :
       DaggerKaroubi.liftIsometry H.liftToOrthogonalBiproducts ((embedding C).obj X) ≫
         H.embeddingLiftToOrthogonalBiproductsIso.hom.app X := by
   simp only [embeddingCompLiftIso, Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom,
-    whiskerLeft_app, DaggerKaroubi.toDaggerKaroubiCompLiftIso_hom_app]
-  rfl
+    whiskerLeft_app, DaggerKaroubi.toDaggerKaroubiCompLiftIso_hom_app, embedding, Functor.comp_obj]
 
 @[simp]
 theorem embeddingCompLiftIso_inv_app (X : C) :
@@ -233,8 +234,7 @@ theorem embeddingCompLiftIso_inv_app (X : C) :
         dagger (DaggerKaroubi.liftIsometry H.liftToOrthogonalBiproducts
           ((embedding C).obj X)) := by
   simp only [embeddingCompLiftIso, Iso.trans_inv, NatTrans.comp_app, isoWhiskerLeft_inv,
-    whiskerLeft_app, DaggerKaroubi.toDaggerKaroubiCompLiftIso_inv_app]
-  rfl
+    whiskerLeft_app, DaggerKaroubi.toDaggerKaroubiCompLiftIso_inv_app, embedding, Functor.comp_obj]
 
 /-- The restriction of the extension is unitarily isomorphic to `H`. -/
 theorem isUnitary_embeddingCompLiftIso_hom_app (X : C) :
@@ -273,7 +273,7 @@ theorem counitIso_inv_app_embedding (X : C) :
       (embedding C).map ((embeddingCompLiftIso (𝟭 C)).inv.app X) := by
   rw [counitIso, unitaryIsoOfRestrict_inv_app_embedding, isoWhiskerRight_inv,
     whiskerRight_app, rightUnitor_hom_app]
-  exact Category.id_comp _
+  simp only [Functor.comp_obj, Functor.id_obj, Category.id_comp]
 
 /-- The counit identifies each formal range unitarily with the image of its evaluation. -/
 theorem isUnitary_counitIso_hom_app (P : FiniteUnitaryCompletion C) :
@@ -322,8 +322,8 @@ instance {R : Type*} [Semiring R] [CategoryTheory.Linear R C] :
 theorem equivalence_unitIso :
     (equivalence C).unitIso = (embeddingCompLiftIso (𝟭 C)).symm ≪≫
       eqToIso (by rw [equivalence_functor, equivalence_inverse]) := by
-  apply Iso.ext
-  exact (Category.comp_id (embeddingCompLiftIso (𝟭 C)).inv).symm
+  dsimp only [equivalence]
+  erw [eqToIso_refl, Iso.trans_refl]
 
 /-- The unit of the completion equivalence is pointwise unitary. -/
 theorem isUnitary_equivalence_unitIso_hom_app (X : C) :
@@ -337,8 +337,8 @@ theorem isUnitary_equivalence_unitIso_hom_app (X : C) :
 theorem equivalence_counitIso :
     (equivalence C).counitIso =
       eqToIso (by rw [equivalence_inverse, equivalence_functor]) ≪≫ counitIso C := by
-  apply Iso.ext
-  exact (Category.id_comp (counitIso C).hom).symm
+  dsimp only [equivalence]
+  erw [eqToIso_refl, Iso.refl_trans]
 
 /-- The counit of the completion equivalence is pointwise unitary. -/
 theorem isUnitary_equivalence_counitIso_hom_app (P : FiniteUnitaryCompletion C) :

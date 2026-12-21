@@ -40,7 +40,7 @@ theorem isFinitelyUnitarilyCauchyComplete_iff :
     IsFinitelyUnitarilyCauchyComplete C ↔ HasFiniteBiproducts C ∧ IsIdempotentComplete C := by
   rw [← hasFiniteOrthogonalBiproducts_iff, isIdempotentComplete_iff]
   exact ⟨fun h => ⟨h.toHasFiniteOrthogonalBiproducts, h.toHasUnitarySplittings⟩,
-    fun ⟨_, _⟩ => {}⟩
+    fun ⟨_, _⟩ => inferInstance⟩
 
 /-- A C*-category is equivalent via the canonical embedding to its finite unitary
 completion exactly when it has finite orthogonal sums and unitary splittings. -/
