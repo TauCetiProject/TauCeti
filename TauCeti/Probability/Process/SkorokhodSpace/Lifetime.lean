@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
-public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+public import Mathlib.Probability.Process.Stopping
+public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 
+import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -40,12 +43,18 @@ regular can have a finite lifetime without ever vanishing.
 * `TauCeti.Cadlag.measurable_entrance`, `TauCeti.Cadlag.measurable_life` and
   `TauCeti.Cadlag.measurableSet_regular`: the entrance times and the lifetime are Borel functions
   on the Skorokhod space, and regular paths form a Borel set.
+* `TauCeti.Cadlag.isStoppingTime_entrance` and `TauCeti.Cadlag.isStoppingTime_life`: the entrance
+  times and the lifetime are stopping times for the right-continuous hull
+  `(canonicalFiltration ℝ).rightCont` of the canonical filtration.
 
 ## Implementation notes
 
 The entrance time is Mathlib's hitting time `Function.hittingAfter` of the open half-line from
 time `0`. It is valued in `WithTop ℝ≥0`, which is the definition of `ℝ≥0∞`; times are read in
-`ℝ≥0∞` so that lifetimes can be infinite.
+`ℝ≥0∞` so that lifetimes can be infinite. By right continuity, a path enters the open half-line
+strictly before time `t` exactly when it does so at some time of a countable dense set before `t`,
+so `{entrance n < t}` is observed at time `t`. Right continuity of the filtration turns this into
+the stopping-time property, and the lifetime is a countable supremum of stopping times.
 
 ## References
 
@@ -57,7 +66,7 @@ time `0`. It is valued in `WithTop ℝ≥0`, which is the definition of `ℝ≥0
 
 public section
 
-open Filter Set
+open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
@@ -192,6 +201,22 @@ theorem life_eq_of_apply_nonpos_of_separated (hzero : ∀ t : ℝ≥0, (t : ℝ�
 theorem measurable_life : Measurable life := by
   simp_rw [funext life_def]
   exact .iSup measurable_entrance
+
+/-! ### Stopping times -/
+
+/-- The first entrance time below `1 / (n + 1)` is a stopping time for the right-continuous hull
+of the canonical filtration. -/
+theorem isStoppingTime_entrance (n : ℕ) :
+    IsStoppingTime (canonicalFiltration ℝ).rightCont (entrance n) := by
+  simp_rw [funext (entrance_def n)]
+  exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+    (canonicalFiltration_le_iff.1 (Filtration.le_rightCont _))
+    (fun w ↦ w.isCadlag.isRightContinuous) isOpen_Iio 0
+
+/-- The lifetime is a stopping time for the right-continuous hull of the canonical filtration. -/
+theorem isStoppingTime_life : IsStoppingTime (canonicalFiltration ℝ).rightCont life := by
+  simp_rw [funext life_def]
+  exact .iSup isStoppingTime_entrance
 
 /-! ### Regular paths -/
 
