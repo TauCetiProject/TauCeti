@@ -79,7 +79,9 @@ opposite parabolic. The **shear** `TauCeti.IsotropicSplitting.shear` by a skew-h
 `X : Matrix p p R` is the element `1 + k X lCoord`; it fixes `k` and `ι`, sends `l` to `l + k X`,
 and needs no inverse of `2`. The shears form a group, lie in the parabolic subgroup, and are the
 unipotent elements `n(0, -j X)` when `2` is invertible
-(`TauCeti.IsotropicSplitting.shear_eq_unipotent`).
+(`TauCeti.IsotropicSplitting.shear_eq_unipotent`). An element `g` of the unitary group with
+`g k = k a` conjugates the shear by `X` into the shear by `a X aᴴ`
+(`TauCeti.IsotropicSplitting.mul_shear_of_mul_k`).
 
 The Siegel parabolic of a doubled space, the case of a frame without core in polarization
 coordinates, is treated in module form in
@@ -114,6 +116,10 @@ The determinant identity `TauCeti.IsotropicSplitting.det_eq_of_mul_k` is
 community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), where it is
 stated for adelic frames; here it is stated over a commutative ring with involution.
+
+The conjugation law `TauCeti.IsotropicSplitting.mul_shear_of_mul_k` is the algebraic step of
+`New.Space.Splitting.centreCoeff_rat_mul` (file
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`) of the same repository and commit.
 
 ## References
 
@@ -828,6 +834,23 @@ theorem lCoord_mul_inv_of_mul_k :
   rw [lCoord_def, Matrix.mul_assoc, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property,
     ← Matrix.mul_assoc, star_eq_conjTranspose, ← conjTranspose_mul, hk, conjTranspose_mul,
     Matrix.mul_assoc]
+
+omit hk in
+/-- **Conjugating a shear.** If `g` in the unitary group acts on the frame `k` by `a`, that is
+`g k = k a`, then `g (1 + k X k* A) g⁻¹` is the shear by `a X a*`. -/
+theorem mul_shear_of_mul_k {g : unitaryGroupOf A} {a : Matrix p p R}
+    (hk : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) {X : Matrix p p R} (hX : Xᴴ = -X) :
+    g * D.shear X hX =
+      D.shear (a * X * aᴴ) (by simp [conjTranspose_mul, hX, Matrix.mul_assoc]) * g := by
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k hk
+  refine unitaryGroupOf.ext ?_
+  have hl := D.lCoord_mul_of_mul_k g t hk
+  have ht (Y : Matrix p n R) : (t : Matrix p p R)ᴴ * ((t : Matrix p p R)⁻¹ᴴ * Y) = Y := by
+    rw [← Matrix.mul_assoc, ← conjTranspose_mul, nonsing_inv_mul _ (isUnits_det_units t),
+      conjTranspose_one, Matrix.one_mul]
+  simp only [Subgroup.coe_mul, Units.val_mul, val_shear, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_one, Matrix.one_mul, ← Matrix.mul_assoc, hk]
+  simp only [Matrix.mul_assoc, hl, ht]
 
 omit hk in
 /-- A frame-preserving unitary element sends the core into the sum of the frame and the core. -/

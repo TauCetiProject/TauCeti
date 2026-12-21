@@ -67,6 +67,11 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicLineShift_add`: `n_u(a + a') = n_u(a) n_u(a')` for isotropic
   `u`, and `TauCeti.IsotropicSplitting.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul`:
   for isotropic `u`, `v` with `u* J₀ v = 1`, `n_v(b) n_u(a) = z_D(a* b) n_u(a) n_v(b)`.
+* `TauCeti.IsotropicSplitting.rationalEmbedding_mul_adelicCenter`: a rational point `γ` with
+  `γ k = k a` satisfies `γ z_D(M) γ⁻¹ = z_D(a M a*)`.
+* `TauCeti.IsotropicSplitting.adelicCenter_eq_mul_adelicLineShift_mul`: if `A` and `C` are
+  splittings with frames `ι u` and `(ι u, k)`, then
+  `z_C(M) = z_D(M₂₂) n_u(M₂₁* - M₁₂) z_A(M₁₁)`.
 
 ## Attribution
 
@@ -84,7 +89,9 @@ The centre element and the line shifts follow `New.Space.Splitting.radicalCentre
 The exchange of line shifts follows `New.Space.Splitting.lineShift_mul_lineShift_symm` in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
-grh-lean.
+grh-lean. In the same file, the conjugation of the centre by rational points is the group law used
+in `New.Space.Splitting.centreCoeff_rat_mul`, and the factorization of `z_C(M)` is
+`New.Space.Splitting.radicalCentre_comp_fromBlocks`.
 
 ## References
 
@@ -691,6 +698,87 @@ theorem adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul (hu : uᴴ * V�
       D.adelicLineShift_snd hj v (conjTranspose_inv_frame_snd_mul_eq_zero hv),
       conjTranspose_mul, conjTranspose_conjTranspose]
     exact congrArg Subtype.val h
+
+/-! ### Rational points and larger frames -/
+
+/-- **Conjugating the centre by a rational point.** If a rational point `γ` acts on the frame `k`
+by `a`, that is `γ k = k a`, then `γ z_D(M) γ⁻¹ = z_D(a M a*)`. -/
+theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Matrix p p E}
+    (hγ : ((γ : GL n E) : Matrix n n E) * D.k = D.k * a)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    V.rationalEmbedding γ * D.adelicCenter M =
+      D.adelicCenter (a.map (algebraMap E _) * M.1 * (a.map (algebraMap E _))ᴴ,
+        a.map (algebraMap E _) * M.2 * (a.map (algebraMap E _))ᴴ) * V.rationalEmbedding γ := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · have h := D.infiniteSplitting.mul_shear_of_mul_k
+      (g := adelicUnitaryGroup.infinitePart E s (V.rationalEmbedding γ))
+      (a := a.map (algebraMap E _)) (by
+        rw [FramedHermitianSpace.infinitePart_rationalEmbedding,
+          FramedHermitianSpace.coe_infiniteRationalEmbedding, infiniteSplitting_k]
+        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.1),
+          ← Matrix.map_mul, hγ]) (X := M.1 - M.1ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_infinitePart] using congrArg Subtype.val h
+  · have h := D.finiteSplitting.mul_shear_of_mul_k
+      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+        (adelicUnitaryGroup.finitePart E s (V.rationalEmbedding γ)))
+      (a := a.map (algebraMap E _)) (by
+        rw [FramedHermitianSpace.finitePart_rationalEmbedding, MulEquiv.subgroupCongr_apply,
+          FramedHermitianSpace.coe_finiteRationalEmbedding, finiteSplitting_k]
+        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
+          ← Matrix.map_mul, hγ]) (X := M.2 - M.2ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+
+variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+  {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}
+
+omit [Fintype p] [DecidableEq p] in
+/-- The blocks of the skew-hermitian matrix `N - N*`. -/
+private theorem sub_conjTranspose_eq_fromBlocks {R : Type*} [CommRing R] [StarRing R]
+    (N : Matrix (Unit ⊕ p) (Unit ⊕ p) R) :
+    N - Nᴴ = fromBlocks (N.toBlocks₁₁ - N.toBlocks₁₁ᴴ) (-(N.toBlocks₂₁ᴴ - N.toBlocks₁₂))
+      (N.toBlocks₂₁ᴴ - N.toBlocks₁₂)ᴴ (N.toBlocks₂₂ - N.toBlocks₂₂ᴴ) := by
+  ext (i | i) (k | k) <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
+
+/-- **The centre along a frame with one more column.** Let `u` be a column of the core of `D`, and
+let `A` and `C` be splittings of the same space with frames `ι u` and `(ι u, k)`. Then
+`z_C(M) = z_D(M₂₂) n_u(M₂₁* - M₁₂) z_A(M₁₁)`, where `M₁₁`, `M₁₂`, `M₂₁`, `M₂₂` are the blocks
+of `M`. -/
+theorem adelicCenter_eq_mul_adelicLineShift_mul {u : Matrix n₀ Unit E}
+    {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
+    (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k)
+    (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (InfiniteAdeleRing E) × Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]) :
+    C.adelicCenter M = D.adelicCenter (M.1.toBlocks₂₂, M.2.toBlocks₂₂) *
+      D.adelicLineShift hj u (M.1.toBlocks₂₁ᴴ - M.1.toBlocks₁₂, M.2.toBlocks₂₁ᴴ - M.2.toBlocks₁₂) *
+        A.adelicCenter (M.1.toBlocks₁₁, M.2.toBlocks₁₁) := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · have h := D.infiniteSplitting.shear_fromBlocks
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+      (u := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * u.map (algebraMap E _))
+      (D₁ := A.infiniteSplitting) (C := C.infiniteSplitting)
+      (by simp [hA, Matrix.mul_assoc, Matrix.map_mul])
+      (by simp [hC, Matrix.mul_assoc, Matrix.map_mul, mul_fromCols, fromCols_map])
+      (x := M.1.toBlocks₁₁ - M.1.toBlocks₁₁ᴴ) (by simp) (M.1.toBlocks₂₁ᴴ - M.1.toBlocks₁₂)
+      (y := M.1.toBlocks₂₂ - M.1.toBlocks₂₂ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, adelicLineShift_def,
+      adelicUnipotent_fst, Prod.fst_zero, ← sub_conjTranspose_eq_fromBlocks] using
+      congrArg Subtype.val h
+  · have h := D.finiteSplitting.shear_fromBlocks
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+      (u := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _))
+      (D₁ := A.finiteSplitting) (C := C.finiteSplitting)
+      (by simp [hA, Matrix.mul_assoc, Matrix.map_mul])
+      (by simp [hC, Matrix.mul_assoc, Matrix.map_mul, mul_fromCols, fromCols_map])
+      (x := M.2.toBlocks₁₁ - M.2.toBlocks₁₁ᴴ) (by simp) (M.2.toBlocks₂₁ᴴ - M.2.toBlocks₁₂)
+      (y := M.2.toBlocks₂₂ - M.2.toBlocks₂₂ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, adelicLineShift_def,
+      adelicUnipotent_snd, Prod.snd_zero, ← sub_conjTranspose_eq_fromBlocks] using
+      congrArg Subtype.val h
 
 end IsotropicSplitting
 
