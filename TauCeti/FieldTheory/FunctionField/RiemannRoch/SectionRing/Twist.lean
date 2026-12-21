@@ -43,7 +43,7 @@ homogeneous localization at a nonzero homogeneous element with a ring of functio
 * `TauCeti.Divisor.riemannRochSpaceTwist hF σ u hD`: the linear map `f ↦ u σ(f)` from `L(D)` to
   `L(D')`.
 * `TauCeti.Divisor.riemannRochSpaceTwistEquiv hF σ u hD`: the same map as a linear equivalence,
-  with inverse the twist by `σ⁻¹` and `σ⁻¹ (u⁻¹)`.
+  with inverse the twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹`.
 
 ## Main results
 
@@ -55,8 +55,8 @@ homogeneous localization at a nonzero homogeneous element with a ring of functio
   `TauCeti.Divisor.riemannRochSpaceTwist`, compatibly with the graded lifts
   `Sym_k L(D) → ⨁ₙ L(nD)` and `Sym_k L(D') → ⨁ₙ L(nD')`.
 * `TauCeti.Divisor.sectionRingTwist_inv_sectionRingTwist` and
-  `TauCeti.Divisor.sectionRingTwist_sectionRingTwist_inv`: the twist by `σ⁻¹` and `σ⁻¹ (u⁻¹)`
-  is inverse to the twist by `σ` and `u`, for `D = σ⁻¹ • D' - div (σ⁻¹ (u⁻¹))`
+  `TauCeti.Divisor.sectionRingTwist_sectionRingTwist_inv`: the twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹`
+  is inverse to the twist by `σ` and `u`, for `D = σ⁻¹ • D' - div ((σ⁻¹ u)⁻¹)`
   (`TauCeti.Divisor.eq_inv_smul_sub_principal`).
 * `TauCeti.Divisor.coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded`: on homogeneous
   localizations the twist is `σ`.
@@ -190,30 +190,29 @@ theorem sectionRingTwistGraded_comp_gradedLift :
     congr($h a)
 
 include hD in
-/-- **The inverse twist**: if `D' = σ • D - div u`, then `D = σ⁻¹ • D' - div (σ⁻¹ (u⁻¹))`, so the
-twist by `σ⁻¹` and `σ⁻¹ (u⁻¹)` goes back from `D'` to `D`. -/
+/-- **The inverse twist**: if `D' = σ • D - div u`, then `D = σ⁻¹ • D' - div ((σ⁻¹ u)⁻¹)`, so the
+twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹` goes back from `D'` to `D`. -/
 theorem eq_inv_smul_sub_principal :
-    D = σ⁻¹ • D' - principal hF (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u⁻¹) := by
-  rw [hD, principal_smul, principal_inv, smul_sub, inv_smul_smul, smul_neg, sub_neg_eq_add,
-    sub_add_cancel]
+    D = σ⁻¹ • D' - principal hF (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹ := by
+  rw [hD, principal_inv, principal_smul, smul_sub, inv_smul_smul, sub_neg_eq_add, sub_add_cancel]
 
-/-- Twisting by `σ⁻¹` and `σ⁻¹ (u⁻¹)` undoes the twist by `σ` and `u`. -/
+/-- Twisting by `σ⁻¹` and `(σ⁻¹ u)⁻¹` undoes the twist by `σ` and `u`. -/
 @[simp]
 theorem sectionRingTwist_inv_sectionRingTwist (p : sectionRing D) :
-    sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u⁻¹)
+    sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
       (eq_inv_smul_sub_principal hF σ u hD)
       (sectionRingTwist hF σ u hD p) = p := by
   refine Subtype.ext (AddMonoidAlgebra.coeff_injective (Finsupp.ext fun n ↦ ?_))
   change ((sectionRingTwist hF σ⁻¹ _ _ _ : sectionRing D) : F[X]).coeff n = (p : F[X]).coeff n
   simp only [coeff_sectionRingTwist, Units.coe_map, Units.val_inv_eq_inv_val, MonoidHom.coe_ofClass,
-    AlgEquiv.aut_inv, map_mul, map_pow, map_inv₀, AlgEquiv.symm_apply_apply, ← mul_assoc,
+    AlgEquiv.aut_inv, map_mul, map_pow, AlgEquiv.symm_apply_apply, ← mul_assoc,
     ← mul_pow, inv_mul_cancel₀ (σ.symm.injective.ne_iff.mpr u.ne_zero |>.trans_eq (map_zero _)),
     one_pow, one_mul]
 
-/-- Twisting by `σ` and `u` undoes the twist by `σ⁻¹` and `σ⁻¹ (u⁻¹)`. -/
+/-- Twisting by `σ` and `u` undoes the twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹`. -/
 @[simp]
 theorem sectionRingTwist_sectionRingTwist_inv (p : sectionRing D') :
-    sectionRingTwist hF σ u hD (sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u⁻¹)
+    sectionRingTwist hF σ u hD (sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
       (eq_inv_smul_sub_principal hF σ u hD) p) = p := by
   refine Subtype.ext (AddMonoidAlgebra.coeff_injective (Finsupp.ext fun n ↦ ?_))
   change ((sectionRingTwist hF σ u hD _ : sectionRing D') : F[X]).coeff n = (p : F[X]).coeff n
@@ -222,15 +221,15 @@ theorem sectionRingTwist_sectionRingTwist_inv (p : sectionRing D') :
     ← mul_pow, mul_inv_cancel₀ u.ne_zero, one_pow, one_mul]
 
 /-- **The twist in degree one as a linear equivalence** `L(D) ≃ L(D')`, `f ↦ u σ(f)`, with inverse
-the twist by `σ⁻¹` and `σ⁻¹ (u⁻¹)`. -/
+the twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹`. -/
 noncomputable def riemannRochSpaceTwistEquiv : riemannRochSpace D ≃ₗ[k] riemannRochSpace D' :=
   .ofLinearMap (riemannRochSpaceTwist hF σ u hD)
-    (riemannRochSpaceTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u⁻¹)
+    (riemannRochSpaceTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
       (eq_inv_smul_sub_principal hF σ u hD))
     (LinearMap.ext fun f ↦ Subtype.ext <| by simp [AlgEquiv.aut_inv])
     (LinearMap.ext fun f ↦ Subtype.ext <| by
       simp only [LinearMap.comp_apply, coe_riemannRochSpaceTwist_apply, Units.coe_map,
-        Units.val_inv_eq_inv_val, MonoidHom.coe_ofClass, AlgEquiv.aut_inv, map_inv₀, map_mul,
+        Units.val_inv_eq_inv_val, MonoidHom.coe_ofClass, AlgEquiv.aut_inv, map_mul,
         AlgEquiv.symm_apply_apply, LinearMap.id_apply]
       rw [← mul_assoc, inv_mul_cancel₀ (by simp), one_mul])
 

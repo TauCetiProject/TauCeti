@@ -84,11 +84,11 @@ variable (hF : IsFunctionField k F) (σ : F ≃ₐ[k] F) (u : Fˣ) {D D' : Divis
 /-- **The twist by `σ` and `u` on projective spectra**: for `D' = σ • D - div u`, the isomorphism
 `Proj (⨁ₙ L(nD')) ≅ Proj (⨁ₙ L(nD))` induced by the graded isomorphism
 `∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ` of section rings, whose inverse is the twist by `σ⁻¹` and
-`σ⁻¹ (u⁻¹)`. -/
+`(σ⁻¹ u)⁻¹`. -/
 noncomputable def sectionRingTwistProjIso :
     Proj (sectionRingGrade D') ≅ Proj (sectionRingGrade D) :=
   Proj.mapIso (sectionRingTwistGraded hF σ u hD)
-    (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u⁻¹)
+    (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
       (eq_inv_smul_sub_principal hF σ u hD))
     (fun p ↦ by rw [sectionRingTwistGraded_apply, sectionRingTwistGraded_apply,
       sectionRingTwist_sectionRingTwist_inv])
@@ -101,7 +101,7 @@ theorem sectionRingTwistProjIso_hom :
     (sectionRingTwistProjIso hF σ u hD).hom =
       Proj.map (sectionRingTwistGraded hF σ u hD)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ fun p ↦
-          ⟨sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u⁻¹)
+          ⟨sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
             (eq_inv_smul_sub_principal hF σ u hD) p, by
           rw [sectionRingTwistGraded_apply, sectionRingTwist_sectionRingTwist_inv]⟩) :=
   Proj.mapIso_hom _ _ _ _
