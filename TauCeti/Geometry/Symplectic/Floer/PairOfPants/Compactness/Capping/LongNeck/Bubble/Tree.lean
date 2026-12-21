@@ -307,6 +307,10 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_capping_longNeck
       ∃ φ : ℕ → ℕ, StrictMono φ ∧
         ∃ (Z Z' : Finset (ℝ × ℝ)) (v v' : ℝ × ℝ → M) (m m' : ℝ × ℝ → ℝ), ↑Z ⊆ Ω ∧ ↑Z' ⊆ Ω' ∧
         -- The pair-of-pants piece.
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n)) y) ∧
         ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
         (∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
@@ -339,6 +343,10 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_capping_longNeck
             (fun _ z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) J₀ e η
             (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z)) ∧
         -- The plane piece.
+        (∀ z ∈ Z', ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω', ω.floerEnergyDensity
+          (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n) ∘ realChart (q.plumbingMap (L (φ n)))) y) ∧
         ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' (Ω' \ ↑Z') ∧
         TendstoLocallyUniformlyOn
           (fun n ↦ e ∘ (u (φ n) ∘ realChart (q.plumbingMap (L (φ n))))) (e ∘ v') atTop
@@ -388,9 +396,9 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_capping_longNeck
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun Ω Ω' L u Jk E₀ hΩ hΩD hΩ' hΩ'D hL4 hLR hLρ hu hfl hJΩ
     hJΩ' hE ↦ ?_⟩
   -- First the limits on the two pieces and the masses at their bubbling points, along `φ ∘ φ'`.
-  obtain ⟨φ, hφ, Z, v, m, hZΩ, -, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm, hmE⟩ :=
+  obtain ⟨φ, hφ, Z, v, m, hZΩ, hconc, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm, hmE⟩ :=
     h₁ hΩ hΩD hLR hu hfl hJΩ hE
-  obtain ⟨φ', hφ', Z', v', m', hZΩ', -, hv', hlim', hpt', hdconv', hvfl', hint', hδm', hm',
+  obtain ⟨φ', hφ', Z', v', m', hZΩ', hconc', hv', hlim', hpt', hdconv', hvfl', hint', hδm', hm',
     hmE'⟩ := h₂ hΩ' hΩ'D (fun n ↦ hL4 (φ n)) (fun n ↦ hLρ (φ n)) (fun n ↦ hu (φ n))
       (fun n ↦ hfl (φ n)) (fun n ↦ hJΩ' (φ n)) fun n ↦ hE (φ n)
   have hφ't := hφ'.tendsto_atTop
@@ -411,11 +419,16 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_capping_longNeck
   -- Everything persists along the subsequence `φ ∘ φ' ∘ χ ∘ χ'`.
   have hχχ := (hχ.comp hχ').tendsto_atTop
   have hφχχ := hφ't.comp hχχ
-  refine ⟨φ ∘ φ' ∘ χ ∘ χ', hφ.comp (hφ'.comp (hχ.comp hχ')), Z, Z', v, v', m, m', hZΩ, hZΩ', hv,
-    hlim.comp_tendsto hφχχ, fun z hz ↦ (hpt z hz).comp hφχχ,
+  refine ⟨φ ∘ φ' ∘ χ ∘ χ', hφ.comp (hφ'.comp (hχ.comp hχ')), Z, Z', v, v', m, m', hZΩ, hZΩ',
+    fun z hz ε hε ↦ (hφχχ.eventually (hconc z hz ε hε)).mono fun _ h ↦
+      (min_le_left δ₁ δ₂).trans h,
+    hv, hlim.comp_tendsto hφχχ, fun z hz ↦ (hpt z hz).comp hφχχ,
     fun α ↦ (hdconv α).comp_tendsto hφχχ, hvfl, hint,
     fun z hz ↦ (min_le_left δ₁ δ₂).trans (hδm z hz),
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hφχχ, hmE, fun z hz ↦ ?_, hv',
+    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hφχχ, hmE, fun z hz ↦ ?_,
+    fun z hz ε hε ↦ (hχχ.eventually (hconc' z hz ε hε)).mono fun _ h ↦
+      (min_le_right δ₁ δ₂).trans h,
+    hv',
     hlim'.comp_tendsto hχχ, fun z hz ↦ (hpt' z hz).comp hχχ,
     fun α ↦ (hdconv' α).comp_tendsto hχχ, hvfl', hint',
     fun z hz ↦ (min_le_right δ₁ δ₂).trans (hδm' z hz),
