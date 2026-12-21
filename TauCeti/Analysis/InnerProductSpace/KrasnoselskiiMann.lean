@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
-import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.FejerMonotone
 import TauCeti.Analysis.InnerProductSpace.WeakSpace
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
