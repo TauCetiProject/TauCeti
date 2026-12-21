@@ -23,7 +23,8 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
   semistable of phase `1/2` (`isSemistable_iFinrank`), and `Z = -dim` makes every nonzero space
   semistable of phase `1` (`isSemistable_negFinrank`).
 * `Z = dim` is not a stability function (`not_exists_centralCharge_eq_finrank`), on finitely
-  generated modules over any Noetherian ring: a stability function is a weak one
+  generated modules over any Noetherian ring, in any universe in which the ring is small: a
+  stability function is a weak one
   (`CategoryTheory.StabilityFunction.toWeakStabilityFunction`), and no weak stability function has
   charge `dim` (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
@@ -37,7 +38,8 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
   (`TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono`).
 * With the values exchanged (`exchangedCharge`), `S₂ ⊂ P₁` has phase `3/4 > 1/2 = φ(P₁)`, so `P₁`
   is not semistable (`not_isSemistable_exchangedCharge_projSrc`). Its Harder–Narasimhan filtration
-  is `0 ⊂ S₂ ⊂ P₁` (`hnFiltrationProjSrc`): every Harder–Narasimhan filtration of `P₁` has two
+  is `0 ⊂ S₂ ⊂ P₁` (`hnFiltrationProjSrc`, with steps `hnFiltrationProjSrc_chain_one` and
+  `hnFiltrationProjSrc_chain_add_two`): every Harder–Narasimhan filtration of `P₁` has two
   factors, its first step is the image of the inclusion `S₂ → P₁`
   (`TauCeti.Quiver.Kronecker.simpleTgtToProjSrc`), and its factors are isomorphic to `S₂` and `S₁`
   (`hnFiltration_projSrc`).
@@ -59,14 +61,15 @@ section VectorSpace
 
 section Ring
 
-variable (R : Type u) [Ring R] [IsNoetherianRing R]
+variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
 
 /-- **`Z = dim` is not a stability function** on finitely generated modules over a Noetherian
-ring, in particular on finite-dimensional vector spaces, as it is not a weak stability
-function (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`). -/
+ring `R`, in any universe `v` in which `R` is small, in particular on finite-dimensional vector
+spaces, as it is not a weak stability function
+(`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`). -/
 theorem not_exists_centralCharge_eq_finrank :
-    ¬ ∃ Z : StabilityFunction.{u} (FGModuleCat.{u} R),
-      ∀ V : FGModuleCat.{u} R, Z.centralCharge (AbelianK0.of V) = Module.finrank R V :=
+    ¬ ∃ Z : StabilityFunction.{u} (FGModuleCat.{v} R),
+      ∀ V : FGModuleCat.{v} R, Z.centralCharge (AbelianK0.of V) = Module.finrank R V :=
   fun ⟨Z, hZ⟩ ↦ Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank R
     ⟨Z.toWeakStabilityFunction, fun V ↦ by
       rw [StabilityFunction.toWeakStabilityFunction_centralCharge, hZ]⟩
@@ -162,10 +165,7 @@ def a2Charge (z₁ z₂ : ℂ) (h₁ : 0 < z₁.arg) (h₂ : 0 < z₂.arg) :
     simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, AbelianK0.toExactK0_of,
       ExactK0.ofLE_of, quiverRepDimensionVectorK0_of, add_apply,
       Pi.evalAddMonoidHom_apply, zmultiplesHom_apply, natCast_zsmul, nsmul_eq_mul]
-    have hd : dimVector M.obj ≠ 0 := fun h ↦ hM (IsZero.of_full_of_faithful_of_isZero
-      (ObjectProperty.ι _) M (by
-        rw [ObjectProperty.ι_obj]
-        exact isZero_of_dimVector_eq_zero (fun i ↦ isFinDim_iff.mp M.property _) h))
+    have hd : dimVector M.obj ≠ 0 := mt isZero_iff_dimVector_eq_zero.2 hM
     have ha := not_and_or.mp (mt Quiver.Kronecker.eq_zero_iff.mpr hd)
     have hpos {d : ℕ} {z : ℂ} (hd : d ≠ 0) (hz : 0 < z.arg) : 0 < ((d : ℂ) * z).arg := by
       rwa [Complex.arg_natCast_mul hd]
@@ -190,14 +190,14 @@ theorem a2Charge_centralCharge_of (M : A2Rep k) :
 @[simp high]
 theorem a2Charge_centralCharge_simpleSrc :
     (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of (simpleSrc k)) = z₁ := by
-  rw [a2Charge_centralCharge_of, dimVector_simpleSrc]
+  rw [a2Charge_centralCharge_of, simpleSrc_obj, dimVector_simpleRep]
   simp
 
 /-- The charge of `S₂` is `z₂`. -/
 @[simp high]
 theorem a2Charge_centralCharge_simpleTgt :
     (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of (simpleTgt k)) = z₂ := by
-  rw [a2Charge_centralCharge_of, dimVector_simpleTgt]
+  rw [a2Charge_centralCharge_of, simpleTgt_obj, dimVector_simpleRep]
   simp
 
 /-- The charge of `P₁` is `z₁ + z₂`. -/
@@ -327,8 +327,15 @@ def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k) where
 @[simp]
 theorem hnFiltrationProjSrc_n : (hnFiltrationProjSrc k).n = 2 := (rfl)
 
-/-- The steps of the filtration `0 ⊂ S₂ ⊂ P₁` are those of `chainProjSrc`. -/
-private theorem hnFiltrationProjSrc_chain : (hnFiltrationProjSrc k).chain = chainProjSrc k := (rfl)
+/-- The first step of the filtration `0 ⊂ S₂ ⊂ P₁` is the image of the inclusion `S₂ → P₁`. -/
+@[simp]
+theorem hnFiltrationProjSrc_chain_one :
+    (hnFiltrationProjSrc k).chain 1 = Subobject.mk (simpleTgtToProjSrc k) := (rfl)
+
+/-- The filtration `0 ⊂ S₂ ⊂ P₁` is `P₁` from step `2` on. -/
+@[simp]
+theorem hnFiltrationProjSrc_chain_add_two (i : ℕ) : (hnFiltrationProjSrc k).chain (i + 2) = ⊤ :=
+  (hnFiltrationProjSrc k).chain_eq_top _ (by simp)
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: every Harder–Narasimhan filtration of `P₁` is
 `0 ⊂ S₂ ⊂ P₁`**: it has two factors, its first step is the image of the inclusion `S₂ → P₁`, and
@@ -337,8 +344,7 @@ theorem hnFiltration_projSrc (F : (exchangedCharge k).HNFiltration (projSrc k)) 
     F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k) ∧
       Nonempty (F.factor 0 ≅ simpleTgt k) ∧ Nonempty (F.factor 1 ≅ simpleSrc k) := by
   obtain rfl := Subsingleton.elim F (hnFiltrationProjSrc k)
-  refine ⟨hnFiltrationProjSrc_n, ?_, ⟨factorZeroIso⟩, ⟨factorOneIso⟩⟩
-  simp [hnFiltrationProjSrc_chain, chainProjSrc]
+  exact ⟨hnFiltrationProjSrc_n, hnFiltrationProjSrc_chain_one, ⟨factorZeroIso⟩, ⟨factorOneIso⟩⟩
 
 end A2
 

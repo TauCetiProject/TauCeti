@@ -12,11 +12,12 @@ public import TauCeti.RepresentationTheory.Quiver.Kronecker.AlmostSplit
 
 The quiver `1 → 2` is the Kronecker quiver with one arrow, `Quiver.Kronecker Unit`. This file
 names the full subcategory of its finite-dimensional representations over a field `k`, and in it
-the simple representations `S₁` and `S₂` at the source and the target and the projective
-representation `P₁` at the source, of dimension vectors `(1, 0)`, `(0, 1)` and `(1, 1)`. The
-short exact sequence `0 → S₂ → P₁ → S₁ → 0` of `TauCeti.kroneckerARSequence` restricts to this
-subcategory, and a subrepresentation of `P₁` has dimension at the source at most its dimension
-at the target, as the arrow of `P₁` is injective.
+the simple representations `S₁` and `S₂` at the source and the target and the indecomposable
+projective representation `P₁` at the source, of dimension vectors `(1, 0)`, `(0, 1)` and
+`(1, 1)`. The short exact sequence `0 → S₂ → P₁ → S₁ → 0` of `TauCeti.kroneckerARSequence`
+restricts to this subcategory. A subrepresentation of `P₁` has dimension at the source at most its
+dimension at the target, as the arrow of `P₁` is injective. So of two summands of `P₁`, one has
+dimension vector `(0, 0)` and is zero, and `P₁` is indecomposable.
 
 ## Main definitions
 
@@ -31,10 +32,14 @@ at the target, as the arrow of `P₁` is injective.
 
 * `TauCeti.Quiver.Kronecker.shortExact_a2Sequence`: the sequence `0 → S₂ → P₁ → S₁ → 0` is short
   exact.
-* `TauCeti.Quiver.Kronecker.dimVector_simpleSrc`, `TauCeti.Quiver.Kronecker.dimVector_simpleTgt`,
-  `TauCeti.Quiver.Kronecker.dimVector_projSrc`: the dimension vectors of `S₁`, `S₂` and `P₁`.
+* `S₁` and `S₂` are simple, and `P₁` is projective in `A2Rep k` (instances).
+* `TauCeti.Quiver.Kronecker.dimVector_projSrc`: `P₁` has dimension vector `(1, 1)`. Those of `S₁`
+  and `S₂` are given by `TauCeti.dimVector_simpleRep`.
+* `TauCeti.Quiver.Kronecker.isZero_iff_dimVector_eq_zero`: a representation in `A2Rep k` is zero
+  exactly when its dimension vector vanishes.
 * `TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono`: a subrepresentation of `P₁` has
   dimension at the source at most its dimension at the target.
+* `TauCeti.Quiver.Kronecker.indecomposable_projSrc`: `P₁` is indecomposable.
 
 ## Implementation notes
 
@@ -73,7 +78,8 @@ abbrev A2Rep : Type (u + 1) :=
   obj := simpleRep k (Quiver.Kronecker Unit) tgt
   property := isFinDim_iff.mpr (finiteDimensional_simpleRep_obj tgt)
 
-/-- The projective representation `P₁` at the source. -/
+/-- The indecomposable projective representation `P₁` at the source. It is projective in `A2Rep k`
+(an instance) and indecomposable (`TauCeti.Quiver.Kronecker.indecomposable_projSrc`). -/
 @[expose] def projSrc : A2Rep k where
   obj := indecProjRep k (Quiver.Kronecker Unit) src
   property := isFinDim_iff.mpr fun v ↦ by cases v <;> infer_instance
@@ -175,13 +181,19 @@ instance : Simple (simpleTgt k) :=
     infer_instance
   Functor.simple_of_simple_obj (ObjectProperty.ι _) _
 
-/-- `S₁` has dimension vector `(1, 0)`. -/
-theorem dimVector_simpleSrc : dimVector (simpleSrc k).obj = Pi.single src 1 := by
-  rw [simpleSrc_obj, dimVector_simpleRep]
+/-- `P₁` is projective in `A2Rep k`: it is projective among all representations
+(`TauCeti.projective_indecProjRep`), and the inclusion of `A2Rep k` is full, faithful and preserves
+epimorphisms. -/
+instance : Projective (projSrc k) :=
+  (ObjectProperty.ι _).projective_of_map_projective (by
+    rw [ObjectProperty.ι_obj, projSrc_obj]
+    infer_instance)
 
-/-- `S₂` has dimension vector `(0, 1)`. -/
-theorem dimVector_simpleTgt : dimVector (simpleTgt k).obj = Pi.single tgt 1 := by
-  rw [simpleTgt_obj, dimVector_simpleRep]
+/-- A representation in `A2Rep k` is a zero object exactly when its dimension vector vanishes. -/
+theorem isZero_iff_dimVector_eq_zero {M : A2Rep k} : IsZero M ↔ dimVector M.obj = 0 :=
+  ⟨fun h ↦ dimVector_eq_zero_of_isZero ((ObjectProperty.ι _).map_isZero h), fun h ↦
+    IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) M
+      (isZero_of_dimVector_eq_zero (fun _ ↦ isFinDim_iff.mp M.property _) h)⟩
 
 /-- `P₁` has dimension vector `(1, 1)`. -/
 theorem dimVector_projSrc (i : Quiver.Kronecker Unit) : dimVector (projSrc k).obj i = 1 := by
@@ -198,18 +210,40 @@ theorem not_isZero_projSrc : ¬ IsZero (projSrc k) := fun h ↦
 theorem dimVector_src_le_tgt_of_mono {Y : A2Rep k} (i : Y ⟶ projSrc k) [Mono i] :
     dimVector Y.obj src ≤ dimVector Y.obj tgt := by
   have : Mono i.hom := by simpa using (ObjectProperty.ι _).map_mono i
-  have hi (v) : Function.Injective (i.hom.app v).hom :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  have hP : Function.Injective ((projSrc k).obj.map (arrowPath ())).hom := by
-    rw [projSrc_obj]
-    exact indecProjRep_map_arrowPath_injective ()
-  have hY : Function.Injective (Y.obj.map (arrowPath ())).hom := by
-    refine Function.Injective.of_comp (f := (i.hom.app tgt).hom) ?_
-    rw [← LinearMap.coe_comp, ← ModuleCat.hom_comp, i.hom.naturality, ModuleCat.hom_comp,
-      LinearMap.coe_comp]
-    exact hP.comp (hi _)
+  have : Mono ((projSrc k).obj.map (arrowPath ())) :=
+    (ModuleCat.mono_iff_injective _).2 (by
+      rw [projSrc_obj]
+      exact indecProjRep_map_arrowPath_injective ())
+  -- the arrow of `Y` followed by `i` at the target is `i` at the source followed by the arrow of
+  -- `P₁`, a monomorphism, so the arrow of `Y` is one too
+  have hY := (ModuleCat.mono_iff_injective _).1
+    (mono_of_mono_fac (i.hom.naturality (arrowPath ())))
   have : FiniteDimensional k (Y.obj.obj ((Paths.of _).obj tgt)) := isFinDim_iff.mp Y.property _
   rw [dimVector_apply, dimVector_apply]
   exact LinearMap.finrank_le_finrank_of_injective hY
+
+/-- **`P₁` is indecomposable.** A summand of `P₁` is a subrepresentation, of dimension at the source
+at most its dimension at the target (`dimVector_src_le_tgt_of_mono`), and the dimension vectors of
+two summands add up to `(1, 1)`. So one summand has dimension vector `(0, 0)` and is zero. -/
+theorem indecomposable_projSrc : Indecomposable (projSrc k) := by
+  refine ⟨not_isZero_projSrc, fun Y Z e ↦ ?_⟩
+  have : PreservesBinaryBiproduct Y Z (ObjectProperty.ι _) :=
+    preservesBinaryBiproduct_of_preservesBiproduct _ Y Z
+  have hd : dimVector (projSrc k).obj = dimVector Y.obj + dimVector Z.obj :=
+    (dimVector_eq_of_iso ((ObjectProperty.ι _).mapIso e ≪≫
+      (ObjectProperty.ι _).mapBiprod Y Z)).trans
+      (dimVector_biprod _ _ (fun _ ↦ isFinDim_iff.mp Y.property _)
+        (fun _ ↦ isFinDim_iff.mp Z.property _))
+  have hY := dimVector_src_le_tgt_of_mono (biprod.inl ≫ e.inv)
+  have hZ := dimVector_src_le_tgt_of_mono (biprod.inr ≫ e.inv)
+  have hs := congrFun hd src
+  have ht := congrFun hd tgt
+  rw [dimVector_projSrc, Pi.add_apply] at hs ht
+  have hzero (M : A2Rep k) (h₁ : dimVector M.obj src = 0) (h₂ : dimVector M.obj tgt = 0) :
+      IsZero M :=
+    isZero_iff_dimVector_eq_zero.2 (funext fun i ↦ by cases i; exacts [h₁, h₂])
+  rcases Nat.eq_zero_or_pos (dimVector Y.obj src) with h | h
+  · exact .inl (hzero Y h (by omega))
+  · exact .inr (hzero Z (by omega) (by omega))
 
 end TauCeti.Quiver.Kronecker
