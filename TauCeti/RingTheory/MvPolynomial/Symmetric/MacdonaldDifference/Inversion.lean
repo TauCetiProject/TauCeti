@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 
@@ -24,10 +25,17 @@ coefficient of the complement of `I`, and shifting the variables in `I` by `q⁻
 variables by `q⁻¹` and then those outside `I` by `q`.
 
 On a homogeneous polynomial `f` of degree `d` the shift `τ_{q⁻¹}` is multiplication by `q^{-d}`,
-so `D_N^{N-r}(q, t) f` is the unit `t^{N(N-1)/2} q^d` times `D_N^r(q⁻¹, t⁻¹) f`. Hence the joint
-homogeneous eigenpolynomials (among which we count `0`) of the operators with parameters `q⁻¹, t⁻¹`
-are those of the operators with parameters `q, t`
-(`TauCeti.Macdonald.forall_exists_difference_inv_inv_eq_iff`).
+so `D_N^{N-r}(q, t) f` is the unit `t^{N(N-1)/2} q^d` times `D_N^r(q⁻¹, t⁻¹) f`
+(`TauCeti.Macdonald.difference_inv_inv_of_isHomogeneous`), and `f` is an eigenpolynomial of one of
+the two operators if and only if it is one of the other
+(`TauCeti.Macdonald.difference_inv_inv_eq_iff`).
+
+The joint eigenpolynomials (among which we count `0`) of the operators with parameters `q⁻¹, t⁻¹`
+are those of the operators with parameters `q, t`, homogeneous or not
+(`TauCeti.Macdonald.forall_exists_difference_inv_inv_eq_iff`). Indeed, since `D_N^N(q, t)` is
+`t^{N(N-1)/2}` times the rescaling of all variables by `q`, that rescaling multiplies an
+eigenpolynomial of `D_N^N(q, t)` by a power of `q`
+(`TauCeti.Macdonald.exists_rescale_eq_C_pow_mul_of_difference_self_eq`).
 
 Suppose moreover that a ring homomorphism `φ` inverts `q` and `t`, as the automorphism of `ℚ(q, t)`
 with `q ↦ q⁻¹` and `t ↦ t⁻¹` does. For `r ≤ N`, applying `φ` to the coefficients of a homogeneous
@@ -68,15 +76,12 @@ the factor `t⁻¹` for each pair of a variable in `I` and a variable outside `I
 theorem coefficient_inv (t : Rˣ) (I : Finset (Fin N)) :
     (coefficient (↑t⁻¹ : R) I : FractionRing (MvPolynomial (Fin N) R)) =
       algebraMap R _ ((↑t⁻¹ : R) ^ (#I * #Iᶜ)) * coefficient (t : R) Iᶜ := by
-  have ht : algebraMap R (FractionRing (MvPolynomial (Fin N) R)) (↑t⁻¹ : R) *
-      algebraMap R _ (t : R) = 1 := by rw [← map_mul, t.inv_mul, map_one]
   simp only [coefficient_def, ← compl_eq_univ_sdiff, compl_compl]
   rw [prod_comm (s := Iᶜ), mul_comm #I, map_pow, pow_mul]
   simp only [← prod_const, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ ↦ prod_congr rfl fun j _ ↦ ?_
   rw [← neg_div_neg_eq, neg_sub, neg_sub, ← mul_div_assoc]
-  congr 1
-  linear_combination -coordinate j * ht
+  simp [mul_sub]
 
 /-- **Macdonald's difference operators at the inverse parameters**: for `r ≤ N`,
 `D_N^r(q⁻¹, t⁻¹) f = t^{-N(N-1)/2} D_N^{N-r}(q, t) (τ_{q⁻¹} f)`, where `τ_{q⁻¹}` rescales every
@@ -124,38 +129,68 @@ theorem difference_inv_inv_eq_iff {q t : Rˣ} {r d : ℕ} (hr : r ≤ N)
         algebraMap R (FractionRing (MvPolynomial (Fin N) R))
           ((t : R) ^ (N * (N - 1) / 2) * (q : R) ^ d * e) *
           algebraMap (MvPolynomial (Fin N) R) _ f := by
-  have hu : algebraMap R (FractionRing (MvPolynomial (Fin N) R))
-      ((↑t⁻¹ : R) ^ (N * (N - 1) / 2) * (↑q⁻¹ : R) ^ d) *
-      algebraMap R _ ((t : R) ^ (N * (N - 1) / 2) * (q : R) ^ d) = 1 := by
-    rw [← map_mul, mul_mul_mul_comm, ← mul_pow, ← mul_pow]
-    simp
-  rw [difference_inv_inv_of_isHomogeneous q t hr hf, map_mul _ (_ * _) e]
-  constructor <;> intro h
-  · linear_combination algebraMap R _ ((t : R) ^ (N * (N - 1) / 2) * (q : R) ^ d) * h -
-      difference (q : R) (t : R) (N - r) f * hu
-  · linear_combination algebraMap R _ ((↑t⁻¹ : R) ^ (N * (N - 1) / 2) * (↑q⁻¹ : R) ^ d) * h +
-      algebraMap R _ e * algebraMap _ _ f * hu
+  have hu := (Units.map (algebraMap R (FractionRing (MvPolynomial (Fin N) R))).toMonoidHom
+    (t ^ (N * (N - 1) / 2) * q ^ d)).inv_mul_eq_iff_eq_mul
+      (b := difference (q : R) (t : R) (N - r) f) (c := algebraMap R _ e * algebraMap _ _ f)
+  rw [difference_inv_inv_of_isHomogeneous q t hr hf]
+  simpa [mul_assoc, mul_left_comm] using hu
+
+/-- If `t ≠ 0`, then on an eigenpolynomial of the top operator `D_N^N(q, t)`, rescaling every
+variable by `q` is multiplication by a power of `q`. The polynomial need not be homogeneous, since
+different powers of `q` may coincide. -/
+theorem exists_rescale_eq_C_pow_mul_of_difference_self_eq {q t : R} (ht : t ≠ 0)
+    {f : MvPolynomial (Fin N) R} {e : R}
+    (h : difference q t N f = algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e *
+      algebraMap (MvPolynomial (Fin N) R) _ f) :
+    ∃ d : ℕ, rescale (fun _ ↦ q) f = C (q ^ d) * f := by
+  have hf : C (t ^ (N * (N - 1) / 2)) * rescale (fun _ ↦ q) f = C e * f := by
+    refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) ?_
+    simpa only [difference_self, shift_eq_algebraMap, mem_univ, ite_true, map_mul, ← algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply] using h
+  have hq (n : Fin N →₀ ℕ) : (rescale (fun _ ↦ q) f).coeff n = q ^ n.degree * f.coeff n := by
+    rw [coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
+  have hcoeff {n : Fin N →₀ ℕ} (hn : f.coeff n ≠ 0) :
+      t ^ (N * (N - 1) / 2) * q ^ n.degree = e := by
+    have := congrArg (fun p ↦ p.coeff n) hf
+    rw [coeff_C_mul, coeff_C_mul, hq, ← mul_assoc] at this
+    exact mul_right_cancel₀ hn this
+  obtain rfl | hf0 := eq_or_ne f 0
+  · exact ⟨0, by simp⟩
+  obtain ⟨m, hm⟩ := ne_zero_iff.1 hf0
+  refine ⟨m.degree, ext _ _ fun n ↦ ?_⟩
+  rw [hq, coeff_C_mul]
+  obtain hn | hn := eq_or_ne (f.coeff n) 0
+  · rw [hn, mul_zero, mul_zero]
+  · rw [mul_left_cancel₀ (pow_ne_zero _ ht) ((hcoeff hn).trans (hcoeff hm).symm)]
 
 /-- **Inverting both parameters preserves the joint eigenpolynomials** of Macdonald's difference
-operators: a homogeneous polynomial is an eigenpolynomial of `D_N^r(q⁻¹, t⁻¹)` for every `r` if and
-only if it is an eigenpolynomial of `D_N^r(q, t)` for every `r`. -/
-theorem forall_exists_difference_inv_inv_eq_iff {q t : Rˣ} {d : ℕ}
-    {f : MvPolynomial (Fin N) R} (hf : f.IsHomogeneous d) :
+operators: a polynomial is an eigenpolynomial of `D_N^r(q⁻¹, t⁻¹)` for every `r` if and only if it
+is an eigenpolynomial of `D_N^r(q, t)` for every `r`. -/
+theorem forall_exists_difference_inv_inv_eq_iff {q t : Rˣ} {f : MvPolynomial (Fin N) R} :
     (∀ r, ∃ e : R, difference (↑q⁻¹ : R) (↑t⁻¹ : R) r f =
         algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e *
           algebraMap (MvPolynomial (Fin N) R) _ f) ↔
       ∀ r, ∃ e : R, difference (q : R) (t : R) r f =
         algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e *
           algebraMap (MvPolynomial (Fin N) R) _ f := by
-  have key {q t : Rˣ} (h : ∀ r, ∃ e : R, difference (↑q⁻¹ : R) (↑t⁻¹ : R) r f =
+  have key {q t : Rˣ} (h : ∀ r, ∃ e : R, difference (q : R) (t : R) r f =
       algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e * algebraMap _ _ f) (r : ℕ) :
-      ∃ e : R, difference (q : R) (t : R) r f =
+      ∃ e : R, difference (↑q⁻¹ : R) (↑t⁻¹ : R) r f =
         algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e * algebraMap _ _ f := by
-    rcases le_or_gt r N with hr | hr
-    · obtain ⟨e, he⟩ := h (N - r)
-      exact ⟨_, Nat.sub_sub_self hr ▸ (difference_inv_inv_eq_iff (N.sub_le r) hf).1 he⟩
+    obtain hr | hr := le_or_gt r N
+    · -- The top operator shows that rescaling by `q`, hence by `q⁻¹`, multiplies `f` by a scalar.
+      obtain ⟨c, hc⟩ := h N
+      obtain ⟨d, hd⟩ := exists_rescale_eq_C_pow_mul_of_difference_self_eq t.ne_zero hc
+      have hd' : rescale (fun _ ↦ (↑q⁻¹ : R)) f = C ((↑q⁻¹ : R) ^ d) * f := by
+        have hd := congrArg (rescale fun _ ↦ (↑q⁻¹ : R)) hd
+        rw [rescale_rescale_of_mul_eq_one fun _ ↦ q.mul_inv, map_mul, algHom_C] at hd
+        simpa using ((q ^ d).map (C (σ := Fin N)).toMonoidHom).eq_inv_mul_iff_mul_eq.2 hd.symm
+      obtain ⟨e, he⟩ := h (N - r)
+      refine ⟨(↑t⁻¹ : R) ^ (N * (N - 1) / 2) * ((↑q⁻¹ : R) ^ d * e), ?_⟩
+      rw [difference_inv_inv q t hr, hd', difference_C_mul, he, map_mul, map_mul, mul_assoc,
+        mul_assoc]
     · exact ⟨0, by simp [hr]⟩
-  exact ⟨key, fun h ↦ key (by simpa using h)⟩
+  exact ⟨fun h ↦ by simpa using key h, key⟩
 
 /-- **Inverting the parameters in the coefficients of an eigenpolynomial.** Let `φ : R →+* S` send
 `q` and `t` to the inverses of the units `q'` and `t'`. If `f` is homogeneous of degree `d` and
