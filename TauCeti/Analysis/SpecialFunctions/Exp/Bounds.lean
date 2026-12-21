@@ -43,6 +43,9 @@ is bounded on `x ≥ 0`.
   `t → +∞` and `0 < a`, then `b = 0`.
 * `TauCeti.exists_pos_eventually_forall_le_mul_exp`: finitely many eventual exponential bounds
   `f i s t ≤ A_i exp (-κ_i s)` combine into one, with the slowest rate and the largest constant.
+* `TauCeti.exists_pos_forall_mem_eventually_le_mul_exp`: exponential bounds `C_r e^{-κ_r s}`
+  for `s ≥ ρ_r` on finitely many ends combine into one, with the slowest rate, the largest
+  constant and the largest height.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.APriori
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
@@ -29,19 +28,22 @@ This file proves that one choice of constants `C`, `κ > 0` and `ρ ≥ 0` then 
 `C e^{-κ (s - 2 R_k)}` beyond it, and `C e^{-κ s}` on the ends of `E`
 (in the namespace `TauCeti.SymplecticForm`,
 `exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_le_of_tendsto`).
-These are the conclusions of
-`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with its hypotheses on the necks and ends derived from the convergence rather than assumed, as for
-the pair of pants in
+These are the uniform exponential bounds needed to place such a sequence near the pre-glued maps
+`TauCeti.Floer.preglueAffineEnd c 1 ∞ x u v R`, which are `u` up to the height `R - 1` of the
+recentred output end and the translate `v(s - 2R, t)` beyond `R + 1`. They are proved as for the
+pair of pants in
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 For the input-exchange family `E` consists of the two input ends; on the capped surface, whose end
-at `0` is filled in, `E = {1}`.
+at `0` is filled in, `E = {1}`, and its maps, `C³` on `ℂ ∖ {1}`, are in particular `C³` on `S`.
 
 The neck and the end beyond it of the recentred output end are thin by
 `eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end` for the chart `ψ_c`, which
 maps the half-plane `s > 0` into `S` when `|c| ≤ 1`
 (`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`), and the ends of `E` by
-`eventually_eventually_forall_norm_comp_sub_le_and_integral_le` for the end charts `φ'_r`.
+`eventually_eventually_forall_norm_comp_sub_le_and_integral_le` for the end charts `φ'_r`. The
+bounds are then the a priori bounds read in end charts,
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, with `ψ_c` as the
+chart of the end that breaks.
 
 ## References
 
@@ -179,8 +181,12 @@ theorem exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_
     hux hAux hAvx hvxp hAvxp hR hw hwK hwF hAwxp hwu hdwu hwv hdwv
   -- The ends of `E`, which do not break, are thin; the return maps at the asymptotic orbits fix
   -- no nonzero vector.
-  exact
-    exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+  exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+    (ψ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+    ((contDiff_positiveEndChart inf 3).add contDiff_const)
+    (fun _ hz ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hz)
+    (fun s t ↦ by simp only [positiveEndChart_add_one]) (fun r ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one
     hH hHper hW hJ hJper hK hKW hJt hx (by simpa using hxper 0)
     (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL inf hq)
       ((hH inf hq).of_le (by norm_num)) hx (hnd inf hq x hxper hx hxK))
@@ -191,7 +197,7 @@ theorem exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_
     (fun r hr _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL r (hE hr))
       ((hH r (hE hr)).of_le (by norm_num)) (hy r hr)
       (hnd r (hE hr) (y r) (hyper r hr) (hy r hr) (hyK r hr)))
-    hc (hR.eventually_ge_atTop 0) hw hwK hwF hwKE hwFE hneck hend fun r hr ↦
+    (hR.eventually_ge_atTop 0) hw hwK hwF hwKE hwFE hneck hend fun r hr ↦
       eventually_eventually_forall_norm_comp_sub_le_and_integral_le
         isOpen_thricePuncturedSphereReal (a₀ := 0) (contDiff_positiveEndChart r 3)
         (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
