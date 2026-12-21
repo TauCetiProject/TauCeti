@@ -16,7 +16,9 @@ For horizontal sides we include both endpoints, so even a single common endpoint
 two sides into the same segment. The segments `TauCeti.RectTiling.SmithVertex` are the
 classes of sides linked by chains of such meetings.
 
-Meeting sides have equal heights, so each segment has a well-defined level.
+By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides that agrees
+on meeting sides descends uniquely to segments. Meeting sides have equal heights, so
+each segment has a well-defined level.
 `TauCeti.RectTiling.level_topOf_sub_level_bottomOf` shows that the difference between
 the levels of a tile's top and bottom segments is its positive height.
 
@@ -111,6 +113,13 @@ theorem segment_eq_segment_iff {σ τ : Bool × ι} :
 /-- Meeting horizontal sides lie on the same segment. -/
 theorem segment_eq_of_sidesMeet {σ τ : Bool × ι} (h : D.SidesMeet σ τ) :
     D.segment σ = D.segment τ := Quot.sound h
+
+/-- A function on horizontal sides that agrees on meeting sides descends uniquely to segments. -/
+theorem existsUnique_apply_segment_eq {α : Sort*} (f : Bool × ι → α)
+    (hf : ∀ σ τ, D.SidesMeet σ τ → f σ = f τ) :
+    ∃! g : D.SmithVertex → α, ∀ σ, g (D.segment σ) = f σ :=
+  ⟨Quot.lift f hf, Quot.lift_mk f hf, fun _ hg =>
+    D.segment_surjective.injective_comp_right (funext hg)⟩
 
 /-- The segment carrying the top of tile `i`. -/
 def topOf (i : ι) : D.SmithVertex := D.segment (true, i)
