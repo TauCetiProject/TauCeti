@@ -168,31 +168,18 @@ theorem toLieHom_codRestrictGradedLieHom_id [DecidableEq Γ] :
     ((id d ρ U).codRestrictGradedLieHom id_characterMap_mem).toLieHom = LieHom.id :=
   LieHom.ext codRestrictGradedLieHom_id_apply
 
-/-- Composition of pairings agrees with composition of their graded Lie homomorphisms, using the
-character restriction needed by the second pairing. -/
-theorem gradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ']
-    (h : ∀ m, p.characterMap m ∈ V) :
-    (q.comp p h).gradedLieHom = q.gradedLieHom.comp (p.codRestrictGradedLieHom h) := by
-  apply GradedLieHom.ext
-  intro x
-  suffices hh : (q.comp p h).gradedLieHom.toLieHom =
-      q.gradedLieHom.toLieHom.comp (p.codRestrictGradedLieHom h).toLieHom by
-    refine Eq.trans ?_ (GradedLieHom.comp_apply q.gradedLieHom (p.codRestrictGradedLieHom h) x).symm
-    simpa only [GradedLieHom.coe_toLieHom, LieHom.comp_apply] using LieHom.congr_fun hh x
-  apply characterSubalgebra_lieHom_ext
-  intro n m
-  simp only [LieHom.comp_apply, GradedLieHom.coe_toLieHom]
-  rw [gradedLieHom_restrictedSingle, codRestrictGradedLieHom_restrictedSingle,
-    gradedLieHom_restrictedSingle]
-  exact single_congr f ρ'' (by simp) (by simp)
-
 /-- The underlying Lie homomorphism of a composite pairing is the composite of its Lie maps. -/
 @[simp]
 theorem toLieHom_gradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ']
     (h : ∀ m, p.characterMap m ∈ V) :
     (q.comp p h).gradedLieHom.toLieHom =
       q.gradedLieHom.toLieHom.comp (p.codRestrictGradedLieHom h).toLieHom := by
-  rw [gradedLieHom_comp, GradedLieHom.toLieHom_comp]
+  apply characterSubalgebra_lieHom_ext
+  intro n m
+  simp only [LieHom.comp_apply, GradedLieHom.coe_toLieHom]
+  rw [gradedLieHom_restrictedSingle, codRestrictGradedLieHom_restrictedSingle,
+    gradedLieHom_restrictedSingle]
+  exact single_congr f ρ'' (by simp) (by simp)
 
 /-- On elements, a composite acts by applying the restricted first map and then the second. -/
 @[simp]
@@ -202,19 +189,28 @@ theorem gradedLieHom_comp_apply [DecidableEq Γ] [DecidableEq Γ']
   simpa only [GradedLieHom.coe_toLieHom, LieHom.comp_apply] using
     LieHom.congr_fun (p.toLieHom_gradedLieHom_comp q h) x
 
+/-- Composition of pairings agrees with composition of their graded Lie homomorphisms, using the
+character restriction needed by the second pairing. -/
+theorem gradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ']
+    (h : ∀ m, p.characterMap m ∈ V) :
+    (q.comp p h).gradedLieHom = q.gradedLieHom.comp (p.codRestrictGradedLieHom h) :=
+  GradedLieHom.ext fun x ↦ (p.gradedLieHom_comp_apply q h x).trans
+    (GradedLieHom.comp_apply q.gradedLieHom (p.codRestrictGradedLieHom h) x).symm
+
 /-- Composition of pairings agrees with composition of their restricted graded Lie homomorphisms. -/
 theorem codRestrictGradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ']
     {W : Submodule R (Λ'' →+ R)}
     (hp : ∀ m, p.characterMap m ∈ V) (hq : ∀ m, q.characterMap m ∈ W) :
     (q.comp p hp).codRestrictGradedLieHom (p.comp_characterMap_mem q hp hq) =
       (q.codRestrictGradedLieHom hq).comp (p.codRestrictGradedLieHom hp) := by
-  apply GradedLieHom.ext
-  intro x
-  apply Subtype.ext
-  change ((q.comp p hp).codRestrictGradedLieHom (p.comp_characterMap_mem q hp hq) x).val =
-    (((q.codRestrictGradedLieHom hq).comp (p.codRestrictGradedLieHom hp)) x).val
-  simp only [GradedLieHom.comp_apply, coe_codRestrictGradedLieHom]
-  exact p.gradedLieHom_comp_apply q hp x
+  refine GradedLieHom.ext fun x ↦ Subtype.ext ?_
+  calc
+    _ = (q.comp p hp).gradedLieHom x := (q.comp p hp).coe_codRestrictGradedLieHom _ x
+    _ = q.gradedLieHom (p.codRestrictGradedLieHom hp x) := p.gradedLieHom_comp_apply q hp x
+    _ = (q.codRestrictGradedLieHom hq (p.codRestrictGradedLieHom hp x)).val :=
+      (q.coe_codRestrictGradedLieHom hq _).symm
+    _ = _ := congrArg Subtype.val
+      (GradedLieHom.comp_apply (q.codRestrictGradedLieHom hq) (p.codRestrictGradedLieHom hp) x).symm
 
 /-- Restricting the underlying Lie homomorphism of a composite pairing commutes with composition. -/
 @[simp]
