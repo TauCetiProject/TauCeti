@@ -188,9 +188,7 @@ instance instSMulCommClassReal : SMulCommClass G ℝ (CharacterLine χ) where
 
 /-- `G` acts on the line of a character by isometries, through the unit circle. -/
 instance instIsIsometricSMul : IsIsometricSMul G (CharacterLine χ) where
-  isometry_smul g := Isometry.of_dist_eq fun w w' ↦ by
-    rw [smul_def, smul_def, dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Circle.norm_coe,
-      one_mul]
+  isometry_smul g := isometry_smul (CharacterLine χ) (χ g)
 
 end CharacterLine
 

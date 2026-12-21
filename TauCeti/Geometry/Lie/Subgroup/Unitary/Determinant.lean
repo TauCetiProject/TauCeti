@@ -439,13 +439,14 @@ theorem groupLieAlgebraWeight_ofClass_detCircleSmoothHom
     contMDiff_detCircle.mdifferentiableAt (by simp)
   have hχ : ((ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)) :
       unitaryGroup n ℂ →ₜ* Circle) : unitaryGroup n ℂ →* Circle) = detCircle :=
-    (rfl)
+    MonoidHom.ext fun _ ↦ by simp
   rw [ContinuousMonoidHom.groupLieAlgebraWeight_apply, TauCeti.imCircleLieAlgebra_apply,
     MonoidHom.groupLieAlgebraMap_apply, hχ,
     ← mvfderiv_comp_apply_of_eq (1 : unitaryGroup n ℂ) hcoe hdet (map_one _),
     ← mfderiv_coe_detCircle_one]
   -- `mvfderiv` of a map into `ℂ` is its `mfderiv`, read through the identity cast
-  -- `NormedSpace.fromTangentSpace`.
-  rfl
+  -- `NormedSpace.fromTangentSpace`; the composite is `U ↦ (detCircle U : ℂ)`.
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    Function.comp_def]
 
 end Matrix.UnitaryGroup

@@ -122,16 +122,13 @@ namespace TauCeti.CharacterLine
 
 variable {χ : G →ₜ* Circle}
 
-/-- **The action of a Lie group on the line of a continuous character is smooth**, since the
-character is (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`). -/
+/-- **The action of a Lie group on the line of a continuous character is smooth**: it is the
+smooth action of the circle on `ℂ` (`Circle.instContMDiffSMul`) pulled back along the character,
+which is smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`). -/
 instance instContMDiffSMul [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
-    ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) ∞ G (CharacterLine χ) where
-  contMDiff_smul := by
-    have hχ : ContMDiff IG (𝓡 1) ∞ χ :=
-      Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)
-    simp only [smul_def]
-    exact (contDiff_fst.smul contDiff_snd).contMDiff.comp
-      (((contMDiff_coe_sphere.comp hχ).comp contMDiff_fst).prodMk_space contMDiff_snd)
+    ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) ∞ G (CharacterLine χ) :=
+  MulAction.contMDiffSMul_compHom (I := 𝓡 1) (f := (χ : G →* Circle))
+    (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ))
 
 instance instContMDiffSMulOne [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
     ContMDiffSMul IG 𝓘(ℝ, CharacterLine χ) 1 G (CharacterLine χ) :=
