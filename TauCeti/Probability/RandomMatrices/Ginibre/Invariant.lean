@@ -36,13 +36,12 @@ open scoped ComplexOrder Kronecker
 
 namespace TauCeti.Probability
 
-/-- Transposing a real Ginibre matrix swaps its row and column dimensions: the entries of the
-transpose are the same independent standard Gaussians, relabelled. -/
+/-- Transposing a real Ginibre matrix swaps its row and column dimensions: it is the matrix normal
+law with zero mean and identity covariances, whose transpose exchanges the two covariances. -/
 @[simp]
 theorem map_transpose_ginibreReal (m n : ℕ) :
     (ginibreReal m n).map Matrix.transpose = ginibreReal n m := by
-  obtain ⟨hindep, hlaw⟩ := (hasLaw_ginibreReal_iff (X := id)).1 (HasLaw.id (μ := ginibreReal m n))
-  exact (hasLaw_ginibreReal_iff.2 ⟨hindep.precomp Prod.swap_injective, fun i j ↦ hlaw j i⟩).map_eq
+  rw [ginibreReal_def, ginibreReal_def, map_transpose_matrixNormalMeasure, Matrix.transpose_zero]
 
 /-- Transposing a complex Ginibre matrix swaps its row and column dimensions. -/
 @[simp]

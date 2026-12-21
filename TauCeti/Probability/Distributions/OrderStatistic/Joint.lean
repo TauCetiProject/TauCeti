@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Joint laws of order statistics
@@ -29,7 +30,9 @@ of its restrictions to the strictly increasing chambers
 permutations of the coordinates, a permutation-invariant set or statistic has `n!` times its mass
 or law on any one chamber
 (`TauCeti.Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp`,
-`TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`).
+`TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`). A product measure weighted
+by a density invariant under a permutation of the coordinates is itself invariant under it
+(`TauCeti.Probability.measurePreserving_comp_perm_withDensity_pi`).
 
 ## References
 
@@ -88,6 +91,22 @@ theorem eq_sum_restrict_setOf_strictMono_comp [OpensMeasurableSpace α]
     exact mem_iUnion.2 ⟨Tuple.sort x, Tuple.strictMono_comp_sort hx⟩
   rw [← Measure.restrict_iUnion hdis measurableSet_setOf_strictMono_comp,
     Measure.restrict_eq_self_of_ae_mem hcover]
+
+/-- Weighting a product measure by a density invariant under a permutation `σ` of the
+coordinates gives a measure invariant under `σ`. No measurability of the density is needed. -/
+theorem measurePreserving_comp_perm_withDensity_pi {ι γ : Type*} [Fintype ι]
+    [MeasurableSpace γ] {ν : Measure γ} [SigmaFinite ν] {f : (ι → γ) → ℝ≥0∞}
+    {σ : Equiv.Perm ι} (hf : ∀ x, f (x ∘ σ) = f x) :
+    MeasurePreserving (fun x : ι → γ ↦ x ∘ σ) ((Measure.pi fun _ ↦ ν).withDensity f)
+      ((Measure.pi fun _ ↦ ν).withDensity f) := by
+  let e : (ι → γ) ≃ᵐ (ι → γ) := MeasurableEquiv.arrowCongr' σ.symm (.refl γ)
+  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
+  have hpi : MeasurePreserving e (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
+    measurePreserving_arrowCongr' (fun _ ↦ ν) (fun _ ↦ ν) σ.symm (.refl γ) fun _ ↦ .id ν
+  have hfe : f ∘ e = f := funext fun x ↦ by rw [Function.comp_apply, he, hf]
+  refine he ▸ ⟨e.measurable, ?_⟩
+  conv_lhs => rw [← hfe]
+  rw [e.measurableEmbedding.map_withDensity_comp, hpi.map_eq]
 
 section Exchangeable
 

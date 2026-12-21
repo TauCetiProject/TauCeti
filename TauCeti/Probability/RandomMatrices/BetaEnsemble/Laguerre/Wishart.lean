@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
+public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Wishart.Agreement
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
@@ -34,9 +35,16 @@ frame `U` with Haar probability law. For a natural degree `ν ≥ p` the Wishart
 the Gram matrix `X Xᵀ` of a real `p × ν` matrix `X` with independent standard Gaussian entries,
 so these are the eigenvalue laws of Gaussian Gram matrices.
 
+For a natural degree `ν ≤ p` the Gram matrix `X Xᵀ` is singular. Its nonzero eigenvalues are
+those of the companion `ν × ν` Gram matrix `Xᵀ X`, and `Xᵀ` is again a matrix of independent
+standard Gaussian entries, with the dimensions exchanged. So the decreasing eigenvalue vector of
+`X Xᵀ` is a decreasing vector of `ν` eigenvalues, whose law is `ν!` times the Laguerre ensemble at
+`β = 1` with parameter `(p - ν - 1) / 2` on the strictly decreasing chamber, followed by `p - ν`
+deterministic zeros.
+
 Every statistic of the eigenvalues that does not depend on their order therefore has the law of
-the same statistic of the Laguerre ensemble. For `p = 1` the single eigenvalue is a `χ²` variable
-with `ν` degrees of freedom, the Gamma law of shape `ν / 2` and rate `1 / 2`.
+the same statistic of the Laguerre ensemble. For `p = 1` the single eigenvalue has the `χ²` law
+`TauCeti.Probability.chiSquaredMeasure ν` with `ν` degrees of freedom.
 
 The proof weights the spectral decomposition of Frobenius volume,
 `TauCeti.exists_withDensity_comp_orderedEigenvalues_eq_smul_map`, by the Wishart density. The
@@ -59,8 +67,12 @@ chamber mass `1 / p!`.
   `TauCeti.Probability.map_orderedEigenvalues_wishartGram_columns_ginibreReal`: the same for the
   Gram sum of `ν ≥ p` independent standard Gaussian vectors, and for `X Xᵀ` with `X` a real
   Ginibre matrix.
+* `TauCeti.Probability.map_orderedEigenvalues_wishartGram_columns_ginibreReal_of_le` and
+  `TauCeti.Probability.map_orderedEigenvalues_wishartGramMeasure_one_of_le`: for `ν ≤ p`, the
+  ordered eigenvalue law is `ν!` times the Laguerre ensemble at `β = 1` on `ν` particles with
+  parameter `(p - ν - 1) / 2` on the decreasing chamber, followed by `p - ν` zeros.
 * `TauCeti.Probability.map_orderedEigenvalues_nonsingularWishartMeasure_one_eval_zero`: for
-  `p = 1` the eigenvalue has the `χ²` law `gammaMeasure (ν / 2) (1 / 2)`.
+  `p = 1` the eigenvalue has the `χ²` law with `ν` degrees of freedom.
 
 ## References
 
@@ -268,16 +280,16 @@ theorem map_orderedEigenvalues_wishartGramMeasure_one_of_le {ν : ℕ} (hν : ν
   rfl
 
 /-- **A one-dimensional Wishart matrix is `χ²`**. For `ν > 0`, the single eigenvalue of the
-`1 × 1` Wishart law of degree `ν` and scale `1` has the `χ²` law with `ν` degrees of freedom, the
-Gamma law of shape `ν / 2` and rate `1 / 2`. -/
+`1 × 1` Wishart law of degree `ν` and scale `1` has the `χ²` law with `ν` degrees of freedom. -/
 theorem map_orderedEigenvalues_nonsingularWishartMeasure_one_eval_zero {ν : ℝ} (hν : 0 < ν) :
     (nonsingularWishartMeasure ν (1 : Matrix (Fin 1) (Fin 1) ℝ)).map
-        (fun A ↦ orderedEigenvalues A 0) = gammaMeasure (ν / 2) (1 / 2) := by
+        (fun A ↦ orderedEigenvalues A 0) = chiSquaredMeasure ν := by
   have h := map_comp_orderedEigenvalues_nonsingularWishartMeasure_one (p := 1) (ν := ν)
     (by simpa using hν) (measurable_pi_apply 0) fun σ x ↦ by
       rw [Subsingleton.elim σ 1, Equiv.Perm.coe_one, Function.comp_id]
   rw [show (fun A ↦ orderedEigenvalues A 0) = (fun x : Fin 1 → ℝ ↦ x 0) ∘ orderedEigenvalues
-    from rfl, h, laguerreBetaEnsemble_one_map_eval_zero one_pos (by norm_num; linarith)]
+    from rfl, h, laguerreBetaEnsemble_one_map_eval_zero one_pos (by norm_num; linarith),
+    chiSquaredMeasure_eq_gammaMeasure hν]
   congr 1
   push_cast
   ring

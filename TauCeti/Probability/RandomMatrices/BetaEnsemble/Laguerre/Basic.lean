@@ -11,8 +11,8 @@ public import Mathlib.Probability.Distributions.Gamma
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Data.Fin.StrictAnti
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
@@ -56,7 +56,8 @@ restriction to the chamber. For `n = 1` the ensemble is the Gamma law of shape `
 
 * `TauCeti.Probability.integrable_laguerreBetaWeight` and
   `TauCeti.Probability.laguerreBetaPartition_pos`: the partition function is finite and positive.
-* `TauCeti.Probability.isProbabilityMeasure_laguerreBetaEnsemble`.
+* `TauCeti.Probability.integrable_laguerreBetaPDFReal` and
+  `TauCeti.Probability.isProbabilityMeasure_laguerreBetaEnsemble`.
 * `TauCeti.Probability.ae_forall_pos_laguerreBetaEnsemble`: the particles are almost surely
   positive.
 * `TauCeti.Probability.measurePreserving_comp_perm_laguerreBetaEnsemble`: permutation invariance.
@@ -140,13 +141,9 @@ theorem laguerreBetaWeight_pos {x : Fin n → ℝ} (hx : ∀ i, 0 < x i) (hinj :
 @[simp]
 theorem laguerreBetaWeight_comp_perm (β α : ℝ) (n : ℕ) (σ : Equiv.Perm (Fin n))
     (x : Fin n → ℝ) : laguerreBetaWeight β α n (x ∘ σ) = laguerreBetaWeight β α n x := by
-  have hV : Matrix.vandermonde (x ∘ σ) = (Matrix.vandermonde x).submatrix σ id := by
-    ext i j
-    simp [Matrix.vandermonde_apply]
-  rw [laguerreBetaWeight_def, laguerreBetaWeight_def, hV, Matrix.det_permute, abs_mul]
+  rw [laguerreBetaWeight_def, laguerreBetaWeight_def, abs_det_vandermonde_comp_perm]
   simp only [Function.comp_apply, Equiv.prod_comp σ fun i ↦
     (Ioi (0 : ℝ)).indicator (fun t ↦ t ^ α * rexp (-(β / 2) * t)) (x i)]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- The Laguerre beta weight is measurable. -/
 @[fun_prop]
@@ -307,6 +304,18 @@ theorem laguerreBetaPDFReal_comp_perm (β α : ℝ) (n : ℕ) (σ : Equiv.Perm (
     (x : Fin n → ℝ) : laguerreBetaPDFReal β α n (x ∘ σ) = laguerreBetaPDFReal β α n x := by
   rw [laguerreBetaPDFReal_def, laguerreBetaWeight_comp_perm, laguerreBetaPDFReal_def]
 
+/-- The normalized Laguerre beta density is integrable for all parameters: when the weight is not
+integrable, the partition function and hence the density vanish. -/
+theorem integrable_laguerreBetaPDFReal (β α : ℝ) (n : ℕ) :
+    Integrable (laguerreBetaPDFReal β α n) := by
+  by_cases h : Integrable (laguerreBetaWeight β α n)
+  · exact h.const_mul _
+  · have h0 : laguerreBetaPDFReal β α n = 0 := funext fun x ↦ by
+      rw [laguerreBetaPDFReal_def, laguerreBetaPartition_def, integral_undef h, inv_zero, zero_mul,
+        Pi.zero_apply]
+    rw [h0]
+    exact integrable_zero _ _ _
+
 /-- For `β > 0` and `α > -1` the normalized Laguerre beta density integrates to `1`. -/
 theorem integral_laguerreBetaPDFReal (hβ : 0 < β) (hα : -1 < α) (n : ℕ) :
     ∫ x, laguerreBetaPDFReal β α n x = 1 := by
@@ -331,11 +340,10 @@ theorem laguerreBetaEnsemble_def (β α : ℝ) (n : ℕ) :
 /-- For `β > 0` and `α > -1` the Laguerre beta ensemble is a probability measure. -/
 theorem isProbabilityMeasure_laguerreBetaEnsemble (hβ : 0 < β) (hα : -1 < α) (n : ℕ) :
     IsProbabilityMeasure (laguerreBetaEnsemble β α n) := by
-  have hint : Integrable (laguerreBetaPDFReal β α n) :=
-    (integrable_laguerreBetaWeight hβ hα n).const_mul _
   constructor
   rw [laguerreBetaEnsemble_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal hint (.of_forall (laguerreBetaPDFReal_nonneg β α n)),
+    ← ofReal_integral_eq_lintegral_ofReal (integrable_laguerreBetaPDFReal β α n)
+      (.of_forall (laguerreBetaPDFReal_nonneg β α n)),
     integral_laguerreBetaPDFReal hβ hα n, ENNReal.ofReal_one]
 
 /-- Integrating against the Laguerre beta ensemble is integrating against its real density with
@@ -368,18 +376,9 @@ theorem measurePreserving_comp_perm_laguerreBetaEnsemble (β α : ℝ) (n : ℕ)
     (σ : Equiv.Perm (Fin n)) :
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (laguerreBetaEnsemble β α n)
       (laguerreBetaEnsemble β α n) := by
-  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
-  have hvol : MeasurePreserving e volume volume :=
-    volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
-  have hpdf : (fun x ↦ ENNReal.ofReal (laguerreBetaPDFReal β α n x)) ∘ e =
-      fun x ↦ ENNReal.ofReal (laguerreBetaPDFReal β α n x) := by
-    funext x
-    simp [he]
-  rw [← he]
-  refine ⟨e.measurable, ?_⟩
-  conv_lhs => rw [laguerreBetaEnsemble_def, ← hpdf]
-  rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, laguerreBetaEnsemble_def]
+  rw [laguerreBetaEnsemble_def]
+  exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by
+    rw [laguerreBetaPDFReal_comp_perm]
 
 /-- For `β > 0` and `α > -1` the Laguerre beta ensemble gives mass `1 / n!` to the strictly
 decreasing chamber. -/

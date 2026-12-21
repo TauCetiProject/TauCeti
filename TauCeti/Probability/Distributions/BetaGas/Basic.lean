@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Data.Fin.StrictAnti
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -137,12 +138,8 @@ theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ
 @[simp] theorem betaGasWeight_comp_perm (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
     betaGasWeight n β V (x ∘ σ) = betaGasWeight n β V x := by
-  have hV : Matrix.vandermonde (x ∘ σ) = (Matrix.vandermonde x).submatrix σ id := by
-    ext i j
-    simp [Matrix.vandermonde_apply]
-  rw [betaGasWeight_eq, betaGasWeight_eq, hV, Matrix.det_permute, abs_mul]
+  rw [betaGasWeight_eq, betaGasWeight_eq, abs_det_vandermonde_comp_perm]
   simp only [Function.comp_apply, Equiv.sum_comp σ fun i ↦ V (x i)]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- A continuous potential gives a continuous weight when `β` is nonnegative. -/
 @[fun_prop]
@@ -333,18 +330,8 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
     (σ : Equiv.Perm (Fin n)) :
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
       (betaGasMeasure n β V) := by
-  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
-  have hvol : MeasurePreserving e volume volume :=
-    volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
-  have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e =
-      fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x) := by
-    funext x
-    simp [he]
-  rw [← he]
-  refine ⟨e.measurable, ?_⟩
-  conv_lhs => rw [betaGasMeasure_def, ← hpdf]
-  rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
+  rw [betaGasMeasure_def]
+  exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by simp
 
 /-- **The particles of the beta gas are exchangeable**: the particles `i` and `j` lie in a set
 `A` with the same probability, since swapping them preserves the gas. -/
