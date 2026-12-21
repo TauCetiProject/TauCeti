@@ -36,7 +36,7 @@ The proof applies straightening
 (`TauCeti.KLR.QuiverHeckeAlgebra.span_psi_mul_monomial_mul_e_eq_top`) to the reduced
 expressions `û v̂` of the permutations `w = uv` with `u` a shuffle and `v = σ ⊕ τ ∈ Sₙ × Sₘ`, where
 `v̂` places reduced words of `σ` and `τ` on the two blocks (`TauCeti.shuffleBlockWord`, reduced by
-`TauCeti.shuffleBlockWord_spec`). Then `ψ_v̂ y^a e(i)` is the concatenation of two normal forms
+`TauCeti.isReduced_shuffleBlockWord`). Then `ψ_v̂ y^a e(i)` is the concatenation of two normal forms
 (`TauCeti.KLR.QuiverHeckeAlgebra.concat_tmul_psi_mul_monomial_mul_e`). Only the presentation is
 used.
 
@@ -108,8 +108,8 @@ theorem span_psi_mul_concat_eq_top (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
         ∃ x, ((ω u).map psi).prod * concat P n m x = z} = ⊤ := by
   refine eq_top_iff.mpr ?_
   rw [← span_psi_mul_monomial_mul_e_eq_top (P := P) (shuffleBlockWord ω)
-    (fun w ↦ (shuffleBlockWord_spec ω hω hprod w).1)
-    (fun w ↦ (shuffleBlockWord_spec ω hω hprod w).2)]
+    (isReduced_shuffleBlockWord ω hω hprod)
+    (wordProd_shuffleBlockWord ω hprod)]
   refine Submodule.span_mono ?_
   rintro _ ⟨⟨w, a, i⟩, rfl⟩
   -- Split `w = u (σ ⊕ τ)` and the exponent along the two blocks.

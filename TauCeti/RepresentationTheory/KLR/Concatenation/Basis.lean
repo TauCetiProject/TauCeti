@@ -110,8 +110,8 @@ theorem shuffleConcatMap_bijective (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
     {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} ↦
       bn.tensorProduct bm
   let big := basisOfReducedWords P (n + m) (shuffleBlockWord ω)
-    (fun w ↦ (shuffleBlockWord_spec ω hω hprod w).1)
-    (fun w ↦ (shuffleBlockWord_spec ω hω hprod w).2)
+    (isReduced_shuffleBlockWord ω hω hprod)
+    (wordProd_shuffleBlockWord ω hprod)
   -- The map sends each product basis vector to the corresponding quiver Hecke basis vector.
   have h : shuffleConcatMap P ω = (B.equiv big shuffleBasisIndexEquiv).toLinearMap := by
     refine B.ext fun ⟨u, x, x'⟩ ↦ ?_
