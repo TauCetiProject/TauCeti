@@ -31,7 +31,10 @@ that `t ↦ t ^ k * iteratedDeriv k ψ (a * t + θ)`, and in particular
 ## References
 
 * A. Pinkus, *Approximation theory of the MLP model in neural networks*, Acta Numerica 8 (1999),
-  pp. 152–153.
+  143–195: proof of Proposition 3.4, p. 156.
+* M. Leshno, V. Ya. Lin, A. Pinkus, and S. Schocken, *Multilayer feedforward networks with a
+  nonpolynomial activation function can approximate any function*, Neural Networks 6 (1993),
+  861–867.
 -/
 
 public section
