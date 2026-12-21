@@ -33,7 +33,10 @@ coordinate planes. For an ordering `e : Fin (r + q) ≃ Fin N` of the coordinate
 the ordering `e`, and `TauCeti.finiteGrassmannian.orderedGraphChart e` is its inverse chart, valued
 in arrays of entries. A frame lies in it exactly when its block in the pivot columns
 `e (Fin.castAdd q i)` is invertible, with coordinates that block's inverse times the block in the
-remaining columns (`TauCeti.finiteGrassmannian.orderedGraphChart_frameSpan`). Every plane lies in
+remaining columns (`TauCeti.finiteGrassmannian.orderedGraphChart_frameSpan`). The pivot
+coordinates of a vector of the plane determine the others, so a nonzero vector of it has a nonzero
+pivot coordinate
+(`TauCeti.finiteGrassmannian.exists_apply_castAdd_ne_zero_of_mem_orderedGraph`). Every plane lies in
 the chart of some ordering (`TauCeti.finiteGrassmannian.exists_mem_orderedGraphChart_source`), and
 the transition maps between these charts send `A` to `B(A)⁻¹ C(A)` for blocks `B(A)`, `C(A)` of the
 frame `(1 | A)` (`TauCeti.finiteGrassmannian.orderedGraphChart_symm_trans_apply`).
@@ -337,6 +340,19 @@ theorem mem_orderedGraph_iff (e : Fin (r + q) ≃ Fin N) (A : Matrix (Fin r) (Fi
   rw [orderedGraph_def, coe_reindex, Submodule.mem_map_equiv, LinearEquiv.funCongrLeft_symm,
     Equiv.symm_symm, mem_graph_iff]
   simp only [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+
+/-- A nonzero vector of the plane of `A` in the ordering `e` has a nonzero pivot coordinate
+`v (e (Fin.castAdd q i))`, since its remaining coordinates are determined by its pivot
+coordinates. -/
+theorem exists_apply_castAdd_ne_zero_of_mem_orderedGraph (e : Fin (r + q) ≃ Fin N)
+    {A : Matrix (Fin r) (Fin q) 𝕜} {v : Fin N → 𝕜} (hv : v ∈ (orderedGraph e A).val)
+    (hv₀ : v ≠ 0) : ∃ i, v (e (Fin.castAdd q i)) ≠ 0 := by
+  by_contra! h
+  have h0 : (fun i ↦ v (e (Fin.castAdd q i))) = 0 := funext h
+  rw [mem_orderedGraph_iff, h0, Matrix.zero_vecMul] at hv
+  refine hv₀ (funext fun x ↦ ?_)
+  rw [← e.apply_symm_apply x]
+  exact Fin.addCases (fun i ↦ h i) (fun j ↦ congrFun hv j) (e.symm x)
 
 /-- Coordinates in a fixed ordering determine their plane uniquely. -/
 theorem orderedGraph_injective (e : Fin (r + q) ≃ Fin N) :

@@ -68,6 +68,8 @@ are separate later steps.
   divisor is characterized by an affine equation in the chart.
 * `Sym.coeffEquiv_one_apply` and `Sym.coeffEquiv_two_apply`: the chart in degrees
   one and two, pinning down the sign convention.
+* `Sym.coeffEquiv_apply_last`: the top chart coordinate of an `(n + 1)`-tuple is minus the sum
+  of its points.
 * `Sym.toMonic_ofFn` and `Sym.coeffEquiv_ofFn_apply`: read on an ordered tuple
   `f : Fin n → R` through `Sym.ofFn`, the monic polynomial is the product
   `∏ i, (X - C (f i))` of linear factors and the chart reads off its coefficients.
@@ -287,6 +289,14 @@ coefficients of the product of the linear factors of `f`. -/
 theorem coeffEquiv_ofFn_apply (f : Fin n → K) (i : Fin n) :
     coeffEquiv K n (Sym.ofFn f) i = (∏ j, (X - C (f j))).coeff i := by
   rw [coeffEquiv_apply_eq_coeff, toMonic_ofFn]
+
+/-- The top coordinate of the elementary symmetric chart of an unordered `(n + 1)`-tuple, the
+coefficient of `X ^ n` in its monic polynomial, is minus the sum of its points. -/
+theorem coeffEquiv_apply_last (s : Sym K (n + 1)) :
+    coeffEquiv K (n + 1) s (Fin.last n) = -(s : Multiset K).sum := by
+  rw [coeffEquiv_apply_eq_coeff, ← multiset_prod_X_sub_C_nextCoeff, ← ofMultiset_apply,
+    ← coe_toMonic, nextCoeff_of_natDegree_pos (by simp), natDegree_toMonic]
+  simp
 
 /-- The inverse chart, read as a polynomial rather than as a root multiset, is
 `TauCeti.Polynomial.monicOfCoeff`: the monic polynomial of the tuple with prescribed coordinates is

@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Prod
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Diagonal orbits and stabilizer orbits
@@ -37,9 +41,11 @@ Swapping the coordinates maps diagonal orbits to diagonal orbits
 
 When every orbit of every point stabilizer on `S` is finite (`TauCeti.FiniteStabilizerOrbits`),
 injectivity of the forward map shows that each diagonal orbit of `S × S` meets every row and every
-column in finitely many points. This holds for the action of `G` on `G ⧸ U` for a normal subgroup
-`U` (`TauCeti.FiniteStabilizerOrbits.of_normal`): every point stabilizer is `U`, which acts
-trivially.
+column in finitely many points. On a coset space `G ⧸ K`, this implies that `K ∩ g K g⁻¹` has
+finite index in `K` for every `g : G`
+(`Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits`). It holds for the action of `G` on
+`G ⧸ U` for a normal subgroup `U` (`TauCeti.FiniteStabilizerOrbits.of_normal`): every point
+stabilizer is `U`, which acts trivially.
 -/
 
 public section
@@ -243,6 +249,24 @@ instance FiniteStabilizerOrbits.of_normal {G : Type*} [Group G] (U : Subgroup G)
     simpa [QuotientGroup.mk_mul] using mem_stabilizer_iff.1 hg
   induction y using QuotientGroup.induction_on
   simp [QuotientGroup.mk_mul, hg']
+
+open scoped Pointwise in
+/-- When every point stabilizer of `G ⧸ K` has finite orbits, `K ∩ g K g⁻¹` has finite index in `K`
+for every `g : G`. -/
+instance _root_.Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits {G : Type*} [Group G]
+    {K : Subgroup G} [FiniteStabilizerOrbits G (G ⧸ K)] (g : G) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex K where
+  relIndex_ne_zero := by
+    have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
+      have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
+      rwa [MulAction.stabilizer_quotient] at h
+    have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
+      ext x
+      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+    rw [← Subgroup.inf_relIndex_right, inf_comm, hconj,
+      ← Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
+    have : Finite (orbit K ((g : G) : G ⧸ K)) := hfin.to_subtype
+    exact Nat.card_ne_zero.2 ⟨⟨⟨_, mem_orbit_self _⟩⟩, this⟩
 
 /-- **A diagonal action is free when it is free on the first factor** and left-cancellative on
 the second, as every group action is: an element of `G` fixing a pair fixes its first coordinate.

@@ -322,6 +322,14 @@ theorem IsUniformlyMostPowerfulUnbiasedTest.testPower_le
     (hψu : ∀ θ ∈ H₁, α ≤ testPower P ψ θ) (hθ : θ ∈ H₁) : testPower P ψ θ ≤ testPower P φ θ :=
   h.2.2 ψ hψ hψu θ hθ
 
+/-- If a test is uniformly most powerful unbiased after pulling back the experiment and both
+hypotheses along a surjective parameter map, it is so in the original experiment. -/
+theorem IsUniformlyMostPowerfulUnbiasedTest.of_comp_surjective {Θ' : Type*} {f : Θ' → Θ}
+    (h : IsUniformlyMostPowerfulUnbiasedTest (P ∘ f) (f ⁻¹' H₀) (f ⁻¹' H₁) α φ)
+    (hf : Function.Surjective f) : IsUniformlyMostPowerfulUnbiasedTest P H₀ H₁ α φ := by
+  simpa only [isUniformlyMostPowerfulUnbiasedTest_iff, hasTestLevel_iff, hf.forall,
+    Set.mem_preimage, testPower_def, Function.comp_apply] using h
+
 end API
 
 section ThresholdTest

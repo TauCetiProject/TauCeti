@@ -125,7 +125,7 @@ product of characters. -/
 theorem charOfPoint_convMul (f g : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
     charOfPoint ((f * g).ofConv) = charOfPoint f.ofConv * charOfPoint g.ofConv := by
   ext x
-  rw [charOfPoint_apply_coe, MonoidHom.mul_apply, Units.val_mul, charOfPoint_apply_coe,
+  rw [charOfPoint_apply_coe, mul_apply, Units.val_mul, charOfPoint_apply_coe,
     charOfPoint_apply_coe, MonoidAlgebra.convMul_algHom_single_one]
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]

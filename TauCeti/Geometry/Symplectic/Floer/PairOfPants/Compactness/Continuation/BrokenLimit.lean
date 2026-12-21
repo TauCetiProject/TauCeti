@@ -93,12 +93,12 @@ open Floer
 
 variable {E X M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace X M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace X M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M} {G H : Puncture → ℝ → M → ℝ} {e : M → F}
 
 /-- **Pairs of pants with continuation necks converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas, let `G_q` and `H_q` be
+nondegenerate two-form on a closed smooth manifold `M`, let `G_q` and `H_q` be
 period-one `C⁴` inner and outer Hamiltonians with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`,
 every one-periodic orbit of `H_q` and of the Hamiltonian `H'_q` of the positive end
 (`TauCeti.Floer.positiveEndHamiltonian`) being nondegenerate, and let the neck positions `L(p)`

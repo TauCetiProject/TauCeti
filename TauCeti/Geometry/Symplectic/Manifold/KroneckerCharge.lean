@@ -82,6 +82,8 @@ charges of a Hermitian line with a framing section are the relative Euler degree
 * `TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`,
   `TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`: charges are unchanged by
   enlarging the set, and sums of assignments of relative classes are charges of one class.
+* `TauCeti.relativeCharge_coe_eq_singularKronecker_localOrientation`: the charge of the unit disc
+  `𝔻 ↪ ℂ` for a class of `(ℂ, ℂ ∖ {0})` is its pairing with the local orientation of `ℂ`.
 * `ContinuousMap.sectionZeroCharge_eq_relativeCharge`: the zero charge of a disc for a map to a
   complex line bundle is the charge of the pulled-back Thom class, and
   `ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero` reads it along any set containing
@@ -396,6 +398,34 @@ theorem relativeCharge_singularCohomologyMap_ofSubsetMap {Z' : Set Y} (hZ : Z �
     ContinuousMap.localHomologyRestriction_relativeDiscClass hZ h h']
 
 end Laws
+
+/-- **The charge of the unit disc in `ℂ`.** The charge of the inclusion `𝔻 ↪ ℂ` along the origin,
+for a class `β ∈ H²(ℂ, ℂ ∖ {0}; ℤ)`, is the pairing of `β` with the local orientation of `ℂ` at
+the origin, since the inclusion has local degree one there. -/
+theorem relativeCharge_coe_eq_singularKronecker_localOrientation
+    (β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (h : IsCompact ((⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0})) :
+    relativeCharge β ⟨(↑), Complex.UnitDisc.continuous_coe⟩ h =
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2 β).hom
+        (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
+  -- The inclusion `𝔻 → ℂ` has local degree one at the origin: it is the zero charge of the
+  -- identity of `ℂ` along the unit disc.
+  have hdeg : ((complexHomologicalOrientation ℂ).comap
+      Complex.UnitDisc.isOpenEmbedding_coe).localDegree (complexHomologicalOrientation ℂ)
+      Complex.finrank_real_complex ⟨(↑), Complex.UnitDisc.continuous_coe⟩ 0 = 1 := by
+    have h := ContinuousMap.zeroCharge_eq_ite_norm_sub_lt (f := ContinuousMap.id ℂ)
+      (σ := ⟨(↑), Complex.UnitDisc.continuous_coe⟩) (c := 0) (a := 0) one_pos fun z ↦ by simp
+    rwa [sub_zero, norm_zero, ite_eq_left_iff.2 (fun h ↦ (h one_pos).elim),
+      ContinuousMap.zeroCharge_eq_localDegree (complexHomologicalOrientation ℂ),
+      ContinuousMap.id_comp] at h
+  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap,
+    TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ← localHomologyMap_def _ _ subset_rfl,
+    ((complexHomologicalOrientation ℂ).comap
+      Complex.UnitDisc.isOpenEmbedding_coe).localHomologyMap_fundamentalClassOn_preimage_singleton
+      (complexHomologicalOrientation ℂ) Complex.finrank_real_complex _ h,
+    hdeg, one_smul, complexHomologicalOrientation_complex_zero]
 
 section Assignment
 

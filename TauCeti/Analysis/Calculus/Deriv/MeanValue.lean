@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 
@@ -47,7 +49,11 @@ equating it with a derivative value, and covers `u = v`.
   vanishing on `[l, r]`.
 * `TauCeti.exists_derivWithin_Icc_eq_slope`: the slope of `f` between two distinct points of
   `[l, r]` is the derivative of `f` within `[l, r]` at some point of `[l, r]`.
+* `TauCeti.sub_le_of_hasDerivAt_deriv_le`: an upper second-derivative bound controls
+  the increase over an interval `[a, b]` when the initial derivative vanishes.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
+* `TauCeti.abs_add_sub_two_mul_add_le`: a second derivative bounded by `M` on `(a, b]` bounds the
+  second differences `K (x + h) - 2 K x + K (x - h)` on `[a, b]` by `M h²`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
@@ -62,7 +68,8 @@ If `f` is continuous on `[x - h, x + h]` and twice differentiable on `(x - h, x 
 symmetric second difference is `f (x + h) + f (x - h) - 2 f x = h² f''(ξ)` for some
 `ξ ∈ (x - h, x + h)` (`TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`). The proof applies
 Mathlib's `exists_hasDerivAt_eq_slope` twice: to `y ↦ f (y + h) - f y` on `[x - h, x]`, and then
-to `f'` on `[η, η + h]`.
+to `f'` on `[η, η + h]`. Consequently, a second derivative bounded by `M` on `(a, b]` bounds these
+second differences on `[a, b]` by `M h²` (`TauCeti.abs_add_sub_two_mul_add_le`).
 
 ## References
 
@@ -89,6 +96,29 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
   monotoneOn_of_hasDerivWithinAt_nonneg hD
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- If `G'' ≤ M` on `[a, b]` and `G' a = 0`, then `G b - G a ≤ M / 2 * (b - a) ^ 2`. -/
+theorem sub_le_of_hasDerivAt_deriv_le {G G' G'' : ℝ → ℝ} {M a b : ℝ} (hab : a ≤ b)
+    (hG : ∀ s ∈ Icc a b, HasDerivAt G (G' s) s)
+    (hG' : ∀ s ∈ Icc a b, HasDerivAt G' (G'' s) s) (h0 : G' a = 0)
+    (h : ∀ s ∈ Icc a b, G'' s ≤ M) : G b - G a ≤ M / 2 * (b - a) ^ 2 := by
+  have h1 : MonotoneOn (fun s ↦ M * (s - a) - G' s) (Icc a b) :=
+    monotoneOn_of_hasDerivAt_nonneg (f' := fun s ↦ M - G'' s) (convex_Icc a b)
+      (fun s hs ↦ ((((hasDerivAt_id' s).sub_const a).const_mul M).fun_sub
+        (hG' s hs)).congr_deriv (by ring))
+      fun s hs ↦ sub_nonneg.2 (h s (interior_subset hs))
+  have h2 : MonotoneOn (fun s ↦ M / 2 * ((s - a) * (s - a)) - G s) (Icc a b) :=
+    monotoneOn_of_hasDerivAt_nonneg (f' := fun s ↦ M * (s - a) - G' s) (convex_Icc a b)
+      (fun s hs ↦ (((((hasDerivAt_id' s).sub_const a).fun_mul
+        ((hasDerivAt_id' s).sub_const a)).const_mul (M / 2)).fun_sub
+        (hG s hs)).congr_deriv (by ring))
+      fun s hs ↦ by
+        have := h1 ⟨le_rfl, hab⟩ (interior_subset hs) (interior_subset hs).1
+        simp only [sub_self, mul_zero, h0] at this
+        exact this
+  have := h2 ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
+  simp only [sub_self, mul_zero, zero_sub] at this
+  linarith [sq (b - a)]
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
 interior of `D`, is strictly monotone on `D`. -/
@@ -235,6 +265,35 @@ theorem exists_hasDerivAt_add_sub_two_mul_eq {f f' f'' : ℝ → ℝ} {x h : ℝ
   rw [hξeq, hηeq]
   field_simp
   ring
+
+/-- **Second differences from a bounded second derivative.** If `K` is continuous on `[a, b]` and
+twice continuously differentiable on `(a, b]`, with second derivative within `(a, b]` bounded by
+`M` there, then `|K (x + h) - 2 K x + K (x - h)| ≤ M h²` whenever `a ≤ x - h` and `x + h ≤ b`. -/
+theorem abs_add_sub_two_mul_add_le {K : ℝ → ℝ} {a b M : ℝ} (hc : ContinuousOn K (Icc a b))
+    (hK2 : ContDiffOn ℝ 2 K (Ioc a b))
+    (hM : ∀ t ∈ Ioc a b, |iteratedDerivWithin 2 K (Ioc a b) t| ≤ M)
+    {x h : ℝ} (hh : 0 ≤ h) (ha : a ≤ x - h) (hb : x + h ≤ b) :
+    |K (x + h) - 2 * K x + K (x - h)| ≤ M * h ^ 2 := by
+  obtain ⟨hdiff, -, hK1⟩ := (contDiffOn_succ_iff_deriv_of_isOpen (n := 1) isOpen_Ioo).1
+    (hK2.mono Ioo_subset_Ioc_self)
+  have hdd : DifferentiableOn ℝ (deriv K) (Ioo a b) := hK1.differentiableOn one_ne_zero
+  rcases hh.eq_or_lt with rfl | hpos
+  · ring_nf
+    simp
+  have hsub : Ioo (x - h) (x + h) ⊆ Ioo a b := Ioo_subset_Ioo ha hb
+  obtain ⟨ξ, hξ, heq⟩ := exists_hasDerivAt_add_sub_two_mul_eq hpos
+    (hc.mono (Icc_subset_Icc ha hb))
+    (fun y hy ↦ (hdiff.differentiableAt (isOpen_Ioo.mem_nhds (hsub hy))).hasDerivAt)
+    (fun y hy ↦ (hdd.differentiableAt (isOpen_Ioo.mem_nhds (hsub hy))).hasDerivAt)
+  -- At interior points the second derivative within `(a, b]` is `deriv (deriv K)`.
+  have h2 : iteratedDerivWithin 2 K (Ioc a b) ξ = deriv (deriv K) ξ := by
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ioc a b)
+      ((hK2.mono Ioo_subset_Ioc_self).contDiffAt (isOpen_Ioo.mem_nhds (hsub hξ)))
+      (Ioo_subset_Ioc_self (hsub hξ)), iteratedDeriv_succ, iteratedDeriv_one]
+  rw [show K (x + h) - 2 * K x + K (x - h) = K (x + h) + K (x - h) - 2 * K x by ring, heq,
+    abs_mul, abs_of_nonneg (sq_nonneg h), ← h2, mul_comm]
+  gcongr
+  exact hM ξ (Ioo_subset_Ioc_self (hsub hξ))
 
 /-- **Secant slopes lie in a set containing the derivatives.** Let `f` be continuous on `[a, b]`
 and, at every point of `(a, b)`, have a derivative (`HasDerivAt`) that lies in a nonempty set `s`.

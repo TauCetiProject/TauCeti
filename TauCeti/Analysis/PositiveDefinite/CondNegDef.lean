@@ -38,6 +38,8 @@ translation-invariant kernel `(s, t) ↦ γ (s - t)` is conditionally negative s
 * `TauCeti.condNegSemidef_iff_isCondNegDef_and_even`: the kernel `(s, t) ↦ γ (s - t)` is
   conditionally negative semidefinite if and only if `γ` is conditionally negative definite and
   even.
+* `TauCeti.isCondNegDef_iff_posSemidef_centered`: an even `γ` is conditionally negative definite
+  if and only if the kernel `(s, t) ↦ γ s + γ t - γ (s - t) - γ 0` is positive semidefinite.
 * `TauCeti.isCondNegDef_iff_forall_isPositiveDefiniteSub_exp`: an even `γ` is conditionally
   negative definite if and only if `exp (-t γ)` is positive definite for every `t > 0`.
 * `TauCeti.isCondNegDef_norm_rpow`: on a real inner product space, `‖h‖ ^ α` is conditionally
@@ -117,6 +119,16 @@ theorem condNegSemidef_iff_isCondNegDef_and_even :
     (Matrix.of fun s t ↦ γ (s - t)).CondNegSemidef ↔ IsCondNegDef γ ∧ Function.Even γ := by
   refine ⟨fun h ↦ ⟨.of_condNegSemidef h, fun s ↦ ?_⟩, fun h ↦ h.1.condNegSemidef h.2⟩
   simpa using h.isHermitian.apply s 0
+
+/-- **Centring criterion** for even functions: an even `γ` is conditionally negative definite if
+and only if the kernel `(s, t) ↦ γ s + γ t - γ (s - t) - γ 0` is positive semidefinite. -/
+theorem isCondNegDef_iff_posSemidef_centered (heven : Function.Even γ) :
+    IsCondNegDef γ ↔ (Matrix.of fun s t ↦ γ s + γ t - γ (s - t) - γ 0).PosSemidef := by
+  have hψ : (Matrix.of fun s t ↦ γ (s - t)).IsHermitian := Matrix.IsHermitian.ext fun s t ↦ by
+    simpa only [Matrix.of_apply, star_trivial, neg_sub] using (heven (t - s)).symm
+  rw [← and_iff_left (a := IsCondNegDef γ) heven, ← condNegSemidef_iff_isCondNegDef_and_even,
+    hψ.condNegSemidef_iff_posSemidef_centered 0]
+  simp only [Matrix.of_apply, sub_zero, zero_sub, heven _]
 
 /-- **Schoenberg's theorem** for functions on an additive group: an even real function `γ` is
 conditionally negative definite if and only if `exp (-t γ)` is positive definite for every

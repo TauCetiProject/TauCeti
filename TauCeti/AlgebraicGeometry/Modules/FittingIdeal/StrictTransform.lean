@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.StrictTransform.Module
 public import TauCeti.AlgebraicGeometry.VectorBundle.FittingIdeal
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.RingTheory.FittingIdeal.Principal
@@ -32,18 +33,29 @@ If `M` has rank exactly `r` on `U`, the centre of the blowup misses `U`
 (`isIso_pullback_map_supportedQuotientπ`). If `M` is moreover finitely presented, `Fitt_r(M)` is of
 finite type (`fittingIdeal_ideal_fg`), so `b` is a `U`-admissible blowup.
 
+The index may vary. Let `ρ` be a locally constant function on `X` such that `M` has rank at least
+`ρ` on `U`, and let `b : X' ⟶ X` be the blowup of the ideal sheaf that is `Fitt_r(M)` on `ρ⁻¹(r)`
+(`AlgebraicGeometry.Scheme.IdealSheafData.piecewise`). Then the strict transform of `M` is finite
+locally free of rank `ρ ∘ b`.
+
 ## Main results
 
 All names are in the namespace `AlgebraicGeometry.Scheme.Modules`.
 
 * `ker_appₗ_supportedQuotientπ_eq_torsionBySet_fittingIdeal`: the sections of `N` that die in the
   quotient, over a quasi-compact open `W` such that a nonzerodivisor generates `Fitt_r(Γ(N, W))`.
-* `exists_isFiniteLocallyFree_supportedQuotient_fittingIdeal`: the statement on a single scheme.
-* `exists_isFiniteLocallyFree_supportedQuotient_pullback_fittingIdeal`: the same for the pullback of
-  `M` along any morphism along which `Fitt_r(M)` becomes an effective Cartier divisor and the lower
-  Fitting ideals become zero.
+* `exists_isFiniteLocallyFree_supportedQuotient_fittingIdeal`,
+  `exists_isFiniteLocallyFree_supportedQuotient_piecewise_fittingIdeal`: the statement on a single
+  scheme, for one index `r` and for a locally constant function `ρ`.
+* `exists_isFiniteLocallyFree_supportedQuotient_pullback_fittingIdeal`,
+  `exists_isFiniteLocallyFree_supportedQuotient_pullback_piecewise_fittingIdeal`: the same for the
+  pullback of `M` along any morphism along which the ideal sheaf becomes an effective Cartier
+  divisor and the lower Fitting ideals become zero.
 * `exists_isFiniteLocallyFree_supportedQuotient_blowup_fittingIdeal`: the strict transform of `M`
   along the blowup of `Fitt_r(M)` is finite locally free of rank `r`.
+* `exists_isFiniteLocallyFree_supportedQuotient_blowup_piecewise_fittingIdeal`: the strict transform
+  of `M` along the blowup of the ideal sheaf given by `Fitt_r(M)` on `ρ⁻¹(r)` is finite locally free
+  of rank `ρ ∘ b`.
 * `exists_isFiniteLocallyFree_strictTransformModule_blowup_fittingIdeal`: the same for the strict
   transform `AlgebraicGeometry.Scheme.Hom.strictTransformModule`.
 
@@ -85,33 +97,43 @@ theorem ker_appₗ_supportedQuotientπ_eq_torsionBySet_fittingIdeal {V : Scheme.
   rw [LinearMap.mem_ker, Hom.appₗ_apply, Ideal.mem_primaryComponent_span_singleton_iff,
     N.supportedQuotientπ_app_eq_zero_iff_exists_pow_smul_eq_zero j hW hj]
 
-variable (hN : ∀ U : Y.affineOpens, Module.Finite Γ(Y, U) Γ(N, U)) {r : ℕ}
+variable (hN : ∀ U : Y.affineOpens, Module.Finite Γ(Y, U) Γ(N, U))
 
-/-- Let `N` be a quasi-coherent module of finite type on `Y` such that `Fitt_r(N)` is an effective
-Cartier divisor and `Fitt_k(N) = 0` for `k < r`. Then the quotient of `N` by its sections vanishing
-off this divisor is finite locally free of rank `r`. -/
-theorem exists_isFiniteLocallyFree_supportedQuotient_fittingIdeal
-    (hr : (N.fittingIdeal hN r).IsEffectiveCartier) (hlt : ∀ k < r, N.fittingIdeal hN k = ⊥) :
-    ∃ h : isFiniteLocallyFree Y
-        (N.supportedQuotient (Scheme.Opens.ι (N.fittingIdeal hN r).support.compl)),
-      ∀ y, FiniteLocallyFreeSheaf.rank ⟨_, h⟩ y = r := by
-  have := (N.fittingIdeal hN r).isAffineHom_support_compl_ι_of_locallyPrincipal hr.locallyPrincipal
-  let j := Scheme.Opens.ι (N.fittingIdeal hN r).support.compl
-  -- Over an affine open `W` on which a nonzerodivisor generates `Fitt_r(N)`, the sections of the
-  -- quotient are the sections of `N` modulo those killed by `Fitt_r(N)`.
+/-- Let `N` be a quasi-coherent module of finite type on `Y` and `ρ` a locally constant function
+with values in `ℕ`. Suppose that the ideal sheaf given by `Fitt_r(N)` on `ρ⁻¹(r)` is an effective
+Cartier divisor, and that `Fitt_k(N) = 0` on `ρ⁻¹(r)` for `k < r`. Then the quotient of `N` by its
+sections vanishing off this divisor is finite locally free of rank `ρ`. -/
+theorem exists_isFiniteLocallyFree_supportedQuotient_piecewise_fittingIdeal
+    (ρ : LocallyConstant Y ℕ)
+    (hr : (IdealSheafData.piecewise ρ (N.fittingIdeal hN)).IsEffectiveCartier)
+    (hlt : ∀ r, ∀ k < r, (N.fittingIdeal hN k).comap
+      (Scheme.Opens.ι (ρ.fiberClopens r).toOpens) = ⊥) :
+    ∃ h : isFiniteLocallyFree Y (N.supportedQuotient (Scheme.Opens.ι
+        (IdealSheafData.piecewise ρ (N.fittingIdeal hN)).support.compl)),
+      ∀ y, FiniteLocallyFreeSheaf.rank ⟨_, h⟩ y = ρ y := by
+  set I := IdealSheafData.piecewise ρ (N.fittingIdeal hN) with hI
+  have := I.isAffineHom_support_compl_ι_of_locallyPrincipal hr.locallyPrincipal
+  let j := Scheme.Opens.ι I.support.compl
+  -- Over an affine open `W ⊆ ρ⁻¹(r)` on which a nonzerodivisor generates `Fitt_r(N)`, the sections
+  -- of the quotient are the sections of `N` modulo those killed by `Fitt_r(N)`.
   have key (y : Y) : ∃ W : Y.affineOpens, y ∈ W.val ∧
       Module.Finite Γ(Y, W) Γ(N.supportedQuotient j, W) ∧
       Module.Projective Γ(Y, W) Γ(N.supportedQuotient j, W) ∧
-      ∀ p, Module.rankAtStalk (R := Γ(Y, W)) Γ(N.supportedQuotient j, W) p = r := by
-    obtain ⟨W, hyW, a, ha, haW⟩ := (IdealSheafData.isEffectiveCartier_iff _).1 hr y
+      ∀ p, Module.rankAtStalk (R := Γ(Y, W)) Γ(N.supportedQuotient j, W) p = ρ y := by
+    obtain ⟨W, hWρ, hyW, a, ha, haW⟩ := hr.exists_eq_span_singleton_le
+      (ρ.fiberClopens (ρ y)).toOpens (LocallyConstant.mem_fiberClopens.2 rfl)
     have := hN W
     have hj : W.val ⊓ j.opensRange = Y.basicOpen a := by
       rw [Scheme.Opens.opensRange_ι]
       exact IdealSheafData.inf_support_compl_eq_basicOpen _ haW
-    rw [N.fittingIdeal_ideal] at haW
+    rw [hI, IdealSheafData.ideal_piecewise ρ _ fun x hx ↦ LocallyConstant.mem_fiberClopens.1
+      (hWρ hx), N.fittingIdeal_ideal] at haW
     have ha' := (isLeftRegular_iff_isRegular.1 ha.isLeftRegular).mem_nonZeroDivisors
-    have hlt' (k : ℕ) (hk : k < r) : TauCeti.fittingIdeal Γ(Y, W) Γ(N, W) k = ⊥ := by
-      rw [← N.fittingIdeal_ideal hN k W, hlt k hk, IdealSheafData.ideal_bot, Pi.bot_apply]
+    have hlt' (k : ℕ) (hk : k < ρ y) : TauCeti.fittingIdeal Γ(Y, W) Γ(N, W) k = ⊥ := by
+      rw [← N.fittingIdeal_ideal hN]
+      exact IdealSheafData.ideal_eq_of_comap_eq (J := ⊥)
+        ((hlt _ k hk).trans (IdealSheafData.comap_bot _).symm)
+        (by rwa [Scheme.Opens.opensRange_ι])
     have hq : Function.Surjective ((N.supportedQuotientπ j).appₗ W) := by
       rw [Hom.coe_appₗ]
       exact (N.supportedQuotientπ j).app_surjective_of_epi_of_isAffineOpen _ W.property
@@ -128,6 +150,23 @@ theorem exists_isFiniteLocallyFree_supportedQuotient_fittingIdeal
       fun y ↦ ⟨h₁ y, h₂ y⟩
   exact ⟨h, fun y ↦ (FiniteLocallyFreeSheaf.rankAtStalk_sections_primeIdealOf ⟨_, h⟩
     (W y).property ⟨y, hW y⟩).symm.trans (hrank y _)⟩
+
+/-- Let `N` be a quasi-coherent module of finite type on `Y` such that `Fitt_r(N)` is an effective
+Cartier divisor and `Fitt_k(N) = 0` for `k < r`. Then the quotient of `N` by its sections vanishing
+off this divisor is finite locally free of rank `r`. -/
+theorem exists_isFiniteLocallyFree_supportedQuotient_fittingIdeal {r : ℕ}
+    (hr : (N.fittingIdeal hN r).IsEffectiveCartier) (hlt : ∀ k < r, N.fittingIdeal hN k = ⊥) :
+    ∃ h : isFiniteLocallyFree Y
+        (N.supportedQuotient (Scheme.Opens.ι (N.fittingIdeal hN r).support.compl)),
+      ∀ y, FiniteLocallyFreeSheaf.rank ⟨_, h⟩ y = r := by
+  rw [← IdealSheafData.piecewise_locallyConstant_const (N.fittingIdeal hN) r] at hr ⊢
+  refine N.exists_isFiniteLocallyFree_supportedQuotient_piecewise_fittingIdeal hN _ hr
+    fun s k hk ↦ ?_
+  obtain rfl | hs := eq_or_ne s r
+  · rw [hlt k hk, IdealSheafData.comap_bot]
+  · have : IsEmpty (Scheme.Opens.toScheme ((LocallyConstant.const Y r).fiberClopens s).toOpens) :=
+      ⟨fun y ↦ hs (LocallyConstant.mem_fiberClopens.1 y.property).symm⟩
+    exact Subsingleton.elim _ _
 
 end Quotient
 
@@ -192,6 +231,54 @@ theorem exists_isFiniteLocallyFree_strictTransformModule_blowup_fittingIdeal (j 
     exact (IdealSheafData.isEffectiveCartier_comap_blowupToBase _).comap _
   · rw [(M.fittingIdeal_eq_bot_iff_of_isSchemeTheoreticallyDominant hM j h).2 fun v ↦
       hk.trans_le (hr v), IdealSheafData.comap_bot]
+
+/-- Let `M` be a quasi-coherent module of finite type on `X`, `ρ` a locally constant function on `X`
+with values in `ℕ`, and `I` the ideal sheaf given by `Fitt_r(M)` on `ρ⁻¹(r)`. Let `b : X' ⟶ X` be a
+morphism along which `I` pulls back to an effective Cartier divisor, and suppose that `Fitt_k(M)`
+pulls back to zero over `ρ⁻¹(r)` for `k < r`. Then the quotient of `b^* M` by its sections vanishing
+off this divisor is finite locally free of rank `ρ ∘ b`. -/
+theorem exists_isFiniteLocallyFree_supportedQuotient_pullback_piecewise_fittingIdeal (b : X' ⟶ X)
+    (ρ : LocallyConstant X ℕ)
+    (hr : ((IdealSheafData.piecewise ρ (M.fittingIdeal hM)).comap b).IsEffectiveCartier)
+    (hlt : ∀ r, ∀ k < r, ((M.fittingIdeal hM k).comap b).comap
+      (Scheme.Opens.ι ((ρ.comap b.base.hom).fiberClopens r).toOpens) = ⊥) :
+    ∃ h : isFiniteLocallyFree X' (((pullback b).obj M).supportedQuotient (Scheme.Opens.ι
+        (b ⁻¹ᵁ (IdealSheafData.piecewise ρ (M.fittingIdeal hM)).support.compl))),
+      ∀ x, FiniteLocallyFreeSheaf.rank ⟨_, h⟩ x = ρ (b x) := by
+  have := isFiniteType_of_finite_sections M fun U hU ↦ hM ⟨U, hU⟩
+  have hfin (U : X'.affineOpens) : Module.Finite Γ(X', U) Γ((pullback b).obj M, U) :=
+    finite_sections_of_isAffineOpen _ U.val U.property
+  -- The inverse image of `I` is the ideal sheaf given by `Fitt_r(b^* M)` on `(ρ ∘ b)⁻¹(r)`.
+  have hI : (IdealSheafData.piecewise ρ (M.fittingIdeal hM)).comap b =
+      IdealSheafData.piecewise (ρ.comap b.base.hom) (((pullback b).obj M).fittingIdeal hfin) := by
+    rw [IdealSheafData.comap_piecewise]
+    exact congrArg _ (funext fun r ↦ (fittingIdeal_pullback ..).symm)
+  rw [← IdealSheafData.compl_support_comap, hI]
+  exact exists_isFiniteLocallyFree_supportedQuotient_piecewise_fittingIdeal _ hfin _ (hI ▸ hr)
+    fun r k hk ↦ by rw [fittingIdeal_pullback, hlt r k hk]
+
+/-- **The strict transform along the blowup of a Fitting ideal of varying index is locally free.**
+Let `M` be a quasi-coherent module of finite type on `X` and `j : V ⟶ X` a scheme-theoretically
+dominant morphism along which `M` pulls back to a finite locally free sheaf. Let `ρ` be a locally
+constant function on `X` such that this sheaf has rank at least `ρ`. Let `b : X' ⟶ X` be the blowup
+of the ideal sheaf given by `Fitt_r(M)` on `ρ⁻¹(r)`. Then the strict transform of `M`, the quotient
+of `b^* M` by its sections vanishing off the exceptional divisor, is finite locally free of rank
+`ρ ∘ b`. -/
+theorem exists_isFiniteLocallyFree_supportedQuotient_blowup_piecewise_fittingIdeal
+    (ρ : LocallyConstant X ℕ) (j : V ⟶ X) [IsSchemeTheoreticallyDominant j]
+    (h : isFiniteLocallyFree V ((pullback j).obj M))
+    (hr : ∀ v, ρ (j v) ≤ FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v) :
+    let I := IdealSheafData.piecewise ρ (M.fittingIdeal hM)
+    ∃ h' : isFiniteLocallyFree I.blowup (((pullback I.blowupToBase).obj M).supportedQuotient
+          (Scheme.Opens.ι (I.blowupToBase ⁻¹ᵁ I.support.compl))),
+      ∀ x, FiniteLocallyFreeSheaf.rank ⟨_, h'⟩ x = ρ (I.blowupToBase x) := by
+  refine M.exists_isFiniteLocallyFree_supportedQuotient_pullback_piecewise_fittingIdeal hM _ ρ
+    (IdealSheafData.isEffectiveCartier_comap_blowupToBase _) fun r k hk ↦ ?_
+  have hk' := (M.comap_fiberClopens_ι_fittingIdeal_eq_bot_iff hM ρ j h).2 fun v hv ↦
+    hk.trans_le (hv.ge.trans (hr v))
+  rw [IdealSheafData.comap_comap_fiberClopens_ι_eq ρ
+    (hk'.trans (IdealSheafData.comap_bot _).symm), IdealSheafData.comap_bot,
+    IdealSheafData.comap_bot]
 
 end Blowup
 

@@ -7,12 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.Sites.Pullback
-public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+public import TauCeti.AlgebraicGeometry.Sites.Etale.BigComparison
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.CategoryTheory.Functor.KanExtension.Flat
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
+
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
@@ -39,16 +41,21 @@ of the direct image.
 
 Both inverse images preserve colimits as left adjoints. The inverse image of `ε` is exact, that
 is it also preserves finite limits, when `A` has finite limits and fppf sheafification preserves
-them (`HasSheafify`). For `a_X`, `AlgebraicGeometry.Scheme.preservesFiniteLimits_aXPullback` only
-reduces exactness to the exactness of the left Kan extension along the inclusion
-`X.Etale ⥤ Over X`, which it takes as a hypothesis. That hypothesis carries the content: Mathlib
-derives it from representable flatness (`CategoryTheory.lan_preservesFiniteLimits_of_flat`) only
-for small categories, and `X.Etale` is not small, so the inclusion being representably flat does
-not discharge it here. The unconditional exactness of the inverse image of `a_X` remains open.
+them (`HasSheafify`). For `a_X`, `AlgebraicGeometry.Scheme.preservesFiniteLimits_aXPullback` proves
+left exactness when `A` has finite limits, colimits of size `(u, u + 1)` and exact filtered
+colimits of that size, and fppf sheafification preserves finite limits. The inclusion
+`X.Etale ⥤ Over X` preserves finite limits, so its pointwise left Kan extensions are computed
+by filtered colimits. These hypotheses hold for `AddCommGrpCat.{u + 1}`, the coefficient
+category for big fppf cohomology.
 
-The morphism `a_X` factors through `ε`: its direct image is the direct image of `ε` followed by
-the restriction of big étale sheaves to the small étale site
-(`AlgebraicGeometry.Scheme.aXPushforwardIsoComp`).
+The morphism `a_X` factors as `π_X ∘ ε`, where `π_X : (Sch/X)_ét → X_ét` is the comparison of
+`TauCeti/AlgebraicGeometry/Sites/Etale/BigComparison.lean`: its direct image is the direct image of
+`ε` followed by the restriction `AlgebraicGeometry.Scheme.piXPushforward X A` of big étale sheaves
+to the small étale site (`AlgebraicGeometry.Scheme.aXPushforwardIsoComp`), so its inverse image is
+the inverse image `AlgebraicGeometry.Scheme.piXPullback X A` followed by fppf sheafification
+(`AlgebraicGeometry.Scheme.aXPullbackIsoComp`). Since the sections of `π_X⁻¹ F` over an
+`X`-scheme `f : T ⟶ X` are `Γ(T_ét, f⁻¹ F)` (`AlgebraicGeometry.Scheme.piXPullbackObjIso`), Stacks,
+Lemma 59.100.1, `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, reduces to `π_X⁻¹ F` being an fppf sheaf.
 
 The morphism `a_X` is compatible with base change along a morphism `f : Y ⟶ X`: restricting to
 étale `X`-schemes after the big direct image along `f` (`T ↦ F(T ×_X Y)`) is the small étale
@@ -66,9 +73,9 @@ images along `f` are `AlgebraicGeometry.Scheme.Hom.bigPushforward`, defined for 
 schemes in `TauCeti/AlgebraicGeometry/Sites/Big/Pushforward.lean`, and Mathlib's
 `CategoryTheory.GrothendieckTopology.overMapPullback`.
 
-The site `Over X` is large (its objects form a type in the universe above that of the morphisms),
-so the existence of fppf sheafification on it (`HasWeakSheafify`) and of the inverse image of
-`a_X` are hypotheses of the inverse images rather than constructions.
+The definitions allow any coefficient category for which the required adjoints exist.
+For coefficients in `AddCommGrpCat.{u + 1}`, fppf sheafification and the inverse image of `a_X`
+exist without further hypotheses, despite the size of `Over X`.
 
 ## Main declarations
 
@@ -77,8 +84,9 @@ so the existence of fppf sheafification on it (`HasWeakSheafify`) and of the inv
   `AlgebraicGeometry.Scheme.epsilonFppfEtaleAdjunction`: the morphism `ε`.
 * `AlgebraicGeometry.Scheme.aXPushforward`, `AlgebraicGeometry.Scheme.aXPullback`,
   `AlgebraicGeometry.Scheme.aXAdjunction`: the morphism `a_X`.
-* `AlgebraicGeometry.Scheme.aXPushforwardIsoComp`: the direct image of `a_X` is that of `ε`
-  followed by restriction to the small étale site.
+* `AlgebraicGeometry.Scheme.aXPushforwardIsoComp`, `AlgebraicGeometry.Scheme.aXPullbackIsoComp`:
+  `a_X` factors as `π_X ∘ ε`, on direct and on inverse images, compatibly with the units of the
+  adjunctions (`AlgebraicGeometry.Scheme.unit_aXPullbackIsoComp_hom`).
 * `AlgebraicGeometry.Scheme.aXPullbackConstantSheafIso`: the inverse image of `a_X` sends
   constant sheaves to constant sheaves, as the inclusion of étale `X`-schemes is final
   (`AlgebraicGeometry.Scheme.final_etaleForget`).
@@ -164,9 +172,7 @@ abbrev aXPushforward : Sheaf (fppfTopology.over X) A ⥤ Sheaf (smallEtaleTopolo
 /-- The direct image of `a_X` is the direct image of `ε` followed by the restriction of big étale
 sheaves on `X`-schemes to the small étale site. -/
 noncomputable def aXPushforwardIsoComp :
-    aXPushforward X A ≅ epsilonFppfEtalePushforward X A ⋙
-      (Etale.forget X).sheafPushforwardContinuous A (smallEtaleTopology X)
-        (etaleTopology.over X) :=
+    aXPushforward X A ≅ epsilonFppfEtalePushforward X A ⋙ piXPushforward X A :=
   (Functor.sheafPushforwardContinuousComp' (F := Etale.forget X) (G := 𝟭 (Over X))
     (Functor.rightUnitor (Etale.forget X)) A
     (smallEtaleTopology X) (etaleTopology.over X) (fppfTopology.over X)).symm
@@ -208,26 +214,35 @@ noncomputable abbrev aXPullback : Sheaf (smallEtaleTopology X) A ⥤ Sheaf (fppf
 noncomputable abbrev aXAdjunction : aXPullback X A ⊣ aXPushforward X A :=
   (Etale.forget X).sheafAdjunctionContinuous A (smallEtaleTopology X) (fppfTopology.over X)
 
-/-- The inverse image of `a_X` is exact when it is computed by left Kan extension along the
-inclusion of étale `X`-schemes among all `X`-schemes followed by fppf sheafification, and the left
-Kan extension and both sheafifications preserve finite limits. This reduces exactness to the
-exactness of the left Kan extension, which is assumed rather than proved: Mathlib proves it from
-representable flatness only for small categories, and `X.Etale` is not small. -/
-instance preservesFiniteLimits_aXPullback
-    [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasLeftKanExtension F]
-    [HasSheafify (smallEtaleTopology X) A] [HasSheafify (fppfTopology.over X) A]
-    [PreservesFiniteLimits ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A)] :
-    PreservesFiniteLimits (aXPullback X A) := by
-  -- Mathlib's construction also asks for the inclusion to be representably flat, which holds as
-  -- it preserves finite limits; flatness alone does not give the exactness of the Kan extension.
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
-  exact Functor.sheafPullbackConstruction.preservesFiniteLimits _ _ _ _
-
 /-- The inclusion of étale `X`-schemes among all `X`-schemes is final, as it preserves finite
 limits and so is representably flat. -/
 instance final_etaleForget : (Etale.forget X).Final :=
   have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   final_of_representablyFlat _
+
+/-- **`a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹`.** The inverse image of `a_X` is the inverse image of
+`π_X : (Sch/X)_ét → X_ét` followed by fppf sheafification, the inverse image of `ε`: the left
+adjoints of the two sides of `aXPushforwardIsoComp` agree. -/
+noncomputable def aXPullbackIsoComp [(piXPushforward X A).IsRightAdjoint]
+    [HasWeakSheafify (fppfTopology.over X) A] :
+    aXPullback X A ≅ piXPullback X A ⋙ epsilonFppfEtalePullback X A :=
+  (aXAdjunction X A).leftAdjointUniq
+    (((piXAdjunction X A).comp (epsilonFppfEtaleAdjunction X A)).ofNatIsoRight
+      (aXPushforwardIsoComp X A).symm)
+
+/-- `aXPullbackIsoComp` is characterized by the units of the two adjunctions: it carries the unit
+of `aXAdjunction` to the unit of the composite of `piXAdjunction` and
+`epsilonFppfEtaleAdjunction`, followed by `aXPushforwardIsoComp`. -/
+@[reassoc]
+theorem unit_aXPullbackIsoComp_hom [(piXPushforward X A).IsRightAdjoint]
+    [HasWeakSheafify (fppfTopology.over X) A] :
+    (aXAdjunction X A).unit ≫
+        Functor.whiskerRight (aXPullbackIsoComp X A).hom (aXPushforward X A) =
+      ((piXAdjunction X A).comp (epsilonFppfEtaleAdjunction X A)).unit ≫
+        Functor.whiskerLeft (piXPullback X A ⋙ epsilonFppfEtalePullback X A)
+          (aXPushforwardIsoComp X A).inv := by
+  rw [aXPullbackIsoComp, Adjunction.unit_leftAdjointUniq_hom]
+  simp [Adjunction.ofNatIsoRight]
 
 /-- **`a_X^{-1}` of a constant sheaf is constant.** The inverse image of `a_X` sends the constant
 étale sheaf with value `M` to the constant big fppf sheaf with value `M`, since the inclusion of
@@ -240,6 +255,28 @@ noncomputable abbrev aXPullbackConstantSheafIso [HasWeakSheafify (smallEtaleTopo
 
 end AXPullback
 
+/-! ### Exactness of the inverse image of `a_X` -/
+
+/-- The inverse image of `a_X` preserves finite limits for coefficients with finite limits,
+colimits of size `(u, u + 1)` and exact filtered colimits of that size, provided fppf
+sheafification is left exact. In particular this applies to `AddCommGrpCat.{u + 1}`.
+No exactness or existence assumption on the left Kan extension is needed. -/
+instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
+    [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
+    [HasSheafify (fppfTopology.over X) A] :
+    PreservesFiniteLimits (aXPullback X A) := by
+  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
+  have : PreservesFiniteLimits
+      ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
+    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)
+  have : PreservesFiniteLimits
+      (Functor.sheafPullbackConstruction.sheafPullback (Etale.forget X) A
+        (smallEtaleTopology X) (fppfTopology.over X)) :=
+    comp_preservesFiniteLimits _ _
+  exact preservesFiniteLimits_of_natIso
+    (Functor.sheafPullbackConstruction.sheafPullbackIso (Etale.forget X) A
+      (smallEtaleTopology X) (fppfTopology.over X)).symm
+
 /-! ### Compatibility of `a_X` with base change -/
 
 section BaseChange
@@ -249,15 +286,14 @@ variable {X} {Y : Scheme.{u}} (f : Y ⟶ X)
 /-- **`a_X` commutes with base change, direct images.** For `f : Y ⟶ X`, restricting the big direct
 image of an fppf sheaf on `Y`-schemes to étale `X`-schemes is the small étale direct image of its
 restriction to étale `Y`-schemes: both are restriction along `V ↦ V ×_X Y` from `X.Etale` to
-`Over Y` (`Hom.smallEtaleBaseChangeCompForgetIso`). -/
+`Over Y` (`Hom.smallEtaleBaseChangeCompForgetIso`). As `a_X = π_X ∘ ε`, this is the compatibility
+`piXPushforwardBaseChangeIso` of `π` with base change, applied to the underlying étale sheaf. -/
 noncomputable def aXPushforwardBaseChangeIso :
     f.bigPushforward fppfTopology A ⋙ aXPushforward X A ≅
       aXPushforward Y A ⋙ f.smallEtalePushforward A :=
-  letI := Functor.isContinuous_comp f.smallEtaleBaseChange (Etale.forget Y) (smallEtaleTopology X)
-    (smallEtaleTopology Y) (fppfTopology.over Y)
-  Functor.sheafPushforwardContinuousComp' f.smallEtaleBaseChangeCompForgetIso.symm A
-      (smallEtaleTopology X) (fppfTopology.over X) (fppfTopology.over Y) ≪≫
-    (Functor.sheafPushforwardContinuousComp _ _ _ _ _ _).symm
+  -- Both sides unfold to the corresponding sides of `piXPushforwardBaseChangeIso` after the direct
+  -- image of `ε`, which is restriction along the identity of `Over Y`.
+  Functor.isoWhiskerLeft (epsilonFppfEtalePushforward Y A) (piXPushforwardBaseChangeIso A f)
 
 /-- On sections over an étale `X`-scheme `V`, `aXPushforwardBaseChangeIso` is the restriction
 along `Hom.smallEtaleBaseChangeCompForgetIso`, whose underlying morphism of schemes is the
@@ -266,14 +302,8 @@ identity of `V ×_X Y`. -/
 theorem aXPushforwardBaseChangeIso_hom_app_hom_app (F : Sheaf (fppfTopology.over Y) A)
     (V : X.Etaleᵒᵖ) :
     ((aXPushforwardBaseChangeIso A f).hom.app F).hom.app V =
-      F.obj.map (f.smallEtaleBaseChangeCompForgetIso.hom.app V.unop).op := by
-  -- `simp` reaches `F.obj.map _ ≫ 𝟙 _`, but cannot rewrite the object inside the identity, which
-  -- agrees with the expected one only up to unfolding, so `Category.comp_id` closes the goal.
-  simp only [Functor.comp_obj, aXPushforwardBaseChangeIso, Iso.trans_hom, Iso.symm_hom,
-    NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
-    Functor.sheafPushforwardContinuousComp'_hom_app_hom_app, Iso.symm_inv,
-    Functor.sheafPushforwardContinuousComp_inv_app_hom_app]
-  exact Category.comp_id _
+      F.obj.map (f.smallEtaleBaseChangeCompForgetIso.hom.app V.unop).op :=
+  piXPushforwardBaseChangeIso_hom_app_hom_app A f _ V
 
 /-- On sections over an étale `X`-scheme `V`, the inverse of `aXPushforwardBaseChangeIso` is the
 restriction along the inverse of `Hom.smallEtaleBaseChangeCompForgetIso`. -/
@@ -281,13 +311,8 @@ restriction along the inverse of `Hom.smallEtaleBaseChangeCompForgetIso`. -/
 theorem aXPushforwardBaseChangeIso_inv_app_hom_app (F : Sheaf (fppfTopology.over Y) A)
     (V : X.Etaleᵒᵖ) :
     ((aXPushforwardBaseChangeIso A f).inv.app F).hom.app V =
-      F.obj.map (f.smallEtaleBaseChangeCompForgetIso.inv.app V.unop).op := by
-  -- As in `aXPushforwardBaseChangeIso_hom_app_hom_app`, with the identity on the left.
-  simp only [Functor.comp_obj, aXPushforwardBaseChangeIso, Iso.trans_inv, Iso.symm_inv,
-    NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
-    Functor.sheafPushforwardContinuousComp_hom_app_hom_app,
-    Functor.sheafPushforwardContinuousComp'_inv_app_hom_app, Iso.symm_hom]
-  exact Category.id_comp _
+      F.obj.map (f.smallEtaleBaseChangeCompForgetIso.inv.app V.unop).op :=
+  piXPushforwardBaseChangeIso_inv_app_hom_app A f _ V
 
 section Pullback
 

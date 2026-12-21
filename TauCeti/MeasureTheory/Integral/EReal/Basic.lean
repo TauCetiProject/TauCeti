@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Defs
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.Topology.Instances.EReal.Lemmas
@@ -37,6 +38,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 * `MeasureTheory.erealIntegral`: the integral of an extended-real function.
 * `MeasureTheory.erealIntegral_eq_bot_iff`: the integral is `⊥` exactly when the negative part
   has infinite lower integral.
+* `MeasureTheory.erealIntegral_eq_bot_of_measure_eq_bot_ne_zero`: the integral is `⊥` when the
+  function is `⊥` on a set of positive measure.
 * `MeasureTheory.erealIntegral_coe`: for an integrable real function it is the Bochner integral.
 * `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
@@ -44,6 +47,9 @@ decreasing sequence of continuous majorants that converges pointwise to the func
   whose first term has a positive part of finite lower integral.
 * `UpperSemicontinuous.erealIntegral_eq_iInf_integral`: on a compact space, the integral of an
   upper semicontinuous function is the infimum of the integrals of its continuous majorants.
+* `UpperSemicontinuousAt.erealIntegral_lt_integral`: the integral of a function lying below an
+  integrable real function is strictly smaller when the inequality is strict at a point where the
+  function is upper semicontinuous and the majorant continuous.
 
 ## References
 
@@ -82,6 +88,14 @@ theorem erealIntegral_eq_bot_iff :
   rw [erealIntegral_def, sub_eq_add_neg, EReal.add_eq_bot_iff, EReal.neg_eq_bot_iff,
     EReal.coe_ennreal_eq_top_iff]
   simp
+
+/-- The integral of an almost everywhere measurable extended-real function is `⊥` as soon as the
+function equals `⊥` on a set of positive measure. -/
+theorem erealIntegral_eq_bot_of_measure_eq_bot_ne_zero (hf : AEMeasurable f μ)
+    (h : μ {x | f x = ⊥} ≠ 0) : erealIntegral μ f = ⊥ := by
+  refine erealIntegral_eq_bot_iff.2 (lintegral_eq_top_of_measure_eq_top_ne_zero
+    hf.neg.ereal_toENNReal ?_)
+  simpa [EReal.toENNReal_eq_top_iff, EReal.neg_eq_top_iff] using h
 
 /-- The integral of an extended-real function is monotone, for the almost everywhere order. -/
 theorem erealIntegral_mono_ae (h : f ≤ᵐ[μ] g) : erealIntegral μ f ≤ erealIntegral μ g :=
@@ -202,3 +216,42 @@ theorem UpperSemicontinuous.erealIntegral_eq_iInf_integral {X : Type*} [Topologi
         (ae_of_all _ fun x _ _ hmn ↦ EReal.coe_le_coe_iff.2 (hanti hmn x))
         (by simpa using (hint (g 0)).lintegral_lt_top.ne)).symm
     _ = erealIntegral μ u := by simp_rw [hinf]
+
+/-- **Strict monotonicity of the integral.** For a locally finite measure positive on open sets,
+let `f : X → EReal` lie almost everywhere below an integrable real function `g`. If `f x₀ < g x₀` at
+a point where `f` is upper semicontinuous and `g` is continuous, then the integral of `f` is
+strictly smaller than that of `g`: near `x₀`, `f` stays below `g` by a fixed margin. -/
+theorem UpperSemicontinuousAt.erealIntegral_lt_integral {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] {f : X → EReal} {g : X → ℝ} {x₀ : X} (hf : UpperSemicontinuousAt f x₀)
+    (hg : ContinuousAt g x₀) (hgi : Integrable g μ) (hle : ∀ᵐ x ∂μ, f x ≤ g x)
+    (hlt : f x₀ < g x₀) : erealIntegral μ f < ((∫ x, g x ∂μ : ℝ) : EReal) := by
+  obtain ⟨c, hfc, hcg⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+  obtain ⟨δ, hδ, hcδ⟩ : ∃ δ, 0 < δ ∧ c + δ < g x₀ :=
+    ⟨(g x₀ - c) / 2, by linarith [EReal.coe_lt_coe_iff.1 hcg],
+      by linarith [EReal.coe_lt_coe_iff.1 hcg]⟩
+  -- On an open neighbourhood `t ∩ U` of `x₀` of finite measure, `f < c` and `c + δ < g`.
+  obtain ⟨t, ht, hto, hx₀t⟩ :=
+    eventually_nhds_iff.1 ((hf c hfc).and (hg.eventually (lt_mem_nhds hcδ)))
+  obtain ⟨U, hx₀U, hUo, hμU⟩ := μ.exists_isOpen_measure_lt_top x₀
+  have hOo : IsOpen (t ∩ U) := hto.inter hUo
+  have hμO : μ (t ∩ U) < ∞ := (measure_mono inter_subset_right).trans_lt hμU
+  have hμO₀ : 0 < μ.real (t ∩ U) :=
+    ENNReal.toReal_pos (hOo.measure_ne_zero μ ⟨x₀, hx₀t, hx₀U⟩) hμO.ne
+  have hind : Integrable ((t ∩ U).indicator fun _ ↦ δ) μ :=
+    (integrableOn_const hμO.ne).integrable_indicator hOo.measurableSet
+  -- So `f` lies below `g` minus `δ` times the indicator of `t ∩ U`.
+  calc erealIntegral μ f
+      ≤ erealIntegral μ (fun x ↦ ((g x - (t ∩ U).indicator (fun _ ↦ δ) x : ℝ) : EReal)) := by
+        refine erealIntegral_mono_ae (hle.mono fun x hx ↦ ?_)
+        dsimp only
+        by_cases hxO : x ∈ t ∩ U
+        · rw [indicator_of_mem hxO]
+          exact (ht x hxO.1).1.le.trans (EReal.coe_le_coe_iff.2 (by linarith [(ht x hxO.1).2]))
+        · rwa [indicator_of_notMem hxO, sub_zero]
+    _ = ((∫ x, g x ∂μ - μ.real (t ∩ U) * δ : ℝ) : EReal) := by
+        rw [erealIntegral_coe (f := fun x ↦ g x - (t ∩ U).indicator (fun _ ↦ δ) x)
+          (hgi.sub hind), integral_sub hgi hind, integral_indicator_const _ hOo.measurableSet,
+          smul_eq_mul]
+    _ < ((∫ x, g x ∂μ : ℝ) : EReal) :=
+        EReal.coe_lt_coe_iff.2 (sub_lt_self _ (mul_pos hμO₀ hδ))

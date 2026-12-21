@@ -46,10 +46,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `range (n * q)` supported on the multiples of `n` is the one over the quotients `j < q`.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
-* `Finset.sum_range_min_diag_flip`: reindex a three-variable truncated triangle as a slice of
-  a cube.
-* `Finset.sum_sigma_min_smul_eq_sum_filter_product`: the same reindexing for a sum weighted by
-  `t ^ m * u ^ n`, which becomes the weight `u ^ p * (t * u) ^ k * t ^ q`.
+* `Finset.sum_range_weighted_diag_flip` and `Finset.sum_range_weighted_diag_flip_of_eq_zero`:
+  reindex two ranges by the weights of a common inner index.
 * `Finset.sum_smul_mul_sum_smul_of_mul_eq_sum`: turn coefficient-one normal ordering into a
   factorization of finite generating sums.
 * `sum_range_triangle`: summing over pairs `(c, p - c)` with `c ≤ p < K` equals the square
@@ -375,70 +373,63 @@ theorem sum_range_min_add_one_sub_two_mul (m n : ℕ) :
   · rw [Nat.min_eq_left h, show m + n - 2 * m + (m + 1) = n + 1 by omega]
   · rw [Nat.min_eq_right h, show m + n - 2 * n + (n + 1) = m + 1 by omega, mul_comm]
 
-/-- Summing over the truncated triangle `{(m, n, k) | m, n < N, k ≤ min m n}` is the same as summing
-over the slice `{(p, k, q) | p + k < N, q + k < N}` of the cube, the summand transported along
-`(m, n, k) ↦ (n - k, k, m - k)`. For `N = 0` both sides are empty sums.
-
-This is the three-variable analogue of Mathlib's `Finset.prod_range_diag_flip` and its `to_additive`
-twin `Finset.sum_range_diag_flip`, which flip a diagonally-indexed double sum; here the inner bound
-is `min m n` rather than `m`, and the image is a slice of the cube rather than a second double sum.
--/
-theorem sum_range_min_diag_flip {B : Type*} [AddCommMonoid B]
-    (F : ℕ × ℕ × ℕ → B) (N : ℕ) :
-    ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => range (min mn.1 mn.2 + 1)),
-        F (w.1.2 - w.2, w.2, w.1.1 - w.2) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N, F w := by
-  refine sum_nbij' (fun w => (w.1.2 - w.2, w.2, w.1.1 - w.2))
-    (fun w => ⟨(w.2.2 + w.2.1, w.1 + w.2.1), w.2.1⟩) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨m, n⟩, k⟩ hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff] at hw
-    simp only [mem_filter, mem_product, mem_range]
-    omega
-  · rintro ⟨p, k, q⟩ hw
-    simp only [mem_filter, mem_product, mem_range] at hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff]
-    omega
-  · rintro ⟨⟨m, n⟩, k⟩ hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff] at hw
-    dsimp only
-    rw [Nat.sub_add_cancel hw.2.1, Nat.sub_add_cancel hw.2.2]
-  · rintro ⟨p, k, q⟩ _
+/-- Reindex a finite sum by subtracting the two weights of its inner index. For each pair of
+exponents `m < M`, `n < N`, the admissible indices are those `i ∈ s` with `x i ≤ m` and `y i ≤ n`.
+The inverse map adds the weights back, sending `(a, i, q)` to `(q + x i, a + y i, i)`. -/
+theorem sum_range_weighted_diag_flip {ι B : Type*} [AddCommMonoid B]
+    (s : Finset ι) (x y : ι → ℕ) {M N : ℕ} {I : ℕ → ℕ → Finset ι}
+    (hI : ∀ m < M, ∀ n < N, ∀ i, i ∈ I m n ↔ i ∈ s ∧ x i ≤ m ∧ y i ≤ n)
+    (F : ℕ → ℕ → ι → B) :
+    ∑ w ∈ (range M ×ˢ range N).sigma (fun mn => I mn.1 mn.2), F w.1.1 w.1.2 w.2 =
+      ∑ w ∈ range N ×ˢ s ×ˢ range M with w.1 + y w.2.1 < N ∧ w.2.2 + x w.2.1 < M,
+        F (w.2.2 + x w.2.1) (w.1 + y w.2.1) w.2.1 := by
+  symm
+  refine sum_nbij' (fun w => ⟨(w.2.2 + x w.2.1, w.1 + y w.2.1), w.2.1⟩)
+    (fun w => (w.1.2 - y w.2, w.2, w.1.1 - x w.2)) ?_ ?_ ?_ ?_ (fun _ _ => rfl)
+  · rintro ⟨a, i, q⟩ h
+    simp only [mem_filter, mem_product, mem_range] at h
+    obtain ⟨⟨_, hi, _⟩, ha, hq⟩ := h
+    simp [hI _ hq _ ha, hi, ha, hq]
+  · rintro ⟨⟨m, n⟩, i⟩ h
+    simp only [mem_sigma, mem_product, mem_range] at h
+    obtain ⟨⟨hm, hn⟩, hi⟩ := h
+    obtain ⟨hi, hx, hy⟩ := (hI m hm n hn i).mp hi
+    simp [hi, Nat.sub_add_cancel hx, Nat.sub_add_cancel hy, hm, hn,
+      lt_of_le_of_lt (Nat.sub_le n (y i)) hn, lt_of_le_of_lt (Nat.sub_le m (x i)) hm]
+  · rintro ⟨a, i, q⟩ _
     simp
-  · rintro ⟨⟨m, n⟩, k⟩ _
-    rfl
+  · rintro ⟨⟨m, n⟩, i⟩ h
+    simp only [mem_sigma, mem_product, mem_range] at h
+    obtain ⟨⟨hm, hn⟩, hi⟩ := h
+    obtain ⟨_, hx, hy⟩ := (hI m hm n hn i).mp hi
+    simp only [Nat.sub_add_cancel hx, Nat.sub_add_cancel hy]
 
-/-- Reindexing the `(t ^ m * u ^ n)`-weighted sum of `F (n - k, k, m - k)` over `m, n < N` and
-`k ≤ min m n` along `(m, n, k) ↦ (n - k, k, m - k)` gives the sum of `F (p, k, q)` with weight
-`u ^ p * (t * u) ^ k * t ^ q` over the part `p + k < N`, `q + k < N` of the cube. -/
-theorem sum_sigma_min_smul_eq_sum_filter_product {R : Type*} [CommMonoid R]
-    {B : Type*} [AddCommMonoid B] [SMul R B] (F : ℕ × ℕ × ℕ → B) (N : ℕ) (t u : R) :
-    ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => range (min mn.1 mn.2 + 1)),
-        (t ^ w.1.1 * u ^ w.1.2) • F (w.1.2 - w.2, w.2, w.1.1 - w.2) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N,
-        (u ^ w.1 * (t * u) ^ w.2.1 * t ^ w.2.2) • F w := by
-  rw [← sum_range_min_diag_flip (fun w : ℕ × ℕ × ℕ =>
-    (u ^ w.1 * (t * u) ^ w.2.1 * t ^ w.2.2) • F w) N]
-  refine sum_congr rfl ?_
-  -- On the triangle `m = a + k`, `n = b + k`, so the scalar `t ^ m * u ^ n` is the weight
-  -- `u ^ b * (t * u) ^ k * t ^ a`.
-  rintro ⟨⟨m, n⟩, k⟩ hw
-  simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff, le_min_iff] at hw
-  obtain ⟨a, rfl⟩ : ∃ a, m = a + k := ⟨m - k, (Nat.sub_add_cancel hw.2.1).symm⟩
-  obtain ⟨b, rfl⟩ : ∃ b, n = b + k := ⟨n - k, (Nat.sub_add_cancel hw.2.2).symm⟩
-  simp only [Nat.add_sub_cancel]
-  congr 1
-  rw [mul_pow, pow_add, pow_add]
-  ac_rfl
+/-- Nested-sum form of `sum_range_weighted_diag_flip`. When shifted terms outside the
+original rectangle vanish, the new sum runs over the full product `range N ×ˢ s ×ˢ range M`.
+The middle index runs over the arbitrary finite set `s`. -/
+theorem sum_range_weighted_diag_flip_of_eq_zero {ι B : Type*} [AddCommMonoid B]
+    (s : Finset ι) (x y : ι → ℕ) {M N : ℕ} {I : ℕ → ℕ → Finset ι}
+    (hI : ∀ m < M, ∀ n < N, ∀ i, i ∈ I m n ↔ i ∈ s ∧ x i ≤ m ∧ y i ≤ n)
+    (F : ℕ → ℕ → ι → B)
+    (hzero : ∀ a < N, ∀ i ∈ s, ∀ q < M, N ≤ a + y i ∨ M ≤ q + x i →
+      F (q + x i) (a + y i) i = 0) :
+    ∑ m ∈ range M, ∑ n ∈ range N, ∑ i ∈ I m n, F m n i =
+      ∑ a ∈ range N, ∑ i ∈ s, ∑ q ∈ range M, F (q + x i) (a + y i) i := by
+  have h := sum_range_weighted_diag_flip s x y hI F
+  rw [sum_sigma, sum_product, sum_filter_of_ne] at h
+  · simpa only [sum_product] using h
+  · rintro ⟨a, i, q⟩ hmem hne
+    simp only [mem_product, mem_range] at hmem
+    obtain ⟨ha, hi, hq⟩ := hmem
+    exact not_or.mp (mt (hzero a ha i hi q hq) hne) |>.imp Nat.lt_of_not_ge Nat.lt_of_not_ge
 
 /-- A coefficient-one normal-ordering identity for three sequences gives a factorization of their
-finite generating sums, provided the reordered terms outside the truncated triangle vanish.
-The scalar parameters only need a commutative monoid, and the coefficients need neither a unit
-nor additive inverses. -/
+finite generating sums, provided the reordered terms vanish when `N ≤ p + k` or `N ≤ q + k`.
+The inner index `k` contributes one power of each parameter per step, giving the factor
+`(t * u) ^ k`. The scalar parameters only need a commutative monoid. The products of coefficients
+are left-associated, so their multiplication can be nonassociative. -/
 theorem sum_smul_mul_sum_smul_of_mul_eq_sum {R : Type*} [CommMonoid R]
-    {B : Type*} [NonUnitalSemiring B] [DistribSMul R B] [IsScalarTower R R B]
+    {B : Type*} [NonUnitalNonAssocSemiring B] [DistribSMul R B] [IsScalarTower R R B]
     [IsScalarTower R B B] [SMulCommClass R B B]
     (Dx Dy Dz : ℕ → B) (N : ℕ)
     (hno : ∀ m n, Dx m * Dy n =
@@ -448,34 +439,18 @@ theorem sum_smul_mul_sum_smul_of_mul_eq_sum {R : Type*} [CommMonoid R]
     (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) =
       (∑ p ∈ range N, u ^ p • Dy p) * (∑ k ∈ range N, (t * u) ^ k • Dz k) *
         (∑ q ∈ range N, t ^ q • Dx q) := by
-  classical
-  set G : ℕ × ℕ × ℕ → B := fun w =>
-    (u ^ w.1 * (t * u) ^ w.2.1 * t ^ w.2.2) • (Dy w.1 * Dz w.2.1 * Dx w.2.2) with hG
-  -- Step 1: expand the reordered product over the full cube of indices.
-  have hbox : ∑ w ∈ range N ×ˢ range N ×ˢ range N, G w =
-      (∑ p ∈ range N, u ^ p • Dy p) * (∑ k ∈ range N, (t * u) ^ k • Dz k) *
-        (∑ q ∈ range N, t ^ q • Dx q) := by
-    rw [mul_assoc, sum_mul_sum, sum_mul_sum]
-    simp only [hG, sum_product, mul_sum, smul_mul_smul_comm, mul_assoc]
-  -- Step 2: expand the original product over the reindexing domain.
-  have hsrc : ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => range (min mn.1 mn.2 + 1)),
-        (t ^ w.1.1 * u ^ w.1.2) • (Dy (w.1.2 - w.2) * Dz w.2 * Dx (w.1.1 - w.2)) =
-      (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) := by
-    rw [sum_sigma, sum_mul_sum]
-    simp only [sum_product, smul_mul_smul_comm, hno, smul_sum]
-  -- Step 3: the reindexing itself, onto the part of the cube it covers.
-  have hbij := sum_sigma_min_smul_eq_sum_filter_product (fun w => Dy w.1 * Dz w.2.1 * Dx w.2.2) N
-    t u
-  -- Step 4: the terms of the cube outside that part vanish.
-  have hsub : ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N,
-        G w = ∑ w ∈ range N ×ˢ range N ×ˢ range N, G w := by
-    refine sum_subset (filter_subset _ _) ?_
-    rintro ⟨p, k, q⟩ hmem hnot
-    simp only [mem_product, mem_range] at hmem
-    simp only [mem_filter, mem_product, mem_range] at hnot
-    have hor : N ≤ p + k ∨ N ≤ q + k := by omega
-    simp [hG, hzero p k q hor]
-  rw [← hsrc, hbij, hsub, hbox]
+  rw [sum_mul_sum]
+  simp only [smul_mul_smul_comm, hno, smul_sum]
+  rw [sum_range_weighted_diag_flip_of_eq_zero (range N) id id
+    (I := fun m n => range (min m n + 1))]
+  · conv_rhs => simp only [sum_mul_sum, ← sum_product']
+    simp only [sum_product, smul_mul_smul_comm, id_eq, Nat.add_sub_cancel, mul_pow, pow_add]
+    simp only [mul_assoc, mul_left_comm, mul_comm]
+  · intro m hm n _ k
+    simp only [mem_range, Nat.lt_succ_iff, le_min_iff, id_eq]
+    omega
+  · intro p _ k _ q _ h
+    simp only [id_eq, Nat.add_sub_cancel, hzero p k q h, smul_zero]
 
 end Finset
 

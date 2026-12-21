@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -19,6 +20,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Change of rings
@@ -90,7 +92,10 @@ to `1 ⊗ (1 ⊗ m)` (`ModuleCat.extendScalarsId_hom_app_oneTmul`,
 `ModuleCat.extendScalarsComp_hom_app_oneTmul`).
 
 Morphisms `S ⊗_{R,f} M ⟶ N` out of an extension of scalars are the `f`-semilinear maps
-`M → N`, by restriction to `1 ⊗ M` (`ModuleCat.extendScalarsHomEquivSemilinearMap`). This
+`M → N`, by restriction to `1 ⊗ M` (`ModuleCat.extendScalarsHomEquivSemilinearMap`). The
+inverse of Mathlib's adjunction equivalence sends `1 ⊗ m` to `g m`, for `g` from `M` to the
+restriction of scalars of `N`
+(`ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul`). The semilinear form
 describes a linearization `S ⊗_{S,σ} M ≅ M` of a Frobenius module by its semilinear Frobenius.
 The inverse equivalence agrees with the original map on `1 ⊗ m`
 (`ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul`), and commutation of
@@ -425,6 +430,25 @@ instance free_extendScalars_obj (M : ModuleCat.{w} R) [Module.Free R M] :
   let _ : Algebra R S := f.toAlgebra
   exact Module.Free.of_equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
 
+/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] (p : PrimeSpectrum S) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
+      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
+  let := f.toAlgebra
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv
+    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
+      (Module.rankAtStalk_baseChange p)
+
+/-- Extension of scalars preserves equality of local rank functions. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] [Module.Finite R N] [Module.Flat R N]
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
+      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
+  ext p
+  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
+
 end FiniteProjective
 
 section Flat
@@ -661,6 +685,15 @@ section Semilinear
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] (f : R →+* S)
 
+/-- The inverse equivalence of the adjunction `ModuleCat.extendRestrictScalarsAdj f` sends
+`1 ⊗ m` to the value of the original morphism at `m`. -/
+@[simp]
+theorem extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul {M : ModuleCat.{max w v} R}
+    {N : ModuleCat.{max w v} S} (g : M ⟶ (restrictScalars f).obj N) (m : M) :
+    ((extendRestrictScalarsAdj f).homEquiv M N).symm g ((1 : S) ⊗ₜ[R,f] m) = g m :=
+  (extendRestrictScalarsAdj_homEquiv_apply _ m).symm.trans
+    (ConcreteCategory.congr_hom (((extendRestrictScalarsAdj f).homEquiv M N).apply_symm_apply g) m)
+
 /-- **Morphisms out of an extension of scalars are semilinear maps.** An `S`-linear map
 `φ : S ⊗_{R,f} M → N` corresponds to the `f`-semilinear map `m ↦ φ (1 ⊗ m)`; conversely an
 `f`-semilinear map `g : M → N` linearizes to `s ⊗ m ↦ s • g m`. This combines the adjunction
@@ -727,29 +760,17 @@ scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
 noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
     (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
     (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
-  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
-  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`.
   letI := f.toAlgebra
-  let σR : S →ₛₗ[σ] S :=
-    { toFun := σ'
-      map_add' := map_add σ'
-      map_smul' r s := by
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
-        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
-  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
-    { TensorProduct.map σR g with
-      map_smul' s x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul t m => simp [σR, TensorProduct.smul_tmul']
-        | add x y hx hy => simp_all }
-  φ
+  LinearMap.baseChangeₛₗ (A := S) (B := S) (τ := σ') g fun r ↦ RingHom.congr_fun h r
 
 variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
     ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
-  (rfl)
+  letI := f.toAlgebra
+  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S) (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :

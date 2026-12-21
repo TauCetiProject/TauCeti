@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.Sort
 
 /-!
-# Krull dimension of products, intervals, unions of upper sets, strictly monotone maps and chains
+# Krull dimension of products, intervals, unions of upper sets, monotone maps and chains
 
-Five facts about Krull dimension that hold in every preorder, and one about linear orders. The
+Six facts about Krull dimension that hold in every preorder, and one about linear orders. The
 height of a pair is at most the sum of the heights of its components, so the Krull dimension of a
 product is at most the sum of the Krull dimensions of the factors. In the other direction, for
 `a ≤ b ≤ c` a strict chain in `[a, b]` and one in `[b, c]` concatenate to a strict chain in
@@ -34,6 +35,12 @@ Then, if a strictly monotone map `f : α → β` takes no maximal value, then
 extended above its last element. In topology this gives `dim Z + 1 ≤ dim Y` for a closed subset
 `Z` of a space `Y` that contains no irreducible component of `Y`.
 
+A monotone map `f : α → β` controls the Krull dimension of `α` by that of `β` and the steps at
+which `f` stalls: along a strict chain of `α`, each step either raises the height of the image in
+`β` or is a step at which `f` does not increase strictly. So if every strict chain of `α` has at
+most `n` such steps, then `krullDim α ≤ krullDim β + n`. This bounds the height of a valuation
+subring by the height of its restriction to a subfield and the transcendence degree.
+
 Finally, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
 linear order contains strict chains of every length, and a finite one is a single strict chain.
 Such an order then has exactly one element of each coheight `i ≤ n`.
@@ -53,6 +60,10 @@ its nonzero prime ideals.
   larger of their Krull dimensions.
 * `Order.krullDim_add_one_le_of_strictMono`: `dim α + 1 ≤ dim β` for a strictly monotone
   `f : α → β` taking no maximal value.
+* `Order.length_le_height_apply_last_add_card`: along a monotone map `f`, the length of a strict
+  chain `p` is at most the height of `f p.last` plus the number of steps at which `f` stalls.
+* `Order.krullDim_le_krullDim_add_of_monotone`: `dim α ≤ dim β + n` for a monotone `f : α → β`
+  stalling at most `n` times along every strict chain.
 * `Order.krullDim_eq_natCast_iff_natCard_eq`: a linear order has Krull dimension `n` exactly when
   it has `n + 1` elements.
 * `Order.existsUnique_coheight_eq_of_krullDim_eq`: a linear order of Krull dimension `d` has
@@ -183,6 +194,59 @@ theorem krullDim_add_one_le_of_strictMono (f : α → β) (hf : StrictMono f)
         exact height_le_height_apply_of_strictMono f hf a
     _ ≤ height b := height_add_one_le hb
     _ ≤ ⨆ b, height b := le_iSup height b
+
+/-- **Heights along a monotone map.** Let `f : α → β` be monotone and `p` a strict chain in `α`.
+The length of `p` is at most the height of `f p.last` plus the number of steps of `p` at which `f`
+does not increase strictly. -/
+theorem length_le_height_apply_last_add_card (f : α → β) (hf : Monotone f) (p : LTSeries α) :
+    (p.length : ℕ∞) ≤ height (f p.last) +
+      Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} := by
+  classical
+  induction p using RelSeries.inductionOn' with
+  | singleton x => simp
+  | snoc p x hx ih =>
+    -- The steps of `p.snoc x hx` are those of `p` followed by the step from `p.last` to `x`.
+    have hcard : Nat.card {i : Fin (p.snoc x hx).length //
+        ¬f (p.snoc x hx i.castSucc) < f (p.snoc x hx i.succ)} =
+        Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} +
+          if f p.last < f x then 0 else 1 := by
+      simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+      refine (Fin.sum_univ_castSucc (n := p.length) _).trans ?_
+      -- The successor in `Fin (p.snoc x hx).length` of an index of `p`; the length
+      -- `(p.snoc x hx).length` is `p.length + 1` by definition, as in `RelSeries.last_snoc'`.
+      have h₁ (i : Fin p.length) :
+          p.snoc x hx (Fin.succ (n := (p.snoc x hx).length) i.castSucc) = p i.succ :=
+        (congrArg (p.snoc x hx) (Fin.succ_castSucc i)).trans (RelSeries.snoc_castSucc p x hx _)
+      have h₂ : p.snoc x hx (Fin.succ (n := (p.snoc x hx).length) (Fin.last p.length)) = x :=
+        (congrArg (p.snoc x hx) (Fin.succ_last p.length)).trans (RelSeries.last_snoc' p x hx)
+      simp only [RelSeries.snoc_castSucc, h₁, h₂, RelSeries.last]
+      split_ifs <;> simp_all
+    rw [hcard, RelSeries.snoc_length, RelSeries.last_snoc]
+    split_ifs with h
+    · -- `f` increases strictly at the last step, which raises the height.
+      calc ((p.length + 1 : ℕ) : ℕ∞) ≤ height (f p.last) + 1 + _ := by
+            push_cast; rw [add_right_comm]; gcongr
+        _ ≤ height (f x) + _ := by
+            rw [Nat.add_zero]; gcongr; exact height_add_one_le h
+    · -- `f` does not increase strictly at the last step, which is counted.
+      calc ((p.length + 1 : ℕ) : ℕ∞) ≤ height (f p.last) + _ + 1 := by push_cast; gcongr
+        _ ≤ height (f x) + _ := by
+            rw [add_assoc]; push_cast; gcongr; exact hf hx.le
+
+/-- **Krull dimension along a monotone map.** If `f : α → β` is monotone and along every strict
+chain of `α` there are at most `n` steps at which `f` does not increase strictly, then
+`dim α ≤ dim β + n`. -/
+theorem krullDim_le_krullDim_add_of_monotone (f : α → β) (hf : Monotone f) {n : ℕ∞}
+    (hn : ∀ p : LTSeries α, (Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} : ℕ∞) ≤
+      n) :
+    krullDim α ≤ krullDim β + n := by
+  refine iSup_le fun p ↦ ?_
+  calc (p.length : WithBot ℕ∞) ≤ ((height (f p.last) + n : ℕ∞) : WithBot ℕ∞) := by
+        exact_mod_cast (length_le_height_apply_last_add_card f hf p).trans (by gcongr; exact hn p)
+    _ ≤ krullDim β + n := by
+        rw [WithBot.coe_add]
+        gcongr
+        exact height_le_krullDim _
 
 /-- **A finite nonempty linear order has Krull dimension one less than its number of elements.**
 A linear order has Krull dimension `n` exactly when it has `n + 1` elements. -/

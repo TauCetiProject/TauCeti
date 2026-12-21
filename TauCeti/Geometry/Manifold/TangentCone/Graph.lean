@@ -16,7 +16,8 @@ spaces `E` and `E'` over `ℝ` or `ℂ`. At each point `(x, φ x)` of its graph,
 atlas of `M × M'`, for the product charts with values in `E × E'` (`TauCeti.chartedSpaceProd`, a
 local instance), flattens a set of points of the graph containing `(x, φ x)` onto a linear
 subspace, and the tangent space of that set at `(x, φ x)` is the graph of the differential of `φ`
-at `x` (`ContMDiff.exists_isSliceChart_graph`).
+at `x` (`ContMDiff.exists_isSliceChart_graph`). That set contains all the points of the graph near
+`(x, φ x)`.
 
 In the preferred charts at `x` and at `φ x`, the graph is the zero set of `(u, u') ↦ u' - g u`,
 where `g` is the coordinate expression of `φ`. The differential `(v, v') ↦ v' - dφ v` of this map is
@@ -37,7 +38,7 @@ tangent space of `M'` (`LinearMap.codisjoint_graph_prod_iff`): transversality of
 
 public section
 
-open Set
+open Set Topology
 open scoped ContDiff Manifold
 
 variable {𝕜 E E' M M' : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -54,7 +55,7 @@ omit [CompleteSpace E] [CompleteSpace E'] in
 the preferred chart `χ₀` of `M × M'` at `(x, φ x)`: on an open set `V` of coordinates, a `C^n` map
 `G` vanishes at the image of `(x, φ x)`, its derivative `T` there is onto with complemented kernel
 the graph of the differential of `φ` at `x`, and the points of the chart domain where `G ∘ χ₀`
-vanishes lie on the graph of `φ`. -/
+vanishes are exactly the points of the graph of `φ` there. -/
 private theorem exists_contDiffOn_hasFDerivAt_graph (hφ : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E') n φ)
     (hn : n ≠ 0) (x : M) :
     ∃ (V : Set (E × E')) (G : E × E' → E') (T : E × E' →L[𝕜] E'), IsOpen V ∧
@@ -63,9 +64,12 @@ private theorem exists_contDiffOn_hasFDerivAt_graph (hφ : ContMDiff 𝓘(𝕜, 
       G (extChartAt 𝓘(𝕜, E × E') (x, φ x) (x, φ x)) = 0 ∧ T.range = ⊤ ∧
       T.ker.ClosedComplemented ∧
       T.ker = LinearMap.graph ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') φ x).toLinearMap : E →ₗ[𝕜] E') ∧
-      ∀ w ∈ ((extChartAt 𝓘(𝕜, E × E') (x, φ x)).source ∩
+      (∀ w ∈ ((extChartAt 𝓘(𝕜, E × E') (x, φ x)).source ∩
           extChartAt 𝓘(𝕜, E × E') (x, φ x) ⁻¹' V) ∩
-        (G ∘ extChartAt 𝓘(𝕜, E × E') (x, φ x)) ⁻¹' {0}, w.2 = φ w.1 := by
+        (G ∘ extChartAt 𝓘(𝕜, E × E') (x, φ x)) ⁻¹' {0}, w.2 = φ w.1) ∧
+      ∀ w ∈ (extChartAt 𝓘(𝕜, E × E') (x, φ x)).source ∩
+          extChartAt 𝓘(𝕜, E × E') (x, φ x) ⁻¹' V,
+        w.2 = φ w.1 → G (extChartAt 𝓘(𝕜, E × E') (x, φ x) w) = 0 := by
   set e := extChartAt 𝓘(𝕜, E) x
   set e' := extChartAt 𝓘(𝕜, E') (φ x)
   set D : E →L[𝕜] E' := mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') φ x
@@ -104,22 +108,27 @@ private theorem exists_contDiffOn_hasFDerivAt_graph (hφ : ContMDiff 𝓘(𝕜, 
     -- The second axis splits `T`, so its kernel is complemented.
     T.closedComplemented_ker_of_rightInverse (ContinuousLinearMap.inr 𝕜 E E') fun v ↦ by
       simp [T],
-    hker, ?_⟩
+    hker, ?_, ?_⟩
   -- A point of the zero set lies on the graph, since the chart at `φ x` is injective.
-  rintro ⟨w, w'⟩ ⟨⟨hws, hwV⟩, hw0⟩
-  rw [hχ₀, PartialEquiv.prod_source] at hws
-  rw [mem_preimage, hχ₀] at hwV
-  have hφw : φ w ∈ e'.source := by
-    have h₂ := hwV.1.2
-    rwa [mem_preimage, PartialEquiv.prod_coe, mem_preimage, e.left_inv hws.1] at h₂
-  simp only [mem_preimage, Function.comp_apply, mem_singleton_iff, hχ₀, PartialEquiv.prod_coe,
-    sub_eq_zero, g, e.left_inv hws.1] at hw0
-  exact e'.injOn hws.2 hφw hw0
+  · rintro ⟨w, w'⟩ ⟨⟨hws, hwV⟩, hw0⟩
+    rw [hχ₀, PartialEquiv.prod_source] at hws
+    rw [mem_preimage, hχ₀] at hwV
+    have hφw : φ w ∈ e'.source := by
+      have h₂ := hwV.1.2
+      rwa [mem_preimage, PartialEquiv.prod_coe, mem_preimage, e.left_inv hws.1] at h₂
+    simp only [mem_preimage, Function.comp_apply, mem_singleton_iff, hχ₀, PartialEquiv.prod_coe,
+      sub_eq_zero, g, e.left_inv hws.1] at hw0
+    exact e'.injOn hws.2 hφw hw0
+  -- Conversely, `G` vanishes on the points of the graph in the chart domain.
+  · rintro ⟨w, w'⟩ ⟨hws, -⟩ (rfl : w' = φ w)
+    rw [hχ₀, PartialEquiv.prod_source] at hws
+    simp only [hχ₀, PartialEquiv.prod_coe, g, Function.comp_apply, e.left_inv hws.1, sub_self]
 
 /-- **The graph of a `C^n` map is flattened near each of its points.** For a `C^n` map
 `φ : M → M'`, `n ≠ 0`, and a point `x` of `M`, a chart of the maximal atlas of `M × M'` flattens a
 set `Z` of points of the graph of `φ` containing `(x, φ x)` onto a subspace `L`, and the tangent
-space of `Z` at `(x, φ x)` is the graph of the differential of `φ` at `x`. -/
+space of `Z` at `(x, φ x)` is the graph of the differential of `φ` at `x`. The set `Z` contains
+every point of the graph near `(x, φ x)`. -/
 theorem ContMDiff.exists_isSliceChart_graph (hφ : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E') n φ) (hn : n ≠ 0)
     (x : M) :
     ∃ (Z : Set (M × M')) (L : Submodule 𝕜 (E × E'))
@@ -127,11 +136,14 @@ theorem ContMDiff.exists_isSliceChart_graph (hφ : ContMDiff 𝓘(𝕜, E) 𝓘(
       χ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E × E') n (M × M') ∧
       TauCeti.IsSliceChart χ (L : Set (E × E')) Z ∧
       (x, φ x) ∈ χ.source ∧ (x, φ x) ∈ Z ∧ (∀ w ∈ Z, w.2 = φ w.1) ∧
+      Z ∈ 𝓝[{w | w.2 = φ w.1}] (x, φ x) ∧
       Submodule.span 𝕜 (TauCeti.mtangentConeAt 𝓘(𝕜, E × E') Z (x, φ x)) =
         LinearMap.graph ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') φ x).toLinearMap : E →ₗ[𝕜] E') := by
-  obtain ⟨V, G, T, hV, hxV, hG, hT, hG0, hTr, hkerc, hker, hgraph⟩ :=
+  obtain ⟨V, G, T, hV, hxV, hG, hT, hG0, hTr, hkerc, hker, hgraph, hgraph'⟩ :=
     exists_contDiffOn_hasFDerivAt_graph hφ hn x
   obtain ⟨χ, hχ, hxχ, hslice, hspan⟩ := TauCeti.exists_isSliceChart_chart_inter_preimage_zero
     (M := M × M') hn hV hxV hG hT hG0 hTr hkerc
-  exact ⟨_, _, χ, hχ, hslice, hxχ, ⟨⟨mem_extChartAt_source _, hxV⟩, hG0⟩, hgraph,
-    hspan.trans hker⟩
+  refine ⟨_, _, χ, hχ, hslice, hxχ, ⟨⟨mem_extChartAt_source _, hxV⟩, hG0⟩, hgraph,
+    mem_nhdsWithin.2 ⟨_, (continuousOn_extChartAt _).isOpen_inter_preimage
+      (isOpen_extChartAt_source _) hV, ⟨mem_extChartAt_source _, hxV⟩,
+      fun w hw ↦ ⟨hw.1, hgraph' w hw.1 hw.2⟩⟩, hspan.trans hker⟩

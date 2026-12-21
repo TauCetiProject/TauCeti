@@ -29,7 +29,9 @@ products of elliptic symbols, and the modulus `|s| = (s† s) ^ (1/2)` of the po
 **Adjoints.** When the fibres of `E` and `F` carry Hermitian inner products depending smoothly on
 the base point, the fibrewise adjoints `s(x, ξ)† : F_x → E_x` (`TauCeti.sectionSymbolAdjoint`)
 reverse fibrewise composites and conjugate scalar factors
-(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), and form a smooth
+(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), are carried along by
+the adjoints of fibre maps that carry `s` along (`TauCeti.apply_sectionSymbolAdjoint_apply`), so
+that the adjoint of a symbol invariant under fibrewise unitary maps is invariant, and form a smooth
 homogeneous `Hom(F, E)`-valued symbol of degree `m`
 (`TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`). Here the frames are not
 orthonormal, so the matrix of `s(x, ξ)†` is not the adjoint of the matrix `B` of `s(x, ξ)`: it is
@@ -52,6 +54,8 @@ nonzero covectors.
 
 ## Main results
 
+* `TauCeti.apply_sectionSymbolAdjoint_apply`: transport of fibrewise adjoints along adjoint pairs
+  of fibre maps.
 * `TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`: adjoints of smooth
   homogeneous symbols.
 * `TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`:
@@ -168,6 +172,24 @@ theorem sectionSymbolAdjoint_smul
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
   rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, map_smulₛₗ]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Transport of fibrewise adjoints.** Let `ξ'` be a covector at `x'` and `ξ` one at `x`, and let
+linear maps `A : F_{x'} → F_x` and `B : E_x → E_{x'}` carry `s` at `ξ'` to `s` at `ξ`,
+`A ∘ s(x', ξ') ∘ B = s(x, ξ)`. Then their adjoints `A' = B†` and `B' = A†`, given through
+`⟪A' u, v⟫ = ⟪u, B v⟫` and `⟪B' w, z⟫ = ⟪w, A z⟫`, carry the adjoint `s†` at `ξ'` to `s†` at `ξ`:
+`A' ∘ s(x', ξ')† ∘ B' = s(x, ξ)†`. For unitary `A` and `B`, `A' = B⁻¹` and `B' = A⁻¹`, so the
+adjoint of a symbol invariant under fibrewise unitary maps is invariant. -/
+theorem apply_sectionSymbolAdjoint_apply {x x' : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    {ξ' : TangentSpace 𝓘(ℝ, CoordinateSpace n) x' →L[ℝ] ℝ} (A : F x' →ₗ[ℂ] F x)
+    (B : E x →ₗ[ℂ] E x') (A' : E x' →ₗ[ℂ] E x) (B' : F x →ₗ[ℂ] F x')
+    (hA' : ∀ u v, inner ℂ (A' u) v = inner ℂ u (B v))
+    (hB' : ∀ w z, inner ℂ (B' w) z = inner ℂ w (A z))
+    (hs : ∀ u, A (s x' ξ' (B u)) = s x ξ u) (w : F x) :
+    A' (sectionSymbolAdjoint V W s x' ξ' (B' w)) = sectionSymbolAdjoint V W s x ξ w :=
+  ext_inner_right ℂ fun v ↦ by
+    rw [hA', sectionSymbolAdjoint_inner_left, hB', hs, sectionSymbolAdjoint_inner_left]
 
 section Smooth
 

@@ -13,7 +13,7 @@ import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion

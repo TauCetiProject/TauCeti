@@ -19,6 +19,8 @@ import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.EReal.Truncation
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -122,51 +124,22 @@ theorem logarithmicEnergy_eq_lintegral_sub_add (μ : ProbabilityMeasure α) {a :
     (ha : ∀ᵐ z ∂(μ.prod μ).toMeasure, (a : EReal) ≤ -ENNReal.log (edist z.1 z.2)) :
     μ.logarithmicEnergy =
       ((∫⁻ z, (-ENNReal.log (edist z.1 z.2) - a).toENNReal ∂(μ.prod μ).toMeasure :
-        ℝ≥0∞) : EReal) + a := by
-  rw [logarithmicEnergy_def]
-  refine le_antisymm (iInf_le _ a) (le_iInf fun b ↦ ?_)
-  rcases le_total b a with hba | hab
-  · exact (coe_lintegral_toENNReal_sub_add_eq_of_ae_le hba ha).ge
-  · exact monotone_coe_lintegral_toENNReal_sub_add _ _ hab
+        ℝ≥0∞) : EReal) + a :=
+  iInf_coe_lintegral_toENNReal_sub_add_eq_of_ae_le ha
 
 /-- An almost sure lower bound of the kernel bounds the energy from below. -/
 theorem le_logarithmicEnergy_of_ae_le (μ : ProbabilityMeasure α) {c : EReal}
     (hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, c ≤ -ENNReal.log (edist z.1 z.2)) :
-    c ≤ μ.logarithmicEnergy := by
-  rw [logarithmicEnergy_def]
-  refine le_iInf fun a ↦ ?_
-  rcases le_or_gt c a with hca | hac
-  · exact hca.trans (le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _))
-  · have hca : 0 ≤ c - a :=
-      (EReal.sub_nonneg (Or.inr (EReal.coe_ne_top _)) (Or.inr (EReal.coe_ne_bot _))).mpr hac.le
-    have hint : (c - a).toENNReal ≤
-        ∫⁻ z, (-ENNReal.log (edist z.1 z.2) - a).toENNReal ∂(μ.prod μ).toMeasure := by
-      calc
-        (c - a).toENNReal = ∫⁻ _, (c - a).toENNReal ∂(μ.prod μ).toMeasure := by simp
-        _ ≤ _ := lintegral_mono_ae <| hc.mono fun z hz ↦
-          EReal.toENNReal_le_toENNReal (EReal.sub_le_sub hz le_rfl)
-    calc
-      c = ((c - a).toENNReal : EReal) + a := by rw [EReal.coe_toENNReal hca, EReal.sub_add_cancel]
-      _ ≤ _ := by
-        gcongr
-        exact_mod_cast hint
+    c ≤ μ.logarithmicEnergy :=
+  le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le hc
 
 /-- A probability measure with an atom has infinite logarithmic energy. -/
 theorem logarithmicEnergy_eq_top_of_atom [MeasurableSingletonClass α]
     (μ : ProbabilityMeasure α) {x : α} (hx : μ.toMeasure {x} ≠ 0) :
-    μ.logarithmicEnergy = ⊤ := by
-  rw [logarithmicEnergy_def]
-  refine iInf_eq_top.mpr fun a ↦ ?_
-  have hint : ∫⁻ z, (-ENNReal.log (edist z.1 z.2) - a).toENNReal ∂(μ.prod μ).toMeasure = ∞ := by
-    refine top_unique ?_
-    calc
-      ∞ = ∫⁻ z in {(x, x)}, (-ENNReal.log (edist z.1 z.2) - a).toENNReal
-          ∂(μ.prod μ).toMeasure := by
-        rw [lintegral_singleton, toMeasure_prod, ← singleton_prod_singleton,
-          Measure.prod_prod]
-        simp [hx]
-      _ ≤ _ := setLIntegral_le_lintegral _ _
-  rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
+    μ.logarithmicEnergy = ⊤ :=
+  iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom (z₀ := (x, x))
+    (by rw [toMeasure_prod, ← singleton_prod_singleton, Measure.prod_prod]; simp [hx])
+    (by simp)
 
 /-- A probability measure with finite logarithmic energy has no atoms. -/
 theorem nullSingletonClass_of_logarithmicEnergy_ne_top [MeasurableSingletonClass α]
@@ -214,6 +187,15 @@ section PseudoMetric
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 
+/-- If `μ` is carried by a bounded set `K`, then `-Metric.diam K ≤ -log (edist z.1 z.2)` for
+`(μ.prod μ)`-almost every pair `z`. -/
+theorem ae_prod_neg_diam_le_neg_log_edist {μ : ProbabilityMeasure X} {K : Set X}
+    (hK : Bornology.IsBounded K) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) :
+    ∀ᵐ z ∂(μ.prod μ).toMeasure,
+      ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
+  rw [ProbabilityMeasure.toMeasure_prod]
+  exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ h ↦ hK.neg_diam_le_neg_log_edist h.1 h.2
+
 /-- When `log d` is integrable for `μ ⊗ μ` and almost no pair is at distance zero, the logarithmic
 energy is the integral `∫∫ -log d(x, y) dμ(x) dμ(y)`. -/
 theorem logarithmicEnergy_eq_integral (μ : ProbabilityMeasure X)
@@ -234,17 +216,11 @@ theorem integrable_log_dist_of_logarithmicEnergy_ne_top [OpensMeasurableSpace X]
     Integrable (fun z ↦ Real.log (dist z.1 z.2)) (μ.prod μ).toMeasure := by
   set c := Metric.diam s
   have hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, Real.log (dist z.1 z.2) ≤ c := by
-    rw [toMeasure_prod]
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ,
-      Measure.quasiMeasurePreserving_snd.ae hμ] with z h1 h2
-    exact (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hs h1 h2)
-  have h0 : ∀ᵐ z ∂(μ.prod μ).toMeasure, ((-c : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
-    filter_upwards [hc] with z hz
-    rcases eq_or_ne (dist z.1 z.2) 0 with hz0 | hz0
-    · simp [edist_dist, hz0]
-    rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' hz0), EReal.coe_neg,
-      EReal.neg_le_neg_iff, EReal.coe_le_coe_iff]
-    exact hz
+    rw [ProbabilityMeasure.toMeasure_prod]
+    exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ h ↦
+      (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hs h.1 h.2)
+  have h0 : ∀ᵐ z ∂(μ.prod μ).toMeasure, ((-c : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
+    ae_prod_neg_diam_le_neg_log_edist hs hμ
   -- The kernel truncated at `-c` dominates `c - log d`, with equality off the diagonal.
   have hker (z : X × X) : ENNReal.ofReal (c - Real.log (dist z.1 z.2)) ≤
       (-ENNReal.log (edist z.1 z.2) - ((-c : ℝ) : EReal)).toENNReal := by

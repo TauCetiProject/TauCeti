@@ -98,10 +98,6 @@ private lemma affineChart_left_inv {p a : ℂ} (ha : a ≠ 0) (z : ℂ) :
 private lemma affineChart_right_inv {p a : ℂ} (ha : a ≠ 0) (w : ℂ) : (p + a * w - p) / a = w := by
   rw [add_sub_cancel_left, mul_div_cancel_left₀ _ ha]
 
-private lemma affineChart_reflection_coord {p a z : ℂ} (ha : a ≠ 0) :
-    (p + a * (starRingEnd ℂ) ((z - p) / a) - p) / a = (starRingEnd ℂ) ((z - p) / a) :=
-  affineChart_right_inv ha _
-
 /-- **The affine chart carries a pulled-back imaginary-coordinate cut to the original one.** For
 any predicate `P` on the imaginary part, the chart `w ↦ p + a·w` maps `φ⁻¹(Ω)` cut by `P ∘ im`
 into `Ω` cut by `P` on the *rotated* imaginary part `((z - p)/a).im`. Taking `P` to be `0 ≤ ·`
@@ -217,7 +213,7 @@ theorem lineSchwarzReflection_sourceReflection {p a q b : ℂ} {f : ℂ → ℂ}
     intro him
     simpa only [g, affineChart_left_inv ha z] using hline him
   rw [lineSchwarzReflection_def, lineSchwarzReflection_def,
-    affineChart_reflection_coord ha]
+    affineChart_right_inv ha]
   rw [schwarzReflection_conj _ hgline]
   rw [add_sub_cancel_left, mul_div_cancel_left₀ _ hb]
 

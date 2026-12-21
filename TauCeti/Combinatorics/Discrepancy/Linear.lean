@@ -42,6 +42,8 @@ approximation of an arbitrary weight vector by such vectors gives the bound `2 h
 * `Matrix.linearDiscrepancy_le_iff`: for finitely many rows and columns, the linear discrepancy
   is at most `c ≥ 0` exactly when every weight vector can be rounded with every row error within
   `[-c, c]`.
+* `Matrix.exists_int_forall_abs_sum_mul_sub_le_linearDiscrepancy_div_two`: every real vector has
+  an integer approximation with row errors at most half the linear discrepancy.
 * `Matrix.discrepancy_le_linearDiscrepancy`: for finitely many columns, the discrepancy is at
   most the linear discrepancy.
 
@@ -344,5 +346,29 @@ theorem linearDiscrepancy_le_iff [Finite ι] [Fintype V] (A : Matrix ι V ℝ) {
       ∀ i, |∑ j, A i j * (((x j : ℤ) : ℝ) - (w j : ℝ))| ≤ c :=
   ⟨fun h w ↦ (A.exists_forall_abs_sum_mul_sub_le_linearDiscrepancy w).imp
     fun _ hx i ↦ (hx i).trans h, A.linearDiscrepancy_le_of_forall hc⟩
+
+/-- Every real vector can be rounded to an integer vector with every row error at most half
+the linear discrepancy. -/
+theorem exists_int_forall_abs_sum_mul_sub_le_linearDiscrepancy_div_two [Finite ι] [Fintype V]
+    (A : Matrix ι V ℝ) (w : V → ℝ) :
+    ∃ z : V → ℤ, ∀ i, |∑ j, A i j * (w j - z j)| ≤ A.linearDiscrepancy / 2 := by
+  let u : V → Set.Icc (-1 : ℝ) 1 := fun j ↦ ⟨2 * Int.fract (w j) - 1, by
+    have h₀ := Int.fract_nonneg (w j)
+    have h₁ := Int.fract_lt_one (w j)
+    constructor <;> linarith⟩
+  obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_le_linearDiscrepancy u
+  let z : V → ℤ := fun j ↦ ⌊w j⌋ + ((x j : ℤ) + 1) / 2
+  have hz (j) : (z j : ℝ) = (⌊w j⌋ : ℝ) + (((x j : ℤ) : ℝ) + 1) / 2 := by
+    rcases Int.isUnit_eq_one_or (x j).isUnit with h | h <;> simp [z, h]
+  refine ⟨z, fun i ↦ ?_⟩
+  have heq : ∑ j, A i j * (w j - z j) =
+      -(∑ j, A i j * (((x j : ℤ) : ℝ) - (u j : ℝ))) / 2 := by
+    simp only [Finset.sum_div, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hz]
+    simp only [u, Int.fract]
+    ring
+  rw [heq, abs_div, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  exact div_le_div_of_nonneg_right (hx i) (by norm_num)
 
 end Matrix

@@ -112,6 +112,11 @@ theorem mem_facetFace :
     x ∈ facetFace i u c s ↔ x ∈ facetPolyhedron i u c ∧ ∀ j ∈ s, x (i (u j)) = c j := by
   simp [facetFace, subset_def]
 
+/-- A point lies on the facet `j` when it lies in the polyhedron and on the hyperplane of `j`. -/
+theorem mem_facetFace_singleton {j : ι} :
+    x ∈ facetFace i u c {j} ↔ x ∈ facetPolyhedron i u c ∧ x (i (u j)) = c j := by
+  rw [mem_facetFace, forall_mem_singleton]
+
 @[simp]
 theorem facetFace_empty : facetFace i u c ∅ = facetPolyhedron i u c := by
   ext

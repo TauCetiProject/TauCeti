@@ -25,7 +25,8 @@ sphere. Its fundamental class `[S²]`, read with the coefficients `π*o` pulled 
 orientation local system of `ℝP²` through the tautological section of `π*o`
 (`TauCeti.Manifold.OrientationCover.pullbackCoverFundamentalClass`), lives over `[ℝP²]_or` at every
 point `b`: pushed forward to `ℝP²` it is `2 • [ℝP²]_or`, so its localization at the fibre
-`π⁻¹(b)`, read at `b`, contracts to `2`. Untwisted, the push-forward vanishes: `π_*[S²] = 0` in
+`π⁻¹(b)`, read at `b`, contracts to `2`. Each of the two sheets over `b` reads `1`, so read sheet
+by sheet that localization is `(1, 1)`. Untwisted, the push-forward vanishes: `π_*[S²] = 0` in
 `H₂(ℝP²; ℤ)`.
 
 ## References
@@ -37,7 +38,7 @@ point `b`: pushed forward to `ℝP²` it is `2 • [ℝP²]_or`, so its localiza
 -/
 
 open AlgebraicTopology TauCeti TauCeti.LocalCoefficientSystem TauCeti.Manifold.OrientationCover
-open scoped LinearAlgebra.Projectivization
+open scoped LinearAlgebra.Projectivization Manifold
 
 -- The integral top homology `H₂(ℝP²; ℤ)` vanishes, since `ℝP²` is not orientable.
 example : Subsingleton ((TopCat.toSSet.obj (TopCat.of (ℙ ℝ (Fin 3 → ℝ)))).homology
@@ -82,6 +83,14 @@ example :
         (pullbackCoverFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1))) =
       (2 : ℤ) • twistedFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1)) :=
   twistedHomologyMap_projHom_pullbackCoverFundamentalClass _
+
+-- Each sheet of `S²` over a point of `ℝP²` reads this class as `1`, so read sheet by sheet its
+-- localization at the fibre is `(1, 1)`.
+example (x : Manifold.OrientationCover 𝓘(ℝ, Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ))) :
+    sheetReading (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1)) x
+      (pullbackCoverFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1))) =
+      1 :=
+  sheetReading_pullbackCoverFundamentalClass _ x
 
 -- Untwisted, the two sheets over a point cancel: `π_*[S²] = 0` in `H₂(ℝP²; ℤ)`.
 example :

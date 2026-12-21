@@ -42,6 +42,8 @@ structure theorems on homogenization and partial derivatives are stated in terms
   `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
   computed polynomials, sums and products, and substitution of variables and constants for the
   variables.
+* `TauCeti.Computes.neg`, `TauCeti.Computes.sub`: over a commutative ring, negations and
+  differences, by way of the constant `-1`.
 * `Finset.computes_sum`, `Finset.computes_prod`: gate counts for finite sums and
   products of computed polynomials.
 * `TauCeti.exists_computes`, `TauCeti.exists_computesAll`: every polynomial, and every finite
@@ -561,5 +563,23 @@ theorem Computes.totalDegree_le (hf : Computes f s) : f.totalDegree ≤ 2 ^ (s -
   exact (c.totalDegree_val_le k).trans (Nat.pow_le_pow_right two_pos (by omega))
 
 end Computes
+
+section CommRing
+
+variable {V : Type u} {R : Type v} [CommRing R] {f g : MvPolynomial V R} {s t : ℕ}
+
+/-- If `f` is computed with `s` gates, then `-f` is computed with `s + 2` gates: multiply by the
+constant `-1`. -/
+theorem Computes.neg (hf : Computes f s) : Computes (-f) (s + 2) := by
+  have h := (computes_C (V := V) (-1 : R)).mul hf
+  rwa [map_neg, map_one, neg_one_mul, add_comm 1 s] at h
+
+/-- If `f` is computed with `s` gates and `g` with `t` gates, then `f - g` is computed with
+`s + t + 3` gates: add `f` to the product of `g` by the constant `-1`. -/
+theorem Computes.sub (hf : Computes f s) (hg : Computes g t) : Computes (f - g) (s + t + 3) := by
+  rw [sub_eq_add_neg]
+  exact hf.add hg.neg
+
+end CommRing
 
 end TauCeti

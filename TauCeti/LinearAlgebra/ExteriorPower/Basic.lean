@@ -166,6 +166,16 @@ variable {R : Type u} {M : Type w}
 
 namespace exteriorPower
 
+/-- Two semilinear maps with equal scalar maps agree if they agree on pure wedges. -/
+lemma semilinearMap_ext [CommRing R] {S : Type*} [CommRing S]
+    {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {n : ℕ}
+    {τ₁ τ₂ : R →+* S} (hτ : τ₁ = τ₂) (φ : ⋀[R]^n M →ₛₗ[τ₁] N) (ψ : ⋀[R]^n M →ₛₗ[τ₂] N)
+    (hmk : ∀ m : Fin n → M,
+      φ (_root_.exteriorPower.ιMulti R n m) = ψ (_root_.exteriorPower.ιMulti R n m))
+    (x : ⋀[R]^n M) : φ x = ψ x := by
+  subst hτ
+  exact LinearMap.congr_fun (LinearMap.ext_on_range (ιMulti_span R n M) hmk) x
+
 /-- Every element of `⋀[R]^n M` lies in the span of the decomposable vectors; this is the
 membership form of `exteriorPower.ιMulti_span`, ready for `Submodule.span_induction`. -/
 theorem mem_span_ιMulti [CommRing R] [AddCommGroup M] [Module R M] {n : ℕ} (x : ⋀[R]^n M) :

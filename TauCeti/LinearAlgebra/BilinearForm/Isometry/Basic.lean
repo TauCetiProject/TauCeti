@@ -16,7 +16,10 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 # Isometric endomorphisms of a bilinear form
 
 This file defines the predicate that an endomorphism preserves a bilinear form and provides its
-elementary API, including the bridge to Mathlib's bundled isometric maps. It also records that
+elementary API, including the bridge to Mathlib's bundled isometric maps. The underlying linear
+equivalence determines an isometric equivalence
+(`LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective`).
+It also records that
 scaling two forms by the same regular scalar preserves whether they are isometric
 (`LinearMap.BilinForm.equivalent_smul_iff`), and gives the underlying-equivalence and evaluation
 lemmas `LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_refl`,
@@ -160,6 +163,12 @@ namespace IsometryEquiv
 variable {R M₁ M₂ M₃ : Type*} [CommSemiring R] [AddCommMonoid M₁] [AddCommMonoid M₂]
   [AddCommMonoid M₃] [Module R M₁] [Module R M₂] [Module R M₃] {B₁ : BilinForm R M₁}
   {B₂ : BilinForm R M₂} {B₃ : BilinForm R M₃}
+
+/-- An isometric equivalence is determined by its underlying linear equivalence. -/
+theorem toLinearEquiv_injective : Function.Injective
+    (IsometryEquiv.toLinearEquiv : B₁.IsometryEquiv B₂ → M₁ ≃ₗ[R] M₂) := by
+  intro f g h
+  exact DFunLike.ext f g fun x ↦ congrArg (fun e : M₁ ≃ₗ[R] M₂ ↦ e x) h
 
 /-- The underlying linear equivalence of the identity isometric equivalence is the identity linear
 equivalence. -/
