@@ -72,22 +72,35 @@ theorem ker_factor_stringIdeal :
   rw [Ideal.Quotient.factor_ker, ← h.comap_binomialSocleIdeal,
     Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective]
 
+/-- The algebra factor map to the string quotient has kernel the binomial socle ideal. -/
+theorem ker_factorₐ_stringIdeal :
+    RingHom.ker (Ideal.Quotient.factorₐ k h.le_stringIdeal :
+      pathAlgebra k Q ⧸ I →+* pathAlgebra k Q ⧸ stringIdeal I) =
+      h.hasUniqueContinuation.binomialSocleIdeal := by
+  rw [Ideal.Quotient.coe_factorₐ, h.ker_factor_stringIdeal]
+
 /-- Quotienting by the binomial socle gives the string presentation on the same quiver. -/
 noncomputable def stringQuotientEquiv :
     ((pathAlgebra k Q ⧸ I) ⧸ h.hasUniqueContinuation.binomialSocleIdeal) ≃ₐ[k]
       pathAlgebra k Q ⧸ stringIdeal I :=
-  (Ideal.quotientEquivAlgOfEq k h.ker_factor_stringIdeal.symm).trans
+  (Ideal.quotientEquivAlgOfEq k h.ker_factorₐ_stringIdeal.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := Ideal.Quotient.factorₐ k h.le_stringIdeal)
-      (Ideal.Quotient.factor_surjective h.le_stringIdeal))
+      (show Function.Surjective (Ideal.Quotient.factorₐ k h.le_stringIdeal) from
+        Ideal.Quotient.factor_surjective h.le_stringIdeal))
 
 @[simp]
 theorem stringQuotientEquiv_mk (x : pathAlgebra k Q) :
     h.stringQuotientEquiv (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) =
       Ideal.Quotient.mk (stringIdeal I) x := by
-  -- The kernel uses the ring homomorphism underlying the algebra factor map.
-  erw [stringQuotientEquiv, AlgEquiv.trans_apply,
-    Ideal.quotientEquivAlgOfEq_mk k h.ker_factor_stringIdeal.symm,
+  rw [stringQuotientEquiv, AlgEquiv.trans_apply,
+    Ideal.quotientEquivAlgOfEq_mk k h.ker_factorₐ_stringIdeal.symm,
     Ideal.quotientKerAlgEquivOfSurjective_mk (f := Ideal.Quotient.factorₐ k h.le_stringIdeal),
     Ideal.Quotient.factorₐ_apply_mk]
+
+@[simp]
+theorem stringQuotientEquiv_symm_mk (x : pathAlgebra k Q) :
+    h.stringQuotientEquiv.symm (Ideal.Quotient.mk (stringIdeal I) x) =
+      Ideal.Quotient.mk _ (Ideal.Quotient.mk I x) := by
+  rw [AlgEquiv.symm_apply_eq, h.stringQuotientEquiv_mk]
 
 end TauCeti.PathAlgebra.IsSpecialBiserialPresentation

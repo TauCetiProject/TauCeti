@@ -51,7 +51,8 @@ theorem binomialSocle_le_iff {N : Submodule k (pathAlgebra k Q ⧸ I)} :
   · rintro h _ ⟨x, y, hp, rfl⟩
     exact h x y hp
 
-/-- Either branch of a binomial relation maps into the binomial socle. -/
+/-- The first path of a binomial pair maps into the binomial socle.
+Apply this to `h.symm` for the second path. -/
 theorem IsBinomialPair.mk_mem_binomialSocle {x y : pathAlgebra k Q}
     (h : IsBinomialPair I x y) : Ideal.Quotient.mk I x ∈ binomialSocle I :=
   binomialSocle_le_iff.mp le_rfl x y h
@@ -66,7 +67,7 @@ private theorem mul_arrow_eq_zero_of_mem_span_ofArrow {i j s t : Q} {a : i ⟶ j
 variable [IsCancelMulZero k] [Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)]
 
 /-- Each arrow kills a path from a binomial pair on both sides. -/
-theorem IsBinomialPair.arrow_mul_and_mul_arrow_eq_zero {x y : pathAlgebra k Q}
+theorem IsBinomialPair.ofArrow_mul_and_mul_ofArrow_eq_zero {x y : pathAlgebra k Q}
     (h : IsBinomialPair I x y) (hu : HasUniqueContinuation I) {s t : Q} (d : s ⟶ t) :
     Ideal.Quotient.mk I (ofArrow d) * Ideal.Quotient.mk I x = 0 ∧
       Ideal.Quotient.mk I x * Ideal.Quotient.mk I (ofArrow d) = 0 := by
@@ -117,12 +118,12 @@ private theorem mk_mul_pair {x y : pathAlgebra k Q} (hp : IsBinomialPair I x y)
     · obtain ⟨j, a, q, rfl, -⟩ :=
         p.length_ne_zero_iff_eq_comp.mp (Nat.one_le_iff_ne_zero.mp hlen)
       rw [← ofPath_mul_ofPath_of_comp q a.toPath, ← ofArrow_eq_ofPath, map_mul, mul_assoc,
-        (hp.arrow_mul_and_mul_arrow_eq_zero h a).1, mul_zero]
+        (hp.ofArrow_mul_and_mul_ofArrow_eq_zero h a).1, mul_zero]
     · cases p with
       | nil => simp at hlen
       | cons q a =>
         rw [← ofArrow_mul_ofPath, map_mul, ← mul_assoc,
-          (hp.arrow_mul_and_mul_arrow_eq_zero h a).2, zero_mul]
+          (hp.ofArrow_mul_and_mul_ofArrow_eq_zero h a).2, zero_mul]
 
 /-- The image of the arrow ideal annihilates the binomial socle on both sides. -/
 theorem mk_mul_eq_zero_and_mul_mk_eq_zero_of_mem_binomialSocle {z : pathAlgebra k Q ⧸ I}

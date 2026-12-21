@@ -35,7 +35,7 @@ variable {k : Type w} [CommRing k] [IsCancelMulZero k] {Q : Type u} [Quiver.{v} 
 /-- The coefficient of a normalized relation is unique. -/
 theorem IsBinomialPair.existsUnique_unit {x y : pathAlgebra k Q} (h : IsBinomialPair I x y) :
     ∃! c : kˣ, x - (c : k) • y ∈ I := by
-  have hy : Ideal.Quotient.mk I y ≠ 0 := mt Ideal.Quotient.eq_zero_iff_mem.mp h.parallel.2.1
+  have hy : Ideal.Quotient.mk I y ≠ 0 := mt Ideal.Quotient.eq_zero_iff_mem.mp h.right_notMem
   obtain ⟨c, hc⟩ := h.exists_unit
   refine ⟨c, hc, fun d hd ↦ Units.ext ?_⟩
   apply smul_left_injective k hy
