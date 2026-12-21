@@ -455,12 +455,15 @@ theorem rTensor_coact_assoc (x : V ⊗[R] W) :
         (((TensorProduct.assoc R D D W).toLinearMap ∘ₗ
           (Coalgebra.comul (R := R) (A := D)).rTensor W).lTensor V
             (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x))) := by
+  -- Tensor coassociativity with the identity on W and evaluate at x.
   have hco := congrArg (fun e : V →ₗ[R] (V ⊗[R] D) ⊗[R] D ↦ e.rTensor W x)
     (coact_coassoc_symm (R := R) (C := D) (M := V))
   simp only [LinearMap.rTensor_comp_apply] at hco
+  -- Move the outer coaction past the associator to expose the iterated coaction.
   rw [LinearMap.rTensor_tensor]
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rw [← hco, TensorProduct.assoc_tensor]
+  -- Reassociate the comultiplication on D while leaving V and W fixed.
   have he := LinearMap.congr_fun
     (LinearMap.lTensor_rTensor_comp_assoc D (P := V) (Q := W)
       (Coalgebra.comul (R := R) (A := D)))

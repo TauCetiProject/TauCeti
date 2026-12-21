@@ -73,7 +73,7 @@ private theorem lTensor_mapComul_of_mem {t : V ⊗[R] C} (ht : t ∈ induced f V
   have h := congrArg (g.lTensor (V ⊗[R] D)) ((mem_induced_iff f).mp ht)
   rw [LinearMap.lTensor_assoc_symm, LinearMap.lTensor_rTensor_comm] at h
   rw [h, LinearEquiv.apply_symm_apply]
-  congr 2
+  refine congrArg (fun e : C →ₗ[R] D ⊗[R] W ↦ e.lTensor V t) ?_
   rw [← LinearMap.comp_assoc, LinearMap.lTensor_comp_rTensor, mapComul_def]
 
 private theorem mem_induced_of_lTensor_mapComul (hg : Function.Bijective (mapComul f g))
@@ -85,7 +85,8 @@ private theorem mem_induced_of_lTensor_mapComul (hg : Function.Bijective (mapCom
   apply (bijective_lTensor_mapComul hg (V ⊗[R] D)).injective
   rw [LinearMap.lTensor_assoc_symm, LinearMap.lTensor_rTensor_comm, ht,
     TensorProduct.rTensor_coact_assoc, ← ht, ← LinearMap.lTensor_comp_apply]
-  congr 3
+  refine congrArg (fun e : C →ₗ[R] D ⊗[R] (D ⊗[R] W) ↦
+    (TensorProduct.assoc R V D (D ⊗[R] W)).symm (e.lTensor V t)) ?_
   exact LinearMap.ext fun c ↦ (lTensor_mapComul f g c).symm
 
 omit [Module.Flat R C] in
@@ -119,7 +120,9 @@ noncomputable def inducedEquivOfBijective (hg : Function.Bijective (mapComul f g
     have hinj : Function.Injective ((mapComul f g).lTensor V) :=
       (bijective_lTensor_mapComul hg V).injective
     refine ⟨fun s t hst ↦ Subtype.ext (hinj ?_), fun x ↦ ?_⟩
-    · have he : g.lTensor V (s : V ⊗[R] C) = g.lTensor V (t : V ⊗[R] C) := hst
+    · have he : g.lTensor V (s : V ⊗[R] C) = g.lTensor V (t : V ⊗[R] C) := by
+        simp only [LinearMap.comp_apply, SMulMemClass.subtype_apply] at hst
+        exact hst
       rw [lTensor_mapComul_of_mem s.property, lTensor_mapComul_of_mem t.property, he]
     · obtain ⟨t, ht⟩ := (bijective_lTensor_mapComul hg V).surjective
         (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x))

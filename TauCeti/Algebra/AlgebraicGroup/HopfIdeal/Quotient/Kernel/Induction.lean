@@ -28,20 +28,24 @@ namespace CommHopfAlgCat.IsShortExact
 
 variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
 
+/-- On underlying modules the product coordinates map is the comultiplication followed by
+the tensor product of the kernel map and the section. -/
+theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
+    (sectionProductAlgHom i s).toLinearMap = CoalgHom.mapComul i.hom.toCoalgHom s.toLinearMap := by
+  rw [sectionProductAlgHom_def, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_comulAlgHom,
+    AlgHom.toLinearMap_eq_coe i.hom.toAlgHom, BialgHom.toAlgHom_toLinearMap,
+    CoalgHom.mapComul_def, BialgHom.toCoalgHom_toLinearMap]
+
 /-- Induction preserves epimorphisms for a flat group with a section of the quotient map. This
 holds for a split extension, and for a short exact sequence with finite constant quotient
 and a chosen lift of each quotient element over the base. -/
 theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
     (h : IsShortExact p i) (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by
-  have hb := h.sectionProductAlgHom_bijective s hs
-  have hb' : Function.Bijective ((sectionProductAlgHom i s).toLinearMap) := hb
-  rw [sectionProductAlgHom_def, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-    TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_comulAlgHom] at hb'
   apply ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective (g := s.toLinearMap)
-  rw [AlgHom.toLinearMap_eq_coe i.hom.toAlgHom, BialgHom.toAlgHom_toLinearMap] at hb'
-  rw [CoalgHom.mapComul_def, BialgHom.toCoalgHom_toLinearMap]
-  exact hb'
+  rw [← sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
+  exact h.sectionProductAlgHom_bijective s hs
 
 end CommHopfAlgCat.IsShortExact
 
