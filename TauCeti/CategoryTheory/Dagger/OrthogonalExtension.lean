@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Dagger.Biproduct
 public import TauCeti.CategoryTheory.Dagger.Mat
 
 /-!
@@ -80,10 +79,11 @@ as their daggers. -/
 theorem dagger_liftToOrthogonalBiproductsObjIso_hom_π (M : Mat_ C) (i : M.ι) :
     dagger ((F.liftToOrthogonalBiproductsObjIso M).hom ≫ biproduct.π _ i) =
       biproduct.ι _ i ≫ (F.liftToOrthogonalBiproductsObjIso M).inv := by
-  -- Express the comparison on the chosen bicone point, the object supplied to copyObj.
-  let e := (orthogonalSumIso F M).symm ≪≫ F.liftToBiproductsObjIso M
-  change dagger (e.hom ≫ biproduct.π _ i) = biproduct.ι _ i ≫ e.inv
-  simp only [e, orthogonalSumIso, Iso.trans_hom, Iso.trans_inv, Iso.symm_inv, Iso.symm_hom,
+  simp only [liftToOrthogonalBiproductsObjIso, Iso.trans_hom, Iso.trans_inv, Iso.app_hom,
+    Iso.app_inv, Iso.symm_hom, Iso.symm_inv]
+  simp only [liftIso, Functor.isoCopyObj_hom_app, Functor.isoCopyObj_inv_app]
+  dsimp only [liftToOrthogonalBiproducts, Functor.copyObj]
+  simp only [orthogonalSumIso, Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
     Category.assoc, Iso.inv_hom_id_assoc, biproduct.uniqueUpToIso_hom,
     biproduct.uniqueUpToIso_inv, biproduct.lift_π, biproduct.ι_desc]
   exact (isOrthogonal_limitBicone (fun k => F.obj (M.X k))).dagger_π i

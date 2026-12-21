@@ -9,7 +9,6 @@ public import TauCeti.Analysis.CStarAlgebra.Category.Biproduct
 public import TauCeti.Analysis.CStarAlgebra.Category.Karoubi
 public import TauCeti.Analysis.CStarAlgebra.Category.Mat
 public import TauCeti.CategoryTheory.Dagger.Completion
-import Mathlib.CategoryTheory.Idempotents.Biproducts
 
 /-!
 # Finite unitary Cauchy completion of C*-categories
@@ -18,10 +17,8 @@ In a C*-category finite biproducts can be made orthogonal, and every idempotent 
 similar to a projection. Hence finite unitary Cauchy completeness is equivalent to
 having finite biproducts and being idempotent complete.
 
-Mathlib's biproducts in the Karoubi envelope transfer along
-`TauCeti.CStarCategory.daggerKaroubiEquivalence`. In particular the category
-`TauCeti.FiniteUnitaryCompletion C` of projection ranges in finite matrices is a
-finitely unitarily Cauchy complete C*-category. Its embedding is an equivalence
+The category `TauCeti.FiniteUnitaryCompletion C` of projection ranges in finite
+matrices is a finitely unitarily Cauchy complete C*-category. Its embedding is an equivalence
 exactly when `C` is already finitely unitarily Cauchy complete. In this case
 `TauCeti.FiniteUnitaryCompletion.equivalence` gives an inverse preserving daggers
 and linearity, with unitary unit and counit.
@@ -44,20 +41,6 @@ theorem isFinitelyUnitarilyCauchyComplete_iff :
   rw [← hasFiniteOrthogonalBiproducts_iff, isIdempotentComplete_iff]
   exact ⟨fun h => ⟨h.toHasFiniteOrthogonalBiproducts, h.toHasUnitarySplittings⟩,
     fun ⟨_, _⟩ => {}⟩
-
-/-- The dagger Karoubi envelope of a C*-category with finite biproducts still has
-finite biproducts. -/
-instance [HasFiniteBiproducts C] : HasFiniteBiproducts (DaggerKaroubi C) := by
-  have : (daggerKaroubiEquivalence C).functor.Additive := by
-    rw [daggerKaroubiEquivalence_functor]
-    infer_instance
-  have := (daggerKaroubiEquivalence C).inverse.hasFiniteProducts_of_additive_of_essSurj
-  exact HasFiniteBiproducts.of_hasFiniteProducts
-
-/-- After adjoining finite sums, splitting projections suffices for finite unitary
-Cauchy completeness. In particular this applies to `DaggerKaroubi (Mat_ C)`. -/
-instance [HasFiniteBiproducts C] : IsFinitelyUnitarilyCauchyComplete (DaggerKaroubi C) :=
-  isFinitelyUnitarilyCauchyComplete_iff.mpr ⟨inferInstance, inferInstance⟩
 
 /-- A C*-category is equivalent via the canonical embedding to its finite unitary
 completion exactly when it has finite orthogonal sums and unitary splittings. -/
