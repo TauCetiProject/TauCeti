@@ -248,6 +248,19 @@ theorem coe_inclusion_apply (h : N ≤ P) (m : N) :
     (inclusion h m : M) = m :=
   congrArg Subtype.val (Subcomodule.inclusion_apply h m)
 
+/-- Following an inclusion by the ambient comodule morphism recovers the original subtype. -/
+theorem subtype_comp_inclusion_hom (h : N ≤ P) :
+    P.subtype.comp (inclusion h) = N.subtype := by
+  apply Comodule.Hom.ext
+  intro m
+  exact (P.subtype_apply _).trans ((coe_inclusion_apply h m).trans (N.subtype_apply m).symm)
+
+/-- The inclusion of one subcomodule in another is injective. -/
+theorem inclusion_injective (h : N ≤ P) : Function.Injective (inclusion h) := by
+  intro a b hab
+  apply Subtype.ext
+  simpa only [coe_inclusion_apply] using congrArg (fun m : P ↦ (m : M)) hab
+
 
 /-- Following an inclusion of subcomodules by the ambient subtype gives the original subtype. -/
 theorem subtype_comp_inclusion (h : N ≤ P) :

@@ -74,10 +74,8 @@ private theorem exists_cochainsMap_subtype_eq {ι : Type*} (F : ι → Subcomodu
           (cochainsMap.{u, v, w} (F k).subtype n).rTensor H
               ((cochainsMap.{u, v, w} (Subcomodule.inclusion hl) n).rTensor H x) =
             (cochainsMap.{u, v, w} (F l).subtype n).rTensor H x := by
-        rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← cochainsMap_comp]
-        exact congrArg (fun f ↦ (cochainsMap.{u, v, w} f n).rTensor H x)
-          (Hom.ext fun m ↦ ((F k).subtype_apply _).trans
-            ((Subcomodule.coe_inclusion_apply hl m).trans ((F l).subtype_apply m).symm))
+        rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← cochainsMap_comp,
+          Subcomodule.subtype_comp_inclusion_hom]
       refine ⟨k, (cochainsMap.{u, v, w} (Subcomodule.inclusion hik) n).rTensor H c' +
         (cochainsMap.{u, v, w} (Subcomodule.inclusion hjk) n).rTensor H d', ?_⟩
       rw [map_add, key, key, hc', hd']
@@ -123,7 +121,7 @@ theorem isZero_cohomology_succ_of_filtration (F : ℕ → Subcomodule R H M) (hF
     have hfq : Function.Exact f (q i) := fun m ↦ (hker i m).trans
       ⟨fun hm ↦ ⟨⟨m, hm⟩, Subtype.ext (hf _)⟩, by rintro ⟨x, rfl⟩; exact (hf x).symm ▸ x.property⟩
     exact isZero_cohomology_succ_of_exact (f := f) (g := q i)
-      (fun a b hab ↦ Subtype.ext ((hf a).symm.trans ((congrArg Subtype.val hab).trans (hf b))))
+      (Subcomodule.inclusion_injective (hF i.le_succ))
       hfq (hq i) n ih (h i)
 
 end Flat
