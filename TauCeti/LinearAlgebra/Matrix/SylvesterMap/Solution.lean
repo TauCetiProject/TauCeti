@@ -325,28 +325,31 @@ theorem sylvesterDet_ne_zero_of_blockTriangular (hr : Function.Injective r)
   (isUnit_sylvesterDet_of_blockTriangular hr hr hX hY
     (fun i j ↦ isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr (hdisj i j)))).ne_zero
 
-/-- The normalized Sylvester solution of two block triangular matrices is block triangular. -/
-theorem blockTriangular_sylvesterSol (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
-    (sylvesterSol Y X).BlockTriangular r := by
+/-- The normalized Sylvester solution belongs to any subalgebra containing both inputs. -/
+theorem sylvesterSol_mem {B : Subalgebra K (Matrix n n K)} (hX : X ∈ B) (hY : Y ∈ B) :
+    sylvesterSol Y X ∈ B := by
   by_cases hdet : sylvesterDet Y X = 0
   · rw [sylvesterSol_eq_zero_of_sylvesterDet_eq_zero hdet]
-    exact BlockTriangular.zero
-  let B := blockTriangularSubalgebra K K r
+    exact B.zero_mem
   let U := B.toSubmodule
-  have hX' : X ∈ B := mem_blockTriangularSubalgebra.mpr hX
-  have hY' : Y ∈ B := mem_blockTriangularSubalgebra.mpr hY
   have hmaps : ∀ M ∈ U, sylvesterMap Y X M ∈ U := fun M hM ↦ by
     have hM' : M ∈ B := (Subalgebra.mem_toSubmodule B).mp hM
     apply (Subalgebra.mem_toSubmodule B).mpr
     rw [sylvesterMap_apply]
-    exact sub_mem (mul_mem hY' hM') (mul_mem hM' hX')
+    exact sub_mem (mul_mem hY hM') (mul_mem hM' hX)
   have hinj : Function.Injective ((sylvesterMap Y X).restrict hmaps) := fun a b hab ↦ Subtype.ext <|
     ((sylvesterDet_ne_zero_iff_bijective_sylvesterMap Y X).mp hdet).1 (congrArg Subtype.val hab)
   obtain ⟨⟨M, hM⟩, hMf⟩ := LinearMap.injective_iff_surjective.mp hinj
     ⟨1, (Subalgebra.mem_toSubmodule B).mpr B.one_mem⟩
   have hsol := eq_sylvesterSol_of_mul_sub_mul_eq hdet
     (by simpa [sylvesterMap_apply] using congrArg Subtype.val hMf)
-  exact hsol ▸ mem_blockTriangularSubalgebra.mp ((Subalgebra.mem_toSubmodule B).mp hM)
+  exact hsol ▸ (Subalgebra.mem_toSubmodule B).mp hM
+
+/-- The normalized Sylvester solution of two block triangular matrices is block triangular. -/
+theorem blockTriangular_sylvesterSol (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
+    (sylvesterSol Y X).BlockTriangular r :=
+  mem_blockTriangularSubalgebra.mp <| sylvesterSol_mem (B := blockTriangularSubalgebra K K r)
+    (mem_blockTriangularSubalgebra.mpr hX) (mem_blockTriangularSubalgebra.mpr hY)
 
 /-- For an injective ranking `r`, the diagonal entries of the Sylvester solution of two
 `BlockTriangular r` matrices with disjoint diagonals are `(Y i i - X i i)⁻¹`. -/
