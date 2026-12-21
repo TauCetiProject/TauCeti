@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.MovingEnds
 import TauCeti.Topology.Separation.Basic
 
 /-!
@@ -28,9 +28,10 @@ the realization `D_{w_R} : W^{1,2}_0 → L²` on the plumbed sphere, for its cyl
 `TauCeti.Floer.movingEndsWeight`, has an essentially bounded coefficient field and, when the four
 free ends of the two pairs of pants converge to nondegenerate orbits, closed range.
 
-The plumbed sphere is a sphere with the three moving input ends of centers `c_q`, `ψ(1)`, `c_r` and
-scales `f`, `-f`, `2 b_r`, for the plumbing factor `f` and the scale `b_r` of the end `r`
-(`TauCeti.Floer.plumbingFactor_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`), and the
+The plumbed sphere is a sphere with the three moving input ends of centers `c_q`, `ψ(1)`, `c_r`
+(`TauCeti.Floer.plumbedCenters`) and scales `f`, `-f`, `2 b_r` (`TauCeti.Floer.plumbedScales`), for
+the plumbing factor `f` and the scale `b_r` of the end `r`
+(`TauCeti.Floer.plumbedScales_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`), and the
 Fredholm theory of such spheres applies
 (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_movingEnds`,
 `TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`). Its inputs on
@@ -57,7 +58,8 @@ So the loops of `w_R` along the ends converge to the end orbits of `u'` at its i
 at its other input and output, and the end Hamiltonians are `Ha 0`, `Ha 1`, `Hb r` and `Hb ∞`. The
 structures `J` of the plumbed sphere are those of `u` on the receiving part and pull back to those
 of `u'` on the inserted part, as in the gluing theorem of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`, so the end structures are
+compatible with `ω` where `J` is (`TauCeti.SymplecticForm.compatible_of_movingEnds_eq`).
 
 ## Main results
 
@@ -131,17 +133,10 @@ longitudinal coordinate on the end at `∞` is nonnegative. -/
 private theorem ne_zero_and_re_endCoord_inf_nonneg (hp : p ≠ inf) (hζ : 0 ≤ ζ.1) :
     Complex.equivRealProdCLM.symm (endChart p ζ) ≠ 0 ∧
       0 ≤ (inf.endCoord (Complex.equivRealProdCLM.symm (endChart p ζ))).re := by
-  refine ⟨(endChart_mem_thricePuncturedSphereReal
-    (by rw [endSign_eq_one hp, one_mul]; exact hζ)).1, ?_⟩
-  have hd : ‖Complex.equivRealProdCLM.symm (endChart p ζ) - p.endCenter‖ ≤ 1 / 2 := by
-    rw [equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter,
-      Complex.equivRealProdCLM_symm_apply_re]
-    exact endRadius_le_half hp hζ
-  have hw : ‖Complex.equivRealProdCLM.symm (endChart p ζ)‖ / 2 ≤ 1 := by
-    linarith [norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart p ζ)) p.endCenter,
-      norm_endCenter_le_one p]
-  rw [re_endCoord, endCenter_inf, sub_zero, endScale_inf, norm_div, Complex.norm_ofNat]
-  exact div_nonneg (neg_nonneg.2 (Real.log_nonpos (by positivity) hw)) (by positivity)
+  have h := fst_positiveEndCoord_endChart_nonpos_of_ne (r := inf) hp.symm
+    (by rw [endSign_eq_one hp, one_mul]; exact hζ)
+  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul, neg_nonpos] at h
+  exact ⟨(endChart_mem_thricePuncturedSphereReal_of_nonneg hp hζ ζ.2).1, h⟩
 
 /-- A point of the part `s > 0` of an end `p ≠ q` of the receiving pair of pants lies in the pair
 of pants, at a nonpositive height of the end `q`. -/
@@ -170,6 +165,35 @@ private theorem preglueComposition_comp_realChart_plumbingMap_eventuallyEq_endCh
   exact preglueComposition_comp_realChart_plumbingMap_eventuallyEq hq (by linarith) h₀
     (by linarith)
 
+/-- On the part `s > 0` of an end `p ≠ q` of the receiving pair of pants, the structures `J` of the
+plumbed sphere along the pre-glued composition are the structures `Jb` of the receiving pair of
+pants along `u`, for `R > 1`. -/
+private theorem apply_positiveEndChart_preglueComposition_eq
+    {Jb J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJb : ∀ z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J z = Jb z)
+    (hq : q ≠ inf) (hpq : p ≠ q) (hR : 1 < R) (hζ : 0 < ζ.1) :
+    J (positiveEndChart p ζ) (preglueComposition q x u u' R (positiveEndChart p ζ)) =
+      Jb (positiveEndChart p ζ) (u (positiveEndChart p ζ)) := by
+  obtain ⟨-, hc⟩ := positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hpq hζ
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hc
+  rw [(preglueComposition_eventuallyEq_positiveEndChart hpq hR hζ).eq_of_nhds, hJb _ (by linarith)]
+
+/-- On the image under the plumbing map of the part `s ≥ 0` of an input end of the inserted pair of
+pants, the structures `J` of the plumbed sphere along the pre-glued composition are the structures
+`Ja` of the inserted pair of pants along `u'`, for `R > 1`. -/
+private theorem apply_realChart_endChart_preglueComposition_eq
+    {Ja J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJa : ∀ w, Complex.equivRealProdCLM.symm w ≠ 0 →
+      2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
+        J (realChart (q.plumbingMap (2 * R)) w) = Ja w)
+    (hq : q ≠ inf) (hp : p ≠ inf) (hR : 1 < R) (hζ : 0 ≤ ζ.1) :
+    J (realChart (q.plumbingMap (2 * R)) (endChart p ζ))
+        (preglueComposition q x u u' R (realChart (q.plumbingMap (2 * R)) (endChart p ζ))) =
+      Ja (endChart p ζ) (u' (endChart p ζ)) := by
+  obtain ⟨h₀, hre⟩ := ne_zero_and_re_endCoord_inf_nonneg hp hζ
+  rw [preglueComposition_realChart_plumbingMap hq (by linarith) h₀ (by linarith),
+    hJa _ h₀ (by linarith)]
+
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
@@ -184,23 +208,20 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- **On the ends of the receiving pair of pants the pre-glued composition solves the plumbed
 Floer equation.** Let `q ≠ ∞` be the input of the receiving pair of pants into which the other is
-plumbed, let the Hamiltonians match on the neck, `Hb q = Ha ∞`, let `R > 1`, and let the
-structures `J` of the plumbed sphere of neck length `2R` be `Jb` on its receiving part. At a point
+plumbed, let the Hamiltonians match on the neck, `Hb q = Ha ∞`, and let `R > 1`. At a point
 `φ'_p(ζ)` of the part `s > 0` of an end `p ≠ q` of the receiving pair of pants where `u` solves the
-Floer equation of the pair-of-pants datum of `Hb` for `Jb`, the pre-glued composition solves the
-Floer equation of the plumbed perturbation of neck length `2R` for `J`. -/
+Floer equation of the pair-of-pants datum of `Hb` for an almost complex structure `J`, the
+pre-glued composition solves the Floer equation of the plumbed perturbation of neck length `2R`
+for `J`. -/
 theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart
     (ω : SymplecticForm V) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hpq : p ≠ q) (hR : 1 < R)
-    (hζ : 0 < ζ.1) {Jb J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJb : ∀ z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J z = Jb z)
-    (huF : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Jb (positiveEndChart p ζ) (u (positiveEndChart p ζ)))
+    (hζ : 0 < ζ.1) {J : AlmostComplexStructure V}
+    (huF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
         u (positiveEndChart p ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (positiveEndChart p ζ) (preglueComposition q x u u' R (positiveEndChart p ζ)))
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv
         (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
@@ -208,49 +229,36 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart
         (preglueComposition q x u u' R) (positiveEndChart p ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
   obtain ⟨hS, hc⟩ := positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hpq hζ
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hc
-  rw [(preglueComposition_eventuallyEq_positiveEndChart (x := x) (u' := u') hpq hR
-    hζ).eq_of_nhds, hJb _ (by linarith)]
   exact ω.isComplexLinearMap_perturbedFDeriv_preglueComposition_of_lt hq hab hR.le
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hS) q) (by linarith) huF
 
 /-- **On the input ends of the inserted pair of pants the pre-glued composition solves the plumbed
 Floer equation.** Let `q ≠ ∞` be the input of the receiving pair of pants into which the other is
 plumbed, let the Hamiltonians match on the neck, `Hb q = Ha ∞`, with `Ha` of period one and `C¹`,
-let `R > 1`, and let the structures `J` of the plumbed sphere of neck length `2R` pull back along
-the plumbing map `ψ` to `Ja` on its inserted part. Let `u'` be differentiable on `S'`. At the image
-`ψ(φ_p(ζ))` of a point of the part `s ≥ 0` of an input end `p` of the inserted pair of pants where
-`u'` solves the Floer equation of the pair-of-pants datum of `Ha` for `Ja`, the pre-glued
-composition solves the Floer equation of the plumbed perturbation of neck length `2R` for `J`. -/
+and let `R > 1`. At the image `ψ(φ_p(ζ))` under the plumbing map `ψ` of a point of the part
+`s ≥ 0` of an input end `p` of the inserted pair of pants where `u'` is differentiable and solves
+the Floer equation of the pair-of-pants datum of `Ha` for an almost complex structure `J`, the
+pre-glued composition solves the Floer equation of the plumbed perturbation of neck length `2R`
+for `J`. -/
 theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart
     (ω : SymplecticForm V) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHa : ∀ p, Periodic (Ha p) 1)
     (hHas : ∀ p, ContDiff ℝ 1 (uncurry (Ha p))) (hp : p ≠ inf) (hR : 1 < R) (hζ : 0 ≤ ζ.1)
-    {Ja J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJa : ∀ w, Complex.equivRealProdCLM.symm w ≠ 0 →
-      2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
-        J (realChart (q.plumbingMap (2 * R)) w) = Ja w)
-    (hu' : DifferentiableOn ℝ u' thricePuncturedSphereReal)
-    (hu'F : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Ja (endChart p ζ) (u' (endChart p ζ)))
+    (hu' : DifferentiableAt ℝ u' (endChart p ζ)) {J : AlmostComplexStructure V}
+    (hu'F : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
         u' (endChart p ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (realChart (q.plumbingMap (2 * R)) (endChart p ζ))
-        (preglueComposition q x u u' R (realChart (q.plumbingMap (2 * R)) (endChart p ζ))))
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv
         (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
           Complex.I)
         (preglueComposition q x u u' R) (realChart (q.plumbingMap (2 * R)) (endChart p ζ)) :
         ℝ × ℝ →ₗ[ℝ] V) := by
-  obtain ⟨h₀, hre⟩ := ne_zero_and_re_endCoord_inf_nonneg hp hζ
-  have hS : endChart p ζ ∈ thricePuncturedSphereReal :=
-    endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hp, one_mul]; exact hζ)
-  rw [preglueComposition_realChart_plumbingMap hq (by linarith) h₀ (by linarith),
-    hJa _ h₀ (by linarith)]
-  exact ω.isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart hq hab hHa hHas hR hS
-    (by linarith) (hu'.differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)) hu'F
+  obtain ⟨-, hre⟩ := ne_zero_and_re_endCoord_inf_nonneg hp hζ
+  exact ω.isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart hq hab hHa hHas hR
+    (endChart_mem_thricePuncturedSphereReal_of_nonneg hp hζ ζ.2) (by linarith) hu' hu'F
 
 /-! ### The end hypotheses of the Fredholm theory of spheres with moving input ends
 
@@ -262,8 +270,8 @@ following lemmas translate the end behaviour of the two pairs of pants into thes
 moving input ends. -/
 private theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_movingEnds
     (ω : SymplecticForm V) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf)
-    {c a : Fin 3 → ℂ} (hc : c = ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-    (ha : a = ![q.plumbingFactor (2 * R), -q.plumbingFactor (2 * R), 2 * r.endScale])
+    {c a : Fin 3 → ℂ} (hc : c = plumbedCenters q r (2 * R))
+    (ha : a = plumbedScales q r (2 * R))
     (hHa : ∀ p, Periodic (Ha p) 1) (hHas : ∀ p, ContDiff ℝ 1 (uncurry (Ha p)))
     {Ja Jb J : ℝ × ℝ → V → AlmostComplexStructure V} (hR : 1 < R) {R₁ : ℝ} (hTR₁ : T ≤ R₁)
     (hR₁ : 0 ≤ R₁)
@@ -305,33 +313,44 @@ private theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_movingEnds
           Complex.I)
         (preglueComposition q x u u' R) (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
   subst hc ha
-  refine ⟨fun i ζ hζ ↦ ?_, fun ζ hζ ↦
-    isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart ω hq hab hq.symm hR
-      (hR₁.trans_lt hζ) hJb (huF inf hq.symm ζ (hTR₁.trans_lt hζ))⟩
-  match i with
-  | 0 =>
-    simp only [Matrix.cons_val_zero]
-    rw [realChart_endCenter_add_plumbingFactor_mul, comp_apply]
-    exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
-      hHas (by decide) hR (hR₁.trans hζ.le) hJa hu' (hu'F zero (by decide) ζ (hTR₁.trans_lt hζ))
-  | 1 =>
-    simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul, comp_apply]
-    exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
-      hHas (by decide) hR (hR₁.trans hζ.le) hJa hu' (hu'F one (by decide) ζ (hTR₁.trans_lt hζ))
-  | 2 =>
-    simp only [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
-    rw [realChart_endCenter_add_two_mul_endScale_mul hr]
-    exact isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart ω hq hab hrq hR
-      (hR₁.trans_lt hζ) hJb (huF r hrq ζ (hTR₁.trans_lt hζ))
+  refine ⟨fun i ζ hζ ↦ ?_, fun ζ hζ ↦ ?_⟩
+  · -- Along `w_R` the structures are `Ja` along `u'` on the inserted ends and `Jb` along `u` on
+    -- the receiving end.
+    have hins (p : Puncture) (hp : p ≠ inf) := hu'.differentiableAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds
+        (endChart_mem_thricePuncturedSphereReal_of_nonneg hp (hR₁.trans hζ.le) ζ.2))
+    match i with
+    | 0 =>
+      simp only [plumbedCenters_zero, plumbedScales_zero]
+      rw [realChart_endCenter_add_plumbingFactor_mul, comp_apply,
+        apply_realChart_endChart_preglueComposition_eq hJa hq (by decide) hR (hR₁.trans hζ.le)]
+      exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
+        hHas (by decide) hR (hR₁.trans hζ.le) (hins zero (by decide))
+        (hu'F zero (by decide) ζ (hTR₁.trans_lt hζ))
+    | 1 =>
+      simp only [plumbedCenters_one, plumbedScales_one]
+      rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul, comp_apply,
+        apply_realChart_endChart_preglueComposition_eq hJa hq (by decide) hR (hR₁.trans hζ.le)]
+      exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
+        hHas (by decide) hR (hR₁.trans hζ.le) (hins one (by decide))
+        (hu'F one (by decide) ζ (hTR₁.trans_lt hζ))
+    | 2 =>
+      simp only [plumbedCenters_two, plumbedScales_two]
+      rw [realChart_endCenter_add_two_mul_endScale_mul hr,
+        apply_positiveEndChart_preglueComposition_eq hJb hq hrq hR (hR₁.trans_lt hζ)]
+      exact isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart ω hq hab hrq hR
+        (hR₁.trans_lt hζ) (huF r hrq ζ (hTR₁.trans_lt hζ))
+  · rw [apply_positiveEndChart_preglueComposition_eq hJb hq hq.symm hR (hR₁.trans_lt hζ)]
+    exact isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart ω hq hab hq.symm
+      hR (hR₁.trans_lt hζ) (huF inf hq.symm ζ (hTR₁.trans_lt hζ))
 
 omit [FiniteDimensional ℝ V] in
 /-- The loops of the pre-glued composition along the four ends of the plumbed sphere converge to
 the end orbits of `u'` at its inputs and of `u` at its other ends, for `R > 1`. -/
 private theorem tendstoUniformlyOn_preglueComposition_movingEnds (hq : q ≠ inf) (hrq : r ≠ q)
     (hr : r ≠ inf) {c a : Fin 3 → ℂ}
-    (hc : c = ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-    (ha : a = ![q.plumbingFactor (2 * R), -q.plumbingFactor (2 * R), 2 * r.endScale])
+    (hc : c = plumbedCenters q r (2 * R))
+    (ha : a = plumbedScales q r (2 * R))
     (hR : 1 < R) {xa xb : Puncture → ℝ → V}
     (hux : ∀ p, p ≠ q →
       TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (xb p) atTop (Icc 0 1))
@@ -358,15 +377,16 @@ private theorem tendstoUniformlyOn_preglueComposition_movingEnds (hq : q ≠ inf
   refine ⟨fun i ↦ ?_, hrec inf hq.symm⟩
   match i with
   | 0 =>
-    simp only [Matrix.cons_val_zero]
+    simp only [plumbedCenters_zero, plumbedScales_zero, Matrix.cons_val_zero]
     rw [realChart_endCenter_add_plumbingFactor_mul]
     exact hins zero (by decide)
   | 1 =>
-    simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
+    simp only [plumbedCenters_one, plumbedScales_one, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul]
     exact hins one (by decide)
   | 2 =>
-    simp only [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    simp only [plumbedCenters_two, plumbedScales_two, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
     rw [realChart_endCenter_add_two_mul_endScale_mul hr]
     exact hrec r hrq
 
@@ -375,8 +395,8 @@ the end Hamiltonians `Ha 0`, `Ha 1`, `Hb r` and `Hb ∞`, tend to zero where tho
 do, for `R > 1`. -/
 private theorem tendstoUniformlyOn_sliceDefect_preglueComposition_movingEnds
     (ω : SymplecticForm V) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) {c a : Fin 3 → ℂ}
-    (hc : c = ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-    (ha : a = ![q.plumbingFactor (2 * R), -q.plumbingFactor (2 * R), 2 * r.endScale])
+    (hc : c = plumbedCenters q r (2 * R))
+    (ha : a = plumbedScales q r (2 * R))
     (hR : 1 < R)
     (hδ : ∀ p, p ≠ q → TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb p t))
@@ -408,15 +428,16 @@ private theorem tendstoUniformlyOn_sliceDefect_preglueComposition_movingEnds
     simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one Hb endSign_inf] using hrec inf hq.symm⟩
   match i with
   | 0 =>
-    simp only [Matrix.cons_val_zero]
+    simp only [plumbedCenters_zero, plumbedScales_zero, Matrix.cons_val_zero]
     rw [realChart_endCenter_add_plumbingFactor_mul]
     exact hins zero (by decide)
   | 1 =>
-    simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
+    simp only [plumbedCenters_one, plumbedScales_one, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul]
     exact hins one (by decide)
   | 2 =>
-    simp only [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    simp only [plumbedCenters_two, plumbedScales_two, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
     rw [realChart_endCenter_add_two_mul_endScale_mul hr]
     simpa only [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hr)] using hrec r hrq
 
@@ -426,8 +447,8 @@ end structures of `u'` on its input ends and of `u` on its other ends, for `R > 
 private theorem structure_movingEnds_eq {Ja Jb J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Jae Jbe : Puncture → ℝ → V → AlmostComplexStructure V} (hq : q ≠ inf) (hrq : r ≠ q)
     (hr : r ≠ inf) {c a : Fin 3 → ℂ}
-    (hc : c = ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-    (ha : a = ![q.plumbingFactor (2 * R), -q.plumbingFactor (2 * R), 2 * r.endScale])
+    (hc : c = plumbedCenters q r (2 * R))
+    (ha : a = plumbedScales q r (2 * R))
     (hR : 1 < R) {R₁ : ℝ} (hTR₁ : T ≤ R₁) (hR₁ : 0 ≤ R₁)
     (hJb : ∀ z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J z = Jb z)
     (hJa : ∀ w, Complex.equivRealProdCLM.symm w ≠ 0 →
@@ -451,15 +472,16 @@ private theorem structure_movingEnds_eq {Ja Jb J : ℝ × ℝ → V → AlmostCo
   refine ⟨fun i ζ hζ ↦ ?_, hrec inf hq.symm⟩
   match i with
   | 0 =>
-    simp only [Matrix.cons_val_zero]
+    simp only [plumbedCenters_zero, plumbedScales_zero, Matrix.cons_val_zero]
     rw [realChart_endCenter_add_plumbingFactor_mul, comp_apply]
     exact hins zero (by decide) ζ hζ
   | 1 =>
-    simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
+    simp only [plumbedCenters_one, plumbedScales_one, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul, comp_apply]
     exact hins one (by decide) ζ hζ
   | 2 =>
-    simp only [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    simp only [plumbedCenters_two, plumbedScales_two, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
     rw [realChart_endCenter_add_two_mul_endScale_mul hr]
     exact hrec r hrq ζ hζ
 
@@ -469,8 +491,8 @@ plumbed perturbation of the composition are those of the datum of the sphere wit
 ends `c_q`, `ψ(1)`, `c_r`, for `R > 1`. -/
 private theorem plumbedPerturbation_movingEnds (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
     (hab : Hb q = Ha inf) {c a : Fin 3 → ℂ}
-    (hc : c = ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-    (ha : a = ![q.plumbingFactor (2 * R), -q.plumbingFactor (2 * R), 2 * r.endScale])
+    (hc : c = plumbedCenters q r (2 * R))
+    (ha : a = plumbedScales q r (2 * R))
     (hR : 1 < R) {R₁ : ℝ} (hR₁ : 1 ≤ R₁) :
     (∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       (fun y ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm
@@ -504,7 +526,7 @@ private theorem plumbedPerturbation_movingEnds (hq : q ≠ inf) (hrq : r ≠ q) 
       rw [equivRealProdCLM_symm_realChart, add_sub_cancel_left]
       simpa only [mul_zero, neg_zero, Real.exp_zero, mul_one] using
         norm_mul_cylindricalEndLift_zero_lt (R := 0)
-          ((plumbingFactor_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hq hrq hr
+          ((plumbedScales_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hq hrq hr
             (L := 2 * R) (by linarith)).1 i)
           (by rw [Complex.equivRealProdCLM_symm_apply_re]; linarith)
     exact ⟨by simp only [hK], by simp only [hK]⟩
@@ -531,7 +553,7 @@ private theorem contDiffAt_preglueComposition_and_plumbedPerturbation (hq : q �
     (hHbs : ∀ p, ContDiff ℝ 2 (uncurry (Hb p))) (hR : 2 < R) (hx : ContDiff ℝ 1 x)
     (hxp : Periodic x 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
     (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal) {c : Fin 3 → ℂ}
-    (hc : c = ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) :
+    (hc : c = plumbedCenters q r (2 * R)) :
     (∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
       ContDiffAt ℝ 1 (preglueComposition q x u u' R) z) ∧
     ∀ (v : ℂ) (z : ℝ × ℝ), (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ∀ y : V,
@@ -539,42 +561,16 @@ private theorem contDiffAt_preglueComposition_and_plumbedPerturbation (hq : q �
         plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v) (z, y) := by
   subst hc
   have hU' := setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)
+  rw [← plumbedCenters_def] at hU'
   have hw : ContDiffOn ℝ 1 (preglueComposition q x u u' R)
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
+        plumbedCenters q r (2 * R) i} := by
     rw [hU']
     exact contDiffOn_preglueComposition hq hx hxp hu hu' (by linarith)
   exact ⟨fun z hz ↦ hw.contDiffAt
     ((isOpen_forall_ne (ι := Fin 3) Complex.equivRealProdCLM.symm.continuous).mem_nhds hz),
     fun v z hz y ↦ contDiffAt_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith)
       ((Set.ext_iff.1 hU' z).1 hz) y v⟩
-
-omit [FiniteDimensional ℝ V] in
-/-- On a sphere with moving input ends, the end structures beyond a height `R₁ ≥ 0` are compatible
-with `ω` where the structures off the centers are. -/
-private theorem compatible_of_movingEnds_eq (ω : SymplecticForm V) {c a : Fin 3 → ℂ}
-    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Fin 3 → ℝ → V → AlmostComplexStructure V}
-    {Jout : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ} (hR₁ : 0 ≤ R₁)
-    (hJc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ∀ y, ω.Compatible (J z y))
-    (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
-      J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
-    (hJout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) :
-    (∀ i t y, ω.Compatible (Je i t y)) ∧ ∀ t y, ω.Compatible (Jout t y) := by
-  refine ⟨fun i t y ↦ ?_, fun t y ↦ ?_⟩
-  · rw [← hJeq i (R₁ + 1, t) (by dsimp only; linarith)]
-    exact hJc _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
-      (by dsimp only; linarith)) y
-  · rw [← hJout (R₁ + 1, t) (by dsimp only; linarith)]
-    refine hJc _ (fun i h ↦ ?_) y
-    -- The centers lie in the open disc `‖w‖ < 2 exp (2π)`, the output end beyond the height `0`
-    -- outside it.
-    have h₁ := hout i
-    rw [← h, norm_equivRealProdCLM_symm_positiveEndChart_inf] at h₁
-    have h₂ : Real.exp (2 * π) ≤ Real.exp (2 * π * (R₁ + 1)) :=
-      Real.exp_le_exp.2 (by nlinarith [pi_pos, hR₁])
-    linarith [norm_pos_iff.2 (ha i)]
 
 /-- A Lipschitz suspension and a nondegenerate time-one map of a Hamiltonian transfer along an
 equality of Hamiltonians. -/
@@ -632,6 +628,127 @@ private theorem endOrbits_movingEnds (ω : SymplecticForm V) (hq : q ≠ inf) (h
       rw [hinf] at h
       exact h⟩
 
+/-- The end hypotheses of the Fredholm theory of spheres with moving input ends for the pre-glued
+composition on the plumbed sphere of neck length `2R`, beyond the height `max T 1` of its four ends,
+for `R > 2`: the end discs, the regularity off the centers, the Floer equation, the convergence of
+the loops and of the slice defects, the end structures and the end datum. -/
+private theorem movingEnds_hypotheses_preglueComposition (ω : SymplecticForm V) (hq : q ≠ inf)
+    (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf)
+    (hHa : ∀ p, Periodic (Ha p) 1) (hHas : ∀ p, ContDiff ℝ 2 (uncurry (Ha p)))
+    (hHb : ∀ p, Periodic (Hb p) 1) (hHbs : ∀ p, ContDiff ℝ 2 (uncurry (Hb p))) {c a : Fin 3 → ℂ}
+    (hc : c = plumbedCenters q r (2 * R)) (ha : a = plumbedScales q r (2 * R))
+    {xa xb : Puncture → ℝ → V} {Ja Jb J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Jae Jbe : Puncture → ℝ → V → AlmostComplexStructure V}
+    (hJae : ∀ p, p ≠ inf → ∀ ζ : ℝ × ℝ, T < ζ.1 → Ja (endChart p ζ) = Jae p ζ.2)
+    (hJbe : ∀ p, p ≠ q → ∀ ζ : ℝ × ℝ, T < ζ.1 → Jb (positiveEndChart p ζ) = Jbe p ζ.2)
+    (hR : 2 < R)
+    (hJb : ∀ z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J z = Jb z)
+    (hJa : ∀ w, Complex.equivRealProdCLM.symm w ≠ 0 →
+      2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
+        J (realChart (q.plumbingMap (2 * R)) w) = Ja w)
+    (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
+    (huF : ∀ p, p ≠ q → ∀ ζ : ℝ × ℝ, T < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jb (positiveEndChart p ζ) (u (positiveEndChart p ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart p ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hu'F : ∀ p, p ≠ inf → ∀ ζ : ℝ × ℝ, T < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Ja (endChart p ζ) (u' (endChart p ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u' (endChart p ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : ∀ p, p ≠ q →
+      TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (xb p) atTop (Icc 0 1))
+    (hδ : ∀ p, p ≠ q → TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb p t))
+      (u ∘ positiveEndChart p) (s, t)) 0 atTop (Icc 0 1))
+    (hu'x : ∀ p, p ≠ inf →
+      TendstoUniformlyOn (fun s t ↦ u' (endChart p (s, t))) (xa p) atTop (Icc 0 1))
+    (hδ' : ∀ p, p ≠ inf → TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (Ha p t)) (u' ∘ endChart p) (s, t)) 0 atTop (Icc 0 1)) :
+    ((∀ i, a i ≠ 0) ∧ (Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) ∧
+      ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) ∧
+    ((∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 1 (preglueComposition q x u u' R) z) ∧
+      ∀ (v : ℂ) (z : ℝ × ℝ), (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ∀ y : V,
+        ContDiffAt ℝ 2 (uncurry fun z x ↦
+          plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v) (z, y)) ∧
+    ((∀ i (ζ : ℝ × ℝ), max T 1 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
+          (preglueComposition q x u u' R
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (preglueComposition q x u u' R)
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∀ ζ : ℝ × ℝ, max T 1 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J (positiveEndChart inf ζ) (preglueComposition q x u u' R (positiveEndChart inf ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (preglueComposition q x u u' R) (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V)) ∧
+    ((∀ i, TendstoUniformlyOn (fun s t ↦ preglueComposition q x u u' R
+      (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)))
+      (![xa zero, xa one, xb r] i) atTop (Icc 0 1)) ∧
+      TendstoUniformlyOn (fun s t ↦ preglueComposition q x u u' R (positiveEndChart inf (s, t)))
+        (xb inf) atTop (Icc 0 1)) ∧
+    ((∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (![Ha zero, Ha one, Hb r] i t))
+      (preglueComposition q x u u' R ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
+      (s, t)) 0 atTop (Icc 0 1)) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect
+        (fun t ↦ ω.hamiltonianVectorField fun y ↦ -Hb inf (-t) y)
+        (preglueComposition q x u u' R ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1)) ∧
+    ((∀ i (ζ : ℝ × ℝ), max T 1 < ζ.1 →
+      J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
+        ![Jae zero, Jae one, Jbe r] i ζ.2) ∧
+      ∀ ζ : ℝ × ℝ, max T 1 < ζ.1 → J (positiveEndChart inf ζ) = Jbe inf ζ.2) ∧
+    (∀ i (ζ : ℝ × ℝ), max T 1 < ζ.1 →
+      (fun y ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) =
+        (fun y ↦ puncturedSpherePerturbation c a ![Ha zero, Ha one, Hb r] (Hb inf)
+          (Complex.equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
+      (fun y ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y Complex.I) =
+        fun y ↦ puncturedSpherePerturbation c a ![Ha zero, Ha one, Hb r] (Hb inf)
+          (Complex.equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y Complex.I) ∧
+    ∀ ζ : ℝ × ℝ, max T 1 < ζ.1 →
+      (fun y ↦ plumbedPerturbation Ha Hb q (2 * R)
+          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) =
+        (fun y ↦ puncturedSpherePerturbation c a ![Ha zero, Ha one, Hb r] (Hb inf)
+          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+      (fun y ↦ plumbedPerturbation Ha Hb q (2 * R)
+          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I) =
+        fun y ↦ puncturedSpherePerturbation c a ![Ha zero, Ha one, Hb r] (Hb inf)
+          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
+  have hR₁ : 1 ≤ max T 1 := le_max_right T 1
+  subst hc ha
+  exact ⟨plumbedScales_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hq hrq hr
+      (by linarith),
+    contDiffAt_preglueComposition_and_plumbedPerturbation hq hrq hr hab hHa hHas hHb hHbs hR hx
+      hxp hu hu' rfl,
+    isComplexLinearMap_perturbedFDeriv_preglueComposition_movingEnds ω hq hrq hr hab rfl rfl hHa
+      (fun p ↦ (hHas p).of_le one_le_two) (by linarith) (le_max_left T 1)
+      (zero_le_one.trans hR₁) hJb hJa (hu'.differentiableOn one_ne_zero) huF hu'F,
+    tendstoUniformlyOn_preglueComposition_movingEnds hq hrq hr rfl rfl (by linarith) hux hu'x,
+    tendstoUniformlyOn_sliceDefect_preglueComposition_movingEnds ω hq hrq hr rfl rfl (by linarith)
+      hδ hδ',
+    structure_movingEnds_eq hq hrq hr rfl rfl (by linarith) (le_max_left T 1)
+      (zero_le_one.trans hR₁) hJb hJa hJbe hJae,
+    plumbedPerturbation_movingEnds hq hrq hr hab rfl rfl (by linarith) hR₁⟩
+
 /-! ### The linearized operator along the pre-glued composition -/
 
 /-- **The coefficient field along the pre-glued composition is essentially bounded.** Let `q` and
@@ -669,7 +786,7 @@ theorem memLp_floerConformalJetCoeff_preglueComposition
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
         J (realChart (q.plumbingMap (2 * R)) w) = Ja w)
     (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
-      ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i) →
+      plumbedCenters q r (2 * R) i) →
         ContDiffAt ℝ 1 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
           (z, preglueComposition q x u u' R z))
     (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
@@ -699,33 +816,19 @@ theorem memLp_floerConformalJetCoeff_preglueComposition
     (hδ' : ∀ p, p ≠ inf → TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (Ha p t)) (u' ∘ endChart p) (s, t)) 0 atTop (Icc 0 1)) :
     MemLp (ω.floerConformalJetCoeff
-        (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+        (movingEndsWeight (plumbedCenters q r (2 * R)))
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
           Complex.I)
         (preglueComposition q x u u' R)) ∞
       (volume.restrict {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}) := by
-  have hR₁ : 1 ≤ max T 1 := le_max_right T 1
-  obtain ⟨ha, hsep, hout⟩ := plumbingFactor_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
-    hq hrq hr (L := 2 * R) (by linarith)
-  obtain ⟨hw, hKC⟩ := contDiffAt_preglueComposition_and_plumbedPerturbation hq hrq hr hab hHa hHas
-    hHb hHbs hR hx hxp hu hu' rfl
+        plumbedCenters q r (2 * R) i}) := by
   -- Far out on the ends, `w_R` solves the Floer equation, its loops converge to the end orbits of
   -- `u'` and `u`, the structures are the end structures and the datum is that of the moving ends.
-  obtain ⟨hF, hFout⟩ := isComplexLinearMap_perturbedFDeriv_preglueComposition_movingEnds (x := x)
-    (R := R) ω hq hrq hr hab rfl rfl hHa (fun p ↦ (hHas p).of_le one_le_two) (by linarith)
-    (le_max_left T 1) (zero_le_one.trans hR₁) hJb hJa (hu'.differentiableOn one_ne_zero) huF hu'F
-  obtain ⟨huxw, huxout⟩ := tendstoUniformlyOn_preglueComposition_movingEnds (x := x) (R := R) hq hrq
-    hr rfl rfl (by linarith) hux hu'x
-  obtain ⟨hδw, hδout⟩ := tendstoUniformlyOn_sliceDefect_preglueComposition_movingEnds (x := x)
-    (R := R) ω hq hrq hr rfl rfl (by linarith) hδ hδ'
-  obtain ⟨hJeq, hJout⟩ := structure_movingEnds_eq (R := R) hq hrq hr rfl rfl (by linarith)
-    (le_max_left T 1)
-    (zero_le_one.trans hR₁) hJb hJa hJbe hJae
-  obtain ⟨hK, hKout⟩ := plumbedPerturbation_movingEnds (Ha := Ha) (Hb := Hb) (R := R) hq hrq hr hab
-    rfl rfl (by linarith) hR₁
+  obtain ⟨⟨ha, hsep, hout⟩, ⟨hw, hKC⟩, ⟨hF, hFout⟩, ⟨huxw, huxout⟩, ⟨hδw, hδout⟩, ⟨hJeq, hJout⟩,
+    ⟨hK, hKout⟩⟩ := movingEnds_hypotheses_preglueComposition ω hq hrq hr hab hHa hHas hHb hHbs rfl
+      rfl hJae hJbe hR hJb hJa hx hxp hu hu' huF hu'F hux hδ hu'x hδ'
   exact ω.memLp_floerConformalJetCoeff_of_movingEnds (H := ![Ha zero, Ha one, Hb r])
     (fun | 0 => hHa zero | 1 => hHa one | 2 => hHb r)
     (fun | 0 => hHas zero | 1 => hHas one | 2 => hHbs r) (hHb inf) (hHbs inf) ha hsep hout
@@ -773,11 +876,11 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueComposition
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
         J (realChart (q.plumbingMap (2 * R)) w) = Ja w)
     (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
-      ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i) →
+      plumbedCenters q r (2 * R) i) →
         ContDiffAt ℝ 1 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
           (z, preglueComposition q x u u' R z))
     (hJc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
-      ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i) → ∀ y, ω.Compatible (J z y))
+      plumbedCenters q r (2 * R) i) → ∀ y, ω.Compatible (J z y))
     (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
     (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
@@ -806,35 +909,20 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueComposition
       (fun t ↦ ω.hamiltonianVectorField (Ha p t)) (u' ∘ endChart p) (s, t)) 0 atTop (Icc 0 1)) :
     IsClosed ((ω.floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}
-      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+        plumbedCenters q r (2 * R) i}
+      (movingEndsWeight (plumbedCenters q r (2 * R)))
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I) (preglueComposition q x u u' R)).range :
       Set (Lp V 2 (volume.restrict {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}))) := by
-  have hR₁ : 1 ≤ max T 1 := le_max_right T 1
-  obtain ⟨ha, hsep, hout⟩ := plumbingFactor_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
-    hq hrq hr (L := 2 * R) (by linarith)
-  obtain ⟨hw, hKC⟩ := contDiffAt_preglueComposition_and_plumbedPerturbation hq hrq hr hab hHa hHas
-    hHb hHbs hR hx hxp hu hu' rfl
+        plumbedCenters q r (2 * R) i}))) := by
   -- Far out on the ends, `w_R` solves the Floer equation, its loops converge to the end orbits of
   -- `u'` and `u`, the structures are the end structures and the datum is that of the moving ends.
-  obtain ⟨hF, hFout⟩ := isComplexLinearMap_perturbedFDeriv_preglueComposition_movingEnds (x := x)
-    (R := R) ω hq hrq hr hab rfl rfl hHa (fun p ↦ (hHas p).of_le one_le_two) (by linarith)
-    (le_max_left T 1) (zero_le_one.trans hR₁) hJb hJa (hu'.differentiableOn one_ne_zero) huF hu'F
-  obtain ⟨huxw, huxout⟩ := tendstoUniformlyOn_preglueComposition_movingEnds (x := x) (R := R) hq hrq
-    hr rfl rfl (by linarith) hux hu'x
-  obtain ⟨hδw, hδout⟩ := tendstoUniformlyOn_sliceDefect_preglueComposition_movingEnds (x := x)
-    (R := R) ω hq hrq hr rfl rfl (by linarith) hδ hδ'
-  obtain ⟨hJeq, hJout⟩ := structure_movingEnds_eq (R := R) hq hrq hr rfl rfl (by linarith)
-    (le_max_left T 1)
-    (zero_le_one.trans hR₁) hJb hJa hJbe hJae
-  obtain ⟨hK, hKout⟩ := plumbedPerturbation_movingEnds (Ha := Ha) (Hb := Hb) (R := R) hq hrq hr hab
-    rfl rfl (by linarith) hR₁
-  obtain ⟨hJex, hJoutx⟩ :=
-    compatible_of_movingEnds_eq ω ha hsep hout (zero_le_one.trans hR₁) hJc hJeq hJout
+  obtain ⟨⟨ha, hsep, hout⟩, ⟨hw, hKC⟩, ⟨hF, hFout⟩, ⟨huxw, huxout⟩, ⟨hδw, hδout⟩, ⟨hJeq, hJout⟩,
+    ⟨hK, hKout⟩⟩ := movingEnds_hypotheses_preglueComposition ω hq hrq hr hab hHa hHas hHb hHbs rfl
+      rfl hJae hJbe hR hJb hJa hx hxp hu hu' huF hu'F hux hδ hu'x hδ'
+  obtain ⟨hJex, hJoutx⟩ := ω.compatible_of_movingEnds_eq ha hsep hout hJc hJeq hJout
   obtain ⟨⟨hX, hnd⟩, hxin, ⟨hXout, hndout⟩, hxout⟩ :=
     endOrbits_movingEnds ω hq hrq hr hXa hXb hxa hnda hxb hndb
   exact ω.isClosed_range_floerConformalSobolevOperator_of_movingEnds

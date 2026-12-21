@@ -53,9 +53,10 @@ moving-ends family to the plumbed datum of either composition. The path of confi
 the two moving-ends data, and the moduli spaces over the resulting family, are not treated here.
 
 The plumbed sphere of a composition is itself a sphere with moving input ends near its punctures,
-which is what its Fredholm theory needs. For `L ≥ 0` the three input ends have nonzero scales and
+of centers `TauCeti.Floer.plumbedCenters` and scales `TauCeti.Floer.plumbedScales`, which is what
+its Fredholm theory needs. For `L ≥ 0` the three input ends have nonzero scales and
 pairwise disjoint end discs in the disc `‖w‖ ≤ 2 exp (2π)`
-(`TauCeti.Floer.plumbingFactor_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`), and for
+(`TauCeti.Floer.plumbedScales_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`), and for
 `L > 2` the plumbed datum of the composition, whose neck Hamiltonian is `Hb q = Ha ∞`, is `K_0` on
 these end discs and off the disc `‖w‖ < 2 exp (2π)`
 (`TauCeti.Floer.plumbedPerturbation_eq_puncturedSpherePerturbation_of_norm_sub_lt`,
@@ -175,25 +176,36 @@ theorem plumbedPerturbation_update_smul (Ha Hb : Puncture → ℝ → M → ℝ)
 
 /-! ### The ends of the family -/
 
-/-- The centers `c_q`, `ψ(1)` and `c_r` of the three input ends of the plumbed sphere. -/
-private def plumbedCenters (q r : Puncture) (L : ℝ) : Fin 3 → ℂ :=
+/-- The centers `c_q`, `ψ(1)` and `c_r` of the three input ends of the plumbed sphere of neck
+length `L`, for the plumbing map `ψ` of the end `q` and the other input `r`. -/
+def plumbedCenters (q r : Puncture) (L : ℝ) : Fin 3 → ℂ :=
   ![q.endCenter, q.plumbingMap L 1, r.endCenter]
 
-/-- The scales `f`, `-f` and `2 b_r` of the three input ends of the plumbed sphere. -/
-private def plumbedScales (q r : Puncture) (L : ℝ) : Fin 3 → ℂ :=
+/-- The scales `f`, `-f` and `2 b_r` of the three input ends of the plumbed sphere of neck length
+`L`, for the plumbing factor `f` of the end `q` and the scale `b_r` of the other input `r`. -/
+def plumbedScales (q r : Puncture) (L : ℝ) : Fin 3 → ℂ :=
   ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale]
 
-private theorem plumbedCenters_def (q r : Puncture) (L : ℝ) :
-    plumbedCenters q r L = ![q.endCenter, q.plumbingMap L 1, r.endCenter] := rfl
+/-- The centers of the plumbed sphere as a vector. -/
+theorem plumbedCenters_def (q r : Puncture) (L : ℝ) :
+    plumbedCenters q r L = ![q.endCenter, q.plumbingMap L 1, r.endCenter] := (rfl)
 
-private theorem plumbedScales_def (q r : Puncture) (L : ℝ) :
-    plumbedScales q r L = ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] := rfl
+/-- The scales of the plumbed sphere as a vector. -/
+theorem plumbedScales_def (q r : Puncture) (L : ℝ) :
+    plumbedScales q r L = ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] :=
+  (rfl)
 
-private theorem plumbedCenters_zero : plumbedCenters q r L 0 = q.endCenter := rfl
+@[simp] theorem plumbedCenters_zero : plumbedCenters q r L 0 = q.endCenter := (rfl)
 
-private theorem plumbedCenters_one : plumbedCenters q r L 1 = q.plumbingMap L 1 := rfl
+@[simp] theorem plumbedCenters_one : plumbedCenters q r L 1 = q.plumbingMap L 1 := (rfl)
 
-private theorem plumbedCenters_two : plumbedCenters q r L 2 = r.endCenter := rfl
+@[simp] theorem plumbedCenters_two : plumbedCenters q r L 2 = r.endCenter := (rfl)
+
+@[simp] theorem plumbedScales_zero : plumbedScales q r L 0 = q.plumbingFactor L := (rfl)
+
+@[simp] theorem plumbedScales_one : plumbedScales q r L 1 = -q.plumbingFactor L := (rfl)
+
+@[simp] theorem plumbedScales_two : plumbedScales q r L 2 = 2 * r.endScale := (rfl)
 
 private theorem norm_plumbedScales_zero (hq : q ≠ inf) :
     ‖plumbedScales q r L 0‖ = Real.exp (-(2 * π * L)) / 4 :=
@@ -364,20 +376,16 @@ theorem plumbedPerturbation_update_smul_cylindricalEndLift_inf_of_le (hq : q ≠
 /-! ### The plumbed datum near the punctures -/
 
 /-- **The plumbed sphere is a sphere with moving input ends.** For `L ≥ 0`, its three input ends,
-of centers `c_q`, `ψ(1)`, `c_r` and scales `f`, `-f`, `2 b_r`, have nonzero scales and pairwise
-disjoint end discs `‖w - c_i‖ < ‖a_i‖ / 2`, which lie in the disc `‖w‖ ≤ 2 exp (2π)`. Here `ψ` is
-the plumbing map, `f` the plumbing factor and `b_r` the scale of the other input `r`. -/
-theorem plumbingFactor_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (hq : q ≠ inf)
+of centers `c_q`, `ψ(1)`, `c_r` (`TauCeti.Floer.plumbedCenters`) and scales `f`, `-f`, `2 b_r`
+(`TauCeti.Floer.plumbedScales`), have nonzero scales and pairwise disjoint end discs
+`‖w - c_i‖ < ‖a_i‖ / 2`, which lie in the disc `‖w‖ ≤ 2 exp (2π)`. Here `ψ` is the plumbing map,
+`f` the plumbing factor and `b_r` the scale of the other input `r`. -/
+theorem plumbedScales_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (hL : 0 ≤ L) :
-    (∀ i, (![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) i ≠ 0) ∧
-    (Pairwise fun i j : Fin 3 ↦
-      ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) i‖ / 2 +
-          ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) j‖ / 2 ≤
-        ‖(![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i -
-          (![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) j‖) ∧
-    ∀ i, ‖(![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i‖ +
-        ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) i‖ / 2 ≤
-      2 * Real.exp (2 * π) :=
+    (∀ i, plumbedScales q r L i ≠ 0) ∧
+    (Pairwise fun i j : Fin 3 ↦ ‖plumbedScales q r L i‖ / 2 + ‖plumbedScales q r L j‖ / 2 ≤
+      ‖plumbedCenters q r L i - plumbedCenters q r L j‖) ∧
+    ∀ i, ‖plumbedCenters q r L i‖ + ‖plumbedScales q r L i‖ / 2 ≤ 2 * Real.exp (2 * π) :=
   ⟨plumbedScales_ne_zero, pairwise_norm_add_le hq hrq hr hL, norm_add_le_two_mul_exp hq hr hL⟩
 
 /-- The plumbed datum of the composition is the datum with the neck switched off wherever the neck
@@ -386,9 +394,8 @@ private theorem plumbedPerturbation_eq_puncturedSpherePerturbation_of_neck (hq :
     (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf) (hL : 0 ≤ L) {w : ℂ}
     (hN : ∀ x, plumbedPerturbation (Pi.single inf (Hb q)) (Pi.single q (Hb q)) q L w x = 0) :
     plumbedPerturbation Ha Hb q L w =
-      puncturedSpherePerturbation ![q.endCenter, q.plumbingMap L 1, r.endCenter]
-        ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] ![Ha zero, Ha one, Hb r]
-        (Hb inf) w := by
+      puncturedSpherePerturbation (plumbedCenters q r L) (plumbedScales q r L)
+        ![Ha zero, Ha one, Hb r] (Hb inf) w := by
   -- The neck Hamiltonian of the composition is `1 • Hb q`.
   have hK : plumbedPerturbation Ha Hb q L =
       plumbedPerturbation (update Ha inf ((1 : ℝ) • Hb q)) (update Hb q ((1 : ℝ) • Hb q)) q L := by
@@ -396,22 +403,21 @@ private theorem plumbedPerturbation_eq_puncturedSpherePerturbation_of_neck (hq :
   funext x
   rw [hK, plumbedPerturbation_update_smul,
     plumbedPerturbation_update_zero_eq_puncturedSpherePerturbation hq hrq hr hL, Pi.add_apply,
-    Pi.add_apply, Pi.smul_apply, Pi.smul_apply, hN x, smul_zero, add_zero]
+    Pi.add_apply, Pi.smul_apply, Pi.smul_apply, hN x, smul_zero, add_zero, plumbedCenters_def,
+    plumbedScales_def]
 
 /-- **On the input ends, the plumbed datum is the datum of the moving input ends.** Let the
 Hamiltonians match on the neck, `Hb q = Ha ∞`, and let `L > 2`. On the end disc
-`‖w - c_i‖ < ‖a_i‖ / 2` of each of the three input ends of the plumbed sphere, of centers `c_q`,
-`ψ(1)`, `c_r` and scales `f`, `-f`, `2 b_r`, the plumbed datum is the datum
-`TauCeti.Floer.puncturedSpherePerturbation` of the sphere with these input ends, Hamiltonians
-`Ha 0`, `Ha 1`, `Hb r` and output Hamiltonian `Hb ∞`. -/
+`‖w - c_i‖ < ‖a_i‖ / 2` of each of the three input ends of the plumbed sphere, of centers
+`TauCeti.Floer.plumbedCenters` and scales `TauCeti.Floer.plumbedScales`, the plumbed datum is the
+datum `TauCeti.Floer.puncturedSpherePerturbation` of the sphere with these input ends,
+Hamiltonians `Ha 0`, `Ha 1`, `Hb r` and output Hamiltonian `Hb ∞`. -/
 theorem plumbedPerturbation_eq_puncturedSpherePerturbation_of_norm_sub_lt (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf) (hL : 2 < L) {i : Fin 3} {w : ℂ}
-    (hw : ‖w - (![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i‖ <
-      ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) i‖ / 2) :
+    (hw : ‖w - plumbedCenters q r L i‖ < ‖plumbedScales q r L i‖ / 2) :
     plumbedPerturbation Ha Hb q L w =
-      puncturedSpherePerturbation ![q.endCenter, q.plumbingMap L 1, r.endCenter]
-        ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] ![Ha zero, Ha one, Hb r]
-        (Hb inf) w :=
+      puncturedSpherePerturbation (plumbedCenters q r L) (plumbedScales q r L)
+        ![Ha zero, Ha one, Hb r] (Hb inf) w :=
   plumbedPerturbation_eq_puncturedSpherePerturbation_of_neck hq hrq hr hab (by linarith)
     (neck_eq_zero_of_norm_sub_lt hq hrq hr hL (Hb q) hw)
 
@@ -424,9 +430,8 @@ theorem plumbedPerturbation_eq_puncturedSpherePerturbation_of_le_norm (hq : q �
     (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf) (hL : 2 < L) {w : ℂ}
     (hw : 2 * Real.exp (2 * π) ≤ ‖w‖) :
     plumbedPerturbation Ha Hb q L w =
-      puncturedSpherePerturbation ![q.endCenter, q.plumbingMap L 1, r.endCenter]
-        ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] ![Ha zero, Ha one, Hb r]
-        (Hb inf) w := by
+      puncturedSpherePerturbation (plumbedCenters q r L) (plumbedScales q r L)
+        ![Ha zero, Ha one, Hb r] (Hb inf) w := by
   refine plumbedPerturbation_eq_puncturedSpherePerturbation_of_neck hq hrq hr hab (by linarith)
     fun x ↦ plumbedPerturbation_single_inf_single_eq_zero hq hL _ (Or.inr ?_) x
   have h := norm_sub_norm_le w q.endCenter
