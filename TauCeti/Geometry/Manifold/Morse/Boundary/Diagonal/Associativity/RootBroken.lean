@@ -71,6 +71,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmaleTree.mem_closure_morseTreeSlice_of_root`: a tree broken at the root is a limit of
   trees.
 
+In the namespace `TauCeti`, for half-open charts of records of trees:
+
+* `exists_homeomorph_Ico_of_forall_fst_mem`: charts transfer between two sets of trees agreeing
+  near the length of the broken tree.
+* `exists_homeomorph_Ico_of_homeomorph`: charts transfer along homeomorphisms.
+* `mem_closure_of_exists_homeomorph_Ico`: the broken tree at the end of a chart is a limit of
+  trees.
+
 ## References
 
 * K. Fukaya, *Morse homotopy, A∞-category, and Floer homologies*, Proceedings of GARC Workshop on
@@ -381,21 +389,13 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree (hZ₁ : IsAdaptedPseudoGradi
 
 end IsAdaptedPseudoGradient
 
-/-! ### Trees broken at the root -/
+/-! ### Half-open charts of records of trees -/
 
-namespace IsAdaptedPseudoGradient.IsMorseSmaleTree
-
-variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-  {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
-  {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
-  {p a q r s a₁ : M} {x : ℝ × M}
-
-omit [CompactSpace M] [T2Space M] in
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- Half-open charts of records transfer between two sets of trees which agree over a
 neighbourhood `S` of the length of `x`: the trees `y` of `T` with `y.1 ∈ S` are those satisfying
 `P`. -/
-private theorem exists_homeomorph_Ico_of_forall_fst_mem {S : Set ℝ} {P : ℝ × M → Prop}
+theorem exists_homeomorph_Ico_of_forall_fst_mem {S : Set ℝ} {P : ℝ × M → Prop}
     {T : Set (ℝ × M)} {Q : M × (ℝ × M) → Prop} {a₁ : M} {x : ℝ × M} (hS : S ∈ 𝓝 x.1)
     (hT : ∀ y : ℝ × M, y.1 ∈ S → (y ∈ T ↔ P y))
     (h : ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
@@ -415,6 +415,56 @@ private theorem exists_homeomorph_Ico_of_forall_fst_mem {S : Set ℝ} {P : ℝ �
   refine nhdsWithin_mono _ ?_ hNw
   rintro w ⟨rfl | ⟨hw, hw'⟩, hwS⟩
   exacts [Or.inl rfl, Or.inr ⟨(hT w.2 hwS).1 hw, hw'⟩]
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- A broken configuration `(z, x)` with a neighbourhood among the records of the trees of `T`
+homeomorphic to a half-open interval `[0, δ)`, with `(z, x)` corresponding to `0`, is a limit of
+records of trees: `x` lies in the closure of `T`. -/
+theorem mem_closure_of_exists_homeomorph_Ico {T : Set (ℝ × M)} {Q : M × (ℝ × M) → Prop} {z : M}
+    {x : ℝ × M}
+    (h : ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (z, x) ∧
+      N ⊆ insert (z, x) {w | w.2 ∈ T ∧ Q w} ∧ N ∈ 𝓝[insert (z, x) {w | w.2 ∈ T ∧ Q w}] (z, x)) :
+    x ∈ closure T := by
+  obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h
+  -- Away from `0`, the arc records trees of `T`, and it starts at `(z, x)`.
+  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
+    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
+    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+
+/-- **Half-open charts transfer along homeomorphisms.** If `z` has a neighbourhood in
+`insert z B` contained in `insert z A` and homeomorphic to a half-open interval `[0, δ)`, with `z`
+corresponding to `0`, then the same holds for `κ z`, `A'` and `B'`, for a homeomorphism `κ`
+carrying `A` and `B` onto `A'` and `B'`. -/
+theorem exists_homeomorph_Ico_of_homeomorph {X X' : Type*} [TopologicalSpace X]
+    [TopologicalSpace X'] (κ : X ≃ₜ X') {z : X} {A B : Set X} {A' B' : Set X'}
+    (hA : ∀ w, w ∈ A ↔ κ w ∈ A') (hB : ∀ w, w ∈ B ↔ κ w ∈ B')
+    (h : ∃ (N : Set X) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = z ∧ N ⊆ insert z A ∧ N ∈ 𝓝[insert z B] z) :
+    ∃ (N : Set X') (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X') = κ z ∧ N ⊆ insert (κ z) A' ∧
+        N ∈ 𝓝[insert (κ z) B'] (κ z) := by
+  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
+  have hset {C : Set X} {C' : Set X'} (hC : ∀ w, w ∈ C ↔ κ w ∈ C') :
+      insert z C = κ ⁻¹' insert (κ z) C' := by
+    ext w
+    rw [mem_preimage, mem_insert_iff, mem_insert_iff, κ.injective.eq_iff, hC]
+  rw [hset hA] at hN
+  rw [hset hB] at hNw
+  have hmap := Filter.image_mem_map (m := κ) hNw
+  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage] at hmap
+  exact ⟨κ '' N, δ, hδ, e.trans (κ.image N), by simp [he],
+    (image_mono hN).trans (κ.image_preimage _).subset, hmap⟩
+
+/-! ### Trees broken at the root -/
+
+namespace IsAdaptedPseudoGradient.IsMorseSmaleTree
+
+variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
+  {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
+  {p a q r s a₁ : M} {x : ℝ × M}
 
 /-- **Trees broken at the root are endpoints.** For Morse–Smale trees, with `X₀` Morse–Smale and
 `f₀` Morse, let `a₁` be a point of a trajectory of `X₀` from `p` to a critical point `a` with
@@ -474,12 +524,8 @@ theorem mem_closure_morseTreeSlice_of_root (h : IsMorseSmaleTree hX₀ hX₁ hX�
       manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)
     (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a q r s) :
-    x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
-  obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_root h₀ hf₀ hpa haqrs ha₁ hx
-  -- Away from `0`, the arc records trees from `p`, and it starts at `(a₁, x)`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+    x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :=
+  mem_closure_of_exists_homeomorph_Ico (h.exists_homeomorph_Ico_of_root h₀ hf₀ hpa haqrs ha₁ hx)
 
 end IsAdaptedPseudoGradient.IsMorseSmaleTree
 

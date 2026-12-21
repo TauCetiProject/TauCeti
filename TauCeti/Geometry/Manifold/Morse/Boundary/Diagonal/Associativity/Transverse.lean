@@ -47,6 +47,13 @@ of the four sets at `v` are in general position. This is preserved by rotating t
 `Φ x = v`, whose derivative at `x` is the identity on `0 × T_v M`, transverse with a moving length
 (`TauCeti.IsTreeTransverseAt.of_snd_bot`).
 
+Transversality of a tree map is unchanged by exchanging the two sets at the root vertex or at the
+inner vertex (`TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`).
+If `Ψ (t, Φ (t, v)) = v`, the tree `(t, v)` of `Φ`, with root vertex `v` and inner vertex
+`Φ (t, v)`, is the tree `(t, Φ (t, v))` of `Ψ`, with the two vertices exchanged, and transversality
+of the tree map of `Φ` to `A × B × C × C'` gives that of `Ψ` to `C × C' × A × B`
+(`TauCeti.IsTreeTransverseAt.reverse`).
+
 **The Morse–Smale condition for trees.** The data are **Morse–Smale for trees**
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`) when at every point `(t, v)` of every tree
 slice the tree map is transverse: for `t < 0` the map `(t, v) ↦ Φ_Y^{-t}(v)` with the sets
@@ -101,6 +108,10 @@ family of maps.
   `TauCeti.IsTreeTransverseAt.not_accPt`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
   transversality at a four-valent vertex.
+* `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
+  the two sets at the root vertex or at the inner vertex.
+* `TauCeti.IsTreeTransverseAt.reverse`: reading a tree from its inner vertex, with the inverse
+  tree map.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -233,6 +244,82 @@ theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥
   refine Submodule.mem_sup.2 ⟨_, ⟨((0 : ℝ), w), hv, rfl⟩, (z₁, z₄, z₂, z₃),
     ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
   exact congrArg (· + (z₁, z₄, z₂, z₃)) (hsnd w)
+
+/-- **Exchanging the two sets at the root vertex.** Transversality of a tree map to `A × B × C × C'`
+gives it to `B × A × C × C'`. -/
+theorem IsTreeTransverseAt.swap_root (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    IsTreeTransverseAt E Φ P B A C C' x := by
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rintro ⟨a, b, c, d⟩ -
+  obtain ⟨_, ⟨v, hv, rfl⟩, ⟨z₁, z₂, z₃, z₄⟩, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (b, a, c, d))))
+  refine Submodule.mem_sup.2 ⟨_, ⟨v, hv, rfl⟩, (z₂, z₁, z₃, z₄), ⟨hz.2.1, hz.1, hz.2.2⟩, ?_⟩
+  -- The image of `v` is `(v.2, v.2, dΦ v, dΦ v)`, whose last two components lie in the tangent
+  -- space at `Φ x`, which is `E` only by definition; restate it in `E × E × E × E`.
+  change ((v.2, v.2, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x v,
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x v) : E × E × E × E) + _ = _ at hyz ⊢
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz ⊢
+  exact ⟨hyz.2.1, hyz.1, hyz.2.2⟩
+
+/-- **Exchanging the two sets at the inner vertex.** Transversality of a tree map to
+`A × B × C × C'` gives it to `A × B × C' × C`. -/
+theorem IsTreeTransverseAt.swap_inner (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    IsTreeTransverseAt E Φ P A B C' C x := by
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rintro ⟨a, b, c, d⟩ -
+  obtain ⟨_, ⟨v, hv, rfl⟩, ⟨z₁, z₂, z₃, z₄⟩, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (a, b, d, c))))
+  refine Submodule.mem_sup.2 ⟨_, ⟨v, hv, rfl⟩, (z₁, z₂, z₄, z₃),
+    ⟨hz.1, hz.2.1, hz.2.2.2, hz.2.2.1⟩, ?_⟩
+  -- The image of `v` is `(v.2, v.2, dΦ v, dΦ v)`, whose last two components lie in the tangent
+  -- space at `Φ x`, which is `E` only by definition; restate it in `E × E × E × E`.
+  change ((v.2, v.2, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x v,
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x v) : E × E × E × E) + _ = _ at hyz ⊢
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz ⊢
+  obtain ⟨h₃, h₄⟩ := Prod.ext_iff.1 hyz.2.2
+  exact ⟨hyz.1, hyz.2.1, Prod.ext h₄ h₃⟩
+
+/-- **Reading a tree from its inner vertex.** Let `Ψ` undo `Φ` at each length,
+`Ψ (t, Φ (t, v)) = v`. If the tree map of `Φ` is transverse at `x` to `A × B × C × C'`, then the
+tree map of `Ψ` is transverse at `(x.1, Φ x)` to `C × C' × A × B`: the tree with root vertex `x.2`
+and inner vertex `Φ x` is read as a tree with root vertex `Φ x` and inner vertex `x.2`. -/
+theorem IsTreeTransverseAt.reverse {Ψ : ℝ × M → M} (h : IsTreeTransverseAt E Φ P A B C C' x)
+    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x)
+    (hΨ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ (x.1, Φ x))
+    (hΨΦ : ∀ y : ℝ × M, Ψ (y.1, Φ y) = y.2) :
+    IsTreeTransverseAt E Ψ P C C' A B (x.1, Φ x) := by
+  -- Differentiating `Ψ (y.1, Φ y) = y.2` at `x` gives `dΨ (τ, dΦ (τ, w)) = w`.
+  have hcomp := hΨ.hasMFDerivAt.comp x ((hasMFDerivAt_fst x).prodMk hΦ.hasMFDerivAt)
+  rw [show Ψ ∘ (fun y : ℝ × M ↦ (y.1, Φ y)) = Prod.snd from funext hΨΦ] at hcomp
+  have hd (v : ℝ × E) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ (x.1, Φ x)
+      (v.1, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x v) = v.2 :=
+    (DFunLike.congr_fun hcomp.mfderiv v).symm.trans (mfderiv_snd_apply x v)
+  have hT (S : Set M) : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S (Ψ (x.1, Φ x))) =
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S x.2) := by
+    rw [hΨΦ x]
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rintro ⟨a, b, c, d⟩ -
+  -- Decompose `(c, d, a, b)` for the tree map of `Φ`, and permute the decomposition.
+  obtain ⟨_, ⟨⟨τ, w⟩, hv, rfl⟩, ⟨z₁, z₂, z₃, z₄⟩, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (c, d, a, b))))
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w)),
+    Submodule.mem_prod.2 ⟨(Submodule.mem_prod.1 hv).1, Submodule.mem_top⟩, rfl⟩,
+    (z₃, z₄, z₁, z₂), ⟨hz.2.2.1, hz.2.2.2, (hT A).symm ▸ hz.1, (hT B).symm ▸ hz.2.1⟩, ?_⟩
+  -- The image of `(τ, w)` under the tree map of `Φ` is `(w, w, u, u)` with `u = dΦ (τ, w)`, and
+  -- that of `(τ, u)` under the tree map of `Ψ` is `(u, u, w, w)`; restate both in `E × E × E × E`,
+  -- as in `TauCeti.snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk`.
+  change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w),
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w)) : E × E × E × E) + _ = _ at hyz
+  change ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w),
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w),
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ (x.1, Φ x)
+      (τ, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w)),
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ (x.1, Φ x)
+      (τ, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w))) : E × E × E × E) + _ = _
+  rw [hd (τ, w)]
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz
+  obtain ⟨h₃, h₄⟩ := Prod.ext_iff.1 hyz.2.2
+  exact Prod.ext h₃ (Prod.ext h₄ (Prod.ext hyz.1 hyz.2.1))
 
 variable [FiniteDimensional ℝ E]
 
