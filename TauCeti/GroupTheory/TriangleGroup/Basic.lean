@@ -81,6 +81,12 @@ def triangleRelators (a b c : ℕ) : Set (FreeGroup (Fin 3)) :=
 /-- The oriented triangle group `Δ(a, b, c) = ⟨x, y, z | x ^ a, y ^ b, z ^ c, z * y * x⟩`. -/
 abbrev TriangleGroup (a b c : ℕ) : Type := PresentedGroup (triangleRelators a b c)
 
+/-- Membership in the relators of the `(a, b, c)` triangle group. -/
+theorem mem_triangleRelators {a b c : ℕ} {r : FreeGroup (Fin 3)} :
+    r ∈ triangleRelators a b c ↔
+      r = of 0 ^ a ∨ r = of 1 ^ b ∨ r = of 2 ^ c ∨ r = of 2 * of 1 * of 0 := by
+  simp [triangleRelators]
+
 /-- The relators of the two-generator presentation `⟨x, y | x ^ a, y ^ b, (y * x) ^ c⟩` of the
 triangle group, in `FreeGroup (Fin 2)`. -/
 def twoGeneratorTriangleRelators (a b c : ℕ) : Set (FreeGroup (Fin 2)) :=
@@ -99,6 +105,18 @@ def y : TriangleGroup a b c := PresentedGroup.of 1
 /-- The third distinguished generator of `Δ(a, b, c)`, of order dividing `c`; it equals
 `(y * x)⁻¹` (`TauCeti.TriangleGroup.z_eq`). -/
 def z : TriangleGroup a b c := PresentedGroup.of 2
+
+/-- The image of the first free generator in `Δ(a, b, c)` is `x`. -/
+theorem mk_of_zero : PresentedGroup.mk (triangleRelators a b c) (of 0) = x a b c := by
+  rw [x, PresentedGroup.of]
+
+/-- The image of the second free generator in `Δ(a, b, c)` is `y`. -/
+theorem mk_of_one : PresentedGroup.mk (triangleRelators a b c) (of 1) = y a b c := by
+  rw [y, PresentedGroup.of]
+
+/-- The image of the third free generator in `Δ(a, b, c)` is `z`. -/
+theorem mk_of_two : PresentedGroup.mk (triangleRelators a b c) (of 2) = z a b c := by
+  rw [z, PresentedGroup.of]
 
 /-- The first distinguished generator satisfies the first power relation. -/
 @[simp]

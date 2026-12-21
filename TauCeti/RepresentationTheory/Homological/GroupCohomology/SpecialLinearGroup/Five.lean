@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.OfGL
-import all TauCeti.GroupTheory.TriangleGroup.Basic
+import TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 import TauCeti.Algebra.Group.Subgroup.ZPowers
@@ -105,9 +105,12 @@ private theorem triangleValues_mem (a b c : k) :
     triangleValues k a b c ∈ ⨅ r ∈ triangleRelators 2 3 5,
       LinearMap.ker (foxMap ((triangleAd k).comp (PresentedGroup.mk _)) r) := by
   let σ := (triangleAd k).comp (PresentedGroup.mk (triangleRelators 2 3 5))
-  have hx : σ (FreeGroup.of 0) = triangleAd k (x 2 3 5) := rfl
-  have hy : σ (FreeGroup.of 1) = triangleAd k (y 2 3 5) := rfl
-  have hz : σ (FreeGroup.of 2) = triangleAd k (z 2 3 5) := rfl
+  have hx : σ (FreeGroup.of 0) = triangleAd k (x 2 3 5) :=
+    by simp only [σ, MonoidHom.comp_apply, mk_of_zero]
+  have hy : σ (FreeGroup.of 1) = triangleAd k (y 2 3 5) :=
+    by simp only [σ, MonoidHom.comp_apply, mk_of_one]
+  have hz : σ (FreeGroup.of 2) = triangleAd k (z 2 3 5) :=
+    by simp only [σ, MonoidHom.comp_apply, mk_of_two]
   have zero_of_matrix (v : adSpace k)
       (hv : (v : Matrix (Fin 2) (Fin 2) k) = !![0, 0; 0, 0]) : v = 0 := by
     apply Subtype.ext
@@ -117,7 +120,7 @@ private theorem triangleValues_mem (a b c : k) :
   simp only [Submodule.mem_iInf, LinearMap.mem_ker]
   intro r hr
   change foxMap σ r (triangleValues k a b c) = 0
-  simp only [triangleRelators, Set.mem_insert_iff, Set.mem_singleton_iff] at hr
+  rw [mem_triangleRelators] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · simp only [pow_two, foxMap_mul, foxMap_of, hx]
     apply zero_of_matrix
@@ -155,8 +158,9 @@ theorem surjective_cocycles₁_apply_adZeroRepresentation_transvection :
     simp [zValue]
   let f := (presentedCocyclesEquiv (triangleAd k)).symm
     ⟨triangleValues k a b c, triangleValues_mem k a b c⟩
-  have hf : f (z 2 3 5) = zValue k a b c :=
-    presentedCocyclesEquiv_symm_apply_of (triangleAd k)
+  have hf : f (z 2 3 5) = zValue k a b c := by
+    rw [← mk_of_two]
+    exact presentedCocyclesEquiv_symm_apply_of (triangleAd k)
       ⟨triangleValues k a b c, triangleValues_mem k a b c⟩ 2
   -- Pull the cocycle back along SL₂ → PSL₂ ≃ Δ.
   let q := equivPSLTwoFive.symm.toMonoidHom.comp (QuotientGroup.mk' (Subgroup.center SL(2, ZMod 5)))
@@ -170,7 +174,7 @@ theorem surjective_cocycles₁_apply_adZeroRepresentation_transvection :
   refine ⟨groupCohomology.mapCocycles₁ q φ f, ?_⟩
   dsimp only
   rw [groupCohomology.mapCocycles₁_apply]
-  change f (q U) = V
+  simp only [φ, Rep.hom_ofHom, LinearMap.toIntertwiningMap, LinearMap.id_apply]
   rw [hq, hf, hv]
 
 /-- Restriction to any subgroup of order five induces a bijection on `H¹` of the trace-zero
