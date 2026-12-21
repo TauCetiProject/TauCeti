@@ -82,7 +82,11 @@ For a skew-adjoint `j` squaring to `-1` on a Euclidean plane, the coordinates
 the Kähler form of the orientation whose quarter turn is `j`
 (`TauCeti.exists_orientation_frameCoord_eq_kahler`). So they have norm `‖a‖ ‖v‖`
 (`TauCeti.norm_frameCoord`), and a change of frame multiplies them by `conj (c_a(b)) / ‖a‖²`
-(`TauCeti.conj_frameCoord_mul_frameCoord`).
+(`TauCeti.conj_frameCoord_mul_frameCoord`). When the plane is a complex line and `j` is
+multiplication by `i`, the coordinate of `c a` is `c ‖a‖²` (`TauCeti.frameCoord_smul_self`), and
+every vector is its coordinate in the frame of a unit vector `a` times `a`
+(`TauCeti.frameCoord_smul_eq_of_norm_eq_one`): the frame coordinates are the complex coordinates in
+the complex-linear frame `t ↦ t a`.
 -/
 
 public section
@@ -429,6 +433,45 @@ theorem frameCoord_ne_zero (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)
   obtain ⟨o, ho⟩ := exists_orientation_frameCoord_eq_kahler hj hjj
   rw [ho]
   exact o.kahler_ne_zero ha hv
+
+section ComplexModule
+
+variable [Module ℂ W] [IsScalarTower ℝ ℂ W]
+
+/-- When `j` is multiplication by `i`, the coordinate of `c a` in the frame `(a, j a)` is
+`c ‖a‖²`. -/
+theorem frameCoord_smul_self (hjI : ∀ v, j v = Complex.I • v)
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (c : ℂ) (a : W) :
+    frameCoord j a (c • a) = c * (‖a‖ : ℂ) ^ 2 := by
+  have hc : c • a = c.re • a + c.im • j a := by
+    conv_lhs => rw [← Complex.re_add_im c]
+    rw [add_smul, mul_smul, ← hjI, ← smul_one_smul ℂ c.re a, ← smul_one_smul ℂ c.im (j a),
+      Complex.real_smul, Complex.real_smul, mul_one, mul_one]
+  have hja : frameCoord j a (j a) = (‖a‖ : ℂ) ^ 2 * Complex.I := by
+    have hjj : ∀ v, j (j v) = -v := fun v ↦ by simp [hjI, smul_smul]
+    rw [frameCoord_def, real_inner_comm, inner_apply_self_eq_zero_of_skew hj,
+      real_inner_self_eq_norm_sq, norm_apply_of_skew_of_sq_neg_id hj hjj]
+    push_cast
+    ring
+  rw [hc, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, frameCoord_self hj,
+    hja]
+  conv_rhs => rw [← Complex.re_add_im c]
+  ring
+
+/-- **Coordinates in a unitary frame.** On a real inner product plane whose complex structure `j`
+is multiplication by `i`, every vector is its coordinate in the frame `(a, j a)` of a unit vector
+`a` times `a`. -/
+theorem frameCoord_smul_eq_of_norm_eq_one (hjI : ∀ v, j v = Complex.I • v)
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
+    (ha : ‖a‖ = 1) (v : W) : frameCoord j a v • a = v := by
+  have hjj : ∀ v, j (j v) = -v := fun v ↦ by simp [hjI, smul_smul]
+  have hON := orthonormal_self_apply_of_skew_of_sq_neg_id hj hjj ha
+  conv_rhs => rw [hON.eq_inner_smul_add_inner_smul hW v]
+  rw [frameCoord_def, add_smul, mul_smul, ← hjI, ← smul_one_smul ℂ (inner ℝ a v) a,
+    ← smul_one_smul ℂ (inner ℝ (j a) v) (j a), Complex.real_smul, Complex.real_smul, mul_one,
+    mul_one]
+
+end ComplexModule
 
 end TauCeti
 
