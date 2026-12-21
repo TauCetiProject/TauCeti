@@ -50,7 +50,7 @@ theorem localOrder_maximalIdeal_eq_one : (IsLocalRing.maximalIdeal S).localOrder
   localOrder_maximalIdeal_eq_one_of_not_isField (IsDiscreteValuationRing.not_isField S)
 
 /-- The `n`th power of the maximal ideal of a discrete valuation ring has local order `n`. -/
-theorem localOrder_maximalIdeal_pow (n : ℕ) :
+@[simp] theorem localOrder_maximalIdeal_pow (n : ℕ) :
     (IsLocalRing.maximalIdeal S ^ n).localOrder = n := by
   exact localOrder_maximalIdeal_pow_of_ne_bot
     (pow_ne_zero n (IsDiscreteValuationRing.not_a_field S))

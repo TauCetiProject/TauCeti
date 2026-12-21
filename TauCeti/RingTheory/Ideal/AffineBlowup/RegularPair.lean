@@ -104,17 +104,25 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.ker_aeval_divBy
   rw [← map_uniqueAlgEquiv_linearRelation a g, ← hm]
   exact (map_comap_of_surjective (e : MvPolynomial (Fin 1) R →+* R[X]) e.surjective _).symm
 
+private theorem ofList_cons_ofFn_fin_one (a g : R) :
+    ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := by
+  simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g
+
+private theorem _root_.RingTheory.Sequence.IsWeaklyRegular.cons_ofFn_fin_one
+    (hag : IsWeaklyRegular R [a, g]) : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by
+  simpa using hag
+
 /-- **The affine blowup algebra of a regular pair.** Let `a, g` be a weakly regular sequence on
 `R`: `a` is a nonzerodivisor on `R` and `g` is a nonzerodivisor on `R ⧸ (a)`. Then `X ↦ g/a` is
 an isomorphism from `R[X] ⧸ (aX - g)` onto the affine blowup algebra `R[g/a] = R[(a, g)/a]`
 inside a localization `S` of `R` away from `a`. -/
 noncomputable def adjoinRootEquivAffineBlowup (hag : IsWeaklyRegular R [a, g]) :
     AdjoinRoot (C a * X - C g) ≃ₐ[R] (span {a, g}).affineBlowup a S := by
-  have hag' : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
+  have hag' := hag.cons_ofFn_fin_one
   exact (adjoinRootEquivMvPolynomialQuot a g).trans
     ((TauCeti.mvPolynomialQuotEquivAffineBlowup S hag').trans
       (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S)
-        (by simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g))))
+        (ofList_cons_ofFn_fin_one a g))))
 
 /-- The isomorphism `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` evaluates polynomials at `g/a`. -/
 @[simp]
@@ -144,7 +152,7 @@ private noncomputable def exceptionalPairEquiv (hag : IsWeaklyRegular R [a, g])
     {e : (I.affineBlowup a S ⧸ span {algebraMap R (I.affineBlowup a S) a}) ≃ₐ[R] (R ⧸ I)[X] //
       ∀ hg : g ∈ I, e (Ideal.Quotient.mk _ ⟨divBy g a, divBy_mem_affineBlowup hg⟩) = X} := by
   subst I
-  have hs : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
+  have hs := hag.cons_ofFn_fin_one
   refine ⟨(TauCeti.affineBlowupQuotEquivMvPolynomial S hs).trans
     ((MvPolynomial.uniqueAlgEquiv _ (Fin 1)).restrictScalars R), fun hg ↦ ?_⟩
   rw [AlgEquiv.trans_apply, TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S hs 0]
@@ -159,8 +167,7 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
     ((span {a, g}).affineBlowup a S ⧸
         span {algebraMap R ((span {a, g}).affineBlowup a S) a}) ≃ₐ[R]
       (R ⧸ span {a, g})[X] :=
-  (exceptionalPairEquiv S hag (span {a, g})
-    (by simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g)).val
+  (exceptionalPairEquiv S hag (span {a, g}) (ofList_cons_ofFn_fin_one a g)).val
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/
 @[simp]
@@ -168,9 +175,8 @@ theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]
     affineBlowupQuotEquivPolynomial S hag
         (Ideal.Quotient.mk _ ⟨divBy g a, divBy_mem_affineBlowup
           (subset_span (Set.mem_insert_of_mem a rfl))⟩) = X := by
-  exact (exceptionalPairEquiv S hag (span {a, g})
-    (by simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g)).property
-      (subset_span (Set.mem_insert_of_mem a rfl))
+  exact (exceptionalPairEquiv S hag (span {a, g}) (ofList_cons_ofFn_fin_one a g)).property
+    (subset_span (Set.mem_insert_of_mem a rfl))
 
 /-- **Closed points of the exceptional fibre have height two.** Let `a, g` be a weakly regular
 sequence on a Noetherian ring `R` generating a maximal ideal, and let `S` be a localization of `R`
@@ -186,9 +192,8 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal_of
     isNoetherianRing_of_ringEquiv _ (adjoinRootEquivAffineBlowup S hag).toRingEquiv
   let := Quotient.field (span {a, g})
   let e := (affineBlowupQuotEquivPolynomial S hag).toRingEquiv
-  have hg : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
-  have := TauCeti.isPrime_span_algebraMap_affineBlowup S
-    (by simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g) hg
+  have := TauCeti.isPrime_span_algebraMap_affineBlowup S (ofList_cons_ofFn_fin_one a g)
+    hag.cons_ofFn_fin_one
   -- It is strictly contained in `q`, since the affine line is not a field.
   have hlt : span {algebraMap R ((span {a, g}).affineBlowup a S) a} < q := by
     refine lt_of_le_of_ne ((span_singleton_le_iff_mem _).mpr hq) fun h ↦ ?_

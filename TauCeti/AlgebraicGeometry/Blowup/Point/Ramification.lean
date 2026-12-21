@@ -113,7 +113,7 @@ theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
     exact hne rfl
   obtain ⟨m, hm⟩ := IsLocalRing.exists_ringKrullDim_eq_succ_of_maximalIdeal_ne_bot hξ
   obtain ⟨U, hξU, s, hof, hreg⟩ :=
-    exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton_ideal hm
+    exists_affineOpen_vanishingIdeal_closure_singleton_and_isWeaklyRegular_cons_succAbove hm
   obtain ⟨_, j, _, ⟨p, rfl⟩, hchart⟩ :=
     I.exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular R U (hz.symm ▸ hξU) s hof hreg
   have hcm : c = m + 1 := by exact_mod_cast (hdim.symm.trans hm)
