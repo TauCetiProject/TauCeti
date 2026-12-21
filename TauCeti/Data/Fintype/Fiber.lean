@@ -13,6 +13,7 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.Perm.DomMulAct
 import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
@@ -34,12 +35,18 @@ covering the range is weighted by its occurrence count.
 * `Function.occCount_of_injective`: an injective function has count one on its range
   and zero outside.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
-* `Function.occCount_eq_card_preimage`: the count as the cardinality of a singleton preimage.
+* `Function.occCount_eq_card_preimage`, `Function.occCount_eq_ncard`: the count as the cardinality
+  of a singleton preimage, or of the set of indices taking the value.
 * `Function.prod_occCount_pow` and its additive form `Function.sum_occCount_nsmul`:
   regroup a product or sum by counting the occurrences of each value.
 * `Function.occCount_castSucc`, `Function.occCount_succ`, `Function.occCount_removeNth`: split off
   the last, the first or any position;
   `Function.occCount_append`: counts in a concatenation.
+* `Function.card_forall_occCount_eq_eq_zero`, `Function.card_forall_occCount_eq_fin_succ`,
+  `Function.card_forall_occCount_eq_compl_singleton`: counting the families with prescribed
+  occurrence counts. There are none on fewer indices than values if every count is positive; the
+  sequences of length `m + 1` sort by their first entry; and a value that does not occur can be
+  removed from the target.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
@@ -134,6 +141,11 @@ theorem occCount_eq_card_preimage (f : X → S) (y : S) :
   exact Nat.card_congr (Equiv.subtypeEquivRight fun x => by
     simp only [Set.mem_preimage, Set.mem_singleton_iff])
 
+/-- Occurrence counts are the `Set.ncard` of the set of indices taking the given value. -/
+theorem occCount_eq_ncard (f : X → S) (y : S) : occCount f y = {x | f x = y}.ncard := by
+  rw [occCount_def, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ => Set.mem_ofPred.symm)
+
 /-- A value outside the range has occurrence count zero. -/
 @[simp]
 theorem occCount_of_notMem_range (f : X → S) (y : S) (h : y ∉ Set.range f) :
@@ -217,6 +229,56 @@ theorem occCount_append {m n : ℕ} (u : Fin m → S) (v : Fin n → S) (a : S) 
     occCount (Fin.append u v) a = occCount u a + occCount v a := by
   classical
   simp only [occCount_eq_sum, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- If every prescribed count is positive, no family on fewer indices than there are values has
+these occurrence counts: such a family attains every value. -/
+theorem card_forall_occCount_eq_eq_zero (h : Nat.card X < Nat.card S) {k : S → ℕ}
+    (hk : ∀ y, k y ≠ 0) : Nat.card {f : X → S // ∀ y, occCount f y = k y} = 0 := by
+  have : IsEmpty {f : X → S // ∀ y, occCount f y = k y} := by
+    refine ⟨fun f => ?_⟩
+    have hf (y : S) : occCount f.val y ≠ 0 := (f.property y).trans_ne (hk y)
+    -- `X` is finite, as the finitely many fibres of `f` are finite.
+    have : Finite S := (Nat.card_pos_iff.1 (Nat.zero_lt_of_lt h)).2
+    have (y : S) : Finite {x // f.val x = y} := Nat.finite_of_card_ne_zero (hf y)
+    have : Finite X := Finite.of_equiv _ (Equiv.sigmaFiberEquiv f.val)
+    exact h.not_ge (Nat.card_le_card_of_surjective f.val fun y =>
+      (occCount_pos f.val y).1 (Nat.pos_of_ne_zero (hf y)))
+  exact Nat.card_of_isEmpty
+
+/-- Sorting the sequences of length `m + 1` with prescribed occurrence counts by their first
+entry `u`: the remaining entries have the prescribed counts, lowered by one at `u`. -/
+theorem card_forall_occCount_eq_fin_succ [Fintype S] [DecidableEq S] (m : ℕ) (k : S → ℕ) :
+    Nat.card {f : Fin (m + 1) → S // ∀ y, occCount f y = k y} =
+      ∑ u, Nat.card {g : Fin m → S // ∀ y, occCount g y + (if y = u then 1 else 0) = k y} := by
+  rw [← Nat.card_sigma]
+  refine Nat.card_congr (((Fin.consEquiv fun _ => S).symm.subtypeEquiv fun f => ?_).trans
+    (Equiv.subtypeProdEquivSigmaSubtype fun (u : S) (g : Fin m → S) =>
+      ∀ y, occCount g y + (if y = u then 1 else 0) = k y))
+  -- Splitting off the first entry `f 0` leaves the occurrences in the tail `f ∘ Fin.succ`.
+  simp only [Fin.consEquiv_symm_apply, ← occCount_succ f, Fin.tail_def, Function.comp_def,
+    @eq_comm _ (f 0)]
+
+/-- A finite family in which the value `z` does not occur is a family with values in `{z}ᶜ`, with
+the same occurrence counts. -/
+theorem card_forall_occCount_eq_compl_singleton [Finite X] {z : S} (c : S → ℕ) (hc : c z = 0) :
+    Nat.card {g : X → S // ∀ y, occCount g y = c y} =
+      Nat.card {g : X → ({z}ᶜ : Set S) // ∀ w, occCount g w = c w} := by
+  have hval (g : X → ({z}ᶜ : Set S)) (w : ({z}ᶜ : Set S)) :
+      occCount (fun x => (g x : S)) w = occCount g w :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun _ => Subtype.ext_iff.symm)
+  have hne (g : X → S) (hg : occCount g z = 0) (x : X) : g x ≠ z := fun h =>
+    ((occCount_pos g z).2 ⟨x, h⟩).ne' hg
+  refine Nat.card_congr
+    { toFun g := ⟨fun x => ⟨g.val x, hne g.val ((g.property z).trans hc) x⟩,
+        fun w => (hval _ w).symm.trans (g.property w)⟩
+      invFun g := ⟨fun x => g.val x, fun y => ?_⟩
+      left_inv g := rfl
+      right_inv g := rfl }
+  by_cases hy : y = z
+  · subst hy
+    exact hc ▸ occCount_of_notMem_range _ _ fun ⟨x, hx⟩ =>
+      Set.mem_compl_singleton_iff.1 (g.val x).property hx
+  · exact (hval g.val ⟨y, hy⟩).trans (g.property ⟨y, hy⟩)
 
 /-- Two finite families with equal occurrence counts are related by a bijection of their
 index types. -/
