@@ -36,7 +36,7 @@ extension under these maps.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationMap`: the induced continuous map.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph`: the homeomorphism induced by
   mutually inverse simplicial maps; in barycentric coordinates it is precomposition with the
-  inverse vertex map (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_coe`).
+  inverse vertex map (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_val`).
 * `TauCeti.OrderedSimplicialComplexCat.realization`: geometric realization as a functor to
   `TopCat`.
 
@@ -304,7 +304,7 @@ theorem realizationHomeomorph_symm
 
 /-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
 with the inverse vertex map. -/
-theorem realizationHomeomorph_coe
+theorem realizationHomeomorph_val
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
     (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)

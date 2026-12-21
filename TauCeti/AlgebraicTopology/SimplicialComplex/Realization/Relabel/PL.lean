@@ -30,7 +30,7 @@ the interface used to transport standard PL charts to a subpolyhedron.
 A simplicial isomorphism is a relabeling along a vertex bijection, so it is PL
 (`PreAbstractSimplicialComplex.SimplicialMap.plHomeomorphic_of_comp_eq_id`). In barycentric
 coordinates its realization homeomorphism is precomposition with the inverse vertex map
-(`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_coe`), a continuous linear map,
+(`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_val`), a continuous linear map,
 so it and its inverse are piecewise affine on the realized polyhedra
 (`PreAbstractSimplicialComplex.SimplicialMap.exists_isPiecewiseAffineOn_realizationHomeomorph`).
 
@@ -272,7 +272,7 @@ variable [DecidableEq α] [DecidableEq β] (f : SimplicialMap K.toPreAbstractSim
 /-- **Simplicial isomorphisms are PL.** Read in the coordinates of the vertex types, the
 realization of a simplicial isomorphism and its inverse are piecewise affine on the realized
 polyhedra: they are the restrictions of the continuous linear maps of precomposition with the
-inverse vertex maps (`realizationHomeomorph_coe`), so they are affine on each simplex, and in
+inverse vertex maps (`realizationHomeomorph_val`), so they are affine on each simplex, and in
 fact globally. The complexes need not be finite. -/
 theorem exists_isPiecewiseAffineOn_realizationHomeomorph :
     ∃ F : (α → ℝ) → (β → ℝ), ∃ G : (β → ℝ) → (α → ℝ),
@@ -286,10 +286,10 @@ theorem exists_isPiecewiseAffineOn_realizationHomeomorph :
       (Pi.compRightL ℝ (fun _ : β ↦ ℝ) f).toContinuousAffineMap _,
     fun x => by
       rw [ContinuousLinearMap.coe_toContinuousAffineMap]
-      exact (realizationHomeomorph_coe f g hgf hfg x).symm,
+      exact (realizationHomeomorph_val f g hgf hfg x).symm,
     fun y => by
       rw [ContinuousLinearMap.coe_toContinuousAffineMap, realizationHomeomorph_symm]
-      exact (realizationHomeomorph_coe g f hfg hgf y).symm⟩
+      exact (realizationHomeomorph_val g f hfg hgf y).symm⟩
 
 end SimplicialMap
 
