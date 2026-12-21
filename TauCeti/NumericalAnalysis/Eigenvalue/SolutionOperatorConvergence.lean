@@ -103,8 +103,7 @@ theorem tendsto_apply_of_tendsto_inclusion_apply (P : CompactFormPair ℝ V H) {
   simpa [norm_sub_rev] using hnorm
 
 /-- For a coercive pair, the solution maps are controlled by the solution operators:
-`‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`. This is the energy identity
-`a(S₀ f - S f, S₀ f - S f) = ⟪f, j (S₀ f - S f)⟫` together with `α ‖u‖² ≤ a(u, u)`. -/
+`‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`. -/
 theorem norm_solutionMap_sub_le_sqrt (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V}
     (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) :
@@ -112,6 +111,7 @@ theorem norm_solutionMap_sub_le_sqrt (P : CompactFormPair ℝ V H) {α : ℝ} (h
   refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun f ↦ ?_
   have hT : ‖P.inclusion (S₀ f - S f)‖ ≤ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S‖ * ‖f‖ := by
     simpa [map_sub] using (P.inclusion ∘L S₀ - P.inclusion ∘L S).le_opNorm f
+  -- The energy identity `a(S₀ f - S f, S₀ f - S f) = ⟪f, j (S₀ f - S f)⟫` and coercivity.
   have hle := (hcoer (S₀ f - S f)).trans_eq (P.energy_solutionMap_sub_eq_inner h₀ h f)
   have hin := real_inner_le_norm f (P.inclusion (S₀ f - S f))
   rw [sub_apply, ← Real.sqrt_sq (norm_nonneg f), ← Real.sqrt_mul' _ (sq_nonneg _),

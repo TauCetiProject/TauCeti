@@ -105,15 +105,24 @@ theorem norm_solutionMap_apply_sub_le_directedGap (P : CompactFormPair ℝ V H) 
 
 /-! ### The Rayleigh bound on one test vector -/
 
+/-- The constant `‖a‖ + |μ| ‖j‖² + 2 μ² ‖j‖² / g` of the Rayleigh defect bound on one test
+vector (`energy_add_sub_mul_norm_sq_le`). -/
+private noncomputable def defectConst (P : CompactFormPair ℝ V H) (μ g : ℝ) : ℝ :=
+  ‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 + 2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g
+
+private theorem defectConst_nonneg {μ g : ℝ} (hg : 0 < g) : 0 ≤ P.defectConst μ g := by
+  unfold defectConst
+  positivity
+
 /-- On `z = y + x`, with `x = S (μ j e)` the Galerkin approximation of an eigenvector `e` of
 eigenvalue `μ` and `y ∈ L` with margin `q(y) ≤ (μ - g) ‖j y‖²`, the Rayleigh defect
-`q(z) - μ ‖j z‖²` is at most `-(g / 2) ‖j y‖² + K' ‖x - e‖²`. -/
+`q(z) - μ ‖j z‖²` is at most `-(g / 2) ‖j y‖² + K' ‖x - e‖²`, with `K' = defectConst P μ g`. -/
 private theorem energy_add_sub_mul_norm_sq_le {L : Submodule ℝ V} {S : H →L[ℝ] V}
     (hS : P.IsSolutionMap L S) {μ g : ℝ} (hg : 0 < g) {e y : V} (he : e ∈ P.formEigenspace μ)
     (hyL : y ∈ L) (hy : P.energy y ≤ (μ - g) * ‖P.inclusion y‖ ^ 2) :
     P.energy (y + S (μ • P.inclusion e)) - μ * ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 ≤
-      -(g / 2) * ‖P.inclusion y‖ ^ 2 + (‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 +
-        2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g) * ‖S (μ • P.inclusion e) - e‖ ^ 2 := by
+      -(g / 2) * ‖P.inclusion y‖ ^ 2 + P.defectConst μ g * ‖S (μ • P.inclusion e) - e‖ ^ 2 := by
+  unfold defectConst
   set x := S (μ • P.inclusion e)
   -- Galerkin orthogonality: `a(y, x) = ⟪μ j e, j y⟫ = a(e, y)`.
   have hxy : P.form y x = μ * ⟪P.inclusion e, P.inclusion y⟫_ℝ := by
@@ -178,21 +187,21 @@ private theorem norm_sq_le_and_energy_le {L : Submodule ℝ V} {S₀ S : H →L[
     (h₀ : P.IsSolutionMap ⊤ S₀) (hS : P.IsSolutionMap L S) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {μ g K : ℝ} (hg : 0 < g)
     (hK : ∀ e ∈ P.formEigenspace μ, ‖e‖ ≤ K * ‖P.inclusion e‖)
-    (hsmall : (|μ| * ‖S - S₀‖) ^ 2 * (6 * (‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 +
-      2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g) / g + 3 * ‖P.inclusion‖ ^ 2) ≤ 1 / 2)
+    (hsmall : (|μ| * ‖S - S₀‖) ^ 2 * (6 * P.defectConst μ g / g + 3 * ‖P.inclusion‖ ^ 2) ≤
+      1 / 2)
     {e y : V} (he : e ∈ P.formEigenspace μ) (hyL : y ∈ L)
     (hy : P.energy y ≤ (μ - g) * ‖P.inclusion y‖ ^ 2) :
     ‖P.inclusion e‖ ^ 2 ≤ 2 * (3 + 6 * |μ| / g) * ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 ∧
-      P.energy (y + S (μ • P.inclusion e)) ≤ (μ + 2 * (‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 +
-        2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g) * (‖P.form‖ / α) * K ^ 2 * (3 + 6 * |μ| / g) *
-          directedGap (P.formEigenspace μ) L ^ 2) *
-            ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 := by
+      P.energy (y + S (μ • P.inclusion e)) ≤ (μ + 2 * P.defectConst μ g * (‖P.form‖ / α) * K ^ 2 *
+        (3 + 6 * |μ| / g) * directedGap (P.formEigenspace μ) L ^ 2) *
+          ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 := by
   have hkey := energy_add_sub_mul_norm_sq_le hS hg he hyL hy
   have hgap := P.norm_solutionMap_apply_sub_le_directedGap hα hcoer h₀ hS he
   have hS₀e := h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer he
   set x := S (μ • P.inclusion e)
   set z := y + x
-  set K' := ‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 + 2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g
+  set K' := P.defectConst μ g
+  have hK' : 0 ≤ K' := defectConst_nonneg hg
   set δ := directedGap (P.formEigenspace μ) L
   have hz0 : 0 ≤ P.energy z := (by positivity : 0 ≤ α * ‖z‖ ^ 2).trans (hcoer z)
   have hd : ‖x - e‖ ^ 2 ≤ (|μ| * ‖S - S₀‖) ^ 2 * ‖P.inclusion e‖ ^ 2 := by
@@ -233,16 +242,15 @@ private theorem rayleighMinMax_le_of_testFamily {L : Submodule ℝ V} {S₀ S : 
     (h₀ : P.IsSolutionMap ⊤ S₀) (hS : P.IsSolutionMap L S) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {μ g K : ℝ} (hg : 0 < g)
     (hK : ∀ e ∈ P.formEigenspace μ, ‖e‖ ≤ K * ‖P.inclusion e‖)
-    (hsmall : (|μ| * ‖S - S₀‖) ^ 2 * (6 * (‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 +
-      2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g) / g + 3 * ‖P.inclusion‖ ^ 2) ≤ 1 / 2)
+    (hsmall : (|μ| * ‖S - S₀‖) ^ 2 * (6 * P.defectConst μ g / g + 3 * ‖P.inclusion‖ ^ 2) ≤
+      1 / 2)
     {a m k : ℕ} (hk : a + m = k + 1) {wG : Fin a → V} (hwG : ∀ i, wG i ∈ L)
     (hG : ∀ c : Fin a → ℝ, c ≠ 0 →
       P.energy (∑ i, c i • wG i) < (μ - g) * ‖P.inclusion (∑ i, c i • wG i)‖ ^ 2)
     {uE : Fin m → V} (huE : Orthonormal ℝ fun i ↦ P.inclusion (uE i))
     (hE : ∀ i, uE i ∈ P.formEigenspace μ) :
-    P.rayleighMinMax L k ≤ μ + 2 * (‖P.form‖ + |μ| * ‖P.inclusion‖ ^ 2 +
-        2 * μ ^ 2 * ‖P.inclusion‖ ^ 2 / g) * (‖P.form‖ / α) * K ^ 2 * (3 + 6 * |μ| / g) *
-          directedGap (P.formEigenspace μ) L ^ 2 := by
+    P.rayleighMinMax L k ≤ μ + 2 * P.defectConst μ g * (‖P.form‖ / α) * K ^ 2 *
+      (3 + 6 * |μ| / g) * directedGap (P.formEigenspace μ) L ^ 2 := by
   set w : Fin a ⊕ Fin m → V := Sum.elim wG fun i ↦ S (μ • P.inclusion (uE i))
   have hdecomp (c : Fin a ⊕ Fin m → ℝ) : ∑ x, c x • w x =
       ∑ i, c (.inl i) • wG i + S (μ • P.inclusion (∑ i, c (.inr i) • uE i)) := by
@@ -301,13 +309,15 @@ private theorem exists_pos_forall_energy_sum_lt {u : ℕ → V} {lam : ℕ → �
 
 /-! ### The double order of convergence -/
 
-/-- **Double order of convergence of the Ritz values**, for an ordered family of eigenvectors.
+/-- **Double-order upper bound for the Ritz values**, for an ordered family of eigenvectors.
 Let `P` be a real compact form pair with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let
 `S i` be solution maps on subspaces `L i` whose solution operators converge in norm,
 `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. Let `u₀, …, u_k` be variational eigenvectors with orthonormal
 images `j uₖ` and nondecreasing eigenvalues `λ₀ ≤ ⋯ ≤ λ_k`. Then there is `C` with
 `rayleighMinMax (L i) k ≤ λ_k + C δ(E, L i)²` eventually along `l`, where `δ(E, L i)` is the
-directed gap in `V` from the eigenspace `E` of `λ_k` to `L i`. -/
+directed gap in `V` from the eigenspace `E` of `λ_k` to `L i`. When `u₀, …, u_k` are eigenvectors
+of the first `k + 1` eigenvalues, so that `λ_k` is the `k`-th eigenvalue, this is the double order
+of convergence of the Ritz values (`rayleighMinMax_le_add_sq_directedGap`). -/
 theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ V H) {α : ℝ}
     (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
     (L : ι → Submodule ℝ V) {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
@@ -330,8 +340,8 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
     fun i hi ↦ (hlam' le_rfl (hi.le.trans hk₀)).lt_of_ne (Nat.find_min hex hi)
   obtain ⟨K, -, hK⟩ := P.exists_norm_le_mul_norm_inclusion_of_mem_formEigenspace (lam k)
   have hSconv := P.tendsto_solutionMap_of_tendsto_norm hα hcoer hS₀ hS hconv
-  have hsmall : ∀ᶠ i in l, (|lam k| * ‖S i - S₀‖) ^ 2 * (6 * (‖P.form‖ + |lam k| *
-      ‖P.inclusion‖ ^ 2 + 2 * lam k ^ 2 * ‖P.inclusion‖ ^ 2 / g) / g + 3 * ‖P.inclusion‖ ^ 2) ≤
+  have hsmall : ∀ᶠ i in l,
+      (|lam k| * ‖S i - S₀‖) ^ 2 * (6 * P.defectConst (lam k) g / g + 3 * ‖P.inclusion‖ ^ 2) ≤
         1 / 2 := by
     have h0 := ((tendsto_iff_norm_sub_tendsto_zero.1 hSconv).const_mul |lam k|).pow 2
     rw [mul_zero, zero_pow two_ne_zero] at h0
@@ -361,35 +371,23 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
   simpa [hj] using heq (Nat.find hex + j) (by omega)
 
 /-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
-eventually along `l`: `j ∘ S₀` is injective, so its perturbations `j ∘ S i` are eventually
-injective, hence surjective, and the range of `S i` lies in `L i`. -/
+eventually along `l`. -/
 private theorem eventually_eq_top_of_finiteDimensional [FiniteDimensional ℝ H] {ι : Type*}
     {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
     {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) :
     ∀ᶠ i in l, L i = ⊤ := by
-  -- `S₀ f = 0` makes `f` orthogonal to the dense range of `j`.
+  -- `j ∘ S₀` is injective: `S₀ f = 0` makes `f` orthogonal to the dense range of `j`. Hence its
+  -- perturbations `j ∘ S i` are eventually injective, so surjective, and `range (S i) ≤ L i`.
   have hinj : Function.Injective (P.inclusion ∘L S₀) := by
     refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
     have h0 : S₀ f = 0 := P.injective (by simpa using hf)
     refine inner_self_eq_zero.1 (P.denseRange.induction_on (p := fun x ↦ ⟪f, x⟫_ℝ = 0) f
       (isClosed_eq (continuous_const.inner continuous_id) continuous_const) fun v ↦ ?_)
     rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
-  obtain ⟨K, hK0, hK⟩ :=
-    ((P.inclusion ∘L S₀ : H →L[ℝ] H) : H →ₗ[ℝ] H).injective_iff_antilipschitz.1 hinj
-  have hK0' : (0 : ℝ) < K := hK0
-  filter_upwards [(tendsto_order.1 hconv).2 _ (inv_pos.2 hK0')] with i hi
-  have hinj' : Function.Injective (P.inclusion ∘L S i) := by
-    refine (injective_iff_map_eq_zero _).2 fun f hf ↦
-      norm_eq_zero.1 (le_antisymm ?_ (norm_nonneg f))
-    have h1 : ‖f‖ ≤ K * ‖(P.inclusion ∘L S₀) f‖ := ZeroHomClass.bound_of_antilipschitz _ hK f
-    have h2 : ‖(P.inclusion ∘L S₀) f‖ ≤ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖ * ‖f‖ := by
-      have := (P.inclusion ∘L S₀ - P.inclusion ∘L S i).le_opNorm f
-      rwa [sub_apply, hf, sub_zero] at this
-    have h3 : (K : ℝ) * ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖ < 1 := by
-      have := mul_lt_mul_of_pos_left hi hK0'
-      rwa [mul_inv_cancel₀ hK0'.ne'] at this
-    nlinarith [norm_nonneg f, mul_le_mul_of_nonneg_left h2 hK0'.le]
+  have hT : Tendsto (fun i ↦ P.inclusion ∘L S i) l (𝓝 (P.inclusion ∘L S₀)) :=
+    tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv)
+  filter_upwards [hT.eventually (ContinuousLinearMap.isOpen_injective.mem_nhds hinj)] with i hinj'
   have hsurj :=
     (LinearMap.injective_iff_surjective (f := (P.inclusion ∘L S i : H →ₗ[ℝ] H))).1 hinj'
   refine eq_top_iff.2 fun v _ ↦ ?_
@@ -403,10 +401,7 @@ compact form pair on Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u
 `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. For every `k` there is `C` with
 `rayleighMinMax (L i) k ≤ λ_k + C δ(E, L i)²` eventually along `l`, where
 `λ_k = rayleighMinMax ⊤ k` is the `k`-th eigenvalue of `P` and `δ(E, L i)` is the directed gap in
-`V` from its eigenspace `E` to `L i`.
-
-For infinite-dimensional `H` this is the eigen-family version applied to the ordered eigenbasis of
-the pair; for finite-dimensional `H`, norm convergence forces `L i = V` eventually, and `C = 0`. -/
+`V` from its eigenspace `E` to `L i`. For finite-dimensional `H`, `C = 0` works. -/
 theorem rayleighMinMax_le_add_sq_directedGap [CompleteSpace V] [CompleteSpace H]
     (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
@@ -415,6 +410,8 @@ theorem rayleighMinMax_le_add_sq_directedGap [CompleteSpace V] [CompleteSpace H]
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (k : ℕ) :
     ∃ C, ∀ᶠ i in l, P.rayleighMinMax (L i) k ≤ P.rayleighMinMax ⊤ k +
       C * directedGap (P.formEigenspace (P.rayleighMinMax ⊤ k)) (L i) ^ 2 := by
+  -- Finite-dimensional `H`: `L i = V` eventually. Otherwise: the eigen-family version applied to
+  -- the ordered eigenbasis of the pair.
   by_cases hH : FiniteDimensional ℝ H
   · refine ⟨0, (eventually_eq_top_of_finiteDimensional hS₀ hS hconv).mono fun i hi ↦ ?_⟩
     rw [hi, zero_mul, add_zero]

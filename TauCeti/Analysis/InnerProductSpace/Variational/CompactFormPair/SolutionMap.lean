@@ -188,7 +188,7 @@ theorem energy_solutionMap_sub_eq_inner (P : CompactFormPair ℝ V H) {L : Submo
 
 /-- **The solution map reproduces eigenvectors.** For a coercive pair, `α ‖u‖² ≤ a(u, u)` with
 `α > 0`, the solution map `S₀` on `V` sends `λ j e` to `e` for every variational eigenvector `e` of
-eigenvalue `λ`, `a(e, v) = λ ⟪j e, j v⟫` for every `v`: both solve the same variational equation. -/
+eigenvalue `λ`, `a(e, v) = λ ⟪j e, j v⟫` for every `v`. -/
 theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFormPair ℝ V H}
     {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam) :
