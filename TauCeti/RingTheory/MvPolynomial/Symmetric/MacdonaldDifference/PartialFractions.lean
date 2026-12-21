@@ -94,8 +94,9 @@ private theorem sum_prod_eval_div_add_sum_prod_eval_div_eq_zero {x y : ι → K}
   · rw [Sum.elim_inl, hderiv x y hj, hFz hBx hj, sub_zero]
   · rw [Sum.elim_inr, mul_comm (Lagrange.nodal s x), hderiv y x hj, hFz hBy hj, sub_zero]
 
-/-- The residue at `x j` of the rational function in the proof of
-`sum_prod_mul_sub_div_mul_div_comm` is a constant times the summand for `j` of the left side. -/
+/-- The residue at `z = x j` of
+`∏ i ∈ s, (t z - x i) (t x i - q z) / (z ∏ i ∈ s, (z - x i) (z - x i / q))` is a constant times the
+summand for `j` of the left side of `sum_prod_mul_sub_div_mul_div_comm`. -/
 private theorem prod_div_eq_mul_prod_left {x : ι → K} {q : K} (hq : q ≠ 0) (hq₁ : q - 1 ≠ 0)
     (t : K) {j : ι} (hj : j ∈ s) (hxj : x j ≠ 0) :
     (∏ i ∈ s, (t * x j - x i) * (t * x i - q * x j)) /
@@ -112,9 +113,9 @@ private theorem prod_div_eq_mul_prod_left {x : ι → K} {q : K} (hq : q ≠ 0) 
     rw [h₃]
     field_simp
 
-/-- The residue at `x j / q` of the rational function in the proof of
-`sum_prod_mul_sub_div_mul_div_comm` is minus the constant of `prod_div_eq_mul_prod_left` times the
-summand for `j` of the right side. -/
+/-- The residue at `z = x j / q` of the rational function of `prod_div_eq_mul_prod_left` is minus
+the constant of that lemma times the summand for `j` of the right side of
+`sum_prod_mul_sub_div_mul_div_comm`. -/
 private theorem prod_div_eq_mul_prod_right {x : ι → K} {q : K} (hq : q ≠ 0) (hq₁ : q - 1 ≠ 0)
     (t : K) {j : ι} (hj : j ∈ s) (hxj : x j ≠ 0) :
     (∏ i ∈ s, (t * (x j / q) - x i) * (t * x i - q * (x j / q))) /

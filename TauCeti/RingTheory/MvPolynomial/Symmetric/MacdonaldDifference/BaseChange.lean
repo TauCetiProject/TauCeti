@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
-import Mathlib.Algebra.MvPolynomial.Monad
 
 /-!
 # Macdonald's difference operators under a change of coefficients
@@ -18,8 +17,8 @@ the operator with parameters `φ q, φ t` sends `φ(f)` to `φ(g)`
 (`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
 
 The homomorphism `φ` need not be injective, so this specializes identities for generic `q` and `t`
-to all values of the parameters, although the individual summands of `D_N^r f` are rational
-functions on which `φ` is not defined.
+to all values of the parameters, although a non-injective `φ` does not extend to the fraction field
+in which `D_N^r f` is defined.
 -/
 
 public section
@@ -38,14 +37,11 @@ theorem algebraMap_map_eq_difference_map (φ : R →+* S) {q t : R} {r : ℕ}
     (hg : algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) g = difference q t r f) :
     algebraMap _ (FractionRing (MvPolynomial (Fin N) S)) (map φ g) =
       difference (φ q) (φ t) r (map φ f) := by
-  have hrescale (a : Fin N → R) (p : MvPolynomial (Fin N) R) :
-      map φ (rescale a p) = rescale (fun i ↦ φ (a i)) (map φ p) := by
-    simp only [rescale_eq_aeval, map_aeval_eq_aeval_map_map, map_mul, map_C, map_X]
   -- The alternant form of `D_N^r f = g` is an identity of polynomials, to which `φ` applies.
   have h := algebraMap_alternant_mul_difference q t r f
   rw [← hg, ← map_mul] at h
   have h' := congrArg (map φ) (IsFractionRing.injective _ _ h)
-  simp only [map_mul, map_sum, map_alternant, hrescale, apply_ite φ, map_one] at h'
+  simp only [map_mul, map_sum, map_alternant, map_rescale, apply_ite φ, map_one] at h'
   refine mul_left_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial (Fin N) S)
     (FractionRing (MvPolynomial (Fin N) S)))).2
       (alternant_ne_zero_of_injective (R := S) Fin.val_injective)) ?_

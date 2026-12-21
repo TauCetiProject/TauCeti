@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
 import TauCeti.Algebra.BigOperators.Finset.Powerset
-import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.PartialFractions
 
@@ -31,9 +30,9 @@ functions, and `D_N^1 D_N^r f` and `D_N^r D_N^1 f` are, up to the same power of 
 `j` and `|I| = r` of `c_{j} τ_{j}(c_I) τ_{j} τ_I f` and `c_I τ_I(c_{j}) τ_I τ_{j} f`. The summands
 with `j ∈ I` agree. The summands with `j ∉ I` are grouped by the set `K = I ∪ {j}`, for which
 `τ_{j} τ_I = τ_K`, and the sums of their coefficients over `j ∈ K` agree by a partial-fraction
-identity (`TauCeti.Macdonald.sum_prod_mul_sub_div_mul_div_comm`). This applies to an indeterminate
-`q` over the fraction field of the polynomial ring in `q`, and every value of `q` is a
-specialization of it (`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
+identity (`TauCeti.Macdonald.sum_prod_mul_sub_div_mul_div_comm`). This applies to the indeterminate
+`q = X` in the fraction field of `R[X]`, and every value of `q` in `R` is a specialization of it
+(`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
 
 ## References
 
