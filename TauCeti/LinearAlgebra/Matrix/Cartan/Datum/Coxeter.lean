@@ -247,7 +247,8 @@ private theorem reflection_weightCoxeterHom_root_mem_closure (w : D.coxeterMatri
     ((D.linearCombination_mem_posRootCone_iff R c).mpr h) fun hc ↦ hne ?_
   · rw [CartanRealization.mem_realRoots_iff, ← hR]
     exact ⟨⟨_, (R.range_coxeterHom hdiag D.cartan_eq_zero_iff).le ⟨w, rfl⟩⟩, j, rfl⟩
-  · have : c = Finsupp.single i 1 := R.root_linearIndependent.restrict_scalars' ℤ (by simpa using hc)
+  · have : c = Finsupp.single i 1 :=
+      R.root_linearIndependent.restrict_scalars' ℤ (by simpa using hc)
     simp [this]
 
 /-- **The Coxeter group acts faithfully on the weight lattice**: the only element of the Coxeter
