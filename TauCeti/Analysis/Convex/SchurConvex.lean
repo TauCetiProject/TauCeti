@@ -156,8 +156,10 @@ theorem SchurConvexOn.mul_fderivWithin_sub_nonneg (hI : I.OrdConnected)
     (isMaxOn_iff.2 fun z hz ↦ h z (hseg hz) x hx (hmaj hz)).isLocalMaxOn
   have hle := hmax.hasFDerivWithinAt_nonpos (hd.hasFDerivWithinAt.mono hseg)
     (sub_mem_posTangentConeAt_of_segment_subset subset_rfl)
-  simpa only [← robinHood_sub_eq_comp_swap, robinHood_eq_add_smul, add_sub_cancel_left,
-    map_smul, map_sub, smul_eq_mul, ← mul_neg, neg_sub] using neg_nonneg.mpr hle
+  have hdir : x ∘ Equiv.swap i j - x = (x i - x j) • (Pi.single j 1 - Pi.single i 1) := by
+    rw [← robinHood_sub_eq_comp_swap, robinHood_eq_add_smul, add_sub_cancel_left]
+  rw [hdir, map_smul, map_sub, smul_eq_mul] at hle
+  simpa only [← mul_neg, neg_sub] using neg_nonneg.mpr hle
 
 omit [Fintype ι] in
 /-- Under the hypotheses of the Schur–Ostrowski criterion, a Robin Hood transfer of `δ` from
