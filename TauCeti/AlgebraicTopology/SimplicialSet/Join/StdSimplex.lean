@@ -410,6 +410,36 @@ lemma val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[m]) (j :
       n + 1 + yonedaEquiv F j := by
   rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inr_comp_stdSimplexIso_hom]
 
+/-- The cocone on a standard simplex whose apex is its last vertex. -/
+noncomputable def lastCocone (n : ℕ) : join (Δ[n] : SSet.{u}) Δ[0] ⟶ Δ[n] :=
+  (join.stdSimplexIso n 0).hom ≫ stdSimplex.σ (Fin.last n)
+
+/-- The restriction of the last-vertex cocone to its base is the identity. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inl (n : ℕ) : join.inl _ _ ≫ lastCocone.{u} n = 𝟙 _ := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inl_comp_stdSimplexIso_hom (n := n) (m := 0), stdSimplex.yonedaEquiv_id_apply]
+  exact Fin.predAbove_last_castSucc
+
+/-- The apex of the last-vertex cocone is the last vertex. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inr (n : ℕ) : join.inr _ _ ≫ lastCocone.{u} n =
+    const (stdSimplex.const n (Fin.last n) _) := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  obtain rfl : j = 0 := Fin.fin_one_eq_zero j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0)]
+  rw [yonedaEquiv_const]
+  -- The join inclusion sends the unique vertex of Δ[0] to the last vertex of Δ[n + 1].
+  -- The constant simplex on the right evaluates to the last vertex of Δ[n].
+  change (Fin.last n).predAbove (Fin.last (n + 1)) = Fin.last n
+  exact Fin.predAbove_right_last
+
 section cone
 
 /-! ### Cones `Δ[0] ⋆ Δ[n]` -/

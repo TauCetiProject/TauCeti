@@ -295,6 +295,22 @@ lemma leftAnodyneExtensions.δ_two_one :
     (leftAnodyneExtensions.of_isPushout horn₂₀.isPushout.flip h)
     (leftAnodyneExtensions.horn_ι (by decide))
 
+/-- The inclusion of the last vertex into the standard interval is right anodyne. -/
+lemma rightAnodyneExtensions.δ_zero :
+    rightAnodyneExtensions (stdSimplex.{u}.δ (0 : Fin 2)) := by
+  rw [← horn.ι_ι 1 0 (by decide)]
+  have := horn.isIso_ι_one 1 0 (by decide)
+  exact rightAnodyneExtensions.comp_mem _ _ (rightAnodyneExtensions.of_isIso _)
+    (rightAnodyneExtensions.horn_ι (by decide))
+
+/-- The inclusion of the long edge `02` into the standard triangle is right anodyne. -/
+lemma rightAnodyneExtensions.δ_two_one :
+    rightAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 3)) := by
+  rw [← horn.ι_ι 2 1 (by decide)]
+  exact rightAnodyneExtensions.comp_mem _ _
+    (rightAnodyneExtensions.of_isPushout horn₂₂.isPushout rightAnodyneExtensions.δ_zero)
+    (rightAnodyneExtensions.horn_ι (by decide))
+
 lemma leftAnodyneExtensions.hasLiftingProperty {A B X Y : SSet.{u}} {i : A ⟶ B}
     (hi : leftAnodyneExtensions i) (p : X ⟶ Y) [LeftFibration p] : HasLiftingProperty i p :=
   hi _ (mem_leftFibrations p)

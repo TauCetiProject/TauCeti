@@ -686,6 +686,13 @@ lemma vertex_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) : vertex τ a b =
     yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ a.rev) (stdSimplex.δ b.rev) ≫ τ) :=
   (rfl)
 
+/-- Transposing a square interchanges its two vertex coordinates. -/
+@[simp]
+lemma vertex_flip (σ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) :
+    vertex ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ σ) a b = vertex σ b a := by
+  rw [vertex_def, vertex_def, ← Category.assoc]
+  rw [CartesianMonoidalCategory.lift_braiding_hom]
+
 /-- The edge of a square from the vertex `(0, b)` to the vertex `(1, b)`. -/
 noncomputable def edgeFst (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
     C.Edge (vertex τ 0 b) (vertex τ 1 b) :=

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
+import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
 # Joins preserve pushouts, and slices turn pushouts of diagrams into pullbacks
@@ -234,6 +236,63 @@ lemma isPullback_horn₂₀ (p : (Λ[2, 0] : SSet.{u}) ⟶ C) :
       (map (q := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ p) (stdSimplex.δ 1) (𝟙 C)
         (by simp [horn₂₀.isPushout.w_assoc])) :=
   isPullback_map_of_isPushout horn₂₀.isPushout _ _ _ _
+
+section
+
+open MorphismProperty
+
+variable (p : K ⟶ C)
+
+/-- Restrict cocones along an inclusion of subcomplexes of a diagram's shape. -/
+noncomputable def restrict {U W : K.Subcomplex} (h : U ≤ W) :
+    coslice (W.ι ≫ p) ⟶ coslice (U.ι ≫ p) :=
+  coslice.map (Subcomplex.homOfLE h) (𝟙 C) (by simp)
+
+/-- Restriction along subcomplexes is the coslice map induced by their inclusion. -/
+lemma restrict_def {U W : K.Subcomplex} (h : U ≤ W) :
+    restrict p h = coslice.map (Subcomplex.homOfLE h) (𝟙 C) (by simp) :=
+  (rfl)
+
+/-- Restriction of cocones from `E = D ⊔ W` to `D` is a trivial fibration if restriction
+from `W` to the intersection `U = D ⊓ W` is a trivial fibration. -/
+lemma rlp_restrict_of_inf {U W D E : K.Subcomplex} (h : U ≤ W)
+    (hDE : D ≤ E) (hs : D ⊔ W = E) (hi : D ⊓ W = U)
+    (hr : (monomorphisms SSet.{u}).rlp (restrict p h)) :
+    (monomorphisms SSet.{u}).rlp (restrict p hDE) := by
+  let sq : Subcomplex.BicartSq U D W E := ⟨hs, hi⟩
+  exact (monomorphisms SSet.{u}).rlp.of_isPullback
+    (coslice.isPullback_map_of_isPushout sq.isPushout (p := E.ι ≫ p)
+      (pA := U.ι ≫ p) (pB := D.ι ≫ p) (pD := W.ι ≫ p)
+      (by simp) (by simp) (by simp) (by simp)).flip hr
+
+/-- A trivial fibration of cocones along an inclusion of shapes induces a trivial fibration
+along the corresponding inclusion of their ranges. -/
+lemma rlp_restrict_of_range {L J : SSet.{u}} (i : J ⟶ L) (f : L ⟶ K)
+    [Mono i] [Mono f] {U W : K.Subcomplex} (h : U ≤ W)
+    (hU : Subcomplex.range (i ≫ f) = U) (hW : Subcomplex.range f = W)
+    (hi : (monomorphisms SSet.{u}).rlp (coslice.map i (𝟙 C) (by simp) :
+      coslice (f ≫ p) ⟶ coslice (i ≫ f ≫ p))) :
+    (monomorphisms SSet.{u}).rlp (restrict p h) := by
+  let eU := Subcomplex.isoOfRangeEq (i ≫ f) U.ι (hU.trans (Subfunctor.range_ι U).symm)
+  let eW := Subcomplex.isoOfRangeEq f W.ι (hW.trans (Subfunctor.range_ι W).symm)
+  let a : coslice (W.ι ≫ p) ⟶ coslice (f ≫ p) :=
+    coslice.map eW.hom (𝟙 C) (by simp [eW])
+  let b : coslice (U.ι ≫ p) ⟶ coslice (i ≫ f ≫ p) :=
+    coslice.map eU.hom (𝟙 C) (by simp [eU])
+  have : IsIso a := by dsimp [a]; infer_instance
+  have : IsIso b := by dsimp [b]; infer_instance
+  have eq : restrict p h ≫ b = a ≫ (coslice.map i (𝟙 C) (by simp) :
+      coslice (f ≫ p) ⟶ coslice (i ≫ f ≫ p)) := by
+    dsimp [restrict, a, b]
+    rw [coslice.map_comp, coslice.map_comp]
+    congr 1
+    apply (cancel_mono W.ι).1
+    simp [eU, eW]
+  rw [← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ b, eq,
+    cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp a _]
+  exact hi
+
+end
 
 end coslice
 

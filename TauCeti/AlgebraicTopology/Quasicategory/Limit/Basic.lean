@@ -46,7 +46,7 @@ colimit cocones are invariant under isomorphisms of diagrams
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
 Restricting cocones along the base `K ⟶ K ⋆ Δ[0]` of a colimit cocone is a trivial fibration
-(`SSet.coslice.IsColimit.rlp_map_inl`), and in a quasicategory so is restricting cocones along
+(`SSet.coslice.isColimit_iff_rlp_map_inl`), and in a quasicategory so is restricting cocones along
 the apex `Δ[0] ⟶ K ⋆ Δ[0]` (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
 Maps into the cocones under `p` are determined by their cone point and their restrictions along a
 family of maps `L i ⟶ K` along which maps out of `K` are determined
@@ -163,6 +163,31 @@ lemma isLimit_map_map_iff {L D : SSet.{u}} {q : K ⟶ D} {p' : L ⟶ C} {q' : L 
   rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, e, NatTrans.comp_app,
     ConcreteCategory.comp_apply]
   exact isTerminalVertex_iff_of_iso (asIso (map i (𝟙 D) hq)) _
+
+section RLP
+
+open MorphismProperty
+
+variable {X Y : SSet.{u}}
+
+/-- The lifting property of a slice map is invariant under equality of its two diagrams. -/
+lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : Z ⟶ Y)
+    (g : X ⟶ D) (hp : p = p') (h : i ≫ p ≫ g = q) (h' : i ≫ p' ≫ g = q') :
+    (monomorphisms SSet.{u}).rlp (map i g h) ↔ (monomorphisms SSet.{u}).rlp (map i g h') := by
+  subst p' q q'
+  rfl
+
+/-- A cone is a limit exactly when restricting cones along its base is a trivial fibration. -/
+lemma isLimit_iff_rlp_map_inr {p : Y ⟶ X} (c : (slice p) _⦋0⦌) :
+    IsLimit p c ↔
+    (monomorphisms SSet.{u}).rlp
+      (map (p := (objEquiv c).val) (q := p) (join.inr Δ[0] Y) (𝟙 X)
+        (by rw [Category.comp_id, (objEquiv c).property])) := by
+  rw [isLimit_iff, isTerminalVertex_iff_rlp_monomorphisms_π,
+    ← iteratedIso_hom_map_inr, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+  exact rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _
+
+end RLP
 
 end slice
 
@@ -329,14 +354,15 @@ lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : 
   subst p' q q'
   rfl
 
-/-- Restricting cocones along the base of a colimit cocone is a trivial fibration. -/
-lemma IsColimit.rlp_map_inl {p : Y ⟶ X} {c : (coslice p) _⦋0⦌} (hc : IsColimit p c) :
+/-- A cocone is a colimit exactly when restricting cocones along its base is a trivial fibration. -/
+lemma isColimit_iff_rlp_map_inl {p : Y ⟶ X} (c : (coslice p) _⦋0⦌) :
+    IsColimit p c ↔
     (monomorphisms SSet.{u}).rlp
       (map (p := (objEquiv c).val) (q := p) (join.inl Y Δ[0]) (𝟙 X)
         (by rw [Category.comp_id, (objEquiv c).property])) := by
-  have h := (isInitialVertex_iff_rlp_monomorphisms_π c).1 ((isColimit_iff c).1 hc)
-  rw [← iteratedIso_hom_map_inl, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
-  exact (rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _).1 h
+  rw [isColimit_iff, isInitialVertex_iff_rlp_monomorphisms_π,
+    ← iteratedIso_hom_map_inl, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+  exact rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _
 
 /-- In a quasicategory, restricting cocones along the apex of a cone shape is a trivial
 fibration. -/

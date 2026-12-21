@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
+import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 
 /-!
 # Lifting against horn inclusions
@@ -222,6 +223,25 @@ lemma inl_ιTargets : coprod.inl ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀�
 @[reassoc (attr := simp)]
 lemma inr_ιTargets : coprod.inr ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₂ :=
   coprod.inr_desc _ _
+
+/-- The automorphism of the span horn interchanging its two legs. -/
+noncomputable def flipIso : (Λ[2, 0] : SSet.{u}) ≅ Λ[2, 0] where
+  hom := isPushout.desc
+    ι₀₂ ι₀₁ isPushout.w.symm
+  inv := isPushout.desc
+    ι₀₂ ι₀₁ isPushout.w.symm
+  hom_inv_id := by apply isPushout.hom_ext <;> simp
+  inv_hom_id := by apply isPushout.hom_ext <;> simp
+
+/-- The span flip sends the edge `01` to `02`. -/
+@[reassoc (attr := simp)]
+lemma ι₀₁_comp_flipIso_hom : ι₀₁ ≫ flipIso.{u}.hom = ι₀₂ :=
+  isPushout.inl_desc _ _ _
+
+/-- The span flip sends the edge `02` to `01`. -/
+@[reassoc (attr := simp)]
+lemma ι₀₂_comp_flipIso_hom : ι₀₂ ≫ flipIso.{u}.hom = ι₀₁ :=
+  isPushout.inr_desc _ _ _
 
 end horn₂₀
 
