@@ -51,12 +51,9 @@ variable {F ι ρ : Type*} [Field F] [Fintype ι]
 @[simp]
 theorem _root_.Matrix.checkedBy_eq_euclideanDual_generatedBy [Fintype ρ]
     (H : Matrix ρ ι F) :
-    H.checkedBy = H.generatedBy.euclideanDual := by
-  ext x
-  rw [Matrix.mem_checkedBy_iff, Matrix.generatedBy_eq_span_rows,
-    Submodule.mem_euclideanDual_span]
-  simp only [Set.mem_range, forall_exists_index, forall_apply_eq_imp_iff]
-  simp only [funext_iff, Matrix.mulVec_apply, Pi.zero_apply]
+    H.checkedBy = H.generatedBy.euclideanDual :=
+  -- `LinearMap.BilinForm.orthogonal B N` unfolds to `N.orthogonalBilin B`.
+  (H.checkedBy_eq_orthogonal_generatedBy).trans (Submodule.euclideanDual_eq_orthogonalBilin _).symm
 
 /-- Two matrices check the same code exactly when their rows span the same code. -/
 theorem _root_.Matrix.checkedBy_eq_iff_generatedBy_eq {σ : Type*} [Fintype ρ] [Fintype σ]

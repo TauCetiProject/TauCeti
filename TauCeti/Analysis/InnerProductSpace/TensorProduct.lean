@@ -25,6 +25,9 @@ representation in an orthonormal basis of their span.
 If `sᵢ` and `tⱼ` are Parseval frames of `V` and `W`, so that `v = ∑ᵢ ⟪sᵢ, v⟫ sᵢ` and
 `w = ∑ⱼ ⟪tⱼ, w⟫ tⱼ`, then the pure tensors `sᵢ ⊗ tⱼ` are a Parseval frame of `V ⊗[𝕜] W`
 (`TensorProduct.sum_inner_tmul_smul_tmul`).
+
+The norm of a finite sum of pure tensors is given by the inner products of the factors:
+`‖∑ₐ xₐ ⊗ yₐ‖² = ∑ₐ ∑ₐ' ⟪xₐ, xₐ'⟫ ⟪yₐ, yₐ'⟫` (`TensorProduct.norm_sum_tmul_sq`).
 -/
 
 public section
@@ -95,3 +98,12 @@ theorem TensorProduct.sum_inner_tmul_smul_tmul [Fintype ι] [Fintype κ] {s : ι
     exact congrArg (· • _) (TensorProduct.inner_tmul ..)
   | add z z' hz hz' =>
     simp only [inner_add_right, add_smul, Finset.sum_add_distrib, hz, hz']
+
+/-- **The norm of a sum of pure tensors.** In the tensor product of two inner product spaces,
+`‖∑ₐ xₐ ⊗ yₐ‖² = ∑ₐ ∑ₐ' ⟪xₐ, xₐ'⟫ ⟪yₐ, yₐ'⟫`. -/
+theorem TensorProduct.norm_sum_tmul_sq {α : Type*} (s : Finset α) (x : α → V) (y : α → W) :
+    (‖∑ a ∈ s, x a ⊗ₜ[𝕜] y a‖ : 𝕜) ^ 2 =
+      ∑ a ∈ s, ∑ a' ∈ s, ⟪x a, x a'⟫_𝕜 * ⟪y a, y a'⟫_𝕜 := by
+  rw [← inner_self_eq_norm_sq_to_K]
+  simp only [sum_inner, inner_sum, TensorProduct.inner_tmul]
+  exact Finset.sum_comm

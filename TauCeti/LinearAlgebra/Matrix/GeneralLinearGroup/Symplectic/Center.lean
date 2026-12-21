@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Basic
+public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
@@ -21,6 +22,8 @@ scalar squares to one. This description retains the infinitesimal center in char
 
 The scalar homomorphism realizes square roots of one as central symplectic matrices,
 providing the pointwise description used for the center of the symplectic group scheme.
+
+Over a field, a unipotent symplectic matrix is central precisely when it is the identity.
 
 ## References
 
@@ -177,5 +180,31 @@ noncomputable def rootsOfUnityScalar {A : Type*} [CommRing A] :
 theorem coe_rootsOfUnityScalar {A : Type*} [CommRing A] (ζ : rootsOfUnity 2 A) :
     ((rootsOfUnityScalar m ζ).val : Matrix (Fin (m + m)) (Fin (m + m)) A) =
       Matrix.scalar (Fin (m + m)) ((ζ : Aˣ) : A) := (rfl)
+
+end TauCeti.GLSymplecticFin
+
+namespace TauCeti.GLSymplecticFin
+
+open Function Module Subgroup Matrix.GeneralLinearGroup
+
+variable {K : Type*} [Field K]
+
+/-- A unipotent element of the symplectic group is central precisely when it is
+the identity. This also holds in characteristic two and in rank zero. -/
+theorem mem_center_iff_eq_one_of_isUnipotent {m : ℕ} {g : GLSymplecticFin m K}
+    (hu : (toLin g.val).IsUnipotent) : g ∈ center (GLSymplecticFin m K) ↔ g = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.symm ▸ (center _).one_mem⟩
+  obtain ⟨c, hc, -⟩ := (mem_center_iff g).mp h
+  apply Subtype.ext
+  apply toLin.injective
+  rw [Subgroup.coe_one, map_one]
+  refine Units.ext (LinearMap.ext fun v ↦ ?_)
+  by_cases hv : v = 0
+  · simp [hv]
+  have heig : (toLin g.val : End K (Fin (m + m) → K)) v = c • v := by
+    rw [coe_toLin, Matrix.mulVecLin_apply, hc, Matrix.scalar_apply]
+    funext i
+    rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
+  rw [heig, hu.eigenvalue_eq_one hv heig, one_smul, Units.val_one, one_apply_eq_self]
 
 end TauCeti.GLSymplecticFin

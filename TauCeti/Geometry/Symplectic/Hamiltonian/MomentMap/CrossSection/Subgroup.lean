@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 public import TauCeti.Geometry.Manifold.GroupAction.Restrict
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Transverse
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Wall
 
@@ -81,8 +82,11 @@ is in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall`.
 * `contMDiffSMul_crossSection`: `K` acts smoothly on the cross-section.
 * `continuousConstSMul_crossSection`: `K` acts on the cross-section by homeomorphisms.
 * `isEquivariantMomentMap_crossSection`: the cross-section is a Hamiltonian `K`-space.
+* `hamiltonianTorusData_crossSection`: if `K` preserves `σ`, the cross-section carries
+  Hamiltonian torus data.
 * `isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is a local
   diffeomorphism.
+* `isOpenMap_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is an open map.
 
 ## References
 
@@ -257,6 +261,37 @@ theorem isEquivariantMomentMap_crossSection [CompleteSpace F]
   exact (h.comp_subtype (hKs.mdifferentiableAt (by simp))).mpullback
     (h.contMDiff_coe_crossSection hreg hn) fun _ _ ↦ rfl
 
+open scoped IsMulCommutative in
+include hKs in
+/-- **Hamiltonian torus data on the cross-section.** Let `K` be commutative, give it a Lie group
+structure whose inclusion `ι : K → G` is smooth, and let `K` preserve `σ`. Then the regular
+cross-section `Y = {x ∈ U | μ(x) ∈ S°}` of a `K`-invariant open set `U`, with its submanifold
+structure, the restricted form `σ|_Y` and the action of `K`, carries Hamiltonian torus data with
+momentum map `y ↦ μ(y) ∘ dι`, where `dι` is the differential of `ι` at the identity. -/
+theorem hamiltonianTorusData_crossSection [IsMulCommutative K] [CompleteSpace F]
+    [LieGroup IF (minSmoothness ℝ 3) K]
+    (hσK : ∀ g ∈ K, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    letI := h.crossSectionChartedSpace hreg hn
+    haveI := h.isManifold_crossSection hreg hn
+    letI := h.crossSectionMulAction hK U hU
+    haveI := h.contMDiffSMul_crossSection hK U hU hreg hn hKs
+    SmoothTwoForm.HamiltonianTorusData (SmoothForm.mpullback
+      (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M)
+      (h.contMDiff_coe_crossSection hreg hn) σ)
+      fun y ↦ (μ y).comp (K.subtype.groupLieAlgebraMap IF I).toLinearMap := by
+  let := h.crossSectionChartedSpace hreg hn
+  have := h.isManifold_crossSection hreg hn
+  let := h.crossSectionMulAction hK U hU
+  have := h.contMDiffSMul_crossSection hK U hU hreg hn hKs
+  -- `K` acts smoothly on `M` through the inclusion into `G`, preserving `σ`.
+  let : ContMDiffSMul IF I' ∞ K M := MulAction.contMDiffSMul_compHom (f := K.subtype) hKs
+  have hM : σ.HamiltonianTorusData fun x ↦
+      (μ x).comp (K.subtype.groupLieAlgebraMap IF I).toLinearMap :=
+    { toIsEquivariantMomentMap := h.comp_subtype (hKs.mdifferentiableAt (by simp))
+      mpullback_smul := fun g ↦ hσK g g.property }
+  exact hM.mpullback (h.contMDiff_coe_crossSection hreg hn) fun _ _ ↦ rfl
+
 end Hamiltonian
 
 /-! ### The cross-section at a point of `𝔤` -/
@@ -325,6 +360,31 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad
     _ (h.coe_crossSectionSubtypeVal hK _ (h.smul_mem_kirillovOpens hK))
     (fun z ↦ (IsMomentMap.mem_kirillovOpens _).1 z.property.1)
     (finrank_add_finrank_range_ad hB hsep p d)
+
+include hσ in
+/-- **The cross-section at a point of `𝔤`: `G ×_{G_p} Y_p → M` is open.** Let `B` be an
+`Ad`-invariant form with trivial left radical and `p ∈ 𝔤`. The action map `[g, y] ↦ g • y` of the
+balanced product `G ×_{G_p} Y_p` of the symplectic cross-section `Y_p` along the image of `ad p` is
+an open map into `M`, being a local diffeomorphism
+(`isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`). -/
+theorem isOpenMap_liftRightTranslation_crossSection_range_ad
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) :
+    letI := h.crossSectionMulAction (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)
+      (h.kirillovOpens _)
+      (h.smul_mem_kirillovOpens (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p))
+    IsOpenMap
+      (liftRightTranslation (h.crossSectionSubtypeVal
+        (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p) (h.kirillovOpens _)
+        (h.smul_mem_kirillovOpens
+          (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)))) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- The charts of the balanced product are not an instance: the local diffeomorphism supplies them.
+  apply +allowSynthFailures IsLocalDiffeomorph.isOpenMap
+  exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
+    (EmbeddedLieSubgroupData.ofIsClosed (I := I)
+      (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl
 
 end RangeAd
 

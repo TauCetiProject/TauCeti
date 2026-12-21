@@ -49,6 +49,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   `DistribMulAction (LaurentPolynomial R) N`; Laurent modules are a specialization.
 * `LaurentPolynomial.rescale`: the rescaling `T ↦ c T` by a unit `c` of the coefficients; it
   multiplies the coefficient of `Tⁿ` by `cⁿ` (`LaurentPolynomial.coeff_rescale`).
+* `LaurentPolynomial.comulRingHom`: the comultiplication `u(s) ↦ u(t s)` from `A[s;s⁻¹]` to
+  `A[t;t⁻¹][s;s⁻¹]`, the iterated-Laurent form of the bialgebra comultiplication.
 
 ## Main results
 
@@ -632,6 +634,20 @@ theorem rescale_rescale (c d : Aˣ) (p : A[T;T⁻¹]) :
 theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
   (laurentEval_unique _ _ (by simp)).symm
 
+/-- Rescaling is a monoid homomorphism from `Aˣ` to the algebra automorphisms of
+`A[T;T⁻¹]`. At `c` its forward map is `rescale A c` and its inverse is `rescale A c⁻¹`. -/
+noncomputable def rescaleEquiv : Aˣ →* (A[T;T⁻¹] ≃ₐ[A] A[T;T⁻¹]) where
+  toFun c := AlgEquiv.ofAlgHom (rescale A c) (rescale A c⁻¹)
+    (AlgHom.ext fun p ↦ by simp) (AlgHom.ext fun p ↦ by simp)
+  map_one' := AlgEquiv.ext fun p ↦ DFunLike.congr_fun (rescale_one (A := A)) p
+  map_mul' c d := AlgEquiv.ext fun p ↦ (rescale_rescale c d p).symm
+
+@[simp] theorem rescaleEquiv_apply (c : Aˣ) (p : A[T;T⁻¹]) :
+    rescaleEquiv c p = rescale A c p := by rfl
+
+@[simp] theorem rescaleEquiv_symm_apply (c : Aˣ) (p : A[T;T⁻¹]) :
+    (rescaleEquiv c).symm p = rescale A c⁻¹ p := by rfl
+
 /-- Rescaling by `c` multiplies the coefficient of `Tⁿ` by `cⁿ`. -/
 @[simp]
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
@@ -643,6 +659,36 @@ theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
     rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]
     simp only [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs with h <;> simp [h, mul_comm]
+
+variable (A) in
+/-- The comultiplication `u(s) ↦ u(t s)` of the Laurent ring, from `A[s;s⁻¹]` to
+`A[t;t⁻¹][s;s⁻¹]` with `t` the inner and `s` the outer variable: it sends `a Tⁿ` to
+`(a Tⁿ) Tⁿ` (`LaurentPolynomial.comulRingHom_C` and `LaurentPolynomial.comulRingHom_T`). -/
+noncomputable def comulRingHom : A[T;T⁻¹] →+* A[T;T⁻¹][T;T⁻¹] :=
+  (rescale A[T;T⁻¹] (genericUnit A)).toRingHom.comp (AddMonoidAlgebra.mapRingHom ℤ C)
+
+/-- The comultiplication maps the coefficients into the inner Laurent ring and then rescales the
+outer variable by the inner one. -/
+theorem comulRingHom_apply (u : A[T;T⁻¹]) :
+    comulRingHom A u = rescale A[T;T⁻¹] (genericUnit A) (AddMonoidAlgebra.mapRingHom ℤ C u) :=
+  (rfl)
+
+/-- The comultiplication sends a constant `a` to the constant `C a` of the outer ring. -/
+@[simp]
+theorem comulRingHom_C (a : A) : comulRingHom A (C a) = C (C a) := by
+  rw [comulRingHom_apply, mapRingHom_C, rescale_C]
+
+/-- The comultiplication sends `Tⁿ` to `Tⁿ Tⁿ`, inner variable first. -/
+@[simp]
+theorem comulRingHom_T (n : ℤ) : comulRingHom A (T n) = C (T n) * T n := by
+  rw [comulRingHom_apply, mapRingHom_T, rescale_T, genericUnit_zpow_val]
+
+/-- The coefficient of `sᵉ` in `u(t s)` is `uₑ tᵉ`. -/
+@[simp]
+theorem coeff_comulRingHom (u : A[T;T⁻¹]) (e : ℤ) :
+    (comulRingHom A u).coeff e = C (u.coeff e) * T e := by
+  rw [comulRingHom_apply, coeff_rescale, genericUnit_zpow_val, AddMonoidAlgebra.coeff_mapRingHom,
+    mul_comm]
 
 /-- If `x` commutes with a unit `u` up to the scalar `c`, that is `x u = c u x`, then moving `x`
 past the evaluation of a Laurent polynomial `p` at `u` rescales `p` by `c`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalProperties.Projective
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.LocalRing
 public import TauCeti.RingTheory.FittingIdeal.Matrix
@@ -32,6 +33,10 @@ this is how one shows that a finitely presented module over a perfect ring of ch
 with a Frobenius-semilinear automorphism is projective
 (`TauCeti.projective_of_addEquiv_iterateFrobenius`).
 
+The Fitting ideals of a finite flat module, for instance a finite projective one, also detect its
+rank: `Fitt_k` is `⊥` exactly when the rank is greater than `k` at every prime, and `⊤` exactly when
+the rank is at most `k` at every prime.
+
 ## Main results
 
 * `TauCeti.fittingIdeal_eq_bot_or_eq_top_of_free`: the Fitting ideals of a finite free module are
@@ -40,6 +45,10 @@ with a Frobenius-semilinear automorphism is projective
   free exactly when each of its Fitting ideals is `⊥` or `⊤`.
 * `TauCeti.projective_iff_forall_isIdempotentElem_fittingIdeal`: a finitely presented module is
   projective exactly when each of its Fitting ideals is idempotent.
+* `TauCeti.map_fittingIdeal_atPrime_eq_ite`: the Fitting ideals of a finite flat module at a prime.
+* `TauCeti.fittingIdeal_eq_bot_iff_forall_lt_rankAtStalk`,
+  `TauCeti.fittingIdeal_eq_top_iff_forall_rankAtStalk_le`: when a Fitting ideal of a finite flat
+  module is `⊥` or `⊤`, in terms of the rank of the module.
 
 ## References
 
@@ -119,5 +128,44 @@ theorem projective_iff_forall_isIdempotentElem_fittingIdeal [Module.FinitePresen
       refine or_iff_not_imp_right.2 (Ideal.eq_bot_of_isIdempotentElem_of_ne_top (hfg k) ?_)
       rw [IsIdempotentElem, Submonoid.fittingIdeal_localizedModule, ← Ideal.map_mul, (h k).eq]
     infer_instance
+
+section Rank
+
+variable [Module.Finite R M] [Module.Flat R M] {k : ℕ}
+
+/-- At a prime `p`, the `k`-th Fitting ideal of a finite flat module is zero if the rank of the
+module at `p` is greater than `k`, and the unit ideal otherwise. -/
+theorem map_fittingIdeal_atPrime_eq_ite (p : PrimeSpectrum R) :
+    (fittingIdeal R M k).map (algebraMap R (Localization.AtPrime p.asIdeal)) =
+      if k < rankAtStalk (R := R) M p then ⊥ else ⊤ := by
+  have : Module.Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl M) :=
+    Module.free_of_flat_of_isLocalRing
+  rw [← Submonoid.fittingIdeal_localizedModule]
+  split_ifs with h
+  · exact fittingIdeal_eq_bot_of_lt_finrank h
+  · exact fittingIdeal_eq_top_iff_finrank_le.2 (not_lt.1 h)
+
+/-- The `k`-th Fitting ideal of a finite flat module is zero exactly when the rank of the module is
+greater than `k` at every prime. -/
+theorem fittingIdeal_eq_bot_iff_forall_lt_rankAtStalk :
+    fittingIdeal R M k = ⊥ ↔ ∀ p, k < rankAtStalk (R := R) M p := by
+  refine ⟨fun h p ↦ by_contra fun hp ↦ ?_, fun h ↦ Ideal.eq_of_localization_maximal fun P _ ↦ ?_⟩
+  · have := map_fittingIdeal_atPrime_eq_ite (M := M) (k := k) p
+    rw [ite_eq_right hp, h, Ideal.map_bot] at this
+    exact bot_ne_top this
+  · rw [map_fittingIdeal_atPrime_eq_ite ⟨P, inferInstance⟩, ite_eq_left (h _), Ideal.map_bot]
+
+/-- The `k`-th Fitting ideal of a finite flat module is the unit ideal exactly when the rank of the
+module is at most `k` at every prime. -/
+theorem fittingIdeal_eq_top_iff_forall_rankAtStalk_le :
+    fittingIdeal R M k = ⊤ ↔ ∀ p, rankAtStalk (R := R) M p ≤ k := by
+  refine ⟨fun h p ↦ not_lt.1 fun hp ↦ ?_, fun h ↦ Ideal.eq_of_localization_maximal fun P _ ↦ ?_⟩
+  · have := map_fittingIdeal_atPrime_eq_ite (M := M) (k := k) p
+    rw [ite_eq_left hp, h, Ideal.map_top] at this
+    exact bot_ne_top this.symm
+  · rw [map_fittingIdeal_atPrime_eq_ite ⟨P, inferInstance⟩, ite_eq_right (h _).not_gt,
+      Ideal.map_top]
+
+end Rank
 
 end TauCeti

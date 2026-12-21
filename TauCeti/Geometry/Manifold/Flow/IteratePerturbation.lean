@@ -129,7 +129,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   have hnd := hpow 1 one_ne_zero
   rw [pow_one, hret] at hnd
   obtain ⟨hg, hgV⟩ := transverse_of_not_hasEigenvalue_returnDerivative hV hP hp
-    (apply_ne_zero_of_forall_flowOf_ne hV hT hmin) hnd
+    (hV.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT hmin) hnd
   -- Every return of a point of the orbit is a return of `p`, at a multiple `k * T` of the least
   -- period, where the linearized return map is a power of the one at time `T`.
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
@@ -196,7 +196,7 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
       (inter_mem_nhds_forall_ne_flowOf hv1 hT hP hp hdisj (hN i))
   choose K hKN hK hWK using hKex
   choose g hg hgv using fun i ↦ exists_contMDiffAt_mvfderiv_ne_zero (I := I)
-    (apply_ne_zero_of_forall_flowOf_ne hv1 (hT i) (hmin i)) 1
+    (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne (hT i) (hmin i)) 1
   -- Each `W i` vanishes along its own orbit by construction, and along the others since its
   -- support avoids them.
   have hWorb' i j s : W i (flowOf v s (p j)) = 0 := by

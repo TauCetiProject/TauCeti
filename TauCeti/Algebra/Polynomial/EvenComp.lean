@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
-public import TauCeti.Algebra.Polynomial.CompNegX
+public import TauCeti.Algebra.Polynomial.Comp.NegX
 
 /-!
 # Even polynomials are polynomials in `X²`

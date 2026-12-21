@@ -1,0 +1,292 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Sheaves.Flasque
+public import TauCeti.Algebra.Homology.Functor.AsFunctor
+public import TauCeti.AlgebraicTopology.Cohomology.Basic
+import Mathlib.Algebra.Homology.Single
+import TauCeti.Algebra.Homology.Adjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
+
+/-!
+# Singular cochain presheaves and their sheafification
+
+The degree-`n` singular cochain presheaf of a space assigns to an open set its degree-`n`
+singular cochains. The restrictions are induced by inclusions of open sets, and the ordinary
+singular coboundary gives the differential of the cochain complex. Restriction of singular
+cochains to a smaller open is surjective, since the inclusion of singular chains in each
+degree is a split monomorphism. Thus each term of the presheaf complex is flasque.
+
+We construct the complex of presheaves from the singular chain functor and the existing
+linear Yoneda cochain functor, and its degreewise sheafification with the canonical cochain
+map from the presheaf complex. For abelian coefficient categories, evaluation on each open
+is the canonical `TopCat.singularCochainComplex`, and restrictions are the components of
+`TopCat.singularCochainComplexMap`. For ordinary abelian group coefficients, take the chain
+coefficient object `ℤ` and the cochain value object the specified abelian group in the
+category of `ℤ`-modules. These complexes supply the presheaf and sheafification used in
+the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
+The constant presheaf maps to degree-zero cochains by the native constant-cochain construction;
+this augmentation has zero coboundary. These constructions alone do not assert exactness or
+flasqueness of the sheafification on arbitrary spaces.
+
+## References
+
+The presheaf complex, its constant-coefficient augmentation, sheafification and surjectivity
+of restrictions are adapted from Paul-Lez/HodgeConjecture:
+
+* [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
+* [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory TopologicalSpace Opposite
+
+universe u v w r
+
+namespace TopCat
+
+variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C]
+  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k]
+
+section Preadditive
+
+variable [Preadditive C] [Linear k C] (M : C)
+
+/-- The complex of presheaves on `X` whose sections are singular cochains on each open. -/
+def singularCochainPresheafComplex : CochainComplex (X.Presheaf (ModuleCat.{w} k)) ℕ :=
+  ((Opens.toTopCat X).op ⋙ ((AlgebraicTopology.singularChainComplexFunctor C).obj R).op ⋙
+    TauCeti.ChainComplex.linearYonedaFunctor k M).asHomologicalComplex
+
+/-- The sections of the presheaf over an open set are the singular cochains of that set. -/
+theorem singularCochainPresheafComplex_X_obj (U : Opens X) (n : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).X n).obj (op U) =
+      ((TauCeti.ChainComplex.linearYonedaFunctor k M).obj
+        (op ((toSSet.obj ((Opens.toTopCat X).obj U)).chainComplex R))).X n :=
+  (rfl)
+
+/-- A section in degree `n` is a morphism from degree-`n` singular chains to the coefficient
+object. -/
+def singularCochainPresheafSectionEquiv (U : Opens X) (n : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).X n).obj (op U) ≃ₗ[k]
+      (((toSSet.obj ((Opens.toTopCat X).obj U)).chainComplex R).X n ⟶ M) :=
+  LinearEquiv.refl k _
+
+/-- The differential on each open is precomposition with the singular boundary. -/
+@[simp]
+theorem singularCochainPresheafComplex_d_app_apply (U : Opens X) (i j : ℕ)
+    (g : ((X.singularCochainPresheafComplex R k M).X i).obj (op U)) :
+    (X.singularCochainPresheafSectionEquiv R k M U j)
+        (((X.singularCochainPresheafComplex R k M).d i j).app (op U) g) =
+      ((toSSet.obj ((Opens.toTopCat X).obj U)).chainComplex R).d j i ≫
+        (X.singularCochainPresheafSectionEquiv R k M U i) g := (rfl)
+
+/-- Restriction along an inclusion of opens is precomposition with the induced singular chain
+map. -/
+@[simp]
+theorem singularCochainPresheafComplex_X_map_apply {U V : Opens X} (i : U ⟶ V) (n : ℕ)
+    (g : ((X.singularCochainPresheafComplex R k M).X n).obj (op V)) :
+    (X.singularCochainPresheafSectionEquiv R k M U n)
+        (((X.singularCochainPresheafComplex R k M).X n).map i.op g) =
+      (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map i)) R).f n ≫
+        (X.singularCochainPresheafSectionEquiv R k M V n) g := (rfl)
+
+
+/-- The constant presheaf with value the coefficient module maps to singular zero-cochains
+by assigning the same coefficient to each vertex. This supplies the presheaf-level augmentation
+used in the singular-cochain sheaf resolution. -/
+def singularCochainPresheafAugmentation :
+    (Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of k (R ⟶ M)) ⟶
+      (X.singularCochainPresheafComplex R k M).X 0 where
+  app U := ModuleCat.ofHom <|
+    (X.singularCochainPresheafSectionEquiv R k M U.unop 0).symm.toLinearMap.comp
+      ({ toFun := (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain
+         map_add' := SSet.constCochain_add _
+         map_smul' := SSet.constCochain_smul _ } : (R ⟶ M) →ₗ[k] _)
+  naturality U V i := by
+    -- Unfold the module carriers of the constant presheaf and linear Yoneda for rewriting.
+    erw [Functor.const_obj_map, Category.id_comp]
+    apply ConcreteCategory.hom_ext
+    intro e
+    apply (X.singularCochainPresheafSectionEquiv R k M V.unop 0).injective
+    erw [ConcreteCategory.comp_apply, ← Quiver.Hom.op_unop i,
+      singularCochainPresheafComplex_X_map_apply]
+    erw [ModuleCat.ofHom_apply, ModuleCat.ofHom_apply, LinearMap.comp_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+    exact (SSet.chainComplexMap_f_comp_constCochain _ _).symm
+
+/-- The degree-zero augmentation evaluates to the constant singular cochain. -/
+@[simp]
+theorem singularCochainPresheafAugmentation_app_apply (U : Opens X) (e : R ⟶ M) :
+    dsimp% only [Functor.const_obj_obj]
+    (X.singularCochainPresheafSectionEquiv R k M U 0)
+        ((X.singularCochainPresheafAugmentation R k M).app (op U) e) =
+      (toSSet.obj ((Opens.toTopCat X).obj U)).constCochain e :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- Constant singular zero-cochains have zero coboundary. -/
+@[reassoc (attr := simp)]
+theorem singularCochainPresheafAugmentation_comp_d :
+    X.singularCochainPresheafAugmentation R k M ≫
+      (X.singularCochainPresheafComplex R k M).d 0 1 = 0 := by
+  ext U e
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+    NatTrans.app_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
+  apply (X.singularCochainPresheafSectionEquiv R k M U.unop 1).injective
+  rw [map_zero, singularCochainPresheafComplex_d_app_apply,
+    singularCochainPresheafAugmentation_app_apply]
+  exact (toSSet.obj ((Opens.toTopCat X).obj U.unop)).d_comp_constCochain e
+
+
+/-- The constant coefficient presheaf, concentrated in degree zero, augments the singular
+cochain presheaf complex. -/
+def constantToSingularCochainPresheafComplex :
+    (CochainComplex.single₀ (X.Presheaf (ModuleCat.{w} k))).obj
+        ((Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of k (R ⟶ M))) ⟶
+      X.singularCochainPresheafComplex R k M :=
+  (CochainComplex.fromSingle₀Equiv _ _).symm
+    ⟨X.singularCochainPresheafAugmentation R k M,
+      X.singularCochainPresheafAugmentation_comp_d R k M⟩
+
+/-- In degree zero the augmentation is the constant-cochain map. -/
+@[simp]
+theorem constantToSingularCochainPresheafComplex_f_zero :
+    (X.constantToSingularCochainPresheafComplex R k M).f 0 =
+      X.singularCochainPresheafAugmentation R k M :=
+  CochainComplex.fromSingle₀Equiv_symm_apply_f_zero _ _
+
+
+section Sheafification
+
+variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
+
+local instance :
+    (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).Additive :=
+  (sheafificationAdjunction _ _).left_adjoint_additive
+
+/-- The degreewise sheafification of the singular cochain presheaf complex. -/
+def singularCochainSheafComplex : CochainComplex (X.Sheaf (ModuleCat.{w} k)) ℕ :=
+  ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+    (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M)
+
+/-- The term of the sheaf complex in degree `n` is the sheafification of the corresponding
+presheaf. -/
+@[simp]
+theorem singularCochainSheafComplex_X (n : ℕ) :
+    (X.singularCochainSheafComplex R k M).X n =
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).obj
+        ((X.singularCochainPresheafComplex R k M).X n) := (rfl)
+
+/-- The differential of the sheaf complex is the sheafification of the presheaf differential. -/
+theorem singularCochainSheafComplex_d (i j : ℕ) :
+    (X.singularCochainSheafComplex R k M).d i j =
+      eqToHom (X.singularCochainSheafComplex_X R k M i) ≫
+        (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+          ((X.singularCochainPresheafComplex R k M).d i j) ≫
+        eqToHom (X.singularCochainSheafComplex_X R k M j).symm := by
+  -- mapHomologicalComplex computes the differential degreewise; the term equations
+  -- are rfl, so both eqToHom transports reduce to identity morphisms.
+  change (presheafToSheaf _ _).map _ =
+    (𝟙 _) ≫ (presheafToSheaf _ _).map _ ≫ (𝟙 _)
+  erw [Category.id_comp, Category.comp_id]
+
+/-- The canonical map sending a cochain to the section of the sheaf represented by its germs. -/
+def singularCochainSheafificationUnit :
+    X.singularCochainPresheafComplex R k M ⟶
+      ((sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+        (ComplexShape.up ℕ)).obj (X.singularCochainSheafComplex R k M) :=
+  ((sheafificationAdjunction (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+    (ComplexShape.up ℕ)).unit.app _
+
+/-- In each degree the canonical map is the usual sheafification unit. -/
+theorem singularCochainSheafificationUnit_f (n : ℕ) :
+    (X.singularCochainSheafificationUnit R k M).f n =
+      toSheafify (Opens.grothendieckTopology X) ((X.singularCochainPresheafComplex R k M).X n) ≫
+        eqToHom (by
+          rw [Functor.mapHomologicalComplex_obj_X, singularCochainSheafComplex_X]
+          rfl) := by
+  rw [singularCochainSheafificationUnit, Adjunction.mapHomologicalComplex_unit_app_f]
+  rw [sheafificationAdjunction_unit_app]
+  -- The sheaf complex and both mapHomologicalComplex object projections reduce
+  -- degreewise, making the displayed eqToHom transport an identity.
+  change toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) =
+    toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) ≫ 𝟙 _
+  erw [Category.comp_id]
+
+end Sheafification
+
+/-- A raw singular cochain on a smaller open extends to the larger open in each degree. -/
+theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
+    Function.Surjective (((X.singularCochainPresheafComplex R k M).X n).map i.op) := by
+  let f := (Opens.toTopCat X).map i
+  have : Mono f := (TopCat.mono_iff_injective f).2 (Set.inclusion_injective i.le)
+  have : Mono (TopCat.toSSet.map f) := Functor.map_mono _ _
+  -- Regard the monomorphism of simplicial sets as a pair and use its degreewise splitting.
+  have hs : IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) :=
+    inferInstanceAs (IsSplitMono
+      ((SSet.chainComplexMap (SSetPair.of (TopCat.toSSet.map f)).hom R).f n))
+  intro g
+  let eU := X.singularCochainPresheafSectionEquiv R k M U n
+  let eV := X.singularCochainPresheafSectionEquiv R k M V n
+  refine ⟨eV.symm (retraction ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) ≫
+    eU g), ?_⟩
+  apply eU.injective
+  rw [singularCochainPresheafComplex_X_map_apply]
+  change (SSet.chainComplexMap (TopCat.toSSet.map f) R).f n ≫
+    eV (eV.symm _) = eU g
+  rw [eV.apply_symm_apply, ← Category.assoc, IsSplitMono.id, Category.id_comp]
+
+/-- Each presheaf of singular cochains is flasque. -/
+instance singularCochainPresheafComplex_X_isFlasque (n : ℕ) :
+    Presheaf.IsFlasque ((X.singularCochainPresheafComplex R k M).X n) where
+  epi i := (ModuleCat.epi_iff_surjective _).2
+    (X.singularCochainPresheafComplex_X_map_surjective R k M i.unop n)
+
+end Preadditive
+
+section Abelian
+
+variable [Abelian C] [Linear k C] (M : C)
+
+/-- Evaluation on an open set gives its canonical singular cochain complex. -/
+@[simp]
+theorem singularCochainPresheafComplex_evaluation_obj (U : Opens X) :
+    (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op U)).mapHomologicalComplex
+      (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M) =
+      ((Opens.toTopCat X).obj U).singularCochainComplex R k M := by rfl
+
+/-- Degreewise sections are the terms of the canonical singular cochain complex. -/
+@[simp]
+theorem singularCochainPresheafComplex_X_obj_eq_singularCochainComplex_X (U : Opens X) (n : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).X n).obj (op U) =
+      (((Opens.toTopCat X).obj U).singularCochainComplex R k M).X n := by rfl
+
+/-- Restrictions are the components of the canonical singular cochain map. -/
+theorem singularCochainPresheafComplex_X_map {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).X n).map i.op =
+      eqToHom (X.singularCochainPresheafComplex_X_obj_eq_singularCochainComplex_X R k M V n) ≫
+      (singularCochainComplexMap (R := R) (k := k) (M := M)
+        ((Opens.toTopCat X).map i)).f n ≫
+      eqToHom
+        (X.singularCochainPresheafComplex_X_obj_eq_singularCochainComplex_X R k M U n).symm := by
+  rfl
+
+/-- The differential on sections is the canonical singular coboundary. -/
+theorem singularCochainPresheafComplex_d_app (U : Opens X) (i j : ℕ) :
+    ((X.singularCochainPresheafComplex R k M).d i j).app (op U) =
+      eqToHom (X.singularCochainPresheafComplex_X_obj_eq_singularCochainComplex_X R k M U i) ≫
+        (((Opens.toTopCat X).obj U).singularCochainComplex R k M).d i j ≫
+        eqToHom
+          (X.singularCochainPresheafComplex_X_obj_eq_singularCochainComplex_X R k M U j).symm := by
+  rfl
+
+end Abelian
+
+end TopCat

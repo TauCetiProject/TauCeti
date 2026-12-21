@@ -309,6 +309,15 @@ end Subring
 
 namespace Ring
 
+/-- The successor binomial coefficient multiplied by its index equals the shifted product. -/
+theorem add_one_mul_choose_add_one {R : Type*}
+    [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R] [BinomialRing R]
+    (r : R) (k : ℕ) :
+    ((k : R) + 1) * _root_.Ring.choose r (k + 1) =
+      r * _root_.Ring.choose (r - 1) k := by
+  simpa [nsmul_eq_mul] using
+    (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega))
+
 variable [Ring R] [BinomialRing R]
 
 /-- **The second binomial coefficient of a sum**: for commuting `r` and `s`,
@@ -532,9 +541,9 @@ theorem mul_weighted_choose_add_mul_choose (r c : R) (k : ℕ) :
         (k + 1) • _root_.Ring.choose r (k + 1) := by
   have hmul : r * _root_.Ring.choose (r - 1) k =
       (k + 1) • _root_.Ring.choose r (k + 1) := by
-    simpa only [Nat.choose_one_right, _root_.Ring.choose_one_right, Nat.cast_one,
-      Nat.add_sub_cancel] using
-      (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)).symm
+    rw [nsmul_eq_mul]
+    push_cast
+    exact (add_one_mul_choose_add_one r k).symm
   rw [add_mul, hmul]
   have hpascal : _root_.Ring.choose r (k + 1) =
       _root_.Ring.choose (r - 1) k + _root_.Ring.choose (r - 1) (k + 1) := by
@@ -931,3 +940,21 @@ theorem add_multichoose_eq (a b k : ℕ) :
   exact_mod_cast h
 
 end Nat
+
+namespace TauCeti.Ring
+
+/-- The third binomial coefficient of an integer successor is the cubic
+`(m³ - m) / 6` in every rational algebra. -/
+theorem intCast_choose_add_one_three {R : Type*} [Ring R] [Algebra ℚ R] (m : ℤ) :
+    ((Ring.choose (m + 1) 3 : ℤ) : R) =
+      algebraMap ℚ R (1 / 6) * ((m : R) ^ 3 - m) := by
+  have hQ : ((Ring.choose (m + 1) 3 : ℤ) : ℚ) =
+      (1 / 6 : ℚ) * ((m : ℚ) ^ 3 - m) := by
+    rw [← TauCeti.Ring.choose_intCast,
+      TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
+    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ, Nat.factorial]
+    ring
+  have hR := congrArg (algebraMap ℚ R) hQ
+  simpa only [map_intCast, map_mul, map_sub, map_pow] using hR
+
+end TauCeti.Ring

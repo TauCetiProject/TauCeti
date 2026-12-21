@@ -97,81 +97,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
-/-! ### Transverse sets at a broken Y-flow line -/
+/-! ### Gluing at a broken Y-flow line -/
 
 namespace IsMorseSmaleTriple
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂}
-
-/-- **The leaves of a Y-flow line broken at the root.** At a point `y` of the Y-slice from `a` to
-`q` and `r` of a Morse–Smale triple, with `ind a = ind q + ind r`, the intersection
-`W^s_{X₁}(q) ∩ W^s_{X₂}(r)` is flattened near `y` by a chart of the maximal atlas onto a subspace of
-dimension `n - ind a`, and is transverse to `W^u_{X₀}(a)` at `y`. -/
-private theorem exists_isSliceChart_stableSet_inter_stableSet (h : IsMorseSmaleTriple hX₀ hX₁ hX₂)
-    {a q r y : M} (hy : y ∈ hX₀.morseYSlice hX₁ hX₂ a q r)
-    (haqr : manifoldMorseIndex 𝓘(ℝ, E) f₀ a =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
-    ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), y ∈ φ.source ∧
-      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
-      IsSliceChart φ (L : Set E) (hX₁.flow.stableSet q ∩ hX₂.flow.stableSet r) ∧
-      Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f₀ a = Module.finrank ℝ E ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet q ∩ hX₂.flow.stableSet r) y) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) = ⊤ := by
-  obtain ⟨-, hyq, hyr⟩ := (hX₀.mem_morseYSlice hX₁ hX₂).1 hy
-  obtain ⟨hU₁, hU₁₂⟩ := h.span_mtangentConeAt_sup_eq_top_and_inf_sup_eq_top hy
-  -- In the modular lattice of subspaces, `U ⊔ S₁ = ⊤` and `(U ⊓ S₁) ⊔ S₂ = ⊤` give
-  -- `S₁ ⊔ S₂ = ⊤` and `U ⊔ (S₁ ⊓ S₂) = ⊤`.
-  have h₁₂ : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet q) y) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₂.flow.stableSet r) y) = ⊤ :=
-    top_unique (hU₁₂.symm.le.trans (sup_le_sup_right inf_le_right _))
-  have hU := codisjoint_iff.1 ((codisjoint_iff.2 hU₁).codisjoint_inf_right_of_codisjoint_inf_left
-    (codisjoint_iff.2 hU₁₂))
-  obtain ⟨L₁, φ₁, -, hy₁, hφ₁, hs₁⟩ :=
-    hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hyq) hyq
-  obtain ⟨L₂, φ₂, -, hy₂, hφ₂, hs₂⟩ :=
-    hX₂.exists_isSliceChart_stableSet (hX₂.mfderiv_eq_zero_of_mem_stableSet hyr) hyr
-  have hc (L : Submodule ℝ E) : L.ClosedComplemented :=
-    Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _)
-  obtain ⟨φ, hyφ, hφ, hZ⟩ := exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp)
-    hφ₁ hφ₂ hs₁ hs₂ hy₁ hy₂ h₁₂ (hc _) (hc _) (hc _)
-  have hT := span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hφ₁ hφ₂ hs₁ hs₂
-    hy₁ hy₂ h₁₂ (hc _) (hc _) (hc _)
-  refine ⟨_, φ, hyφ, hφ, hZ, ?_, by rw [hT, sup_comm, hU]⟩
-  have hdim := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet q) y))
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₂.flow.stableSet r) y))
-  rw [h₁₂, finrank_top] at hdim
-  have := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hyq
-  have := hX₂.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hyr
-  omega
-
-/-- **The root and second leaf of a Y-flow line broken at the first leaf.** At a point `y` of the
-Y-slice from `p` to `b` and `r` of a Morse–Smale triple, with `ind p = ind b + ind r`, the
-intersection `W^u_{X₀}(p) ∩ W^s_{X₂}(r)` is flattened near `y` by a chart of the maximal atlas onto
-a subspace of dimension `ind b`, and is transverse to `W^s_{X₁}(b)` at `y`. -/
-private theorem exists_isSliceChart_unstableSet_inter_stableSet
-    (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {p b r y : M}
-    (hy : y ∈ hX₀.morseYSlice hX₁ hX₂ p b r)
-    (hpbr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ b + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
-    ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), y ∈ φ.source ∧
-      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
-      IsSliceChart φ (L : Set E) (hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r) ∧
-      Module.finrank ℝ L = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r) y) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y) = ⊤ := by
-  obtain ⟨hyp, -, hyr⟩ := (hX₀.mem_morseYSlice hX₁ hX₂).1 hy
-  -- Exchanging the leaves, `U ⊔ S₂ = ⊤` and `(U ⊓ S₂) ⊔ S₁ = ⊤`.
-  obtain ⟨hU₂, hU₂₁⟩ := h.swap.span_mtangentConeAt_sup_eq_top_and_inf_sup_eq_top
-    (by rwa [morseYSlice_comm] : y ∈ hX₀.morseYSlice hX₂ hX₁ p r b)
-  obtain ⟨φ, hyφ, hφ, hZ⟩ := hX₀.exists_unstableSet_inter_stableSet_chart hX₂ hf₀ ⟨hyp, hyr⟩ hU₂
-  have hT := hX₀.span_mtangentConeAt_unstableSet_inter_stableSet hX₂ hf₀ ⟨hyp, hyr⟩ hU₂
-  have hdim := hX₀.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex
-    hX₂ hf₀ ⟨hyp, hyr⟩ hU₂
-  rw [hT] at hdim
-  exact ⟨_, φ, hyφ, hφ, hZ, by omega, by rw [hT, hU₂₁]⟩
 
 /-- **Gluing at the root.** The trajectory of `X₀` from `p` to `a` glues into
 `W^s_{X₁}(q) ∩ W^s_{X₂}(r)`. Record a point `x` of the Y-slice from `p` to `q` and `r` by the pair
@@ -231,10 +162,9 @@ private theorem exists_homeomorph_Ico_of_firstLeaf (h : IsMorseSmaleTriple hX₀
         ∃ t, (hX₁.neg hf₁).flow t v.1 = v.2} =
       {v | v.2 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ f₁ v.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t v.1 = v.2} := by
     ext v
-    simp only [mem_ofPred_eq, mem_inter_iff, hX₀.mem_morseYSlice hX₁ hX₂, hX₁.neg_flow hf₁,
-      Flow.unstableSet_reverse, Flow.reverse_apply, Pi.neg_apply, neg_inj]
-    exact and_congr (by tauto) (and_congr_right fun _ ↦
-      ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩)
+    simp only [mem_ofPred_eq, mem_inter_iff, hX₀.mem_morseYSlice hX₁ hX₂,
+      hX₁.exists_neg_flow_eq_iff hf₁, ← hX₁.stableSet_eq_unstableSet_neg hf₁, Pi.neg_apply, neg_inj]
+    tauto
   rw [hX₁.stableSet_eq_unstableSet_neg hf₁] at htr hyb
   rw [← hset]
   exact (h₁.neg hf₁).exists_homeomorph_Ico_of_isSliceChart hf₁.neg

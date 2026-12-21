@@ -179,7 +179,7 @@ theorem isIntertwiningMap_charTwist_det_zpow_of_comp_toGL [IsAlgClosed K] {a t :
   obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
   have hs := hf.isIntertwining s v
   simp only [MonoidHom.coe_comp, Function.comp_apply] at hs
-  simp only [charTwist_apply_apply, MonoidHom.zpow_apply, map_mul, mul_apply_eq_comp, ha, hb,
+  simp only [charTwist_apply_apply, pow_apply, map_mul, mul_apply_eq_comp, ha, hb,
     map_smul, hs, SpecialLinearGroup.coeToGL_det, GeneralLinearGroup.det_scalar, smul_smul]
   rw [← Units.val_mul, ← zpow_natCast, ← zpow_mul, ← zpow_add, add_comm, one_zpow, Units.val_one,
     mul_one]
