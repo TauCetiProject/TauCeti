@@ -181,6 +181,16 @@ theorem conformalSymplecticNormalLift_mem (hD' : IsContactDistribution K ∞ D')
     conformalSymplecticNormalLift D' j gN q x ∈ D' (j q) :=
   leviOrthogonal_le (conformalSymplecticNormalLift_mem_leviOrthogonal j gN hD' hj x)
 
+/-- The normal representatives of conformal symplectic normal classes, read in the contact
+hyperplanes, lie in the orthogonal of the tangent image for the Levi form. -/
+theorem conformalSymplecticNormalLift_mem_orthogonalBilin (hD' : IsContactDistribution K ∞ D')
+    (hj : IsHorizontalMap J D' j) {q : Q} (x : ConformalSymplecticNormal J D' j q) :
+    (⟨conformalSymplecticNormalLift D' j gN q x, conformalSymplecticNormalLift_mem j gN hD' hj x⟩ :
+        D' (j q)) ∈
+      ((LinearMap.range (mfderiv J K j q).toLinearMap).comap (D' (j q)).subtype).orthogonalBilin
+        (distributionLeviForm D' (j q)) :=
+  (mk_mem_orthogonalBilin_iff _).2 (conformalSymplecticNormalLift_mem_leviOrthogonal j gN hD' hj x)
+
 /-- The normal representative of a conformal symplectic normal class represents that class. -/
 theorem mk_conformalSymplecticNormalLift (hD' : IsContactDistribution K ∞ D')
     (hj : IsHorizontalMap J D' j) {q : Q} (x : ConformalSymplecticNormal J D' j q)

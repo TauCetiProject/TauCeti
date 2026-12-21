@@ -168,9 +168,8 @@ private theorem mem_leviOrthogonal_of_mem_normalDataSet (hD' : IsContactDistribu
     (hj : IsHorizontalMap J D' j) (hA : A ∈ normalDataSet D D' i j gN c Ψ q)
     {v : TangentSpace I (i q)} (hv : v ∈ leviOrthogonal J D i q) :
     A v ∈ leviOrthogonal J D' j q := by
-  rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal] at hv
-  obtain ⟨u, hu, rfl⟩ := hv
-  obtain ⟨a, ha, -⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA ⟨u, hu⟩ (t := 0)
+  obtain ⟨a, ha, -⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA
+    ⟨⟨v, leviOrthogonal_le hv⟩, (mk_mem_orthogonalBilin_iff _).2 hv⟩ (t := 0)
   rw [map_zero, add_zero] at ha
   exact ha ▸ coe_mem_leviOrthogonal a
 
@@ -185,16 +184,13 @@ private theorem distributionLeviForm_of_mem_normalDataSet (hD' : IsContactDistri
     (hwL : (w : TangentSpace I (i q)) ∈ leviOrthogonal J D i q) :
     distributionLeviForm D' (j q) ⟨A v, hv⟩ ⟨A w, hw⟩ =
       c q (distributionLeviForm D (i q) v w) := by
-  rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal] at hvL hwL
-  obtain ⟨u, hu, huv⟩ := hvL
-  obtain ⟨u', hu', huw⟩ := hwL
-  obtain rfl : u = v := Subtype.ext huv
-  obtain rfl : u' = w := Subtype.ext huw
-  obtain ⟨a, ha, hau⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA ⟨u, hu⟩ (t := 0)
-  obtain ⟨b, hb, hbu⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA ⟨u', hu'⟩ (t := 0)
+  obtain ⟨a, ha, hau⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA
+    ⟨v, (mk_mem_orthogonalBilin_iff v.property).2 hvL⟩ (t := 0)
+  obtain ⟨b, hb, hbu⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA
+    ⟨w, (mk_mem_orthogonalBilin_iff w.property).2 hwL⟩ (t := 0)
   rw [map_zero, add_zero] at ha hb
-  have hav : (⟨A u, hv⟩ : D' (j q)) = a := Subtype.ext ha.symm
-  have hbw : (⟨A u', hw⟩ : D' (j q)) = b := Subtype.ext hb.symm
+  have hav : (⟨A v, hv⟩ : D' (j q)) = a := Subtype.ext ha.symm
+  have hbw : (⟨A w, hw⟩ : D' (j q)) = b := Subtype.ext hb.symm
   rw [hav, hbw, ← conformalSymplecticNormalForm_mk, hau, hbu, hΨ, conformalSymplecticNormalForm_mk]
 
 end Data
