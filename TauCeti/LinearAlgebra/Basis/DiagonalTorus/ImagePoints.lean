@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Submodule.Primitive
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Image points and relation characters of a split torus
