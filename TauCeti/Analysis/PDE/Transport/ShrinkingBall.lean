@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.ODE.Gronwall.Integrable
@@ -110,11 +111,10 @@ theorem _root_.ContDiff.deriv_setIntegral_ball_shrinking_le {w : ℝ → E → �
   rw [(hw.hasDerivAt_setIntegral_ball_comp c hρ hr).deriv]
   simp only [smul_eq_mul]
   -- The time derivative of `w`, the residual and the divergence of `w b` are continuous.
-  have hdt : Continuous fun x ↦ deriv (fun s ↦ w s x) t := by
-    refine ((hw.continuous_fderiv one_ne_zero).clm_apply
-      (continuous_const (y := ((1 : ℝ), (0 : E))))).comp
-        ((continuous_const (y := t)).prodMk continuous_id) |>.congr fun x ↦ ?_
-    exact fderiv_apply_mk_one_zero (u := uncurry w) ((hw.differentiable one_ne_zero) (t, x))
+  have hdt : Continuous fun x ↦ deriv (fun s ↦ w s x) t :=
+    (continuous_iff_continuousAt.2 fun _ ↦
+      (hw.contDiffAt.contDiffAt_deriv_fst (m := 0) (by simp)).continuousAt).comp
+      (continuous_const.prodMk continuous_id)
   have hres : Continuous fun x ↦ deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x) :=
     hdt.add ((hwt.continuous_fderiv one_ne_zero).clm_apply hb.continuous)
   have hV : ContDiff ℝ 1 fun y ↦ w t y • b y := hwt.smul hb
@@ -167,18 +167,13 @@ theorem _root_.ContDiff.setIntegral_ball_shrinking_le_mul_exp {w : ℝ → E →
       (∫ x in ball c (R * (T - a)), w a x ∂μ + ∫ s in a..d, ∫ x in closedBall c L,
         |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)| ∂μ) * Real.exp (K * (t - a)) := by
   set e : ℝ → ℝ := fun s ↦ ∫ x in ball c (R * (T - s)), w s x ∂μ
-  -- The residual is the derivative of `w` in the direction `(1, b)`, so it is continuous.
-  have hres (s : ℝ) (x : E) : deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x) =
-      fderiv ℝ (uncurry w) (s, x) (1, b s x) := by
-    rw [fderiv_uncurry_apply ((hw.differentiable one_ne_zero) (s, x))]
-    simp
   set g : ℝ → ℝ := fun s ↦ ∫ x in closedBall c L,
     |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)| ∂μ
   have hgc : Continuous fun p : ℝ × E ↦
-      |deriv (fun σ ↦ w σ p.2) p.1 + fderiv ℝ (w p.1) p.2 (b p.1 p.2)| := by
-    simp_rw [hres]
-    exact ((hw.continuous_fderiv one_ne_zero).clm_apply
-      (continuous_const.prodMk hb)).abs
+      |deriv (fun σ ↦ w σ p.2) p.1 + fderiv ℝ (w p.1) p.2 (b p.1 p.2)| :=
+    ((continuous_iff_continuousAt.2 fun _ ↦
+      (hw.contDiffAt.contDiffAt_deriv_fst (m := 0) (by simp)).continuousAt).add
+      ((continuous_fderiv_slice_right hw).clm_apply hb)).abs
   have hg : Continuous g :=
     continuous_parametric_integral_of_continuous (f := fun s x ↦
       |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)|) hgc (isCompact_closedBall c L)
