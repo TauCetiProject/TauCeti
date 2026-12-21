@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.StrictHenselization.Local
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # Functoriality of pointed étale colimits
@@ -47,12 +47,6 @@ private theorem small_baseChange (B : Neighbourhood R Ω) :
 
 attribute [local instance] small_baseChange
 
-private theorem etale_baseChange (B : Neighbourhood R Ω) :
-    Algebra.Etale S (Shrink.{max u₂ v₂} (S ⊗[R] B.obj.left)) :=
-  Algebra.Etale.of_equiv (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).symm
-
-attribute [local instance] etale_baseChange
-
 private noncomputable abbrev baseChange (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω) :
     Neighbourhood S Ψ :=
   let extended : S ⊗[R] B.obj.left →ₐ[S] Ψ := AlgHom.liftEquiv R S _ _ (φ.comp B.point)
@@ -72,19 +66,11 @@ private noncomputable def baseChangeHom (φ : Ω →ₐ[R] Ψ)
         apply Algebra.TensorProduct.ext_ring
         ext b
         simp
-      have hpoint :
-          ((AlgHom.liftEquiv R S _ _ (φ.comp C.point)).comp
-            (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).toAlgHom).comp
-            (((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).symm.toAlgHom.comp
-              (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom)).comp
-              (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).toAlgHom) =
-          (AlgHom.liftEquiv R S _ _ (φ.comp B.point)).comp
-            (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).toAlgHom := by
-        ext x
-        simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
-        exact DFunLike.congr_fun h (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left) x)
       rw [Neighbourhood.point_mk', Neighbourhood.point_mk']
-      exact hpoint)
+      ext x
+      exact (congrArg (AlgHom.liftEquiv R S _ _ (φ.comp C.point))
+        ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).apply_symm_apply _)).trans
+        (DFunLike.congr_fun h (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left) x)))
 
 variable [Algebra R (algebra S Ψ)] [IsScalarTower R S (algebra S Ψ)]
 
@@ -98,40 +84,26 @@ private noncomputable def stageMap (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R �
 private theorem stageMap_comp (φ : Ω →ₐ[R] Ψ)
     {B C : Neighbourhood R Ω} (f : B ⟶ C) :
     (stageMap (S := S) φ C).comp f.hom.left.hom = stageMap (S := S) φ B := by
-  have hnat := stage_naturality S Ψ (baseChangeHom (S := S) φ f)
-  have hleft : (baseChangeHom (S := S) φ f).hom.left.hom =
-      ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).symm.toAlgHom.comp
-        (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom)).comp
-        (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).toAlgHom :=
-    Neighbourhood.homMk'_hom_left_hom _ _
-  rw [hleft] at hnat
   ext b
-  have harg : (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).symm
-        (1 ⊗ₜ[R] f.hom.left.hom b) =
-      (((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).symm.toAlgHom.comp
-        (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom)).comp
-        (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).toAlgHom)
-        ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).symm (1 ⊗ₜ[R] b)) := by
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply,
-      Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
-  have hb := DFunLike.congr_fun hnat
+  have h := stage_hom_apply S Ψ (baseChangeHom (S := S) φ f)
     ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).symm (1 ⊗ₜ[R] b))
-  exact (congrArg (stage S Ψ (baseChange (S := S) φ C)) harg).trans hb
+  rw [show (baseChangeHom (S := S) φ f).hom.left.hom = _ from
+    Neighbourhood.homMk'_hom_left_hom _ _] at h
+  exact (congrArg (fun x ↦ stage S Ψ (baseChange (S := S) φ C)
+    ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] C.obj.left)).symm x))
+    ((congrArg (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom)
+      ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).apply_symm_apply _)).trans
+      (by simp))).symm.trans h
 
 private theorem toTarget_stageMap (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω)
     (b : B.obj.left) :
     toTarget S Ψ (stageMap φ B b) = φ (toTarget R Ω (stage R Ω B b)) := by
-  have h := toTarget_comp_stage S Ψ (baseChange (S := S) φ B)
-  rw [Neighbourhood.point_mk'] at h
-  have hb := DFunLike.congr_fun h
+  have h := toTarget_stage_apply S Ψ (baseChange (S := S) φ B)
     ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).symm (1 ⊗ₜ[R] b))
-  have heval : ((AlgHom.liftEquiv R S _ _ (φ.comp B.point)).comp
-      (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).toAlgHom)
-      ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).symm (1 ⊗ₜ[R] b)) =
-      φ (toTarget R Ω (stage R Ω B b)) := by
-    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
-    simp
-  exact hb.trans heval
+  rw [Neighbourhood.point_mk'] at h
+  exact h.trans <|
+    (congrArg (AlgHom.liftEquiv R S _ _ (φ.comp B.point))
+      ((Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).apply_symm_apply _)).trans (by simp)
 
 private noncomputable def mapAlgHom (φ : Ω →ₐ[R] Ψ) :
     algebra R Ω →ₐ[R] algebra S Ψ :=

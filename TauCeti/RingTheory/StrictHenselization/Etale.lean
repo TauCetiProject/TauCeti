@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.StrictHenselization.Local
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.FieldTheory.Separable
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Etale.StandardEtale
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
@@ -89,7 +89,6 @@ theorem toTarget_comp_bijective (A : Type w) [CommRing A] [Algebra R A] [Algebra
   -- Replace `A` by an isomorphic model in `Type (max u v)`.
   have : Small.{max u v} A := Algebra.FiniteType.small (R := R)
   let e : Shrink.{max u v} A ≃ₐ[R] A := Shrink.algEquiv R A
-  have : Algebra.Etale R (Shrink.{max u v} A) := .of_equiv e.symm
   obtain ⟨f, hf⟩ := exists_toTarget_comp_eq_of_small R Ω _ (point.comp e.toAlgHom)
   refine ⟨f.comp e.symm.toAlgHom, ?_⟩
   rw [← AlgHom.comp_assoc, hf, AlgHom.comp_assoc]
