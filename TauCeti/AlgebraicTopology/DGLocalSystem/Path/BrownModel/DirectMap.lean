@@ -365,11 +365,18 @@ theorem directMap_smul (r : R)
     (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
     (𝓕 : DGLocalSystem.{uM} B' b' R) :
     (r • ν).directMap 𝓕 = r • ν.directMap 𝓕 := by
-  ext n x
-  apply (mQ.coefficientCochainComplexXEquiv _ n).injective
-  apply Subtype.ext
-  simp only [directMap_f_apply, coefficientMap_smul, HomologicalComplex.smul_f_apply,
-    ModuleCat.hom_smul, LinearMap.smul_apply, map_smul, Submodule.coe_smul]
+  rw [directMap, directMap, continuationHom_smul]
+  exact Linear.comp_smul (R := R) _ _ _ _ _ _
+
+/-- **Joined continuation cocycles have homotopic direct maps.** A parametrized cocycle from `ν₀`
+to `ν₁` gives a chain homotopy between the direct maps along `ν₀` and `ν₁`, for every DG local
+system `𝓕` on `(B', b')`: the direct maps are the continuation maps of `ν₀` and `ν₁` after a
+common isomorphism. -/
+theorem _root_.TauCeti.RowFiniteParametrizedCocycle.nonempty_homotopy_directMap
+    {ν₀ ν₁ : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    Nonempty (Homotopy (ν₀.directMap 𝓕) (ν₁.directMap 𝓕)) :=
+  ⟨((η.homotopy 𝓕.isDGRightModule).compLeft _).symm⟩
 
 /-- **The direct map of a square through the direct map of its coefficients.** For a commutative
 square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism

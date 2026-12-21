@@ -8,10 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Functoriality
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.DerivedTensor
 public import TauCeti.Algebra.Homology.Linear
-import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap
 
 /-!
-# Lifts of based maps between Brown models are detected by augmentations
+# Continuation cocycles out of Brown models are detected by augmentations
 
 Let `M` and `N` be Brown models at `b ∈ B` and `b' ∈ B'` (`TauCeti.BrownModel`), with comparisons
 `g_M : K_{m_M} → C_*(P_b B)` and `g_N : K_{m_N} → C_*(P_{b'} B')`, and `φ : B → B'` a map with
@@ -31,7 +30,9 @@ identity, and composites go to composites
 `TauCeti.BrownModel.homologyMap_directMap_comp_of_augmentation_eq`). They also correspond to the
 maps of total spaces under Brown's theorem
 (`BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`, in the
-namespace `TauCeti`).
+namespace `TauCeti`). The file also compares two arbitrary continuation cocycles from
+`C_*(Ωφ) ∘ m_M` to `m_N`, neither of which needs to lift `φ`, by their augmentations, and treats
+the continuation cocycles multiplying the augmentations by a scalar `r`.
 
 The reason is that the based path space is contractible: its augmentation
 `TauCeti.pathFromChainAugmentationHom` is a quasi-isomorphism of left modules over the loop chains
@@ -146,6 +147,56 @@ private theorem pathFromChainAugmentationHom_eq_of_augmentation_eq {x : P}
     rw [cubicalChainModuleAugmentation_eq_zero_of_mem hx' hc₀,
       cubicalChainModuleAugmentation_eq_zero_of_mem hx' hc₁]
 
+/-- The images `g_N(ν x)` of the generators under a continuation cocycle followed by the
+comparison of `N` form a chain map, by the continuation equation of `ν`. -/
+private theorem linearCombination_comparison_ν_m (N : BrownModel B' b' H R Q indQ)
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
+      (cubicalChainGrading (MooreLoopSpace B' b') R)
+      (cubicalChainDifferential (MooreLoopSpace B' b') R) P ind}
+    (ν : RowFiniteContinuationCocycle m N.cocycle) (x : P) :
+    linearCombination (loopChainAlgebra B' b' R)
+        (fun y ↦ linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν y)) (m.m x) =
+      cubicalChainModuleDifferential (MoorePathFrom B' b') H R
+        (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) := by
+  rw [← linearCombination_linearCombination, ← ν.continuation x, N.linearCombination_differential]
+
+/-- Two chain maps `g₀` and `g₁` out of the semi-free `K_{C_*(Ωφ) ∘ m_M}` into the chains on the
+Moore paths from `b'`, given on the generators, which agree after the augmentation
+`TauCeti.pathFromChainAugmentationHom` on every generator, are homotopic by a homotopy of degree
+`-1` given on the generators: `K_{C_*(Ωφ) ∘ m_M}` lifts homotopies along the quasi-isomorphism
+`ε`, here through the zero homotopy. -/
+private theorem exists_homotopy_of_pathFromChainAugmentationHom_eq (M : BrownModel B b H R P ind)
+    {g₀ g₁ : P → cubicalChainModule (MoorePathFrom B' b') H R}
+    (hg₀ : ∀ x, g₀ x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x))
+    (hg₁ : ∀ x, g₁ x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x))
+    (hg₀d : ∀ x, linearCombination (loopChainAlgebra B' b' R) g₀
+        ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+      cubicalChainModuleDifferential (MoorePathFrom B' b') H R (g₀ x))
+    (hg₁d : ∀ x, linearCombination (loopChainAlgebra B' b' R) g₁
+        ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+      cubicalChainModuleDifferential (MoorePathFrom B' b') H R (g₁ x))
+    (hε : ∀ x, pathFromChainAugmentationHom B' b' H R (g₀ x) =
+      pathFromChainAugmentationHom B' b' H R (g₁ x)) :
+    ∃ k : P → cubicalChainModule (MoorePathFrom B' b') H R,
+      (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1)) ∧
+      ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+            ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+        g₁ x - g₀ x := by
+  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
+  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
+  have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B' b' R)
+  exact (M.cocycle.map (loopChainMap R φ hb)).exists_homotopy_of_homotopy_comp
+    (Subrelation.wf (fun h ↦ M.cocycle.support_map_m_subset _ _ h) M.wellFounded)
+    (pathFromChain_isDGLeftModule B' b' H R)
+    (loopChainAugmentation B' b' R).isDGBimodule.toIsDGLeftModule
+    (φ := pathFromChainAugmentationHom B' b' H R)
+    (LinearMap.isHomogeneous_def.2 fun _ _ hc ↦ by
+      simpa using pathFromChainAugmentationHom_mem hc)
+    exists_differential_eq_and_pathFromChainAugmentationHom_add_eq hg₀ hg₁ hg₀d hg₁d (k := 0)
+    (fun _ ↦ zero_mem _) fun x ↦ by simp [rowFiniteSignedMap_apply, hε x]
+
 /-- **A continuation cocycle preserving augmentations lifts the based map.** Let `M` and `N` be
 Brown models at `b` and `b'`, `φ : B → B'` a map with `φ b = b'`, and `ν` a continuation cocycle
 from `C_*(Ωφ) ∘ m_M` to `m_N`. Suppose that on every generator `x` of index zero, the comparison
@@ -169,37 +220,15 @@ theorem exists_homotopy_of_augmentation_eq (M : BrownModel B b H R P ind)
             (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
             ((M.cocycle.map (loopChainMap R φ hb)).m x) =
         cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
-          linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) := by
-  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
-  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
-  have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B' b' R)
+          linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) :=
   -- The two maps out of `K_{C_*(Ωφ) ∘ m_M}` agree after the augmentation, on every generator.
-  have hεg (x : P) : pathFromChainAugmentationHom B' b' H R
-      (cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x)) =
-      pathFromChainAugmentationHom B' b' H R
-        (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) :=
-    pathFromChainAugmentationHom_eq_of_augmentation_eq
-      (cubicalChainModuleLinearMap_mem _ (M.comparison_mem x))
-      (linearCombination_comparison_ν_mem N ν x) fun hx ↦ by
-        rw [cubicalChainModuleAugmentation_linearMap]
-        exact hε x hx
-  -- So they are homotopic, since the semi-free `K_{C_*(Ωφ) ∘ m_M}` lifts homotopies along the
-  -- quasi-isomorphism `ε`, here through the zero homotopy.
-  refine (M.cocycle.map (loopChainMap R φ hb)).exists_homotopy_of_homotopy_comp
-    (Subrelation.wf (fun h ↦ M.cocycle.support_map_m_subset _ _ h) M.wellFounded)
-    (pathFromChain_isDGLeftModule B' b' H R)
-    (loopChainAugmentation B' b' R).isDGBimodule.toIsDGLeftModule
-    (φ := pathFromChainAugmentationHom B' b' H R)
-    (LinearMap.isHomogeneous_def.2 fun _ _ hc ↦ by
-      simpa using pathFromChainAugmentationHom_mem hc)
-    exists_differential_eq_and_pathFromChainAugmentationHom_add_eq
-    (linearCombination_comparison_ν_mem N ν)
+  M.exists_homotopy_of_pathFromChainAugmentationHom_eq (linearCombination_comparison_ν_mem N ν)
     (fun x ↦ cubicalChainModuleLinearMap_mem _ (M.comparison_mem x))
-    (fun x ↦ ?_) (M.linearCombination_map_m φ hb) (k := 0) (fun _ ↦ zero_mem _) fun x ↦ ?_
-  · -- `g_N ∘ ν` is a chain map, by the continuation equation of `ν`.
-    rw [← linearCombination_linearCombination, ← ν.continuation x,
-      N.linearCombination_differential]
-  · simp [rowFiniteSignedMap_apply, hεg x]
+    (linearCombination_comparison_ν_m N ν) (M.linearCombination_map_m φ hb) fun x ↦
+      pathFromChainAugmentationHom_eq_of_augmentation_eq (linearCombination_comparison_ν_mem N ν x)
+        (cubicalChainModuleLinearMap_mem _ (M.comparison_mem x)) fun hx ↦ by
+          rw [cubicalChainModuleAugmentation_linearMap]
+          exact (hε x hx).symm
 
 /-- **A lift of a based map preserves augmentations.** Let `M` and `N` be Brown models at `b` and
 `b'`, where no generator of `M` has index `-1`, as when the indices are nonnegative, for the cells
@@ -261,36 +290,14 @@ theorem nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq (M : BrownModel
         cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
           (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν₁.ν x))) :
     Nonempty (RowFiniteParametrizedCocycle ν₀ ν₁) := by
-  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
-  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
-  have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B' b' R)
   -- The two maps `g_N ∘ νᵢ` out of `K_{C_*(Ωφ) ∘ m_M}` agree after the augmentation, on every
-  -- generator: off index zero both sides vanish by degree.
-  have hεg (x : P) : pathFromChainAugmentationHom B' b' H R
-      (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν₀.ν x)) =
-      pathFromChainAugmentationHom B' b' H R
-        (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν₁.ν x)) :=
-    pathFromChainAugmentationHom_eq_of_augmentation_eq (linearCombination_comparison_ν_mem N ν₀ x)
-      (linearCombination_comparison_ν_mem N ν₁ x) (hε x)
-  -- So they are homotopic, since the semi-free `K_{C_*(Ωφ) ∘ m_M}` lifts homotopies along the
-  -- quasi-isomorphism `ε`, here through the zero homotopy.
-  obtain ⟨k, hk_mem, hk⟩ := (M.cocycle.map (loopChainMap R φ hb)).exists_homotopy_of_homotopy_comp
-    (Subrelation.wf (fun h ↦ M.cocycle.support_map_m_subset _ _ h) M.wellFounded)
-    (pathFromChain_isDGLeftModule B' b' H R)
-    (loopChainAugmentation B' b' R).isDGBimodule.toIsDGLeftModule
-    (φ := pathFromChainAugmentationHom B' b' H R)
-    (LinearMap.isHomogeneous_def.2 fun _ _ hc ↦ by
-      simpa using pathFromChainAugmentationHom_mem hc)
-    exists_differential_eq_and_pathFromChainAugmentationHom_add_eq
+  -- generator: off index zero both sides vanish by degree. So they are homotopic.
+  obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_pathFromChainAugmentationHom_eq
     (linearCombination_comparison_ν_mem N ν₀) (linearCombination_comparison_ν_mem N ν₁)
-    -- `g_N ∘ νᵢ` is a chain map, by the continuation equation of `νᵢ`.
-    (fun x ↦ by
-      rw [← linearCombination_linearCombination, ← ν₀.continuation x,
-        N.linearCombination_differential])
-    (fun x ↦ by
-      rw [← linearCombination_linearCombination, ← ν₁.continuation x,
-        N.linearCombination_differential])
-    (k := 0) (fun _ ↦ zero_mem _) fun x ↦ by simp [rowFiniteSignedMap_apply, hεg x]
+    (linearCombination_comparison_ν_m N ν₀) (linearCombination_comparison_ν_m N ν₁) fun x ↦
+      pathFromChainAugmentationHom_eq_of_augmentation_eq
+        (linearCombination_comparison_ν_mem N ν₀ x) (linearCombination_comparison_ν_mem N ν₁ x)
+        (hε x)
   -- The homotopy from `g_N ∘ ν₀` to `g_N ∘ ν₁` joins the two cocycles, `g_N` being a
   -- quasi-isomorphism out of the semi-free `K_{m_N}`.
   exact RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy
@@ -313,8 +320,7 @@ theorem nonempty_homotopy_directMap_of_augmentation_eq (M : BrownModel B b H R P
     (𝓕 : DGLocalSystem.{uM} B' b' R) :
     Nonempty (Homotopy (ν₀.directMap 𝓕) (ν₁.directMap 𝓕)) := by
   obtain ⟨η⟩ := M.nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq N ν₀ ν₁ hε
-  -- The direct maps are the continuation maps of `ν₀` and `ν₁` after a common isomorphism.
-  exact ⟨((η.homotopy 𝓕.isDGRightModule).compLeft _).symm⟩
+  exact η.nonempty_homotopy_directMap 𝓕
 
 /-- The augmentation of `g_N(r • ν x)` is `r` times that of `g_N(ν x)`. -/
 private theorem augmentation_linearCombination_smul_ν (N : BrownModel B' b' H R Q indQ)

@@ -18,15 +18,19 @@ any DG right module, is `r` times that of `ν`
 (`TauCeti.RowFiniteContinuationCocycle.coefficientMap_smul`,
 `TauCeti.RowFiniteContinuationCocycle.continuationHom_smul`).
 
-Scalar multiples of the identity cocycle are the continuation cocycles whose continuation maps are
-the multiplications by `r`. A continuation cocycle out of a semi-free model of a contractible
-module which multiplies augmentations by `r` is compared with them, or with `r` times a lift of a
-map, to identify its continuation map with a multiplication by `r` up to homotopy.
+In particular, by these and `TauCeti.RowFiniteContinuationCocycle.continuationHom_refl`, the scalar
+multiple `r • refl` of the identity cocycle has continuation map `r • 𝟙`. For Brown models,
+continuation cocycles multiplying augmentations by `r` are compared with such scalar multiples in
+`TauCeti.BrownModel.homologyMap_directMap_eq_smul_of_augmentation_eq` and
+`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`, in the module
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Augmentation`.
 
 ## Main definitions
 
 * `TauCeti.RowFiniteContinuationCocycle.instSMul`: the continuation cocycle `r • ν` with rows
   `r • ν x`.
+* `TauCeti.RowFiniteContinuationCocycle.instMulAction`: this is an action of the multiplicative
+  monoid of `R`.
 
 ## Main results
 
@@ -68,9 +72,15 @@ instance instSMul : SMul R (RowFiniteContinuationCocycle mP mQ) where
 theorem smul_ν (r : R) (ν : RowFiniteContinuationCocycle mP mQ) : (r • ν).ν = r • ν.ν :=
   (rfl)
 
+/-- The scalar action on continuation cocycles is a multiplicative action, read on the rows. -/
+instance instMulAction : MulAction R (RowFiniteContinuationCocycle mP mQ) :=
+  Function.Injective.mulAction RowFiniteContinuationCocycle.ν
+    (fun _ _ h ↦ RowFiniteContinuationCocycle.ext fun x y ↦ by rw [h]) smul_ν
+
 variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
 
 /-- The continuation map of `r • ν` on coefficient vectors is `r` times that of `ν`. -/
+@[simp]
 theorem coefficientMap_smul (r : R) (ν : RowFiniteContinuationCocycle mP mQ) :
     (r • ν).coefficientMap (M := M) = r • ν.coefficientMap :=
   Finsupp.lhom_ext fun x α ↦ Finsupp.ext fun y ↦ by
