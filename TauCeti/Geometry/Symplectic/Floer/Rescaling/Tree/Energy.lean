@@ -16,7 +16,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # The energy identity of a level of a bubble tree
@@ -344,22 +343,6 @@ section Neck
 
 variable {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- For a Floer solution with tamed structures, a set `S ⊆ T \ U`, with `U ⊆ T`, carries at most
-the energy of `T` minus that of `U`, when the density is integrable on `T`. -/
-private theorem IsNondegenerate.setIntegral_floerEnergyDensity_le_sub (hω : ω.IsNondegenerate)
-    {u : ℝ × ℝ → M} {S T U : Set (ℝ × ℝ)}
-    (hJ : ∀ z ∈ T, (hω.symplecticFormAt (u z)).Tames (J z (u z)))
-    (hfl : ∀ z ∈ T, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) T) (hUT : U ⊆ T) (hU : MeasurableSet U)
-    (hS : S ⊆ T \ U) :
-    ∫ z in S, ω.floerEnergyDensity Ks Kt u z ≤
-      (∫ z in T, ω.floerEnergyDensity Ks Kt u z) - ∫ z in U, ω.floerEnergyDensity Ks Kt u z := by
-  rw [← setIntegral_sdiff hU hint hUT]
-  exact hω.setIntegral_floerEnergyDensity_mono_set hS (hint.mono_set sdiff_subset)
-    (J := fun z ↦ J z (u z)) (fun z hz ↦ hJ z hz.1) (fun z hz ↦ hfl z hz.1)
-
 /-- A point `w` of `ℂ` within `6 ε r` of `c` has real coordinates in the square of radius `7 ε r`
 about `σ`. -/
 private theorem equivRealProdCLM_mem_closedBall {σ c : ℝ × ℝ} {ε r : ℝ} {w : ℂ}
@@ -589,7 +572,8 @@ theorem IsBubbleLevel.integral_add_sum_le (hω : ω.IsNondegenerate)
     (hg : Tendsto g (𝓝[>] 0) (𝓝 0)) :
     (∫ y, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y) + ∑ z ∈ Z, m' z ≤ m := by
   obtain ⟨R₀, hR₀⟩ := Z.finite_toSet.isBounded.subset_ball 0
-  refine le_of_tendsto ((h.integrable.tendsto_setIntegral_ball_atTop 0).add_const _)
+  refine le_of_tendsto (((aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated
+    h.integrable).add_const _)
     ((eventually_ge_atTop R₀).mono fun R hR ↦ ge_of_tendsto (by simpa using hg.const_add m) ?_)
   -- For small `r`, the composed discs `B_{κₙ R}(cₙ)` eventually lie in the discs of the parent.
   filter_upwards [hm, Ioo_mem_nhdsGT hρ] with r hr hr'
@@ -838,7 +822,8 @@ theorem IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel
       (fun R hR ↦ h.tendsto_setIntegral_ball_add_sum he_cont he_inj hV
         (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hz₀ hε hε₀ hsw hρ hBV hu₁
         (hR₀.trans (ball_subset_ball hR)))
-      (h.integrable.tendsto_setIntegral_ball_atTop 0) hm hg hε₀
+      ((aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated h.integrable)
+      hm hg hε₀
       (tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale) hρ hδ
       (fun r R hr hrρ hR h7 hb habR ↦ h.eventually_setIntegral_ball_le_add_mul hω hDV hJt hC hε hr
         hrρ hR hBD hu hfl hcont h7 hb habR) hη hηδ
