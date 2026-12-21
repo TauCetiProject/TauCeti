@@ -53,7 +53,8 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 /-- The analytic ideal isogeny on complex points for `I = 𝔫 J`, induced by the identity
 on the common universal cover. -/
 def idealIsogeny : L.weierstrassCurve.toAffine.Point →+ M.weierstrassCurve.toAffine.Point :=
-  PeriodPair.scalarPointHom 1 fun _ hz ↦ by simpa using lattice_le_of_eq_ideal_mul hL hM hIJ hz
+  PeriodPair.scalarPointHom 1 fun _ hz ↦ by
+    simpa using lattice_le_of_le hL hM (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz
 
 /-- The ideal isogeny preserves the uniformizing parameter. -/
 @[simp]

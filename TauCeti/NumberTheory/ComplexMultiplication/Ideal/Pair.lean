@@ -50,12 +50,15 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
 /-- The isogeny of Weierstrass curves attached to the inclusion `𝔫 J ⊆ J`. -/
 def idealPair : TauCeti.Isogeny L.weierstrassCurve.toAffine M.weierstrassCurve.toAffine :=
-  PeriodPair.scalarIsogeny 1 fun _ hz ↦ by simpa using lattice_le_of_eq_ideal_mul hL hM hIJ hz
+  PeriodPair.scalarIsogeny 1 fun _ hz ↦ by
+    simpa using lattice_le_of_le hL hM (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz
 
 /-- The inclusion of ideal lattices induces the scalar isogeny with scalar one. -/
 theorem idealPair_def :
     idealPair hL hM hIJ = PeriodPair.scalarIsogeny 1
-      (fun _ hz ↦ by simpa using lattice_le_of_eq_ideal_mul hL hM hIJ hz) :=
+      (fun _ hz ↦ by
+        simpa using lattice_le_of_le hL hM
+          (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz) :=
   (rfl)
 
 /-- The algebraic isogeny realizes the analytic ideal map. -/
@@ -127,6 +130,14 @@ theorem coe_orderEquivArrowEnd (x : O.toSubalgebra) :
       (L.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hL x⟩, orderEquivHom hJ hM x) :=
   (rfl)
 
+/-- The target component determines the order element of a diagram endomorphism. -/
+@[simp]
+theorem orderEquivArrowEnd_symm_apply (p : (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEnd) :
+    (orderEquivArrowEnd hL hM hIJ hJ).symm p = (orderEquivHom hJ hM).symm p.val.2 := by
+  apply (orderEquivArrowEnd hL hM hIJ hJ).symm_apply_eq.mpr
+  apply Hom.arrowEnd_ext (Hom.ofIsogeny_ne_zero _)
+  simp
+
 /-- **The full stabilizer of the CM pair** is the unit group of the order. -/
 def unitsEquivIdealPairAut :
     O.toSubalgebraˣ ≃* (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ :=
@@ -137,6 +148,13 @@ def unitsEquivIdealPairAut :
 theorem coe_unitsEquivIdealPairAut (u : O.toSubalgebraˣ) :
     (unitsEquivIdealPairAut hL hM hIJ hJ u).val = orderEquivArrowEnd hL hM hIJ hJ u :=
   Units.coe_mapEquiv _ _
+
+/-- Recover the underlying order element of a stabilizing unit from its target action. -/
+@[simp]
+theorem coe_unitsEquivIdealPairAut_symm (u : (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ) :
+    ((unitsEquivIdealPairAut hL hM hIJ hJ).symm u).val =
+      (orderEquivHom hJ hM).symm u.val.val.2 := by
+  simp [unitsEquivIdealPairAut]
 
 include hJ in
 /-- The effective stabilizer has order `#Oˣ / 2` after removing simultaneous negation. -/

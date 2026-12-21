@@ -111,13 +111,13 @@ theorem exists_periodPair_lattice_eq (hK : Module.finrank ℚ K = 2) {σ : K →
   simpa [Set.image_pair] using
     congrArg SetLike.coe (Submodule.map_span σ.toIntAlgHom.toLinearMap {b' 0, b' 1}).symm
 
-/-- The ideal inclusion `𝔫 J ⊆ J` induces an inclusion of the corresponding period lattices. -/
-theorem lattice_le_of_eq_ideal_mul {σ : K →+* ℂ} {L M : PeriodPair}
-    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K} {𝔫 : Ideal O.toSubalgebra}
+/-- An inclusion of fractional ideals induces an inclusion of their period lattices. -/
+theorem lattice_le_of_le {σ : K →+* ℂ} {L M : PeriodPair}
+    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K}
     (hL : (L.lattice : Set ℂ) = σ '' I) (hM : (M.lattice : Set ℂ) = σ '' J)
-    (hIJ : I = ↑𝔫 * J) : L.lattice ≤ M.lattice := by
-  rw [← SetLike.coe_subset_coe, hL, hM, hIJ]
-  exact Set.image_mono (mul_le_of_le_one_left' coeIdeal_le_one)
+    (hIJ : I ≤ J) : L.lattice ≤ M.lattice := by
+  rw [← SetLike.coe_subset_coe, hL, hM]
+  exact Set.image_mono hIJ
 
 /-- As a `ℤ`-module, a lattice `σ(I)` is the image of `I` under `σ`. -/
 theorem lattice_eq_map_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Units
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 
 /-!
 # Endomorphisms of an isogeny diagram
@@ -54,9 +54,6 @@ theorem arrowEnd_ext {f : Hom W₁ W₂} (hf : f ≠ 0) {p q : f.arrowEnd}
     (h : p.val.2 = q.val.2) : p = q := by
   refine Subtype.ext (Prod.ext (sub_eq_zero.mp ((comp_eq_zero_iff.mp ?_).resolve_left hf)) h)
   rw [comp_sub, mem_arrowEnd_iff.mp p.property, h, mem_arrowEnd_iff.mp q.property, sub_self]
-
-local instance (W : WeierstrassCurve.Affine F) [W.IsElliptic] : Finite (Hom W W)ˣ :=
-  Finite.of_equiv _ (autGroupEquivUnits W).toEquiv
 
 /-- The automorphism group of a diagram of elliptic curves is finite over any field. -/
 instance finite_units_arrowEnd (f : Hom W₁ W₂) : Finite f.arrowEndˣ :=
