@@ -75,9 +75,6 @@ tori in the symmetric product is geometric and is not formalized here.
 * `TauCeti.BorderedHeegaardIntersectionSystem.card_occupied_add_card`: `#o(x) + (g - k) = g`.
 * `TauCeti.BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq`: in a genus-one
   diagram without `α`-circles, a generator occupies the arc through its point.
-* `TauCeti.BorderedHeegaardIntersectionSystem.occupied_eq_singleton`: a genus-one diagram with a
-  single intersection point and no `α`-circle has a unique generator, which occupies the arc
-  through that point.
 * `TauCeti.BorderedHeegaardIntersectionSystem.typeAIdem_mem_matchedSummand`,
   `TauCeti.BorderedHeegaardIntersectionSystem.typeDIdem_mem_matchedSummand`: both idempotents lie
   in the summand with `k` strands.
@@ -213,13 +210,6 @@ variable {Arc : Type u} (H : BorderedHeegaardIntersectionSystem 1 Arc Empty Unit
 generator**: that intersection point. This covers the bordered diagrams of the solid torus. -/
 instance : Unique H.Generator :=
   H.genusOneGeneratorEquiv.unique
-
-variable {H} in
-/-- The generator of a genus-one diagram whose single intersection point lies on the `α`-arc `a`
-occupies `{a}`. -/
-theorem occupied_eq_singleton {a : Arc} (h : H.alpha () = .inl a) (x : H.Generator) :
-    H.occupied x = {a} :=
-  occupied_eq_singleton_of_alpha_eq h
 
 end OnePoint
 
@@ -852,7 +842,7 @@ private abbrev oneArc (a : Fin 2) : BorderedHeegaardIntersectionSystem 1 (Fin 2)
 
 private theorem occupied_oneArc {a : Fin 2} (x : (oneArc a).Generator) :
     (oneArc a).occupied x = {a} :=
-  occupied_eq_singleton rfl x
+  occupied_eq_singleton_of_alpha_eq rfl
 
 /-- The numbering of the two `α`-circles of a glued genus-two diagram by the two arcs. -/
 private def twoArcs : (Empty ⊕ Empty) ⊕ Fin 2 ≃ Fin (1 + 1) :=
