@@ -22,9 +22,9 @@ eventually, and the Bochner integral vanishes on non-integrable functions.
 
 ## Main declarations
 
-* `MeasureTheory.tendstoUniformly_convolution_of_ae_norm_le_of_tendsto_lintegral`: uniform
+* `MeasureTheory.tendstoUniformly_convolution_right_of_tendsto_lintegral`: uniform
   convergence of `k ⋆[L, μ] f i → k ⋆[L, μ] g`.
-* `MeasureTheory.tendstoUniformly_convolution_of_tendsto_lintegral_of_ae_norm_le`: symmetric
+* `MeasureTheory.tendstoUniformly_convolution_left_of_tendsto_lintegral`: symmetric
   uniform convergence of `f i ⋆[L, μ] k → g ⋆[L, μ] k`.
 -/
 
@@ -44,7 +44,7 @@ variable {G 𝕜 E E' F ι : Type*} [AddGroup G] [MeasurableSpace G] [Measurable
 /-- Uniform convergence of convolutions `k ⋆[L, μ] f i → k ⋆[L, μ] g` when `k` is a.e.
 strongly measurable and essentially bounded, `f i` is eventually a.e. strongly measurable,
 `g` is a.e. strongly measurable, and `f i → g` in `L¹(μ)`. -/
-theorem tendstoUniformly_convolution_of_ae_norm_le_of_tendsto_lintegral
+theorem tendstoUniformly_convolution_right_of_tendsto_lintegral
     (L : E →L[𝕜] E' →L[𝕜] F) {l : Filter ι} {k : G → E} {M : ℝ}
     (hk_meas : AEStronglyMeasurable k μ) (hk : ∀ᵐ z ∂μ, ‖k z‖ ≤ M)
     {f : ι → G → E'} {g : G → E'}
@@ -75,7 +75,7 @@ theorem tendstoUniformly_convolution_of_ae_norm_le_of_tendsto_lintegral
 /-- Uniform convergence of convolutions `f i ⋆[L, μ] k → g ⋆[L, μ] k` when `k` is a.e.
 strongly measurable and essentially bounded, `f i` is eventually a.e. strongly measurable,
 `g` is a.e. strongly measurable, and `f i → g` in `L¹(μ)`. -/
-theorem tendstoUniformly_convolution_of_tendsto_lintegral_of_ae_norm_le
+theorem tendstoUniformly_convolution_left_of_tendsto_lintegral
     (L : E →L[𝕜] E' →L[𝕜] F) {l : Filter ι} {f : ι → G → E} {g : G → E}
     (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hg : AEStronglyMeasurable g μ)
     (htend : Tendsto (fun i => ∫⁻ z, ‖f i z - g z‖ₑ ∂μ) l (𝓝 0))
