@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.LocalRing
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
+public import TauCeti.RingTheory.PowerSeries.Jet
 
 /-!
 # Taylor and Laurent expansions of holomorphic functions at a point
@@ -25,7 +26,8 @@ series in `s`:
 * on a connected `U`, the **Laurent expansion** `K → ℂ⸨s⸩`, an injective field map through the
   meromorphic germs;
 * the **Taylor-jet isomorphisms** `R / 𝔪^N ≃ ℂ[s] / (s^N)`, sending the class
-  of `x` to the truncation below degree `N` of its Taylor expansion.
+  of `x` to the `N`-jet `PowerSeries.jet`, the truncation below degree `N`, of its Taylor
+  expansion.
 
 The Laurent expansion is not surjective: `ℂ⸨s⸩` contains divergent series. These maps are the
 scalar maps along which a finite algebra over `K` is compared with its completion at `a`, the
@@ -40,7 +42,8 @@ function field above a point.
 * `TauCeti.HolomorphicFunctions.fractionRingToMeromorphicGerm`: the meromorphic germ at `a` of an
   element of the fraction field.
 * `TauCeti.HolomorphicFunctions.laurentSeries`: the Laurent expansion of the fraction field at `a`.
-* `TauCeti.HolomorphicFunctions.jetEquiv`: the Taylor-jet isomorphism `R / 𝔪^N ≃ ℂ[s] / (s^N)`.
+* `TauCeti.HolomorphicFunctions.localJetEquiv`: the Taylor-jet isomorphism
+  `R / 𝔪^N ≃ ℂ[s] / (s^N)`.
 
 ## Main results
 
@@ -56,8 +59,8 @@ function field above a point.
   fraction field is injective but not surjective.
 * `TauCeti.HolomorphicFunctions.mem_maximalIdeal_pow_iff`: an element of the local ring lies in
   `𝔪^N` exactly when its Taylor expansion is divisible by `s^N`.
-* `TauCeti.HolomorphicFunctions.jetEquiv_mk`: the jet isomorphism is truncation of the Taylor
-  expansion.
+* `TauCeti.HolomorphicFunctions.localJetEquiv_mk`: the jet isomorphism is the jet, that is the
+  truncation, of the Taylor expansion.
 -/
 
 public noncomputable section
@@ -181,6 +184,13 @@ theorem toMeromorphicGerm_coordinate_sub :
   rw [toMeromorphicGerm_apply, meromorphicGerms.coordinate_eq_mk, meromorphicGerms.mk_eq_mk_iff]
   exact nhdsWithin_le_nhds (extend_coordinate_sub_eventuallyEq ha)
 
+/-- The germ of the coordinate `z` at `a` is the coordinate germ plus `a`. -/
+@[simp]
+theorem toMeromorphicGerm_coordinate :
+    toMeromorphicGerm ha (coordinate U) = meromorphicGerms.coordinate a + algebraMap ℂ _ a := by
+  rw [← sub_eq_iff_eq_add, ← AlgHom.commutes (toMeromorphicGerm ha), ← map_sub,
+    toMeromorphicGerm_coordinate_sub]
+
 /-- The Laurent expansion of the germ of a holomorphic function is its Taylor expansion. -/
 @[simp]
 theorem laurentSeries_toMeromorphicGerm (f : holomorphicFunctions U) :
@@ -228,6 +238,19 @@ def localTaylorSeries : R →ₐ[ℂ] PowerSeries ℂ :=
 theorem localTaylorSeries_algebraMap (f : holomorphicFunctions U) :
     localTaylorSeries ha R (algebraMap _ R f) = taylorSeries ha f :=
   IsLocalization.lift_eq _ f
+
+/-- The constant coefficient of the Taylor expansion of the local ring is the residue, identified
+with a complex number. -/
+@[simp]
+theorem constantCoeff_localTaylorSeries [IsLocalRing R] (x : R) :
+    PowerSeries.constantCoeff (localTaylorSeries ha R x) =
+      residueFieldEquiv ha R (residue R x) := by
+  have h : (PowerSeries.constantCoeff.comp (localTaylorSeries ha R : R →+* PowerSeries ℂ)) =
+      ((residueFieldEquiv ha R : ResidueField R →+* ℂ).comp (residue R)) :=
+    IsLocalization.ringHom_ext
+      (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ)).primeCompl <| RingHom.ext fun f ↦ by
+        simp
+  exact congr($h x)
 
 /-- The Taylor expansion of the uniformizer `z - a` of the local ring is the variable. -/
 theorem localTaylorSeries_algebraMap_coordinate_sub :
@@ -286,78 +309,48 @@ end LocalRing
 
 /-! ### The Taylor-jet isomorphisms -/
 
-section JetAeval
-
-variable (U a) (R : Type*) [CommRing R] [Algebra (holomorphicFunctions U) R] [Algebra ℂ R]
-  [IsLocalRing R] (N : ℕ)
-
-/-- Evaluation of polynomials at the uniformizer `z - a` of a local ring of holomorphic functions,
-followed by reduction modulo `𝔪 ^ N`. -/
-private def jetAeval : Polynomial ℂ →ₐ[ℂ] R ⧸ maximalIdeal R ^ N :=
-  (Ideal.Quotient.mkₐ ℂ _).comp
-    (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)))
-
-private theorem jetAeval_apply (P : Polynomial ℂ) :
-    jetAeval U a R N P = Ideal.Quotient.mk _
-      (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P) := (rfl)
-
-end JetAeval
-
 section Jet
 
 variable (ha : a ∈ U) (R : Type*) [CommRing R] [Algebra (holomorphicFunctions U) R]
   [IsLocalization.AtPrime R (RingHom.ker (eval a ha : holomorphicFunctions U →+* ℂ))]
   [Algebra ℂ R] [IsScalarTower ℂ (holomorphicFunctions U) R] [IsLocalRing R] (N : ℕ)
 
-include ha
+private theorem ker_jet_comp_localTaylorSeries :
+    RingHom.ker ((PowerSeries.jet ℂ N).comp (localTaylorSeries ha R) :
+      R →+* AdjoinRoot ((Polynomial.X : Polynomial ℂ) ^ N)) =
+      maximalIdeal R ^ N := by
+  ext x
+  rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, PowerSeries.jet_eq_zero_iff,
+    mem_maximalIdeal_pow_iff ha]
 
-/-- Every class modulo `𝔪 ^ N` is represented by the truncation below degree `N` of the Taylor
-expansion of any representative. -/
-private theorem jetAeval_trunc (x : R) :
-    jetAeval U a R N (PowerSeries.trunc N (localTaylorSeries ha R x)) =
-      Ideal.Quotient.mk _ x := by
-  rw [jetAeval_apply, Ideal.Quotient.eq, mem_maximalIdeal_pow_iff ha, map_sub,
-    localTaylorSeries_aeval, PowerSeries.X_pow_dvd_iff]
-  intro m hm
-  simp [Polynomial.coeff_coe, PowerSeries.coeff_trunc, hm]
-
-private theorem jetAeval_surjective : Function.Surjective (jetAeval U a R N) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  exact ⟨_, jetAeval_trunc ha R N x⟩
-
-private theorem ker_jetAeval :
-    RingHom.ker (jetAeval U a R N : Polynomial ℂ →+* R ⧸ maximalIdeal R ^ N) =
-      Ideal.span {Polynomial.X ^ N} := by
-  ext P
-  rw [RingHom.mem_ker, RingHom.coe_coe, jetAeval_apply, Ideal.Quotient.eq_zero_iff_mem,
-    mem_maximalIdeal_pow_iff ha, localTaylorSeries_aeval, Ideal.mem_span_singleton,
-    PowerSeries.X_pow_dvd_iff, Polynomial.X_pow_dvd_iff]
-  simp [Polynomial.coeff_coe]
+omit [IsLocalRing R] in
+private theorem jet_comp_localTaylorSeries_surjective :
+    Function.Surjective ((PowerSeries.jet ℂ N).comp (localTaylorSeries ha R)) := fun y ↦ by
+  obtain ⟨P, rfl⟩ := AdjoinRoot.mk_surjective y
+  exact ⟨Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P, by
+    rw [AlgHom.comp_apply, localTaylorSeries_aeval, PowerSeries.jet_coe]⟩
 
 /-- The **Taylor-jet isomorphism**: the quotient of the local ring of holomorphic functions at `a`
 by the `N`-th power of its maximal ideal is the ring `ℂ[s] / (s ^ N)` of truncated polynomials in
-the coordinate `s = z - a`. The class of `x` goes to the truncation below degree `N` of its
-Taylor expansion (`TauCeti.HolomorphicFunctions.jetEquiv_mk`). -/
-def jetEquiv :
-    (R ⧸ maximalIdeal R ^ N) ≃ₐ[ℂ] Polynomial ℂ ⧸ Ideal.span {(Polynomial.X : Polynomial ℂ) ^ N} :=
-  ((Ideal.quotientEquivAlgOfEq ℂ (ker_jetAeval ha R N)).symm.trans
-    (Ideal.quotientKerAlgEquivOfSurjective (jetAeval_surjective ha R N))).symm
+the coordinate `s = z - a`. The class of `x` goes to the `N`-jet of its Taylor expansion, that is,
+to its truncation below degree `N` (`TauCeti.HolomorphicFunctions.localJetEquiv_mk`). -/
+def localJetEquiv :
+    (R ⧸ maximalIdeal R ^ N) ≃ₐ[ℂ] AdjoinRoot ((Polynomial.X : Polynomial ℂ) ^ N) :=
+  (Ideal.quotientEquivAlgOfEq ℂ (ker_jet_comp_localTaylorSeries ha R N)).symm.trans
+    (Ideal.quotientKerAlgEquivOfSurjective (jet_comp_localTaylorSeries_surjective ha R N))
+
+/-- The jet isomorphism sends the class of `x` to the `N`-jet of its Taylor expansion. -/
+@[simp]
+theorem localJetEquiv_mk (x : R) :
+    localJetEquiv ha R N (Ideal.Quotient.mk _ x) =
+      PowerSeries.jet ℂ N (localTaylorSeries ha R x) := (rfl)
 
 /-- The inverse jet isomorphism evaluates a polynomial at the uniformizer `z - a`. -/
 @[simp]
-theorem jetEquiv_symm_mk (P : Polynomial ℂ) :
-    (jetEquiv ha R N).symm (Ideal.Quotient.mk _ P) = Ideal.Quotient.mk _
+theorem localJetEquiv_symm_mk (P : Polynomial ℂ) :
+    (localJetEquiv ha R N).symm (AdjoinRoot.mk _ P) = Ideal.Quotient.mk _
       (Polynomial.aeval (algebraMap _ R (coordinate U - algebraMap ℂ _ a)) P) := by
-  simp [jetEquiv, jetAeval_apply]
-
-/-- The jet isomorphism sends the class of `x` to the truncation below degree `N` of its Taylor
-expansion. -/
-@[simp]
-theorem jetEquiv_mk (x : R) :
-    jetEquiv ha R N (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (PowerSeries.trunc N (localTaylorSeries ha R x)) := by
-  rw [← AlgEquiv.eq_symm_apply, jetEquiv_symm_mk, ← jetAeval_apply, jetAeval_trunc]
+  rw [AlgEquiv.symm_apply_eq, localJetEquiv_mk, localTaylorSeries_aeval, PowerSeries.jet_coe]
 
 end Jet
 
