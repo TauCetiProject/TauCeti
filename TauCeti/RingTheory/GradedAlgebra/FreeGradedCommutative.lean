@@ -119,7 +119,7 @@ it sends `e` to `u` and `e²` to `v` in the graded-commutative algebra `𝔽₂[
   all of `𝔽₂[e]` and is not spanned by `1` and `e`.
 * `TauCeti.IsFreeGradedCommutative.existsUnique_algHom`: the universal property of `ΛV` with
   respect to signed-commuting generator assignments in any algebra.
-* `TauCeti.IsFreeGradedCommutative.existsUnique_gradedAlgHom_apply_x_eq`: homogeneous
+* `TauCeti.IsFreeGradedCommutative.existsUnique_gradedAlgHom`: homogeneous
   signed-commuting generator assignments uniquely determine a graded algebra map.
 * `TauCeti.IsFreeGradedCommutative.mem_positivePart`: a generator of positive degree lies in the
   positive part `A⁺`.
@@ -682,7 +682,7 @@ theorem existsUnique_algHom (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι �
 /-- When `2` is invertible in `K`, a homogeneous signed-commuting assignment of generator images
 uniquely determines a graded algebra map. Signed commutativity is required only of the assigned
 images. -/
-theorem existsUnique_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
+theorem existsUnique_gradedAlgHom [GradedAlgebra 𝒜]
     {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] (hx : IsFreeGradedCommutative 𝒜 x deg)
     (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i))
     (hbc : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) :
