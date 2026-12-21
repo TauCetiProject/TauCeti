@@ -23,9 +23,10 @@ orientation can destroy quasiregularity even for the identity.
 
 `TauCeti.isKQuasiregularMap_iff` tests any given weak differential. When `0 < n`, the
 equivalent pointwise outer distortion bound uses the chartwise almost-everywhere filter,
-which agrees with that of Riemannian volume for a continuous metric. The inequality makes sense
-without continuity of the metrics. As for `TauCeti.IsSobolevMap`, the weak derivatives use
-the supplied model volume. We assume it is Haar when comparing different representatives.
+which agrees with that of Riemannian volume on a Lindelöf source with a continuous metric
+and the Borel measurable structure. The inequality makes sense without continuity of the
+metrics. As for `TauCeti.IsSobolevMap`, the weak derivatives use the supplied model volume.
+We assume it is Haar when comparing different representatives.
 
 ## References
 

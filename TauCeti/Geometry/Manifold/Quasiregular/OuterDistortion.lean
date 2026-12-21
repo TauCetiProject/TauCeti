@@ -46,9 +46,13 @@ variable {E H M F G N : Type*}
   {n : ℕ} {oM : Manifold.Orientation I M (Fin n)} {oN : Manifold.Orientation J N (Fin n)}
   {K : ℝ} {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
 
-/-- Outer distortion of a map, with value infinity outside the continuous Sobolev class
-or in the absence of a weak differential. The lower bound of one applies even on the
-empty manifold. -/
+/-- For a continuous Sobolev map of exponent `n` with a weak differential `Df`, the outer
+distortion is the maximum of one and the essential supremum of the pointwise outer distortion
+of `Df x` over `Manifold.ae I M`. We choose one such `Df`. When the model volume on `E` is
+additive Haar, every choice gives the same value.
+
+Outside this Sobolev class or in the absence of a weak differential the value is infinity.
+The lower bound of one applies even on the empty manifold. -/
 def Manifold.Orientation.outerDistortion (oM : Manifold.Orientation I M (Fin n))
     (oN : Manifold.Orientation J N (Fin n)) (f : M → N) : ℝ≥0∞ :=
   open Classical in
@@ -62,9 +66,15 @@ def Manifold.Orientation.outerDistortion (oM : Manifold.Orientation I M (Fin n))
 
 namespace Manifold.Orientation
 
-theorem outerDistortion_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
+/-- Outer distortion is infinite unless the map is Sobolev and admits a weak differential. -/
+theorem outerDistortion_eq_top_of_not
+    (h : ¬ (IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df)) :
     oM.outerDistortion oN f = ⊤ := by
-  rw [outerDistortion, dite_eq_right (fun h ↦ hf h.1)]
+  rw [outerDistortion, dite_eq_right h]
+
+theorem outerDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
+    oM.outerDistortion oN f = ⊤ :=
+  outerDistortion_eq_top_of_not fun h ↦ hf h.1
 
 @[simp]
 theorem one_le_outerDistortion : 1 ≤ oM.outerDistortion oN f := by
@@ -152,7 +162,7 @@ theorem isKQuasiregularMap_iff_outerDistortion_le_ofReal (hn : 0 < n) :
     rw [isKQuasiregularMap_iff_ae_outerDistortion_le hn hDf,
       Manifold.Orientation.outerDistortion_le_iff hs hDf, ENNReal.one_le_ofReal,
       and_iff_right hs]
-  · rw [Manifold.Orientation.outerDistortion, dite_eq_right h]
+  · rw [Manifold.Orientation.outerDistortion_eq_top_of_not h]
     exact iff_of_false (fun hf ↦ h ⟨hf.isSobolevMap, hf.exists_hasWeakMFDerivMap⟩)
       (not_le.mpr ENNReal.ofReal_lt_top)
 
