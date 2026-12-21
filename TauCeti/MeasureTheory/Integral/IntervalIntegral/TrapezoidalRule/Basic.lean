@@ -11,6 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 /-!
 # Mean-value trapezoidal error
 
+With no subintervals, `trapezoidal_integral_zero` gives zero for any integrand and endpoints.
+
 For a `C²` function on `[a, b]` and `0 < N`, `exists_trapezoidal_error_eq` gives
 the signed composite trapezoidal error as `(b - a) * ((b - a) / N) ^ 2 / 12`
 times the second derivative within `[a, b]` at some point of that interval.
@@ -24,6 +26,11 @@ open MeasureTheory Set
 open scoped Interval
 
 namespace TauCeti
+
+/-- The trapezoidal rule with no subintervals is zero. -/
+@[simp] theorem trapezoidal_integral_zero (f : ℝ → ℝ) (a b : ℝ) :
+    trapezoidal_integral f 0 a b = 0 := by
+  simp [trapezoidal_integral]
 
 /-- The signed `trapezoidal_error` of a difference of interval-integrable functions
 is the difference of their errors. -/
