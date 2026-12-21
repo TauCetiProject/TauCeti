@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.NumberTheory.Modular.Transvection
 
+import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -88,11 +89,11 @@ def affineWeight {n : ℕ} (d : ZMod n → ℤ) (i : ZMod n) : ℤ :=
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- The effective weight at each index is monotone in the self-intersection sequence. -/
-theorem affineWeight_mono {n : ℕ} {d₁ d₂ : ZMod n → ℤ} (h : ∀ i, d₁ i ≤ d₂ i) (i : ZMod n) :
+theorem affineWeight_mono {n : ℕ} {d₁ d₂ : ZMod n → ℤ} {i : ZMod n} (h : d₁ i ≤ d₂ i) :
     affineWeight d₁ i ≤ affineWeight d₂ i := by
   by_cases hn : n = 1
-  · simpa only [affineWeight, hn, ite_true] using sub_le_sub_right (h i) 2
-  · simpa only [affineWeight_of_ne_one hn] using h i
+  · simpa only [affineWeight, hn, ite_true] using sub_le_sub_right h 2
+  · simpa only [affineWeight_of_ne_one hn] using h
 
 /-- Strictly increasing a self-intersection number strictly increases its effective weight. -/
 theorem affineWeight_lt_of_lt {n : ℕ} {d₁ d₂ : ZMod n → ℤ} {i : ZMod n} (h : d₁ i < d₂ i) :
@@ -126,16 +127,16 @@ section Developing
 
 /-- `devProduct step d r` multiplies the factors `step (affineWeight d m)` for `m < r`
 from left to right in increasing order of `m`. -/
-def devProduct {M : Type*} [Monoid M] (step : ℤ → M) {n : ℕ} (d : ZMod n → ℤ) : ℕ → M
-  | 0 => 1
-  | r + 1 => devProduct step d r * step (affineWeight d r)
+def devProduct {M : Type*} [Monoid M] (step : ℤ → M) {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) : M :=
+  ((List.range r).map (fun m : ℕ ↦ step (affineWeight d m))).prod
 
 @[simp] theorem devProduct_zero {M : Type*} [Monoid M] (step : ℤ → M)
     {n : ℕ} (d : ZMod n → ℤ) : devProduct step d 0 = 1 := (rfl)
 
 @[simp] theorem devProduct_succ {M : Type*} [Monoid M] (step : ℤ → M)
     {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
-    devProduct step d (r + 1) = devProduct step d r * step (affineWeight d r) := (rfl)
+    devProduct step d (r + 1) = devProduct step d r * step (affineWeight d r) :=
+  List.prod_range_succ _ r
 
 /-- The developing matrix at step `r : ℕ`, equal to `∏_{m < r} stepMatrix (affineWeight d m)`. -/
 def devMatrix {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ) :=
@@ -147,7 +148,8 @@ theorem devMatrix_eq_devProduct {n : ℕ} (d : ZMod n → ℤ) :
 
 @[simp] theorem devMatrix_zero {n : ℕ} (d : ZMod n → ℤ) : devMatrix d 0 = 1 := (rfl)
 @[simp] theorem devMatrix_succ {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
-    devMatrix d (r + 1) = devMatrix d r * stepMatrix (affineWeight d r) := (rfl)
+    devMatrix d (r + 1) = devMatrix d r * stepMatrix (affineWeight d r) :=
+  devProduct_succ stepMatrix d r
 
 /-- The monodromy around the cycle of length `n`. -/
 def monodromy {n : ℕ} (d : ZMod n → ℤ) : SL(2, ℤ) := devMatrix d n
@@ -164,21 +166,17 @@ theorem devProduct_add {M : Type*} [Monoid M] (step : ℤ → M)
     {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
     devProduct step d (a + b) =
       devProduct step d a * devProduct step (fun i => d (i + (a : ZMod n))) b := by
-  induction b with
-  | zero => simp
-  | succ b ih =>
-    rw [← Nat.add_assoc, devProduct_succ, ih, devProduct_succ, affineWeight_shift, Nat.cast_add,
-      mul_assoc]
+  simp only [devProduct, List.range_add, List.map_append, List.prod_append, List.map_map,
+    Function.comp_def, Nat.cast_add, affineWeight_shift]
 
 /-- Congruence of `devProduct step` on initial segments where `affineWeight` agrees. -/
 theorem devProduct_congr {M : Type*} [Monoid M] (step : ℤ → M)
     {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
     (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) :
     devProduct step d₁ r = devProduct step d₂ r := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-    simp [devProduct_succ, ih (fun m hm => h m (Nat.lt_succ_of_lt hm)), h r (Nat.lt_succ_self r)]
+  unfold devProduct
+  exact congrArg List.prod (List.map_congr_left fun m hm ↦
+    congrArg step (h m (List.mem_range.mp hm)))
 
 /-- Rotating the cycle by one step conjugates the full product `devProduct step d n`
 by `step (affineWeight d 0)`. -/
