@@ -39,6 +39,8 @@ commutes with arbitrary base change `g : X' ⟶ X` (`distinctFiberPower.baseChan
   `permAction`: contravariant functoriality along injections, forgetful maps, and the free
   `Equiv.Perm (Fin m)` action.
 * `TauCeti.AlgebraicGeometry.distinctFiberPower.baseChangeIso`: arbitrary base change.
+* `TauCeti.AlgebraicGeometry.distinctFiberPower.congrIso`: transport along an isomorphism
+  of the source over the base.
 
 ## References
 
@@ -336,6 +338,85 @@ theorem forgetAt_def {m : ℕ} (i : Fin (m + 1)) :
 @[reassoc (attr := simp)] theorem forgetAt_toBase {m : ℕ} (i : Fin (m + 1)) :
     forgetAt f i ≫ toBase f m = toBase f (m + 1) := mapEmb_toBase f _
 
+section Congr
+
+private lemma congrIso_hom_disj {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) (t : distinctFiberPower f m)
+    (i j : Fin m) (hij : i ≠ j) :
+    pullback.lift (proj f m i ≫ e.hom) (proj f m j ≫ e.hom)
+      (by simp [he, proj_comp]) t ∉ Set.range (pullback.diagonal f') := by
+  let p := pullback.map f' f' f f e.inv e.inv (𝟙 X)
+    (by rw [Category.comp_id, ← he, Iso.inv_hom_id_assoc])
+    (by rw [Category.comp_id, ← he, Iso.inv_hom_id_assoc])
+  have hp_diag : pullback.diagonal f' ≫ p = e.inv ≫ pullback.diagonal f := by
+    apply pullback.hom_ext <;> simp [p]
+  have hp_pair : pullback.lift (proj f m i ≫ e.hom) (proj f m j ≫ e.hom)
+      (by simp [he, proj_comp]) ≫ p = ι f m ≫ fiberPowerPairProj f m i j := by
+    apply pullback.hom_ext <;> simp [p, proj]
+  rintro ⟨z, hz⟩
+  refine fiberPowerPairProj_notMem_range_diagonal f m t hij ⟨e.inv z, ?_⟩
+  rw [← Scheme.Hom.comp_apply, ← hp_diag, Scheme.Hom.comp_apply, hz,
+    ← Scheme.Hom.comp_apply, hp_pair, Scheme.Hom.comp_apply]
+
+/-- An isomorphism of schemes over `X` induces an isomorphism of their ordered distinct fibre
+powers over `X`. -/
+noncomputable def congrIso {Y' : Scheme.{u}} {f' : Y' ⟶ X} [IsSeparated f']
+    (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) :
+    distinctFiberPower f m ≅ distinctFiberPower f' m where
+  hom := lift f' m (toBase f m) (fun i ↦ proj f m i ≫ e.hom)
+    (fun i ↦ by rw [Category.assoc, he, proj_comp]) (congrIso_hom_disj f e he m)
+  inv := lift f m (toBase f' m) (fun i ↦ proj f' m i ≫ e.inv)
+    (fun i ↦ by rw [Category.assoc, ← he, Iso.inv_hom_id_assoc, proj_comp])
+    (congrIso_hom_disj f' e.symm (by rw [Iso.symm_hom, ← he, Iso.inv_hom_id_assoc]) m)
+  hom_inv_id := hom_ext f m (by simp) fun i ↦ by simp
+  inv_hom_id := hom_ext f' m (by simp) fun i ↦ by simp
+
+/-- `congrIso` lies over `X`. -/
+@[reassoc (attr := simp)] theorem congrIso_hom_toBase {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) :
+    (congrIso f e he m).hom ≫ toBase f' m = toBase f m :=
+  lift_toBase _ _ _ _ _ (congrIso_hom_disj f e he m)
+
+/-- Each coordinate of `congrIso.hom` is composed with `e.hom`. -/
+@[reassoc (attr := simp)] theorem congrIso_hom_proj {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) (i : Fin m) :
+    (congrIso f e he m).hom ≫ proj f' m i = proj f m i ≫ e.hom :=
+  lift_proj _ _ _ _ _ (congrIso_hom_disj f e he m) i
+
+/-- `congrIso.inv` lies over `X`. -/
+@[reassoc (attr := simp)] theorem congrIso_inv_toBase {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) :
+    (congrIso f e he m).inv ≫ toBase f m = toBase f' m :=
+  lift_toBase _ _ _ _ _ (congrIso_hom_disj f' e.symm
+    (by rw [Iso.symm_hom, ← he, Iso.inv_hom_id_assoc]) m)
+
+/-- Each coordinate of `congrIso.inv` is composed with `e.inv`. -/
+@[reassoc (attr := simp)] theorem congrIso_inv_proj {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) (i : Fin m) :
+    (congrIso f e he m).inv ≫ proj f m i = proj f' m i ≫ e.inv :=
+  lift_proj _ _ _ _ _ (congrIso_hom_disj f' e.symm
+    (by rw [Iso.symm_hom, ← he, Iso.inv_hom_id_assoc]) m) i
+
+/-- `congrIso` commutes with `mapEmb`. -/
+@[reassoc (attr := simp)] theorem mapEmb_congrIso_hom {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) {k m : ℕ} (a : Fin k ↪ Fin m) :
+    mapEmb f a ≫ (congrIso f e he k).hom = (congrIso f e he m).hom ≫ mapEmb f' a :=
+  hom_ext f' k (by simp) fun i ↦ by simp
+
+/-- `congrIso` commutes with `forgetLast`. -/
+@[reassoc (attr := simp)] theorem forgetLast_congrIso_hom {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) :
+    forgetLast f m ≫ (congrIso f e he m).hom = (congrIso f e he (m + 1)).hom ≫ forgetLast f' m := by
+  simpa only [forgetLast_def] using mapEmb_congrIso_hom f e he Fin.castSuccEmb
+
+/-- `congrIso` commutes with `forgetAt`. -/
+@[reassoc (attr := simp)] theorem forgetAt_congrIso_hom {Y' : Scheme.{u}} {f' : Y' ⟶ X}
+    [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) {m : ℕ} (i : Fin (m + 1)) :
+    forgetAt f i ≫ (congrIso f e he m).hom = (congrIso f e he (m + 1)).hom ≫ forgetAt f' i := by
+  simpa only [forgetAt_def] using mapEmb_congrIso_hom f e he (Fin.succAboveEmb i)
+
+end Congr
+
 /-- For `m = 0`, forgetting the last branch recovers `f : Y ⟶ X` via `zeroIso` and `oneIso`. -/
 @[reassoc]
 theorem forgetLast_zero_comp_zeroIso_hom :
@@ -524,6 +605,34 @@ noncomputable def baseChangeIso (m : ℕ) :
       pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
         (by rw [Category.assoc, proj_comp, pullback.condition]) :=
   by rw [baseChangeIso, lift_proj]
+
+/-- `baseChangeIso` commutes with `mapEmb`. -/
+@[reassoc (attr := simp)] theorem mapEmb_baseChangeIso_hom {k m : ℕ} (a : Fin k ↪ Fin m) :
+    mapEmb (pullback.snd f g) a ≫ (baseChangeIso f g k).hom =
+      (baseChangeIso f g m).hom ≫
+        pullback.map (toBase f m) g (toBase f k) g (mapEmb f a) (𝟙 _) (𝟙 _)
+          (by simp) (by simp) := by
+  apply pullback.hom_ext
+  · apply hom_ext f k
+    · simp [pullback.condition]
+    · simp
+  · simp
+
+/-- `baseChangeIso` commutes with `forgetLast`. -/
+@[reassoc (attr := simp)] theorem forgetLast_baseChangeIso_hom (m : ℕ) :
+    forgetLast (pullback.snd f g) m ≫ (baseChangeIso f g m).hom =
+      (baseChangeIso f g (m + 1)).hom ≫
+        pullback.map (toBase f (m + 1)) g (toBase f m) g (forgetLast f m) (𝟙 _) (𝟙 _)
+          (by simp) (by simp) := by
+  simpa only [forgetLast_def] using mapEmb_baseChangeIso_hom f g Fin.castSuccEmb
+
+/-- `baseChangeIso` commutes with `forgetAt`. -/
+@[reassoc (attr := simp)] theorem forgetAt_baseChangeIso_hom {m : ℕ} (i : Fin (m + 1)) :
+    forgetAt (pullback.snd f g) i ≫ (baseChangeIso f g m).hom =
+      (baseChangeIso f g (m + 1)).hom ≫
+        pullback.map (toBase f (m + 1)) g (toBase f m) g (forgetAt f i) (𝟙 _) (𝟙 _)
+          (by simp) (by simp) := by
+  simpa only [forgetAt_def] using mapEmb_baseChangeIso_hom f g (Fin.succAboveEmb i)
 
 end BaseChange
 

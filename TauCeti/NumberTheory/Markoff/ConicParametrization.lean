@@ -204,8 +204,8 @@ private theorem isUnit_sub_sub (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 
 `c * a - l` of `X² - c a X + 1`. -/
 private noncomputable def splitByRoot (hl : l ^ 2 - c * a * l + 1 = 0)
     (hs : (c * a) ^ 2 ≠ 4) : QuadraticAlgebra K (-1) (c * a) ≃ₐ[K] K × K :=
-  algEquivProdOfRoots l (c * a - l) (isUnit_sub_sub hl hs) (by linear_combination -hl)
-    (by ring)
+  algEquivProdOfRoots l (c * a - l) (isUnit_sub_sub hl hs).unit (isUnit_sub_sub hl hs).unit_spec
+    (by linear_combination -hl) (by ring)
 
 private theorem splitByRoot_apply (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4)
     (z : QuadraticAlgebra K (-1) (c * a)) :
@@ -215,7 +215,7 @@ private theorem splitByRoot_apply (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a)
 private theorem norm_eq_splitByRoot (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4)
     (z : QuadraticAlgebra K (-1) (c * a)) :
     norm z = (splitByRoot hl hs z).1 * (splitByRoot hl hs z).2 :=
-  norm_eq_fst_mul_snd_algEquivProdOfRoots ..
+  norm_eq_fst_mul_snd_of_algHom_prod (splitByRoot hl hs) (splitByRoot hl hs).injective z
 
 /-- **The split conic section as `Kˣ`.** If `l` is a root of `X² - c a X + 1` with `(c a)² ≠ 4`,
 so that the rotation about `i` has the two distinct eigenvalues `l` and `l⁻¹` in `K`, and

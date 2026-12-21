@@ -11,9 +11,15 @@ public import Mathlib.Topology.Bases
 /-!
 # Invariant families of sets
 
-First extend invariance from the generators to the group. For an ergodic action,
-the closure of the set is then constant almost everywhere. A countable basis
-gives enough tests to determine each closure on one set of full measure.
+In the proof of measure classification, the Lie algebras of the stabilizers
+of component measures form a family of closed sets. Once the family is invariant,
+ergodicity makes it constant almost everywhere. A countable basis gives enough
+tests to determine the closure of `D x` on one set of full measure.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
 -/
 
 public section
@@ -22,27 +28,10 @@ open MeasureTheory Set Filter TopologicalSpace
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-/-- Invariance almost everywhere under each generator extends to the generated group.
-The exceptional set can depend on the group element. -/
-theorem MeasureTheory.ae_smul_eq_of_mem_closure {G Y : Type*} [Group G] [MulAction G X]
-    {S : Set G} [SMulInvariantMeasure (Subgroup.closure S) X μ] {D : X → Y}
-    (h : ∀ g ∈ S, ∀ᵐ x ∂μ, D (g • x) = D x) {g : G} (hg : g ∈ Subgroup.closure S) :
-    ∀ᵐ x ∂μ, D (g • x) = D x := by
-  have ht (a : G) (ha : a ∈ Subgroup.closure S) : Tendsto (a • ·) (ae μ) (ae μ) :=
-    tendsto_smul_ae μ (⟨a, ha⟩ : Subgroup.closure S)
-  induction hg using Subgroup.closure_induction with
-  | mem a ha => exact h a ha
-  | one => simp
-  | mul a b _ hb ha' hb' =>
-    filter_upwards [(ht b hb).eventually ha', hb'] with x hx hy
-    rw [mul_smul, hx, hy]
-  | inv a ha h' =>
-    filter_upwards [(ht _ (Subgroup.inv_mem _ ha)).eventually h'] with x hx
-    rwa [smul_inv_smul, eq_comm] at hx
-
-/-- If an invariant family meets each open set on a null measurable event,
-the closures of its members agree almost everywhere under an ergodic action. -/
-theorem ErgodicSMul.exists_ae_eq_closure_of_forall_ae_eq_smul (R : Type*) [SMul R X]
+/-- Let `D` be an invariant family of sets in a second-countable space over an ergodic
+action. If the event that `D x` meets `U` is null measurable for every open `U`, then
+the closure of `D x` is constant almost everywhere. -/
+theorem MeasureTheory.exists_ae_closure_eq_of_forall_ae_smul_eq (R : Type*) [SMul R X]
     [ErgodicSMul R X μ] {Y : Type*} [TopologicalSpace Y] [SecondCountableTopology Y]
     {D : X → Set Y} (hm : ∀ U, IsOpen U → NullMeasurableSet {x | (U ∩ D x).Nonempty} μ)
     (he : ∀ r : R, ∀ᵐ x ∂μ, D (r • x) = D x) :

@@ -67,7 +67,8 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
 `TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
-the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`; this controls
+the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`, and so is `‖C - C'‖`,
+`TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub_right`; this controls
 fields rotated by maps `P` built from the leading coefficient,
 `TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff`), and which depends
 continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an essentially
@@ -610,6 +611,15 @@ theorem norm_sub_le_norm_firstOrderJetCoeff_sub (A A' C C' : V →L[ℝ] V) :
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
     simpa [Prod.norm_def] using
       (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (0, 0, v)
+
+/-- The zeroth-order coefficients of two operators `∂s + A ∂t + C` and `∂s + A' ∂t + C'` differ by
+at most the difference of their coefficient fields on jets: `C v` is the value of the field on
+`(v, 0, 0)`. -/
+theorem norm_sub_le_norm_firstOrderJetCoeff_sub_right (A A' C C' : V →L[ℝ] V) :
+    ‖C - C'‖ ≤ ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    simpa [Prod.norm_def, firstOrderJetCoeff_apply] using
+      (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (v, 0, 0)
 
 /-- **Comparing two rotated first-order coefficient fields.** Let `F`, `F'` be first-order
 coefficient fields with leading coefficients `J`, `J'`, within `η ≤ 1` of each other, with

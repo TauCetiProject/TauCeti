@@ -63,6 +63,9 @@ scalar is a unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful 
 `y • w ∈ B ∙ (π * w)` (`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`,
 a vector `u ∈ F²` lies on the line through a nonzero `v` exactly when `u₀ v₁ = u₁ v₀`
 (`TauCeti.mem_span_singleton_iff_fin_two`).
+For a quotient in a division ring, if the denominator's images under two additive maps to a
+linearly ordered ring have positive product, one can make both images positive while preserving
+the quotient and the integer span (`TauCeti.Submodule.exists_div_eq_span_eq_pos_of_mul_pos`).
 -/
 
 public section
@@ -114,6 +117,19 @@ theorem span_image_eq_span_image_of_isLowerSet {x z : ι → M} {s : Set ι}
     rwa [sub_sub_cancel] at hmem
 
 end Unitriangular
+
+open _root_.Submodule Pointwise in
+/-- If the images of `y` under two additive maps have positive product, one can make both
+images of the denominator positive without changing `x / y` or the integer span of the pair. -/
+theorem exists_div_eq_span_eq_pos_of_mul_pos {F R V : Type*} [DivisionRing F] [Ring R]
+    [LinearOrder R] [IsOrderedRing R] [FunLike V F R] [AddMonoidHomClass V F R]
+    {v₁ v₂ : V} {y : F} (x : F) (hy : 0 < v₁ y * v₂ y) :
+    ∃ a b, a / b = x / y ∧ span ℤ {a, b} = span ℤ {x, y} ∧ 0 < v₁ b ∧ 0 < v₂ b := by
+  rcases pos_and_pos_or_neg_and_neg_of_mul_pos hy with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  · exact ⟨x, y, rfl, rfl, h₁, h₂⟩
+  · refine ⟨-x, -y, neg_div_neg_eq x y, ?_, by simpa using h₁, by simpa using h₂⟩
+    rw [← span_neg {x, y}]
+    simp [Set.neg_insert]
 
 end TauCeti.Submodule
 

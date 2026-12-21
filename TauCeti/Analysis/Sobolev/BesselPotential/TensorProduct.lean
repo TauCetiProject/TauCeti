@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.TensorProduct
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 
 /-!
-# The `H¹` norm of tensor products on a product of Euclidean spaces
+# The `L²` and `H¹` norms of tensor products on a product of Euclidean spaces
 
 Let `E` and `D` be finite-dimensional real inner product spaces and `Z` one more, identified with
 the Euclidean product `WithLp 2 (E × D)` by a linear isometry `e`, for instance `ℝⁿ⁺ᵐ` with
@@ -45,13 +45,19 @@ norm of `H¹(Z)` and the norm of the intersection agree, up to the `L²` norm. R
 charts, it gives the same identity for the chart Sobolev norms of sections of external tensor
 products over a product of manifolds.
 
+At order `0` the weight is `1` and the identity is simply
+`⟪F, F'⟫_{L²(Z)} = ⟪f, f'⟫_{L²(E)} ⟪g, g'⟫_{L²(D)}`
+(`SchwartzMap.inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_mul`), so that
+`‖F‖_{L²(Z)} = ‖∑ₐ fₐ ⊗ gₐ‖_{L²(E) ⊗ L²(D)}` for every finite sum `F = ∑ₐ fₐ ⊗ gₐ`
+(`SchwartzMap.norm_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum`).
+
 The proofs use the norm of a sum of pure tensors in Mathlib's tensor product of inner product
 spaces (`TensorProduct.norm_sum_tmul_sq`), the inner product of two Schwartz functions in `H^s` on
 the Fourier side (`SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`) with its integrable
 integrand (`SchwartzMap.integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier`), the tensor
 product of Schwartz functions (`SchwartzMap.prodSMul`) read through the isometry
 (`SchwartzMap.compCLMOfContinuousLinearEquiv`), and its Fourier transform
-(`Real.fourier_comp_linearIsometryEquiv_prod_mul`).
+(`SchwartzMap.fourier_apply_eq_mul_of_forall_apply_eq_mul`).
 
 ## Main results
 
@@ -61,6 +67,10 @@ product of Schwartz functions (`SchwartzMap.prodSMul`) read through the isometry
   `H¹` and `L²` inner products of two finite sums of tensor products.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_one_sq_add_norm_zero_sq_of_forall_apply_eq_sum`: the
   `H¹` norm of a finite sum of tensor products.
+* `SchwartzMap.inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_mul`,
+  `SchwartzMap.inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum` and
+  `SchwartzMap.norm_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum`: the same at order `0`,
+  the `L²` inner products and norm of tensor products and of their finite sums.
 
 ## References
 
@@ -86,6 +96,30 @@ variable {E D Z : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
   [MeasurableSpace Z] [BorelSpace Z]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [FiniteDimensional ℝ Z] [MeasurableSpace Z] [BorelSpace Z] in
+/-- The Schwartz tensor product `f ⊗ g` read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)` is `z ↦ f (e z).1 * g (e z).2`. -/
+private theorem compCLMOfContinuousLinearEquiv_prodSMul_apply (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D))
+    (f : 𝓢(E, ℂ)) (g : 𝓢(D, ℂ)) (z : Z) :
+    compCLMOfContinuousLinearEquiv ℝ
+        (e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D))
+        (prodSMul f g) z = f (e z).fst * g (e z).snd := by
+  simp [prodSMul_apply]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [FiniteDimensional ℝ Z] [MeasurableSpace Z] [BorelSpace Z] in
+/-- A finite sum `F(z) = ∑ₐ fₐ(x) gₐ(y)` of tensor products read through `e`, with `(x, y) = e z`,
+is the sum of the Schwartz tensor products `fₐ ⊗ gₐ` composed with `e`. -/
+private theorem eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum
+    (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {α : Type*} (s : Finset α) {f : α → 𝓢(E, ℂ)}
+    {g : α → 𝓢(D, ℂ)} {F : 𝓢(Z, ℂ)} (hF : ∀ z, F z = ∑ a ∈ s, f a (e z).fst * g a (e z).snd) :
+    F = ∑ a ∈ s, compCLMOfContinuousLinearEquiv ℝ
+      (e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D))
+      (prodSMul (f a) (g a)) := by
+  ext z
+  simp only [hF, sum_apply, compCLMOfContinuousLinearEquiv_prodSMul_apply]
+
 /-- **The `H¹` inner product of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a linear
 isometry, and let `F(z) = f(x) g(y)` and `F'(z) = f'(x) g'(y)` with `(x, y) = e z`. Then
 
@@ -107,12 +141,6 @@ theorem inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_mu
   have hAB (r r' : ℝ) : Integrable (fun p : E × D ↦ A r p.1 * B r' p.2) (volume.prod volume) :=
     (integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier r f f').mul_prod
       (integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier r' g g')
-  -- The Fourier transform of a tensor product is the tensor product of the Fourier transforms.
-  have hfourier {u : 𝓢(E, ℂ)} {v : 𝓢(D, ℂ)} {U : 𝓢(Z, ℂ)}
-      (hU : ∀ z, U z = u (e z).fst * v (e z).snd) (ζ : Z) :
-      𝓕 U ζ = 𝓕 u (e ζ).fst * 𝓕 v (e ζ).snd := by
-    rw [fourier_coe, show (U : Z → ℂ) = _ from funext hU,
-      Real.fourier_comp_linearIsometryEquiv_prod_mul, fourier_coe, fourier_coe]
   simp only [inner_toBesselPotentialSpaceCLM_eq_integral]
   rw [e.integral_eq_integral_prod, e.integral_eq_integral_prod]
   -- On `E × D` the integrands of the left side are products of functions of `ξ` and of `η`.
@@ -121,7 +149,8 @@ theorem inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_mu
           ⟪𝓕 F (e.symm (WithLp.toLp 2 p)), 𝓕 F' (e.symm (WithLp.toLp 2 p))⟫_ℂ =
         (((1 + ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) ^ r : ℝ) : ℂ) *
           (⟪𝓕 f p.1, 𝓕 f' p.1⟫_ℂ * ⟪𝓕 g p.2, 𝓕 g' p.2⟫_ℂ) := by
-    simp only [hfourier hF, hfourier hF', LinearIsometryEquiv.norm_map,
+    simp only [fourier_apply_eq_mul_of_forall_apply_eq_mul e hF,
+      fourier_apply_eq_mul_of_forall_apply_eq_mul e hF', LinearIsometryEquiv.norm_map,
       WithLp.prod_norm_sq_eq_of_L2, LinearIsometryEquiv.apply_symm_apply, WithLp.toLp_fst,
       WithLp.toLp_snd, RCLike.inner_apply, map_mul, add_assoc]
     ring
@@ -166,18 +195,14 @@ theorem inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_su
           ⟪toBesselPotentialSpaceCLM 0 2 (f a), toBesselPotentialSpaceCLM 0 2 (f' b)⟫_ℂ *
             ⟪toBesselPotentialSpaceCLM 1 2 (g a), toBesselPotentialSpaceCLM 1 2 (g' b)⟫_ℂ) := by
   -- `F` and `F'` are finite sums of the Schwartz tensor products `fₐ ⊗ gₐ` read through `e`.
-  set e' := e.toContinuousLinearEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E D)
-  have hFs : F = ∑ a ∈ s, compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f a) (g a)) := by
-    ext z
-    simp [e', hF, prodSMul_apply]
-  have hFs' : F' = ∑ b ∈ s', compCLMOfContinuousLinearEquiv ℝ e' (prodSMul (f' b) (g' b)) := by
-    ext z
-    simp [e', hF', prodSMul_apply]
-  simp only [hFs, hFs', map_sum, sum_inner, inner_sum, ← Finset.sum_add_distrib]
+  rw [eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s hF,
+    eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s' hF']
+  simp only [map_sum, sum_inner, inner_sum, ← Finset.sum_add_distrib]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
     inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_mul e
-      (fun _ ↦ by simp [e', prodSMul_apply]) (fun _ ↦ by simp [e', prodSMul_apply])
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
 
 /-- **The `H¹` norm of a finite sum of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a
 linear isometry and `F(z) = ∑ₐ fₐ(x) gₐ(y)` with `(x, y) = e z`. Then
@@ -200,5 +225,64 @@ theorem norm_toBesselPotentialSpaceCLM_one_sq_add_norm_zero_sq_of_forall_apply_e
         (TensorProduct.norm_sum_tmul_sq s _ _).symm))
   rw [inner_toBesselPotentialSpaceCLM_one_add_inner_zero_of_forall_apply_eq_sum e s s hF hF]
   simp only [Finset.sum_add_distrib]
+
+/-- **The `L²` inner product of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a linear
+isometry, and let `F(z) = f(x) g(y)` and `F'(z) = f'(x) g'(y)` with `(x, y) = e z`. Then
+
+`⟪F, F'⟫_{L²(Z)} = ⟪f, f'⟫_{L²(E)} ⟪g, g'⟫_{L²(D)}`. -/
+theorem inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_mul
+    (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {f f' : 𝓢(E, ℂ)} {g g' : 𝓢(D, ℂ)} {F F' : 𝓢(Z, ℂ)}
+    (hF : ∀ z, F z = f (e z).fst * g (e z).snd) (hF' : ∀ z, F' z = f' (e z).fst * g' (e z).snd) :
+    ⟪toBesselPotentialSpaceCLM 0 2 F, toBesselPotentialSpaceCLM 0 2 F'⟫_ℂ =
+      ⟪toBesselPotentialSpaceCLM 0 2 f, toBesselPotentialSpaceCLM 0 2 f'⟫_ℂ *
+        ⟪toBesselPotentialSpaceCLM 0 2 g, toBesselPotentialSpaceCLM 0 2 g'⟫_ℂ := by
+  simp only [inner_toBesselPotentialSpaceCLM_eq_integral, Real.rpow_zero, Complex.ofReal_one,
+    one_mul]
+  rw [e.integral_eq_integral_prod, ← integral_prod_mul]
+  -- On `E × D` the integrand is the product of a function of `ξ` and a function of `η`.
+  refine integral_congr_ae (.of_forall fun p ↦ ?_)
+  simp only [fourier_apply_eq_mul_of_forall_apply_eq_mul e hF,
+    fourier_apply_eq_mul_of_forall_apply_eq_mul e hF', LinearIsometryEquiv.apply_symm_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd, RCLike.inner_apply, map_mul]
+  ring
+
+/-- **The `L²` inner product of finite sums of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)`
+be a linear isometry, and let `F(z) = ∑ₐ fₐ(x) gₐ(y)` and `F'(z) = ∑_b f'_b(x) g'_b(y)` with
+`(x, y) = e z`. Then `⟪F, F'⟫_{L²} = ∑ₐ ∑_b ⟪fₐ, f'_b⟫_{L²} ⟪gₐ, g'_b⟫_{L²}`. -/
+theorem inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum
+    (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {α β : Type*} (s : Finset α) (s' : Finset β)
+    {f : α → 𝓢(E, ℂ)} {g : α → 𝓢(D, ℂ)} {f' : β → 𝓢(E, ℂ)} {g' : β → 𝓢(D, ℂ)}
+    {F F' : 𝓢(Z, ℂ)} (hF : ∀ z, F z = ∑ a ∈ s, f a (e z).fst * g a (e z).snd)
+    (hF' : ∀ z, F' z = ∑ b ∈ s', f' b (e z).fst * g' b (e z).snd) :
+    ⟪toBesselPotentialSpaceCLM 0 2 F, toBesselPotentialSpaceCLM 0 2 F'⟫_ℂ =
+      ∑ a ∈ s, ∑ b ∈ s',
+        ⟪toBesselPotentialSpaceCLM 0 2 (f a), toBesselPotentialSpaceCLM 0 2 (f' b)⟫_ℂ *
+          ⟪toBesselPotentialSpaceCLM 0 2 (g a), toBesselPotentialSpaceCLM 0 2 (g' b)⟫_ℂ := by
+  -- `F` and `F'` are finite sums of the Schwartz tensor products `fₐ ⊗ gₐ` read through `e`.
+  rw [eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s hF,
+    eq_sum_compCLMOfContinuousLinearEquiv_prodSMul_of_forall_apply_eq_sum e s' hF']
+  simp only [map_sum, sum_inner, inner_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
+    inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_mul e
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
+      (compCLMOfContinuousLinearEquiv_prodSMul_apply e _ _)
+
+/-- **The `L²` norm of a finite sum of tensor products.** Let `e : Z ≃ WithLp 2 (E × D)` be a
+linear isometry and `F(z) = ∑ₐ fₐ(x) gₐ(y)` with `(x, y) = e z`. Then
+
+`‖F‖_{L²(Z)} = ‖∑ₐ fₐ ⊗ gₐ‖_{L²(E) ⊗ L²(D)}`,
+
+the norm on the right being that of Mathlib's tensor product of inner product spaces. -/
+theorem norm_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum
+    (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {α : Type*} (s : Finset α) (f : α → 𝓢(E, ℂ))
+    (g : α → 𝓢(D, ℂ)) {F : 𝓢(Z, ℂ)} (hF : ∀ z, F z = ∑ a ∈ s, f a (e z).fst * g a (e z).snd) :
+    ‖toBesselPotentialSpaceCLM 0 2 F‖ =
+      ‖∑ a ∈ s, toBesselPotentialSpaceCLM 0 2 (f a) ⊗ₜ[ℂ] toBesselPotentialSpaceCLM 0 2 (g a)‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (Complex.ofReal_injective ?_)
+  push_cast
+  exact (inner_self_eq_norm_sq_to_K (toBesselPotentialSpaceCLM 0 2 F)).symm.trans
+    ((inner_toBesselPotentialSpaceCLM_zero_of_forall_apply_eq_sum e s s hF hF).trans
+      (TensorProduct.norm_sum_tmul_sq s _ _).symm)
 
 end SchwartzMap

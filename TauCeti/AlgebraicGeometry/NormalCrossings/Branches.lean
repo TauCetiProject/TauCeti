@@ -27,6 +27,11 @@ as the disjoint union, over all injections `a : Fin m ↪ C.ι`, of the intersec
 relatively transverse along a morphism `f : X ⟶ S` smooth of relative dimension `n`, this scheme
 is smooth of relative dimension `n - m` over `S` for `m ≤ n`, and empty for `m > n`.
 
+The branch scheme and the ordered distinct fibre powers commute with base change
+(`branchesBaseChangeIso` and `distinctFiberPowerBaseChangeIso`). On each stratum summand,
+the first projection of the distinct fibre power comparison is the stratum's subscheme map
+followed by its inclusion into the original distinct fibre power.
+
 The file closes with the empty-divisor check (`isEmpty_distinctFiberPower_of_isEmpty`) and the
 coordinate-axes check `V(xy) ⊂ 𝔸²_k`
 (`card_two_and_isEmpty_three_distinctFiberPower_coordHyperplaneSNCData`).
@@ -418,6 +423,157 @@ theorem IsRelativeTransverse.isEmpty_distinctFiberPower (hC : C.IsRelativeTransv
   omega
 
 end Transverse
+
+section BaseChange
+
+variable {X' : Scheme.{u}} (g : X' ⟶ X)
+
+/-- The branch scheme of the pulled-back datum, with its maps to the original branch scheme
+and the new base, is a pullback. -/
+theorem isPullback_comap_branchMap :
+    IsPullback
+      (Sigma.desc fun i : C.ι ↦
+        IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
+          ((C.comp i).le_map_comap g) ≫ Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i)
+      (C.comap g).branchMap C.branchMap g :=
+  IsUniversalColimit.isPullback_of_isColimit_right
+    (FinitaryPreExtensive.isUniversal_finiteCoproducts
+      (coproductIsCoproduct (fun i : C.ι ↦ (C.comp i).subscheme)))
+    (fun i ↦ (C.comp i).subschemeι) C.branchMap g _ _
+    (fun i ↦ ((C.comp i).isPullback_comap_subschemeι g).flip)
+    (coproductIsCoproduct (fun i : C.ι ↦ ((C.comp i).comap g).subscheme)) C.sigmaι_branchMap
+
+/-- **Base change of the branch scheme.** For any morphism `g : X' ⟶ X`, the branch scheme of
+`C.comap g` is canonically isomorphic over `X'` to `C.branches ×_X X'`. -/
+noncomputable def branchesBaseChangeIso :
+    (C.comap g).branches ≅ pullback C.branchMap g :=
+  (C.isPullback_comap_branchMap g).isoPullback
+
+/-- The second projection of `branchesBaseChangeIso` is the branch map of `C.comap g`. -/
+@[reassoc (attr := simp)] theorem branchesBaseChangeIso_hom_snd :
+    (C.branchesBaseChangeIso g).hom ≫ pullback.snd C.branchMap g = (C.comap g).branchMap :=
+  (C.isPullback_comap_branchMap g).isoPullback_hom_snd
+
+/-- On each summand the first projection is the induced map followed by inclusion. -/
+@[reassoc (attr := simp)] theorem sigmaι_branchesBaseChangeIso_hom_fst (i : C.ι) :
+    Sigma.ι (fun j : (C.comap g).ι ↦ ((C.comap g).comp j).subscheme) i ≫
+        (C.branchesBaseChangeIso g).hom ≫ pullback.fst C.branchMap g =
+      IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
+          ((C.comp i).le_map_comap g) ≫
+        Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i := by
+  rw [branchesBaseChangeIso, IsPullback.isoPullback_hom_fst, Sigma.ι_comp_desc]
+
+/-- The inverse of `branchesBaseChangeIso` lies over `X'`. -/
+@[reassoc (attr := simp)] theorem branchesBaseChangeIso_inv_branchMap :
+    (C.branchesBaseChangeIso g).inv ≫ (C.comap g).branchMap = pullback.snd C.branchMap g := by
+  rw [← C.branchesBaseChangeIso_hom_snd g, Iso.inv_hom_id_assoc]
+
+/-- **Base change of ordered distinct branch schemes.** For any morphism `g : X' ⟶ X`,
+`distinctFiberPower (C.comap g).branchMap m` is canonically isomorphic over `X'` to the pullback
+of `distinctFiberPower C.branchMap m` along `g`. This covers étale base change on `X` and
+arbitrary extensions of the base field. -/
+noncomputable def distinctFiberPowerBaseChangeIso (m : ℕ) :
+    distinctFiberPower (C.comap g).branchMap m ≅
+      pullback (distinctFiberPower.toBase C.branchMap m) g :=
+  distinctFiberPower.congrIso (C.comap g).branchMap (C.branchesBaseChangeIso g)
+      (C.branchesBaseChangeIso_hom_snd g) m ≪≫
+    distinctFiberPower.baseChangeIso C.branchMap g m
+
+/-- The second projection of `distinctFiberPowerBaseChangeIso` is the structure map to `X'`. -/
+@[reassoc (attr := simp)] theorem distinctFiberPowerBaseChangeIso_hom_snd (m : ℕ) :
+    (C.distinctFiberPowerBaseChangeIso g m).hom ≫
+        pullback.snd (distinctFiberPower.toBase C.branchMap m) g =
+      distinctFiberPower.toBase (C.comap g).branchMap m := by
+  simp [distinctFiberPowerBaseChangeIso]
+
+/-- Each coordinate of `distinctFiberPowerBaseChangeIso.hom ≫ pullback.fst` matches
+`proj ≫ branchesBaseChangeIso.hom ≫ pullback.fst`. -/
+@[reassoc (attr := simp)] theorem distinctFiberPowerBaseChangeIso_hom_fst_proj (m : ℕ) (k : Fin m) :
+    (C.distinctFiberPowerBaseChangeIso g m).hom ≫
+        pullback.fst (distinctFiberPower.toBase C.branchMap m) g ≫
+        distinctFiberPower.proj C.branchMap m k =
+      distinctFiberPower.proj (C.comap g).branchMap m k ≫
+        (C.branchesBaseChangeIso g).hom ≫ pullback.fst C.branchMap g := by
+  simp [distinctFiberPowerBaseChangeIso]
+
+/-- The inverse of `distinctFiberPowerBaseChangeIso` lies over `X'`. -/
+@[reassoc (attr := simp)] theorem distinctFiberPowerBaseChangeIso_inv_toBase (m : ℕ) :
+    (C.distinctFiberPowerBaseChangeIso g m).inv ≫
+        distinctFiberPower.toBase (C.comap g).branchMap m =
+      pullback.snd (distinctFiberPower.toBase C.branchMap m) g := by
+  simp [distinctFiberPowerBaseChangeIso]
+
+/-- The inverse comparison at each coordinate lifts the original coordinate to the base change
+of the branch scheme and then identifies it with a branch of the pulled-back datum. -/
+@[reassoc (attr := simp)] theorem distinctFiberPowerBaseChangeIso_inv_proj (m : ℕ) (k : Fin m) :
+    (C.distinctFiberPowerBaseChangeIso g m).inv ≫
+        distinctFiberPower.proj (C.comap g).branchMap m k =
+      pullback.lift
+          (pullback.fst (distinctFiberPower.toBase C.branchMap m) g ≫
+            distinctFiberPower.proj C.branchMap m k)
+          (pullback.snd (distinctFiberPower.toBase C.branchMap m) g)
+          (by rw [Category.assoc, distinctFiberPower.proj_comp, pullback.condition]) ≫
+        (C.branchesBaseChangeIso g).inv := by
+  simp [distinctFiberPowerBaseChangeIso]
+
+/-- Base change of ordered distinct branches commutes with reindexing along embeddings. -/
+@[reassoc (attr := simp)] theorem mapEmb_distinctFiberPowerBaseChangeIso_hom {k m : ℕ}
+    (a : Fin k ↪ Fin m) :
+    distinctFiberPower.mapEmb (C.comap g).branchMap a ≫
+        (C.distinctFiberPowerBaseChangeIso g k).hom =
+      (C.distinctFiberPowerBaseChangeIso g m).hom ≫
+        pullback.map (distinctFiberPower.toBase C.branchMap m) g
+          (distinctFiberPower.toBase C.branchMap k) g
+          (distinctFiberPower.mapEmb C.branchMap a) (𝟙 _) (𝟙 _) (by simp) (by simp) := by
+  simp [distinctFiberPowerBaseChangeIso]
+
+/-- `distinctFiberPowerBaseChangeIso` commutes with `forgetLast`. -/
+@[reassoc (attr := simp)] theorem forgetLast_distinctFiberPowerBaseChangeIso_hom (m : ℕ) :
+    distinctFiberPower.forgetLast (C.comap g).branchMap m ≫
+        (C.distinctFiberPowerBaseChangeIso g m).hom =
+      (C.distinctFiberPowerBaseChangeIso g (m + 1)).hom ≫
+        pullback.map (distinctFiberPower.toBase C.branchMap (m + 1)) g
+          (distinctFiberPower.toBase C.branchMap m) g
+          (distinctFiberPower.forgetLast C.branchMap m) (𝟙 _) (𝟙 _) (by simp) (by simp) := by
+  simpa only [distinctFiberPower.forgetLast_def] using
+    C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) Fin.castSuccEmb
+
+/-- `distinctFiberPowerBaseChangeIso` commutes with `forgetAt`. -/
+@[reassoc (attr := simp)]
+theorem forgetAt_distinctFiberPowerBaseChangeIso_hom {m : ℕ} (i : Fin (m + 1)) :
+    distinctFiberPower.forgetAt (C.comap g).branchMap i ≫
+        (C.distinctFiberPowerBaseChangeIso g m).hom =
+      (C.distinctFiberPowerBaseChangeIso g (m + 1)).hom ≫
+        pullback.map (distinctFiberPower.toBase C.branchMap (m + 1)) g
+          (distinctFiberPower.toBase C.branchMap m) g
+          (distinctFiberPower.forgetAt C.branchMap i) (𝟙 _) (𝟙 _) (by simp) (by simp) := by
+  simpa only [distinctFiberPower.forgetAt_def] using
+    C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) (Fin.succAboveEmb i)
+
+/-- On the summand indexed by `a`, the first projection of `distinctFiberPowerBaseChangeIso`
+is the stratum's subscheme map followed by its inclusion into the original distinct fibre
+power. -/
+@[reassoc (attr := simp)]
+theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom_fst
+    {m : ℕ} (a : Fin m ↪ C.ι) :
+    (C.comap g).stratumToDistinctFiberPower a ≫
+        (C.distinctFiberPowerBaseChangeIso g m).hom ≫
+        pullback.fst (distinctFiberPower.toBase C.branchMap m) g =
+      IdealSheafData.subschemeMap ((C.comap g).stratum (Finset.univ.map a))
+          (C.stratum (Finset.univ.map a)) g
+          (by rw [SNCData.stratum_comap]; exact (C.stratum _).le_map_comap g) ≫
+        C.stratumToDistinctFiberPower a := by
+  apply distinctFiberPower.hom_ext C.branchMap m
+  · simp [pullback.condition]
+  · intro k
+    simp only [Category.assoc, distinctFiberPowerBaseChangeIso_hom_fst_proj,
+      stratumToDistinctFiberPower_proj_assoc, stratumToDistinctFiberPower_proj]
+    rw [C.sigmaι_branchesBaseChangeIso_hom_fst g (a k),
+      IdealSheafData.inclusion_subschemeMap_assoc ((C.comap g).comp_le_stratum_map a k)
+        (C.comp_le_stratum_map a k) g _ (by
+          rw [SNCData.stratum_comap]; exact (C.stratum _).le_map_comap g)]
+
+end BaseChange
 
 /-- For the empty divisor, `distinctFiberPower C.branchMap m` is empty for every `m ≥ 1`. -/
 theorem isEmpty_distinctFiberPower_of_isEmpty [IsEmpty C.ι] {m : ℕ} (hm : 0 < m) :
