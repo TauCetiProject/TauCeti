@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
@@ -15,7 +16,9 @@ import TauCeti.Algebra.MonoidAlgebra.MapDomain
 This identifies the bialgebra counit with the augmentation used in the ideal-theoretic
 exactness of monoid algebras, and the bialgebra map induced by a monoid homomorphism with the
 ring map `MonoidAlgebra.mapDomainRingHom` appearing there. In particular, a surjective monoid
-homomorphism induces a surjective bialgebra map of monoid algebras.
+homomorphism induces a surjective bialgebra map of monoid algebras. For a group algebra, the
+Hopf-algebra identity `counit ∘ antipode = counit` says that the antipode preserves the
+augmentation (`MonoidAlgebra.augmentation_antipode`).
 -/
 
 public section
@@ -49,3 +52,16 @@ theorem mapDomainBialgHom_surjective_of_surjective (R : Type*) {M N : Type*} [Co
     (MonoidAlgebra.mapDomainRingHom_apply R f x).trans hx
 
 end TauCeti.MonoidAlgebra
+
+namespace MonoidAlgebra
+
+/-- The antipode of a group algebra preserves the augmentation: it only inverts the group
+elements, leaving the coefficients unchanged. This is `HopfAlgebra.counit_antipode` read through
+`TauCeti.MonoidAlgebra.counitAlgHom_toRingHom`. -/
+@[simp]
+theorem augmentation_antipode {R G : Type*} [CommSemiring R] [Group G] (x : MonoidAlgebra R G) :
+    augmentation R G (HopfAlgebra.antipode R x) = augmentation R G x := by
+  rw [← TauCeti.MonoidAlgebra.counitAlgHom_toRingHom]
+  exact HopfAlgebra.counit_antipode x
+
+end MonoidAlgebra

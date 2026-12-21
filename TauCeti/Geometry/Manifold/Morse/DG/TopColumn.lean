@@ -375,8 +375,11 @@ point `x_max` of index `n`, the dimension of `M`, is the only critical point of 
 the cycle `z ⊗ x_max` of a cycle `z` of `𝓕`. -/
 theorem surjective_dgMorseMaxComponent_of_forall_eq
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) (k : ℤ) :
-    Function.Surjective (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k) :=
-  (LinearEquiv.ofEq _ _ (by rw [sub_add_cancel])).surjective.comp
+    Function.Surjective (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k) := by
+  rw [dgMorseMaxComponent]
+  -- The composite `LinearEquiv.ofEq _ _ _ ∘ₗ topComponentCohomology` is, as a function, the
+  -- composite of the two underlying functions (`LinearMap.coe_comp`), and both are surjective.
+  exact (LinearEquiv.ofEq _ _ (by rw [sub_add_cancel])).surjective.comp
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).surjective_topComponentCohomology_of_forall_eq
       _ _ _ _ hall k)
 

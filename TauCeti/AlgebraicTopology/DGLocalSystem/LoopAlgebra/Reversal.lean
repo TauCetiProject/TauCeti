@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
-public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # Reversal of loops on the chain algebra of the Moore loop space
@@ -202,20 +202,15 @@ theorem loopChainToGroupAlgebra_unop_loopChainReversal (a : loopChainAlgebra B b
   | smul r x _ hx => simp [hx]
 
 /-- **Reversal of loops preserves the augmentation**: a chain and its reversal have the same
-augmentation. In the group ring the augmentation is the sum of the coefficients, and the antipode
-only inverts the group elements. -/
+augmentation. In the group ring this is `MonoidAlgebra.augmentation_antipode`: the antipode
+preserves the augmentation. -/
 @[simp]
 theorem loopChainAugmentation_unop_loopChainReversal (a : loopChainAlgebra B b R) :
     loopChainAugmentation B b R (GradedOpposite.unop
         (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a)) =
       loopChainAugmentation B b R a := by
   rw [← augmentation_loopChainToGroupAlgebra, loopChainToGroupAlgebra_unop_loopChainReversal,
-    ← augmentation_loopChainToGroupAlgebra]
-  induction loopChainToGroupAlgebra B b R a using MonoidAlgebra.induction_on with
-  | of g => simp [MonoidAlgebra.of_apply, MonoidAlgebra.antipode_single]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul r x hx =>
-    rw [map_smul, Algebra.smul_def, Algebra.smul_def, _root_.map_mul, _root_.map_mul, hx]
+    MonoidAlgebra.augmentation_antipode, augmentation_loopChainToGroupAlgebra]
 
 end DegreeZero
 

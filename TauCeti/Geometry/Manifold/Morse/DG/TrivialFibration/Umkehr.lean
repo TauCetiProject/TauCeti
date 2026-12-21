@@ -45,8 +45,9 @@ point. So, for a class `v` of degree `k` sent by `ψ` to `[α × b]`, the compon
 and `M'`
 (`cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_homologyπ`).
 For the inclusion of a point the component at its single critical point is a bijection
-(`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`), so this determines
-`i_! v`: with `c = 1` and `b(z_max) = 1` it is `α` up to that sign.
+(`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`), so when `ψ` is
+injective in cohomology, as the transport quasi-isomorphism below is, this determines `i_! v`:
+with `c = 1` and `b(z_max) = 1` it is `α` up to that sign.
 
 For the trivial fibration, the DG local system of the fibration theorem is not `C_*(F)` but the
 chains `C_*(F')` on the fibre of its Moore-path replacement, which transport to `C_*(F)` by a
