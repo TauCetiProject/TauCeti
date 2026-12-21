@@ -372,7 +372,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
       ← vanishingIdeal_closure_singleton_eq_ofIdealTop]
     exact stalkIdeal_vanishingIdeal_closure_singleton_self (c.Q 0)
   rw [← hηeq]
-  apply (c.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c.Q 0)
+  apply (c.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c.Q 0) (Flat.stalkMap _ _)
   rw [hst]
   exact ((c.j 0).map_maximalIdeal_stalkMap_of_formallyUnramified (c.Q 0)).symm
 

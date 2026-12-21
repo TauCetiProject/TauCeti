@@ -118,7 +118,7 @@ theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
     I.exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular R U (hz.symm ▸ hξU) s hof hreg
   have hcm : c = m + 1 := by exact_mod_cast (hdim.symm.trans hm)
   rw [hcm, Nat.add_sub_cancel]
-  apply j.stalkIdeal_eq_of_stalkIdeal_comap_eq p
+  apply j.stalkIdeal_eq_of_stalkIdeal_comap_eq p (Flat.stalkMap _ _)
   rw [hchart, stalkIdeal_comap]
 
 end AlgebraicGeometry.Scheme.IdealSheafData

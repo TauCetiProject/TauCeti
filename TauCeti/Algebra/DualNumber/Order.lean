@@ -26,6 +26,7 @@ open IsLocalRing
 theorem localOrder_maximalIdeal {k : Type*} [Field k] :
     (maximalIdeal (DualNumber k)).localOrder = 1 := by
   let := IsNoetherianRing.of_finite k (DualNumber k)
-  exact Ideal.localOrder_maximalIdeal_eq_one_of_not_isField DualNumber.not_isField
+  exact Ideal.localOrder_maximalIdeal_eq_one_of_not_isField
+    (IsNoetherian.noetherian _) DualNumber.not_isField
 
 end DualNumber
