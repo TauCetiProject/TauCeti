@@ -80,7 +80,7 @@ theorem exists_forall_le_iff_homogeneous_mem (I : Ideal (MvPolynomial σ R))
 /-- In all sufficiently large degrees, the forms of that degree in a finitely generated
 homogeneous ideal cut out exactly its projective zero locus. No radicality or saturation
 assumption is needed. -/
-theorem exists_forall_zeroLocus_eq_homogeneous (I : Ideal (MvPolynomial σ R))
+theorem exists_forall_zeroLocus_setOf_isHomogeneous_eq (I : Ideal (MvPolynomial σ R))
     (hI : I.IsHomogeneous (homogeneousSubmodule σ R)) (hfg : I.FG) :
     ∃ N : ℕ, ∀ n ≥ N,
       ProjectiveSpectrum.zeroLocus (homogeneousSubmodule σ R)
@@ -96,14 +96,14 @@ end Ideal
 
 /-- Every closed subset of polynomial projective space over a Noetherian ring in finitely many
 variables is cut out by the forms of any sufficiently large single degree in its vanishing ideal. -/
-theorem IsClosed.exists_forall_projective_zeroLocus_eq {R σ : Type*} [CommRing R]
+theorem IsClosed.exists_forall_projectiveSpectrum_zeroLocus_eq {R σ : Type*} [CommRing R]
     [IsNoetherianRing R] [Finite σ]
     {Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))} (hZ : IsClosed Z) :
     ∃ N : ℕ, ∀ n ≥ N,
       ProjectiveSpectrum.zeroLocus (homogeneousSubmodule σ R)
         {f ∈ ProjectiveSpectrum.vanishingIdeal Z | f.IsHomogeneous n} = Z := by
   let I := ProjectiveSpectrum.vanishingIdeal Z
-  obtain ⟨N, hN⟩ := I.toIdeal.exists_forall_zeroLocus_eq_homogeneous I.isHomogeneous
+  obtain ⟨N, hN⟩ := I.toIdeal.exists_forall_zeroLocus_setOf_isHomogeneous_eq I.isHomogeneous
     (IsNoetherian.noetherian I.toIdeal)
   refine ⟨N, fun n hn ↦ (hN n hn).trans ?_⟩
   exact (ProjectiveSpectrum.zeroLocus_vanishingIdeal_eq_closure _ Z).trans hZ.closure_eq
