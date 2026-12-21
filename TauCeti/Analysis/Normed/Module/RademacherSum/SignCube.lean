@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.AngularProfile
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Normed.Group.Pi
 
@@ -100,6 +101,18 @@ theorem norm_sum_smul_intCast_apply_eq_iSup_sum_abs_re_mul (z : ι → ℂ) :
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Int.units_smul_eq_cast_mul,
       mul_comm]
   rw [hs, pi_norm_sum_units_smul_eq_iSup_sum_abs_re_mul]
+
+/-- The sign-cube synthesis and the sum of angular profiles have the same supremum norm. -/
+theorem norm_sum_angularProfile_eq_norm_sum_smul_intCast_apply (z : ι → ℂ) :
+    ‖∑ i, Complex.angularProfile (z i)‖ =
+      ‖∑ i, z i • (fun ε : ι → ℤˣ ↦ ((ε i : ℤ) : ℂ))‖ := by
+  rw [ContinuousMap.norm_eq_iSup_norm,
+    norm_sum_smul_intCast_apply_eq_iSup_sum_abs_re_mul]
+  congr 1
+  ext u
+  simp only [FunLike.coe_sum, Finset.sum_apply, Complex.angularProfile_apply,
+    Real.norm_eq_abs]
+  exact abs_of_nonneg (sum_nonneg fun _ _ ↦ abs_nonneg _)
 
 /-- Every signed sum of the complex coordinate-sign family in the supremum-norm space
 of functions on its sign cube has norm equal to the number of coordinates. -/
