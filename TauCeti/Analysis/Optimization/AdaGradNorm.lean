@@ -154,7 +154,8 @@ theorem adaGradNorm_apply_add_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤
 /-- **The accumulator of AdaGrad-Norm is bounded.** Let `f` be `K`-smooth and bounded below by `m`,
 let `0 < η`, and let the `n` steps after `k₀` follow AdaGrad-Norm. If `η * K ≤ b k₀`, then
 `b (k₀ + n) ≤ b k₀ + 2 * (f (x k₀) - m) / η`. No first index is needed: any `k₀` with
-`η * K ≤ b k₀` gives a bound, and by monotonicity it also bounds `b k` for `k ≤ k₀`. -/
+`η * K ≤ b k₀` gives a bound. If the accumulator recurrence also holds before `k₀`, then
+`adaGradNorm_monotone` extends the bound to `b k` for `k ≤ k₀`. -/
 theorem adaGradNorm_le_add (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m ≤ f y) (hη : 0 < η)
     {k₀ n : ℕ} (hb : ∀ i < n, b (k₀ + i + 1) = √(b (k₀ + i) ^ 2 + ‖∇ f (x (k₀ + i))‖ ^ 2))
     (hx : ∀ i < n, x (k₀ + i + 1) = x (k₀ + i) - (η / b (k₀ + i + 1)) • ∇ f (x (k₀ + i)))
@@ -170,12 +171,8 @@ theorem adaGradNorm_bddAbove (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m �
     (hx : ∀ k, x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) : BddAbove (Set.range b) := by
   by_cases h : ∃ k₀, η * K ≤ b k₀
   · obtain ⟨k₀, hk₀⟩ := h
-    refine ⟨b k₀ + 2 * (f (x k₀) - m) / η, Set.forall_mem_range.2 fun k ↦ ?_⟩
-    rcases le_total k k₀ with h | h
-    · have hgap : 0 ≤ 2 * (f (x k₀) - m) / η := div_nonneg (by linarith [hm (x k₀)]) hη.le
-      linarith [adaGradNorm_monotone hb h]
-    · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h
-      exact adaGradNorm_le_add hf hm hη (fun i _ ↦ hb (k₀ + i)) (fun i _ ↦ hx (k₀ + i)) hk₀
+    exact ⟨_, Set.forall_mem_range.2 fun k ↦ (adaGradNorm_monotone hb (Nat.le_add_left k k₀)).trans
+      (adaGradNorm_le_add hf hm hη (fun i _ ↦ hb (k₀ + i)) (fun i _ ↦ hx (k₀ + i)) hk₀)⟩
   · push Not at h
     exact ⟨η * K, Set.forall_mem_range.2 fun k ↦ (h k).le⟩
 
