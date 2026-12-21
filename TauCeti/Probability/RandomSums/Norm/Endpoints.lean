@@ -107,8 +107,7 @@ theorem eNorm_le_lawNorm_of_ae_norm_eq_one
 zero. -/
 theorem eq_zero_of_ae_sum_smul_eq_zero (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) {x : ι → E}
     (hx : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∑ i, z i • x i = 0) : x = 0 := by
-  have h1 : lawNorm ν 1 x = 0 := by
-    rw [lawNorm_def, eLpNorm_congr_ae hx, eLpNorm_fun_zero]
+  have h1 : lawNorm ν 1 x = 0 := by rw [lawNorm_def]; exact eLpNorm_eq_zero_of_ae_zero hx
   funext i
   simpa [h1] using eNorm_le_lawNorm_one_of_ae_norm_eq_one hν x i
 

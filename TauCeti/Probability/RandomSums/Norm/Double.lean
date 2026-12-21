@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Random norms of arrays with product coefficients
@@ -13,7 +14,7 @@ public import TauCeti.Probability.RandomSums.Norm.Endpoints
 For a finite array `x : ι × κ → E`, `MeasureTheory.Measure.doubleNorm ν s x` is the extended
 Lˢ norm of the double random sum `∑ i, ∑ j, εᵢ ε'ⱼ • x (i, j)`, where `(εᵢ)` and `(ε'ⱼ)` are two
 independent families of independent coefficients of law `ν`. The products `εᵢ ε'ⱼ` are not
-independent, so this norm differs in general from the random norm
+independent in general, so this norm differs in general from the random norm
 `MeasureTheory.Measure.lawNorm ν s x` with one independent coefficient per entry. Comparing the
 two norms defines the constants `αₚ⁺` and `αₚ⁻` of a normed space.
 
@@ -39,7 +40,7 @@ namespace MeasureTheory.Measure
 section NormedField
 
 variable {𝕜 E ι κ : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
   {ν : Measure 𝕜} {s : ℝ≥0∞}
 
 /-- The extended Lˢ norm of the double random sum `∑ i, ∑ j, εᵢ ε'ⱼ • x (i, j)` of an array,
@@ -64,20 +65,19 @@ section Bounded
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
-/-- The double random sum is strongly measurable for the product of the coefficient laws. -/
-private theorem aestronglyMeasurable_sum_sum (x : ι × κ → E) :
-    AEStronglyMeasurable (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j))
-      ((Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)) := by
-  refine Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-    Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦ ?_
-  exact (((measurable_pi_apply i).comp measurable_fst).stronglyMeasurable.mul
-    ((measurable_pi_apply j).comp measurable_snd).stronglyMeasurable).aestronglyMeasurable
-    |>.smul_const _
+/-- The double random sum `∑ i, ∑ j, εᵢ ε'ⱼ • x (i, j)` of an array is strongly measurable as a
+function of the row and column coefficients. -/
+theorem _root_.MeasureTheory.stronglyMeasurable_sum_sum_mul_smul (x : ι × κ → E) :
+    StronglyMeasurable (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)) :=
+  Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
+    (((measurable_pi_apply i).comp measurable_fst).stronglyMeasurable.mul
+      ((measurable_pi_apply j).comp measurable_snd).stronglyMeasurable).smul_const _
 
 /-- The double random norm at the exponent zero vanishes. -/
 @[simp]
 theorem doubleNorm_exponent_zero (x : ι × κ → E) : doubleNorm ν 0 x = 0 := by
-  rw [doubleNorm_def, eLpNorm_exponent_zero (aestronglyMeasurable_sum_sum x)]
+  rw [doubleNorm_def,
+    eLpNorm_exponent_zero (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
 
 variable [IsProbabilityMeasure ν]
 
@@ -86,9 +86,9 @@ norms, at every moment, including infinity. -/
 theorem doubleNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1)
     (x : ι × κ → E) : doubleNorm ν s x ≤ ENNReal.ofReal (∑ ij, ‖x ij‖) := by
   have h₁ : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∀ i, ‖z i‖ ≤ 1 :=
-    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving.ae hν
+    Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ ≤ 1) fun _ ↦ hν
   have h₂ : ∀ᵐ z ∂Measure.pi (fun _ : κ ↦ ν), ∀ j, ‖z j‖ ≤ 1 :=
-    ae_all_iff.2 fun j ↦ (measurePreserving_eval (fun _ : κ ↦ ν) j).quasiMeasurePreserving.ae hν
+    Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ ≤ 1) fun _ ↦ hν
   have hbound : ∀ᵐ z ∂(Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν),
       ‖∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)‖ ≤ ∑ ij, ‖x ij‖ := by
     filter_upwards [quasiMeasurePreserving_fst.ae h₁, quasiMeasurePreserving_snd.ae h₂]
@@ -100,7 +100,9 @@ theorem doubleNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
     exact mul_le_of_le_one_left (norm_nonneg _)
       ((mul_le_mul (h₁ i) (h₂ j) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))
   rw [doubleNorm_def]
-  simpa using eLpNorm_le_of_ae_bound (p := s) (aestronglyMeasurable_sum_sum x) hbound
+  simpa using eLpNorm_le_of_ae_eNorm_bound (p := s)
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable
+    (hbound.mono fun _ hz ↦ (ofReal_norm _).symm.trans_le (ENNReal.ofReal_le_ofReal hz))
 
 /-- Coefficients of modulus at most one give every array a finite double random norm. -/
 theorem doubleNorm_ne_top_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (x : ι × κ → E) :

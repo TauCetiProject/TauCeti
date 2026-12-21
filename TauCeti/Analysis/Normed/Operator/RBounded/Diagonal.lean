@@ -18,10 +18,10 @@ operator of `S` to each entry of an array costs at most
 
 `αq⁺(X) * αp⁻(Y) * familyBound u p q S`
 
-from the input moment `q` to the output moment `p` in this product-randomized norm, independently
-of the size of the array (`TauCeti.RBounded.doubleNorm_apply_le`). Here `αq⁺(X)` and `αp⁻(Y)` are
-the comparison constants `TauCeti.TypeCotype.alphaPlus` and `TauCeti.TypeCotype.alphaMinus` between
-independent entries and products of independent families.
+from a nonzero input moment `q` to the output moment `p` in this product-randomized norm,
+independently of the size of the array (`TauCeti.RBounded.doubleNorm_apply_le`). Here `αq⁺(X)`
+and `αp⁻(Y)` are the comparison constants `TauCeti.TypeCotype.alphaPlus` and
+`TauCeti.TypeCotype.alphaMinus` between independent entries and products of independent families.
 
 Read the column index of an array as the coordinate of a finite random sum and the row index as
 the index of a finite test. Then the estimate is the finite test for the family of diagonal

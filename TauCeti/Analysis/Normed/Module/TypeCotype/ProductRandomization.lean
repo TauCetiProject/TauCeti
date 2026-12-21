@@ -16,17 +16,18 @@ with one independent coefficient for each entry, giving the random norm
 column coefficient taken from two independent families, giving
 `MeasureTheory.Measure.doubleNorm ν s x`.
 
-* `TauCeti.TypeCotype.alphaPlus E ν s` is the optimal constant `αₛ⁺` in
-  `lawNorm ν s x ≤ αₛ⁺ * doubleNorm ν s x`, uniformly over all array sizes;
-* `TauCeti.TypeCotype.alphaMinus E ν s` is the optimal constant `αₛ⁻` in
-  `doubleNorm ν s x ≤ αₛ⁻ * lawNorm ν s x`.
+* `TauCeti.TypeCotype.alphaPlus E ν s` is the constant `αₛ⁺`, the supremum over all array sizes
+  of the ratios `lawNorm ν s x / doubleNorm ν s x`;
+* `TauCeti.TypeCotype.alphaMinus E ν s` is the constant `αₛ⁻`, the supremum over all array sizes
+  of the ratios `doubleNorm ν s x / lawNorm ν s x`.
 
 Both are suprema of ratios in `ℝ≥0∞`, so they may be infinite. For a sign-symmetric unimodular
 law, such as real signs or complex phases, both random norms of a nonzero array are finite and
-nonzero at nonzero moments, so these constants are admissible multipliers
-(`TauCeti.TypeCotype.lawNorm_le_alphaPlus_mul`, `TauCeti.TypeCotype.doubleNorm_le_alphaMinus_mul`)
-and they are characterized by the finite tests (`TauCeti.TypeCotype.alphaPlus_le_iff`,
-`TauCeti.TypeCotype.alphaMinus_le_iff`).
+nonzero at nonzero moments, so these constants are the optimal multipliers in
+`lawNorm ν s x ≤ αₛ⁺ * doubleNorm ν s x` and `doubleNorm ν s x ≤ αₛ⁻ * lawNorm ν s x`. They are
+admissible (`TauCeti.TypeCotype.lawNorm_le_alphaPlus_mul`,
+`TauCeti.TypeCotype.doubleNorm_le_alphaMinus_mul`) and they are characterized by the finite
+tests (`TauCeti.TypeCotype.alphaPlus_le_iff`, `TauCeti.TypeCotype.alphaMinus_le_iff`).
 
 ## References
 
@@ -44,17 +45,19 @@ namespace TauCeti.TypeCotype
 section NormedField
 
 variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
-  (E : Type*) [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  (E : Type*) [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- The optimal constant `αₛ⁺` bounding the random norm of an array with independent entry
-coefficients by its random norm with products of independent row and column coefficients,
-uniformly over the array sizes. -/
+/-- The constant `αₛ⁺`: the supremum, over arrays of every size, of the ratio of the random norm
+with independent entry coefficients to the random norm with products of independent row and
+column coefficients. For a sign-symmetric unimodular law it is the optimal multiplier bounding the
+former by the latter (`TauCeti.TypeCotype.alphaPlus_le_iff`). -/
 def alphaPlus (ν : Measure 𝕜) (s : ℝ≥0∞) : ℝ≥0∞ :=
   ⨆ (k : ℕ) (l : ℕ) (x : Fin k × Fin l → E), lawNorm ν s x / doubleNorm ν s x
 
-/-- The optimal constant `αₛ⁻` bounding the random norm of an array with products of independent
-row and column coefficients by its random norm with independent entry coefficients, uniformly
-over the array sizes. -/
+/-- The constant `αₛ⁻`: the supremum, over arrays of every size, of the ratio of the random norm
+with products of independent row and column coefficients to the random norm with independent entry
+coefficients. For a sign-symmetric unimodular law it is the optimal multiplier bounding the former
+by the latter (`TauCeti.TypeCotype.alphaMinus_le_iff`). -/
 def alphaMinus (ν : Measure 𝕜) (s : ℝ≥0∞) : ℝ≥0∞ :=
   ⨆ (k : ℕ) (l : ℕ) (x : Fin k × Fin l → E), doubleNorm ν s x / lawNorm ν s x
 
