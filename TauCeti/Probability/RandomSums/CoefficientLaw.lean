@@ -52,7 +52,10 @@ every exponent (`MeasureTheory.Measure.IsUnitLaw.memLp_id`), and every unit law 
 finite orders (`MeasureTheory.Measure.IsStandardGaussianLaw.memLp_id`) and second absolute moment
 one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`), is centred
 (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id`) and, like a unit law, is invariant
-under every scalar of norm one (`MeasureTheory.Measure.IsStandardGaussianLaw.symmetricLaw`); a
+under every scalar of norm one (`MeasureTheory.Measure.IsStandardGaussianLaw.symmetricLaw`).
+More generally, a linear combination `∑ j, a j * z j` of independent standard Gaussian coefficients
+has the law of one coefficient scaled by the Euclidean norm of `a`
+(`MeasureTheory.Measure.IsStandardGaussianLaw.map_pi_sum_mul`). A
 unit probability law has second absolute moment one as well
 (`MeasureTheory.Measure.IsUnitLaw.integral_norm_sq`). Together with
 `MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
@@ -231,6 +234,52 @@ theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandar
 theorem IsStandardGaussianLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
     SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν := symmetricLaw_iff.2 fun a ha ↦
   ⟨by fun_prop, aemeasurable_id, by simpa [smul_eq_mul] using hν.map_const_mul ha⟩
+
+/-- **Rotation invariance of standard Gaussian sums.** For independent coefficients with a
+standard Gaussian law `ν`, the linear combination `∑ j, a j * z j` has the law of a single
+coefficient multiplied by the Euclidean norm of `a`. This is the field-uniform form of
+`TauCeti.Probability.map_dotProduct_pi_gaussianReal` over `ℝ` and
+`TauCeti.Probability.map_sum_mul_pi_properComplexGaussianScalar` over `ℂ`. -/
+theorem IsStandardGaussianLaw.map_pi_sum_mul {κ : Type*} [Fintype κ]
+    {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) (a : κ → 𝕜) :
+    (Measure.pi fun _ : κ ↦ ν).map (fun z ↦ ∑ j, a j * z j) =
+      ν.map (fun w ↦ (‖WithLp.toLp 2 a‖ : 𝕜) * w) := by
+  have := hν.isProbabilityMeasure
+  refine ext_of_map_dual fun L ↦ ?_
+  -- As in `IsStandardGaussianLaw.unique`, `L` is the real projection along some `b`.
+  set b : 𝕜 := StrongDual.extendRCLike (𝕜 := 𝕜) L 1
+  have hL : ⇑L = fun z ↦ RCLike.re (b * z) := by
+    funext z
+    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
+      StrongDual.re_extendRCLike_apply]
+  set c : 𝕜 := (‖WithLp.toLp 2 a‖ : 𝕜)
+  rw [hL, Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  have hR : ν.map ((fun z ↦ RCLike.re (b * z)) ∘ fun w ↦ c * w) =
+      gaussianReal 0 (‖b * c‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
+    simpa [Function.comp_def, mul_assoc] using isStandardGaussianLaw_iff.1 hν (b * c)
+  -- The real projection of the sum is the sum of the independent real Gaussian projections
+  -- `re (b * a j * z j)` of the coordinates.
+  have hcoord : (Measure.pi fun _ : κ ↦ ν).map (fun z j ↦ RCLike.re (b * a j * z j)) =
+      Measure.pi fun j ↦ gaussianReal 0 (‖b * a j‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
+    rw [Measure.pi_map_pi (f := fun j w ↦ RCLike.re (b * a j * w)) fun _ ↦ by fun_prop]
+    exact congrArg Measure.pi (funext fun j ↦ isStandardGaussianLaw_iff.1 hν (b * a j))
+  have hsum : (fun z : κ → 𝕜 ↦ RCLike.re (b * ∑ j, a j * z j)) =
+      (fun w : κ → ℝ ↦ (fun _ ↦ (1 : ℝ)) ⬝ᵥ w) ∘ fun z j ↦ RCLike.re (b * a j * z j) := by
+    funext z
+    simp [Finset.mul_sum, dotProduct, mul_assoc]
+  rw [Function.comp_def, hsum, ← Measure.map_map (by fun_prop) (by fun_prop), hcoord,
+    map_dotProduct_pi_gaussianReal, hR]
+  -- The variances add up to the squared Euclidean norm of `b • a`.
+  congr 1
+  · simp
+  · simp only [nnNorm_one, one_pow, mul_one]
+    rw [← Finset.sum_div]
+    congr 1
+    ext
+    have hc : ‖c‖ = ‖WithLp.toLp 2 a‖ := by simp [c]
+    push_cast
+    rw [norm_mul, mul_pow, hc, EuclideanSpace.norm_sq_eq]
+    simp [norm_mul, mul_pow, Finset.mul_sum]
 
 /-- Every real projection of a standard Gaussian law has finite moments of all finite
 orders. -/
