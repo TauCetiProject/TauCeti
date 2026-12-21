@@ -12,9 +12,9 @@ import Mathlib.Order.Preorder.Finite
 /-!
 # Certifying a sorted enumeration of newform orbits
 
-For a fixed character orbit, the dimension and a list of representatives in strictly
-increasing trace-vector order suffice to verify the orbit part of each label. The input
-length need not be known to equal the orbit count.
+For a fixed label prefix (level, weight and character orbit), the dimension of the newspace
+and a list of representatives in strictly increasing trace-vector order suffice to verify the
+orbit part of each label. The list length need not be known to equal the orbit count.
 -/
 
 public section

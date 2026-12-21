@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Label
-import TauCeti.Data.Finset.Image
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 
 /-!
@@ -184,8 +183,8 @@ theorem eq_univ_of_sum_natCard_orbit_eq_finrank_newspace {p : NewformLabelPrefix
     (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (p.newspace N k)) : S = Finset.univ :=
   MulAction.eq_univ_of_sum_natCard_orbit_eq (h.trans (finrank_newspace p))
 
-/-- Representatives of distinct orbits exhaust the newspace precisely when their
-coefficient-field degrees add up to its dimension. -/
+/-- Representatives of distinct Galois orbits of newforms with prefix `p` cover every orbit
+precisely when their coefficient-field degrees add up to the dimension of the newspace. -/
 theorem bijective_mk_iff_sum_finrank_eq {p : NewformLabelPrefix} {ι : Type*}
     [Fintype ι] (f : ι → p.newforms N k)
     (hf : Function.Injective (fun i ↦ (⟦f i⟧ :
@@ -193,23 +192,7 @@ theorem bijective_mk_iff_sum_finrank_eq {p : NewformLabelPrefix} {ι : Type*}
     Function.Bijective (fun i ↦ (⟦f i⟧ :
       MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))) ↔
       ∑ i, finrank ℚ (CoefficientField (f i : Newform N k)) = finrank ℂ (p.newspace N k) := by
-  classical
-  let : Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k)) :=
-    Fintype.ofFinite _
-  let q : ι → MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k) :=
-    fun i ↦ ⟦f i⟧
-  have hsum : ∑ ω ∈ Finset.univ.image q, Nat.card ω.orbit =
-      ∑ i, finrank ℚ (CoefficientField (f i : Newform N k)) := by
-    rw [Finset.sum_image hf.injOn]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simpa only [q, MulAction.orbitRel.Quotient.orbit_mk] using natCard_orbit_newforms (f i)
-  rw [← hsum]
-  constructor
-  · intro h
-    rw [Finset.image_univ_of_surjective (show Function.Surjective q from h.2)]
-    exact p.sum_natCard_orbit_eq_finrank_newspace
-  · intro h
-    exact ⟨hf, Finset.image_univ_eq_univ_iff.mp
-      (eq_univ_of_sum_natCard_orbit_eq_finrank_newspace h)⟩
+  rw [MulAction.bijective_mk_iff_sum_natCard_orbit_eq f hf, finrank_newspace]
+  simp only [natCard_orbit_newforms]
 
 end TauCeti.NewformLabelPrefix
