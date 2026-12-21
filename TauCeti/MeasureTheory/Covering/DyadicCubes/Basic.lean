@@ -14,13 +14,13 @@ import Mathlib.MeasureTheory.Measure.NullMeasurable
 
 A **dyadic system** (`TauCeti.DyadicSystem`) on a pseudometric measure space `(X, d, μ)` consists
 of a scale parameter `δ ∈ (0, 1)`, geometric constants `0 < c₀ ≤ C₀`, small-boundary parameters
-`κ > 0` and `C_bd ≥ 0`, and for every level `k : ℤ` a countable set of centres `centers k`
+`κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable set of centres `centers k`
 indexing a Borel partition `cube k` of `X` such that:
 
 * `B(z, c₀ δᵏ) ⊆ cube k z ⊆ B(z, C₀ δᵏ)` for every `z ∈ centers k`,
 * each cube at level `k + 1` lies in its parent cube at level `k` (`cube_subset_parent`), and
 * every cube satisfies Christ's small-boundary estimate
-  `μ {x ∈ Q | infEDist x Qᶜ ≤ t δᵏ} ≤ C_bd t ^ κ μ(Q)` for `0 < t ≤ 1`.
+  `μ {x ∈ Q | infEDist x Qᶜ ≤ t δᵏ} ≤ Cbd t ^ κ μ(Q)` for `0 < t ≤ 1`.
 
 Existence on every space of homogeneous type is proved in
 `TauCeti.MeasureTheory.Covering.DyadicCubes.Exists`.
@@ -68,32 +68,45 @@ structure DyadicSystem (X : Type*) [PseudoMetricSpace X] [MeasurableSpace X] (μ
   C₀ : ℝ
   /-- The small-boundary exponent `κ > 0`. -/
   κ : ℝ
-  /-- The small-boundary constant `C_bd ≥ 0`. -/
-  C_bd : ℝ
+  /-- The small-boundary constant `Cbd ≥ 0`. -/
+  Cbd : ℝ
+  /-- Positivity of the scale parameter `δ`. -/
   δ_pos : 0 < δ
+  /-- Strict upper bound `δ < 1`. -/
   δ_lt_one : δ < 1
+  /-- Positivity of the inner radius constant `c₀`. -/
   c₀_pos : 0 < c₀
+  /-- The inner radius constant is at most the outer radius constant `C₀`. -/
   c₀_le_C₀ : c₀ ≤ C₀
+  /-- Positivity of the small-boundary exponent `κ`. -/
   κ_pos : 0 < κ
-  C_bd_nonneg : 0 ≤ C_bd
+  /-- Nonnegativity of the small-boundary constant `Cbd`. -/
+  Cbd_nonneg : 0 ≤ Cbd
   /-- The set of cube centres at level `k : ℤ`. -/
   centers : ℤ → Set X
+  /-- Each level has countably many cube centres. -/
   countable_centers : ∀ k, (centers k).Countable
   /-- The dyadic cube at level `k` with centre `z`. -/
   cube : ∀ k, centers k → Set X
+  /-- Every dyadic cube is measurable. -/
   measurableSet_cube : ∀ k z, MeasurableSet (cube k z)
+  /-- Cubes at the same level are pairwise disjoint. -/
   pairwiseDisjoint_cube : ∀ k, Pairwise (Function.onFun Disjoint (cube k))
+  /-- Cubes at each level cover `X`. -/
   iUnion_cube : ∀ k, ⋃ z, cube k z = univ
+  /-- Inner ball inclusion `B(z, c₀ δ ^ k) ⊆ Q(k, z)`. -/
   ball_subset_cube : ∀ k z, ball z.val (c₀ * δ ^ k) ⊆ cube k z
+  /-- Outer ball inclusion `Q(k, z) ⊆ B(z, C₀ δ ^ k)`. -/
   cube_subset_ball : ∀ k z, cube k z ⊆ ball z.val (C₀ * δ ^ k)
   /-- The parent centre at level `k` of a centre at level `k + 1`. -/
   parent : ∀ k, centers (k + 1) → centers k
+  /-- Each cube at level `k + 1` is contained in its parent cube at level `k`. -/
   cube_subset_parent : ∀ k w, cube (k + 1) w ⊆ cube k (parent k w)
   /-- Christ's small-boundary estimate: for `Q ∈ 𝒟_k` and `0 < t ≤ 1`,
-  `μ({x ∈ Q | infEDist x Qᶜ ≤ t δᵏ}) ≤ C_bd t ^ κ μ(Q)`. -/
+  `μ({x ∈ Q | infEDist x Qᶜ ≤ t δᵏ}) ≤ Cbd t ^ κ μ(Q)`. -/
   small_boundary : ∀ k z {t : ℝ}, 0 < t → t ≤ 1 →
     μ {x ∈ cube k z | Metric.infEDist x (cube k z)ᶜ ≤ ENNReal.ofReal (t * δ ^ k)} ≤
-      ENNReal.ofReal (C_bd * t ^ κ) * μ (cube k z)
+      ENNReal.ofReal (Cbd * t ^ κ) * μ (cube k z)
 
 namespace DyadicSystem
 
@@ -191,6 +204,7 @@ theorem disjoint_or_subset {k l : ℤ} (z : 𝒟.centers k) (w : 𝒟.centers l)
 
 /-- **Parent doubling:** for a doubling measure `μ` with constant `D`, the parent of every cube
 `Q` satisfies `μ(Q̂) ≤ D (2 C₀ / (c₀ δ)) ^ (log₂ D) μ(Q)`. -/
+-- nolint: placement
 theorem measure_parent_le {D : ℝ≥0} (hD : IsDoubling μ D) (k : ℤ) (w : 𝒟.centers (k + 1)) :
     μ (𝒟.cube k (𝒟.parent k w)) ≤
       ENNReal.ofReal ((D : ℝ) * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) *
@@ -234,6 +248,7 @@ theorem c₀_mul_zpow_le_dist {k : ℤ} {z₁ z₂ : 𝒟.centers k} (hne : z₁
 `B(x, r)` and level `k` with `r ≤ δ ^ k`, the set of cube centres at level `k` whose cube
 meets `B(x, r)` is finite and has cardinality at most
 `D (1 + 4 (1 + C₀) / c₀) ^ (log₂ D)`. -/
+-- nolint: placement
 theorem ncard_centers_inter_ball_le [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] {D : ℝ≥0} (hD : IsDoubling μ D) {x : X} {r : ℝ} {k : ℤ}
     (hr : r ≤ 𝒟.δ ^ k) :
@@ -301,7 +316,6 @@ theorem dyadicMaximalFunction_const_le [ENorm F] (c : F) (x : X) :
     exact mul_le_of_le_one_right' ENNReal.div_self_le_one
 
 /-- On a space of homogeneous type, `M_𝒟 (const c) = ‖c‖ₑ`. -/
-@[simp]
 theorem dyadicMaximalFunction_const [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {D : ℝ≥0}
     (hD : IsDoubling μ D) [ENorm F] (c : F) (x : X) :
     𝒟.dyadicMaximalFunction (fun _ ↦ c) x = ‖c‖ₑ := by

@@ -17,7 +17,7 @@ Every space of homogeneous type — a pseudometric Borel space `(X, d, μ)` with
 open-positive doubling measure `μ` with constant `D` — admits a dyadic system
 (`TauCeti.DyadicSystem`) in the sense of Christ (1990) and Hytönen–Kairema (2012), with scale
 parameter `δ = 1 / 8`, inner radius `c₀ = 1 / 3`, outer radius `C₀ = 2`, and small-boundary
-constants `κ > 0`, `C_bd ≥ 0` depending only on `D`.
+constants `κ > 0`, `Cbd ≥ 0` depending only on `D`.
 
 ## Construction overview
 
@@ -86,31 +86,37 @@ lemma exists_maximal_separated {r : ℝ} (hr : 0 < r) :
     · exact hc hsb (h hasa) hbsb hab
     · exact hc hsa hasa (h hbsb) hab
   obtain ⟨Z, hZS, hmax⟩ := zorn_subset S hchain
-  refine ⟨Z, hZS, fun x ↦ ?_⟩
-  by_contra! hfar
-  have hmem : insert x Z ∈ S := by
-    intro a ha b hb hab
+  refine ⟨Z, hZS, fun x ↦ by_contra fun hfar ↦ ?_⟩
+  push Not at hfar
+  have hmem : insert x Z ∈ S := fun a ha b hb hab ↦ by
     rcases mem_insert_iff.1 ha with rfl | haZ <;> rcases mem_insert_iff.1 hb with rfl | hbZ
     · exact absurd rfl hab
     · exact hfar b hbZ
     · rw [dist_comm]; exact hfar a haZ
     · exact hZS haZ hbZ hab
-  have hxZ : x ∈ Z := hmax hmem (subset_insert x Z) (mem_insert x Z)
-  have := hfar x hxZ
-  rw [dist_self] at this
-  linarith
+  have := hfar x (hmax hmem (subset_insert x Z) (mem_insert x Z))
+  rw [dist_self] at this; linarith
 
 /-- A tree of maximal `scale ^ k`-separated nets with parent assignments and local finiteness. -/
 structure NetTree (X : Type*) [PseudoMetricSpace X] where
+  /-- The maximal `scale ^ k`-separated net at level `k`. -/
   Z : ℤ → Set X
+  /-- Points in `Z k` are at distance at least `scale ^ k`. -/
   sep : ∀ k, (Z k).Pairwise fun a b ↦ scale ^ k ≤ dist a b
+  /-- Every point of `X` lies within `scale ^ k` of some point of `Z k`. -/
   cover : ∀ k x, ∃ z ∈ Z k, dist x z < scale ^ k
+  /-- Parent map from level `k + 1` to level `k`. -/
   parent : ℤ → X → X
+  /-- Parents of level-`(k + 1)` points lie in `Z k`. -/
   parent_mem : ∀ k {w}, w ∈ Z (k + 1) → parent k w ∈ Z k
+  /-- Every level-`(k + 1)` point lies within `scale ^ k` of its parent. -/
   dist_parent_lt : ∀ k {w}, w ∈ Z (k + 1) → dist w (parent k w) < scale ^ k
+  /-- A level-`k` point within `(1 / 2) * scale ^ k` is necessarily the parent. -/
   parent_eq_of_dist_lt : ∀ k {w z}, w ∈ Z (k + 1) → z ∈ Z k →
     dist w z < (1 / 2) * scale ^ k → parent k w = z
+  /-- Every ball meets `Z k` in a finite set. -/
   finite_inter_ball : ∀ k x R, 0 ≤ R → (Z k ∩ ball x R).Finite
+  /-- Each net `Z k` is countable. -/
   countable_Z : ∀ k, (Z k).Countable
 
 /-- Build a `NetTree` on any space of homogeneous type. -/
@@ -118,45 +124,33 @@ noncomputable def buildNetTree [MeasurableSpace X] [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) : NetTree X := by
   classical
-  have hnet : ∀ k : ℤ, ∃ Z : Set X,
-      (Z.Pairwise fun a b ↦ scale ^ k ≤ dist a b) ∧ ∀ x : X, ∃ z ∈ Z, dist x z < scale ^ k :=
-    fun k ↦ exists_maximal_separated (zpow_scale_pos k)
+  let hnet := fun k : ℤ ↦ exists_maximal_separated (X := X) (zpow_scale_pos k)
   let Z : ℤ → Set X := fun k ↦ (hnet k).choose
   have hsep : ∀ k, (Z k).Pairwise fun a b ↦ scale ^ k ≤ dist a b := fun k ↦ (hnet k).choose_spec.1
   have hcov : ∀ k x, ∃ z ∈ Z k, dist x z < scale ^ k := fun k ↦ (hnet k).choose_spec.2
   let parent : ℤ → X → X := fun k w ↦
     if h : ∃ z ∈ Z k, dist w z < (1 / 2) * scale ^ k then h.choose else (hcov k w).choose
-  have hpmem : ∀ k {w}, w ∈ Z (k + 1) → parent k w ∈ Z k := by
-    intro k w _
-    dsimp only [parent]
-    split_ifs with h
+  have hpmem : ∀ k {w}, w ∈ Z (k + 1) → parent k w ∈ Z k := fun k w _ ↦ by
+    dsimp only [parent]; split_ifs with h
     · exact h.choose_spec.1
     · exact (hcov k w).choose_spec.1
-  have hpdist : ∀ k {w}, w ∈ Z (k + 1) → dist w (parent k w) < scale ^ k := by
-    intro k w _
-    dsimp only [parent]
-    split_ifs with h
+  have hpdist : ∀ k {w}, w ∈ Z (k + 1) → dist w (parent k w) < scale ^ k := fun k w _ ↦ by
+    dsimp only [parent]; split_ifs with h
     · linarith [h.choose_spec.2, zpow_scale_pos k]
     · exact (hcov k w).choose_spec.2
   have hpeq : ∀ k {w z}, w ∈ Z (k + 1) → z ∈ Z k → dist w z < (1 / 2) * scale ^ k →
-      parent k w = z := by
-    intro k w z _ hz hlt
+      parent k w = z := fun k w z _ hz hlt ↦ by
     have hex : ∃ z' ∈ Z k, dist w z' < (1 / 2) * scale ^ k := ⟨z, hz, hlt⟩
-    dsimp only [parent]
-    rw [dite_eq_left hex]
-    by_contra hne
-    have hge := hsep k hex.choose_spec.1 hz hne
-    linarith [dist_triangle hex.choose w z, dist_comm hex.choose w, hex.choose_spec.2]
+    dsimp only [parent]; rw [dite_eq_left hex]; by_contra hne
+    linarith [hsep k hex.choose_spec.1 hz hne, dist_triangle hex.choose w z,
+      dist_comm hex.choose w, hex.choose_spec.2]
   have hfin : ∀ k x R, 0 ≤ R → (Z k ∩ ball x R).Finite := fun k x R hR ↦
     hD.finite_of_pairwise_le_dist (zpow_scale_pos k) hR inter_subset_right
       ((hsep k).mono inter_subset_left)
-  have hcount : ∀ k, (Z k).Countable := by
-    intro k
+  have hcount : ∀ k, (Z k).Countable := fun k ↦ by
     rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
     · exact (Set.eq_empty_of_isEmpty (Z k)).symm ▸ countable_empty
-    · have huniv : Z k = ⋃ n : ℕ, (Z k ∩ ball x₀ n) := by
-        rw [← inter_iUnion, iUnion_ball_nat, inter_univ]
-      rw [huniv]
+    · rw [show Z k = ⋃ n : ℕ, (Z k ∩ ball x₀ n) by rw [← inter_iUnion, iUnion_ball_nat, inter_univ]]
       exact countable_iUnion fun n ↦ (hfin k x₀ n (Nat.cast_nonneg n)).countable
   exact ⟨Z, hsep, hcov, parent, hpmem, hpdist, hpeq, hfin, hcount⟩
 
@@ -170,17 +164,14 @@ def anc (T : NetTree X) (k : ℤ) : ℕ → X → X
 lemma anc_mem (T : NetTree X) (k : ℤ) :
     ∀ (n : ℕ) {w : X}, w ∈ T.Z (k + n) → T.anc k n w ∈ T.Z k
   | 0, _, hw => by simpa [anc] using hw
-  | n + 1, w, hw => by
-    have hstep : k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 := by omega
-    rw [hstep] at hw
-    exact T.anc_mem k n (T.parent_mem (k + n) hw)
+  | n + 1, w, hw => T.anc_mem k n (T.parent_mem (k + n)
+      (by rwa [show (k + (n : ℕ)) + 1 = k + ((n + 1 : ℕ) : ℤ) by omega]))
 
 lemma anc_add (T : NetTree X) (k : ℤ) (m : ℕ) :
     ∀ (n : ℕ) (w : X), T.anc k (m + n) w = T.anc k m (T.anc (k + m) n w)
   | 0, _ => rfl
   | n + 1, w => by
-    have hstep : k + ((m + n : ℕ) : ℤ) = (k + (m : ℕ)) + (n : ℕ) := by omega
-    rw [← Nat.add_assoc, anc, anc, hstep]
+    rw [← Nat.add_assoc, anc, anc, show k + ((m + n : ℕ) : ℤ) = (k + (m : ℕ)) + (n : ℕ) by omega]
     exact T.anc_add k m n _
 
 /-- Geometric distance bound along ancestor chains:
@@ -190,21 +181,15 @@ lemma dist_anc_le (T : NetTree X) (k : ℤ) :
       dist w (T.anc k n w) ≤ (8 / 7 : ℝ) * (1 - scale ^ n) * scale ^ k
   | 0, _, _ => by simp [anc]
   | n + 1, w, hw => by
-    have hstep : k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 := by omega
-    rw [hstep] at hw
-    have hp := T.parent_mem (k + n) hw
-    have hd1 : dist w (T.parent (k + n) w) < scale ^ (k + (n : ℕ)) := T.dist_parent_lt (k + n) hw
-    have hd2 : dist (T.parent (k + n) w) (T.anc k n (T.parent (k + n) w)) ≤
-        (8 / 7 : ℝ) * (1 - scale ^ n) * scale ^ k := T.dist_anc_le k n hp
-    have hpow : scale ^ (k + (n : ℕ)) = scale ^ k * scale ^ n := by
-      rw [zpow_add₀ scale_pos.ne', zpow_natCast]
-    have hpow1 : scale ^ (n + 1) = scale ^ n * scale := pow_succ scale n
+    rw [show k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 by omega] at hw
+    have hd1 := T.dist_parent_lt (k + n) hw
+    have hd2 := T.dist_anc_le k n (T.parent_mem (k + n) hw)
     calc dist w (T.anc k (n + 1) w)
         ≤ dist w (T.parent (k + n) w) +
             dist (T.parent (k + n) w) (T.anc k n (T.parent (k + n) w)) := dist_triangle _ _ _
       _ ≤ scale ^ (k + (n : ℕ)) + (8 / 7 : ℝ) * (1 - scale ^ n) * scale ^ k := by linarith
       _ = (8 / 7 : ℝ) * (1 - scale ^ (n + 1)) * scale ^ k := by
-          rw [hpow, hpow1]; norm_num [scale]; ring
+          rw [zpow_add₀ scale_pos.ne', zpow_natCast, pow_succ]; norm_num [scale]; ring
 
 lemma dist_anc_lt (T : NetTree X) (k : ℤ) (n : ℕ) {w : X} (hw : w ∈ T.Z (k + n)) :
     dist w (T.anc k n w) < (8 / 7 : ℝ) * scale ^ k := by
@@ -220,18 +205,13 @@ lemma anc_eq_of_dist_lt (T : NetTree X) {k : ℤ} {n : ℕ} (hn : 1 ≤ n) {w z 
   obtain ⟨m, rfl⟩ : ∃ m, n = 1 + m := ⟨n - 1, by omega⟩
   rw [T.anc_add k 1 m w]
   have hw' : w ∈ T.Z ((k + 1) + m) := by
-    have heq : k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) := by omega
-    rwa [← heq]
-  set u := T.anc (k + 1) m w
-  have hu : u ∈ T.Z (k + 1) := T.anc_mem (k + 1) m hw'
-  have hwu : dist w u < (8 / 7 : ℝ) * scale ^ (k + 1) := T.dist_anc_lt (k + 1) m hw'
-  have hδ1 : scale ^ (k + 1) = scale ^ k * (1 / 8) := zpow_add_one₀ scale_pos.ne' k
-  have huz : dist u z < (1 / 2) * scale ^ k := by
-    have htri := dist_triangle u w z
-    rw [dist_comm u w] at htri
-    rw [hδ1] at hwu
-    linarith [zpow_scale_pos k]
-  simpa [anc] using T.parent_eq_of_dist_lt k hu hz huz
+    rwa [show (k + 1) + (m : ℤ) = k + ((1 + m : ℕ) : ℤ) by omega]
+  have hwu := T.dist_anc_lt (k + 1) m hw'
+  rw [zpow_add_one₀ scale_pos.ne' k] at hwu
+  have huz : dist (T.anc (k + 1) m w) z < (1 / 2) * scale ^ k := by
+    linarith [dist_triangle (T.anc (k + 1) m w) w z,
+      dist_comm (T.anc (k + 1) m w) w, zpow_scale_pos k]
+  simpa [anc] using T.parent_eq_of_dist_lt k (T.anc_mem (k + 1) m hw') hz huz
 
 /-- Preliminary closed cube: closure of all descendants of `(k, z)`. -/
 def qbar (T : NetTree X) (k : ℤ) (z : X) : Set X :=
@@ -250,27 +230,17 @@ lemma qbar_subset_ball (T : NetTree X) (k : ℤ) (z : X) : T.qbar k z ⊆ ball z
 
 lemma disjoint_ball_qbar (T : NetTree X) {k : ℤ} {z z' : X} (hz : z ∈ T.Z k) (hz' : z' ∈ T.Z k)
     (hne : z' ≠ z) : Disjoint (ball z ((1 / 3) * scale ^ k)) (T.qbar k z') := by
-  rw [Set.disjoint_left]
-  intro x hx hxbar
-  have hmem_nhds : ball z ((1 / 3) * scale ^ k) ∈ nhds x := isOpen_ball.mem_nhds hx
-  obtain ⟨w, hw_ball, hw_desc⟩ := mem_closure_iff_nhds.1 hxbar _ hmem_nhds
+  rw [Set.disjoint_left]; intro x hx hxbar
+  obtain ⟨w, hw_ball, hw_desc⟩ := mem_closure_iff_nhds.1 hxbar _ (isOpen_ball.mem_nhds hx)
   obtain ⟨n, hwZ, hwanc⟩ := mem_iUnion.1 hw_desc
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp only [Nat.cast_zero, add_zero, anc] at hwZ hwanc
-    subst hwanc
-    have hge := T.sep k hz' hz hne
-    rw [mem_ball] at hw_ball
-    linarith [zpow_scale_pos k]
-  · have heq := T.anc_eq_of_dist_lt hn hwZ hz (mem_ball.1 hw_ball)
-    exact hne (hwanc.symm.trans heq)
+  · simp only [Nat.cast_zero, add_zero, anc] at hwZ hwanc; subst hwanc
+    linarith [T.sep k hz' hz hne, mem_ball.1 hw_ball, zpow_scale_pos k]
+  · exact hne (hwanc.symm.trans (T.anc_eq_of_dist_lt hn hwZ hz (mem_ball.1 hw_ball)))
 
-lemma finite_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : {z ∈ T.Z k | x ∈ T.qbar k z}.Finite := by
-  refine (T.finite_inter_ball k x (2 * scale ^ k) (by linarith [zpow_scale_pos k])).subset ?_
-  intro z ⟨hzZ, hxq⟩
-  refine ⟨hzZ, ?_⟩
-  have hxb := T.qbar_subset_ball k z hxq
-  rw [mem_ball, dist_comm] at hxb
-  exact hxb
+lemma finite_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : {z ∈ T.Z k | x ∈ T.qbar k z}.Finite :=
+  (T.finite_inter_ball k x (2 * scale ^ k) (by linarith [zpow_scale_pos k])).subset
+    fun z ⟨hzZ, hxq⟩ ↦ ⟨hzZ, by simpa [mem_ball, dist_comm] using T.qbar_subset_ball k z hxq⟩
 
 lemma exists_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : ∃ z ∈ T.Z k, x ∈ T.qbar k z := by
   classical
@@ -281,32 +251,24 @@ lemma exists_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : ∃ z ∈ T.Z k, x ∈
   have hwd : ∀ n : ℕ, dist x (w n) < scale ^ (k + (n : ℤ)) :=
     fun n ↦ (T.cover (k + n) x).choose_spec.2
   let a : ℕ → X := fun n ↦ T.anc k n (w n)
-  have ha_sub : ∀ n, a n ∈ T.Z k ∩ ball x (3 * scale ^ k) := by
-    intro n
+  have ha_sub : ∀ n, a n ∈ T.Z k ∩ ball x (3 * scale ^ k) := fun n ↦ by
     refine ⟨T.anc_mem k n (hwZ n), ?_⟩
-    rw [mem_ball, dist_comm]
-    have h1 := hwd n
-    have h2 : dist (w n) (a n) < 8 / 7 * scale ^ k := T.dist_anc_lt k n (hwZ n)
     have hpow : scale ^ (k + (n : ℕ)) ≤ scale ^ k := by
       rw [zpow_add₀ scale_pos.ne', zpow_natCast]
       exact mul_le_of_le_one_right (zpow_scale_pos k).le (pow_le_one₀ scale_pos.le scale_lt_one.le)
-    linarith [dist_triangle x (w n) (a n), zpow_scale_pos k]
-  have hfin : (T.Z k ∩ ball x (3 * scale ^ k)).Finite :=
-    T.finite_inter_ball k x (3 * scale ^ k) (by linarith [zpow_scale_pos k])
-  have : Finite ↥(T.Z k ∩ ball x (3 * scale ^ k)) := hfin.to_subtype
+    rw [mem_ball, dist_comm]
+    linarith [hwd n, T.dist_anc_lt k n (hwZ n), dist_triangle x (w n) (a n), zpow_scale_pos k]
+  have : Finite ↥(T.Z k ∩ ball x (3 * scale ^ k)) :=
+    (T.finite_inter_ball k x (3 * scale ^ k) (by linarith [zpow_scale_pos k])).to_subtype
   obtain ⟨z, hinf⟩ := Finite.exists_infinite_fiber
     (f := fun n : ℕ ↦ (⟨a n, ha_sub n⟩ : ↥(T.Z k ∩ ball x (3 * scale ^ k))))
   refine ⟨z.val, z.property.1, Metric.mem_closure_iff.2 fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (tendsto_zpow_scale k) ε hε
-  have hinf' : {n : ℕ | a n = z.val}.Infinite :=
-    (Set.infinite_coe_iff.1 hinf).mono fun _ hn ↦ congrArg Subtype.val hn
-  obtain ⟨n, hn_eq, hnN⟩ := hinf'.exists_gt N
-  refine ⟨w n, mem_iUnion.2 ⟨n, hwZ n, hn_eq⟩, ?_⟩
-  have hlt : scale ^ (k + (n : ℕ)) < ε := by
-    have := hN n hnN.le
-    rw [Real.dist_eq, sub_zero, abs_of_pos (zpow_scale_pos _)] at this
-    exact this
-  exact (hwd n).trans hlt
+  obtain ⟨n, hn_eq, hnN⟩ :=
+    ((Set.infinite_coe_iff.1 hinf).mono (t := {n : ℕ | a n = z.val})
+      fun _ hn ↦ congrArg Subtype.val hn).exists_gt N
+  refine ⟨w n, mem_iUnion.2 ⟨n, hwZ n, hn_eq⟩, (hwd n).trans ?_⟩
+  simpa [Real.dist_eq, abs_of_pos (zpow_scale_pos _)] using hN n hnN.le
 
 lemma ball_subset_qbar (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ T.Z k) :
     ball z ((1 / 3) * scale ^ k) ⊆ T.qbar k z := by
@@ -343,12 +305,9 @@ lemma mem_closure_children_descendants (T : NetTree X) {k : ℤ} {z : X} (hz : z
 lemma qbar_eq_biUnion_children (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ T.Z k) :
     T.qbar k z = ⋃ w ∈ {w ∈ T.Z (k + 1) | T.parent k w = z}, T.qbar (k + 1) w := by
   set C : Set X := {w ∈ T.Z (k + 1) | T.parent k w = z}
-  have hC_fin : C.Finite := by
-    refine (T.finite_inter_ball (k + 1) z (scale ^ k) (zpow_scale_pos k).le).subset ?_
-    rintro w ⟨hwZ, hpw⟩
-    refine ⟨hwZ, ?_⟩
-    rw [mem_ball, ← hpw]
-    exact T.dist_parent_lt k hwZ
+  have hC_fin : C.Finite :=
+    (T.finite_inter_ball (k + 1) z (scale ^ k) (zpow_scale_pos k).le).subset
+      fun w ⟨hwZ, hpw⟩ ↦ ⟨hwZ, by simpa [mem_ball, ← hpw] using T.dist_parent_lt k hwZ⟩
   have hcl : (⋃ w ∈ C, T.qbar (k + 1) w) =
       closure (⋃ w ∈ C, ⋃ m : ℕ, {u ∈ T.Z ((k + 1) + m) | T.anc (k + 1) m u = w}) :=
     (hC_fin.closure_biUnion
@@ -360,21 +319,15 @@ lemma qbar_eq_biUnion_children (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ T.Z
     · simp only [Nat.cast_zero, add_zero, anc] at hu
       exact hu.2 ▸ T.mem_closure_children_descendants hz
     · obtain ⟨m, rfl⟩ : ∃ m, n = 1 + m := ⟨n - 1, by omega⟩
-      have heq : k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) := by omega
-      have huZ : u ∈ T.Z ((k + 1) + m) := heq ▸ hu.1
-      have hanc := hu.2
-      rw [T.anc_add k 1 m u] at hanc
-      simp only [anc, Nat.cast_one, Nat.cast_zero, add_zero] at hanc
+      have huZ : u ∈ T.Z ((k + 1) + m) := by
+        rw [show (k + 1) + (m : ℤ) = k + ((1 + m : ℕ) : ℤ) by omega]; exact hu.1
+      have hanc : T.parent k (T.anc (k + 1) m u) = z := by
+        simpa [anc, T.anc_add k 1 m u] using hu.2
       exact subset_closure (mem_biUnion ⟨T.anc_mem (k + 1) m huZ, hanc⟩
         (mem_iUnion.2 ⟨m, huZ, rfl⟩))
-  · refine iUnion₂_subset fun w hw ↦ iUnion_subset fun m u hu ↦ ?_
-    have heq : k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) := by omega
-    have huZ : u ∈ T.Z (k + (1 + m : ℕ)) := heq.symm ▸ hu.1
-    have hanc : T.anc k (1 + m) u = z := by
-      rw [T.anc_add k 1 m u]
-      simp only [anc, Nat.cast_one, Nat.cast_zero, add_zero, hu.2]
-      exact hw.2
-    exact mem_iUnion.2 ⟨1 + m, huZ, hanc⟩
+  · refine iUnion₂_subset fun w hw ↦ iUnion_subset fun m u hu ↦ mem_iUnion.2 ⟨1 + m, ?_, ?_⟩
+    · rw [show k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) by omega]; exact hu.1
+    · simpa [anc, T.anc_add k 1 m u, hu.2] using hw.2
 
 /-! ### Tree-compatible strict total order on each level -/
 
@@ -388,14 +341,12 @@ lemma sameTree_refl (T : NetTree X) (p : ℤ × X) : T.SameTree p p :=
   ⟨p.1, le_rfl, le_rfl, rfl⟩
 
 lemma sameTree_symm (T : NetTree X) {p q : ℤ × X} (h : T.SameTree p q) : T.SameTree q p :=
-  let ⟨m, hm1, hm2, heq⟩ := h
-  ⟨m, hm2, hm1, heq.symm⟩
+  let ⟨m, hm1, hm2, heq⟩ := h; ⟨m, hm2, hm1, heq.symm⟩
 
 lemma anc_lower (T : NetTree X) {m₁ m₂ k : ℤ} (h12 : m₁ ≤ m₂) (h2k : m₂ ≤ k) (x : X) :
     T.anc m₁ (k - m₁).toNat x = T.anc m₁ (m₂ - m₁).toNat (T.anc m₂ (k - m₂).toNat x) := by
-  have heq : (k - m₁).toNat = (m₂ - m₁).toNat + (k - m₂).toNat := by omega
-  have hm2 : m₁ + ((m₂ - m₁).toNat : ℤ) = m₂ := by omega
-  rw [heq, T.anc_add, hm2]
+  rw [show (k - m₁).toNat = (m₂ - m₁).toNat + (k - m₂).toNat by omega, T.anc_add,
+    show m₁ + ((m₂ - m₁).toNat : ℤ) = m₂ by omega]
 
 lemma sameTree_trans (T : NetTree X) {p q r : ℤ × X} (h1 : T.SameTree p q) (h2 : T.SameTree q r) :
     T.SameTree p r := by
@@ -453,11 +404,8 @@ lemma treeLT_total (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (hne : z₁ ≠ z�
     have hn_eq : Nat.find h = Nat.find h' :=
       le_antisymm (Nat.find_min' h (Nat.find_spec h').symm)
         (Nat.find_min' h' (Nat.find_spec h).symm)
-    have hn_pos : 0 < Nat.find h := by
-      by_contra h0
-      have hspec := Nat.find_spec h
-      rw [Nat.eq_zero_of_not_pos h0] at hspec
-      exact hne (by simpa [anc] using hspec)
+    have hn_pos : 0 < Nat.find h := Nat.pos_of_ne_zero fun h0 ↦
+      hne (by simpa [anc, h0] using Nat.find_spec h)
     have hne_c : T.anc (k - (Nat.find h - 1 : ℕ)) (Nat.find h - 1) z₁ ≠
         T.anc (k - (Nat.find h - 1 : ℕ)) (Nat.find h - 1) z₂ :=
       Nat.find_min h (Nat.sub_lt hn_pos one_pos)
@@ -495,8 +443,7 @@ lemma anc_eq_of_le (T : NetTree X) (k : ℤ) {z₁ z₂ : X} {n m : ℕ} (hnm : 
     (heq : T.anc (k - n) n z₁ = T.anc (k - n) n z₂) :
     T.anc (k - m) m z₁ = T.anc (k - m) m z₂ := by
   obtain ⟨d, rfl⟩ : ∃ d, m = d + n := ⟨m - n, by omega⟩
-  have hk : k - ((d + n : ℕ) : ℤ) + (d : ℤ) = k - (n : ℤ) := by omega
-  rw [T.anc_add, T.anc_add, hk, heq]
+  rw [T.anc_add, T.anc_add, show k - ((d + n : ℕ) : ℤ) + (d : ℤ) = k - (n : ℤ) by omega, heq]
 
 open scoped Classical in
 /-- Ultrametric equality for lowest common ancestor depth: if `z₁, z₂` merge strictly before
@@ -541,11 +488,9 @@ lemma treeLT_trans_same (T : NetTree X) (k : ℤ) {z₁ z₂ z₃ : X}
   rcases lt_trichotomy n12 n23 with hlt | heq_n | hgt
   · -- z₁, z₂ merge first: compare at depth n23 - 1 using z₂ < z₃.
     have hn13 : n13 = n23 := T.find_anc_eq_of_lt k hs12 hs23 hs13 hlt
-    have hanc12 : T.anc (k - ((n23 - 1 : ℕ) : ℤ)) (n23 - 1) z₁ =
-        T.anc (k - ((n23 - 1 : ℕ) : ℤ)) (n23 - 1) z₂ := T.anc_eq_of_le k (by omega) hs12_eq
-    refine ⟨fun h ↦ by
-      subst h; have : n13 = 0 := (Nat.find_eq_zero hs13).2 (by simp [anc]); omega, ?_⟩
-    rw [hn13, hanc12]; exact h23.2
+    refine ⟨fun h ↦ by subst h; have : n13 = 0 := (Nat.find_eq_zero hs13).2 (by simp [anc]); omega,
+      ?_⟩
+    rw [hn13, T.anc_eq_of_le k (by omega) hs12_eq]; exact h23.2
   · -- Equal merge depths: apply transitivity of WellOrderingRel at depth n12 - 1.
     have hlt13 : WellOrderingRel
         (T.anc (k - ((n12 - 1 : ℕ) : ℤ)) (n12 - 1) z₁)
@@ -571,11 +516,9 @@ lemma treeLT_trans_same (T : NetTree X) (k : ℤ) {z₁ z₂ z₃ : X}
     have hn13 : n13 = n12 := by
       have h32 := hfind_symm hs23; have h21 := hfind_symm hs12; have h31 := hfind_symm hs13
       exact h31.symm.trans ((T.find_anc_eq_of_lt k _ _ _ (by omega)).trans h21)
-    have hanc23 : T.anc (k - ((n12 - 1 : ℕ) : ℤ)) (n12 - 1) z₂ =
-        T.anc (k - ((n12 - 1 : ℕ) : ℤ)) (n12 - 1) z₃ := T.anc_eq_of_le k (by omega) hs23_eq
-    refine ⟨fun h ↦ by
-      subst h; have : n13 = 0 := (Nat.find_eq_zero hs13).2 (by simp [anc]); omega, ?_⟩
-    rw [hn13, ← hanc23]; exact h12.2
+    refine ⟨fun h ↦ by subst h; have : n13 = 0 := (Nat.find_eq_zero hs13).2 (by simp [anc]); omega,
+      ?_⟩
+    rw [hn13, ← T.anc_eq_of_le k (by omega) hs23_eq]; exact h12.2
 
 lemma treeLT_trans (T : NetTree X) (k : ℤ) {z₁ z₂ z₃ : X}
     (h12 : T.treeLT k z₁ z₂) (h23 : T.treeLT k z₂ z₃) : T.treeLT k z₁ z₃ := by
@@ -650,27 +593,22 @@ lemma treeLT_of_parent (T : NetTree X) {k : ℤ} {w₁ w₂ : X}
       rw [← Nat.sub_add_cancel hpos, hanc_step, hanc_step] at hspec
       have hle := Nat.find_min' hs hspec
       omega
-    have hn_pos : 0 < Nat.find hs := by
-      by_contra h0
-      have hspec := Nat.find_spec hs
-      rw [Nat.eq_zero_of_not_pos h0] at hspec
-      exact hp_ne (by simpa [anc] using hspec)
+    have hn_pos : 0 < Nat.find hs := Nat.pos_of_ne_zero fun h0 ↦
+      hp_ne (by simpa [anc, h0] using Nat.find_spec hs)
     simp only [treeLT, dite_eq_left hs] at h
     simp only [treeLT, dite_eq_left hs1, hn1, Nat.add_sub_cancel]
     refine ⟨hw_ne, ?_⟩
-    rw [← Nat.sub_add_cancel hn_pos, hanc_step, hanc_step]
-    exact h.2
+    rw [← Nat.sub_add_cancel hn_pos, hanc_step, hanc_step]; exact h.2
   · have hs1 : ¬∃ n : ℕ, T.anc ((k + 1) - n) n w₁ = T.anc ((k + 1) - n) n w₂ := by
       rintro ⟨n, hn⟩
       rcases Nat.eq_zero_or_pos n with rfl | hpos
       · exact hw_ne (by simpa [anc] using hn)
       · rw [← Nat.sub_add_cancel hpos, hanc_step, hanc_step] at hn
         exact hs ⟨n - 1, hn⟩
-    have hq1 := Quotient.sound (s := T.sameTreeSetoid) (T.sameTree_parent k w₁)
-    have hq2 := Quotient.sound (s := T.sameTreeSetoid) (T.sameTree_parent k w₂)
     simp only [treeLT, dite_eq_right hs] at h
-    simp only [treeLT, dite_eq_right hs1, hq1, hq2]
-    exact h
+    simpa only [treeLT, dite_eq_right hs1,
+      Quotient.sound (s := T.sameTreeSetoid) (T.sameTree_parent k w₁),
+      Quotient.sound (s := T.sameTreeSetoid) (T.sameTree_parent k w₂)] using h
 
 /-! ### Exact nested Borel partition -/
 
@@ -690,12 +628,9 @@ lemma measurableSet_cube (T : NetTree X) [MeasurableSpace X] [BorelSpace X] (k :
       fun _ _ ↦ isClosed_closure.measurableSet)
 
 lemma pairwiseDisjoint_cube (T : NetTree X) (k : ℤ) :
-    Pairwise (Function.onFun Disjoint fun z : T.Z k ↦ T.cube k z.val) := by
-  intro z₁ z₂ hne
-  rw [Function.onFun, Set.disjoint_left]
-  intro x hx₁ hx₂
-  have hne' : z₁.val ≠ z₂.val := fun h ↦ hne (Subtype.ext h)
-  rcases T.treeLT_total k hne' with hlt | hgt
+    Pairwise (Function.onFun Disjoint fun z : T.Z k ↦ T.cube k z.val) := fun z₁ z₂ hne ↦ by
+  rw [Function.onFun, Set.disjoint_left]; intro x hx₁ hx₂
+  rcases T.treeLT_total k (fun h ↦ hne (Subtype.ext h)) with hlt | hgt
   · exact hx₂.2 (mem_biUnion ⟨z₁.property, hlt⟩ hx₁.1)
   · exact hx₁.2 (mem_biUnion ⟨z₂.property, hgt⟩ hx₂.1)
 
@@ -707,19 +642,14 @@ lemma exists_min_treeLT (T : NetTree X) (k : ℤ) {S : Set X} (hfin : S.Finite) 
     S hfin (fun h ↦ (Set.not_nonempty_empty h).elim) (@fun a s _ _ ih _ ↦ ?_)
   rcases s.eq_empty_or_nonempty with rfl | hsne
   · exact ⟨a, mem_insert a ∅, fun z' hz' ↦ by
-      rcases mem_insert_iff.1 hz' with rfl | h
-      · exact T.treeLT_irrefl k z'
-      · exact h.elim⟩
+      rcases mem_insert_iff.1 hz' with rfl | h; exacts [T.treeLT_irrefl k z', h.elim]⟩
   · obtain ⟨m, hmS, hmin⟩ := ih hsne
     by_cases hlt : T.treeLT k a m
     · exact ⟨a, mem_insert a s, fun z' hz' ↦ by
         rcases mem_insert_iff.1 hz' with rfl | hz's
-        · exact T.treeLT_irrefl k z'
-        · exact fun hza ↦ hmin z' hz's (T.treeLT_trans k hza hlt)⟩
+        exacts [T.treeLT_irrefl k z', fun hza ↦ hmin z' hz's (T.treeLT_trans k hza hlt)]⟩
     · exact ⟨m, mem_insert_of_mem a hmS, fun z' hz' ↦ by
-        rcases mem_insert_iff.1 hz' with rfl | hz's
-        · exact hlt
-        · exact hmin z' hz's⟩
+        rcases mem_insert_iff.1 hz' with rfl | hz's; exacts [hlt, hmin z' hz's]⟩
 
 lemma iUnion_cube (T : NetTree X) (k : ℤ) : (⋃ z : T.Z k, T.cube k z.val) = univ := by
   refine eq_univ_of_forall fun x ↦ ?_
@@ -729,36 +659,26 @@ lemma iUnion_cube (T : NetTree X) (k : ℤ) : (⋃ z : T.Z k, T.cube k z.val) = 
   exact fun z' hz'Z hlt hxq' ↦ hzmin z' ⟨hz'Z, hxq'⟩ hlt
 
 lemma ball_subset_cube (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ T.Z k) :
-    ball z ((1 / 3) * scale ^ k) ⊆ T.cube k z := by
-  intro x hx
-  refine (T.mem_cube_iff k z x).2 ⟨T.ball_subset_qbar hz hx, ?_⟩
-  intro z' hz'Z hlt hxq'
-  have hne : z' ≠ z := fun h ↦ T.treeLT_irrefl k z (h ▸ hlt)
-  exact Set.disjoint_left.1 (T.disjoint_ball_qbar hz hz'Z hne) hx hxq'
+    ball z ((1 / 3) * scale ^ k) ⊆ T.cube k z := fun x hx ↦
+  (T.mem_cube_iff k z x).2 ⟨T.ball_subset_qbar hz hx, fun _ hz'Z hlt ↦
+    Set.disjoint_left.1 (T.disjoint_ball_qbar hz hz'Z fun h ↦ T.treeLT_irrefl k z (h ▸ hlt)) hx⟩
 
 lemma cube_subset_ball (T : NetTree X) (k : ℤ) (z : X) : T.cube k z ⊆ ball z (2 * scale ^ k) :=
   sdiff_subset.trans (T.qbar_subset_ball k z)
 
 lemma cube_subset_parent (T : NetTree X) {k : ℤ} {w : X} (hw : w ∈ T.Z (k + 1)) :
-    T.cube (k + 1) w ⊆ T.cube k (T.parent k w) := by
-  intro x hx
+    T.cube (k + 1) w ⊆ T.cube k (T.parent k w) := fun x hx ↦ by
   rw [T.mem_cube_iff] at hx ⊢
-  obtain ⟨hxq, hxnot⟩ := hx
-  have hpZ : T.parent k w ∈ T.Z k := T.parent_mem k hw
-  refine ⟨?_, ?_⟩
-  · rw [T.qbar_eq_biUnion_children hpZ]
-    exact mem_biUnion ⟨hw, rfl⟩ hxq
-  · intro z' hz'Z hlt hxq'
-    rw [T.qbar_eq_biUnion_children hz'Z] at hxq'
-    obtain ⟨w', ⟨hw'Z, hpw'⟩, hxw'⟩ := mem_iUnion₂.1 hxq'
-    exact hxnot w' hw'Z (T.treeLT_of_parent (hpw'.symm ▸ hlt)) hxw'
+  refine ⟨(T.qbar_eq_biUnion_children (T.parent_mem k hw)).symm ▸ mem_biUnion ⟨hw, rfl⟩ hx.1, ?_⟩
+  intro z' hz'Z hlt hxq'
+  obtain ⟨w', ⟨hw'Z, hpw'⟩, hxw'⟩ := mem_iUnion₂.1 ((T.qbar_eq_biUnion_children hz'Z) ▸ hxq')
+  exact hx.2 w' hw'Z (T.treeLT_of_parent (hpw'.symm ▸ hlt)) hxw'
 
 lemma cube_subset_anc (T : NetTree X) (k : ℤ) :
     ∀ (n : ℕ) {w : X}, w ∈ T.Z (k + n) → T.cube (k + n) w ⊆ T.cube k (T.anc k n w)
   | 0, _, _ => by simp [anc]
   | n + 1, w, hw => by
-    have hstep : k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 := by omega
-    rw [hstep] at hw ⊢
+    rw [show k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 by omega] at hw ⊢
     exact (T.cube_subset_parent hw).trans (T.cube_subset_anc k n (T.parent_mem _ hw))
 
 /-! ### Christ's small-boundary property -/
@@ -791,27 +711,21 @@ lemma subcube_subset_bdryLayer (T : NetTree X) {k : ℤ} {z w : X} {j : ℕ}
     (hmeet : (T.cube (k + (j + 2 : ℕ)) w ∩ T.bdryLayer k z (j + 2)).Nonempty) :
     T.cube (k + (j + 2 : ℕ)) w ⊆ T.bdryLayer k z j := by
   obtain ⟨x, hxQ, -, hxinf⟩ := hmeet
-  rw [Metric.infEDist_lt_iff] at hxinf
-  obtain ⟨y, hyc, hxy⟩ := hxinf
-  have hxy_d : dist x y < (1 / 6) * scale ^ (k + ((j + 2 : ℕ) : ℤ)) := by
-    rw [edist_dist] at hxy
-    exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_scale_pos _))).1 hxy
+  obtain ⟨y, hyc, hxy⟩ := Metric.infEDist_lt_iff.1 hxinf
+  have hxy_d : dist x y < (1 / 6) * scale ^ (k + ((j + 2 : ℕ) : ℤ)) :=
+    (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_scale_pos _))).1
+      (by rwa [← edist_dist])
   intro u huQ
   refine ⟨hsub huQ, Metric.infEDist_lt_iff.2 ⟨y, hyc, ?_⟩⟩
   have hux : dist u x < 4 * scale ^ (k + ((j + 2 : ℕ) : ℤ)) := by
-    have huB := T.cube_subset_ball _ w huQ
-    have hxB := T.cube_subset_ball _ w hxQ
-    rw [mem_ball] at huB hxB
-    linarith [dist_triangle u w x, dist_comm x w]
+    linarith [mem_ball.1 (T.cube_subset_ball _ w huQ), mem_ball.1 (T.cube_subset_ball _ w hxQ),
+      dist_triangle u w x, dist_comm x w]
   have hpow : scale ^ (k + ((j + 2 : ℕ) : ℤ)) = (1 / 64 : ℝ) * scale ^ (k + (j : ℤ)) := by
-    have hstep : k + ((j + 2 : ℕ) : ℤ) = (k + (j : ℤ)) + 2 := by omega
-    rw [hstep, zpow_add₀ scale_pos.ne']; norm_num [scale]; ring
-  have huy : dist u y < (1 / 6) * scale ^ (k + (j : ℤ)) := by
-    have htri := dist_triangle u x y
-    rw [hpow] at hux hxy_d
-    linarith [zpow_scale_pos (k + (j : ℤ))]
-  rw [edist_dist]
-  exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_scale_pos _))).2 huy
+    rw [show k + ((j + 2 : ℕ) : ℤ) = (k + (j : ℤ)) + 2 by omega, zpow_add₀ scale_pos.ne']
+    norm_num [scale]; ring
+  rw [hpow] at hux hxy_d; rw [edist_dist]
+  exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_scale_pos _))).2
+    (by linarith [dist_triangle u x y, zpow_scale_pos (k + (j : ℤ))])
 
 /-- Positivity and range bounds for the Christ small-boundary parameters
 `η = 1 - (max D 2)⁻⁴` and `κ = -log η / (2 log 8)`. -/
@@ -948,32 +862,25 @@ lemma exists_bdryLayer_index {η t : ℝ} (hη0 : 0 < η) (hη1 : η < 1) (ht0 :
     rw [hcast]; exact Nat.le_ceil _
   refine ⟨m', ?_, ?_⟩
   · have hlog_lt : (2 * m' : ℝ) * Real.log 8 < -Real.log (6 * t) := by
-      have := (lt_div_iff₀ (by linarith : (0 : ℝ) < 2 * Real.log 8)).1 hm'_lt
-      linarith
+      linarith [(lt_div_iff₀ (by linarith : (0 : ℝ) < 2 * Real.log 8)).1 hm'_lt]
     have hexp := Real.exp_lt_exp.2 hlog_lt
     rw [mul_comm _ (Real.log 8), Real.exp_neg, Real.exp_log h6t_pos, Real.exp_mul,
-      Real.exp_log (by norm_num : (0 : ℝ) < 8)] at hexp
-    have h8pow : (8 : ℝ) ^ (2 * m' : ℝ) = (scale ^ (2 * m'))⁻¹ := by
-      have hcast : (2 * m' : ℝ) = ((2 * m' : ℕ) : ℝ) := by push_cast; ring
-      rw [hcast, Real.rpow_natCast, scale, one_div, inv_pow, inv_inv]
-    rw [h8pow] at hexp
-    have hinv : 6 * t < scale ^ (2 * m') :=
-      (inv_lt_inv₀ (pow_pos scale_pos _) h6t_pos).1 hexp
-    linarith
-  · have hlog_η : Real.log η < 0 := Real.log_neg hη0 hη1
-    have hle_exp : ((m' : ℝ) + 1) * Real.log η ≤ κ * Real.log (6 * t) := by
-      have h1 := mul_le_mul_of_nonpos_right hm'_ge hlog_η.le
-      have hrhs : (-Real.log (6 * t) / (2 * Real.log 8)) * Real.log η = κ * Real.log (6 * t) := by
-        dsimp only [κ]; ring
-      rwa [hrhs] at h1
+      Real.exp_log (by norm_num : (0 : ℝ) < 8),
+      show (2 * m' : ℝ) = ((2 * m' : ℕ) : ℝ) by push_cast; ring,
+      Real.rpow_natCast, show (8 : ℝ) ^ (2 * m') = (scale ^ (2 * m'))⁻¹ by
+        rw [scale, one_div, inv_pow, inv_inv]] at hexp
+    linarith [(inv_lt_inv₀ (pow_pos scale_pos _) h6t_pos).1 hexp]
+  · have hle_exp : ((m' : ℝ) + 1) * Real.log η ≤ κ * Real.log (6 * t) := by
+      have h1 := mul_le_mul_of_nonpos_right hm'_ge (Real.log_neg hη0 hη1).le
+      rwa [show (-Real.log (6 * t) / (2 * Real.log 8)) * Real.log η = κ * Real.log (6 * t) by
+        dsimp only [κ]; ring] at h1
     have hexp := Real.exp_le_exp.2 hle_exp
     rw [mul_comm ((m' : ℝ) + 1), mul_comm κ, Real.exp_mul, Real.exp_log hη0, Real.exp_mul,
       Real.exp_log h6t_pos, Real.rpow_add hη0, Real.rpow_natCast, Real.rpow_one,
       Real.mul_rpow (by norm_num) ht0.le] at hexp
     have hmul := mul_le_mul_of_nonneg_right hexp (inv_nonneg.2 hη0.le)
     rw [mul_assoc, mul_inv_cancel₀ hη0.ne', mul_one] at hmul
-    calc η ^ m' ≤ (6 : ℝ) ^ κ * t ^ κ * η⁻¹ := hmul
-      _ = (6 : ℝ) ^ κ * η⁻¹ * t ^ κ := by ring
+    linarith
 
 /-- Iterated geometric decay of even boundary layers: `μ(L_{2m}) ≤ ηᵐ μ(Q)`. -/
 lemma measure_bdryLayer_even_le (T : NetTree X) [MeasurableSpace X] [BorelSpace X] {μ : Measure X}
@@ -981,14 +888,11 @@ lemma measure_bdryLayer_even_le (T : NetTree X) [MeasurableSpace X] [BorelSpace 
     (m : ℕ) :
     μ (T.bdryLayer k z (2 * m)) ≤
       ENNReal.ofReal ((1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) ^ m) * μ (T.cube k z) := by
-  have hη_pos : 0 < 1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ) := (small_boundary_params_pos D).1
+  have hη_pos := (small_boundary_params_pos D).1
   induction m with
-  | zero =>
-    simp only [Nat.mul_zero, pow_zero, ENNReal.ofReal_one, one_mul]
-    exact measure_mono fun _ h ↦ h.1
+  | zero => simpa using measure_mono (μ := μ) fun _ (h : _ ∈ T.bdryLayer k z 0) ↦ h.1
   | succ m ih =>
-    have h2m : 2 * (m + 1) = 2 * m + 2 := by omega
-    rw [h2m]
+    rw [show 2 * (m + 1) = 2 * m + 2 by omega]
     calc μ (T.bdryLayer k z (2 * m + 2))
         ≤ ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) *
             μ (T.bdryLayer k z (2 * m)) := T.measure_bdryLayer_step hD hz (2 * m)
@@ -1005,24 +909,22 @@ lemma small_boundary (T : NetTree X) [MeasurableSpace X] [BorelSpace X] {μ : Me
     let D' : ℝ≥0 := max D 2
     let η : ℝ := 1 - (D' : ℝ) ^ (-4 : ℤ)
     let κ : ℝ := -Real.log η / (2 * Real.log 8)
-    let C_bd : ℝ := (6 : ℝ) ^ κ * η⁻¹
+    let Cbd : ℝ := (6 : ℝ) ^ κ * η⁻¹
     μ {x ∈ T.cube k z | Metric.infEDist x (T.cube k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ≤
-      ENNReal.ofReal (C_bd * t ^ κ) * μ (T.cube k z) := by
-  intro D' η κ C_bd
+      ENNReal.ofReal (Cbd * t ^ κ) * μ (T.cube k z) := by
+  intro D' η κ Cbd
   obtain ⟨hη_pos, hη_lt, hκ_pos⟩ := small_boundary_params_pos D
-  -- For t ≥ 1 / 6 the factor C_bd * t ^ κ ≥ 1; for t < 1 / 6 embed into an even boundary layer.
+  -- For t ≥ 1 / 6 the factor Cbd * t ^ κ ≥ 1; for t < 1 / 6 embed into an even boundary layer.
   by_cases ht : (1 / 6 : ℝ) ≤ t
-  · have hge1 : (1 : ℝ) ≤ C_bd * t ^ κ := by
+  · have hge1 : (1 : ℝ) ≤ Cbd * t ^ κ := by
       have hpow : (1 : ℝ) ≤ (6 * t) ^ κ := Real.one_le_rpow (by linarith) hκ_pos.le
       rw [Real.mul_rpow (by norm_num) ht0.le] at hpow
-      have hinv : 1 ≤ η⁻¹ := (one_le_inv₀ hη_pos).2 hη_lt.le
-      calc (1 : ℝ) = 1 * 1 := by ring
-        _ ≤ ((6 : ℝ) ^ κ * t ^ κ) * η⁻¹ := mul_le_mul hpow hinv zero_le_one (by positivity)
-        _ = C_bd * t ^ κ := by ring
+      have := mul_le_mul hpow ((one_le_inv₀ hη_pos).2 hη_lt.le) zero_le_one (by positivity)
+      linarith
     calc μ {x ∈ T.cube k z | Metric.infEDist x (T.cube k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)}
         ≤ μ (T.cube k z) := measure_mono fun _ h ↦ h.1
       _ = 1 * μ (T.cube k z) := (one_mul _).symm
-      _ ≤ ENNReal.ofReal (C_bd * t ^ κ) * μ (T.cube k z) := by
+      _ ≤ ENNReal.ofReal (Cbd * t ^ κ) * μ (T.cube k z) := by
           gcongr; exact ENNReal.one_le_ofReal.2 hge1
   · push Not at ht
     obtain ⟨m', ht_lt, hη_bound⟩ := exists_bdryLayer_index hη_pos hη_lt ht0 ht
@@ -1031,15 +933,14 @@ lemma small_boundary (T : NetTree X) [MeasurableSpace X] [BorelSpace X] {μ : Me
           T.bdryLayer k z (2 * m') := by
       intro x ⟨hxQ, hxle⟩
       refine ⟨hxQ, hxle.trans_lt ?_⟩
-      have hpow : scale ^ (k + ((2 * m' : ℕ) : ℤ)) = scale ^ (2 * m') * scale ^ k := by
-        rw [zpow_add₀ scale_pos.ne', zpow_natCast, mul_comm]
-      rw [hpow, ← mul_assoc]
+      rw [show scale ^ (k + ((2 * m' : ℕ) : ℤ)) = scale ^ (2 * m') * scale ^ k by
+        rw [zpow_add₀ scale_pos.ne', zpow_natCast, mul_comm], ← mul_assoc]
       exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos (mul_pos (by norm_num) (pow_pos scale_pos _))
         (zpow_scale_pos k))).2 (mul_lt_mul_of_pos_right ht_lt (zpow_scale_pos k))
     calc μ {x ∈ T.cube k z | Metric.infEDist x (T.cube k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)}
         ≤ μ (T.bdryLayer k z (2 * m')) := measure_mono hsub_layer
       _ ≤ ENNReal.ofReal (η ^ m') * μ (T.cube k z) := T.measure_bdryLayer_even_le hD hz m'
-      _ ≤ ENNReal.ofReal (C_bd * t ^ κ) * μ (T.cube k z) := by gcongr
+      _ ≤ ENNReal.ofReal (Cbd * t ^ κ) * μ (T.cube k z) := by gcongr
 
 end NetTree
 
@@ -1060,7 +961,7 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
   let D' : ℝ≥0 := max D 2
   let η : ℝ := 1 - (D' : ℝ) ^ (-4 : ℤ)
   let κ : ℝ := -Real.log η / (2 * Real.log 8)
-  let C_bd : ℝ := (6 : ℝ) ^ κ * η⁻¹
+  let Cbd : ℝ := (6 : ℝ) ^ κ * η⁻¹
   obtain ⟨hη_pos, _, hκ_pos⟩ := DyadicSystem.Construction.NetTree.small_boundary_params_pos D
   -- Package the constructed net tree and Christ cubes into a DyadicSystem.
   exact ⟨{
@@ -1068,13 +969,13 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     c₀ := 1 / 3
     C₀ := 2
     κ := κ
-    C_bd := C_bd
+    Cbd := Cbd
     δ_pos := DyadicSystem.Construction.scale_pos
     δ_lt_one := DyadicSystem.Construction.scale_lt_one
     c₀_pos := by norm_num
     c₀_le_C₀ := by norm_num
     κ_pos := hκ_pos
-    C_bd_nonneg := by positivity
+    Cbd_nonneg := by positivity
     centers := T.Z
     countable_centers := T.countable_Z
     cube := fun k z ↦ T.cube k z.val
