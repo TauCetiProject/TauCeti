@@ -172,7 +172,7 @@ theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]
     Subalgebra.equivOfEq_apply _ _ _ _
   rw [he, TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S
       (g := fun _ : Fin 1 ↦ g) hag 0]
-  simp [Polynomial.mapAlgEquiv]
+  simp [Polynomial.coe_mapAlgEquiv]
 
 /-- **Closed points of the exceptional fibre have height two.** Let `a, g` be a weakly regular
 sequence on a Noetherian ring `R` generating a maximal ideal, and let `S` be a localization of `R`

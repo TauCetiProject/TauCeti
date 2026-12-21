@@ -55,9 +55,11 @@ divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `�
 * `stalkIdeal_exceptional_dominatingExceptionalPoint` and
   `stalkOrder_exceptional_dominatingExceptionalPoint`: at `η` the exceptional ideal is the
   maximal ideal and has stalk order `1`.
-* `stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq` and
-  `stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint`: the ramification ideal of `π`
-  agrees with `E ^ (c - 1)` at `η` and has stalk order `c - 1` there.
+* `stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint`: the ramification ideal of `π`
+  has stalk order `c - 1` at `η`.
+
+The stalk ideal agrees with `E ^ (c - 1)` by
+`stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq` from `Blowup/Point/Ramification.lean`.
 
 No smoothness over a base field is assumed for the closure of `ξ`.
 
