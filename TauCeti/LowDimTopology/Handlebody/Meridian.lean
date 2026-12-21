@@ -412,6 +412,8 @@ theorem singularHomologyMap_subtypeVal_handlebodyMeridian_eq_zero (k : Fin g) :
   let a : C(AddCircle (2 * π), meridianDisc k) :=
     ⟨fun θ ↦ ⟨meridianPoint k θ, meridianPoint_mem_meridianDisc k θ⟩,
       ((handlebodyMeridian g k).continuous.subtypeVal.subtypeVal).subtype_mk _⟩
+  -- Definitional: both sides send `θ` to `meridianPoint k θ`, by the definitions of
+  -- `handlebodyMeridian` and `a`.
   have hfac : (ContinuousMap.subtypeVal (Bd g)).comp (handlebodyMeridian g k) =
       (ContinuousMap.inclusion (meridianDisc_subset_handlebody k)).comp a := (rfl)
   have := (convex_meridianDisc k).contractibleSpace ⟨_, meridianPoint_mem_meridianDisc k 0⟩
@@ -456,6 +458,8 @@ theorem singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_o
     ⟨fun w ↦ (arg (w : ℂ) : Real.Angle), continuous_iff_continuousAt.2 fun w ↦
       (continuousAt_arg_coe_angle (fun h ↦ by simpa [h] using w.property)).comp
         continuous_subtypeVal.continuousAt⟩
+  -- Definitional: both sides send `θ` to `arg (meridianWeight k (meridianPoint j θ))`, by the
+  -- definitions of `handlebodyMeridianAngle`, `handlebodyMeridian`, `a` and `b`.
   have hfac : (handlebodyMeridianAngle g k).comp (handlebodyMeridian g j) = b.comp a := (rfl)
   have := (convex_halfSpace_re_gt (0 : ℝ)).contractibleSpace ⟨1, by simp⟩
   have : Subsingleton (((singularChains ℤ).obj (TopCat.of {w : ℂ | 0 < w.re})).homology 1) :=
@@ -587,8 +591,8 @@ private theorem singularHomologyMap_subtypeVal_half_mem_span {ε : ℝ} (hε : |
       singularHomologyMap ℤ 1 ((ContinuousMap.subtypeVal _).comp (halfFace hε)) ∘
         fun k ↦ circleClass ℤ (planarHoleCircle k) :=
     funext fun k ↦ by
-      rw [Function.comp_apply, singularHomologyMap_circleClass]
-      rfl
+      rw [Function.comp_apply, singularHomologyMap_circleClass, faceHoleCircle,
+        ContinuousMap.comp_assoc]
   rw [key, range_comp, ← Submodule.map_span]
   exact Submodule.mem_map_of_mem (mem_span_planarHoleCircle _)
 
@@ -658,10 +662,8 @@ private theorem circleClass_faceHoleCircle {ε : ℝ} (hε : |ε| = 1) (k : Fin 
 private theorem half_union_half : half (g := g) 1 ∪ half (-1) = univ :=
   eq_univ_of_forall fun x ↦ by
     by_cases h : -2⁻¹ < (x : ℂ × ℝ).2
-    · exact .inl (by simpa [half] using h)
-    · refine .inr ?_
-      simp only [half, mem_ofPred_eq]
-      linarith
+    · exact .inl (mem_half.2 (by rwa [one_mul]))
+    · exact .inr (mem_half.2 (by linarith))
 
 /-- On the boundary surface, off the two faces, the meridional weight about the `k`-th hole has
 nonzero real part: the point is on a boundary circle, at distance `1 / 2` or at least `3 / 2` from
@@ -742,18 +744,17 @@ variable (g) in
 private abbrev Wall := ↥(half (g := g) 1 ∩ half (-1))
 
 private theorem abs_lt_of_wall (x : Wall g) : |((x : Bd g) : ℂ × ℝ).2| < 2⁻¹ := by
-  have h₁ := x.property.1
-  have h₂ := x.property.2
-  simp only [half, mem_ofPred_eq] at h₁ h₂
+  have h₁ := mem_half.1 x.property.1
+  have h₂ := mem_half.1 x.property.2
   exact abs_lt.2 ⟨by linarith, by linarith⟩
 
 /-- A point of the walls, given by a point of `ℂ × ℝ` on the boundary surface at height in
 `(-1/2, 1/2)`. -/
 private def wallPoint (q : ℂ × ℝ) (hq : q ∈ frontier (handlebody g)) (hs : |q.2| < 2⁻¹) :
     Wall g :=
-  ⟨⟨⟨q, (isClosed_handlebody g).frontier_subset hq⟩, hq⟩, by
-    simp only [half, mem_inter_iff, mem_ofPred_eq, one_mul, neg_one_mul]
-    exact ⟨(abs_lt.1 hs).1, by linarith [(abs_lt.1 hs).2]⟩⟩
+  ⟨⟨⟨q, (isClosed_handlebody g).frontier_subset hq⟩, hq⟩,
+    mem_half.2 (by rw [one_mul]; exact (abs_lt.1 hs).1),
+    mem_half.2 (by linarith [(abs_lt.1 hs).2])⟩
 
 /-- Two points of the walls joined by a path in a set of points of the walls are joined in the
 walls. -/
@@ -826,8 +827,8 @@ private abbrev AngleWall := ↥(angleLower ∩ angleUpper)
 
 private theorem cos_ne_zero_of_angleWall (θ : AngleWall) :
     Real.Angle.cos (θ : AddCircle (2 * π)) ≠ 0 := fun h ↦ by
-  have h₁ : -1 < Real.Angle.sin (θ : AddCircle (2 * π)) := θ.property.1
-  have h₂ : Real.Angle.sin (θ : AddCircle (2 * π)) < 1 := θ.property.2
+  have h₁ := mem_angleLower.1 θ.property.1
+  have h₂ := mem_angleUpper.1 θ.property.2
   have := Real.Angle.cos_sq_add_sin_sq (θ : AddCircle (2 * π))
   rw [h] at this
   nlinarith
@@ -864,6 +865,12 @@ private def wallAngle (k : Fin g) : C(Wall g, AngleWall) :=
   ⟨((mapsTo_half_one k).inter_inter (mapsTo_half_neg_one k)).restrict,
     (handlebodyMeridianAngle g k).continuous.restrict _⟩
 
+/-- The meridional angle about the `k`-th hole on the walls is the meridional angle of the point
+of the boundary surface. -/
+private theorem coe_wallAngle_apply (k : Fin g) (x : Wall g) :
+    ((wallAngle k x : AngleWall) : AddCircle (2 * π)) = handlebodyMeridianAngle g k x := by
+  rw [wallAngle, ContinuousMap.coe_mk, MapsTo.val_restrict_apply]
+
 /-- On the boundary surface, the cosine of the meridional angle has the sign of the real part of
 the meridional weight. -/
 private theorem cos_handlebodyMeridianAngle (k : Fin g) (x : Bd g) :
@@ -881,8 +888,8 @@ private theorem negCos_wallAngle (k : Fin g) (x : Wall g) :
   have hpos : 0 < ‖meridianWeight k ((x : Bd g) : ℂ × ℝ)‖ :=
     norm_pos_iff.2 (meridianWeight_ne_zero k (x : Bd g).property)
   have hcos : Real.Angle.cos ((wallAngle k x : AngleWall) : AddCircle (2 * π)) =
-      (meridianWeight k ((x : Bd g) : ℂ × ℝ)).re / ‖meridianWeight k ((x : Bd g) : ℂ × ℝ)‖ :=
-    cos_handlebodyMeridianAngle k x
+      (meridianWeight k ((x : Bd g) : ℂ × ℝ)).re / ‖meridianWeight k ((x : Bd g) : ℂ × ℝ)‖ := by
+    rw [coe_wallAngle_apply, cos_handlebodyMeridianAngle]
   have hdist : ‖((x : Bd g) : ℂ × ℝ).1 - holeCenter g k‖ = 2⁻¹ ↔
       ((x : Bd g) : ℂ × ℝ) ∈ holeWall k := by
     simp [holeWall, mem_sphere_iff_norm, abs_lt.1 (abs_lt_of_wall x)]

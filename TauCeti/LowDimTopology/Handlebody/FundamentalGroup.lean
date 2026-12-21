@@ -46,8 +46,6 @@ fundamental group of either handlebody of a Heegaard splitting surjects onto tha
 * `TauCeti.nonempty_fundamentalGroup_handlebody_mulEquiv_freeGroup`: the fundamental group of the
   standard handlebody of genus `g` is free of rank `g`.
 * `TauCeti.rank_fundamentalGroup_handlebody`: its rank is `g`.
-* `TauCeti.mem_frontier_handlebody_iff`: a point of the handlebody lies on its boundary surface
-  exactly when it lies over the boundary of the closed disc with `g` holes or at height `±1`.
 * `TauCeti.isPathConnected_frontier_handlebody`: the boundary surface is path connected.
 * `TauCeti.exists_deformation_frontier_handlebody`: the boundary surface is a deformation retract
   of an open, path connected neighbourhood of it in the handlebody.
@@ -354,16 +352,6 @@ private theorem notMem_interior_planarSurface {z : ℂ} (h : 1 ≤ boundaryWeigh
   · rw [(boundaryWeight_core hk hout).1] at h
     exact zero_ne_one h
 
-/-- **The boundary surface of the handlebody.** A point of the handlebody lies on its boundary
-surface exactly when its first coordinate is not an interior point of the closed disc with `g`
-holes, or its height is `±1`. -/
-theorem mem_frontier_handlebody_iff {p : ℂ × ℝ} (hp : p ∈ handlebody g) :
-    p ∈ frontier (handlebody g) ↔ p.1 ∉ interior (planarSurface g) ∨ 1 ≤ |p.2| := by
-  have hH : handlebody g = planarSurface g ×ˢ Icc (-1) 1 :=
-    Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm
-  rw [(isClosed_handlebody g).frontier_eq, mem_sdiff, and_iff_right hp, hH, interior_prod_eq,
-    interior_Icc, mem_prod, mem_Ioo, ← abs_lt, not_and_or, not_lt]
-
 variable (g) in
 /-- The boundary level of a point of `ℂ × ℝ`: the larger of the boundary weight of its first
 coordinate and the absolute value of its second. On the handlebody it is `1` exactly on the
@@ -511,54 +499,6 @@ private theorem boundaryWeight_outer_point : boundaryWeight g ((g + 1 : ℝ) : �
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
   rw [(boundaryWeight_outer (by rw [hn]; linarith)).1, outerWeight, hn]
   norm_num
-
-/-- A point of the handlebody at height `1` or `-1`, on its top or bottom face, lies on its boundary
-surface. -/
-theorem mem_frontier_handlebody_of_abs_eq_one {z : ℂ} (hz : z ∈ planarSurface g) {t : ℝ}
-    (ht : |t| = 1) : (z, t) ∈ frontier (handlebody g) :=
-  (mem_frontier_handlebody_iff (mem_handlebody.2 ⟨hz, abs_le.1 ht.le⟩)).2 (.inr ht.ge)
-
-/-- A point on one of the boundary circles of the closed disc with `g` holes, at any height in
-`[-1, 1]`, lies on the boundary surface of the handlebody. -/
-theorem mem_frontier_handlebody_of_wall {z : ℂ}
-    (hw : ‖z‖ = g + 1 ∨ ∃ k : Fin g, ‖z - holeCenter g k‖ = 2⁻¹) {s : ℝ}
-    (hs : s ∈ Icc (-1 : ℝ) 1) : (z, s) ∈ frontier (handlebody g) := by
-  have hz : z ∈ planarSurface g := by
-    rcases hw with hw | ⟨k, hk⟩
-    · exact mem_planarSurface.2 ⟨hw.le, fun k ↦ by
-        linarith [two_le_norm_sub_holeCenter_of_le_norm hw.ge k]⟩
-    · simpa using holeCenter_add_mem_planarSurface k (u := z - holeCenter g k)
-        (by rw [hk]; norm_num) hk.ge
-  refine (mem_frontier_handlebody_iff (mem_handlebody.2 ⟨hz, hs⟩)).2 (.inl ?_)
-  rcases hw with hw | ⟨k, hk⟩
-  · exact notMem_interior_planarSurface_of_norm_eq hw
-  · exact notMem_interior_planarSurface_of_norm_sub_eq hk
-
-/-- A point of the boundary surface of height in `(-1, 1)` lies on the outer boundary circle or on
-the boundary circle of a hole of the closed disc with `g` holes. -/
-theorem norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier {p : ℂ × ℝ}
-    (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) :
-    ‖p.1‖ = g + 1 ∨ ∃ k : Fin g, ‖p.1 - holeCenter g k‖ = 2⁻¹ := by
-  have hpH := (isClosed_handlebody g).frontier_subset hp
-  have hF := mem_planarSurface.1 (mem_handlebody.1 hpH).1
-  have hint : p.1 ∉ interior (planarSurface g) :=
-    ((mem_frontier_handlebody_iff hpH).1 hp).resolve_right (not_le.2 hs)
-  by_contra h
-  push Not at h
-  exact hint (mem_interior_planarSurface_of_norm_lt (lt_of_le_of_ne hF.1 h.1)
-    fun k ↦ lt_of_le_of_ne (hF.2 k) (Ne.symm (h.2 k)))
-
-/-- A point of the boundary surface of height in `(-1, 1)` lies on one of the boundary circles of
-the closed disc with `g` holes: it is at distance `1 / 2` from the centre of the `k`-th hole, or at
-distance at least `3 / 2` from it. -/
-theorem norm_sub_holeCenter_eq_or_le_of_mem_frontier {p : ℂ × ℝ}
-    (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) (k : Fin g) :
-    ‖p.1 - holeCenter g k‖ = 2⁻¹ ∨ 3 / 2 ≤ ‖p.1 - holeCenter g k‖ := by
-  rcases norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier hp hs with h | ⟨j, hj⟩
-  · exact .inr (by linarith [two_le_norm_sub_holeCenter_of_le_norm h.ge k])
-  · rcases eq_or_ne j k with rfl | hjk
-    · exact .inl hj
-    · exact .inr (three_halves_le_norm_sub_holeCenter_of_ne hjk hj.le)
 
 private theorem mem_frontier_of_boundaryWeight_eq_one {z : ℂ} (hz : z ∈ planarSurface g)
     (hw : boundaryWeight g z = 1) {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) :
