@@ -107,8 +107,8 @@ lemma ihomCompIhomIso_hom_app (A B X : C) [Closed A] [Closed B] :
     ((ihom.adjunction A).comp (ihom.adjunction B))
     ((tensorLeftTensor B A).symm ≪≫ (tensoringLeft C).mapIso (β_ B A) ≪≫
       tensorLeftTensor A B).hom X).trans ?_)
-  · simp only [ihomCompIhomIso, conjugateIsoEquiv_apply_hom, Adjunction.comp_counit_app]
-    rfl
+  · simp only [ihomCompIhomIso, conjugateIsoEquiv_apply_hom, Adjunction.comp_counit_app,
+      Functor.comp_map, curriedTensor_obj_map, ihom.ihom_adjunction_counit]
   · simp
 
 end Braided

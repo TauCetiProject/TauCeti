@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Reflective
+public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 
@@ -22,7 +23,9 @@ For any left adjoint `L` of the inclusion of `P`, maps from `ι(L X)` to an obje
 correspond to maps from `X` by precomposition with the unit
 (`CategoryTheory.ObjectProperty.bijective_unit_app_comp`), and when `P` is closed under
 isomorphisms the unit at `X` is an isomorphism exactly when `X` satisfies `P`
-(`CategoryTheory.ObjectProperty.isIso_unit_app_iff`).
+(`CategoryTheory.ObjectProperty.isIso_unit_app_iff`). Two left adjoints of the inclusions of equal
+properties agree, compatibly with the units
+(`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`).
 
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
@@ -70,6 +73,33 @@ theorem isIso_unit_app_iff [P.IsClosedUnderIsomorphisms] (adj : L ⊣ P.ι) (X :
     IsIso (adj.unit.app X) ↔ P X :=
   adj.isIso_unit_app_iff_mem_essImage.trans (by rw [essImage_ι, isoClosure_eq_self])
 
+/-- **Uniqueness of reflections.** Left adjoints `L` and `L'` of the inclusions of equal properties
+`P` and `Q` agree, as endofunctors of `C`. The isomorphism is compatible with the units
+(`CategoryTheory.ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_hom_app`,
+`CategoryTheory.ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_inv_app`). -/
+noncomputable def leftAdjointUniqOfEq {Q : ObjectProperty C} {L' : C ⥤ Q.FullSubcategory}
+    (adj : L ⊣ P.ι) (adj' : L' ⊣ Q.ι) (h : P = Q) : L ⋙ P.ι ≅ L' ⋙ Q.ι := by
+  subst h
+  exact Functor.isoWhiskerRight (adj.leftAdjointUniq adj') P.ι
+
+/-- The isomorphism between two reflections onto equal properties sends the unit of the first to
+the unit of the second. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_leftAdjointUniqOfEq_hom_app {Q : ObjectProperty C}
+    {L' : C ⥤ Q.FullSubcategory} (adj : L ⊣ P.ι) (adj' : L' ⊣ Q.ι) (h : P = Q) (X : C) :
+    adj.unit.app X ≫ (leftAdjointUniqOfEq adj adj' h).hom.app X = adj'.unit.app X := by
+  subst h
+  exact Adjunction.unit_leftAdjointUniq_hom_app adj adj' X
+
+/-- The inverse of the isomorphism between two reflections onto equal properties sends the unit of
+the second to the unit of the first. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_leftAdjointUniqOfEq_inv_app {Q : ObjectProperty C}
+    {L' : C ⥤ Q.FullSubcategory} (adj : L ⊣ P.ι) (adj' : L' ⊣ Q.ι) (h : P = Q) (X : C) :
+    adj'.unit.app X ≫ (leftAdjointUniqOfEq adj adj' h).inv.app X = adj.unit.app X := by
+  rw [← unit_app_comp_leftAdjointUniqOfEq_hom_app adj adj' h, Category.assoc,
+    Iso.hom_inv_id_app, Category.comp_id]
+
 end Unit
 
 section Inf
@@ -109,6 +139,20 @@ theorem infReflector_obj_obj (X : C) :
 inclusion of `P ⊓ Q`. -/
 noncomputable def infReflectorAdjunction : infReflector P Q h ⊣ (P ⊓ Q).ι :=
   Adjunction.adjunctionOfEquivLeft _ _
+
+/-- The unit of the reflection onto `P ⊓ Q` is the unit of the reflection onto `P` followed by the
+unit of the reflection onto `Q`. -/
+theorem infReflectorAdjunction_unit_app (X : C) :
+    (infReflectorAdjunction P Q h).unit.app X = (reflectorAdjunction P.ι).unit.app X ≫
+      (reflectorAdjunction Q.ι).unit.app (P.ι.obj ((reflector P.ι).obj X)) := by
+  -- The unit is the image of the identity under the defining bijection of `infReflector`.
+  simp only [infReflectorAdjunction, infReflector, Adjunction.adjunctionOfEquivLeft,
+    Adjunction.mkOfHomEquiv_unit_app, Equiv.trans_apply]
+  rw [unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply]
+  simp only [Functor.FullyFaithful.homEquiv_apply, ι_map, FullSubcategory.id_hom]
+  -- The trailing identity is stated on the object of `infReflector`, which is only
+  -- definitionally the target of the second unit, so `Category.comp_id` cannot be rewritten.
+  exact congrArg _ (Category.comp_id _)
 
 include h in
 /-- **Reflections onto an intersection.** If the reflection onto `Q` sends objects satisfying `P`
