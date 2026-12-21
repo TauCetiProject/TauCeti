@@ -20,8 +20,9 @@ an index `k`, an algebra map `π : R →ₐ[A] Q` and a `Q`-algebra `Tk`. The ma
 every such `Tk`. In positive degree, projection agrees with regular pullback if the remaining
 divisor product maps to a unit and the image of `x k` in `Tk` has zero differential over `A`.
 The maps `logFormsCoordinateProjection` and `logFormsCoordinateContraction` depend on the
-chosen coordinates. For `k ∈ s`, contraction along the quotient map `R → R/(x k)` gives
-the Poincaré residue on the branch.
+chosen coordinates. For `k ∈ s`, with `Q = R/(x k)` and `Tk` the localization at the remaining
+divisor product, the contraction computes the signed coefficient in the coordinate formula
+for Poincaré residue. No independence of coordinates is asserted.
 
 * `logFormsCoordinateProjection` kills the `k`-th basis one-form and sends the other basis
   one-forms to their images along `π`. On `s.erase k` these are logarithmic differentials
@@ -418,6 +419,18 @@ theorem coe_logFormsCoordinateProjection_logFormsBasisOne_of_mem_erase
       Ring.inverse_of_isUnit hu, coe_dlogForm, hu.unit_spec, map_smul]
 
 variable (Tk) in
+/-- A remaining divisor coordinate mapping to a nonunit has zero projected basis form. -/
+@[simp]
+theorem logFormsCoordinateProjection_logFormsBasisOne_of_mem_erase_of_not_isUnit
+    {j : ι} (hj : j ∈ s.erase k) (hu : ¬ IsUnit (algebraMap Q Tk (π (x j)))) :
+    logFormsCoordinateProjection Tk b x s hs hreg hx π k 1
+      (logFormsBasisOne T b x s hs hreg hx j) = 0 :=
+  Subtype.ext <| Subtype.ext <| by
+    rw [coe_logFormsCoordinateProjection_logFormsBasisOne]
+    simp [targetOne, Finset.ne_of_mem_erase hj, logBasisFactor_of_mem _ _ hj,
+      Ring.inverse_non_unit _ hu]
+
+variable (Tk) in
 /-- On `dx_j` for `j ∉ s` and `j ≠ k`, `logFormsCoordinateProjection` produces `d(π x_j)`. -/
 @[simp]
 theorem coe_logFormsCoordinateProjection_logFormsBasisOne_of_notMem
@@ -615,13 +628,15 @@ theorem zeroEquiv_logFormsContractLeft_logFormsBasisOne (j : ι) :
 
 variable (T) in
 omit [DecidableEq ι] in
-/-- Contracting a left wedge with the branch form recovers any form killed by contraction. -/
+/-- Contraction is a graded derivation for left multiplication by a logarithmic one-form. -/
 theorem logFormsContractLeft_logFormsWedgeLeft {n : ℕ}
-    (β : logForms A R T (∏ i ∈ s, x i) (n + 1))
-    (hβ : logFormsContractLeft T b x s hs hreg hx k n β = 0) :
+    (α : logForms A R T (∏ i ∈ s, x i) 1)
+    (β : logForms A R T (∏ i ∈ s, x i) (n + 1)) :
     logFormsContractLeft T b x s hs hreg hx k (n + 1)
-      (logFormsWedgeLeft T b x s hs hreg hx (logFormsBasisOne T b x s hs hreg hx k) (n + 1) β) =
-        β := by
+      (logFormsWedgeLeft T b x s hs hreg hx α (n + 1) β) =
+        (logFormsBasisOne T b x s hs hreg hx).coord k α • β -
+          logFormsWedgeLeft T b x s hs hreg hx α n
+            (logFormsContractLeft T b x s hs hreg hx k n β) := by
   apply (exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm.injective
   apply Subtype.ext
   rw [exteriorPowerLogFormsEquiv_symm_logFormsContractLeft,
@@ -629,8 +644,26 @@ theorem logFormsContractLeft_logFormsWedgeLeft {n : ℕ}
     coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft,
     coe_exteriorPowerLogFormsEquiv_symm_one T, CliffordAlgebra.contractLeft_ι_mul,
     ← TauCeti.coe_koszulDifferential_apply,
-    ← exteriorPowerLogFormsEquiv_symm_logFormsContractLeft, hβ]
-  simp [Module.Basis.coord_apply]
+    ← exteriorPowerLogFormsEquiv_symm_logFormsContractLeft]
+  rw [map_sub (exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm,
+    map_smul (exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm,
+    Submodule.coe_sub, Submodule.coe_smul_of_tower,
+    coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft,
+    coe_exteriorPowerLogFormsEquiv_symm_one T]
+
+variable (T) in
+omit [DecidableEq ι] in
+/-- Contracting a left wedge with the branch form recovers any form killed by contraction. -/
+theorem logFormsContractLeft_logFormsWedgeLeft_of_eq_zero {n : ℕ}
+    (β : logForms A R T (∏ i ∈ s, x i) (n + 1))
+    (hβ : logFormsContractLeft T b x s hs hreg hx k n β = 0) :
+    logFormsContractLeft T b x s hs hreg hx k (n + 1)
+      (logFormsWedgeLeft T b x s hs hreg hx (logFormsBasisOne T b x s hs hreg hx k) (n + 1) β) =
+        β := by
+  rw [logFormsContractLeft_logFormsWedgeLeft, hβ]
+  simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
+    one_smul, map_zero]
+  exact sub_zero β
 
 variable (Tk) in
 /-- Value of `logFormsCoordinateContraction` on a normal-crossings logarithmic basis vector. -/
