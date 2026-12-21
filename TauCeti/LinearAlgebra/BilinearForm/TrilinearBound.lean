@@ -5,34 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.LinearAlgebra.BilinearForm.Hom
+import Mathlib.LinearAlgebra.BilinearForm.Properties
+import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
+import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Normalization
 
 /-!
 # A diagonal bound for a symmetric trilinear form controls all of its values
 
-Let `Q` be a positive semidefinite symmetric bilinear form on a real vector space and `T` a
-trilinear form, symmetric in its three arguments. If `|T u u u| ≤ M * √(Q u u) ^ 3` for every
-`u`, then the same constant works with three independent arguments:
-`|T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v)`. No inner product is assumed, and `Q` may be
-degenerate (the bound then forces `T d u v = 0` whenever `Q d d = 0`).
+Let `Q` be a bilinear form on a real vector space and `T` a trilinear form, symmetric in its three
+arguments. If `|T u u u| ≤ M * √(Q u u) ^ 3` for every `u`, then the same constant works with three
+independent arguments: `|T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v)`. No inner product is
+assumed, `Q` need not be symmetric or positive semidefinite, and `Q` may be degenerate (the bound
+then forces `T d u v = 0` whenever `Q d d = 0`).
 
-For an inner product space this is the classical fact that a symmetric multilinear form attains
-its norm on the diagonal (A. Nemirovski, *Interior Point Polynomial Time Methods in Convex
-Programming*, lecture notes, 1996, §2.2, item 0, and the exercises of §2.3). The proof here is
-a finite computation. For `Q`-unit vectors `d` and `h`, the value `T d h h` is a convex
-combination of three values of `T` on the diagonal, at `Q`-unit vectors of the plane spanned by
-`h` and a `Q`-orthogonal vector, chosen at angles `2π / 3` from one another. The other cases
-follow by scaling, by the vanishing of `T` on null vectors of `Q`, and by polarization.
+For an inner product space this is the classical fact that the norm of a symmetric multilinear form
+is the supremum of its absolute value on the diagonal unit sphere (A. Nemirovski, *Interior Point
+Polynomial Time Methods in Convex Programming*, lecture notes, 1996, §2.2, item 0, and the exercises
+of §2.3). The proof here is a finite computation. Suppose first that `Q` is symmetric and
+positive semidefinite. For `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value `T d h h` is
+a convex combination of three values of `T` on the diagonal. They are taken at three `Q`-unit
+vectors of the plane spanned by `h` and a `Q`-orthogonal vector, which are at angles `2π / 3` from
+one another for the Euclidean structure that `Q` induces on the plane. The other cases follow by
+scaling, by the vanishing of `T` on null vectors of `Q`, and by polarization. If `Q` takes a
+negative value, the diagonal bound forces `T = 0`, because a cubic in one variable that vanishes on
+an interval has zero coefficients. Since only the values `Q u u` enter, `Q` is replaced by its
+symmetrization.
 
 ## Main results
 
-* `TauCeti.abs_trilinear_apply_le_mul_sqrt_mul_apply_self`: the bound
-  `|T d u u| ≤ M * √(Q d d) * Q u u`.
 * `TauCeti.abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt`: the bound
   `|T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v)`.
 -/
@@ -40,8 +46,6 @@ follow by scaling, by the vanishing of `T` on null vectors of `Q`, and by polari
 public section
 
 namespace TauCeti
-
-open Set
 
 /-! ### Three unit vectors of a plane -/
 
@@ -81,9 +85,28 @@ private theorem abs_le_of_forall_cubic {A B C D M x y : ℝ} (h : x ^ 2 + 3 * y 
   · linear_combination h
   · rw [← add_mul, ← add_mul, sum_weight h, one_mul]
 
+/-- The coefficients of a cubic that vanishes at the four points `0`, `t`, `-t`, `2 t`, `t ≠ 0`,
+all vanish. -/
+private theorem eq_zero_of_cubic_eq_zero {A B C D t : ℝ} (ht : t ≠ 0) (h0 : cubic A B C D 1 0 = 0)
+    (h1 : cubic A B C D 1 t = 0) (h2 : cubic A B C D 1 (-t) = 0)
+    (h3 : cubic A B C D 1 (2 * t) = 0) : A = 0 ∧ B = 0 ∧ C = 0 ∧ D = 0 := by
+  simp only [cubic] at h0 h1 h2 h3
+  have hA : A = 0 := by linear_combination h0
+  have hC : C = 0 := by
+    have : t ^ 2 * C = 0 := by linear_combination (h1 + h2 - 2 * h0) / 6
+    simpa [ht] using this
+  have hD : D = 0 := by
+    have : t ^ 3 * D = 0 := by linear_combination (h3 - 2 * h1 + h0) / 6 - t ^ 2 * hC
+    simpa [ht] using this
+  refine ⟨hA, ?_, hC, hD⟩
+  have : t * B = 0 := by
+    linear_combination h1 / 3 - hA / 3 - t ^ 2 * hC - t ^ 3 / 3 * hD
+  simpa [ht] using this
+
 /-- Every `c ∈ (-1, 1)` is `4 x ^ 3 - 3 x` for a point `(x, y)` of the ellipse
-`x ^ 2 + 3 y ^ 2 = 1` with `y (4 x ^ 2 - 1) ≠ 0`; the three unit vectors of the plane at angle
-`2π / 3` from `(x, y)` have the coordinates of `weighted`. -/
+`x ^ 2 + 3 y ^ 2 = 1` with `y (4 x ^ 2 - 1) ≠ 0`. In the coordinates `(a, √3 b)` the ellipse is the
+unit circle, and `(x, y)` and its rotations through `2π / 3` and `-2π / 3` are the three points of
+`weighted`. -/
 private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
     ∃ x y : ℝ, x ^ 2 + 3 * y ^ 2 = 1 ∧ 4 * x ^ 3 - 3 * x = c ∧ y * (4 * x ^ 2 - 1) ≠ 0 := by
   obtain ⟨x, hx, he⟩ := intermediate_value_Icc (f := fun a : ℝ ↦ 4 * a ^ 3 - 3 * a)
@@ -105,6 +128,22 @@ private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
   {Q : LinearMap.BilinForm ℝ E} {T : E →ₗ[ℝ] E →ₗ[ℝ] E →ₗ[ℝ] ℝ} {M : ℝ}
+
+/-- The diagonal of `T` on the plane spanned by `x` and `y` is the cubic with coefficients
+`T x x x`, `T y x x`, `T x y y`, `T y y y`. -/
+private theorem apply_smul_add_smul (hl : ∀ u v w, T u v w = T v u w)
+    (hr : ∀ u v w, T u v w = T u w v) (x y : E) (a b : ℝ) :
+    T (a • x + b • y) (a • x + b • y) (a • x + b • y) =
+      cubic (T x x x) (T y x x) (T x y y) (T y y y) a b := by
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    hr x x y, hl x y x, hr y y x, hl y x y, cubic]
+  ring
+
+/-- Polarization: `T a b c` is determined by the values `T a z z`. -/
+private theorem four_mul_apply (hr : ∀ u v w, T u v w = T u w v) (a b c : E) :
+    4 * T a b c = T a (b + c) (b + c) - T a (b - c) (b - c) := by
+  simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, hr a c b]
+  ring
 
 /-- The core of the argument: for `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value
 `T d h h` is a weighted average of values of `T` on three `Q`-unit vectors of the plane spanned
@@ -133,36 +172,31 @@ private theorem abs_apply_le_of_abs_lt_one (hQ : Q.IsPosSemidef)
       simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hh,
         hvv, sym h v, hvh]
       linear_combination hab
-    have he : T (a • h + b • v) (a • h + b • v) (a • h + b • v) =
-        cubic (T h h h) (T v h h) (T h v v) (T v v v) a b := by
-      simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-        hr h h v, hl h v h, hr v v h, hl v h v, cubic]
-      ring
-    rw [← he]
+    rw [← apply_smul_add_smul hl hr]
     exact diag _ hu
-  rw [decomp, map_add, LinearMap.add_apply, LinearMap.add_apply, map_smul, map_smul,
-    LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.smul_apply,
-    smul_eq_mul, smul_eq_mul]
+  rw [decomp]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   rwa [hxc] at hb
 
-/-- If `T` is controlled on the diagonal, then `T d h h = 0` whenever `Q d d = 0`. -/
+/-- If `Q` is positive semidefinite and `T` is controlled on the diagonal, then `T d = 0` for
+every null vector `d` of `Q`. -/
 private theorem apply_eq_zero_of_apply_self_eq_zero (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
-    (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) {d : E} (h : E) (hd : Q d d = 0) :
-    T d h h = 0 := by
+    (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) {d : E} (hd : Q d d = 0) : T d = 0 := by
+  refine LinearMap.BilinForm.ext_of_isSymm ⟨hr d⟩ LinearMap.BilinForm.isSymm_zero fun h ↦ ?_
   have sym : ∀ u v, Q u v = Q v u := hQ.isSymm.eq
   have hQh (t : ℝ) : Q (h + t • d) (h + t • d) = Q h h + 2 * t * Q d h := by
     simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
       sym h d, hd]
     ring
   have hz : Q d h = 0 := by
-    by_contra hn
-    have hi := hQ.isNonneg.nonneg (h + (-(Q h h + 1) / (2 * Q d h)) • d)
-    rw [hQh, show 2 * (-(Q h h + 1) / (2 * Q d h)) * Q d h = -(Q h h + 1) by field_simp] at hi
-    linarith
+    have hker := (Q.apply_apply_same_eq_zero_iff hQ.isNonneg.nonneg
+      (LinearMap.BilinForm.isSymm_iff.mp hQ.isSymm)).mp hd
+    exact congr($(LinearMap.mem_ker.mp hker) h)
   have hdiag (t : ℝ) : |T (h + t • d) (h + t • d) (h + t • d)| ≤ M * √(Q h h) ^ 3 := by
     simpa only [hQh, hz, mul_zero, add_zero] using diag (h + t • d)
   have hddd : T d d d = 0 := by simpa [hd] using diag d
+  change T d h h = 0
   by_contra hn
   set t := (2 * (M * √(Q h h) ^ 3) + 1) / (6 * T d h h) with ht
   have hi := sub_le_sub (abs_le.mp (hdiag t)).2 (abs_le.mp (hdiag (-t))).1
@@ -173,6 +207,14 @@ private theorem apply_eq_zero_of_apply_self_eq_zero (hQ : Q.IsPosSemidef)
     ring
   rw [he, show 6 * t * T d h h = 2 * (M * √(Q h h) ^ 3) + 1 by rw [ht]; field_simp] at hi
   linarith
+
+/-- Dividing a vector with `Q u u > 0` by `√(Q u u)` gives a `Q`-unit vector. -/
+private theorem apply_inv_sqrt_smul {u : E} (hu : 0 < Q u u) :
+    Q ((√(Q u u))⁻¹ • u) ((√(Q u u))⁻¹ • u) = 1 := by
+  have := QuadraticForm.apply_inv_smul_eq_one_of_mul_self (Q := Q.toQuadraticMap) (x := u)
+    (c := Units.mk0 (√(Q u u)) (Real.sqrt_pos.2 hu).ne')
+    (by simp [Real.mul_self_sqrt hu.le])
+  simpa [Units.smul_def] using this
 
 /-- For `Q`-unit vectors `d` and `h`, `|T d h h| ≤ M`. The cases `|Q d h| = 1` are those in which
 `d + h` or `d - h` is a null vector of `Q`, where `T` vanishes. -/
@@ -193,66 +235,48 @@ private theorem abs_apply_le_of_apply_self_eq_one (hQ : Q.IsPosSemidef)
   rw [hadd] at hsum
   rw [hsub] at hdif
   rcases hsum.eq_or_lt with he | he
-  · have hz := apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag h (d := d + h) (by linarith)
+  · have hz : T (d + h) h h = 0 := by
+      simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag (d := d + h) (by linarith)]
     rw [map_add, LinearMap.add_apply, LinearMap.add_apply] at hz
     rw [eq_neg_of_add_eq_zero_left hz, abs_neg]
     exact hdiag h hh
   rcases hdif.eq_or_lt with he' | he'
-  · have hz := apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag h (d := d - h) (by linarith)
+  · have hz : T (d - h) h h = 0 := by
+      simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag (d := d - h) (by linarith)]
     rw [map_sub, LinearMap.sub_apply, LinearMap.sub_apply] at hz
     rw [sub_eq_zero.mp hz]
     exact hdiag h hh
   exact abs_apply_le_of_abs_lt_one hQ hl hr hdiag hd hh (by linarith) (by linarith)
 
-private theorem normalize {u : E} {a : ℝ} (ha : 0 < a) (ha2 : a ^ 2 = Q u u) :
-    Q (a⁻¹ • u) (a⁻¹ • u) = 1 := by
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, ← ha2]
-  field_simp
-
-/-- **A diagonal bound on a symmetric trilinear form** `T` controlled by a positive semidefinite
-symmetric bilinear form `Q` gives the mixed bound
-`|T d u u| ≤ M * √(Q d d) * Q u u`. -/
-theorem abs_trilinear_apply_le_mul_sqrt_mul_apply_self (hQ : Q.IsPosSemidef)
+/-- The mixed bound `|T d u u| ≤ M * √(Q d d) * Q u u`. -/
+private theorem abs_apply_self_le (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) (d u : E) :
     |T d u u| ≤ M * √(Q d d) * Q u u := by
-  have null (a b : E) (h : Q a a = 0) : T a b b = 0 :=
-    apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag b h
   rcases (hQ.isNonneg.nonneg d).eq_or_lt with hd | hd
-  · simp [null d u hd.symm, ← hd]
+  · simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag hd.symm, ← hd]
   rcases (hQ.isNonneg.nonneg u).eq_or_lt with hu | hu
   · have hz : T d u u = 0 := by
-      have h1 := null u (d + u) hu.symm
-      simp only [map_add, LinearMap.add_apply] at h1
-      linarith [null u d hu.symm, null u u hu.symm, hl d u u, hr u d u]
+      rw [hl d u u]
+      simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag hu.symm]
     simp [hz, ← hu]
   have ha := Real.sqrt_pos.mpr hd
   have hb := Real.sqrt_pos.mpr hu
-  have hi := abs_apply_le_of_apply_self_eq_one hQ hl hr diag
-    (normalize ha (Real.sq_sqrt hd.le)) (normalize hb (Real.sq_sqrt hu.le))
+  have hi := abs_apply_le_of_apply_self_eq_one hQ hl hr diag (apply_inv_sqrt_smul hd)
+    (apply_inv_sqrt_smul hu)
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos ha,
     abs_of_pos hb] at hi
   field_simp at hi
   rw [Real.sq_sqrt hu.le] at hi
   linarith
 
-/-- **A diagonal bound on a symmetric trilinear form** `T` controlled by a positive semidefinite
-symmetric bilinear form `Q`, namely `|T u u u| ≤ M * √(Q u u) ^ 3` for every `u`, holds for
-independent arguments with the same constant:
-`|T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v)`. -/
-theorem abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt (hQ : Q.IsPosSemidef)
+/-- The bound for a positive semidefinite symmetric `Q`. -/
+private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) (d u v : E) :
     |T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v) := by
-  have ident (a b c : E) : 4 * T a b c = T a (b + c) (b + c) - T a (b - c) (b - c) := by
-    simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, hr a c b]
-    ring
-  have null (a b : E) (h : Q a a = 0) : T a b b = 0 :=
-    apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag b h
   have hz (a b c : E) (h : Q a a = 0) : T a b c = 0 := by
-    have he := ident a b c
-    rw [null a _ h, null a _ h] at he
-    linarith
+    simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag h]
   rcases (hQ.isNonneg.nonneg u).eq_or_lt with hu | hu
   · simp [hl d u v, hz u d v hu.symm, ← hu]
   rcases (hQ.isNonneg.nonneg v).eq_or_lt with hv | hv
@@ -261,17 +285,82 @@ theorem abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt (hQ : Q.IsPosSemidef)
     have hp : Q (b + c) (b + c) + Q (b - c) (b - c) = 4 := by
       simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, hb, hc]
       ring
-    have hi := (abs_sub _ _).trans (add_le_add
-      (abs_trilinear_apply_le_mul_sqrt_mul_apply_self hQ hl hr diag d (b + c))
-      (abs_trilinear_apply_le_mul_sqrt_mul_apply_self hQ hl hr diag d (b - c)))
-    rw [← ident, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4), ← mul_add, hp] at hi
+    have hi := (abs_sub _ _).trans (add_le_add (abs_apply_self_le hQ hl hr diag d (b + c))
+      (abs_apply_self_le hQ hl hr diag d (b - c)))
+    rw [← four_mul_apply hr, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4), ← mul_add,
+      hp] at hi
     linarith
   have ha := Real.sqrt_pos.mpr hu
   have hb := Real.sqrt_pos.mpr hv
-  have hi := bound _ _ (normalize ha (Real.sq_sqrt hu.le)) (normalize hb (Real.sq_sqrt hv.le))
+  have hi := bound _ _ (apply_inv_sqrt_smul hu) (apply_inv_sqrt_smul hv)
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos ha,
     abs_of_pos hb] at hi
   field_simp at hi
   linarith
+
+/-- If `T` is controlled on the diagonal by a bilinear form `Q` that takes a negative value, then
+`T = 0`: on every line through a point where `Q < 0`, `T` vanishes on the diagonal on an interval,
+so the cubic `s ↦ T (u₀ + s w) (u₀ + s w) (u₀ + s w)` has zero coefficients. -/
+private theorem apply_eq_zero_of_apply_self_lt_zero
+    (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
+    (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) {u₀ : E} (hu₀ : Q u₀ u₀ < 0) (a b c : E) :
+    T a b c = 0 := by
+  have hww (w : E) : T w w w = 0 := by
+    have hcont : Continuous fun s : ℝ ↦ Q (u₀ + s • w) (u₀ + s • w) := by
+      simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+      fun_prop
+    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp
+      ((hcont.continuousAt (x := 0)).eventually_lt (continuousAt_const (y := (0 : ℝ)))
+        (by simpa using hu₀))
+    have hvan (s : ℝ) (hs : |s| ≤ ε / 2) :
+        cubic (T u₀ u₀ u₀) (T w u₀ u₀) (T u₀ w w) (T w w w) 1 s = 0 := by
+      have hneg := hball (y := s) (by rw [Real.dist_eq, sub_zero]; linarith)
+      have hq : Q ((1 : ℝ) • u₀ + s • w) ((1 : ℝ) • u₀ + s • w) ≤ 0 := by simpa using hneg.le
+      have := diag ((1 : ℝ) • u₀ + s • w)
+      rw [apply_smul_add_smul hl hr, Real.sqrt_eq_zero_of_nonpos hq] at this
+      simpa using this
+    have hpos : 0 < ε / 4 := by positivity
+    exact (eq_zero_of_cubic_eq_zero hpos.ne' (hvan 0 (by rw [abs_zero]; positivity))
+      (hvan _ (by rw [abs_of_pos hpos]; linarith))
+      (hvan _ (by rw [abs_neg, abs_of_pos hpos]; linarith))
+      (hvan _ (by rw [abs_of_pos (by positivity)]; linarith))).2.2.2
+  have hcub (x y : E) (s : ℝ) : cubic (T x x x) (T y x x) (T x y y) (T y y y) 1 s = 0 := by
+    have := hww ((1 : ℝ) • x + s • y)
+    rwa [apply_smul_add_smul hl hr] at this
+  have hC (x y : E) : T x y y = 0 :=
+    (eq_zero_of_cubic_eq_zero one_ne_zero (hcub x y 0) (hcub x y 1) (hcub x y (-1))
+      (hcub x y _)).2.2.1
+  have := four_mul_apply hr a b c
+  rw [hC a, hC a] at this
+  linarith
+
+/-- **A diagonal bound on a symmetric trilinear form.** Let `T` be a trilinear form on a real
+vector space, symmetric in its three arguments, and `Q` a bilinear form with
+`|T u u u| ≤ M * √(Q u u) ^ 3` for every `u`. Then the bound holds for independent arguments with
+the same constant: `|T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v)`. -/
+theorem abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt
+    (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
+    (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) (d u v : E) :
+    |T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v) := by
+  by_cases hnn : ∀ x, 0 ≤ Q x x
+  · -- only the diagonal of `Q` matters, so replace `Q` by its symmetrization
+    let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
+    set Q' : LinearMap.BilinForm ℝ E := QuadraticMap.associatedHom ℝ Q.toQuadraticMap
+    have hQ' (x : E) : Q' x x = Q x x := by
+      simpa using QuadraticMap.associated_eq_self_apply ℝ Q.toQuadraticMap x
+    have hpsd : Q'.IsPosSemidef :=
+      ⟨LinearMap.BilinForm.isSymm_iff.mpr (QuadraticForm.associated_isSymm ℝ Q.toQuadraticMap),
+        ⟨fun x ↦ by rw [hQ']; exact hnn x⟩⟩
+    simpa only [hQ'] using
+      abs_apply_le_of_isPosSemidef hpsd hl hr (by simpa only [hQ'] using diag) d u v
+  · obtain ⟨u₀, hu₀⟩ := not_forall.mp hnn
+    rw [apply_eq_zero_of_apply_self_lt_zero hl hr diag (not_le.mp hu₀), abs_zero]
+    rcases le_or_gt 0 M with hM | hM
+    · positivity
+    · have hd : √(Q d d) = 0 := by
+        by_contra hne
+        have hpos : 0 < √(Q d d) := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hne)
+        linarith [(abs_nonneg _).trans (diag d), mul_neg_of_neg_of_pos hM (pow_pos hpos 3)]
+      simp [hd]
 
 end TauCeti
