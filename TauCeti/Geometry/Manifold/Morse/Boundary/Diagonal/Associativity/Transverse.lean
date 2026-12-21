@@ -234,6 +234,84 @@ theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥
     ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
   exact congrArg (· + (z₁, z₄, z₂, z₃)) (hsnd w)
 
+/-- **Exchanging the two sets at the root vertex.** If the tree map of `Φ` is transverse at `x` to
+`A × B × C × C'`, then it is transverse at `x` to `B × A × C × C'`: its derivative
+`(τ, w) ↦ (w, w, dΦ (τ, w), dΦ (τ, w))` is symmetric in its first two components. -/
+theorem IsTreeTransverseAt.swap_root (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    IsTreeTransverseAt E Φ P B A C C' x := by
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rintro ⟨a, b, c, d⟩ -
+  obtain ⟨_, ⟨⟨τ, w⟩, hv, rfl⟩, ⟨z₁, z₂, z₃, z₄⟩, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (b, a, c, d))))
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, w), hv, rfl⟩, (z₂, z₁, z₃, z₄),
+    ⟨hz.2.1, hz.1, hz.2.2⟩, ?_⟩
+  -- Both sides are sums in `E × E × E × E`; the last two components of the image of `(τ, w)` lie
+  -- in the tangent space at `Φ x`, which is `E` only by definition, hence the type ascriptions.
+  set u := mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w)
+  have hyz' : ((w, w, u, u) : E × E × E × E) + (z₁, z₂, z₃, z₄) = (b, a, c, d) := hyz
+  change ((w, w, u, u) : E × E × E × E) + (z₂, z₁, z₃, z₄) = (a, b, c, d)
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz'
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hyz'
+  rfl
+
+/-- **Exchanging the two sets at the inner vertex.** If the tree map of `Φ` is transverse at `x` to
+`A × B × C × C'`, then it is transverse at `x` to `A × B × C' × C`: its derivative
+`(τ, w) ↦ (w, w, dΦ (τ, w), dΦ (τ, w))` is symmetric in its last two components. -/
+theorem IsTreeTransverseAt.swap_inner (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    IsTreeTransverseAt E Φ P A B C' C x := by
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rintro ⟨a, b, c, d⟩ -
+  obtain ⟨_, ⟨⟨τ, w⟩, hv, rfl⟩, ⟨z₁, z₂, z₃, z₄⟩, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (a, b, d, c))))
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, w), hv, rfl⟩, (z₁, z₂, z₄, z₃),
+    ⟨hz.1, hz.2.1, hz.2.2.2, hz.2.2.1⟩, ?_⟩
+  -- As in `IsTreeTransverseAt.swap_root`, the sums are read in `E × E × E × E`.
+  set u := mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x (τ, w)
+  have hyz' : ((w, w, u, u) : E × E × E × E) + (z₁, z₂, z₃, z₄) = (a, b, d, c) := hyz
+  change ((w, w, u, u) : E × E × E × E) + (z₁, z₂, z₄, z₃) = (a, b, c, d)
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz'
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hyz'
+  rfl
+
+/-- **Reading a tree from its inner vertex.** Let `G' (t, G (t, v)) = v` for all `(t, v)`, so that
+a tree `(t, v)` with root vertex `v` and inner vertex `G (t, v)` is also the point
+`(t, G (t, v))`, with `G (t, v)` as its first vertex and `v` as its second. If `G` is
+differentiable at `x`, `G'` at `(x.1, G x)`, and the tree map of `G` is transverse at `x` to
+`A × B × C × C'` with a moving length, then the tree map of `G'` is transverse at `(x.1, G x)` to
+`C × C' × A × B`. -/
+theorem IsTreeTransverseAt.of_leftInverse {G G' : ℝ × M → M}
+    (hG : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G x)
+    (hG' : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x))
+    (hinv : ∀ y : ℝ × M, G' (y.1, G y) = y.2) (h : IsTreeTransverseAt E G ⊤ A B C C' x) :
+    IsTreeTransverseAt E G' ⊤ C C' A B (x.1, G x) := by
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rw [hinv x]
+  rintro ⟨a, b, c, d⟩ -
+  obtain ⟨_, ⟨⟨τ, w⟩, -, rfl⟩, ⟨z₁, z₂, z₃, z₄⟩, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (c, d, a, b))))
+  set u := mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G x (τ, w)
+  -- The image of `(τ, u)` under the tree map of `G'` is `(u, u, w, w)`, a rearrangement of the
+  -- image `(w, w, u, u)` of `(τ, w)` under the tree map of `G`.
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, u), ⟨trivial, trivial⟩, rfl⟩, (z₃, z₄, z₁, z₂),
+    ⟨hz.2.2.1, hz.2.2.2, hz.1, hz.2.1⟩, ?_⟩
+  have hyz' : ((w, w, u, u) : E × E × E × E) + (z₁, z₂, z₃, z₄) = (c, d, a, b) := hyz
+  -- As in `IsTreeTransverseAt.swap_root`, the sums are read in `E × E × E × E`.
+  change ((u, u, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u),
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u)) : E × E × E × E) +
+      (z₃, z₄, z₁, z₂) = (a, b, c, d)
+  -- Differentiating `G' (y.1, G y) = y.2` at `x` by the chain rule gives `dG' (τ, u) = w`.
+  have hκ := (hasMFDerivAt_fst x).prodMk hG.hasMFDerivAt
+  have hsnd : HasMFDerivAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (fun y : ℝ × M ↦ G' (y.1, G y)) x
+      (ContinuousLinearMap.snd ℝ ℝ E) := by
+    rw [show (fun y : ℝ × M ↦ G' (y.1, G y)) = Prod.snd from funext hinv]
+    exact hasMFDerivAt_snd x
+  have hd : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u) = w :=
+    DFunLike.congr_fun ((hG'.hasMFDerivAt.comp x hκ).mfderiv.symm.trans hsnd.mfderiv) (τ, w)
+  rw [hd]
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz'
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hyz'
+  rfl
+
 variable [FiniteDimensional ℝ E]
 
 /-- **The dimension count of a transverse tree map.** If the tree map is transverse at `x` to
