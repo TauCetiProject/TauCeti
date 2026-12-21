@@ -8,16 +8,13 @@ module
 public import TauCeti.Combinatorics.Tree.MaxFlowMinCut
 
 /-!
-# Branching number and finite-energy flows on locally finite trees
+# Branching number of locally finite trees
 
 The *branching number* `T.branchingNumber` of a locally finite plane tree `T` is the supremum of
 all `t ∈ [0, ∞]` for which the cutset sums `∑_{x ∈ C} t⁻¹ ^ |x|` have a positive infimum over all
 cutsets `C` of `T`. By max-flow min-cut to infinity
 (`TauCeti.LocallyFiniteTree.isGreatest_strength`), it equals the supremum of the `t : ℝ≥0`
 admitting a flow of positive strength bounded by `(t ^ |x|)⁻¹` at every non-root vertex.
-
-We also prove Lyons–Peres Proposition 3.4: a flow `θ` dominated by `w |x| * c x` at every
-non-root vertex has energy `∑ θ(x)² / c(x) ≤ (∑ wₙ) * T.strength θ`.
 
 ## Main definitions
 
@@ -31,13 +28,15 @@ non-root vertex has energy `∑ θ(x)² / c(x) ≤ (∑ wₙ) * T.strength θ`.
   if `T` is finite.
 * `TauCeti.LocallyFiniteTree.branchingNumber_eq_sSup_flow`: the flow characterization of the
   branching number (Lyons–Peres (3.4)).
-* `TauCeti.LocallyFiniteTree.IsFlow.tsum_sq_div_le_tsum_mul_strength`: energy bound for a flow
-  dominated by a summable profile (Lyons–Peres Proposition 3.4).
+* `TauCeti.LocallyFiniteTree.exists_isFlow_of_lt_branchingNumber`: every `0 < t < br T` admits a
+  positive-strength flow bounded by `(t ^ |x|)⁻¹`.
+* `TauCeti.LocallyFiniteTree.IsFlow.le_branchingNumber`: a positive-strength flow bounded by
+  `(t ^ |x|)⁻¹` witnesses `t ≤ br T`.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  §1.2, (3.4), and Proposition 3.4.
+  §1.2 and (3.4).
 -/
 
 public section
@@ -54,14 +53,15 @@ noncomputable def branchingNumber : ℝ≥0∞ :=
   sSup {t : ℝ≥0∞ |
     0 < ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C), ∑' x : C, t⁻¹ ^ (x : List ℕ).length}
 
+variable {T}
+
 /-- Definitional characterization of `branchingNumber`. -/
 theorem branchingNumber_def :
     T.branchingNumber = sSup {t : ℝ≥0∞ |
       0 < ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C), ∑' x : C, t⁻¹ ^ (x : List ℕ).length} := (rfl)
 
 /-- Every infinite locally finite tree has branching number at least `1`. -/
-theorem one_le_branchingNumber {T : LocallyFiniteTree} (hT : ¬T.IsFinite) :
-    1 ≤ T.branchingNumber := by
+theorem one_le_branchingNumber (hT : ¬T.IsFinite) : 1 ≤ T.branchingNumber := by
   obtain ⟨r, hr⟩ := (exists_isRay_iff T).2 hT
   refine le_sSup ?_
   simp only [Set.mem_ofPred_eq, inv_one, one_pow, ENNReal.tsum_set_const, mul_one]
@@ -70,6 +70,7 @@ theorem one_le_branchingNumber {T : LocallyFiniteTree} (hT : ¬T.IsFinite) :
   exact_mod_cast Set.one_le_encard_iff_nonempty.2 ⟨_, hn⟩
 
 /-- The branching number of a locally finite tree is `0` if and only if the tree is finite. -/
+@[simp]
 theorem branchingNumber_eq_zero_iff : T.branchingNumber = 0 ↔ T.IsFinite := by
   constructor
   · intro h0
@@ -137,48 +138,25 @@ theorem branchingNumber_eq_sSup_flow :
     refine hweak.trans_eq (tsum_congr fun x ↦ ?_)
     rw [ENNReal.coe_inv (pow_ne_zero _ ht0), ENNReal.coe_pow, ENNReal.inv_pow]
 
-/-- **Energy bound for a flow dominated by a summable profile** (Lyons–Peres Proposition 3.4,
-with explicit constant): if a flow `θ` satisfies `θ x ≤ w x.length * c x` at every non-root
-vertex, then `∑ θ(x)² / c(x) ≤ (∑ wₙ) * T.strength θ` in `[0, ∞]`. -/
-theorem IsFlow.tsum_sq_div_le_tsum_mul_strength {T : LocallyFiniteTree} {θ : List ℕ → ℝ≥0}
-    (hθ : T.IsFlow θ) (c : List ℕ → ℝ≥0) (w : ℕ → ℝ≥0)
-    (hle : ∀ x, T.IsVertex x → x ≠ [] → θ x ≤ w x.length * c x) :
-    ∑' x : {x : List ℕ // T.IsVertex x ∧ x ≠ []}, ((θ x : ℝ≥0∞) ^ 2 / c x) ≤
-      (∑' n, (w n : ℝ≥0∞)) * T.strength θ := by
-  classical
-  refine CompleteLattice.summable.tsum_le_of_sum_le fun F ↦ ?_
-  calc ∑ x ∈ F, ((θ x.val : ℝ≥0∞) ^ 2 / c x.val)
-      ≤ ∑ x ∈ F, (w x.val.length : ℝ≥0∞) * θ x.val := by
-        refine Finset.sum_le_sum fun x _ ↦ ?_
-        rw [pow_two, mul_div_assoc, mul_comm]
-        refine mul_le_mul_left ?_ _
-        refine ENNReal.div_le_of_le_mul ?_
-        exact_mod_cast hle x.val x.property.1 x.property.2
-    _ = ∑ n ∈ F.image (fun x ↦ x.val.length),
-          ∑ x ∈ F with x.val.length = n, (w x.val.length : ℝ≥0∞) * θ x.val :=
-        (Finset.sum_fiberwise_of_maps_to (fun x hx ↦ Finset.mem_image_of_mem _ hx) _).symm
-    _ ≤ ∑ n ∈ F.image (fun x ↦ x.val.length), (w n : ℝ≥0∞) * T.strength θ := by
-        refine Finset.sum_le_sum fun n hn ↦ ?_
-        obtain ⟨x₀, -, rfl⟩ := Finset.mem_image.1 hn
-        have hn0 : x₀.val.length ≠ 0 := (List.length_pos_iff.2 x₀.property.2).ne'
-        rw [← hθ.tsum_setOf_isVertex_length_eq_strength hn0, ← ENNReal.tsum_mul_left]
-        let G := F.filter fun x ↦ x.val.length = x₀.val.length
-        let s : Finset {x : List ℕ // T.IsVertex x ∧ x.length = x₀.val.length} :=
-          G.attach.image fun x ↦ ⟨x.val.val, x.val.property.1, by
-            have hx := x.property; simp only [G, Finset.mem_filter] at hx; exact hx.2⟩
-        have hsum : ∑ x ∈ G, (w x.val.length : ℝ≥0∞) * θ x.val =
-            ∑ u ∈ s, (w x₀.val.length : ℝ≥0∞) * θ u.val := by
-          rw [Finset.sum_image]
-          · rw [← Finset.sum_attach G]
-            refine Finset.sum_congr rfl fun x _ ↦ ?_
-            have hx := x.property; simp only [G, Finset.mem_filter] at hx; simp only [hx.2]
-          · rintro ⟨a, ha⟩ _ ⟨b, hb⟩ _ h
-            exact Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
-        rw [hsum]
-        exact sum_le_tsum s
-    _ = (∑ n ∈ F.image (fun x ↦ x.val.length), (w n : ℝ≥0∞)) * T.strength θ :=
-        (Finset.sum_mul ..).symm
-    _ ≤ (∑' n, (w n : ℝ≥0∞)) * T.strength θ :=
-        mul_le_mul_left (sum_le_tsum _) _
+/-- If `0 < t < T.branchingNumber`, then `T` admits a flow of positive strength bounded by
+`(t ^ |x|)⁻¹` at every non-root vertex `x`. -/
+theorem exists_isFlow_of_lt_branchingNumber {t : ℝ≥0} (ht0 : 0 < t)
+    (ht : (t : ℝ≥0∞) < T.branchingNumber) :
+    ∃ θ, T.IsFlow θ ∧ 0 < T.strength θ ∧
+      ∀ x, T.IsVertex x → x ≠ [] → θ x ≤ (t ^ x.length)⁻¹ := by
+  rw [branchingNumber_eq_sSup_flow] at ht
+  obtain ⟨_, ⟨s, ⟨θ, hθ, hpos, hle⟩, rfl⟩, hts⟩ := lt_sSup_iff.1 ht
+  have hts' : t ≤ s := (ENNReal.coe_lt_coe.1 hts).le
+  exact ⟨θ, hθ, hpos, fun x hx hx0 ↦
+    (hle x hx hx0).trans (inv_anti₀ (pow_pos ht0 _) (pow_le_pow_left₀ ht0.le hts' _))⟩
+
+/-- If `T` admits a flow of positive strength bounded by `(t ^ |x|)⁻¹` at every non-root vertex
+`x`, then `t ≤ T.branchingNumber`. -/
+theorem IsFlow.le_branchingNumber {θ : List ℕ → ℝ≥0} {t : ℝ≥0}
+    (hθ : T.IsFlow θ) (hpos : 0 < T.strength θ)
+    (hle : ∀ x, T.IsVertex x → x ≠ [] → θ x ≤ (t ^ x.length)⁻¹) :
+    (t : ℝ≥0∞) ≤ T.branchingNumber := by
+  rw [branchingNumber_eq_sSup_flow]
+  exact le_sSup ⟨t, ⟨θ, hθ, hpos, hle⟩, rfl⟩
 
 end TauCeti.LocallyFiniteTree

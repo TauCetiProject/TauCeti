@@ -34,6 +34,8 @@ infimum over cutsets `C` of `∑_{x ∈ C} c x`.
 
 * `TauCeti.LocallyFiniteTree.IsFlow.tsum_setOf_isVertex_length_eq_strength`: a flow sends its
   whole strength through every generation `n ≥ 1`.
+* `TauCeti.LocallyFiniteTree.IsFlow.tsum_sq_div_le_tsum_mul_strength`: energy bound for a flow
+  dominated by a summable profile (Lyons–Peres Proposition 3.4).
 * `TauCeti.LocallyFiniteTree.IsFlow.strength_le_tsum`: weak duality, the strength of a flow
   bounded by `c` is at most the capacity of every cutset.
 * `TauCeti.LocallyFiniteTree.IsFlow.not_isFinite`: a tree with a flow of positive strength is
@@ -54,7 +56,7 @@ which is at least the infimum over cutsets.
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  Theorem 3.1 and Exercise 3.3.
+  Theorem 3.1, Exercise 3.3, and Proposition 3.4.
 -/
 
 public section
@@ -135,6 +137,49 @@ theorem IsFlow.tsum_setOf_isVertex_length_eq_strength (hθ : T.IsFlow θ) {n : �
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [ih (hθ.child j), hθ.strength_child]
     exact isVertex_singleton.2 (Finset.mem_Icc.1 hj)
+
+/-- **Energy bound for a flow dominated by a summable profile** (Lyons–Peres Proposition 3.4,
+with explicit constant): if a flow `θ` satisfies `θ x ≤ w x.length * c x` at every non-root
+vertex, then `∑ θ(x)² / c(x) ≤ (∑ wₙ) * T.strength θ` in `[0, ∞]`. -/
+theorem IsFlow.tsum_sq_div_le_tsum_mul_strength (hθ : T.IsFlow θ) {w : ℕ → ℝ≥0}
+    (hle : ∀ x, T.IsVertex x → x ≠ [] → θ x ≤ w x.length * c x) :
+    ∑' x : {x : List ℕ // T.IsVertex x ∧ x ≠ []}, ((θ x : ℝ≥0∞) ^ 2 / c x) ≤
+      (∑' n, (w n : ℝ≥0∞)) * T.strength θ := by
+  classical
+  refine CompleteLattice.summable.tsum_le_of_sum_le fun F ↦ ?_
+  calc ∑ x ∈ F, ((θ x.val : ℝ≥0∞) ^ 2 / c x.val)
+      ≤ ∑ x ∈ F, (w x.val.length : ℝ≥0∞) * θ x.val := by
+        refine Finset.sum_le_sum fun x _ ↦ ?_
+        rw [pow_two, mul_div_assoc, mul_comm]
+        refine mul_le_mul_left ?_ _
+        refine ENNReal.div_le_of_le_mul ?_
+        exact_mod_cast hle x.val x.property.1 x.property.2
+    _ = ∑ n ∈ F.image (fun x ↦ x.val.length),
+          ∑ x ∈ F with x.val.length = n, (w x.val.length : ℝ≥0∞) * θ x.val :=
+        (Finset.sum_fiberwise_of_maps_to (fun x hx ↦ Finset.mem_image_of_mem _ hx) _).symm
+    _ ≤ ∑ n ∈ F.image (fun x ↦ x.val.length), (w n : ℝ≥0∞) * T.strength θ := by
+        refine Finset.sum_le_sum fun n hn ↦ ?_
+        obtain ⟨x₀, -, rfl⟩ := Finset.mem_image.1 hn
+        have hn0 : x₀.val.length ≠ 0 := (List.length_pos_iff.2 x₀.property.2).ne'
+        rw [← hθ.tsum_setOf_isVertex_length_eq_strength hn0, ← ENNReal.tsum_mul_left]
+        let G := F.filter fun x ↦ x.val.length = x₀.val.length
+        let s : Finset {x : List ℕ // T.IsVertex x ∧ x.length = x₀.val.length} :=
+          G.attach.image fun x ↦ ⟨x.val.val, x.val.property.1, by
+            have hx := x.property; simp only [G, Finset.mem_filter] at hx; exact hx.2⟩
+        have hsum : ∑ x ∈ G, (w x.val.length : ℝ≥0∞) * θ x.val =
+            ∑ u ∈ s, (w x₀.val.length : ℝ≥0∞) * θ u.val := by
+          rw [Finset.sum_image]
+          · rw [← Finset.sum_attach G]
+            refine Finset.sum_congr rfl fun x _ ↦ ?_
+            have hx := x.property; simp only [G, Finset.mem_filter] at hx; simp only [hx.2]
+          · rintro ⟨a, ha⟩ _ ⟨b, hb⟩ _ h
+            exact Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
+        rw [hsum]
+        exact sum_le_tsum s
+    _ = (∑ n ∈ F.image (fun x ↦ x.val.length), (w n : ℝ≥0∞)) * T.strength θ :=
+        (Finset.sum_mul ..).symm
+    _ ≤ (∑' n, (w n : ℝ≥0∞)) * T.strength θ :=
+        mul_le_mul_left (sum_le_tsum _) _
 
 /-! ### Weak duality -/
 
