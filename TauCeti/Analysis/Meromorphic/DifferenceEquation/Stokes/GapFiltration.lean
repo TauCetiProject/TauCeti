@@ -622,10 +622,11 @@ def stokesGapProjection (a : ℤ) :
 @[simp] theorem stokesGapProjection_hom_app_apply (a : ℤ)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
     (X : (stokesGapSheaf q μ B d).obj.obj U) :
-    stokesHorizontalSheafObjEquiv q (fun z ↦ (B z).toSquareBlock μ a)
-      (fun z ↦ (B z).toSquareBlock μ (a + d)) (fun _ _ ↦ False) U
-      ((stokesGapProjection q μ B d a).hom.app U X) =
-      StokesGapSection.toBlocks (stokesGapSheafObjEquiv q μ B d U X) a := (rfl)
+    (stokesGapProjection q μ B d a).hom.app U X =
+      StokesGapSection.toBlocks (stokesGapSheafObjEquiv q μ B d U X) a := by
+  rw [stokesGapSheafObjEquiv, stokesHorizontalSheafObjEquiv_apply]
+  -- The projection is defined by evaluating the block decomposition at `a`.
+  rfl
 
 /-- The gap sheaf is the product of its Hom blocks, with the displayed projections. -/
 def stokesGapIsLimit :
@@ -805,19 +806,21 @@ def stokesFiltrationToGap (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι �
       abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) U
         (.ofAdd ((stokesGapSheafObjEquiv q μ B d U).symm
           (stokesFiltrationToGapHom (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz))
-            (stokesFiltrationSheafObjEquiv q μ B d U S)).toAdd)) := (rfl)
+            (stokesFiltrationSheafObjEquiv q μ B d U S)).toAdd)) := by
+  rw [stokesGapSheafObjEquiv, stokesHorizontalSheafObjEquiv_symm_apply]
+  -- The component is the defining homomorphism expressed in multiplicative notation.
+  rfl
 
 @[simp] theorem stokesFiltrationToGap_hom_app_symm_toAdd (q : ℂˣ) (μ : ι → ℤ)
     (B : ℂ → Matrix ι ι ℂ) (hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → B z i j = 0) (d : ℕ)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
     (S : (stokesFiltrationSheaf q μ B d).obj.obj U) :
-    stokesGapSheafObjEquiv q μ B d U
-      ((abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) U).symm
-        ((stokesFiltrationToGap q μ B hB d).hom.app U S)).toAdd =
+    ((abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) U).symm
+      ((stokesFiltrationToGap q μ B hB d).hom.app U S)).toAdd =
       (stokesFiltrationToGapHom (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz))
         (stokesFiltrationSheafObjEquiv q μ B d U S)).toAdd := by
-  rw [stokesFiltrationToGap_hom_app_apply, MulEquiv.symm_apply_apply,
-    toAdd_ofAdd, AddEquiv.apply_symm_apply]
+  rw [stokesFiltrationToGap_hom_app_apply, MulEquiv.symm_apply_apply, toAdd_ofAdd,
+    stokesGapSheafObjEquiv, stokesHorizontalSheafObjEquiv_symm_apply]
 
 private def stokesGapSheafGroupObjEquiv (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
     (d : ℕ) (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :

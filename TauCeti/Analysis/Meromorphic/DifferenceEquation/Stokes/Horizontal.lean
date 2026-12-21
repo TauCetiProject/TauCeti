@@ -231,19 +231,33 @@ theorem stokesHorizontalPresheaf_isSheaf
     (stokesHorizontalSheaf q B₁ B₂ P).obj = stokesHorizontalPresheaf q B₁ B₂ P := (rfl)
 
 /-- Sections of the bundled horizontal sheaf in horizontal matrix coordinates. -/
--- Expose the identity equivalence so that gap projections compute in these coordinates.
-@[expose] def stokesHorizontalSheafObjEquiv (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ)
-    (P : r → s → Prop) (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
+def stokesHorizontalSheafObjEquiv (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+    (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U ≃+ StokesHorizontalSection B₁ B₂ P U.unop :=
   AddEquiv.refl _
 
+/-- The horizontal sheaf coordinate equivalence preserves the underlying section. -/
+@[simp] theorem stokesHorizontalSheafObjEquiv_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+    (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
+    (X : (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U) :
+    stokesHorizontalSheafObjEquiv q B₁ B₂ P U X = X := (rfl)
+
+/-- The inverse horizontal sheaf coordinate equivalence preserves the underlying section. -/
+@[simp] theorem stokesHorizontalSheafObjEquiv_symm_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+    (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
+    (X : StokesHorizontalSection B₁ B₂ P U.unop) :
+    (stokesHorizontalSheafObjEquiv q B₁ B₂ P U).symm X = X := (rfl)
+
 /-- Restriction in the horizontal sheaf agrees with restriction in section coordinates. -/
-@[simp] theorem stokesHorizontalSheafObjEquiv_map (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+@[simp] theorem stokesHorizontalSheaf_map_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
     (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (f : U ⟶ V)
     (X : (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U) :
-    stokesHorizontalSheafObjEquiv q B₁ B₂ P V ((stokesHorizontalSheaf q B₁ B₂ P).obj.map f X) =
-      StokesHorizontalSection.restrict f.unop.le (stokesHorizontalSheafObjEquiv q B₁ B₂ P U X) :=
+    (stokesHorizontalSheaf q B₁ B₂ P).obj.map f X =
+      StokesHorizontalSection.restrict f.unop.le X :=
   (rfl)
 
 end TauCeti
