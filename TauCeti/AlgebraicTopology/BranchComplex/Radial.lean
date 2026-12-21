@@ -110,8 +110,7 @@ theorem exists_smul_toConeComplex {x : B.ConeComplex} (hx : x.totalWeight ≠ 0)
       (StdSimplex.isQuotientMap_mul_toNNReal_weights (ι := Fin (n + 1))).surjective w
     have he : r • (DualComplex.mk c v).toConeComplex =
         Cone.mk c (fun i ↦ r * Real.toNNReal (v.weights i)) := by
-      rw [toConeComplex_mk, smul_mk]
-      rfl
+      simp only [toConeComplex_mk, smul_mk, Pi.smul_def, smul_eq_mul]
     refine ⟨DualComplex.mk c v, ?_⟩
     rw [← he, totalWeight_smul_toConeComplex]
 
@@ -292,17 +291,19 @@ def coneHomeomorph (B : BranchComplex.{u}) [Unique (B.cell 0)] :
     simp only [Set.preimage_preimage, Equiv.ofBijective_apply,
       fromOpenCone, OpenCone.lift_mk]
 
+private theorem coneHomeomorph_eq_fromOpenCone (x : OpenCone B.DualComplex) :
+    coneHomeomorph B x = fromOpenCone x := by
+  simp only [coneHomeomorph, Equiv.toHomeomorph_apply, Equiv.ofBijective_apply]
+
 @[simp]
 theorem coneHomeomorph_mk (q : B.DualComplex) (r : ℝ≥0) :
     coneHomeomorph B (OpenCone.mk q r) = r • q.toConeComplex := by
-  simp only [coneHomeomorph, Equiv.toHomeomorph_apply, Equiv.ofBijective_apply,
-    fromOpenCone, OpenCone.lift_mk]
+  simp only [coneHomeomorph_eq_fromOpenCone, fromOpenCone, OpenCone.lift_mk]
 
 @[simp]
 theorem coneHomeomorph_apex :
     coneHomeomorph B (OpenCone.apex _) = mk (n := 0) default Fin.elim0 := by
-  simp only [coneHomeomorph, Equiv.toHomeomorph_apply, Equiv.ofBijective_apply,
-    fromOpenCone, OpenCone.lift_apex]
+  simp only [coneHomeomorph_eq_fromOpenCone, fromOpenCone, OpenCone.lift_apex]
 
 @[simp]
 theorem coneHomeomorph_symm_smul_toConeComplex (q : B.DualComplex) (r : ℝ≥0) :
@@ -330,8 +331,8 @@ theorem coneHomeomorph_smul (a : ℝ≥0) (x : OpenCone B.DualComplex) :
 
 @[simp]
 theorem totalWeight_coneHomeomorph (x : OpenCone B.DualComplex) :
-    (coneHomeomorph B x).totalWeight = x.height :=
-  totalWeight_fromOpenCone x
+    (coneHomeomorph B x).totalWeight = x.height := by
+  rw [coneHomeomorph_eq_fromOpenCone, totalWeight_fromOpenCone]
 
 /-- The inverse radial identification sends total weight to cone height. -/
 @[simp]
