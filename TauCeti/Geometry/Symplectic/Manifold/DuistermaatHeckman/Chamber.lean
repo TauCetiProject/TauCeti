@@ -19,7 +19,6 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section.Family
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Duistermaat–Heckman density over free values and for effective actions
@@ -48,13 +47,17 @@ lattice-normalised measure is the Lebesgue measure for which the weight lattice 
 (`duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
 `TauCeti.SmoothTwoForm.HamiltonianTorusData`).
 
-Freeness over `C` is not needed for the formula itself, only for reading `X_c` as the whole
-reduced space. Over an arbitrary open set `C` of values, the pushforward along `μ` of the Liouville
-measure of the *free locus*, the points with trivial stabilizer and momentum in `C`, has the density
-`c ↦ (2π)ⁿ vol(X_c, τ_c)` for the free part `X_c` of the reduced space, the quotient of the points
-of `μ⁻¹(c)` with trivial stabilizer
+Without freeness over `C`, the same density computes the pushforward of the Liouville measure of
+the free locus only. Over an arbitrary open set `C` of values, the pushforward along `μ` of the
+Liouville measure of the *free locus*, the points with trivial stabilizer and momentum in `C`, has
+the density `c ↦ (2π)ⁿ vol(X_c, τ_c)` for the free part `X_c` of the reduced space, the quotient of
+the points of `μ⁻¹(c)` with trivial stabilizer
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_setOf_stabilizer_eq_bot_eq_withDensity`).
-The theorem over free values is the case where the free locus over `C` is all of `μ⁻¹(C)`.
+This is the Duistermaat–Heckman measure over `C` only when the points with nontrivial stabilizer
+and momentum in `C` carry no Liouville measure: when the action is free over `C`, the free locus
+over `C` is all of `μ⁻¹(C)`, which gives the theorem over free values, and for effective actions
+on connected `M` these points form a null set (below). In general they need not: if the action
+has a nontrivial kernel, the free locus is empty.
 
 The proof glues the local formula of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_eq_withDensity`
@@ -516,6 +519,40 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
   simp only [mem_preimage, mem_singleton_iff] at hx
   rwa [hx]
 
+/-- **Reading a density in lattice-normalized form.** If a measure `ν` on `𝔤*` is `(2π)ⁿ` times
+the image of Lebesgue measure under `a ↦ ∑ⱼ aⱼ Bⱼ` with density `f (∑ⱼ aⱼ Bⱼ)` for every basis
+`B` dual to generators `R` of the period lattice, then `ν` is `(2π)ⁿ` times the lattice-normalized
+measure with density `f`: take `B` dual to a basis of the period lattice. -/
+private theorem eq_smul_withDensity_dualMeasure_of_forall_dual [IsTopologicalGroup G]
+    [CompactSpace G] [ConnectedSpace G] [MeasurableSpace (StrongDual ℝ E)]
+    [BorelSpace (StrongDual ℝ E)] (hn : finrank ℝ E = n) {ν : Measure (StrongDual ℝ E)}
+    (f : StrongDual ℝ E → ENNReal)
+    (hν : ∀ (R : Fin n → E) (B : Basis (Fin n) ℝ (StrongDual ℝ E)),
+      (∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g) →
+      (∀ i j, B j (R i) = if i = j then 1 else 0) →
+      (∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1) →
+      (∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
+        ∀ j, ∃ k : ℤ, B j v = k) →
+      ν = ENNReal.ofReal (2 * Real.pi) ^ n •
+        (volume.withDensity fun a : Fin n → ℝ ↦ f (∑ j, a j • B j)).map
+          fun a ↦ ∑ j, a j • B j) :
+    ν = ENNReal.ofReal (2 * Real.pi) ^ n •
+      (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity f := by
+  set hL := isIntegralLattice_periodLatticeMap I G
+  have := hL.free
+  have := hL.finite
+  let b : Basis (Fin n) ℤ (periodLattice I G) :=
+    Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
+  set B := hL.dualBasis b
+  rw [hν (fun i ↦ periodLatticeMap I G (b i)) B mulInvariantExp_surjective
+    (fun i j ↦ hL.dualBasis_apply_apply b j i)
+    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩)
+    (fun _ hv ↦ exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one b hv)]
+  -- `a ↦ ∑ⱼ aⱼ Bⱼ` is the inverse of the dual coordinates, which carry `dualMeasure` to volume.
+  have he (a : Fin n → ℝ) : ∑ j, a j • B j = B.equivFun.symm a := (B.equivFun_symm_apply a).symm
+  simp only [he]
+  exact congrArg _ (hL.map_withDensity_comp_dualBasis_equivFun_symm b f)
+
 /-- **The Duistermaat–Heckman measure over free values, lattice-normalized.** For a Hamiltonian
 action of a torus `G` of dimension `n` on a Lindelöf manifold of dimension `2N = 2 (r + n)` with a
 nondegenerate two-form, and an open set `C` of values over which the action is free, the
@@ -548,23 +585,10 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure
         fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
       ENNReal.ofReal (2 * Real.pi) ^ n •
         (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
-          (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ) := by
-  set hL := isIntegralLattice_periodLatticeMap I G
-  have := hL.free
-  have := hL.finite
-  let b : Basis (Fin n) ℤ (periodLattice I G) :=
-    Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
-  set B := hL.dualBasis b
-  rw [h.duistermaatHeckmanMeasure_restrict_eq_withDensity (R := fun i ↦ periodLatticeMap I G (b i))
-    hσ B mulInvariantExp_surjective (fun i j ↦ hL.dualBasis_apply_apply b j i)
-    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩)
-    (fun _ hv ↦ exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one b hv) hN
-    hC hfree hi hrange hπ hπsurj hfib hτ]
-  -- `a ↦ ∑ⱼ aⱼ Bⱼ` is the inverse of the dual coordinates, which carry `dualMeasure` to volume.
-  have he (a : Fin n → ℝ) : ∑ j, a j • B j = B.equivFun.symm a := (B.equivFun_symm_apply a).symm
-  simp only [he]
-  exact congrArg _ (hL.map_withDensity_comp_dualBasis_equivFun_symm b
-    (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ))
+          (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ) :=
+  eq_smul_withDensity_dualMeasure_of_forall_dual hn _ fun _ B hexp hRB hper hlat ↦
+    h.duistermaatHeckmanMeasure_restrict_eq_withDensity hσ B hexp hRB hper hlat hN hC hfree hi
+      hrange hπ hπsurj hfib hτ
 
 /-- **The Duistermaat–Heckman measure of an effective action.** Let `μ` be the momentum map of
 Hamiltonian torus data for a nondegenerate two-form `σ` on a connected Lindelöf manifold `M` of
@@ -662,24 +686,10 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure_of_fa
         fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
       ENNReal.ofReal (2 * Real.pi) ^ n •
         (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
-          (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ) := by
-  set hL := isIntegralLattice_periodLatticeMap I G
-  have := hL.free
-  have := hL.finite
-  let b : Basis (Fin n) ℤ (periodLattice I G) :=
-    Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
-  set B := hL.dualBasis b
-  rw [h.duistermaatHeckmanMeasure_restrict_eq_withDensity_of_faithfulSMul
-    (R := fun i ↦ periodLatticeMap I G (b i)) hσ B mulInvariantExp_surjective
-    (fun i j ↦ hL.dualBasis_apply_apply b j i)
-    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩)
-    (fun _ hv ↦ exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one b hv) hN
-    hC hi hrange hπ hπsurj hfib hτ]
-  -- `a ↦ ∑ⱼ aⱼ Bⱼ` is the inverse of the dual coordinates, which carry `dualMeasure` to volume.
-  have he (a : Fin n → ℝ) : ∑ j, a j • B j = B.equivFun.symm a := (B.equivFun_symm_apply a).symm
-  simp only [he]
-  exact congrArg _ (hL.map_withDensity_comp_dualBasis_equivFun_symm b
-    (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ))
+          (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ) :=
+  eq_smul_withDensity_dualMeasure_of_forall_dual hn _ fun _ B hexp hRB hper hlat ↦
+    h.duistermaatHeckmanMeasure_restrict_eq_withDensity_of_faithfulSMul hσ B hexp hRB hper hlat hN
+      hC hi hrange hπ hπsurj hfib hτ
 
 end SmoothTwoForm.HamiltonianTorusData
 

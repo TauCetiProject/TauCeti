@@ -178,15 +178,11 @@ theorem map_withDensity_comp_dualBasis_equivFun_symm (b : Basis κ ℤ N)
     (volume.withDensity (f ∘ (h.dualBasis b).equivFun.symm)).map (h.dualBasis b).equivFun.symm =
       h.dualMeasure.withDensity f := by
   have := (h.dualBasis b).finiteDimensional_of_finite
-  have hemb : MeasurableEmbedding (h.dualBasis b).equivFun.symm := by
-    simpa using
-      (h.dualBasis b).equivFun.symm.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
-  have hvol : volume.map (h.dualBasis b).equivFun.symm = h.dualMeasure := by
-    rw [← (h.measurePreserving_dualBasis_equivFun b).map_eq, Measure.map_map hemb.measurable
-      (h.measurePreserving_dualBasis_equivFun b).measurable]
-    exact (congrArg (Measure.map · h.dualMeasure)
-      (funext (h.dualBasis b).equivFun.symm_apply_apply)).trans Measure.map_id
-  rw [hemb.map_withDensity_comp, hvol]
+  let e : StrongDual ℝ V ≃ᵐ (κ → ℝ) :=
+    (h.dualBasis b).equivFun.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  have hvol : volume.map e.symm = h.dualMeasure :=
+    ((h.measurePreserving_dualBasis_equivFun b).symm e).map_eq
+  exact (e.symm.measurableEmbedding.map_withDensity_comp f).trans (congrArg (·.withDensity f) hvol)
 
 /-! ### Products -/
 
