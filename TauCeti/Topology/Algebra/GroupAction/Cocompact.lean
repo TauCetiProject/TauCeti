@@ -56,7 +56,7 @@ equivalent to compactness of the orbit space. -/
 @[to_additive isCocompactAddAction_iff_compactSpace_orbitRelQuotient /-- For an additive action
 by homeomorphisms on a weakly locally compact space, cocompactness is equivalent to compactness
 of the orbit space. -/]
-theorem isCocompactAction_iff_compactSpace_orbitRelQuotient (H Y : Type*) [Group H]
+theorem isCocompactAction_iff_compactSpace_orbitRelQuotient {H Y : Type*} [Group H]
     [TopologicalSpace Y] [MulAction H Y] [ContinuousConstSMul H Y] [WeaklyLocallyCompactSpace Y] :
     IsCocompactAction H Y ↔ CompactSpace (MulAction.orbitRel.Quotient H Y) := by
   refine ⟨IsCocompactAction.compactSpace_orbitRelQuotient, fun h ↦ ?_⟩

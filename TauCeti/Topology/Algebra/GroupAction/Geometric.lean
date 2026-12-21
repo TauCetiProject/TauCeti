@@ -181,18 +181,18 @@ its orbit space is compact. -/
 @[to_additive isCoboundedAddAction_iff_compactSpace_orbitRelQuotient /-- An additive group
 action by homeomorphisms on a proper pseudometric space is cobounded if and only if its orbit
 space is compact. -/]
-theorem isCoboundedAction_iff_compactSpace_orbitRelQuotient (G X : Type*) [Group G]
+theorem isCoboundedAction_iff_compactSpace_orbitRelQuotient {G X : Type*} [Group G]
     [PseudoMetricSpace X] [ProperSpace X] [MulAction G X] [ContinuousConstSMul G X] :
     IsCoboundedAction G X ↔ CompactSpace (MulAction.orbitRel.Quotient G X) := by
   exact isCoboundedAction_iff_isCocompactAction.trans
-    (isCocompactAction_iff_compactSpace_orbitRelQuotient G X)
+    isCocompactAction_iff_compactSpace_orbitRelQuotient
 
 /-- On a nonempty proper pseudometric space, an isometric action is geometric exactly when
 it is properly discontinuous and cocompact. -/
-@[to_additive isGeometricAddAction_iff_isCocompactAddAction /-- On a nonempty proper pseudometric
+@[to_additive isGeometricAddAction_iff /-- On a nonempty proper pseudometric
 space, an isometric additive action is geometric exactly when it is properly discontinuous
 and cocompact. -/]
-theorem isGeometricAction_iff_isCocompactAction [ProperSpace X] [Nonempty X] [IsIsometricSMul G X] :
+theorem isGeometricAction_iff [ProperSpace X] [Nonempty X] [IsIsometricSMul G X] :
     IsGeometricAction G X ↔ ProperlyDiscontinuousSMul G X ∧ IsCocompactAction G X := by
   rw [IsGeometricAction, isMetricallyProperAction_iff_properlyDiscontinuousSMul,
     isCoboundedAction_iff_isCocompactAction]
@@ -200,13 +200,13 @@ theorem isGeometricAction_iff_isCocompactAction [ProperSpace X] [Nonempty X] [Is
 
 /-- An isometric group action on a nonempty proper pseudometric space is geometric if and only
 if it is properly discontinuous and its orbit space is compact. -/
-@[to_additive isGeometricAddAction_iff /-- An isometric additive group action on a nonempty
-proper pseudometric space is geometric if and only if it is properly discontinuous and its
-orbit space is compact. -/]
-theorem isGeometricAction_iff (G X : Type*) [Group G] [PseudoMetricSpace X] [ProperSpace X]
-    [Nonempty X] [MulAction G X] [IsIsometricSMul G X] :
+@[to_additive isGeometricAddAction_iff_compactSpace_orbitRelQuotient /-- An isometric additive
+group action on a nonempty proper pseudometric space is geometric if and only if it is properly
+discontinuous and its orbit space is compact. -/]
+theorem isGeometricAction_iff_compactSpace_orbitRelQuotient {G X : Type*} [Group G]
+    [PseudoMetricSpace X] [ProperSpace X] [Nonempty X] [MulAction G X] [IsIsometricSMul G X] :
     IsGeometricAction G X ↔
       ProperlyDiscontinuousSMul G X ∧ CompactSpace (MulAction.orbitRel.Quotient G X) := by
-  rw [isGeometricAction_iff_isCocompactAction, isCocompactAction_iff_compactSpace_orbitRelQuotient]
+  rw [isGeometricAction_iff, isCocompactAction_iff_compactSpace_orbitRelQuotient]
 
 end TauCeti
