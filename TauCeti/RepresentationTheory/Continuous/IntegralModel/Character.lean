@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Dual
 /-!
 # Integral models of character lines
 
-A character line over the fraction field of a PID admits an integral model precisely
-when every character value is integral. For groups this tests the inverses too.
+A character line over the fraction field of an integrally closed domain admits an integral
+model precisely when every character value is integral. For groups this tests the inverses too.
 Over a DVR the models are indexed by integer powers of a uniformizer. Evaluation at
 one, the equivariant identification with the inverse character line given by
 `TauCeti.ContinuousRep.dualOfCharacterIso`, negates this index on passing to the dual.
@@ -38,25 +38,26 @@ def character [FaithfulSMul O E] (hχ : ∀ g, (χ g : E) ∈ (1 : Submodule O E
   lattice := O ∙ x
   isFullLattice := isFullLattice_span_singleton O (by simp [hx])
   stable g y hy := by
-    obtain ⟨a, ha⟩ := mem_one.mp (hχ g)
-    rw [ContinuousRep.ofCharacter_apply, ← ha, ← Algebra.smul_def]
-    exact smul_mem _ _ hy
+    simpa only [ContinuousRep.ofCharacter_apply, one_mul] using mul_mem_mul (hχ g) hy
 
 @[simp]
 theorem lattice_character [FaithfulSMul O E] (hχ : ∀ g, (χ g : E) ∈ (1 : Submodule O E))
     {x : E} (hx : x ≠ 0) : (character hχ hx).lattice = O ∙ x := (rfl)
 
-/-- Over a PID, a character admits an integral model exactly when all values belong to
-the coefficient ring. -/
-theorem nonempty_ofCharacter_iff [IsFractionRing O E] [IsPrincipalIdealRing O] :
+/-- Over an integrally closed domain, a character admits an integral model exactly when
+all values belong to the coefficient ring. -/
+theorem nonempty_ofCharacter_iff [IsFractionRing O E] [IsIntegrallyClosed O] :
     Nonempty (IntegralModel O (ContinuousRep.ofCharacter χ)) ↔
       ∀ g, (χ g : E) ∈ (1 : Submodule O E) := by
   refine ⟨fun ⟨Λ⟩ g ↦ ?_, fun h ↦ ⟨character h one_ne_zero⟩⟩
-  obtain ⟨x, hx, hL⟩ := IsFullLattice.exists_eq_span_singleton Λ.lattice
-  have h := Λ.stable g x (by rw [hL]; exact mem_span_singleton_self _)
-  rw [ContinuousRep.ofCharacter_apply, hL, mem_span_singleton] at h
-  obtain ⟨a, ha⟩ := h
-  exact mem_one.mpr ⟨a, mul_right_cancel₀ hx (by rwa [Algebra.smul_def] at ha)⟩
+  have hL : Λ.lattice ≠ ⊥ := by
+    intro he
+    have hs := IsFullLattice.span_eq_top (A := E) (M := Λ.lattice)
+    simp [he] at hs
+  apply mem_one.mpr
+  apply IsIntegrallyClosed.algebraMap_eq_of_integral
+  apply isIntegral_of_smul_mem_submodule Λ.lattice hL (IsLattice.fg E Λ.lattice)
+  simpa only [ContinuousRep.ofCharacter_apply, smul_eq_mul] using Λ.stable g
 
 /-- For a fixed integral character, integer powers of a uniformizer give each integral
 model exactly once. -/

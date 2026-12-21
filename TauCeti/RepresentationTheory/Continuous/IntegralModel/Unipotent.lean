@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Dual
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Subquotient
+import Mathlib.LinearAlgebra.Basis.Fin
+import Mathlib.LinearAlgebra.Basis.SMul
 
 /-!
 # Integral models of unipotent extensions
@@ -24,46 +26,13 @@ public section
 open Submodule
 open scoped Pointwise
 
-namespace TauCeti.ContinuousRep
-
-variable {E : Type*} [CommRing E] [TopologicalSpace E] [IsTopologicalRing E]
-
-variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] in
-/-- The first coordinate axis is invariant under every shear. -/
-theorem characterExtension_stable_ker_snd (ψ : Γ →ₜ* Multiplicative E) :
-    ∀ g, ∀ x ∈ LinearMap.ker (LinearMap.snd E E E),
-      characterExtension ψ g x ∈ LinearMap.ker (LinearMap.snd E E E) := by
-  simp
-
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ]
-  [TopologicalSpace (Module.Dual E (E × E))] [IsModuleTopology E (Module.Dual E (E × E))]
-
-/-- In dual coordinates the lower left entry is the negative of the original upper
-right entry. -/
-theorem dual_characterExtension_apply (ψ : Γ →ₜ* Multiplicative E) (g : Γ)
-    (φ : Module.Dual E (E × E)) :
-    let f := (characterExtension ψ).dual g φ
-    (f (1, 0), f (0, 1)) = (φ (1, 0), φ (0, 1) - (ψ g).toAdd * φ (1, 0)) := by
-  have he : (-(ψ g).toAdd, (1 : E)) = (0, 1) - (ψ g).toAdd • ((1, 0) : E × E) := by
-    ext <;> simp
-  simp only [dual_apply_apply, characterExtension_apply,
-    map_inv, toAdd_inv, mul_zero, add_zero, mul_one, zero_add, he, map_sub,
-    map_smul, smul_eq_mul]
-
-end TauCeti.ContinuousRep
-
 open TauCeti.ContinuousRep
 
 namespace TauCeti.GaloisLattice.IntegralModel
 
-variable {O E : Type*} [CommRing O] [Field E] [Algebra O E] [TopologicalSpace E]
-  [IsTopologicalRing E]
-
-section Monoid
-
-variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ]
-  {ψ : Γ →ₜ* Multiplicative E} {b : E}
-
+variable {O E : Type*} [CommSemiring O] [CommSemiring E] [Algebra O E] [TopologicalSpace E]
+  [IsTopologicalSemiring E] {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ]
+  {ψ : Γ →ₜ* Multiplicative E} {b : E} in
 /-- Stability of the rectangular lattice is equivalent to integrality of the rescaled
 additive character. -/
 theorem stable_characterExtension_iff :
@@ -72,7 +41,7 @@ theorem stable_characterExtension_iff :
       ∀ g, (ψ g).toAdd * b ∈ (1 : Submodule O E) := by
   constructor
   · intro h g
-    have h' := h g (0, b) ⟨zero_mem _, mem_span_singleton_self _⟩
+    have h' := h g (0, b) (mem_prod.mpr ⟨zero_mem _, mem_span_singleton_self _⟩)
     simpa [mem_prod] using (mem_prod.mp h').1
   · intro h g x hx
     rw [characterExtension_apply, mem_prod]
@@ -82,34 +51,42 @@ theorem stable_characterExtension_iff :
     rw [← ha, mul_smul_comm]
     exact smul_mem _ _ (h g)
 
+variable {O E : Type*} [CommRing O] [Field E] [Algebra O E] [TopologicalSpace E]
+  [IsTopologicalRing E]
+
+section Monoid
+
+variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ]
+  {ψ : Γ →ₜ* Multiplicative E} {b : E}
+
 /-- The model O × bO of the unipotent extension with upper right entry ψ. -/
-def unipotent [IsFractionRing O E] (hb : b ≠ 0)
+def unipotent [FaithfulSMul O E] (hb : b ≠ 0)
     (h : ∀ g, (ψ g).toAdd * b ∈ (1 : Submodule O E)) :
     IntegralModel O (characterExtension ψ) where
   lattice := (1 : Submodule O E).prod (O ∙ b)
   isFullLattice := by
-    rw [one_eq_span]
-    have := isFullLattice_span_singleton O (K := E) (v := (1 : E)) (by simp)
-    have := isFullLattice_span_singleton O (K := E) (v := b) (by simp [hb])
-    infer_instance
+    rw [one_eq_span, ← LinearMap.span_inl_union_inr]
+    let e := (Module.Basis.finTwoProd E).unitsSMul ![1, Units.mk0 b hb]
+    simpa [e, Fin.range_fin_succ, Fin.tail, Module.Basis.unitsSMul_apply, Units.smul_def,
+      Set.pair_comm] using IsFullLattice.span_range_basis (R := O) E e
   stable := stable_characterExtension_iff.mpr h
 
-variable [IsFractionRing O E] (hb : b ≠ 0)
+variable (hb : b ≠ 0)
   (h : ∀ g, (ψ g).toAdd * b ∈ (1 : Submodule O E))
 
 @[simp]
-theorem lattice_unipotent :
+theorem lattice_unipotent [FaithfulSMul O E] :
     (unipotent hb h).lattice = (1 : Submodule O E).prod (O ∙ b) := (rfl)
 
 /-- The two generators in ambient coordinates. -/
-theorem lattice_unipotent_eq_span :
+theorem lattice_unipotent_eq_span [FaithfulSMul O E] :
     (unipotent hb h).lattice = span O {(1, 0), (0, b)} := by
   rw [lattice_unipotent, one_eq_span, ← LinearMap.span_inl_union_inr]
   simp [Set.pair_comm]
 
 /-- In the fixed line the induced model consists exactly of vectors with integral
 first coordinate. -/
-theorem mem_submodel_unipotent_iff [IsNoetherianRing O]
+theorem mem_submodel_unipotent_iff [IsFractionRing O E] [IsNoetherianRing O]
     (x : LinearMap.ker (LinearMap.snd E E E)) :
     x ∈ ((unipotent hb h).submodel _ (characterExtension_stable_ker_snd ψ)).lattice ↔
       x.val.1 ∈ (1 : Submodule O E) := by
@@ -118,7 +95,7 @@ theorem mem_submodel_unipotent_iff [IsNoetherianRing O]
     subtype_apply, mem_prod, hx, and_iff_left (zero_mem _)]
 
 /-- Modulo the first axis the model is generated by b times the second basis vector. -/
-theorem lattice_quotientModel_unipotent :
+theorem lattice_quotientModel_unipotent [IsFractionRing O E] :
     ((unipotent hb h).quotientModel _ (characterExtension_stable_ker_snd ψ)).lattice =
       O ∙ ((LinearMap.ker (LinearMap.snd E E E)).mkQ (0, b)) := by
   rw [lattice_quotientModel, lattice_unipotent_eq_span, map_span]
@@ -128,7 +105,7 @@ theorem lattice_quotientModel_unipotent :
     span_insert_zero]
 
 /-- Scaling the standard model cannot shrink only the second coordinate. -/
-theorem smul_unipotent_one_ne (hψ : ∀ g, (ψ g).toAdd ∈ (1 : Submodule O E))
+theorem smul_unipotent_one_ne [FaithfulSMul O E] (hψ : ∀ g, (ψ g).toAdd ∈ (1 : Submodule O E))
     (hproper : (1 : E) ∉ O ∙ b) (c : Eˣ) :
     c • unipotent one_ne_zero (ψ := ψ) (O := O) (by simpa using hψ) ≠ unipotent hb h := by
   intro he
@@ -136,13 +113,14 @@ theorem smul_unipotent_one_ne (hψ : ∀ g, (ψ g).toAdd ∈ (1 : Submodule O E)
   rw [lattice_smul, lattice_unipotent, lattice_unipotent, ← one_eq_span] at he'
   have hx : ((1, 0) : E × E) ∈ c • (1 : Submodule O E).prod 1 := by
     rw [he']
-    exact ⟨mem_one.mpr ⟨1, map_one _⟩, zero_mem _⟩
+    exact mem_prod.mpr ⟨by simp, zero_mem _⟩
   obtain ⟨x, hx, hx'⟩ := (mem_smul_pointwise_iff_exists ..).mp hx
+  obtain ⟨hx₁, hx₂⟩ := mem_prod.mp hx
   have hy : ((0, 1) : E × E) ∈ c • (1 : Submodule O E).prod 1 :=
     (mem_smul_pointwise_iff_exists ..).mpr
-      ⟨x.swap, ⟨hx.2, hx.1⟩, congrArg Prod.swap hx'⟩
+      ⟨x.swap, mem_prod.mpr ⟨hx₂, hx₁⟩, congrArg Prod.swap hx'⟩
   rw [he'] at hy
-  exact hproper hy.2
+  exact hproper (mem_prod.mp hy).2
 
 end Monoid
 

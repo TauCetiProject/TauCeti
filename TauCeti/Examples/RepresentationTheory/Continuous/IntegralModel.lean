@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RepresentationTheory.Continuous.IntegralModel.Character
 import TauCeti.RepresentationTheory.Continuous.IntegralModel.Unipotent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 
 /-!
 # Integral models over the ℓ-adic integers
@@ -80,13 +80,10 @@ example (ℓ : ℕ) [Fact ℓ.Prime] :
   intro i
   have hi : ∀ g, (i.toMultiplicative g).toAdd ∈ (1 : Submodule ℤ_[ℓ] ℚ_[ℓ]) :=
     fun g ↦ mem_one.mpr ⟨g.toAdd, by
-      rw [ContinuousAddMonoidHom.toMultiplicative_apply_apply]
-      rfl⟩
+      simpa [i] using DFunLike.congr_fun (ContinuousAddMonoidHom.coe_toAddMonoidHom i) g.toAdd⟩
   have hℓ : (ℓ : ℚ_[ℓ]) ≠ 0 := by exact_mod_cast (Fact.out : ℓ.Prime).ne_zero
   have h : ∀ g, (i.toMultiplicative g).toAdd * ℓ ∈ (1 : Submodule ℤ_[ℓ] ℚ_[ℓ]) :=
-    fun g ↦ mem_one.mpr ⟨g.toAdd * ℓ, by
-      rw [map_mul, map_natCast, ContinuousAddMonoidHom.toMultiplicative_apply_apply]
-      rfl⟩
+    fun g ↦ by simpa using mul_mem_mul (hi g) (algebraMap_mem (A := ℚ_[ℓ]) (ℓ : ℤ_[ℓ]))
   refine ⟨unipotent one_ne_zero (ψ := i.toMultiplicative) (by simpa using hi),
     unipotent hℓ h, by rw [lattice_unipotent, one_eq_span], lattice_unipotent ..,
     fun c ↦ smul_unipotent_one_ne hℓ h hi ?_ c⟩
