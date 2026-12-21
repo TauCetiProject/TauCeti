@@ -53,16 +53,6 @@ variable {n : ℕ} (G : OddComponentGridDiagram n)
 
 local notation "F" => ZMod 2
 
-/-- The coefficient of `x` in the fully blocked differential of `y` for the reflected diagram is
-the coefficient of `y.mirror` in the differential of `x.mirror` for the original diagram. -/
-private theorem fullyBlockedDifferential_mirror_single_apply (x y : GridState n) :
-    G.mirror.val.fullyBlockedDifferential (Finsupp.single y 1) x =
-      G.val.fullyBlockedDifferential (Finsupp.single x.mirror 1) y.mirror := by
-  rw [GridDiagram.fullyBlockedDifferential_single_apply,
-    GridDiagram.fullyBlockedDifferential_single_apply,
-    ← G.val.fullyBlockedRectangleCount_mirror x.mirror y.mirror, GridState.mirror_mirror,
-    GridState.mirror_mirror]
-
 variable [NeZero n]
 
 /-- **Mirror duality of `GH~`.** For a grid diagram of size `n` with an odd number of components,
@@ -76,7 +66,7 @@ theorem finrank_bigradedFullyBlockedHomologyPiece_mirror (m a : ℤ) :
   have htr (x y : GridState n) : G.mirror.val.fullyBlockedDifferential (Finsupp.single y 1) x =
       G.val.fullyBlockedDifferential (Finsupp.single (e x) 1) (e y) := by
     simp only [e, Function.Involutive.coe_toPerm]
-    exact G.fullyBlockedDifferential_mirror_single_apply x y
+    exact G.val.fullyBlockedDifferential_mirror_single_apply x y
   have hpiece (p : ℤ × ℤ) : (InternalGrading.finsupp F G.mirror.bidegree).piece p =
       (InternalGrading.finsupp F fun x => -G.bidegree (e x)).piece
         (p - ((1 : ℤ) - n, (1 : ℤ) - n)) := by

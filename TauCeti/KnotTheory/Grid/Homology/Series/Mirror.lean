@@ -63,22 +63,10 @@ theorem bigradedSimplyBlockedHomologyPoincareSeries_mirror (i : Fin n) :
     (hGₘ).bigradedSimplyBlockedHomologyPoincareSeries F i =
       Bigraded.invert (hG.bigradedSimplyBlockedHomologyPoincareSeries F i) := by
   have : NeZero n := ⟨i.pos.ne'⟩
-  have hn : (((n - 1 : ℕ) : ℤ)) = (n : ℤ) - 1 := by
-    have := i.pos
-    omega
-  have hshift : (AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1 : Bigraded.Series) *
-      AddMonoidAlgebra.single (((n - 1 : ℕ) : ℤ), ((n - 1 : ℕ) : ℤ)) 1 = 1 := by
-    rw [AddMonoidAlgebra.single_mul_single, mul_one, hn, AddMonoidAlgebra.one_def]
-    congr 1
-    ext <;> simp
-  refine mul_left_injective₀ (pow_ne_zero (n - 1) Bigraded.W_ne_zero) ?_
-  simp only
-  rw [← (hGₘ).bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow i,
-    ← hG.mirror_toOddComponentGridDiagram,
-    OddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries_mirror,
-    hG.bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow i, map_mul,
-    Bigraded.invert_W_pow, mul_left_comm,
-    ← mul_assoc (AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1), hshift, one_mul]
+  refine hG.bigradedSimplyBlockedHomologyPoincareSeries_eq_of_fullyBlocked hGₘ Bigraded.invert
+    (Bigraded.invert_W_pow (n - 1)) ?_ i
+  rw [← hG.mirror_toOddComponentGridDiagram]
+  exact OddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries_mirror _
 
 /-- The Alexander-graded Euler characteristic of `G-hat` of the reflected diagram is that of `G`
 with `T` replaced by `T⁻¹`. -/

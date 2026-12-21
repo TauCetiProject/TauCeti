@@ -50,74 +50,52 @@ namespace Bigraded
 open AddMonoidAlgebra
 
 /-- The inverse of a bigraded Poincaré series: the series of the bigraded vector space whose piece
-in bidegree `(-m, -a)` is the piece of the original space in bidegree `(m, a)`. It is an algebra
-automorphism, so it is compatible with tensor products. -/
+in bidegree `(-m, -a)` is the piece of the original space in bidegree `(m, a)`, that is, the
+reindexing `TauCeti.Bigraded.reindex` along the negation. It is an algebra automorphism, so it is
+compatible with tensor products. -/
 noncomputable def invert : Series ≃ₐ[ℕ] Series :=
-  domCongr ℕ ℕ (AddEquiv.neg (ℤ × ℤ))
+  reindex (AddEquiv.neg (ℤ × ℤ))
 
 /-- The coefficient of the inverted series in bidegree `g` is the coefficient of the original
 series in bidegree `-g`. -/
 @[simp]
 theorem coeff_invert (P : Series) (g : ℤ × ℤ) : (invert P).coeff g = P.coeff (-g) := by
-  rw [invert, coeff_domCongr, AddEquiv.neg_symm, AddEquiv.neg_apply]
+  rw [invert, coeff_reindex, AddEquiv.neg_symm, AddEquiv.neg_apply]
 
 /-- Inversion moves a series concentrated in one bidegree to the opposite bidegree. -/
 @[simp]
 theorem invert_single (g : ℤ × ℤ) (r : ℕ) : invert (single g r) = single (-g) r :=
-  domCongr_single _ _ _
+  reindex_single _ _ _
 
 /-- Inversion of series is its own inverse. -/
 @[simp]
 theorem invert_symm : invert.symm = invert := by
-  rw [invert, domCongr_symm, AddEquiv.neg_symm]
+  rw [invert, reindex_symm, AddEquiv.neg_symm]
 
 /-- Inversion of series is an involution. -/
 @[simp]
 theorem invert_invert (P : Series) : invert (invert P) = P := by
-  conv_lhs => rw [← invert_symm]
-  exact invert.symm_apply_apply P
+  simpa only [invert_symm] using invert.symm_apply_apply P
 
 /-- Inversion preserves the total dimension. -/
 @[simp]
-theorem totalDim_invert (P : Series) : totalDim (invert P) = totalDim P := by
-  induction P using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add P Q hP hQ => rw [map_add, map_add, map_add, hP, hQ]
-  | single g r => rw [invert_single, totalDim_single, totalDim_single]
+theorem totalDim_invert (P : Series) : totalDim (invert P) = totalDim P :=
+  totalDim_reindex _ P
 
 /-- Inverting the stabilization factor `W` shifts it by `(1, 1)`: its generators in bidegrees
 `(0, 0)` and `(-1, -1)` go to bidegrees `(0, 0)` and `(1, 1)`. -/
-theorem invert_W : invert W = single (1, 1) 1 * W := by
-  have hW (g : ℤ × ℤ) : W.coeff g = (single (0 : ℤ × ℤ) 1 : Series).coeff g +
-      (single (0 : ℤ × ℤ) 1 : Series).coeff (g + (1, 1)) := by
-    simpa [one_def] using coeff_mul_W 1 g
-  refine AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g => ?_)
-  obtain ⟨m, a⟩ := g
-  rw [coeff_invert, coeff_mul_W, hW]
-  simp only [coeff_single, Finsupp.single_apply, Prod.ext_iff, Prod.fst_add, Prod.snd_add,
-    Prod.fst_zero, Prod.snd_zero, Prod.fst_neg, Prod.snd_neg]
-  split_ifs <;> omega
+theorem invert_W : invert W = single (1, 1) 1 * W :=
+  reindex_W (Prod.ext (by simp) (by simp))
 
 /-- Inverting `W ^ k` shifts it by `(k, k)`. -/
-theorem invert_W_pow (k : ℕ) : invert (W ^ k) = single ((k : ℤ), (k : ℤ)) 1 * W ^ k := by
-  rw [map_pow, invert_W, mul_pow, single_pow, one_pow]
-  congr 2
-  ext <;> simp
+theorem invert_W_pow (k : ℕ) : invert (W ^ k) = single ((k : ℤ), (k : ℤ)) 1 * W ^ k :=
+  reindex_W_pow (Prod.ext (by simp) (by simp)) k
 
 /-- Inversion inverts the Alexander variable of the Euler characteristic: a class of bidegree
 `(m, a)` contributes `(-1)^m T^a`, and its inverse `(-1)^(-m) T^(-a) = (-1)^m T^(-a)`. -/
 @[simp]
-theorem euler_invert (P : Series) : euler (invert P) = LaurentPolynomial.invert (euler P) := by
-  induction P using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add P Q hP hQ => simp only [map_add, hP, hQ]
-  | single g r =>
-    obtain ⟨m, a⟩ := g
-    have hinv : LaurentPolynomial.invert (single a ((m.negOnePow : ℤˣ) : ℤ)) =
-        single (-a) ((m.negOnePow : ℤˣ) : ℤ) :=
-      domCongr_single _ _ _
-    rw [invert_single, Prod.neg_mk, euler_single, euler_single, map_mul, map_natCast, hinv,
-      Int.negOnePow_neg]
+theorem euler_invert (P : Series) : euler (invert P) = LaurentPolynomial.invert (euler P) :=
+  euler_reindex _ (fun g => Int.negOnePow_neg g.1) (fun _ => rfl) P
 
 end Bigraded
 
