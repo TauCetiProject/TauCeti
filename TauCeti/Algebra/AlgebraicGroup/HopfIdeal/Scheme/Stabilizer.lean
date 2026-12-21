@@ -35,6 +35,8 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
   stabilizing points, over every value algebra.
 * `TauCeti.SchemeAction.inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`: the fibres
   of the orbit map on points are the left cosets of the stabilizer.
+* `TauCeti.SchemeAction.stabilizerHopfIdeal_eq_bot_of_isIso_hom`: the stabilizer of a point of the
+  base scheme is the whole group.
 
 ## References
 
@@ -159,6 +161,20 @@ theorem mapMulEquiv_mul_comp_orbitMap (A : CommAlgCat.{u} R)
     Spec.mapMulEquiv (g * n.val) ≫ orbitMap _ x = Spec.mapMulEquiv g ≫ orbitMap _ x :=
   ((inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g (g * n.val)).mp
     (by simp)).symm
+
+/-- **The stabilizer of a point of the base is everything.** If the structure morphism of `X` is
+an isomorphism, so that `X` is the base scheme itself, then every point of `Spec H` fixes `x` and
+the scheme-theoretic stabilizer of `x` is the whole group. -/
+theorem stabilizerHopfIdeal_eq_bot_of_isIso_hom [IsIso X.hom] : stabilizerHopfIdeal H x = ⊥ := by
+  -- Test the stabilizer condition on the universal point, the identity of `H`.
+  have hmem := (mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x (CommAlgCat.of R H)
+    (WithConv.toConv (AlgHom.id R H))).mpr <| (mem_stabilizerPoints_iff _ x _).mpr <| by
+      ext1
+      rw [← cancel_mono X.hom]
+      simp only [Over.comp_left, Category.assoc, Over.w]
+  rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at hmem
+  exact (HopfIdeal.toIdeal_le_ker_iff_of_injective (f := AlgHom.id R H) Function.injective_id).mp
+    hmem
 
 end SchemeAction
 
