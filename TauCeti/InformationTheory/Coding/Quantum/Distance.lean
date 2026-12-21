@@ -54,11 +54,16 @@ def DetectsUpTo (Q : Submodule ℂ ((ι → ZMod 2) → ℂ)) (t : ℕ) : Prop :
 
 /-- The defining property of `Submodule.DetectsUpTo`: `Q` detects every Pauli operator of weight
 at most `t`. -/
-@[simp]
 theorem detectsUpTo_iff {Q : Submodule ℂ ((ι → ZMod 2) → ℂ)} {t : ℕ} :
     Q.DetectsUpTo t ↔
       ∀ a b : ι → ZMod 2, TauCeti.pauliWeight a b ≤ t → Q.IsDetectable (TauCeti.pauliOp a b) :=
   Iff.rfl
+
+/-- `Submodule.DetectsUpTo` is monotone in the weight bound: a code that detects every Pauli
+operator of weight at most `t` detects every Pauli operator of weight at most `s ≤ t`. -/
+theorem DetectsUpTo.mono {Q : Submodule ℂ ((ι → ZMod 2) → ℂ)} {s t : ℕ}
+    (h : Q.DetectsUpTo t) (hst : s ≤ t) : Q.DetectsUpTo s :=
+  fun a b hab ↦ h a b (hab.trans hst)
 
 /-- A code detects `(X(a) Z(b))ᴴ X(a') Z(b')` if and only if it detects `X(a + a') Z(b + b')`. -/
 theorem isDetectable_conjTranspose_pauliOp_mul_pauliOp_iff
