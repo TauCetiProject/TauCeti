@@ -165,9 +165,13 @@ theorem
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) :=
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    isOpen_thricePuncturedSphereReal (fun r ↦ contDiff_positiveEndChart r 3)
-    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
-    hHper hW hJ hJper hK hKW hJt hL hnd q hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux
-    huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv
+    (E := {r | r ≠ q}) (Set.toFinite _) isOpen_thricePuncturedSphereReal
+    (contDiff_positiveEndChart q 3) (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (positiveEndChart_add_one q) (fun r _ ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (fun r _ ↦ positiveEndChart_add_one r) (fun r _ ↦ hH r) (fun r _ ↦ hHper r) hW (fun r _ ↦ hJ r)
+    (fun r _ ↦ hJper r) hK hKW (fun r _ ↦ hJt r) (fun r _ ↦ hL r) (fun r _ ↦ hnd r) hx hxper hxK
+    hxp hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw (hwK q) (hwF q)
+    (fun r _ ↦ hwK r) (fun r _ ↦ hwF r) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm
