@@ -18,10 +18,11 @@ import TauCeti.Topology.Order.LocalExtr
 # The topology of sublevels at a regular value
 
 Let `f : M → ℝ` be a real-valued function on a manifold and `c` a regular value of `f` whose level
-`f⁻¹(c)` lies in the manifold interior (the manifold may have boundary away from that level). A
-point of the level `f⁻¹(c)` is neither a local maximum nor a local minimum of `f`, by Fermat's
-theorem (`IsLocalExtr.mem_criticalPoints`), so it is a limit both of points where `f < c` and of
-points where `f > c`. Combined with the general order-topological criteria in
+`f⁻¹(c)` lies in the manifold interior (the manifold may have boundary away from that level). An
+interior regular point of `f` is neither a local maximum nor a local minimum of `f`, by Fermat's
+theorem (`TauCeti.IsRegularPoint.not_isLocalExtr`, `TauCeti.IsRegularPoint.not_isLocalMax`,
+`TauCeti.IsRegularPoint.not_isLocalMin`), so each point of `f⁻¹(c)` is a limit both of points where
+`f < c` and of points where `f > c`. Combined with the general order-topological criteria in
 `TauCeti.Topology.Order.LocalExtr`, this identifies:
 
 * the topological interior of `{f ≤ c}` as `{f < c}` when `{f < c}` is open
@@ -50,6 +51,9 @@ without finite-dimensionality, completeness, or smoothness of the atlas. Consequ
 
 * `TauCeti.mem_criticalPoints_of_mem_interior_setOf_le`: an interior point of the manifold in the
   interior of the sublevel through it is critical.
+* `TauCeti.IsRegularPoint.not_isLocalExtr`, `TauCeti.IsRegularPoint.not_isLocalMax` and
+  `TauCeti.IsRegularPoint.not_isLocalMin`: an interior regular point of a scalar function is not a
+  local extremum, maximum or minimum.
 * `TauCeti.IsRegularValue.interior_setOfPred_le`, `TauCeti.IsRegularValue.closure_setOfPred_lt`,
   `TauCeti.IsRegularValue.closure_setOfPred_gt` and
   `TauCeti.IsRegularValue.frontier_setOfPred_le`: the interior, closure and frontier of the
@@ -85,6 +89,21 @@ theorem mem_criticalPoints_of_mem_interior_setOf_le {f : M → ℝ} {x : M}
     (hx : x ∈ interior {y | f y ≤ f x}) (hxI : I.IsInteriorPoint x) : x ∈ criticalPoints I f :=
   IsLocalMax.mem_criticalPoints (mem_interior_iff_mem_nhds.1 hx) hxI
 
+/-- An interior regular point of `f : M → ℝ` is not a local extremum of `f`. -/
+theorem IsRegularPoint.not_isLocalExtr {f : M → ℝ} {x : M} (hx : IsRegularPoint I 𝓘(ℝ) f x)
+    (hxI : I.IsInteriorPoint x) : ¬ IsLocalExtr f x :=
+  fun hex ↦ isRegularPoint_iff_notMem_criticalPoints.1 hx (hex.mem_criticalPoints hxI)
+
+/-- An interior regular point of `f : M → ℝ` is not a local maximum of `f`. -/
+theorem IsRegularPoint.not_isLocalMax {f : M → ℝ} {x : M} (hx : IsRegularPoint I 𝓘(ℝ) f x)
+    (hxI : I.IsInteriorPoint x) : ¬ IsLocalMax f x :=
+  fun hmax ↦ hx.not_isLocalExtr hxI (.inr hmax)
+
+/-- An interior regular point of `f : M → ℝ` is not a local minimum of `f`. -/
+theorem IsRegularPoint.not_isLocalMin {f : M → ℝ} {x : M} (hx : IsRegularPoint I 𝓘(ℝ) f x)
+    (hxI : I.IsInteriorPoint x) : ¬ IsLocalMin f x :=
+  fun hmin ↦ hx.not_isLocalExtr hxI (.inl hmin)
+
 section Topology
 
 variable {f : M → ℝ} {c : ℝ}
@@ -95,9 +114,8 @@ a point of `f⁻¹(c)` in that interior would be a local maximum of `f`, hence a
 theorem IsRegularValue.interior_setOfPred_le (hreg : IsRegularValue I 𝓘(ℝ) f c)
     (hopen : IsOpen {x | f x < c}) (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
     interior {x | f x ≤ c} = {x | f x < c} :=
-  interior_setOfPred_ge_eq_iff.2 ⟨hopen, fun x hxc hmax ↦
-    isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-      (hmax.mem_criticalPoints (hint x hxc))⟩
+  interior_setOfPred_ge_eq_iff.2 ⟨hopen, fun x hxc ↦
+    (hreg.isRegularPoint hxc).not_isLocalMax (hint x hxc)⟩
 
 /-- **The closure of a regular strict sublevel.** If `c` is a regular value of `f`, the sublevel
 `{f ≤ c}` is closed and the level `f⁻¹(c)` lies in the manifold interior, then the closure of
@@ -105,9 +123,8 @@ theorem IsRegularValue.interior_setOfPred_le (hreg : IsRegularValue I 𝓘(ℝ) 
 theorem IsRegularValue.closure_setOfPred_lt (hreg : IsRegularValue I 𝓘(ℝ) f c)
     (hclosed : IsClosed {x | f x ≤ c}) (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
     closure {x | f x < c} = {x | f x ≤ c} :=
-  closure_setOfPred_gt_eq_iff.2 ⟨hclosed, fun x hxc hmin ↦
-    isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-      (hmin.mem_criticalPoints (hint x hxc))⟩
+  closure_setOfPred_gt_eq_iff.2 ⟨hclosed, fun x hxc ↦
+    (hreg.isRegularPoint hxc).not_isLocalMin (hint x hxc)⟩
 
 /-- **The closure of a regular strict superlevel.** If `c` is a regular value of `f`, the superlevel
 `{c ≤ f}` is closed and the level `f⁻¹(c)` lies in the manifold interior, then the closure of
@@ -115,9 +132,8 @@ theorem IsRegularValue.closure_setOfPred_lt (hreg : IsRegularValue I 𝓘(ℝ) f
 theorem IsRegularValue.closure_setOfPred_gt (hreg : IsRegularValue I 𝓘(ℝ) f c)
     (hclosed : IsClosed {x | c ≤ f x}) (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
     closure {x | c < f x} = {x | c ≤ f x} :=
-  closure_setOfPred_lt_eq_iff.2 ⟨hclosed, fun x hxc hmax ↦
-    isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-      (hmax.mem_criticalPoints (hint x hxc))⟩
+  closure_setOfPred_lt_eq_iff.2 ⟨hclosed, fun x hxc ↦
+    (hreg.isRegularPoint hxc).not_isLocalMax (hint x hxc)⟩
 
 /-- **The frontier of a regular sublevel is the level.** If `c` is a regular value of `f`,
 `{f ≤ c}` is closed, `{f < c}` is open, and the level `f⁻¹(c)` lies in the manifold interior,
@@ -126,9 +142,8 @@ theorem IsRegularValue.frontier_setOfPred_le (hreg : IsRegularValue I 𝓘(ℝ) 
     (hclosed : IsClosed {x | f x ≤ c}) (hopen : IsOpen {x | f x < c})
     (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
     frontier {x | f x ≤ c} = {x | f x = c} :=
-  frontier_setOfPred_ge_eq_iff.2 ⟨hclosed, hopen, fun x hxc hmax ↦
-    isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-      (hmax.mem_criticalPoints (hint x hxc))⟩
+  frontier_setOfPred_ge_eq_iff.2 ⟨hclosed, hopen, fun x hxc ↦
+    (hreg.isRegularPoint hxc).not_isLocalMax (hint x hxc)⟩
 
 /-- Pull back the normed-space path-connectedness neighbourhoods along `extChartAt I x` at an
 interior `C¹` regular point `x` of `f`. -/
@@ -188,8 +203,7 @@ theorem IsRegularValue.isPreconnected_setOfPred_lt
   · rcases lt_or_eq_of_le (mem_ofPred.1 hx) with hlt | hxc
     · exact subset_closure hlt
     · rw [← hxc, mem_closure_setOfPred_gt_iff_not_isLocalMin]
-      exact fun hmin ↦ isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-        (hmin.mem_criticalPoints (hint x hxc))
+      exact (hreg.isRegularPoint hxc).not_isLocalMin (hint x hxc)
   · rintro x ⟨hxle, hxlt⟩
     have hxc : f x = c := le_antisymm hxle (not_lt.1 hxlt)
     obtain ⟨U, hUopen, hxU, -, -, hUlt⟩ := exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt
