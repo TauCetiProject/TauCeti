@@ -151,12 +151,10 @@ private def toSphere : C(geometricLink disk 0, sphere (0 : ℝ × ℝ) 1) :=
 private def linkCoords (z : ℝ × ℝ) : Fin 5 → ℝ :=
   (|z.1| + |z.2|)⁻¹ • ![0, max z.1 0, max z.2 0, max (-z.1) 0, max (-z.2) 0]
 
-/-- On the unit sphere of `ℝ × ℝ` the sum of the absolute coordinates is at least `1`, so the
-barycentric normalization below is defined. -/
+/-- `Prod.norm_fst_add_norm_snd_pos` on the unit sphere of `ℝ × ℝ`, so the barycentric
+normalization below is defined. -/
 private theorem abs_add_abs_pos (z : sphere (0 : ℝ × ℝ) 1) : 0 < |z.val.1| + |z.val.2| := by
-  have h := Prod.norm_le_norm_fst_add_norm_snd z.val
-  rw [mem_sphere_zero_iff_norm.mp z.property, Real.norm_eq_abs, Real.norm_eq_abs] at h
-  linarith
+  simpa only [Real.norm_eq_abs] using Prod.norm_fst_add_norm_snd_pos (ne_zero_of_mem_unit_sphere z)
 
 private theorem support_linkCoords (z : ℝ × ℝ) :
     ¬(1 ∈ (Finsupp.equivFunOnFinite.symm (linkCoords z)).support ∧
