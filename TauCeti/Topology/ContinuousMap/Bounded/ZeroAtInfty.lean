@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.StarAlgHom
+public import Mathlib.Topology.ContinuousMap.Bounded.Star
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+import Mathlib.Analysis.Normed.Ring.Lemmas
 
 /-!
 # Bounded continuous functions vanishing at infinity
@@ -22,11 +26,19 @@ Hence, as soon as `F` is nontrivial, a set of bounded uniformly continuous funct
 at infinity is not dense in the space of bounded uniformly continuous functions
 (`BoundedContinuousFunction.not_dense_of_forall_tendsto_cocompact`).
 For instance, smooth compactly supported functions are not uniformly dense there.
+
+A bounded continuous function lies in this range exactly when it tends to zero at infinity
+(`BoundedContinuousFunction.mem_range_toBCF_iff`). The range is an ideal: the product of a bounded
+continuous function with a function vanishing at infinity, in either order, vanishes at infinity
+(`BoundedContinuousFunction.mul_toBCF_mem_range_toBCF`,
+`BoundedContinuousFunction.toBCF_mul_mem_range_toBCF`). For a normed star ring `β`, the inclusion
+is the non-unital star-algebra homomorphism `ZeroAtInftyContinuousMap.toBCFNonUnitalStarAlgHom`.
 -/
 
 public section
 
 open Filter Set Topology
+open scoped BoundedContinuousFunction ZeroAtInfty
 
 namespace BoundedContinuousFunction
 
@@ -68,4 +80,55 @@ theorem not_dense_of_forall_tendsto_cocompact {𝕜 : Type*} [NormedField 𝕜] 
     map_mem_closure continuous_subtypeVal (hd f) fun g hg => mem_image_of_mem _ hg
   exact const_notMem_closure_of_forall_tendsto_cocompact (by simpa using hS) hc hf
 
+/-- A bounded continuous function comes from a function vanishing at infinity exactly when it
+tends to zero at infinity. -/
+theorem mem_range_toBCF_iff [TopologicalSpace X] [PseudoMetricSpace F] [Zero F] {g : X →ᵇ F} :
+    g ∈ range ZeroAtInftyContinuousMap.toBCF ↔ Tendsto g (cocompact X) (𝓝 0) := by
+  refine ⟨?_, fun h => ⟨⟨⟨g, g.continuous⟩, h⟩, rfl⟩⟩
+  rintro ⟨f, rfl⟩
+  exact f.zero_at_infty'
+
+/-- **Functions vanishing at infinity absorb bounded multipliers on the left.** The product of a
+bounded continuous function with a function vanishing at infinity vanishes at infinity. -/
+theorem mul_toBCF_mem_range_toBCF [TopologicalSpace X] [NonUnitalSeminormedRing F] (g : X →ᵇ F)
+    (f : C₀(X, F)) : g * f.toBCF ∈ range ZeroAtInftyContinuousMap.toBCF :=
+  mem_range_toBCF_iff.2 <| isBoundedUnder_le_mul_tendsto_zero
+    (isBoundedUnder_of ⟨‖g‖, g.norm_coe_le_norm⟩) f.zero_at_infty'
+
+/-- **Functions vanishing at infinity absorb bounded multipliers on the right.** The product of a
+function vanishing at infinity with a bounded continuous function vanishes at infinity. -/
+theorem toBCF_mul_mem_range_toBCF [TopologicalSpace X] [NonUnitalSeminormedRing F] (f : C₀(X, F))
+    (g : X →ᵇ F) : f.toBCF * g ∈ range ZeroAtInftyContinuousMap.toBCF :=
+  mem_range_toBCF_iff.2 <| f.zero_at_infty'.zero_mul_isBoundedUnder_le
+    (isBoundedUnder_of ⟨‖g‖, g.norm_coe_le_norm⟩)
+
 end BoundedContinuousFunction
+
+namespace ZeroAtInftyContinuousMap
+
+variable (R : Type*) {X β : Type*} [TopologicalSpace X] [PseudoMetricSpace R] [MonoidWithZero R]
+  [NonUnitalNormedRing β] [StarRing β] [NormedStarGroup β] [DistribMulAction R β]
+  [IsBoundedSMul R β]
+
+/-- The inclusion `C₀(X, β) → (X →ᵇ β)` as a non-unital star-algebra homomorphism. -/
+def toBCFNonUnitalStarAlgHom : C₀(X, β) →⋆ₙₐ[R] (X →ᵇ β) where
+  toFun := toBCF
+  map_smul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+  map_star' _ := rfl
+
+@[simp]
+theorem coe_toBCFNonUnitalStarAlgHom :
+    ⇑(toBCFNonUnitalStarAlgHom R : C₀(X, β) →⋆ₙₐ[R] (X →ᵇ β)) = toBCF :=
+  (rfl)
+
+theorem toBCFNonUnitalStarAlgHom_apply (f : C₀(X, β)) : toBCFNonUnitalStarAlgHom R f = f.toBCF :=
+  (rfl)
+
+theorem toBCFNonUnitalStarAlgHom_injective :
+    Function.Injective (toBCFNonUnitalStarAlgHom R : C₀(X, β) →⋆ₙₐ[R] (X →ᵇ β)) :=
+  toBCF_injective X β
+
+end ZeroAtInftyContinuousMap
