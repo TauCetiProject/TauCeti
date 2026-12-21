@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Order.ConditionallyCompleteLattice.Finite
+import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -21,9 +21,12 @@ maximum of `M` reals is `ρ (∑ i, φ (x i))` with `φ` continuous and `F` a fi
 normed space, then `M ≤ finrank ℝ F`, whatever the map `ρ` is.
 
 The latent sum `x ↦ ∑ i, φ (x i)` must then be injective on nondecreasing tuples
-(`TauCeti.injOn_sum_of_iSup_eq`), for any `φ`. If two nondecreasing tuples have the same latent
-sum and agree after position `j`, replacing all their entries after `j` by one common value at
-most `x j` and `y j` keeps the latent sums equal, and turns `x j` and `y j` into the two maxima.
+(`TauCeti.injOn_sum_of_iSup_eq`), for any `φ`. This holds more generally for tuples indexed by a
+finite linear order with entries in a conditionally complete lattice, whenever their supremum
+factors through the latent sum in a right-cancellative additive commutative monoid. If two
+nondecreasing tuples have the same latent sum and agree after position `j`, replacing all their
+entries after `j` by one common value at most `x j` and `y j` keeps the latent sums equal, and
+turns `x j` and `y j` into the two maxima.
 The strictly increasing tuples form a nonempty open subset of `ℝ^M`, so invariance of dimension
 (`IsOpen.finrank_le_of_continuousOn_of_injOn`) bounds `M` once `φ` is continuous.
 
@@ -33,8 +36,9 @@ factors through them.
 
 ## Main results
 
-* `TauCeti.injOn_sum_of_iSup_eq`: if the maximum factors through the latent sum, the latent sum
-  is injective on nondecreasing tuples, for tuples in any conditionally complete lattice.
+* `TauCeti.injOn_sum_of_iSup_eq`: if the supremum of tuples indexed by a finite linear order, with
+  entries in a conditionally complete lattice, factors through the latent sum in a
+  right-cancellative additive commutative monoid, the latent sum is injective on monotone tuples.
 * `Continuous.le_finrank_of_iSup_eq`: if the maximum of `M` reals factors through the latent sum of
   a continuous `φ : ℝ → F`, then `M ≤ finrank ℝ F`.
 * `TauCeti.not_exists_sum_decomposition_iSup`: if `N < M`, the maximum of `M` reals is not
@@ -60,15 +64,14 @@ namespace TauCeti
 
 section Injective
 
-variable {M : ℕ}
-
-/-- If the maximum of `M` elements of a conditionally complete lattice is `ρ (∑ i, φ (x i))` for
-every tuple `x`, then the latent sum `x ↦ ∑ i, φ (x i)` is injective on the nondecreasing tuples.
-Neither `φ` nor `ρ` need be continuous. -/
-theorem injOn_sum_of_iSup_eq {α E : Type*} [ConditionallyCompleteLattice α] [AddCommMonoid E]
-    [IsRightCancelAdd E] {φ : α → E} {ρ : E → α}
-    (h : ∀ x : Fin M → α, ⨆ i, x i = ρ (∑ i, φ (x i))) :
-    {x : Fin M → α | Monotone x}.InjOn fun x ↦ ∑ i, φ (x i) := by
+/-- Let `ι` be a finite linear order, `α` a conditionally complete lattice and `E` a
+right-cancellative additive commutative monoid. If the supremum of every tuple `x : ι → α`
+factors through its latent sum, as `⨆ i, x i = ρ (∑ i, φ (x i))`, then the latent sum
+`x ↦ ∑ i, φ (x i)` is injective on the monotone tuples. Neither `φ` nor `ρ` need be continuous. -/
+theorem injOn_sum_of_iSup_eq {ι α E : Type*} [Fintype ι] [LinearOrder ι]
+    [ConditionallyCompleteLattice α] [AddCommMonoid E] [IsRightCancelAdd E] {φ : α → E}
+    {ρ : E → α} (h : ∀ x : ι → α, ⨆ i, x i = ρ (∑ i, φ (x i))) :
+    {x : ι → α | Monotone x}.InjOn fun x ↦ ∑ i, φ (x i) := by
   intro x hx y hy hxy
   replace hxy : ∑ i, φ (x i) = ∑ i, φ (y i) := hxy
   funext j

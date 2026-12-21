@@ -13,10 +13,6 @@ import Mathlib.Data.Fintype.Order
 
 A nonempty finite subfamily of a bounded family has the same supremum as the original family exactly
 when it contains a maximizer.
-
-Replacing the values of a monotone finite family above an index `j`, and at indices incomparable
-to `j`, by a value at most its value at `j` leaves that value as the supremum
-(`Monotone.ciSup_ite_le_eq`).
 -/
 
 public section
@@ -37,18 +33,3 @@ theorem ciSup_comp_eq_ciSup_iff {α ι κ : Type*} [ConditionallyCompleteLinearO
       (hj.symm.le.trans (le_ciSup (Finite.bddAbove_range fun l ↦ x (k l)) j))
 
 end TauCeti
-
-namespace Monotone
-
-/-- Replacing the values of a monotone finite family `z` at every index `i` with `¬i ≤ j` by a value
-`t ≤ z j` leaves `z j` as the supremum. -/
-theorem ciSup_ite_le_eq {α ι : Type*} [ConditionallyCompleteLattice α] [Finite ι] [Preorder ι]
-    [DecidableLE ι] {z : ι → α} (hz : Monotone z) {j : ι} {t : α} (ht : t ≤ z j) :
-    ⨆ i, (if i ≤ j then z i else t) = z j := by
-  have : Nonempty ι := ⟨j⟩
-  refine le_antisymm (ciSup_le fun i ↦ ?_) (Finite.le_ciSup_of_le j ?_)
-  · split_ifs with hi
-    exacts [hz hi, ht]
-  · simp
-
-end Monotone
