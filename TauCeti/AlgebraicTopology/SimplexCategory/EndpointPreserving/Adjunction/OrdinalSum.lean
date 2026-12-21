@@ -36,9 +36,8 @@ private theorem adjoinBot_forgetBot_obj_eq_tensor (X : AugmentedSimplexCategory)
   cases X with
   | star => rfl
   | of X =>
-    -- Reduce the endpoint wrappers to compare the dimensions of the ordinals.
-    change WithInitial.of ⦋X.len + 1⦌ = WithInitial.of ⦋0 + X.len + 1⦌
-    simp
+    exact congrArg WithInitial.of
+      (congrArg SimplexCategory.mk (by omega : X.len + 1 = 0 + X.len + 1))
 
 private theorem adjoinBot_forgetBot_naturality_of (X Y : SimplexCategory)
     (f : WithInitial.of X ⟶ WithInitial.of Y) :
@@ -49,35 +48,35 @@ private theorem adjoinBot_forgetBot_naturality_of (X Y : SimplexCategory)
   funext i
   simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply, toOrderHom_eqToHom]
   rw [Functor.comp_map, forgetBot_map_toOrderHom]
-  -- The tensor functor hides its nonempty boundaries at rw transparency.
-  erw [toOrderHom_of (x := tensorObjOf ⦋0⦌ X) (y := tensorObjOf ⦋0⦌ Y)]
-  -- Reduce only the category wrappers; the map bodies remain folded.
-  change Fin.cast (by simp [adjoinBot]) ((adjoinBot.map f).hom.toOrderHom i) =
-    (tensorHomOf (𝟙 ⦋0⦌) (WithInitial.down f)).toOrderHom
-      (Fin.cast (by simp [adjoinBot]) i)
+  let idx := Fin.cast (congrArg card (adjoinBot_forgetBot_obj_eq_tensor (.of X))) i
+  have htensor : toOrderHom ((tensorLeft (ofCard 1)).map f) idx =
+      (tensorHomOf (𝟙 ⦋0⦌) (WithInitial.down f)).toOrderHom idx :=
+    congrArg (fun g ↦ g idx) (toOrderHom_of (x := tensorObjOf ⦋0⦌ X) (y := tensorObjOf ⦋0⦌ Y)
+      ((tensorLeft (ofCard 1)).map f))
+  refine (htensor.trans ?_).symm
+  apply Fin.ext
+  have hlen : ⦋0⦌.len + 1 + (X.len + 1) = (ofCard 1 ⊗ .of X).card := by
+    rw [← adjoinBot_forgetBot_obj_eq_tensor (.of X)]
+    simp only [Functor.comp_obj, adjoinBot_obj, forgetBot_obj, card_of]; omega
+  let evalVal := fun k ↦ ((tensorHomOf (𝟙 ⦋0⦌) (WithInitial.down f)).toOrderHom k).val
   induction i using Fin.cases with
   | zero =>
-    have h := tensorHomOf_apply_castAdd (𝟙 ⦋0⦌) (WithInitial.down f) (0 : Fin 1)
-    -- Both casted zero vertices are zero; Fin.cast and castAdd preserve their values.
-    convert h.symm using 1
-    · rfl
-    · congr 1
+    have h0 := congrArg Fin.val (tensorHomOf_apply_castAdd (𝟙 ⦋0⦌) (WithInitial.down f) (0 : Fin 1))
+    have hc : idx = (Fin.castAdd (X.len + 1) (0 : Fin 1)).cast hlen := Fin.ext rfl
+    have hz : ((adjoinBot.map f).hom.toOrderHom 0).val = 0 :=
+      congrArg Fin.val (BotPreserving.hom_toOrderHom_zero (adjoinBot.map f))
+    exact (congrArg evalVal hc).trans (h0.trans (by
+      simp only [Fin.val_cast, Fin.val_castAdd, SimplexCategory.id_toOrderHom, OrderHom.id_coe,
+        id_eq, Fin.val_zero]; exact hz.symm))
   | succ i =>
-    have h := tensorHomOf_apply_natAdd (𝟙 ⦋0⦌) (WithInitial.down f) i
-    -- Compare numerical indices: casts preserve them and natAdd adds the singleton block.
-    convert h.symm using 1
-    · refine (congrArg (Fin.cast _) (adjoinBot_map_succ f i)).trans ?_
-      apply Fin.ext
-      -- Discard casts whose only purpose is to identify the ordinal dimensions.
-      change (toOrderHom f i).val + 1 =
-        1 + ((WithInitial.down f).toOrderHom i).val
-      erw [toOrderHom_of]
-      omega
-    · congr 1
-      apply Fin.ext
-      -- Fin.cast keeps the numerical vertex index.
-      change i.val + 1 = 1 + i.val
-      omega
+    have h1 := congrArg Fin.val (tensorHomOf_apply_natAdd (𝟙 ⦋0⦌) (WithInitial.down f) i)
+    have hc : idx = (Fin.natAdd (⦋0⦌.len + 1) i).cast hlen := Fin.ext (Nat.add_comm i.val 1)
+    have hs := congrArg Fin.val (adjoinBot_map_succ f i)
+    have hf : ((WithInitial.down f).toOrderHom i).val = (toOrderHom f i).val :=
+      congrArg (fun g ↦ (g i).val) (toOrderHom_of f).symm
+    exact (congrArg evalVal hc).trans (h1.trans (by
+      simp only [Fin.val_cast, Fin.val_natAdd, SimplexCategory.len_mk, hf]
+      exact (Nat.add_comm 1 _).trans hs.symm))
 
 end AugmentedSimplexCategory
 
@@ -101,18 +100,25 @@ theorem adjoinBot_forgetBot_eq_tensorLeft :
         simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply, toOrderHom_eqToHom]
         cases Y with
         | star =>
-          -- Both endpoint ordinals are singletons.
-          change (_ : Fin 1) = _
-          exact Subsingleton.elim _ _
+          exact Fin.ext ((Nat.lt_one_iff.mp (Fin.isLt _)).trans
+            (Nat.lt_one_iff.mp (Fin.isLt _)).symm)
         | of Y =>
           rw [Functor.comp_map, forgetBot_map_toOrderHom]
-          -- Expose the nonempty tensor boundaries to the underlying-map API.
-          erw [toOrderHom_of (x := ⦋0⦌) (y := tensorObjOf ⦋0⦌ Y)]
+          have htensor : toOrderHom ((tensorLeft (ofCard 1)).map f)
+              (Fin.cast (congrArg card (adjoinBot_forgetBot_obj_eq_tensor .star)) i) =
+              ((𝟙 ⦋0⦌) ≫ inl' ⦋0⦌ Y).toOrderHom
+                (Fin.cast (congrArg card (adjoinBot_forgetBot_obj_eq_tensor .star)) i) :=
+            congrArg
+              (fun g ↦ g (Fin.cast (congrArg card (adjoinBot_forgetBot_obj_eq_tensor .star)) i))
+              (toOrderHom_of (x := ⦋0⦌) (y := tensorObjOf ⦋0⦌ Y)
+                ((tensorLeft (ofCard 1)).map f))
+          rw [htensor]
           fin_cases i
-          -- Reduce the category wrappers before applying the simplex-map formula.
-          change (0 : Fin (0 + Y.len + 1 + 1)) =
-            ((𝟙 ⦋0⦌) ≫ inl' ⦋0⦌ Y).toOrderHom 0
-          simp [inl'_eval, Fin.ext_iff]
+          apply Fin.ext
+          have hz : ((adjoinBot.map f).hom.toOrderHom 0).val = 0 :=
+            congrArg Fin.val (BotPreserving.hom_toOrderHom_zero (adjoinBot.map f))
+          simp only [Fin.val_cast, Category.id_comp, inl'_eval, Fin.val_castAdd]
+          exact hz
       | of X =>
         cases Y with
         | star => exact PEmpty.elim f

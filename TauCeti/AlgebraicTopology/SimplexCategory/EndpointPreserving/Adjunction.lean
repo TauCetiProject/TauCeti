@@ -93,13 +93,18 @@ theorem adjoinBot_map_δ {n : ℕ} (i : Fin (n + 2)) :
   ext j : 2
   induction j using Fin.cases with
   | zero =>
-    -- Extended rewriting sees the common endpoint type through the ordinal wrappers.
-    erw [BotPreserving.hom_toOrderHom_zero, BotPreserving.hom_toOrderHom_zero]
+    exact (BotPreserving.hom_toOrderHom_zero _).trans
+      (BotPreserving.hom_toOrderHom_zero (BotPreserving.δ i)).symm
   | succ j =>
-    -- Extended rewriting reduces the coerced map via WithInitial.down in toOrderHom_of.
-    erw [adjoinBot_map_succ, toOrderHom_of, SimplexCategory.δ_apply,
-      BotPreserving.δ_hom, SimplexCategory.δ_apply]
-    exact (Fin.succ_succAbove_succ i j).symm
+    refine (adjoinBot_map_succ (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌)
+      (SimplexCategory.δ i) j).trans ?_
+    rw [BotPreserving.δ_hom]
+    -- `δ` acts on vertices by `Fin.succAbove` after unwrapping `WithInitial.down`.
+    have h₁ : toOrderHom (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌) (SimplexCategory.δ i) j =
+        i.succAbove j := by
+      rw [toOrderHom_of]; rfl
+    have h₂ : (SimplexCategory.δ i.succ).toOrderHom j.succ = i.succ.succAbove j.succ := rfl
+    exact (congrArg Fin.succ h₁).trans ((Fin.succ_succAbove_succ i j).symm.trans h₂.symm)
 
 /-- Adjoining a bottom vertex shifts the index of a nonempty codegeneracy by one. -/
 @[simp]
@@ -110,13 +115,18 @@ theorem adjoinBot_map_σ {n : ℕ} (i : Fin (n + 1)) :
   ext j : 2
   induction j using Fin.cases with
   | zero =>
-    -- Extended rewriting sees the common endpoint type through the ordinal wrappers.
-    erw [BotPreserving.hom_toOrderHom_zero, BotPreserving.hom_toOrderHom_zero]
+    exact (BotPreserving.hom_toOrderHom_zero _).trans
+      (BotPreserving.hom_toOrderHom_zero (BotPreserving.σ i.succ)).symm
   | succ j =>
-    -- Extended rewriting reduces the coerced map via WithInitial.down in toOrderHom_of.
-    erw [adjoinBot_map_succ, toOrderHom_of, SimplexCategory.σ_apply,
-      BotPreserving.σ_hom, SimplexCategory.σ_apply]
-    exact (Fin.succ_predAbove_succ i j).symm
+    refine (adjoinBot_map_succ (X := .of ⦋n + 1⦌) (Y := .of ⦋n⦌)
+      (SimplexCategory.σ i) j).trans ?_
+    rw [BotPreserving.σ_hom]
+    -- `σ` acts on vertices by `Fin.predAbove` after unwrapping `WithInitial.down`.
+    have h₁ : toOrderHom (X := .of ⦋n + 1⦌) (Y := .of ⦋n⦌) (SimplexCategory.σ i) j =
+        i.predAbove j := by
+      rw [toOrderHom_of]; rfl
+    have h₂ : (SimplexCategory.σ i.succ).toOrderHom j.succ = i.succ.predAbove j.succ := rfl
+    exact (congrArg Fin.succ h₁).trans ((Fin.succ_predAbove_succ i j).symm.trans h₂.symm)
 
 /-- Forget the condition that a simplex map preserves its least vertex. Its body is
 exposed so underlying ordinals compute in dependent morphism types. -/
@@ -177,9 +187,7 @@ private theorem _root_.AugmentedSimplexCategory.unitApp_apply
   cases X with
   | star => exact i.elim0
   | of X =>
-    dsimp only [unitApp]
-    erw [toOrderHom_of]
-    rfl
+    exact congrArg (fun g ↦ g i) (toOrderHom_of (unitApp (.of X)))
 
 private def counitApp (Y : BotPreserving) : adjoinBot.obj (forgetBot.obj Y) ⟶ Y :=
   BotPreserving.σ (n := Y.obj.len) 0
@@ -187,7 +195,7 @@ private def counitApp (Y : BotPreserving) : adjoinBot.obj (forgetBot.obj Y) ⟶ 
 private theorem counitApp_succ (Y : BotPreserving) (i : Fin (Y.obj.len + 1)) :
     (counitApp Y).hom.toOrderHom i.succ = i := by
   dsimp only [counitApp]
-  erw [BotPreserving.σ_hom]
+  rw [BotPreserving.σ_hom]
   exact Fin.predAbove_zero_succ
 
 /-- The natural inclusion into the ordinal with a new bottom vertex. -/
@@ -198,11 +206,9 @@ private def adjoinBotUnit : 𝟭 AugmentedSimplexCategory ⟶ adjoinBot ⋙ forg
     ext i : 2
     simp only [Functor.id_map, Functor.comp_map, toOrderHom_comp,
       forgetBot_map_toOrderHom]
-    -- Evaluate the two bundled composites before rewriting successor vertices.
-    change toOrderHom (unitApp Y) (toOrderHom f i) =
-      (adjoinBot.map f).hom.toOrderHom (toOrderHom (unitApp X) i)
-    rw [unitApp_apply, unitApp_apply]
-    exact (adjoinBot_map_succ f i).symm
+    exact (unitApp_apply Y (toOrderHom f i)).trans
+      ((adjoinBot_map_succ f i).symm.trans
+        (congrArg (adjoinBot.map f).hom.toOrderHom (unitApp_apply X i).symm))
 
 /-- The natural collapse identifying the newly adjoined bottom with the old bottom. -/
 private def adjoinBotCounit : forgetBot ⋙ adjoinBot ⟶ 𝟭 BotPreserving where
@@ -215,8 +221,11 @@ private def adjoinBotCounit : forgetBot ⋙ adjoinBot ⟶ 𝟭 BotPreserving whe
     induction i using Fin.cases with
     | zero => simp only [BotPreserving.hom_toOrderHom_zero]
     | succ i =>
-      erw [adjoinBot_map_succ, counitApp_succ, forgetBot_map_toOrderHom]
-      exact congrArg f.hom.toOrderHom (counitApp_succ X i).symm
+      have h₁ := (adjoinBot_map_succ (forgetBot.map f) i).trans
+        (congrArg Fin.succ (congrArg (fun g ↦ g i) (forgetBot_map_toOrderHom f)))
+      exact (congrArg (counitApp Y).hom.toOrderHom h₁).trans
+        ((counitApp_succ Y (f.hom.toOrderHom i)).trans
+          (congrArg f.hom.toOrderHom (counitApp_succ X i).symm))
 
 /-- Freely adjoining a bottom vertex is left adjoint to forgetting it. -/
 def adjoinBotAdjunction : adjoinBot ⊣ forgetBot :=
@@ -226,32 +235,34 @@ def adjoinBotAdjunction : adjoinBot ⊣ forgetBot :=
     left_triangle := by
       apply NatTrans.ext
       funext X
-      -- Compute the functor-category coherence before evaluating the simplex maps.
-      change adjoinBot.map (unitApp X) ≫ (𝟙 _ ≫ counitApp (adjoinBot.obj X)) = 𝟙 _
-      rw [Category.id_comp]
+      simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+        Functor.associator_hom_app, Category.id_comp]
       apply BotPreserving.hom_ext'
       ext i : 2
-      simp only [WideSubcategory.comp_def, comp_toOrderHom, WideSubcategory.id_def,
-        id_toOrderHom, OrderHom.comp_coe, Function.comp_apply, OrderHom.id_coe, id_eq]
+      simp only [WideSubcategory.comp_def, comp_toOrderHom, OrderHom.comp_coe,
+        Function.comp_apply]
       induction i using Fin.cases with
-      | zero => simp only [BotPreserving.hom_toOrderHom_zero]
+      | zero =>
+        exact (BotPreserving.hom_toOrderHom_zero _).trans
+          (BotPreserving.hom_toOrderHom_zero _).symm
       | succ i =>
-        erw [adjoinBot_map_succ, unitApp_apply]
-        exact counitApp_succ (adjoinBot.obj X) i.succ
+        dsimp only [adjoinBotUnit, adjoinBotCounit]
+        have h₁ := (adjoinBot_map_succ (unitApp X) i).trans
+          (congrArg Fin.succ (unitApp_apply X i))
+        exact (congrArg (counitApp (adjoinBot.obj X)).hom.toOrderHom h₁).trans
+          (counitApp_succ (adjoinBot.obj X) i.succ)
     right_triangle := by
       apply NatTrans.ext
       funext X
-      -- The associator of functor composition is the identity at every object.
-      change unitApp (forgetBot.obj X) ≫ (𝟙 _ ≫ forgetBot.map (counitApp X)) = 𝟙 _
-      rw [Category.id_comp]
+      simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+        Functor.associator_inv_app, Category.id_comp]
       apply _root_.AugmentedSimplexCategory.hom_ext
       ext i : 2
-      simp only [toOrderHom_comp, toOrderHom_id, OrderHom.id_coe, id_eq,
-        forgetBot_map_toOrderHom]
-      -- Reduce composition of order maps without unfolding the unit or counit.
-      change (counitApp X).hom.toOrderHom (toOrderHom (unitApp (forgetBot.obj X)) i) = i
-      rw [unitApp_apply]
-      exact counitApp_succ X i }
+      simp only [toOrderHom_comp, forgetBot_map_toOrderHom]
+      dsimp only [adjoinBotUnit, adjoinBotCounit]
+      exact (congrArg (counitApp X).hom.toOrderHom (unitApp_apply (forgetBot.obj X) i)).trans
+        ((counitApp_succ X i).trans
+          (congrArg (fun g ↦ g i) (toOrderHom_id (forgetBot.obj X))).symm) }
 
 /-- The unit embeds each old vertex immediately above the new bottom. -/
 @[simp]
@@ -275,8 +286,6 @@ theorem _root_.AugmentedSimplexCategory.adjoinBotAdjunction_homEquiv_apply
     (Y : BotPreserving) (f : adjoinBot.obj X ⟶ Y) (i : Fin X.card) :
     toOrderHom (adjoinBotAdjunction.homEquiv X Y f) i = f.hom.toOrderHom i.succ := by
   rw [Adjunction.homEquiv_unit, toOrderHom_comp, forgetBot_map_toOrderHom]
-  -- Evaluate composition of bundled order maps before applying the unit formula.
-  change f.hom.toOrderHom (toOrderHom (adjoinBotAdjunction.unit.app X) i) = _
   exact congrArg f.hom.toOrderHom (adjoinBotAdjunction_unit_app X i)
 
 /-- On old vertices the inverse hom equivalence is the original monotone map. -/
@@ -286,11 +295,8 @@ theorem _root_.AugmentedSimplexCategory.adjoinBotAdjunction_homEquiv_symm_apply_
     (Y : BotPreserving) (f : X ⟶ forgetBot.obj Y) (i : Fin X.card) :
     ((adjoinBotAdjunction.homEquiv X Y).symm f).hom.toOrderHom i.succ = toOrderHom f i := by
   rw [Adjunction.homEquiv_counit, WideSubcategory.comp_def, comp_toOrderHom]
-  -- Evaluate the composite before using the two characteristic formulas.
-  change (adjoinBotAdjunction.counit.app Y).hom.toOrderHom
-    ((adjoinBot.map f).hom.toOrderHom i.succ) = _
-  rw [adjoinBot_map_succ]
-  exact adjoinBotAdjunction_counit_app_succ Y (toOrderHom f i)
+  exact (congrArg (adjoinBotAdjunction.counit.app Y).hom.toOrderHom (adjoinBot_map_succ f i)).trans
+    (adjoinBotAdjunction_counit_app_succ Y (toOrderHom f i))
 
 /-- On a nonempty ordinal, the unit is the initial coface. -/
 @[simp]
@@ -298,7 +304,11 @@ theorem adjoinBotAdjunction_unit_app_of (n : ℕ) :
     adjoinBotAdjunction.unit.app (.of ⦋n⦌) = inclusion.map (SimplexCategory.δ 0) := by
   apply _root_.AugmentedSimplexCategory.hom_ext
   ext i : 2
-  erw [adjoinBotAdjunction_unit_app]
+  refine (adjoinBotAdjunction_unit_app (.of ⦋n⦌) i).trans ?_
+  have h : toOrderHom (inclusion.map (SimplexCategory.δ (0 : Fin (n + 2)))) i = i.succ := by
+    rw [toOrderHom_inclusion_map]
+    exact congrFun Fin.succAbove_zero i
+  exact h.symm
 
 /-- Applying the bottom monad to the unit at the empty ordinal gives the final coface. -/
 theorem adjoinBot_forgetBot_map_unit_app_star :
@@ -308,11 +318,10 @@ theorem adjoinBot_forgetBot_map_unit_app_star :
   ext i : 2
   fin_cases i
   simp only [Functor.comp_map, forgetBot_map_toOrderHom]
-  -- The source is a singleton. Unfold its endpoint wrapper to use bottom preservation.
-  erw [BotPreserving.hom_toOrderHom_zero, toOrderHom_inclusion_map, δ_apply]
-  -- Expose the concrete vertex types hidden by the endpoint-category objects.
-  change (0 : Fin 2) = (1 : Fin 2).succAbove (0 : Fin 1)
-  decide
+  have hr : toOrderHom (inclusion.map (SimplexCategory.δ (1 : Fin 2))) (0 : Fin 1) = (0 : Fin 2) :=
+    (congrArg (fun g ↦ g (0 : Fin 1)) (toOrderHom_inclusion_map (SimplexCategory.δ (1 : Fin 2))))
+  exact (BotPreserving.hom_toOrderHom_zero
+    (adjoinBot.map (adjoinBotAdjunction.unit.app .star))).trans hr.symm
 
 /-- The counit is the first degeneracy, identifying the first two vertices. -/
 @[simp]
@@ -336,9 +345,12 @@ theorem adjoinBotAdjunction_unit_app_ne_map_unit :
   intro h
   have hi := congrArg
     (fun f : (.of ⦋0⦌ : AugmentedSimplexCategory) ⟶ .of ⦋1⦌ ↦ toOrderHom f (0 : Fin 1)) h
-  erw [adjoinBotAdjunction_unit_app] at hi
-  simp only [Functor.comp_map] at hi
-  erw [forgetBot_map_toOrderHom, BotPreserving.hom_toOrderHom_zero] at hi
-  exact (by decide : (0 : Fin 1).succ ≠ (0 : Fin 2)) hi
+  have hl : toOrderHom (adjoinBotAdjunction.unit.app (.of ⦋0⦌)) (0 : Fin 1) = (0 : Fin 1).succ :=
+    adjoinBotAdjunction_unit_app (.of ⦋0⦌) (0 : Fin 1)
+  have hr : toOrderHom ((adjoinBot ⋙ forgetBot).map (adjoinBotAdjunction.unit.app .star))
+      (0 : Fin 1) = (0 : Fin 2) := by
+    rw [Functor.comp_map, forgetBot_map_toOrderHom]
+    exact BotPreserving.hom_toOrderHom_zero (adjoinBot.map (adjoinBotAdjunction.unit.app .star))
+  exact (by decide : (0 : Fin 1).succ ≠ (0 : Fin 2)) (hl.symm.trans (hi.trans hr))
 
 end TauCeti.AugmentedSimplexCategory

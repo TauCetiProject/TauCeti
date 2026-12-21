@@ -123,12 +123,21 @@ theorem botKleisliIso_inverse_map_apply_val {X Y : BotPreserving}
   simp only [Functor.comp_map, Functor.id_map, wideSubcategoryInclusion.map] at h
   have heval := congrArg (fun β ↦
     (β.toOrderHom (Fin.cast (botKleisliIso_inverse_obj_card X).symm i).succ).val) h
-  -- Extended rewriting identifies the induced wide category wrappers in the vertex formulas.
-  erw [botKleisliIso_functor_map_succ, SimplexCategory.comp_toOrderHom,
-    SimplexCategory.comp_toOrderHom] at heval
-  -- Equality transports are finite casts, which preserve the numerical vertex values.
-  simp only [OrderHom.comp_coe, SimplexCategory.eqToHom_toOrderHom,
-    OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding] at heval
-  exact heval
+  have hl := congrArg Fin.val
+    (botKleisliIso_functor_map_succ (botKleisliIso.inverse.map α)
+      (Fin.cast (botKleisliIso_inverse_obj_card X).symm i))
+  have haux : ∀ {A B X' Y' : SimplexCategory} (eA : A = X') (eB : B = Y')
+      (g : X' ⟶ Y') (j : Fin (A.len + 1)) (k : Fin (X'.len + 1)), j.val = k.val →
+      (((eqToHom eA ≫ g) ≫ eqToHom eB.symm).toOrderHom j).val = (g.toOrderHom k).val := by
+    rintro A B X' Y' rfl rfl g j k hjk
+    simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+    exact congrArg (fun x ↦ (g.toOrderHom x).val) (Fin.ext hjk)
+  have hr := haux
+    (congrArg (wideSubcategoryInclusion preservesBot).obj
+      (Functor.congr_obj botKleisliIso.counit_eq X))
+    (congrArg (wideSubcategoryInclusion preservesBot).obj
+      (Functor.congr_obj botKleisliIso.counit_eq Y))
+    α.hom (Fin.cast (botKleisliIso_inverse_obj_card X).symm i).succ i.succ rfl
+  exact hl.symm.trans (heval.trans hr)
 
 end TauCeti.AugmentedSimplexCategory
