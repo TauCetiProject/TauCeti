@@ -418,22 +418,6 @@ lemma treeLT_total (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (hne : z₁ ≠ z�
     · exact absurd heq hq_ne
     · right; simp only [treeLT, dite_eq_right h']; exact hgt
 
-lemma treeLT_asymm (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (h : T.treeLT k z₁ z₂) :
-    ¬T.treeLT k z₂ z₁ := by
-  classical
-  by_cases hs : ∃ n : ℕ, T.anc (k - n) n z₁ = T.anc (k - n) n z₂
-  · have hs' : ∃ n : ℕ, T.anc (k - n) n z₂ = T.anc (k - n) n z₁ :=
-      let ⟨n, hn⟩ := hs; ⟨n, hn.symm⟩
-    have hn_eq : Nat.find hs = Nat.find hs' :=
-      le_antisymm (Nat.find_min' hs (Nat.find_spec hs').symm)
-        (Nat.find_min' hs' (Nat.find_spec hs).symm)
-    simp only [treeLT, dite_eq_left hs, dite_eq_left hs', ← hn_eq] at h ⊢
-    exact fun h2 ↦ asymm_of WellOrderingRel h.2 h2.2
-  · have hs' : ¬∃ n : ℕ, T.anc (k - n) n z₂ = T.anc (k - n) n z₁ :=
-      fun ⟨n, hn⟩ ↦ hs ⟨n, hn.symm⟩
-    simp only [treeLT, dite_eq_right hs, dite_eq_right hs'] at h ⊢
-    exact asymm_of WellOrderingRel h
-
 lemma anc_eq_of_le (T : NetTree X) (k : ℤ) {z₁ z₂ : X} {n m : ℕ} (hnm : n ≤ m)
     (heq : T.anc (k - n) n z₁ = T.anc (k - n) n z₂) :
     T.anc (k - m) m z₁ = T.anc (k - m) m z₂ := by
@@ -629,22 +613,16 @@ lemma pairwiseDisjoint_cube (T : NetTree X) (k : ℤ) :
   · exact hx₂.2 (mem_biUnion ⟨z₁.property, hlt⟩ hx₁.1)
   · exact hx₁.2 (mem_biUnion ⟨z₂.property, hgt⟩ hx₂.1)
 
+/-- `treeLT k` is a strict order, so Mathlib's well-foundedness API for finite sets applies. -/
+instance (T : NetTree X) (k : ℤ) : IsStrictOrder X (T.treeLT k) where
+  irrefl := T.treeLT_irrefl k
+  trans _ _ _ := T.treeLT_trans k
+
 lemma exists_min_treeLT (T : NetTree X) (k : ℤ) {S : Set X} (hfin : S.Finite) (hne : S.Nonempty) :
     ∃ z ∈ S, ∀ z' ∈ S, ¬T.treeLT k z' z := by
-  revert hne
-  refine Set.Finite.induction_on
-    (motive := fun S _ ↦ S.Nonempty → ∃ z ∈ S, ∀ z' ∈ S, ¬T.treeLT k z' z)
-    S hfin (fun h ↦ (Set.not_nonempty_empty h).elim) (@fun a s _ _ ih _ ↦ ?_)
-  rcases s.eq_empty_or_nonempty with rfl | hsne
-  · exact ⟨a, mem_insert a ∅, fun z' hz' ↦ by
-      rcases mem_insert_iff.1 hz' with rfl | h; exacts [T.treeLT_irrefl k z', h.elim]⟩
-  · obtain ⟨m, hmS, hmin⟩ := ih hsne
-    by_cases hlt : T.treeLT k a m
-    · exact ⟨a, mem_insert a s, fun z' hz' ↦ by
-        rcases mem_insert_iff.1 hz' with rfl | hz's
-        exacts [T.treeLT_irrefl k z', fun hza ↦ hmin z' hz's (T.treeLT_trans k hza hlt)]⟩
-    · exact ⟨m, mem_insert_of_mem a hmS, fun z' hz' ↦ by
-        rcases mem_insert_iff.1 hz' with rfl | hz's; exacts [hlt, hmin z' hz's]⟩
+  obtain ⟨⟨z, hz⟩, -, hmin⟩ :=
+    (hfin.wellFoundedOn (r := T.treeLT k)).has_min univ ⟨⟨_, hne.some_mem⟩, trivial⟩
+  exact ⟨z, hz, fun z' hz' ↦ hmin ⟨z', hz'⟩ trivial⟩
 
 lemma iUnion_cube (T : NetTree X) (k : ℤ) : (⋃ z : T.Z k, T.cube k z.val) = univ := by
   refine eq_univ_of_forall fun x ↦ ?_

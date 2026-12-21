@@ -18,6 +18,14 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 -- `TauCeti.MeasureTheory.Covering.Vitali` is imported privately: its Vitali summation lemma and
 -- covering estimate appear only inside the proofs of the weak-type inequalities.
 import TauCeti.MeasureTheory.Covering.Vitali
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Truncation` is imported privately: it supplies
+-- `TauCeti.lintegral_rpow_le_of_forall_le` inside the proof of the vector-valued inequality.
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+-- `TauCeti.Analysis.SpecialFunctions.Pow.NNReal` is imported privately: it supplies the
+-- cancellation `ENNReal.rpow_one_sub_le_of_le_mul_rpow` inside the proof of the vector-valued
+-- inequality, and the constant identity `ENNReal.ofReal_mul_inv_two_rpow_div_mul_two_mul` inside
+-- the proofs of the strong-type inequalities.
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 -- `TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables` is imported privately: its change of
 -- variables for averages, `TauCeti.setLAverage_comp_preimage_of_map_eq_smul`, is used only inside
 -- the proofs of the translation and dilation invariance of the maximal function, and
@@ -328,31 +336,6 @@ constant cancels in every average. -/
 theorem maximalFunction_smul_measure {c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞) (μ : Measure X)
     (f : X → F) : maximalFunction (c • μ) f = maximalFunction μ f :=
   funext fun x => by simp only [maximalFunction_def, setLAverage_smul_measure hc hc']
-
-/-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
-Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
-centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
-needed. -/
-theorem ae_enorm_le_maximalFunction [BorelSpace X] [SecondCountableTopology X]
-    [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ]
-    (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
-    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
-  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
-  -- bounded by `k`, so their integrals are finite near every point.
-  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
-    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
-    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
-      Measure.isLocallyFiniteMeasure_of_le
-        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
-      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
-    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
-    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
-      (setLAverage_le_maximalFunction μ f x hr)
-  filter_upwards [ae_all_iff.2 htrunc] with x hx
-  by_contra! hlt
-  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
-  exact (lt_min hlt hk).not_ge (hx k)
 
 section Sublinear
 
@@ -1038,6 +1021,29 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
     le_antisymm (hx₀ ▸ setLAverage_le_maximalFunction μ f x₀ hn) bot_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
+
+/-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
+centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
+needed. -/
+theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
+    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
+  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
+  -- bounded by `k`, so their integrals are finite near every point.
+  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
+    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
+    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
+      Measure.isLocallyFiniteMeasure_of_le
+        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
+    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
+      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
+    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
+    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
+      (setLAverage_le_maximalFunction μ f x hr)
+  filter_upwards [ae_all_iff.2 htrunc] with x hx
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k)
 
 section Weighted
 

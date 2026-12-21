@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 
@@ -34,10 +34,6 @@ need not be measurable.
 * `TauCeti.uncenteredMaximalFunction_le_mul_maximalFunction`: the comparison `M_u f ≤ D² M_c f`.
 * `TauCeti.uncenteredMaximalFunction_eq_zero_of_isDoubling_zero`: `M_u f = 0` if `D = 0`.
 * `TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`: the weak type `(1, 1)` bound.
-* `TauCeti.ae_enorm_le_maximalFunction_of_isDoubling` and
-  `TauCeti.ae_enorm_le_uncenteredMaximalFunction_of_isDoubling`: on a space of homogeneous type
-  (Borel, locally finite, open-positive doubling measure), `‖f‖ₑ ≤ M_c f ≤ M_u f` almost
-  everywhere for any function with a.e. measurable `‖f‖ₑ`.
 
 ## Proof of the weak type bound
 
@@ -195,25 +191,5 @@ theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : 
     fun m n hmn x ⟨y, r, hr, hx, ht⟩ ↦ ⟨y, r, hr.trans (by exact_mod_cast hmn), hx, ht⟩
   rw [hU, hmono.measure_iUnion, ENNReal.mul_iSup]
   exact iSup_le fun n ↦ mul_measure_le_of_radius_le hD f t n
-
-/-- **The centred maximal function dominates the function on a space of homogeneous type:**
-`‖f x‖ₑ ≤ M_c f x` for almost every `x`, by `TauCeti.ae_enorm_le_maximalFunction`. No integrability
-of `f` is needed. -/
-theorem ae_enorm_le_maximalFunction_of_isDoubling [BorelSpace X] [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F}
-    (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) :
-    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
-  have : IsUnifLocDoublingMeasure μ := isUnifLocDoublingMeasure_of_isDoubling hD
-  have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
-  exact ae_enorm_le_maximalFunction hf
-
-/-- **The uncentred maximal function dominates the function on a space of homogeneous type:**
-`‖f x‖ₑ ≤ M_u f x` for almost every `x`. -/
-theorem ae_enorm_le_uncenteredMaximalFunction_of_isDoubling [BorelSpace X]
-    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F}
-    (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) :
-    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ uncenteredMaximalFunction μ f x := by
-  filter_upwards [ae_enorm_le_maximalFunction_of_isDoubling hD hf] with x hx
-  exact hx.trans (maximalFunction_le_uncenteredMaximalFunction μ f x)
 
 end TauCeti
