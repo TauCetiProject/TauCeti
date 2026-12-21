@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
-public import Mathlib.Algebra.NeZero
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
@@ -19,7 +18,7 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 The equivalence omitting the last finite index embeds preceding indices by `Fin.castSucc`.
 The quotient-remainder equivalence identifies a natural number with a block number and a
 position inside that block. `Nat.piDivModEquiv` does this for each entry of a tuple.
-`Int.winPow` and `Int.winIdx` compute the quotient and remainder of a translated finite index.
+`Int.addFinDiv` and `Int.addFinMod` compute the quotient and remainder of a translated finite index.
 This file records the induced block permutations and compatibility of nested blocks with the
 finite-product indexing equivalence. It also computes the inverse casts along `Nat.mul_assoc`,
 `Nat.one_mul` and `Nat.mul_one` in product coordinates.
@@ -455,15 +454,49 @@ namespace Int
 variable {d : ℕ} [NeZero d]
 
 /-- Quotient of the translated finite index `a + k` by the block length `d`. -/
-def winPow (a : ℤ) (k : Fin d) : ℤ := (divModEquiv d (a + k)).1
+def addFinDiv (a : ℤ) (k : Fin d) : ℤ := (divModEquiv d (a + k)).1
 
 /-- Remainder of the translated finite index `a + k` in a block of length `d`. -/
-def winIdx (a : ℤ) (k : Fin d) : Fin d := (divModEquiv d (a + k)).2
+def addFinMod (a : ℤ) (k : Fin d) : Fin d := (divModEquiv d (a + k)).2
 
 /-- The block quotient and remainder recover the translated index. -/
-theorem winPow_mul_add_winIdx (a : ℤ) (k : Fin d) :
-    winPow a k * d + (winIdx a k).val = a + k.val := by
-  simpa only [divModEquiv_symm_apply, winPow, winIdx] using
+theorem addFinDiv_mul_add_addFinMod (a : ℤ) (k : Fin d) :
+    addFinDiv a k * d + (addFinMod a k).val = a + k.val := by
+  simpa only [divModEquiv_symm_apply, addFinDiv, addFinMod] using
     (divModEquiv d).symm_apply_apply (a + k.val)
+
+/-- The quotient of the translated finite index is its integer division by `d`. -/
+theorem addFinDiv_eq (a : ℤ) (k : Fin d) : addFinDiv a k = (a + k) / d := (rfl)
+
+/-- The remainder, read as an integer, is the Euclidean remainder of the translated index. -/
+theorem coe_addFinMod (a : ℤ) (k : Fin d) : ((addFinMod a k : ℕ) : ℤ) = (a + k) % d := by
+  have h := addFinDiv_mul_add_addFinMod a k
+  rw [addFinDiv_eq] at h
+  have he := Int.ediv_mul_add_emod (a + k) d
+  omega
+
+/-- Any decomposition of the translated index with a finite remainder is the canonical one. -/
+theorem addFinDiv_addFinMod_unique (a : ℤ) (k : Fin d) {m : ℤ} {j : Fin d}
+    (h : m * d + j = a + k) : m = addFinDiv a k ∧ j = addFinMod a k := by
+  have h' : (divModEquiv d).symm (m, j) = a + k := by
+    rw [divModEquiv_symm_apply, h]
+  exact Prod.mk.inj ((divModEquiv d).symm_apply_eq.mp h')
+
+/-- At offset zero, every finite index has quotient zero. -/
+@[simp] theorem addFinDiv_zero (k : Fin d) : addFinDiv 0 k = 0 :=
+  (addFinDiv_addFinMod_unique 0 k (m := 0) (j := k) (by simp)).1.symm
+
+/-- At offset zero, the remainder is the original finite index. -/
+@[simp] theorem addFinMod_zero (k : Fin d) : addFinMod 0 k = k :=
+  (addFinDiv_addFinMod_unique 0 k (m := 0) (j := k) (by simp)).2.symm
+
+/-- The remainder and quotient together determine the finite index at a fixed offset. -/
+theorem addFinMod_addFinDiv_injective (a : ℤ) :
+    Function.Injective fun k : Fin d ↦ (addFinMod a k, addFinDiv a k) := by
+  intro k l h
+  obtain ⟨hmod, hdiv⟩ := Prod.mk.inj h
+  have hk := addFinDiv_mul_add_addFinMod a k
+  rw [hmod, hdiv, addFinDiv_mul_add_addFinMod] at hk
+  exact Fin.ext (by omega)
 
 end Int
