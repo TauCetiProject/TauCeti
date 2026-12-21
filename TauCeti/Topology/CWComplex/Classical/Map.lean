@@ -14,7 +14,8 @@ import TauCeti.Topology.Category.TopCat.Subspace
 A cellular map preserves the skeletal filtration of a relative CW complex. This condition
 ensures that the map restricts to each skeleton and to each consecutive skeletal pair, the
 restrictions used to act on cellular chains, with commuting squares inducing commuting skeletal
-restrictions (`TauCeti.skeletonMap_comm`, `TauCeti.skeletonMap_univ_comm`). On `Set.univ`,
+restrictions (`TauCeti.skeletonMap_comm`, `TauCeti.skeletonMap_univ_comm`); it sends each
+`p`-skeleton into the `p`-skeleton (`TauCeti.IsCellular.mapsTo_skeleton`). On `Set.univ`,
 `TauCeti.isCellular_univ_iff` characterizes cellularity via `Set.MapsTo` on skeleta. A map carrying
 the base into the base and the characteristic map of every cell onto the characteristic map of a
 cell of the same dimension is cellular (`TauCeti.isCellular_of_map_eq`,
@@ -51,6 +52,16 @@ lemma IsCellular.comp {C'' : Set Z} [RelCWComplex C'' F]
     {f : TopCat.of C ⟶ TopCat.of C'} {g : TopCat.of C' ⟶ TopCat.of C''}
     (hf : IsCellular C C' f) (hg : IsCellular C' C'' g) :
     IsCellular C C'' (f ≫ g) := fun n _ hx ↦ hg n (hf n hx)
+
+variable {C C'} in
+/-- A cellular map sends the `p`-skeleton into the `p`-skeleton. -/
+lemma IsCellular.mapsTo_skeleton {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
+    (p : ℕ) :
+    Set.MapsTo f {x : C | x.val ∈ skeleton C (p : ℕ∞)} {y : C' | y.val ∈ skeleton C' (p : ℕ∞)} := by
+  -- The `p`-skeleton is by definition the `(< p + 1)`-skeleton.
+  intro x hx
+  have h := hf (p + 1) (x := x) (by rwa [Nat.cast_succ])
+  rwa [Nat.cast_succ] at h
 
 /-- A map of relative CW complexes carrying the base into the base and the characteristic map of
 every cell onto the characteristic map of a cell of the same dimension, on the closed unit ball,
