@@ -75,7 +75,7 @@ When `μ` is proper and the levels are connected, the Liouville volumes of the r
 `P ⧸ G` of presentations `P` of the levels are given by one polynomial over a star-shaped set of
 regular values (`exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval`, in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`). Together with the orbit spaces as reduced spaces, this makes
-the density a polynomial on convex sets of free values
+the density a polynomial on star-shaped sets of free values
 (`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.PolynomialDensity`). Showing that the
 critical values form a null set is not part of this file.
 
@@ -129,18 +129,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-! ### Gluing the local formula over the levels -/
-
-omit [FiniteDimensional ℝ E] in
-/-- Vectors `Rᵢ` dual to a basis `B` of `𝔤*`, scaled by `2π`, span `𝔤`. -/
-private theorem span_range_two_pi_smul_eq_top (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0) :
-    Submodule.span ℝ (range fun i ↦ (2 * Real.pi) • R i) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun ξ ↦ ?_
-  rw [← B.sum_apply_smul_eq_of_dual hRB ξ]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  have := Submodule.smul_mem _ (B i ξ * (2 * Real.pi)⁻¹)
-    (Submodule.subset_span (R := ℝ) (mem_range_self (f := fun i ↦ (2 * Real.pi) • R i) i))
-  rwa [smul_smul, inv_mul_cancel_right₀ Real.two_pi_pos.ne'] at this
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [T2Space G]
   [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E''] in
@@ -422,7 +410,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
     rw [hne, Measure.restrict_empty, Measure.map_zero, h0, withDensity_zero, Measure.map_zero,
       smul_zero]
   have : CompactSpace G := compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp
-    (span_range_two_pi_smul_eq_top B hRB) hper
+    (by rw [Set.range_smul, Submodule.span_smul_eq_of_isUnit _ _ Real.two_pi_pos.ne'.isUnit,
+      B.span_range_eq_top_of_dual hRB]) hper
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   have hdim : finrank ℝ E' = 2 * (r + finrank ℝ E) := by

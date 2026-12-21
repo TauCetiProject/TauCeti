@@ -34,9 +34,11 @@ Moreover, any evaluation-like map recovering continuous linear functionals is in
 continuous linear involution negates is normalized by a continuous functional that the involution
 also negates (`SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive`).
 
-A basis `B` of the continuous dual whose covectors are dual to vectors `vᵢ` expands every covector
-`y` as `∑ⱼ y(vⱼ) Bⱼ` (`Module.Basis.sum_apply_smul_self_eq_of_dual`) and, when the dual separates
-points, every vector `ξ` as `∑ᵢ Bᵢ(ξ) vᵢ` (`Module.Basis.sum_apply_smul_eq_of_dual`).
+A basis `B` of the continuous dual whose covectors are dual to vectors `vᵢ` gives every covector
+`y` the coordinates `y(vⱼ)` (`Module.Basis.repr_apply_eq_of_dual`), so `y = ∑ⱼ y(vⱼ) Bⱼ`
+(`Module.Basis.sum_apply_smul_self_eq_of_dual`). When the dual separates points, the `vᵢ` span
+(`Module.Basis.span_range_eq_top_of_dual`) and form a basis (`Module.Basis.ofDual`), in which every
+vector `ξ` is `∑ᵢ Bᵢ(ξ) vᵢ` (`Module.Basis.sum_apply_smul_eq_of_dual`).
 
 For two distinct lines in a subspace, an ambient continuous functional vanishes on the first
 but not the second (`Projectivization.exists_strongDual_apply_eq_zero_and_apply_ne_zero`).
@@ -116,16 +118,23 @@ namespace Module.Basis
 variable {R E ι : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   [AddCommGroup E] [TopologicalSpace E] [Module R E] [Fintype ι] [DecidableEq ι]
 
+omit [Fintype ι] in
+/-- **The coordinates of a covector in a dual basis are its values.** If the covectors of a basis
+`B` of the continuous dual are dual to the vectors `vᵢ`, the `j`-th coordinate of a covector `y` in
+`B` is `y(vⱼ)`. -/
+theorem repr_apply_eq_of_dual [Finite ι] (B : Basis ι R (StrongDual R E)) {v : ι → E}
+    (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) (y : StrongDual R E) (j : ι) :
+    B.repr y j = y (v j) := by
+  have := Fintype.ofFinite ι
+  conv_rhs => rw [← B.sum_repr y]
+  simp [-Module.Basis.sum_repr, hB]
+
 /-- **A basis of the continuous dual expands covectors.** If the covectors of a basis `B` of the
 continuous dual are dual to the vectors `vᵢ`, then `∑ⱼ y(vⱼ) Bⱼ = y`. -/
 theorem sum_apply_smul_self_eq_of_dual (B : Basis ι R (StrongDual R E)) {v : ι → E}
     (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) (y : StrongDual R E) :
     ∑ j, y (v j) • B j = y := by
-  -- The values of a covector on the `vⱼ` are its coordinates in `B`.
-  have hcoord (j : ι) : y (v j) = B.repr y j := by
-    conv_lhs => rw [← B.sum_repr y]
-    simp [-Module.Basis.sum_repr, hB]
-  simp only [hcoord, B.sum_repr]
+  simp only [← B.repr_apply_eq_of_dual hB, B.sum_repr]
 
 /-- **A basis of the continuous dual expands vectors.** If continuous functionals separate points
 and the covectors of a basis `B` of the continuous dual are dual to the vectors `vᵢ`, then
@@ -140,6 +149,34 @@ theorem sum_apply_smul_eq_of_dual [SeparatingDual R E] (B : Basis ι R (StrongDu
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul] at hy
   simp [map_sum, mul_comm, hy]
+
+omit [Fintype ι] in
+/-- **Vectors dual to a basis of the continuous dual span.** If continuous functionals separate
+points and the covectors of a basis `B` of the continuous dual are dual to the vectors `vᵢ`, the
+`vᵢ` span `E`. -/
+theorem span_range_eq_top_of_dual [Finite ι] [SeparatingDual R E]
+    (B : Basis ι R (StrongDual R E)) {v : ι → E} (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) :
+    Submodule.span R (Set.range v) = ⊤ := by
+  have := Fintype.ofFinite ι
+  exact Submodule.eq_top_iff'.2 fun ξ ↦ B.sum_apply_smul_eq_of_dual hB ξ ▸
+    Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+
+omit [Fintype ι] in
+/-- **The basis dual to a basis of the continuous dual.** If continuous functionals separate points
+and the covectors of a basis `B` of the continuous dual are dual to the vectors `vᵢ`, the `vᵢ` form
+a basis of `E` (`Module.Basis.coe_ofDual`). -/
+noncomputable def ofDual [Finite ι] [SeparatingDual R E] (B : Basis ι R (StrongDual R E))
+    {v : ι → E} (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) : Basis ι R E :=
+  .mk (.of_pairwise_dual_eq_zero_one v (fun i ↦ (B i : E →ₗ[R] R))
+    (fun i j hij ↦ by simp [hB, Ne.symm hij]) fun i ↦ by simp [hB])
+    (B.span_range_eq_top_of_dual hB).ge
+
+omit [Fintype ι] in
+/-- The vectors of the basis `Module.Basis.ofDual` are the `vᵢ`. -/
+@[simp]
+theorem coe_ofDual [Finite ι] [SeparatingDual R E] (B : Basis ι R (StrongDual R E)) {v : ι → E}
+    (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) : ⇑(B.ofDual hB) = v :=
+  Basis.coe_mk _ _
 
 end Module.Basis
 
