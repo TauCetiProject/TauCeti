@@ -23,8 +23,8 @@ each `αⱼ` by `dⱼhⱼ` gives such a `y`, because `dᵢaᵢⱼ` is symmetric.
 
 ## Main results
 
-* `TauCeti.CartanDatum.exists_isTwoRho_of_mem_span_root`: existence of `y` from a vector of the root
-  lattice pairing to `2` with every simple coroot.
+* `TauCeti.CartanDatum.exists_isTwoRho_of_mem_span_root`: existence of `y` in the
+  coroot lattice from a vector of the root lattice pairing to `2` with every simple coroot.
 -/
 
 public section
@@ -43,30 +43,35 @@ theorem isTwoRho_iff {y : Y} :
     D.IsTwoRho y ↔ ∀ i, D.pairing (D.root i) y = 2 * D.symmetrizer i :=
   Iff.rfl
 
-/-- For `x` in the root lattice there is `y` with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for all `i`. -/
+/-- For `x` in the root lattice there is `y` in the coroot lattice with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for
+all `i`. -/
 theorem exists_pairing_root_eq_symmetrizer_mul {x : X}
     (hx : x ∈ Submodule.span ℤ (Set.range D.root)) :
-    ∃ y : Y, ∀ i, D.pairing (D.root i) y = D.symmetrizer i * D.pairing x (D.coroot i) := by
+    ∃ y ∈ Submodule.span ℤ (Set.range D.coroot),
+      ∀ i, D.pairing (D.root i) y = D.symmetrizer i * D.pairing x (D.coroot i) := by
   induction hx using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨j, rfl⟩ := hx
-    refine ⟨D.symmetrizer j • D.coroot j, fun i => ?_⟩
+    refine ⟨D.symmetrizer j • D.coroot j,
+      Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨j, rfl⟩), fun i => ?_⟩
     rw [map_nsmul, nsmul_eq_mul, D.symmetrizer_mul_pairing]
-  | zero => exact ⟨0, fun i => by simp⟩
+  | zero => exact ⟨0, zero_mem _, fun i => by simp⟩
   | add x x' _ _ hx hx' =>
-    obtain ⟨y, hy⟩ := hx
-    obtain ⟨y', hy'⟩ := hx'
-    exact ⟨y + y', fun i => by rw [map_add, hy, hy', map_add, LinearMap.add_apply, mul_add]⟩
+    obtain ⟨y, hys, hy⟩ := hx
+    obtain ⟨y', hys', hy'⟩ := hx'
+    exact ⟨y + y', add_mem hys hys', fun i => by
+      rw [map_add, hy, hy', map_add, LinearMap.add_apply, mul_add]⟩
   | smul c x _ hx =>
-    obtain ⟨y, hy⟩ := hx
-    exact ⟨c • y, fun i => by
+    obtain ⟨y, hys, hy⟩ := hx
+    exact ⟨c • y, Submodule.smul_mem _ c hys, fun i => by
       rw [map_smul, hy, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm]⟩
 
-/-- A vector of the root lattice pairing to `2` with every simple coroot gives a coweight
-representing `2ρ`. -/
+/-- A vector of the root lattice pairing to `2` with every simple coroot gives an element of the
+coroot lattice representing `2ρ`. -/
 theorem exists_isTwoRho_of_mem_span_root {x : X} (hx : x ∈ Submodule.span ℤ (Set.range D.root))
-    (h : ∀ i, D.pairing x (D.coroot i) = 2) : ∃ y, D.IsTwoRho y := by
-  obtain ⟨y, hy⟩ := exists_pairing_root_eq_symmetrizer_mul hx
-  exact ⟨y, fun i => by rw [hy, h, mul_comm]⟩
+    (h : ∀ i, D.pairing x (D.coroot i) = 2) :
+    ∃ y ∈ Submodule.span ℤ (Set.range D.coroot), D.IsTwoRho y := by
+  obtain ⟨y, hys, hy⟩ := exists_pairing_root_eq_symmetrizer_mul hx
+  exact ⟨y, hys, fun i => by rw [hy, h, mul_comm]⟩
 
 end TauCeti.CartanDatum
