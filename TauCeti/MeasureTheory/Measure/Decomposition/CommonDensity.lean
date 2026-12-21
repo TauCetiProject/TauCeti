@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # Densities against a common measure, and normalizing a density
@@ -144,13 +145,8 @@ theorem MeasureTheory.exists_unitInterval_density {Θ X : Type*} [Countable Θ] 
     simp only [μ, Measure.sum_apply _ MeasurableSet.univ, smul_apply, ENNReal.smul_def,
       smul_eq_mul, mul_comm]
   have hle (θ : Θ) : c θ • P θ ≤ μ := Measure.le_sum (fun θ ↦ c θ • P θ) θ
-  refine ⟨μ, c, fun x θ ↦ projIcc 0 1 zero_le_one ((c θ • P θ).rnDeriv μ x).toReal, hμ, hc,
-    Measurable.of_eval fun θ ↦ continuous_projIcc.measurable.comp
-      (Measure.measurable_rnDeriv _ _).ennreal_toReal, fun θ ↦ ?_⟩
-  conv_lhs =>
-    rw [← Measure.withDensity_rnDeriv_eq _ _ (Measure.absolutelyContinuous_of_le (hle θ))]
-  refine withDensity_congr_ae ?_
-  filter_upwards [Measure.rnDeriv_le_one_of_le (hle θ)] with x hx
-  rw [Pi.one_apply] at hx
-  rw [projIcc_of_mem zero_le_one ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one
-    (by simpa using hx)⟩, ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hx)]
+  choose f hf hf₀ hf₁ heq using fun θ ↦
+    Measure.exists_eq_withDensity_of_le_smul (μ := c θ • P θ) (ν := μ) (M := 1)
+      zero_le_one (by simpa using hle θ)
+  exact ⟨μ, c, fun x θ ↦ ⟨f θ x, hf₀ θ x, hf₁ θ x⟩, hμ, hc,
+    Measurable.of_eval fun θ ↦ (hf θ).subtype_mk, heq⟩

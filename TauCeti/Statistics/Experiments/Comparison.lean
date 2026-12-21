@@ -139,10 +139,8 @@ theorem IsMoreInformative.restrict (h : IsMoreInformative P Q) (s : Set Θ) :
 observation space of `P` is empty. -/
 theorem IsMoreInformative.isEmpty [IsEmpty Y] (h : IsMoreInformative P Q) : IsEmpty X := by
   obtain ⟨δ, hδ, -⟩ := (isMoreInformative_iff P Q).1 h 0 0 ⟨0, fun _ a ↦ a.elim0⟩
-    (Kernel.const Y 0) ⟨fun y ↦ isEmptyElim y⟩
-  refine ⟨fun x ↦ ?_⟩
-  have h1 : δ x univ = 1 := (hδ.isProbabilityMeasure x).measure_univ
-  simp [univ_eq_empty_iff.2 (inferInstance : IsEmpty (Fin 0))] at h1
+    (Kernel.const Y 0) inferInstance
+  exact ⟨fun x ↦ (nonempty_of_isProbabilityMeasure (δ x)).elim fun a ↦ a.elim0⟩
 
 end Definition
 
@@ -203,12 +201,8 @@ private theorem IsMoreInformative.exists_comp_eq_map_simpleFunc (h : IsMoreInfor
   let e := s.range.equivFin
   let q : Y → Fin s.range.card := fun y ↦ e ⟨s y, s.mem_range_self y⟩
   have hq : Measurable q := by
-    refine measurable_to_countable' fun a ↦ ?_
-    have : q ⁻¹' {a} = s ⁻¹' {((e.symm a : s.range) : E)} := by
-      ext y
-      simp only [mem_preimage, mem_singleton_iff, q, ← Equiv.eq_symm_apply, Subtype.ext_iff]
-    rw [this]
-    exact s.measurableSet_fiber _
+    let : MeasurableSpace E := ⊤
+    exact (measurable_of_finite e).comp (s.measurable.codRestrict s.mem_range_self)
   have hr : Measurable fun a ↦ ((e.symm a : s.range) : E) := measurable_of_countable _
   obtain ⟨δ', hδ', hδ⟩ := h.exists_comp_eq_of_finite (Kernel.deterministic q hq)
   refine ⟨δ'.map fun a ↦ ((e.symm a : s.range) : E), Kernel.IsMarkovKernel.map _ hr,
@@ -234,7 +228,7 @@ theorem isMoreInformative_iff_isGarbling {Θ X Y : Type*} [Countable Θ] [Measur
   refine ⟨fun h ↦ ?_, IsGarbling.isMoreInformative⟩
   rcases isEmpty_or_nonempty Y with hY | hY
   · have := h.isEmpty
-    exact (isGarbling_iff P Q).2 ⟨Kernel.const X 0, ⟨fun x ↦ isEmptyElim x⟩,
+    exact (isGarbling_iff P Q).2 ⟨Kernel.const X 0, inferInstance,
       fun θ ↦ Subsingleton.elim _ _⟩
   let e : Y → unitInterval := unitInterval.sigmoid ∘ embeddingReal Y
   have he : MeasurableEmbedding e := measurableEmbedding_sigmoid_comp_embeddingReal Y
