@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.MinimalResidual
-public import TauCeti.Analysis.Normed.Ring.StableSequence
+public import TauCeti.Analysis.Matrix.ConditionNumber
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
-import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Residual bounds for GMRES with a non-normal matrix
@@ -35,8 +34,6 @@ such a step applied to the previous one.
 
 ## Main results
 
-* `Matrix.l2_opNorm_aeval_le_conditionNumber_mul`: `‖p(A)‖ ≤ κ(V) M` if `A = V diag(d) V⁻¹` and
-  `|p(d i)| ≤ M` for every `i`.
 * `Matrix.IsGMRESIterate.energyNorm_one_residual_le_conditionNumber`: the bound for diagonalizable
   matrices.
 * `Matrix.exists_energyNorm_one_sub_smul_mulVec_le`: the one-step estimate
@@ -69,26 +66,6 @@ namespace Matrix
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
 
 /-! ### Diagonalizable matrices -/
-
-/-- If `A = V diag(d) V⁻¹` with `V` invertible and `|p(d i)| ≤ M` for every `i`, then the spectral
-norm of `p(A)` is at most `κ(V) M`. -/
-theorem l2_opNorm_aeval_le_conditionNumber_mul {V : Matrix ι ι 𝕜} (hV : IsUnit V) {d : ι → 𝕜}
-    (hA : A = V * diagonal d * V⁻¹) {p : 𝕜[X]} {M : ℝ} (hM : ∀ i, ‖p.eval (d i)‖ ≤ M) :
-    ‖aeval A p‖ ≤ TauCeti.conditionNumber V * M := by
-  have hdet := (isUnit_iff_isUnit_det V).1 hV
-  have hAV : A * V = V * diagonal d := by rw [hA, nonsing_inv_mul_cancel_right _ _ hdet]
-  have hp : aeval A p = V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹ := by
-    rw [← aeval_diagonal, ← aeval_mul_eq_mul_aeval hAV, mul_nonsing_inv_cancel_right _ _ hdet]
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [TauCeti.conditionNumber_def, norm_of_subsingleton]
-  have hdiag : ‖(diagonal fun i ↦ p.eval (d i) : Matrix ι ι 𝕜)‖ ≤ M := by
-    rw [l2_opNorm_diagonal]
-    exact (pi_norm_le_iff_of_nonempty _).2 hM
-  rw [hp, TauCeti.conditionNumber_def, ← nonsing_inv_eq_ringInverse]
-  calc ‖V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹‖
-      ≤ ‖V‖ * ‖(diagonal fun i ↦ p.eval (d i) : Matrix ι ι 𝕜)‖ * ‖V⁻¹‖ := norm_mul₃_le
-    _ ≤ ‖V‖ * M * ‖V⁻¹‖ := by gcongr
-    _ = ‖V‖ * ‖V⁻¹‖ * M := mul_right_comm _ _ _
 
 /-- **The bound for diagonalizable matrices.** Let `A = V diag(d) V⁻¹` with `V` invertible. If a
 polynomial `p` of degree at most `k` with `p(0) = 1` satisfies `|p(d i)| ≤ M` for every `i`, then

@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.MatrixFunction.CircleIntegral
-public import TauCeti.Analysis.Normed.Ring.StableSequence
+public import TauCeti.Analysis.Matrix.ConditionNumber
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Normal
 
 /-!
@@ -86,17 +85,10 @@ theorem norm_primaryFunction_sub_le_of_diagonal {𝕜 : Type*} [RCLike 𝕜] {A 
     {d : n → 𝕜} (hZ : IsUnit Z) (hA : A = Z * diagonal d * Z⁻¹) (jet jet' : 𝕜 → ℕ → 𝕜) :
     ‖primaryFunction A jet - primaryFunction A jet'‖ ≤
       conditionNumber Z * ⨆ i, ‖jet (d i) 0 - jet' (d i) 0‖ := by
-  have hD : ‖diagonal fun i ↦ jet (d i) 0 - jet' (d i) 0‖ ≤ ⨆ i, ‖jet (d i) 0 - jet' (d i) 0‖ :=
-    l2_opNorm_diagonal_le (Real.iSup_nonneg fun _ ↦ norm_nonneg _)
-      (le_ciSup (Set.finite_range _).bddAbove)
-  calc ‖primaryFunction A jet - primaryFunction A jet'‖
-      = ‖Z * diagonal (fun i ↦ jet (d i) 0 - jet' (d i) 0) * Z⁻¹‖ := by
-        rw [primaryFunction_sub_eq_conj_diagonal hZ hA]
-    _ ≤ ‖Z‖ * (⨆ i, ‖jet (d i) 0 - jet' (d i) 0‖) * ‖Z⁻¹‖ :=
-        norm_mul_le_of_le (norm_mul_le_of_le le_rfl hD) le_rfl
-    _ = conditionNumber Z * ⨆ i, ‖jet (d i) 0 - jet' (d i) 0‖ := by
-        rw [conditionNumber_def, nonsing_inv_eq_ringInverse]
-        ring
+  rw [primaryFunction_sub_eq_conj_diagonal hZ hA, ← Polynomial.aeval_X (R := 𝕜) (Z * _ * Z⁻¹)]
+  refine l2_opNorm_aeval_le_conditionNumber_mul hZ rfl fun i ↦ ?_
+  rw [Polynomial.eval_X]
+  exact le_ciSup (Set.finite_range fun j ↦ ‖jet (d j) 0 - jet' (d j) 0‖).bddAbove i
 
 /-- **Normal matrices.** For a normal matrix `A`, `‖f(A) - g(A)‖` in the spectral norm is the
 largest `|f(μ) - g(μ)|` over the eigenvalues `μ` of `A`. Here `f` and `g` are given by the jets
