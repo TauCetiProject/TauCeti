@@ -13,19 +13,13 @@ public import TauCeti.Logic.Modal.System
 # Canonicity of the Geach schemas
 
 In the canonical model of a set `Ax` of extra axioms, `n` steps of the canonical relation lead from
-`Γ` to `Δ` exactly when `Δ` contains `φ` whenever `Γ` contains `□ⁿφ`, and exactly when `Γ`
-contains `◇ⁿφ` whenever `Δ` contains `φ`. With these descriptions, the Geach axiom
+`Γ` to `Δ` exactly when `Δ` contains `φ` whenever `Γ` contains `□ⁿφ`
+(`TauCeti.Modal.relPow_canonicalRel_iff`). With this description, the Geach axiom
 `◇ʰ□ⁱφ → □ʲ◇ᵏφ` makes the canonical relation `(h, i, j, k)`-convergent: the two sets of formulas
 that a common successor of `y` and `z` must contain are jointly consistent.
 
 ## Main statements
 
-* `TauCeti.Modal.box_iterate_mem_iff_forall_relPow_canonicalRel` and
-  `TauCeti.Modal.dia_iterate_mem_iff_exists_relPow_canonicalRel`: `□ⁿφ` and `◇ⁿφ` belong to a
-  canonical world exactly when `φ` belongs to all, respectively some, of the worlds `n` steps away.
-* `TauCeti.Modal.relPow_canonicalRel_iff` and
-  `TauCeti.Modal.relPow_canonicalRel_iff_forall_dia_iterate_mem`: `n`-step canonical accessibility
-  in terms of `□ⁿ` and of `◇ⁿ`.
 * `TauCeti.Modal.convergent_canonicalRel`: if every instance of the Geach schema with parameters
   `(h, i, j, k)` is a theorem, the canonical relation is `(h, i, j, k)`-convergent.
 
@@ -46,60 +40,7 @@ namespace TauCeti.Modal
 
 open Formula Relation
 
-variable {α : Type u} {Ax : Set (Formula α)} {Γ Δ : CanonicalWorld Ax} {φ : Formula α} {n : ℕ}
-
-/-- `□ⁿφ` belongs to a canonical world exactly when `φ` belongs to every world reached from it in
-`n` canonical steps. -/
-theorem box_iterate_mem_iff_forall_relPow_canonicalRel :
-    box^[n] φ ∈ Γ.val ↔ ∀ Δ, relPow (canonicalRel Ax) n Γ Δ → φ ∈ Δ.val := by
-  rw [← sat_canonical_iff, sat_box_iterate]
-  simp only [sat_canonical_iff]
-
-/-- `◇ⁿφ` belongs to a canonical world exactly when `φ` belongs to some world reached from it in
-`n` canonical steps. -/
-theorem dia_iterate_mem_iff_exists_relPow_canonicalRel :
-    dia^[n] φ ∈ Γ.val ↔ ∃ Δ, relPow (canonicalRel Ax) n Γ Δ ∧ φ ∈ Δ.val := by
-  rw [← sat_canonical_iff, sat_dia_iterate]
-  simp only [sat_canonical_iff]
-
-/-- `n` canonical steps lead from `Γ` to `Δ` exactly when `Γ` contains `◇ⁿφ` for every `φ` in
-`Δ`. -/
-theorem relPow_canonicalRel_iff_forall_dia_iterate_mem :
-    relPow (canonicalRel Ax) n Γ Δ ↔ ∀ φ ∈ Δ.val, dia^[n] φ ∈ Γ.val := by
-  refine ⟨fun h φ hφ => dia_iterate_mem_iff_exists_relPow_canonicalRel.mpr ⟨Δ, h, hφ⟩,
-    fun h => ?_⟩
-  induction n generalizing Γ with
-  | zero =>
-    rw [relPow_zero]
-    exact ((isMaxConsistent_iff_maximal.mp Δ.property).eq_of_subset Γ.property.consistent h
-      |> Subtype.ext).symm
-  | succ n ih =>
-    have hΔ : ∀ φ, Derives Ax Δ.val φ → φ ∈ Δ.val := fun _ hd => Δ.property.derives_iff.mp hd
-    have hc : Consistent Ax (box ⁻¹' Γ.val ∪ dia^[n] '' Δ.val) := by
-      refine consistent_iff.mpr fun hd => ?_
-      obtain ⟨_, ⟨χ, hχ, rfl⟩, hd⟩ := hd.exists_imp_of_union
-        ((nonempty_of_forall_derives_mem hΔ).image _)
-        (directedOn_image.mpr ((directedOn_of_forall_derives_mem hΔ).mono
-          fun _ _ hab => Proves.dia_iterate_imp_dia_iterate n hab))
-      rw [← neg_def] at hd
-      have hdia := h χ hχ
-      rw [Function.iterate_succ_apply', dia_def, Γ.property.neg_mem_iff] at hdia
-      exact hdia (Γ.property.derives_iff.mp hd.box)
-    obtain ⟨Θ, hsub, hΘ⟩ := exists_isMaxConsistent_of_consistent hc
-    exact relPow_succ_iff.mpr ⟨⟨Θ, hΘ⟩, canonicalRel_iff.mpr fun ψ hψ => hsub (Or.inl hψ),
-      ih fun φ hφ => hsub (Or.inr ⟨φ, hφ, rfl⟩)⟩
-
-/-- `n` canonical steps lead from `Γ` to `Δ` exactly when `Δ` contains `φ` whenever `Γ` contains
-`□ⁿφ`. For `n = 1` this is the definition of `canonicalRel`. -/
-theorem relPow_canonicalRel_iff :
-    relPow (canonicalRel Ax) n Γ Δ ↔ ∀ φ, box^[n] φ ∈ Γ.val → φ ∈ Δ.val := by
-  refine ⟨fun h φ hφ => box_iterate_mem_iff_forall_relPow_canonicalRel.mp hφ Δ h, fun h => ?_⟩
-  refine relPow_canonicalRel_iff_forall_dia_iterate_mem.mpr fun φ hφ => ?_
-  by_contra hn
-  refine Δ.property.neg_mem_iff.mp (h _ ?_) hφ
-  refine box_iterate_mem_iff_forall_relPow_canonicalRel.mpr fun Θ hΘ => ?_
-  exact Θ.property.neg_mem_iff.mpr fun hΘφ =>
-    hn (dia_iterate_mem_iff_exists_relPow_canonicalRel.mpr ⟨Θ, hΘ, hΘφ⟩)
+variable {α : Type u} {Ax : Set (Formula α)}
 
 /-- **Canonicity of the Geach schemas.** If every instance of `◇ʰ□ⁱφ → □ʲ◇ᵏφ` is a theorem, the
 canonical relation is `(h, i, j, k)`-convergent. -/

@@ -33,6 +33,8 @@ can make every instance of T true.
 * `TauCeti.Modal.frameValid_box_imp_iff`, `frameValid_box_imp_box_box_iff`,
   `frameValid_imp_box_dia_iff`, `frameValid_dia_imp_box_dia_iff` and `frameValid_box_imp_dia_iff`:
   the cases T, 4, B, 5 and D.
+* `TauCeti.Modal.ModalSystem.frameClass_iff_forall_convergent`: the frame class of each of K, T,
+  K4, S4, KTB and S5 is the class of frames convergent for each of its Geach parameter tuples.
 
 ## References
 
@@ -123,5 +125,15 @@ theorem frameValid_box_imp_dia_iff (R : W → W → Prop) (p : α) :
     FrameValid R (imp (box (var p)) (var p).dia) ↔ ∀ x, ∃ y, R x y := by
   simpa only [geachFormula_def, Function.iterate_zero, Function.iterate_one, id_eq,
     convergent_iff_serial] using frameValid_geachFormula_var_iff R 0 1 0 1 p
+
+namespace ModalSystem
+
+/-- The frame class of each classical system is the class of frames convergent for each of its
+Geach parameter tuples. -/
+theorem frameClass_iff_forall_convergent (L : ModalSystem) (R : W → W → Prop) :
+    L.frameClass W R ↔ ∀ t ∈ L.geachParameters, Convergent t.1 t.2.1 t.2.2.1 t.2.2.2 R := by
+  cases L <;> simp [equivalence_iff_convergent]
+
+end ModalSystem
 
 end TauCeti.Modal
