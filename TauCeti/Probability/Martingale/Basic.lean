@@ -83,7 +83,8 @@ later martingale increment has mean zero when the product is integrable
 (`MeasureTheory.Martingale.integral_mul_sub_eq_zero`), with a Banach-valued scalar-action form
 `MeasureTheory.Martingale.integral_smul_sub_eq_zero`. Martingale values inherit deterministic
 norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
-(`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`).
+(`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`), and for
+`p ≥ 1` their `Lᵖ` seminorms increase with time (`MeasureTheory.Martingale.eLpNorm_mono`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -467,6 +468,11 @@ theorem Martingale.exists_finiteDimensional_martingale {𝕜 : Type*} [RCLike �
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (X j) p μ) : MemLp (X i) p μ :=
   (hj.condExp (m := ℱ i) hp).ae_eq (hX.condExp_ae_eq hij)
+
+/-- For `p ≥ 1`, the `Lᵖ` seminorms of the values of a martingale increase with time. -/
+theorem Martingale.eLpNorm_mono (hX : Martingale X ℱ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    Monotone fun t ↦ eLpNorm (X t) p μ := fun _ t hst ↦
+  (eLpNorm_congr_ae (hX.condExp_ae_eq hst)).symm.trans_le (eLpNorm_condExp_le_eLpNorm (X t) hp)
 
 omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at

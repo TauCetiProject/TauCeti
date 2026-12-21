@@ -576,12 +576,9 @@ theorem eLpNorm_iSup_eNorm_le {𝒢 : Filtration ℕ m0} [SigmaFiniteFiltration 
     {g : ℕ → Ω → E} (hg : MartingaleOnCover g 𝒢 μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ n, ‖g n ω‖ₑ) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * ⨆ n, eLpNorm (g n) (ENNReal.ofReal p) μ := by
-  -- Exhaust the times by the initial segments and apply monotone convergence.
-  simp_rw [← biSup_le_eq_iSup (f := fun j ↦ ‖g j _‖ₑ)]
-  rw [eLpNorm_iSup_eq_iSup_eLpNorm (f := fun N ω ↦ ⨆ j ≤ N, ‖g j ω‖ₑ)
-    (fun N ↦ ((measurable_biSup_le fun j _ ↦ (hg.stronglyAdapted j).eNorm).mono
-      (𝒢.le N) le_rfl).aemeasurable)
-    (ae_of_all _ fun ω N N' h ↦ biSup_mono fun j hj ↦ hj.trans h), ENNReal.mul_iSup]
+  rw [eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le fun N ↦
+    ((measurable_biSup_le fun j _ ↦ (hg.stronglyAdapted j).eNorm).mono
+      (𝒢.le N) le_rfl).aemeasurable, ENNReal.mul_iSup]
   exact iSup_mono fun N ↦ hg.eLpNorm_biSup_eNorm_le hp
 
 /-- **Doob's weak-type inequality for Banach-valued martingales on a cover.** For `1 ≤ p < ∞`, on a
