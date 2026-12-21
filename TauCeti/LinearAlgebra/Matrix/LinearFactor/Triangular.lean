@@ -53,13 +53,13 @@ theorem canSwap_of_blockTriangular (hr : Function.Injective r)
 theorem blockTriangular_factorSwap_fst (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
     (factorSwap X Y).1.BlockTriangular r := by
   rw [factorSwap_fst]
-  exact hX.add (blockTriangular_sylvesterSol hX hY).nonsing_inv
+  exact hX.add (blockTriangular_sylvesterSol hX hY).inv
 
 /-- The second output of `factorSwap` of two block triangular matrices is block triangular. -/
 theorem blockTriangular_factorSwap_snd (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
     (factorSwap X Y).2.BlockTriangular r := by
   rw [factorSwap_snd]
-  exact hY.sub (blockTriangular_sylvesterSol hX hY).nonsing_inv
+  exact hY.sub (blockTriangular_sylvesterSol hX hY).inv
 
 /-- For an injective ranking `r` and `BlockTriangular r` inputs with disjoint diagonals,
 `(factorSwap X Y).1` has the diagonal of `Y`. -/
