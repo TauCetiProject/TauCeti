@@ -19,7 +19,7 @@ file builds new splittings from old ones by block computations with the frames.
 
 * `TauCeti.IsotropicSplitting.reindex`: the frames `k` and `l` reindexed along `e : p ≃ p'`.
 * `TauCeti.IsotropicSplitting.reindexAmbient`: the splitting of `A` reindexed along `e : n ≃ n'`,
-  with the rows of `k`, `l` and `ι` reindexed.
+  with the rows of `k`, `l` and `ι` and the columns of the coordinates reindexed.
 * `TauCeti.IsotropicSplitting.comp`: a splitting `D₁` of `A` over `A₁` along `p` followed by a
   splitting `D₂` of `A₁` over `A₀` along `q` gives a splitting of `A` over `A₀` along `p ⊕ q`, with
   frames `(k₁, ι₁ k₂)`, `(l₁, ι₁ l₂)` and core embedding `ι₁ ι₂`. Its coordinates are computed in
@@ -134,23 +134,17 @@ def reindexAmbient (D : IsotropicSplitting A A₀ p) (e : n ≃ n') :
   isHermitian := D.isHermitian.submatrix e.symm
   isUnit_core := D.isUnit_core
   gram_kk := by
-    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_kk]
-    simp
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_kk]
   gram_ll := by
-    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ll]
-    simp
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ll]
   gram_lk := by
-    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_lk]
-    simp
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_lk]
   gram_ιι := by
-    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ιι]
-    simp
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ιι]
   gram_ιk := by
-    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ιk]
-    simp
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ιk]
   gram_ιl := by
-    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ιl]
-    simp
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ιl]
   card_eq := by rw [← Fintype.card_congr e, D.card_eq]
 
 section ReindexAmbient
@@ -162,6 +156,22 @@ variable (D : IsotropicSplitting A A₀ p) (e : n ≃ n')
 @[simp] theorem reindexAmbient_l : (D.reindexAmbient e).l = D.l.submatrix e.symm id := (rfl)
 
 @[simp] theorem reindexAmbient_ι : (D.reindexAmbient e).ι = D.ι.submatrix e.symm id := (rfl)
+
+@[simp] theorem reindexAmbient_kCoord :
+    (D.reindexAmbient e).kCoord = D.kCoord.submatrix id e.symm := by
+  rw [kCoord_def, kCoord_def, reindexAmbient_l, conjTranspose_submatrix, reindex_apply,
+    submatrix_mul_equiv]
+
+@[simp] theorem reindexAmbient_lCoord :
+    (D.reindexAmbient e).lCoord = D.lCoord.submatrix id e.symm := by
+  rw [lCoord_def, lCoord_def, reindexAmbient_k, conjTranspose_submatrix, reindex_apply,
+    submatrix_mul_equiv]
+
+@[simp] theorem reindexAmbient_ιCoord :
+    (D.reindexAmbient e).ιCoord = D.ιCoord.submatrix id e.symm := by
+  rw [ιCoord_def, ιCoord_def, reindexAmbient_ι, conjTranspose_submatrix, reindex_apply,
+    ← submatrix_id_id A₀⁻¹, ← Equiv.coe_refl, submatrix_mul_equiv, Equiv.coe_refl,
+    submatrix_mul_equiv, submatrix_id_id]
 
 end ReindexAmbient
 

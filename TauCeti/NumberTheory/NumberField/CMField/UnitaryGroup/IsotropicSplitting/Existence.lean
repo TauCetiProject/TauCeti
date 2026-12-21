@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Signature
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
@@ -45,7 +46,8 @@ Witt's theorem an isometry of `V` carries the frame of this sum to `k`.
 Ported from `New.Space.exists_splitting` in `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the splitting is assembled from the
-columns of one matrix; here it is the pullback of `TauCeti.IsotropicSplitting.removePlanes`.
+columns of one matrix; here it is the pullback of
+`TauCeti.IsotropicSplitting.removeHyperbolic`.
 
 ## References
 
@@ -73,19 +75,15 @@ private theorem exists_nonempty_isotropicSplitting {ζ₄ ζ₇ : E} (h₄ : IsP
     ∃ V₀ : FramedHermitianSpace E s₀, Nonempty (IsotropicSplitting V.gram V₀.gram p) := by
   obtain ⟨c, hc⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
   obtain ⟨V₀⟩ := nonempty_of_isPrimitiveRoot h₄ h₇ s₀
-  have h2 : (2 : E) ≠ 0 := two_ne_zero
-  have hε : algebraMap E (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E) 2⁻¹ +
-      star (algebraMap E (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E) 2⁻¹) = 1 := by
-    rw [← algebraMap_star_comm, ← map_add, star_inv₀, star_ofNat, ← two_mul,
-      mul_inv_cancel₀ h2, map_one]
-  let H := hyperbolic p (IsCMField.coe_star_mul_self_eq_neg_one hc) hε
+  have hc' := IsCMField.coe_star_mul_self_eq_neg_one hc
+  have hε := IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two (E := E)
   obtain rfl : Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀ ∘ e.symm = s := by
     rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
-  -- Landherr's theorem carries `(H_p ⊕ V₀)`, renumbered along `e`, to `V`.
-  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ ((H.sum V₀).reindex e) V
-  refine ⟨V₀, ⟨(((IsotropicSplitting.removePlanes p V₀.isHermitian_gram
-    V₀.isUnit_gram).reindexAmbient e).copy ?_ rfl).pullback ha (x₀ := 1) (by simp)⟩⟩
-  rw [gram_reindex, gram_sum, gram_hyperbolic]
+  -- Landherr's theorem carries `H_p ⊕ V₀`, renumbered along `e`, to `V`.
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ (((hyperbolic p hc' hε).sum V₀).reindex e) V
+  rw [gram_reindex] at ha
+  exact ⟨V₀, ⟨((IsotropicSplitting.removeHyperbolic hc' hε V₀ p).reindexAmbient e).pullback ha
+    (x₀ := 1) (by simp)⟩⟩
 
 /-- **Every isotropic frame is the frame of a splitting.** Let `V` be a hermitian space over `E`
 with an adelic frame, where `E` contains primitive fourth and seventh roots of unity. If the matrix
