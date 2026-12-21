@@ -106,7 +106,8 @@ def projectionChartIso (hU : IsAffineOpen U) :
     rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU,
       gradedSymmetricAlgebraSectionsGradedHom_apply F hU, AlgEquiv.symm_apply_apply]
 
-/-- The inverse sections map covers the irrelevant ideal by surjectivity. -/
+/-- The irrelevant ideal of the symmetric algebra of `Γ(F, U)` lies in the image of the
+irrelevant ideal of the graded sections under the inverse sections map. -/
 theorem irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
     (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
     HomogeneousIdeal.irrelevant

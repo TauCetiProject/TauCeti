@@ -65,6 +65,12 @@ def bundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=
   ((InvertibleSheaf.toFixedRankOne _).obj (ℒ 0)).biprod
     ((InvertibleSheaf.toFixedRankOne _).obj (ℒ (n : ℤ)))
 
+/-- The Hirzebruch bundle is the direct sum of the two indicated twisting sheaves. -/
+theorem bundle_def :
+    bundle R n = ((InvertibleSheaf.toFixedRankOne _).obj (ℒ 0)).biprod
+      ((InvertibleSheaf.toFixedRankOne _).obj (ℒ (n : ℤ))) :=
+  (rfl)
+
 /-- The isomorphism identifying the underlying sheaf of `bundle R n` with the direct sum
 `𝒪(0) ⊞ 𝒪(n)` on `ℙ¹_R`. -/
 def bundleObjIso :
@@ -194,12 +200,18 @@ def quotientInf :
     (bundle R n).obj.obj ⟶ (ℒ (n : ℤ)).obj :=
   (bundleObjIso R n).hom ≫ biprod.snd
 
+/-- In direct sum coordinates, the zero section quotient is the first projection. -/
+theorem quotientZero_def : quotientZero R n = (bundleObjIso R n).hom ≫ biprod.fst := (rfl)
+
+/-- In direct sum coordinates, the infinity section quotient is the second projection. -/
+theorem quotientInf_def : quotientInf R n = (bundleObjIso R n).hom ≫ biprod.snd := (rfl)
+
 instance epi_quotientZero : Epi (quotientZero R n) := by
-  unfold quotientZero
+  rw [quotientZero_def]
   exact epi_comp _ _
 
 instance epi_quotientInf : Epi (quotientInf R n) := by
-  unfold quotientInf
+  rw [quotientInf_def]
   exact epi_comp _ _
 
 /-- The canonical section `σ₀ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)`. -/
@@ -212,11 +224,23 @@ def sectionInf : projectiveLine R ⟶ hirzebruchSurface R n :=
   @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
     (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)
 
+/-- The zero section is the projective bundle section of `quotientZero`. -/
+theorem sectionZero_def : sectionZero R n =
+    @projectiveBundle.sectionOfQuotient (projectiveLine R) ⟨(bundle R n).obj.obj, inferInstance⟩
+      (ℒ 0) (quotientZero R n) (epi_quotientZero R n) :=
+  (rfl)
+
+/-- The infinity section is the projective bundle section of `quotientInf`. -/
+theorem sectionInf_def : sectionInf R n =
+    @projectiveBundle.sectionOfQuotient (projectiveLine R) ⟨(bundle R n).obj.obj, inferInstance⟩
+      (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n) :=
+  (rfl)
+
 /-- The zero section `σ₀` is a section of the ruling projection. -/
 @[reassoc (attr := simp)]
 theorem sectionZero_projection :
     sectionZero R n ≫ projection R n = 𝟙 (projectiveLine R) := by
-  rw [sectionZero, projection_def]
+  rw [sectionZero_def, projection_def]
   exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
     (ℒ 0) (quotientZero R n) (epi_quotientZero R n)
 
@@ -224,7 +248,7 @@ theorem sectionZero_projection :
 @[reassoc (attr := simp)]
 theorem sectionInf_projection :
     sectionInf R n ≫ projection R n = 𝟙 (projectiveLine R) := by
-  rw [sectionInf, projection_def]
+  rw [sectionInf_def, projection_def]
   exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
     (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)
 

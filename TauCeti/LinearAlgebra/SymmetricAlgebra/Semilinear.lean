@@ -174,7 +174,8 @@ noncomputable def gradedMapₛₗ (f : M →ₛₗ[φ] N) :
     gradedMapₛₗ f x = mapₛₗ f x := (rfl)
 
 /-- A semilinear equivalence induces mutually inverse graded symmetric algebra maps. -/
-theorem gradedMapₛₗ_symm_apply {ψ : S →+* R} [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
+theorem gradedMapₛₗ_symm_gradedMapₛₗ {ψ : S →+* R}
+    [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
     (e : M ≃ₛₗ[φ] N) (x : _root_.SymmetricAlgebra R M) :
     gradedMapₛₗ e.symm.toLinearMap (gradedMapₛₗ e.toLinearMap x) = x := by
   have h : (mapₛₗ e.symm.toLinearMap).comp (mapₛₗ e.toLinearMap) = RingHom.id _ :=
