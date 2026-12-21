@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
