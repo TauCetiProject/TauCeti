@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # The power series of the regular Coulomb wave
@@ -29,6 +31,10 @@ This gives the power series `F_ℓ(η, ρ) = C_ℓ(η) ∑_{k ≥ ℓ+1} A^ℓ_k
 real `ρ` and every real `η`, including `η = 0`, and the leading behaviour `F_ℓ ∼ C_ℓ ρ^{ℓ+1}` and
 `F'_ℓ ∼ (ℓ + 1) C_ℓ ρ^ℓ` at the origin (DLMF 33.5.1).
 
+Multiplying the series of `e^{iz}` and of `𝐌(ℓ + 1 + iη, 2ℓ + 2, −2iz)` and comparing coefficients
+gives each coefficient as a terminating Gauss sum (DLMF 33.6.4),
+`A^ℓ_k = (−i)^{k−ℓ−1}/(k − ℓ − 1)! · F(ℓ + 1 − k, ℓ + 1 − iη; 2ℓ + 2; 2)`.
+
 ## Main definitions
 
 * `TauCeti.coulombSeriesCoeff`: the coefficients, shifted so that
@@ -42,13 +48,18 @@ real `ρ` and every real `η`, including `η = 0`, and the leading behaviour `F_
   value `1` at `0` is `∑ A^ℓ_{ℓ+1+j} z^j`.
 * `TauCeti.hasSum_coulombFComplex`, `TauCeti.hasSum_coulombF`: the power series of the regular
   wave (DLMF 33.6.1), at complex and at real radius.
+* `TauCeti.coulombSeriesCoeff_eq_sum`: the coefficients as terminating Gauss sums (DLMF 33.6.4).
 * `TauCeti.isEquivalent_coulombF_nhds_zero`, `TauCeti.isEquivalent_deriv_coulombF_nhds_zero`:
   the behaviour of `F_ℓ` and `F'_ℓ` at the origin (DLMF 33.5.1).
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, [33.5.1](https://dlmf.nist.gov/33.5.E1) and
-  [§33.6](https://dlmf.nist.gov/33.6), equations 33.6.1–33.6.3.
+  [§33.6](https://dlmf.nist.gov/33.6), equations 33.6.1–33.6.4.
+
+The statement of DLMF 33.6.4 follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Coulomb/RhoEtaSeries/PowerSeries.lean`,
+`powerSeriesCoeff_eq_matrixHypergeometric2F1`; the proof here is different.
 -/
 
 public section
@@ -154,14 +165,16 @@ theorem differentiable_coulombFReduced (ℓ : ℕ) (η : ℝ) :
   rw [funext (coulombFReduced_def ℓ η)]
   fun_prop
 
+/-- The normalizing factor `Γ(2ℓ + 2) = (2ℓ + 1)!` of the reduced wave. -/
+private theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
+    Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
+  rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
+
 /-- `φ(0) = 1`. -/
 @[simp]
 theorem coulombFReduced_zero (ℓ : ℕ) (η : ℝ) : coulombFReduced ℓ η 0 = 1 := by
-  have hG : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1 : ℕ) ! : ℂ) := by
-    rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
-      Gamma_nat_eq_factorial]
-  have hf : ((2 * ℓ + 1 : ℕ) ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  simp [coulombFReduced_def, regularizedHGFun_zero, hG, hf]
+  have hf : ((2 * ℓ + 1)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+  simp [coulombFReduced_def, regularizedHGFun_zero, Gamma_two_mul_natCast_add_two, hf]
 
 /-- **The reduced Coulomb wave equation**: `z φ'' + (2ℓ + 2) φ' + (z − 2η) φ = 0` for
 `φ(z) = (2ℓ + 1)! e^{iz} 𝐌(ℓ + 1 + iη, 2ℓ + 2, −2iz)`, at every complex `z`. It is `−2i e^{iz}`
@@ -187,6 +200,82 @@ theorem hasSum_coulombFReduced (ℓ : ℕ) (η : ℝ) (z : ℂ) :
     HasSum (fun j ↦ (coulombSeriesCoeff ℓ η j : ℂ) * z ^ j) (coulombFReduced ℓ η z) :=
   hasSum_coulombSeriesCoeff_of_ode (differentiable_coulombFReduced ℓ η)
     (coulombFReduced_zero ℓ η) (coulombFReduced_ode ℓ η) z
+
+/-! ### The coefficients as terminating Gauss sums -/
+
+/-- The Taylor series of `φ` as the Cauchy product of the series of `(2ℓ + 1)! 𝐌(a, b, −2iz)` and of
+`e^{iz}`, with `a = ℓ + 1 + iη` and `b = 2ℓ + 2`. -/
+private theorem hasSum_coulombFReduced_antidiagonal (ℓ : ℕ) (η : ℝ) (z : ℂ) :
+    HasSum (fun n ↦ ((2 * ℓ + 1)! : ℂ) * (∑ p ∈ Finset.antidiagonal n,
+      regularizedHGFunCoeff {(ℓ : ℂ) + 1 + η * I} {2 * (ℓ : ℂ) + 2} p.1 * (-2 * I) ^ p.1 *
+        (I ^ p.2 / p.2 !)) * z ^ n) (coulombFReduced ℓ η z) := by
+  have hM := summable_norm_regularizedHGFun (a := {(ℓ : ℂ) + 1 + η * I}) (b := {2 * (ℓ : ℂ) + 2})
+    (by simp) (-2 * z * I)
+  have hE : HasSum (fun k : ℕ ↦ (z * I) ^ k / k !) (cexp (z * I)) := by
+    simpa only [exp_eq_exp_ℂ] using NormedSpace.expSeries_div_hasSum_exp (z * I)
+  have hK := hasSum_regularizedHGFun (a := {(ℓ : ℂ) + 1 + η * I}) (b := {2 * (ℓ : ℂ) + 2})
+    (by simp) (-2 * z * I)
+  have hKE := summable_mul_of_summable_norm hM
+    (NormedSpace.norm_expSeries_div_summable (𝔸 := ℂ) (z * I))
+  have h := ((hK.mul hE hKE).sum_antidiagonal).mul_left ((2 * ℓ + 1)! : ℂ)
+  rw [← mul_assoc, mul_comm _ (cexp _)] at h
+  rw [coulombFReduced_def]
+  refine h.congr_fun fun n ↦ ?_
+  rw [mul_assoc, Finset.sum_mul]
+  refine congrArg (_ * ·) (Finset.sum_congr rfl fun p hp ↦ ?_)
+  rw [← Finset.mem_antidiagonal.1 hp, pow_add, mul_right_comm (-2 : ℂ), mul_pow (-2 * I),
+    mul_pow z]
+  ring
+
+/-- The Cauchy product coefficients of `hasSum_coulombFReduced_antidiagonal` are the
+`A^ℓ_{ℓ+1+n}(η)`. -/
+private theorem factorial_mul_sum_antidiagonal (ℓ : ℕ) (η : ℝ) (n : ℕ) :
+    ((2 * ℓ + 1)! : ℂ) * ∑ p ∈ Finset.antidiagonal n,
+      regularizedHGFunCoeff {(ℓ : ℂ) + 1 + η * I} {2 * (ℓ : ℂ) + 2} p.1 * (-2 * I) ^ p.1 *
+        (I ^ p.2 / p.2 !) = coulombSeriesCoeff ℓ η n :=
+  congrFun (eq_of_forall_hasSum_mul_pow (hasSum_coulombFReduced_antidiagonal ℓ η)
+    (hasSum_coulombFReduced ℓ η)) n
+
+open scoped ComplexConjugate in
+/-- **The coefficients as terminating Gauss sums** (DLMF 33.6.4):
+`A^ℓ_{ℓ+1+j}(η) = (−i)^j/j! · F(−j, ℓ + 1 − iη; 2ℓ + 2; 2)`, the hypergeometric polynomial
+written as its finite sum. -/
+theorem coulombSeriesCoeff_eq_sum (ℓ : ℕ) (η : ℝ) (j : ℕ) :
+    (coulombSeriesCoeff ℓ η j : ℂ) = (-I) ^ j / j ! * ∑ m ∈ Finset.range (j + 1),
+      (ascPochhammer ℂ m).eval (-(j : ℂ)) * (ascPochhammer ℂ m).eval (ℓ + 1 - η * I) /
+        ((ascPochhammer ℂ m).eval (2 * (ℓ : ℂ) + 2) * m !) * 2 ^ m := by
+  have hΓ := Gamma_two_mul_natCast_add_two ℓ
+  have hf : ((2 * ℓ + 1)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+  have hb (m : ℕ) : 2 * (ℓ : ℂ) + 2 ≠ -m := by
+    intro h
+    have : ((2 * ℓ + 2 + m : ℕ) : ℂ) = 0 := by push_cast; linear_combination h
+    exact absurd this (Nat.cast_ne_zero.2 (by omega))
+  have hconj (m : ℕ) (x : ℂ) :
+      conj ((ascPochhammer ℂ m).eval x) = (ascPochhammer ℂ m).eval (conj x) := by
+    rw [← Polynomial.eval₂_at_apply, ← ascPochhammer_eval₂ (starRingEnd ℂ)]
+  -- The conjugate sum, with `i` in place of `−i`, is the sum of the product of the two series.
+  have key : (coulombSeriesCoeff ℓ η j : ℂ) = I ^ j / j ! * ∑ m ∈ Finset.range (j + 1),
+      (ascPochhammer ℂ m).eval (-(j : ℂ)) * (ascPochhammer ℂ m).eval (ℓ + 1 + η * I) /
+        ((ascPochhammer ℂ m).eval (2 * (ℓ : ℂ) + 2) * m !) * 2 ^ m := by
+    rw [← factorial_mul_sum_antidiagonal, Finset.mul_sum, Finset.mul_sum,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    refine Finset.sum_congr rfl fun m hm ↦ ?_
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hm))
+    have hΓm := Gamma_add_natCast_eq_ascPochhammer_eval_mul hb m
+    have hch : (((m + k).choose m : ℕ) : ℂ) * m ! * k ! = (m + k)! := by
+      have h := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right m k)
+      rw [Nat.add_sub_cancel_left] at h
+      exact_mod_cast h
+    have hm0 : (m ! : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
+    have hk0 : (k ! : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
+    have hmk : ((m + k)! : ℂ) ≠ 0 := by exact_mod_cast (m + k).factorial_ne_zero
+    rw [regularizedHGFunCoeff_singleton, hΓm, hΓ, Nat.add_sub_cancel_left,
+      ascPochhammer_eval_neg_natCast, mul_pow, neg_pow (2 : ℂ), pow_add]
+    field_simp
+    rw [← hch]
+    ring
+  have h := congrArg conj key
+  simpa [hconj, map_ofNat, sub_eq_add_neg] using h
 
 /-! ### The power series of the regular wave -/
 
