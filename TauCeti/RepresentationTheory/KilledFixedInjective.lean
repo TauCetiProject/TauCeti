@@ -21,6 +21,15 @@ trivially on it, and `m ↦ z • m - a • m` is injective on it.
 The condition passes to submodules (`FiniteKilledFixedInjective.of_injective`), is monotone in `n`
 and `U`, and depends on `z` only through its coset `z U`.
 
+It is the hypothesis on the coefficient module in Selmer group counts at split places. There `G` is
+the absolute Galois group of a number field, `M` a finite Galois module killed by a prime power `n`,
+`U` a subgroup cut out by the split places that acts trivially on `M`, `z ∈ G`, and `a` the value
+at `z` of the cyclotomic character modulo `n`. Together with Higman-projectivity of `M` over
+`G ⧸ U` (`TauCeti.IsHigmanProjective`), it enters the bound on the trivialised cocycles
+(`TauCeti.ContCohomology.trivializedCocycles`) and on the Selmer groups attached to the split
+places. Injectivity of `z - a` on the finite module `M` makes `z - a` surjective, so a
+homomorphism `M → μ_n` fixed by `G` vanishes: the dual module has no invariants.
+
 ## Main definitions
 
 * `TauCeti.FiniteKilledFixedInjective R n U z a M`: `M` is finite, killed by `n`, fixed by `U`,
