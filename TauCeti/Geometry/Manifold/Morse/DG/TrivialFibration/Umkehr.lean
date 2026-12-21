@@ -43,7 +43,7 @@ point. So, for a class `v` of degree `k` sent by `ψ` to `[α × b]`, the compon
 `φ_! v`, carried to the cohomology of `𝓕` by `ψ`, is
 `(-1)^(n' k) (-1)^(n (k + n' - n)) [c b(z_max) α]`, where `n` and `n'` are the dimensions of `M`
 and `M'`
-(`cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_homologyπ`).
+(`cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_crossChain`).
 For the inclusion of a point the component at its single critical point is a bijection
 (`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`), so when `ψ` is
 injective in cohomology this pins down `i_! v` through `ψ`: `ψ(m₀(i_! v))` is the class above. The
@@ -69,7 +69,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`: for a
   quasi-isomorphism of coefficients and a cycle `α` that is not a boundary, a class sent to
   `[α × b]` exists and lives over the fundamental class.
-* `cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_homologyπ`:
+* `cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_crossChain`:
   the component at the maximum of the image under `φ_!` of a class sent to `[α × b]` is
   `± [c b(z_max) α]`.
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`: the
@@ -291,7 +291,7 @@ fibration theorem, and `ψ` transport, a quasi-isomorphism
 (`TauCeti.isQuasiIso_transportLocalSystemHom`); that specialisation, and the normalisation `c = 1`,
 are not stated here. -/
 theorem
-    cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_homologyπ
+    cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_crossChain
     (hφ : φ xmax ∈ hX₁.flow.stableSet zmax) {p q k : ℤ} (hpq : p + q = k)
     {α : 𝓕.toCochainComplex.X p} {b : (𝒞).X q}
     (hα : (𝓕.toCochainComplex.d p (p + 1)).hom α = 0) (hb : ((𝒞).d q (q + 1)).hom b = 0)
@@ -334,8 +334,9 @@ theorem
     morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
       hdense₁ hθ₀ hθφ hθ g hg H Tm T
       (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax)
-      (h.chain_eq_zero_of_ne (h₀ := h₀) (h₁ := h₁) (hf₀ := hf₀) (T := T) (hxmax := hxmax)
-        (hφ := hφ) (hz := hz) ..)
+      (h.chain_eq_zero_of_mem_stableSet_of_ne h₀ h₁ hf₀ hc₀ hc₁ T
+        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) hφ
+        ((Set.equivOfEq criticalPoints_neg).injective.ne hz))
   -- The Umkehr map multiplies the component at the maximum by the class of that entry, which
   -- `ψ` carries to its action on `𝓕`, through the augmentation.
   rw [coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁

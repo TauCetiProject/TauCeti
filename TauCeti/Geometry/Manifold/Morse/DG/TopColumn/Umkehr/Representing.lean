@@ -81,8 +81,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   as multiplication by the augmentation of the chain of `T`.
 * `dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single`: the Umkehr map
   then preserves exactly the classes with nonzero component at the maximum.
-* `IsMorseSmaleMap.chain_eq_zero_of_ne`: for a Morse–Smale map, the chain of `T` from the minimum
-  `x_max` vanishes on every continuation space but the one to `z_max`.
 * `IsMorseSmaleMap.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: the same for a
   Morse–Smale map and a continuation chain system representing fundamental classes.
 * `IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: for the inclusion of a point, the
@@ -366,29 +364,6 @@ namespace IsMorseSmaleMap
 
 variable {hX₀ φ hX₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
 
-omit [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))]
-  [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-include h h₀ h₁ hf₀ hxmax in
-/-- **From the minimum, `T` lives on a single continuation space.** Let `φ` be a Morse–Smale map,
-`x_max` a critical point of `-f₀` of top index, a minimum of `f₀`, and `z_max` the critical point
-of `-f₁` whose stable manifold for `X₁` contains `φ x_max`. For every other critical point `z` of
-`-f₁` the continuation space from `x_max` to `z` is empty, so the chain of `T` on it vanishes. -/
-theorem chain_eq_zero_of_ne (hφ : φ xmax ∈ hX₁.flow.stableSet zmax)
-    {z : criticalPoints 𝓘(ℝ, E') (-f₁)} (hz : z ≠ zmax) :
-    T.chain (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg z) = 0 := by
-  have hp := hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax
-  obtain ⟨_, -, huniq⟩ :=
-    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hp
-  have hr := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-    (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (r := Set.equivOfEq criticalPoints_neg zmax) hp).2 hφ
-  -- The continuation space to `z` is empty: only the one to `z_max` is nonempty.
-  have : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁
-      (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg z)) :=
-    not_nonempty_iff.1 fun hne ↦
-      hz ((Set.equivOfEq criticalPoints_neg).injective ((huniq _ hne).trans (huniq _ hr).symm))
-  exact Subsingleton.elim _ 0
-
 include h hxmax hzmax in
 /-- **The Umkehr map of a Morse–Smale map on the component at the maximum.** Let `φ` be a
 Morse–Smale map for `(X₀, X₁)` and `T` a continuation chain system representing classes `μ` of the
@@ -453,8 +428,8 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
     NormalizedCubicalChain.augment_eq_zeroEquiv_apply _ _ u] at hc
   exact dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single hX₀ φ hX₁ h₀
     h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax
-    (fun _ _ hz ↦ h.chain_eq_zero_of_ne (h₀ := h₀) (h₁ := h₁) (hf₀ := hf₀) (T := T)
-      (hxmax := hxmax) (hφ := hφ) (hz := hz) ..) hu hc α
+    (fun _ _ hz ↦ h.chain_eq_zero_of_mem_stableSet_of_ne h₀ h₁ hf₀ hc₀ hc₁ T hp hφ
+      ((Set.equivOfEq criticalPoints_neg).injective.ne hz)) hu hc α
 
 include h hxmax hzmax in
 /-- **The shriek map of the inclusion of a point is detected by the component at the maximum.** Let
