@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 import Mathlib.Algebra.Order.Star.Rat
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # `TauCeti.IsFiniteType` is Mathlib's `Matrix.IsFiniteCartan`
@@ -36,26 +37,18 @@ vector `d` with `diagonal d * A` positive definite over `ℤ`, and `TauCeti.IsFi
 positive rational one with the symmetrization positive definite over `ℚ`. -/
 theorem isFiniteType_iff_isFiniteCartan [Fintype B] [DecidableEq B] :
     IsFiniteType A ↔ A.IsFiniteCartan := by
-  -- A rational symmetrizer becomes integral after multiplying by the product `N` of the
-  -- denominators of its entries; `posDef_map_intCast_iff` moves positive definiteness between
-  -- `ℤ` and `ℚ`.
+  -- A rational symmetrizer becomes integral after multiplying by a common denominator `N`
+  -- of its entries; `posDef_map_intCast_iff` moves positive definiteness between `ℤ` and `ℚ`.
   constructor
   · intro h
     have hA := h.isGeneralizedCartan
     obtain ⟨d, hd, hpd⟩ := h.exists_symmetrizer
-    let N : ℕ := ∏ j, (d j).den
-    have hN : (0 : ℚ) < N := Nat.cast_pos.mpr (Finset.prod_pos fun j _ ↦ (d j).den_pos)
-    have he (i : B) : ∃ e : ℤ, (e : ℚ) = N * d i :=
-      ⟨(d i).num * ∏ j ∈ Finset.univ.erase i, ((d j).den : ℤ), by
-        rw [show (N : ℚ) = (d i).den * ∏ j ∈ Finset.univ.erase i, ((d j).den : ℚ) by
-          rw [Nat.cast_prod]
-          exact (Finset.mul_prod_erase _ (fun j ↦ ((d j).den : ℚ)) (Finset.mem_univ i)).symm]
-        push_cast
-        rw [← Rat.mul_den_eq_num]
-        ring⟩
-    choose e he using he
+    obtain ⟨N, e, hN, he⟩ := Finset.univ.exists_nat_mul_eq_natCast fun i _ ↦ (hd i).le
+    replace he (i : B) : (e i : ℚ) = N * d i := (he i (Finset.mem_univ i)).symm
+    replace hN : (0 : ℚ) < N := Nat.cast_pos.mpr hN
     refine Matrix.IsFiniteCartan.mk_of_exists_posDef hA.diag hA.offDiag_nonpos
-      ⟨e, fun i ↦ by exact_mod_cast he i ▸ mul_pos hN (hd i), ?_⟩
+      ⟨fun i ↦ e i, fun i ↦ Int.natCast_pos.mpr <| Nat.cast_pos.mp <|
+        (he i).symm ▸ mul_pos hN (hd i), ?_⟩
     rw [← Matrix.posDef_map_intCast_iff]
     convert hpd.smul hN using 1
     ext i j

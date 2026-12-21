@@ -49,8 +49,8 @@ group of the realisation, which Mathlib proves finite.
   coroots of the base and the pairing of the root pairing.
 * `TauCeti.CartanDatum.IsFiniteType.mem_support_base_iff`: the simple roots of the base are the
   roots `αᵢ`.
-* `TauCeti.CartanDatum.IsFiniteType.reflection_toRealisation`,
-  `TauCeti.CartanDatum.IsFiniteType.coreflection_toRealisation`: the simple reflections of the
+* `TauCeti.CartanDatum.IsFiniteType.toRealisation_reflection`,
+  `TauCeti.CartanDatum.IsFiniteType.toRealisation_coreflection`: the simple reflections of the
   realisation are those of the datum.
 * `TauCeti.CartanDatum.IsFiniteType.map_snd_weylGroup_toRealisation`: the Weyl group of the datum
   is the image of the Weyl group of the realisation.
@@ -159,14 +159,14 @@ theorem mem_support_base_iff {j : hD.toRealisation.idx} :
 
 /-- The simple reflections of the realisation on `X` are those of the datum. -/
 @[simp]
-theorem reflection_toRealisation (i : ι) :
+theorem toRealisation_reflection (i : ι) :
     hD.toRealisation.reflection i = D.reflection i := by
   ext x
   simp [CartanMatrix.Realisation.reflection_apply, reflection_apply]
 
 /-- The simple reflections of the realisation on `Y` are those of the datum. -/
 @[simp]
-theorem coreflection_toRealisation (i : ι) :
+theorem toRealisation_coreflection (i : ι) :
     hD.toRealisation.coreflection i = D.coreflection i := by
   ext y
   simp [CartanMatrix.Realisation.coreflection_apply, coreflection_apply]
@@ -180,13 +180,13 @@ theorem map_snd_weylGroup_toRealisation :
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun w hw ↦ ?_) ?_
   · induction hw using CartanMatrix.Realisation.weylGroup.induction with
     | mem i =>
-      rw [Subgroup.mem_comap, MonoidHom.coe_snd, hD.coreflection_toRealisation, weylGroup_def]
+      rw [Subgroup.mem_comap, MonoidHom.coe_snd, hD.toRealisation_coreflection, weylGroup_def]
       exact Subgroup.subset_closure ⟨i, rfl⟩
     | one => exact one_mem _
     | mul x y _ _ hx hy => exact mul_mem hx hy
   · rw [weylGroup_def, Subgroup.closure_le]
     rintro - ⟨i, rfl⟩
-    exact ⟨_, hD.toRealisation.mem_weyl i, hD.coreflection_toRealisation i⟩
+    exact ⟨_, hD.toRealisation.mem_weyl i, hD.toRealisation_coreflection i⟩
 
 include hD in
 /-- **The Weyl group of a datum of finite type is finite.** -/
