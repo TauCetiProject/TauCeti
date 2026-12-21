@@ -787,8 +787,8 @@ loops `y_q`, with slice defects tending uniformly to zero. Then for every `ε > 
 fields of the linearized operators of this datum along `u` and along `w` are within `ε` of each
 other off a compact subset of `S`: far out on each end both are close to the end model at `y_q`
 (`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
-`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer, which loses at most a
-factor `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`). -/
+`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer
+(`TauCeti.Floer.exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff`). -/
 private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {y : Puncture → ℝ → F}
@@ -828,40 +828,12 @@ private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
         (imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
           (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε := by
-  -- Far out on every end both coefficient fields, read through the transfer, are within `ε / 4`
-  -- of the end model at the orbit.
-  obtain ⟨S₀, hS₀⟩ := eventually_atTop.1
-    ((eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
-      hu hFu hux hδu (div_pos hε four_pos)).and
-    (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
-      hw hFw hwx hδw (div_pos hε four_pos)))
-  -- The compact set is the truncation at the height `max S₀ 1`.
-  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' truncation (max S₀ 1),
-    isCompact_preimage_truncation _, preimage_truncation_subset_thricePuncturedSphereReal _,
-    fun z hz hzK ↦ ?_⟩
-  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
-  -- The point `z` is `φ'_q(ζ)` for its band coordinates `ζ = (s, t)`, with `t ∈ [0, 1)`.
-  have hζ₁ : (endBandCoord q z).1 = (positiveEndCoord q z).1 := by rw [endBandCoord_apply]
-  set ζ := endBandCoord q z
-  have hz' : positiveEndChart q ζ = z := by
-    rw [← apply_positiveEndCoord_eq_apply_endBandCoord (positiveEndChart_add_one q)]
-    exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-      (zero_lt_one.trans_le ((le_max_right S₀ 1).trans hq.le))
-  have ht : ζ.2 ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self (endBandCoord_mem q z).2
-  obtain ⟨hu', hw'⟩ := hS₀ ζ.1 (hζ₁ ▸ (le_max_left S₀ 1).trans hq.le)
-  have h₁ := hu' q ζ.2 ht
-  have h₂ := hw' q ζ.2 ht
-  rw [Prod.mk.eta, hz'] at h₁ h₂
-  -- The transfer loses at most a factor `2`, since `r √ρ ≥ 1` on the end.
-  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
-    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) _).trans ?_
-  rw [ContinuousLinearMap.sub_comp]
-  -- The triangle inequality through the end model.
-  have htri (A B E : F × F × F →L[ℝ] F) (hA : ‖A - E‖ < ε / 4) (hB : ‖B - E‖ < ε / 4) :
-      2 * ‖A - B‖ ≤ ε := by
-    linarith [norm_sub_le_norm_sub_add_norm_sub A E B, norm_sub_rev E B]
-  exact htri _ _ _ h₁ h₂
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε :=
+  exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff
+    (fun q _ hε ↦ (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+      hH hHs hyc hu hFu hux hδu hε).mono fun _ hs ↦ hs q)
+    (fun q _ hε ↦ (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+      hH hHs hyc hw hFw hwx hδw hε).mono fun _ hs ↦ hs q) hε
 
 /-- **The index along a map with asymptotic ends, for the pair-of-pants datum.** Let `u` be `C¹`
 on `S`, solve the Floer equation of the pair-of-pants datum of `H` with the structure `i` beyond the
