@@ -340,10 +340,8 @@ private theorem asIdeal_toSpecQuotient_base (I : Ideal 𝒫)
   ext ⟨q⟩
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
   rw [toSpecQuotient_mem_asIdeal_iff, RingHom.mem_ker]
-  -- The underlying ring homomorphism has the same function as the algebra homomorphism.
-  change _ ↔ evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I p)) = 0
-  rw [ULift.ext_iff, evalAtPointAlgHom_apply_mk]
-  rfl
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ULift.ext_iff,
+    evalAtPointAlgHom_apply_mk, ULift.zero_down]
 
 /-- The comparison sends every point of the affine analytic model to a maximal ideal: the ideal
 of polynomial classes vanishing at the corresponding complex point. -/
@@ -353,8 +351,7 @@ theorem isMaximal_toSpecQuotient_base (I : Ideal 𝒫)
   rw [asIdeal_toSpecQuotient_base]
   refine RingHom.ker_isMaximal_of_surjective _ fun c ↦
     ⟨ULift.up (Ideal.Quotient.mk I (MvPolynomial.C c.down)), ?_⟩
-  -- The underlying ring homomorphism uses the algebra homomorphism function.
-  change evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I (MvPolynomial.C c.down))) = c
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   apply ULift.ext
   rw [evalAtPointAlgHom_apply_mk, MvPolynomial.eval_C]
 
@@ -486,15 +483,11 @@ private theorem evalAtPointAlgHom_specMap (I : Ideal 𝒫)
     apply PrimeSpectrum.ext
     rw [asIdeal_toSpecQuotient_base]
     ext a
-    -- On spectra a ring homomorphism sends primes by comap; the attached point is
-    -- the closed point of the lifted complex field.
-    change a ∈ (PrimeSpectrum.comap (evalAtPointAlgHom I x).toRingHom
-      (IsLocalRing.closedPoint (ULift.{u} ℂ))).asIdeal ↔ _
-    rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
-    -- The ideal underlying the closed point is the field's maximal ideal.
+    erw [Spec.map_apply, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
+    -- No projection lemma identifies closedPoint.asIdeal with the maximal ideal.
     change evalAtPointAlgHom I x a ∈ IsLocalRing.maximalIdeal (ULift.{u} ℂ) ↔ _
-    rw [IsLocalRing.maximalIdeal_eq_bot, Ideal.mem_bot, RingHom.mem_ker]
-    rfl
+    simp only [IsLocalRing.maximalIdeal_eq_bot, Ideal.mem_bot, RingHom.mem_ker,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 private def evalAtPointMap (I : Ideal 𝒫) :
     (toComplexAnalyticSpace.{u} I).obj.left →
