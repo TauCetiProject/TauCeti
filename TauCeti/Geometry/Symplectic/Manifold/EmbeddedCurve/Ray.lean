@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
 
 /-!
-# The ray count of embedded pseudoholomorphic tori
+# The ray count of embedded pseudoholomorphic curves
 
 Let `X` be a closed four-manifold with an almost complex structure `J`, oriented by a homological
 orientation, and let `A₀ ∈ H₂(X; ℤ)` be a class with `A₀ · A₀ = 0`. In Taubes's count of embedded
@@ -24,8 +24,8 @@ of the components as inputs.
   adjunction formula for curves of square zero.
 * **Ray classes are not torsion.** If a closed two-form tames `J` and some multiple of `A₀` is
   the class of an embedded curve, the multiples `n • A₀`, `n : ℕ`, are pairwise distinct
-  (`TauCeti.SmoothTwoForm.Tames.injective_nsmul_of_embeddedCurveClass_eq_zsmul`): the area of
-  `A₀` is nonzero.
+  (`TauCeti.SmoothTwoForm.Tames.injective_nsmul_of_embeddedCurveClass_eq_zsmul`, in
+  `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area`): the area of `A₀` is nonzero.
 * **The ray count is the ray series.** Let `T` be a set of subsets of `X`, the subset `S` of class
   `m S • A₀`, carrying the four-twist weight `w S = w_(σ S, i S)`, and let `n ↦ n • A₀` be
   injective. Every member of `T` is then an embedded image, since other subsets have class `0`,
@@ -36,7 +36,9 @@ of the components as inputs.
   `∏_(S ∈ s) f_(σ S, i S)(t ^ m S)`, for every finite subfamily `s` containing the images of `T`
   of class at most `j • A₀`
   (`TauCeti.HomologicalOrientation.`
-  `configurationCount_embeddedCurveClass_eq_coeff_rayTorusWeightSeries`).
+  `configurationCount_embeddedCurveClass_eq_coeff_rayTorusWeightSeries`). The images of `T` are
+  images of tori when moreover `⟨c₁(TX, J), A₀⟩ = 0`, by the first point; the count itself only
+  uses their classes and their torus weights.
 * **The generating series.** If each class contains only finitely many images of `T`, as for the
   isolated tori of a generic `J`, the generating series `∑_j N_j t ^ j` of these counts is the
   infinite product `∏_(S ∈ T) f_(σ S, i S)(t ^ m S)`
@@ -48,8 +50,8 @@ of the components as inputs.
   (`TauCeti.HomologicalOrientation.`
   `configurationCount_embeddedCurveClass_eq_coeff_rayTorusWeightSeries_of_forall_support_subset`).
 
-The labels `(σ S, i S)` of the tori, read from the determinant signs of their twisted normal
-operators, and the finiteness of the tori in each class are inputs here.
+The labels `(σ S, i S)` of the images of `T`, read from the determinant signs of their twisted
+normal operators, and the finiteness of the images of `T` in each class are inputs here.
 
 ## References
 
@@ -90,22 +92,6 @@ theorem genus_eq_one_of_homologyClass_eq_zsmul (C : EmbeddedPseudoholomorphicCur
 
 end EmbeddedPseudoholomorphicCurve
 
-namespace SmoothTwoForm.Tames
-
-/-- **A class with a multiple carrying an embedded curve is not torsion.** If a closed two-form
-`σ` tames `J` and `m • A₀`, `m : ℤ`, is the class of an embedded pseudoholomorphic image, then the
-multiples `n • A₀`, `n : ℕ`, are pairwise distinct. -/
-theorem injective_nsmul_of_embeddedCurveClass_eq_zsmul {σ : closedForms I X 2}
-    (hσ : SmoothTwoForm.Tames σ.val J) {S : Set X} (hS : IsEmbeddedPseudoholomorphicImage J S)
-    {m : ℤ} (hcls : embeddedCurveClass J S = m • A₀) :
-    Function.Injective fun n : ℕ ↦ n • A₀ := by
-  obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
-  -- A torsion class has area zero, while the class of `S` has positive area.
-  refine injective_nsmul_iff_not_isOfFinAddOrder.2 fun h ↦ (hpos S hS).ne' ?_
-  rw [hcls, map_zsmul, (area.isOfFinAddOrder h).eq_zero', smul_zero]
-
-end SmoothTwoForm.Tames
-
 namespace HomologicalOrientation
 
 variable (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) {T : Set (Set X)}
@@ -130,12 +116,14 @@ private theorem forall_isEmbeddedPseudoholomorphicImage
     ∀ S ∈ T, IsEmbeddedPseudoholomorphicImage J S := fun S hS ↦
   isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_eq_nsmul hinj (m S).ne_zero (hcls S hS)
 
-/-- **The ray count of embedded tori is the ray series.** Let `T` be a set of subsets of `X`,
+/-- **The ray count with torus weights is the ray series.** Let `T` be a set of subsets of `X`,
 the subset `S` of class `m S • A₀`, where `A₀ · A₀ = 0` and `n ↦ n • A₀` is injective, so that
 `S` is an embedded pseudoholomorphic image. Let `S` carry the four-twist weight
 `w S = w_(σ S, i S)`. The count in class `j • A₀` of the configurations of embedded curves
 supported in `T` is the `j`-th coefficient of the ray series `∏_(S ∈ s) f_(σ S, i S)(t ^ m S)`,
-for every finite subfamily `s` of `T` containing the images of class at most `j • A₀`. -/
+for every finite subfamily `s` of `T` containing the images of class at most `j • A₀`. The images
+of `T` are images of tori when moreover `⟨c₁(TX, J), A₀⟩ = 0`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.genus_eq_one_of_homologyClass_eq_zsmul`). -/
 theorem configurationCount_embeddedCurveClass_eq_coeff_rayTorusWeightSeries
     (hA₀ : o.intersectionForm hE rfl A₀ A₀ = 0)
     (hcls : ∀ S ∈ T, embeddedCurveClass J S = (m S : ℕ) • A₀)
@@ -148,7 +136,7 @@ theorem configurationCount_embeddedCurveClass_eq_coeff_rayTorusWeightSeries
       (forall_isEmbeddedPseudoholomorphicImage hcls hinj) hA₀ hcls) hcls hinj hw hsT hs
 
 open scoped PowerSeries.WithPiTopology in
-/-- **The generating series of the ray counts of embedded tori.** Let `T` be a set of subsets of
+/-- **The generating series of the ray counts with torus weights.** Let `T` be a set of subsets of
 `X` with finitely many in each class, the subset `S` of class `m S • A₀`, where `A₀ · A₀ = 0` and
 `n ↦ n • A₀` is injective, so that `S` is an embedded pseudoholomorphic image. Let `S` carry the
 four-twist weight `w S = w_(σ S, i S)`. The series `∑_j N_j t ^ j` of the counts `N_j` in class
