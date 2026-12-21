@@ -133,6 +133,9 @@ bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
   `continuous_inverse_sectionChartSobolevExtension_sum_smul`: along a continuous
   finite-dimensional family `∑ₖ fₖ(y) Aₖ` of operators, the extensions and, when they are
   bijective, their inverses depend continuously on the parameter in operator norm.
+* `continuous_sectionChartSobolevExtension_symm`: along a family of invertible operators `G y`
+  with `G y` and `(G y)⁻¹` of order `0`, the extensions of the `(G y)⁻¹` to
+  `H^s(M; E) → H^s(M; E)` depend continuously on `y` when those of the `G y` do.
 * `exists_norm_chartReading_cutoffFrameCoeff_le` and `exists_norm_sectionChartReading_smul_le`:
   frame coefficients `H^s(M; E) → H^s(M)` and multiplication by a smooth section
   `H^q(M) → H^q(M; F)` are bounded.
@@ -847,6 +850,54 @@ theorem continuous_inverse_sectionChartSobolevExtension_sum_smul {Y N : Type*}
         q).inverse :=
   (continuous_sectionChartSobolevExtension_sum_smul hA hf hψ hρψ hq).clm_inverse
     fun y ↦ ContinuousLinearMap.isInvertible_iff_bijective.2 (hbij y)
+
+/-- **Inverses along continuous families of invertible operators of order `0`.** Let `y ↦ G y` be
+a family of invertible operators on `Γ(E)` with `G y` and `(G y)⁻¹` classical of order `0`. If the
+extensions `H^s(M; E) → H^s(M; E)` of the `G y` depend continuously on `y` in the operator norm,
+then so do those of the `(G y)⁻¹`: they are the inverses of the former in the Banach algebra of
+bounded operators on `H^s(M; E)`, in which inversion is continuous. -/
+theorem continuous_sectionChartSobolevExtension_symm {Y : Type*} [TopologicalSpace Y]
+    {G : Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hG : ∀ y, (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hG' : ∀ y, ((G y).symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hcG : Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
+      (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) s s) :
+    Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
+      ((G y).symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) s s := by
+  -- The extensions of `G y` and `(G y)⁻¹` are inverse to each other.
+  have hu (y : Y) : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
+      (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) s s *
+        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b ((G y).symm :
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) s s =
+      1 := by
+    rw [ContinuousLinearMap.mul_def, sectionChartSobolevExtension_comp_of_mem (hG' y) (hG y) hψ
+      hρψ hψ hρψ (by rw [sub_zero]) (by rw [sub_zero]), LinearEquiv.comp_coe,
+      LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap,
+      sectionChartSobolevExtension_id_self]
+  have hu' (y : Y) : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b ((G y).symm :
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) s s *
+      sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
+        (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) s s =
+      1 := by
+    rw [ContinuousLinearMap.mul_def, sectionChartSobolevExtension_comp_of_mem (hG y) (hG' y) hψ
+      hρψ hψ hρψ (by rw [sub_zero]) (by rw [sub_zero]), LinearEquiv.comp_coe,
+      LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap,
+      sectionChartSobolevExtension_id_self]
+  -- They form a continuous family of units, whose topology is that of their values.
+  have hc : Continuous fun y ↦ (⟨_, _, hu y, hu' y⟩ :
+      (sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b s)ˣ) := by
+    refine (Units.isOpenEmbedding_val (R := sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b s)).continuous_iff.2 ?_
+    simpa only [Function.comp_def, Units.val_mk] using hcG
+  simpa only [Function.comp_def, Units.inv_mk, Units.val_mk] using
+    Units.continuous_coe_inv.comp hc
 
 section FrameCoefficients
 

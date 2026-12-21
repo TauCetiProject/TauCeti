@@ -24,8 +24,8 @@ with domain `H^m(M; E)` (`TauCeti.sectionChartSobolevRealization`), of the conju
 that the conjugated spectral powers `(G y)⁻¹ B_y^{-s} G y` depend continuously on `y` on the Sobolev
 scale, as soon as `P y` and `G y` do
 (`continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj` in the namespace
-`TauCeti.IsSectionClassicalElliptic`); the `(G y)⁻¹` then do too
-(`TauCeti.continuous_sectionChartSobolevExtension_symm`). The conjugates `G y P y (G y)⁻¹` are
+`TauCeti.IsSectionClassicalElliptic`); the `(G y)⁻¹` then do too, by
+`TauCeti.continuous_sectionChartSobolevExtension_symm`. The conjugates `G y P y (G y)⁻¹` are
 elliptic (`TauCeti.IsSectionClassicalElliptic.conj`) and continuous in `y` on the Sobolev scale, so
 their powers are continuous by the fixed-metric theorem
 `TauCeti.IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow`.
@@ -89,51 +89,6 @@ variable (hm : 0 < m) {X : Type*} [TopologicalSpace X]
   (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m)
   (hPe : ∀ y, IsSectionClassicalElliptic m (P y))
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] in
-variable (hψ hρψ) in
-include hψ hρψ hG hG' in
-/-- **Inverses along continuous families of invertible operators of order `0`.** Let `y ↦ G y` be
-a family of invertible operators on `Γ(E)` with `G y` and `(G y)⁻¹` classical of order `0`. If for
-a real `r` the extensions `H^r(M; E) → H^r(M; E)` of the `G y` depend continuously on `y` in the
-operator norm, then so do those of the `(G y)⁻¹`: they are the inverses of the former in the Banach
-algebra of bounded operators on `H^r(M; E)`, in which inversion is continuous. -/
-theorem continuous_sectionChartSobolevExtension_symm {r : ℝ}
-    (hcG : Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-      (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) r r) :
-    Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-      ((G y).symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) r r := by
-  -- The extensions of `G y` and `(G y)⁻¹` are inverse to each other.
-  have hu (y : X) : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-      (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) r r *
-        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b ((G y).symm :
-          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) r r =
-      1 := by
-    rw [ContinuousLinearMap.mul_def, sectionChartSobolevExtension_comp_of_mem (hG' y) (hG y) hψ
-      hρψ hψ hρψ (by rw [sub_zero]) (by rw [sub_zero]), LinearEquiv.comp_coe,
-      LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap,
-      sectionChartSobolevExtension_id_self]
-  have hu' (y : X) : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b ((G y).symm :
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) r r *
-      sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-        (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) r r =
-      1 := by
-    rw [ContinuousLinearMap.mul_def, sectionChartSobolevExtension_comp_of_mem (hG y) (hG' y) hψ
-      hρψ hψ hρψ (by rw [sub_zero]) (by rw [sub_zero]), LinearEquiv.comp_coe,
-      LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap,
-      sectionChartSobolevExtension_id_self]
-  -- They form a continuous family of units, whose topology is that of their values.
-  have hc : Continuous fun y ↦ (⟨_, _, hu y, hu' y⟩ :
-      (sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
-        sectionChartSobolevSpace he ψ t ρ hρ b r)ˣ) := by
-    refine (Units.isOpenEmbedding_val (R := sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
-      sectionChartSobolevSpace he ψ t ρ hρ b r)).continuous_iff.2 ?_
-    simpa only [Function.comp_def, Units.val_mk] using hcG
-  simpa only [Function.comp_def, Units.inv_mk, Units.val_mk] using
-    Units.continuous_coe_inv.comp hc
-
 namespace IsSectionClassicalElliptic
 
 include hG hG' hB h' hpos' hker' hP hPe in
@@ -169,7 +124,7 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj
     conj_mem_sectionClassicalPseudodifferentialOperators (hP y) (G y) (hG y) (hG' y)
   have hQe (y : X) : IsSectionClassicalElliptic m ((G y).conj (P y)) :=
     (hPe y).conj (hP y) (G y) (hG y) (hG' y)
-  have hcG' (r : ℝ) := continuous_sectionChartSobolevExtension_symm hψ hρψ hG hG' (hcG r)
+  have hcG' (r : ℝ) := continuous_sectionChartSobolevExtension_symm hG hG' hψ hρψ (hcG r)
   -- The extensions of the `Q y` are continuous in `y`, and so are those of the powers `B_y^{-s}`.
   have hcQ (r : ℝ) : Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
       ((G y).conj (P y)) r (r - m) := by
