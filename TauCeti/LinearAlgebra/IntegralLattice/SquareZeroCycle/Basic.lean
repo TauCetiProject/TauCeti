@@ -570,7 +570,9 @@ theorem discriminant_cycleQuotientLattice : C.cycleQuotientLattice.discriminant 
   have hn : 1 ≤ n := NeZero.one_le
   omega
 
-private theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
+/-- A linear map on a submodule containing the null class `δ` that vanishes at `δ` also vanishes
+on its integral span inside that submodule. -/
+theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
     {S : Submodule ℤ L} (hδ : C.nullClass ∈ S) (f : S →ₗ[ℤ] W)
     (hf : f ⟨C.nullClass, hδ⟩ = 0) : (ℤ ∙ C.nullClass).submoduleOf S ≤ LinearMap.ker f := by
   rw [LinearMap.submoduleOf_span_singleton_of_mem _ hδ, Submodule.span_singleton_le_iff_mem,
@@ -725,7 +727,39 @@ theorem saturationIndex_dvd : C.saturationIndex ∣ n :=
 theorem saturationIndex_pos : 0 < C.saturationIndex :=
   Nat.pos_of_dvd_of_pos C.saturationIndex_dvd (NeZero.pos n)
 
+/-- A cycle shorter than nine has saturation index at most two. -/
+theorem saturationIndex_le_two_of_lt_nine (hn : n < 9) : C.saturationIndex ≤ 2 := by
+  have := Nat.le_of_dvd (NeZero.pos n) C.saturationIndex_sq_dvd
+  nlinarith
+
+/-- Saturating the cycle span preserves the rank of the quotient by its radical. -/
+@[simp] theorem finrank_saturatedCycleQuotientLattice :
+    Module.finrank ℤ C.saturatedCycleQuotientLattice = n - 1 := by
+  rw [C.saturatedCycleQuotientLattice.finrank_carrier,
+    ← C.cycleToSaturatedIsometry.toLinearEquiv.finrank_eq,
+    ← C.cycleQuotientLattice.finrank_carrier, C.finrank_cycleQuotientLattice]
+
 end CycleQuotient
+
+variable (C : SquareZeroCycle L n)
+
+/-- The cycle sublattice `M = span ℤ (range D)` has rank `n`. -/
+@[simp]
+theorem finrank_spanSubmodule : Module.finrank ℤ C.spanSubmodule = n :=
+  (Module.finrank_eq_card_basis C.spanBasis).trans (ZMod.card n)
+
+/-- The saturation `M^sat` of the cycle sublattice has rank `n`. -/
+@[simp]
+theorem finrank_saturationSubmodule : Module.finrank ℤ C.saturationSubmodule = n := by
+  have : C.spanSubmodule.toAddSubgroup.IsFiniteRelIndex C.saturationSubmodule.toAddSubgroup :=
+    ⟨by rw [← C.saturationIndex_eq_relIndex]; exact C.saturationIndex_pos.ne'⟩
+  have : Module.Finite ℤ C.saturationSubmodule.toAddSubgroup :=
+    inferInstanceAs (Module.Finite ℤ C.saturationSubmodule)
+  have : IsTorsionFree ℤ C.saturationSubmodule.toAddSubgroup :=
+    inferInstanceAs (IsTorsionFree ℤ C.saturationSubmodule)
+  exact (AddSubgroup.finrank_eq_of_isFiniteRelIndex
+    (A := C.spanSubmodule.toAddSubgroup) (B := C.saturationSubmodule.toAddSubgroup)
+    C.spanSubmodule_le_saturationSubmodule).symm.trans C.finrank_spanSubmodule
 
 end SquareZeroCycle
 

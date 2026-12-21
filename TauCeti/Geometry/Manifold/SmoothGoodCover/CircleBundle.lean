@@ -555,15 +555,16 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
       fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (C.openSet i))
     (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
     C'.transitionClass (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) (x.comap hf)) =
-      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
-          (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom
+        ⟨f, hf.continuous⟩))
+          C.openSet _ ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
           ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
           φ) 2 (C.transitionClass x) := by
   -- The pullback map of the Čech complexes of the smooth circle-valued functions.
-  let p₃ := TopCat.Hom.cechComplexPullback (A := AddCommGrpCat)
-    (Q := (smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
-    (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+  let p₃ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)) C.openSet
+    ((smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+    ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
     (Functor.whiskerRight (hf.smoothSheafCommGroupHom IN IM (𝓡 1) Circle).hom
       commGroupAddCommGroupEquivalence.functor)
   -- Pulling back along `f` and refining along `φ` maps the Čech complexes of the three sheaves of
@@ -572,18 +573,20 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
         (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet) ⟶
       ((smoothSheafAddCommGroup.circleExponentialShortComplex IN N 1).map
         (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of N)) C'.openSet) :=
-    { τ₁ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+    { τ₁ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩))
+          C.openSet _ ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
           ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap _ φ
-      τ₂ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+      τ₂ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩))
+          C.openSet _ ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
           (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom ≫
         CategoryTheory.cechComplexMap _ φ
       τ₃ := p₃ ≫ CategoryTheory.cechComplexMap _ φ
-      comm₁₂ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+      comm₁₂ := (TopCat.Hom.cechComplexPullbackAlong_comp_cechComplexMap_naturality
         (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
         (smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom
           (p := 1) hf) φ).symm
-      comm₂₃ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+      comm₂₃ := (TopCat.Hom.cechComplexPullbackAlong_comp_cechComplexMap_naturality
         (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
         (smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom (p := 1) hf)
         φ).symm }
@@ -671,8 +674,9 @@ theorem transitionClass_mk_coordChange_pullback {C' : SmoothGoodCover IN (M := N
     ∀ [∀ k, MemTrivializationAtlas (e' k)],
     C'.transitionClass (NonabelianCechH1.mk (fun k l x ↦ (e' k).coordChange (e' l) x 1)
         (isContMDiffGroupCocycle_coordChange IN (𝓡 1) ∞ e' he')) =
-      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
-          (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩) C.openSet
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong
+          (Opens.map (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩)) C.openSet _
+          ((TopCat.ofHom ⟨f, f.contMDiff.continuous⟩).isIso_piComparison_opens_map C.openSet)
           ((TopCat.ofHom ⟨f, f.contMDiff.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
           φ) 2
@@ -722,7 +726,7 @@ theorem cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_ref
         ((C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom (C.transitionClass x)) := by
   rw [transitionClass_refine_comap hf φ x]
   exact ConcreteCategory.congr_hom
-    (homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+    (homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
       hf.continuous φ ℤ 2) (C.transitionClass x)
 
 section Singular

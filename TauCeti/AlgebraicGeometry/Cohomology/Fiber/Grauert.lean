@@ -108,21 +108,19 @@ private lemma isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen (n : 
 
 omit [IsLocallyNoetherian S] in
 /-- Over an affine open `U` of `S`, local constancy of the fibre cohomology finranks of `M` gives
-local constancy of those of the restriction of `M` to `f⁻¹ U`, read on the concrete fibres over
-the primes of `Γ(S, U)` that the theorems over a Noetherian ring use. -/
+local constancy of those of the restriction of `M` to `f⁻¹ U`, read at the primes of `Γ(S, U)`
+that the theorems over a Noetherian ring use. -/
 private lemma isLocallyConstant_finrank_cohomology_fiber_restrict {U : S.Opens}
     (hU : IsAffineOpen U) (n : ℕ)
     (h : IsLocallyConstant (fiberCohomologyFinrank M f n)) :
     letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-    IsLocallyConstant fun p : PrimeSpectrum Γ(S, U) ↦ Module.finrank p.asIdeal.ResidueField
-      (Cohomology ((Scheme.Modules.pullback (pullback.fst ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
-        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))))).obj
-          (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
+    IsLocallyConstant fun p : PrimeSpectrum Γ(S, U) ↦ fiberCohomologyFinrank
+      (M.restrict (f ⁻¹ᵁ U).ι) ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) n p := by
   have h' : IsLocallyConstant fun p : PrimeSpectrum Γ(S, U) ↦
       fiberCohomologyFinrank M f n (hU.fromSpec p) :=
     h.comp_continuous hU.fromSpec.continuous
   convert h' using 2 with p
-  exact (fiberCohomologyFinrank_eq_finrank_cohomology_restrict_of_isAffineOpen f hU M n p).symm
+  exact fiberCohomologyFinrank_restrict_of_isAffineOpen f hU M n p
 
 omit [IsLocallyNoetherian S] in
 /-- Over an affine open `U` of `S`, if the cohomology of `M` vanishes on every fibre of `f`, then

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
@@ -304,13 +305,7 @@ theorem isUnimodular_isotropicQuotient (L : IntegralLattice V) (hL : L.IsUnimodu
   by_cases hδ : δ = 0
   · subst δ
     exact L.isUnimodular_isotropicQuotient_zero hL
-  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
-  have hp0 : L.integralForm p p = 0 := by
-    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
-  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
-    ext x
-    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
-    simp [hd.ne']
+  obtain ⟨p, hp, hp0, hperp⟩ := L.exists_isPrimitive_isotropic_orthogonal_eq hδ h0
   -- The radical quotient depends only on the orthogonal submodule.
   rw [isotropicQuotient, hperp]
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
@@ -360,5 +355,22 @@ theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.Is
   exact ((Nat.card_congr e.toEquiv).trans
     ((Nat.card_congr (e1.submoduleMap _).toEquiv).trans
       (congrArg (fun S : Submodule ℤ _ ↦ Nat.card S) e1.map_torsion))).symm
+
+/-- The isotropic quotient of an even integral lattice is even. -/
+theorem isEven_isotropicQuotient_of_isEven {L : IntegralLattice V} (hL : L.IsEven) (δ : L) :
+    (L.isotropicQuotient δ).IsEven :=
+  (hL.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotient
+
+/-- If `δ` is a characteristic vector of `L`, then every vector orthogonal to `δ` has even norm,
+so `L.isotropicQuotient δ` is even. -/
+theorem isEven_isotropicQuotient_of_isCharacteristicVector {L : IntegralLattice V} {δ : L}
+    (hδ : L.IsCharacteristicVector δ) : (L.isotropicQuotient δ).IsEven := by
+  refine L.isEven_isotropicQuotient δ fun x hx ↦ ?_
+  have h0 : L.integralForm δ x = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp hx) δ (mem_span_singleton_self δ)
+  have hmod : L.integralForm δ x ≡ L.integralNorm x [ZMOD 2] :=
+    (L.isCharacteristicVector_iff δ).mp hδ x
+  rw [h0] at hmod
+  exact even_iff_two_dvd.mpr (by simpa only [Int.modEq_iff_dvd, sub_zero] using hmod)
 
 end TauCeti.IntegralLattice
