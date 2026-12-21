@@ -52,8 +52,9 @@ from `x` to `y` avoiding both basepoints acts by `gr(y) = Θ(p) · gr(x)`, that 
 Since `Θ(λ, λ⁻¹)` lies in `Θ(Q(x₀))` and is central, the two central elements `λ` act in the same
 way on the grading sets, as they do on the grading sets of bimodules over `G'(-Z_L) ×_λ G'(-Z_R)`
 and `G'(-Z_L) ×_λ G'(Z_R)`
-(`TauCeti.BorderedHeegaardRegionSystem.lambda_one_smul_eq_one_lambda_smul_typeDD`,
-`TauCeti.BorderedHeegaardRegionSystem.lambda_one_smul_eq_one_op_lambda_smul_typeDA`).
+(`mk_lambdaGPrime_one_smul_eq_mk_one_lambdaGPrime_smul_typeDD`,
+`mk_lambdaGPrime_one_smul_eq_mk_one_op_lambdaGPrime_smul_typeDA` in
+`TauCeti.BorderedHeegaardRegionSystem`).
 
 ## Main definitions
 
@@ -76,8 +77,9 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem`:
 * `arcedTypeDGeneratorGrading_eq_of_arcedGeneratorGrading_eq`: it is the image of the grading of
   the generator in `CFAA(H)`.
 * `IsDomainBetween.arcedTypeDGeneratorGrading_eq_smul`: a domain acts on the left through `Θ`.
-* `lambda_one_smul_eq_one_lambda_smul_typeDD`,
-  `lambda_one_smul_eq_one_op_lambda_smul_typeDA`: the two central elements act alike.
+* `mk_lambdaGPrime_one_smul_eq_mk_one_lambdaGPrime_smul_typeDD`,
+  `mk_lambdaGPrime_one_smul_eq_mk_one_op_lambdaGPrime_smul_typeDA`: the two central elements act
+  alike.
 
 ## References
 
@@ -333,7 +335,7 @@ variable {x₀ : H.Generator}
 /-- **The two central elements act alike on the type `DD` gradings.** On the grading set of
 the type `DD` side of an arced diagram, `(λ, 1)` and `(1, λ)` act in the same way, so it is a set
 with an action of `G'(-Z_L) ×_λ G'(-Z_R)`. -/
-theorem lambda_one_smul_eq_one_lambda_smul_typeDD
+theorem mk_lambdaGPrime_one_smul_eq_mk_one_lambdaGPrime_smul_typeDD
     (u : (↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) ⧸
       H.arcedTypeDPeriodicGradings χ (typeDDRevChain l r) x₀) :
     ((lambdaGPrime, 1) : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) • u =
@@ -348,7 +350,7 @@ theorem lambda_one_smul_eq_one_lambda_smul_typeDD
 /-- **The two central elements act alike on the type `DA` gradings.** On the grading set of the
 type `DA` side of an arced diagram, `λ` acting on the left through `G'(-Z_L)` and on the right
 through `G'(Z_R)` act in the same way. -/
-theorem lambda_one_smul_eq_one_op_lambda_smul_typeDA
+theorem mk_lambdaGPrime_one_smul_eq_mk_one_op_lambdaGPrime_smul_typeDA
     (u : (↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) ⧸
       H.arcedTypeDPeriodicGradings χ (typeDARevChain l r) x₀) :
     ((lambdaGPrime, 1) : ↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) • u =

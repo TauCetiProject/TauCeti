@@ -281,7 +281,7 @@ theorem coe_unop_gPrimeRevChain {n : ℕ} (g : ↥(gPrime (α := Fin n))) :
   exact Subgroup.coe_congrOfMapEq_apply _ _ g
 
 @[simp]
-theorem gPrimeRevChain_lambda {n : ℕ} :
+theorem gPrimeRevChain_lambdaGPrime {n : ℕ} :
     gPrimeRevChain n lambdaGPrime = op lambdaGPrime :=
   unop_injective <| Subtype.ext <| by simp
 

@@ -56,7 +56,6 @@ subgroups carries `L` into `L'`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
-* `Subgroup.center_inf_le_normalCore`: the central elements of `H` lie in its normal core.
 * `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
   trivially on `G ⧸ H`, so two elements whose quotient lies in the normal core of `H` act alike
   (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore`).
@@ -113,12 +112,6 @@ theorem faithfulSMul_quotient_iff_normalCore_eq_bot (H : Subgroup G) :
     FaithfulSMul G (G ⧸ H) ↔ H.normalCore = ⊥ := by
   rw [faithfulSMul_iff, normalCore_eq_ker, eq_bot_iff_forall]
   simp [Equiv.Perm.ext_iff]
-
-/-- The central elements of `H` lie in its normal core: they generate a normal subgroup of `G`
-contained in `H`. -/
-theorem center_inf_le_normalCore (H : Subgroup G) : center G ⊓ H ≤ H.normalCore :=
-  have := normal_of_le_center (inf_le_left : center G ⊓ H ≤ center G)
-  normal_le_normalCore.2 inf_le_right
 
 end Subgroup
 
@@ -183,7 +176,7 @@ variable {G : Type*} [Group G] {H : Subgroup G}
 theorem smul_eq_self_of_mem_normalCore {g : G} (hg : g ∈ H.normalCore) (q : G ⧸ H) :
     g • q = q := by
   rw [Subgroup.normalCore_eq_ker, MonoidHom.mem_ker] at hg
-  exact congr($hg q)
+  simpa using DFunLike.congr_fun hg q
 
 /-- Two elements whose quotient `a * b⁻¹` lies in the normal core of `H` act in the same way on
 the left cosets `G ⧸ H`. -/
