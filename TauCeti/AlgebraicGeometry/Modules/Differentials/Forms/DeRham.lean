@@ -36,7 +36,11 @@ For any morphism `j : U ⟶ X` over `Spec R`, the adjoint of the pullback of for
 `differentialFormsPullbackHom` gives the restriction map
 `differentialFormsToPushforward : Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}`, which matches algebraic pullback on
 affine charts (`differentialFormsToPushforward_app_sectionsEquiv`) and commutes with the de Rham
-differential (`differentialFormsDApp_toPushforward`).
+differential (`differentialFormsDApp_toPushforward`). These component maps
+`differentialFormsToPushforwardPresheaf R j` assemble into a morphism of cochain complexes
+`deRhamComplexToPushforward R j` from the de Rham complex of `X` to the pushforward of the de Rham
+complex of `U`. The morphism is the identity for `j = 𝟙 X` and respects composition
+(`deRhamComplexToPushforward_id`, `deRhamComplexToPushforward_comp`).
 
 ## References
 
