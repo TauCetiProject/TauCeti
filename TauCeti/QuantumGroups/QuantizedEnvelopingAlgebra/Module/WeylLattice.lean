@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BaseChange
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 public import TauCeti.Algebra.Module.GradedModule.Internal
 import Mathlib.Data.Set.Finite.List
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
@@ -37,13 +38,15 @@ When `v` is not a root of unity:
 * each `V_A(λ)_μ` is spanned by the words `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` of weight `λ - μ`,
   finitely many as the simple roots are linearly independent, so it is finitely generated
   (`fg_weylLatticeWeight`);
-* `Eᵢ Fᵢ^(j+1) v_λ = [⟨λ, hᵢ⟩ - j]_(vᵢ) Fᵢ^(j) v_λ`
+* `Eᵢ^(r) Fᵢ^(j+r) v_λ = [⟨λ, hᵢ⟩ - j choose r]_(vᵢ) Fᵢ^(j) v_λ`, for every weight vector killed
+  by `Eᵢ` (`quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`), and for `r = 1`,
+  `Eᵢ Fᵢ^(j+1) v_λ = [⟨λ, hᵢ⟩ - j]_(vᵢ) Fᵢ^(j) v_λ`
   (`e_smul_quantumDividedPower_f_succ_smul_highestVector`).
 
 When `A → K` is injective, `V(λ)` and so each `V_A(λ)_μ` is torsion-free over `A`. When `K` is the
 field of fractions of `A`, `K ⊗_A V_A(λ) ≅ V(λ)` (`weylLatticeBaseChangeEquiv`). For every
-commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module
-(`weylLatticeBaseChangeAction`), naturally in `R` (`rTensor_weylLatticeBaseChangeAction`).
+commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module by
+`TauCeti.CentralBaseChange.module`.
 
 Checks: `V_A(0) = A v_0` with `U_A` acting by its counit (`weylLattice_zero`,
 `smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero`); in rank one, with `⟨λ, hᵢ⟩ = n ≥ 0`,
@@ -594,55 +597,6 @@ theorem weylLatticeBaseChangeEquiv_tmul (c : K)
 
 end FractionField
 
-/-! ### Base change to a commutative `ℤ[v, v⁻¹]`-algebra -/
-
-section BaseChangeRing
-
-variable (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-variable (D K lam) in
-/-- **`R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module** for every commutative `A`-algebra `R`: the action
-`(r ⊗ x) (s ⊗ w) = r s ⊗ x w`, an `R`-algebra map to the `R`-linear endomorphisms. -/
-noncomputable def weylLatticeBaseChangeAction :
-    R ⊗[ℤ[T;T⁻¹]] integralForm D K →ₐ[R] Module.End R (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) :=
-  AlgHom.liftEquiv ℤ[T;T⁻¹] R _ _ ((Module.End.baseChangeHom ℤ[T;T⁻¹] R _).comp
-    (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] (weylLattice D K lam)))
-
-@[simp]
-theorem weylLatticeBaseChangeAction_tmul_tmul (r s : R) (x : integralForm D K)
-    (w : weylLattice D K lam) :
-    weylLatticeBaseChangeAction D K lam R (r ⊗ₜ x) (s ⊗ₜ w) = (r * s) ⊗ₜ (x • w) := by
-  rw [weylLatticeBaseChangeAction, AlgHom.liftEquiv_tmul, LinearMap.smul_apply,
-    AlgHom.comp_apply]
-  -- `Module.End.baseChangeHom` is `LinearMap.baseChange` by definition.
-  change r • (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] (weylLattice D K lam) x).baseChange R (s ⊗ₜ w) = _
-  rw [LinearMap.baseChange_tmul, Algebra.lsmul_apply, TensorProduct.smul_tmul', smul_eq_mul]
-
-/-- `1 ⊗ x` acts on `R ⊗_A V_A(λ)` as the base change of the action of `x` on `V_A(λ)`. -/
-theorem weylLatticeBaseChangeAction_one_tmul (x : integralForm D K) :
-    weylLatticeBaseChangeAction D K lam R (1 ⊗ₜ x) =
-      (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] (weylLattice D K lam) x).baseChange R := by
-  ext w
-  simp
-
-/-- **Functoriality** of `R ⊗_A V_A(λ)` as an `R ⊗_A U_A`-module: an `A`-algebra map `φ : R → R'`
-intertwines the actions of `t` and of `(φ ⊗ id) t`. -/
-theorem rTensor_weylLatticeBaseChangeAction {R' : Type*} [CommRing R'] [Algebra ℤ[T;T⁻¹] R']
-    (φ : R →ₐ[ℤ[T;T⁻¹]] R') (t : R ⊗[ℤ[T;T⁻¹]] integralForm D K)
-    (m : R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) :
-    φ.toLinearMap.rTensor _ (weylLatticeBaseChangeAction D K lam R t m) =
-      weylLatticeBaseChangeAction D K lam R'
-        (Algebra.TensorProduct.map φ (AlgHom.id ℤ[T;T⁻¹] (integralForm D K)) t)
-        (φ.toLinearMap.rTensor _ m) := by
-  induction t using TensorProduct.inductionOn with
-  | add t₁ t₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul r x =>
-    induction m using TensorProduct.inductionOn with
-    | add m₁ m₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul s w => simp
-
-end BaseChangeRing
-
 /-! ### `Eᵢ` on the divided powers `Fᵢ^(j) v_λ` -/
 
 /-- `Eᵢ Fᵢ^(j+1) v_λ = [⟨λ, hᵢ⟩ - j]_(vᵢ) Fᵢ^(j) v_λ` for the divided powers in `vᵢ = v^(dᵢ)`, when
@@ -663,6 +617,40 @@ theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (hv : IsGenericQuan
   have h1 := left_ne_zero_of_mul hj
   have h2 := right_ne_zero_of_mul hj
   field_simp
+
+/-- On a vector `m` of weight `μ` killed by `Eᵢ`,
+`Eᵢ^(r) Fᵢ^(j+r) m = [⟨μ, hᵢ⟩ - j choose r]_(vᵢ) Fᵢ^(j) m` for the divided powers in `vᵢ = v^(dᵢ)`,
+when `[j+r]_(vᵢ)! ≠ 0`. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {M : Type*} [AddCommGroup M]
+    [Module K M] [Module U M] [IsScalarTower K U M] {mu : X} {m : M}
+    (hm : m ∈ weightSpace D v M mu) {i : ι} (he : e D v i • m = 0) {r j : ℕ}
+    (hq : quantumFactorial (v ^ D.symmetrizer i) (j + r) ≠ 0) :
+    quantumDividedPower (v ^ D.symmetrizer i) (e D v i) r •
+        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) (j + r) • m =
+      laurentEval (R := ℤ) (laurentParameterUnit K ^ D.symmetrizer i)
+          (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i) - j) r) •
+        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • m := by
+  have hk : k D v (D.simpleTorus i) • m =
+      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
+    rw [mem_weightSpace.mp hm, D.simpleTorus_def, map_nsmul, nsmul_eq_mul,
+      Units.val_zpow_eq_zpow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
+      ← zpow_natCast, ← zpow_mul]
+  have he' {s : ℕ} (hs : s ≠ 0) :
+      quantumDividedPower (v ^ D.symmetrizer i) (e D v i) s • m = 0 := by
+    obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs
+    rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
+    (D.pairing mu (D.coroot i)) (-j) (m := r)
+    (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
+  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, ← sub_eq_add_neg] at h
+  rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
+      (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),
+    Nat.min_eq_left (Nat.le_add_left r j), Finset.sum_range_succ, add_smul, Finset.sum_smul,
+    Finset.sum_eq_zero fun t ht => by
+      rw [mul_smul, he' (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht)), smul_zero], zero_add,
+    Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel, mul_smul,
+    show 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j by push_cast; ring,
+    toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
 
 /-! ### The checks: `λ = 0` and rank one -/
 
