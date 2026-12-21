@@ -120,6 +120,15 @@ chain rule for the gradient of a real profile composed with a real function.
   the sum, over an orthonormal basis `(bᵢ)`, of `‖∇ (∂_{bᵢ} f) x - ∇ (∂_{bᵢ} f) y‖`.
 * `OrthonormalBasis.holderOnWith_iteratedFDeriv_two_of_dist_gradient_le`: if the gradients of the
   directional derivatives along an orthonormal basis are `α`-Hölder, so is `D²f`.
+* `ContinuousLinearMap.norm_gradient_comp_le` and
+  `ContinuousLinearMap.eLpNorm_gradient_comp_le`: composing a map `u` with
+  a continuous linear functional `L` bounds `‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖` pointwise and
+  `eLpNorm (∇ (L ∘ u)) p μ ≤ ‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ` in `Lᵖ`.
+* `TauCeti.norm_gradient_apply_le_norm_fderiv` and
+  `TauCeti.eLpNorm_gradient_apply_le_eLpNorm_fderiv`: the coordinate specializations for a
+  `PiLp`-valued (in particular, `EuclideanSpace`-valued) map `u`, giving
+  `‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖` and
+  `eLpNorm (∇ (fun y => u y i)) p μ ≤ eLpNorm (fderiv 𝕜 u) p μ`.
 -/
 
 public section
@@ -682,5 +691,76 @@ theorem norm_smul_gradient_add_smul_gradient_le {E : Type*} [NormedAddCommGroup 
         gcongr
         exacts [hζN x, hgradP x, (abs_nonneg _).trans (hφP x), hφP x, hgradN x]
     _ = 2 * N * P := by ring
+
+/-- Composing a differentiable map `u` with a continuous linear functional `L` bounds the norm of
+its gradient by `‖L‖ * ‖fderiv 𝕜 u x‖`. -/
+theorem _root_.ContinuousLinearMap.norm_gradient_comp_le {G : Type*} [SeminormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (L : G →L[𝕜] 𝕜) {u : F → G} (hu : DifferentiableAt 𝕜 u x) :
+    ‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := by
+  rw [norm_gradient_eq_norm_fderiv, L.fderiv_comp_left hu]
+  exact L.opNorm_comp_le _
+
+/-- The gradient of any coordinate `y ↦ u y i` of a `PiLp`-valued (in particular,
+`EuclideanSpace`-valued) map differentiable at `x` has norm at most `‖fderiv 𝕜 u x‖`. -/
+theorem norm_gradient_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal} [Fact (1 ≤ q)]
+    {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : DifferentiableAt 𝕜 u x) (i : ι) :
+    ‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖ := by
+  calc ‖∇ (fun y => u y i) x‖
+      ≤ ‖(PiLp.proj q (fun _ : ι => 𝕜) i : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜)‖ * ‖fderiv 𝕜 u x‖ :=
+        (PiLp.proj q (fun _ : ι => 𝕜) i).norm_gradient_comp_le hu
+    _ ≤ 1 * ‖fderiv 𝕜 u x‖ := by
+        gcongr
+        exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by
+          simpa using PiLp.norm_apply_le v i
+    _ = ‖fderiv 𝕜 u x‖ := one_mul _
+
+/-- Composing an a.e. differentiable map `u` with a continuous linear functional `L` bounds the
+`Lᵖ` seminorm of `∇ (L ∘ u)` by `‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ`. -/
+theorem _root_.ContinuousLinearMap.eLpNorm_gradient_comp_le {G : Type*}
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [MeasurableSpace F] (L : G →L[𝕜] 𝕜)
+    {μ : MeasureTheory.Measure F} {u : F → G} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
+    (p : ENNReal) :
+    MeasureTheory.eLpNorm (∇ (L ∘ u)) p μ ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+  by_cases hL : ‖L‖₊ = 0
+  · obtain rfl : L = 0 := ContinuousLinearMap.ext fun v =>
+      norm_le_zero_iff.mp <| (L.le_opNorm v).trans <| by
+        rw [show ‖L‖ = 0 from congrArg NNReal.toReal hL, zero_mul]
+    have h0 : ∇ ((0 : G →L[𝕜] 𝕜) ∘ u) = 0 := by funext x; simp [gradient]
+    rw [h0, MeasureTheory.eLpNorm_zero]
+    exact bot_le
+  by_cases hg : MeasureTheory.AEStronglyMeasurable (fderiv 𝕜 u) μ
+  · have hgrad_ae : ∇ (L ∘ u) =ᵐ[μ] fun x => (toDual 𝕜 F).symm (L.comp (fderiv 𝕜 u x)) :=
+      hu.mono fun x hx => by
+        rw [gradient_eq_toDual_symm_comp_fderiv, Function.comp_apply, L.fderiv_comp_left hx]
+    have hgrad_aesm : MeasureTheory.AEStronglyMeasurable (∇ (L ∘ u)) μ :=
+      ((toDual 𝕜 F).symm.continuous.comp
+        (ContinuousLinearMap.compL 𝕜 F G 𝕜 L).continuous).comp_aestronglyMeasurable hg
+        |>.congr hgrad_ae.symm
+    exact MeasureTheory.eLpNorm_le_mul_eLpNorm_of_ae_le_mul' (c := ‖L‖₊) hgrad_aesm
+      (hu.mono fun x hx => by
+        rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
+        exact L.norm_gradient_comp_le hx) p
+  · rw [MeasureTheory.eLpNorm_of_not_aestronglyMeasurable hg,
+      ENNReal.mul_top (by simpa [eNorm_eq_nnNorm] using hL)]
+    exact le_top
+
+/-- The `Lᵖ` seminorm of the gradient of any coordinate `y ↦ u y i` of an a.e. differentiable
+`PiLp`-valued (in particular, `EuclideanSpace`-valued) map `u` is at most the `Lᵖ` seminorm of
+`fderiv 𝕜 u`. -/
+theorem eLpNorm_gradient_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal}
+    [Fact (1 ≤ q)] [MeasurableSpace F] {μ : MeasureTheory.Measure F}
+    {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
+    (p : ENNReal) (i : ι) :
+    MeasureTheory.eLpNorm (∇ (fun y => u y i)) p μ ≤ MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+  calc MeasureTheory.eLpNorm (∇ (fun y => u y i)) p μ
+      ≤ ‖(PiLp.proj q (fun _ : ι => 𝕜) i : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜)‖ₑ *
+          MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ :=
+        (PiLp.proj q (fun _ : ι => 𝕜) i).eLpNorm_gradient_comp_le hu p
+    _ ≤ 1 * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+        gcongr
+        exact ENNReal.coe_le_one_iff.mpr <| NNReal.coe_le_one.mp <|
+          ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by
+            simpa using PiLp.norm_apply_le v i
+    _ = MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := one_mul _
 
 end TauCeti
