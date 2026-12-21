@@ -27,7 +27,7 @@ For `A = R` and a point `g` of a bialgebra, the evaluation is `TauCeti.Comodule.
 * `TauCeti.Comodule.evalBaseChange_one_coact`: the statement for the unit of the monoid of points of
   a bialgebra.
 * `TauCeti.Comodule.evalBaseChange_convMul`: the evaluation at a convolution product of points.
-* `TauCeti.Comodule.distribBaseChange_evalBaseChange_tensorCombine`: the evaluation of the product
+* `AlgHom.distribBaseChange_evalBaseChange_tensorCombine`: the evaluation of the product
   `(m ⊗ n) ⊗ h h'` is the tensor product of the evaluations of `m ⊗ h` and `n ⊗ h'`.
 -/
 
@@ -80,7 +80,8 @@ theorem evalBaseChange_convMul {H : Type*} [Semiring H] [Bialgebra R H]
 /-- **The evaluation at an algebra morphism respects tensor products.** Under the isomorphism
 `T ⊗[A] (M ⊗[A] N) ≃ (T ⊗[A] M) ⊗[T] (T ⊗[A] N)`, the value `g (h h') ⊗ (m ⊗ n)` at the product of
 `m ⊗ h` and `n ⊗ h'` is the tensor product of the values `g (h) ⊗ m` and `g (h') ⊗ n`. -/
-theorem distribBaseChange_evalBaseChange_tensorCombine {H M : Type*} [Semiring H] [Algebra R H]
+theorem _root_.AlgHom.distribBaseChange_evalBaseChange_tensorCombine
+    {H M : Type*} [Semiring H] [Algebra R H]
     [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
     [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
     (g : H →ₐ[R] T) (y : M ⊗[R] H) (z : N ⊗[R] H) :

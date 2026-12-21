@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.BaseTensor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Stabilizer
 
@@ -15,27 +14,23 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Stabilizer
 Let `G = Spec H` act on `X = Spec A`, and let `M` and `N` be relative Hopf modules over `A`, that
 is, `G`-equivariant quasi-coherent modules on `X`. The fibre of `M ⊗[A] N` at a point `A → T` is the
 tensor product over `T` of the two fibres. This file proves that the arrows
-(`TauCeti.ComoduleAlgebra.PointHom`) act on it by the tensor product of their actions, and that they
-act on the fibres `T` of the unit `A` by their algebra morphisms.
+(`TauCeti.ComoduleAlgebra.PointHom`) act on it by the tensor product of their actions.
 
-For the stabilizer of a point these are equivalences of representations. So the passage from
-equivariant modules to representations of the stabilizer on the fibre respects tensor products and
-the unit. In particular the characters of a stabilizer multiply: if it acts on the fibre of a line
-bundle by a sign, then it acts trivially on the fibre of the square.
+For the stabilizer of a point this is an equivalence of representations. So the passage from
+equivariant modules to representations of the stabilizer on the fibre respects tensor products. In
+particular the characters of a stabilizer multiply: if it acts on the fibre of a line bundle by a
+sign, then it acts trivially on the fibre of the square. The statement for the unit `A` is
+`TauCeti.IsRelativeHopfModule.fiberRepresentationSelfEquiv`.
 
 ## Main definitions
 
 * `TauCeti.IsRelativeHopfModule.fiberRepresentationBaseTensorEquiv`: the representation of the
   stabilizer on the fibre of `M ⊗[A] N` is the tensor product of the representations on the fibres.
-* `TauCeti.IsRelativeHopfModule.fiberRepresentationSelfEquiv`: the representation on the fibre of
-  the unit `A` is the trivial representation.
 
 ## Main results
 
 * `TauCeti.IsRelativeHopfModule.distribBaseChange_fiberMap`: an arrow acts on the fibre of
   `M ⊗[A] N` by the tensor product of its actions.
-* `TauCeti.IsRelativeHopfModule.rid_fiberMap`: an arrow acts on the fibre of `A` by its algebra
-  morphism.
 * `TauCeti.IsRelativeHopfModule.fiberRepresentation_baseTensor_eq_smul_one`: scalar actions
   multiply.
 
@@ -55,10 +50,7 @@ open TensorProduct.AlgebraTensorModule (distribBaseChange distribBaseChange_tmul
 
 namespace TauCeti.IsRelativeHopfModule
 
-open Comodule (distribBaseChange_evalBaseChange_tensorCombine)
 open ComoduleAlgebra (PointHom stabilizer)
-
-section Bialgebra
 
 variable {R H A S T M N : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
@@ -85,24 +77,9 @@ theorem distribBaseChange_fiberMap (x : PointHom R H A S T) (z : S ⊗[A] (M ⊗
     | add z w hz hw => simp only [TensorProduct.tmul_add, map_add, hz, hw]
     | tmul m n =>
       rw [fiberMap_tmul, map_smul, baseTensor_coact, baseTensorCoact_tmul,
-        distribBaseChange_evalBaseChange_tensorCombine, distribBaseChange_tmul,
-        TensorProduct.map_tmul, fiberMap_tmul, fiberMap_tmul, map_one, one_smul,
+        AlgHom.distribBaseChange_evalBaseChange_tensorCombine]
+      simp only [distribBaseChange_tmul, TensorProduct.map_tmul, fiberMap_tmul, map_one, one_smul,
         TensorProduct.smul_tmul']
-
-/-- **The action on the fibres respects the unit.** Under the isomorphism `T ⊗[A] A ≃ T`, an arrow
-acts on the fibre of `A` by its algebra morphism. -/
-theorem rid_fiberMap (x : PointHom R H A S T) (z : S ⊗[A] A) :
-    TensorProduct.AlgebraTensorModule.rid A T T (fiberMap A x z) =
-      x.toAlgHom (TensorProduct.AlgebraTensorModule.rid A S S z) := by
-  have h1 : (1 : A) ∈ Comodule.fixedSubcomodule R H A :=
-    Comodule.mem_fixedSubcomodule.2 ComoduleAlgebra.coact_one
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul s a =>
-    obtain ⟨t, ht⟩ : ∃ t : S, s ⊗ₜ[A] a = t ⊗ₜ 1 :=
-      ⟨a • s, by rw [TensorProduct.smul_tmul, smul_eq_mul, mul_one]⟩
-    rw [ht, fiberMap_tmul_of_mem_fixedSubcomodule x t h1]
-    simp
 
 variable (R H A T M N) in
 /-- **The representations on the fibres respect tensor products.** The stabilizer of a point acts on
@@ -111,32 +88,24 @@ noncomputable def fiberRepresentationBaseTensorEquiv :
     (fiberRepresentation R H A T (M ⊗[A] N)).Equiv
       ((fiberRepresentation R H A T M).tprod (fiberRepresentation R H A T N)) :=
   .mk (distribBaseChange A T M N) fun g ↦ LinearMap.ext fun z ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      fiberRepresentation_apply, distribBaseChange_fiberMap, Representation.tprod_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, fiberRepresentation_apply,
+      distribBaseChange_fiberMap, Representation.tprod_apply]
     induction distribBaseChange A T M N z with
     | add v w hv hw => rw [map_add, map_add, hv, hw]
-    | tmul v w =>
-      rw [TensorProduct.map_tmul, TensorProduct.map_tmul, fiberRepresentation_apply,
-        fiberRepresentation_apply]
+    | tmul v w => simp only [TensorProduct.map_tmul, fiberRepresentation_apply]
 
+/-- The equivalence for a tensor product is `t ⊗ (m ⊗ n) ↦ (t ⊗ m) ⊗ (1 ⊗ n)`. -/
 @[simp]
-theorem fiberRepresentationBaseTensorEquiv_apply (z : T ⊗[A] (M ⊗[A] N)) :
+theorem _root_.TensorProduct.fiberRepresentationBaseTensorEquiv_apply (z : T ⊗[A] (M ⊗[A] N)) :
     fiberRepresentationBaseTensorEquiv R H A T M N z = distribBaseChange A T M N z :=
   (rfl)
 
-variable (R H A T) in
-/-- **The representation on the fibre of the unit is trivial.** The stabilizer of a point `A → T`
-acts trivially on the fibre `T ⊗[A] A ≃ T` of `A`. -/
-noncomputable def fiberRepresentationSelfEquiv :
-    (fiberRepresentation R H A T A).Equiv (Representation.trivial T (stabilizer R H A T) T) :=
-  .mk (TensorProduct.AlgebraTensorModule.rid A T T) fun g ↦ LinearMap.ext fun z ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      fiberRepresentation_apply, rid_fiberMap, PointHom.ofStabilizer_toAlgHom, AlgHom.id_apply,
-      Representation.trivial_apply]
-
+/-- The inverse of the equivalence for a tensor product is
+`(t ⊗ m) ⊗ (t' ⊗ n) ↦ (t * t') ⊗ (m ⊗ n)`. -/
 @[simp]
-theorem fiberRepresentationSelfEquiv_apply (z : T ⊗[A] A) :
-    fiberRepresentationSelfEquiv R H A T z = TensorProduct.AlgebraTensorModule.rid A T T z :=
+theorem _root_.TensorProduct.fiberRepresentationBaseTensorEquiv_symm_apply
+    (z : (T ⊗[A] M) ⊗[T] (T ⊗[A] N)) :
+    (fiberRepresentationBaseTensorEquiv R H A T M N).symm z = (distribBaseChange A T M N).symm z :=
   (rfl)
 
 /-- **Characters of the stabilizer multiply.** If `g` acts on the fibres of `M` and `N` by the
@@ -145,14 +114,12 @@ scalars `u` and `v`, then it acts on the fibre of `M ⊗[A] N` by `u * v`. For `
 theorem fiberRepresentation_baseTensor_eq_smul_one {g : stabilizer R H A T} {u v : T}
     (hu : fiberRepresentation R H A T M g = u • 1) (hv : fiberRepresentation R H A T N g = v • 1) :
     fiberRepresentation R H A T (M ⊗[A] N) g = (u * v) • 1 := by
-  refine LinearMap.ext fun z ↦ (distribBaseChange A T M N).injective ?_
-  rw [← fiberRepresentationBaseTensorEquiv_apply (R := R) (H := H),
-    ← Representation.Equiv.coe_toIntertwiningMap, Representation.IntertwiningMap.isIntertwining,
-    Representation.tprod_apply, hu, hv, TensorProduct.map_smul_left, TensorProduct.map_smul_right,
-    TensorProduct.map_one, smul_smul, Representation.Equiv.coe_toIntertwiningMap,
-    fiberRepresentationBaseTensorEquiv_apply, LinearMap.smul_apply, LinearMap.smul_apply, map_smul,
-    one_apply_eq_self, one_apply_eq_self]
-
-end Bialgebra
+  have h : TensorProduct.map (u • (1 : Module.End T (T ⊗[A] M)))
+      (v • (1 : Module.End T (T ⊗[A] N))) = (u * v) • 1 := by
+    rw [TensorProduct.map_smul_left, TensorProduct.map_smul_right, TensorProduct.map_one, smul_smul]
+  let e := fiberRepresentationBaseTensorEquiv R H A T M N
+  refine e.toLinearEquiv.conj.injective ?_
+  rw [e.conj_apply_self, Representation.tprod_apply, hu, hv, h, map_smul, Module.End.one_eq_id,
+    Module.End.one_eq_id, LinearEquiv.conj_id]
 
 end TauCeti.IsRelativeHopfModule

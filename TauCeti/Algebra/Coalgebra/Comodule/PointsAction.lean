@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Bialgebra.Convolution
@@ -610,12 +609,12 @@ theorem endOfPoint_tensor_tmul_of_coact_eq [Comodule R H (V ⊗[R] W)]
       endOfPoint (V ⊗[R] W) g ((a * b) ⊗ₜ[R] (v ⊗ₜ[R] w)) := by
   have hid : TensorProduct.mapOfCompatibleSMul R R R V W = LinearMap.id :=
     TensorProduct.ext' fun _ _ ↦ by simp
-  have h := distribBaseChange_evalBaseChange_tensorCombine (A := R) g
+  have h := g.distribBaseChange_evalBaseChange_tensorCombine (A := R)
     (coact (R := R) (C := H) v) (coact (R := R) (C := H) w)
   rw [hid, LinearMap.rTensor_id, LinearMap.id_apply] at h
-  rw [LinearEquiv.symm_apply_eq, endOfPoint_tmul, endOfPoint_tmul, endOfPoint_tmul, hcoact,
-    tensorCoact_tmul, map_smul, TensorProduct.smul_tmul_smul]
-  simpa only [← pointCochain_apply, pointCochain] using congrArg ((a * b) • ·) h.symm
+  rw [LinearEquiv.symm_apply_eq]
+  simp only [endOfPoint_tmul, hcoact, tensorCoact_tmul, map_smul, ← pointCochain_apply,
+    pointCochain, h, TensorProduct.smul_tmul_smul]
 
 /-- A point action preserves tensor products. Under the canonical comparison
 `(A ⊗ M) ⊗[A] (A ⊗ N) ≃ A ⊗ (M ⊗ N)`, acting on the two factors separately
