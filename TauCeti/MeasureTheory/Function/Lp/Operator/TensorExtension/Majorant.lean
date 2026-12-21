@@ -58,7 +58,7 @@ section LpOne
 variable (𝕜) in
 /-- The `n`-th unit vector of `ℓ¹ = L¹(ℕ, count)`. -/
 private noncomputable def unitVec (n : ℕ) : Lp 𝕜 1 (Measure.count : Measure ℕ) :=
-  indicatorConstLp 1 (measurableSet_singleton n)
+  indicatorConstLp 1 (measurableSet_singleton n).nullMeasurableSet
     ((Measure.count_singleton n).trans_ne ENNReal.one_ne_top) 1
 
 /-- A finite sum of distinct unit vectors of `ℓ¹` with scalar coefficients has norm the sum of the
@@ -66,8 +66,13 @@ moduli of the coefficients. -/
 private theorem norm_sum_smul_unitVec {ι : Type*} [Fintype ι] {g : ι → ℕ}
     (hg : Function.Injective g) (c : ι → 𝕜) :
     ‖∑ i, c i • unitVec 𝕜 (g i)‖ = ∑ i, ‖c i‖ := by
-  simp_rw [unitVec, ← TauCeti.indicatorConstLp_smul, smul_eq_mul, mul_one]
-  rw [TauCeti.norm_sum_indicatorConstLp_one _ _
+  have h (n : ℕ) (a : 𝕜) : a • unitVec 𝕜 n = indicatorConstLp 1
+      (measurableSet_singleton n).nullMeasurableSet
+      ((Measure.count_singleton n).trans_ne ENNReal.one_ne_top) a := by
+    rw [unitVec, ← TauCeti.indicatorConstLp_smul (measurableSet_singleton n), smul_eq_mul,
+      mul_one]
+  simp_rw [h]
+  rw [TauCeti.norm_sum_indicatorConstLp_one (fun i ↦ measurableSet_singleton (g i)) _
     (fun i j hij ↦ Set.disjoint_singleton.2 (hg.ne hij))]
   simp [measureReal_def]
 

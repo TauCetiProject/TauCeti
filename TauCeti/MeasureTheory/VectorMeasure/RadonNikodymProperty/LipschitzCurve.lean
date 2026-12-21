@@ -152,8 +152,8 @@ private theorem exists_representableOperatorMap_eq [CompleteSpace X]
   refine ⟨(hg _).toLp _, ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2
     (Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top ENNReal.one_ne_top)) ?_⟩
   rintro _ ⟨s, t, c, rfl⟩
-  rw [representableOperatorMap_indicatorConstLp, T.apply_indicatorConstLp_eq_smul_toVectorMeasure,
-    hinc s t]
+  rw [representableOperatorMap_indicatorConstLp,
+    T.apply_indicatorConstLp_eq_smul_toVectorMeasure measurableSet_Ioc, hinc s t]
   exact congrArg (c • ·) (integral_congr_ae (ae_restrict_of_ae (hg _).coeFn_toLp))
 
 end Primitive

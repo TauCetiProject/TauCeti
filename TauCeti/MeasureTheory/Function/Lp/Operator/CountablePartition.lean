@@ -293,11 +293,11 @@ theorem exists_integrable_setIntegral_eq_of_preadjoint {r : ℝ≥0∞} (V : Lp 
     (hV : ∀ (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 r ν), ∫ t, T f t * g t ∂ν = ∫ s, f s * V g s ∂μ)
     {E : Set R} (hE : MeasurableSet E) (hνE : ν E < ∞) :
     ∃ w : S → 𝕜, Integrable w μ ∧ ∀ f : Lp 𝕜 ∞ μ, ∫ t in E, T f t ∂ν = ∫ s, f s * w s ∂μ := by
-  refine ⟨V (indicatorConstLp r hE hνE.ne 1), L1.integrable_coeFn _, fun f => ?_⟩
+  refine ⟨V (indicatorConstLp r hE.nullMeasurableSet hνE.ne 1), L1.integrable_coeFn _, fun f => ?_⟩
   rw [← hV, ← integral_indicator hE]
   refine integral_congr_ae ?_
-  filter_upwards [indicatorConstLp_coeFn (p := r) (hs := hE) (hμs := hνE.ne) (c := (1 : 𝕜))]
-    with t ht
+  filter_upwards [indicatorConstLp_coeFn (p := r) (hs := hE.nullMeasurableSet) (hμs := hνE.ne)
+    (c := (1 : 𝕜))] with t ht
   simp [ht, ← Set.indicator_mul_right]
 
 /-- **Positive operators with a preadjoint are countably additive on partitions.** Let

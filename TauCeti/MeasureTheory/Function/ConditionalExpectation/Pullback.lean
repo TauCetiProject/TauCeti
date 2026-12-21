@@ -136,11 +136,12 @@ theorem norm_pullbackL2 (η : Measure Y) (𝕜 : Type*) {E : Type*} [NormedRing 
 theorem pullbackL2_indicatorConstLp (η : Measure Y) (𝕜 : Type*) {E : Type*} [NormedRing 𝕜]
     [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (m : Y → X) (hm : Measurable m)
     {s : Set X} (hs : MeasurableSet s) (hμs : (η.map m) s ≠ ∞) (c : E) :
-    pullbackL2 η 𝕜 m hm (indicatorConstLp 2 hs hμs c) =
-      indicatorConstLp 2 (hm hs)
+    pullbackL2 η 𝕜 m hm (indicatorConstLp 2 hs.nullMeasurableSet hμs c) =
+      indicatorConstLp 2 (hm hs).nullMeasurableSet
         (by rwa [(hm.measurePreserving η).measure_preimage hs.nullMeasurableSet]) c := by
   rw [pullbackL2_apply]
-  exact Lp.indicatorConstLp_compMeasurePreserving hs hμs c (hm.measurePreserving η)
+  exact Lp.indicatorConstLp_compMeasurePreserving hs.nullMeasurableSet hμs c
+    (hm.measurePreserving η)
 
 /-- `pullbackL2` sends constant functions to constant functions. -/
 @[simp]

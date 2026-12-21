@@ -202,7 +202,8 @@ private theorem tendsto_setIntegral_coord (hν : HasKWiseIndepSigns ν (fun σ �
     refine integral_congr_ae ?_
     filter_upwards [(hL i).coeFn_toLp, (hL j).coeFn_toLp] with σ hi hj
     simp [v, hi, hj, mul_comm]
-  have hlim := hv.tendsto_inner_cofinite (indicatorConstLp 2 hD (measure_ne_top ν D) (1 : ℝ))
+  have hlim := hv.tendsto_inner_cofinite
+    (indicatorConstLp 2 hD.nullMeasurableSet (measure_ne_top ν D) (1 : ℝ))
   rw [Nat.cofinite_eq_atTop] at hlim
   refine hlim.congr fun j ↦ ?_
   rw [real_inner_comm, L2.inner_indicatorConstLp_one]

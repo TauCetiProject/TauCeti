@@ -822,7 +822,7 @@ theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable �
   obtain ⟨δ, hδ, hSδ⟩ := Metric.continuousAt_iff.1 hcont ε hε
   obtain ⟨v, hv⟩ := exists_ne (0 : F)
   set g : Lp F 2 (volume : Measure E) :=
-    indicatorConstLp 2 Metric.isOpen_ball.measurableSet
+    indicatorConstLp 2 Metric.isOpen_ball.measurableSet.nullMeasurableSet
       (measure_ball_lt_top (x := ξ₀) (r := δ)).ne v
   refine ⟨𝓕⁻ g, fun h ↦ ?_, ?_⟩
   · have hg : g = 0 := by
@@ -837,8 +837,8 @@ theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable �
   rw [← integral_sub (integrable_mul_norm_sq hm hS hSC g) (hg.const_mul _), ← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (hg.const_mul ε) ?_
   filter_upwards [indicatorConstLp_coeFn (p := 2) (μ := (volume : Measure E))
-    (hs := Metric.isOpen_ball.measurableSet) (hμs := (measure_ball_lt_top (x := ξ₀) (r := δ)).ne)
-    (c := v)] with ξ hξ
+    (hs := Metric.isOpen_ball.measurableSet.nullMeasurableSet)
+    (hμs := (measure_ball_lt_top (x := ξ₀) (r := δ)).ne) (c := v)] with ξ hξ
   rw [← sub_mul, norm_mul, norm_pow, norm_norm]
   by_cases hB : ξ ∈ Metric.ball ξ₀ δ
   · gcongr

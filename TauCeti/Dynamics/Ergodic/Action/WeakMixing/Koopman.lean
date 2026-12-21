@@ -147,10 +147,10 @@ private theorem corr_koopmanGroup (f g : Lp ℂ 2 μ) (t : ℝ) :
 private theorem corr_indicatorConstLp {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B)
     (c d : ℂ) (t : ℝ) :
     corr (koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top) (Lp.const 2 μ (1 : ℂ))
-        (indicatorConstLp 2 hA (measure_ne_top μ A) c)
-        (indicatorConstLp 2 hB (measure_ne_top μ B) d) t =
+        (indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) c)
+        (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) d) t =
       (conj d * c) * ((μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B : ℝ) : ℂ) := by
-  rw [corr_koopmanGroup, koopmanGroup_indicatorConstLp μ ℂ 2,
+  rw [corr_koopmanGroup, koopmanGroup_indicatorConstLp μ ℂ 2 _ hA,
     L2.inner_indicatorConstLp_indicatorConstLp, integral_indicatorConstLp,
     integral_indicatorConstLp, inter_comm B]
   simp only [RCLike.inner_apply, map_mul, Complex.real_smul, Complex.conj_ofReal]
@@ -160,10 +160,10 @@ private theorem corr_indicatorConstLp {A B : Set X} (hA : MeasurableSet A) (hB :
 private theorem norm_corr_indicatorConstLp {A B : Set X} (hA : MeasurableSet A)
     (hB : MeasurableSet B) (c d : ℂ) (t : ℝ) :
     ‖corr (koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top) (Lp.const 2 μ (1 : ℂ))
-        (indicatorConstLp 2 hA (measure_ne_top μ A) c)
-        (indicatorConstLp 2 hB (measure_ne_top μ B) d) t‖ =
+        (indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) c)
+        (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) d) t‖ =
       ‖d‖ * ‖c‖ * |μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B| := by
-  rw [corr_indicatorConstLp, norm_mul, norm_mul, RCLike.norm_conj, Complex.norm_real,
+  rw [corr_indicatorConstLp hA hB, norm_mul, norm_mul, RCLike.norm_conj, Complex.norm_real,
     Real.norm_eq_abs]
 
 /-- **The `L²` form of weak mixing.** For a weakly mixing jointly measurable action of `ℝ`
@@ -183,16 +183,17 @@ theorem IsWeaklyMixing.tendsto_average_norm_inner_koopmanGroup (h : IsWeaklyMixi
   -- Indicator functions.
   have hind : ∀ {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B) (c d : ℂ),
       Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
-        ‖corr U e (indicatorConstLp 2 hA (measure_ne_top μ A) c)
-          (indicatorConstLp 2 hB (measure_ne_top μ B) d) t‖) atTop (𝓝 0) := by
+        ‖corr U e (indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) c)
+          (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) d) t‖) atTop (𝓝 0) := by
     intro A B hA hB c d
-    simp only [U, e, norm_corr_indicatorConstLp, intervalIntegral.integral_const_mul]
+    simp only [U, e, norm_corr_indicatorConstLp hA hB, intervalIntegral.integral_const_mul]
     simpa [mul_left_comm _ (‖d‖ * ‖c‖)] using
       (isWeaklyMixing_def.1 h A B hA hB).const_mul (‖d‖ * ‖c‖)
   -- The first variable.
   have hleft : ∀ {B : Set X} (hB : MeasurableSet B) (d : ℂ) (f : Lp ℂ 2 μ),
       Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
-        ‖corr U e f (indicatorConstLp 2 hB (measure_ne_top μ B) d) t‖) atTop (𝓝 0) := by
+        ‖corr U e f (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) d) t‖)
+        atTop (𝓝 0) := by
     intro B hB d f
     induction f using Lp.induction (ENNReal.ofNat_ne_top : (2 : ℝ≥0∞) ≠ ∞) with
     | indicatorConst c hA _ => exact hind hA hB c d
@@ -202,7 +203,7 @@ theorem IsWeaklyMixing.tendsto_average_norm_inner_koopmanGroup (h : IsWeaklyMixi
     | isClosed =>
       exact isClosed_setOf_tendsto_average_norm (continuous_corr U e · _)
         (corr_add_left U e · · _)
-        (C := (1 + ‖e‖ ^ 2) * ‖indicatorConstLp 2 hB (measure_ne_top μ B) d‖)
+        (C := (1 + ‖e‖ ^ 2) * ‖indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) d‖)
         fun f t => (norm_corr_le e hU f _ t).trans_eq (by ring)
   -- The second variable.
   induction g using Lp.induction (ENNReal.ofNat_ne_top : (2 : ℝ≥0∞) ≠ ∞) with
@@ -224,9 +225,9 @@ theorem isWeaklyMixing_iff_tendsto_average_norm_inner_koopmanGroup :
           (∫ x, f x ∂μ) * conj (∫ x, g x ∂μ)‖) atTop (𝓝 0) := by
   refine ⟨fun h => h.tendsto_average_norm_inner_koopmanGroup,
     fun h => isWeaklyMixing_def.2 fun A B hA hB => ?_⟩
-  have := h (indicatorConstLp 2 hA (measure_ne_top μ A) 1)
-    (indicatorConstLp 2 hB (measure_ne_top μ B) 1)
-  simp_rw [← corr_koopmanGroup, norm_corr_indicatorConstLp, norm_one, one_mul] at this
+  have := h (indicatorConstLp 2 hA.nullMeasurableSet (measure_ne_top μ A) 1)
+    (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top μ B) 1)
+  simp_rw [← corr_koopmanGroup, norm_corr_indicatorConstLp hA hB, norm_one, one_mul] at this
   exact this
 
 /-! ### Eigenfunctions of a weakly mixing action -/

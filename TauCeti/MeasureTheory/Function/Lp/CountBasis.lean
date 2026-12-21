@@ -49,28 +49,29 @@ variable {𝕜 α : Type*} [RCLike 𝕜] [MeasurableSpace α] [MeasurableSinglet
 /-- The singleton indicators of value `1` are orthonormal in counting-measure `L²`. -/
 theorem orthonormal_indicatorConstLp_singleton :
     Orthonormal 𝕜 fun a : α =>
-      (indicatorConstLp 2 (measurableSet_singleton a) (by simp) 1 :
+      (indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet (by simp) 1 :
         Lp 𝕜 2 (Measure.count : Measure α)) := by
   classical
   refine orthonormal_iff_ite.2 fun a b => ?_
-  rw [L2.inner_indicatorConstLp_one_indicatorConstLp_one (measurableSet_singleton a)
-    (measurableSet_singleton b) (by simp) (by simp)]
+  rw [L2.inner_indicatorConstLp_one_indicatorConstLp_one
+    (measurableSet_singleton a).nullMeasurableSet (measurableSet_singleton b).nullMeasurableSet
+    (by simp) (by simp)]
   by_cases hab : a = b
   · subst hab; simp
   · simp [Set.singleton_inter_eq_empty.2 (Set.notMem_singleton_iff.2 hab), hab]
 
 private theorem orthogonal_span_indicatorConstLp_singleton_eq_bot :
     (Submodule.span 𝕜 (Set.range fun a : α =>
-      (indicatorConstLp 2 (measurableSet_singleton a) (by simp) 1 :
+      (indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet (by simp) 1 :
         Lp 𝕜 2 (Measure.count : Measure α))))ᗮ = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun f hf =>
     Lp.eq_zero_of_inner_indicatorConstLp_singleton (𝕜 := 𝕜) f fun a c => ?_
-  have h1 : ⟪(indicatorConstLp 2 (measurableSet_singleton a) (by simp) 1 :
+  have h1 : ⟪(indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet (by simp) 1 :
       Lp 𝕜 2 (Measure.count : Measure α)), f⟫_𝕜 = 0 :=
     (Submodule.mem_orthogonal _ f).1 hf _ (Submodule.subset_span ⟨a, rfl⟩)
-  have hc : indicatorConstLp 2 (measurableSet_singleton a)
+  have hc : indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet
       (by simp : (Measure.count : Measure α) {a} ≠ ∞) c =
-      c • indicatorConstLp 2 (measurableSet_singleton a) (by simp) (1 : 𝕜) := by
+      c • indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet (by simp) (1 : 𝕜) := by
     simpa only [smul_eq_mul, mul_one] using
       TauCeti.indicatorConstLp_smul (p := 2) (μ := (Measure.count : Measure α))
         (measurableSet_singleton a) (by simp) c (1 : 𝕜)
@@ -87,14 +88,14 @@ noncomputable def countHilbertBasis :
 /-- Coercion of `countHilbertBasis 𝕜 α` to the family of unit singleton indicators in `L²`. -/
 theorem coe_countHilbertBasis :
     ⇑(countHilbertBasis 𝕜 α) = fun a : α =>
-      indicatorConstLp 2 (measurableSet_singleton a)
+      indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet
         (by simp : (Measure.count : Measure α) {a} ≠ ∞) (1 : 𝕜) :=
   HilbertBasis.coe_mkOfOrthogonalEqBot _ _
 
 /-- The `a`-th basis vector of `countHilbertBasis 𝕜 α` is `indicatorConstLp 2 {a} 1`. -/
 theorem countHilbertBasis_apply (a : α) :
     countHilbertBasis 𝕜 α a =
-      indicatorConstLp 2 (measurableSet_singleton a)
+      indicatorConstLp 2 (measurableSet_singleton a).nullMeasurableSet
         (by simp : (Measure.count : Measure α) {a} ≠ ∞) (1 : 𝕜) :=
   congrFun coe_countHilbertBasis a
 
@@ -105,7 +106,8 @@ theorem coeFn_countHilbertBasis (a : α) :
   funext fun x => by
     rw [countHilbertBasis_apply]
     exact Measure.ae_count_iff.1 (indicatorConstLp_coeFn (p := 2)
-      (μ := (Measure.count : Measure α)) (hs := measurableSet_singleton a) (hμs := by simp)
+      (μ := (Measure.count : Measure α)) (hs := (measurableSet_singleton a).nullMeasurableSet)
+      (hμs := by simp)
       (c := (1 : 𝕜))) x
 
 @[simp]

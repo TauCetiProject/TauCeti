@@ -119,7 +119,7 @@ theorem not_dense_setOf_ae_eq_halfLineAtomFiltration [Nontrivial E] {δ : ℝ≥
   have hu := closure_setOf_ae_eq_subset_setOf_integral_eq_zero
     (fun _ hA ↦ measure_eq_zero_or_top_of_measurableSet_iInf_halfLineAtomFiltration hδ hA)
     (hdense.closure_eq.symm ▸ mem_univ
-      (indicatorConstLp 1 measurableSet_Ioc (hν ▸ ENNReal.one_ne_top) x))
+      (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet (hν ▸ ENNReal.one_ne_top) x))
   rw [mem_ofPred_eq, integral_indicatorConstLp, measureReal_def, hν] at hu
   exact hx (by simpa using hu)
 

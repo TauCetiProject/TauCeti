@@ -67,7 +67,7 @@ namespace ProbabilityTheory.IsPreBrownianReal
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
 private def timeIndicator (T t : ℝ≥0) : Lp ℝ 2 (TauCeti.Probability.timeMeasure T) :=
-  indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) 1
+  indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet (measure_ne_top _ _) 1
 
 private theorem inner_timeIndicator (T s t : ℝ≥0) :
     ⟪timeIndicator T s, timeIndicator T t⟫_ℝ = (min (min s t) T : ℝ≥0) := by
@@ -112,7 +112,7 @@ endpoint clipped to the horizon, scaled by the indicator height. -/
 theorem wienerIntegral_indicatorConstLp_Iic (hB : IsPreBrownianReal B P) (T t : ℝ≥0)
     (c : ℝ) :
     hB.wienerIntegral T
-        (indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) c) =
+        (indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet (measure_ne_top _ _) c) =
       c • hB.toL2 (min t T) := by
   have h := LinearMap.extendOfIsometry_eq (brownianStep hB T) (denseRange_timeStep T)
     (norm_brownianStep hB T) (Finsupp.single t c)
@@ -124,10 +124,10 @@ linear maps by its values on initial-interval indicators with endpoints up to th
 theorem eq_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
     (A : Lp ℝ 2 (TauCeti.Probability.timeMeasure T) →L[ℝ] Lp ℝ 2 P)
     (hA : ∀ t ≤ T,
-      A (indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) 1) =
+      A (indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet (measure_ne_top _ _) 1) =
         hB.toL2 t) : A = (hB.wienerIntegral T).toContinuousLinearMap := by
   have hA' (t : ℝ≥0) :
-      A (indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) 1) =
+      A (indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet (measure_ne_top _ _) 1) =
         hB.toL2 (min t T) := by
     rw [← TauCeti.Probability.indicatorConstLp_Iic_min_timeMeasure,
       hA _ (min_le_right _ _)]
@@ -173,11 +173,12 @@ increment with both endpoints clipped to the horizon, scaled by the height `c`. 
 theorem wienerIntegral_indicatorConstLp_Ioc (hB : IsPreBrownianReal B P) (T : ℝ≥0)
     {s t : ℝ≥0} (hst : s ≤ t) (c : ℝ) :
     hB.wienerIntegral T
-        (indicatorConstLp 2 (measurableSet_Ioc (a := s) (b := t)) (measure_ne_top _ _) c) =
+        (indicatorConstLp 2 (measurableSet_Ioc (a := s) (b := t)).nullMeasurableSet
+          (measure_ne_top _ _) c) =
       c • (hB.toL2 (min t T) - hB.toL2 (min s T)) := by
   have h := indicatorConstLp_disjoint_union (μ := TauCeti.Probability.timeMeasure T)
     (p := 2) (c := c) (s := Iic s) (t := Ioc s t)
-    measurableSet_Iic measurableSet_Ioc
+    measurableSet_Iic.nullMeasurableSet measurableSet_Ioc.nullMeasurableSet
     (measure_ne_top _ _) (measure_ne_top _ _) (Iic_disjoint_Ioc le_rfl)
   simp only [Iic_union_Ioc_eq_Iic hst] at h
   have hh := congrArg (hB.wienerIntegral T) h
@@ -191,10 +192,10 @@ theorem wienerIntegral_const (hB : IsPreBrownianReal B P) (T : ℝ≥0) (c : ℝ
     hB.wienerIntegral T (Lp.const 2 (TauCeti.Probability.timeMeasure T) c) =
       c • hB.toL2 T := by
   have hconst : Lp.const 2 (TauCeti.Probability.timeMeasure T) c =
-      indicatorConstLp 2 (measurableSet_Iic (a := T)) (measure_ne_top _ _) c := by
+      indicatorConstLp 2 (measurableSet_Iic (a := T)).nullMeasurableSet (measure_ne_top _ _) c := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_const 2 (TauCeti.Probability.timeMeasure T) c,
-      indicatorConstLp_coeFn (p := 2) (hs := measurableSet_Iic (a := T))
+      indicatorConstLp_coeFn (p := 2) (hs := (measurableSet_Iic (a := T)).nullMeasurableSet)
         (hμs := measure_ne_top _ _) (c := c),
       TauCeti.Probability.ae_mem_Ioc_timeMeasure T] with t hc hi ht
     rw [hc, hi, indicator_of_mem ht.2]
@@ -353,8 +354,9 @@ theorem aestronglyMeasurable_wienerIntegral_sub (hB : IsPreBrownianReal B P)
       simp [A, hR f g hfg]
     rw [hAf] at hA
     exact hA.congr (Lp.coeFn_sub _ _)
-  · have hRu : R (indicatorConstLp 2 (measurableSet_Iic (a := u)) (measure_ne_top _ _) 1) =
-        indicatorConstLp 2 (measurableSet_Iic (a := u)) (measure_ne_top _ _) 1 :=
+  · have hRu : R (indicatorConstLp 2 (measurableSet_Iic (a := u)).nullMeasurableSet
+        (measure_ne_top _ _) 1) =
+        indicatorConstLp 2 (measurableSet_Iic (a := u)).nullMeasurableSet (measure_ne_top _ _) 1 :=
       hR _ _ (indicatorConstLp_coeFn.filter_mono (ae_mono (timeMeasure_mono hsT)) |>.trans
         indicatorConstLp_coeFn.symm)
     simp only [A, sub_apply, ContinuousLinearMap.comp_apply,

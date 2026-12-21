@@ -455,11 +455,12 @@ private theorem cutoffLp_mem_boundedOnSupportSubmodule {f : α → 𝕜}
 private theorem indicatorConstLp_mem_domain_of_subset_cutoffSet {f : α → 𝕜}
     (hf : AEStronglyMeasurable f μ) {n : ℕ} {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (hsub : s ⊆ cutoffSet hf n) (v : E) :
-    indicatorConstLp p hs hμs v ∈ (maximalMultiplication (E := E) p μ f).domain := by
+    indicatorConstLp p hs.nullMeasurableSet hμs v ∈
+      (maximalMultiplication (E := E) p μ f).domain := by
   refine boundedOnSupportSubmodule_le_domain_maximalMultiplication hf
     (mem_boundedOnSupportSubmodule_iff.2 ⟨n, ?_⟩)
-  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := v),
-    hf.ae_eq_mk] with x hu hmk hne
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs)
+    (c := v), hf.ae_eq_mk] with x hu hmk hne
   rw [hu] at hne
   rw [hmk]
   exact mem_cutoffSet_iff.1 (hsub (Set.mem_of_indicator_ne_zero hne))
@@ -481,7 +482,7 @@ theorem maximalMultiplication_eq_maximalMultiplication_iff [SigmaFinite μ] [Non
     have hμs : μ s ≠ ∞ :=
       ((measure_mono (Set.inter_subset_left.trans Set.inter_subset_left)).trans_lt
         (measure_spanningSets_lt_top μ m)).ne
-    set u : Lp E p μ := indicatorConstLp p hs hμs v
+    set u : Lp E p μ := indicatorConstLp p hs.nullMeasurableSet hμs v
     have huf := indicatorConstLp_mem_domain_of_subset_cutoffSet (p := p) hf hs hμs
       (fun _ hx ↦ hx.1.2) v
     have hug := indicatorConstLp_mem_domain_of_subset_cutoffSet (p := p) hg hs hμs
@@ -490,7 +491,7 @@ theorem maximalMultiplication_eq_maximalMultiplication_iff [SigmaFinite μ] [Non
         maximalMultiplication p μ g ⟨u, hug⟩ := by
       rw [LinearPMap.congr_fun h huf hug]
     filter_upwards [coeFn_maximalMultiplication ⟨u, huf⟩, coeFn_maximalMultiplication ⟨u, hug⟩,
-      heq_ae, indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := v)]
+      heq_ae, indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs) (c := v)]
       with x hfx hgx hfgx hux hxs
     have hv_eq : f x • v = g x • v := by
       rw [← Set.indicator_of_mem hxs (fun _ ↦ v), ← hux, ← hfx, ← hgx]
@@ -522,11 +523,11 @@ theorem ker_maximalMultiplication_eq_bot_iff [SigmaFinite μ] [Nontrivial E]
           (hf.stronglyMeasurable_mk.norm.measurable (measurableSet_singleton 0))
       have hμs : μ s ≠ ∞ :=
         ((measure_mono Set.inter_subset_left).trans_lt (measure_spanningSets_lt_top μ m)).ne
-      set u : Lp E p μ := indicatorConstLp p hs hμs v
+      set u : Lp E p μ := indicatorConstLp p hs.nullMeasurableSet hμs v
       have hu_ker : u ∈ (maximalMultiplication (E := E) p μ f).ker := by
         rw [mem_ker_maximalMultiplication_iff]
-        filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := v),
-          hf.ae_eq_mk] with x hux hmk
+        filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet)
+          (hμs := hμs) (c := v), hf.ae_eq_mk] with x hux hmk
         by_cases hxs : x ∈ s
         · exact Or.inl (hmk.trans (norm_eq_zero.1 hxs.2))
         · exact Or.inr (hux.trans (Set.indicator_of_notMem hxs _))

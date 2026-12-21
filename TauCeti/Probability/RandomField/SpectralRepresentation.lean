@@ -78,11 +78,12 @@ theorem exists_spectralRepresentation {P : Measure Ω} [IsFiniteMeasure P]
     exact (hw t).coeFn_toLp
   refine ⟨I, fun f ↦ ?_, hrep, fun J hJ ↦ ?_⟩
   · -- Integration against `P` is the continuous functional `⟪1, ·⟫`, zero on the plane waves.
-    set L := (innerSL ℂ (indicatorConstLp 2 MeasurableSet.univ (measure_ne_top P _) (1 : ℂ))).comp
-      I.toContinuousLinearMap
+    set L := (innerSL ℂ
+      (indicatorConstLp 2 nullMeasurableSet_univ (measure_ne_top P _) (1 : ℂ))).comp
+        I.toContinuousLinearMap
     have hL (x : Lp ℂ 2 F) : ∫ ω, I x ω ∂P = L x := by
       rw [← setIntegral_univ,
-        ← L2.inner_indicatorConstLp_one MeasurableSet.univ (measure_ne_top P _)]
+        ← L2.inner_indicatorConstLp_one nullMeasurableSet_univ (measure_ne_top P _)]
       simp only [L, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
         innerSL_apply_apply]
     have hker : Submodule.span ℂ (Set.range (expLp F)) ≤ LinearMap.ker (L : Lp ℂ 2 F →ₗ[ℂ] ℂ) :=
