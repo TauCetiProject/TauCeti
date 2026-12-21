@@ -519,7 +519,7 @@ lower line on `Sym.pi Tα`, upper line on `Sym.pi Tβ`, and limits `a` and `b` a
 meet each basepoint divisor `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, then they
 differ by a real translation on the closed strip. -/
 theorem exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two {Ω : Set ℂ}
-    (hΩo : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
+    (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
     (hΩi : interior (closure Ω) = Ω) {Tα Tβ : Fin 2 → Set ℂ}
     (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) {a b : Sym ℂ 2} (hab : ∀ p, p ∉ a ∨ p ∉ b)
     (hαβ : frontier Ω ∩ ((⋃ i, Tα i) ∩ ⋃ i, Tβ i) ⊆ {p | p ∈ a ∨ p ∈ b})
@@ -539,11 +539,12 @@ theorem exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two {Ω 
     (hv₂b : Tendsto v₂ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
     (hv₂ : ∀ p, basepointIntersectionNumber p v₂ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
     ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
+  have hΩo : IsOpen Ω := hΩi ▸ isOpen_interior
   obtain ⟨u₁, hu₁d, hu₁S, hu₁, hu₁0, hu₁1⟩ :=
-    exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩo hΩi hT hab
+    exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩi hT hab
       hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
   obtain ⟨u₂, hu₂d, hu₂S, hu₂, hu₂0, hu₂1⟩ :=
-    exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩo hΩi hT hab
+    exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩi hT hab
       hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
   -- the two maps `Ω → strip` have the same boundary lines, so they differ by a translation
   have hF : {p | p ∈ a ∨ p ∈ b}.Finite :=

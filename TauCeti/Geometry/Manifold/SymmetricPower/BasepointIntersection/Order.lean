@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.AffineHyperplane
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
@@ -168,25 +169,6 @@ theorem basepointIntersectionOrder_congr {g : ℂ → Sym α n} (h : f =ᶠ[𝓝
   · rfl
 
 variable [IsManifold 𝓘(ℂ) 1 α]
-
-/-- A function `G` with nonzero differential at `z` keeps a nonzero differential at `y` after a
-change of coordinates `T` with `T y = z` which has a differentiable right inverse `S` near `z`, with
-`S z = y`: the differential of `T` at `y` is then surjective. -/
-private theorem fderiv_comp_ne_zero_of_eventuallyEq_id {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F] {T : E → F} {S : F → E} {y : E}
-    {z : F} (hTy : T y = z) (hSz : S z = y) (hT : DifferentiableAt ℂ T y)
-    (hS : DifferentiableAt ℂ S z) (hTS : (fun d => T (S d)) =ᶠ[𝓝 z] id) {G : F → ℂ}
-    (hG : DifferentiableAt ℂ G z) (hG' : fderiv ℂ G z ≠ 0) :
-    fderiv ℂ (fun c => G (T c)) y ≠ 0 := by
-  have hid : (fderiv ℂ T y).comp (fderiv ℂ S z) = ContinuousLinearMap.id ℂ _ := by
-    have h := fderiv_fun_comp z (by rwa [hSz]) hS
-    rw [hSz, hTS.fderiv_eq, fderiv_id] at h
-    exact h.symm
-  intro h0
-  apply hG'
-  rw [fderiv_fun_comp y (by rwa [hTy]) hT, hTy] at h0
-  rw [← ContinuousLinearMap.comp_id (fderiv ℂ G z), ← hid, ← ContinuousLinearMap.comp_assoc,
-    h0, ContinuousLinearMap.zero_comp]
 
 /-- A function with nonzero differential keeps a nonzero differential after an
 elementary-symmetric change of coordinates. -/

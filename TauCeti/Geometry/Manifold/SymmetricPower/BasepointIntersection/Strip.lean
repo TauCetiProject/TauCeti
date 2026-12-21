@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
+import TauCeti.Analysis.Polynomial.SimpleRoots.Basic
 import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Order
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
@@ -238,16 +239,15 @@ private theorem analyticAt_eval_toMonic_prod
   have hc : AnalyticAt ℂ c z₀ :=
     (Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hvd).analyticAt
       ((isOpen_Ioo.preimage continuous_im).mem_nhds hz₀)
-  have hci (i : Fin m) : AnalyticAt ℂ (fun x : ℂ × ℂ => c x.2 i) (p₀, z₀) :=
-    ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin m => ℂ) i).analyticAt _).comp
-      (hc.comp (f := Prod.snd) (x := (p₀, z₀)) analyticAt_snd)
   have h : (fun x : ℂ × ℂ => (Sym.toMonic (v x.2) : Polynomial ℂ).eval x.1) =
-      fun x => x.1 ^ m + ∑ i : Fin m, c x.2 i * x.1 ^ (i : ℕ) := by
+      fun x => (Polynomial.monicOfCoeff (c x.2)).eval x.1 := by
     funext x
-    simp only [c, Sym.toMonic_eq_monicOfCoeff_coeffEquiv, Polynomial.eval_monicOfCoeff]
+    simp only [c, Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
   rw [h]
-  exact (analyticAt_fst.pow m).add (Finset.analyticAt_fun_sum _ fun i _ =>
-    (hci i).mul (analyticAt_fst.pow _))
+  have hc₂ : AnalyticAt ℂ (fun x : ℂ × ℂ => c x.2) (p₀, z₀) :=
+    hc.comp (f := Prod.snd) (x := (p₀, z₀)) analyticAt_snd
+  exact (Polynomial.analyticAt_eval_monicOfCoeff (c z₀, p₀)).comp
+    (f := fun x : ℂ × ℂ => (c x.2, x.1)) (hc₂.prod analyticAt_fst)
 
 /-- Where a holomorphic strip `v` meets `V_{p₀}` with intersection order one, at a parameter `z₀` of
 the open strip, the function `t ↦ ∏_{w ∈ v t} (p₀ - w)` has a simple zero at `z₀`. -/
@@ -422,7 +422,7 @@ part of `u` tends to `0` if `q` lies off every `Tβ i`, and to `1` if `q` lies o
 This is Lipshitz's tautological correspondence between holomorphic discs in the symmetric product
 and holomorphic curves in `Ω × strip`: here the curve is the graph of `u` over `Ω`. -/
 theorem exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator {Ω : Set ℂ}
-    (hΩo : IsOpen Ω) (hΩi : interior (closure Ω) = Ω) {Tα Tβ : Fin m → Set ℂ}
+    (hΩi : interior (closure Ω) = Ω) {Tα Tβ : Fin m → Set ℂ}
     (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) {a b : Sym ℂ m} (hab : ∀ p, p ∉ a ∨ p ∉ b)
     (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
     (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
@@ -437,6 +437,7 @@ theorem exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indica
         Tendsto (fun p => (u p).im) (𝓝[Ω] q) (𝓝 0)) ∧
       (∀ q ∈ frontier Ω, q ∉ a → q ∉ b → (∀ i, q ∉ Tα i) →
         Tendsto (fun p => (u p).im) (𝓝[Ω] q) (𝓝 1)) := by
+  have hΩo : IsOpen Ω := hΩi ▸ isOpen_interior
   -- the tuples of the open strip consist of points of `Ω`
   have hvΩ (z : ℂ) (hz : z.im ∈ Ioo 0 1) (p : ℂ) (hp : p ∈ v z) : p ∈ Ω := by
     by_contra hpΩ
