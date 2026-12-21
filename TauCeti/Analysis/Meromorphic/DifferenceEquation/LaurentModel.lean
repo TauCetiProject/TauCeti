@@ -293,7 +293,8 @@ def laurentModelModule (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+
 theorem laurentModelModule_carrier
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
     (laurentModelModule M r a).carrier =
-      ModuleCat.of 𝕜[T;T⁻¹] (laurentModelSubmodule M r a) := (rfl)
+      ModuleCat.of 𝕜[T;T⁻¹] (laurentModelSubmodule M r a) :=
+  FrobeniusModuleCat.restrictToSubmodule_carrier M _ _ _ _ _
 
 /-- The Laurent action is the restriction of the scalar action on the ambient module. -/
 @[simp] theorem laurentModelModule_smul_val
@@ -318,6 +319,18 @@ theorem laurentModelModule_carrier
       (M.frobeniusEquiv.symm v.val : M.carrier) :=
   FrobeniusModuleCat.restrictToSubmodule_frobeniusEquiv_symm_val M _ _ _ _ _ v
 
+private theorem restrictMap_val (r : ℕ) (a : ℤ)
+    {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N)
+    (v : (laurentModelModule M r a).carrier) :
+    ((LinearMap.restrict ((ModuleCat.restrictScalars laurentScalarMap).map φ.hom.f).hom
+      (p := laurentModelSubmodule M r a) (q := laurentModelSubmodule N r a)
+      (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv)) v).val = φ.hom.f v.val :=
+  (LinearMap.coe_restrict_apply
+    (f := ((ModuleCat.restrictScalars laurentScalarMap).map φ.hom.f).hom)
+    (p := laurentModelSubmodule M r a) (q := laurentModelSubmodule N r a)
+    (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv) v).trans
+      (ModuleCat.restrictScalars.map_apply laurentScalarMap φ.hom.f v.val)
+
 /-- The functor sending a local `q`-difference module to its intrinsic locally finite
 `𝕜[T;T⁻¹]`-module for slope `a / r`. -/
 -- The public map equation takes an element of laurentModelModule as its argument.
@@ -332,12 +345,8 @@ def laurentModelFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
       (p := laurentModelSubmodule M r a) (q := laurentModelSubmodule N r a)
       (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv))
   have eval {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N)
-      (v : (laurentModelModule M r a).carrier) : (restrictMap φ v).val = φ.hom.f v.val :=
-    (LinearMap.coe_restrict_apply
-      (f := ((ModuleCat.restrictScalars laurentScalarMap).map φ.hom.f).hom)
-      (p := laurentModelSubmodule M r a) (q := laurentModelSubmodule N r a)
-      (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv) v).trans
-        (ModuleCat.restrictScalars.map_apply laurentScalarMap φ.hom.f v.val)
+      (v : (laurentModelModule M r a).carrier) : (restrictMap φ v).val = φ.hom.f v.val := by
+    exact restrictMap_val r a φ v
   { obj M := laurentModelModule M r a
     map {M N} φ := FrobeniusModuleCat.homMkOfFrobenius
       (restrictMap φ) fun v ↦ by
@@ -372,11 +381,7 @@ theorem laurentModelFunctor_obj (q : 𝕜ˣ) (r : ℕ) (a : ℤ)
   refine (congrArg (fun f : (laurentModelModule M r a).carrier ⟶
     (laurentModelModule N r a).carrier ↦ (f v).val)
     (FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _)).trans ?_
-  exact (LinearMap.coe_restrict_apply
-    (f := ((ModuleCat.restrictScalars laurentScalarMap).map φ.hom.f).hom)
-    (p := laurentModelSubmodule M r a) (q := laurentModelSubmodule N r a)
-    (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv) v).trans
-      (ModuleCat.restrictScalars.map_apply laurentScalarMap φ.hom.f v.val)
+  exact restrictMap_val r a φ v
 
 instance (q : 𝕜ˣ) (r : ℕ) (a : ℤ) : (laurentModelFunctor q r a).Additive where
   map_add := by

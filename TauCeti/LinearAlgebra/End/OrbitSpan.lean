@@ -169,18 +169,14 @@ theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMon
   have hmem : T^[n] v ∈ Submodule.span R (s : Set V) := by
     rw [← he]
     exact Submodule.subset_span ⟨n, rfl⟩
-  generalize T^[n] v = z at hmem ⊢
-  induction hmem using Submodule.span_induction with
-  | mem x hx =>
+  have himage := (Submodule.image_span_subset (c ^ n • g) (s : Set V) P).mpr fun x hx ↦ by
     let y : s := ⟨x, hx⟩
     have hy : k y ≤ N := Finset.le_sup (f := k) (Finset.mem_univ y)
     have h := P.smul_mem (c ^ (n - k y)) (gen (k y) hy)
     have hky : T^[k y] v = x := hk y
     rw [hiter, smul_smul, ← pow_add, Nat.sub_add_cancel (hy.trans (le_of_not_ge hn)), hky] at h
-    exact h
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add, smul_add]; exact P.add_mem hx hy
-  | smul a x _ hx => rw [map_smul, smul_comm]; exact P.smul_mem a hx
+    simpa only [LinearMap.smul_apply] using h
+  exact himage ⟨T^[n] v, hmem, rfl⟩
 
 end LinearMap
 

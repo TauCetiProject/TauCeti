@@ -146,6 +146,16 @@ def restrictToSubmodule (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K 
 
 variable (M) in
 omit [Algebra R K] in
+/-- The carrier of the restricted difference module is the stable submodule. -/
+@[simp] theorem restrictToSubmodule_carrier
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    (L : Submodule R ((ModuleCat.restrictScalars f).obj M.carrier))
+    (hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L) :
+    (M.restrictToSubmodule f hf L hF hFinv).carrier = ModuleCat.of R L := (rfl)
+
+variable (M) in
+omit [Algebra R K] in
 /-- The Frobenius of a stable submodule is the restriction of the ambient Frobenius. -/
 @[simp] theorem restrictToSubmodule_frobenius_val
     (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
