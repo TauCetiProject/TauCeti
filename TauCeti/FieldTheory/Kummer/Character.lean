@@ -119,7 +119,7 @@ theorem kummerCharacter_mul {α β : Lˣ} (hα : ∀ σ, ρ σ ((α : L) ^ n) = 
       ρ.kummerCharacter n α hα * ρ.kummerCharacter n β hβ := by
   ext σ
   refine IsIntegralClosure.algebraMap_injective F F L ?_
-  simp only [mul_apply, Subgroup.coe_mul, Units.val_mul, map_mul,
+  simp only [_root_.mul_apply, Subgroup.coe_mul, Units.val_mul, map_mul,
     algebraMap_kummerCharacter]
   exact mul_div_mul_comm _ _ _ _
 

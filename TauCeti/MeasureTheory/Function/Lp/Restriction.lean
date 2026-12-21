@@ -171,7 +171,7 @@ theorem setAverageLp_apply (s : Set E) (hμs : μ s < ∞)
 `μ (t ∩ s) / μ s` of `s` lying in `t`. -/
 theorem setAverageLp_indicatorConstLp (s : Set E) (hμs : μ s < ∞) {t : Set E}
     (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (y : F) :
-    setAverageLp (𝕜 := 𝕜) s hμs (indicatorConstLp p ht hμt y) =
+    setAverageLp (𝕜 := 𝕜) s hμs (indicatorConstLp p ht.nullMeasurableSet hμt y) =
       ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y := by
   rw [setAverageLp_apply, setAverage_eq,
     integral_congr_ae (ae_restrict_of_ae indicatorConstLp_coeFn), integral_indicator_const _ ht,

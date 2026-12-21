@@ -223,7 +223,7 @@ and have order three. -/
 theorem alternatingGroup_pow_three (χ : alternatingGroup α →* M) : χ ^ 3 = 1 :=
   MonoidHom.eq_of_eqOn_dense alternatingGroup.closure_isThreeCycles_eq_top
     fun c (hc : (c : Perm α).IsThreeCycle) => by
-      rw [_root_.pow_apply, _root_.one_apply, ← map_pow, ← hc.orderOf,
+      rw [pow_apply, _root_.one_apply, ← map_pow, ← hc.orderOf,
         Subgroup.orderOf_coe, pow_orderOf_eq_one, map_one]
 
 /-- **The linear characters of an alternating group are cube-root-of-unity valued**, the pointwise
@@ -231,7 +231,7 @@ form of `MonoidHom.alternatingGroup_pow_three`. -/
 @[simp]
 theorem alternatingGroup_apply_pow_three (χ : alternatingGroup α →* M)
     (x : alternatingGroup α) : χ x ^ 3 = 1 := by
-  rw [← _root_.pow_apply, alternatingGroup_pow_three, _root_.one_apply]
+  rw [← pow_apply, alternatingGroup_pow_three, _root_.one_apply]
 
 end CubeRoots
 
