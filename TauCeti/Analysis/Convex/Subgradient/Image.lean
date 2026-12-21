@@ -106,12 +106,21 @@ therefore remain inside `ball x₀ δ`.
 * `ConvexOn.exists_forall_mem_ball_of_lt_add_inner` — uniform containment of sublevel sets in a
   ball near a point where every supporting plane stays strictly below the function on its sphere.
 
+## Formalization provenance
+
+The uniform sphere-separation and sublevel-containment lemmas near a point of strict contact adapt
+G. Chazareix's SexionDasso/VarOpt formalization in `VarOpt/Regularity/BrenierRegularity.lean` at
+revision `842ae3b`.
+
 ## References
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorems 24.7 and
   25.1.
 * C. E. Gutiérrez, *The Monge–Ampère Equation*, 2nd ed., Progress in Nonlinear Differential
   Equations and Their Applications 89, Birkhäuser, 2016, §§1.1–1.2.
+* G. De Philippis and A. Figalli, *The Monge–Ampère equation and its link to optimal
+  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580 (arXiv:1310.6167v1),
+  proof of Theorem 2.14 (arXiv p. 15).
 -/
 
 public section

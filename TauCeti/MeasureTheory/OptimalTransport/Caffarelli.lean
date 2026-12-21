@@ -40,7 +40,8 @@ everywhere with a locally Hölder gradient on `X`.
   convexity of the Brenier potential** at the points of `X`, with the Monge–Ampère bounds for
   the same potential;
 * `TauCeti.exists_holderOnWith_of_isKantorovichOptimalTransportMap_of_convex` — **Hölder continuity
-  of the optimal map** on compact subsets of `X`, with a `C^{1,α}` convex potential on `X`.
+  of the optimal map** on compact subsets of `X`, with a convex potential that is `C^{1,α}` on
+  compact subsets of `X` (locally `C^{1,α}`).
 
 ## Formalization provenance
 
