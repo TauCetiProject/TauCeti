@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.Data.Nat.Cast.IsUnit
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Orbit-average bases of permutation invariants
@@ -140,6 +142,18 @@ theorem ofMulActionOrbitBasis_repr_projection
   | add x y hx hy => simp [hx, hy, Finsupp.mapDomain_add]
   | single i r => simp [ofMulActionOrbitProjection_single_eq_smul_orbitBasis (hcard := hcard)]
 
+omit [∀ i : I, Finite (orbit Γ i)] in
+/-- Averaging a constant vector over a finite orbit recovers that vector when the orbit size is a
+unit in `R`. -/
+private theorem ringInverse_natCard_orbit_smul_sum_const {M : Type*} [AddCommMonoid M]
+    [Module R M] (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (i : I) [Fintype (orbit Γ i)] (c : M) :
+    Ring.inverse (Nat.card (orbit Γ i) : R) • ∑ _y ∈ (orbit Γ i).toFinset, c = c := by
+  have hi : IsUnit (Nat.card (orbit Γ i) : R) := by
+    simpa only [orbitRel.Quotient.orbit_mk] using hcard ⟦i⟧
+  rw [Finset.sum_const, Set.toFinset_card, ← Nat.card_eq_fintype_card,
+    ← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hi, one_smul]
+
 /-- When every orbit size is a unit in `R`, the orbit projection is the identity on the
 invariant subspace. -/
 theorem ofMulActionOrbitProjection_invariant
@@ -161,14 +175,9 @@ theorem ofMulActionOrbitProjection_invariant
             invariantOrbitSumBasis R Γ I (Quotient.mk (orbitRel Γ I) y) =
           Ring.inverse (Nat.card (orbit Γ i) : R) •
             invariantOrbitSumBasis R Γ I (Quotient.mk (orbitRel Γ I) i) := by
-      have horb : orbit Γ y = orbit Γ i := orbit_eq_iff.2 (Set.mem_toFinset.1 hy)
-      have hmk : Quotient.mk (orbitRel Γ I) y = Quotient.mk (orbitRel Γ I) i :=
-        Quotient.sound (Set.mem_toFinset.1 hy)
-      rw [horb, hmk]
-    rw [Finset.sum_congr rfl hterm, Finset.sum_const, Set.toFinset_card,
-      ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul R, smul_smul,
-      Ring.mul_inverse_cancel _ (by simpa [orbitRel.Quotient.orbit_mk] using hcard ⟦i⟧),
-      one_smul]
+      rw [orbit_eq_iff.2 (Set.mem_toFinset.1 hy), Quotient.sound (Set.mem_toFinset.1 hy)]
+    rw [Finset.sum_congr rfl hterm, ← Finset.smul_sum,
+      ringInverse_natCard_orbit_smul_sum_const hcard i]
   exact LinearMap.congr_fun hcomp w
 
 /-- Every `Γ`-invariant linear map out of `R[I]` is unchanged by precomposing with the orbit
@@ -190,10 +199,7 @@ theorem map_ofMulActionOrbitProjection {M : Type*} [AddCommMonoid M] [Module R M
     have hconst (y : I) (hy : y ∈ (orbit Γ i).toFinset) : f (single y 1) = f (single i 1) := by
       obtain ⟨g, rfl⟩ := mem_orbit_iff.1 (Set.mem_toFinset.1 hy)
       exact hf g i
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, Set.toFinset_card,
-      ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul R, smul_smul,
-      Ring.inverse_mul_cancel _ (by simpa [orbitRel.Quotient.orbit_mk] using hcard ⟦i⟧),
-      one_smul]
+    rw [Finset.sum_congr rfl hconst, ringInverse_natCard_orbit_smul_sum_const hcard i]
   induction x using induction_linear with
   | zero => simp
   | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
@@ -209,8 +215,16 @@ theorem ofMulActionOrbitProjection_eq_average (g : Γ)
     (hperiod : (ofMulAction R Γ I g) ^ k = 1) (x : R[I]) :
     (ofMulActionOrbitProjection R Γ I x).val =
       Ring.inverse (k : R) • ∑ r ∈ Finset.range k, ofMulAction R Γ I (g ^ r) x := by
-  have hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R) :=
-    isUnit_natCard_orbit_of_pow_eq_one hg hk hperiod
+  by_cases hR : Subsingleton R
+  · exact Subsingleton.elim _ _
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp hR
+  have hfix (i : I) : g ^ k • i = i := by
+    apply single_left_injective (R := R) one_ne_zero
+    dsimp only
+    rw [← ofMulAction_single, map_pow, hperiod, one_apply_eq_self]
+  have hcard (O : orbitRel.Quotient Γ I) : IsUnit (Nat.card O.orbit : R) := by
+    rw [orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq']
+    exact hk.natCast_of_dvd (natCard_orbit_dvd_of_pow_smul hg (hfix O.out))
   let ρ := ofMulAction R Γ I
   have hkx : ρ (g ^ k) x = x := by rw [map_pow, hperiod, one_apply_eq_self]
   have hshift : (∑ r ∈ Finset.range k, ρ (g ^ (r + 1)) x) =

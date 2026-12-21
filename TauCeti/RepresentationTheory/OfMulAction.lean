@@ -9,8 +9,6 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
-import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Commuting permutation representations and invariants of permutation representations
@@ -88,8 +86,6 @@ Galois group.
   coefficients are constant along orbits.
 * `TauCeti.coeff_eq_zero_of_mem_invariants_of_infinite`: an invariant vector of `k[X]` vanishes
   on the infinite orbits.
-* `TauCeti.isUnit_natCard_orbit_of_pow_eq_one`: if a generator of `G` has period `n` on `k[X]`
-  with `n` a unit in `k`, then every orbit size is a unit in `k`.
 * `TauCeti.invariantFiniteOrbitSumBasis`: the orbit-sum basis of the invariants of `k[X]`, indexed
   by the finite orbits.
 * `TauCeti.coeff_invariantFiniteOrbitSumBasis`, `TauCeti.invariantFiniteOrbitSumBasis_mk_eq_sum`:
@@ -254,29 +250,6 @@ theorem mapDomain_orbitRel_mk_coeff_ofMulAction {G : Type*} [Group G] [MulAction
   | zero => simp
   | add v w hv hw => simp [Finsupp.mapDomain_add, hv, hw]
   | single y r => simp [Quotient.sound (s := orbitRel G X) (mem_orbit y g)]
-
-/-- If `g` generates `G` and `(ofMulAction k G X g) ^ n = 1` with `n` a unit in `k`, then every
-orbit size divides `n` (when `k` is nontrivial) and is therefore a unit in `k`. -/
-theorem isUnit_natCard_orbit_of_pow_eq_one {G : Type*} [Group G] [MulAction G X]
-    {g : G} (hg : ∀ a, a ∈ Subgroup.zpowers g) {n : ℕ} (hn : IsUnit (n : k))
-    (hperiod : (ofMulAction k G X g) ^ n = 1) (O : orbitRel.Quotient G X) :
-    IsUnit (Nat.card O.orbit : k) := by
-  by_cases hk : Subsingleton k
-  · exact isUnit_of_subsingleton _
-  have : Nontrivial k := not_subsingleton_iff_nontrivial.mp hk
-  have hdvd : Nat.card O.orbit ∣ n := by
-    rw [orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq',
-      ← orbit_eq_of_eq_top ((Subgroup.eq_top_iff' _).2 hg), natCard_orbit_zpowers]
-    apply Function.IsPeriodicPt.minimalPeriod_dvd
-    rw [Function.IsPeriodicPt, Function.IsFixedPt, smul_iterate_apply]
-    have hact : single (g ^ n • O.out) (1 : k) = single O.out (1 : k) := by
-      rw [← ofMulAction_single, map_pow, hperiod, one_apply_eq_self]
-    exact single_left_injective one_ne_zero hact
-  rcases hdvd with ⟨m, hm⟩
-  have hmul : (Nat.card O.orbit : k) * ((m : k) * Ring.inverse (n : k)) = 1 := by
-    rw [← mul_assoc, ← Nat.cast_mul, ← hm, Ring.mul_inverse_cancel _ hn]
-  exact isUnit_iff_exists.2 ⟨(m : k) * Ring.inverse (n : k), hmul,
-    (Nat.cast_commute (Nat.card O.orbit) _).symm.eq.trans hmul⟩
 
 section Commuting
 

@@ -15,16 +15,14 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 An invariant matrix over a commutative ring `R` induces an `R`-bilinear form on the permutation
 representation `R[I]`. Whenever every orbit size is a unit in `R`, its restriction to the
-invariant subspace has an explicit Gram matrix in the basis of normalized orbit sums, and the
-orbit projection preserves pairing against invariant vectors and moves between the two arguments.
-Moreover, over any partially ordered star-ring `R` in which every orbit size is a unit,
-Hermitianness, positive semidefiniteness, and positive definiteness descend to the normalized
-orbit column-sum matrix.
+invariant subspace has an explicit Gram matrix in the basis of normalized orbit sums (expressed
+via `Matrix.orbitColumnSum`), and the orbit projection preserves pairing against invariant vectors
+and moves between the two arguments. Moreover, over any partially ordered star-ring `R` in which
+every orbit size is a unit, Hermitianness, positive semidefiniteness, and positive definiteness
+descend to the normalized orbit column-sum matrix.
 
 ## Main declarations
 
-* `Matrix.orbitColumnSum`: the sum of one column over a row orbit at a column-orbit
-  representative.
 * `Matrix.toBilin_ofMulActionOrbitBasis`: Gram entry of two normalized orbit-average basis
   vectors.
 * `Matrix.toMatrix_restrict_ofMulActionOrbitBasis`: the matrix of the restricted bilinear form in
@@ -41,53 +39,6 @@ public noncomputable section
 open MonoidAlgebra MulAction Module Representation TauCeti
 
 namespace Matrix
-
-section OrbitColumnSum
-
-variable {Γ I J M : Type*} [Group Γ] [MulAction Γ I] [MulAction Γ J] [Fintype I] [AddCommMonoid M]
-
-open Classical in
-/-- The sum of one column over a row orbit, evaluated at a representative of the column orbit. -/
-def orbitColumnSum (A : Matrix I J M) (O : orbitRel.Quotient Γ I) (P : orbitRel.Quotient Γ J) :
-    M :=
-  ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), A i P.out
-
-/-- The orbit column sum is the filtered row sum at the chosen column representative. -/
-theorem orbitColumnSum_def (A : Matrix I J M) (O : orbitRel.Quotient Γ I)
-    (P : orbitRel.Quotient Γ J) [DecidablePred fun i ↦ Quotient.mk (orbitRel Γ I) i = O] :
-    orbitColumnSum A O P =
-      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), A i P.out := by
-  classical
-  exact Finset.sum_congr (Finset.filter_congr_decidable ..) fun _ _ ↦ rfl
-
-/-- Invariance of the column at `j` makes the orbit column sum independent of the chosen
-representative of the column orbit. -/
-theorem orbitColumnSum_eq_sum (A : Matrix I J M)
-    (O : orbitRel.Quotient Γ I) (P : orbitRel.Quotient Γ J)
-    (j : J) (hj : Quotient.mk (orbitRel Γ J) j = P)
-    (hact : ∀ (g : Γ) (i : I), A (g • i) (g • j) = A i j)
-    [DecidablePred fun i ↦ Quotient.mk (orbitRel Γ I) i = O] :
-    orbitColumnSum A O P =
-      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), A i j := by
-  obtain ⟨g, hg⟩ : ∃ g : Γ, g • j = (Quotient.mk (orbitRel Γ J) j).out :=
-    Quotient.mk_out (s := orbitRel Γ J) j
-  rw [hj] at hg
-  rw [orbitColumnSum_def, ← hg]
-  symm
-  apply Finset.sum_bij (fun i _ ↦ g • i)
-  · intro i hi
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and,
-      orbitRel.Quotient.quotient_smul_eq] using hi
-  · intro i _ k _ h
-    exact MulAction.injective g h
-  · intro i hi
-    refine ⟨g⁻¹ • i, ?_, by simp⟩
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and,
-      orbitRel.Quotient.quotient_smul_eq] using hi
-  · intro i _
-    exact (hact g i).symm
-
-end OrbitColumnSum
 
 section BilinForm
 
@@ -199,19 +150,22 @@ section Descent
 
 variable {Γ I : Type*} [Group Γ] [MulAction Γ I] [Fintype I]
 
-/-- The matrix whose columns are the normalized orbit indicators conjugates any invariant matrix
-into the normalized orbit column-sum matrix. -/
+/-- The matrix whose columns are the normalized orbit indicators. -/
+private def orbitAvgMatrix (R Γ I : Type*) [Semiring R] [Group Γ] [MulAction Γ I]
+    [DecidableEq (orbitRel.Quotient Γ I)] : Matrix I (orbitRel.Quotient Γ I) R :=
+  Matrix.of fun i O ↦
+    if Quotient.mk (orbitRel Γ I) i = O then Ring.inverse (Nat.card O.orbit : R) else 0
+
+/-- Conjugating an invariant matrix by `orbitAvgMatrix` yields the normalized orbit column-sum
+matrix. -/
 private theorem conjTranspose_orbitAvgMatrix_mul_mul {R : Type*} [Semiring R] [StarRing R]
     [DecidableEq (orbitRel.Quotient Γ I)]
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (A : Matrix I I R) (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j) :
-    let B : Matrix I (orbitRel.Quotient Γ I) R := Matrix.of fun i O ↦
-      if Quotient.mk (orbitRel Γ I) i = O then Ring.inverse (Nat.card O.orbit : R) else 0
-    Bᴴ * A * B =
+    (orbitAvgMatrix R Γ I)ᴴ * A * orbitAvgMatrix R Γ I =
       Matrix.of fun O P ↦ Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P := by
-  intro B
   ext O P
-  simp only [Matrix.mul_apply, conjTranspose_apply, B, of_apply, apply_ite, star_zero,
+  simp only [Matrix.mul_apply, conjTranspose_apply, orbitAvgMatrix, of_apply, apply_ite, star_zero,
     ← Ring.inverse_star, star_natCast, ite_mul, zero_mul, mul_zero, Finset.sum_mul]
   have hinner (j : I) (hj : Quotient.mk (orbitRel Γ I) j = P) :
       ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O),
@@ -235,6 +189,19 @@ private theorem conjTranspose_orbitAvgMatrix_mul_mul {R : Type*} [Semiring R] [S
         ← mul_assoc, (Nat.cast_commute (Nat.card P.orbit) _).eq, mul_assoc,
         Ring.mul_inverse_cancel _ (hcard P), mul_one]
 
+omit [Fintype I] in
+/-- Left multiplication by `orbitAvgMatrix` is injective whenever every orbit size is a unit. -/
+private theorem mulVec_injective_orbitAvgMatrix {R : Type*} [Semiring R]
+    [Fintype (orbitRel.Quotient Γ I)] [DecidableEq (orbitRel.Quotient Γ I)]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)) :
+    Function.Injective (orbitAvgMatrix R Γ I).mulVec := by
+  intro x y hxy
+  funext O
+  have hO := congr_fun hxy O.out
+  simp only [mulVec, dotProduct, orbitAvgMatrix, of_apply, Quotient.out_eq, ite_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hO
+  exact (hcard O).ringInverse.mul_left_cancel hO
+
 /-- Hermitianness of an invariant matrix descends to the normalized orbit column-sum matrix
 whenever every orbit size is a unit in `R`. -/
 theorem isHermitian_orbitColumnSum {R : Type*} [Semiring R] [StarRing R]
@@ -245,8 +212,7 @@ theorem isHermitian_orbitColumnSum {R : Type*} [Semiring R] [StarRing R]
     Matrix.IsHermitian (Matrix.of fun O P : orbitRel.Quotient Γ I ↦
       Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P) := by
   classical
-  have h := conjTranspose_orbitAvgMatrix_mul_mul hcard A hact
-  rw [← h]
+  rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
   exact isHermitian_conjTranspose_mul_mul _ hA
 
 /-- Positive semidefiniteness of an invariant matrix descends to the normalized orbit column-sum
@@ -260,8 +226,7 @@ theorem posSemidef_orbitColumnSum {R : Type*} [Ring R] [PartialOrder R] [StarRin
       Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P) := by
   classical
   have := Fintype.ofFinite (orbitRel.Quotient Γ I)
-  have h := conjTranspose_orbitAvgMatrix_mul_mul hcard A hact
-  rw [← h]
+  rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
   exact hA.conjTranspose_mul_mul_same _
 
 /-- Positive definiteness of an invariant matrix descends to the normalized orbit column-sum
@@ -275,18 +240,8 @@ theorem posDef_orbitColumnSum {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
       Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P) := by
   classical
   have := Fintype.ofFinite (orbitRel.Quotient Γ I)
-  let B : Matrix I (orbitRel.Quotient Γ I) R := Matrix.of fun i O ↦
-    if Quotient.mk (orbitRel Γ I) i = O then Ring.inverse (Nat.card O.orbit : R) else 0
-  have hB : Function.Injective B.mulVec := by
-    intro x y hxy
-    funext O
-    have hO := congr_fun hxy O.out
-    simp only [mulVec, dotProduct, B, of_apply, Quotient.out_eq, ite_mul, zero_mul,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hO
-    exact (hcard O).ringInverse.mul_left_cancel hO
-  have h := conjTranspose_orbitAvgMatrix_mul_mul hcard A hact
-  rw [← h]
-  exact hA.conjTranspose_mul_mul_same hB
+  rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
+  exact hA.conjTranspose_mul_mul_same (mulVec_injective_orbitAvgMatrix hcard)
 
 end Descent
 
