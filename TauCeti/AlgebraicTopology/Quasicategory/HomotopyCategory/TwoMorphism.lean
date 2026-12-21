@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Pseudofunctor
+import Mathlib.CategoryTheory.HomCongr
 
 /-!
 # Homotopies as 2-morphisms of quasicategories
@@ -21,34 +22,11 @@ universe u
 
 open CategoryTheory MonoidalCategory MonoidalClosed Simplicial
 
-namespace SSet.QCat
+namespace SSet.Homotopy
+
+open QCat
 
 variable {X Y Z : QCat.{u}} {f g h : X ⟶ Y}
-
-/-- The 2-morphism represented by a simplicial homotopy. -/
-noncomputable def homotopyClass₂ (H : Homotopy f.hom g.hom) : f ⟶ g :=
-  CatEnrichedOrdinary.Hom.mk (eqToHom (homEquiv_eq_mk f) ≫
-    HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
-      eqToHom (homEquiv_eq_mk g).symm)
-
-@[simp]
-lemma homotopyClass₂_base (H : Homotopy f.hom g.hom) : (homotopyClass₂ H).base =
-    eqToHom (homEquiv_eq_mk f) ≫ HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
-      eqToHom (homEquiv_eq_mk g).symm :=
-  CatEnrichedOrdinary.base_mk _
-
-/-- Each 2-morphism of quasicategories can be represented by a simplicial homotopy. -/
-lemma homotopyClass₂_surjective : Function.Surjective (homotopyClass₂ (f := f) (g := g)) := by
-  intro α
-  obtain ⟨e, he⟩ := HomotopyCategory.homMk_surjective (X := (ihom X.obj).obj Y.obj)
-    (eqToHom (homEquiv_eq_mk f).symm ≫ α.base ≫ eqToHom (homEquiv_eq_mk g))
-  refine ⟨ihomEdgeEquiv _ _ e, ?_⟩
-  apply CatEnrichedOrdinary.Hom.ext
-  rw [homotopyClass₂_base, Equiv.symm_apply_apply]
-  have hα : α.base = (eqToHom (homEquiv_eq_mk f) ≫ HomotopyCategory.homMk e) ≫
-      eqToHom (homEquiv_eq_mk g).symm :=
-    (comp_eqToHom_iff _ _ _).1 ((eqToHom_comp_iff _ _ _).1 he.symm)
-  exact (Category.assoc _ _ _).symm.trans hα.symm
 
 /-- The homotopy representing a 2-morphism, expressed at the vertices of the enriched hom. -/
 private noncomputable def edgeUnit (H : Homotopy f.hom g.hom) :
@@ -59,7 +37,7 @@ private noncomputable def edgeUnit (H : Homotopy f.hom g.hom) :
     (by rw [ihomObj₀Equiv_symm_eq_unitHomEquiv]; rfl)
 
 private lemma edgeUnit_edge (H : Homotopy f.hom g.hom) :
-    (edgeUnit H).edge = SSet.yonedaEquiv (curry H.h) :=
+    (edgeUnit H).edge = SSet.yonedaEquiv (MonoidalClosed.curry H.h) :=
   ihomEdgeEquiv_symm_apply_edge f.hom g.hom H
 
 private lemma homotopyClass₂_base_unit (H : Homotopy f.hom g.hom) :
@@ -73,8 +51,10 @@ lemma homotopyClass₂_postcomp (H : Homotopy f.hom g.hom) (k : Y ⟶ Z) :
     homotopyClass₂ (f := f ≫ k) (g := g ≫ k) (H.postcomp k.hom) =
       Bicategory.whiskerRight (homotopyClass₂ H) k := by
   apply CatEnrichedOrdinary.Hom.ext
+  -- The enriched hom and bicategory hom instances agree after unfolding.
   erw [homotopyClass₂_base_unit, whiskerRight_base_eq _ _ _ (homotopyClass₂_base_unit H)]
   apply HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom
+  -- Normalize the curried edge in the underlying simplicial internal hom.
   erw [edgeUnit_edge, Edge.map_edge, edgeUnit_edge, Homotopy.postcomp_h,
     ← SSet.yonedaEquiv_comp, ← curry_natural_right]
 
@@ -84,40 +64,87 @@ lemma homotopyClass₂_precomp (H : Homotopy f.hom g.hom) (k : Z ⟶ X) :
     homotopyClass₂ (f := k ≫ f) (g := k ≫ g) (H.precomp k.hom) =
       Bicategory.whiskerLeft k (homotopyClass₂ H) := by
   apply CatEnrichedOrdinary.Hom.ext
+  -- The enriched hom and bicategory hom instances agree after unfolding.
   erw [homotopyClass₂_base_unit, whiskerLeft_base_eq _ _ _ (homotopyClass₂_base_unit H)]
   apply HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom
+  -- Normalize the curried edge in the underlying simplicial internal hom.
   erw [edgeUnit_edge, Homotopy.precomp_h, ← curry_pre_app]
   -- Precomposition is composition with the constant simplex at the precomposing functor.
   rw [SSet.yonedaEquiv_comp]
   have hw : (leftWhiskerEdge k (edgeUnit H)).edge =
       SSet.yonedaEquiv (CartesianMonoidalCategory.lift
         (SSet.const (unitHomEquiv ((ihom Z.obj).obj X.obj) (eHomEquiv SSet k.hom)))
-        (curry H.h)) := by
+        (MonoidalClosed.curry H.h)) := by
+    -- The two hom-category instances give the same underlying simplex.
     erw [leftWhiskerEdge_edge]
     apply Prod.ext
     · exact σ_zero_eq_yonedaEquiv_const _
     · exact edgeUnit_edge H
+  -- The whiskered edge lives in the underlying internal hom.
   erw [Edge.map_edge, hw, ← SSet.yonedaEquiv_comp]
 
-/-- The identity composition of two 2-morphisms represented by homotopies is the
-identity composition of their edge classes in the homotopy category of the internal hom. -/
-lemma homMk_comp_eq_id_of_homotopyClass₂_comp (H : Homotopy f.hom g.hom)
-    (J : Homotopy g.hom f.hom) (h : homotopyClass₂ H ≫ homotopyClass₂ J = 𝟙 f) :
-    HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
-      HomotopyCategory.homMk ((ihomEdgeEquiv g.hom f.hom).symm J) = 𝟙 _ := by
-  have hb := congrArg CatEnrichedOrdinary.Hom.base h
-  erw [CatEnrichedOrdinary.Hom.base_comp, homotopyClass₂_base, homotopyClass₂_base,
-    CatEnrichedOrdinary.Hom.base_id] at hb
-  let a : ((ihom X.obj).obj Y.obj).HomotopyCategory := CatEnrichedOrdinary.homEquiv f
-  have ha : a = HomotopyCategory.mk ((ihomObj₀Equiv X.obj Y.obj).symm f.hom) := homEquiv_eq_mk f
-  apply (cancel_epi (eqToHom ha)).1
-  apply (cancel_mono (eqToHom ha.symm)).1
-  have hb' : (eqToHom ha ≫ HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
-      eqToHom (homEquiv_eq_mk g).symm) ≫
-      (eqToHom (homEquiv_eq_mk g) ≫ HomotopyCategory.homMk ((ihomEdgeEquiv g.hom f.hom).symm J) ≫
-        eqToHom ha.symm) = 𝟙 a := hb
-  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at hb'
-  simp only [Category.assoc, Category.comp_id, eqToHom_trans, eqToHom_refl]
-  exact hb'
+/-- Two homotopies represent the same 2-morphism exactly when their edge classes agree. -/
+lemma homotopyClass₂_eq_iff (H J : Homotopy f.hom g.hom) :
+    homotopyClass₂ H = homotopyClass₂ J ↔
+      HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) =
+        HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm J) := by
+  constructor
+  · intro h
+    have hb := congrArg CatEnrichedOrdinary.Hom.base h
+    rw [homotopyClass₂_base, homotopyClass₂_base] at hb
+    exact ((eqToIso (homEquiv_eq_mk f)).symm.homCongr
+      (eqToIso (homEquiv_eq_mk g)).symm).injective hb
+  · intro h
+    apply CatEnrichedOrdinary.Hom.ext
+    rw [homotopyClass₂_base, homotopyClass₂_base, h]
 
-end SSet.QCat
+/-- Vertical composition of 2-morphisms is composition of the represented edge classes. -/
+lemma homotopyClass₂_comp_eq_iff (H : Homotopy f.hom g.hom)
+    (J : Homotopy g.hom h.hom) (N : Homotopy f.hom h.hom) :
+    homotopyClass₂ H ≫ homotopyClass₂ J = homotopyClass₂ N ↔
+      HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
+        HomotopyCategory.homMk ((ihomEdgeEquiv g.hom h.hom).symm J) =
+          HomotopyCategory.homMk ((ihomEdgeEquiv f.hom h.hom).symm N) := by
+  have hb : (homotopyClass₂ H ≫ homotopyClass₂ J).base =
+      eqToHom (homEquiv_eq_mk f) ≫
+        (HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
+          HomotopyCategory.homMk ((ihomEdgeEquiv g.hom h.hom).symm J)) ≫
+        eqToHom (homEquiv_eq_mk h).symm := by
+    -- Vertical composition uses the definitionally equal enriched hom category.
+    erw [CatEnrichedOrdinary.Hom.base_comp, homotopyClass₂_base, homotopyClass₂_base]
+    exact (Iso.homCongr_comp (eqToIso (homEquiv_eq_mk f)).symm
+      (eqToIso (homEquiv_eq_mk g)).symm (eqToIso (homEquiv_eq_mk h)).symm _ _).symm
+  constructor
+  · intro he
+    have hc := congrArg CatEnrichedOrdinary.Hom.base he
+    rw [hb, homotopyClass₂_base] at hc
+    exact ((eqToIso (homEquiv_eq_mk f)).symm.homCongr
+      (eqToIso (homEquiv_eq_mk h)).symm).injective hc
+  · intro he
+    apply CatEnrichedOrdinary.Hom.ext
+    rw [hb, homotopyClass₂_base]
+    exact congrArg ((eqToIso (homEquiv_eq_mk f)).symm.homCongr
+      (eqToIso (homEquiv_eq_mk h)).symm) he
+
+/-- The constant homotopy represents the identity 2-morphism. -/
+@[simp]
+lemma homotopyClass₂_id :
+    homotopyClass₂ (f := f) (g := f) (ihomEdgeEquiv f.hom f.hom (Edge.id _)) = 𝟙 f := by
+  apply CatEnrichedOrdinary.Hom.ext
+  -- The identity in the bicategory is the identity in the enriched hom category.
+  erw [homotopyClass₂_base, Equiv.symm_apply_apply, HomotopyCategory.homMk_id,
+    CatEnrichedOrdinary.Hom.base_id]
+  -- Evaluate the conjugation in the homotopy category of the internal hom.
+  exact (congrArg (eqToHom (homEquiv_eq_mk f) ≫ ·) (Category.id_comp _)).trans
+    ((eqToHom_trans _ _).trans (eqToHom_refl _ _))
+
+/-- A vertical composite of represented 2-morphisms is the identity exactly when the
+composite of the corresponding edge classes is the identity. -/
+lemma homotopyClass₂_comp_eq_id_iff (H : Homotopy f.hom g.hom) (J : Homotopy g.hom f.hom) :
+    homotopyClass₂ H ≫ homotopyClass₂ J = 𝟙 f ↔
+      HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
+        HomotopyCategory.homMk ((ihomEdgeEquiv g.hom f.hom).symm J) = 𝟙 _ := by
+  simpa only [homotopyClass₂_id, Equiv.symm_apply_apply, HomotopyCategory.homMk_id] using
+    homotopyClass₂_comp_eq_iff H J (ihomEdgeEquiv f.hom f.hom (Edge.id _))
+
+end SSet.Homotopy

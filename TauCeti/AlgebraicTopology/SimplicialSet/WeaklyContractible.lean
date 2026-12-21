@@ -145,6 +145,53 @@ lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Hom
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by
   rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, curry_evalAt]
 
+section
+
+variable {A B E : SSet.{u}} {f g : A ⟶ B}
+
+/-- The edge of the natural transformation at a vertex of its source. -/
+noncomputable def Homotopy.component (H : Homotopy f g) (x : A _⦋0⦌) :
+    Edge (f.app _ x) (g.app _ x) :=
+  (((ihomEdgeEquiv f g).symm H).map (evalAt x B)).ofEq
+    (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g)
+
+/-- The component is the evaluation of the internal-hom edge with its endpoints identified. -/
+lemma Homotopy.component_def (H : Homotopy f g) (x : A _⦋0⦌) :
+    H.component x = (((ihomEdgeEquiv f g).symm H).map (evalAt x B)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g) := by rfl
+
+@[simp]
+lemma Homotopy.component_edge (H : Homotopy f g) (x : A _⦋0⦌) :
+    (H.component x).edge = SSet.yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) :=
+  ihomEdgeEquiv_symm_map_evalAt_edge A H x
+
+@[simp]
+lemma Homotopy.component_postcomp (H : Homotopy f g) (k : B ⟶ E) (x : A _⦋0⦌) :
+    (H.postcomp k).component x = (H.component x).map k := by
+  ext
+  rw [Homotopy.component_edge, Edge.map_edge, Homotopy.component_edge, Homotopy.postcomp_h,
+    ← SSet.yonedaEquiv_comp, Category.assoc]
+
+@[simp]
+lemma Homotopy.component_precomp (H : Homotopy f g) (k : E ⟶ A) (x : E _⦋0⦌) :
+    (H.precomp k).component x = H.component (k.app _ x) := by
+  ext
+  rw [Homotopy.component_edge, Homotopy.component_edge, Homotopy.precomp_h,
+    lift_whiskerRight_assoc, const_comp]
+
+/-- Reversing the homotopy reverses each of its component edges. -/
+lemma Homotopy.component_op (H : Homotopy f g) (x : A.op _⦋0⦌) :
+    H.op.component x = (H.component (A.opObjEquiv x)).op := by
+  ext
+  -- The endpoints of the reversed edge agree by the pointwise definition of opposite.
+  erw [Homotopy.component_edge, Edge.op_edge, Homotopy.component_edge, Homotopy.op_h,
+    ← Category.assoc, ← show A.opObjEquiv.symm (A.opObjEquiv x) = x from
+      Equiv.symm_apply_apply _ _, lift_const_id_comp_opIso_inv, Category.assoc,
+    ← opFunctor.map_comp, stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map]
+  rw [Equiv.apply_symm_apply]
+
+end
+
 variable {K} in
 /-- Restricting the uncurried form `K ⊗ Y ⟶ Z` of `f : Y ⟶ Fun(K, Z)` to a vertex `v` of `K` is
 evaluation of `f` at `v`. -/

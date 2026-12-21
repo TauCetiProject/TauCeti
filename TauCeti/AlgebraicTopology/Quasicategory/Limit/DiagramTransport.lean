@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.HomotopyPre
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
@@ -33,6 +33,8 @@ open CategoryTheory MonoidalCategory MonoidalClosed CartesianMonoidalCategory Si
 
 namespace SSet.slice
 
+open Homotopy Edge
+
 variable {K L M C : SSet.{u}} {p : K ⟶ C} {q : L ⟶ C} {r : M ⟶ C}
   [C.Quasicategory]
 
@@ -42,6 +44,14 @@ noncomputable def restrictionClass (i : L ⟶ K) (h : i ≫ p = q) (x : C _⦋0�
     of (RightFibration.fiberSpace (π p) x) ⟶ of (RightFibration.fiberSpace (π q) x) :=
   SpacesΔ.homotopyClass (fiber.map (map i (𝟙 C) (by rw [Category.comp_id, h]))
     (by rw [map_π, Category.comp_id]) x)
+
+/-- Restriction on cone spaces is the homotopy class of the induced fibre map. -/
+lemma restrictionClass_def (i : L ⟶ K) (h : i ≫ p = q) (x : C _⦋0⦌) :
+    restrictionClass i h x =
+      SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
+        (B := RightFibration.fiberSpace (π q) x)
+        (fiber.map (map i (𝟙 C) (by rw [Category.comp_id, h]))
+          (by rw [map_π, Category.comp_id]) x) := by rfl
 
 @[simp]
 lemma restrictionClass_id (h : 𝟙 K ≫ p = p) (x : C _⦋0⦌) :
@@ -107,7 +117,7 @@ variable {q : K ⟶ C} (H : Homotopy p q) (x : C _⦋0⦌)
 /-- The morphism of cone spaces obtained by composing cones with a natural transformation
 of diagrams. Both ends of the diagram cylinder are restricted, and restriction to the
 initial end is inverted in the homotopy category of spaces. -/
-noncomputable def diagramTransportClass :
+noncomputable def _root_.SSet.Homotopy.diagramTransportClass :
     of (RightFibration.fiberSpace (π p) x) ⟶ of (RightFibration.fiberSpace (π q) x) :=
   have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
   inv (restrictionClass ι₀ H.h₀ x) ≫ restrictionClass ι₁ H.h₁ x
@@ -115,15 +125,15 @@ noncomputable def diagramTransportClass :
 /-- Restriction to the final end of a diagram cylinder factors through restriction to the
 initial end followed by transport. -/
 @[reassoc]
-lemma restrictionClass_ι₀_comp_diagramTransportClass :
+lemma _root_.SSet.Homotopy.restrictionClass_ι₀_comp_diagramTransportClass :
     restrictionClass ι₀ H.h₀ x ≫ diagramTransportClass H x = restrictionClass ι₁ H.h₁ x := by
   have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
   simp [diagramTransportClass]
 
 /-- Transport can be calculated by restriction from any diagram containing the given
 cylinder. -/
-lemma restrictionClass_comp_diagramTransportClass {s : L ⟶ C} (j : K ⊗ Δ[1] ⟶ L)
-    (hj : j ≫ s = H.h) :
+lemma _root_.SSet.Homotopy.restrictionClass_comp_diagramTransportClass {s : L ⟶ C}
+    (j : K ⊗ Δ[1] ⟶ L) (hj : j ≫ s = H.h) :
     restrictionClass (p := s) (q := p) (ι₀ ≫ j) (by simp [hj]) x ≫ diagramTransportClass H x =
       restrictionClass (p := s) (q := q) (ι₁ ≫ j) (by simp [hj]) x := by
   rw [← restrictionClass_comp j hj ι₀ H.h₀, Category.assoc,
@@ -132,7 +142,7 @@ lemma restrictionClass_comp_diagramTransportClass {s : L ⟶ C} (j : K ⊗ Δ[1]
 end transport
 
 /-- Transport along a constant natural transformation is the identity. -/
-lemma diagramTransportClass_eq_id {p : K ⟶ C} (H : Homotopy p p)
+lemma _root_.SSet.Homotopy.diagramTransportClass_eq_id {p : K ⟶ C} (H : Homotopy p p)
     (hH : H.h = fst K Δ[1] ≫ p) (x : C _⦋0⦌) : diagramTransportClass H x = 𝟙 _ := by
   have h := restrictionClass_comp_diagramTransportClass H x (fst K Δ[1]) hH.symm
   have e₀ := restrictionClass_congr (p := p) (q := p) (by simp) (Category.id_comp p) (ι₀_fst K) x
@@ -142,7 +152,7 @@ lemma diagramTransportClass_eq_id {p : K ⟶ C} (H : Homotopy p p)
 
 /-- A two-simplex of diagrams compares transport along its long side with transport
 along its two successive sides. -/
-lemma diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ : Homotopy p q)
+lemma _root_.SSet.Homotopy.diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ : Homotopy p q)
     (H₁₂ : Homotopy q r) (H₀₂ : Homotopy p r) (T : K ⊗ Δ[2] ⟶ C)
     (h₀₁ : K ◁ stdSimplex.δ 2 ≫ T = H₀₁.h)
     (h₁₂ : K ◁ stdSimplex.δ 0 ≫ T = H₁₂.h)
@@ -175,14 +185,9 @@ lemma diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ : Homotopy p q)
         using (stdSimplex.{u}.δ_comp_δ (le_refl (0 : Fin 2))).symm
     rw [h]
   have hstart : leftAnodyneExtensions ((ι₀ : K ⟶ K ⊗ Δ[1]) ≫ K ◁ stdSimplex.δ 2) := by
-    have he : (ι₀ : K ⟶ K ⊗ Δ[1]) ≫ K ◁ stdSimplex.δ 2 =
-        (fstStdSimplexZeroIso K).inv ≫ K ◁ stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 0) := by
-      rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp]
-      congr 2
-      rw [stdSimplex.δ_one_eq_const, const_comp, stdSimplex.map_const_zero]
-      congr 1
-    rw [he, cancel_left_of_respectsIso leftAnodyneExtensions.{u}]
-    exact (leftAnodyneExtensions_zero 1).whiskerLeft K
+    rw [hleft]
+    exact leftAnodyneExtensions.comp_mem _ _ (leftAnodyneExtensions_ι₀ K)
+      (leftAnodyneExtensions.δ_two_one.whiskerLeft K)
   have := isIso_restrictionClass_of_leftAnodyne (p := T) (q := p) _ hstart (by simp [h₀₁]) x
   apply (cancel_epi (restrictionClass (p := T) (q := p) (ι₀ ≫ K ◁ stdSimplex.δ 2)
     (by simp [h₀₁]) x)).1
@@ -193,7 +198,7 @@ lemma diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ : Homotopy p q)
 
 /-- Composing natural transformations composes their actions on cone spaces, provided
 composition is taken in the homotopy category of the functor quasicategory. -/
-lemma diagramTransportClass_comp_of_homMk_comp_eq {q r : K ⟶ C}
+lemma _root_.SSet.Homotopy.diagramTransportClass_comp_of_homMk_comp_eq {q r : K ⟶ C}
     (H : Homotopy p q) (J : Homotopy q r) (N : Homotopy p r)
     (h : HomotopyCategory.homMk ((ihomEdgeEquiv p q).symm H) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv q r).symm J) =
@@ -204,41 +209,37 @@ lemma diagramTransportClass_comp_of_homMk_comp_eq {q r : K ⟶ C}
 
 /-- If two natural transformations compose to the identity in the homotopy category,
 transport along their restrictions to any diagram also composes to the identity. -/
-lemma diagramTransportClass_comp_precomp_eq_id {B : SSet.{u}} {f g : B ⟶ C}
+lemma _root_.SSet.Homotopy.diagramTransportClass_comp_precomp_eq_id {B : SSet.{u}} {f g : B ⟶ C}
     (H : Homotopy f g) (J : Homotopy g f)
     (h : HomotopyCategory.homMk ((ihomEdgeEquiv f g).symm H) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv g f).symm J) = 𝟙 _) (i : K ⟶ B)
     (x : C _⦋0⦌) :
     diagramTransportClass (H.precomp i) x ≫ diagramTransportClass (J.precomp i) x = 𝟙 _ := by
-  let N := Homotopy.mk' (fst K Δ[1] ≫ i ≫ f)
-    (ι₀_fst_assoc K (i ≫ f)) (ι₁_fst_assoc K (i ≫ f))
+  let N := ihomEdgeEquiv (i ≫ f) (i ≫ f) (Edge.id _)
   obtain ⟨T, h₂, h₀, h₁⟩ := (Homotopy.homMk_comp_eq_id_iff H J).1 h
-  rw [← diagramTransportClass_eq_id N (Homotopy.mk'_h _ _ _) x]
+  rw [← diagramTransportClass_eq_id N (ihomEdgeEquiv_id_h _) x]
   refine diagramTransportClass_comp (H.precomp i) (J.precomp i) N
     (i ▷ Δ[2] ≫ T) ?_ ?_ ?_ x
   · rw [whisker_exchange_assoc, h₂, Homotopy.precomp_h]
   · rw [whisker_exchange_assoc, h₀, Homotopy.precomp_h]
-  · rw [whisker_exchange_assoc, h₁, whiskerRight_fst_assoc, Homotopy.mk'_h]
+  · rw [whisker_exchange_assoc, h₁, whiskerRight_fst_assoc, ihomEdgeEquiv_id_h]
 
 /-- The action of a natural transformation on cone spaces only depends on its class
 in the homotopy category of the functor quasicategory. -/
-lemma diagramTransportClass_eq_of_homMk_eq {q : K ⟶ C} (H J : Homotopy p q)
+lemma _root_.SSet.Homotopy.diagramTransportClass_eq_of_homMk_eq {q : K ⟶ C} (H J : Homotopy p q)
     (h : HomotopyCategory.homMk ((ihomEdgeEquiv p q).symm H) =
       HomotopyCategory.homMk ((ihomEdgeEquiv p q).symm J)) (x : C _⦋0⦌) :
     diagramTransportClass H x = diagramTransportClass J x := by
-  let N := Homotopy.mk' (fst K Δ[1] ≫ q) (ι₀_fst_assoc K q) (ι₁_fst_assoc K q)
-  have he : (ihomEdgeEquiv q q).symm N = Edge.id ((ihomObj₀Equiv K C).symm q) := by
-    ext
-    rw [ihomEdgeEquiv_symm_apply_edge, Homotopy.mk'_h, Edge.id_edge,
-      σ_zero_ihomObj₀Equiv_symm]
+  let N := ihomEdgeEquiv q q (Edge.id _)
   have hs := diagramTransportClass_comp_of_homMk_comp_eq H N J (by
-    rw [he, HomotopyCategory.homMk_id, Category.comp_id, h]) x
-  rw [diagramTransportClass_eq_id N (Homotopy.mk'_h _ _ _) x, Category.comp_id] at hs
+    dsimp only [N]
+    rw [Equiv.symm_apply_apply, HomotopyCategory.homMk_id, Category.comp_id, h]) x
+  rw [diagramTransportClass_eq_id N (ihomEdgeEquiv_id_h _) x, Category.comp_id] at hs
   exact hs
 
 /-- Transport of cones commutes with restriction of the diagram shape. -/
-lemma restrictionClass_comp_diagramTransportClass_precomp {q : K ⟶ C} (H : Homotopy p q)
-    (i : L ⟶ K) (x : C _⦋0⦌) :
+lemma _root_.SSet.Homotopy.restrictionClass_comp_diagramTransportClass_precomp {q : K ⟶ C}
+    (H : Homotopy p q) (i : L ⟶ K) (x : C _⦋0⦌) :
     restrictionClass i rfl x ≫ diagramTransportClass (H.precomp i) x =
       diagramTransportClass H x ≫ restrictionClass i rfl x := by
   have h := restrictionClass_comp_diagramTransportClass (H.precomp i) x
@@ -254,25 +255,16 @@ section pushforward
 
 variable {D E : SSet.{u}} [D.Quasicategory] [E.Quasicategory]
 
-omit [C.Quasicategory] [D.Quasicategory] [E.Quasicategory] in
-/-- Applying a map of simplicial sets restricts to a map on the cone spaces with specified
-apex. -/
-noncomputable def pushforward (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C _⦋0⦌) :
-    (fiber (π p) x : SSet) ⟶ fiber (π q) (g.app _ x) :=
-  fiber.lift ((fiber (π p) x).ι ≫ map (𝟙 K) g (by rw [Category.id_comp, h])) _ _
-    (by rw [Category.assoc, map_π, fiber.ι_comp_assoc, const_comp])
-
-omit [C.Quasicategory] [D.Quasicategory] [E.Quasicategory] in
-@[reassoc (attr := simp)]
-lemma pushforward_ι (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C _⦋0⦌) :
-    pushforward g h x ≫ (fiber (π q) (g.app _ x)).ι =
-      (fiber (π p) x).ι ≫ map (𝟙 K) g (by rw [Category.id_comp, h]) :=
-  fiber.lift_ι _ _ _ _
-
 /-- The map on cone spaces induced by a functor, viewed in the homotopy category of spaces. -/
 noncomputable def pushforwardClass (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C _⦋0⦌) :
     of (RightFibration.fiberSpace (π p) x) ⟶ of (RightFibration.fiberSpace (π q) (g.app _ x)) :=
   SpacesΔ.homotopyClass (pushforward g h x)
+
+/-- Pushforward on cone spaces is the homotopy class of the induced fibre map. -/
+lemma pushforwardClass_def (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C _⦋0⦌) :
+    pushforwardClass g h x =
+      SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
+        (B := RightFibration.fiberSpace (π q) (g.app _ x)) (pushforward g h x) := by rfl
 
 @[simp]
 lemma pushforwardClass_id (h : p ≫ 𝟙 C = p) (x : C _⦋0⦌) :
@@ -307,16 +299,16 @@ lemma restrictionClass_comp_pushforwardClass (i : L ⟶ K) {q : L ⟶ C} (h : i 
   rw [← SpacesΔ.homotopyClass_comp, ← SpacesΔ.homotopyClass_comp]
   apply congrArg (SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
     (B := RightFibration.fiberSpace (π q') (g.app _ x)))
-  rw [← cancel_mono (fiber (π q') (g.app _ x)).ι, Category.assoc, pushforward_ι,
-    fiber.map_ι_assoc, map_comp, Category.assoc,
-    fiber.map_ι, pushforward_ι_assoc, map_comp]
+  rw [← cancel_mono (fiber (π q') (g.app _ x)).ι]
+  simp only [Category.assoc, pushforward_ι, fiber.map_ι, pushforward_ι_assoc,
+    fiber.map_ι_assoc, map_comp]
   congr 1
 
 /-- Applying a functor to cones commutes with transport along a natural transformation
 of diagrams. -/
 @[reassoc]
-lemma diagramTransportClass_comp_pushforwardClass {q : K ⟶ C} (H : Homotopy p q)
-    (g : C ⟶ D) (x : C _⦋0⦌) :
+lemma _root_.SSet.Homotopy.diagramTransportClass_comp_pushforwardClass {q : K ⟶ C}
+    (H : Homotopy p q) (g : C ⟶ D) (x : C _⦋0⦌) :
     diagramTransportClass H x ≫ pushforwardClass (p := q) g rfl x =
       pushforwardClass (p := p) g rfl x ≫ diagramTransportClass (H.postcomp g) (g.app _ x) := by
   have := isIso_restrictionClass_of_leftAnodyne ι₀ (leftAnodyneExtensions_ι₀ K) H.h₀ x
@@ -331,7 +323,7 @@ lemma diagramTransportClass_comp_pushforwardClass {q : K ⟶ C} (H : Homotopy p 
 
 /-- Applying a functor to cones commutes with transport along an edge of their apex. -/
 @[reassoc]
-lemma transportClass_comp_pushforwardClass {x y : C _⦋0⦌} (e : Edge x y)
+lemma _root_.SSet.Edge.transportClass_comp_pushforwardClass {x y : C _⦋0⦌} (e : Edge x y)
     (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) :
     RightFibration.transportClass (π p) e ≫ pushforwardClass g h x =
       pushforwardClass g h y ≫ RightFibration.transportClass (π q) (e.map g) := by
@@ -387,6 +379,7 @@ private lemma exists_cone_family_of_homotopy :
     apply hom_ext
     simp only [homEquiv_comp_map_coe, ht, Category.comp_id, A,
       join.map_id_ι₀_rightCylinder_assoc, W, ι₀_comp_assoc, H.h₀, join.map_id, Category.id_comp]
+    -- The map on the join is the one encoded by the chosen cone map a.
     rfl
   · let l : A ⊗ Δ[1] ⟶ slice (p ≫ g) := homEquiv.symm
       ⟨join.leftCylinder A K ≫ W, by
@@ -403,6 +396,7 @@ private lemma exists_cone_family_of_homotopy :
       apply hom_ext
       rw [homEquiv_comp_map_coe, homEquiv_comp_coe, hl, join.map_id, Category.id_comp]
       simp only [A, join.map_ι₁_id_leftCylinder_assoc, W, ι₁_comp_assoc, H.h₁]
+      -- The join map is encoded by the same cone map a.
       rfl
     · rw [Homotopy.mk'_h, comp_π, hl, join.inl_leftCylinder_assoc]
       dsimp only [W]
@@ -415,7 +409,7 @@ private lemma exists_cone_family_of_homotopy :
 functor and transporting the diagram gives the same morphism of cone spaces as applying
 the final functor and transporting the apex backwards along the component of the
 natural transformation. -/
-lemma pushforwardClass_comp_diagramTransportClass :
+lemma _root_.SSet.Homotopy.pushforwardClass_comp_diagramTransportClass :
     pushforwardClass (p := p) f rfl x ≫ diagramTransportClass (H.precomp p) (f.app _ x) =
       pushforwardClass (p := p) g rfl x ≫
         RightFibration.transportClass (π (p ≫ g)) (H.component x) := by
@@ -453,7 +447,7 @@ lemma transportClass_comp_restrictionClass (i : L ⟶ K) (h : i ≫ p = q)
 
 /-- Transport in the cone apex commutes with transport in the diagram. -/
 @[reassoc]
-lemma transportClass_comp_diagramTransportClass {q : K ⟶ C} (H : Homotopy p q)
+lemma _root_.SSet.Homotopy.transportClass_comp_diagramTransportClass {q : K ⟶ C} (H : Homotopy p q)
     {x y : C _⦋0⦌} (e : Edge x y) :
     RightFibration.transportClass (π p) e ≫ diagramTransportClass H x =
       diagramTransportClass H y ≫ RightFibration.transportClass (π q) e := by
