@@ -55,8 +55,9 @@ every element of `G`, as in a trivial representation, it is constant
 (`Representation.orbitMap_eq_self_of_forall`, `Representation.orbitMap_eq_self`) on a single coset
 (`Representation.subsingleton_quotient_stabilizer_of_forall`,
 `Representation.subsingleton_quotient_stabilizer`), and the orbit is the point `v`
-(`Representation.range_orbitMap_of_forall`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
-with the orbit map of the coadjoint representation, is the main instance.
+(`Representation.range_orbitMap_of_forall`, `Representation.range_orbitMap_eq_singleton`). The
+coadjoint orbit `G ⧸ G_ν` of a Lie group, with the orbit map of the coadjoint representation, is the
+main instance.
 
 Let a group `G` act linearly on an `R`-module `M` through `ρ`. Every element fixing a set `s`
 pointwise fixes `Submodule.span R s` (`Representation.biInf_stabilizer_span`), and pulling `ρ` back
@@ -527,6 +528,11 @@ theorem range_orbitMap_of_forall (hv : ∀ g, ρ g v = v) : Set.range (ρ.orbitM
   Set.eq_singleton_iff_unique_mem.2 ⟨⟨(1 : G), orbitMap_eq_self_of_forall hv _⟩,
     fun _ ⟨x, hx⟩ ↦ hx ▸ orbitMap_eq_self_of_forall hv x⟩
 
+/-- In a trivial representation the orbit of `v` is the point `v`. -/
+@[simp]
+theorem range_orbitMap_eq_singleton [ρ.IsTrivial] : Set.range (ρ.orbitMap v) = {v} :=
+  range_orbitMap_of_forall fun g ↦ isTrivial_apply ρ g v
+
 /-- The orbit of `v` is invariant: `ρ g w` lies on it exactly when `w` does. -/
 theorem apply_mem_range_orbitMap_iff (g : G) (w : V) :
     ρ g w ∈ Set.range (ρ.orbitMap v) ↔ w ∈ Set.range (ρ.orbitMap v) := by
@@ -543,10 +549,7 @@ theorem range_orbitMap_eq_of_mem_range {w : V} (hw : w ∈ Set.range (ρ.orbitMa
   rw [orbitMap_mk, range_orbitMap, range_orbitMap]
   -- `ρ h (ρ g v) = ρ (h g) v`, and `ρ h v = ρ (h g⁻¹) (ρ g v)`.
   refine Set.ext fun u ↦ ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, ?_⟩⟩ <;>
-    rw [← hh] <;> dsimp only
-  · rw [map_mul, mul_apply_eq_comp]
-  · rw [map_mul, mul_apply_eq_comp, ← mul_apply_eq_comp (ρ g⁻¹), ← map_mul, inv_mul_cancel,
-      map_one, one_apply_eq_self]
+    rw [← hh] <;> simp [← mul_apply_eq_comp, ← map_mul]
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :

@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.SymplecticSlice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Frontier
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Topology.Algebra.GroupAction.OrbitTypeFrontier
 import TauCeti.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Topology.Connected.Clopen
 
 /-!
 # The frontier condition for the orbit-type pieces of a level
@@ -61,8 +60,9 @@ closure, with neighbourhood `U` as above; the coadjoint orbit of `μ(z)` is `O` 
 lies in the closure of `P(x₀)`, some point `x₁` of `P(x₀)` lies in `U`, and `P(x₁) = P(x₀)`. Every
 point `x` of `P(y)` in `U` has `G_x` conjugate to `G_z`, so it lies in the closure of `P(x₁)`.
 Hence the points of `P(y)` in the closure of `P(x₀)` form a subset of `P(y)` which is closed, and
-open in `P(y)`; it contains the whole connected component of `y` in `P(y)`
-(`IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin`).
+open in `P(y)`; it contains the whole connected component of `y` in `P(y)`, by
+`TauCeti.connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj_of_forall_exists_isOpen`
+for `A = μ⁻¹(O)`.
 
 ## Main results
 
@@ -212,39 +212,6 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
   exact ⟨U, hU, hpU, hUG, by
     simpa only [Representation.range_orbitMap_of_forall hν, mem_singleton_iff] using hUcl⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [FiniteDimensional ℝ EM]
-  [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
-/-- **Globalization of the frontier condition.** For a set `S` of moment values, suppose that
-every point `z` of `μ⁻¹(S)` has an open neighbourhood `U` in which, for points `x₀` and `x` of
-`μ⁻¹(S)` with `G_x` conjugate to `G_z`, the point `x` lies in the closure of the orbit-type piece
-of `x₀` in `μ⁻¹(S)`. Then a connected component of an orbit-type piece of `μ⁻¹(S)` that meets the
-closure of another piece lies in that closure. -/
-private theorem connectedComponentIn_subset_closure_of_forall_exists_isOpen
-    {S : Set (Module.Dual ℝ (GroupLieAlgebra I G))}
-    (hS : ∀ z, μ z ∈ S → ∃ U : Set M, IsOpen U ∧ z ∈ U ∧
-      ∀ x₀ ∈ U, μ x₀ ∈ S → ∀ x ∈ U, μ x ∈ S →
-        (∃ g : G, stabilizer G x = (stabilizer G z).map (MulAut.conj g).toMonoidHom) →
-        x ∈ closure {y | μ y ∈ S ∧
-          ∃ g : G, stabilizer G y = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom})
-    {x₀ y : M} (hy : y ∈ closure {z | μ z ∈ S ∧
-      ∃ g : G, stabilizer G z = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom}) :
-    connectedComponentIn {z | μ z ∈ S ∧
-        ∃ g : G, stabilizer G z = (stabilizer G y).map (MulAut.conj g).toMonoidHom} y ⊆
-      closure {z | μ z ∈ S ∧
-        ∃ g : G, stabilizer G z = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
-  refine isClosed_closure.connectedComponentIn_subset_of_mem_nhdsWithin
-    (fun z ⟨⟨hzS, g₁, hg₁⟩, hz⟩ ↦ ?_) hy
-  obtain ⟨U, hU, hzU, hUcl⟩ := hS z hzS
-  -- Some point `x₁` of the piece of `x₀` lies in `U`; its piece is that of `x₀`.
-  obtain ⟨x₁, hx₁U, hx₁S, g₂, hg₂⟩ := mem_closure_iff.1 hz U hU hzU
-  refine mem_nhdsWithin.2 ⟨U, hU, hzU, fun x ⟨hxU, hxS, g, hg⟩ ↦ ?_⟩
-  -- `G_x = g G_y g⁻¹` and `G_z = g₁ G_y g₁⁻¹`, so `G_x` is conjugate to `G_z`.
-  have hxz : stabilizer G x = (stabilizer G z).map (MulAut.conj (g * g₁⁻¹)).toMonoidHom := by
-    rw [hg₁, Subgroup.map_conj_map_conj, mul_assoc, inv_mul_cancel, mul_one, hg]
-  refine closure_mono ?_ (hUcl x₁ hx₁U hx₁S x hxU hxS ⟨_, hxz⟩)
-  rintro w ⟨hwS, k, hk⟩
-  exact ⟨hwS, k * g₂, by rw [hk, hg₂, Subgroup.map_conj_map_conj]⟩
-
 /-- **The frontier condition for the orbit-type pieces of a level.** Let `G` act smoothly and
 properly on `M`, preserving a closed nondegenerate two-form `σ`, with coadjoint-equivariant moment
 map `μ`, and let `ν` be fixed by the coadjoint action. If a point `y` lies in the closure of the
@@ -262,15 +229,17 @@ theorem connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj
         ∃ g : G, stabilizer G z = (stabilizer G y).map (MulAut.conj g).toMonoidHom} y ⊆
       closure {z | μ z = ν ∧
         ∃ g : G, stabilizer G z = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
-  have key := connectedComponentIn_subset_closure_of_forall_exists_isOpen (μ := μ) (S := {ν})
-    (fun z hz ↦ ?_) (x₀ := x₀) (y := y) (by simpa only [mem_singleton_iff] using hy)
-  · simpa only [mem_singleton_iff] using key
+  have key :=
+    connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj_of_forall_exists_isOpen
+      (A := μ ⁻¹' {ν}) (fun z hz ↦ ?_) (x₀ := x₀) (y := y)
+      (by simpa only [mem_preimage, mem_singleton_iff] using hy)
+  · simpa only [mem_preimage, mem_singleton_iff] using key
   -- The frontier condition near the orbit of `z`, where `μ(z) = ν` is coadjoint-fixed.
-  rw [mem_singleton_iff] at hz
+  rw [mem_preimage, mem_singleton_iff] at hz
   obtain ⟨U, hU, hzU, -, hUcl⟩ :=
     h.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj hσc hσ hσG (p := z)
       (by rw [hz]; exact hν)
-  exact ⟨U, hU, hzU, by simpa only [mem_singleton_iff, hz] using hUcl⟩
+  exact ⟨U, hU, hzU, by simpa only [mem_preimage, mem_singleton_iff, hz] using hUcl⟩
 
 /-- **The frontier condition for the orbit-type pieces of the preimage of a locally closed
 coadjoint orbit.** Let a σ-compact Lie group `G` act smoothly and properly on `M`, preserving a
@@ -294,14 +263,15 @@ theorem connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj_of_isLo
         ∃ g : G, stabilizer G z = (stabilizer G y).map (MulAut.conj g).toMonoidHom} y ⊆
       closure {z | μ z ∈ range ((Lie.coadjointRepresentation ℝ I G).orbitMap c) ∧
         ∃ g : G, stabilizer G z = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} :=
-  connectedComponentIn_subset_closure_of_forall_exists_isOpen (fun z hz ↦ by
+  connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj_of_forall_exists_isOpen
+    (A := μ ⁻¹' range ((Lie.coadjointRepresentation ℝ I G).orbitMap c)) (fun z hz ↦ by
     -- The coadjoint orbit of `μ(z) = Ad*_g c` is `O`, so its orbit map is an embedding, and the
     -- frontier condition holds near the orbit of `z`.
-    have hzO := Representation.range_orbitMap_eq_of_mem_range hz
+    have hzO := Representation.range_orbitMap_eq_of_mem_range (mem_preimage.1 hz)
     obtain ⟨U, hU, hzU, -, hUcl⟩ :=
       h.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hσc hσ hσG
         (p := z) ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff _).2
           (hzO ▸ hO))
-    exact ⟨U, hU, hzU, by simpa only [hzO] using hUcl⟩) hy
+    exact ⟨U, hU, hzU, by simpa only [mem_preimage, hzO] using hUcl⟩) hy
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap
