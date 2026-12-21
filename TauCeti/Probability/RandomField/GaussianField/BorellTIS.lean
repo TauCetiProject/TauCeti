@@ -14,6 +14,7 @@ import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.Data.Set.FiniteExhaustion
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Distributions.Gaussian.BorellTIS
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
@@ -112,21 +113,10 @@ probability more than `3 / 4`. -/
 private theorem exists_three_div_four_lt_measure [IsProbabilityMeasure P]
     (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω)) :
     ∃ n : ℕ, 3 / 4 < P.real {ω | ∀ t, f t ω ≤ n} := by
-  set A : ℕ → Set Ω := fun n ↦ {ω | ∀ t, f t ω ≤ n}
-  have hmono : Monotone A := fun m n hmn ω hω t ↦ (hω t).trans (by exact_mod_cast hmn)
-  -- The sets `A n` exhaust the bounded paths, so their union has full measure.
-  have hnull : P (⋃ n, A n)ᶜ = 0 := by
-    refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hbdd)
-    simp only [Set.mem_compl_iff, Set.mem_iUnion, not_exists] at hω
-    rintro ⟨b, hb⟩
-    obtain ⟨n, hn⟩ := exists_nat_ge b
-    exact hω n fun t ↦ (hb ⟨t, rfl⟩).trans hn
-  have hone : P (⋃ n, A n) = 1 := by rw [measure_congr (ae_eq_univ.2 hnull), measure_univ]
-  have hlim := tendsto_measure_iUnion_atTop (μ := P) hmono
-  rw [hone] at hlim
-  have hlim' : Tendsto (fun n ↦ P.real (A n)) atTop (𝓝 1) :=
-    (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hlim
-  exact (hlim'.eventually (lt_mem_nhds (by norm_num))).exists
+  have hlim := TauCeti.tendsto_measure_setOf_forall_le_natCast (μ := P) hbdd
+  rw [measure_univ] at hlim
+  exact (((ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hlim).eventually
+    (lt_mem_nhds (by norm_num))).exists
 
 /-- **Bounded variances.** A centred Gaussian field whose paths are almost surely bounded above
 has bounded variances. No countability is needed. -/
