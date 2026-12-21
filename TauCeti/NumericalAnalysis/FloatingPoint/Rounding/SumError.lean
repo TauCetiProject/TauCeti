@@ -21,7 +21,10 @@ magnitude than either operand, so all three terms are integer multiples of its q
 
 If subtracting a summand from the rounded sum is inexact,
 `IsRoundToNearest.exponents_of_round_add_sub_not_mem_numbers` bounds its exponent
-relative to the other summand and both rounded outputs.
+relative to the other summand and both rounded outputs. Whether exact or not, rounding the
+difference `a - rnd (a + b)` costs at most the rounding error of the sum when `b` is a number
+(`IsRoundToNearest.abs_round_sub_round_add_sub_le`), which bounds the correction computed by
+Kahan's compensated summation.
 
 ## References
 
@@ -56,6 +59,26 @@ theorem abs_sub_add_le_min (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
   apply le_min
   · simpa only [abs_sub_comm b, add_sub_cancel_right] using h.abs_sub_le (a + b) hb
   · simpa only [abs_sub_comm a, add_sub_cancel_left] using h.abs_sub_le (a + b) ha
+
+/-- Subtracting a rounded sum `rnd (a + b)` from its first summand and rounding again costs
+at most the rounding error of the sum, when the second summand `b` is a number: `-b` is a
+candidate at that distance. The first summand `a` may be any real. -/
+theorem abs_round_sub_round_add_sub_le (h : F.IsRoundToNearest rnd) (a : ℝ)
+    (hb : b ∈ F.numbers) :
+    |rnd (a - rnd (a + b)) - (a - rnd (a + b))| ≤ |rnd (a + b) - (a + b)| := by
+  have hd := h.abs_sub_le (a - rnd (a + b)) (F.neg_mem_numbers_iff.2 hb)
+  rwa [show -b - (a - rnd (a + b)) = rnd (a + b) - (a + b) by ring] at hd
+
+/-- Adding the second summand back to the rounded difference `rnd (a - rnd (a + b))` leaves at
+most twice the rounding error of the sum, when `b` is a number. -/
+theorem abs_round_sub_round_add_add_le (h : F.IsRoundToNearest rnd) (a : ℝ)
+    (hb : b ∈ F.numbers) :
+    |rnd (a - rnd (a + b)) + b| ≤ 2 * |rnd (a + b) - (a + b)| := by
+  have hd := h.abs_round_sub_round_add_sub_le a hb
+  have hid : rnd (a - rnd (a + b)) + b =
+      (rnd (a - rnd (a + b)) - (a - rnd (a + b))) - (rnd (a + b) - (a + b)) := by ring
+  rw [hid, two_mul]
+  exact (abs_sub _ _).trans (add_le_add hd le_rfl)
 
 /-- **The error of a rounded sum is representable.** Any tie rule is allowed. Outside the
 finite range this uses saturation, as specified by `IsRoundToNearest`. -/
