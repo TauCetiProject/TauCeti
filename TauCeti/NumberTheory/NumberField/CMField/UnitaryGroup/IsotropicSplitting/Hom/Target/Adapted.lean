@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.OrthoIntegral
 
 /-!
@@ -22,9 +20,7 @@ with `diag(t)` at the infinite places, since `x_T* J_T x_T` is `diag(t)` at the 
 and `1` at the finite places. So if `D` is base-adapted, the point `1` is adapted to `t` for the
 induced splitting.
 
-## Main definitions
-
-* `TauCeti.FramedHermitianSpace.homTargetScaling`: the scaling `t = 1 ⊗ (x_T*)ᵀ`.
+The scaling `t` is `TauCeti.FramedHermitianSpace.homTargetScaling`.
 
 ## Main results
 
@@ -53,55 +49,6 @@ open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
 
-namespace FramedHermitianSpace
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {m : Type*} [Fintype m]
-  [DecidableEq m] {t : m → ℤˣ} (T : FramedHermitianSpace E t) (p : Type*) [Fintype p]
-  [DecidableEq p]
-
-/-- The **target scaling of the space of maps** `t = 1 ⊗ (x_T*)ᵀ` in `GL_{p × m}(𝔸)`, by
-archimedean and finite components. -/
-def homTargetScaling : GL (p × m) (InfiniteAdeleRing E) × GL (p × m) 𝔸ᶠ[E] :=
-  (GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.1)⁻¹),
-    GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.2)⁻¹))
-
-/-- The archimedean component of the target scaling is `1 ⊗ (x_{T,∞}*)ᵀ`. -/
-@[simp]
-theorem coe_homTargetScaling_fst :
-    (((T.homTargetScaling p).1 : GL (p × m) (InfiniteAdeleRing E)) :
-        Matrix (p × m) (p × m) (InfiniteAdeleRing E)) =
-      (1 : Matrix p p _) ⊗ₖ (star (T.frame.1 : Matrix m m (InfiniteAdeleRing E)))ᵀ := by
-  rw [homTargetScaling, GeneralLinearGroup.coe_kroneckerHom,
-    GeneralLinearGroup.coe_inverseTranspose, inv_inv, Units.coe_star, Units.val_one]
-
-/-- The finite component of the target scaling is `1 ⊗ (x_{T,f}*)ᵀ`. -/
-@[simp]
-theorem coe_homTargetScaling_snd :
-    (((T.homTargetScaling p).2 : GL (p × m) 𝔸ᶠ[E]) : Matrix (p × m) (p × m) 𝔸ᶠ[E]) =
-      (1 : Matrix p p _) ⊗ₖ (star (T.frame.2 : Matrix m m 𝔸ᶠ[E]))ᵀ := by
-  rw [homTargetScaling, GeneralLinearGroup.coe_kroneckerHom,
-    GeneralLinearGroup.coe_inverseTranspose, inv_inv, Units.coe_star, Units.val_one]
-
-/-- The archimedean component of the inverse of the target scaling is
-`1 ⊗ ((x_{T,∞}*)⁻¹)ᵀ`. -/
-theorem coe_inv_homTargetScaling_fst :
-    (((T.homTargetScaling p).1⁻¹ : GL (p × m) (InfiniteAdeleRing E)) :
-        Matrix (p × m) (p × m) (InfiniteAdeleRing E)) =
-      (1 : Matrix p p _) ⊗ₖ (star (T.frame.1 : Matrix m m (InfiniteAdeleRing E)))⁻¹ᵀ := by
-  rw [homTargetScaling, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
-    GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
-    coe_units_inv, Units.coe_star, Units.val_one]
-
-/-- The finite component of the inverse of the target scaling is `1 ⊗ ((x_{T,f}*)⁻¹)ᵀ`. -/
-theorem coe_inv_homTargetScaling_snd :
-    (((T.homTargetScaling p).2⁻¹ : GL (p × m) 𝔸ᶠ[E]) : Matrix (p × m) (p × m) 𝔸ᶠ[E]) =
-      (1 : Matrix p p _) ⊗ₖ (star (T.frame.2 : Matrix m m 𝔸ᶠ[E]))⁻¹ᵀ := by
-  rw [homTargetScaling, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
-    GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
-    coe_units_inv, Units.coe_star, Units.val_one]
-
-end FramedHermitianSpace
-
 namespace IsotropicSplitting
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p m : Type*} [Fintype n]
@@ -121,27 +68,29 @@ theorem adelicFramesAt_homTarget_one_homTargetScaling :
         fromCols (fromCols (D.finiteSplitting.l ⊗ₖ (1 : Matrix m m 𝔸ᶠ[E]))
           (D.finiteSplitting.k ⊗ₖ (1 : Matrix m m 𝔸ᶠ[E])))
           (D.finiteSplitting.ι ⊗ₖ (1 : Matrix m m 𝔸ᶠ[E]))) := by
-  have h_inf := T.star_mul_gram_mul_fst
-  have h_fin := T.star_mul_gram_mul_snd
-  refine Prod.ext ?_ ?_
-  on_goal 1 =>
-    rw [adelicFramesAt_fst, adelicFrames_fst_eq_fromCols_infiniteSplitting, frameScaling_def,
-      T.coe_inv_homTargetScaling_fst, T.coe_homTargetScaling_fst, homTarget_infiniteSplitting_l,
-      homTarget_infiniteSplitting_k, homTarget_infiniteSplitting_ι]
-  on_goal 2 =>
-    rw [adelicFramesAt_snd, adelicFrames_snd_eq_fromCols_finiteSplitting, frameScaling_def,
-      T.coe_inv_homTargetScaling_snd, T.coe_homTargetScaling_snd, homTarget_finiteSplitting_l,
-      homTarget_finiteSplitting_k, homTarget_finiteSplitting_ι]
-  all_goals simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, Units.val_one,
-    Matrix.one_mul, fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
-    conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul]
   -- `(J x)ᵀ (x*)ᵀ = (x* J x)ᵀ` is `diag(t)` at the infinite places and `1` at the finite places,
   -- and `xᵀ ((x*)⁻¹ᵀ)ᴴ = (x⁻¹ x)ᵀ = 1`.
-  all_goals rw [← transpose_mul, ← Matrix.mul_assoc, ‹star _ * _ * _ = _›,
-    conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv,
-    star_eq_conjTranspose, conjTranspose_conjTranspose, ← transpose_mul,
-    nonsing_inv_mul _ (isUnits_det_units _), transpose_one]
-  rw [diagonal_transpose]
+  refine Prod.ext ?_ ?_
+  · rw [adelicFramesAt_fst, adelicFrames_fst_eq_fromCols_infiniteSplitting, frameScaling_def,
+      T.coe_inv_homTargetScaling_fst, T.coe_homTargetScaling_fst, homTarget_infiniteSplitting_l,
+      homTarget_infiniteSplitting_k, homTarget_infiniteSplitting_ι]
+    simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Units.val_one, Matrix.one_mul,
+      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
+      conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul]
+    rw [← transpose_mul, ← Matrix.mul_assoc, T.star_mul_gram_mul_fst, diagonal_transpose,
+      conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv,
+      star_eq_conjTranspose, conjTranspose_conjTranspose, ← transpose_mul,
+      nonsing_inv_mul _ (isUnits_det_units _), transpose_one]
+  · rw [adelicFramesAt_snd, adelicFrames_snd_eq_fromCols_finiteSplitting, frameScaling_def,
+      T.coe_inv_homTargetScaling_snd, T.coe_homTargetScaling_snd, homTarget_finiteSplitting_l,
+      homTarget_finiteSplitting_k, homTarget_finiteSplitting_ι]
+    simp only [inv_one, OneMemClass.coe_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
+      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
+      conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul]
+    rw [← transpose_mul, ← Matrix.mul_assoc, T.star_mul_gram_mul_snd, transpose_one,
+      conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv,
+      star_eq_conjTranspose, conjTranspose_conjTranspose, ← transpose_mul,
+      nonsing_inv_mul _ (isUnits_det_units _), transpose_one]
 
 /-- **The induced splitting of maps into a base-adapted space is adapted**: if `D` is
 base-adapted, the point `1` is adapted to the scaling `t = 1 ⊗ (x_T*)ᵀ` for the induced splitting

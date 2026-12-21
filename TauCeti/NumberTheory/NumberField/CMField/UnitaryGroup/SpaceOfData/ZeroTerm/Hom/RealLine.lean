@@ -31,10 +31,6 @@ over the infinite adeles. On a real insertion `v ⊗ f` the term along the line 
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.apply_realIntegrated_eq_realIntegrated_realLineTerm`,
-  `TauCeti.IsotropicSplitting.apply_realIntegrated_eq_realIntegrated_realDualLineTerm`: for any
-  families with the mixed laws of the induced splittings, nonzero at `0`, the composite of a value
-  and the value at `0` on `v ⊗ f` is the real term at `v` tensored with the finite part.
 * `TauCeti.IsotropicSplitting.lineTerm_realIntegrated`,
   `TauCeti.IsotropicSplitting.dualLineTerm_realIntegrated`:
   `λ₊(α)(v ⊗ f) = λ^ℝ₊(α_∞) v ⊗ λ₊(0, α_f)(pr_∞ f)` and
@@ -97,38 +93,16 @@ point `1`, which is adapted to these splittings since `A` and `X` are base-adapt
 def realLineTerm (α : Matrix q p (InfiniteAdeleRing E)) :
     Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s')) →L[ℂ]
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)) :=
-  ((isAdapted_homTarget X S hX).mixedModel W h₄ h₇ hT₂ hT₂0).slice 0 ∘L
-    ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).slice
-      (W.realCoord.symm (vec (X.infiniteSplitting.k * α)ᵀ))
+  (isAdapted_homSource A T' hA).realSliceZeroTerm W h₄ h₇ hT₁ hT₁0 hT₂ (isAdapted_homTarget X S hX)
+    hT₂0 (W.realCoord.symm (vec (X.infiniteSplitting.k * α)ᵀ))
 
-/-- **The real term along the line is the real part of the term along the line**: the value at
-`0` of `T₂` after the value of `T₁` at the point of `x_{T′}⁻¹ k_X α`, scaled by
-`t = (x_{T′}*)⁻¹ ⊗ 1`, sends the real insertion `v ⊗ f` to `λ^ℝ₊(α_∞) v ⊗ f₀`, where `f₀` is the
-same composite at the finite part `(0, α_f)` of `α` applied to the real projection of `f`. -/
-theorem apply_realIntegrated_eq_realIntegrated_realLineTerm
-    (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s')))
-    (f : W.spaceOfData (pairSigns t' s')) :
-    T₂ 0 (T₁ ((adelicInvStar (T'.homScaling p)).adelicMulVec (adelicUncurry E m' p
-        (X.infiniteSplitting.k * α.1, X.finiteSplitting.k * α.2)))
-        (W.realIntegrated _ v f)) =
-      W.realIntegrated _ (A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 α.1 v)
-        (T₂ 0 (T₁ ((adelicInvStar (T'.homScaling p)).adelicMulVec (adelicUncurry E m' p
-          (0, X.finiteSplitting.k * α.2))) (W.projReal _ f))) := by
-  have hA' := isAdapted_homSource A T' hA
-  have hX' := isAdapted_homTarget X S hX
-  set x := adelicUncurry E m' p (X.infiniteSplitting.k * α.1, X.finiteSplitting.k * α.2)
-  have h_fin : adelicUncurry E m' p (0, X.finiteSplitting.k * α.2) = (0, x.2) := by
-    simp only [x, adelicUncurry_apply, transpose_zero, vec_zero]
-  have h₁ := hA'.apply_dataWeilRep_realIntegrated W h₄ h₇ hT₁ hT₁0 x v f
-  have hp := hA'.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT₁ hT₁0 x.2 f
-  have h₂ := hX'.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₂ hT₂0
-    ((hA'.mixedModel W h₄ h₇ hT₁ hT₁0).slice (W.realCoord.symm x.1) v)
-    (T₁ ((adelicInvStar (T'.homScaling p)).adelicMulVec (0, x.2))
-      (W.dataWeilRep _ h₄ h₇ 1 (W.projReal _ f)))
-  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h₁ hp h₂
-  rw [h₁, h₂, hp, h_fin, realLineTerm, ContinuousLinearMap.comp_apply]
-  simp only [x, adelicUncurry_apply]
+/-- `λ^ℝ₊(α)` is the real slice of the splitting induced by `A` at the real coordinates of
+`x_{T′}⁻¹ k_X α`, followed by the real zero term of the splitting induced by `X`. -/
+theorem realLineTerm_def (α : Matrix q p (InfiniteAdeleRing E)) :
+    A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 α =
+      (isAdapted_homSource A T' hA).realSliceZeroTerm W h₄ h₇ hT₁ hT₁0 hT₂
+        (isAdapted_homTarget X S hX) hT₂0 (W.realCoord.symm (vec (X.infiniteSplitting.k * α)ᵀ)) :=
+  (rfl)
 
 variable {μ : Measure (((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (m' × p)).rationalVectors.range)}
@@ -155,8 +129,11 @@ theorem lineTerm_realIntegrated
     A.lineTerm_eq_zeroTerm_comp_homSlice X W μ μ' θ θ₁ θ₀, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, homSlice_eq_slice_adelicMulVec, homSlice_eq_slice_adelicMulVec,
     ← slice_zero, Matrix.mul_zero]
-  exact A.apply_realIntegrated_eq_realIntegrated_realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 α v
-    f
+  have h_fin : adelicUncurry E m' p (0, X.finiteSplitting.k * α.2) =
+      (0, (adelicUncurry E m' p (X.infiniteSplitting.k * α.1, X.finiteSplitting.k * α.2)).2) := by
+    simp only [adelicUncurry_apply, transpose_zero, vec_zero]
+  rw [h_fin, (isAdapted_homSource A T' hA).apply_zero_apply_realIntegrated W h₄ h₇ hT₁ hT₁0 hT₂
+    (isAdapted_homTarget X S hX) hT₂0, realLineTerm_def, adelicUncurry_apply]
 
 end Positive
 
@@ -196,38 +173,17 @@ base-adapted. -/
 def realDualLineTerm (α : Matrix q p (InfiniteAdeleRing E)) :
     Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s')) →L[ℂ]
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)) :=
-  ((isAdapted_homSource A T hA).mixedModel W h₄ h₇ hT₄ hT₄0).slice 0 ∘L
-    ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).slice
-      (W.realCoord.symm (vec (α * A.infiniteSplitting.lCoord)ᵀ))
+  (isAdapted_homTarget X S' hX).realSliceZeroTerm W h₄ h₇ hT₃ hT₃0 hT₄
+    (isAdapted_homSource A T hA) hT₄0 (W.realCoord.symm (vec (α * A.infiniteSplitting.lCoord)ᵀ))
 
-/-- **The real dual term along the line is the real part of the dual term along the line**: the
-value at `0` of `T₄` after the value of `T₃` at the point of `α lCoord_A x_{S′}`, scaled by
-`t = 1 ⊗ (x_{S′}*)ᵀ`, sends the real insertion `v ⊗ f` to `λ^ℝ₋(α_∞) v ⊗ f₀`, where `f₀` is the
-same composite at the finite part `(0, α_f)` of `α` applied to the real projection of `f`. -/
-theorem apply_realIntegrated_eq_realIntegrated_realDualLineTerm
-    (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s')))
-    (f : W.spaceOfData (pairSigns t' s')) :
-    T₄ 0 (T₃ ((adelicInvStar (S'.homTargetScaling q)).adelicMulVec (adelicUncurry E q n'
-        (α.1 * A.infiniteSplitting.lCoord, α.2 * A.finiteSplitting.lCoord)))
-        (W.realIntegrated _ v f)) =
-      W.realIntegrated _ (A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 α.1 v)
-        (T₄ 0 (T₃ ((adelicInvStar (S'.homTargetScaling q)).adelicMulVec (adelicUncurry E q n'
-          (0, α.2 * A.finiteSplitting.lCoord))) (W.projReal _ f))) := by
-  have hX' := isAdapted_homTarget X S' hX
-  have hA' := isAdapted_homSource A T hA
-  set x := adelicUncurry E q n' (α.1 * A.infiniteSplitting.lCoord, α.2 * A.finiteSplitting.lCoord)
-  have h_fin : adelicUncurry E q n' (0, α.2 * A.finiteSplitting.lCoord) = (0, x.2) := by
-    simp only [x, adelicUncurry_apply, transpose_zero, vec_zero]
-  have h₁ := hX'.apply_dataWeilRep_realIntegrated W h₄ h₇ hT₃ hT₃0 x v f
-  have hp := hX'.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT₃ hT₃0 x.2 f
-  have h₂ := hA'.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₄ hT₄0
-    ((hX'.mixedModel W h₄ h₇ hT₃ hT₃0).slice (W.realCoord.symm x.1) v)
-    (T₃ ((adelicInvStar (S'.homTargetScaling q)).adelicMulVec (0, x.2))
-      (W.dataWeilRep _ h₄ h₇ 1 (W.projReal _ f)))
-  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h₁ hp h₂
-  rw [h₁, h₂, hp, h_fin, realDualLineTerm, ContinuousLinearMap.comp_apply]
-  simp only [x, adelicUncurry_apply]
+/-- `λ^ℝ₋(α)` is the real slice of the splitting induced by `X` at the real coordinates of
+`α lCoord_A x_{S′}`, followed by the real zero term of the splitting induced by `A`. -/
+theorem realDualLineTerm_def (α : Matrix q p (InfiniteAdeleRing E)) :
+    A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 α =
+      (isAdapted_homTarget X S' hX).realSliceZeroTerm W h₄ h₇ hT₃ hT₃0 hT₄
+        (isAdapted_homSource A T hA) hT₄0
+        (W.realCoord.symm (vec (α * A.infiniteSplitting.lCoord)ᵀ)) :=
+  (rfl)
 
 variable {μ : Measure (((q × n' → InfiniteAdeleRing E) × (q × n' → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (q × n')).rationalVectors.range)}
@@ -261,9 +217,15 @@ theorem dualLineTerm_realIntegrated
       Matrix.mul_assoc, ← Units.val_mul, ← Units.val_mul, mul_inv_cancel, mul_inv_cancel,
       Units.val_one, Units.val_one, Matrix.mul_one, Matrix.mul_one]
   rw [dualLineTerm_def, dualLineTerm_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, h_pt, h_pt, ← slice_zero, Matrix.zero_mul]
-  exact A.apply_realIntegrated_eq_realIntegrated_realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄
-    hT₄0 α v f
+    ContinuousLinearMap.comp_apply, h_pt, h_pt, ← slice_zero]
+  have h_fin : adelicUncurry E q n'
+      ((0 : Matrix q p (InfiniteAdeleRing E)) * A.infiniteSplitting.lCoord,
+        α.2 * A.finiteSplitting.lCoord) =
+      (0, (adelicUncurry E q n' (α.1 * A.infiniteSplitting.lCoord,
+        α.2 * A.finiteSplitting.lCoord)).2) := by
+    simp only [adelicUncurry_apply, Matrix.zero_mul, transpose_zero, vec_zero]
+  rw [h_fin, (isAdapted_homTarget X S' hX).apply_zero_apply_realIntegrated W h₄ h₇ hT₃ hT₃0 hT₄
+    (isAdapted_homSource A T hA) hT₄0, realDualLineTerm_def, adelicUncurry_apply]
 
 end Negative
 
