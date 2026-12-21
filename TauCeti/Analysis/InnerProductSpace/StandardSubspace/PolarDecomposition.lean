@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Projection
 public import TauCeti.Analysis.InnerProductSpace.Polar.Antilinear
 public import TauCeti.Analysis.InnerProductSpace.ConjOperator
 public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Conjugation
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 
 /-!
 # Modular conjugation of a standard real subspace
@@ -213,9 +214,8 @@ public theorem re_inner_modularConjugation_nonneg {x : H} (hx : x ∈ K) :
   rw [S.modularConjugation_modularConjugation, projectionSub_apply,
     (Submodule.starProjection_apply_eq_zero_iff (K).mulI.toSubmodule).mpr
       (((K).mulI.mem_orthogonal_toSubmodule_iff _).mpr hj), sub_zero] at h
-  have hp := (K).toSubmodule.inner_starProjection_left_eq_right x (J x)
-  rw [Submodule.starProjection_eq_self_iff.mpr ((mem_toSubmodule_iff x _).mpr hx), ← h] at hp
-  rw [← inner_real_eq_re_inner, hp, inner_real_eq_re_inner]
+  rw [← inner_real_eq_re_inner, ← Submodule.inner_starProjection_right_of_mem
+    ((mem_toSubmodule_iff x _).mpr hx) (J x), ← h, inner_real_eq_re_inner]
   exact (ContinuousLinearMap.nonneg_iff_isPositive.mp
     (K).projectionSubModulus_nonneg).re_inner_nonneg_right x
 

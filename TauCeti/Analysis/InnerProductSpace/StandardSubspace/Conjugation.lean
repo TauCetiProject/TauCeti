@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.StandardSubspace
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Algebra.Star.Basic
+import TauCeti.Analysis.RCLike.SemilinearMap
 
 /-!
 # Geometric uniqueness of modular conjugation
@@ -81,19 +82,17 @@ public theorem eq_of_involutive_of_mem_symplComp_iff_of_re_inner_nonneg
     le_antisymm (quadratic_le K J' J hJ' hJ mJ' mJ pJ' pJ x hx)
       (quadratic_le K J J' hJ hJ' mJ mJ' pJ pJ' x hx)
   -- Restrict the pairings to K before polarizing the diagonal identity.
-  let f (j : H →ₗᵢ⋆[ℂ] H) (hj : Function.Involutive j) :=
-    (LinearEquiv.ofInvolutive j.toLinearMap hj).restrictScalarsₛₗ ℝ
-  have coe (j : H →ₗᵢ⋆[ℂ] H) (hj : Function.Involutive j) : ⇑(f j hj) = j := by
-    simp only [f, LinearEquiv.coe_restrictScalarsₛₗ, LinearEquiv.coe_ofInvolutive,
-      LinearIsometry.coe_toLinearMap]
-  let B (j : H →ₗᵢ⋆[ℂ] H) (hj : Function.Involutive j) : LinearMap.BilinForm ℝ K :=
-    LinearMap.BilinForm.restrict ((innerₗ H).compl₂ (f j hj).toLinearMap) K.toSubmodule
-  have eval (j : H →ₗᵢ⋆[ℂ] H) (hj : Function.Involutive j) (x y : K) :
-      B j hj x y = inner ℝ (x : H) (j y) := by
+  let f (j : H →ₗᵢ⋆[ℂ] H) := j.toLinearMap.toRealLinearMap Complex.continuous_conj
+  have coe (j : H →ₗᵢ⋆[ℂ] H) : ⇑(f j) = j := by
+    simp only [f, LinearMap.coe_toRealLinearMap, LinearIsometry.coe_toLinearMap]
+  let B (j : H →ₗᵢ⋆[ℂ] H) : LinearMap.BilinForm ℝ K :=
+    LinearMap.BilinForm.restrict ((innerₗ H).compl₂ (f j)) K.toSubmodule
+  have eval (j : H →ₗᵢ⋆[ℂ] H) (x y : K) :
+      B j x y = inner ℝ (x : H) (j y) := by
     dsimp only [B]
     rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-      LinearMap.compl₂_apply, LinearEquiv.coe_toLinearMap, coe, innerₗ_apply_apply]
-  have sym (j : H →ₗᵢ⋆[ℂ] H) (hj : Function.Involutive j) : (B j hj).IsSymm := by
+      LinearMap.compl₂_apply, coe, innerₗ_apply_apply]
+  have sym (j : H →ₗᵢ⋆[ℂ] H) (hj : Function.Involutive j) : (B j).IsSymm := by
     constructor
     intro x y
     rw [eval, eval, LinearIsometry.real_inner_map_comm_of_involutive j hj]
@@ -103,13 +102,13 @@ public theorem eq_of_involutive_of_mem_symplComp_iff_of_re_inner_nonneg
     have ho : J x - J' x ∈ Kᗮ := by
       apply K.sub_mem_orthogonal_of_inner_right
       intro y
-      rw [← eval J hJ y ⟨x, hx⟩, forms, eval]
+      rw [← eval J y ⟨x, hx⟩, forms, eval]
     have hh : J x - J' x ∈ Kᗮ ⊓ K.mulIᗮ :=
       ⟨ho, K.symplComp.sub_mem ((mJ x).mp hx) ((mJ' x).mp hx)⟩
     rw [inf_orthogonal, hK, mem_orthogonal] at hh
     exact sub_eq_zero.mp (inner_self_eq_zero.mp (hh _ mem_top))
   -- The two real restrictions agree on the algebraic sum and hence on its closure.
-  have hsum : Set.EqOn (f J hJ) (f J' hJ') ↑(K.toSubmodule ⊔ K.mulI.toSubmodule) := by
+  have hsum : Set.EqOn (f J) (f J') ↑(K.toSubmodule ⊔ K.mulI.toSubmodule) := by
     apply LinearMap.eqOn_sup
     · rw [coe, coe]
       exact fun x hx => eqK x hx
