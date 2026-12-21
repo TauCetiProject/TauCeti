@@ -6,9 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Normed.Lp.Matrix
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Vec
-import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Vectorized matrices: linear structure and Kronecker quadratic forms
@@ -18,9 +16,6 @@ functions on `n × m`, whose inverse puts `v (j, i)` at entry `(i, j)`.
 
 The bilinear and sesquilinear forms of a Kronecker product `V ⊗ₖ U` on column-stacked matrices
 are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`.
-Over a star-ordered field, for positive semidefinite `U` and `V`, `trace (Tᴴ * U * T * V)` is
-nonnegative (and `trace (Tᵀ * U * T * V)` is nonnegative when the star is trivial), and for
-positive definite `U` and `V` and nonzero `T`, `trace (Tᴴ * U * T * V)` is positive.
 
 ## Main results
 
@@ -38,13 +33,6 @@ positive definite `U` and `V` and nonzero `T`, `trace (Tᴴ * U * T * V)` is pos
   exactly when `X` lies in the affine set `{M + U * B * Vᵀ}`.
 * `Matrix.toLp_vec_mem_mk'_range_toLpLin_kronecker_iff`: the same in `WithLp` coordinates, for
   the affine subspace through `vec M` with direction the range of `toLpLin a b (V ⊗ₖ U)`.
-* `Matrix.PosSemidef.trace_conjTranspose_mul_mul_mul_nonneg`: nonnegativity of
-  `trace (Tᴴ * U * T * V)` for positive semidefinite `U` and `V` over a star-ordered field.
-* `Matrix.PosSemidef.trace_transpose_mul_mul_mul_nonneg`: nonnegativity of
-  `trace (Tᵀ * U * T * V)` for positive semidefinite `U` and `V` over a star-ordered field with
-  trivial star.
-* `Matrix.PosDef.trace_conjTranspose_mul_mul_mul_pos`: positivity of `trace (Tᴴ * U * T * V)` for
-  positive definite `U` and `V` and nonzero `T` over a star-ordered field.
 * `Matrix.eq_of_star_vec_dotProduct_mulVec_vec`: a matrix acting on column-stacked matrices is
   determined by its sesquilinear form on column-stacked matrices.
 -/
@@ -173,99 +161,5 @@ theorem eq_of_star_vec_dotProduct_mulVec_vec [NonAssocSemiring R] [InvolutiveSta
 end Forms
 
 end Kronecker
-
-section PosSemidef
-
-variable {K m n : Type*} [Fintype m] [Fintype n]
-
-/-- Expanding the weighted trace form `trace (Tᴴ * U * T * V)` for `LDLᴴ`-factored matrices
-`U = L₁ * diagonal d₁ * L₁ᴴ` and `V = L₂ * diagonal d₂ * L₂ᴴ`. -/
-private theorem trace_conjTranspose_mul_ldl_mul_ldl [NonUnitalCommSemiring K] [StarRing K]
-    [DecidableEq m] [DecidableEq n] (T : Matrix m n K) (L₁ : Matrix m m K) (d₁ : m → K)
-    (L₂ : Matrix n n K) (d₂ : n → K) :
-    (Tᴴ * (L₁ * diagonal d₁ * L₁ᴴ) * T * (L₂ * diagonal d₂ * L₂ᴴ)).trace =
-      ∑ j, ∑ i, d₂ j * (d₁ i * (star ((L₁ᴴ * T * L₂) i j) * (L₁ᴴ * T * L₂) i j)) := by
-  have hcyc :
-      (Tᴴ * (L₁ * diagonal d₁ * L₁ᴴ) * T * (L₂ * diagonal d₂ * L₂ᴴ)).trace =
-        ((L₁ᴴ * T * L₂)ᴴ * diagonal d₁ * (L₁ᴴ * T * L₂) * diagonal d₂).trace := by
-    rw [← Matrix.mul_assoc, trace_mul_comm _ L₂ᴴ]
-    simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
-  rw [hcyc]
-  set S := L₁ᴴ * T * L₂
-  simp only [trace, diag_apply, Matrix.mul_apply, diagonal_apply, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, conjTranspose_apply, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  ac_rfl
-
-variable [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K]
-
-/-- For positive semidefinite `U` and `V` over a star-ordered field, the weighted trace form
-`trace (Tᴴ * U * T * V)` is nonnegative. -/
-theorem PosSemidef.trace_conjTranspose_mul_mul_mul_nonneg {U : Matrix m m K}
-    {V : Matrix n n K} (hU : U.PosSemidef) (hV : V.PosSemidef) (T : Matrix m n K) :
-    0 ≤ (Tᴴ * U * T * V).trace := by
-  classical
-  let _ : LinearOrder m := LinearOrder.lift' (Fintype.equivFin m) (Fintype.equivFin m).injective
-  let _ : LinearOrder n := LinearOrder.lift' (Fintype.equivFin n) (Fintype.equivFin n).injective
-  obtain ⟨L₁, d₁, -, -, hd₁, hUeq⟩ := hU.exists_LDL
-  obtain ⟨L₂, d₂, -, -, hd₂, hVeq⟩ := hV.exists_LDL
-  rw [hUeq, hVeq, trace_conjTranspose_mul_ldl_mul_ldl]
-  exact Finset.sum_nonneg fun j _ ↦ Finset.sum_nonneg fun i _ ↦
-    mul_nonneg (hd₂ j) (mul_nonneg (hd₁ i) (star_mul_self_nonneg _))
-
-/-- For positive semidefinite `U` and `V` over a star-ordered field with trivial star (such as
-`ℚ` or `ℝ`), the trace form `trace (Tᵀ * U * T * V)` is nonnegative. -/
-theorem PosSemidef.trace_transpose_mul_mul_mul_nonneg [TrivialStar K] {U : Matrix m m K}
-    {V : Matrix n n K} (hU : U.PosSemidef) (hV : V.PosSemidef) (T : Matrix m n K) :
-    0 ≤ (Tᵀ * U * T * V).trace := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using
-    hU.trace_conjTranspose_mul_mul_mul_nonneg hV T
-
-/-- For positive definite `U` and `V` over a star-ordered field and nonzero `T`, the weighted
-trace form `trace (Tᴴ * U * T * V)` is positive. -/
-theorem PosDef.trace_conjTranspose_mul_mul_mul_pos {U : Matrix m m K}
-    {V : Matrix n n K} (hU : U.PosDef) (hV : V.PosDef) {T : Matrix m n K} (hT : T ≠ 0) :
-    0 < (Tᴴ * U * T * V).trace := by
-  classical
-  let _ : LinearOrder m := LinearOrder.lift' (Fintype.equivFin m) (Fintype.equivFin m).injective
-  let _ : LinearOrder n := LinearOrder.lift' (Fintype.equivFin n) (Fintype.equivFin n).injective
-  obtain ⟨L₁, d₁, hL₁, hL₁1, hd₁, hUeq⟩ := hU.posSemidef.exists_LDL
-  obtain ⟨L₂, d₂, hL₂, hL₂1, hd₂, hVeq⟩ := hV.posSemidef.exists_LDL
-  have hdetL₁ : L₁.det = 1 := by
-    rw [det_of_isLowerTriangular _ hL₁, Finset.prod_eq_one fun i _ ↦ hL₁1 i]
-  have hdetL₂ : L₂.det = 1 := by
-    rw [det_of_isLowerTriangular _ hL₂, Finset.prod_eq_one fun i _ ↦ hL₂1 i]
-  have hne₁ (i : m) : d₁ i ≠ 0 := by
-    have hdetU := (isUnit_iff_isUnit_det U).mp hU.isUnit
-    rw [hUeq, det_mul, det_mul, det_diagonal, det_conjTranspose, hdetL₁, star_one, one_mul,
-      mul_one] at hdetU
-    exact Finset.prod_ne_zero_iff.mp hdetU.ne_zero i (Finset.mem_univ i)
-  have hne₂ (j : n) : d₂ j ≠ 0 := by
-    have hdetV := (isUnit_iff_isUnit_det V).mp hV.isUnit
-    rw [hVeq, det_mul, det_mul, det_diagonal, det_conjTranspose, hdetL₂, star_one, one_mul,
-      mul_one] at hdetV
-    exact Finset.prod_ne_zero_iff.mp hdetV.ne_zero j (Finset.mem_univ j)
-  have hS : L₁ᴴ * T * L₂ ≠ 0 := fun h0 ↦ hT <| by
-    have h1 := congrArg (fun M ↦ L₁ᴴ⁻¹ * M * L₂⁻¹) h0
-    have hu₁ : IsUnit L₁ᴴ.det := by rw [det_conjTranspose, hdetL₁, star_one]; exact isUnit_one
-    have hu₂ : IsUnit L₂.det := hdetL₂ ▸ isUnit_one
-    simp only [Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_assoc,
-      nonsing_inv_mul_cancel_left _ _ hu₁] at h1
-    rwa [← Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hu₂] at h1
-  obtain ⟨i₀, j₀, hij₀⟩ : ∃ i j, (L₁ᴴ * T * L₂) i j ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hS (Matrix.ext h)
-  rw [hUeq, hVeq, trace_conjTranspose_mul_ldl_mul_ldl]
-  refine Finset.sum_pos' (fun j _ ↦ Finset.sum_nonneg fun i _ ↦
-    mul_nonneg (hd₂ j) (mul_nonneg (hd₁ i) (star_mul_self_nonneg _)))
-    ⟨j₀, Finset.mem_univ j₀, Finset.sum_pos' (fun i _ ↦
-      mul_nonneg (hd₂ j₀) (mul_nonneg (hd₁ i) (star_mul_self_nonneg _)))
-      ⟨i₀, Finset.mem_univ i₀, lt_of_le_of_ne
-        (mul_nonneg (hd₂ j₀) (mul_nonneg (hd₁ i₀) (star_mul_self_nonneg _)))
-        (Ne.symm (mul_ne_zero (hne₂ j₀) (mul_ne_zero (hne₁ i₀)
-          (mul_ne_zero (star_ne_zero.mpr hij₀) hij₀))))⟩⟩
-
-end PosSemidef
 
 end Matrix
