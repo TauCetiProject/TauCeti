@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.PUnit
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Coherence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 
@@ -65,6 +64,10 @@ noncomputable def mk (N : (isFiniteProjective σ).FullSubcategory)
 def comparison (x : ScalarExtensionModel f hf) :
     (extendScalarsFiniteProjective f hf).obj x.fst ≅ x.snd :=
   x.iso
+
+/-- The comparison isomorphism is the underlying categorical pullback isomorphism. -/
+theorem comparison_eq_iso (x : ScalarExtensionModel f hf) : x.comparison = x.iso :=
+  (rfl)
 
 /-- The source of a constructed model is the given source module. -/
 @[simp]
@@ -369,27 +372,35 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
 
 namespace ScalarExtensionModel
 
+/-- The two extended projections agree via the base-change square and the model comparison. -/
+noncomputable def baseChangeComparison (hsq : f'.comp i = j.comp f) :
+    (π₁ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective i hi) ⋙
+        extendScalarsFiniteProjective f' hf' ≅
+      (π₂ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective j hj) ⋙
+        𝟭 _ := by
+  let I := extendScalarsFiniteProjective i hi
+  let J := extendScalarsFiniteProjective j hj
+  let F' := extendScalarsFiniteProjective f' hf'
+  let e := extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+  refine NatIso.ofComponents (fun x ↦ e.app x.fst ≪≫ J.mapIso x.iso) ?_
+  intro x y a
+  -- The naturality square uses the pullback projections on both objects and morphisms.
+  change F'.map (I.map a.fst) ≫ (e.app y.fst ≪≫ J.mapIso y.iso).hom =
+    (e.app x.fst ≪≫ J.mapIso x.iso).hom ≫ J.map a.snd
+  have hn := e.hom.naturality a.fst
+  simp only [Functor.comp_map] at hn
+  simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc]
+  rw [reassoc_of% hn, ← J.map_comp, a.w, Functor.id_map, J.map_comp]
+
 /-- Base change of models along a commuting square of equivariant ring maps. The source,
 target, and both components of every horizontal map are extended along the vertical maps. -/
 -- Expose the source and target projections to type their comparison over the extended objects.
 @[expose, simps! obj_fst obj_snd map_fst map_snd]
 noncomputable def baseChange (hsq : f'.comp i = j.comp f) :
-    ScalarExtensionModel f hf ⥤ ScalarExtensionModel f' hf' := by
-  let I := extendScalarsFiniteProjective i hi
-  let J := extendScalarsFiniteProjective j hj
-  let F' := extendScalarsFiniteProjective f' hf'
-  let e := extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-  refine (CatCommSqOver.toFunctorToCategoricalPullback F' (𝟭 _) _).obj
-    ⟨π₁ _ _ ⋙ I, π₂ _ _ ⋙ J,
-      NatIso.ofComponents (fun x ↦ e.app x.fst ≪≫ J.mapIso x.comparison) ?_⟩
-  intro x y a
-  -- The naturality square uses the pullback projections on both objects and morphisms.
-  change F'.map (I.map a.fst) ≫ (e.app y.fst ≪≫ J.mapIso y.comparison).hom =
-    (e.app x.fst ≪≫ J.mapIso x.comparison).hom ≫ J.map a.snd
-  have hn := e.hom.naturality a.fst
-  simp only [Functor.comp_map] at hn
-  simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc]
-  rw [reassoc_of% hn, ← J.map_comp, map_fst_comp_comparison, J.map_comp]
+    ScalarExtensionModel f hf ⥤ ScalarExtensionModel f' hf' :=
+  (CatCommSqOver.toFunctorToCategoricalPullback _ _ _).obj
+    ⟨π₁ _ _ ⋙ extendScalarsFiniteProjective i hi, π₂ _ _ ⋙ extendScalarsFiniteProjective j hj,
+      baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq⟩
 
 /-- The base-changed comparison is the square isomorphism followed by the extended comparison. -/
 @[simp]
@@ -399,6 +410,53 @@ theorem baseChange_obj_comparison (hsq : f'.comp i = j.comp f) (x : ScalarExtens
         (hi := hi) (hj := hj) hsq).app x.fst ≪≫
         (extendScalarsFiniteProjective j hj).mapIso x.comparison :=
   (rfl)
+
+/-- Forgetting projectivity identifies the model comparison with the scalar extension square. -/
+theorem baseChange_comparison_mapIso (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (isFiniteProjective τ').ι.mapIso
+      ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x).comparison =
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).app x.fst.obj ≪≫
+        (extendScalars j hj).mapIso ((isFiniteProjective τ).ι.mapIso x.comparison) := by
+  rw [baseChange_obj_comparison]
+  -- Use the endpoints of the composite so the forgetful functor's map lemmas can match.
+  change (isFiniteProjective τ').ι.mapIso
+      ((extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
+        (hi := hi) (hj := hj) hsq).app x.fst ≪≫
+        (extendScalarsFiniteProjective j hj).mapIso x.comparison) = _
+  apply Iso.ext
+  simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom, Iso.app_hom]
+  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom, extendScalarsSquareIso_hom_app]
+
+@[simp] theorem baseChangeComparison_hom_app (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (baseChangeComparison (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app x =
+      (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
+        (hi := hi) (hj := hj) hsq).hom.app x.fst ≫
+        (extendScalarsFiniteProjective j hj).map x.comparison.hom := by
+  rw [← Iso.app_hom]
+  -- Under the categorical pullback lift, the comparison at x is the lifted object’s iso.
+  exact congrArg Iso.hom (baseChange_obj_comparison (hf' := hf') (hi := hi) (hj := hj) hsq x)
+
+/-- Inverting the base-change comparison reverses the order of its two inverse maps. -/
+@[simp] theorem baseChangeComparison_inv_app (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (baseChangeComparison (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app x =
+      (extendScalarsFiniteProjective j hj).map x.comparison.inv ≫
+        (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
+          (hi := hi) (hj := hj) hsq).inv.app x.fst := by
+  rw [← Iso.app_inv]
+  -- The lifted object's comparison is the natural isomorphism evaluated at `x`.
+  exact congrArg Iso.inv (baseChange_obj_comparison (hf' := hf') (hi := hi) (hj := hj) hsq x)
+
+theorem baseChange_comp_π₁ (hsq : f'.comp i = j.comp f) :
+    baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq ⋙ π₁ _ _ =
+      π₁ _ _ ⋙ extendScalarsFiniteProjective i hi := (rfl)
+
+theorem baseChange_comp_π₂ (hsq : f'.comp i = j.comp f) :
+    baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq ⋙ π₂ _ _ =
+      π₂ _ _ ⋙ extendScalarsFiniteProjective j hj := (rfl)
 
 end ScalarExtensionModel
 

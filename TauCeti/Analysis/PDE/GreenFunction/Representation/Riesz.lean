@@ -75,8 +75,10 @@ Combined with the almost-everywhere representation on `B(c, R)`
 proves the Riesz representation `u(x) = P[u](x) - ∫_B G_{c,R}(x, t) dν(t)` at every point `x` of
 every interval `B(c, R)` whose closure lies in the domain of `u`, for every measure `ν` representing
 the distributional Laplacian of `u`
-(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`), in
-particular for the Riesz measure `μ_u` of `u` (its variant `..._one_rieszMeasure`).
+(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`;
+on the unit ball, with the kernels of the unit ball,
+`TauCeti.ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one`), in
+particular for the Riesz measure `μ_u` of `u` (the variant `..._one_rieszMeasure` of the former).
 
 ## References
 
@@ -336,6 +338,26 @@ theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBa
   rw [← ae_restrict_iff' measurableSet_ball]
   filter_upwards [hae] with y hy
   rw [hy, hG]
+
+/-- **The Riesz representation on the unit interval.** The case `B(0, 1)` of
+`TauCeti.ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`,
+written with the Poisson integral `TauCeti.ballPoissonIntegral` of the values of `u` on the unit
+sphere and the Green kernel `TauCeti.ballGreenKernel` of the unit ball: for every `x` in the unit
+ball `B`, `u x = P[u](x) - ∫_B G(x, t) dν(t)`. -/
+theorem ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 1))} {u : EuclideanSpace ℝ (Fin 1) → EReal}
+    {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν] (hu : ESubharmonicOn u Ω)
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x • (u x).toReal =
+      ∫ t, (φ : EuclideanSpace ℝ (Fin 1) → ℝ) t ∂ν)
+    (hΩ : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1 ⊆ Ω) {x : EuclideanSpace ℝ (Fin 1)}
+    (hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin 1)) 1) :
+    u x = ((ballPoissonIntegral
+          (fun y : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ (u y).toReal) x -
+        ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball 0 1, ballGreenKernel 1 x t ∂ν : ℝ) :
+          EReal) := by
+  simpa only [rescaledBallPoissonIntegral_zero_one, rescaledBallGreenKernel_zero_one] using
+    hu.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one hfin huν hΩ hx
 
 namespace ESubharmonicOn
 
