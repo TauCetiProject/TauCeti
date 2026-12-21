@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Convex.Sequence.FiniteSlopeMultiset
-import TauCeti.Analysis.Convex.Sequence.Rationality
+import TauCeti.Analysis.Convex.Sequence.Vertex
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # Global invariants of skew Laurent Newton polygons

@@ -32,14 +32,6 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 
 namespace TauCeti.FrobeniusModuleCat
 
-/-- The basis of a cyclic vector consists of the iterates of Frobenius. -/
-public theorem _root_.TauCeti.IsCyclicVector.basis_apply_frobenius
-    {K : Type*} [CommRing K] {σ : K →+* K} {M : FrobeniusModuleCat σ}
-    {n : ℕ} {e : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) (j : Fin n) :
-    h.basis j = M.frobenius^[j.val] e := by
-  rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
-  exact h.basis_apply j
-
 section CommRing
 
 variable {K : Type*} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
@@ -281,20 +273,21 @@ public noncomputable def cyclicPresentation
 
 public section
 
-/-- The skew Laurent module of `M` admits a presentation by one cyclic operator. -/
+/-- The skew Laurent module of `M` admits a presentation by a nonzero cyclic operator. -/
 abbrev HasCyclicPresentation (M : Diff) : Prop :=
-  ∃ P : D, Nonempty ((D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)
+  ∃ P : D, P ≠ 0 ∧
+    Nonempty ((D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)
 
 /-- A cyclic vector supplies a presentation by its cyclic operator. -/
-theorem hasCyclicPresentation_of_isCyclicVector {M : Diff} {n : ℕ} {e : M.carrier}
+theorem hasCyclicPresentation_of_isCyclicVector [Nontrivial K] {M : Diff} {n : ℕ} {e : M.carrier}
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) : M.HasCyclicPresentation :=
-  ⟨_, ⟨cyclicPresentation h⟩⟩
+  ⟨_, toLaurent_cyclicOperator_ne_zero h, ⟨cyclicPresentation h⟩⟩
 
 /-- A cyclic presentation transports along a difference-module isomorphism. -/
 theorem HasCyclicPresentation.of_iso {M N : Diff} (hM : M.HasCyclicPresentation) (e : M ≅ N) :
     N.HasCyclicPresentation := by
-  obtain ⟨P, ⟨φ⟩⟩ := hM
-  exact ⟨P, ⟨φ.trans ((skewLaurentEquivalence K).functor.mapIso e).toLinearEquiv⟩⟩
+  obtain ⟨P, hP, ⟨φ⟩⟩ := hM
+  exact ⟨P, hP, ⟨φ.trans ((skewLaurentEquivalence K).functor.mapIso e).toLinearEquiv⟩⟩
 
 /-- The quotient by the unit operator presents a subsingleton module. -/
 noncomputable def presentationOfSubsingleton (M : Diff) [Subsingleton M.carrier] :
@@ -306,15 +299,15 @@ noncomputable def presentationOfSubsingleton (M : Diff) [Subsingleton M.carrier]
   exact LinearEquiv.ofSubsingleton _ _
 
 /-- A subsingleton module is presented by the unit operator. -/
-theorem hasCyclicPresentation_of_subsingleton (M : Diff) [Subsingleton M.carrier] :
+theorem hasCyclicPresentation_of_subsingleton [Nontrivial K] (M : Diff) [Subsingleton M.carrier] :
     M.HasCyclicPresentation :=
-  ⟨1, ⟨M.presentationOfSubsingleton⟩⟩
+  ⟨1, one_ne_zero, ⟨M.presentationOfSubsingleton⟩⟩
 
 open CategoryTheory.Limits
 open scoped ZeroObject
 
 /-- The zero module is presented by the unit operator. -/
-theorem hasCyclicPresentation_zero : (0 : Diff).HasCyclicPresentation := by
+theorem hasCyclicPresentation_zero [Nontrivial K] : (0 : Diff).HasCyclicPresentation := by
   have : Subsingleton ((0 : Diff).carrier) :=
     ModuleCat.subsingleton_of_isZero ((forget _).map_isZero (isZero_zero Diff))
   exact hasCyclicPresentation_of_subsingleton _

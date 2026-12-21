@@ -159,6 +159,7 @@ theorem extendScalars_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S') (m : M
   extendScalarsObj_frobenius_tmul f h M s m
 
 /-- Iterated Frobenius commutes with the canonical map to scalar extension. -/
+@[simp]
 theorem extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ)
     (j : ℕ) (x : M.carrier) :
     ((extendScalars f h).obj M).frobenius^[j] ((1 : S') ⊗ₜ[S,f] x) =
