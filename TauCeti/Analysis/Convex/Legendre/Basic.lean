@@ -96,31 +96,13 @@ theorem mul_norm_sub_le_legendreTransformToReal {K M : ℝ} (hK : 0 ≤ K)
     field_simp
   linarith [inner_le_add_legendreTransformToReal hq ((K / ‖q‖) • q), hH _ hp.le]
 
-private theorem exists_finset_forall_exists_mul_norm_le_inner [FiniteDimensional ℝ E] (K : ℝ) :
-    ∃ s : Finset E, ∀ q : E, ∃ p ∈ s, K * ‖q‖ ≤ ⟪p, q⟫_ℝ := by
-  classical
-  obtain ⟨u, -, hu⟩ := exists_finset_forall_exists_le_inner (F := E) (κ := 1 / 2) (by norm_num)
-  let R : ℝ := max K 0
-  refine ⟨insert 0 (u.image fun v ↦ (2 * R) • v), fun q ↦ ?_⟩
-  rcases eq_or_ne q 0 with rfl | hq0
-  · exact ⟨0, Finset.mem_insert_self 0 _, by simp⟩
-  have hqn : 0 < ‖q‖ := norm_pos_iff.2 hq0
-  obtain ⟨v, hvu, hvq⟩ := hu (‖q‖⁻¹ • q) (norm_smul_inv_norm hq0)
-  refine ⟨(2 * R) • v, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hvu), ?_⟩
-  calc K * ‖q‖ ≤ R * ‖q‖ := mul_le_mul_of_nonneg_right (le_max_left K 0) hqn.le
-    _ = 2 * R * ‖q‖ * (1 / 2) := by ring
-    _ ≤ 2 * R * ‖q‖ * ⟪v, ‖q‖⁻¹ • q⟫_ℝ := by gcongr
-    _ = ⟪(2 * R) • v, q⟫_ℝ := by
-        simp only [real_inner_smul_left, real_inner_smul_right]
-        field_simp
-
 /-- On a proper real inner product space, a finite real Legendre transform grows at least with
 every slope `K`: there is `M` such that `K ‖q‖ - M ≤ H* q` for every `q`. -/
 theorem exists_forall_mul_norm_sub_le_legendreTransformToReal [ProperSpace E]
     (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) (K : ℝ) :
     ∃ M, ∀ q, K * ‖q‖ - M ≤ legendreTransformToReal H q := by
   have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
-  obtain ⟨s, hs⟩ := exists_finset_forall_exists_mul_norm_le_inner (E := E) K
+  obtain ⟨s, hs⟩ := exists_finset_forall_exists_mul_norm_le_inner (F := E) K
   obtain ⟨p₀, hp₀, _⟩ := hs 0
   refine ⟨s.sup' ⟨p₀, hp₀⟩ H, fun q ↦ ?_⟩
   obtain ⟨p, hps, hpq⟩ := hs q
