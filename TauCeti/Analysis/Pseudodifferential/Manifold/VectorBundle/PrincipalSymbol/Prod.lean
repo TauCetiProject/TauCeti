@@ -668,7 +668,7 @@ private theorem sectionConicCutoffSndCotangentSymbol_apply_zero
 omit [FiniteDimensional ℂ V] [∀ y, TopologicalSpace (G y)] in
 /-- The cut-off lift from the first factor of a homogeneous symbol of degree `m` is homogeneous of
 degree `m`, since its cutoff ratio is homogeneous of degree `0`. -/
-private theorem sectionConicCutoffFstCotangentSymbol_smul [T2Space M₁]
+theorem sectionConicCutoffFstCotangentSymbol_smul [T2Space M₁]
     [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
     {k m : ℝ} (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
     (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
@@ -688,7 +688,7 @@ private theorem sectionConicCutoffFstCotangentSymbol_smul [T2Space M₁]
 omit [FiniteDimensional ℂ V₂] [∀ x, TopologicalSpace (E x)] in
 /-- The cut-off lift from the second factor of a homogeneous symbol of degree `m` is homogeneous of
 degree `m`, since its cutoff ratio is homogeneous of degree `0`. -/
-private theorem sectionConicCutoffSndCotangentSymbol_smul [T2Space M₂]
+theorem sectionConicCutoffSndCotangentSymbol_smul [T2Space M₂]
     [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
     {k m : ℝ} (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
     (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
