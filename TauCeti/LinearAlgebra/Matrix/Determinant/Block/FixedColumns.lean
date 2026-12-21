@@ -119,7 +119,8 @@ theorem exists_det_fromRows_submatrix_eq_mul_det {K : Type*} [Field K] [Fintype 
     Matrix.mul_submatrix_one (.refl L) e X
   have h_stack : ((fromRows X Z).submatrix id e)ᵀ =
       (fromCols (X.submatrix id e)ᵀ (Z.submatrix id e)ᵀ).submatrix id (Equiv.refl _) := by
-    ext _ (_ | _) <;> simp
+    rw [transpose_submatrix, transpose_fromRows]
+    rfl
   rw [← det_transpose, h_stack, hY, ← det_transpose, transpose_mul, transpose_transpose,
     ← Matrix.mul_assoc, h_cols]
 
