@@ -426,7 +426,7 @@ variable {X : Type*} [Category* X] [MonoidalCategory X]
   (e : L ⋙ F ≅ R ⋙ G) [NatTrans.IsMonoidal e.hom]
 
 /-- The unit compatibility square defining the lifted unit isomorphism. -/
-lemma lift_ε_w :
+private lemma lift_ε_w :
     F.map (Functor.Monoidal.εIso L).hom ≫ (e.app (𝟙_ X)).hom =
       (𝟙_ (F ⊡ G)).iso.hom ≫ G.map (Functor.Monoidal.εIso R).hom := by
   apply (cancel_epi (Functor.LaxMonoidal.ε F)).mp
@@ -436,7 +436,7 @@ lemma lift_ε_w :
     Functor.Monoidal.ε_η_assoc] using h
 
 /-- The tensor compatibility square defining the lifted tensor isomorphism. -/
-lemma lift_μ_w (x y : X) :
+private lemma lift_μ_w (x y : X) :
     F.map (Functor.Monoidal.μIso L x y).hom ≫ (e.app (x ⊗ y)).hom =
       ((Functor.Monoidal.μIso F (L.obj x) (L.obj y)).symm ≪≫
         tensorIso (e.app x) (e.app y) ≪≫ Functor.Monoidal.μIso G (R.obj x) (R.obj y)).hom ≫
@@ -449,7 +449,7 @@ lemma lift_μ_w (x y : X) :
 
 /-- A monoidal comparison lifts two strong monoidal functors to the categorical pullback. -/
 -- The comparison arrows of the lifted structure compute componentwise.
-@[instance_reducible, expose] noncomputable def liftMonoidal :
+@[instance_reducible] noncomputable def liftMonoidal :
     ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := mkIso (Functor.Monoidal.εIso L) (Functor.Monoidal.εIso R) (lift_ε_w L R e)
