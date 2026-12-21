@@ -58,8 +58,8 @@ variable (K : Type*) [Field K] [CharZero K] (μ : YoungDiagram)
 /-- At `q = 1` the additive content of a positive integer `d` is `d`, which does not vanish in
 characteristic zero: this makes the seminormal representation at `q = 1` defined. -/
 private theorem additiveContent_one_sq_ne_zero {d : ℕ} (hd : 0 < d) :
-    additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0 := by
-  simpa [additiveContent_one] using hd.ne'
+    additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0 :=
+  additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd
 
 /-- **Young's seminormal form** of the symmetric group `Sₙ`, `n = μ.card`, over a field `K` of
 characteristic zero, on the functions on the standard Young tableaux of shape `μ`: Hoefsmit's

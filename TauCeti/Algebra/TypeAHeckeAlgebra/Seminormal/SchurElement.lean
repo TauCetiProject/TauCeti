@@ -52,6 +52,8 @@ classical formula for the central idempotents of the group algebra of the symmet
 
 ## Main results
 
+* `TauCeti.TypeAHeckeAlgebra.trace_seminormalBlockRep`: `χ^μ` is the trace of the seminormal
+  block representation of shape `μ`.
 * `TauCeti.TypeAHeckeAlgebra.canonicalTrace_eq_sum_inv_schurElement_mul_seminormalCharacter`:
   `τ = ∑_μ c_μ⁻¹ χ^μ`.
 * `TauCeti.TypeAHeckeAlgebra.schurElement_ne_zero`: the Schur elements are nonzero.
@@ -88,6 +90,14 @@ noncomputable def seminormalCharacter (μ : n.Partition) : TypeAHeckeAlgebra K q
 theorem seminormalCharacter_apply (μ : n.Partition) (x : TypeAHeckeAlgebra K q n) :
     seminormalCharacter hn μ x = (seminormalPiEquiv hn x μ).trace :=
   (rfl)
+
+/-- The trace of a Hecke element on the seminormal block of a shape is the seminormal character
+of that shape. -/
+@[simp]
+theorem trace_seminormalBlockRep (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
+    LinearMap.trace K _ (seminormalBlockRep hn μ a) = seminormalCharacter hn μ a := by
+  rw [seminormalCharacter_apply, ← Matrix.trace_mulVecLin_eq]
+  exact congrArg _ (LinearMap.ext fun v => seminormalBlockRep_apply hn μ a v)
 
 /-- The seminormal characters are trace forms. -/
 theorem seminormalCharacter_mul_comm (μ : n.Partition) (x y : TypeAHeckeAlgebra K q n) :

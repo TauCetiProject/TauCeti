@@ -26,9 +26,9 @@ rank zero otherwise.
 
 ## The argument
 
-* **Traces through characters.** In characteristic zero, the image of `z_Λ` on a module whose
-  character is the sum of the seminormal characters over a set of shapes has dimension `f^Λ` or
-  `0` according as `Λ` lies in the set
+* **Traces through characters.** In characteristic zero, the image of `z_Λ` on a
+  finite-dimensional module whose character is the sum of the seminormal characters over a set of
+  shapes has dimension `f^Λ` or `0` according as `Λ` lies in the set
   (`TauCeti.TypeAHeckeAlgebra.finrank_range_seminormalCentralIdempotent_of_character_eq_sum`).
 * **Characters at parameter one.** The seminormal block of `ν` at parameter one has the Specht
   character `χ^ν`
@@ -80,18 +80,19 @@ open scoped Classical in
 `Sh_k(S^ν)` of the seminormal block of a partition `ν` at parameter one has, as a representation of
 `S_(k+l)`, the sum of the characters of the seminormal blocks of the partitions `Λ` for which
 `Λ / ν` is a horizontal strip. -/
-theorem character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one (ν : l.Partition)
-    (hl : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent (((1 : ℂˣ) : ℂ) ^ 2) d ≠ 0)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent (((1 : ℂˣ) : ℂ) ^ 2) d ≠ 0) :
+theorem character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one (ν : l.Partition) :
     (groupRepresentationEquiv (permCoxeterSystem (k + l)) inv_one.symm
-        (shuffleRep k (seminormalBlockRep hl ν))).character =
+        (shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+          inv_one.symm) ν))).character =
       ∑ Λ : (k + l).Partition with (ofPartition Λ).InterlacedBy (ofPartition ν),
         (groupRepresentationEquiv (permCoxeterSystem (k + l)) inv_one.symm
-          (seminormalBlockRep hn Λ)).character := by
-  have h := ofCharacter_shuffleRep_one k (seminormalBlockRep hl ν)
+          (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ) inv_one.symm)
+            Λ)).character := by
+  have h := ofCharacter_shuffleRep_one k
+    (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ) inv_one.symm) ν)
   rw [ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one,
     Nat.Partition.inductionProduct_trivial_spechtCharacter] at h
-  simp_rw [← ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one _ hn] at h
+  simp_rw [← ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one] at h
   funext σ
   simpa [Finset.sum_apply] using congrArg (fun f => f.val σ) h
 
@@ -101,15 +102,16 @@ the central Young idempotent of a partition `Λ` of `k + l` on the shuffle modul
 seminormal block of `ν` has dimension `f^Λ` when `Λ / ν` is a horizontal strip, and is zero
 otherwise. -/
 theorem finrank_range_shuffleRep_seminormalCentralIdempotent_one (ν : l.Partition)
-    (hl : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent (((1 : ℂˣ) : ℂ) ^ 2) d ≠ 0)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent (((1 : ℂˣ) : ℂ) ^ 2) d ≠ 0)
     (Λ : (k + l).Partition) :
     finrank ℂ (LinearMap.range
-        (shuffleRep k (seminormalBlockRep hl ν) (seminormalCentralIdempotent hn Λ))) =
+        (shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+            inv_one.symm) ν)
+          (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+            inv_one.symm) Λ))) =
       if (ofPartition Λ).InterlacedBy (ofPartition ν) then standardCount (ofPartition Λ)
       else 0 := by
-  rw [finrank_range_seminormalCentralIdempotent_of_character_eq_sum _ inv_one.symm hn _ _
-    (character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one k ν hl hn)]
+  rw [finrank_range_seminormalCentralIdempotent_of_character_eq_sum _ inv_one.symm _ _
+    (character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one k ν)]
   simp
 
 end Complex
@@ -131,15 +133,13 @@ theorem finrank_range_shuffleRep_seminormalCentralIdempotent (q : ℝˣ) (hq : 0
       if (ofPartition Λ).InterlacedBy (ofPartition ν) then standardCount (ofPartition Λ)
       else 0 := by
   have h1 : algebraMap ℝ ℂ ((1 : ℝˣ) : ℝ) = ((1 : ℂˣ) : ℂ) := by simp
-  have hc : ∀ {m : ℕ} (d : ℕ), 0 < d → d ≤ m → additiveContent (((1 : ℂˣ) : ℂ) ^ 2) d ≠ 0 :=
-    fun d hd _ => by simpa [additiveContent_one] using hd.ne'
   rw [← sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
     finrank_range_shuffleRep_seminormal_eq q 1 hq one_pos Λ
       ⟨ν, StandardYoungTableau.rowSuperstandard _⟩,
     sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
     ← finrank_range_shuffleRep_seminormalCentralIdempotent_map h1 ν Λ
       (additiveContent_sq_ne_zero one_pos)]
-  exact finrank_range_shuffleRep_seminormalCentralIdempotent_one k ν hc hc Λ
+  exact finrank_range_shuffleRep_seminormalCentralIdempotent_one k ν Λ
 
 open scoped Classical in
 /-- **The rank of `z_Λ B_t` on the regular shuffle carrier.** For every positive parameter `Q`,
