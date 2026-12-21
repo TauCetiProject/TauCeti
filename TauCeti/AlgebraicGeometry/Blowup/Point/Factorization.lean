@@ -115,18 +115,24 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
     (hη_p : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase η = y)
     (hη_co : coheight η = 1) :
-    let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
-    letI := P.blowupToBase.stalkAlgebraOfApplyEq hη_p
-    let bη := algebraMap (Y.presheaf.stalk y) (P.blowup.presheaf.stalk η)
-    letI : IsLocalHom bη := P.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hη_p
-    letI := (ResidueField.map bη).toAlgebra
+    letI := (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase.stalkAlgebraOfApplyEq hη_p
+    letI : IsLocalHom (algebraMap (Y.presheaf.stalk y)
+        ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η)) :=
+      Scheme.Hom.isLocalHom_algebraMap_stalkAlgebraOfApplyEq
+        (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase hη_p
+    letI := (ResidueField.map (algebraMap (Y.presheaf.stalk y)
+      ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η))).toAlgebra
     ∃ (a g : Y.presheaf.stalk y)
-      (t : P.blowup.presheaf.stalk η),
+      (t : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η),
       Ideal.span {a, g} = maximalIdeal (Y.presheaf.stalk y) ∧
       RingTheory.Sequence.IsWeaklyRegular (Y.presheaf.stalk y) [a, g] ∧
-      Ideal.span {bη a} =
-        maximalIdeal (P.blowup.presheaf.stalk η) ∧
-      bη g = t * bη a ∧
+      Ideal.span {(algebraMap (Y.presheaf.stalk y)
+          ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η) a)} =
+        maximalIdeal ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η) ∧
+      algebraMap (Y.presheaf.stalk y)
+          ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η) g =
+        t * algebraMap (Y.presheaf.stalk y)
+          ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η) a ∧
       Transcendental (ResidueField (Y.presheaf.stalk y)) (IsLocalRing.residue _ t) := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩; let R := Y.presheaf.stalk y
   obtain ⟨η₀, _, _, _, huniq⟩ := exists_coheight_one_closure_eq_preimage_blowupToBase hy hdim

@@ -369,11 +369,13 @@ non-closed point of the fibre equals it. -/
 theorem exists_coheight_one_closure_eq_preimage_blowupToBase [IsLocallyNoetherian Y] {p : Y}
     (hp : IsClosed ({p} : Set Y)) [IsRegularLocalRing (Y.presheaf.stalk p)]
     (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) :
-    let P := vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩
-    ∃ η : P.blowup, P.blowupToBase η = p ∧ coheight η = 1 ∧
-      closure {η} = P.blowupToBase ⁻¹' {p} ∧
-      ∀ q : P.blowup, P.blowupToBase q = p → ¬ IsClosed ({q} : Set P.blowup) → q = η := by
-  dsimp only
+    ∃ η : (vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩).blowup,
+      (vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩).blowupToBase η = p ∧
+      coheight η = 1 ∧
+      closure {η} =
+        (vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩).blowupToBase ⁻¹' {p} ∧
+      ∀ q, (vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩).blowupToBase q = p →
+        ¬ IsClosed ({q} : Set _) → q = η := by
   rw [← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
   let P := (Y.fromSpecResidueField p).ker; let E := P.comap P.blowupToBase
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase

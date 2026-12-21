@@ -226,7 +226,8 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : T
       ((Z.presheaf.stalkCongr (.of_eq hcη.symm)).hom ≫ c.stalkMap ⟨𝔭, inferInstance⟩) =
       fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ := by
     rw [Category.assoc, hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
-    exact toStalk_stalkCongr_stalkMap_spec fB ⟨𝔭, inferInstance⟩ hpt.symm
+    exact TauCeti.AlgebraicGeometry.StructureSheaf.stalkMap_toStalk_of_eq fB
+      ⟨𝔭, inferInstance⟩ hpt.symm
   simp only [TopCat.Presheaf.stalkCongr_hom] at hlin
   rw [c.algebraMap_stalkAlgebraOfApplyEq hcη, b.algebraMap_stalkAlgebraOfApplyEq hby]
   exact (CommRingCat.comp_apply _ _ x).symm.trans <|

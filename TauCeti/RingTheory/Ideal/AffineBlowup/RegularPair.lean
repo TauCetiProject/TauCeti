@@ -14,7 +14,6 @@ import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
@@ -283,8 +282,8 @@ lemma transcendental_residue_affineBlowupChartRatio
         Ideal.Quotient.mk 𝔭 (algebraMap A' B x) := by
       have hcoeff : eqF.symm (IsLocalRing.residue A' x) =
           Ideal.Quotient.mk (Ideal.span {a', g'}) x := by
-        change (Ideal.quotEquivOfEq hgen).symm (Ideal.Quotient.mk (maximalIdeal A') x) = _
-        rw [Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+        rw [IsLocalRing.residue_def]
+        exact (Ideal.quotEquivOfEq hgen).symm_apply_eq.mpr (Ideal.quotEquivOfEq_mk hgen x).symm
       rw [hcoeff]
       exact (AlgEquiv.symm_apply_eq e).mpr hc
     simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply,

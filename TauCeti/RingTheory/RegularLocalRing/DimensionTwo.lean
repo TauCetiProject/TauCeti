@@ -55,7 +55,7 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
   two, a finite reflexive module is free.
 
 * `TauCeti.IsLocalRing.map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio`:
-  a generator and transcendental residue ratio in a one-dimensional local ring detect generation
+  a generator and transcendental residue ratio in a local ring that is not a field detect generation
   of the maximal ideal in a two-dimensional regular local ring.
 
 ## References

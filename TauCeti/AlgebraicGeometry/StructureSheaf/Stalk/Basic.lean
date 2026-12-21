@@ -17,7 +17,7 @@ records consequences of that description.
 
 ## Main results
 
-* `AlgebraicGeometry.toStalk_stalkCongr_stalkMap_spec`: the map from the ring to its stalk is
+* `TauCeti.AlgebraicGeometry.StructureSheaf.stalkMap_toStalk_of_eq`: the map to a stalk is
   natural at a specified image point of `Spec.map`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.toStalk_mem_maximalIdeal_iff`: the image of `r` in
   the stalk at `x` lies in its maximal ideal iff `r ∈ x`.
@@ -34,11 +34,11 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry
-open CategoryTheory
+namespace TauCeti.AlgebraicGeometry.StructureSheaf
 
+open CategoryTheory in
 /-- The canonical map to the stalk at a specified image point is natural under `Spec.map`. -/
-theorem toStalk_stalkCongr_stalkMap_spec {R B : CommRingCat.{u}} (f : R ⟶ B)
+theorem stalkMap_toStalk_of_eq {R B : CommRingCat.{u}} (f : R ⟶ B)
     (p : Spec B) {q : Spec R} (hq : q = Spec.map f p) :
     StructureSheaf.toStalk R q ≫
         ((Spec R).presheaf.stalkCongr (.of_eq hq)).hom ≫ (Spec.map f).stalkMap p =
@@ -47,10 +47,6 @@ theorem toStalk_stalkCongr_stalkMap_spec {R B : CommRingCat.{u}} (f : R ⟶ B)
   rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl]
   exact (congrArg (fun m ↦ StructureSheaf.toStalk R (Spec.map f p) ≫ m)
     (Category.id_comp ((Spec.map f).stalkMap p))).trans (stalkMap_toStalk f p)
-
-end AlgebraicGeometry
-
-namespace TauCeti.AlgebraicGeometry.StructureSheaf
 
 variable {R : CommRingCat.{u}}
 
