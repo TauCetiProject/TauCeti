@@ -16,7 +16,9 @@ A thick tensor ideal is a triangulated class of objects closed under retracts an
 left tensoring by arbitrary objects. Intersections of thick tensor ideals are thick tensor
 ideals, so any class of objects generates a smallest one. The unit generates the whole
 category and the zero objects form the smallest thick tensor ideal when tensoring preserves
-zero objects. Inverse images along monoidal triangle functors preserve thick tensor ideals.
+zero objects. Inverse images along monoidal triangle functors preserve thick tensor ideals. In particular,
+`CategoryTheory.Functor.kernel` is a thick tensor ideal when left tensoring in the target
+preserves zero morphisms.
 
 ## References
 
@@ -40,6 +42,12 @@ class IsThickTensorIdeal (P : ObjectProperty C) : Prop extends P.IsTriangulated,
 
 variable (P : ObjectProperty C)
 
+/-- Construct a thick tensor ideal from a triangulated and retract-stable property
+that absorbs arbitrary left tensor factors. -/
+lemma IsThickTensorIdeal.mk' [P.IsTriangulated] [P.IsStableUnderRetracts]
+    (h : ∀ X Y : C, P Y → P (X ⊗ Y)) : P.IsThickTensorIdeal where
+  prop_tensor X Y _ hY := h X Y hY
+
 instance {ι : Sort*} (Q : ι → ObjectProperty C) [∀ i, (Q i).IsThickTensorIdeal] :
     (⨅ i, Q i).IsThickTensorIdeal where
   exists_zero := ⟨0, isZero_zero C, by
@@ -54,16 +62,16 @@ instance {ι : Sort*} (Q : ι → ObjectProperty C) [∀ i, (Q i).IsThickTensorI
     exact fun i ↦ (Q i).ext_of_isTriangulatedClosed₂ T hT (h₁ i) (h₃ i)
   prop_tensor X Y _ hY := by
     simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
-    exact fun i ↦ prop_tensor (P₁ := ⊤) (X₁ := X) trivial (hY i)
+    exact fun i ↦ prop_tensor_of_tensorLE_top X (hY i)
 
 instance : (⊤ : ObjectProperty C).IsThickTensorIdeal where
   toIsTriangulatedClosed₂ := .mk' fun _ _ _ _ ↦ trivial
   prop_tensor _ _ _ _ := trivial
 
 instance [P.IsThickTensorIdeal] {Q : ObjectProperty C} [Q.IsThickTensorIdeal] :
-    (P ⊓ Q).IsThickTensorIdeal where
-  prop_tensor X _ _ hY := ⟨prop_tensor (P₁ := ⊤) (X₁ := X) trivial hY.1,
-    prop_tensor (P₁ := ⊤) (X₁ := X) trivial hY.2⟩
+    (P ⊓ Q).IsThickTensorIdeal :=
+  IsThickTensorIdeal.mk' _ fun X _ hY ↦
+    ⟨prop_tensor_of_tensorLE_top X hY.1, prop_tensor_of_tensorLE_top X hY.2⟩
 
 /-- The closure operator whose closed object properties are the thick tensor ideals. -/
 def thickTensorIdealClosureOperator : ClosureOperator (ObjectProperty C) :=
@@ -90,14 +98,6 @@ instance : P.thickTensorIdealClosure.IsThickTensorIdeal :=
   (isClosed_thickTensorIdealClosureOperator_iff _).1
     (thickTensorIdealClosureOperator.isClosed_closure P)
 
-/-- An object lies in the generated ideal exactly when it belongs to every ideal containing `P`. -/
-lemma prop_thickTensorIdealClosure_iff (X : C) :
-    P.thickTensorIdealClosure X ↔
-      ∀ Q : ObjectProperty C, P ≤ Q → Q.IsThickTensorIdeal → Q X := by
-  change (⨅ Q : {Q : ObjectProperty C // P ≤ Q ∧ Q.IsThickTensorIdeal}, Q.val) X ↔ _
-  simp only [iInf_apply, iInf_Prop_eq]
-  exact ⟨fun h Q hPQ hQ ↦ h ⟨Q, hPQ, hQ⟩, fun h Q ↦ h Q.val Q.property.1 Q.property.2⟩
-
 lemma le_thickTensorIdealClosure : P ≤ P.thickTensorIdealClosure :=
   thickTensorIdealClosureOperator.le_closure P
 
@@ -105,6 +105,13 @@ lemma le_thickTensorIdealClosure : P ≤ P.thickTensorIdealClosure :=
 lemma thickTensorIdealClosure_le_iff {Q : ObjectProperty C} [Q.IsThickTensorIdeal] :
     P.thickTensorIdealClosure ≤ Q ↔ P ≤ Q :=
   ((isClosed_thickTensorIdealClosureOperator_iff Q).2 inferInstance).closure_le_iff
+
+/-- An object lies in the generated ideal exactly when it belongs to every ideal containing `P`. -/
+lemma prop_thickTensorIdealClosure_iff (X : C) :
+    P.thickTensorIdealClosure X ↔
+      ∀ Q : ObjectProperty C, P ≤ Q → Q.IsThickTensorIdeal → Q X := by
+  refine ⟨fun h Q hPQ hQ ↦ (thickTensorIdealClosure_le_iff P).mpr hPQ X h, fun h ↦ ?_⟩
+  exact h _ (le_thickTensorIdealClosure P) inferInstance
 
 @[simp]
 lemma thickTensorIdealClosure_eq_self [P.IsThickTensorIdeal] : P.thickTensorIdealClosure = P :=
@@ -148,10 +155,11 @@ variable {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [MonoidalCategory D]
 
 /-- The inverse image of a thick tensor ideal along a monoidal triangle functor is thick
-and absorbs tensor products. In particular, the zero-object ideal pulls back to its kernel. -/
+and absorbs tensor products. In particular, the zero-object ideal pulls back to
+`CategoryTheory.Functor.kernel` when left tensoring in the target preserves zero morphisms. -/
 instance [P.IsThickTensorIdeal] (F : D ⥤ C) [F.Monoidal] [F.CommShift ℤ] [F.IsTriangulated] :
-    (P.inverseImage F).IsThickTensorIdeal where
-  prop_tensor X Y _ hY := P.prop_of_iso (Functor.Monoidal.μIso F X Y)
-    (prop_tensor (P₁ := ⊤) trivial hY)
+    (P.inverseImage F).IsThickTensorIdeal :=
+  IsThickTensorIdeal.mk' _ fun X Y hY ↦
+    P.prop_of_iso (Functor.Monoidal.μIso F X Y) (prop_tensor_of_tensorLE_top (F.obj X) hY)
 
 end CategoryTheory.ObjectProperty
