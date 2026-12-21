@@ -49,10 +49,10 @@ product operator.
 ## Main declarations
 
 * `TensorProduct.evenOddIsometryCompletion`: the splitting into the even and odd parts.
-* `TensorProduct.norm_sum_toLp_tmul_toLp_sq`: the norm of a sum of tensor products of pairs.
 * `TensorProduct.evenOddIsometryCompletion_coe_tmul`: its values on pure tensors, and
   `TensorProduct.evenOddIsometryCompletion_symm_toLp_toLp_coe_tmul_zero` and its three siblings:
   the values of its inverse on pure tensors in each of the four summands.
+* `TensorProduct.norm_sum_toLp_tmul_toLp_sq`: the norm of a sum of tensor products of pairs.
 * `TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap`: tensor products of block
   diagonal operators become block diagonal.
 * `TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg`: the total grading

@@ -196,6 +196,16 @@ theorem denseRange_toSectionChartSobolevSpace (s : ℝ) :
     DenseRange (toSectionChartSobolevSpace he ψ t ρ hρ b s) :=
   (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure
 
+/-- The orthogonal projection onto `H^s(M; E)` sends the chart readings of a smooth section `u` to
+`u` as an element of `H^s(M; E)`. -/
+@[simp]
+theorem orthogonalProjectionOnto_sectionChartReading (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    (sectionChartSobolevSpace he ψ t ρ hρ b s).orthogonalProjectionOnto
+        (sectionChartReading he ψ t ρ hρ b s u) =
+      toSectionChartSobolevSpace he ψ t ρ hρ b s u := by
+  rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
+
 variable {he ψ t ρ hρ b} in
 /-- Two continuous maps from `H^s(M; E)` to a Hausdorff space that agree on the smooth sections are
 equal, since smooth sections are dense. -/

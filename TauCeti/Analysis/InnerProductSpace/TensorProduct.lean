@@ -27,10 +27,7 @@ If `sᵢ` and `tⱼ` are Parseval frames of `V` and `W`, so that `v = ∑ᵢ ⟪
 (`TensorProduct.sum_inner_tmul_smul_tmul`).
 
 The norm of a finite sum of pure tensors is given by the inner products of the factors:
-`‖∑ₐ xₐ ⊗ yₐ‖² = ∑ₐ ∑ₐ' ⟪xₐ, xₐ'⟫ ⟪yₐ, yₐ'⟫` (`TensorProduct.norm_sum_tmul_sq`). A bounded operator
-applied to one factor multiplies it by at most its operator norm:
-`‖∑ₐ xₐ ⊗ g yₐ‖ ≤ ‖g‖ ‖∑ₐ xₐ ⊗ yₐ‖` (`TensorProduct.norm_sum_tmul_apply_le`) and
-`‖∑ₐ f xₐ ⊗ yₐ‖ ≤ ‖f‖ ‖∑ₐ xₐ ⊗ yₐ‖` (`TensorProduct.norm_sum_apply_tmul_le`).
+`‖∑ₐ xₐ ⊗ yₐ‖² = ∑ₐ ∑ₐ' ⟪xₐ, xₐ'⟫ ⟪yₐ, yₐ'⟫` (`TensorProduct.norm_sum_tmul_sq`).
 -/
 
 public section
@@ -110,25 +107,3 @@ theorem TensorProduct.norm_sum_tmul_sq {α : Type*} (s : Finset α) (x : α → 
   rw [← inner_self_eq_norm_sq_to_K]
   simp only [sum_inner, inner_sum, TensorProduct.inner_tmul]
   exact Finset.sum_comm
-
-/-- **A bounded operator on the second factor.** In the tensor product of two inner product
-spaces, `‖∑ₐ xₐ ⊗ g yₐ‖ ≤ ‖g‖ ‖∑ₐ xₐ ⊗ yₐ‖` for every bounded operator `g`. -/
-theorem TensorProduct.norm_sum_tmul_apply_le {W' : Type*} [NormedAddCommGroup W']
-    [InnerProductSpace 𝕜 W'] {α : Type*} (s : Finset α) (x : α → V) (y : α → W)
-    (g : W →L[𝕜] W') :
-    ‖∑ a ∈ s, x a ⊗ₜ[𝕜] g (y a)‖ ≤ ‖g‖ * ‖∑ a ∈ s, x a ⊗ₜ[𝕜] y a‖ := by
-  have h : ∑ a ∈ s, x a ⊗ₜ[𝕜] g (y a) = g.lTensor V (∑ a ∈ s, x a ⊗ₜ[𝕜] y a) := by
-    simp [map_sum]
-  rw [h]
-  exact (g.lTensor V).le_of_opNorm_le (g.norm_lTensor_le V) _
-
-/-- **A bounded operator on the first factor.** In the tensor product of two inner product
-spaces, `‖∑ₐ f xₐ ⊗ yₐ‖ ≤ ‖f‖ ‖∑ₐ xₐ ⊗ yₐ‖` for every bounded operator `f`. -/
-theorem TensorProduct.norm_sum_apply_tmul_le {V' : Type*} [NormedAddCommGroup V']
-    [InnerProductSpace 𝕜 V'] {α : Type*} (s : Finset α) (x : α → V) (y : α → W)
-    (f : V →L[𝕜] V') :
-    ‖∑ a ∈ s, f (x a) ⊗ₜ[𝕜] y a‖ ≤ ‖f‖ * ‖∑ a ∈ s, x a ⊗ₜ[𝕜] y a‖ := by
-  have h : ∑ a ∈ s, f (x a) ⊗ₜ[𝕜] y a = f.rTensor W (∑ a ∈ s, x a ⊗ₜ[𝕜] y a) := by
-    simp [map_sum]
-  rw [h]
-  exact (f.rTensor W).le_of_opNorm_le (f.norm_rTensor_le W) _

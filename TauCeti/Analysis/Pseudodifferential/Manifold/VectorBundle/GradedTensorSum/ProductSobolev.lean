@@ -44,8 +44,9 @@ The partial Sobolev vectors lying over `u` are obtained from the chart readings 
 `f`s and the `g`s by the orthogonal projections onto `H¹(M; E) ⊕ H¹(M; F)` and
 `H¹(N; E₂) ⊕ H¹(N; F₂)`. These projections and the inclusions of the Sobolev spaces in the chart
 readings have norm at most `1`, so the partial Sobolev vectors have the norms of the corresponding
-tensors of chart readings and `L²` classes. The norm of a sum of tensor products of pairs is the sum
-of the norms of its four blocks (`TensorProduct.norm_sum_toLp_tmul_toLp_sq`), and on each block
+tensors of chart readings and `L²` classes. The squared norm of a sum of tensor products of pairs is
+the sum of the squared norms of its four blocks (`TensorProduct.norm_sum_toLp_tmul_toLp_sq`), and on
+each block
 `TauCeti.exists_pos_forall_norm_sq_add_norm_sq_le_and_norm_sectionChartReading_one_sq_le` compares
 the partial Sobolev norms with the norm of `H¹(M × N)`.
 
@@ -176,22 +177,12 @@ private theorem rTensorCompletion_orthogonalProjectionOnto_sum_tmul
             sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a))) =
       Completion.coe' (∑ a ∈ s, WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (f₀ a),
         ContMDiffSection.toLp 2 μ (f₁ a)) ⊗ₜ[ℂ] y a) := by
-  have hE (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      (sectionChartSobolevSpace he ψ t ρ hρ b 1).orthogonalProjectionOnto
-        (sectionChartReading he ψ t ρ hρ b 1 f) =
-          toSectionChartSobolevSpace he ψ t ρ hρ b 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
-  have hF (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      (sectionChartSobolevSpace he' φ t' χ hχ b' 1).orthogonalProjectionOnto
-        (sectionChartReading he' φ t' χ hχ b' 1 f) =
-          toSectionChartSobolevSpace he' φ t' χ hχ b' 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
   rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.rTensorCompletion_comp,
     ContinuousLinearMap.rTensorCompletion_coe, map_sum]
   refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
   rw [ContinuousLinearMap.rTensor_tmul, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, hE, hF,
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
     sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -223,23 +214,13 @@ private theorem rTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul
             sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a))) =
       Completion.coe' (∑ a ∈ s, WithLp.toLp 2 (sectionChartReading he ψ t ρ hρ b 1 (f₀ a),
         sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a) := by
-  have hE (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      (sectionChartSobolevSpace he ψ t ρ hρ b 1).orthogonalProjectionOnto
-        (sectionChartReading he ψ t ρ hρ b 1 f) =
-          toSectionChartSobolevSpace he ψ t ρ hρ b 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
-  have hF (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      (sectionChartSobolevSpace he' φ t' χ hχ b' 1).orthogonalProjectionOnto
-        (sectionChartReading he' φ t' χ hχ b' 1 f) =
-          toSectionChartSobolevSpace he' φ t' χ hχ b' 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
   rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.rTensorCompletion_comp,
     ContinuousLinearMap.rTensorCompletion_coe, map_sum]
   refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
   rw [ContinuousLinearMap.rTensor_tmul, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, hE, hF, Submodule.subtypeL_apply,
-    LinearMap.coe_toRangeClosure]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
+    Submodule.subtypeL_apply, LinearMap.coe_toRangeClosure]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
@@ -302,22 +283,12 @@ private theorem lTensorCompletion_orthogonalProjectionOnto_sum_tmul
       Completion.coe' (∑ a ∈ s, x a ⊗ₜ[ℂ]
         WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (g₀ a),
           ContMDiffSection.toLp 2 ν (g₁ a))) := by
-  have hE (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
-      (sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1).orthogonalProjectionOnto
-        (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 f) =
-          toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
-  have hF (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯) :
-      (sectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1).orthogonalProjectionOnto
-        (sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 f) =
-          toSectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
   rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.lTensorCompletion_comp,
     ContinuousLinearMap.lTensorCompletion_coe, map_sum]
   refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
   rw [ContinuousLinearMap.lTensor_tmul, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, hE, hF,
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
     sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
 
 omit [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
@@ -351,23 +322,13 @@ private theorem lTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul
       Completion.coe' (∑ a ∈ s, x a ⊗ₜ[ℂ]
         WithLp.toLp 2 (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 (g₀ a),
           sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 (g₁ a))) := by
-  have hE (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
-      (sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1).orthogonalProjectionOnto
-        (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 f) =
-          toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
-  have hF (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯) :
-      (sectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1).orthogonalProjectionOnto
-        (sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 f) =
-          toSectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 f := by
-    rw [← LinearMap.coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
   rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.lTensorCompletion_comp,
     ContinuousLinearMap.lTensorCompletion_coe, map_sum]
   refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
   rw [ContinuousLinearMap.lTensor_tmul, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, hE, hF, Submodule.subtypeL_apply,
-    LinearMap.coe_toRangeClosure]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
+    Submodule.subtypeL_apply, LinearMap.coe_toRangeClosure]
 
 omit [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm V₂ E₂]

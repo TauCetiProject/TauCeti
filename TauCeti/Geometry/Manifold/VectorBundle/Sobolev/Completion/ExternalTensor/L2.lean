@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor.Norm
 public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
-import TauCeti.Analysis.InnerProductSpace.TensorProduct
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 
 /-!
 # The `H¹` norm on a product against the partial Sobolev spaces with `L²` factors
@@ -35,10 +35,10 @@ The equality `TauCeti.norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall
 gives the same statement, as an identity, with the chart norms of order `0` in place of the `L²`
 norms. The chart norm of order `0` and the `L²` norm are equivalent
 (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`), and applying a bounded operator to one
-factor of a sum of pure tensors multiplies its norm by at most the norm of the operator
-(`TensorProduct.norm_sum_tmul_apply_le`, `TensorProduct.norm_sum_apply_tmul_le`), so the identity
-becomes the two inequalities. The norm of order `0` on `M × N` is absorbed by the norm of order
-`1`.
+factor of a tensor multiplies its norm by at most the norm of the operator
+(`ContinuousLinearMap.norm_lTensor_apply_le`, `ContinuousLinearMap.norm_rTensor_apply_le`), so the
+identity becomes the two inequalities. The norm of order `0` on `M × N` is absorbed by the norm of
+order `1`.
 
 For first-order elliptic operators `P` and `Q`, the intersection of the partial Sobolev spaces is
 the domain of the product `D_P ⊗ 1 + Γ ⊗ D_Q` of the Hermitian dilations of their realizations,
@@ -109,8 +109,8 @@ private theorem exists_apply_sectionChartReading_zero_eq_toLp [Finite κ]
   refine ⟨(sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ :
       sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ F V 2 μ) ∘L
     (sectionChartSobolevSpace he ψ t ρ hρ b 0).orthogonalProjectionOnto, fun u ↦ ?_⟩
-  rw [ContinuousLinearMap.comp_apply, ← LinearMap.coe_toRangeClosure,
-    Submodule.orthogonalProjectionOnto_mem_subspace_eq_self, ContinuousLinearEquiv.coe_coe,
+  rw [ContinuousLinearMap.comp_apply, orthogonalProjectionOnto_sectionChartReading,
+    ContinuousLinearEquiv.coe_coe,
     sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
 
 omit [Fintype κ] in
@@ -233,17 +233,16 @@ theorem exists_pos_forall_norm_sq_add_norm_sq_le_and_norm_sectionChartReading_on
       (hρ ij.1) (hχ ij.2))
     (ProjectiveTensor.basis b b') zero_le_one (∑ a ∈ s, σ a)
   -- The four comparisons of the chart norms of order `0` with the `L²` norms.
-  have hX := TensorProduct.norm_sum_tmul_apply_le s
-    (fun a ↦ sectionChartReading he ψ t ρ hρ b 1 (u a))
-    (fun a ↦ sectionChartReading he' φ t' χ hχ b' 0 (v a)) AW
-  have hY := TensorProduct.norm_sum_apply_tmul_le s
-    (fun a ↦ sectionChartReading he ψ t ρ hρ b 0 (u a))
-    (fun a ↦ sectionChartReading he' φ t' χ hχ b' 1 (v a)) AV
-  have hX' := TensorProduct.norm_sum_tmul_apply_le s
-    (fun a ↦ sectionChartReading he ψ t ρ hρ b 1 (u a)) (fun a ↦ ContMDiffSection.toLp 2 ν (v a)) BW
-  have hY' := TensorProduct.norm_sum_apply_tmul_le s (fun a ↦ ContMDiffSection.toLp 2 μ (u a))
-    (fun a ↦ sectionChartReading he' φ t' χ hχ b' 1 (v a)) BV
-  simp only [hAV, hAW, hBV, hBW] at hX hY hX' hY'
+  have hX := AW.norm_lTensor_apply_le (∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 1 (u a) ⊗ₜ[ℂ]
+    sectionChartReading he' φ t' χ hχ b' 0 (v a))
+  have hY := AV.norm_rTensor_apply_le (∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u a) ⊗ₜ[ℂ]
+    sectionChartReading he' φ t' χ hχ b' 1 (v a))
+  have hX' := BW.norm_lTensor_apply_le (∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 1 (u a) ⊗ₜ[ℂ]
+    ContMDiffSection.toLp 2 ν (v a))
+  have hY' := BV.norm_rTensor_apply_le (∑ a ∈ s, ContMDiffSection.toLp 2 μ (u a) ⊗ₜ[ℂ]
+    sectionChartReading he' φ t' χ hχ b' 1 (v a))
+  simp only [map_sum, ContinuousLinearMap.lTensor_tmul, ContinuousLinearMap.rTensor_tmul, hAV, hAW,
+    hBV, hBW] at hX hY hX' hY'
   exact sq_add_sq_le_and_sq_le (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) hid h01
     (norm_nonneg _) (norm_nonneg _) hX hY hX' hY'
 
