@@ -92,7 +92,7 @@ theorem rootDist_def (ρ d : D) :
 theorem rootDist_self (ρ : D) : M.rootDist ρ ρ = 0 :=
   M.graph.edist_self
 
-theorem rootDist_symm (ρ d : D) : M.rootDist ρ d = M.rootDist d ρ :=
+theorem rootDist_comm (ρ d : D) : M.rootDist ρ d = M.rootDist d ρ :=
   M.graph.edist_comm
 
 theorem edist_vertexOf_α_le_one (d : D) :
@@ -175,6 +175,11 @@ def submap (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) : LocallyFiniteMap S whe
 theorem submap_σ_apply (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) (x : S) :
     ((M.submap S hS).σ x : D) = M.σ.firstReturn S x :=
   M.σ.coe_firstReturnPerm_apply S (fun d _ ↦ M.σ_periodic d) x
+
+@[simp]
+theorem submap_σ_symm_apply (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) (x : S) :
+    (((M.submap S hS).σ.symm x : S) : D) = M.σ⁻¹.firstReturn S x :=
+  M.σ.coe_firstReturnPerm_symm_apply S (fun d _ ↦ M.σ_periodic d) x
 
 @[simp]
 theorem submap_α_apply (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) (x : S) :
@@ -272,14 +277,8 @@ theorem finite_neighborSet_graph (v : M.Vertex) : (M.graph.neighborSet v).Finite
 
 /-- Every ball `M.ballDarts ρ r` is finite. -/
 theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
-  have hhalf : (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r).Finite := by
-    have heq : M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r =
-        ⋃ w ∈ M.graph.ball (M.vertexOf ρ) r, {d | M.vertexOf d = w} := by
-      ext d
-      simp
-    rw [heq]
-    exact (M.graph.finite_ball M.finite_neighborSet_graph (M.vertexOf ρ) r).biUnion
-      fun w _ ↦ M.finite_vertexOf_preimage w
+  have hhalf := (M.graph.finite_ball M.finite_neighborSet_graph (M.vertexOf ρ) r).preimage'
+    fun w _ ↦ M.finite_vertexOf_preimage w
   have hball : M.ballDarts ρ r =
       (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) ∪
         M.α '' (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) := by
