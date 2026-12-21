@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Modular
+public import TauCeti.NumberTheory.Modular.Orbits
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basic
 
 /-!
@@ -19,18 +19,12 @@ Consequently two diamonds agree on the curve exactly when their indices agree up
 public section
 
 open UpperHalfPlane CongruenceSubgroup
+open TauCeti.ModularGroup (twoI twoI_mem_fdo)
 open scoped MatrixGroups Modular
 
 namespace TauCeti
 
 variable (N : ℕ)
-
-/-- The point `2 i` of the upper half-plane. -/
-def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
-
-/-- `2 i` lies in the open fundamental domain, so only `±1` in `SL(2, ℤ)` fix it. -/
-theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
-  refine ⟨?_, ?_⟩ <;> norm_num [twoI, Complex.normSq_apply, UpperHalfPlane.re]
 
 /-- The diamond of `-1` acts trivially on Γ₁(N) ∖ ℍ, since `-1 ∈ SL(2, ℤ)` acts trivially on ℍ. -/
 theorem gamma1QuotientDiamond_neg_one :

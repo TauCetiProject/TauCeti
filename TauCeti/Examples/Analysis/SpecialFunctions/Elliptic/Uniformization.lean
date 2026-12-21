@@ -69,7 +69,7 @@ at `z / N`).
   `(E_i, 1 / 5)` by its marked point is marked by `-i / 5`, and `u ↦ i u` carries it to
   `(E_{i / 5}, 1 / 5)`, where `i / 5 = w₅ i`.
 * **`⟨4⟩ ≠ ⟨2⟩` at `N = 7`** (`unitTwo_inv`, `val_unitFour_inv_mul_unitTwo_ne`,
-  `gamma1QuotientFricke_unitTwo_smul`, `twoI_mem_fdo`, `unitFour_smul_ne_unitTwo_smul`). The
+  `gamma1QuotientFricke_unitTwo_smul`, `unitFour_smul_ne_unitTwo_smul`). The
   Fricke involution carries `⟨2⟩` to `⟨2⁻¹⟩ = ⟨4⟩`, and `⟨4⟩` differs from `⟨2⟩` on `Γ₁(7) \ ℍ`,
   at the class of `2 i`, since `4⁻¹ · 2 = 4 ≢ ±1` modulo `7`, that is, `4 ≢ ±2`.
 * **The cusp `0`**, in the examples at the end. `(E_{S z}, 1 / N)` is isomorphic to the Tate
@@ -89,6 +89,7 @@ at `z / N`).
 public section
 
 open Complex UpperHalfPlane ModularForm CongruenceSubgroup WeierstrassCurve Filter Topology
+open TauCeti.ModularGroup (twoI)
 
 open scoped Real MatrixGroups Modular
 
