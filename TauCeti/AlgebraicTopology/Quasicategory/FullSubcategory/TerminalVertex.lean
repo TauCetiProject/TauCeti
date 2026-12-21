@@ -11,9 +11,10 @@ public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVerte
 /-!
 # Initial, terminal and zero vertices in full subcategories
 
-An ambient initial, terminal or zero vertex belonging to a full subcategory retains its universal
+The inclusion of a full subcategory reflects initiality, terminality and the zero-vertex
 property, even for arbitrary simplicial sets. In quasicategories, when an ambient terminal or
-initial vertex belongs to the subcategory, the inclusion also reflects terminality or initiality.
+initial vertex belongs to the subcategory, the inclusion also preserves terminality or initiality,
+respectively.
 This uses the mapping-space criterion through the invariance under equivalence.
 
 ## References
@@ -70,7 +71,7 @@ lemma isZeroVertex_of_app (x : (C.fullEnhancedSubcategory P : SSet) _⦋0⦌)
     ⟨isInitialVertex_of_app P x hx.isInitialVertex,
       isTerminalVertex_of_app P x hx.isTerminalVertex⟩
 
-/-- When a full subcategory contains an ambient terminal vertex, terminality is inherited
+/-- When a full subcategory contains an ambient terminal vertex, terminality is preserved
 and reflected by its inclusion. -/
 lemma isTerminalVertex_app_iff [C.Quasicategory] {t : (C.fullEnhancedSubcategory P : SSet) _⦋0⦌}
     (ht : C.IsTerminalVertex ((C.fullEnhancedSubcategory P).ι.app _ t))
@@ -85,7 +86,7 @@ lemma isTerminalVertex_app_iff [C.Quasicategory] {t : (C.fullEnhancedSubcategory
   exact (isTerminalVertex_iff_of_isEquivalence (e.map (C.fullEnhancedSubcategory P).ι)
     (I.isEquivalence.map (C.fullEnhancedSubcategory P).ι)).1 ht
 
-/-- When a full subcategory contains an ambient initial vertex, initiality is inherited
+/-- When a full subcategory contains an ambient initial vertex, initiality is preserved
 and reflected by its inclusion. -/
 lemma isInitialVertex_app_iff [C.Quasicategory] {t : (C.fullEnhancedSubcategory P : SSet) _⦋0⦌}
     (ht : C.IsInitialVertex ((C.fullEnhancedSubcategory P).ι.app _ t))

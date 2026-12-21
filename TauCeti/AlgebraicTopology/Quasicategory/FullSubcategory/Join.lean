@@ -33,20 +33,11 @@ lemma join.range_le_fullEnhancedSubcategory_iff (f : join K L ⟶ C) :
   simp only [SSet.range_le_fullEnhancedSubcategory_iff, NatTrans.comp_app,
     ConcreteCategory.comp_apply]
   refine ⟨fun h ↦ ⟨fun x ↦ h _, fun y ↦ h _⟩, fun ⟨hK, hL⟩ y ↦ ?_⟩
-  by_cases hy : (join.univ K L).p.app _ y 0 = 0
-  · have hy' : y ∈ (joinFiber (join.univ K L).p 0).obj _ := by
-      rw [mem_joinFiber_iff]
-      intro j
-      fin_cases j
-      exact hy
-    rw [← join.inl_app_univ_left_app y hy']
+  -- This vertex decomposition is adapted from SSet.join.hom_ext_stdSimplex.
+  by_cases hy : y ∈ (joinFiber (join.univ K L).p 0).obj _
+  · rw [← join.inl_app_univ_left_app y hy]
     exact hK _
-  · have hy' : y ∈ (joinFiber (join.univ K L).p 1).obj _ := by
-      rw [mem_joinFiber_iff]
-      intro j
-      fin_cases j
-      exact Fin.eq_one_of_ne_zero _ hy
-    rw [← join.inr_app_univ_right_app y hy']
+  · rw [← join.inr_app_univ_right_app y ((notMem_joinFiber_zero_iff_mem_one _).1 hy)]
     exact hL _
 
 end SSet
