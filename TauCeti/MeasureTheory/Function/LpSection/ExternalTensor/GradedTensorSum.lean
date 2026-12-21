@@ -46,6 +46,7 @@ operator `D⁺` whose index is the product of the indices
 * `HilbertBasis.mem_graph_lpSectionExternalProductBlock_iff`: its graph is that of the abstract
   external product block, read through the four unitaries.
 * `HilbertBasis.dense_lpSectionExternalProductBlock_domain`: it is densely defined.
+* `HilbertBasis.isClosed_lpSectionExternalProductBlock`: it is closed.
 * `HilbertBasis.adjoint_lpSectionExternalProductBlock` and
   `HilbertBasis.mem_graph_adjoint_lpSectionExternalProductBlock_iff`: its adjoint is that of the
   abstract external product block, read through the same unitaries.
@@ -186,6 +187,30 @@ theorem dense_lpSectionExternalProductBlock_domain
         LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)))) := by
   rw [lpSectionExternalProductBlock_eq_arrowCongr, dense_arrowCongr_domain_iff]
   exact dense_externalProductBlock_domain hΓb hΓ'c
+
+/-- **The external product block on `L²` sections is closed**, as a transport of the closed
+abstract external product block (`HilbertBasis.isClosed_externalProductBlock`) along unitaries. -/
+theorem isClosed_lpSectionExternalProductBlock
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₀ V₀ 2 μ)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₁ V₁ 2 μ)) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₀ W₀ 2 ν)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν)) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) :
+    (b.lpSectionExternalProductBlock c lam mu).IsClosed := by
+  have h : ((b.lpSectionExternalProductBlock c lam mu).graph : Set _) =
+      (fun p : WithLp 2
+            (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
+              LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)) ×
+          WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
+            LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν)) ↦
+        (WithLp.toLp 2 (completedTensorProdEquiv.symm p.1.fst,
+            completedTensorProdEquiv.symm p.1.snd),
+          WithLp.toLp 2 (completedTensorProdEquiv.symm p.2.fst,
+            completedTensorProdEquiv.symm p.2.snd))) ⁻¹'
+        (b.externalProductBlock c lam mu).graph := by
+    ext p
+    exact mem_graph_lpSectionExternalProductBlock_iff
+  rw [LinearPMap.IsClosed, h]
+  exact (isClosed_externalProductBlock hΓb hΓ'c).preimage (by fun_prop)
 
 /-- **The adjoint of the external product block on `L²` sections** is the adjoint of the abstract
 external product block, read on the `L²` sections through the same four unitaries
