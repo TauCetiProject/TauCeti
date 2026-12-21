@@ -1184,6 +1184,14 @@ theorem stepOreEquiv_gen_p (hp : ∀ u ∈ S, toLex u.swap < toLex p.swap)
     stepOreEquiv hp hmem (partialGen q (insert p S) ⟨p, Or.inl rfl⟩) = OreExtension.X := by
   rw [← stepOreEquiv_symm_X hp hmem, AlgEquiv.apply_symm_apply]
 
+/-- `stepOreEquiv` sends each old generator `x_u` (`u ∈ S`) to `OreExtension.C x_u`. -/
+@[simp]
+theorem stepOreEquiv_gen_of_mem (hp : ∀ u ∈ S, toLex u.swap < toLex p.swap)
+    (hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ S) {u : ↥(insert p S)} (hu : u.val ∈ S) :
+    stepOreEquiv hp hmem (partialGen q (insert p S) u) =
+      OreExtension.C (partialGen q S ⟨u.val, hu⟩) := by
+  rw [← partialIncl_gen q S p ⟨u.val, hu⟩, stepOreEquiv_partialIncl]
+
 end Step
 end IteratedOre
 

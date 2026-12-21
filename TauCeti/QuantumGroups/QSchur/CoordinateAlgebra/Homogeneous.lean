@@ -102,6 +102,11 @@ noncomputable def bidegreeSubmodule (d : (ι → ℕ) × (ι → ℕ)) :
     Submodule R (QuantizedCoordinateAlgebra q ι) :=
   Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | M.bidegree = d})
 
+/-- Unfolding formula for `bidegreeSubmodule`. -/
+theorem bidegreeSubmodule_def (d : (ι → ℕ) × (ι → ℕ)) :
+    bidegreeSubmodule q d =
+      Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | M.bidegree = d}) := (rfl)
+
 private theorem bidegreeSubmodule_eq_span_basis (d : (ι → ℕ) × (ι → ℕ)) :
     bidegreeSubmodule q d =
       Submodule.span R (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.bidegree = d}) := by
@@ -349,6 +354,11 @@ ordered monomials of total degree `r`. -/
 noncomputable def homogeneousSubmodule (r : ℕ) : Submodule R (QuantizedCoordinateAlgebra q ι) :=
   Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | M.degree = r})
 
+/-- Unfolding formula for `homogeneousSubmodule`. -/
+theorem homogeneousSubmodule_def (r : ℕ) :
+    homogeneousSubmodule q ι r =
+      Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | M.degree = r}) := (rfl)
+
 private theorem homogeneousSubmodule_eq_span_basis (r : ℕ) :
     homogeneousSubmodule q ι r =
       Submodule.span R (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.degree = r}) := by
@@ -490,9 +500,8 @@ theorem isInternal_bidegree_homogeneousSubmodule (r : ℕ) :
       (E := (TauCeti.coarsenGradingEquiv (bidegreeSubmodule q (ι := ι)) g (r, r)).trans
         (LinearEquiv.ofEq _ _ hrr))
       fun d x => Subtype.ext (by
-        rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-          TauCeti.coe_coarsenGradingEquiv_lof]
-        rfl)
+        simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+          TauCeti.coe_coarsenGradingEquiv_lof, Submodule.comapSubtypeEquivOfLe_symm_apply])
   exact hpair.comp_equiv (Equiv.subtypeEquivRight fun _ => by simp [g])
 
 /-- The rank of `O_q(ι, r)` is the number of degree-`r` monomials in `(Fintype.card ι)^2`
@@ -570,11 +579,7 @@ private theorem comul_pow_fundamentalMatrix_mem (i k : ι) (m : ℕ) :
         Submodule.mem_iSup_of_mem (Pi.single j 1) (Submodule.apply_mem_map₂ _
           (fundamentalMatrix_mem_bidegreeSubmodule q i j)
           (fundamentalMatrix_mem_bidegreeSubmodule q j k))
-    have hadd : Pi.single (M := fun _ => ℕ) i m + Pi.single i 1 = Pi.single i (m + 1) := by
-      ext x; by_cases hx : x = i <;> simp [hx]
-    have hadd' : Pi.single (M := fun _ => ℕ) k m + Pi.single k 1 = Pi.single k (m + 1) := by
-      ext x; by_cases hx : x = k <;> simp [hx]
-    rw [pow_succ, ← hadd, ← hadd']
+    rw [pow_succ, Pi.single_add, Pi.single_add]
     exact comul_mul_mem_bidegreeTensorTarget q ih hgen
 
 private theorem comul_list_prod_mem {α : Type*} (l : List α)
