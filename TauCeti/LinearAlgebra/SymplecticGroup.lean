@@ -12,12 +12,12 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 -- Non-public: `noncomm_ring` normalises the conjugation identities below, `Nondegenerate` proves
--- `nondegenerate_toBilin'_J`, `Gram.Basic` supplies `det_one_add_mul_transpose_ne_zero`, and
+-- `nondegenerate_toBilin'_J`, `Gram.Determinant` supplies `det_one_add_mul_transpose_ne_zero`, and
 -- `Matrix.Symmetric` supplies `subTransposeEqEquiv` and
 -- `isSymm_mul_nonsing_inv_of_transpose_mul_eq`, none of which appear in any statement.
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.Tactic.NoncommRing
-import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.Gram.Determinant
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
