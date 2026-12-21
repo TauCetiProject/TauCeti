@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Invariants
 
 /-!
 # Restricting the scalars of a representation
@@ -55,6 +55,14 @@ def restrictScalars (ρ : Representation k G V) : Representation R G V where
 theorem restrictScalars_apply (ρ : Representation k G V) (g : G) (v : V) :
     ρ.restrictScalars R g v = ρ g v :=
   (rfl)
+
+/-- Restricting scalars preserves the submodule of invariant vectors. -/
+@[simp] theorem invariants_restrictScalars {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] (R : Type*) [CommRing R] [Module R V]
+    [SMul R k] [IsScalarTower R k V]
+    (ρ : Representation k G V) :
+    (ρ.restrictScalars R).invariants = ρ.invariants.restrictScalars R := by
+  ext; simp
 
 /-- Restriction of scalars commutes with products of representations: restricting the
 product is the product of the restrictions. The product carrier carries the compatibility

@@ -24,7 +24,9 @@ Euclidean norm on all of them together. A rational vector `y` has the archimedea
 coordinates define a rational linear map with dense image and determine the rational vector, so
 the length is a norm on rational vectors and bounds the coordinates at each infinite place, and
 those of bounded combinations of short vectors
-(`TauCeti.FramedHermitianSpace.norm_inv_frame_mulVec_sum_apply_le`).
+(`TauCeti.FramedHermitianSpace.norm_inv_frame_mulVec_sum_apply_le`). Lengths in two framed
+spaces compare as the local coordinates do at every infinite place
+(`TauCeti.FramedHermitianSpace.vectorLength_le_mul_of_forall_norm_archCoordsAt_le`).
 When the archimedean frame is the identity, the coordinates of `y` are the images
 `w.embedding (y i)` (`TauCeti.FramedHermitianSpace.archCoords_apply_eq_embedding`).
 
@@ -281,6 +283,31 @@ theorem vectorLength_add_le (y z : ι → E) :
     V.vectorLength (y + z) ≤ V.vectorLength y + V.vectorLength z := by
   rw [vectorLength_def, archCoords_add]
   exact norm_add_le _ _
+
+/-- **Comparing lengths place by place.** If at every infinite place the local archimedean
+coordinates of `a` in `V` have norm at most `r` times those of `b` in `V'`, then
+`‖a‖_V ≤ r ‖b‖_{V'}`. -/
+theorem vectorLength_le_mul_of_forall_norm_archCoordsAt_le {V' : FramedHermitianSpace E s}
+    {a b : ι → E} {r : ℝ}
+    (h : ∀ w : InfinitePlace E, ‖V.archCoordsAt w a‖ ≤ r * ‖V'.archCoordsAt w b‖) :
+    V.vectorLength a ≤ r * V'.vectorLength b := by
+  rcases le_or_gt 0 r with hr | hr
+  · refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg a)
+      (mul_nonneg hr (V'.vectorLength_nonneg b)) two_ne_zero).1 ?_
+    rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
+      vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
+    gcongr with w
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (h w) 2
+  · -- for `r < 0` all coordinates of `a` and `b` vanish
+    have hb (w : InfinitePlace E) : ‖V'.archCoordsAt w b‖ = 0 :=
+      le_antisymm (nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (h w)) hr) (norm_nonneg _)
+    have ha (w : InfinitePlace E) : ‖V.archCoordsAt w a‖ = 0 :=
+      le_antisymm ((h w).trans_eq (by rw [hb w, mul_zero])) (norm_nonneg _)
+    have h_zero {W : FramedHermitianSpace E s} {y : ι → E}
+        (hy : ∀ w : InfinitePlace E, ‖W.archCoordsAt w y‖ = 0) : W.vectorLength y = 0 :=
+      pow_eq_zero_iff two_ne_zero |>.1 (by simp [vectorLength_sq_eq_sum_norm_archCoordsAt_sq, hy])
+    rw [h_zero ha, h_zero hb, mul_zero]
 
 /-- A uniform lower bound for the absolute values of a scalar at the infinite places
 bounds the factor by which it scales a vector's length from below. -/

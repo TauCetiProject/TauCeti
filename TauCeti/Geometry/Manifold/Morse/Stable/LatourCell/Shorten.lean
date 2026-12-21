@@ -46,6 +46,15 @@ unbroken the local collar at `a ⋆ t` exists
 collared at every point `a ⋆ b` of the interior of the face at `z`, in every index
 (`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp`).
 
+**Reduction to the stopped broken trajectories.** Every point of `∂Ū(x)` is `a ⋆ b` for a broken
+trajectory `a` from `x` to the critical point `z` where it breaks last and an unbroken `b` leaving
+`z` (`exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in
+`TauCeti.IsAdaptedPseudoGradient`).
+So `∂Ū(x)` is locally collared exactly when it has local collars at the half-trajectories `a ⋆ t`
+with `a` broken at least once
+(`IsMorseSmale.isLocallyCollared_morseLatourCellBoundary_iff`), and these give the collar of the
+compact boundary (`IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt`).
+
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -68,6 +77,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   interior of the face.
 * `IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp`: the boundary of a Latour cell is
   locally collared at the half-trajectories that break exactly once.
+* `IsMorseSmale.isLocallyCollared_morseLatourCellBoundary_iff`: the boundary of a Latour cell is
+  locally collared exactly when it is so at the half-trajectories that follow a broken trajectory
+  and stop at its end.
+* `IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt`: such local collars
+  give a collar of the boundary.
 
 ## References
 
@@ -404,6 +418,65 @@ theorem IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp
   h.isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt hf hc (hdense x z) a hb
     (isLocallyCollaredAt_iff.2
       (h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense ha))
+
+/-- **Local collars of a Latour cell from the stopped broken trajectories.** For a Morse function,
+a Morse–Smale pseudo-gradient and countably many levels avoiding the critical values and dense
+between them, the boundary `∂Ū(x)` of the Latour cell of `x` is locally collared, in the sense of
+Brown's collaring theorem (`TauCeti.IsLocallyCollared`), exactly when it has a local collar at
+each half-trajectory `a ⋆ t` that runs along a broken trajectory `a` from `x` to a critical point
+`z`, broken at least once, and stops at `z`. (Where `a` is unbroken the local collar at `a ⋆ t`
+always exists, `IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase`.) -/
+theorem IsMorseSmale.isLocallyCollared_morseLatourCellBoundary_iff [Countable ι]
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (x : criticalPoints 𝓘(ℝ, E) f) :
+    IsLocallyCollared (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x) ↔
+      ∀ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z),
+        a ∈ hX.morseBrokenTrajectorySpaceBoundary c x z →
+          IsLocallyCollaredAt
+            (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
+            ⟨hX.morseLatourCellComp hc x z (a, hX.morseLatourCellBase c z),
+              hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ := by
+  refine ⟨fun H z a _ ↦ isLocallyCollaredAt_iff.2 (isLocallyCollared_iff.1 H _),
+    fun H ↦ isLocallyCollared_iff.2 fun w ↦ isLocallyCollaredAt_iff.1 ?_⟩
+  have : Finite (criticalPoints 𝓘(ℝ, E) f) := hf.finite_criticalPoints.to_subtype
+  -- The point `w` follows a broken trajectory `a` to its last break `z`, then leaves `z` unbroken.
+  obtain ⟨z, a, b, hw, hb⟩ :=
+    hX.exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary hc w.property
+  obtain rfl : (⟨hX.morseLatourCellComp hc x z (a, b),
+      hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ :
+        hX.morseLatourCellBoundary c x) = w := Subtype.ext hw
+  refine h.isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt hf hc (hdense x z) a hb ?_
+  by_cases ha : a ∈ hX.morseBrokenTrajectorySpaceBoundary c x z
+  · exact H z a ha
+  · exact isLocallyCollaredAt_iff.2
+      (h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense ha)
+
+/-- **The collar of the boundary of a Latour cell from the stopped broken trajectories.** For a
+Morse function, a Morse–Smale pseudo-gradient and countably many levels avoiding the critical
+values and dense between them, the boundary `∂Ū(x)` of the Latour cell of `x` has a collar, an
+open embedding `∂Ū(x) × [0, 1) → Ū(x)` which is the inclusion at depth `0`, as soon as it has a
+local collar at each half-trajectory that runs along a broken trajectory from `x` to a critical
+point `z`, broken at least once, and stops at `z`. This is the collar hypothesis of
+`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units` for the cell of `x`. -/
+theorem IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt [Countable ι]
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    {x : criticalPoints 𝓘(ℝ, E) f}
+    (H : ∀ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z),
+      a ∈ hX.morseBrokenTrajectorySpaceBoundary c x z →
+        IsLocallyCollaredAt
+          (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
+          ⟨hX.morseLatourCellComp hc x z (a, hX.morseLatourCellBase c z),
+            hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩) :
+    IsCollared (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x) := by
+  have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
+  have : CompactSpace (hX.morseLatourCellBoundary c x) :=
+    isCompact_iff_compactSpace.1 (h.isClosed_morseLatourCellBoundary hc hf hdense x).isCompact
+  exact IsLocallyCollared.isCollared
+    ((h.isLocallyCollared_morseLatourCellBoundary_iff hf hc hdense x).2 H) Subtype.val_injective
 
 end Cell
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
+import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Complex.OneAddOfRealMul
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
@@ -42,6 +43,11 @@ region the ratio `c = D / (Im z + D)`, with `D = y (Im z)⁻¹ ∫ t² dν`, is 
 converge (`Complex.exists_tendsto_iterate_of_sq_norm_sub_mul_im_le`), and their limit is a fixed
 point.
 
+The solution depends analytically on `z`. The derivative of `m ↦ z + m⁻¹ - y ∫ t / (1 + t m) dν`
+is `-m⁻² + y ∫ (t / (1 + t m))² dν`, which does not vanish at a solution because
+`y |m|² ∫ |f|² dν < 1`, so the analytic implicit function theorem applies; by uniqueness its local
+solutions are the solution.
+
 ## Main definitions
 
 * `TauCeti.Probability.IsSilversteinSolution ν y z m`: `m` lies in the upper half-plane and
@@ -59,6 +65,9 @@ point.
 * `TauCeti.Probability.IsSilversteinSolution.unique`: there is at most one solution.
 * `TauCeti.Probability.existsUnique_isSilversteinSolution`: if `∫ t² dν < ∞`, there is exactly
   one solution.
+* `TauCeti.Probability.IsSilversteinSolution.exists_analyticAt`,
+  `TauCeti.Probability.exists_analyticOnNhd_isSilversteinSolution`: the solution depends
+  analytically on `z`, so if `∫ t² dν < ∞` it is an analytic function on the upper half-plane.
 * `TauCeti.Probability.IsSilversteinSolution.tendsto_iterate_silversteinMap`: if
   `∫ t² dν < ∞`, the iterates of `silversteinMap` converge to the solution from any starting
   point of the upper half-plane.
@@ -181,6 +190,52 @@ theorem unique (h₁ : IsSilversteinSolution ν y z m₁) (h₂ : IsSilversteinS
     calc (1 : ℝ) = ‖(y : ℂ) * m₁ * m₂ * I‖ ^ 2 := by rw [← hone, norm_one, one_pow]
       _ ≤ _ := by rw [hn]; nlinarith [mul_le_mul_of_nonneg_left hCS h0]
   nlinarith [mul_nonneg (sub_nonneg.2 ha₁.le) hb₂]
+
+/-- **The solution of Silverstein's equation depends analytically on `z`.** For a finite measure
+`ν`, a solution `m` at `z` in the upper half-plane is the value at `z` of a function `g`, analytic
+at `z`, such that `g w` solves Silverstein's equation at `w` for every `w` near `z`. -/
+theorem exists_analyticAt (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) :
+    ∃ g : ℂ → ℂ, AnalyticAt ℂ g z ∧ g z = m ∧ ∀ᶠ w in 𝓝 z, IsSilversteinSolution ν y w (g w) := by
+  obtain ⟨G, hGdef⟩ : ∃ G : ℂ → ℂ, G = fun m ↦ ∫ t, (t : ℂ) / (1 + t * m) ∂ν := ⟨_, rfl⟩
+  have hGm (w : ℂ) : G w = ∫ t, (t : ℂ) / (1 + t * w) ∂ν := by rw [hGdef]
+  have hG : AnalyticAt ℂ G m :=
+    hGdef ▸ analyticOnNhd_integral_ofReal_div_one_add_ofReal_mul (ν := ν) m h.im_pos.ne'
+  -- Silverstein's equation is `Φ (z, m) = 0` for `Φ (w, m) = w + m⁻¹ - y ∫ t / (1 + t m) dν`.
+  set Φ : ℂ × ℂ → ℂ := fun p ↦ p.1 + p.2⁻¹ - (y : ℂ) * G p.2
+  have hΦ : AnalyticAt ℂ Φ (z, m) :=
+    (analyticAt_fst.add ((analyticAt_inv h.ne_zero).comp analyticAt_snd)).sub
+      (analyticAt_const.mul (hG.comp analyticAt_snd))
+  have hΦ0 : Φ (z, m) = 0 := by
+    simp only [Φ, hGm]
+    linear_combination h.eq_neg_inv_add_mul_integral
+  -- Its derivative in `m` is `-m⁻² + y ∫ (t / (1 + t m))² dν`, which does not vanish since
+  -- `y |m|² ∫ |t / (1 + t m)|² dν < 1`.
+  have hd : HasDerivAt (fun w ↦ Φ (z, w))
+      (-(m ^ 2)⁻¹ - y * -∫ t, ((t : ℂ) / (1 + t * m)) ^ 2 ∂ν) m :=
+    ((hasDerivAt_inv h.ne_zero).const_add z).sub ((hGdef ▸
+      hasDerivAt_integral_ofReal_div_one_add_ofReal_mul (ν := ν) h.im_pos.ne').const_mul _)
+  have hd0 : deriv (fun w ↦ Φ (z, w)) m ≠ 0 := by
+    rw [hd.deriv]
+    intro h0
+    have h1 : (y : ℂ) * m ^ 2 * ∫ t, ((t : ℂ) / (1 + t * m)) ^ 2 ∂ν = 1 := by
+      linear_combination m ^ 2 * h0 + mul_inv_cancel₀ (pow_ne_zero 2 h.ne_zero)
+    have hle : ‖(y : ℂ) * m ^ 2 * ∫ t, ((t : ℂ) / (1 + t * m)) ^ 2 ∂ν‖ ≤
+        y * ‖m‖ ^ 2 * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν := by
+      rw [norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg y.coe_nonneg]
+      gcongr
+      exact (norm_integral_le_integral_norm _).trans_eq (by simp_rw [norm_pow])
+    have := h.mul_sq_norm_mul_integral_lt_one hz
+    rw [h1, norm_one] at hle
+    linarith
+  obtain ⟨g, hg, hgz, hgΦ, -⟩ := hΦ.exists_analyticAt_eventually_eq_zero_iff hΦ0 hd0
+  refine ⟨g, hg, hgz, ?_⟩
+  have him : ∀ᶠ w in 𝓝 z, 0 < (g w).im :=
+    continuousAt_const.eventually_lt (Complex.continuous_im.continuousAt.comp hg.continuousAt)
+      (by simpa [Function.comp_apply, hgz] using h.im_pos)
+  filter_upwards [hgΦ, him] with w hw hwi
+  refine ⟨hwi, ?_⟩
+  simp only [Φ, hGm] at hw
+  linear_combination hw
 
 end IsSilversteinSolution
 
@@ -412,6 +467,25 @@ theorem existsUnique_isSilversteinSolution (hν : Integrable (fun t : ℝ ↦ t 
     (hz : 0 < z.im) : ∃! m, IsSilversteinSolution ν y z m :=
   let ⟨m, hm⟩ := exists_isSilversteinSolution hν hz
   ⟨m, hm, fun _ h ↦ h.unique hm hz⟩
+
+/-- **The solution of Silverstein's equation is analytic on the upper half-plane.** For a finite
+measure `ν` with finite second moment and `y ≥ 0`, there is a function `s`, analytic on the upper
+half-plane, such that `s z` solves Silverstein's equation at every `z` with `Im z > 0`. -/
+theorem exists_analyticOnNhd_isSilversteinSolution (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν) :
+    ∃ s : ℂ → ℂ, AnalyticOnNhd ℂ s {z | 0 < z.im} ∧
+      ∀ z, 0 < z.im → IsSilversteinSolution ν y z (s z) := by
+  classical
+  let s : ℂ → ℂ := fun z ↦
+    if hz : 0 < z.im then (exists_isSilversteinSolution (y := y) hν hz).choose else 0
+  have hs (z : ℂ) (hz : 0 < z.im) : IsSilversteinSolution ν y z (s z) := by
+    simp only [s, hz, ↓reduceDIte]
+    exact (exists_isSilversteinSolution hν hz).choose_spec
+  -- Near each point, `s` agrees with the analytic local solution, by uniqueness.
+  refine ⟨s, fun z hz ↦ ?_, hs⟩
+  obtain ⟨g, hg, -, hgs⟩ := (hs z hz).exists_analyticAt hz
+  refine hg.congr ?_
+  filter_upwards [hgs, (isOpen_lt continuous_const continuous_im).mem_nhds hz] with w hw hwU
+  exact hw.unique (hs w hwU) hwU
 
 /-- From any point of the upper half-plane, the iterates of `silversteinMap` converge to the
 solution of Silverstein's equation, when `ν` is a finite measure with finite second moment. -/

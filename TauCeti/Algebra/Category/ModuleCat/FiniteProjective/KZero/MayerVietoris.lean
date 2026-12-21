@@ -188,7 +188,7 @@ theorem mayerVietoris_exact (h : Function.Surjective π₁ ∨ Function.Surjecti
       ((map π₁).comp (AddMonoidHom.fst (KZero A₁) (KZero A₂)) -
         (map π₂).comp (AddMonoidHom.snd (KZero A₁) (KZero A₂))) := by
   rintro ⟨x, y⟩
-  simp only [AddMonoidHom.sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
+  simp only [sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
     AddMonoidHom.coe_snd, sub_eq_zero, ← AddMonoidHom.coe_range, SetLike.mem_coe]
   refine ⟨fun hxy ↦ ?_, ?_⟩
   · -- Write `x = [e₁] - m₁[A₁]` and `y = [e₂] - m₂[A₂]`.

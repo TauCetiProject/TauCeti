@@ -530,36 +530,12 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem {Ω 
         (isHermitian_gaussianEnsemble 2 (n + 1) (G n ω)).eigenvalues i ∉ A})
       atTop (𝓝 (fredholmDet sineKernel (volume.restrict A))) := by
   refine (tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero hA hAb).congr fun n ↦ ?_
-  set F : (Fin (n + 1) → ℝ) → ℕ := fun x ↦ particleCount (fun i ↦ (n + 1) / π * x i) A
-    with hFdef
-  have hF : Measurable F := (measurable_particleCount hA).comp (by fun_prop)
-  have hFσ : ∀ (σ : Equiv.Perm (Fin (n + 1))) (x : Fin (n + 1) → ℝ), F (x ∘ σ) = F x :=
-    fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ (n + 1) / π * x i) A
-  -- the count of the Gaussian matrix has the law of the count of the ordered GUE eigenvalues
-  have hlaw : HasLaw (fun g ↦ F (isHermitian_gaussianEnsemble 2 (n + 1) g).eigenvalues)
-      ((gueMeasure (n + 1)).map (F ∘ orderedEigenvalues))
-      (Measure.pi fun _ ↦ gaussianReal 0 1) := by
-    have h := map_comp_eigenvalues_gaussianEnsemble (Or.inr rfl) hF hFσ
-    rw [Nat.cast_ofNat] at h
-    rw [map_comp_orderedEigenvalues_gueMeasure hF hFσ, ← h]
-    exact hasLaw_map (hF.comp (measurable_eigenvalues.comp (measurable_gaussianEnsemble.subtype_mk
-      (h := isHermitian_gaussianEnsemble 2 (n + 1))))).aemeasurable
-  have hcomp := hlaw.comp (hG n)
-  have h0 : MeasurableSet ({0} : Set ℕ) := measurableSet_singleton 0
-  have hP := map_measureReal_apply_of_aemeasurable hcomp.aemeasurable h0
-  rw [hcomp.map_eq, map_measureReal_apply (hF.comp continuous_orderedEigenvalues.measurable) h0]
-    at hP
-  have hgue : {H | particleCount (fun i ↦ (n + 1) / π * orderedEigenvalues H i) A = 0} =
-      (F ∘ orderedEigenvalues (𝕜 := ℂ)) ⁻¹' {0} := by
-    ext H
-    simp only [mem_ofPred_eq, mem_preimage, Function.comp_apply, mem_singleton_iff, hFdef]
-  have hgauss : {ω | ∀ i, (n + 1) / π *
-      (isHermitian_gaussianEnsemble 2 (n + 1) (G n ω)).eigenvalues i ∉ A} =
-      ((fun g ↦ F (isHermitian_gaussianEnsemble 2 (n + 1) g).eigenvalues) ∘ G n) ⁻¹' {0} := by
-    ext ω
-    simp only [mem_ofPred_eq, mem_preimage, Function.comp_apply, mem_singleton_iff, hFdef,
-      particleCount_eq_zero_iff]
-  rw [hgue, hgauss]
-  exact hP
+  have hF : Measurable fun x : Fin (n + 1) → ℝ ↦ particleCount (fun i ↦ (n + 1) / π * x i) A :=
+    (measurable_particleCount hA).comp (by fun_prop)
+  have h := (hG n).measureReal_comp_eigenvalues_gaussianEnsemble_mem hF
+    (fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ (n + 1) / π * x i) A)
+    (measurableSet_singleton 0)
+  simp only [mem_singleton_iff, particleCount_eq_zero_iff] at h ⊢
+  exact h.symm
 
 end TauCeti.Probability

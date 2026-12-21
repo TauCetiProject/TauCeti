@@ -232,6 +232,12 @@ theorem hermiteMatrix_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTab
       ∑ l, v l * ∑ m, t.product l k m * ∑ r, t.product m r r :=
   (rfl)
 
+/-- At the zero coordinate vector the table's Hermite matrix is zero. -/
+@[simp]
+theorem hermiteMatrix_zero [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) :
+    t.hermiteMatrix 0 = 0 :=
+  Matrix.ext fun i j => by simp [hermiteMatrix_apply]
+
 section Algebra
 
 variable [CommSemiring K] [Semiring A] [Algebra K A]

@@ -349,7 +349,9 @@ theorem casimir_smul_clebschGordanInclusion (hq : IsGenericQuantumParameter q)
     casimir q • clebschGordanInclusion hq j x =
       casimirScalar q ((ε * δ : ℤˣ) * q ^ (m + n - 2 * (j : ℕ))) •
         clebschGordanInclusion hq j x := by
-  have := isSimpleModule (m := m + n - 2 * j) (ε := ε * δ) hq
+  have :=
+    isSimpleModule (m := m + n - 2 * j) (ε := ε * δ)
+      (quantumFactorial_ne_zero hq _)
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp
     ((IsSimpleModule.span_singleton_eq_top (UqSl2 q)
       (m := vec q (m + n - 2 * j) (ε * δ) 0) (by simp)).ge
