@@ -134,8 +134,8 @@ theorem subtype_comp_hatSummandDifferential (c : H.EpsilonClass) :
   LinearMap.ext fun _ => (rfl)
 
 /-- The hat differential of a summand squares to zero when the hat differential does. -/
-theorem hatSummandDifferential_comp_self (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
-    (c : H.EpsilonClass) :
+theorem hatSummandDifferential_comp_self_eq_zero
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) (c : H.EpsilonClass) :
     H.hatSummandDifferential χ c ∘ₗ H.hatSummandDifferential χ c = 0 :=
   LinearMap.ext fun v => Subtype.ext (LinearMap.congr_fun hd v)
 
@@ -146,7 +146,7 @@ differential squares to zero. It is the summand `\widetilde{HF}(H, c)` of the ha
 abbrev hatSummandHomology (χ : Region → ℤ) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
     (c : H.EpsilonClass) : Type _ :=
   LinearMap.homology (M := H.epsilonSummand (ZMod 2) c) (H.hatSummandDifferential χ c)
-    (H.hatSummandDifferential_comp_self hd c)
+    (H.hatSummandDifferential_comp_self_eq_zero hd c)
 
 variable [Fintype Basepoint]
 
@@ -159,7 +159,7 @@ differential squares to zero. -/
     StableComplex.{0, u} (ZMod 2) where
   carrier := H.epsilonSummand (ZMod 2) c
   differential := H.hatSummandDifferential χ c
-  differential_comp_self := H.hatSummandDifferential_comp_self hd c
+  differential_comp_self := H.hatSummandDifferential_comp_self_eq_zero hd c
   pointCount := Fintype.card Basepoint
 
 @[simp]
@@ -249,7 +249,7 @@ theorem hatSummandHomologyMap_homologyπ (c : H.EpsilonClass)
     (z : LinearMap.ker (M := H.epsilonSummand (ZMod 2) c) (H.hatSummandDifferential χ c)) :
     H.hatSummandHomologyMap χ hd c
         (LinearMap.homologyπ (M := H.epsilonSummand (ZMod 2) c) _
-          (H.hatSummandDifferential_comp_self hd c) z) =
+          (H.hatSummandDifferential_comp_self_eq_zero hd c) z) =
       (H.hatDifferential χ).homologyπ hd ⟨(z : H.epsilonSummand (ZMod 2) c),
         LinearMap.map_mem_ker_of_comp_eq _ (subtype_comp_hatSummandDifferential c) z.property⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ z.property
