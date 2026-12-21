@@ -236,7 +236,8 @@ theorem map_single_mul_map_single {n R B F : Type*} [Fintype n] [DecidableEq n]
     f (single i j c) * f (single k l d) = if j = k then f (single i l (c * d)) else 0 := by
   rw [← map_mul, single_mul_single_eq_ite, apply_ite f, map_zero]
 
-/-- A `⋆`-preserving map sends the adjoint of `f (single i j a)` to `f (single j i (star a))`. -/
+/-- The adjoint of the image of `single i j a` under a `⋆`-preserving map is the image of
+`single j i (star a)`. -/
 theorem star_map_single {n R B F : Type*} [DecidableEq n] [AddMonoid R] [StarAddMonoid R]
     [Star B] [FunLike F (Matrix n n R) B] [StarHomClass F (Matrix n n R) B] (f : F)
     (i j : n) (a : R) : star (f (single i j a)) = f (single j i (star a)) := by
