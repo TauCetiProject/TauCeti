@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Circle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OppositeWeights
@@ -34,8 +35,9 @@ carrier the conical charts use. The bridge is that
 
 * **The moment map.** The action is a Hamiltonian circle action
   (`TauCeti.Examples.SingularReduction.hamiltonianTorusData`) whose quadratic moment map is the
-  weight model with weights `(ψ, -ψ)`, for the weight `ψ` of the identity character, that is
-  `μ = -½ (|z₀|² - |z₁|²) ψ` (`TauCeti.Examples.SingularReduction.momentMap_apply`,
+  weight model with weights `(ψ, -ψ)`, for the weight `ψ` of the identity character
+  (`ContinuousMonoidHom.groupLieAlgebraWeight`), that is `μ = -½ (|z₀|² - |z₁|²) ψ`
+  (`TauCeti.Examples.SingularReduction.momentMap_apply`,
   `TauCeti.weightMomentMap_id_neg_id_apply`).
 * **The level is a cone.** `μ(z) = 0` exactly when the weight model vanishes
   (`TauCeti.Examples.SingularReduction.momentMap_eq_zero_iff`), that is when `|z₀| = |z₁|`
@@ -137,42 +139,31 @@ theorem oppositeWeightInvariant_smul (g : Circle) (x : V) :
 
 /-! ### The moment map -/
 
-/-- The weight `ψ` of the identity character of the circle, read on the Lie algebra `T_1 S¹`:
-`exp ξ = Circle.exp (ψ ξ)`. -/
-def weight : StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
-  LinearMap.toContinuousLinearMap ((ContinuousMonoidHom.id Circle).lieWeight ∘ₗ
-    (leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
-      BoundarylessManifold.isInteriorPoint).symm.toLinearMap)
-
-/-- The weight `ψ` is the weight of the identity character, read on `T_1 S¹` through the
-identification of left-invariant derivations with `T_1 S¹`. -/
-theorem weight_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
-    weight ξ = (ContinuousMonoidHom.id Circle).lieWeight
-      ((leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
-        BoundarylessManifold.isInteriorPoint).symm ξ) := by
-  rw [weight, LinearMap.coe_toContinuousLinearMap']
-  exact LinearMap.comp_apply _ _ ξ
-
-/-- The weights `(ψ, -ψ)` of the two characters. -/
+/-- The weights `(ψ, -ψ)` of the two characters, for the weight
+`ψ = ContinuousMonoidHom.groupLieAlgebraWeight` of the identity character of the circle. -/
 def weights : Fin 2 → StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
-  ![weight, -weight]
+  ![(ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1),
+    -(ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)]
 
 /-- The second weight is `-ψ`. `weights 1 : StrongDual ℝ (EuclideanSpace ℝ (Fin 1))` is applied to
 `ξ : GroupLieAlgebra (𝓡 1) Circle` only through the definitional identification of the two
 types, so `ContinuousLinearMap.neg_apply` does not fire as a simp lemma there; it is applied here
 by term. -/
-theorem weights_one_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) : weights 1 ξ = -weight ξ :=
-  neg_apply weight ξ
+theorem weights_one_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    weights 1 ξ = -(ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ξ :=
+  neg_apply _ ξ
 
 /-- The characters have the weights `(ψ, -ψ)`: `χ_k (exp ξ) = Circle.exp (α_k ξ)`. -/
 theorem characters_mulInvariantExp (k : Fin 2) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     characters k (mulInvariantExp (I := 𝓡 1) ξ) = Circle.exp (weights k ξ) := by
   fin_cases k
-  · simp only [characters, weights, Fin.zero_eta, Matrix.cons_val_zero, weight_apply,
+  · simp only [characters, weights, Fin.zero_eta, Matrix.cons_val_zero,
+      ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight,
       ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight]
   · simp only [characters, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero,
       ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight,
-      ContinuousMonoidHom.lieWeight_inv, LinearMap.neg_apply, weights_one_apply, weight_apply]
+      ContinuousMonoidHom.lieWeight_inv, LinearMap.neg_apply, weights_one_apply,
+      ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight]
 
 /-- The generator `circleExpGenerator` of `t ↦ Circle.exp t`, read in `T_1 S¹`. -/
 def generator : GroupLieAlgebra (𝓡 1) Circle :=
@@ -180,10 +171,12 @@ def generator : GroupLieAlgebra (𝓡 1) Circle :=
     BoundarylessManifold.isInteriorPoint circleExpGenerator
 
 /-- The weight of the identity character takes the value `1` on the generator. -/
-theorem weight_generator : weight generator = 1 := by
-  simp only [weight_apply, generator, ← circleLieAlgebraEquiv_symm_one,
-    LinearEquiv.symm_apply_apply, ContinuousMonoidHom.lieWeight_id_circle,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+theorem groupLieAlgebraWeight_id_generator :
+    (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) generator = 1 := by
+  simp only [ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight, generator,
+    ← circleLieAlgebraEquiv_symm_one, LinearEquiv.symm_apply_apply,
+    ContinuousMonoidHom.lieWeight_id_circle, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
 
 /-- The quadratic moment map `μ(x)(ξ) = ½ ω(ξ_V x, x)` of the circle acting on `(ℂ², ω)` with
 weights `(1, -1)`. -/
@@ -212,7 +205,8 @@ theorem momentMap_apply_eq_weightMomentMap_apply (x : V) (ξ : GroupLieAlgebra (
 `ψ`. -/
 theorem momentMap_apply (x : V) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     momentMap x ξ =
-      weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x (weight ξ) := by
+      weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x
+        ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ξ) := by
   rw [momentMap_apply_eq_weightMomentMap_apply, weightMomentMap_apply weights x ξ,
     weightMomentMap_apply]
   simp only [Fin.sum_univ_two, weights_one_apply]
@@ -225,7 +219,7 @@ theorem momentMap_eq_zero_iff {x : V} :
     momentMap x = 0 ↔
       weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x = 0 := by
   refine ⟨fun h ↦ ContinuousLinearMap.ext_ring ?_, fun h ↦ LinearMap.ext fun ξ ↦ ?_⟩
-  · rw [← weight_generator, ← momentMap_apply, h, LinearMap.zero_apply,
+  · rw [← groupLieAlgebraWeight_id_generator, ← momentMap_apply, h, LinearMap.zero_apply,
       zero_apply]
   · rw [momentMap_apply, h, zero_apply, LinearMap.zero_apply]
 
