@@ -15,15 +15,18 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 /-!
 # Torsion-free first cohomology of a comodule
 
-Let `M` be a flat comodule over a flat bialgebra `H` over a Dedekind domain `R`. If the first
+Let `M` be a flat comodule over a flat bialgebra `H` over a commutative ring `R`. If the first
 Hochschild cohomology `H¹(H, M)` is torsion-free, then the cokernel of the first Hochschild
-differential `m ↦ coact m - m ⊗ 1` is flat. So the kernel of this differential, which is the module
-of invariants, commutes with every change of coefficients.
+differential `m ↦ coact m - m ⊗ 1` is torsion-free. Over a Dedekind domain it is flat. So the
+kernel of this differential, which is the module of invariants, commutes with every change of
+coefficients.
 
 ## Main results
 
+* `TauCeti.Comodule.Cohomology.isTorsionFree_quotient_range_hochschildDifferential_zero`: the
+  cokernel of the first differential is torsion-free, over any commutative ring.
 * `TauCeti.Comodule.Cohomology.flat_quotient_range_hochschildDifferential_zero`: the cokernel of the
-  first differential is flat.
+  first differential is flat, over a Dedekind domain.
 
 ## References
 
@@ -41,15 +44,13 @@ namespace TauCeti.Comodule.Cohomology
 variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
   (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
 
-/-- Over a Dedekind domain, if the first Hochschild cohomology of a flat comodule over a flat
-bialgebra is torsion-free, then the cokernel of the first Hochschild differential
-`m ↦ coact m - m ⊗ 1` is flat. -/
-theorem flat_quotient_range_hochschildDifferential_zero [IsDedekindDomain R] [Module.Flat R H]
+/-- If the first Hochschild cohomology of a flat comodule over a flat bialgebra is torsion-free,
+then the cokernel of the first Hochschild differential `m ↦ coact m - m ⊗ 1` is torsion-free. The
+ring `R` is an arbitrary commutative ring. -/
+theorem isTorsionFree_quotient_range_hochschildDifferential_zero [Module.Flat R H]
     [Module.Flat R M] [Module.IsTorsionFree R (cohomology.{u, v, w} R H M 1)] :
-    Module.Flat R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
+    Module.IsTorsionFree R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
       LinearMap.range (hochschildDifferential.{u, v, max v w} R H M 0)) := by
-  suffices Module.IsTorsionFree R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
-      LinearMap.range (hochschildDifferential.{u, v, max v w} R H M 0)) from inferInstance
   let K := hochschildComplex.{u, v, max v w} R H M
   have hn : (ComplexShape.up ℕ).next 1 = 2 := by simp
   have hp : (ComplexShape.up ℕ).prev 1 = 0 := by simp
@@ -73,9 +74,22 @@ theorem flat_quotient_range_hochschildDifferential_zero [IsDedekindDomain R] [Mo
     rw [← map_smul]
     exact (K.exact_inclusion_moduleCatKerHomologyClass hn hp (r • z)).mpr
       ⟨⟨r • y, x, (hd 0 x).trans hx⟩, rfl⟩
+  have : Module.IsTorsionFree R (K.homology 1) :=
+    inferInstanceAs (Module.IsTorsionFree R (cohomology.{u, v, w} R H M 1))
   obtain ⟨w, hw⟩ := (K.exact_inclusion_moduleCatKerHomologyClass hn hp z).mp
-    ((smul_eq_zero.mp hz).resolve_left hr.ne_zero)
+    (hr.smul_eq_zero_iff_right.mp hz)
   obtain ⟨x', hx'⟩ := w.property
   exact ⟨x', (hd 0 x').symm.trans (hx'.trans (congrArg Subtype.val hw))⟩
+
+/-- Over a Dedekind domain, if the first Hochschild cohomology of a flat comodule over a flat
+bialgebra is torsion-free, then the cokernel of the first Hochschild differential
+`m ↦ coact m - m ⊗ 1` is flat. -/
+theorem flat_quotient_range_hochschildDifferential_zero [IsDedekindDomain R] [Module.Flat R H]
+    [Module.Flat R M] [Module.IsTorsionFree R (cohomology.{u, v, w} R H M 1)] :
+    Module.Flat R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
+      LinearMap.range (hochschildDifferential.{u, v, max v w} R H M 0)) :=
+  -- Over a Dedekind domain, a torsion-free module is flat.
+  have := isTorsionFree_quotient_range_hochschildDifferential_zero R H M
+  inferInstance
 
 end TauCeti.Comodule.Cohomology
