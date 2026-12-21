@@ -30,9 +30,10 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow`: the flow of an adapted pseudo-gradient on a compact
   manifold, which is its flow as a pseudo-gradient adapted in the Morse–Bott sense
   (`TauCeti.IsAdaptedPseudoGradient.isBottAdaptedPseudoGradient_flow`).
-* `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_uncurry` and
-  `TauCeti.IsAdaptedPseudoGradient.flowDiffeomorph`: the flow is smooth in time and space, and its
-  time-`t` map is a diffeomorphism.
+* `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_uncurry`,
+  `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_neg_fst` and
+  `TauCeti.IsAdaptedPseudoGradient.flowDiffeomorph`: the flow and the backward flow are smooth in
+  time and space, and the time-`t` map is a diffeomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed flow, so the unstable
   sets of `X` are the stable sets of `-X` and conversely, and the orbits of `-X` are those of `X`
   (`TauCeti.IsAdaptedPseudoGradient.exists_neg_flow_eq_iff`).
@@ -149,6 +150,12 @@ theorem contMDiff_flow_uncurry :
     ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ fun p : ℝ × M ↦ hX.flow p.1 p.2 :=
   contMDiff_globalFlow_uncurry hX.isCompleteVectorField (n := ⊤) le_top
     hX.contMDiff
+
+/-- The backward flow `(t, y) ↦ Φ^{-t}(y)` of an adapted pseudo-gradient is smooth in time and
+space. -/
+theorem contMDiff_flow_neg_fst :
+    ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ fun p : ℝ × M ↦ hX.flow (-p.1) p.2 :=
+  hX.contMDiff_flow_uncurry.comp (contMDiff_fst.neg.prodMk contMDiff_snd)
 
 /-- For a fixed time `t`, the time-`t` map of the flow is smooth. -/
 theorem contMDiff_flow_apply (t : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (hX.flow t) :=

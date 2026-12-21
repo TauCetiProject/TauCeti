@@ -31,7 +31,11 @@ into a set `P`, its value at `0` lies in the closure of `P`.
   point into `P` sends `0` into the closure of `P`.
 * `TauCeti.mem_closure_of_injective_of_mem_insert`: a continuous injective map on `[0, δ)`
   starting at `c` and sending every point into `insert c S` puts `c` in the closure of `S`.
-* `TauCeti.exists_homeomorph_Ico_of_homeomorph`: a neighbourhood of `z` in `insert z B` inside
+* `TauCeti.mem_closure_of_exists_homeomorph_Ico`: a configuration `(z, x)` at the end of a
+  half-open chart of records of points of `T` puts `x` in the closure of `T`.
+* `TauCeti.exists_homeomorph_Ico_of_forall_fst_mem`: half-open charts of records transfer between
+  two sets agreeing near the base point.
+* `Homeomorph.exists_homeomorph_Ico_apply`: a neighbourhood of `z` in `insert z B` inside
   `insert z A` homeomorphic to `[0, δ)` transfers along a homeomorphism.
 -/
 
@@ -99,11 +103,57 @@ theorem mem_closure_of_injective_of_mem_insert {Z : Type*} [TopologicalSpace Z] 
   hg₀ ▸ mem_closure_of_forall_ne_zero hδ hg fun s hs ↦
     (hS s).resolve_left fun h ↦ hs (congrArg Subtype.val (hinj (h.trans hg₀.symm)))
 
+/-- If a continuous injective map from `[0, δ)` onto a set `N` starts at `(z, x)` and `N` lies in
+`insert (z, x) {w | w.2 ∈ T ∧ Q w}`, then `x` lies in the closure of `T`: a configuration `(z, x)`
+at the end of a half-open chart of records `w` of points `w.2 ∈ T` is a limit of points of `T`. -/
+theorem mem_closure_of_exists_homeomorph_Ico {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {T : Set Y} {Q : X × Y → Prop} {z : X} {x : Y}
+    (h : ∃ (N : Set (X × Y)) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X × Y) = (z, x) ∧
+      N ⊆ insert (z, x) {w | w.2 ∈ T ∧ Q w} ∧ N ∈ 𝓝[insert (z, x) {w | w.2 ∈ T ∧ Q w}] (z, x)) :
+    x ∈ closure T := by
+  obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h
+  -- Away from `0`, the arc records points of `T`, and it starts at `(z, x)`.
+  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
+    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
+    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+
+/-- **Half-open charts transfer between sets agreeing near the base point.** Let `T` agree with
+the points satisfying `P` over a neighbourhood `S` of `x.1`. If `(z, x)` has a neighbourhood in
+`insert (z, x) {w | P w.2 ∧ Q w}`, inside `insert (z, x) {w | w.2.1 ∈ S ∧ P w.2 ∧ Q w}` and
+homeomorphic to `[0, δ)` with `(z, x)` corresponding to `0`, then it has one in
+`insert (z, x) {w | w.2 ∈ T ∧ Q w}`. -/
+theorem exists_homeomorph_Ico_of_forall_fst_mem {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {S : Set Z} {P : Z × Y → Prop} {T : Set (Z × Y)}
+    {Q : X × (Z × Y) → Prop} {z : X} {x : Z × Y} (hS : S ∈ 𝓝 x.1)
+    (hT : ∀ y : Z × Y, y.1 ∈ S → (y ∈ T ↔ P y))
+    (h : ∃ (N : Set (X × (Z × Y))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X × (Z × Y)) = (z, x) ∧
+      N ⊆ insert (z, x) {w | w.2.1 ∈ S ∧ P w.2 ∧ Q w} ∧
+      N ∈ 𝓝[insert (z, x) {w | P w.2 ∧ Q w}] (z, x)) :
+    ∃ (N : Set (X × (Z × Y))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X × (Z × Y)) = (z, x) ∧
+      N ⊆ insert (z, x) {w | w.2 ∈ T ∧ Q w} ∧
+      N ∈ 𝓝[insert (z, x) {w | w.2 ∈ T ∧ Q w}] (z, x) := by
+  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
+  refine ⟨N, δ, hδ, e, he, hN.trans (insert_subset_insert fun w hw ↦
+    ⟨(hT w.2 hw.1).2 hw.2.1, hw.2.2⟩), ?_⟩
+  -- Near `(z, x)` the first coordinates of the second components lie in `S`.
+  rw [nhdsWithin_restrict' _
+    ((continuous_fst.comp continuous_snd).continuousAt.preimage_mem_nhds hS)]
+  refine nhdsWithin_mono _ ?_ hNw
+  rintro w ⟨rfl | ⟨hw, hw'⟩, hwS⟩
+  exacts [Or.inl rfl, Or.inr ⟨(hT w.2 hwS).1 hw, hw'⟩]
+
+end TauCeti
+
+namespace Homeomorph
+
 /-- **Half-open charts transfer along homeomorphisms.** If `z` has a neighbourhood in
 `insert z B` contained in `insert z A` and homeomorphic to a half-open interval `[0, δ)`, with `z`
 corresponding to `0`, then the same holds for `κ z`, `A'` and `B'`, for a homeomorphism `κ`
 carrying `A` and `B` onto `A'` and `B'`. -/
-theorem exists_homeomorph_Ico_of_homeomorph {X X' : Type*} [TopologicalSpace X]
+theorem exists_homeomorph_Ico_apply {X X' : Type*} [TopologicalSpace X]
     [TopologicalSpace X'] (κ : X ≃ₜ X') {z : X} {A B : Set X} {A' B' : Set X'}
     (hA : ∀ w, w ∈ A ↔ κ w ∈ A') (hB : ∀ w, w ∈ B ↔ κ w ∈ B')
     (h : ∃ (N : Set X) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
@@ -123,4 +173,4 @@ theorem exists_homeomorph_Ico_of_homeomorph {X X' : Type*} [TopologicalSpace X]
   exact ⟨κ '' N, δ, hδ, e.trans (κ.image N), by simp [he],
     (image_mono hN).trans (κ.image_preimage _).subset, hmap⟩
 
-end TauCeti
+end Homeomorph

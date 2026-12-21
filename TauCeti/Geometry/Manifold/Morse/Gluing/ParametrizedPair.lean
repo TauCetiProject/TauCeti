@@ -178,12 +178,9 @@ theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmal
     (hab : manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
     (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
-    z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) := by
-  obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦ hpa hab ha₁ hz hz₁
-  -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+    z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) :=
+  mem_closure_of_exists_homeomorph_Ico
+    (h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦ hpa hab ha₁ hz hz₁)
 
 end Source
 
@@ -257,7 +254,7 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
     simp only [mem_ofPred_eq, hκ, hΦΨ, mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ,
       hX₁.exists_neg_flow_eq_iff hf₁, Pi.neg_apply, neg_inj]
   rw [← hκ₀]
-  exact exists_homeomorph_Ico_of_homeomorph κ hset hset ⟨N, δ, hδ, e, he, hN, hNw⟩
+  exact κ.exists_homeomorph_Ico_apply hset hset ⟨N, δ, hδ, e, he, hN, hNw⟩
 
 /-- **Configurations broken at the target are limits.** Under the hypotheses of
 `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_target`, the point `z` of the rigid
@@ -272,13 +269,9 @@ theorem mem_closure_parametrizedPairSlice_of_target (h : IsParametrizedMorseSmal
     (hpb : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1)
     (ha₂ : a₂ ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ p b) (hz₁ : z.1 ∈ Ioo 0 1) :
-    z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p r) := by
-  obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
-    h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hbr hpb ha₂ hz hz₁
-  -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+    z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p r) :=
+  mem_closure_of_exists_homeomorph_Ico
+    (h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hbr hpb ha₂ hz hz₁)
 
 end Target
 

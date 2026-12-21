@@ -273,7 +273,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_innerLeaf
     G w.2 ∈ hZ₂.flow.stableSet d) ∧ φ w.1 = φ c₁ ∧ ∃ t, hZ.flow t w.1 = G w.2
   have hκ₀ : κ (c₁, (x.1, G x)) = (c₁, x) := by rw [hκ, hG'G x]
   rw [← hκ₀]
-  exact exists_homeomorph_Ico_of_homeomorph κ (A' := {w | w.2.1 ∈ S ∧ P w}) (B' := {w | P w})
+  exact κ.exists_homeomorph_Ico_apply (A' := {w | w.2.1 ∈ S ∧ P w}) (B' := {w | P w})
     (fun w ↦ and_congr_right fun _ ↦ hiff w) hiff hglue
 
 end IsAdaptedPseudoGradient
@@ -287,11 +287,6 @@ variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x :
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
   {p q r s b b₁ : M} {x : ℝ × M}
-
-/-- The map `(t, v) ↦ Φ_Y^{-t}(v)` is smooth. -/
-private theorem contMDiff_flow_neg_fst :
-    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ fun y : ℝ × M ↦ hY.flow (-y.1) y.2 :=
-  hY.contMDiff_flow_uncurry.comp (contMDiff_fst.neg.prodMk contMDiff_snd)
 
 /-- **Trees broken at the first leaf, at positive length, are endpoints.** For Morse–Smale trees,
 with `X₁` Morse–Smale and `f₀`, `f₁` Morse, let `b₁` be a point of a trajectory of `X₁` from a
@@ -354,7 +349,7 @@ theorem exists_homeomorph_Ico_of_firstLeaf_of_neg (h : IsMorseSmaleTree hX₀ hX
     (P := fun y ↦ y.2 ∈ hX₀.flow.unstableSet p ∧ y.2 ∈ hX₃.flow.stableSet s ∧
       hY.flow (-y.1) y.2 ∈ hX₁.flow.stableSet q ∧ hY.flow (-y.1) y.2 ∈ hX₂.flow.stableSet r)
     (fun _ hy ↦ hmem (le_of_lt hy))
-    (h₁.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₃ hf₁ hX₂ contMDiff_flow_neg_fst
+    (h₁.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₃ hf₁ hX₂ hY.contMDiff_flow_neg_fst
       hY.contMDiff_flow_uncurry (fun y ↦ hY.flow.map_apply_map_neg y.1 y.2)
       (fun y ↦ hY.flow.map_neg_apply_map y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
@@ -391,7 +386,7 @@ theorem exists_homeomorph_Ico_of_secondLeaf_of_pos (h : IsMorseSmaleTree hX₀ h
       hY'.flow y.1 y.2 ∈ hX₂.flow.stableSet r ∧ hY'.flow y.1 y.2 ∈ hX₃.flow.stableSet s)
     (fun _ hy ↦ hmem (le_of_lt hy))
     (h₂.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₁ hf₂ hX₃ hY'.contMDiff_flow_uncurry
-      contMDiff_flow_neg_fst (fun y ↦ hY'.flow.map_neg_apply_map y.1 y.2)
+      hY'.contMDiff_flow_neg_fst (fun y ↦ hY'.flow.map_neg_apply_map y.1 y.2)
       (fun y ↦ hY'.flow.map_apply_map_neg y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         h.isTreeTransverseAt_of_fst_pos ((hmem (le_of_lt hy)).2 ⟨hu, hb, hc, hd⟩) hy)
@@ -428,7 +423,7 @@ theorem exists_homeomorph_Ico_of_secondLeaf_of_neg (h : IsMorseSmaleTree hX₀ h
       hY.flow (-y.1) y.2 ∈ hX₂.flow.stableSet r ∧ hY.flow (-y.1) y.2 ∈ hX₁.flow.stableSet q)
     (fun _ hy ↦ (hmem (le_of_lt hy)).trans
       (and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_comm))
-    (h₂.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₃ hf₂ hX₁ contMDiff_flow_neg_fst
+    (h₂.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₃ hf₂ hX₁ hY.contMDiff_flow_neg_fst
       hY.contMDiff_flow_uncurry (fun y ↦ hY.flow.map_apply_map_neg y.1 y.2)
       (fun y ↦ hY.flow.map_neg_apply_map y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
@@ -467,7 +462,7 @@ theorem exists_homeomorph_Ico_of_thirdLeaf_of_pos (h : IsMorseSmaleTree hX₀ hX
     (fun _ hy ↦ (hmem (le_of_lt hy)).trans
       (and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_comm))
     (h₃.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₁ hf₃ hX₂ hY'.contMDiff_flow_uncurry
-      contMDiff_flow_neg_fst (fun y ↦ hY'.flow.map_neg_apply_map y.1 y.2)
+      hY'.contMDiff_flow_neg_fst (fun y ↦ hY'.flow.map_neg_apply_map y.1 y.2)
       (fun y ↦ hY'.flow.map_apply_map_neg y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         (h.isTreeTransverseAt_of_fst_pos ((hmem (le_of_lt hy)).2 ⟨hu, hb, hd, hc⟩) hy).swap_inner)
@@ -501,7 +496,7 @@ theorem exists_homeomorph_Ico_of_thirdLeaf_of_neg (h : IsMorseSmaleTree hX₀ hX
     (P := fun y ↦ y.2 ∈ hX₃.flow.stableSet s ∧ y.2 ∈ hX₀.flow.unstableSet p ∧
       hY.flow (-y.1) y.2 ∈ hX₁.flow.stableSet q ∧ hY.flow (-y.1) y.2 ∈ hX₂.flow.stableSet r)
     (fun _ hy ↦ (hmem (le_of_lt hy)).trans and_left_comm)
-    (h₃.exists_homeomorph_Ico_of_tree_rootLeaf hX₀ hf₀ hf₃ hX₁ hX₂ contMDiff_flow_neg_fst
+    (h₃.exists_homeomorph_Ico_of_tree_rootLeaf hX₀ hf₀ hf₃ hX₁ hX₂ hY.contMDiff_flow_neg_fst
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         h.isTreeTransverseAt_of_fst_neg ((hmem (le_of_lt hy)).2 ⟨hu, hb, hc, hd⟩) hy)
       (Iio_mem_nhds hneg) hbs (by omega) hb₁ ((hmem hneg.le).1 hx))
