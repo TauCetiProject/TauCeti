@@ -84,6 +84,11 @@ theorem normDiagonal_injective : Function.Injective normDiagonal := by
     ((Real.sqrt_inj ((Units.mem_posSubgroup _).mp r.property).le
       ((Units.mem_posSubgroup _).mp s.property).le).mp h))
 
+/-- The norm diagonal is the identity precisely at the positive unit one. -/
+@[simp]
+theorem normDiagonal_eq_one_iff (r : Units.posSubgroup ℝ) : normDiagonal r = 1 ↔ r = 1 := by
+  rw [← map_one normDiagonal, normDiagonal_injective.eq_iff]
+
 /-- Conjugation by the norm diagonal scales the upper matrix unit by the norm. -/
 theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
     (normDiagonal r).val * !![0, 1; 0, 0] * ((normDiagonal r)⁻¹).val =
@@ -118,11 +123,5 @@ theorem normEmbedding_isEmbedding (norm : W →ₜ* Units.posSubgroup ℝ) :
     Topology.IsEmbedding (normEmbedding norm) := by
   rw [normEmbedding]
   exact isEmbedding_graph (normDiagonal.comp norm).continuous
-
-/-- The diagonal coordinate is trivial precisely at elements of norm one. -/
-@[simp]
-theorem normEmbedding_snd_eq_one_iff (norm : W →ₜ* Units.posSubgroup ℝ) (w : W) :
-    (normEmbedding norm w).2 = 1 ↔ norm w = 1 := by
-  rw [normEmbedding_snd, ← map_one normDiagonal, normDiagonal_injective.eq_iff]
 
 end TauCeti.Langlands
