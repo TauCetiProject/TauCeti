@@ -47,11 +47,11 @@ It also establishes:
 * tensor (Kronecker) comparison with the explicit elliptic character factor
   `constantTensorEllipticFactor q hq C D`, which acts on `v ⊗ w` for generalized eigenvectors
   with eigenvalues `c, d` by `qCharEllipticFactorFun q hq c d`. Its descent to the elliptic
-  quotient `ℂˣ ⧸ Subgroup.zpowers q` is `tensorEllipticFactor`;
+  quotient `ℂˣ ⧸ Subgroup.zpowers q` is `descendedConstantTensorEllipticFactor`;
 * dual (inverse transpose) comparison with the explicit elliptic character factor
   `constantDualEllipticFactor q hq C`, which acts on generalized `c`-eigenvectors of `Cᵀ` by
   `qCharEllipticFactorFun q hq c c⁻¹`. Its descent to the elliptic quotient
-  `ℂˣ ⧸ Subgroup.zpowers q` is `dualEllipticFactor`.
+  `ℂˣ ⧸ Subgroup.zpowers q` is `descendedConstantDualEllipticFactor`.
 
 ## References
 
@@ -916,42 +916,44 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
     (GeneralLinearGroup.map (n := n) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
       h2 h1
 
-local notation "𝓔" q => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
+local notation "𝓔" q:max => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
 
 /-- The elliptic tensor comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
-def tensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
-    GL (m × n) (𝓔 q) :=
+def descendedConstantTensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ)
+    (D : GL n ℂ) : GL (m × n) (𝓔 q) :=
   descendGL q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D)
 
-@[simp] theorem map_comapQuotientZPowers_tensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
-    (C : GL m ℂ) (D : GL n ℂ) :
-    GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) (tensorEllipticFactor q C D) =
+@[simp] theorem map_comapQuotientZPowers_descendedConstantTensorEllipticFactor
+    (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
+    GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜)
+        (descendedConstantTensorEllipticFactor q C D) =
       constantTensorEllipticFactor q Fact.out C D :=
   map_comapQuotientZPowers_descendGL q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D)
 
 /-- The pullback to `ℂˣ` characterizes the descended tensor comparison factor. -/
-theorem eq_tensorEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
+theorem eq_descendedConstantTensorEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
     (C : GL m ℂ) (D : GL n ℂ) (P : GL (m × n) (𝓔 q)) :
-    P = tensorEllipticFactor q C D ↔
-      GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P =
+    P = descendedConstantTensorEllipticFactor q C D ↔
+      GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) P =
         constantTensorEllipticFactor q Fact.out C D :=
   eq_descendGL_iff q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D) P
 
 /-- The elliptic dual comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
-def dualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) : GL n (𝓔 q) :=
+def descendedConstantDualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) : GL n (𝓔 q) :=
   descendGL q _ (map_rescale_constantDualEllipticFactor q Fact.out C)
 
-@[simp] theorem map_comapQuotientZPowers_dualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
-    (C : GL n ℂ) :
-    GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) (dualEllipticFactor q C) =
+@[simp] theorem map_comapQuotientZPowers_descendedConstantDualEllipticFactor
+    (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) :
+    GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜)
+        (descendedConstantDualEllipticFactor q C) =
       constantDualEllipticFactor q Fact.out C :=
   map_comapQuotientZPowers_descendGL q _ (map_rescale_constantDualEllipticFactor q Fact.out C)
 
 /-- The pullback to `ℂˣ` characterizes the descended dual comparison factor. -/
-theorem eq_dualEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
+theorem eq_descendedConstantDualEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
     (C : GL n ℂ) (P : GL n (𝓔 q)) :
-    P = dualEllipticFactor q C ↔
-      GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P =
+    P = descendedConstantDualEllipticFactor q C ↔
+      GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) P =
         constantDualEllipticFactor q Fact.out C :=
   eq_descendGL_iff q _ (map_rescale_constantDualEllipticFactor q Fact.out C) P
 

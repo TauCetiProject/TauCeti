@@ -49,7 +49,7 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 local notation "𝓜" => MeromorphicFunction ℂˣ
 local notation "𝓜₀" => MeromorphicFunction ℂ
 local notation "𝓜i" => MeromorphicFunction (OnePoint.complZero ℂ)
-local notation "𝓔" q => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
+local notation "𝓔" q:max => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
 
 open Matrix.GeneralLinearGroup
 
@@ -140,6 +140,13 @@ theorem localizeAtInftyReversed_def (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFu
     (localizeAtInftyReversed q A).size = n :=
   congrArg MatrixDifferenceSystem.size (localizeAtInftyReversed_def q A)
 
+private theorem val_map_inv_mul_eq_mul_val_inv_of_gauge_eq {R : Type*} [CommRing R]
+    {n : Type*} [Fintype n] [DecidableEq n] {σ : R →+* R} {B C G : GL n R}
+    (h : GeneralLinearGroup.map σ G * B * G⁻¹ = C) :
+    G⁻¹.val.map σ * C.val = B.val * G⁻¹.val := by
+  simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using
+    congrArg Units.val (GeneralLinearGroup.map_inv_mul_eq_mul_inv (mul_inv_eq_iff_eq_mul.mp h))
+
 private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) (RatFunc ℂ)}
     {GInfty : GL (Fin n) (meromorphicGerms ℂ 0)} {DInfty : GL (Fin n) ℂ}
     (hGInfty : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom GInfty *
@@ -149,11 +156,8 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
     (GInfty⁻¹ : GL (Fin n) (meromorphicGerms ℂ 0)).val.map (meromorphicGerms.rescale q⁻¹) *
         (DInfty⁻¹ : GL (Fin n) ℂ).val.map (algebraMap ℂ (meromorphicGerms ℂ 0)) =
       A.val.map meromorphicGerms.ofRatFuncAtInfty * (GInfty⁻¹).val := by
-  have h1 := GeneralLinearGroup.map_inv_mul_eq_mul_inv (mul_inv_eq_iff_eq_mul.mp hGInfty)
   let σ := (meromorphicGerms.rescale q).toRingEquiv
   let M := GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A
-  have h1val := congrArg Units.val h1
-  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply] at h1val
   have he : GInfty⁻¹.val.map (meromorphicGerms.rescale q).symm *
       (DInfty⁻¹ : GL (Fin n) ℂ).val.map (algebraMap ℂ (meromorphicGerms ℂ 0)) =
       M.val * GInfty⁻¹.val := by
@@ -161,11 +165,8 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
       (GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInfty)
       (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInfty⁻¹.val).mpr (by
         simp only [GeneralLinearGroup.val_map_apply]
-        exact h1val)
-    have hσ : (↑(σ.symm : _ →+* _) : _ → _) = ⇑(meromorphicGerms.rescale q).symm := by
-      dsimp only [σ]
-      rw [← RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.toRingEquiv_symm,
-        AlgEquiv.coe_toRingEquiv]
+        exact val_map_inv_mul_eq_mul_val_inv_of_gauge_eq hGInfty)
+    have hσ : (↑(σ.symm : _ →+* _) : _ → _) = ⇑(meromorphicGerms.rescale q).symm := rfl
     rw [hσ, MatrixDifferenceSystem.reverseMatrix_symm_reverseMatrix] at h
     simpa only [σ, MatrixDifferenceSystem.reverseMatrix_map_algebraMap, ← map_inv,
       GeneralLinearGroup.val_map_apply] using h
@@ -207,10 +208,9 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
       (C₀.val.map (algebraMap ℂ (RatFunc ℂ))).map (meromorphicGerms.ofRatFunc 0) =
       A.val.map (meromorphicGerms.ofRatFunc 0) * (G₀⁻¹).val := by
     simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
-    have h := congrArg Units.val (GeneralLinearGroup.map_inv_mul_eq_mul_inv
-      (mul_inv_eq_iff_eq_mul.mp hG₀))
-    simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply, RingEquiv.coe_toRingHom,
-      AlgEquiv.coe_toRingEquiv, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
+    simpa only [GeneralLinearGroup.val_map_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+      val_map_inv_mul_eq_mul_val_inv_of_gauge_eq hG₀
   obtain ⟨H, ⟨hg, hH⟩, _⟩ := existsUnique_horizontalOnPlane_of_ratFunc hq
     _ _ (Matrix.isUnits_det_units A) _ hH₀
   exact exists_generalLinearGroup_of_horizontal germAtZero restrictRatFuncPlane
@@ -379,14 +379,14 @@ def connectionMatrix [Fact (‖(q : ℂ)‖ < 1)] : GL n (𝓔 q) :=
 
 /-- Pulling the descended matrix back to the punctured plane recovers the solution ratio. -/
 @[simp] theorem map_comapQuotientZPowers_connectionMatrix [Fact (‖(q : ℂ)‖ < 1)] :
-    GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) d.connectionMatrix =
+    GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) d.connectionMatrix =
       d.connectionMatrixUnits Fact.out :=
   map_comapQuotientZPowers_descendGL q _ (d.map_rescale_connectionMatrixUnits Fact.out)
 
 /-- The pullback of the connection matrix to `ℂˣ` is `E_{CInfty}⁻¹ M E_{C₀}`. -/
 theorem map_comapQuotientZPowers_connectionMatrix_eq_inv_mul_gluingMatrix_mul
     [Fact (‖(q : ℂ)‖ < 1)] :
-    GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) d.connectionMatrix =
+    GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) d.connectionMatrix =
       (constantFundamentalSolution q Fact.out d.CInfty)⁻¹ * d.gluingMatrix *
         constantFundamentalSolution q Fact.out d.C₀ := by
   rw [map_comapQuotientZPowers_connectionMatrix, connectionMatrixUnits_eq_inv_mul_gluingMatrix_mul]
@@ -394,7 +394,7 @@ theorem map_comapQuotientZPowers_connectionMatrix_eq_inv_mul_gluingMatrix_mul
 /-- Characterization of `d.connectionMatrix` by its pullback to `ℂˣ`. -/
 theorem eq_connectionMatrix_iff [Fact (‖(q : ℂ)‖ < 1)] (P : GL n (𝓔 q)) :
     P = d.connectionMatrix ↔
-      GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P =
+      GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) P =
         d.connectionMatrixUnits Fact.out :=
   eq_descendGL_iff q _ (d.map_rescale_connectionMatrixUnits Fact.out) P
 
@@ -403,7 +403,7 @@ theorem fundamentalSolutionZero_eq_fundamentalSolutionInfty_mul_connectionMatrix
     [Fact (‖(q : ℂ)‖ < 1)] :
     d.fundamentalSolutionZero Fact.out =
       d.fundamentalSolutionInfty Fact.out *
-        GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) d.connectionMatrix := by
+        GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) d.connectionMatrix := by
   rw [map_comapQuotientZPowers_connectionMatrix, connectionMatrixUnits, mul_inv_cancel_left]
 
 /-- The zero endpoint solution of a constant system is its constant fundamental solution. -/
@@ -657,9 +657,9 @@ theorem exists_elliptic_of_two_endpointData [Fact (‖(q : ℂ)‖ < 1)]
     (d' : BirkhoffEndpointData q A) :
     ∃ D₀ DInfty : GL n (𝓔 q),
       d'.fundamentalSolutionZero Fact.out = d.fundamentalSolutionZero Fact.out *
-        GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) D₀ ∧
+        GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) D₀ ∧
       d'.fundamentalSolutionInfty Fact.out = d.fundamentalSolutionInfty Fact.out *
-        GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) DInfty ∧
+        GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) DInfty ∧
       d'.connectionMatrix = DInfty⁻¹ * d.connectionMatrix * D₀ := by
   obtain ⟨D₀, h₀⟩ := ((map_rescale_eq_mul_iff_existsUnique_elliptic q
     (d.map_rescale_fundamentalSolutionZero Fact.out)).mp
@@ -844,13 +844,14 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁ : BirkhoffEndpointData q A₁) (d₂ : BirkhoffEndpointData q A₂) :
     (d₁.kronecker d₂).connectionMatrix =
-      tensorEllipticFactor q d₁.CInfty d₂.CInfty *
+      descendedConstantTensorEllipticFactor q d₁.CInfty d₂.CInfty *
         GeneralLinearGroup.kroneckerHom (d₁.connectionMatrix, d₂.connectionMatrix) *
-        (tensorEllipticFactor q d₁.C₀ d₂.C₀)⁻¹ := by
+        (descendedConstantTensorEllipticFactor q d₁.C₀ d₂.C₀)⁻¹ := by
   symm
   rw [eq_connectionMatrix_iff]
   simp only [map_mul, map_inv, GeneralLinearGroup.map_kroneckerHom,
-    map_comapQuotientZPowers_tensorEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
+    map_comapQuotientZPowers_descendedConstantTensorEllipticFactor,
+    map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionInfty_kronecker,
     fundamentalSolutionZero_kronecker, mul_inv_rev, inv_inv]
   simp only [← Prod.mk_mul_mk, ← Prod.inv_mk, map_mul, map_inv, mul_assoc]
@@ -916,13 +917,14 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
 @[simp] theorem connectionMatrix_inverseTranspose [Fact (‖(q : ℂ)‖ < 1)]
     {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
     d.inverseTranspose.connectionMatrix =
-      (dualEllipticFactor q d.CInfty)⁻¹ *
+      (descendedConstantDualEllipticFactor q d.CInfty)⁻¹ *
         GeneralLinearGroup.inverseTranspose d.connectionMatrix *
-        dualEllipticFactor q d.C₀ := by
+        descendedConstantDualEllipticFactor q d.C₀ := by
   symm
   rw [eq_connectionMatrix_iff]
   simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose,
-    map_comapQuotientZPowers_dualEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
+    map_comapQuotientZPowers_descendedConstantDualEllipticFactor,
+    map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_inverseTranspose,
     fundamentalSolutionInfty_inverseTranspose, mul_inv_rev, map_mul, map_inv, mul_assoc]
 
