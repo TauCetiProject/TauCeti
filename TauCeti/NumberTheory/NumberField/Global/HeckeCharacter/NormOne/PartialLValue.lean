@@ -225,10 +225,8 @@ theorem continuousOn_normOnePartialLValue :
   have hE : ContinuousOn (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (Set.Ioi 1) := by
     refine (continuousOn_primeEulerProduct fun v ↦ ?_).congr fun x _ ↦
       normOnePartialEulerProduct_def ν ϖ S x
-    by_cases hv : v ∈ (S ∪ conjPlace ⁻¹' S)ᶜ
-    · rw [Set.indicator_of_mem hv, norm_finiteComponent_eq_one_of_shift_eq_zero hshift]
-    · rw [Set.indicator_of_notMem hv, norm_zero]
-      exact zero_le_one
+    exact (norm_indicator_le_norm_self _ v).trans
+      (norm_finiteComponent_eq_one_of_shift_eq_zero hshift v (ϖ v)).le
   intro x hx
   rcases (Set.mem_Ici.1 hx).eq_or_lt with rfl | hx1
   · -- at `1` the partial L-value is the limit of the Euler product from the right
