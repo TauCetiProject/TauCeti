@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.Topology.Algebra.Module.GroupAction
-public import TauCeti.Topology.Algebra.Module.LatticeTopology
+public import TauCeti.Topology.Algebra.Module.LatticeTopology.Basic
 
 /-!
 # Continuous representations of compact monoids on localized modules

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.LatticeTopology
+public import TauCeti.Topology.Algebra.Module.LatticeTopology.Adic
 
 /-!
 # Checks: the lattice topology on `ℚ_p ⊗[ℤ_p] M`
@@ -20,11 +21,15 @@ So for every `ℤ_p`-module `M` with a group topology, Hausdorff or not, `ℚ_p 
 lattice topology is a topological `ℚ_p`-vector space with the universal property for continuous
 `ℤ_p`-linear maps from `M`, and a jointly continuous representation of a compact group on `M`
 gives one on `ℚ_p ⊗[ℤ_p] M`.
+
+If `M` is finitely generated and every `p ^ n • M` is a neighbourhood of zero, as for the `p`-adic
+topology, then the image of `M` is open in `ℚ_p ⊗[ℤ_p] M`, and the lattice topology is the module
+topology of this finite-dimensional `ℚ_p`-vector space, as `p` lies in the maximal ideal of `ℤ_p`.
 -/
 
 public section
 
-open Filter Topology TensorProduct
+open Filter Topology TensorProduct Pointwise
 
 namespace TauCeti.Examples.LatticeTopology
 
@@ -62,5 +67,27 @@ example {G : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] (ρ : Contin
     letI := latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)
     ρ.latticeBaseChange (.powers (p : ℤ_[p])) ℚ_[p] g = (ρ g).baseChange ℚ_[p] :=
   ContinuousRep.latticeBaseChange_apply _ ℚ_[p] ρ g
+
+-- For a finitely generated `M` in which every `p ^ n • M` is a neighbourhood of zero, the image of
+-- `M` is open in `ℚ_p ⊗[ℤ_p] M`.
+example [Module.Finite ℤ_[p] M]
+    (hM : ∀ s : Submonoid.powers (p : ℤ_[p]),
+      (((s : ℤ_[p]) • ⊤ : Submodule ℤ_[p] M) : Set M) ∈ 𝓝 0) :
+    IsOpen[latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)]
+      (Set.range (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)) :=
+  isOpen_range_latticeTopology hM
+
+-- For such an `M`, the lattice topology is the module topology of the finite-dimensional
+-- `ℚ_p`-vector space `ℚ_p ⊗[ℤ_p] M`, so continuous representations on `M` give continuous
+-- representations on a finite-dimensional `ℚ_p`-vector space with its module topology.
+example [Module.Finite ℤ_[p] M]
+    (hM : ∀ s : Submonoid.powers (p : ℤ_[p]),
+      (((s : ℤ_[p]) • ⊤ : Submodule ℤ_[p] M) : Set M) ∈ 𝓝 0) :
+    @IsModuleTopology ℚ_[p] _ (ℚ_[p] ⊗[ℤ_[p]] M) _ _
+      (latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)) :=
+  isModuleTopology_latticeTopology ℚ_[p] PadicInt.range_algebraMap_mem_nhds_zero hM
+    (Submonoid.mem_powers _) (by
+      rw [IsLocalRing.ringJacobson_eq_maximalIdeal, PadicInt.maximalIdeal_eq_span_p]
+      exact Ideal.mem_span_singleton_self _)
 
 end TauCeti.Examples.LatticeTopology
