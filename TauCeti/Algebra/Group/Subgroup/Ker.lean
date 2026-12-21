@@ -56,7 +56,7 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
   kernel of an integer power map or of the multiplication by an integer.
 * `MonoidHom.mem_ker_evalMonoidHom`, `AddMonoidHom.mem_ker_evalAddMonoidHom`: membership in the
   kernel of evaluation at a coordinate.
-* `Units.mem_ker_map_iff`: a unit lies in the kernel of `Units.map f` exactly when `f` sends it
+* `Units.mem_ker_map`: a unit lies in the kernel of `Units.map f` exactly when `f` sends it
   to one.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
@@ -453,6 +453,6 @@ theorem MonoidHom.mem_ker_evalMonoidHom {ι : Type*} {M : ι → Type*} [∀ i, 
   rw [MonoidHom.mem_ker, Pi.evalMonoidHom_apply]
 
 /-- A unit lies in the kernel of `Units.map f` exactly when `f` sends its value to one. -/
-theorem Units.mem_ker_map_iff {M N : Type*} [Monoid M] [Monoid N] {f : M →* N} {u : Mˣ} :
+theorem Units.mem_ker_map {M N : Type*} [Monoid M] [Monoid N] {f : M →* N} {u : Mˣ} :
     u ∈ (Units.map f).ker ↔ f u = 1 := by
   rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one]

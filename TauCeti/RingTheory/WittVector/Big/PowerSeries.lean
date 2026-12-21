@@ -410,7 +410,7 @@ private noncomputable def eulerSeriesUnit (x : BigWittVector ⊤ R) :
     (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
   ⟨(isUnit_iff_constantCoeff.mpr
       ((constantCoeff_tprodOneSubCMulXPow x.coeff).symm ▸ isUnit_one)).unit, by
-    rw [Units.mem_ker_map_iff, MonoidHom.coe_ofClass, IsUnit.unit_spec,
+    rw [Units.mem_ker_map, MonoidHom.coe_ofClass, IsUnit.unit_spec,
       constantCoeff_tprodOneSubCMulXPow]⟩
 
 private theorem coe_eulerSeriesUnit (x : BigWittVector ⊤ R) :
@@ -434,7 +434,7 @@ private theorem eulerSeriesHom_bijective : Function.Bijective (eulerSeriesHom (R
       (inv_injective (Additive.ofMul.injective h))
   obtain ⟨v, hv⟩ : ∃ v, u.toMul⁻¹ = v := ⟨_, rfl⟩
   obtain ⟨x, hx⟩ := exists_tprodOneSubCMulXPow_coeff_eq _
-    (Units.mem_ker_map_iff.mp v.property)
+    (Units.mem_ker_map.mp v.property)
   refine ⟨x, Additive.toMul.injective (inv_injective (Subtype.ext (Units.ext ?_)))⟩
   simp only [eulerSeriesHom, AddMonoidHom.mk'_apply, toMul_ofMul, inv_inv, coe_eulerSeriesUnit,
     hx, hv]
