@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.Prod
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.DetLine
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.BandChart.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
 import TauCeti.Algebra.Ring.Periodic
@@ -138,7 +139,11 @@ of the gluing at the end of the band chart of the input end `i`
 `some i`), for the stabilizations by the zero maps on `Unit` and the right inverse `Q × 0`, between
 the identifications of `det D_u` and `det D_w` with the determinant lines of the operators of their
 coefficient fields, and of `det D_v` with the determinant line of `D_v` followed by the rotation of
-`J_i(t, v)` by the unit tangent of the input end (`TauCeti.detLineJetOperatorCompEquiv`). -/
+`J_i(t, v)` by the unit tangent of the input end (`TauCeti.detLineJetOperatorCompEquiv`): it is
+the gluing isomorphism of a rotated cylinder at the end of a band chart
+(`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`) for the field
+`TauCeti.Floer.movingEndsInputUnitTangent (a i)`, so its reading through the kernels is
+`TauCeti.SymplecticForm.detLineEquivOfSurjective_rotationEndGluingDetLineEquiv`. -/
 noncomputable def movingEndsInputGluingDetLineEquiv (ω : SymplecticForm V) {c a : ι → ℂ}
     (ha : ∀ j, a j ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ j, ‖c j‖ + ‖a j‖ / 2 ≤ 2 * Real.exp (2 * Real.pi)) (i : ι)
@@ -186,36 +191,10 @@ noncomputable def movingEndsInputGluingDetLineEquiv (ω : SymplecticForm V) {c a
             Lp V 2 (volume.restrict (movingEndsDomain c))) :
           ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) →ₗ[ℝ]
             Lp V 2 (volume.restrict (movingEndsDomain c))).detLine :=
-  have hτ := fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)
-  have hRot := ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
-  have := finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff (movingEndsDomain c)
-    (movingEndsWeight c) ω
-    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-  (TensorProduct.congr
-      (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerConformalSobolevOperator_def (U := movingEndsDomain c) (ρ := movingEndsWeight c) ω _
-          Ks Kt u)))
-      ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerSobolevOperator_def ω 2 _ _ _ v))).trans
-        (detLineJetOperatorCompEquiv hRot.1 hRot.2.1 hRot.2.2
-          (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_comp_rotation_neg (hτ ζ))
-          (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_neg_comp_rotation (hτ ζ))
-          (CylinderSobolev.H1 V).subtypeL))).trans
-    (((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingDetLineEquiv
-      (Tr := movingEndFarTransfer ha hsep hout (some i))
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-        (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ)
-      (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu)
-      (surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero ω hHv hJi hv
-        (continuous_movingEndsInputUnitTangent (a i)) hτ hvB hDv)
-      (bijective_endGluingKerMap_rotation_comp_floerJetCoeff ω _ _ hHv hJi hv
-        (continuous_movingEndsInputUnitTangent (a i)) hτ hvB R hQ h)).trans
-      (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerConformalSobolevOperator_def (U := movingEndsDomain c) (ρ := movingEndsWeight c) ω _
-          Ks' Kt' w)).symm))
+  ω.rotationEndGluingDetLineEquiv hHv hJi (continuous_movingEndsInputUnitTangent (a i))
+    (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i))
+    (movingEndBandChart c a (some i) fun j _ ↦ ha j) (movingEndFarTransfer ha hsep hout (some i))
+    hv hvB hDu hDv R hQ h
 
 /-- `TauCeti.SymplecticForm.movingEndsInputGluingDetLineEquiv` is the gluing isomorphism at the end
 of the band chart of the input end `i` (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`), for
@@ -310,7 +289,7 @@ theorem movingEndsInputGluingDetLineEquiv_apply (ω : SymplecticForm V) {c a : �
                 (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_neg_comp_rotation
                   (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i) ζ))
                 (CylinderSobolev.H1 V).subtypeL)) t)) :=
-  (rfl)
+  rotationEndGluingDetLineEquiv_apply ω hHv hJi _ _ _ _ hv hvB hDu hDv R hQ h _ _ _ _ _ hA₁ hA₂ hb t
 
 /-! ### Independence of the right inverse along the pre-glued sphere -/
 

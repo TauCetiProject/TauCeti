@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -27,6 +30,13 @@ with the tilde equivalence on `Spec R` identifies:
    `Module.FinitePresentation R` on `Cohomology M n`
    (`AlgebraicGeometry.Scheme.Modules.isFiniteType_higherDirectImage_Spec_iff` and
    `AlgebraicGeometry.Scheme.Modules.isFinitePresentation_higherDirectImage_Spec_iff`).
+
+Over an affine open `U ≅ Spec R` of the base of a quasi-compact quasi-separated morphism
+`f : X ⟶ S`, the restriction of `Rⁿ f_* M` to `U` is therefore the sheaf associated with
+`Hⁿ(f⁻¹ U, M)`. In particular, if `Hⁿ(f⁻¹ U, M)` is finite and projective over `R`, then
+`Rⁿ f_* M` is finite locally free on `U`
+(`isFiniteLocallyFree_restrict_higherDirectImage_of_isAffineOpen_of_projective`, in the namespace
+`AlgebraicGeometry.Scheme.Hom`).
 
 ## References
 
@@ -180,5 +190,48 @@ theorem tildeCohomologyIsoHigherDirectImage_naturality :
 end Naturality
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+/-- Let `f : X ⟶ S` be a quasi-compact quasi-separated morphism and `M` a quasi-coherent sheaf on
+`X`. Over an affine open `U` of `S`, if `Hⁿ(f⁻¹ U, M)` is a finite projective `Γ(S, U)`-module, for
+the structure of a scheme over `Spec Γ(S, U)` given by `f ∣_ U` and `U ≅ Spec Γ(S, U)`, then the
+restriction of `Rⁿ f_* M` to `U` is finite locally free. -/
+theorem isFiniteLocallyFree_restrict_higherDirectImage_of_isAffineOpen_of_projective
+    {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f]
+    (M : X.Modules) [M.IsQuasicoherent] {U : S.Opens} (hU : IsAffineOpen U) (n : ℕ)
+    (hfin : letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
+      Module.Finite Γ(S, U) (Cohomology (M.restrict (f ⁻¹ᵁ U).ι) n))
+    (h : letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
+      Module.Projective Γ(S, U) (Cohomology (M.restrict (f ⁻¹ᵁ U).ι) n)) :
+    isFiniteLocallyFree U.toScheme (((f.higherDirectImage n).obj M).restrict U.ι) := by
+  let e := hU.isoSpec
+  let g := f ∣_ U
+  let N := M.restrict (f ⁻¹ᵁ U).ι
+  let R := Γ(S, U)
+  let : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of R)) := ⟨g ≫ e.hom⟩
+  have : QuasiCompact ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of R)) :=
+    inferInstanceAs (QuasiCompact (g ≫ e.hom))
+  have : QuasiSeparated ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of R)) :=
+    inferInstanceAs (QuasiSeparated (g ≫ e.hom))
+  have : N.IsQuasicoherent := isQuasicoherent_restrictFunctor (f ⁻¹ᵁ U).ι M
+  -- Over `Spec R`, the higher direct image is the sheaf of the finite projective module `Hⁿ`.
+  have hR : isFiniteLocallyFree (Spec (.of R))
+      ((((f ⁻¹ᵁ U).toScheme ↘ Spec (.of R)).higherDirectImage n).obj N) :=
+    (isFiniteLocallyFree (Spec (.of R))).prop_of_iso (N.tildeCohomologyIsoHigherDirectImage R n)
+      (isFiniteLocallyFree_tilde (ModuleCat.of (CommRingCat.of R) (Cohomology N n)))
+  -- Transport along `U ≅ Spec R`, then along the restriction of `Rⁿ f_*` to `U`.
+  have hg : isFiniteLocallyFree U.toScheme ((g.higherDirectImage n).obj N) :=
+    (isFiniteLocallyFree U.toScheme).prop_of_iso
+      ((Scheme.Modules.restrictFunctorInvCompHomIso (asIso e.inv).symm).app _)
+      (isFiniteLocallyFree_restrict (inv e.inv)
+        ((isFiniteLocallyFree (Spec (.of R))).prop_of_iso
+          ((g.higherDirectImageRestrictInvIso e n).app N).symm hR))
+  exact (isFiniteLocallyFree U.toScheme).prop_of_iso
+    ((f.higherDirectImageRestrictIso U n).app M).symm hg
+
+end AlgebraicGeometry.Scheme.Hom
 
 end
