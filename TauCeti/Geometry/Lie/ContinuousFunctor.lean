@@ -19,6 +19,8 @@ the smooth Lie functor.
 ## Main results
 
 * `ContinuousMonoidHom.lieMap` is the Lie map of a continuous homomorphism.
+* `ContinuousMonoidHom.leftInvariantDerivationEquivGroupLieAlgebra_lieMap`: the Lie map, read on
+  the tangent spaces at the identity, is the differential at the identity.
 * `ContinuousMonoidHom.lieMap_comp` gives its composition law.
 * `ContinuousMonoidHom.lieMap_injective` gives faithfulness on preconnected sources.
 * `ContinuousMonoidHom.lieMap_apply_eq_of_lieExp`: a real-linear map `φ` with
@@ -58,6 +60,22 @@ theorem lieMap_def (f : G →ₜ* G') :
     lieMap (I := I) (I' := I') f =
       _root_.lieMap (f.toContMDiffMonoidMorphism I I') :=
   (rfl)
+
+/-- Read on the tangent spaces at the identity, the Lie map of a continuous homomorphism `f` is its
+differential `df` at the identity, `MonoidHom.groupLieAlgebraMap`. -/
+theorem leftInvariantDerivationEquivGroupLieAlgebra_lieMap [T2Space G] [T2Space G']
+    (h₁ : I.IsInteriorPoint (1 : G)) (h₁' : I'.IsInteriorPoint (1 : G')) (f : G →ₜ* G')
+    (X : LeftInvariantDerivation I G) :
+    leftInvariantDerivationEquivGroupLieAlgebra h₁' (lieMap (I := I) (I' := I') f X) =
+      (f : G →* G').groupLieAlgebraMap I I' (leftInvariantDerivationEquivGroupLieAlgebra h₁ X) := by
+  have h := leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
+    (f.toContMDiffMonoidMorphism I I') X
+  have hf : (f.toContMDiffMonoidMorphism I I').toMonoidHom = (f : G →* G') :=
+    MonoidHom.ext fun x ↦ by simp
+  rw [hf, LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at h
+  rw [lieMap_def]
+  exact h.symm
 
 /-- The Lie map of the identity continuous homomorphism is the identity. -/
 @[simp]
