@@ -51,7 +51,7 @@ ring and the conormal bundle by the degree-one twist of the Rees algebra. Flat b
 along the local spectrum identifies this fibre and conormal bundle with the global ones.
 
 The exceptional fibre has exactly one non-closed point, its generic point of coheight one
-(`exists_coheight_one_closure_eq_fiber_blowupToBase`). Away from the centre the fibres are
+(`exists_coheight_one_closure_eq_preimage_blowupToBase`). Away from the centre the fibres are
 subsingletons.
 
 ## References
@@ -367,7 +367,7 @@ variable {Y : Scheme.{u}}
 
 /-- There is a point over `p` of coheight one whose closure is the fibre, and every
 non-closed point of the fibre equals it. -/
-theorem exists_coheight_one_closure_eq_fiber_blowupToBase [IsLocallyNoetherian Y] {p : Y}
+theorem exists_coheight_one_closure_eq_preimage_blowupToBase [IsLocallyNoetherian Y] {p : Y}
     (hp : IsClosed ({p} : Set Y)) [IsRegularLocalRing (Y.presheaf.stalk p)]
     (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) :
     let P := vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 
 /-!
 # The affine blowup algebra of a regular pair
@@ -48,9 +48,9 @@ The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2
   `a, g` generate a maximal ideal of a Noetherian ring `R`, every maximal ideal of `R[g/a]`
   containing `a` has height two.
 
-* `TauCeti.affineBlowupChart` is the affine chart where the first generator divides the second.
-  Its exceptional ideal `TauCeti.affineBlowupChartExceptionalIdeal` is prime and non-maximal
-  for a regular pair generating the maximal ideal.
+* `Ideal.isPrime_span_algebraMap_affineBlowup` and
+  `Ideal.not_isMaximal_span_algebraMap_affineBlowup`: the exceptional ideal is prime and
+  non-maximal for a regular pair generating the maximal ideal.
 * `TauCeti.eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero`: the chart ratio has
   transcendental residue over the base residue field.
 
@@ -232,17 +232,6 @@ open _root_.IsLocalRing
 
 universe u
 
-/-- The exceptional chart ideal of a weakly regular pair generating a maximal ideal is prime. -/
-theorem isPrime_affineBlowupChartExceptionalIdeal {R : Type u} [CommRing R] {a g : R}
-    (hag : IsWeaklyRegular R [a, g]) [(Ideal.span {a, g}).IsMaximal] :
-    (affineBlowupChartExceptionalIdeal a g).IsPrime :=
-  Ideal.isPrime_span_algebraMap_affineBlowup (Localization.Away a) hag
-
-/-- The exceptional chart ideal of a weakly regular pair is not maximal. -/
-theorem not_isMaximal_affineBlowupChartExceptionalIdeal {R : Type u} [CommRing R] {a g : R}
-    (hag : IsWeaklyRegular R [a, g]) : ¬ (affineBlowupChartExceptionalIdeal a g).IsMaximal :=
-  Ideal.not_isMaximal_span_algebraMap_affineBlowup (Localization.Away a) hag
-
 /-- In the residue field of `A'[g'/a']` at `(a')`, `g'/a'` is transcendental over `κ(A')`. -/
 lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
     {A' L : Type u} [CommRing A'] [IsLocalRing A']
@@ -297,14 +286,13 @@ lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
 
 /-- From a chart map `α : 𝒪_η →+* B_𝔭` compatible with `bη : R →+* 𝒪_η`, `bη a` generates `𝔪_η`
 and the ratio `t` with `bη g = t * bη a` has residue transcendental over `κ(R)`. -/
-theorem IsRegularLocalRing.exists_parameter_and_transcendental_residue_ratio
-    {R S L : Type u} [CommRing R] [IsRegularLocalRing R]
+theorem IsLocalRing.exists_parameter_and_transcendental_residue_ratio
+    {R S L : Type u} [CommRing R] [IsLocalRing R]
     [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
     [CommRing L] [IsLocalRing L] {a g : R} (hreg : RingTheory.Sequence.IsWeaklyRegular R [a, g])
     (hgen : Ideal.span {a, g} = maximalIdeal R) [(affineBlowupChartExceptionalIdeal a g).IsPrime]
     [Algebra (affineBlowupChart a g) L]
     [IsLocalization.AtPrime L (affineBlowupChartExceptionalIdeal a g)]
-    (ha0 : algebraMap R (affineBlowupChart a g) a ≠ 0)
     (bη : R →+* S) [IsLocalHom bη] (α : S →+* L) [IsLocalHom α]
     (hα_comp : ∀ x : R, α (bη x) = algebraMap (affineBlowupChart a g) L (algebraMap R _ x)) :
     ∃ t : S, Ideal.span {bη a} = maximalIdeal S ∧ bη g = t * bη a ∧
@@ -314,25 +302,21 @@ theorem IsRegularLocalRing.exists_parameter_and_transcendental_residue_ratio
   have hmaxL : maximalIdeal L = Ideal.span {algebraMap B L (algebraMap R B a)} := by
     rw [← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔭 L, Ideal.map_span, Set.image_singleton]
   have ha_mem : a ∈ Ideal.span {a, g} := Ideal.subset_span (Set.mem_insert _ _)
-  have ha_nzd : a ∈ nonZeroDivisors R := mem_nonZeroDivisors_iff_right.mpr fun _ hx ↦
-    ((RingTheory.Sequence.isWeaklyRegular_cons_iff R a [g]).mp hreg).1
-      (by simpa [mul_comm] using hx)
-  have : IsDomain (Localization.Away a) :=
-    IsLocalization.isDomain_localization (Submonoid.powers_le.mpr ha_nzd)
-  have : IsDomain L :=
-    IsLocalization.isDomain_of_le_nonZeroDivisors L 𝔭.primeCompl_le_nonZeroDivisors
-  have ha0' : algebraMap B L (algebraMap R B a) ≠ 0 := fun h ↦
-    ha0 (IsLocalization.injective L 𝔭.primeCompl_le_nonZeroDivisors (by simpa using h))
+  have ha_reg : IsRegular (algebraMap R B a) :=
+    Ideal.isRegular_algebraMap_affineBlowup (I := Ideal.span {a, g}) (S := Localization.Away a)
+  have ha_regL : IsRegular (algebraMap B L (algebraMap R B a)) :=
+    isRegular_iff_mem_nonZeroDivisors.mpr
+      (IsLocalization.nonZeroDivisors_le_comap 𝔭.primeCompl L
+        (isRegular_iff_mem_nonZeroDivisors.mp ha_reg))
   have hspan_a : Ideal.span {bη a} = maximalIdeal S := by
     refine TauCeti.IsDiscreteValuationRing.span_singleton_eq_maximalIdeal_of_notMem_sq
       (map_nonunit bη a ((mem_maximalIdeal a).mp (hgen ▸ ha_mem))) fun h2 ↦ ?_
-    have hle : (maximalIdeal S ^ 2).map α ≤ maximalIdeal L ^ 2 := by
-      rw [Ideal.map_pow]; exact Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le α) 2
-    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp (by
-      have := hle (Ideal.mem_map_of_mem α h2)
-      rwa [hmaxL, Ideal.span_singleton_pow, hα_comp] at this)
-    have h1 : algebraMap B L (algebraMap R B a) * r = 1 :=
-      mul_left_cancel₀ ha0' (by rw [mul_one, ← mul_assoc, ← sq]; exact hr.symm)
+    obtain ⟨r, hr⟩ := IsLocalRing.exists_eq_mul_sq_of_mem_maximalIdeal_sq α hmaxL.symm h2
+    rw [hα_comp] at hr
+    let π := algebraMap B L (algebraMap R B a)
+    have h1 : π * r = 1 := ha_regL.left <| calc
+      π * (π * r) = π ^ 2 * r := by rw [← mul_assoc, ← sq]
+      _ = π * 1 := by rw [mul_one]; exact hr.symm
     exact Ideal.IsPrime.ne_top' (Ideal.eq_top_of_isUnit_mem (maximalIdeal L)
       (hmaxL ▸ Ideal.subset_span rfl) (IsUnit.of_mul_eq_one r h1))
   obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp
@@ -342,7 +326,7 @@ theorem IsRegularLocalRing.exists_parameter_and_transcendental_residue_ratio
     eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero hreg hgen (α.comp bη) hα_comp q ?_⟩
   let ratio := affineBlowupChartRatio (Localization.Away a) a g
   have hαt : α t = algebraMap B L ratio :=
-    mul_right_cancel₀ ha0' <|
+    ha_regL.right <|
       calc α t * algebraMap B L (algebraMap R B a)
           = α (t * bη a) := by rw [← hα_comp a, map_mul]
         _ = algebraMap B L (algebraMap R B g) := by rw [ht, hα_comp g]

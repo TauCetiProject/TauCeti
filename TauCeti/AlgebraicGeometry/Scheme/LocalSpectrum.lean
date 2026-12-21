@@ -181,6 +181,16 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
     basicOpen_eq_of_affine] at h0
   exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mp h0
 
+private lemma toStalk_stalkCongr_specMap {R B : CommRingCat.{u}} (f : R ⟶ B)
+    (p : Spec B) {q : Spec R} (hq : q = Spec.map f p) :
+    StructureSheaf.toStalk R q ≫
+        ((Spec R).presheaf.stalkCongr (.of_eq hq)).hom ≫ (Spec.map f).stalkMap p =
+      f ≫ StructureSheaf.toStalk B p := by
+  subst q
+  rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl]
+  exact (congrArg (fun m ↦ StructureSheaf.toStalk R (Spec.map f p) ≫ m)
+    (Category.id_comp ((Spec.map f).stalkMap p))).trans (stalkMap_toStalk f p)
+
 open IsLocalRing IsLocalRing.PrimeSpectrum in
 /-- Compatibility of stalk maps with `Y.fromSpecStalk y` on an affine chart `Spec B ⟶ Z`. -/
 theorem stalkMap_comp_fromSpecStalk_apply {B : Type u} [CommRing B]
@@ -210,10 +220,7 @@ theorem stalkMap_comp_fromSpecStalk_apply {B : Type u} [CommRing B]
       fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ :=
     by
       rw [hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
-      refine (Category.assoc _ _ _).symm.trans ?_
-      -- Identify points of `Spec` with prime ideals when rewriting the stalk congruence.
-      erw [TopCat.Presheaf.stalkCongr_hom,
-        StructureSheaf.toStalk_stalkSpecializes, stalkMap_toStalk]
+      exact toStalk_stalkCongr_specMap fB ⟨𝔭, inferInstance⟩ hpt.symm
   exact congrArg (fun k : R ⟶ _ ↦ k.hom x) hlin
 
 end Hom

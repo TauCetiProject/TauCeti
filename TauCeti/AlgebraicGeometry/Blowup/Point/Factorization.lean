@@ -39,7 +39,8 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {Y : Scheme.{u}}
 
 /-- If `a, g` generate `𝔪_y` and the exceptional chart ideal is a non-maximal prime over
-`𝔪_y`, there is a chart morphism `Spec B ⟶ Bl_y Y` over `Y` sending that prime to `η`. -/
+`𝔪_y`, there is a chart morphism `Spec B ⟶ Bl_y Y` over `Y` sending that prime to `η`, the unique
+non-closed point of `Bl_y Y` over `y`. -/
 theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
     {y : Y} (hy : IsClosed ({y} : Set Y))
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
@@ -48,10 +49,7 @@ theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
       ¬ IsClosed ({q} : Set _) → q = η)
     {a g : Y.presheaf.stalk y} (hgen : Ideal.span {a, g} = maximalIdeal (Y.presheaf.stalk y))
     [(TauCeti.affineBlowupChartExceptionalIdeal a g).IsPrime]
-    (h𝔭_nmax : ¬ (TauCeti.affineBlowupChartExceptionalIdeal a g).IsMaximal)
-    (hunder : maximalIdeal (Y.presheaf.stalk y) =
-      (TauCeti.affineBlowupChartExceptionalIdeal a g).comap
-        (algebraMap (Y.presheaf.stalk y) (TauCeti.affineBlowupChart a g))) :
+    (h𝔭_nmax : ¬ (TauCeti.affineBlowupChartExceptionalIdeal a g).IsMaximal) :
     ∃ c : Spec (.of (TauCeti.affineBlowupChart a g)) ⟶
       (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup,
       c ≫ (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase =
@@ -61,6 +59,7 @@ theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
       c ⟨TauCeti.affineBlowupChartExceptionalIdeal a g, inferInstance⟩ = η := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
   let R := Y.presheaf.stalk y; let ψ := Y.fromSpecStalk y
+  have hunder := (TauCeti.comap_affineBlowupChartExceptionalIdeal_eq_maximalIdeal hgen).symm
   let J := P.comap ψ
   have hJ_top : equivOfIsAffine J = (maximalIdeal R).map (Scheme.ΓSpecIso R).inv.hom := by
     rw [equivOfIsAffine_apply, P.ideal_comap_fromSpecStalk_top y,
@@ -109,7 +108,7 @@ theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
 /-- At the generic point `η` of the exceptional projective line over a closed regular surface point
 `y`, there is a regular system of parameters `(a, g)` of `𝒪_{Y,y}` such that `a` generates `𝔪_η`
 and the ratio `t = g / a` in `𝒪_η` has residue transcendental over `κ(y)`. -/
-theorem exists_regularPair_transcendental_at_blowupPoint
+theorem exists_regularPair_transcendental_residue_ratio_stalk_exceptional
     [IsLocallyNoetherian Y] {y : Y} (hy : IsClosed ({y} : Set Y))
     [IsRegularLocalRing (Y.presheaf.stalk y)] (hdim : ringKrullDim (Y.presheaf.stalk y) = 2)
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
@@ -130,13 +129,12 @@ theorem exists_regularPair_transcendental_at_blowupPoint
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩; let R := Y.presheaf.stalk y
   obtain ⟨a, g, hgen, hreg, -⟩ := TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal hdim
   have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R
-  have h𝔭 := TauCeti.isPrime_affineBlowupChartExceptionalIdeal hreg
+  have h𝔭 := Ideal.isPrime_span_algebraMap_affineBlowup (Localization.Away a) hreg
   let := h𝔭
-  have h𝔭_nmax := TauCeti.not_isMaximal_affineBlowupChartExceptionalIdeal hreg
+  have h𝔭_nmax := Ideal.not_isMaximal_span_algebraMap_affineBlowup (Localization.Away a) hreg
   have hunder := (TauCeti.comap_affineBlowupChartExceptionalIdeal_eq_maximalIdeal hgen).symm
-  have ha0 := TauCeti.algebraMap_affineBlowupChart_ne_zero (a := a) (g := g)
   obtain ⟨c, hc_base, hc_η⟩ :=
-    exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart hy hη_uniq hgen h𝔭_nmax hunder
+    exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart hy hη_uniq hgen h𝔭_nmax
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
   have : IsRegularLocalRing (P.blowup.presheaf.stalk η) :=
     isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hdim hη_p
@@ -158,7 +156,7 @@ theorem exists_regularPair_transcendental_at_blowupPoint
     ((P.blowup.presheaf.stalkCongr (.of_eq hc_η.symm)).hom ≫ c.stalkMap pB).hom
   have : IsLocalHom α := RingHom.isLocalHom_comp (c.stalkMap pB).hom eη.toRingHom
   obtain ⟨t, hspan_a, ht, htr⟩ :=
-    TauCeti.IsRegularLocalRing.exists_parameter_and_transcendental_residue_ratio hreg hgen ha0 bη α
+    TauCeti.IsLocalRing.exists_parameter_and_transcendental_residue_ratio hreg hgen bη α
       (fun x ↦
         Scheme.Hom.stalkMap_comp_fromSpecStalk_apply P.blowupToBase c hc_base hc_η hη_p hunder x)
   exact ⟨a, g, t, hgen, hspan_a, ht, htr⟩
@@ -169,7 +167,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 /-- A morphism that sends the exceptional generic point to a closed point descends along the
 projection of the regular point blowup. -/
-theorem exists_factor_blowup_of_isClosed_apply_of_closure_eq_fiber
+theorem exists_factor_blowup_of_isClosed_apply_of_closure_eq_preimage
     {W' Z Y : Scheme.{u}} [IsLocallyNoetherian W'] {p : W'} (hp : IsClosed ({p} : Set W'))
     [IsRegularLocalRing (W'.presheaf.stalk p)] (hdim : ringKrullDim (W'.presheaf.stalk p) = 2)
     {η : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}

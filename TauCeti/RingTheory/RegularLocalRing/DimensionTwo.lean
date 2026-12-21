@@ -21,7 +21,6 @@ import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Algebraic.Basic
-public import Mathlib.RingTheory.Ideal.Cotangent
 import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 
 /-!
@@ -44,7 +43,8 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 ## Main results
 
 * `TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_residue_notMem_range`: a cotangent
-  independence criterion for mapping onto the maximal ideal of a regular local surface ring.
+  independence criterion for the image of the source maximal ideal to generate the maximal
+  ideal of a regular local surface ring.
 
 * `TauCeti.IsRegularLocalRing.isRegular_of_span_pair_eq_maximalIdeal`: a pair generating the
   maximal ideal of a two-dimensional regular local ring is a regular sequence.
@@ -202,7 +202,7 @@ namespace TauCeti.IsRegularLocalRing
 
 /-- If `a, g` generate `𝔪_A`, `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
 with `B` regular local of dimension two and `residue V t ∉ Set.range (ResidueField.map ψ)`, then
-`φ` maps `𝔪_A` onto `𝔪_B`. -/
+the image of `𝔪_A` under `φ` generates `𝔪_B`. -/
 theorem map_maximalIdeal_eq_of_residue_notMem_range
     {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
     [IsLocalRing A] [IsRegularLocalRing B] [IsLocalRing V] [IsDomain V]
@@ -263,13 +263,12 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
       ← RingEquiv.coe_toRingHom, ← Ideal.map_span, hspan]
     exact IsLocalRing.map_ringEquiv_maximalIdeal eg
   have hrel' : ψ (φ g) = eg t * ψ (φ a) := by rw [hcomp', hcomp', hrel, map_mul]
+  let : IsLocalHom eg.toRingHom := isLocalHom_toRingHom eg
   have hres :
       (ResidueField.map ψ).comp (ResidueField.map φ) =
-        (ResidueField.map (eg : V₀ →+* V)).comp (ResidueField.map b₀) := by
-    refine RingHom.ext fun x ↦ ?_
-    obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective x
-    simp only [RingHom.comp_apply, ResidueField.map_residue]
-    exact congrArg (IsLocalRing.residue V) (hcomp' r)
+        (ResidueField.map eg.toRingHom).comp (ResidueField.map b₀) := by
+    rw [← ResidueField.map_comp, ← ResidueField.map_comp]
+    congr 1
   have hvalue : (eg : V₀ →+* V) t = eg t := congrFun eg.coe_toRingHom t
   have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) :=
     RingHom.Finite.notMem_range_of_transcendental_comp (ResidueField.map φ) (ResidueField.map ψ)

@@ -66,7 +66,7 @@ open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto
 the generic point of the exceptional curve over `y ∈ h.centre`, Nakayama's lemma makes `h`
 quasi-finite at `p`, contradicting `y ∈ h.centre`. -/
-private theorem notMem_centre_of_apply_blowupPoint_eq
+private theorem notMem_centre_of_apply_eq_of_coheight_eq_one
     {W' Y : Scheme.{u}} [IsIntegral W'] [IsIntegral Y]
     [IsRegular W'] [IsRegular Y] (hY : topologicalKrullDim Y ≤ 2)
     (h : W' ⟶ Y) [IsModification h] {y : Y}
@@ -102,7 +102,8 @@ private theorem notMem_centre_of_apply_blowupPoint_eq
   have : IsIso (g.stalkMap ηp) :=
     g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
   obtain ⟨a, g_el, t, hgen, hspan_a, hrel, htrans⟩ :=
-    exists_regularPair_transcendental_at_blowupPoint hycl hdimy hηy_p hηy_co hηy_uniq
+    exists_regularPair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
+      hηy_co hηy_uniq
   let eg := (asIso ((Py.blowup.presheaf.stalkCongr (.of_eq hgη.symm)).hom ≫
     g.stalkMap ηp)).commRingCatIsoToRingEquiv
   have hhp : h p = y := by
@@ -177,7 +178,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
   have hdimy : ringKrullDim (Y.presheaf.stalk y) = 2 :=
     ringKrullDim_stalk_eq_two_of_mem_centre hY f hy
   obtain ⟨ηy, hηy_p, hηy_co, -, hηy_uniq⟩ :=
-    Scheme.IdealSheafData.exists_coheight_one_closure_eq_fiber_blowupToBase hycl hdimy
+    Scheme.IdealSheafData.exists_coheight_one_closure_eq_preimage_blowupToBase hycl hdimy
   have hne := exists_blowupTower_lift_of_mem_centre hX hY f hy
   classical
   obtain ⟨W, T, g, hT, hg⟩ := Nat.find_spec hne
@@ -190,10 +191,10 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
     have := hT'.isIntegral; have := hT'.isRegular; have := hT'.isModification_toBase
     have := isNoetherian_of_finiteType T'.toBase
     obtain ⟨ηp, hηp_p, -, hηp_cl, -⟩ :=
-      Scheme.IdealSheafData.exists_coheight_one_closure_eq_fiber_blowupToBase hp hdimp
+      Scheme.IdealSheafData.exists_coheight_one_closure_eq_preimage_blowupToBase hp hdimp
     by_cases hcl : IsClosed ({g ηp} : Set P.blowup)
     · obtain ⟨g', -, hg'⟩ :=
-        Scheme.IdealSheafData.exists_factor_blowup_of_isClosed_apply_of_closure_eq_fiber
+        Scheme.IdealSheafData.exists_factor_blowup_of_isClosed_apply_of_closure_eq_preimage
           hp hdimp hηp_cl g hcl P.blowupToBase (T'.toBase ≫ f) hg
       exact (Nat.find_min hne (hm ▸ Nat.lt_succ_self n) ⟨W', T', g', hT', hg'⟩).elim
     · have hg_ηp : P.blowupToBase (g ηp) = (T'.toBase ≫ f) p := by
@@ -211,7 +212,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
         exact hcl (hEq ▸ hcl_hp.preimage P.blowupToBase.continuous)
       have hy' : y ∈ (T'.toBase ≫ f).centre :=
         centre_comp T'.toBase f ▸ Or.inl hy
-      exact (notMem_centre_of_apply_blowupPoint_eq hY (T'.toBase ≫ f)
+      exact (notMem_centre_of_apply_eq_of_coheight_eq_one hY (T'.toBase ≫ f)
         hp hdimp hηp_p hηy_co hηy_p hηy_uniq g hg (hηy_uniq _ (hg_ηp.trans hpy) hcl) hy').elim
 
 end AlgebraicGeometry.Scheme.Hom

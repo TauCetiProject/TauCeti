@@ -245,8 +245,20 @@ namespace TauCeti.IsLocalRing
 
 open _root_.IsLocalRing
 
-/-- A nonzero generator and its multiple with residue outside the image of the base residue
-field give linearly independent cotangent classes in the intermediate local ring `B`. -/
+/-- A local homomorphism sends an element of the square of the maximal ideal to a multiple
+of the square of a generator of the target maximal ideal. -/
+lemma exists_eq_mul_sq_of_mem_maximalIdeal_sq
+    {B V : Type*} [CommRing B] [CommRing V] [IsLocalRing B] [IsLocalRing V]
+    (ψ : B →+* V) [IsLocalHom ψ] {π : V} (hspan : Ideal.span {π} = maximalIdeal V)
+    {x : B} (hx : x ∈ maximalIdeal B ^ 2) : ∃ r, ψ x = π ^ 2 * r := by
+  have hV2 : ψ x ∈ maximalIdeal V ^ 2 :=
+    ((Ideal.map_pow ψ (maximalIdeal B) 2).symm ▸
+      Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le ψ) 2) (Ideal.mem_map_of_mem ψ hx)
+  exact Ideal.mem_span_singleton.mp (by rwa [← hspan, Ideal.span_singleton_pow] at hV2)
+
+/-- If `ψ (φ a)` is a nonzero generator of `𝔪_V`, `ψ (φ g) = t * ψ (φ a)`, and the residue of
+`t` lies outside the image of `κ(B)`, then the cotangent classes of `φ a` and `φ g` in
+`𝔪_B/𝔪_B²` are linearly independent. -/
 lemma linearIndependent_toCotangent_of_residue_notMem_range
     {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
     [IsLocalRing B] [IsLocalRing V] [IsDomain V]
@@ -269,11 +281,7 @@ lemma linearIndependent_toCotangent_of_residue_notMem_range
   rw [Fin.sum_univ_two] at hmem2
   simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one] at hmem2
   let c := IsLocalRing.residue B ∘ b
-  have hV2 : ψ ((b 0) * φ a + (b 1) * φ g) ∈ maximalIdeal V ^ 2 :=
-    ((Ideal.map_pow ψ (maximalIdeal B) 2).symm ▸
-      Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le ψ) 2) (Ideal.mem_map_of_mem ψ hmem2)
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp
-    (by rwa [← hspanV, Ideal.span_singleton_pow] at hV2)
+  obtain ⟨r, hr⟩ := exists_eq_mul_sq_of_mem_maximalIdeal_sq ψ hspanV hmem2
   have hmul : (ψ (b 0) + ψ (b 1) * t) * ψ (φ a) = (r * ψ (φ a)) * ψ (φ a) := by
     rw [add_mul, mul_assoc, ← hrel, ← map_mul, ← map_mul, ← map_add, hr]; ring
   have hres : ResidueField.map ψ (c 0) +
