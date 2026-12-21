@@ -41,14 +41,13 @@ the four ends are read off the two pairs of pants:
   images under `ψ` of the input ends at `0` and `1` of `S'`, since `c_q + f φ₀ = ψ ∘ φ₀` and
   `ψ(1) - f φ₀ = ψ ∘ φ₁` for the end lifts `φ₀`, `φ₁`. There the pre-glued composition is
   `u' ∘ ψ⁻¹` (`TauCeti.Floer.preglueComposition_comp_realChart_plumbingMap_eventuallyEq`), and it
-  solves the plumbed Floer equation where `u'` solves its own (in the namespace
-  `TauCeti.SymplecticForm`,
-  `isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart`);
+  solves the plumbed Floer equation where `u'` solves its own
+  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart`);
 * **the other input and the output of the receiving pair of pants.** The input end at `c_r` is the
   end of `S` at `r`, and the output end is that of `S`. There the pre-glued composition is `u`
   (`TauCeti.Floer.preglueComposition_eventuallyEq_of_lt`), and it solves the plumbed Floer equation
   where `u` solves its own
-  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart`);
+  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueComposition_of_lt`);
 * **the datum.** On the end discs and off the disc `‖w‖ < 2 exp (2π)`, the plumbed perturbation of
   the composition is the datum `TauCeti.Floer.puncturedSpherePerturbation` of the moving input
   ends (`TauCeti.Floer.plumbedPerturbation_eq_puncturedSpherePerturbation_of_norm_sub_lt`,
@@ -65,11 +64,6 @@ compatible with `ω` where `J` is (`TauCeti.SymplecticForm.compatible_of_movingE
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart` and
-  `isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart`: far out on the ends
-  of the receiving pair of pants, and on the images under the plumbing map of the input ends of the
-  inserted one, the pre-glued composition solves the plumbed Floer equation where the two pairs of
-  pants solve their own.
 * `memLp_floerConformalJetCoeff_preglueComposition`: the coefficient field of the linearized
   operator along the pre-glued composition is essentially bounded.
 * `isClosed_range_floerConformalSobolevOperator_preglueComposition`: the linearized operator along
@@ -226,7 +220,7 @@ plumbed, let the Hamiltonians match on the neck, `Hb q = Ha ∞`, and let `R > 1
 Floer equation of the pair-of-pants datum of `Hb` for an almost complex structure `J`, the
 pre-glued composition solves the Floer equation of the plumbed perturbation of neck length `2R`
 for `J`. -/
-theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart
+private theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart
     (ω : SymplecticForm V) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hpq : p ≠ q) (hR : 1 < R)
     (hζ : 0 < ζ.1) {J : AlmostComplexStructure V}
     (huF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
@@ -253,7 +247,7 @@ and let `R > 1`. At the image `ψ(φ_p(ζ))` under the plumbing map `ψ` of a po
 the Floer equation of the pair-of-pants datum of `Ha` for an almost complex structure `J`, the
 pre-glued composition solves the Floer equation of the plumbed perturbation of neck length `2R`
 for `J`. -/
-theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart
+private theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart
     (ω : SymplecticForm V) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHa : ∀ p, Periodic (Ha p) 1)
     (hHas : ∀ p, ContDiff ℝ 1 (uncurry (Ha p))) (hp : p ≠ inf) (hR : 1 < R) (hζ : 0 ≤ ζ.1)
     (hu' : DifferentiableAt ℝ u' (endChart p ζ)) {J : AlmostComplexStructure V}
