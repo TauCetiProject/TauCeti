@@ -39,6 +39,13 @@ two shift relations of `𝐅` and its symmetry in `a` and `b`.
 ## Main results
 
 * `Complex.hasDerivAt_regularizedGaussHypergeometric`: DLMF 15.5.1.
+* `Complex.regularizedGaussHypergeometric_shift_c_sub_one`,
+  `Complex.regularizedGaussHypergeometric_shift_a_add_one_c_add_one`,
+  `Complex.regularizedGaussHypergeometric_shift_c_add_one`,
+  `Complex.regularizedGaussHypergeometric_shift_a_sub_one_c_sub_one`,
+  `Complex.regularizedGaussHypergeometric_shift_a_sub_one_b_sub_one_c_sub_one`,
+  `Complex.regularizedGaussHypergeometric_shift_a_sub_one`:
+  first-order relations expressing a multiple of the derivative by a parameter shift.
 * `Complex.regularizedGaussHypergeometric_hypergeometricEquation`,
   `Complex.gaussHypergeometric_hypergeometricEquation`: the hypergeometric equation, DLMF 15.10.1.
 * `Complex.iteratedDeriv_regularizedGaussHypergeometric`: DLMF 15.5.2.
@@ -123,8 +130,9 @@ The derivative of `𝐅(a, b; c; ·)` is `a b 𝐅(a + 1, b + 1; c + 1; ·)`. Th
 express it, after multiplication by `z`, `1 - z` or `z (1 - z)`, through `𝐅(a, b; c; z)` and one
 function with shifted parameters. -/
 
-/-- Elimination of the derivative through `𝐅(a, b; c - 1; z)`. -/
-private theorem mul_shift_eq_c_sub_one (a b c z : ℂ) :
+/-- On the cut plane, the left side is `z` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a, b; c - 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_c_sub_one (a b c z : ℂ) :
     z * (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) =
       regularizedGaussHypergeometric a b (c - 1) z -
         (c - 1) * regularizedGaussHypergeometric a b c z := by
@@ -132,49 +140,54 @@ private theorem mul_shift_eq_c_sub_one (a b c z : ℂ) :
   rw [sub_add_cancel] at hc
   linear_combination a * regularizedGaussHypergeometric_shift_a a b c z - hc
 
-/-- Elimination of the derivative through `𝐅(a + 1, b; c + 1; z)`. -/
-private theorem one_sub_mul_shift_eq_a_add_one_c_add_one (a b c z : ℂ) :
+/-- On the cut plane, the left side is `1 - z` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a + 1, b; c + 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_a_add_one_c_add_one (a b c z : ℂ) :
     (1 - z) * (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) =
       a * regularizedGaussHypergeometric a b c z -
         a * (c - b) * regularizedGaussHypergeometric (a + 1) b (c + 1) z := by
   linear_combination -a * regularizedGaussHypergeometric_shift_a a b c z -
     a * regularizedGaussHypergeometric_shift_c_right (a + 1) b c z
 
-/-- Elimination of the derivative through `𝐅(a, b; c + 1; z)`. -/
-private theorem one_sub_mul_shift_eq_c_add_one (a b c z : ℂ) :
+/-- On the cut plane, the left side is `1 - z` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a, b; c + 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_c_add_one (a b c z : ℂ) :
     (1 - z) * (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) =
       (c - a) * (c - b) * regularizedGaussHypergeometric a b (c + 1) z +
         (a + b - c) * regularizedGaussHypergeometric a b c z := by
-  linear_combination one_sub_mul_shift_eq_a_add_one_c_add_one a b c z +
+  linear_combination regularizedGaussHypergeometric_shift_a_add_one_c_add_one a b c z +
     (c - b) * regularizedGaussHypergeometric_shift_c a b c z
 
-/-- Elimination of the derivative through `𝐅(a - 1, b; c - 1; z)`. -/
-private theorem mul_one_sub_mul_shift_eq_a_sub_one_c_sub_one (a b c z : ℂ) :
+/-- On the cut plane, the left side is `z (1 - z)` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a - 1, b; c - 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_a_sub_one_c_sub_one (a b c z : ℂ) :
     z * (1 - z) * (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) =
       regularizedGaussHypergeometric (a - 1) b (c - 1) z -
         (c - 1 - b * z) * regularizedGaussHypergeometric a b c z := by
   have ha := regularizedGaussHypergeometric_shift_a (a - 1) b (c - 1) z
   have hc := regularizedGaussHypergeometric_shift_c_right a b (c - 1) z
   simp only [sub_add_cancel] at ha hc
-  linear_combination (1 - z) * mul_shift_eq_c_sub_one a b c z - ha - z * hc
+  linear_combination (1 - z) * regularizedGaussHypergeometric_shift_c_sub_one a b c z - ha - z * hc
 
-/-- Elimination of the derivative through `𝐅(a - 1, b - 1; c - 1; z)`. -/
-private theorem mul_one_sub_mul_shift_eq_sub_one (a b c z : ℂ) :
+/-- On the cut plane, the left side is `z (1 - z)` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a - 1, b - 1; c - 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_a_sub_one_b_sub_one_c_sub_one (a b c z : ℂ) :
     z * (1 - z) * (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) =
       regularizedGaussHypergeometric (a - 1) (b - 1) (c - 1) z -
         (c - 1 - (a + b - 1) * z) * regularizedGaussHypergeometric a b c z := by
   have hb := regularizedGaussHypergeometric_shift_b (a - 1) (b - 1) (c - 1) z
   simp only [sub_add_cancel] at hb
-  linear_combination mul_one_sub_mul_shift_eq_a_sub_one_c_sub_one a b c z - hb
+  linear_combination regularizedGaussHypergeometric_shift_a_sub_one_c_sub_one a b c z - hb
 
-/-- Elimination of the derivative through `𝐅(a - 1, b; c; z)`. -/
-private theorem mul_one_sub_mul_shift_eq_a_sub_one (a b c z : ℂ) :
+/-- On the cut plane, the left side is `z (1 - z)` times the derivative of `𝐅(a, b; c; ·)`.
+This relation eliminates it through `𝐅(a - 1, b; c; z)`. -/
+theorem regularizedGaussHypergeometric_shift_a_sub_one (a b c z : ℂ) :
     z * (1 - z) * (a * b * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z) =
       (c - a) * regularizedGaussHypergeometric (a - 1) b c z -
         (c - a - b * z) * regularizedGaussHypergeometric a b c z := by
   have hc := regularizedGaussHypergeometric_shift_c (a - 1) b (c - 1) z
   simp only [sub_add_cancel] at hc
-  linear_combination mul_one_sub_mul_shift_eq_a_sub_one_c_sub_one a b c z + hc
+  linear_combination regularizedGaussHypergeometric_shift_a_sub_one_c_sub_one a b c z + hc
 
 /-! ### The hypergeometric equation -/
 
@@ -192,7 +205,8 @@ theorem regularizedGaussHypergeometric_hypergeometricEquation (a b c : ℂ) {z :
     exact deriv_regularizedGaussHypergeometric a b c hw
   rw [hev.deriv_eq, deriv_const_mul_field, deriv_regularizedGaussHypergeometric _ _ _ hz,
     deriv_regularizedGaussHypergeometric a b c hz]
-  have h := mul_one_sub_mul_shift_eq_sub_one (a + 1) (b + 1) (c + 1) z
+  have h :=
+    regularizedGaussHypergeometric_shift_a_sub_one_b_sub_one_c_sub_one (a + 1) (b + 1) (c + 1) z
   simp only [add_sub_cancel_right] at h
   linear_combination a * b * h
 
@@ -240,7 +254,7 @@ theorem hasDerivAt_cpow_mul_regularizedGaussHypergeometric (a b c : ℂ) (hz : z
   rw [show c - 2 = c - 1 - 1 by ring]
   refine h.congr_deriv ?_
   simp only [id, ← hp]
-  linear_combination z ^ (c - 1 - 1) * mul_shift_eq_c_sub_one a b c z
+  linear_combination z ^ (c - 1 - 1) * regularizedGaussHypergeometric_shift_c_sub_one a b c z
 
 /-- The first step of DLMF 15.5.6: `(d/dz)((1 - z)^{a + b - c} 𝐅(a, b; c; z))
 = (c - a) (c - b) (1 - z)^{a + b - c - 1} 𝐅(a, b; c + 1; z)`. -/
@@ -253,7 +267,8 @@ theorem hasDerivAt_one_sub_cpow_mul_regularizedGaussHypergeometric (a b c : ℂ)
     (hasDerivAt_regularizedGaussHypergeometric a b c hz)
   refine h.congr_deriv ?_
   simp only [id, ← mul_cpow_sub_one (slitPlane_ne_zero hz) (a + b - c)]
-  linear_combination (1 - z) ^ (a + b - c - 1) * one_sub_mul_shift_eq_c_add_one a b c z
+  linear_combination (1 - z) ^ (a + b - c - 1) *
+    regularizedGaussHypergeometric_shift_c_add_one a b c z
 
 /-- The first step of DLMF 15.5.7: `(d/dz)((1 - z) · (1 - z)^{a - 1} 𝐅(a, b; c; z))
 = -a (c - b) (1 - z)^{a - 1} 𝐅(a + 1, b; c + 1; z)`. -/
@@ -270,7 +285,7 @@ theorem hasDerivAt_one_sub_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (
   linear_combination
     -(a - 1) * regularizedGaussHypergeometric a b c z *
       mul_cpow_sub_one (slitPlane_ne_zero hz) (a - 1) +
-    (1 - z) ^ (a - 1) * one_sub_mul_shift_eq_a_add_one_c_add_one a b c z
+    (1 - z) ^ (a - 1) * regularizedGaussHypergeometric_shift_a_add_one_c_add_one a b c z
 
 /-- The derivative of `z ^ s (1 - z) ^ r 𝐅(a, b; c; z)`, with the lowest powers factored out. -/
 private theorem hasDerivAt_cpow_mul_one_sub_cpow_mul (a b c s r : ℂ) (hz : z ∈ slitPlane)
@@ -303,7 +318,7 @@ theorem hasDerivAt_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric 
   simp only [id, ← mul_cpow_sub_one (slitPlane_ne_zero hz) (c - a - 1),
     ← mul_cpow_sub_one (slitPlane_ne_zero hz₁) (a + b - c)]
   linear_combination z * z ^ (c - a - 1 - 1) * (1 - z) ^ (a + b - c - 1) *
-    mul_one_sub_mul_shift_eq_a_sub_one a b c z
+    regularizedGaussHypergeometric_shift_a_sub_one a b c z
 
 /-- The first step of DLMF 15.5.8:
 `(d/dz)((1 - z) · z^{c - 1} (1 - z)^{b - c} 𝐅(a, b; c; z))
@@ -321,7 +336,7 @@ theorem hasDerivAt_one_sub_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHyperge
   simp only [id, ← mul_cpow_sub_one (slitPlane_ne_zero hz) (c - 1),
     ← mul_cpow_sub_one (slitPlane_ne_zero hz₁) (b - c)]
   linear_combination z ^ (c - 1 - 1) * ((1 - z) * (1 - z) ^ (b - c - 1)) *
-    mul_one_sub_mul_shift_eq_a_sub_one_c_sub_one a b c z
+    regularizedGaussHypergeometric_shift_a_sub_one_c_sub_one a b c z
 
 /-- The first step of DLMF 15.5.9:
 `(d/dz)(z^{c - 1} (1 - z)^{a + b - c} 𝐅(a, b; c; z))
@@ -335,7 +350,7 @@ theorem hasDerivAt_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (a b
   rw [show c - 2 = c - 1 - 1 by ring]
   refine (hasDerivAt_cpow_mul_one_sub_cpow_mul a b c (c - 1) (a + b - c) hz hz₁).congr_deriv ?_
   linear_combination z ^ (c - 1 - 1) * (1 - z) ^ (a + b - c - 1) *
-    mul_one_sub_mul_shift_eq_sub_one a b c z
+    regularizedGaussHypergeometric_shift_a_sub_one_b_sub_one_c_sub_one a b c z
 
 /-! ### Higher derivatives of `𝐅` -/
 
