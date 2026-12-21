@@ -96,13 +96,13 @@ projection at `V`. -/
 theorem mapDomain_finiteProjectionAlgHom_quotientMk {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V)
     (μ : D(Γ, R)) :
     MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hUV)
-        (U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ) =
-      V.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ := by
+        ((QuotientTopGroup.mk U.toSubgroup).finiteProjectionAlgHom μ) =
+      (QuotientTopGroup.mk V.toSubgroup).finiteProjectionAlgHom μ := by
   -- The quotient map at `V` is the quotient map at `U` followed by the transition map.
-  have hq : V.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
+  have hq : (QuotientTopGroup.mk V.toSubgroup).toContinuousMap =
       (⟨QuotientGroup.mapOfLE hUV, continuous_of_discreteTopology⟩ :
         C(Γ ⧸ U.toSubgroup, Γ ⧸ V.toSubgroup)).comp
-        U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
+        (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext
     simp
   apply MonoidAlgebra.coeff_injective
@@ -117,7 +117,7 @@ compact group `Γ` to its completed group algebra `R[[Γ]]` whose projection to 
 (`proj_toCompletedGroupAlgebra`). -/
 def toCompletedGroupAlgebra : D(Γ, R) →ₐ[R] completedGroupAlgebra R Γ :=
   completedGroupAlgebra.lift R Γ
-    (fun U ↦ U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom)
+    (fun U ↦ (QuotientTopGroup.mk U.toSubgroup).finiteProjectionAlgHom)
     fun _ _ hUV μ ↦ mapDomain_finiteProjectionAlgHom_quotientMk hUV μ
 
 /-- The projection of `toCompletedGroupAlgebra μ` to the level `R[Γ ⧸ U]` is the finite algebra
@@ -125,7 +125,7 @@ projection of `μ` along the quotient map. -/
 @[simp]
 theorem proj_toCompletedGroupAlgebra (U : OpenNormalSubgroup Γ) (μ : D(Γ, R)) :
     completedGroupAlgebra.proj R Γ U (toCompletedGroupAlgebra μ) =
-      U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ :=
+      (QuotientTopGroup.mk U.toSubgroup).finiteProjectionAlgHom μ :=
   completedGroupAlgebra.proj_lift ..
 
 /-- The Dirac measure at `γ` goes to the group element `γ` of the completed group algebra. -/
@@ -143,7 +143,7 @@ theorem apply_eq_sum_coeff_proj_toCompletedGroupAlgebra {U : OpenNormalSubgroup 
     (hF : g ∘ (↑) = ⇑F) :
     μ F = ∑ a, g a * (completedGroupAlgebra.proj R Γ U (toCompletedGroupAlgebra μ)).coeff a := by
   have hF' : F = (equivFnOfDiscrete.symm g).comp
-      U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
+      (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext x
     simp [← hF]
   rw [hF', apply_comp_eq_sum_finiteProjection]
@@ -346,13 +346,13 @@ private theorem ofCompletedGroupAlgebra_apply_comp
     (g : Γ ⧸ U.toSubgroup → ℤ_[p]) :
     ofCompletedGroupAlgebra x
         ((ContinuousMap.equivFnOfDiscrete.symm g).comp
-          U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap) =
+          (QuotientTopGroup.mk U.toSubgroup).toContinuousMap) =
       completedCylinderSum x U g := by
   let φ : LocallyConstant Γ ℤ_[p] :=
     ⟨g ∘ (↑), (IsLocallyConstant.of_discrete g).comp_continuous
       QuotientGroup.continuous_mk⟩
   have hφ : (ContinuousMap.equivFnOfDiscrete.symm g).comp
-      U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
+      (QuotientTopGroup.mk U.toSubgroup).toContinuousMap =
       LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ := by
     ext
     simp [φ]
@@ -371,12 +371,13 @@ private theorem proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra
   intro a
   rw [proj_toCompletedGroupAlgebra, ContinuousMonoidHom.finiteProjectionAlgHom_coeff,
     finiteProjection_apply]
-  have hfib : U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap.fiberIndicator
+  have hfib : (QuotientTopGroup.mk U.toSubgroup).toContinuousMap.fiberIndicator
       (R := ℤ_[p]) a =
       (ContinuousMap.equivFnOfDiscrete.symm fun b ↦ if b = a then 1 else 0).comp
-        U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
+        (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext
     simp [fiberIndicator_apply]
+    congr
   rw [hfib, ofCompletedGroupAlgebra_apply_comp]
   rw [completedCylinderSum]
   calc
