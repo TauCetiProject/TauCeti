@@ -460,6 +460,13 @@ lemma neutralizationTorsorEquivalence_hom :
   exact BandedMorphism.equivalence_hom b (Sheaf.torsorPseudofunctorAbelianBanding A)
     (b.neutralizationToTorsors hS x)
 
+/-- The forward morphism of the neutralization equivalence preserves the band. -/
+instance neutralizationTorsorEquivalence_hom_bandPreserving :
+    BandPreserving b (Sheaf.torsorPseudofunctorAbelianBanding A)
+      (b.neutralizationTorsorEquivalence hS x).hom := by
+  rw [neutralizationTorsorEquivalence_hom]
+  infer_instance
+
 /-- The inverse equivalence also preserves the band. -/
 instance neutralizationTorsorEquivalence_inv_bandPreserving :
     BandPreserving (Sheaf.torsorPseudofunctorAbelianBanding A) b
