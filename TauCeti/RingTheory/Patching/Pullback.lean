@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Category.Ring.Pullback
+public import TauCeti.Algebra.Category.Ring.Pullback.Flat
 public import TauCeti.RingTheory.Patching.ExactSquare
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -44,7 +45,9 @@ theorem CategoryTheory.IsPullback.exactSquare_of_surjective
 
 variable [Algebra R C] [IsScalarTower R B C] [IsScalarTower R D C]
 
-/-- Middle exactness supplies compatible lifts, leaving only joint injectivity to check. -/
+/-- If the patching sequence tensored with `S` is exact in the middle, the base-changed
+square is a pullback in `CommRingCat` if and only if the diagonal map
+`S → (B ⊗[R] S) × (D ⊗[R] S)` is injective. -/
 theorem TauCeti.isPullback_rTensor_iff_of_exact
     (S : Type u) [CommRing S] [Algebra R S]
     (hex : Function.Exact (patchingDiagonal R B D S) (patchingDifference R B D C S)) :
@@ -90,7 +93,12 @@ theorem CategoryTheory.IsPullback.rTensor
         (AlgHom.id R S)).toRingHom)
       (CommRingCat.ofHom (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R D C)
         (AlgHom.id R S)).toRingHom) := by
-  obtain ⟨hi, he⟩ := TauCeti.isPullback_ofHom_iff_injective_and_exact.mp h
-  exact (isPullback_rTensor_iff_of_exact S
-    (exact_patchingDiagonal_patchingDifference_of_flat S he)).mpr
-      (injective_patchingDiagonal_of_injective S hi)
+  refine h.of_isPushout_of_flat (RingHom.flat_algebraMap_iff.mpr ‹Module.Flat R S›)
+    (CommRingCat.isPushout_tensorProduct R B S) (CommRingCat.isPushout_tensorProduct R D S)
+    (d := CommRingCat.ofHom (S := C ⊗[R] S) Algebra.TensorProduct.includeLeftRingHom)
+    ?_ ?_ ?_ ?_
+  · rw [← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq R B C]
+    convert CommRingCat.isPushout_tensorProduct R C S using 1
+    ext x
+    simp
+  all_goals ext x; simp
