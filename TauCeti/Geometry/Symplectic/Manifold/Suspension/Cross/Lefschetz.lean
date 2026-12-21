@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Surface
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.FixedPointIndex
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.PeriodCutoff
-import TauCeti.Dynamics.PeriodicPts.Finite
-import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract
 
 /-!
@@ -173,23 +171,12 @@ private theorem finsum_configurationCount_eq_coeff_ofPowerSeries_lefschetzZeta_o
           {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       (ofPowerSeries (N := Int.castAddHom ℝ) 1 (by simp) (f.lefschetzZeta k)).coeff n := by
   have := IsEuclideanNeighborhoodRetract.of_isManifold (M := M) I
-  have hper (i : ι) : x i ∈ periodicPts ψ := mk_mem_periodicPts (hd i) (hxd i)
-  -- The orbits of period at most `T` are finitely many.
-  have : Finite {i // d i ≤ T} := (finite_setOf_le_of_finite_ptsOfPeriod
-    (fun _ hm hmT ↦ hψT.finite_ptsOfPeriod ψ.continuous hm hmT)
-    (injective_of_existsUnique_iterate hper hrep) hxd hd).to_subtype
-  -- Below the cutoff, the pushforward of their orbit zeta function is the Lefschetz zeta function.
+  -- Below the cutoff, the pushforward of the orbit zeta function of the orbits of period at most
+  -- `T` is the Lefschetz zeta function.
   have hZ := mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration hxd hd
     hmin hrep k hψT hf
   rw [f.fixedPointIndexZeta_eq_lefschetzZeta, ← Int.cast_natCast (R := ℝ) T,
     mem_periodFiltration_intCast_add_one_iff] at hZ
-  -- Every periodic point of least period at most `T` lies on the orbit of some `x i`, whose least
-  -- period is that of the point.
-  have hcov (y : M) (hy : y ∈ periodicPts ψ) (hyT : minimalPeriod ψ y ≤ T) :
-      ∃ i : {i // d i ≤ T}, ∃ j, (⇑ψ)^[j] (x i) = y := by
-    obtain ⟨i, ⟨j, hj⟩, -⟩ := hrep y hy
-    refine ⟨⟨i, ?_⟩, j, hj⟩
-    rwa [← hmin i, ← minimalPeriod_apply_iterate (hper i) j, hj]
   rw [← sub_eq_zero.1 ((coeff_sub _ _ _).symm.trans (hZ n hn)), mapRingHom_apply, coeff_map]
   refine finsum_mem_congr rfl fun c hc ↦ ?_
   have hcT : timePeriodHom ψ c ≤ T := by
@@ -197,10 +184,8 @@ private theorem finsum_configurationCount_eq_coeff_ofPowerSeries_lefschetzZeta_o
     exact_mod_cast hn
   -- In a class of period at most `T`, the count only sees the orbit tori of these orbits.
   rw [AddMonoidHom.coe_ofClass, RingHom.id_apply,
-intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta_of_le
-      hJs hJV hJtame (fun i : {i // d i ≤ T} ↦ hxd i) (fun i ↦ hd i) (fun i ↦ hmin i) hcov
-      (fun i k j h ↦ Subtype.ext (eq_of_iterate_eq_of_existsUnique_iterate hper hrep h))
-      (fun i ↦ hwT i i.property) hψT hE hσc hσn k hcT]
+intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_orbitZeta_of_existsUnique_of_le
+      hJs hJV hJtame hxd hd hmin hrep hwT hψT hE hσc hσn k hcT]
 
 include hJs hJV hJtame hd hmin hrep hE hσc hσn hf hψT hwT in
 /-- **Below a period cutoff, Taubes's count on a suspension, summed over a period, is the

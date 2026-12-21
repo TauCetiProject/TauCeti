@@ -33,11 +33,11 @@ label that its linearized return map prescribes. For a class `g ∈ H₁(Y_φ; �
 most `C`, Taubes's count `Gr_J(χ (F_* g))` is the coefficient at `g` of the orbit zeta function of
 the closed orbits of `ψ` of period at most `C`, carried to `H₁(Y_φ; ℤ)` by `F⁻¹`
 (`TauCeti.SmoothMappingTorus.`
-`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq`).
-This combines the count of `X_ψ` below a cutoff
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta`).
+This combines the count of `X_ψ` below a cutoff, for one point on each periodic orbit of `ψ`
 (`TauCeti.SmoothMappingTorus.`
-`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_`
-`circleCrossHom_eq_coeff_orbitZeta_of_le`)
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_orbitZeta_of_existsUnique_`
+`of_le`)
 with the transport of orbit zeta functions along `F⁻¹`, which preserves time periods
 (`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_symm_congrDiffeotopy_of_finite`).
 
@@ -66,7 +66,7 @@ maps prescribe.
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.`
-  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq`:
+  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta`:
   the count on `X_ψ` in the class `χ (F_* g)` is a coefficient of the transported orbit zeta
   function.
 * `TauCeti.SmoothMappingTorus.`
@@ -130,7 +130,7 @@ count of the configurations of embedded `J`-holomorphic curves in the class `χ 
 coefficient at `g` of the orbit zeta function of the closed orbits of the `x i` with `d i ≤ C`,
 carried to `H₁(Y_φ; ℤ)` by `F⁻¹`. -/
 theorem
-    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq
+    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta
     {ι : Type*} {x : ι → M} {d : ι → ℕ} (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i))
     (hd : ∀ i, 0 < d i) (hmin : ∀ i, minimalPeriod ψ (x i) = d i)
     (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)
@@ -147,17 +147,11 @@ theorem
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff g := by
   set e := (congrDiffeotopy Φ hΦ le_rfl).toHomeomorph
-  have hper (i : ι) : x i ∈ periodicPts ψ := mk_mem_periodicPts (hd i) (hxd i)
   -- Finitely many orbits have period at most `C`.
   have : Finite {i // d i ≤ C} := (finite_setOf_le_of_finite_ptsOfPeriod
-    (fun _ hm hmC ↦ hψ.finite_ptsOfPeriod ψ.continuous hm hmC)
-    (injective_of_existsUnique_iterate hper hrep) hxd hd).to_subtype
-  have hcov (y : M) (hy : y ∈ periodicPts ψ) (hyC : minimalPeriod ψ y ≤ C) :
-      ∃ i : {i // d i ≤ C}, ∃ j, (⇑ψ)^[j] (x i) = y := by
-    obtain ⟨i, ⟨j, hj⟩, -⟩ := hrep y hy
-    refine ⟨⟨i, ?_⟩, j, hj⟩
-    rwa [← hmin i, ← minimalPeriod_apply_iterate (hper i) j, hj]
-  -- `F⁻¹` undoes `F` on homology, so `F_* g` has the time period of `g`.
+    (fun _ hm hmC ↦ hψ.finite_ptsOfPeriod ψ.continuous hm hmC) (injective_of_existsUnique_iterate
+      (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd).to_subtype
+  -- `F⁻¹` undoes `F` on homology, and `F` lies over the circle, so `F_* g` has the period of `g`.
   have hsymm : ContinuousMap.singularHomologyMap ℤ 1
       (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
         (ContinuousMap.singularHomologyMap ℤ 1 e.toContinuousMap g) = g := by
@@ -167,19 +161,13 @@ theorem
       (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap) := by
     rw [Diffeomorph.symm_toHomeomorph]
     exact LeftInverse.injective e.symm.singularHomologyMap_symm_apply_apply
-  have hN := DFunLike.congr_fun
-    (intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy Φ hΦ)
-    (ContinuousMap.singularHomologyMap ℤ 1 e.toContinuousMap g)
-  simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, hsymm] at hN
-  have hc : timePeriodHom ψ (ContinuousMap.singularHomologyMap ℤ 1 e.toContinuousMap g) ≤ C := by
-    rw [← intCast_intTimePeriodHom, ← hN, intCast_intTimePeriodHom]
-    exact hg
+  have hc : timePeriodHom ψ (ContinuousMap.singularHomologyMap ℤ 1 e.toContinuousMap g) ≤ C :=
+    (timePeriodHom_singularHomologyMap_of_forall_proj_eq _
+      (proj_congrDiffeotopy hΦ le_rfl) g).trans_le hg
   -- The count is a coefficient of the orbit zeta function of `ψ`, which `F⁻¹` transports.
   rw [
-intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta_of_le
-      hJs hJV hJtame (fun i : {i // d i ≤ C} ↦ hxd i) (fun i ↦ hd i) (fun i ↦ hmin i) hcov
-      (fun i k j h ↦ Subtype.ext (eq_of_iterate_eq_of_existsUnique_iterate hper hrep h))
-      (fun i ↦ hw (hxd i) (hmin i) i.property) hψ hE hσc hσn K hc,
+intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_orbitZeta_of_existsUnique_of_le
+      hJs hJV hJtame hxd hd hmin hrep (fun i hi ↦ hw (hxd i) (hmin i) hi) hψ hE hσc hσn K hc,
     ← mapRingHom_orbitZeta_symm_congrDiffeotopy_of_finite Φ hΦ (fun i : {i // d i ≤ C} ↦ hxd i)
       (fun i ↦ hd i) K, mapRingHom_apply]
   -- Read `g` as `F⁻¹_* (F_* g)`; the exponent map of the pushforward is `F⁻¹_*` as an additive map.
@@ -236,9 +224,10 @@ theorem configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congr
   have hd' (o : _) := minimalPeriod_pos_of_mem_periodicPts (hx' o)
   -- Both counts are coefficients at `g` of orbit zeta functions which agree below the cutoff.
   refine Int.cast_injective (α := ℚ) ?_
-  rw [intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq
+  rw [
+    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta
       hJs hJV hJtame hw hE hσc hσn Φ hΦ hψ hxd hd (fun _ ↦ rfl) hrep ℚ hg,
-    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq
+    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta
       hJs' hJV' hJtame' hw' hE hσc hσn Φ' hΦ' hψ' hxd' hd' (fun _ ↦ rfl) hrep' ℚ hg,
     ← sub_eq_zero, ← coeff_sub]
   refine mem_periodFiltration.1
