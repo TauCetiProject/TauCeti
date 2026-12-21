@@ -540,6 +540,7 @@ preimage in the quadrant are less than one. -/
 @[simp]
 theorem mem_roundedSquare_iff {w : EuclideanHalfSpace (1 + 1)} :
     w ∈ roundedSquare ↔ ((ρ₀).symm w).1.val 0 < 1 ∧ ((ρ₀).symm w).2.val 0 < 1 := by
+  -- Membership in the open set `roundedSquare` is membership in its carrier, the image under `ρ₀`.
   change w ∈ ρ₀ '' _ ↔ _
   rw [← (ρ₀).preimage_symm, Set.mem_preimage, Set.mem_prod, SetLike.mem_coe, SetLike.mem_coe,
     mem_normalIioOpens, mem_normalIioOpens]

@@ -492,10 +492,15 @@ theorem congrHomeomorph_symm (h : m = n) : (congrHomeomorph h).symm = congrHomeo
 variable (k : WithTop ℕ∞)
 
 /-- Reindexing a Euclidean half-space along an equality of dimensions, as a `C^k`
-diffeomorphism. -/
+diffeomorphism.
+
+The body is exposed so that its underlying homeomorphism is `congrHomeomorph h` by definition:
+charted spaces transported along `congrHomeomorph h` and their `IsManifold` instances, transported
+along `congrDiffeomorph k h`, then agree as instances. -/
 @[expose] noncomputable def congrDiffeomorph (h : m = n) :
     EuclideanHalfSpace m ≃ₘ^k⟮𝓡∂ m, 𝓡∂ n⟯ EuclideanHalfSpace n where
   toEquiv := (congrHomeomorph h).toEquiv
+  -- Along `rfl`, reindexing is the identity (`congrHomeomorph_rfl`).
   contMDiff_toFun := by
     subst h
     simpa using contMDiff_id
@@ -513,6 +518,18 @@ theorem toHomeomorph_congrDiffeomorph (h : m = n) :
 @[simp]
 theorem coe_congrDiffeomorph (h : m = n) : ⇑(congrDiffeomorph k h) = congrHomeomorph h :=
   (rfl)
+
+/-- Reindexing along `rfl` is the identity diffeomorphism. -/
+@[simp]
+theorem congrDiffeomorph_rfl : congrDiffeomorph k (rfl : m = m) = Diffeomorph.refl (𝓡∂ m) _ k :=
+  Diffeomorph.ext fun x ↦ by simp
+
+/-- The inverse of reindexing along `h` is reindexing along `h.symm`. -/
+@[simp]
+theorem congrDiffeomorph_symm (h : m = n) :
+    (congrDiffeomorph k h).symm = congrDiffeomorph k h.symm := by
+  subst h
+  exact Diffeomorph.ext fun x ↦ by simp [← Diffeomorph.coe_toHomeomorph]
 
 end Reindexing
 
