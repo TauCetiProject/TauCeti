@@ -569,13 +569,25 @@ def pullbackRingEquiv : (f : A →+* C).pullback (g : B →+* C) ≃+* f.pullbac
     ext x
     simp only [RingHom.mem_pullback, Subalgebra.mem_toSubring, mem_pullback_iff, coe_toRingHom])
 
+/-- Passing from the ring pullback to the algebra pullback preserves the underlying pair. -/
+@[simp]
+theorem coe_pullbackRingEquiv_apply (x : (f : A →+* C).pullback (g : B →+* C)) :
+    (f.pullbackRingEquiv g x : A × B) = (x : A × B) :=
+  RingEquiv.coe_subringCongr_apply _ x
+
+/-- Passing from the algebra pullback to the ring pullback preserves the underlying pair. -/
+@[simp]
+theorem coe_pullbackRingEquiv_symm_apply (x : f.pullback g) :
+    ((f.pullbackRingEquiv g).symm x : A × B) = (x : A × B) := by
+  rw [← coe_pullbackRingEquiv_apply f g, RingEquiv.apply_symm_apply]
+
 /-- The comparison of ring and algebra pullbacks respects the first projection. -/
 @[simp]
 theorem pullbackFst_comp_pullbackRingEquiv :
     (f.pullbackFst g : f.pullback g →+* A).comp (f.pullbackRingEquiv g) =
       (f : A →+* C).pullbackFst (g : B →+* C) := by
   refine RingHom.ext fun x ↦ (pullbackFst_apply f g (f.pullbackRingEquiv g x)).trans ?_
-  exact congrArg Prod.fst (RingEquiv.coe_subringCongr_apply _ x)
+  exact congrArg Prod.fst (coe_pullbackRingEquiv_apply f g x)
 
 /-- The comparison of ring and algebra pullbacks respects the second projection. -/
 @[simp]
@@ -583,6 +595,6 @@ theorem pullbackSnd_comp_pullbackRingEquiv :
     (f.pullbackSnd g : f.pullback g →+* B).comp (f.pullbackRingEquiv g) =
       (f : A →+* C).pullbackSnd (g : B →+* C) := by
   refine RingHom.ext fun x ↦ (pullbackSnd_apply f g (f.pullbackRingEquiv g x)).trans ?_
-  exact congrArg Prod.snd (RingEquiv.coe_subringCongr_apply _ x)
+  exact congrArg Prod.snd (coe_pullbackRingEquiv_apply f g x)
 
 end AlgHom

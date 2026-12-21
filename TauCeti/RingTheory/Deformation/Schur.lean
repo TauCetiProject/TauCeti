@@ -27,8 +27,6 @@ onto `𝔽₅`.
 
 ## Main results
 
-* `MonoidHom.IsSchur.exists_mem_ker_map_conj_eq`: over a coefficient ring whose units surject onto
-  those of `k`, two lifts of a Schur representation that are conjugate are strictly conjugate.
 * `TauCeti.Deformation.StrictClass.mk_eq_mk_iff_of_isSchur`: two lifts of a Schur residual
   representation to an object of `C_Λ` have the same strict class exactly when they are conjugate
   by some invertible matrix.
