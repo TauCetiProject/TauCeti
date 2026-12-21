@@ -54,10 +54,9 @@ theorem mul_volume_lt_dyadicMaximalFunction_le_setLIntegral (f : (ι → ℝ) �
       hlt.trans_le (setLAverage_le_dyadicMaximalFunction f hy)
     refine lt_dyadicMaximalFunction_iff.2 ⟨k, m, hxQ, ?_⟩
     have havg : ⨍⁻ y in dyadicCube k m, ‖g y‖ₑ ∂volume =
-        ⨍⁻ y in dyadicCube k m, ‖f y‖ₑ ∂volume := by
-      simp only [laverage_eq, eNorm_eq_self]; congr 1
-      exact setLIntegral_congr_fun (measurableSet_dyadicCube k m) fun y hy ↦
-        indicator_of_mem (hQU hy) _
+        ⨍⁻ y in dyadicCube k m, ‖f y‖ₑ ∂volume :=
+      setLAverage_congr_fun (measurableSet_dyadicCube k m) fun y hy ↦ by
+        simp only [eNorm_eq_self, g, indicator_of_mem (hQU hy)]
     rwa [havg]
   calc t * volume U
       ≤ t * volume {x | t < dyadicMaximalFunction g x} :=
@@ -95,13 +94,11 @@ theorem volume_setOf_lt_dyadicMaximalFunction_ne_top {f : (ι → ℝ) → F} {p
 theorem exists_measurable_le_dyadicMaximalFunction_eq (f : (ι → ℝ) → F) :
     ∃ v : (ι → ℝ) → ℝ≥0∞, Measurable v ∧ (∀ x, v x ≤ ‖f x‖ₑ) ∧
       dyadicMaximalFunction v = dyadicMaximalFunction f := by
-  choose u hum hule hueq using fun q : ℤ × (ι → ℤ) ↦
-    exists_measurable_le_lintegral_eq (volume.restrict (dyadicCube q.1 q.2)) (fun x ↦ ‖f x‖ₑ)
-  refine ⟨fun x ↦ ⨆ q, u q x, Measurable.iSup hum, fun x ↦ iSup_le fun q ↦ hule q x, ?_⟩
-  funext x; simp only [dyadicMaximalFunction_def, eNorm_eq_self, laverage_eq]; congr 1; ext k
-  congr 1; exact le_antisymm (lintegral_mono fun y ↦ iSup_le fun q ↦ hule q y)
-    ((hueq (k, dyadicIndex k x)).le.trans
-      (lintegral_mono fun y ↦ le_iSup (fun q ↦ u q y) (k, dyadicIndex k x)))
+  obtain ⟨v, hvm, hvle, hv⟩ :=
+    exists_measurable_le_forall_setLIntegral_eq volume (fun x ↦ ‖f x‖ₑ)
+  exact ⟨v, hvm, hvle, funext fun x ↦ by
+    simp only [dyadicMaximalFunction_def, eNorm_eq_self, laverage_eq, Measure.restrict_apply_univ,
+      hv]⟩
 
 /-- **Strong type `(p, p)` of the dyadic maximal function.** For `1 < p < ∞` and `f : (ι → ℝ) → F`,
 `∫⁻ x, dyadicMaximalFunction f x ^ p ≤ ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p`. -/
@@ -134,4 +131,3 @@ theorem lintegral_dyadicMaximalFunction_sq_le (f : (ι → ℝ) → F) :
   simpa only [hc, ENNReal.rpow_two] using h
 
 end TauCeti
-
