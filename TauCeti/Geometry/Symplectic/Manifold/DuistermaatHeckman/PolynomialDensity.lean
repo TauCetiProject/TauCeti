@@ -318,7 +318,8 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity 
   have : Nonempty (L₀ → M) := ⟨i₀⟩
   choose! i hi hiG hiμ τ hτ hτσ using fun c (hc : c ∈ {c | (φ c : StrongDual ℝ E) ∈ U}) ↦
     h.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic hσ (B.ofDual hRB)
-      (isProperMap_apply_basis B hRB hμp) hU' hreg hm hi₀ hi₀G hi₀μ hc
+      (isProperMap_apply_basis B hRB hμp) (fun x hx ↦ hreg x (hU'.segment_subset hc hx)) hm hi₀
+      hi₀G hi₀μ
   -- The reduced volumes are polynomial, and they are the density.
   let _ : MeasurableSpace (MulAction.orbitRel.Quotient G L₀) := borel _
   have : BorelSpace (MulAction.orbitRel.Quotient G L₀) := ⟨rfl⟩

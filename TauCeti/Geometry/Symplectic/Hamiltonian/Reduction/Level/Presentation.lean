@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Star
+public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
@@ -35,10 +35,11 @@ structure of the quotient manifold theorem. This file shows:
   of itself
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq`).
 * **One presentation for all the levels.** For a compact `G` and a proper `μ`, a presentation of
-  the level over `c₀` presents every level over a set of regular values star-shaped around `c₀`,
-  through the equivariant transport of levels along segments
+  the level over `c₀` presents the level over every `c` joined to `c₀` by a segment of regular
+  values, through the equivariant transport of levels along that segment
   (`TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`). So the
-  reduced spaces over such a set are all the one orbit space `Z ⧸ G`, with varying reduced forms
+  reduced spaces over a set of regular values star-shaped around `c₀` are all the one orbit space
+  `Z ⧸ G`, with varying reduced forms
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic`).
 
 ## Main results
@@ -49,8 +50,8 @@ The results are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
   the orbit space of a presentation of a level.
 * `exists_equivariant_isSmoothEmbedding_range_eq`: a free level presents itself.
 * `exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic`: a presentation of the level
-  over `c₀` presents every level over a set of regular values star-shaped around `c₀`, with
-  symplectic reduced forms on its orbit space.
+  over `c₀` presents the level over `c` when the segment `[c₀, c]` consists of regular values,
+  with a symplectic reduced form on its orbit space.
 
 ## References
 
@@ -168,25 +169,23 @@ theorem exists_equivariant_isSmoothEmbedding_range_eq [T2Space M] [ProperSMul G 
     h.isSmoothEmbedding_coe_levelSubMulAction hreg hm, h.coe_smul_levelMulAction h.apply_smul_eq,
     by rw [Subtype.range_coe, h.coe_levelSubMulAction]⟩
 
-/-- **One presentation of a level presents all the levels over a star-shaped set of regular
-values.** Let `G` be compact and `μ` proper, read in a basis `b` of `𝔤`, with `dμ` surjective over
-a set `U` of values star-shaped around `c₀`. Let `G` act smoothly, freely and properly on a manifold
-`Z`, presented as the level `μ⁻¹(c₀)` by a `G`-equivariant smooth embedding `i₀`. Then for every
-`c ∈ U` the equivariant transport of levels along the segment `[c₀, c]` gives a `G`-equivariant
-smooth embedding `i : Z → M` onto the level `μ⁻¹(c)`, and the orbit space `Z ⧸ G` carries a
-symplectic form `τ` with `π^* τ = i^* σ` for the orbit map `π : Z → Z ⧸ G`: the reduced space
-`μ⁻¹(c) / G` is `Z ⧸ G` with the form `τ`. -/
+/-- **One presentation of a level presents the levels joined to it by regular values.** Let `G`
+be compact and `μ` proper, read in a basis `b` of `𝔤`, with `dμ` surjective over the segment
+`[c₀, c]` of values. Let `G` act smoothly, freely and properly on a manifold `Z`, presented as the
+level `μ⁻¹(c₀)` by a `G`-equivariant smooth embedding `i₀`. Then the equivariant transport of
+levels along the segment `[c₀, c]` gives a `G`-equivariant smooth embedding `i : Z → M` onto the
+level `μ⁻¹(c)`, and the orbit space `Z ⧸ G` carries a symplectic form `τ` with `π^* τ = i^* σ` for
+the orbit map `π : Z → Z ⧸ G`: the reduced space `μ⁻¹(c) / G` is `Z ⧸ G` with the form `τ`. -/
 theorem exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic [T2Space M]
     [CompactSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) {ι : Type*} [Finite ι]
     (b : Basis ι ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
-    {c₀ : Module.Dual ℝ (GroupLieAlgebra I G)} {U : Set (Module.Dual ℝ (GroupLieAlgebra I G))}
-    (hU : StarConvex ℝ c₀ U) (hreg : ∀ x, μ x ∈ U → Surjective (h.differential x)) {m : ℕ}
+    {c₀ c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hreg : ∀ x, μ x ∈ segment ℝ c₀ c → Surjective (h.differential x)) {m : ℕ}
     (hm : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = m) {Z : Type*} [TopologicalSpace Z]
     [ChartedSpace (Fin m → ℝ) Z] [IsManifold 𝓘(ℝ, Fin m → ℝ) ∞ Z] [MulAction G Z]
     [ContMDiffSMul I 𝓘(ℝ, Fin m → ℝ) ∞ G Z] [ProperSMul G Z] [IsCancelSMul G Z] {i₀ : Z → M}
     (hi₀ : Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin m → ℝ) I' ∞ i₀)
-    (hi₀G : ∀ (g : G) z, i₀ (g • z) = g • i₀ z) (hi₀μ : range i₀ = μ ⁻¹' {c₀})
-    {c : Module.Dual ℝ (GroupLieAlgebra I G)} (hc : c ∈ U) :
+    (hi₀G : ∀ (g : G) z, i₀ (g • z) = g • i₀ z) (hi₀μ : range i₀ = μ ⁻¹' {c₀}) :
     letI := ProperSMul.orbitRelQuotientChartedSpace I G 𝓘(ℝ, Fin m → ℝ) Z
     ∃ (i : Z → M) (hi : Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin m → ℝ) I' ∞ i),
       (∀ (g : G) z, i (g • z) = g • i z) ∧ range i = μ ⁻¹' {c} ∧
@@ -200,17 +199,14 @@ theorem exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic [T2Space 
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : SigmaCompactSpace M := hμp.sigmaCompactSpace
   let _ := ProperSMul.orbitRelQuotientChartedSpace I G 𝓘(ℝ, Fin m → ℝ) Z
-  -- The segment from `c₀` to `c` consists of regular values.
-  have hseg (x : M) (hx : μ x ∈ segment ℝ c₀ c) : Surjective (h.differential x) :=
-    hreg x (hU.segment_subset hc hx)
-  have hreg₁ (x : M) (hx : μ x = c) := hseg x (hx ▸ right_mem_segment ℝ _ _)
+  have hreg₁ (x : M) (hx : μ x = c) := hreg x (hx ▸ right_mem_segment ℝ _ _)
   -- Carry `Z` onto the level `μ⁻¹(c)` by an equivariant diffeomorphism.
   let _ := h.levelSubMulActionChartedSpace c hreg₁ hm
   let _ := h.levelMulAction c h.apply_smul_eq
   have := h.isManifold_levelSubMulAction hreg₁ hm
   have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg₁ hm
   obtain ⟨e, -, he, -⟩ := h.toIsMomentMap.exists_equivariant_diffeomorph_and_homotopy
-    h.apply_smul_eq b hμp hseg hi₀ hemb hi₀G (h.coe_smul_levelMulAction h.apply_smul_eq) hi₀μ
+    h.apply_smul_eq b hμp hreg hi₀ hemb hi₀G (h.coe_smul_levelMulAction h.apply_smul_eq) hi₀μ
     (by rw [Subtype.range_coe, h.coe_levelSubMulAction])
   have hi := isSmoothEmbedding_comp_diffeomorph e hemb
   have hiG (g : G) (z : Z) : (Subtype.val ∘ e) (g • z) = g • (Subtype.val ∘ e) z := by
