@@ -44,7 +44,7 @@ private theorem exists_sum_cochainsMap_eq (j : ∀ i, Hom R H (N i) M) (p : ∀ 
   classical
   induction n with
   | zero =>
-    simp only [cochainsMap_zero]
+    simp only [cochainsMap_zero, Hom.coe_toLinearMap]
     exact h c
   | succ n ih =>
     simp only [cochainsMap_succ]
@@ -58,7 +58,8 @@ private theorem exists_sum_cochainsMap_eq (j : ∀ i, Hom R H (N i) M) (p : ∀ 
     | tmul c x =>
       obtain ⟨s, hs⟩ := ih c
       refine ⟨s, fun t ht ↦ ?_⟩
-      exact (TensorProduct.sum_tmul t _ x).symm.trans (congrArg (· ⊗ₜ[R] x) (hs t ht))
+      simp only [LinearMap.rTensor_tmul]
+      rw [← TensorProduct.sum_tmul, hs t ht]
 
 /-- The summands reconstruct an element once the finite sum includes its support. -/
 private theorem exists_sum_directSumComponent [DecidableEq ι] :

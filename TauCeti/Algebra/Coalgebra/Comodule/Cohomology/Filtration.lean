@@ -81,7 +81,7 @@ private theorem exists_cochainsMap_subtype_eq {ι : Type*} (F : ι → Subcomodu
       rw [map_add, key, key, hc', hd']
     | tmul c x =>
       obtain ⟨i, c', hc'⟩ := ih c
-      exact ⟨i, c' ⊗ₜ[R] x, congrArg (· ⊗ₜ[R] x) hc'⟩
+      exact ⟨i, c' ⊗ₜ[R] x, by rw [LinearMap.rTensor_tmul, hc']⟩
 
 /-- **A directed union of subcomodules without cohomology in degree `n + 1` has no cohomology in
 this degree.** -/
