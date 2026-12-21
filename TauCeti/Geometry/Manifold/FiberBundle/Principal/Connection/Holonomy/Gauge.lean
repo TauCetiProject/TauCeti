@@ -303,7 +303,7 @@ def flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b 
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     (A : flatConnectionForms G P IB IG hβ) : FundamentalGroup B b →* G :=
   WithHorizontalLeafTopology.holonomy
-    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj
       ((mem_flatConnectionForms_iff hβ).1 A.property).1
       ((mem_flatConnectionForms_iff hβ).1 A.property).2) x₀ hx₀
 
@@ -433,7 +433,7 @@ theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅
     flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
   rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
   exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
 
