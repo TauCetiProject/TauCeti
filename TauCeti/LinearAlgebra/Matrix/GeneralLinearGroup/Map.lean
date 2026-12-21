@@ -390,25 +390,27 @@ theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [Field K] [Field R] [Al
   rw [← mul_assoc, ← map_mul, hs]
   exact GeneralLinearGroup.scalar_commute _ _
 
-/-- Restrict a gauge equation along a map intertwining both coefficient actions. -/
-theorem map_gauge_of_commute {K R S T n : Type*} [CommRing K] [CommRing R] [CommRing S] [CommRing T]
+/-- Transport a matrix equation along an algebra homomorphism intertwining the automorphisms. -/
+theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
+    [CommRing K] [CommRing R] [CommRing S] [CommRing T]
     [Algebra K R] [Algebra K S] [Algebra K T] [Fintype n] [DecidableEq n]
     (ρ : S →ₐ[K] T) (σS : S ≃ₐ[K] S) (σT : T ≃ₐ[K] T) (ιR : R →ₐ[K] S) (ιT : R →ₐ[K] T)
-    (hσ : ∀ x, ρ (σS x) = σT (ρ x)) (hι : ∀ x, ρ (ιR x) = ιT x)
+    (hσ : Function.Semiconj ρ σS σT) (hι : ∀ x, ρ (ιR x) = ιT x)
     {A : GL n R} {C : GL n K} {F : GL n S}
     (hF : GeneralLinearGroup.map σS.toRingEquiv.toRingHom F *
       GeneralLinearGroup.map (algebraMap K S) C = GeneralLinearGroup.map ιR.toRingHom A * F) :
-    GeneralLinearGroup.map σT.toRingEquiv.toRingHom (GeneralLinearGroup.map ρ.toRingHom F) *
+    GeneralLinearGroup.map (σT : T →+* T) (GeneralLinearGroup.map ρ.toRingHom F) *
       GeneralLinearGroup.map (algebraMap K T) C =
       GeneralLinearGroup.map ιT.toRingHom A * GeneralLinearGroup.map ρ.toRingHom F := by
+  have hσ' : ρ.toRingHom.comp σS.toRingEquiv.toRingHom =
+      σT.toRingEquiv.toRingHom.comp ρ.toRingHom := RingHom.ext fun x => hσ x
   have h := congrArg (GeneralLinearGroup.map ρ.toRingHom) hF
-  rw [map_mul, map_mul,
-    map_map_of_comp_eq _ _ (σT.toRingEquiv.toRingHom.comp ρ.toRingHom) (RingHom.ext hσ),
+  rw [map_mul, map_mul, map_map_of_comp_eq _ _ _ hσ',
     map_map_of_comp_eq _ ρ.toRingHom _ (AlgHom.comp_algebraMap ρ),
     map_map_of_comp_eq _ _ _ (RingHom.ext hι),
     ← map_map_of_comp_eq ρ.toRingHom σT.toRingEquiv.toRingHom
       (σT.toRingEquiv.toRingHom.comp ρ.toRingHom) rfl] at h
-  exact h
+  simpa only [RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom] using h
 
 end Matrix.GeneralLinearGroup
 

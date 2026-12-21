@@ -114,32 +114,50 @@ def ofConstant (q : ℂˣ) (C : GL n ℂ) :
 
 end BirkhoffEndpointData
 
-/-- The local `q`-difference system obtained by restricting a rational system to `0`.
-Exposed so that `(localizeAtZero q A).size` reduces to `n`. -/
-@[expose] def localizeAtZero (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
+/-- The local `q`-difference system obtained by restricting a rational system to `0`. -/
+def localizeAtZero (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
     MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
   ⟨n, GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A⟩
 
+theorem localizeAtZero_eq (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
+    localizeAtZero q A = ⟨n, GeneralLinearGroup.map (meromorphicGerms.ofRatFunc 0).toRingHom A⟩ :=
+  (rfl)
+
 @[simp] theorem localizeAtZero_size (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
-    (localizeAtZero q A).size = n := (rfl)
+    (localizeAtZero q A).size = n :=
+  congrArg MatrixDifferenceSystem.size (localizeAtZero_eq q A)
 
 @[simp] theorem localizeAtZero_matrix (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
-    (localizeAtZero q A).matrix =
-      GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A := (rfl)
-/-- The reversed local `q`-difference system at `∞` in coordinate `w = z⁻¹`.
-Exposed so that `(localizeAtInftyReversed q A).size` reduces to `n`. -/
-@[expose] def localizeAtInftyReversed (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
+    cast (congrArg (fun m => GL (Fin m) (meromorphicGerms ℂ 0)) (localizeAtZero_size q A))
+        (localizeAtZero q A).matrix =
+      GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A := by
+  unfold localizeAtZero
+  rfl
+
+/-- The reversed local `q`-difference system at `∞` in coordinate `w = z⁻¹`. -/
+def localizeAtInftyReversed (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
     MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
   ⟨n, MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
           (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A)⟩
 
+theorem localizeAtInftyReversed_eq (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
+    localizeAtInftyReversed q A =
+      ⟨n, MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
+          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A)⟩ := (rfl)
+
 @[simp] theorem localizeAtInftyReversed_size (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
-    (localizeAtInftyReversed q A).size = n := (rfl)
+    (localizeAtInftyReversed q A).size = n :=
+  congrArg MatrixDifferenceSystem.size (localizeAtInftyReversed_eq q A)
 
 @[simp] theorem localizeAtInftyReversed_matrix (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
-    (localizeAtInftyReversed q A).matrix =
+    cast (congrArg (fun m => GL (Fin m) (meromorphicGerms ℂ 0))
+        (localizeAtInftyReversed_size q A))
+        (localizeAtInftyReversed q A).matrix =
       MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
-          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A) := (rfl)
+          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A) := by
+  unfold localizeAtInftyReversed
+  rfl
+
 private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) (RatFunc ℂ)}
     {GInf : GL (Fin n) (meromorphicGerms ℂ 0)} {DInf : GL (Fin n) ℂ}
     (hGInf : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom GInf *
@@ -165,9 +183,29 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
   have hs : (meromorphicGerms.rescale q).symm = meromorphicGerms.rescale q⁻¹ := by
     rw [map_inv, AlgEquiv.aut_inv]
   rw [← hs]
-  -- The matrix map of the inverse ring equivalence and that of the inverse algebra
-  -- equivalence use the same underlying function.
-  exact he
+  simpa only [σ, M, ← RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, GeneralLinearGroup.val_map_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using he
+
+private theorem exists_generalLinearGroup_of_horizontal {S : Type*} [Field S] [Algebra ℂ S]
+    {n : Type*} [Fintype n] [DecidableEq n]
+    (ρ : S →ₐ[ℂ] meromorphicGerms ℂ 0) (ι : RatFunc ℂ →ₐ[ℂ] S) (σ : S ≃ₐ[ℂ] S)
+    {A : GL n (RatFunc ℂ)} {C : GL n ℂ} {G : GL n (meromorphicGerms ℂ 0)}
+    {H : Matrix n n S} (hg : H.map ρ = G.val)
+    (hH : H.map σ * (C.val.map (algebraMap ℂ (RatFunc ℂ))).map ι = A.val.map ι * H) :
+    ∃ F : GL n S,
+      GeneralLinearGroup.map σ.toRingEquiv.toRingHom F *
+          GeneralLinearGroup.map (algebraMap ℂ S) C =
+        GeneralLinearGroup.map ι.toRingHom A * F := by
+  have hu : IsUnit H.det := by
+    rw [← Matrix.isUnit_det_map_iff ρ, hg]
+    exact Matrix.isUnits_det_units G
+  refine ⟨GeneralLinearGroup.mk'' H hu, Units.ext ?_⟩
+  simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
+    at hH
+  simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'',
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom] using hH
 
 private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {C₀ : GL (Fin n) ℂ} {G₀ : GL (Fin n) (meromorphicGerms ℂ 0)}
@@ -184,20 +222,12 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
     simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
     have h := congrArg Units.val (GeneralLinearGroup.map_inv_mul_eq_mul_inv
       (mul_inv_eq_iff_eq_mul.mp hG₀))
-    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply] at h
-    -- The ring hom and algebra equivalence of the germ rescaling have the same function.
-    exact h
+    simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply, RingEquiv.coe_toRingHom,
+      AlgEquiv.coe_toRingEquiv, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
   obtain ⟨H, ⟨hg, hH⟩, _⟩ := existsUnique_horizontalOnPlane_of_ratFunc hq
     _ _ (Matrix.isUnits_det_units A) _ hH₀
-  have hu : IsUnit H.det := by
-    rw [← Matrix.isUnit_det_map_iff germAtZero, hg]
-    exact Matrix.isUnits_det_units G₀⁻¹
-  refine ⟨GeneralLinearGroup.mk'' H hu, Units.ext ?_⟩
-  simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
-    at hH
-  -- The value of `mk'' H hu` is `H`, and the values of the GL map and product are the
-  -- entrywise matrix map and matrix product. The rescaling ring hom has the same function.
-  exact hH
+  exact exists_generalLinearGroup_of_horizontal germAtZero restrictRatFuncPlane (rescalePlane q)
+    hg hH
 
 private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {DInf : GL (Fin n) ℂ} {GInf : GL (Fin n) (meromorphicGerms ℂ 0)}
@@ -219,15 +249,8 @@ private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : 
     _ (by
       rw [Matrix.isUnit_det_map_iff]
       exact (Matrix.isUnits_det_units DInf⁻¹)) _ _ hHInf0
-  have hu : IsUnit H.det := by
-    rw [← Matrix.isUnit_det_map_iff germAtInfty, hg]
-    exact Matrix.isUnits_det_units GInf⁻¹
-  refine ⟨GeneralLinearGroup.mk'' H hu, Units.ext ?_⟩
-  simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
-    at hH
-  -- Taking the values of `mk''`, the GL maps and the products gives the matrix equation `hH`.
-  -- The rescaling ring hom acts entrywise by the same function as the algebra equivalence.
-  exact hH
+  exact exists_generalLinearGroup_of_horizontal germAtInfty restrictRatFuncComplZero
+    (rescaleComplZero q) hg hH
 
 /-- For `q : ℂˣ` with `‖(q : ℂ)‖ < 1`, every rational system regular singular at `0` and `∞` admits
 annulus-normalized `BirkhoffEndpointData`: the spectra of `C₀` and `CInf⁻¹` both lie in
@@ -239,12 +262,14 @@ theorem exists_birkhoffEndpointData_of_isRegularSingular {q : ℂˣ} (hq : ‖(q
     ∃ d : BirkhoffEndpointData q A,
       (∀ a ∈ spectrum ℂ d.C₀.val, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1) ∧
       (∀ a ∈ spectrum ℂ d.CInf⁻¹.val, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1) := by
-  obtain ⟨G₀, C₀, hG₀, hspec₀⟩ :=
-    MatrixDifferenceSystem.exists_gauge_ofConstant_of_isRegularSingular hq
-      ⟨n, GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A⟩ h0
-  obtain ⟨GInf, DInf, hGInf, hspecInf⟩ :=
-    MatrixDifferenceSystem.exists_gauge_ofConstant_of_isRegularSingular hq
-      (localizeAtInftyReversed q A) hInf
+  have hZero := MatrixDifferenceSystem.exists_gauge_ofConstant_of_isRegularSingular hq
+    (localizeAtZero q A) h0
+  have hInfty := MatrixDifferenceSystem.exists_gauge_ofConstant_of_isRegularSingular hq
+    (localizeAtInftyReversed q A) hInf
+  rw [localizeAtZero_eq] at hZero
+  rw [localizeAtInftyReversed_eq] at hInfty
+  obtain ⟨G₀, C₀, hG₀, hspec₀⟩ := hZero
+  obtain ⟨GInf, DInf, hGInf, hspecInf⟩ := hInfty
   obtain ⟨F₀, hF₀⟩ := extendEndpointZero hq
     (MatrixDifferenceSystem.map_mul_mul_inv_eq_of_gauge_eq_ofConstant hG₀)
   obtain ⟨FInf, hFInf⟩ := extendEndpointInfty hq
@@ -269,25 +294,30 @@ def F₀Units : GL n 𝓜 := GeneralLinearGroup.map restrictPlaneToUnits.toRingH
 
 theorem F₀Units_def :
     d.F₀Units = GeneralLinearGroup.map restrictPlaneToUnits.toRingHom d.F₀ := (rfl)
+
 /-- Restriction of `d.FInf` to the punctured plane `ℂˣ`. -/
 def FInfUnits : GL n 𝓜 := GeneralLinearGroup.map restrictComplZeroToUnits.toRingHom d.FInf
 
 theorem FInfUnits_def :
     d.FInfUnits = GeneralLinearGroup.map restrictComplZeroToUnits.toRingHom d.FInf := (rfl)
+
+/-- The restriction of `F₀` to `ℂˣ` gauges `C₀` to `A`. -/
 theorem map_rescale_F₀Units :
-    GeneralLinearGroup.map (rescale q).toRingEquiv.toRingHom d.F₀Units *
+    GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.F₀Units *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.C₀ =
       GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.F₀Units :=
-  map_gauge_of_commute restrictPlaneToUnits (rescalePlane q) (rescale q)
+  map_map_mul_map_algebraMap_eq_of_semiconj restrictPlaneToUnits (rescalePlane q) (rescale q)
     restrictRatFuncPlane restrictRatFunc (restrictPlaneToUnits_rescalePlane q)
     restrictPlaneToUnits_restrictRatFuncPlane d.hF₀
 
+/-- The restriction of `FInf` to `ℂˣ` gauges `CInf` to `A`. -/
 theorem map_rescale_FInfUnits :
-    GeneralLinearGroup.map (rescale q).toRingEquiv.toRingHom d.FInfUnits *
+    GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.FInfUnits *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.CInf =
       GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.FInfUnits :=
-  map_gauge_of_commute restrictComplZeroToUnits (rescaleComplZero q) (rescale q)
-    restrictRatFuncComplZero restrictRatFunc (restrictComplZeroToUnits_rescaleComplZero q)
+  map_map_mul_map_algebraMap_eq_of_semiconj restrictComplZeroToUnits (rescaleComplZero q)
+    (rescale q) restrictRatFuncComplZero restrictRatFunc
+    (restrictComplZeroToUnits_rescaleComplZero q)
     restrictComplZeroToUnits_restrictRatFuncComplZero d.hFInf
 
 /-- The meromorphic gluing matrix `M = FInf⁻¹ F₀` on `ℂˣ`. -/
@@ -303,6 +333,7 @@ theorem gluingMatrix_def : d.gluingMatrix = d.FInfUnits⁻¹ * d.F₀Units := (r
   exact GeneralLinearGroup.map_mul_mul_eq_mul_mul d.map_rescale_F₀Units
     (GeneralLinearGroup.map_inv_mul_eq_mul_inv d.map_rescale_FInfUnits)
 
+/-- The trivial endpoint data of a constant system have gluing matrix `1`. -/
 @[simp] theorem gluingMatrix_ofConstant (q : ℂˣ) (C : GL n ℂ) :
     (ofConstant q C).gluingMatrix = 1 := by
   rw [gluingMatrix_def, F₀Units, FInfUnits, ofConstant_F₀, ofConstant_FInf,
@@ -314,20 +345,22 @@ def fundamentalSolutionZero (hq : ‖(q : ℂ)‖ < 1) : GL n 𝓜 :=
 
 theorem fundamentalSolutionZero_def (hq : ‖(q : ℂ)‖ < 1) :
     d.fundamentalSolutionZero hq = d.F₀Units * constantFundamentalSolution q hq d.C₀ := (rfl)
+
 /-- The fundamental solution `YInf = FInf E_{CInf}` on `ℂˣ` associated to `∞`. -/
 def fundamentalSolutionInfty (hq : ‖(q : ℂ)‖ < 1) : GL n 𝓜 :=
   d.FInfUnits * constantFundamentalSolution q hq d.CInf
 
 theorem fundamentalSolutionInfty_def (hq : ‖(q : ℂ)‖ < 1) :
     d.fundamentalSolutionInfty hq = d.FInfUnits * constantFundamentalSolution q hq d.CInf := (rfl)
+
 private theorem map_rescale_mul_constantFundamentalSolution (hq : ‖(q : ℂ)‖ < 1)
     {F B : GL n 𝓜} {C : GL n ℂ}
-    (h : GeneralLinearGroup.map (rescale q).toRingEquiv.toRingHom F *
+    (h : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) F *
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) C = B * F) :
-    GeneralLinearGroup.map (rescale q).toRingEquiv.toRingHom
+    GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)
       (F * constantFundamentalSolution q hq C) = B * (F * constantFundamentalSolution q hq C) := by
   simpa only [mul_one] using GeneralLinearGroup.map_mul_mul_eq_mul_mul
-    (σ := (rescale q).toRingEquiv.toRingHom) (A := 1)
+    (σ := (rescale q : 𝓜 →+* 𝓜)) (A := 1)
     ((mul_one _).trans (map_rescale_constantFundamentalSolution q hq C)) h
 
 /-- The fundamental solution at zero satisfies the rational system on the punctured plane. -/
@@ -348,6 +381,7 @@ def connectionMatrixUnits (hq : ‖(q : ℂ)‖ < 1) : GL n 𝓜 :=
 theorem connectionMatrixUnits_def (hq : ‖(q : ℂ)‖ < 1) :
     d.connectionMatrixUnits hq =
       (d.fundamentalSolutionInfty hq)⁻¹ * d.fundamentalSolutionZero hq := (rfl)
+
 /-- Expression of the connection matrix via the gluing matrix: `P = E_{CInf}⁻¹ M E_{C₀}`. -/
 theorem connectionMatrixUnits_eq_inv_mul_gluingMatrix_mul (hq : ‖(q : ℂ)‖ < 1) :
     d.connectionMatrixUnits hq = (constantFundamentalSolution q hq d.CInf)⁻¹ * d.gluingMatrix *
@@ -360,7 +394,7 @@ theorem connectionMatrixUnits_eq_inv_mul_gluingMatrix_mul (hq : ‖(q : ℂ)‖ 
     GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) (d.connectionMatrixUnits hq) =
       d.connectionMatrixUnits hq :=
   (GeneralLinearGroup.map (n := n)
-    (rescale q).toRingEquiv.toRingHom).map_inv_mul_eq_self_of_map_eq_mul
+    (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
     (d.map_rescale_fundamentalSolutionInfty hq) (d.map_rescale_fundamentalSolutionZero hq)
 
 /-- The Birkhoff connection matrix `P = YInf⁻¹ Y₀ = E_{CInf}⁻¹ M E_{C₀}` on `ℂˣ / q^ℤ`. -/
@@ -375,6 +409,7 @@ def connectionMatrix [Fact (‖(q : ℂ)‖ < 1)] : GL n (𝓔 q) :=
   ((mem_range_map_comapQuotientZPowers_iff q (d.connectionMatrixUnits Fact.out)).2
     (d.map_rescale_connectionMatrixUnits Fact.out)).choose_spec
 
+/-- The pullback of the connection matrix to `ℂˣ` is `E_{CInf}⁻¹ M E_{C₀}`. -/
 theorem map_comapQuotientZPowers_connectionMatrix_eq_inv_mul_gluingMatrix_mul
     [Fact (‖(q : ℂ)‖ < 1)] :
     GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) d.connectionMatrix =
@@ -449,6 +484,8 @@ def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
 @[simp] theorem conjEndpoint_FInf (G₀ GInf : GL n ℂ) :
     (d.conjEndpoint G₀ GInf).FInf =
       d.FInf * GeneralLinearGroup.map (algebraMap ℂ 𝓜i) GInf⁻¹ := (rfl)
+
+/-- Conjugating the endpoint models sends the gluing matrix `M` to `GInf M G₀⁻¹`. -/
 @[simp] theorem gluingMatrix_conjEndpoint (G₀ GInf : GL n ℂ) :
     (d.conjEndpoint G₀ GInf).gluingMatrix =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) GInf * d.gluingMatrix *
@@ -519,6 +556,7 @@ def shearZero : BirkhoffEndpointData q A where
 @[simp] theorem shearZero_FInf :
     (d.shearZero).FInf =
       d.FInf := (rfl)
+
 /-- Shear the endpoint model at `∞` by multiplying `CInf` by `q` and `FInf` by `z⁻¹`. -/
 def shearInfty : BirkhoffEndpointData q A where
   C₀ := d.C₀
@@ -546,6 +584,7 @@ def shearInfty : BirkhoffEndpointData q A where
     (d.shearInfty).FInf =
       d.FInf * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncComplZero RatFunc.X) restrictRatFuncComplZero_X_ne_zero)⁻¹ := (rfl)
+
 private theorem map_restrict_scalar_inv {R : Type*} [Field R] [Algebra ℂ R]
     (ι : RatFunc ℂ →ₐ[ℂ] R) (ρ : R →ₐ[ℂ] 𝓜)
     (hρ : ρ (ι RatFunc.X) = restrictRatFunc RatFunc.X) (hX : ι RatFunc.X ≠ 0) :
@@ -644,6 +683,7 @@ def fromBlocks {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁ : BirkhoffEndpointData q A₁) (d₂ : BirkhoffEndpointData q A₂) :
     (d₁.fromBlocks d₂).FInf =
       TauCeti.fromBlocksGL (d₁.FInf, d₂.FInf) := (rfl)
+
 /-- Direct sums of endpoint data give block diagonal connection matrices. -/
 @[simp] theorem connectionMatrix_fromBlocks [Fact (‖(q : ℂ)‖ < 1)]
     {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -720,6 +760,7 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁ : BirkhoffEndpointData q A₁) (d₂ : BirkhoffEndpointData q A₂) :
     (d₁.kronecker d₂).FInf =
       GeneralLinearGroup.kroneckerHom (d₁.FInf, d₂.FInf) := (rfl)
+
 /-- Tensor comparison for Birkhoff connection matrices, with elliptic character factors. -/
 @[simp] theorem connectionMatrix_kronecker [Fact (‖(q : ℂ)‖ < 1)]
     {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -790,6 +831,7 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
 @[simp] theorem inverseTranspose_FInf {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
     (d.inverseTranspose).FInf =
       GeneralLinearGroup.inverseTranspose d.FInf := (rfl)
+
 /-- Dual comparison for Birkhoff connection matrices, with elliptic character factors. -/
 @[simp] theorem connectionMatrix_inverseTranspose [Fact (‖(q : ℂ)‖ < 1)]
     {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :

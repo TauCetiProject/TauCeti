@@ -41,16 +41,17 @@ It also establishes:
 
 * special cases for the identity, semisimple, unipotent, diagonal, scalar, and square-zero
   unipotent matrices (such as a `2 × 2` unipotent Jordan block);
+* the scalar `q`-shift `E_{qC} = z E_C Cₛ` (`constantFundamentalSolution_scalar_q_mul`);
 * equivariance under conjugation (`constantFundamentalSolution_conj`) and compatibility with
   block-diagonal sums (`constantFundamentalSolution_fromBlocksGL`);
 * tensor (Kronecker) comparison with the explicit elliptic character factor
   `constantTensorEllipticFactor q hq C D`, which acts on `v ⊗ w` for generalized eigenvectors
-  with eigenvalues `c, d` by `qCharEllipticFactorFun q hq c d` and descends to the elliptic
-  quotient `ℂˣ ⧸ Subgroup.zpowers q`;
+  with eigenvalues `c, d` by `qCharEllipticFactorFun q hq c d`. Its descent to the elliptic
+  quotient `ℂˣ ⧸ Subgroup.zpowers q` is `tensorEllipticFactor`;
 * dual (inverse transpose) comparison with the explicit elliptic character factor
   `constantDualEllipticFactor q hq C`, which acts on generalized `c`-eigenvectors of `Cᵀ` by
-  `qCharEllipticFactorFun q hq c c⁻¹` and descends to the elliptic quotient
-  `ℂˣ ⧸ Subgroup.zpowers q`.
+  `qCharEllipticFactorFun q hq c c⁻¹`. Its descent to the elliptic quotient
+  `ℂˣ ⧸ Subgroup.zpowers q` is `dualEllipticFactor`.
 
 ## References
 
@@ -482,7 +483,8 @@ theorem constantFundamentalSolution_fromBlocksGL (C : GL m ℂ) (D : GL n ℂ) :
 
 /-! ### Scalar scaling -/
 
-/-- The scalar image of `C.semisimplePart` commutes with the unipotent fundamental solution. -/
+/-- The constant matrix `C.semisimplePart`, viewed over `𝓜`, commutes with the unipotent
+fundamental solution. -/
 theorem commute_map_semisimplePart_constantUnipotentSolution (C : GL n ℂ) :
     Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
       (constantUnipotentSolution q hq C) := by
@@ -493,7 +495,8 @@ theorem commute_map_semisimplePart_constantUnipotentSolution (C : GL n ℂ) :
     ((GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).map
       (algebraMap ℂ 𝓜).mapMatrix) (qLogFun q hq)).nilpotentExp_right
 
-/-- The scalar image of `C.semisimplePart` commutes with `constantFundamentalSolution q hq C`. -/
+/-- The constant matrix `C.semisimplePart`, viewed over `𝓜`, commutes with the full fundamental
+solution. -/
 theorem commute_map_semisimplePart_constantFundamentalSolution (C : GL n ℂ) :
     Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
       (constantFundamentalSolution q hq C) := by
