@@ -125,13 +125,6 @@ theorem localizeAtZero_eq (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
     (localizeAtZero q A).size = n :=
   congrArg MatrixDifferenceSystem.size (localizeAtZero_eq q A)
 
-@[simp] theorem localizeAtZero_matrix (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
-    cast (congrArg (fun m => GL (Fin m) (meromorphicGerms ℂ 0)) (localizeAtZero_size q A))
-        (localizeAtZero q A).matrix =
-      GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A := by
-  unfold localizeAtZero
-  rfl
-
 /-- The reversed local `q`-difference system at `∞` in coordinate `w = z⁻¹`. -/
 def localizeAtInftyReversed (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
     MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
@@ -146,15 +139,6 @@ theorem localizeAtInftyReversed_eq (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFun
 @[simp] theorem localizeAtInftyReversed_size (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
     (localizeAtInftyReversed q A).size = n :=
   congrArg MatrixDifferenceSystem.size (localizeAtInftyReversed_eq q A)
-
-@[simp] theorem localizeAtInftyReversed_matrix (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
-    cast (congrArg (fun m => GL (Fin m) (meromorphicGerms ℂ 0))
-        (localizeAtInftyReversed_size q A))
-        (localizeAtInftyReversed q A).matrix =
-      MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
-          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A) := by
-  unfold localizeAtInftyReversed
-  rfl
 
 private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) (RatFunc ℂ)}
     {GInf : GL (Fin n) (meromorphicGerms ℂ 0)} {DInf : GL (Fin n) ℂ}
@@ -619,6 +603,26 @@ private theorem map_restrict_scalar_inv {R : Type*} [Field R] [Algebra ℂ R]
   apply Units.ext
   simp [hρ]
 
+/-- Shearing at `0` multiplies the gluing matrix on the right by `z⁻¹` times the identity. -/
+@[simp] theorem gluingMatrix_shearZero :
+    d.shearZero.gluingMatrix = d.gluingMatrix *
+      (GeneralLinearGroup.scalar n
+        (Units.mk0 (restrictRatFunc RatFunc.X) restrictRatFunc_X_ne_zero))⁻¹ := by
+  have hz := map_restrict_scalar_inv (n := n) restrictRatFuncPlane restrictPlaneToUnits
+    (restrictPlaneToUnits_restrictRatFuncPlane _) restrictRatFuncPlane_X_ne_zero
+  simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, shearZero_F₀, shearZero_FInf,
+    map_mul, hz, mul_assoc]
+
+/-- Shearing at `∞` multiplies the gluing matrix on the left by `z` times the identity. -/
+@[simp] theorem gluingMatrix_shearInfty :
+    d.shearInfty.gluingMatrix =
+      GeneralLinearGroup.scalar n
+        (Units.mk0 (restrictRatFunc RatFunc.X) restrictRatFunc_X_ne_zero) * d.gluingMatrix := by
+  have hz := map_restrict_scalar_inv (n := n) restrictRatFuncComplZero restrictComplZeroToUnits
+    (restrictComplZeroToUnits_restrictRatFuncComplZero _) restrictRatFuncComplZero_X_ne_zero
+  simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, shearInfty_F₀, shearInfty_FInf,
+    map_mul, hz, mul_inv_rev, inv_inv, mul_assoc]
+
 /-- Shearing multiplies the zero endpoint solution by the semisimple part of its constant model. -/
 @[simp] theorem fundamentalSolutionZero_shearZero (hq : ‖(q : ℂ)‖ < 1) :
     d.shearZero.fundamentalSolutionZero hq =
@@ -733,6 +737,13 @@ def fromBlocks {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁.fromBlocks d₂).FInf =
       TauCeti.fromBlocksGL (d₁.FInf, d₂.FInf) := (rfl)
 
+/-- The gluing matrix of a direct sum is block diagonal. -/
+@[simp] theorem gluingMatrix_fromBlocks {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
+    (d₁ : BirkhoffEndpointData q A₁) (d₂ : BirkhoffEndpointData q A₂) :
+    (d₁.fromBlocks d₂).gluingMatrix = TauCeti.fromBlocksGL (d₁.gluingMatrix, d₂.gluingMatrix) := by
+  simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, fromBlocks_F₀, fromBlocks_FInf,
+    RingHom.map_fromBlocksGL, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
+
 /-- The zero endpoint solution of a direct sum is block diagonal. -/
 @[simp] theorem fundamentalSolutionZero_fromBlocks
     {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -763,18 +774,6 @@ def fromBlocks {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_fromBlocks,
     fundamentalSolutionInfty_fromBlocks, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
-private theorem map_kroneckerHom_gl {R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (F : GL m R) (G : GL n R) :
-    GeneralLinearGroup.map f (GeneralLinearGroup.kroneckerHom (F, G)) =
-      GeneralLinearGroup.kroneckerHom (GeneralLinearGroup.map f F, GeneralLinearGroup.map f G) := by
-  simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
-
-private theorem map_inverseTranspose_gl {R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (F : GL n R) :
-    GeneralLinearGroup.map f (GeneralLinearGroup.inverseTranspose F) =
-      GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map f F) := by
-  simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
-
 private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
     (hq : ‖(q : ℂ)‖ < 1) (F : GL m R) (G : GL n R) (C : GL m ℂ) (D : GL n ℂ) :
     GeneralLinearGroup.map ρ (GeneralLinearGroup.kroneckerHom (F, G)) *
@@ -783,7 +782,7 @@ private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
       GeneralLinearGroup.kroneckerHom
         (GeneralLinearGroup.map ρ F * constantFundamentalSolution q hq C,
           GeneralLinearGroup.map ρ G * constantFundamentalSolution q hq D) := by
-  rw [map_kroneckerHom_gl, mul_assoc, ← kroneckerHom_constantFundamentalSolution,
+  rw [GeneralLinearGroup.map_kroneckerHom, mul_assoc, ← kroneckerHom_constantFundamentalSolution,
     ← map_mul, Prod.mk_mul_mk]
 
 private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
@@ -792,7 +791,8 @@ private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
         constantFundamentalSolution q hq (GeneralLinearGroup.inverseTranspose C) =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map ρ F *
         constantFundamentalSolution q hq C) * constantDualEllipticFactor q hq C := by
-  rw [map_inverseTranspose_gl, constantFundamentalSolution_inverseTranspose, map_mul, mul_assoc]
+  rw [GeneralLinearGroup.map_inverseTranspose_gl, constantFundamentalSolution_inverseTranspose,
+    map_mul, mul_assoc]
 
 /-- Tensor (Kronecker) product of endpoint data. -/
 def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -801,12 +801,12 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   C₀ := GeneralLinearGroup.kroneckerHom (d₁.C₀, d₂.C₀)
   F₀ := GeneralLinearGroup.kroneckerHom (d₁.F₀, d₂.F₀)
   hF₀ := by
-    simp only [map_kroneckerHom_gl, ← map_mul, Prod.mk_mul_mk]
+    simp only [GeneralLinearGroup.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hF₀ d₂.hF₀)
   CInf := GeneralLinearGroup.kroneckerHom (d₁.CInf, d₂.CInf)
   FInf := GeneralLinearGroup.kroneckerHom (d₁.FInf, d₂.FInf)
   hFInf := by
-    simp only [map_kroneckerHom_gl, ← map_mul, Prod.mk_mul_mk]
+    simp only [GeneralLinearGroup.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hFInf d₂.hFInf)
 
 @[simp] theorem kronecker_C₀ {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -828,6 +828,14 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁ : BirkhoffEndpointData q A₁) (d₂ : BirkhoffEndpointData q A₂) :
     (d₁.kronecker d₂).FInf =
       GeneralLinearGroup.kroneckerHom (d₁.FInf, d₂.FInf) := (rfl)
+
+/-- The gluing matrix of a tensor product is the Kronecker product of the gluing matrices. -/
+@[simp] theorem gluingMatrix_kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
+    (d₁ : BirkhoffEndpointData q A₁) (d₂ : BirkhoffEndpointData q A₂) :
+    (d₁.kronecker d₂).gluingMatrix =
+      GeneralLinearGroup.kroneckerHom (d₁.gluingMatrix, d₂.gluingMatrix) := by
+  simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, kronecker_F₀, kronecker_FInf,
+    GeneralLinearGroup.map_kroneckerHom, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The zero tensor endpoint solution includes the inverse tensor character factor. -/
 @[simp] theorem fundamentalSolutionZero_kronecker
@@ -863,8 +871,8 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
         (tensorEllipticFactor q d₁.C₀ d₂.C₀)⁻¹ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, map_kroneckerHom_gl, map_comapQuotientZPowers_tensorEllipticFactor,
-    map_comapQuotientZPowers_connectionMatrix]
+  simp only [map_mul, map_inv, GeneralLinearGroup.map_kroneckerHom,
+    map_comapQuotientZPowers_tensorEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionInfty_kronecker,
     fundamentalSolutionZero_kronecker, mul_inv_rev, inv_inv]
   simp only [← Prod.mk_mul_mk, ← Prod.inv_mk, map_mul, map_inv, mul_assoc]
@@ -875,12 +883,12 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
   C₀ := GeneralLinearGroup.inverseTranspose d.C₀
   F₀ := GeneralLinearGroup.inverseTranspose d.F₀
   hF₀ := by
-    simp only [map_inverseTranspose_gl, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose_gl, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hF₀
   CInf := GeneralLinearGroup.inverseTranspose d.CInf
   FInf := GeneralLinearGroup.inverseTranspose d.FInf
   hFInf := by
-    simp only [map_inverseTranspose_gl, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose_gl, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hFInf
 
 @[simp] theorem inverseTranspose_C₀ {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
@@ -898,6 +906,13 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
 @[simp] theorem inverseTranspose_FInf {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
     (d.inverseTranspose).FInf =
       GeneralLinearGroup.inverseTranspose d.FInf := (rfl)
+
+/-- The gluing matrix of the dual is the inverse transpose of the gluing matrix. -/
+@[simp] theorem gluingMatrix_inverseTranspose {A : GL n (RatFunc ℂ)}
+    (d : BirkhoffEndpointData q A) :
+    d.inverseTranspose.gluingMatrix = GeneralLinearGroup.inverseTranspose d.gluingMatrix := by
+  simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, inverseTranspose_F₀,
+    inverseTranspose_FInf, GeneralLinearGroup.map_inverseTranspose_gl, map_mul, map_inv]
 
 /-- The zero dual endpoint solution includes the dual character factor. -/
 @[simp] theorem fundamentalSolutionZero_inverseTranspose
@@ -926,8 +941,8 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
         dualEllipticFactor q d.C₀ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, map_inverseTranspose_gl, map_comapQuotientZPowers_dualEllipticFactor,
-    map_comapQuotientZPowers_connectionMatrix]
+  simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose_gl,
+    map_comapQuotientZPowers_dualEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_inverseTranspose,
     fundamentalSolutionInfty_inverseTranspose, mul_inv_rev, map_mul, map_inv, mul_assoc]
 
@@ -950,15 +965,13 @@ theorem connectionMatrix_ofConstant_one_eq_three_and_not_exists_gauge_half :
         GeneralLinearGroup.map (RatFunc.rescale q).toRingEquiv.toRingHom B *
             GeneralLinearGroup.map (algebraMap ℂ (RatFunc ℂ)) c₁ =
           GeneralLinearGroup.map (algebraMap ℂ (RatFunc ℂ)) c₃ * B := by
-  let q : ℂˣ := Units.mk0 (1 / 2 : ℂ) (by norm_num)
-  have : Fact (‖(q : ℂ)‖ < 1) := ⟨by norm_num [q]⟩
+  intro q c₁ c₃
   refine ⟨by rw [BirkhoffEndpointData.connectionMatrix_ofConstant,
       BirkhoffEndpointData.connectionMatrix_ofConstant], fun ⟨B, hB⟩ ↦ ?_⟩
   have hd := congrArg GeneralLinearGroup.det hB
-  simp only [map_mul, GeneralLinearGroup.map_det, GeneralLinearGroup.det_scalar_of_unique] at hd
-  let c := Units.mk0 (3 : ℂ) (by norm_num)
-  have hc : c * 1⁻¹ ∈ Subgroup.zpowers q :=
-    (exists_rescale_mul_eq_mul_iff_mem_zpowers q 1 c).mp
+  simp only [map_mul, GeneralLinearGroup.map_det] at hd
+  have hc : c₃.det * c₁.det⁻¹ ∈ Subgroup.zpowers q :=
+    (exists_rescale_mul_eq_mul_iff_mem_zpowers q c₁.det c₃.det).mp
       ⟨B.det, by
         simpa only [Units.val_mul, Units.coe_map, ← RingHom.toMonoidHom_eq_coe,
           RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
@@ -967,6 +980,7 @@ theorem connectionMatrix_ofConstant_one_eq_three_and_not_exists_gauge_half :
   have hm := (Subgroup.zpowers q).mul_mem hc ((Subgroup.zpowers q).pow_mem
     (Subgroup.mem_zpowers q) 2)
   exact TauCeti.notMem_zpowers_of_norm_lt_of_norm_lt_one
-    (by norm_num [c, q, norm_mul, norm_pow]) (by norm_num [c, q, norm_mul, norm_pow]) hm
+    (by norm_num [c₁, c₃, q, GeneralLinearGroup.det_scalar_of_unique, norm_mul, norm_pow])
+    (by norm_num [c₁, c₃, q, GeneralLinearGroup.det_scalar_of_unique, norm_mul, norm_pow]) hm
 
 end TauCeti.RiemannSurface.MeromorphicFunction

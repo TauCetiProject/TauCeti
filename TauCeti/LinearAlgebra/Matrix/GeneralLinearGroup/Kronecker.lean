@@ -147,3 +147,15 @@ theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A 
   Units.ext <| by simp [map_kronecker]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
+  [DecidableEq m] [DecidableEq n]
+
+/-- Change of scalars commutes with the Kronecker product of invertible matrices. -/
+@[simp] theorem map_kroneckerHom (f : R →+* S) (F : GL m R) (G : GL n R) :
+    map f (kroneckerHom (F, G)) = kroneckerHom (map f F, map f G) :=
+  RingHom.map_kroneckerHom f (F, G)
+
+end Matrix.GeneralLinearGroup
