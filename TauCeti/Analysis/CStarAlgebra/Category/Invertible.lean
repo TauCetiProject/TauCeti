@@ -43,7 +43,7 @@ isomorphism then `Q = 0`, and the closure computation forces `‖η‖ ‖ε‖ 
 * `CategoryTheory.ExactPairing.isIso_coevaluation_of_lt_sqrt_two`,
   `CategoryTheory.ExactPairing.isIso_evaluation_of_lt_sqrt_two`: a solution of
   the conjugate equations with norm product less than `√2` consists of isomorphisms.
-* `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_of_isIso`: if the
+* `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_eq_one_of_isIso`: if the
   coevaluation is an isomorphism, the norm product is `1`.
 * `TauCeti.isInvertible_of_intrinsicDimension_lt_sqrt_two`: intrinsic dimension less than `√2`
   forces invertibility.
@@ -77,9 +77,10 @@ variable {C : Type*} [Category* C] [Preadditive C] [Linear ℂ C]
 private noncomputable def defect (_P : ExactPairing X Y) : X ⊗ Y ⟶ X ⊗ Y :=
   𝟙 (X ⊗ Y) - (((‖η_ X Y‖ ^ 2)⁻¹ : ℝ) : ℂ) • (dagger (η_ X Y) ≫ η_ X Y)
 
-/-- The strand `Y` of the defect, opened with the adjoint of the evaluation. -/
+/-- The strand `Y` of the defect, opened with the adjoint of the evaluation, that is by the
+dagger pairing of `Y` with `X`. -/
 private noncomputable def openDefect (P : ExactPairing X Y) : X ⟶ (X ⊗ Y) ⊗ X :=
-  (ρ_ X).inv ≫ X ◁ dagger (ε_ X Y) ≫ (α_ X Y X).inv ≫ P.defect ▷ X
+  @tensorRightHomEquiv C _ _ X Y X (X ⊗ Y) P.dagger P.defect
 
 omit [CStarCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
 private theorem dagger_defect (P : ExactPairing X Y) : dagger P.defect = P.defect := by
@@ -107,11 +108,9 @@ omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] i
 private theorem defect_eq_zero_of_norm_lt_one (P : ExactPairing X Y)
     (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) (hX : ¬IsZero X)
     (h : ‖P.defect‖ < 1) : P.defect = 0 := by
-  have hn : ‖P.defect‖ ^ 2 = ‖P.defect‖ := by
-    rw [← CStarCategory.norm_dagger_comp_self, dagger_defect, defect_comp_defect P hC hX]
-  have h0 : ‖P.defect‖ = 0 := by
-    nlinarith [CStarCategory.norm_nonneg P.defect]
-  exact CStarCategory.norm_eq_zero.1 h0
+  have hp : IsStarProjection (End.of P.defect) :=
+    ⟨End.ext (defect_comp_defect P hC hX), End.ext (dagger_defect P)⟩
+  exact congrArg End.asHom (hp.eq_zero_or_norm_eq_one.resolve_right (by simpa using h.ne))
 
 omit [Preadditive C] [Linear ℂ C] [DaggerPreadditive C] [DaggerLinear ℂ C]
   [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
@@ -120,9 +119,8 @@ the zigzag identity and its adjoint. -/
 private theorem closure_dagger_coevaluation_comp_coevaluation (P : ExactPairing X Y) :
     (ρ_ X).inv ≫ X ◁ dagger (ε_ X Y) ≫ (α_ X Y X).inv ≫
         (dagger (η_ X Y) ≫ η_ X Y) ▷ X ≫ (α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom = 𝟙 X := by
-  have h := congrArg dagger (ExactPairing.evaluation_coevaluation X Y)
-  simp only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_associator_hom,
-    dagger_leftUnitor_hom, dagger_rightUnitor_inv, Category.assoc] at h
+  have h := @ExactPairing.coevaluation_evaluation C _ _ Y X P.dagger
+  rw [dagger_coevaluation, dagger_evaluation] at h
   rw [comp_whiskerRight, Category.assoc, reassoc_of% h,
     ExactPairing.evaluation_coevaluation_assoc]
   simp
@@ -141,7 +139,7 @@ private theorem openDefect_comp_dagger (P : ExactPairing X Y)
   calc P.openDefect ≫ dagger P.openDefect
       = (ρ_ X).inv ≫ X ◁ dagger (ε_ X Y) ≫ (α_ X Y X).inv ≫ P.defect ▷ X ≫
           (α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom := by
-        simp [openDefect, reassoc_of% hQ]
+        simp [openDefect, tensorRightHomEquiv, reassoc_of% hQ]
     _ = _ := by
         simp only [defect, sub_eq_add_neg, ← neg_smul, MonoidalPreadditive.add_whiskerRight,
           MonoidalLinear.smul_whiskerRight, Preadditive.add_comp, Preadditive.comp_add,
@@ -162,10 +160,10 @@ private theorem norm_openDefect_sq (P : ExactPairing X Y)
 so its norm is at most `‖η‖` times that of the opened strand. -/
 private theorem norm_defect_le (P : ExactPairing X Y) :
     ‖P.defect‖ ≤ ‖P.openDefect‖ * ‖η_ X Y‖ := by
-  have h := (@tensorRightHomEquiv C _ _ X Y X (X ⊗ Y) P.dagger).symm_apply_apply P.defect
-  simp only [tensorRightHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, dagger_coevaluation,
-    dagger_evaluation] at h
-  rw [← h, ← openDefect, ← Category.assoc]
+  have h : (@tensorRightHomEquiv C _ _ X Y X (X ⊗ Y) P.dagger).symm P.openDefect = P.defect :=
+    Equiv.symm_apply_apply _ _
+  simp only [tensorRightHomEquiv, Equiv.coe_fn_symm_mk, dagger_evaluation] at h
+  rw [← h, ← Category.assoc]
   refine (CStarCategory.norm_comp_le _ _).trans ?_
   rw [(isUnitary_associator _ _ _).norm_comp_right, (isUnitary_rightUnitor _).norm_comp_right]
   refine mul_le_mul (CStarCategory.norm_whiskerRight_le _ _) ?_ (CStarCategory.norm_nonneg _)
@@ -226,7 +224,7 @@ theorem isIso_evaluation_of_lt_sqrt_two (P : ExactPairing X Y)
 /-- **A solution of the conjugate equations with invertible coevaluation has norm product `1`.**
 Over a scalar unit, if the coevaluation of an exact pairing of a nonzero object `X` with `Y` is an
 isomorphism, then `‖η‖ ‖ε‖ = 1`. -/
-theorem norm_coevaluation_mul_norm_evaluation_of_isIso (P : ExactPairing X Y)
+theorem norm_coevaluation_mul_norm_evaluation_eq_one_of_isIso (P : ExactPairing X Y)
     (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) (hX : ¬IsZero X)
     [IsIso (η_ X Y)] : ‖η_ X Y‖ * ‖ε_ X Y‖ = 1 := by
   have hη0 : 0 < ‖η_ X Y‖ := lt_of_le_of_ne (CStarCategory.norm_nonneg _)
@@ -240,7 +238,7 @@ theorem norm_coevaluation_mul_norm_evaluation_of_isIso (P : ExactPairing X Y)
   have hdef : P.defect = 0 := by
     rw [defect_eq_zero_iff P, hT, smul_smul, ← Complex.ofReal_mul,
       inv_mul_cancel₀ (pow_pos hη0 2).ne', Complex.ofReal_one, one_smul]
-  have hopen : P.openDefect = 0 := by simp [openDefect, hdef]
+  have hopen : P.openDefect = 0 := by simp [openDefect, tensorRightHomEquiv, hdef]
   have h0 := norm_openDefect_sq P hC hX
   rw [hopen, CStarCategory.norm_zero, zero_pow two_ne_zero, eq_comm, abs_eq_zero,
     sub_eq_zero] at h0
@@ -284,7 +282,7 @@ theorem CategoryTheory.MonoidalCategory.IsInvertible.intrinsicDimension_eq_one
     infer_instance
   refine le_antisymm ?_ (one_le_intrinsicDimension hX)
   exact P.intrinsicDimension_le_norm_coevaluation_mul_norm_evaluation.trans_eq
-    (P.norm_coevaluation_mul_norm_evaluation_of_isIso hC hX)
+    (P.norm_coevaluation_mul_norm_evaluation_eq_one_of_isIso hC hX)
 
 /-- **Intrinsic dimension one characterizes invertible objects.** Over a scalar unit, a nonzero
 object has intrinsic dimension `1` exactly when it is invertible. An object of intrinsic
