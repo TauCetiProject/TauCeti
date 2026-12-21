@@ -42,7 +42,7 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 
 ## Factoring sums over products of products
 
-`TauCeti.sum_prod_prod_mul_eq_sum_mul_sum`: the sum over `(ι × ι') × (κ × κ')` of
+`TauCeti.sum_prod_type_prod_type_mul_eq_sum_mul_sum`: the sum over `(ι × ι') × (κ × κ')` of
 `f (i, k) * g (i', k')` is the product `(∑ p, f p) * ∑ q, g q` of the sums over `ι × κ` and over
 `ι' × κ'`.
 
@@ -155,7 +155,7 @@ theorem sum_sum_mul_mul_eq {ι κ R : Type*} [NonUnitalSemiring R] (a : ι → R
 
 /-- The sum over `(ι × ι') × (κ × κ')` of a product of a function of `(i, k)` and a function of
 `(i', k')` is the product of the sums over `ι × κ` and over `ι' × κ'`. -/
-theorem sum_prod_prod_mul_eq_sum_mul_sum {ι κ ι' κ' R : Type*} [Fintype ι] [Fintype κ]
+theorem sum_prod_type_prod_type_mul_eq_sum_mul_sum {ι κ ι' κ' R : Type*} [Fintype ι] [Fintype κ]
     [Fintype ι'] [Fintype κ'] [NonUnitalNonAssocSemiring R] (f : ι × κ → R) (g : ι' × κ' → R) :
     ∑ c : (ι × ι') × (κ × κ'), f (c.1.1, c.2.1) * g (c.1.2, c.2.2) = (∑ p, f p) * ∑ q, g q := by
   rw [Finset.sum_mul_sum, ← Finset.sum_product']
