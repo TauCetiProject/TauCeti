@@ -226,7 +226,7 @@ private theorem IsGosperForm.exists_gosperOp_eq_of_isGosperSummable [CharZero K]
       rw [← C_1]
       exact comp_X_add_C_ne_zero_iff.2 hc
     have ha : a = 0 := (hqp.resolve_right hc').resolve_left hp
-    exact not_isCoprime_zero_zero (by simpa [ha] using hab 0)
+    exact not_isCoprime_zero_zero (by simpa [ha] using hG.isCoprime)
   -- `z = (u / v) t`, and `x = c u / (b(X - 1) v)` is a rational solution, hence a polynomial
   obtain ⟨z, hz, hzt⟩ := hs
   obtain ⟨u, v, hv, huv⟩ := hz.exists_eval_mul_eq_eval_mul hzt ht₀
@@ -322,17 +322,15 @@ theorem IsGosperForm.isGosperSummable_iff_exists_natDegree_le [CharZero K] {p q 
   refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, ?_, hx⟩, fun ⟨x, _, hx⟩ ↦ ⟨x, hx⟩⟩
   refine natDegree_le_gosperDegreeBound (fun ha ↦ ?_) hx
   -- if `a = 0`, then `b` is a unit, so `q = 0`, and `t` would be eventually zero
-  obtain ⟨hc, hqp, hab⟩ := isGosperForm_iff.1 hG
-  have hb : IsUnit b := isCoprime_zero_left.1 (by simpa [ha] using hab 0)
+  obtain ⟨hc, hqp, -⟩ := isGosperForm_iff.1 hG
+  have hb : IsUnit b := isCoprime_zero_left.1 (by simpa [ha] using hG.isCoprime)
   have hq : q = 0 := by
     rw [ha, mul_zero, zero_mul, mul_assoc, mul_eq_zero, mul_eq_zero] at hqp
     exact hqp.resolve_right (not_or.2 ⟨hb.ne_zero, hc⟩)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_atTop_not_isRoot_natCast hp)
-  obtain ⟨k, hk, htk⟩ := frequently_atTop.1 ht₀ (N + 1)
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have := ht (N + j)
-  rw [show N + j + 1 = N + 1 + j by omega] at this
-  rw [hq, eval_zero, zero_mul, mul_eq_zero] at this
-  exact htk (this.resolve_left (hN _ (Nat.le_add_right _ _)))
+  have h1 := eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero (t := fun k ↦ t (k + 1))
+    hp (.of_forall fun k ↦ by simpa [hq] using ht k)
+  have h2 : ∀ᶠ k in map (· + 1) atTop, t k = 0 := eventually_map.2 h1
+  rw [map_add_atTop_eq_nat] at h2
+  exact ht₀ (h2.mono fun _ h ↦ not_not.2 h)
 
 end TauCeti
