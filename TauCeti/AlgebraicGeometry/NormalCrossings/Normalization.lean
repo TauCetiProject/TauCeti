@@ -229,6 +229,7 @@ theorem IsTransverse.isIso_normalizationDesc_branchToDivisor {C : X.SNCData} (hC
     IsIso (C.nonCrossingOpen.ι.normalizationDesc C.nonCrossingToBranches C.branchToDivisor
       C.nonCrossingToBranches_branchToDivisor.symm) := by
   have := hC.isRegular_branches
+  have := hC.quasiCompact_nonCrossingOpen_ι
   simpa only [C.nonCrossingToBranches_def] using
     C.branchToDivisor.isIso_normalizationDesc_of_isIso_morphismRestrict
       C.nonCrossingOpen hC.dense_preimage_branchToDivisor_nonCrossingOpen
