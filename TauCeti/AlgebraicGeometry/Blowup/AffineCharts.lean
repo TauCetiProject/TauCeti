@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Ratio
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ReesAlgebra
@@ -180,49 +180,6 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
   rw [← comap_comp, affineBlowupι_toSpecCoeff,
     comap_ofIdealSpec, CommRingCat.hom_ofHom]
 
-/-- On a restricted affine blowup chart, `b/a` pulls back the ratio of the two degree-one
-sections on Proj. -/
-private theorem appLE_awayToSection_divBy
-    {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
-    (Sa : Type u) [CommRing Sa] [Algebra A Sa] [IsLocalization.Away a Sa]
-    (ha : a ∈ I) (hb : b ∈ I) {P : Scheme.{u}}
-    (p : P ⟶ Spec (.of (I.affineBlowup a Sa)))
-    {W : (Proj (reesAlgebra.grade I)).Opens}
-    (hWa : W ≤ Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha))
-    (hW : ⊤ ≤ (p ≫ affineBlowupι Sa ha) ⁻¹ᵁ W) :
-    let ha' := reesAlgebra.monomialDegreeOne_mem_grade ha
-    let s_ab : HomogeneousLocalization.Away (reesAlgebra.grade I)
-      (reesAlgebra.monomialDegreeOne ha) :=
-      HomogeneousLocalization.Away.mk (reesAlgebra.grade I) ha' 1
-        (reesAlgebra.monomialDegreeOne hb)
-          (by simpa using reesAlgebra.monomialDegreeOne_mem_grade hb)
-    p.specHomRingHom ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ =
-      (p ≫ affineBlowupι Sa ha).appLE W ⊤ hW
-        (((Proj (reesAlgebra.grade I)).presheaf.map (homOfLE hWa).op)
-          (Proj.awayToSection (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) s_ab)) := by
-  intro ha' s_ab
-  let eIso := (reesAlgebra.awayEquivAffineBlowup Sa ha).toRingEquiv
-  let q : P ⟶ Spec (.of (HomogeneousLocalization.Away (reesAlgebra.grade I)
-      (reesAlgebra.monomialDegreeOne ha))) :=
-    p ≫ Spec.map (CommRingCat.ofHom (S := I.affineBlowup a Sa) eIso.toRingHom)
-  have hdef : p ≫ affineBlowupι Sa ha =
-      q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ha' one_pos := by
-    rw [affineBlowupι_def, ← Category.assoc, RingEquiv.toCommRingCatIso_hom]
-    -- Only the local abbreviations q and eIso remain to be expanded.
-    rfl
-  have hWq : ⊤ ≤ (q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha)
-      ha' one_pos) ⁻¹ᵁ Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) :=
-    fun x _ ↦ Proj.top_le_awayι_preimage_basicOpen ha' one_pos (Set.mem_univ (q x))
-  rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE _ hW (homOfLE hWa).op]
-  simp only [hdef]
-  rw [Proj.comp_awayι_appLE_awayToSection ha' one_pos q hWq s_ab]
-  -- Pullback to global sections unfolds to ΓSpecIso.inv followed by q.appTop.
-  change _ = ((Scheme.ΓSpecIso _).inv ≫ q.appTop).hom s_ab
-  rw [← Scheme.Hom.specHomRingHom_def]
-  rw [Scheme.Hom.specHomRingHom_comp_SpecMap]
-  exact congrArg (p.specHomRingHom)
-    (reesAlgebra.awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb).symm
-
 /-- On the overlap of two affine blowup charts, the pulled-back ratios b/a and a/b
 are reciprocal. -/
 theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
@@ -235,19 +192,22 @@ theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
     (heq : p₀ ≫ affineBlowupι Sa ha = p₁ ≫ affineBlowupι Sb hb) :
     p₀.specHomRingHom ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ *
       p₁.specHomRingHom ⟨TauCeti.Localization.divBy a b, Ideal.divBy_mem_affineBlowup ha⟩ = 1 := by
-  let W := Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ⊓
-    Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne hb)
-  have hW : ⊤ ≤ (p₀ ≫ affineBlowupι Sa ha) ⁻¹ᵁ W := fun x _ ↦
-    ⟨by rw [← opensRange_affineBlowupι Sa ha]; exact ⟨p₀ x, rfl⟩,
-     by rw [heq, ← opensRange_affineBlowupι Sb hb]; exact ⟨p₁ x, rfl⟩⟩
-  rw [appLE_awayToSection_divBy Sa ha hb p₀ inf_le_left hW,
-    appLE_awayToSection_divBy Sb hb ha p₁ inf_le_right (by rwa [← heq])]
-  have hcongr : (p₁ ≫ affineBlowupι Sb hb).appLE W ⊤ (by rwa [← heq]) =
-      (p₀ ≫ affineBlowupι Sa ha).appLE W ⊤ hW := by simp only [heq]
-  have ha' := reesAlgebra.monomialDegreeOne_mem_grade ha
-  have hb' := reesAlgebra.monomialDegreeOne_mem_grade hb
-  have hr := Proj.coordinateRatio_mul ha' hb' ha'
-  rw [Proj.coordinateRatio_self, map_one, Proj.coordinateRatio_def, Proj.coordinateRatio_def] at hr
-  rw [hcongr, ← map_mul, hr, map_one]
+  let q₀ : P ⟶ Spec (.of (HomogeneousLocalization.Away (grade I) (monomialDegreeOne ha))) :=
+    p₀ ≫ Spec.map (awayEquivAffineBlowup Sa ha).toRingEquiv.toCommRingCatIso.hom
+  let q₁ : P ⟶ Spec (.of (HomogeneousLocalization.Away (grade I) (monomialDegreeOne hb))) :=
+    p₁ ≫ Spec.map (awayEquivAffineBlowup Sb hb).toRingEquiv.toCommRingCatIso.hom
+  have ha' := monomialDegreeOne_mem_grade ha
+  have hb' := monomialDegreeOne_mem_grade hb
+  have hcharts : q₀ ≫ Proj.awayι (grade I) (monomialDegreeOne ha) ha' one_pos =
+      q₁ ≫ Proj.awayι (grade I) (monomialDegreeOne hb) hb' one_pos := by
+    simpa only [q₀, q₁, affineBlowupι_def, Category.assoc] using heq
+  have h := Proj.appTop_awayMk_eq_mul (grade I) one_pos ha' hb' q₀ q₁ hcharts
+    (monomialDegreeOne hb) (by simpa using hb')
+  simp only [← Scheme.Hom.specHomRingHom_def, HomogeneousLocalization.Away.mk_self, map_one] at h
+  simp only [q₀, q₁, RingEquiv.toCommRingCatIso_hom, Scheme.Hom.specHomRingHom_comp_SpecMap,
+    RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] at h
+  rw [awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb,
+    awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sb hb ha] at h
+  exact h.symm
 
 end TauCeti.AlgebraicGeometry

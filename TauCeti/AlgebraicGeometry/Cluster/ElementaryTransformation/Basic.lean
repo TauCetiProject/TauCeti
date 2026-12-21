@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
-public import TauCeti.Geometry.Toric.Algebraic.BaseChange.OppositeRays
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
 public import TauCeti.Geometry.Toric.Algebraic.Fan.OppositeRays
@@ -810,7 +809,7 @@ theorem comap_centerIdealNeg_specMap {B : Type u} [CommRing B] [Algebra R B]
   rw [binomial_opposite R hi hv m hmv c]
 
 /-- The two positive charts agree on functions pulled back from the base on their overlap. -/
-theorem chartHX_agree_on_base {P : Scheme.{u}}
+theorem specHomRingHom_algebraMap_eq_of_comp_chartH_eq_comp_chartX {P : Scheme.{u}}
     (p₀ : P ⟶ Spec (.of (chartHRing R hi hv m hmv c e he)))
     (p₁ : P ⟶ Spec (.of (chartXRing R hi hv m hmv c e he)))
     (hcond : p₀ ≫ chartH R hi hv m hmv c e he = p₁ ≫ chartX R hi hv m hmv c e he)

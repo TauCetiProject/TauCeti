@@ -792,6 +792,15 @@ end CoeffFun
 
 end MonoidAlgebra
 
+/-- The images of coefficient-one monomials multiply by adding the corresponding exponents. -/
+theorem AddMonoidAlgebra.map_single_one_mul_pow {R A B : Type*}
+    [Semiring R] [AddMonoid A] [Semiring B] (q : AddMonoidAlgebra R A →+* B)
+    (a b : A) (k : ℕ) :
+    q (AddMonoidAlgebra.single a 1) * q (AddMonoidAlgebra.single b 1) ^ k =
+      q (AddMonoidAlgebra.single (a + k • b) 1) := by
+  rw [← map_pow, ← map_mul, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_mul_single,
+    one_pow, mul_one]
+
 /-- For a cancellative additive monoid `M`, every coefficient-one monomial in
 `MonoidHom.mrange (AddMonoidAlgebra.of R M)` is a non-zero-divisor of `R[M]`. -/
 theorem AddMonoidAlgebra.mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R] [AddMonoid M]

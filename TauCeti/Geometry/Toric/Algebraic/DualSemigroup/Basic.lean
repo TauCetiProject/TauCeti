@@ -337,14 +337,14 @@ theorem rayShift_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
   rw [rayShift_rayCone_neg_val]
   simp
 
+/-- The ray shift fixes characters whose value on the ray is zero. -/
+theorem rayShift_val_of_eq_zero (σ : PointedCone ℝ V) (he : e v = 1)
+    {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayShift hi σ he a).val = a.val :=
+  characterProjection_eq_self e ha
+
 theorem rayShift_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
     (ha : a.val v = 0) : rayShift hi (rayCone i v) he a = a :=
-  Subtype.ext (characterProjection_eq_self e ha)
-
-theorem rayShift_rayCone_neg_val_of_eq_zero (he : e v = 1)
-    {a : dualSemigroup hi (rayCone i (-v))}
-    (ha : a.val v = 0) : (rayShift hi (rayCone i (-v)) he a).val = a.val :=
-  characterProjection_eq_self e ha
+  Subtype.ext (rayShift_val_of_eq_zero hi (rayCone i v) he ha)
 
 /-- Nonnegative degree on the positive ray. -/
 def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
