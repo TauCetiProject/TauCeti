@@ -8,14 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
--- Private: the derivative of the projection onto a moving line, the Green-integral estimate of
--- the dichotomy and the triangle inequality in `Lᵖ` are used only inside the proofs below.
+-- Private: the `Lᵖ` bound on the derivative of the projection onto a moving line and the
+-- Green-integral estimate of the dichotomy are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.Deriv.Support
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
+import TauCeti.Analysis.ODE.CenterEquation.Longitudinal.Projection
 import TauCeti.Analysis.ODE.GreenIntegral.Weighted
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
 
 /-!
 # The semi-Fredholm estimate on the nondegenerate tail of a degenerate trajectory
@@ -45,7 +42,7 @@ far tail, where `B(s)` is close to `-A`
 longitudinal part is `(Π_L ξ)' = Π_L' ξ + Π_L ξ'`, and the derivative of the projection onto
 `ℝ ∙ v` has norm at most `‖v'‖ / ‖v‖` (`TauCeti.norm_starProjectionSpanSingletonFDeriv_apply_le`),
 which is bounded on the tail when `v' = O(v)`, as it is when `v' = -B v` with `B` bounded. So the
-third term is bounded by the first two.
+third term is bounded by the first two (`TauCeti.eLpNorm_deriv_starProjection_le`).
 
 The estimate is proved for compactly supported `C¹` sections supported in the tail, as at the
 degenerate end.
@@ -82,38 +79,6 @@ private theorem tailWeight_smul_eq_const_smul {F : Type*} [AddCommGroup F] [Modu
   rcases le_or_gt t a with ht | ht
   · rw [tailWeight_of_le ht]
   · simp [hf t ht]
-
-/-- **The longitudinal derivative term on a tail where `v' = O(v)`.** If `v` does not vanish and
-`‖v'‖ ≤ K ‖v‖` on `(-∞, b)`, then for a `C¹` section `ξ` supported in `(-∞, b)`, the derivative of
-its projection onto the lines `ℝ ∙ v s` satisfies `‖(Π_L ξ)'‖_{Lᵠ} ≤ K ‖ξ‖_{Lᵠ} + ‖ξ'‖_{Lᵠ}`. -/
-private theorem eLpNorm_deriv_starProjection_le [CompleteSpace E] {ξ : ℝ → E} {b K : ℝ}
-    {q : ℝ≥0∞} (hq : 1 ≤ q) (hv : Differentiable ℝ v) (hξ : ContDiff ℝ 1 ξ)
-    (hξb : tsupport ξ ⊆ Iio b) (hK : 0 ≤ K)
-    (htail : ∀ t < b, v t ≠ 0 ∧ ‖deriv v t‖ ≤ K * ‖v t‖) :
-    eLpNorm (deriv fun t ↦ (ℝ ∙ v t).starProjection (ξ t)) q volume ≤
-      ENNReal.ofReal K * eLpNorm ξ q volume + eLpNorm (deriv ξ) q volume := by
-  have hsupp : tsupport (fun t ↦ (ℝ ∙ v t).starProjection (ξ t)) ⊆ tsupport ξ :=
-    closure_mono (Function.support_subset_iff'.2 fun t ht ↦ by
-      simp [Function.notMem_support.1 ht])
-  refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := K.toNNReal) (B := 1) hq
-    (aestronglyMeasurable_deriv _ _) hξ.continuous.aestronglyMeasurable
-    (hξ.continuous_deriv le_rfl).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans_eq
-    (by rw [ENNReal.coe_one, one_mul, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ hK])
-  rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ hK]
-  by_cases ht : t ∈ tsupport ξ
-  · obtain ⟨hvt, hv't⟩ := htail t (hξb ht)
-    rw [((hv t).hasDerivAt.starProjection_span_singleton_apply hvt
-      (hξ.differentiable one_ne_zero t).hasDerivAt).deriv]
-    -- `‖Π' ξ‖ ≤ (‖v'‖ / ‖v‖) ‖ξ‖ ≤ K ‖ξ‖` and `‖Π ξ'‖ ≤ ‖ξ'‖`
-    have h1 : ‖starProjectionSpanSingletonFDeriv (v t) (deriv v t) (ξ t)‖ ≤ K * ‖ξ t‖ := by
-      refine ((starProjectionSpanSingletonFDeriv (v t) (deriv v t)).le_opNorm _).trans ?_
-      gcongr
-      refine (norm_starProjectionSpanSingletonFDeriv_apply_le _ _).trans ?_
-      rwa [div_le_iff₀ (norm_pos_iff.2 hvt)]
-    exact (norm_add_le _ _).trans (add_le_add h1 ((ℝ ∙ v t).norm_starProjection_apply_le _))
-  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ ht (hsupp (tsupport_deriv_subset h)),
-      norm_zero]
-    positivity
 
 /-- **The weighted terms on the constant part of the tail weight.** For a `C¹` section `ξ` supported
 in `(-∞, b)`, `b ≤ a`, the tail weight is `c` on the support of every section built from `ξ`, so
@@ -216,8 +181,8 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot [Co
     hest ξ hξ hξc fun t ht ↦ (htail t (hξb ht)).2.2
   have hD : eLpNorm (deriv fun s ↦ (ℝ ∙ v s).starProjection (ξ s)) q volume ≤
       ENNReal.ofReal (K₁ + 1) * (Nξ + Nd) := by
-    refine (eLpNorm_deriv_starProjection_le hq hv hξ hξb hK₁ fun t ht ↦
-      ⟨(htail t ht).1, (htail t ht).2.1⟩).trans ?_
+    refine (eLpNorm_deriv_starProjection_le hq hv hξ hK₁ fun t ht ↦
+      ⟨(htail t (hξb ht)).1, (htail t (hξb ht)).2.1⟩).trans ?_
     rw [ENNReal.ofReal_add hK₁ zero_le_one, ENNReal.ofReal_one, add_mul, one_mul]
     exact add_le_add (by gcongr; exact le_self_add) le_add_self
   have hsc : 0 ≤ √c + c * (K₁ + 1) := by positivity
