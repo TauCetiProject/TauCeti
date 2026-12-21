@@ -306,7 +306,11 @@ private def homOfGlobalGauge (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
           stokesGaugeSectionEquiv_symm_map, Equiv.apply_symm_apply,
           StokesGaugeSection.restrict_comp, StokesGaugeSection.restrict_inv,
           StokesGaugeSection.restrict_restrict] }
-  map_smul _ _ G := StokesGaugeSection.smul_comp _ G (H.restrict le_top).inv
+  map_smul U a G := by
+    obtain ⟨g, rfl⟩ := (stokesGaugeSectionEquiv h₁ U).symm.surjective G
+    apply (stokesGaugeSectionEquiv h₂ U).injective
+    simp only [ObjectProperty.homMk_hom, TypeCat.ofHom_apply, Equiv.apply_symm_apply,
+      stokesGaugeSectionEquiv_smul, StokesGaugeSection.smul_comp]
 
 private lemma homOfGlobalGauge_app (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
     (h₂ : LocallyHasStokesGaugeSection q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤)

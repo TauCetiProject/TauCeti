@@ -363,13 +363,16 @@ theorem stokesGaugePresheaf_isSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → M
     (stokesGaugePresheaf q μ A B).IsSheaf := by
   classical
   refine (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun κ W sf hc ↦ ?_
+  -- By definition the objects of the gauge presheaf are types of gauge sections.
   let S : ∀ i, StokesGaugeSection μ A B (W i) := sf
   have agree (i j : κ) (z : ℂ) (hi : z ∈ stokesDomain (W i)) (hj : z ∈ stokesDomain (W j)) :
       (S i).val z = (S j).val z := by
     have hz := mem_stokesDomain_inf.mpr ⟨hi, hj⟩
+    have h : (S i).restrict inf_le_left = (S j).restrict inf_le_right :=
+      (stokesGaugePresheaf_map_apply q μ A B ((W i).infLELeft (W j)).op (S i)).symm.trans <|
+        (hc i j).trans (stokesGaugePresheaf_map_apply q μ A B ((W i).infLERight (W j)).op (S j))
     exact (val_restrict inf_le_left (S i) hz).symm.trans <|
-      (congrArg (fun T : StokesGaugeSection μ A B (W i ⊓ W j) ↦ T.val z) (hc i j)).trans
-        (val_restrict inf_le_right (S j) hz)
+      (congrArg (fun T ↦ T.val z) h).trans (val_restrict inf_le_right (S j) hz)
   let D := fun i ↦ stokesDomain (W i)
   let G := Set.iUnionLift D (fun i z ↦ (S i).val z) agree (⋃ i, D i) Set.Subset.rfl
   let F := Function.extend Subtype.val G (fun _ ↦ 1)
@@ -390,9 +393,10 @@ theorem stokesGaugePresheaf_isSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → M
         (val_ofLocal F ht ha hh (stokesDomain_mono (le_iSup W i) hz)).trans (he i z hz),
     fun T hT ↦ ext fun z hz ↦ ?_⟩
   obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+  have h : StokesGaugeSection.restrict (le_iSup W i) T = S i :=
+    (stokesGaugePresheaf_map_apply q μ A B (Opens.leISup W i).op T).symm.trans (hT i)
   exact (val_restrict (le_iSup W i) T hi).symm.trans <|
-    (congrArg (fun P : StokesGaugeSection μ A B (W i) ↦ P.val z) (hT i)).trans
-      ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
+    (congrArg (fun P ↦ P.val z) h).trans ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
 
 
 end GaugePresheaf
