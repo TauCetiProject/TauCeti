@@ -255,51 +255,51 @@ Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/P
 
 namespace OpenPartialHomeomorph
 
-variable {A : Type u} [Category.{v} A] [HasCoproducts.{0} A] [Abelian A]
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
   {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup E'] [NormedSpace ℂ E']
-  {c : ℕ}
+  {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
 
 /-- A complex differentiable change of coordinates preserving the zero-normal plane acts on
 normal local homology by the inclusion of the slice neighborhood. Both the change of coordinates
 and its inverse need only be complex differentiable at the centre. -/
 theorem localHomologyMap_normalSlice_eq_inclusion
-    (e : OpenPartialHomeomorph (E × (Fin c → ℂ)) (E' × (Fin c → ℂ))) (a : E) (R : A)
-    (ha : (a, (0 : Fin c → ℂ)) ∈ e.source)
+    (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R : A)
+    (ha : (a, (0 : N)) ∈ e.source)
     (hplane : ∀ p ∈ e.source, (e p).2 = 0 ↔ p.2 = 0)
     (he : DifferentiableAt ℂ e (a, 0))
     (hei : DifferentiableAt ℂ e.symm (e (a, 0))) (k : ℕ) :
     TauCeti.localHomologyMap R
-        (⟨fun y : {y : Fin c → ℂ | (a, y) ∈ e.source} ↦ (e (a, y)).2,
+        (⟨fun y : {y : N | (a, y) ∈ e.source} ↦ (e (a, y)).2,
           continuous_iff_continuousAt.2 fun y ↦
             (((e.continuousAt y.property).comp
               (continuous_const.prodMk continuous_id).continuousAt).comp
                 continuous_subtypeVal.continuousAt).snd⟩ :
-          C({y : Fin c → ℂ | (a, y) ∈ e.source}, Fin c → ℂ))
+          C({y : N | (a, y) ∈ e.source}, N))
         (S := {⟨0, ha⟩}) (T := {0}) (by
           intro y hy
           exact Subtype.ext ((hplane (a, y) y.property).mp hy)) k =
       TauCeti.localHomologyMap R
         (⟨Subtype.val, continuous_subtypeVal⟩ :
-          C({y : Fin c → ℂ | (a, y) ∈ e.source}, Fin c → ℂ))
+          C({y : N | (a, y) ∈ e.source}, N))
         (S := {⟨0, ha⟩}) (T := {0}) (by
           intro y hy
           exact Subtype.ext hy) k := by
-  let U : Set (Fin c → ℂ) := {y | (a, y) ∈ e.source}
-  have hU : U ∈ 𝓝 (0 : Fin c → ℂ) :=
+  let U : Set N := {y | (a, y) ∈ e.source}
+  have hU : U ∈ 𝓝 (0 : N) :=
     (e.open_source.preimage (continuous_const.prodMk continuous_id)).mem_nhds ha
   have hUs : ∀ y ∈ U, (a, y) ∈ e.source := fun _ hy ↦ hy
-  have hp : ∀ᶠ p in 𝓝 (a, (0 : Fin c → ℂ)), (e p).2 = 0 ↔ p.2 = 0 := by
+  have hp : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0 := by
     filter_upwards [e.open_source.mem_nhds ha] with p hp
     exact hplane p hp
-  have hzero : (e (a, (0 : Fin c → ℂ))).2 = 0 := (hplane _ ha).2 rfl
+  have hzero : (e (a, (0 : N))).2 = 0 := (hplane _ ha).2 rfl
   have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hp he hei
   have hdet :
       0 < ((e.normalFDerivEquiv ha hp he hei).toContinuousLinearMap.restrictScalars ℝ).det :=
     (e.normalFDerivEquiv ha hp he hei).toLinearEquiv.det_restrictScalars_pos
-  have hpair : Continuous (fun y : Fin c → ℂ ↦ (a, y)) :=
+  have hpair : Continuous (fun y : N ↦ (a, y)) :=
     continuous_const.prodMk continuous_id
-  have hfU : ContinuousOn (fun y : Fin c → ℂ ↦ (e (a, y)).2) U :=
+  have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
     (e.continuousOn.comp hpair.continuousOn hUs).snd
   have h := TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R
     hU hfU (hf.restrictScalars ℝ) (ne_of_gt hdet)
