@@ -463,9 +463,8 @@ theorem injective_lift_iff (ht : IsNielsenReduced t) :
       obtain ⟨⟨i, b⟩, -, rfl⟩ := List.mem_map.1 hu
       cases b <;> simp)
     ((List.isChain_map _).2 hc)
-  rw [← lift_mk, mk_toWord, hw, norm_one, List.length_map, Nat.le_zero,
-    List.length_eq_zero_iff, toWord_eq_nil_iff] at hlen
-  exact hlen
+  rw [← lift_mk, mk_toWord, hw] at hlen
+  simpa using hlen
 
 end IsNielsenReduced
 
