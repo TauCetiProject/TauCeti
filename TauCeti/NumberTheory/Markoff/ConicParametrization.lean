@@ -204,8 +204,8 @@ private theorem isUnit_sub_sub (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 
 `c * a - l` of `X² - c a X + 1`. -/
 private noncomputable def splitByRoot (hl : l ^ 2 - c * a * l + 1 = 0)
     (hs : (c * a) ^ 2 ≠ 4) : QuadraticAlgebra K (-1) (c * a) ≃ₐ[K] K × K :=
-  algEquivProdOfRoots l (c * a - l) (isUnit_sub_sub hl hs) (by linear_combination -hl)
-    (by ring)
+  algEquivProdOfRoots l (c * a - l) (isUnit_sub_sub hl hs).unit (isUnit_sub_sub hl hs).unit_spec
+    (by linear_combination -hl) (by ring)
 
 private theorem splitByRoot_apply (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4)
     (z : QuadraticAlgebra K (-1) (c * a)) :

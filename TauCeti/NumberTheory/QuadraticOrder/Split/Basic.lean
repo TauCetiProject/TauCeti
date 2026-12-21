@@ -128,6 +128,31 @@ private theorem map_swap_productSubalgebra (s : ℤ) :
       ⟨v.swap, (hswap v).mpr hv, rfl⟩, ?_⟩
     ext <;> simp [AlgHom.prodMap]
 
+private theorem map_toSubalgebra_of_sq_of_apply_omega (s : ℤ)
+    (g : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0 →ₐ[ℤ] ℚ × ℚ)
+    (hg : Function.Injective g) (hgω : g ω = ((s : ℚ), -(s : ℚ))) :
+    (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map g =
+      (productSubalgebra s).map
+        (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
+  have hs : s ≠ 0 := by
+    rintro rfl
+    have h : (ω : QuadraticAlgebra ℚ ((0 ^ 2 : ℤ) : ℚ) 0) = 0 :=
+      hg (by rw [hgω, map_zero]; simp)
+    exact one_ne_zero (congrArg QuadraticAlgebra.im h)
+  ext y
+  rw [Subalgebra.mem_map, Subalgebra.mem_map]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    let z : toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega) := ⟨x, hx⟩
+    exact ⟨(equivProductOfSq s hs z : ℤ × ℤ), (equivProductOfSq s hs z).property,
+      (equivProductOfSq_commutes s hs g hgω z).symm⟩
+  · rintro ⟨v, hv, rfl⟩
+    obtain ⟨z, hz⟩ := (equivProductOfSq s hs).surjective ⟨v, hv⟩
+    refine ⟨z, z.property, ?_⟩
+    have hvz : (equivProductOfSq s hs z : ℤ × ℤ) = v := congrArg Subtype.val hz
+    rw [← hvz]
+    exact equivProductOfSq_commutes s hs g hgω z
+
 /-- Any injective `ℤ`-algebra map from the rational square-discriminant algebra into `ℚ × ℚ`
 (in particular any rational splitting such as Mathlib's `QuadraticAlgebra.algEquivProdOfDiscrSq`)
 identifies the embedded canonical order with the embedded congruence product order. -/
@@ -137,29 +162,6 @@ theorem map_toSubalgebra_of_sq (s : ℤ)
     (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map f =
       (productSubalgebra s).map
         (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
-  have hmap (g : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0 →ₐ[ℤ] ℚ × ℚ)
-      (hg : Function.Injective g) (hgω : g ω = ((s : ℚ), -(s : ℚ))) :
-      (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map g =
-        (productSubalgebra s).map
-          (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
-    have hs : s ≠ 0 := by
-      rintro rfl
-      have h : (ω : QuadraticAlgebra ℚ ((0 ^ 2 : ℤ) : ℚ) 0) = 0 :=
-        hg (by rw [hgω, map_zero]; simp)
-      exact one_ne_zero (congrArg QuadraticAlgebra.im h)
-    ext y
-    rw [Subalgebra.mem_map, Subalgebra.mem_map]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      let z : toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega) := ⟨x, hx⟩
-      exact ⟨(equivProductOfSq s hs z : ℤ × ℤ), (equivProductOfSq s hs z).property,
-        (equivProductOfSq_commutes s hs g hgω z).symm⟩
-    · rintro ⟨v, hv, rfl⟩
-      obtain ⟨z, hz⟩ := (equivProductOfSq s hs).surjective ⟨v, hv⟩
-      refine ⟨z, z.property, ?_⟩
-      have hvz : (equivProductOfSq s hs z : ℤ × ℤ) = v := congrArg Subtype.val hz
-      rw [← hvz]
-      exact equivProductOfSq_commutes s hs g hgω z
   let fℚ := f.toRingHom.toRatAlgHom
   have hfℚ : Function.Injective fℚ := fun x y h ↦ hf h
   have htr : (f ω).1 + (f ω).2 = 0 := by
@@ -172,14 +174,15 @@ theorem map_toSubalgebra_of_sq (s : ℤ)
     push_cast at hnm
     linear_combination -hnm
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp h1 with h1' | h1'
-  · exact hmap f hf (Prod.ext h1' (by rw [h2, h1']))
+  · exact map_toSubalgebra_of_sq_of_apply_omega s f hf (Prod.ext h1' (by rw [h2, h1']))
   · let sw := AlgHom.prod (AlgHom.snd ℤ ℚ ℚ) (AlgHom.fst ℤ ℚ ℚ)
     have hsw_inj : Function.Injective sw :=
       Function.LeftInverse.injective (g := sw) fun p ↦ by ext <;> simp [sw]
     have hcomp : sw.comp (sw.comp f) = f := by
       ext x <;> simp [sw]
     have h' := congrArg (Subalgebra.map sw)
-      (hmap (sw.comp f) (hsw_inj.comp hf) (by ext <;> simp [sw, h2, h1']))
+      (map_toSubalgebra_of_sq_of_apply_omega s (sw.comp f) (hsw_inj.comp hf)
+        (by ext <;> simp [sw, h2, h1']))
     rwa [Subalgebra.map_map, hcomp, map_swap_productSubalgebra] at h'
 
 /-- The unit group of the square-discriminant order has cardinality four when `s ∣ 2`,
