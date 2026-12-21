@@ -106,6 +106,7 @@ theorem linearIsometryEquiv_constVAdd {𝕜 V P : Type*} [NormedField 𝕜] [Sem
   rfl
 
 /-- An affine isometry equivalence has its linear part as derivative at every point. -/
+@[fun_prop]
 protected theorem hasFDerivAt {𝕜 W W₂ : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup W₂] [NormedSpace 𝕜 W₂]
     (e : W ≃ᵃⁱ[𝕜] W₂) {x : W} :
@@ -118,6 +119,7 @@ protected theorem hasFDerivAt {𝕜 W W₂ : Type*} [NontriviallyNormedField �
       (e.toAffineIsometry.toContinuousAffineMap.contLinear_apply_vsub z 0).symm
 
 /-- The Fréchet derivative of an affine isometry equivalence at every point is its linear part. -/
+@[simp]
 protected theorem fderiv {𝕜 W W₂ : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup W₂] [NormedSpace 𝕜 W₂]
     (e : W ≃ᵃⁱ[𝕜] W₂) {x : W} :
