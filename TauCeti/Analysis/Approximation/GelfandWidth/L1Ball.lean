@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Approximation.GelfandWidth.Operator
-public import TauCeti.Analysis.Normed.Lp.PiLp.L1Ball
+public import TauCeti.Analysis.Normed.Lp.PiLp.L1.Ball
 
 /-!
 # Widths of the ℓ¹ ball in ℓᵖ
@@ -35,11 +35,14 @@ theorem gelfandWidth_l1Ball_eq_gelfandNumber (m : ℕ) :
       ((continuousLinearEquiv 1 ℝ (fun _ : ι ↦ ℝ)).trans
         (continuousLinearEquiv p ℝ (fun _ : ι ↦ ℝ)).symm).toContinuousLinearMap.gelfandNumber
           m := by
-  rw [← ContinuousLinearEquiv.gelfandWidth_image_closedBall]
+  let e := (continuousLinearEquiv 1 ℝ (fun _ : ι ↦ ℝ)).trans
+    (continuousLinearEquiv p ℝ (fun _ : ι ↦ ℝ)).symm
+  rw [← ContinuousLinearMap.gelfandWidth_image_closedBall e.toContinuousLinearMap e.injective]
   congr 1
   ext x
+  change x ∈ _ ↔ x ∈ e '' closedBall 0 1
   rw [ContinuousLinearEquiv.image_eq_preimage_symm]
-  simp [norm_eq_of_L1]
+  simp [e, norm_eq_of_L1]
 
 /-- Every Gelfand width is at most one, even for an empty coordinate type. -/
 theorem gelfandWidth_l1Ball_le_one (m : ℕ) : gelfandWidth (l1Ball p ι) m ≤ 1 := by
@@ -48,7 +51,8 @@ theorem gelfandWidth_l1Ball_le_one (m : ℕ) : gelfandWidth (l1Ball p ι) m ≤ 
   exact iSup₂_le fun x hx ↦ by
     simpa using ENNReal.ofReal_le_ofReal (norm_le_one_of_mem_l1Ball hx)
 
-/-- In positive dimension the zeroth width is attained at any coordinate unit vector. -/
+/-- In positive dimension the zeroth Gelfand width of the ℓ¹ ball is one. -/
+@[simp↓]
 theorem gelfandWidth_l1Ball_zero [Nonempty ι] : gelfandWidth (l1Ball p ι) 0 = 1 := by
   classical
   obtain ⟨i⟩ := ‹Nonempty ι›
@@ -69,10 +73,8 @@ theorem gelfandWidth_l1Ball_one {m : ℕ} (hm : m < Fintype.card ι) :
 /-- Once all coordinates can be measured, the Gelfand width vanishes. -/
 theorem gelfandWidth_l1Ball_eq_zero {m : ℕ} (hm : Fintype.card ι ≤ m) :
     gelfandWidth (l1Ball p ι) m = 0 := by
-  rw [gelfandWidth_l1Ball_eq_gelfandNumber, ENNReal.coe_eq_zero]
-  apply ContinuousLinearMap.gelfandNumber_eq_zero_of_rank_le
-  refine (LinearMap.rank_le_domain _).trans ?_
-  rw [(WithLp.linearEquiv 1 ℝ (ι → ℝ)).rank_eq, rank_fun']
+  apply gelfandWidth_eq_zero_of_rank_le
+  rw [(WithLp.linearEquiv p ℝ (ι → ℝ)).rank_eq, rank_fun']
   exact_mod_cast hm
 
 /-- The compressive width of the ℓ¹ ball is at least its Gelfand width. -/
