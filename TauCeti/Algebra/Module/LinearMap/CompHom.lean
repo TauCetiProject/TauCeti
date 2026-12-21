@@ -30,8 +30,8 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
   `σ`, as an `R`-linear map.
 * `LinearMap.toSemilinearMapOfCompHom`: the inverse conversion, viewing an `R`-linear map into a
   module on which `R` acts through `σ` as a `σ`-semilinear map.
-* `LinearMap.restrictTargetScalars`: restricts the target action of a semilinear map from a
-  semiring to an algebra base through which its coefficient homomorphism factors.
+* `LinearMap.restrictTargetScalars`: changes a map semilinear along `τ` to one semilinear along
+  `σ` when the two homomorphisms induce the same action of the source scalars on the target.
 * `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
   `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
 
@@ -141,20 +141,19 @@ namespace LinearMap
 variable {R S T M N : Type*} [Semiring R] [Semiring S] [Semiring T]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Module T N]
 
-/-- View a map semilinear along `ρ.comp σ` as a map semilinear along `σ`, when the
-`S`-action on the target agrees with the action through `ρ`. -/
-def restrictTargetScalars (σ : R →+* S) (ρ : S →+* T)
-    (hρ : ∀ (s : S) (n : N), ρ s • n = s • n) (f : M →ₛₗ[ρ.comp σ] N) :
-    M →ₛₗ[σ] N where
+/-- View a map semilinear along `τ` as a map semilinear along `σ` when both homomorphisms
+induce the same action of the source scalars on the target. -/
+def restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) : M →ₛₗ[σ] N where
   toFun := f
   map_add' := map_add f
-  map_smul' r x := by rw [map_smulₛₗ, RingHom.comp_apply, hρ]
+  map_smul' r x := by rw [map_smulₛₗ, h]
 
 /-- Restricting target scalars preserves the value of the map at each input. -/
 @[simp]
-theorem restrictTargetScalars_apply (σ : R →+* S) (ρ : S →+* T)
-    (hρ : ∀ (s : S) (n : N), ρ s • n = s • n) (f : M →ₛₗ[ρ.comp σ] N)
-    (x : M) : restrictTargetScalars σ ρ hρ f x = f x :=
+theorem restrictTargetScalars_apply {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N)
+    (x : M) : restrictTargetScalars σ h f x = f x :=
   (rfl)
 
 end LinearMap
