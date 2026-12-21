@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Poisson.Dilation
 public import TauCeti.MeasureTheory.Integral.Kernel.Energy
 import TauCeti.Analysis.SpecialFunctions.Pow.StroockVaropoulos
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Energy inequalities for Poisson dilation
@@ -39,17 +40,6 @@ open scoped ComplexConjugate Convolution
 
 namespace TauCeti
 
-/-- A real pole gives an even Poisson density on the additive circle. -/
-@[simp] theorem poissonKernel_toCircle_neg {T : ℝ} (ρ : ℝ) (t : AddCircle T) :
-    poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (-t)) =
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) := by
-  have hn : ‖(AddCircle.toCircle (-t) : ℂ) - (ρ : ℂ)‖ =
-      ‖(AddCircle.toCircle t : ℂ) - (ρ : ℂ)‖ := by
-    rw [AddCircle.toCircle_neg, Circle.coe_inv_eq_conj, ← Complex.conj_ofReal ρ,
-      ← map_sub, Complex.norm_conj]
-    simp only [Complex.conj_ofReal]
-  simp only [poissonKernel_def, sub_zero, Circle.norm_coe, hn]
-
 /-- The pairing with the defect of Poisson dilation is half the product integral
 of the corresponding differences, including at the identity radius. -/
 theorem integral_mul_sub_poissonDilation_eq_half_integral
@@ -72,7 +62,7 @@ theorem integral_mul_sub_poissonDilation_eq_half_integral
   have hsymm (x y : UnitAddCircle) :
       poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (x - y)) =
         poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (y - x)) := by
-    rw [← neg_sub x y, poissonKernel_toCircle_neg]
+    rw [← neg_sub x y, Real.poissonKernel_toCircle_neg]
   have hmass (x : UnitAddCircle) :
       ∫ y, poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (x - y))
         ∂AddCircle.haarAddCircle = 1 := by
@@ -82,19 +72,20 @@ theorem integral_mul_sub_poissonDilation_eq_half_integral
   have hd : Integrable (fun z : UnitAddCircle × UnitAddCircle ↦
       poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (z.1 - z.2)) * (f z.1 * g z.1))
       (AddCircle.haarAddCircle.prod AddCircle.haarAddCircle) :=
-    (hK.mul ((hf.comp continuous_fst).mul (hg.comp continuous_fst))).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    (hK.mul ((hf.comp continuous_fst).mul (hg.comp continuous_fst))).integrable_of_compactSpace
   have hc : Integrable (fun z : UnitAddCircle × UnitAddCircle ↦
       poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (z.1 - z.2)) * (f z.1 * g z.2))
       (AddCircle.haarAddCircle.prod AddCircle.haarAddCircle) :=
-    (hK.mul ((hf.comp continuous_fst).mul (hg.comp continuous_snd))).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    (hK.mul ((hf.comp continuous_fst).mul (hg.comp continuous_snd))).integrable_of_compactSpace
   simpa only [poissonDilation_eq_convolution hρ, convolution_lsmul_swap, smul_eq_mul] using
-    integral_mul_sub_kernel_eq_half_integral hsymm hmass hd hc
+    integral_mul_sub_kernel_eq_half_integral
+      (Filter.Eventually.of_forall (fun z ↦ hsymm z.1 z.2))
+      (Filter.Eventually.of_forall hmass) hd hc
 
 /-- **Stroock–Varopoulos for Poisson dilation.** For continuous nonnegative `u` and
-`q ≥ 1`, the energy of `u ^ (q / 2)` is bounded by the pairing of the defect of `u`
-with `u ^ (q - 1)`, with constant `4 * (q - 1) / q²`. -/
+`q ≥ 1`, the constant `4 * (q - 1) / q²` times the energy of `u ^ (q / 2)` is
+bounded by the pairing of the defect of `u` with `u ^ (q - 1)`. At `q = 1`, the
+constant vanishes and the inequality asserts nonnegativity of the pairing. -/
 theorem mul_integral_rpow_sub_poissonDilation_le
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {u : UnitAddCircle → ℝ}
     (hu : Continuous u) (hu0 : ∀ x, 0 ≤ u x) {q : ℝ} (hq : 1 ≤ q) :
@@ -118,12 +109,10 @@ theorem mul_integral_rpow_sub_poissonDilation_le
   have hvd := (hv.comp continuous_fst).sub (hv.comp continuous_snd)
   have hwd := (hw.comp continuous_fst).sub (hw.comp continuous_snd)
   have hud := (hu.comp continuous_fst).sub (hu.comp continuous_snd)
-  have hi := ((hk.mul hvd).mul hvd).integrable_of_hasCompactSupport
+  have hi := ((hk.mul hvd).mul hvd).integrable_of_compactSpace
     (μ := AddCircle.haarAddCircle.prod AddCircle.haarAddCircle)
-    (HasCompactSupport.of_compactSpace _)
-  have hj := ((hk.mul hwd).mul hud).integrable_of_hasCompactSupport
+  have hj := ((hk.mul hwd).mul hud).integrable_of_compactSpace
     (μ := AddCircle.haarAddCircle.prod AddCircle.haarAddCircle)
-    (HasCompactSupport.of_compactSpace _)
   rw [← mul_div_assoc]
   apply div_le_div_of_nonneg_right _ (by norm_num : (0 : ℝ) ≤ 2)
   rw [← integral_const_mul]
