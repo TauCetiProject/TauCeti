@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
@@ -21,11 +22,13 @@ schemes, in particular along fpqc morphisms: if `p : S' ⟶ S` is surjective and
 the base change `X ×_S S' ⟶ S'` of `f : X ⟶ S` is quasi-compact (respectively quasi-separated),
 then so is `f`. No flatness is needed. For quasi-compactness, the base change `X ×_S S' ⟶ X` is
 surjective and its composite with `f` is quasi-compact, so `f` is quasi-compact
-(`AlgebraicGeometry.QuasiCompact.of_comp_surjective`). Quasi-separatedness is quasi-compactness
-of the diagonal, and Mathlib's diagonal descent instance in
+(`AlgebraicGeometry.QuasiCompact.of_comp_surjective`); this is Mathlib's generic descent instance
+from `MorphismProperty.HasOfPrecompProperty` and `MorphismProperty.RespectsRight`.
+Quasi-separatedness is quasi-compactness of the diagonal, and Mathlib's diagonal descent instance in
 `Mathlib.CategoryTheory.MorphismProperty.Descent` transfers the first statement to diagonals; it
-is applied through `AlgebraicGeometry.descendsAlong_diagonal`, which states it for an explicit
-property of morphisms of schemes, because instance search cannot apply it to `@QuasiCompact`.
+is applied through `AlgebraicGeometry.descendsAlong_diagonal` from
+`TauCeti.AlgebraicGeometry.Descent.MorphismProperty`, which states it for an explicit property of
+morphisms of schemes, because instance search cannot apply it to `@QuasiCompact`.
 
 Combined with Mathlib's descent of local finite type along fpqc morphisms
 (`Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent`), this shows that being of finite type,
@@ -54,23 +57,18 @@ universe u
 and quasi-compact, and the base change along `p` of `f : X ⟶ S` is quasi-compact, then `f` is
 quasi-compact. -/
 instance QuasiCompact.descendsAlong_surjective_inf_quasiCompact :
-    DescendsAlong @QuasiCompact.{u} (@Surjective ⊓ @QuasiCompact) where
-  of_isPullback {_ _ _ _ fst snd f g} h hf hfst := by
-    have : QuasiCompact f := hf.2
-    have : QuasiCompact fst := hfst
-    have : Surjective snd := MorphismProperty.of_isPullback h hf.1
-    have : QuasiCompact (snd ≫ g) := h.w ▸ inferInstance
-    exact .of_comp_surjective snd g
-
-/-- **Diagonals descend.** If `P` descends along `Q`, then so does its diagonal. This is Mathlib's
-diagonal descent instance from `Mathlib.CategoryTheory.MorphismProperty.Descent`, stated for
-schemes with `P` and `Q` explicit. Instance search cannot apply that instance to a concrete
-property such as `@QuasiCompact` or `@IsClosedImmersion`: their type
-`{X Y : Scheme} → (X ⟶ Y) → Prop` is `MorphismProperty Scheme` only after unfolding
-`MorphismProperty`, which it does not do when assigning the instance's argument `P`. -/
-theorem descendsAlong_diagonal (P Q : MorphismProperty Scheme.{u}) [DescendsAlong P Q]
-    [P.RespectsIso] [Q.IsStableUnderBaseChange] : DescendsAlong (diagonal P) Q :=
-  inferInstance
+    DescendsAlong @QuasiCompact.{u} (@Surjective ⊓ @QuasiCompact) := by
+  -- Mathlib's generic `DescendsAlong` instance from `HasOfPrecompProperty` and `RespectsRight`,
+  -- fed with Tau Ceti's `HasOfPrecompProperty @QuasiCompact @Surjective`.
+  have : HasOfPrecompProperty @QuasiCompact.{u} (@Surjective ⊓ @QuasiCompact) :=
+    .of_le _ @Surjective inf_le_left
+  have : RespectsRight @QuasiCompact.{u} (@Surjective ⊓ @QuasiCompact) :=
+    ⟨fun i hi f hf ↦ comp_mem _ f i hf hi.2⟩
+  have : IsStableUnderBaseChange (@Surjective.{u} ⊓ @QuasiCompact) := .inf
+  -- As explained at `descendsAlong_diagonal`, instance search cannot assign `@QuasiCompact` to
+  -- the instance's `MorphismProperty` argument; it can once it is named at that type.
+  set P : MorphismProperty Scheme.{u} := @QuasiCompact
+  infer_instance
 
 /-- **Quasi-separatedness descends along quasi-compact surjections.** If `p : S' ⟶ S` is
 surjective and quasi-compact, and the base change along `p` of `f : X ⟶ S` is quasi-separated,
