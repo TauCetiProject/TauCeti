@@ -129,7 +129,7 @@ private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
     · exact congrArg (fun z ↦ TensorProduct.assoc R (M ⊗[R] V) D C (z ⊗ₜ[R] (p.2 * c)))
         (by
           simpa only [toAlgHom_linearMap_eq] using
-            ((shear_tmul_combine (f : C →ₐ[R] D) p.1 (v ⊗ₜ[R] d)).symm.trans
+            ((shear_tmul_eq_tensorCombine (f : C →ₐ[R] D) p.1 (v ⊗ₜ[R] d)).symm.trans
               (shear_tmul (f : C →ₐ[R] D) p.1 v d)))
     · rw [TensorProduct.map_tmul, LinearMap.comp_apply, comulLeft_toLinearMap,
         LinearMap.rTensor_def, LinearMap.mulRight_tmul]
@@ -177,7 +177,7 @@ private theorem cofreeLift_eq_shear (x : M ⊗[R] induced f.toCoalgHom V) :
   | add x x' h h' => simp only [map_add, h, h']
   | tmul m t =>
     rw [Hom.cofreeLift_apply, tensor_coact, tensorCoact_tmul, LinearMap.lTensor_tmul,
-      shear_tmul_combine]
+      shear_tmul_eq_tensorCombine]
     simp only [AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
     have h := LinearMap.congr_fun (tensorCombine_natural (C := C) (LinearMap.id : M →ₗ[R] M)
       (cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)))
@@ -231,7 +231,8 @@ theorem coe_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
 theorem coe_tensorInducedHom_tmul (m : M) (t : induced f.toCoalgHom V) :
     (tensorInducedHom f M V (m ⊗ₜ[R] t) : (M ⊗[R] V) ⊗[R] C) =
       tensorCombine (coact (R := R) (C := C) m ⊗ₜ[R] (t : V ⊗[R] C)) := by
-  rw [coe_tensorInducedHom, LinearMap.lTensor_tmul, shear_tmul_combine, SMulMemClass.subtype_apply]
+  rw [coe_tensorInducedHom, LinearMap.lTensor_tmul, shear_tmul_eq_tensorCombine,
+    SMulMemClass.subtype_apply]
   simp only [AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
 
 /-- Evaluation at the identity of the comparison is evaluation on the induced factor. -/

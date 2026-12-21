@@ -167,7 +167,7 @@ theorem shear_tmul (φ : C →ₐ[R] E) (m : M) (v : V) (e : E) :
     rw [actRight_tmul]
     simp [Module.End.lTensorAlgHom_apply]
 
-theorem shear_tmul_combine (φ : C →ₐ[R] E) (m : M) (y : V ⊗[R] E) :
+theorem shear_tmul_eq_tensorCombine (φ : C →ₐ[R] E) (m : M) (y : V ⊗[R] E) :
     shear M V φ (m ⊗ₜ[R] y) = tensorCombine
       (TensorProduct.map LinearMap.id φ.toLinearMap (coact (R := R) (C := C) m) ⊗ₜ[R] y) := by
   induction y with
@@ -186,7 +186,7 @@ theorem lTensor_shear {E' : Type*} [Semiring E'] [Algebra R E']
   induction x with
   | add x x' h h' => simp only [map_add, h, h']
   | tmul m y =>
-    rw [LinearMap.lTensor_tmul, shear_tmul_combine, shear_tmul_combine]
+    rw [LinearMap.lTensor_tmul, shear_tmul_eq_tensorCombine, shear_tmul_eq_tensorCombine]
     induction coact (R := R) (C := C) m with
     | add z z' h h' => simp only [map_add, TensorProduct.add_tmul, h, h']
     | tmul m' c =>
