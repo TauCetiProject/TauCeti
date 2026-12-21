@@ -167,7 +167,8 @@ private theorem exists_sub_divPow_sub_mem_colon (hxy : IsWeaklyRegular A [x, y])
     exact ⟨c, by rw [← hc, mul_comm]⟩
   -- An element `f ∈ I` of order `r`, with `f/xʳ` a polynomial `q_f(y/x)` in the transform.
   obtain ⟨f, hfI, hf⟩ := Set.not_subset.mp hr'
-  obtain ⟨qf, hqf, hqfφ⟩ := exists_natDegree_le_algebraMap_pow_mul_aeval_eq S (hr hfI)
+  obtain ⟨qf, hqf, hqfφ⟩ :=
+    exists_natDegree_le_algebraMap_pow_mul_aeval_affineBlowupChartRatio_eq S (hr hfI)
   -- The image `p` of `f/xʳ` in `(A ⧸ 𝔪)[X]` is nonzero: otherwise `f ∈ 𝔪ʳ⁺¹`.
   have hp := map_ne_zero_of_notMem_pow_succ S hxy hqf hqfφ hf
   set p := qf.map (Ideal.Quotient.mk (Ideal.span {x, y}))

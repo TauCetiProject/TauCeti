@@ -54,9 +54,9 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 * `TauCeti.IsRegularLocalRing.free_of_isReflexive`: over a regular local ring of dimension at most
   two, a finite reflexive module is free.
 
-* `TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_dim_two`: a generator
-  and transcendental residue ratio in a one-dimensional local ring detect generation of the
-  maximal ideal in a two-dimensional regular local ring.
+* `TauCeti.IsLocalRing.map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio`:
+  a generator and transcendental residue ratio in a one-dimensional local ring detect generation
+  of the maximal ideal in a two-dimensional regular local ring.
 
 ## References
 
@@ -201,7 +201,7 @@ namespace TauCeti.IsLocalRing
 /-- The image of the maximal ideal under `φ` generates the maximal ideal of the regular
 local ring `B` of dimension two if the residue extension is finite and the composite
 has a generator and a ratio with transcendental residue in a one-dimensional local ring. -/
-theorem map_maximalIdeal_eq_of_transcendental_ratio_of_dim_two
+theorem map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio
     {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
     [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V]
     (hdimB : ringKrullDim B = 2) (hdimV : ringKrullDim V = 1)

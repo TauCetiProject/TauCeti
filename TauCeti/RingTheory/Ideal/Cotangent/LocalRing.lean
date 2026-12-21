@@ -366,7 +366,7 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
       Transcendental (ResidueField R) (IsLocalRing.residue V t)) :
     (maximalIdeal R).map φ = maximalIdeal B := by
   have ht : IsLocalRing.residue V t ∉ Set.range (ResidueField.map ψ) := by
-    refine RingHom.notMem_range_of_transcendental_comp_of_isAlgebraic (ResidueField.map φ)
+    refine RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp (ResidueField.map φ)
       (ResidueField.map ψ) halg ?_
     rwa [← ResidueField.map_comp]
   have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hV <|

@@ -194,7 +194,7 @@ end AlgEquiv
 
 /-- An element transcendental over the source ring cannot come from an algebraic
 intermediate ring. -/
-theorem RingHom.notMem_range_of_transcendental_comp_of_isAlgebraic
+theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
     {K L M : Type*} [CommRing K] [CommRing L] [CommRing M]
     (φ : K →+* L) (ψ : L →+* M)
     (halg : letI := φ.toAlgebra; Algebra.IsAlgebraic K L) {t : M}

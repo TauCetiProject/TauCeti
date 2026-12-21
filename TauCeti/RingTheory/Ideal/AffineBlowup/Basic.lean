@@ -466,7 +466,7 @@ theorem _root_.TauCeti.algebraMap_pow_mul_aeval_affineBlowupChartRatio
 
 /-- In the blowup chart, every element of `(x, y)^k` is `xᵏ` times a polynomial of degree
 at most `k` in `y/x`. -/
-theorem _root_.TauCeti.exists_natDegree_le_algebraMap_pow_mul_aeval_eq
+theorem _root_.TauCeti.exists_natDegree_le_algebraMap_pow_mul_aeval_affineBlowupChartRatio_eq
     {k : ℕ} {a : A}
     (ha : a ∈ Ideal.span {x, y} ^ k) :
     ∃ q : A[X], q.natDegree ≤ k ∧

@@ -140,14 +140,15 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     rw [show ψ' = eg.symm.toRingHom.comp ψ from rfl, RingHom.comp_assoc, hψφ]
     ext x
     simp
-  have hmax := TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_dim_two
-    hdimp hdimηy (h.stalkMap p).hom ψ' hfin (a := a) (g := g_el) (t := t)
-    (by rw [← RingHom.comp_apply, hcomp]; exact hspan_a)
-    (by rw [← RingHom.comp_apply, ← RingHom.comp_apply, hcomp]; exact hrel)
-    (by
-      have hr : ResidueField.map (ψ'.comp (h.stalkMap p).hom) = ResidueField.map b₀ := by
-        simp only [hcomp]
-      rw [hr]; exact htrans)
+  have hmax :=
+    TauCeti.IsLocalRing.map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio
+      hdimp hdimηy (h.stalkMap p).hom ψ' hfin (a := a) (g := g_el) (t := t)
+      (by rw [← RingHom.comp_apply, hcomp]; exact hspan_a)
+      (by rw [← RingHom.comp_apply, ← RingHom.comp_apply, hcomp]; exact hrel)
+      (by
+        have hr : ResidueField.map (ψ'.comp (h.stalkMap p).hom) = ResidueField.map b₀ := by
+          simp only [hcomp]
+        rw [hr]; exact htrans)
   have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
   exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 
