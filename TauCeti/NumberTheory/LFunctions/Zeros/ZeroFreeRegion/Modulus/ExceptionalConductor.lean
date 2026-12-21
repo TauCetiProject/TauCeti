@@ -38,7 +38,7 @@ The repulsion theorem below takes the bound as a hypothesis.
   predicate and its introduction/characterization API.
 * `TauCeti.LFunctions.exists_pos_forall_not_isExceptionalConductor`: unconditional emptiness of
   exceptional conductors below the Landau–Siegel exclusion constant.
-* `TauCeti.LFunctions.sq_lt_of_isExceptionalConductor_of_two_real_zero`: given the two-zero
+* `TauCeti.LFunctions.min_sq_lt_max_of_two_real_zero_of_isExceptionalConductor`: given the two-zero
   bound above and `c ≤ c₀ / 3`, two `c`-exceptional conductors satisfy
   `min N₁ N₂ ^ 2 < max N₁ N₂`.
 
@@ -124,7 +124,7 @@ theorem exists_pos_forall_not_isExceptionalConductor :
 /-- **Landau–Page repulsion of exceptional conductors (parametric form).** At width
 `c ≤ c₀ / 3`, the square of the smaller conductor is less than the larger one, provided the
 two-real-zero bound with constant `c₀` holds for the exceptional pairs at these two levels. -/
-theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N₂ : ℕ}
+theorem min_sq_lt_max_of_two_real_zero_of_isExceptionalConductor {c₀ c : ℝ} {N₁ N₂ : ℕ}
     (htwo : ∀ [NeZero N₁] [NeZero N₂] {χ : DirichletCharacter ℂ N₁}
         {ψ : DirichletCharacter ℂ N₂} {β γ : ℝ}, χ.IsPrimitive → ψ.IsPrimitive →
         χ.IsExceptionalPair c β → ψ.IsExceptionalPair c γ →
