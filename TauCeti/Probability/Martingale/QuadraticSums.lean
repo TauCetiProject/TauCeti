@@ -150,6 +150,15 @@ theorem integral_sum_norm_sub_sq [CompleteSpace G] {M : ι → Ω → G} (hM : M
 
 variable [InnerProductSpace ℝ F] [CompleteSpace F] {M : ι → Ω → F}
 
+/-- A bounded height `v` known at time `i`, paired with the increment of `M` over `(i, j]`, is
+square integrable when `M j` is. -/
+private theorem memLp_bilin_sub (hM : Martingale M ℱ P) (B : E →L[ℝ] F →L[ℝ] G) {i j : ι}
+    (hij : i ≤ j) (hj : MemLp (M j) 2 P) {v : Ω → E} (hv : AEStronglyMeasurable[ℱ i] v P)
+    {C : ℝ} (hC : ∀ᵐ ω ∂P, ‖v ω‖ ≤ C) :
+    MemLp (fun ω ↦ B (v ω) (M j ω - M i ω)) 2 P :=
+  B.memLp_of_bilin 2 (memLp_top_of_bound (hv.mono (ℱ.le _)) C hC)
+    (hj.sub (hM.memLp_of_le hij one_le_two hj))
+
 omit [NormedSpace ℝ E] in
 /-- The weighted squared norm of a martingale increment, for a weight `‖v‖ ^ 2` known at the
 start of the interval, in terms of the increment of `‖M‖ ^ 2`. -/
@@ -176,18 +185,17 @@ theorem integral_norm_sq_sum_bilin_sub_le_of_pairwise_disjoint (hM : Martingale 
     (hC : ∀ i ∈ I, ∀ᵐ ω ∂P, ‖v i ω‖ ≤ C) :
     ∫ ω, ‖∑ i ∈ I, B (v i ω) (M (t i) ω - M (s i) ω)‖ ^ 2 ∂P ≤
       ‖B‖ ^ 2 * ∑ i ∈ I, ∫ ω, ‖v i ω‖ ^ 2 * (‖M (t i) ω‖ ^ 2 - ‖M (s i) ω‖ ^ 2) ∂P := by
-  have hΔ (i : κ) (hi : i ∈ I) := (h₂ i hi).sub (hM.memLp_of_le (hst i hi) one_le_two (h₂ i hi))
-  have hv' (i : κ) (hi : i ∈ I) := memLp_top_of_bound ((hv i hi).mono (ℱ.le _)) C (hC i hi)
-  have hZ (i : κ) (hi : i ∈ I) : MemLp (fun ω ↦ B (v i ω) (M (t i) ω - M (s i) ω)) 2 P :=
-    B.memLp_of_bilin 2 (hv' i hi) (hΔ i hi)
+  have hZ (i : κ) (hi : i ∈ I) :=
+    hM.memLp_bilin_sub B (hst i hi) (h₂ i hi) (hv i hi) (hC i hi)
   rw [hM.integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint B hst hdisj hv hZ, mul_sum]
   refine sum_le_sum fun i hi ↦ ?_
   rw [← hM.integral_norm_sq_mul_norm_sub_sq (hst i hi) (h₂ i hi) (hv i hi) (hC i hi),
     ← integral_const_mul]
   have hint : Integrable (fun ω ↦ ‖v i ω‖ ^ 2 * ‖M (t i) ω - M (s i) ω‖ ^ 2) P := by
-    simpa only [ContinuousLinearMap.lsmul_apply, norm_smul, norm_norm, mul_pow, Pi.sub_apply]
-      using ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).memLp_of_bilin 2 (hv' i hi).norm
-        (hΔ i hi)).norm.integrable_sq
+    simpa only [ContinuousLinearMap.lsmul_apply, norm_smul, norm_norm, mul_pow]
+      using (hM.memLp_bilin_sub (ContinuousLinearMap.lsmul ℝ ℝ) (hst i hi) (h₂ i hi)
+        (continuous_norm.comp_aestronglyMeasurable (hv i hi))
+        (by simpa only [Function.comp_apply, norm_norm] using hC i hi)).norm.integrable_sq
   refine integral_mono (hZ i hi).norm.integrable_sq (hint.const_mul _) fun ω ↦ ?_
   rw [← mul_pow, ← mul_pow, ← mul_assoc]
   exact pow_le_pow_left₀ (norm_nonneg _) (B.le_opNorm₂ _ _) 2
@@ -207,8 +215,7 @@ theorem integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint (hM :
     ∫ ω, ‖∑ i ∈ I, B (v i ω) (M (t i) ω - M (s i) ω)‖ ^ 2 ∂P =
       ∑ i ∈ I, ∫ ω, ‖v i ω‖ ^ 2 * (‖M (t i) ω‖ ^ 2 - ‖M (s i) ω‖ ^ 2) ∂P := by
   rw [hM.integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint B hst hdisj hv fun i hi ↦
-    B.memLp_of_bilin 2 (memLp_top_of_bound ((hv i hi).mono (ℱ.le _)) C (hC i hi))
-      ((h₂ i hi).sub (hM.memLp_of_le (hst i hi) one_le_two (h₂ i hi)))]
+    hM.memLp_bilin_sub B (hst i hi) (h₂ i hi) (hv i hi) (hC i hi)]
   refine sum_congr rfl fun i hi ↦ ?_
   simp only [hB, mul_pow]
   exact hM.integral_norm_sq_mul_norm_sub_sq (hst i hi) (h₂ i hi) (hv i hi) (hC i hi)
