@@ -553,11 +553,8 @@ private theorem projective_submodule [IsDedekindDomain D] {ι : Type u}
         have : r • v = ofTopLeft r • v := by ext; simp [smul_topLeft_def]
         rw [this]
         exact N.smul_mem _ hv }
-  have : Module.Projective (algebraMap D K).range N' := by
-    have := (projective_iff_hasProjectiveDimensionLE_zero (ModuleCat.of _ N')).mpr
-      (N'.hasProjectiveDimensionLE_of_globalDimension_le (n := 0)
-        (by exact_mod_cast globalDimension_le_one_of_isDedekindDomain))
-    exact ModuleCat.projective_of_module_projective (ModuleCat.of _ N')
+  have : Module.Projective (algebraMap D K).range N' :=
+    N'.projective_of_globalDimension_le_one globalDimension_le_one_of_isDedekindDomain
   have := Module.Projective.trans (SmallTriangular D K) (algebraMap D K).range N'
   exact .of_equiv (M := N')
     ({ toFun x := ⟨x.val, x.property⟩
@@ -637,9 +634,10 @@ theorem globalDimension_le_two [Small.{v} K] [IsDedekindDomain D] :
     hasProjectiveDimensionLE_ideal
 
 /-- When `D` is a Dedekind domain that is not a field (with `algebraMap D K` injective),
-**the left global dimension of Small's triangular ring is `2`**, while its right global dimension
-is `1` (`TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one`). Lam, *Lectures on modules
-and rings*, (5.62b), for `D = ℤ` and `K = ℚ`. -/
+**the left global dimension of Small's triangular ring is `2`**. When `D` is moreover a principal
+ideal ring, its right global dimension is `1`
+(`TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one`). Lam, *Lectures on modules and
+rings*, (5.62b), for `D = ℤ` and `K = ℚ`. -/
 theorem globalDimension_eq_two [FaithfulSMul D K] [Small.{v} K] [IsDedekindDomain D]
     (hD : ¬IsField D) : globalDimension.{v} (SmallTriangular D K) = 2 := by
   refine globalDimension_le_two.antisymm ?_

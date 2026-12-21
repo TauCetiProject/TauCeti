@@ -62,7 +62,9 @@ dimension is finite, and then it equals the Krull dimension.
   `Submodule.hasProjectiveDimensionLE_of_globalDimension_le`: then every submodule of a projective
   module has projective dimension at most `n`.
 * `TauCeti.globalDimension_le_one_iff_forall_projective`: a ring has global dimension at most one
-  exactly when its left ideals are projective modules.
+  exactly when its left ideals are projective modules, and
+  `Submodule.projective_of_globalDimension_le_one`: then every submodule of a projective module is
+  projective.
 * `TauCeti.globalDimension_le_one_of_isDedekindDomain`,
   `TauCeti.globalDimension_eq_one_of_isDedekindDomain`: a Dedekind domain has global dimension at
   most one, and exactly one when it is not a field, for instance `ℤ` or the ring of integers of a
@@ -274,6 +276,18 @@ theorem globalDimension_le_one_iff_forall_projective [Small.{v} R] :
   rw [← projective_iff_hasProjectiveDimensionLE_zero]
   exact ⟨fun _ ↦ ModuleCat.projective_of_module_projective (ModuleCat.of R I),
     fun _ ↦ inferInstance⟩
+
+variable {R} in
+/-- **Submodules of projective modules over a ring of global dimension at most one are
+projective.** This is the case `n = 0` of
+`Submodule.hasProjectiveDimensionLE_of_globalDimension_le`. -/
+theorem _root_.Submodule.projective_of_globalDimension_le_one [Small.{v} R]
+    (h : globalDimension.{v} R ≤ 1) {P : Type v} [AddCommGroup P] [Module R P]
+    [Module.Projective R P] (N : Submodule R P) :
+    Module.Projective R N := by
+  have := (projective_iff_hasProjectiveDimensionLE_zero (ModuleCat.of R N)).mpr
+    (N.hasProjectiveDimensionLE_of_globalDimension_le (n := 0) (by exact_mod_cast h))
+  exact ModuleCat.projective_of_module_projective (ModuleCat.of R N)
 
 variable {R} in
 /-- **Finite projective resolutions over a coherent ring of bounded global dimension.** If `R` is
