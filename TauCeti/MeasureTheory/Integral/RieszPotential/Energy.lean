@@ -94,7 +94,8 @@ theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology
     rieszMutualEnergy α μ ν = rieszMutualEnergy α ν μ := by
   have h : Measurable (Function.uncurry
       fun x y : E ↦ ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ))) := by
-    convert (measurable_edist (α := E)).pow_const (α - (finrank ℝ E : ℝ)) using 1
+    have h_edist : Measurable (fun p : E × E ↦ edist p.1 p.2) := measurable_edist
+    convert h_edist.pow_const (α - (finrank ℝ E : ℝ)) using 1
     ext ⟨x, y⟩
     simp only [Function.uncurry_apply_pair, eDist_eq_eNorm_sub]
   rw [rieszMutualEnergy_def, rieszMutualEnergy_def]
