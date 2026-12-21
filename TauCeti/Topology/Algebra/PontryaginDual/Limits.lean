@@ -89,18 +89,14 @@ theorem range_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
     have hf (i : ι) (x : H i) : f x = ψ i x :=
       ContinuousMap.liftCover_coe (S := fun i ↦ (H i : Set G)) x
     let χ : PontryaginDual G :=
-      { toFun := f
-        map_one' := by
-          obtain ⟨i, _⟩ := hmem 1
-          exact (hf i 1).trans (_root_.map_one (ψ i))
-        map_mul' := fun x y ↦ by
+      { toMonoidHom := MonoidHom.mk' f (fun x y ↦ by
           obtain ⟨i, hi⟩ := hmem x
           obtain ⟨j, hj⟩ := hmem y
           obtain ⟨k, hik, hjk⟩ := hdir i j
           let x' : H k := ⟨x, hik hi⟩
           let y' : H k := ⟨y, hjk hj⟩
           exact (hf k (x' * y')).trans <| (_root_.map_mul (ψ k) x' y').trans
-            (congrArg₂ (· * ·) (hf k x').symm (hf k y').symm)
+            (congrArg₂ (· * ·) (hf k x').symm (hf k y').symm))
         continuous_toFun := f.continuous }
     refine ⟨χ, funext fun i ↦ PontryaginDual.ext fun x ↦ ?_⟩
     rw [restrictPi_apply_apply]
