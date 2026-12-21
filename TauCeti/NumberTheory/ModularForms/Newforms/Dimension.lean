@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.DirectSum
 public import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.MulChar.Basic
 
