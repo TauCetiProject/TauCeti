@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Meromorphic summation gauges for integral-slope q-difference systems
@@ -203,9 +204,7 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       · rw [blockTriangular_thetaConjSystem q μ c A z hpk, zero_mul]
       · rw [hD₂ k t (by omega), mul_zero]
   have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
-  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
-  simp only [← Matrix.toBlock_def]
-  rw [hC_bt.toBlock_mul_of_left_support a b hD₁,
+  rw [Matrix.toBlock_sub, hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
     Matrix.toSquareBlock_diagonal_comp μ (fun x ↦ (c : ℂ) ^ x) b,
@@ -630,8 +629,7 @@ def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam �
     ℂ → Matrix m m ℂ :=
   summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
     (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-    (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
-      (scaleRowsBySlopeEval_apply μ C.val z i j).symm)
+    (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_scaleRowsBySlopeEval_apply_of_eq μ C.val u z h)
 
 /-- The Birkhoff–Guenther gauge is the canonical gauge for the evaluated normal form. -/
 theorem birkhoffGuentherSummationGauge_eq_summationGauge
@@ -639,17 +637,13 @@ theorem birkhoffGuentherSummationGauge_eq_summationGauge
     birkhoffGuentherSummationGauge hq c hC hc u =
       summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
         (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-        (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
-          (scaleRowsBySlopeEval_apply μ C.val z i j).symm) := (rfl)
+        (fun z _ _ _ h ↦
+          birkhoffGuentherEval_apply_eq_scaleRowsBySlopeEval_apply_of_eq μ C.val u z h) := (rfl)
 
 /-- The normal form with zero parameters has identity gauge. -/
 @[simp] theorem birkhoffGuentherSummationGauge_zero :
     birkhoffGuentherSummationGauge hq c hC hc 0 = fun _ ↦ 1 := by
-  have hdiag : C.val.blockDiagonalPart μ = C.val := by
-    ext i j
-    by_cases h : μ i = μ j
-    · simp [Matrix.blockDiagonalPart_apply, h]
-    · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup μ).mp hC i j h]
+  have hdiag := blockDiagonalPart_eq_of_mem_leviSubgroup μ hC
   symm
   rw [birkhoffGuentherSummationGauge_eq_summationGauge]
   apply eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)
