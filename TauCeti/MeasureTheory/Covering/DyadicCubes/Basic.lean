@@ -244,10 +244,28 @@ theorem c₀_mul_zpow_le_dist {k : ℤ} {z₁ z₂ : 𝒟.centers k} (hne : z₁
   have hmem : z₁.val ∈ 𝒟.cube k z₂ := 𝒟.ball_subset_cube k z₂ (mem_ball.2 hlt)
   exact Set.disjoint_left.1 (𝒟.pairwiseDisjoint_cube k hne) (𝒟.center_mem_cube k z₁) hmem
 
+/-- **Finitely many cubes meet a ball:** on a space of homogeneous type, for any ball
+`B(x, r)` and level `k` with `r ≤ δ ^ k`, only finitely many cube centres at level `k` have
+cube meeting `B(x, r)`. -/
+-- nolint: placement
+theorem finite_centers_inter_ball [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] {D : ℝ≥0} (hD : IsDoubling μ D) {x : X} {r : ℝ} {k : ℤ}
+    (hr : r ≤ 𝒟.δ ^ k) :
+    {z : X | ∃ hz : z ∈ 𝒟.centers k, (𝒟.cube k ⟨z, hz⟩ ∩ ball x r).Nonempty}.Finite := by
+  have hδk : 0 < 𝒟.δ ^ k := 𝒟.zpow_δ_pos k
+  refine hD.finite_of_pairwise_le_dist (mul_pos 𝒟.c₀_pos hδk) (x := x)
+    (R := (1 + 𝒟.C₀) * 𝒟.δ ^ k) ?_ ?_
+  · rintro z ⟨hz, y, hyQ, hyB⟩
+    have hyz : y ∈ ball z (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k ⟨z, hz⟩ hyQ
+    rw [mem_ball] at hyz hyB ⊢
+    linarith [dist_triangle z y x, dist_comm y z]
+  · rintro a ⟨ha, _⟩ b ⟨hb, _⟩ hab
+    exact 𝒟.c₀_mul_zpow_le_dist (z₁ := ⟨a, ha⟩) (z₂ := ⟨b, hb⟩)
+      (fun h ↦ hab (congrArg Subtype.val h))
+
 /-- **Bounded number of cubes meeting a ball:** on a space of homogeneous type, for any ball
 `B(x, r)` and level `k` with `r ≤ δ ^ k`, the set of cube centres at level `k` whose cube
-meets `B(x, r)` is finite and has cardinality at most
-`D (1 + 4 (1 + C₀) / c₀) ^ (log₂ D)`. -/
+meets `B(x, r)` has cardinality at most `D (1 + 4 (1 + C₀) / c₀) ^ (log₂ D)`. -/
 -- nolint: placement
 theorem ncard_centers_inter_ball_le [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] {D : ℝ≥0} (hD : IsDoubling μ D) {x : X} {r : ℝ} {k : ℤ}
@@ -303,7 +321,7 @@ theorem lt_dyadicMaximalFunction_iff [ENorm F] {f : X → F} {x : X} {t : ℝ≥
 
 /-- `M_𝒟 0 = 0`. -/
 @[simp]
-theorem dyadicMaximalFunction_zero [TopologicalSpace F] [ENormedAddMonoid F] (x : X) :
+theorem dyadicMaximalFunction_zero [TopologicalSpace F] [ESeminormedAddMonoid F] (x : X) :
     𝒟.dyadicMaximalFunction (0 : X → F) x = 0 := by
   refine le_antisymm (𝒟.dyadicMaximalFunction_le fun k z _ ↦ ?_) zero_le
   simp
@@ -315,23 +333,38 @@ theorem dyadicMaximalFunction_const_le [ENorm F] (c : F) (x : X) :
     rw [setLAverage_eq, setLIntegral_const, mul_div_assoc]
     exact mul_le_of_le_one_right' ENNReal.div_self_le_one
 
-/-- On a space of homogeneous type, `M_𝒟 (const c) = ‖c‖ₑ`. -/
-theorem dyadicMaximalFunction_const [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {D : ℝ≥0}
-    (hD : IsDoubling μ D) [ENorm F] (c : F) (x : X) :
+/-- For a locally finite, open-positive measure, `M_𝒟 (const c) = ‖c‖ₑ`. -/
+@[simp]
+theorem dyadicMaximalFunction_const [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] [ENorm F]
+    (c : F) (x : X) :
     𝒟.dyadicMaximalFunction (fun _ ↦ c) x = ‖c‖ₑ := by
   refine le_antisymm (𝒟.dyadicMaximalFunction_const_le c x) ?_
-  have hle := 𝒟.setLAverage_le_dyadicMaximalFunction (fun _ ↦ c) (𝒟.mem_cube_centerOf 0 x)
-  have hpos : μ (𝒟.cube 0 (𝒟.centerOf 0 x)) ≠ 0 :=
-    ((measure_ball_pos μ _ (mul_pos 𝒟.c₀_pos (𝒟.zpow_δ_pos 0))).trans_le
-      (measure_mono (𝒟.ball_subset_cube 0 _))).ne'
-  have hfin : μ (𝒟.cube 0 (𝒟.centerOf 0 x)) ≠ ∞ :=
-    ne_top_of_le_ne_top (hD.measure_ball_ne_top _ _) (measure_mono (𝒟.cube_subset_ball 0 _))
+  obtain ⟨s, hs, hμs⟩ := μ.finiteAt_nhds x
+  obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.1 hs
+  have htend : Tendsto (fun n : ℕ ↦ 2 * 𝒟.C₀ * 𝒟.δ ^ n) atTop (nhds 0) := by
+    simpa only [mul_zero] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one 𝒟.δ_pos.le 𝒟.δ_lt_one).const_mul (2 * 𝒟.C₀)
+  obtain ⟨n, hn⟩ := (htend.eventually (gt_mem_nhds hε)).exists
+  let k : ℤ := n
+  have hle := 𝒟.setLAverage_le_dyadicMaximalFunction (fun _ ↦ c) (𝒟.mem_cube_centerOf k x)
+  have hpos : μ (𝒟.cube k (𝒟.centerOf k x)) ≠ 0 :=
+    ((measure_ball_pos μ _ (mul_pos 𝒟.c₀_pos (𝒟.zpow_δ_pos k))).trans_le
+      (measure_mono (𝒟.ball_subset_cube k _))).ne'
+  have hsub : 𝒟.cube k (𝒟.centerOf k x) ⊆ ball x ε := fun y hy ↦ by
+    have hxB : x ∈ ball (𝒟.centerOf k x).val (𝒟.C₀ * 𝒟.δ ^ k) :=
+      𝒟.cube_subset_ball k _ (𝒟.mem_cube_centerOf k x)
+    have hyB : y ∈ ball (𝒟.centerOf k x).val (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k _ hy
+    rw [mem_ball] at hxB hyB ⊢
+    rw [zpow_natCast] at hxB hyB
+    linarith [dist_triangle y (𝒟.centerOf k x).val x, dist_comm x (𝒟.centerOf k x).val]
+  have hfin : μ (𝒟.cube k (𝒟.centerOf k x)) ≠ ∞ :=
+    ((measure_mono (hsub.trans hεs)).trans_lt hμs).ne
   rwa [setLAverage_const hpos hfin] at hle
 
 /-- Homogeneity of `M_𝒟` under scalar multiplication: `M_𝒟 (c • f) x = ‖c‖ₑ * M_𝒟 f x`. -/
 @[simp]
-theorem dyadicMaximalFunction_smul {𝕜 : Type*} [NormedField 𝕜] [SeminormedAddCommGroup F]
-    [NormedSpace 𝕜 F] (c : 𝕜) (f : X → F) (x : X) :
+theorem dyadicMaximalFunction_const_smul {𝕜 : Type*} [NNNorm 𝕜] [ENorm F] [SMul 𝕜 F]
+    [ENormSMulClass 𝕜 F] (c : 𝕜) (f : X → F) (x : X) :
     𝒟.dyadicMaximalFunction (c • f) x = ‖c‖ₑ * 𝒟.dyadicMaximalFunction f x := by
   simp only [dyadicMaximalFunction, Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
   congr 1; ext k; congr 1; ext z; congr 1; ext _

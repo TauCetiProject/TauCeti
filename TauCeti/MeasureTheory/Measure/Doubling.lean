@@ -257,18 +257,20 @@ theorem card_le_of_pairwise_le_dist [OpensMeasurableSpace X] [IsLocallyFiniteMea
 /-- **Metric doubling (finiteness).** On a space of homogeneous type, any subset of `ball x R`
 whose points are at mutual distance at least `r > 0` is finite. -/
 theorem finite_of_pairwise_le_dist [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {x : X} {r R : ℝ} (hr : 0 < r) (hR : 0 ≤ R)
+    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {x : X} {r R : ℝ} (hr : 0 < r)
     {s : Set X} (hs : s ⊆ ball x R) (hsep : s.Pairwise fun a b ↦ r ≤ dist a b) :
     s.Finite := by
-  by_contra hinf
-  set C : ℝ := (D : ℝ) * (1 + 4 * R / r) ^ Real.logb 2 D
-  obtain ⟨t, hts, hcard⟩ :=
-    Set.Infinite.exists_subset_card_eq hinf (⌊C⌋₊ + 1)
-  have hle := hD.card_le_of_pairwise_le_dist hr hR (hts.trans hs) (hsep.mono hts)
-  have hgt : C < t.card := by
-    rw [hcard]
-    exact_mod_cast Nat.lt_floor_add_one C
-  linarith
+  rcases le_or_gt 0 R with hR | hR
+  · by_contra hinf
+    set C : ℝ := (D : ℝ) * (1 + 4 * R / r) ^ Real.logb 2 D
+    obtain ⟨t, hts, hcard⟩ :=
+      Set.Infinite.exists_subset_card_eq hinf (⌊C⌋₊ + 1)
+    have hle := hD.card_le_of_pairwise_le_dist hr hR (hts.trans hs) (hsep.mono hts)
+    have hgt : C < t.card := by
+      rw [hcard]
+      exact_mod_cast Nat.lt_floor_add_one C
+    linarith
+  · exact Set.finite_empty.subset (hs.trans (by rw [ball_eq_empty.2 hR.le]))
 
 /-- **Metric doubling.** On a space of homogeneous type, any subset `s` of `ball x R` whose points
 are at mutual distance at least `r > 0` satisfies
@@ -277,7 +279,7 @@ theorem ncard_le_of_pairwise_le_dist [OpensMeasurableSpace X] [IsLocallyFiniteMe
     [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {x : X} {r R : ℝ} (hr : 0 < r) (hR : 0 ≤ R)
     {s : Set X} (hs : s ⊆ ball x R) (hsep : s.Pairwise fun a b ↦ r ≤ dist a b) :
     (s.ncard : ℝ) ≤ (D : ℝ) * (1 + 4 * R / r) ^ Real.logb 2 D := by
-  have hfin := hD.finite_of_pairwise_le_dist hr hR hs hsep
+  have hfin := hD.finite_of_pairwise_le_dist hr hs hsep
   rw [Set.ncard_eq_toFinset_card s hfin]
   exact hD.card_le_of_pairwise_le_dist hr hR (by simpa using hs) (by simpa using hsep)
 

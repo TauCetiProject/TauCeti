@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Order.Zorn
 
 /-!
@@ -144,8 +144,8 @@ noncomputable def buildNetTree [MeasurableSpace X] [OpensMeasurableSpace X]
     dsimp only [parent]; rw [dite_eq_left hex]; by_contra hne
     linarith [hsep k hex.choose_spec.1 hz hne, dist_triangle hex.choose w z,
       dist_comm hex.choose w, hex.choose_spec.2]
-  have hfin : ∀ k x R, 0 ≤ R → (Z k ∩ ball x R).Finite := fun k x R hR ↦
-    hD.finite_of_pairwise_le_dist (zpow_scale_pos k) hR inter_subset_right
+  have hfin : ∀ k x R, 0 ≤ R → (Z k ∩ ball x R).Finite := fun k x R _ ↦
+    hD.finite_of_pairwise_le_dist (zpow_scale_pos k) inter_subset_right
       ((hsep k).mono inter_subset_left)
   have hcount : ∀ k, (Z k).Countable := fun k ↦ by
     rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
@@ -951,20 +951,23 @@ public section
 /-- **Existence of a dyadic system on a space of homogeneous type** (Christ (1990), Theorem 11;
 Hytönen–Kairema (2012), Theorem 2.2). Every pseudometric Borel space `(X, d, μ)` with a locally
 finite, open-positive doubling measure `μ` with constant `D` admits a `TauCeti.DyadicSystem`
-with `δ = 1 / 8`, `c₀ = 1 / 3`, `C₀ = 2`, and small-boundary constants depending only on
-`D`. -/
+with fixed geometric parameters `δ = 1 / 8`, `c₀ = 1 / 3`, `C₀ = 2`, and explicit
+`D`-dependent small-boundary parameters `κ = -log η / (2 log 8)` and `Cbd = 6 ^ κ * η⁻¹`,
+where `η = 1 - (max D 2) ^ (-4)`. -/
 theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) :
-    Nonempty (DyadicSystem X μ) := by
+    ∃ 𝒟 : DyadicSystem X μ,
+      𝒟.δ = 1 / 8 ∧ 𝒟.c₀ = 1 / 3 ∧ 𝒟.C₀ = 2 ∧
+      𝒟.κ = -Real.log (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) / (2 * Real.log 8) ∧
+      𝒟.Cbd = (6 : ℝ) ^ 𝒟.κ * (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ))⁻¹ := by
   let T := DyadicSystem.Construction.buildNetTree hD
   let D' : ℝ≥0 := max D 2
   let η : ℝ := 1 - (D' : ℝ) ^ (-4 : ℤ)
   let κ : ℝ := -Real.log η / (2 * Real.log 8)
   let Cbd : ℝ := (6 : ℝ) ^ κ * η⁻¹
   obtain ⟨hη_pos, _, hκ_pos⟩ := DyadicSystem.Construction.NetTree.small_boundary_params_pos D
-  -- Package the constructed net tree and Christ cubes into a DyadicSystem.
-  exact ⟨{
+  refine ⟨{
     δ := DyadicSystem.Construction.scale
     c₀ := 1 / 3
     C₀ := 2
@@ -987,7 +990,7 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     parent := fun k w ↦ ⟨T.parent k w.val, T.parent_mem k w.property⟩
     cube_subset_parent := fun k w ↦ T.cube_subset_parent w.property
     small_boundary := fun k z {_} ht0 _ ↦ T.small_boundary hD z.property ht0
-  }⟩
+  }, rfl, rfl, rfl, rfl, rfl⟩
 
 end
 
