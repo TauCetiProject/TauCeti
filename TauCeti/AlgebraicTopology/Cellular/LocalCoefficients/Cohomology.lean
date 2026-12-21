@@ -31,7 +31,10 @@ whose middle pairs `(Xⁿ, X⁻¹)` are the skeleta relative to the base, dually
 These are the two exactness statements from which the cellular cohomology is computed once the
 relative cohomology of consecutive skeleta is known to vanish outside the degree of their cells,
 `Hᵏ(Xⁿ, Xⁿ⁻¹; K) = 0` for `k ≠ n`, the cohomological counterpart of
-`TauCeti.isZero_twistedHomology_skeletonPair_of_ne`. Granting that vanishing,
+`TauCeti.isZero_twistedHomology_skeletonPair_of_ne`. That vanishing is proved as
+`TauCeti.isZero_directCohomology_skeletonPair_of_ne` only over a commutative ring, with the space,
+the ring and the fibres of the local system in one universe, so not in the generality of this
+file. Granting that vanishing,
 `TauCeti.directCellularOpcyclesπ` is an epimorphism and the restriction is a monomorphism, so the
 cokernel of the coboundary into degree `n` is `Hⁿ(Xⁿ, X⁻¹; L)` and the cellular cohomology in
 degree `n` is `Hⁿ(Xⁿ⁺¹, X⁻¹; L)`, as for cellular homology
