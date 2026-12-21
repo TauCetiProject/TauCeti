@@ -432,10 +432,9 @@ theorem isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_zero
     (hkl : 0 + (l + 1) = m) :
     IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl))) :=
-  LinearMap.isCompl_range_ker_of_commute
-    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hkl).complexifyLinearMap
-    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
-      hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection])
+  isCompl_range_ker_complexifyLinearMap_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hkl)
+    (hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection o hkl)
 
 /-- **The complexified Green operator of functions is the group inverse of the complexified Hodge
 Laplacian.** On a compact oriented Riemannian manifold of positive dimension `m`, the
@@ -446,12 +445,11 @@ theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection_zero (hkl : 0 + (
     (h : IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl)))) :
     (complexifyLinearMap (hodgeLaplacianSection o hkl)).groupInverse h =
-      complexifyLinearMap (greenOperatorZeroSection o hkl) := by
-  refine LinearMap.groupInverse_eq_of_commute h
-    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hkl).complexifyLinearMap ?_ ?_ <;>
-  rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp]
-  · rw [hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection]
-  · rw [greenOperatorZeroSection_comp_hodgeLaplacianSection_comp_greenOperatorZeroSection]
+      complexifyLinearMap (greenOperatorZeroSection o hkl) :=
+  groupInverse_complexifyLinearMap_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hkl)
+    (hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection o hkl)
+    (greenOperatorZeroSection_comp_hodgeLaplacianSection_comp_greenOperatorZeroSection o hkl)
 
 /-- **The complexified Green operator of functions is pseudodifferential of order `-2`.** On a
 compact oriented Riemannian manifold of positive dimension `m`, the complexification of the Green
@@ -500,10 +498,9 @@ complementary. -/
 theorem isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_top (hkl : k + 1 + 0 = m) :
     IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl))) :=
-  LinearMap.isCompl_range_ker_of_commute
-    (commute_hodgeLaplacianSection_greenOperatorTopSection o hkl).complexifyLinearMap
-    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
-      hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection])
+  isCompl_range_ker_complexifyLinearMap_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorTopSection o hkl)
+    (hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection o hkl)
 
 /-- **The complexified Green operator of top forms is the group inverse of the complexified Hodge
 Laplacian.** On a compact oriented Riemannian manifold of dimension `m = k + 1`, the
@@ -514,12 +511,11 @@ theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection_top (hkl : k + 1 
     (h : IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl)))) :
     (complexifyLinearMap (hodgeLaplacianSection o hkl)).groupInverse h =
-      complexifyLinearMap (greenOperatorTopSection o hkl) := by
-  refine LinearMap.groupInverse_eq_of_commute h
-    (commute_hodgeLaplacianSection_greenOperatorTopSection o hkl).complexifyLinearMap ?_ ?_ <;>
-  rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp]
-  · rw [hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection]
-  · rw [greenOperatorTopSection_comp_hodgeLaplacianSection_comp_greenOperatorTopSection]
+      complexifyLinearMap (greenOperatorTopSection o hkl) :=
+  groupInverse_complexifyLinearMap_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorTopSection o hkl)
+    (hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection o hkl)
+    (greenOperatorTopSection_comp_hodgeLaplacianSection_comp_greenOperatorTopSection o hkl)
 
 /-- **The complexified Green operator of top forms is pseudodifferential of order `-2`.** On a
 compact oriented Riemannian manifold of dimension `m = k + 1`, the complexification of the Green
