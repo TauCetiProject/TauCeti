@@ -42,7 +42,7 @@ variable {ν : Measure ℂ} [IsProbabilityMeasure ν]
 /-- For a circular law, the moment norm of the normalized coordinate-sign synthesis tends
 to the mean absolute real projection. The supremum over the sign cube is taken before
 the moment norm. -/
-theorem tendsto_lawNorm_intCast_apply (p : ℝ≥0∞) (hp : 1 ≤ p) (hp' : p ≠ ∞)
+theorem tendsto_lawNorm_intCast_apply_average (p : ℝ≥0∞) (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hν : MemLp id p ν) (hs : SymmetricLaw ℂ id ν) :
     Tendsto (fun n : ℕ ↦ ν.lawNorm p
       (fun i ↦ (n : ℝ)⁻¹ • (fun ε : Fin n → ℤˣ ↦ (((ε i : ℤ) : ℂ)))))
@@ -90,7 +90,7 @@ theorem le_integral_abs_re_of_forall_rademacherMoment_le_lawNorm
       (C : ℝ≥0∞) * ENNReal.ofReal (rademacherMoment p x) ≤ ν.lawNorm (.ofReal p) x) :
     (C : ℝ) ≤ ∫ z, |z.re| ∂ν := by
   have hp0 : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp)
-  have hlim := tendsto_lawNorm_intCast_apply (.ofReal p)
+  have hlim := tendsto_lawNorm_intCast_apply_average (.ofReal p)
     (by simpa using ENNReal.ofReal_le_ofReal hp) ENNReal.ofReal_ne_top hν hs
   have hbound : ∀ᶠ n : ℕ in atTop, (C : ℝ≥0∞) ≤ ν.lawNorm (.ofReal p)
       (fun i ↦ (n : ℝ)⁻¹ • (fun ε : Fin n → ℤˣ ↦ (((ε i : ℤ) : ℂ)))) := by
