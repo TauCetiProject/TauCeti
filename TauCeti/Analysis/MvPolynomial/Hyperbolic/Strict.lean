@@ -27,7 +27,8 @@ hyperbolic but not strictly hyperbolic.
 The main result is that a strictly hyperbolic polynomial is hyperbolic
 (`MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt`, Gårding 1951; Hörmander II, §12.4):
 so `P_m + Q` is hyperbolic with respect to `θ` whenever `P_m` is strictly
-hyperbolic and `Q` has lower degree, whatever the lower order terms `Q`. This fails for
+hyperbolic and `Q` has lower degree, whatever the lower order terms `Q`
+(`MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`). This fails for
 hyperbolic `P_m` with multiple characteristics: `ξ₀² + iξ₁` is not hyperbolic with respect to
 `(1, 0)`, although `ξ₀²` is.
 
@@ -60,6 +61,8 @@ double root of `f` by strict hyperbolicity, and so has a positive minimum there.
   `c |τ| max(‖ξ‖, |τ|)^(m - 1) ≤ |P_m(ξ + iτθ)|`.
 * `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt`: a strictly hyperbolic polynomial is
   hyperbolic.
+* `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`: if `P` is strictly hyperbolic,
+  then `P + Q` is hyperbolic for every `Q` of lower degree.
 
 ## References
 
@@ -185,6 +188,14 @@ private theorem eval_smul_add_mul (P : MvPolynomial ι ℂ) (θ : ι → ℝ) (c
   simp only [Pi.smul_apply, smul_eq_mul, ofReal_mul]
   ring
 
+/-- On the line through `cθ`, the only root of the restriction is `-c`, since
+`P_m(cθ + zθ) = (c + z)^m P_m(θ)` and `P_m(θ) ≠ 0`. -/
+private theorem eq_neg_of_eval_restrict_smul_eq_zero (hP : IsStrictlyHyperbolicWrt P θ) {c : ℝ}
+    {z : ℂ} (hz : (restrict P θ (c • θ)).eval z = 0) : z = -c := by
+  rw [eval_restrict, eval_smul_add_mul] at hz
+  linear_combination (pow_eq_zero_iff'.1 ((mul_eq_zero.1 hz).resolve_right
+    hP.eval_homogeneousComponent_ne_zero)).1
+
 /-- Off the multiples of `θ`, the roots of the restriction are the `m` distinct real roots given
 by strict hyperbolicity. -/
 private theorem roots_restrict_eq (hP : IsStrictlyHyperbolicWrt P θ) {η : ι → ℝ}
@@ -207,12 +218,8 @@ private theorem im_eq_zero_of_mem_roots (hP : IsStrictlyHyperbolicWrt P θ) (η 
   intro z hz
   by_cases hη : ∃ c : ℝ, η = c • θ
   · obtain ⟨c, rfl⟩ := hη
-    rw [Polynomial.mem_roots (hP.restrict_ne_zero _), Polynomial.IsRoot, eval_restrict,
-      eval_smul_add_mul] at hz
-    have hz' : z = -c := by
-      linear_combination (pow_eq_zero_iff'.1 ((mul_eq_zero.1 hz).resolve_right
-        hP.eval_homogeneousComponent_ne_zero)).1
-    simp [hz']
+    rw [Polynomial.mem_roots (hP.restrict_ne_zero _), Polynomial.IsRoot] at hz
+    simp [hP.eq_neg_of_eval_restrict_smul_eq_zero hz]
   · simp only [not_exists] at hη
     obtain ⟨s, -, hs⟩ := hP.roots_restrict_eq hη
     rw [hs] at hz
@@ -261,8 +268,8 @@ private theorem continuous_restrict [Finite ι] (P : MvPolynomial ι ℂ) (θ : 
 
 /-- On the unit sphere of `(η, σ)`, the values `f(0)`, `f'(0)` and `f(iσ)` of the restriction
 `f(z) = P_m(η + zθ)` do not all vanish. -/
-private theorem pos_of_max_eq_one (hP : IsStrictlyHyperbolicWrt P θ) (hm : P.totalDegree ≠ 0)
-    {η : ι → ℝ} {σ : ℝ} (h : max ‖η‖ |σ| = 1) :
+private theorem pos_of_max_eq_one (hP : IsStrictlyHyperbolicWrt P θ) {η : ι → ℝ} {σ : ℝ}
+    (h : max ‖η‖ |σ| = 1) :
     0 < ‖(restrict P θ η).eval 0‖ + ‖(Polynomial.derivative (restrict P θ η)).eval 0‖ +
       ‖(restrict P θ η).eval (σ * I)‖ := by
   classical
@@ -272,18 +279,13 @@ private theorem pos_of_max_eq_one (hP : IsStrictlyHyperbolicWrt P θ) (hm : P.to
   obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (norm_nonneg _)).1 h01
   rw [norm_eq_zero] at h0 h1 h2
   by_cases hη : ∃ c : ℝ, η = c • θ
-  · -- On the line through `cθ`, `f(z) = (c + z)^m P_m(θ)`: `f(0) = 0` forces `c = 0`, and then
-    -- `f(iσ) = 0` forces `σ = 0`, which is not on the sphere.
+  · -- On the line through `cθ`, the only root of `f` is `-c`: `f(0) = 0` forces `c = 0`, and
+    -- then `f(iσ) = 0` forces `σ = 0`, which is not on the sphere.
     obtain ⟨c, rfl⟩ := hη
-    rw [eval_restrict, eval_smul_add_mul] at h0 h2
-    have hc := (pow_eq_zero_iff hm).1
-      ((mul_eq_zero.1 h0).resolve_right hP.eval_homogeneousComponent_ne_zero)
-    have hσ := (pow_eq_zero_iff hm).1
-      ((mul_eq_zero.1 h2).resolve_right hP.eval_homogeneousComponent_ne_zero)
-    have hc' : c = 0 := by simpa using hc
-    subst hc'
-    have hσ' : σ = 0 := by simpa using hσ
-    simp [hσ'] at h
+    have hc : c = 0 := by simpa using hP.eq_neg_of_eval_restrict_smul_eq_zero h0
+    subst hc
+    have hσ : σ = 0 := by simpa using hP.eq_neg_of_eval_restrict_smul_eq_zero h2
+    simp [hσ] at h
   · -- Off the multiples of `θ`, the roots of `f` are simple, so `0` is not a double root.
     simp only [not_exists] at hη
     obtain ⟨s, hs, hroots⟩ := hP.roots_restrict_eq hη
@@ -306,7 +308,7 @@ theorem exists_pos_mul_abs_mul_pow_le_norm_eval (hP : IsStrictlyHyperbolicWrt P 
   have hΦ : Continuous Φ := continuous_restrict P θ
   obtain ⟨y₀, hy₀, hmin⟩ := (isCompact_sphere (0 : (ι → ℝ) × ℝ) 1).exists_isMinOn
     ⟨(0, 1), by simp⟩ hΦ.continuousOn
-  have hpos : 0 < Φ y₀ := hP.pos_of_max_eq_one hm (by simpa [Prod.norm_def] using hy₀)
+  have hpos : 0 < Φ y₀ := hP.pos_of_max_eq_one (by simpa [Prod.norm_def] using hy₀)
   refine ⟨Φ y₀ / (P.totalDegree + 2), by positivity, fun ξ τ ↦ ?_⟩
   have hτρ : |τ| ≤ max ‖ξ‖ |τ| := le_max_right _ _
   generalize hρdef : max ‖ξ‖ |τ| = ρ at hτρ ⊢
@@ -401,9 +403,11 @@ private theorem isHyperbolicWrt_of_finite [Finite ι] (hP : IsStrictlyHyperbolic
       (pow_le_pow_left₀ (by positivity) (by rwa [mul_comm]) _)
   intro h0
   rw [hPR, eval_add, add_eq_zero_iff_eq_neg] at h0
-  have := (hlow ξ τ).trans (h0 ▸ norm_neg (eval w R) ▸ hRw)
+  have hlow' : c * |τ| * max ‖ξ‖ |τ| ^ (P.totalDegree - 1) ≤
+      ‖eval w (homogeneousComponent P.totalDegree P)‖ := hlow ξ τ
+  rw [h0, norm_neg] at hlow'
   have hpow : 0 < max ‖ξ‖ |τ| ^ (P.totalDegree - 1) := by positivity
-  nlinarith
+  nlinarith [hlow'.trans hRw]
 
 /-! ### Reduction to finitely many variables -/
 
@@ -433,13 +437,19 @@ private theorem of_rename (hf : Function.Injective f) {P : MvPolynomial κ ℂ}
 end Rename
 
 /-- **Strictly hyperbolic polynomials are hyperbolic** (Gårding 1951). If `P` is strictly
-hyperbolic with respect to `θ`, then it is hyperbolic with respect to `θ`. Together with
-`MvPolynomial.isStrictlyHyperbolicWrt_add_iff`: if `P_m` is strictly hyperbolic, then `P_m + Q`
-is hyperbolic for every `Q` of lower degree. -/
+hyperbolic with respect to `θ`, then it is hyperbolic with respect to `θ`. For the lower order
+terms see `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`. -/
 theorem isHyperbolicWrt (hP : IsStrictlyHyperbolicWrt P θ) : IsHyperbolicWrt P θ := by
   -- `P` only involves finitely many variables.
   obtain ⟨s, P, rfl⟩ := exists_finset_rename P
   exact (isHyperbolicWrt_of_finite (hP.of_rename Subtype.val_injective)).rename
+
+/-- **Strict hyperbolicity is stable under lower order terms** (Gårding 1951). If `P` is strictly
+hyperbolic with respect to `θ`, then `P + Q` is hyperbolic with respect to `θ` for every `Q` of
+lower total degree. -/
+theorem isHyperbolicWrt_add (hP : IsStrictlyHyperbolicWrt P θ)
+    (hQ : Q.totalDegree < P.totalDegree) : IsHyperbolicWrt (P + Q) θ :=
+  ((isStrictlyHyperbolicWrt_add_iff hQ).2 hP).isHyperbolicWrt
 
 end IsStrictlyHyperbolicWrt
 
