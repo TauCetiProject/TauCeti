@@ -181,7 +181,7 @@ private theorem hungerbuhlerWasem_residueTheorem_of_meromorphicAt (hU : IsOpen U
     (fun γ hγ h ↦ hbase γ hγ (hsub h)) (fun γ hγ ↦ (hA γ hγ).mono hsub) hB
   have hsum : ∑ s ∈ S.filter (· ∈ U), windingNumber s C * residue f s =
       ∑ s ∈ S, windingNumber s C * residue f s :=
-    Finset.sum_filter_mem_mul_eq S U fun s hsU ↦ isNullHomologous_iff.mp hnull s hsU
+    Finset.sum_filter_mul_eq S (· ∈ U) fun s _ hsU ↦ isNullHomologous_iff.mp hnull s hsU
   rwa [homologyCauchyTheorem hU hCU
     (PolarPartDecomposition.ofMeromorphic hf' hmero').analyticRemainder_differentiableOn hnull,
     zero_add, hsum] at h
