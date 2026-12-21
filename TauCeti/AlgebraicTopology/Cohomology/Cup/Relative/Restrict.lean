@@ -80,20 +80,11 @@ lemma singularCohomologyMap_ofSubsetMap_singularRelativeCup (u : T ⟶ R ⊗ S) 
   set g := SSetPair.chainComplexMap (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) hZ)) S
   -- The quotient maps to the relative chains of `(X, Z)` and of `(X, V)` and to the chains
   -- relative to the small simplices are compatible with `ι` and with `(X, Z) ⟶ (X, V)`.
-  have hι : (TopPair.ofSubset Z).singularChainComplexπ T ≫ SSetPair.chainComplexMap ι T =
-      (X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ T := by
-    rw [← SSetPair.chainComplexπ_naturality T ι, toSmallSingularSubcomplexPair_right]
-    -- `ι` is the identity on the singular simplicial set of `X`, read through `TopPair.fst`.
-    erw [SSet.chainComplexMap_id]
-    exact Category.id_comp ((X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ T)
+  have hι := singularChainComplexπ_toSmallSingularSubcomplexPair T U V hZ₁
   have hg : (TopPair.ofSubset Z).singularChainComplexπ S ≫ g =
-      (TopPair.ofSubset V).singularChainComplexπ S := by
-    have h1 : toSSet.map (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 X) hZ)) = 𝟙 _ :=
-      (congrArg toSSet.map (TopPair.ofSubsetMap_fst (𝟙 X) hZ)).trans (toSSet.map_id X)
-    rw [← SSetPair.chainComplexπ_naturality S, TopPair.toSSetPair_map_right]
-    -- The ambient space of `TopPair.ofSubset Z` is `X` only up to unfolding `TopPair.fst`.
-    erw [h1, SSet.chainComplexMap_id]
-    exact Category.id_comp _
+      (TopPair.ofSubset V).singularChainComplexπ S :=
+    TopPair.singularChainComplexπ_comp_singularChainComplexMap_of_fst_eq_id S
+      (TopPair.ofSubsetMap (𝟙 X) hZ) (TopPair.ofSubsetMap_fst _ _)
   -- Through `ι`, the relative Alexander–Whitney diagonal of `U` and `V` is the right relative
   -- diagonal of `(X, Z)` followed by the quotient maps on both factors.
   have hD : SSetPair.chainComplexMap ι T ≫ relativeAlexanderWhitneyDiagonal U V u =

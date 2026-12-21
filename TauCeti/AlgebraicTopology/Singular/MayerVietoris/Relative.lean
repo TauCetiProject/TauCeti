@@ -91,7 +91,10 @@ corner pair with `(A ∪ B, C ∪ D)`.
 * `TopCat.toSmallSingularSubcomplexPair`: the map of singular pairs from `(X, A)`, for `A`
   contained in `U` or in `V`, to `X` relative to its singular simplices lying in `U` or in `V`;
   followed by `TopCat.smallSingularSubcomplexPairToUnion` it is the map `(X, A) ⟶ (X, U ∪ V)`
-  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion`).
+  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion`), compatible
+  with the quotient maps (`TopCat.singularChainComplexπ_toSmallSingularSubcomplexPair`) and natural
+  along the maps `TopCat.smallSingularSubcomplexPairMap`
+  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap`).
 * `TopCat.smallSingularPair`, `TopCat.toSmallSingularPair` and `TopCat.smallSingularPairToUnion`:
   the square of singular pairs underlying the sequence of two pairs and its comparison with
   `(A ∪ B, C ∪ D)`, through `TopCat.smallSingularSubcomplexToUnion`; they are shared with the
@@ -195,6 +198,27 @@ lemma toSmallSingularSubcomplexPair_left {A : Set X} {i : Fin 2} (h : A ⊆ ![U,
 lemma toSmallSingularSubcomplexPair_right {A : Set X} {i : Fin 2} (h : A ⊆ ![U, V] i) :
     (toSmallSingularSubcomplexPair U V h).right = 𝟙 (toSSet.obj X) :=
   (rfl)
+
+/-- The chain map induced by the ambient component of `TopCat.toSmallSingularSubcomplexPair` is
+the identity. Not `@[simp]`: `TopCat.toSmallSingularSubcomplexPair_right` already rewrites its
+left-hand side. -/
+lemma chainComplexMap_toSmallSingularSubcomplexPair_right {A : Set X} {i : Fin 2}
+    (h : A ⊆ ![U, V] i) :
+    SSet.chainComplexMap (toSmallSingularSubcomplexPair U V h).right R = 𝟙 _ :=
+  (congrArg (SSet.chainComplexMap · R) (toSmallSingularSubcomplexPair_right U V h)).trans
+    (CategoryTheory.Functor.map_id _ _)
+
+/-- For `A` contained in `U` or in `V`, the quotient map to the relative singular chains of
+`(X, A)` followed by `TopCat.toSmallSingularSubcomplexPair` is the quotient map from the singular
+chains of `X` to its chains relative to the singular simplices lying in `U` or in `V`. -/
+@[reassoc]
+lemma singularChainComplexπ_toSmallSingularSubcomplexPair {A : Set X} {i : Fin 2}
+    (h : A ⊆ ![U, V] i) :
+    (TopPair.ofSubset A).singularChainComplexπ R ≫
+        SSetPair.chainComplexMap (toSmallSingularSubcomplexPair U V h) R =
+      (X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ R := by
+  rw [← SSetPair.chainComplexπ_naturality, chainComplexMap_toSmallSingularSubcomplexPair_right]
+  exact Category.id_comp _
 
 /-- On singular simplicial sets of subspaces, the map of pairs induced by the identity of `X` is
 the map induced by the inclusion of subspaces. -/
@@ -742,7 +766,11 @@ lemma smallSingularSubcomplexPairMap_right :
     (smallSingularSubcomplexPairMap f hfU hfV).right = toSSet.map f :=
   (rfl)
 
-private lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set X}
+/-- The maps `TopCat.toSmallSingularSubcomplexPair` are natural along the maps
+`TopCat.smallSingularSubcomplexPairMap` induced by a map `f` carrying `U` into `U'`, `V` into `V'`
+and `A` into `A'`. -/
+@[reassoc]
+lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set X}
     {A' : Set Y} {i : Fin 2}
     (h : A ⊆ ![U, V] i) (h' : A' ⊆ ![U', V'] i) (hA : Set.MapsTo f A A') :
     toSmallSingularSubcomplexPair U V h ≫ smallSingularSubcomplexPairMap f hfU hfV =
