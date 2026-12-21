@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.Topology.Sober
+import TauCeti.Topology.Sets.Closeds
 
 /-!
 # Normalization of a strict normal crossings divisor
@@ -72,14 +73,17 @@ private noncomputable def nonCrossingAmbientOpen (i : C.ι) : X.Opens :=
     isOpen_compl_iff.mpr <| isClosed_iUnion_of_finite fun j ↦ isClosed_iUnion_of_finite fun _ ↦
       (C.comp j).support.isClosed⟩
 
+private lemma mem_nonCrossingAmbientOpen_iff (i : C.ι) (x : X) :
+    x ∈ C.nonCrossingAmbientOpen i ↔ ∀ j : C.ι, j ≠ i → x ∉ (C.comp j).support := by
+  simp [nonCrossingAmbientOpen]
+
 private noncomputable abbrev nonCrossingCompOpen (i : C.ι) : C.divisor.subscheme.Opens :=
   C.divisor.subschemeι ⁻¹ᵁ C.nonCrossingAmbientOpen i
 
 private lemma mem_nonCrossingCompOpen_iff (i : C.ι) (y : C.divisor.subscheme) :
     y ∈ C.nonCrossingCompOpen i ↔
       ∀ j : C.ι, j ≠ i → C.divisor.subschemeι y ∉ (C.comp j).support := by
-  rw [nonCrossingCompOpen, Scheme.Hom.mem_preimage]
-  simp [nonCrossingAmbientOpen]
+  rw [nonCrossingCompOpen, Scheme.Hom.mem_preimage, C.mem_nonCrossingAmbientOpen_iff]
 
 private lemma nonCrossingCompOpen_le_nonCrossingOpen (i : C.ι) :
     C.nonCrossingCompOpen i ≤ C.nonCrossingOpen := fun y hy ↦ by
@@ -107,7 +111,9 @@ private lemma comap_divisor_nonCrossingAmbientOpen (i : C.ι) :
   intro j hji
   rw [IdealSheafData.one_eq_top, IdealSheafData.comap_eq_top_iff, eq_top_iff]
   intro z _
-  exact fun hz ↦ z.property (Set.mem_iUnion₂.mpr ⟨j, hji, hz⟩)
+  rw [Scheme.Hom.mem_preimage, TopologicalSpace.Closeds.mem_compl]
+  exact fun hz ↦ (C.mem_nonCrossingAmbientOpen_iff i z.val).mp z.property j hji
+    (Scheme.Opens.ι_apply (C.nonCrossingAmbientOpen i) z ▸ hz)
 
 private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.ι) :
     IsIso (C.branchToDivisor ∣_ C.nonCrossingCompOpen i) := by
@@ -153,7 +159,7 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
     (x := x) (by rwa [C.stratum_singleton])
   rw [C.stratum_singleton, Finset.card_singleton,
     ringKrullDim_eq_of_ringEquiv ((C.comp i).stalkQuotientStalkIdealEquiv η), hdim_η] at h1
-  have hle := hC.two_le_ringKrullDim_stalk_of_mem_inter hji.symm ⟨hηi, hj⟩
+  have hle := hC.two_le_ringKrullDim_stalk_of_mem_inf hji.symm ⟨hηi, hj⟩
   rw [h1] at hle
   norm_num at hle
 
@@ -219,6 +225,7 @@ instance isOpenImmersion_nonCrossingToBranches : IsOpenImmersion C.nonCrossingTo
 inclusion into the divisor. -/
 theorem IsTransverse.quasiCompact_nonCrossingOpen_ι {C : X.SNCData} (hC : C.IsTransverse) :
     QuasiCompact C.nonCrossingOpen.ι := by
+  -- Regularity makes the branch scheme locally Noetherian, so its open inclusion is quasi-compact.
   have := hC.isRegular_branches
   exact C.branchToDivisor.quasiCompact_ι_of_surjective_morphismRestrict C.nonCrossingOpen
 

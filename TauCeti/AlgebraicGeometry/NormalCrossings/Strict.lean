@@ -362,7 +362,7 @@ theorem isEffectiveCartier_comp [IsLocallyNoetherian X] (hC : C.IsTransverse) (i
 
 /-- The ambient stalk at a point on two distinct transverse components has dimension at least
 two. -/
-theorem two_le_ringKrullDim_stalk_of_mem_inter (hC : C.IsTransverse) {i j : C.ι} (hij : i ≠ j)
+theorem two_le_ringKrullDim_stalk_of_mem_inf (hC : C.IsTransverse) {i j : C.ι} (hij : i ≠ j)
     {x : X} (hx : x ∈ (C.comp i).support ⊓ (C.comp j).support) :
     2 ≤ ringKrullDim (X.presheaf.stalk x) := by
   classical

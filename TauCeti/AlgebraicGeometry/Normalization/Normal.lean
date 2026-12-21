@@ -182,19 +182,11 @@ private theorem isIso_pullback_normalization {X Y S : Scheme.{u}}
     (s := inv (pullback.snd f g).fromNormalization ≫ f.normalizationPullback g)
     (by rw [Category.assoc, Hom.normalizationPullback_snd, IsIso.inv_hom_id])
 
-/-- A normal scheme agrees with its normalization in a dense quasi-compact open immersion.
-After base change to the spectrum of each stalk the base is integral, and schematic
-dominance persists by flatness. -/
+/-- A normal scheme agrees with its normalization in a dense quasi-compact open immersion. -/
 theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsNormalScheme Y] (U : Y.Opens)
     [QuasiCompact U.ι] (hU : Dense (U : Set Y)) : IsIso U.ι.fromNormalization := by
   have : IsDominant U.ι := (isDominant_iff _).mpr (by rwa [DenseRange, U.range_ι])
   have : IsSchemeTheoreticallyDominant U.ι := .of_isDominant _
-  have : IsDominant U.ι.fromNormalization := by
-    have : IsDominant (U.ι.toNormalization ≫ U.ι.fromNormalization) := by simpa
-    exact IsDominant.of_comp U.ι.toNormalization _
-  have : Surjective U.ι.fromNormalization :=
-    ⟨Set.range_eq_univ.mp <| U.ι.fromNormalization.isClosedMap.isClosed_range.closure_eq.symm.trans
-      (dense_iff_closure_eq.mp U.ι.fromNormalization.denseRange)⟩
   apply Hom.isIso_of_isIso_pullback_stalk
   intro y
   have := IsNormalScheme.isDomain_stalk y
