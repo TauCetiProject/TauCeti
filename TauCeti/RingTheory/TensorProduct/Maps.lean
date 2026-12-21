@@ -79,6 +79,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.liftRingHomOfCommute x y h hxy`: the ring homomorphism
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
+* `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -329,6 +330,13 @@ theorem AlgHom.map_comp_productMap_includeRight {R A S T B : Type*}
     map_comp_includeRight, AlgHom.comp_id]
 
 namespace Algebra.TensorProduct
+
+/-- The product map is the tensor lift given by commutativity of the target. -/
+theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [CommSemiring S] [Algebra R A] [Algebra R B] [Algebra R S]
+    (f : A →ₐ[R] S) (g : B →ₐ[R] S) :
+    productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
+  (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
 
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]

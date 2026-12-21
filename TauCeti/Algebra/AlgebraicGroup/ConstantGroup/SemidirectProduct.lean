@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import Mathlib.CategoryTheory.Endomorphism
 import Mathlib.Tactic.DSimpPercent
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Semidirect products with a finite constant group
@@ -34,6 +35,7 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 
 ## Main results
 
+* `TauCeti.ConstantGroup.action_act_unop_hom`: the coaction formula for arbitrary points.
 * `TauCeti.ConstantGroup.action_act_eval`: an element of `Γ` acts by composition with the
   inverse automorphism.
 
@@ -85,19 +87,12 @@ private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A �
     φ.comp (pointAct ρ g n) = pointAct ρ (φ.comp g) (φ.comp n) := by
   rw [pointAct, pointAct, ← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap]
 
-omit [Finite Γ] [Group Γ] in
-private theorem productMap_eq_lift (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
-    Algebra.TensorProduct.productMap g n =
-      Algebra.TensorProduct.lift g n (fun _ _ ↦ .all _ _) :=
-  (Algebra.TensorProduct.productMap_eq_comp_map g n).trans
-    (Algebra.TensorProduct.lmul'_comp_map g n)
-
 /-- A constant point acts by composition with an automorphism. -/
 private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A) :
     pointAct ρ ((Algebra.ofId R A).comp (eval R Γ γ)) n =
       n.comp ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) := by
   ext h
-  rw [pointAct, productMap_eq_lift, lift_ofId_comp_eval_left]
+  rw [pointAct, Algebra.TensorProduct.productMap_eq_lift, lift_ofId_comp_eval_left]
   simp
 
 private theorem ofId_comp_eval_one :
@@ -156,7 +151,7 @@ private theorem unop_hom_lift_comp (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)�
     (CartesianMonoidalCategory.lift g n ≫ (CommAlgCat.ofHom (coaction ρ)).op :
       X ⟶ CommHopfAlgCat.grpObj H).unop.hom = pointAct ρ g.unop.hom n.unop.hom := by
   rw [unop_comp, CommAlgCat.hom_comp, CommAlgCat.lift_unop_hom, pointAct]
-  simp [productMap_eq_lift]
+  simp [Algebra.TensorProduct.productMap_eq_lift]
 
 /-- **The action of a finite constant group scheme.** An action of a finite group `Γ` on a
 commutative Hopf algebra `H` gives an action of the constant group scheme of `Γ` on the affine group
@@ -189,6 +184,14 @@ theorem action_hom (ρ : Γ →* Aut H) :
     (action ρ).hom = (CommAlgCat.ofHom (coaction ρ)).op := by
   simp [action]
 
+/-- On arbitrary points, the product of the two algebra maps evaluates the coaction. -/
+theorem action_act_unop_hom (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
+    (g : X ⟶ CommHopfAlgCat.grpObj (.of R (coordinateRing R Γ)))
+    (n : X ⟶ CommHopfAlgCat.grpObj H) :
+    ((action ρ).act g n).unop.hom =
+      (Algebra.TensorProduct.productMap g.unop.hom n.unop.hom).comp (coaction ρ) := by
+  rw [GrpObj.Action.act_def, action_hom, unop_hom_lift_comp, pointAct]
+
 /-- **The action of an element.** On points, an element `γ` of `Γ` acts by composition with the
 automorphism of `γ⁻¹`. -/
 theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
@@ -198,8 +201,7 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
           (toConv ((Algebra.ofId R A).comp (eval R Γ γ))))
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n)) =
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, GrpObj.Action.act_def, action_hom,
-    unop_hom_lift_comp]
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom, ← pointAct]
   -- Expose both inverse points before simplifying the underlying algebra maps.
   rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
     CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
