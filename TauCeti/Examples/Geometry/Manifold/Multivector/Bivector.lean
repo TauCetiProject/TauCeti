@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Multivector.Bivector
+public import TauCeti.Geometry.Manifold.VectorField.Constant
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+
+/-!
+# Examples: brackets of bivector fields on vector spaces
+
+* The constant bivector field `∂_u ∧ ∂_v` on a finite-dimensional real vector space `E` brackets two
+  linear functions `ℓ₁`, `ℓ₂` to the constant `ℓ₁(u) ℓ₂(v) - ℓ₂(u) ℓ₁(v)`
+  (`TauCeti.MultivectorField.constWedge_poissonBracket_apply`).
+* On the plane `ℝ × ℝ` with coordinates `(x, p)`, the bivector field `∂_x ∧ ∂_p` has `{x, p} = 1`,
+  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`.
+* On `ℝ³` with coordinates `(x, y, z)`, the bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` has
+  `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its bracket violates the Jacobi identity:
+  `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field.
+-/
+
+public section
+
+noncomputable section
+
+open Manifold
+open scoped ContDiff
+
+namespace TauCeti.MultivectorField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A continuous linear functional on `E`, as a smooth function. -/
+def linearFunction (ℓ : E →L[ℝ] ℝ) : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ :=
+  ⟨ℓ, ℓ.contMDiff⟩
+
+@[simp]
+theorem linearFunction_apply (ℓ : E →L[ℝ] ℝ) (z : E) : linearFunction ℓ z = ℓ z :=
+  (rfl)
+
+/-- The differential of a linear function is the function itself. -/
+theorem mvfderiv_linearFunction_apply (ℓ : E →L[ℝ] ℝ) (z : E) (w : TangentSpace 𝓘(ℝ, E) z) :
+    mvfderiv 𝓘(ℝ, E) (linearFunction ℓ) z w = ℓ w := by
+  rw [mvfderiv_eq_fderiv_apply]
+  exact congr($(ℓ.fderiv) w)
+
+variable [FiniteDimensional ℝ E]
+
+/-- The constant bivector field `∂_u ∧ ∂_v` on a vector space `E`. -/
+def constWedge (u v : E) : MultivectorField 𝓘(ℝ, E) E 2 :=
+  ((degreeOneEquiv 𝓘(ℝ, E) E).symm (constVectorFieldSection ∞ u)).wedge
+    ((degreeOneEquiv 𝓘(ℝ, E) E).symm (constVectorFieldSection ∞ v))
+
+/-- The constant bivector field `∂_u ∧ ∂_v` brackets two linear functions `ℓ₁`, `ℓ₂` to the
+constant `ℓ₁(u) ℓ₂(v) - ℓ₂(u) ℓ₁(v)`. -/
+theorem constWedge_poissonBracket_apply (u v : E) (ℓ₁ ℓ₂ : E →L[ℝ] ℝ) (z : E) :
+    (constWedge u v).poissonBracket (linearFunction ℓ₁) (linearFunction ℓ₂) z =
+      ℓ₁ u * ℓ₂ v - ℓ₂ u * ℓ₁ v := by
+  rw [constWedge, poissonBracket_apply, wedge_degreeOneEquiv_symm_apply,
+    mvfderiv_linearFunction_apply, mvfderiv_linearFunction_apply, mvfderiv_linearFunction_apply,
+    mvfderiv_linearFunction_apply, constVectorFieldSection_apply, constVectorFieldSection_apply,
+    NormedSpace.fromTangentSpace_symm_apply, NormedSpace.fromTangentSpace_symm_apply]
+
+/-- The sharp map of the constant bivector field `∂_u ∧ ∂_v` takes the differential of a linear
+function `ℓ` to the constant vector field `ℓ(u) ∂_v - ℓ(v) ∂_u`. -/
+theorem sharp_constWedge_linearFunction (u v : E) (ℓ : E →L[ℝ] ℝ) :
+    (constWedge u v).sharp (mvfderivDerivation 𝓘(ℝ, E) E (linearFunction ℓ)) =
+      constVectorFieldSection ∞ (ℓ u • v - ℓ v • u) := by
+  ext z
+  have : SeparatingDual ℝ (TangentSpace 𝓘(ℝ, E) z) := inferInstanceAs (SeparatingDual ℝ E)
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦
+    ((constWedge u v).apply_sharp_apply _ z β).trans ?_
+  rw [mvfderivDerivation_apply, constWedge, wedge_degreeOneEquiv_symm_apply,
+    mvfderiv_linearFunction_apply, mvfderiv_linearFunction_apply, constVectorFieldSection_apply,
+    constVectorFieldSection_apply, constVectorFieldSection_apply, map_sub, map_smul, map_smul,
+    map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+  simp only [NormedSpace.fromTangentSpace_symm_apply]
+  ring
+
+/-! ### The canonical bivector field `∂_x ∧ ∂_p` on the plane -/
+
+section Plane
+
+/-- The canonical bivector field `∂_x ∧ ∂_p` on the plane `ℝ × ℝ`. -/
+abbrev planeBivector : MultivectorField 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) 2 :=
+  constWedge (1, 0) (0, 1)
+
+/-- The position coordinate `x` on the plane. -/
+abbrev planeX : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ := linearFunction (.fst ℝ ℝ ℝ)
+
+/-- The momentum coordinate `p` on the plane. -/
+abbrev planeP : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ := linearFunction (.snd ℝ ℝ ℝ)
+
+/-- `{x, p} = 1` for the bivector field `∂_x ∧ ∂_p`. -/
+example : planeBivector.poissonBracket planeX planeP = 1 := by
+  ext z
+  rw [constWedge_poissonBracket_apply]
+  simp
+
+/-- `{p, x} = -1` for the bivector field `∂_x ∧ ∂_p`. -/
+example : planeBivector.poissonBracket planeP planeX = -1 := by
+  ext z
+  rw [constWedge_poissonBracket_apply]
+  simp
+
+/-- The sharp map of `∂_x ∧ ∂_p` takes `dx` to `∂_p`. -/
+example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) planeX) =
+    constVectorFieldSection ∞ ((0, 1) : ℝ × ℝ) := by
+  rw [sharp_constWedge_linearFunction]
+  norm_num
+
+end Plane
+
+/-! ### A bivector field on `ℝ³` that is not Poisson -/
+
+section NotPoisson
+
+local notation "e" => fun i : Fin 3 ↦ (Pi.single i 1 : Fin 3 → ℝ)
+
+/-- The coordinate function `x_i` on `ℝ³`. -/
+abbrev coord (i : Fin 3) : C^∞⟮𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ; ℝ⟯ := linearFunction (.proj i)
+
+/-- The bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` on `ℝ³`, with coordinates `x = x₀`, `y = x₁`,
+`z = x₂`. -/
+abbrev notPoissonBivector : MultivectorField 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ) 2 :=
+  constWedge (e 0) (e 1) + coord 1 • constWedge (e 1) (e 2)
+
+/-- The bracket of two coordinate functions for `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z`. -/
+theorem notPoissonBivector_poissonBracket_coord_apply (i j : Fin 3) (z : Fin 3 → ℝ) :
+    notPoissonBivector.poissonBracket (coord i) (coord j) z =
+      (e 0 i * e 1 j - e 0 j * e 1 i) + z 1 * (e 1 i * e 2 j - e 1 j * e 2 i) := by
+  simp only [notPoissonBivector, add_poissonBracket, smul_poissonBracket, ContMDiffMap.coe_add,
+    ContMDiffMap.coe_mul, Pi.add_apply, Pi.mul_apply, constWedge_poissonBracket_apply,
+    linearFunction_apply, ContinuousLinearMap.proj_apply]
+
+theorem notPoissonBivector_poissonBracket_x_y :
+    notPoissonBivector.poissonBracket (coord 0) (coord 1) = 1 := by
+  ext z
+  rw [notPoissonBivector_poissonBracket_coord_apply]
+  simp
+
+theorem notPoissonBivector_poissonBracket_y_z :
+    notPoissonBivector.poissonBracket (coord 1) (coord 2) = coord 1 := by
+  ext z
+  rw [notPoissonBivector_poissonBracket_coord_apply]
+  simp
+
+theorem notPoissonBivector_poissonBracket_x_z :
+    notPoissonBivector.poissonBracket (coord 0) (coord 2) = 0 := by
+  ext z
+  rw [notPoissonBivector_poissonBracket_coord_apply]
+  simp
+
+/-- The Jacobiator of the coordinate functions is `1`. -/
+theorem notPoissonBivector_jacobiator :
+    notPoissonBivector.poissonBracket (coord 0)
+        (notPoissonBivector.poissonBracket (coord 1) (coord 2)) +
+      notPoissonBivector.poissonBracket (coord 1)
+        (notPoissonBivector.poissonBracket (coord 2) (coord 0)) +
+      notPoissonBivector.poissonBracket (coord 2)
+        (notPoissonBivector.poissonBracket (coord 0) (coord 1)) = 1 := by
+  rw [notPoissonBivector_poissonBracket_y_z,
+    ← neg_poissonBracket notPoissonBivector (coord 2) (coord 0),
+    notPoissonBivector_poissonBracket_x_z, neg_zero, notPoissonBivector_poissonBracket_x_y,
+    poissonBracket_zero_right, poissonBracket_one_right,
+    add_zero, add_zero]
+
+/-- The bracket of `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` violates the Jacobi identity. -/
+theorem not_jacobi_notPoissonBivector :
+    ¬ ∀ f g h : C^∞⟮𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ; ℝ⟯,
+      notPoissonBivector.poissonBracket f (notPoissonBivector.poissonBracket g h) +
+        notPoissonBivector.poissonBracket g (notPoissonBivector.poissonBracket h f) +
+        notPoissonBivector.poissonBracket h (notPoissonBivector.poissonBracket f g) = 0 := by
+  intro h
+  have h₁ := congr($(notPoissonBivector_jacobiator.symm.trans (h (coord 0) (coord 1) (coord 2)))
+    (0 : Fin 3 → ℝ))
+  simp at h₁
+
+end NotPoisson
+
+end TauCeti.MultivectorField
