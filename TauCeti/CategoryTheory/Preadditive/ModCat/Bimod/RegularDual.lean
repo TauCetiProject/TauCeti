@@ -164,11 +164,9 @@ theorem projDualFunctorCompιIso_inv_app_hom_app_apply (P : (proj C).FullSubcate
 /-- The regular dual of a finitely generated projective module is finitely generated
 projective. -/
 theorem proj_dualRegular_obj {F : ModCat.{v} C} (hF : proj C F) :
-    proj Cᵒᵖ ((dualRegular C).obj (op F)) := by
-  obtain ⟨Q, hQ, ⟨r⟩⟩ :=
-    proj_iff_exists_retract_finiteFree.1 ((projDualFunctor C).obj (op ⟨F, hF⟩)).property
-  exact proj_iff_exists_retract_finiteFree.2
-    ⟨Q, hQ, ⟨((projDualFunctorCompιIso C).app (op ⟨F, hF⟩)).symm.retract.trans r⟩⟩
+    proj Cᵒᵖ ((dualRegular C).obj (op F)) :=
+  (proj Cᵒᵖ).prop_of_iso ((projDualFunctorCompιIso C).app (op ⟨F, hF⟩))
+    ((projDualFunctor C).obj (op ⟨F, hF⟩)).property
 
 variable (C) in
 /-- The regular dual of the representable `Hom(-, X)` is the opposite representable
