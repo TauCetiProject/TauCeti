@@ -208,8 +208,8 @@ private theorem IsSuperharmonicOn.lintegral_toENNReal_sub_ne_top (hs : IsSuperha
     refine (lintegral_mono fun θ ↦ ?_).trans
       (hs.lintegral_poissonKernel_mul_toENNReal_sub_le hΩ ha hx₀)
     gcongr
-    simpa [poissonKernel_eq_re_herglotzRieszKernel, herglotzRieszKernel_def] using
-      le_re_herglotzRieszKernel (circleMap_mem_sphere c hR.le θ) hx₀
+    rw [poissonKernel_eq_re_herglotzRieszKernel, Function.comp_apply, herglotzRieszKernel_def]
+    exact le_re_herglotzRieszKernel (circleMap_mem_sphere c hR.le θ) hx₀
   refine fun h ↦ (hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
     (EReal.toENNReal_sub_coe_lt_top hfin a))).ne ?_
   rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 hκ).ne']

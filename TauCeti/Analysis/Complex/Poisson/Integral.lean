@@ -198,10 +198,8 @@ the boundary data, along the parametrization `θ ↦ circleMap c R θ` of the ci
 theorem planarPoissonIntegral_eq_integral (g : ℂ → ℝ) (c : ℂ) (R : ℝ) (w : ℂ) :
     planarPoissonIntegral g c R w = (2 * π)⁻¹ *
       ∫ θ in Ioc 0 (2 * π), poissonKernel c w (circleMap c R θ) * g (circleMap c R θ) := by
-  rw [planarPoissonIntegral_def, circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le,
-    smul_eq_mul]
-  -- `(poissonKernel c w • g) z` unfolds to `poissonKernel c w z * g z` by definition.
-  rfl
+  rw [planarPoissonIntegral_def, circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le]
+  simp only [smul_eq_mul, Pi.mul_apply]
 
 /-- Over one period, `2π` times the excess of the Poisson integral of circle-integrable data over
 a constant `a` is the integral of the Poisson kernel times the excess of the data over `a`. -/
