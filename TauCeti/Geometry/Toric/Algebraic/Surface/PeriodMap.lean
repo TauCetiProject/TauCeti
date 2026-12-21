@@ -166,9 +166,7 @@ theorem torusToImagePoints_eq_comp :
     MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
     MulEquiv.coe_toMonoidHom, Function.comp_apply, AddEquiv.toMultiplicative_apply_apply,
     toAdd_ofAdd, LinearEquiv.coe_toAddEquiv, LinearMap.toAddMonoidHom_coe,
-    Submodule.subtype_apply]
-  -- The linear-map and linear-equivalence coercions evaluate determinant duality identically.
-  rfl
+    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_addEquiv_apply]
 
 private theorem map_ker_torusActionPoints :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup

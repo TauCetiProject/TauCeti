@@ -137,22 +137,12 @@ private theorem smithCokernelRestrictPi_apply (snf : Basis.SmithNormalForm S ι 
     (x : ∀ i : Fin r, M ⧸ (snf.a i • (⊤ : Submodule R M)))
     (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
     smithCokernelRestrictPi snf M x i = x i.val := by
-  let Q (j : Fin r) := M ⧸ (snf.a j • (⊤ : Submodule R M))
-  let u := Equiv.Set.univ (Fin r)
-  let e := (LinearEquiv.piCongrLeft R Q u).symm
-  let hst := Set.subset_univ {j : Fin r | ¬ IsUnit (snf.a j)}
-  have hsub (j) (_ : j ∈ Set.univ) (hj : j ∉ {j : Fin r | ¬ IsUnit (snf.a j)}) :
-      Subsingleton (Q j) := QuotSMulTop.subsingleton_of_isUnit (M := M) (not_not.mp hj)
-  let j : (Set.univ : Set (Fin r)) := ⟨i.val, hst i.property⟩
-  have hcomp : smithCokernelRestrictPi snf M x i =
-      LinearEquiv.piRestrictOfSubsingleton R Q hst hsub (e x) i :=
-    congrFun (LinearEquiv.trans_apply (e₁₂ := e)
-      (e₂₃ := LinearEquiv.piRestrictOfSubsingleton R Q hst hsub) x) i
-  have hrestrict : LinearEquiv.piRestrictOfSubsingleton R Q hst hsub (e x) i = e x j :=
-    LinearEquiv.piRestrictOfSubsingleton_apply R Q hst hsub (e x) i
-  have hreindex : e x j = x (u j) := LinearEquiv.piCongrLeft_symm_apply Q u x j
-  have hindex : u j = i.val := Equiv.Set.univ_apply (Fin r) j
-  exact hcomp.trans (hrestrict.trans (hreindex.trans (eq_of_heq (congr_arg_heq x hindex))))
+  -- View the product over all indices as the product over the universal subtype.
+  change LinearEquiv.piRestrictOfSubsingleton R (fun j ↦ M ⧸ (snf.a j • ⊤))
+    (Set.subset_univ {j | ¬ IsUnit (snf.a j)})
+    (fun _ _ hj ↦ QuotSMulTop.subsingleton_of_isUnit (not_not.mp hj))
+    (fun j ↦ x j.val) i = x i.val
+  rw [LinearEquiv.piRestrictOfSubsingleton_apply]
 
 /-- **Smith normal form decomposition of the Hom-cokernel.** `(S →ₗ[R] M) ⧸ range (S.subtype.lcomp
 R M)` is isomorphic to `∏_{¬ IsUnit a_i} M ⧸ a_i M`. -/
@@ -204,11 +194,7 @@ private theorem smithCokernelReindex_apply (snf : Basis.SmithNormalForm S ι r)
     (i : {i : Fin r // 1 < (snf.a i).natAbs}) :
     smithCokernelReindex snf G x i = x ⟨i.val,
       (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mpr i.property⟩ := by
-  rw [smithCokernelReindex, LinearEquiv.coe_toAddEquiv]
-  refine (LinearEquiv.piCongrLeft_symm_apply _
-    (smithNatAbsIndexEquiv snf) x i).trans ?_
-  exact eq_of_heq <| congr_arg_heq x <| Equiv.subtypeEquivRight_apply
-    (fun j ↦ (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero j)).symm) i
+  exact LinearEquiv.piCongrLeft_symm_apply _ (smithNatAbsIndexEquiv snf) x i
 
 /-- **Multiplicative Smith normal form decomposition.** The cokernel of restriction
 `(Multiplicative N →* G) →* (Multiplicative S →* G)` is isomorphic to
