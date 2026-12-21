@@ -558,6 +558,7 @@ def crossingAssociatedGradedBasis :
 
 /-- The PBW basis vector indexed by `(w, a, i)` is the symbol in degree `ℓ(w)` of the quiver
 Hecke basis vector `ψ_w y^a e(i)`. -/
+@[simp]
 theorem crossingAssociatedGradedBasis_apply
     (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
     crossingAssociatedGradedBasis P n x =
@@ -568,6 +569,34 @@ theorem crossingAssociatedGradedBasis_apply
   rw [crossingAssociatedGradedBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
     Equiv.symm_symm, LinearEquiv.ofBijective_apply, AlgHom.toLinearMap_apply]
   exact toCrossingAssociatedGraded_basis_basisIndexEquiv x
+
+/-- The comparison map sends the polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w` to the PBW
+basis vector indexed by `(w, a, i)`. -/
+theorem toCrossingAssociatedGraded_polynomialNilCoxeterBasis (w : Equiv.Perm (Fin n))
+    (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    toCrossingAssociatedGraded P n (polynomialNilCoxeterBasis k (Fin n → I) n
+        (sequenceLabelAction n I) ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩) =
+      crossingAssociatedGradedBasis P n (w, a, i) :=
+  (toCrossingAssociatedGraded_basis_basisIndexEquiv (w, a, i)).trans
+    (crossingAssociatedGradedBasis_apply (w, a, i)).symm
+
+/-- The PBW isomorphism sends the polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w` to the
+PBW basis vector indexed by `(w, a, i)`. -/
+theorem crossingAssociatedGradedEquiv_polynomialNilCoxeterBasis (w : Equiv.Perm (Fin n))
+    (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    crossingAssociatedGradedEquiv P n (polynomialNilCoxeterBasis k (Fin n → I) n
+        (sequenceLabelAction n I) ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩) =
+      crossingAssociatedGradedBasis P n (w, a, i) := by
+  rw [crossingAssociatedGradedEquiv_apply, toCrossingAssociatedGraded_polynomialNilCoxeterBasis]
+
+/-- The inverse PBW isomorphism sends the PBW basis vector indexed by `(w, a, i)` to the
+polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w`. -/
+theorem crossingAssociatedGradedEquiv_symm_crossingAssociatedGradedBasis
+    (w : Equiv.Perm (Fin n)) (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    (crossingAssociatedGradedEquiv P n).symm (crossingAssociatedGradedBasis P n (w, a, i)) =
+      polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)
+        ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩ := by
+  rw [AlgEquiv.symm_apply_eq, crossingAssociatedGradedEquiv_polynomialNilCoxeterBasis]
 
 end Isomorphism
 
