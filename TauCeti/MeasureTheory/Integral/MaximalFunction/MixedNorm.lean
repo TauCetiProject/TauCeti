@@ -15,10 +15,10 @@ The pointwise supremum of the centred maximal functions is bounded by the maxima
 of the pointwise supremum of the extended norms. Thus at sequence exponent infinity the
 scalar maximal inequality suffices, with no loss in the constant.
 
-* `TauCeti.eLpNorm_iSup_maximalFunction_le` gives this endpoint estimate.
-* `TauCeti.eLpNorm_count_maximalFunction_le` treats the full range `1 < r ≤ ∞` in one
-  statement by taking the inner `Lʳ` seminorm against counting measure. This lets estimates
-  for sequences of frequency blocks include the supremum case without a separate argument.
+* `MeasureTheory.Measure.eLpNorm_iSup_maximalFunction_le` covers arbitrary families.
+* `MeasureTheory.Measure.eLpNorm_count_maximalFunction_le` covers `1 < r ≤ ∞` for
+  countable families by taking the inner `Lʳ` seminorm against counting measure. This lets
+  estimates for sequences of frequency blocks include the supremum case directly.
 
 ## References
 
@@ -28,13 +28,13 @@ scalar maximal inequality suffices, with no loss in the constant.
 
 public section
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
-open MeasureTheory Measure Module
+open Module TauCeti
 open scoped ENNReal
 
 variable {E F κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [FiniteDimensional ℝ E] [Countable κ] {p r : ℝ≥0∞}
+  [BorelSpace E] [FiniteDimensional ℝ E] {p r : ℝ≥0∞}
 
 /-- The `Lᵖ(ℓ^∞)` maximal inequality with the scalar constant. Only the supremum of the
 extended norms needs to be almost everywhere measurable. -/
@@ -44,7 +44,8 @@ theorem eLpNorm_iSup_maximalFunction_le [ENorm F] (μ : Measure E) [μ.IsAddHaar
     eLpNorm (fun x => ⨆ i, maximalFunction μ (f i) x) p μ ≤
       maximalFunctionConst (finrank ℝ E) p.toReal ^ (1 / p.toReal) *
         eLpNorm (fun x => ⨆ i, ‖f i x‖ₑ) p μ := by
-  have hm := Measurable.iSup fun i => measurable_maximalFunction μ (f i)
+  have hm :=
+    (lowerSemicontinuous_iSup fun i => lowerSemicontinuous_maximalFunction μ (f i)).measurable
   refine le_trans (eLpNorm_mono_eNorm hm.aestronglyMeasurable ?_)
     (eLpNorm_maximalFunction_le μ (f := fun x => ⨆ i, ‖f i x‖ₑ) (by simpa using hf) hp hp_top)
   intro x
@@ -56,7 +57,8 @@ theorem eLpNorm_iSup_maximalFunction_le [ENorm F] (μ : Measure E) [μ.IsAddHaar
 /-- **Fefferman–Stein maximal inequality** on `Lᵖ(ℓʳ)` for `1 < p < ∞` and `1 < r ≤ ∞`.
 The constant depends only on dimension and the two exponents. At `r = ∞` it is the diagonal
 constant, which reduces to the scalar one by `vectorMaximalFunctionConst_self`. -/
-theorem eLpNorm_count_maximalFunction_le [MeasurableSpace κ] [MeasurableSingletonClass κ]
+theorem eLpNorm_count_maximalFunction_le [Countable κ] [MeasurableSpace κ]
+    [MeasurableSingletonClass κ]
     [TopologicalSpace F] [ENorm F] (μ : Measure E) [μ.IsAddHaarMeasure]
     {f : κ → E → F} (hf : ∀ i, AEMeasurable (fun x => ‖f i x‖ₑ) μ)
     (hp : 1 < p) (hp_top : p ≠ ∞) (hr : 1 < r) :
@@ -78,4 +80,4 @@ theorem eLpNorm_count_maximalFunction_le [MeasurableSpace κ] [MeasurableSinglet
       eNorm_eq_self, one_div]
       using eLpNorm_tsum_maximalFunction_rpow_rpow_inv_le μ hf hp hp_top hr'
 
-end TauCeti
+end MeasureTheory.Measure
