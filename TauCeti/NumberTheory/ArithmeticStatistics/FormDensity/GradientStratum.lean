@@ -32,10 +32,13 @@ invariant under scaling `a` by a unit (`FormDensity.smul_mem_gradientStratum_iff
 
 On the stratum `R^{(e)}(p ^ r)` the local density is bounded below,
 `σ(a; p ^ r) ≥ p ^ (-(e + 1) n)` for forms in `n + 1` variables
-(`FormDensity.inv_pow_le_localDensity_of_mem_gradientStratum`). The witnessing zero `x` is lifted
-to an integral point of an integral form, and the primitive zeros congruent to `x` modulo
-`p ^ (e + 1)` are counted by Hensel lifting at the fixed gradient valuation `e`
-(`FormDensity.pow_le_pow_mul_card_gradientValuationSolutions`).
+(`FormDensity.inv_pow_le_localDensity_of_mem_gradientStratum`). This follows from a count of the
+primitive zeros of `f_a` near a primitive zero `x` whose gradient has capped valuation `e`
+(`FormDensity.pow_le_pow_mul_card_primitiveZeros_of_cappedValuation_eq`). At the cap `e = r` the
+zero `x` alone suffices. For `e < r` one chooses integral representatives `F` of `f_a` and `x'` of
+`x`, which satisfy `F(x') ≡ 0 mod p ^ r` but need not satisfy `F(x') = 0`, and counts the
+primitive zeros congruent to `x` modulo `p ^ (e + 1)` by Hensel lifting at the fixed gradient
+valuation `e` (`FormDensity.pow_le_pow_mul_card_gradientValuationSolutions`).
 
 ## References
 
@@ -129,15 +132,15 @@ section LowerBound
 
 variable {r d e : ℕ}
 
-/-- **Primitive zeros on a gradient stratum.** Let `p` be prime. If `a` lies in the gradient stratum
-`R^{(e)}(p ^ r)` of forms in the variables `σ`, then `f_a` has at least
-`p ^ ((r - e - 1)(#σ - 1))` primitive zeros modulo `p ^ r`, in the form
-`p ^ (r (#σ - 1)) ≤ p ^ ((e + 1)(#σ - 1)) · #{b primitive : f_a(b) = 0}`. -/
-theorem pow_le_pow_mul_card_primitiveZeros_of_mem_gradientStratum [hp : Fact p.Prime]
-    {a : Monomials σ d → ZMod (p ^ r)} (ha : a ∈ gradientStratum σ p r d e) :
+/-- **Primitive zeros near a zero of gradient valuation `e`.** Let `p` be prime. If the form `f_a`
+in the variables `σ` has a primitive zero `x` modulo `p ^ r` at which the gradient has capped
+valuation `e`, then `f_a` has at least `p ^ ((r - e - 1)(#σ - 1))` primitive zeros modulo `p ^ r`,
+in the form `p ^ (r (#σ - 1)) ≤ p ^ ((e + 1)(#σ - 1)) · #{b primitive : f_a(b) = 0}`. -/
+theorem pow_le_pow_mul_card_primitiveZeros_of_cappedValuation_eq [hp : Fact p.Prime]
+    {a : Monomials σ d → ZMod (p ^ r)} {x : σ → ZMod (p ^ r)} (hx : x ∈ primitiveZeros a)
+    (hxe : ZMod.cappedValuation (fun i ↦ eval x (pderiv i (form a))) = e) :
     p ^ (r * (Fintype.card σ - 1)) ≤
       p ^ ((e + 1) * (Fintype.card σ - 1)) * #(primitiveZeros a) := by
-  obtain ⟨-, x, hx, hxe⟩ := mem_gradientStratum.mp ha
   rcases (hxe ▸ ZMod.cappedValuation_le _ : e ≤ r).eq_or_lt with rfl | her
   · -- At the top stratum `e = r`, the zero `x` alone suffices.
     calc p ^ (e * (Fintype.card σ - 1))
@@ -168,7 +171,8 @@ theorem pow_le_pow_mul_card_primitiveZeros_of_mem_gradientStratum [hp : Fact p.P
       hF]
     exact (mem_primitiveZeros.mp hx).2
   -- The solutions congruent to `x'` modulo `p ^ (e + 1)` are primitive zeros of `f_a`.
-  refine (pow_le_pow_mul_card_gradientValuationSolutions her hdvd hndvd hFx).trans
+  refine (pow_le_pow_mul_card_gradientValuationSolutions her hdvd hndvd
+    ((pow_dvd_pow _ (min_le_left _ _)).trans hFx)).trans
     (Nat.mul_le_mul_left _ (card_le_card fun b hb ↦ ?_))
   rw [mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd her hdvd hndvd, hF,
     Int.cast_zero] at hb
@@ -184,7 +188,8 @@ theorem inv_pow_le_localDensity_of_mem_gradientStratum [Fact p.Prime] {n : ℕ}
     {a : Monomials (Fin (n + 1)) d → ZMod (p ^ r)}
     (ha : a ∈ gradientStratum (Fin (n + 1)) p r d e) :
     ((p : ℝ) ^ ((e + 1) * n))⁻¹ ≤ localDensity a := by
-  have h := pow_le_pow_mul_card_primitiveZeros_of_mem_gradientStratum ha
+  obtain ⟨-, x, hx, hxe⟩ := mem_gradientStratum.mp ha
+  have h := pow_le_pow_mul_card_primitiveZeros_of_cappedValuation_eq hx hxe
   rw [Fintype.card_fin, Nat.add_sub_cancel] at h
   have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   rw [localDensity_def, ZMod.card, Nat.cast_pow, ← pow_mul, inv_le_iff_one_le_mul₀ (by positivity),

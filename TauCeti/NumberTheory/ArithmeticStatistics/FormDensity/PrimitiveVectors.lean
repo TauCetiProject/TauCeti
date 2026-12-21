@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.ZMod.LocalRing
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.LinearAlgebra.Unimodular.Card
 import TauCeti.LinearAlgebra.Unimodular.Extension
 import TauCeti.RingTheory.LocalRing.Card
@@ -112,16 +113,13 @@ theorem mem_primitiveVectors_of_natCast_pow_dvd_sub {p r k : ℕ} [NeZero p] (hk
     (hb : ∀ i, (p : ZMod (p ^ r)) ^ k ∣ b i - x i) : b ∈ primitiveVectors ι (ZMod (p ^ r)) := by
   rw [mem_primitiveVectors] at hx ⊢
   obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hx
-  choose c hc using hb
-  have hbx : b = x + (p : ZMod (p ^ r)) ^ k • c := funext fun i ↦ by
+  choose c hc using fun i ↦ (dvd_pow_self _ hk).trans (hb i)
+  have hbx : b = x + (p : ZMod (p ^ r)) • c := funext fun i ↦ by
     simp [← hc i]
-  -- `f b = 1 + p ^ k f(c)` is a unit, since `p ^ k` is nilpotent modulo `p ^ r`.
-  have hnil : IsNilpotent ((p : ZMod (p ^ r)) ^ k * f c) :=
-    ⟨r, by rw [mul_pow, ← pow_mul, ZMod.natCast_pow_eq_zero_of_le p
-      (Nat.le_mul_of_pos_left r (Nat.pos_of_ne_zero hk)), zero_mul]⟩
+  -- `f b = p f(c) + 1` is a unit, since `p` is nilpotent modulo `p ^ r`.
   have hu : IsUnit (f b) := by
-    rw [hbx, map_add, map_smul, hf, smul_eq_mul]
-    exact hnil.isUnit_one_add
+    rw [hbx, map_add, map_smul, hf, smul_eq_mul, add_comm]
+    exact ZMod.isUnit_natCast_mul_add isUnit_one
   exact Module.isUnimodular_of_apply_eq_one
     (f := (LinearMap.mulRight _ (↑hu.unit⁻¹ : ZMod (p ^ r))).comp f) (by simp)
 

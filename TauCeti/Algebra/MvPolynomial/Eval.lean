@@ -146,8 +146,8 @@ theorem aeval_ringHom_comp {A B : Type*} [CommRing A] [CommRing B] (f : A →+* 
 `p(x mod A) = p(x) mod A`. -/
 theorem aeval_intCast_eq_intCast_eval {A : Type*} [CommRing A] (x : σ → ℤ) (p : MvPolynomial σ ℤ) :
     aeval (fun i ↦ (x i : A)) p = (eval x p : A) := by
-  rw [show (fun i ↦ (x i : A)) = Int.castRingHom A ∘ x from rfl, aeval_ringHom_comp, aeval_eq_eval,
-    eq_intCast]
+  simpa only [Function.comp_def, eq_intCast, aeval_eq_eval] using
+    aeval_ringHom_comp (Int.castRingHom A) x p
 
 /-- Evaluating an integer polynomial pointwise at functions lying in a subring of `ι → A` gives a
 function lying in that subring. -/
