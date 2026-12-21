@@ -11,6 +11,7 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
 # Compensated Poisson martingales

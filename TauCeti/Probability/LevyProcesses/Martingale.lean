@@ -10,6 +10,7 @@ public import TauCeti.Probability.LevyProcesses.CharFun
 public import TauCeti.Probability.LevyProcesses.Moments
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
 # Martingales of a Lévy process
