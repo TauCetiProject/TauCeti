@@ -26,8 +26,8 @@ that is with any reduced product of simple Demazure operators, is
 `TauCeti.demazurePerm_revPerm_apply` (and `TauCeti.restrictScalars_demazurePerm_revPerm`) in
 `TauCeti.RingTheory.MvPolynomial.Demazure.Symmetrizer`.
 
-In a field containing the polynomial ring, the symmetrizer of `p` is the sum of the images of
-`p / ∏_{i < j} (X i - X j)` under the permutations of the variables
+In a field over the polynomial ring in which the variables have distinct images, the symmetrizer of
+`p` is the sum of the images of `p / ∏_{i < j} (X i - X j)` under the permutations of the variables
 (`MvPolynomial.algebraMap_symmetrizer`). Over every commutative ring, the symmetrizer lowers the
 degree of a homogeneous polynomial by `n.choose 2` (`MvPolynomial.IsHomogeneous.symmetrizer`).
 
@@ -320,18 +320,21 @@ theorem IsHomogeneous.symmetrizer {p : MvPolynomial (Fin n) R} {d : ℕ}
   rw [alternant_mul_symmetrizer]
   exact hp.antisymmetrization
 
-/-- **The symmetrizer as a sum of rational functions**: in a field `K` containing the polynomial
-ring, the symmetrizer of `p` is `∑_w w(p / ∏_{i < j} (xᵢ - xⱼ))`. -/
+/-- **The symmetrizer as a sum of rational functions**: in a field `K` over the polynomial ring in
+which the variables have distinct images, the symmetrizer of `p` is
+`∑_w w(p / ∏_{i < j} (xᵢ - xⱼ))`. This covers both the fields containing the polynomial ring and the
+evaluations at distinct elements of a field. -/
 theorem algebraMap_symmetrizer {K : Type*} [Field K] [Algebra (MvPolynomial (Fin n) R) K]
-    [FaithfulSMul (MvPolynomial (Fin n) R) K] (p : MvPolynomial (Fin n) R) :
+    (hX : Function.Injective fun i ↦ algebraMap (MvPolynomial (Fin n) R) K (X i))
+    (p : MvPolynomial (Fin n) R) :
     algebraMap _ K (symmetrizer n R p) = ∑ w : Perm (Fin n), algebraMap _ K (rename w p) /
       ∏ i, ∏ j ∈ Ioi i, (algebraMap (MvPolynomial (Fin n) R) K (X (w i)) -
         algebraMap (MvPolynomial (Fin n) R) K (X (w j))) := by
-  have hinj := FaithfulSMul.algebraMap_injective (MvPolynomial (Fin n) R) K
-  set a := alternant (Fin n) R fun i ↦ (Fin.rev i).val
+  set a := alternant (Fin n) R fun i ↦ (Fin.rev i).val with ha
   have ha0 : algebraMap _ K a ≠ 0 := by
-    have : Nontrivial (MvPolynomial (Fin n) R) := (algebraMap _ K).domain_nontrivial
-    exact (map_ne_zero_iff _ hinj).2 isRegular_alternant_rev_fin_val.ne_zero
+    simp only [ha, alternant_rev_fin_val_eq_vandermonde, map_prod, map_sub]
+    exact prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j hj ↦
+      sub_ne_zero.2 (hX.ne (mem_Ioi.1 hj).ne)
   have hw (w : Perm (Fin n)) : ∏ i, ∏ j ∈ Ioi i, (algebraMap (MvPolynomial (Fin n) R) K (X (w i)) -
       algebraMap (MvPolynomial (Fin n) R) K (X (w j))) = Perm.sign w • algebraMap _ K a := by
     rw [Units.smul_def, ← map_zsmul, ← Units.smul_def, ← rename_alternant,
