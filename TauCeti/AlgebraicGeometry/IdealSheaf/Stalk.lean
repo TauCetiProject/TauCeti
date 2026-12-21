@@ -419,6 +419,17 @@ theorem stalkIdeal_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y) (
   simpa only [Ideal.map_map, ← CommRingCat.hom_comp] using
     congrArg (fun f ↦ (I.ideal ⟨U, hU⟩).map f.hom) (g.appLE_germ U V hVU hxV)
 
+/-- Equality of stalk ideals can be checked after mapping through the stalk map of an open
+immersion. -/
+theorem stalkIdeal_eq_of_comap_stalkIdeal_eq {U Y : Scheme.{u}}
+    (j : U ⟶ Y) [IsOpenImmersion j] (q : U) {K : Y.IdealSheafData}
+    {L : Ideal (Y.presheaf.stalk (j q))}
+    (h : (K.comap j).stalkIdeal q = L.map (j.stalkMap q).hom) :
+    K.stalkIdeal (j q) = L := by
+  apply (asIso (j.stalkMap q)).commRingCatIsoToRingEquiv.idealComapOrderIso.symm.injective
+  simpa only [RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.toRingHom_eq_coe,
+    Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom] using (K.stalkIdeal_comap j q).symm.trans h
+
 /-- The local ring of the inverse image of `I` under a closed immersion `f` has the
 length of the ambient local ring modulo the sum of the stalk ideals of `I` and `f.ker`. -/
 theorem length_stalk_subscheme_comap {Y : Scheme.{u}} (I : X.IdealSheafData)

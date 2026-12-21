@@ -165,9 +165,10 @@ theorem isLocallyRegular_comap_iff_of_isOpenImmersion {I : Y.IdealSheafData} {d 
   ⟨.of_comap f hf, fun h ↦ h.comap f⟩
 
 open RingTheory.Sequence in
-/-- If a weakly regular list generates the ideal sheaf on an affine neighbourhood of a support
-point, there is an affine neighbourhood with a generating tuple such that moving any single entry
-to the front while preserving the order of the other entries gives a weakly regular list.
+/-- If a weakly regular list of positive length generates the ideal sheaf on a Noetherian affine
+neighbourhood of a support point, there is an affine neighbourhood with a generating tuple such
+that moving any single entry to the front while preserving the order of the other entries gives
+a weakly regular list.
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve].
 

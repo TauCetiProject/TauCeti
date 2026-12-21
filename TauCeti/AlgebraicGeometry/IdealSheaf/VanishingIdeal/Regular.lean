@@ -15,9 +15,9 @@ import TauCeti.RingTheory.Localization.AtPrime.RegularParameters
 /-!
 # The ideal of the closure of a regular point
 
-Near a point whose local ring is regular, its reduced closure ideal has weakly regular
-generators. It also has generators that remain weakly regular when one entry is moved to
-the front while preserving the other entries' order.
+On a locally Noetherian scheme, the reduced closure ideal of a point with regular local ring
+has weakly regular generators near the point. In positive dimension it has generators that
+remain weakly regular when one entry is moved to the front, preserving the other entries' order.
 
 On a locally Noetherian scheme, the ideal of a closed point whose local ring is a regular local
 ring of dimension `d` is regular of codimension `d`
@@ -40,8 +40,9 @@ open CategoryTheory RingTheory.Sequence
 
 variable {X : Scheme.{u}}
 
-/-- Near a point whose local ring is regular of dimension `d`, its reduced closure ideal
-has a weakly regular generating list of length `d` on some affine neighbourhood. -/
+/-- For a point on a locally Noetherian scheme whose local ring is regular of dimension `d`, its
+reduced closure ideal has a weakly regular generating list of length `d` on some affine
+neighbourhood. -/
 theorem exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton [IsLocallyNoetherian X]
     {p : X} [IsRegularLocalRing (X.presheaf.stalk p)] {d : ℕ}
     (hdim : ringKrullDim (X.presheaf.stalk p) = d) :
@@ -66,9 +67,9 @@ theorem exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton [IsLocallyN
     ((IsLocalization.AtPrime.isUnit_to_map_iff (X.presheaf.stalk p) P r).mpr hr)
   exact ⟨X.affineBasicOpen (U := ⟨U, hU⟩) r, hpV, rs, hlen, hrs, hV⟩
 
-/-- Around a point `ξ` with regular local ring of dimension `m + 1`, the reduced ideal sheaf of
-`closure {ξ}` is generated on some affine open neighbourhood `U` by a tuple `s` of length `m + 1`
-such that placing any entry first yields a weakly regular sequence. -/
+/-- For a point `ξ` on a locally Noetherian scheme with regular local ring of dimension `m + 1`,
+the reduced ideal sheaf of `closure {ξ}` is generated on some affine open neighbourhood `U` by
+a tuple `s` of length `m + 1` such that placing any entry first yields a weakly regular sequence. -/
 theorem exists_affineOpen_isWeaklyRegular_vanishingIdeal [IsLocallyNoetherian X] {ξ : X}
     [IsRegularLocalRing (X.presheaf.stalk ξ)] {m : ℕ}
     (hdim : ringKrullDim (X.presheaf.stalk ξ) = ((m + 1 : ℕ) : WithBot ℕ∞)) :

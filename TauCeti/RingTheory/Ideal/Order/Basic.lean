@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Square
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -85,6 +86,12 @@ theorem localOrder_eq_natCast_iff (I : Ideal R) (n : ℕ) :
       rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at hge
       exact hge
     exact le_antisymm (Order.le_of_lt_add_one hlt) ((natCast_le_localOrder_iff I n).mpr h1)
+
+/-- In a Noetherian local ring other than a field, the maximal ideal has local order `1`. -/
+theorem localOrder_maximalIdeal_eq_one_of_not_isField [IsNoetherianRing R]
+    (h : ¬ IsField R) : (maximalIdeal R).localOrder = 1 := by
+  rw [← Nat.cast_one (R := ℕ∞), localOrder_eq_natCast_iff, pow_one]
+  exact ⟨le_rfl, ((maximalIdeal_sq_lt_maximalIdeal R).mpr h).not_ge⟩
 
 /-- A principal ideal has order `1` exactly when its generator lies in `𝔪 \ 𝔪²`. -/
 theorem localOrder_span_singleton_eq_one_iff (x : R) :

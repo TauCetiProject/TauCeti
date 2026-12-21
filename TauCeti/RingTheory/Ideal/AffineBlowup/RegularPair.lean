@@ -102,19 +102,22 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.ker_aeval_divBy
   rw [← map_uniqueAlgEquiv_linearRelation a g, ← hm]
   exact (map_comap_of_surjective (e : MvPolynomial (Fin 1) R →+* R[X]) e.surjective _).symm
 
+private theorem ofList_cons_const_fin_one (a g : R) :
+    ofList (a :: List.ofFn (fun _ : Fin 1 ↦ g)) = span {a, g} := by
+  rw [show List.ofFn (fun _ : Fin 1 ↦ g) = [g] by simp,
+    ofList_cons, ofList_singleton, span_insert]
+
 /-- **The affine blowup algebra of a regular pair.** Let `a, g` be a weakly regular sequence on
 `R`: `a` is a nonzerodivisor on `R` and `g` is a nonzerodivisor on `R ⧸ (a)`. Then `X ↦ g/a` is
 an isomorphism from `R[X] ⧸ (aX - g)` onto the affine blowup algebra `R[g/a] = R[(a, g)/a]`
 inside a localization `S` of `R` away from `a`. -/
 noncomputable def adjoinRootEquivAffineBlowup (hag : IsWeaklyRegular R [a, g]) :
     AdjoinRoot (C a * X - C g) ≃ₐ[R] (span {a, g}).affineBlowup a S := by
-  have hlist : List.ofFn (fun _ : Fin 1 ↦ g) = [g] := by simp
-  have hag' : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by rwa [hlist]
-  have hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := by
-    rw [hlist, ofList_cons, ofList_singleton, span_insert]
+  have hag' : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
   exact (adjoinRootEquivMvPolynomialQuot a g).trans
     ((TauCeti.mvPolynomialQuotEquivAffineBlowup S hag').trans
-      (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S) hI)))
+      (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S)
+        (ofList_cons_const_fin_one a g))))
 
 /-- The isomorphism `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` evaluates polynomials at `g/a`. -/
 @[simp]
@@ -177,14 +180,8 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal_of
     isNoetherianRing_of_ringEquiv _ (adjoinRootEquivAffineBlowup S hag).toRingEquiv
   let := Quotient.field (span {a, g})
   let e := (affineBlowupQuotEquivPolynomial S hag).toRingEquiv
-  have hg : IsWeaklyRegular R (a :: List.ofFn (![g] : Fin 1 → R)) := by
-    simpa [List.ofFn_succ] using hag
-  have hI : ofList (a :: List.ofFn (![g] : Fin 1 → R)) = span {a, g} := by
-    -- The singleton tuple enumerates only the second generator.
-    change ofList [a, g] = _
-    simp only [ofList_cons, ofList_nil, bot_le, sup_of_le_left]
-    rw [← span_union, Set.singleton_union]
-  have := TauCeti.isPrime_span_algebraMap_affineBlowup S hI hg
+  have hg : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
+  have := TauCeti.isPrime_span_algebraMap_affineBlowup S (ofList_cons_const_fin_one a g) hg
   -- It is strictly contained in `q`, since the affine line is not a field.
   have hlt : span {algebraMap R ((span {a, g}).affineBlowup a S) a} < q := by
     refine lt_of_le_of_ne ((span_singleton_le_iff_mem _).mpr hq) fun h ↦ ?_

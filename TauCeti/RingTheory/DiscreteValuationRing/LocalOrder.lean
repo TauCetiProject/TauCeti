@@ -46,9 +46,7 @@ theorem localOrder_span_singleton_eq_ord (x : S) : (span {x}).localOrder = Ring.
 
 /-- In a discrete valuation ring, the maximal ideal has local order `1`. -/
 @[simp]
-theorem localOrder_maximalIdeal_eq_one : (IsLocalRing.maximalIdeal S).localOrder = 1 := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
-  rw [hϖ.maximalIdeal_eq, Ideal.localOrder_span_singleton_eq_addVal,
-    IsDiscreteValuationRing.addVal_uniformizer hϖ]
+theorem localOrder_maximalIdeal_eq_one : (IsLocalRing.maximalIdeal S).localOrder = 1 :=
+  localOrder_maximalIdeal_eq_one_of_not_isField (IsDiscreteValuationRing.not_isField S)
 
 end Ideal

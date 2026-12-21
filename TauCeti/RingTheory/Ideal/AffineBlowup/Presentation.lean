@@ -156,6 +156,7 @@ noncomputable def affineBlowupQuotEquivMvPolynomial
       (I.map C).map (Ideal.Quotient.mk J) := by
     rw [← Ideal.map_algebraMap_affineBlowup (show a ∈ I from subset_span (by simp)),
       Ideal.map_map, Ideal.map_map]
+    conv_rhs => rw [← MvPolynomial.algebraMap_eq, Ideal.Quotient.mk_comp_algebraMap]
     exact congrArg (fun f ↦ I.map f) e.symm.toAlgHom.comp_algebraMap
   (Ideal.quotientEquivAlg _ _ e.symm hmap.symm).trans <|
     (DoubleQuot.quotQuotEquivQuotOfLEₐ R (MvPolynomial.linearRelations_le_map_C a g)).trans
@@ -187,8 +188,25 @@ theorem affineBlowupQuotEquivMvPolynomial_mk_algebraMap
   simp only [Ideal.Quotient.mk_algebraMap, AlgEquiv.commutes, MvPolynomial.algebraMap_apply,
     Ideal.Quotient.algebraMap_eq]
 
-/-- The contraction of the exceptional ideal `(a)` in the affine blowup algebra `R[I/a]` back to
-`R` is the centre ideal `I`. -/
+/-- The inverse exceptional fibre equivalence sends `Xᵢ` to the class of `gᵢ/a`. -/
+@[simp]
+theorem affineBlowupQuotEquivMvPolynomial_symm_X
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) (i : Fin m) :
+    (affineBlowupQuotEquivMvPolynomial S hag).symm (X i) =
+      Ideal.Quotient.mk _ ⟨divBy (g i) a, divBy_mem_affineBlowup (subset_span (by simp))⟩ :=
+  (AlgEquiv.symm_apply_eq _).mpr (affineBlowupQuotEquivMvPolynomial_mk_divBy S hag i).symm
+
+/-- The inverse exceptional fibre equivalence sends `C (mk I r)` to the class of `r`. -/
+@[simp]
+theorem affineBlowupQuotEquivMvPolynomial_symm_C_mk
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) (r : R) :
+    (affineBlowupQuotEquivMvPolynomial S hag).symm
+        (C (Ideal.Quotient.mk (ofList (a :: List.ofFn g)) r)) =
+      Ideal.Quotient.mk _ (algebraMap R ((ofList (a :: List.ofFn g)).affineBlowup a S) r) :=
+  (AlgEquiv.symm_apply_eq _).mpr (affineBlowupQuotEquivMvPolynomial_mk_algebraMap S hag r).symm
+
+/-- When a weakly regular sequence beginning with `a` generates `I`, the exceptional ideal `(a)`
+in the affine blowup algebra `R[I/a]` contracts to `I` in `R`. -/
 theorem comap_span_algebraMap_affineBlowup {I : Ideal R}
     (hI : ofList (a :: List.ofFn g) = I) (hag : IsWeaklyRegular R (a :: List.ofFn g)) :
     (span {algebraMap R (I.affineBlowup a S) a}).comap
@@ -209,13 +227,14 @@ theorem isPrime_span_algebraMap_affineBlowup {I : Ideal R}
   rw [← Ideal.Quotient.isDomain_iff_prime]
   exact (affineBlowupQuotEquivMvPolynomial S hag).toRingEquiv.isDomain_iff.mpr inferInstance
 
-/-- The coordinate `gₖ/a` lies outside the exceptional ideal of a prime weakly regular centre. -/
+/-- The coordinate `gₖ/a` lies outside the exceptional ideal of a proper weakly regular centre. -/
 theorem divBy_notMem_span_algebraMap_affineBlowup {I : Ideal R}
     (hI : ofList (a :: List.ofFn g) = I) (hag : IsWeaklyRegular R (a :: List.ofFn g))
-    [I.IsPrime] (k : Fin m) :
+    (hne : I ≠ ⊤) (k : Fin m) :
     (⟨divBy (g k) a, divBy_mem_affineBlowup (hI ▸ subset_span (by simp))⟩ :
       I.affineBlowup a S) ∉ span {algebraMap R (I.affineBlowup a S) a} := by
   subst I
+  have : Nontrivial (R ⧸ ofList (a :: List.ofFn g)) := Ideal.Quotient.nontrivial_iff.mpr hne
   rw [← Ideal.Quotient.eq_zero_iff_mem,
     ← map_eq_zero_iff (affineBlowupQuotEquivMvPolynomial S hag)
       (affineBlowupQuotEquivMvPolynomial S hag).injective,
