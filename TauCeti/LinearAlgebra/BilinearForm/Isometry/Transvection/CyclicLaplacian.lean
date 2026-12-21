@@ -27,8 +27,8 @@ the vector of pairings `f_j = B(x, a_j)`:
 T x = x + c ∑_i (L f)_i a_i,      (L f)_i = 2 f_i - f_{i-1} - f_{i+1}
 ```
 
-(`LinearMap.BilinForm.IsAlt.multitwist_sub_add_one_apply`). In particular `T` fixes every vector
-orthogonal to all `a_j`, and so every `a_j` when `a` is isotropic.
+(`LinearMap.BilinForm.IsAlt.multitwist_apply_sub_apply_add_one_apply`). In particular `T` fixes
+every vector orthogonal to all `a_j`, and so every `a_j` when `a` is isotropic.
 
 Now let `e` be a basis of `M` indexed by `ℤ/m ⊕ ℤ/m` in which `B` has the standard symplectic Gram
 matrix `Matrix.J`, with `a_i = e (inl i)` and `b_i = e (inr i)`, so `B(b_i, a_j) = δ_{ij}` and `B`
@@ -45,10 +45,11 @@ multitwist along the differences `b_i - b_{i+1}` with multiplicity `d` fixes eac
 [[1, c L], [0, 1]]   and   [[1, 0], [-d L, 1]]
 ```
 
-(`LinearMap.BilinForm.toMatrix_multitwist_sub_add_one_inl` and
-`LinearMap.BilinForm.toMatrix_multitwist_sub_add_one_inr`), and every word in the two
-multitwists has the corresponding word in these blocks as its matrix
-(`LinearMap.BilinForm.toMatrix_multitwist_sub_add_one_inl_mul_inr_pow`).
+(`LinearMap.BilinForm.toMatrix_multitwist_apply_sub_apply_add_one_inl` and
+`LinearMap.BilinForm.toMatrix_multitwist_apply_sub_apply_add_one_inr`). Writing `T_a` and `T_b`
+for these two multitwists, the word `T_a T_bᵏ` has the corresponding word
+`[[1, c L], [0, 1]] [[1, 0], [-d L, 1]]ᵏ` in these blocks as its matrix
+(`LinearMap.BilinForm.toMatrix_multitwist_apply_sub_apply_add_one_inl_mul_inr_pow`).
 
 This is the linear algebra that turns Picard–Lefschetz into the common-basis form of the two
 monodromies of a cyclic cover of degree `m` of an elliptic curve with two branch points. Its
@@ -87,7 +88,7 @@ variable (hB : B.IsAlt) [NeZero m]
 /-- **The multitwist along adjacent differences is the cyclic Laplacian**: the multitwist along
 the differences `a i - a (i + 1)`, with all multiplicities `c`, sends `x` to
 `x + c ∑_i (L f)_i a_i`, where `L` is the cyclic Laplacian and `f_j = B x (a j)`. -/
-theorem multitwist_sub_add_one_apply {a : ZMod m → M}
+theorem multitwist_apply_sub_apply_add_one_apply {a : ZMod m → M}
     (hu : Pairwise fun i j ↦ B (a i - a (i + 1)) (a j - a (j + 1)) = 0) (c : R) (x : M) :
     (hB.multitwist (fun i ↦ a i - a (i + 1)) hu fun _ ↦ c).val x =
       x + c • ∑ i, (cyclicLaplacian m R *ᵥ fun j ↦ B x (a j)) i • a i := by
@@ -104,22 +105,23 @@ theorem multitwist_sub_add_one_apply {a : ZMod m → M}
 
 /-- The multitwist along the adjacent differences of `a` fixes every vector orthogonal to all
 `a j`. -/
-theorem multitwist_sub_add_one_apply_eq_self {a : ZMod m → M}
+theorem multitwist_apply_sub_apply_add_one_apply_eq_self {a : ZMod m → M}
     (hu : Pairwise fun i j ↦ B (a i - a (i + 1)) (a j - a (j + 1)) = 0) (c : R) {x : M}
     (hx : ∀ j, B x (a j) = 0) :
     (hB.multitwist (fun i ↦ a i - a (i + 1)) hu fun _ ↦ c).val x = x := by
-  rw [hB.multitwist_sub_add_one_apply, show (fun j ↦ B x (a j)) = 0 from funext hx, mulVec_zero]
+  rw [hB.multitwist_apply_sub_apply_add_one_apply, show (fun j ↦ B x (a j)) = 0 from funext hx,
+    mulVec_zero]
   simp
 
 /-- If `B x (a j)` is `r` for `j = k` and `0` otherwise, the multitwist along the adjacent
 differences of `a` sends `x` to `x + c r ∑_i L i k a_i`, that is, to
 `x + c r (2 a_k - a_{k-1} - a_{k+1})`. -/
-theorem multitwist_sub_add_one_apply_of_apply_eq_single {a : ZMod m → M}
+theorem multitwist_apply_sub_apply_add_one_apply_of_apply_eq_single {a : ZMod m → M}
     (hu : Pairwise fun i j ↦ B (a i - a (i + 1)) (a j - a (j + 1)) = 0) (c : R) {x : M}
     {k : ZMod m} {r : R} (hx : ∀ j, B x (a j) = (Pi.single k r : ZMod m → R) j) :
     (hB.multitwist (fun i ↦ a i - a (i + 1)) hu fun _ ↦ c).val x =
       x + (c * r) • ∑ i, cyclicLaplacian m R i k • a i := by
-  rw [hB.multitwist_sub_add_one_apply, Finset.smul_sum, Finset.smul_sum]
+  rw [hB.multitwist_apply_sub_apply_add_one_apply, Finset.smul_sum, Finset.smul_sum]
   refine congrArg (x + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [show (fun j ↦ B x (a j)) = Pi.single k r from funext hx, mulVec_single]
   simp only [Pi.smul_apply, col_apply, op_smul_eq_smul, smul_eq_mul, smul_smul]
@@ -150,7 +152,7 @@ theorem pairwise_apply_sub_apply_add_one_eq_zero_inr :
 Gram matrix `J` in the basis `e`, the multitwist along the differences
 `e (inl i) - e (inl (i + 1))`, with all multiplicities `c`, has matrix `[[1, c L], [0, 1]]` in `e`,
 for `L` the cyclic Laplacian. -/
-theorem toMatrix_multitwist_sub_add_one_inl (c : R) :
+theorem toMatrix_multitwist_apply_sub_apply_add_one_inl (c : R) :
     LinearMap.toMatrix e e ((isAlt_of_toMatrix_eq_J he).multitwist
         (fun i ↦ e (.inl i) - e (.inl (i + 1)))
         (pairwise_apply_sub_apply_add_one_eq_zero_inl he) fun _ ↦ c).val.toLinearMap =
@@ -159,19 +161,20 @@ theorem toMatrix_multitwist_sub_add_one_inl (c : R) :
   have hB := isAlt_of_toMatrix_eq_J he
   have hu := pairwise_apply_sub_apply_add_one_eq_zero_inl he
   refine (LinearMap.toMatrix_eq_fromBlocks_iff e e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
-  · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_eq_self hu c fun j ↦ by
-      simp [← toMatrix_apply, he, J]]
+  · rw [LinearEquiv.coe_toLinearMap,
+      hB.multitwist_apply_sub_apply_add_one_apply_eq_self hu c fun j ↦ by
+        simp [← toMatrix_apply, he, J]]
     simp [Matrix.one_apply]
-  · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_of_apply_eq_single hu c
-      (k := k) (r := 1) fun j ↦ by
-        simp [← toMatrix_apply, he, J, Matrix.one_apply, Pi.single_apply, eq_comm]]
+  · rw [LinearEquiv.coe_toLinearMap,
+      hB.multitwist_apply_sub_apply_add_one_apply_of_apply_eq_single hu c (k := k) (r := 1)
+        fun j ↦ by simp [← toMatrix_apply, he, J, Matrix.one_apply, Pi.single_apply, eq_comm]]
     simp [Matrix.one_apply, Finset.smul_sum, smul_smul, add_comm]
 
 /-- **The multitwist along the differences of the second half of a symplectic basis**: if `B` has
 Gram matrix `J` in the basis `e`, the multitwist along the differences
 `e (inr i) - e (inr (i + 1))`, with all multiplicities `d`, has matrix `[[1, 0], [-d L, 1]]` in
 `e`, for `L` the cyclic Laplacian. -/
-theorem toMatrix_multitwist_sub_add_one_inr (d : R) :
+theorem toMatrix_multitwist_apply_sub_apply_add_one_inr (d : R) :
     LinearMap.toMatrix e e ((isAlt_of_toMatrix_eq_J he).multitwist
         (fun i ↦ e (.inr i) - e (.inr (i + 1)))
         (pairwise_apply_sub_apply_add_one_eq_zero_inr he) fun _ ↦ d).val.toLinearMap =
@@ -180,14 +183,16 @@ theorem toMatrix_multitwist_sub_add_one_inr (d : R) :
   have hB := isAlt_of_toMatrix_eq_J he
   have hu := pairwise_apply_sub_apply_add_one_eq_zero_inr he
   refine (LinearMap.toMatrix_eq_fromBlocks_iff e e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
-  · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_of_apply_eq_single hu d
-      (k := k) (r := -1) fun j ↦ by
-        simp only [← toMatrix_apply, he, J, fromBlocks_apply₁₂, Pi.single_apply,
-          eq_comm (a := j)]
-        split_ifs with h <;> simp [h]]
+  · rw [LinearEquiv.coe_toLinearMap,
+      hB.multitwist_apply_sub_apply_add_one_apply_of_apply_eq_single hu d (k := k) (r := -1)
+        fun j ↦ by
+          simp only [← toMatrix_apply, he, J, fromBlocks_apply₁₂, Pi.single_apply,
+            eq_comm (a := j)]
+          split_ifs with h <;> simp [h]]
     simp [Matrix.one_apply, Finset.smul_sum, smul_smul]
-  · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_eq_self hu d fun j ↦ by
-      simp [← toMatrix_apply, he, J]]
+  · rw [LinearEquiv.coe_toLinearMap,
+      hB.multitwist_apply_sub_apply_add_one_apply_eq_self hu d fun j ↦ by
+        simp [← toMatrix_apply, he, J]]
     simp [Matrix.one_apply]
 
 /-- **The two multitwists of a symplectic basis in one matrix form**: if `B` has Gram matrix `J`
@@ -195,7 +200,7 @@ in the basis `e`, let `T_a` be the multitwist along the differences `e (inl i) -
 with multiplicities `c`, and `T_b` the multitwist along the differences
 `e (inr i) - e (inr (i + 1))` with multiplicities `d`. Then `T_a T_bᵏ` has matrix
 `[[1, c L], [0, 1]] [[1, 0], [-d L, 1]]ᵏ` in `e`, for `L` the cyclic Laplacian. -/
-theorem toMatrix_multitwist_sub_add_one_inl_mul_inr_pow (c d : R) (k : ℕ) :
+theorem toMatrix_multitwist_apply_sub_apply_add_one_inl_mul_inr_pow (c d : R) (k : ℕ) :
     LinearMap.toMatrix e e
         ((isAlt_of_toMatrix_eq_J he).multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1)))
             (pairwise_apply_sub_apply_add_one_eq_zero_inl he) (fun _ ↦ c) *
@@ -211,7 +216,8 @@ theorem toMatrix_multitwist_sub_add_one_inl_mul_inr_pow (c d : R) (k : ℕ) :
     simp only [φ, MonoidHom.comp_apply, Subgroup.coe_subtype,
       LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply]
   rw [hφ, map_mul, map_pow, LinearMap.toMatrix_mul, ← LinearMap.toMatrix_pow, ← hφ, ← hφ,
-    toMatrix_multitwist_sub_add_one_inl he, toMatrix_multitwist_sub_add_one_inr he]
+    toMatrix_multitwist_apply_sub_apply_add_one_inl he,
+    toMatrix_multitwist_apply_sub_apply_add_one_inr he]
 
 end Basis
 
