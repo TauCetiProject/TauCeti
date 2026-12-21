@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 import Mathlib.Algebra.Homology.Single
 import TauCeti.Algebra.Homology.Adjunction
+import TauCeti.Algebra.Homology.Single.Kernel
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
 /-!
@@ -234,14 +235,10 @@ def constantToSingularCochainSheafComplex :
         ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).obj
           (ModuleCat.of k (R ⟶ M))) ⟶
       X.singularCochainSheafComplex R k M :=
-  (CochainComplex.fromSingle₀Equiv _ _).symm
-    ⟨(presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
-        (X.singularCochainPresheafAugmentation R k M) ≫
-        eqToHom (X.singularCochainSheafComplex_X R k M 0).symm, by
-      rw [Category.assoc, singularCochainSheafComplex_d]
-      simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      rw [← Category.assoc, ← Functor.map_comp,
-        singularCochainPresheafAugmentation_comp_d, Functor.map_zero, Limits.zero_comp]⟩
+  (HomologicalComplex.singleMapHomologicalComplex
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)) (.up ℕ) 0).inv.app _ ≫
+    ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).mapHomologicalComplex
+      (.up ℕ)).map (X.constantToSingularCochainPresheafComplex R k M)
 
 /-- In degree zero, the constant-sheaf augmentation is the sheafification of the constant
 singular-cochain map. -/
@@ -250,8 +247,13 @@ theorem constantToSingularCochainSheafComplex_f_zero :
     (X.constantToSingularCochainSheafComplex R k M).f 0 =
       (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
         (X.singularCochainPresheafAugmentation R k M) ≫
-        eqToHom (X.singularCochainSheafComplex_X R k M 0).symm :=
-  CochainComplex.fromSingle₀Equiv_symm_apply_f_zero _ _
+        eqToHom (X.singularCochainSheafComplex_X R k M 0).symm := by
+  -- The degreewise sheafification equation is rfl, so its eqToHom transport is the identity.
+  change _ = (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+    (X.singularCochainPresheafAugmentation R k M) ≫ 𝟙 _
+  erw [Category.comp_id, constantToSingularCochainSheafComplex,
+    CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero,
+    constantToSingularCochainPresheafComplex_f_zero]
 
 /-- Sending a constant presheaf section to its germ commutes with the degree-zero
 constant-sheaf augmentation. -/
