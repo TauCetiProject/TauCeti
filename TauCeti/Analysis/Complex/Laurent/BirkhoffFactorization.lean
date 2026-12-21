@@ -108,18 +108,16 @@ private noncomputable def negBasisVec [DecidableEq ι] (ρ' : ℝ) (i : ι) (k :
     lp.single (E := fun _ : ℤ ↦ ι → ℂ) 1 (-((k + 1 : ℕ) : ℤ)) (Pi.single i 1)
 
 private theorem evalAnnulus_negBasisVec [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ')
-    (i : ι) (k : ℕ) (z : ℂ) :
+    (i : ι) (k : ℕ) {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (negBasisVec ρ' i k) z = z ^ (-((k + 1 : ℕ) : ℤ)) • Pi.single i 1 := by
   have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
-  rw [evalAnnulus_def, negBasisVec, tsum_eq_single (-((k + 1 : ℕ) : ℤ))]
-  · have habs : |-((k + 1 : ℕ) : ℤ)| = ((k + 1 : ℕ) : ℤ) := by
-      rw [abs_neg, abs_of_nonneg (by positivity)]
-    have h1 : ((ρ' ^ (-((k + 1 : ℕ) : ℤ)) : ℝ) : ℂ) * ((ρ' ^ (k + 1) : ℝ) : ℂ) = 1 := by
-      norm_cast; rw [zpow_negSucc, inv_mul_cancel₀ (pow_pos hρ'_pos _).ne']
-    simp only [unweight, FunLike.coe_smul, Pi.smul_apply, lp.single_apply_self, habs,
-      smul_smul, h1, mul_one]
-  · intro r hr
-    simp only [unweight, FunLike.coe_smul, Pi.smul_apply, lp.single_apply_ne _ _ _ hr, smul_zero]
+  have habs : |-((k + 1 : ℕ) : ℤ)| = ((k + 1 : ℕ) : ℤ) := by
+    rw [abs_neg, abs_of_nonneg (by positivity)]
+  have h1 : ((ρ' ^ (k + 1) : ℝ) : ℂ) * ((ρ' ^ (-((k + 1 : ℕ) : ℤ)) : ℝ) : ℂ) = 1 := by
+    norm_cast; rw [zpow_negSucc, mul_inv_cancel₀ (pow_pos hρ'_pos _).ne']
+  rw [← evalAnnulusCLM_apply hρ' hz, negBasisVec, map_smul, evalAnnulusCLM_apply,
+    evalAnnulus_single, habs, smul_smul, mul_left_comm, h1, mul_one]
 
 /-! ### Row construction from finite codimension -/
 
@@ -183,15 +181,14 @@ private theorem evalAnnulus_sum_smul_single_neg [DecidableEq ι] {ρ' : ℝ} (h�
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) z =
       (∑ k ∈ S, c k * z ^ (-((k.val + 1 : ℕ) : ℤ))) • Pi.single i 1 := by
-  let ev := (lp.tsumCLM ℂ ℤ (ι → ℂ)).comp (evalAnnulusMapCLM hρ' hz)
   have heval : evalAnnulus ρ' (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) z =
       ∑ k : Fin (d + 1), c k • evalAnnulus ρ' (negBasisVec ρ' i k.val) z := by
-    simpa only [ev, map_smul, evalAnnulus_def, ContinuousLinearMap.comp_apply, lp.tsumCLM_apply,
-      evalAnnulusMapCLM_apply] using
-      map_sum ev (fun k : Fin (d + 1) ↦ c k • negBasisVec ρ' i k.val) Finset.univ
+    simpa only [map_smul, evalAnnulusCLM_apply] using
+      map_sum (evalAnnulusCLM hρ' hz)
+        (fun k : Fin (d + 1) ↦ c k • negBasisVec ρ' i k.val) Finset.univ
   rw [heval, ← Finset.sum_subset (Finset.subset_univ S) fun k _ hk ↦ by simp [hS k hk],
     Finset.sum_smul]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [evalAnnulus_negBasisVec hρ' i k.val z, smul_smul]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [evalAnnulus_negBasisVec hρ' i k.val hz, smul_smul]
 
 private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ')
     {aM : ℤ → Matrix ι ι ℂ} (haM : Summable fun r : ℤ ↦ ‖aM r‖ * ρ' ^ |r|)
@@ -210,8 +207,7 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
   have hadd : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       evalAnnulus ρ' (P a) z + evalAnnulus ρ' (RM (Q a)) z := by
     simpa only [ContinuousLinearMap.comp_apply, FunLike.coe_add, Pi.add_apply,
-      lp.tsumCLM_apply, evalAnnulusMapCLM_apply, evalAnnulus_def] using
-      map_add ((lp.tsumCLM ℂ ℤ (ι → ℂ)).comp (evalAnnulusMapCLM hρ' hz)) (P a) (RM (Q a))
+      evalAnnulusCLM_apply] using map_add (evalAnnulusCLM hρ' hz) (P a) (RM (Q a))
   have hLHS : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       laurentPosPart (unweight ρ' (P a)) 0 z +
         (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (Q a) (-((n : ℤ) + 1))) ᵥ* M z := by

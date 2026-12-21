@@ -40,7 +40,7 @@ theorem evalAnnulus_def (ρ' : ℝ) (x : SeqSpace ι) (z : ℂ) :
     evalAnnulus ρ' x z = ∑' k : ℤ, z ^ k • unweight ρ' x k := (rfl)
 
 /-- Multiply each unweighted coefficient by the corresponding power of `z`. -/
-def evalAnnulusMapCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+private def evalAnnulusMapCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     SeqSpace ι →L[ℂ] SeqSpace ι :=
   lp.mapCLM 1
@@ -54,12 +54,34 @@ def evalAnnulusMapCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
         (Complex.norm_zpow_mul_zpow_neg_abs_le_one hρ' hz k)
 
 /-- The `k`-th coordinate is the `k`-th summand of the Laurent series at `z`. -/
-theorem evalAnnulusMapCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+private theorem evalAnnulusMapCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹)
     (x : SeqSpace ι) (k : ℤ) :
     evalAnnulusMapCLM hρ' hz x k = z ^ k • unweight ρ' x k := by
   simp only [evalAnnulusMapCLM, lp.coe_mapCLM_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.id_apply, unweight]
+
+/-- Laurent evaluation at a point of the reciprocal annulus is continuous linear. -/
+def evalAnnulusCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
+    SeqSpace ι →L[ℂ] (ι → ℂ) :=
+  (lp.tsumCLM ℂ ℤ (ι → ℂ)).comp (evalAnnulusMapCLM hρ' hz)
+
+/-- The bundled map evaluates the Laurent series at its chosen point. -/
+@[simp] theorem evalAnnulusCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (x : SeqSpace ι) :
+    evalAnnulusCLM hρ' hz x = evalAnnulus ρ' x z := by
+  simp only [evalAnnulusCLM, ContinuousLinearMap.comp_apply, lp.tsumCLM_apply,
+    evalAnnulusMapCLM_apply, evalAnnulus_def]
+
+/-- Evaluation of a sequence supported at one degree is its corresponding weighted monomial. -/
+@[simp] theorem evalAnnulus_single (ρ' : ℝ) (k : ℤ) (v : ι → ℂ) (z : ℂ) :
+    evalAnnulus ρ' (lp.single (E := fun _ : ℤ ↦ ι → ℂ) 1 k v) z =
+      (z ^ k * ((ρ' ^ (-|k|) : ℝ) : ℂ)) • v := by
+  rw [evalAnnulus_def, tsum_eq_single k]
+  · rw [unweight, lp.single_apply_self, smul_smul]
+  · intro j hj
+    simp only [unweight, lp.single_apply_ne _ _ _ hj, smul_zero]
 
 private theorem summable_zpow_smul_unweight {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι)
     {z : ℂ} (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
