@@ -41,6 +41,8 @@ On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of
 block triangular matrices is the product of their square blocks, the square block of a block
 triangular matrix with unit determinant has unit determinant, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
+The nonsingular inverse of a block triangular matrix is block triangular for the same ranking,
+including when the determinant is a nonunit and the nonsingular inverse is zero.
 Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
 outside `s`.
 More generally, if the rows of an invertible matrix `P` are labelled by `f` and its columns by
@@ -102,6 +104,7 @@ identity matrices.
   diagonal blocks `M a`.
 * `Matrix.reindex_blockDiagonal'_toSquareBlock`: a matrix vanishing between different fibres of
   `b` is the block diagonal matrix of its diagonal blocks.
+* `Matrix.BlockTriangular.inv`: Mathlib's nonsingular inverse preserves block triangularity.
 * `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
   from columns in a subset `s` to rows outside `s`.
 * `Matrix.units_inv_apply_eq_zero_of_apply_eq_zero`: the inverse of an invertible matrix whose
@@ -412,6 +415,17 @@ public theorem BlockTriangular.toSquareBlock_mul [Fintype m] [LinearOrder α]
   · rw [hA (i.property.symm ▸ hk : b k < b i), zero_mul]
   · rw [hB (j.property.symm ▸ hk : b j < b k), mul_zero]
 
+/-- The nonsingular inverse of a block triangular matrix is block triangular.
+When the determinant is a nonunit, the nonsingular inverse is zero. -/
+public theorem BlockTriangular.inv [Fintype m] [DecidableEq m] [CommRing R]
+    [LinearOrder α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) :
+    M⁻¹.BlockTriangular b := by
+  by_cases hdet : IsUnit M.det
+  · let : Invertible M := invertibleOfIsUnitDet M hdet
+    exact blockTriangular_inv_of_blockTriangular hM
+  · rw [nonsing_inv_apply_not_isUnit _ hdet]
+    exact BlockTriangular.zero
+
 /-- The diagonal blocks of a block triangular matrix with unit determinant have unit
 determinant. -/
 public theorem BlockTriangular.isUnit_det_toSquareBlock [Fintype m] [DecidableEq m] [CommRing R]
@@ -424,6 +438,32 @@ public theorem BlockTriangular.isUnit_det_toSquareBlock [Fintype m] [DecidableEq
   · have : IsEmpty {i // b i = a} :=
       ⟨fun i ↦ ha (Finset.mem_image.2 ⟨i, Finset.mem_univ _, i.property⟩)⟩
     simp
+
+/-- The determinant of a block triangular matrix is a unit if and only if the determinants
+of its diagonal blocks are units. -/
+public theorem BlockTriangular.isUnit_det_iff [Fintype m] [DecidableEq m] [CommRing R]
+    [LinearOrder α] {b : m → α} {A : Matrix m m R} (hA : A.BlockTriangular b) :
+    IsUnit A.det ↔ ∀ a, IsUnit (A.toSquareBlock b a).det := by
+  refine ⟨hA.isUnit_det_toSquareBlock, fun h ↦ ?_⟩
+  classical
+  rw [hA.det]
+  exact IsUnit.prod_iff.mpr (fun a _ ↦ h a)
+
+/-- A block triangular matrix is invertible exactly when every diagonal block is invertible. -/
+public theorem BlockTriangular.isUnit_iff_forall_isUnit_blockDiag' {ι : Type*} [Fintype ι]
+    [LinearOrder ι]
+    {β : ι → Type*}
+    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R]
+    {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst) :
+    IsUnit A ↔ ∀ i, IsUnit (A.blockDiag' i) := by
+  rw [Matrix.isUnit_iff_isUnit_det, hA.isUnit_det_iff]
+  refine forall_congr' fun i ↦ ?_
+  let e : {p : Σ j, β j // p.fst = i} ≃ β i := Equiv.sigmaSubtype i
+  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = A.blockDiag' i := by
+    ext a₁ a₂
+    -- The inverse sigma-fibre equivalence sends each index `a` to `⟨i, a⟩`.
+    rfl
+  rw [← Matrix.det_submatrix_equiv_self e.symm, hsub, Matrix.isUnit_iff_isUnit_det]
 
 /-- The diagonal blocks of the identity matrix are identity matrices. -/
 public theorem toSquareBlock_one [DecidableEq m] [Zero R] [One R] (b : m → α) (a : α) :
@@ -706,4 +746,46 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
   · have : IsEmpty {i // b i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hb i))⟩
     exact det_isEmpty
 
+/-- An upper block triangular matrix intertwines the coordinate inclusion from a lower set
+of block labels into any larger set of block labels. -/
+public theorem BlockTriangular.submatrix_mul_inclusion {ι α R : Type*}
+    [Fintype ι] [DecidableEq ι] [LinearOrder α] [Semiring R] {b : ι → α} {A : Matrix ι ι R}
+    (hA : A.BlockTriangular b) {p q : α → Prop} [DecidablePred p] [DecidablePred q]
+    (hp : IsLowerSet {a | p a}) (hpq : ∀ a, p a → q a) :
+    (A.submatrix Subtype.val Subtype.val) *
+        (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id
+          (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) =
+      (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id
+        (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) *
+          A.submatrix Subtype.val Subtype.val := by
+  let e : {i // p (b i)} → {i // q (b i)} := Subtype.map id fun i ↦ hpq (b i)
+  let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
+  let B : Matrix {i // q (b i)} {i // q (b i)} R := A.submatrix Subtype.val Subtype.val
+  have he : Function.Injective e := Subtype.map_injective _ Function.injective_id
+  have hB (i : {i // q (b i)}) (j : {i // p (b i)}) (hij : B i (e j) ≠ 0) :
+      i ∈ Set.range e := by
+    have hb : b i.val ≤ b j.val := le_of_not_gt fun h ↦ hij <| by
+      simpa only [B, e, submatrix_apply, Subtype.map_coe, id] using hA h
+    exact ⟨⟨i.val, hp hb j.property⟩, rfl⟩
+  calc
+    B * J = B.submatrix id e := by
+      simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] using
+        mul_submatrix_one (Equiv.refl _) e B
+    _ = J * B.submatrix e e := by
+      simpa only [Matrix.one_mul] using
+        submatrix_mul_of_injective_right
+          (1 : Matrix {i // q (b i)} {i // q (b i)} R) B id e e he hB
+    _ = J * A.submatrix Subtype.val Subtype.val := by
+      simp only [B, e, submatrix_submatrix, Subtype.val_comp_map, Function.id_comp]
+
 end Matrix
+
+/-- A diagonal matrix constant on each fiber has scalar diagonal blocks. -/
+public theorem Matrix.toSquareBlock_diagonal_comp {ι α R : Type*} [DecidableEq ι] [Semiring R]
+    (μ : ι → α) (f : α → R) (b : α) :
+    (Matrix.diagonal (fun i ↦ f (μ i))).toSquareBlock μ b =
+      f b • (1 : Matrix {i // μ i = b} {i // μ i = b} R) := by
+  rw [Matrix.toSquareBlock_def, Matrix.toBlock_diagonal_self, Matrix.smul_one_eq_diagonal]
+  congr 1
+  funext i
+  exact congrArg f i.property

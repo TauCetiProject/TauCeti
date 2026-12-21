@@ -60,7 +60,7 @@ variable {R P S : Type*} [Ring R] [AddCommGroup P] [Module R P]
 /-- A projective module with local endomorphism ring and coatomic submodule lattice has
 simple head, provided the ring's radical quotient is semisimple. -/
 theorem isSimpleModule_quotient_jacobson_smul_top_of_isLocalRing_end
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] [IsCoatomic (Submodule R P)]
+    [IsSemilocalRing R] [IsCoatomic (Submodule R P)]
     [Module.Projective R P] [IsLocalRing (Module.End R P)] :
     IsSimpleModule R (P ⧸ Ring.jacobson R • (⊤ : Submodule R P)) := by
   have := nontrivial_of_nontrivial_end (R := R) (M := P)
@@ -75,7 +75,7 @@ theorem isSimpleModule_quotient_jacobson_smul_top_of_isLocalRing_end
 /-- An indecomposable projective module of finite length has simple head over any ring whose
 radical quotient is semisimple. -/
 theorem IsIndecomposableModule.isSimpleModule_quotient_jacobson_smul_top
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] [Module.Projective R P]
+    [IsSemilocalRing R] [Module.Projective R P]
     (hP : IsIndecomposableModule R P) (hfin : IsFiniteLength R P) :
     IsSimpleModule R (P ⧸ Ring.jacobson R • (⊤ : Submodule R P)) := by
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hfin

@@ -31,7 +31,9 @@ the same range (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeleton`).
 
 * **Vanishing below the `s`-axis.** The object at `(s, t)` on the first page vanishes when `t < 0`
   (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X`), and, for any map `f`, when
-  `s < 0` (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X_of_neg`).
+  `s < 0` (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X_of_neg`), where
+  both stages of the filtration are the preimage of the base
+  (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeleton_of_neg`).
 * **Strong convergence.** When `C` contains the image of `f`, with no finiteness or dimension
   bound on `C`, the filtration of the cochains is complete and separated in each degree, since
   every singular simplex of `E` lies over a finite skeleton. The induced filtration
@@ -116,6 +118,19 @@ theorem isZero_singularCohomology_preimageSkeleton (s : ℤ) (n : ℕ) (hn : n <
       (by rw [sub_add_cancel]) rfl m).1
         (isZero_singularHomology_preimageSkeleton_succ hf R (s - 1) m (by lia))
 
+variable (C) in
+/-- **The skeletal filtration has no cohomology left of the base**: for `s < 0` both stages
+`f⁻¹(C^(s))` and `f⁻¹(C^(s-1))` of the filtration are the preimage of the base `D`, so
+`Hⁿ(E_s, E_{s-1}; M) = 0` for any map `f` and in every degree `n`. -/
+theorem isZero_singularCohomology_preimageSkeleton_of_neg (s : ℤ) (hs : s < 0) (n : ℕ) :
+    IsZero ((TopPair.ofInclusion (monotone_preimageSkeleton (C := C) f (by lia : s - 1 ≤ s))
+      ).singularCohomology (ModuleCat.of R R) k M n) :=
+  TopPair.isZero_singularCohomology_of_surjective_map _ _ _ _ (fun y ↦ by
+    refine ⟨⟨y.val, ?_⟩, rfl⟩
+    rw [preimageSkeleton_of_neg (C := C) f (by lia : s - 1 < 0),
+      ← preimageSkeleton_of_neg (C := C) f hs]
+    exact y.property) n
+
 include hf in
 variable (C) in
 /-- **The first page of the cohomological Serre spectral sequence vanishes below the `s`-axis.**
@@ -136,13 +151,9 @@ theorem isZero_serreCohomologySpectralSequence_page_one_X_of_neg (s t : ℤ) (hs
     IsZero (((serreCohomologySpectralSequence C f R k M).page 1).X (s, t)) := by
   rcases lt_or_ge (s + t) 0 with hst | hst
   · exact isZero_filteredSpaceCohomologySpectralSequence_page_one_X _ _ _ _ s t hst
-  refine IsZero.of_iso ?_ (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _
-    (monotone_preimageSkeleton (C := C) f) s t (s - 1) s rfl rfl (s + t).toNat (by lia))
-  exact TopPair.isZero_singularCohomology_of_surjective_map _ _ _ _ (fun y ↦ by
-    refine ⟨⟨y.val, ?_⟩, rfl⟩
-    rw [preimageSkeleton_of_neg (C := C) f (by lia : s - 1 < 0),
-      ← preimageSkeleton_of_neg (C := C) f hs]
-    exact y.property) _
+  exact (isZero_singularCohomology_preimageSkeleton_of_neg R k M C s hs _).of_iso
+    (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _
+      (monotone_preimageSkeleton (C := C) f) s t (s - 1) s rfl rfl (s + t).toNat (by lia))
 
 include hf in
 variable (C) in

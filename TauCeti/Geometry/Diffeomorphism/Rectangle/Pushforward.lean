@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 
 /-!
 # Pushing the horizontal field forward along diffeomorphisms of a rectangle
@@ -39,6 +38,8 @@ the plane through the inclusion `R ⊆ ℝ²`, as a `C^m` map `V_f : R → ℝ �
   identity near a set `s`, for instance the boundary of `R`, then `V_f = (1, 0)` near `s`
   (`Diffeomorph.eventually_horizontalPushforward_eq_of_mem_nhdsFixingSubgroup`), and
   `V_1 = (1, 0)` (`Diffeomorph.horizontalPushforward_one`).
+* **Chain rule.** `V_(f ∘ k)` at `f (k p)` is the image in the plane of `df_{k p} (dk_p ∂ₓ)`
+  (`Diffeomorph.horizontalPushforward_mul_apply_apply`).
 * **Horizontal `V_f` preserves the horizontal segments**: if `f` is the identity near the boundary
   of `R` and `V_f` has vanishing second coordinate everywhere, then `f` maps every horizontal
   segment to itself
@@ -142,6 +143,26 @@ theorem horizontalPushforward_apply_apply
   refine h.trans ((Prod.ext ?_ ?_).trans (subtypeValRectangleTangentEquiv_apply (f p) _).symm)
   · exact (mvfderiv_coe_fst_rectangle_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
   · exact (mvfderiv_coe_snd_rectangle_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
+
+/-- **The chain rule for the pushforward of the horizontal field**: the pushforward of `∂ₓ` along
+`f ∘ k` at `f (k p)` is the image in the plane of the tangent vector `df_{k p} (dk_p ∂ₓ)`. -/
+theorem horizontalPushforward_mul_apply_apply (hmn : m + 1 ≤ n)
+    (f k : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d))
+    (p : Icc a b × Icc c d) :
+    (f * k).horizontalPushforward hmn (f (k p)) = subtypeValRectangleTangentEquiv (f (k p))
+      (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f (k p)
+        (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) k p
+          ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)))) := by
+  have hn : n ≠ 0 := (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne'
+  have hcomp : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) (f * k) p =
+      (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f (k p)).comp
+        (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) k p) := by
+    rw [coe_mul]
+    exact mfderiv_comp p (f.contMDiff.mdifferentiableAt hn) (k.contMDiff.mdifferentiableAt hn)
+  rw [← mul_apply, horizontalPushforward_apply_apply, hcomp]
+  -- `rw [ContinuousLinearMap.comp_apply]` fails since the codomain of the composite is the tangent
+  -- space at `f (k p)`, not at `(f * k) p`; the two points agree by definition.
+  rfl
 
 /-- **The pushforward of the horizontal field never vanishes**, including on the boundary and at
 the corners of the rectangle. -/

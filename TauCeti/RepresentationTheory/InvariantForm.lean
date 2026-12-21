@@ -91,6 +91,8 @@ representation, makes `G` a group, as does averaging over `G`
   `B v` through `ρ`.
 * `TauCeti.Representation.IsInvariantForm.stabilizer_dual_apply_eq_stabilizer`: for an injective
   invariant form, the stabilizer of the covector `B v` is the stabilizer of `v`.
+* `TauCeti.Representation.IsInvariantForm.apply_dual_of_apply_eq`: a right inverse `V* → V` of an
+  injective invariant form intertwines `ρ.dual` with `ρ`.
 * `TauCeti.Representation.invariantForms_eq_invariants_linHom_dual`: the invariant forms are the
   invariants of `linHom ρ ρ.dual`.
 * `TauCeti.Representation.symmetricInvariantForms_inf_alternatingInvariantForms`: away from
@@ -466,6 +468,16 @@ theorem IsInvariantForm.stabilizer_dual_apply_eq_stabilizer (hB : IsInvariantFor
   _root_.Representation.IntertwiningMap.stabilizer_apply_eq_of_injective
     (LinearMap.intertwiningMap_of_isIntertwiningMap ρ ρ.dual B
       ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining) hB' v
+
+/-- **A right inverse of an injective invariant form intertwines `ρ.dual` with `ρ`.** If `B` is
+an injective invariant form and `K : V* → V` satisfies `B (K ν) = ν`, then
+`K (ρ.dual g ν) = ρ g (K ν)`. Unlike
+`TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`, this needs neither finite
+dimension nor a field, and `K` is any right inverse of `B`. -/
+theorem IsInvariantForm.apply_dual_of_apply_eq (hB : IsInvariantForm ρ B)
+    (hB' : Function.Injective B) {K : Module.Dual k V →ₗ[k] V} (hKB : ∀ ν, B (K ν) = ν) (g : G)
+    (ν : Module.Dual k V) : K (ρ.dual g ν) = ρ g (K ν) :=
+  hB' (by rw [hKB, ← hB.dual_apply, hKB])
 
 end Group
 

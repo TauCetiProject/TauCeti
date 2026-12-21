@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.FunctorExtension
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Retract.Basic
 
@@ -34,6 +35,8 @@ of functors to Karoubi envelopes is compatible with identities and composites:
 `CategoryTheory.Idempotents.functorExtension₂Id` identifies the extension of
 `𝟭 C` with `𝟭 (Karoubi C)`, and `CategoryTheory.Idempotents.functorExtension₂Comp` identifies
 the extension of `F ⋙ G` with the composite of the extensions. Both have identity components.
+The extensions `(functorExtension₁ C D).obj F` and `(functorExtension₂ C D).obj F` of an additive
+functor `F` between preadditive categories are additive.
 
 ## References
 
@@ -189,6 +192,24 @@ theorem functorExtension₂Comp_hom_app (F : C ⥤ D) (G : D ⥤ E) (P : Karoubi
 theorem functorExtension₂Comp_inv_app (F : C ⥤ D) (G : D ⥤ E) (P : Karoubi C) :
     (functorExtension₂Comp F G).inv.app P = 𝟙 _ :=
   (rfl)
+
+section Additive
+
+variable [Preadditive C] [Preadditive D]
+
+/-- The extension to `Karoubi C` of an additive functor `C ⥤ Karoubi D` is additive. -/
+instance (F : C ⥤ Karoubi D) [F.Additive] : ((functorExtension₁ C D).obj F).Additive where
+  map_add {_ _ f g} := by
+    ext
+    -- The extension applies `F.map` to underlying morphisms, and sums of morphisms of
+    -- `Karoubi C` are sums of underlying morphisms, both definitionally.
+    exact (congr_arg Karoubi.Hom.f (F.map_add (f := f.f) (g := g.f)) :)
+
+/-- The extension to the idempotent completions of an additive functor `C ⥤ D` is additive. -/
+instance (F : C ⥤ D) [F.Additive] : ((functorExtension₂ C D).obj F).Additive :=
+  inferInstanceAs (((functorExtension₁ C D).obj (F ⋙ toKaroubi D)).Additive)
+
+end Additive
 
 end Idempotents
 

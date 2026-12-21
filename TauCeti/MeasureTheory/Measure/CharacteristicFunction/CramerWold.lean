@@ -8,26 +8,32 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Constructions.Projective
 
+import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.Comap
+
 /-!
 # The Cramér–Wold device: finite measures are determined by their real projections
 
-On a complete second-countable real normed space `E`, the characteristic function of a measure
-`μ` at a continuous linear functional `L` is the characteristic function at `1` of the image of
-`μ` under `L`. So two finite measures on `E` agree as soon as all their one-dimensional
-projections `L` have the same law. This is the measure-level Cramér–Wold device.
+On a second-countable real normed space `E`, the characteristic function of a measure `μ` at a
+continuous linear functional `L` is the characteristic function at `1` of the image of `μ` under
+`L`. So two finite measures on `E` agree as soon as all their one-dimensional projections `L`
+have the same law. This is the measure-level Cramér–Wold device. Mathlib's uniqueness theorem for
+characteristic functions asks for a complete space; here `E` need not be complete, since a Borel
+measure on `E` is determined by its image in the completion.
 
-On a real inner product space every continuous linear functional is `x ↦ ⟪x, t⟫_ℝ`, so it is
-enough to compare the images under these projections. On `ℂ`, regarded as a two-dimensional real
-inner product space, `⟪z, t⟫_ℝ = Re (conj t * z)`, so two finite measures on `ℂ` agree as soon as
-all their real projections `Re (w * ·)` have the same law. This identifies complex laws, such as
-rotation-invariant laws, from the scalar laws of their real projections.
+On a real inner product space it is enough to compare the images under the functionals
+`x ↦ ⟪x, t⟫_ℝ`, which are dense in the dual of the completion. On `ℂ`, regarded as a
+two-dimensional real inner product space, `⟪z, t⟫_ℝ = Re (conj t * z)`, so two finite measures on
+`ℂ` agree as soon as all their real projections `Re (w * ·)` have the same law. This identifies
+complex laws, such as rotation-invariant laws, from the scalar laws of their real projections.
 
 ## Main results
 
-* `MeasureTheory.Measure.ext_of_map_dual`: two finite measures on a complete second-countable
-  real normed space whose images under every continuous linear functional agree are equal.
-* `MeasureTheory.Measure.ext_of_map_inner`: two finite measures on a complete second-countable
-  real inner product space whose images under every projection `x ↦ ⟪x, t⟫_ℝ` agree are equal.
+* `MeasureTheory.Measure.ext_of_map_dual`: two finite measures on a second-countable real normed
+  space whose images under every continuous linear functional agree are equal.
+* `MeasureTheory.Measure.ext_of_map_inner`: two finite measures on a second-countable real inner
+  product space whose images under every projection `x ↦ ⟪x, t⟫_ℝ` agree are equal.
 * `MeasureTheory.Measure.ext_of_map_re_mul`: two finite measures on `ℂ` whose images under every
   real projection `z ↦ Re (w * z)` agree are equal.
 * `MeasureTheory.Measure.ext_of_map_linearCombination`: two finite measures on `D → ℝ`, for an
@@ -47,28 +53,44 @@ open scoped RealInnerProductSpace
 
 namespace MeasureTheory.Measure
 
-/-- **Cramér–Wold device.** Two finite measures on a complete second-countable real normed space
-are equal if their images under every continuous linear functional agree. -/
-theorem ext_of_map_dual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+/-- **Cramér–Wold device.** Two finite measures on a second-countable real normed space are equal
+if their images under every continuous linear functional agree. -/
+theorem ext_of_map_dual {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
     {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ L : StrongDual ℝ E, μ.map L = ν.map L) : μ = ν :=
-  ext_of_charFunDual <| funext fun L ↦ by
-    rw [charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one, h]
+    (h : ∀ L : StrongDual ℝ E, μ.map L = ν.map L) : μ = ν := by
+  borelize (UniformSpace.Completion E)
+  have : SecondCountableTopology (UniformSpace.Completion E) :=
+    UniformSpace.secondCountable_of_separable _
+  refine map_injective_of_isInducing
+    (UniformSpace.Completion.isUniformInducing_coe E).isInducing
+    (ext_of_charFunDual <| funext fun L ↦ ?_)
+  rw [charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one,
+    map_map (by fun_prop) (UniformSpace.Completion.continuous_coe E).measurable,
+    map_map (by fun_prop) (UniformSpace.Completion.continuous_coe E).measurable]
+  have hL := h (L.comp UniformSpace.Completion.toComplL)
+  rw [ContinuousLinearMap.coe_comp, UniformSpace.Completion.coe_toComplL] at hL
+  rw [hL]
 
-/-- **Cramér–Wold device on an inner product space.** Two finite measures on a complete
-second-countable real inner product space are equal if, for every `t`, their images under the
-projection `x ↦ ⟪x, t⟫_ℝ` agree. -/
-theorem ext_of_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+/-- **Cramér–Wold device on an inner product space.** Two finite measures on a second-countable
+real inner product space are equal if, for every `t`, their images under the projection
+`x ↦ ⟪x, t⟫_ℝ` agree. -/
+theorem ext_of_map_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
     {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ t : E, μ.map (⟪·, t⟫) = ν.map (⟪·, t⟫)) : μ = ν := by
-  refine ext_of_map_dual fun L ↦ ?_
-  -- By the Riesz representation, `L` is the projection onto `t = (toDual ℝ E).symm L`.
-  have hL : ⇑L = (⟪·, (InnerProductSpace.toDual ℝ E).symm L⟫) := by
-    funext x
-    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
-  rw [hL, h]
+  borelize (UniformSpace.Completion E)
+  have : SecondCountableTopology (UniformSpace.Completion E) :=
+    UniformSpace.secondCountable_of_separable _
+  have hcoe (ρ : Measure E) : AEMeasurable ((↑) : E → UniformSpace.Completion E) ρ :=
+    (UniformSpace.Completion.continuous_coe E).aemeasurable
+  -- The two characteristic functions on the completion are continuous and agree on `E`.
+  refine map_injective_of_isInducing
+    (UniformSpace.Completion.isUniformInducing_coe E).isInducing (ext_of_charFun ?_)
+  refine UniformSpace.Completion.denseRange_coe.equalizer continuous_charFun continuous_charFun
+    (funext fun t ↦ ?_)
+  simp only [Function.comp_apply, charFun_map_eq_charFun_map_inner_one (hcoe _),
+    UniformSpace.Completion.inner_coe, h]
 
 /-- **Cramér–Wold device on `ℂ`.** Two finite measures on `ℂ` are equal if, for every `w : ℂ`,
 their images under the real projection `z ↦ Re (w * z)` agree. -/

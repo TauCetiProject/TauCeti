@@ -810,10 +810,10 @@ variable {M : Type*} [CommMonoid M]
 theorem layerSubgroup_le_ker_iff_pow_eq_one (χ : Gal(L/K) →* M) (n : ℕ) :
     (E.layerSubgroup n).toSubgroup ≤ χ.ker ↔ χ ^ p ^ n = 1 := by
   refine ⟨fun h ↦ MonoidHom.ext fun σ ↦ ?_, fun h σ hσ ↦ ?_⟩
-  · rw [MonoidHom.pow_apply, ← map_pow, MonoidHom.one_apply]
+  · rw [pow_apply, ← map_pow, one_apply]
     exact h (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩)
   · obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
-    rw [MonoidHom.mem_ker, map_pow, ← MonoidHom.pow_apply, h, MonoidHom.one_apply]
+    rw [MonoidHom.mem_ker, map_pow, ← pow_apply, h, one_apply]
 
 /-- **A character to a commutative monoid factors through some layer, that is, is trivial on
 some `Γ ^ (pⁿ)`, exactly when it has finite order.** -/
@@ -828,8 +828,8 @@ theorem exists_layerSubgroup_le_ker_iff_isOfFinOrder (χ : Gal(L/K) →* M) :
   -- Since every integer prime to `p` is a unit of `ℤ_p`, `σ` is an `m`-th power, so a character
   -- killed by `pᵃ m` is killed by `pᵃ`.
   obtain ⟨τ, rfl⟩ := E.exists_pow_eq_of_not_dvd hpm σ
-  rw [map_pow, ← MonoidHom.pow_apply, ← pow_mul, ← hk, pow_orderOf_eq_one, MonoidHom.one_apply,
-    MonoidHom.one_apply]
+  rw [map_pow, ← pow_apply, ← pow_mul, ← hk, pow_orderOf_eq_one, one_apply,
+    one_apply]
 
 include E in
 /-- **A character of finite order of the Galois group of a `ℤ_p`-extension has order a power

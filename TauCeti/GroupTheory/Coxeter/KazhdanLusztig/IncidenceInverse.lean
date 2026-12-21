@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.StrictChain
 
 /-!
 # The incidence inverse of the Kazhdan–Lusztig polynomials
@@ -19,7 +20,14 @@ is locally nilpotent: powers greater than the length difference vanish on each i
 the length difference as cutoff. Both convolution laws hold in the same incidence algebra,
 even for infinite Coxeter groups. Removing either endpoint gives the two triangular
 recursions for its entries. This is the unsigned incidence inverse; the inverse KL family
-is obtained by multiplying its entries by `(-1)` to the length difference.
+is obtained by multiplying its entries by `(-1)` to the length difference. The constant
+coefficient of the unsigned inverse is this sign on Bruhat-comparable pairs `u ≤ v`,
+by the Eulerian identity, and is zero otherwise.
+
+Expanding each power of `-(P - 1)` over strict Bruhat chains gives the strict-chain formula
+`J(u, v) = ∑_{u = a₀ < ⋯ < a_m = v} (-1)^m P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`, with no repeated
+vertices. Along such a chain the degree bounds of the KL polynomials add up:
+twice the degree of the product, plus the number of steps, is at most `ℓ(v) - ℓ(u)`.
 
 ## References
 
@@ -187,5 +195,84 @@ theorem pIncidenceInverse_eq_neg_sum_erase_right {u v : W} (huv : cs.BruhatLE u 
   rw [Finset.sum_erase_eq_sub (cs.right_mem_interval_toFinset huv),
     cs.sum_pIncidenceInverse_mul_pPolynomial]
   simp [hne]
+
+/-- The constant coefficient of the unsigned KL inverse is the Bruhat Möbius function
+at arbitrary endpoints. -/
+theorem pIncidenceInverse_coeff_zero_eq_mu (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    (cs.pIncidenceInverse u v).coeff 0 = mu ℤ u v := by
+  classical
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  let g : IncidenceAlgebra ℤ W :=
+    ⟨fun a b => (cs.pIncidenceInverse a b).coeff 0, fun a b hab => by
+      rw [apply_eq_zero_of_not_le hab, coeff_zero]⟩
+  have hg : g * zeta ℤ = 1 := by
+    ext a b
+    rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc, IncidenceAlgebra.one_apply]
+    have h := congrArg (fun p : ℤ[X] => p.coeff 0)
+      (cs.sum_pIncidenceInverse_mul_pPolynomial a b)
+    simp only [finsetSum_coeff, mul_coeff_zero] at h
+    convert h using 1
+    · apply Finset.sum_congr rfl
+      intro x hx
+      have hxb := ((Set.Finite.mem_toFinset _).mp hx).2
+      rw [zeta_of_le (by rwa [cs.bruhatPartialOrder_le]),
+        cs.pPolynomial_coeff_zero hxb, mul_one, mul_one]
+      rfl
+    · split_ifs <;> simp
+  have heq : g = mu ℤ := left_inv_eq_right_inv hg zeta_mul_mu
+  exact congrArg (fun f : IncidenceAlgebra ℤ W => f u v) heq
+
+/-- On Bruhat-comparable pairs, the constant coefficient of the unsigned KL inverse
+is the Eulerian Möbius sign. -/
+theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
+    (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
+  rw [cs.pIncidenceInverse_coeff_zero_eq_mu, cs.mu_eq_neg_one_pow huv]
+
+/-- *Strict-chain formula* for the unsigned KL inverse: `J(u, v)` is the sum, over the strict
+Bruhat chains `u = a₀ < ⋯ < a_m = v`, of `(-1)^m P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`. A strict chain
+has at most `ℓ(v) - ℓ(u)` steps, so the range of `m` loses no chain. -/
+theorem pIncidenceInverse_eq_sum_strictChains (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    cs.pIncidenceInverse u v =
+      ∑ m ∈ Finset.range (cs.length v - cs.length u + 1), ∑ l ∈ TauCeti.strictChains u v m,
+        (-1) ^ m * (l.zipWith cs.pPolynomial l.tail).prod := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  exact geometricInverse_neg_sub_one_apply_eq_sum_strictChains _ cs.pPolynomial_self _ u v
+
+/-- Along a strict Bruhat chain with `m` steps from `a` to `b`, the product of the KL
+polynomials of the steps satisfies `2 deg + m ≤ ℓ(b) - ℓ(a)`. -/
+theorem two_mul_natDegree_prod_zipWith_pPolynomial_add_le {a b : W} {m : ℕ} {l : List W}
+    (hl : letI := cs.bruhatPartialOrder
+      letI := cs.bruhatLocallyFiniteOrder
+      l ∈ TauCeti.strictChains a b m) :
+    2 * (l.zipWith cs.pPolynomial l.tail).prod.natDegree + m ≤ cs.length b - cs.length a := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  induction m generalizing a l with
+  | zero =>
+    obtain ⟨rfl, rfl⟩ := TauCeti.mem_strictChains_zero.1 hl
+    simp
+  | succ m ih =>
+    obtain ⟨c, hc, l', hl', rfl⟩ := TauCeti.mem_strictChains_succ.1 hl
+    have hac : a < c := (Finset.mem_Ioc.1 hc).1
+    have hac' : cs.BruhatLE a c := by
+      have h := hac.le
+      rwa [cs.bruhatPartialOrder_le] at h
+    have hcb : cs.BruhatLE c b := by
+      have h := TauCeti.le_of_mem_strictChains hl'
+      rwa [cs.bruhatPartialOrder_le] at h
+    have h₁ := cs.two_mul_natDegree_pPolynomial_lt hac' hac.ne
+    have h₂ := ih hl'
+    have h₃ := hcb.length_le
+    have h₄ : (cs.pPolynomial a c * (l'.zipWith cs.pPolynomial l'.tail).prod).natDegree ≤
+        (cs.pPolynomial a c).natDegree + (l'.zipWith cs.pPolynomial l'.tail).prod.natDegree :=
+      natDegree_mul_le
+    rw [TauCeti.prod_zipWith_cons_of_mem_strictChains _ a hl']
+    omega
 
 end CoxeterSystem

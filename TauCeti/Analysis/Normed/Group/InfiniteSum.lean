@@ -36,6 +36,12 @@ from the union of the previous ones, through Mathlib's `exists_seq_of_forall_fin
 When each finite subsum of an interval is bounded in norm by a fixed multiple of the interval
 sum, ordered convergence to a specified limit is equivalent to unconditional convergence
 (`TauCeti.hasSum_iff_tendsto_nat_of_norm_sum_Ico_le`), even in an incomplete group.
+
+If every finite subsum of a family `g` in a complete group is bounded in norm by a fixed multiple
+of the corresponding subsum of a summable family `f`, then `g` is summable
+(`Summable.of_norm_sum_le`) and the same bound holds for the sums
+(`Summable.norm_tsum_le_of_norm_sum_le`). This transfers unconditional convergence through
+estimates proved only for finite sums.
 -/
 
 public section
@@ -65,6 +71,30 @@ theorem Set.Subsingleton.enorm_sum_sub_tsum_le {κ E : Type*} [SeminormedAddComm
   have hi : ∀ j ≠ i, u j = 0 := Function.support_subset_iff'.1 h.subset
   rw [tsum_eq_single i hi, Finset.sum_eq_ite i fun j _ => hi j]
   split_ifs <;> simp
+
+/-- If every finite subsum of `g` is bounded in norm by a fixed multiple of the corresponding
+subsum of a summable family `f`, and the target of `g` is complete, then `g` is summable. -/
+theorem Summable.of_norm_sum_le {ι E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] [CompleteSpace F] {f : ι → E} {g : ι → F} {C : ℝ}
+    (hf : Summable f) (h : ∀ s : Finset ι, ‖∑ i ∈ s, g i‖ ≤ C * ‖∑ i ∈ s, f i‖) :
+    Summable g := by
+  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := hf.vanishing (Metric.ball_mem_nhds 0 (by positivity : 0 < ε / (|C| + 1)))
+  refine ⟨s, fun t ht ↦ ?_⟩
+  calc
+    ‖∑ i ∈ t, g i‖ ≤ C * ‖∑ i ∈ t, f i‖ := h t
+    _ ≤ |C| * ‖∑ i ∈ t, f i‖ := mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)
+    _ ≤ |C| * (ε / (|C| + 1)) :=
+      mul_le_mul_of_nonneg_left (mem_ball_zero_iff.1 (hs t ht)).le (abs_nonneg C)
+    _ < ε := by rw [← mul_div_assoc, div_lt_iff₀ (by positivity)]; nlinarith [abs_nonneg C]
+
+/-- If every finite subsum of a summable family `g` is bounded in norm by a fixed multiple of the
+corresponding subsum of a summable family `f`, the same bound holds for their sums. -/
+theorem Summable.norm_tsum_le_of_norm_sum_le {ι E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {f : ι → E} {g : ι → F} {C : ℝ} (hf : Summable f)
+    (hg : Summable g) (h : ∀ s : Finset ι, ‖∑ i ∈ s, g i‖ ≤ C * ‖∑ i ∈ s, f i‖) :
+    ‖∑' i, g i‖ ≤ C * ‖∑' i, f i‖ :=
+  le_of_tendsto_of_tendsto' hg.hasSum.norm (hf.hasSum.norm.const_mul C) h
 
 namespace TauCeti
 

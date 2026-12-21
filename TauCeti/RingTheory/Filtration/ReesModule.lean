@@ -502,6 +502,17 @@ theorem coeff_of_self (n : ℕ) (x : (I.stableFiltration N).GradedPiece n) :
     coeff I N n (of I N n x) = x := by
   rw [coeff_apply, equivAssociatedGraded_of, DirectSum.of_eq_same]
 
+variable (I N) in
+/-- The inclusion of the degree-`n` quotient piece into the Rees module quotient is injective. -/
+theorem of_injective (n : ℕ) : Function.Injective (of I N n) :=
+  Function.LeftInverse.injective (g := coeff I N n) (coeff_of_self n)
+
+/-- A homogeneous class vanishes exactly when its input in the quotient piece vanishes. -/
+@[simp]
+theorem of_eq_zero_iff {n : ℕ} (x : (I.stableFiltration N).GradedPiece n) :
+    of I N n x = 0 ↔ x = 0 :=
+  map_eq_zero_iff _ (of_injective I N n)
+
 /-- The degree-`n` coefficient kills the pieces of every other degree. -/
 theorem coeff_of_of_ne {m n : ℕ} (h : m ≠ n) (x : (I.stableFiltration N).GradedPiece m) :
     coeff I N n (of I N m x) = 0 := by

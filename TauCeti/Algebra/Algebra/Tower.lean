@@ -34,6 +34,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   as the inverse of extension along a surjective algebra map.
 * `AlgEquiv.restrictScalars_smul` and `AlgEquiv.restrictScalarsHom_smul`: restricting the base
   ring preserves the action of an automorphism on the algebra.
+* `AlgHom.restrictScalars_self` identifies `f.restrictScalars S` with `f` for an
+  `S`-algebra homomorphism restricted along the identity.
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
@@ -111,6 +113,11 @@ theorem AlgEquiv.restrictScalars_smul (g : A ≃ₐ[S] A) (x : A) :
 theorem AlgEquiv.restrictScalarsHom_smul (g : A ≃ₐ[S] A) (x : A) :
     AlgEquiv.restrictScalarsHom R g • x = g • x := by
   rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_smul]
+
+/-- Restricting an `S`-algebra homomorphism along the identity of `S` leaves it unchanged. -/
+@[simp]
+theorem AlgHom.restrictScalars_self (f : A →ₐ[S] B) : f.restrictScalars S = f :=
+  AlgHom.ext (AlgHom.restrictScalars_apply S f)
 
 /-- Restricting scalars of a composite algebra homomorphism gives the composite of the restricted
 algebra homomorphisms. -/

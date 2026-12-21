@@ -152,8 +152,8 @@ variable (S I) in
 @[simp]
 theorem one : IsFromU1 S I (1 : Field.absoluteGaloisGroup E →* C) :=
   ⟨(IsLocallyConstant.one : IsLocallyConstant (1 : Field.absoluteGaloisGroup E → C)), 1,
-    fun _ ↦ MonoidHom.one_apply _, fun _ _ _ ↦ MonoidHom.one_apply _,
-    fun _ _ _ ↦ by simp only [MonoidHom.one_apply]⟩
+    fun _ ↦ one_apply _, fun _ _ _ ↦ one_apply _,
+    fun _ _ _ ↦ by simp only [one_apply]⟩
 
 /-- A product of characters that come from `U(1)` comes from `U(1)`, through the product of the
 idele characters. -/

@@ -22,7 +22,7 @@ an open source have vanishing differentials at the same points, with no differen
 assumption. The same holds for the differential `mvfderiv` of a vector-valued function
 (`TauCeti.Manifold.mvfderiv_comp_subtype_val`). Conversely, extending a map on an open subset to
 the whole manifold, by arbitrary values off the subset, changes neither its smoothness nor its
-differential at the points of the subset (`TauCeti.Manifold.contMDiffAt_extend_subtype_val_iff`,
+differential at the points of the subset (`TauCeti.contMDiffAt_extend_subtypeVal_iff`,
 `TauCeti.Manifold.mvfderiv_extend_subtype_val`). The differential of a `C¹` map on an open
 subset of a normed space depends continuously on the point
 (`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). Likewise the restriction
@@ -134,15 +134,6 @@ theorem _root_.ContinuousLinearMap.comp_mfderiv_subtype_val {G : Type*} [Topolog
     [AddCommMonoid G] [Module 𝕜 G] {U : Opens N} {x : U} (α : TangentSpace J (x : N) →L[𝕜] G) :
     α.comp (mfderiv J J (Subtype.val : U → N) x) = α :=
   ContinuousLinearMap.ext fun v ↦ congrArg α (mfderiv_subtype_val_apply x v)
-
-/-- Extending a map `f` on an open subset `U` to the whole manifold, by any values `g` off `U`,
-does not change its smoothness at the points of `U`. -/
-theorem contMDiffAt_extend_subtype_val_iff {n : WithTop ℕ∞} {U : Opens N} {f : U → M}
-    {g : N → M} {x : U} :
-    ContMDiffAt J I n (Function.extend Subtype.val f g) (x : N) ↔ ContMDiffAt J I n f x := by
-  rw [← contMDiffAt_subtype_iff]
-  exact iff_of_eq (congrArg (ContMDiffAt J I n · x)
-    (funext (Subtype.val_injective.extend_apply f g)))
 
 /-- Extending a vector-valued function `f` on an open subset `U` to the whole manifold, by any
 values `g` off `U`, does not change its differential at the points of `U`. No differentiability is

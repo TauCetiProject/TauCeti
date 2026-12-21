@@ -261,11 +261,7 @@ theorem weilPairingFunction_periodPair_add_div (N : ℕ) (l m : τ.periodPair.la
     (hm : a * (τ : ℂ) + b = m) (hl : c * (τ : ℂ) + d = l) (z : ℂ) :
     τ.periodPair.weilPairingFunction N l (z + m / N) =
       cexp (2 * π * I * (a * d - b * c) / N) * τ.periodPair.weilPairingFunction N l z := by
-  have h : (τ.periodPair.ω₂ / τ.periodPair.ω₁).im < 0 := by
-    have := τ.im_inv_neg_coe_pos
-    rw [inv_neg, neg_im, neg_pos] at this
-    rwa [periodPair_ω₁, periodPair_ω₂, one_div]
-  exact τ.periodPair.weilPairingFunction_add_div_of_im_neg h N l m
+  exact τ.periodPair.weilPairingFunction_add_div_of_im_neg τ.periodPair_im_div_neg N l m
     (by rwa [periodPair_ω₁, periodPair_ω₂, mul_one])
     (by rwa [periodPair_ω₁, periodPair_ω₂, mul_one]) z
 

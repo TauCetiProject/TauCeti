@@ -120,7 +120,7 @@ theorem eval_injective_of_addEquiv_zmod (hM : ∀ x : M, n • x = 0) :
   have := congrArg (fun χ : InternalHom G (InternalHom G M N) N =>
     evalPairing G χ (of G (e.symm.toAddMonoidHom.comp f))) hm
   simpa only [evalPairing_apply, toAddMonoidHom_eval, AddMonoidHom.flip_apply, map_zero,
-    AddMonoidHom.zero_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom] using this
+    zero_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom] using this
 
 /-- **Double duality.** For a finite module `M` killed by `n ≠ 0`, evaluation into the double dual
 with values in any additive group `N ≃+ ZMod n` is bijective: `M` is equivariantly its own double

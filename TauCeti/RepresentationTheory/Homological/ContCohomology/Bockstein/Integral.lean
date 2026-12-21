@@ -161,10 +161,12 @@ omit [CompactSpace G] in
 /-- The coefficient inclusion in the integral sequence acts on canonical cohomology as
 multiplication by `n`. -/
 theorem coeffMap_integralBocksteinShortExact_incl (n : ℕ) [NeZero n] (i : ℕ) :
-    coeffMap (ofDiscreteModuleMap (integralBocksteinShortExact G n).incl.toIntLinearMap
-      (integralBocksteinShortExact G n).incl_equivariant) i =
+    (continuousCohomologyFunctor _ _ i).map
+      (ofDiscreteModuleMap (integralBocksteinShortExact G n).incl.toIntLinearMap
+      (integralBocksteinShortExact G n).incl_equivariant) =
       n • 𝟙 (continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} ℤ))) := by
-  simpa only [integralBocksteinShortExact_incl] using
+  simpa only [integralBocksteinShortExact_incl, Functor.comp_map,
+    HomologicalComplex.homologyFunctor_map] using
     (coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} ℤ) n i)
 
 /-- A class in integral degree `i + 1` comes from the integral Bockstein exactly when it is
@@ -174,9 +176,9 @@ theorem mem_range_integralBockstein_iff (n : ℕ) [NeZero n] (i : ℕ)
     x ∈ Set.range (integralBockstein G n i) ↔ n • x = 0 := by
   have h := (integralBocksteinShortExact G n).longExact_exact₁ i x
   rw [coeffMap_integralBocksteinShortExact_incl] at h
-  simpa only [integralBockstein_def, TopModuleCat.hom_nsmul,
-    ConcreteCategory.hom_ofHom, smul_apply,
-    TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using h.symm
+  simpa only [integralBockstein_def, TopModuleCat.hom_nsmul, smul_apply,
+    continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using
+    h.symm
 
 section
 
@@ -257,7 +259,7 @@ theorem primaryComponent_continuousCohomology_int_eq_bot [LocallyCompactSpace G]
   obtain ⟨x', hx'⟩ :=
     ((integralBocksteinShortExact G (p ^ m)).longExact_exact₂ (i + 1) x).1 (Subsingleton.elim _ _)
   simp only [coeffMap_integralBocksteinShortExact_incl, TopModuleCat.hom_nsmul, smul_apply,
-    TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hx'
+    continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hx'
   obtain ⟨k, hk⟩ := hx
   rw [← hx']
   exact hkill x' ⟨k + m, by rw [pow_add, mul_smul, hx', hk]⟩
@@ -283,9 +285,9 @@ preserves the integral connecting class. In particular, the character descriptio
 `p`-primary part are compatible as the exponent increases. -/
 theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m] (h : n * k = m)
     (i : ℕ) :
-    coeffMap (ofDiscreteModuleMap
+    (continuousCohomologyFunctor _ _ i).map (ofDiscreteModuleMap
       (((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k h)).comp
-        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)) i ≫
+        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)) ≫
       integralBockstein G m i = integralBockstein G n i := by
   subst h
   let fA : ULift.{u} ℤ →+[G] ULift.{u} ℤ :=
@@ -315,8 +317,8 @@ theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
       (fun g a ↦ _root_.map_smul fA g a) = 𝟙 (ofDiscreteModule ℤ G (ULift.{u} ℤ)) := by
     ext a
     rfl
-  rw [hid, coeffMap_id, Category.comp_id] at h
-  exact h.symm
+  rw [hid, CategoryTheory.Functor.map_id] at h
+  exact (h.symm.trans (Category.comp_id _))
 
 /-- Pullback along a continuous homomorphism of compact groups commutes with the integral
 Bockstein, the coefficients being trivial on both sides and the coefficient maps the identity. -/

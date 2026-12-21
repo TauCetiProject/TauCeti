@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQua
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.ApproximateResolvent
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.Expansion
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
 import TauCeti.Topology.VectorBundle.Riemannian.Induced
@@ -835,25 +836,14 @@ theorem exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add
   have : IsContinuousRiemannianBundle V E := ContinuousFiberNorm.isContinuousRiemannianBundle
   -- The real parts of the Hermitian inner products are invariant under `i`, and the symmetry and
   -- positivity of the principal symbol are read in them.
-  have hI (x : M) (u w : E x) : ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ := by
-    simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right, ← mul_assoc]
-  have hsym' (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-      ((sectionClassicalPrincipalSymbol d P x ξ).restrictScalars ℝ).IsSymmetric := fun v w ↦ by
-    simp [real_inner_eq_re_inner ℂ, hsym x ξ v w]
-  have hpos' (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x)
-      (hv : v ≠ 0) : 0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
+  have hI x (u w : E x) := real_inner_smul_smul_of_norm_eq_one Complex.norm_I u w
+  have hsym' x ξ := LinearMap.IsSymmetric.restrictScalars (hsym x ξ)
+  have hpos' x ξ (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
+      0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
     rw [real_inner_eq_re_inner ℂ]
     exact hpos x ξ hξ v hv
-  -- The principal symbol is injective at nonzero covectors, so bijective on the
-  -- finite-dimensional fibres.
-  have hPe : IsSectionClassicalElliptic d P :=
-    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
-      have := VectorBundle.finiteDimensional ℂ V E x
-      have hinj : Function.Injective (sectionClassicalPrincipalSymbol d P x ξ) :=
-        (injective_iff_map_eq_zero _).2 fun v hv ↦ by
-          by_contra hv0
-          simpa [hv] using hpos x ξ hξ v hv0
-      exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
+  -- A positive definite principal symbol is invertible at nonzero covectors.
+  have hPe := isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos
   have hsd : d ≤ (s + 1) * d := le_mul_of_one_le_left hd (by linarith [s.coe_nonneg])
   have hdN : d ≤ N := (hsd.trans_lt hN).le
   have hN0 : N ≠ 0 := (Nat.cast_pos.1 (hd.trans_lt (hsd.trans_lt hN))).ne'

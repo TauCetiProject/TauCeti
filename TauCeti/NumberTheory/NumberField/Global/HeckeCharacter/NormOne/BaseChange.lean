@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
@@ -27,6 +29,8 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters`: the subgroup of
   continuous characters of the norm-one ideles trivial on the principal ones.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter`: a circle-valued
+  character of `U(1)` trivial on the principal ideles, as an automorphic character of `U(1)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom`: `ofNormOne` as an injective
   homomorphism from that subgroup to the Hecke characters.
 
@@ -36,8 +40,9 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
   base change from `U(1)` iff it is trivial on the ideles fixed by conjugation.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofNormOneHom_iff`: the same for the bundled
   map `ofNormOneHom`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`:
-  automorphic characters of `U(1)` are unitary.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.conj_val_apply_normOneAutomorphicCharacters`:
+  automorphic characters of `U(1)` are unitary, so conjugation inverts their values.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
   character of `U(1)` is unitary (`shift = 0`).
 
@@ -49,7 +54,9 @@ Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/Splitting
 automorphic characters of `U(1)`, built into the circle-valued characters of
 `src/Lib/Weil/DualPair/Defs.lean` in the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0),
-is proved here for `ℂˣ`-valued characters.
+is proved here for `ℂˣ`-valued characters. `circleNormOneAutomorphicCharacter` reads such a
+circle-valued character as a `ℂˣ`-valued one, as `New.Exchange.finTateIntegrand` does in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
 
 ## References
 
@@ -88,6 +95,34 @@ omit [IsCMField E] in
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1 :=
   Iff.rfl
 
+/-- A circle-valued character of the norm-one ideles that is trivial on the principal norm-one
+ideles, read as an automorphic character of `U(1)` with values in `ℂˣ`. -/
+def circleNormOneAutomorphicCharacter (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1) :
+    normOneAutomorphicCharacters E :=
+  ⟨{ toMonoidHom := Circle.toUnits.comp ν.toMonoidHom
+     continuous_toFun := Circle.continuous_toUnits.comp ν.continuous },
+    mem_normOneAutomorphicCharacters_iff.2 fun x hx ↦ by simp [hν x hx]⟩
+
+omit [IsCMField E] in
+/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`,
+read as units of `ℂ`. -/
+@[simp]
+theorem circleNormOneAutomorphicCharacter_apply
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hν)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    (circleNormOneAutomorphicCharacter ν hν).val x = Circle.toUnits (ν x) :=
+  (rfl)
+
+omit [IsCMField E] in
+/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`. -/
+theorem coe_circleNormOneAutomorphicCharacter_apply
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hν)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    ((circleNormOneAutomorphicCharacter ν hν).val x : ℂ) = ν x := by
+  rw [circleNormOneAutomorphicCharacter_apply, Circle.toUnits_apply, Units.val_mk0]
+
 /-- Base change from `U(1)`, `ν ↦ ν(· / conj ·)`, as a homomorphism from the automorphic
 characters of the norm-one torus to the Hecke characters. -/
 def ofNormOneHom : normOneAutomorphicCharacters E →* HeckeCharacter E where
@@ -125,8 +160,7 @@ theorem exists_ofNormOne_eq_iff {ξ : HeckeCharacter E} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨ν, hν, rfl⟩ x hx
     rw [ofNormOne_apply_mk, hdiv.mpr hx, map_one]
-  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E :=
-    ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩
+  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E := QuotientTopGroup.mk _
   let ν := ContinuousMonoidHom.liftOfIsQuotientMap ideleDivConj isQuotientMap_ideleDivConj
     (ξ.comp q) fun x hx ↦ h x (hdiv.mp hx)
   have hν (x : IdeleGroup (𝓞 E) E) : ν (ideleDivConj x) = ξ (QuotientGroup.mk x) :=
@@ -164,6 +198,15 @@ theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicChar
   have hsq := inv_mul_cancel₀ hpos.ne'
   rw [h] at hsq
   exact (mul_self_eq_one_iff.1 hsq).resolve_right (neg_one_lt_zero.trans hpos).ne'
+
+open scoped ComplexConjugate in
+/-- The values of an automorphic character of `U(1)` have modulus one, so their complex conjugates
+are their inverses. -/
+@[simp]
+theorem conj_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicCharacters E)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    conj ((ν.val x : ℂˣ) : ℂ) = ((ν.val x : ℂˣ) : ℂ)⁻¹ :=
+  (Complex.inv_eq_conj (norm_val_apply_normOneAutomorphicCharacters ν x)).symm
 
 /-- **The base change of an automorphic character of `U(1)` is unitary**, so its shift vanishes. -/
 @[simp]

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Adjoin.Singleton
 import TauCeti.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.RingTheory.Nilpotent.Pi
+import TauCeti.Algebra.Module.Rat
 
 /-!
 # Finite logarithms of unipotent elements
@@ -39,7 +40,7 @@ These two formulas are adapted from `yuma-mizuno-lean/Mei`, commit
 (Apache 2.0).
 Conjugation by a unit commutes with the finite logarithm (`Units.log_conj`), and the logarithm of
 an integral power of a unipotent unit is the corresponding multiple of its logarithm
-(`Units.log_zpow`).
+(`Units.log_zpow`, and `Units.log_pow` for natural exponents).
 
 ## References
 
@@ -302,5 +303,25 @@ theorem log_zpow {A : Type*} [Ring A] [Algebra ℚ A]
     (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℤ) :
     IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
   rw [← exp_zsmul_log u hu n, IsNilpotent.log_exp ((IsNilpotent.isNilpotent_log hu).smul n)]
+
+/-- The finite logarithm of the inverse of a unipotent unit is the negative logarithm. -/
+theorem log_inv {A : Type*} [Ring A] [Algebra ℚ A] (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) :
+    IsNilpotent.log ((u⁻¹ : Aˣ) : A) = -IsNilpotent.log (u : A) := by
+  simpa only [_root_.zpow_neg_one, neg_one_zsmul] using log_zpow u hu (-1)
+
+/-- The finite logarithm of a power of a unipotent unit is the corresponding multiple of its
+logarithm. -/
+theorem log_pow {A : Type*} [Ring A] [Algebra ℚ A]
+    (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℕ) :
+    IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
+  rw [← zpow_natCast, log_zpow u hu, natCast_zsmul]
+
+/-- The normalized logarithm of a unipotent power is unchanged on passing to a nonzero multiple
+of its exponent. -/
+theorem inv_smul_log_pow_mul {A : Type*} [Ring A] [Algebra ℚ A] {u : Aˣ} {m k : ℕ}
+    (hk : k ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
+    ((m * k : ℕ) : ℚ)⁻¹ • IsNilpotent.log ((u ^ (m * k) : Aˣ) : A) =
+      (m : ℚ)⁻¹ • IsNilpotent.log ((u ^ m : Aˣ) : A) := by
+  rw [pow_mul, log_pow _ h, Nat.mul_comm m k, TauCeti.inv_natCast_mul_smul_nsmul hk]
 
 end Units

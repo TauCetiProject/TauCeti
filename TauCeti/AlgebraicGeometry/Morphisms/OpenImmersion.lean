@@ -6,6 +6,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import Mathlib.AlgebraicGeometry.Pullbacks
 
 /-!
 # Open immersions: ranges, stalks, and sections
@@ -31,6 +33,9 @@ inclusion of its image gives an isomorphism with the same morphism
 The range of a composite `g ≫ x` lies in the range of `x`
 (`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`).
 
+Changing the second factor of a fibre product by an open immersion induces an open immersion
+(`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
+
 For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
 morphisms `T ⟶ X` over `S` landing in the range of `f`
 (`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
@@ -38,11 +43,26 @@ morphisms `T ⟶ X` over `S` landing in the range of `f`
 An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
 opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
 (`AlgebraicGeometry.Scheme.Hom.isOpenImmersion_ι_comp_of_le_iSup`).
+
+A monomorphism over a base is an open immersion when factoring through it is equivalent to
+having range in a fixed open subset (`CategoryTheory.Over.Hom.isOpenImmersion_of_factorsThrough`).
 -/
 
 public section
 
 open CategoryTheory Limits
+
+namespace AlgebraicGeometry
+
+/-- Changing the second factor of a fibre product by an open immersion gives an
+open immersion of the fibre products. -/
+instance isOpenImmersion_pullback_mapSnd {X Y S T : Scheme} (π : T ⟶ S) (f : Y ⟶ S)
+    (g : X ⟶ S) (i : X ⟶ Y) (hi : i ≫ f = g) [IsOpenImmersion i] :
+    IsOpenImmersion (pullback.mapSnd π f g i hi) := by
+  rw [pullback.mapSnd_def]
+  infer_instance
+
+end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
@@ -151,3 +171,34 @@ theorem overHomEquivOfIsOpenImmersion_symm_comp
   congrArg Subtype.val ((overHomEquivOfIsOpenImmersion f).apply_symm_apply x)
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.Over
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+/-- A monomorphism over `S` is an open immersion if its factorization functor is given by
+the condition that the range lies in a fixed open `U` of the target. -/
+theorem Hom.isOpenImmersion_of_factorsThrough {S : Scheme.{u}} {A Y : Over S}
+    (ψ : A ⟶ Y) [Mono ψ] (U : Y.left.Opens)
+    (hfactor : ∀ {W : Over S} (a : W ⟶ Y),
+      (∃ c : W ⟶ A, c ≫ ψ = a) ↔ Set.range a.left ⊆ U) : IsOpenImmersion ψ.left := by
+  let Uo : Over S := Over.mk (U.ι ≫ Y.hom)
+  let ιU : Uo ⟶ Y := Over.homMk U.ι rfl
+  have hιU : Set.range ιU.left ⊆ U := U.range_ι.le
+  obtain ⟨c, hc⟩ := (hfactor ιU).mpr hιU
+  have hψU : Set.range ψ.left ⊆ Set.range U.ι := by
+    rw [U.range_ι]
+    exact (hfactor ψ).mp ⟨𝟙 _, Category.id_comp _⟩
+  have : IsOpenImmersion ιU.left := (inferInstance : IsOpenImmersion U.ι)
+  let d : A ⟶ Uo := (overHomEquivOfIsOpenImmersion ιU).symm ⟨ψ, hψU⟩
+  have hd : d ≫ ιU = ψ := overHomEquivOfIsOpenImmersion_symm_comp ιU ⟨ψ, hψU⟩
+  have hdc : d ≫ c = 𝟙 A := (cancel_mono ψ).1
+    (by rw [Category.assoc, hc, hd, Category.id_comp])
+  have hcd : c ≫ d = 𝟙 Uo := (cancel_mono ιU).1
+    (by rw [Category.assoc, hd, hc, Category.id_comp])
+  have : IsIso d := ⟨c, hdc, hcd⟩
+  have : IsIso d.left := (Over.forget _).map_isIso d
+  simp only [← hd, Over.comp_left, ιU, Over.homMk_left]
+  infer_instance
+
+end CategoryTheory.Over

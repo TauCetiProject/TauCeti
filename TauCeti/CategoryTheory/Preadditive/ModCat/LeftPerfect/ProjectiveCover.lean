@@ -19,7 +19,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Coproduct
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Projective
 import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TNilpotent
-import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!

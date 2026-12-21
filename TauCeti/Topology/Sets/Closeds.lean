@@ -31,4 +31,9 @@ lemma mem_compl {s : Closeds α} {x : α} : x ∈ s.compl ↔ x ∉ s :=
 lemma compl_anti : Antitone (compl : Closeds α → Opens α) :=
   fun _ _ h ↦ (complOrderIso α).monotone h
 
+/-- The open complement of the empty closed set is the whole space. -/
+@[simp] lemma compl_bot : (⊥ : Closeds α).compl = ⊤ := by
+  ext x
+  simp
+
 end TopologicalSpace.Closeds

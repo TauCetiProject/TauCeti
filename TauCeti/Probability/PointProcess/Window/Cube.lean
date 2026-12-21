@@ -14,6 +14,10 @@ public import TauCeti.Analysis.Calculus.ACL.Basic
 It is compact, measurable and bounded, and has volume `(2n)^d` (`TauCeti.volume_cube`).
 In dimension zero it is the whole space (`TauCeti.cube_zero_left`); at radius zero it is
 `{0}` (`TauCeti.cube_zero_right`).
+
+`TauCeti.unitCube d` is the half-open unit cube `[0, 1)^d`, the reference window of a stationary
+point process; it is measurable with volume `1` (`TauCeti.volume_unitCube`) and has nonempty
+interior (`TauCeti.interior_unitCube_nonempty`).
 -/
 
 public section
@@ -97,5 +101,47 @@ theorem cube_zero_right (d : ℕ) : cube d 0 = {0} := by
   exact ⟨fun h ↦ by ext i; simpa using h i, fun h i ↦ by simp [h]⟩
 
 end Cube
+
+/-! ### The half-open unit cube -/
+
+section UnitCube
+
+variable {d : ℕ} {x : EuclideanSpace ℝ (Fin d)}
+
+/-- The half-open unit cube `[0, 1)^d` in `ℝ^d`. Its integer translates tile `ℝ^d`. -/
+def unitCube (d : ℕ) : Set (EuclideanSpace ℝ (Fin d)) :=
+  {x | ∀ i, x i ∈ Ico (0 : ℝ) 1}
+
+@[simp]
+theorem mem_unitCube : x ∈ unitCube d ↔ ∀ i, x i ∈ Ico (0 : ℝ) 1 :=
+  Iff.rfl
+
+/-- The unit cube is the preimage of the product of the intervals `[0, 1)` under the coordinate
+map. -/
+theorem unitCube_eq_preimage (d : ℕ) :
+    unitCube d = WithLp.ofLp ⁻¹' Set.pi univ fun _ : Fin d ↦ Ico (0 : ℝ) 1 := by
+  ext x
+  simp
+
+theorem measurableSet_unitCube (d : ℕ) : MeasurableSet (unitCube d) := by
+  rw [unitCube_eq_preimage]
+  exact (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico).preimage (by fun_prop)
+
+/-- The unit cube has Lebesgue measure `1`. -/
+@[simp]
+theorem volume_unitCube (d : ℕ) : volume (unitCube d) = 1 := by
+  rw [unitCube_eq_preimage, (PiLp.volume_preserving_ofLp (Fin d)).measure_preimage
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico).nullMeasurableSet, Real.volume_pi_Ico]
+  simp
+
+/-- The unit cube has nonempty interior: it contains the open cube `(0, 1)^d`. -/
+theorem interior_unitCube_nonempty (d : ℕ) : (interior (unitCube d)).Nonempty := by
+  have hopen : IsOpen (WithLp.ofLp ⁻¹' Set.pi univ fun _ : Fin d ↦ Ioo (0 : ℝ) 1) :=
+    (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage (PiLp.continuous_ofLp 2 _)
+  refine ⟨WithLp.toLp 2 fun _ ↦ 2⁻¹, interior_maximal (fun y hy ↦ ?_) hopen ?_⟩
+  · exact mem_unitCube.2 fun i ↦ Ioo_subset_Ico_self (hy i (mem_univ i))
+  · exact fun i _ ↦ ⟨by norm_num, by norm_num⟩
+
+end UnitCube
 
 end TauCeti

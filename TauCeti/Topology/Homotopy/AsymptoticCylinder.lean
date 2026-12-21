@@ -297,6 +297,26 @@ theorem asymptoticLoopHomotopy_eq_refl {γ : Path x x} (hw : Continuous w)
   simp [asymptoticLoopFun_of_ne r hr₀ hr₁, hγ]
 
 
+/-- **Images of cylinders.** If a cylinder `w` and its asymptotic loops `γ₀`, `γ₁` are pointwise the
+images under `v` of a cylinder `w'` and its asymptotic loops `γ₀'`, `γ₁'`, the free homotopy of
+loops traced by `w` is pointwise the image of the one traced by `w'`. -/
+theorem asymptoticLoopHomotopy_apply_of_apply {Z : Type*} [TopologicalSpace Z] (v : Z → X)
+    {x' y' : Z} {w' : ℝ × ℝ → Z} {γ₀' : Path x' x'} {γ₁' : Path y' y'} (hw : Continuous w)
+    (hloop : ∀ s, w (s, 0) = w (s, 1)) (h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))) (hw' : Continuous w')
+    (hloop' : ∀ s, w' (s, 0) = w' (s, 1))
+    (h₀' : ∀ t : I, Tendsto w' (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀' t)))
+    (h₁' : ∀ t : I, Tendsto w' (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁' t))) (h : ∀ z, w z = v (w' z))
+    (hγ₀ : ∀ t, γ₀ t = v (γ₀' t)) (hγ₁ : ∀ t, γ₁ t = v (γ₁' t)) (p : I × I) :
+    asymptoticLoopHomotopy hw hloop h₀ h₁ p = v (asymptoticLoopHomotopy hw' hloop' h₀' h₁' p) := by
+  obtain ⟨r, t⟩ := p
+  rw [asymptoticLoopHomotopy_apply, asymptoticLoopHomotopy_apply]
+  by_cases hr₀ : (r : ℝ) = 0
+  · simp [asymptoticLoopFun, hr₀, hγ₀]
+  by_cases hr₁ : (r : ℝ) = 1
+  · simp [asymptoticLoopFun, hr₁, hγ₁]
+  simp [asymptoticLoopFun_of_ne r hr₀ hr₁, h]
+
 /-- **Cutting a cylinder at a height.** Let `F` be a free homotopy of loops from `γ₀` to `γ₁` whose
 loop at every time `r ∈ (0, 1)` is the loop of the cylinder `w` at the height
 `σ = log (r / (1 - r))`, as for `TauCeti.asymptoticLoopHomotopy`, and cut `w` at the height `a`,
