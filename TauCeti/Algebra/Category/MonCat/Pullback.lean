@@ -30,7 +30,8 @@ open CategoryTheory Limits
 
 namespace CategoryTheory.IsPullback
 
-/-- Extracting the unique unit of a pullback square of monoids. -/
+/-- In a pullback square of monoids, a pair of units in `B` and `C` with equal images in `D`
+lifts to a unique unit of `A` mapping to the given pair. -/
 theorem existsUnique_unit {A B C D : MonCat.{u}}
     {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
     (x : Bˣ) (y : Cˣ) (hxy : p.hom x.val = q.hom y.val) :
