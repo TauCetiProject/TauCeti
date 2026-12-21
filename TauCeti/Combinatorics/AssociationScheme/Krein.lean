@@ -207,7 +207,7 @@ theorem hadamard_mulVec_eq_of_mulVec_eq (h : IsAssocScheme rel)
 
 /-- The Krein parameters are nonnegative: `E i ⊙ E j` is positive semidefinite and acts by
 `|X|⁻¹ q^k_(ij)` on the range of `E k`. -/
-@[simp, grind]
+@[simp, grind .]
 theorem kreinParam_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i j k : Fin (d + 1)) : 0 ≤ kreinParam rel E i j k := by
   obtain ⟨v, hv, hv0⟩ := hE.exists_mulVec_eq_self_ne_zero k
