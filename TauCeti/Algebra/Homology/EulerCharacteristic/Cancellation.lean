@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.EulerCharacteristic.Semicharacteristic
+import TauCeti.Algebra.Homology.ModuleCat.Finrank
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.Algebra.Category.ModuleCat.Finrank
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
+import Mathlib.Order.SuccPred.Int
+import Mathlib.Tactic.Ring
+
+/-!
+# Euler cancellation at a cochain cutoff
+
+In a lower half of a cochain complex, each internal differential contributes its rank in two
+degrees with opposite signs. The outgoing differential at the cutoff contributes only once.
+Thus the parity of the semicharacteristic agrees with that of the lower term sum exactly when
+this differential has even rank. For a strict symmetric complex of dimension one in
+characteristic different from two, the middle pairing identifies the differential with an
+alternating form, giving this parity agreement.
+
+See A. Abdurrahman and A. Venkatesh, *Symplectic L-functions and symplectic Reidemeister
+torsion (mod squares)*, arXiv:2303.13436v1, Appendix A.6, (A.11)–(A.12).
+-/
+
+public section
+
+open CategoryTheory Module
+
+universe u v
+
+namespace CochainComplex
+
+section RankNullity
+
+variable {R : Type u} [Ring R] [StrongRankCondition R] [HasRankNullity.{v} R]
+  (C : CochainComplex (ModuleCat.{v} R) ℤ)
+
+/-- The alternating sum of term ranks through degree `m` differs from the truncated cohomology
+Euler characteristic by the signed rank of the outgoing differential. Only the terms in the
+summation interval need to be finitely generated. -/
+theorem sum_Icc_finrank_X_eq_homologyEulerCharLE_add (a m : ℤ) [C.IsStrictlyGE a]
+    (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.X q)) :
+    ∑ q ∈ Finset.Icc a m, (q.negOnePow : ℤ) * finrank R (C.X q) =
+      C.homologyEulerCharLE m +
+        (m.negOnePow : ℤ) * finrank R (LinearMap.range (C.d m (m + 1)).hom) := by
+  induction m using Int.inductionOn' (b := a - 1) with
+  | zero | pred _ _ _ =>
+    rw [Finset.Icc_eq_empty_of_lt (by omega), Finset.sum_empty,
+      C.homologyEulerCharLE_eq_zero_of_isGE a _ (by omega),
+      (C.isZero_of_isStrictlyGE a _ (by omega)).eq_of_src (C.d _ _) 0,
+      ModuleCat.hom_zero, LinearMap.range_zero, finrank_bot]
+    simp
+  | succ k hk ih =>
+    have h : a ≤ k + 1 := by omega
+    have := hfin (k + 1) (Finset.mem_Icc.mpr ⟨h, le_rfl⟩)
+    have hdim := C.finrank_X_eq_finrank_range_add_finrank_homology_add
+      (i := k) (j := k + 1) (l := k + 1 + 1)
+      ((ComplexShape.up ℤ).prev_eq' rfl) ((ComplexShape.up ℤ).next_eq' rfl)
+    rw [← Finset.insert_Icc_right_eq_Icc_add_one h, Finset.sum_insert (by simp),
+      ih (fun q hq ↦ hfin q (Finset.Icc_subset_Icc_right (by omega) hq)),
+      C.homologyEulerCharLE_add_one a, hdim, Int.negOnePow_succ, Units.val_neg]
+    push_cast
+    ring
+
+/-- The semicharacteristic has the parity of the unsigned term sum precisely when the
+differential across the cutoff has even rank. -/
+theorem homologyEulerCharLE_modEq_sum_finrank_iff (a m : ℤ) [C.IsStrictlyGE a]
+    (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.X q)) :
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank R (C.X q) : ℤ) [ZMOD 2] ↔
+      Even (finrank R (LinearMap.range (C.d m (m + 1)).hom)) := by
+  have hs : (∑ q ∈ Finset.Icc a m, (q.negOnePow : ℤ) * finrank R (C.X q)) ≡
+      ∑ q ∈ Finset.Icc a m, (finrank R (C.X q) : ℤ) [ZMOD 2] := by
+    rw [Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
+    apply Finset.dvd_sum
+    intro q _
+    rcases Int.units_eq_one_or q.negOnePow with h | h <;> simp [h]
+    omega
+  rw [C.sum_Icc_finrank_X_eq_homologyEulerCharLE_add a m hfin] at hs
+  rw [Nat.even_iff]
+  unfold Int.ModEq at *
+  rcases Int.units_eq_one_or m.negOnePow with h | h <;> simp [h] at hs <;> omega
+
+end RankNullity
+
+variable {K : Type u} [Field K] (C : CochainComplex (ModuleCat.{v} K) ℤ)
+  (a m : ℤ) [C.IsStrictlyGE a] (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite K (C.X q))
+
+include hfin
+
+/-- An alternating form on the cutoff term whose radical equals the cycle space gives parity
+agreement even in characteristic two. No pairing on the other degrees is needed. -/
+theorem homologyEulerCharLE_modEq_sum_finrank_of_isAlt
+    (B : LinearMap.BilinForm K (C.X m)) (hB : B.IsAlt)
+    (hker : LinearMap.ker B = LinearMap.ker (C.d m (m + 1)).hom) :
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
+  rw [C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin]
+  have : Module.Finite K (C.X m) := by
+    by_cases h : a ≤ m
+    · exact hfin m (Finset.mem_Icc.mpr ⟨h, le_rfl⟩)
+    · exact ModuleCat.finite_of_isZero (C.isZero_of_isStrictlyGE a m (by omega))
+  have hparity := hB.finrank_ker_mod_two
+  rw [hker] at hparity
+  have := (C.d m (m + 1)).hom.finrank_range_add_finrank_ker
+  rw [Nat.even_iff]
+  omega
+
+/-- A pairing separating the boundaries and making the middle differential skew gives
+semicharacteristic parity in characteristic different from two. For a strict symmetric
+dimension-one complex take `m = 0` and `P x y = T(x,y)` on degrees one and zero. The skew
+identity is closedness followed by symmetry. -/
+theorem homologyEulerCharLE_modEq_sum_finrank_of_skew [NeZero (2 : K)]
+    (P : C.X (m + 1) →ₗ[K] C.X m →ₗ[K] K)
+    (hP : Set.InjOn P (LinearMap.range (C.d m (m + 1)).hom))
+    (hskew : ∀ x y, P (C.d m (m + 1) x) y = -P (C.d m (m + 1) y) x) :
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
+  refine C.homologyEulerCharLE_modEq_sum_finrank_of_isAlt a m hfin
+    (P.comp (C.d m (m + 1)).hom) ?_ ?_
+  · intro x
+    apply (mul_eq_zero_iff_left (NeZero.ne (2 : K))).mp
+    rw [two_mul, LinearMap.comp_apply, ← eq_neg_iff_add_eq_zero]
+    exact hskew x x
+  · refine le_antisymm ?_ (LinearMap.ker_le_ker_comp _ _)
+    intro x hx
+    exact hP (LinearMap.mem_range_self _ x) (Submodule.zero_mem _)
+      ((LinearMap.mem_ker.mp hx).trans (map_zero P).symm)
+
+end CochainComplex
