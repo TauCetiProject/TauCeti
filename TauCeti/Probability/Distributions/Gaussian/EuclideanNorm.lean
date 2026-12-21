@@ -121,7 +121,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- **Projections of a Gaussian vector.** For a vector `g` of independent standard real Gaussian
 coordinates and a fixed vector `v`, the mean of `|⟪v, g⟫|` is `√(2 / π) ‖v‖`. -/
-theorem lintegral_enorm_inner_pi_gaussianReal (v : EuclideanSpace ℝ ι) :
+theorem _root_.EuclideanSpace.lintegral_enorm_inner_pi_gaussianReal (v : EuclideanSpace ℝ ι) :
     ∫⁻ h : ι → ℝ, ‖⟪v, WithLp.toLp 2 h⟫_ℝ‖ₑ ∂(Measure.pi fun _ ↦ gaussianReal 0 1) =
       ENNReal.ofReal (√(2 / Real.pi) * ‖v‖) := by
   rw [← lintegral_map (f := fun y : EuclideanSpace ℝ ι ↦ ‖⟪v, y⟫_ℝ‖ₑ) (by fun_prop)
@@ -153,7 +153,7 @@ theorem lintegral_enorm_inner_inv_norm_smul_prod_pi_gaussianReal_le_one :
         Real.sqrt_le_one.2 ((div_le_one Real.pi_pos).2 Real.two_le_pi)
       calc
         _ = ENNReal.ofReal (√(2 / Real.pi) * ‖‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g‖) :=
-          lintegral_enorm_inner_pi_gaussianReal _
+          EuclideanSpace.lintegral_enorm_inner_pi_gaussianReal _
         _ ≤ 1 := ENNReal.ofReal_le_one.2 <| (mul_le_mul hsqrt
           (mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall _)) (norm_nonneg _)
           zero_le_one).trans_eq (one_mul 1)
