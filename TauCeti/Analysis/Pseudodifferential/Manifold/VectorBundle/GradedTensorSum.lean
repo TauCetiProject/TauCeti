@@ -67,8 +67,8 @@ with the operator of `P` and `Q` on smooth sections.
   is equivalent to the norm of this intersection of partial Sobolev spaces: there is `C > 0` with
   `‖x‖² + ‖y‖² ≤ C (‖u‖² + ‖D u‖²)` and `‖u‖² + ‖D u‖² ≤ C (‖x‖² + ‖y‖²)` whenever `x` and `y`
   in the two partial Sobolev spaces both map to `u`
-  (`exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum` in the namespace
-  `TauCeti.IsSectionClassicalElliptic`).
+  (`exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum_hermitianDilation` in the
+  namespace `TauCeti.IsSectionClassicalElliptic`).
   For operators of order `1` this intersection is expected to be the Sobolev space `H¹` of the
   product, but its comparison with `H¹` on `M × N` is not made here.
 * **The product formula.** The kernel of `D` is finite-dimensional and invariant under the total
@@ -115,9 +115,9 @@ with the operator of `P` and `Q` on smooth sections.
   has compact resolvent.
 * `TauCeti.IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff`: the
   domain of `D` is the intersection of the two amplified Sobolev spaces.
-* `exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum` in the namespace
-  `TauCeti.IsSectionClassicalElliptic`: the graph norm of `D` is equivalent to the norm of that
-  intersection.
+* `exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum_hermitianDilation` in the
+  namespace `TauCeti.IsSectionClassicalElliptic`: the graph norm of `D` is equivalent to the norm
+  of that intersection.
 * `TauCeti.IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_sub`: the graded
   dimension of `ker D` is `ind P · ind Q`.
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation`: `D`
@@ -437,6 +437,8 @@ theorem IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_
       (sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m₂ ×
         sectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' m₂)) _ _ T]
 
+namespace IsSectionClassicalElliptic
+
 /-- **The graph norm of `D_P ⊗ 1 + Γ ⊗ D_Q` is equivalent to the norm of the partial Sobolev
 spaces.** Let `E` and `E₂` carry smooth Hermitian metrics, and let `P : Γ(E) → Γ(F)` and
 `Q : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators of orders `m` and `m₂` with
@@ -449,7 +451,7 @@ is `C > 0` such that whenever `x` and `y` in these two spaces are mapped to the 
 domain of `D` by the amplifications of the inclusions of the Sobolev spaces in `L²`,
 
 `‖x‖² + ‖y‖² ≤ C (‖u‖² + ‖D u‖²)` and `‖u‖² + ‖D u‖² ≤ C (‖x‖² + ‖y‖²)`. -/
-theorem IsSectionClassicalElliptic.exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum
+theorem exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum_hermitianDilation
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
@@ -517,6 +519,8 @@ theorem IsSectionClassicalElliptic.exists_pos_forall_norm_sq_add_norm_sq_le_and_
   refine ⟨C, hC, fun u x y hx hy ↦ H u x y ?_ ?_⟩
   · rwa [← hS] at hx
   · rwa [← hT] at hy
+
+end IsSectionClassicalElliptic
 
 /-- **The product formula for `D_P ⊗ 1 + Γ ⊗ D_Q`.** Let `E`, `F`, `E₂` and `F₂` carry smooth
 Hermitian metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be elliptic classical
