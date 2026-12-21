@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -44,13 +45,8 @@ variable {A B C M : Type*} [CommSemiring A] [Semiring B] [Semiring C]
 source tensor product has the module topology over its coefficient algebra. -/
 theorem continuous_rTensor (f : B →ₐ[A] C) (hf : Continuous f) :
     Continuous (f.toLinearMap.rTensor M) := by
-  let g : B ⊗[A] M →ₛₗ[f.toRingHom] C ⊗[A] M :=
-    { (f.toLinearMap.rTensor M).toAddHom with
-      map_smul' := fun b z ↦ by
-        induction z using TensorProduct.inductionOn with
-        | tmul c m => simp [smul_tmul']
-        | add x y hx hy => simp_all [smul_add] }
-  exact IsModuleTopology.continuous_of_linearMapₛₗ hf g
+  rw [← LinearMap.coe_baseChangeₛₗ_id]
+  exact IsModuleTopology.continuous_of_linearMapₛₗ hf _
 
 end AlgHom
 

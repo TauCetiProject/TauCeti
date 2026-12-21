@@ -34,6 +34,11 @@ to the Wiener chaoses.
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
+* `OrthogonalFamily.sum_norm_sq_starProjection_le` and
+  `OrthogonalFamily.summable_norm_sq_starProjection`: Bessel's inequality for the projections of
+  any vector onto an orthogonal family of subspaces.
+* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
+  sets of vectors, directed by inclusion, converge strongly to the identity.
 
 The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
@@ -128,4 +133,47 @@ theorem _root_.OrthogonalFamily.hasSum_starProjection {V : ι → Submodule 𝕜
   rw [dist_eq_norm, norm_sub_rev]
   nlinarith [norm_nonneg (x - y), norm_nonneg (x - a), sq_nonneg ‖y - a‖]
 
+/-- **Bessel's inequality for an orthogonal family of subspaces**, for finite sums: the squared
+norms of the projections of `x` onto finitely many members add up to at most `‖x‖²`. -/
+theorem _root_.OrthogonalFamily.sum_norm_sq_starProjection_le {V : ι → Submodule 𝕜 E}
+    [∀ i, (V i).HasOrthogonalProjection]
+    (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) (x : E) (s : Finset ι) :
+    ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+  set y := ∑ i ∈ s, (V i).starProjection x
+  -- `(V i).subtypeₗᵢ` sends `orthogonalProjectionOnto x` to `starProjection x`, of the same norm
+  have hy : ‖y‖ ^ 2 = ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 := by
+    simpa only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype, ← Submodule.norm_coe,
+      Submodule.coe_orthogonalProjectionOnto_apply] using
+      hV.norm_sum (fun i ↦ (V i).orthogonalProjectionOnto x) s
+  have hyx : ‖y‖ ^ 2 = RCLike.re ⟪y, x⟫_𝕜 := by
+    rw [hy, _root_.sum_inner, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ ((V i).re_inner_starProjection_eq_normSq x).symm
+  have hle : ‖y‖ ^ 2 ≤ ‖y‖ * ‖x‖ := hyx ▸ re_inner_le_norm y x
+  rw [← hy]
+  nlinarith [sq_nonneg (‖y‖ - ‖x‖)]
+
+/-- **Bessel's inequality for an orthogonal family of subspaces**: the squared norms of the
+projections of `x` onto the members are summable. -/
+theorem _root_.OrthogonalFamily.summable_norm_sq_starProjection {V : ι → Submodule 𝕜 E}
+    [∀ i, (V i).HasOrthogonalProjection]
+    (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) (x : E) :
+    Summable fun i ↦ ‖(V i).starProjection x‖ ^ 2 :=
+  summable_of_sum_le (fun _ ↦ sq_nonneg _) (hV.sum_norm_sq_starProjection_le x)
+
 end Submodule
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+open Filter Topology in
+/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
+converge strongly to the identity. -/
+theorem tendsto_starProjection_span_finset_atTop (x : E) :
+    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop {x}] with s hs
+  exact (Submodule.starProjection_eq_self_iff.2
+    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
+
+end TauCeti

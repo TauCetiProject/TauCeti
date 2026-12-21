@@ -141,6 +141,21 @@ theorem basepointIntersectionOrder_comp {g : ℂ → ℂ} (hg : AnalyticAt ℂ g
       h.choose (symChartAt (K := ℂ) (f (g w)) (f t)) - h.choose_spec.choose) hg hg'
   · rfl
 
+/-- The intersection order of a curve with the basepoint divisor at `w` only depends on the germ
+of the curve at `w`. -/
+theorem basepointIntersectionOrder_congr {g : ℂ → Sym α n} (h : f =ᶠ[𝓝 w] g) :
+    basepointIntersectionOrder z f w = basepointIntersectionOrder z g w := by
+  rw [basepointIntersectionOrder, basepointIntersectionOrder]
+  -- The definition's auxiliary proof takes `f` and `w` separately; name it so that the rewrite of
+  -- `f w` reaches its type.
+  generalize_proofs hf
+  revert hf
+  rw [h.eq_of_nhds]
+  intro
+  split_ifs
+  · exact analyticOrderAt_congr (h.mono fun t ht => by simp only [ht])
+  · rfl
+
 variable [IsManifold 𝓘(ℂ) 1 α]
 
 /-- A function with nonzero differential keeps a nonzero differential after an

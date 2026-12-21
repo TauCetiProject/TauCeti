@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.InvariantForm.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -47,9 +48,9 @@ spanned by the vectors `ρ g v - v`, is `ω`-orthogonal to `E^G`
 (`TauCeti.SymplecticForm.coinvariantsKer_le_orthogonal_invariants`), and a semisimple
 representation is spanned by its fixed vectors and its coinvariant kernel. So every stable subspace
 `W` splits as `W = W^G + (W ∩ (E^G)^ω)`
-(`TauCeti.SymplecticForm.inf_invariants_sup_inf_orthogonal_invariants_eq`), and for `W = E` this
-shows that `E^G` is symplectic
-(`TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation`).
+(`TauCeti.SymplecticForm.inf_invariants_sup_inf_orthogonal_invariants_eq`), and `E^G` is symplectic
+(`TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation`, the symplectic case
+of `TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants`).
 
 Compactness can instead be replaced by an invariant inner product. If an arbitrary group acts on a
 finite-dimensional real inner product space by linear isometries preserving `ω`, the polar
@@ -206,13 +207,10 @@ variable {G : Type*} [Group G] {ρ : Representation ℝ G V}
 /-- For a representation preserving `ω`, every vector `ρ g v - v` is `ω`-orthogonal to the fixed
 vectors: the coinvariant kernel lies in the symplectic complement of the invariants. -/
 theorem coinvariantsKer_le_orthogonal_invariants (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) :
-    Representation.Coinvariants.ker ρ ≤ ω.orthogonal ρ.invariants := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨⟨g, v⟩, rfl⟩
-  refine mem_orthogonal_iff.2 fun u hu ↦ ?_
-  have h := hρ g u v
-  rw [(Representation.mem_invariants ρ u).1 hu g] at h
-  simp only [map_sub, h, sub_self]
+    Representation.Coinvariants.ker ρ ≤ ω.orthogonal ρ.invariants :=
+  fun _ hz ↦ mem_orthogonal_iff.2 fun _ hu ↦
+    TauCeti.Representation.IsInvariantForm.apply_eq_zero_of_mem_coinvariantsKer
+      (TauCeti.Representation.isInvariantForm_iff (B := ω.toBilinForm).2 hρ) hu hz
 
 variable [ρ.IsSemisimpleRepresentation]
 
@@ -247,16 +245,11 @@ For a semisimple representation `ρ` of a group `G` preserving `ω`, the subspac
 vectors is symplectic. Continuous representations of compact groups on finite-dimensional spaces
 are semisimple, the case of `TauCeti.SymplecticForm.isSymplectic_invariants`. -/
 theorem isSymplectic_invariants_of_isSemisimpleRepresentation
-    (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) : ω.IsSymplectic ρ.invariants := by
-  have htop := inf_invariants_sup_inf_orthogonal_invariants_eq hρ (W := ⊤) fun _ _ _ ↦ trivial
-  simp only [top_inf_eq] at htop
-  rw [isSymplectic_iff_disjoint, Submodule.disjoint_def]
-  intro v hv hv'
-  -- `v` is `ω`-orthogonal to `V^G` and to `(V^G)^ω`, which together span `V`.
-  have h : v ∈ ω.orthogonal (ρ.invariants ⊔ ω.orthogonal ρ.invariants) :=
-    (ω.orthogonal_sup _ _).ge ⟨hv', le_orthogonal_orthogonal hv⟩
-  rw [htop, orthogonal_top] at h
-  exact (Submodule.mem_bot ℝ).1 h
+    (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) : ω.IsSymplectic ρ.invariants :=
+  isSymplectic_iff_nondegenerate_restrict.2 <|
+    (ω.isRefl.domRestrict ρ.invariants).nondegenerate_iff_separatingLeft.2 <|
+      TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants
+        (TauCeti.Representation.isInvariantForm_iff (B := ω.toBilinForm).2 hρ) ω.nondegenerate.1
 
 end Semisimple
 

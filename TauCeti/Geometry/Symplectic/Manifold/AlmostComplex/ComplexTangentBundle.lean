@@ -282,6 +282,17 @@ theorem toContMDiff_toContinuousComplexStructure_apply (J : SmoothAlmostComplexS
     (ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x v).trans
       (toContMDiff_apply J n x v)
 
+omit [FiniteDimensional ℝ E] in
+/-- A real frame of `T_b M` complex linear for a smooth almost complex structure `J`, read as a
+frame of `T_b' M` at a point `b'` equal to `b`, is complex linear for `J` there. This is
+`TauCeti.ContMDiffAlmostComplexStructure.apply_I_smul_of_eq` for a smooth structure, and relies in
+the same way on both tangent spaces being definitionally the model space `E`. -/
+theorem apply_I_smul_of_eq (J : SmoothAlmostComplexStructure I M) {b b' : M} (hb : b' = b)
+    {χ : G ≃L[ℝ] TangentSpace I b} (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (v : G) :
+    (χ : G ≃L[ℝ] TangentSpace I b') (Complex.I • v) = J b' (χ v) := by
+  subst hb
+  exact hχ v
+
 /-- **The change between complex frames.** Two continuous frames of the tangent bundle along a map
 `f`, with a complex model `G` and both complex linear for an almost complex structure `J`, differ by
 a continuous family `k` of complex automorphisms of `G`, `φ y = φ' y ∘ k y`. -/

@@ -229,8 +229,6 @@ theorem pinnedEquivSymplectic_pinnedPrimeFrobenius (g : d.PinnedGroup) :
 
 private theorem one_eq_last : (1 : Fin 2) = Fin.last 1 := rfl
 
-private theorem zero_ne_last : (0 : Fin 2) ≠ Fin.last 1 := by decide
-
 /-- **The carrier equivalence identifies each numbered simple-root subgroup with its standard
 symplectic root one-parameter subgroup.** -/
 @[simp]
@@ -241,7 +239,7 @@ theorem carrierEquivSymplectic_simpleRootSubgroup (i : Fin d.val.rank)
   rw [carrierEquivSymplectic, simpleRootSubgroup_def, symplecticSimpleRootSubgroup]
   rcases d.carrierNode_eq_zero_or_eq_one i with h | h
   · rw [h, d.symplecticRootIndex_of_carrierNode_eq_zero h,
-      SpStd.pointsMulEquivGLSymplecticFin_rootSubgroupPoints_inl_of_ne_last 1 0 zero_ne_last,
+      SpStd.pointsMulEquivGLSymplecticFin_rootSubgroupPoints_inl_of_ne_last 1 0 Fin.last_pos.ne,
       GLSymplecticFin.RootSubgroupIndex.hom_difference,
       GLSymplecticFin.differenceShortRootHom_apply]
     exact GLSymplecticFin.differenceShortRootUnit_congr _ _ rfl

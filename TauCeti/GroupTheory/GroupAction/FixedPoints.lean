@@ -458,6 +458,13 @@ theorem _root_.FixedPoints.coe_subgroupQuotientEquiv
     (FixedPoints.subgroupQuotientEquiv t : α) = ((t : FixedPoints.subgroup H α) : α) :=
   (rfl)
 
+/-- The inverse identification of quotient fixed points leaves the underlying element unchanged. -/
+@[simp]
+theorem _root_.FixedPoints.coe_coe_subgroupQuotientEquiv_symm
+    (x : FixedPoints.subgroup G α) :
+    (((FixedPoints.subgroupQuotientEquiv (H := H)).symm x : FixedPoints.subgroup H α) : α) = x := by
+  rw [← FixedPoints.coe_subgroupQuotientEquiv, MulEquiv.apply_symm_apply]
+
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
 of the fixed subgroup of `H` and of the quotient `G ⧸ H`. No finiteness assumption is needed

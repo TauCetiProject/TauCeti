@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.PDE.Regularity.SharpFunctionMethod
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -73,6 +75,11 @@ and a Dirichlet problem on balls in place of the energy comparison, which only w
 
 * `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le`: the
   `W^{2,p}` estimate for coefficients of small mean oscillation, `1 < p < ∞`.
+* `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le_of_le_mul`:
+  the same estimate normalized by the ellipticity constant, `‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ} / λ`, with
+  `C` and `δ` depending on `λ` and `Λ` only through a bound for `Λ / λ`, and the mean deviation
+  measured relative to `λ`. Dividing `a` and `f` by `λ` changes no solution, so it is the estimate
+  at the ellipticity constants `1` and `Λ / λ`.
 
 ## References
 
@@ -173,6 +180,62 @@ theorem exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le 
             (⨍ x in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u x‖ ^ (γ * q)) ^ q⁻¹))) := by
         gcongr
     _ = _ := by ring
+
+/-- **The `W^{2,p}` estimate for coefficients of small mean oscillation, normalized by the
+ellipticity constant.** Let `1 < p < ∞`, `1 < s` and fix `ratio`. There are constants `C` and
+`δ > 0`, depending only on `n`, `p`, `s` and `ratio`, with the following property. Let `a` be a
+measurable coefficient matrix on `ℝ^{n+1}` bounded by `Λ`, with `Λ ≤ ratio · λ`, such that on
+every ball `B` some constant matrix `A`, uniformly elliptic with constants `λ, Λ`, has mean
+deviation `⨍_B ‖a - A‖ ≤ δ λ` from `a`. Let `u ∈ W^{2,s}(ℝ^{n+1})` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f`
+almost everywhere, with the weak Hessian `D²u` in `Lᵖ` (so `f ∈ Lᵖ`, as `a` is bounded). Then
+
+`‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ} / λ`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le`,
+whose constant and threshold depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le_of_le_mul
+    {p s : ℝ≥0∞} [Fact (1 ≤ s)] (hp : 1 < p) (hp_top : p ≠ ∞) (hs : 1 < s) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {lam Lam : ℝ},
+        AEStronglyMeasurable a volume → (∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) →
+        Lam ≤ ratio * lam →
+        (∀ (c : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ), 0 < r →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ * lam) →
+        ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ s 2)
+          (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
+          (∀ᵐ x, ∑ i, ∑ j, a x i j *
+            ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+              f x) →
+          MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
+            EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p volume →
+          eLpNorm (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
+            EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p volume ≤
+            C * (ENNReal.ofReal lam⁻¹ * eLpNorm f p volume) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le (n := n) hp hp_top hs
+      1 ratio
+  refine ⟨C, δ, hδ, fun {a lam Lam} ham hbd hratio hosc u f hu hgp => ?_⟩
+  obtain ⟨A, hA, -⟩ := hosc 0 1 one_pos
+  have hlam := hA.pos
+  -- `f ∈ Lᵖ`, since `|∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu| ≤ (n + 1) Λ ‖D²u‖`.
+  have hfp : MemLp f p volume :=
+    (hgp.of_le_mul (ham.matrix_contraction hgp.aestronglyMeasurable) (.of_forall fun x => by
+      rw [Real.norm_eq_abs]
+      exact (Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm _ _).trans
+        (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hbd x) (Nat.cast_nonneg _))
+          (norm_nonneg _)))).ae_eq
+      (by filter_upwards [hu] with x hx; rw [Matrix.contraction_apply, hx])
+  -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ f`.
+  have key := h (ham.const_smul lam⁻¹) (norm_matrixBilinearForm_inv_smul_le hlam hratio hbd)
+    (fun c r hr => (hosc c r hr).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
+    u (lam⁻¹ • f) (hu.mono fun x hx => by
+      simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, hx])
+    hgp (hfp.const_smul lam⁻¹)
+  rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
 end PDE
 

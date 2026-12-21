@@ -50,7 +50,8 @@ the wedge of complex-valued forms given by complex multiplication.
   `TauCeti.SmoothForm.smul_eq_mapCoeff`.
 * `TauCeti.SmoothForm.mextDerivₗ_smul`, `TauCeti.SmoothForm.mpullback_smul`: the exterior
   derivative and pullback are linear for these scalars.
-* `TauCeti.SmoothForm.mapCoeff_conj_smul`: coefficient conjugation is conjugate-linear.
+* `TauCeti.SmoothForm.mapCoeff_conj_smul`, `TauCeti.SmoothForm.mapCoeff_conj_mapCoeff_conj`:
+  coefficient conjugation is a conjugate-linear involution.
 * `TauCeti.RoughForm.mapCoeff_wedgeWith`, `TauCeti.SmoothForm.mapCoeff_wedgeWith`: naturality of
   the paired wedge in the coefficients.
 * `TauCeti.SmoothForm.wedgeWith_smul_left_of_map_smul`,
@@ -213,6 +214,12 @@ theorem coe_mapCoeff (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
     (mapCoeff L φ).val = RoughForm.mapCoeff L φ.val :=
   (rfl)
 
+/-- The value at a point of a coefficient map of a smooth form is the value of the form, composed
+with the coefficient map. -/
+theorem mapCoeff_val_apply (L : F →L[ℝ] G) (φ : SmoothForm I M F k) (x : M) :
+    (mapCoeff L φ).val x = L.compContinuousAlternatingMap (φ.val x) :=
+  (rfl)
+
 @[simp]
 theorem mapCoeff_id : mapCoeff (I := I) (M := M) (k := k) (ContinuousLinearMap.id ℝ F) =
     LinearMap.id :=
@@ -234,6 +241,12 @@ theorem mapCoeff_smul_left (c : ℝ) (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (c • L) = c • mapCoeff L :=
   LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
 
+/-- The coefficient map of smooth forms commutes with negating the map of coefficient spaces. -/
+@[simp]
+theorem mapCoeff_neg_left (L : F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (-L) = -mapCoeff L :=
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
+
 /-- The coefficient map of smooth forms sends a finite sum of maps of coefficient spaces to the
 sum of their coefficient maps. -/
 @[simp]
@@ -250,6 +263,13 @@ intact under the inclusion `mapCoeff Complex.ofRealCLM`
 theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
+
+/-- Applying two coefficient maps in turn is applying a third one that agrees pointwise with their
+composite. -/
+theorem mapCoeff_mapCoeff_eq_mapCoeff {L' : G →L[ℝ] G'} {L : F →L[ℝ] G} {L'' : F →L[ℝ] G'}
+    (h : ∀ v, L' (L v) = L'' v) (φ : SmoothForm I M F k) :
+    mapCoeff L' (mapCoeff L φ) = mapCoeff L'' φ := by
+  rw [mapCoeff_mapCoeff, show L'.comp L = L'' from ContinuousLinearMap.ext h]
 
 /-- Coefficient maps of smooth forms commute with transport of the degree. -/
 theorem mapCoeff_cast {l : ℕ} (h : k = l) (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
@@ -377,6 +397,15 @@ theorem mapCoeff_conj_smul (c : ℂ) (φ : SmoothForm I M ℂ k) :
     mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (c • φ) =
       conj c • mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) φ :=
   mapCoeff_smul_of_map_smul _ (fun v ↦ by simp) φ
+
+/-- Complex conjugation of the coefficients of complex-valued smooth forms is an involution. -/
+@[simp]
+theorem mapCoeff_conj_mapCoeff_conj (φ : SmoothForm I M ℂ k) :
+    mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) φ) = φ := by
+  apply Subtype.ext
+  funext x
+  ext v
+  simp [RoughForm.mapCoeff_apply]
 
 end SmoothForm
 

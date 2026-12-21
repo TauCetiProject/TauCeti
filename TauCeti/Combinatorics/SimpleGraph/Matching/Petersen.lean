@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.TutteBerge
 
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 
 /-!
@@ -53,49 +52,23 @@ theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOf
     (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) (U : Set V) : G.numOddComponents U ≤ U.ncard := by
   classical
   cases nonempty_fintype V
-  -- The lemmas on `edgeBoundary` take the degrees for the instance of `G.LocallyFinite` that
-  -- `Fintype V` and `DecidableRel G.Adj` give. Each `convert` below identifies it with the given
-  -- instance: `Fintype` is a subsingleton.
   have hodd (v : V) : Odd (G.degree v) := by rw [h3.degree_eq]; decide
-  set H := (⊤ : G.Subgraph).deleteVerts U
-  -- The vertex set of a component of `G − U`, as a finset of vertices of `G`.
-  let S : H.coe.ConnectedComponent → Finset V := ConnectedComponent.vertsFinset
-  have hmemS {c v} : v ∈ S c ↔ v ∈ Subtype.val '' c.supp := ConnectedComponent.mem_vertsFinset
-  -- Every edge that leaves the vertex set of a component of `G − U` ends in `U`.
-  have hsub (c) : G.edgeBoundary (S c) ⊆ G.edgeBoundary U.toFinsetᶜ := by
-    rintro ⟨a, b⟩ hab
-    rw [mk_mem_edgeBoundary, hmemS, hmemS] at hab
-    obtain ⟨ha, hb', hadj⟩ := hab
-    obtain ⟨haH, rfl⟩ := ConnectedComponent.mem_image_val_supp_iff.1 ha
-    have haU : a ∉ U := by simpa [H] using haH
-    refine mk_mem_edgeBoundary.2 ⟨by simpa using haU, ?_, hadj⟩
-    simp only [mem_compl, Set.mem_toFinset, not_not]
-    by_contra hbU
-    have hbH : b ∈ H.verts := by simpa [H] using hbU
-    exact hb' (ConnectedComponent.mem_image_val_supp_iff.2 ⟨hbH, ConnectedComponent.eq.2
-      (Adj.reachable (by simpa [H, haU, hbU] using hadj.symm))⟩)
-  -- An odd component has at least three pairs in its edge boundary.
-  have h3le (c) (hc : c ∈ H.coe.oddComponents) : 3 ≤ #(G.edgeBoundary (S c)) := by
-    refine three_le_card_edgeBoundary_of_odd_degree (fun v _ ↦ by convert hodd v) hb ?_
-    simpa only [oddComponents, Set.mem_ofPred_eq, S, ConnectedComponent.card_vertsFinset] using hc
-  have hdisj : (H.coe.oddComponents.toFinset : Set _).PairwiseDisjoint
-      fun c ↦ G.edgeBoundary (S c) := by
-    intro c _ d _ hcd
-    refine Finset.disjoint_left.2 fun p hpc hpd ↦ hcd ?_
-    exact ConnectedComponent.eq_of_mem_image_val_supp (hmemS.1 (mem_edgeBoundary.1 hpc).1)
-      (hmemS.1 (mem_edgeBoundary.1 hpd).1)
-  have hU := IsRegularOfDegree.mul_card_eq_card_interedges_add_card_edgeBoundary (k := 3)
-    (fun v ↦ by convert h3.degree_eq v) U.toFinset
-  rw [numOddComponents_def, Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
-  refine Nat.le_of_mul_le_mul_left ?_ (by norm_num : 0 < 3)
-  calc 3 * #H.coe.oddComponents.toFinset = ∑ c ∈ H.coe.oddComponents.toFinset, 3 := by
-        rw [sum_const, smul_eq_mul, mul_comm]
-    _ ≤ ∑ c ∈ H.coe.oddComponents.toFinset, #(G.edgeBoundary (S c)) :=
-        sum_le_sum fun c hc ↦ h3le c (Set.mem_toFinset.1 hc)
-    _ = #(H.coe.oddComponents.toFinset.biUnion fun c ↦ G.edgeBoundary (S c)) :=
-        (card_biUnion hdisj).symm
-    _ ≤ #(G.edgeBoundary U.toFinsetᶜ) := card_le_card (biUnion_subset.2 fun c _ ↦ hsub c)
-    _ ≤ 3 * #U.toFinset := by rw [card_edgeBoundary_compl]; omega
+  obtain ⟨O, hOcard, hOdisj, hOS⟩ := G.exists_finset_oddComponents U
+  -- The `convert`s below identify the `LocallyFinite` instance coming from
+  -- `cases nonempty_fintype V` with the ambient one (`Fintype` is a subsingleton).
+  have hlow : 3 * #O ≤ ∑ S ∈ O, #(G.edgeBoundary S) := by
+    calc 3 * #O = ∑ _ ∈ O, 3 := by rw [sum_const, smul_eq_mul, mul_comm]
+      _ ≤ ∑ S ∈ O, #(G.edgeBoundary S) := sum_le_sum fun S hS ↦
+          three_le_card_edgeBoundary_of_odd_degree (fun v _ ↦ by convert hodd v) hb (hOS S hS).1
+  have hup := sum_card_edgeBoundary_le (G := G) O id hOdisj U.toFinset ∅
+    fun S hS x y hx hy hxy hyU ↦
+      (hyU (Set.mem_toFinset.2 ((hOS S hS).2 x y hx hy hxy))).elim
+  have hΔ : G.maxDegree ≤ 3 :=
+    G.maxDegree_le_of_forall_degree_le _ fun v ↦ by convert (h3.degree_eq v).le
+  rw [← hOcard, Set.ncard_eq_toFinset_card']
+  simp only [id, card_empty, add_zero] at hup
+  have h3U : G.maxDegree * #U.toFinset ≤ 3 * #U.toFinset := Nat.mul_le_mul_right _ hΔ
+  omega
 
 /-- **Petersen's theorem**: a finite `3`-regular graph in which no edge is a bridge has a perfect
 matching. The graph need not be connected. -/
