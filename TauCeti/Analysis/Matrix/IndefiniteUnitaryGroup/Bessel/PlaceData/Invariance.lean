@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gr
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
@@ -39,8 +38,6 @@ an integral over a quadric of floor `b`, whose measure `G_b` preserves.
 
 * `TauCeti.exists_measurable_comp_frameOrbitPoint`: a measurable function on `G`, left invariant
   under `Q_{b+1} ∩ G_b`, is on `G_b` a measurable function of `σ⁻¹ f_b`.
-* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem`: `G_b` preserves the quadric
-  measures of floor `b`.
 * `TauCeti.PlaceData.lintegral_mul_right_floorMeasure`: the integral against `θ_l` of a function
   that is left invariant under `Q_{l+1} ∩ G_l` is invariant under right translation by `G_l`.
 * `TauCeti.PlaceData.partialGroupMeasure_mconv_dirac`: the convolution of the factors of the floors
@@ -72,28 +69,6 @@ section Orbit
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {b : Fin (ϱ + 1)}
-
-/-- If `σ, τ ∈ G_b` have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹` lies in
-`Q_{b+1}`. -/
-theorem mul_inv_mem_of_frameOrbitPoint_eq {σ τ : unitaryGroupOf (splitGram ϱ T)}
-    (hσ : σ ∈ floorFixingSubgroup ϱ T b) (hτ : τ ∈ floorFixingSubgroup ϱ T b)
-    (h : frameOrbitPoint b σ = frameOrbitPoint b τ) :
-    σ * τ⁻¹ ∈ partialUnitriangularSubgroup ϱ T (b + 1) := by
-  have hmem := mul_mem hσ (inv_mem hτ)
-  have hfix := mulVec_single_one_eq_single_one_iff.1 <| show
-      (((σ * τ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (besselFrame b) 1 =
-          Pi.single (besselFrame b) 1 by
-    rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← frameOrbitPoint_def, ← h,
-      frameOrbitPoint_def, mulVec_mulVec, Subgroup.coe_inv, Units.mul_inv, one_mulVec]
-  induction b using Fin.lastCases with
-  | last =>
-    rw [besselFrame_last] at hfix
-    exact floorFixingSubgroup_le_partialUnitriangularSubgroup _
-      (mem_floorFixingSubgroup_succ_of_apply_z hmem hfix)
-  | cast a =>
-    rw [besselFrame_castSucc] at hfix
-    exact mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup hmem hfix
 
 /-- A measurable function on the unitary group that is left invariant under `Q_{b+1} ∩ G_b` is, on
 `G_b`, a measurable function of the orbit point `σ⁻¹ f_b`. -/
@@ -130,30 +105,6 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
   [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {m : ℕ} [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
-/-- The fixer `G_b` of the basis vectors of floor below `b ≤ ϱ` preserves the quadric measures of
-floor `b`, when `det T` is a unit of modulus `1`. -/
-theorem HyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem (F : HyperbolicBasis T ι m) {b : ℕ}
-    (hb : b ≤ ϱ) {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T b)
-    (β : skewAdjoint A) :
-    (F.floorQuadricMeasure P ϱ b β).map ((s : GL (BesselIndex ϱ κ) A).val *ᵥ ·) =
-      F.floorQuadricMeasure P ϱ b β := by
-  let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A := (s : GL (BesselIndex ϱ κ) A)
-  let B := M.toBlock (b ≤ splitFloor ·) (b ≤ splitFloor ·)
-  have hTu : IsUnit T := (isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit)
-  -- the columns of `M` outside the block are those of `1`
-  have hdet : M.det = B.det :=
-    M.det_eq_det_submatrix_of_col_eq_one (Function.Embedding.subtype (b ≤ splitFloor ·))
-      fun k hk i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i k <|
-        (splitFloor_lt_iff_besselFloor_lt hb k).1 <| not_le.1 fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
-  have hB : B.det ∈ unitary A :=
-    hdet ▸ det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property
-  exact F.map_mulVec_floorQuadricMeasure P hb hu h_mod (Units.inv_mul _)
-    ((Matrix.mul_assoc _ _ _).trans (unitaryGroupOf.conjTranspose_mul_mul_cancel s))
-    (P.map_mulVec_floorVolume (u := Unitary.toUnits ⟨B.det, hB⟩)
-      (fun i j ↦ apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le hs) rfl
-      (distribHaarChar_eq_one_of_mem_unitary hB)) β
-
 namespace PlaceData
 
 variable {hT : T.IsHermitian} (F : PlaceData P ϱ hT ι m) {l : ℕ}
@@ -174,22 +125,20 @@ theorem lintegral_mul_right_floorMeasure {f : unitaryGroupOf (splitGram ϱ T) �
     let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A :=
       ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A)
     have hM : Measurable (M *ᵥ ·) := (continuous_const.matrix_mulVec continuous_id).measurable
-    have h_point (x : unitaryGroupOf (splitGram ϱ T)) :
-        frameOrbitPoint b (x * s) = M *ᵥ frameOrbitPoint b x := by
-      rw [frameOrbitPoint_def, frameOrbitPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul,
-        Units.val_mul, mulVec_mulVec]
     calc ∫⁻ x, f (x * s) ∂F.floorMeasure b
         = ∫⁻ x, f₀ (M *ᵥ frameOrbitPoint b x) ∂F.floorMeasure b :=
           lintegral_congr_ae <| (F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun x hx ↦ by
             dsimp only
-            rw [h_eq _ (mul_mem hx hs), h_point]
+            rw [h_eq _ (mul_mem hx hs), frameOrbitPoint_mul]
       _ = ∫⁻ v, f₀ v ∂((F.floorMeasure b).map (frameOrbitPoint b)).map (M *ᵥ ·) := by
           rw [lintegral_map hf₀ hM]
           exact (lintegral_map (hf₀.comp hM) (measurable_frameOrbitPoint b)).symm
       _ = ∫⁻ x, f₀ (frameOrbitPoint b x) ∂F.floorMeasure b := by
           rw [F.map_frameOrbitPoint_floorMeasure,
-            F.toHyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem b.is_le hu h_mod (inv_mem hs),
-            ← F.map_frameOrbitPoint_floorMeasure, lintegral_map hf₀ (measurable_frameOrbitPoint b)]
+            F.toHyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem P b.is_le hu h_mod
+              (inv_mem hs),
+            ← F.map_frameOrbitPoint_floorMeasure,
+            lintegral_map hf₀ (measurable_frameOrbitPoint b)]
       _ = ∫⁻ x, f x ∂F.floorMeasure b :=
           lintegral_congr_ae <| (F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun x hx ↦
             (h_eq x hx).symm
