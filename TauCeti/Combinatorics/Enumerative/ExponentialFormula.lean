@@ -52,7 +52,7 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
   `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
   Every power series is the exponential generating function of one sequence
-  (`TauCeti.egf_factorial_mul_coeff`), and multiplication by `X`, the operator `X · d/dX` and
+  (`PowerSeries.egf_factorial_mul_coeff`), and multiplication by `X`, the operator `X · d/dX` and
   rescaling act on the sequence by `TauCeti.X_mul_egf`, `TauCeti.X_mul_derivative_egf` and
   `TauCeti.rescale_egf`.
   It also expresses `PowerSeries.cos` (`TauCeti.cos_eq_egf`) and `exp X + exp (-X)`
@@ -139,7 +139,8 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
 
 /-- Every power series `f` over a `ℚ`-algebra is the exponential generating function of the
 sequence `n! [Xⁿ] f`. -/
-theorem egf_factorial_mul_coeff (f : R⟦X⟧) : egf (fun n => (n ! : R) * coeff n f) = f := by
+theorem _root_.PowerSeries.egf_factorial_mul_coeff (f : R⟦X⟧) :
+    egf (fun n => (n ! : R) * coeff n f) = f := by
   ext n
   rw [coeff_egf, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
 

@@ -175,6 +175,10 @@ theorem constantCoeff_bernoulliPowerSeries : constantCoeff (bernoulliPowerSeries
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_bernoulliPowerSeries]
   simp
 
+/- The theorems map_bernoulliPowerSeries and X_mul_derivative_bernoulliPowerSeries are adapted
+from B. Braams, lean-COMB, COMB/Bernoulli/HigherOrder.lean
+(https://github.com/bjbraams/lean-COMB). -/
+
 /-- The Bernoulli series commutes with ring homomorphisms between `ℚ`-algebras. -/
 @[simp]
 theorem map_bernoulliPowerSeries {B : Type*} [CommRing B] [Algebra ℚ B] (f : A →+* B) :

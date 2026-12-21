@@ -36,7 +36,7 @@ polynomials of order `a` (Nörlund) are the polynomials `B_n^{(a)} ∈ K[X]` wit
   the generating function, at a point of a commutative `K`-algebra and at a point of `K`.
 * `TauCeti.higherOrderBernoulli_eval_zero`, `TauCeti.higherOrderBernoulli_eq_sum_eval_zero`:
   `B_n^{(a)}(0) = n! [tⁿ] F^a`, and the expansion of `B_n^{(a)}` at `0`.
-* `TauCeti.higherOrderBernoulli_zero`, `TauCeti.higherOrderBernoulli_one`: the orders `0` and `1`.
+* `Nat.higherOrderBernoulli_zero`, `Nat.higherOrderBernoulli_one`: the orders `0` and `1`.
 * `TauCeti.derivative_higherOrderBernoulli`: `(B_n^{(a)})' = n B_{n-1}^{(a)}`.
 * `TauCeti.aeval_add_higherOrderBernoulli_add`, `TauCeti.eval_add_higherOrderBernoulli_add`:
   `B_n^{(a+b)}(x + y) = ∑_k (n choose k) B_k^{(a)}(x) B_{n-k}^{(b)}(y)`.
@@ -46,7 +46,7 @@ polynomials of order `a` (Nörlund) are the polynomials `B_n^{(a)} ∈ K[X]` wit
   `B_n^{(a)}(-x) = (-1)ⁿ B_n^{(a)}(x + a)`.
 * `TauCeti.mul_higherOrderBernoulli_add_one`: the recurrence in the order,
   `a B_n^{(a+1)}(x) = (a - n) B_n^{(a)}(x) + n (x - a) B_{n-1}^{(a)}(x)`.
-* `TauCeti.higherOrderBernoulli_natCast_succ_self`: `B_n^{(n+1)}(x) = (x - 1)(x - 2) ⋯ (x - n)`.
+* `Nat.higherOrderBernoulli_natCast_succ_self`: `B_n^{(n+1)}(x) = (x - 1)(x - 2) ⋯ (x - n)`.
 
 ## References
 
@@ -71,13 +71,6 @@ section Series
 
 variable (R A : Type*) [CommRing R] [BinomialRing R] [CommRing A] [Algebra ℚ A] [Algebra R A]
 
-/-- The power of order `-1` of `F = t/(eᵗ - 1)` is `(eᵗ - 1)/t`: `t F^{-1} = eᵗ - 1`. -/
-theorem X_mul_binomialPow_bernoulliPowerSeries_neg_one :
-    X * (bernoulliPowerSeries A).binomialPow (-1 : R) = exp A - 1 := by
-  linear_combination
-    (exp A - 1) * mul_binomialPow_neg_one (R := R) (constantCoeff_bernoulliPowerSeries A) -
-      (bernoulliPowerSeries A).binomialPow (-1 : R) * bernoulliPowerSeries_mul_exp_sub_one A
-
 variable {R}
 
 /-- The reflection of the powers of `F = t/(eᵗ - 1)`: `F(-t)^a = e^{at} F(t)^a`. -/
@@ -99,6 +92,12 @@ theorem binomialPow_bernoulliPowerSeries_mul_exp_sub_one (a : R) :
   rw [sub_add_cancel, binomialPow_one hF] at h
   linear_combination (exp A - 1) * h +
     (bernoulliPowerSeries A).binomialPow (a - 1) * bernoulliPowerSeries_mul_exp_sub_one A
+
+variable (R) in
+/-- The power of order `-1` of `F = t/(eᵗ - 1)` is `(eᵗ - 1)/t`: `t F^{-1} = eᵗ - 1`. -/
+theorem X_mul_binomialPow_bernoulliPowerSeries_neg_one :
+    X * (bernoulliPowerSeries A).binomialPow (-1 : R) = exp A - 1 := by
+  simpa using (binomialPow_bernoulliPowerSeries_mul_exp_sub_one A (0 : R)).symm
 
 /-- The differential equation of the powers of `F = t/(eᵗ - 1)`:
 `t (F^a)' = a (F^a - F^{a+1} eᵗ)`. -/
@@ -147,7 +146,8 @@ theorem egf_aeval_higherOrderBernoulli {A : Type*} [CommRing A] [Algebra ℚ A] 
       (bernoulliPowerSeries A).binomialPow a * rescale x (exp A) := by
   rw [← map_bernoulliPowerSeries K (algebraMap K A),
     ← map_algebraMap_binomialPow (constantCoeff_bernoulliPowerSeries K),
-    ← egf_factorial_mul_coeff (PowerSeries.map _ _), ← egf_one, rescale_egf, egf_mul_egf]
+    ← PowerSeries.egf_factorial_mul_coeff (PowerSeries.map _ _),
+    ← egf_one, rescale_egf, egf_mul_egf]
   congr 1
   ext n
   simp only [higherOrderBernoulli_def, hurwitzMul_eq_sum_cast, map_sum, map_mul, map_natCast,
@@ -195,9 +195,30 @@ theorem higherOrderBernoulli_eq_sum_eval_zero (a : K) (n : ℕ) :
   rw [higherOrderBernoulli_def]
   simp only [higherOrderBernoulli_eval_zero, Nat.cast_mul, mul_assoc]
 
+/-- The coefficient of `X^i` in the Appell expansion at zero. -/
+theorem coeff_higherOrderBernoulli (a : K) (n i : ℕ) :
+    (higherOrderBernoulli K a n).coeff i =
+      if i ≤ n then (n.choose i : K) * (higherOrderBernoulli K a (n - i)).eval 0 else 0 := by
+  rw [higherOrderBernoulli_eq_sum_eval_zero, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_C_mul_X_pow]
+  by_cases hi : i ≤ n
+  · rw [ite_eq_left hi, sum_eq_single_of_mem (n - i) (mem_range_succ_iff.mpr (Nat.sub_le n i))]
+    · rw [Nat.sub_sub_self hi, ite_eq_left rfl, Nat.choose_symm hi]
+    · intro k hk hne
+      rw [mem_range_succ_iff] at hk
+      exact ite_eq_right (by omega)
+  · rw [ite_eq_right hi]
+    exact sum_eq_zero fun k _ ↦ ite_eq_right (by omega)
+
+/-- The polynomial of index zero is `1` at every order. -/
+@[simp]
+theorem higherOrderBernoulli_index_zero (a : K) : higherOrderBernoulli K a 0 = 1 := by
+  simp [higherOrderBernoulli_def, coeff_zero_eq_constantCoeff_apply,
+    constantCoeff_binomialPow (constantCoeff_bernoulliPowerSeries K)]
+
 /-- The Bernoulli polynomials of order `0` are the powers of `X`. -/
 @[simp]
-theorem higherOrderBernoulli_zero (n : ℕ) :
+theorem _root_.Nat.higherOrderBernoulli_zero (n : ℕ) :
     higherOrderBernoulli K 0 n = Polynomial.X ^ n := by
   refine congrFun (egf_injective (a₂ := fun n ↦ Polynomial.X ^ n) ?_) n
   rw [egf_higherOrderBernoulli, binomialPow_zero, one_mul, ← egf_one, rescale_egf]
@@ -205,7 +226,7 @@ theorem higherOrderBernoulli_zero (n : ℕ) :
 
 /-- The Bernoulli polynomials of order `1` are the Bernoulli polynomials. -/
 @[simp]
-theorem higherOrderBernoulli_one (n : ℕ) :
+theorem _root_.Nat.higherOrderBernoulli_one (n : ℕ) :
     higherOrderBernoulli K 1 n = (Polynomial.bernoulli n).map (algebraMap ℚ K) := by
   refine congrFun (egf_injective (a₂ := fun n ↦ (Polynomial.bernoulli n).map (algebraMap ℚ K)) ?_) n
   rw [egf_higherOrderBernoulli, binomialPow_one (constantCoeff_bernoulliPowerSeries _),
@@ -219,10 +240,12 @@ theorem derivative_higherOrderBernoulli (a : K) (n : ℕ) :
     Polynomial.derivative (higherOrderBernoulli K a n) =
       (n : Polynomial K) * higherOrderBernoulli K a (n - 1) := by
   cases n with
-  | zero => simp [higherOrderBernoulli_def]
+  | zero => simp
   | succ m =>
-    rw [Nat.add_sub_cancel, higherOrderBernoulli_def, higherOrderBernoulli_def, sum_range_succ,
-      Nat.sub_self, pow_zero, mul_one, map_add, Polynomial.derivative_C, add_zero, map_sum, mul_sum]
+    simp only [Nat.add_sub_cancel, higherOrderBernoulli_def]
+    rw [sum_range_succ]
+    simp only [Nat.sub_self, pow_zero, mul_one, map_add, Polynomial.derivative_C, add_zero,
+      map_sum, mul_sum]
     refine sum_congr rfl fun k hk ↦ ?_
     have hk' : m + 1 - k = m - k + 1 := Nat.succ_sub (mem_range_succ_iff.1 hk)
     have h : (m.choose k : Polynomial K) * (m + 1 : ℕ) =
@@ -247,8 +270,9 @@ theorem aeval_add_higherOrderBernoulli_add {A : Type*} [CommRing A] [Algebra K A
     (fun k ↦ aeval y (higherOrderBernoulli K b k))]
   refine congrFun (egf_injective (a₁ := fun n ↦ aeval (x + y) (higherOrderBernoulli K (a + b) n))
     ?_) n
-  rw [← egf_mul_egf, egf_aeval_higherOrderBernoulli, egf_aeval_higherOrderBernoulli,
-    egf_aeval_higherOrderBernoulli, binomialPow_add (constantCoeff_bernoulliPowerSeries A),
+  rw [← egf_mul_egf]
+  simp only [egf_aeval_higherOrderBernoulli]
+  rw [binomialPow_add (constantCoeff_bernoulliPowerSeries A),
     ← exp_mul_exp_eq_exp_add, mul_mul_mul_comm]
 
 /-- The addition formula of the Bernoulli polynomials of higher order at points of `K`. -/
@@ -268,8 +292,9 @@ theorem higherOrderBernoulli_comp_X_add_one_sub (a : K) (n : ℕ) :
     (a₁ := fun n ↦ (higherOrderBernoulli K a n).comp (Polynomial.X + 1))
     (a₂ := (fun n : ℕ ↦ (n : Polynomial K) * higherOrderBernoulli K (a - 1) (n - 1)) +
       higherOrderBernoulli K a) ?_) n
-  rw [egf_add, ← X_mul_egf, egf_higherOrderBernoulli_comp, egf_higherOrderBernoulli,
-    egf_higherOrderBernoulli, ← exp_mul_exp_eq_exp_add, rescale_one, RingHom.id_apply]
+  rw [egf_add, ← X_mul_egf]
+  simp only [egf_higherOrderBernoulli_comp, egf_higherOrderBernoulli,
+    ← exp_mul_exp_eq_exp_add, rescale_one, RingHom.id_apply]
   linear_combination rescale Polynomial.X (exp (Polynomial K)) *
     binomialPow_bernoulliPowerSeries_mul_exp_sub_one (Polynomial K) a
 
@@ -280,9 +305,10 @@ theorem higherOrderBernoulli_comp_neg_X (a : K) (n : ℕ) :
   refine congrFun (egf_injective (a₁ := fun n ↦ (higherOrderBernoulli K a n).comp (-Polynomial.X))
     (a₂ := fun n ↦ (-1) ^ n * (higherOrderBernoulli K a n).comp (Polynomial.X + C a)) ?_) n
   have hexp := rescale_exp_mul_rescale_neg_exp (C a)
-  rw [← rescale_egf, egf_higherOrderBernoulli_comp, egf_higherOrderBernoulli_comp, map_mul,
-    rescale_neg_one_binomialPow_bernoulliPowerSeries, rescale_rescale, mul_neg_one, neg_add,
-    ← exp_mul_exp_eq_exp_add, Polynomial.algebraMap_eq]
+  rw [← rescale_egf]
+  simp only [egf_higherOrderBernoulli_comp]
+  rw [map_mul, rescale_neg_one_binomialPow_bernoulliPowerSeries, rescale_rescale]
+  simp only [mul_neg_one, neg_add, ← exp_mul_exp_eq_exp_add, Polynomial.algebraMap_eq]
   linear_combination -(bernoulliPowerSeries (Polynomial K)).binomialPow a *
     rescale (-Polynomial.X) (exp (Polynomial K)) * hexp
 
@@ -303,24 +329,25 @@ theorem mul_higherOrderBernoulli_add_one (a : K) (n : ℕ) :
   have hder := X_mul_derivative_binomialPow_bernoulliPowerSeries (Polynomial K) a
   have hsub := binomialPow_bernoulliPowerSeries_mul_exp_sub_one (Polynomial K) (a + 1)
   rw [add_sub_cancel_right] at hsub
-  rw [egf_add, egf_add, egf_smul, egf_smul, egf_smul, ← X_mul_egf, ← X_mul_derivative_egf,
-    egf_higherOrderBernoulli, egf_higherOrderBernoulli, X_mul_derivative_mul, derivative_rescale,
-    derivative_exp, hder]
+  simp only [egf_add, egf_smul]
+  rw [← X_mul_egf, ← X_mul_derivative_egf]
+  simp only [egf_higherOrderBernoulli]
+  rw [X_mul_derivative_mul, derivative_rescale, derivative_exp, hder]
   simp only [smul_eq_C_mul, Algebra.smul_def, PowerSeries.algebraMap_apply, map_sub,
     Polynomial.algebraMap_eq]
   linear_combination -PowerSeries.C (C a) * rescale Polynomial.X (exp (Polynomial K)) * hsub
 
 /-- The **Bernoulli polynomial of order `n + 1` and index `n`**:
 `B_n^{(n+1)} = (X - 1)(X - 2) ⋯ (X - n)`. -/
-theorem higherOrderBernoulli_natCast_succ_self (n : ℕ) :
+theorem _root_.Nat.higherOrderBernoulli_natCast_succ_self (n : ℕ) :
     higherOrderBernoulli K ((n + 1 : ℕ) : K) n =
       (descPochhammer K n).comp (Polynomial.X - 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
     have h := mul_higherOrderBernoulli_add_one ((n + 1 : ℕ) : K) (n + 1)
-    rw [sub_self, map_zero, zero_mul, zero_add, Nat.add_sub_cancel, ih, Polynomial.C_eq_natCast,
-      mul_assoc] at h
+    simp only [sub_self, map_zero, zero_mul, zero_add, Nat.add_sub_cancel] at h
+    rw [ih, Polynomial.C_eq_natCast, mul_assoc] at h
     -- cancel the factor `n + 1`
     have h' := congrArg (((n + 1 : ℕ) : ℚ)⁻¹ • ·) h
     simp only [inv_natCast_smul_natCast_mul n.succ_ne_zero] at h'
