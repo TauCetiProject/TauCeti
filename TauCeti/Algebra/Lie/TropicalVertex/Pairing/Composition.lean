@@ -51,15 +51,19 @@ variable {R Γ Λ Γ' Λ' Γ'' Λ'' : Type*} [CommRing R]
 
 /-- The identity pairing induces the inclusion into the ambient tropical vertex Lie algebra. -/
 @[simp]
+theorem toLieHom_gradedLieHom_id [DecidableEq Γ] :
+    (id d ρ U).gradedLieHom.toLieHom = (characterSubalgebra d ρ U).incl := by
+  apply characterSubalgebra_lieHom_ext
+  intro n m
+  rw [GradedLieHom.coe_toLieHom, gradedLieHom_restrictedSingle, LieSubalgebra.coe_incl,
+    coe_restrictedSingle]
+  exact single_congr d ρ (by simp) (by simp)
+
+/-- The ambient Lie map of the identity pairing sends a character to its underlying element. -/
+@[simp]
 theorem gradedLieHom_id_apply [DecidableEq Γ] (x : characterSubalgebra d ρ U) :
-    (id d ρ U).gradedLieHom x = x.val := by
-  have he : (id d ρ U).gradedLieHom.toLieHom = (characterSubalgebra d ρ U).incl := by
-    apply characterSubalgebra_lieHom_ext
-    intro n m
-    rw [GradedLieHom.coe_toLieHom, gradedLieHom_restrictedSingle, LieSubalgebra.coe_incl,
-      coe_restrictedSingle]
-    exact single_congr d ρ (by simp) (by simp)
-  exact LieHom.congr_fun he x
+    (id d ρ U).gradedLieHom x = x.val :=
+  LieHom.congr_fun toLieHom_gradedLieHom_id x
 
 /-- The identity pairing acts as the identity on the selected character domain. -/
 @[simp]
