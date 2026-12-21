@@ -68,7 +68,8 @@ applies, and with right inverses of the linearized operators along `w_R` bounded
 `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_`
 `cappedDomain`) says that the `w_k` are eventually the solutions which the gluing construction
 attaches to small kernel elements (in the same namespace,
-`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto`).
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_`
+`cappedLimit`).
 The right inverses exist when `u` and `v` are regular (`TauCeti.SymplecticForm.`
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`).
 
@@ -82,7 +83,8 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_cappedDomain_`
   `of_tendsto`: the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)`.
-* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto`:
+* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_`
+  `cappedLimit`:
   capped surfaces converging to a configuration broken at the recentred
   output end are eventually glued solutions.
 
@@ -457,7 +459,7 @@ Then there is `r > 0` such that for every `ε > 0` and every large `k` the class
 most `C₁`, `w_{R_k} + ξ` solves the Floer equation, and `ξ` is the only solution of norm at most
 `r` with that kernel component: `w_k` is eventually a glued solution. -/
 theorem
-exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto
+exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedLimit
     {H : Puncture → ℝ → V → ℝ}
     (hH : ∀ r ∈ ({inf, one} : Set Puncture), ContDiff ℝ 3 (uncurry (H r)))
     (hHper : ∀ r ∈ ({inf, one} : Set Puncture), Periodic (H r) 1) {L c : ℝ} (hL : 2 ≤ L)
