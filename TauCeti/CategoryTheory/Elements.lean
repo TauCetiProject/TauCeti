@@ -24,7 +24,9 @@ of the total arrows of `C` and the total space, along the source and the anchor
 topology of action categories of families in `TauCeti.Topology.CategoryTheory.Elements.Basic`.
 
 An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
-of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`).
+of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`); for
+instance the identity of `Z` for the corepresentable functor `Hom(Z, -)`
+(`CategoryTheory.Functor.Elements.isInitialCoyonedaObj`).
 
 ## References
 
@@ -120,6 +122,13 @@ noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
     (fun e f ↦ by
       apply Functor.Elements.hom_ext
       exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
+
+open Limits Opposite in
+/-- The identity of `Z` is an initial element of the corepresentable functor `Hom(Z, -)`. This is
+the analogue for `coyoneda` of Mathlib's
+`CategoryTheory.Functor.Elements.isInitialShrinkCoyonedaObj`. -/
+def isInitialCoyonedaObj (Z : C) : IsInitial ((coyoneda.obj (op Z)).elementsMk Z (𝟙 Z)) :=
+  isInitialOfCorepresentableBy (Functor.corepresentableByEquiv.symm (Iso.refl _))
 
 end Initial
 

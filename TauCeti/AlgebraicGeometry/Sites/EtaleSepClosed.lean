@@ -40,6 +40,10 @@ from Mathlib's theory of local sites.
   geometric point `s` is its sections over `s`.
 * `AlgebraicGeometry.Scheme.isLocalSite_smallEtaleTopology`: the small étale site of a separably
   closed field is a local site.
+* `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_of_isSepClosed`,
+  `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_over_of_isSepClosed`: the same holds for
+  `Spec Ω` in the big étale site, and for a geometric point `Spec Ω ⟶ X` in the big étale site of
+  `X`.
 * `AlgebraicGeometry.Scheme.pointSmallEtaleIdSheafFiberIso`: the stalk at the geometric point of
   `Spec Ω` is the global sections functor.
 * `AlgebraicGeometry.Scheme.isEquivalence_constantSheaf`,
@@ -185,6 +189,24 @@ instance isLocalSite_smallEtaleTopology :
     let e := terminalIsoIsTerminal (Etale.mkIdTerminal (Spec (.of Ω)))
     rw [← Sieve.id_mem_iff_eq_top, ← e.hom_inv_id]
     exact R.downward_closed (mem_of_mem_smallEtaleTopology (𝟙 _) hR e.inv) _
+
+/-- **Étale covers of a separably closed field split.** The only covering sieve of `Spec Ω` in
+the big étale topology is the maximal sieve. -/
+theorem eq_top_of_mem_etaleTopology_of_isSepClosed (S : Sieve (Spec (.of Ω)))
+    (hS : S ∈ etaleTopology (Spec (.of Ω))) : S = ⊤ := by
+  -- Mathlib's point `geometricFiber Ω` of the étale site lifts `𝟙 (Spec Ω)` to a member of `S`.
+  obtain ⟨Y, f, hf, y, hy⟩ := (geometricFiber Ω).jointly_surjective S hS (𝟙 (Spec (.of Ω)))
+  rw [← Sieve.id_mem_iff_eq_top, ← show y ≫ f = 𝟙 _ from hy]
+  exact S.downward_closed hf y
+
+/-- **Étale covers of a geometric point split over any base.** For a morphism
+`t : Spec Ω ⟶ X`, the only covering sieve of `t` in the étale topology on schemes over `X` is the
+maximal sieve. -/
+theorem eq_top_of_mem_etaleTopology_over_of_isSepClosed {X : Scheme.{u}} (t : Spec (.of Ω) ⟶ X)
+    (R : Sieve (Over.mk t)) (hR : R ∈ (etaleTopology.over X) (Over.mk t)) : R = ⊤ := by
+  rw [GrothendieckTopology.mem_over_iff] at hR
+  rw [← (Sieve.overEquiv _).symm_apply_apply R,
+    eq_top_of_mem_etaleTopology_of_isSepClosed Ω _ hR, OrderIso.map_top]
 
 /-- The geometric point `𝟙 (Spec Ω)` alone is a conservative family of points of the small
 étale site of `Spec Ω`. -/
