@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.CategoryTheory.Equivalence.ChangeInverse
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.OfPseudofunctor
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification.Universal
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Universal
+import Mathlib.CategoryTheory.Whiskering
 
 /-!
 # The universal property of the stackification of a pseudofunctor
@@ -199,17 +199,21 @@ lemma toStackificationOfPseudofunctorCompLiftIso_hom_naturality (α : ψ ⟶ φ)
   -- On objects, precomposition by the unit is definitionally composition with it.
   rfl
 
+/-- The canonical extension preserves identity modifications. -/
 @[simp]
 lemma stackificationOfPseudofunctorLiftMap_id (ψ : F ⟶ G) :
     stackificationOfPseudofunctorLiftMap.{w, v', u'} J (𝟙 ψ) =
       𝟙 (stackificationOfPseudofunctorLift.{w, v', u'} J ψ) := by
   apply (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).map_injective
   rw [CategoryTheory.Functor.map_id, precomp_map]
+  -- On objects the action of precomposition by the unit is definitionally composition with it.
+  -- Rewriting just the object of the identity would change the type of the dependent equality.
   change _ = 𝟙 (toStackificationOfPseudofunctor.{w, v', u'} J F ≫
     stackificationOfPseudofunctorLift.{w, v', u'} J ψ)
   apply (cancel_mono (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom).1
   rw [toStackificationOfPseudofunctorCompLiftIso_hom_naturality, Category.comp_id, Category.id_comp]
 
+/-- The canonical extension preserves composition of modifications. -/
 @[simp]
 lemma stackificationOfPseudofunctorLiftMap_comp (α : ψ ⟶ φ) (β : φ ⟶ χ) :
     stackificationOfPseudofunctorLiftMap.{w, v', u'} J (α ≫ β) =
@@ -217,6 +221,8 @@ lemma stackificationOfPseudofunctorLiftMap_comp (α : ψ ⟶ φ) (β : φ ⟶ χ
         stackificationOfPseudofunctorLiftMap.{w, v', u'} J β := by
   apply (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).map_injective
   rw [Functor.map_comp, precomp_map, precomp_map, precomp_map]
+  -- View the composite as a composition of modifications between strong transformations
+  -- composed with the unit, which are definitionally the objects of precomposition.
   change _ = (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
     stackificationOfPseudofunctorLiftMap.{w, v', u'} J α) ≫
       (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
@@ -246,11 +252,13 @@ def stackificationOfPseudofunctorLiftFunctor :
     map_id := stackificationOfPseudofunctorLiftMap_id.{w, v', u'} J
     map_comp := stackificationOfPseudofunctorLiftMap_comp.{w, v', u'} J }
 
+/-- On objects, the extension functor is the canonical lift of a strong transformation. -/
 @[simp]
 lemma stackificationOfPseudofunctorLiftFunctor_obj (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).obj ψ =
       stackificationOfPseudofunctorLift.{w, v', u'} J ψ := (rfl)
 
+/-- On morphisms, the extension functor is the canonical lift of a modification. -/
 @[simp]
 lemma stackificationOfPseudofunctorLiftFunctor_map {ψ φ : F ⟶ G} (α : ψ ⟶ φ) :
     (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).map α =
@@ -268,7 +276,9 @@ def stackificationOfPseudofunctorUniversal :
   let ε : L ⋙ e.functor ≅ 𝟭 (F ⟶ G) := NatIso.ofComponents
     (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J)
     (fun α ↦ toStackificationOfPseudofunctorCompLiftIso_hom_naturality.{w, v', u'} J α)
-  e.changeInverse (Iso.compInverseIso (H := e) (G := L) ε.symm)
+  CategoryTheory.Equivalence.mk e.functor L
+    (e.unitIso ≪≫ CategoryTheory.Functor.isoWhiskerLeft e.functor
+      (Iso.compInverseIso (H := e) (G := L) ε.symm)) ε
 
 /-- The functor of `stackificationOfPseudofunctorUniversal` is precomposition with the unit. -/
 @[simp]
@@ -276,6 +286,7 @@ lemma stackificationOfPseudofunctorUniversal_functor :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).functor =
       precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F) := (rfl)
 
+/-- The inverse of precomposition is the canonical extension functor. -/
 @[simp]
 lemma stackificationOfPseudofunctorUniversal_inverse :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse =
@@ -285,28 +296,37 @@ lemma stackificationOfPseudofunctorUniversal_inverse :
 @[simp]
 lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitIso.app ψ =
-      eqToIso (by rw [stackificationOfPseudofunctorUniversal_inverse,
-        stackificationOfPseudofunctorUniversal_functor]; rfl) ≪≫
+      eqToIso (by simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
+        stackificationOfPseudofunctorUniversal_functor, precomp_obj,
+        stackificationOfPseudofunctorLiftFunctor_obj]) ≪≫
         toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
-  unfold stackificationOfPseudofunctorUniversal
-  rw [CategoryTheory.Equivalence.changeInverse_compInverseIso_counitIso]
+  -- The constructor stores the given counit, and its component is the corresponding
+  -- component of NatIso.ofComponents. The composite evaluates to the canonical lift
+  -- composed with the unit, so the object transport is reflexive.
+  change toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ = Iso.refl _ ≪≫ _
   exact (Iso.refl_trans _).symm
 
+/-- The forward counit component is the restriction map of the canonical lift. -/
 @[reassoc, simp]
 lemma stackificationOfPseudofunctorUniversal_counit_app (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counit.app ψ =
-      eqToHom (by rw [stackificationOfPseudofunctorUniversal_inverse,
-        stackificationOfPseudofunctorUniversal_functor]; rfl) ≫
-        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom :=
-  congrArg Iso.hom (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
+      eqToHom (by simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
+        stackificationOfPseudofunctorUniversal_functor, precomp_obj,
+        stackificationOfPseudofunctorLiftFunctor_obj]) ≫
+        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom := by
+  simpa only [Iso.app_hom, Iso.trans_hom, eqToIso.hom] using
+    congrArg Iso.hom (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
 
+/-- The inverse counit component is the inverse of the restriction comparison. -/
 @[reassoc, simp]
 lemma stackificationOfPseudofunctorUniversal_counitInv_app (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitInv.app ψ =
       (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).inv ≫
-        eqToHom (by rw [stackificationOfPseudofunctorUniversal_inverse,
-        stackificationOfPseudofunctorUniversal_functor]; rfl) :=
-  congrArg Iso.inv (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
+        eqToHom (by simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
+        stackificationOfPseudofunctorUniversal_functor, precomp_obj,
+        stackificationOfPseudofunctorLiftFunctor_obj]) := by
+  simpa only [Iso.app_inv, Iso.trans_inv, eqToIso.inv] using
+    congrArg Iso.inv (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
 
 section Equivalence
 

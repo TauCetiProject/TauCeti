@@ -49,6 +49,7 @@ def stackification : StackInGroupoids.{u} where
 
 namespace stackification
 
+/-- The underlying pseudofunctor is the site-level stackification for the fppf topology. -/
 @[simp]
 theorem toSchPseudofunctor_eq :
     (stackification F).toSchPseudofunctor =
@@ -64,7 +65,7 @@ instance isLocallyEssSurj_η : (η F).IsLocallyEssSurj Scheme.fppfTopology :=
 
 /-- The Isom presheaf between images of two objects is the fppf sheafification of their
 original Isom presheaf on the slice over the base scheme. -/
-def isomSheafify {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
+def sheafifyIsomIso {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
     sheafify (Scheme.fppfTopology.over T) (F.isomSubfunctor M N).toFunctor ≅
       ((stackification F).toSchPseudofunctor.isomSubfunctor
         (((η F).app (.mk (op T))).toFunctor.obj M)
@@ -73,9 +74,9 @@ def isomSheafify {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
 
 /-- The Isom comparison extends the map on isomorphisms induced by the unit. -/
 @[reassoc (attr := simp)]
-lemma toSheafify_isomSheafify_hom {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
+lemma toSheafify_sheafifyIsomIso_hom {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
     toSheafify (Scheme.fppfTopology.over T) (F.isomSubfunctor M N).toFunctor ≫
-      (isomSheafify F M N).hom = (η F).isomMap M N :=
+      (sheafifyIsomIso F M N).hom = (η F).isomMap M N :=
   Stack.toSheafify_stackificationOfPseudofunctorIsomIso_hom.{u, u, u + 1} _ F M N
 
 /-- Restricting along the unit is an equivalence on maps and modifications into any
@@ -84,6 +85,7 @@ def universal (X : StackInGroupoids.{u}) :
     ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) ≌ (F ⟶ X.toSchPseudofunctor) :=
   Stack.stackificationOfPseudofunctorUniversal.{u, u, u + 1} _ F X.toSchPseudofunctor
 
+/-- The forward functor restricts along the unit. -/
 @[simp]
 lemma universal_functor (X : StackInGroupoids.{u}) :
     (universal F X).functor = precomp X.toSchPseudofunctor (η F) :=
@@ -114,14 +116,17 @@ def liftFunctor :
     (F ⟶ X.toSchPseudofunctor) ⥤ ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :=
   Stack.stackificationOfPseudofunctorLiftFunctor.{u, u, u + 1} Scheme.fppfTopology F _
 
+/-- The object map extends a morphism along the unit. -/
 @[simp]
 lemma liftFunctor_obj (ψ : F ⟶ X.toSchPseudofunctor) :
     (liftFunctor F X).obj ψ = lift ψ := (rfl)
 
+/-- The morphism map extends a modification along the unit. -/
 @[simp]
 lemma liftFunctor_map (α : ψ ⟶ φ) :
     (liftFunctor F X).map α = liftMap α := (rfl)
 
+/-- The inverse functor is the canonical extension functor. -/
 @[simp]
 lemma universal_inverse :
     (universal F X).inverse = liftFunctor F X :=
@@ -131,25 +136,32 @@ lemma universal_inverse :
 @[simp]
 lemma universal_counitIso_app (ψ : F ⟶ X.toSchPseudofunctor) :
     (universal F X).counitIso.app ψ =
-      eqToIso (by rw [universal_inverse, universal_functor]; rfl) ≪≫ ηCompLiftIso ψ :=
+      eqToIso (by simp only [Functor.comp_obj, universal_inverse, liftFunctor_obj,
+        universal_functor, precomp_obj]) ≪≫ ηCompLiftIso ψ :=
   Stack.stackificationOfPseudofunctorUniversal_counitIso_app.{u, u, u + 1} Scheme.fppfTopology ψ
 
+/-- The forward counit component restricts the canonical lift along the unit. -/
 @[reassoc, simp]
 lemma universal_counit_app (ψ : F ⟶ X.toSchPseudofunctor) :
     (universal F X).counit.app ψ =
-      eqToHom (by rw [universal_inverse, universal_functor]; rfl) ≫ (ηCompLiftIso ψ).hom :=
+      eqToHom (by simp only [Functor.comp_obj, universal_inverse, liftFunctor_obj,
+        universal_functor, precomp_obj]) ≫ (ηCompLiftIso ψ).hom :=
   Stack.stackificationOfPseudofunctorUniversal_counit_app.{u, u, u + 1} Scheme.fppfTopology ψ
 
+/-- The inverse counit component is the inverse of the restriction comparison. -/
 @[reassoc, simp]
 lemma universal_counitInv_app (ψ : F ⟶ X.toSchPseudofunctor) :
     (universal F X).counitInv.app ψ =
-      (ηCompLiftIso ψ).inv ≫ eqToHom (by rw [universal_inverse, universal_functor]; rfl) :=
+      (ηCompLiftIso ψ).inv ≫ eqToHom (by simp only [Functor.comp_obj, universal_inverse,
+        liftFunctor_obj, universal_functor, precomp_obj]) :=
   Stack.stackificationOfPseudofunctorUniversal_counitInv_app.{u, u, u + 1} Scheme.fppfTopology ψ
 
+/-- Extension preserves identity modifications. -/
 @[simp]
 lemma liftMap_id (ψ : F ⟶ X.toSchPseudofunctor) : liftMap (𝟙 ψ) = 𝟙 (lift ψ) :=
   Stack.stackificationOfPseudofunctorLiftMap_id.{u, u, u + 1} Scheme.fppfTopology ψ
 
+/-- Extension preserves composition of modifications. -/
 @[simp]
 lemma liftMap_comp (α : ψ ⟶ φ) (β : φ ⟶ χ) : liftMap (α ≫ β) = liftMap α ≫ liftMap β :=
   Stack.stackificationOfPseudofunctorLiftMap_comp.{u, u, u + 1} Scheme.fppfTopology α β
