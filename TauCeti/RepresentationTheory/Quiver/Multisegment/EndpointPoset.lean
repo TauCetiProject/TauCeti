@@ -175,23 +175,30 @@ theorem matchingNumber_le_iff {k : ℕ} :
   obtain ⟨E, hE, hcard⟩ := exists_isSplitMatching_card_eq_matchingNumber q
   exact hcard ▸ h E hE
 
+/-- The antichain width of the endpoint order is the antichain width of all labels. -/
+theorem antichainWidth_eq_antichainWidth (q : Multisegment) :
+    antichainWidth q = (univ : Finset (Fin q.card)).antichainWidth (endpointBefore q) :=
+  le_antisymm
+    (antichainWidth_le_iff.2 fun _ hA =>
+      Finset.card_le_antichainWidth (subset_univ _) hA)
+    (Finset.antichainWidth_le_iff.2 fun _ _ hA => card_le_antichainWidth hA)
+
+/-- The matching number of the endpoint order is the order matching number of all labels. -/
+theorem matchingNumber_eq_orderMatchingNumber (q : Multisegment) :
+    matchingNumber q = (univ : Finset (Fin q.card)).orderMatchingNumber (endpointBefore q) :=
+  le_antisymm
+    (matchingNumber_le_iff.2 fun _ hE =>
+      card_le_orderMatchingNumber (isSplitMatching_iff_isOrderMatching.1 hE))
+    (orderMatchingNumber_le_iff.2 fun _ hE =>
+      card_le_matchingNumber (isSplitMatching_iff_isOrderMatching.2 hE))
+
 /-- The matching number and the antichain width of the endpoint order add up to the number of
 occurrences. -/
 theorem matchingNumber_add_antichainWidth (q : Multisegment) :
     matchingNumber q + antichainWidth q = q.card := by
-  refine le_antisymm ?_ ?_
-  · obtain ⟨E, hE, hEcard⟩ := exists_isSplitMatching_card_eq_matchingNumber q
-    obtain ⟨A, hA, hAcard⟩ := exists_isAntichain_card_eq_antichainWidth q
-    simpa [← hEcard, ← hAcard, add_comm] using
-      (isSplitMatching_iff_isOrderMatching.1 hE).card_add_card_le_of_isAntichain
-        (subset_univ A) hA
-  · obtain ⟨A, C, -, hA, hC, hdisj, hcov, hAC⟩ :=
-      (univ : Finset (Fin q.card)).exists_isAntichain_chainPartition (endpointBefore q)
-    obtain ⟨E, hE, hEC⟩ := exists_isOrderMatching_of_chainPartition hC hdisj hcov
-    rw [card_univ, Fintype.card_fin] at hEC
-    have := card_le_antichainWidth hA
-    have := card_le_matchingNumber (isSplitMatching_iff_isOrderMatching.2 hE)
-    omega
+  rw [matchingNumber_eq_orderMatchingNumber, antichainWidth_eq_antichainWidth]
+  simpa using (univ : Finset (Fin q.card)).orderMatchingNumber_add_antichainWidth
+    (endpointBefore q)
 
 /-- The antichain width is at most the number of occurrences. -/
 theorem antichainWidth_le_card (q : Multisegment) : antichainWidth q ≤ q.card := by
