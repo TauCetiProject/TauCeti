@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Order
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The secular equation of a spike outside the semicircle support
@@ -396,14 +397,6 @@ variable {ι : ℕ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)
   {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {u : ∀ k, ι k → ℂ}
 
 include hH in
-/-- If the top of the spectrum tends to `2`, eventually every eigenvalue lies below any `y > 2`. -/
-private theorem eventually_forall_eigenvalues_lt
-    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2)) {y : ℝ} (hy : 2 < y) :
-    ∀ᶠ k in atTop, ∀ j, (hH k).eigenvalues j < y := by
-  filter_upwards [h2.eventually (gt_mem_nhds hy)] with k hk j
-  exact (le_ciSup (Finite.bddAbove_range _) j).trans_lt hk
-
-include hH in
 /-- **The isotropic law above the edge.** If the top of the spectrum tends to `2` and the isotropic
 resolvent tends to the semicircle transform in the upper half-plane, then the secular sum at every
 real `x > 2` tends to the real transform `m(x)`. -/
@@ -416,7 +409,7 @@ private theorem tendsto_secSum (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
       (𝓝 (resolventTransform (semicircleReal 0 1) x)) := by
   set δ := (x - 2) / 2
   have hδ : 0 < δ := by simp only [δ]; linarith
-  have hev := eventually_forall_eigenvalues_lt hH h2 (show 2 < x - δ by simp only [δ]; linarith)
+  have hev := eventually_forall_lt_of_tendsto_ciSup h2 (show 2 < x - δ by simp only [δ]; linarith)
   -- Approach `x` from the upper half-plane along `z l = x + i / (l + 1)`.
   set z : ℕ → ℂ := fun l ↦ (x : ℂ) + ((1 / ((l : ℝ) + 1) : ℝ) : ℂ) * I
   have hzim (l : ℕ) : 0 < (z l).im := by
@@ -470,7 +463,7 @@ private theorem tendsto_secSum₂ (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
   set m : ℝ → ℝ := resolventTransform (semicircleReal 0 1)
   set δ := (x - 2) / 2
   have hδ : 0 < δ := by simp only [δ]; linarith
-  have hev := eventually_forall_eigenvalues_lt hH h2 (show 2 < x - δ by simp only [δ]; linarith)
+  have hev := eventually_forall_lt_of_tendsto_ciSup h2 (show 2 < x - δ by simp only [δ]; linarith)
   -- Compare with the difference quotients of the secular sum at the steps `h l = 1 / (l + 1)`.
   set h : ℕ → ℝ := fun l ↦ 1 / ((l : ℝ) + 1)
   have hh (l : ℕ) : 0 < h l := by positivity
@@ -518,7 +511,7 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec (hu : ∀ k, ∑ i, ‖u k i
   -- Beyond a point `y > 2` where `1 + θ m(y) > 0`, eventually no eigenvalue survives.
   have hupper {y : ℝ} (hy : 2 < y) (hpos : 0 < 1 + θ * m y) :
       ∀ᶠ k in atTop, ⨆ j, (hB k).eigenvalues j < y := by
-    filter_upwards [eventually_forall_eigenvalues_lt hH h2 hy,
+    filter_upwards [eventually_forall_lt_of_tendsto_ciSup h2 hy,
       (hsec hy).eventually (lt_mem_nhds hpos)] with k hk hk'
     have := hne k
     exact Finite.ciSup_lt_iff.2 fun j ↦
@@ -533,7 +526,7 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec (hu : ∀ k, ∑ i, ‖u k i
       have hneg : 1 + θ * m y < 0 :=
         (one_add_mul_resolventTransform_semicircleReal_neg_iff (hedge hy2)).2
           ⟨by simpa using hθ1, by rw [hρ]; simp only [y]; linarith [max_lt hb h2ρ]⟩
-      filter_upwards [eventually_forall_eigenvalues_lt hH h2 hy2,
+      filter_upwards [eventually_forall_lt_of_tendsto_ciSup h2 hy2,
         (hsec hy2).eventually (gt_mem_nhds hneg)] with k hk hk'
       obtain ⟨j, hj⟩ := (hH k).exists_lt_eigenvalues_add_smul_vecMulVec θ (u k) hk hk' (hB k)
       exact hby.trans (hj.trans_le (le_ciSup (Finite.bddAbove_range _) j))
@@ -589,7 +582,7 @@ theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i�
       exact hk''.trans_le (secSum₂_le_secSum₂ (hH k) (u k) hk hk'.le)
     · obtain ⟨y, hby, hy⟩ := (((hcont.eventually (gt_mem_nhds hb)).filter_mono
         nhdsWithin_le_nhds).and (Ioo_mem_nhdsLT h2ρ)).exists
-      filter_upwards [eventually_forall_eigenvalues_lt hH h2 hy.1,
+      filter_upwards [eventually_forall_lt_of_tendsto_ciSup h2 hy.1,
         hμ.eventually (lt_mem_nhds hy.2),
         (tendsto_secSum₂ hH hu h2 hiso hy.1).eventually (gt_mem_nhds hby)] with k hk hk' hk''
       exact (secSum₂_le_secSum₂ (hH k) (u k) hk hk'.le).trans_lt hk''
