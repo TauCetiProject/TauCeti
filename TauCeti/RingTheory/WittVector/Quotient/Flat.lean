@@ -30,18 +30,6 @@ namespace WittVector
 variable {p : ℕ} [Fact p.Prime] {k R : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
   [CommRing R]
 
-private theorem exists_modPEquiv (θ : WittVector p k →+* R) (hθ : Function.Surjective θ)
-    {I : Ideal k} (hI : (RingHom.ker θ).map constantCoeff = I) :
-    ∃ e : ModP R p ≃+* k ⧸ I, ∀ w : WittVector p k,
-      e (Ideal.Quotient.mk _ (θ w)) = Ideal.Quotient.mk I (w.coeff 0) := by
-  subst I
-  let e : ModP R p ≃+* ModP (WittVector p k ⧸ RingHom.ker θ) p :=
-    Ideal.quotientEquiv _ _ (RingHom.quotientKerEquivOfSurjective hθ).symm
-      (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
-  refine ⟨e.trans (RingHom.ker θ).wittVectorQuotientPEquiv, fun w ↦ ?_⟩
-  rw [RingEquiv.trans_apply, Ideal.quotientEquiv_mk,
-    RingHom.quotientKerEquivOfSurjective_symm_apply, Ideal.wittVectorQuotientPEquiv_mk_mk]
-
 variable {S T : Type*} [CommRing S] [CharP S p] [PerfectRing S p] [CommRing T]
 
 /-- A map of Witt vector quotients is faithfully flat modulo `p` if the induced map of
@@ -52,15 +40,16 @@ theorem faithfullyFlat_modP_map (θ : WittVector p k →+* R) (φ : WittVector p
     (f : k →+* S) (q : R →+* T) (hq : q.comp θ = φ.comp (WittVector.map f))
     {hf : I ≤ J.comap f} (hflat : (Ideal.quotientMap J f hf).FaithfullyFlat) :
     (ModP.map p q).FaithfullyFlat := by
-  obtain ⟨e, he⟩ := exists_modPEquiv θ hθ hI
-  obtain ⟨d, hd⟩ := exists_modPEquiv φ hφ hJ
+  let e : ModP R p ≃+* k ⧸ I := quotientPEquivOfSurjective θ hθ hI
+  let d : ModP T p ≃+* S ⧸ J := quotientPEquivOfSurjective φ hφ hJ
   have h : ModP.map p q = d.symm.toRingHom.comp
       ((Ideal.quotientMap J f hf).comp e.toRingHom) := by
     refine Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ ?_
     obtain ⟨w, rfl⟩ := hθ x
     simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
     rw [RingEquiv.eq_symm_apply, ModP.map_mk, ← RingHom.comp_apply q θ, hq, RingHom.comp_apply,
-      hd, map_coeff, he, Ideal.quotientMap_mk]
+      quotientPEquivOfSurjective_mk, map_coeff, quotientPEquivOfSurjective_mk,
+      Ideal.quotientMap_mk]
   rw [h]
   exact .comp (.comp (.of_bijective e.bijective) hflat) (.of_bijective d.symm.bijective)
 

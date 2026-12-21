@@ -61,8 +61,9 @@ theorem exists_perfectoidization_of_surjective :
 
 /-- **Surjectivity on perfectoidizations** in the proof of Bhatt–Scholze, Theorem 11.1.
 Any map of integral perfectoid rings induced by a surjective ring homomorphism is surjective. -/
-theorem surjective_perfectoidization_map {j : B →+* D} (hj : IsPerfectoidization.{u} p j)
-    {f : C →+* D} (h : f.comp i = j.comp q) : Function.Surjective f := by
+theorem surjective_of_isPerfectoidization_of_comp_eq {j : B →+* D}
+    (hj : IsPerfectoidization.{u} p j) {f : C →+* D} (h : f.comp i = j.comp q) :
+    Function.Surjective f := by
   obtain ⟨E, _, _, j', f', h', hf', hu⟩ := exists_perfectoidization_of_surjective hi hq
   simp only [RingHom.ext_iff, RingHom.comp_apply] at h h'
   have haf : (hu.ringEquiv hj : E →+* D).comp f' = f := hi.hom_ext <| RingHom.ext fun x ↦ by

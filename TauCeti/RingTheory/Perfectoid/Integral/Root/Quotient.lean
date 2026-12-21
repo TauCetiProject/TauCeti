@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-public import TauCeti.RingTheory.Perfectoid.Integral.Root.Factor
+public import TauCeti.RingTheory.AdicCompletion.CompletedQuotient
 import TauCeti.RingTheory.Perfectoid.Integral.Root.Kernel
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Defs
 public import TauCeti.RingTheory.Perfectoid.Integral.Root.Quotient
 import TauCeti.RingTheory.Perfectoid.Integral.Reduced
+import TauCeti.RingTheory.Perfectoid.Integral.Root.Factor
 
 /-!
 # The image of perfectoidization after adjoining roots

@@ -54,6 +54,8 @@ noncomputable def quotQuotEquivQuotMap (I : Ideal (MvPolynomial σ R)) (J : Idea
   change φ (C r) = Ideal.Quotient.mk _ (C (Ideal.Quotient.mk J r))
   simp [φ, g]
 
+/-- The equivalence sends the double class of a polynomial to the class of its reduction
+modulo the coefficient ideal. -/
 @[simp]
 theorem quotQuotEquivQuotMap_mk_mk (I : Ideal (MvPolynomial σ R)) (J : Ideal R)
     (x : MvPolynomial σ R) :

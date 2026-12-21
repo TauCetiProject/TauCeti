@@ -44,7 +44,7 @@ variable {p : ℕ} [Fact p.Prime] {R B C : Type u} [CommRing R] [CommRing B] [Co
 
 /-- **Surjectivity of perfectoidization** (Bhatt–Scholze, Theorem 7.4). The universal map
 from a quotient of an integral perfectoid ring to an integral perfectoid ring is surjective. -/
-theorem surjective_perfectoidization (q : R →+* B) (hq : Function.Surjective q)
+theorem surjective_of_isPerfectoidization (q : R →+* B) (hq : Function.Surjective q)
     (i : B →+* C) (hi : IsPerfectoidization.{u} p i) : Function.Surjective i := by
   let I := RingHom.ker q
   let e : R ⧸ I ≃+* B := RingHom.quotientKerEquivOfSurjective hq
@@ -57,7 +57,7 @@ theorem surjective_perfectoidization (q : R →+* B) (hq : Function.Surjective q
     ext x
     exact ⟨fun ⟨y, hy, h⟩ ↦ ⟨⟨y, hy⟩, h⟩, fun ⟨y, h⟩ ↦ ⟨y, y.property, h⟩⟩
   intro c
-  obtain ⟨b, hb⟩ := surjective_perfectoidization_of_root_cover p I _ (hi.comp_ringEquiv e) a
+  obtain ⟨b, hb⟩ := surjective_of_isPerfectoidization_of_root_cover p I _ (hi.comp_ringEquiv e) a
     ha.isPure r hr hI c
   exact ⟨e b, hb⟩
 
@@ -79,6 +79,6 @@ theorem exists_surjective_perfectoidization (q : R →+* B) (hq : Function.Surje
       (RingHom.ker (q.comp (WittVector.fontaineTheta R p)))
   obtain ⟨C, _, _, i, hi⟩ := exists_perfectoidization_of_wittVector_dvd.{u, max u v} q hq hξ j
     hdiv fun T _ _ _ ↦ hu T
-  exact ⟨C, _, inferInstance, i, surjective_perfectoidization q hq i hi.down, hi.down⟩
+  exact ⟨C, _, inferInstance, i, surjective_of_isPerfectoidization q hq i hi.down, hi.down⟩
 
 end TauCeti.Perfectoid

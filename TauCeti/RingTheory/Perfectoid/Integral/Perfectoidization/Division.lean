@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Perfectoidization by division in Witt vectors

@@ -110,13 +110,13 @@ variable {C' : Type u₂} [CommRing C'] [IsIntegralPerfectoid p C] [IsIntegralPe
 
 /-- Two perfectoidizations of `B` by integral perfectoid rings in the same universe are
 isomorphic, compatibly with the maps from `B`. -/
-@[expose] noncomputable def ringEquiv : C ≃+* C' :=
+noncomputable def ringEquiv : C ≃+* C' :=
   RingEquiv.ofRingHom (h.lift i') (h'.lift i) (h'.hom_ext <| RingHom.ext fun _ ↦ by simp)
     (h.hom_ext <| RingHom.ext fun _ ↦ by simp)
 
 /-- The comparison isomorphism between two perfectoidizations is the induced map. -/
 theorem coe_ringEquiv : (h.ringEquiv h' : C →+* C') = h.lift i' :=
-  rfl
+  (rfl)
 
 /-- The comparison isomorphism between two perfectoidizations commutes with the maps
 from `B`. -/
@@ -134,7 +134,7 @@ theorem ringEquiv_apply (b : B) : h.ringEquiv h' (i b) = i' b :=
 direction. -/
 @[simp]
 theorem ringEquiv_symm : (h.ringEquiv h').symm = h'.ringEquiv h :=
-  rfl
+  (rfl)
 
 end RingEquiv
 

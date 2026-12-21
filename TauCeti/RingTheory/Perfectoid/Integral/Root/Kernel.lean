@@ -10,6 +10,7 @@ import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Range
 import TauCeti.RingTheory.Perfectoid.PreTilt.Roots
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Killing compatible roots in a perfectoid quotient
@@ -64,6 +65,8 @@ private theorem exists_quotient_of_tilt_range [Fact ¬IsUnit (p : A)] [Fact ¬Is
       Ideal.Quotient.eq_zero_iff_mem] at ha
     obtain ⟨y, hy⟩ := mem_span_singleton.mp ha
     obtain ⟨v, rfl⟩ := WittVector.map_surjective i (PreTilt.map p f).rangeRestrict_surjective y
+    -- `i` is the range restriction of `PreTilt.map p f`, so composing with the inclusion of
+    -- the range recovers `PreTilt.map p f` coordinatewise, by definition of `WittVector.map`.
     have he : WittVector.map (PreTilt.map p f) w = WittVector.map (PreTilt.map p f) (ξ * v) :=
       congrArg (WittVector.map (PreTilt.map p f).range.subtype) (hy.trans (map_mul _ _ _).symm)
     rw [RingHom.mem_ker, ← theta_natural, he, theta_natural, map_mul,

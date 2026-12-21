@@ -61,7 +61,7 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
     have hq : q (C P) = 0 := Ideal.Quotient.mk_singleton_self _
     have hb : map q (b j) = map (q.comp C) (a j) := by
       simp only [b, map_add, map_mul, map_teichmuller, hq, teichmuller_zero,
-        zero_mul, add_zero, WittVector.map_comp, RingHom.comp_apply]
+        zero_mul, add_zero, map_map_apply]
     have hd : q ((d j).coeff (n + 1)) = q (C (c j n)) := by
       rw [← map_coeff, ← RingHom.comp_apply q C]
       unfold d c
@@ -85,7 +85,7 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
       | succ n => exact sub_eq_zero.mp ((map_sub f _ _).symm.trans (hf (j, n)))
     refine ⟨f ((b j).coeff 0), map f (z j), ?_⟩
     simp only [d, b, map_sub, map_add, map_mul, map_natCast, map_teichmuller,
-      WittVector.map_comp, RingHom.comp_apply] at he ⊢
+      map_map_apply] at he ⊢
     linear_combination -he
 
 end WittVector

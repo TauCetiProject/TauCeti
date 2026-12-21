@@ -24,6 +24,7 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.map_map_apply`: the pointwise form `W(g) (W(f) w) = W(g ∘ f) w`.
 * `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
   from `R` over `S` to the same Witt vectors over `T`.
 * `WittVector.ghostComponent_map`: `W(f)` commutes with the ghost components.
@@ -40,6 +41,12 @@ variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map (p := p) (g.comp f) = (map g).comp (map f) :=
   RingHom.ext fun _ ↦ ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
+
+/-- Applying `WittVector.map` twice is applying it to the composite:
+`W(g) (W(f) w) = W(g ∘ f) w`. -/
+theorem map_map_apply {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) (w : WittVector p R) :
+    map g (map f w) = map (g.comp f) w :=
+  ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
 
 /-- An `R`-algebra map `S → T` sends the Witt vectors coming from `R` over `S` to the same Witt
 vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. -/

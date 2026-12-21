@@ -47,6 +47,7 @@ noncomputable def untiltQuotientMap : (WittVector p (PreTilt T p) ⧸ span {ξ})
   Ideal.Quotient.lift _ (fontaineTheta T p) fun _ hx ↦
     RingHom.mem_ker.mp ((span_singleton_le_iff_mem _).mpr hξ hx)
 
+/-- The descended map sends the class of a Witt vector to its image under Fontaine's map. -/
 @[simp]
 theorem untiltQuotientMap_mk (w : WittVector p (PreTilt T p)) :
     untiltQuotientMap hξ (Ideal.Quotient.mk _ w) = fontaineTheta T p w :=

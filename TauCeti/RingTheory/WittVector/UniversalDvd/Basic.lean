@@ -44,11 +44,10 @@ theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [C
   let q := Ideal.Quotient.mk I
   let j := q.comp C
   have he (x : ι) : map j (a x) = map j ξ * map q (z x) := by
-    simp only [j, WittVector.map_comp, RingHom.comp_apply]
-    rw [← map_mul]
-    refine ext fun n ↦ ?_
-    rw [map_coeff, map_coeff]
-    exact Ideal.Quotient.eq.mpr (Ideal.mem_span_range_self (f := r) (x := (x, n)))
+    have h : map q (map C (a x)) = map q (map C ξ * z x) := ext fun n ↦ by
+      rw [map_coeff, map_coeff]
+      exact Ideal.Quotient.eq.mpr (Ideal.mem_span_range_self (f := r) (x := (x, n)))
+    rwa [map_mul, map_map_apply, map_map_apply] at h
   refine ⟨_, _, j, fun x ↦ ⟨_, he x⟩, ?_⟩
   intro T _ f hξ ha
   choose b hb using ha
@@ -57,7 +56,7 @@ theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [C
   have hz (x : ι) : map F (z x) = b x :=
     ext fun n ↦ eval₂Hom_X' _ _ (x, n)
   have hFC (w : WittVector p k) : map F (map C w) = map f w := by
-    rw [← RingHom.comp_apply, ← WittVector.map_comp, hc]
+    rw [map_map_apply, hc]
   have hI : I ≤ RingHom.ker F := by
     refine Ideal.span_le.mpr ?_
     rintro _ ⟨⟨x, n⟩, rfl⟩
@@ -71,9 +70,7 @@ theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [C
     refine MvPolynomial.ringHom_ext (fun t ↦ DFunLike.congr_fun (hg.trans hc.symm) t) ?_
     rintro ⟨x, n⟩
     have h := congrArg (map g) (he x)
-    rw [map_mul, ← RingHom.comp_apply (map g) (map j), ← RingHom.comp_apply (map g) (map j),
-      ← RingHom.comp_apply (map g) (map q), ← WittVector.map_comp, ← WittVector.map_comp] at h
-    rw [hg, hb] at h
+    simp only [map_mul, map_map_apply, hg, hb] at h
     exact congrArg (fun w : WittVector p T ↦ w.coeff n) ((hξ.left h).symm.trans (hz x).symm)
 
 end WittVector

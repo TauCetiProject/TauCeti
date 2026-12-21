@@ -22,6 +22,8 @@ tilt of a quotient by a primitive Witt vector.
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
 `WittVector.quotientPEquiv`, and `Ideal.quotientEquiv`.
 It does not require `I` to be primitive or principal.
+More generally, a surjection `θ : W(S) → R` identifies `R / p` with `S` modulo the zeroth
+coordinates of the kernel of `θ` (`WittVector.quotientPEquivOfSurjective`).
 
 For `I = 0` and any algebra structure on `W(S)` over a commutative ring `R`, such as `R = ℤ_[p]`,
 the reduction of the `R`-module `W(S)` modulo `p` is additively `S`
@@ -83,6 +85,14 @@ theorem map_constantCoeff_span_singleton (ξ : WittVector p R) :
     (Ideal.span {ξ}).map constantCoeff = Ideal.span {ξ.coeff 0} := by
   rw [Ideal.map_span, Set.image_singleton, constantCoeff_apply]
 
+/-- A ring is complete for the zeroth coordinate of the image of `ξ` under `W(f)` exactly when
+it is complete for the image under `f` of the zeroth coordinate of `ξ`. -/
+theorem isAdicComplete_span_map_coeff_zero_iff {k T : Type*} [CommRing k] [CommRing T]
+    (f : k →+* T) (ξ : WittVector p k) :
+    IsAdicComplete (Ideal.span {(WittVector.map f ξ).coeff 0}) T ↔
+      IsAdicComplete (Ideal.span {f (ξ.coeff 0)}) T := by
+  rw [map_coeff]
+
 end WittVector
 
 namespace Ideal
@@ -136,3 +146,33 @@ theorem surjective_pow_wittVector_quotient_span_natCast (I : Ideal (WittVector p
     _root_.frobeniusEquiv_symm_pow_p, hs]
 
 end Ideal
+
+namespace WittVector
+
+variable {p : ℕ} [Fact p.Prime] {S R : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
+  [CommRing R]
+
+/-- **Reduction modulo `p` of a ring presented as a quotient of Witt vectors.** For perfect `S`
+of characteristic `p` and a surjection `θ : W(S) → R`, the ring `R / p` is canonically `S / J`,
+where `J` is the ideal of zeroth coordinates of the kernel of `θ`. This is
+`Ideal.wittVectorQuotientPEquiv` for the kernel of `θ`, transported along `W(S) / ker θ ≃ R`. -/
+noncomputable def quotientPEquivOfSurjective (θ : WittVector p S →+* R)
+    (hθ : Function.Surjective θ) {J : Ideal S} (hJ : (RingHom.ker θ).map constantCoeff = J) :
+    R ⧸ Ideal.span {(p : R)} ≃+* S ⧸ J :=
+  (Ideal.quotientEquiv _ _ (RingHom.quotientKerEquivOfSurjective hθ).symm
+      (by rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans
+    ((RingHom.ker θ).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hJ))
+
+/-- The reduction isomorphism sends the image of a Witt vector to the class of its zeroth
+coordinate. -/
+@[simp]
+theorem quotientPEquivOfSurjective_mk (θ : WittVector p S →+* R)
+    (hθ : Function.Surjective θ) {J : Ideal S} (hJ : (RingHom.ker θ).map constantCoeff = J)
+    (x : WittVector p S) :
+    quotientPEquivOfSurjective θ hθ hJ (Ideal.Quotient.mk _ (θ x)) =
+      Ideal.Quotient.mk J (x.coeff 0) := by
+  rw [quotientPEquivOfSurjective, RingEquiv.trans_apply, RingEquiv.trans_apply,
+    Ideal.quotientEquiv_mk, RingHom.quotientKerEquivOfSurjective_symm_apply,
+    Ideal.wittVectorQuotientPEquiv_mk_mk, Ideal.quotEquivOfEq_mk]
+
+end WittVector

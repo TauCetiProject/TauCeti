@@ -28,10 +28,6 @@ Witt-vector quotients, and its coordinates are computed by successive inverse Fr
 If the quotient is `p`-adically complete, Fontaine's map corresponds to the quotient map,
 and the sharp of each inverse Frobenius iterate is the corresponding Teichmüller class.
 
-To apply this to the image of `ξ` under a map of coefficient rings `f`, completeness for the
-zeroth coordinate of `W(f) ξ` is completeness for `f (ξ₀)`
-(`WittVector.isAdicComplete_span_map_coeff_zero_iff`).
-
 ## References
 
 * K. Česnavičius and P. Scholze, *Purity for flat cohomology*, Proposition 2.1.9 and (2.1.2.1).
@@ -162,14 +158,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [Per
 
 -- `WQ[ξ]` denotes the Witt-vector quotient `W(S) ⧸ (ξ)`.
 local notation "WQ[" x "]" => _ ⧸ Ideal.span (Singleton.singleton x)
-
-/-- A ring is complete for the zeroth coordinate of the image of `ξ` under `W(f)` exactly when
-it is complete for the image under `f` of the zeroth coordinate of `ξ`. -/
-theorem isAdicComplete_span_map_coeff_zero_iff {k T : Type*} [CommRing k] [CommRing T]
-    (f : k →+* T) (ξ : WittVector p k) :
-    IsAdicComplete (span {(WittVector.map f ξ).coeff 0}) T ↔
-      IsAdicComplete (span {f (ξ.coeff 0)}) T := by
-  rw [map_coeff]
 
 namespace IsDistinguished
 
