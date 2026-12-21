@@ -121,22 +121,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-namespace MorseChart
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The ordered sum of the spaces of coordinates of negative weight of three Morse charts, at `q`
-for `f₁`, at `r` for `f₂` and at `s` for `f₃`, such as the normal coordinates of the stable
-manifolds of the three leaves of a tree, has dimension `ind q + (ind r + ind s)`. -/
-theorem finrank_negativeWeight_fun_prod_prod {q r s : M} (φq : MorseChart E f₁ q)
-    (φr : MorseChart E f₂ r) (φs : MorseChart E f₃ s) :
-    Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ) ×
-        ({i // φs.weight i < 0} → ℝ)) =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-        (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) := by
-  rw [Module.finrank_prod, φq.finrank_negativeWeight_fun, φr.finrank_negativeWeight_fun_prod φs]
-
-end MorseChart
-
 namespace IsAdaptedPseudoGradient
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
