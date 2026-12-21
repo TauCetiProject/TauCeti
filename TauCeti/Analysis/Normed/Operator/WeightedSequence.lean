@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Order.Filter.AtTopBot.Group
 
 /-!
 # Vanishing of weighted bilateral sequences
@@ -42,10 +43,8 @@ theorem eq_zero_of_tendsto_norm_mul_pow_of_backward_recurrence (hq : ‖q‖ ≤
     constructor
     · exact tendsto_const_nhds.congr' ((eventually_lt_atBot 0).mono fun i hi ↦
         (ite_eq_right hi.not_ge).symm)
-    · have hnat : Tendsto Int.toNat atTop atTop :=
-        tendsto_atTop.2 fun n ↦ (eventually_ge_atTop (n : ℤ)).mono fun i hi ↦ by omega
-      exact (ha.comp hnat).congr' ((eventually_ge_atTop 0).mono fun i hi ↦ by
-        simp [w, hi])
+    · apply (TauCeti.tendsto_natCast_add_atTop_iff (x := w) 0).1
+      simpa [w] using ha
   have hstep (i : ℤ) (hi : 0 ≤ i) : ‖w i‖ ≤ ‖w (i + d)‖ := by
     have hid : 0 ≤ i + d := by omega
     have hq' : ‖q‖ ^ (i + d) ≤ 1 := by

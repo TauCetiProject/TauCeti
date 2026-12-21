@@ -45,7 +45,7 @@ because they shift weights differently. No commutator formula is used.
   degree by a positive amount is nilpotent and has trace zero.
 * `Matrix.RaisesDegree.isUnit_one_add_of_sub_one`: adding the identity to a matrix that differs
   from the identity by a strictly degree-raising matrix gives a unit when `2` is a unit.
-* `Matrix.RaisesDegree.det_eq_one_of_sub_one`, `Matrix.RaisesDegree.inv_sub_one`,
+* `Matrix.RaisesDegree.inv_sub_one`,
   `Matrix.RaisesDegree.commutator_sub_one`, and `Matrix.RaisesDegree.mul_sub_add_sub_one`:
   determinant, inverse, commutator, and first-order product laws for matrices congruent to `1`.
 * `Matrix.blockUnitriangular_iff_raisesDegree_sub_one`: equivalence between block
@@ -326,22 +326,19 @@ theorem RaisesDegree.trace_eq_zero [AddCommMonoid A] [Fintype η] {X : Matrix η
     (hX : RaisesDegree deg d X) (hd : 0 < d) : X.trace = 0 :=
   Finset.sum_eq_zero fun i _ ↦ hX.apply_eq_zero (r := i) (s := i) (by omega)
 
-/-- A matrix differing from `1` by a strictly degree-raising matrix has determinant `1`. -/
-theorem RaisesDegree.det_eq_one_of_sub_one [CommRing A] [Fintype η] [DecidableEq η]
-    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d) : X.det = 1 := by
-  simpa only [one_smul, add_sub_cancel, one_pow] using hX.det_smul_one_add hd 1
-
 /-- If `X - 1` raises the degree by at least `d ≥ 0`, so does `X⁻¹ - 1`. -/
 theorem RaisesDegree.inv_sub_one [CommRing A] [Fintype η] [DecidableEq η]
     {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 ≤ d) :
     RaisesDegree deg d (X⁻¹ - 1) := by
   rcases hd.eq_or_lt with rfl | hd'
   · exact hX.of_sub_one.inv.sub (raisesDegree_one deg le_rfl)
-  have hunit : IsUnit X.det := by rw [hX.det_eq_one_of_sub_one hd']; exact isUnit_one
-  have heq : X⁻¹ - 1 = -((X - 1) * X⁻¹) := by
-    rw [Matrix.sub_mul, Matrix.one_mul, mul_nonsing_inv X hunit, neg_sub]
+  have hdet : X.det = 1 := by
+    simpa only [one_smul, add_sub_cancel, one_pow] using hX.det_smul_one_add hd' 1
+  have hunit : IsUnit X := X.isUnit_iff_isUnit_det.mpr (hdet ▸ isUnit_one)
+  have heq := Matrix.inv_sub_inv (B := 1) (iff_of_true hunit isUnit_one)
+  rw [inv_one, Matrix.mul_one, ← neg_sub X 1, Matrix.mul_neg] at heq
   rw [heq]
-  simpa only [add_zero] using (hX.mul ((hX.mono hd'.le).of_sub_one.inv)).neg
+  simpa only [zero_add] using (((hX.mono hd'.le).of_sub_one.inv).mul hX).neg
 
 /-- If `X - 1` raises the degree by `d > 0` and `Y - 1` by `d' > 0`, then their group commutator
 `X * Y * X⁻¹ * Y⁻¹` differs from `1` by a matrix raising the degree by `d + d'`. -/
@@ -349,8 +346,12 @@ theorem RaisesDegree.commutator_sub_one [CommRing A] [Fintype η] [DecidableEq �
     {X Y : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d)
     (hY : RaisesDegree deg d' (Y - 1)) (hd' : 0 < d') :
     RaisesDegree deg (d + d') (X * Y * X⁻¹ * Y⁻¹ - 1) := by
-  have huX : IsUnit X.det := by rw [hX.det_eq_one_of_sub_one hd]; exact isUnit_one
-  have huY : IsUnit Y.det := by rw [hY.det_eq_one_of_sub_one hd']; exact isUnit_one
+  have hdetX : X.det = 1 := by
+    simpa only [one_smul, add_sub_cancel, one_pow] using hX.det_smul_one_add hd 1
+  have hdetY : Y.det = 1 := by
+    simpa only [one_smul, add_sub_cancel, one_pow] using hY.det_smul_one_add hd' 1
+  have huX : IsUnit X.det := hdetX ▸ isUnit_one
+  have huY : IsUnit Y.det := hdetY ▸ isUnit_one
   have hcomm : X * Y - Y * X = (X - 1) * (Y - 1) - (Y - 1) * (X - 1) := by noncomm_ring
   have heq : X * Y * X⁻¹ * Y⁻¹ - 1 = (X * Y - Y * X) * X⁻¹ * Y⁻¹ := by
     rw [Matrix.sub_mul, Matrix.sub_mul, Matrix.mul_assoc Y X X⁻¹, mul_nonsing_inv X huX,
