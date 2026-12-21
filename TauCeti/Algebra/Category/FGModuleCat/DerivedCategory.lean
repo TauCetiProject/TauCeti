@@ -12,10 +12,12 @@ import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 /-!
 # The bounded derived category of finitely generated modules
 
-Over a left Noetherian ring the inclusion of finitely generated left modules into all
-left modules induces a fully faithful triangle functor from the bounded derived category
-into the unbounded derived category. Its image is precisely the bounded complexes with
-finitely generated cohomology. No finiteness of projective dimension is required.
+Let `A` be a left Noetherian ring small in the module universe. The inclusion of
+finitely generated left modules into all left modules induces a fully faithful
+triangle functor from the bounded derived category into the unbounded derived category.
+The functor `TauCeti.FGModuleCat.toBoundedFiniteCohomology` gives an equivalence with
+the full subcategory of cohomologically bounded objects with finitely generated
+cohomology. No finiteness of projective dimension is required.
 -/
 
 public section
@@ -37,7 +39,8 @@ noncomputable abbrev boundedDerivedInclusion :
 
 variable [Small.{v} A]
 
-/-- The derived inclusion is fully faithful because the inclusion preserves projectives. -/
+/-- For a left Noetherian `v`-small ring, the canonical functor from the bounded derived
+category of finite modules to the derived category of all modules is fully faithful. -/
 noncomputable def fullyFaithfulBoundedDerivedInclusion :
     (boundedDerivedInclusion.{u, v, w, w'} A).FullyFaithful :=
   let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
@@ -72,8 +75,8 @@ theorem mem_essImage_boundedDerivedInclusion_iff (X : DerivedCategory (ModuleCat
   exact and_congr_right fun _ ↦ (homologyIn_iff X).trans
     (forall_congr' fun _ ↦ ModuleCat.isFG_iff _)
 
-/-- The canonical inclusion with codomain restricted to bounded complexes with finite
-cohomology. -/
+/-- The canonical equivalence onto the full subcategory of cohomologically bounded
+objects with finitely generated cohomology. -/
 noncomputable abbrev toBoundedFiniteCohomology :
     Bounded (FGModuleCat.{v} A) ⥤
       (TStructure.t.bounded ⊓ homologyIn (ModuleCat.isFG.{v} A)).FullSubcategory :=
@@ -81,6 +84,7 @@ noncomputable abbrev toBoundedFiniteCohomology :
     (essImage_boundedDerivedInclusion.{u, v, w, w'} A) ▸
       (boundedDerivedInclusion.{u, v, w, w'} A).obj_mem_essImage X
 
+/-- Restricting the derived inclusion to its essential image gives an equivalence. -/
 instance : (toBoundedFiniteCohomology.{u, v, w, w'} A).IsEquivalence := by
   apply (ObjectProperty.isEquivalence_lift_iff _ _ _).2
   rw [ObjectProperty.isoClosure_eq_self, essImage_boundedDerivedInclusion]

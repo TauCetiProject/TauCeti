@@ -21,8 +21,13 @@ the derived category of the target.
 If this restricted functor has extension-closed essential image, that image consists
 precisely of the bounded objects whose cohomology belongs to the original image.
 
-The argument uses `Functor.map_bijective_of_triangEnvelope` for full faithfulness and
-`DerivedCategory.homologyIn_mapDerivedCategory_obj` for the cohomology comparison.
+The extension-closure hypothesis in the image statement matters even for exact
+fully faithful functors of abelian categories. For a field `k`, restrict scalars
+along `A = k[ε]/(ε²) → k`. The two-term complex `A → A` given by multiplication
+by `ε` has cohomology `k` in both degrees. It is perfect, whereas the direct sum
+of its cohomology stalks is not, since `k` has infinite projective dimension over
+`A`. Every bounded complex over `k` splits into its cohomology stalks, so this
+complex lies outside the derived image.
 -/
 
 public section
@@ -45,7 +50,7 @@ variable [HasExt.{w} C] [HasExt.{w'} D]
 include h in
 /-- If all Ext comparisons are bijective, the derived functor induces a bijection on
 morphisms between any two cohomologically bounded objects. -/
-theorem map_bijective_of_bounded {X Y : DerivedCategory C}
+theorem mapDerivedCategory_map_bijective_of_bounded {X Y : DerivedCategory C}
     (hX : TStructure.t.bounded X) (hY : TStructure.t.bounded Y) :
     Function.Bijective (F.mapDerivedCategory.map : (X ⟶ Y) → _) := by
   refine F.mapDerivedCategory.map_bijective_of_triangEnvelope ?_
@@ -53,13 +58,13 @@ theorem map_bijective_of_bounded {X Y : DerivedCategory C}
     (TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor Y hY)
   rintro _ _ ⟨M, ⟨e⟩⟩ ⟨N, ⟨e'⟩⟩ n
   exact (F.mapDerivedCategory.map_bijective_iff_of_iso e ((shiftFunctor _ n).mapIso e')).2
-    (F.map_bijective_single_shift M N (h M N) n)
+    (F.mapDerivedCategory_map_bijective_singleFunctor_shift M N (h M N) n)
 
 /-- Full faithfulness of the derived functor restricted to the bounded source. -/
 noncomputable def fullyFaithfulBoundedιCompMapDerivedCategory :
     (Bounded.ι ⋙ F.mapDerivedCategory).FullyFaithful :=
   ((FullyFaithful.nonempty_iff_map_bijective (Bounded.ι ⋙ F.mapDerivedCategory)).2 fun X Y ↦
-    (F.map_bijective_of_bounded h X.property Y.property).comp
+    (F.mapDerivedCategory_map_bijective_of_bounded h X.property Y.property).comp
       ((FullyFaithful.ofFullyFaithful Bounded.ι).map_bijective X Y)).some
 
 /-- Full faithfulness when both source and target are restricted to bounded complexes. -/

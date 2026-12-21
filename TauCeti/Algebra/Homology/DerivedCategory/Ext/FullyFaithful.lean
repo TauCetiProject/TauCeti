@@ -31,7 +31,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{t} C]
 
 /-- If the Ext comparison is bijective for `X` and `Y` in every nonnegative degree, the
 derived functor induces a bijection from the stalk of `X` to every shift of the stalk of `Y`. -/
-theorem map_bijective_single_shift (X Y : C)
+theorem mapDerivedCategory_map_bijective_singleFunctor_shift (X Y : C)
     (h : ∀ k : ℕ, Function.Bijective (F.mapExtAddHom X Y k)) (n : ℤ) :
     Function.Bijective (F.mapDerivedCategory.map :
       ((singleFunctor C 0).obj X ⟶ ((singleFunctor C 0).obj Y)⟦n⟧) →
