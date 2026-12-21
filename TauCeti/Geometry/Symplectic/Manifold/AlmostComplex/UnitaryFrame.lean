@@ -77,12 +77,14 @@ tangent bundle as a function of `(y, v) ∈ Y × G`, `n ≤ ∞`, then so is its
 `TauCeti.SmoothTwoForm.Compatible.exists_contMDiff_unitary_frame_of_frame`). The metric pulled back
 by `φ₀` is `σ` evaluated on the `Cⁿ` families `φ₀ y v` and `φ₀ y (i w)`
 (`TauCeti.SmoothBundleForm.contMDiffAt_eval₂`), and the transport depends smoothly on the metric
-(`ContinuousLinearMap.contDiffOn_metricChangeTransport`). Frames of this kind are what the
-analysis of the linearized Floer operator consumes: at a stationary cylinder it is read in a
-differentiable unitary frame as the stationary cylinder operator `∂s + i (∂t - S_t)`
+(`ContinuousLinearMap.contDiffOn_metricChangeTransport`). These frames are intended as input to
+the frame readings of the linearized Floer operator, although those results do not take a frame
+along `f` as stated here. At a stationary cylinder the operator is read as `∂s + i (∂t - S_t)` in
+any family `Ψ : ℝ → (F →L[ℝ] E)` that is differentiable and invertible at the time considered and
+whose image under the linearized flow is complex linear there, with no unitarity required
 (`floerLinearization_mfderiv_timeDependentFlowOf_comp_apply_eq_stationaryJetCoeff`, in the
 namespace `TauCeti.SmoothTwoForm`), and the index of a real Cauchy–Riemann operator on the
-cylinder is unchanged by a `C²` periodic frame change
+cylinder is unchanged by a `C²` periodic loop of invertible linear maps `Φ_t : V → W`
 (`TauCeti.CylinderSobolev.index_jetOperator_firstOrderJetCoeff_trivializedCoeff`).
 
 ## References
@@ -439,8 +441,8 @@ theorem IsNondegenerate.exists_contMDiff_unitary_frame_of_frame (h : σ.IsNondeg
       (hK y).isStrictlyPositive_frameMetric (φ₀ y).injective
   refine (hφ₀.comp (contMDiff_fst.prodMk ((hT.comp contMDiff_fst).clm_apply
     contMDiff_snd))).congr fun q ↦ ?_
-  simp only [Function.comp_apply, hφ, SymplecticForm.unitarization_apply, k]
-  rfl
+  simp only [Function.comp_apply, hφ, SymplecticForm.unitarization_apply, k,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 omit [FiniteDimensional ℝ E] in
 /-- **Smooth unitary frames from smooth complex frames.** Let `σ` be a smooth two-form on `M` with
