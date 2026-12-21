@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
 
 /-!

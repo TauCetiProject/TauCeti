@@ -77,7 +77,7 @@ private theorem tateRangeIso_hom_cupClass (T : LayerRestriction small big) (F : 
           ((T.tateRangeIso F 2).hom ((small.tateHIsoH F 2).inv u))) := by
   have hφ := T.isIntertwiningMap_repIso_range F
   have h₀ := T.isIntertwiningMap_trivial_range
-  have hl := TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map (h₀.tensor hφ) hφ
+  have hl := TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map_toRes (h₀.tensor hφ) hφ
     (λ_ (small.rep F)).hom (Rep.resMap T.galHom.range.subtype (λ_ (big.rep F)).hom)
     (TensorProduct.ext' fun n c ↦ by
       -- Restriction preserves tensor carriers, but the two representations are not syntactically
@@ -89,7 +89,7 @@ private theorem tateRangeIso_hom_cupClass (T : LayerRestriction small big) (F : 
       simp) (r + 2)
   rw [cupClass_apply, tateRangeIso_hom, ← ModuleCat.comp_apply, hl, ModuleCat.comp_apply,
     trivialTateRangeIso_hom, tateRangeIso_hom]
-  exact congrArg _ (TauCeti.TateCohomology.map_cup h₀ hφ r 2 (r + 2) rfl x _)
+  exact congrArg _ (TauCeti.TateCohomology.map_cup_toRes h₀ hφ r 2 (r + 2) rfl x _)
 
 -- Degree-two Tate restriction is ordinary restriction, read through `tateHIsoH`.
 private theorem tateRes_tateHIsoH_inv (T : LayerRestriction small big) (F : Formation G)

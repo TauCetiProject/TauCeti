@@ -235,11 +235,7 @@ theorem span_lie_eq_inf_derivedSeries [Finite ι] (hD : IsRootPlaneDecomposition
       (fun H ↦ (hD.isRootPlane i).lie_apply H v) ⟨h, ht⟩
     rw [hrefl _ _ (hh _ (Submodule.subset_span ⟨i, v, rfl⟩))] at hpair
     exact (mul_eq_zero.mp hpair.symm).resolve_right fun h0 ↦ hJv (hani _ h0)
-  have hCcompl : IsCompl C (B.orthogonal C) := by
-    refine B.isCompl_orthogonal_of_restrict_nondegenerate hrefl ?_
-    rw [LinearMap.BilinForm.restrict_eq_compl₁₂]
-    exact LinearMap.BilinForm.nondegenerate_of_anisotropic _
-      (B.anisotropic_toQuadraticMap_compl₁₂ hani C.subtype C.injective_subtype)
+  have hCcompl : IsCompl C (B.orthogonal C) := B.isCompl_orthogonal_of_anisotropic hrefl hani C
   -- Write `x ∈ t ∩ [L, L]` as `c + h` with `c ∈ C` and `h ⊥ C`; then `h` is central and lies in
   -- the derived algebra, so it vanishes.
   refine le_antisymm hCle fun x ⟨hxt, hxd⟩ ↦ ?_

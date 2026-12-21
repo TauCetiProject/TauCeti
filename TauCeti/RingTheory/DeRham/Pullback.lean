@@ -134,6 +134,12 @@ theorem pullback_ιMulti (v : Fin n → Ω[B⁄A]) :
   ext
   simp [ExteriorAlgebra.ιMulti_apply, map_list_prod, Function.comp_def]
 
+/-- Pullback of a coordinate wedge applies the map of Kähler differentials to each factor. -/
+@[simp] theorem pullback_ιMulti_family {ι : Type*} [LinearOrder ι] (v : ι → Ω[B⁄A])
+    (I : Set.powersetCard ι n) :
+    pullback f n (ιMulti_family B n v I) = ιMulti_family C n (mapSemilinear f ∘ v) I := by
+  simp only [ιMulti_family, pullback_ιMulti, Function.comp_def]
+
 /-- **Pullback of elementary forms**: `f* (c • dv₀ ∧ ⋯ ∧ dvₙ₋₁) = f c • d(f v₀) ∧ ⋯ ∧ d(f vₙ₋₁)`.
 -/
 @[simp]
@@ -188,6 +194,18 @@ theorem pullback_dlogForm (u : Bˣ) :
   apply (oneEquiv C Ω[C⁄A]).injective
   rw [oneEquiv_pullback, oneEquiv_dlogForm, Derivation.logDeriv_apply, map_smulₛₗ, mapSemilinear_D]
   simp
+
+/-- The pullback of a unit's differential along a scalar tower is the logarithmic differential
+of its image, scaled by the source unit. -/
+theorem pullback_toAlgHom_D_unit_eq_smul_dlogForm [Algebra B C] [IsScalarTower A B C]
+    (u : Bˣ) (v : Cˣ) (hu : algebraMap B C (u : B) = (v : C)) :
+    pullback (IsScalarTower.toAlgHom A B C) 1
+        (ιMulti B 1 fun _ ↦ D A B (u : B)) = (u : B) • dlogForm A C v := by
+  have hunit : Units.map (IsScalarTower.toAlgHom A B C).toMonoidHom u = v := Units.ext hu
+  have htuple : (fun _ : Fin 1 ↦ D A B (u : B)) = ![D A B (u : B)] := by
+    funext j
+    simp [Fin.eq_zero j]
+  rw [htuple, ← unit_smul_dlogForm, pullback_toAlgHom_smul, pullback_dlogForm, hunit]
 
 /-- **Pullback commutes with the de Rham differential**: `f* (d ω) = d (f* ω)`. -/
 @[simp]

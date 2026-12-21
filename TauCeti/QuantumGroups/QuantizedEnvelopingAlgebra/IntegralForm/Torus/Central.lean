@@ -45,7 +45,7 @@ namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
 /-! ### Central binomials and the simple-coroot binomials -/
@@ -83,6 +83,7 @@ private theorem laurentEval_one_toralBinomialPolynomial_eq_C_counit (i : ι) (m 
   simp [toralBinomialPolynomial_eq_C_mul_prod, map_prod, simpleToralBinomial_def,
     counitAlgHom_toralBinomial, prod_mul_distrib]
 
+omit [DecidableEq ι] in
 /-- When `s` vanishes on every `dᵢhᵢ`, `e_y ↦ T^(s y)` sends `simpleCorootToralSubalgebra` into the
 Laurent polynomials with coefficients in the image of `ℤ[v, v⁻¹]`. -/
 private theorem mapDomainAlgHom_mem_range_mapAlgHom (s : Y →+ ℤ)
@@ -90,6 +91,7 @@ private theorem mapDomainAlgHom_mem_range_mapAlgHom (s : Y →+ ℤ)
     (hz : z ∈ simpleCorootToralSubalgebra D K) :
     AddMonoidAlgebra.mapDomainAlgHom K K s z ∈
       (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId ℤ[T;T⁻¹] K)).range := by
+  classical
   refine Algebra.adjoin_le
     (S := (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId ℤ[T;T⁻¹] K)).range.comap
     ((AddMonoidAlgebra.mapDomainAlgHom K K s).restrictScalars ℤ[T;T⁻¹])) ?_ hz
@@ -115,13 +117,10 @@ theorem toralBinomial_one_notMem_adjoin_simpleToralBinomial (s : Y →+ ℤ)
       Algebra.adjoin ℤ[T;T⁻¹] (Set.range (k D (laurentParameter K)) ∪
         Set.range fun p : ι × ℕ => simpleToralBinomial D (laurentParameter K) p.1 p.2) := by
   have hv := isGenericQuantumParameter_laurentParameter K
-  have hinj : Function.Injective (torusAlgHom D (laurentParameter K)) :=
-    torusAlgHom_injective D _ fun _ i _ _ =>
-      quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) _
   intro hx
   obtain ⟨z, hz, hzx⟩ := adjoin_simpleToralBinomial_le_map D hx
   have hzeq : z = groupAlgebraEval K y (toralBinomialPolynomial (laurentParameter K) 0 1) :=
-    hinj (by simpa [toralBinomial_def] using hzx)
+    torusAlgHom_injective D (laurentParameter K) (by simpa [toralBinomial_def] using hzx)
   obtain ⟨p, hp⟩ := (AlgHom.mem_range _).mp (mapDomainAlgHom_mem_range_mapAlgHom D s hs hz)
   have hinv : (((genericUnit K ^ s y)⁻¹ : (K[T;T⁻¹])ˣ) : K[T;T⁻¹]) = T (-s y) := by
     rw [← zpow_neg, genericUnit_zpow_val]
@@ -131,7 +130,7 @@ theorem toralBinomial_one_notMem_adjoin_simpleToralBinomial (s : Y →+ ℤ)
       (laurentParameter K - (laurentParameter K)⁻¹)⁻¹ := by
     have h := congrArg (fun x : K[T;T⁻¹] => x.coeff (s y)) hp
     simp only [AddMonoidAlgebra.coeff_mapAlgHom, hzeq, mapDomainAlgHom_groupAlgebraEval] at h
-    simpa [toralBinomialPolynomial_succ, hinv, mul_sub, coeff_C_mul, T_apply, hne] using h
+    simpa [toralBinomialPolynomial_succ, hinv, mul_sub, coeff_C_mul, T_apply, hne.symm] using h
   -- So `v - v⁻¹` would be a unit of `ℤ[v, v⁻¹]`, which it is not: its value at `v = 1` is `0`.
   have h1 : algebraMap ℤ[T;T⁻¹] K (p.coeff (s y) * (T 1 - T (-1))) = algebraMap ℤ[T;T⁻¹] K 1 := by
     simp [hcoeff, hv.sub_inv_ne_zero]

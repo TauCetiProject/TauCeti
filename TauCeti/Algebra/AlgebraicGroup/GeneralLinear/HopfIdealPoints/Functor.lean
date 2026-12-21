@@ -46,17 +46,6 @@ noncomputable section
 variable {R : Type u} [CommRing R] (n : ℕ)
 variable (I : HopfIdeal R (coordinateHopfAlgebra R n))
 
-private theorem map_pointsMulEquiv_quotientPointsSubgroup_eq (A : CommAlgCat.{w} R) :
-    (CommHopfAlgCat.quotientPointsSubgroup
-        (coordinateHopfAlgebra R n) I A).map
-      (pointsMulEquiv (R := R) (A := A) n :
-        WithConv (coordinateHopfAlgebra R n →ₐ[R] A) →*
-          Matrix.GeneralLinearGroup (Fin n) A) =
-      hopfIdealPointsSubgroup n I A := by
-  ext g
-  rw [← (pointsMulEquiv n).toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff, mem_hopfIdealPointsSubgroup_iff]
-
 /-- Quotient Hopf-algebra points are multiplicatively equivalent to the matrix subgroup cut out by
 the Hopf ideal. The equivalence first includes a quotient point among the ambient Hopf-algebra
 points, then reads that point as an invertible matrix. -/
@@ -67,7 +56,7 @@ def hopfIdealPointsSubgroupMulEquiv (A : CommAlgCat.{w} R) :
   (CommHopfAlgCat.quotientPointsSubgroupIso
       (coordinateHopfAlgebra R n) I A).groupIsoToMulEquiv.trans
     (Subgroup.congrOfMapEq (pointsMulEquiv n)
-      (map_pointsMulEquiv_quotientPointsSubgroup_eq n I A))
+      (map_pointsMulEquiv_quotientPointsSubgroup n I A))
 
 /-- Internally, the matrix-subgroup equivalence first forms the cut-out ambient subgroup point and
 then restricts the general-linear point equivalence to it. -/
@@ -76,7 +65,7 @@ private theorem hopfIdealPointsSubgroupMulEquiv_apply_eq (A : CommAlgCat.{w} R)
       (R := R) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I) A) :
     hopfIdealPointsSubgroupMulEquiv n I A f =
       Subgroup.congrOfMapEq (pointsMulEquiv n)
-        (map_pointsMulEquiv_quotientPointsSubgroup_eq n I A)
+        (map_pointsMulEquiv_quotientPointsSubgroup n I A)
         ((CommHopfAlgCat.quotientPointsSubgroupIso (coordinateHopfAlgebra R n) I A).hom f) :=
   (rfl)
 

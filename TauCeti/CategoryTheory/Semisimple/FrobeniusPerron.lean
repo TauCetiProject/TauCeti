@@ -56,6 +56,8 @@ counterpart of the global dimension of a pivotal structure, which it bounds in a
 * `TauCeti.frobeniusPerronDim k X`: the Frobenius–Perron dimension of an object.
 * `TauCeti.frobeniusPerronDim_tensorObj`, `TauCeti.frobeniusPerronDim_tensorUnit` and
   `TauCeti.frobeniusPerronDim_biprod`: it is multiplicative, normalized and additive.
+* `TauCeti.frobeniusPerronDim_biproduct`: additivity on finite biproducts.
+* `CategoryTheory.Functor.frobeniusPerronDim_obj`: additive strong monoidal functors preserve it.
 * `TauCeti.frobeniusPerronDim_rightDual` and `TauCeti.frobeniusPerronDim_leftDual`: it is
   invariant under duality.
 * `TauCeti.frobeniusPerronDim_eq_sum`: it is the sum over the simple summands.
@@ -229,6 +231,14 @@ theorem frobeniusPerronDim_biprod (X Y : C) :
   rw [← SplitK0.frobeniusPerronChar_of, SplitK0.of_biprod, map_add,
     SplitK0.frobeniusPerronChar_of, SplitK0.frobeniusPerronChar_of]
 
+/-- The Frobenius–Perron dimension of a finite biproduct is the sum of the dimensions of its
+summands. -/
+@[simp]
+theorem frobeniusPerronDim_biproduct {J : Type*} [Fintype J] (X : J → C) [HasBiproduct X] :
+    frobeniusPerronDim k (⨁ X) = ∑ j, frobeniusPerronDim k (X j) := by
+  rw [← SplitK0.frobeniusPerronChar_of, SplitK0.of_biproduct, map_sum]
+  simp only [SplitK0.frobeniusPerronChar_of]
+
 /-- A zero object has Frobenius–Perron dimension zero. -/
 theorem frobeniusPerronDim_eq_zero_of_isZero {X : C} (hX : IsZero X) :
     frobeniusPerronDim k X = 0 := by
@@ -356,6 +366,37 @@ theorem frobeniusPerronDim_pos_iff [MonoidalLinear k C] (X : C) :
   rw [(frobeniusPerronDim_nonneg k X).lt_iff_ne', Ne, frobeniusPerronDim_eq_zero_iff]
 
 end Dim
+
+section Functor
+
+universe wD vD uD
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+  {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [Linear k C] [IsFiniteSemisimpleCategory C]
+  [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
+  [EssentiallySmall.{w} C] [Finite (SimpleClasses C)]
+  {D : Type uD} [Category.{vD} D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
+  [RigidCategory D] [Linear k D] [IsFiniteSemisimpleCategory D]
+  [∀ X Y : D, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ D)]
+  [EssentiallySmall.{wD} D] [Finite (SimpleClasses D)]
+
+/-- An additive strong monoidal functor between fusion categories preserves the Frobenius–Perron
+dimension of every object (the fusion case of EGNO, Proposition 4.5.7). -/
+@[simp]
+theorem _root_.CategoryTheory.Functor.frobeniusPerronDim_obj
+    (F : C ⥤ D) [F.Additive] [F.Monoidal] (X : C) :
+    frobeniusPerronDim.{wD} k (F.obj X) = frobeniusPerronDim.{w} k X := by
+  let χ : SplitK0.{w} C →+* ℝ :=
+    (SplitK0.frobeniusPerronChar.{wD} k D).comp (SplitK0.mapRingHom F)
+  have hχ : χ = SplitK0.frobeniusPerronChar k C :=
+    SplitK0.eq_frobeniusPerronChar k fun S ↦ by
+      simpa only [χ, RingHom.comp_apply, SplitK0.simpleBasis_apply, SplitK0.mapRingHom_of,
+        SplitK0.frobeniusPerronChar_of] using frobeniusPerronDim_nonneg.{wD} k (F.obj S.repr)
+  simpa only [χ, RingHom.comp_apply, SplitK0.mapRingHom_of, SplitK0.frobeniusPerronChar_of] using
+    DFunLike.congr_fun hχ (SplitK0.of X)
+
+end Functor
 
 section GlobalDim
 

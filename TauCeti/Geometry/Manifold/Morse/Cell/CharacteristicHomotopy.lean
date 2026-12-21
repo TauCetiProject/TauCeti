@@ -183,7 +183,7 @@ theorem exists_homotopy_morseCharacteristicMap_polarFactor (hf : ContMDiff Iₘ 
   have hnorm (w : EuclideanSpace ℝ (Fin k)) : ‖√ε • w‖ ^ 2 = ε * ‖w‖ ^ 2 := by
     rw [norm_smul, Real.norm_of_nonneg hsε.le, mul_pow, Real.sq_sqrt hε.le]
   refine ⟨g, hg, exists_homotopy_morseCharacteristicMap_of_innerDisc hf hk hε.le hdisc₀ hdisc₁
-    hf₀ hf₁ g (unitInterval.coe_pos.1 hd)
+    hf₀ hf₁ g (d := d)
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.continuous)
       (preimage_mono (Icc_subset_Icc le_rfl (by linarith))))
     (fun x h₁ h₂ ↦ hreg x h₁ (by linarith)) G' (fun w ↦ ?_) (fun w ↦ ?_) (fun t w ↦ ?_)
@@ -355,7 +355,7 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
     (fun p w ↦ hχ₀ p w ▸ hχf (fun p ↦ ψ₀ p i) (fun p ↦ hdisc₀ p i) (fun p ↦ hf₀ p i) g p w)
     (fun p w ↦ hχ₁ p w ▸ hχf (fun p ↦ ψ₁ p i) (fun p ↦ hdisc₁ p i) (fun p ↦ hf₁ p i)
       (fun _ ↦ .refl ℝ _) p w)
-    (unitInterval.coe_pos.1 hd)
+    (d := d)
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
       (preimage_mono (Icc_subset_Icc le_rfl (by linarith))))
     (fun x h₁ h₂ ↦ hreg x h₁ (by linarith)) G' hG'₀ hG'₁ hG'f hG'd

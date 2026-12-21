@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
 public import TauCeti.Examples.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 -- Non-public: `Matrix.ProjGenLinGroup.mk_transvection_injective` is used in a proof only.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Transvection.Basic
 
 /-!
 # `PGL₂` acting on a constant map from the projective line

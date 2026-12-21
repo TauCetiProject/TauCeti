@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Signature
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.One
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
@@ -44,6 +44,10 @@ Specializing the counts already computed gives the genus of `X₀(N)`, `X₁(N)`
 example `X₀(2)` has genus `0`, `X₀(11)` has genus `1`, `X₁(13)` has genus `2`, and `X(3)` has
 genus `0`.
 
+## Main definitions
+
+* `CongruenceSubgroup.gamma0Genus`: the closed form of the genus of `X₀(N)`, as a rational number.
+
 ## Main results
 
 * `Subgroup.mem_ellipticOrbits_map_sl2zToPSL2R_iff`: the elliptic orbits of `H` are those of
@@ -59,6 +63,9 @@ genus `0`.
 * `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma0_add`: the genus of `X₀(N)`,
   and `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime` its form
   `12 g + 3 ε₂ + 4 ε₃ = p + 1` at a prime level `p`.
+* `CongruenceSubgroup.gamma0Genus_eq_genus`: the genus of `X₀(N)` in closed form,
+  `g = 1 + d / 12 - ε₂ / 4 - ε₃ / 3 - ε∞ / 2` with `d = N ∏_{p ∣ N} (1 + 1/p)` and the closed forms
+  of `ε₂`, `ε₃` and `ε∞`.
 * `CongruenceSubgroup.twenty_four_mul_genus_compactifiedQuotient_Gamma1_add`: the genus of
   `X₁(N)` for `N ≥ 4`, and
   `CongruenceSubgroup.twenty_four_mul_genus_compactifiedQuotient_Gamma1_add_of_prime` its form
@@ -201,6 +208,19 @@ end Subgroup
 
 namespace CongruenceSubgroup
 
+/-- The closed form of the genus of `X₀(N)`, as a rational number:
+`1 + d / 12 - ε₂ / 4 - ε₃ / 3 - ε∞ / 2`, with `d = N ∏_{p ∣ N} (1 + 1/p)` the index of `Γ₀(N)` and
+the closed forms `gamma0EllipticTwo`, `gamma0EllipticThree` and `gamma0Cusps` of `ε₂`, `ε₃` and
+`ε∞` (`CongruenceSubgroup.gamma0Genus_eq_genus`). -/
+def gamma0Genus (N : ℕ) : ℚ :=
+  1 + N * (∏ p ∈ N.primeFactors, (1 + (p : ℚ)⁻¹)) / 12 - gamma0EllipticTwo N / 4 -
+    gamma0EllipticThree N / 3 - gamma0Cusps N / 2
+
+theorem gamma0Genus_def (N : ℕ) :
+    gamma0Genus N = 1 + N * (∏ p ∈ N.primeFactors, (1 + (p : ℚ)⁻¹)) / 12 -
+      gamma0EllipticTwo N / 4 - gamma0EllipticThree N / 3 - gamma0Cusps N / 2 :=
+  (rfl)
+
 variable (N : ℕ) [NeZero N]
 
 /-- **The genus of `X₀(N)`** (Diamond–Shurman, §3.9): `12 g + 3 ε₂ + 4 ε₃ + 6 ε∞` equals
@@ -226,6 +246,15 @@ theorem twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime (hp : N.Prime)
   rw [← card_cuspOrbit_Gamma0, card_cuspOrbit_Gamma0_of_prime, Gamma0_prime_index N hp,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h
   omega
+
+/-- **The genus of `X₀(N)` in closed form**: `g = 1 + d / 12 - ε₂ / 4 - ε₃ / 3 - ε∞ / 2` with
+`d = N ∏_{p ∣ N} (1 + 1/p)`, `ε₂ = ∏_{p ∣ N} (1 + χ₄(p))` (or `0` if `4 ∣ N`),
+`ε₃ = ∏_{p ∣ N} (1 + (p | 3))` (or `0` if `9 ∣ N`) and `ε∞ = ∑_{d ∣ N} φ(gcd(d, N / d))`. -/
+theorem gamma0Genus_eq_genus :
+    gamma0Genus N = genus ((Gamma0 N).map sl2zToPSL2R).CompactifiedQuotient := by
+  rw [(Gamma0 N).genus_compactifiedQuotient_map_sl2zToPSL2R_eq, Gamma0_withCenter,
+    Gamma0_index_eq_mul_prod_one_add_inv, gamma0Genus_def, gamma0EllipticTwo_eq_card,
+    gamma0EllipticThree_eq_card, gamma0Cusps_eq_card]
 
 /-- **The genus of `X₁(N)` for `N ≥ 4`**: then `X₁(N)` has no elliptic points and
 `-I ∉ Γ₁(N)`, so `24 g + 12 ε∞ = 24 + [SL(2, ℤ) : Γ₁(N)]`. -/

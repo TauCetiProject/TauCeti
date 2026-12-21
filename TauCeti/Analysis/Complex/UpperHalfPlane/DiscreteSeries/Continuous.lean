@@ -55,14 +55,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- The point of `ℍ` underlying a point of `TauCeti.upperHalfPlaneOpens`. -/
-private def opensToUpperHalfPlane (τ : upperHalfPlaneOpens) : ℍ :=
-  ⟨τ, mem_upperHalfPlaneOpens.1 τ.property⟩
-
-private theorem coe_opensToUpperHalfPlane (τ : upperHalfPlaneOpens) :
-    (opensToUpperHalfPlane τ : ℂ) = τ :=
-  rfl
-
 /-- For a point `τ ∈ ℍ`, the value `(π_n(g) u)(τ) = j(g⁻¹, τ) ^ (-n) u(g⁻¹ • τ)` is continuous in
 `g ∈ SL(2, ℝ)`. -/
 theorem continuous_representative_holomorphicDiscreteSeries (u : discreteSeriesSpace n) (τ : ℍ) :
@@ -85,8 +77,9 @@ private theorem continuous_inner_kerFun (u : discreteSeriesSpace n) (τ : upperH
     Continuous fun g : SL(2, ℝ) ↦
       ⟪RKHS.kerFun (discreteSeriesSpace n) τ c, holomorphicDiscreteSeries n g u⟫_ℂ := by
   simp_rw [RKHS.kerFun_inner, WeightedBergmanSpace.coe_eq_representative]
-  have h := continuous_representative_holomorphicDiscreteSeries u (opensToUpperHalfPlane τ)
-  rw [coe_opensToUpperHalfPlane] at h
+  have h := continuous_representative_holomorphicDiscreteSeries u
+    (homeomorphUpperHalfPlaneOpens.symm τ)
+  rw [coe_homeomorphUpperHalfPlaneOpens_symm_apply] at h
   exact continuous_const.inner h
 
 /-- **The weight-`n` action of `SL(2, ℝ)` on `A²_n`** as a homomorphism to the unitary group of

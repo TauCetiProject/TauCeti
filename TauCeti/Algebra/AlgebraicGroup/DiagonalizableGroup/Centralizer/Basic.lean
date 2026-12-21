@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Char
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -140,7 +141,7 @@ theorem map_centralizerDefect_eq_zero_iff {A : Type x} [AddCommMonoid A] [Module
   · intro h
     apply (Comodule.tensorCoeffEquiv R X A).injective
     ext χ
-    rw [Comodule.tensorCoeffEquiv_apply, map_zero, Finsupp.zero_apply,
+    rw [Comodule.tensorCoeffEquiv_apply, map_zero, zero_apply,
       LinearMap.tensorComponent_map, LinearMap.comp_id]
     exact h χ
 
@@ -374,10 +375,9 @@ private theorem comp_pointConjugationAlgHom_inv_eq_of_comp_eq {g : WithConv (H �
     π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
         (π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g)).comp
           (HopfAlgebra.pointConjugationAlgHom g⁻¹) := by rw [hg]
-    _ = π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (g⁻¹ * g)) := by
-      rw [AlgHom.comp_assoc, HopfAlgebra.pointConjugationAlgHom_mul]
     _ = π.toAlgHom := by
-      rw [inv_mul_cancel, HopfAlgebra.pointConjugationAlgHom_one, AlgHom.comp_id]
+      rw [AlgHom.comp_assoc, HopfAlgebra.pointConjugationAlgHom_comp_pointConjugationAlgHom_inv,
+        AlgHom.comp_id]
 
 /-- A rational point of the centralizer normalizes the diagonalizable subgroup. -/
 theorem mem_normalizerPoints_of_centralizerHopfIdeal_le_ker (hπ : Function.Surjective π)
@@ -443,29 +443,6 @@ theorem centralizerHopfIdeal_le_kerOfSurjective (hπ : Function.Surjective π) :
   rw [HopfIdeal.mem_kerOfSurjective]
   exact RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
 
-/-- A point of `G` killing the kernel of `π` is the image of a point of `D(X)`. -/
-private theorem exists_mapDomain_eq_of_forall_mem_kerOfSurjective
-    (hπ : Function.Surjective π) {A : Type x} [CommRing A] [Algebra R A]
-    (g : WithConv (H →ₐ[R] A))
-    (hg : ∀ x : H, x ∈ HopfIdeal.kerOfSurjective π hπ → g.ofConv x = 0) :
-    ∃ t : WithConv (MonoidAlgebra R X →ₐ[R] A), BialgHom.mapDomain π t = g := by
-  let I := HopfIdeal.kerOfSurjective π hπ
-  let g' : H ⧸ I.toIdeal →ₐ[R] A :=
-    Ideal.Quotient.liftₐ I.toIdeal g.ofConv fun x hx ↦ hg x (HopfIdeal.mem_toIdeal.mp hx)
-  refine ⟨toConv (g'.comp (HopfIdeal.kerLiftBialgEquiv π hπ).symm.toBialgHom.toAlgHom), ?_⟩
-  apply ofConv_injective
-  ext x
-  have he : (HopfIdeal.kerLiftBialgEquiv π hπ).symm (π x) = Ideal.Quotient.mk I.toIdeal x := by
-    apply EquivLike.injective (HopfIdeal.kerLiftBialgEquiv π hπ)
-    rw [(HopfIdeal.kerLiftBialgEquiv π hπ).apply_symm_apply,
-      HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
-  have hlift := AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I.toIdeal g.ofConv
-    fun y hy ↦ hg y (HopfIdeal.mem_toIdeal.mp hy)) x
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at hlift
-  simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    BialgEquiv.coe_toBialgHom, he]
-  exact hlift
-
 /-- **The centralizer is the whole group exactly when the diagonalizable subgroup is central.**
 -/
 theorem centralizerHopfIdeal_eq_bot_iff_isCentral (hπ : Function.Surjective π) :
@@ -474,8 +451,8 @@ theorem centralizerHopfIdeal_eq_bot_iff_isCentral (hπ : Function.Surjective π)
   · intro h
     rw [CommHopfAlgCat.isCentral_iff_forall_isCentralPoint (CommHopfAlgCat.of R H)]
     intro A g hg
-    obtain ⟨t, rfl⟩ := exists_mapDomain_eq_of_forall_mem_kerOfSurjective π hπ g
-      ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hg)
+    obtain ⟨t, rfl⟩ : g ∈ (BialgHom.mapDomain (A := A) π).range :=
+      HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ A ▸ hg
     rw [HopfAlgebra.isCentralPoint_def]
     intro B _ _ φ u
     have hu : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (u.ofConv : H →+* B) := by

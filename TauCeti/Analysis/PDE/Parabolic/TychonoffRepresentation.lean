@@ -17,7 +17,8 @@ slice over steps of length `τ` with `4aτ < 1` (`TauCeti.PDE.eq_heatCauchyPoten
 The one-sided version `TauCeti.PDE.integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp`
 gives both convergence of the integral and a lower bound for a supersolution.
 In particular, a nonnegative supersolution dominates the heat flow of any earlier slice,
-with no restriction on the length of the step.
+with no restriction on the length of the step
+(`TauCeti.PDE.integrable_and_heatCauchyPotential_le_of_nonneg`).
 
 The argument uses Tychonoff's comparison principle
 (`TauCeti.PDE.le_of_deriv_sub_iteratedDeriv_two_le_of_sub_le_mul_exp`) for bounded
@@ -178,7 +179,8 @@ private theorem integrable_and_integral_le_of_neg_le_gaussianHeatSolution
 
 /-- **Heat flow below a supersolution.** If `∂ₓ²u ≤ ∂ₜu` and `-u(r,y) ≤ C exp(a y²)`, then
 the heat integral of the slice at `s` converges and is bounded by the value at `t` whenever
-`0 ≤ s < t < T` and `4a(t - s) < 1`. For a nonnegative supersolution take `C = a = 0`. -/
+`0 ≤ s < t < T` and `4a(t - s) < 1`. For a nonnegative supersolution see
+`integrable_and_heatCauchyPotential_le_of_nonneg`. -/
 theorem integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp
     (hgrowth : ∀ ⦃r⦄, r ∈ Ioo 0 T → ∀ y, -u r y ≤ C * exp (a * y ^ 2))
     (hs : 0 ≤ s) (hst : s < t) (ht : t < T) (hshort : 4 * a * (t - s) < 1) (x : ℝ) :
@@ -224,6 +226,17 @@ theorem integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp
     (fun _ hr ↦ htime hr) (fun _ hr ↦ hbound hr) ⟨hτ, htR⟩ x
   simpa only [add_zero, add_sub_cancel, heatCauchyPotential_eq_convolution _ hτ,
     convolution_lsmul_swap, smul_eq_mul] using h
+
+/-- **Heat flow below a nonnegative supersolution.** If `∂ₓ²u ≤ ∂ₜu` and `u ≥ 0` on
+`(0, T) × ℝ`, then the heat integral of the slice at `s` converges and is bounded by the value at
+`t` whenever `0 ≤ s < t < T`, with no restriction on the length of the step. -/
+theorem integrable_and_heatCauchyPotential_le_of_nonneg
+    (hnn : ∀ ⦃r⦄, r ∈ Ioo 0 T → ∀ y, 0 ≤ u r y)
+    (hs : 0 ≤ s) (hst : s < t) (ht : t < T) (x : ℝ) :
+    Integrable (fun y ↦ heatKernel (t - s) (x - y) * u s y) ∧
+      heatCauchyPotential (u s) (t - s) x ≤ u t x :=
+  integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp (a := 0) (C := 0) hcont hcd hdiff hsup
+    (fun _ hr y ↦ by simpa using hnn hr y) hs hst ht (by simp) x
 
 end Supersolution
 

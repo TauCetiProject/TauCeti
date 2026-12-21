@@ -96,6 +96,14 @@ theorem designMatrix_apply (f : T → Fin p → ℝ) (x : ι → T) (i : ι) (j 
     designMatrix f x i j = f (x i) j :=
   (rfl)
 
+/-- If `f(t + h) = M f(t)`, the design matrix at the sites `xᵢ + h` is `𝐅Mᵀ`. -/
+theorem designMatrix_add_const {G : Type*} [Add G] {f : G → Fin p → ℝ} {h : G}
+    {M : Matrix (Fin p) (Fin p) ℝ} (hf : ∀ t, f (t + h) = M *ᵥ f t) (x : ι → G) :
+    designMatrix f (fun i ↦ x i + h) = designMatrix f x * Mᵀ := by
+  ext i j
+  simp only [designMatrix_apply, hf, Matrix.mul_apply, transpose_apply, mulVec, dotProduct]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
 /-- The design matrix sends a trend parameter `β` to the trend values `f(xᵢ) ⬝ β` at the
 sites. -/
 @[simp]

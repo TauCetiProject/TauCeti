@@ -6,12 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.GetD
+public import Mathlib.Order.Defs.PartialOrder
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Fintype.Fin
 
 /-!
-# Entries of a row read with a default
+# Entries of a list read with a default
 
-A list of lists, read with `List.getD` and the empty list as default, has every entry of each of
-its rows among the entries of its flattening.
+An entry of a list read with `List.getD` is an entry of the list or the default. So a list that
+does not contain the default is determined by its entries read with `List.getD`. A list of lists,
+read with `List.getD` and the empty list as default, has every entry of each of its rows among the
+entries of its flattening.
+
+In a list sorted in decreasing order and read with a default `d`, the entry at index `k` is at
+least a level `r` with `¬ r ≤ d` exactly when more than `k` entries are at least `r`
+(`List.le_getD_iff_lt_length_filter`).
 -/
 
 public section
@@ -19,6 +28,27 @@ public section
 namespace List
 
 variable {α : Type*}
+
+/-- The entry `l.getD i d` is an entry of `l`, or the default `d` when `i` is past the end. -/
+theorem getD_mem_or_eq_default (l : List α) (i : ℕ) (d : α) : l.getD i d ∈ l ∨ l.getD i d = d := by
+  rcases Nat.lt_or_ge i l.length with hi | hi
+  · exact .inl (getD_eq_getElem l d hi ▸ getElem_mem hi)
+  · exact .inr (getD_eq_default l d hi)
+
+/-- Two lists that do not contain the default `d` are equal as soon as they have the same entries
+read with `List.getD`. No hypothesis on their lengths is needed. -/
+theorem eq_of_forall_getD_eq {l₁ l₂ : List α} {d : α} (h₁ : d ∉ l₁) (h₂ : d ∉ l₂)
+    (h : ∀ i, l₁.getD i d = l₂.getD i d) : l₁ = l₂ := by
+  refine ext_getElem? fun i => ?_
+  have hi := h i
+  rw [getD_eq_getElem?_getD, getD_eq_getElem?_getD] at hi
+  -- If only one list has an entry at `i`, then that entry is `d`, which is excluded.
+  cases ha : l₁[i]? <;> cases hb : l₂[i]? <;>
+    simp only [ha, hb, Option.getD_none, Option.getD_some] at hi
+  · rfl
+  · exact absurd (hi ▸ mem_of_getElem? hb) h₂
+  · exact absurd (hi ▸ mem_of_getElem? ha) h₁
+  · rw [hi]
 
 /-- An entry of row `i` of a list of rows is an entry of the list. Rows beyond the last one are
 read as empty. -/
@@ -28,5 +58,19 @@ theorem mem_flatten_of_mem_getD {rows : List (List α)} {i : ℕ} {x : α}
   cases hi : rows[i]? with
   | none => simp [hi] at hx
   | some row => exact mem_flatten.mpr ⟨row, mem_of_getElem? hi, by simpa [hi] using hx⟩
+
+/-- In a list sorted in decreasing order, read with a default `d` with `¬ r ≤ d`, the entry at
+index `k` is at least `r` exactly when more than `k` entries are at least `r`. -/
+theorem le_getD_iff_lt_length_filter [Preorder α] [DecidableLE α] {l : List α}
+    (hl : l.Pairwise (· ≥ ·)) {d r : α} (hd : ¬ r ≤ d) (k : ℕ) :
+    r ≤ l.getD k d ↔ k < (l.filter (r ≤ ·)).length := by
+  by_cases hk : k < l.length
+  · have ha : Antitone l.get := fun _ _ h ↦ hl.rel_get_of_le h
+    have hc := countP_ofFn l.get (fun x ↦ decide (r ≤ x))
+    simp only [ofFn_get, countP_eq_length_filter, decide_eq_true_eq] at hc
+    rw [getD_eq_getElem l d hk, hc]
+    exact (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨k, hk⟩) ha).symm
+  · rw [getD_eq_default l d (le_of_not_gt hk)]
+    exact iff_of_false hd (not_lt_of_ge ((length_filter_le _ _).trans (le_of_not_gt hk)))
 
 end List

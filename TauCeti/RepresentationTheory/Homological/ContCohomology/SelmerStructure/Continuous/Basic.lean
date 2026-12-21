@@ -18,7 +18,7 @@ diagram is formed with Mathlib's continuous cohomology `continuousCohomology 1 X
 Fix local groups `H i` with continuous homomorphisms `φ i : H i →ₜ* G` (in the arithmetic
 application, decomposition groups `G_{K_v} → G_{K,Σ}`). A Selmer structure on `X` consists of a
 local coefficient morphism `res (φ i) X ⟶ Y i` and an `R`-submodule of `H¹(H i, Y i)` for each
-`i`. Its localisation maps are the maps `ContinuousCohomology.map (φ i)` of these compatible
+`i`. Its localisation maps are the maps `ContinuousCohomology.resMap (φ i)` of these compatible
 pairs, and it gives Selmer data over `R` (`TauCeti.SelmerData`), whose operations (relaxed and
 strict conditions, the kernel description) then apply.
 
@@ -99,17 +99,17 @@ variable {φ X Y} (𝓕 : TopSelmerStructure φ X Y)
 /-- **The localisation map** `H¹(G, X) → H¹(H i, Y i)` of a Selmer structure: the map on
 continuous cohomology of the compatible pair `(φ i, 𝓕.coeffHom i)`. -/
 def localization (i : ι) : continuousCohomology 1 X →ₗ[R] continuousCohomology 1 (Y i) :=
-  (map (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap
+  (resMap (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap
 
 /-- `𝓕.localization i` is the linear map underlying the map of the compatible pair
 `(φ i, 𝓕.coeffHom i)`. -/
 theorem localization_def (i : ι) :
-    𝓕.localization i = (map (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap :=
+    𝓕.localization i = (resMap (φ i) (𝓕.coeffHom i) 1).hom.toLinearMap :=
   (rfl)
 
 /-- `𝓕.localization i` is the map of the compatible pair `(φ i, 𝓕.coeffHom i)`. -/
 theorem localization_apply (i : ι) (c : continuousCohomology 1 X) :
-    𝓕.localization i c = map (φ i) (𝓕.coeffHom i) 1 c :=
+    𝓕.localization i c = resMap (φ i) (𝓕.coeffHom i) 1 c :=
   (rfl)
 
 /-- **The Selmer data over `R` of a Selmer structure**: its localisation maps and local
@@ -198,8 +198,8 @@ the coefficient map of `b i`. -/
 theorem localization_comp_coeffMap
     (h : ∀ i, (TopRep.resFunctor (φ i : H i →* G)).map a ≫ 𝓖.coeffHom i = 𝓕.coeffHom i ≫ b i)
     (i : ι) :
-    𝓖.localization i ∘ₗ (coeffMap a 1).hom.toLinearMap =
-      (coeffMap (b i) 1).hom.toLinearMap ∘ₗ 𝓕.localization i := by
+    𝓖.localization i ∘ₗ ((continuousCohomologyFunctor _ _ 1).map a).hom.toLinearMap =
+      ((continuousCohomologyFunctor _ _ 1).map (b i)).hom.toLinearMap ∘ₗ 𝓕.localization i := by
   ext c
   exact congr($((map_comp_coeffMap (φ i) (𝓕.coeffHom i) (𝓖.coeffHom i) a (b i) (h i) 1).symm) c)
 
@@ -207,9 +207,10 @@ theorem localization_comp_coeffMap
 local coefficient morphisms that carries each local condition of `𝓕` into that of `𝓖`. -/
 theorem map_selmerModule_le
     (h : ∀ i, (TopRep.resFunctor (φ i : H i →* G)).map a ≫ 𝓖.coeffHom i = 𝓕.coeffHom i ≫ b i)
-    (hL : ∀ i, (𝓕.localCondition i).map (coeffMap (b i) 1).hom.toLinearMap ≤
+    (hL : ∀ i,
+      (𝓕.localCondition i).map ((continuousCohomologyFunctor _ _ 1).map (b i)).hom.toLinearMap ≤
       𝓖.localCondition i) :
-    𝓕.toSelmerData.selmerModule.map (coeffMap a 1).hom.toLinearMap ≤
+    𝓕.toSelmerData.selmerModule.map ((continuousCohomologyFunctor _ _ 1).map a).hom.toLinearMap ≤
       𝓖.toSelmerData.selmerModule :=
   𝓕.toSelmerData.map_selmerModule_le 𝓖.toSelmerData (𝓕.localization_comp_coeffMap 𝓖 h) hL
 
@@ -219,9 +220,11 @@ conditions replaced by the images of those of `𝓕`; for `V → A = V/T` this i
 condition on `A`. -/
 theorem map_selmerModule_le_withLocalConditions_map
     (h : ∀ i, (TopRep.resFunctor (φ i : H i →* G)).map a ≫ 𝓖.coeffHom i = 𝓕.coeffHom i ≫ b i) :
-    𝓕.toSelmerData.selmerModule.map (coeffMap a 1).hom.toLinearMap ≤
+    𝓕.toSelmerData.selmerModule.map ((continuousCohomologyFunctor _ _ 1).map a).hom.toLinearMap ≤
       (𝓖.withLocalConditions fun i =>
-        (𝓕.localCondition i).map (coeffMap (b i) 1).hom.toLinearMap).toSelmerData.selmerModule :=
+        (𝓕.localCondition i).map
+          ((continuousCohomologyFunctor _ _ 1).map
+            (b i)).hom.toLinearMap).toSelmerData.selmerModule :=
   𝓕.map_selmerModule_le _ h fun _ => le_rfl
 
 /-- **Propagation to a source of coefficients.** If a change of coefficients commutes with the
@@ -231,9 +234,10 @@ propagated condition on the lattice `T`. -/
 theorem selmerModule_eq_comap
     (h : ∀ i, (TopRep.resFunctor (φ i : H i →* G)).map a ≫ 𝓖.coeffHom i = 𝓕.coeffHom i ≫ b i)
     (hL : ∀ i, 𝓕.localCondition i =
-      (𝓖.localCondition i).comap (coeffMap (b i) 1).hom.toLinearMap) :
+      (𝓖.localCondition i).comap ((continuousCohomologyFunctor _ _ 1).map (b i)).hom.toLinearMap) :
     𝓕.toSelmerData.selmerModule =
-      𝓖.toSelmerData.selmerModule.comap (coeffMap a 1).hom.toLinearMap :=
+      𝓖.toSelmerData.selmerModule.comap
+        ((continuousCohomologyFunctor _ _ 1).map a).hom.toLinearMap :=
   𝓕.toSelmerData.selmerModule_eq_comap 𝓖.toSelmerData (𝓕.localization_comp_coeffMap 𝓖 h) hL
 
 /-- **Pulled-back local conditions.** For a change of coefficients commuting with the local
@@ -242,9 +246,10 @@ by the preimages of those of `𝓖` is the preimage of the Selmer module of `�
 is the propagated condition on the lattice `T`. -/
 theorem selmerModule_withLocalConditions_comap
     (h : ∀ i, (TopRep.resFunctor (φ i : H i →* G)).map a ≫ 𝓖.coeffHom i = 𝓕.coeffHom i ≫ b i) :
-    (𝓕.withLocalConditions fun i =>
-        (𝓖.localCondition i).comap (coeffMap (b i) 1).hom.toLinearMap).toSelmerData.selmerModule =
-      𝓖.toSelmerData.selmerModule.comap (coeffMap a 1).hom.toLinearMap :=
+    (𝓕.withLocalConditions fun i => (𝓖.localCondition i).comap
+        ((continuousCohomologyFunctor _ _ 1).map (b i)).hom.toLinearMap).toSelmerData.selmerModule =
+      𝓖.toSelmerData.selmerModule.comap
+        ((continuousCohomologyFunctor _ _ 1).map a).hom.toLinearMap :=
   (𝓕.withLocalConditions _).selmerModule_eq_comap 𝓖 h fun _ => rfl
 
 end Map

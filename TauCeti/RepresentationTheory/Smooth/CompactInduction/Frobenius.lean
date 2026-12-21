@@ -44,6 +44,8 @@ is in general not left adjoint to restriction.
 * `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_symm_apply_hom_hom`: an `H`-map `σ → π|_H`
   corresponds to its extension `Representation.IntertwiningMap.compactInductionLift`.
 * `TauCeti.SmoothRep.cIndResAdjunction_unit_app`: the unit is the identity-coset embedding.
+* `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
+  the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
 
 ## References
 
@@ -74,12 +76,8 @@ noncomputable def compactInductionUnit (hH : IsOpen (H : Set G)) :
         refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
         simp only [Submodule.coe_add, Pi.add_apply, compactInductionOfSmooth_apply]
         by_cases hx : x ∈ H <;> simp [hx]
-      map_smul' c w := by
-        classical
-        refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-        simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply,
-          RingHom.id_apply]
-        by_cases hx : x ∈ H <;> simp [hx] }
+      map_smul' c w :=
+        (compactInductionOfSmooth_smul hH _ c (IsSmooth.isOpen_stabilizer (c • w))).symm }
     fun h w ↦ by
       classical
       refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
@@ -111,14 +109,8 @@ theorem compactInductionUnit_apply_val_val (hH : IsOpen (H : Set G)) (w : W) (x 
 the identity-coset vector of `v` to that of `φ v`. -/
 theorem compactInductionMap_compactInductionUnit [IsSmooth σ] (hH : IsOpen (H : Set G))
     (φ : σ.IntertwiningMap τ) (v : V) :
-    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) := by
-  classical
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-  rw [compactInductionMap_apply_apply, compactInductionUnit_apply_val_val,
-    compactInductionUnit_apply_val_val]
-  by_cases hx : x ∈ H
-  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
-  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) :=
+  compactInductionMap_compactInductionOfSmooth hH φ _ _
 
 /-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
 identity-coset embedding. -/
@@ -128,6 +120,23 @@ theorem IntertwiningMap.compactInductionLift_apply_compactInductionUnit {U : Typ
     (f : IntertwiningMap τ (ρ.comp H.subtype)) (hH : IsOpen (H : Set G)) (w : W) :
     f.compactInductionLift hH (compactInductionUnit hH w) = f w :=
   f.compactInductionLift_apply_compactInductionOfSmooth hH (IsSmooth.isOpen_stabilizer w)
+
+/-- The `G`-translates of the identity-coset vectors of a spanning set `s` of `W` span
+`c-Ind_H^G τ` over `A`. -/
+theorem span_range_compactInduction_compactInductionUnit_eq_top (hH : IsOpen (H : Set G))
+    {s : Set W} (hs : Submodule.span A s = ⊤) :
+    Submodule.span A (Set.range fun p : G × s ↦
+      τ.compactInduction.toRepresentation p.1 (compactInductionUnit hH (p.2 : W))) = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH v]
+  refine Submodule.sum_mem _ fun q _ ↦ ?_
+  rw [← compactInductionUnit_apply]
+  have hw := Submodule.apply_mem_span_image_of_mem_span
+    (τ.compactInduction.toRepresentation q.out ∘ₗ (compactInductionUnit (τ := τ) hH).toLinearMap)
+    (hs ▸ Submodule.mem_top (x := v.val.val q.out⁻¹))
+  refine Submodule.span_mono ?_ hw
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨(q.out, ⟨w, hw⟩), rfl⟩
 
 end Representation
 

@@ -34,6 +34,10 @@ with also `P ≪ Q`. Prices after `T` play no role.
   martingale measure `Q` its mean is `a`, and its conditional expectation given `ℱ t` is
   `a + gains X H t` for every `t ≤ T`. Neither absence of arbitrage, nor `P ≪ Q`, nor
   measurability of `f` is assumed.
+* `TauCeti.Finance.noArbitrage_of_mem_equivMartingaleMeasures`: on a finite sample space, an
+  equivalent martingale measure excludes arbitrage, the easy half of the first fundamental
+  theorem of asset pricing (the converse is in
+  `TauCeti.Probability.Finance.DiscreteTime.FundamentalTheorem`).
 
 ## References
 
@@ -88,6 +92,12 @@ theorem absolutelyContinuous_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMea
 theorem martingale_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T) :
     Martingale (fun t ↦ X (min t T)) ℱ Q :=
   hQ.2.2
+
+/-- If the prices stopped at the horizon form a martingale, each price is known at its date, up
+to the horizon. -/
+theorem stronglyMeasurable_of_martingale (hM : Martingale (fun t ↦ X (min t T)) ℱ Q)
+    {t : ℕ} (ht : t ≤ T) : StronglyMeasurable[ℱ t] (X t) := by
+  simpa [min_eq_left ht] using hM.stronglyAdapted t
 
 /-- Every equivalent martingale measure is a martingale measure. -/
 theorem equivMartingaleMeasures_subset_martingaleMeasures :
@@ -177,5 +187,23 @@ theorem integral_eq_and_condExp_eq_of_attainable [Finite Ω]
   refine ⟨?_, hcond⟩
   rw [← integral_condExp (ℱ.le 0), integral_congr_ae (hcond 0 (Nat.zero_le T))]
   simp
+
+/-- **An equivalent martingale measure excludes arbitrage.** On a finite sample space, if some
+equivalent martingale measure exists, then no adapted holdings have terminal gains that are an
+arbitrage. The converse is
+`TauCeti.Finance.nonempty_equivMartingaleMeasures_of_noArbitrage`. -/
+theorem noArbitrage_of_mem_equivMartingaleMeasures [Finite Ω]
+    (hQ : Q ∈ equivMartingaleMeasures P ℱ X T) : NoArbitrage P ℱ X T := by
+  refine noArbitrage_def.2 fun H hH harb ↦ ?_
+  have hQm := equivMartingaleMeasures_subset_martingaleMeasures hQ
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQm
+  obtain ⟨h₀, -⟩ := integral_eq_and_condExp_eq_of_attainable hQm hH
+    (f := gains X H T) (a := 0) (by simp)
+  have harbQ := (isArbitrage_iff_of_absolutelyContinuous
+    (absolutelyContinuous_of_mem_equivMartingaleMeasures hQ)
+    (absolutelyContinuous_of_mem_martingaleMeasures hQm)).1 harb
+  have hint := integrable_gains (Q := Q)
+    (fun s hs ↦ stronglyMeasurable_of_martingale (martingale_of_mem_martingaleMeasures hQm) hs) hH
+  exact (harbQ.integral_pos hint).ne' h₀
 
 end TauCeti.Finance

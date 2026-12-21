@@ -39,6 +39,7 @@ under the integral sign under the usual domination hypothesis.
 * `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
 * `Real.fourier_eq_zero_of_not_integrable`, `Real.fourierInv_eq_zero_of_not_integrable`: the
   Fourier integral and the inverse Fourier integral of a non-integrable function are `0`.
+* `Real.enorm_fourierInv_le_lintegral_enorm`: `‖𝓕⁻ f w‖ₑ ≤ ∫⁻ ‖f‖ₑ`, for every `f`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
   integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`,
   `MeasureTheory.Integrable.fourierInv_sub`: so is the inverse Fourier integral.
@@ -141,6 +142,14 @@ theorem fourierInv_eq_zero_of_not_integrable {f : V → E} (hf : ¬Integrable f)
   ext w
   rw [fourierInv_eq_fourier_neg, fourier_eq_zero_of_not_integrable hf, Pi.zero_apply,
     Pi.zero_apply]
+
+/-- Every value of the inverse Fourier integral is bounded by the lower integral of the norm:
+`‖𝓕⁻ f w‖ₑ ≤ ∫⁻ v, ‖f v‖ₑ`. No measurability or integrability of `f` is assumed. -/
+theorem enorm_fourierInv_le_lintegral_enorm (f : V → E) (w : V) :
+    ‖𝓕⁻ f w‖ₑ ≤ ∫⁻ v, ‖f v‖ₑ := by
+  rw [fourierInv_eq]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun v => ?_)
+  simp only [Circle.eNorm_smul]
 
 end Real
 

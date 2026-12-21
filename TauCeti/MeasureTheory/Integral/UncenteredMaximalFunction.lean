@@ -43,7 +43,9 @@ the value `1 / x`.
   `TauCeti.measurable_uncenteredMaximalFunction`: the superlevel sets of `M_u f` are open, so it is
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
-* `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the pointwise bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.eLpNorm_top_uncenteredMaximalFunction_le`: `‖M_u f‖_∞ ≤ ‖f‖_∞` for every measure
+  on a space with measurable open sets.
 * `TauCeti.uncenteredMaximalFunction_const_le`, `TauCeti.uncenteredMaximalFunction_const`:
   `M_u c ≤ ‖c‖ₑ` for a constant `c`, with equality for an open positive, locally finite measure.
 * `TauCeti.uncenteredMaximalFunction_mono_ae`: `M_u f ≤ M_u g` when `‖f‖ₑ ≤ ‖g‖ₑ` almost everywhere.
@@ -184,6 +186,21 @@ theorem uncenteredMaximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F
     uncenteredMaximalFunction μ f x ≤ eLpNormEssSup f μ := by
   rw [eLpNormEssSup_eq_essSup_eNorm]
   exact uncenteredMaximalFunction_le fun _ _ _ => setLAverage_le_essSup _ _
+
+/-- The norm bound `‖M_u f‖_∞ ≤ ‖f‖_∞` holds for every measure on a space with measurable
+open sets. -/
+theorem eLpNorm_top_uncenteredMaximalFunction_le [OpensMeasurableSpace X] [TopologicalSpace F]
+    (f : X → F) :
+    eLpNorm (uncenteredMaximalFunction μ f) ∞ μ ≤ eLpNorm f ∞ μ := by
+  by_cases hf : AEStronglyMeasurable f μ
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf]
+    exact le_top
+  rw [eLpNorm_exponent_top (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable,
+    eLpNorm_exponent_top hf]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
+  rw [eNorm_eq_self]
+  exact uncenteredMaximalFunction_le_eLpNormEssSup μ f x
 
 /-- The uncentred maximal function of a constant is at most its extended norm. No hypothesis on `μ`
 is needed. -/

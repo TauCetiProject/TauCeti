@@ -107,9 +107,9 @@ theorem stdBasis_repr_mulVec_intCast {α β : Type*} [Fintype β] (a : Matrix α
       ∑ j, (x j : ℝ) * (stdBasis K).repr (mixedEmbedding K (a i j : K)) r := by
   have : ((a *ᵥ fun j ↦ (x j : 𝓞 K)) i : K) = ∑ j, x j • (a i j : K) := by
     simp [Matrix.mulVec, dotProduct, zsmul_eq_mul, mul_comm]
-  rw [this, map_sum, map_sum, Finsupp.finsetSum_apply]
+  rw [this, map_sum, map_sum, sum_apply]
   congr 1 with j
-  rw [map_zsmul, map_zsmul, Finsupp.smul_apply, zsmul_eq_mul]
+  rw [map_zsmul, map_zsmul, smul_apply, zsmul_eq_mul]
 
 end mixedEmbedding
 

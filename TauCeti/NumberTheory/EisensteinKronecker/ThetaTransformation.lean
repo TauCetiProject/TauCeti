@@ -11,9 +11,10 @@ public import TauCeti.NumberTheory.EisensteinKronecker.Dual
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Module.ZLattice.ChangeOfVariables
-import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.Poisson.Lattice
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Harmonic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -21,37 +22,45 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 Let `Λ ⊆ ℂ^ι` be a full lattice, `H(z, w) = ∑ᵢ hᵢ zᵢ conj wᵢ` a positive definite diagonal
 Hermitian form, `Λ*` the dual of `Λ` for the alternating pairing `⟨z, w⟩ = Im H(z, w)` and
-`vol_H Λ` its metric covolume. For the multi-index `ν = 0` the Eisenstein–Kronecker theta
-function
+`vol_H Λ` its metric covolume. For a multi-index `ν` of degree `|ν| = ∑ᵢ νᵢ`, the
+Eisenstein–Kronecker theta function
 
-`Θ(z, w, t; Λ) = ∑_{λ ∈ Λ, λ ≠ -z} exp(2πi ⟨λ, w⟩) exp(-π t H(z + λ, z + λ))`
+`Θ^ν(z, w, t; Λ) = ∑_{λ ∈ Λ, λ ≠ -z} conj(z + λ)^ν exp(2πi ⟨λ, w⟩) exp(-π t H(z + λ, z + λ))`
 
 satisfies, for `t > 0`, the transformation formula
 
-`Θ(z, w, t; Λ) + δ_{z ∈ Λ} e(⟨w, z⟩) =
-  e(⟨w, z⟩) / (vol_H Λ · t^d) · (Θ(w, z, 1/t; Λ*) + δ_{w ∈ Λ*} e(⟨z, w⟩))`,
+`Θ^ν(z, w, t; Λ) + δ_{z ∈ Λ} conj(0)^ν e(⟨w, z⟩) =
+  e(⟨w, z⟩) / (vol_H Λ · t^(d + |ν|)) · (Θ^ν(w, z, 1/t; Λ*) + δ_{w ∈ Λ*} conj(0)^ν e(⟨z, w⟩))`,
 
 where `e(x) = exp(2πi x)` and `d` is the cardinality of `ι`
-(`TauCeti.EisensteinKronecker.kroneckerTheta_zero_functional_equation`). The two correction terms
-restore the summands at `λ = -z` and at `μ = -w`, which `kroneckerTheta` omits. They are the
-source of the two possible poles of the completed series `π^(-s) Γ(s) K⁰(z, w, s)`, at `s = 0`
-and at `s = d`. The formula is the input for the meromorphic continuation of `K⁰` and its
-functional equation exchanging `(Λ, z, w)` with `(Λ*, w, z)`: split the Mellin integral of
-`TauCeti.EisensteinKronecker.mellin_kroneckerTheta` at `t = 1` and apply the formula to the part
-near `0`.
+(`TauCeti.EisensteinKronecker.kroneckerTheta_functional_equation`). The two correction terms
+restore the summands at `λ = -z` and at `μ = -w`, which `kroneckerTheta` omits; their weight
+`conj(0)^ν` is `1` for `ν = 0` and `0` otherwise. For `ν = 0` they are the source of the two
+possible poles of the completed series `π^(-s) Γ(s) K⁰(z, w, s)`, at `s = 0` and at `s = d`; for
+`ν ≠ 0` the formula has no correction terms
+(`TauCeti.EisensteinKronecker.kroneckerTheta_functional_equation_of_ne_zero`), and the theta
+function decays rapidly at both ends of `(0, ∞)`. The formula is the input for the meromorphic
+continuation of `K^ν` and its functional equation exchanging `(Λ, z, w)` with `(Λ*, w, z)` and `s`
+with `d + |ν| - s`: split the Mellin integral of `TauCeti.EisensteinKronecker.mellin_kroneckerTheta`
+at `t = 1` and apply the formula to the part near `0`.
 
 The formula is Poisson summation over a lattice (`SchwartzMap.tsum_eq_tsum_dual_fourier`) applied
-to the Gaussian `x ↦ exp(-π t H(x, x))` twisted by the character `x ↦ e(⟨x, w⟩)`. To apply it, the
-space `ℂ^ι` is identified with the Euclidean space `EuclideanSpace ℂ ι` by `x ↦ (√hᵢ xᵢ)`, which
-carries the real inner product `Re H` to the Euclidean one. Under this identification the
-Euclidean covolume of `Λ` is `vol_H Λ`, and the Euclidean dual of `Λ` is `-i Λ*`, since
-`Re H(-i u, m) = Im H(u, m)`. The Fourier transform of the twisted Gaussian is
-`t^(-d) exp(-π H(ξ - i w, ξ - i w) / t)`, by `fourier_gaussian_innerProductSpace'`.
+to the function `x ↦ conj(x)^ν exp(-π t H(x, x))` twisted by the character `x ↦ e(⟨x, w⟩)`. To
+apply it, the space `ℂ^ι` is identified with the Euclidean space `EuclideanSpace ℂ ι` by
+`x ↦ (√hᵢ xᵢ)`, which carries the real inner product `Re H` to the Euclidean one and multiplies
+`conj(x)^ν` by `∏ᵢ √hᵢ^νᵢ`. Under this identification the Euclidean covolume of `Λ` is `vol_H Λ`,
+and the Euclidean dual of `Λ` is `-i Λ*`, since `Re H(-i u, m) = Im H(u, m)`. The antiholomorphic
+weight is an eigenfunction factor of the Fourier transform: the transform of
+`conj(x)^ν exp(-π t ‖x‖²)` is `t^(-d - |ν|) (-i)^|ν| conj(ξ)^ν exp(-π ‖ξ‖² / t)`
+(`TauCeti.fourier_prod_conj_pow_mul_cexp_neg_mul_norm_sq`), and the twist translates it by `i w`.
 
 ## Main results
 
-* `TauCeti.EisensteinKronecker.kroneckerTheta_zero_functional_equation`: the theta transformation
-  formula for `ν = 0`.
+* `TauCeti.EisensteinKronecker.kroneckerTheta_functional_equation`: the theta transformation
+  formula for every multi-index `ν`.
+* `TauCeti.EisensteinKronecker.kroneckerTheta_zero_functional_equation`,
+  `TauCeti.EisensteinKronecker.kroneckerTheta_functional_equation_of_ne_zero`: its cases `ν = 0`
+  and `ν ≠ 0`.
 
 ## References
 
@@ -195,6 +204,22 @@ private theorem tsum_dual_modelLattice (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ
 
 /-! ### Poisson summation for the twisted Gaussian -/
 
+omit [DecidableEq ι] in
+/-- In the Euclidean model the antiholomorphic monomial `conj(x)^ν` acquires the factor
+`∏ᵢ √hᵢ^νᵢ`. -/
+private theorem prod_conj_pow_euclideanModel_symm (hh : ∀ i, 0 < h i) (ν : ι → ℕ)
+    (y : ι → ℂ) :
+    ∏ j, conj ((euclideanModel hh).symm y j) ^ ν j =
+      (∏ j, ((√(h j) : ℝ) : ℂ) ^ ν j) * ∏ j, conj (y j) ^ ν j := by
+  simp only [euclideanModel_symm_apply, map_mul, conj_ofReal, mul_pow, Finset.prod_mul_distrib]
+
+omit [DecidableEq ι] in
+/-- The factor `∏ᵢ √hᵢ^νᵢ` of `prod_conj_pow_euclideanModel_symm` is nonzero. -/
+private theorem prod_sqrt_pow_ne_zero (hh : ∀ i, 0 < h i) (ν : ι → ℕ) :
+    ∏ j, ((√(h j) : ℝ) : ℂ) ^ ν j ≠ 0 :=
+  Finset.prod_ne_zero_iff.2 fun j _ ↦
+    pow_ne_zero _ (ofReal_ne_zero.2 (Real.sqrt_pos.2 (hh j)).ne')
+
 /-- The twisted Gaussian `exp(-π t ‖x‖² + 2πi ⟪a, x⟫)` with `a = i w`, at the image of `y`. -/
 private theorem cexp_euclideanModel_symm (hh : ∀ i, 0 < h i) (w y : ι → ℂ) (t : ℝ) :
     cexp (-((π * t : ℝ) : ℂ) * ‖(euclideanModel hh).symm y‖ ^ 2 +
@@ -210,80 +235,119 @@ private theorem cexp_euclideanModel_symm (hh : ∀ i, 0 < h i) (w y : ι → ℂ
   push_cast
   ring
 
-/-- The Fourier transform of the twisted Gaussian, `t^(-d) exp(-π ‖a - ξ‖² / t)` with `a = i w`,
-at the point `ξ = -i μ` of the Euclidean dual, times the phase `e(⟪z, ξ⟫)` of Poisson summation. -/
-private theorem fourier_term_euclideanModel_symm (hh : ∀ i, 0 < h i) (z w m : ι → ℂ) (t : ℝ) :
-    ((π : ℂ) / ((π * t : ℝ) : ℂ)) ^ ((Module.finrank ℝ (EuclideanSpace ℂ ι) : ℂ) / 2) *
+/-- The Fourier transform of the twisted Gaussian `conj(x)^ν exp(-π t ‖x‖² + 2πi ⟪a, x⟫)`,
+`a = i w`, at the point `ξ = -i μ` of the Euclidean dual, times the phase `e(⟪z, ξ⟫)` of Poisson
+summation. -/
+private theorem fourier_term_euclideanModel_symm (hh : ∀ i, 0 < h i) (ν : ι → ℕ)
+    (z w m : ι → ℂ) {t : ℝ} (ht : 0 < t) :
+    ((π : ℂ) / ((π * t : ℝ) : ℂ)) ^ (Fintype.card ι + ∑ i, ν i) * (-I) ^ (∑ i, ν i) *
+        (∏ j, conj (((euclideanModel hh).symm (-I • m) - (euclideanModel hh).symm (I • w)) j) ^
+          ν j) *
         cexp (-(π : ℂ) ^ 2 *
-          ‖(euclideanModel hh).symm (I • w) - (euclideanModel hh).symm (-I • m)‖ ^ 2 /
+          ‖(euclideanModel hh).symm (-I • m) - (euclideanModel hh).symm (I • w)‖ ^ 2 /
             ((π * t : ℝ) : ℂ)) *
         cexp (2 * π * I * ⟪(euclideanModel hh).symm z, (euclideanModel hh).symm (-I • m)⟫) =
-      ((t ^ Fintype.card ι : ℝ) : ℂ)⁻¹ * (cexp (2 * π * I * (hermitianPairing h m z).im) *
-        Real.exp (-π * (hermitianPairing h (w + m) (w + m)).re * t⁻¹)) := by
-  have hnorm : (‖(euclideanModel hh).symm (I • w) - (euclideanModel hh).symm (-I • m)‖ : ℂ) ^ 2 =
+      ((t ^ (Fintype.card ι + ∑ i, ν i) : ℝ) : ℂ)⁻¹ * ((∏ j, ((√(h j) : ℝ) : ℂ) ^ ν j) *
+        ((∏ j, conj (w j + m j) ^ ν j) * cexp (2 * π * I * (hermitianPairing h m z).im) *
+          Real.exp (-π * (hermitianPairing h (w + m) (w + m)).re * t⁻¹))) := by
+  have hsub : (euclideanModel hh).symm (-I • m) - (euclideanModel hh).symm (I • w) =
+      (euclideanModel hh).symm (-I • (w + m)) := by
+    rw [← map_sub, smul_add, neg_smul, neg_smul, sub_eq_add_neg, add_comm]
+  -- `conj(-i u) = i conj u`, and the factor `i^|ν|` cancels `(-i)^|ν|`.
+  have hmono :
+      ∏ j, conj ((-I • (w + m)) j) ^ ν j = I ^ (∑ i, ν i) * ∏ j, conj (w j + m j) ^ ν j := by
+    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, map_mul, map_neg, conj_I, neg_neg, mul_pow,
+      Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+  have hnorm : (‖(euclideanModel hh).symm (-I • (w + m))‖ : ℂ) ^ 2 =
       ((hermitianPairing h (w + m) (w + m)).re : ℂ) := by
-    rw [← map_sub, ← ofReal_pow, norm_euclideanModel_symm_sq]
-    simp [← smul_add]
+    rw [← ofReal_pow, norm_euclideanModel_symm_sq]
+    simp [-hermitianPairing_apply]
   have hphase : ⟪(euclideanModel hh).symm z, (euclideanModel hh).symm (-I • m)⟫ =
       (hermitianPairing h m z).im := by
     rw [inner_euclideanModel_symm, im_hermitianPairing_swap]
     simp [-hermitianPairing_apply]
-  -- `finrank ℝ ℂ^ι = 2d`, so the prefactor `(π / (π t))^(2d / 2)` is `t^(-d)`.
-  have hfinrank : Module.finrank ℝ (EuclideanSpace ℂ ι) = 2 * Fintype.card ι := by
-    simp [(euclideanModel hh).toLinearEquiv.finrank_eq, Module.finrank_pi_fintype, mul_comm]
-  rw [hnorm, hphase, hfinrank]
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hII : (-I) ^ (∑ i, ν i) * I ^ (∑ i, ν i) = 1 := by
+    rw [← mul_pow, neg_mul, I_mul_I, neg_neg, one_pow]
+  set R : ℂ := ((hermitianPairing h (w + m) (w + m)).re : ℂ)
+  have hexp : cexp (-(π : ℂ) ^ 2 * R / (π * t)) = cexp (-π * R * (t : ℂ)⁻¹) := by
+    congr 1
+    field_simp
+  rw [hsub, prod_conj_pow_euclideanModel_symm, hmono, hnorm, hphase, ofReal_exp, ofReal_mul]
   push_cast
-  field_simp
-  simp
+  rw [div_mul_cancel_left₀ hπ, hexp, inv_pow]
+  linear_combination ((t : ℂ) ^ (Fintype.card ι + ∑ i, ν i))⁻¹ * (∏ j, ((√(h j) : ℝ) : ℂ) ^ ν j) *
+    (∏ j, conj (w j + m j) ^ ν j) * cexp (-π * R * (t : ℂ)⁻¹) *
+    cexp (2 * π * I * (hermitianPairing h m z).im) * hII
 
 /-- **Poisson summation for the Eisenstein–Kronecker theta function.** For `t > 0`,
-`∑_{λ ∈ Λ} e(⟨z + λ, w⟩) exp(-π t H(z + λ, z + λ)) =
-  (vol_H Λ · t^d)⁻¹ ∑_{μ ∈ Λ*} e(⟨μ, z⟩) exp(-π H(w + μ, w + μ) / t)`. -/
-private theorem tsum_cexp_mul_rexp_eq (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ))
-    [DiscreteTopology Λ] [IsZLattice ℝ Λ] (z w : ι → ℂ) {t : ℝ} (ht : 0 < t) :
-    ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h (z + l) w).im) *
+`∑_{λ ∈ Λ} conj(z + λ)^ν e(⟨z + λ, w⟩) exp(-π t H(z + λ, z + λ)) =
+  (vol_H Λ · t^(d + |ν|))⁻¹ ∑_{μ ∈ Λ*} conj(w + μ)^ν e(⟨μ, z⟩) exp(-π H(w + μ, w + μ) / t)`. -/
+private theorem tsum_conj_pow_mul_cexp_mul_rexp_eq (hh : ∀ i, 0 < h i)
+    (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ Λ] (ν : ι → ℕ) (z w : ι → ℂ)
+    {t : ℝ} (ht : 0 < t) :
+    ∑' l : Λ, (∏ j, conj (z j + (l : ι → ℂ) j) ^ ν j) *
+        cexp (2 * π * I * (hermitianPairing h (z + l) w).im) *
         Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) =
-      ((metricCovolume h Λ * t ^ Fintype.card ι : ℝ) : ℂ)⁻¹ *
-        ∑' m : alternatingDual h Λ, cexp (2 * π * I * (hermitianPairing h m z).im) *
+      ((metricCovolume h Λ * t ^ (Fintype.card ι + ∑ i, ν i) : ℝ) : ℂ)⁻¹ *
+        ∑' m : alternatingDual h Λ, (∏ j, conj (w j + (m : ι → ℂ) j) ^ ν j) *
+          cexp (2 * π * I * (hermitianPairing h m z).im) *
           Real.exp (-π * (hermitianPairing h (w + m) (w + m)).re * t⁻¹) := by
   have hb : 0 < ((π * t : ℝ) : ℂ).re := by simpa using mul_pos Real.pi_pos ht
-  -- Poisson summation for the Gaussian `exp(-π t ‖x‖²)` twisted by the plane wave `e(⟪x, a⟫)`,
+  set a := (euclideanModel hh).symm (I • w)
+  -- Poisson summation for `conj(x)^ν exp(-π t ‖x‖²)` twisted by the plane wave `e(⟪x, a⟫)`,
   -- `a = i w`, over the image of `Λ` in the Euclidean model.
   let f : 𝓢(EuclideanSpace ℂ ι, ℂ) :=
-    SchwartzMap.smulLeftCLM ℂ (fun x ↦ (𝐞 ⟪x, (euclideanModel hh).symm (I • w)⟫ : ℂ))
-      (SchwartzMap.gaussian hb)
-  have hf : (f : EuclideanSpace ℂ ι → ℂ) = fun x ↦
-      cexp (-((π * t : ℝ) : ℂ) * ‖x‖ ^ 2 + 2 * π * I * ⟪(euclideanModel hh).symm (I • w), x⟫) := by
-    funext x
+    SchwartzMap.smulLeftCLM ℂ (fun x ↦ (𝐞 ⟪x, a⟫ : ℂ)) (SchwartzMap.prodConjPowMulGaussian hb ν)
+  have hf (x : EuclideanSpace ℂ ι) : f x = (∏ j, conj (x j) ^ ν j) *
+      cexp (-((π * t : ℝ) : ℂ) * ‖x‖ ^ 2 + 2 * π * I * ⟪a, x⟫) := by
     rw [SchwartzMap.smulLeftCLM_apply_apply (Real.hasTemperateGrowth_fourierChar_inner _),
-      SchwartzMap.gaussian_apply, Real.fourierChar_apply, smul_eq_mul, ← Complex.exp_add,
-      real_inner_comm]
-    congr 1
+      SchwartzMap.prodConjPowMulGaussian_apply, Real.fourierChar_apply, smul_eq_mul,
+      Complex.exp_add, real_inner_comm]
     push_cast
+    rw [mul_right_comm _ (⟪a, x⟫ : ℂ) I]
     ring
+  have hFf (ξ : EuclideanSpace ℂ ι) : 𝓕 (f : EuclideanSpace ℂ ι → ℂ) ξ =
+      𝓕 (fun x : EuclideanSpace ℂ ι ↦ (∏ j, conj (x j) ^ ν j) *
+        cexp (-((π * t : ℝ) : ℂ) * ‖x‖ ^ 2)) (ξ - a) := by
+    have hf' : (f : EuclideanSpace ℂ ι → ℂ) = fun y ↦ 𝐞 ⟪y, a⟫ •
+        ((∏ j, conj (y j) ^ ν j) * cexp (-((π * t : ℝ) : ℂ) * ‖y‖ ^ 2)) := funext fun x ↦ by
+      rw [SchwartzMap.smulLeftCLM_apply_apply (Real.hasTemperateGrowth_fourierChar_inner _),
+        SchwartzMap.prodConjPowMulGaussian_apply, Circle.smul_def, smul_eq_mul]
+    rw [hf', fourier_fourierChar_smul]
   have hP :=
     SchwartzMap.tsum_eq_tsum_dual_fourier f (modelLattice hh Λ) ((euclideanModel hh).symm z)
   rw [covolume_modelLattice, tsum_modelLattice hh Λ fun x ↦ f ((euclideanModel hh).symm z + x),
     tsum_dual_modelLattice hh Λ fun x ↦ 𝓕 (f : EuclideanSpace ℂ ι → ℂ) x *
       cexp (2 * π * I * ⟪(euclideanModel hh).symm z, x⟫)] at hP
   beta_reduce at hP
-  simp only [← map_add, hf, fourier_gaussian_innerProductSpace' hb, cexp_euclideanModel_symm,
-    fourier_term_euclideanModel_symm] at hP
-  rw [hP, tsum_mul_left, ← mul_assoc, ofReal_mul, mul_inv]
+  simp only [← map_add, hf, hFf, fourier_prod_conj_pow_mul_cexp_neg_mul_norm_sq hb,
+    cexp_euclideanModel_symm, prod_conj_pow_euclideanModel_symm,
+    fourier_term_euclideanModel_symm hh ν z w _ ht, a, Pi.add_apply] at hP
+  -- Both sides carry the factor `∏ᵢ √hᵢ^νᵢ`, which cancels.
+  refine mul_left_cancel₀ (prod_sqrt_pow_ne_zero hh ν) ?_
+  rw [← tsum_mul_left, mul_left_comm, ← tsum_mul_left]
+  refine (tsum_congr fun l ↦ ?_).trans (hP.trans ?_)
+  · ring
+  · rw [← tsum_mul_left, ← tsum_mul_left]
+    refine tsum_congr fun m ↦ ?_
+    push_cast
+    ring
 
 /-! ### The theta transformation formula -/
 
 open scoped Classical in
 /-- The full theta sum over `Λ`, including the summand at `λ = -z`, is `kroneckerTheta` plus that
-summand `e(⟨-z, w⟩) = e(⟨w, z⟩)` when `z ∈ Λ`. -/
-private theorem tsum_cexp_mul_rexp_eq_kroneckerTheta (hh : ∀ i, 0 < h i)
-    (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ Λ] (z w : ι → ℂ) {t : ℝ}
-    (ht : 0 < t) :
-    ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h l w).im) *
+summand `conj(0)^ν e(⟨-z, w⟩) = conj(0)^ν e(⟨w, z⟩)` when `z ∈ Λ`. -/
+private theorem tsum_conj_pow_mul_cexp_mul_rexp_eq_kroneckerTheta (hh : ∀ i, 0 < h i)
+    (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ Λ] (ν : ι → ℕ) (z w : ι → ℂ)
+    {t : ℝ} (ht : 0 < t) :
+    ∑' l : Λ, (∏ j, conj (z j + (l : ι → ℂ) j) ^ ν j) *
+        cexp (2 * π * I * (hermitianPairing h l w).im) *
         Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) =
-      kroneckerTheta h Λ 0 z w t + if z ∈ Λ then cexp (2 * π * I * (hermitianPairing h w z).im)
-        else 0 := by
-  set c := cexp (2 * π * I * (hermitianPairing h w z).im) with hc
+      kroneckerTheta h Λ ν z w t + if z ∈ Λ then
+        (∏ j, (0 : ℂ) ^ ν j) * cexp (2 * π * I * (hermitianPairing h w z).im) else 0 := by
+  set c := (∏ j, (0 : ℂ) ^ ν j) * cexp (2 * π * I * (hermitianPairing h w z).im) with hc
   -- The omitted summand at `-z`, as a family over `Λ`.
   have hsingle : HasSum (fun l : Λ ↦ if (l : ι → ℂ) = -z then c else 0)
       (if z ∈ Λ then c else 0) := by
@@ -294,23 +358,69 @@ private theorem tsum_cexp_mul_rexp_eq_kroneckerTheta (hh : ∀ i, 0 < h i)
       refine ite_eq_right_iff.2 fun hl ↦ (hz ?_).elim
       rw [← neg_neg z, ← hl]
       exact neg_mem l.property
-  refine (((hasSum_kroneckerTheta Λ 0 z w hh ht).add hsingle).congr_fun fun l ↦ ?_).tsum_eq
+  refine (((hasSum_kroneckerTheta Λ ν z w hh ht).add hsingle).congr_fun fun l ↦ ?_).tsum_eq
   by_cases hl : (l : ι → ℂ) = -z
   · simp [hl, hc, kroneckerThetaTerm_neg_self, im_hermitianPairing_swap h z w,
       -hermitianPairing_apply]
-  · simp [hl, kroneckerThetaTerm_of_ne _ z w t hl]
+  · simp [hl, kroneckerThetaTerm_of_ne ν z w t hl]
 
 open scoped Classical in
-/-- **The theta transformation formula** for the Eisenstein–Kronecker theta function with `ν = 0`.
-For a full lattice `Λ ⊆ ℂ^ι`, a positive definite diagonal Hermitian form `H`, `z, w ∈ ℂ^ι` and
-`t > 0`,
+/-- **The theta transformation formula** for the Eisenstein–Kronecker theta function. For a full
+lattice `Λ ⊆ ℂ^ι`, a positive definite diagonal Hermitian form `H`, a multi-index `ν`,
+`z, w ∈ ℂ^ι` and `t > 0`,
+
+`Θ^ν(z, w, t; Λ) + δ_{z ∈ Λ} conj(0)^ν e(⟨w, z⟩) =
+  e(⟨w, z⟩) / (vol_H Λ · t^(d + |ν|)) · (Θ^ν(w, z, 1/t; Λ*) + δ_{w ∈ Λ*} conj(0)^ν e(⟨z, w⟩))`,
+
+where `Θ^ν = kroneckerTheta h · ν`, `|ν| = ∑ᵢ νᵢ`, `⟨z, w⟩ = Im H(z, w)`, `e(x) = exp(2πi x)`,
+`Λ*` is the alternating dual and `vol_H Λ` the metric covolume. The terms with `δ` are the
+summands at `λ = -z` and at `μ = -w` that the theta function omits; their weight
+`conj(0)^ν = ∏ᵢ 0^νᵢ` is `1` for `ν = 0` and `0` otherwise
+(`kroneckerTheta_zero_functional_equation`, `kroneckerTheta_functional_equation_of_ne_zero`). -/
+theorem kroneckerTheta_functional_equation (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ))
+    [DiscreteTopology Λ] [IsZLattice ℝ Λ] (ν : ι → ℕ) (z w : ι → ℂ) {t : ℝ} (ht : 0 < t) :
+    kroneckerTheta h Λ ν z w t +
+        (if z ∈ Λ then (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * π * I * (hermitianPairing h w z).im)
+          else 0) =
+      cexp (2 * π * I * (hermitianPairing h w z).im) /
+          ((metricCovolume h Λ * t ^ (Fintype.card ι + ∑ i, ν i) : ℝ) : ℂ) *
+        (kroneckerTheta h (alternatingDual h Λ) ν w z t⁻¹ +
+          if w ∈ alternatingDual h Λ then
+            (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * π * I * (hermitianPairing h z w).im) else 0) := by
+  have hh' (i : ι) : h i ≠ 0 := (hh i).ne'
+  have := discreteTopology_alternatingDual Λ hh'
+  have := isZLattice_alternatingDual Λ hh'
+  -- `e(⟨z + λ, w⟩) = e(⟨z, w⟩) e(⟨λ, w⟩)`, and `e(⟨w, z⟩) e(⟨z, w⟩) = 1`.
+  have hphase := exp_mul_exp_im_hermitianPairing h z w
+  have hshift : ∑' l : Λ, (∏ j, conj (z j + (l : ι → ℂ) j) ^ ν j) *
+        cexp (2 * π * I * (hermitianPairing h (z + l) w).im) *
+        Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) =
+      cexp (2 * π * I * (hermitianPairing h z w).im) *
+        ∑' l : Λ, (∏ j, conj (z j + (l : ι → ℂ) j) ^ ν j) *
+          cexp (2 * π * I * (hermitianPairing h l w).im) *
+          Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) := by
+    rw [← tsum_mul_left]
+    refine tsum_congr fun l ↦ ?_
+    rw [map_add, LinearMap.add_apply, add_im, ofReal_add, mul_add, Complex.exp_add]
+    ring
+  -- Poisson summation for the shifted sum, then cancel the phase `e(⟨z, w⟩)` with `hphase`.
+  have hP := hshift.symm.trans (tsum_conj_pow_mul_cexp_mul_rexp_eq hh Λ ν z w ht)
+  rw [← tsum_conj_pow_mul_cexp_mul_rexp_eq_kroneckerTheta hh Λ ν z w ht,
+    ← tsum_conj_pow_mul_cexp_mul_rexp_eq_kroneckerTheta hh (alternatingDual h Λ) ν w z
+      (inv_pos.2 ht)]
+  set S := ∑' l : Λ, (∏ j, conj (z j + (l : ι → ℂ) j) ^ ν j) *
+    cexp (2 * π * I * (hermitianPairing h l w).im) *
+    Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t)
+  linear_combination cexp (2 * π * I * (hermitianPairing h w z).im) * hP - S * hphase
+
+open scoped Classical in
+/-- **The theta transformation formula** for `ν = 0`: for `t > 0`,
 
 `Θ(z, w, t; Λ) + δ_{z ∈ Λ} e(⟨w, z⟩) =
   e(⟨w, z⟩) / (vol_H Λ · t^d) · (Θ(w, z, 1/t; Λ*) + δ_{w ∈ Λ*} e(⟨z, w⟩))`,
 
-where `Θ = kroneckerTheta h · 0`, `⟨z, w⟩ = Im H(z, w)`, `e(x) = exp(2πi x)`, `Λ*` is the
-alternating dual and `vol_H Λ` the metric covolume. The terms with `δ` are the summands at
-`λ = -z` and at `μ = -w` that the theta function omits. -/
+where `Θ = kroneckerTheta h · 0`. The terms with `δ` are the summands at `λ = -z` and at `μ = -w`
+that the theta function omits. -/
 theorem kroneckerTheta_zero_functional_equation (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ))
     [DiscreteTopology Λ] [IsZLattice ℝ Λ] (z w : ι → ℂ) {t : ℝ} (ht : 0 < t) :
     kroneckerTheta h Λ 0 z w t +
@@ -320,28 +430,23 @@ theorem kroneckerTheta_zero_functional_equation (hh : ∀ i, 0 < h i) (Λ : Subm
         (kroneckerTheta h (alternatingDual h Λ) 0 w z t⁻¹ +
           if w ∈ alternatingDual h Λ then cexp (2 * π * I * (hermitianPairing h z w).im)
             else 0) := by
-  have hh' (i : ι) : h i ≠ 0 := (hh i).ne'
-  have := discreteTopology_alternatingDual Λ hh'
-  have := isZLattice_alternatingDual Λ hh'
-  -- `e(⟨z + λ, w⟩) = e(⟨z, w⟩) e(⟨λ, w⟩)`, and `e(⟨w, z⟩) e(⟨z, w⟩) = 1`.
-  have hphase : cexp (2 * π * I * (hermitianPairing h w z).im) *
-      cexp (2 * π * I * (hermitianPairing h z w).im) = 1 := by
-    rw [← Complex.exp_add, im_hermitianPairing_swap, ofReal_neg]
-    simp
-  have hshift : ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h (z + l) w).im) *
-        Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) =
-      cexp (2 * π * I * (hermitianPairing h z w).im) *
-        ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h l w).im) *
-          Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) := by
-    rw [← tsum_mul_left]
-    refine tsum_congr fun l ↦ ?_
-    rw [map_add, LinearMap.add_apply, add_im, ofReal_add, mul_add, Complex.exp_add, mul_assoc]
-  -- Poisson summation for the shifted sum, then cancel the phase `e(⟨z, w⟩)` with `hphase`.
-  have hP := hshift.symm.trans (tsum_cexp_mul_rexp_eq hh Λ z w ht)
-  rw [← tsum_cexp_mul_rexp_eq_kroneckerTheta hh Λ z w ht,
-    ← tsum_cexp_mul_rexp_eq_kroneckerTheta hh (alternatingDual h Λ) w z (inv_pos.2 ht)]
-  set S := ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h l w).im) *
-    Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t)
-  linear_combination cexp (2 * π * I * (hermitianPairing h w z).im) * hP - S * hphase
+  simpa using kroneckerTheta_functional_equation hh Λ 0 z w ht
+
+/-- **The theta transformation formula** for `ν ≠ 0`: for `t > 0`,
+
+`Θ^ν(z, w, t; Λ) = e(⟨w, z⟩) / (vol_H Λ · t^(d + |ν|)) · Θ^ν(w, z, 1/t; Λ*)`.
+
+The correction terms vanish: the omitted summands at `λ = -z` and `μ = -w` carry the weight
+`conj(0)^ν = 0`. -/
+theorem kroneckerTheta_functional_equation_of_ne_zero (hh : ∀ i, 0 < h i)
+    (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ Λ] {ν : ι → ℕ} (hν : ν ≠ 0)
+    (z w : ι → ℂ) {t : ℝ} (ht : 0 < t) :
+    kroneckerTheta h Λ ν z w t =
+      cexp (2 * π * I * (hermitianPairing h w z).im) /
+          ((metricCovolume h Λ * t ^ (Fintype.card ι + ∑ i, ν i) : ℝ) : ℂ) *
+        kroneckerTheta h (alternatingDual h Λ) ν w z t⁻¹ := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
+  have h0 : ∏ i, (0 : ℂ) ^ ν i = 0 := Finset.prod_eq_zero (Finset.mem_univ i) (zero_pow hi)
+  simpa [h0] using kroneckerTheta_functional_equation hh Λ ν z w ht
 
 end TauCeti.EisensteinKronecker

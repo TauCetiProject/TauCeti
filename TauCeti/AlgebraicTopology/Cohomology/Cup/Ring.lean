@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
 public import TauCeti.Algebra.DirectSum.Pow
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
+import TauCeti.AlgebraicTopology.Cohomology.Point
 
 /-!
 # The singular cohomology ring
@@ -56,7 +57,9 @@ of `d * m = n` (`TopCat.singularCohomologyPow`), as the component of degree `n` 
 (`DirectSum.of_pow_eq_of_apply`); for a class of degree one, `aᵈ` thus lies in degree `d` itself.
 It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ = cᵈ • aᵈ`, in particular
 `(-a)ᵈ = (-1)ᵈ • aᵈ`, and pullback commutes with cup powers
-(`TopCat.singularCohomologyMap_singularCohomologyPow`).
+(`TopCat.singularCohomologyMap_singularCohomologyPow`). For a class of degree two, `aⁱ` is also the
+`i`-th power of `a` in the even cohomology ring
+(`TopCat.singularCohomologyPow_eq_of_one_pow_apply`).
 
 ## Main definitions
 
@@ -65,6 +68,8 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   cohomology ring, which is commutative.
 * `TopCat.singularCohomologyAlgHom`, `TopCat.evenSingularCohomologyAlgHom`: the pullbacks along a
   continuous map, as `k`-algebra homomorphisms.
+* `TopCat.evenSingularCohomologyAlgEquiv`: the isomorphism of even cohomology rings induced by an
+  isomorphism of spaces.
 * `TopCat.singularCohomologyPow a d h`: the cup power `aᵈ ∈ Hⁿ(X; k)` of `a ∈ Hᵐ(X; k)`, for
   `h : d * m = n`.
 
@@ -72,14 +77,29 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
 
 * `TopCat.of_mul_of_singularCohomology`, `TopCat.one_singularCohomology`: the product of the
   cohomology ring is the cup product, and its unit is the unit class.
+* `TopCat.of_singularCup`: the cup product `a ⌣ b` in any degree `n = p + q` is
+  `of p a * of q b`.
+* `TopCat.singularCohomology_mul_comm_of_two_eq_zero`: the cohomology ring is commutative when
+  `2 = 0` in `k`, as for coefficients in `𝔽₂`.
+* `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
+  when `2 = 0` in `k`.
+* `TopCat.subsingleton_singularCohomology_of_isEmpty`: the cohomology ring of the empty space is
+  trivial.
 * `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`: the same for the
   even cohomology ring.
+* `TopCat.singularCohomologyAlgHom_apply`: the pullback on the cohomology ring is the pullback
+  `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
+* `TopCat.bijective_singularCohomologyAlgHom`: a map inducing isomorphisms on cohomology in every
+  degree induces a bijection of cohomology rings.
 * `TopCat.of_singularCohomologyPow`, `TopCat.singularCohomologyMap_singularCohomologyPow`:
   the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
-  `TopCat.singularCohomologyPow_succ`: `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`.
+  `TopCat.singularCohomologyPow_succ`, `TopCat.singularCohomologyPow_succ'`: `a⁰ = 1`, `a¹ = a`
+  and `aᵈ⁺¹ = aᵈ ⌣ a = a ⌣ aᵈ`.
+* `TopCat.singularCohomologyPow_eq_of_one_pow_apply`: for a class of degree two, `aⁱ` is the
+  `i`-th power of `a` in the even cohomology ring.
 * `TopCat.singularCohomologyPow_smul`, `TopCat.singularCohomologyPow_neg`: `(c • a)ᵈ = cᵈ • aᵈ`
   and `(-a)ᵈ = (-1)ᵈ • aᵈ`.
 
@@ -266,6 +286,60 @@ theorem one_singularCohomology :
       DirectSum.of _ 0 X.singularCohomologyZeroOne := by
   rw [one_def, singularCohomologyGRing_gOne]
 
+/-- **A cup product in the cohomology ring**, in any degree `n = p + q`: the class
+`a ⌣ b ∈ Hⁿ(X; k)` is the product `of p a * of q b`. -/
+theorem of_singularCup {p q n : ℕ} (h : p + q = n)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
+    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
+    DirectSum.of
+        (fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+        n (X.singularCup k (λ_ _).inv (λ_ _).hom p q n h a b) =
+      DirectSum.of _ p a * DirectSum.of _ q b := by
+  subst h
+  exact (of_mul_of_singularCohomology X a b).symm
+
+/-- **The cohomology ring is commutative when `2 = 0` in `k`**, as for coefficients in `𝔽₂`: the
+sign `(-1)^(p q)` of the graded commutativity `b ⌣ a = (-1)^(p q) a ⌣ b`
+(`TopCat.singularCup_gradedComm_tensorUnit`) is then `1`. -/
+theorem singularCohomology_mul_comm_of_two_eq_zero (h2 : (2 : k) = 0)
+    (x y : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
+    x * y = y * x := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [zero_mul, mul_zero]
+  | add x x' hx hx' => rw [add_mul, mul_add, hx, hx']
+  | of p a =>
+    induction y using DirectSum.induction_on with
+    | zero => rw [zero_mul, mul_zero]
+    | add y y' hy hy' => rw [add_mul, mul_add, hy, hy']
+    | of q b =>
+      rw [← X.of_singularCup rfl a b, ← X.of_singularCup (add_comm q p) b a,
+        X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom) (by simp [unitors_inv_equal])
+          (rfl : p + q = p + q) a b, map_zsmul]
+      -- In characteristic `2` every sign `±1` acts trivially.
+      rcases neg_one_pow_eq_or ℤ (p * q) with h | h
+      · rw [h, one_smul]
+      · rw [h, neg_one_smul, eq_neg_iff_add_eq_zero, ← two_smul k, h2, zero_smul]
+
+/-- **The cohomology ring as a commutative ring when `2 = 0` in `k`**, as for coefficients in
+`𝔽₂`: its product is commutative (`TopCat.singularCohomology_mul_comm_of_two_eq_zero`). It is not
+an instance, since it depends on the hypothesis `h2`. -/
+abbrev singularCohomologyCommRingOfTwoEqZero (h2 : (2 : k) = 0) :
+    CommRing (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
+      Type w)) :=
+  { (inferInstance : Ring (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) n : Type w))) with
+    mul_comm := X.singularCohomology_mul_comm_of_two_eq_zero h2 }
+
+/-- **The cohomology ring of the empty space is trivial**: every cohomology group of the empty
+space vanishes (`TauCeti.isZero_singularCohomology_of_isEmpty`). -/
+instance subsingleton_singularCohomology_of_isEmpty [IsEmpty X] :
+    Subsingleton (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
+      Type w)) :=
+  ⟨fun _ _ ↦ DirectSum.ext fun n ↦
+    have := ModuleCat.subsingleton_of_isZero (TauCeti.isZero_singularCohomology_of_isEmpty
+      (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) X n)
+    Subsingleton.elim _ _⟩
+
 end Ring
 
 section EvenRing
@@ -417,6 +491,23 @@ theorem singularCohomologyAlgHom_of (f : X ⟶ Y) {n : ℕ}
     _ _ _ n a).trans ?_
   exact lof_eq_of k ℕ _ n _
 
+/-- The component of degree `n` of the pullback of a class `x` of the cohomology ring is the
+pullback `f^*` of its component of degree `n`. -/
+@[simp]
+theorem singularCohomologyAlgHom_apply (f : X ⟶ Y)
+    (x : ⨁ n, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+    (n : ℕ) :
+    singularCohomologyAlgHom f x n = TopCat.singularCohomologyMap f n (x n) := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [map_zero, DirectSum.zero_apply, DirectSum.zero_apply, map_zero]
+  | add x y hx hy => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, hx, hy, map_add]
+  | of p a =>
+    rw [singularCohomologyAlgHom_of]
+    by_cases h : p = n
+    · subst h
+      rw [of_eq_same, of_eq_same]
+    · rw [of_eq_of_ne _ _ _ (Ne.symm h), of_eq_of_ne _ _ _ (Ne.symm h), map_zero]
+
 /-- The pullback along the identity is the identity of the cohomology ring. -/
 @[simp]
 theorem singularCohomologyAlgHom_id :
@@ -430,6 +521,21 @@ theorem singularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (singularCohomologyAlgHom f).comp (singularCohomologyAlgHom g) := by
   ext n a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- **Cohomology isomorphisms give ring isomorphisms.** If a continuous map `f : X ⟶ Y` induces
+isomorphisms `Hⁿ(Y; k) ≅ Hⁿ(X; k)` in every degree, then its pullback on the cohomology rings
+`H*(Y; k) → H*(X; k)` is bijective. -/
+theorem bijective_singularCohomologyAlgHom (f : X ⟶ Y)
+    (hf : ∀ n, IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f n)) :
+    Function.Bijective (singularCohomologyAlgHom (k := k) f) := by
+  -- The pullback is the direct sum of the pullbacks in each degree.
+  have h : ⇑(singularCohomologyAlgHom (k := k) f) =
+      DirectSum.lmap (fun n ↦ (TopCat.singularCohomologyMap f n).hom) :=
+    funext fun x ↦ DirectSum.ext fun n ↦ singularCohomologyAlgHom_apply f x n
+  rw [h]
+  exact ⟨(DirectSum.lmap_injective _).2 fun n ↦ (ConcreteCategory.bijective_of_isIso _).1,
+    (DirectSum.lmap_surjective _).2 fun n ↦ (ConcreteCategory.bijective_of_isIso _).2⟩
 
 /-- **Pullback on the even cohomology ring**: a continuous map `f : X ⟶ Y` induces a
 homomorphism of commutative `k`-algebras `⨁ i, H²ⁱ(Y; k) → ⨁ i, H²ⁱ(X; k)`, given in each degree
@@ -475,6 +581,36 @@ theorem evenSingularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (evenSingularCohomologyAlgHom f).comp (evenSingularCohomologyAlgHom g) := by
   ext i a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- **An isomorphism of spaces induces an isomorphism of even cohomology rings**: for
+`e : X ≅ Y`, the pullbacks along `e.hom` and `e.inv` are inverse isomorphisms of commutative
+`k`-algebras `⨁ i, H²ⁱ(Y; k) ≃ ⨁ i, H²ⁱ(X; k)`. -/
+def evenSingularCohomologyAlgEquiv (e : X ≅ Y) :
+    (⨁ i, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+        Type w)) ≃ₐ[k]
+      ⨁ i, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+        Type w) :=
+  AlgEquiv.ofAlgHom (evenSingularCohomologyAlgHom e.hom) (evenSingularCohomologyAlgHom e.inv)
+    (by rw [← evenSingularCohomologyAlgHom_comp, e.hom_inv_id, evenSingularCohomologyAlgHom_id])
+    (by rw [← evenSingularCohomologyAlgHom_comp, e.inv_hom_id, evenSingularCohomologyAlgHom_id])
+
+/-- The isomorphism of even cohomology rings induced by `e : X ≅ Y` is the pullback along
+`e.hom`. -/
+@[simp]
+theorem evenSingularCohomologyAlgEquiv_apply (e : X ≅ Y)
+    (y : ⨁ i, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+      Type w)) :
+    evenSingularCohomologyAlgEquiv e y = evenSingularCohomologyAlgHom e.hom y :=
+  (rfl)
+
+/-- The inverse of the isomorphism of even cohomology rings induced by `e : X ≅ Y` is the pullback
+along `e.inv`. -/
+@[simp]
+theorem evenSingularCohomologyAlgEquiv_symm_apply (e : X ≅ Y)
+    (x : ⨁ i, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+      Type w)) :
+    (evenSingularCohomologyAlgEquiv e).symm x = evenSingularCohomologyAlgHom e.inv x :=
+  (rfl)
 
 end Naturality
 
@@ -549,6 +685,37 @@ theorem singularCohomologyPow_succ {m : ℕ}
     (𝟙_ (ModuleCat.{w} k)) n : Type w)) (n + m)
   rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
     pow_succ]
+
+/-- The cup power `aᵈ⁺¹` is the cup product `a ⌣ aᵈ`. -/
+theorem singularCohomologyPow_succ' {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (h : d * m = n) :
+    singularCohomologyPow a (d + 1) (by rw [← h, Nat.add_one_mul, Nat.add_comm]) =
+      X.singularCup k (λ_ _).inv (λ_ _).hom m n (m + n) rfl a (singularCohomologyPow a d h) := by
+  apply DirectSum.of_injective (β := fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) (m + n)
+  rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
+    pow_succ']
+
+/-- **The cup powers of a class of degree two in the even cohomology ring.** For `a ∈ H²(X; k)`,
+the cup power `aⁱ ∈ H²ⁱ(X; k)` is the component of index `i` of the `i`-th power of `a` in the even
+cohomology ring `⨁ i, H²ⁱ(X; k)` (`TopCat.evenSingularCohomologyGCommRing`), where `a` has index
+one. -/
+theorem singularCohomologyPow_eq_of_one_pow_apply
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 2) (i : ℕ) :
+    singularCohomologyPow a i (mul_comm i 2) =
+      (DirectSum.of (fun i ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+        (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) 1 a ^ i) i := by
+  -- The degrees `2 * 0` and `0`, and `2 * (i + 1)` and `2 * i + 2`, agree by evaluating `Nat.mul`,
+  -- so the closing `exact`s compare classes of the same group.
+  induction i with
+  | zero =>
+    rw [pow_zero, one_evenSingularCohomology, DirectSum.of_eq_same]
+    exact singularCohomologyPow_zero a
+  | succ i ih =>
+    rw [pow_succ, DirectSum.of_one_pow_eq_of_apply, ← ih, of_mul_of_evenSingularCohomology,
+      DirectSum.of_eq_same]
+    exact singularCohomologyPow_succ a i (mul_comm i 2)
 
 /-- The cup power of a multiple is the multiple of the cup power: `(c • a)ᵈ = cᵈ • aᵈ`. -/
 theorem singularCohomologyPow_smul {m : ℕ} (c : k)

@@ -254,7 +254,7 @@ theorem fderiv_fderiv_rpow_mul_norm_sq_sub_add_apply (hσ : 0 ≤ σ) (hε : 0 <
     Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_one, Nat.cast_one, Nat.cast_ofNat,
     Nat.cast_zero, map_sub, ContinuousLinearMap.comp_id,
     smul_apply, sub_apply, innerSL_apply_apply, nsmul_eq_mul, sub_zero, mul_neg, one_mul,
-    neg_mul, ContinuousLinearMap.id_apply, fderiv_fun_const, Pi.zero_apply, zero_apply,
+    neg_mul, ContinuousLinearMap.id_apply, fderiv_fun_const, zero_apply,
     inner_zero_right, add_zero, inner_sub_left]
   ring_nf
 
@@ -312,7 +312,7 @@ theorem fderiv_fderiv_one_sub_norm_sq_sub_div_apply (c x : E) (R : ℝ) (v w : E
     funext fun _ ↦ fderiv_fun_id
   rw [fderiv_one_sub_norm_sq_sub_div_eq, fderiv_fderiv_const_smul, smul_apply, smul_apply,
     fderiv_fderiv_norm_sq_sub_comp_apply (i := fun y ↦ y) contDiffAt_id, hid]
-  simp only [ContinuousLinearMap.id_apply, fderiv_fun_const, Pi.zero_apply, zero_apply,
+  simp only [ContinuousLinearMap.id_apply, fderiv_fun_const, zero_apply,
     inner_zero_right, add_zero, smul_eq_mul]
   ring
 

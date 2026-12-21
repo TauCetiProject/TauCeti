@@ -393,6 +393,18 @@ theorem tangentScalarExtensionEquiv_adjointComodule_endOfPoint
         (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) := by
   rw [adjointComodule_endOfPoint_eq_adjointActionHom, tangentScalarExtensionEquiv_adjointActionHom]
 
+/-- **A commutative group acts trivially on its Lie algebra.** If the coordinate Hopf algebra is
+cocommutative, each point acts on the scalar extension of the adjoint comodule as the identity. -/
+theorem _root_.AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm
+    [_root_.Coalgebra.IsCocomm R H] {A : Type w} [CommRing A] [Algebra R A] (g : H →ₐ[R] A)
+    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (letI := adjointComodule (R := R) (H := H)
+     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g x) = x :=
+  (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective <| by
+    rw [← ofConv_toConv g,
+      tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R A),
+      adDerivation_eq_self_of_isCocomm]
+
 /-- The coordinate Hopf-algebra morphism opposite to the adjoint representation in a basis
 indexed by `Fin n`. -/
 noncomputable def adjointCoordinateBialgHom {n : ℕ}

@@ -28,7 +28,9 @@ is rooted at the empty set, and the only forest rooted at the whole vertex set i
 which every vertex is joined to some vertex of `R` is a forest rooted at `R`. A graph has a
 spanning tree exactly when it is connected, every spanning tree of a graph on `n` vertices has
 `n - 1` edges, a tree is its own only spanning tree, and the number of spanning trees
-is invariant under isomorphism and monotone under adding edges.
+is invariant under isomorphism and monotone under adding edges. Deleting an edge `s(a, z)` is a
+bijection from the spanning trees through it onto the forests rooted at `{a, z}`, with inverse
+adding the edge; this is how spanning trees through an edge are counted and weighted.
 
 ## Main definitions
 
@@ -51,6 +53,11 @@ is invariant under isomorphism and monotone under adding edges.
   connected.
 * `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
   `n - 1` edges.
+* `SimpleGraph.erase_mem_rootedForests_pair`, `SimpleGraph.insert_mem_spanningTrees`: deleting
+  an edge `s(a, z)` from a spanning tree gives a forest rooted at `{a, z}`, and adding it back gives
+  a spanning tree.
+* `SimpleGraph.sum_filter_spanningTrees_eq_mul_sum_rootedForests`: the weight of the spanning trees
+  through an edge `s(a, z)` is `w s(a, z)` times the weight of the forests rooted at `{a, z}`.
 * `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
 * `SimpleGraph.Iso.numSpanningTrees_eq`, `SimpleGraph.numSpanningTrees_mono`: the number of
   spanning trees is an isomorphism invariant, and it does not decrease when edges are added.
@@ -222,6 +229,97 @@ theorem card_add_one_of_mem_spanningTrees [Fintype V] {T : Finset (Sym2 V)}
   have h := (isTree_iff_isAcyclic_and_ncard_edgeSet_add_one_eq_card.1 hT.2).2
   rwa [edgeSet_fromEdgeSet_of_subset fun e he => mem_edgeFinset.1 (hT.1 he), Set.ncard_coe_finset,
     Nat.card_eq_fintype_card] at h
+
+section EdgeDeletion
+
+variable [DecidableEq V] {a z : V}
+
+/-- A walk in the spanning subgraph of `insert s(a, z) F` can only leave the components of `a` and
+`z` in that of `F` along `s(a, z)`: if it ends in one of them, it starts in one of them. -/
+private theorem reachable_or_reachable_of_walk {F : Finset (Sym2 V)} {u v : V}
+    (p : (fromEdgeSet ((insert s(a, z) F : Finset (Sym2 V)) : Set (Sym2 V))).Walk v u)
+    (hu : (fromEdgeSet (F : Set (Sym2 V))).Reachable u a ∨
+      (fromEdgeSet (F : Set (Sym2 V))).Reachable u z) :
+    (fromEdgeSet (F : Set (Sym2 V))).Reachable v a ∨
+      (fromEdgeSet (F : Set (Sym2 V))).Reachable v z := by
+  induction p with
+  | nil => exact hu
+  | @cons x y _ hxy _ ih =>
+    rw [fromEdgeSet_adj, coe_insert, Set.mem_insert_iff, mem_coe] at hxy
+    obtain ⟨he | he, hne⟩ := hxy
+    · rcases Sym2.eq_iff.1 he with ⟨rfl, -⟩ | ⟨rfl, -⟩
+      exacts [Or.inl .rfl, Or.inr .rfl]
+    · have hxy : (fromEdgeSet (F : Set (Sym2 V))).Adj x y := (fromEdgeSet_adj _).2 ⟨he, hne⟩
+      exact (ih hu).imp hxy.reachable.trans hxy.reachable.trans
+
+/-- An edge `s(a, z)` with `a ≠ z` does not lie in a forest rooted at `{a, z}`, since the forest
+joins `a` to only one of the two roots. -/
+theorem notMem_of_mem_rootedForests_pair {F : Finset (Sym2 V)} (hF : F ∈ G.rootedForests {a, z})
+    (h : a ≠ z) : s(a, z) ∉ F := fun he =>
+  h ((mem_rootedForests.1 hF).2.2 a |>.unique ⟨by simp, .rfl⟩
+    ⟨by simp, ((fromEdgeSet_adj _).2 ⟨he, h⟩).reachable⟩)
+
+variable [Finite V]
+
+/-- **Deleting an edge of a spanning tree.** Deleting an edge `s(a, z)` from a spanning tree leaves
+a forest rooted at `{a, z}`. -/
+theorem erase_mem_rootedForests_pair {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees)
+    (he : s(a, z) ∈ T) : T.erase s(a, z) ∈ G.rootedForests {a, z} := by
+  have := Fintype.ofFinite V
+  have hT' := hT
+  rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_singleton] at hT'
+  obtain ⟨hTE, hcard, hreach⟩ := hT'
+  have haz : a ≠ z := (G.mem_edgeSet.1 (mem_edgeFinset.1 (hTE he))).ne
+  rw [mem_rootedForests_iff_card]
+  refine ⟨(erase_subset _ _).trans hTE, ?_, fun v => ?_⟩
+  · rw [card_erase_of_mem he, card_pair haz]
+    have := card_pos.2 ⟨_, he⟩
+    omega
+  · obtain ⟨r, hr, hvr⟩ := hreach v
+    rw [mem_singleton.1 hr, ← insert_erase he] at hvr
+    rcases reachable_or_reachable_of_walk hvr.some (Or.inl .rfl) with h | h
+    exacts [⟨a, by simp, h⟩, ⟨z, by simp, h⟩]
+
+/-- **Joining the two trees of a forest.** Adding an edge `s(a, z)` of `G` to a forest rooted at
+`{a, z}` gives a spanning tree. -/
+theorem insert_mem_spanningTrees {F : Finset (Sym2 V)} (hF : F ∈ G.rootedForests {a, z})
+    (h : G.Adj a z) : insert s(a, z) F ∈ G.spanningTrees := by
+  have := Fintype.ofFinite V
+  have hnotMem := notMem_of_mem_rootedForests_pair hF h.ne
+  rw [mem_rootedForests_iff_card, card_pair h.ne] at hF
+  obtain ⟨hFE, hcard, hreach⟩ := hF
+  rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_insert_of_notMem hnotMem,
+    card_singleton]
+  refine ⟨insert_subset (mem_edgeFinset.2 h) hFE, by omega, fun v => ⟨a, mem_singleton_self a, ?_⟩⟩
+  have hle : fromEdgeSet (F : Set (Sym2 V)) ≤
+      fromEdgeSet ((insert s(a, z) F : Finset (Sym2 V)) : Set (Sym2 V)) :=
+    fromEdgeSet_mono (by simp)
+  have hza : (fromEdgeSet ((insert s(a, z) F : Finset (Sym2 V)) : Set (Sym2 V))).Adj z a :=
+    (fromEdgeSet_adj _).2 ⟨by simp [Sym2.eq_swap], h.ne.symm⟩
+  obtain ⟨r, hr, hvr⟩ := hreach v
+  rcases mem_insert.1 hr with rfl | hr
+  · exact hvr.mono hle
+  · rw [mem_singleton.1 hr] at hvr
+    exact (hvr.mono hle).trans hza.reachable
+
+/-- **Spanning trees through an edge.** For an edge `s(a, z)` of `G` and weights `w` in a
+commutative semiring, the total weight of the spanning trees containing `s(a, z)` is `w s(a, z)`
+times the total weight of the forests rooted at `{a, z}`: deleting `s(a, z)` is a bijection
+between the two. -/
+theorem sum_filter_spanningTrees_eq_mul_sum_rootedForests {K : Type*} [CommSemiring K]
+    (w : Sym2 V → K) (h : G.Adj a z) :
+    ∑ T ∈ G.spanningTrees with s(a, z) ∈ T, ∏ e ∈ T, w e =
+      w s(a, z) * ∑ F ∈ G.rootedForests {a, z}, ∏ e ∈ F, w e := by
+  rw [mul_sum]
+  refine sum_nbij' (fun T => T.erase s(a, z)) (insert s(a, z)) (fun T hT => ?_)
+    (fun F hF => ?_) (fun T hT => ?_) (fun F hF => ?_) (fun T hT => ?_)
+  · exact erase_mem_rootedForests_pair (mem_filter.1 hT).1 (mem_filter.1 hT).2
+  · exact mem_filter.2 ⟨insert_mem_spanningTrees hF h, mem_insert_self _ _⟩
+  · exact insert_erase (mem_filter.1 hT).2
+  · exact erase_insert (notMem_of_mem_rootedForests_pair hF h.ne)
+  · exact (mul_prod_erase _ w (mem_filter.1 hT).2).symm
+
+end EdgeDeletion
 
 /-- A tree is its own only spanning tree. -/
 theorem IsTree.spanningTrees_eq (hG : G.IsTree) : G.spanningTrees = {G.edgeFinset} := by

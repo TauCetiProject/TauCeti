@@ -381,7 +381,8 @@ variable [TopologicalSpace 𝕜] [IsTopologicalSemiring 𝕜]
 @[fun_prop] theorem continuous_map : Continuous (map (k := k) φ hφ) := by
   refine continuous_iff.2 fun n ↦ ?_
   obtain ⟨m, hm⟩ := Finsupp.exists_support_map_subset_range φ n
-  let g := (LinearMap.pi fun j : Fin m ↦ Finsupp.lapply j.val).comp (φ.comp (coordinateInclusion n))
+  let g := (LinearMap.pi fun j : Fin m ↦ FunLike.evalLinearMap _ _ j.val).comp (φ.comp
+      (coordinateInclusion n))
   have hcomp : (coordinateInclusion m).comp g = φ.comp (coordinateInclusion n) :=
     LinearMap.ext fun v ↦ coordinateInclusion_of_support_subset_range
       (hm _ (support_coordinateInclusion_subset_range n v))

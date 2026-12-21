@@ -53,7 +53,7 @@ theorem commutationMap_unblockedDifferential_single_apply (x z : GridState n) :
       (∑ D ∈ G.rectanglePentagonDecompositions C x z, G.rectanglePentagonWeight C R D) +
         ∑ D ∈ G.rectangleInitialPentagonDecompositions C x z,
           G.rectangleInitialPentagonWeight C R D := by
-  rw [commutationMap_apply, Finsupp.add_apply,
+  rw [commutationMap_apply, add_apply,
     G.pentagonMap_unblockedDifferential_single_apply C R x z,
     G.initialPentagonMap_unblockedDifferential_single_apply C R x z]
 
@@ -66,7 +66,7 @@ theorem unblockedDifferential_commutationMap_single_apply (x z : GridState n) :
       (∑ D ∈ G.pentagonRectangleDecompositions C x z, G.pentagonRectangleWeight C R D) +
         ∑ D ∈ G.initialPentagonRectangleDecompositions C x z,
           G.initialPentagonRectangleWeight C R D := by
-  rw [commutationMap_apply, map_add, Finsupp.add_apply,
+  rw [commutationMap_apply, map_add, add_apply,
     G.unblockedDifferential_pentagonMap_single_apply C R x z,
     G.unblockedDifferential_initialPentagonMap_single_apply C R x z]
 

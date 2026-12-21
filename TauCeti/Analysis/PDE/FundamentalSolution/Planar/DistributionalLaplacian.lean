@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.WeaklySubharmonic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Gradient
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
@@ -17,6 +18,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # The planar Newtonian kernel is a fundamental solution of `-Δ`
@@ -58,6 +60,8 @@ The argument has the same two steps as in higher dimensions.
 * `TauCeti.integral_laplacian_mul_planarNewtonianKernel`: `-Δ G = δ₀`.
 * `TauCeti.integral_laplacian_mul_planarNewtonianKernel_sub`: the same identity with the pole
   at `a`.
+* `TauCeti.rieszMeasure_log_norm_sub`: the Riesz measure `TauCeti.rieszMeasure` of
+  `log ‖z - c‖` on `ℂ` is `2π δ_c`.
 
 ## References
 
@@ -332,6 +336,20 @@ theorem integrable_laplacian_mul_planarNewtonianKernel_sub {f : ℂ → ℝ} (hf
 
 section LogNorm
 
+/-- **The distributional Laplacian of `log ‖z - c‖` is `2π δ_c`.** For every `C²` function `f`
+with compact support on `ℂ`, `∫ Δf(z) log ‖z - c‖ dz = 2π f(c)`. This rescales
+`TauCeti.integral_laplacian_mul_planarNewtonianKernel_sub`, since `log ‖z‖ = -2π G(z)`; it is
+the Dirac case of `MeasureTheory.Measure.integral_laplacian_mul_logarithmicPotential`, which is
+proved downstream of this file. -/
+theorem integral_laplacian_mul_log_norm_sub {f : ℂ → ℝ} (hf : ContDiff ℝ 2 f)
+    (hc : HasCompactSupport f) (c : ℂ) :
+    ∫ z, Δ f z * Real.log ‖z - c‖ = 2 * Real.pi * f c := by
+  have h := integral_laplacian_mul_planarNewtonianKernel_sub hf hc c
+  simp_rw [planarNewtonianKernel_def, mul_left_comm _ (-(2 * Real.pi)⁻¹),
+    integral_const_mul] at h
+  field_simp at h
+  linarith
+
 open scoped Distributions Gradient
 
 /-- **The weak gradient of `log ‖z‖`.** On every open subset of the plane, `log ‖z‖` has weak
@@ -372,6 +390,23 @@ theorem integral_log_norm_mul_laplacian (Ω : Opens ℂ) (φ : 𝓓(Ω, ℝ)) :
   rw [inner_gradient_left, map_smul, ContinuousLinearMap.apply_eq_re_smul_one_add_im_smul_I]
   simp only [smul_eq_mul]
   ring
+
+/-- **The Riesz measure of `log ‖z - c‖` is `2π δ_c`.** The distributional identity
+`∫ Δf log ‖z - c‖ = 2π f(c)` (`TauCeti.integral_laplacian_mul_log_norm_sub`) identifies the Riesz
+measure `TauCeti.rieszMeasure` of `log ‖z - c‖` on `ℂ`. -/
+theorem rieszMeasure_log_norm_sub (c : ℂ) :
+    rieszMeasure volume ⊤ (fun z : ℂ ↦ Real.log ‖z - c‖) =
+      ENNReal.ofReal (2 * Real.pi) • Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ)) := by
+  have := Measure.Regular.smul (μ := Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ)))
+    (ENNReal.ofReal_ne_top (r := 2 * Real.pi))
+  have hν (φ : 𝓓(⊤, ℝ)) : ∫ z, Δ (φ : ℂ → ℝ) z * Real.log ‖z - c‖ =
+      ∫ z, φ z ∂(ENNReal.ofReal (2 * Real.pi) • Measure.dirac (⟨c, by simp⟩ : (⊤ : Opens ℂ))) := by
+    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
+    exact integral_laplacian_mul_log_norm_sub (φ.contDiff.of_le (by simp)) φ.hasCompactSupport c
+  have hloc : LocallyIntegrableOn (fun z : ℂ ↦ Real.log ‖z - c‖) (⊤ : Opens ℂ) := by
+    simpa only [norm_sub_rev] using
+      (locallyIntegrable_log_norm_sub (μ := volume) c).locallyIntegrableOn _
+  exact rieszMeasure_eq_of_locallyIntegrableOn hloc hν
 
 end LogNorm
 

@@ -16,6 +16,7 @@ import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The adelic unitary groups of a CM field and their levels
@@ -48,10 +49,11 @@ Mathlib's unitary subgroup `unitarySubgroup (GL ι 𝔸ᶠ[E])`, which is `Matri
   of `E⁺` below `w` splits in `E`, these are components at two different places.
 
 For a sign vector `s ∈ {±1}^ι`, used at every infinite place, the **archimedean adelic unitary
-group** is `G_∞(s) = U(diag s)(E_∞)`, which only needs `E` to be an algebraic CM field, and the
-**adelic unitary group** is `G(s) = G_∞(s) × G_f ⊆ GL_n(E_∞) × GL_n(𝔸_f)` (Mathlib's
-`Matrix.GeneralLinearGroup.prodEquiv` identifies `GL_n(E_∞) × GL_n(𝔸_f)` with `GL_n(𝔸)`). Its
-elements are the pairs of matrices preserving the forms `diag(s)` and `1_n`.
+group** is `G_∞(s) = U(diag s)(E_∞)`, which only needs `E` to be an algebraic CM field and is
+locally compact for a number field `E`, and the **adelic unitary group** is
+`G(s) = G_∞(s) × G_f ⊆ GL_n(E_∞) × GL_n(𝔸_f)` (Mathlib's `Matrix.GeneralLinearGroup.prodEquiv`
+identifies `GL_n(E_∞) × GL_n(𝔸_f)` with `GL_n(𝔸)`). Its elements are the pairs of matrices
+preserving the forms `diag(s)` and `1_n`.
 
 The levels index the spaces of automorphic forms on unitary groups over `E` and their Hecke
 operators; `G(s)` acts on the hermitian spaces with an adelic frame
@@ -81,6 +83,9 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.infiniteAdelicUnitaryGroup_one`: `G_∞(1)` is the unitary subgroup of `GL_n(E_∞)`.
+* `TauCeti.infiniteAdelicUnitaryGroup_neg`, `TauCeti.adelicUnitaryGroup_neg`: negating the signs
+  keeps `G_∞(s)` and `G(s)`, so `g ↦ g⁻` (`TauCeti.adelicUnitaryGroup.negEquiv`) identifies `G(s)`
+  with `G(-s)` keeping the matrices.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -410,6 +415,13 @@ namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
 
+/-- The action of `K₀` on the quotient of `G_f` by a subgroup `H`, by left multiplication.
+Instance search can run out of time looking for it over a concrete CM field, so it is named here
+for use as a local instance. -/
+noncomputable abbrev mulActionQuotient (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    MulAction (integralAdelicUnitaryGroup E ι) (finiteAdelicUnitaryGroup E ι ⧸ H) :=
+  inferInstance
+
 /-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
 theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
     GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈
@@ -717,6 +729,14 @@ theorem infiniteAdelicUnitaryGroup_one :
     infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ) = unitarySubgroup (GL ι (InfiniteAdeleRing E)) := by
   rw [← unitaryGroupOf_one]; exact congrArg unitaryGroupOf (by simp)
 
+variable {E} in
+/-- `G_∞(-s) = G_∞(s)`: negating the signs negates the form `diag(s)`. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup_neg (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E (-s) = infiniteAdelicUnitaryGroup E s := by
+  simp only [infiniteAdelicUnitaryGroup, Pi.neg_apply, Units.val_neg, Int.cast_neg,
+    ← diagonal_neg, unitaryGroupOf_neg]
+
 end InfiniteAdelicUnitaryGroup
 
 section AdelicUnitaryGroup
@@ -730,6 +750,12 @@ inside `GL_n(E_∞) × GL_n(𝔸_f) ≅ GL_n(𝔸)`: the adelic matrices preserv
 identifies it with the product of `G_∞(s)` and `G_f`. -/
 abbrev adelicUnitaryGroup (s : ι → ℤˣ) : Subgroup (GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) :=
   (infiniteAdelicUnitaryGroup E s).prod (finiteAdelicUnitaryGroup E ι)
+
+variable {E} in
+/-- The archimedean adelic unitary group is locally compact, as a closed subset of the matrices over
+`E_∞`. -/
+instance {s : ι → ℤˣ} : LocallyCompactSpace (infiniteAdelicUnitaryGroup E s) :=
+  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).locallyCompactSpace
 
 /-- The finite component `G(s) → G_f`, `(g_∞, g_f) ↦ g_f`. -/
 def adelicUnitaryGroup.finitePart (s : ι → ℤˣ) :
@@ -755,7 +781,31 @@ def adelicUnitaryGroup.ofInfinite (s : ι → ℤˣ) :
   ((MonoidHom.inl _ _).comp (infiniteAdelicUnitaryGroup E s).subtype).codRestrict _
     fun g ↦ ⟨g.property, one_mem _⟩
 
+variable {E} in
+/-- `G(-s) = G(s)`: negating the signs keeps the adelic unitary group. -/
+@[simp]
+theorem adelicUnitaryGroup_neg (s : ι → ℤˣ) :
+    adelicUnitaryGroup E (-s) = adelicUnitaryGroup E s := by
+  rw [adelicUnitaryGroup, adelicUnitaryGroup, infiniteAdelicUnitaryGroup_neg]
+
+/-- The isomorphism `G(s) ≃* G(-s)`, `g ↦ g⁻`, keeping the matrices. -/
+def adelicUnitaryGroup.negEquiv (s : ι → ℤˣ) :
+    adelicUnitaryGroup E s ≃* adelicUnitaryGroup E (-s) :=
+  MulEquiv.subgroupCongr (adelicUnitaryGroup_neg s).symm
+
 variable {E}
+
+/-- `g⁻` has the matrices of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.coe_negEquiv {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    (adelicUnitaryGroup.negEquiv E s g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
+  MulEquiv.subgroupCongr_apply _ _
+
+/-- The inverse of `g ↦ g⁻` keeps the matrices. -/
+@[simp]
+theorem adelicUnitaryGroup.coe_negEquiv_symm {s : ι → ℤˣ} (g : adelicUnitaryGroup E (-s)) :
+    ((adelicUnitaryGroup.negEquiv E s).symm g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
+  MulEquiv.subgroupCongr_symm_apply _ _
 
 /-- The finite component of `g ∈ G(s)` is `g_f`. -/
 @[simp]
@@ -853,6 +903,24 @@ theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : 
     adelicUnitaryGroup.coe_ofInfinite, adelicUnitaryGroup.coe_infinitePart])
     (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
       adelicUnitaryGroup.coe_finitePart])
+
+/-- Embedding the product of `g_∞` and `h ∈ G_∞(s)` into `G(s)` factors through `g` and the
+inverse of its finite part: `(g_∞ h, 1) = g (h, 1) (1, g_f)⁻¹`. -/
+theorem adelicUnitaryGroup.ofInfinite_infinitePart_mul {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) (h : infiniteAdelicUnitaryGroup E s) :
+    adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g * h) =
+      g * adelicUnitaryGroup.ofInfinite E s h *
+        adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹ :=
+  Subtype.ext <| Prod.ext (by simp) (by simp)
+
+/-- Embedding the product of `g_f` and `k ∈ G_f` into `G(s)` factors through `g` and the inverse
+of its archimedean part: `(1, g_f k) = g (1, k) (g_∞⁻¹, 1)`. -/
+theorem adelicUnitaryGroup.ofFinite_finitePart_mul {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) (k : finiteAdelicUnitaryGroup E ι) :
+    adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g * k) =
+      g * adelicUnitaryGroup.ofFinite E s k *
+        adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g)⁻¹ :=
+  Subtype.ext <| Prod.ext (by simp) (by simp)
 
 /-- The element of `G(s)` defined by a pair `(M, N)` of matrices over the infinite and the finite
 adeles preserving the forms, `M* diag(s) M = diag(s)` and `N* N = 1`: such matrices are

@@ -67,6 +67,12 @@ the class of the curve winding `p` times along the meridian and `q` times along 
 * `TauCeti.HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_left`,
   `TauCeti.HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_right`: for a genus-one
   splitting, the kernels are spanned by the meridians `[α]` and `[β]`.
+* `TauCeti.HeegaardSplitting.circleProdFirstHomologyEquiv_leftMeridian`,
+  `TauCeti.HeegaardSplitting.circleProdFirstHomologyEquiv_rightMeridian`: each meridian is the
+  `(1, 0)` curve of its own solid torus.
+* `TauCeti.HeegaardSplitting.leftMeridian_ne_zero`,
+  `TauCeti.HeegaardSplitting.rightMeridian_ne_zero`: the meridian classes `[α]` and `[β]` are
+  nonzero.
 * `TauCeti.HeegaardSplitting.meridianQuotientEquiv`: for a genus-one splitting,
   `H₁(Σ) ⧸ ⟨[α], [β]⟩ ≃ H₁(M)`.
 * `TauCeti.HeegaardSplitting.firstHomologyEquivZMod`: if `[β]` is the `(p, q)` curve of the
@@ -234,6 +240,37 @@ theorem rightMeridian_def :
       FramedBoundaryTorus.torusCurveClass (s.rightTorusHomeomorph hE ψ) 1 0 :=
   (rfl)
 
+/-- The meridian `[α]` is the `(1, 0)` curve in the parametrization of the Heegaard torus by the
+first solid torus. -/
+@[simp]
+theorem circleProdFirstHomologyEquiv_leftMeridian :
+    circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ) (s.leftMeridian hE φ) = ![1, 0] := by
+  rw [leftMeridian_def]
+  exact FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass ..
+
+/-- The meridian `[β]` is the `(1, 0)` curve in the parametrization of the Heegaard torus by the
+second solid torus. -/
+@[simp]
+theorem circleProdFirstHomologyEquiv_rightMeridian :
+    circleProdFirstHomologyEquiv (s.rightTorusHomeomorph hE ψ) (s.rightMeridian hE ψ) =
+      ![1, 0] := by
+  rw [rightMeridian_def]
+  exact FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass ..
+
+/-- **The meridian `[α]` is nonzero.** The class in `H₁(H₁ ∩ H₂; ℤ)` of the meridian of the first
+solid torus of a genus-one Heegaard splitting is nonzero: in the parametrization of the Heegaard
+torus by that solid torus it is the `(1, 0)` curve. -/
+theorem leftMeridian_ne_zero : s.leftMeridian hE φ ≠ 0 := by
+  rw [leftMeridian_def]
+  exact fun h ↦ one_ne_zero ((FramedBoundaryTorus.torusCurveClass_eq_zero_iff _ 1 0).1 h).1
+
+/-- **The meridian `[β]` is nonzero.** The class in `H₁(H₁ ∩ H₂; ℤ)` of the meridian of the second
+solid torus of a genus-one Heegaard splitting is nonzero: in the parametrization of the Heegaard
+torus by that solid torus it is the `(1, 0)` curve. -/
+theorem rightMeridian_ne_zero : s.rightMeridian hE ψ ≠ 0 := by
+  rw [rightMeridian_def]
+  exact fun h ↦ one_ne_zero ((FramedBoundaryTorus.torusCurveClass_eq_zero_iff _ 1 0).1 h).1
+
 /-- **The `α` curve generates the kernel of the first handlebody.** For a homeomorphism `φ` of the
 first handlebody of a Heegaard splitting of a `3`-manifold onto the solid torus, the kernel of the
 map `H₁(H₁ ∩ H₂; ℤ) → H₁(H₁; ℤ)` is spanned by the meridian class `[α]` of `φ`. -/
@@ -317,12 +354,9 @@ private theorem span_meridian_eq_ker_coordModLinearMap {p q : ℤ}
     Submodule.span ℤ {s.leftMeridian hE φ, s.rightMeridian hE ψ} =
       LinearMap.ker (s.coordModLinearMap hE φ q) := by
   set c := circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ)
-  have hα : c (s.leftMeridian hE φ) = ![1, 0] := by
-    rw [leftMeridian_def, FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
-      circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
+  have hα : c (s.leftMeridian hE φ) = ![1, 0] := s.circleProdFirstHomologyEquiv_leftMeridian hE φ
   have hβ : c (s.rightMeridian hE ψ) = ![p, q] := by
-    rw [h, FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
-      circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
+    rw [h, FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass]
   ext v
   simp only [Submodule.mem_span_pair, LinearMap.mem_ker, coordModLinearMap_apply,
     ZMod.intCast_zmod_eq_zero_iff_dvd, Int.natCast_natAbs, abs_dvd]

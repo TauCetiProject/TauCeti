@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.MatrixBaseChange
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Fold
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Homology
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Transpose
 public import TauCeti.LinearAlgebra.Determinant.Exact
 public import TauCeti.LinearAlgebra.TensorProduct.Dual
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
@@ -75,6 +76,18 @@ this is the basis-change formula for the torsion of a coordinate base change
 (`HomologicalComplex.parityTorsion_matrixBaseChange_eq_mul_det`); the formula for the readout also
 holds when the base change is not acyclic, where the torsion is `0` and records nothing.
 
+The readout of the dual complex is the inverse of the readout, up to sign. Let `(D, e)` be a based
+two-periodic complex whose differentials have, in the bases `e`, the transposes of the matrices of
+the differentials of `(C, c)` in the opposite directions, the dual complex with the dual bases in
+coordinates, and give the homology of `C` and of `D` bases represented by cycles that pair to the
+identity matrix. Then the readout of `D` sends `e₀ ⊗ e₁^*` to
+`(-1) ^ ((r₀ + r₁) (m₀ + m₁)) τ(C, c, h)⁻¹` times the homology bases, where `r₀`, `r₁` are the ranks
+of the differentials of `C` and `m₀`, `m₁` the dimensions of its homology
+(`HomologicalComplex.parityDetLineEquiv_tmul_of_toMatrix_eq_transpose`): this is the duality of
+the torsion with based homology,
+`HomologicalComplex.parityTorsionWithHomology_eq_of_toMatrix_eq_transpose`. Unlike the duality of
+the torsion, it says something on a complex that is not acyclic.
+
 A bounded `ℤ`-graded complex `C` of finite-dimensional spaces, vanishing outside a finite set `S`
 of degrees, has a determinant readout too. Its parity fold `ChainComplex.parityFold C S` is the
 two-periodic complex with the products `C_ev = ∏ C_j` over the even and `C_odd = ∏ C_j` over the
@@ -131,6 +144,8 @@ the linearized return map `P` of a periodic orbit.
   its inverse transpose.
 * `HomologicalComplex.parityDetLineEquiv_matrixBaseChange_eq_mul_det`: the basis-change formula for
   the determinant readout of a coordinate base change.
+* `HomologicalComplex.parityDetLineEquiv_tmul_of_toMatrix_eq_transpose`: the dualization formula
+  for the determinant readout.
 * `ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsionWithHomology_smul_or_eq_neg_smul`:
   on a bounded complex, the readout of the chain bases is the torsion with based homology times
   the homology bases, up to sign.
@@ -995,5 +1010,54 @@ theorem parityDetLineEquiv_matrixBaseChange_eq_mul_det
       smul_eq_mul, mul_comm]
   rw [← parityDetLineEquiv_congr, TensorProduct.congr_tmul, h₀, h₁, TensorProduct.smul_tmul_smul,
     map_smul]
+
+/-! ### The dual complex -/
+
+section Dual
+
+variable {K : Type*} [Field K] {C D : HomologicalComplex (ModuleCat K) (ComplexShape.up (ZMod 2))}
+  [FiniteDimensional K (D.X 0)] [FiniteDimensional K (D.X 1)] {n m : ZMod 2 → ℕ}
+  {c : ∀ i, Basis (Fin (n i)) K (C.X i)} {e : ∀ i, Basis (Fin (n i)) K (D.X i)}
+
+open scoped Matrix in
+/-- **The dualization formula for the determinant readout.** Let the differentials of a based
+two-periodic complex `(D, e)` have the transposes of the matrices of the differentials of `(C, c)`
+in the opposite directions, the coordinate form of the dual complex with the dual bases, and let
+`h` and `h'` be bases of the homology of `C` and of `D` represented by cycles `z` and `z'` whose
+coordinates pair to the identity matrix. Let `ω₀`, `ω₁` be the exterior products of `e 0`, `e 1`,
+`ξ₁` the functional on `det D₁` with `ξ₁ ω₁ = 1`, `η₀`, `η₁` the exterior products of `h' 0`,
+`h' 1` and `ξ` the functional on `det H₁(D)` with `ξ η₁ = 1`. Then the readout of `D` sends
+`ω₀ ⊗ ξ₁` to `(-1) ^ ((r₀ + r₁) (m₀ + m₁)) τ(C, c, h)⁻¹ • (η₀ ⊗ ξ)`, where `τ(C, c, h)` is the
+value of the readout of `C` on its own bases
+(`parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul`), `r₀`, `r₁` are the ranks of the
+differentials of `C` and `m₀`, `m₁` the dimensions of its homology. This holds whether or not `C` is
+acyclic. -/
+theorem parityDetLineEquiv_tmul_of_toMatrix_eq_transpose
+    (h₀₁ : LinearMap.toMatrix (e 0) (e 1) (D.d 0 1).hom =
+      (LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom)ᵀ)
+    (h₁₀ : LinearMap.toMatrix (e 1) (e 0) (D.d 1 0).hom =
+      (LinearMap.toMatrix (c 0) (c 1) (C.d 0 1).hom)ᵀ)
+    (h : ∀ i, Basis (Fin (m i)) K (C.homology i)) (h' : ∀ i, Basis (Fin (m i)) K (D.homology i))
+    (z : ∀ i, Fin (m i) → C.cycles i) (hz : ∀ i l, C.homologyπ i (z i l) = h i l)
+    (z' : ∀ i, Fin (m i) → D.cycles i) (hz' : ∀ i l, D.homologyπ i (z' i l) = h' i l)
+    (hzz' : ∀ i k l, (e i).equivFun (D.iCycles i (z' i k)) ⬝ᵥ
+      (c i).equivFun (C.iCycles i (z i l)) = if k = l then 1 else 0)
+    {ω₀ : detLine K (D.X 0)}
+    (hω₀ : (ω₀ : ExteriorAlgebra K (D.X 0)) = ExteriorAlgebra.ιMulti K (n 0) (e 0))
+    {ω₁ : detLine K (D.X 1)}
+    (hω₁ : (ω₁ : ExteriorAlgebra K (D.X 1)) = ExteriorAlgebra.ιMulti K (n 1) (e 1))
+    {ξ₁ : Dual K (detLine K (D.X 1))} (hξ₁ : ξ₁ ω₁ = 1) {η₀ : detLine K (D.homology 0)}
+    (hη₀ : (η₀ : ExteriorAlgebra K (D.homology 0)) = ExteriorAlgebra.ιMulti K (m 0) (h' 0))
+    {η₁ : detLine K (D.homology 1)}
+    (hη₁ : (η₁ : ExteriorAlgebra K (D.homology 1)) = ExteriorAlgebra.ιMulti K (m 1) (h' 1))
+    {ξ : Dual K (detLine K (D.homology 1))} (hξ : ξ η₁ = 1) :
+    D.parityDetLineEquiv (ω₀ ⊗ₜ ξ₁) =
+      ((-1) ^ ((finrank K (LinearMap.range (C.d 0 1).hom) +
+        finrank K (LinearMap.range (C.d 1 0).hom)) * (m 0 + m 1)) *
+        (C.parityTorsionWithHomology c h)⁻¹) • (η₀ ⊗ₜ ξ) := by
+  rw [parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul e h' hω₀ hω₁ hξ₁ hη₀ hη₁ hξ,
+    parityTorsionWithHomology_eq_of_toMatrix_eq_transpose h₀₁ h₁₀ h h' z hz z' hz' hzz']
+
+end Dual
 
 end HomologicalComplex

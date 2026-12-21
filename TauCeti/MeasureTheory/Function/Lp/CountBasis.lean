@@ -31,7 +31,9 @@ On any measurable space `α` (without measurable singletons), every vector-value
 `f : Lp E 2 (Measure.count : Measure α)` satisfies the unconditional norm-square and polarized
 Parseval identities
 (`MeasureTheory.L2.hasSum_norm_sq_apply`, `MeasureTheory.L2.norm_sq_eq_tsum_apply`,
-`MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`).
+`MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`). On every
+finite set, the squared norms of the values of two such functions differ in `ℓ¹` by at most their
+distance times the sum of their norms (`MeasureTheory.L2.sum_abs_norm_sq_sub_norm_sq_le`).
 -/
 
 public section
@@ -173,6 +175,28 @@ measurable-singleton assumption. -/
 theorem norm_sq_eq_tsum_apply (f : Lp E 2 (Measure.count : Measure α)) :
     ‖f‖ ^ 2 = ∑' a : α, ‖f a‖ ^ 2 :=
   (hasSum_norm_sq_apply f).tsum_eq.symm
+
+/-- On any finite set, the squared norms of the values of two counting-measure `L²` functions
+differ in `ℓ¹` by at most the distance of the functions times the sum of their norms. -/
+theorem sum_abs_norm_sq_sub_norm_sq_le (u v : Lp E 2 (Measure.count : Measure α))
+    (s : Finset α) :
+    ∑ a ∈ s, |‖u a‖ ^ 2 - ‖v a‖ ^ 2| ≤ ‖u - v‖ * (‖u‖ + ‖v‖) := by
+  have hsub (a : α) : (u - v) a = u a - v a := Measure.ae_count_iff.mp (Lp.coeFn_sub u v) a
+  have hsq (w : Lp E 2 (Measure.count : Measure α)) : √(∑ a ∈ s, ‖w a‖ ^ 2) ≤ ‖w‖ :=
+    (Real.sqrt_le_sqrt (sum_le_hasSum s (fun _ _ ↦ by positivity)
+      (hasSum_norm_sq_apply w))).trans_eq (Real.sqrt_sq (norm_nonneg _))
+  have hcs (w : Lp E 2 (Measure.count : Measure α)) :
+      ∑ a ∈ s, ‖(u - v) a‖ * ‖w a‖ ≤ ‖u - v‖ * ‖w‖ :=
+    (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans (by gcongr <;> exact hsq _)
+  calc ∑ a ∈ s, |‖u a‖ ^ 2 - ‖v a‖ ^ 2|
+      ≤ ∑ a ∈ s, (‖(u - v) a‖ * ‖u a‖ + ‖(u - v) a‖ * ‖v a‖) := by
+        gcongr with a
+        rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity), hsub, ← mul_add, mul_comm]
+        gcongr
+        exact abs_norm_sub_norm_le _ _
+    _ ≤ ‖u - v‖ * (‖u‖ + ‖v‖) := by
+        rw [Finset.sum_add_distrib, mul_add]
+        exact add_le_add (hcs u) (hcs v)
 
 end NormSq
 

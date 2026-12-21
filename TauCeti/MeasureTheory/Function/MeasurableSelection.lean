@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Order.SmallestArgmin
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.Order.Disjointed
 
@@ -13,7 +14,8 @@ import Mathlib.Order.Disjointed
 
 A finite measurable cover of a space admits a measurable choice of a cover index containing
 each point. A countable family of functions attaining its minimum at every point, whose pairwise
-comparison sets are measurable, admits a measurable minimizing selector.
+comparison sets are measurable, admits a measurable minimizing selector. For a finite family
+indexed by a linear order, the smallest minimizing index `TauCeti.smallestArgmin` is measurable.
 -/
 
 public section
@@ -84,5 +86,20 @@ theorem exists_measurable_forall_le (c : X → M → β)
     exact (hAm m').compl
 
 end Selector
+
+/-- The smallest minimizing index of a finite family of functions is measurable if the sets
+comparing two members of the family are. -/
+theorem measurable_smallestArgmin {X ι α : Type*} [MeasurableSpace X] [MeasurableSpace ι]
+    [LinearOrder ι] [Fintype ι] [Nonempty ι] [LinearOrder α] {c : X → ι → α}
+    (hc : ∀ i j, MeasurableSet {x | c x i ≤ c x j}) :
+    Measurable fun x ↦ smallestArgmin (c x) := by
+  refine measurable_to_countable' fun j ↦ ?_
+  have : (fun x ↦ smallestArgmin (c x)) ⁻¹' {j} =
+      (⋂ i, {x | c x j ≤ c x i}) ∩ ⋂ i, ⋂ (_ : i < j), {x | c x i ≤ c x j}ᶜ := by
+    ext x
+    simp [smallestArgmin_eq_iff]
+  rw [this]
+  exact (MeasurableSet.iInter fun i ↦ hc j i).inter
+    (MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun _ ↦ (hc i j).compl)
 
 end TauCeti

@@ -14,7 +14,7 @@ import Mathlib.Data.List.ModifyLast
 `List.modify_eq_self` in core leaves a list unchanged when the position is out of range. This file
 adds the companion fact that `l.modify j f = l` when `f` fixes the entry at position `j`
 (`List.modify_eq_self_of_getElem?`). It also describes how modifying the first or last entry
-interacts with adjoining a nonempty suffix or a single element at the front.
+interacts with appending a suffix or adjoining a single element at the front.
 -/
 
 public section
@@ -40,6 +40,11 @@ theorem modify_eq_self_of_getElem? {l : List α} {j : ℕ} {f : α → α}
 theorem modifyHead_append_cons (f : α → α) (l : List α) (a : α) (r : List α) :
     (l ++ a :: r).modifyHead f = l.modifyHead f ++ (if l = [] then f a else a) :: r := by
   cases l <;> simp [modifyHead_cons]
+
+/-- Modifying the head of a nonempty list commutes with appending on the right. -/
+theorem modifyHead_append_of_ne_nil (f : α → α) {l₁ : List α} (h : l₁ ≠ []) (l₂ : List α) :
+    (l₁ ++ l₂).modifyHead f = l₁.modifyHead f ++ l₂ := by
+  cases l₁ <;> simp_all
 
 /-- Modifying the last entry of an empty list leaves it empty. -/
 @[simp] theorem modifyLast_nil (f : α → α) : ([] : List α).modifyLast f = [] := by

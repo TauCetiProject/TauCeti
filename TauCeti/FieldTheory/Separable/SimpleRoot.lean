@@ -27,6 +27,7 @@ base field.
 
 ## Main results
 
+* `Polynomial.Separable.rootMultiplicity_eq_one`: every root of a separable polynomial is simple.
 * `TauCeti.isSeparable_of_aeval_derivative_ne_zero`: a simple root of a polynomial is separable.
 * `TauCeti.isSeparable_iff_aeval_derivative_minpoly_ne_zero`: in a domain, an element is separable
   if and only if the derivative of its minimal polynomial does not vanish at it.
@@ -87,6 +88,11 @@ theorem algebra_isSeparable_of_aeval_derivative_ne_zero {K L : Type*} [Field K] 
   exact AlgEquiv.Algebra.isSeparable IntermediateField.topEquiv
 
 end TauCeti
+
+/-- **A root of a separable polynomial is simple.** -/
+theorem Polynomial.Separable.rootMultiplicity_eq_one {R : Type*} [CommRing R] [Nontrivial R]
+    {p : R[X]} (hp : p.Separable) {x : R} (hx : p.IsRoot x) : p.rootMultiplicity x = 1 :=
+  le_antisymm (rootMultiplicity_le_one_of_separable hp x) ((rootMultiplicity_pos hp.ne_zero).2 hx)
 
 namespace IsSeparable
 

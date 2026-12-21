@@ -8,34 +8,38 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
-public import Std.Sat.CNF.Literal
+public import TauCeti.Data.Bool.Lattice
 
 /-!
 # Clauses, models and entailment
 
 This file sets up the semantics of clausal propositional logic over an arbitrary type `V` of
-variables. A literal is an element of Lean core's `Std.Sat.Literal V`, the product `V × Bool`, in
-which `(v, true)` is the positive and `(v, false)` the negative literal of `v`; its negation is
-`Std.Sat.Literal.negate`. A clause is a finite set of literals and a formula in conjunctive normal
-form is a finite set of clauses, while a clause set is an arbitrary, possibly infinite, set of
-clauses. An assignment `τ : V → Bool` makes the literal `l` true when `τ l.1 = l.2`.
+variables. A literal is an element of `TauCeti.Propositional.Literal V`, the product `V × Bool`,
+in which `(v, true)` is the positive and `(v, false)` the negative literal of `v`; its negation is
+`TauCeti.Propositional.Literal.negate`. A clause is a finite set of literals and a formula in
+conjunctive normal form is a finite set of clauses, while a clause set is an arbitrary, possibly
+infinite, set of clauses. An assignment `τ : V → Bool` makes the literal `l` true when
+`τ l.1 = l.2`.
 
 Clause sets are the standard input format for satisfiability procedures such as resolution and
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
 assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
-Lean core's `Std.Sat.CNF`, with its `Std.Sat.CNF.Sat` and `Std.Sat.CNF.Entails`, stores a clause
-as an array of literals and a formula as an array of clauses, so that order and multiplicity are
-data and infinite clause sets cannot be expressed; only its literal type is reused here.
+The literal type and its negation follow the literal API of the SAT library of Lean core, which
+Tau Ceti does not depend on: there too a literal is a variable paired with a polarity, and
+negation flips the polarity.
 
 ## Main definitions
 
+* `TauCeti.Propositional.Literal V`, `TauCeti.Propositional.Literal.negate`: literals and their
+  negation.
 * `TauCeti.Propositional.Clause V`, `TauCeti.Propositional.CNF V`: clauses and formulas in
   conjunctive normal form.
 * `TauCeti.Propositional.CNF.occurrences F` records each literal together with its clause in `F`.
 * `TauCeti.Propositional.Satisfies τ C`: some literal of `C` is true under `τ`.
 * `TauCeti.Propositional.Models τ S`: `τ` satisfies every clause of the clause set `S`.
 * `TauCeti.Propositional.Satisfiable S`: `S` has a model.
+* `TauCeti.Propositional.infModels S`: the pointwise infimum of all models of `S`.
 * `TauCeti.Propositional.Entails S C`: every model of `S` satisfies `C`.
 * `TauCeti.Propositional.Clause.IsTautology C`: `C` contains a literal and its negation.
 * `TauCeti.Propositional.Clause.vars`, `TauCeti.Propositional.CNF.vars`: the variables occurring
@@ -55,6 +59,11 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
   clause and of a formula depends only on the values of the assignment at their variables.
 * `TauCeti.Propositional.eq_of_mem_vars_of_not_satisfies`: two assignments that falsify a clause
   agree at its variables.
+* `TauCeti.Propositional.infModels_eq_true_iff` and
+  `TauCeti.Propositional.infModels_eq_false_iff`: the pointwise infimum of all models is
+  characterized at each variable by the models that make it true or false.
+* `TauCeti.Propositional.infModels_le`, `TauCeti.Propositional.le_infModels_iff`: the infimum of
+  all models lies below every model and is the greatest such lower bound.
 * `TauCeti.Propositional.Models.mono`, `TauCeti.Propositional.Satisfiable.mono`,
   `TauCeti.Propositional.Entails.mono_left`: models and satisfiability are antitone and
   entailment is monotone in the clause set.
@@ -69,11 +78,20 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
 
 public section
 
-open Std.Sat (Literal)
+namespace TauCeti.Propositional
 
-namespace Std.Sat.Literal
+/-- A **literal** over the variables `V`: the pair `(v, b)` is the positive literal of `v` when
+`b = true` and the negative literal of `v` when `b = false`. This is the literal type of the SAT
+library of Lean core, restated here. -/
+abbrev Literal (V : Type*) : Type _ := V × Bool
+
+namespace Literal
 
 variable {V : Type*}
+
+/-- The **negation** of a literal flips its polarity. -/
+@[expose, grind =]
+def negate (l : Literal V) : Literal V := (l.1, !l.2)
 
 @[simp]
 theorem negate_fst (l : Literal V) : l.negate.1 = l.1 := rfl
@@ -88,9 +106,7 @@ theorem negate_mk (v : V) (b : Bool) : Literal.negate (v, b) = (v, !b) := rfl
 theorem negate_negate (l : Literal V) : l.negate.negate = l := by
   simp [negate]
 
-end Std.Sat.Literal
-
-namespace TauCeti.Propositional
+end Literal
 
 open scoped SetFamily
 
@@ -454,6 +470,39 @@ theorem Satisfiable.mono (h : Satisfiable T) (hST : S ⊆ T) : Satisfiable S :=
 /-- A clause set containing the empty clause is unsatisfiable. -/
 theorem not_satisfiable_of_empty_mem (h : ∅ ∈ S) : ¬Satisfiable S :=
   fun ⟨_, hτ⟩ ↦ not_satisfies_empty (hτ.satisfies h)
+
+/-! ### Infimum of models -/
+
+/-- The pointwise infimum of all models of a clause set. -/
+noncomputable def infModels (S : Set (Clause V)) : V → Bool :=
+  sInf {τ : V → Bool | Models τ S}
+
+/-- The infimum assignment is the ordinary infimum of the set of models. -/
+theorem infModels_def : infModels S = sInf {τ : V → Bool | Models τ S} := by rfl
+
+/-- A variable is true in the infimum exactly when it is true in every model. -/
+@[simp]
+theorem infModels_eq_true_iff (v : V) :
+    infModels S v = true ↔ ∀ τ, Models τ S → τ v = true := by
+  rw [infModels_def, Pi.sInf_apply_eq_true_iff]
+  simp only [Set.mem_ofPred_eq]
+
+/-- A variable is false in the infimum exactly when some model makes it false. -/
+@[simp]
+theorem infModels_eq_false_iff (v : V) :
+    infModels S v = false ↔ ∃ τ, Models τ S ∧ τ v = false := by
+  rw [infModels_def, Pi.sInf_apply_eq_false_iff]
+  simp only [Set.mem_ofPred_eq]
+
+/-- Every model lies above the pointwise infimum of all models. -/
+theorem infModels_le (hτ : Models τ S) : infModels S ≤ τ :=
+  sInf_le hτ
+
+/-- A lower bound of all models lies below their pointwise infimum. -/
+theorem le_infModels_iff {ρ : V → Bool} :
+    ρ ≤ infModels S ↔ ∀ τ, Models τ S → ρ ≤ τ := by
+  rw [infModels_def]
+  exact le_sInf_iff
 
 /-! ### Entailment -/
 

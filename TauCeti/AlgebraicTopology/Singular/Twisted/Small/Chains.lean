@@ -37,7 +37,8 @@ chains of `X` subordinate to `U`
 finite twisted chain becomes small after sufficiently many subdivisions. This supplies the
 smallness input to the local-coefficient excision argument; no natural choice of subdivision depth
 or chain retraction is asserted here. Each degree of the small chains is nevertheless a retract of
-the twisted chains, so it is projective when the fibres of `L` are
+the twisted chains (`TauCeti.LocalCoefficientSystem.smallTwistedChainComplexRetraction`), naturally
+in the coefficient system, so it is projective when the fibres of `L` are
 (`TauCeti.LocalCoefficientSystem.projective_smallTwistedChainComplex_X`).
 
 The constructions use `twistedSingularChain`, `twistedSubdivisionChainMap` and the native
@@ -717,6 +718,64 @@ private lemma ofHom_subtype_comp_smallTwistedChainsRetraction (n : ℕ) :
   ext c
   rw [ModuleCat.comp_apply, ModuleCat.id_apply]
   exact smallTwistedChainsRetraction_apply L U c.property
+
+/-- The projection of twisted chains onto the complex of chains subordinate to `U`, in degree `n`,
+keeping the summand of each simplex lying in a member of `U` and killing the summand of every other
+simplex. -/
+def smallTwistedChainComplexRetraction (n : ℕ) :
+    L.twistedChainComplex.X n ⟶ (smallTwistedChainComplex L U).X n :=
+  smallTwistedChainsRetraction L U n ≫ eqToHom (smallTwistedChainComplex_X L U n).symm
+
+/-- The projection onto the chains subordinate to `U` splits their inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallTwistedChainComplexι_f_comp_smallTwistedChainComplexRetraction (n : ℕ) :
+    (smallTwistedChainComplexι L U).f n ≫ smallTwistedChainComplexRetraction L U n = 𝟙 _ := by
+  rw [smallTwistedChainComplexι_f, smallTwistedChainComplexRetraction, Category.assoc,
+    ← Category.assoc (ModuleCat.ofHom _), ofHom_subtype_comp_smallTwistedChainsRetraction,
+    Category.id_comp, eqToHom_trans, eqToHom_refl]
+
+/-- The projection onto the chains subordinate to `U` keeps the summand of a simplex lying in a
+member of `U`. -/
+@[reassoc (attr := simp)]
+lemma ιTwistedChainComplex_smallTwistedChainComplexRetraction_smallTwistedChainComplexι_f {n : ℕ}
+    {σ : (TopCat.toSSet.obj X) _⦋n⦌} (hσ : σ ∈ (X.smallSingularSubcomplex U).obj _) :
+    ιTwistedChainComplex L n σ ≫ smallTwistedChainComplexRetraction L U n ≫
+        (smallTwistedChainComplexι L U).f n =
+      ιTwistedChainComplex L n σ := by
+  rw [smallTwistedChainComplexRetraction, smallTwistedChainComplexι_f, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, smallTwistedChainsRetraction,
+    ιTwistedChainComplex_twistedChainComplexDesc_assoc, dite_eq_left hσ, ← ModuleCat.ofHom_comp,
+    LinearMap.subtype_comp_codRestrict, ModuleCat.ofHom_hom]
+
+/-- The projection onto the chains subordinate to `U` kills the summand of a simplex lying in no
+member of `U`. -/
+@[simp]
+lemma ιTwistedChainComplex_smallTwistedChainComplexRetraction_of_notMem {n : ℕ}
+    {σ : (TopCat.toSSet.obj X) _⦋n⦌} (hσ : σ ∉ (X.smallSingularSubcomplex U).obj _) :
+    ιTwistedChainComplex L n σ ≫ smallTwistedChainComplexRetraction L U n = 0 := by
+  rw [smallTwistedChainComplexRetraction, smallTwistedChainsRetraction,
+    ιTwistedChainComplex_twistedChainComplexDesc_assoc, dite_eq_right hσ, zero_comp]
+
+/-- The projection onto the chains subordinate to `U` is natural in the local coefficient
+system. -/
+@[reassoc]
+lemma smallTwistedChainComplexRetraction_naturality
+    {K : LocalCoefficientSystem.{u, v, max v w} R X} (η : L ⟶ K) (n : ℕ) :
+    smallTwistedChainComplexRetraction L U n ≫ (smallTwistedChainComplexCoefficientMap U η).f n =
+      (twistedChainComplexCoefficientMap η).f n ≫ smallTwistedChainComplexRetraction K U n := by
+  refine twistedChainComplex_hom_ext L fun σ ↦ ?_
+  rw [← cancel_mono ((smallTwistedChainComplexι K U).f n), Category.assoc, Category.assoc,
+    ← HomologicalComplex.comp_f, smallTwistedChainComplexCoefficientMap_ι,
+    ιTwistedChainComplex_twistedChainComplexCoefficientMap_f_assoc,
+    smallTwistedChainComplexRetraction, smallTwistedChainComplexRetraction, Category.assoc,
+    Category.assoc, smallTwistedChainsRetraction, smallTwistedChainsRetraction,
+    ιTwistedChainComplex_twistedChainComplexDesc_assoc,
+    ιTwistedChainComplex_twistedChainComplexDesc_assoc]
+  by_cases hσ : σ ∈ (X.smallSingularSubcomplex U).obj _
+  · simp only [hσ, ↓reduceDIte, HomologicalComplex.comp_f]
+    ext v
+    simp [smallTwistedChainComplexι_f, twistedChainComplexCoefficientMap_f_ι_apply]
+  · simp [hσ]
 
 /-- If every fibre of `L` is projective, then so is every degree of the complex of twisted chains
 subordinate to `U`: it is a retract of the corresponding degree of the twisted chain complex. -/

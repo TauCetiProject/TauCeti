@@ -120,6 +120,12 @@ def automorphyCoeff (hG : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuot
     (y : Γ.CompactifiedQuotient) : Γ.CompactifiedQuotient → ℂ :=
   (isAutomorphyFrame_automorphyFrameAt hΓ hk y).coeff hΓ.le hG
 
+/-- The chosen coefficient is the coefficient in the frame at its centre. -/
+theorem automorphyCoeff_def (hG : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) G)
+    (y : Γ.CompactifiedQuotient) :
+    automorphyCoeff hΓ hk hG y = (isAutomorphyFrame_automorphyFrameAt hΓ hk y).coeff hΓ.le hG :=
+  (rfl)
+
 /-- The coefficient of a local section in the frame chosen about `y` is holomorphic on the overlap
 of its domain with the domain of the frame. -/
 theorem mdifferentiableAt_automorphyCoeff

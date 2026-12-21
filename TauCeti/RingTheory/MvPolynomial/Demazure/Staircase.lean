@@ -105,7 +105,7 @@ private theorem demazure_sweepExponent (R : Type*) [CommRing R] {n k : ℕ} (hk 
       Finsupp.single (⟨k, hk⟩ : Fin n).castSucc 1 + sweepExponent n (k + 1) := by
     ext i
     simp only [sweepExponent, Finsupp.coe_equivFunOnFinite_symm,
-      Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff, Fin.val_castSucc]
+      add_apply, Finsupp.single_apply, Fin.ext_iff, Fin.val_castSucc]
     split_ifs <;> omega
   rw [he]
   exact demazure_monomial_single_add _ _ _ hd

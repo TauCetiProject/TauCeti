@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.Complex.Germ.Idempotent
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Basic
-import TauCeti.RingTheory.Idempotents.Jacobson
+import TauCeti.RingTheory.Idempotents.Lifting.Jacobson
 import TauCeti.RingTheory.Jacobson.Spectrum
 
 /-!
@@ -33,10 +33,12 @@ to a given idempotent, and finite families of orthogonal idempotents, or complet
 orthogonal idempotents, lift to families of the same kind. These are the Banach-algebra
 counterparts of Mathlib's lifting theorems along nil ideals,
 `exists_isIdempotentElem_mul_eq_zero_of_ker_isNilpotent` and
-`OrthogonalIdempotents.lift_of_isNilpotent_ker`, whose orthogonalisation `e' ↦ (1 - e₂) e'` and
-induction on the size of the family we follow; the polynomial lift used there is replaced by the
-holomorphic calculus. Completeness of a lifted family is automatic, because an idempotent in the
-Jacobson radical vanishes.
+`OrthogonalIdempotents.lift_of_isNilpotent_ker`, whose orthogonalisation `e' ↦ (1 - e₂) e'` we
+follow; the polynomial lift used there is replaced by the holomorphic calculus. The family
+statements are the general theorems along a kernel in the Jacobson radical
+(`OrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn` and
+`CompleteOrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn`), applied to the corestriction
+of `f` to its range.
 
 ## Main results
 
@@ -180,27 +182,19 @@ theorem exists_isIdempotentElem_eq_of_ker_le_jacobson (h : RingHom.ker f ≤ Rin
   simpa using exists_isIdempotentElem_mul_eq_zero_of_ker_le_jacobson h e he he' 0 .zero
     (by simp) (by simp)
 
+/-- Idempotents lift along the corestriction of `f` to its range. -/
+private theorem surjOn_rangeRestrict_of_ker_le_jacobson (h : RingHom.ker f ≤ Ring.jacobson A) :
+    Set.SurjOn f.rangeRestrict {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
+  intro y (hy : IsIdempotentElem y)
+  obtain ⟨e', he', hfe'⟩ :=
+    exists_isIdempotentElem_eq_of_ker_le_jacobson h y y.property (hy.map f.range.subtype)
+  exact ⟨e', he', Subtype.ext hfe'⟩
+
 end TauCeti
 
 open TauCeti
 
 variable {S : Type*} [Ring S] {f : A →+* S}
-
-private theorem OrthogonalIdempotents.lift_of_ker_le_jacobson_aux {n : ℕ} {e : Fin n → S}
-    (he : OrthogonalIdempotents e) (h : RingHom.ker f ≤ Ring.jacobson A)
-    (he' : ∀ i, e i ∈ f.range) :
-    ∃ e' : Fin n → A, OrthogonalIdempotents e' ∧ f ∘ e' = e := by
-  induction n with
-  | zero => exact ⟨0, ⟨finZeroElim, finZeroElim⟩, funext finZeroElim⟩
-  | succ n IH =>
-    obtain ⟨e', h₁, h₂⟩ := IH (he.embedding (Fin.succEmb n)) fun i ↦ he' _
-    have h₂' (i) : f (e' i) = e i.succ := congr($h₂ i)
-    obtain ⟨e₀, h₃, h₄, h₅, h₆⟩ :=
-      exists_isIdempotentElem_mul_eq_zero_of_ker_le_jacobson h _ (he' 0) (he.idem 0) _
-        h₁.isIdempotentElem_sum (by simp [Finset.mul_sum, h₂', he.mul_eq, eq_comm])
-        (by simp [Finset.sum_mul, h₂', he.mul_eq])
-    refine ⟨_, (h₁.option _ h₃ h₅ h₆).embedding (finSuccEquiv n).toEmbedding, funext fun i ↦ ?_⟩
-    obtain ⟨_ | i, rfl⟩ := (finSuccEquiv n).symm.surjective i <;> simp [*]
 
 /-- **Orthogonal idempotents lift modulo the Jacobson radical.** A finite family of orthogonal
 idempotents in the range of a ring homomorphism from a complex Banach algebra whose kernel lies
@@ -209,12 +203,12 @@ theorem OrthogonalIdempotents.lift_of_ker_le_jacobson {I : Type*} [Finite I] {e 
     (he : OrthogonalIdempotents e) (h : RingHom.ker f ≤ Ring.jacobson A)
     (he' : ∀ i, e i ∈ f.range) :
     ∃ e' : I → A, OrthogonalIdempotents e' ∧ f ∘ e' = e := by
-  cases nonempty_fintype I
-  obtain ⟨e', h₁, h₂⟩ :=
-    (he.embedding (Fintype.equivFin I).symm.toEmbedding).lift_of_ker_le_jacobson_aux h
-      fun _ ↦ he' _
-  exact ⟨_, h₁.embedding (Fintype.equivFin I).toEmbedding,
-    by ext x; simpa using congr($h₂ (Fintype.equivFin I x))⟩
+  have he'' : OrthogonalIdempotents fun i ↦ (⟨e i, he' i⟩ : f.range) :=
+    (OrthogonalIdempotents.map_injective_iff f.range.subtype Subtype.val_injective).1 he
+  obtain ⟨e', h₁, h₂, -⟩ := he''.lift_of_ker_le_jacobson_of_surjOn
+    ((RingHom.ker_rangeRestrict f).le.trans h) (surjOn_rangeRestrict_of_ker_le_jacobson h) .zero
+    (by simp) (by simp)
+  exact ⟨e', h₁, funext fun i ↦ congr_arg Subtype.val (congr_fun h₂ i)⟩
 
 /-- **Complete orthogonal idempotents lift modulo the Jacobson radical.** A finite complete family
 of orthogonal idempotents in the range of a ring homomorphism from a complex Banach algebra whose
@@ -223,11 +217,8 @@ theorem CompleteOrthogonalIdempotents.lift_of_ker_le_jacobson {I : Type*} [Finty
     {e : I → S} (he : CompleteOrthogonalIdempotents e) (h : RingHom.ker f ≤ Ring.jacobson A)
     (he' : ∀ i, e i ∈ f.range) :
     ∃ e' : I → A, CompleteOrthogonalIdempotents e' ∧ f ∘ e' = e := by
-  obtain ⟨e', h₁, h₂⟩ := he.toOrthogonalIdempotents.lift_of_ker_le_jacobson h he'
-  -- `1 - ∑ e'` is an idempotent in the kernel, hence in the radical, hence zero.
-  have h₂' (i : I) : f (e' i) = e i := congr_fun h₂ i
-  have hker : 1 - ∑ i, e' i ∈ RingHom.ker f := by
-    rw [RingHom.mem_ker, map_sub, map_one, map_sum]
-    simp only [h₂', he.complete, sub_self]
-  exact ⟨e', ⟨h₁, (sub_eq_zero.1 (h₁.isIdempotentElem_sum.one_sub.eq_zero_of_mem_jacobson
-    (h hker))).symm⟩, h₂⟩
+  have he'' : CompleteOrthogonalIdempotents fun i ↦ (⟨e i, he' i⟩ : f.range) :=
+    (CompleteOrthogonalIdempotents.map_injective_iff f.range.subtype Subtype.val_injective).1 he
+  obtain ⟨e', h₁, h₂⟩ := he''.lift_of_ker_le_jacobson_of_surjOn
+    ((RingHom.ker_rangeRestrict f).le.trans h) (surjOn_rangeRestrict_of_ker_le_jacobson h)
+  exact ⟨e', h₁, funext fun i ↦ congr_arg Subtype.val (congr_fun h₂ i)⟩

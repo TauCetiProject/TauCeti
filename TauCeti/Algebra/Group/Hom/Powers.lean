@@ -31,7 +31,7 @@ theorem injective_pow_of_infinite_range {G K : Type*} [MulOneClass G] [CommSemir
   by_contra hne
   exact h ((TauCeti.finite_setOf_pow_eq_pow hne).subset <| Set.range_subset_iff.mpr fun g => by
     have hge := DFunLike.congr_fun hmn g
-    rw [MonoidHom.pow_apply, MonoidHom.pow_apply] at hge
+    rw [pow_apply, pow_apply] at hge
     exact hge)
 
 end MonoidHom

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.C
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Vanishing
 public import TauCeti.RingTheory.FittingIdeal.TriangleCost
 
+import TauCeti.RepresentationTheory.ScalarAction
 import TauCeti.RingTheory.Length.Kernel
 
 /-!
@@ -37,6 +38,10 @@ triangle cost `(I, C, C', b)`, every module of character cocycles has triangle c
 (`TauCeti.hasTriangleCost_of_hasClassTriangleCost`); if they are detected by `(a; s)` and every
 `ρ g - 1` is a multiple of `ρ a - 1`, every such module is detected by `s ∪ {a}`
 (`TauCeti.isDetectedBy_of_isClassDetectedBy`).
+
+For `V = k ⧸ (p)` with `g` acting by `χ g`, the side conditions may be stated as divisibilities
+modulo `p`: `TauCeti.hasTriangleCost_of_hasClassTriangleCost_of_dvd` and
+`TauCeti.isDetectedBy_of_isClassDetectedBy_of_dvd`.
 
 The class map `c ↦ [c]` sends a module `Z` of character cocycles into the character classes. At a
 trivially acting element the value of a cocycle depends only on its class, so the members of `Z`
@@ -245,5 +250,47 @@ theorem isDetectedBy_of_isClassDetectedBy {s : Set G}
   rw [Pi.zero_apply, ← hy', hr, hy', ha, smul_zero]
 
 end Character
+
+section Quotient
+
+variable {M : Type*} [AddCommMonoid M] [Module k M] {w : G → M} {χ : G → k} {T : Set G}
+  {γ a : G} {p : k} {ρ : Representation k G (k ⧸ Ideal.span {p})}
+  {Z : Submodule k (G → k ⧸ Ideal.span {p})} (hρ : ∀ g v, ρ g v = χ g • v)
+  (hZ : ∀ c ∈ Z, IsCharacterCocycle w χ T γ a c)
+include hρ hZ
+
+/-- **Class triangle costs give triangle costs of character cocycles, modulo `p`.** Let `ρ` act
+on `k ⧸ (p)` by the character `χ`, with `χ γ = 1`, let `p` divide `χ (φ j) - 1` and
+`χ (φ' j) - 1` for `j ∈ I`, and let `C' ∣ C`, with `(χ a - 1) C' ∣ C` unless `p` divides every
+`χ g - 1`. If the character classes have class triangle cost `(I, C, C', b)`, then every module
+`Z` of character cocycles for `χ` has triangle cost `(I, C, b)`. -/
+theorem hasTriangleCost_of_hasClassTriangleCost_of_dvd {J : Type*} [LinearOrder J]
+    {τ τ' φ φ' : J → G} {I : Finset J} {C C' : k} {b : ℕ∞} (hγ : χ γ = 1)
+    (hφ : ∀ j ∈ I, p ∣ χ (φ j) - 1) (hφ' : ∀ j ∈ I, p ∣ χ (φ' j) - 1) (hC : C' ∣ C)
+    (haC : (∀ g, p ∣ χ g - 1) ∨ (χ a - 1) * C' ∣ C)
+    (h : (ribetClassesKerEval w ρ T).HasClassTriangleCost τ τ' φ φ' I C C' b) :
+    Z.HasTriangleCost τ τ' φ φ' I C b :=
+  have h₁ {g : G} (hg : p ∣ χ g - 1) : ρ g = 1 := Representation.eq_one_of_dvd_sub_one (hρ g) hg
+  hasTriangleCost_of_hasClassTriangleCost hρ hZ hγ (fun j hj ↦ h₁ (hφ j hj))
+    (fun j hj ↦ h₁ (hφ' j hj)) hC (haC.imp_left fun h g ↦ h₁ (h g)) h
+
+/-- **Detection of classes gives detection of character cocycles, modulo `p`.** Let `ρ` act on
+`k ⧸ (p)` by `χ`, let every `χ g - 1` be a multiple of `χ a - 1` modulo `p`, and let `a ∈ s`. If
+the character classes are detected by `(a; s ∖ {a})`, then every module `Z` of character cocycles
+for `χ` is detected by `s`. -/
+theorem isDetectedBy_of_isClassDetectedBy_of_dvd {s : Set G}
+    (hdvd : ∀ g, ∃ r : k, p ∣ χ g - 1 - r * (χ a - 1)) (ha : a ∈ s)
+    (h : (ribetClassesKerEval w ρ T).IsClassDetectedBy a (s \ {a})) : Z.IsDetectedBy s := by
+  have hdvd' (g : G) : ∃ r : k, ∀ v, ρ g v - v = r • (ρ a v - v) := by
+    obtain ⟨r, hr⟩ := hdvd g
+    refine ⟨r, fun v ↦ ?_⟩
+    rw [hρ, hρ]
+    have hr' : _ • v = 0 := Module.mem_annihilator.1
+      (Ideal.annihilator_quotient (I := Ideal.span {p}) ▸ Ideal.mem_span_singleton.2 hr) v
+    linear_combination (norm := module) hr'
+  simpa [Set.sdiff_union_self, Set.union_eq_left.2 (Set.singleton_subset_iff.2 ha)] using
+    isDetectedBy_of_isClassDetectedBy hρ hZ hdvd' h
+
+end Quotient
 
 end TauCeti

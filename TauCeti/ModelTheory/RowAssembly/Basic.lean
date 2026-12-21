@@ -36,6 +36,8 @@ family of fiber `Lc`-isomorphisms assemble into an isomorphism of row assemblies
 
 * `TauCeti.RowAssembly.Sym ι Lc` and `TauCeti.RowAssembly.lang ι Lc`: the relation symbols and
   relational language of row assemblies.
+* `TauCeti.RowAssembly.Label U`: the nonempty finite words over `U`, the label type of assemblies
+  whose fibers are indexed by finite paths through `U`.
 * `TauCeti.RowAssembly.Carrier R C`: the disjoint union of rows `r : R` and fiber points
   `x : C r τ`, equipped with its `(lang ι Lc)`-structure.
 * `TauCeti.RowAssembly.equivOfFibers`: assemble an isomorphism from a row bijection and fiber
@@ -88,6 +90,10 @@ abbrev lang (ι : Type u) (Lc : Language.{u₁, v₁}) : Language.{0, max u v₁
 
 instance isRelational_lang (ι : Type u) (Lc : Language.{u₁, v₁}) : (lang ι Lc).IsRelational :=
   fun _ => inferInstanceAs (IsEmpty PEmpty)
+
+/-- The nonempty finite words over a type `U` of row letters. With `ι = Label U`, the fibers of a
+row assembly over `lang (Label U) Lc` are labelled by the nonempty finite paths through `U`. -/
+abbrev Label (U : Type u) : Type u := {τ : List U // τ ≠ []}
 
 /-- When the label type `ι` and the relation symbols of `Lc` at arities `0` and `n` are countable,
 arity `n` of `lang ι Lc` has countably many relation symbols. -/

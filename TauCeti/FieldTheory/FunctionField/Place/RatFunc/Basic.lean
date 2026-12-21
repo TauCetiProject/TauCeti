@@ -153,9 +153,45 @@ and residues at `P_∞` are taken. -/
 theorem ord_infty_inv_X : (infty k).ord (RatFunc.X : RatFunc k)⁻¹ = 1 := by
   rw [ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
 
+/-- The inverse of the coordinate is regular at the place at infinity. -/
+theorem inv_X_mem_integers_infty : (RatFunc.X : RatFunc k)⁻¹ ∈ (infty k).integers :=
+  (infty k).mem_integers_iff_ord_nonneg.mpr (by rw [ord_infty_inv_X]; exact zero_le_one)
+
 theorem valuation_infty_lt_one_iff {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f < 1 ↔ f.intDegree < 0 := by
   rw [valuation_infty_apply hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]
+
+/-- The valuation at infinity of `x ^ m` is `exp m`. -/
+theorem valuation_infty_X_zpow (m : ℤ) :
+    (infty k).valuation ((RatFunc.X : RatFunc k) ^ m) = WithZero.exp m := by
+  classical
+  rw [valuation_infty, RatFunc.inftyValuation.X_zpow]
+
+/-- A nonzero `f` times `x ^ m` is regular at infinity exactly when `deg f + m ≤ 0`. -/
+theorem mul_X_zpow_mem_integers_infty_iff {f : RatFunc k} (hf : f ≠ 0) (m : ℤ) :
+    f * RatFunc.X ^ m ∈ (infty k).integers ↔ f.intDegree + m ≤ 0 := by
+  rw [mem_integers_iff, map_mul, valuation_infty_X_zpow, valuation_infty_apply hf,
+    ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+
+/-- Multiplying a function that vanishes at infinity by `x` keeps it regular there: `x⁻¹` is a
+uniformizer at infinity. -/
+theorem X_mul_mem_integers_infty_of_valuation_lt_one {f : RatFunc k}
+    (hf : (infty k).valuation f < 1) : RatFunc.X * f ∈ (infty k).integers := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  rw [valuation_infty_lt_one_iff hf0] at hf
+  rw [mul_comm, ← zpow_one (RatFunc.X : RatFunc k), mul_X_zpow_mem_integers_infty_iff hf0]
+  omega
+
+/-- A polynomial `a` times `x ^ m` is regular at infinity exactly when `deg a + m ≤ 0`, or
+`a = 0`. -/
+theorem algebraMap_mul_X_zpow_mem_integers_infty_iff (a : k[X]) (m : ℤ) :
+    algebraMap k[X] (RatFunc k) a * RatFunc.X ^ m ∈ (infty k).integers ↔
+      (a ≠ 0 → (a.natDegree : ℤ) + m ≤ 0) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rw [mul_X_zpow_mem_integers_infty_iff (by simpa using ha), RatFunc.intDegree_polynomial]
+  simp [ha]
 
 /-! ### The residue field at infinity -/
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ENat.Lattice
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
-public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Hemisphere
 public import TauCeti.Geometry.Manifold.Orientation.ClosedBall
 public import TauCeti.KnotTheory.SmoothCircle

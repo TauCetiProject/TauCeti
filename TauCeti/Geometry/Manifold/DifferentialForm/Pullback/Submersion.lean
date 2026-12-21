@@ -47,6 +47,10 @@ symplectic form to a level set descends along the orbit projection.
   boundaryless source, a form is `C^m`, `m + 1 ≤ n`, exactly when its pullback is.
 * `Manifold.IsSubmersion.exists_smoothForm_mpullback_eq_iff`: along a surjective smooth submersion,
   a smooth form is the pullback of a smooth form exactly when it is basic.
+* `Manifold.IsSubmersion.mpullback_injective`: pullback along a surjective smooth submersion is
+  injective.
+* `Manifold.IsSubmersion.isClosed_of_mpullback_eq_mextDerivₗ`: a form whose pullback along a
+  surjective smooth submersion is exact is closed.
 * `TauCeti.SmoothForm.eq_descendedForm_iff`: the descended form is the unique smooth form pulling
   back to `α`.
 * `TauCeti.SmoothForm.mextDerivₗ_descendedForm`, `TauCeti.SmoothForm.isClosed_descendedForm_iff`:
@@ -128,6 +132,22 @@ theorem IsSubmersion.isClosed_mpullback_iff [IsManifold I 2 M] [IsManifold I' 2 
     (SmoothForm.mpullback f hf.contMDiff φ).IsClosed ↔ φ.IsClosed :=
   SmoothForm.isClosed_mpullback_iff_of_surjective hf.contMDiff hsurj
     (hf.surjective_mfderiv (by simp))
+
+omit [I.Boundaryless] in
+/-- A smooth form whose pullback along a surjective smooth submersion is exact is closed. -/
+theorem IsSubmersion.isClosed_of_mpullback_eq_mextDerivₗ [IsManifold I 2 M] [IsManifold I' 2 M']
+    (hf : IsSubmersion I I' ∞ f) (hsurj : Surjective f) {α : SmoothForm I M F k}
+    {β : SmoothForm I' M' F (k + 1)}
+    (h : SmoothForm.mpullback f hf.contMDiff β = mextDerivₗ I k α) :
+    β.IsClosed := by
+  rw [← hf.isClosed_mpullback_iff hsurj, h]
+  exact SmoothForm.isClosed_mextDerivₗ α
+
+omit [I.Boundaryless] in
+/-- Pullback of smooth forms along a surjective smooth submersion is injective. -/
+theorem IsSubmersion.mpullback_injective (hf : IsSubmersion I I' ∞ f) (hsurj : Surjective f) :
+    Injective (SmoothForm.mpullback (F := F) (k := k) f hf.contMDiff) :=
+  SmoothForm.mpullback_injective_of_surjective hf.contMDiff hsurj (hf.surjective_mfderiv (by simp))
 
 end Manifold
 

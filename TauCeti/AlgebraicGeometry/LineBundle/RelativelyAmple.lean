@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -24,8 +25,9 @@ log-dualizing sheaf `ω(Σsᵢ)` is relatively ample; and a relatively ample lin
 immersion of `X` into the relative `Proj` over `S` of its section algebra.
 
 Ampleness of the restrictions forces the preimages of affine opens to be quasi-compact and
-quasi-separated, so a morphism with a relatively ample line bundle is quasi-compact
-(`LineBundleClass.IsRelativelyAmple.quasiCompact`) and quasi-separated
+separated, so a morphism with a relatively ample line bundle is quasi-compact
+(`LineBundleClass.IsRelativelyAmple.quasiCompact`) and separated
+(`LineBundleClass.IsRelativelyAmple.isSeparated`), in particular quasi-separated
 (`LineBundleClass.IsRelativelyAmple.quasiSeparated`). For this reason the quasi-compactness of
 `f`, which is part of the usual statement of the definition, is not imposed separately.
 
@@ -39,8 +41,9 @@ pullback along an affine morphism `X' ⟶ X`, for instance a closed immersion
 of `V` in `X'` maps to the preimage of `V` in `X` by an affine morphism, and ampleness is preserved
 by affine pullback. Over a base with affine diagonal, such as a separated
 one, the inclusions of preimages of affine opens are affine morphisms, so an ample class is
-relatively ample; over an affine base the two notions agree
-(`LineBundleClass.isRelativelyAmple_iff_isAmple`).
+relatively ample; over a quasi-affine base, for instance an affine one, the two notions agree
+(`LineBundleClass.isRelativelyAmple_iff_isAmple`), since the affine basic opens of global functions
+cover such a base.
 
 Although the definition quantifies over all affine opens of the base, relative ampleness may be
 tested on a single affine open cover
@@ -54,6 +57,18 @@ change (`LineBundleClass.IsRelativelyAmple.of_isPullback`): over affine opens `W
 preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affine schemes, which maps to
 `f⁻¹ V` by an affine morphism.
 
+Relative ampleness behaves well under composition of morphisms. If `g : S ⟶ T` is quasi-affine,
+for instance affine, then a class relatively ample for `f` is relatively ample for `f ≫ g`
+(`LineBundleClass.IsRelativelyAmple.comp_of_isQuasiAffine`): over an affine open of `T` the base
+of the restriction of `f` is quasi-affine. Conversely, relative ampleness for `f ≫ g` descends to
+`f` when `g` has affine diagonal, for instance when it is separated
+(`LineBundleClass.IsRelativelyAmple.of_comp`). For two relatively ample
+classes, `a` for `f : X ⟶ S` and `b` for `g : S ⟶ T` with `T` quasi-compact, the class
+`a * f^*b ^ n` is relatively ample for `f ≫ g` for all large `n`
+(`LineBundleClass.IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow`, Stacks
+Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute statement
+`LineBundleClass.IsRelativelyAmple.eventually_isAmple_mul_pullback_pow`.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple f a`: the line-bundle class `a` on
@@ -64,6 +79,8 @@ preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affin
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.quasiCompact` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.quasiSeparated`: a morphism with a
   relatively ample line bundle is quasi-compact and quasi-separated.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.isSeparated`: a morphism with a
+  relatively ample line bundle is separated.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_pow`: if a positive power `aⁿ`
   is relatively ample, then so is `a`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pow`: positive powers of a
@@ -74,8 +91,8 @@ preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affin
   class is relatively ample for an affine morphism.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isRelativelyAmple`: an ample class is
   relatively ample for every morphism to a scheme with affine diagonal.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_isAmple`: over an affine base,
-  relative ampleness is ampleness.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_isAmple`: over a quasi-affine
+  base, for instance an affine one, relative ampleness is ampleness.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_one_iff`: the trivial class is
   relatively ample exactly when the preimage of every affine open is quasi-affine.
 * `LineBundleClass.IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus`: the nonvanishing
@@ -91,12 +108,26 @@ preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affin
   ampleness restricts to open subschemes of the base, and is local on the base.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_isPullback`: relative ampleness
   is stable under base change.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.comp_of_isQuasiAffine` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.comp_of_isAffineHom`: relative
+  ampleness is preserved by composition with a quasi-affine, in particular an affine, morphism.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_comp`: relative ampleness for
+  `f ≫ g` implies relative ampleness for `f` when `g` has affine diagonal, for instance when it is
+  separated; for affine `g` the two are
+  equivalent (`LineBundleClass.isRelativelyAmple_comp_iff`).
+* `LineBundleClass.IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow`:
+  over a quasi-compact base, if `a` is relatively ample for `f` and `b` for `g`, then
+  `a * f^*b ^ n` is relatively ample for `f ≫ g` for all large `n` (Stacks, Tag 0C4K).
 
 ## References
 
 * The Stacks Project, *Morphisms of Schemes*, Section *Relatively ample sheaves*: the definition
   of a relatively ample invertible sheaf and its first properties.
 * A. Grothendieck, *EGA II*, Section 4.6.
+* The statements and proof plans of the composition lemmas and of Stacks Tag 0C4K are adapted
+  from the lookahead branch lookahead/StableReduction/relative-ampleness of
+  roed-math/TauCeti-w2-fresh (commit efa6fc8f3735), rewritten for this file's definition of
+  `IsRelativelyAmple`.
 -/
 
 public section
@@ -130,12 +161,22 @@ theorem IsRelativelyAmple.quasiCompact {f : X ⟶ S} {a : LineBundleClass X}
   quasiCompact_iff_forall_isAffineOpen.mpr fun V hV ↦
     isCompact_iff_compactSpace.mpr (h.isAmple_pullback V hV).compactSpace
 
-/-- A morphism with a relatively ample line-bundle class is quasi-separated: the preimage of every
-affine open carries an ample line bundle, so it is quasi-separated. -/
+/-- **A morphism with a relatively ample line-bundle class is separated**: the preimage of every
+affine open of the base carries an ample line bundle, so it is a separated scheme
+(`LineBundleClass.IsAmple.isSeparated`), and separatedness is local on the base. -/
+theorem IsRelativelyAmple.isSeparated {f : X ⟶ S} {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple f) : IsSeparated f :=
+  IsZariskiLocalAtTarget.of_iSup_eq_top (fun V : S.affineOpens ↦ (V : S.Opens))
+    (iSup_affineOpens_eq_top S) fun V ↦
+      have := (h.isAmple_pullback V V.property).isSeparated
+      inferInstance
+
+/-- A morphism with a relatively ample line-bundle class is quasi-separated, since it is even
+separated (`LineBundleClass.IsRelativelyAmple.isSeparated`). -/
 theorem IsRelativelyAmple.quasiSeparated {f : X ⟶ S} {a : LineBundleClass X}
     (h : a.IsRelativelyAmple f) : QuasiSeparated f :=
-  HasAffineProperty.of_iSup_eq_top (fun V : S.affineOpens ↦ V) (iSup_affineOpens_eq_top S)
-    fun V ↦ (h.isAmple_pullback V V.property).quasiSeparatedSpace
+  have := h.isSeparated
+  inferInstance
 
 /-- If a positive power `aⁿ` of a line-bundle class is relatively ample, then so is `a`. -/
 theorem IsRelativelyAmple.of_pow {f : X ⟶ S} {a : LineBundleClass X} {n : ℕ} (hn : 0 < n)
@@ -181,13 +222,31 @@ theorem IsAmple.isRelativelyAmple
       MorphismProperty.of_isPullback (isPullback_morphismRestrict f V) inferInstance
     h.pullback _
 
-/-- **Over an affine base, relative ampleness is ampleness.** -/
-theorem isRelativelyAmple_iff_isAmple [IsAffine S] (f : X ⟶ S) (a : LineBundleClass X) :
-    a.IsRelativelyAmple f ↔ a.IsAmple := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.isRelativelyAmple f⟩
-  have : IsIso (f ⁻¹ᵁ ⊤).ι :=
-    isIso_of_isOpenImmersion_of_opensRange_eq_top _ (by simp)
-  exact (isAmple_pullback_iff_of_isIso _ a).mp (h.isAmple_pullback ⊤ (isAffineOpen_top S))
+/-- **Over a quasi-affine base, relative ampleness implies ampleness.** If `S` is quasi-affine,
+for instance affine, then every line-bundle class relatively ample for `f : X ⟶ S` is ample. -/
+theorem IsRelativelyAmple.isAmple [S.IsQuasiAffine] {f : X ⟶ S} {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple f) : a.IsAmple := by
+  -- The affine basic opens `S_r` of global functions `r` form a basis of `S`, so finitely many of
+  -- them cover the quasi-compact scheme `S`. Their preimages are the basic opens `X_{f^* r}`, on
+  -- which `a` is ample, and ampleness can be checked on such a finite cover.
+  let R := {r : Γ(S, ⊤) // IsAffineOpen (S.basicOpen r)}
+  have hcov : (Set.univ : Set S) ⊆ ⋃ r : R, (S.basicOpen r.val : Set S) := fun s _ ↦ by
+    obtain ⟨_, ⟨r, hr, rfl⟩, hs, -⟩ :=
+      Opens.isBasis_iff_nbhd.mp (Scheme.IsQuasiAffine.isBasis_basicOpen S) (Opens.mem_top s)
+    exact Set.mem_iUnion.mpr ⟨⟨r, hr⟩, hs⟩
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover _ (fun r : R ↦ (S.basicOpen r.val).isOpen)
+    hcov
+  refine IsAmple.of_iSup_basicOpen_eq_top (fun r : t ↦ f.appTop r.val.val)
+    (eq_top_iff.mpr fun x _ ↦ ?_) fun r ↦ ?_
+  · obtain ⟨r, hr, hx⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ (f x)))
+    exact Opens.mem_iSup.mpr ⟨⟨r, hr⟩, by rwa [← Scheme.preimage_basicOpen_top]⟩
+  · rw [← Scheme.preimage_basicOpen_top]
+    exact h.isAmple_pullback _ r.val.property
+
+/-- **Over a quasi-affine base, for instance an affine one, relative ampleness is ampleness.** -/
+theorem isRelativelyAmple_iff_isAmple [S.IsQuasiAffine] (f : X ⟶ S) (a : LineBundleClass X) :
+    a.IsRelativelyAmple f ↔ a.IsAmple :=
+  ⟨IsRelativelyAmple.isAmple, fun h ↦ h.isRelativelyAmple f⟩
 
 /-- **The structure sheaf is relatively ample exactly for quasi-affine morphisms**: the trivial
 class is relatively ample for `f` if and only if the preimage of every affine open of the base is
@@ -455,5 +514,86 @@ theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : 
   have : IsAffineHom φ := MorphismProperty.of_isPullback hsq.flip inferInstance
   have hφ := (h.isAmple_pullback V V.property).pullback φ
   rwa [pullback_comp, Scheme.Hom.resLE_comp_ι, ← pullback_comp] at hφ
+
+/-- **Relative ampleness is preserved by composition with a quasi-affine morphism.** If `a` is
+relatively ample for `f : X ⟶ S` and the preimage under `g : S ⟶ T` of every affine open of `T`
+is quasi-affine, then `a` is relatively ample for `f ≫ g`. -/
+theorem IsRelativelyAmple.comp_of_isQuasiAffine {T : Scheme.{u}} {f : X ⟶ S}
+    {a : LineBundleClass X} (h : a.IsRelativelyAmple f) (g : S ⟶ T)
+    (hg : ∀ W : T.Opens, IsAffineOpen W → (g ⁻¹ᵁ W).toScheme.IsQuasiAffine) :
+    a.IsRelativelyAmple (f ≫ g) where
+  -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`), and the
+  -- restriction of `a` to it is relatively ample over the quasi-affine scheme `g ⁻¹ᵁ W`.
+  isAmple_pullback W hW :=
+    have := hg W hW
+    (h.morphismRestrict (g ⁻¹ᵁ W)).isAmple
+
+/-- **Relative ampleness is preserved by composition with an affine morphism.** -/
+theorem IsRelativelyAmple.comp_of_isAffineHom {T : Scheme.{u}} {f : X ⟶ S} {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple f) (g : S ⟶ T) [IsAffineHom g] : a.IsRelativelyAmple (f ≫ g) :=
+  h.comp_of_isQuasiAffine g fun W hW ↦
+    have : IsAffine (g ⁻¹ᵁ W) := hW.preimage g
+    inferInstance
+
+/-- **Relative ampleness descends along a morphism with affine diagonal.** If `a` is relatively
+ample for `f ≫ g` and `g : S ⟶ T` has affine diagonal, for instance if `g` is separated, then `a`
+is relatively ample for `f`. -/
+theorem IsRelativelyAmple.of_comp {T : Scheme.{u}} {f : X ⟶ S} {g : S ⟶ T}
+    [IsAffineHom (Limits.pullback.diagonal g)] {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple (f ≫ g)) : a.IsRelativelyAmple f := by
+  -- Over an affine open `W` of `T`, the class `a` is ample on `(f ≫ g)⁻¹ W = f⁻¹ (g⁻¹ W)`, and
+  -- `g⁻¹ W` has affine diagonal, so `a` is relatively ample for `f ∣_ g⁻¹ W`. These opens `g⁻¹ W`
+  -- cover `S`, and relative ampleness is local on the base.
+  refine (isRelativelyAmple_iff_of_iSup_eq_top (fun W : T.affineOpens ↦ g ⁻¹ᵁ W) ?_).mpr
+    fun W ↦ ?_
+  · rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
+  have : IsAffine W := W.property
+  -- The diagonal of `g⁻¹ W ⟶ ⊤_` is the composite of the diagonals of `g ∣_ W`, a base change of
+  -- the diagonal of `g`, and of the affine scheme `W`.
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have hW : P.diagonal (g ∣_ W ≫ Limits.terminal.from _) :=
+    P.diagonal.comp_mem _ _
+      (IsAffineHom.diagonal_of_isPullback (isPullback_morphismRestrict g W).flip)
+      (inferInstanceAs
+        (IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from (W : T.Opens).toScheme))))
+  have : IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from (g ⁻¹ᵁ W).toScheme)) :=
+    Limits.terminal.comp_from (g ∣_ W) ▸ hW
+  -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`).
+  exact IsAmple.isRelativelyAmple (h.isAmple_pullback W W.property) (f ∣_ g ⁻¹ᵁ W)
+
+/-- For an affine morphism `g`, a line-bundle class is relatively ample for `f ≫ g` exactly when
+it is relatively ample for `f`. -/
+theorem isRelativelyAmple_comp_iff {T : Scheme.{u}} {f : X ⟶ S} {a : LineBundleClass X}
+    (g : S ⟶ T) [IsAffineHom g] : a.IsRelativelyAmple (f ≫ g) ↔ a.IsRelativelyAmple f :=
+  ⟨IsRelativelyAmple.of_comp, fun h ↦ h.comp_of_isAffineHom g⟩
+
+/-- **Relative ampleness composes after twisting by a large power** (Stacks, Tag 0C4K). Let
+`f : X ⟶ S` and `g : S ⟶ T` be morphisms with `T` quasi-compact, `a` relatively ample for `f`
+and `b` relatively ample for `g`. Then `a * f^*b ^ n` is relatively ample for `f ≫ g` for all
+sufficiently large `n`. -/
+@[stacks 0C4K]
+theorem IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow {T : Scheme.{u}}
+    [CompactSpace T] {f : X ⟶ S} {g : S ⟶ T} {a : LineBundleClass X} {b : LineBundleClass S}
+    (ha : a.IsRelativelyAmple f) (hb : b.IsRelativelyAmple g) :
+    ∀ᶠ n in Filter.atTop, (a * LineBundleClass.pullback f b ^ n).IsRelativelyAmple (f ≫ g) := by
+  -- Over every affine open `W` of `T`, the twisted class is eventually ample on `(f ≫ g)⁻¹ W`.
+  have key (W : T.affineOpens) : ∀ᶠ n in Filter.atTop,
+      (LineBundleClass.pullback ((f ≫ g) ⁻¹ᵁ W).ι
+        (a * LineBundleClass.pullback f b ^ n)).IsAmple := by
+    filter_upwards [(ha.morphismRestrict (g ⁻¹ᵁ W)).eventually_isAmple_mul_pullback_pow
+      (hb.isAmple_pullback W W.property)] with n hn
+    -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`).
+    change (LineBundleClass.pullback (f ⁻¹ᵁ g ⁻¹ᵁ W).ι
+      (a * LineBundleClass.pullback f b ^ n)).IsAmple
+    rw [pullback_comp, morphismRestrict_ι] at hn
+    rwa [pullback_mul, pullback_pow, pullback_comp]
+  -- Finitely many affine opens cover the quasi-compact base, and relative ampleness can be
+  -- tested on one affine open cover.
+  obtain ⟨s, hs, hsT⟩ :=
+    isCompact_iff_finite_and_eq_biUnion_affineOpens (X := T) (U := ⊤).mp isCompact_univ
+  have := hs.to_subtype
+  filter_upwards [Filter.eventually_all.mpr fun W : s ↦ key W.val] with n hn
+  exact (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen (fun W : s ↦ (W.val : T.Opens))
+    (by rw [hsT, iSup_subtype']) fun W ↦ W.val.property).mpr hn
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

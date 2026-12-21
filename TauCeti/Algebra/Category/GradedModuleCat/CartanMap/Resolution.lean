@@ -47,8 +47,6 @@ multiplies the determinant by a unit of `ℤ[q,q⁻¹]`.
   of a finite graded-projective resolution of a module to the class of that module.
 * `TauCeti.gradedCartanInverse_of_eq_foldAlternating`: the inverse sends the class of a finite
   graded module to the alternating class of any finite graded-projective resolution.
-* `TauCeti.gradedCartanMap_bijective`: the graded Cartan map is bijective when every finite
-  graded module has a finite graded-projective resolution.
 * `TauCeti.isUnit_det_gradedCartanMatrix_of_le_admitsFiniteResolution`: graded Cartan
   unimodularity, in any two bases indexed by the same finite type.
 * `TauCeti.exists_gradedCartanMatrix_det_eq_T_or_neg_T_of_le_admitsFiniteResolution`: the
@@ -337,12 +335,6 @@ theorem gradedCartanInverse_gradedCartanMap
     (x : LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :
     gradedCartanInverse 𝒜 h (gradedCartanMap 𝒜 x) = x :=
   (gradedCartanEquiv 𝒜 h).symm_apply_apply x
-
-include h in
-/-- The graded Cartan map is bijective whenever every finite graded module has a finite
-graded-projective resolution. -/
-theorem gradedCartanMap_bijective : Function.Bijective (gradedCartanMap 𝒜) :=
-  (gradedCartanEquiv 𝒜 h).bijective
 
 include h in
 /-- **Graded Cartan unimodularity**: if every finite graded module has a finite graded-projective

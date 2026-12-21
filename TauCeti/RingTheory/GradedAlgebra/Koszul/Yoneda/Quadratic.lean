@@ -23,7 +23,7 @@ open CategoryTheory CategoryTheory.Abelian
 
 namespace TauCeti.InternalGrading
 
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 open GradedModuleCat
 
@@ -39,12 +39,14 @@ local notation "R₂" => LinearMap.ker (G.firstLetterMul 1)
 
 /-- An actual relation defines a cycle in the induced right presentation. -/
 def quadraticSyzygy (r : R₂) : L :=
-  ⟨G.firstLetterInclusion 1 r.val,
-    (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 r.val).2 r.prop⟩
+  ⟨RightInduced.inclusion G (G.piece 1) 1 r.val,
+    (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff 1 r.val).2 r.prop⟩
 
 /-- Including a quadratic syzygy forgets only the proof of its relation. -/
 @[simp] theorem quadraticSyzygy_val (r : R₂) :
-    (G.quadraticSyzygy r).val = G.firstLetterInclusion 1 r.val := by unfold quadraticSyzygy; rfl
+    (G.quadraticSyzygy r).val = RightInduced.inclusion G (G.piece 1) 1 r.val := by
+  unfold quadraticSyzygy
+  rfl
 
 /-- Quadratic cycles are homogeneous in internal degree two. -/
 theorem quadraticSyzygy_mem (r : R₂) : G.quadraticSyzygy r ∈ (L).grading.piece 2 :=
