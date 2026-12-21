@@ -120,52 +120,52 @@ variable (k : Type u) [Field k] (n : ℕ)
 
 /-- The restriction of `𝒪(1)` to the zero section has degree `0`. -/
 @[simp]
-theorem intersectionNumber_sectionZero_twistingSheaf_one :
-    LineBundleClass.intersectionNumber k (sectionZero k n)
+theorem intersectionNumber_zeroSection_twistingSheaf_one :
+    LineBundleClass.intersectionNumber k (zeroSection k n)
         (LineBundleClass.mk (twistingSheaf k n 1)) = 0 := by
   rw [LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_mk,
-    pullback_sectionZero_twistingSheaf_one,
+    pullback_zeroSection_twistingSheaf_one,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `f` to the zero section has degree `1`. -/
 @[simp]
-theorem intersectionNumber_sectionZero_fiberClass :
-    LineBundleClass.intersectionNumber k (sectionZero k n)
+theorem intersectionNumber_zeroSection_fiberClass :
+    LineBundleClass.intersectionNumber k (zeroSection k n)
         (fiberClass k n) = 1 := by
-  rw [LineBundleClass.intersectionNumber_def, pullback_sectionZero_fiberClass,
+  rw [LineBundleClass.intersectionNumber_def, pullback_zeroSection_fiberClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `s` to the zero section has degree `-n`. -/
 @[simp]
-theorem intersectionNumber_sectionZero_negativeSectionClass :
-    LineBundleClass.intersectionNumber k (sectionZero k n)
+theorem intersectionNumber_zeroSection_negativeSectionClass :
+    LineBundleClass.intersectionNumber k (zeroSection k n)
         (negativeSectionClass k n) = -(n : ℤ) := by
-  rw [LineBundleClass.intersectionNumber_def, pullback_sectionZero_negativeSectionClass,
+  rw [LineBundleClass.intersectionNumber_def, pullback_zeroSection_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `𝒪(1)` to the infinity section has degree `n`. -/
 @[simp]
-theorem intersectionNumber_sectionInf_twistingSheaf_one :
-    LineBundleClass.intersectionNumber k (sectionInf k n)
+theorem intersectionNumber_infinitySection_twistingSheaf_one :
+    LineBundleClass.intersectionNumber k (infinitySection k n)
         (LineBundleClass.mk (twistingSheaf k n 1)) = (n : ℤ) := by
   rw [LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_mk,
-    pullback_sectionInf_twistingSheaf_one,
+    pullback_infinitySection_twistingSheaf_one,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `f` to the infinity section has degree `1`. -/
 @[simp]
-theorem intersectionNumber_sectionInf_fiberClass :
-    LineBundleClass.intersectionNumber k (sectionInf k n)
+theorem intersectionNumber_infinitySection_fiberClass :
+    LineBundleClass.intersectionNumber k (infinitySection k n)
         (fiberClass k n) = 1 := by
-  rw [LineBundleClass.intersectionNumber_def, pullback_sectionInf_fiberClass,
+  rw [LineBundleClass.intersectionNumber_def, pullback_infinitySection_fiberClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `s` to the infinity section has degree `0`. -/
 @[simp]
-theorem intersectionNumber_sectionInf_negativeSectionClass :
-    LineBundleClass.intersectionNumber k (sectionInf k n)
+theorem intersectionNumber_infinitySection_negativeSectionClass :
+    LineBundleClass.intersectionNumber k (infinitySection k n)
         (negativeSectionClass k n) = 0 := by
-  rw [LineBundleClass.intersectionNumber_def, pullback_sectionInf_negativeSectionClass,
+  rw [LineBundleClass.intersectionNumber_def, pullback_infinitySection_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `𝒪(1)` to the parametrized fibre over any `p` has degree `1`. -/
@@ -207,20 +207,20 @@ private theorem intersectionNumber_zpow_mul_zpow (g : projectiveLine k ⟶ hirze
     LineBundleClass.intersectionNumber_zpow_of_isIntegral]
 
 /-- The restriction of `a s + b f` to the zero section has degree `b - n a`. -/
-theorem intersectionNumber_sectionZero_zpow_mul_zpow (a b : ℤ) :
-    LineBundleClass.intersectionNumber k (sectionZero k n)
+theorem intersectionNumber_zeroSection_zpow_mul_zpow (a b : ℤ) :
+    LineBundleClass.intersectionNumber k (zeroSection k n)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) =
       b - (n : ℤ) * a := by
-  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_sectionZero_negativeSectionClass,
-    intersectionNumber_sectionZero_fiberClass]
+  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_zeroSection_negativeSectionClass,
+    intersectionNumber_zeroSection_fiberClass]
   ring
 
 /-- The restriction of `a s + b f` to the infinity section has degree `b`. -/
-theorem intersectionNumber_sectionInf_zpow_mul_zpow (a b : ℤ) :
-    LineBundleClass.intersectionNumber k (sectionInf k n)
+theorem intersectionNumber_infinitySection_zpow_mul_zpow (a b : ℤ) :
+    LineBundleClass.intersectionNumber k (infinitySection k n)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) = b := by
-  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_sectionInf_negativeSectionClass,
-    intersectionNumber_sectionInf_fiberClass]
+  rw [intersectionNumber_zpow_mul_zpow, intersectionNumber_infinitySection_negativeSectionClass,
+    intersectionNumber_infinitySection_fiberClass]
   ring
 
 /-- The restriction of `a s + b f` to the parametrized fibre over any `p` has degree `a`. -/
@@ -256,7 +256,7 @@ def picardRetract (k : Type u) [Field k] (n : ℕ) :
     Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ :=
   let a := LineBundleClass.intersectionNumberHom k
     (fiberInclusion k n (projectiveLine.infinitySection k))
-  let b := LineBundleClass.intersectionNumberHom k (sectionZero k n)
+  let b := LineBundleClass.intersectionNumberHom k (zeroSection k n)
   a.prod (b + n • a)
 
 @[simp] theorem picardRetract_apply (k : Type u) [Field k] (n : ℕ)
@@ -264,7 +264,7 @@ def picardRetract (k : Type u) [Field k] (n : ℕ) :
     picardRetract k n L =
       (LineBundleClass.intersectionNumber k (fiberInclusion k n (projectiveLine.infinitySection k))
         L.toMul,
-       LineBundleClass.intersectionNumber k (sectionZero k n) L.toMul +
+       LineBundleClass.intersectionNumber k (zeroSection k n) L.toMul +
          (n : ℤ) * LineBundleClass.intersectionNumber k
            (fiberInclusion k n (projectiveLine.infinitySection k)) L.toMul) := by
   simp only [picardRetract, AddMonoidHom.prod_apply, AddMonoidHom.add_apply,
@@ -277,7 +277,7 @@ theorem picardRetract_comp_picardIncl (k : Type u) [Field k] (n : ℕ) :
   ext ⟨a, b⟩ <;>
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, picardIncl_apply,
       picardRetract_apply, toMul_ofMul, intersectionNumber_fiberInclusion_zpow_mul_zpow,
-      intersectionNumber_sectionZero_zpow_mul_zpow]
+      intersectionNumber_zeroSection_zpow_mul_zpow]
   ring
 
 /-- Evaluating the retraction on `a s + b f` recovers `(a, b)`. -/

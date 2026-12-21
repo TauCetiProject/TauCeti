@@ -31,9 +31,9 @@ This file constructs `hirzebruchSurface R n` and establishes its basic structura
   Its degree-one member is relatively ample over `ℙ¹_R`.
 * `hirzebruchSurface.fiberClass R n` is the pullback `f = π^* [𝒪_{ℙ¹}(1)]` of the fibre class,
   and `hirzebruchSurface.negativeSectionClass R n` is `s = [𝒪(1)] - n f`.
-* `hirzebruchSurface.sectionZero R n` and `hirzebruchSurface.sectionInf R n` are the two canonical
-  sections of the projection. Both are closed immersions given by the coordinate projections
-  `𝒪 ⊕ 𝒪(n) ↠ 𝒪` and `𝒪 ⊕ 𝒪(n) ↠ 𝒪(n)`.
+* `hirzebruchSurface.zeroSection R n` and `hirzebruchSurface.infinitySection R n` are the two
+  canonical sections of the projection. Both are closed immersions given by the coordinate
+  projections `𝒪 ⊕ 𝒪(n) ↠ 𝒪` and `𝒪 ⊕ 𝒪(n) ↠ 𝒪(n)`.
 
 ## References
 
@@ -191,143 +191,143 @@ theorem negativeSectionClass_def :
   (rfl)
 
 /-- The first projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)` on `ℙ¹_R`, defining the negative section `σ₀`. -/
-def quotientZero :
+def zeroQuotient :
     (bundle R n).obj.obj ⟶ (ℒ 0).obj :=
   (bundleObjIso R n).hom ≫ biprod.fst
 
 /-- The second projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)` on `ℙ¹_R`, defining the positive section `σ_∞`. -/
-def quotientInf :
+def infinityQuotient :
     (bundle R n).obj.obj ⟶ (ℒ (n : ℤ)).obj :=
   (bundleObjIso R n).hom ≫ biprod.snd
 
 /-- In direct sum coordinates, the zero section quotient is the first projection. -/
-theorem quotientZero_def : quotientZero R n = (bundleObjIso R n).hom ≫ biprod.fst := (rfl)
+theorem zeroQuotient_def : zeroQuotient R n = (bundleObjIso R n).hom ≫ biprod.fst := (rfl)
 
 /-- In direct sum coordinates, the infinity section quotient is the second projection. -/
-theorem quotientInf_def : quotientInf R n = (bundleObjIso R n).hom ≫ biprod.snd := (rfl)
+theorem infinityQuotient_def : infinityQuotient R n = (bundleObjIso R n).hom ≫ biprod.snd := (rfl)
 
-instance epi_quotientZero : Epi (quotientZero R n) := by
-  rw [quotientZero_def]
+instance epi_zeroQuotient : Epi (zeroQuotient R n) := by
+  rw [zeroQuotient_def]
   exact epi_comp _ _
 
-instance epi_quotientInf : Epi (quotientInf R n) := by
-  rw [quotientInf_def]
+instance epi_infinityQuotient : Epi (infinityQuotient R n) := by
+  rw [infinityQuotient_def]
   exact epi_comp _ _
 
 /-- The canonical section `σ₀ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)`. -/
-def sectionZero : projectiveLine R ⟶ hirzebruchSurface R n :=
+def zeroSection : projectiveLine R ⟶ hirzebruchSurface R n :=
   @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
-    (ℒ 0) (quotientZero R n) (epi_quotientZero R n)
+    (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
 /-- The canonical section `σ_∞ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)`. -/
-def sectionInf : projectiveLine R ⟶ hirzebruchSurface R n :=
+def infinitySection : projectiveLine R ⟶ hirzebruchSurface R n :=
   @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
-    (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)
+    (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
-/-- The zero section is the projective bundle section of `quotientZero`. -/
-theorem sectionZero_def : sectionZero R n =
+/-- The zero section is the projective bundle section of `zeroQuotient`. -/
+theorem zeroSection_def : zeroSection R n =
     @projectiveBundle.sectionOfQuotient (projectiveLine R) ⟨(bundle R n).obj.obj, inferInstance⟩
-      (ℒ 0) (quotientZero R n) (epi_quotientZero R n) :=
+      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) :=
   (rfl)
 
-/-- The infinity section is the projective bundle section of `quotientInf`. -/
-theorem sectionInf_def : sectionInf R n =
+/-- The infinity section is the projective bundle section of `infinityQuotient`. -/
+theorem infinitySection_def : infinitySection R n =
     @projectiveBundle.sectionOfQuotient (projectiveLine R) ⟨(bundle R n).obj.obj, inferInstance⟩
-      (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n) :=
+      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) :=
   (rfl)
 
 /-- The zero section `σ₀` is a section of the ruling projection. -/
 @[reassoc (attr := simp)]
-theorem sectionZero_projection :
-    sectionZero R n ≫ projection R n = 𝟙 (projectiveLine R) := by
-  rw [sectionZero_def, projection_def]
+theorem zeroSection_projection :
+    zeroSection R n ≫ projection R n = 𝟙 (projectiveLine R) := by
+  rw [zeroSection_def, projection_def]
   exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
-    (ℒ 0) (quotientZero R n) (epi_quotientZero R n)
+    (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
 /-- The infinity section `σ_∞` is a section of the ruling projection. -/
 @[reassoc (attr := simp)]
-theorem sectionInf_projection :
-    sectionInf R n ≫ projection R n = 𝟙 (projectiveLine R) := by
-  rw [sectionInf_def, projection_def]
+theorem infinitySection_projection :
+    infinitySection R n ≫ projection R n = 𝟙 (projectiveLine R) := by
+  rw [infinitySection_def, projection_def]
   exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
-    (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)
+    (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
 /-- The zero section `σ₀` is a closed immersion. -/
-instance isClosedImmersion_sectionZero :
-    IsClosedImmersion (sectionZero R n) :=
-  (sectionZero R n).isClosedImmersion_of_comp_eq_id
-    (sectionZero_projection R n)
+instance isClosedImmersion_zeroSection :
+    IsClosedImmersion (zeroSection R n) :=
+  (zeroSection R n).isClosedImmersion_of_comp_eq_id
+    (zeroSection_projection R n)
 
 /-- The infinity section `σ_∞` is a closed immersion. -/
-instance isClosedImmersion_sectionInf :
-    IsClosedImmersion (sectionInf R n) :=
-  (sectionInf R n).isClosedImmersion_of_comp_eq_id
-    (sectionInf_projection R n)
+instance isClosedImmersion_infinitySection :
+    IsClosedImmersion (infinitySection R n) :=
+  (infinitySection R n).isClosedImmersion_of_comp_eq_id
+    (infinitySection_projection R n)
 
 /-- Pulling back `𝒪(1)` along `σ₀` gives `𝒪_{ℙ¹}(0)`. -/
 @[simp]
-theorem pullback_sectionZero_twistingSheaf_one :
-    LineBundleClass.mk ((InvertibleSheaf.pullback (sectionZero R n)).obj
+theorem pullback_zeroSection_twistingSheaf_one :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n 1)) =
       projectiveLine.twistingSheafClass R 0 := by
-  rw [sectionZero, twistingSheaf_def,
+  rw [zeroSection, twistingSheaf_def,
     projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
     @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
-      (ℒ 0) (quotientZero R n) (epi_quotientZero R n)⟩
+      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)⟩
 
 /-- Pulling back `𝒪(1)` along `σ_∞` gives `𝒪_{ℙ¹}(n)`. -/
 @[simp]
-theorem pullback_sectionInf_twistingSheaf_one :
-    LineBundleClass.mk ((InvertibleSheaf.pullback (sectionInf R n)).obj
+theorem pullback_infinitySection_twistingSheaf_one :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n 1)) =
       projectiveLine.twistingSheafClass R (n : ℤ) := by
-  rw [sectionInf, twistingSheaf_def,
+  rw [infinitySection, twistingSheaf_def,
     projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
     @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
-      (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)⟩
+      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)⟩
 
 /-- Pulling back `f` along `σ₀` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
-theorem pullback_sectionZero_fiberClass :
-    LineBundleClass.pullback (sectionZero R n) (fiberClass R n) =
+theorem pullback_zeroSection_fiberClass :
+    LineBundleClass.pullback (zeroSection R n) (fiberClass R n) =
       projectiveLine.twistingSheafClass R 1 := by
   rw [fiberClass_def]
-  exact LineBundleClass.pullback_pullback_of_comp_eq_id (sectionZero_projection R n) _
+  exact LineBundleClass.pullback_pullback_of_comp_eq_id (zeroSection_projection R n) _
 
 /-- Pulling back `f` along `σ_∞` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
-theorem pullback_sectionInf_fiberClass :
-    LineBundleClass.pullback (sectionInf R n) (fiberClass R n) =
+theorem pullback_infinitySection_fiberClass :
+    LineBundleClass.pullback (infinitySection R n) (fiberClass R n) =
       projectiveLine.twistingSheafClass R 1 := by
   rw [fiberClass_def]
-  exact LineBundleClass.pullback_pullback_of_comp_eq_id (sectionInf_projection R n) _
+  exact LineBundleClass.pullback_pullback_of_comp_eq_id (infinitySection_projection R n) _
 
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ₀` gives `𝒪_{ℙ¹}(-n)`. -/
 @[simp]
-theorem pullback_sectionZero_negativeSectionClass :
-    LineBundleClass.pullback (sectionZero R n) (negativeSectionClass R n) =
+theorem pullback_zeroSection_negativeSectionClass :
+    LineBundleClass.pullback (zeroSection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R (-(n : ℤ)) := by
   simp only [negativeSectionClass_def, LineBundleClass.pullback_mul,
     LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    LineBundleClass.pullback_mk, pullback_sectionZero_twistingSheaf_one,
-    pullback_sectionZero_fiberClass,
-    projectiveLine.twistingSheafClass_eq_zpow R 0,
-    projectiveLine.twistingSheafClass_eq_zpow R (-(n : ℤ)), zpow_zero, one_mul, inv_pow]
+    LineBundleClass.pullback_mk, pullback_zeroSection_twistingSheaf_one,
+    pullback_zeroSection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)), zpow_zero, one_mul, inv_pow]
   rw [← zpow_natCast, zpow_neg]
 
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ_∞` gives the trivial class `𝒪_{ℙ¹}(0)`. -/
 @[simp]
-theorem pullback_sectionInf_negativeSectionClass :
-    LineBundleClass.pullback (sectionInf R n) (negativeSectionClass R n) =
+theorem pullback_infinitySection_negativeSectionClass :
+    LineBundleClass.pullback (infinitySection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R 0 := by
   simp only [negativeSectionClass_def, LineBundleClass.pullback_mul,
     LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    LineBundleClass.pullback_mk, pullback_sectionInf_twistingSheaf_one,
-    pullback_sectionInf_fiberClass,
-    projectiveLine.twistingSheafClass_eq_zpow R (n : ℤ),
-    projectiveLine.twistingSheafClass_eq_zpow R 0, zpow_zero, inv_pow]
+    LineBundleClass.pullback_mk, pullback_infinitySection_twistingSheaf_one,
+    pullback_infinitySection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
+    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, inv_pow]
   rw [← zpow_natCast, mul_inv_cancel]
 
 end TauCeti.AlgebraicGeometry.hirzebruchSurface
