@@ -249,7 +249,7 @@ theorem coe_inclusion (h : N ≤ P) (m : N) :
   congrArg Subtype.val (Subcomodule.inclusion_apply h m)
 
 /-- Following an inclusion by the ambient comodule morphism recovers the original subtype. -/
-@[simp]
+-- Not `@[simp]`: the simpNF linter rewrites the left-hand side with `ComoduleCat.ofHom_comp`.
 theorem subtype_comp_inclusion_hom (h : N ≤ P) :
     P.subtype.comp (inclusion h) = N.subtype := by
   apply Comodule.Hom.ext
