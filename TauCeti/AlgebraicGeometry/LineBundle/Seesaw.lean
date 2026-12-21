@@ -481,21 +481,16 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
   let R := Γ(S, U)
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   let Y := (π ⁻¹ᵁ U).toScheme
-  let : Y.Over (Spec (.of R)) := ⟨π ∣_ U ≫ hU.isoSpec.hom⟩
-  -- The structure morphism of `Y` over `Spec R` is the one given just above.
-  have hY : (Y ↘ Spec (.of R)) = π ∣_ U ≫ hU.isoSpec.hom := rfl
-  have : IsProper (Y ↘ Spec (.of R)) := by
-    rw [hY]
-    infer_instance
-  have : Flat (Y ↘ Spec (.of R)) := by
-    rw [hY]
-    infer_instance
+  let := π.preimageOverAffineOpen hU
+  have hY := π.preimageOverAffineOpen_over hU
+  have : IsProper (Y ↘ Spec (.of R)) :=
+    π.property_preimageOverAffineOpen hU @IsProper inferInstance
+  have : Flat (Y ↘ Spec (.of R)) :=
+    π.property_preimageOverAffineOpen hU @Flat inferInstance
   have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
-    rw [hY]
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso
       (P := (@GeometricallyIntegral : MorphismProperty Scheme.{u}))
-    exact MorphismProperty.RespectsIso.postcomp
-      (@GeometricallyIntegral : MorphismProperty Scheme.{u}) _ _ inferInstance
+    exact π.property_preimageOverAffineOpen hU @GeometricallyIntegral inferInstance
   have hUe := (preimage_preimage_of_comp_eq_id π he U).ge
   let eU : Spec (.of R) ⟶ Y := hU.isoSpec.inv ≫ e.resLE (π ⁻¹ᵁ U) U hUe
   have hres : e.resLE (π ⁻¹ᵁ U) U hUe ≫ π ∣_ U = 𝟙 _ := by
@@ -509,13 +504,13 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
       by simp [eU], ← LineBundleClass.pullback_comp, hec, LineBundleClass.pullback_one,
       LineBundleClass.pullback_one]
   · -- A geometric fibre of `π⁻¹ U ⟶ Spec R` maps to the geometric fibre of `π` at the same point.
-    let b' : Spec (.of K) ⟶ S := b ≫ hU.isoSpec.inv ≫ U.ι
+    let b' : Spec (.of K) ⟶ S := b ≫ hU.fromSpec
+    have H : IsPullback (π ⁻¹ᵁ U).ι (Y ↘ Spec (.of R)) π hU.fromSpec := by
+      rw [hY]
+      exact hU.isPullback_morphismRestrict_isoSpec π
     have hw : (Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ (π ⁻¹ᵁ U).ι) ≫ π =
-        Limits.pullback.snd _ b ≫ b' := by
-      have hc : Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ π ∣_ U ≫ hU.isoSpec.hom =
-          Limits.pullback.snd _ b ≫ b := Limits.pullback.condition
-      simp only [b', Category.assoc, ← morphismRestrict_ι]
-      rw [← reassoc_of% hc, Iso.hom_inv_id_assoc]
+        Limits.pullback.snd _ b ≫ b' :=
+      ((IsPullback.of_hasPullback (Y ↘ Spec (.of R)) b).paste_horiz H).w
     rw [LineBundleClass.pullback_comp, ← Limits.pullback.lift_fst _ _ hw,
       ← LineBundleClass.pullback_comp, hC K b', LineBundleClass.pullback_one]
 
