@@ -612,6 +612,22 @@ private theorem eventually_forall_tendsto_positiveEndChart_add_sub_two (hq : q �
     fun s hs t ht ↦ ?_
   simpa only [positiveEndChart_add_sub_eq_realChart_plumbingMap hq, id] using hs t ht
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M]
+  [CompactSpace M] [NormedSpace ℝ F] in
+/-- Read through the plumbing maps `ψ_{Lₖ}`, a limit `v'` of solutions on the inserted pair of
+pants along its output end, at `t = 0`, is also the limit of the readings `uₖ ∘ φ'_q` of the neck at
+the heights `Lₖ - c`, shifted by `-c`, since `φ'_q(s + (L - c), t) = ψ_L(φ_∞(s - c, t))`. This is
+how the top of the bands `c < s < Lₖ - c` meets the inserted pair of pants. -/
+private theorem eventually_tendsto_positiveEndChart_add_sub (hq : q ≠ inf) (c : ℝ)
+    {L : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {v' : ℝ × ℝ → M}
+    (hv' : ∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k
+      (realChart (q.plumbingMap (L k)) (endChart inf (s, 0))))) atTop
+        (𝓝 (e (v' (endChart inf (s, 0)))))) :
+    ∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k (positiveEndChart q (s + (L k - c), 0)))) atTop
+      (𝓝 (e (v' (endChart inf (s + -c, 0))))) := by
+  filter_upwards [(tendsto_atBot_add_const_right atBot (-c) tendsto_id).eventually hv'] with s hs
+  simpa only [positiveEndChart_add_sub_eq_realChart_plumbingMap hq, id] using hs
+
 /-- **Consecutive levels along the neck of plumbed four-punctured spheres meet at orbits.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`. Plumb the output end of a pair
 of pants with Hamiltonians `Ha` into the input end `q ≠ ∞` of a pair of pants with Hamiltonians
@@ -1096,12 +1112,10 @@ theorem exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck
   -- bottom of the bands, and the limit on the inserted one, through the plumbing maps, from their
   -- top, since `φ'_q(s + (L - 3), t) = ψ_L(φ_∞(s - 3, t))`.
   intro χ hχ v₀ v₀' hv₀ hv₀' x x' hx hx' hv₀x hv₀'x
-  have hshift : Tendsto (fun s : ℝ ↦ s + -3) atBot atBot :=
-    tendsto_atBot_add_const_right atBot (-3) tendsto_id
-  refine hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
-    (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2))) hv₀ ?_ hx hx' hv₀x (hv₀'x.comp hshift)
-  filter_upwards [hshift.eventually hv₀'] with s hs
-  simpa only [comp_apply, positiveEndChart_add_sub_eq_realChart_plumbingMap hq] using hs
+  exact hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
+    (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2))) hv₀
+    (eventually_tendsto_positiveEndChart_add_sub hq 3 hv₀') hx hx' hv₀x
+    (hv₀'x.comp (tendsto_atBot_add_const_right atBot (-3) tendsto_id))
 
 /-- **Floer solutions on plumbed four-punctured spheres break into a chain of levels along the
 neck, with a bubble tree at every bubbling point of every level.** Under the hypotheses of
@@ -1241,11 +1255,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPertu
   -- bottom of the bands, and the limit on the inserted one, through the plumbing maps, from their
   -- top, since `φ'_q(s + (L - 3), t) = ψ_L(φ_∞(s - 3, t))`.
   intro χ hχ v₀ v₀' hv₀ hv₀' x x' hx hx' hv₀x hv₀'x
-  have hshift : Tendsto (fun s : ℝ ↦ s + -3) atBot atBot :=
-    tendsto_atBot_add_const_right atBot (-3) tendsto_id
-  refine hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
-    (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2))) hv₀ ?_ hx hx' hv₀x (hv₀'x.comp hshift)
-  filter_upwards [hshift.eventually hv₀'] with s hs
-  simpa only [comp_apply, positiveEndChart_add_sub_eq_realChart_plumbingMap hq] using hs
+  exact hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
+    (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2))) hv₀
+    (eventually_tendsto_positiveEndChart_add_sub hq 3 hv₀') hx hx' hv₀x
+    (hv₀'x.comp (tendsto_atBot_add_const_right atBot (-3) tendsto_id))
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
