@@ -419,6 +419,19 @@ theorem schroedingerValue_eq_ofReal_of_eq_withDensity [IsFiniteMeasure μ] [IsFi
   rw [← hπ.klDiv_eq_schroedingerValue_of_eq_withDensity hπR hφ hψ hφi hψi,
     hπ.klDiv_eq_ofReal_of_eq_withDensity hπR hφ hψ hφi hψi]
 
+/-- **Potentials identify the Schrödinger minimizer.** If some coupling `σ` of `μ` and `ν` has
+density `exp (φ(x) + ψ(y))` against the finite reference `R`, for measurable potentials
+`φ ∈ L¹(μ)` and `ψ ∈ L¹(ν)`, then every coupling attaining the Schrödinger value is `σ`. -/
+theorem IsCoupling.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity [IsFiniteMeasure μ]
+    [IsFiniteMeasure R] {σ : Measure (X × Y)} (hπ : IsCoupling π μ ν)
+    (hπR : klDiv π R = schroedingerValue R μ ν) (hσ : IsCoupling σ μ ν)
+    (hσR : σ = R.withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2)))
+    (hφ : Measurable φ) (hψ : Measurable ψ) (hφi : Integrable φ μ) (hψi : Integrable ψ ν) :
+    π = σ :=
+  hπ.eq_of_klDiv_eq_schroedingerValue hσ hπR
+    (hσ.klDiv_eq_schroedingerValue_of_eq_withDensity hσR hφ hψ hφi hψi)
+    (schroedingerValue_eq_ofReal_of_eq_withDensity hσ hσR hφ hψ hφi hψi ▸ ENNReal.ofReal_ne_top)
+
 /-- **Uniqueness of the Schrödinger potentials.** If a reference measure `R` dominates the
 product of the nonzero marginals, two pairs of potentials that give the same density
 `exp (φ(x) + ψ(y))` against `R` differ by one additive constant, `μ`- and `ν`-almost everywhere:

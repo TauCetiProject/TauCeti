@@ -213,14 +213,8 @@ theorem IsCoupling.real_singleton_eq_of_klDiv_eq_schroedingerValue [IsFiniteMeas
   have hψ : Measurable fun j ↦ Real.log (v j) := measurable_of_finite _
   have hφi : Integrable (fun i ↦ Real.log (u i)) μ := Integrable.of_finite
   have hψi : Integrable (fun j ↦ Real.log (v j)) ν := Integrable.of_finite
-  have hσR : klDiv σ R = schroedingerValue R μ ν :=
-    hσc.klDiv_eq_schroedingerValue_of_eq_withDensity (φ := fun i ↦ Real.log (u i))
-      (ψ := fun j ↦ Real.log (v j)) hσ hφ hψ hφi hψi
-  have hfin : schroedingerValue R μ ν ≠ ∞ := by
-    rw [← hσR, hσc.klDiv_eq_ofReal_of_eq_withDensity (φ := fun i ↦ Real.log (u i))
-      (ψ := fun j ↦ Real.log (v j)) hσ hφ hψ hφi hψi]
-    exact ENNReal.ofReal_ne_top
-  rw [hπ.eq_of_klDiv_eq_schroedingerValue hσc hπR hσR hfin, hσ_apply]
+  rw [hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity (φ := fun i ↦ Real.log (u i))
+    (ψ := fun j ↦ Real.log (v j)) hπR hσc hσ hφ hψ hφi hψi, hσ_apply]
 
 omit [Fintype ι] [Fintype κ] in
 /-- **Convergence of proportional fitting on a finite space.** Let `R` be a finite reference

@@ -614,6 +614,15 @@ theorem integral_snd_withDensity {A B : Type*} [MeasurableSpace A] [MeasurableSp
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal (hg₀ _), smul_eq_mul]
 
+/-- Exponential densities multiply by adding their exponents. -/
+theorem withDensity_ofReal_exp_add {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x + g x))) =
+      (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x))).withDensity
+        fun x ↦ ENNReal.ofReal (Real.exp (g x)) := by
+  rw [← withDensity_mul₀ (by fun_prop) (by fun_prop)]
+  simp_rw [Pi.mul_def, ← ENNReal.ofReal_mul (Real.exp_pos _).le, Real.exp_add]
+
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/
 theorem isFiniteMeasure_withDensity_ofReal_exp {α : Type*} [MeasurableSpace α] {μ : Measure α}

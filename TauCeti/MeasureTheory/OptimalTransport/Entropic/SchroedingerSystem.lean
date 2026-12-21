@@ -352,7 +352,8 @@ private theorem integrable_exp_add [IsFiniteMeasure ν] (hg : Measurable g)
     (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (x : X) :
     Integrable (fun y ↦ Real.exp (g (x, y) + ψ y)) ν := by
   obtain ⟨hψ, C, hC⟩ := hψ
-  exact integrable_exp_add_of_le (hg.comp measurable_prodMk_left) (fun y ↦ (hgab (x, y)).2) hψ fun y ↦ le_of_abs_le (hC y)
+  exact integrable_exp_add_of_le (hg.comp measurable_prodMk_left) (fun y ↦ (hgab (x, y)).2) hψ
+    fun y ↦ le_of_abs_le (hC y)
 
 /-- The negative of the log-partition transform of a bounded measurable potential, against a bounded
 kernel, is again bounded and measurable. -/
@@ -701,13 +702,9 @@ theorem exists_isCoupling_withDensity_exp_add_of_eq_withDensity [IsFiniteMeasure
       (∀ y, |ψ y| ≤ C) ∧
       IsCoupling (R.withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2))) μ ν := by
   obtain ⟨φ, ψ, C, hφ, hψ, hφC, hψC, hσ⟩ := exists_isCoupling_withDensity_exp_add hμν hg hgM
-  have hRσ : ((μ.prod ν).withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z))) =
-      R.withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2)) := by
-    rw [hR, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
-    congr 1
-    funext z
-    rw [Pi.mul_apply, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, add_comm (g z)]
-  exact ⟨φ, ψ, C, hφ, hψ, hφC, hψC, hRσ ▸ hσ⟩
+  refine ⟨φ, ψ, C, hφ, hψ, hφC, hψC, ?_⟩
+  rw [hR, ← withDensity_ofReal_exp_add (by fun_prop) (by fun_prop)]
+  simpa only [add_comm (g _)] using hσ
 
 /-- **The Schrödinger minimizer has a product density.** Let the reference measure `R` have density
 `exp g` against `μ.prod ν`, for a bounded measurable `g`, and let `μ` be finite. Then a coupling of
@@ -732,11 +729,8 @@ theorem IsCoupling.exists_eq_withDensity_exp_add_of_klDiv_eq_schroedingerValue
     Integrable.of_bound hφ.aestronglyMeasurable C (ae_of_all _ fun x ↦ hφC x)
   have hψi : Integrable ψ ν :=
     Integrable.of_bound hψ.aestronglyMeasurable C (ae_of_all _ fun y ↦ hψC y)
-  have hfin : schroedingerValue R μ ν ≠ ∞ := by
-    rw [schroedingerValue_eq_ofReal_of_eq_withDensity hσ rfl hφ hψ hφi hψi]
-    exact ENNReal.ofReal_ne_top
-  exact ⟨φ, ψ, C, hφ, hψ, hφC, hψC, hπ.eq_of_klDiv_eq_schroedingerValue hσ hπR
-    (hσ.klDiv_eq_schroedingerValue_of_eq_withDensity rfl hφ hψ hφi hψi) hfin⟩
+  exact ⟨φ, ψ, C, hφ, hψ, hφC, hψC,
+    hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity hπR hσ rfl hφ hψ hφi hψi⟩
 
 /-- **The entropic optimal plan for a bounded cost.** For probability measures `μ` and `ν`, a
 bounded measurable cost `c` and a positive temperature `ε`, the regularised transport cost
