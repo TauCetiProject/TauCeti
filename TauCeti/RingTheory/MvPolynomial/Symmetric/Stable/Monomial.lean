@@ -76,6 +76,7 @@ monomial coordinates of `m_μ m_ν`.
 * `TauCeti.stableSchur_eq_sum_kostkaNumber_smul_stableMsymm`,
   `TauCeti.stableMsymmBasis_repr_stableSchur`: `s_μ = ∑_ν K_{μν} m_ν`, so the monomial coordinates
   of a Schur function are the Kostka numbers.
+* `TauCeti.stableMsymm_ones`: the monomial symmetric function of `(1ⁿ)` is `e_n`.
 * `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
   `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
   `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
@@ -152,6 +153,14 @@ theorem stableSchur_eq_sum_kostkaNumber_smul_stableMsymm (μ : n.Partition) :
     stableSchur R μ = ∑ ν : n.Partition, (kostkaNumber μ ν : R) • stableMsymm R ν :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [schurPoly_eq_sum_kostkaNumber_smul_msymm R μ]
+
+/-- **The monomial symmetric function of `(1ⁿ)` is the elementary symmetric function `e_n`.** -/
+@[simp]
+theorem stableMsymm_ones (n : ℕ) : stableMsymm R (Nat.Partition.ones n) = stableEsymm R n := by
+  rw [← stableSchur_ones, stableSchur_eq_sum_kostkaNumber_smul_stableMsymm,
+    Finset.sum_eq_single_of_mem _ (Finset.mem_univ (Nat.Partition.ones n)) fun ν _ hν => ?_]
+  · simp
+  · rw [kostkaNumber_eq_zero_of_not_dominates (by simpa using hν), Nat.cast_zero, zero_smul]
 
 /-- **The product rule for the monomial symmetric functions** in degree `m + n`:
 `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, the sum running over the partitions `κ` of `m + n`, with the
