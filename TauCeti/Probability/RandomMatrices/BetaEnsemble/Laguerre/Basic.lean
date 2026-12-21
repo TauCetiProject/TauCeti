@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gamma
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity

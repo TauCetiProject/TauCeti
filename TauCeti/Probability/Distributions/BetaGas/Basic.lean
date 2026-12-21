@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -55,20 +56,6 @@ public section
 noncomputable section
 
 open MeasureTheory Real
-
-namespace TauCeti
-
-/-- The real power of the absolute Vandermonde determinant of real nodes is the product of the
-powered absolute gaps over the pairs `i < j`; `TauCeti.abs_det_vandermonde_pow_eq_prod` is the
-natural-power form over any linearly ordered commutative ring. -/
-theorem abs_det_vandermonde_rpow_eq_prod {n : ℕ} (x : Fin n → ℝ) (β : ℝ) :
-    |(Matrix.vandermonde x).det| ^ β = ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
-  rw [Matrix.det_vandermonde, Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  exact Finset.prod_congr rfl fun j _ ↦ by rw [abs_sub_comm]
-
-end TauCeti
 
 namespace TauCeti.Probability
 
