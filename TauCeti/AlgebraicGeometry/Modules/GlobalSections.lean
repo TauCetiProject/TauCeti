@@ -338,8 +338,10 @@ theorem baseRingToStructurePresheaf_app_comp_appLE
       Category.assoc, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.comp_appTop,
       Scheme.ΓSpecIso_inv_naturality_assoc]
   rw [baseRingToStructurePresheaf_app, baseRingToStructurePresheaf_app, Category.assoc,
-    Scheme.Hom.map_appLE]
+    Scheme.Hom.map_appLE, Scheme.Hom.appLE]
   ext r
+  -- `g.app ⊤` is `g.appTop` and `g ⁻¹ᵁ ⊤ = ⊤` definitionally, so the restriction from `g ⁻¹ᵁ ⊤`
+  -- to `W'` is `Y.presheaf.map W'.leTop.op`.
   exact congrArg (Y.presheaf.map W'.leTop.op) (ConcreteCategory.congr_hom hbase r)
 
 variable {X} in
@@ -375,8 +377,12 @@ theorem existsUnique_over_comp_specMap_eq {S : Type u} [CommRing S]
       Quiver.Hom.opEquiv.trans <|
         Spec.fullyFaithful.homEquiv.trans <|
           Scheme.Hom.precompEquivOfIsIsoAppTop (X ↘ Spec (.of R)) (Spec (.of S))
-  have he (φ : S →+* R) : e φ = (X ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom φ) :=
-    Scheme.Hom.precompEquivOfIsIsoAppTop_apply (X ↘ Spec (.of R)) (Spec (.of S)) _
+  have he (φ : S →+* R) : e φ = (X ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom φ) := by
+    simp only [e, Equiv.trans_apply, Quiver.Hom.opEquiv_apply,
+      Functor.FullyFaithful.homEquiv_apply, Scheme.Hom.precompEquivOfIsIsoAppTop_apply]
+    -- `ConcreteCategory.homEquiv.symm φ` is `CommRingCat.ofHom φ` and `Scheme.Spec.map f.op`
+    -- is `Spec.map f` by definition.
+    rfl
   simpa only [he] using e.bijective.existsUnique f
 
 variable {R} in
