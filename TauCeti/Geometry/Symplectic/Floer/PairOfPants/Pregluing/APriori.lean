@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 
 /-!
 # Uniform neck and end bounds near a broken pair of pants

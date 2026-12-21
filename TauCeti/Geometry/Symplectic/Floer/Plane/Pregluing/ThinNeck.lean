@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.APriori
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 
 /-!
 # Thin necks of PSS planes converging to a broken PSS plane
@@ -42,17 +42,12 @@ orthonormal jets of `w_k - w_{R_k}`
 through which they feed the surjectivity argument for gluing of `Plane/Pregluing/Surjectivity.lean`;
 this file does not prove gluing itself.
 
-The readings `w_k ∘ φ` are Floer half-cylinders beyond the height `R₁`, of period one in `t`. Their
-necks and ends are thin by the energy accounting and the isolation of nondegenerate orbits for
-half-cylinders (`TauCeti.SymplecticForm.`
-`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck` and
-`TauCeti.SymplecticForm.`
-`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`), which ask only
-for the convergence of the loops of the readings at `t = 0` and in action. On the side of `u` it
-follows from the convergence on the plane read through `φ`
-(`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
-and on the side of `v` from the convergence of the translates
-(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
+The end lift `φ` is a `C³` chart of period one in `t` that maps the whole plane `ℝ × ℝ` into the
+plane, so the readings `w_k ∘ φ` are read along an end chart on the open domain `U = ℝ × ℝ`, and
+their neck and end are thin by the thinness of an end that breaks (in the namespace
+`TauCeti.SymplecticForm`, `eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end`),
+which comes from the energy accounting and the isolation of nondegenerate orbits for
+half-cylinders.
 
 ## References
 
@@ -144,25 +139,8 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
           ‖fderiv ℝ (w k ∘ realChart positive.cylindricalEndLift) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
               C * Real.exp (-(κ * (s - 2 * R k)))) := by
-  set φ := realChart positive.cylindricalEndLift
-  have hφ : ContDiff ℝ 3 φ := contDiff_realChart positive.contDiff_cylindricalEndLift
-  -- The readings `w_k ∘ φ` are Floer half-cylinders beyond the height `R₁`.
-  have hrC (k : ι) : ContDiffOn ℝ 3 (w k ∘ φ) (Ioi R₁ ×ˢ univ) := ((hw k).comp hφ).contDiffOn
-  have hrper (k : ι) (s : ℝ) (_ : s ∈ Ioi R₁) : Periodic (fun t ↦ (w k ∘ φ) (s, t)) 1 :=
-    periodic_comp_realChart_cylindricalEndLift _ (w k) s
-  -- The loops of the readings converge to those of `u` at every height, and to those of `v` at
-  -- the heights `s + 2 R_k`.
-  have hslice : ∀ᶠ s in atTop,
-      Tendsto (fun k ↦ (w k ∘ φ) (s, 0)) l (𝓝 ((u ∘ φ) (s, 0))) ∧
-      Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ (w k ∘ φ) (s, t))) l
-        (𝓝 (ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t)))) :=
-    .of_forall fun s ↦ ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
-      hH.continuous isOpen_univ hu.contDiffOn (fun k ↦ ((hw k).of_le (by norm_num)).contDiffOn)
-      (tendstoLocallyUniformlyOn_univ.2 hwu) (tendstoLocallyUniformlyOn_univ.2 hdwu)
-      (hφ.of_le (by norm_num)) (a₀ := s - 1) (mapsTo_univ _ _) (sub_one_lt s)
-  have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
-  have hAv (s : ℝ) := ω.tendsto_hamiltonianAction_comp_add hH.continuous (s := s)
-    (.of_forall fun k ↦ (((hw k).comp hφ).of_le (by norm_num)).contDiffOn) hv hwv hdwv
+  have hφ : ContDiff ℝ 3 (realChart positive.cylindricalEndLift) :=
+    contDiff_realChart positive.contDiff_cylindricalEndLift
   -- The return maps at the asymptotic orbits fix no nonzero vector.
   have hdy {y : ℝ → V} (hyper : Periodic y 1)
       (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hyK : ∀ t, y t ∈ K)
@@ -170,22 +148,15 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (y t)) 1 ξ = ξ) : ξ = 0 :=
     ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL (hH.of_le (by norm_num)) hy
       (hnd y hyper hy hyK) hξ
-  refine exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck
+  -- The neck and the end beyond it are thin.
+  obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end
+    isOpen_univ (a₀ := 0) hφ (fun _ _ ↦ mem_univ _) (realChart_cylindricalEndLift_add_one positive)
+    hH hHper hW hJ hJper hK hKW hJt hL hnd hxper hx hxK hxpper hxp hxpK hu.contDiffOn hv hux hAux
+    hAvx hvxp hAvxp hR (fun k ↦ (hw k).contDiffOn) hwK hwF hAwxp
+    (tendstoLocallyUniformlyOn_univ.2 hwu) (tendstoLocallyUniformlyOn_univ.2 hdwu) hwv hdwv
+  exact exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck
     hH hHper hW hJ hJper hK hKW hJt hx (by simpa using hxper 0) (hdy hxper hx hxK)
     hxp (by simpa using hxpper 0) (hdy hxpper hxp hxpK) (hR.eventually_ge_atTop 0) hw hwK hwF
-    ?_ ?_
-  -- The neck is thin.
-  · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck hH hHper hW
-      hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAux hAvx hR2 hrC hrper
-      (fun k s hs t ↦ hwK k (s, t) (le_of_lt hs)) (fun k z hz ↦ hwF k z (le_of_lt hz.1))
-      (hslice.mono fun _ h ↦ h.1) (hslice.mono fun _ h ↦ h.2) (.of_forall hAv)
-  -- The end beyond the neck is thin.
-  · exact eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end hH
-      hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hvxp hAvxp
-      (hR2.eventually_ge_atTop 0) hrC hrper (fun k s hs t ↦ hwK k (s, t) (le_of_lt hs))
-      (fun k z hz ↦ hwF k z (le_of_lt hz.1)) hAwxp
-      (.of_forall fun s ↦ by simpa only [Prod.mk_add_mk, add_zero] using
-        (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
-      (.of_forall hAv)
+    hneck hend
 
 end TauCeti.Floer.PSSPlane

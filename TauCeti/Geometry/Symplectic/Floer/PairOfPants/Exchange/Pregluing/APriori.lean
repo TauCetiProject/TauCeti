@@ -79,22 +79,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V}
 
-omit [FiniteDimensional ℝ V] in
-/-- The readings `ζ ↦ w_k(φ'_∞(ζ) + (c, 0))` along the output end recentred at `c`, `|c| ≤ 1`, of
-maps on the pair of pants are `C³` beyond the height `max R₁ 0` and of period one in time, the
-hypotheses of the half-cylinder bounds
-`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck`. -/
-private theorem contDiffOn_positiveEndChart_inf_add_and_periodic {ι : Type*} {c : ℝ}
-    (hc : |c| ≤ 1) {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiffOn ℝ 3 (w k) thricePuncturedSphereReal)
-    (R₁ : ℝ) :
-    (∀ k, ContDiffOn ℝ 3 (fun ζ ↦ w k (positiveEndChart inf ζ + (c, 0)))
-      {ζ : ℝ × ℝ | max R₁ 0 < ζ.1}) ∧
-      ∀ k s, max R₁ 0 < s → Periodic (fun t ↦ w k (positiveEndChart inf (s, t) + (c, 0))) 1 :=
-  ⟨fun k ↦ (hw k).comp ((contDiff_positiveEndChart inf 3).add contDiff_const).contDiffOn
-    fun _ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc
-      ((le_max_right R₁ 0).trans_lt hζ),
-    fun k s _ t ↦ by simp only [positiveEndChart_add_one]⟩
-
 /-- **Uniform bounds on the neck and beyond it at the recentred output end.** Let `H` be a `C³`
 Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of period one,
 `C²` on an open set `W ⊇ ℝ × K` and tamed by `ω` on a compact set `K`, and let `x` and `x₊` be
@@ -155,9 +139,13 @@ theorem
           ‖fderiv ℝ (fun ζ ↦ w k (positiveEndChart inf ζ + (c, 0))) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
               C * exp (-(κ * (s - 2 * R k)))) := by
-  obtain ⟨hwr, hwper⟩ := contDiffOn_positiveEndChart_inf_add_and_periodic hc hw R₁
+  have hreg (k : ι) := contDiffOn_comp_and_periodic
+    ((contDiff_positiveEndChart inf 3).add contDiff_const)
+    (fun _ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc)
+    (fun s t ↦ by simp only [positiveEndChart_add_one]) (hw k) R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck hH
-    hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hR hwr hwper
+    hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hR (fun k ↦ (hreg k).1)
+    (fun k ↦ (hreg k).2)
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
     (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ.le)) hneck hendp
 
