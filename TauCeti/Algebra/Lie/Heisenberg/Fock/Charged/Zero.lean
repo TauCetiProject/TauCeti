@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charge.Carrier
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Carrier
 public import TauCeti.Algebra.MonoidAlgebra.WeightDerivation
 
 /-!
 # Charge-dependent zero modes on the Fock tensor carrier
+
+For lattice charges, the tensor carrier models the direct sum of charged Fock modules
+underlying a lattice vertex algebra. Its shifts and charged modes are inputs to the vertex
+operators on that space.
 
 The monoid-algebra weight derivation is transported through its coefficient linear
 equivalence and lifted to the Fock tensor carrier. An additive charge functional suffices;
@@ -49,18 +53,16 @@ def chargeZeroMode (q : L →+ R) : Module.End R (ChargeCarrier R H L) :=
 
 /-- On a simple tensor the zero mode applies the canonical weight derivation
 to the charge coefficients. -/
-@[simp]
 theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     chargeZeroMode q (p ⊗ₜ[R] c) =
       p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
   simp only [chargeZeroMode, LinearMap.lTensor_tmul, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap]
-  -- The coefficient equivalence and its inverse evaluate to coeff and ofCoeff;
-  -- the derivation coerces to its underlying linear map.
-  rfl
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
+    AddMonoidAlgebra.coeffLinearEquiv_symm_apply, Derivation.coeFn_coe]
 
 /-- Every oscillator state of charge `mu` has zero-mode eigenvalue `q mu`. -/
-theorem chargeZeroMode_charge (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R H)
+@[simp]
+theorem chargeZeroMode_tmul_single (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R H)
     (r : R) :
     chargeZeroMode q (p ⊗ₜ[R] Finsupp.single mu r) =
       q mu • (p ⊗ₜ[R] Finsupp.single mu r) := by
@@ -73,7 +75,7 @@ theorem chargeZeroMode_charge (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R
 theorem chargeZeroMode_vacuum (q : L →+ R) (mu : L) :
     chargeZeroMode (H := H) q (1 ⊗ₜ[R] Finsupp.single mu 1) =
       q mu • (1 ⊗ₜ[R] Finsupp.single mu 1) :=
-  chargeZeroMode_charge q mu 1 1
+  chargeZeroMode_tmul_single q mu 1 1
 
 end
 
@@ -81,7 +83,7 @@ section
 variable [AddCommGroup L]
 
 /-- The shift increases the zero-mode eigenvalue by the charge of the shift. -/
-theorem chargeZeroMode_shift (q : L →+ R) (lam : L) (x : ChargeCarrier R H L) :
+theorem chargeZeroMode_carrierShift (q : L →+ R) (lam : L) (x : ChargeCarrier R H L) :
     chargeZeroMode q (carrierShift lam x) =
       carrierShift lam (chargeZeroMode q x) + q lam • carrierShift lam x := by
   induction x using TensorProduct.inductionOn with
@@ -92,18 +94,18 @@ theorem chargeZeroMode_shift (q : L →+ R) (lam : L) (x : ChargeCarrier R H L) 
       simp only [TensorProduct.tmul_add, map_add, hc, hd, smul_add]
       abel
     | single mu r =>
-      simp only [carrierShift_tmul, chargeShift_single, chargeZeroMode_charge,
+      simp only [carrierShift_tmul, Finsupp.translateDomain_single, chargeZeroMode_tmul_single,
         map_add, map_smul, add_smul]
   | add x y hx hy =>
     simp only [map_add, hx, hy, smul_add]
     abel
 
 /-- The all-state commutator has the positive sign dictated by `mu ↦ mu + lam`. -/
-theorem chargeZeroMode_shift_commutator (q : L →+ R) (lam : L)
+theorem chargeZeroMode_carrierShift_commutator (q : L →+ R) (lam : L)
     (x : ChargeCarrier R H L) :
     chargeZeroMode q (carrierShift lam x) - carrierShift lam (chargeZeroMode q x) =
       q lam • carrierShift lam x := by
-  rw [chargeZeroMode_shift, add_sub_cancel_left]
+  rw [chargeZeroMode_carrierShift, add_sub_cancel_left]
 
 end
 

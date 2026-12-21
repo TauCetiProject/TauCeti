@@ -10,7 +10,12 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Mode
 /-!
 # Charged modes and linear charge shifts
 
-The commutator holds at every integer mode on the entire tensor carrier. At zero it
+For lattice charges, the tensor carrier models the direct sum of charged Fock modules
+underlying a lattice vertex algebra. Its shifts and charged modes are inputs to the vertex
+operators on that space.
+
+The commutator of the charged mode `chargedMode B q n h` with the charge shift
+`carrierShift lam` is computed for every integer `n` on the entire tensor carrier. At zero it
 records the additive change of charge weight; nonzero modes commute with the shift.
 The shift sends charge `mu` to `mu + lam`, so the zero-mode commutator has coefficient
 `q lam h` with a positive sign.
@@ -29,7 +34,7 @@ namespace TauCeti.HeisenbergFockSpace
 variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGroup L]
 
 /-- The charged-mode shift commutator on all states, including mixed charge sectors. -/
-theorem chargedMode_shift_commutator (B : LinearMap.BilinForm R H)
+theorem chargedMode_carrierShift_commutator (B : LinearMap.BilinForm R H)
     (q : L →+ (H →ₗ[R] R)) (n : ℤ) (h : H) (lam : L)
     (x : ChargeCarrier R H L) :
     chargedMode B q n h (carrierShift lam x) -
@@ -38,7 +43,7 @@ theorem chargedMode_shift_commutator (B : LinearMap.BilinForm R H)
   by_cases hn : n = 0
   · subst n
     simpa only [chargedMode_zero, chargeWeightAt_apply, ite_true] using
-      chargeZeroMode_shift_commutator (chargeWeightAt q h) lam x
+      chargeZeroMode_carrierShift_commutator (chargeWeightAt q h) lam x
   · rw [chargedMode_of_ne_zero B q hn, ite_eq_right hn]
     exact sub_eq_zero.mpr (carrierShift_modeOperator B lam n h x).symm
 

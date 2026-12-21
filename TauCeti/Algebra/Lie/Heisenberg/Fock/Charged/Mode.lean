@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charge.Zero
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Zero
 import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Charged Heisenberg modes and their representation
+
+For lattice charges, the tensor carrier models the direct sum of charged Fock modules
+underlying a lattice vertex algebra. Its shifts and charged modes are inputs to the vertex
+operators on that space.
 
 The weight of a charge is a linear functional on the oscillator space. Zero modes act on
 charge coefficients, while nonzero modes act on the oscillator factor. For a symmetric
@@ -93,6 +97,7 @@ theorem chargedMode_zero (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] 
   simp [chargedMode]
 
 /-- Nonzero modes retain the canonical oscillator tensor action. -/
+@[simp]
 theorem chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
     (q : L →+ (H →ₗ[R] R)) {n : ℤ} (hn : n ≠ 0) (h : H) :
     chargedMode B q n h = (modeOperator B n h).rTensor (L →₀ R) := by
@@ -136,11 +141,11 @@ theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
         TensorProduct.smul_tmul'] using congrArg (fun v ↦ v ⊗ₜ[R] c) hp
 
 /-- Every oscillator state in a fixed sector has the specified zero-mode eigenvalue. -/
-theorem chargedMode_zero_sector (B : LinearMap.BilinForm R H)
+theorem chargedMode_zero_tmul_single (B : LinearMap.BilinForm R H)
     (q : L →+ (H →ₗ[R] R)) (mu : L) (h : H) (p : HeisenbergFockSpace R H) (r : R) :
     chargedMode B q 0 h (p ⊗ₜ[R] Finsupp.single mu r) =
       q mu h • (p ⊗ₜ[R] Finsupp.single mu r) := by
-  rw [chargedMode_zero, chargeZeroMode_charge, chargeWeightAt_apply]
+  rw [chargedMode_zero, chargeZeroMode_tmul_single, chargeWeightAt_apply]
 
 /-- Positive modes annihilate every charge vacuum; the zero mode acts by its charge weight. -/
 theorem chargedMode_vacuum (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R))
@@ -149,7 +154,7 @@ theorem chargedMode_vacuum (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R
       if n = 0 then q mu h • (1 ⊗ₜ[R] Finsupp.single mu 1) else 0 := by
   by_cases hzero : n = 0
   · subst n
-    rw [chargedMode_zero_sector]
+    rw [chargedMode_zero_tmul_single]
     simp only [ite_true]
   · rw [chargedMode_of_ne_zero B q hzero, LinearMap.rTensor_tmul,
       modeOperator_one_of_nonneg B hn, TensorProduct.zero_tmul, ite_eq_right hzero]

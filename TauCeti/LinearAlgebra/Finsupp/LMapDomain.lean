@@ -27,6 +27,9 @@ spanned by the differences of basis vectors whose indices `f` identifies.
   b • (lmapDomain N R s₁).comp f₁` is injective if and only if `v ↦ (f₀ (a • v), f₁ (b • v))` is.
   In particular it is injective when `f₀, f₁` are injective and `a + b = 1`.
 
+Translation along addition in an additive commutative index group is bundled as
+`Finsupp.translateDomain`, with its coefficient, composition and inverse formulas.
+
 ## Main results
 
 * `Finsupp.lmapDomain_pow`: `lmapDomain M R f ^ n = lmapDomain M R f^[n]`.
@@ -188,5 +191,73 @@ theorem ker_lmapDomain {α β R M : Type*} [Semiring R] [AddCommGroup M] [Module
       Submodule.subset_span ⟨a, g a, c a, hg a, rfl⟩
   · rintro _ ⟨a, b, m, hab, rfl⟩
     simp [mapDomain_sub, hab]
+
+section
+variable {R L : Type*} [Semiring R] [AddCommGroup L]
+
+/-- Translation of finitely supported coefficients by `lam` on the index group. -/
+noncomputable def translateDomain (lam : L) : (L →₀ R) ≃ₗ[R] (L →₀ R) :=
+  Finsupp.mapDomain.linearEquiv R R (Equiv.addRight lam)
+
+/-- Translation is `mapDomain` along addition of `lam` on the right. -/
+theorem translateDomain_apply (lam : L) (c : L →₀ R) :
+    translateDomain lam c = c.mapDomain (· + lam) := by
+  rw [translateDomain, mapDomain.coe_linearEquiv, Equiv.coe_addRight]
+
+/-- Translation evaluates the coefficient at the index translated by `-lam`. -/
+@[simp]
+theorem translateDomain_apply_apply (lam : L) (c : L →₀ R) (mu : L) :
+    translateDomain lam c mu = c (mu - lam) := by
+  rw [translateDomain, mapDomain.coe_linearEquiv, mapDomain_equiv_apply]
+  simp only [Equiv.addRight_symm, Equiv.coe_addRight, sub_eq_add_neg]
+
+/-- A coefficient concentrated at `mu` translates to a coefficient at `mu + lam`. -/
+@[simp]
+theorem translateDomain_single (lam mu : L) (r : R) :
+    translateDomain lam (Finsupp.single mu r) = Finsupp.single (mu + lam) r := by
+  rw [translateDomain_apply, mapDomain_single]
+
+/-- Composition of shifts by `kap` and `lam` is the shift by `kap + lam`. -/
+theorem translateDomain_translateDomain (lam kap : L) (c : L →₀ R) :
+    translateDomain lam (translateDomain kap c) = translateDomain (kap + lam) c := by
+  simp only [translateDomain_apply]
+  rw [← Finsupp.mapDomain_comp]
+  congr 1
+  funext mu
+  exact add_assoc mu kap lam
+
+/-- The zero index shift is the identity linear equivalence. -/
+@[simp]
+theorem translateDomain_zero_eq_refl :
+    translateDomain (R := R) (0 : L) = LinearEquiv.refl R (L →₀ R) := by
+  apply LinearEquiv.ext
+  intro c
+  rw [translateDomain_apply, LinearEquiv.refl_apply]
+  rw [show (fun mu : L => mu + 0) = id by
+    funext mu
+    exact add_zero mu, mapDomain_id]
+
+/-- The shift by `-lam` is inverse to the shift by `lam`. -/
+@[simp]
+theorem translateDomain_neg_translateDomain (lam : L) (c : L →₀ R) :
+    translateDomain (-lam) (translateDomain lam c) = c := by
+  rw [translateDomain_translateDomain, add_neg_cancel, translateDomain_zero_eq_refl,
+    LinearEquiv.refl_apply]
+
+/-- Bundled index shifts compose in the same order as their action on coefficients. -/
+@[simp]
+theorem translateDomain_trans (lam kap : L) :
+    (translateDomain (R := R) kap).trans (translateDomain lam) = translateDomain (kap + lam) := by
+  apply LinearEquiv.ext
+  intro c
+  exact translateDomain_translateDomain lam kap c
+
+/-- The inverse index shift translates coefficients by the negative index. -/
+@[simp]
+theorem translateDomain_symm (lam : L) :
+    (translateDomain (R := R) lam).symm = translateDomain (-lam) := by
+  simp only [translateDomain, mapDomain.linearEquiv_symm, Equiv.addRight_symm]
+
+end
 
 end Finsupp
