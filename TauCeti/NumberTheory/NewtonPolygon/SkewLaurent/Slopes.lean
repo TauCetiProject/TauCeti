@@ -69,7 +69,7 @@ theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i 
   simp [coeff_zero]
 
 /-- The least exponent of a shift polynomial is zero, including for the zero polynomial. -/
-@[simp] theorem shiftPoly_natTrailingDegree_eq_zero
+@[simp] theorem natTrailingDegree_shiftPoly
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : (shiftPoly P).natTrailingDegree = 0 := by
   by_cases hP : P = 0
   · simp [hP]
@@ -77,40 +77,29 @@ theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i 
     simpa only [Polynomial.constantCoeff_apply, coeff_shiftPoly, Nat.cast_zero, add_zero] using
       coeff_laurentInfDegree_ne_zero hP
 
-private theorem shiftPoly_natDegree_eq_of_window
-    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
-    (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
-    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
-    (shiftPoly P).natDegree = (b - a).toNat := by
-  have hm : P.laurentInfDegree = a :=
-      (laurentInfDegree_eq_iff (ne_zero_of_coeff_ne_zero ha)).mpr
-        ⟨ha, (fun i hi ↦ hsupp i (.inl hi))⟩
-  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
-    (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
-      rw [coeff_shiftPoly, hm]; exact hsupp _ (.inr (by omega)))
-    (by rw [← hm, coeff_shiftPoly_of_le
-      (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hb).1]; exact hb)
-
 /-- The highest exponent of the shift polynomial is the Laurent support width. -/
-@[simp] theorem shiftPoly_natDegree_eq (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+@[simp] theorem natDegree_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (shiftPoly P).natDegree = P.degWidth := by
   by_cases hP : P = 0
   · simp [hP]
   rw [degWidth_eq_toNat_sub]
-  exact shiftPoly_natDegree_eq_of_window
-    (fun _ h ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt h)
-    (coeff_laurentInfDegree_ne_zero hP) (coeff_laurentSupDegree_ne_zero hP)
+  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+    (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
+      rw [coeff_shiftPoly]
+      exact coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr (by omega))) ?_
+  rw [coeff_shiftPoly_of_le (laurentInfDegree_le_laurentSupDegree P)]
+  exact coeff_laurentSupDegree_ne_zero hP
 
 /-- The trailing coefficient of the shift polynomial is the least Laurent coefficient. -/
-@[simp] theorem shiftPoly_trailingCoeff (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+@[simp] theorem trailingCoeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (shiftPoly P).trailingCoeff = P.coeff (ofAdd P.laurentInfDegree) := by
-  rw [Polynomial.trailingCoeff, shiftPoly_natTrailingDegree_eq_zero, coeff_shiftPoly,
+  rw [Polynomial.trailingCoeff, natTrailingDegree_shiftPoly, coeff_shiftPoly,
     Nat.cast_zero, add_zero]
 
 /-- The leading coefficient of the shift polynomial is the greatest Laurent coefficient. -/
-@[simp] theorem shiftPoly_leadingCoeff (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+@[simp] theorem leadingCoeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (shiftPoly P).leadingCoeff = P.coeff (ofAdd P.laurentSupDegree) := by
-  rw [Polynomial.leadingCoeff, shiftPoly_natDegree_eq, degWidth_eq_toNat_sub]
+  rw [Polynomial.leadingCoeff, natDegree_shiftPoly, degWidth_eq_toNat_sub]
   exact coeff_shiftPoly_of_le (laurentInfDegree_le_laurentSupDegree P)
 
 end Shift
@@ -313,8 +302,8 @@ private theorem shiftPoly_endpoints
   have hP := ne_zero_of_coeff_ne_zero ha
   have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha, fun i hi ↦ hsupp i (.inl hi)⟩
   have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb, fun i hi ↦ hsupp i (.inr hi)⟩
-  simp only [shiftPoly_natDegree_eq, degWidth_eq_toNat_sub, shiftPoly_natTrailingDegree_eq_zero,
-    shiftPoly_trailingCoeff, shiftPoly_leadingCoeff, hlo, hhi, and_self]
+  simp only [natDegree_shiftPoly, degWidth_eq_toNat_sub, natTrailingDegree_shiftPoly,
+    trailingCoeff_shiftPoly, leadingCoeff_shiftPoly, hlo, hhi, and_self]
 
 /-- Finite endpoint valuations give the support width as the total slope multiplicity. -/
 theorem card_newtonSlopes_of_window
@@ -346,15 +335,9 @@ width. -/
 theorem card_newtonSlopes_le_of_window
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0) :
-    (P.newtonSlopes v).card ≤ (b - a).toNat := by
-  by_cases hP : P = 0
-  · simp [hP]
-  refine le_trans ?_ (degWidth_le_of_window hsupp)
-  rw [newtonSlopes, degWidth_eq_toNat_sub]
-  refine (Polynomial.card_newtonSlopes_le_natDegree _ v).trans ?_
-  exact le_of_eq (shiftPoly_natDegree_eq_of_window
-    (fun _ ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt)
-    (coeff_laurentInfDegree_ne_zero hP) (coeff_laurentSupDegree_ne_zero hP))
+    (P.newtonSlopes v).card ≤ (b - a).toNat :=
+  (Polynomial.card_newtonSlopes_le_natDegree _ v).trans
+    ((natDegree_shiftPoly P).trans_le (degWidth_le_of_window hsupp))
 
 /-- The total slope sum is the difference of the finite endpoint valuations. -/
 theorem sum_newtonSlopes_of_window
@@ -378,7 +361,7 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
     P.newtonFace v γ = {a + ((P.newtonSlopes v).filter (· < γ)).card} := by
   have ha : P.coeff (ofAdd a) ≠ 0 := fun h ↦ hva (by rw [h, v.map_zero])
   have hm : P.laurentInfDegree = a :=
-    (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
+    (laurentInfDegree_eq_iff (ne_zero_of_coeff_ne_zero ha)).mpr
         ⟨ha, hlo⟩
   have hL : (shiftPoly P).newtonPolygon v ≠ ⊤ := by
     rw [ne_eq, shiftPoly_newtonPolygon_eq_top_iff]; push Not

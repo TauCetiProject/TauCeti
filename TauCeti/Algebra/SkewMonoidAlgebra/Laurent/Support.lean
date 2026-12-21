@@ -15,7 +15,8 @@ public import Mathlib.Algebra.Group.Int.TypeTags
 # Support bounds and width of skew Laurent operators
 
 The coefficients at sums of upper or lower support bounds are twisted products.
-Without zero divisors, a nonzero extreme coefficient lets a product bound descend to a factor.
+If an extreme coefficient of one factor is a left or right non-zero-divisor, a support bound
+on the product descends to the other factor.
 
 The support width `SkewMonoidAlgebra.degWidth P` of a skew Laurent operator `P` is the
 difference between the greatest and least exponents of its support in `ℤ`; it vanishes on zero
@@ -465,22 +466,6 @@ theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
   TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
 
-/-- A lower support bound of a nonzero product bounds the sum of the least exponents. -/
-theorem le_laurentInfDegree_add_of_mul_eq {A B P : D} {m : ℤ} (hAB : A * B = P)
-    (ha : A ≠ 0) (hb : B ≠ 0) (hp : ∀ i < m, P.coeff (ofAdd i) = 0) :
-    m ≤ A.laurentInfDegree + B.laurentInfDegree := by
-  subst P
-  rw [← laurentInfDegree_mul ha hb]
-  exact le_laurentInfDegree_of_forall_lt_coeff_eq_zero (mul_ne_zero ha hb) hp
-
-/-- An upper support bound of a nonzero product bounds the sum of the greatest exponents. -/
-theorem laurentSupDegree_add_le_of_mul_eq {A B P : D} {m : ℤ} (hAB : A * B = P)
-    (ha : A ≠ 0) (hb : B ≠ 0) (hp : ∀ i, m < i → P.coeff (ofAdd i) = 0) :
-    A.laurentSupDegree + B.laurentSupDegree ≤ m := by
-  have hn := coeff_laurentSupDegree_ne_zero (mul_ne_zero ha hb)
-  rw [laurentSupDegree_mul ha hb, hAB] at hn
-  exact le_of_not_gt fun h ↦ hn (hp _ h)
-
 end NoZeroDivisors
 
 section RegularEndpoints
@@ -490,7 +475,7 @@ variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
 local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 
 /-- A lower product bound descends to the right factor if the left lower coefficient is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_left_lowest_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+theorem coeff_eq_zero_of_mul_eq_of_left_lowest_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hAlo : ∀ i < d, A.coeff (ofAdd i) = 0) (hA0 : A.coeff (ofAdd d) ∈ nonZeroDivisorsLeft R)
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
     B.coeff (ofAdd i) = 0 := by
@@ -503,7 +488,7 @@ theorem coeff_eq_zero_of_mul_eq_of_left_lowest_ne_zero {A B P : D} {d m : ℤ} (
   exact coeff_laurentInfDegree_ne_zero hB ((smul_eq_zero_iff_eq (ofAdd d)).mp (hA0 _ hzero))
 
 /-- A lower product bound descends to the left factor if the right lower coefficient is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_right_lowest_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+theorem coeff_eq_zero_of_mul_eq_of_right_lowest_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hBlo : ∀ i < d, B.coeff (ofAdd i) = 0) (hB0 : B.coeff (ofAdd d) ∈ nonZeroDivisorsRight R)
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
     A.coeff (ofAdd i) = 0 := by
@@ -519,7 +504,7 @@ theorem coeff_eq_zero_of_mul_eq_of_right_lowest_ne_zero {A B P : D} {d m : ℤ} 
 
 /-- An upper product bound descends to the left factor if the right leading coefficient
 is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+theorem coeff_eq_zero_of_mul_eq_of_right_leading_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ∈ nonZeroDivisorsRight R)
     (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     A.coeff (ofAdd i) = 0 := by
@@ -535,7 +520,7 @@ theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ}
 
 /-- An upper product bound descends to the right factor if the left leading coefficient
 is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+theorem coeff_eq_zero_of_mul_eq_of_left_leading_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ∈ nonZeroDivisorsLeft R)
     (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     B.coeff (ofAdd i) = 0 := by
