@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Continuous orthonormal frames
@@ -126,7 +128,7 @@ theorem continuousWithinAt_gramSchmidtNormed (e : Trivialization F (π F E)) [e.
       (e ⟨b y, gramSchmidtNormed 𝕜 (fun i ↦ v i y) n⟩).2 =
         ((‖gramSchmidt 𝕜 (fun i ↦ v i y) n‖ : ℝ) : 𝕜)⁻¹ •
           (e ⟨b y, gramSchmidt 𝕜 (fun i ↦ v i y) n⟩).2 := by
-    simp only [gramSchmidtNormed, ← e.linearEquivAt_apply (R := 𝕜) (b y) hy, map_smul]
+    rw [gramSchmidtNormed, e.snd_apply_mk_smul hy]
   have H : ContinuousWithinAt
       (fun y ↦ ((‖gramSchmidt 𝕜 (fun i ↦ v i y) n‖ : ℝ) : 𝕜)⁻¹ •
         (e ⟨b y, gramSchmidt 𝕜 (fun i ↦ v i y) n⟩).2) s x :=
@@ -269,8 +271,8 @@ theorem continuous_orthonormalBasis [ContinuousAdd F] [ContinuousSMul 𝕜 F]
     Continuous (fun y : e.baseSet ↦ TotalSpace.mk' F (y : B) (e.orthonormalBasis c y i)) := by
   have hv (j : ι) : Continuous
       (fun y : e.baseSet ↦ TotalSpace.mk' F (y : B) (e.symm y (c j))) :=
-    ((e.continuousOn_symm_prodMk_left (v := c j)).comp_continuous continuous_subtypeVal
-      fun y ↦ y.property).congr fun y ↦ (e.mk_symm y.property (c j)).symm
+    continuous_iff_continuousAt.2 fun y ↦
+      (e.continuousAt_totalSpaceMk_symm y.property (c j)).comp continuous_subtypeVal.continuousAt
   have hli (y : e.baseSet) : LinearIndependent 𝕜 (fun j ↦ e.symm y (c j)) := by
     simpa only [Module.Basis.coe_map, Function.comp_def, linearEquivAt_symm_apply] using
       (c.map (e.linearEquivAt 𝕜 y y.property).symm).linearIndependent
