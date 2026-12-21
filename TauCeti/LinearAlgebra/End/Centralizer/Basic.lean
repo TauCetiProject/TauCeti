@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Algebra.Tower
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Endomorphisms commuting with a subalgebra
@@ -109,17 +110,12 @@ namespace Subalgebra
 
 variable {K N : Type*} [CommSemiring K] [AddCommMonoid N] [Module K N]
 
-private theorem lsmul_eq_val (A : Subalgebra K (Module.End K N)) :
-    (Algebra.lsmul K K N : A →ₐ[K] Module.End K N) = A.val :=
-  AlgHom.ext fun _ => LinearMap.ext fun _ => by
-    rw [Algebra.lsmul_apply, Subalgebra.smul_def, Module.End.smul_def, Subalgebra.coe_val]
-
 /-- The centralizer of a subalgebra `A` of `Module.End K N` is the `K`-algebra of `A`-linear
 endomorphisms of `N`. -/
 def centralizerEndAlgEquivEnd (A : Subalgebra K (Module.End K N)) :
     centralizer K (A : Set (Module.End K N)) ≃ₐ[K] Module.End A N :=
   (equivOfEq _ _ (congrArg (centralizer K) (by
-    rw [← AlgHom.coe_range, lsmul_eq_val, range_val]))).trans
+    rw [← AlgHom.coe_range, A.lsmul_eq_val, range_val]))).trans
     (TauCeti.centralizerRangeLsmulAlgEquivEnd K A N)
 
 /-- The centralizer equivalence preserves the underlying endomorphism. -/
