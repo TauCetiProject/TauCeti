@@ -191,6 +191,21 @@ theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} (σ₁ : X ⟶ 
     (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl := by
   exact (compl_support_mul_le_right I₁ (I₂.comap σ₁)).trans_eq (compl_support_comap I₂ σ₁)
 
+/-- Restrict `f` from `U_I ∩ f⁻¹(U_J)` to `U_J`, where `U_I` and `U_J` are the open
+complements of `I` and `J`. -/
+noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.compRes (f : X ⟶ Y)
+    (I : X.IdealSheafData) (J : Y.IdealSheafData) :
+    Scheme.Opens.toScheme (I * J.comap f).support.compl ⟶ Scheme.Opens.toScheme J.support.compl :=
+  f.resLE J.support.compl (I * J.comap f).support.compl
+    (compl_support_mul_comap_le_preimage_right f I J)
+
+/-- The restriction to the two nonvanishing loci commutes with their open immersions. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.compRes_commSq (f : X ⟶ Y)
+    (I : X.IdealSheafData) (J : Y.IdealSheafData) :
+    CommSq (f.compRes I J) (Scheme.Opens.ι (I * J.comap f).support.compl)
+      (Scheme.Opens.ι J.support.compl) f :=
+  ⟨Scheme.Hom.resLE_comp_ι f _⟩
+
 /-- Pulling back along an isomorphism of schemes is injective on ideal sheaves. -/
 theorem comap_injective_of_isIso (f : X ⟶ Y) [IsIso f] :
     Function.Injective (·.comap f : Y.IdealSheafData → X.IdealSheafData) := by

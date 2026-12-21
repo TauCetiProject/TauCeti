@@ -77,22 +77,15 @@ theorem compl_support_iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n :
       I.support.compl ⊓ σ ⁻¹ᵁ (iterIdeal I σ n).support.compl := by
   rw [iterIdeal_succ', compl_support_mul, compl_support_comap]
 
-/-- A point belongs to the iterated pole complement if its images under the powers
-`σ^k` for `0 ≤ k < n` all belong to the original pole complement. -/
-theorem mem_compl_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) (x : X) :
-    x ∈ (iterIdeal I σ n).support.compl ↔
-      ∀ k < n, ((End.of σ) ^ k).asHom x ∈ I.support.compl := by
-  induction n with
-  | zero => rw [iterIdeal_zero, support_top, TopologicalSpace.Closeds.compl_bot]; simp
-  | succ n ih =>
-    rw [compl_support_iterIdeal_succ, TopologicalSpace.Opens.mem_inf, ih,
-      Nat.forall_lt_succ_right, Scheme.Hom.mem_preimage]
-
 /-- A point avoids the support of an iterated ideal exactly when each of its first `n` images
 avoids the original support. -/
 @[simp] theorem notMem_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) (x : X) :
     x ∉ (iterIdeal I σ n).support ↔ ∀ k < n, ((End.of σ) ^ k).asHom x ∉ I.support := by
-  simpa only [TopologicalSpace.Closeds.mem_compl] using mem_compl_support_iterIdeal I σ n x
+  change x ∉ ((iterIdeal I σ n).support : Set X) ↔ _
+  simp only [iterIdeal_def, support_finset_prod, TopologicalSpace.Closeds.coe_finset_sup,
+    Finset.sup_set_eq_biUnion, Function.comp_apply, support_comap,
+    TopologicalSpace.Closeds.coe_preimage, Set.mem_iUnion, Set.mem_preimage, SetLike.mem_coe,
+    Finset.mem_range, not_exists]
 
 /-- Enlarging the open complement is preserved by `iterIdeal`. -/
 theorem compl_support_iterIdeal_mono (σ : X ⟶ X) {I' I : X.IdealSheafData}

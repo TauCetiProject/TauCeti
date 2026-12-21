@@ -216,10 +216,6 @@ def iterate (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
   map_id _ := hom_ext rfl
   map_comp _ _ := hom_ext rfl
 
-lemma iterate_obj_sheaf (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
-    (E : RelativeDifferenceConnection σ I) : ((iterate σ I n).obj E).sheaf = E.sheaf :=
-  (rfl)
-
 @[simp]
 lemma iterate_obj (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
     (E : RelativeDifferenceConnection σ I) :
@@ -250,12 +246,6 @@ def iterateOfInvariant (σ : X ⟶ X) (I : X.IdealSheafData)
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection ((End.of σ) ^ n).asHom I :=
   iterate σ I n ⋙ enlarge ((End.of σ) ^ n).asHom
     (compl_support_le_compl_support_iterIdeal_of_invariant hinv n)
-
-lemma iterateOfInvariant_obj_sheaf (σ : X ⟶ X) (I : X.IdealSheafData)
-    (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ)
-    (E : RelativeDifferenceConnection σ I) :
-    ((iterateOfInvariant σ I hinv n).obj E).sheaf = E.sheaf :=
-  (rfl)
 
 @[simp]
 lemma iterateOfInvariant_obj (σ : X ⟶ X) (I : X.IdealSheafData)

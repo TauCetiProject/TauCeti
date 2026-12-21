@@ -85,11 +85,6 @@ lemma ofId_obj (I : X.IdealSheafData) (E : FiniteLocallyFreeSheaf X) :
   unfold ofId
   rfl
 
-/-- The underlying sheaf of the canonical identity connection. -/
-lemma ofId_obj_sheaf (I : X.IdealSheafData) (E : FiniteLocallyFreeSheaf X) :
-    ((ofId X I).obj E).sheaf = E :=
-  congrArg sheaf (ofId_obj I E)
-
 /-- The underlying map of a morphism between canonical identity connections. -/
 @[simp]
 lemma ofId_map_hom (I : X.IdealSheafData) {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) :
@@ -118,19 +113,6 @@ section Composition
 
 variable {X : Scheme.{u}}
 
-/-- Restrict `f` from `U_I ∩ f⁻¹(U_J)` to `U_J`, where `U_I` and `U_J` are the open
-complements of `I` and `J`. -/
-def compRes {Y : Scheme.{u}} (f : X ⟶ Y) (I : X.IdealSheafData) (J : Y.IdealSheafData) :
-    Scheme.Opens.toScheme (I * J.comap f).support.compl ⟶ Scheme.Opens.toScheme J.support.compl :=
-  f.resLE J.support.compl (I * J.comap f).support.compl
-    (compl_support_mul_comap_le_preimage_right f I J)
-
-/-- The restriction square for the first shift in a composite. -/
-lemma compRes_commSq {Y : Scheme.{u}} (f : X ⟶ Y) (I : X.IdealSheafData) (J : Y.IdealSheafData) :
-    CommSq (compRes f I J) (Scheme.Opens.ι (I * J.comap f).support.compl)
-      (Scheme.Opens.ι J.support.compl) f :=
-  ⟨Scheme.Hom.resLE_comp_ι f _⟩
-
 /-- The composite connection isomorphism `E|_U ≅ ((σ₁ ≫ σ₂)^* E)|_U` on the complement `U` of
 `V(I₁ * I₂.comap σ₁)` obtained by composing `e₁` with `σ₁^* e₂`. -/
 def compIso {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : FiniteLocallyFreeSheaf X}
@@ -146,8 +128,8 @@ def compIso {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : FiniteLo
         (Scheme.Opens.ι (I₁ * I₂.comap σ₁).support.compl)).obj
           ((FiniteLocallyFreeSheaf.pullback (σ₁ ≫ σ₂)).obj E) :=
   let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
-  let r₂ := compRes σ₁ I₁ I₂
-  let sq₂ := compRes_commSq σ₁ I₁ I₂
+  let r₂ := σ₁.compRes I₁ I₂
+  let sq₂ := σ₁.compRes_commSq I₁ I₂
   enlargeIso σ₁ h₁ (mk E e₁) ≪≫
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).symm.app E ≪≫
     (FiniteLocallyFreeSheaf.pullback r₂).mapIso e₂ ≪≫
@@ -166,8 +148,8 @@ lemma compIso_hom {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : Fi
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj
         ((FiniteLocallyFreeSheaf.pullback σ₂).obj E)) :
     let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
-    let r₂ := compRes σ₁ I₁ I₂
-    let sq₂ := compRes_commSq σ₁ I₁ I₂
+    let r₂ := σ₁.compRes I₁ I₂
+    let sq₂ := σ₁.compRes_commSq I₁ I₂
     (compIso e₁ e₂).hom =
       (enlargeIso σ₁ h₁ (mk E e₁)).hom ≫
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).inv.app E ≫
@@ -209,8 +191,8 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
         (compIso e₁F e₂F).hom := by
   let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
   let U := (I₁ * I₂.comap σ₁).support.compl
-  let r₂ := compRes σ₁ I₁ I₂
-  let sq₂ := compRes_commSq σ₁ I₁ I₂
+  let r₂ := σ₁.compRes I₁ I₂
+  let sq₂ := σ₁.compRes_commSq I₁ I₂
   let c := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂
   let d := FiniteLocallyFreeSheaf.pullbackComp σ₁ σ₂
   have hstep₁ := (enlarge_comm_iff σ₁ h₁ (E := mk E e₁E) (F := mk F e₁F) f).mpr
@@ -245,8 +227,8 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
 private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
     (J : X.IdealSheafData) (E : RelativeDifferenceConnection σ I) :
     let U := (I * J.comap σ).support.compl
-    let r₂ := compRes σ I J
-    let sq₂ := compRes_commSq σ I J
+    let r₂ := σ.compRes I J
+    let sq₂ := σ.compRes_commSq I J
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).inv.app E.sheaf ≫
       (FiniteLocallyFreeSheaf.pullback r₂).map (idIso J E.sheaf).hom ≫
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).hom.app
@@ -257,7 +239,7 @@ private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
         ((eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
             (Category.comp_id σ))).hom.app E.sheaf) = 𝟙 _ := by
   let U := (I * J.comap σ).support.compl
-  let sq₂ := compRes_commSq σ I J
+  let sq₂ := σ.compRes_commSq I J
   have h := NatIso.naturality_1 (pullbackCompIsoOfCommSq sq₂)
     ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)
   simp only [Functor.comp_map, Functor.id_obj] at h
@@ -425,12 +407,6 @@ def comp (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
 @[simp]
 lemma comp_obj (P : Pair σ₁ σ₂ I₁ I₂) :
     (comp σ₁ σ₂ I₁ I₂).obj P = mk P.fst.sheaf (compIso P.fst.iso P.sndIso) := by
-  unfold comp
-  rfl
-
-/-- The composite connection has the same underlying sheaf as the pair. -/
-lemma comp_obj_sheaf (P : Pair σ₁ σ₂ I₁ I₂) :
-    ((comp σ₁ σ₂ I₁ I₂).obj P).sheaf = P.fst.sheaf := by
   unfold comp
   rfl
 

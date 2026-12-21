@@ -7,13 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
 # Finiteness of closed subschemes cut out by products of ideal sheaves
 
-Under a separated morphism locally of finite type, a product of ideal sheaves cutting out
+Under a morphism locally of finite type, a product of ideal sheaves cutting out
 finite subschemes again cuts out a finite subscheme.
 -/
 
@@ -26,18 +26,19 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 universe u
 
 /-- **The closed subscheme of a product of two finite ideal sheaves is finite.** Let `f : X ⟶ S` be
-separated and locally of finite type, without assuming `f` proper. If `V(I)` and `V(J)` are finite
+locally of finite type. If `V(I)` and `V(J)` are finite
 over `S`, then `V(I * J)` is finite over `S`. -/
 theorem isFinite_mul_subschemeι_comp {X S : Scheme.{u}} (I J : X.IdealSheafData) {f : X ⟶ S}
-    [LocallyOfFiniteType f] [IsSeparated f]
+    [LocallyOfFiniteType f]
     [IsFinite (I.subschemeι ≫ f)] [IsFinite (J.subschemeι ≫ f)] :
     IsFinite ((I * J).subschemeι ≫ f) := by
   -- The coproduct `V(I) ⨿ V(J)` surjects onto `V(I * J)` over `S`, transferring universal
-  -- closedness and finiteness of fibres.
+  -- closedness, separatedness and finiteness of fibres.
   have hIle : I * J ≤ I := mul_le_of_le_one_right bot_le le_top
   have hJle : I * J ≤ J := mul_le_of_le_one_left bot_le le_top
   let q : I.subscheme ⨿ J.subscheme ⟶ (I * J).subscheme :=
     coprod.desc (inclusion hIle) (inclusion hJle)
+  have : IsFinite q := inferInstanceAs (IsFinite (coprod.desc (inclusion hIle) (inclusion hJle)))
   have hqcomp : q ≫ ((I * J).subschemeι ≫ f) =
       coprod.desc (I.subschemeι ≫ f) (J.subschemeι ≫ f) := by
     apply coprod.hom_ext <;> simp [q, inclusion_subschemeι_assoc]
@@ -56,6 +57,8 @@ theorem isFinite_mul_subschemeι_comp {X S : Scheme.{u}} (I J : X.IdealSheafData
   have : IsFinite (q ≫ ((I * J).subschemeι ≫ f)) := hqcomp ▸ inferInstance
   have : UniversallyClosed ((I * J).subschemeι ≫ f) :=
     .of_comp_surjective q ((I * J).subschemeι ≫ f)
+  have : IsSeparated ((I * J).subschemeι ≫ f) :=
+    .of_comp_surjective q ((I * J).subschemeι ≫ f)
   have : IsProper ((I * J).subschemeι ≫ f) := ⟨⟩
   have : LocallyQuasiFinite ((I * J).subschemeι ≫ f) :=
     .of_finite_preimage_singleton _ fun s ↦
@@ -73,10 +76,10 @@ open AlgebraicGeometry.Scheme.IdealSheafData
 universe u
 
 /-- **The closed subscheme of a finite product of finite ideal sheaves is finite.** Let `f : X ⟶ S`
-be separated and locally of finite type; properness of `f` is not assumed. If `V(I i)` is finite
+be locally of finite type. If `V(I i)` is finite
 over `S` for each `i ∈ s`, then `V(∏ i ∈ s, I i)` is finite over `S`. -/
 theorem isFinite_prod_subschemeι_comp {X S : Scheme.{u}} {f : X ⟶ S}
-    [LocallyOfFiniteType f] [IsSeparated f] {ι : Type*} (s : Finset ι)
+    [LocallyOfFiniteType f] {ι : Type*} (s : Finset ι)
     {I : ι → X.IdealSheafData} (hfin : ∀ i ∈ s, IsFinite ((I i).subschemeι ≫ f)) :
     IsFinite ((∏ i ∈ s, I i).subschemeι ≫ f) := by
   classical
