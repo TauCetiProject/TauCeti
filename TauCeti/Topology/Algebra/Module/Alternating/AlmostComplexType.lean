@@ -281,7 +281,7 @@ theorem IsOfType.smul (h : ω.IsOfType J p q) (c : ℂ) : (c • ω).IsOfType J 
   ⟨h.1, by rw [map_smul, h.2, smul_comm]⟩
 
 /-- The continuous alternating maps of a fixed type form a closed set. -/
-theorem isClosed_setOf_isOfType [ContinuousSMul ℝ V] [T2Space F] (J : V →L[ℝ] V) (p q k : ℕ) :
+theorem isClosed_setOfPred_isOfType [ContinuousSMul ℝ V] [T2Space F] (J : V →L[ℝ] V) (p q k : ℕ) :
     IsClosed {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
   by_cases h : p + q = k
   · have hset : {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} =
@@ -298,7 +298,7 @@ theorem isClosed_setOf_isOfType [ContinuousSMul ℝ V] [T2Space F] (J : V →L[�
     simp [ContinuousAlternatingMap.isOfType_iff, h]
 
 /-- The continuous alternating maps of a fixed type form a convex set over the reals. -/
-theorem convex_setOf_isOfType (J : V →L[ℝ] V) (p q k : ℕ) :
+theorem convex_setOfPred_isOfType (J : V →L[ℝ] V) (p q k : ℕ) :
     Convex ℝ {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
   intro η hη θ hθ a b _ _ _
   -- Membership in the displayed set is the type predicate for the convex combination.

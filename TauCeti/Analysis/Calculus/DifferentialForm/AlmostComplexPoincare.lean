@@ -16,10 +16,12 @@ import TauCeti.MeasureTheory.Constructions.UnitInterval
 
 The real Poincaré homotopy preserves complex linearity in the remaining arguments: it sends a
 form of type `(n + 1, 0)` to one of type `(n, 0)` for a fixed almost complex structure on the
-model vector space. Thus its primitive of a closed form retains the required holomorphic type.
+model vector space.
 
-Combining type preservation with the real homotopy identity gives pure-type primitives of
-closed forms on open star-convex sets. The radial primitive is motivated by
+Together with `StarConvex.extDeriv_poincareHomotopy`, this type statement can be used as follows:
+on an open set star-convex about `x₀`, for a `C¹` closed form `ω` of type `(n + 1, 0)` with
+complete complex normed coefficients, `poincareHomotopy x₀ ω` is a primitive of type `(n, 0)`.
+The radial primitive is motivated by
 [HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean).
 -/
 
@@ -49,8 +51,8 @@ theorem isOfType_poincareHomotopy (J : E →L[ℝ] E) (hJ : ∀ v, J (J v) = -v)
         (fun t : unitInterval ↦
           (t : ℝ) ^ n • (form (AffineMap.lineMap x₀ x (t : ℝ))).curryLeft (x - x₀))
         volume
-    · apply (ContinuousAlternatingMap.convex_setOf_isOfType J n 0 n).integral_mem
-          (ContinuousAlternatingMap.isClosed_setOf_isOfType J n 0 n)
+    · apply (ContinuousAlternatingMap.convex_setOfPred_isOfType J n 0 n).integral_mem
+          (ContinuousAlternatingMap.isClosed_setOfPred_isOfType J n 0 n)
           (Filter.Eventually.of_forall ?_) hi
       intro t
       have ht := hform _ (lineMap_mem_segment ℝ x₀ x t.property)
