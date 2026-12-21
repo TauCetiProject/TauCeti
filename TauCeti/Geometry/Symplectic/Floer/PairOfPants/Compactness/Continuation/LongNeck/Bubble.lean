@@ -158,34 +158,20 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
         ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ σ (w y)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
-  classical
   have hω := h₀.isNondegenerate
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
-  -- The structures of the family with every neck at `c₀`, extended by `J₀` off `S`.
-  let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  have hJf (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩ :=
-    dite_eq_left hz
+  -- The structures of the family with every neck at `c₀`, extended off `S`.
+  obtain ⟨Jf, hJf, hJfC, hJft, hJfσ⟩ :=
+    h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s fun _ ↦ c₀
   obtain ⟨ν, hν, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto (U := U)
       (J := fun z ↦ (Jf z).almostComplexStructureAt) isCompact_univ (fun x _ ↦ he x)
       he_inj.injOn
-      (fun x _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
-        J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (fun _ ↦ c₀) hJf x).mono
-          (prod_mono hUS subset_rfl)).of_le one_le_two)
+      (fun x _ ↦ ((hJfC x).mono (prod_mono hUS subset_rfl)).of_le one_le_two)
       (fun x _ ↦ hXs x) (fun x _ ↦ hXt x)
-      (fun z hz x ↦ hω.tames_iff.1 (by
-        rw [hJf z (hUS hz)]
-        exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
-      hκ (fun z hz x _ v ↦ by
-        simpa only [hJf z (hUS hz), IsNondegenerate.symplecticFormAt_apply,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJc z hz x v)
+      (fun z hz x ↦ hω.tames_iff.1 (hJft z (hUS hz)) x)
+      hκ (fun z hz x _ v ↦ (hJc z hz x v).trans_eq (hJfσ z (hUS hz) x v).symm)
       (fun z hz x _ ↦ hLs z hz x) (fun z hz x _ ↦ hLt z hz x)
       (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩)
   refine ⟨ν, hν, fun z₀ hz₀ Ω u v δ m r hΩ hΩU hz₀Ω hδ hr hu hfl hconc hv hm ↦ ?_⟩

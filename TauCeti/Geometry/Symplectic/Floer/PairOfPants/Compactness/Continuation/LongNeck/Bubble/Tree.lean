@@ -137,29 +137,16 @@ private theorem exists_strictMono_forall_isBubbleTree_continuationAlmostComplex
       IsBubbleTree σ (fun _ ↦ Ks) (fun _ ↦ Kt)
         (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
           ⟨equivRealProdCLM.symm z, hz⟩) e η (w ∘ χ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
-  classical
   have hω := h₀.isNondegenerate
-  -- The structures of the family with every neck at `c₀`, extended by `J₀` off `S`.
-  let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  have hJf (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩ :=
-    dite_eq_left hz
+  -- The structures of the family with every neck at `c₀`, extended off `S`.
+  obtain ⟨Jf, hJf, hJfC, hJft, hJfσ⟩ :=
+    h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s fun _ ↦ c₀
   obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree
     (J := fun z ↦ (Jf z).almostComplexStructureAt) he he_inj hU
-    (fun α ↦ (h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex J₁
-      J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (fun _ ↦ c₀) hJf α).mono (prod_mono hUS subset_rfl))
-    hXs hXt
-    (fun z hz x ↦ hω.tames_iff.1 (by
-      rw [hJf z (hUS hz)]
-      exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
-    (fun D _ hDU ↦ ⟨κ, hκ, fun z hz x v ↦ by
-      simpa only [hJf z (hUS (hDU hz)), IsNondegenerate.symplecticFormAt_apply,
-        SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJc z (hDU hz) x v⟩)
+    (fun α ↦ (hJfC α).mono (prod_mono hUS subset_rfl)) hXs hXt
+    (fun z hz x ↦ hω.tames_iff.1 (hJft z (hUS hz)) x)
+    (fun D _ hDU ↦ ⟨κ, hκ, fun z hz x v ↦
+      (hJc z (hDU hz) x v).trans_eq (hJfσ z (hUS (hDU hz)) x v).symm⟩)
     (fun D _ hDU ↦ ⟨L', fun z hz x ↦ ⟨hLs z (hDU hz) x, hLt z (hDU hz) x⟩⟩) hw
     (fun n y hy ↦ by rw [hJf y (hUS hy)]; exact hfl n y _ hy) hint hZ
     (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩) hf hm hm₀
@@ -253,15 +240,9 @@ private theorem exists_strictMono_forall_isBubbleTree_pants (h₀ : σ.Compatibl
     (fun z hz ↦ hLsT z (hΩD hz)) (fun z hz ↦ hLtT z (hΩD hz)) (fun n ↦ (hu n).mono hΩS)
     (fun n y hy hyΩ ↦ by
       -- On `S_T` the solutions solve the Floer equation of the pair-of-pants data.
-      have h := hfl n y hy
-      rwa [hJT (hLT n) (hΩD hyΩ) hy, ← hJT (fun _ ↦ le_rfl) (hΩD hyΩ) hy,
-        σ.perturbedMFDeriv_congr_perturbation _
-          (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-          (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation (hLT n)
-            (hD₀T (hΩD hyΩ)) 1)
-          (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation (hLT n)
-            (hD₀T (hΩD hyΩ)) Complex.I)] at h)
+      rw [hJT (fun _ ↦ le_rfl) (hΩD hyΩ) hy]
+      exact (h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation J₁ J₂
+        hJ₁ hJ₂ (hLT n) (u n) (hD₀T (hΩD hyΩ)) hy).1 (hfl n y hy))
     (fun n ↦ ((hint n).mono_set hΩS).congr_fun (fun y hy ↦
       σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (hLT n) (u n)
         (hD₀T (hΩD hy))) hΩ.measurableSet)
