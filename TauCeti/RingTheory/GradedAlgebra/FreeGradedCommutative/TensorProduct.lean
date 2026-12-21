@@ -5,27 +5,151 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.Data.Finsupp.Sum
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 import TauCeti.Algebra.GradedFunLike
 
 /-!
-# Splitting a free graded-commutative presentation
+# Tensor products and splittings of free graded-commutative algebras
 
-Partition the generators of a free graded-commutative algebra into a subset and its complement.
-When multiplication by 2 is injective on the coefficient ring, multiplication identifies the
-Koszul-signed tensor product of the two generated subalgebras with the original algebra,
-preserving total degree.
-This separates the old and new generators in the underlying algebra of a Hirsch extension.
+If `A` is free graded-commutative on generators `x i`, `i : ι`, and `B` on generators `y j`,
+`j : κ`, then the Koszul-signed tensor product `A ᵍ⊗ B` is free graded-commutative on the
+generators `x i ᵍ⊗ₜ 1` and `1 ᵍ⊗ₜ y j`, indexed by the ordered sum `ι ⊕ₗ κ` in which every
+generator of `A` precedes every generator of `B`: `ΛV ⊗ ΛW ≅ Λ(V ⊕ W)`. No hypothesis on the
+ground ring is needed. Ordering the generators of `A` first makes each standard monomial of
+`A ᵍ⊗ B` the pure tensor of a standard monomial of `A` and one of `B`, so the standard monomials
+form the tensor product of the two bases.
 
-The construction uses the universal properties of the presentation and of the graded tensor
+Conversely, partition the generators of a free graded-commutative algebra into a subset and its
+complement. When multiplication by 2 is injective on the coefficient ring, multiplication
+identifies the Koszul-signed tensor product of the two generated subalgebras with the original
+algebra, preserving total degree.
+
+These describe the algebra underlying a Hirsch extension `B ⊗ ΛW` of a Sullivan algebra `B`,
+separating its old and new generators, and the model `ΛV ⊗ ΛW` of a product of spaces.
+The splitting uses the universal properties of the presentation and of the graded tensor
 product, as in `TauCeti.SignedSym.prodEquiv` for signed symmetric algebras.
-See Y. Félix, S. Halperin and J.-C. Thomas, *Rational homotopy theory*, §3.
+
+## Main results
+
+* `TauCeti.IsFreeGradedCommutative.gradedTensorProduct`: the Koszul-signed tensor product of free
+  graded-commutative algebras is free graded-commutative on the two families of generators.
+* `TauCeti.IsFreeGradedCommutative.adjoinComplTensorEquiv`: when multiplication by 2 is
+  injective, the algebra equivalence from the tensor product of the subalgebras on `S` and on
+  `Sᶜ`, which is multiplication (`TauCeti.IsFreeGradedCommutative.adjoinComplTensorEquiv_tmul`).
+
+## References
+
+* Y. Félix, S. Halperin, J.-C. Thomas, *Rational homotopy theory*, Graduate Texts in Mathematics
+  205, Springer, 2001, §3.
+* J. W. Morgan, *The algebraic topology of smooth algebraic varieties*, Publ. Math. IHÉS 48
+  (1978), Definition 5.1, for Hirsch extensions.
 -/
 
 public section
 
 open scoped TensorProduct
+
+namespace TauCeti
+
+section TensorProduct
+
+open Finsupp
+
+variable {ι κ : Type*} [LinearOrder ι] [LinearOrder κ] {degx : ι → ℕ} {degy : κ → ℕ}
+
+omit [LinearOrder ι] [LinearOrder κ] in
+/-- An exponent vector over `ι ⊕ₗ κ` is a pair of exponent vectors over `ι` and `κ`: the splitting
+`Finsupp.sumLexFinsuppEquivProdFinsupp`, restricted to exponent vectors. -/
+private noncomputable def exponentVectorSumEquiv :
+    ExponentVector degx × ExponentVector degy ≃ ExponentVector (Sum.elim degx degy ∘ ofLex) :=
+  Equiv.subtypeProdEquivProd.symm.trans <|
+    (sumLexFinsuppEquivProdFinsupp.symm.subtypeEquiv fun p ↦ by
+      refine ⟨fun h a ↦ ?_, fun h ↦ ⟨fun i ↦ ?_, fun j ↦ ?_⟩⟩
+      · obtain ⟨i | j, rfl⟩ := toLex.surjective a
+        · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inl, Function.comp_apply,
+            ofLex_toLex, Sum.elim_inl] using h.1 i
+        · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, Function.comp_apply,
+            ofLex_toLex, Sum.elim_inr] using h.2 j
+      · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inl, Function.comp_apply,
+          ofLex_toLex, Sum.elim_inl] using h (toLex (Sum.inl i))
+      · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, Function.comp_apply,
+          ofLex_toLex, Sum.elim_inr] using h (toLex (Sum.inr j)))
+
+omit [LinearOrder ι] [LinearOrder κ] in
+private theorem coe_exponentVectorSumEquiv (p : ExponentVector degx × ExponentVector degy) :
+    (exponentVectorSumEquiv p).val =
+      p.1.val.mapDomain (toLex ∘ Sum.inl) + p.2.val.mapDomain (toLex ∘ Sum.inr) := by
+  simp only [exponentVectorSumEquiv, Equiv.subtypeProdEquivProd, Equiv.trans_apply,
+    Equiv.coe_fn_symm_mk, Equiv.subtypeEquiv_apply, sumLexFinsuppEquivProdFinsupp_symm_apply]
+
+variable {K A B : Type*} [CommRing K] [Ring A] [Algebra K A] [Ring B] [Algebra K B]
+  {𝒜 : ℤ → Submodule K A} {ℬ : ℤ → Submodule K B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+  {x : ι → A} {y : κ → B}
+
+namespace IsFreeGradedCommutative
+
+/-- Under the splitting of exponent vectors, the standard monomials in the generators of the
+tensor product are the tensor product of the two bases of standard monomials. -/
+private theorem standardMonomial_comp_sumEquiv
+    (hx : IsFreeGradedCommutative 𝒜 x degx) (hy : IsFreeGradedCommutative ℬ y degy) :
+    (fun f : ExponentVector (Sum.elim degx degy ∘ ofLex) ↦ standardMonomial
+      (Sum.elim (fun i ↦ x i ᵍ⊗ₜ[K] (1 : B)) (fun j ↦ (1 : A) ᵍ⊗ₜ[K] y j) ∘ ofLex) f.val) ∘
+        exponentVectorSumEquiv =
+      (hx.basis.tensorProduct hy.basis).map (GradedTensorProduct.of K 𝒜 ℬ) := by
+  ext p
+  have hl : (fun i ↦ x i ᵍ⊗ₜ[K] (1 : B)) = GradedTensorProduct.includeLeft 𝒜 ℬ ∘ x :=
+    funext fun i ↦ (GradedTensorProduct.includeLeft_apply 𝒜 ℬ (x i)).symm
+  have hr : (fun j ↦ (1 : A) ᵍ⊗ₜ[K] y j) = GradedTensorProduct.includeRight 𝒜 ℬ ∘ y :=
+    funext fun j ↦ (GradedTensorProduct.includeRight_apply 𝒜 ℬ (y j)).symm
+  rw [Function.comp_apply, coe_exponentVectorSumEquiv, hl, hr, standardMonomial_sumElim_ofLex,
+    ← map_standardMonomial, ← map_standardMonomial, GradedTensorProduct.includeLeft_apply,
+    GradedTensorProduct.includeRight_apply, GradedTensorProduct.tmul_one_mul_one_tmul,
+    Module.Basis.map_apply, Module.Basis.tensorProduct_apply', basis_apply, basis_apply]
+
+/-- **`ΛV ⊗ ΛW = Λ(V ⊕ W)`.** The Koszul-signed tensor product of a free graded-commutative
+algebra on the `x i` and one on the `y j` is free graded-commutative on the `x i ᵍ⊗ₜ 1` and the
+`1 ᵍ⊗ₜ y j`, indexed by the ordered sum `ι ⊕ₗ κ`, for the total-degree grading. -/
+theorem gradedTensorProduct (hx : IsFreeGradedCommutative 𝒜 x degx)
+    (hy : IsFreeGradedCommutative ℬ y degy) :
+    IsFreeGradedCommutative (gradedTensorGrading 𝒜 ℬ)
+      (Sum.elim (fun i ↦ x i ᵍ⊗ₜ[K] (1 : B)) (fun j ↦ (1 : A) ᵍ⊗ₜ[K] y j) ∘ ofLex)
+      (Sum.elim degx degy ∘ ofLex) where
+  mem a := by
+    obtain ⟨i | j, rfl⟩ := toLex.surjective a
+    · simpa using tmul_mem_gradedTensorGrading 𝒜 ℬ (hx.mem i) (SetLike.one_mem_graded ℬ)
+    · simpa using tmul_mem_gradedTensorGrading 𝒜 ℬ (SetLike.one_mem_graded 𝒜) (hy.mem j)
+  mul_comm a b := by
+    obtain ⟨i | j, rfl⟩ := toLex.surjective a <;> obtain ⟨i' | j', rfl⟩ := toLex.surjective b
+    · simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl,
+        ← GradedTensorProduct.includeLeft_apply, ← map_mul, hx.mul_comm i i', Units.smul_def,
+        map_zsmul]
+    · simpa only [Function.comp_apply, ofLex_toLex, Sum.elim_inl, Sum.elim_inr,
+        Int.negOnePow_def] using gradedTensor_tmul_one_mul_one_tmul_comm (hx.mem i) (hy.mem j')
+    · simpa only [Function.comp_apply, ofLex_toLex, Sum.elim_inl, Sum.elim_inr,
+        Int.negOnePow_def, smul_smul, _root_.mul_comm (degy j : ℤ), Int.units_mul_self,
+        one_smul] using
+        congrArg (((-1 : ℤˣ) ^ ((degx i' : ℤ) * degy j)) • ·)
+          (gradedTensor_tmul_one_mul_one_tmul_comm (hx.mem i') (hy.mem j)).symm
+    · simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inr,
+        ← GradedTensorProduct.includeRight_apply, ← map_mul, hy.mul_comm j j', Units.smul_def,
+        map_zsmul]
+  linearIndependent := by
+    rw [← linearIndependent_equiv exponentVectorSumEquiv,
+      standardMonomial_comp_sumEquiv hx hy]
+    exact Module.Basis.linearIndependent _
+  span_eq_top := by
+    rw [← exponentVectorSumEquiv.surjective.range_comp,
+      standardMonomial_comp_sumEquiv hx hy]
+    exact Module.Basis.span_eq _
+
+end IsFreeGradedCommutative
+
+end TensorProduct
+
+end TauCeti
 
 namespace TauCeti.IsFreeGradedCommutative
 

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Algebra.GroupAction.TypeTags
@@ -38,14 +37,18 @@ Values of a continuous homomorphism from a compact monoid to a discrete left-can
 have finite order, so such a homomorphism into a torsion-free target is trivial.
 A homomorphism, multiplicative or additive, from a group with continuous left translations and open
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
-discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
+discrete target, continuity is equivalent to openness of the kernel. In particular a continuous
+homomorphism into a discrete monoid is trivial on an open subgroup
+(`ContinuousMonoidHom.exists_openSubgroup_map_eq_one`). The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
 `ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
 topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
 evaluation API (`FunLike.evalMonoidHom`, `prod_apply`) computes them pointwise. Inverses and integer
 powers of continuous homomorphisms into a commutative topological group are computed pointwise too,
 and the multiplicative isomorphism underlying a continuous multiplicative isomorphism has the same
-underlying function. A topologically embedded continuous group homomorphism is also packaged as a
+underlying function. Precomposing the trivial continuous homomorphism with any continuous
+homomorphism gives the trivial homomorphism (`ContinuousMonoidHom.one_comp`). A topologically
+embedded continuous group homomorphism is also packaged as a
 continuous multiplicative equivalence with its range, with forward and inverse computation rules.
 The file also records the agreement of finite order before and after forgetting continuity, and the
 open kernel of a finite-order continuous character into the units of a `T1` commutative integral
@@ -194,6 +197,15 @@ theorem _root_.ContinuousMonoidHom.coe_mk {A B : Type*} [Monoid A] [TopologicalS
     [TopologicalSpace B] (f : A →* B) (hf : Continuous f) : ⇑(⟨f, hf⟩ : A →ₜ* B) = f :=
   rfl
 
+/-- Precomposing the trivial continuous homomorphism with any continuous homomorphism gives the
+trivial continuous homomorphism. -/
+@[to_additive (attr := simp) /-- Precomposing the zero continuous additive homomorphism with any
+continuous additive homomorphism gives the zero continuous additive homomorphism. -/]
+theorem _root_.ContinuousMonoidHom.one_comp {A B C : Type*} [Monoid A] [Monoid B] [Monoid C]
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C] (f : A →ₜ* B) :
+    (1 : B →ₜ* C).comp f = 1 :=
+  ContinuousMonoidHom.toMonoidHom_injective (MonoidHom.one_comp f.toMonoidHom)
+
 /-- The projection of a product `∀ i, A i` of topological monoids onto its `i`-th factor, as a
 continuous homomorphism. This is the analogue for products of `ContinuousMonoidHom.fst` and
 `ContinuousMonoidHom.snd`. -/
@@ -271,8 +283,8 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
 -- `QuotientGroup.mk'`. For `subgroupInclusion h` with `h : H ≤ S` this is what lets the identity
--- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.map` along the
--- inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
+-- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.resMap` along
+-- the inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
 /-- The inclusion of a subgroup, carrying the subspace topology, as a continuous homomorphism. -/
 @[expose, to_additive _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupSubtype
   /-- The inclusion of an additive subgroup, carrying the subspace topology, as a continuous
@@ -414,8 +426,9 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The projection onto the quotient by a normal subgroup, carrying the quotient topology, as a
-continuous homomorphism. -/
-def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
+continuous homomorphism. The definition is exposed, so that the restriction of a representation
+along it is definitionally the restriction along `QuotientGroup.mk' N`. -/
+@[expose] def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
   __ := QuotientGroup.mk' N
   continuous_toFun := continuous_quot_mk
 
@@ -520,6 +533,11 @@ theorem le_ker_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
       (g : (G ⧸ N) →* H).comp (QuotientGroup.mk' N) := MonoidHom.ext fun _ => by simp
   rw [hcomp, ← MonoidHom.comap_ker]
   exact QuotientGroup.le_comap_mk' N _
+
+/-- A continuous homomorphism into a discrete monoid is trivial on an open subgroup. -/
+theorem exists_openSubgroup_map_eq_one {H : Type*} [Monoid H] [TopologicalSpace H]
+    [DiscreteTopology H] (φ : G →ₜ* H) : ∃ U : OpenSubgroup G, ∀ g ∈ U, φ g = 1 :=
+  ⟨⟨φ.toMonoidHom.ker, (isOpen_discrete {1}).preimage φ.continuous_toFun⟩, fun _ hg ↦ hg⟩
 
 end ContinuousMonoidHom
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import TauCeti.FieldTheory.SquareClassGroup.Height
+public import TauCeti.FieldTheory.SquareClassGroup.Height.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 public import TauCeti.NumberTheory.NumberField.Units.Signature.SquareClass
 

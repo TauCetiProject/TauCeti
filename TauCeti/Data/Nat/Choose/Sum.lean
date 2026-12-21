@@ -60,6 +60,8 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`.
 * `Finset.sum_range_choose_mul_choose_nsmul_pow`: the binomial expansion around `1`,
   `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
+* `Finset.sum_antidiagonal_choose_mul_pow`: the reindexing `l = k - t` of
+  `∑_{l + r = k + n} C(k, l) aˡ C(e, r)` as `∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
@@ -117,6 +119,27 @@ theorem sum_range_choose_mul_choose_nsmul_pow {R : Type*} [Semiring R] (t : R) (
   refine sum_congr rfl fun j _ ↦ ?_
   rw [Nat.choose_mul (by omega)]
   simp [mul_smul, nsmul_eq_mul, Nat.cast_comm]
+
+/-- Reindexing `l = k - t` of the binomially weighted antidiagonal sum
+`∑_{l + r = k + n} C(k, l) aˡ C(e, r) = ∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`, in any
+semiring. -/
+theorem sum_antidiagonal_choose_mul_pow {R : Type*} [Semiring R] (k n e : ℕ) (a : R) :
+    ∑ lr ∈ antidiagonal (k + n), (k.choose lr.1 : R) * a ^ lr.1 * (e.choose lr.2 : R) =
+      ∑ t ∈ range (k + e + 1), (k.choose t * e.choose (t + n) : ℕ) * a ^ (k - t) := by
+  rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    ← sum_subset (range_subset_range.2 (by omega : k + 1 ≤ k + n + 1)) fun l _ hl ↦ by
+      rw [mem_range, not_lt] at hl
+      rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul, zero_mul],
+    ← sum_subset (range_subset_range.2 (by omega : k + 1 ≤ k + e + 1)) fun t _ ht ↦ by
+      rw [mem_range, not_lt] at ht
+      rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul, Nat.cast_zero, zero_mul],
+    ← sum_range_reflect]
+  refine sum_congr rfl fun t ht ↦ ?_
+  have ht : t ≤ k := Nat.lt_succ_iff.1 (mem_range.1 ht)
+  -- the index of `e.choose` after reflection, a truncated subtraction that needs `t ≤ k`
+  have hidx : k + n - (k - t) = t + n := by omega
+  rw [Nat.add_sub_cancel, hidx,
+    Nat.choose_symm ht, Nat.cast_mul, mul_assoc, mul_assoc, Nat.cast_comm (e.choose (t + n))]
 
 end Finset
 

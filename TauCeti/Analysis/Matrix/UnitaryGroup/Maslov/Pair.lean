@@ -33,6 +33,8 @@ It has the properties of the Robbin–Salamon index of pairs:
   (`Matrix.UnitaryGroup.pairMaslovIndex_symm`);
 * it is antisymmetric, `μ(Λ', Λ) = -μ(Λ, Λ')` (`Matrix.UnitaryGroup.pairMaslovIndex_swap`), so
   `μ(Λ, Λ) = 0`;
+* complex conjugation of both paths negates it
+  (`Matrix.UnitaryGroup.pairMaslovIndex_map_map_star`);
 * it vanishes on pairs whose intersections `Λ t ∩ Λ' t` keep the same dimension, the zero axiom
   (`Matrix.UnitaryGroup.pairMaslovIndex_eq_zero_of_finrank_eq`), and so it is also invariant under
   homotopies whose endpoints move through pairs whose intersections keep the same dimension
@@ -56,6 +58,8 @@ inverse of `(δ t)⁻¹ γ t`.
   of a pair to `ℝⁿ` preserves the dimension of their intersection.
 * `Matrix.UnitaryGroup.pairMaslovIndex_eq_zero_of_finrank_eq`: the zero axiom.
 * `Matrix.UnitaryGroup.pairMaslovIndex_swap`: antisymmetry.
+* `Matrix.UnitaryGroup.pairMaslovIndex_eq_of_coe_eq_submatrix`: reindexing the coordinates of
+  `ℂⁿ` along an equivalence does not change the index.
 
 ## References
 
@@ -165,6 +169,20 @@ theorem pairMaslovIndex_symm {U V U' V' : unitaryGroup n ℂ} (γ : Path U V) (�
   rw [pairMaslovIndex_eq_maslovIndex _ _ (δ.inv.mul γ).symm fun t ↦ by simp, maslovIndex_symm,
     pairMaslovIndex_def]
 
+/-- **Complex conjugation negates the pair index.** Conjugating the entries of both paths of
+frames reflects both paths of Lagrangians by the anti-symplectic involution `z ↦ conj z` of `ℂⁿ`.
+The frames `t ↦ (δ t)⁻¹ γ t` are conjugated as well, which negates their index
+(`Matrix.UnitaryGroup.maslovIndex_map_map_star`). -/
+@[simp]
+theorem pairMaslovIndex_map_map_star {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
+    (δ : Path U' V') :
+    pairMaslovIndex (γ.map continuous_map_star) (δ.map continuous_map_star) =
+      -pairMaslovIndex γ δ := by
+  rw [pairMaslovIndex_eq_maslovIndex _ _ ((δ.inv.mul γ).map continuous_map_star) fun t ↦ ?_,
+    maslovIndex_map_map_star, pairMaslovIndex_def]
+  ext : 1
+  simp [Matrix.mul_apply, star_eq_conjTranspose]
+
 /-- **The direct-sum axiom.** The pair index of the block-diagonal sums of two pairs of paths is
 the sum of their pair indices. -/
 theorem pairMaslovIndex_sum {U V U' V' : unitaryGroup n ℂ} {X Y X' Y' : unitaryGroup m ℂ}
@@ -175,6 +193,20 @@ theorem pairMaslovIndex_sum {U V U' V' : unitaryGroup n ℂ} {X Y X' Y' : unitar
     (((δ₁.inv.mul γ₁).prod (δ₂.inv.mul γ₂)).map continuous_sum) fun t ↦ ?_, maslovIndex_sum,
     pairMaslovIndex_def, pairMaslovIndex_def]
   simp [← map_inv, ← map_mul]
+
+/-- The pair index of two paths of frames does not change when both are reindexed along an
+equivalence `e : m ≃ n` of the index types: reindexing commutes with the products `(δ t)⁻¹ γ t`
+defining the index, and Souriau's index is natural under reindexing. -/
+theorem pairMaslovIndex_eq_of_coe_eq_submatrix {U V U' V' : unitaryGroup n ℂ}
+    {X Y X' Y' : unitaryGroup m ℂ} (γ : Path U V) (δ : Path U' V') (γ' : Path X Y)
+    (δ' : Path X' Y') (e : m ≃ n)
+    (hγ : ∀ t, (γ' t : Matrix m m ℂ) = (γ t : Matrix n n ℂ).submatrix e e)
+    (hδ : ∀ t, (δ' t : Matrix m m ℂ) = (δ t : Matrix n n ℂ).submatrix e e) :
+    pairMaslovIndex γ' δ' = pairMaslovIndex γ δ := by
+  rw [pairMaslovIndex_def, pairMaslovIndex_def]
+  refine maslovIndex_eq_of_coe_eq_submatrix _ _ e fun t ↦ ?_
+  simp only [Path.mul_apply, Path.inv_apply, UnitaryGroup.mul_val, UnitaryGroup.inv_val, hγ, hδ,
+    star_eq_conjTranspose, conjTranspose_submatrix, submatrix_mul_equiv]
 
 /-- **Antisymmetry.** Exchanging the two paths negates the pair index: `μ(Λ', Λ) = -μ(Λ, Λ')`. -/
 theorem pairMaslovIndex_swap {U V U' V' : unitaryGroup n ℂ} (γ : Path U V) (δ : Path U' V') :

@@ -36,6 +36,10 @@ subequivalence is `AntisymmRel CuntzLE`.
   for `x = cfcₙ (fun t ↦ √(f t / t)) b`, and every such `f` is a uniform limit of functions
   vanishing near `0`. In particular the cutdowns `(a - ε)₊ = cfcₙ (fun t ↦ max (t - ε) 0) a`
   satisfy `(a - ε)₊ ≼ a` (`TauCeti.cuntzLE_cfcₙ_max_sub_zero`).
+* Nonnegative multiples satisfy `c • a ≼ a` (`TauCeti.cuntzLE_smul`).
+* `a` and `a²` are mutually subequivalent (`TauCeti.antisymmRel_cuntzLE_mul_self`), and so are
+  `x⋆ x` and `x x⋆` (`TauCeti.antisymmRel_cuntzLE_star_mul_self_mul_star_self`), since
+  `x⋆ x ≼ (x⋆ x)² = x⋆ (x x⋆) x ≼ x x⋆`.
 * The order implies subequivalence: `a ≤ b` gives `a ≼ b` (`TauCeti.CuntzLE.of_le`).
 * Perturbation: `‖a - b‖ < ε` gives `(a - ε)₊ ≼ b`
   (`TauCeti.cuntzLE_cfcₙ_max_sub_zero_of_norm_sub_lt`).
@@ -209,6 +213,39 @@ theorem cuntzLE_cfcₙ_max_sub_zero (a : {a : A // 0 ≤ a}) {ε : ℝ} (hε : 0
     CuntzLE ⟨cfcₙ (fun t : ℝ ↦ max (t - ε) 0) (a : A), cfcₙ_nonneg fun _ _ ↦ le_max_right _ _⟩
       a :=
   cuntzLE_cfcₙ a (fun _ _ ↦ le_max_right _ _) (hf0 := max_eq_right (by linarith))
+
+/-- A nonnegative multiple `c • a` of a positive element `a` is Cuntz subequivalent to `a`. -/
+theorem cuntzLE_smul (a : {a : A // 0 ≤ a}) {c : ℝ} (hc : 0 ≤ c) :
+    CuntzLE ⟨c • (a : A), smul_nonneg hc a.property⟩ a := by
+  convert cuntzLE_cfcₙ a (f := (c * ·)) (fun t ht ↦ mul_nonneg hc
+    (NonnegSpectrumClass.nonneg_of_mem_quasispectrum a.property ht)) using 2
+  exact (cfcₙ_const_mul_id c (a : A)).symm
+
+/-- A positive element `a` and its square `a * a` are mutually Cuntz subequivalent. -/
+theorem antisymmRel_cuntzLE_mul_self (a : {a : A // 0 ≤ a}) :
+    AntisymmRel CuntzLE ⟨(a : A) * a, a.property.isSelfAdjoint.mul_self_nonneg⟩ a := by
+  refine ⟨?_, ?_⟩
+  · convert cuntzLE_cfcₙ a (f := fun t ↦ t * t) (fun t _ ↦ mul_self_nonneg t) using 2
+    rw [cfcₙ_mul (fun t : ℝ ↦ t) (fun t : ℝ ↦ t) (a : A), cfcₙ_id' ℝ (a : A)]
+  · convert cuntzLE_cfcₙ ⟨(a : A) * a, a.property.isSelfAdjoint.mul_self_nonneg⟩ (f := Real.sqrt)
+      (fun t _ ↦ Real.sqrt_nonneg t) using 2
+    rw [← CFC.sqrt_eq_real_sqrt _ a.property.isSelfAdjoint.mul_self_nonneg,
+      CFC.sqrt_mul_self _ a.property]
+
+/-- For every `x`, the positive element `x⋆ x` is Cuntz subequivalent to `x x⋆`. -/
+theorem cuntzLE_star_mul_self_mul_star_self (x : A) :
+    CuntzLE ⟨star x * x, star_mul_self_nonneg x⟩ ⟨x * star x, mul_star_self_nonneg x⟩ := by
+  -- `x⋆ x ≼ (x⋆ x)² = x⋆ (x x⋆) x ≼ x x⋆`.
+  refine (antisymmRel_cuntzLE_mul_self ⟨star x * x, star_mul_self_nonneg x⟩).2.trans ?_
+  convert cuntzLE_star_mul_mul x ⟨x * star x, mul_star_self_nonneg x⟩ using 2
+  simp only [mul_assoc]
+
+/-- For every `x`, the positive elements `x⋆ x` and `x x⋆` are mutually Cuntz subequivalent. -/
+theorem antisymmRel_cuntzLE_star_mul_self_mul_star_self (x : A) :
+    AntisymmRel CuntzLE (⟨star x * x, star_mul_self_nonneg x⟩ : {a : A // 0 ≤ a})
+      ⟨x * star x, mul_star_self_nonneg x⟩ := by
+  refine ⟨cuntzLE_star_mul_self_mul_star_self x, ?_⟩
+  convert cuntzLE_star_mul_self_mul_star_self (star x) using 2 <;> simp
 
 /-- **Order implies subequivalence**: if `a ≤ b` then `a` is Cuntz subequivalent to `b`. -/
 theorem CuntzLE.of_le {a b : {a : A // 0 ≤ a}} (h : a ≤ b) : CuntzLE a b := by

@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Integral
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.MellinTransform.Beta
@@ -80,6 +81,8 @@ the integral sign.
   integrable for `y > 0` when `VerticalIntegrable f σ`.
 * `Complex.VerticalIntegrable.integrable_two_pi_mul`: a vertical-line integrable function stays
   integrable after the reparametrization `y ↦ 2πy` of the line.
+* `Complex.verticalIntegrable_inv_sub_pow`: `(s - c)^{-m}` is integrable on the vertical line
+  `Re s = σ` for `m ≥ 2` and `σ ≠ Re c`.
 * `TauCeti.mellinInv_congr_ae`: the Mellin inverse depends only on the integrand almost everywhere
   on the vertical line of integration.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
@@ -163,6 +166,22 @@ theorem VerticalIntegrable.integrable_two_pi_mul {E : Type*} [NormedAddCommGroup
     Integrable fun y : ℝ ↦ G (σ + 2 * π * y * I) :=
   (hG.comp_mul_left' (by positivity : (2 * π : ℝ) ≠ 0)).congr
     (Eventually.of_forall fun y ↦ by simp [mul_assoc])
+
+/-- For `m ≥ 2` and `σ ≠ Re c`, the function `s ↦ (s - c)^{-m}` is integrable on the vertical
+line `Re s = σ`. -/
+theorem verticalIntegrable_inv_sub_pow {c : ℂ} {m : ℕ} (hm : 2 ≤ m) {σ : ℝ} (hσ : σ ≠ c.re) :
+    VerticalIntegrable (fun s : ℂ ↦ ((s - c) ^ m)⁻¹) σ := by
+  have hσ' : σ - c.re ≠ 0 := sub_ne_zero.mpr hσ
+  have hshift (y : ℝ) : (σ : ℂ) + y * I - c = ((σ - c.re : ℝ) : ℂ) + ((y - c.im : ℝ) : ℂ) * I := by
+    apply Complex.ext <;> simp
+  have hne (y : ℝ) : (σ : ℂ) + y * I - c ≠ 0 := fun h ↦ hσ' (by simpa using congrArg re h)
+  have hint := (integrable_norm_add_mul_I_rpow_neg (a := (m : ℝ)) (by exact_mod_cast hm)
+    hσ').comp_sub_right c.im
+  refine hint.mono' ?_ (.of_forall fun y ↦ ?_)
+  · exact ((by fun_prop : Continuous fun y : ℝ ↦ ((σ : ℂ) + y * I - c) ^ m).inv₀
+      fun y ↦ pow_ne_zero _ (hne y)).aestronglyMeasurable
+  · dsimp only
+    rw [hshift, norm_inv, norm_pow, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast]
 
 end Complex
 

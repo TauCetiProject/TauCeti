@@ -22,6 +22,9 @@ Pulling a flat form back along a preferred chart and reading it in the same char
 flat form on the chart target, which is how flat constructions in a chart are moved to the
 manifold; conversely, evaluating a form `φ` on the chart source agrees with evaluating
 `φ.inChartAt α` on `mvfderiv I (extChartAt I α)` (`TauCeti.RoughForm.apply_eq_inChartAt_mvfderiv`).
+Along a map `f` from a normed space, continuous at `x`, this reads `φ` at `f x` on the derivatives
+of `f` as `φ.inChartAt α` on the derivatives of `extChartAt I α ∘ f`
+(`TauCeti.RoughForm.inChartAt_apply_fderiv_extChartAt_comp`).
 On the interior of the model range, the coordinate expression is the pullback along the inverse
 chart (`TauCeti.RoughForm.mpullback_extChartAt_symm_eq_inChartAt`).
 Near time `t`, the pullback along a family of maps which sends `y` into the chart at `y` at time `t`
@@ -255,6 +258,17 @@ theorem apply_eq_inChartAt_mvfderiv (φ : RoughForm I M F k) {α x : M}
   rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply]
+
+/-- **A form read in a chart, along a map.** Let `f : V → M` be continuous at `x`, with `f x` in
+the source of the preferred chart `e` at `α`. Then the form `φ` read in that chart, evaluated at
+`e (f x)` on the derivatives of `e ∘ f`, is `φ` evaluated at `f x` on the derivatives of `f`. -/
+theorem inChartAt_apply_fderiv_extChartAt_comp {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (φ : RoughForm I M F k) (α : M) {f : V → M} {x : V}
+    (hf : ContinuousAt f x) (hx : f x ∈ (extChartAt I α).source) (v : Fin k → V) :
+    φ.inChartAt α (extChartAt I α (f x)) (fun i ↦ fderiv ℝ (extChartAt I α ∘ f) x (v i)) =
+      φ (f x) (fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)) := by
+  rw [funext fun i ↦ hf.fderiv_extChartAt_comp_apply hx (v i)]
+  exact (φ.apply_eq_inChartAt_mvfderiv hx _).symm
 
 end TauCeti.RoughForm
 

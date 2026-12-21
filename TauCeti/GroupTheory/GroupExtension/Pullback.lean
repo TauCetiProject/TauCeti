@@ -24,6 +24,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   `G × E`.
 * `GroupExtension.pullback S q`: the pulled-back extension `1 → N → G ×_Q E → G → 1`.
 * `GroupExtension.pullbackSnd S q`: the projection of the fibre product to `E`, covering `q`.
+* `GroupExtension.pullbackSubgroupProdInl`: for a second extension `T` of `Q`, the inclusion of the
+  product of the two kernels into the fibre product of the two projections.
 * `GroupExtension.pullbackSectionComap`: a section of the pullback along `q`, read along
   `f : G' →* G`, as a section of the pullback along `q.comp f`.
 
@@ -34,6 +36,7 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
 * `GroupExtension.pullbackSplittingEquiv`: splittings of the pullback are the homomorphisms
   `ℓ : G →* E` with `S.rightHom ∘ ℓ = q`.
 * `GroupExtension.nonempty_splitting_pullback_iff`: the pullback splits exactly when `q` lifts.
+* `GroupExtension.InducesAction.pullback`: the pullback induces the action through `q`.
 * `GroupExtension.range_pullback_inl_le_center`: the pullback of a central extension is central.
 -/
 
@@ -110,6 +113,39 @@ theorem rightHom_comp_pullbackSnd :
 theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl := by
   ext n
   rfl
+
+/-- For a second extension `T : GroupExtension N' E' Q`, the inclusion
+`(n', n) ↦ (T.inl n', S.inl n)` of the product of the two kernels into the fibre product
+`E' ×_Q E` of the two projections. -/
+def pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' Q) :
+    N' × N →* S.pullbackSubgroup T.rightHom :=
+  (T.inl.prodMap S.inl).codRestrict _ fun p => by simp [rightHom_inl]
+
+@[simp]
+theorem coe_pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E']
+    (T : GroupExtension N' E' Q) (p : N' × N) :
+    (S.pullbackSubgroupProdInl T p : E' × E) = (T.inl p.1, S.inl p.2) :=
+  (rfl)
+
+/-- If an extension induces an action of `Q` on its kernel, then its pullback along `q : G →* Q`
+induces the action of `G` through `q`. -/
+theorem InducesAction.pullback {S : GroupExtension N E Q} [MulDistribMulAction Q N]
+    (hact : S.InducesAction) (q : G →* Q) :
+    letI := MulDistribMulAction.compHom N q
+    (S.pullback q).InducesAction := by
+  let := MulDistribMulAction.compHom N q
+  rw [inducesAction_iff]
+  intro x n
+  -- The element `g` of `G` acts as `q g`, by the definition of `MulDistribMulAction.compHom`.
+  have h : (S.pullback q).rightHom x • n = S.conjAct x.val.2 n := by
+    rw [pullback_rightHom_apply]
+    exact (congrArg (· • n) ((S.mem_pullbackSubgroup q).1 x.property)).trans
+      (S.inducesAction_iff.1 hact _ n).symm
+  apply (S.pullback q).inl_injective
+  rw [inl_conjAct_comm, h]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp
+  · simp [inl_conjAct_comm]
 
 section Comparison
 
@@ -203,5 +239,27 @@ theorem range_pullback_inl_le_center (hS : S.inl.range ≤ Subgroup.center E) :
   refine Subgroup.mem_center_iff.2 fun x => Subtype.ext (Prod.ext ?_ ?_)
   · simp
   · exact Subgroup.mem_center_iff.1 (hS ⟨n, rfl⟩) (x : G × E).2
+
+section SectionComap
+
+variable {M E Q G G' : Type*} [Group M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+variable [MulDistribMulAction G M] [MulDistribMulAction G' M]
+
+/-- If the pullbacks of an extension along `q` and along `q.comp f` induce the actions of `G` and of
+`G'` on the kernel, then `G'` acts through `f`. -/
+theorem smul_eq_smul_of_inducesAction_pullback (hact : (S.pullback q).InducesAction)
+    (hact' : (S.pullback (q.comp f)).InducesAction) (g : G') (m : M) : g • m = f g • m := by
+  let σ := (S.pullback q).surjInvRightHom
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    ((S.pullbackSectionComap q f σ).inl_smul hact' g m)
+  have h₂ := congrArg (S.pullbackSnd q) (σ.inl_smul hact (f g) m)
+  simp only [map_mul, map_inv, ← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+end SectionComap
 
 end GroupExtension

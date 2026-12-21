@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Plumbing.Cube.Sublevel
 public import TauCeti.LowDimTopology.Plumbing.OneVertex
 public import TauCeti.LowDimTopology.Plumbing.Signed.Differential
 
@@ -74,6 +75,8 @@ domain and is not claimed here.
 * `TauCeti.PlumbingGraph.genusCubeWeight_le_iff`: the cube weight is the largest of the weight of
   its base point and of the weights of its edges.
 * `TauCeti.PlumbingGraph.isFaceMonotone_genusCubeWeight`: faces weigh at most the cube.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_genusCubeWeight_le`: on a
+  negative-definite plumbing the sublevel sets of the genus-corrected weights are finite.
 * `TauCeti.PlumbingGraph.genusLatticeDifferential_comp_self`: the differential squares to zero.
 * `TauCeti.PlumbingGraph.genusLatticeDifferential_mapRange`: naturality in the coefficient ring.
 * `TauCeti.PlumbingGraph.genusCubeWeight_zero` and
@@ -280,6 +283,15 @@ theorem plumbingCube_characteristicWeight_le_genusCubeWeight (C : PlumbingCube V
   refine P.characteristicCubeWeight_le k fun y hy => ?_
   obtain ⟨T, hT, rfl⟩ := (mem_cubeVertices _ _ _).1 hy
   exact P.characteristicWeight_cubeVertex_le_genusCubeWeight k g hT
+
+/-- **Némethi's finiteness condition** for the genus-corrected weights: on a negative-definite
+plumbing only finitely many cubes weigh at most `n`, since the genus-corrected weight of a cube is
+at least its characteristic weight. So every sublevel set `S_n` is a finite cube complex. -/
+theorem IsNegativeDefinite.finite_setOfPred_genusCubeWeight_le (h : P.IsNegativeDefinite) (n : ℤ) :
+    {C : PlumbingCube V | P.genusCubeWeight k g C ≤ n}.Finite :=
+  (P.finite_characteristicCubeWeightSublevel h k n).subset fun C hC =>
+    (P.mem_characteristicCubeWeightSublevel k n C).mpr
+      ((P.plumbingCube_characteristicWeight_le_genusCubeWeight k g C).trans hC)
 
 /-- In genus zero the genus-corrected cube weight is the characteristic cube weight, the largest
 weight of the vertices. -/

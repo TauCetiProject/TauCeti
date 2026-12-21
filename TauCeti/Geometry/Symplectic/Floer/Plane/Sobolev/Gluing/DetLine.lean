@@ -70,15 +70,9 @@ open StripSobolev ContinuousLinearMap
 -- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
 attribute [local instance] finiteDimensional_ker_coprod
 
-variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
-  [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
-  [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
-  {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ)))}
-  {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
-  [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
-    (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker]
-  [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+-- The theorems below take their parameters as binders rather than from `variable`: the check for
+-- unused section variables walks the whole proof term once per section variable, without sharing,
+-- which on these proofs took minutes.
 
 /-- **For long necks the glued orientation at the end of a PSS plane does not depend on the right
 inverse.** Let `D` be a first-order operator on the plane, realized from `W^{1,2}(ℂ, V)` to
@@ -95,6 +89,15 @@ the gluing isomorphisms `det D ⊗ det D_N ≃ det D'`
 (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) that they induce differ by a positive
 factor. -/
 theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
+    {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
+    [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
+    [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ)))}
+    {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
+      (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
     (hM : MemLp M ∞ (volume.restrict (univ : Set (ℝ × ℝ)))) (hN : MemLp N ∞ stripMeasure)
     {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (realChart positive.cylindricalEndLift (s, t))).comp
@@ -145,7 +148,9 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
               t, endLiftBandChart.endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
                 c • endLiftBandChart.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
-  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+  have hb : endBandCoord = fun z ↦ ((endLiftCoord z).1, Int.fract (endLiftCoord z).2) :=
+    funext endBandCoord_apply
+  have h :=
     endLiftBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
       continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
       (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
@@ -154,11 +159,8 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG
       (by simpa only [endLiftBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
-
-variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
-  [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₁'] [FiniteDimensional ℝ S₂']
-  {ι₁' : S₁' →L[ℝ] Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ)))}
-  {ι₂' : S₂' →L[ℝ] Lp W 2 stripMeasure}
+  rw [endLiftBandChart_chart, endLiftBandChart_bandCoord, hb] at h
+  exact h
 
 /-- **For long necks the glued orientation at the end of a PSS plane does not depend on the
 stabilizers.** In the setting of
@@ -173,6 +175,19 @@ second choice, the gluing maps along `Q` and `Q'` are isomorphisms, and the glui
 `det D'` glued from orientations of `det D` and `det D_N` depends neither on the stabilizers nor on
 the right inverses. -/
 theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
+    {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
+    [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
+    [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ)))}
+    {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
+      (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
+    [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₁'] [FiniteDimensional ℝ S₂']
+    {ι₁' : S₁' →L[ℝ] Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ)))}
+    {ι₂' : S₂' →L[ℝ] Lp W 2 stripMeasure}
     (hM : MemLp M ∞ (volume.restrict (univ : Set (ℝ × ℝ))))
     (hN : MemLp N ∞ stripMeasure) {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (realChart positive.cylindricalEndLift (s, t))).comp
@@ -241,7 +256,9 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
               t, endLiftBandChart.endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
                 c • endLiftBandChart.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
-  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+  have hb : endBandCoord = fun z ↦ ((endLiftCoord z).1, Int.fract (endLiftCoord z).2) :=
+    funext endBandCoord_apply
+  have h :=
     endLiftBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
       continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
       (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
@@ -252,5 +269,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
       (by simpa only [endLiftBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂
       (by simpa only [endLiftBandChart_bandCoord, endBandCoord_apply] using hι₁') hι₂'
       hQ₁ hQ₂ hQ₁' hQ₂' B C
+  rw [endLiftBandChart_chart, endLiftBandChart_bandCoord, hb] at h
+  exact h
 
 end TauCeti.Floer.PSSPlane

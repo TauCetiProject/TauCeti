@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 import TauCeti.GroupTheory.DoubleCoset.Finite
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Products of character sums over different subgroups
@@ -174,7 +175,7 @@ theorem ringInverse_natCard_smul_subgroupCharSum_mul {A B W : Subgroup G} [Finty
       have hle : A ⊓ B ≤ W := inf_le_left.trans <| SetLike.coe_subset_coe.1 <|
         h ▸ Set.subset_mul_left (A : Set G) B.one_mem
       have hW : ¬IsUnit (Nat.card W : k) := fun hW ↦
-        hd (isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.card_dvd_of_le hle)) hW)
+        hd (isUnit_natCard_of_le hle hW)
       rw [Ring.inverse_non_unit _ hd, Ring.inverse_non_unit _ hW, zero_mul, zero_mul]
   rw [smul_mul_smul_comm, subgroupCharSum_mul_subgroupCharSum χ h, ← Nat.cast_smul_eq_nsmul k,
     smul_smul, hscalar]
@@ -213,6 +214,24 @@ theorem groupAlgebraSubgroupAverage_mul_groupAlgebraSubgroupAverage {A B W : Sub
       groupAlgebraSubgroupAverage k W := by
   simpa only [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum] using
     ringInverse_natCard_smul_subgroupCharSum_mul (1 : G →* k) h
+
+variable {H K : Subgroup G} [Fintype H] [Fintype K]
+
+/-- Averaging over the smaller subgroup first leaves the larger average unchanged. -/
+theorem groupAlgebraSubgroupAverage_mul_of_le (h : H ≤ K) :
+    groupAlgebraSubgroupAverage k K * groupAlgebraSubgroupAverage k H =
+      groupAlgebraSubgroupAverage k K := by
+  apply groupAlgebraSubgroupAverage_mul_groupAlgebraSubgroupAverage
+  rw [← Subgroup.coe_mul_of_right_le_normalizer_left K H (h.trans K.le_normalizer),
+    sup_eq_left.mpr h]
+
+/-- The larger average also absorbs the smaller average on the left. -/
+theorem mul_groupAlgebraSubgroupAverage_of_le (h : H ≤ K) :
+    groupAlgebraSubgroupAverage k H * groupAlgebraSubgroupAverage k K =
+      groupAlgebraSubgroupAverage k K := by
+  apply groupAlgebraSubgroupAverage_mul_groupAlgebraSubgroupAverage
+  rw [← Subgroup.coe_mul_of_left_le_normalizer_right H K (h.trans K.le_normalizer),
+    sup_eq_right.mpr h]
 
 variable {k} in
 /-- **Betweenness for subgroup averages.** If a finite subgroup `W` whose order is a unit of `k`

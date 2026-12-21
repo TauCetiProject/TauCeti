@@ -33,7 +33,10 @@ Then `Ψ` can be corrected to a partial diffeomorphism `φ` which agrees with `�
 (`PartialDiffeomorph.exists_eqOn_mpullback_eq_smul`). At the points `x` of `S` the multiple is
 exactly `c x`, so `φ` induces multiplication by `c` on the contact lines along `S`. On the source
 of `Ψ` the forms `α` and `Ψ^* β` agree to first order on the contact hyperplanes along `S` up to
-the factor `c`, so relative Gray stability for such forms
+the factor `c`
+(`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul` and
+`TauCeti.SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul`), so relative Gray
+stability for such forms
 (`TauCeti.SmoothForm.exists_partialDiffeomorph_mpullback_eq_smul_of_eq_smul`) gives a partial
 diffeomorphism `Θ` fixing `S` with `Θ^* Ψ^* β` a positive multiple of `α`, and `φ = Ψ ∘ Θ`.
 Conversely, if a partial diffeomorphism pulls `β` back to `h α` for a pointwise multiplier `h`, then
@@ -98,8 +101,10 @@ variable {E F H G M N : Type*}
   {K : ModelWithCorners ℝ F G} [TopologicalSpace M] [ChartedSpace H M]
   [TopologicalSpace N] [ChartedSpace G N]
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
-  [IsManifold K ∞ N] {α : TauCeti.SmoothForm I M ℝ 1} {β : TauCeti.SmoothForm K N ℝ 1}
+variable [IsManifold I ∞ M] [IsManifold K ∞ N] {α : TauCeti.SmoothForm I M ℝ 1}
+  {β : TauCeti.SmoothForm K N ℝ 1}
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
 namespace PartialDiffeomorph
 
@@ -133,29 +138,14 @@ theorem exists_eqOn_mpullback_eq_smul (Ψ : PartialDiffeomorph I K M N ∞) {S :
     Ψ.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun z ↦ z.property
   set α₀ := SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal α
   set α₁ := SmoothForm.mpullback _ hΨU β
-  -- As rough forms on `U`, `α₁` is the restriction of the rough form `Ψ^* β` on `M`.
-  have hα₁ : α₁.val = mpullback I I (Subtype.val : U → M) (mpullback I K Ψ β.val) :=
-    funext fun z ↦ (SmoothForm.coe_mpullback_comp_subtypeVal_apply hΨU β z).trans
-      (mpullback_subtype_val_apply _ z).symm
   obtain ⟨Θ, hsrc, -, hfix, hΘ, hΘS⟩ :=
     SmoothForm.exists_partialDiffeomorph_mpullback_eq_smul_of_eq_smul (α₀ := α₀) (α₁ := α₁)
       (K := Subtype.val ⁻¹' S) (c := c ∘ Subtype.val)
       (fun z hz ↦ (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α z).2 (hα z hz))
       (fun z hz ↦ hc z hz)
-      (fun z hz ↦ by
-        rw [hα₁, mpullback_subtype_val_apply, SmoothForm.coe_mpullback_subtype_val_apply]
-        ext u
-        have hu : u = ![u 0] := funext fun j ↦ by rw [Subsingleton.elim j 0]; rfl
-        rw [hu, mpullback_apply_one, hβ z hz]
-        -- Both sides are `c z * α_z (u 0)`, read on the tangent spaces of `U` and of `M`.
-        rfl)
-      fun z hz v hv w hw ↦ by
-        have hα₀ : α₀.val z = α.val z := SmoothForm.coe_mpullback_subtype_val_apply α z
-        rw [RoughForm.mem_ker, hα₀] at hv hw
-        rw [SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two,
-          SmoothForm.mextDeriv_mpullback_apply_two]
-        simpa only [Manifold.mfderiv_subtype_val_apply, Function.comp_apply] using
-          hdβ z hz v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
+      (fun z hz ↦ SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul hΨU (hβ z hz))
+      fun z hz _ hv _ hw ↦
+        SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul hΨU (hdβ z hz) hv hw
   -- Read `Θ` in `M`, and correct `Ψ` to `φ = Ψ ∘ Θ`.
   obtain ⟨φ, hφS, hφΨ, hφ⟩ :=
     Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) hS Θ hsrc hfix
@@ -168,10 +158,10 @@ theorem exists_eqOn_mpullback_eq_smul (Ψ : PartialDiffeomorph I K M N ∞) {S :
     rw [hφy, ← SmoothForm.coe_mpullback _ hΨU]
     exact hΘy.trans (congrArg (h • ·) (SmoothForm.coe_mpullback_subtype_val_apply α y))
   refine ⟨φ, hφS, hφΨ, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · obtain ⟨y, hy, rfl, hφy⟩ := hφ x hx
+  · obtain ⟨y, hy, rfl, hφy, -⟩ := hφ x hx
     obtain ⟨h, hh, hΘy⟩ := hΘ y hy
     exact ⟨h, hh, hread (hφy β.val) hΘy⟩
-  · obtain ⟨y, -, rfl, hφy⟩ := hφ x (hφS hx)
+  · obtain ⟨y, -, rfl, hφy, -⟩ := hφ x (hφS hx)
     exact hread (hφy β.val) (hΘS y hx)
 
 end PartialDiffeomorph

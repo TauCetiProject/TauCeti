@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Rat
-public import Mathlib.Algebra.Polynomial.BigOperators
-public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.Algebra.Polynomial.Smeval
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -41,6 +36,12 @@ the expansion about `1`,
 (`Polynomial.eval_one_add_gegenbauer`), the Taylor expansion of `C_n^{(λ)}` at `1`, which is the
 hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)` with the
 Pochhammer symbols multiplied out.
+
+The comparison with symmetric Jacobi polynomials
+(`Polynomial.ascPochhammer_smeval_smul_gegenbauer`, DLMF 18.7.1) holds even when the
+normalizing factors are zero divisors. As in `Polynomial.jacobi_succ_contiguous_right`,
+we compare derivatives and values at `1`. Over a field, `Polynomial.gegenbauer_eq_smul_jacobi`
+gives the usual quotient whenever the denominator is nonzero.
 
 Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum),
 Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.19 (the derivative)
@@ -344,5 +345,61 @@ theorem eval_one_add_gegenbauer (lam u : R) (n : ℕ) :
     Nat.sub_add_cancel hkn, eval_smul, eval_mul, eval_C, eval_one_gegenbauer]
   simp only [Algebra.smul_def, map_mul, one_div, mul_inv, mul_add]
   ring
+
+/-- The Gegenbauer–Jacobi identity (DLMF 18.7.1) with the denominator cleared.
+It holds over every commutative rational algebra, including at degenerate parameters. -/
+theorem ascPochhammer_smeval_smul_gegenbauer (lam : R) (n : ℕ) :
+    (ascPochhammer R n).smeval (lam + algebraMap ℚ R (1 / 2)) • gegenbauer lam n =
+      (ascPochhammer R n).smeval (2 * lam) •
+        jacobi (lam - algebraMap ℚ R (1 / 2)) (lam - algebraMap ℚ R (1 / 2)) n := by
+  have : HasUniqueDiv R := .of_module_rat R
+  let h := algebraMap ℚ R (1 / 2)
+  have hh : 2 * h = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  simp only [← eval_eq_smeval]
+  induction n generalizing lam with
+  | zero => simp
+  | succ n ih =>
+    have hshift : lam - h + 1 = lam + h := by linear_combination -hh
+    refine eq_of_derivative_eq_of_eval_eq 1 ?_ ?_
+    · -- Absorb the Jacobi derivative factor into (2λ)_{n+1}, then split off
+      -- the first two factors of (2λ)_{n+2} to shift λ to λ + 1.
+      have hscale : (ascPochhammer R (n + 1)).eval (2 * lam) *
+          (h * (n + (lam - h) + (lam - h) + 2)) =
+          (lam + h) * (2 * lam) * (ascPochhammer R n).eval (2 * (lam + 1)) := by
+        have harg : n + (lam - h) + (lam - h) + 2 = 2 * lam + ((n + 1 : ℕ) : R) := by
+          push_cast
+          linear_combination -hh
+        have htwo : 2 * (lam + 1) = 2 * lam + 1 + 1 := by ring
+        have hhalf : (2 * lam + 1) * h = lam + h := by linear_combination lam * hh
+        have hpoch := (ascPochhammer_eval_succ (n + 1) (2 * lam)).symm
+        rw [ascPochhammer_succ_eval_left n (2 * lam + 1)] at hpoch
+        rw [harg, htwo]
+        linear_combination h * hpoch +
+          (2 * lam) * (ascPochhammer R n).eval (2 * lam + 1 + 1) * hhalf
+      have hrec := ih (lam + 1)
+      rw [← add_right_comm lam h 1, ← sub_add_eq_add_sub] at hrec
+      simp only [derivative_smul, derivative_gegenbauer, derivative_jacobi, ← smul_eq_C_mul,
+        Algebra.smul_def (1 / 2 : ℚ), Polynomial.algebraMap_apply]
+      rw [ascPochhammer_succ_eval_left n (lam + h), mul_smul]
+      rw [smul_comm _ (2 * lam), hrec]
+      simp only [smul_smul]
+      congr 1
+      linear_combination -hscale
+    · rw [eval_smul, eval_smul, eval_one_gegenbauer, eval_one_jacobi, hshift]
+      simp only [eval_eq_smeval, smul_eq_mul, Algebra.smul_def]
+      ring
+
+/-- The Gegenbauer polynomial as a multiple of the symmetric Jacobi polynomial over a
+field of characteristic zero, provided the normalizing denominator is nonzero. -/
+theorem gegenbauer_eq_smul_jacobi {K : Type*} [Field K] [CharZero K] (lam : K) (n : ℕ)
+    (hne : (ascPochhammer K n).eval (lam + 1 / 2) ≠ 0) :
+    gegenbauer lam n =
+      ((ascPochhammer K n).eval (2 * lam) / (ascPochhammer K n).eval (lam + 1 / 2)) •
+        jacobi (lam - 1 / 2) (lam - 1 / 2) n := by
+  rw [div_eq_inv_mul, mul_smul, eq_inv_smul_iff₀ hne]
+  simpa only [← eval_eq_smeval, map_div₀, map_one, map_ofNat] using
+    ascPochhammer_smeval_smul_gegenbauer lam n
 
 end Polynomial

@@ -7,7 +7,6 @@ module
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Int.MulPred
-public import TauCeti.LowDimTopology.Plumbing.Cube.Option
 public import TauCeti.LowDimTopology.Plumbing.BlowUp
 public import TauCeti.LowDimTopology.Plumbing.Weight.Sublevel
 
@@ -49,9 +48,10 @@ this is the first Neumann-invariance statement for the lattice-homology data.
 The weight formula also holds at an arbitrary lattice point `y` of the blow-up, whose exceptional
 multiplicity is `s = y none - y v`. For the exceptional value `ε = 2 m + 1`, the term
 `s * (s - 2 m - 1)` is convex in `s` and minimal, equal to `-m (m + 1)`, exactly at `s = m` and
-`s = m + 1`; so the blown-up weight is at least the old weight minus `m (m + 1) / 2`, at lattice
-points and on cubes. These bounds are the weight input of the blow-up invariance of lattice
-homology, proved in `TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance`.
+`s = m + 1`; so the blown-up weight is at least the old weight minus `m (m + 1) / 2`. This bound
+is the weight input of the blow-up invariance of lattice homology, proved in
+`TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance`; on cubes it follows from
+`TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_add`.
 
 ## Main results
 
@@ -63,10 +63,8 @@ homology, proved in `TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance`.
   is larger.
 * `TauCeti.PlumbingGraph.two_mul_characteristicWeight_blowUpVertex`: the weight formula at an
   arbitrary lattice point of the blow-up.
-* `TauCeti.PlumbingGraph.characteristicWeight_le_blowUpVertex_add` and
-  `TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex_add`: for the exceptional
-  value `2 m + 1`, the blown-up weight is at least the old one minus `m (m + 1) / 2`, at lattice
-  points and on cubes.
+* `TauCeti.PlumbingGraph.characteristicWeight_le_blowUpVertex_add`: for the exceptional value
+  `2 m + 1`, the blown-up weight is at least the old one minus `m (m + 1) / 2`.
 * `TauCeti.PlumbingGraph.sInfCharacteristicWeight_blowUpCharacteristic` and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_canonicalCharacteristic_blowUpVertex`: the
   infimum of the characteristic weights is unchanged by the blow-up move; for negative-definite
@@ -197,28 +195,6 @@ theorem characteristicWeight_le_blowUpVertex_add (k : P.characteristicVectors) (
   have h := P.two_mul_characteristicWeight_blowUpVertex v k _ (odd_two_mul_add_one m) y
   have hm := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self m)
   nlinarith [Int.zero_le_mul_sub_one (y none - y (some v) - m)]
-
-/-- Forgetting the exceptional coordinate raises a cube's characteristic weight by at most
-`m (m + 1) / 2`, for the characteristic covector with exceptional value `2 m + 1`; for the
-exceptional values `±1` it does not raise it. This includes cubes containing the exceptional
-direction. -/
-theorem characteristicWeight_dropNone_le_blowUpVertex_add (k : P.characteristicVectors) (m : ℤ)
-    (C : PlumbingCube (Option V)) :
-    PlumbingCube.characteristicWeight P k C.dropNone ≤
-      PlumbingCube.characteristicWeight (P.blowUpVertex v)
-        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) C + m * (m + 1) / 2 := by
-  classical
-  rw [PlumbingCube.characteristicWeight_def]
-  apply P.characteristicCubeWeight_le k
-  intro z hz
-  have hz' : z ∈ C.dropNone.vertices := by
-    simpa only [PlumbingCube.vertices_def] using hz
-  rw [PlumbingCube.vertices_dropNone, Finset.mem_image] at hz'
-  obtain ⟨y, hy, rfl⟩ := hz'
-  refine (P.characteristicWeight_le_blowUpVertex_add v k m y).trans (add_le_add_left ?_ _)
-  simpa only [PlumbingCube.characteristicWeight_def] using
-    (P.blowUpVertex v).characteristicWeight_le_characteristicCubeWeight _
-      (by simpa only [PlumbingCube.vertices_def] using hy)
 
 /-- **The infimum of the characteristic weight is a blow-up invariant.** For a characteristic
 covector carrying a unit on the exceptional class, the infimum of the characteristic weight of

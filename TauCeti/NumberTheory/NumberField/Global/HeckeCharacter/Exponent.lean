@@ -116,7 +116,7 @@ theorem idealInfinityType_baseChange {L : Type*} [Field L] [NumberField L] [Alge
 monomial of the ideal exponent, without any real positivity condition. -/
 theorem idealCharacter_apply_toPrincipalIdeal_eq_embeddingCharacter_idealInfinityType
     [IsTotallyComplex K] (hχ : χ.IsAlgebraic) (x : Kˣ)
-    (hx : IsCongrOne (Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot) x) :
+    (hx : IsCongrOne χ.conductorModulus x) :
     χ.idealCharacter ⟨toPrincipalIdeal (𝓞 K) K x, hx.toPrincipalIdeal_mem_idealsPrimeTo⟩ =
       (χ.idealInfinityType hχ).embeddingCharacter x := by
   rw [χ.idealCharacter_apply_toPrincipalIdeal_eq_embeddingCharacter_inv _

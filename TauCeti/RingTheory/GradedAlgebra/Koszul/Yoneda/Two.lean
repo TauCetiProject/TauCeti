@@ -34,7 +34,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading
 
 open CategoryTheory CategoryTheory.Abelian GradedModuleCat RelativeQuadraticAlgebra
-open scoped FirstLetter BimoduleRightDual
+open scoped DegreeZeroRight BimoduleRightDual
 
 universe w u v
 

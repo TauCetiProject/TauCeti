@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
 # Ladder relations for the Hermite functions
@@ -35,6 +36,13 @@ ladder operators `TauCeti.hermiteAnnihilationCLM` and `TauCeti.hermiteCreationCL
 
 The `n = 0` boundary is covered by the `√(n/2) = 0` coefficient, which annihilates the (Nat-clamped)
 `ψ_{n-1}` term, so the relations hold uniformly for all `n : ℕ`.
+
+Summed over `k < n`, the position relation telescopes to the **Christoffel–Darboux formula**
+`TauCeti.sub_mul_sum_hermiteFunction_mul`:
+`(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n/2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`.
+Summed the same way, the derivative relation telescopes along the diagonal
+(`TauCeti.hasDerivAt_sum_hermiteFunction_add_mul`):
+`d/dz ∑_{k<n} ψₖ(x + z) ψₖ(y + z) = -√(n/2) (ψ_{n-1}(x + z) ψₙ(y + z) + ψₙ(x + z) ψ_{n-1}(y + z))`.
 -/
 
 public section
@@ -200,5 +208,41 @@ theorem mul_sub_deriv_hermiteFunction (n : ℕ) (x : ℝ) :
       = Real.sqrt (2 * ((n : ℝ) + 1)) * hermiteFunction (n + 1) x := by
   rw [mul_hermiteFunction, deriv_hermiteFunction, ← two_mul_sqrt_half ((n : ℝ) + 1)]
   ring
+
+/-- **The Christoffel–Darboux formula for the Hermite functions** (Anderson–Guionnet–Zeitouni,
+Lemma 3.2.7): `(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n / 2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`. -/
+theorem sub_mul_sum_hermiteFunction_mul (n : ℕ) (x y : ℝ) :
+    (x - y) * ∑ k ∈ Finset.range n, hermiteFunction k x * hermiteFunction k y =
+      Real.sqrt ((n : ℝ) / 2) * (hermiteFunction n x * hermiteFunction (n - 1) y -
+        hermiteFunction (n - 1) x * hermiteFunction n y) := by
+  rcases n with _ | n
+  · simp
+  have h := christoffelDarboux_of_recurrence hermiteFunction (fun k ↦ Real.sqrt ((k : ℝ) / 2))
+    (fun _ ↦ 0) (fun _ ↦ 1) (by simp)
+    (fun k z ↦ by push_cast; linear_combination -mul_hermiteFunction k z) n x y
+  simpa using h
+
+/-- **Derivative of the Hermite kernel along the diagonal.** The derivative of
+`z ↦ ∑_{k<n} ψₖ(x + z) ψₖ(y + z)` telescopes by the ladder relation
+`TauCeti.hasDerivAt_hermiteFunction` to
+`-√(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z))`. -/
+theorem hasDerivAt_sum_hermiteFunction_add_mul (n : ℕ) (x y z : ℝ) :
+    HasDerivAt
+      (fun z => ∑ k ∈ Finset.range n, hermiteFunction k (x + z) * hermiteFunction k (y + z))
+      (-(Real.sqrt ((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) * hermiteFunction n (y + z) +
+        hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)))) z := by
+  have hd (k : ℕ) := ((hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z).mul
+    ((hasDerivAt_hermiteFunction k (y + z)).comp_const_add y z)
+  refine (HasDerivAt.fun_sum fun k _ => hd k).congr_deriv ?_
+  set T : ℕ → ℝ := fun k => Real.sqrt ((k : ℝ) / 2) * (hermiteFunction (k - 1) (x + z) *
+    hermiteFunction k (y + z) + hermiteFunction k (x + z) * hermiteFunction (k - 1) (y + z))
+  have hT (k : ℕ) : (Real.sqrt ((k : ℝ) / 2) * hermiteFunction (k - 1) (x + z) -
+      Real.sqrt (((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (x + z)) * hermiteFunction k (y + z) +
+      hermiteFunction k (x + z) * (Real.sqrt ((k : ℝ) / 2) * hermiteFunction (k - 1) (y + z) -
+      Real.sqrt (((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (y + z)) = T k - T (k + 1) := by
+    simp only [T, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+    ring
+  rw [Finset.sum_congr rfl fun k _ => hT k, Finset.sum_range_sub']
+  simp [T]
 
 end TauCeti

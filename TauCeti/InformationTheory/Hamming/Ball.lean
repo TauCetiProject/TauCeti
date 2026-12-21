@@ -26,6 +26,8 @@ is chosen by the set of `i` coordinates where it differs, and at each of them by
   from `x` exactly on `s`.
 * `TauCeti.card_filter_hammingDist_eq`: exactly `(n choose i) (q - 1)^i` words are at distance
   `i` from `x`.
+* `TauCeti.exists_hammingDist_eq`: over at least two letters, every word has words at each
+  distance `m ≤ n` from it.
 * `TauCeti.card_hammingBall`: exactly `V_q(n, t)` words are at distance at most `t` from `x`.
 
 ## References
@@ -121,6 +123,22 @@ theorem card_filter_hammingDist_eq (x : ι → α) (i : ℕ) :
   rw [hfilter, ← sum_card_fiberwise_eq_card_filter, card_univ.symm, ← card_powersetCard]
   refine sum_const_nat fun s hs ↦ ?_
   rw [card_filter_filter_ne_eq, prod_const, (mem_powersetCard.1 hs).2]
+
+omit [DecidableEq ι] [Fintype α] in
+/-- Over an alphabet with at least two letters, a word `x` of length `n` has words at each
+distance `m ≤ n` from it. -/
+theorem exists_hammingDist_eq [Nontrivial α] (x : ι → α) {m : ℕ}
+    (hm : m ≤ Fintype.card ι) : ∃ y, hammingDist x y = m := by
+  classical
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by simpa using hm)
+  choose f hf using fun i ↦ exists_ne (x i)
+  refine ⟨fun i ↦ if i ∈ s then f i else x i, ?_⟩
+  rw [← hs, hammingDist]
+  congr 1
+  ext i
+  by_cases hi : i ∈ s
+  · simp [hi, (hf i).symm]
+  · simp [hi]
 
 /-- **The volume of a Hamming ball.** Exactly `V_q(n, t)` words are at Hamming distance at most
 `t` from a word `x` of length `n` over an alphabet of `q` letters. -/

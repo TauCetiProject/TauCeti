@@ -61,6 +61,12 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
   (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). When
   `ind x ≤ ind y + 1` nothing is broken and this manifold has dimension zero, so `L(x, y)` is
   discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
+* **The interior is a level slice.** For a level `c i` of the family strictly between `f y` and
+  `f x`, reading an unbroken trajectory on that level is a homeomorphism from the complement of the
+  boundary onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}`
+  (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceLevelHomeomorph`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`), the space on which the
+  trajectories are oriented.
 
 ## Main results
 

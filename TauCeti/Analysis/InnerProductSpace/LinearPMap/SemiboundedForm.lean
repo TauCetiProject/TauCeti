@@ -57,8 +57,9 @@ form transported to the range of `j` (`TauCeti.SemiboundedForm.ofModel`) is clos
   `TauCeti.SemiboundedForm.mem_graph_operator_iff`,
   `TauCeti.SemiboundedForm.mem_domain_operator_iff`,
   `TauCeti.SemiboundedForm.form_eq_inner_operator`,
-  `TauCeti.SemiboundedForm.isSelfAdjoint_operator` and
-  `TauCeti.SemiboundedForm.mul_norm_sq_le_re_inner_operator`.
+  `TauCeti.SemiboundedForm.isSelfAdjoint_operator`,
+  `TauCeti.SemiboundedForm.mul_norm_sq_le_re_inner_operator` and
+  `TauCeti.SemiboundedForm.neg_ofReal_mem_continuousResolventSet_operator`.
 * `TauCeti.SemiboundedForm.ofModel`: the closed form of a model `(V, q, j)`.
 
 ## References
@@ -488,6 +489,18 @@ theorem isSelfAdjoint_operator [CompleteSpace H] (hd : Dense (q.domain : Set H))
     (q.formCLM_apply_eq_star _)
     (ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm _ one_pos le_rfl
       (q.norm_sq_le_re_formCLM_add _))
+
+/-- **Resolvent points of the represented operator.** For a closed semibounded form `q` on a dense
+subspace, `-α` lies in the resolvent set of the represented operator for every admissible shift
+`α`: the operator `q.operator hd + α` is invertible with bounded inverse. -/
+theorem neg_ofReal_mem_continuousResolventSet_operator {α : ℝ} (hα : q.IsAdmissibleShift α)
+    (hd : Dense (q.domain : Set H))
+    (hq : q.IsClosed) : (-(α : 𝕜)) ∈ (q.operator hd).continuousResolventSet := by
+  have := hq α hα
+  rw [q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.neg_ofReal_mem_continuousResolventSet_closedFormOperator _ _ _ _
+    (ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm _ one_pos le_rfl
+      (q.norm_sq_le_re_formCLM_add hα))
 
 /-! ### Models of closed forms -/
 

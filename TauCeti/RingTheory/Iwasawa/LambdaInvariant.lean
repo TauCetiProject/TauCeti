@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.MuInvariant
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
 
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 

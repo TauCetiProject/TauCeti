@@ -34,6 +34,8 @@ degree `m` of `θ`, it is a combination, with coefficients integral at `ι`, of 
 * `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`: for even `f` the expansion
   is `f = ∑ᵢ Pᵢ θ ^ (m - 2 i) (σ²)ⁱ` with `P` integral at `ι`, and the Taylor series of `f` at `0`
   is `θ ^ m P(x)`.
+* `PeriodPair.IsNormalizedPointed.exists_map_taylorSeries_eq_translatedTheta_pow_mul`: the mapped
+  Taylor series of `f` at `0` equals `θ ^ m * u` for some `u ∈ 𝒪⟦y⟧`.
 
 ## Implementation notes
 
@@ -52,8 +54,9 @@ integral.
   primes `p ≥ 5`; here the principle holds for any normalised pointed lattice and any ultrametric
   place `ι` with `‖ι a₁ ^ 4 - 64‖ = 1`, ordinary or not.
 * The statements and proofs are adapted from `New.CMLattice.norm_coeff_le_one_of_hasIntegralValues`,
-  `New.CMLattice.mem_span_monomialSection` and `New.CMLattice.exists_polynomial_of_even` (the
-  source of `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`) in
+  `New.CMLattice.mem_span_monomialSection`, `New.CMLattice.exists_polynomial_of_even` (the
+  source of `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`), and
+  `New.CMLattice.exists_taylorVia_eq_theta_pow_mul` in
   `grh/src/Lib/CM/Integrality/IntegralSections.lean` of `grh-lean`
   (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
   PBC), generalized from CM lattices and `ℂ_[p]` to normalised pointed lattices with
@@ -187,5 +190,45 @@ theorem exists_integral_expansion_of_even (h : L.IsNormalizedPointed t a₁) (ι
     hP, h.eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval
       (AppellHumbertData.differentiable_of_mem_thetaSpace hf).continuous hP h_eq, ?_⟩
   simpa using L.taylorSeries_eq_translatedTheta_pow_mul_aeval_add a₁ h.notMem h_eq'
+
+/-- **Integral series expansion of theta functions.** For a normalised pointed lattice `(L, t, a₁)`
+and `ι : ℂ →+* K` into an ultrametric normed field with `‖ι a₁ ^ 4 - 64‖ = 1`, if `f` is a theta
+function of degree `m` of `θ = L.translatedTheta t` whose torsion values in degree `m` are all
+integral at `ι`, then `(taylorSeries f 0).map ι` equals `((taylorSeries θ 0).map ι) ^ m * u` for
+some `u ∈ 𝒪⟦y⟧`. -/
+theorem exists_map_taylorSeries_eq_translatedTheta_pow_mul (h : L.IsNormalizedPointed t a₁)
+    (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {f : ℂ → ℂ} {m : ℕ}
+    (hf : f ∈ (m • (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
+      ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace)
+    (h_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L.lattice →
+      ‖ι ((m • ZLattice.sigmaSignData L.lattice).torsionValue f u)‖ ≤ 1) :
+    ∃ u ∈ PowerSeries.substSubring (Subring.unitClosedBall K)
+        ((taylorSeries (L.translatedY t a₁) 0).map ι)
+        (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y,
+      (taylorSeries f 0).map ι = ((taylorSeries (L.translatedTheta t) 0).map ι) ^ m * u := by
+  obtain ⟨P₀, P₁, -, -, h_eq⟩ := h.exists_eq_translatedTheta_pow_mul_eval hf
+  have hc := h.norm_coeff_le_one_of_eq_translatedTheta_pow_mul ι hdisc h_eq h_int
+  have ha₁ : ι a₁ ∈ Subring.unitClosedBall K := Subring.mem_unitClosedBall.mpr <|
+    IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero hdisc.le
+      (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
+  have hx := h.taylorSeries_translatedX_mem_substSubring ι ha₁
+  have hy := PowerSeries.self_mem_substSubring (Subring.unitClosedBall K)
+    (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y
+  refine ⟨Polynomial.aeval ((taylorSeries (L.translatedX t) 0).map ι) (P₀.map ι) +
+      (taylorSeries (L.translatedY t a₁) 0).map ι *
+        Polynomial.aeval ((taylorSeries (L.translatedX t) 0).map ι) (P₁.map ι),
+    add_mem
+      (PowerSeries.aeval_mem_substSubring hx fun i ↦ by
+        simpa only [Polynomial.coeff_map] using Subring.mem_unitClosedBall.mpr (hc i).1)
+      (mul_mem hy (PowerSeries.aeval_mem_substSubring hx fun i ↦ by
+        simpa only [Polynomial.coeff_map] using Subring.mem_unitClosedBall.mpr (hc i).2)),
+    ?_⟩
+  have hcomm : (algebraMap K (PowerSeries K)).comp ι =
+      (PowerSeries.map ι).comp (algebraMap ℂ (PowerSeries ℂ)) := RingHom.ext fun _ ↦ by
+    simp [PowerSeries.algebraMap_eq]
+  have htay := congrArg (PowerSeries.map ι)
+    (L.taylorSeries_eq_translatedTheta_pow_mul_aeval_add a₁ h.notMem h_eq)
+  simpa only [map_mul, map_pow, map_add,
+    Polynomial.map_aeval_eq_aeval_map (φ := ι) (ψ := PowerSeries.map ι) hcomm] using htay
 
 end PeriodPair.IsNormalizedPointed

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Field.Instances
+import TauCeti.Algebra.Ring.QPochhammer.Order
 
 /-!
 # Lower bounds for norms of finite q-products
@@ -14,7 +16,8 @@ public import Mathlib.Analysis.Normed.Field.Instances
 Real q-Pochhammer products with parameters in `[0, 1]` give lower bounds for the norms of
 q-Pochhammer products in a normed field. For radii less than one, the positive real products
 control reciprocal finite products on a closed disc. These comparisons provide summable
-majorants for analytic q-series without estimating each denominator anew.
+majorants for analytic q-series without estimating each denominator anew. For `x > 0`, the real
+product `(q; q)_n` at `q = exp(-x)` is positive.
 -/
 
 public section
@@ -40,5 +43,11 @@ theorem qPochhammer_le_norm_of_norm_le {x q : 𝕜} {a r : ℝ}
         rw [norm_mul, norm_pow]
         gcongr
       _ ≤ ‖1 - x * q ^ i‖ := by simpa using norm_sub_norm_le (1 : 𝕜) (x * q ^ i)
+
+/-- For `x > 0`, the finite product `(q; q)_n` at `q = exp(-x)` is positive. -/
+theorem qPochhammer_exp_neg_pos {x : ℝ} (hx : 0 < x) (n : ℕ) :
+    0 < qPochhammer (Real.exp (-x)) (Real.exp (-x)) n :=
+  have h : Real.exp (-x) < 1 := Real.exp_lt_one_iff.2 (neg_neg_of_pos hx)
+  qPochhammer_pos h (Real.exp_pos _).le h.le n
 
 end TauCeti

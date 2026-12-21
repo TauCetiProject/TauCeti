@@ -115,7 +115,7 @@ theorem balance_apply_self_ne_zero {H : V →ₗ⋆[R] V →ₗ[R] R} (hH : H.Is
     (K : V →ₛₗ[starRingEnd R] V) {x : V} (hx : H x x ≠ 0) :
     balance H K x x ≠ 0 := by
   rw [balance_apply, starRingEnd_apply, (hH.nonneg (K x)).star_eq]
-  exact fun h ↦ hx ((add_eq_zero_iff_of_nonneg (hH.nonneg x) (hH.nonneg (K x))).1 h).1
+  exact fun h ↦ hx ((add_eq_zero_iff_of_nonneg_left (hH.nonneg x) (hH.nonneg (K x))).1 h).1
 
 end StarOrderedRing
 

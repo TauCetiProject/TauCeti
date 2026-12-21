@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # The effective domain of an extended-real convex function
@@ -30,6 +32,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   segments towards points of the effective domain;
 * `TauCeti.bot_lt_of_convex_epigraph` — a function with convex real epigraph that is not `⊥` at
   an interior point of its effective domain is nowhere `⊥`;
+* `Convex.apply_ne_bot_of_lowerSemicontinuousAt` — a function with convex real epigraph that is
+  finite and lower semicontinuous at one point is nowhere `⊥`;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
 * `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
   convex on the effective domain, hence on all of `E` when `f` is finite;
@@ -38,7 +42,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `TauCeti.setOf_ite_ne_top`, `TauCeti.ite_ne_bot` and `TauCeti.convexOn_iff_convex_epigraph_ite`
   — a real function extended by `⊤` off `Ω` has effective domain `Ω`, never takes the value `⊥`,
   and has convex real epigraph exactly when it is convex on `Ω`;
-* `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph.
+* `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph;
+* `TauCeti.convex_epigraph_zero` — in particular the zero function has convex real epigraph.
 
 ## References
 
@@ -132,6 +137,20 @@ theorem bot_lt_of_convex_epigraph {V : Type*} [AddCommGroup V] [Module ℝ V] [T
     module
   rwa [hpt] at h
 
+/-- If a function with convex real epigraph is finite and lower semicontinuous at some point `x`,
+it is nowhere `⊥`. -/
+theorem _root_.Convex.apply_ne_bot_of_lowerSemicontinuousAt {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [SeparatelyContinuousAdd V] [ContinuousSMul ℝ V]
+    {f : V → EReal} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) {x : V}
+    (hlsc : LowerSemicontinuousAt f x)
+    (hbot : f x ≠ ⊥) (htop : f x ≠ ⊤) (y : V) : f y ≠ ⊥ := fun hy ↦ by
+  -- If `f y = ⊥`, then `f = ⊥` on the segment from `y` to `x`, hence at `x` by semicontinuity.
+  have hc := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x (y - x)
+  obtain ⟨t, ht, ht0, ht1⟩ := ((hc.eventually (hlsc ⊥ (bot_lt_iff_ne_bot.2 hbot))).and
+    (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
+  exact ht.ne' (hf.apply_add_smul_eq_bot_of_convex_epigraph (EReal.le_coe_toReal htop)
+    (by simpa using hy) ht0 (t := 1) ht1.le)
+
 /-- The effective domain `{x | f x ≠ ⊤}` of a function with convex real epigraph is convex: it is
 closed under convex combinations. -/
 theorem convex_setOf_ne_top (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
@@ -187,6 +206,10 @@ function. This is the converse of `TauCeti.convexOn_univ_toReal`. -/
 theorem _root_.ConvexOn.convex_epigraph_coe {u : E → ℝ} (hu : ConvexOn ℝ univ u) :
     Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
   simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
+
+/-- The zero function `E → EReal` has convex real epigraph. -/
+theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} := by
+  simpa using (convexOn_const (0 : ℝ) convex_univ).convex_epigraph_coe
 
 /-- Scaling an extended-real potential by a positive real number `c` does not change convexity of
 its real epigraph: the two epigraphs differ by scaling the height coordinate. -/

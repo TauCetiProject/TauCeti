@@ -23,6 +23,11 @@ Its Lagrange projections give a unique decomposition into the `1`, `⅟2` and `0
 packaged as the internal grading `TauCeti.Jordan.peirceGrading` by `Fin 3`. The projections are
 its homogeneous components, so their idempotence and orthogonality are those of
 `TauCeti.homogeneousComponent`.
+When two is invertible, `mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf` writes left
+multiplication as a weighted sum of the first two projection polynomials. For an
+idempotent, `isProj_peirceProjections` identifies the submodules they project onto.
+These identities give the trace formula `TauCeti.Jordan.mulTrace_eq_finrank_peirceSpace`
+in `TauCeti.Algebra.Jordan.TraceForm`.
 The product rules show that the extreme spaces annihilate one another, their multiplication
 operators commute, and products of half-space elements have no half-component. Multiplication
 by an extreme-space element preserves every Peirce space. Together these laws reduce Jordan
@@ -162,6 +167,17 @@ theorem peirceZero_of_mem_peirceSpace_zero {c x : J}
   norm_num
 
 variable [Invertible (2 : R)]
+
+/-- Left multiplication is the sum of the one-projection polynomial and half the
+half-projection polynomial, even without idempotence. -/
+theorem mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf (c : J) :
+    LinearMap.mulLeft R c = peirceOne R c + ⅟(2 : R) • peirceHalf R c := by
+  ext y
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.mulLeft_apply,
+    peirceOne_apply, peirceHalf_apply]
+  -- Clear the inverse of two before normalizing the scalar coefficients with module.
+  rw [← sub_eq_iff_eq_add', ← smul_eq_iff_eq_invOf_smul]
+  module
 
 /-- The `one` projection vanishes on the `⅟(2 : R)`-Peirce space. -/
 @[simp]
@@ -307,39 +323,6 @@ theorem peirceOne_add_peirceHalf_add_peirceZero_eq_id (c : J) :
   ext y
   exact peirceOne_add_peirceHalf_add_peirceZero c y
 
-/-- The range of the `one` projection is its Peirce space. -/
-@[simp]
-theorem range_peirceOne {c : J} (hc : c * c = c) :
-    LinearMap.range (peirceOne R c) = peirceSpace R c 1 := by
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact peirceOne_mem_peirceSpace hc y
-  · intro hx
-    exact ⟨x, peirceOne_of_mem_peirceSpace_one hx⟩
-
-/-- The range of the `half` projection is its Peirce space. -/
-@[simp]
-theorem range_peirceHalf {c : J} (hc : c * c = c) :
-    LinearMap.range (peirceHalf R c) = peirceSpace R c ⅟(2 : R) := by
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact peirceHalf_mem_peirceSpace hc y
-  · intro hx
-    exact ⟨x, peirceHalf_of_mem_peirceSpace_invOf_two hx⟩
-
-/-- The range of the `zero` projection is its Peirce space. -/
-@[simp]
-theorem range_peirceZero {c : J} (hc : c * c = c) :
-    LinearMap.range (peirceZero R c) = peirceSpace R c 0 := by
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact peirceZero_mem_peirceSpace hc y
-  · intro hx
-    exact ⟨x, peirceZero_of_mem_peirceSpace_zero hx⟩
-
 /-- Each Peirce projection takes values in its Peirce space. -/
 theorem apply_mem_peirceSpaces {c : J} (hc : c * c = c) (y : J) (i : Fin 3) :
     peirceProjections R c i y ∈ peirceSpaces R c i := by
@@ -384,6 +367,34 @@ theorem homogeneousComponent_peirceGrading {c : J} (hc : c * c = c) (i : Fin 3) 
       peirceProjections R c i := by
   ext y
   simp
+
+/-- Each Peirce projection of an idempotent projects onto its corresponding Peirce space. -/
+theorem isProj_peirceProjections {c : J} (hc : c * c = c) (i : Fin 3) :
+    LinearMap.IsProj (peirceSpaces R c i) (peirceProjections R c i) := by
+  refine ⟨fun y ↦ apply_mem_peirceSpaces hc y i, fun y hy ↦ ?_⟩
+  rw [← homogeneousComponent_peirceGrading hc i]
+  exact homogeneousComponent_apply_of_mem _ (by rwa [peirceGrading_piece])
+
+/-- The range of the `one` projection is its Peirce space. -/
+@[simp]
+theorem range_peirceOne {c : J} (hc : c * c = c) :
+    LinearMap.range (peirceOne R c) = peirceSpace R c 1 := by
+  simpa only [peirceProjections_zero, peirceSpaces_zero] using
+    (isProj_peirceProjections (R := R) hc 0).range
+
+/-- The range of the `half` projection is its Peirce space. -/
+@[simp]
+theorem range_peirceHalf {c : J} (hc : c * c = c) :
+    LinearMap.range (peirceHalf R c) = peirceSpace R c ⅟(2 : R) := by
+  simpa only [peirceProjections_one, peirceSpaces_one] using
+    (isProj_peirceProjections (R := R) hc 1).range
+
+/-- The range of the `zero` projection is its Peirce space. -/
+@[simp]
+theorem range_peirceZero {c : J} (hc : c * c = c) :
+    LinearMap.range (peirceZero R c) = peirceSpace R c 0 := by
+  simpa only [peirceProjections_two, peirceSpaces_two] using
+    (isProj_peirceProjections (R := R) hc 2).range
 
 /-- Multiplication by an element of either extreme Peirce space commutes with `L_c`. -/
 theorem mul_left_comm_of_mem_peirceSpace_one_or_zero {c x : J} (hc : c * c = c)

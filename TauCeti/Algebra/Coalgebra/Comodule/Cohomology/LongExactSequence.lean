@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
+public import TauCeti.Algebra.Homology.Linear
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
@@ -42,10 +43,14 @@ sequence API follows Mathlib's group-cohomology version,
 * `TauCeti.Comodule.Cohomology.cochainComplexFunctor`: the Hochschild complex as a functor on
   `ComoduleCat R H`.
 * `TauCeti.Comodule.Cohomology.cohomologyFunctor`: the functor `M ↦ Hⁿ(H, M)`.
+* `TauCeti.Comodule.Cohomology.cohomologyFunctorZeroIso`: the natural isomorphism between
+  `H⁰(H, -)` and the functor of invariants.
 * `TauCeti.Comodule.Cohomology.δ`: the connecting map `Hⁱ(H, M₃) ⟶ Hʲ(H, M₁)`, for `i + 1 = j`.
 
 ## Main results
 
+* `TauCeti.Comodule.Cohomology.cohomologyFunctor_map_hom_apply_of_smul`: the multiplication by a
+  scalar on a comodule acts on the cohomology as the multiplication by this scalar.
 * `TauCeti.Comodule.Cohomology.cochainsMap_exact`,
   `TauCeti.Comodule.Cohomology.cochainsMap_surjective`,
   `TauCeti.Comodule.Cohomology.cochainsMap_injective`: degreewise exactness of the cochain maps.
@@ -162,6 +167,13 @@ instance : (cochainComplexFunctor R H).Additive where
     rw [cochainComplexFunctor_map, cochainComplexFunctor_map, cochainComplexFunctor_map]
     exact cochainComplexMap_add f g
 
+/-- The Hochschild complex functor is linear: a scalar multiple of a comodule morphism acts on
+cochains as the scalar multiple of the induced map. -/
+instance : (cochainComplexFunctor R H).Linear R where
+  map_smul f r := by
+    rw [cochainComplexFunctor_map, cochainComplexFunctor_map]
+    exact cochainComplexMap_smul r f
+
 /-- In degree `n`, the Hochschild complex functor sends a comodule morphism to its induced map on
 cochains. -/
 theorem hom_cochainComplexFunctor_map_f {M N : ComoduleCat.{u, v, max v w} R H}
@@ -187,6 +199,39 @@ noncomputable abbrev cohomologyFunctor (n : ℕ) :
 /-- The value of the Hochschild cohomology functor is the Hochschild cohomology. -/
 theorem cohomologyFunctor_obj (n : ℕ) (M : ComoduleCat.{u, v, max v w} R H) :
     (cohomologyFunctor R H n).obj M = cohomology R H M n :=
+  (rfl)
+
+/-- If a comodule morphism is the multiplication by a scalar, then it acts on the Hochschild
+cohomology as the multiplication by this scalar. -/
+theorem cohomologyFunctor_map_hom_apply_of_smul {M : ComoduleCat.{u, v, max v w} R H} {r : R}
+    {f : M ⟶ M} (hf : ∀ m : M, f m = r • m) (n : ℕ)
+    (c : cohomology R H M n) : ((cohomologyFunctor R H n).map f).hom c = r • c := by
+  have h : f = r • 𝟙 M := by
+    ext m
+    exact (hf m).trans (ComoduleCat.smul_apply (r := r) (f := 𝟙 M) (m := m)).symm
+  rw [h, Functor.map_smul, CategoryTheory.Functor.map_id, ModuleCat.hom_smul, ModuleCat.hom_id]
+  -- The value of the functor at `M` is `cohomology R H M n` (`cohomologyFunctor_obj`).
+  exact LinearMap.smul_apply r (LinearMap.id (M := (cohomologyFunctor R H n).obj M)) c
+
+variable (R H) in
+/-- The degree-zero Hochschild cohomology functor is the functor of invariants `M ↦ Mᴴ`: the
+identifications `cohomologyZeroIso` are natural in the comodule. -/
+noncomputable def cohomologyFunctorZeroIso :
+    cohomologyFunctor.{u, v, w} R H 0 ≅ ComoduleCat.fixedFunctor.{u, v, max v w} R H :=
+  NatIso.ofComponents (fun M ↦ cohomologyZeroIso R H M)
+    fun f ↦ homologyMap_comp_cohomologyZeroIso_hom f
+
+/-- The components of `cohomologyFunctorZeroIso` are the identifications `cohomologyZeroIso`. -/
+@[simp]
+theorem cohomologyFunctorZeroIso_hom_app (M : ComoduleCat.{u, v, max v w} R H) :
+    (cohomologyFunctorZeroIso R H).hom.app M = (cohomologyZeroIso R H M).hom :=
+  (rfl)
+
+/-- The components of the inverse of `cohomologyFunctorZeroIso` are the inverses of the
+identifications `cohomologyZeroIso`. -/
+@[simp]
+theorem cohomologyFunctorZeroIso_inv_app (M : ComoduleCat.{u, v, max v w} R H) :
+    (cohomologyFunctorZeroIso R H).inv.app M = (cohomologyZeroIso R H M).inv :=
   (rfl)
 
 /-! ### The long exact sequence -/

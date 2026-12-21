@@ -20,6 +20,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
+* `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
+  at most `1`.
 * `Real.exists_chord_exp_mul`: for all real `c₁`, `c₂` there is an affine function above
   `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 * `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
@@ -71,6 +73,39 @@ theorem exp_mul_sub_one_lt_div_mul {b t s : ℝ} (hb : b ≠ 0) (ht : 0 < t) (ht
   rw [show t / s * (b * s) = b * t by field_simp] at h
   linarith
 
+
+/-- If `a` and `b` do not have strictly opposite signs (`0 ≤ a * b`), the chord value
+`(b e^{ta} - a e^{tb}) / (b - a)` is at most `1`. For `0 ≤ a < b` this is convexity of the
+exponential: `e^{ta}` lies below the chord of `exp` between `0` and `t b`
+(`Real.exp_mul_le_add_mul` on `[0, b]`); `b ≤ 0` reflects to `[-b, -a]` at `-t`, the value is
+symmetric in `a` and `b`, and for `a = b` it is `0 / 0 = 0`. -/
+theorem chord_exp_mul_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
+    (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
+  have key : ∀ {a b : ℝ}, 0 ≤ a → a < b → ∀ t : ℝ,
+      (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
+    intro a b ha hlt t
+    have hb : 0 < b := ha.trans_lt hlt
+    have h := exp_mul_le_add_mul hb ⟨ha, hlt.le⟩ t
+    rw [div_le_one (sub_pos.2 hlt)]
+    simp only [mul_zero, exp_zero, zero_mul, sub_zero, mul_one, div_self hb.ne'] at h
+    have hscaled := mul_le_mul_of_nonneg_left h hb.le
+    rw [mul_add, mul_one, ← mul_assoc, mul_div_cancel₀ _ hb.ne', sub_mul, one_mul,
+      mul_comm (exp (t * b)) a] at hscaled
+    linarith
+  wlog hle : a ≤ b generalizing a b
+  · have h := this (a := b) (b := a) (by rwa [mul_comm]) (not_le.1 hle).le
+    rwa [← neg_div_neg_eq, neg_sub, neg_sub] at h
+  rcases hle.eq_or_lt with rfl | hlt
+  · simp
+  rcases le_or_gt 0 a with ha | ha
+  · exact key ha hlt t
+  · have hb : b ≤ 0 := by
+      by_contra hb
+      exact absurd hab (not_le.2 (mul_neg_of_neg_of_pos ha (not_le.1 hb)))
+    have h := key (neg_nonneg.2 hb) (neg_lt_neg hlt) (-t)
+    rw [neg_mul_neg, neg_mul_neg, neg_sub_neg] at h
+    convert h using 2
+    ring
 
 /-- **Chord of an exponential.** For real `c₁`, `c₂` there is an affine function `t ↦ k₀ + k₁ t`
 lying above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`: the chord through the

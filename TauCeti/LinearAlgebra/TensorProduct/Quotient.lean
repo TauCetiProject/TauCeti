@@ -71,7 +71,8 @@ relations, for instance the rationalisation of a module over an integral group r
 ## Main results
 
 * `IsBaseChange.quotient_iff`: scalar change to `R ⧸ I` is equivalent to surjectivity with
-  kernel `I • M`.
+  kernel `I • M`; in particular `M → M ⧸ I M` is the base change to `R ⧸ I`
+  (`Ideal.isBaseChange_mkQ_smul_top`).
 * `TensorProduct.quotientScalarEquiv`: compare tensor products over `R / I` and `R` when
   both factors carry the quotient action, with pure-tensor and naturality laws.
 * `TensorProduct.quotient_tensor_bijective` and `TensorProduct.quotient_map_tensor_bijective`:
@@ -931,6 +932,16 @@ theorem quotient_iff :
     simp [ts, t, e]
 
 end IsBaseChange
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
+
+/-- The quotient map `M → M ⧸ I M` exhibits `M ⧸ I M` as the base change of `M` to `R ⧸ I`. -/
+theorem isBaseChange_mkQ_smul_top : IsBaseChange (R ⧸ I) (I • (⊤ : Submodule R M)).mkQ :=
+  (IsBaseChange.quotient_iff I _).mpr ⟨Submodule.mkQ_surjective _, Submodule.ker_mkQ _⟩
+
+end Ideal
 
 namespace Submodule
 

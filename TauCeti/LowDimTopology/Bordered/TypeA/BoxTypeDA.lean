@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Crossing
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.Family
@@ -60,6 +60,14 @@ empty block, a coefficient of `δ¹₁`, vanishes between generators with differ
 at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
 (`TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`).
 
+If `M` is strictly unital for the units `ιB` of `B` and `P` is strictly unital for the idempotents
+`ιA` of `A` (`TauCeti.TypeDAStructure.IsStrictlyUnital`), then so is `M ⊠ P`
+(`TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxModule`): a block of length at least two through
+an idempotent input has vanishing coefficient matrix, and the block of an idempotent input alone has
+only units and zeros as entries, which kill the higher operations of the matrix module of `M`. For
+the same reason only the cut of `ιA s` into a single block contributes to `m₂(ψ, ιA s)`
+(`TauCeti.TypeDAStructure.typeABoxAct_one_idem_apply`).
+
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.blockMatrix`: the block matrix of a tuple of inputs.
@@ -71,6 +79,10 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
 * `TauCeti.TypeDAStructure.typeABoxAct_apply`: the operations of `M ⊠ P` as sums over cuts.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`: the operations of `M ⊠ P` as
   a twisted differential along the block matrix.
+* `TauCeti.TypeDAStructure.twistedDifferential_blockMatrix_single_zero_apply` and
+  `TauCeti.TypeDAStructure.twistedDifferential_blockMatrix_single_apply_last`: its components at
+  the intermediate points `j` are the operations on the first `j` inputs, and those starting at `j`
+  are the operations on the last `n - j` inputs.
 * `TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone`: a path along the block
   matrix with a decreasing step contributes nothing.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
@@ -80,6 +92,8 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
   compatible with right idempotents.
 * `TauCeti.TypeDAStructure.typeABoxModule_toUngradedAInfinityRightModule`: for a differential module
   `M`, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.
+* `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxModule`: `M ⊠ P` is strictly unital.
+* `TauCeti.TypeDAStructure.typeABoxAct_one_idem_apply`: the operation `m₂(·, ιA s)` of `M ⊠ P`.
 
 ## References
 
@@ -492,6 +506,42 @@ private theorem matrixAct_blockMatrix_single_apply_last {n k : ℕ} (a : Fin n �
     rw [h]
     exact Fin.ext (by simp [he_def])
 
+/-- The twisted differential along the block matrix is the sum of the operations of the matrix
+module over `0, …, n` along it, up to the arity from which the operations of `M` vanish. -/
+private theorem twistedDifferential_blockMatrix_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
+    {n : ℕ} (a : Fin n → A) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) =
+      ∑ k ∈ range K, ((Mm.matrix Y).matrix (Fin (n + 1))).act k fun _ => P.blockMatrix a :=
+  ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
+    fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
+
+/-- **The operations of `M ⊠ P` on the first inputs.** Along the block matrix of `a₁, …, aₙ`, the
+component at `j` of the twisted differential, on a row vector `ψ` at `0`, is the operation
+`m_{j+1}(ψ, a₁, …, aⱼ)` of `M ⊠ P`: the paths from `0` to `j` only cut the first `j` inputs.
+For `j = n` this is `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`. -/
+theorem twistedDifferential_blockMatrix_single_zero_apply {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (ψ : Y → M) (j : Fin (n + 1)) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single 0 ψ) j =
+      P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ := by
+  rw [P.typeABoxAct_eq_sum Mm hK, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
+  simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
+    blockAct_apply, UngradedAInfinityRightModule.matrix_act,
+    P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
+
+/-- **The operations of `M ⊠ P` on the last inputs.** Along the block matrix of `a₁, …, aₙ`, the
+component at `n` of the twisted differential, on a row vector `ψ` at `j`, is the operation
+`m_{n-j+1}(ψ, aⱼ₊₁, …, aₙ)` of `M ⊠ P`: the paths from `j` to `n` only cut the last `n - j`
+inputs. -/
+theorem twistedDifferential_blockMatrix_single_apply_last {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (j : Fin (n + 1)) (ψ : Y → M) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single j ψ)
+        (Fin.last n) =
+      P.typeABoxAct Mm (n - j) (fun l => a ⟨j + l, by omega⟩) ψ := by
+  rw [P.typeABoxAct_eq_sum Mm hK, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
+  simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
+    blockAct_apply, UngradedAInfinityRightModule.matrix_act,
+    P.matrixAct_blockMatrix_single_apply_last Mm a j]
+
 /-- **The composite terms of the `A∞` relations of `M ⊠ P`** are the component at `n` of the
 square of the twisted differential along the block matrix: composing `m_{i+1}` on `a₁, …, aᵢ`
 with `m_{n-i+1}` on `aᵢ₊₁, …, aₙ` is passing through `i` along the paths from `0` to `n`. -/
@@ -502,24 +552,14 @@ private theorem ungradedStasheffComp_typeABoxAct {K : ℕ} (hK : ∀ k, K ≤ k 
         (((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a)
           (Pi.single 0 ψ)) (Fin.last n) := by
   set D := ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a)
-  have hDsum : D = ∑ k ∈ range K, ((Mm.matrix Y).matrix (Fin (n + 1))).act k
-      fun _ => P.blockMatrix a :=
-    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
-      fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
   -- The first operation ends at `j`, the second starts there.
   have hfirst (j : Fin (n + 1)) :
-      P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ = D (Pi.single 0 ψ) j := by
-    rw [P.typeABoxAct_eq_sum Mm hK, hDsum]
-    simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-      blockAct_apply, UngradedAInfinityRightModule.matrix_act,
-      P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
+      P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ = D (Pi.single 0 ψ) j :=
+    (P.twistedDifferential_blockMatrix_single_zero_apply Mm hK a ψ j).symm
   have hsecond (j : Fin (n + 1)) (ψ' : Y → M) :
       P.typeABoxAct Mm (n - j) (fun l => a ⟨j + l, by omega⟩) ψ' =
-        D (Pi.single j ψ') (Fin.last n) := by
-    rw [P.typeABoxAct_eq_sum Mm hK, hDsum]
-    simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-      blockAct_apply, UngradedAInfinityRightModule.matrix_act,
-      P.matrixAct_blockMatrix_single_apply_last Mm a j]
+        D (Pi.single j ψ') (Fin.last n) :=
+    (P.twistedDifferential_blockMatrix_single_apply_last Mm hK a j ψ').symm
   rw [ungradedStasheffComp_def]
   simp only [hfirst, hsecond]
   rw [← Finset.sum_apply, ← map_sum, Finset.univ_sum_single]
@@ -1049,6 +1089,120 @@ theorem typeABoxModule_toUngradedAInfinityRightModule [CharP R 2] [Module Bᵐ�
         congrArg a (Fin.ext (by simp only [Fin.val_zero, zero_add]; rfl))
     refine Finset.sum_congr rfl fun y _ => ?_
     rw [IsUngradedDGRightModule.toUngradedAInfinityRightModule_act_one, hΓ]
+
+/-! ### Strict units -/
+
+section StrictUnit
+
+variable {T : Type*} [DecidableEq T] {ιA : T → A} {idemA : Y → T}
+
+/-- **A block through an idempotent input kills its cut.** Let `M` be strictly unital for the
+units `ιB` and `P` strictly unital for the idempotents `ιA`, and let the step `t` of a cut of
+`a₁, …, aₙ` contain an input `aᵢ = ιA s`. If that block has length at least two, its coefficient
+matrix vanishes. If it is `aᵢ` alone, its coefficient matrix `δ¹₂(·, ιA s)` has only units and
+zeros as entries, which kill the operation `m_{k+1}` of the matrix module for `k ≥ 2`. -/
+private theorem matrix_act_blockMatrix_eq_zero_of_eq_idem (hMm : Mm.IsStrictlyUnital ιB)
+    (hPu : P.IsStrictlyUnital ιA idemA) {n k : ℕ} {a : Fin n → A} {i : Fin n} {s : T}
+    (hi : a i = ιA s) {x : Fin (k + 1) → Fin (n + 1)} {t : Fin k}
+    (ht : (x t.castSucc : ℕ) ≤ i ∧ (i : ℕ) < x t.succ)
+    (hk : 2 ≤ k ∨ 2 ≤ (x t.succ : ℕ) - x t.castSucc) :
+    (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) = 0 := by
+  have hle : (x t.castSucc : ℕ) ≤ x t.succ := by omega
+  by_cases hL : 2 ≤ (x t.succ : ℕ) - x t.castSucc
+  · -- A block of length at least two through `ιA s` has vanishing coefficient matrix.
+    refine ((Mm.matrix Y).act k).map_coord_zero t ?_
+    rw [P.blockMatrix_apply_of_le a hle]
+    exact hPu.coeff_eq_zero hL _ ⟨i - x t.castSucc, by omega⟩ s
+      (by rw [← hi]; exact congrArg a (Fin.ext (by simp only; omega)))
+  · -- The block `aᵢ = ιA s` alone has only units and zeros as entries.
+    have hcoeff : P.blockMatrix a (x t.castSucc) (x t.succ) = P.coeff 1 fun _ => ιA s := by
+      rw [P.blockMatrix_apply_of_le a hle]
+      exact P.coeff_congr (by omega) fun l => by
+        rw [← hi]
+        exact congrArg a (Fin.ext (by have := l.isLt; simp only; omega))
+    refine hMm.matrix_act_eq_zero Y (hk.resolve_right hL) (i := t) fun y y' => ?_
+    rw [hcoeff, hPu.coeff_one_apply]
+    split_ifs
+    · exact Or.inr ⟨_, rfl⟩
+    · exact Or.inl rfl
+
+/-- **`M ⊠ P` is strictly unital** when `M` is strictly unital for the units `ιB` of `B` and `P` is
+strictly unital for the idempotents `ιA` of `A`: the operations `m_{n+1}`, `n ≥ 2`, of `M ⊠ P`
+vanish as soon as some input is an idempotent `ιA s`. -/
+theorem isStrictlyUnital_typeABoxModule [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
+    (hPu : P.IsStrictlyUnital ιA idemA) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    (P.typeABoxModule Mm hM).IsStrictlyUnital ιA := by
+  have ⟨K, hK⟩ := hM
+  refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn a i s hi => ?_
+  refine LinearMap.ext fun ψ => ?_
+  rw [typeABoxModule_act, P.typeABoxAct_apply Mm hK, LinearMap.zero_apply]
+  refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => ?_
+  split_ifs with hx
+  · -- Some step of the cut passes over the idempotent input `aᵢ`.
+    obtain ⟨t, ht⟩ := Fin.exists_castSucc_le_and_lt_succ (fun t => (x t : ℕ)) (c := i)
+      (by simp [hx.1]) (by simp [hx.2])
+    refine (congrArg (· ψ) (P.matrix_act_blockMatrix_eq_zero_of_eq_idem Mm hMm hPu hi ht ?_)).trans
+      (LinearMap.zero_apply ψ)
+    -- A cut into a single block has a block of length `n ≥ 2`.
+    by_contra! h
+    obtain rfl : k = 1 := by have := t.isLt; omega
+    obtain rfl : t = 0 := Subsingleton.elim _ _
+    have h0 : ((x (0 : Fin 1).castSucc : Fin (n + 1)) : ℕ) = 0 := by simp [hx.1]
+    have h1 : ((x (0 : Fin 1).succ : Fin (n + 1)) : ℕ) = n := by
+      rw [show (0 : Fin 1).succ = Fin.last 1 from rfl, hx.2, Fin.val_last]
+    omega
+  · rfl
+
+/-- **The operation `m₂(·, ιA s)` of `M ⊠ P`.** When `M` is strictly unital for the units `ιB` and
+`P` is strictly unital for the idempotents `ιA`, the operation `m₂` of `M ⊠ P` with input `ιA s`
+keeps the components `ψ y` at the generators `y` with right idempotent `s`, multiplied by the left
+idempotent `ιB (idem y)` of `y`, and kills the others: only the cut of `ιA s` into a single block
+contributes, through `δ¹₂(y, ιA s) = ιB (idem y) ⊗ y`. -/
+theorem typeABoxAct_one_idem_apply (hMm : Mm.IsStrictlyUnital ιB)
+    (hPu : P.IsStrictlyUnital ιA idemA) {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (s : T)
+    (ψ : Y → M) (y' : Y) :
+    P.typeABoxAct Mm 1 (fun _ => ιA s) ψ y' =
+      if idemA y' = s then Mm.act 1 (fun _ => ιB (P.idem y')) (ψ y') else 0 := by
+  rw [P.typeABoxAct_apply Mm (K := max K 2) fun k hk => hK k (le_of_max_le_left hk),
+    Finset.sum_apply, Finset.sum_eq_single 1 (fun k _ hk => ?_)
+      (fun h => absurd (Finset.mem_range.mpr (by omega)) h)]
+  · -- The cut into the single block `ιA s` contributes `m₂(ψ, δ¹₂(·, ιA s))`.
+    rw [Finset.sum_apply, Fintype.sum_eq_single (fun t => t) fun x hx => ?_, ite_eq_left ⟨rfl, rfl⟩]
+    · have hF : (fun t : Fin 1 => P.blockMatrix (fun _ : Fin 1 => ιA s) t.castSucc t.succ) =
+          fun _ => P.coeff 1 fun _ => ιA s := funext fun t => by
+        rw [P.blockMatrix_apply_of_le _ (by simp)]
+        exact P.coeff_congr (by simp) fun _ => rfl
+      rw [hF, UngradedAInfinityRightModule.matrix_act,
+        UngradedAInfinityRightModule.matrixAct_one_apply, Fintype.sum_eq_single y' fun y hy => by
+          rw [hPu.coeff_one_apply, ite_eq_right fun h => hy h.1, (Mm.act 1).map_coord_zero 0 rfl,
+            LinearMap.zero_apply], hPu.coeff_one_apply]
+      by_cases hs : idemA y' = s
+      · rw [ite_eq_left ⟨rfl, hs⟩, ite_eq_left hs]
+      · rw [ite_eq_right fun h => hs h.2, ite_eq_right hs, (Mm.act 1).map_coord_zero 0 rfl,
+          LinearMap.zero_apply]
+    · -- The only path from `0` to `1` in one step is the identity.
+      split_ifs with h
+      · exact absurd (funext fun t => by
+          fin_cases t
+          · exact h.1
+          · exact h.2) hx
+      · rfl
+  · -- Every other cut vanishes: there is none into no block, and a cut into `k ≥ 2` blocks
+    -- passes the idempotent input on a step `t`.
+    rw [Finset.sum_apply]
+    refine Finset.sum_eq_zero fun x _ => ?_
+    split_ifs with hx
+    · obtain ⟨t, ht⟩ := Fin.exists_castSucc_le_and_lt_succ (fun t => (x t : ℕ)) (c := 0)
+        (by simp [hx.1]) (by simp [hx.2])
+      have hk2 : 2 ≤ k := by
+        by_contra! h
+        obtain rfl : k = 0 := by omega
+        exact t.elim0
+      rw [P.matrix_act_blockMatrix_eq_zero_of_eq_idem Mm hMm hPu (i := 0) rfl
+        (by simpa using ht) (Or.inl hk2), LinearMap.zero_apply, Pi.zero_apply]
+    · rfl
+
+end StrictUnit
 
 end TypeDAStructure
 

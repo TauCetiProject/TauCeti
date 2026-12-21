@@ -196,12 +196,9 @@ theorem forwardPath_reverse (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite �
   rw [forwardPath_def, chainPath_map_reverseIndex _ _ (fun t ↦ rev (t + 1)) fun t ht ↦ ?_,
     chainMarginal_noiseKernel μ₀ hβ]
   · exact chainPath_congr _ fun n hn ↦ congrArg rev (by lia)
-  · have h := hrev (t + 1) (by lia) ht
-    simp only [forwardPath_def] at h
-    rw [← chainPath_map_pair_succ μ₀ _ ht, Measure.map_map measurable_swap (by fun_prop),
-      chainMarginal_noiseKernel μ₀ hβ, ← h]
-    -- `Prod.swap` composed with the pair of states at times `t`, `t + 1` is the reversed pair.
-    rfl
+  · rw [← chainPath_map_pair_succ_swap μ₀ _ ht, chainMarginal_noiseKernel μ₀ hβ]
+    simpa only [forwardPath_def, pathEval_apply, Nat.add_sub_cancel] using
+      isReverseKernel_iff.mp hrev (t + 1) (by lia) ht
 
 /-- The model path whose prior is the law of the forward chain at time `T` and whose model kernels
 are reverse kernels of the forward chain is the forward path law: such a model reproduces the

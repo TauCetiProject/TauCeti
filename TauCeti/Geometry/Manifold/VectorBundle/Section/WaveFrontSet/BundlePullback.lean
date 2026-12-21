@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
@@ -346,7 +347,7 @@ theorem waveFrontSet_bundlePullback_subset :
       f.covectorPullback (BundleTest.waveFrontSet J T) := by
   intro p hp
   refine f.mem_covectorPullback.2 <| BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt
-    (fun x ξ hξ hT ↦ ?_) hp
+    (fun x ξ _ hT ↦ ?_) hp
   obtain ⟨d, hd⟩ := Opens.mem_iSup.1
     ((iSup_frameSet (F := F) (V := V) f).symm ▸ Opens.mem_top x : x ∈ ⨆ d, frameSet f d)
   -- Near `x`, the pullback is the local pullback of the cut-off frame `d`.
@@ -354,7 +355,7 @@ theorem waveFrontSet_bundlePullback_subset :
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]
   refine BundleTest.IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap _ ?_
-  refine isMicrolocallySmoothAt_pullback _ hξ fun η hη ↦ ?_
+  refine isMicrolocallySmoothAt_pullback _ fun η hη ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]
   exact (hT η hη).localOperatorDualCLM_mapLinearMap _
 
@@ -514,10 +515,10 @@ identity of `Y` gives `T` itself, read in the pullback bundle `id*V` through the
 `V y ≃ (id*V) y` of the fibres (`Bundle.Pullback.idEquiv`). This is the bundle form of
 `TauCeti.BundleDistribution.pullback_id`. -/
 theorem bundlePullback_id :
-    T.bundlePullback ContMDiffMap.id (by
-      rintro ⟨y, η⟩ hp x rfl
-      rw [ContMDiffMap.coe_id, mfderiv_id, ContinuousLinearMap.comp_id]
-      exact (BundleTest.mem_waveFrontSet_iff.mp hp).1) =
+    T.bundlePullback ContMDiffMap.id
+      (BundleTest.comp_mfderiv_ne_zero_of_surjective (fun _ ↦ by
+        rw [ContMDiffMap.coe_id]
+        exact TauCeti.surjective_mfderiv_id)) =
       mapCLM (V := V) (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
         Pullback.contMDiff_idEquiv T := by
   refine ((eq_bundlePullback_iff ContMDiffMap.id _).2 fun ε hε ↦ ?_).symm
@@ -537,26 +538,27 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
   [∀ z, IsTopologicalAddGroup (W z)] [∀ z, ContinuousSMul ℝ (W z)]
   [FiberBundle F W] [VectorBundle ℝ F W] [ContMDiffVectorBundle ∞ F W K]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [LindelofSpace X]
-  [MeasurableSpace E] [BorelSpace E] in
 /-- If the wave front set of a distributional section `T` of `W` meets neither the normal set of
-`g` nor that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`, so
-that `f^* (g^* T)` is defined. This is the bundle form of
-`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_pullback`. -/
-theorem comp_mfderiv_ne_zero_of_comp_bundlePullback (g : C^∞⟮J, Y; K, Z⟯)
+`g` nor that of `g ∘ f`, then `g^* T` satisfies the wave front hypothesis for `f`.
+This is the bundle form of `ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback`. -/
+theorem _root_.ContMDiffMap.comp_mfderiv_ne_zero_of_comp_bundlePullback
+    {D A M : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [TopologicalSpace A] {L : ModelWithCorners ℝ D A} [TopologicalSpace M] [ChartedSpace A M]
+    (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮L, M; J, Y⟯)
     {T : BundleDistribution K Z F W}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
-      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
+      p.snd ∘L mfderiv L K (g.comp f) x ≠ 0) :
     ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
-      p.snd ∘L mfderiv I J f x ≠ 0 :=
-  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p (waveFrontSet_bundlePullback_subset g hg hp)
+      p.snd ∘L mfderiv L J f x ≠ 0 :=
+  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp (by simp) f hgf p
+    (waveFrontSet_bundlePullback_subset g hg hp)
 
 /-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4, for distributional sections of a
 vector bundle). Let `f : X → Y` and `g : Y → Z` be smooth maps and `T` a distributional section of
 a vector bundle `W` over `Z`. If the wave front set of `T` meets neither the normal set of `g` nor
 that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`
-(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_bundlePullback`), so that
+(`ContMDiffMap.comp_mfderiv_ne_zero_of_comp_bundlePullback`), so that
 `f^* (g^* T)` is defined, and
 
 `(g ∘ f)^* T = f^* (g^* T)`,
@@ -572,8 +574,8 @@ theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution 
       mapCLM (V := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ W))
         (W := (ContinuousMap.ofClass (g.comp f)) *ᵖ W) (Pullback.contMDiff_compEquiv g f)
         ((T.bundlePullback g hg).bundlePullback f
-          (comp_mfderiv_ne_zero_of_comp_bundlePullback f g hg hgf)) := by
-  have hf := comp_mfderiv_ne_zero_of_comp_bundlePullback f g hg hgf
+          (g.comp_mfderiv_ne_zero_of_comp_bundlePullback f hg hgf)) := by
+  have hf := g.comp_mfderiv_ne_zero_of_comp_bundlePullback f hg hgf
   refine ((eq_bundlePullback_iff (g.comp f) hgf).2 fun ε hε ↦ ?_).symm
   -- The contraction `⟨T, ε⟩` satisfies the hypotheses of the composition of scalar pullbacks.
   have hg' := waveFrontSet_mapCLM_cond g hg hε

@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Regular.LinearMap
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 
 /-!
 # Regular local rings of dimension two
@@ -154,11 +155,8 @@ theorem free_of_isWeaklyRegular {M : Type*} [AddCommGroup M] [Module A M] [Modul
     rw [← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
     exact (isWeaklyRegular_singleton_iff _ _).mp hyreg
   -- Every nonzero scalar of `Q` is a unit times a power of the regular uniformizer.
-  have : Module.IsTorsionFree Q (QuotSMulTop x M) := by
-    constructor
-    intro q hq
-    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hq.ne_zero hπ
-    exact (u.isSMulRegular _).mul (hπreg.pow n)
+  have : Module.IsTorsionFree Q (QuotSMulTop x M) :=
+    (TauCeti.Module.isTorsionFree_iff_isSMulRegular_of_irreducible hπ).mpr hπreg
   have : Module.Finite Q (QuotSMulTop x M) := Module.Finite.of_restrictScalars_finite A Q _
   have : Module.FinitePresentation A M := Module.finitePresentation_of_finite A M
   exact (Module.free_quotSMulTop_iff_free A M

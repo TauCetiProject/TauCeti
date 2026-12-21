@@ -60,6 +60,12 @@ on the groups or on the representations.
   agree on the generators `⟦1 ⊗ a⟧` are equal.
 * `Representation.IndV.lift_mk` and `Representation.IndV.lift_comp_ind`: evaluation on generators
   and `H`-equivariance of `Representation.IndV.lift`.
+* `Representation.ind_asAlgebraHom_single_mk`: the monomial action on a generator of the
+  induced representation, through its `asAlgebraHom`.
+* `Representation.IndV.mk_one_apply_eq_mk_inv`: forming the generator at `1` after applying the
+  original representation agrees with forming it at the inverse index.
+* `Representation.IndV.mk_map_mul`: the generator at `φ g * h` is the generator at `h` with the
+  coefficient moved by `g⁻¹`.
 * `Representation.iSup_range_indV_mk_eq_top`: the images of the generator maps `a ↦ ⟦h ⊗ a⟧`
   span an induced representation.
 * `Representation.indV_mk_apply_eq_ind`: the generator map at `h` turns the action of `g` on the
@@ -249,6 +255,27 @@ theorem map_ker_le_stabilizer_linHom_indV_mk_one (ρ : Representation k G A) :
   rw [mem_stabilizer]
   ext a
   simpa [MonoidHom.mem_ker.mp hg] using ind_apply_map_mk_one φ ρ g a
+
+/-- The action of a monomial of the group algebra on a generator of the induced
+representation, computed through the `asAlgebraHom` of the induced representation: it is
+the scalar action on the generator at the translated index. -/
+theorem ind_asAlgebraHom_single_mk (ρ : Representation k G A) (g : H) (c : k) (h : H)
+    (a : A) :
+    (ind φ ρ).asAlgebraHom (MonoidAlgebra.single g c) (IndV.mk φ ρ h a) =
+      c • IndV.mk φ ρ (h * g⁻¹) a := by
+  rw [asAlgebraHom_single, LinearMap.smul_apply, ind_mk]
+
+/-- On the canonical generator `IndV.mk φ ρ 1 a`, applying the original representation
+first and then forming the generator agrees with forming the generator at the inverse
+index `(φ g)⁻¹`. -/
+theorem IndV.mk_one_apply_eq_mk_inv (ρ : Representation k G A) (g : G) (a : A) :
+    IndV.mk φ ρ 1 (ρ g a) = IndV.mk φ ρ (φ g)⁻¹ a :=
+  (ind_apply_map_mk_one φ ρ g a).symm.trans (by rw [ind_mk, one_mul])
+
+/-- In an induced module, `⟦φ g * h ⊗ a⟧ = ⟦h ⊗ ρ g⁻¹ a⟧`. -/
+theorem IndV.mk_map_mul (ρ : Representation k G A) (g : G) (h : H) (a : A) :
+    IndV.mk φ ρ (φ g * h) a = IndV.mk φ ρ h (ρ g⁻¹ a) := by
+  simp
 
 /-- Two `H`-equivariant linear maps from `IndV φ ρ` to a representation `τ` of `H` that agree on
 the generators `⟦1 ⊗ a⟧` are equal, since the generators `⟦h ⊗ a⟧ = h⁻¹ • ⟦1 ⊗ a⟧` span
@@ -553,9 +580,7 @@ theorem IndV.ofCosetFinsupp_surjective (φ : G →* H) (ρ : Representation k G 
   obtain ⟨g, hg⟩ := QuotientGroup.rightRel_apply.1
     (Quotient.mk_out (s := QuotientGroup.rightRel φ.range) h)
   refine ⟨Finsupp.single (Quotient.mk (QuotientGroup.rightRel φ.range) h) (ρ g⁻¹ a), ?_⟩
-  have hmove (t : H) : IndV.mk φ ρ (φ g * t) a = IndV.mk φ ρ t (ρ g⁻¹ a) := by
-    simp [ofMulAction_single]
-  rw [IndV.ofCosetFinsupp_single, ← hmove, hg, inv_mul_cancel_right]
+  rw [IndV.ofCosetFinsupp_single, ← IndV.mk_map_mul, hg, inv_mul_cancel_right]
 
 /-- Along an injective homomorphism, the coordinate at the coset `q` of an element of the coset
 model of an induced representation is recovered by translating by `q.out` and applying

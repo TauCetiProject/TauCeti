@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Coxeter.Poincare
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Height
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Identity
+import TauCeti.LinearAlgebra.RootSystem.Weyl.HalfSystem
 
 /-!
 # Macdonald's formula for the Poincaré polynomial of a Weyl group
@@ -40,16 +41,13 @@ It is Macdonald's. The first step is a lemma on the Weyl numerators
   (`RootPairing.weylNumerator_neg_sum_eq_zero`).
 
 The first is the Weyl denominator identity, since `-∑_{α ∈ S} α = w⁻¹ ⬝ 0`. For the second, the
-vector `2(ρ - ∑_{α ∈ S} α)` is the sum of a set `T` of roots containing exactly one of `±β` for
-every root `β`, namely the positive roots outside `S` and the negatives of those in `S`. The Weyl
-group permutes such sets, and the sum of any such set `T` is `2ρ - 2 ∑_{β > 0, β ∉ T} β`. So the
-whole dot orbit of `-∑_{α ∈ S} α` consists of weights `-∑_{α ∈ A} α`, `A` a set of positive roots.
-Such a weight lies in the open chamber of the dot action only if it is `0`, because the only
-antidominant member of the positive root cone is `0`; and the translate by `w` is `0` only when
-`S` is the inversion set of `w`. The Weyl numerator is alternating, and an alternating element
-vanishing on the open dot chamber is zero. (Macdonald reaches the same two facts through the
-length of `ρ - ∑_{α ∈ S} α` for an invariant inner product; the half systems avoid the inner
-product.)
+whole dot orbit of `-∑_{α ∈ S} α` consists of weights `-∑_{α ∈ A} α`, `A` a set of positive roots
+(`RootPairing.exists_dotAction_sub_sum_root`). Such a weight lies in the open chamber of the dot
+action only if it is `0`, because the only antidominant member of the positive root cone is `0`; and
+the translate by `w` is `0` only when `S` is the inversion set of `w`. The Weyl numerator is
+alternating, and an alternating element vanishing on the open dot chamber is zero. (Macdonald
+reaches the same two facts through the length of `ρ - ∑_{α ∈ S} α` for an invariant inner product,
+which is not needed here.)
 
 Expanding the product then gives **Macdonald's identity**
 `∑_w sgn(w) e^{w ⬝ 0} ∏_{α>0}(1 - t e^{-w α}) = (∑_w t^{ℓ(w)}) Δ`,
@@ -83,87 +81,6 @@ open TauCeti AddMonoidAlgebra
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N) [Finite ι] (b : P.Base)
 
-/-! ### Half systems of roots -/
-
-section HalfSystem
-
-variable [CharZero R]
-
-/-- The half system of roots made of the positive roots outside `S` and the negatives of the
-positive roots in `S`. -/
-private def halfSystem (S : Finset ι) (j : ι) : Prop :=
-  (b.IsPos j ∧ j ∉ S) ∨ (¬ b.IsPos j ∧ P.reflectionPerm j j ∈ S)
-
-omit [Finite ι] in
-/-- The half system of `S` contains exactly one of `β`, `-β` for every root `β`. -/
-private lemma halfSystem_reflectionPerm_self_iff (S : Finset ι) (j : ι) :
-    halfSystem P b S (P.reflectionPerm j j) ↔ ¬ halfSystem P b S j := by
-  let := P.indexNeg
-  simp only [halfSystem, ← indexNeg_neg, neg_neg, RootPairing.Base.IsPos.neg_iff_not, not_not]
-  by_cases hj : b.IsPos j <;> simp [hj]
-
-open Classical in
-/-- The positive roots outside the half system of `S` are the roots of `S`. -/
-private lemma filter_not_halfSystem {S : Finset ι} (hS : S ⊆ posRootsFinset P b) :
-    (posRootsFinset P b).filter (fun j ↦ ¬ halfSystem P b S j) = S := by
-  ext j
-  by_cases hj : b.IsPos j
-  · simp [halfSystem, hj, mem_posRoots]
-  · simp only [Finset.mem_filter, mem_posRootsFinset, mem_posRoots, hj, false_and, false_iff]
-    exact fun hjS ↦ hj (by simpa using hS hjS)
-
-/-- If the half system of `S`, moved by `w`, contains every positive root, then `S` is the
-inversion set of `w`. -/
-private lemma eq_inversionsFinset_of_forall_halfSystem {S : Finset ι}
-    (hS : S ⊆ posRootsFinset P b) (w : P.weylGroup)
-    (hall : ∀ j, b.IsPos j → halfSystem P b S (P.weylGroupToPerm w⁻¹ j)) :
-    S = inversionsFinset P b w := by
-  let := P.indexNeg
-  have hπ (j : ι) : P.weylGroupToPerm w⁻¹ (P.weylGroupToPerm w j) = j := by
-    simp [map_inv, Equiv.Perm.inv_def]
-  ext i
-  rw [mem_inversionsFinset, mem_inversions]
-  constructor
-  · intro hi
-    have hipos : b.IsPos i := by simpa using hS hi
-    refine ⟨hipos, fun hneg ↦ ?_⟩
-    have := hall _ hneg
-    simp only [hπ, halfSystem, hipos, true_and, not_true_eq_false, false_and, or_false] at this
-    exact this hi
-  · rintro ⟨hipos, hneg⟩
-    have := hall _ ((RootPairing.Base.IsPos.neg_iff_not b _).mpr hneg)
-    rw [← weylGroupToPerm_neg, hπ, indexNeg_neg, halfSystem_reflectionPerm_self_iff] at this
-    simpa [halfSystem, hipos] using this
-
-variable [Invertible (2 : R)]
-
-open Classical in
-/-- **A Weyl-group element carries `ρ` minus a sum of positive roots to `ρ` minus a sum of
-positive roots**: `w (ρ - ∑_{α ∈ S} α) = ρ - ∑_{α ∈ A} α`, where `A` is the set of positive roots
-outside the half system of `S` moved by `w`. -/
-private lemma smul_weylVector_sub_sum_root (w : P.weylGroup) {S : Finset ι}
-    (hS : S ⊆ posRootsFinset P b) :
-    w • (weylVector P b - ∑ i ∈ S, P.root i) = weylVector P b - ∑ j ∈ (posRootsFinset P b).filter
-      (fun j ↦ ¬ halfSystem P b S (P.weylGroupToPerm w⁻¹ j)), P.root j := by
-  classical
-  let := P.indexNeg
-  have := Fintype.ofFinite ι
-  have hp' (j : ι) : halfSystem P b S (P.weylGroupToPerm w⁻¹ (P.reflectionPerm j j)) ↔
-      ¬ halfSystem P b S (P.weylGroupToPerm w⁻¹ j) := by
-    rw [← indexNeg_neg, weylGroupToPerm_neg, indexNeg_neg, halfSystem_reflectionPerm_self_iff]
-  have h := congrArg (w • ·) (sum_root_filter_of_neg_iff P b (halfSystem P b S)
-    (halfSystem_reflectionPerm_self_iff P b S))
-  simp only [filter_not_halfSystem P b hS] at h
-  rw [smul_sum_root_filter, sum_root_filter_of_neg_iff P b _ hp'] at h
-  have h2 : (2 : R) • (w • (weylVector P b - ∑ i ∈ S, P.root i)) =
-      (2 : R) • (weylVector P b - ∑ j ∈ (posRootsFinset P b).filter
-        (fun j ↦ ¬ halfSystem P b S (P.weylGroupToPerm w⁻¹ j)), P.root j) := by
-    rw [← smul_comm w (2 : R), smul_sub (2 : R), two_smul_weylVector, ← h, smul_sub,
-      two_smul_weylVector]
-  simpa only [smul_smul, invOf_mul_self, one_smul] using congrArg (⅟(2 : R) • ·) h2
-
-end HalfSystem
-
 /-! ### The Weyl numerator of minus a sum of positive roots -/
 
 section Numerator
@@ -177,26 +94,13 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
     {S : Finset ι} (hS : S ⊆ posRootsFinset P b)
     (h : dotAction P b w (-∑ i ∈ S, P.root i) ∈ openDotDominantChamber P b) :
     S = inversionsFinset P b w := by
-  classical
-  set A := (posRootsFinset P b).filter
-    (fun j ↦ ¬ halfSystem P b S (P.weylGroupToPerm w⁻¹ j))
-  have hA : A ⊆ posRootsFinset P b := Finset.filter_subset _ _
-  have hdot : dotAction P b w (-∑ i ∈ S, P.root i) = -∑ i ∈ A, P.root i := by
-    rw [dotAction_def, neg_add_eq_sub, smul_weylVector_sub_sum_root P b w hS]
-    abel
-  rw [hdot] at h
-  refine eq_inversionsFinset_of_forall_halfSystem P b hS w fun j hj ↦ ?_
-  by_contra hcon
-  have hjA : j ∈ A := Finset.mem_filter.mpr ⟨by simpa using hj, hcon⟩
-  have hcone : ∑ i ∈ A, P.root i ∈ posRootCone P b :=
-    AddSubmonoid.sum_mem _ fun i hi ↦
-      root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp (hA hi))
+  obtain ⟨A, hA, hSA, hA₀⟩ := exists_dotAction_sub_sum_root P b w hS
+  rw [← zero_sub, hSA, smul_zero, zero_sub] at h
   -- Minus a member of the positive root cone in the open dot chamber is `0`.
   have hzero : ∑ i ∈ A, P.root i = 0 := by
     simpa using eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber P b
-      (by simpa using hcone) h
-  exact sum_root_ne_zero_of_mem_posRoots P b (f := id) ⟨j, hjA⟩
-    (fun i hi ↦ (mem_posRootsFinset P b i).mp (hA hi)) hzero
+      (by simpa using sum_root_mem_posRootCone_of_subset P b hA) h
+  exact hA₀.mp ((sum_root_eq_zero_iff_of_subset P b hA).mp hzero)
 
 variable [P.IsRootSystem] [Fintype P.weylGroup]
 

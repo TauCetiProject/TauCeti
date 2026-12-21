@@ -20,6 +20,8 @@ again, and its imaginary part, the composition with `Complex.imCLM`, is zero.
 * `Complex.reCLM_compContinuousAlternatingMap_ofRealCLM`: the real part of a real-valued map.
 * `Complex.imCLM_compContinuousAlternatingMap_ofRealCLM`: the imaginary part of a real-valued
   map.
+* `ContinuousAlternatingMap.ext_reCLM_imCLM`: complex-valued maps with the same real and imaginary
+  parts are equal.
 -/
 
 public section
@@ -43,3 +45,19 @@ theorem imCLM_compContinuousAlternatingMap_ofRealCLM (c : M [⋀^ι]→L[ℝ] �
   simp
 
 end Complex
+
+namespace ContinuousAlternatingMap
+
+variable {M ι : Type*} [TopologicalSpace M] [AddCommGroup M] [Module ℝ M]
+
+/-- Complex-valued continuous alternating maps with the same real and imaginary parts are
+equal. -/
+theorem ext_reCLM_imCLM {f g : M [⋀^ι]→L[ℝ] ℂ}
+    (hre : Complex.reCLM.compContinuousAlternatingMap f =
+      Complex.reCLM.compContinuousAlternatingMap g)
+    (him : Complex.imCLM.compContinuousAlternatingMap f =
+      Complex.imCLM.compContinuousAlternatingMap g) : f = g := by
+  ext v
+  exact Complex.ext congr($hre v) congr($him v)
+
+end ContinuousAlternatingMap

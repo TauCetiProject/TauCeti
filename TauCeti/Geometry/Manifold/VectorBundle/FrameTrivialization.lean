@@ -73,6 +73,9 @@ holomorphic section.
 * `IsLocalFrameOn.of_finrank_eq_one`: in a bundle of rank one, a section without zeros is a frame.
 * `ContMDiffVectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_ne_zero`: a line bundle
   has a global compatible trivialization exactly when it has a nowhere-zero `C^n` section.
+* `ContMDiffVectorBundle.exists_trivialization_symm_apply_smul_eq_smul`: the trivialization given by
+  a section `σ` without zeros can be chosen so that its inverse sends `t • v` to `t • σ x`, for a
+  prescribed nonzero vector `v` of the model fibre.
 
 ## References
 
@@ -602,6 +605,24 @@ theorem exists_trivialization_baseSet_eq_iff_exists_ne_zero (hF : finrank 𝕜 F
     exact ⟨s (), hs.contMDiffOn (), fun x hx ↦ (hs.linearIndependent hx).ne_zero ()⟩
   · rintro ⟨σ, hσ, hσ₀⟩
     exact ⟨_, .of_finrank_eq_one hF hσ hσ₀⟩
+
+/-- A `C^n` section `σ` of a line bundle without zeros on an open set `U` and a nonzero vector `v`
+of the model fibre determine a linear trivialization over `U` in the maximal atlas of `C^n`
+trivializations, whose inverse sends `t • v` to `t • σ x`. -/
+theorem exists_trivialization_symm_apply_smul_eq_smul (hF : finrank 𝕜 F = 1) (hU : IsOpen U)
+    {v : F} (hv : v ≠ 0) {σ : Π x, V x}
+    (hσ : ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (σ x)) U)
+    (hσ₀ : ∀ x ∈ U, σ x ≠ 0) :
+    ∃ (e : Trivialization F (π F V)) (_ : e.IsLinear 𝕜),
+      e.toOpenPartialHomeomorph ∈
+        (contMDiffFiberwiseLinear B F IB n).maximalAtlas (TotalSpace F V) ∧
+      e.baseSet = U ∧ ∀ x ∈ U, ∀ t : 𝕜, e.symm x (t • v) = t • σ x := by
+  let b : Basis Unit 𝕜 F := FiniteDimensional.basisSingleton Unit hF v hv
+  have hb : b () = v := FiniteDimensional.basisSingleton_apply Unit hF v hv ()
+  have hs : IsLocalFrameOn IB F n (fun _ : Unit ↦ σ) U := .of_finrank_eq_one hF hσ hσ₀
+  refine ⟨hs.trivialization hU b, inferInstance, hs.trivialization_mem_maximalAtlas hU b,
+    hs.baseSet_trivialization hU b, fun x hx t ↦ ?_⟩
+  simp [hs.trivialization_symm_apply hU b hx, ← hb]
 
 /-- **The trivial line bundle criterion.** A `C^n` line bundle has a trivialization over the whole
 base in the maximal atlas of `C^n` trivializations, that is, it is trivial as a `C^n` vector

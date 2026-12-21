@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.OutputPlane
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.OutputSweep
 import TauCeti.Topology.Constructions.SumProd

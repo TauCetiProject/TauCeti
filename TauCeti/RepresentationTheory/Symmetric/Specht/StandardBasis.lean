@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.MonoidAlgebra.ComapDomain
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -21,8 +22,8 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 The polytabloid `e_t` of a `μ`-tableau `t` is the signed sum, over the column group of `t`, of the
 tabloids `{q t}`, and the Specht module `S^μ` is the span of all of them.  This file proves that
 the polytabloids of the **standard** tableaux -- those increasing along rows and down columns --
-are a basis of `S^μ` over `ℚ`, so its dimension is the number `f^μ` of standard Young tableaux of
-shape `μ`.
+are a basis of `S^μ` over any commutative ring `R`. Thus `S^μ` is finite free, and when `R` is
+nontrivial its rank is the number `f^μ` of standard Young tableaux of shape `μ`.
 
 ## Linear independence
 
@@ -65,13 +66,14 @@ polytabloids span `S^μ`.
 * `TauCeti.det_standardPolytabloidMatrix`: the standard tabloid coefficient minor has determinant
   one.
 * `TauCeti.standardPolytabloidCoords`: a linear map on the ambient tabloid module that recovers
-  expansion coefficients on the span of the standard polytabloids. On the rational Specht module
-  these are the coordinates in the standard basis (`TauCeti.standardPolytabloidCoords_coe_apply`).
+  the coordinates of a Specht vector in the standard basis
+  (`TauCeti.standardPolytabloidCoords_coe_apply`).
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
 * `TauCeti.standardPolytabloidBasis`: **the standard basis** of the Specht module, with
   `TauCeti.spechtModuleStandardBasis` its partition-indexed form.
-* `TauCeti.finrank_spechtSubrepresentation` and `TauCeti.finrank_spechtModule`: **`dim S^μ = f^μ`.**
+* `TauCeti.finrank_spechtSubrepresentation` and `TauCeti.finrank_spechtModule`: the rank over a
+  nontrivial commutative ring is `f^μ`.
 
 ## References
 
@@ -297,19 +299,18 @@ theorem linearIndependent_polytabloid {R : Type*} [CommRing R] (μ : YoungDiagra
   simpa only [Function.comp_def, standardPolytabloidCoords_polytabloid] using
     Pi.linearIndependent_single_one (StandardYoungTableau μ) R
 
-
 /-! ### The standard basis of the Specht module -/
 
-open YoungTableau
+variable {R : Type*} [CommRing R]
 
 /-- **The standard basis theorem.**  The polytabloids of the standard `μ`-tableaux are a basis of
 the Specht module `S^μ`: they are linearly independent by
 `TauCeti.linearIndependent_polytabloid` and they span by
 `TauCeti.spechtSubrepresentation_eq_span_standard`. -/
 noncomputable def standardPolytabloidBasis (μ : YoungDiagram) :
-    Module.Basis (StandardYoungTableau μ) ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule :=
-  (Module.Basis.span (linearIndependent_polytabloid (R := ℚ) μ)).map
-    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard μ).symm)
+    Module.Basis (StandardYoungTableau μ) R (spechtSubrepresentation (R := R) μ).toSubmodule :=
+  Module.Basis.ofSpanEq (linearIndependent_polytabloid (R := R) μ)
+    (spechtSubrepresentation_eq_span_standard μ).symm
 
 -- The `simp` lemmas below state their left-hand sides through `dsimp% only` (#8315): the carrier
 -- `(permutationModule _).V` of the coercion and of the submodule is indexed unreduced, as
@@ -319,30 +320,36 @@ noncomputable def standardPolytabloidBasis (μ : YoungDiagram) :
 the polytabloid of `T`. -/
 @[simp]
 theorem coe_standardPolytabloidBasis (μ : YoungDiagram) (T : StandardYoungTableau μ) :
-    (dsimp% only (standardPolytabloidBasis μ T : (permutationModule (R := ℚ) (shapePartition
-      μ)).V)) =
-      polytabloid (R := ℚ) T.toTableau := by
-  simp [standardPolytabloidBasis]
+    (dsimp% only (standardPolytabloidBasis (R := R) μ T :
+      (permutationModule (R := R) (shapePartition μ)).V)) =
+      polytabloid (R := R) T.toTableau :=
+  Module.Basis.coe_ofSpanEq _ _ T
 
-/-- On the rational Specht module, the ambient recovery map gives the standard basis coordinates. -/
+/-- On the Specht module, the ambient recovery map gives the standard basis coordinates. -/
 @[simp]
 theorem standardPolytabloidCoords_coe_apply (μ : YoungDiagram)
-    (v : (spechtSubrepresentation (R := ℚ) μ).toSubmodule) (T : StandardYoungTableau μ) :
-    (dsimp% only (standardPolytabloidCoords ℚ μ v T)) = (standardPolytabloidBasis μ).repr v T := by
-  let f := (standardPolytabloidCoords ℚ μ).comp
-    (spechtSubrepresentation (R := ℚ) μ).toSubmodule.subtype
-  refine ((standardPolytabloidBasis μ).repr_apply_eq f f.map_add f.map_smul ?_ v T).symm
+    (v : (spechtSubrepresentation (R := R) μ).toSubmodule) (T : StandardYoungTableau μ) :
+    (dsimp% only (standardPolytabloidCoords R μ v T)) =
+      (standardPolytabloidBasis (R := R) μ).repr v T := by
+  let f := (standardPolytabloidCoords R μ).comp
+    (spechtSubrepresentation (R := R) μ).toSubmodule.subtype
+  refine ((standardPolytabloidBasis (R := R) μ).repr_apply_eq f f.map_add f.map_smul ?_ v T).symm
   intro S
   simp only [f, LinearMap.comp_apply, Submodule.subtype_apply, coe_standardPolytabloidBasis,
     standardPolytabloidCoords_polytabloid, Finsupp.coe_single]
+
+/-- The Specht module is free on the standard tableaux, even over the zero ring. -/
+instance (μ : YoungDiagram) :
+    Module.Free R (spechtSubrepresentation (R := R) μ).toSubmodule :=
+  Module.Free.of_basis (standardPolytabloidBasis (R := R) μ)
 
 /-- **The standard basis of the Specht module `S^μ` of a partition `μ` of `n`**, the
 partition-indexed packaging `TauCeti.spechtModule` of
 `TauCeti.standardPolytabloidBasis`: `S^μ` has the polytabloids of the standard tableaux of shape
 `YoungDiagram.ofPartition μ` as a basis. -/
 noncomputable def spechtModuleStandardBasis {n : ℕ} (μ : n.Partition) :
-    Module.Basis (StandardYoungTableau (ofPartition μ)) ℚ (spechtModule (R := ℚ) μ) :=
-  standardPolytabloidBasis (ofPartition μ)
+    Module.Basis (StandardYoungTableau (ofPartition μ)) R (spechtModule (R := R) μ) :=
+  standardPolytabloidBasis (R := R) (ofPartition μ)
 
 -- `simp` also rewrites the `FGModuleCat` carrier of `spechtModule μ` by
 -- `FGModuleCat.of_carrier` before it looks this left-hand side up, so it is stated with that
@@ -353,28 +360,28 @@ tableau `T` is the polytabloid of `T`. -/
 theorem coe_spechtModuleStandardBasis {n : ℕ} (μ : n.Partition)
     (T : StandardYoungTableau (ofPartition μ)) :
     (dsimp% only [FGModuleCat.of_carrier]
-        (spechtModuleStandardBasis μ T : (permutationModule (R := ℚ) (shapePartition
-          (ofPartition μ))).V)) =
-      polytabloid (R := ℚ) T.toTableau :=
-  coe_standardPolytabloidBasis (ofPartition μ) T
+        (spechtModuleStandardBasis (R := R) μ T :
+          (permutationModule (R := R) (shapePartition (ofPartition μ))).V)) =
+      polytabloid (R := R) T.toTableau :=
+  coe_standardPolytabloidBasis (R := R) (ofPartition μ) T
 
-/-- **The dimension of the Specht module is the number of standard Young tableaux**, `dim S^μ =
-f^μ`. -/
+/-- Over a nontrivial commutative ring, the rank of the Specht module is the number of standard
+Young tableaux of its shape. -/
 @[simp]
-theorem finrank_spechtSubrepresentation (μ : YoungDiagram) :
-    (dsimp% only (Module.finrank ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule)) =
+theorem finrank_spechtSubrepresentation [Nontrivial R] (μ : YoungDiagram) :
+    (dsimp% only (Module.finrank R (spechtSubrepresentation (R := R) μ).toSubmodule)) =
       standardCount μ := by
   rw [standardCount_def]
-  exact Module.finrank_eq_card_basis (standardPolytabloidBasis μ)
+  exact Module.finrank_eq_card_basis (standardPolytabloidBasis (R := R) μ)
 
 -- Not a `simp` lemma: `simp` rewrites the carrier of `spechtModule μ` by
 -- `FGModuleCat.of_carrier` to that of the Specht subrepresentation, and then
 -- `finrank_spechtSubrepresentation` proves this statement, so no form of this left-hand side is
 -- ever looked up.
-/-- **The dimension of the Specht module `S^μ` of a partition `μ` of `n` is the number `f^μ` of
-standard Young tableaux of shape `μ`.** -/
-theorem finrank_spechtModule {n : ℕ} (μ : n.Partition) :
-    Module.finrank ℚ (spechtModule (R := ℚ) μ) = standardCount (ofPartition μ) :=
-  finrank_spechtSubrepresentation (ofPartition μ)
+/-- Over a nontrivial commutative ring, the Specht module of a partition `μ` has rank `f^μ`,
+the number of standard Young tableaux of shape `μ`. -/
+theorem finrank_spechtModule [Nontrivial R] {n : ℕ} (μ : n.Partition) :
+    Module.finrank R (spechtModule (R := R) μ) = standardCount (ofPartition μ) :=
+  finrank_spechtSubrepresentation (R := R) (ofPartition μ)
 
 end TauCeti

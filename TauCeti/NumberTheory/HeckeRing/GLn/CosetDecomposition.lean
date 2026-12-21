@@ -290,8 +290,10 @@ lemma eq_of_dvd_comparison {a : Fin n → ℕ} {B₁ B₂ : UpperTriEntries n a}
   have hup : Matrix.IsUpperTriangular C :=
     Matrix.BlockTriangular.mul (isUpperTriangular_unitriMat B₁) hup₂
   have hdiag : ∀ i, C i i = 1 := fun i ↦ by
-    rw [hC, Matrix.mul_apply_diag_of_isUpperTriangular (isUpperTriangular_unitriMat B₁) hup₂ i,
-      unitriMat_apply_diag,
+    have hprod := congrFun
+      (Matrix.IsUpperTriangular.diag_mul (isUpperTriangular_unitriMat B₁) hup₂) i
+    simp only [Pi.mul_apply, Matrix.diag_apply] at hprod
+    rw [hC, hprod, unitriMat_apply_diag,
       Matrix.inv_apply_diag_of_isUpperTriangular (isUpperTriangular_unitriMat B₂)
         (unitriMat_apply_diag B₂ i), one_mul]
   have hmul : C * unitriMat B₂ = unitriMat B₁ := by

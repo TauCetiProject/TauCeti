@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Computability.TypeTwo.Computable
+public import TauCeti.Computability.TypeTwo.Computable
 
 /-!
 # Regression examples: Type-2 computability relative to an advice stream
@@ -16,14 +16,18 @@ if the advice could depend on the input, the advice `F x` would make this progra
 map `F`.
 -/
 
+public section
+
 open TauCeti.Oracle.Single TauCeti.TypeTwo
 
--- One program computes every constant map at `a` relative to the advice `a`.
-example : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
+namespace TauCeti.Examples.TypeTwo
+
+/-- One program computes every constant map at `a` relative to the advice `a`. -/
+theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
   obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n)
     (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
   exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp, hc]
-    -- `>>=` on `Part` is `Part.bind`
-    exact (Part.bind_some _ _).trans (by rw [Code.eval_oracle, PFun.coe_val, join_two_mul])⟩
+    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
+
+end TauCeti.Examples.TypeTwo
 

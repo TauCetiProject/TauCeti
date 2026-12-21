@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.EulerClass
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Topology.VectorBundle.Complex.EulerClass
@@ -31,12 +32,18 @@ number of the tangent bundle of a closed oriented manifold is its Euler characte
 
 No integrability of `J` is used, and `M` need not be connected. For a compact Riemann surface with
 its holomorphic tangent bundle the same identity is
-`TauCeti.evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar`.
+`TauCeti.evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar`. On a Riemann surface,
+the homological orientation of the complex orientation of its almost complex structure is its
+canonical homological orientation
+(`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`), so both identities evaluate on
+the same fundamental class.
 
 ## Main results
 
 * `TauCeti.SmoothAlmostComplexStructure.evalFundamentalClass_firstChernClass_eq_eulerChar`:
   `c₁(TM, J)[M] = χ(M)` for a closed almost complex surface `M`.
+* `TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`: on a Riemann surface, the
+  complex orientation of its almost complex structure gives its canonical homological orientation.
 
 ## References
 
@@ -77,3 +84,24 @@ theorem evalFundamentalClass_firstChernClass_eq_eulerChar :
   exact Manifold.Orientation.evalFundamentalClass_eulerClass_eq_eulerChar hX (J.orientation hX)
 
 end TauCeti.SmoothAlmostComplexStructure
+
+namespace TauCeti
+
+section RiemannSurfaceOrientation
+
+variable {M : Type} [TopologicalSpace M] [T2Space M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
+  [IsManifold 𝓘(ℝ, ℂ) ∞ M]
+
+/-- The complex orientation of the almost complex structure of a Riemann surface is its canonical
+homological orientation. -/
+theorem toHomologicalOrientation_orientation_ofComplexManifold :
+    ((SmoothAlmostComplexStructure.ofComplexManifold ℂ M).orientation
+        Complex.finrank_real_complex).toHomologicalOrientation Complex.finrank_real_complex =
+      complexHomologicalOrientation M := by
+  rw [complexHomologicalOrientation_def,
+    ← SmoothAlmostComplexStructure.orientation_ofComplexManifold,
+    SmoothAlmostComplexStructure.orientation_reindex_finCongr]
+
+end RiemannSurfaceOrientation
+
+end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Covering.Quotient
 public import TauCeti.Topology.Constructions.Pi
+public import Mathlib.Topology.Homeomorph.Quotient
 
 /-!
 # Ordered and unordered configuration spaces
@@ -35,12 +36,20 @@ with the orbits of the relabelling action as fibres. The orbit space is used her
 covering by the ordered configuration space, and with it the permutation attached to a loop of
 unordered configurations, is part of its construction.
 
+A homeomorphism `e : X ≃ₜ Y` moves every point of a configuration, which keeps the points pairwise
+distinct. This gives a homeomorphism `Homeomorph.orderedConfigurationCongr e` of ordered
+configuration spaces commuting with relabelling, and hence a homeomorphism
+`Homeomorph.unorderedConfigurationCongr e` of unordered configuration spaces commuting with the
+order-forgetting projections. Their inverses are induced by `e.symm`.
+
 ## Main definitions
 
 * `TauCeti.OrderedConfiguration ι X`: injective maps `ι → X`, with the subspace topology.
 * `TauCeti.OrderedConfiguration.instMulAction`: the relabelling action of `Equiv.Perm ι`.
 * `TauCeti.UnorderedConfiguration ι X`: the orbit space of the relabelling action.
 * `TauCeti.UnorderedConfiguration.mk`: the order-forgetting projection.
+* `Homeomorph.orderedConfigurationCongr e`, `Homeomorph.unorderedConfigurationCongr e`: the
+  homeomorphisms of configuration spaces induced by a homeomorphism `e : X ≃ₜ Y`.
 
 ## Main results
 
@@ -52,6 +61,10 @@ unordered configurations, is part of its construction.
 * `TauCeti.UnorderedConfiguration.isQuotientCoveringMap_mk`: for finite `ι` and Hausdorff `X`, the
   order-forgetting projection is a quotient covering map for `Equiv.Perm ι`.
 * `TauCeti.UnorderedConfiguration.isFiniteCover_mk`: it is a finite cover.
+* `Homeomorph.orderedConfigurationCongr_smul`: the induced homeomorphism of ordered configuration
+  spaces is equivariant for relabelling.
+* `Homeomorph.unorderedConfigurationCongr_mk`: the induced homeomorphisms commute with the
+  order-forgetting projections.
 
 ## References
 
@@ -181,3 +194,82 @@ theorem isFiniteCover_mk [Finite ι] [T2Space X] :
 end UnorderedConfiguration
 
 end TauCeti
+
+namespace Homeomorph
+
+open TauCeti
+
+variable {ι X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- A homeomorphism `e : X ≃ₜ Y` induces a homeomorphism of ordered configuration spaces, moving
+every point of a configuration by `e`. Since `e` is injective, the moved points stay pairwise
+distinct. -/
+def orderedConfigurationCongr (e : X ≃ₜ Y) :
+    OrderedConfiguration ι X ≃ₜ OrderedConfiguration ι Y :=
+  (Homeomorph.piCongrRight fun _ ↦ e).subtype fun z ↦ (e.injective.of_comp_iff z).symm
+
+@[simp]
+theorem orderedConfigurationCongr_apply_val (e : X ≃ₜ Y) (z : OrderedConfiguration ι X) (i : ι) :
+    (e.orderedConfigurationCongr z).val i = e (z.val i) :=
+  (rfl)
+
+theorem coe_orderedConfigurationCongr_apply (e : X ≃ₜ Y) (z : OrderedConfiguration ι X) :
+    (e.orderedConfigurationCongr z).val = e ∘ z.val :=
+  (rfl)
+
+@[simp]
+theorem orderedConfigurationCongr_symm (e : X ≃ₜ Y) :
+    (e.orderedConfigurationCongr (ι := ι)).symm = e.symm.orderedConfigurationCongr :=
+  (rfl)
+
+@[simp]
+theorem orderedConfigurationCongr_refl :
+    (Homeomorph.refl X).orderedConfigurationCongr (ι := ι) = Homeomorph.refl _ :=
+  (rfl)
+
+theorem orderedConfigurationCongr_trans (e : X ≃ₜ Y) (f : Y ≃ₜ Z) :
+    (e.trans f).orderedConfigurationCongr (ι := ι) =
+      e.orderedConfigurationCongr.trans f.orderedConfigurationCongr :=
+  (rfl)
+
+/-- The homeomorphism of ordered configuration spaces induced by a homeomorphism of the underlying
+spaces commutes with relabelling. -/
+@[simp]
+theorem orderedConfigurationCongr_smul (e : X ≃ₜ Y) (σ : Equiv.Perm ι)
+    (z : OrderedConfiguration ι X) :
+    e.orderedConfigurationCongr (σ • z) = σ • e.orderedConfigurationCongr z :=
+  (rfl)
+
+/-- A homeomorphism `e : X ≃ₜ Y` induces a homeomorphism of unordered configuration spaces, moving
+every point of a configuration by `e`. It is the homeomorphism of orbit spaces induced by the
+equivariant homeomorphism `Homeomorph.orderedConfigurationCongr e`. -/
+def unorderedConfigurationCongr (e : X ≃ₜ Y) :
+    UnorderedConfiguration ι X ≃ₜ UnorderedConfiguration ι Y :=
+  Homeomorph.Quotient.congr e.orderedConfigurationCongr fun z w ↦ by
+    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← orderedConfigurationCongr_smul,
+      e.orderedConfigurationCongr.injective.eq_iff]
+
+/-- **Cover equation.** The homeomorphisms of configuration spaces induced by a homeomorphism of
+the underlying spaces commute with the order-forgetting projections. -/
+@[simp]
+theorem unorderedConfigurationCongr_mk (e : X ≃ₜ Y) (z : OrderedConfiguration ι X) :
+    e.unorderedConfigurationCongr (UnorderedConfiguration.mk z) =
+      UnorderedConfiguration.mk (e.orderedConfigurationCongr z) :=
+  (rfl)
+
+@[simp]
+theorem unorderedConfigurationCongr_symm (e : X ≃ₜ Y) :
+    (e.unorderedConfigurationCongr (ι := ι)).symm = e.symm.unorderedConfigurationCongr :=
+  (rfl)
+
+@[simp]
+theorem unorderedConfigurationCongr_refl :
+    (Homeomorph.refl X).unorderedConfigurationCongr (ι := ι) = Homeomorph.refl _ :=
+  Homeomorph.ext fun z ↦ Quotient.inductionOn z fun _ ↦ (rfl)
+
+theorem unorderedConfigurationCongr_trans (e : X ≃ₜ Y) (f : Y ≃ₜ Z) :
+    (e.trans f).unorderedConfigurationCongr (ι := ι) =
+      e.unorderedConfigurationCongr.trans f.unorderedConfigurationCongr :=
+  Homeomorph.ext fun z ↦ Quotient.inductionOn z fun _ ↦ (rfl)
+
+end Homeomorph

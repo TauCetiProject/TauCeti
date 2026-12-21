@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 
 /-!
@@ -32,7 +33,12 @@ Two consequences are what the file exists for.
   whenever the coordinates of `u` indexed by the members of `s` are nonzero. For a general pure
   tensor this fails, the terms attached to different orderings being unrelated.
 
-The basis index type may be infinite in every result below.
+The basis index type may be infinite, except for the matrix entries below. Applied to the pure
+tensors of basis vectors, the coordinate formula gives every entry of the matrix of `Sym^n f` in
+the induced basis as the same universal polynomial in the entries of the matrix of `f`, for a
+finite basis. So a ring homomorphism carrying the matrix of `f` to that of `f'` carries the matrix
+of `Sym^n f` to that of `Sym^n f'`; this is how a characteristic polynomial or a trace on a
+symmetric power is moved along an extension of scalars or a change of basis.
 
 ## Main results
 
@@ -43,6 +49,11 @@ The basis index type may be infinite in every result below.
   tuple is a single product.
 * `Module.Basis.symmetricPower_repr_tprod_const_apply_ne_zero`: a pure power has a nonzero
   coordinate at any unordered tuple of indices where the original vector has nonzero coordinates.
+* `Module.Basis.linearMap_toMatrix_symmetricPower_map_apply`: the entries of the matrix of
+  `Sym^n f` in the induced basis, as sums over orderings of products of entries of the matrix of
+  `f`.
+* `RingHom.map_linearMap_toMatrix_symmetricPower_map`: a ring homomorphism carrying the matrix of
+  `f` to the matrix of `f'` carries the matrix of `Sym^n f` to the matrix of `Sym^n f'`.
 
 ## References
 
@@ -172,4 +183,45 @@ theorem _root_.Module.Basis.symmetricPower_repr_tprod_const_apply_ne_zero {u : M
 
 end NoZeroDivisors
 
+section Matrix
+
+variable [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype κ] [DecidableEq κ]
+
+/-- **The matrix of a symmetric power.** The entry at `(s, t)` of the matrix of `Sym^n f` in the
+basis induced by `b` is the sum, over the orderings `p` of `s`, of the products of the entries of
+the matrix of `f` at `p i` and at the `i`-th member of a fixed ordering of `t`. The ordering of
+`t` is `Function.surjInv Sym.ofFn_surjective t`; any other ordering gives the same entry. -/
+theorem _root_.Module.Basis.linearMap_toMatrix_symmetricPower_map_apply (b : Basis κ R M)
+    (f : M →ₗ[R] M) (s t : Sym κ n) :
+    LinearMap.toMatrix (b.symmetricPower n) (b.symmetricPower n) (map (ι := Fin n) f) s t =
+      ∑ p ∈ univ.filter (fun p : Fin n → κ ↦ Sym.ofFn p = s),
+        ∏ i, LinearMap.toMatrix b b f (p i) (Function.surjInv Sym.ofFn_surjective t i) := by
+  have ht : b.symmetricPower n t =
+      ⨂ₛ[R] i, b (Function.surjInv Sym.ofFn_surjective t i) := by
+    rw [Basis.symmetricPower_apply, ← tprodOfSym_ofFn,
+      Function.surjInv_eq Sym.ofFn_surjective t]
+  rw [LinearMap.toMatrix_apply, ht, map_tprod, Basis.symmetricPower_repr_tprod_apply]
+  simp only [LinearMap.toMatrix_apply]
+  exact finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ by simp
+
+end Matrix
+
 end SymmetricPower
+
+/-- **The matrix of a symmetric power is compatible with ring homomorphisms.** Let `f` and `f'`
+be endomorphisms of modules with finite bases `b` and `b'` indexed by the same type, over
+commutative semirings `R` and `S`. If `g : R →+* S` carries the matrix of `f` in `b` to the matrix
+of `f'` in `b'`, then it carries the matrix of `Sym^n f` in the basis induced by `b` to the matrix
+of `Sym^n f'` in the basis induced by `b'`. -/
+theorem RingHom.map_linearMap_toMatrix_symmetricPower_map {R S M N κ : Type*} [CommSemiring R]
+    [CommSemiring S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Fintype κ]
+    [DecidableEq κ] (g : R →+* S) (b : Basis κ R M) (b' : Basis κ S N) (f : M →ₗ[R] M)
+    (f' : N →ₗ[S] N) (h : (LinearMap.toMatrix b b f).map g = LinearMap.toMatrix b' b' f')
+    (n : ℕ) :
+    (LinearMap.toMatrix (b.symmetricPower n) (b.symmetricPower n)
+        (SymmetricPower.map (ι := Fin n) f)).map g =
+      LinearMap.toMatrix (b'.symmetricPower n) (b'.symmetricPower n)
+        (SymmetricPower.map (ι := Fin n) f') := by
+  ext s t
+  simp only [Matrix.map_apply, b.linearMap_toMatrix_symmetricPower_map_apply,
+    b'.linearMap_toMatrix_symmetricPower_map_apply, map_sum, map_prod, ← h]

@@ -20,7 +20,10 @@ formula, its linearity in the matrix and homogeneity in the vector, continuity, 
 positivity properties, and the stretch bound `c ‖v‖ ≤ ‖A v‖` that a lower bound
 `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` on the quadratic form gives for any real square matrix, symmetric or
 not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These formulas support
-centering identities for finite samples and Gaussian likelihood calculations.
+centering identities for finite samples and Gaussian likelihood calculations. It also defines
+`Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
+observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
+when `x` is a unit vector and `A` is Hermitian.
 
 ## References
 
@@ -46,6 +49,17 @@ noncomputable def euclideanQuadForm (A : Matrix d d ℝ) (x : EuclideanSpace ℝ
 /-- The quadratic form of a matrix is the inner product of a vector with its image. -/
 theorem euclideanQuadForm_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
     euclideanQuadForm A x = ⟪x, toEuclideanCLM (𝕜 := ℝ) A x⟫ :=
+  (rfl)
+
+/-- Variance `euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2` of a real square
+matrix at a vector of Euclidean space. Evaluates the algebraic formula without normalizing `x`;
+its quantum-mechanical interpretation requires `x` to be a unit vector and `A` to be Hermitian. -/
+noncomputable def variance (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) : ℝ :=
+  euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2
+
+/-- `A.variance x = euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2`. -/
+theorem variance_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    variance A x = euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2 :=
   (rfl)
 
 /-- The quadratic form of a matrix on coordinates. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # Extending eigenvalue characters of a representation
@@ -152,7 +153,7 @@ theorem mem_eigenSubgroup_iff_exists_smul [Group G] (ρ : Representation k G V) 
   · exact ⟨1, by simp [hv]⟩
   · refine ⟨Units.mk0 c ?_, hc⟩
     rintro rfl
-    exact hv (by simpa [hc] using (ρ.inv_self_apply g v).symm)
+    exact ρ.apply_ne_zero g hv (hc.trans (zero_smul k v))
 
 /-- Over a field `k` with divisible unit group (`IsRootableBy kˣ ℕ`), for a commutative group `G`
 and `v ≠ 0`, some linear character `χ : G →* kˣ` agrees with every scalar eigenvalue of `G` on

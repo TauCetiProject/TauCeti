@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.Transformed
 
 /-!
 # The Hankel functions
@@ -42,6 +43,8 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
   and their `H⁽²⁾` analogues: DLMF 10.6.1.
 * `Complex.besselJ_mul_deriv_hankelH1_sub`, `Complex.besselJ_mul_deriv_hankelH2_sub`,
   `Complex.hankelH1_mul_deriv_hankelH2_sub`: DLMF 10.5.3–10.5.5.
+* `Complex.hasDerivAt_hankelH1_div_besselJ`: the derivative of `H⁽¹⁾_ν / J_ν` away from zeros of
+  `J_ν` on the slit plane.
 
 ## References
 
@@ -205,22 +208,6 @@ theorem hasDerivAt_cpow_neg_mul_hankelH1_const_mul (ν : ℂ) {k z : ℂ} (hz : 
   field_simp
   ring
 
-/-- The derivative of `z ↦ z^{−ν} H⁽¹⁾_{ν+1}(kz)`, the step from the first to the second
-derivative of `z^{−ν} H⁽¹⁾_ν(kz)`. -/
-private theorem hasDerivAt_cpow_neg_mul_hankelH1_add_one_const_mul (ν : ℂ) {k z : ℂ}
-    (hz : z ∈ slitPlane) (hkz : k * z ∈ slitPlane) :
-    HasDerivAt (fun w ↦ w ^ (-ν) * hankelH1 (ν + 1) (k * w))
-      (z ^ (-ν) * (k * hankelH1 ν (k * z) - (2 * ν + 1) / z * hankelH1 (ν + 1) (k * z))) z := by
-  have hz0 := slitPlane_ne_zero hz
-  have hk0 : k ≠ 0 := left_ne_zero_of_mul (slitPlane_ne_zero hkz)
-  have hH := (hasDerivAt_hankelH1' (ν + 1) hkz).comp z ((hasDerivAt_id z).const_mul k)
-  rw [add_sub_cancel_right] at hH
-  refine (((hasDerivAt_id z).cpow_const (c := -ν) hz).mul hH).congr_deriv ?_
-  simp only [id, Function.comp_apply]
-  rw [cpow_sub _ _ hz0, cpow_one]
-  field_simp
-  ring
-
 /-- **DLMF 10.13.4** for `H⁽¹⁾_ν`: wherever `z` and `kz` lie in the slit plane,
 `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` solves `w′′ + ((2ν + 1)/z) w′ + k² w = 0`. For `ν = (d − 2)/2` this is
 the radial form of the Helmholtz equation `Δu + k²u = 0` in dimension `d`. -/
@@ -229,16 +216,13 @@ theorem cpow_neg_mul_hankelH1_const_mul_ode (ν : ℂ) {k z : ℂ} (hz : z ∈ s
     deriv^[2] (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z +
         (2 * ν + 1) / z * deriv (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z +
       k ^ 2 * (z ^ (-ν) * hankelH1 ν (k * z)) = 0 := by
-  have hU : IsOpen {w : ℂ | w ∈ slitPlane ∧ k * w ∈ slitPlane} :=
-    isOpen_slitPlane.inter (isOpen_slitPlane.preimage (continuous_const.mul continuous_id))
-  have hd : deriv (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) =ᶠ[𝓝 z]
-      fun w ↦ -k * (w ^ (-ν) * hankelH1 (ν + 1) (k * w)) := by
-    filter_upwards [hU.mem_nhds ⟨hz, hkz⟩] with w hw
-    rw [(hasDerivAt_cpow_neg_mul_hankelH1_const_mul ν hw.1 hw.2).deriv, neg_mul]
-  rw [Function.iterate_succ_apply, Function.iterate_one, hd.deriv_eq, hd.self_of_nhds,
-    ((hasDerivAt_cpow_neg_mul_hankelH1_add_one_const_mul ν hz hkz).const_mul (-k)).deriv]
-  field_simp [slitPlane_ne_zero hz]
-  ring
+  have h := cpow_mul_comp_mul_ode_of_bessel_ode isOpen_slitPlane
+    (analyticOnNhd_hankelH1 ν).differentiableOn
+    (fun u hu => by
+      simpa only [Function.iterate_succ_apply, Function.iterate_zero_apply] using hankelH1_ode ν hu)
+    (neg_sq ν) k hz hkz
+  rw [Function.iterate_succ_apply, Function.iterate_one]
+  rwa [show (1 : ℂ) - 2 * -ν = 2 * ν + 1 by ring] at h
 
 /-- The first identity of DLMF 10.6.1 for `H⁽¹⁾_ν`. -/
 theorem hankelH1_sub_one_add_hankelH1_add_one (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
@@ -272,6 +256,17 @@ theorem besselJ_mul_deriv_hankelH1_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlan
   rw [deriv_hankelH1 ν hz, deriv_besselJ ν hz]
   simp only [hankelH1_def]
   linear_combination I * besselJ_add_one_mul_besselY_sub ν z
+
+/-- The Wronskian (DLMF 10.5.3) gives `(H⁽¹⁾_ν / J_ν)′(z) = 2i / (π z J_ν(z)²)`
+on the slit plane wherever `J_ν(z) ≠ 0`. -/
+theorem hasDerivAt_hankelH1_div_besselJ (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
+    (hJ : besselJ ν z ≠ 0) :
+    HasDerivAt (fun w ↦ hankelH1 ν w / besselJ ν w) (2 * I / (π * z * besselJ ν z ^ 2)) z := by
+  have hH := (analyticOnNhd_hankelH1 ν z hz).differentiableAt.hasDerivAt
+  have hB := (analyticOnNhd_besselJ ν z hz).differentiableAt.hasDerivAt
+  refine (hH.div hB hJ).congr_deriv ?_
+  rw [mul_comm (deriv (hankelH1 ν) z), mul_comm (hankelH1 ν z),
+    besselJ_mul_deriv_hankelH1_sub ν hz, div_div]
 
 /-- **DLMF 10.5.4**, `𝒲{J_ν, H⁽²⁾_ν} = −2i/(πz)` on the slit plane. -/
 theorem besselJ_mul_deriv_hankelH2_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :

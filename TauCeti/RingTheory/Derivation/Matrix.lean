@@ -45,7 +45,9 @@ The matrices `Derivation.iteratedConnectionMatrix`, defined by `Γ_0 = 1` and
 `Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`, record the powers of the connection operator `D + Γ` on the
 standard basis vectors: the `j`-th column of `Γ_k` is the image of the `j`-th standard basis vector
 under `(D + Γ) ^ k` (`Derivation.iterate_apply_single_one_eq_col`). In general `Γ_k` is not the
-matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear.
+matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear. For a single off-diagonal entry
+`a`, `Γ_{k + 1}` is the single entry `D^[k] a`
+(`Derivation.iteratedConnectionMatrix_single_succ`).
 
 Finally, let `S` be an `A`-algebra with a basis `b`, and let `D'` be a derivation of `S` extending
 `D`, in the sense that `D' (algebraMap A S a) = algebraMap A S (D a)`. Then `D'` acts on
@@ -185,6 +187,25 @@ theorem iteratedConnectionMatrix_succ (Γ : Matrix n n A) (k : ℕ) :
 @[simp]
 theorem iteratedConnectionMatrix_one (Γ : Matrix n n A) : D.iteratedConnectionMatrix Γ 1 = Γ := by
   simp [iteratedConnectionMatrix_succ]
+
+/-- Without connection matrix, the iterates of `D` kill the standard basis vectors. -/
+@[simp]
+theorem iteratedConnectionMatrix_zero_succ (k : ℕ) :
+    D.iteratedConnectionMatrix (0 : Matrix n n A) (k + 1) = 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [iteratedConnectionMatrix_succ, ih]; simp
+
+/-- For a connection matrix with a single off-diagonal entry `a` at `(i, j)`, the iterate
+`Γ_{k + 1}` has the single entry `D^[k] a` there. For instance, for `D = d/dx` on `𝔽_p[x]` and
+`a = x ^ (p - 1)`, Wilson's theorem `(p - 1)! = -1` gives `Γ_p = Matrix.single i j (-1)`. -/
+theorem iteratedConnectionMatrix_single_succ {i j : n} (hij : i ≠ j) (a : A) (k : ℕ) :
+    D.iteratedConnectionMatrix (Matrix.single i j a) (k + 1) = Matrix.single i j (D^[k] a) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedConnectionMatrix_succ, ih]
+    simp [hij.symm, Function.iterate_succ_apply']
 
 /-- If `f` acts on column vectors as the connection operator `D + Γ`, then the `k`-th iterate of
 `f` sends the `j`-th standard basis vector to the `j`-th column of

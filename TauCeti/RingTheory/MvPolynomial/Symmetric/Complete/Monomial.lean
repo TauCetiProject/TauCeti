@@ -38,8 +38,8 @@ in finitely many variables.
 
 ## Main results
 
-* `TauCeti.coeff_prod_hsymm`: the coefficient of `x^e` in `h_{r₁} ⋯ h_{r_k}` counts the matrices of
-  natural numbers with row sums `r` and column sums `e`.
+* `TauCeti.coeff_prod_hsymm`: the coefficient of `x^e` in `h_{r₁} ⋯ h_{r_k}` is the number, cast
+  to the coefficient semiring, of matrices of natural numbers with row sums `r` and column sums `e`.
 * `Nat.Partition.natMatrixCount_eq_sum_kostkaNumber_mul`: `N_{μν} = ∑_ξ K_{ξμ} K_{ξν}`.
 * `TauCeti.hsymmPart_eq_sum_natMatrixCount_smul_msymm`: **`h_μ = ∑_ν N_{μν} m_ν`**.
 * `TauCeti.hsymm_eq_sum_msymm`: `h_n = ∑_ν m_ν`, the sum of all monomials of degree `n`.
@@ -67,17 +67,17 @@ open YoungDiagram (ofPartition)
 variable {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] {n : ℕ}
 
 /-- **The coefficients of a product of complete homogeneous symmetric polynomials count matrices**:
-the coefficient of `x^e` in `h_{r₁} ⋯ h_{r_k}` is the number of matrices of natural numbers whose
-`i`-th row sums to `rᵢ` (a row in the antidiagonal `Finset.piAntidiag` of `rᵢ`) and whose column
-sums are the exponents of `e`. -/
+the coefficient of `x^e` in `h_{r₁} ⋯ h_{r_k}` is the number, cast to the coefficient semiring `R`,
+of matrices of natural numbers whose `i`-th row sums to `rᵢ` and whose column sums are the exponents
+of `e`. -/
 theorem coeff_prod_hsymm {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → ℕ) (e : σ →₀ ℕ) :
-    (∏ i, hsymm σ R (r i)).coeff e =
-      #{A ∈ Fintype.piFinset fun i => piAntidiag univ (r i) | ∀ j, ∑ i, A i j = e j} := by
-  simp_rw [hsymm_eq_sum_piAntidiag R, prod_univ_sum, coeff_sum, card_filter, Nat.cast_sum]
+    (∏ i, hsymm σ R (r i)).coeff e = #(marginMatrices r e) := by
+  simp_rw [marginMatrices_def, hsymm_eq_sum_piAntidiag R, prod_univ_sum, coeff_sum, card_filter,
+    Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, sum_map]
   refine sum_congr rfl fun A _ => ?_
   rw [prod_comm]
   simp_rw [prod_pow_eq_pow_sum]
-  rw [coeff_prod_X_pow, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  rw [coeff_prod_X_pow]
   refine if_congr ?_ rfl rfl
   simp [Finsupp.ext_iff, eq_comm]
 
@@ -110,8 +110,8 @@ alphabet with one letter per part of `ν`, is `N_{μν}`. -/
 private theorem coeff_hsymmPart_rowLenWeight (μ ν : n.Partition) :
     (hsymmPart (Fin ν.parts.card) R μ).coeff (rowLenWeight ν.parts.card (ofPartition ν)) =
       μ.natMatrixCount ν := by
-  rw [hsymmPart_eq_prod_hsymm_rowLen, coeff_prod_hsymm, Nat.Partition.natMatrixCount_eq_card]
-  simp only [rowLenWeight_apply]
+  rw [hsymmPart_eq_prod_hsymm_rowLen, coeff_prod_hsymm, Nat.Partition.natMatrixCount_eq_card,
+    funext (rowLenWeight_apply (N := ν.parts.card) (μ := ofPartition ν))]
 
 /-- **`N_{μν} = ∑_ξ K_{ξμ} K_{ξν}`**: the number of matrices of natural numbers with margins `μ`
 and `ν` is the number of pairs of semistandard tableaux of a common shape, with contents `μ` and

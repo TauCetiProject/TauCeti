@@ -21,8 +21,9 @@ Lefschetz number `L(φ)` over `k` has a fixed point
 
 The homology of `X` is a direct summand of that of `|K|`, since `r_* i_* = id`, so it is
 finite-dimensional, and the trace identity `L(g ∘ f) = L(f ∘ g)` gives
-`L(i ∘ φ ∘ r) = L(φ ∘ r ∘ i) = L(φ)`. So `i ∘ φ ∘ r` has a fixed point `y` in `|K|`. Then
-`y = i (φ (r y))`, and applying `r` gives `r y = φ (r y)`.
+`L(i ∘ φ ∘ r) = L(φ ∘ r ∘ i) = L(φ)` (`ContinuousMap.lefschetzNumber_comp_comp_of_comp_eq_id`).
+So `i ∘ φ ∘ r` has a fixed point `y` in `|K|`. Then `y = i (φ (r y))`, and applying `r` gives
+`r y = φ (r y)`.
 
 Every compact Euclidean neighbourhood retract is such a retract
 (`TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`), so the theorem holds for
@@ -41,6 +42,8 @@ hypothesis on the fixed points.
 
 ## Main results
 
+* `ContinuousMap.lefschetzNumber_comp_comp_of_comp_eq_id`: `L(i ∘ φ ∘ r) = L(φ)` for a retract of
+  a finite polyhedron.
 * `ContinuousMap.exists_apply_eq_of_lefschetzNumber_ne_zero_of_comp_eq_id`: the Lefschetz fixed
   point theorem for retracts of finite polyhedra.
 * `ContinuousMap.exists_apply_eq_of_lefschetzNumber_ne_zero_of_isEuclideanNeighborhoodRetract`,
@@ -71,6 +74,24 @@ namespace ContinuousMap
 
 variable (k : Type u) [Field k] {X : Type u} [TopologicalSpace X]
 
+/-- **The Lefschetz number of a self-map of a retract of a finite polyhedron.** Let `X` be a retract
+of the realization of a simplicial complex `K` with finitely many faces, by maps `i : X → |K|` and
+`r : |K| → X` with `r ∘ i = id`. For every continuous map `φ : X → X`, the self-map `i ∘ φ ∘ r` of
+`|K|` has the Lefschetz number of `φ` over every field `k`. The homology of `X` embeds in that of
+`|K|` by `i_*`, since `r_* i_* = id`, so it is finite-dimensional, and the trace identity gives
+`L(i ∘ φ ∘ r) = L(φ ∘ r ∘ i) = L(φ)`. -/
+theorem lefschetzNumber_comp_comp_of_comp_eq_id {ι : Type u} {K : AbstractSimplicialComplex ι}
+    (hfin : K.faces.Finite) (i : C(X, Realization K)) (r : C(Realization K, X))
+    (hri : r.comp i = ContinuousMap.id X) (φ : C(X, X)) :
+    (i.comp (φ.comp r)).lefschetzNumber k = φ.lefschetzNumber k := by
+  have : Finite (TauCeti.SetLike.Face K) := hfin.to_subtype
+  have (n : ℕ) : FiniteDimensional k (((singularChains k).obj (TopCat.of X)).homology n) := by
+    have hid := congrArg (singularHomologyMap k n) hri
+    rw [singularHomologyMap_comp', singularHomologyMap_id'] at hid
+    exact Module.Finite.of_injective (singularHomologyMap k n i)
+      (Function.LeftInverse.injective (g := singularHomologyMap k n r) (LinearMap.congr_fun hid))
+  rw [lefschetzNumber_comp_comm (φ.comp r) i, comp_assoc, hri, comp_id]
+
 /-- **The Lefschetz fixed point theorem for retracts of finite polyhedra.** Let `X` be a retract
 of the realization of a simplicial complex `K` with finitely many faces, by maps `i : X → |K|` and
 `r : |K| → X` with `r ∘ i = id`. A continuous map `φ : X → X` whose Lefschetz number over some
@@ -79,18 +100,9 @@ theorem exists_apply_eq_of_lefschetzNumber_ne_zero_of_comp_eq_id {ι : Type u}
     {K : AbstractSimplicialComplex ι} (hfin : K.faces.Finite) (i : C(X, Realization K))
     (r : C(Realization K, X)) (hri : r.comp i = ContinuousMap.id X) {φ : C(X, X)}
     (h : φ.lefschetzNumber k ≠ 0) : ∃ x, φ x = x := by
-  have : Finite (TauCeti.SetLike.Face K) := hfin.to_subtype
-  -- The homology of `X` embeds in that of `|K|` by `i_*`, since `r_* i_* = id`.
-  have (n : ℕ) : FiniteDimensional k (((singularChains k).obj (TopCat.of X)).homology n) := by
-    have hid := congrArg (singularHomologyMap k n) hri
-    rw [singularHomologyMap_comp', singularHomologyMap_id'] at hid
-    exact Module.Finite.of_injective (singularHomologyMap k n i)
-      (Function.LeftInverse.injective (g := singularHomologyMap k n r) (LinearMap.congr_fun hid))
-  -- So `i ∘ φ ∘ r` has the Lefschetz number of `φ ∘ r ∘ i = φ`, and has a fixed point `y`.
-  have hL : (i.comp (φ.comp r)).lefschetzNumber k = φ.lefschetzNumber k := by
-    rw [lefschetzNumber_comp_comm (φ.comp r) i, comp_assoc, hri, comp_id]
+  -- `i ∘ φ ∘ r` has the Lefschetz number of `φ`, and has a fixed point `y`.
   obtain ⟨y, hy⟩ := exists_apply_eq_of_lefschetzNumber_ne_zero k hfin (Homeomorph.refl _)
-    (hL ▸ h)
+    (lefschetzNumber_comp_comp_of_comp_eq_id k hfin i r hri φ ▸ h)
   -- Then `r y` is a fixed point of `φ`.
   refine ⟨r y, ?_⟩
   have hy' : i (φ (r y)) = y := by

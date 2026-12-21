@@ -96,12 +96,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-! ### The exponent of the model -/
 
-/-- The center of an end of the sphere: `c i` for the input end `i`, and `0` for the output end,
-whose end coordinate is centered there. -/
-private def modelCenter (c : ι → ℂ) : Option ι → ℂ
-  | none => 0
-  | some i => c i
-
 /-- The rate `b_e β(±s_e - 1)` at which the model perturbation is switched on along the end `e`, for
 the longitudinal coordinate `s_e` of the end and the smooth transition `β`. -/
 private def modelRate (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ) : Option ι → ℝ
@@ -117,11 +111,11 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
     (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
       (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
       (∑ e, modelRate c a b bout w e / 2 *
-        ((-(2 * π * (w - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
   funext y
   have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ b i / 2 * ‖y‖ ^ 2) w y v =
       modelRate c a b bout w (some i) / 2 *
-        ((-(2 * π * (w - modelCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
     have hκ : (-(2 * π * ((w - c i) / a i - 0)))⁻¹ * ((a i)⁻¹ * v) =
         (-(2 * π * (w - c i)))⁻¹ * v := by
       have hai := ha i
@@ -133,14 +127,14 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
       field_simp
     rw [inputEndPerturbation_apply, positivePlanePerturbation_def,
       smul_apply, endAngularForm_apply, endCenter_zero, hκ, smul_eq_mul]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_some]
     ring
   have hout : negativePlanePerturbation (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v =
       modelRate c a b bout w none / 2 *
-        ((-(2 * π * (w - modelCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
     rw [negativePlanePerturbation_def, smul_apply, endAngularForm_apply,
       endCenter_inf, smul_eq_mul]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_none]
     ring
   rw [puncturedSpherePerturbation_def, add_apply, sum_apply, Fintype.sum_option, add_mul,
     Finset.sum_mul, hout]
@@ -159,7 +153,7 @@ private def modelWeight (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : �
 of the differential `(-2π (w - p_e))⁻¹ dw` of the end coordinate. -/
 private def modelSlope (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ) : ℂ →L[ℝ] ℝ :=
   ∑ e, modelRate c a b bout w e •
-    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - modelCenter c e)))⁻¹)
+    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - movingEndCenter c e)))⁻¹)
 
 /-- The term of an input end in the exponent `g` has derivative `b_i β(s_i - 1) ds_i` away from the
 center of the end. -/
@@ -221,7 +215,7 @@ private theorem hasFDerivAt_modelWeight (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     hasFDerivAt_input (c i) (a i) (ha i) (b i) (hw i)).add (hasFDerivAt_output bout w)
   refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
   · rw [modelSlope, Fintype.sum_option, add_comm]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_none, movingEndCenter_some]
   · simp only [modelWeight, Pi.add_apply, sub_eq_add_neg]
 
 /-- **The weight on the input ends and at the output end.** If `b_i ≤ 0` on every input end and
@@ -259,7 +253,7 @@ private theorem modelPerturbation_apply (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     (z : ℝ × ℝ) :
     modelPerturbation (F := F) c a b bout v z = fun y ↦
       (∑ e, modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
-        ((-(2 * π * (equivRealProdCLM.symm z - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
+        ((-(2 * π * (equivRealProdCLM.symm z - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
   puncturedSpherePerturbation_div_two_mul_norm_sq ha b bout _ v
 
 /-- **The zeroth-order coefficient of the model operator.** Along the constant map `0` it is

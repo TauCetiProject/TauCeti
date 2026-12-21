@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Function.Monotone
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
 
@@ -125,6 +126,7 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
+* `MeasureTheory.Measure.measurable_quantile` — the quantile function is measurable;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
   `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
@@ -1123,9 +1125,8 @@ theorem measurable_upperQuantile_cdf_family {α : Type*} [MeasurableSpace α]
 uniform law on the open unit interval forward to that law. -/
 theorem map_quantile_volume_Ioo (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     (volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile = μ := by
-  have huniform : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have _ : IsProbabilityMeasure ((volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr huniform
+    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr inferInstance
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
   rw [Measure.map_apply (measurable_quantile μ) measurableSet_Iic,
     Measure.restrict_apply (measurable_quantile μ measurableSet_Iic), ← ofReal_cdf μ x]
@@ -1151,7 +1152,6 @@ theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (�
     [Fintype κ] :
     (Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).map
       (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
   simp only [map_quantile_volume_Ioo P]
 

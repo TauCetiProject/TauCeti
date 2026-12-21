@@ -9,10 +9,12 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
+public import TauCeti.Topology.EMetricSpace.Truncated
 
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # The Ethier–Kurtz J1 distance on càdlàg paths
@@ -41,13 +43,19 @@ values.
 
 * `TauCeti.Cadlag.stoppedEDist`: the truncated uniform distance `d(x, y, λ, u)` between `x` and
   the time change of `y` by `λ`, both stopped at `u`.
+* `TauCeti.Cadlag.ae_continuousAt_toNNReal`: continuity at `u.toNNReal` for Lebesgue-a.e. real `u`.
 * `TauCeti.Cadlag.stoppedEDist_le_of_forall_le`: a bound on `stoppedEDist` from a uniform bound
   before the stopping time, when the time-changed path does not move near it.
 * `TauCeti.Cadlag.j1EDist`: the Ethier–Kurtz J1 distance.
+* `TauCeti.Cadlag.j1EDist_truncatedPseudoMetricSpace`: computing the J1 distance from the
+  bounded pseudometric `TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace` gives the same
+  value, so results for pseudometric state spaces transfer to extended pseudometric ones.
 * `TauCeti.Cadlag.lintegral_exp_neg_mul_stoppedEDist_le`,
   `TauCeti.Cadlag.j1EDist_le_max_of_forall_stoppedEDist_le`: a bound on the integral term of
   `j1EDist`, and on `j1EDist` itself, from a bound on `stoppedEDist` at the stopping times before a
   horizon and outside a measurable set.
+* `TauCeti.Cadlag.j1EDist_le_of_forall_edist_le`: if two paths are uniformly within `c` of each
+  other, their J1 distance is at most `c`.
 * `TauCeti.Cadlag.j1EDist_self`, `TauCeti.Cadlag.j1EDist_comm`,
   `TauCeti.Cadlag.j1EDist_triangle`, `TauCeti.Cadlag.j1EDist_le_one`: `j1EDist` is a
   pseudo-emetric bounded by `1`.
@@ -74,6 +82,20 @@ namespace TauCeti
 namespace Cadlag
 
 variable {E : Type*}
+
+/-- For Lebesgue-almost every real `u`, a càdlàg path is continuous at the nonnegative time
+`u.toNNReal`. Negative times are sent to `0`, where right continuity gives full continuity. -/
+theorem ae_continuousAt_toNNReal [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] (x : Cadlag E) :
+    ∀ᵐ u : ℝ, ContinuousAt x u.toNNReal := by
+  have hbad : (((↑) : ℝ≥0 → ℝ) '' {u | ¬ContinuousAt x u}).Countable :=
+    x.countable_setOf_not_continuousAt.image _
+  filter_upwards [hbad.ae_notMem volume] with u hu
+  by_cases hu0 : 0 ≤ u
+  · by_contra hn
+    exact hu ⟨u.toNNReal, hn, Real.coe_toNNReal u hu0⟩
+  · rw [Real.toNNReal_of_nonpos (not_le.mp hu0).le]
+    exact (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
 
 section PseudoEMetric
 
@@ -144,19 +166,18 @@ theorem stoppedEDist_le_of_forall_le {c : ℝ≥0∞} (hy : ∀ r ∈ uIcc u (l 
     rw [hyl]
     exact (min_le_right _ _).trans (h _ (min_le_right _ _))
 
-/-- A càdlàg path stopped at a real time, `u ↦ x(t ∧ u)`, is right-continuous in `u`. -/
-private theorem isRightContinuous_apply_min_toNNReal (x : Cadlag E) (t : ℝ≥0) :
-    IsRightContinuous fun u : ℝ ↦ x (min t u.toNNReal) := fun _ ↦
-  (continuousWithinAt_Ioi_iff_Ici.1 (x.isCadlag.isRightContinuous _)).comp
-    (continuous_const.min continuous_real_toNNReal).continuousWithinAt
-    fun _ hb ↦ min_le_min_left _ (Real.toNNReal_le_toNNReal (le_of_lt hb))
-
 /-- `stoppedEDist` is a measurable function of the stopping time. -/
 theorem measurable_stoppedEDist (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) :
-    Measurable fun u : ℝ ↦ stoppedEDist x y l u.toNNReal :=
-  measurable_iSup_of_isRightContinuous fun t ↦
-    (isRightContinuous_apply_min_toNNReal x t).continuous_comp₂ (φ := fun a b ↦ min 1 (edist a b))
-      (isRightContinuous_apply_min_toNNReal y (l t)) (continuous_const.min continuous_edist)
+    Measurable fun u : ℝ ↦ stoppedEDist x y l u.toNNReal := by
+  have hrc (z : Cadlag E) (s : ℝ≥0) :
+      IsRightContinuous (fun u : ℝ ↦ z (min s u.toNNReal)) :=
+    IsRightContinuous.comp_monotone z.isCadlag.isRightContinuous
+      (monotone_const.min Real.toNNReal_monotone)
+      (continuous_const.min continuous_real_toNNReal).isRightContinuous
+  unfold stoppedEDist
+  exact measurable_iSup_of_isRightContinuous fun t ↦
+    (hrc x t).continuous_comp₂ (φ := fun a b ↦ min 1 (edist a b)) (hrc y (l t))
+      (continuous_const.min continuous_edist)
 
 /-- The Ethier–Kurtz J1 distance
 `inf_λ max (γ(λ), ∫_0^∞ e^{-u} d(x, y, λ, u) du)` between càdlàg paths, where `λ` runs over the
@@ -170,6 +191,33 @@ theorem j1EDist_def (x y : Cadlag E) :
     j1EDist x y = ⨅ l : ℝ≥0 ≃o ℝ≥0, max l.logSlope
       (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * stoppedEDist x y l u.toNNReal) := by
   rfl
+
+/-- The J1 distance computed from the bounded pseudometric
+`PseudoEMetricSpace.truncatedPseudoMetricSpace E`, which induces the same topology on `E`, equals
+the J1 distance of `E`, because `j1EDist` already truncates the state distance at `1`. Thus
+results proved for pseudometric state spaces transfer to extended pseudometric ones. -/
+theorem j1EDist_truncatedPseudoMetricSpace (x y : Cadlag E) :
+    @j1EDist E (PseudoEMetricSpace.truncatedPseudoMetricSpace E).toPseudoEMetricSpace x y =
+      j1EDist x y := by
+  let tE := PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  have hdist (a b : E) :
+      @edist E tE.toPseudoEMetricSpace.toEDist a b = min (edist a b) 1 := by
+    let _ : PseudoMetricSpace E := tE
+    rw [edist_dist, PseudoEMetricSpace.truncatedPseudoMetricSpace_dist,
+      ENNReal.ofReal_toReal (by simp)]
+  have hmin (d : ℝ≥0∞) : min 1 (min d 1) = min 1 d := by
+    rw [min_comm d 1, ← min_assoc, min_self]
+  have hstop (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
+      @stoppedEDist E tE.toPseudoEMetricSpace x y l u = stoppedEDist x y l u := by
+    have heq (t : ℝ≥0) :
+        min 1 (@edist E tE.toPseudoEMetricSpace.toEDist (x (min t u)) (y (min (l t) u))) =
+          min 1 (edist (x (min t u)) (y (min (l t) u))) := by rw [hdist, hmin]
+    apply le_antisymm
+    · exact (@stoppedEDist_le_iff E tE.toPseudoEMetricSpace x y l u _).2 fun t ↦
+        (heq t).le.trans (min_one_edist_le_stoppedEDist x y l u t)
+    · exact (@stoppedEDist_le_iff E ‹PseudoEMetricSpace E› x y l u _).2 fun t ↦
+        (heq t).ge.trans (@min_one_edist_le_stoppedEDist E tE.toPseudoEMetricSpace x y l u t)
+  simp only [j1EDist_def, hstop]
 
 /-- Each time change bounds `j1EDist` from above. -/
 theorem j1EDist_le (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) :
@@ -241,6 +289,25 @@ theorem j1EDist_le_max_of_forall_stoppedEDist_le {T : ℝ} {c : ℝ≥0∞} {B :
 theorem j1EDist_le_one (x y : Cadlag E) : j1EDist x y ≤ 1 :=
   (j1EDist_le x y (OrderIso.refl ℝ≥0)).trans <| by
     simpa using lintegral_exp_neg_mul_stoppedEDist_le_one x y (OrderIso.refl ℝ≥0)
+
+/-- If two paths are uniformly within `c` of each other, their J1 distance is at most `c`. -/
+theorem j1EDist_le_of_forall_edist_le {c : ℝ≥0∞} (h : ∀ t, edist (x t) (y t) ≤ c) :
+    j1EDist x y ≤ c := by
+  refine (j1EDist_le x y (OrderIso.refl ℝ≥0)).trans (max_le (by simp) ?_)
+  calc
+    (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
+        stoppedEDist x y (OrderIso.refl ℝ≥0) u.toNNReal) ≤
+        ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * c := by
+      apply lintegral_mono
+      intro u
+      exact mul_le_mul_right
+        (stoppedEDist_le_iff.2 fun t ↦ by
+          simpa only [OrderIso.refl_apply] using
+            (min_le_right _ _).trans (h (min t u.toNNReal))) _
+    _ = c := by
+      have hnorm : (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u))) = 1 := by
+        simpa using TauCeti.lintegral_Ioi_ofReal_exp_neg_mul one_pos
+      rw [lintegral_mul_const c (by fun_prop), hnorm, one_mul]
 
 /-- A path is at `j1EDist` zero from itself. -/
 @[simp] theorem j1EDist_self (x : Cadlag E) : j1EDist x x = 0 :=

@@ -54,9 +54,10 @@ which is how it is defined here, and the sum formula is
   invariants counting them, only meet the spherical classes of `X`, over which the period group of
   capped Hamiltonian Floer theory is formed.
 
-The descent of a prestable map to the compact nodal quotient
-(`TauCeti.IsPrestableMap.continuous_lift`) and the comparison of the class with the image of a
-fundamental class of that quotient are not treated here.
+* **Descent.** For the normalization map `q` to the nodal quotient, `normalizationClass q` is the
+  sum of the component fundamental classes pushed to the quotient. A map matching at the nodes
+  descends, and its descent carries this class to `normalizationClass u`
+  (`TauCeti.NodalGluing.GluedCurve.singularHomologyFunctor_map_lift_normalizationClass`).
 
 ## Main definitions
 
@@ -146,6 +147,21 @@ theorem singularHomologyFunctor_map_normalizationClass (g : C(X, Y)) (u : C((Σ 
       (TopCat.ofHom g)).hom (normalizationClass u) = normalizationClass (g.comp u) := by
   rw [normalizationClass_def, normalizationClass_def,
     HomologicalOrientation.mapFundamentalClass_comp]
+
+-- Use explicitly: `simp` already pushes the map inside `normalizationClass`, and the continuity
+-- witness of `u` only appears inside a proof on the left.
+open NodalGluing in
+/-- The descended map on the nodal quotient pushes the class of the normalization projection
+forward to the class of the original map. No manifold structure on the quotient is used. -/
+theorem NodalGluing.GluedCurve.singularHomologyFunctor_map_lift_normalizationClass
+    {Flag : Type*} (d : FlagPairData ι Flag C) (u : (Σ i, C i) → X) (hc : Continuous u)
+    (hu : ∀ f, u (fstPoint d f) = u (sndPoint d f)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+      (TopCat.ofHom ⟨GluedCurve.lift d u hu, GluedCurve.continuous_lift d u hu hc⟩)).hom
+      (normalizationClass ⟨Quotient.mk (gluedRelSetoid d), continuous_quotient_mk'⟩) =
+        normalizationClass ⟨u, hc⟩ := by
+  rw [singularHomologyFunctor_map_normalizationClass]
+  exact congrArg normalizationClass (ContinuousMap.ext (GluedCurve.lift_mk d u hu))
 
 /-- **Constant maps have class zero**: a constant map factors through a point, whose second
 homology vanishes. -/

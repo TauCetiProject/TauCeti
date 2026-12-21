@@ -130,7 +130,7 @@ private theorem gradedBracket_degreeOneDeriv_mem_of_forall_mem {k : ℕ}
       ((isTopologicallyFinitelyGenerated_freeProP p X).isOpen_pLowerCentralSeries Fact.out _)]
     exact mem_top
   obtain ⟨c, hc', t, ht, rfl⟩ := mem_sup.mp hu
-  rw [map_add, AddMonoidHom.add_apply]
+  rw [map_add, add_apply]
   refine add_mem (hbracket c hc' _) ?_
   -- The set of `t` with `[t, ∂_{x₀} ρ] ∈ W` is a submodule containing every `π^{k+1} x`.
   have hle : span (ZMod p) (Set.range (gradedPowIter p (freeProP p X) (k + 1))) ≤

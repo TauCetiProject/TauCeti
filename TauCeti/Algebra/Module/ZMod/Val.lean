@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.ZMod
 /-!
 # Scaling an `N`-torsion group by representatives of residues modulo `N`
 
+For positive `N`, a residue acts on a `ZMod N`-module by its least natural representative.
+
 In an additive group `X` killed by `N`, the natural-number multiple `a.val • x` by the
 representative `a.val` of a residue `a : ZMod N` is the action of `a` in the module structure
 `AddCommGroup.zmodModule`. These lemmas record the resulting multiplicativity without choosing that
@@ -18,6 +20,7 @@ actions.
 
 ## Main results
 
+* `ZMod.smul_eq_val_nsmul`: on a module, a residue acts by its natural representative.
 * `ZMod.val_nsmul_val_nsmul`: `a.val • b.val • x = (a * b).val • x`.
 * `ZMod.val_one_nsmul`: `(1 : ZMod N).val • x = x`.
 -/
@@ -26,7 +29,14 @@ public section
 
 namespace ZMod
 
-variable {N : ℕ} [NeZero N] {X : Type*} [AddCommGroup X]
+variable {N : ℕ} [NeZero N] {X : Type*}
+
+/-- A residue modulo a positive integer acts on a module by its least natural representative. -/
+theorem smul_eq_val_nsmul [AddCommMonoid X] [Module (ZMod N) X] (a : ZMod N) (x : X) :
+    a • x = a.val • x := by
+  rw [← Nat.cast_smul_eq_nsmul (ZMod N), ZMod.natCast_zmod_val]
+
+variable [AddCommGroup X]
 
 /-- In a group killed by `N`, scaling by representatives of `a` and `b` in `ℤ/N` is scaling by a
 representative of `a b`. -/

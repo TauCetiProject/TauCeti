@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
+import TauCeti.Topology.Algebra.Nonarchimedean.Lattice
+import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
 # Finite ideles congruent to one at a place
@@ -33,13 +36,15 @@ elsewhere.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_unitFiltrationBox` and
   `IsDedekindDomain.FiniteAdeleRing.isCompact_unitFiltrationBox`: it is open, and compact when the
   local integer rings are.
+* `IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupUnits`: when every residue field of `R`
+  is finite, `𝔸ᶠ[R, K]ˣ` is a nonarchimedean topological group.
 -/
 
 public section
 noncomputable section
 
-open RestrictedProduct TauCeti
-open scoped RestrictedProduct
+open Filter RestrictedProduct TauCeti Topology
+open scoped RestrictedProduct Topology
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -47,6 +52,8 @@ open HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+section Place
 
 variable (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
 
@@ -133,5 +140,27 @@ theorem isCompact_unitFiltrationBox
   (isCompact_integralUnits R K).of_isClosed_subset
     (Subgroup.isClosed_of_isOpen _ (isOpen_unitFiltrationBox v n))
     (unitFiltrationBox_le_integralUnits v n)
+
+end Place
+
+/-- When every residue field of `R` is finite, the finite idele group `𝔸ᶠ[R, K]ˣ` is a
+nonarchimedean topological group: the open subgroup `sIntegralUnits R K ∅` embeds into the
+nonarchimedean product `∏ v, (v.adicCompletion K)ˣ`. -/
+instance instNonarchimedeanGroupUnits
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
+    NonarchimedeanGroup 𝔸ᶠ[R, K]ˣ := by
+  let f : sIntegralUnits R K ∅ →* ∀ v : HeightOneSpectrum R, (v.adicCompletion K)ˣ :=
+    RestrictedProduct.coeMonoidHom.comp
+      ((unitsContinuousMulEquiv R K).toMonoidHom.comp (sIntegralUnits R K ∅).subtype)
+  have : NonarchimedeanGroup (sIntegralUnits R K ∅) := by
+    have htop : (inferInstance : TopologicalSpace (sIntegralUnits R K ∅)) =
+        TopologicalSpace.induced f Pi.topologicalSpace :=
+      (isEmbedding_coe_sIntegralUnits (R := R) (K := K) Set.finite_empty).isInducing.eq_induced
+    have hna : @NonarchimedeanGroup (sIntegralUnits R K ∅) _
+        (TopologicalSpace.induced f Pi.topologicalSpace) :=
+      TauCeti.nonarchimedeanGroup_induced f
+    rwa [← htop] at hna
+  exact NonarchimedeanGroup.nonarchimedean_of_emb (Subgroup.subtype _)
+    (isOpen_sIntegralUnits R K ∅).isOpenEmbedding_subtypeVal
 
 end IsDedekindDomain.FiniteAdeleRing

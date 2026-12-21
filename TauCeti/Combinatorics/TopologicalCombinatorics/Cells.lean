@@ -14,7 +14,8 @@ import Mathlib.Logic.Equiv.Fin.Basic
 /-!
 # Cells of the Kuhn subdivision
 
-`kuhnCells` enumerates the staircase chains contained in the integer simplex grid.
+`kuhnCells` enumerates the staircase chains contained in the integer simplex grid;
+`mem_kuhnCells_iff_forall_mem` says a chain is a cell exactly when all its vertices are grid points.
 `kuhnCellVertices` gives their finite vertex sets, so faces can be represented by subsets
 of those sets. The vertex set determines the base point and the order of the steps.
 The facets on the last-coordinate hyperplane of a positive-scale subdivision are the cells
@@ -80,6 +81,12 @@ theorem mem_kuhnCells_iff_kuhnCellVertices_subset {n N : ℕ}
       hc (kuhnVertex_mem_kuhnCellVertices (v, σ) t)
     exact mem_kuhnCells.2 ⟨fun t => (mem_simplexGrid.1 (hgrid t)).1,
       (sum_kuhnVertex v σ 0).symm.trans (mem_simplexGrid.1 (hgrid 0)).2⟩
+
+/-- A pair is a cell exactly when all its staircase vertices lie in the grid. -/
+theorem mem_kuhnCells_iff_forall_mem {n N : ℕ} {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
+    c ∈ kuhnCells n N ↔ ∀ t, kuhnVertex c.1 c.2 t ∈ simplexGrid n N := by
+  simp only [mem_kuhnCells_iff_kuhnCellVertices_subset, subset_iff, mem_kuhnCellVertices,
+    forall_exists_index, forall_apply_eq_imp_iff]
 
 /-- A pair is a cell precisely when its base has total `N`, its partial sums are weakly
 increasing in `[0, N)`, and ties are stepped through in decreasing coordinate order. -/

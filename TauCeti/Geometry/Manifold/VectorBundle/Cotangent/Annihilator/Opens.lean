@@ -44,6 +44,18 @@ then the lift of `Ψ` to `(D|_U)⁰ → (D'|_U')⁰` is the restriction of the l
 `D⁰ → D'⁰` (`Diffeomorph.annihilatorMap_mk_annihilatorOpensEquiv`, and for the smooth bundle
 isomorphisms `TauCeti.IsContMDiffDistribution.coe_annihilatorOpensDiffeomorph_annihilatorLift`).
 
+A diffeomorphism `Ψ` from `U` onto an open subset `U'` of `N` whose differential carries `D` onto
+`D'` need not be the restriction of a diffeomorphism of the ambient manifolds; local charts are the
+typical example. Its lift `(x, p) ↦ (Ψ x, p ∘ (dΨ_x)⁻¹)` is a smooth diffeomorphism from the part
+of `D⁰` over `U` onto the part of `D'⁰` over `U'` (`Diffeomorph.annihilatorOpensLift`): the lift
+`Diffeomorph.annihilatorLift` of `Ψ` to the annihilator bundles of the restrictions, read through
+the identifications above. It covers `Ψ` (`Diffeomorph.proj_annihilatorOpensLift`), preserves the
+pairing of covectors with tangent vectors (`Diffeomorph.annihilatorOpensLift_snd_apply_mfderiv`),
+is functorial (`Diffeomorph.annihilatorOpensLift_refl`, `Diffeomorph.annihilatorOpensLift_symm`,
+`Diffeomorph.annihilatorOpensLift_trans`), and for the restriction of a diffeomorphism `Φ` of the
+ambient manifolds it is the restriction of the lift of `Φ`
+(`Diffeomorph.coe_annihilatorOpensLift_apply_of_comp_eq`).
+
 For a contact structure `ξ` the annihilator bundle is the annihilator line `ξ⁰`, whose complement
 of the zero section is the symplectization of `ξ`; so the annihilator line of the restriction of
 `ξ` to an open subset is the restriction of the annihilator line. The companion statement for the
@@ -57,6 +69,8 @@ quotient bundle `TM ⧸ D` is `TauCeti.IsContMDiffDistribution.quotientOpensDiff
   `U`, as an open subset of its total space.
 * `TauCeti.IsContMDiffDistribution.annihilatorOpensDiffeomorph`: the smooth diffeomorphism from
   `(D|_U)⁰` onto the part of `D⁰` over `U`.
+* `Diffeomorph.annihilatorOpensLift`: the lift of a diffeomorphism between open subsets carrying
+  `D` onto `D'`, from the part of `D⁰` over `U` onto the part of `D'⁰` over `U'`.
 
 ## Main results
 
@@ -65,6 +79,9 @@ quotient bundle `TM ⧸ D` is `TauCeti.IsContMDiffDistribution.quotientOpensDiff
 * `Diffeomorph.annihilatorMap_mk_annihilatorOpensEquiv`,
   `TauCeti.IsContMDiffDistribution.coe_annihilatorOpensDiffeomorph_annihilatorLift`: restriction to
   open subsets commutes with the lifts of diffeomorphisms to annihilators.
+* `Diffeomorph.annihilatorOpensLift_snd_apply_mfderiv`, `Diffeomorph.annihilatorOpensLift_trans`,
+  `Diffeomorph.annihilatorOpensLift_symm`: the lift of a diffeomorphism between open subsets
+  preserves the pairing with tangent vectors and is compatible with composition and inverses.
 
 ## References
 
@@ -444,3 +461,238 @@ end Naturality
 end IsContMDiffDistribution
 
 end TauCeti
+
+/-! ### Lifting diffeomorphisms between open subsets -/
+
+namespace Diffeomorph
+
+open TauCeti TauCeti.CotangentBundle
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {U : Opens M} {U' : Opens N}
+  {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} {D' : Π y : N, Submodule 𝕜 (TangentSpace J y)}
+
+section OpensLift
+
+variable [IsRCLikeNormedField 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+  [IsManifold I ∞ M] [IsManifold J ∞ N] {k k' r : ℕ}
+
+/-- `C^(∞ + 1)` charts, needed by the annihilator bundle construction of
+`TauCeti.IsContMDiffDistribution.annihilatorFiberBundle` at smoothness `∞`. -/
+local instance instIsManifoldAnnihilatorOpensLiftSource : IsManifold I ((∞ : WithTop ℕ∞) + 1) M :=
+  IsManifold.of_le (n := ∞) (by simp)
+
+/-- `C^(∞ + 1)` charts on the target, as for the source. -/
+local instance instIsManifoldAnnihilatorOpensLiftTarget : IsManifold J ((∞ : WithTop ℕ∞) + 1) N :=
+  IsManifold.of_le (n := ∞) (by simp)
+
+/-- The **lift of a diffeomorphism between open subsets to annihilator bundles**. Let `D` and `D'`
+be smooth distributions of corank `r`, and let `Ψ` be a diffeomorphism from an open subset `U` of
+`M` onto an open subset `U'` of `N` whose differential carries `D` onto `D'`, such as a local
+chart. Then `(x, p) ↦ (Ψ x, p ∘ (dΨ_x)⁻¹)` is a smooth diffeomorphism from the part of the
+annihilator bundle `D⁰` over `U` onto the part of `D'⁰` over `U'`. It is the lift
+`Diffeomorph.annihilatorLift` of `Ψ` to the annihilator bundles of the restrictions of `D` and
+`D'`, read in `D⁰` and `D'⁰` through
+`TauCeti.IsContMDiffDistribution.annihilatorOpensDiffeomorph`. -/
+def annihilatorOpensLift (Ψ : U ≃ₘ⟮I, J⟯ U')
+    (hΨ : ∀ (x : U) (v : TangentSpace I (x : M)), v ∈ D x ↔ mfderiv I J Ψ x v ∈ D' (Ψ x))
+    (hD : IsContMDiffDistribution I ∞ k D) (hD' : IsContMDiffDistribution J ∞ k' D')
+    (hk : k + r = finrank 𝕜 E) (hk' : k' + r = finrank 𝕜 F) :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    annihilatorOpens D (Fin r → 𝕜) U ≃ₘ⟮I.prod 𝓘(𝕜, Fin r → 𝕜), J.prod 𝓘(𝕜, Fin r → 𝕜)⟯
+      annihilatorOpens D' (Fin r → 𝕜) U' :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := hD'.annihilatorFiberBundle hk'
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+  ((hD.annihilatorOpensDiffeomorph hk U).symm.trans
+    (Ψ.annihilatorLift (mem_comap_mfderiv_subtypeVal_iff hΨ) (hD.comap_mfderiv_subtypeVal U)
+      (hD'.comap_mfderiv_subtypeVal U') hk hk')).trans (hD'.annihilatorOpensDiffeomorph hk' U')
+
+variable (Ψ : U ≃ₘ⟮I, J⟯ U')
+  (hΨ : ∀ (x : U) (v : TangentSpace I (x : M)), v ∈ D x ↔ mfderiv I J Ψ x v ∈ D' (Ψ x))
+  (hD : IsContMDiffDistribution I ∞ k D) (hD' : IsContMDiffDistribution J ∞ k' D')
+  (hk : k + r = finrank 𝕜 E) (hk' : k' + r = finrank 𝕜 F)
+
+/-- The lift of `Ψ` to `D⁰|_U → D'⁰|_U'` is the lift `Diffeomorph.annihilatorLift` of `Ψ` to the
+annihilator bundles of the restrictions, read in `D⁰` and `D'⁰`. -/
+theorem coe_annihilatorOpensLift :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+    letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+    ⇑(Ψ.annihilatorOpensLift hΨ hD hD' hk hk') =
+      hD'.annihilatorOpensDiffeomorph hk' U' ∘
+        Ψ.annihilatorLift (mem_comap_mfderiv_subtypeVal_iff hΨ) (hD.comap_mfderiv_subtypeVal U)
+          (hD'.comap_mfderiv_subtypeVal U') hk hk' ∘ (hD.annihilatorOpensDiffeomorph hk U).symm :=
+  (rfl)
+
+/-- The lift of `Ψ` to annihilator bundles covers `Ψ`. -/
+@[simp]
+theorem proj_annihilatorOpensLift :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    ∀ z : annihilatorOpens D (Fin r → 𝕜) U,
+      (Ψ.annihilatorOpensLift hΨ hD hD' hk hk' z : TotalSpace (Fin r → 𝕜) fun y ↦
+          annihilatorSpace J D' y).proj = Ψ ⟨z.val.proj, mem_annihilatorOpens.1 z.property⟩ := by
+  intro z
+  rw [coe_annihilatorOpensLift]
+  simp
+
+/-- **The lift to annihilator bundles preserves the pairing of covectors with tangent vectors:**
+the lifted covector evaluated on `dΨ_x v` is the original covector evaluated on `v`. -/
+@[simp]
+theorem annihilatorOpensLift_snd_apply_mfderiv :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    ∀ (z : annihilatorOpens D (Fin r → 𝕜) U) (v : TangentSpace I z.val.proj),
+      ((Ψ.annihilatorOpensLift hΨ hD hD' hk hk' z).val.snd :
+          TangentSpace J (Ψ.annihilatorOpensLift hΨ hD hD' hk hk' z).val.proj →L[𝕜] 𝕜)
+          (mfderiv I J Ψ ⟨z.val.proj, mem_annihilatorOpens.1 z.property⟩ v) =
+        (z.val.snd : TangentSpace I z.val.proj →L[𝕜] 𝕜) v :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := hD'.annihilatorFiberBundle hk'
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+  fun z v ↦ by
+  rw [coe_annihilatorOpensLift, Function.comp_apply, Function.comp_apply,
+    IsContMDiffDistribution.coe_annihilatorOpensDiffeomorph_apply]
+  refine (annihilatorOpensEquiv_apply_apply D' _ _ _).trans ?_
+  have h := Ψ.annihilatorMap_snd_apply_mfderiv (Fin r → 𝕜)
+    (D := fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap)
+    (D' := fun y : U' ↦ (D' y).comap (mfderiv J J (Subtype.val : U' → N) y).toLinearMap)
+    (mem_comap_mfderiv_subtypeVal_iff hΨ)
+    ((hD.annihilatorOpensDiffeomorph hk U).symm z) v
+  rw [← coe_annihilatorLift (hD := hD.comap_mfderiv_subtypeVal U)
+    (hD' := hD'.comap_mfderiv_subtypeVal U') (hk := hk) (hk' := hk')] at h
+  refine h.trans ?_
+  rw [IsContMDiffDistribution.annihilatorOpensDiffeomorph_symm_apply]
+  exact (annihilatorOpensEquiv_symm_apply_apply D _ _ v).trans
+    (congrArg _ (Manifold.mfderiv_subtype_val_apply _ v))
+
+/-- The lift of `Ψ` to annihilator bundles sends a covector to zero exactly when it is zero. -/
+@[simp]
+theorem annihilatorOpensLift_snd_eq_zero_iff :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    ∀ z : annihilatorOpens D (Fin r → 𝕜) U,
+      (Ψ.annihilatorOpensLift hΨ hD hD' hk hk' z).val.snd = 0 ↔ z.val.snd = 0 :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := hD'.annihilatorFiberBundle hk'
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+  fun z ↦ by
+  rw [coe_annihilatorOpensLift, Function.comp_apply, Function.comp_apply,
+    IsContMDiffDistribution.annihilatorOpensDiffeomorph_snd_eq_zero_iff, coe_annihilatorLift,
+    annihilatorMap_snd_eq_zero_iff, IsContMDiffDistribution.annihilatorOpensDiffeomorph_symm_apply]
+  exact LinearEquiv.map_eq_zero_iff _
+
+/-- **The lift of a diffeomorphism between open subsets restricts the global lift.** If `Ψ` is
+the restriction of a diffeomorphism `Φ : M → N` carrying `D` onto `D'`, then the lift of `Ψ` to
+`D⁰|_U → D'⁰|_U'` is the restriction of the lift `Diffeomorph.annihilatorLift` of `Φ` to
+`D⁰ → D'⁰`. -/
+theorem coe_annihilatorOpensLift_apply_of_comp_eq (Φ : M ≃ₘ⟮I, J⟯ N)
+    (hΦD : ∀ x v, v ∈ D x ↔ mfderiv I J Φ x v ∈ D' (Φ x))
+    (hΨΦ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    ∀ z : annihilatorOpens D (Fin r → 𝕜) U,
+      (Ψ.annihilatorOpensLift hΨ hD hD' hk hk' z : TotalSpace (Fin r → 𝕜) fun y ↦
+          annihilatorSpace J D' y) = Φ.annihilatorLift hΦD hD hD' hk hk' z :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := hD'.annihilatorFiberBundle hk'
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+  fun z ↦ by
+  rw [coe_annihilatorOpensLift, Function.comp_apply, Function.comp_apply]
+  refine (IsContMDiffDistribution.coe_annihilatorOpensDiffeomorph_annihilatorLift (hD := hD)
+    (hr := hk) (hD' := hD') (hr' := hk') Φ hΦD Ψ hΨΦ
+    ((hD.annihilatorOpensDiffeomorph hk U).symm z)).trans ?_
+  rw [Diffeomorph.apply_symm_apply]
+
+/-- The lift of the identity of `U` to annihilator bundles is the identity. -/
+@[simp]
+theorem annihilatorOpensLift_refl
+    (hD₀ : ∀ (x : U) (v : TangentSpace I (x : M)),
+      v ∈ D x ↔ mfderiv I I (Diffeomorph.refl I U ∞) x v ∈ D (Diffeomorph.refl I U ∞ x)) :
+    letI := hD.annihilatorFiberBundle hk
+    (Diffeomorph.refl I U ∞).annihilatorOpensLift hD₀ hD hD hk hk =
+      Diffeomorph.refl (I.prod 𝓘(𝕜, Fin r → 𝕜)) (annihilatorOpens D (Fin r → 𝕜) U) ∞ :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  Diffeomorph.ext fun z ↦ by
+  rw [coe_annihilatorOpensLift, Function.comp_apply, Function.comp_apply, coe_annihilatorLift]
+  exact (congrArg _ (annihilatorMap_refl _ _ _)).trans (Diffeomorph.apply_symm_apply _ z)
+
+/-- The inverse of the lift of `Ψ` to annihilator bundles is the lift of `Ψ⁻¹`. -/
+@[simp]
+theorem annihilatorOpensLift_symm :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    (Ψ.annihilatorOpensLift hΨ hD hD' hk hk').symm =
+      Ψ.symm.annihilatorOpensLift
+        (Ψ.mem_iff_mfderiv_symm_apply_mem (D := fun x : U ↦ D x) (D' := fun y : U' ↦ D' y)
+          (by simp) hΨ) hD' hD hk' hk :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := hD'.annihilatorFiberBundle hk'
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+  by
+  -- Any proof that `Ψ⁻¹` carries `D'` onto `D` gives the same lift; naming one avoids rewriting
+  -- under the derived one.
+  suffices h : ∀ hΨs : ∀ (y : U') (w : TangentSpace J (y : N)),
+      w ∈ D' y ↔ mfderiv J I Ψ.symm y w ∈ D (Ψ.symm y),
+      (Ψ.annihilatorOpensLift hΨ hD hD' hk hk').symm =
+        Ψ.symm.annihilatorOpensLift hΨs hD' hD hk' hk from h _
+  refine fun hΨs ↦ Diffeomorph.ext fun z ↦ ?_
+  have h : Ψ.annihilatorOpensLift hΨ hD hD' hk hk'
+      (Ψ.symm.annihilatorOpensLift hΨs hD' hD hk' hk z) = z := by
+    rw [coe_annihilatorOpensLift, coe_annihilatorOpensLift]
+    simp only [Function.comp_apply, Diffeomorph.symm_apply_apply, coe_annihilatorLift]
+    rw [annihilatorMap_symm_annihilatorMap, Diffeomorph.apply_symm_apply]
+  conv_lhs => rw [← h]
+  exact Diffeomorph.symm_apply_apply _ _
+
+section Trans
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+  {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 G H''}
+  {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold K ∞ X] {k'' : ℕ}
+  {U'' : Opens X} {D'' : Π z : X, Submodule 𝕜 (TangentSpace K z)}
+
+/-- `C^(∞ + 1)` charts on the third manifold, as for the source. -/
+local instance instIsManifoldAnnihilatorOpensLiftThird : IsManifold K ((∞ : WithTop ℕ∞) + 1) X :=
+  IsManifold.of_le (n := ∞) (by simp)
+
+/-- The lift of a composite of diffeomorphisms between open subsets to annihilator bundles is the
+composite of their lifts. -/
+theorem annihilatorOpensLift_trans (Ψ' : U' ≃ₘ⟮J, K⟯ U'')
+    (hΨ' : ∀ (y : U') (w : TangentSpace J (y : N)), w ∈ D' y ↔ mfderiv J K Ψ' y w ∈ D'' (Ψ' y))
+    (hΨΨ' : ∀ (x : U) (v : TangentSpace I (x : M)),
+      v ∈ D x ↔ mfderiv I K (Ψ.trans Ψ') x v ∈ D'' (Ψ.trans Ψ' x))
+    (hD'' : IsContMDiffDistribution K ∞ k'' D'') (hk'' : k'' + r = finrank 𝕜 G) :
+    letI := hD.annihilatorFiberBundle hk
+    letI := hD'.annihilatorFiberBundle hk'
+    letI := hD''.annihilatorFiberBundle hk''
+    (Ψ.trans Ψ').annihilatorOpensLift hΨΨ' hD hD'' hk hk'' =
+      (Ψ.annihilatorOpensLift hΨ hD hD' hk hk').trans
+        (Ψ'.annihilatorOpensLift hΨ' hD' hD'' hk' hk'') :=
+  letI := hD.annihilatorFiberBundle hk
+  letI := hD'.annihilatorFiberBundle hk'
+  letI := hD''.annihilatorFiberBundle hk''
+  letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
+  letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
+  letI := (hD''.comap_mfderiv_subtypeVal U'').annihilatorFiberBundle hk''
+  Diffeomorph.ext fun z ↦ by
+  rw [Diffeomorph.coe_trans, Function.comp_apply, coe_annihilatorOpensLift,
+    coe_annihilatorOpensLift, coe_annihilatorOpensLift]
+  simp only [Function.comp_apply, Diffeomorph.symm_apply_apply, coe_annihilatorLift]
+  rw [annihilatorMap_trans]
+
+end Trans
+
+end OpensLift
+
+end Diffeomorph

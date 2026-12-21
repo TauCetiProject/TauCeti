@@ -206,7 +206,8 @@ lemma nullSeqToPi_comp_π (k : ℕ) :
   Pi.lift_comp_π _ _
 
 /-- A product of discrete light condensed modules is light solid. -/
-lemma isLightSolid_pi_locallyConstant {ι : Type u} (M : ι → ModuleCat.{u} R) :
+lemma isLightSolid_pi_locallyConstant {ι : Type*} (M : ι → ModuleCat.{u} R)
+    [HasProduct fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)] :
     IsLightSolid (∏ᶜ fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)) :=
   IsLightSolid.prop_of_isLimit (limit.isLimit _) fun i ↦
     ModuleCat.isLightSolid_locallyConstant (M i.as)

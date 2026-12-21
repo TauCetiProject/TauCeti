@@ -218,8 +218,8 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
         (N := (eLorentzNorm · (ENNReal.ofReal q) ∞ μ)) (ENNReal.one_le_ofReal.2 hq)
         (fun a' b' hab' g hg hga hgb hgq ↦ by
           rw [funext (martingaleTransform_apply z v a' g b')]
-          exact (hK hab' hg hga hgb hgq).trans (mul_le_mul_right (eLpNorm_mono_eNorm
-            hgq.aestronglyMeasurable fun ω ↦ by simpa using eNorm_le_runningMax le_rfl) _))
+          exact (hK hab' hg hga hgb hgq).trans
+            (mul_le_mul_right (eLpNorm_le_eLpNorm_runningMax le_rfl hgq.aestronglyMeasurable) _))
         hd (.of_forall hd1) hdi hd0 x
   -- Replace `f` by a version `g` whose value `g a` is tail-measurable.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
