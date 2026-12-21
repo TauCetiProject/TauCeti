@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Hyperbolic bases of the floors
@@ -54,8 +53,6 @@ here.
 * `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
 * `Matrix.splitGram_submatrix_floorPairIncl`: in the order `a.floorPairIncl`, the split form on
   `V_a` is a hyperbolic plane plus the form on `V_{a+1}`.
-* `Matrix.star_dotProduct_upperGram_mulVec`: the form of `T.upperGram ϱ l` is the split form of
-  the extensions by zero.
 
 ## Attribution
 
@@ -481,19 +478,5 @@ theorem splitGram_submatrix_floorPairIncl {ϱ : ℕ} (a : Fin ϱ) :
     (splitGram ϱ T).submatrix a.floorPairIncl a.floorPairIncl =
       splitGram 1 (T.upperGram ϱ (a + 1)) := by
   simp [Fin.floorPairIncl, ← ext_iff, Matrix.one_apply]
-
-end Matrix
-
-namespace Matrix
-
-open TauCeti
-
-/-- The form of `T.upperGram ϱ l` is the split form of the extensions by zero to all indices. -/
-theorem star_dotProduct_upperGram_mulVec {A : Type*} [Semiring A] [StarRing A] {μ : Type*}
-    [Fintype μ] {ϱ : ℕ} (T : Matrix μ μ A) {l : ℕ}
-    (v : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → A) :
-    star v ⬝ᵥ T.upperGram ϱ l *ᵥ v = star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 :=
-  star_dotProduct_submatrix_mulVec Subtype.val_injective _ v
 
 end Matrix

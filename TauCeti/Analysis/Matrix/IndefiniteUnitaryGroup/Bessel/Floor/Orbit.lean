@@ -79,7 +79,7 @@ private theorem exists_frameOrbitPoint_eq (c : Aˣ)
   have h_form : star ((c : A) • w) ⬝ᵥ splitGram ϱ T *ᵥ ((c : A) • w) = star (c : A) * c * h := by
     simp [h, mulVec_smul, mul_assoc, mul_left_comm]
   rw [Fin.extend_floorPairIncl, quadricChart_inl, quadricChart_inr_inr,
-    star_dotProduct_upperGram_mulVec]
+    star_dotProduct_submatrix_mulVec Subtype.val_injective]
   simp only [quadricChart_inr_inl]
   rw [frameOrbitPoint_def]
   simp only [_root_.mul_inv_rev, inv_inv, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec]
