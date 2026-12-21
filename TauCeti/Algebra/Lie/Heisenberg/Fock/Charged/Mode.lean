@@ -91,7 +91,7 @@ theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
   · subst m
     by_cases hn : n = 0
     · subst n
-      simpa only [chargedMode_zero] using
+      simpa [chargedMode_zero] using
         sub_eq_zero.mpr (commute_chargeZeroMode (H := H)
           (chargeWeightAt q h) (chargeWeightAt q k)).eq
     · rw [chargedMode_zero, chargedMode_of_ne_zero B q hn]
