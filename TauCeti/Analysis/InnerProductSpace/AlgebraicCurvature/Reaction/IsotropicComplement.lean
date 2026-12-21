@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
