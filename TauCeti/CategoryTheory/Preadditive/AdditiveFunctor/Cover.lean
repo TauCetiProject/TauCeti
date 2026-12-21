@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Idempotents.AdditiveFunctor
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.Preadditive.Mat
-import TauCeti.CategoryTheory.Idempotents.Shift
 
 /-!
 # Restriction of additive functors along a cover
@@ -52,54 +51,31 @@ namespace CategoryTheory.Functor.FullyFaithful
 variable {C : Type*} [Category* C] [Preadditive C] {D : Type*} [Category* D] [Preadditive D]
   {F : D ⥤ C} [F.Additive]
 
+/-- Restriction along `F` is an equivalence when `G ⋙ K ≅ F ⋙ L` and restriction along `G`, `K`
+and `L` are equivalences. -/
+private theorem isEquivalence_additiveWhiskeringLeft_of_iso {D' : Type*} [Category* D']
+    [Preadditive D'] {C' : Type*} [Category* C'] [Preadditive C'] {G : D ⥤ D'} {K : D' ⥤ C'}
+    {L : C ⥤ C'} [G.Additive] [K.Additive] [L.Additive] (e : G ⋙ K ≅ F ⋙ L) (E : Type*)
+    [Category* E] [Preadditive E] [(G.additiveWhiskeringLeft E).IsEquivalence]
+    [(K.additiveWhiskeringLeft E).IsEquivalence] [(L.additiveWhiskeringLeft E).IsEquivalence] :
+    (F.additiveWhiskeringLeft E).IsEquivalence := by
+  have h₁ : ((G ⋙ K).additiveWhiskeringLeft E).IsEquivalence := by
+    rw [additiveWhiskeringLeft_comp]
+    infer_instance
+  have h₂ := (isEquivalence_iff_of_iso (NatIso.additiveWhiskeringLeft (E := E) e)).1 h₁
+  rw [additiveWhiskeringLeft_comp] at h₂
+  exact isEquivalence_of_comp_left (L.additiveWhiskeringLeft E) _
+
 /-- **Restriction along a cover.** If `F` is fully faithful and additive and every object of its
 target is a retract of an object in its essential image, then restriction along `F` is an
 equivalence of categories of additive functors to an idempotent-complete preadditive category. -/
 theorem isEquivalence_additiveWhiskeringLeft (hF : F.FullyFaithful)
     (h : F.essImage.retractClosure = ⊤) (E : Type*) [Category* E] [Preadditive E]
     [IsIdempotentComplete E] : (F.additiveWhiskeringLeft E).IsEquivalence := by
-  let K := (Idempotents.functorExtension₂ D C).obj F
-  have : K.IsEquivalence := hF.isEquivalence_functorExtension₂ h
-  have h₁ : ((toKaroubi D ⋙ K).additiveWhiskeringLeft E).IsEquivalence := by
-    rw [additiveWhiskeringLeft_comp]
-    infer_instance
-  let e : toKaroubi D ⋙ K ≅ F ⋙ toKaroubi C :=
-    (functorExtension₂CompWhiskeringLeftToKaroubiIso D C).app F
-  have h₂ := (isEquivalence_iff_of_iso (NatIso.additiveWhiskeringLeft (E := E) e)).1 h₁
-  rw [additiveWhiskeringLeft_comp] at h₂
-  exact isEquivalence_of_comp_left ((toKaroubi C).additiveWhiskeringLeft E) _
-
-/-- If every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`, then the
-extension of `F ⋙ Mat_.embedding C` to matrix categories is a cover: every object of `Mat_ C` is a
-retract of an object in its essential image. -/
-private theorem retractClosure_essImage_liftToBiproducts
-    (h : ∀ X : C, ∃ (ι : Type) (_ : Fintype ι) (Y : ι → D) (p : ∀ i, X ⟶ F.obj (Y i))
-      (q : ∀ i, F.obj (Y i) ⟶ X), ∑ i, p i ≫ q i = 𝟙 X) :
-    (F ⋙ Mat_.embedding C).liftToBiproducts.essImage.retractClosure = ⊤ := by
-  choose ι _ Y p q hpq using h
-  refine top_le_iff.1 fun X _ ↦ ?_
-  let G := F ⋙ Mat_.embedding C
-  let A (a : X.ι) := (Mat_.embedding C).obj (X.X a)
-  let e : X ≅ ⨁ A := Mat_.isoBiproductEmbedding X
-  -- Write `X` as the biproduct of its summands `X.X a`, and each summand as a retract of the
-  -- finite sum of the `F.obj (Y (X.X a) i)`; together `X` is a retract of the image of `Z`.
-  let Z : Mat_ D := ⟨Σ a, ι (X.X a), fun s ↦ Y (X.X s.1) s.2⟩
-  let P (s : Z.ι) : X ⟶ G.obj (Z.X s) :=
-    e.hom ≫ biproduct.π A s.1 ≫ (Mat_.embedding C).map (p (X.X s.1) s.2)
-  let Q (s : Z.ι) : G.obj (Z.X s) ⟶ X :=
-    (Mat_.embedding C).map (q (X.X s.1) s.2) ≫ biproduct.ι A s.1 ≫ e.inv
-  have hsum (a : X.ι) : ∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
-      (Mat_.embedding C).map (q (X.X a) i) = 𝟙 (A a) := by
-    simp_rw [← Functor.map_comp, ← Functor.map_sum, hpq, Functor.map_id]
-    rfl
-  refine ⟨_, ⟨Z, ⟨G.liftToBiproductsObjIso Z⟩⟩,
-    ⟨Retract.mk (biproduct.lift P) (biproduct.desc Q) ?_⟩⟩
-  rw [biproduct.lift_desc, Fintype.sum_sigma]
-  calc ∑ a, ∑ i, P ⟨a, i⟩ ≫ Q ⟨a, i⟩
-      = e.hom ≫ (∑ a, biproduct.π A a ≫ (∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
-          (Mat_.embedding C).map (q (X.X a) i)) ≫ biproduct.ι A a) ≫ e.inv := by
-        simp only [P, Q, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
-    _ = 𝟙 X := by simp only [hsum, Category.id_comp, biproduct.total, Iso.hom_inv_id]
+  have : ((Idempotents.functorExtension₂ D C).obj F).IsEquivalence :=
+    hF.isEquivalence_functorExtension₂ h
+  exact isEquivalence_additiveWhiskeringLeft_of_iso
+    ((functorExtension₂CompWhiskeringLeftToKaroubiIso D C).app F) E
 
 /-- **Restriction along a cover by finite sums.** Let `F` be fully faithful and additive, and
 suppose that every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`: there
@@ -114,14 +90,8 @@ theorem isEquivalence_additiveWhiskeringLeft_of_retract_sum (hF : F.FullyFaithfu
   let G := F ⋙ Mat_.embedding C
   have hG : G.FullyFaithful := hF.comp (ofFullyFaithful _)
   have := hG.liftToBiproducts.isEquivalence_additiveWhiskeringLeft
-    (retractClosure_essImage_liftToBiproducts h) E
-  have h₁ : ((Mat_.embedding D ⋙ G.liftToBiproducts).additiveWhiskeringLeft E).IsEquivalence := by
-    rw [additiveWhiskeringLeft_comp]
-    infer_instance
-  have h₂ := (isEquivalence_iff_of_iso
-    (NatIso.additiveWhiskeringLeft (E := E) G.embeddingLiftToBiproductsIso)).1 h₁
-  rw [additiveWhiskeringLeft_comp] at h₂
-  exact isEquivalence_of_comp_left ((Mat_.embedding C).additiveWhiskeringLeft E) _
+    (Functor.retractClosure_essImage_liftToBiproducts h) E
+  exact isEquivalence_additiveWhiskeringLeft_of_iso G.embeddingLiftToBiproductsIso E
 
 /-- **Restriction of contravariant functors along a cover by finite sums.** Under the hypotheses
 of `CategoryTheory.Functor.FullyFaithful.isEquivalence_additiveWhiskeringLeft_of_retract_sum`,

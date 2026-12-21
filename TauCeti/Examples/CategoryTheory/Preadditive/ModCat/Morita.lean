@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Biproducts
-public import Mathlib.RingTheory.Morita.Basic
-public import TauCeti.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Linear.Mat
-public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Cover
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.RingTheory.Morita.ModCat
 public import TauCeti.RingTheory.TwoSidedIdeal.Span
 
 /-!
@@ -23,7 +19,8 @@ A ring `A` is a preadditive category with one object, `SingleObj Aᵐᵒᵖ`, wh
 left `A`-modules (`TauCeti.moduleCatEquivModCat`). Restriction of modules along a fully faithful
 additive functor `F` is an equivalence as soon as every object of the target of `F` is a retract
 of a finite sum of objects in its image
-(`CategoryTheory.Functor.FullyFaithful.isEquivalence_additiveWhiskeringLeft_op_of_retract_sum`).
+(`CategoryTheory.Functor.FullyFaithful.isEquivalence_additiveWhiskeringLeft_op_of_retract_sum`),
+and this gives Morita equivalences of rings (`TauCeti.isMoritaEquivalent_of_retract_sum`).
 This file checks that this recovers two classical Morita equivalences of rings, `R`-linearly for
 `R`-algebras:
 
@@ -33,6 +30,7 @@ This file checks that this recovers two classical Morita equivalences of rings, 
   of copies of this family. As modules over the matrix category are modules over
   `SingleObj Aᵐᵒᵖ`, the rings `A` and `Matrix ι ι A` are Morita equivalent.
 * **Corners of full idempotents** (proved directly for rings as
+  `IsIdempotentElem.isMoritaEquivalent_corner`, from the equivalence
   `IsIdempotentElem.cornerEquivalence`). For an idempotent `e` of `A` generating `A` as a
   two-sided ideal, the corner ring `eAe` is the ring of endomorphisms of the summand `(∗, e)` of
   the Karoubi envelope `Karoubi (SingleObj Aᵐᵒᵖ)`.
@@ -61,26 +59,6 @@ universe u
 
 variable {R : Type*} [CommRing R]
 
-/-- If `J : SingleObj Aᵐᵒᵖ ⥤ X` induces an equivalence of modules and the image of
-`Φ : SingleObj Bᵐᵒᵖ ⥤ X` covers `X` by retracts of finite sums, then `A` and `B` are Morita
-equivalent. -/
-theorem isMoritaEquivalent_of_cover {A B : Type u} [Ring A] [Algebra R A] [Ring B]
-    [Algebra R B] {X : Type*} [Category* X] [Preadditive X] [Linear R X]
-    (J : SingleObj Aᵐᵒᵖ ⥤ X) [J.Additive] [J.Linear R]
-    [(J.op.additiveWhiskeringLeft AddCommGrpCat.{u}).IsEquivalence]
-    (Φ : SingleObj Bᵐᵒᵖ ⥤ X) [Φ.Additive] [Φ.Linear R] (hΦ : Φ.FullyFaithful)
-    (h : ∀ Y : X, ∃ (ι : Type) (_ : Fintype ι) (Z : ι → SingleObj Bᵐᵒᵖ)
-      (p : ∀ i, Y ⟶ Φ.obj (Z i)) (q : ∀ i, Φ.obj (Z i) ⟶ Y), ∑ i, p i ≫ q i = 𝟙 Y) :
-    IsMoritaEquivalent R A B := by
-  have := hΦ.isEquivalence_additiveWhiskeringLeft_op_of_retract_sum h AddCommGrpCat.{u}
-  let e₂ := (J.op.additiveWhiskeringLeft AddCommGrpCat.{u}).asEquivalence
-  let e₃ := (Φ.op.additiveWhiskeringLeft AddCommGrpCat.{u}).asEquivalence
-  have : e₂.functor.Linear R := inferInstanceAs ((J.op.additiveWhiskeringLeft _).Linear R)
-  have : e₃.functor.Linear R := inferInstanceAs ((Φ.op.additiveWhiskeringLeft _).Linear R)
-  exact ⟨⟨{ eqv := (moduleCatEquivModCat.{u} A).trans
-                (e₂.symm.trans (e₃.trans (moduleCatEquivModCat.{u} B).symm))
-            linear := inferInstanceAs ((_ ⋙ _ ⋙ _ ⋙ _).Linear R) }⟩⟩
-
 /-! ### Matrix rings -/
 
 section Matrix
@@ -88,8 +66,8 @@ section Matrix
 variable (A : Type u) [Ring A] [Algebra R A] (ι : Type) [Fintype ι] [DecidableEq ι]
 
 /-- The ring `Matrix ι ι A` acting on the family `(∗)_{i : ι}` of the matrix category of `A`:
-a matrix `M` goes to the morphism with entries `op (M i j)`. It is reducible so that the
-morphisms of `Mat_` it produces unfold to entry functions in the proofs below. -/
+a matrix `M` goes to the morphism with entries `op (M i j)`. -/
+-- Reducible, so that the morphisms of `Mat_` it produces unfold to entry functions below.
 abbrev matrixFunctor : SingleObj (Matrix ι ι A)ᵐᵒᵖ ⥤ Mat_ (SingleObj Aᵐᵒᵖ) where
   obj _ := ⟨ι, fun _ ↦ SingleObj.star _⟩
   map f i j := op (unop f i j)
@@ -141,7 +119,7 @@ theorem matrixFunctor_retract_sum (Y : Mat_ (SingleObj Aᵐᵒᵖ)) :
 /-- **Matrix rings are Morita equivalent to the base ring** (Mathlib's
 `IsMoritaEquivalent.matrix`), deduced from modules over the matrix category of `A`. -/
 example : IsMoritaEquivalent R A (Matrix ι ι A) :=
-  isMoritaEquivalent_of_cover (Mat_.embedding (SingleObj Aᵐᵒᵖ)) (matrixFunctor A ι)
+  isMoritaEquivalent_of_retract_sum (Mat_.embedding (SingleObj Aᵐᵒᵖ)) (matrixFunctor A ι)
     (matrixFunctorFullyFaithful A ι) (matrixFunctor_retract_sum A ι)
 
 end Matrix
@@ -152,9 +130,11 @@ section Corner
 
 variable {A : Type u} [Ring A] [Algebra R A] {e : A} (he : IsIdempotentElem e)
 
-/-- The corner ring `eAe` acting on the summand `(∗, e)` of the Karoubi envelope of `A`. In
-`SingleObj Aᵐᵒᵖ` the composite `op a ≫ op b` is `op (a * b)` by definition, so the axioms reduce
-to computations in `A`. It is reducible so that its morphisms unfold to elements of `Aᵐᵒᵖ`. -/
+/-- The corner ring `eAe` acting on the summand `(∗, e)` of the Karoubi envelope of `A`: an
+element `x` of `eAe` goes to the endomorphism `op x` of `(∗, e)`. -/
+-- Reducible, so that its morphisms unfold to elements of `Aᵐᵒᵖ`. In `SingleObj Aᵐᵒᵖ` the
+-- composite `op a ≫ op b` is `op (a * b)` by definition, so the axioms reduce to computations
+-- in `A`.
 abbrev cornerKaroubiFunctor : SingleObj he.Cornerᵐᵒᵖ ⥤ Karoubi (SingleObj Aᵐᵒᵖ) where
   obj _ := ⟨SingleObj.star _, op e, congrArg op he.eq⟩
   map f := ⟨op (unop f).val, congrArg op (show e * ((unop f).val * e) = (unop f).val by
@@ -171,26 +151,12 @@ instance : (cornerKaroubiFunctor he).Linear R where
 /-- `cornerKaroubiFunctor he` is fully faithful: an endomorphism of `(∗, e)` is an element
 `x = e x e` of `A`. -/
 def cornerKaroubiFunctorFullyFaithful : (cornerKaroubiFunctor he).FullyFaithful where
+  -- The `comm` field `g.f = op e ≫ g.f ≫ op e` of `g` is, after `unop`, the identity
+  -- `unop g.f = e * (unop g.f * e)` in `A`, since `op x ≫ op y = op (x * y)` by definition
+  -- (`SingleObj.comp_as_mul`); this gives the membership of `unop g.f` in `eAe`.
   preimage g := op ⟨unop g.f, unop g.f, (mul_assoc _ _ _).trans (congrArg unop g.comm)⟩
   map_preimage _ := rfl
   preimage_map _ := rfl
-
-/-- If `e` generates `A` as a two-sided ideal, then `1 = ∑ i, a i * e * b i` for finitely many
-`a i, b i : A`. -/
-theorem exists_sum_mul_mul_eq_one (hfull : TwoSidedIdeal.span {e} = ⊤) :
-    ∃ (n : ℕ) (a b : Fin n → A), ∑ i, a i * e * b i = 1 := by
-  let H : AddSubgroup A :=
-    { carrier := {z | ∃ (n : ℕ) (a b : Fin n → A), ∑ i, a i * e * b i = z}
-      zero_mem' := ⟨0, Fin.elim0, Fin.elim0, by simp⟩
-      add_mem' := by
-        rintro _ _ ⟨n, a, b, rfl⟩ ⟨m, c, d, rfl⟩
-        exact ⟨n + m, Fin.append a c, Fin.append b d, by simp [Fin.sum_univ_add]⟩
-      neg_mem' := by
-        rintro _ ⟨n, a, b, rfl⟩
-        exact ⟨n, -a, b, by simp⟩ }
-  exact (TauCeti.TwoSidedIdeal.coe_span_subset_addSubgroup_iff (H := H)).2
-    (fun a x hx b ↦ ⟨1, fun _ ↦ a, fun _ ↦ b, by simp [Set.mem_singleton_iff.1 hx]⟩)
-    (hfull ▸ trivial : (1 : A) ∈ TwoSidedIdeal.span {e})
 
 /-- For a full idempotent `e`, every object `(∗, p)` of the Karoubi envelope of `A` is a retract
 of a finite sum of copies of `(∗, e)`: writing `1 = ∑ aᵢ e bᵢ`, use `p aᵢ e : (∗, p) ⟶ (∗, e)`
@@ -200,8 +166,13 @@ theorem cornerKaroubiFunctor_retract_sum (hfull : TwoSidedIdeal.span {e} = ⊤)
     ∃ (κ : Type) (_ : Fintype κ) (Z : κ → SingleObj he.Cornerᵐᵒᵖ)
       (p : ∀ i, Y ⟶ (cornerKaroubiFunctor he).obj (Z i))
       (q : ∀ i, (cornerKaroubiFunctor he).obj (Z i) ⟶ Y), ∑ i, p i ≫ q i = 𝟙 Y := by
-  obtain ⟨n, a, b, hab⟩ := exists_sum_mul_mul_eq_one hfull
+  obtain ⟨n, a, b, hab⟩ := TwoSidedIdeal.mem_span_singleton_iff_exists_sum.1
+    (hfull ▸ trivial : (1 : A) ∈ TwoSidedIdeal.span {e})
+  -- `Y.p ≫ Y.p` is the product `Y.p * Y.p` of `Aᵐᵒᵖ` by definition (`SingleObj.comp_as_mul`),
+  -- so applying `unop` to `Y.idem` gives idempotency in `A`.
   have hY : unop Y.p * unop Y.p = unop Y.p := congrArg unop Y.idem
+  -- The `comm` fields `f = P.p ≫ f ≫ Q.p` of the morphisms below are stated in `A`: in
+  -- `SingleObj Aᵐᵒᵖ`, `op x ≫ op y = op (x * y)` by definition (`SingleObj.comp_as_mul`).
   refine ⟨Fin n, inferInstance, fun _ ↦ SingleObj.star _,
     fun i ↦ ⟨op (unop Y.p * a i * e), congrArg op
       (show unop Y.p * (unop Y.p * a i * e * e) = unop Y.p * a i * e by
@@ -211,20 +182,21 @@ theorem cornerKaroubiFunctor_retract_sum (hfull : TwoSidedIdeal.span {e} = ⊤)
         simp only [mul_assoc, hY]; simp only [← mul_assoc, he.eq])⟩, ?_⟩
   refine Karoubi.hom_ext _ _ ?_
   rw [Karoubi.sum_hom, Karoubi.id_f]
+  -- `(P i ≫ Q i).f = (P i).f ≫ (Q i).f` (`Karoubi.comp_f`), and in `SingleObj Aᵐᵒᵖ` the
+  -- composite `op x ≫ op y` is `op (x * y)` by definition (`SingleObj.comp_as_mul`).
+  change ∑ i, op (unop Y.p * a i * e * (e * b i * unop Y.p)) = op (unop Y.p)
   have h (i : Fin n) : unop Y.p * a i * e * (e * b i * unop Y.p) =
       unop Y.p * (a i * e * b i) * unop Y.p := by
     rw [← mul_assoc, ← mul_assoc, mul_assoc _ e e, he.eq]
     simp only [mul_assoc]
-  have : ∑ i, op (unop Y.p * a i * e * (e * b i * unop Y.p)) = op (unop Y.p) := by
-    rw [← Finset.op_sum, Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.sum_mul, ← Finset.mul_sum,
-      hab, mul_one, hY]
-  exact this
+  rw [← Finset.op_sum, Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.sum_mul, ← Finset.mul_sum,
+    hab, mul_one, hY]
 
 /-- **A ring is Morita equivalent to the corner ring of a full idempotent**
-(proved directly for rings as `IsIdempotentElem.cornerEquivalence`), deduced from modules over
-the Karoubi envelope of `A`. -/
+(`IsIdempotentElem.isMoritaEquivalent_corner`, proved directly for rings), deduced from modules
+over the Karoubi envelope of `A`. -/
 example (hfull : TwoSidedIdeal.span {e} = ⊤) : IsMoritaEquivalent R A he.Corner :=
-  isMoritaEquivalent_of_cover (toKaroubi (SingleObj Aᵐᵒᵖ)) (cornerKaroubiFunctor he)
+  isMoritaEquivalent_of_retract_sum (toKaroubi (SingleObj Aᵐᵒᵖ)) (cornerKaroubiFunctor he)
     (cornerKaroubiFunctorFullyFaithful he) (cornerKaroubiFunctor_retract_sum he hfull)
 
 end Corner
