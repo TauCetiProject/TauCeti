@@ -11,9 +11,11 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The Sylvester determinant and a normalized solution
@@ -300,5 +302,48 @@ theorem sylvesterSol_diagonal {b a : n → K} (h : ∀ i j, a i ≠ b j) :
   rw [mul_comm _ (a i), ← sub_mul, mul_inv_cancel₀ (hne i), Pi.one_apply]
 
 end Diagonal
+section BlockTriangular
+
+variable {α : Type*} [LinearOrder α] {r : n → α} {X Y : Matrix n n K}
+
+/-- `BlockTriangular r` matrices with disjoint diagonals have `BlockTriangular r` Sylvester
+solution `sylvesterSol Y X`. -/
+theorem blockTriangular_sylvesterSol (hr : Function.Injective r)
+    (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
+    (sylvesterSol Y X).BlockTriangular r := by
+  have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
+    (hX.isCoprime_charpoly_of_disjoint_diag hr hY hdisj)).ne_zero
+  let U : Submodule K (Matrix n n K) :=
+    { carrier := {M | M.BlockTriangular r}, add_mem' := fun ha hb ↦ ha.add hb
+      zero_mem' := BlockTriangular.zero, smul_mem' := fun c _ ha ↦ ha.smul c }
+  have hmaps : ∀ M ∈ U, sylvesterMap Y X M ∈ U := fun M hM ↦ by
+    rw [sylvesterMap_apply]; exact (hY.mul hM).sub (hM.mul hX)
+  have hunit := (isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight Y X).mp
+    (isUnit_iff_ne_zero.mpr hdet)
+  rw [← sylvesterMap_eq_mulLeft_sub_mulRight] at hunit
+  have hinj : Function.Injective ((sylvesterMap Y X).restrict hmaps) := fun a b hab ↦ Subtype.ext <|
+    ((Module.End.isUnit_iff _).mp hunit).1 (congrArg Subtype.val hab)
+  obtain ⟨⟨M, hM⟩, hMf⟩ := LinearMap.injective_iff_surjective.mp hinj ⟨1, blockTriangular_one⟩
+  exact (eq_sylvesterSol_of_mul_sub_mul_eq hdet
+    (by simpa [sylvesterMap_apply] using congrArg Subtype.val hMf)) ▸ hM
+
+/-- For `BlockTriangular r` matrices with disjoint diagonals, the diagonal entries of
+`sylvesterSol Y X` are `(Y i i - X i i)⁻¹`. -/
+theorem sylvesterSol_diag_of_blockTriangular (hr : Function.Injective r)
+    (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) (i : n) :
+    sylvesterSol Y X i i = (Y i i - X i i)⁻¹ := by
+  have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
+    (hX.isCoprime_charpoly_of_disjoint_diag hr hY hdisj)).ne_zero
+  have hΛ := blockTriangular_sylvesterSol hr hX hY hdisj
+  have heq := congrFun (congrFun (sylvesterSol_spec hdet) i) i
+  have h1 : (Y * sylvesterSol Y X) i i = Y i i * sylvesterSol Y X i i :=
+    congrFun (BlockTriangular.diag_mul hr hY hΛ) i
+  have h2 : (sylvesterSol Y X * X) i i = sylvesterSol Y X i i * X i i :=
+    congrFun (BlockTriangular.diag_mul hr hΛ hX) i
+  rw [Matrix.sub_apply, h1, h2, one_apply_eq] at heq
+  exact eq_inv_of_mul_eq_one_right (by linear_combination heq)
+
+end BlockTriangular
+
 end Field
 end Matrix

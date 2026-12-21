@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Reorder
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Solution
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -40,69 +41,19 @@ section BlockTriangularSwap
 variable {K n α : Type*} [Field K] [Fintype n] [DecidableEq n] [LinearOrder α]
 variable {r : n → α} {X Y : Matrix n n K}
 
-private theorem charpoly_eq_prod_of_blockTriangular (hr : Function.Injective r)
-    (hX : X.BlockTriangular r) : X.charpoly = ∏ i : n, (Polynomial.X - Polynomial.C (X i i)) := by
-  have hcm : X.charmatrix.BlockTriangular r := fun i j hij ↦ by
-    have hne : i ≠ j := fun h ↦ hij.ne (congrArg r h).symm
-    simp [charmatrix_apply_ne _ _ _ hne, hX hij]
-  rw [charpoly, hcm.det_eq_prod_diag hr]; simp [charmatrix_apply_eq]
-
-private theorem isCoprime_charpoly_of_blockTriangular (hr : Function.Injective r)
-    (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
-    IsCoprime X.charpoly Y.charpoly := by
-  rw [charpoly_eq_prod_of_blockTriangular hr hX, charpoly_eq_prod_of_blockTriangular hr hY]
-  exact IsCoprime.prod_left fun i _ ↦ IsCoprime.prod_right fun j _ ↦
-    isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr (hdisj i j)))
-
-/-- `BlockTriangular r` matrices with disjoint diagonals have `BlockTriangular r` Sylvester
-solution `sylvesterSol Y X`. -/
-theorem blockTriangular_sylvesterSol (hr : Function.Injective r)
-    (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
-    (sylvesterSol Y X).BlockTriangular r := by
-  have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
-    (isCoprime_charpoly_of_blockTriangular hr hX hY hdisj)).ne_zero
-  let U : Submodule K (Matrix n n K) :=
-    { carrier := {M | M.BlockTriangular r}, add_mem' := fun ha hb ↦ ha.add hb
-      zero_mem' := BlockTriangular.zero, smul_mem' := fun c _ ha ↦ ha.smul c }
-  have hmaps : ∀ M ∈ U, sylvesterMap Y X M ∈ U := fun M hM ↦ by
-    rw [sylvesterMap_apply]; exact (hY.mul hM).sub (hM.mul hX)
-  have hunit := (isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight Y X).mp
-    (isUnit_iff_ne_zero.mpr hdet)
-  rw [← sylvesterMap_eq_mulLeft_sub_mulRight] at hunit
-  have hinj : Function.Injective ((sylvesterMap Y X).restrict hmaps) := fun a b hab ↦ Subtype.ext <|
-    ((Module.End.isUnit_iff _).mp hunit).1 (congrArg Subtype.val hab)
-  obtain ⟨⟨M, hM⟩, hMf⟩ := LinearMap.injective_iff_surjective.mp hinj ⟨1, blockTriangular_one⟩
-  exact (eq_sylvesterSol_of_mul_sub_mul_eq hdet
-    (by simpa [sylvesterMap_apply] using congrArg Subtype.val hMf)) ▸ hM
-
-/-- For `BlockTriangular r` matrices with disjoint diagonals, the diagonal entries of
-`sylvesterSol Y X` are `(Y i i - X i i)⁻¹`. -/
-theorem sylvesterSol_diag_of_blockTriangular (hr : Function.Injective r)
-    (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) (i : n) :
-    sylvesterSol Y X i i = (Y i i - X i i)⁻¹ := by
-  have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
-    (isCoprime_charpoly_of_blockTriangular hr hX hY hdisj)).ne_zero
-  have hΛ := blockTriangular_sylvesterSol hr hX hY hdisj
-  have heq := congrFun (congrFun (sylvesterSol_spec hdet) i) i
-  have h1 : (Y * sylvesterSol Y X) i i = Y i i * sylvesterSol Y X i i :=
-    congrFun (BlockTriangular.diag_mul hr hY hΛ) i
-  have h2 : (sylvesterSol Y X * X) i i = sylvesterSol Y X i i * X i i :=
-    congrFun (BlockTriangular.diag_mul hr hΛ hX) i
-  rw [Matrix.sub_apply, h1, h2, one_apply_eq] at heq
-  exact eq_inv_of_mul_eq_one_right (by linear_combination heq)
-
 /-- Two `BlockTriangular r` matrices with disjoint diagonals lie in `CanSwap`. -/
 theorem canSwap_of_blockTriangular (hr : Function.Injective r)
     (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
     CanSwap X Y := by
   have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
-    (isCoprime_charpoly_of_blockTriangular hr hX hY hdisj)).ne_zero
+    (hX.isCoprime_charpoly_of_disjoint_diag hr hY hdisj)).ne_zero
   refine (canSwap_iff_det_sylvesterSol_ne_zero X Y).mpr ⟨hdet, ?_⟩
   rw [(blockTriangular_sylvesterSol hr hX hY hdisj).det_eq_prod_diag hr, Finset.prod_ne_zero_iff]
   intro i _; rw [sylvesterSol_diag_of_blockTriangular hr hX hY hdisj i]
   exact inv_ne_zero (sub_ne_zero.mpr (hdisj i i).symm)
 
-/-- `factorSwap` preserves `BlockTriangular r` on the first output. -/
+/-- The first output of `factorSwap` is block triangular for an injective ranking `r` if both
+inputs are block triangular with disjoint diagonals. -/
 theorem blockTriangular_factorSwap_fst (hr : Function.Injective r)
     (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
     (factorSwap X Y).1.BlockTriangular r := by
@@ -111,7 +62,8 @@ theorem blockTriangular_factorSwap_fst (hr : Function.Injective r)
   rw [factorSwap_fst]; exact hX.add (blockTriangular_inv_of_blockTriangular
     (blockTriangular_sylvesterSol hr hX hY hdisj))
 
-/-- `factorSwap` preserves `BlockTriangular r` on the second output. -/
+/-- The second output of `factorSwap` is block triangular for an injective ranking `r` if both
+inputs are block triangular with disjoint diagonals. -/
 theorem blockTriangular_factorSwap_snd (hr : Function.Injective r)
     (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
     (factorSwap X Y).2.BlockTriangular r := by
@@ -132,10 +84,7 @@ theorem factorSwap_fst_diag_of_blockTriangular (hr : Function.Injective r)
   simp only [Pi.mul_apply, diag_apply, Pi.one_apply,
     sylvesterSol_diag_of_blockTriangular hr hX hY hdisj i] at hinv
   have hne : Y i i - X i i ≠ 0 := sub_ne_zero.mpr (hdisj i i).symm
-  have hinv' : (sylvesterSol Y X)⁻¹ i i = Y i i - X i i := calc
-    (sylvesterSol Y X)⁻¹ i i = ((sylvesterSol Y X)⁻¹ i i * (Y i i - X i i)⁻¹) *
-        (Y i i - X i i) := by rw [mul_assoc, inv_mul_cancel₀ hne, mul_one]
-    _ = Y i i - X i i := by rw [hinv, one_mul]
+  have hinv' := (mul_inv_eq_one₀ hne).mp hinv
   rw [factorSwap_fst, Matrix.add_apply, hinv', add_sub_cancel]
 
 /-- On `BlockTriangular r` matrices with disjoint diagonals, `(factorSwap X Y).2` has the diagonal
@@ -160,7 +109,8 @@ theorem canAdjFactorSwap_of_blockTriangular (hr : Function.Injective r) (i : Fin
     (hX : ∀ k, (X k).BlockTriangular r) (hdisj : ∀ a b, X (strand i) a a ≠ X (strandSucc i) b b) :
     CanAdjFactorSwap i X :=
   (canAdjFactorSwap_iff i X).mpr (Matrix.canSwap_of_blockTriangular hr (hX _) (hX _) hdisj)
-/-- Adjacent swap preserves `BlockTriangular r`. -/
+/-- For an injective ranking `r`, an adjacent swap preserves block triangularity when the two
+swapped factors have disjoint diagonals. -/
 theorem blockTriangular_adjFactorSwap (hr : Function.Injective r) (i : Fin (d - 1))
     (hX : ∀ k, (X k).BlockTriangular r) (hdisj : ∀ a b, X (strand i) a a ≠ X (strandSucc i) b b)
     (k : Fin d) : (adjFactorSwap i X k).BlockTriangular r := by
@@ -217,7 +167,8 @@ theorem canWordFactorSwap_of_blockTriangular (hr : Function.Injective r) (ω : L
     (hX : ∀ k, (X k).BlockTriangular r)
     (hdisj : _root_.Pairwise fun i j ↦ ∀ a b, X i a a ≠ X j b b) : CanWordFactorSwap ω X :=
   (wordFactorSwap_blockTriangular_spec hr ω hX hdisj).1
-/-- Any word of adjacent swaps preserves `BlockTriangular r`. -/
+/-- A word of adjacent swaps preserves block triangularity for an injective ranking `r` if the
+input factors have pairwise disjoint diagonals. -/
 theorem blockTriangular_wordFactorSwap (hr : Function.Injective r) (ω : List (Fin (d - 1)))
     (hX : ∀ k, (X k).BlockTriangular r)
     (hdisj : _root_.Pairwise fun i j ↦ ∀ a b, X i a a ≠ X j b b) (k : Fin d) :
@@ -242,7 +193,8 @@ theorem canReorder_of_blockTriangular (hr : Function.Injective r) (σ : Equiv.Pe
     (hX : ∀ k, (X k).BlockTriangular r)
     (hdisj : _root_.Pairwise fun i j ↦ ∀ a b, X i a a ≠ X j b b) : CanReorder σ X :=
   (canReorder_iff σ X).mpr (List.canWordFactorSwap_of_blockTriangular hr _ hX hdisj)
-/-- `factorReorder σ` preserves `BlockTriangular r`. -/
+/-- A factor reorder preserves block triangularity for an injective ranking `r` if the input
+factors have pairwise disjoint diagonals. -/
 theorem blockTriangular_factorReorder (hr : Function.Injective r) (σ : Equiv.Perm (Fin d))
     (hX : ∀ k, (X k).BlockTriangular r)
     (hdisj : _root_.Pairwise fun i j ↦ ∀ a b, X i a a ≠ X j b b) (k : Fin d) :
