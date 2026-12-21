@@ -105,22 +105,34 @@ theorem comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap (i : ι) (m : 
     rw [simpleToralBinomial_def, toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
     exact zero_mem _
 
-/-- `Δ([K_y; c choose m])` lies in the image of `U_A ⊗[A] U_A`. -/
-theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap (y : Y) (c : ℤ) (m : ℕ) :
+/-- `Δ([K_y; c choose m])` lies in the image of `B ⊗[A] B` for every `A`-subalgebra `B` of `U_v`
+containing the `K_z` and the binomials `[K_y; c choose m]`. -/
+theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem
+    {B : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K))} {y : Y}
+    (hk : ∀ z, k D (laurentParameter K) z ∈ B)
+    (hB : ∀ c m, toralBinomial D (laurentParameter K) (laurentParameter K) y c m ∈ B)
+    (c : ℤ) (m : ℕ) :
     comulAlgHom D (laurentParameter K)
         (toralBinomial D (laurentParameter K) (laurentParameter K) y c m) ∈
-      (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
+      (Subalgebra.tensorSquareMap K B).range := by
   by_cases H : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
       laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0
   · rw [comulAlgHom_toralBinomial _ _ H]
     exact sum_mem fun a _ => laurentParameter_zpow_smul_mem _
       (Subalgebra.tmul_mem_range_tensorSquareMap
-        (mul_mem (toralBinomial_mem_integralForm y c a) (k_mem_integralForm _))
-        (mul_mem (k_mem_integralForm _) (toralBinomial_mem_integralForm y 0 _)))
+        (mul_mem (hB c a) (hk _)) (mul_mem (hk _) (hB 0 _)))
   · push Not at H
     obtain ⟨s, hs, h⟩ := H
     rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
     exact zero_mem _
+
+/-- `Δ([K_y; c choose m])` lies in the image of `U_A ⊗[A] U_A`. -/
+theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap (y : Y) (c : ℤ) (m : ℕ) :
+    comulAlgHom D (laurentParameter K)
+        (toralBinomial D (laurentParameter K) (laurentParameter K) y c m) ∈
+      (Subalgebra.tensorSquareMap K (integralForm D K)).range :=
+  comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem k_mem_integralForm
+    (toralBinomial_mem_integralForm y) c m
 
 /-- `Δ(K_y) = K_y ⊗ K_y` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_k_mem_range_tensorSquareMap (y : Y) :
