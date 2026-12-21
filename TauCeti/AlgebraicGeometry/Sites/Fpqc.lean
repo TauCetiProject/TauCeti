@@ -40,6 +40,8 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
   `(𝟭 (Over S)).IsContinuous (etaleTopology.over S) (fpqcTopology.over S)`.
 * `AlgebraicGeometry.Scheme.restrictSmallEtale S`: the restriction functor from sheaves on the big
   fpqc site over `S` to sheaves on the small étale site of `S`.
+* `AlgebraicGeometry.Scheme.Hom.isSheafFor_singleton_counit_fpqc`: an fpqc sheaf satisfies the
+  sheaf condition along base changes of a flat, surjective, quasi-compact morphism.
 -/
 
 public section
@@ -120,3 +122,24 @@ noncomputable abbrev restrictSmallEtale (S : Scheme.{u}) {A : Type*} [Category.{
   (Etale.forget S).sheafPushforwardContinuous A (smallEtaleTopology S) (fpqcTopology.over S)
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Limits Opposite
+
+universe v u
+
+variable {S S' : Scheme.{u}} (p : S' ⟶ S)
+
+/-- An fpqc sheaf satisfies the sheaf condition for base changes of a flat, surjective,
+quasi-compact morphism. -/
+theorem isSheafFor_singleton_counit_fpqc [Surjective p] [Flat p] [QuasiCompact p]
+    {F : (Over S)ᵒᵖ ⥤ Type v} (hF : Presieve.IsSheaf (fpqcTopology.over S) F) (T : Over S) :
+    Presieve.IsSheafFor F (.singleton ((Over.mapPullbackAdj p).counit.app T)) := by
+  rw [← Presieve.ofArrows_pUnit.{0}]
+  apply hF.isSheafFor_ofArrows_over
+  apply Precoverage.generate_mem_toGrothendieck
+  rw [Presieve.ofArrows_pUnit, Over.mapPullbackAdj_counit_app]
+  exact (pullback.fst T.hom p).singleton_mem_fpqcPrecoverage
+
+end AlgebraicGeometry.Scheme.Hom
