@@ -25,10 +25,14 @@ nonzero prime if and only if it becomes exact after localization there.
 
 ## Main results
 
-All three results assume `IsScalarTower R S M` and faithful flatness of `M` over `S`.
+All results assume `IsScalarTower R S M`; the first two and last additionally assume faithful
+flatness of `M` over `S`.
 
 * `Module.Flat.of_faithfullyFlat_of_flat`: if `M` is flat over `R`, then `S` is flat over `R`.
 * `Module.Flat.iff_of_faithfullyFlat`: `S` is flat over `R` if and only if `M` is flat over `R`.
+* `Module.Flat.lTensor_subtype_map_injective` and `Module.Flat.rTensor_subtype_map_injective`:
+  if `M` is flat over `R`, then tensoring the inclusion of an extended ideal
+  `I.map (algebraMap R S)` over `S` with `M` is injective (no faithful flatness over `S` needed).
 * `Module.FaithfullyFlat.lTensor_exact_iff_lTensor_exact`: a sequence of `R`-modules is exact
   after tensoring with `M` over `R` if and only if it is exact after tensoring with `S`.
 
@@ -70,6 +74,57 @@ theorem of_faithfullyFlat_of_flat [FaithfullyFlat S M] [Flat R M] : Flat R S := 
 Then `S` is flat over `R` if and only if `M` is flat over `R`. -/
 theorem iff_of_faithfullyFlat [FaithfullyFlat S M] : Flat R S ↔ Flat R M :=
   ⟨fun _ ↦ .trans R S M, fun _ ↦ .of_faithfullyFlat_of_flat R S M⟩
+
+end Module.Flat
+
+namespace Module.Flat
+
+/-- If `M` is an `S`-module that is flat over `R`, then for any ideal `I` of `R`, tensoring the
+inclusion of the extended ideal `I.map (algebraMap R S) ↪ S` on the left with `M` over `S` is
+injective.
+
+Adapted from `rTensor_subtype_maximalIdeal_injective_of_map_eq_of_flat` in
+`grh/src/Lib/Shimura/AbelianScheme/IsogenyFlatness.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem lTensor_subtype_map_injective {R S M : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M] [Flat R M]
+    (I : Ideal R) :
+    Function.Injective ((I.map (algebraMap R S)).subtype.lTensor M) := by
+  let a : S ⊗[R] I →ₗ[S] S := LinearMap.liftBaseChange S ((Algebra.linearMap R S).domRestrict I)
+  have hrange : I.map (algebraMap R S) = LinearMap.range a := by
+    simp [a, Ideal.map, Ideal.span, Algebra.coe_linearMap]
+  let e := (AlgebraTensorModule.cancelBaseChange R S S M I).symm
+  rw [hrange]
+  have honto : Function.Surjective (a.rangeRestrict.lTensor M ∘ e) :=
+    (LinearMap.lTensor_surjective M a.surjective_rangeRestrict).comp e.surjective
+  suffices hinj : Function.Injective (⇑(TensorProduct.rid S M) ∘
+      ⇑((LinearMap.range a).subtype.lTensor M) ∘ ⇑(a.rangeRestrict.lTensor M) ∘ ⇑e) from
+    Function.Injective.of_comp_right (Function.Injective.of_comp hinj) honto
+  have hcomp : (⇑(TensorProduct.rid S M) ∘ ⇑((LinearMap.range a).subtype.lTensor M) ∘
+      ⇑(a.rangeRestrict.lTensor M) ∘ ⇑e) =
+      ⇑(TensorProduct.rid R M) ∘ ⇑(I.subtype.lTensor M) := by
+    funext x
+    refine x.inductionOn (fun m r ↦ by simp [a, e]) fun x y hx hy ↦ ?_
+    simp only [Function.comp_apply, map_add] at hx hy ⊢
+    rw [hx, hy]
+  rw [hcomp]
+  exact (TensorProduct.rid R M).injective.comp
+    (Flat.lTensor_preserves_injective_linearMap I.subtype Subtype.val_injective)
+
+/-- If `M` is an `S`-module that is flat over `R`, then for any ideal `I` of `R`, tensoring the
+inclusion of the extended ideal `I.map (algebraMap R S) ↪ S` on the right with `M` over `S` is
+injective.
+
+Adapted from `rTensor_subtype_maximalIdeal_injective_of_map_eq_of_flat` in
+`grh/src/Lib/Shimura/AbelianScheme/IsogenyFlatness.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem rTensor_subtype_map_injective {R S M : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M] [Flat R M]
+    (I : Ideal R) :
+    Function.Injective ((I.map (algebraMap R S)).subtype.rTensor M) :=
+  (LinearMap.lTensor_inj_iff_rTensor_inj _ _).mp (lTensor_subtype_map_injective I)
 
 end Module.Flat
 
