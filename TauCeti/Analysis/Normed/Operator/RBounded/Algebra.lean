@@ -19,21 +19,24 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
   the two bounds, for every coefficient law and `1 ≤ p`.
 * `TauCeti.RBounded.familyBound_smul`: scaling a family by `c` multiplies its bound by `‖c‖ₑ`,
   for every coefficient law and pair of moments.
-* `TauCeti.RBounded.familyBound_union_le`: a union has bound at most the sum of the two bounds,
-  for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
-* `TauCeti.RBounded.lawNorm_le_familyBound_mul_of_memLp`: for a sign-symmetric probability law
-  with a finite nonzero scalar moment of order `q`, every finite test holds with the optimal
-  constant, even when that constant is infinite.
-* `TauCeti.RBounded.familyBound_comp_le`: composing two families multiplies their bounds through
-  an intermediate moment `r` at which the coefficient law has a finite nonzero scalar moment.
+* `TauCeti.RBounded.familyBound_union_le`: over `ℝ` or `ℂ`, a union has bound at most the sum of
+  the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
+* `TauCeti.RBounded.lawNorm_le_familyBound_mul_of_memLp`: for a probability law invariant under
+  negation with a finite nonzero scalar moment of order `q`, over a field in which `2 ≠ 0`, every
+  finite test holds with the optimal constant, even when that constant is infinite.
+* `TauCeti.RBounded.familyBound_comp_le`: the family of composites has bound at most the product
+  of the two bounds through an intermediate moment `r`, for a probability law invariant under
+  negation with a finite nonzero scalar moment of order `r`, over a field in which `2 ≠ 0`.
 * `TauCeti.RBounded.familyBound_finset_le_sum` and `TauCeti.RBounded.familyBound_lt_top_of_finite`:
-  at equal moments a finite family has bound at most the sum of the operator norms, so finite
-  families are bounded.
+  over `ℝ` or `ℂ`, for a σ-finite coefficient law invariant under negation and `1 ≤ p`, a finite
+  family has equal-moment bound at most the sum of the operator norms, so finite families are
+  bounded at equal moments.
 
-The input moment is arbitrary throughout, and no scalar moment is needed for sums, scalars and
-unions. The hypotheses cover real signs and complex phases at every exponent `1 ≤ p ≤ ∞`, and
-real and circular complex Gaussian coefficients at every finite exponent. All bounds take
-values in `ℝ≥0∞`, and the rules hold also for infinite bounds.
+The input moment is arbitrary in the rules for sums, scalars, unions and composites, and no
+scalar moment is needed for sums, scalars and unions. The hypotheses cover real signs and
+complex phases at every exponent `1 ≤ p ≤ ∞`, and real and circular complex Gaussian
+coefficients at every finite exponent `1 ≤ p < ∞`. All bounds take values in `ℝ≥0∞`, and the
+rules hold also for infinite bounds.
 
 ## References
 
@@ -94,19 +97,15 @@ theorem familyBound_smul (c : 𝕜) :
   · simp
   have h := familyBound_smul_le (ν := ν) (p := p) (q := q) (S := c • S) c⁻¹
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, eNorm_inv hc] at h
-  calc
-    ‖c‖ₑ * familyBound ν p q S ≤ ‖c‖ₑ * (‖c‖ₑ⁻¹ * familyBound ν p q (c • S)) := by gcongr
-    _ = familyBound ν p q (c • S) := by
-      rw [← mul_assoc, ENNReal.mul_inv_cancel (eNorm_ne_zero.2 hc) eNorm_ne_top, one_mul]
+  exact (ENNReal.mul_le_iff_le_inv (eNorm_ne_zero.2 hc) eNorm_ne_top).2 h
 
 end NontriviallyNormedField
 
 section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-  {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
-  {ν : Measure 𝕜} [ν.IsNegInvariant] {p q r : ℝ≥0∞} {S S' : Set (X →L[𝕜] Y)}
+  {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {ν : Measure 𝕜} [ν.IsNegInvariant] {p q : ℝ≥0∞} {S S' : Set (X →L[𝕜] Y)}
 
 /-- A union of two operator families has bound at most the sum of their bounds, for a σ-finite
 coefficient law invariant under negation, every input moment and output moment `1 ≤ p`. -/
@@ -146,12 +145,10 @@ theorem familyBound_union_le [SigmaFinite ν] (hp : 1 ≤ p) :
 σ-finite coefficient law invariant under negation and `1 ≤ p`. -/
 theorem familyBound_finset_le_sum [SigmaFinite ν] (hp : 1 ≤ p) (s : Finset (X →L[𝕜] Y)) :
     familyBound ν p p (s : Set (X →L[𝕜] Y)) ≤ ∑ T ∈ s, ‖T‖ₑ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert T s hT ih =>
-    rw [Finset.coe_insert, Set.insert_eq, Finset.sum_insert hT]
-    exact (familyBound_union_le hp).trans (add_le_add (familyBound_singleton_le T) ih)
+  have h := Finset.apply_union_le_sum (f := familyBound ν p p) familyBound_empty
+    (familyBound_union_le hp) (s := fun T ↦ {T}) s
+  rw [← Finset.set_biUnion_coe, Set.biUnion_of_singleton] at h
+  exact h.trans (Finset.sum_le_sum fun T _ ↦ familyBound_singleton_le T)
 
 /-- Every finite operator family has finite equal-moment bound, for a σ-finite coefficient law
 invariant under negation and `1 ≤ p`. -/
@@ -161,11 +158,20 @@ theorem familyBound_lt_top_of_finite [SigmaFinite ν] (hp : 1 ≤ p) (hS : S.Fin
   rw [hS.coe_toFinset] at h
   exact h.trans_lt (ENNReal.sum_lt_top.2 fun _ _ ↦ eNorm_lt_top)
 
-variable [IsProbabilityMeasure ν]
+end RCLike
+
+section NontriviallyNormedField
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NeZero (2 : 𝕜)]
+  {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+  {ν : Measure 𝕜} [ν.IsNegInvariant] [IsProbabilityMeasure ν] {p q r : ℝ≥0∞}
+  {S : Set (X →L[𝕜] Y)}
 
 /-- For a sign-symmetric probability coefficient law with a finite nonzero scalar moment of
-order `q`, every finite test holds with the optimal constant `familyBound ν p q S`, even when
-that constant is infinite. -/
+order `q`, over a field in which `2 ≠ 0`, every finite test holds with the optimal constant
+`familyBound ν p q S`, even when that constant is infinite. -/
 theorem lawNorm_le_familyBound_mul_of_memLp (hν : MemLp id q ν) (h0 : eLpNorm id q ν ≠ 0)
     {k : ℕ} {T : Fin k → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S) (x : Fin k → X) :
     lawNorm ν p (fun i ↦ T i (x i)) ≤ familyBound ν p q S * lawNorm ν q x := by
@@ -178,8 +184,8 @@ theorem lawNorm_le_familyBound_mul_of_memLp (hν : MemLp id q ν) (h0 : eLpNorm 
 
 /-- The family of composites `A ∘ B` with `A ∈ U` and `B ∈ S` has bound at most the product of
 the two bounds through an intermediate moment `r`, for a sign-symmetric probability coefficient
-law with a finite nonzero scalar moment of order `r`. The input and output moments are
-arbitrary, and the bounds may be infinite. -/
+law with a finite nonzero scalar moment of order `r`, over a field in which `2 ≠ 0`. The input
+and output moments are arbitrary, and the bounds may be infinite. -/
 theorem familyBound_comp_le (hν : MemLp id r ν) (h0 : eLpNorm id r ν ≠ 0)
     (U : Set (Y →L[𝕜] Z)) (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q (Set.image2 ContinuousLinearMap.comp U S) ≤
@@ -197,6 +203,6 @@ theorem familyBound_comp_le (hν : MemLp id r ν) (h0 : eLpNorm id r ν ≠ 0)
     _ = _ := mul_div_assoc _ _ _
     _ ≤ _ := mul_le_mul_right (div_le_familyBound hB x) _
 
-end RCLike
+end NontriviallyNormedField
 
 end TauCeti.RBounded

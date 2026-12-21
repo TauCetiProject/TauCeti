@@ -14,16 +14,17 @@ import Mathlib.Analysis.RCLike.Lemmas
 # Sign changes and deletions in the finite product-law norm
 
 Let the coefficient law `ν` be invariant under negation, such as uniform signs, uniform phases
-or a standard Gaussian law. Changing the signs of some vectors of a finite tuple does not change
-its random norm `MeasureTheory.Measure.lawNorm ν p`
-(`MeasureTheory.Measure.lawNorm_units_smul`). Averaging a tuple with a sign change shows that
-replacing some of its vectors by zero cannot increase the random norm when `1 ≤ p ≤ ∞`
-(`MeasureTheory.Measure.lawNorm_indicator_le`). Neither result assumes a scalar moment, and
-the law need only be σ-finite. They let finite tests of operator families split a tuple into
-blocks.
+or a standard Gaussian law. Over any second-countable normed field, changing the signs of some
+vectors of a finite tuple does not change its random norm `MeasureTheory.Measure.lawNorm ν p`
+(`MeasureTheory.Measure.lawNorm_units_smul`). Over `ℝ` or `ℂ`, averaging a tuple with a sign
+change shows that replacing some of its vectors by zero cannot increase the random norm when
+`1 ≤ p ≤ ∞` (`MeasureTheory.Measure.lawNorm_indicator_le`). Neither result assumes a scalar
+moment, and the law need only be σ-finite. They let finite tests of operator families split a
+tuple into blocks.
 
-For a sign-symmetric probability law with nonzero scalar moment, only the zero tuple has zero
-random norm (`MeasureTheory.Measure.lawNorm_eq_zero_iff`).
+For a sign-symmetric probability law with nonzero scalar moment over a normed field in which
+`2 ≠ 0`, only the zero tuple has zero random norm
+(`MeasureTheory.Measure.lawNorm_eq_zero_iff`).
 
 ## References
 
@@ -38,7 +39,10 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+section NormedField
+
+variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {ν : Measure 𝕜} [ν.IsNegInvariant] {p : ℝ≥0∞}
 
 /-- Changing the signs of some vectors of a tuple does not change its random norm, for a
@@ -64,6 +68,44 @@ theorem lawNorm_units_smul [SigmaFinite ν] (ε : ι → ℤˣ) (x : ι → E) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
 
+/-- For a sign-symmetric probability coefficient law with nonzero scalar moment of order `p`,
+over a normed field in which `2 ≠ 0`, the random norm of a tuple vanishes only for the zero
+tuple. -/
+@[simp]
+theorem lawNorm_eq_zero_iff [NeZero (2 : 𝕜)] [IsProbabilityMeasure ν]
+    (h0 : eLpNorm id p ν ≠ 0) {x : ι → E} :
+    lawNorm ν p x = 0 ↔ x = 0 := by
+  classical
+  refine ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ hx ▸ lawNorm_zero⟩
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact h0 (eLpNorm_exponent_zero aestronglyMeasurable_id)
+  -- Vanishing does not depend on the positive exponent, so pass to `p = 1`.
+  have hx1 : lawNorm ν 1 x = 0 := by
+    rw [lawNorm_def] at hx ⊢
+    exact eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff hp).1 hx)
+  have h01 : eLpNorm id 1 ν ≠ 0 := fun h ↦
+    h0 (eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff one_ne_zero).1 h))
+  -- Adding `x` to `x` with the signs off `i` reversed leaves `2 • x i` at `i`.
+  let ε : ι → ℤˣ := fun j ↦ if j = i then 1 else -1
+  have heq : Pi.single i ((2 : 𝕜) • x i) = x + fun j ↦ ε j • x j := by
+    ext j
+    by_cases hj : j = i
+    · subst hj
+      simp [ε, two_smul]
+    · simp [ε, hj]
+  have h := lawNorm_add_le (ν := ν) le_rfl x fun j ↦ ε j • x j
+  rw [← heq, lawNorm_single, lawNorm_units_smul, hx1, add_zero] at h
+  have h2 := (mul_eq_zero.1 (nonpos_iff_eq_zero.1 h)).resolve_left h01
+  exact (smul_eq_zero.1 (eNorm_eq_zero.1 h2)).resolve_left two_ne_zero
+
+end NormedField
+
+section RCLike
+
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+  {ν : Measure 𝕜} [ν.IsNegInvariant] {p : ℝ≥0∞}
+
 /-- Replacing some vectors of a tuple by zero does not increase its random norm, for a
 σ-finite coefficient law invariant under negation and `1 ≤ p ≤ ∞`. -/
 theorem lawNorm_indicator_le [SigmaFinite ν] (hp : 1 ≤ p) (s : Set ι) (x : ι → E) :
@@ -86,26 +128,6 @@ theorem lawNorm_indicator_le [SigmaFinite ν] (hp : 1 ≤ p) (s : Set ι) (x : �
       have h2 : ‖(2 : 𝕜)‖ₑ = 2 := by simp [← ofReal_norm]
       rw [h2, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
 
-variable [IsProbabilityMeasure ν]
-
-/-- For a sign-symmetric probability coefficient law with nonzero scalar moment of order `p`,
-the random norm of a tuple vanishes only for the zero tuple. -/
-@[simp]
-theorem lawNorm_eq_zero_iff (h0 : eLpNorm id p ν ≠ 0) {x : ι → E} :
-    lawNorm ν p x = 0 ↔ x = 0 := by
-  classical
-  refine ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ hx ▸ lawNorm_zero⟩
-  have hp : p ≠ 0 := by
-    rintro rfl
-    exact h0 (eLpNorm_exponent_zero aestronglyMeasurable_id)
-  -- Vanishing does not depend on the positive exponent, so pass to `p = 1`.
-  have hx1 : lawNorm ν 1 x = 0 := by
-    rw [lawNorm_def] at hx ⊢
-    exact eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff hp).1 hx)
-  have h01 : eLpNorm id 1 ν ≠ 0 := fun h ↦
-    h0 (eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff one_ne_zero).1 h))
-  have h := lawNorm_indicator_le (ν := ν) le_rfl {i} x
-  rw [Set.indicator_singleton, lawNorm_single, hx1] at h
-  exact eNorm_eq_zero.1 ((mul_eq_zero.1 (nonpos_iff_eq_zero.1 h)).resolve_left h01)
+end RCLike
 
 end MeasureTheory.Measure
