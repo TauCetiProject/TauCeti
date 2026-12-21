@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.AlgebraicTopology.FundamentalGroup.VanKampen.Basic
 import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Maps.IsClosedEmbedding
 
 /-!
 # The fundamental group of a manifold with a Heegaard splitting
@@ -77,6 +78,9 @@ surjectivity from `π₁(Hᵢ)`.
 * `TauCeti.HeegaardSplitting.fundamentalGroup_map_inclusion_inter_left_surjective` and
   `TauCeti.HeegaardSplitting.fundamentalGroup_map_inclusion_inter_right_surjective`: the Heegaard
   surface carries the fundamental group of either handlebody.
+* `TauCeti.HeegaardSplitting.exists_isOpen_homotopyEquiv_inclusion`: the two handlebodies and the
+  Heegaard surface are homotopy equivalent, by their inclusions, to two open sets covering the
+  manifold and to their intersection, an open cover to which the Mayer–Vietoris sequence applies.
 * `TauCeti.HeegaardSplitting.isPushout_fundamentalGroup`: the fundamental group of the manifold is
   the free product of those of the handlebodies amalgamated over that of the Heegaard surface.
 * `TauCeti.HeegaardSplitting.fundamentalGroup_map_inter_surjective` and
@@ -431,6 +435,37 @@ private theorem isPathConnected_inter (hE : finrank ℝ E = 3) (eL : s.left ≃�
     exacts [.inr (hSWR ⟨hpL, hpR⟩), .inl hpWL, .inr hpWR, .inr hpWR]
   exact hAB ▸ (isPathConnected_image_preimage eL hVc).union (isPathConnected_image_preimage eR hVc)
     ⟨x, hSWL ⟨hxL, hxR⟩, hSWR ⟨hxL, hxR⟩⟩
+
+/-- **Open thickenings of a Heegaard splitting.** For a Heegaard splitting of a manifold without
+boundary charted on a three-dimensional real normed space, there are open sets `U ⊇ H₁` and
+`V ⊇ H₂` covering the manifold such that the inclusions `H₁ → U`, `H₂ → V` and
+`H₁ ∩ H₂ → U ∩ V` are homotopy equivalences. Each of `U` and `V` is a handlebody together with a
+collar of the Heegaard surface in the other handlebody. The Mayer–Vietoris sequence of this open
+cover computes the homology of the manifold from that of the handlebodies and the Heegaard
+surface. -/
+theorem exists_isOpen_homotopyEquiv_inclusion (hE : finrank ℝ E = 3) :
+    ∃ (U V : Set M) (hLU : s.left ⊆ U) (hRV : s.right ⊆ V), IsOpen U ∧ IsOpen V ∧
+      U ∪ V = univ ∧ (∃ e : s.left ≃ₕ U, e.toFun = ContinuousMap.inclusion hLU) ∧
+      (∃ e : s.right ≃ₕ V, e.toFun = ContinuousMap.inclusion hRV) ∧
+      ∃ e : ↥(s.left ∩ s.right) ≃ₕ ↥(U ∩ V),
+        e.toFun = ContinuousMap.inclusion (inter_subset_inter hLU hRV) := by
+  obtain ⟨eL⟩ := s.nonempty_homeomorph_left
+  obtain ⟨eR⟩ := s.nonempty_homeomorph_right
+  obtain ⟨V, hVo, -, hSV, F, hF₀, hF₁, hFfix⟩ := exists_deformation_frontier_handlebody s.genus
+  obtain ⟨eA, heA⟩ := exists_homotopyEquiv_union s.isClosed_left s.isClosed_right
+    s.union_eq_univ eR (s.coe_mem_left_iff hE eR) hSV F hF₀ hF₁ hFfix
+  obtain ⟨eB, heB⟩ := exists_homotopyEquiv_union s.isClosed_right s.isClosed_left
+    ((union_comm _ _).trans s.union_eq_univ) eL (s.coe_mem_right_iff hE eL) hSV F hF₀ hF₁ hFfix
+  obtain ⟨eAB, heAB⟩ := s.exists_homotopyEquiv_inter hE eL eR hSV F hF₀ hF₁ hFfix
+  refine ⟨_, _, subset_union_left, subset_union_left,
+    s.isClosed_right.isClosedEmbedding_subtypeVal.isOpen_union_image (hVo.preimage eR.continuous)
+      (fun p hp ↦ hSV ((s.coe_mem_left_iff hE eR p).1 hp))
+      (by rw [Subtype.range_coe]; exact s.union_eq_univ),
+    s.isClosed_left.isClosedEmbedding_subtypeVal.isOpen_union_image (hVo.preimage eL.continuous)
+      (fun p hp ↦ hSV ((s.coe_mem_right_iff hE eL p).1 hp))
+      (by rw [Subtype.range_coe, union_comm]; exact s.union_eq_univ),
+    eq_univ_of_univ_subset (s.union_eq_univ ▸ union_subset_union subset_union_left
+      subset_union_left), ⟨eA, heA⟩, ⟨eB, heB⟩, eAB, heAB⟩
 
 /-- **The Seifert–van Kampen theorem for a Heegaard splitting.** For a Heegaard splitting of a
 manifold without boundary charted on a three-dimensional real normed space, and a point `x` of
