@@ -46,6 +46,8 @@ connection under `L`.
   `ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`: on a Lie group, the real weight
   `ξ ↦ Im (ι_* (dχ ξ))` of a character `χ` is its weight `ContinuousMonoidHom.lieWeight χ`, read on
   `T₁G`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator`: the weight of the identity
+  character of the circle is one at the generator of `Circle.exp`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
   `ξ ↦ Im (ι_* (dχ ξ))` of a character is invariant under the adjoint action.
 
@@ -107,6 +109,16 @@ theorem groupLieAlgebraWeight_apply_eq_lieWeight (χ : G →ₜ* Circle)
       (I := IG) (G := G) BoundarylessManifold.isInteriorPoint).symm ξ) := by
   rw [← groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra,
     LinearEquiv.apply_symm_apply]
+
+/-- **The weight of the identity character of the circle is one at the generator**: the real
+weight of `ContinuousMonoidHom.id Circle` takes the value `1` at the generator `circleExpGenerator`
+of `t ↦ Circle.exp t`, read in `T₁S¹`. -/
+theorem groupLieAlgebraWeight_id_circleExpGenerator :
+    (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)
+      (leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
+        BoundarylessManifold.isInteriorPoint circleExpGenerator) = 1 := by
+  rw [groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra, lieWeight_id_circle,
+    LinearEquiv.coe_toLinearMap, circleLieAlgebraEquiv_apply_generator]
 
 end ContinuousMonoidHom
 
