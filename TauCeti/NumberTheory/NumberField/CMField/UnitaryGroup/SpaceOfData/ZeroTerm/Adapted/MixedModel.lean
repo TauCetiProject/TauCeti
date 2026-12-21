@@ -45,6 +45,8 @@ a real part, read in the mixed model, and a finite part.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_realIntegrated`,
   `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_dataWeilRep_realIntegrated`: the slices and the
   zero point of `v ⊗ f` in the real mixed model.
+* `TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal`: the slices of a real
+  projection at points with zero real part are fixed by the real projection.
 
 ## References
 
@@ -55,7 +57,8 @@ Ported from `New.Space.Splitting.IsAdapted.exists_apply_zero_omega_integrated_eq
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source states the mixed model for the
 slices at the point `1`; here it holds for every family with the mixed law, nonzero at `0`, at
-every adapted point. The equation `L e = e` is added here.
+every adapted point. The equation `L e = e` and
+`TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal` are added here.
 -/
 
 public section
@@ -395,6 +398,22 @@ theorem IsAdapted.apply_zero_dataWeilRep_realIntegrated (hT : D.IsMixedLaw W T)
         (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
   simpa only [map_zero, Prod.fst_zero, Prod.snd_zero, Prod.mk_zero_zero] using
     hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 0 v f
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- **The finite slices of a real projection are real projections.** Let `T` have the mixed law of
+`D`, `T_0 ≠ 0`, and let `g` be adapted to `t`. For `z ∈ 𝔸_f^p`, the vector
+`T_{(t⁻¹)*(0, z)}(ω(g) pr_∞ f)` is fixed by the real projection `pr_∞`. -/
+theorem IsAdapted.projReal_apply_dataWeilRep_projReal (hT : D.IsMixedLaw W T)
+    (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) (z : p → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.projReal s₀ (T ((adelicInvStar t).adelicMulVec (0, z))
+        (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) =
+      T ((adelicInvStar t).adelicMulVec (0, z)) (W.dataWeilRep s h₄ h₇ g (W.projReal s f)) := by
+  classical
+  -- the slice at `0` of the vacuum in the real mixed model is the vacuum
+  have h := hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 (0, z) ReproducingModel.vacuum f
+  rw [← projReal_apply, map_zero, (hg.mixedModel W h₄ h₇ hT hT0).slice_vacuum, dotProduct_zero,
+    neg_zero, Complex.exp_zero, one_smul, ← projReal_apply] at h
+  exact h.symm
 
 end IsotropicSplitting
 
