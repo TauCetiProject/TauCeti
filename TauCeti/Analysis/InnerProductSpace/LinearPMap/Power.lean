@@ -16,7 +16,9 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
@@ -631,11 +633,8 @@ theorem isSelfAdjoint_posPow (s : ℝ≥0) : IsSelfAdjoint (A.posPow hA h s) :=
 
 /-- **`A^1 = A`.** -/
 theorem posPow_one : A.posPow hA h 1 = A := by
-  have hdom : (A.posPow hA h 1).domain = A.domain := by
-    rw [posPow_domain, negPow_one hpos, A.range_greenOperator_of_ker_eq_bot hA h hker]
-  refine LinearPMap.ext hdom fun x hx₁ hx₂ ↦ ?_
-  rw [posPow_apply_eq_iff hpos hker, negPow_one hpos,
-    A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+  rw [posPow, negPow_one hpos]
+  exact (eq_inverse_toPMap_top_greenOperator hA h hker).symm
 
 /-- **Raising a positive power by one.** If `u` lies in the domain of `A^s` and `A^s u` in that of
 `A`, then `u` lies in the domain of `A^{s + 1}` and `A^{s + 1} u = A A^s u`. -/
@@ -706,54 +705,25 @@ open MeasureTheory Set
 variable {hA h} (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
 include hpos hker
 
-/-- **The resolvent on the negative half-line.** For `t ≥ 0`, the point `-t` is a resolvent point
-of a strictly positive operator `A`, and `(A + t)⁻¹ = G (1 + t G)⁻¹` for the Green operator
-`G = A⁻¹`. As `LinearPMap.resolvent A z = (z - A)⁻¹`, the resolvent at `-t` is
-`-cfc (fun x ↦ x / (1 + t x)) G`. -/
-theorem isResolventAt_neg_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
-    IsResolventAt A (-(t : ℂ)) (-cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h)) := by
-  set G := A.greenOperator hA h
-  have hG : 0 ≤ G := greenOperator_nonneg hA h hpos
-  set K := cfc (fun x : ℝ ↦ x / (1 + t * x)) G
-  -- `K + t G K = G` and `K + t K G = G`: `K` is `G (1 + t G)⁻¹`.
-  have hKG : K + t • (G * K) = G ∧ K + t • (K * G) = G := by
-    have h₁ := CFC.one_add_smul_mul_cfc_div_one_add_mul hG ht
-    have h₂ := CFC.cfc_div_one_add_mul_mul_one_add_smul hG ht
-    rw [add_mul, one_mul, smul_mul_assoc] at h₁
-    rw [mul_add, mul_one, mul_smul_comm] at h₂
-    exact ⟨h₁, h₂⟩
-  -- Hence `-K y = G (-(y - t K y))` lies in the domain, with `A (-K y) = -(y - t K y)`.
-  have hK (y : H) : (-K) y = G (-(y - t • K y)) := by
-    have := congr($(hKG.1) y)
-    rw [_root_.add_apply, _root_.smul_apply, mul_apply_eq_comp] at this
-    rw [_root_.neg_apply, G.map_neg, G.map_sub, G.map_smul_of_tower, ← this]
-    abel
-  have hmem (y : H) : (-K) y ∈ A.domain := hK y ▸ A.greenOperator_mem_domain hA h _
-  refine ⟨hmem, fun y ↦ ?_, fun x ↦ ?_⟩
-  · have e : (⟨(-K) y, hmem y⟩ : A.domain) =
-        ⟨G (-(y - t • K y)), A.greenOperator_mem_domain hA h _⟩ := Subtype.ext (hK y)
-    rw [e, A.apply_greenOperator_of_ker_eq_bot hA h hker, _root_.neg_apply, _root_.neg_smul,
-      Complex.coe_smul]
-    module
-  · -- `x = G (A x)`, so `(-K) (-t x - A x) = (K + t K G) (A x) = G (A x) = x`.
-    have hx : G (A x) = x := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker x
-    have := congr($(hKG.2) (A x))
-    rw [_root_.add_apply, _root_.smul_apply, mul_apply_eq_comp, hx] at this
-    rw [_root_.neg_apply, K.map_sub, K.map_smul]
-    linear_combination (norm := module) this
-
 variable (hA h) in
 include hA h in
 /-- For `t ≥ 0`, the point `-t` lies in the resolvent set of a strictly positive operator. -/
 theorem neg_ofReal_mem_continuousResolventSet {t : ℝ} (ht : 0 ≤ t) :
     -(t : ℂ) ∈ A.continuousResolventSet :=
-  (isResolventAt_neg_neg_cfc (hA := hA) (h := h) hpos hker ht).mem_continuousResolventSet
+  (mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).2 <| by
+    rw [_root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
+    exact spectrum.isUnit_one_add_smul_of_nonneg (greenOperator_nonneg hA h hpos) ht
 
 /-- For `t ≥ 0`, the resolvent `(-t - A)⁻¹ = -(A + t)⁻¹` of a strictly positive operator is
 `-G (1 + t G)⁻¹`, for the Green operator `G = A⁻¹`. -/
 theorem resolvent_neg_eq_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
-    A.resolvent (-(t : ℂ)) = -cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h) :=
-  resolvent_eq_of_isResolventAt (isResolventAt_neg_neg_cfc hpos hker ht)
+    A.resolvent (-(t : ℂ)) = -cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h) := by
+  have hG := greenOperator_nonneg hA h hpos
+  rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
+      ((mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
+        (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht)),
+    (IsSelfAdjoint.of_nonneg hG).cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hG ht),
+    _root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
 
 variable (hA h) in
 include hA h in

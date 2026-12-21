@@ -56,17 +56,6 @@ public section
 open MeasureTheory Set Metric Complex Filter Topology
 open scoped Real ENNReal NNReal
 
-namespace spectrum
-
-/-- For a nonnegative `b` and `t ≥ 0`, the element `1 + t b` is invertible: `1 + t x` does not
-vanish on the spectrum of `b`. -/
-theorem isUnit_one_add_smul_of_nonneg {A : Type*} [Ring A] [PartialOrder A] [Algebra ℝ A]
-    [NonnegSpectrumClass ℝ A] {b : A} (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) : IsUnit (1 + t • b) :=
-  isUnit_one_add_smul_iff.2 fun x hx ↦
-    (by have := spectrum_nonneg_of_nonneg hb hx; positivity : (0 : ℝ) < 1 + t * x).ne'
-
-end spectrum
-
 namespace CFC
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] [PartialOrder A]
@@ -104,7 +93,8 @@ private theorem rpow_sub_integral_Ioi_sub_circleIntegral_eq (hb : 0 ≤ b) (hσ 
   have hFd : DifferentiableOn ℂ (fun z : ℂ ↦ b * Ring.inverse (1 - z • b)) (closedBall 0 r) :=
     ((differentiableOn_const _).sub (differentiableOn_id.smul_const b)).inverse hrb |>.const_mul b
   have hcut := TauCeti.Complex.circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul hε hεr
-    (hFd.mono sdiff_subset) (-(σ : ℂ))
+    (hFd.continuousOn.mono sdiff_subset) (hFd.mono (sdiff_subset.trans ball_subset_closedBall))
+    (-(σ : ℂ))
   -- On the cut, `(-t) ^ (-σ)` and `1 - (-t) b` are the real power `t ^ (-σ)` and `1 + t b`.
   have hJ : (∫ t in ε..r, (t : ℂ) ^ (-(σ : ℂ)) • (b * Ring.inverse (1 - (-(t : ℂ)) • b))) =
       ∫ t in ε..r, t ^ (-σ) • (b * Ring.inverse (1 + t • b)) := by

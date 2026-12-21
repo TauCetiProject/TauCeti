@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ContourIntegral
-import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Inverse
 
 /-!
 # Seeley's contour integral for the negative powers of a strictly positive operator
@@ -20,8 +19,9 @@ its resolvent at every `z` with `1 - z G` invertible is
 
 `(z - A)⁻¹ = -G (1 - z G)⁻¹`
 
-(`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`). This applies in particular to
-every `z` with `|z| ‖G‖ < 1`, for which `1 - z G` is invertible by the Neumann series.
+(`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Green`). This applies in particular to every `z`
+with `|z| ‖G‖ < 1`, for which `1 - z G` is invertible by the Neumann series.
 
 The negative powers `A^{-σ} = G ^ σ` (`LinearPMap.negPow`) for `0 < σ < 1` are Seeley's contour
 integrals of the resolvent,
@@ -59,35 +59,9 @@ open scoped InnerProductSpace NNReal Real
 namespace LinearPMap
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent)
+  {A : H →ₗ.[ℂ] H} {hA : IsSelfAdjoint A} {h : A.HasCompactResolvent}
 
-include hA h in
-/-- An operator with trivial kernel is the inverse of its Green operator. -/
-theorem eq_inverse_toPMap_top_greenOperator (hker : A.ker = ⊥) :
-    A = ((A.greenOperator hA h : H →ₗ[ℂ] H).toPMap ⊤).inverse := by
-  refine LinearPMap.ext ?_ fun x hx hy ↦ ?_
-  · ext x
-    rw [ContinuousLinearMap.mem_domain_inverse_toPMap_top_iff,
-      ← range_greenOperator_of_ker_eq_bot hA h hker]
-    exact LinearMap.mem_range
-  · obtain ⟨w, rfl⟩ := (ContinuousLinearMap.mem_domain_inverse_toPMap_top_iff _).1 hy
-    rw [apply_greenOperator_of_ker_eq_bot hA h hker,
-      ContinuousLinearMap.inverse_toPMap_top_apply _ (greenOperator_injective hA h hker)]
-
-include hA h in
-/-- **The resolvent through the Green operator.** For an operator with trivial kernel and Green
-operator `G`, every `z` with `1 - z G` invertible is a resolvent point, and
-`(z - A)⁻¹ = -G (1 - z G)⁻¹`. -/
-theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) {z : ℂ}
-    (hz : IsUnit (1 - z • A.greenOperator hA h)) :
-    A.resolvent z = -(A.greenOperator hA h * Ring.inverse (1 - z • A.greenOperator hA h)) := by
-  have := ContinuousLinearMap.resolvent_inverse_toPMap_top _
-    (greenOperator_injective hA h hker) hz
-  rw [← eq_inverse_toPMap_top_greenOperator hA h hker] at this
-  rw [this]
-  conv_rhs => rw [← hz.unit_spec, Ring.inverse_unit]
-
-variable {hA h} (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
+variable (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
 include hpos hker
 
 /-- **Seeley's contour integral for the negative powers.** For a strictly positive operator `A`
@@ -113,18 +87,18 @@ theorem negPow_eq_integral_Ioi_add_circleIntegral_resolvent {σ : ℝ≥0} (hσ 
   have hray : ∫ t in Ioi r, t ^ (-(σ : ℝ)) • (G * Ring.inverse (1 + t • G)) =
       ∫ t in Ioi r, t ^ (-(σ : ℝ)) • -A.resolvent (-(t : ℂ)) := by
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : r < t) ↦ ?_
-    have hu : IsUnit (1 - (-(t : ℂ)) • G) := by
-      rw [hneg]
-      exact spectrum.isUnit_one_add_smul_of_nonneg hG (hr.trans ht.le)
+    have hu : IsUnit (1 - (-(t : ℂ)) • G) :=
+      (mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
+        (neg_ofReal_mem_continuousResolventSet hA h hpos hker (hr.trans ht.le))
     rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker hu, neg_neg, hneg]
   have hcirc : (∮ z in C(0, r), z ^ (-((σ : ℝ) : ℂ)) • (G * Ring.inverse (1 - z • G))) =
       -∮ z in C(0, r), z ^ (-((σ : ℝ) : ℂ)) • A.resolvent z := by
     rw [circleIntegral.integral_congr hr
-      (g := fun z ↦ -(z ^ (-((σ : ℝ) : ℂ)) • A.resolvent z)) fun z hz ↦ ?_]
-    · simp only [circleIntegral, _root_.smul_neg, intervalIntegral.integral_neg]
+      (g := fun z ↦ (-1 : ℂ) • (z ^ (-((σ : ℝ) : ℂ)) • A.resolvent z)) fun z hz ↦ ?_]
+    · rw [circleIntegral.integral_smul, neg_one_smul]
     · dsimp only
       rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
-        (hunit (sphere_subset_closedBall hz)), _root_.smul_neg, neg_neg]
+        (hunit (sphere_subset_closedBall hz)), _root_.smul_neg, neg_one_smul, neg_neg]
   rw [negPow_def, CFC.rpow_eq_integral_Ioi_sub_circleIntegral hG (NNReal.coe_pos.2 hσ)
     (NNReal.coe_lt_one.2 hσ1) hr fun z hz ↦ hunit hz, hray, hcirc, _root_.smul_neg, sub_neg_eq_add]
 

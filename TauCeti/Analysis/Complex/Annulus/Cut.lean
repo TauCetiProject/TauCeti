@@ -15,20 +15,21 @@ import TauCeti.MeasureTheory.Integral.Circle.Integral
 /-!
 # Cauchy's theorem on an annulus cut along the negative real axis
 
-Let `0 < ε ≤ r`, let `F` be holomorphic on the closed annulus `ε ≤ |z| ≤ r`, with values in a
-complex normed space, and let `s ∈ ℂ`. The function `z ↦ z ^ s F(z)`, with the principal branch of
-the power, is holomorphic on the annulus cut along the negative real axis, and jumps across the cut:
-at `-t`, `t > 0`, its boundary values from above and below are `e^{± i π s} t ^ s F(-t)`. Cauchy's
-theorem on the cut annulus therefore relates its integrals over the two boundary circles to the
-integral of the jump along the cut:
+Let `0 < ε ≤ r`, let `F` be continuous on the closed annulus `ε ≤ |z| ≤ r` and holomorphic on the
+open annulus `ε < |z| < r`, with values in a complex normed space, and let `s ∈ ℂ`. The function
+`z ↦ z ^ s F(z)`, with the principal branch of the power, is holomorphic on the open annulus cut
+along the negative real axis, and jumps across the cut: at `-t`, `t > 0`, its boundary values from
+above and below are `e^{± i π s} t ^ s F(-t)`. Cauchy's theorem on the cut annulus therefore
+relates its integrals over the two boundary circles to the integral of the jump along the cut:
 
 `∮_{|z| = r} z ^ s F(z) dz - ∮_{|z| = ε} z ^ s F(z) dz = -2 i sin (π s) ∫_ε^r t ^ s F(-t) dt`
 
 (`TauCeti.Complex.circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul`). Under `z = e^w` the cut
 annulus is the image of the rectangle `[log ε, log r] × [-π, π]`, on which
-`w ↦ e^{(1 + s) w} F(e^w)` is holomorphic, so the identity is the Cauchy–Goursat theorem for this
-rectangle (`Complex.integral_boundary_rect_eq_zero_of_differentiableOn`): its vertical sides give
-the two circle integrals and its horizontal sides the two edges of the cut.
+`w ↦ e^{(1 + s) w} F(e^w)` is continuous and holomorphic in the interior, so the identity is the
+Cauchy–Goursat theorem for this rectangle
+(`Complex.integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn`): its vertical sides
+give the two circle integrals and its horizontal sides the two edges of the cut.
 
 This is the identity behind Seeley's contour integral `(i / 2π) ∫_Γ λ ^ s (A - λ)⁻¹ dλ` for the
 complex powers of a positive operator `A`: the contour `Γ` runs in along the upper edge of the cut,
@@ -89,8 +90,29 @@ private theorem exp_smul_eq_of_exp_mul_I_eq_neg_one {c : ℝ} (hc : exp (c * I) 
   rw [this, hc]
   ring
 
-/-- **Cauchy's theorem on the cut annulus.** Let `0 < ε ≤ r` and let `F` be holomorphic on the
-closed annulus `ε ≤ |z| ≤ r`. For every `s ∈ ℂ`, with the principal branch of `z ^ s`,
+/-- `exp` maps the rectangle `[log ε, log r] × [-π, π]` into the closed annulus `ε ≤ |z| ≤ r`, and
+the interior of the rectangle into the open annulus `ε < |z| < r`. -/
+private theorem mapsTo_exp_reProdIm {ε r : ℝ} (hε : 0 < ε) (hεr : ε ≤ r) :
+    MapsTo exp ([[Real.log ε, Real.log r]] ×ℂ [[-π, π]]) (closedBall 0 r \ ball 0 ε) ∧
+      MapsTo exp (Ioo (min (Real.log ε) (Real.log r)) (max (Real.log ε) (Real.log r)) ×ℂ
+        Ioo (min (-π) π) (max (-π) π)) (ball 0 r \ closedBall 0 ε) := by
+  have hr : 0 < r := hε.trans_le hεr
+  have hlog := Real.log_le_log hε hεr
+  refine ⟨fun w hw ↦ ?_, fun w hw ↦ ?_⟩
+  · have hw := hw.1
+    rw [mem_preimage, uIcc_of_le hlog] at hw
+    rw [closedBall_diff_ball_eq_preimage, mem_preimage, norm_exp, mem_Icc]
+    exact ⟨by simpa [Real.exp_log hε] using Real.exp_le_exp.2 hw.1,
+      by simpa [Real.exp_log hr] using Real.exp_le_exp.2 hw.2⟩
+  · have hw := hw.1
+    rw [mem_preimage, min_eq_left hlog, max_eq_right hlog] at hw
+    rw [ball_diff_closedBall_eq_preimage, mem_preimage, norm_exp, mem_Ioo]
+    exact ⟨by simpa [Real.exp_log hε] using Real.exp_lt_exp.2 hw.1,
+      by simpa [Real.exp_log hr] using Real.exp_lt_exp.2 hw.2⟩
+
+/-- **Cauchy's theorem on the cut annulus.** Let `0 < ε ≤ r` and let `F` be continuous on the
+closed annulus `ε ≤ |z| ≤ r` and holomorphic on the open annulus `ε < |z| < r`. For every `s ∈ ℂ`,
+with the principal branch of `z ^ s`,
 
 `∮_{|z| = r} z ^ s F(z) dz - ∮_{|z| = ε} z ^ s F(z) dz = -2 i sin (π s) ∫_ε^r t ^ s F(-t) dt`.
 
@@ -98,27 +120,21 @@ The right side is minus the integral over `t ∈ [ε, r]` of the jump
 `(e^{i π s} - e^{-i π s}) t ^ s F(-t)` between the boundary values of `z ^ s F(z)` at `-t` from
 above and from below. -/
 theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
-    {ε r : ℝ} (hε : 0 < ε) (hεr : ε ≤ r) (hF : DifferentiableOn ℂ F (closedBall 0 r \ ball 0 ε))
-    (s : ℂ) :
+    {ε r : ℝ} (hε : 0 < ε) (hεr : ε ≤ r) (hFc : ContinuousOn F (closedBall 0 r \ ball 0 ε))
+    (hFd : DifferentiableOn ℂ F (ball 0 r \ closedBall 0 ε)) (s : ℂ) :
     (∮ z in C(0, r), z ^ s • F z) - (∮ z in C(0, ε), z ^ s • F z) =
       (-2 * I * sin (π * s)) • ∫ t in ε..r, (t : ℂ) ^ s • F (-t) := by
   have hr : 0 < r := hε.trans_le hεr
   set g : ℂ → E := fun w ↦ exp ((1 + s) * w) • F (exp w) with hg
-  -- `g` is holomorphic on the rectangle `[log ε, log r] × [-π, π]`, which `exp` maps into the
-  -- closed annulus.
-  have hmaps :
-      MapsTo exp ([[Real.log ε, Real.log r]] ×ℂ [[-π, π]]) (closedBall 0 r \ ball 0 ε) := by
-    intro w hw
-    rw [closedBall_diff_ball_eq_preimage, mem_preimage, norm_exp, mem_Icc]
-    have hw := hw.1
-    rw [mem_preimage, uIcc_of_le (Real.log_le_log hε hεr)] at hw
-    exact ⟨by simpa [Real.exp_log hε] using Real.exp_le_exp.2 hw.1,
-      by simpa [Real.exp_log hr] using Real.exp_le_exp.2 hw.2⟩
-  have hgd : DifferentiableOn ℂ g ([[Real.log ε, Real.log r]] ×ℂ [[-π, π]]) :=
-    (differentiable_exp.comp ((differentiable_const _).mul differentiable_id)).differentiableOn.smul
-      (hF.comp differentiable_exp.differentiableOn hmaps)
-  have hrect := integral_boundary_rect_eq_zero_of_differentiableOn g
-    ⟨Real.log ε, -π⟩ ⟨Real.log r, π⟩ hgd
+  -- `g` is continuous on the rectangle `[log ε, log r] × [-π, π]` and holomorphic on its
+  -- interior, since `exp` maps them into the closed and the open annulus.
+  have hmaps := mapsTo_exp_reProdIm hε hεr
+  have hexp : Differentiable ℂ fun w : ℂ ↦ exp ((1 + s) * w) :=
+    differentiable_exp.comp ((differentiable_const _).mul differentiable_id)
+  have hrect := integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn g
+    ⟨Real.log ε, -π⟩ ⟨Real.log r, π⟩
+    (hexp.continuous.continuousOn.smul (hFc.comp continuous_exp.continuousOn hmaps.1))
+    (hexp.differentiableOn.smul (hFd.comp differentiable_exp.differentiableOn hmaps.2))
   simp only [hg] at hrect
   -- The vertical sides are the two circle integrals.
   rw [← circleIntegral_cpow_smul_eq hr, ← circleIntegral_cpow_smul_eq hε] at hrect
