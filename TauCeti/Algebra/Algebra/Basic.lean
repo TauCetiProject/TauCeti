@@ -22,6 +22,9 @@ A monoid acting on `A` multiplicatively and commuting with the scalars of `R`, f
 `R`-algebra endomorphisms, fixes the image `Algebra.algebraMapSubmonoid A M` of every submonoid `M`
 of `R`.
 
+An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a shifted scalar to
+`r * f y - f (x * y)`.
+
 ## Main results
 
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
@@ -36,6 +39,8 @@ of `R`.
   unit `s`, then `s⁻¹ • x` satisfies the Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`.
 * `TauCeti.inv_algebraMap_eq_smul_inv_algebraMap_mul`: in a field `K` that is an `S`-algebra,
   `1/d = d' • 1/(d d')` when the image of `d'` is nonzero (refining a denominator).
+* `LinearMap.map_algebraMap_sub_mul`: an `R`-linear map `f` sends `(r - x) * y` to
+  `r * f y - f (x * y)`, extending Mathlib's `LinearMap.map_algebraMap_mul`.
 -/
 
 public section
@@ -123,3 +128,10 @@ theorem pow_mul_eq_smul_pow_mul_of_commute {R A : Type*} [CommSemiring R]
         simp only [mul_smul_comm, ih, smul_smul, pow_succ', mul_assoc]
 
 end TauCeti
+
+/-- An `R`-linear map between `R`-algebras sends `(r - x) * y` to `r * f y - f (x * y)`, for a
+scalar `r` acting through `algebraMap`; compare `LinearMap.map_algebraMap_mul`. -/
+theorem LinearMap.map_algebraMap_sub_mul {R A B : Type*} [CommSemiring R] [Ring A] [Ring B]
+    [Algebra R A] [Algebra R B] (f : A →ₗ[R] B) (r : R) (x y : A) :
+    f ((algebraMap R A r - x) * y) = algebraMap R B r * f y - f (x * y) := by
+  rw [sub_mul, map_sub, map_algebraMap_mul]
