@@ -546,8 +546,8 @@ theorem integral_nonneg_of_sum_mul_le_of_condExp_eq_zero {Ω ι : Type*} [Fintyp
         · rw [Set.indicator_of_mem hω]; exact Set.mem_ofPred.1 (Set.mem_iInter.1 hω i)
         · simp [Set.indicator_of_notMem hω])
     have hind : (A n).indicator (fun ω ↦ G' i ω * h i ω) =
-        fun ω ↦ h i ω • (A n).indicator (G' i) ω :=
-      funext fun ω ↦ by by_cases hω : ω ∈ A n <;> simp [hω, mul_comm]
+        fun ω ↦ h i ω • (A n).indicator (G' i) ω := by
+      simpa only [smul_eq_mul, mul_comm] using (A n).indicator_smul (h i) (G' i)
     refine ⟨(integrable_indicator_iff (hA n)).1 (hind ▸ hint), ?_⟩
     rw [← integral_indicator (hA n), hind,
       ← integral_condExp_smul hm (hh i) hGn.aestronglyMeasurable hint]

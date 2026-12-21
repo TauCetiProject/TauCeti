@@ -63,8 +63,9 @@ threshold and interval tests are evaluated by `simp` lemmas such as `thresholdTe
 * `TauCeti.IsSimilarTest.hasTestLevel`, `TauCeti.isSimilarTest_const`: a similar test has the
   level, and a constant in `[0, 1]` is similar of its own size under probability laws.
 * `TauCeti.measurable_thresholdTest`, `TauCeti.thresholdTest_mem_Icc`,
-  `TauCeti.isStatisticalTest_thresholdTest`, `TauCeti.isStatisticalTest_intervalTest`: threshold
-  and interval tests in measurable statistics are tests.
+  `TauCeti.isStatisticalTest_thresholdTest`, `TauCeti.isStatisticalTest_intervalTest`,
+  `TauCeti.isStatisticalTest_two_tail`, `TauCeti.two_tail_eq_one_and_eq_zero`: threshold,
+  interval, and two-tail tests in measurable statistics are tests, with their tail values.
 * `TauCeti.integral_thresholdTest`: the integral `P(T > c) + γ P(T = c)` of a threshold test, when
   the two events have finite measure and are null-measurable.
 
@@ -460,5 +461,31 @@ theorem isStatisticalTest_intervalTest {T : X → ℝ} (hT : Measurable T) (c₁
   · simp only [intervalTest_def]
     split_ifs
     exacts [⟨zero_le_one, le_rfl⟩, hγ₁, hγ₂, ⟨le_rfl, zero_le_one⟩]
+
+/-- A two-tail test rejecting where `T x < c₁ x` or `c₂ x < T x` and randomizing with
+probabilities `γ₁ x`, `γ₂ x` at `c₁ x`, `c₂ x` is a statistical test whenever `T`, `c₁`, `c₂`,
+`γ₁`, `γ₂` are measurable and `γ₁`, `γ₂` take values in `[0, 1]`. -/
+theorem isStatisticalTest_two_tail {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT : Measurable T)
+    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
+    (hγ₁ : ∀ x, γ₁ x ∈ Icc 0 1) (hγ₂ : ∀ x, γ₂ x ∈ Icc 0 1) :
+    IsStatisticalTest fun x ↦
+      if T x < c₁ x ∨ c₂ x < T x then (1 : ℝ)
+      else if T x = c₁ x then γ₁ x else if T x = c₂ x then γ₂ x else 0 := by
+  refine .mk (Measurable.ite ((measurableSet_lt hT hc₁).union (measurableSet_lt hc₂ hT))
+    measurable_const (Measurable.ite (measurableSet_eq_fun hT hc₁) hγ₁m
+      (Measurable.ite (measurableSet_eq_fun hT hc₂) hγ₂m measurable_const))) fun x ↦ ?_
+  split_ifs
+  exacts [⟨zero_le_one, le_rfl⟩, hγ₁ x, hγ₂ x, ⟨le_rfl, zero_le_one⟩]
+
+/-- The two-tail test value equals `1` outside `[c₁, c₂]` and `0` inside `(c₁, c₂)`. -/
+theorem two_tail_eq_one_and_eq_zero (t c₁ c₂ γ₁ γ₂ : ℝ) :
+    (t < c₁ ∨ c₂ < t →
+      (if t < c₁ ∨ c₂ < t then (1 : ℝ)
+        else if t = c₁ then γ₁ else if t = c₂ then γ₂ else 0) = 1) ∧
+    (c₁ < t ∧ t < c₂ →
+      (if t < c₁ ∨ c₂ < t then (1 : ℝ)
+        else if t = c₁ then γ₁ else if t = c₂ then γ₂ else 0) = 0) :=
+  ⟨fun h ↦ by simp only [h, ite_true], fun h ↦ by
+    simp only [h.1.ne', h.2.ne, not_lt.2 h.1.le, not_lt.2 h.2.le, or_self, ite_false]⟩
 
 end TauCeti

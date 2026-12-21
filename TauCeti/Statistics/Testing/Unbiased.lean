@@ -28,9 +28,6 @@ statistic.
 
 ## Main results
 
-* `TauCeti.isStatisticalTest_two_tail`, `TauCeti.two_tail_eq_one_and_eq_zero`,
-  `TauCeti.two_tail_lt_imp`: measurability, tail values, and pointwise Neyman–Pearson threshold
-  conditions for a two-tail test with possibly observation-dependent cutoffs and randomizations.
 * `TauCeti.integral_le_integral_of_two_tail_of_moment_eq`: a function equal to `1` outside
   `[c₁, c₂]` and to `0` inside `(c₁, c₂)` is at least as powerful at every parameter as any test
   with the same size and the same first moment `∫ T ψ` at an interior point `η₀` of the natural
@@ -128,49 +125,6 @@ private lemma integrable_mul_mul_exp_mul_of_abs_le_one {ν : Measure X} {T φ : 
   push Not at hc
   nlinarith [mul_le_mul_of_nonneg_right (hφ x hc.1 hc.2) hT',
     mul_nonneg (add_nonneg (abs_nonneg c₁) (abs_nonneg c₂)) hp]
-
-/-- A two-tail test rejecting where `T x < c₁ x` or `c₂ x < T x` and randomizing with
-probabilities `γ₁ x`, `γ₂ x` at `c₁ x`, `c₂ x` is a statistical test whenever `T`, `c₁`, `c₂`,
-`γ₁`, `γ₂` are measurable and `γ₁`, `γ₂` take values in `[0, 1]`. -/
-theorem isStatisticalTest_two_tail {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT : Measurable T)
-    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
-    (hγ₁ : ∀ x, γ₁ x ∈ Icc 0 1) (hγ₂ : ∀ x, γ₂ x ∈ Icc 0 1) :
-    IsStatisticalTest fun x ↦
-      if T x < c₁ x ∨ c₂ x < T x then (1 : ℝ)
-      else if T x = c₁ x then γ₁ x else if T x = c₂ x then γ₂ x else 0 := by
-  refine .mk (Measurable.ite ((measurableSet_lt hT hc₁).union (measurableSet_lt hc₂ hT))
-    measurable_const (Measurable.ite (measurableSet_eq_fun hT hc₁) hγ₁m
-      (Measurable.ite (measurableSet_eq_fun hT hc₂) hγ₂m measurable_const))) fun x ↦ ?_
-  split_ifs
-  exacts [⟨zero_le_one, le_rfl⟩, hγ₁ x, hγ₂ x, ⟨le_rfl, zero_le_one⟩]
-
-omit [MeasurableSpace X] in
-/-- The two-tail test value equals `1` outside `[c₁, c₂]` and `0` inside `(c₁, c₂)`. -/
-theorem two_tail_eq_one_and_eq_zero (t c₁ c₂ γ₁ γ₂ : ℝ) :
-    (t < c₁ ∨ c₂ < t →
-      (if t < c₁ ∨ c₂ < t then (1 : ℝ)
-        else if t = c₁ then γ₁ else if t = c₂ then γ₂ else 0) = 1) ∧
-    (c₁ < t ∧ t < c₂ →
-      (if t < c₁ ∨ c₂ < t then (1 : ℝ)
-        else if t = c₁ then γ₁ else if t = c₂ then γ₂ else 0) = 0) :=
-  ⟨fun h ↦ by simp only [h, ite_true], fun h ↦ by
-    simp only [h.1.ne', h.2.ne, not_lt.2 h.1.le, not_lt.2 h.2.le, or_self, ite_false]⟩
-
-omit [MeasurableSpace X] in
-/-- **Pointwise two-tail threshold condition.** If `u` equals `1` outside `[c₁, c₂]` and `0`
-inside `(c₁, c₂)`, while `a ≤ b` on `[c₁, c₂]` and `b ≤ a` outside `(c₁, c₂)`, then `u` equals
-`1` whenever `b < a` and `0` whenever `a < b`. -/
-theorem two_tail_lt_imp {t c₁ c₂ a b u : ℝ}
-    (hab : (c₁ ≤ t → t ≤ c₂ → a ≤ b) ∧ (t ≤ c₁ ∨ c₂ ≤ t → b ≤ a))
-    (htail : (t < c₁ ∨ c₂ < t → u = 1) ∧ (c₁ < t ∧ t < c₂ → u = 0)) :
-    (b < a → u = 1) ∧ (a < b → u = 0) := by
-  refine ⟨fun h ↦ htail.1 ?_, fun h ↦ htail.2 ?_⟩
-  · by_contra! hT
-    exact (hab.1 hT.1 hT.2).not_gt h
-  · by_contra! hT
-    by_cases h₁ : c₁ < t
-    · exact (hab.2 (.inr (hT h₁))).not_gt h
-    · exact (hab.2 (.inl (not_lt.1 h₁))).not_gt h
 
 /-- **Two-tailed tests in an exponential family.** Let `η₀` be an interior point of the natural
 parameter space. A function `φ` equal to `1` where `T < c₁` or `T > c₂` and to `0` where

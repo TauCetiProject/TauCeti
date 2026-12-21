@@ -59,16 +59,11 @@ conditional constraints, using the explicit piecewise affine chord of `t ↦ e^{
   on the hyperplane.
 * `TauCeti.testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower`: a two-sided
   unbiased test has power `α` and first moment `∫ T ψ = α ∫ T` on the hyperplane.
-* `TauCeti.condExp_comap_ae_eq_const_of_forall_integral_eq`: Neyman structure on a hyperplane
-  slice — constant mean on the hyperplane `η = η₀` gives constant conditional expectation given `S`
-  at `p₀`.
 * `TauCeti.condExp_comap_ae_eq_const_of_hasTestLevel_of_le_testPower`: a one-sided unbiased test
   has conditional size `α` given `S` at `p₀`.
 * `TauCeti.condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower`: a two-sided
   unbiased test has conditional size `α` and conditional first moment `α E[T | S]` given `S` at
   `p₀`.
-* `TauCeti.integral_exponentialFamilyMeasure_eq_of_condExp_comap_ae_eq_const`: constant
-  conditional expectation given `S` at `p₀` gives constant mean on the whole hyperplane `η = η₀`.
 * `TauCeti.isUniformlyMostPowerfulUnbiasedTest_conditional_one_sided`: the conditional one-sided
   uniformly most powerful unbiased test.
 * `TauCeti.isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided`: the conditional two-sided
@@ -117,22 +112,13 @@ private lemma integral_le_integral_exponentialFamilyMeasure_of_tilt_nonneg {ν :
       ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫
   have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ = w x := by
     simp [w, WithLp.prod_inner_apply, mul_comm]
-  have hPp : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p = μ.tilted w := by
-    rw [exponentialFamilyMeasure_eq_tilted hp₀ p, funext hwx]
   have hw : Integrable (fun x ↦ exp (w x)) μ := by
     simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
-  have hint {χ : X → ℝ} (hχ : IsStatisticalTest χ) :
-      Integrable (fun x ↦ (exp (w x) / ∫ y, exp (w y) ∂μ) • χ x) μ := by
-    simpa only [smul_eq_mul, mul_comm] using hχ.integrable_mul (hw.div_const _)
-  rw [hPp, integral_tilted, integral_tilted, ← sub_nonneg, ← integral_sub (hint hφ) (hint hψ)]
-  have hdiff : (fun x ↦ (exp (w x) / ∫ y, exp (w y) ∂μ) • φ x -
-      (exp (w x) / ∫ y, exp (w y) ∂μ) • ψ x) =
-      fun x ↦ (∫ y, exp (w y) ∂μ)⁻¹ * (exp (w x) * (φ - ψ) x) := by
-    ext x
-    simp only [smul_eq_mul, Pi.sub_apply]
-    ring
-  rw [hdiff, integral_const_mul]
-  exact mul_nonneg (inv_nonneg.2 (integral_nonneg fun _ ↦ (exp_pos _).le)) (hnonneg hw)
+  rw [← sub_nonneg, ← integral_sub (hφ.integrable _) (hψ.integrable _),
+    exponentialFamilyMeasure_eq_tilted hp₀ p, ← exponentialFamilyMeasure_def,
+    integral_exponentialFamilyMeasure_eq_div]
+  simp_rw [hwx]
+  exact div_nonneg (hnonneg hw) (integral_nonneg fun _ ↦ (exp_pos _).le)
 
 omit [FiniteDimensional ℝ F] in
 /-- **The conditional comparison of tests.** In the family of `(T, S)`, let `φ` and `ψ` be tests
@@ -290,42 +276,11 @@ theorem testPower_eq_of_hasTestLevel_of_le_testPower {ν : Measure X} {T : X →
   exact (hφ.isSimilarTest_closure_inter_closure hu fun q _ ↦ hcont q).testPower_eq
     ⟨subset_closure hp.le, hmem⟩
 
-omit [FiniteDimensional ℝ F] in
-/-- **Neyman structure on a hyperplane slice.** In the family of `(T, S)` over an open set `U` of
-natural parameters, let `p₀ ∈ U`. If an observable `f` is integrable with constant mean `α` at
-every parameter of `U` with the same first coordinate as `p₀`, then its conditional expectation
-given `S` under the law at `p₀` is `α` almost surely. -/
-theorem condExp_comap_ae_eq_const_of_forall_integral_eq [SecondCountableTopology F]
-    {ν : Measure X} {T : X → ℝ} {S : X → F} (hS : Measurable S)
-    {U : Set (WithLp 2 (ℝ × F))} (hU : IsOpen U)
-    (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
-    {p₀ : U} {f : X → ℝ} {α : ℝ}
-    (hf : ∀ p : U, (WithLp.ofLp p.val).1 = (WithLp.ofLp p₀.val).1 →
-      Integrable f (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) ∧
-      ∫ x, f x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val = α) :
-    (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val)[f |
-        MeasurableSpace.comap S inferInstance] =ᵐ[exponentialFamilyMeasure ν
-          (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val] fun _ ↦ α := by
-  rcases eq_or_ne ν 0 with rfl | hν
-  · simp [exponentialFamilyMeasure_def, Filter.EventuallyEq]
-  have : NeZero ν := ⟨hν⟩
-  have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p₀.property)
-  refine condExp_comap_ae_eq_const_of_eventually_integral_eq hS ?_
-  -- The parameters `p₀ + (0, ξ)` with `ξ` near `0` stay in `U`, on the hyperplane.
-  have hev : ∀ᶠ ξ in 𝓝 (0 : F), p₀.val + WithLp.toLp 2 (0, ξ) ∈ U := by
-    have hc : Continuous fun ξ : F ↦ p₀.val + WithLp.toLp 2 ((0 : ℝ), ξ) := by fun_prop
-    exact (hc.tendsto' 0 p₀.val (by simp)).eventually (hU.mem_nhds p₀.property)
-  filter_upwards [hev] with ξ hξ
-  have hξN := (mem_naturalParameterSpace_exponentialFamilyMeasure_iff
-    (hUN p₀.property)).2 (hUN hξ)
-  rw [exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp (hUN p₀.property)]
-  exact ⟨hξN, hf ⟨_, hξ⟩ (by simp)⟩
-
 /-- **Neyman structure of unbiased tests.** In the family of `(T, S)` over an open set `U` of
 natural parameters, let `p₀ ∈ U` lie on the hyperplane `η = η₀`. A test of level `α` for
 `η ≤ η₀` with power at least `α` where `η > η₀` has conditional size `α` given `S` under the law
 at `p₀`. -/
-theorem condExp_comap_ae_eq_const_of_hasTestLevel_of_le_testPower {ν : Measure X} [NeZero ν]
+theorem condExp_comap_ae_eq_const_of_hasTestLevel_of_le_testPower {ν : Measure X}
     {T : X → ℝ} {S : X → F} (hS : Measurable S) {U : Set (WithLp 2 (ℝ × F))} (hU : IsOpen U)
     (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x))) {η₀ α : ℝ}
     {p₀ : U} (hp₀ : (WithLp.ofLp p₀.val).1 = η₀) {ψ : X → ℝ}
@@ -337,7 +292,6 @@ theorem condExp_comap_ae_eq_const_of_hasTestLevel_of_le_testPower {ν : Measure 
         MeasurableSpace.comap S inferInstance] =ᵐ[exponentialFamilyMeasure ν
           (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val] fun _ ↦ α :=
   condExp_comap_ae_eq_const_of_forall_integral_eq hS hU hUN fun p hp ↦ by
-    have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p.property)
     refine ⟨hψ.isStatisticalTest.integrable _, ?_⟩
     rw [← testPower_def (fun q : U ↦ exponentialFamilyMeasure ν
       (fun x ↦ WithLp.toLp 2 (T x, S x)) q.val) ψ p]
@@ -382,13 +336,15 @@ theorem testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower {ν : M
       (ae_of_all _ hψ.isStatisticalTest.nonneg) (ae_of_all _ hψ.isStatisticalTest.abs_le_one)
       hlev hunb
 
+omit [FiniteDimensional ℝ F] in
 /-- **Neyman structure of two-sided unbiased tests.** In the family of `(T, S)` over an open set
 `U` of natural parameters, let `p₀ ∈ U` lie on the hyperplane `η = η₀`. A test of level `α` for
 `η = η₀` with power at least `α` where `η ≠ η₀` has conditional size `α` and conditional first
 moment `E[T ψ | S] = α E[T | S]` given `S` under the law at `p₀`. -/
-theorem condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower {ν : Measure X}
-    [NeZero ν] {T : X → ℝ} {S : X → F} (hS : Measurable S) {U : Set (WithLp 2 (ℝ × F))}
-    (hU : IsOpen U) (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
+theorem condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower
+    [SecondCountableTopology F] {ν : Measure X} {T : X → ℝ} {S : X → F} (hS : Measurable S)
+    {U : Set (WithLp 2 (ℝ × F))} (hU : IsOpen U)
+    (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
     {η₀ α : ℝ} {p₀ : U} (hp₀ : (WithLp.ofLp p₀.val).1 = η₀) {ψ : X → ℝ}
     (hψ : HasTestLevel (fun p : U ↦ exponentialFamilyMeasure ν
       (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) {p | (WithLp.ofLp p.val).1 = η₀} α ψ)
@@ -400,8 +356,7 @@ theorem condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower {ν : 
         fun x ↦ α * μ[T | MeasurableSpace.comap S inferInstance] x := by
   intro μ
   refine ⟨condExp_comap_ae_eq_const_of_forall_integral_eq hS hU hUN fun p hp ↦ ?_, ?_⟩
-  · have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p.property)
-    refine ⟨hψ.isStatisticalTest.integrable _, ?_⟩
+  · refine ⟨hψ.isStatisticalTest.integrable _, ?_⟩
     rw [← testPower_def (fun q : U ↦ exponentialFamilyMeasure ν
       (fun x ↦ WithLp.toLp 2 (T x, S x)) q.val) ψ p]
     exact (testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower hU hUN hψ hψu
@@ -429,45 +384,6 @@ theorem condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower {ν : 
       condExp_smul α T (MeasurableSpace.comap S inferInstance)] with x h0 hsub hsmul
     rw [hsub, Pi.sub_apply, hsmul, Pi.smul_apply, smul_eq_mul] at h0
     exact sub_eq_zero.1 h0
-
-omit [FiniteDimensional ℝ F] in
-/-- **Conditional expectation on a hyperplane slice.** If an integrable observable `f` has
-constant conditional expectation `α` given `S` under the law at `p₀` of the family of `(T, S)`,
-then `f` has mean `α` at every natural parameter `p` with the same first coordinate as `p₀` at
-which `f` is integrable. -/
-theorem integral_exponentialFamilyMeasure_eq_of_condExp_comap_ae_eq_const {ν : Measure X}
-    [NeZero ν] {T : X → ℝ} {S : X → F} (hS : Measurable S) {p₀ p : WithLp 2 (ℝ × F)}
-    (hp₀ : p₀ ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
-    (hp : p ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
-    (h1 : (WithLp.ofLp p).1 = (WithLp.ofLp p₀).1) {f : X → ℝ}
-    (hf₀ : Integrable f (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀))
-    (hf : Integrable f (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p))
-    {α : ℝ}
-    (hcond : (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀)[f |
-        MeasurableSpace.comap S inferInstance] =ᵐ[exponentialFamilyMeasure ν
-          (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀] fun _ ↦ α) :
-    ∫ x, f x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p = α := by
-  set μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
-  have := isProbabilityMeasure_exponentialFamilyMeasure hp₀
-  set ξ := (WithLp.ofLp p).2 - (WithLp.ofLp p₀).2
-  have hp_eq : p = p₀ + WithLp.toLp 2 (0, ξ) := by
-    apply WithLp.ofLp_injective
-    ext
-    · simpa [WithLp.ofLp_fst] using h1
-    · simp [ξ]
-  have hξN : ξ ∈ naturalParameterSpace μ S :=
-    (mem_naturalParameterSpace_exponentialFamilyMeasure_iff hp₀).2 (hp_eq ▸ hp)
-  have hPp : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p =
-      exponentialFamilyMeasure μ S ξ := by
-    rw [hp_eq]
-    exact (exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp hp₀ ξ).symm
-  have := isProbabilityMeasure_exponentialFamilyMeasure hξN
-  have hac : exponentialFamilyMeasure μ S ξ ≪ μ := by
-    rw [exponentialFamilyMeasure_def]
-    exact tilted_absolutelyContinuous _ _
-  rw [hPp, ← integral_condExp_exponentialFamilyMeasure hS hf₀ hξN (hPp ▸ hf),
-    integral_congr_ae (hac.ae_le hcond)]
-  simp
 
 /-! ### The conditional one-sided test -/
 
@@ -546,13 +462,15 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_one_sided (ν : Measure 
 
 /-! ### The conditional two-sided test -/
 
+omit [FiniteDimensional ℝ F] in
 /-- **The conditional two-sided UMPU test** (Schervish, Theorem 4.124; Lehmann–Romano,
 Theorem 4.4.1). In the family of `(T, S)` over an open set `U` of natural parameters, let `p₀ ∈ U`
 lie on the hyperplane `η = η₀`. The test rejecting where `T < c₁(S)` or `c₂(S) < T`, randomizing
 with probability `γ₁(S)` where `T = c₁(S)` and `γ₂(S)` where `T = c₂(S)`, with conditional size
 `E[φ | S] = α` and conditional moment `E[T φ | S] = α E[T | S]` under the law at `p₀`, is
 uniformly most powerful unbiased of level `α` for `η = η₀` against `η ≠ η₀`. -/
-theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided (ν : Measure X) [NeZero ν]
+theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided [SecondCountableTopology F]
+    (ν : Measure X) [NeZero ν]
     (T : X → ℝ) (S : X → F) (hT : Measurable T) (hS : Measurable S)
     (U : Set (WithLp 2 (ℝ × F))) (hU : IsOpen U)
     (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x))) (η₀ : ℝ)
@@ -593,8 +511,7 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided (ν : Measure 
       (hUN p₀.property) (hUN p.property) hTi hc₁ hc₂ hφ hψ htail (hsize.trans hψs.symm)
       (hmom.trans hψm.symm)
   refine .mk (.mk hφ fun p hp ↦ ?_) (fun p _ ↦ ?_) fun ψ hψ hψu p _ ↦ ?_
-  · have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p.property)
-    have hp' : (WithLp.ofLp p.val).1 = η₀ := hp
+  · have hp' : (WithLp.ofLp p.val).1 = η₀ := hp
     rw [testPower_def]
     exact (integral_exponentialFamilyMeasure_eq_of_condExp_comap_ae_eq_const hS
       (hUN p₀.property) (hUN p.property) (hp'.trans hp₀.symm) (hφ.integrable _)

@@ -25,11 +25,12 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
-* `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_of_lt`,
-  `Real.expChordIntercept_self`, `Real.expChordIntercept_of_gt`, `Real.expChordSlope_of_lt`,
-  `Real.expChordSlope_self`, `Real.expChordSlope_of_gt`, `Real.measurable_expChordIntercept`,
+* `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_def`,
+  `Real.expChordSlope_def`, `Real.expChordIntercept_of_lt`, `Real.expChordIntercept_self`,
+  `Real.expChordIntercept_of_gt`, `Real.expChordSlope_of_lt`, `Real.expChordSlope_self`,
+  `Real.expChordSlope_of_gt`, `Real.measurable_expChordIntercept`,
   `Real.measurable_expChordSlope`: the intercept and slope of the piecewise affine chord of
-  `t ↦ exp (d t)` over `[c₁, c₂]`, their case formulas, and their Borel measurability.
+  `t ↦ exp (d t)` over `[c₁, c₂]`, their defining and case formulas, and their Borel measurability.
 * `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
   `c₂`, the piecewise affine chord `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t`
   lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
@@ -124,6 +125,13 @@ noncomputable def expChordIntercept (d c₁ c₂ : ℝ) : ℝ :=
     (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
   else exp (d * c₁) - d * exp (d * c₁) * c₁
 
+/-- Defining equation of `Real.expChordIntercept`. -/
+theorem expChordIntercept_def (d c₁ c₂ : ℝ) :
+    expChordIntercept d c₁ c₂ =
+      if c₂ < c₁ then 0 else if c₁ < c₂ then
+        (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
+      else exp (d * c₁) - d * exp (d * c₁) * c₁ := (rfl)
+
 /-- The slope `k₁` of the piecewise affine chord `t ↦ k₀ + k₁ t` of `t ↦ exp (d * t)` over
 `[c₁, c₂]`: the secant slope through `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for `c₁ < c₂`,
 the tangent slope at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁`. -/
@@ -132,43 +140,50 @@ noncomputable def expChordSlope (d c₁ c₂ : ℝ) : ℝ :=
     (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
   else d * exp (d * c₁)
 
+/-- Defining equation of `Real.expChordSlope`. -/
+theorem expChordSlope_def (d c₁ c₂ : ℝ) :
+    expChordSlope d c₁ c₂ =
+      if c₂ < c₁ then 0 else if c₁ < c₂ then
+        (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
+      else d * exp (d * c₁) := (rfl)
+
 /-- For `c₁ < c₂`, `Real.expChordIntercept d c₁ c₂` is the secant intercept through
 `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))`. -/
 theorem expChordIntercept_of_lt {d c₁ c₂ : ℝ} (h : c₁ < c₂) :
     expChordIntercept d c₁ c₂ = (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁) := by
-  simp only [expChordIntercept, h.not_gt, h, ↓reduceIte]
+  simp only [expChordIntercept_def, h.not_gt, h, ↓reduceIte]
 
 /-- At a double point `c₁ = c₂`, `Real.expChordIntercept d c c` is the tangent intercept of
 `t ↦ exp (d * t)` at `c`. -/
 @[simp]
 theorem expChordIntercept_self (d c : ℝ) :
     expChordIntercept d c c = exp (d * c) - d * exp (d * c) * c := by
-  simp only [expChordIntercept, lt_irrefl, ↓reduceIte]
+  simp only [expChordIntercept_def, lt_irrefl, ↓reduceIte]
 
 /-- For `c₂ < c₁`, `Real.expChordIntercept d c₁ c₂` is `0`. -/
 @[simp]
 theorem expChordIntercept_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
     expChordIntercept d c₁ c₂ = 0 := by
-  simp only [expChordIntercept, h, ↓reduceIte]
+  simp only [expChordIntercept_def, h, ↓reduceIte]
 
 /-- For `c₁ < c₂`, `Real.expChordSlope d c₁ c₂` is the secant slope through
 `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))`. -/
 theorem expChordSlope_of_lt {d c₁ c₂ : ℝ} (h : c₁ < c₂) :
     expChordSlope d c₁ c₂ = (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁) := by
-  simp only [expChordSlope, h.not_gt, h, ↓reduceIte]
+  simp only [expChordSlope_def, h.not_gt, h, ↓reduceIte]
 
 /-- At a double point `c₁ = c₂`, `Real.expChordSlope d c c` is the tangent slope of
 `t ↦ exp (d * t)` at `c`. -/
 @[simp]
 theorem expChordSlope_self (d c : ℝ) :
     expChordSlope d c c = d * exp (d * c) := by
-  simp only [expChordSlope, lt_irrefl, ↓reduceIte]
+  simp only [expChordSlope_def, lt_irrefl, ↓reduceIte]
 
 /-- For `c₂ < c₁`, `Real.expChordSlope d c₁ c₂` is `0`. -/
 @[simp]
 theorem expChordSlope_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
     expChordSlope d c₁ c₂ = 0 := by
-  simp only [expChordSlope, h, ↓reduceIte]
+  simp only [expChordSlope_def, h, ↓reduceIte]
 
 /-- `Real.expChordIntercept` is Borel measurable in its three arguments. -/
 @[fun_prop]
