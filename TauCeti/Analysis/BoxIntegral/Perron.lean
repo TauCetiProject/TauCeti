@@ -56,7 +56,9 @@ Perron integral (`TauCeti.not_hasPerronIntegral_of_lt`).
 ## References
 
 * R. M. Dudley and R. Norvaiša, *Concrete Functional Calculus*, Springer Monographs in
-  Mathematics, Springer, 2011, Lemma 2.62, p. 62 (major functions dominate minor functions).
+  Mathematics, Springer, 2011, Lemma 2.62, p. 62 (Ward-form major functions, defined by local
+  inequalities with a gauge, dominate Ward-form minor functions; the Dini-derivative version here
+  is derived instead from `TauCeti.Real.monotoneOn_of_lowerDini_nonneg`).
 * R. A. Gordon, *The Integrals of Lebesgue, Denjoy, Perron, and Henstock*, Graduate Studies in
   Mathematics 4, American Mathematical Society, 1994, Chapter 8.
 -/
@@ -133,7 +135,9 @@ theorem IsPerronMajor.monotoneOn (hM : IsPerronMajor f M a b) (hf : ∀ x ∈ Ic
       (hM.le_lowerLeftDini x hx)
 
 /-- **Major functions dominate minor functions.** A major function minus a minor function of the
-same `f` is monotone on `[a, b]` (Dudley–Norvaiša, Lemma 2.62). -/
+same `f` is monotone on `[a, b]`. Dudley–Norvaiša, Lemma 2.62, proves the analogue for major and
+minor functions of Ward's form; this Dini-derivative version follows from the monotonicity
+criterion `TauCeti.Real.monotoneOn_of_lowerDini_nonneg`. -/
 theorem IsPerronMajor.monotoneOn_sub (hM : IsPerronMajor f M a b) (hm : IsPerronMinor f m a b) :
     MonotoneOn (M - m) (Icc a b) := by
   rw [sub_eq_add_neg]
