@@ -187,6 +187,7 @@ lemma restrictMulIso_inv_trivialMulIso :
       trivialMulIso_hom_hom_hom_app_mulMk]
     erw [restrictTrivialIso_inv_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
       restrictMap_hom_hom_app, trivialMulIso_hom_hom_hom_app_mulMk]
+    -- The action on the restricted torsor is definitionally the original action over u(U).
     rfl
 
 /-- The isomorphisms `u_*(P ∧ G) ≅ u_* P ∧ u_* G` and `Torsor.restrictTrivialIso` are compatible
@@ -203,6 +204,7 @@ lemma restrictMulIso_inv_mulTrivialIso :
       mulTrivialIso_hom_hom_hom_app_mulMk]
     erw [restrictTrivialIso_inv_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
       restrictMap_hom_hom_app, mulTrivialIso_hom_hom_hom_app_mulMk]
+    -- The action on the restricted torsor is definitionally the original action over u(U).
     rfl
 
 /-- On two trivial torsors, `Torsor.restrictMulIso` followed by the trivializations
@@ -245,12 +247,20 @@ variable (G)
 the contracted product: its structure isomorphisms are `Torsor.restrictTrivialIso` and
 `Torsor.restrictMulIso` (`Torsor.restrictFunctor_ε` and `Torsor.restrictFunctor_μ`). -/
 instance : (restrictFunctor J u G).Monoidal :=
-  letI : (restrictFunctor J u G).LaxMonoidal := .ofTensorHom (restrictTrivialIso J u G).inv
-    (fun P Q ↦ (restrictMulIso J u P Q).inv) (fun f g ↦ restrictMulIso_inv_naturality J u f g)
-    (fun P Q R ↦ restrictMulIso_inv_mulAssocIso J u P Q R)
-    (fun P ↦ (restrictMulIso_inv_trivialMulIso J u P).symm)
-    (fun P ↦ (restrictMulIso_inv_mulTrivialIso J u P).symm)
-  .ofLaxMonoidal _
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := (restrictTrivialIso J u G).symm
+      μIso P Q := (restrictMulIso J u P Q).symm
+      μIso_hom_natural_left f Q := by
+        have h := restrictMulIso_inv_naturality J u f (𝟙 Q)
+        rw [restrictMap_id] at h
+        exact h
+      μIso_hom_natural_right P g := by
+        have h := restrictMulIso_inv_naturality J u (𝟙 P) g
+        rw [restrictMap_id] at h
+        exact h
+      associativity P Q R := restrictMulIso_inv_mulAssocIso J u P Q R
+      left_unitality P := (restrictMulIso_inv_trivialMulIso J u P).symm
+      right_unitality P := (restrictMulIso_inv_mulTrivialIso J u P).symm }
 
 /-- The tensorator of the restriction of torsors is the inverse of `Torsor.restrictMulIso`. -/
 @[simp]
@@ -269,16 +279,14 @@ lemma restrictFunctor_ε :
 @[simp]
 lemma restrictFunctor_δ (P Q : Torsor G) :
     Functor.OplaxMonoidal.δ (restrictFunctor J u G) P Q = (restrictMulIso J u P Q).hom :=
-  (cancel_epi (Functor.LaxMonoidal.μ (restrictFunctor J u G) P Q)).1
-    ((Functor.Monoidal.μ_δ _ P Q).trans (restrictMulIso J u P Q).inv_hom_id.symm)
+  (rfl)
 
 /-- The inverse of the unit morphism of the restriction of torsors is
 `Torsor.restrictTrivialIso`. -/
 @[simp]
 lemma restrictFunctor_η :
     Functor.OplaxMonoidal.η (restrictFunctor J u G) = (restrictTrivialIso J u G).hom :=
-  (cancel_epi (Functor.LaxMonoidal.ε (restrictFunctor J u G))).1
-    ((Functor.Monoidal.ε_η _).trans (restrictTrivialIso J u G).inv_hom_id.symm)
+  (rfl)
 
 /-- Restriction of torsors along a continuous and cocontinuous functor is a braided, indeed
 symmetric, monoidal functor: `Torsor.restrictMulIso` is compatible with the commutativity
@@ -316,35 +324,42 @@ lemma overMapPullback_ε (a : V ⟶ U) :
       (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv :=
   (rfl)
 
+/-- The inverse of the tensorator of the pullback of torsors along `a` is
+`Torsor.restrictMulIso` for `Over.map a`. -/
+@[simp]
+lemma overMapPullback_δ (a : V ⟶ U) (P Q : Torsor (G.over U)) :
+    Functor.OplaxMonoidal.δ (overMapPullback a) P Q =
+      (restrictMulIso (J.over V) (Over.map a) P Q).hom :=
+  (rfl)
+
+/-- The inverse of the unit morphism of the pullback of torsors along `a` is
+`Torsor.restrictTrivialIso` for `Over.map a`. -/
+@[simp]
+lemma overMapPullback_η (a : V ⟶ U) :
+    Functor.OplaxMonoidal.η (overMapPullback (G := G) a) =
+      (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom :=
+  (rfl)
+
 variable (G) in
 /-- The identification of the pullback of torsors along an identity with the identity functor is
 monoidal. -/
 instance (U : C) : NatTrans.IsMonoidal (overMapPullbackId G U).hom where
-  -- Both sides send a section `g` of the trivial torsor to `g`: the unit morphism is the identity
-  -- on sections, and so is the restriction of `G` along a morphism of `Over U` whose underlying
-  -- morphism is an identity.
   unit := by
     ext X g
-    exact (congrArg (((overMapPullbackId G U).hom.app (trivial _)).hom.hom.app X)
-      (restrictTrivialIso_inv_hom_hom_app (J.over U) (Over.map (𝟙 U)) (G := G.over U) X g)).trans
-        ((congrArg (fun k ↦ k.hom.app X g) (overMapPullbackId_hom_app_hom U (trivial _))).trans
-          ((congrArg (fun k ↦ k g) (GrothendieckTopology.overMapPullbackId_hom_app_hom_app J
-            (Type w) U (trivial (G.over U)).sheaf X)).trans
-              (over_obj_map_apply_of_left_eq_id G ((Over.mapId U).inv.app X.unop) rfl g)))
+    -- Evaluate the composite on sections, identifying the sections of the restricted trivial
+    -- torsor with sections of G.over U.
+    change ((overMapPullbackId G U).hom.app (trivial (G.over U))).hom.hom.app X
+      ((restrictTrivialIso (J.over U) (Over.map (𝟙 U)) (G.over U)).inv.hom.hom.app X g) = g
+    erw [restrictTrivialIso_inv_hom_hom_app, overMapPullbackId_hom_app_hom_hom_app]
+    exact over_obj_map_apply_of_left_eq_id G ((Over.mapId U).inv.app X.unop) rfl g
   tensor P Q := mul_hom_ext fun X p q ↦ by
     simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ConcreteCategory.comp_apply, Functor.LaxMonoidal.id_μ, tensorHom_eq_mulMap,
-      overMapPullbackId_hom_app_hom, id_hom, ObjectProperty.FullSubcategory.id_hom,
-      NatTrans.id_app, types_id_apply]
-    -- Both sides are `[p, q]` restricted along `Over.mapId`; `erw` crosses the identification of
-    -- the sections of the restricted torsors with those of the torsors.
-    erw [NatTrans.comp_app, ConcreteCategory.comp_apply, overMapPullback_μ,
-      restrictMulIso_inv_hom_hom_app_mulMk, mulMap_hom_app_mulMk,
-      GrothendieckTopology.overMapPullbackId_hom_app_hom_app, map_mulMk,
-      overMapPullbackId_hom_app_hom, overMapPullbackId_hom_app_hom,
-      GrothendieckTopology.overMapPullbackId_hom_app_hom_app,
-      GrothendieckTopology.overMapPullbackId_hom_app_hom_app]
-    rfl
+      id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
+    -- Both sides restrict [p, q] along Over.mapId.
+    erw [overMapPullback_μ, restrictMulIso_inv_hom_hom_app_mulMk,
+      overMapPullbackId_hom_app_hom_hom_app, map_mulMk, mulMap_hom_app_mulMk,
+      overMapPullbackId_hom_app_hom_hom_app, overMapPullbackId_hom_app_hom_hom_app]
 
 variable (G) in
 /-- The identification of the pullback of torsors along a composite with the composite of the
@@ -353,39 +368,27 @@ instance (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
     NatTrans.IsMonoidal (overMapPullbackCompSymm G a b ab h).hom where
   unit := by
     ext X g
-    -- Both sides send a section `g` of the trivial torsor to `g`: the unit morphisms are the
-    -- identity on sections, and so is the restriction of `G` along a morphism of `Over U` whose
-    -- underlying morphism is an identity.
-    exact ((congrArg (((overMapPullbackCompSymm G a b ab h).hom.app (trivial _)).hom.hom.app X)
-      (restrictTrivialIso_inv_hom_hom_app (J.over W) (Over.map ab) (G := G.over U) X g)).trans
-        ((congrArg (fun k ↦ k.hom.app X g)
-          (overMapPullbackCompSymm_hom_app_hom a b ab h (trivial (G.over U)))).trans
-          ((congrArg (fun k ↦ k g) (GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab
-            h (trivial (G.over U)).sheaf X.unop)).trans
-              (over_obj_map_apply_of_left_eq_id (U := U) G _ rfl g)))).trans
-      ((congrArg (((overMapPullback b).map (restrictTrivialIso (J.over V) (Over.map a)
-          (G.over U)).inv).hom.hom.app X)
-        (restrictTrivialIso_inv_hom_hom_app (J.over W) (Over.map b) (G := G.over V) X g)).trans
-          ((restrictMap_hom_hom_app (J.over W) (Over.map b)
-            (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv X g).trans
-            (restrictTrivialIso_inv_hom_hom_app (J.over V) (Over.map a) (G := G.over U)
-              ((Over.map b).op.obj X) g))).symm
+    -- Evaluate both composites on the sections of G, which are unchanged by restriction to slices.
+    change ((overMapPullbackCompSymm G a b ab h).hom.app (trivial (G.over U))).hom.hom.app X
+      ((restrictTrivialIso (J.over W) (Over.map ab) (G.over U)).inv.hom.hom.app X g) =
+        (restrictMap (J.over W) (Over.map b)
+          (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv).hom.hom.app X
+          ((restrictTrivialIso (J.over W) (Over.map b) (G.over V)).inv.hom.hom.app X g)
+    erw [restrictTrivialIso_inv_hom_hom_app, overMapPullbackCompSymm_hom_app_hom_hom_app,
+      restrictTrivialIso_inv_hom_hom_app, restrictMap_hom_hom_app,
+      restrictTrivialIso_inv_hom_hom_app]
+    exact over_obj_map_apply_of_left_eq_id G
+      (Over.homMk (𝟙 X.unop.left) (by simp [← h]) :
+        (Over.map a).obj ((Over.map b).obj X.unop) ⟶ (Over.map ab).obj X.unop) rfl g
   tensor P Q := mul_hom_ext fun X p q ↦ by
     simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_μ, tensorHom_eq_mulMap,
-      overMapPullbackCompSymm_hom_app_hom]
-    -- Both sides are `[p, q]` restricted along the identification of `Over.map ab` with the
-    -- composite of `Over.map a` and `Over.map b`; `erw` crosses the identification of the
-    -- sections of the restricted torsors with those of the torsors.
-    erw [NatTrans.comp_app, ConcreteCategory.comp_apply, overMapPullback_μ,
-      restrictMulIso_inv_hom_hom_app_mulMk, mulMap_hom_app_mulMk, overMapPullback_μ,
-      restrictMulIso_inv_hom_hom_app_mulMk,
-      GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h (P ⊗ Q).sheaf X.unop,
+      ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_μ, tensorHom_eq_mulMap]
+    -- Both sides restrict [p, q] along the identification of the composite and iterated images.
+    erw [overMapPullback_μ, restrictMulIso_inv_hom_hom_app_mulMk, mulMap_hom_app_mulMk,
+      overMapPullback_μ,
+      restrictMulIso_inv_hom_hom_app_mulMk, overMapPullbackCompSymm_hom_app_hom_hom_app,
       map_mulMk, restrictMap_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
-      overMapPullbackCompSymm_hom_app_hom, overMapPullbackCompSymm_hom_app_hom,
-      GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h P.sheaf X.unop,
-      GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h Q.sheaf X.unop]
-    rfl
+      overMapPullbackCompSymm_hom_app_hom_hom_app, overMapPullbackCompSymm_hom_app_hom_hom_app]
 
 end Over
 
