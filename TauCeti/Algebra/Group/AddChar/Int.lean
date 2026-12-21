@@ -5,28 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AddChar.Bilinear
-public import TauCeti.Algebra.Ring.NegOnePow
+public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.Data.ZMod.IntUnitsPower
 
 /-!
-# The Koszul bicharacter on the integers
+# The Koszul bicharacter
 
-`TauCeti.koszulBichar` expresses the sign for interchanging two homogeneous factors
-as a multiplicative character in each degree.
+For a commutative semiring `ι` with `Module ι (Additive ℤˣ)`, `TauCeti.koszulBichar` gives the
+sign for interchanging two homogeneous factors as a multiplicative character in each degree.
 -/
 
 public section
 
-namespace TauCeti
+variable (R : Type*) [CommRing R] {ι : Type*} [CommSemiring ι] [Module ι (Additive ℤˣ)]
 
-/-- The Koszul bicharacter on integer degrees with values in the ground ring. -/
-def koszulBichar (R : Type*) [CommRing R] : AddChar ℤ (AddChar ℤ R) :=
-  AddChar.zpowBichar (AddMonoidHom.mul : ℤ →+ ℤ →+ ℤ) (-1 : Rˣ)
+/-- The Koszul bicharacter with values in the ground ring. -/
+def TauCeti.koszulBichar : AddChar ι (AddChar ι R) where
+  toFun j :=
+    { toFun := fun i ↦ (((-1 : ℤˣ) ^ (j * i)).val : R)
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' := fun i k ↦ by simp [mul_add, uzpow_add] }
+  map_zero_eq_one' := by ext; simp
+  map_add_eq_mul' j k := by ext; simp [add_mul, uzpow_add]
 
 /-- Crossing degrees `j` and `i` contributes the sign `(-1)^(j * i)`. -/
-@[simp] theorem koszulBichar_apply (R : Type*) [CommRing R] (j i : ℤ) :
-    koszulBichar R j i = negOnePowCast R (j * i) := by
-  rw [koszulBichar, AddChar.zpowBichar_apply, AddMonoidHom.mul_apply,
-    val_neg_one_zpow_eq_negOnePowCast]
-
-end TauCeti
+@[simp] theorem TauCeti.koszulBichar_apply (j i : ι) :
+    TauCeti.koszulBichar R j i = (((-1 : ℤˣ) ^ (j * i)).val : R) := (rfl)

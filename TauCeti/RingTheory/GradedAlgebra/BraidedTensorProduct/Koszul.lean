@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 /-!
 # The Koszul twist and graded tensor products
 
-For internally ℤ-graded algebras over a commutative ring, possibly without units,
+Let `ι` be a commutative semiring with `Module ι (Additive ℤˣ)`, such as `ℕ`, `ℤ` or `ZMod 2`.
+For internally `ι`-graded algebras over a commutative ring, possibly without units,
 `BraidedTensorProduct.tmul_mul_tmul_of_mem` with `TauCeti.koszulBichar R` gives
 `(a ⊗ b) (c ⊗ d) = (-1)^(|b||c|) (ac ⊗ bd)` for homogeneous `b` and `c`.
 For unital factors, `BraidedTensorProduct.equivGradedTensorProduct` identifies this algebra
@@ -31,7 +32,8 @@ open scoped TensorProduct
 namespace TauCeti.BraidedTensorProduct
 
 variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
-  (𝒜 : ℤ → Submodule R A) (ℬ : ℤ → Submodule R B) [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+  {ι : Type*} [CommSemiring ι] [DecidableEq ι] [Module ι (Additive ℤˣ)]
+  (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B) [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
 
 /-- For unital factors the identity on underlying tensors identifies the signed products. -/
 noncomputable def equivGradedTensorProduct :
@@ -41,8 +43,8 @@ noncomputable def equivGradedTensorProduct :
     let f := lift 𝒜 ℬ (koszulBichar R) (GradedTensorProduct.includeLeft 𝒜 ℬ)
       (GradedTensorProduct.includeRight 𝒜 ℬ) fun _ _ _ ha _ hb ↦ by
         simpa only [GradedTensorProduct.includeLeft_apply, GradedTensorProduct.includeRight_apply,
-          koszulBichar_apply, ← negOnePow_smul_eq_negOnePowCast_smul,
-          Int.negOnePow_def] using gradedTensor_one_tmul_mul_tmul_one_comm hb ha
+          koszulBichar_apply, Int.cast_smul_eq_zsmul, Units.smul_def] using
+          gradedTensor_one_tmul_mul_tmul_one_comm hb ha
     have h : u.toLinearMap = f.toLinearMap := by
       refine linearMap_ext fun a b ↦ ?_
       simp [u, f, GradedTensorProduct.tmul_one_mul_one_tmul, GradedTensorProduct.tmul]
@@ -51,15 +53,15 @@ noncomputable def equivGradedTensorProduct :
 
 @[simp] theorem equivGradedTensorProduct_toLinearEquiv :
     (equivGradedTensorProduct 𝒜 ℬ).toLinearEquiv =
-      (ofLinearEquiv 𝒜 ℬ (koszulBichar R)).symm.trans (GradedTensorProduct.of R 𝒜 ℬ) := (rfl)
+      (ofLinearEquiv 𝒜 ℬ (koszulBichar R)).symm.trans (GradedTensorProduct.of R 𝒜 ℬ) := by
+  simp only [equivGradedTensorProduct, AlgEquiv.toLinearEquiv_ofLinearEquiv]
 
 @[simp] theorem equivGradedTensorProduct_of (x : A ⊗[R] B) :
     equivGradedTensorProduct 𝒜 ℬ (of 𝒜 ℬ (koszulBichar R) x) = GradedTensorProduct.of R 𝒜 ℬ x := by
   simp only [equivGradedTensorProduct, AlgEquiv.ofLinearEquiv_apply, LinearEquiv.trans_apply,
     ofLinearEquiv_symm_apply, toTensorProduct_of]
 
--- The graded pure tensor is an abbreviation for this input. Prefer the direct tensor rule there.
-@[simp low] theorem equivGradedTensorProduct_symm_of (x : A ⊗[R] B) :
+@[simp] theorem equivGradedTensorProduct_symm_of (x : A ⊗[R] B) :
     (equivGradedTensorProduct 𝒜 ℬ).symm (GradedTensorProduct.of R 𝒜 ℬ x) =
       of 𝒜 ℬ (koszulBichar R) x := by
   rw [AlgEquiv.symm_apply_eq, equivGradedTensorProduct_of]
@@ -68,20 +70,16 @@ noncomputable def equivGradedTensorProduct :
     equivGradedTensorProduct 𝒜 ℬ (tmul 𝒜 ℬ (koszulBichar R) a b) = a ᵍ⊗ₜ[R] b := by
   rw [← of_tmul, equivGradedTensorProduct_of, GradedTensorProduct.tmul]
 
-@[simp] theorem equivGradedTensorProduct_symm_tmul (a : A) (b : B) :
-    (equivGradedTensorProduct 𝒜 ℬ).symm (a ᵍ⊗ₜ[R] b) = tmul 𝒜 ℬ (koszulBichar R) a b := by
-  rw [AlgEquiv.symm_apply_eq, equivGradedTensorProduct_tmul]
-
 /-- The comparison identifies the total gradings. -/
 @[simp↓] theorem equivGradedTensorProduct_mem_iff
-    (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) (n : ℤ) :
+    (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) (n : ι) :
     equivGradedTensorProduct 𝒜 ℬ x ∈ gradedTensorGrading 𝒜 ℬ n ↔
       x ∈ grading 𝒜 ℬ (koszulBichar R) n := by
   rw [← of_toTensorProduct x, equivGradedTensorProduct_of,
     gradedTensor_of_mem_gradedTensorGrading_iff, of_mem_grading_iff]
 
 /-- The inverse comparison also preserves each total degree. -/
-@[simp↓] theorem equivGradedTensorProduct_symm_mem_iff (x : 𝒜 ᵍ⊗[R] ℬ) (n : ℤ) :
+@[simp↓] theorem equivGradedTensorProduct_symm_mem_iff (x : 𝒜 ᵍ⊗[R] ℬ) (n : ι) :
     (equivGradedTensorProduct 𝒜 ℬ).symm x ∈ grading 𝒜 ℬ (koszulBichar R) n ↔
       x ∈ gradedTensorGrading 𝒜 ℬ n := by
   rw [← equivGradedTensorProduct_mem_iff, AlgEquiv.apply_symm_apply]
@@ -96,7 +94,7 @@ noncomputable def toGradedTensorProduct :
     (toGradedTensorProduct 𝒜 ℬ).toAlgHom = (equivGradedTensorProduct 𝒜 ℬ).toAlgHom := (rfl)
 
 @[simp] theorem toGradedTensorProduct_apply (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) :
-    toGradedTensorProduct 𝒜 ℬ x = equivGradedTensorProduct 𝒜 ℬ x :=
-  (equivGradedTensorProduct 𝒜 ℬ).toAlgHom_apply x
+    toGradedTensorProduct 𝒜 ℬ x = equivGradedTensorProduct 𝒜 ℬ x := by
+  rw [← GradedAlgHom.coe_toAlgHom, toGradedTensorProduct_toAlgHom, AlgEquiv.toAlgHom_apply]
 
 end TauCeti.BraidedTensorProduct

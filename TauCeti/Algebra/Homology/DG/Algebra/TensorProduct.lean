@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.NonUnitalTensorProduct
 public import TauCeti.Algebra.Homology.DG.Ungraded
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Koszul
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Tensor products of differential graded algebras
@@ -87,6 +88,7 @@ variable {𝒜 ℬ} {dA : A →ₗ[R] A} {dB : B →ₗ[R] B}
 /-- Through the identification `GradedTensorProduct.of` of `𝒜 ᵍ⊗[R] ℬ` with the ungraded tensor
 product, the differential of the tensor product is `d_A ⊗ 1 + τ ⊗ d_B`, where `τ` is the Koszul
 twist `a ↦ (-1) ^ |a| a`. -/
+@[simp low] -- Give dgTensorDifferential_tmul priority on pure tensors.
 theorem dgTensorDifferential_of (v : A ⊗[R] B) :
     dgTensorDifferential 𝒜 ℬ dA dB (GradedTensorProduct.of R 𝒜 ℬ v) =
       GradedTensorProduct.of R 𝒜 ℬ ((dA.rTensor B +
@@ -175,14 +177,6 @@ theorem dgTensorDifferential_comm (hA : ∀ {i a}, a ∈ 𝒜 i → dA a ∈ �
     exact add_comm _ _
   exact LinearMap.congr_fun key x
 
-/-- The sign rule for the differential of a tensor product, with the sign written as a scalar of
-the ground ring. -/
-private theorem dgTensorDifferential_tmul_of_mem' {p : ℤ} {a : A} (ha : a ∈ 𝒜 p) (b : B) :
-    dgTensorDifferential 𝒜 ℬ dA dB (a ᵍ⊗ₜ[R] b) =
-      dA a ᵍ⊗ₜ[R] b + (((p.negOnePow : ℤ) : R)) • (a ᵍ⊗ₜ[R] dB b : 𝒜 ᵍ⊗[R] ℬ) := by
-  rw [dgTensorDifferential_tmul_of_mem ha,
-    negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]
-
 /-- The tensor product of two differential graded algebras is a differential graded algebra: the
 total-degree grading of `𝒜 ᵍ⊗[R] ℬ` and the differential
 `d (a ᵍ⊗ₜ b) = d_A a ᵍ⊗ₜ b + (-1) ^ |a| • (a ᵍ⊗ₜ d_B b)` satisfy the degree, square-zero, and
@@ -211,8 +205,8 @@ noncomputable def toDGTensorProduct (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra
 
 @[simp] theorem toDGTensorProduct_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
     (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) :
-    toDGTensorProduct hA hB x = equivGradedTensorProduct 𝒜 ℬ x :=
-  toGradedTensorProduct_apply 𝒜 ℬ x
+    toDGTensorProduct hA hB x = equivGradedTensorProduct 𝒜 ℬ x := by
+  rw [← DGAlgHom.coe_toGradedAlgHom, toDGTensorProduct_toGradedAlgHom, toGradedTensorProduct_apply]
 
 end BraidedTensorProduct
 
@@ -271,9 +265,8 @@ noncomputable def dgTensorLift (f : DGAlgHom hA hC) (g : DGAlgHom hB hC)
       have hfa : (f a : C) ∈ 𝒞 p := f.toGradedAlgHom.map_mem ha
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
         DGAlgHom.coe_toGradedAlgHom, gradedTensorLift_tmul,
-        dgTensorDifferential_tmul_of_mem' ha, map_add, map_smul]
-      rw [hC.leibniz hfa (g b), f.map_d, g.map_d,
-        negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]
+        dgTensorDifferential_tmul_of_mem ha, map_add, map_zsmul_unit]
+      rw [hC.leibniz hfa (g b), f.map_d, g.map_d]
     exact LinearMap.congr_fun key x
 
 /-- The lift of two morphisms of differential graded algebras sends a pure tensor to the product of

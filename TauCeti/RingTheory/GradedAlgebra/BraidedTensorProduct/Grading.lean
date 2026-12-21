@@ -125,6 +125,13 @@ theorem tmul_mem_bigrading {i : G₁} {j : G₂} {a : A} (ha : a ∈ 𝒜 i) {b 
   simpa only [bigrading, tmulBilinear_apply] using
     Submodule.apply_mem_map₂ (tmulBilinear 𝒜 ℬ χ) ha hb
 
+/-- If the units of both factors have degree zero, their tensor has bidegree `(0, 0)`. -/
+instance instGradedOneBigrading [One A] [One B] [SetLike.GradedOne 𝒜] [SetLike.GradedOne ℬ] :
+    SetLike.GradedOne (bigrading 𝒜 ℬ χ) where
+  one_mem := by
+    rw [one_def]
+    exact tmul_mem_bigrading 𝒜 ℬ χ (SetLike.one_mem_graded 𝒜) (SetLike.one_mem_graded ℬ)
+
 /-- Universal property of `bigrading 𝒜 ℬ χ p`: it lies in a submodule `M` if and only if `M`
 contains every pure tensor from `𝒜 p.1 × ℬ p.2`. -/
 theorem bigrading_le_iff {p : G₁ × G₂} {M : Submodule R (BraidedTensorProduct R 𝒜 ℬ χ)} :
@@ -259,10 +266,8 @@ variable [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
 
 /-- The `χ`-twisted multiplication adds bidegrees in `G₁ × G₂`. -/
 instance instGradedMonoidBigrading : SetLike.GradedMonoid (bigrading 𝒜 ℬ χ) where
+  __ := instGradedOneBigrading 𝒜 ℬ χ
   __ := instGradedMulBigrading 𝒜 ℬ χ
-  one_mem := by
-    rw [one_def]
-    exact tmul_mem_bigrading 𝒜 ℬ χ (SetLike.one_mem_graded 𝒜) (SetLike.one_mem_graded ℬ)
 
 /-- `BraidedTensorProduct R 𝒜 ℬ χ` is an internally `G₁ × G₂`-graded `R`-algebra. -/
 noncomputable instance instGradedAlgebraBigrading : GradedAlgebra (bigrading 𝒜 ℬ χ) :=
@@ -382,6 +387,13 @@ theorem bigrading_le_grading (i j : G) :
     bigrading 𝒜 ℬ χ (i, j) ≤ grading 𝒜 ℬ χ (i + j) :=
   le_coarsenGrading (bigrading 𝒜 ℬ χ) (fun p ↦ p.1 + p.2) (i, j)
 
+/-- If the units of both factors have degree zero, their tensor has total degree zero. -/
+instance instGradedOneGrading [One A] [One B] [SetLike.GradedOne 𝒜] [SetLike.GradedOne ℬ] :
+    SetLike.GradedOne (grading 𝒜 ℬ χ) where
+  one_mem := by
+    simpa only [zero_add] using
+      bigrading_le_grading 𝒜 ℬ χ 0 0 (SetLike.one_mem_graded (bigrading 𝒜 ℬ χ))
+
 /-- A pure tensor of homogeneous elements of degrees `i` and `j` has total degree `i + j`. -/
 theorem tmul_mem_grading {i j : G} {a : A} (ha : a ∈ 𝒜 i) {b : B} (hb : b ∈ ℬ j) :
     tmul 𝒜 ℬ χ a b ∈ grading 𝒜 ℬ χ (i + j) :=
@@ -477,7 +489,7 @@ section Algebra
 variable {R : Type uR} {G : Type uG} {A : Type uA} {B : Type uB}
   [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
 
--- In both instances, bundle the function `p ↦ p.1 + p.2` in `grading` as `addAddMonoidHom`
+-- Bundle the function `p ↦ p.1 + p.2` in `grading` as `addAddMonoidHom`
 -- so that instance search can use the additive map laws for coarsening.
 /-- The twisted product of nonunital graded algebras adds total degrees. -/
 instance instGradedMulGrading
@@ -495,8 +507,9 @@ variable [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
   (χ : AddChar G (AddChar G R))
 
 /-- When `G` is commutative, the `χ`-twisted multiplication adds total degrees in `G`. -/
-instance instGradedMonoidGrading : SetLike.GradedMonoid (grading 𝒜 ℬ χ) :=
-  inferInstanceAs (SetLike.GradedMonoid (coarsenGrading (bigrading 𝒜 ℬ χ) addAddMonoidHom))
+instance instGradedMonoidGrading : SetLike.GradedMonoid (grading 𝒜 ℬ χ) where
+  __ := instGradedOneGrading 𝒜 ℬ χ
+  __ := instGradedMulGrading 𝒜 ℬ χ
 
 /-- When `𝒜` and `ℬ` are graded by a common `AddCommMonoid G`, `BraidedTensorProduct R 𝒜 ℬ χ` is
 an internally `G`-graded `R`-algebra for `grading 𝒜 ℬ χ`. -/

@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
-import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # Bicharacter-twisted tensor products of graded algebras
@@ -37,8 +36,8 @@ homomorphism only when `U⁺ ⊗ U⁺` carries the multiplication twisted by the
 
 The product uses only the decompositions and bilinear multiplications on the factors.
 It is associative when the factors are associative and their multiplications add degrees,
-even without units. The single-factor rescaling formulas require a graded algebra structure
-only on the factor being rescaled.
+even without units. When just one inner factor is homogeneous, the other is rescaled by
+the diagonal action of the corresponding character on its decomposition.
 
 ## Main definitions
 
@@ -64,9 +63,12 @@ only on the factor being rescaled.
 
 ## Main results
 
+* `TauCeti.BraidedTensorProduct.tmul_mul_tmul_of_mem_left_diagonalAlgHom` and
+  `TauCeti.BraidedTensorProduct.tmul_mul_tmul_of_mem_right_diagonalAlgHom`: single-factor
+  homogeneous product formulas for decomposed factors with bilinear multiplication.
 * `TauCeti.BraidedTensorProduct.tmul_mul_tmul_of_mem_left` and
-  `TauCeti.BraidedTensorProduct.tmul_mul_tmul_of_mem_right`: single-factor homogeneous product
-  formulas via `TauCeti.GradedAlgebra.rescale`.
+  `TauCeti.BraidedTensorProduct.tmul_mul_tmul_of_mem_right`: the same formulas via
+  `TauCeti.GradedAlgebra.rescale` when the rescaled factor is a graded algebra.
 * `TauCeti.BraidedTensorProduct.tmul_mul_tmul_of_mem` and
   `TauCeti.BraidedTensorProduct.tmul_coe_mul_coe_tmul`: the twisted product formula on pure tensors
   with homogeneous inner factors.
@@ -309,7 +311,8 @@ variable {R : Type uR} {G₁ : Type uG₁} {G₂ : Type uG₂} {A : Type uA} {B 
   [AddCommMonoid A] [AddCommMonoid B] [Module R A] [Module R B] [One A] [One B]
   (𝒜 : G₁ → Submodule R A) (ℬ : G₂ → Submodule R B) (χ : AddChar G₂ (AddChar G₁ R))
 
-/-- The multiplicative identity `1 ⊗ₜ 1` of `BraidedTensorProduct R 𝒜 ℬ χ`. -/
+/-- The distinguished tensor `1 ⊗ₜ 1` of `BraidedTensorProduct R 𝒜 ℬ χ`.
+It is a multiplicative identity for the braided product when both units have degree zero. -/
 instance instOne : One (BraidedTensorProduct R 𝒜 ℬ χ) where one := tmul 𝒜 ℬ χ 1 1
 
 theorem one_def : (1 : BraidedTensorProduct R 𝒜 ℬ χ) = tmul 𝒜 ℬ χ 1 1 := by rfl
@@ -431,8 +434,7 @@ factor by `χ j₁ i`. -/
 private noncomputable def rawMulPiece (j₁ : G₂) :
     A →ₗ[R] ℬ j₁ →ₗ[R] (A ⊗[R] B →ₗ[R] A ⊗[R] B) :=
   (TensorProduct.mapBilinear (RingHom.id R) A B A B).compl₁₂
-    (((LinearMap.mul R A).flip ∘ₗ
-      (DirectSum.Decomposition.isInternal 𝒜).diagonalAlgHom (fun i ↦ χ j₁ i)).flip)
+    ((LinearMap.mul R A).compl₂ ((DirectSum.Decomposition.isInternal 𝒜).diagonalAlgHom (χ j₁)))
     (LinearMap.mul R B ∘ₗ (ℬ j₁).subtype)
 
 /-- The `χ`-twisted multiplication on the underlying tensor product `A ⊗[R] B`. -/
@@ -471,16 +473,30 @@ instance instIsScalarTower :
     IsScalarTower R (BraidedTensorProduct R 𝒜 ℬ χ) (BraidedTensorProduct R 𝒜 ℬ χ) where
   smul_assoc r x y := LinearMap.map_smul₂ (mulHom 𝒜 ℬ χ) r x y
 
+/-- The bundled braided product agrees with `LinearMap.mul` even without units or
+associativity. -/
+theorem mulHom_eq_mul :
+    mulHom 𝒜 ℬ χ = LinearMap.mul R (BraidedTensorProduct R 𝒜 ℬ χ) := by
+  ext x y; simp
+
+/-- A homogeneous `b₁` of degree `j₁` scales each degree `i` of `a₂` by `χ j₁ i`. -/
+theorem tmul_mul_tmul_of_mem_left_diagonalAlgHom {j₁ : G₂} (a₁ : A) {b₁ : B}
+    (hb₁ : b₁ ∈ ℬ j₁) (a₂ : A) (b₂ : B) :
+    tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ =
+      tmul 𝒜 ℬ χ (a₁ * (DirectSum.Decomposition.isInternal 𝒜).diagonalAlgHom (χ j₁) a₂)
+        (b₁ * b₂) := by
+  apply ext
+  rw [mul_def, mulHom]
+  simp [rawMul, rawMulPiece, DirectSum.homogeneousExtend_of_mem ℬ _ hb₁]
+
 /-- Product of two pure tensors in `BraidedTensorProduct R 𝒜 ℬ χ` when the inner factors `b₁ ∈ ℬ j₁`
 and `a₂ ∈ 𝒜 i₂` are homogeneous. -/
 theorem tmul_mul_tmul_of_mem {j₁ : G₂} {i₂ : G₁} (a₁ : A) {b₁ : B} (hb₁ : b₁ ∈ ℬ j₁)
     {a₂ : A} (ha₂ : a₂ ∈ 𝒜 i₂) (b₂ : B) :
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ =
       χ j₁ i₂ • tmul 𝒜 ℬ χ (a₁ * a₂) (b₁ * b₂) := by
-  apply ext
-  rw [mul_def, mulHom]
-  simp [rawMul, rawMulPiece, DirectSum.homogeneousExtend_of_mem ℬ _ hb₁,
-    DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _ ha₂, TensorProduct.smul_tmul']
+  rw [tmul_mul_tmul_of_mem_left_diagonalAlgHom 𝒜 ℬ χ a₁ hb₁,
+    DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _ ha₂, mul_smul_comm, smul_tmul]
 
 omit [DecidableEq G₁] [DecidableEq G₂] in
 /-- The character `j ↦ χ j i` of right degrees obtained by evaluating the bicharacter `χ` at a
@@ -500,23 +516,33 @@ theorem tmul_coe_mul_coe_tmul {j₁ : G₂} {i₂ : G₁} (a₁ : A) (b₁ : ℬ
       χ j₁ i₂ • tmul 𝒜 ℬ χ (a₁ * a₂) (b₁ * b₂) :=
   tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ b₁.property a₂.property b₂
 
+/-- A homogeneous `a₂` of degree `i₂` scales each degree `j` of `b₁` by `χ j i₂`. -/
+theorem tmul_mul_tmul_of_mem_right_diagonalAlgHom {i₂ : G₁} (a₁ : A) (b₁ : B)
+    {a₂ : A} (ha₂ : a₂ ∈ 𝒜 i₂) (b₂ : B) :
+    tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ =
+      tmul 𝒜 ℬ χ (a₁ * a₂)
+        ((DirectSum.Decomposition.isInternal ℬ).diagonalAlgHom (rightRescaleChar χ i₂) b₁ *
+          b₂) := by
+  induction b₁ using DirectSum.Decomposition.inductionOn ℬ with
+  | zero => simp
+  | add x y hx hy => simp [add_mul, hx, hy]
+  | homogeneous x =>
+    simp [tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ x.property ha₂ b₂,
+      DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _ x.property, smul_mul_assoc]
+
 /-- When the first right factor lies in degree `0`, pure tensors multiply componentwise with no
 homogeneity assumption on the remaining factors. -/
 theorem tmul_mul_tmul_of_mem_zero_left (a₁ : A) {b₁ : B} (hb₁ : b₁ ∈ ℬ 0) (a₂ : A) (b₂ : B) :
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ = tmul 𝒜 ℬ χ (a₁ * a₂) (b₁ * b₂) := by
-  induction a₂ using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add u v hu hv => simp [mul_add, hu, hv]
-  | homogeneous x => simp [tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ hb₁ x.property b₂]
+  rw [tmul_mul_tmul_of_mem_left_diagonalAlgHom 𝒜 ℬ χ a₁ hb₁]
+  simp
 
 /-- When the second left factor lies in degree `0`, pure tensors multiply componentwise with no
 homogeneity assumption on the remaining factors. -/
 theorem tmul_mul_tmul_of_mem_zero_right (a₁ : A) (b₁ : B) {a₂ : A} (ha₂ : a₂ ∈ 𝒜 0) (b₂ : B) :
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ = tmul 𝒜 ℬ χ (a₁ * a₂) (b₁ * b₂) := by
-  induction b₁ using DirectSum.Decomposition.inductionOn ℬ with
-  | zero => simp
-  | add u v hu hv => simp [add_mul, hu, hv]
-  | homogeneous x => simp [tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ x.property ha₂ b₂]
+  rw [tmul_mul_tmul_of_mem_right_diagonalAlgHom 𝒜 ℬ χ a₁ b₁ ha₂]
+  simp [show rightRescaleChar χ 0 = 1 by ext; simp]
 
 end Multiplication
 
@@ -530,10 +556,8 @@ theorem tmul_mul_tmul_of_mem_right {i₂ : G₁} (a₁ : A) (b₁ : B) {a₂ : A
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ =
       tmul 𝒜 ℬ χ (a₁ * a₂)
         (GradedAlgebra.rescale ℬ (rightRescaleChar χ i₂) b₁ * b₂) := by
-  induction b₁ using DirectSum.Decomposition.inductionOn ℬ with
-  | zero => simp
-  | add x y hx hy => simp [add_mul, hx, hy]
-  | homogeneous x => simp [tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ x.property ha₂ b₂]
+  rw [tmul_mul_tmul_of_mem_right_diagonalAlgHom 𝒜 ℬ χ a₁ b₁ ha₂,
+    ← GradedAlgebra.rescale_toLinearMap, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom]
 
 variable [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
   [NonAssocSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
@@ -553,10 +577,8 @@ theorem tmul_mul_tmul_of_mem_left {j₁ : G₂} (a₁ : A) {b₁ : B} (hb₁ : b
     (a₂ : A) (b₂ : B) :
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ =
       tmul 𝒜 ℬ χ (a₁ * GradedAlgebra.rescale 𝒜 (χ j₁) a₂) (b₁ * b₂) := by
-  induction a₂ using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add u v hu hv => simp [mul_add, hu, hv]
-  | homogeneous x => simp [tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ hb₁ x.property b₂]
+  rw [tmul_mul_tmul_of_mem_left_diagonalAlgHom 𝒜 ℬ χ a₁ hb₁,
+    ← GradedAlgebra.rescale_toLinearMap, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom]
 
 variable [NonAssocSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
   [NonUnitalNonAssocSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
@@ -584,6 +606,21 @@ theorem one_tmul_mul_tmul_one_of_mem {i : G₁} {j : G₂} {a : A} (ha : a ∈ �
     {b : B} (hb : b ∈ ℬ j) :
     tmul 𝒜 ℬ χ 1 b * tmul 𝒜 ℬ χ a 1 = χ j i • tmul 𝒜 ℬ χ a b := by
   rw [tmul_mul_tmul_of_mem 𝒜 ℬ χ 1 hb ha 1, one_mul, mul_one]
+
+/-- With both units in degree zero, `1 ⊗ₜ 1` is a two-sided identity for the braided
+product, even when multiplication is nonassociative or does not preserve the grading. -/
+noncomputable instance instNonAssocSemiring [SetLike.GradedOne 𝒜] [SetLike.GradedOne ℬ] :
+    NonAssocSemiring (BraidedTensorProduct R 𝒜 ℬ χ) where
+  toNonUnitalNonAssocSemiring := instNonUnitalNonAssocSemiring 𝒜 ℬ χ
+  __ := instAddCommMonoidWithOne 𝒜 ℬ χ
+  one_mul x := by
+    induction x using inductionOn with
+    | tmul a b => rw [one_def, tmul_one_mul_tmul, one_mul]
+    | add x y hx hy => simp [mul_add, hx, hy]
+  mul_one x := by
+    induction x using inductionOn with
+    | tmul a b => rw [one_def, tmul_mul_one_tmul, mul_one]
+    | add x y hx hy => simp [add_mul, hx, hy]
 
 end Units
 
@@ -634,21 +671,7 @@ variable [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
 
 noncomputable instance instSemiring : Semiring (BraidedTensorProduct R 𝒜 ℬ χ) where
   __ := instNonUnitalSemiring 𝒜 ℬ χ
-  __ := instAddCommMonoidWithOne 𝒜 ℬ χ
-  one_mul x := by
-    induction x using inductionOn with
-    | tmul a b => rw [one_def, tmul_one_mul_tmul, one_mul]
-    | add x y hx hy => simp [mul_add, hx, hy]
-  mul_one x := by
-    induction x using inductionOn with
-    | tmul a b => rw [one_def, tmul_mul_one_tmul, mul_one]
-    | add x y hx hy => simp [add_mul, hx, hy]
-
-/-- `mulHom 𝒜 ℬ χ` agrees with `LinearMap.mul` for the `Semiring` structure on
-`BraidedTensorProduct R 𝒜 ℬ χ`. -/
-theorem mulHom_eq_mul :
-    mulHom 𝒜 ℬ χ = LinearMap.mul R (BraidedTensorProduct R 𝒜 ℬ χ) := by
-  ext x y; simp
+  __ := instNonAssocSemiring 𝒜 ℬ χ
 
 noncomputable instance instAlgebra : Algebra R (BraidedTensorProduct R 𝒜 ℬ χ) where
   algebraMap :=

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.AddChar.Int
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -121,8 +122,8 @@ theorem IsNonUnitalDGAlgebra.braidedTensorProduct (hA : IsNonUnitalDGAlgebra �
         smul_mul_assoc, mul_smul_comm, tmul_mul_tmul_of_mem 𝒜 ℬ _ _ hb hc,
         tmul_mul_tmul_of_mem 𝒜 ℬ _ _ (hB.map_mem hb) hc,
         tmul_mul_tmul_of_mem 𝒜 ℬ _ _ hb (hA.map_mem hc)]
-      simp only [koszulBichar_apply, add_tmul, tmul_add, smul_tmul, tmul_smul,
-        add_mul, mul_add, one_mul, mul_one, negOnePowCast_add]
+      simp only [koszulBichar_apply, ← Int.negOnePow_def, ← negOnePowCast_eq_intCast, add_tmul,
+        tmul_add, smul_tmul, tmul_smul, add_mul, mul_add, one_mul, mul_one, negOnePowCast_add]
       -- In the term with dA c the Leibniz sign and the crossing each contribute one extra q.
       match_scalars <;> first
         | ring1
