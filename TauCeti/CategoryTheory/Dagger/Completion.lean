@@ -284,6 +284,9 @@ theorem isUnitary_counitIso_hom_app (P : FiniteUnitaryCompletion C) :
 /-- A finitely unitarily Cauchy complete category is equivalent to its finite unitary
 completion. The inverse evaluates a formal range using orthogonal sums and splittings.
 Both functors preserve daggers and the unit and counit have unitary components. -/
+-- Expose the functor and inverse so the component equations typecheck without transports.
+-- Simp needs to compute these implicit endpoints, but typeclass search uses the instances below.
+@[expose, implicit_reducible]
 def equivalence : C ≌ FiniteUnitaryCompletion C where
   functor := embedding C
   inverse := lift (𝟭 C)
@@ -318,33 +321,40 @@ instance {R : Type*} [Semiring R] [CategoryTheory.Linear R C] :
   rw [equivalence_functor]
   infer_instance
 
+/-- The unit inserts an object into the evaluation of its singleton family. -/
 @[simp]
-theorem equivalence_unitIso :
-    (equivalence C).unitIso = (embeddingCompLiftIso (𝟭 C)).symm ≪≫
-      eqToIso (by rw [equivalence_functor, equivalence_inverse]) := by
-  dsimp only [equivalence]
-  erw [eqToIso_refl, Iso.trans_refl]
+theorem equivalence_unitIso_hom_app (X : C) :
+    (equivalence C).unitIso.hom.app X = (embeddingCompLiftIso (𝟭 C)).inv.app X := (rfl)
+
+/-- The inverse unit evaluates a singleton family. -/
+@[simp]
+theorem equivalence_unitIso_inv_app (X : C) :
+    (equivalence C).unitIso.inv.app X = (embeddingCompLiftIso (𝟭 C)).hom.app X := (rfl)
 
 /-- The unit of the completion equivalence is pointwise unitary. -/
 theorem isUnitary_equivalence_unitIso_hom_app (X : C) :
     IsUnitary ((equivalence C).unitIso.hom.app X) := by
   have h := isUnitary_embeddingCompLiftIso_hom_app (𝟭 C)
-  rw [equivalence_unitIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, eqToIso.hom,
-    eqToHom_app, (embeddingCompLiftIso (𝟭 C)).inv_eq_dagger_iff.mpr h, NatTrans.dagger_app]
-  exact (h X).dagger.comp (isUnitary_eqToHom _)
+  rw [equivalence_unitIso_hom_app, (embeddingCompLiftIso (𝟭 C)).inv_eq_dagger_iff.mpr h,
+    NatTrans.dagger_app]
+  exact (h X).dagger
 
-@[simp]
-theorem equivalence_counitIso :
-    (equivalence C).counitIso =
-      eqToIso (by rw [equivalence_inverse, equivalence_functor]) ≪≫ counitIso C := by
-  dsimp only [equivalence]
-  erw [eqToIso_refl, Iso.refl_trans]
+-- Simplify before the embedding unfolds so the counit rules on singleton families still fire.
+/-- The counit identifies the embedded evaluation with the original formal range. -/
+@[simp↓]
+theorem equivalence_counitIso_hom_app (P : FiniteUnitaryCompletion C) :
+    (equivalence C).counitIso.hom.app P = (counitIso C).hom.app P := (rfl)
+
+/-- The inverse counit sends a formal range to its embedded evaluation. -/
+@[simp↓]
+theorem equivalence_counitIso_inv_app (P : FiniteUnitaryCompletion C) :
+    (equivalence C).counitIso.inv.app P = (counitIso C).inv.app P := (rfl)
 
 /-- The counit of the completion equivalence is pointwise unitary. -/
 theorem isUnitary_equivalence_counitIso_hom_app (P : FiniteUnitaryCompletion C) :
     IsUnitary ((equivalence C).counitIso.hom.app P) := by
-  rw [equivalence_counitIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app]
-  exact (isUnitary_eqToHom _).comp (isUnitary_counitIso_hom_app C P)
+  rw [equivalence_counitIso_hom_app]
+  exact isUnitary_counitIso_hom_app C P
 
 instance : (embedding C).IsEquivalence := (equivalence C).isEquivalence_functor
 

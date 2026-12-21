@@ -72,6 +72,17 @@ theorem liftToOrthogonalBiproducts_map {M N : Mat_ C} (f : M ⟶ N) :
     Iso.app_hom, Iso.symm_inv, Iso.symm_hom, Category.assoc, (liftIso F).inv.naturality_assoc,
     Iso.hom_inv_id_app_assoc, liftToBiproducts_map]
 
+private theorem liftToOrthogonalBiproductsObjIso_legs (M : Mat_ C) (i : M.ι) :
+    (F.liftToOrthogonalBiproductsObjIso M).hom ≫ biproduct.π _ i =
+      (limitBicone fun k => F.obj (M.X k)).bicone.π i ∧
+    biproduct.ι _ i ≫ (F.liftToOrthogonalBiproductsObjIso M).inv =
+      (limitBicone fun k => F.obj (M.X k)).bicone.ι i := by
+  simp [liftToOrthogonalBiproductsObjIso, liftIso, liftToOrthogonalBiproducts]
+  -- Unfold the copied object to identify its source and target with the chosen
+  -- bicone point, so the ordinary biproduct comparisons cancel on both legs.
+  dsimp only [Functor.copyObj]
+  simp [orthogonalSumIso]
+
 -- Simplify the adjoint legs before dagger_comp distributes over the comparison.
 /-- The projections onto the summands of the orthogonal extension have the inclusions
 as their daggers. -/
@@ -79,13 +90,8 @@ as their daggers. -/
 theorem dagger_liftToOrthogonalBiproductsObjIso_hom_π (M : Mat_ C) (i : M.ι) :
     dagger ((F.liftToOrthogonalBiproductsObjIso M).hom ≫ biproduct.π _ i) =
       biproduct.ι _ i ≫ (F.liftToOrthogonalBiproductsObjIso M).inv := by
-  simp only [liftToOrthogonalBiproductsObjIso, Iso.trans_hom, Iso.trans_inv, Iso.app_hom,
-    Iso.app_inv, Iso.symm_hom, Iso.symm_inv]
-  simp only [liftIso, Functor.isoCopyObj_hom_app, Functor.isoCopyObj_inv_app]
-  dsimp only [liftToOrthogonalBiproducts, Functor.copyObj]
-  simp only [orthogonalSumIso, Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
-    Category.assoc, Iso.inv_hom_id_assoc, biproduct.uniqueUpToIso_hom,
-    biproduct.uniqueUpToIso_inv, biproduct.lift_π, biproduct.ι_desc]
+  obtain ⟨hπ, hι⟩ := liftToOrthogonalBiproductsObjIso_legs F M i
+  rw [hπ, hι]
   exact (isOrthogonal_limitBicone (fun k => F.obj (M.X k))).dagger_π i
 
 /-- The inclusions of the summands of the orthogonal extension have the projections

@@ -118,8 +118,10 @@ instance : HasFiniteOrthogonalBiproducts (Mat_ C) where
       have h := comp_apply (𝟙 M) (𝟙 M) x y
       rw [Category.id_comp, ← Finset.univ_sigma_univ, Finset.sum_sigma] at h
       simp only [sum_apply, comp_apply]
-      exact h.symm
+      simpa only [b] using h.symm
     · ext x y
-      exact congrArg (fun f : M ⟶ M => f ⟨j, x⟩ y) (dagger_id M)
+      rw [dagger_apply]
+      simpa only [b, dagger_apply] using
+        congrArg (fun f : M ⟶ M => f ⟨j, x⟩ y) (dagger_id M)
 
 end CategoryTheory.Mat_
