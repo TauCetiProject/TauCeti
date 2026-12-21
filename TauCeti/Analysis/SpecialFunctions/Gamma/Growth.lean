@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
-import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 
@@ -25,8 +24,6 @@ They require no sectorial asymptotic expansion.
 
 The two-sided bound `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` holds for `x ≥ 0`, and
 `Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors for `k ≥ 0`.
-The lower bound, together with monotonicity and the factorial form of Stirling's formula, gives
-the leading term of `log Γ(x)` as `x → ∞`.
 
 ## Main results
 
@@ -37,7 +34,6 @@ the leading term of `log Γ(x)` as `x → ∞`.
 * `Real.Gamma_one_add_natCast_div_le`,
   `Real.pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div`: `Γ(1 + n / k)` lies between
   geometric multiples of `(n!)^(1 / k)` for `k ≥ 0`.
-* `Real.tendsto_log_Gamma_div_sub_log_atTop`: `log Γ(x) = x log x - x + o(x)` as `x → ∞`.
 
 ## References
 
@@ -46,8 +42,8 @@ the leading term of `log Γ(x)` as `x → ∞`.
 
 public section
 
-open scoped Nat Topology
-open Real Set Filter
+open scoped Nat
+open Real Set
 
 namespace Real
 
@@ -238,44 +234,5 @@ theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 �
   refine le_trans ?_ (rpow_mul_exp_neg_le_Gamma_add_one (by positivity))
   rw [h, mul_pow, hexp, mul_right_comm]
   gcongr
-
-/-- Stirling's formula to leading order: `log Γ(x) = x log x - x + o(x)` as `x → ∞`, in the
-form `log Γ(x) / x - log x → -1`. -/
-theorem tendsto_log_Gamma_div_sub_log_atTop :
-    Tendsto (fun x ↦ log (Gamma x) / x - log x) atTop (𝓝 (-1)) := by
-  have hlog : Tendsto (fun x ↦ log x / x) atTop (𝓝 0) :=
-    isLittleO_log_id_atTop.tendsto_div_nhds_zero
-  have hlo : Tendsto (fun x ↦ -1 - log x / x) atTop (𝓝 (-1)) := by
-    simpa using tendsto_const_nhds.sub hlog
-  have hhi : Tendsto (fun x ↦ -1 + log x / x / 2 + x⁻¹) atTop (𝓝 (-1)) := by
-    simpa using (tendsto_const_nhds.add (hlog.div_const 2)).add tendsto_inv_atTop_zero
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
-  · filter_upwards [eventually_gt_atTop 0] with x hx
-    -- `x ^ x e⁻ˣ ≤ Γ(x + 1) = x Γ(x)`.
-    have hΓ := Gamma_pos_of_pos hx
-    have h := log_le_log (by positivity) (rpow_mul_exp_neg_le_Gamma_add_one hx.le)
-    rw [Gamma_add_one hx.ne', log_mul (by positivity) (exp_pos _).ne', log_rpow hx, log_exp,
-      log_mul hx.ne' hΓ.ne'] at h
-    have hdiff : log (Gamma x) / x - log x - (-1 - log x / x) =
-        (log x + log (Gamma x) - (x * log x + -x)) / x := by
-      field_simp
-      ring
-    exact sub_nonneg.1 (hdiff ▸ div_nonneg (sub_nonneg.2 h) hx.le)
-  · filter_upwards [eventually_ge_atTop 2] with x hx
-    have hx0 : 0 < x := by linarith
-    have hfl : 2 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-    have hfl' : (2 : ℝ) ≤ ⌊x⌋₊ := by exact_mod_cast hfl
-    -- `Γ(x) ≤ Γ(⌊x⌋₊ + 1) = ⌊x⌋₊!`, since Gamma increases on `[2, ∞)`.
-    have hmono : Gamma x ≤ ⌊x⌋₊ ! := by
-      rw [← Gamma_nat_eq_factorial]
-      exact Gamma_strictMonoOn_Ici.monotoneOn hx (show (2 : ℝ) ≤ ⌊x⌋₊ + 1 by linarith)
-        (Nat.lt_floor_add_one x).le
-    have h := (log_le_log (Gamma_pos_of_pos hx0) hmono).trans
-      (log_floor_factorial_le (by linarith))
-    have hdiff : -1 + log x / x / 2 + x⁻¹ - (log (Gamma x) / x - log x) =
-        (x * log x - x + log x / 2 + 1 - log (Gamma x)) / x := by
-      field_simp
-      ring
-    exact sub_nonneg.1 (hdiff ▸ div_nonneg (sub_nonneg.2 h) hx0.le)
 
 end Real

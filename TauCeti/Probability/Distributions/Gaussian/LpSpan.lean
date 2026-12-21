@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Growth
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
@@ -109,7 +109,7 @@ theorem tendsto_toReal_eLpNorm_id_gaussianReal_div_sqrt_atTop (v : ℝ≥0) :
   -- Write the quotient as `√(2 v) * exp (B p)`, with
   -- `B p = log (Γ ((p + 1) / 2) / √π) / p - log p / 2`.
   set B : ℝ → ℝ := fun p ↦
-    Real.log (Real.Gamma ((p + 1) / 2) / √π) * p⁻¹ - Real.log p * (1 / 2) with hB_def
+    Real.log (Real.Gamma ((p + 1) / 2) / √π) / p - Real.log p / 2 with hB_def
   have hx : Tendsto (fun p : ℝ ↦ (p + 1) / 2) atTop atTop :=
     (tendsto_atTop_add_const_right _ 1 tendsto_id).atTop_div_const two_pos
   have hxp : Tendsto (fun p : ℝ ↦ (p + 1) / 2 / p) atTop (𝓝 (1 / 2)) := by
@@ -149,9 +149,12 @@ theorem tendsto_toReal_eLpNorm_id_gaussianReal_div_sqrt_atTop (v : ℝ≥0) :
   have hΓ : 0 < Real.Gamma ((p + 1) / 2) / √π :=
     div_pos (Real.Gamma_pos_of_pos (by positivity)) (by positivity)
   rw [eLpNorm_id_gaussianReal v (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal (by positivity),
-    Function.comp_apply, hB_def, Real.exp_sub, ← Real.rpow_def_of_pos hΓ,
-    ← Real.rpow_def_of_pos hp, ← Real.sqrt_eq_rpow, mul_div_assoc]
+    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal (by positivity), Real.rpow_def_of_pos hΓ,
+    Real.sqrt_eq_rpow p, Real.rpow_def_of_pos hp, mul_div_assoc, ← Real.exp_sub,
+    Function.comp_apply]
+  congr 2
+  simp only [hB_def]
+  ring
 
 /-- The `Lᵖ` norm of a real Gaussian is finite, for `p < ∞`. -/
 theorem eLpNorm_id_gaussianReal_lt_top (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
