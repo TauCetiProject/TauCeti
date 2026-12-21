@@ -10,11 +10,12 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 
 /-!
-# Local parallel frames of the adjoint bundle of a locally flat connection
+# Local parallel frames of the adjoint bundle
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`.
 A section of the adjoint bundle `ad P` is a tensorial zero-form, an equivariant map
@@ -23,7 +24,9 @@ A section of the adjoint bundle `ad P` is a tensorial zero-form, an equivariant 
 of `ad P` where `A` is flat, proves that local parallel sections are there determined by one value,
 and computes `d_A` of the product of a parallel section with a form on the base. Flatness is only
 used over a neighbourhood of the point considered, so these results also apply to a connection
-which is flat near that point and not everywhere.
+which is flat near that point and not everywhere. The parallel frames and the local uniqueness
+also hold, near every point, for a connection whose curvature takes values fixed by the adjoint
+action, even where it is nowhere flat.
 
 * **Horizontally constant functions.** A function on the total space that is constant along a
   horizontal local section `s` near `b` has zero derivative on the horizontal vectors at `s b`,
@@ -49,9 +52,9 @@ which is flat near that point and not everywhere.
   `TauCeti.PrincipalBundle`):
   it is constant along a horizontal local section through that point, over a connected
   neighbourhood, and equivariant.
-* **Curvature with values fixed by the adjoint action.** Over a base of dimension at most two,
-  if the curvature of `A` takes values fixed by the adjoint action, then near every point `A + a` is
-  flat for a tensorial one-form `a` all of whose brackets `[a(v), z]` vanish
+* **Curvature with values fixed by the adjoint action.** If the curvature of `A` takes values
+  fixed by the adjoint action, then near every point `A + a` is flat for a tensorial one-form `a`
+  all of whose brackets `[a(v), z]` vanish
   (`IsConnectionForm.exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint`, in the
   namespace `TauCeti.PrincipalBundle`). Such an `a` does not change the covariant derivative of
   sections of `ad P` (`TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`), so the parallel frames
@@ -78,9 +81,9 @@ All in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
   support of `b`.
 * `exists_parallelFrame`: local parallel frames of the adjoint bundle of a connection flat near a
   point.
-* `exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint`: over a base of dimension at
-  most two, a connection whose curvature takes values fixed by the adjoint action is flat near
-  every point after adding a one-form with central values.
+* `exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint`: a connection whose curvature
+  takes values fixed by the adjoint action is flat near every point after adding a one-form with
+  central values.
 * `exists_parallelFrame_of_forall_adjoint`,
   `eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint`: local parallel
   frames and local uniqueness of parallel sections for such a connection.
@@ -259,16 +262,16 @@ theorem exists_parallelFrame [T2Space B] {b₀ : B}
 
 /-! ### Curvature with values fixed by the adjoint action -/
 
-/-- **Local flattening by a central one-form.** Over a base of dimension at most two, let the
-curvature of `A` take values fixed by the adjoint action. Then every point `b₀` of the base has a
-neighbourhood over which `A + a` is flat, for a tensorial one-form `a` all of whose brackets
-`[a(v), z]` vanish. The curvature is the pullback `π^* c` of a two-form `c` on the base with fixed
-values (`TauCeti.PrincipalBundle.IsAdTensorialForm.exists_mpullback_proj_eq_of_forall_adjoint`),
-closed for dimension reasons. A primitive of `c` near `b₀`, projected onto the fixed vectors, is a
-one-form `α` with fixed values and `dα = c` there. Fixed vectors are central, so `a = -π^* α` is
+/-- **Local flattening by a central one-form.** Let the curvature of `A` take values fixed by the
+adjoint action. Then every point `b₀` of the base has a neighbourhood over which `A + a` is flat,
+for a tensorial one-form `a` all of whose brackets `[a(v), z]` vanish. The curvature is the
+pullback `π^* c` of a two-form `c` on the base with fixed values
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.exists_mpullback_proj_eq_of_forall_adjoint`). It is
+closed, as the bracket term of the Bianchi identity `dF_A + [A ∧ F_A] = 0` vanishes for central
+values. A primitive of `c` near `b₀`, projected onto the fixed vectors, is a one-form `α` with
+fixed values and `dα = c` there. Fixed vectors are central, so `a = -π^* α` is
 tensorial with central values, and `F_(A + a) = F_A + da = π^* (c - dα)` vanishes there. -/
 theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space B]
-    (hdim : Module.finrank ℝ EB ≤ 2)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
       ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) (b₀ : B) :
     ∃ a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsAdTensorialForm a ∧
@@ -277,6 +280,20 @@ theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space 
   have := IG.t2Space_of_lieGroup (G := G) ∞
   obtain ⟨c, hcF, hc⟩ :=
     (hA.isAdTensorialForm_gaugeCurvature hβ).exists_mpullback_proj_eq_of_forall_adjoint hF
+  -- Fixed vectors are central, so `c` is closed: `π^* c = F_A` is, by the Bianchi identity.
+  have hfix {y : EG} (hy : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y) (z : EG) :
+      β y z = 0 :=
+    (Lie.skew_of_eq_lie hβ y z).trans (neg_eq_zero.2 ((hβ z y).trans
+      ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) y).1
+        (Lie.mem_center_of_forall_adjointContinuousLinearMap_apply_eq_self hy) z)))
+  have hJ (a b c : GroupLieAlgebra IG G) : β a (β b c) = β (β a b) c + β b (β a c) := by
+    rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
+    exact leibniz_lie a b c
+  have hdc : c.IsClosed := by
+    rw [← (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).isClosed_mpullback_iff
+      (ManifoldTotalSpace.proj_surjective G P), hcF, SmoothForm.isClosed_iff_mextDerivₗ_eq_zero]
+    exact mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ) hJ
+      fun x v ↦ hfix (hF · x v)
   -- A continuous linear projection `p` onto the vectors fixed by the adjoint action.
   let W : Submodule ℝ EG := (Lie.adjointRepresentation ℝ IG G).invariants
   have hW {y : EG} : y ∈ W ↔ ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y :=
@@ -286,8 +303,7 @@ theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space 
   obtain ⟨p, hp⟩ := Submodule.ClosedComplemented.of_finiteDimensional W
   -- A primitive `ψ` of `c` near `b₀`, projected onto the fixed vectors.
   obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (I := IB) (r := ⊤) le_top
-    c.isSmoothForm (x := b₀) (.of_forall fun _ ↦ by
-      rw [mextDeriv_eq_zero_of_finrank_le hdim]; rfl)
+    c.isSmoothForm (x := b₀) (.of_forall (congrFun ((SmoothForm.isClosed_def c).1 hdc)))
   set α : SmoothForm IB B EG 1 :=
     SmoothForm.mapCoeff (W.subtypeL.comp p) ⟨ψ, hψ.mem_smoothBundleForms⟩
   have hαc : ∀ b ∈ U, (mextDerivₗ IB 1 α).val b = c.val b := fun b hb ↦
@@ -302,11 +318,6 @@ theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space 
     exact (map_neg (Lie.adjointContinuousLinearMap (I := IG) g : EG →L[ℝ] EG) _).trans
       (congrArg Neg.neg (hW.1 (p _).property g))
   -- The one-form `a = -π^* α` is tensorial with central values, since fixed vectors are central.
-  have hfix {y : EG} (hy : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y) (z : EG) :
-      β y z = 0 :=
-    (Lie.skew_of_eq_lie hβ y z).trans (neg_eq_zero.2 ((hβ z y).trans
-      ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) y).1
-        (Lie.mem_center_of_forall_adjointContinuousLinearMap_apply_eq_self hy) z)))
   set a := SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (-α)
   have hcent (x : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) x) (z : EG) :
       β (a.val x v) z = 0 := by
@@ -321,14 +332,14 @@ theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space 
   rw [hx, map_neg, Submodule.coe_add, Pi.add_apply, Submodule.coe_neg, Pi.neg_apply, hαc b hb,
     add_neg_cancel]
 
-/-- **Local parallel frames for a curvature with values fixed by the adjoint action.** Over a base
-of dimension at most two, if the curvature of `A` takes values fixed by the adjoint action, then
-every point `b₀` of the base has arbitrarily small open neighbourhoods `U` with a linear map
-`v ↦ ζ_v` from the Lie algebra to the sections of `ad P` such that every `ζ_v` is parallel at every
-point over `U`, and over every point `x` with base point in `U` there is `g ∈ G` with
-`ζ_v(x) = Ad(g) v` for every `v`. Near `b₀` the connection `A + a` is flat for a one-form `a` with
-central values, and its parallel frames are parallel for `A`. -/
-theorem exists_parallelFrame_of_forall_adjoint [T2Space B] (hdim : Module.finrank ℝ EB ≤ 2)
+/-- **Local parallel frames for a curvature with values fixed by the adjoint action.** If the
+curvature of `A` takes values fixed by the adjoint action, then every point `b₀` of the base has
+arbitrarily small open neighbourhoods `U` with a linear map `v ↦ ζ_v` from the Lie algebra to the
+sections of `ad P` such that every `ζ_v` is parallel at every point over `U`, and over every point
+`x` with base point in `U` there is `g ∈ G` with `ζ_v(x) = Ad(g) v` for every `v`. Near `b₀` the
+connection `A + a` is flat for a one-form `a` with central values, and its parallel frames are
+parallel for `A`. -/
+theorem exists_parallelFrame_of_forall_adjoint [T2Space B]
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
       ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) {b₀ : B} {N : Set B}
     (hN : N ∈ 𝓝 b₀) :
@@ -341,17 +352,15 @@ theorem exists_parallelFrame_of_forall_adjoint [T2Space B] (hdim : Module.finran
           (gaugeCovariantDeriv β A
             (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val x = 0 := by
   obtain ⟨a, ha, hcent, hflat⟩ :=
-    exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint hβ hA hdim hF b₀
+    exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint hβ hA hF b₀
   rw [← gaugeCovariantDeriv_add_of_apply_eq_zero β hcent]
   exact (hA.add_isAdTensorialForm ha).exists_parallelFrame hβ hflat hN
 
 /-- **Local uniqueness of parallel sections for a curvature with values fixed by the adjoint
-action.** Over a base of dimension at most two, if the curvature of `A` takes values fixed by the
-adjoint action, a section `ξ` of `ad P` that is parallel at every point over an open set `W` of the
-base and vanishes at a point `x₀` over `W` vanishes at every point over a neighbourhood of the base
-point of `x₀`. -/
+action.** If the curvature of `A` takes values fixed by the adjoint action, a section `ξ` of
+`ad P` that is parallel at every point over an open set `W` of the base and vanishes at a point
+`x₀` over `W` vanishes at every point over a neighbourhood of the base point of `x₀`. -/
 theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint [T2Space B]
-    (hdim : Module.finrank ℝ EB ≤ 2)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
       ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
     {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
@@ -361,7 +370,7 @@ theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoin
     ∀ᶠ b in 𝓝 (proj G P x₀), ∀ x, proj G P x = b → ξ.val x 0 = 0 := by
   -- Near `π x₀`, `A + a` is flat for a central `a`, which does not change `d_A ξ`.
   obtain ⟨a, ha, hcent, hflat⟩ :=
-    exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint hβ hA hdim hF (proj G P x₀)
+    exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint hβ hA hF (proj G P x₀)
   exact (hA.add_isAdTensorialForm ha).eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hξ
     hW (fun x hx ↦ by rw [gaugeCovariantDeriv_add_of_apply_eq_zero β hcent, hd x hx])
     ((((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.tendsto x₀).eventually

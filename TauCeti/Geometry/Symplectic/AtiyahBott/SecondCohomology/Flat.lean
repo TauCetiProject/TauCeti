@@ -143,16 +143,15 @@ private structure ParallelChart (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace
 
 omit [CompactSpace B] in
 include hβ in
-/-- **Parallel charts exist.** Over a base of dimension at most two, for a connection form whose
-curvature takes values fixed by the adjoint action, every point has parallel charts inside any of
-its neighbourhoods. -/
-private theorem exists_parallelChart (hA : IsConnectionForm A) (hdim : finrank ℝ EB ≤ 2)
+/-- **Parallel charts exist.** For a connection form whose curvature takes values fixed by the
+adjoint action, every point has parallel charts inside any of its neighbourhoods. -/
+private theorem exists_parallelChart (hA : IsConnectionForm A)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
       ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
     (b : B) {N : Set B} (hN : N ∈ 𝓝 b) :
     ∃ C : ParallelChart A β, b ∈ C.U ∧ (C.U : Set B) ⊆ N := by
   obtain ⟨U, hU, hbU, hUN, Z, hframe, hpar⟩ :=
-    hA.exists_parallelFrame_of_forall_adjoint hβ hdim hF hN
+    hA.exists_parallelFrame_of_forall_adjoint hβ hF hN
   obtain ⟨W, hbW, hWU, ⟨Ψ⟩⟩ := exists_opens_subset_diffeomorph_euclideanSpace (n := ⊤)
     (BoundarylessManifold.isInteriorPoint (I := IB) (x := b)) (hU.mem_nhds hbU)
   exact ⟨⟨W, (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm, Z,
@@ -217,7 +216,6 @@ to a functional on `H²_A` by the local formula agree. Comparing `ζ_v` with `ζ
 `ζ_v(x) = ζ'_u(x)`, which agree near `x` as both are parallel, through a form of integral one
 concentrated near `x` gives `κ(w, v) = κ(w', u)`. -/
 private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hdim : finrank ℝ EB ≤ 2)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
       ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) (C C' : ParallelChart A β)
     (l : Module.Dual ℝ (adCohomologyTwo hβ hA)) {w w' : EG}
@@ -256,7 +254,7 @@ private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA
     rw [Submodule.coe_sub, map_sub, Submodule.coe_sub, Pi.sub_apply, C.parallel v x' hx'.1,
       C'.parallel u x' hx'.2, sub_self]
   obtain ⟨O, hO, hOζ⟩ :=
-    (hA.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint hβ hdim hF
+    (hA.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint hβ hF
       (mem_adTensorialForms.1 ζ.property) (C.U ⊓ C'.U).isOpen hζd ⟨hx, hx'⟩
       (by rw [hζval, hv, hu, sub_self])).exists_mem
   -- A form `θ` of integral one supported near `π x`, in both charts.
@@ -459,10 +457,9 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
     ∃ ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA), ∀ c : adTensorialForms G P IB IG 2,
       l (mk hβ hA c) = integralTopForm o (adPairing κ hκ c ξ).val := by
   classical
-  have hdim : finrank ℝ EB ≤ 2 := by rw [← o.card_eq, Fintype.card_fin]
   -- Finitely many parallel charts cover the base; a subordinate partition of unity.
   have hC (b : B) : ∃ C : ParallelChart A β, b ∈ C.U :=
-    (exists_parallelChart hβ hA hdim hF b univ_mem).imp fun _ h ↦ h.1
+    (exists_parallelChart hβ hA hF b univ_mem).imp fun _ h ↦ h.1
   choose C hbC using hC
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun b ↦ ((C b).U : Set B))
     (fun b ↦ (C b).U.isOpen) (fun b _ ↦ mem_iUnion.2 ⟨b, hbC b⟩)
@@ -475,7 +472,7 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
   -- The local forms of `l`, and the parallel section they glue to.
   choose w hw using fun i : t ↦ (C i).exists_forall_apply_mk_baseFormSMul_eq o hβ hκ' hA l
   obtain ⟨ξ, hξ, hξU⟩ := exists_mem_ker_forall_apply_eq hβ hA (fun i : t ↦ C i) hcover ρ hρ w
-    fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hβ hκ' hA hdim hF (C j) l (hw i) (hw j) hi hj
+    fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hβ hκ' hA hF (C j) l (hw i) (hw j) hi hj
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
   -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
   let e := Module.finBasis ℝ EG

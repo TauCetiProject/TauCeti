@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Commutative
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
 public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
@@ -40,14 +40,17 @@ invariant under gauge transformations
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_separatingRight`), and since
   `H⁰_A(Σ; ad P)` is finite-dimensional, `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is onto
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_surjective`).
+
 When the curvature of `A` takes values fixed by the adjoint action, for instance for a flat
 connection or at a constant curvature level `X ⊗ vol_Σ` with `X` fixed by the adjoint action (any
 central `X` when `G` is connected), the connection that `A` induces on `ad P` is flat and the
 pairing is injective for every structure group, which is twisted Poincaré duality in top degree for
 the local system `ad P` (`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`). This
 covers every connection when the structure group is commutative, whose adjoint action is trivial
-(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`); there
-`dim H²_A = dim 𝔤 = dim H⁰_A`, and for `U(1)` both sides are lines
+(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`); there,
+over a closed connected oriented surface, `dim H²_A = dim 𝔤 = dim H⁰_A`
+(`finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
+`TauCeti.PrincipalBundle`), and for `U(1)` both sides are lines
 (`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`).
 
 ## Main definitions
