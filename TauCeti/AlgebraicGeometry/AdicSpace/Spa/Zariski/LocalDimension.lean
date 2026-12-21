@@ -121,7 +121,7 @@ theorem affinoidLocalDim_maximalSpectrumToSpa (m : MaximalSpectrum A) :
     exact le_iSup₂_of_le p ⟨hp, hpm⟩ heq.le
 
 /-- Every neighbourhood of `x` contains a classical point of the same local dimension as `x`. -/
-theorem exists_maximalSpectrumToSpa_mem_affinoidLocalDim_eq {x : spa (powerBoundedSubring A)}
+theorem exists_maximalSpectrumToSpa_mem_and_affinoidLocalDim_eq {x : spa (powerBoundedSubring A)}
     {U : Set (spa (powerBoundedSubring A))} (hU : U ∈ 𝓝 x) :
     ∃ m : MaximalSpectrum A, maximalSpectrumToSpa K hA m ∈ U ∧
       affinoidLocalDim hA x = affinoidLocalDim hA (maximalSpectrumToSpa K hA m) := by
@@ -148,7 +148,8 @@ theorem ringKrullDim_eq_iSup_affinoidLocalDim {B : Type u} [CommRing B] [Algebra
   refine le_antisymm (iSup₂_le fun m hm ↦ ?_) (iSup₂_le fun x hx ↦ ?_)
   · exact le_iSup₂_of_le (maximalSpectrumToSpa K hA m) hm
       (affinoidLocalDim_maximalSpectrumToSpa hA m).ge
-  · obtain ⟨m, hm, hxm⟩ := exists_maximalSpectrumToSpa_mem_affinoidLocalDim_eq hA (hU.mem_nhds hx)
+  · obtain ⟨m, hm, hxm⟩ :=
+      exists_maximalSpectrumToSpa_mem_and_affinoidLocalDim_eq hA (hU.mem_nhds hx)
     refine le_iSup₂_of_le m hm ?_
     rw [hxm, affinoidLocalDim_maximalSpectrumToSpa]
 
