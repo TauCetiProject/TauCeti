@@ -9,6 +9,7 @@ public import TauCeti.Probability.Independence.Biorthogonal
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
@@ -23,7 +24,7 @@ measure space. A tuple `x : ι → X` of vectors in a normed space has the coeff
 acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p μ f` is the norm of
 this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The joint sum norm is
 absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
-norm is bounded by the product of the two norms
+norm is bounded on every tuple of finite joint sum norm by the product of the two norms
 (`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
 
 The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
@@ -35,8 +36,10 @@ allows incomplete vector spaces and both endpoint exponents.
 
 A function `F ∈ L^{p'}(μ; X⋆)` *represents* `f` if `∫ a i • F dμ = f i` for every `i`. Then
 `∑ i, f i (x i)` is the integral pairing of `F` with `∑ i, a i • x i`
-(`TauCeti.sum_integral_smul_apply`), so Hölder's inequality bounds the dual norm by the norm of
-any representative (`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
+(`TauCeti.sum_integral_smul_apply`; more generally, bidual coefficients `z i ∈ X⋆⋆` pair with the
+moments of `F` as `F` pairs with `∑ i, a i • z i`, `TauCeti.sum_apply_integral_smul`), so
+Hölder's inequality bounds the dual norm by the norm of any representative
+(`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
 `b j ∈ L^{p'}(μ)` (`TauCeti.BiorthogonalAt`), then `∑ j, conj (b j) • f j` represents `f`
 (`TauCeti.BiorthogonalAt.integral_smul_sum_conj_smul`), and the dual norm is the infimum of the
 norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). No completeness of
@@ -138,14 +141,7 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
     rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast] at h
     exact (hn.trans_le h).false
   · -- Normalize `x` to have joint sum norm one.
-    have hr : ‖((s.toReal⁻¹ : ℝ) : 𝕜)‖ₑ = s⁻¹ := by
-      rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-        ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h0 hx), ENNReal.ofReal_toReal hx]
-    have h := key _ (by rw [hr, ENNReal.inv_mul_cancel h0 hx])
-    rw [hr] at h
-    calc e = s * (s⁻¹ * e) := by rw [← mul_assoc, ENNReal.mul_inv_cancel h0 hx, one_mul]
-      _ ≤ s * jointDualNorm a p μ f := by gcongr
-      _ = jointDualNorm a p μ f * s := mul_comm _ _
+    exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
 
 end Definitions
 
@@ -153,17 +149,27 @@ section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
+/-- Bidual coefficients paired with the moments `∫ a i • F dμ` of an `X⋆`-valued function `F`
+give the integral pairing of `F` with the coefficient sum `∑ i, a i • z i` in `X⋆⋆`. -/
+theorem sum_apply_integral_smul (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
+    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+    ∑ i, z i (∫ ω, a i ω • F ω ∂μ) = ∫ ω, (∑ i, a i ω • z i) (F ω) ∂μ := by
+  have hint (i : ι) : Integrable (fun ω ↦ a i ω • F ω) μ := (ha i).integrable_smul hF
+  have hpt (ω : Ω) : (∑ i, a i ω • z i) (F ω) = ∑ i, a i ω * z i (F ω) := by simp
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun i _ ↦ ?_]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← (z i).integral_comp_comm (hint i)]
+    simp
+  · exact ((z i).integrable_comp (hint i)).congr (ae_of_all _ fun ω ↦ by simp)
+
 /-- The coefficient functional evaluated on a tuple through the moments of `F` is the integral
 pairing of `F` with the corresponding random sum. -/
 theorem sum_integral_smul_apply (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
     (hF : MemLp F p.conjExponent μ) (x : ι → X) :
     ∑ i, (∫ ω, a i ω • F ω ∂μ) (x i) = ∫ ω, F ω (∑ i, a i ω • x i) ∂μ := by
-  simp_rw [map_sum, map_smul]
-  rw [integral_finsetSum _ fun i _ ↦ ?_]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ContinuousLinearMap.integral_apply ((ha i).integrable_smul hF)]
-    simp only [smul_apply, smul_eq_mul]
-  · exact (ContinuousLinearMap.apply 𝕜 𝕜 (x i)).integrable_comp ((ha i).integrable_smul hF)
+  simpa [map_sum, map_smul] using
+    sum_apply_integral_smul ha hF fun i ↦ ContinuousLinearMap.apply 𝕜 𝕜 (x i)
 
 /-- **The dual norm is at most the norm of any representative.** If the moments
 `∫ a i • F dμ` of `F ∈ L^{p'}(μ; X⋆)` are `f i`, then the coefficient functional `f` has norm at
