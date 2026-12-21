@@ -359,6 +359,19 @@ theorem sipgForm_comm : M.sipgForm η u v = M.sipgForm η v u := by
 @[simp] theorem sipgForm_smul_right : M.sipgForm η u (r • v) = r * M.sipgForm η u v := by
   rw [sipgForm_comm, sipgForm_smul_left, sipgForm_comm]
 
+/-- The symmetric interior penalty form bundled as a bilinear form on cellwise polynomials. -/
+def sipgBilinForm : LinearMap.BilinForm ℝ (Fin M.numCells → MvPolynomial (Fin d) ℝ) :=
+  LinearMap.mk₂ ℝ (M.sipgForm η)
+    (fun u v w ↦ M.sipgForm_add_left u v w η)
+    (fun r u v ↦ M.sipgForm_smul_left u v r η)
+    (fun u v w ↦ M.sipgForm_add_right u v w η)
+    (fun r u v ↦ M.sipgForm_smul_right u v r η)
+
+@[simp] theorem sipgBilinForm_apply : M.sipgBilinForm η u v = M.sipgForm η u v := (rfl)
+
+theorem isSymm_sipgBilinForm : (M.sipgBilinForm η).IsSymm :=
+  ⟨fun u v ↦ M.sipgForm_comm u v η⟩
+
 end Bilinear
 
 /-! ### Flux estimate and coercivity -/
