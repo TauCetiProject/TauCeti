@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 public import TauCeti.AlgebraicGeometry.AffineSpace.RelativeNormalCrossings
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Relative transversality of the branches of an algebraic chart
@@ -74,9 +73,8 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
     rw [← c.coord_comp_C, CommRingCat.ofHom_comp, Spec.map_comp]
     have : Smooth (Spec.map (CommRingCat.ofHom (MvPolynomial.C :
         K →+* MvPolynomial (Fin c.n) K))) := by
-      exact (HasRingHomProperty.Spec_iff (P := @Smooth.{u})).mpr
-        (by change RingHom.Smooth (algebraMap K (MvPolynomial (Fin c.n) K))
-            exact RingHom.smooth_algebraMap.mpr inferInstance)
+      exact (AffineSpace.isRelativeStrictNormalCrossings_ofIdealTop_span_prod_X
+        K c.n c.r c.le).smooth
     infer_instance
   rw [isRelativeStrictNormalCrossings_iff]
   exact ⟨hs, c.sncData, c.divisor_sncData.symm, c.isRelativeTransverse_sncData⟩

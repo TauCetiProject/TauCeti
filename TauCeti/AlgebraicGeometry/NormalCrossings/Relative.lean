@@ -7,7 +7,6 @@ module
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Cover.Etale
-import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
