@@ -67,6 +67,15 @@ instance (priority := 100) preservesBinaryBiproducts_comp (F : C ⥤ D) (G : D �
   -- Both lifts use the maps of the projections under the composite functor.
   rfl
 
+/-- Equal functors have equal binary biproduct comparisons after transporting their endpoints. -/
+theorem _root_.CategoryTheory.Functor.mapBiprod_congr {F G : C ⥤ D}
+    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms] (h : F = G)
+    (x y : C) [HasBinaryBiproduct x y]
+    [PreservesBinaryBiproduct x y F] [PreservesBinaryBiproduct x y G] :
+    HEq (F.mapBiprod x y) (G.mapBiprod x y) := by
+  subst G
+  exact HEq.rfl
+
 /-- The identity functor's binary biproduct comparison is the identity isomorphism. -/
 @[simp] theorem _root_.CategoryTheory.Functor.mapBiprod_id (x y : C) [HasBinaryBiproduct x y] :
     (𝟭 C).mapBiprod x y = Iso.refl (x ⊞ y) := by

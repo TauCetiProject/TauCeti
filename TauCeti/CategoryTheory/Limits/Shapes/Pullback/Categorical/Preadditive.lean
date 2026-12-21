@@ -329,9 +329,13 @@ instance instAdditiveπ₂ : (π₂ F G).Additive where
 /-- The embedding into the comma category preserves componentwise addition. -/
 instance : (toComma F G).Additive where
   map_add {x y f g} := by
-    apply Comma.hom_ext
-    · exact add_fst f g
-    · exact add_snd f g
+    have h₁ : (toComma F G ⋙ Comma.fst F G).map (f + g) =
+        (toComma F G ⋙ Comma.fst F G).map f + (toComma F G ⋙ Comma.fst F G).map g := by
+      rw [toComma_comp_fst, Functor.map_add]
+    have h₂ : (toComma F G ⋙ Comma.snd F G).map (f + g) =
+        (toComma F G ⋙ Comma.snd F G).map f + (toComma F G ⋙ Comma.snd F G).map g := by
+      rw [toComma_comp_snd, Functor.map_add]
+    exact Comma.hom_ext _ _ h₁ h₂
 
 variable {F G}
 

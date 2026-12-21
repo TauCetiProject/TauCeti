@@ -239,16 +239,6 @@ theorem baseChange_mapRightDualIso_snd (hsq : f'.comp i = j.comp f)
       ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).inv :=
   congrArg Iso.inv (baseChange_mapRightDualIso_snd (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
--- The endpoints of the comparison depend on the functor, so transport both at once.
-private theorem mapBiprod_congr {C D : Type*} [Category* C] [Category* D]
-    [HasZeroMorphisms C] [HasZeroMorphisms D] {F G : C ⥤ D}
-    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms] (h : F = G)
-    (x y : C) [HasBinaryBiproduct x y]
-    [PreservesBinaryBiproduct x y F] [PreservesBinaryBiproduct x y G] :
-    HEq (F.mapBiprod x y) (G.mapBiprod x y) := by
-  subst G
-  exact HEq.rfl
-
 /-- The projection π₁ carries the biproduct comparison to scalar extension. -/
 theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
     (x y : ScalarExtensionModel f hf) :
@@ -261,7 +251,7 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
   let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   refine (B.mapBiprod_comp (π₁ _ _) x y).symm.trans ?_
   refine Eq.trans ?_ ((π₁ _ _).mapBiprod_comp (extendScalarsFiniteProjective i hi) x y)
-  exact eq_of_heq (mapBiprod_congr
+  exact eq_of_heq (Functor.mapBiprod_congr
     (baseChange_comp_π₁ (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y)
 
 /-- The projection π₂ carries the biproduct comparison to scalar extension. -/
@@ -276,7 +266,7 @@ theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
   let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   refine (B.mapBiprod_comp (π₂ _ _) x y).symm.trans ?_
   refine Eq.trans ?_ ((π₂ _ _).mapBiprod_comp (extendScalarsFiniteProjective j hj) x y)
-  exact eq_of_heq (mapBiprod_congr
+  exact eq_of_heq (Functor.mapBiprod_congr
     (baseChange_comp_π₂ (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y)
 
 /-- Base change of scalar extension models is braided monoidal. -/
@@ -298,6 +288,11 @@ noncomputable def ScalarExtensionModel.underlyingComparison {f : R →+* S}
     {hf : f.comp σ = τ.comp f} (x : ScalarExtensionModel f hf) :
     (extendScalars f hf).obj x.fst.obj ≅ x.snd.obj :=
   (isFiniteProjective τ).ι.mapIso x.iso
+
+@[simp] theorem ScalarExtensionModel.underlyingComparison_eq {f : R →+* S}
+    {hf : f.comp σ = τ.comp f} (x : ScalarExtensionModel f hf) :
+    x.underlyingComparison = (isFiniteProjective τ).ι.mapIso x.comparison := by
+  rw [underlyingComparison, comparison_eq_iso]
 
 private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
@@ -373,7 +368,7 @@ namespace ScalarExtensionModel
       extendScalarsDetIso f hf x.of.fst.obj ≪≫
         detIso x.of.underlyingComparison :=
   by
-    rw [underlyingComparison, comparison_eq_iso]
+    simp only [underlyingComparison_eq, comparison_eq_iso]
     -- The inclusion forgets the projectivity witnesses added by isoMk, retaining its hom.
     exact Iso.ext rfl
 
@@ -485,8 +480,8 @@ private theorem detCoreBaseChange_comparison (hsq : f'.comp i = j.comp f)
     (hf' := hf') (hi := hi) (hj := hj) hsq ((detCore f hf).obj x).of)
   simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom, Iso.app_hom] at hb
   rw [detCore_obj_comparison_hom, hb, detCore_obj_comparison_hom]
-  dsimp only [B, underlyingComparison]
-  rw [← comparison_eq_iso, baseChange_comparison_mapIso, ← comparison_eq_iso]
+  dsimp only [B]
+  rw [underlyingComparison_eq, underlyingComparison_eq, baseChange_comparison_mapIso]
   exact detCoreBaseChange_w (hf := hf) (hf' := hf')
     (hi := hi) (hj := hj) hsq (M := x.of.fst.obj) (N := x.of.snd.obj)
     ((isFiniteProjective τ).ι.mapIso x.of.comparison)

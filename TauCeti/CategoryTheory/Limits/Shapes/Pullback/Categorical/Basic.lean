@@ -27,10 +27,13 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   (F : A ⥤ B) (G : C ⥤ B)
 
 /-- Regard an invertible comparison as an arrow in the comma category. -/
--- Expose the endpoints of projected morphisms for the exported projection lemmas.
-@[expose, simps] def toComma : F ⊡ G ⥤ Comma F G where
+def toComma : F ⊡ G ⥤ Comma F G where
   obj x := ⟨x.fst, x.snd, x.iso.hom⟩
   map f := ⟨f.fst, f.snd, f.w⟩
+
+@[simp] theorem toComma_obj_left (x : F ⊡ G) : ((toComma F G).obj x).left = x.fst := (rfl)
+
+@[simp] theorem toComma_obj_right (x : F ⊡ G) : ((toComma F G).obj x).right = x.snd := (rfl)
 
 /-- The left projection after the comma embedding is the first pullback projection. -/
 @[simp] theorem toComma_comp_fst : toComma F G ⋙ Comma.fst F G = π₁ F G := (rfl)
