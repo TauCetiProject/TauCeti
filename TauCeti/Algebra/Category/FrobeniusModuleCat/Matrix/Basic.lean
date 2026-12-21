@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matrix presentations of linearized Frobenius modules
@@ -188,6 +190,40 @@ theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
       rw [← ModuleCat.hom_injective.eq_iff, ← (LinearMap.toMatrix b cσ).injective.eq_iff]
       simp only [ModuleCat.hom_comp, LinearMap.toMatrix_comp b bσ cσ,
         LinearMap.toMatrix_comp b c cσ, hmap, coe_systemMatrix, bσ, cσ]
+
+/-- A horizontal map that sends basis vectors to distinct basis vectors identifies the source
+system matrix with the corresponding submatrix of the target system matrix. -/
+theorem toMatrix_systemMatrix_of_comm (φ : M ⟶ N) (e : ι ↪ κ)
+    (he : ∀ i, φ.hom.f (b i) = c (e i)) (i j : ι) :
+    (M.systemMatrix b).val i j = (N.systemMatrix c).val (e i) (e j) := by
+  let J := (1 : Matrix κ κ R).submatrix id e
+  let Jt := (1 : Matrix κ κ R).submatrix e id
+  have hmat : LinearMap.toMatrix b c φ.hom.f.hom = J := by
+    ext k l
+    simp [J, LinearMap.toMatrix_apply, he, c.repr_self, Finsupp.single_apply, Matrix.one_apply]
+  have hmap : J.map σ = J := by
+    ext k l
+    simp [J, Matrix.one_apply, apply_ite σ]
+  have hcomm := (map_comp_linearization_hom_iff_toMatrix b c φ.hom.f).mp
+    (map_hom_f_comp_linearization_hom φ)
+  rw [hmat, hmap] at hcomm
+  have hsub : (M.systemMatrix b).val = (N.systemMatrix c).val.submatrix e e := calc
+    _ = Jt * (J * (M.systemMatrix b).val) := by
+      rw [← Matrix.mul_assoc, show Jt * J = 1 from Matrix.submatrix_one_mul_submatrix_one e,
+        Matrix.one_mul]
+    _ = Jt * ((N.systemMatrix c).val * J) := congrArg (Jt * ·) hcomm
+    _ = _ := (Matrix.mul_assoc _ _ _).symm.trans
+      (Matrix.submatrix_one_mul_mul_submatrix_one e _)
+  exact congrFun (congrFun hsub i) j
+
+/-- Reindexing a basis reindexes the rows and columns of its system matrix. -/
+@[simp]
+theorem systemMatrix_reindex_apply (e : ι ≃ κ) (i j : κ) :
+    (M.systemMatrix (b.reindex e)).val i j = (M.systemMatrix b).val (e.symm i) (e.symm j) :=
+  toMatrix_systemMatrix_of_comm (b.reindex e) b (𝟙 M) e.symm.toEmbedding
+    (fun k ↦ by
+      rw [id_hom_f, ModuleCat.id_apply, Equiv.coe_toEmbedding]
+      exact Module.Basis.reindex_apply b e k) i j
 
 /-- Changing the basis from `b` to `b'` gauges the system matrix by the change-of-basis matrix
 `G = b'.toMatrix b`: the new system matrix is `σ(G) A G⁻¹`. -/

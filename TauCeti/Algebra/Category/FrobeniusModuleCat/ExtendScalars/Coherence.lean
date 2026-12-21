@@ -180,6 +180,56 @@ theorem extendScalars_comp_id_app (M : FrobeniusModuleCat σ₁) :
 
 end Coherence
 
+section NamedComposite
+
+variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+  {σ₁ : R₁ →+* R₁} {σ₂ : R₂ →+* R₂} {σ₃ : R₃ →+* R₃} {σ₄ : R₄ →+* R₄}
+
+/-- The inverse comparison with a named identity map agrees with the unit comparison. -/
+theorem extendScalarsComp'_inv_app_id (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+    (id₂ : R₂ →+* R₂) (hid : id₂ = RingHom.id R₂) (hidσ : id₂.comp σ₂ = σ₂.comp id₂)
+    (hcomp : id₂.comp f = f) (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp' f hf id₂ hidσ f hcomp.symm hf).inv.app M =
+      (by subst hid
+          exact (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M)) := by
+  subst hid
+  have he : extendScalarsComp' f hf (RingHom.id R₂) hidσ f hcomp.symm hf =
+      extendScalarsComp f hf (RingHom.id R₂) rfl hf :=
+    extendScalarsComp'_rfl f hf (RingHom.id R₂) rfl hf
+  rw [he]
+  simpa only [Iso.app_inv, Category.comp_id] using
+    (((extendScalarsComp f hf (RingHom.id R₂) rfl hf).app M).inv_comp_eq).mpr
+      (extendScalars_comp_id_app f hf M).symm
+
+/-- The inverse comparisons for named composites satisfy associativity. -/
+theorem extendScalarsComp'_inv_app_assoc (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+    (g : R₂ →+* R₃) (hg : g.comp σ₂ = σ₃.comp g) (h : R₃ →+* R₄) (hh : h.comp σ₃ = σ₄.comp h)
+    (fg : R₁ →+* R₃) (hfg_eq : g.comp f = fg) (hfg : fg.comp σ₁ = σ₃.comp fg)
+    (gh : R₂ →+* R₄) (hgh_eq : h.comp g = gh) (hgh : gh.comp σ₂ = σ₄.comp gh)
+    (fgh : R₁ →+* R₄) (hfgh_eq : gh.comp f = fgh) (hfgh : fgh.comp σ₁ = σ₄.comp fgh)
+    (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp g hg h hh (hgh_eq.symm ▸ hgh)).hom.app ((extendScalars f hf).obj M) ≫
+      (extendScalars h hh).map ((extendScalarsComp' f hf g hg fg hfg_eq.symm hfg).inv.app M) ≫
+      (extendScalarsComp' fg hfg h hh fgh
+        (by rw [← hfg_eq, ← RingHom.comp_assoc, hgh_eq, hfgh_eq]) hfgh).inv.app M =
+      (hgh_eq.symm ▸ (extendScalarsComp' f hf gh hgh fgh hfgh_eq.symm hfgh).inv.app M) := by
+  subst hfg_eq
+  subst hgh_eq
+  subst hfgh_eq
+  simp only [extendScalarsComp'_rfl]
+  rw [← cancel_epi ((extendScalarsComp f hf (h.comp g) _ hfgh).hom.app M), Iso.hom_inv_id_app]
+  rw [← Category.assoc, ← extendScalars_assoc_app f g h hf hg hh M]
+  simp only [Category.assoc, ← Functor.map_comp_assoc, Iso.hom_inv_id_app,
+    CategoryTheory.Functor.map_id, Category.id_comp]
+  have he : extendScalarsComp' (g.comp f) hfg h hh ((h.comp g).comp f)
+      (RingHom.comp_assoc f g h) hfgh = extendScalarsComp (g.comp f) hfg h hh hfgh :=
+    extendScalarsComp'_rfl (g.comp f) hfg h hh hfgh
+  rw [he, Iso.hom_inv_id_app]
+  -- Composition of ring homomorphisms is definitionally associative.
+  rfl
+
+end NamedComposite
+
 section Dual
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
