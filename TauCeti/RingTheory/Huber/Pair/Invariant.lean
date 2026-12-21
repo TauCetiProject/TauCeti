@@ -71,11 +71,6 @@ namespace TauCeti.Huber
 
 variable {A : Type*} [CommRing A] (G : Type*) [Group G] [MulSemiringAction G A]
 
-/-- Continuous ring automorphisms preserve the subring of power-bounded elements. -/
-instance [TopologicalSpace A] [NonarchimedeanAddGroup A] [ContinuousConstSMul G A] :
-    IsInvariantSubring G (powerBoundedSubring A) where
-  smul_mem g _ ha := mem_powerBoundedSubring.mpr ((mem_powerBoundedSubring.mp ha).smul g)
-
 section Uniform
 
 /-- The fixed subring of a continuous action on a complete Hausdorff ring is complete, being
@@ -155,6 +150,18 @@ variable {G} in
 theorem mem_powerBoundedSubring_fixedPoints {x : FixedPoints.subring A G} :
     x ∈ powerBoundedSubring (FixedPoints.subring A G) ↔ IsPowerBounded (x : A) :=
   mem_powerBoundedSubring.trans isPowerBounded_coe_fixedPoints_iff
+
+/-- The inclusion `(Aᴳ)° → A°` of power-bounded subrings. -/
+def powerBoundedSubringInclusion :
+    powerBoundedSubring (FixedPoints.subring A G) →+* powerBoundedSubring A :=
+  (FixedPoints.subring A G).subtype.restrict _ _ fun _ hx ↦
+    mem_powerBoundedSubring.mpr (mem_powerBoundedSubring_fixedPoints.mp hx)
+
+/-- The inclusion `(Aᴳ)° → A°` does not change the underlying element of `A`. -/
+@[simp]
+theorem coe_powerBoundedSubringInclusion (x : powerBoundedSubring (FixedPoints.subring A G)) :
+    (powerBoundedSubringInclusion G x : A) = ((x : FixedPoints.subring A G) : A) :=
+  (rfl)
 
 variable {G} in
 /-- **Divisibility by a unit of `A` in `(Aᴳ)°`.** If `a ∈ (Aᴳ)°` is a unit of `A`, then `a ∣ b` in

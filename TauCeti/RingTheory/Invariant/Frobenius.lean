@@ -39,7 +39,8 @@ theorem dvd_sub_orbitProd_pow_of_card_eq_prime_pow {R A G : Type*} [CommRing R] 
   have hp : p.Prime := Fact.out
   rw [pow_succ', pow_mul] at hy
   -- All translates of `y ^ p` have the same `p ^ k`-th power modulo `p`.
-  have hcongr (g : G) : a ∣ (g • y) ^ p - y ^ p := by
+  have hcongr (g : G) : a ∣ g • (y ^ p) - y ^ p := by
+    rw [smul_pow']
     apply (IsIntegrallyClosedIn.pow_dvd_pow_iff (pow_ne_zero k hp.ne_zero) ha).mp
     refine hdvd.trans ((hp.dvd_sub_pow_iff_dvd_pow_sub_pow (.all ..) k).mpr ?_)
     have hg := map_dvd (MulSemiringAction.toRingHom G R g) hy
@@ -49,7 +50,7 @@ theorem dvd_sub_orbitProd_pow_of_card_eq_prime_pow {R A G : Type*} [CommRing R] 
   have hap := (dvd_pow_self a (pow_ne_zero k hp.ne_zero)).trans hdvd
   rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
   refine (Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hap.trans hy))).trans ?_
-  rw [orbitProd_def, ← Finset.prod_pow, map_prod, map_pow]
+  rw [← orbitProd_pow, orbitProd_def, map_prod, map_pow]
   rw [← hG, Nat.card_eq_fintype_card, ← Finset.card_univ]
   exact (Finset.prod_eq_pow_card fun g _ ↦
     Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hcongr g))).symm

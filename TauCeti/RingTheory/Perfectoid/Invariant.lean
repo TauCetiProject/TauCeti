@@ -77,25 +77,23 @@ theorem exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast {p m n : ℕ}
   have := Fintype.ofFinite G
   have hn0 : n ≠ 0 := (Nat.card_pos.trans_le hn).ne'
   have hw := hu.orbitProd G
-  have hcoe : ↑(orbitProd G u) = orbitProd G (u : A) := by
-    simp only [orbitProd_def, SubmonoidClass.coe_finsetProd]
-    exact Finset.prod_congr rfl fun g _ ↦ (IsInvariantSubring.subtypeHom G _).map_smul g u
   -- Multiply divisibilities in `A°`, then remove the common exponent `n`.
   have hprod : (orbitProd G u ^ m) ^ n ∣ (p : powerBoundedSubring A) ^ n := by
     refine Dvd.dvd.trans ?_ (pow_dvd_pow _ hn)
-    rw [pow_right_comm, orbitProd_def, ← Finset.prod_pow, ← Finset.prod_pow]
-    rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.prod_const]
-    refine Finset.prod_dvd_prod_of_dvd _ _ fun g _ ↦ ?_
-    simpa only [map_pow, map_natCast, MulSemiringAction.toRingHom_apply] using
-      map_dvd (MulSemiringAction.toRingHom G (powerBoundedSubring A) g) hdvd
+    have hp (g : G) : g • (p : powerBoundedSubring A) = p :=
+      map_natCast (MulSemiringAction.toRingHom G (powerBoundedSubring A) g) p
+    rw [pow_right_comm, ← orbitProd_pow, ← orbitProd_pow, Nat.card_eq_fintype_card,
+      ← orbitProd_eq_pow_card G hp]
+    obtain ⟨c, hc⟩ := hdvd
+    exact ⟨orbitProd G c, by rw [hc, orbitProd_mul]⟩
   have hunit : IsUnit (algebraMap (powerBoundedSubring A) A (orbitProd G u ^ m)) := by
-    rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, hcoe]
+    rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, coe_orbitProd]
     exact hw.isUnit.pow m
   obtain ⟨d, hd⟩ := (IsIntegrallyClosedIn.pow_dvd_pow_iff hn0 hunit).mp hprod
   refine ⟨⟨⟨_, orbitProd_mem_subring G (u : A)⟩, mem_powerBoundedSubring_fixedPoints.mpr
     (.of_isTopologicallyNilpotent hw.isTopologicallyNilpotent)⟩, hu.orbitProd_fixedPoints G, ?_⟩
   exact (dvd_powerBoundedSubring_fixedPoints_iff (hw.isUnit.pow m)).mpr
-    ⟨_, mem_powerBoundedSubring.mp d.property, by simpa [hcoe] using congrArg Subtype.val hd⟩
+    ⟨_, mem_powerBoundedSubring.mp d.property, by simpa using congrArg Subtype.val hd⟩
 
 end Topological
 
@@ -182,13 +180,6 @@ theorem exists_dvd_sub_pow_fixedPoints_of_not_dvd_index {p : ℕ} [hp : Fact p.P
   push_cast
   rw [hD, he', mul_assoc]
 
-variable (G) in
-/-- The inclusion `(Aᴳ)° → A°` of power-bounded subrings. -/
-private def powerBoundedSubringInclusion :
-    powerBoundedSubring (FixedPoints.subring A G) →+* powerBoundedSubring A :=
-  (FixedPoints.subring A G).subtype.restrict _ _ fun _ hx ↦
-    mem_powerBoundedSubring.mpr (mem_powerBoundedSubring_fixedPoints.mp hx)
-
 /-- **Frobenius for `p`-group invariants.** Suppose `|G| = p ^ k` and Frobenius is surjective
 on `A° ⧸ p`. For any power-bounded invariant unit `ϖ` of `A` with `ϖ ^ p ^ (k + 1) ∣ p` in
 `(Aᴳ)°`, every element of `(Aᴳ)°` is a `p`-th power modulo `ϖ ^ p` there. No choice of
@@ -201,30 +192,33 @@ theorem exists_dvd_sub_pow_fixedPoints_of_card_eq_prime_pow {p k : ℕ} [Fact p.
     (hdvd : ϖ ^ p ^ (k + 1) ∣ (p : powerBoundedSubring (FixedPoints.subring A G)))
     (x : powerBoundedSubring (FixedPoints.subring A G)) : ∃ y, ϖ ^ p ∣ x - y ^ p := by
   have := Fintype.ofFinite G
-  let ι := powerBoundedSubringInclusion (A := A) G
-  have hx (g : G) : g • ι x = ι x := Subtype.ext ((x : FixedPoints.subring A G).property g)
-  have hd : (ι ϖ ^ p) ^ p ^ k ∣ (p : powerBoundedSubring A) := by
-    simpa only [map_pow, map_natCast, pow_succ' p k, pow_mul] using map_dvd ι hdvd
+  have hx (g : G) : g • powerBoundedSubringInclusion G x = powerBoundedSubringInclusion G x := by
+    apply Subtype.ext
+    simpa only [IsInvariantSubring.coe_subtypeHom, coe_powerBoundedSubringInclusion,
+      (x : FixedPoints.subring A G).property g] using
+      (IsInvariantSubring.subtypeHom G _).map_smul g (powerBoundedSubringInclusion G x)
+  have hd : (powerBoundedSubringInclusion G ϖ ^ p) ^ p ^ k ∣ (p : powerBoundedSubring A) := by
+    simpa only [map_pow, map_natCast, pow_succ' p k, pow_mul] using
+      map_dvd (powerBoundedSubringInclusion G) hdvd
   -- Take an approximate root upstairs, then descend its orbit product.
   have hs := ((surjective_pow_modP_iff _).mpr hfrob).iterate (k + 1)
   rw [pow_iterate] at hs
-  obtain ⟨y, hy⟩ := hs (Ideal.Quotient.mk _ (ι x))
+  obtain ⟨y, hy⟩ := hs (Ideal.Quotient.mk _ (powerBoundedSubringInclusion G x))
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  have hy' : (p : powerBoundedSubring A) ∣ ι x - y ^ p ^ (k + 1) := by
+  have hy' : (p : powerBoundedSubring A) ∣ powerBoundedSubringInclusion G x - y ^ p ^ (k + 1) := by
     rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_pow]
     exact hy.symm
   obtain ⟨z, hz⟩ := dvd_sub_orbitProd_pow_of_card_eq_prime_pow (A := A) hG
-    (a := ι ϖ ^ p) (hϖ.pow p) hd hx hy'
-  let w := orbitProd G y
-  have hw : (w : A) ∈ FixedPoints.subring A G := fun g ↦
-    congrArg Subtype.val (smul_orbitProd G g y)
-  have hwpb := mem_powerBoundedSubring.mp w.property
-  refine ⟨⟨⟨w, hw⟩, mem_powerBoundedSubring_fixedPoints.mpr hwpb⟩,
+    (a := powerBoundedSubringInclusion G ϖ ^ p) (by
+      rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, coe_powerBoundedSubringInclusion]
+      exact hϖ.pow p) hd hx hy'
+  have hwpb : IsPowerBounded (orbitProd G (y : A)) := by
+    rw [← coe_orbitProd G y]
+    exact mem_powerBoundedSubring.mp (orbitProd G y).property
+  refine ⟨⟨⟨_, orbitProd_mem_subring G (y : A)⟩, mem_powerBoundedSubring_fixedPoints.mpr hwpb⟩,
     (dvd_powerBoundedSubring_fixedPoints_iff (hϖ.pow p)).mpr
       ⟨z, mem_powerBoundedSubring.mp z.property, ?_⟩⟩
-  simpa only [AddSubgroupClass.coe_sub, Subring.coe_pow, Subring.coe_mul, ι, w,
-    powerBoundedSubringInclusion, RingHom.coe_restrict_apply, Subring.subtype_apply] using
-    congrArg Subtype.val hz
+  simpa using congrArg Subtype.val hz
 
 end FrobeniusModP
 
@@ -250,14 +244,15 @@ theorem IsPerfectoidTateRing.fixedPoints_of_not_dvd_index (H : Subgroup G) (hH :
   -- `|G| ≤ p ^ n`, gives an invariant pseudouniformiser with `ϖ ^ p ∣ p` in `(Aᴳ)°`.
   obtain ⟨ϖH⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := FixedPoints.subring A H)
   have hn : Nat.card G ≤ p ^ Nat.card G := (Nat.lt_pow_self hp.one_lt).le
-  set u := powerBoundedSubringInclusion H (ϖH.rootPB (Nat.card G))
+  set u := powerBoundedSubringInclusion H (ϖH.rootPB (Nat.card G)) with hu_def
   have hu : IsPseudoUniformizer (u : A) := by
-    have h := (ϖH.isPseudoUniformizer_root (Nat.card G)).map
+    rw [hu_def, coe_powerBoundedSubringInclusion, PseudoUniformizerRoots.coe_rootPB]
+    exact (ϖH.isPseudoUniformizer_root (Nat.card G)).map
       (φ := (FixedPoints.subring A H).subtype) continuous_subtypeVal
-    rwa [← PseudoUniformizerRoots.coe_rootPB] at h
   have hdvd : (u ^ p ^ Nat.card G) ^ p ∣ (p : powerBoundedSubring A) := by
-    rw [← map_pow, ϖH.rootPB_pow, ← map_natCast (powerBoundedSubringInclusion H)]
-    exact map_dvd _ (ϖH.rootPB_pow_dvd 0)
+    rw [hu_def, ← map_pow, ϖH.rootPB_pow]
+    simpa only [map_pow, map_natCast] using
+      map_dvd (powerBoundedSubringInclusion H) (ϖH.rootPB_pow_dvd 0)
   obtain ⟨ϖ, hϖ, hϖp⟩ := exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast hu hn hdvd
   exact .of_surjective ϖ hϖ hϖp <| exists_dvd_sub_pow_fixedPoints_of_not_dvd_index hH
     IsPerfectoidTateRing.exists_natCast_dvd_sub_pow
