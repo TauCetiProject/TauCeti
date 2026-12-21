@@ -18,7 +18,7 @@ If `M` is finite, so is `IteratedProd M n`, with `Fintype.card M ^ (n + 1)` elem
 
 ## References
 
-* Mathlib, `Mathlib.Data.Fintype.Prod`, for the product cardinality formula `Fintype.card_prod`.
+* Oscar Levin, *Discrete Mathematics: An Open Introduction*, §1.1 (product rule for finite sets).
 -/
 
 public section
