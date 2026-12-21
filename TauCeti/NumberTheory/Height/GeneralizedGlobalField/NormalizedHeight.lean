@@ -31,11 +31,12 @@ heights (`Height.GeneralizedGlobalField.logHeight_algebraMap_of_isScalarTower`).
   intermediate field `F` to the height in `F` divided by `[F : K]`
   (`Height.GeneralizedGlobalField.normalizedHeight_eq_of_forall_mem`);
 * `h_K` is invariant under every `K`-embedding `Ω → Ω'` of algebraic extensions, in particular
-  under the Galois group of `Ω / K` (`Height.GeneralizedGlobalField.normalizedHeight_comp`);
+  under the Galois group of `Ω / K`
+  (`Height.GeneralizedGlobalField.normalizedHeight_algHom_comp_eq_normalizedHeight`);
 * `h_K` is nonnegative and invariant under scaling by nonzero elements of `Ω`
   (`Height.GeneralizedGlobalField.normalizedHeight_nonneg`,
-  `Height.GeneralizedGlobalField.normalizedHeight_smul`), so it descends to the points of
-  projective space over `Ω` (`Projectivization.normalizedHeight`).
+  `Height.GeneralizedGlobalField.normalizedHeight_smul_eq_normalizedHeight`), so it descends to the
+  points of projective space over `Ω` (`Projectivization.normalizedHeight`).
 
 With this normalization the height relative to `K` of a point with coordinates in a finite
 extension `F` is `[F : K]` times smaller than its height in `F`.
@@ -75,15 +76,17 @@ theorem normalizedHeight_algHom_comp (F : Type*) [Field F] [Algebra K F] [Finite
     (σ : F →ₐ[K] Ω) (x : ι → F) :
     normalizedHeight K (σ ∘ x) =
       (finrank K F : ℝ)⁻¹ * (letI := extendAbsValues K F; logHeight x) := by
-  -- Compare both fields with the image `R = σ(F)`, which contains `E = K(σ ∘ x)`.
-  let E := IntermediateField.adjoin K (Set.range (σ ∘ x))
+  -- `normalizedHeight K (σ ∘ x)` is computed in `E = K(σ ∘ x)` with the coordinates `xE`.
+  -- Compare both fields with the image `R = σ(F)`, which contains `E`.
+  dsimp only [normalizedHeight]
+  set E := IntermediateField.adjoin K (Set.range (σ ∘ x)) with hEdef
+  set xE : ι → E := fun i ↦ ⟨(σ ∘ x) i, IntermediateField.subset_adjoin K _ ⟨i, rfl⟩⟩
   let R := σ.fieldRange
-  let e : F ≃ₐ[K] R := AlgEquiv.ofInjectiveField σ
+  let e : F ≃ₐ[K] R := σ.equivFieldRange
   have : FiniteDimensional K R := e.toLinearEquiv.finiteDimensional
   have hER : E ≤ R := IntermediateField.adjoin_le_iff.mpr <| by
     rintro _ ⟨i, rfl⟩
     exact ⟨x i, rfl⟩
-  let xE : ι → E := fun i ↦ ⟨σ (x i), IntermediateField.subset_adjoin K _ ⟨i, rfl⟩⟩
   -- The tower formula along `E → R` and along the isomorphism `F → R`.
   let : Algebra E R := (IntermediateField.inclusion hER).toAlgebra
   have : IsScalarTower K E R := .of_algebraMap_eq fun _ ↦ rfl
@@ -93,7 +96,8 @@ theorem normalizedHeight_algHom_comp (F : Type*) [Field F] [Algebra K F] [Finite
   have : IsScalarTower K F R := .of_algebraMap_eq fun a ↦ (e.commutes a).symm
   have : FiniteDimensional F R := .right K F R
   have hF := logHeight_algebraMap_of_isScalarTower (K := K) F R x
-  have hcomp : algebraMap E R ∘ xE = algebraMap F R ∘ x := funext fun i ↦ Subtype.ext rfl
+  have hcomp : algebraMap E R ∘ xE = algebraMap F R ∘ x := funext fun i ↦
+    Subtype.ext (σ.equivFieldRange_apply_coe (x i)).symm
   -- Degrees: `[R : K] = [R : E] [E : K]` and `[R : K] = [F : K]`, so `[R : F] = 1`.
   have hRE := finrank_mul_finrank K E R
   have hRK : finrank K F = finrank K R := e.toLinearEquiv.finrank_eq
@@ -103,11 +107,11 @@ theorem normalizedHeight_algHom_comp (F : Type*) [Field F] [Algebra K F] [Finite
     exact (Nat.mul_eq_left finrank_pos.ne').mp this
   rw [hcomp, hF, hRF, Nat.cast_one, one_mul] at hE
   have hpos : (finrank E R : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
-  -- By definition, `normalizedHeight K (σ ∘ x)` is computed in `E` with the coordinates `xE`.
-  change (finrank K E : ℝ)⁻¹ * (letI := extendAbsValues K E; logHeight xE) = _
   rw [eq_inv_mul_iff_mul_eq₀ hpos |>.mpr hE.symm, hRK, ← hRE]
   push_cast
   field_simp
+  -- The degree in the definition is that of `E`.
+  rw [hEdef]
 
 /-- The normalized height of a tuple whose coordinates lie in a finite intermediate field `F` is its
 logarithmic height in `F`, with the places extended from `K`, divided by `[F : K]`. -/
@@ -146,7 +150,7 @@ theorem normalizedHeight_nonneg (x : ι → Ω) : 0 ≤ normalizedHeight K x := 
 `K`-embedding `τ : Ω → Ω'` of algebraic extensions of `K`; in particular under the automorphisms of
 `Ω` over `K`. -/
 @[simp]
-theorem normalizedHeight_comp {Ω' : Type*} [Field Ω'] [Algebra K Ω']
+theorem normalizedHeight_algHom_comp_eq_normalizedHeight {Ω' : Type*} [Field Ω'] [Algebra K Ω']
     [Algebra.IsAlgebraic K Ω'] (τ : Ω →ₐ[K] Ω') (x : ι → Ω) :
     normalizedHeight K (τ ∘ x) = normalizedHeight K x := by
   let F := IntermediateField.adjoin K (Set.range x)
@@ -156,7 +160,7 @@ theorem normalizedHeight_comp {Ω' : Type*} [Field Ω'] [Algebra K Ω']
 
 /-- The normalized height is invariant under scaling a tuple by a nonzero element of `Ω`. -/
 @[simp]
-theorem normalizedHeight_smul (x : ι → Ω) {c : Ω} (hc : c ≠ 0) :
+theorem normalizedHeight_smul_eq_normalizedHeight (x : ι → Ω) {c : Ω} (hc : c ≠ 0) :
     normalizedHeight K (c • x) = normalizedHeight K x := by
   let F := IntermediateField.adjoin K (insert c (Set.range x))
   have hcF : c ∈ F := IntermediateField.subset_adjoin K _ (Set.mem_insert c _)
@@ -187,13 +191,13 @@ def normalizedHeight (x : Projectivization Ω (ι → Ω)) : ℝ :=
     have ht : t ≠ 0 := by
       rintro rfl
       exact a.prop (by simpa using h)
-    simp only [h, normalizedHeight_smul K _ ht]
+    simp only [h, normalizedHeight_smul_eq_normalizedHeight K _ ht]
 
 /-- The normalized height of the point with representative `x` is the normalized height of `x`. -/
 @[simp]
 theorem normalizedHeight_mk {x : ι → Ω} (hx : x ≠ 0) :
     normalizedHeight K (mk Ω x hx) = Height.GeneralizedGlobalField.normalizedHeight K x :=
-  (rfl)
+  Projectivization.lift_mk _ _ x hx
 
 /-- The normalized height of a point of projective space is nonnegative. -/
 theorem normalizedHeight_nonneg (x : Projectivization Ω (ι → Ω)) : 0 ≤ normalizedHeight K x := by

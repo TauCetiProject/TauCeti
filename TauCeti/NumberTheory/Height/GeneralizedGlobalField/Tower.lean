@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
-import all Mathlib.NumberTheory.Height.Basic
+import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
+import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -35,9 +36,6 @@ them:
   up to its local degree times `[L' : L]` (`AbsoluteValue.prod_under_extension_pow_finrank`). This
   uses that the completed tensor products are reduced, which holds since the completions of a
   generalized global field are separable over it.
-
-We use `import all` for Mathlib's private finite support lemma
-`Height.hasFiniteMulSupport_iSup_nonarchAbsVal`.
 
 ## References
 
@@ -151,24 +149,13 @@ theorem mulHeight_algebraMap_of_isScalarTower (x : ι → L) :
     (letI := extendAbsValues K L'; mulHeight (algebraMap L L' ∘ x)) =
       (letI := extendAbsValues K L; mulHeight x) ^ finrank L L' := by
   let := extendAbsValues K L
-  let := extendAbsValues K L'
-  by_cases hx : x = 0
-  · simp [hx, Function.comp_def]
-  have hx' : algebraMap L L' ∘ x ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
-    exact Function.ne_iff.mpr ⟨i, (map_ne_zero (algebraMap L L')).mpr hi⟩
-  rw [mulHeight_eq hx', mulHeight_eq hx, mul_pow]
-  congr 1
-  · rw [archAbsVal_extendAbsValues, archAbsVal_extendAbsValues, Multiset.map_bind,
-      Multiset.prod_bind, Multiset.map_bind, Multiset.prod_bind, ← Multiset.prod_map_pow]
+  refine mulHeight_ringHom_comp_eq_pow L' (algebraMap L L') _ ?_ fun hfin ↦ ?_
+  · rw [archAbsVal_extendAbsValues, Multiset.map_bind, Multiset.prod_bind,
+      ← Multiset.prod_map_pow]
     refine congrArg Multiset.prod (Multiset.map_congr rfl fun v _ ↦ ?_)
     exact prod_map_under_extendArch L L' v fun u ↦ ⨆ i, u (x i)
-  · have hfin := hasFiniteMulSupport_iSup_nonarchAbsVal hx
-    rw [finprod_pow hfin,
-      finprod_nonarchAbsVal_extendAbsValues (K := K) L' (fun w ↦ ⨆ i, w ((algebraMap L L' ∘ x) i))
-        (hasFiniteMulSupport_iSup_nonarchAbsVal hx'),
-      finprod_nonarchAbsVal_extendAbsValues (K := K) L (fun w ↦ (⨆ i, w (x i)) ^ finrank L L')
-        (hfin.pow _)]
+  · rw [finprod_nonarchAbsVal_extendAbsValues (K := K) L (fun w ↦ (⨆ i, w (x i)) ^ finrank L L')
+      (hfin.pow _)]
     refine finprod_congr fun v ↦ ?_
     have := isGeometricallyReduced_completion v.property
     have : IsReduced (v.val.Completion ⊗[K] L') :=

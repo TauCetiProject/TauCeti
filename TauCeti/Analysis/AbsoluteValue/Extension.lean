@@ -414,12 +414,12 @@ field, the reducedness hypothesis above holds for every finite extension `L`. -/
 example [Algebra.IsGeometricallyReduced K v.Completion] : IsReduced (v.Completion ⊗[K] L) :=
   TauCeti.isReduced_tensorProduct_of_isGeometricallyReduced L
 
-open Classical in
 include hv in
 /-- **Prescribed values at the extensions.** For a maximal ideal `P` of `v.Completion ⊗[K] L` and
 a nonzero `c ∈ K`, some `y ∈ L` has `extension hv P y = v c` and `extension hv P' y = 1` at every
 other maximal ideal `P'`. -/
-theorem exists_extension_apply_eq_ite {c : K} (hc : c ≠ 0) :
+theorem exists_extension_apply_eq_ite [DecidableEq (MaximalSpectrum (v.Completion ⊗[K] L))]
+    {c : K} (hc : c ≠ 0) :
     ∃ y : L, ∀ P', extension hv P' y = if P' = P then v c else 1 := by
   -- It suffices to treat `v c < 1`: for `v c = 1` take `y = 1`, and for `v c > 1` invert the
   -- element obtained for `c⁻¹`.
@@ -535,13 +535,11 @@ theorem sum_finrank_quotient_eq_finrank_quotient_mul_finrank [IsReduced (v.Compl
   · -- Evaluate `key` at an element `y` with `extension hv P y = v c < 1` and with
     -- `extension hv P' y = 1` at every other `P'`; then `v c ^ a P = v c ^ (n P * [L' : L])`.
     obtain ⟨c, hc0, hc1⟩ := hnt.exists_abv_lt_one
-    have hvc : 0 < v c := v.pos hc0
     obtain ⟨y, hy⟩ := exists_extension_apply_eq_ite hv P hc0
     have h := key y
     simp only [hy, ite_pow, one_pow, Finset.prod_ite_eq', Finset.mem_univ, ite_true] at h
-    convert pow_right_injective₀ hvc hc1.ne h
-  · -- Over a trivial `v` every extension is trivial, so `v.Completion ⊗[K] L` and
-    -- `v.Completion ⊗[K] L'` each have a single maximal ideal: the claim is the tower law.
+    convert pow_right_injective₀ (v.pos hc0) hc1.ne h
+  · -- Over a trivial `v`, `v.Completion ⊗[K] L` and `v.Completion ⊗[K] L'` have one maximal ideal.
     have := subsingleton_maximalSpectrum_of_not_isNontrivial (L := L) hnt
     have := subsingleton_maximalSpectrum_of_not_isNontrivial (L := L') hnt
     have hall (Q : MaximalSpectrum (v.Completion ⊗[K] L')) :
@@ -549,9 +547,15 @@ theorem sum_finrank_quotient_eq_finrank_quotient_mul_finrank [IsReduced (v.Compl
       obtain ⟨P', hP'⟩ := exists_extension_eq hv ((extension hv Q).under L)
       rw [liesOver_iff, ← hP', Subsingleton.elim P' P]
     simp only [hall, Finset.sum_filter, ↓reduceIte]
-    rw [IsArtinianRing.sum_finrank_quotient_maximalSpectrum, Module.finrank_baseChange,
-      ← Module.finrank_mul_finrank K L L', ← Module.finrank_baseChange (R := v.Completion),
-      ← IsArtinianRing.sum_finrank_quotient_maximalSpectrum, Fintype.sum_subsingleton _ P]
+    -- Both sides are computed from the tower law `[L' : K] = [L : K] [L' : L]`.
+    calc ∑ Q : MaximalSpectrum (v.Completion ⊗[K] L'), finrank v.Completion (_ ⧸ Q.asIdeal)
+        = finrank K L' := by
+          rw [IsArtinianRing.sum_finrank_quotient_maximalSpectrum, Module.finrank_baseChange]
+      _ = (∑ P' : MaximalSpectrum (v.Completion ⊗[K] L), finrank v.Completion (_ ⧸ P'.asIdeal)) *
+            finrank L L' := by
+          rw [IsArtinianRing.sum_finrank_quotient_maximalSpectrum, Module.finrank_baseChange,
+            Module.finrank_mul_finrank]
+      _ = _ := by rw [Fintype.sum_subsingleton _ P]
 
 /-- **Grouping the extensions to `L'` by their restriction to `L`.** If `v.Completion ⊗[K] L'` is
 reduced, a product over the maximal ideals `Q` of `v.Completion ⊗[K] L'` of
