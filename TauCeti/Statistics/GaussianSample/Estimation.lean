@@ -63,6 +63,14 @@ private theorem gaussianSample_eq_exponentialFamilyMeasure [Nonempty ι]
     mul_div_cancel_right₀ _ (by positivity), mul_div_cancel₀ _ (by exact_mod_cast hv)]
   simp only [zero_add]
 
+end TauCeti
+
+namespace NNReal
+
+open TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
 /-- The sample mean is complete in the Gaussian location model with known variance. -/
 theorem isCompleteStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
     IsCompleteStatistic (fun m ↦ Measure.pi fun _ : ι ↦ gaussianReal m v) (finiteMean ℝ) := by
@@ -106,8 +114,8 @@ theorem isSufficientStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
       rw [finiteMean_def]
       exact Finset.centerMass_const (by simp) m
     simp [Filter.EventuallyEq, hmean]
-  exact isSufficientStatistic_exponentialFamilyMeasure
-    (Measure.pi fun _ : ι ↦ gaussianReal 0 v) hT (fun m ↦ m / v * Fintype.card ι)
+  exact (Measure.pi fun _ : ι ↦ gaussianReal 0 v).isSufficientStatistic_exponentialFamilyMeasure
+    hT (fun m ↦ m / v * Fintype.card ι)
     (gaussianSample_eq_exponentialFamilyMeasure hv)
 
 /-- **Gaussian Lehmann–Scheffé theorem.** For any known variance, the mean of a nonempty
@@ -115,15 +123,15 @@ Gaussian sample is a uniformly minimum variance unbiased estimator of the popula
 theorem isMinimumVarianceUnbiasedEstimator_finiteMean_gaussianSample [Nonempty ι] (v : ℝ≥0) :
     IsMinimumVarianceUnbiasedEstimator (fun m ↦ Measure.pi fun _ : ι ↦ gaussianReal m v)
       (finiteMean ℝ) id := by
-  have hs := isSufficientStatistic_finiteMean_gaussianSample (ι := ι) v
+  have hs := v.isSufficientStatistic_finiteMean_gaussianSample (ι := ι)
   have h₂ (m : ℝ) : MemLp (finiteMean ℝ) 2 (Measure.pi fun _ : ι ↦ gaussianReal m v) :=
     (memLp_id_gaussianReal' 2 (by norm_num)).finiteMean_pi
   refine isMinimumVarianceUnbiasedEstimator_of_isCompleteStatistic hs
-    (isCompleteStatistic_finiteMean_gaussianSample v) measurable_id
+    v.isCompleteStatistic_finiteMean_gaussianSample measurable_id
     (.mk hs.measurable (fun m ↦ (h₂ m).integrable (by norm_num)) ?_) h₂
   intro m
   exact (integral_finiteMean_pi (ι := ι)
     ((memLp_id_gaussianReal' 2 (by norm_num)).integrable (by norm_num))).trans
       integral_id_gaussianReal
 
-end TauCeti
+end NNReal

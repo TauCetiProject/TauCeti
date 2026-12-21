@@ -22,7 +22,9 @@ public section
 open MeasureTheory
 open scoped RealInnerProductSpace
 
-namespace TauCeti
+namespace MeasureTheory.Measure
+
+open TauCeti
 
 variable {Θ X E : Type*} [MeasurableSpace X] [StandardBorelSpace X]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -51,4 +53,4 @@ theorem isSufficientStatistic_exponentialFamilyMeasure [Nonempty Θ] {P : Θ →
   simpa only [Function.comp_def, g, Z] using
     hasDensity_withDensity_ofReal ((hg θ).1.comp hT) (ae_of_all μ fun x ↦ (hg θ).2 (T x))
 
-end TauCeti
+end MeasureTheory.Measure
