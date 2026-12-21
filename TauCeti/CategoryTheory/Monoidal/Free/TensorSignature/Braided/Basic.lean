@@ -417,7 +417,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [BraidedCategory D
 
 /-- The interpretation of a formal braided morphism, given interpretations of the generating
 objects and coupons. Auxiliary definition for `FreeBraided.liftMap`. -/
-private def liftMapAux :
+@[expose] def liftMapAux :
     ∀ {X Y : FreeMonoidalCategory S.Obj}, Hom X Y → (projectObj fo X ⟶ projectObj fo Y)
   | _, _, Hom.id _ => 𝟙 _
   | _, _, Hom.α_hom _ _ _ => (α_ _ _ _).hom
@@ -436,7 +436,7 @@ private def liftMapAux :
 
 /-- The interpretation of formal braided morphisms respects the axioms of a braided monoidal
 category. -/
-private theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
+theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
     (h : HomEquiv f g) :
     liftMapAux fo fc f = liftMapAux fo fc g := by
   induction h with
@@ -473,10 +473,12 @@ private theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X
   | hexagon_forward => exact BraidedCategory.hexagon_forward _ _ _
   | hexagon_reverse => exact BraidedCategory.hexagon_reverse _ _ _
 
+-- The bodies of `liftMap` and `liftMapAux` are exposed so that, also in importing modules,
+-- `(lift fo fc).map` of the class of a raw expression reduces by `rfl` to its interpretation.
 /-- The interpretation of morphisms of the free braided monoidal category on `S`, given the images
 `fo` of the generating objects and `fc` of the coupons. This is the action of `FreeBraided.lift` on
 morphisms; use the `lift_map_*` lemmas to compute it. -/
-def liftMap {X Y : S.FreeBraided} (f : X ⟶ Y) : projectObj fo X.as ⟶ projectObj fo Y.as :=
+@[expose] def liftMap {X Y : S.FreeBraided} (f : X ⟶ Y) : projectObj fo X.as ⟶ projectObj fo Y.as :=
   Quotient.lift (liftMapAux fo fc) (fun _ _ h ↦ liftMapAux_sound fo fc h) f
 
 /-- `liftMap` sends identities to identities. -/
@@ -491,7 +493,7 @@ theorem liftMap_comp {X Y Z : S.FreeBraided} (f : X ⟶ Y) (g : Y ⟶ Z) :
 
 -- The body is exposed so that the object part reduces, as for `FreeMonoidal.lift`: the statements
 -- of `lift_ε` and its companions only typecheck once `(lift fo fc).obj X` reduces to the
--- corresponding tensor product in `D`, while `liftMap` itself remains sealed.
+-- corresponding tensor product in `D`.
 /-- The functor out of the free braided monoidal category on `S` determined by the images `fo` of
 the generating objects and `fc` of the coupons. It is strong braided monoidal, with identity
 tensorator and unit comparison. -/

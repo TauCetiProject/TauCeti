@@ -185,11 +185,11 @@ substitution. This is also the representative computation rule for the descended
 theorem toFunctor_map_homMk {X Y : FreeMonoidalCategory S.Obj} (f : FreeMonoidal.Hom X Y) :
     σ.toFunctor.map (FreeMonoidal.homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) =
       FreeMonoidal.homMk (f.subst σ) := by
-  -- The lift's interpreter is opaque in this module, so use its computation lemmas.
+  -- Proceed by induction on the raw expression, using the computation lemmas of the lift.
   -- The `homMk` structural generators and the wrapped interpreted endpoints are
   -- definitionally the corresponding native categorical objects and morphisms.
   induction f with
-  | id X => exact liftMap_id _ _ ⟨X⟩
+  | id X => rfl
   | α_hom X Y Z => exact lift_map_associator_hom _ _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
   | α_inv X Y Z => exact lift_map_associator_inv _ _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
   | l_hom X => exact lift_map_leftUnitor_hom _ _ ⟨X⟩

@@ -320,7 +320,7 @@ theorem toFunctor_map_homMk {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.
     σ.toFunctor.map (FreeBraided.homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) =
       FreeBraided.homMk (f.subst σ) := by
   induction f with
-  | id X => exact liftMap_id σ.obj _ ⟨X⟩
+  | id X => rfl
   | α_hom X Y Z => exact lift_map_associator_hom σ.obj _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
   | α_inv X Y Z => exact lift_map_associator_inv σ.obj _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
   | l_hom X => exact lift_map_leftUnitor_hom σ.obj _ ⟨X⟩

@@ -354,7 +354,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
 
 /-- The interpretation of a formal morphism, given interpretations of the generating objects
 and coupons. Auxiliary definition for `FreeMonoidal.liftMap`. -/
-private def liftMapAux :
+@[expose] def liftMapAux :
     ∀ {X Y : FreeMonoidalCategory S.Obj}, Hom X Y → (projectObj fo X ⟶ projectObj fo Y)
   | _, _, Hom.id _ => 𝟙 _
   | _, _, Hom.α_hom _ _ _ => (α_ _ _ _).hom
@@ -370,7 +370,7 @@ private def liftMapAux :
   | _, _, Hom.tensor f g => liftMapAux f ⊗ₘ liftMapAux g
 
 /-- The interpretation of formal morphisms respects the axioms of a monoidal category. -/
-private theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
+theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
     (h : HomEquiv f g) :
     liftMapAux fo fc f = liftMapAux fo fc g := by
   induction h with
@@ -401,10 +401,13 @@ private theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X
   | pentagon => exact MonoidalCategory.pentagon _ _ _ _
   | triangle => exact MonoidalCategory.triangle _ _
 
+-- The bodies of `liftMap` and `liftMapAux` are exposed so that, also in importing modules,
+-- `(lift fo fc).map` of the class of a raw expression reduces by `rfl` to its interpretation.
 /-- The interpretation of morphisms of the free monoidal category on `S`, given the images `fo`
 of the generating objects and `fc` of the coupons. This is the action of `FreeMonoidal.lift` on
 morphisms; use the `lift_map_*` lemmas to compute it. -/
-def liftMap {X Y : S.FreeMonoidal} (f : X ⟶ Y) : projectObj fo X.as ⟶ projectObj fo Y.as :=
+@[expose] def liftMap {X Y : S.FreeMonoidal} (f : X ⟶ Y) :
+    projectObj fo X.as ⟶ projectObj fo Y.as :=
   Quotient.lift (liftMapAux fo fc) (fun _ _ h ↦ liftMapAux_sound fo fc h) f
 
 theorem liftMap_id (X : S.FreeMonoidal) : liftMap fo fc (𝟙 X) = 𝟙 _ := by rfl

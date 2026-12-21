@@ -475,7 +475,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [RigidCategory D]
 
 /-- The interpretation of a formal morphism, given interpretations of the generating objects
 and coupons. Auxiliary definition for `FreeRigid.liftMap`. -/
-private def liftMapAux :
+@[expose] def liftMapAux :
     ∀ {X Y : RigidObject S.Obj}, Hom X Y → (RigidObject.eval fo X ⟶ RigidObject.eval fo Y)
   | _, _, Hom.id _ => 𝟙 _
   | _, _, Hom.α_hom _ _ _ => (α_ _ _ _).hom
@@ -496,7 +496,7 @@ private def liftMapAux :
 
 /-- The interpretation of formal morphisms respects the axioms of a monoidal category and the
 zigzag identities. -/
-private theorem liftMapAux_sound {X Y : RigidObject S.Obj} {f g : Hom X Y} (h : HomEquiv f g) :
+theorem liftMapAux_sound {X Y : RigidObject S.Obj} {f g : Hom X Y} (h : HomEquiv f g) :
     liftMapAux fo fc f = liftMapAux fo fc g := by
   induction h with
   | refl => rfl
@@ -534,10 +534,12 @@ private theorem liftMapAux_sound {X Y : RigidObject S.Obj} {f g : Hom X Y} (h : 
   | @left_evaluation_coevaluation X =>
     exact ExactPairing.evaluation_coevaluation (ᘁ(RigidObject.eval fo X)) (RigidObject.eval fo X)
 
+-- The bodies of `liftMap` and `liftMapAux` are exposed so that, also in importing modules,
+-- `(lift fo fc).map` of the class of a raw expression reduces by `rfl` to its interpretation.
 /-- The interpretation of morphisms of the free rigid monoidal category on `S`, given the images
 `fo` of the generating objects and `fc` of the coupons. This is the action of `FreeRigid.lift` on
 morphisms; use the `lift_map_*` lemmas to compute it. -/
-def liftMap {X Y : S.FreeRigid} (f : X ⟶ Y) :
+@[expose] def liftMap {X Y : S.FreeRigid} (f : X ⟶ Y) :
     RigidObject.eval fo X.as ⟶ RigidObject.eval fo Y.as :=
   Quotient.lift (liftMapAux fo fc) (fun _ _ h ↦ liftMapAux_sound fo fc h) f
 
@@ -553,7 +555,7 @@ theorem liftMap_comp {X Y Z : S.FreeRigid} (f : X ⟶ Y) (g : Y ⟶ Z) :
 
 -- The body is exposed so that the object part reduces, as for `TensorSignature.FreeMonoidal.lift`:
 -- the statements of `lift_ε` and its companions only typecheck once `(lift fo fc).obj X` reduces
--- to the corresponding tensor product or dual in `D`, while `liftMap` itself remains sealed.
+-- to the corresponding tensor product or dual in `D`.
 /-- The functor out of the free rigid monoidal category on `S` determined by the images `fo` of
 the generating objects and `fc` of the coupons. It is strong monoidal, with identity tensorator
 and unit comparison, and sends the chosen duals of `S.FreeRigid` to the chosen duals of `D`. -/
