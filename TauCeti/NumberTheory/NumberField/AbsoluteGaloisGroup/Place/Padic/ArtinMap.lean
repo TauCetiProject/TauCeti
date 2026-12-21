@@ -108,9 +108,9 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   symbols of units, inverse Frobenius elements symbols of uniformizers.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
-* `TauCeti.PadicAlgCl.continuous_monoidHom_topologicalAbelianization_decompositionSubgroup`: every
-  group homomorphism `K_vˣ →* D_A^ab` is continuous
-  (`TauCeti.continuous_monoidHom_topologicalAbelianization`).
+* `MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup`: every group
+  homomorphism `K_vˣ →* D_A^ab` is continuous
+  (`MonoidHom.continuous_of_isNonarchimedeanLocalField`).
 
 ## Provenance
 
@@ -390,14 +390,14 @@ theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
 
 /-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous.
 -/
-theorem continuous_monoidHom_topologicalAbelianization_decompositionSubgroup
+theorem _root_.MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup
     (f : (Kᵥ)ˣ →* TopologicalAbelianization
       (((integerValuationSubring p).comap e).decompositionSubgroup K)) :
     Continuous f := by
   -- transport to `G_{K_v}^ab`, the abelianization of a profinite group
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   exact j.symm.toHomeomorph.comp_continuous_iff.mp
-    (continuous_monoidHom_topologicalAbelianization (j.symm.toMulEquiv.toMonoidHom.comp f))
+    (j.symm.toMulEquiv.toMonoidHom.comp f).continuous_of_isNonarchimedeanLocalField
 
 open _root_.ValuativeRel in
 /-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`
