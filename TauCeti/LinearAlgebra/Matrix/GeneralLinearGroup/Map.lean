@@ -397,11 +397,11 @@ theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [CommRing K] [CommRing 
   rw [← mul_assoc, ← map_mul, hs]
   exact GeneralLinearGroup.scalar_commute _ _
 
-/-- Transport a matrix equation along an algebra homomorphism intertwining the automorphisms. -/
+/-- Transport a matrix equation along an algebra homomorphism intertwining two endomorphisms. -/
 theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
     [CommRing K] [CommRing R] [CommRing S] [CommRing T]
     [Algebra K R] [Algebra K S] [Algebra K T] [Fintype n] [DecidableEq n]
-    (ρ : S →ₐ[K] T) (σS : S ≃ₐ[K] S) (σT : T ≃ₐ[K] T) (ιR : R →ₐ[K] S) (ιT : R →ₐ[K] T)
+    (ρ : S →ₐ[K] T) (σS : S →ₐ[K] S) (σT : T →ₐ[K] T) (ιR : R →ₐ[K] S) (ιT : R →ₐ[K] T)
     (hσ : Function.Semiconj ρ σS σT) (hι : ∀ x, ρ (ιR x) = ιT x)
     {A : GL n R} {C : GL n K} {F : GL n S}
     (hF : GeneralLinearGroup.map (σS : S →+* S) F *

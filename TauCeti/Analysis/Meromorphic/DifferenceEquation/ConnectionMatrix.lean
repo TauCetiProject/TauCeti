@@ -174,12 +174,12 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
 
 private theorem exists_generalLinearGroup_of_horizontal {S : Type*} [Field S] [Algebra ℂ S]
     {n : Type*} [Fintype n] [DecidableEq n]
-    (ρ : S →ₐ[ℂ] meromorphicGerms ℂ 0) (ι : RatFunc ℂ →ₐ[ℂ] S) (σ : S ≃ₐ[ℂ] S)
+    (ρ : S →ₐ[ℂ] meromorphicGerms ℂ 0) (ι : RatFunc ℂ →ₐ[ℂ] S) (σ : S →ₐ[ℂ] S)
     {A : GL n (RatFunc ℂ)} {C : GL n ℂ} {G : GL n (meromorphicGerms ℂ 0)}
     {H : Matrix n n S} (hg : H.map ρ = G.val)
     (hH : H.map σ * (C.val.map (algebraMap ℂ (RatFunc ℂ))).map ι = A.val.map ι * H) :
     ∃ F : GL n S,
-      GeneralLinearGroup.map σ.toRingEquiv.toRingHom F *
+      GeneralLinearGroup.map σ.toRingHom F *
           GeneralLinearGroup.map (algebraMap ℂ S) C =
         GeneralLinearGroup.map ι.toRingHom A * F := by
   have hu : IsUnit H.det := by
@@ -189,8 +189,7 @@ private theorem exists_generalLinearGroup_of_horizontal {S : Type*} [Field S] [A
   simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
     at hH
   simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'',
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom] using hH
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hH
 
 private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {C₀ : GL (Fin n) ℂ} {G₀ : GL (Fin n) (meromorphicGerms ℂ 0)}
@@ -211,8 +210,8 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
       AlgEquiv.coe_toRingEquiv, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
   obtain ⟨H, ⟨hg, hH⟩, _⟩ := existsUnique_horizontalOnPlane_of_ratFunc hq
     _ _ (Matrix.isUnits_det_units A) _ hH₀
-  exact exists_generalLinearGroup_of_horizontal germAtZero restrictRatFuncPlane (rescalePlane q)
-    hg hH
+  exact exists_generalLinearGroup_of_horizontal germAtZero restrictRatFuncPlane
+    (rescalePlane q).toAlgHom hg hH
 
 private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {DInf : GL (Fin n) ℂ} {GInf : GL (Fin n) (meromorphicGerms ℂ 0)}
@@ -235,7 +234,7 @@ private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : 
       rw [Matrix.isUnit_det_map_iff]
       exact (Matrix.isUnits_det_units DInf⁻¹)) _ _ hHInf0
   exact exists_generalLinearGroup_of_horizontal germAtInfty restrictRatFuncComplZero
-    (rescaleComplZero q) hg hH
+    (rescaleComplZero q).toAlgHom hg hH
 
 /-- For `q : ℂˣ` with `‖(q : ℂ)‖ < 1`, every rational system regular singular at `0` and `∞` admits
 annulus-normalized `BirkhoffEndpointData`: the spectra of `C₀` and `CInf⁻¹` both lie in
@@ -291,17 +290,17 @@ theorem FInfUnits_def :
     GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.F₀Units *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.C₀ =
       GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.F₀Units :=
-  map_map_mul_map_algebraMap_eq_of_semiconj restrictPlaneToUnits (rescalePlane q) (rescale q)
-    restrictRatFuncPlane restrictRatFunc (restrictPlaneToUnits_rescalePlane q)
-    restrictPlaneToUnits_restrictRatFuncPlane d.hF₀
+  map_map_mul_map_algebraMap_eq_of_semiconj restrictPlaneToUnits
+    (rescalePlane q).toAlgHom (rescale q).toAlgHom restrictRatFuncPlane restrictRatFunc
+    (restrictPlaneToUnits_rescalePlane q) restrictPlaneToUnits_restrictRatFuncPlane d.hF₀
 
 /-- The restriction of `FInf` to `ℂˣ` gauges `CInf` to `A`. -/
 @[simp] theorem map_rescale_FInfUnits :
     GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.FInfUnits *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.CInf =
       GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.FInfUnits :=
-  map_map_mul_map_algebraMap_eq_of_semiconj restrictComplZeroToUnits (rescaleComplZero q)
-    (rescale q) restrictRatFuncComplZero restrictRatFunc
+  map_map_mul_map_algebraMap_eq_of_semiconj restrictComplZeroToUnits
+    (rescaleComplZero q).toAlgHom (rescale q).toAlgHom restrictRatFuncComplZero restrictRatFunc
     (restrictComplZeroToUnits_rescaleComplZero q)
     restrictComplZeroToUnits_restrictRatFuncComplZero d.hFInf
 
@@ -494,14 +493,14 @@ def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
     fundamentalSolutionZero_conjEndpoint, mul_inv_rev, inv_inv, mul_assoc]
 
 private theorem shear_gauge {R : Type*} [Field R] [Algebra ℂ R]
-    (ι : RatFunc ℂ →ₐ[ℂ] R) (σ : R ≃ₐ[ℂ] R)
+    (ι : RatFunc ℂ →ₐ[ℂ] R) (σ : R →ₐ[ℂ] R)
     (hσ : ∀ f, σ (ι f) = ι (RatFunc.rescale q f))
     {F A' : GL n R} {C : GL n ℂ}
-    (hF : GeneralLinearGroup.map σ.toRingEquiv.toRingHom F *
+    (hF : GeneralLinearGroup.map σ.toRingHom F *
       GeneralLinearGroup.map (algebraMap ℂ R) C = A' * F) :
     let s := GeneralLinearGroup.scalar n (Units.mk0 (ι RatFunc.X)
       ((map_ne_zero ι).mpr RatFunc.X_ne_zero))⁻¹
-    GeneralLinearGroup.map σ.toRingEquiv.toRingHom (F * s) *
+    GeneralLinearGroup.map σ.toRingHom (F * s) *
       GeneralLinearGroup.map (algebraMap ℂ R) (GeneralLinearGroup.scalar n q * C) =
         A' * (F * s) := by
   have hx : σ (ι RatFunc.X) = algebraMap ℂ R (q : ℂ) * ι RatFunc.X := by
@@ -517,7 +516,7 @@ def shearZero : BirkhoffEndpointData q A where
   C₀ := GeneralLinearGroup.scalar n q * d.C₀
   F₀ := d.F₀ * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncPlane RatFunc.X) restrictRatFuncPlane_X_ne_zero)⁻¹
-  hF₀ := shear_gauge restrictRatFuncPlane (rescalePlane q)
+  hF₀ := shear_gauge restrictRatFuncPlane (rescalePlane q).toAlgHom
     (rescalePlane_restrictRatFuncPlane q) d.hF₀
   CInf := d.CInf
   FInf := d.FInf
@@ -548,7 +547,7 @@ def shearInfty : BirkhoffEndpointData q A where
   CInf := GeneralLinearGroup.scalar n q * d.CInf
   FInf := d.FInf * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncComplZero RatFunc.X) restrictRatFuncComplZero_X_ne_zero)⁻¹
-  hFInf := shear_gauge restrictRatFuncComplZero (rescaleComplZero q)
+  hFInf := shear_gauge restrictRatFuncComplZero (rescaleComplZero q).toAlgHom
     (rescaleComplZero_restrictRatFuncComplZero q) d.hFInf
 
 @[simp] theorem shearInfty_C₀ :
