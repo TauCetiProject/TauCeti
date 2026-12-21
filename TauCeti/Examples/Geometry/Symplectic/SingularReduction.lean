@@ -157,16 +157,22 @@ theorem weight_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
 def weights : Fin 2 → StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
   ![weight, -weight]
 
+/-- The second weight is `-ψ`. `weights 1 : StrongDual ℝ (EuclideanSpace ℝ (Fin 1))` is applied to
+`ξ : GroupLieAlgebra (𝓡 1) Circle` only through the definitional identification of the two
+types, so `ContinuousLinearMap.neg_apply` does not fire as a simp lemma there; it is applied here
+by term. -/
+theorem weights_one_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) : weights 1 ξ = -weight ξ :=
+  neg_apply weight ξ
+
 /-- The characters have the weights `(ψ, -ψ)`: `χ_k (exp ξ) = Circle.exp (α_k ξ)`. -/
 theorem characters_mulInvariantExp (k : Fin 2) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     characters k (mulInvariantExp (I := 𝓡 1) ξ) = Circle.exp (weights k ξ) := by
   fin_cases k
   · simp only [characters, weights, Fin.zero_eta, Matrix.cons_val_zero, weight_apply,
       ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight]
-  · simp only [characters, weights, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero,
+  · simp only [characters, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero,
       ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight,
-      ContinuousMonoidHom.lieWeight_inv, LinearMap.neg_apply]
-    rw [show (-weight) ξ = -weight ξ from neg_apply weight ξ, weight_apply]
+      ContinuousMonoidHom.lieWeight_inv, LinearMap.neg_apply, weights_one_apply, weight_apply]
 
 /-- The generator `circleExpGenerator` of `t ↦ Circle.exp t`, read in `T_1 S¹`. -/
 def generator : GroupLieAlgebra (𝓡 1) Circle :=
@@ -209,10 +215,9 @@ theorem momentMap_apply (x : V) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
       weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x (weight ξ) := by
   rw [momentMap_apply_eq_weightMomentMap_apply, weightMomentMap_apply weights x ξ,
     weightMomentMap_apply]
-  simp only [weights, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, ContinuousLinearMap.id_apply, neg_apply]
-  have h : (-weight) ξ = -weight ξ := neg_apply weight ξ
-  linear_combination -(1 / 2) * (x.1 1 ^ 2 + x.2 1 ^ 2) * h
+  simp only [Fin.sum_univ_two, weights_one_apply]
+  simp only [weights, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    ContinuousLinearMap.id_apply, neg_apply]
 
 /-- **The zero level** of the moment map is the zero level of the weight model with weights
 `![id, -id]`, that is the cone `|z₀| = |z₁|` (`TauCeti.weightMomentMap_id_neg_id_eq_zero_iff`). -/
