@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Defs
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Sign
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Group.Torsion
-import Mathlib.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Algebra.Order.Rearrangement
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -46,13 +48,19 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
   the same value at two indices that share their label.
 * `TauCeti.eq_smul_of_coeff_eq_on`: antisymmetric Laurent polynomials whose exponents all have
   conjugates in a set `L` and that agree on `L` up to a scalar are proportional.
+* `TauCeti.sum_sign_smul_mapDomain_signedAlternant`: antisymmetrising a signed alternant over all
+  permutations gives the full alternant scaled by `Nat.card (fiberSubgroup ε)`.
+* `TauCeti.coeff_mul_signedAlternant_eq_of_level_le`: for `o` strictly antivariant with `κ` and
+  a gap `h` across distinct labels of `ε`, products with the full and signed alternants agree on
+  low-level coefficients.
 
 ## References
 
 * grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC): `New.Orbital.alternant`,
   `New.Orbital.IsWeylAntisymm`, `alternant_apply`, `isWeylAntisymm_alternant` in
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean and
-  `coeff_alternant_self`, `eq_smul_of_coeff_eq_of_level_le` in
+  `sum_sign_mul_eval_alternant`, `coeff_mul_alternant_of_level_le`, `coeff_alternant_self`,
+  `eq_smul_of_coeff_eq_of_level_le` in
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean.
 * `TauCeti.coeff_signedAlternant_of_forall_lt_imp_lt` is adapted from
   `New.Orbital.alternant_coeff_of_isKDominant` in
@@ -246,5 +254,85 @@ theorem eq_smul_of_coeff_eq_on {R : Type*} [Ring R] {ε : ι → S} {L : Set (ι
   apply ne
   simpa [(Int.cast_commute _ c).left_comm, ← mul_assoc, hsq] using
     congrArg ((Perm.sign w : ℤ) * · : R → R) conj_eq
+
+/-- Antisymmetrising a signed alternant over all permutations yields the full alternant scaled by
+the cardinality of `fiberSubgroup ε`.
+
+Adapted from `New.Orbital.sum_sign_mul_eval_alternant` in
+`grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem sum_sign_smul_mapDomain_signedAlternant {R : Type*} [Ring R] (ε : ι → S) (κ : ι → A) :
+    ∑ τ : Perm ι, (Perm.sign τ : ℤ) • mapDomain (· ∘ τ) (signedAlternant R ε κ) =
+      Nat.card (fiberSubgroup ε) • signedAlternant R (fun _ ↦ ()) κ := by
+  classical
+  rw [signedAlternant_def, signedAlternant_const]
+  calc ∑ τ : Perm ι, (Perm.sign τ : ℤ) • mapDomain (· ∘ τ)
+        (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R))
+      = ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
+          ∑ τ : Perm ι, single (κ ∘ (w * τ)) ((Perm.sign (w * τ) : ℤ) : R) := by
+          have hsum (τ : Perm ι) :
+              mapDomain (· ∘ τ)
+                (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
+                ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
+                  single (κ ∘ (w * τ)) ((Perm.sign w : ℤ) : R) := by
+            let f : AddMonoidAlgebra R (ι → A) →+ AddMonoidAlgebra R (ι → A) :=
+              AddMonoidHom.mk' (mapDomain (· ∘ τ)) (mapDomain_add (· ∘ τ))
+            simpa only [f, AddMonoidHom.mk'_apply, mapDomain_single, Perm.coe_mul, comp_assoc] using
+              map_sum f (fun w : Perm ι ↦ single (κ ∘ w) ((Perm.sign w : ℤ) : R)) _
+          have hstep (τ : Perm ι) :
+              (Perm.sign τ : ℤ) • mapDomain (· ∘ τ)
+                (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
+                ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
+                  single (κ ∘ (w * τ)) ((Perm.sign (w * τ) : ℤ) : R) := by
+            rw [hsum τ, smul_sum]
+            refine sum_congr rfl fun w _ ↦ ?_
+            rw [smul_single, zsmul_eq_mul, ← Int.cast_mul, mul_comm (Perm.sign τ : ℤ),
+              ← Units.val_mul, ← Perm.sign_mul]
+          simp_rw [hstep]
+          exact sum_comm
+    _ = ∑ _w ∈ univ.filter (· ∈ fiberSubgroup ε),
+          ∑ τ : Perm ι, single (κ ∘ τ) ((Perm.sign τ : ℤ) : R) :=
+          sum_congr rfl fun w _ ↦
+            Equiv.sum_comp (Equiv.mulLeft w) fun τ : Perm ι ↦ single (κ ∘ τ) ((Perm.sign τ : ℤ) : R)
+    _ = Nat.card (fiberSubgroup ε) • ∑ τ : Perm ι, single (κ ∘ τ) ((Perm.sign τ : ℤ) : R) := by
+          rw [sum_const, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+open Matrix in
+/-- Let `o` strictly antivary with `κ : ι → ℤ`, let entries of `κ` at indices with different
+labels `ε` be at least `h` apart, and let `m < o ⬝ᵥ κ + o ⬝ᵥ β + h` for every exponent `β` in the
+support of `Q`. Then `Q * signedAlternant R (fun _ ↦ ()) κ` and `Q * signedAlternant R ε κ` have
+the same coefficient at every exponent `γ` of level `o ⬝ᵥ γ ≤ m`.
+
+Adapted from `New.Orbital.coeff_mul_alternant_of_level_le` in
+`grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem coeff_mul_signedAlternant_eq_of_level_le {R : Type*} [Ring R] {ε : ι → S}
+    {o κ : ι → ℤ} {h m : ℤ} {Q : AddMonoidAlgebra R (ι → ℤ)}
+    (ho : ∀ i j : ι, κ j < κ i → o i < o j)
+    (hgap : ∀ i j : ι, ε i ≠ ε j → h ≤ |κ i - κ j|)
+    (hlevel : ∀ β : ι → ℤ, Q.coeff β ≠ 0 → m < o ⬝ᵥ κ + o ⬝ᵥ β + h)
+    {γ : ι → ℤ} (hγ : o ⬝ᵥ γ ≤ m) :
+    (Q * signedAlternant R (fun _ ↦ ()) κ).coeff γ =
+      (Q * signedAlternant R ε κ).coeff γ := by
+  classical
+  have hterm (w : Perm ι) :
+      (Q * single (κ ∘ w) ((Perm.sign w : ℤ) : R)).coeff γ =
+        Q.coeff (γ - κ ∘ w) * ((Perm.sign w : ℤ) : R) :=
+    coeff_mul_single_eq_coeff_mul (γ - κ ∘ w) fun _ _ ↦ eq_sub_iff_add_eq.symm
+  rw [signedAlternant_const, signedAlternant_def, mul_sum, mul_sum, coeff_sum, coeff_sum,
+    sum_apply, sum_apply]
+  simp_rw [hterm]
+  refine (sum_filter_of_ne fun w _ hw ↦ ?_).symm
+  have hQ : Q.coeff (γ - κ ∘ w) ≠ 0 := fun h0 ↦ hw (by simp [h0])
+  rw [mem_fiberSubgroup]
+  intro i
+  by_contra hne
+  have hgain := dotProduct_add_abs_sub_le_comp_perm o κ ho w i
+  have hsub : o ⬝ᵥ (γ - κ ∘ w) = o ⬝ᵥ γ - o ⬝ᵥ (κ ∘ w) := dotProduct_sub o γ (κ ∘ w)
+  have hlev := hlevel (γ - κ ∘ w) hQ
+  have hgp := hgap i (w i) (Ne.symm hne)
+  omega
 
 end TauCeti
