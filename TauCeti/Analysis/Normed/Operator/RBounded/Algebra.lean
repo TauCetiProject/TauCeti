@@ -57,7 +57,7 @@ theorem familyBound_add_le (hp : 1 ≤ p) :
   classical
   rw [familyBound_def]
   refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  choose A hA B hB hEq using hT
+  choose A hA B hB hEq using fun i ↦ Set.mem_add.1 (hT i)
   have heq : (fun i ↦ T i (x i)) = (fun i ↦ A i (x i)) + (fun i ↦ B i (x i)) := by
     ext i
     simp [← hEq i]
@@ -160,7 +160,7 @@ theorem familyBound_set_smul_le (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
   classical
   rw [familyBound_def]
   refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  choose a ha B hB hEq using hT
+  choose a ha B hB hEq using fun i ↦ Set.mem_smul.1 (hT i)
   have heq : (fun i ↦ T i (x i)) = fun i ↦ a i • B i (x i) := by
     ext i
     simp [← hEq i]
@@ -176,48 +176,20 @@ probability coefficient law and `1 ≤ p`, with no restriction on the input expo
 moments, including when the bounds are infinite. -/
 theorem familyBound_union_le (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) :
     familyBound ν p q (S ∪ S') ≤ familyBound ν p q S + familyBound ν p q S' := by
-  classical
   obtain rfl | ⟨A, hA⟩ := S.eq_empty_or_nonempty
   · simp
   obtain rfl | ⟨B, hB⟩ := S'.eq_empty_or_nonempty
   · simp
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  let a (i : Fin k) : 𝕜 := if T i ∈ S then 1 else 0
-  let b (i : Fin k) : 𝕜 := if T i ∈ S then 0 else 1
-  let U i := if T i ∈ S then T i else A
-  let V i := if T i ∈ S then B else T i
-  have hU : ∀ i, U i ∈ S := by
-    intro i
-    dsimp only [U]
-    split_ifs with hi
-    · exact hi
-    · exact hA
-  have hV : ∀ i, V i ∈ S' := by
-    intro i
-    dsimp only [V]
-    split_ifs with hi
-    · exact hB
-    · exact (hT i).resolve_left hi
-  have heq : (fun i ↦ T i (x i)) =
-      (fun i ↦ a i • U i (x i)) + (fun i ↦ b i • V i (x i)) := by
-    ext i
-    by_cases hi : T i ∈ S <;> simp [U, V, a, b, hi]
-  have ha : lawNorm ν p (fun i ↦ a i • U i (x i)) ≤
-      lawNorm ν p (fun i ↦ U i (x i)) := by
-    simpa using lawNorm_fun_smul_le hs hp (M := 1)
-      (a := a) (by intro i; simp [a]; split_ifs <;> simp) (fun i ↦ U i (x i))
-  have hb : lawNorm ν p (fun i ↦ b i • V i (x i)) ≤
-      lawNorm ν p (fun i ↦ V i (x i)) := by
-    simpa using lawNorm_fun_smul_le hs hp (M := 1)
-      (a := b) (by intro i; simp [b]; split_ifs <;> simp) (fun i ↦ V i (x i))
-  rw [heq]
-  calc
-    _ ≤ (lawNorm ν p (fun i ↦ U i (x i)) + lawNorm ν p (fun i ↦ V i (x i))) /
-        lawNorm ν q x :=
-      ENNReal.div_le_div_right ((lawNorm_add_le hp _ _).trans (add_le_add ha hb)) _
-    _ = _ := ENNReal.add_div
-    _ ≤ _ := add_le_add (div_le_familyBound hU x) (div_le_familyBound hV x)
+  have h01 : ∀ c ∈ ({0, 1} : Set 𝕜), ‖c‖ ≤ (1 : ℝ≥0) := by
+    rintro c (rfl | rfl) <;> simp
+  have hsub : S ∪ S' ⊆ ({0, 1} : Set 𝕜) • S + ({0, 1} : Set 𝕜) • S' := by
+    rintro T (hT | hT)
+    · exact Set.mem_add.2 ⟨(1 : 𝕜) • T, Set.smul_mem_smul (by simp) hT,
+        (0 : 𝕜) • B, Set.smul_mem_smul (by simp) hB, by simp⟩
+    · exact Set.mem_add.2 ⟨(0 : 𝕜) • A, Set.smul_mem_smul (by simp) hA,
+        (1 : 𝕜) • T, Set.smul_mem_smul (by simp) hT, by simp⟩
+  simpa using (familyBound_mono hsub).trans ((familyBound_add_le hp).trans
+    (add_le_add (familyBound_set_smul_le hs hp h01) (familyBound_set_smul_le hs hp h01)))
 
 /-- A finite family has equal-moment bound at most the sum of its operator norms,
 for symmetric probability coefficients and `1 ≤ p`, without a scalar moment assumption. -/
