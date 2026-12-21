@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.NumberTheory.Padics.WeightSpace.AnalyticExtension
 public import TauCeti.NumberTheory.Padics.WeightSpace.AnalyticLevel
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Exp.Binomial
@@ -66,12 +67,7 @@ open scoped PowerSeries
 namespace TauCeti.WeightSpace
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-  [CompleteSpace K] [IsUltrametricDist K]
-
-omit [CompleteSpace K] in
-/-- An element at distance less than one from `1` has norm one. -/
-private theorem norm_eq_one_of_norm_sub_one_lt_one {y : K} (hy : ‖y - 1‖ < 1) : ‖y‖ = 1 := by
-  simpa using norm_one_add_mul_of_norm_lt_one hy 1
+  [CompleteSpace K]
 
 /-- **The factor `κ(d₁) κ'(1 + u₀ + cz / d₁)` as a power series, with radius bounds.** Let `κ` be
 a weight with `‖t‖ < r₀`, where `1 + t = κ(γ ^ (p ^ h)) = κ(exp (pᵐ))` at the unit level
@@ -95,6 +91,7 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
   · exact ⟨1, fun n ↦ by cases n <;> simp, by simp, fun z hz ↦
       absurd ((norm_nonneg z).trans hz) (not_le.mpr hr)⟩
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have hp0 := amiceRadius_pos (p := p) 0
   have hP : 0 < ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ :=
     norm_pos_iff.mpr (pow_ne_zero _ (by exact_mod_cast hp.out.ne_zero))
@@ -126,9 +123,10 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
     have hu₀t' : ‖1 + u₀ - 1‖ * ‖t‖ < ‖P‖ * amiceRadius p 0 := by rwa [add_sub_cancel_left]
     have hle := norm_analyticExtension_sub_one_le κ ht hu₀' hu₀t'
     rw [hA_def, norm_mul, hκ, one_mul]
-    refine norm_eq_one_of_norm_sub_one_lt_one (hle.trans_lt ?_)
-    rw [div_lt_one hP]
-    exact hu₀t'.trans (mul_lt_of_lt_one_right hP (amiceRadius_lt_one 0))
+    have hlt : ‖κ.analyticExtension h (1 + u₀) - 1‖ < 1 := hle.trans_lt <| by
+      rw [div_lt_one hP]
+      exact hu₀t'.trans (mul_lt_of_lt_one_right hP (amiceRadius_lt_one 0))
+    simpa using norm_one_add_mul_of_norm_lt_one hlt 1
   refine ⟨mk fun n ↦ A * (Ring.choose s n * c' ^ n), fun n ↦ ?_, ?_, fun z hz ↦ ?_⟩
   · -- `‖(s choose n) c'ⁿ‖ rⁿ ≤ (max ‖s‖ 1 · r ‖c‖ / r₀) ^ n ≤ 1`.
     have hrc0 : 0 ≤ r * ‖c‖ := mul_nonneg hr (norm_nonneg c)
@@ -181,6 +179,7 @@ theorem exists_powerSeries_hasSum_weight_factor (κ : WeightSpace p K) {h : ℕ}
     ∃ F : K⟦X⟧, (∀ n, ‖coeff n F‖ ≤ 1) ∧ ‖constantCoeff F‖ = 1 ∧
       ∀ z : K, ‖z‖ ≤ 1 → HasSum (fun n ↦ coeff n F * z ^ n)
         ((κ d₁ : K) * κ.analyticExtension h (1 + u₀ + c * z / padicIntAlgebraMap p K d₁)) := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have ht := (norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff κ h).mpr hκ
   have hP := norm_pow_add_padicUnitsDepth_lt_amiceRadius (p := p) h
   have hP0 : 0 < ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ :=
@@ -204,6 +203,7 @@ theorem inclusion_pow_apply_mul_analyticExtension (n h : ℕ) (d₁ : ℤ_[p]ˣ)
         (inclusion (p := p) K ^ n).analyticExtension h
           (1 + u₀ + c * z / padicIntAlgebraMap p K d₁) =
       (c * z + padicIntAlgebraMap p K d₁ * (1 + u₀)) ^ n := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have hD0 : padicIntAlgebraMap p K d₁ ≠ 0 := by
     rw [← norm_ne_zero_iff, norm_padicIntAlgebraMap, PadicInt.norm_units]
     exact one_ne_zero

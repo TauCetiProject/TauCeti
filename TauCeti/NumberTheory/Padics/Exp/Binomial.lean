@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.NumberTheory.Padics.Exp.Disc
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import TauCeti.RingTheory.PowerSeries.Log.Eval
@@ -15,8 +16,8 @@ import TauCeti.RingTheory.PowerSeries.Restricted.Subst
 /-!
 # The binomial series of `exp (s log (1 + y))` on the `p`-adic disc
 
-Let `K` be a complete ultrametric normed field over `ℚ_[p]` and `r₀ = p ^ (-1 / (p - 1))` the
-radius of the exponential series (`TauCeti.amiceRadius p 0`). For an arbitrary exponent `s ∈ K`,
+Let `K` be a complete normed field over `ℚ_[p]`, hence ultrametric, and `r₀ = p ^ (-1 / (p - 1))`
+the radius of the exponential series (`TauCeti.amiceRadius p 0`). For an arbitrary exponent `s ∈ K`,
 not necessarily a `p`-adic integer, and a point `y` with `‖y‖ < r₀` and `‖s‖ ‖y‖ < r₀`,
 
 `exp (s log (1 + y)) = ∑ₙ (s choose n) yⁿ`   (`TauCeti.hasSum_choose_mul_pow_exp_mul_log`),
@@ -58,12 +59,12 @@ open scoped Nat
 namespace TauCeti
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-  [IsUltrametricDist K]
 
 /-- **Bound for the generalized binomial coefficients.** For `s ∈ K` and `x ≥ 0`,
 `‖s choose n‖ xⁿ ≤ (max ‖s‖ 1 · x / r₀) ^ n`, where `r₀ = p ^ (-1 / (p - 1))`. -/
 theorem norm_choose_mul_pow_le [CharZero K] (s : K) (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     ‖Ring.choose s n‖ * x ^ n ≤ (max ‖s‖ 1 * x / amiceRadius p 0) ^ n := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have hr := amiceRadius_pos (p := p) 0
   -- `n! (s choose n) = s (s - 1) ⋯ (s - n + 1)`, a product of factors of norm `≤ max ‖s‖ 1`.
   have hprod : (n ! : K) * Ring.choose s n = ∏ j ∈ Finset.range n, (s - j) := by
@@ -87,7 +88,6 @@ theorem norm_choose_mul_pow_le [CharZero K] (s : K) (n : ℕ) {x : ℝ} (hx : 0 
     _ = ‖(n ! : K)‖ * ‖Ring.choose s n‖ * x ^ n := by ring
     _ ≤ max ‖s‖ 1 ^ n * x ^ n := by gcongr
 
-omit [IsUltrametricDist K] in
 /-- The weighted coefficients of the logarithm series `log (1 + X)` at the radius `‖y‖` satisfy
 `‖[Xⁿ] log‖ ‖y‖ⁿ ≤ ‖y‖ (‖y‖ / r₀) ^ (n - 1)`. -/
 private theorem norm_coeff_log_mul_pow_le [CharZero K] (y : K) (n : ℕ) :
@@ -99,7 +99,6 @@ private theorem norm_coeff_log_mul_pow_le [CharZero K] (y : K) (n : ℕ) :
   rwa [Algebra.smul_def, norm_mul, norm_pow, map_div₀, map_pow, map_neg, map_one, map_natCast,
     ← PowerSeries.coeff_log_eq_neg_one_pow_div] at h
 
-omit [IsUltrametricDist K] in
 /-- On the disc `‖y‖ < r₀`, the logarithm series `log (1 + X)` is restricted at `‖y‖`. -/
 private theorem isRestricted_log [CharZero K] {y : K} (hy : ‖y‖ < amiceRadius p 0) :
     (PowerSeries.log K).IsRestricted ‖y‖ := by
@@ -121,12 +120,13 @@ private theorem isRestricted_exp [CharZero K] [CompleteSpace K] {x : K}
   rw [Algebra.smul_def, norm_mul, norm_pow, norm_algebraMap', PowerSeries.coeff_exp, one_div,
     map_inv₀, map_natCast, norm_inv, norm_inv, norm_natCast_eq_norm_padic (p := p) (K := K)]
 
-/-- **The binomial series of `exp (s log (1 + y))`.** In a complete ultrametric normed field over
+/-- **The binomial series of `exp (s log (1 + y))`.** In a complete normed field over
 `ℚ_[p]`, for `s ∈ K` and `y` with `‖y‖ < r₀` and `‖s‖ ‖y‖ < r₀`, the binomial series
 `∑ₙ (s choose n) yⁿ` converges to `exp (s log (1 + y))`. -/
 theorem hasSum_choose_mul_pow_exp_mul_log [CharZero K] [CompleteSpace K] {s y : K}
     (hy : ‖y‖ < amiceRadius p 0) (hsy : ‖s‖ * ‖y‖ < amiceRadius p 0) :
     HasSum (fun n ↦ Ring.choose s n * y ^ n) (exp (s * log (1 + y))) := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have hr := amiceRadius_pos (p := p) 0
   have hlog := isRestricted_log (p := p) hy
   -- The inner series `s log (1 + X)` is restricted at `‖y‖`, with Gauss norm at most `‖s‖ ‖y‖`.
