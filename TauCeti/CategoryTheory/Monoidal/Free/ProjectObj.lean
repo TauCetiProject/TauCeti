@@ -18,15 +18,15 @@ isomorphisms `e a : f a ≅ g a` extends to isomorphisms
 the unit word going to the identity and a tensor word to the tensor product of isomorphisms.
 The extension is compatible with identities, composites and inverses of the families.
 
+These isomorphisms are the objectwise data of morphisms between interpretations of a tensor
+signature, which are families of isomorphisms of generators compatible with the generating
+morphisms after extension to their source and target words.
+
 A strong monoidal functor `F : D ⥤ E` commutes with these interpretations up to the comparison
 `FreeMonoidalCategory.projectObjMapIso F f X : F.obj (projectObj f X) ≅ projectObj (F.obj ∘ f) X`,
 built from the tensorators and the unit comparison of `F`. The comparison is natural in the
 interpretation of the generators, is the identity for the identity functor, and is compatible
 with composites of functors.
-
-These isomorphisms are the objectwise data of morphisms between interpretations of a tensor
-signature, which are families of isomorphisms of generators compatible with the generating
-morphisms after extension to their source and target words.
 -/
 
 public section
@@ -107,7 +107,7 @@ variable {E : Type u''} [Category.{v''} E] [MonoidalCategory E] (F : D ⥤ E) [F
 /-- The comparison between the image under a strong monoidal functor `F` of the interpretation of
 a tensor word and the interpretation of the word on the images of the generators, built from the
 tensorators and the unit comparison of `F`. -/
-@[expose] def projectObjMapIso (f : C → D) :
+def projectObjMapIso (f : C → D) :
     ∀ X : FreeMonoidalCategory C, F.obj (projectObj f X) ≅ projectObj (fun a ↦ F.obj (f a)) X
   | .of _ => Iso.refl _
   | .unit => (Functor.Monoidal.εIso F).symm
@@ -151,22 +151,34 @@ theorem map_projectObjIso_hom_comp_projectObjMapIso_hom (e : ∀ a, f a ≅ g a)
     (X : FreeMonoidalCategory C) :
     F.map (projectObjIso e X).hom ≫ (projectObjMapIso F g X).hom =
       (projectObjMapIso F f X).hom ≫ (projectObjIso (fun a ↦ F.mapIso (e a)) X).hom := by
-  -- The comparisons and the isomorphisms are typed at `projectObj _ X`, which is a tensor product
-  -- or the unit only after unfolding `projectObj`, so `simp` cannot cancel the identities.
   induction X with
-  | of a => exact (Category.comp_id _).trans (Category.id_comp _).symm
-  | unit => exact (((congrArg (· ≫ η F) (F.map_id _)).trans (Category.id_comp _)).trans
-      (Category.comp_id _).symm)
+  | of a =>
+    rw [projectObjIso_of, projectObjMapIso_of, projectObjMapIso_of, projectObjIso_of,
+      Iso.refl_hom, Iso.refl_hom, Functor.mapIso_hom]
+    -- `projectObj _ (.of a)` is `f a` or `g a` by definition.
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+  | unit =>
+    rw [unit_eq_unit, projectObjIso_tensorUnit, projectObjMapIso_tensorUnit_hom,
+      projectObjMapIso_tensorUnit_hom, projectObjIso_tensorUnit, Iso.refl_hom, Iso.refl_hom]
+    -- `projectObj _ (𝟙_ _)` is `𝟙_ D` by definition.
+    exact ((congrArg (· ≫ η F) (F.map_id _)).trans (Category.id_comp _)).trans
+      (Category.comp_id _).symm
   | tensor X Y hX hY =>
-    change F.map ((projectObjIso e X).hom ⊗ₘ (projectObjIso e Y).hom) ≫
-        δ F (projectObj g X) (projectObj g Y) ≫
-          ((projectObjMapIso F g X).hom ⊗ₘ (projectObjMapIso F g Y).hom) =
-      (δ F (projectObj f X) (projectObj f Y) ≫
-        ((projectObjMapIso F f X).hom ⊗ₘ (projectObjMapIso F f Y).hom)) ≫
-          ((projectObjIso (fun a ↦ F.mapIso (e a)) X).hom ⊗ₘ
-            (projectObjIso (fun a ↦ F.mapIso (e a)) Y).hom)
-    rw [← δ_natural_assoc, tensorHom_comp_tensorHom, hX, hY, Category.assoc,
-      tensorHom_comp_tensorHom]
+    rw [tensor_eq_tensor, projectObjIso_tensor, projectObjMapIso_tensor_hom,
+      projectObjMapIso_tensor_hom, projectObjIso_tensor, tensorIso_hom, tensorIso_hom]
+    -- `projectObj _ (X ⊗ Y)` is `projectObj _ X ⊗ projectObj _ Y` by definition, so `rw` hits an
+    -- implicit-transparency mismatch inside `Eq`; prove the aligned equation directly.
+    have key :
+        F.map ((projectObjIso e X).hom ⊗ₘ (projectObjIso e Y).hom) ≫
+            δ F (projectObj g X) (projectObj g Y) ≫
+              ((projectObjMapIso F g X).hom ⊗ₘ (projectObjMapIso F g Y).hom) =
+          (δ F (projectObj f X) (projectObj f Y) ≫
+            ((projectObjMapIso F f X).hom ⊗ₘ (projectObjMapIso F f Y).hom)) ≫
+              ((projectObjIso (fun a ↦ F.mapIso (e a)) X).hom ⊗ₘ
+                (projectObjIso (fun a ↦ F.mapIso (e a)) Y).hom) := by
+      rw [← δ_natural_assoc, tensorHom_comp_tensorHom, hX, hY, Category.assoc,
+        tensorHom_comp_tensorHom]
+    exact key
 
 /-- For the identity functor, the comparison `projectObjMapIso` is the identity. -/
 @[simp]
@@ -174,12 +186,20 @@ theorem projectObjMapIso_id (X : FreeMonoidalCategory C) :
     projectObjMapIso (𝟭 D) f X = Iso.refl (projectObj f X) := by
   ext
   induction X with
-  | of a => rfl
-  | unit => rfl
+  | of a => exact congrArg Iso.hom (projectObjMapIso_of (𝟭 D) f a)
+  | unit =>
+    -- `η (𝟭 D)` is `𝟙 (𝟙_ D)` by `id_η`; `projectObj f (𝟙_ _)` is `𝟙_ D` by definition.
+    exact (projectObjMapIso_tensorUnit_hom (𝟭 D) f).trans Functor.OplaxMonoidal.id_η
   | tensor X Y hX hY =>
     refine (projectObjMapIso_tensor_hom (𝟭 D) f X Y).trans ?_
-    rw [hX, hY, Iso.refl_hom, Iso.refl_hom]
-    exact (Category.id_comp _).trans (id_tensorHom_id _ _)
+    have key :
+        δ (𝟭 D) (projectObj f X) (projectObj f Y) ≫
+            ((projectObjMapIso (𝟭 D) f X).hom ⊗ₘ (projectObjMapIso (𝟭 D) f Y).hom) =
+          𝟙 (projectObj f X ⊗ projectObj f Y) := by
+      rw [Functor.OplaxMonoidal.id_δ, hX, hY, Iso.refl_hom, Iso.refl_hom]
+      exact (Category.id_comp _).trans (id_tensorHom_id _ _)
+    -- `projectObj f (X ⊗ Y)` is `projectObj f X ⊗ projectObj f Y` by definition.
+    exact key
 
 /-- For a composite of strong monoidal functors, the comparison `projectObjMapIso` is the image of
 the comparison of the first functor followed by the comparison of the second. -/
@@ -189,18 +209,40 @@ theorem projectObjMapIso_comp {E' : Type u'''} [Category.{v'''} E'] [MonoidalCat
       G.mapIso (projectObjMapIso F f X) ≪≫ projectObjMapIso G (fun a ↦ F.obj (f a)) X := by
   ext
   induction X with
-  | of a => exact ((Category.comp_id _).trans (G.map_id _)).symm
-  | unit => rfl
+  | of a =>
+    refine (congrArg Iso.hom (projectObjMapIso_of (F ⋙ G) f a)).trans ?_
+    have key :
+        𝟙 (G.obj (F.obj (f a))) =
+          G.map (𝟙 (F.obj (f a))) ≫ 𝟙 (G.obj (F.obj (f a))) := by
+      rw [G.map_id, Category.comp_id]
+    rw [Iso.trans_hom, Functor.mapIso_hom, projectObjMapIso_of, projectObjMapIso_of,
+      Iso.refl_hom, Iso.refl_hom]
+    -- `projectObj _ (.of a)` is `F.obj (f a)` by definition.
+    exact key
+  | unit =>
+    rw [unit_eq_unit, Iso.trans_hom, Functor.mapIso_hom, projectObjMapIso_tensorUnit_hom,
+      projectObjMapIso_tensorUnit_hom, projectObjMapIso_tensorUnit_hom,
+      Functor.OplaxMonoidal.comp_η]
+    -- `projectObj _ (𝟙_ _)` is `𝟙_ _` by definition.
+    rfl
   | tensor X Y hX hY =>
-    change (G.map (δ F (projectObj f X) (projectObj f Y)) ≫ δ G _ _) ≫
-        ((projectObjMapIso (F ⋙ G) f X).hom ⊗ₘ (projectObjMapIso (F ⋙ G) f Y).hom) =
-      G.map (δ F (projectObj f X) (projectObj f Y) ≫
-        ((projectObjMapIso F f X).hom ⊗ₘ (projectObjMapIso F f Y).hom)) ≫
-          δ G _ _ ≫ ((projectObjMapIso G (fun a ↦ F.obj (f a)) X).hom ⊗ₘ
-            (projectObjMapIso G (fun a ↦ F.obj (f a)) Y).hom)
-    rw [hX, hY, Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom,
-      Functor.mapIso_hom, ← tensorHom_comp_tensorHom, Functor.map_comp, Category.assoc,
-      Category.assoc, δ_natural_assoc]
+    refine (projectObjMapIso_tensor_hom (F ⋙ G) f X Y).trans ?_
+    refine Eq.trans ?_ (Iso.trans_hom _ _).symm
+    have key :
+        δ (F ⋙ G) (projectObj f X) (projectObj f Y) ≫
+            ((projectObjMapIso (F ⋙ G) f X).hom ⊗ₘ (projectObjMapIso (F ⋙ G) f Y).hom) =
+          G.map (δ F (projectObj f X) (projectObj f Y) ≫
+            ((projectObjMapIso F f X).hom ⊗ₘ (projectObjMapIso F f Y).hom)) ≫
+              δ G (projectObj (fun a ↦ F.obj (f a)) X) (projectObj (fun a ↦ F.obj (f a)) Y) ≫
+                ((projectObjMapIso G (fun a ↦ F.obj (f a)) X).hom ⊗ₘ
+                  (projectObjMapIso G (fun a ↦ F.obj (f a)) Y).hom) := by
+      rw [Functor.OplaxMonoidal.comp_δ, hX, hY, Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom,
+        Functor.mapIso_hom, ← tensorHom_comp_tensorHom, Functor.map_comp, Category.assoc,
+        Category.assoc, δ_natural_assoc]
+    -- `projectObj _ (X ⊗ Y)` is `projectObj _ X ⊗ projectObj _ Y` by definition.
+    exact key.trans <| congrArg₂ (· ≫ ·)
+      (congrArg G.map (projectObjMapIso_tensor_hom F f X Y)).symm
+      (projectObjMapIso_tensor_hom G (fun a ↦ F.obj (f a)) X Y).symm
 
 end Map
 

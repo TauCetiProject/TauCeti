@@ -532,42 +532,81 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
 
 /-- The comparison between the image of a tensor word under a strong monoidal functor `F` out of
 the free monoidal category and the word interpreted on the images of the generating objects,
-built from the tensorators and the unit comparison of `F`. -/
-def mapWordIso (F : S.FreeMonoidal ⥤ D) [F.Monoidal] :
-    ∀ X : FreeMonoidalCategory S.Obj, F.obj ⟨X⟩ ≅ projectObj (fun a ↦ F.obj (of a)) X
-  | .of _ => Iso.refl _
-  | .unit => (Functor.Monoidal.εIso F).symm
-  | .tensor X Y => (Functor.Monoidal.μIso F ⟨X⟩ ⟨Y⟩).symm ≪≫ (mapWordIso F X ⊗ᵢ mapWordIso F Y)
+built from `FreeMonoidalCategory.projectObjMapIso`. -/
+def mapWordIso (F : S.FreeMonoidal ⥤ D) [F.Monoidal] (X : FreeMonoidalCategory S.Obj) :
+    F.obj ⟨X⟩ ≅ projectObj (fun a ↦ F.obj (of a)) X :=
+  F.mapIso (eqToIso (projectObj_of X).symm) ≪≫ projectObjMapIso F of X
 
 section Computation
 
 variable (F : S.FreeMonoidal ⥤ D) [F.Monoidal]
 
 @[simp]
-theorem mapWordIso_of (a : S.Obj) : mapWordIso F (.of a) = Iso.refl (F.obj (of a)) :=
-  (rfl)
+theorem mapWordIso_of (a : S.Obj) : mapWordIso F (.of a) = Iso.refl (F.obj (of a)) := by
+  ext
+  rw [mapWordIso, Iso.trans_hom, projectObjMapIso_of, Functor.mapIso_hom, eqToIso.hom,
+    Iso.refl_hom]
+  -- `projectObj of (.of a)` is `of a` by definition, so `eqToHom_refl` applies.
+  exact (Category.comp_id _).trans
+    ((congrArg F.map (eqToHom_refl (of a) rfl)).trans (F.map_id _))
 
 @[simp]
 theorem mapWordIso_tensorUnit_hom :
-    (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).hom = η F :=
-  (rfl)
+    (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).hom = η F := by
+  simp only [mapWordIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
+    projectObjMapIso_tensorUnit_hom]
+  -- `projectObj of (𝟙_ _)` is `𝟙_ S.FreeMonoidal` by definition.
+  exact (congrArg (fun x ↦ F.map x ≫ η F) (eqToHom_refl (𝟙_ S.FreeMonoidal) rfl)).trans
+    ((congrArg (· ≫ η F) (F.map_id _)).trans (Category.id_comp _))
 
 @[simp]
 theorem mapWordIso_tensor_hom (X Y : FreeMonoidalCategory S.Obj) :
     (mapWordIso F (X ⊗ Y)).hom =
-      δ F ⟨X⟩ ⟨Y⟩ ≫ ((mapWordIso F X).hom ⊗ₘ (mapWordIso F Y).hom) :=
-  (rfl)
+      δ F ⟨X⟩ ⟨Y⟩ ≫ ((mapWordIso F X).hom ⊗ₘ (mapWordIso F Y).hom) := by
+  have h : eqToHom (projectObj_of (S := S) (X ⊗ Y)).symm =
+      eqToHom (projectObj_of X).symm ⊗ₘ eqToHom (projectObj_of Y).symm := by
+    rw [MonoidalCategory.tensorHom_def, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
+    rfl
+  have key :
+      F.map (eqToHom (projectObj_of (S := S) X).symm ⊗ₘ eqToHom (projectObj_of Y).symm) ≫
+          δ F (projectObj of X) (projectObj of Y) ≫
+            ((projectObjMapIso F of X).hom ⊗ₘ (projectObjMapIso F of Y).hom) =
+        δ F ⟨X⟩ ⟨Y⟩ ≫
+          ((F.map (eqToHom (projectObj_of X).symm) ≫ (projectObjMapIso F of X).hom) ⊗ₘ
+            (F.map (eqToHom (projectObj_of Y).symm) ≫ (projectObjMapIso F of Y).hom)) := by
+    rw [← δ_natural_assoc, MonoidalCategory.tensorHom_comp_tensorHom]
+  simp only [mapWordIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
+    projectObjMapIso_tensor_hom]
+  exact (congrArg (· ≫ _) (congrArg F.map h)).trans key
 
 @[simp]
 theorem mapWordIso_tensorUnit_inv :
-    (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).inv = ε F :=
-  (rfl)
+    (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).inv = ε F := by
+  simp only [mapWordIso, Iso.trans_inv, Functor.mapIso_inv, eqToIso.inv,
+    projectObjMapIso_tensorUnit_inv]
+  -- `projectObj of (𝟙_ _)` is `𝟙_ S.FreeMonoidal` by definition.
+  exact (congrArg (fun x ↦ ε F ≫ F.map x) (eqToHom_refl (𝟙_ S.FreeMonoidal) rfl)).trans
+    ((congrArg (ε F ≫ ·) (F.map_id _)).trans (Category.comp_id _))
 
 @[simp]
 theorem mapWordIso_tensor_inv (X Y : FreeMonoidalCategory S.Obj) :
     (mapWordIso F (X ⊗ Y)).inv =
-      ((mapWordIso F X).inv ⊗ₘ (mapWordIso F Y).inv) ≫ μ F ⟨X⟩ ⟨Y⟩ :=
-  (rfl)
+      ((mapWordIso F X).inv ⊗ₘ (mapWordIso F Y).inv) ≫ μ F ⟨X⟩ ⟨Y⟩ := by
+  have h : eqToHom (projectObj_of (S := S) (X ⊗ Y)) =
+      eqToHom (projectObj_of X) ⊗ₘ eqToHom (projectObj_of Y) := by
+    rw [MonoidalCategory.tensorHom_def, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
+    rfl
+  have key :
+      (((projectObjMapIso F of X).inv ⊗ₘ (projectObjMapIso F of Y).inv) ≫
+          μ F (projectObj of X) (projectObj of Y)) ≫
+            F.map (eqToHom (projectObj_of (S := S) X) ⊗ₘ eqToHom (projectObj_of Y)) =
+        (((projectObjMapIso F of X).inv ≫ F.map (eqToHom (projectObj_of X))) ⊗ₘ
+          ((projectObjMapIso F of Y).inv ≫ F.map (eqToHom (projectObj_of Y)))) ≫
+            μ F ⟨X⟩ ⟨Y⟩ := by
+    rw [Category.assoc, ← μ_natural, ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom]
+  simp only [mapWordIso, Iso.trans_inv, Functor.mapIso_inv, eqToIso.inv,
+    projectObjMapIso_tensor_inv]
+  exact (congrArg (_ ≫ ·) (congrArg F.map h)).trans key
 
 end Computation
 
@@ -579,8 +618,8 @@ theorem mapWordIso_lift (fo : S.Obj → D)
     (X : FreeMonoidalCategory S.Obj) : mapWordIso (lift fo fc) X = Iso.refl (projectObj fo X) := by
   ext
   induction X with
-  | of a => rfl
-  | unit => rfl
+  | of a => exact congrArg Iso.hom (mapWordIso_of (lift fo fc) a)
+  | unit => exact (mapWordIso_tensorUnit_hom (lift fo fc)).trans (lift_η fo fc)
   | tensor X Y hX hY =>
     refine (mapWordIso_tensor_hom (lift fo fc) X Y).trans ?_
     rw [hX, hY, Iso.refl_hom, Iso.refl_hom]
@@ -588,22 +627,29 @@ theorem mapWordIso_lift (fo : S.Obj → D)
     -- only definitionally equal to `projectObj fo X ⊗ projectObj fo Y`, so `rw` cannot use it.
     exact (Category.id_comp _).trans (id_tensorHom_id _ _)
 
+/-- For a composite of strong monoidal functors `G ⋙ F`, the comparison `mapWordIso` is the image
+under `F` of the comparison of `G` followed by the comparison `projectObjMapIso F` of `F`. -/
+theorem mapWordIso_comp {E : Type u''} [Category.{v''} E] [MonoidalCategory E]
+    (G : S.FreeMonoidal ⥤ D) [G.Monoidal] (F : D ⥤ E) [F.Monoidal]
+    (X : FreeMonoidalCategory S.Obj) :
+    mapWordIso (G ⋙ F) X =
+      F.mapIso (mapWordIso G X) ≪≫ projectObjMapIso F (fun a ↦ G.obj (of a)) X := by
+  simp only [mapWordIso, projectObjMapIso_comp, Functor.mapIso_trans, Iso.trans_assoc]
+  -- `(G ⋙ F).mapIso` is `F.mapIso ∘ G.mapIso` by definition.
+  rfl
+
 /-- For the composite of the strong monoidal functor `lift fo fc` with a strong monoidal functor
 `F`, the comparison `mapWordIso` is the comparison `projectObjMapIso F fo` of `F`. -/
+@[simp]
 theorem mapWordIso_lift_comp {E : Type u''} [Category.{v''} E] [MonoidalCategory E] (fo : S.Obj → D)
     (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
     (F : D ⥤ E) [F.Monoidal] (X : FreeMonoidalCategory S.Obj) :
     mapWordIso (lift fo fc ⋙ F) X = projectObjMapIso F fo X := by
+  refine (mapWordIso_comp (lift fo fc) F X).trans ?_
   ext
-  induction X with
-  | of a => rfl
-  | unit => exact (congrArg (· ≫ η F) (F.map_id _)).trans (Category.id_comp _)
-  | tensor X Y hX hY =>
-    refine (mapWordIso_tensor_hom (lift fo fc ⋙ F) X Y).trans ?_
-    rw [hX, hY, Functor.OplaxMonoidal.comp_δ]
-    -- The tensorator of `lift fo fc` is the identity (`lift_δ`), but its source and target are
-    -- only definitionally equal to `projectObj fo X ⊗ projectObj fo Y`, so `rw` cannot use it.
-    exact congrArg (· ≫ _) ((congrArg (· ≫ _) (F.map_id _)).trans (Category.id_comp _))
+  rw [Iso.trans_hom, Functor.mapIso_hom, mapWordIso_lift, Iso.refl_hom]
+  -- `fun a ↦ (lift fo fc).obj (of a)` is `fo` by definition, so `simp` cannot cancel the identity.
+  exact (congrArg (· ≫ _) (F.map_id (projectObj fo X))).trans (Category.id_comp _)
 
 end MapWordIso
 
@@ -842,6 +888,7 @@ theorem wordIso_lift_refl (F : S.FreeMonoidal ⥤ D) [F.Monoidal]
 /-- From the composite of a lift with a strong monoidal functor `F` to a lift of the images under
 `F` of the generating objects, `wordIso` of the identities is the comparison
 `projectObjMapIso F`. -/
+@[simp]
 theorem wordIso_lift_comp_lift {E : Type u''} [Category.{v''} E] [MonoidalCategory E]
     {fo : S.Obj → D} (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
     (F : D ⥤ E) [F.Monoidal]
