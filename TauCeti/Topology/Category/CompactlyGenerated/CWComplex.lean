@@ -34,12 +34,13 @@ since its projections meet only finitely many cells of `C` and of `D`
 continuous for the finer topology because closed balls are compact Hausdorff.
 
 The diagonal `x ↦ (x, x)` of a compactly generated subset `C`, in particular of a Hausdorff CW
-complex, is continuous as a map `C → k(C × C)` (`TauCeti.kelleyProdDiag`). A cellular map into the
-Kelley product sends the `(< n)`-skeleton of its domain into the product-cell filtration
-`⋃_{p + q < n} skeleton C p ×ˢ skeleton D q`
-(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`), and its `m`-skeleton into
+complex, is continuous as a map `C → k(C × C)` (`TauCeti.kelleyProdDiag`). It is in general not
+cellular, but by the cellular approximation theorem (`TauCeti.exists_isCellular_homotopic`) it is
+homotopic to a cellular map. A cellular map into the Kelley product sends the `(< n)`-skeleton of
+its domain into the product-cell filtration `⋃_{p + q < n} skeleton C p ×ˢ skeleton D q`
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeletonLT`), and its `m`-skeleton into
 `⋃_{p + q ≤ m} skeleton C p ×ˢ skeleton D q`
-(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le`).
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`).
 
 ## Main declarations
 
@@ -58,9 +59,9 @@ Kelley product sends the `(< n)`-skeleton of its domain into the product-cell fi
 * `TauCeti.skeletonLT_cwComplexKelleyProd`, `TauCeti.skeleton_cwComplexKelleyProd`: the skeleta of
   the Kelley product are the unions of the products `skeleton C p ×ˢ skeleton D q` with `p + q < n`
   (`p + q ≤ m`).
-* `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`: a cellular map into a Kelley product
+* `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeletonLT`: a cellular map into a Kelley product
   sends the `(< n)`-skeleton into the union of the products of skeleta of dimensions summing to
-  less than `n`, and `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le` sends the
+  less than `n`, and `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton` sends the
   `m`-skeleton into the union of those with `p + q ≤ m`.
 
 ## References
@@ -157,7 +158,14 @@ theorem mem_kelleyProd {p : TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopC
 omit [T2Space X] in
 /-- The diagonal `x ↦ (x, x)` of a subset `C` of `X`, as a map into the product `C ×ˢ C` in the
 compactly generated product `k(X × X)` (`TauCeti.kelleyProd`). It is continuous for the finer
-topology of `k(X × X)` because `C` is compactly generated, as every Hausdorff CW complex is. -/
+topology of `k(X × X)` because `C` is compactly generated, as every Hausdorff CW complex is.
+
+For a CW complex `C`, the product carries the product CW structure `TauCeti.cwComplexKelleyProd`,
+and the diagonal is in general not cellular: it carries an open `n`-cell `e` with `n ≥ 1` into the
+open `2n`-cell `e × e`, which does not meet the `n`-skeleton. By the cellular approximation theorem
+`TauCeti.exists_isCellular_homotopic`, applied to `TopCat.ofHom (kelleyProdDiag C)`, it is
+homotopic to a cellular map `D`, which respects the product-cell filtration
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`). -/
 def kelleyProdDiag (C : Set X) [UCompactlyGeneratedSpace.{u} C] : C(C, kelleyProd.{u} C C) where
   toFun x := ⟨((x : X), (x : X)), mem_kelleyProd.2 ⟨x.property, x.property⟩⟩
   continuous_toFun := by
@@ -292,9 +300,9 @@ variable {X : Type w} [TopologicalSpace X] [T2Space X]
 cellular map from a relative CW complex `C` to the Kelley product `k(C₁ × C₂)` of two CW complexes,
 with its product CW structure. Then `g` sends the `(< n)`-skeleton of `C` into the union of the
 products `skeleton C₁ p ×ˢ skeleton C₂ q` with `p + q < n`. -/
-theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton {D C : Set X} [RelCWComplex C D] {Y Z : Type w}
-    [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y} {C₂ : Set Z}
-    [CWComplex C₁] [CWComplex C₂] {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
+theorem IsCellular.mapsTo_iUnion_kelleyProd_skeletonLT {D C : Set X} [RelCWComplex C D]
+    {Y Z : Type w} [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y}
+    {C₂ : Set Z} [CWComplex C₁] [CWComplex C₂] {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
     (hg : IsCellular C (kelleyProd.{u} C₁ C₂) g) (n : ℕ) :
     MapsTo g {x : C | (x : X) ∈ skeletonLT C n}
       {y : kelleyProd.{u} C₁ C₂ | y.val ∈ ⋃ (p : ℕ) (q : ℕ) (_ : p + q < n),
@@ -309,7 +317,7 @@ theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton {D C : Set X} [RelCWComplex
 form. Let `g` be a cellular map from a relative CW complex `C` to the Kelley product `k(C₁ × C₂)` of
 two CW complexes, with its product CW structure. Then `g` sends the `m`-skeleton of `C` into the
 union of the products `skeleton C₁ p ×ˢ skeleton C₂ q` with `p + q ≤ m`. -/
-theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le {D C : Set X} [RelCWComplex C D]
+theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton {D C : Set X} [RelCWComplex C D]
     {Y Z : Type w} [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y}
     {C₂ : Set Z} [CWComplex C₁] [CWComplex C₂]
     {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
