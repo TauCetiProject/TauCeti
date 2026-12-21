@@ -78,21 +78,23 @@ theorem basicOpen_def (U : S.Opens) (e : Γ(E, U)) :
 theorem basicOpen_le (U : S.Opens) (e : Γ(E, U)) : basicOpen S E U e ≤ projection S E ⁻¹ᵁ U :=
   Scheme.Modules.nonvanishingLocus_le _
 
-/-- **Tautological sections restrict.** Restricting `τ(e)` from `π⁻¹ U` to `π⁻¹ U'`, for
-`U' ≤ U`, gives the tautological section of the restriction of `e` to `U'`. -/
-theorem tautologicalSection_res {U U' : S.Opens} (h : U' ≤ U) (e : Γ(E, U)) :
-    (twistingSheaf S E 1).obj.presheaf.map (homOfLE ((projection S E).preimage_mono h)).op
+/-- **Tautological sections restrict.** Restricting `τ(e)` from `π⁻¹ U` to `π⁻¹ U'`, along an
+inclusion `U' ⟶ U`, gives the tautological section of the restriction of `e` to `U'`. -/
+@[simp]
+theorem tautologicalSection_res {U U' : S.Opens} (i : U' ⟶ U) (e : Γ(E, U)) :
+    (twistingSheaf S E 1).obj.presheaf.map
+        ((TopologicalSpace.Opens.map (projection S E).base).map i).op
         (tautologicalSection S E U e) =
-      tautologicalSection S E U' (E.presheaf.map (homOfLE h).op e) := by
+      tautologicalSection S E U' (E.presheaf.map i.op e) := by
   rw [tautologicalSection_def, tautologicalSection_def, ← Scheme.Modules.Hom.naturality_apply]
   exact congrArg ((universalQuotient S E).app _)
-    (Scheme.Hom.pullbackSections_restrict _ _ _ (homOfLE h) e)
+    (Scheme.Hom.pullbackSections_restrict _ _ _ i e)
 
-/-- **Standard opens restrict.** The standard open of the restriction of `e` to `U' ≤ U` is the
-part of `D₊(e)` lying over `U'`. -/
-theorem basicOpen_res {U U' : S.Opens} (h : U' ≤ U) (e : Γ(E, U)) :
-    basicOpen S E U' (E.presheaf.map (homOfLE h).op e) =
-      projection S E ⁻¹ᵁ U' ⊓ basicOpen S E U e := by
+/-- **Standard opens restrict.** The standard open of the restriction of `e` to `U'`, along an
+inclusion `U' ⟶ U`, is the part of `D₊(e)` lying over `U'`. -/
+@[simp]
+theorem basicOpen_res {U U' : S.Opens} (i : U' ⟶ U) (e : Γ(E, U)) :
+    basicOpen S E U' (E.presheaf.map i.op e) = projection S E ⁻¹ᵁ U' ⊓ basicOpen S E U e := by
   rw [basicOpen_def, ← tautologicalSection_res, Scheme.Modules.nonvanishingLocus_map,
     basicOpen_def]
 
