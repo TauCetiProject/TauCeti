@@ -186,9 +186,7 @@ theorem pullbackMetricCoeff_comp_eq_coordinatePullback {m : ℕ}
     rw [NormedSpace.fromTangentSpace_symm_apply] at hcomp
     rw [hcomp, L.apply_eq_sum_single]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hJ : fderiv ℝ ψ x (EuclideanSpace.single p 1) k = J k p := by
-      simpa [J] using Matrix.toEuclideanLin_apply_single_apply J p k 1
-    simp [L, hJ, NormedSpace.fromTangentSpace_symm_apply]
+    simp [L, J, Matrix.toEuclideanLin_symm_apply, NormedSpace.fromTangentSpace_symm_apply]
   rw [pullbackMetricCoeff_def, funext hvec, Matrix.gram_sum_smul,
     coordinatePullback_eq_transpose_mul_mul]
   have hconj : J.transpose.map (starRingEnd ℝ) = J.transpose := by ext; simp
