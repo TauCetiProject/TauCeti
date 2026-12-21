@@ -74,8 +74,9 @@ and along all four free ends
 Read through the identity or through `ψ_{Lₖ}`, the free ends are Floer half-cylinders of fixed end
 data for every neck length, so their chains and trees are those of ends read through affine maps
 (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realChart_add_mul`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels`), and one extraction serves
-the four ends (`TauCeti.extraction_forall_of_finite`).
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels`). One extraction serves
+the two free ends of the receiving pair of pants (`TauCeti.extraction_forall_of_finite`), and a
+further extraction from that subsequence serves the inputs of the inserted pair of pants.
 
 The comparison of the chains along the free ends with the limits of the solutions on the two
 pieces, whose end orbits start the chains

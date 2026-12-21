@@ -197,6 +197,84 @@ private theorem nonneg_and_lintegral_floerEnergyDensity_le_capping (hω : ω.IsN
   rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
   exact (lintegral_mono_set fun _ h ↦ (mem_thricePuncturedSphereReal_iff.1 h).1).trans (hEl k)
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **Solutions of the capping family on the plumbed spheres.** Solutions `uₖ` of the capping family
+on `S₀` for neck lengths `Lₖ ∈ C ⊆ (4, ∞)`, whose loops converge along both ends `q ≠ 1` to
+one-periodic orbits `x_q` of `Hb q`, restrict to solutions on the plumbed four-punctured spheres,
+with nonnegative neck lengths. In the positive end charts `φ'_q` their structures are `J_q(±t)`
+beyond the height `T₀`, and their loops converge, after applying `e`, to the orbits `t ↦ x_q(±t)`
+of the end Hamiltonians `H'_q`. -/
+private theorem nonneg_and_eq_and_contMDiffOn_and_isComplexLinearMap_and_mem_and_tendsto_capping
+    (he : Continuous e) {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {C : Set ℝ} (hC₄ : C ⊆ Ioi 4)
+    (hJe : ∀ L ∈ C, ∀ q s t x, T₀ ≤ s → J L (endChart q (q.endSign * s, t)) x = Jq q t x)
+    {L : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {x : Puncture → ℝ → M} (hLC : ∀ k, L k ∈ C)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 0})
+    (hfl : ∀ k z, equivRealProdCLM.symm z ≠ 0 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (L k) z (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap)
+    (hx : ∀ q, q ≠ one → x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 1)
+    (hux : ∀ q, q ≠ one → ∀ k t,
+      Tendsto (fun s ↦ u k (endChart q (q.endSign * s, t))) atTop (𝓝 (x q t))) :
+    (∀ k, 0 ≤ L k) ∧
+      (∀ (q : {q // q ≠ one}) k s t y, T₀ ≤ s →
+        J (L k) (positiveEndChart q (s, t)) y = Jq q ((q : Puncture).endSign * t) y) ∧
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | (equivRealProdCLM.symm z ≠ 0 ∧
+        equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ one.plumbingMap (L k) 1}) ∧
+      (∀ k, ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
+          equivRealProdCLM.symm z ≠ one.plumbingMap (L k) 1},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (L k) z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (u k) z).toLinearMap) ∧
+      (∀ q : {q // q ≠ one}, (fun t ↦ x q ((q : Puncture).endSign * t)) ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1) ∧
+      ∀ (q : {q // q ≠ one}) k, Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (x q ((q : Puncture).endSign * 0)))) :=
+  ⟨fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num),
+    fun q k s t y hs ↦ by rw [positiveEndChart_mk]; exact hJe _ (hLC k) q s _ y hs,
+    fun k ↦ (hu k).mono fun _ hz ↦ hz.1.1, fun k z hz ↦ hfl k z hz.1.1,
+    fun q ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
+      (by simpa only [endSign_mul_endSign_mul] using hx q q.property), fun ⟨q, hq⟩ k ↦ by
+      simpa [positiveEndChart_mk, comp_def] using (he.tendsto _).comp (hux q hq k 0)⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **A chain along an end of the capping family starts at the end orbit of the limit.** Let maps
+`uₙ` converge pointwise on `S₀ \ Z`, for a finite set `Z`, to a map `v` whose loops along the end
+`q` converge to a one-periodic orbit of `Hb q`. If `γ₀` is the end orbit, read in the positive end
+chart `φ'_q`, of every limit of the `uₙ` along the end along every subsequence, then the loops
+`t ↦ v(φ'_q(s, t))` converge to `γ₀` as `s → ∞`, pointwise in `M` and uniformly after applying
+`e`. -/
+private theorem tendstoUniformly_and_tendsto_positiveEndChart_capping (he : Continuous e)
+    {q : Puncture} {u : ℕ → ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hpt : ∀ z ∈ {z | equivRealProdCLM.symm z ≠ 0} \ ↑Z,
+      Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    (hend : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (χ n) (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃y : ℝ → M⦄,
+      y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ₀ = y) :
+    TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ₀ t)) := by
+  obtain ⟨y, hy, hyu, hyp⟩ := hend
+  exact tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he q
+    (fun z hz ↦ hpt z ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).1, hz.2⟩) hy hyu hyp
+    fun g hg x hx hgx ↦ hbase strictMono_id (g := g ∘ positiveEndChart q) hg hx hgx
+
 /-- **The chains of levels along the two ends, for every limit on `S₀`.** Let `ω`, `Hb`, `K_L`,
 `J_L`, `C`, `W`, `T₀`, `J_q` and `e` be as in
 `exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_capping`, with the
@@ -307,22 +385,15 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_cap
     (fun k ↦ (hu k).of_le (by exact_mod_cast le_top)) hfl hux hAr hA
   -- The solutions restrict from `S₀` to the plumbed spheres. In the positive end charts, the
   -- asymptotic orbits are `t ↦ x_q(±t)`.
-  obtain ⟨φ, hφ, hch⟩ := hlev (T₀ := T₀) (J := fun k ↦ J (L k))
-    (x := fun q t ↦ x q ((q : Puncture).endSign * t))
-    (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num))
-    (fun q k s t y hs ↦ by rw [positiveEndChart_mk]; exact hJe _ (hLC k) q s _ y hs)
-    (fun k ↦ (hu k).mono fun _ hz ↦ hz.1.1) (fun k z hz ↦ hfl k z hz.1.1) hE0 hEl
-    (fun q ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
-      (by simpa only [endSign_mul_endSign_mul] using hx q q.property)) fun ⟨q, hq⟩ k ↦ by
-      simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
+  obtain ⟨hL, hJe', hu', hfl', hx', hux'⟩ :=
+    nonneg_and_eq_and_contMDiffOn_and_isComplexLinearMap_and_mem_and_tendsto_capping
+      he.continuous hC₄ hJe hLC hu hfl hx hux
+  obtain ⟨φ, hφ, hch⟩ := hlev hL hJe' hu' hfl' hE0 hEl hx' hux'
   refine ⟨φ, hφ, fun ψ hψ Z v hpt hend q hq ↦ ?_⟩
   obtain ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγN, hγ, hw, hbase⟩ := hch ⟨q, hq⟩ hψ
-  obtain ⟨y, hy, hyu, hyp⟩ := hend q hq
   -- The chain starts at the end orbit of `v`, a limit of the solutions on `S \ Z ⊆ S₀ \ Z`.
   exact ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγN, hγ, hw,
-    tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he.continuous q
-      (fun z hz ↦ hpt z ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).1, hz.2⟩) hy hyu hyp
-      fun g hg x hx hgx ↦ hbase strictMono_id (g := g ∘ positiveEndChart q) hg hx hgx⟩
+    tendstoUniformly_and_tendsto_positiveEndChart_capping he.continuous hpt (hend q hq) hbase⟩
 
 /-- **The chains of levels along the two ends, with bubble trees on the levels, for every limit on
 `S₀`.** Let `ω`, `Hb`, `K_L`, `J_L`, `C`, `W`, `T₀`, `J_q` and `e` be as in
@@ -452,23 +523,16 @@ private theorem
     (fun k ↦ (hu k).of_le (by exact_mod_cast le_top)) hfl hux hAr hA
   -- The solutions restrict from `S₀` to the plumbed spheres. In the positive end charts, the
   -- asymptotic orbits are `t ↦ x_q(±t)`.
-  obtain ⟨φ, hφ, hch⟩ := hlev (T₀ := T₀) (J := fun k ↦ J (L k))
-    (x := fun q t ↦ x q ((q : Puncture).endSign * t))
-    (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num))
-    (fun q k s t y hs ↦ by rw [positiveEndChart_mk]; exact hJe _ (hLC k) q s _ y hs)
-    (fun k ↦ (hu k).mono fun _ hz ↦ hz.1.1) (fun k z hz ↦ hfl k z hz.1.1) hE0 hEl
-    (fun q ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
-      (by simpa only [endSign_mul_endSign_mul] using hx q q.property)) fun ⟨q, hq⟩ k ↦ by
-      simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
+  obtain ⟨hL, hJe', hu', hfl', hx', hux'⟩ :=
+    nonneg_and_eq_and_contMDiffOn_and_isComplexLinearMap_and_mem_and_tendsto_capping
+      he.continuous hC₄ hJe hLC hu hfl hx hux
+  obtain ⟨φ, hφ, hch⟩ := hlev hL hJe' hu' hfl' hE0 hEl hx' hux'
   refine ⟨φ, hφ, fun ψ hψ Z v hpt hend q hq ↦ ?_⟩
   obtain ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγN, hγ, hw, hbase⟩ :=
     hch ⟨q, hq⟩ hψ
-  obtain ⟨y, hy, hyu, hyp⟩ := hend q hq
   -- The chain starts at the end orbit of `v`, a limit of the solutions on `S \ Z ⊆ S₀ \ Z`.
   exact ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγN, hγ, hw,
-    tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he.continuous q
-      (fun z hz ↦ hpt z ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).1, hz.2⟩) hy hyu hyp
-      fun g hg x hx hgx ↦ hbase strictMono_id (g := g ∘ positiveEndChart q) hg hx hgx⟩
+    tendstoUniformly_and_tendsto_positiveEndChart_capping he.continuous hpt (hend q hq) hbase⟩
 
 
 /-- **Solutions of the capping family converge to a broken configuration.** Let `ω` be a
