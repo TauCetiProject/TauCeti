@@ -27,6 +27,8 @@ global continuity is unnecessary for this inclusion. Two continuous functions th
 everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
 Likewise, an almost everywhere monovariance of two continuous observables of a random variable
 holds pointwise on the support of its law.
+In a partially ordered T₁ space, concentration on `[a, b]` forces `a < b` whenever the support
+contains two distinct points.
 
 ## Main results
 
@@ -34,6 +36,8 @@ holds pointwise on the support of its law.
   membership is equivalent to positive singleton mass.
 * `MeasureTheory.Measure.support_eq_setOf_singleton_ne_zero` — on a discrete space, the support
   consists exactly of the points with nonzero singleton mass.
+* `Set.Nontrivial.lt_of_ae_mem_Icc` — strict order of the endpoints of an interval carrying a
+  measure with nontrivial support in a partially ordered T₁ space.
 * `MeasureTheory.Measure.support_smul_measure` — multiplying a measure by a nonzero scalar
   preserves its support.
 * `MeasureTheory.Measure.support_restrict_of_isOpen` — restricting a measure positive on
@@ -95,6 +99,16 @@ theorem support_eq_setOf_singleton_ne_zero {X : Type*} [TopologicalSpace X]
     μ.support = {x | μ {x} ≠ 0} :=
   Set.ext fun _ ↦
     (mem_support_iff_measure_singleton_pos (isOpen_discrete _)).trans pos_iff_ne_zero
+
+/-- In a partially ordered T₁ space, if a measure with two distinct support points is concentrated
+on `[a, b]`, then `a < b`. No compatibility between the order and topology is required. -/
+theorem _root_.Set.Nontrivial.lt_of_ae_mem_Icc {α : Type*} [PartialOrder α] [TopologicalSpace α]
+    [T1Space α] [MeasurableSpace α] {μ : Measure α} {a b : α} (hs : μ.support.Nontrivial)
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) : a < b := by
+  have hI := hs.mono (support_subset_of_isClosed isClosed_closure
+    (hab.mono fun _ hx ↦ subset_closure hx))
+  exact lt_of_le_not_ge (nonempty_Icc.mp hI.nonempty.of_closure) fun hba ↦
+    hI.not_subsingleton (subsingleton_Icc_of_ge hba).closure
 
 /-- The support of a finite product of sigma-finite measures is the product of their supports.
 No compatibility between the topologies and measurable structures is needed. -/
