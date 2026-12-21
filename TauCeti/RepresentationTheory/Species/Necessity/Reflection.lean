@@ -30,12 +30,6 @@ variable {D : Type u} {E : Type w} [DivisionRing D] [DivisionRing E]
     {F : FGModuleCat.{u} D ⥤ FGModuleCat.{w} E} [F.Additive]
     {G : FGModuleCat.{w} E ⥤ FGModuleCat.{u} D} [G.Additive] {a : ℕ}
 
-/-- Away from the sink simple the source coordinate is positive. -/
-theorem fst_pos_of_ne_sink {v : ℤ × ℤ} (hv : v ∈ indecomposableVectors F)
-    (hne : v ≠ (0, 1)) : 0 < v.1 :=
-  lt_of_le_of_ne (nonneg_of_mem_indecomposableVectors hv).1
-    fun e ↦ hne (eq_sink_of_fst_eq_zero hv e.symm)
-
 /-- The sink simple has index zero among the indecomposable dimension vectors. -/
 @[simp] theorem branchIndex_sink_indecomposableVectors :
     branchIndex (indecomposableVectors F) (0, 1) = 0 :=

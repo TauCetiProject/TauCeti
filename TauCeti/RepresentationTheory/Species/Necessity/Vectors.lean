@@ -106,6 +106,12 @@ theorem eq_sink_of_fst_eq_zero (hv : v ∈ indecomposableVectors F) (h : v.1 = 0
   exact hX.1 ((Comma.isZero_iff _).mpr
     ⟨hz, IsZero.of_epi_eq_zero X.hom ((F.map_isZero hz).eq_of_src _ _)⟩)
 
+/-- Away from the sink simple the source coordinate is positive. -/
+theorem fst_pos_of_ne_sink {v : ℤ × ℤ} (hv : v ∈ indecomposableVectors F)
+    (hne : v ≠ (0, 1)) : 0 < v.1 :=
+  lt_of_le_of_ne (nonneg_of_mem_indecomposableVectors hv).1
+    fun e ↦ hne (eq_sink_of_fst_eq_zero hv e.symm)
+
 /-- An indecomposable supported at the source has dimension one there. -/
 theorem eq_source_of_snd_eq_zero (hv : v ∈ indecomposableVectors F) (h : v.2 = 0) :
     v = (1, 0) := by

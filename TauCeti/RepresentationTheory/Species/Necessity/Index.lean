@@ -28,6 +28,15 @@ namespace TauCeti.Species.IsReflectionSequence
 variable {D E : Type u} [DivisionRing D] [DivisionRing E]
     {F : FGModuleCat.{u} D ⥤ FGModuleCat.{u} E} [F.Additive] {l : List ℕ}
 
+/-- For a dimension sequence, the indecomposable dimension vectors are exactly its branches. -/
+theorem indecomposableVectors_eq_branchSystem (h : IsReflectionSequence F l)
+    (hl : IsDimensionSequence l) : indecomposableVectors F = branchSystem l := by
+  ext v
+  rw [mem_indecomposableVectors_iff, Finset.mem_coe]
+  refine ⟨?_, h.exists_indecomposable hl⟩
+  rintro ⟨X, hX, rfl⟩
+  exact h.dimensionVector_mem_branchSystem hl hX
+
 /-- The branch index is the number of reflections needed to reach the sink simple,
 provided the list records sufficiently many adjunctions. -/
 theorem sinkReflections_take_branchIndex (h : IsReflectionSequence F l)

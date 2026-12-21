@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Species.Necessity.Criterion
+public import TauCeti.RepresentationTheory.Species.BranchReflection
 public import TauCeti.RepresentationTheory.Species.Necessity.Index
 
 /-!
