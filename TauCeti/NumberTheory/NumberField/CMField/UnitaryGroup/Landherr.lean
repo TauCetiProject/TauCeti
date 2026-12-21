@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.Landherr
@@ -103,5 +103,16 @@ theorem exists_star_mul_gram_mul_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
   obtain ⟨a, ha⟩ := h_diag V
   obtain ⟨b, hb⟩ := h_diag W
   exact ⟨a * b⁻¹, Units.star_mul_inv_mul_eq_of_star_mul_mul_eq ha hb⟩
+
+/-- For two hermitian spaces `V`, `W` of the same signs `s` over a CM field containing primitive
+fourth and seventh roots of unity, there is `g ∈ G(s)` carrying the rational vectors `Λ_V` into
+`Λ_W`. -/
+theorem exists_mapsTo_rationalVectors {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (V W : FramedHermitianSpace E s) :
+    ∃ g : adelicUnitaryGroup E s,
+      Set.MapsTo (g • ·) (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
+        W.rationalVectors.range := by
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ W V
+  exact exists_mapsTo_rationalVectors_of_star_mul_gram_mul_eq ha
 
 end TauCeti.FramedHermitianSpace
