@@ -1167,6 +1167,31 @@ theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
     sqrtUnit (sq_pos_of_pos hq) = q :=
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
 
+/-- For a nonzero weight, the weighted modulus of two numbers is positive if their unweighted
+modulus is. -/
+theorem sqrt_weighted_pos {a p q : ℝ} (ha : a ≠ 0) (h : 0 < √(p ^ 2 + q ^ 2)) :
+    0 < √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  refine Real.sqrt_pos.mpr ?_
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hq : 0 < q ^ 2 := by simpa using h
+    positivity
+  · positivity
+
+/-- Each of two numbers is at most their weighted modulus, up to the weight. -/
+theorem abs_le_sqrt_weighted {a : ℝ} (ha : 0 < a) (p q : ℝ) :
+    |p| ≤ √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) / a ∧ |q| ≤ a * √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  constructor
+  · rw [le_div_iff₀' ha]
+    have h : (a * p) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [mul_pow]
+      exact le_add_of_nonneg_right (by positivity)
+    simpa only [abs_mul, abs_of_pos ha] using Real.abs_le_sqrt h
+  · rw [← div_le_iff₀' ha]
+    have h : (q / a) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [div_pow]
+      exact le_add_of_nonneg_left (by positivity)
+    simpa only [abs_div, abs_of_pos ha] using Real.abs_le_sqrt h
+
 end Real
 
 namespace ENNReal

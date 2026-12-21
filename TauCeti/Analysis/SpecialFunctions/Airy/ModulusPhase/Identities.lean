@@ -38,7 +38,7 @@ and 9.8.15–9.8.19 for the moduli and phases.
 * `TauCeti.exists_int_airyPhase_eq_arctan_add`,
   `TauCeti.exists_int_airyDerivPhase_eq_arctan_add`: `θ = arctan (Ai/Bi) + mπ` where
   `Bi ≠ 0`, and `φ = arctan (Ai′/Bi′) + mπ` where `Bi′ ≠ 0` (DLMF 9.8.4, 9.8.8).
-* `TauCeti.airyPhase_pos`: `θ > 0` on `ℝ`.
+* `Real.airyPhase_pos`: `θ > 0` on `ℝ`.
 * `TauCeti.airyModulus_mul_airyDerivModulus_mul_sin_sub`: `M N sin (θ − φ) = 1/π`
   (DLMF 9.8.13); `TauCeti.airyModulus_mul_airyDerivModulus_mul_cos_sub`:
   `M N cos (θ − φ) = M M′`.
@@ -180,14 +180,14 @@ theorem exists_int_airyDerivPhase_eq_arctan_add {x : ℝ} (hx : deriv Real.airyB
   rw [deriv_real_airyBi_eq_derivModulus_mul_cos, h, mul_zero]
 
 /-- `θ(x) > 0` for every real `x`. -/
-theorem airyPhase_pos (x : ℝ) : 0 < Real.airyPhase x := by
-  -- Otherwise `θ` vanishes at some `y ≥ 0`, since `θ(0) = π/6 > 0`, and so does `Ai = M sin θ`.
-  by_contra! h
+theorem _root_.Real.airyPhase_pos (x : ℝ) : 0 < Real.airyPhase x := by
   have h0 : 0 < Real.airyPhase 0 := by rw [airyPhase_zero]; positivity
-  have hx : 0 ≤ x := (strictAnti_airyPhase.lt_iff_gt.mp (h.trans_lt h0)).le
-  obtain ⟨y, hy, hy0⟩ := intermediate_value_Icc' hx
-    differentiable_airyPhase.continuous.continuousOn ⟨h, h0.le⟩
-  refine (Real.airyAi_pos hy.1).ne' ?_
+  rcases le_total x 0 with hx | hx
+  · exact h0.trans_le (strictAnti_airyPhase.antitone hx)
+  refine isPreconnected_Ici.lt_of_ne differentiable_airyPhase.continuous.continuousOn
+    ?_ ⟨0, Set.self_mem_Ici, h0⟩ (Set.mem_Ici.mpr hx)
+  intro y hy hy0
+  refine (Real.airyAi_pos hy).ne' ?_
   rw [real_airyAi_eq_modulus_mul_sin, hy0, Real.sin_zero, mul_zero]
 
 /-! ### Identities between the moduli and the phases -/
