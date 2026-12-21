@@ -327,18 +327,6 @@ private theorem HomRep.le_compl_support_comp {E F G : Meromorphic 𝒟}
   rw [HomRep.comp_bound, compl_support_mul]
   exact le_inf h₁ h₂
 
-private theorem HomRep.restrictOpenHom_comp_hom {E F G : Meromorphic 𝒟}
-    (r₁ : HomRep E F) (r₂ : HomRep F G) {U : X.Opens}
-    (h : U ≤ (r₁.comp r₂).bound.support.compl) :
-    restrictOpenHom h (r₁.comp r₂).hom =
-      restrictOpenHom (h.trans ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left))
-        r₁.hom ≫
-        restrictOpenHom (h.trans ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right))
-          r₂.hom := by
-  rw [HomRep.comp_hom]
-  exact (restrictOpenHom_comp h _ _).trans
-    (congrArg₂ (· ≫ ·) (restrictOpenHom_trans _ h _) (restrictOpenHom_trans _ h _))
-
 /-- Composition of representatives respects `HomRep.Rel`. -/
 lemma HomRep.Rel.comp {E F G : Meromorphic 𝒟}
     {r₁ s₁ : HomRep E F} {r₂ s₂ : HomRep F G} (h₁ : r₁.Rel s₁) (h₂ : r₂.Rel s₂) :
@@ -381,14 +369,6 @@ instance : Category (Meromorphic 𝒟) where
       Category.assoc]
 /-- Construct a meromorphic morphism from a representative. -/
 def mkHom {E F : Meromorphic 𝒟} (r : HomRep E F) : E ⟶ F := Quotient.mk _ r
-/-- Define a function on meromorphic morphisms by a compatible function on representatives. -/
-def liftHom {E F : Meromorphic 𝒟} {α : Sort*} (φ : HomRep E F → α)
-    (hφ : ∀ r s, r.Rel s → φ r = φ s) : (E ⟶ F) → α :=
-  Quotient.lift φ hφ
-
-@[simp] theorem liftHom_mkHom {E F : Meromorphic 𝒟} {α : Sort*} (φ : HomRep E F → α)
-    (hφ : ∀ r s, r.Rel s → φ r = φ s) (r : HomRep E F) :
-    liftHom φ hφ (mkHom r) = φ r := (rfl)
 
 /-- Every meromorphic morphism is the class of a representative. -/
 theorem mkHom_surjective {E F : Meromorphic 𝒟} :
@@ -777,7 +757,7 @@ variable {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
       exact le_rfl
     have hpb := congrArg (pullbackOpenHom h hle) r.horizontal
     rw [pullbackOpenHom_comp, pullbackOpenHom_comp] at hpb
-    have heq := (CommSq.mk hcomm).pullbackOpenHom_pullbackOpenHom_of_commSq
+    have heq := (CommSq.mk hcomm).pullbackOpenHom_pullbackOpenHom
       r.bound.compl_support_mul_comap_le_preimage
       (r.bound.compl_support_comap h).le
       (Scheme.IdealSheafData.compl_support_mul_comap_le_preimage _) hle r.hom
@@ -945,8 +925,15 @@ private lemma mkHom_comp_eq_mkHom_comp_of_restrict {E F G H : Meromorphic 𝒟}
   rw [← mkHom_comp, ← mkHom_comp, mkHom_eq_iff, HomRep.rel_iff_exists]
   refine ⟨K, hK, HomRep.le_compl_support_comp a b ha hb,
     HomRep.le_compl_support_comp c d hc hd, ?_⟩
-  rw [HomRep.restrictOpenHom_comp_hom, HomRep.restrictOpenHom_comp_hom]
-  exact h
+  rw [HomRep.comp_hom, HomRep.comp_hom]
+  -- Use the supplied inclusion proofs, since the composition bounds occur in the morphism types.
+  refine Eq.trans (restrictOpenHom_comp _ _ _) (Eq.trans ?_ (restrictOpenHom_comp _ _ _).symm)
+  have hab := HomRep.le_compl_support_comp a b ha hb
+  have hcd := HomRep.le_compl_support_comp c d hc hd
+  refine (congrArg₂ (· ≫ ·) (restrictOpenHom_trans _ hab a.hom)
+    (restrictOpenHom_trans _ hab b.hom)).trans (h.trans ?_)
+  exact (congrArg₂ (· ≫ ·) (restrictOpenHom_trans _ hcd c.hom)
+    (restrictOpenHom_trans _ hcd d.hom)).symm
 
 section Identity
 
@@ -1103,7 +1090,8 @@ variable {B S S' S'' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (s' : S' ⟶ B)
   (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f)
 
 /-- Base change along a morphism over `B`, with the target structure map supplied explicitly. -/
-def baseChange :
+-- Expose the pullback endpoints used in the composition comparison's component formulas.
+@[expose] def baseChange :
     Meromorphic (PoleClass.relativeOnPullback f s σ hσ) ⥤
       Meromorphic (PoleClass.relativeOnPullback f s' σ hσ) :=
   pullback (Limits.pullback.mapSnd f s s' g hs) (by ext <;> simp)
@@ -1142,16 +1130,6 @@ def baseChangeId :
   congrArg (· ≫ (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).inv.app E)
     (pullbackId_inv_app (PoleClass.relativeOnPullback f s σ hσ) E)
 
-/-- Two successive base changes are the composite of the corresponding pullback functors. -/
-theorem baseChange_comp_baseChange_eq :
-    baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ =
-      pullback (Limits.pullback.mapSnd f s s' g hs) (by ext <;> simp)
-        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ) ⋙
-      pullback (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp)
-        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) :=
-  congrArg₂ (· ⋙ ·) (baseChange_eq_pullback f s s' g hs σ hσ)
-    (baseChange_eq_pullback f s' s'' g' hs' σ hσ)
-
 /-- Pullback along the composite of the two induced maps is base change along the composite. -/
 theorem pullback_mapSnd_comp_mapSnd_eq_baseChange_comp :
     pullback (Limits.pullback.mapSnd f s' s'' g' hs' ≫ Limits.pullback.mapSnd f s s' g hs)
@@ -1167,41 +1145,40 @@ theorem pullback_mapSnd_comp_mapSnd_eq_baseChange_comp :
 def baseChangeComp :
     baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ ≅
       baseChange f s s'' (g' ≫ g) (by rw [Category.assoc, hs, hs']) σ hσ :=
-  eqToIso (baseChange_comp_baseChange_eq f s s' s'' g g' hs hs' σ hσ) ≪≫
-    pullbackComp _ _ _ _ _ _ ≪≫
+  pullbackComp (Limits.pullback.mapSnd f s s' g hs) (Limits.pullback.mapSnd f s' s'' g' hs')
+      (by ext <;> simp) (by ext <;> simp)
+      (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+      (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) ≪≫
     eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp f s s' s'' g g' hs hs' σ hσ)
 
-/-- The composition comparison uses the pullback representative between the two transports. -/
+/-- The composition comparison is represented by the underlying pullback comparison,
+followed by transport to base change along the composite. -/
 @[simp] theorem baseChangeComp_hom_app
     (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
     (baseChangeComp f s s' s'' g g' hs hs' σ hσ).hom.app E =
-      (eqToIso (baseChange_comp_baseChange_eq f s s' s'' g g' hs hs' σ hσ)).hom.app E ≫
-        mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
-          (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
-          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
-          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E) ≫
-        (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
-          f s s' s'' g g' hs hs' σ hσ)).hom.app E :=
-  congrArg (fun m ↦
-    (eqToIso (baseChange_comp_baseChange_eq f s s' s'' g g' hs hs' σ hσ)).hom.app E ≫
-      m ≫ (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
-        f s s' s'' g g' hs hs' σ hσ)).hom.app E)
+      mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
+        (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E) ≫
+      (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
+        f s s' s'' g g' hs hs' σ hσ)).hom.app E :=
+  congrArg (· ≫ (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
+    f s s' s'' g g' hs hs' σ hσ)).hom.app E)
     (pullbackComp_hom_app _ _ _ _ _ _ E)
 
-/-- The inverse composition comparison transports the inverse pullback representative. -/
+/-- The inverse composition comparison applies the inverse transport before the inverse
+pullback comparison. -/
 @[simp] theorem baseChangeComp_inv_app
     (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
     (baseChangeComp f s s' s'' g g' hs hs' σ hσ).inv.app E =
-      ((eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
+      (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
         f s s' s'' g g' hs hs' σ hσ)).inv.app E ≫
-        mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
-          (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
-          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
-          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E).inv) ≫
-        (eqToIso (baseChange_comp_baseChange_eq f s s' s'' g g' hs hs' σ hσ)).inv.app E :=
-  congrArg (fun m ↦ ((eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
-    f s s' s'' g g' hs hs' σ hσ)).inv.app E ≫
-    m) ≫ (eqToIso (baseChange_comp_baseChange_eq f s s' s'' g g' hs hs' σ hσ)).inv.app E)
+      mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
+        (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E).inv :=
+  congrArg ((eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
+    f s s' s'' g g' hs hs' σ hσ)).inv.app E ≫ ·)
     (pullbackComp_inv_app _ _ _ _ _ _ E)
 
 end BaseChange

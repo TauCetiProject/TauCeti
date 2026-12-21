@@ -269,6 +269,36 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_comp_base
   simp only [Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
     Iso.hom_inv_id_app, Functor.comp_obj, Category.comp_id]
 
+/-- Restricting the two equivariant pullbacks to a smaller open and applying the composition
+comparison agrees with equivariant pullback along the composite. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.restrictOpenHom_pullbackOpenHom_equivariant_comp
+    {X Y Z : Scheme.{u}} (p : Y ⟶ X) {q : Z ⟶ Y} {σ : X ⟶ X} {τ : Y ⟶ Y} {ρ : Z ⟶ Z}
+    (sq : CommSq τ p p σ) (sq' : CommSq ρ q q τ)
+    {U : X.Opens} {E : FiniteLocallyFreeSheaf X} {V : Y.Opens} {W W' : Z.Opens}
+    (hp : V ≤ p ⁻¹ᵁ U) (hq : W ≤ q ⁻¹ᵁ V) (hle : W' ≤ W)
+    (f : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback (ι U)).obj ((FiniteLocallyFreeSheaf.pullback σ).obj E)) :
+    restrictOpenHom hle
+        (pullbackOpenHom q hq
+          (pullbackOpenHom p hp f ≫
+            (FiniteLocallyFreeSheaf.pullback (ι V)).map ((pullbackCompIsoOfCommSq sq).inv.app E)) ≫
+          (FiniteLocallyFreeSheaf.pullback (ι W)).map
+            ((pullbackCompIsoOfCommSq sq').inv.app ((FiniteLocallyFreeSheaf.pullback p).obj E))) ≫
+      (FiniteLocallyFreeSheaf.pullback (ι W')).map
+        ((FiniteLocallyFreeSheaf.pullback ρ).map
+          ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E)) =
+    (FiniteLocallyFreeSheaf.pullback (ι W')).map
+        ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E) ≫
+      pullbackOpenHom (q ≫ p) ((hle.trans hq).trans (Set.preimage_mono hp)) f ≫
+      (FiniteLocallyFreeSheaf.pullback (ι W')).map
+        ((pullbackCompIsoOfCommSq (sq'.vert_comp sq)).inv.app E) := by
+  simp only [pullbackOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_comp,
+    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom, Category.assoc]
+  have hcomparison := congrArg ((FiniteLocallyFreeSheaf.pullback (ι W')).map)
+    (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_vert_comp_inv_app sq' sq E)
+  simp only [Functor.map_comp] at hcomparison
+  rw [hcomparison, reassoc_of% (pullbackOpenHom_comp_base p q hp (hle.trans hq) f)]
+
 /-- Pulling an open morphism back along the identity conjugates it by the unit comparison. -/
 lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     pullbackOpenHom (𝟙 X) (V := U) (by simp) f =
@@ -288,7 +318,7 @@ lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U))
 
 
 /-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
-lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom_of_commSq {Y Z W : Scheme.{u}}
+lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Scheme.{u}}
     {p : Y ⟶ X} {q : W ⟶ Y} {r : Z ⟶ X} {s : W ⟶ Z} (sq : CommSq s q r p)
     {U' : Z.Opens} {V : Y.Opens} {V' : W.Opens}
     (hr : U' ≤ r ⁻¹ᵁ U) (hp : V ≤ p ⁻¹ᵁ U) (hq : V' ≤ q ⁻¹ᵁ V) (hs : V' ≤ s ⁻¹ᵁ U')
