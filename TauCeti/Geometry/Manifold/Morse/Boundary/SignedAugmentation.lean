@@ -67,6 +67,19 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `trajectorySign_eq_signBasis`: the sign of a trajectory from a critical point of index `1` to one
   of index `0`, measured against the positive orientation at its end, compares the orientation at
   its start with the direction in which `f` increases along the unstable manifold.
+* `exists_smul_eq_and_unstableFrame_eq`: at a point of the line `W^u(x)` of a critical point `x`
+  of index `1` where `X` does not vanish, the unstable frame sends a nonzero vector to the
+  velocity, and every nonzero vector of the line of coordinates of negative weight is a nonzero
+  multiple of it.
+* `mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one`: at every point of `W^u(x)` other
+  than `x`, `f` changes along the unstable frame of a nonzero vector; the sign of this derivative is
+  the side of the point.
+* `eventually_sign_mvfderiv_unstableFrame_eq`: the side is locally constant along `W^u(x)`.
+* `mem_orbit_of_sign_mvfderiv_unstableFrame_eq`: points of `W^u(x)` on the same side lie on one
+  trajectory.
+* `trajectorySign_eq_signBasis_mul_sign`: the sign of a trajectory from `x` to a critical point of
+  index `0`, measured against the positive orientation at its end, is the sign of the orientation
+  at `x` relative to any basis `C` of the line times the side read with the vector of `C`.
 * `trajectorySign_eq_neg_of_notMem_orbit`: two different trajectories leaving a critical point of
   index `1` carry opposite signs, measured against the orientations of the empty basis at their
   ends.
@@ -317,37 +330,169 @@ theorem trajectorySign_eq_signBasis {p q : M} {φp : MorseChart E f p}
     rw [(C.orientation_eq_or_eq_neg op).resolve_left h, Orientation.signBasis_neg,
       Orientation.signBasis_orientation, Units.val_neg, Units.val_one]
 
+/-! ### The side of a point of a one-dimensional unstable manifold -/
+
+section Side
+
+open Filter Topology
+
+variable {x : M} {φ : MorseChart E f x}
+  (hφ : ∀ y ∈ φ.toChart.source,
+    φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+  (hf : IsMorse 𝓘(ℝ, E) f) (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
+include hφ hf hx
+
+/-- **The frame direction of a point of a one-dimensional unstable manifold.** At a point `y` of
+`W^u(x)` where `X` does not vanish, the unstable frame sends the nonzero vector
+`a = e^T ν(φ (Φ_{-T} y))`, read at a linear backward time `T`, to the velocity `X y`, and every
+nonzero vector `v` of the line of coordinates of negative weight is `κ a` for some `κ ≠ 0`. -/
+theorem exists_smul_eq_and_unstableFrame_eq {y : M} (hy : y ∈ hX.flow.unstableSet x)
+    (hXy : X y ≠ 0) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0) :
+    ∃ T ∈ hX.linearBackwardTimes φ y, ∃ κ : ℝ, κ ≠ 0 ∧
+      κ • (Real.exp T • φ.negativeCoord (φ.toChart (hX.flow (-T) y))) = v ∧
+      hX.unstableFrame φ y (Real.exp T • φ.negativeCoord (φ.toChart (hX.flow (-T) y))) = X y := by
+  obtain ⟨T, hT⟩ := (hX.eventually_mem_linearBackwardTimes hφ hf hy).exists
+  have ha := unstableFrame_exp_smul_negativeCoord hφ hf hy hT
+  have ha0 : Real.exp T • φ.negativeCoord (φ.toChart (hX.flow (-T) y)) ≠ 0 := fun h₀ ↦
+    hXy (by rw [← ha, h₀, map_zero])
+  obtain ⟨κ, hκ⟩ := exists_smul_eq_of_finrank_eq_one (φ.finrank_negativeWeight_fun.trans hx) ha0 v
+  exact ⟨T, hT, κ, fun h₀ ↦ hv (by rw [← hκ, h₀, zero_smul]), hκ, ha⟩
+
 /-- **Different trajectories leave a critical point of index `1` in opposite directions.** If
-`y₁` and `y₂` are points of `W^u(p)` on different orbits, away from the critical points, the
-unstable frames at
-`y₁` and `y₂` send to their velocities two vectors `a₁ ≠ 0` and `a₂ = κ a₁` with `κ < 0`. -/
-private theorem exists_unstableFrame_eq_of_morseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
-    {φp : MorseChart E f p}
-    (hφp : ∀ y ∈ φp.toChart.source,
-      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
-        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) {y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.unstableSet p)
-    (hy₂ : y₂ ∈ hX.flow.unstableSet p) (hX₁ : X y₁ ≠ 0) (hX₂ : X y₂ ≠ 0)
-    (hne : y₂ ∉ hX.flow.orbit y₁) :
-    ∃ a₁ a₂ : {i // φp.weight i < 0} → ℝ, ∃ κ : ℝ, κ < 0 ∧ a₁ ≠ 0 ∧ κ • a₁ = a₂ ∧
-      hX.unstableFrame φp y₁ a₁ = X y₁ ∧ hX.unstableFrame φp y₂ a₂ = X y₂ := by
-  obtain ⟨T₁, hT₁⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hy₁).exists
-  obtain ⟨T₂, hT₂⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hy₂).exists
-  have ha₁ := unstableFrame_exp_smul_negativeCoord hφp hf hy₁ hT₁
-  have ha₂ := unstableFrame_exp_smul_negativeCoord hφp hf hy₂ hT₂
-  set a₁ := Real.exp T₁ • φp.negativeCoord (φp.toChart (hX.flow (-T₁) y₁))
-  set a₂ := Real.exp T₂ • φp.negativeCoord (φp.toChart (hX.flow (-T₂) y₂))
-  have ha₁0 : a₁ ≠ 0 := fun h ↦ hX₁ (by rw [← ha₁, h, map_zero])
-  -- The line `W^u(p)` is one-dimensional, so `a₂ = κ a₁`; a positive `κ` would put `y₂` on the
-  -- orbit of `y₁`, and `κ = 0` would make `X y₂` vanish.
-  obtain ⟨κ, hκ⟩ := exists_smul_eq_of_finrank_eq_one (φp.finrank_negativeWeight_fun.trans hp)
-    ha₁0 a₂
-  refine ⟨a₁, a₂, κ, ?_, ha₁0, hκ, ha₁, ha₂⟩
-  rcases lt_trichotomy κ 0 with h | rfl | h
-  · exact h
-  · exact absurd (ha₂.symm.trans (by rw [← hκ, zero_smul, map_zero])) hX₂
-  · exact (hne (hX.flow.mem_orbit_iff.2
-      ⟨_, flow_log_eq_of_exp_smul_negativeCoord_eq hφp hf hy₁ hy₂ hT₁ hT₂ h hκ.symm⟩)).elim
+`y₁` and `y₂` are points of `W^u(x)` on different orbits, away from the critical points, the
+unstable frames at `y₁` and `y₂` send to their velocities two vectors `a₁ ≠ 0` and `a₂ = κ a₁`
+with `κ < 0`. -/
+private theorem exists_unstableFrame_eq_of_morseIndex_eq_one {y₁ y₂ : M}
+    (hy₁ : y₁ ∈ hX.flow.unstableSet x) (hy₂ : y₂ ∈ hX.flow.unstableSet x) (hX₁ : X y₁ ≠ 0)
+    (hX₂ : X y₂ ≠ 0) (hne : y₂ ∉ hX.flow.orbit y₁) :
+    ∃ a₁ a₂ : {i // φ.weight i < 0} → ℝ, ∃ κ : ℝ, κ < 0 ∧ a₁ ≠ 0 ∧ κ • a₁ = a₂ ∧
+      hX.unstableFrame φ y₁ a₁ = X y₁ ∧ hX.unstableFrame φ y₂ a₂ = X y₂ := by
+  -- Write a nonzero vector `v` of the line as `κ₁ a₁` and as `κ₂ a₂`, so `a₂ = (κ₁ / κ₂) a₁`.
+  have : Nontrivial ({i // φ.weight i < 0} → ℝ) :=
+    Module.nontrivial_of_finrank_eq_succ (φ.finrank_negativeWeight_fun.trans hx)
+  obtain ⟨v, hv⟩ := exists_ne (0 : {i // φ.weight i < 0} → ℝ)
+  obtain ⟨T₁, hT₁, κ₁, hκ₁, hv₁, ha₁⟩ := exists_smul_eq_and_unstableFrame_eq hφ hf hx hy₁ hX₁ hv
+  obtain ⟨T₂, hT₂, κ₂, hκ₂, hv₂, ha₂⟩ := exists_smul_eq_and_unstableFrame_eq hφ hf hx hy₂ hX₂ hv
+  have hκ : Real.exp T₂ • φ.negativeCoord (φ.toChart (hX.flow (-T₂) y₂)) =
+      (κ₁ / κ₂) • (Real.exp T₁ • φ.negativeCoord (φ.toChart (hX.flow (-T₁) y₁))) := by
+    rw [div_eq_inv_mul, ← smul_smul, hv₁, ← hv₂, smul_smul, inv_mul_cancel₀ hκ₂, one_smul]
+  refine ⟨_, _, κ₁ / κ₂, ?_, fun h₀ ↦ hv (by rw [← hv₁, h₀, smul_zero]), hκ.symm, ha₁, ha₂⟩
+  -- A positive ratio would put `y₂` on the orbit of `y₁`.
+  refine (div_ne_zero hκ₁ hκ₂).lt_or_gt.resolve_right fun hpos ↦ hne ?_
+  exact hX.flow.mem_orbit_iff.2
+    ⟨_, flow_log_eq_of_exp_smul_negativeCoord_eq hφ hf hy₁ hy₂ hT₁ hT₂ hpos hκ⟩
+
+/-- **The frame sees `f` change at every point of a one-dimensional unstable manifold** other than
+`x`: the derivative of `f` along the frame of a nonzero vector `v` does not vanish there. -/
+theorem mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one {y : M}
+    (hy : y ∈ hX.flow.unstableSet x) (hyx : y ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0) :
+    mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y v) ≠ 0 := by
+  have hd : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 := fun h₀ ↦
+    hyx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy)
+  obtain ⟨T, -, κ, hκ, hv', ha⟩ :=
+    exists_smul_eq_and_unstableFrame_eq hφ hf hx hy (hX.ne_zero_of_mfderiv_ne_zero hd) hv
+  rw [← hv', map_smul, ha, map_smul, smul_eq_mul]
+  exact mul_ne_zero hκ (hX.mvfderiv_apply_lt_zero y hd).ne
+
+/-- **Points on the same side of `x` lie on one trajectory.** On a one-dimensional unstable
+manifold, if `f` changes with the same sign along the frame of a nonzero vector `v` at two points
+`y₁, y₂ ≠ x`, then `y₂` lies on the orbit of `y₁`: on different orbits the frame would send `v` to
+multiples of the two velocities of opposite signs. -/
+theorem mem_orbit_of_sign_mvfderiv_unstableFrame_eq {y₁ y₂ : M}
+    (hy₁ : y₁ ∈ hX.flow.unstableSet x) (hy₂ : y₂ ∈ hX.flow.unstableSet x) (hy₁x : y₁ ≠ x)
+    (hy₂x : y₂ ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0)
+    (hs : SignType.sign (mvfderiv 𝓘(ℝ, E) f y₁ (hX.unstableFrame φ y₁ v)) =
+      SignType.sign (mvfderiv 𝓘(ℝ, E) f y₂ (hX.unstableFrame φ y₂ v))) :
+    y₂ ∈ hX.flow.orbit y₁ := by
+  have hd₁ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y₁ ≠ 0 := fun h₀ ↦
+    hy₁x (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy₁)
+  have hd₂ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y₂ ≠ 0 := fun h₀ ↦
+    hy₂x (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy₂)
+  by_contra hne
+  -- On different orbits the frame sends `a₁` and `κ a₁`, with `κ < 0`, to the two velocities.
+  obtain ⟨a₁, a₂, κ, hκ0, ha₁0, hκ, ha₁, ha₂⟩ := exists_unstableFrame_eq_of_morseIndex_eq_one hφ hf
+    hx hy₁ hy₂ (hX.ne_zero_of_mfderiv_ne_zero hd₁) (hX.ne_zero_of_mfderiv_ne_zero hd₂) hne
+  obtain ⟨μ, rfl⟩ := exists_smul_eq_of_finrank_eq_one (φ.finrank_negativeWeight_fun.trans hx)
+    ha₁0 v
+  have hμ : μ ≠ 0 := by
+    rintro rfl
+    exact hv (zero_smul _ _)
+  have e₁ : mvfderiv 𝓘(ℝ, E) f y₁ (hX.unstableFrame φ y₁ (μ • a₁)) =
+      μ * mvfderiv 𝓘(ℝ, E) f y₁ (X y₁) := by
+    rw [map_smul, ha₁, map_smul, smul_eq_mul]
+  have e₂ : mvfderiv 𝓘(ℝ, E) f y₂ (hX.unstableFrame φ y₂ (μ • a₁)) =
+      μ / κ * mvfderiv 𝓘(ℝ, E) f y₂ (X y₂) := by
+    rw [show μ • a₁ = (μ / κ) • a₂ by rw [← hκ, smul_smul, div_mul_cancel₀ _ hκ0.ne], map_smul,
+      ha₂, map_smul, smul_eq_mul]
+  -- Along the velocities `f` decreases, so the two derivatives have opposite signs.
+  have hdf₁ := hX.mvfderiv_apply_lt_zero y₁ hd₁
+  have hdf₂ := hX.mvfderiv_apply_lt_zero y₂ hd₂
+  rw [e₁, e₂] at hs
+  rcases hμ.lt_or_gt with h | h
+  · rw [(sign_eq_one_iff).2 (mul_pos_of_neg_of_neg h hdf₁), (sign_eq_neg_one_iff).2
+      (mul_neg_of_pos_of_neg (div_pos_of_neg_of_neg h hκ0) hdf₂)] at hs
+    exact absurd hs (by decide)
+  · rw [(sign_eq_neg_one_iff).2 (mul_neg_of_pos_of_neg h hdf₁), (sign_eq_one_iff).2
+      (mul_pos_of_neg_of_neg (div_neg_of_pos_of_neg h hκ0) hdf₂)] at hs
+    exact absurd hs (by decide)
+
+/-- **The side of a trajectory gives its sign.** On a one-dimensional unstable manifold, the sign
+of a trajectory from `x` to a critical point `q` of index `0` through `y ≠ x`, measured against an
+orientation `op` of the line of coordinates of negative weight and the positive orientation of the
+point `W^u(q)`, is the sign of `op` relative to a basis `C` of that line times the sign of the
+derivative of `f` along the frame of its vector. This extends `trajectorySign_eq_signBasis` from the
+bases along which `f` increases to all bases. -/
+theorem trajectorySign_eq_signBasis_mul_sign {q : M} {φq : MorseChart E f q}
+    (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
+    (hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (op : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (C : Module.Basis (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) ℝ ({i // φ.weight i < 0} → ℝ))
+    (j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) {y : M} (hy : y ∈ hX.flow.unstableSet x)
+    (hyx : y ≠ x) :
+    hX.trajectorySign φ φq op
+        (Module.finBasisOfFinrankEq ℝ _ φq.finrank_negativeWeight_fun).orientation hxq y =
+      (op.signBasis C : ℤ) * (SignType.sign (mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y (C j))) :
+        ℤ) := by
+  have : Subsingleton (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) := by rw [hx]; infer_instance
+  have hD := mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hy hyx
+    (C.ne_zero j)
+  rcases hD.lt_or_gt with hneg | hpos
+  · -- Along `-C j` the function `f` increases, and negating `C j` reverses the orientation.
+    set C' := C.unitsSMul (update (1 : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x) → ℝˣ) j (-1))
+      with hC'
+    have hC'j (j' : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) : C' j' = -C j := by
+      rw [hC', Module.Basis.unitsSMul_apply, Subsingleton.elim j' j, update_self, Units.smul_def,
+        Units.val_neg, Units.val_one, neg_one_smul]
+    rw [trajectorySign_eq_signBasis hq hxq op C' fun j' ↦ by
+        rw [hC'j, map_neg, map_neg]; linarith,
+      Orientation.signBasis_eq_neg_of_orientation_eq_neg op C C' (C.orientation_neg_single j),
+      (sign_eq_neg_one_iff).2 hneg]
+    simp
+  · rw [trajectorySign_eq_signBasis hq hxq op C fun j' ↦ by rwa [Subsingleton.elim j' j],
+      (sign_eq_one_iff).2 hpos]
+    simp
+
+/-- **The side is locally constant along the unstable manifold.** Near a point `y₀ ≠ x` of a
+one-dimensional unstable manifold, the derivative of `f` along the frame of a nonzero vector keeps
+its sign on `W^u(x)`. -/
+theorem eventually_sign_mvfderiv_unstableFrame_eq {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet x)
+    (hy₀x : y₀ ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0) :
+    ∀ᶠ y in 𝓝[hX.flow.unstableSet x] y₀,
+      SignType.sign (mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y v)) =
+        SignType.sign (mvfderiv 𝓘(ℝ, E) f y₀ (hX.unstableFrame φ y₀ v)) := by
+  have hcont : ContinuousWithinAt (fun y ↦ mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y v))
+      (hX.flow.unstableSet x) y₀ :=
+    ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf
+      (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) hy₀).clm_apply continuousWithinAt_const)
+  rcases (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hy₀ hy₀x hv
+    ).lt_or_gt with hneg | hpos
+  · filter_upwards [hcont.eventually (gt_mem_nhds hneg)] with y hy
+    rw [(sign_eq_neg_one_iff).2 hy, (sign_eq_neg_one_iff).2 hneg]
+  · filter_upwards [hcont.eventually (lt_mem_nhds hpos)] with y hy
+    rw [(sign_eq_one_iff).2 hy, (sign_eq_one_iff).2 hpos]
+
+end Side
 
 /-- **Two trajectories leaving a critical point of index `1` carry opposite signs.** Let `p` be a
 critical point of index `1` and `y₁`, `y₂` points of `W^u(p)` on different orbits, other than `p`.
@@ -376,7 +521,7 @@ theorem trajectorySign_eq_neg_of_notMem_orbit (hf : IsMorse 𝓘(ℝ, E) f)
   have hdf₂ := hX.mvfderiv_apply_lt_zero y₂ hy₂₀
   -- The directions `aᵢ` in which the trajectories leave `p` are opposite, and the frame sends
   -- them to `X yᵢ`.
-  obtain ⟨a₁, a₂, κ, hκ0, ha₁0, hκ, ha₁, ha₂⟩ := exists_unstableFrame_eq_of_morseIndex_eq_one hf hφp
+  obtain ⟨a₁, a₂, κ, hκ0, ha₁0, hκ, ha₁, ha₂⟩ := exists_unstableFrame_eq_of_morseIndex_eq_one hφp hf
     hp hy₁ hy₂ (hX.ne_zero_of_mfderiv_ne_zero hy₁₀) (hX.ne_zero_of_mfderiv_ne_zero hy₂₀) hne
   -- Bases of the line of coordinates of negative weight at `p`, along `-a₁` and `-a₂`.
   have : Unique (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)) := by rw [hp]; infer_instance

@@ -30,8 +30,9 @@ file constructs such an orientation for the cells of index `1`.
 Let `x` have index `1`. Its unstable manifold `W^u(x)` is `x` together with two trajectories, each
 ending at a critical point of index `0`, so `Ū(x)` is an arc: the trivial half-trajectory at `x`,
 the unbroken half-trajectories along the two trajectories, and their two ends, the half-trajectories
-`u ⋆ z` that follow a trajectory `u` from `x` to `z` and stop at `z`. The result is
-`IsMorseSmale.exists_homologicalOrientation_coe_boundary_apply_morseLatourCellComp_eq`: the
+`u ⋆ z` that follow a trajectory `u` from `x` to `z` and stop at `z`. The result, in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, is
+`exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_augmentationSign_smul`: the
 unbroken half-trajectories carry an orientation whose boundary orientation at `u ⋆ z` is
 `ε(u) δ(z)` times the class of the point, where `ε(u)` is the sign of `u` for `𝔬`
 (`TauCeti.IsAdaptedPseudoGradient.trajectorySign`) and `δ(z)` the augmentation sign of `z`
@@ -42,16 +43,18 @@ point `Ū(z)`, signed by `δ(z)`, is `ε(u) δ(z)` times the class of the pair; 
 orientation is the one the face relation asks for along the faces `L(x, z) × Ū(z)`.
 
 **The side of a point.** On the line `V` of coordinates of negative weight of a Morse chart at `x`
-in which `X` is linear, choose a vector `v` giving the orientation `𝔬`. At a point `y ≠ x` of
-`W^u(x)` the unstable frame sends `v` to a nonzero multiple of the velocity `X y`, so the derivative
-of `f` along it does not vanish
+in which `X` is linear, choose a vector `v` giving the orientation `𝔬`. The following facts about
+the side are proved in `TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation`. At a point
+`y ≠ x` of `W^u(x)` the unstable frame sends `v` to a nonzero multiple of the velocity `X y`, so
+the derivative of `f` along it does not vanish
 (`IsAdaptedPseudoGradient.mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one`). Its sign,
 the side of `y`, is locally constant along `W^u(x)`
-(`IsAdaptedPseudoGradient.eventually_sign_mvfderiv_unstableFrame_eq`), points with the same side
-lie on one trajectory (`IsAdaptedPseudoGradient.mem_orbit_of_sign_mvfderiv_unstableFrame_eq`), and
-the side of a point of a trajectory into a critical point of index `0` is the sign of that
-trajectory, measured against the positive orientation of the point
-(`IsAdaptedPseudoGradient.trajectorySign_eq_signBasis_mul_sign`).
+(`IsAdaptedPseudoGradient.eventually_sign_mvfderiv_unstableFrame_eq`), and points with the same
+side lie on one trajectory (`IsAdaptedPseudoGradient.mem_orbit_of_sign_mvfderiv_unstableFrame_eq`).
+The sign of a trajectory into a critical point `z` of index `0`, measured against the positive
+orientation of the point `W^u(z)`, is the sign of `𝔬` relative to the basis `v` times the side of
+its points (`IsAdaptedPseudoGradient.trajectorySign_eq_signBasis_mul_sign`); as `v` gives the
+orientation `𝔬`, it is the side.
 
 **A coordinate on the arc.** Read every half-trajectory on a level `c j₀` above the ends of the two
 trajectories, and give it the drop `f (end) - f x` of `f` along it, with the side of its record on
@@ -66,19 +69,11 @@ where the coordinate is smallest and `-1` where it is largest. At `u ⋆ z` the 
 
 ## Main results
 
-* `IsMorseSmale.exists_homologicalOrientation_coe_boundary_apply_morseLatourCellComp_eq`: the
-  unbroken half-trajectories of an index-one Latour cell carry an orientation whose boundary
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
+
+* `exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_augmentationSign_smul`:
+  the unbroken half-trajectories of an index-one Latour cell carry an orientation whose boundary
   orientation at `u ⋆ z` is `ε(u) δ(z)`.
-
-In the namespace `TauCeti.IsAdaptedPseudoGradient`, for a critical point `x` of index `1`:
-
-* `mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one`: `f` changes along the unstable
-  frame at every point of `W^u(x)` other than `x`.
-* `mem_orbit_of_sign_mvfderiv_unstableFrame_eq`: points of `W^u(x)` on the same side lie on one
-  trajectory.
-* `trajectorySign_eq_signBasis_mul_sign`: the side of a trajectory into a critical point of index
-  `0` is its sign.
-* `eventually_sign_mvfderiv_unstableFrame_eq`: the side is locally constant along `W^u(x)`.
 
 ## References
 
@@ -101,147 +96,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-/-! ### The side of a point of a one-dimensional unstable manifold -/
-
-section Side
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
-  {x : M} {φ : MorseChart E f x}
-  (hφ : ∀ y ∈ φ.toChart.source,
-    φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-  (hf : IsMorse 𝓘(ℝ, E) f) (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
-include hφ hf hx
-
-/-- On a one-dimensional unstable manifold, the unstable frame at a point `y ≠ x` sends every
-nonzero vector `v` of the line of coordinates of negative weight to a nonzero multiple of the
-velocity `X y`: `v = κ a` for the vector `a` that the frame sends to `X y`, and `κ ≠ 0`. -/
-private theorem exists_smul_eq_and_unstableFrame_eq {y : M} (hy : y ∈ hX.flow.unstableSet x)
-    (hyx : y ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0) :
-    ∃ T ∈ hX.linearBackwardTimes φ y, ∃ κ : ℝ, κ ≠ 0 ∧
-      κ • (Real.exp T • φ.negativeCoord (φ.toChart (hX.flow (-T) y))) = v ∧
-      hX.unstableFrame φ y (Real.exp T • φ.negativeCoord (φ.toChart (hX.flow (-T) y))) = X y := by
-  obtain ⟨T, hT⟩ := (hX.eventually_mem_linearBackwardTimes hφ hf hy).exists
-  have ha := unstableFrame_exp_smul_negativeCoord hφ hf hy hT
-  have hXy : X y ≠ 0 := hX.ne_zero_of_mfderiv_ne_zero fun h₀ ↦
-    hyx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy)
-  have ha0 : Real.exp T • φ.negativeCoord (φ.toChart (hX.flow (-T) y)) ≠ 0 := fun h₀ ↦
-    hXy (by rw [← ha, h₀, map_zero])
-  obtain ⟨κ, hκ⟩ := exists_smul_eq_of_finrank_eq_one (φ.finrank_negativeWeight_fun.trans hx) ha0 v
-  exact ⟨T, hT, κ, fun h₀ ↦ hv (by rw [← hκ, h₀, zero_smul]), hκ, ha⟩
-
-/-- **The frame sees `f` change at every point of a one-dimensional unstable manifold** other than
-`x`: the derivative of `f` along the frame of a nonzero vector `v` does not vanish there. -/
-theorem mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one {y : M}
-    (hy : y ∈ hX.flow.unstableSet x) (hyx : y ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0) :
-    mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y v) ≠ 0 := by
-  obtain ⟨T, -, κ, hκ, hv', ha⟩ := exists_smul_eq_and_unstableFrame_eq hφ hf hx hy hyx hv
-  have hdf := hX.mvfderiv_apply_lt_zero y fun h₀ ↦
-    hyx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy)
-  rw [← hv', map_smul, ha, map_smul, smul_eq_mul]
-  exact mul_ne_zero hκ hdf.ne
-
-/-- **Points on the same side of `x` lie on one trajectory.** On a one-dimensional unstable
-manifold, if `f` changes with the same sign along the frame of a nonzero vector `v` at two points
-`y₁, y₂ ≠ x`, then `y₂` lies on the orbit of `y₁`: the frame sends positive multiples of one
-direction of the line to the two velocities. -/
-theorem mem_orbit_of_sign_mvfderiv_unstableFrame_eq {y₁ y₂ : M}
-    (hy₁ : y₁ ∈ hX.flow.unstableSet x) (hy₂ : y₂ ∈ hX.flow.unstableSet x) (hy₁x : y₁ ≠ x)
-    (hy₂x : y₂ ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0)
-    (hs : SignType.sign (mvfderiv 𝓘(ℝ, E) f y₁ (hX.unstableFrame φ y₁ v)) =
-      SignType.sign (mvfderiv 𝓘(ℝ, E) f y₂ (hX.unstableFrame φ y₂ v))) :
-    y₂ ∈ hX.flow.orbit y₁ := by
-  obtain ⟨T₁, hT₁, κ₁, hκ₁, hv₁, ha₁⟩ := exists_smul_eq_and_unstableFrame_eq hφ hf hx hy₁ hy₁x hv
-  obtain ⟨T₂, hT₂, κ₂, hκ₂, hv₂, ha₂⟩ := exists_smul_eq_and_unstableFrame_eq hφ hf hx hy₂ hy₂x hv
-  have hdf₁ := hX.mvfderiv_apply_lt_zero y₁ fun h₀ ↦
-    hy₁x (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy₁)
-  have hdf₂ := hX.mvfderiv_apply_lt_zero y₂ fun h₀ ↦
-    hy₂x (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h₀ hy₂)
-  have e₁ : mvfderiv 𝓘(ℝ, E) f y₁ (hX.unstableFrame φ y₁ v) =
-      κ₁ * mvfderiv 𝓘(ℝ, E) f y₁ (X y₁) := by
-    rw [← hv₁, map_smul, ha₁, map_smul, smul_eq_mul]
-  have e₂ : mvfderiv 𝓘(ℝ, E) f y₂ (hX.unstableFrame φ y₂ v) =
-      κ₂ * mvfderiv 𝓘(ℝ, E) f y₂ (X y₂) := by
-    rw [← hv₂, map_smul, ha₂, map_smul, smul_eq_mul]
-  rw [e₁, e₂] at hs
-  -- The derivatives of `f` along the velocities are negative, so `κ₁` and `κ₂` have one sign.
-  have hκ : 0 < κ₁ / κ₂ := by
-    rw [sign_mul, sign_mul, (sign_eq_neg_one_iff).2 hdf₁, (sign_eq_neg_one_iff).2 hdf₂,
-      mul_neg_one, mul_neg_one, neg_inj] at hs
-    rcases hκ₁.lt_or_gt with h₁ | h₁ <;> rcases hκ₂.lt_or_gt with h₂ | h₂
-    · exact div_pos_of_neg_of_neg h₁ h₂
-    · rw [(sign_eq_neg_one_iff).2 h₁, (sign_eq_one_iff).2 h₂] at hs
-      exact absurd hs (by decide)
-    · rw [(sign_eq_one_iff).2 h₁, (sign_eq_neg_one_iff).2 h₂] at hs
-      exact absurd hs (by decide)
-    · exact div_pos h₁ h₂
-  refine hX.flow.mem_orbit_iff.2 ⟨_, flow_log_eq_of_exp_smul_negativeCoord_eq hφ hf hy₁ hy₂ hT₁ hT₂
-    hκ ?_⟩
-  rw [div_eq_inv_mul, ← smul_smul, hv₁, ← hv₂, smul_smul, inv_mul_cancel₀ hκ₂, one_smul]
-
-/-- **The side of a trajectory is its sign.** On a one-dimensional unstable manifold, the sign of
-a trajectory from `x` to a critical point `q` of index `0` through `y ≠ x`, measured against an
-orientation `op` of the line of coordinates of negative weight and the positive orientation of the
-point `W^u(q)`, is the sign of `op` relative to a basis `C` of that line times the sign of the
-derivative of `f` along the frame of its vector. -/
-theorem trajectorySign_eq_signBasis_mul_sign {q : M} {φq : MorseChart E f q}
-    (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
-    (hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    (op : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
-    (C : Module.Basis (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) ℝ ({i // φ.weight i < 0} → ℝ))
-    (j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) {y : M} (hy : y ∈ hX.flow.unstableSet x)
-    (hyx : y ≠ x) :
-    hX.trajectorySign φ φq op
-        (Module.finBasisOfFinrankEq ℝ _ φq.finrank_negativeWeight_fun).orientation hxq y =
-      (op.signBasis C : ℤ) * (SignType.sign (mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y (C j))) :
-        ℤ) := by
-  have : Subsingleton (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) := by rw [hx]; infer_instance
-  have hD := mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hy hyx
-    (C.ne_zero j)
-  rcases hD.lt_or_gt with hneg | hpos
-  · -- Along `-C j` the function `f` increases, and the basis `-C` has the opposite orientation.
-    set C' := C.unitsSMul fun _ ↦ (-1 : ℝˣ) with hC'
-    have hC'j (j' : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) : C' j' = -C j := by
-      rw [hC', Module.Basis.unitsSMul_apply, Subsingleton.elim j' j, Units.smul_def,
-        Units.val_neg, Units.val_one, neg_one_smul]
-    have hor : C'.orientation = -C.orientation := by
-      rw [hC', Module.Basis.orientation_unitsSMul]
-      refine Module.Ray.units_smul_of_neg _ ?_ _
-      rw [Units.val_inv_eq_inv_val, Units.coe_prod, Finset.prod_const, Finset.card_univ,
-        Fintype.card_fin, hx, pow_one, Units.val_neg, Units.val_one]
-      norm_num
-    rw [trajectorySign_eq_signBasis hq hxq op C' fun j' ↦ by
-        rw [hC'j, map_neg, map_neg]; linarith,
-      Orientation.signBasis_eq_neg_of_orientation_eq_neg op C C' hor, (sign_eq_neg_one_iff).2 hneg]
-    simp
-  · rw [trajectorySign_eq_signBasis hq hxq op C fun j' ↦ by rwa [Subsingleton.elim j' j],
-      (sign_eq_one_iff).2 hpos]
-    simp
-
-/-- **The side is locally constant along the unstable manifold.** Near a point `y₀ ≠ x` of a
-one-dimensional unstable manifold, the derivative of `f` along the frame of a nonzero vector keeps
-its sign on `W^u(x)`. -/
-theorem eventually_sign_mvfderiv_unstableFrame_eq {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet x)
-    (hy₀x : y₀ ≠ x) {v : {i // φ.weight i < 0} → ℝ} (hv : v ≠ 0) :
-    ∀ᶠ y in 𝓝[hX.flow.unstableSet x] y₀,
-      SignType.sign (mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y v)) =
-        SignType.sign (mvfderiv 𝓘(ℝ, E) f y₀ (hX.unstableFrame φ y₀ v)) := by
-  have hcont : ContinuousWithinAt (fun y ↦ mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y v))
-      (hX.flow.unstableSet x) y₀ :=
-    ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf
-      (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) hy₀).clm_apply continuousWithinAt_const)
-  rcases (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hy₀ hy₀x hv
-    ).lt_or_gt with hneg | hpos
-  · filter_upwards [hcont.eventually (gt_mem_nhds hneg)] with y hy
-    rw [(sign_eq_neg_one_iff).2 hy, (sign_eq_neg_one_iff).2 hneg]
-  · filter_upwards [hcont.eventually (lt_mem_nhds hpos)] with y hy
-    rw [(sign_eq_one_iff).2 hy, (sign_eq_one_iff).2 hpos]
-
-end Side
 
 /-! ### The records of an index-one Latour cell on a high level -/
 
@@ -566,7 +420,7 @@ include h hf hc hj₀ in
 /-- **The record of a stopped half-trajectory on the level `c j₀`.** For a trajectory `u` from `x`
 to a critical point `z` of index `ind x - 1`, the half-trajectory following `u` and stopping at `z`
 ends at `z`, and its record on the level `c j₀` lies on the orbit of the point of `u` on the middle
-level. -/
+level; it is a point of `W^u(x) ∩ W^s(z)` other than `x`. -/
 private theorem morseLatourCellComp_morseLatourCellBase_spec {z : criticalPoints 𝓘(ℝ, E) f}
     (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1)
     (u : hX.morseBrokenTrajectorySpace c x z) :
@@ -574,18 +428,24 @@ private theorem morseLatourCellComp_morseLatourCellBase_spec {z : criticalPoints
         M × (c ⁻¹' Iio (f x) → M)).1 = z ∧
       ∃ t, ((hX.morseLatourCellComp hc x z (u, hX.morseLatourCellBase c z) :
         hX.morseLatourCell c x) : M × (c ⁻¹' Iio (f x) → M)).2 j₀ =
-          hX.flow t (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u) := by
-  have hys := (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u).property
-  have hysx : (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u : M) ≠ x := fun he ↦
+          hX.flow t (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u) ∧
+        hX.flow t (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u) ∈
+          hX.flow.unstableSet x ∩ hX.flow.stableSet z ∧
+        hX.flow t (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u) ≠ x := by
+  have hys := hX.morseTrajectorySlice_subset x z
+    (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u).property
+  -- The points of `W^s(z)` avoid the critical point `x ≠ z`.
+  have hne {p : M} (hp : p ∈ hX.flow.stableSet z) : p ≠ x := fun he ↦
     ne_of_manifoldMorseIndex_eq_add_one hxz (hX.eq_of_mem_stableSet_of_mfderiv_eq_zero
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (he ▸ (hX.morseTrajectorySlice_subset x z hys).2))
-  have hz := hj₀ z _ (hX.morseTrajectorySlice_subset x z hys) hysx
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) (he ▸ hp))
+  have hz := hj₀ z _ hys (hne hys.2)
   rw [coe_morseLatourCellComp_apply, coe_morseLatourCellBase]
   refine ⟨rfl, ?_⟩
   obtain ⟨t, ht⟩ := h.exists_flow_morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u
     ⟨j₀, hz, j₀.property⟩
-  exact ⟨t, (concatUnstableRecords_of_lt _ _ _ hz).trans ht.symm⟩
+  have hts := (Flow.apply_mem_stableSet_iff _ t).2 hys.2
+  exact ⟨t, (concatUnstableRecords_of_lt _ _ _ hz).trans ht.symm,
+    ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hys.1, hts⟩, hne hts⟩
 
 include h hf hc hx hj₀ in
 /-- **The side of a stopped half-trajectory is the sign of its trajectory.** Let `C₀` be a basis of
@@ -608,22 +468,22 @@ private theorem sign_mvfderiv_unstableFrame_morseLatourCellComp (𝔬 : MorseOri
       hX.trajectorySign (𝔬.chart x) (𝔬.chart z) (𝔬.orientation x) (𝔬.orientation z) hxz
           (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u) *
         𝔬.augmentationSign z := by
-  obtain ⟨-, t, ht⟩ := morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ hdense hxz u
+  obtain ⟨-, t, ht, hyt, hytx⟩ :=
+    morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ hdense hxz u
   rw [ht]
-  set ys := (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u : M)
   have hys := hX.morseTrajectorySlice_subset x z
     (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u).property
   have hz0 : manifoldMorseIndex 𝓘(ℝ, E) f z = 0 := by omega
-  have hyt : hX.flow t ys ≠ x := fun he ↦ ne_of_manifoldMorseIndex_eq_add_one hxz <|
-    hX.eq_of_mem_stableSet_of_mfderiv_eq_zero
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (he ▸ (Flow.apply_mem_stableSet_iff _ t).2 hys.2)
+  -- `C₀` is positively oriented for `𝔬`.
+  have hsC₀ : ((𝔬.orientation x).signBasis C₀ : ℤ) = 1 := by
+    rw [← hC₀, Orientation.signBasis_orientation, Units.val_one]
   -- The side at the record is the sign of the trajectory there, measured against the empty basis
-  -- at `z`; it is constant along the trajectory, and the augmentation sign converts it to `𝔬`.
-  rw [← one_mul (SignType.sign _ : ℤ), ← Units.val_one, ← Orientation.signBasis_orientation C₀,
-    hC₀, ← trajectorySign_eq_signBasis_mul_sign (𝔬.coord_mfderiv_chart x) hf hx hz0 hxz
-      (φq := 𝔬.chart z) _ C₀ j ((Flow.apply_mem_unstableSet_iff _ t).2 hys.1) hyt,
-    trajectorySign_flow (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart z) h hf hys t,
+  -- at `z`.
+  have hside := trajectorySign_eq_signBasis_mul_sign (𝔬.coord_mfderiv_chart x) hf hx hz0 hxz
+    (φq := 𝔬.chart z) (𝔬.orientation x) C₀ j hyt.1 hytx
+  rw [hsC₀, one_mul] at hside
+  -- That sign is constant along the trajectory, and the augmentation sign converts it to `𝔬`.
+  rw [← hside, trajectorySign_flow (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart z) h hf hys t,
     ← signBasis_mul_trajectorySign, 𝔬.augmentationSign_of_morseIndex_eq_zero hz0, mul_comm]
 
 include h hf hc hx hj₀ in
@@ -674,7 +534,8 @@ private theorem mul_latourCellCoord_sub_nonneg {b : hX.morseLatourCell c x} {z :
   rcases hfacts with ⟨hru, hrb | ⟨hrx, hrlt⟩⟩
   · -- The trivial half-trajectory has coordinate `0`.
     rw [hrb, coe_morseLatourCellBase, sub_self, mul_zero]
-    rcases hσb with h₁ | h₁ <;> rw [h₁] <;> simp <;> linarith
+    rcases hσb with h₁ | h₁ <;> rw [h₁] <;>
+      simp only [SignType.coe_neg_one, SignType.coe_one, neg_one_mul, one_mul] <;> linarith
   have hr : r ≠ hX.morseLatourCellBase c x := by
     rintro rfl
     exact hrx (by rw [coe_morseLatourCellBase])
@@ -729,7 +590,7 @@ point, where `ε(u)` is the sign of `u` for `𝔬`. This is the sign that the fa
 Barraud, Damian, Humilière and Oancea asks for along the faces `L(x, z) × Ū(z)` of `Ū(x)`, when
 `L(x, z)` is oriented by the signs of its rigid trajectories and the point `Ū(z)` by the
 augmentation sign of `z`. -/
-theorem exists_homologicalOrientation_coe_boundary_apply_morseLatourCellComp_eq
+theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_augmentationSign_smul
     {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
     {D B : Type} [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
     [ChartedSpace D ↥(hX.morseLatourCellBoundary c x)ᶜ] (hD : finrank ℝ D = 1)
@@ -771,17 +632,9 @@ theorem exists_homologicalOrientation_coe_boundary_apply_morseLatourCellComp_eq
   refine ⟨(hG.comp hι.continuous hι.injective).homologicalOrientation hD,
     fun z hxz u w hw ↦ ?_⟩
   -- The boundary point is extreme for the coordinate, on the side of the sign of its trajectory.
-  obtain ⟨hb1, t, ht⟩ := morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ (hdense x) hxz u
-  have hys := hX.morseTrajectorySlice_subset x z
-    (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x z) hxz u).property
+  obtain ⟨hb1, t, ht, ⟨hpu, hps⟩, hbx⟩ :=
+    morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ (hdense x) hxz u
   have hz := mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property
-  have hbx : hX.flow t (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x z) hxz u) ≠ x :=
-    fun he ↦ ne_of_manifoldMorseIndex_eq_add_one hxz <|
-      hX.eq_of_mem_stableSet_of_mfderiv_eq_zero
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-        (he ▸ (Flow.apply_mem_stableSet_iff _ t).2 hys.2)
-  have hpu := (Flow.apply_mem_unstableSet_iff _ t).2 hys.1
-  have hps := (Flow.apply_mem_stableSet_iff _ t).2 hys.2
   have hzx : f z < f x := (hj₀ z _ ⟨hpu, hps⟩ hbx).trans j₀.property
   have hext := mul_latourCellCoord_sub_nonneg h hf hc hx hj₀ hφ hv hz hzx hb1 (ht ▸ hpu)
     (ht ▸ hps) (ht ▸ hbx)
