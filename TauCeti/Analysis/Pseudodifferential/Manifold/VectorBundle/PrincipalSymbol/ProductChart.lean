@@ -219,7 +219,8 @@ private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
     Trivialization.externalTensor_symm_apply_tmul ⟨hx₁, hy⟩, ← τ.symmL_apply (R := ℂ) hy,
     τ.symmL_continuousLinearMapAt hy, ExternalTensor.smul_tmul']
 
-variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
+variable [∀ p, Module ℝ (ExternalTensor ℂ E₀ F p)] [∀ p, Module ℝ (ExternalTensor ℂ E₁ F p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)
     𝓘(ℝ, CoordinateSpace (n + n'))]
   [VectorBundle ℝ (ProjectiveTensor ℂ V₁ G) (ExternalTensor ℂ E₁ F)]
@@ -719,7 +720,8 @@ private theorem externalTensor_symm_smul_mapL_id_left_continuousLinearMapAt_tmul
     Trivialization.externalTensor_symm_apply_tmul ⟨hx, hy₁⟩, ← t.symmL_apply (R := ℂ) hx,
     t.symmL_continuousLinearMapAt hx, ExternalTensor.tmul_smul]
 
-variable [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
+variable [∀ p, Module ℝ (ExternalTensor ℂ E F₀ p)] [∀ p, Module ℝ (ExternalTensor ℂ E F₁ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)
     𝓘(ℝ, CoordinateSpace (n + n'))]
   [VectorBundle ℝ (ProjectiveTensor ℂ V G₁) (ExternalTensor ℂ E F₁)]

@@ -319,7 +319,8 @@ theorem exists_simpleHoldingApprox
       (fun m ↦ Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T)
       _ (hH.memLp_predictableMeasure T)).mpr ((herr T).congr fun m ↦ ?_)
     rw [ℱ.eLpNorm_predictableMeasure P
-      ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH.isStronglyPredictable) T 2]
+      (StronglyMeasurable.sub (Finance.isStronglyPredictable_simpleHolding (ha m))
+        hH.isStronglyPredictable) T 2]
     simp only [Function.uncurry_def, Pi.sub_def]
   refine (((hW.l2Integral T).continuous.tendsto _).comp hu).congr fun m ↦ ?_
   dsimp only [Function.comp_apply]

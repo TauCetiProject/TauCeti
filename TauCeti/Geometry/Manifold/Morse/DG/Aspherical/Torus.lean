@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Prod
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.GroupAlgebra
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Torus
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo
@@ -45,6 +46,11 @@ This file puts the two together.
   Morse fibration comparison of every map `p : Z → T²` a quasi-isomorphism, over every commutative
   ring:
   `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`.
+  Over every commutative ring, `ℤ` included, the critical points of the torus have Morse indices
+  differing by at most two, so a twisting chain system with the signs that represents fundamental
+  classes of the trajectory spaces exists; this is packaged with the quasi-isomorphism for every
+  chain system with the signs in
+  `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`.
   Over a commutative ring whose only unit is `1`, such as `ZMod 2`, such chain systems exist: the
   critical points of the torus have Morse index at most two, so its trajectory spaces carry
   representing chain systems with the signs and its Latour cells, whose boundaries are collared,
@@ -62,6 +68,9 @@ trajectories exist for every Morse function on a compact manifold (`TauCeti.IsMo
 and the circle factors above take theirs from there.
 
 The lemmas named without namespace above are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
+The finiteness of the critical points of the separated sum of two cosines is the instance
+`TauCeti.fintypeCriticalPointsCircleCosCompFstAddCircleCosCompSnd`, in
+`TauCeti.Geometry.Manifold.Morse.Examples.Circle.Torus`.
 
 ## Main results
 
@@ -77,6 +86,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`:
   the fibration theorem over the torus, for chain systems with the signs and a fundamental chain at
   the minimum, over every commutative ring.
+* `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`:
+  a representing twisting chain system with the signs exists on the torus over every commutative
+  ring, and every chain system with the signs gives the fibration theorem over the torus.
 * `exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`:
   the fibration theorem over the torus with no hypothesis on chains, over a commutative ring whose
   only unit is `1`.
@@ -353,14 +365,6 @@ end IsMorseSmale
 
 section Torus
 
-/-- The separated sum of two cosines on the torus has finitely many critical points: they are the
-pairs of critical points of the cosine. -/
-noncomputable instance :
-    Fintype (criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)) :=
-  Fintype.ofEquiv _ (criticalPointsCompFstAddCompSndEquiv circleCos circleCos
-    ((contMDiff_circleCos (n := 1)).mdifferentiable one_ne_zero)
-    ((contMDiff_circleCos (n := 1)).mdifferentiable one_ne_zero)).symm
-
 variable {X₁ X₂ : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
   (hX₁ : IsAdaptedPseudoGradient circleCos X₁) (hX₂ : IsAdaptedPseudoGradient circleCos X₂)
   (𝔬₁ : MorseOrientation circleCos X₁) (𝔬₂ : MorseOrientation circleCos X₂)
@@ -393,7 +397,8 @@ graded by the Morse index and give each trajectory of index difference one its s
 orientations `𝔬₁` and `𝔬₂` of the unstable manifolds of the two cosines and the product
 orientations `𝔬₁.prod 𝔬₂`, and let the chain of the Latour cell of the minimum `(π, π)` in `Γ`
 represent a fundamental class `μ` of the cell relative to its boundary. Then for every map
-`p : Z → T²` and every CW structure on the torus, the Morse fibration comparison
+`p : Z → T²` whose Moore-path replacement has its end points in a CW complex `W ⊆ T²` containing
+the path component of `(0, 0)`, the Morse fibration comparison
 `C_*(F'_{(0, 0)}) ⊗ ⟨Crit⟩ → C_*(Z')` is a quasi-isomorphism: every relative cycle `(u, w)`, with
 `D u = 0` and `Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. This holds over every
 commutative ring `R`. -/
@@ -428,10 +433,12 @@ theorem
     (hΓ : IsRepresentingChain (Γ.chain
       ((criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
         hX₂.mdifferentiable).symm (circleCosMinCrit, circleCosMinCrit))) μ)
-    {W : Set (AddCircle (2 * π) × AddCircle (2 * π))} [CWComplex W] (hW : W = univ)
+    {W : Set (AddCircle (2 * π) × AddCircle (2 * π))} [CWComplex W]
     (τ : ∀ (n : ℕ) (j : cell W n),
       MoorePathBetween (AddCircle (2 * π) × AddCircle (2 * π)) (0, 0) (map n j 0))
-    {Z : Type} [TopologicalSpace Z] {p : C(Z, AddCircle (2 * π) × AddCircle (2 * π))}
+    (hW : pathComponent (0, 0) ⊆ W) {Z : Type} [TopologicalSpace Z]
+    {p : C(Z, AddCircle (2 * π) × AddCircle (2 * π))}
+    (hpW : range (MooreReplacement.endpoint p) ⊆ W)
     (u : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) →₀
       cubicalChainModule (MooreReplacement.Fiber p (0, 0))
         (MooreLoopSpace (AddCircle (2 * π) × AddCircle (2 * π)) (0, 0)) R)
@@ -471,7 +478,143 @@ theorem
     (fun _ ↦
       exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_trajectorySign
         hX₁ hdense₁ hθ₁ hc₁ hθ₁' 𝔬₁ S₁ fun hxy w ↦ hS₁ _ _ hxy w)
-    hμ hΓ τ (hW ▸ subset_univ _) (hW ▸ subset_univ _) u w hu hw
+    hμ hΓ τ hW hpW u w hu hw
+
+include hθ₁ hθ₂ in
+/-- **Brown's theorem for the Morse fibration comparison over the torus** (Barraud, Damian,
+Humilière and Oancea, Theorem 7.2.1, for `B = T²`). Let `θ₁` and `θ₂` be self-maps of the circle
+homotopic to the identity relative to `0` and sending the critical points of the cosine to `0`.
+Then the separated sum `circleCos ∘ Prod.fst + circleCos ∘ Prod.snd` on `T² = S¹ × S¹` has a
+chain system `S`, graded by the Morse index, that represents fundamental classes of the trajectory
+spaces relative to their boundaries and gives each trajectory of index difference one its sign for
+the product `𝔬₁.prod 𝔬₂` of orientations of the unstable manifolds of the two factors
+(`IsMorseSmale.exists_isRepresenting_of_morseOrientation`, as the Morse indices on the surface `T²`
+differ by at most two). This is the input that the construction of cell chain systems over `S`
+asks for, over a ring whose only unit is `1`
+(`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). Moreover, for every
+chain system `S` graded by the Morse index that gives each trajectory of index difference one its
+sign for `𝔬₁.prod 𝔬₂`, the one above or any other, every cell chain system `Γ` over `S` whose chain
+on the Latour cell of the minimum `(π, π)` represents a fundamental class `μ` of the cell relative
+to its boundary, and every map `p : Z → T²` whose Moore-path
+replacement has its end points in a CW complex `W ⊆ T²` containing the path component of `(0, 0)`,
+the Morse fibration comparison of `p` is a quasi-isomorphism: every relative cycle `(u, w)`, with
+`D u = 0` and `Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. This holds over every
+commutative ring `R`, `ℤ` included. -/
+theorem
+  exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos
+    (hθ₁' : θ₁.HomotopicRel (ContinuousMap.id _) {0})
+    (hθ₂' : θ₂.HomotopicRel (ContinuousMap.id _) {0}) :
+    (∃ S : TwistingChainSystem
+        (fun x : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) ↦
+          (manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (x : AddCircle (2 * π) × AddCircle (2 * π)) : ℤ))
+        ((hX₁.prod hX₂).morseBrokenTrajectorySpaceComp hc) R,
+      (∃ μ, TwistingChainSystem.IsRepresenting
+          (M := fun x y : criticalPoints 𝓘(ℝ, ℝ × ℝ)
+              (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) ↦
+            TopCat.of ((hX₁.prod hX₂).morseBrokenTrajectorySpace c x y))
+          (ι := (hX₁.prod hX₂).morseBrokenTrajectorySpaceComp hc)
+          (fun x y ↦ (hX₁.prod hX₂).morseBrokenTrajectorySpaceBoundary c x y) S μ ∧
+        ∀ x y : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd),
+          manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+              (y : AddCircle (2 * π) × AddCircle (2 * π)) <
+            manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+              (x : AddCircle (2 * π) × AddCircle (2 * π)) →
+            IsFundamentalClassRel (μ x y)) ∧
+      (∀ (x y : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd))
+        (hxy : manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (x : AddCircle (2 * π) × AddCircle (2 * π)) =
+          manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (y : AddCircle (2 * π) × AddCircle (2 * π)) + 1) (w),
+        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+          (hX₁.prod hX₂).trajectorySign
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).chart x)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).chart y)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).orientation x)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).orientation y) hxy
+            (((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)).prod
+                (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos
+                  (Module.finrank_self ℝ))).morseBrokenTrajectorySpaceEquivSlice
+              (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos)
+              (hdense x y) hxy w))) ∧
+    ∀ S : TwistingChainSystem
+        (fun x : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) ↦
+          (manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (x : AddCircle (2 * π) × AddCircle (2 * π)) : ℤ))
+        ((hX₁.prod hX₂).morseBrokenTrajectorySpaceComp hc) R,
+      (∀ (x y : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd))
+        (hxy : manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (x : AddCircle (2 * π) × AddCircle (2 * π)) =
+          manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (y : AddCircle (2 * π) × AddCircle (2 * π)) + 1) (w),
+        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+          (hX₁.prod hX₂).trajectorySign
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).chart x)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).chart y)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).orientation x)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).orientation y) hxy
+            (((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)).prod
+                (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos
+                  (Module.finrank_self ℝ))).morseBrokenTrajectorySpaceEquivSlice
+              (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos)
+              (hdense x y) hxy w)) →
+      ∀ (K : Type*) (Γ : CellChainSystem ((hX₁.prod hX₂).morseLatourCellComp hc) S)
+        {μ : ((TopPair.ofSubset (X := TopCat.of ((hX₁.prod hX₂).morseLatourCell c
+            ((criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
+              hX₂.mdifferentiable).symm (circleCosMinCrit, circleCosMinCrit))))
+          ((hX₁.prod hX₂).morseLatourCellBoundary c
+            ((criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
+              hX₂.mdifferentiable).symm (circleCosMinCrit, circleCosMinCrit)))).cubicalChainComplex
+            R).homology 0},
+        IsFundamentalClassRel μ →
+        IsRepresentingChain (Γ.chain
+          ((criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
+            hX₂.mdifferentiable).symm (circleCosMinCrit, circleCosMinCrit))) μ →
+        ∀ {W : Set (AddCircle (2 * π) × AddCircle (2 * π))} [CWComplex W]
+          (_ : ∀ (n : ℕ) (j : cell W n),
+            MoorePathBetween (AddCircle (2 * π) × AddCircle (2 * π)) (0, 0) (map n j 0)),
+        pathComponent (0, 0) ⊆ W → ∀ {Z : Type} [TopologicalSpace Z]
+          {p : C(Z, AddCircle (2 * π) × AddCircle (2 * π))},
+        range (MooreReplacement.endpoint p) ⊆ W →
+        ∀ (u : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) →₀
+            cubicalChainModule (MooreReplacement.Fiber p (0, 0))
+              (MooreLoopSpace (AddCircle (2 * π) × AddCircle (2 * π)) (0, 0)) R)
+          (w : cubicalChainModule (MooreReplacement p) K R),
+        ((hX₁.prod hX₂).barraudCorneaCocycle
+            (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hdense hθ
+            hc S).toRowFinite.coefficientDifferential
+          (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p (0, 0))
+            (MooreLoopSpace (AddCircle (2 * π) × AddCircle (2 * π)) (0, 0)) R) u = 0 →
+        (hX₁.prod hX₂).morseFibrationComparison
+            ((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)).prod
+              (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)))
+            (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hc hdense
+            hθ K Γ p u =
+          cubicalChainModuleDifferential (MooreReplacement p) K R w →
+        ∃ u' w', ((hX₁.prod hX₂).barraudCorneaCocycle
+            (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hdense
+            hθ hc S).toRowFinite.coefficientDifferential
+            (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p (0, 0))
+              (MooreLoopSpace (AddCircle (2 * π) × AddCircle (2 * π)) (0, 0)) R) u' = u ∧
+          (hX₁.prod hX₂).morseFibrationComparison
+              ((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)).prod
+                (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)))
+              (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hc
+              hdense hθ K Γ p u' +
+            cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
+  -- On the surface `T²` the Morse indices differ by at most two, so a representing chain system
+  -- giving each trajectory its sign exists over every commutative ring.
+  obtain ⟨ν, hν, S, hSν, hS⟩ := IsMorseSmale.exists_isRepresenting_of_morseOrientation
+    ((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)).prod
+      (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)))
+    (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hc hdense
+    (𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable)
+    (fun _ _ ↦ (manifoldMorseIndex_le_finrank.trans (by simp)).trans (Nat.le_add_left 2 _)) R
+  refine ⟨⟨S, ⟨ν, hSν, hν⟩, hS⟩, fun S hS K Γ μ hμ hΓ W _ τ hW Z _ p hpW u w hu hw ↦ ?_⟩
+  exact
+    exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos
+      hX₁ hX₂ 𝔬₁ 𝔬₂ hdense hθ₁ hθ₂ hθ hc (fun _ ↦ rfl) S K Γ hθ₁' hθ₂'
+      (fun hxy w ↦ hS _ _ hxy w) hμ hΓ τ hW hpW u w hu hw
 
 include hθ₁ hθ₂ in
 /-- **The fibration theorem for the torus, with no hypothesis on chains** (Barraud, Damian,
@@ -550,7 +693,8 @@ theorem exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circ
   exact
     exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos
       hX₁ hX₂ 𝔬₁ 𝔬₂ hdense hθ₁ hθ₂ hθ hc (fun _ ↦ rfl) S K Γ hθ₁' hθ₂'
-      (fun hxy w ↦ hsign _ _ hxy w) hνq hΓq hW τ u w hu hw
+      (fun hxy w ↦ hsign _ _ hxy w) hνq hΓq τ (hW ▸ subset_univ _) (hW ▸ subset_univ _)
+      u w hu hw
 
 end Torus
 

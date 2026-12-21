@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Predictable stochastic intervals
@@ -16,6 +17,9 @@ For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
 Consequently, cutting a predictable integrand off at a stopping time preserves
 predictability. No right continuity or completeness of the filtration is needed.
+Stopping at a stopping time, `(t, ω) ↦ (min t (τ ω), ω)`, is measurable for the predictable
+sigma-algebra on any linearly ordered index with a bottom element, so a stopped strongly
+predictable process is strongly predictable.
 On any linearly ordered time index, half-open stochastic intervals `[σ, τ)` (and their
 restrictions to an event) equal differences of closed stochastic rays `[σ, ∞) \ [τ, ∞)`.
 
@@ -174,3 +178,58 @@ theorem stochasticIco_eq_sdiff {ι Ω : Type*} [LinearOrder ι]
   simpa using stochasticIco_inter_eq_sdiff σ τ Set.univ
 
 end TauCeti
+
+namespace MeasureTheory
+
+section Stopped
+
+variable {Ω ι : Type*} {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+  {ℱ : Filtration ι m} {τ : Ω → WithTop ι}
+
+/-- For a stopping time `τ`, the stopping map `(t, ω) ↦ (min t (τ ω), ω)` is measurable from
+the predictable sigma-algebra to itself. The minimum is never `⊤`, so `untopA` recovers it. -/
+theorem IsStoppingTime.measurable_predictable_stopped (hτ : IsStoppingTime ℱ τ) :
+    Measurable[ℱ.predictable, ℱ.predictable]
+      (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) := by
+  have hcoe (t : ι) (ω : Ω) :
+      (((min (t : WithTop ι) (τ ω)).untopA : ι) : WithTop ι) = min (t : WithTop ι) (τ ω) := by
+    rw [WithTop.untopA_eq_untop ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne,
+      WithTop.coe_untop]
+  -- The stopped time is `⊥` exactly when the time is `⊥` or `τ ω = ⊥`.
+  have hbot (t : ι) (ω : Ω) :
+      (min (t : WithTop ι) (τ ω)).untopA = ⊥ ↔ t = ⊥ ∨ τ ω ≤ ((⊥ : ι) : WithTop ι) := by
+    rw [← WithTop.coe_inj, hcoe]
+    simp
+  -- The stopped time exceeds `i` exactly when both the time and `τ ω` exceed `i`.
+  have hlt (i t : ι) (ω : Ω) :
+      i < (min (t : WithTop ι) (τ ω)).untopA ↔ i < t ∧ (i : WithTop ι) < τ ω := by
+    rw [← WithTop.coe_lt_coe, hcoe, lt_min_iff, WithTop.coe_lt_coe]
+  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
+  · have he : (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) ⁻¹' ({⊥} ×ˢ A) =
+        {⊥} ×ˢ A ∪ univ ×ˢ (A ∩ {ω | τ ω ≤ ((⊥ : ι) : WithTop ι)}) := by
+      ext ⟨t, ω⟩
+      simp only [mem_preimage, mem_prod, mem_singleton_iff, hbot, mem_union, mem_univ,
+        true_and, mem_inter_iff, mem_ofPred_eq]
+      tauto
+    rw [MeasurableSpace.map_def, he]
+    exact (measurableSet_predictable_singleton_bot_prod hA).union
+      (measurableSet_predictable_univ_prod (hA.inter (hτ ⊥)))
+  · have he : (fun p : ι × Ω ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2)) ⁻¹' (Ioi i ×ˢ A) =
+        Ioi i ×ˢ (A ∩ {ω | (i : WithTop ι) < τ ω}) := by
+      ext ⟨t, ω⟩
+      simp only [mem_preimage, mem_prod, mem_Ioi, hlt, mem_inter_iff, mem_ofPred_eq]
+      tauto
+    rw [MeasurableSpace.map_def, he]
+    exact measurableSet_predictable_Ioi_prod (hA.inter (hτ.measurableSet_gt i))
+
+/-- A strongly predictable process stopped at a stopping time is strongly predictable. -/
+theorem IsStronglyPredictable.stoppedProcess {E : Type*} [TopologicalSpace E]
+    {X : ι → Ω → E} (hX : IsStronglyPredictable ℱ X) (hτ : IsStoppingTime ℱ τ) :
+    IsStronglyPredictable ℱ (stoppedProcess X τ) :=
+  -- The uncurried stopped process is the uncurried process composed with the stopping map.
+  StronglyMeasurable.comp_measurable hX hτ.measurable_predictable_stopped
+
+end Stopped
+
+end MeasureTheory

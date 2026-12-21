@@ -47,6 +47,8 @@ This module gathers Chinese remainder results for `ZMod n` and its unit group `(
   modulo both `a` and `b`.
 * `ZMod.eq_of_castHom_eq_of_castHom_eq`: a residue modulo `lcm a b` is determined by its
   reductions modulo `a` and `b`.
+* `ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom`: a residue modulo `N` with `a ∣ N`, `b ∣ N`
+  and `N ∣ a b` is a unit exactly when its reductions modulo `a` and `b` are.
 * `ZMod.equivPi_apply`: for `n ≠ 0`, the components of Mathlib's Chinese remainder isomorphism
   `ZMod.equivPi` are the reductions modulo the prime powers exactly dividing `n`.
 * `ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd`: a residue modulo `n` is determined by its
@@ -140,6 +142,19 @@ theorem eq_of_castHom_eq_of_castHom_eq {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ 
   simp only [map_intCast] at hxa hxb
   simpa only [map_intCast] using
     congrArg (castHom hN (ZMod N)) (intCast_lcm_eq_intCast_iff.mpr ⟨hxa, hxb⟩)
+
+/-- **Units are detected by the reductions to two factors.** If `a ∣ N`, `b ∣ N` and `N ∣ a b`,
+a residue modulo `N` is a unit exactly when its reductions modulo `a` and modulo `b` are, since
+every prime factor of `N` divides `a` or `b`. Unlike `ZMod.eq_of_castHom_eq_of_castHom_eq`, which
+needs `N ∣ lcm a b`, here `N ∣ a b` suffices, so `N = a b` is allowed. -/
+theorem isUnit_iff_isUnit_castHom_and_isUnit_castHom {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ N)
+    (hN : N ∣ a * b) {x : ZMod N} :
+    IsUnit x ↔ IsUnit (castHom ha (ZMod a) x) ∧ IsUnit (castHom hb (ZMod b) x) := by
+  refine ⟨fun h ↦ ⟨h.map _, h.map _⟩, fun ⟨hxa, hxb⟩ ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := intCast_surjective x
+  rw [map_intCast, isUnit_intCast_iff_isCoprime] at hxa hxb
+  rw [isUnit_intCast_iff_isCoprime]
+  exact (hxa.mul_left hxb).of_isCoprime_of_dvd_left (by exact_mod_cast hN)
 
 /-- The component at `p` of the Chinese remainder isomorphism `ZMod.equivPi` is reduction modulo
 `p ^ n.factorization p`. -/
