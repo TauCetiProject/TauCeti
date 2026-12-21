@@ -32,6 +32,19 @@ theorem conjRingEquiv_apply (v : Aˣ) (a : A) :
   rw [conjRingEquiv, MulSemiringAction.toRingEquiv_apply_apply, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct]
 
+/-- Conjugation by the identity is the identity automorphism. -/
+@[simp]
+theorem conjRingEquiv_one : conjRingEquiv (1 : Aˣ) = RingEquiv.refl A := by
+  ext a
+  simp
+
+/-- Conjugation by a product is the composition of the two conjugations. -/
+@[simp]
+theorem conjRingEquiv_mul (u v : Aˣ) :
+    conjRingEquiv (u * v) = (conjRingEquiv v).trans (conjRingEquiv u) := by
+  ext a
+  simp [mul_assoc]
+
 /-- The inverse of conjugation by a unit is conjugation by its inverse. -/
 @[simp]
 theorem conjRingEquiv_symm (v : Aˣ) : (conjRingEquiv v).symm = conjRingEquiv v⁻¹ := by
