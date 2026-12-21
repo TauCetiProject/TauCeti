@@ -60,6 +60,11 @@ diffeomorphism of the model space read through it has explicit source and forwar
   has the original forward map.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`: extend any maximal-atlas chart
   for a boundaryless model to a partial diffeomorphism onto the model vector space.
+* `OpenPartialHomeomorph.centredPartialDiffeomorph`: the same partial diffeomorphism, translated
+  so that it sends a given point to `0`.
+* `PartialDiffeomorph.exists_maximalAtlas_extend_eq`: conversely, for a boundaryless model, every
+  partial diffeomorphism onto an open subset of the model vector space is the extension of a
+  maximal-atlas chart.
 * `OpenPartialHomeomorph.toPartialDiffeomorph`: any maximal-atlas chart as a partial
   diffeomorphism onto its target in the model space.
 * `TauCeti.extChartPartialDiffeomorph`: an extended chart restricted to the interior of its target,
@@ -202,7 +207,89 @@ theorem coe_toPartialDiffeomorphOfMemMaximalAtlas_symm :
   -- The constructor is opaque; its inverse field is the inverse of the extended chart.
   (rfl)
 
+/-- A maximal-atlas chart `e` for a boundaryless model, extended to the model vector space and
+centred at `x`: the partial diffeomorphism `y ↦ e.extend I y - e.extend I x`
+(`OpenPartialHomeomorph.centredPartialDiffeomorph_apply`) with source `e.source`
+(`OpenPartialHomeomorph.centredPartialDiffeomorph_source`). It sends `x` to `0`
+(`OpenPartialHomeomorph.centredPartialDiffeomorph_self`). -/
+def centredPartialDiffeomorph (x : M) : PartialDiffeomorph I 𝓘(𝕜, E) M E n :=
+  ((e.toPartialDiffeomorphOfMemMaximalAtlas he).toOpenPartialHomeomorph.transHomeomorph
+      (Homeomorph.addRight (-e.extend I x))).toPartialDiffeomorphOfContMDiffOn
+    (by
+      rw [transHomeomorph_apply, transHomeomorph_source, Homeomorph.coe_addRight,
+        PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
+        PartialDiffeomorph.toOpenPartialHomeomorph_source]
+      exact (contDiff_id.add contDiff_const).contMDiff.comp_contMDiffOn
+        (e.toPartialDiffeomorphOfMemMaximalAtlas he).contMDiffOn)
+    (by
+      rw [transHomeomorph_symm_apply, transHomeomorph_target, Homeomorph.addRight_symm,
+        Homeomorph.coe_addRight, neg_neg, PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
+        PartialDiffeomorph.toOpenPartialHomeomorph_target]
+      refine (e.toPartialDiffeomorphOfMemMaximalAtlas he).symm.contMDiffOn.comp
+        (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun _ hv ↦ ?_
+      rwa [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source])
+
+/-- The centred chart is the extended chart minus its value at the centre. -/
+@[simp]
+theorem centredPartialDiffeomorph_apply (x y : M) :
+    e.centredPartialDiffeomorph he x y = e.extend I y - e.extend I x := by
+  simp only [centredPartialDiffeomorph, coe_toPartialDiffeomorphOfContMDiffOn,
+    transHomeomorph_apply, Homeomorph.coe_addRight, Function.comp_apply,
+    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, toPartialDiffeomorphOfMemMaximalAtlas_apply,
+    extend_coe, sub_eq_add_neg]
+
+/-- The centred chart has the source of the chart. -/
+@[simp]
+theorem centredPartialDiffeomorph_source (x : M) :
+    (e.centredPartialDiffeomorph he x).source = e.source := by
+  rw [centredPartialDiffeomorph, toPartialDiffeomorphOfContMDiffOn_source, transHomeomorph_source,
+    PartialDiffeomorph.toOpenPartialHomeomorph_source, toPartialDiffeomorphOfMemMaximalAtlas_source]
+
+/-- The target of the centred chart is the target of the chart, read through the inverse model and
+translated by the value of the extended chart at the centre. -/
+@[simp]
+theorem centredPartialDiffeomorph_target (x : M) :
+    (e.centredPartialDiffeomorph he x).target = (· + e.extend I x) ⁻¹' (I.symm ⁻¹' e.target) := by
+  rw [centredPartialDiffeomorph, toPartialDiffeomorphOfContMDiffOn_target, transHomeomorph_target,
+    Homeomorph.addRight_symm, Homeomorph.coe_addRight, neg_neg,
+    PartialDiffeomorph.toOpenPartialHomeomorph_target, toPartialDiffeomorphOfMemMaximalAtlas_target]
+
+/-- The inverse of the centred chart undoes the translation, then the model and the chart. -/
+@[simp]
+theorem centredPartialDiffeomorph_symm_apply (x : M) (v : E) :
+    (e.centredPartialDiffeomorph he x).toPartialEquiv.symm v =
+      e.symm (I.symm (v + e.extend I x)) := by
+  rw [PartialDiffeomorph.coe_toPartialEquiv_symm, centredPartialDiffeomorph,
+    coe_toPartialDiffeomorphOfContMDiffOn_symm, transHomeomorph_symm_apply,
+    Homeomorph.addRight_symm, Homeomorph.coe_addRight, neg_neg, Function.comp_apply,
+    PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
+    coe_toPartialDiffeomorphOfMemMaximalAtlas_symm, extend_coe_symm, Function.comp_apply]
+
+/-- The centred chart sends its centre to `0`. -/
+theorem centredPartialDiffeomorph_self (x : M) : e.centredPartialDiffeomorph he x x = 0 := by
+  rw [centredPartialDiffeomorph_apply, sub_self]
+
 end OpenPartialHomeomorph
+
+namespace PartialDiffeomorph
+
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} [IsManifold I n M]
+
+/-- On a boundaryless model, every partial diffeomorphism `e` from `M` onto an open subset of the
+model vector space is the extension of a chart of the maximal atlas, namely of `e` read in the model
+space `H` through the inverse of the model. This is a converse of
+`OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`. -/
+theorem exists_maximalAtlas_extend_eq (e : PartialDiffeomorph I 𝓘(𝕜, E) M E n) :
+    ∃ φ ∈ IsManifold.maximalAtlas I n M, φ.extend I = e.toPartialEquiv :=
+  ⟨e.toOpenPartialHomeomorph.transHomeomorph I.toHomeomorph.symm,
+    e.toOpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas e.contMDiffOn
+      e.symm.contMDiffOn,
+    e.toOpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm⟩
+
+end PartialDiffeomorph
 
 namespace TauCeti
 
