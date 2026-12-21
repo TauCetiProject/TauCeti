@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.MonCat.Pullback
+public import TauCeti.Algebra.Category.Ring.Pullback.Units
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
-import Mathlib.Algebra.Category.Ring.Adjunctions
-import Mathlib.Algebra.Category.MonCat.Limits
-import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # Recognising pushouts of schemes
@@ -239,20 +236,6 @@ variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y
 
 open MonoidHom
 
-local notation "F" => forget₂ CommRingCat CommMonCat
-local notation "G" => forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat
-
-/-- The two restrictions of a global unit agree around any commutative square of schemes. -/
-theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd_appTop_eq_one
-    (h : CommSq i j f g) (u : Γ(Z, ⊤)ˣ) :
-    unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom
-      (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom u) = 1 := by
-  have sq : CommSq f.appTop g.appTop i.appTop j.appTop :=
-    ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
-  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
-    RingHom.toMonoidHom_eq_coe] using
-    (sq.map F).unitsDivHom_unitsMapProd_eq_one u
-
 namespace CategoryTheory.IsPushout
 
 /-- The global sections of a pushout form a pullback square of commutative rings. -/
@@ -261,29 +244,23 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
   (Scheme.Γ.map_isPullback h.op).flip
 
 /-- A global unit on a scheme pushout is determined by its restrictions to `X` and `Y`. -/
-theorem unitsMapProd_injective (h : IsPushout i j f g) :
+theorem unitsMapProd_appTop_injective (h : IsPushout i j f g) :
     Function.Injective
       (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) := by
-  simpa only [Functor.comp_map, CommMonCat.hom_forget₂_map,
-    CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom, RingHom.toMonoidHom_eq_coe] using
-    ((G).map_isPullback h.isPullback_appTop).unitsMapProd_injective
+  exact h.isPullback_appTop.unitsMapProd_injective_of_commRingCat
 
 /-- A pair of units descends to the pushout precisely when its restrictions agree. -/
-theorem mem_range_unitsMapProd_iff (h : IsPushout i j f g)
+theorem mem_range_unitsMapProd_appTop_iff (h : IsPushout i j f g)
     (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
     p ∈ Set.range (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) ↔
       unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom p = 1 := by
-  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
-    RingHom.toMonoidHom_eq_coe] using
-    ((F).map_isPullback h.isPullback_appTop).mem_range_unitsMapProd_iff p
+  exact h.isPullback_appTop.mem_range_unitsMapProd_iff_of_commRingCat p
 
 /-- The global units sequence of a pushout is exact at the pair of units. -/
-theorem mulExact_unitsMapProd_unitsDivHom (h : IsPushout i j f g) :
+theorem mulExact_unitsMapProd_appTop_unitsDivHom_appTop (h : IsPushout i j f g) :
     Function.MulExact (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom)
       (unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom) := by
-  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
-    RingHom.toMonoidHom_eq_coe] using
-    ((F).map_isPullback h.isPullback_appTop).mulExact_unitsMapProd_unitsDivHom
+  exact fun p ↦ (h.mem_range_unitsMapProd_appTop_iff p).symm
 
 end CategoryTheory.IsPushout
 
