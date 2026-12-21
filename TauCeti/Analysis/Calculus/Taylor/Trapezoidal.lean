@@ -27,6 +27,9 @@ continuity of `f''` is needed for this bound. Hence, for a real function `f` of 
 compact set, the residual is `o((y - x) ^ 2)` uniformly over steps
 starting in the set.
 
+The same holds for the first-order residual `(g y - g x) * (y - x) - g' x * (y - x) ^ 2` of a
+function `g` of class C¹ near a compact set, by the uniform first-order Taylor bound.
+
 Summed along finite grids, the residuals have a vanishing total whenever the largest increment
 tends to zero and the quadratic sums stay bounded, with no bound on the number of grid points.
 Along a continuous path sampled at grids of vanishing mesh, this says that the symmetric-endpoint
@@ -134,6 +137,32 @@ theorem exists_pos_forall_abs_trapezoidal_sub_le_of_isCompact {f : ℝ → ℝ} 
   rw [Real.norm_eq_abs, smul_eq_mul, show (y - x) / 2 * (deriv f x + deriv f y) =
     (deriv f x + deriv f y) / 2 * (y - x) by ring] at hbound
   exact hbound.trans (by nlinarith [sq_nonneg (y - x)])
+
+/-- **The uniform first-order residual.** For `g` of class C¹ near a compact set `s`, the
+residual `(g y - g x) * (y - x) - g' x * (y - x) ^ 2` of a step from a point of `s` is at most
+`ε (y - x) ^ 2` once the step is short enough, uniformly over starting points in `s`. The endpoint
+`y` need not lie in `s`. -/
+theorem exists_pos_forall_abs_sub_mul_sub_sub_deriv_mul_sq_le_of_isCompact {g : ℝ → ℝ}
+    {s : Set ℝ} (hg : ∀ z ∈ s, ContDiffAt ℝ 1 g z) (hs : IsCompact s) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ x ∈ s, ∀ y, |y - x| < δ →
+      |(g y - g x) * (y - x) - deriv g x * (y - x) ^ 2| ≤ ε * (y - x) ^ 2 := by
+  -- `g` is C¹ on an open neighbourhood `U` of `s`, where `g'` is continuous.
+  set U := interior {z | ContDiffAt ℝ 1 g z}
+  have hU (z : ℝ) (hz : z ∈ U) : ContDiffAt ℝ 1 g z := interior_subset hz
+  have hsU : s ⊆ U := fun z hz ↦
+    mem_interior_iff_mem_nhds.2 ((hg z hz).eventually (by simp))
+  obtain ⟨δ, hδ, hfirst⟩ :=
+    (convex_univ (𝕜 := ℝ)).exists_pos_norm_image_sub_sub_le_of_hasFDerivWithinAt_of_isCompact
+      isOpen_interior (D := fderiv ℝ g)
+      (fun z hz ↦ ((hU z hz.1).differentiableAt one_ne_zero).hasFDerivAt.hasFDerivWithinAt)
+      (fun z hz ↦ ((hU z hz.1).continuousAt_fderiv one_ne_zero).continuousWithinAt)
+      hs (fun z hz ↦ ⟨hsU hz, mem_univ z⟩) hε
+  refine ⟨δ, hδ, fun x hx y hxy ↦ ?_⟩
+  have key := hfirst x hx y (mem_univ y) (by rwa [Real.dist_eq])
+  rw [fderiv_eq_smul_deriv, smul_eq_mul, Real.norm_eq_abs, Real.norm_eq_abs] at key
+  rw [show (g y - g x) * (y - x) - deriv g x * (y - x) ^ 2 =
+    (g y - g x - (y - x) * deriv g x) * (y - x) by ring, abs_mul, ← sq_abs (y - x), sq]
+  exact mul_le_mul_of_nonneg_right key (abs_nonneg _) |>.trans_eq (by ring)
 
 /-- The symmetric-endpoint sums of the derivative approximate the endpoint increment for
 functions C² near a fixed compact set and grids whose left endpoints are eventually confined to

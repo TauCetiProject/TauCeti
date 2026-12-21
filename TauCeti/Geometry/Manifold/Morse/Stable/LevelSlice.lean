@@ -975,6 +975,19 @@ theorem exists_upperLevelPoint_eq_flow (c : ℝ) (x : M) :
   rw [Flow.map_neg_apply_map] at hm
   exact ⟨-t, hm⟩
 
+/-- **Points of one orbit have the same upper level point on a level above both.** For a point
+`x` of `W^u(p)` and a level `c < f p` at or above both `x` and a point `flow s x` of its orbit,
+the upper level points of `x` and of `flow s x` at `c` agree: both are the point of the orbit on
+the level `c`. -/
+theorem upperLevelPoint_flow {p x : M} (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p)
+    (hxc : f x ≤ c) {s : ℝ} (hsc : f (hX.flow s x) ≤ c) :
+    hX.upperLevelPoint c (hX.flow s x) = hX.upperLevelPoint c x := by
+  obtain ⟨r, hr⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  refine hX.upperLevelPoint_eq_of_apply_eq_max ((Flow.apply_mem_unstableSet_iff _ s).2 hx) hcp
+    (t := r - s) ?_ ?_
+  · rw [← Flow.map_add, sub_add_cancel, hr]
+  · rw [hX.apply_upperLevelPoint_eq_max hx hcp, max_eq_right hxc, max_eq_right hsc]
+
 /-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
 theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q x : M}
     (hx : x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (c : ℝ) :
@@ -1125,27 +1138,27 @@ theorem tendsto_upperLevelPoint_of_apply_eq {p y : M} {c : ℝ}
 
 /-- **Upper level points along orbits passing near a trajectory.** Let `z` lie on a trajectory from
 `q` to `r` whose orbit meets the level `c`, with `f r < c < f q` and `c < f p`, at the point `w`.
-If points `u a` of `W^u(p)` eventually lie below the level and their orbits pass, at the times
+If points `u a` eventually lie on `W^u(p)` below the level and their orbits pass, at the times
 `s a`, through points tending to `z`, then their upper level points at `c` tend to `w`. -/
 theorem tendsto_upperLevelPoint_of_tendsto_flow {p q r z w : M} {c : ℝ}
     (hz : z ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) (hrc : f r < c) (hcq : c < f q)
     (hcp : c < f p) {t : ℝ} (ht : hX.flow t z = w) (hw : f w = c) {α : Type*} {l : Filter α}
-    {u : α → M} (hu : ∀ a, u a ∈ hX.flow.unstableSet p) {s : α → ℝ}
+    {u : α → M} (hu : ∀ᶠ a in l, u a ∈ hX.flow.unstableSet p) {s : α → ℝ}
     (hlim : Tendsto (fun a ↦ hX.flow (s a) (u a)) l (𝓝 z)) (hbelow : ∀ᶠ a in l, f (u a) < c) :
     Tendsto (fun a ↦ hX.upperLevelPoint c (u a)) l (𝓝 w) := by
   have hqr : q ≠ r := by rintro rfl; exact (hrc.trans hcq).false
   -- The level points of the shifted points tend to the level point `w` of `z`.
-  have h1 := hX.tendsto_levelPoint hz hrc hcq hlim (hbelow.mono fun a ha ↦ by
-    obtain ⟨τ, hτ⟩ := hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp ha
+  have h1 := hX.tendsto_levelPoint hz hrc hcq hlim ((hbelow.and hu).mono fun a ha ↦ by
+    obtain ⟨τ, hτ⟩ := hX.exists_flow_eq_of_mem_unstableSet ha.2 hcp ha.1
     exact ⟨τ - s a, by rwa [← Flow.map_add, sub_add_cancel]⟩)
   rw [hX.levelPoint_eq hqr hz (ht ▸ hw), ht] at h1
   -- Shifting a point along its orbit does not move its level point.
-  refine h1.congr' (hbelow.mono fun a ha ↦ ?_)
+  refine h1.congr' ((hbelow.and hu).mono fun a ha ↦ ?_)
   beta_reduce
-  rw [hX.upperLevelPoint_of_lt ha]
-  obtain ⟨b', hpb', hub'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet (hu a)
-    (ne_of_apply_ne f (ha.trans hcp).ne)
-  exact hX.levelPoint_flow hpb' hub' (hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp ha) _
+  rw [hX.upperLevelPoint_of_lt ha.1]
+  obtain ⟨b', hpb', hub'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet ha.2
+    (ne_of_apply_ne f (ha.1.trans hcp).ne)
+  exact hX.levelPoint_flow hpb' hub' (hX.exists_flow_eq_of_mem_unstableSet ha.2 hcp ha.1) _
 
 /-- **The lower level point is continuous on a stable manifold.** For `f r < c`, the point of
 the orbit of `x` on the level `min (f x) c` depends continuously on the point `x` of `W^s(r)`. -/

@@ -38,7 +38,7 @@ private theorem signedTailInsertionMultilinear_apply (n : ℕ) (x : A) (a : Fin 
       ∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val • tensor R A (n + 1) (p.succ.insertNth x a) := by
   simp only [signedTailInsertionMultilinear, sum_apply]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  exact congrFun (map_zsmul (FunLike.coeAddMonoidHom _ _ _ :
+  exact congrFun (map_zsmul (FunLike.coeAddMonoidHom _ :
     ((Fin (n + 1) → A) →ₘₗ[R] normalizedHochschildChains R A (n + 1)) →+
       ((Fin (n + 1) → A) → normalizedHochschildChains R A (n + 1)))
         ((-1 : ℤ) ^ p.val) (((tensor R A (n + 1)).curryMid p.succ) x)) a

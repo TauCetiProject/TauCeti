@@ -59,7 +59,7 @@ theorem simpleReflectionTorusParameter_def (s : Fin t.rank → Aˣ) :
     D.simpleReflectionTorusParameter i A s =
       s / D.simpleCorootParameter i A
         (torusCharacter s (D.coordinateRoot (t.simpleIndex ht i))) := by
-  simp only [simpleReflectionTorusParameter, MonoidHom.div_apply, MonoidHom.id_apply,
+  simp only [simpleReflectionTorusParameter, div_apply, MonoidHom.id_apply,
     MonoidHom.comp_apply, weightChar_apply]
 
 /-- Each torus coordinate is divided by the root character to its coroot exponent. -/

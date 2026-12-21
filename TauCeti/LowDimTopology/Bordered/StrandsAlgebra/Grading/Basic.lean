@@ -177,7 +177,7 @@ def linking : (α → ℤ) →+ (α → ℤ) →+ ℚ where
 
 theorem linking_apply (δ₁ δ₂ : α → ℤ) :
     linking δ₁ δ₂ = ∑ p, (δ₁ p : ℚ) * pointMultiplicity p δ₂ := by
-  simp [linking, AddMonoidHom.finsetSum_apply, zsmul_eq_mul]
+  simp [linking, sum_apply, zsmul_eq_mul]
 
 /-- The form `L` takes half-integral values. -/
 theorem exists_linking_eq (δ₁ δ₂ : α → ℤ) :
@@ -571,7 +571,7 @@ theorem list_prod_mul_negBoundary_reverse_prod (l : List (StrandGradingGroup α)
       mul_assoc, ← mul_assoc l.prod, ih]
     ext
     · simp only [mul_maslov, mk_maslov, negBoundary_maslov, mul_boundary, mk_boundary,
-        negBoundary_boundary, zero_add, map_zero, map_neg, AddMonoidHom.zero_apply,
+        negBoundary_boundary, zero_add, map_zero, map_neg, zero_apply,
         linking_self, List.map_cons, List.sum_cons]
       ring
     · simp

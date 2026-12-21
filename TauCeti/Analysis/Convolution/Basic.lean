@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.Semicontinuity.Defs
 
 import Mathlib.MeasureTheory.Function.Holder
@@ -119,6 +120,14 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   semicontinuity.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
+* `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
+  integrable on an open `U` containing `x - tsupport f`, then `g` may be replaced by its locally
+  integrable indicator on a closed thickening of `x - tsupport f` without changing `f ⋆ g` near
+  `x`.
+* `MeasureTheory.support_convolution_subset_cthickening` and
+  `MeasureTheory.tsupport_convolution_subset_cthickening`: for a kernel `f` supported in
+  `ball 0 δ`, the (topological) support of `f ⋆ g` lies in the closed `δ`-neighbourhood of
+  `tsupport g`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
@@ -574,6 +583,49 @@ theorem convolution_indicator_eq_of_forall_sub_mem [Sub G] [MeasurableSpace G] {
   by_cases ht : f t = 0
   · simp [ht]
   · simp only [Set.indicator_of_mem (h t ht)]
+
+open Metric Set in
+/-- **Cutting off a function locally integrable on an open set.** Let `f` have compact support and
+`g` be locally integrable on the open set `U`, with `x - t ∈ U` for every `t` in the support of
+`f`. Then for some `δ`, the indicator of `g` on the closed `δ`-neighbourhood `K` of
+`x - tsupport f` is locally integrable, and replacing `g` by it changes `f ⋆ g` nowhere near
+`x`. -/
+theorem _root_.HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening
+    [NormedAddCommGroup G] [ProperSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} (hfc : HasCompactSupport f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ∃ δ, LocallyIntegrable ((cthickening δ ((x - ·) '' tsupport f)).indicator g) μ ∧
+      f ⋆[L, μ] g =ᶠ[nhds x] f ⋆[L, μ] (cthickening δ ((x - ·) '' tsupport f)).indicator g := by
+  -- The reflected translate `x - tsupport f` has a compact neighbourhood in `U`.
+  have hK₀ : IsCompact ((x - ·) '' tsupport f) :=
+    hfc.isCompact.image (continuous_const.sub continuous_id)
+  obtain ⟨δ, hδ, hδU⟩ := hK₀.exists_cthickening_subset_open hU (image_subset_iff.2 hx)
+  refine ⟨δ, ((integrable_indicator_iff hK₀.cthickening.measurableSet).2
+    (hg.integrableOn_compact_subset hδU hK₀.cthickening)).locallyIntegrable, ?_⟩
+  filter_upwards [ball_mem_nhds x hδ] with z hz
+  exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
+    mem_cthickening_of_dist_le (z - t) (x - t) δ ((x - ·) '' tsupport f)
+      ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then `f ⋆ g` is supported in the closed
+`δ`-neighbourhood of the support of `g`. -/
+theorem support_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    Function.support (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  refine mem_cthickening_of_dist_le _ b δ _ (subset_tsupport _ hb) ?_
+  simpa [dist_eq_norm] using (mem_ball_zero_iff.1 (hf ha)).le
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then the topological support of `f ⋆ g` lies in
+the closed `δ`-neighbourhood of the support of `g`. -/
+theorem tsupport_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    tsupport (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) :=
+  closure_minimal (support_convolution_subset_cthickening L hf) isClosed_cthickening
 
 section Indicator
 

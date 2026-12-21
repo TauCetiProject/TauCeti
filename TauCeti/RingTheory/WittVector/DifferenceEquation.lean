@@ -70,7 +70,7 @@ theorem surjective_sum_mul_iterate_frobenius {f : ℕ} (hf : 0 < f) (s : Finset 
   let P : WittVector p k →+ WittVector p k :=
     ∑ i ∈ s, (AddMonoidHom.mulLeft (a i)).comp (WittVector.frobenius ^ (f * i)).toAddMonoidHom
   have hP (x : WittVector p k) : P x = ∑ i ∈ s, a i * WittVector.frobenius^[f * i] x := by
-    simp [P, AddMonoidHom.finsetSum_apply, RingHom.coe_pow]
+    simp [P, sum_apply, RingHom.coe_pow]
   have hsurj := surjective_of_surjective_constantCoeff_comp P ?_
   · simpa only [← hP] using hsurj
   intro t
