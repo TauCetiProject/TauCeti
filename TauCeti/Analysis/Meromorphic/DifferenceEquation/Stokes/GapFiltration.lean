@@ -841,7 +841,7 @@ private theorem stokesFiltrationToGap_hom_app_eq_groupObjEquiv (q : ℂˣ) (μ :
     AddEquiv.toMultiplicative_apply_apply]
 
 /-- On each open, every section of the positive gap quotient lifts to the Stokes filtration. -/
-theorem stokesFiltrationToGap_surjective (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+theorem stokesFiltrationToGap_hom_app_surjective (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
     (hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → B z i j = 0) (d : ℕ) (hd : 0 < d)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     Function.Surjective ((stokesFiltrationToGap q μ B hB d).hom.app U) := by
@@ -886,7 +886,7 @@ theorem isGroupExtension_stokesFiltration_toGap (q : ℂˣ) (μ : ι → ℤ) (B
             (eNext.apply_symm_apply T))
       exact ⟨eNext.symm T, eD.injective hinc⟩
   isLocallySurjective := Presheaf.isLocallySurjective_of_surjective _ _
-    (stokesFiltrationToGap_surjective q μ B hB d hd)
+    (stokesFiltrationToGap_hom_app_surjective q μ B hB d hd)
 
 /-! ### Section 4: Global-section vanishing for the integral-slope model -/
 
@@ -918,8 +918,8 @@ theorem subsingleton_stokesBlockSection_top_of_lt (q : ℂˣ) (hq : ‖(q : ℂ)
     simpa only [Z, StokesHorizontalSection.val_sub, Pi.zero_apply]
       using h0 ((stokesDomain_top q) ▸ hz)
 
-/-- For `‖q‖ ≤ 1`, the positive gaps of a model with invertible slope blocks have no nonzero
-global sections. -/
+/-- For `‖q‖ ≤ 1`, the positive gaps of the integral-slope model `scaleRowsBySlopeEval μ C`
+have no nonzero global sections when every diagonal slope block of `C` is invertible. -/
 theorem subsingleton_stokesGapSection_top (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1) {μ : ι → ℤ}
     {C : Matrix ι ι ℂ} (hC : ∀ a : ℤ, IsUnit (C.toSquareBlock μ a)) {d : ℕ} (hd : 0 < d) :
     Subsingleton (StokesGapSection μ (scaleRowsBySlopeEval μ C)
@@ -998,7 +998,7 @@ theorem stokesFiltrationIncl_nonabelianH1_map_eq_one_iff
   intro s
   have hi := Limits.initialOpOfTerminal
     (Limits.isTerminalTop (α := Opens (ℂˣ ⧸ Subgroup.zpowers q)))
-  obtain ⟨b, hb⟩ := stokesFiltrationToGap_surjective q μ B hB d hd (op ⊤) (s.val (op ⊤))
+  obtain ⟨b, hb⟩ := stokesFiltrationToGap_hom_app_surjective q μ B hB d hd (op ⊤) (s.val (op ⊤))
   refine ⟨(GrpCat.sectionsMulEquivOfIsInitial hi).symm b, ?_⟩
   apply (GrpCat.sectionsMulEquivOfIsInitial hi).injective
   rw [GrpCat.sectionsMulEquivOfIsInitial_apply, GrpCat.sectionsMap_apply,
