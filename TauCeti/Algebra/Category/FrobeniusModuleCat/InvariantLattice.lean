@@ -13,20 +13,21 @@ public import TauCeti.Algebra.Module.Lattice
 
 An invariant lattice is a full lattice preserved by the Frobenius and its inverse.
 Horizontal injections and surjections transport such lattices by pullback and image,
-respectively. On a stable submodule the Frobenius restricts to a semilinear equivalence
-over the coefficient ring.
+respectively.
 -/
 
 public noncomputable section
 
 open CategoryTheory Function
-open scoped ModuleCat.Algebra
+open scoped ChangeOfRings ModuleCat.Algebra
 
 universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+section FullLattice
 
 variable {K : Type u} [Field K] {τ : K ≃+* K}
 variable (R : Type u) [CommRing R] [Algebra R K]
@@ -89,42 +90,6 @@ theorem hasInvariantLattice_iff_of_iso (e : M ≅ N) :
   · rintro _ ⟨x, hx, rfl⟩
     exact ⟨P.frobeniusEquiv.symm x, hFinv hx, map_frobeniusEquiv_symm i.hom x⟩
 
-variable {ρ : R ≃+* R}
-variable (hρ : Semiconj (algebraMap R K) ρ τ)
-
-variable (M) in
-include hρ in
-/-- The Frobenius restricts to a semilinear automorphism of any submodule stable under both
-the Frobenius and its inverse. -/
-def restrictFrobeniusEquiv (L : Submodule R M.carrier)
-    (hF : Set.MapsTo M.frobenius L L) (hFinv : Set.MapsTo M.frobeniusEquiv.symm L L) :
-    L ≃ₛₗ[(ρ : R →+* R)] L where
-  toFun x := ⟨M.frobenius x, hF x.property⟩
-  invFun x := ⟨M.frobeniusEquiv.symm x, hFinv x.property⟩
-  left_inv x := Subtype.ext (M.frobeniusEquiv_symm_frobenius x)
-  right_inv x := Subtype.ext (M.frobenius_frobeniusEquiv_symm x)
-  map_add' x y := Subtype.ext (M.frobenius.map_add x y)
-  map_smul' r x := Subtype.ext (by
-    simp only [Submodule.coe_smul]
-    calc
-      M.frobenius (r • (x : M.carrier)) = τ (algebraMap R K r) • M.frobenius x := by
-        rw [← algebraMap_smul K r (x : M.carrier), LinearMap.map_smulₛₗ, RingHom.coe_coe]
-      _ = ρ r • M.frobenius x := by rw [← hρ r, algebraMap_smul])
-
-variable (M) in
-/-- The restricted Frobenius agrees with the ambient Frobenius on elements of the submodule. -/
-@[simp]
-theorem coe_restrictFrobeniusEquiv_apply (L : Submodule R M.carrier)
-    (hF : Set.MapsTo M.frobenius L L) (hFinv : Set.MapsTo M.frobeniusEquiv.symm L L) (x : L) :
-    (M.restrictFrobeniusEquiv hρ L hF hFinv x : M.carrier) = M.frobenius x :=
-  (rfl)
-
-variable (M) in
-/-- The inverse of the restricted Frobenius agrees with the ambient inverse on the submodule. -/
-@[simp]
-theorem coe_restrictFrobeniusEquiv_symm_apply (L : Submodule R M.carrier)
-    (hF : Set.MapsTo M.frobenius L L) (hFinv : Set.MapsTo M.frobeniusEquiv.symm L L) (x : L) :
-    ((M.restrictFrobeniusEquiv hρ L hF hFinv).symm x : M.carrier) = M.frobeniusEquiv.symm x :=
-  (rfl)
+end FullLattice
 
 end TauCeti.FrobeniusModuleCat

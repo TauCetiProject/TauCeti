@@ -24,10 +24,12 @@ eigenvectors `v n` with distinct eigenvalues `μ n`, the kernels of the operator
 `IsCompactOperator.exists_succ_eq_of_ascending_chain` rules out when the `μ n` are bounded away
 from zero. On a complete ambient space, the Fredholm alternative then shows that the spectrum is
 countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
-each nonzero point `μ` forms a clopen part `{μ}` of the spectrum. The same alternative makes
-`1 - K` invertible as soon as it is injective (`IsCompactOperator.isUnit_one_sub_iff_injective`).
-On an infinite-dimensional space over a complete field, `IsCompactOperator.zero_mem_spectrum`
-uses `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
+each nonzero point `μ` of the spectrum is isolated
+(`IsCompactOperator.eventually_mem_spectrum_imp_eq`) and forms a clopen part `{μ}` of the
+spectrum. The same alternative makes `1 - K` invertible as soon as it is injective
+(`IsCompactOperator.isUnit_one_sub_iff_injective`). On an infinite-dimensional space over a
+complete field, `IsCompactOperator.zero_mem_spectrum` uses
+`IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
 requiring completeness of the space.
 
 ## References
@@ -152,6 +154,14 @@ theorem eq_zero_of_accPt_spectrum (hK : IsCompactOperator K) {μ : 𝕜}
   exact hnot ⟨⟨hν, hnorm.le⟩, hne⟩
 
 open Filter Topology in
+/-- The nonzero points of the spectrum of a compact operator on a Banach space over a nontrivially
+normed field are isolated. -/
+theorem eventually_mem_spectrum_imp_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
+    ∀ᶠ y in 𝓝 μ, y ∈ spectrum 𝕜 K → y = μ :=
+  (not_frequently.1 fun hacc ↦ hμ (hK.eq_zero_of_accPt_spectrum (accPt_iff_frequently.2 hacc))).mono
+    fun _ hy hmem ↦ not_not.1 fun hne ↦ hy ⟨hne, hmem⟩
+
+open Filter Topology in
 /-- For a compact operator on a Banach space over a nontrivially normed field and a nonzero scalar
 `μ`, the points of the spectrum equal to `μ` form a clopen part of the spectrum, empty when `μ` is
 not a spectral value. -/
@@ -159,25 +169,19 @@ theorem isClopen_setOf_coe_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ �
     IsClopen {x : spectrum 𝕜 K | (x : 𝕜) = μ} := by
   refine ⟨isClosed_eq continuous_subtypeVal continuous_const,
     isOpen_iff_mem_nhds.mpr fun x (hx : (x : 𝕜) = μ) ↦ ?_⟩
-  have h : ∀ᶠ y in 𝓝 μ, ¬(y ≠ μ ∧ y ∈ spectrum 𝕜 K) :=
-    not_frequently.mp fun h ↦ hμ (hK.eq_zero_of_accPt_spectrum (accPt_iff_frequently.mpr h))
+  have h := hK.eventually_mem_spectrum_imp_eq hμ
   rw [← hx] at h
   filter_upwards [(continuous_subtypeVal.tendsto x).eventually h] with y hy
-  by_contra hne
-  exact hy ⟨fun h ↦ hne (h.trans hx), y.property⟩
+  exact (hy y.property).trans hx
 
 open Filter Topology in
 /-- The nonzero points of the real spectrum of a compact operator on a complex Banach space are
 isolated. -/
 theorem eventually_mem_spectrum_real_imp_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {T : E →L[ℂ] E} (hT : IsCompactOperator T) {μ : ℝ}
-    (hμ : μ ≠ 0) : ∀ᶠ y in 𝓝 μ, y ∈ spectrum ℝ T → y = μ := by
-  by_contra hacc
-  simp only [not_eventually, Classical.not_imp] at hacc
-  have hacc' : AccPt (μ : ℂ) (𝓟 (spectrum ℂ T)) :=
-    accPt_iff_frequently.2 <| Complex.continuous_ofReal.tendsto μ |>.frequently <|
-      hacc.mono fun _ ⟨hy, hne⟩ ↦
-        ⟨Complex.ofReal_injective.ne hne, (spectrum.algebraMap_mem_iff ℂ).2 hy⟩
-  exact hμ (Complex.ofReal_eq_zero.1 (hT.eq_zero_of_accPt_spectrum hacc'))
+    (hμ : μ ≠ 0) : ∀ᶠ y in 𝓝 μ, y ∈ spectrum ℝ T → y = μ :=
+  ((Complex.continuous_ofReal.tendsto μ).eventually
+    (hT.eventually_mem_spectrum_imp_eq (Complex.ofReal_ne_zero.2 hμ))).mono
+    fun _ hy hmem ↦ Complex.ofReal_injective (hy ((spectrum.algebraMap_mem_iff ℂ).2 hmem))
 
 end IsCompactOperator

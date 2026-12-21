@@ -13,7 +13,9 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Invariant.Basic
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.Ideal.Pointwise
+import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # Restriction of arithmetic Frobenius
@@ -26,7 +28,9 @@ contracted prime `Q ∩ 𝓞 M`.
 This is the unpowered restriction law: both Frobenius elements are relative to the same base
 field `K`, so both act on residue fields by the cardinality of the residue field of the same base
 prime. The distinct tower law obtained by raising the base from `K` to `M` involves the inertia
-degree as an exponent and is not proved here.
+degree as an exponent; it is `NumberField.restrictScalars_eq_pow_inertiaDeg` in
+`TauCeti.NumberTheory.NumberField.Frobenius.Tower`, the special case of the change of base field
+law below in which the larger field is the top field.
 
 The argument follows Jürgen Neukirch, *Algebraic Number Theory*, Chapter I, §9.
 
@@ -62,6 +66,23 @@ places of `L` above a place of `M`.
 * `NumberField.image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow`: over a Galois
   extension, if some automorphism acts on residues by `x ↦ x ^ q`, the automorphisms doing so
   restrict onto those of a normal intermediate field doing so at the contracted prime.
+
+## Restriction along a change of base field
+
+More generally, let `H / F` be normal and `L / K` an extension with `H ⊆ L` over `F ⊆ K`, and
+restrict `Gal(L/K) → Gal(H/F)` by Mathlib's `IntermediateField.restrictRestrictAlgEquivMapHom`.
+This restriction carries inertia into inertia, so it transfers unramifiedness from `H / F` to
+`L / K` when it is injective, and it carries an arithmetic Frobenius of `L / K` to the
+residue-degree power of one of `H / F`. Taking `H = L` and `F ⊆ K` recovers the tower formula
+`NumberField.restrictScalars_eq_pow_inertiaDeg`.
+
+* `NumberField.restrictRestrictAlgEquivMapHom_mem_inertia`: restriction maps the inertia group of
+  `Q` into that of `Q ∩ 𝓞 H`.
+* `NumberField.isUnramifiedAt_of_injective_restrictRestrictAlgEquivMapHom`: if restriction is
+  injective, unramifiedness of `Q ∩ 𝓞 H` over `𝓞 F` gives unramifiedness of `Q` over `𝓞 K`.
+* `NumberField.restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg`: the restriction of a Frobenius
+  of `L / K` at `Q` is the `f`-th power of a Frobenius of `H / F` at `Q ∩ 𝓞 H`, where `f` is the
+  residue degree of `Q ∩ 𝓞 K` over `𝓞 F`.
 -/
 
 public section
@@ -142,6 +163,85 @@ theorem map_inertia_restrictNormalHom [NumberField M] [NumberField L] [IsGalois 
     algebraMap_restrictNormal_smul
 
 end Tower
+
+section Compositum
+
+open IntermediateField
+
+variable {F K H L : Type*} [Field F] [Field K] [Field H] [Field L]
+  [Algebra F K] [Algebra F H] [Algebra F L] [Algebra K L] [Algebra H L]
+  [IsScalarTower F K L] [IsScalarTower F H L] [Normal F H]
+
+/-- **Restriction to `H` maps inertia into inertia.** If `σ ∈ Gal(L/K)` lies in the inertia group
+of a prime `Q` of `𝓞 L`, then `σ|_H ∈ Gal(H/F)` lies in the inertia group of `Q ∩ 𝓞 H`. -/
+theorem restrictRestrictAlgEquivMapHom_mem_inertia {Q : Ideal (𝓞 L)} {σ : L ≃ₐ[K] L}
+    (hσ : σ ∈ Q.inertia (L ≃ₐ[K] L)) :
+    restrictRestrictAlgEquivMapHom F H K L σ ∈ (Q.under (𝓞 H)).inertia (H ≃ₐ[F] H) := by
+  rw [Ideal.mem_inertia] at hσ ⊢
+  intro x
+  rw [Ideal.mem_under, map_sub, restrictRestrictAlgEquivMapHom_eq_restrictNormal,
+    algebraMap_restrictNormal_smul, AlgEquiv.restrictScalars_smul_ringOfIntegers]
+  exact hσ _
+
+/-- **Unramifiedness passes to the compositum.** Let `L / K` and `H / F` be Galois extensions of
+number fields with `H ⊆ L` over `F ⊆ K`, such that restriction `Gal(L/K) → Gal(H/F)` is injective.
+A prime `Q` of `𝓞 L` is unramified over `𝓞 K` as soon as `Q ∩ 𝓞 H` is unramified over `𝓞 F`. -/
+theorem isUnramifiedAt_of_injective_restrictRestrictAlgEquivMapHom [NumberField H]
+    [NumberField L] [IsGalois F H] [IsGalois K L]
+    (hinj : Function.Injective (restrictRestrictAlgEquivMapHom F H K L))
+    (Q : Ideal (𝓞 L)) [Q.IsPrime] [Algebra.IsUnramifiedAt (𝓞 F) (Q.under (𝓞 H))] :
+    Algebra.IsUnramifiedAt (𝓞 K) Q := by
+  have hbot := (Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 H))).mp ‹_›
+  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot, Subgroup.eq_bot_iff_forall]
+  intro σ hσ
+  have h := restrictRestrictAlgEquivMapHom_mem_inertia (F := F) (H := H) hσ
+  rw [hbot, Subgroup.mem_bot] at h
+  exact hinj (h.trans (map_one _).symm)
+
+/-- **The restriction of a Frobenius of `L / K` is a power of a Frobenius of `H / F`.** Let `Q` be
+a prime of `𝓞 L` such that `Q ∩ 𝓞 H` is unramified over `𝓞 F`. If `σ ∈ Gal(L/K)` is an arithmetic
+Frobenius at `Q` and `τ ∈ Gal(H/F)` is an arithmetic Frobenius at `Q ∩ 𝓞 H`, then
+`σ|_H = τ ^ f`, where `f` is the residue degree of `Q ∩ 𝓞 K` over `𝓞 F`.
+
+No injectivity of restriction is needed, and `K / F` need not be normal. -/
+theorem restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg [NumberField F] [NumberField K]
+    [NumberField H] [NumberField L] [IsGalois F H]
+    {Q : Ideal (𝓞 L)} [Q.IsPrime] [Algebra.IsUnramifiedAt (𝓞 F) (Q.under (𝓞 H))]
+    {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q)
+    {τ : H ≃ₐ[F] H} (hτ : IsArithFrobAt (𝓞 F) τ (Q.under (𝓞 H))) :
+    restrictRestrictAlgEquivMapHom F H K L σ = τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
+  have _ : Q.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hσ.ne_bot inferInstance
+  have _ : (Q.under (𝓞 K)).IsMaximal := Ideal.isMaximal_under_of_isIntegral_of_isMaximal Q
+  have _ : (Q.under (𝓞 F)).IsMaximal := Ideal.isMaximal_under_of_isIntegral_of_isMaximal Q
+  have _ : (Q.under (𝓞 K)).LiesOver (Q.under (𝓞 F)) := ⟨by rw [Ideal.under_under]⟩
+  -- The residue field of `Q ∩ 𝓞 K` has `N𝔭 ^ f` elements, `𝔭 = Q ∩ 𝓞 F`.
+  have hcard := Ideal.natCard_quotient_eq_pow_inertiaDeg (Q.under (𝓞 F)) (Q.under (𝓞 K))
+  have hunder : (Q.under (𝓞 H)).under (𝓞 F) = Q.under (𝓞 F) := Ideal.under_under _
+  -- Both `σ|_H` and `τ ^ f` act on the residues modulo `Q ∩ 𝓞 H` by `x ↦ x ^ (N𝔭 ^ f)`.
+  have hres (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
+      (restrictRestrictAlgEquivMapHom F H K L σ • x) =
+        Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
+          (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
+    rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal, ← hcard]
+    refine forall_quotient_mk_restrictNormal_smul_eq_pow (fun y ↦ ?_) x
+    rw [AlgEquiv.restrictScalars_smul_ringOfIntegers]
+    exact hσ.mk_apply y
+  have hpow (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
+      ((τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F)) • x) =
+        Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
+          (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
+    rw [hτ.mk_pow_smul, hunder]
+  -- Their quotient acts trivially on residues, so it is inertia, which is trivial.
+  have hmem : restrictRestrictAlgEquivMapHom F H K L σ *
+      (τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F))⁻¹ ∈ (Q.under (𝓞 H)).inertia (H ≃ₐ[F] H) := by
+    rw [Ideal.mem_inertia]
+    intro x
+    rw [← Ideal.Quotient.eq, mul_smul, hres, ← hpow, smul_inv_smul]
+  rw [(Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 H))).mp ‹_›,
+    Subgroup.mem_bot, mul_inv_eq_one] at hmem
+  exact hmem
+
+end Compositum
 
 variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L] [Algebra K L]
   [IsGalois K L]

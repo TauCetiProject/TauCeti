@@ -151,7 +151,7 @@ theorem borelModulusChar_mul (ν₁ ν₂ : G →* H) :
     borelModulusChar (m := m) (ν₁ * ν₂) =
       borelModulusChar (m := m) ν₁ * borelModulusChar (m := m) ν₂ := by
   ext t
-  simp only [MonoidHom.mul_apply, borelModulusChar_apply, mul_inv, ← Finset.prod_mul_distrib]
+  simp only [mul_apply, borelModulusChar_apply, mul_inv, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
   exact mul_mul_mul_comm _ _ _ _
 
@@ -160,7 +160,7 @@ theorem borelModulusChar_mul (ν₁ ν₂ : G →* H) :
 theorem borelModulusChar_inv (ν : G →* H) :
     borelModulusChar (m := m) ν⁻¹ = (borelModulusChar (m := m) ν)⁻¹ := by
   ext t
-  rw [MonoidHom.inv_apply, borelModulusChar_apply, inv_borelModulusChar_apply]
+  rw [inv_apply, borelModulusChar_apply, inv_borelModulusChar_apply]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
   simp [mul_comm]
 
@@ -169,7 +169,7 @@ theorem borelModulusChar_inv (ν : G →* H) :
 theorem borelModulusChar_pow (ν : G →* H) (n : ℕ) :
     borelModulusChar (m := m) (ν ^ n) = borelModulusChar (m := m) ν ^ n := by
   ext t
-  simp only [MonoidHom.pow_apply, borelModulusChar_apply, ← Finset.prod_pow]
+  simp only [pow_apply, borelModulusChar_apply, ← Finset.prod_pow]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
   rw [mul_pow, inv_pow]
 
@@ -212,7 +212,7 @@ theorem shiftedTorusChar_eq_borelModulusChar_mul (ν_half : G →* H) (θ : m �
       ((#(Finset.univ.filter fun k : m ↦ i < k) : ℤ) -
         #(Finset.univ.filter fun k : m ↦ k < i)) + ((Fintype.card m - 1 : ℕ) : ℤ) := by
     omega
-  rw [MonoidHom.pow_apply, ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i)),
+  rw [pow_apply, ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i)),
     hexp, zpow_add]
   ac_rfl
 

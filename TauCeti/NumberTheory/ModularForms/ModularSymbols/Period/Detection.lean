@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Mixed
 
+import TauCeti.NumberTheory.Modular.Orbits
 import TauCeti.NumberTheory.ModularForms.LevelOne.FundamentalDomainBoundary.Stokes
 import TauCeti.NumberTheory.ModularForms.STransform
 
@@ -133,10 +134,9 @@ theorem _root_.CuspForm.eq_zero_of_mixedEichlerIntegrand_slash_eq (hk : k = w + 
     fun z hz ↦ hTc ▸ conjWirtingerDeriv_sum_mixedEichlerIntegrand_slash hk f g a b δ hz
   have hU : UpperHalfPlane.coe '' 𝒟ᵒ ⊆ {z | 0 < z.im} :=
     (image_subset_range _ _).trans range_coe.subset
-  have h0 : (⟨2 * I, by simp⟩ : ℍ) ∈ 𝒟ᵒ := ⟨by simp [Complex.normSq_apply]; norm_num, by simp⟩
   refine CuspForm.ext fun τ ↦ congrFun (ModularFormClass.eq_zero_of_slash_eqOn_zero f (δ i₀)
-    (isOpenEmbedding_coe.isOpenMap _ ModularGroup.isOpen_fdo) hU ⟨_, _, h0, rfl⟩
-    fun z hz ↦ ?_) τ
+    (isOpenEmbedding_coe.isOpenMap _ ModularGroup.isOpen_fdo) hU
+    ⟨_, _, ModularGroup.twoI_mem_fdo, rfl⟩ fun z hz ↦ ?_) τ
   rw [Function.comp_apply, ← ModularForm.SL_slash, Pi.zero_apply]
   have h1 := hW hz
   simp only [hψ, Pi.zero_apply, mul_eq_zero, pow_eq_zero_iff', ne_eq] at h1

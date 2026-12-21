@@ -51,6 +51,8 @@ Neither nondegeneracy nor finite dimensionality is needed.
   product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
   map is the product of the pullbacks.
+* `TauCeti.SmoothTwoForm.mpullback_prod`: the pullback of the product form along a map into the
+  product is the sum of the pullbacks of the factors along its components.
 * `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`: the pullback of the product form along the swap
   of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
@@ -270,6 +272,17 @@ theorem mpullback_prodMap_prod {E₀ H₀ M₀ F₀ H₀' N₀ : Type*}
       prod (SmoothForm.mpullback f hf σ) (SmoothForm.mpullback g hg τ) := by
   rw [prod_def, prod_def, map_add, SmoothForm.mpullback_prodMap_mpullback_fst hf hg,
     SmoothForm.mpullback_prodMap_mpullback_snd hf hg]
+
+/-- **Pulling back a product form along a map into the product.** The pullback of `pr₁*σ + pr₂*τ`
+along `f : P → M × N` is `(pr₁ ∘ f)*σ + (pr₂ ∘ f)*τ`. -/
+theorem mpullback_prod {E₀ H₀ P : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
+    [TopologicalSpace H₀] {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace P]
+    [ChartedSpace H₀ P] [IsManifold I₀ 1 P] {f : P → M × N} (hf : ContMDiff I₀ (I.prod J) ∞ f)
+    (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    SmoothForm.mpullback f hf (prod σ τ) =
+      SmoothForm.mpullback (Prod.fst ∘ f) (contMDiff_fst.comp hf) σ +
+        SmoothForm.mpullback (Prod.snd ∘ f) (contMDiff_snd.comp hf) τ := by
+  rw [prod_def, map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
 
 /-- **Exchanging the factors of a product form.** The swap `M × N → N × M` pulls the product form
 `pr₁*τ + pr₂*σ` on `N × M` back to the product form `pr₁*σ + pr₂*τ` on `M × N`. -/

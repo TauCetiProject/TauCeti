@@ -25,7 +25,9 @@ coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLine
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
-extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
+extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`,
+with the real coordinate formula
+`lp.norm_sq_eq_tsum_sq`); `lp.ofCoeffs` assembles a coefficient family into `lp E p`; for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
 have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
 `lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
@@ -110,10 +112,13 @@ uncurried sequence lies in `ℓᵖ` on the product index type (`lp.memℓp_prod`
 the `p`-th powers of the doubly indexed coordinate norms are summable
 (`lp.summable_norm_rpow_prod`).
 
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Chapter 1.
 * J. B. Conway, *A Course in Functional Analysis*, 2nd ed., §I.4.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -164,6 +169,33 @@ theorem Memℓp.countable_dsupport {ι : Type*} {E : ι → Type*} [∀ i, Norme
 
 namespace lp
 
+variable {iota : Type*} {E : iota → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ENNReal}
+
+/-- Assemble coefficients in `lp E p`, returning zero when they do not belong to `ℓᵖ`. -/
+noncomputable def ofCoeffs (p : ENNReal) (a : ∀ i, E i) : lp E p := by
+  classical
+  exact if ha : Memℓp a p then ⟨a, ha⟩ else 0
+
+@[simp] theorem ofCoeffs_apply {a : ∀ i, E i} (ha : Memℓp a p)
+    (i : iota) : ofCoeffs p a i = a i := by
+  simp only [ofCoeffs, dite_eq_left ha, lp.coe_mk]
+
+/-- Decoding coefficients outside `ℓᵖ` gives zero. -/
+@[simp] theorem ofCoeffs_of_not_memℓp {a : ∀ i, E i} (ha : ¬Memℓp a p) : ofCoeffs p a = 0 := by
+  simp [ofCoeffs, ha]
+
+@[simp] theorem ofCoeffs_coe (x : lp E p) : ofCoeffs p (⇑x) = x := by
+  apply lp.ext
+  funext i
+  exact ofCoeffs_apply (lp.memℓp x) i
+
+@[simp] theorem ofCoeffs_zero : ofCoeffs p (0 : ∀ i, E i) = 0 := by
+  simpa only [FunLike.coe_zero] using ofCoeffs_coe (0 : lp E p)
+
+end lp
+
+namespace lp
+
 variable {ι 𝕜 : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
   [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
   {p : ℝ≥0∞}
@@ -179,6 +211,10 @@ theorem hasSum_norm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖) ‖y‖ := b
 /-- The square of the ℓ² norm is the sum of the squared norms of the coordinates. -/
 theorem hasSum_norm_sq (y : lp E 2) : HasSum (fun i ↦ ‖y i‖ ^ 2) (‖y‖ ^ 2) := by
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) y
+
+/-- The squared norm of a real `ℓ²` sequence is the sum of its coordinate squares. -/
+theorem norm_sq_eq_tsum_sq (x : lp (fun _ : ι => ℝ) 2) : ‖x‖ ^ 2 = ∑' i, x i ^ 2 := by
+  simpa only [Real.norm_eq_abs, sq_abs] using (lp.hasSum_norm_sq x).tsum_eq.symm
 
 /-- **The `ℓᵖ` norms decrease in the exponent.** For `0 < p ≤ q`, a sequence `f ∈ ℓᵖ` lies in
 `ℓ^q` (`Memℓp.of_exponent_ge`), and its `ℓ^q` norm is at most its `ℓᵖ` norm. More generally, the

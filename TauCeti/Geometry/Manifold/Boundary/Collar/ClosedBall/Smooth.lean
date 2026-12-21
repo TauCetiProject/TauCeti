@@ -54,15 +54,12 @@ private theorem normal_mem_Ico (t : D) : (t : EuclideanHalfSpace 1).val 0 ∈ Ic
 private theorem one_sub_normal_pos (t : D) : 0 < 1 - (t : EuclideanHalfSpace 1).val 0 :=
   sub_pos.2 (normal_mem_Ico t).2
 
-/-- A boundary point of the closed unit ball has norm one. -/
-private theorem norm_boundary (x : B) : ‖((x : closedBall (0 : E) 1) : E)‖ = 1 :=
-  isBoundaryPoint_closedBall_iff.1 x.property
-
 /-- The point `(1 - t) x` has norm `1 - t`. -/
 private theorem norm_sub_smul_boundary (x : B) (t : D) :
     ‖(1 - (t : EuclideanHalfSpace 1).val 0) • ((x : closedBall (0 : E) 1) : E)‖ =
       1 - (t : EuclideanHalfSpace 1).val 0 := by
-  rw [norm_smul, norm_boundary, mul_one, Real.norm_eq_abs, abs_of_pos (one_sub_normal_pos t)]
+  rw [norm_smul, isBoundaryPoint_closedBall_iff.1 x.property, mul_one, Real.norm_eq_abs,
+    abs_of_pos (one_sub_normal_pos t)]
 
 private theorem polar_mem_closedBall (x : B) (t : D) :
     (1 - (t : EuclideanHalfSpace 1).val 0) • ((x : closedBall (0 : E) 1) : E) ∈

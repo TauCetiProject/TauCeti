@@ -6,7 +6,7 @@ Authors: Richard Eager, The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
-public import TauCeti.RingTheory.Grassmannian.Interval
+public import TauCeti.RingTheory.Grassmannian.Interval.Basic
 import TauCeti.Logic.Equiv.Basic
 
 /-!

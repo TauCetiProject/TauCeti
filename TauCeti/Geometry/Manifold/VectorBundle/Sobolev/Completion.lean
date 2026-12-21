@@ -461,21 +461,9 @@ theorem sectionChartSobolevReconstruction_sectionChartReading
   simp only [sectionChartSobolevReconstruction_apply, sectionChartReading_apply,
     sectionChartSobolevPullback_toBesselPotentialSpaceCLM, ← map_sum, Fintype.sum_prod_type]
   congr 1
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : ι) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
-  calc _ = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u]
-        exact Finset.sum_congr rfl fun k _ ↦ by
-          rw [mulLeft_ofReal_cutoffPullback_one_eq_complexCutoffPullback (he i) (hχ i)]
-    _ = u := by
-        rw [← Finset.sum_smul]
-        ext x
-        rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-        simp [← Complex.ofReal_sum, hψ x]
+  conv_rhs => rw [u.eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection hψ t hρ hρψ b]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [mulLeft_ofReal_cutoffPullback_one_eq_complexCutoffPullback (he i) (hχ i)]
 
 /-- **The reconstruction is a retraction.** For a chart partition, cutoffs `χᵢ = 1` on the supports
 of the `ψᵢ` and `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`, the reconstruction `⨁ᵢₖ H^s(ℝⁿ) → H^s(M; E)` is a left

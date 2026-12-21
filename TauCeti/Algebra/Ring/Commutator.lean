@@ -73,6 +73,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.lie_lie_mul_self`: the double commutator of a square.
 * `TauCeti.mul_comm_of_forall_commutator_commute`: a ring without zero divisors whose additive
   commutators commute with every element is commutative.
+* `TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one`: for a two-sided inverse `S` of `T`,
+  the commutator `S * p - p * S` is `S * (p * T - T * p) * S`.
 * `Units.val_inv_eq_one_sub`: a unit `1 + A` with `A * A = 0` has inverse `1 - A`.
 * `Units.val_commutatorElement_eq_one_add_lie_add`: the group commutator of two such units is
   `1 + ⁅A, B⁆ + B * A * B` when `A * B * A` vanishes.
@@ -274,7 +276,7 @@ theorem iterate_commutator_pow_mul
       (AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y)^[n + 1] (x ^ n * b) = 0 := by
   set D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
   have prod (a c : A) : D (a * c) = a * D c + D a * c := by
-    simp only [D, AddMonoidHom.sub_apply, AddMonoidHom.mulRight_apply,
+    simp only [D, sub_apply, AddMonoidHom.mulRight_apply,
       AddMonoidHom.coe_mulLeft, mul_sub, sub_mul, mul_assoc]
     abel
   have dx : D x = z := sub_eq_iff_eq_add'.mpr hxy
@@ -427,6 +429,13 @@ theorem mul_comm_of_forall_commutator_commute {D : Type*} [NonUnitalRing D] [NoZ
           rw [← h a b b, mul_assoc]
       _ = 0 := by rw [hb, sub_self]
   exact sub_eq_zero.mp (mul_self_eq_zero.mp hsq)
+
+/-- **The commutator with an inverse.** If `S` is a two-sided inverse of `T` in a ring, then the
+commutator `S * p - p * S` of `S` with any `p` is `S * (p * T - T * p) * S`. -/
+theorem commutator_eq_mul_commutator_mul_of_mul_eq_one {R : Type*} [Ring R] {p S T : R}
+    (hST : S * T = 1) (hTS : T * S = 1) : S * p - p * S = S * (p * T - T * p) * S :=
+  calc S * p - p * S = S * p * (T * S) - S * T * p * S := by rw [hST, hTS, one_mul, mul_one]
+    _ = S * (p * T - T * p) * S := by noncomm_ring
 
 section SquareZeroUnits
 

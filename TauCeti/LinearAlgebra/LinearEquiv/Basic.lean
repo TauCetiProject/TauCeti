@@ -95,7 +95,7 @@ theorem span_range_symm_inr_eq_ker {R M M₁ M₂ ι : Type*} [Semiring R]
     rfl
   -- The range of `L.symm ∘ inr` is the image under `L.symm` of `{0} × M₂ = ker (fst)`.
   rw [hspan, LinearMap.range_comp, LinearMap.range_inr, LinearMap.ker_comp,
-    Submodule.map_equiv_eq_comap_symm, L.symm_symm]
+    Submodule.map_equiv_eq_comap_symm, L.symm_symm, LinearMap.ker_fst]
 
 /-- If two isomorphisms `M₁` and `M₂` out of a common space are the multiples `c₁` and `c₂` of
 isomorphisms `M₁'` and `M₂'`, with `c₂ ≠ 0`, then `M₁ ∘ M₂⁻¹` is the multiple `c₁ / c₂` of
