@@ -62,8 +62,8 @@ theorem sinkReflections_take_branchIndex (h : IsReflectionSequence F l)
     rw [List.take_succ_cons, sinkReflections_cons]
     exact ih (finite_of_image_sinkReflection hf him) hm.1 (Nat.lt_of_succ_lt_succ hi)
 
-/-- Even at the last coefficient, where no further adjoint is assumed, the
-index determines when the first coordinate vanishes. -/
+/-- Even at the last coefficient, where no further adjoint is assumed, a vector
+whose index equals the list length is sent to the vertical axis. -/
 theorem sinkReflections_fst_eq_zero_of_branchIndex_eq_length (h : IsReflectionSequence F l)
     {v : ℤ × ℤ} (hv : v ∈ indecomposableVectors F)
     (hi : branchIndex (indecomposableVectors F) v = l.length) :

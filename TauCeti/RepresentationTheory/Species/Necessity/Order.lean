@@ -77,7 +77,7 @@ theorem branchIndex_source (hf : S.Finite) (hx : (1, 0) ∈ S)
 theorem finite_of_image_sinkReflection (hf : S.Finite)
     (h : sinkReflection a '' (S \ {(0, 1)}) = T \ {(1, 0)}) : T.Finite := by
   have ht : (T \ {(1, 0)}).Finite := h ▸ hf.sdiff.image _
-  exact (ht.union (Set.finite_singleton _)).subset (Set.subset_sdiff_union _ _)
+  exact ht.of_sdiff (Set.finite_singleton _)
 
 /-- Trading the old sink for the new source preserves cardinality. -/
 theorem ncard_of_image_sinkReflection (hs : (0, 1) ∈ S)

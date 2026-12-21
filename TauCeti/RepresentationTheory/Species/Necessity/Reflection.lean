@@ -36,7 +36,7 @@ variable {D : Type u} {E : Type w} [DivisionRing D] [DivisionRing E]
   branchIndex_sink fun _ hw ↦ (nonneg_of_mem_indecomposableVectors hw).1
 
 /-- The horizontal unit vector is the last in determinant order. -/
-theorem branchIndex_source_eq (hf : (indecomposableVectors F).Finite) :
+theorem branchIndex_source_indecomposableVectors (hf : (indecomposableVectors F).Finite) :
     branchIndex (indecomposableVectors F) (1, 0) + 1 = (indecomposableVectors F).ncard :=
   branchIndex_source hf (source_mem_indecomposableVectors F) fun _ hw hne ↦
     lt_of_le_of_ne (nonneg_of_mem_indecomposableVectors hw).2

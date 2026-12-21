@@ -44,7 +44,7 @@ namespace IsReflectionSequence
 theorem sinkReflections_take_source (h : IsReflectionSequence F l)
     (hf : (indecomposableVectors F).Finite) (hl : (indecomposableVectors F).ncard ≤ l.length) :
     sinkReflections (l.take ((indecomposableVectors F).ncard - 1)) (1, 0) = (0, 1) := by
-  rw [← branchIndex_source_eq hf, Nat.add_sub_cancel]
+  rw [← branchIndex_source_indecomposableVectors hf, Nat.add_sub_cancel]
   exact h.sinkReflections_take_branchIndex hf (source_mem_indecomposableVectors _)
     ((branchIndex_lt_ncard hf (source_mem_indecomposableVectors _)).trans_le hl)
 
@@ -54,7 +54,7 @@ theorem sinkReflections_take_neg_sink (h : IsReflectionSequence F l)
     (hf : (indecomposableVectors F).Finite) (hl : (indecomposableVectors F).ncard ≤ l.length) :
     sinkReflections (l.take (indecomposableVectors F).ncard) (0, -1) = (0, 1) := by
   have hp := branchIndex_pos (v := (1, 0)) hf (sink_mem_indecomposableVectors F) (by decide)
-  have hc := branchIndex_source_eq hf
+  have hc := branchIndex_source_indecomposableVectors hf
   have hs := h.sinkReflections_take_source hf hl
   have hd : 0 < (indecomposableVectors F).ncard := by omega
   have he : sinkReflections (l.take (indecomposableVectors F).ncard) (1, 0) = (-1, 0) := by
@@ -85,7 +85,8 @@ theorem sinkReflections_take_neg_sink (h : IsReflectionSequence F l)
         rw [heq, he', List.length_cons, Nat.add_sub_cancel]
       rw [hlen, List.take_length]
       exact tail.sinkReflections_fst_eq_zero_of_branchIndex_eq_length
-        (source_mem_indecomposableVectors _) (by rw [← hlen, ← branchIndex_source_eq ht]; simp)
+        (source_mem_indecomposableVectors _)
+        (by rw [← hlen, ← branchIndex_source_indecomposableVectors ht]; simp)
 
 /-- A finite set of indecomposable dimensions forces a dimension sequence
 as soon as we have one coefficient per vector. -/
