@@ -177,6 +177,13 @@ theorem mulVec_eq_mulVec_comp_of_comp_eq_zero {A ν β α m : Type*} [NonUnitalN
     · exact hinj.extend_apply _ _ a
   rw [← mulVec_extend_zero hinj, hext]
 
+/-- Mapping the coefficients of a submatrix of the identity preserves that submatrix. -/
+theorem map_submatrix_one {k m n R S F : Type*} [DecidableEq k]
+    [Zero R] [One R] [Zero S] [One S] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
+    (σ : F) (f : m → k) (g : n → k) :
+    ((1 : Matrix k k R).submatrix f g).map σ = (1 : Matrix k k S).submatrix f g := by
+  rw [← Matrix.submatrix_map, Matrix.map_one _ (map_zero σ) (map_one σ)]
+
 /-- Multiplication by the rows `f` of the identity selects those rows of `A`. -/
 theorem one_submatrix_id_mul {l m n R : Type*} [Fintype m] [DecidableEq m]
     [NonAssocSemiring R] (f : l → m) (A : Matrix m n R) :

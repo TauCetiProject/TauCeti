@@ -140,13 +140,6 @@ open scoped Matrix
 
 namespace Matrix
 
-/-- Mapping the coefficients of a submatrix of the identity preserves that submatrix. -/
-public theorem map_submatrix_one {k m n R S F : Type*} [DecidableEq k]
-    [Zero R] [One R] [Zero S] [One S] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
-    (σ : F) (f : m → k) (g : n → k) :
-    ((1 : Matrix k k R).submatrix f g).map σ = (1 : Matrix k k S).submatrix f g := by
-  rw [← Matrix.submatrix_map, Matrix.map_one _ (map_zero σ) (map_one σ)]
-
 /-- If `A` is a left inverse of `B`, then multiplying by `A` on the left and `B` on the right
 undoes the map `X ↦ B * X * A`. -/
 theorem mul_mul_mul_mul_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]

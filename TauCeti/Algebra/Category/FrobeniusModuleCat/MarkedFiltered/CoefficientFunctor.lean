@@ -29,7 +29,50 @@ public noncomputable section
 
 open CategoryTheory Limits TensorProduct
 
-universe u v
+universe u v w
+
+section TensorShift
+
+variable {k : Type v} {K : Type u} [CommRing k] [Semiring K] [Algebra k K]
+
+local notation "includeRight(" A₀ ")" =>
+  Algebra.TensorProduct.includeRightRingHom (R := k) (A := A₀) (B := K)
+
+namespace AlgEquiv
+
+/-- The coefficient-ring shift `id_R ⊗ σ` on `R ⊗[k] K`. -/
+def coeffShift (σ : K ≃ₐ[k] K) (R : Type w) [Semiring R] [Algebra k R] : R ⊗[k] K ≃+* R ⊗[k] K :=
+  (Algebra.TensorProduct.congr (AlgEquiv.refl : R ≃ₐ[k] R) σ).toRingEquiv
+
+/-- The coefficient shift acts on the right tensor factor. -/
+@[simp] theorem coeffShift_tmul (σ : K ≃ₐ[k] K) (R : Type w) [Semiring R] [Algebra k R]
+    (r : R) (x : K) : coeffShift σ R (r ⊗ₜ[k] x) = r ⊗ₜ[k] σ x := (rfl)
+
+/-- The right tensor inclusion intertwines `σ` with `coeffShift σ R`. -/
+theorem includeRightRingHom_comp_eq_coeffShift_comp (σ : K ≃ₐ[k] K) (R : Type w)
+    [Semiring R] [Algebra k R] :
+    (includeRight(R)).comp σ.toRingEquiv.toRingHom =
+      (coeffShift σ R).toRingHom.comp (includeRight(R)) := by
+  ext x
+  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
+  exact (coeffShift_tmul σ R 1 x).symm
+
+end AlgEquiv
+
+namespace CommAlgCat.Hom
+
+/-- `coeffMap f` intertwines the coefficient-ring shifts. -/
+theorem coeffMap_comp_coeffShift {R S : CommAlgCat.{w} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
+    (coeffMap (K := K) f).comp (σ.coeffShift R).toRingHom =
+      (σ.coeffShift S).toRingHom.comp (coeffMap f) := by
+  apply Algebra.TensorProduct.ringHom_ext <;>
+    ext x <;>
+    simp [RingHom.comp_apply, Algebra.TensorProduct.includeLeftRingHom_apply,
+      Algebra.TensorProduct.includeRight_apply]
+
+end CommAlgCat.Hom
+
+end TensorShift
 
 section TensorCoefficients
 

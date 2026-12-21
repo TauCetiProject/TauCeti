@@ -445,8 +445,12 @@ public theorem isUnit_of_blockTriangular_of_diag_eq {ι : Type*} [Fintype ι] [L
   apply (Matrix.isUnit_iff_isUnit_det A).mpr
   refine hA.isUnit_det_iff.mpr fun i ↦ ?_
   let e : {p : Σ j, β j // p.fst = i} ≃ β i := Equiv.sigmaSubtype i
-  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = (D i).val :=
-    Matrix.ext fun a₁ a₂ ↦ hdiag i a₁ a₂
+  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = (D i).val := by
+    ext a₁ a₂
+    rw [Matrix.submatrix_apply, Matrix.toSquareBlock_def, Matrix.toBlock_def,
+      Matrix.submatrix_apply]
+    -- The inverse sigma-fibre equivalence sends each index `a` to `⟨i, a⟩`.
+    exact hdiag i a₁ a₂
   rw [← Matrix.det_submatrix_equiv_self e.symm, hsub]
   exact (Matrix.isUnit_iff_isUnit_det _).mp (D i).isUnit
 

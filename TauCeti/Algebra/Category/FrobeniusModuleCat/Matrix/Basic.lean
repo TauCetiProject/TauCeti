@@ -235,6 +235,19 @@ theorem systemMatrix_apply_eq_of_map_basis (φ : M ⟶ N) (e : ι ↪ κ)
       (Matrix.submatrix_one_mul_mul_submatrix_one e _)
   exact congrFun (congrFun hsub i) j
 
+/-- A coordinate projection between finite bases is horizontal exactly when the selected rows of
+the source system matrix equal the target system matrix followed by coordinate selection. -/
+theorem map_comp_linearization_hom_iff_systemMatrix_submatrix
+    (f : M.carrier ⟶ N.carrier) (e : κ → ι)
+    (he : ∀ i j, c.repr (f (b j)) i = (1 : Matrix ι ι R).submatrix e id i j) :
+    (ModuleCat.extendScalars σ).map f ≫ N.linearization.hom = M.linearization.hom ≫ f ↔
+      (M.systemMatrix b).val.submatrix e id =
+        (N.systemMatrix c).val * (1 : Matrix ι ι R).submatrix e id := by
+  have hmat : LinearMap.toMatrix b c f.hom = (1 : Matrix ι ι R).submatrix e id :=
+    Matrix.ext fun i j ↦ (LinearMap.toMatrix_apply b c f.hom i j).trans (he i j)
+  rw [map_comp_linearization_hom_iff_toMatrix b c f, hmat,
+    Matrix.map_submatrix_one σ e id, Matrix.one_submatrix_id_mul e]
+
 /-- Reindexing a basis reindexes the rows and columns of its system matrix. -/
 @[simp]
 theorem systemMatrix_reindex_apply (e : ι ≃ κ) (i j : κ) :

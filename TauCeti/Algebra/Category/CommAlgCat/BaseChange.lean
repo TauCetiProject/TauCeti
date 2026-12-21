@@ -34,27 +34,6 @@ variable {k : Type u} {K : Type v} [CommRing k] [Semiring K] [Algebra k K]
 local notation "includeRight(" A₀ ")" =>
   Algebra.TensorProduct.includeRightRingHom (R := k) (A := A₀) (B := K)
 
-namespace AlgEquiv
-
-/-- The coefficient-ring shift `id_R ⊗ σ` on `R ⊗[k] K`. -/
-def coeffShift (σ : K ≃ₐ[k] K) (R : Type w) [Semiring R] [Algebra k R] : R ⊗[k] K ≃+* R ⊗[k] K :=
-  (Algebra.TensorProduct.congr (AlgEquiv.refl : R ≃ₐ[k] R) σ).toRingEquiv
-
-/-- The coefficient shift acts on the right tensor factor. -/
-@[simp] theorem coeffShift_tmul (σ : K ≃ₐ[k] K) (R : Type w) [Semiring R] [Algebra k R]
-    (r : R) (x : K) : coeffShift σ R (r ⊗ₜ[k] x) = r ⊗ₜ[k] σ x := (rfl)
-
-/-- The right tensor inclusion intertwines `σ` with `coeffShift σ R`. -/
-theorem includeRightRingHom_comp_eq_coeffShift_comp (σ : K ≃ₐ[k] K) (R : Type w)
-    [Semiring R] [Algebra k R] :
-    (includeRight(R)).comp σ.toRingEquiv.toRingHom =
-      (coeffShift σ R).toRingHom.comp (includeRight(R)) := by
-  ext x
-  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
-  exact (coeffShift_tmul σ R 1 x).symm
-
-end AlgEquiv
-
 namespace CommAlgCat.Hom
 
 /-- The induced ring homomorphism `f ⊗ id_K : R ⊗[k] K →+* S ⊗[k] K`. -/
@@ -64,14 +43,6 @@ def coeffMap {R S : CommAlgCat.{w} k} (f : R ⟶ S) : R ⊗[k] K →+* S ⊗[k] 
 /-- The coefficient map applies the homomorphism to the left tensor factor. -/
 @[simp] theorem coeffMap_tmul {R S : CommAlgCat.{w} k} (f : R ⟶ S) (r : R) (x : K) :
     coeffMap f (r ⊗ₜ[k] x) = f.hom r ⊗ₜ[k] x := (rfl)
-
-/-- `coeffMap f` intertwines the coefficient-ring shifts. -/
-theorem coeffMap_comp_coeffShift {R S : CommAlgCat.{w} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
-    (coeffMap (K := K) f).comp (σ.coeffShift R).toRingHom =
-      (σ.coeffShift S).toRingHom.comp (coeffMap f) :=
-  congrArg AlgHom.toRingHom
-    ((Algebra.TensorProduct.map_comp f.hom (AlgHom.id k R) (AlgHom.id k K) σ.toAlgHom).symm.trans
-      (Algebra.TensorProduct.map_comp (AlgHom.id k S) f.hom σ.toAlgHom (AlgHom.id k K)))
 
 /-- The coefficient map commutes with the right tensor inclusions. -/
 @[simp] theorem coeffMap_comp_includeRightRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) :

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Pi
 import TauCeti.Logic.Function.Extend
 
@@ -173,17 +172,5 @@ theorem eq_smul_single_zero_add_linearMap_succ_tail (w : Fin (N + 1) → R) :
   | succ i =>
     rw [Pi.add_apply, linearMap_apply_of_injective R (Fin.succ_injective N)]
     simp [Fin.tail]
-
-/-- The basis matrix for extension by zero along an embedding consists of the
-corresponding columns of the identity. -/
-public theorem toMatrix_linearMap {ι κ S : Type*} [CommSemiring S]
-    [Fintype ι] [Finite κ] [DecidableEq ι] [DecidableEq κ] (e : ι ↪ κ) :
-    LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-        (Function.ExtendByZero.linearMap S S e) =
-      (1 : Matrix κ κ S).submatrix id e := by
-  ext q p
-  simp only [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
-    Function.ExtendByZero.linearMap_single S e.injective]
-  simp [Pi.single_apply, Matrix.one_apply]
 
 end Function.ExtendByZero

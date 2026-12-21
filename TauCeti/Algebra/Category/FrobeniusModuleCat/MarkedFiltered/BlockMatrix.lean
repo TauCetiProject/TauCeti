@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.LeadingBlocks
 public import TauCeti.LinearAlgebra.Matrix.Block.Leading
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Order.Fin.Basic
 
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
@@ -68,25 +69,6 @@ abbrev MarkedFilteredModule.lastBlockLinearMap (i : Fin n) :
   (b i).equivFun.symm.toLinearMap.comp (LinearMap.funLeft S S (LeadingIdx.last i))
 
 open MarkedFilteredModule (lastBlockLinearMap)
-
-private lemma lastBlockLinearMap_comm
-    {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hA : A.BlockTriangular Sigma.fst) (i : Fin n)
-    (hdiag : ∀ a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂) :
-    let L := LinearMap.toMatrix (Pi.basisFun S _) (b i) (lastBlockLinearMap P b i)
-    L.map τ * A.submatrix Subtype.val Subtype.val = ((P i).systemMatrix (b i)).val * L := by
-  intro L
-  let J := (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix
-    (LeadingIdx.last i) id
-  have hm : L = J := by
-    ext a p
-    dsimp only [L, lastBlockLinearMap, J]
-    rw [LinearMap.toMatrix_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
-    simp [Pi.basisFun_apply, Pi.single_apply, Matrix.one_apply]
-  rw [hm, show J.map τ = J from Matrix.map_submatrix_one τ _ _]
-  rw [Matrix.one_submatrix_id_mul]
-  exact hA.submatrix_last_eq_mul_submatrix_one i _ hdiag
 
 omit [∀ i, DecidableEq (α i)] in
 private theorem incl_comp_lastBlockLinearMap (i : Fin n) :
@@ -160,14 +142,24 @@ private theorem leadingStep_proj_comm (A : Matrix (Σ i : Fin n, α i) (Σ i : F
         (P i).linearization.hom =
       (leadingStep (τ := τ) G i.succ).linearization.hom ≫
         ModuleCat.ofHom (lastBlockLinearMap P b i) := by
-  apply (map_comp_linearization_hom_iff_toMatrix (M := leadingStep G i.succ) (N := P i)
-    (Pi.basisFun S _) (b i) (ModuleCat.ofHom (lastBlockLinearMap P b i))).mpr
-  rw [systemMatrix_ofSystemMatrix, coe_leadingBlock, hG]
-  exact lastBlockLinearMap_comm P b hA i hdiag
+  refine (map_comp_linearization_hom_iff_systemMatrix_submatrix
+    (M := leadingStep G i.succ) (N := P i) (Pi.basisFun S _) (b i)
+    (ModuleCat.ofHom (lastBlockLinearMap P b i)) (LeadingIdx.last i) ?_).mpr ?_
+  · intro a p
+    -- The leading step is presented in the standard basis of the coordinate module.
+    change (b i).repr (lastBlockLinearMap P b i (Pi.basisFun S _ p)) a = _
+    dsimp only [lastBlockLinearMap]
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+    simp [Pi.basisFun_apply, Pi.single_apply, Matrix.one_apply]
+  · rw [systemMatrix_ofSystemMatrix, coe_leadingBlock, hG]
+    exact hA.submatrix_last_eq_mul_submatrix_one i _ hdiag
 
 private theorem shortExact_of_map_forget (L : ShortComplex (FrobeniusModuleCat τ))
     (h : (L.map (forget τ)).ShortExact) : L.ShortExact := by
-  have hp := IsKernelCokernelPair.of_map_of_reflects (forget τ)
+  -- The forgetful functor reflects the two universal properties even without
+  -- an abelian structure on Frobenius modules.
+  have hp := IsKernelCokernelPair.of_map (forget τ)
     (IsKernelCokernelPair.of_shortExact h)
   have := hp.hasHomology
   exact hp.shortExact
@@ -235,9 +227,7 @@ theorem MarkedFilteredModule.ofBlockTriangular_step_carrier
     (((MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).step k).systemMatrix
       (Pi.basisFun S (LeadingIdx α k))).val = A.submatrix Subtype.val Subtype.val := by
   dsimp only [MarkedFilteredModule.ofBlockTriangular, leadingStep]
-  rw [systemMatrix_ofSystemMatrix, coe_leadingBlock]
-  -- The stored unit has matrix A, and the block on a predicate is the principal submatrix.
-  rfl
+  rw [systemMatrix_ofSystemMatrix, coe_leadingBlock, Matrix.toBlock_def, IsUnit.unit_spec]
 
 /-- The filtration inclusion extends the vector of earlier coordinates by zero. -/
 theorem MarkedFilteredModule.ofBlockTriangular_incl
@@ -257,18 +247,27 @@ theorem MarkedFilteredModule.ofBlockTriangular_incl
   rw [MarkedFilteredModule.ofBlockTriangular_incl]
   exact LeadingIdx.extendByZero_old_apply i v p
 
+/-- The filtration projection reads the last block in the given basis. -/
+theorem MarkedFilteredModule.ofBlockTriangular_proj
+    {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
+    (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
+    (i : Fin n) :
+    ((ofBlockTriangular P b A hA hdiag).proj i).hom.f =
+      ModuleCat.ofHom (lastBlockLinearMap P b i) :=
+  homMk_hom_f _ _
+
 @[simp] theorem MarkedFilteredModule.ofBlockTriangular_proj_apply
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (i : Fin n) (v : LeadingIdx α i.succ → S) (a : α i) :
     (b i).repr (((MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).proj i).hom.f v) a =
       v ⟨⟨i, a⟩, Nat.lt_succ_self i.val⟩ := by
-  let M := MarkedFilteredModule.ofBlockTriangular P b A hA hdiag
-  exact (congrArg (fun φ : ModuleCat.of S (LeadingIdx α i.succ → S) ⟶ (P i).carrier ↦
-    (b i).repr (φ v) a)
-    (homMk_hom_f (M := M.step i.succ) (N := P i)
-      (ModuleCat.ofHom (lastBlockLinearMap P b i)) _)).trans
-    (congrFun ((b i).equivFun.apply_symm_apply _) a)
+  rw [ofBlockTriangular_proj]
+  change (b i).repr ((lastBlockLinearMap P b i) v) a = _
+  rw [lastBlockLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply, LinearMap.funLeft_apply]
+  -- `LeadingIdx.last` embeds the given index with label `i`.
+  rfl
 
 /-- The filtration inclusion transports a vector supported on a single coordinate to the
 same coordinate in the next leading block. -/
@@ -316,18 +315,6 @@ private lemma toMatrix_stepMap_comm_incl_entry
   rw [Pi.basisFun_apply]
   exact hc.trans (by split_ifs <;> simp [w])
 
-omit [CommRing S] [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
-private lemma eq_leading_of_compatible
-    (C : (k : Fin (n + 1)) → Matrix (LeadingIdx α k) (LeadingIdx α k) S)
-    (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S)
-    (hlast : ∀ q p, C (Fin.last n) q p = A q.val p.val)
-    (hstep : ∀ (i : Fin n) q p,
-      C i.castSucc q p = C i.succ (LeadingIdx.old i q) (LeadingIdx.old i p)) :
-    ∀ k q p, C k q p = A q.val p.val := fun k ↦ by
-  induction k using Fin.reverseInduction with
-  | last => exact hlast
-  | cast i ih => exact fun q p ↦ (hstep i q p).trans (ih _ _)
-
 private lemma toMatrix_stepMap_eq_leading
     {A₁ A₂ : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
     (hA₁ : A₁.BlockTriangular Sigma.fst)
@@ -345,7 +332,7 @@ private lemma toMatrix_stepMap_eq_leading
   intro G
   let C (k : Fin (n + 1)) : Matrix (LeadingIdx α k) (LeadingIdx α k) S :=
     LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _) (e.stepMap k).hom.f.hom
-  refine eq_leading_of_compatible C G ?_ ?_
+  refine LeadingIdx.eq_of_compatible C G ?_ ?_
   · intro q p
     simp only [G, C, Matrix.submatrix_apply, leadingEquivLast_symm_apply]
   · intro i q p
@@ -679,7 +666,7 @@ private lemma extendLeadingBasis_incl (M : MarkedFilteredModule P) (i : Fin n)
   simp only [extendLeadingBasis, Module.Basis.reindex_apply, leadingSumEquiv_symm_apply_old,
     Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inl, Function.comp_apply,
     LinearMap.inl_apply]
-  exact (M.stepCarrierIsoProd_inv_apply_snd_zero i (ePrev p)).symm
+  exact (M.stepCarrierIsoProd_inv_apply_mk_zero i (ePrev p)).symm
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)
@@ -728,28 +715,21 @@ private lemma blockTriangular_of_compatible_leadingBases (M : MarkedFilteredModu
   intro A
   let C (k : Fin (n + 1)) : Matrix (LeadingIdx α k) (LeadingIdx α k) S :=
     ((M.step k).systemMatrix (e k)).val
-  have hstep_mat := eq_leading_of_compatible C A
+  have hstep_mat := LeadingIdx.eq_of_compatible C A
     (fun q p ↦ by
       simpa only [leadingEquivLast_symm_apply] using
         (systemMatrix_reindex_apply (e (Fin.last n)) (leadingEquivLast α) q.val p.val).symm)
     (fun i q p ↦ systemMatrix_apply_eq_of_map_basis (e i.castSucc) (e i.succ) (M.incl i)
       (LeadingIdx.old i) (hincl i) q p)
   have hproj_comm (i : Fin n) :
-      let J := (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix
-        (LeadingIdx.last i) id
       (((M.step i.succ).systemMatrix (e i.succ)).val).submatrix (LeadingIdx.last i) id =
-        ((P i).systemMatrix (b i)).val * J := by
-    intro J
-    have hm : LinearMap.toMatrix (e i.succ) (b i) (M.proj i).hom.f.hom = J := by
-      ext a p
-      rw [LinearMap.toMatrix_apply]
-      exact compatibleLeadingBasis_proj_repr P b M e hincl hproj i a p
-    have hmap : J.map τ = J := Matrix.map_submatrix_one τ _ _
-    have hcomm := (map_comp_linearization_hom_iff_toMatrix (e i.succ) (b i) (M.proj i).hom.f).mp
-      (map_hom_f_comp_linearization_hom (M.proj i))
-    rw [hm, hmap] at hcomm
-    rw [Matrix.one_submatrix_id_mul] at hcomm
-    exact hcomm
+        ((P i).systemMatrix (b i)).val *
+          (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix
+            (LeadingIdx.last i) id := by
+    exact (map_comp_linearization_hom_iff_systemMatrix_submatrix
+      (e i.succ) (b i) (M.proj i).hom.f (LeadingIdx.last i)
+      (compatibleLeadingBasis_proj_repr P b M e hincl hproj i)).mp
+        (map_hom_f_comp_linearization_hom (M.proj i))
   refine ⟨hstep_mat, ?_, ?_⟩
   · intro q p hpq
     let p' : LeadingIdx α q.fst.succ := ⟨p, Nat.lt_succ_of_lt hpq⟩

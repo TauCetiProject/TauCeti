@@ -91,6 +91,19 @@ theorem LeadingIdx.eq_last_of_not_lt (i : Fin n) (p : LeadingIdx α i.succ)
   subst j
   exact ⟨a, Subtype.ext rfl⟩
 
+/-- A family of leading matrices compatible under the coordinate inclusion is determined by the
+full matrix at the final step. -/
+theorem LeadingIdx.eq_of_compatible {S : Type*}
+    (C : (k : Fin (n + 1)) → Matrix (LeadingIdx α k) (LeadingIdx α k) S)
+    (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S)
+    (hlast : ∀ q p, C (Fin.last n) q p = A q.val p.val)
+    (hstep : ∀ (i : Fin n) q p,
+      C i.castSucc q p = C i.succ (LeadingIdx.old i q) (LeadingIdx.old i p)) :
+    ∀ k q p, C k q p = A q.val p.val := fun k ↦ by
+  induction k using Fin.reverseInduction with
+  | last => exact hlast
+  | cast i ih => exact fun q p ↦ (hstep i q p).trans (ih _ _)
+
 end FinLeadingIdx
 
 section SuccessiveBlocks
@@ -174,25 +187,21 @@ omit [∀ i, DecidableEq (α i)] in
 /-- The leading action of an upper block triangular matrix commutes with extension by zero
 from the earlier blocks. -/
 theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_old
-    {R : Type*} [CommSemiring R]
-    {G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) R}
-    (hG : G.BlockTriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.castSucc → R) :
+    {G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
+    (hG : G.BlockTriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.castSucc → S) :
     G.submatrix Subtype.val Subtype.val *ᵥ
-        (Function.ExtendByZero.linearMap R R (LeadingIdx.old i) v) =
-      Function.ExtendByZero.linearMap R R (LeadingIdx.old i)
+        (Function.ExtendByZero.linearMap S S (LeadingIdx.old i) v) =
+      Function.ExtendByZero.linearMap S S (LeadingIdx.old i)
         (G.submatrix Subtype.val Subtype.val *ᵥ v) := by
   classical
   have he := hG.submatrix_mul_inclusion_old i
-  let J := Function.ExtendByZero.linearMap R R (LeadingIdx.old (α := α) i)
-  have hJ (w : LeadingIdx α i.castSucc → R) :
-      (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) R).submatrix id
-        (LeadingIdx.old i) *ᵥ w = J w := by
-    rw [← Function.ExtendByZero.toMatrix_linearMap, LinearMap.toMatrix_eq_toMatrix']
-    exact LinearMap.toMatrix'_mulVec J w
-  have hv (w : LeadingIdx α i.castSucc → R) := congrArg (fun A ↦ A *ᵥ w) he
-  simp only [← Matrix.mulVec_mulVec] at hv
-  rw [← hJ, ← hJ]
-  exact hv v
+  have hJ (w : LeadingIdx α i.castSucc → S) :
+      (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id
+        (LeadingIdx.old i) *ᵥ w = Function.ExtendByZero.linearMap S S (LeadingIdx.old i) w := by
+    rw [← Matrix.mulVec_extend_zero (LeadingIdx.old i).injective, Matrix.one_mulVec]
+    rfl
+  have hv := congrArg (fun A ↦ A *ᵥ v) he
+  simpa only [← Matrix.mulVec_mulVec, hJ] using hv
 
 /-- A block unitriangular matrix acts as the identity on the last block of a leading vector. -/
 theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last

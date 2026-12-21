@@ -556,8 +556,9 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   have hdesc : e.hom ≫ ModuleCat.ofHom ((M.incl i).hom.f.hom.coprod s.hom) =
       biprod.desc (M.incl i).hom.f s := ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod _ _
   rw [hinv, ← hdesc, Iso.inv_hom_id_assoc]
-  -- The module morphism induced by a linear coprod evaluates by adding its two terms.
-  rfl
+  change (ModuleCat.ofHom ((M.incl i).hom.f.hom.coprod s.hom)).hom (x, y) =
+    (M.incl i).hom.f x + s y
+  rw [ModuleCat.hom_ofHom, LinearMap.coprod_apply]
 
 /-- The second coordinate of the product comparison is the filtration projection. -/
 @[simp] theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
@@ -576,7 +577,7 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   exact congrArg (fun φ : (M.step i.succ).carrier ⟶ (P i).carrier ↦ φ z) hproj
 
 /-- The inverse product comparison sends the first factor to the filtration inclusion. -/
-@[simp] theorem stepCarrierIsoProd_inv_apply_snd_zero (M : MarkedFilteredModule P) (i : Fin n)
+@[simp] theorem stepCarrierIsoProd_inv_apply_mk_zero (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
     (stepCarrierIsoProd M i).inv (x, 0) = (M.incl i).hom.f x := by
   rw [stepCarrierIsoProd_inv_apply]
