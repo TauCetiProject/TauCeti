@@ -71,8 +71,6 @@ class of the entry multiplies the cohomology of `𝓕` by the augmentation `c` o
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero`: the entry into a minimum of `f₀` vanishes
-  with the chain of `T`.
 * `isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single`: the class of the entry
   of the cochain continuation cocycle between the minima is a unit when the chain of `T` is a unit
   multiple of a single configuration.
@@ -160,20 +158,6 @@ variable [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoint
   (hxmax : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) xmax = finrank ℝ E)
   {zmax : criticalPoints 𝓘(ℝ, E') (-f₁)}
   (hzmax : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) zmax = finrank ℝ E')
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
-/-- **The entry of the cochain continuation cocycle into a minimum vanishes along a vanishing
-chain.** If the chain of `T` from a critical point `p` of index `0` of `f₀` to `r` vanishes, as when
-the continuation space from `p` to `r` is empty, so does the entry `νᵀ r p` of the cochain
-continuation cocycle (`morseDirectCochainCocycle`). -/
-theorem morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero {p : criticalPoints 𝓘(ℝ, E) f₀}
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hT : T.chain p r = 0) :
-    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
-      Tm T).ν r p = 0 := by
-  rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁
-    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hp hT]
-  simp
 
 omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
 include hxmax hzmax in
