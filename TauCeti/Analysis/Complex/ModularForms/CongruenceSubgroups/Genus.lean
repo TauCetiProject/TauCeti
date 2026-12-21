@@ -376,13 +376,11 @@ theorem genus_compactifiedQuotient_Gamma0_eq_zero_iff_of_prime (hp : N.Prime) :
       N = 2 ∨ N = 3 ∨ N = 5 ∨ N = 7 ∨ N = 13 := by
   have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime N hp
   -- at a prime level `ε₂ = 1 + χ₄(N)` and `ε₃ = 1 + (N | 3)`
-  have hdvd {q : ℕ} (hq : q.Prime) : ¬ q ^ 2 ∣ N := fun hq2 ↦ by
-    obtain rfl := (Nat.prime_dvd_prime_iff_eq hq hp).1 ((dvd_pow_self q two_ne_zero).trans hq2)
-    have := Nat.le_of_dvd hp.pos hq2
-    nlinarith [hp.two_le]
+  have hsq := Nat.squarefree_iff_prime_squarefree.1 hp.prime.squarefree
   have h2 := ZMod.natCard_sq_add_one_eq_zero N
   have h3 := ZMod.natCard_sq_sub_self_add_one_eq_zero N
-  simp only [show ¬ 4 ∣ N from hdvd Nat.prime_two, show ¬ 9 ∣ N from hdvd Nat.prime_three,
+  simp only [show ¬ 4 ∣ N by simpa using hsq 2 Nat.prime_two,
+    show ¬ 9 ∣ N by simpa using hsq 3 Nat.prime_three,
     ↓reduceIte, hp.primeFactors, Finset.prod_singleton, Nat.card_eq_fintype_card] at h2 h3
   have hχ₄ := ZMod.χ₄_nat_eq_if_mod_four N
   have hχ₃ : legendreSym 3 N = 0 ∨ legendreSym 3 N = 1 ∨ legendreSym 3 N = -1 :=
@@ -396,7 +394,7 @@ theorem genus_compactifiedQuotient_Gamma0_eq_zero_iff_of_prime (hp : N.Prime) :
     -- each of `ε₂` and `ε₃` is at most `2`, so `N + 1 = 3 ε₂ + 4 ε₃ ≤ 14`
     have hle : N ≤ 13 := by split_ifs at hχ₄ <;> omega
     revert hp h11
-    clear h hg h2 h3 hdvd hχ₄ hχ₃
+    clear h hg h2 h3 hsq hχ₄ hχ₃
     interval_cases N <;> norm_num
   · rintro (rfl | rfl | rfl | rfl | rfl)
     · omega
