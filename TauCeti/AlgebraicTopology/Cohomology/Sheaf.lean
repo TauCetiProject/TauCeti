@@ -9,10 +9,15 @@ public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
+public import Mathlib.Topology.Sheaves.SheafOfFunctions
+public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 import Mathlib.Algebra.Homology.Single
+import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.Algebra.Homology.Single.Kernel
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
 # Singular cochain presheaves and their sheafification
@@ -33,9 +38,10 @@ category of `ℤ`-modules. These complexes supply the presheaf and sheafificatio
 the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
 The constant presheaf maps to degree-zero cochains by the native constant-cochain construction;
 this augmentation has zero coboundary. Sheafification induces a cochain map from the constant
-sheaf in degree zero, compatible with the presheaf sheafification units.
-These constructions alone do not assert exactness or
-flasqueness of the sheafification on arbitrary spaces.
+sheaf in degree zero, compatible with the presheaf sheafification units. In degree zero, the
+presheaf is the sheaf of arbitrary functions on points with values in the coefficient morphisms,
+so its sheafification is flasque on every space. These constructions do not assert higher
+exactness or higher-degree flasqueness on arbitrary spaces.
 
 ## References
 
@@ -43,6 +49,7 @@ The presheaf complex, its constant-coefficient augmentation, sheafification and 
 of restrictions are adapted from Paul-Lez/HodgeConjecture:
 
 * [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
+* [Degree-zero descent](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainDescent.lean)
 * [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
 -/
 
@@ -360,5 +367,103 @@ theorem singularCochainPresheafComplex_d_app (U : Opens X) (i j : ℕ) :
   rfl
 
 end Abelian
+
+end TopCat
+
+
+namespace TopCat
+
+open scoped Simplicial
+
+variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Preadditive C]
+  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
+
+/-- Raw degree-zero singular cochains are arbitrary functions on points. The universe lift
+allows the space and the coefficient morphisms to have independent universes. -/
+noncomputable def singularCochainPresheafZeroIsoFunctions :
+    (X.singularCochainPresheafComplex R k M).X 0 ⋙ forget (ModuleCat.{w} k) ⋙
+        CategoryTheory.uliftFunctor.{u} ≅ presheafToType X (R ⟶ M) :=
+  NatIso.ofComponents (fun U ↦
+    (Equiv.ulift.trans
+      ((X.singularCochainPresheafSectionEquiv R k M U.unop 0).toEquiv.trans
+        ((TauCeti.cochainComponentsLinearEquiv k
+          (toSSet.obj ((Opens.toTopCat X).obj U.unop)) R M 0).toEquiv.trans
+            ((toSSetObj₀Equiv (X := (Opens.toTopCat X).obj U.unop)).arrowCongr
+              (Equiv.refl (R ⟶ M)))))).toIso)
+    (fun {U V} i ↦ by
+      apply ConcreteCategory.hom_ext
+      intro z
+      funext x
+      -- Unpack the equivalence composition, keeping native component coordinates folded.
+      change (TauCeti.cochainComponentsLinearEquiv k
+        (toSSet.obj ((Opens.toTopCat X).obj V.unop)) R M 0
+          ((X.singularCochainPresheafSectionEquiv R k M V.unop 0)
+            (((X.singularCochainPresheafComplex R k M).X 0).map i z.down)))
+              (toSSetObj₀Equiv.symm x) =
+        (TauCeti.cochainComponentsLinearEquiv k
+          (toSSet.obj ((Opens.toTopCat X).obj U.unop)) R M 0
+            ((X.singularCochainPresheafSectionEquiv R k M U.unop 0) z.down))
+              (toSSetObj₀Equiv.symm (i.unop x))
+      rw [TauCeti.cochainComponentsLinearEquiv_apply,
+        TauCeti.cochainComponentsLinearEquiv_apply]
+      rw [← Quiver.Hom.op_unop i, singularCochainPresheafComplex_X_map_apply]
+      rw [← Category.assoc, SSet.ι_chainComplexMap_f]
+      exact congrArg
+        (fun σ ↦ (toSSet.obj ((Opens.toTopCat X).obj U.unop)).ιChainComplex σ ≫
+          (X.singularCochainPresheafSectionEquiv R k M U.unop 0) z.down)
+        (TauCeti.TopCat.toSSet_map_app_toSSetObj₀Equiv_symm
+          ((Opens.toTopCat X).map i.unop) x))
+
+
+/-- The function corresponding to a zero-cochain evaluates its component at the point. -/
+@[simp]
+theorem singularCochainPresheafZeroIsoFunctions_hom_app_apply (U : Opens X)
+    (z : ULift.{u} (((X.singularCochainPresheafComplex R k M).X 0).obj (op U))) (x : U) :
+    dsimp% only [Functor.comp_obj, CategoryTheory.uliftFunctor_obj, presheafToType_obj]
+    (X.singularCochainPresheafZeroIsoFunctions R k M).hom.app (op U) z x =
+      (toSSet.obj ((Opens.toTopCat X).obj U)).ιChainComplex (toSSetObj₀Equiv.symm x) ≫
+        (X.singularCochainPresheafSectionEquiv R k M U 0) z.down := by
+  exact TauCeti.cochainComponentsLinearEquiv_apply _ _ _ _ _ _ _
+
+/-- The inverse comparison constructs the cochain with the prescribed point components. -/
+@[simp]
+theorem singularCochainPresheafZeroIsoFunctions_inv_app_apply (U : Opens X)
+    (f : U → (R ⟶ M)) :
+    dsimp% only [Functor.comp_obj, CategoryTheory.uliftFunctor_obj, presheafToType_obj]
+    (X.singularCochainPresheafSectionEquiv R k M U 0)
+        (((X.singularCochainPresheafZeroIsoFunctions R k M).inv.app (op U) f).down) =
+      (TauCeti.cochainComponentsLinearEquiv k
+        (toSSet.obj ((Opens.toTopCat X).obj U)) R M 0).symm
+          (fun σ ↦ f (toSSetObj₀Equiv σ)) := by
+  exact (X.singularCochainPresheafSectionEquiv R k M U 0).apply_symm_apply _
+
+/-- Raw singular zero-cochains already form a sheaf on every topological space. -/
+theorem singularCochainPresheafComplex_X_zero_isSheaf :
+    Presheaf.IsSheaf ((X.singularCochainPresheafComplex R k M).X 0) := by
+  -- Reflect limits through abelian groups at the site universe, independently of w.
+  let : Limits.ReflectsLimitsOfSize.{u, u}
+      (forget₂ (ModuleCat.{w} k) AddCommGrpCat.{w}) :=
+    ModuleCat.forget₂AddCommGroup_reflectsLimitOfSize
+  let : Limits.ReflectsLimitsOfSize.{u, u} (forget (ModuleCat.{w} k)) :=
+    inferInstanceAs (Limits.ReflectsLimitsOfSize.{u, u}
+      (forget₂ (ModuleCat.{w} k) AddCommGrpCat.{w} ⋙ forget AddCommGrpCat.{w}))
+  apply CategoryTheory.Presheaf.isSheaf_of_isSheaf_comp (Opens.grothendieckTopology X)
+    _ (forget (ModuleCat.{w} k))
+  apply CategoryTheory.Presheaf.isSheaf_of_isSheaf_comp (Opens.grothendieckTopology X)
+    _ (CategoryTheory.uliftFunctor.{u})
+  exact (Presheaf.isSheaf_iso_iff (X.singularCochainPresheafZeroIsoFunctions R k M)).2
+    (Presheaf.toType_isSheaf X (R ⟶ M))
+
+variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
+
+/-- The degree-zero singular-cochain sheaf is flasque on every space. -/
+instance singularCochainSheafComplex_X_zero_isFlasque :
+    Sheaf.IsFlasque ((X.singularCochainSheafComplex R k M).X 0) := by
+  let P := (X.singularCochainPresheafComplex R k M).X 0
+  -- This is the underlying presheaf of the degree-zero sheaf-complex term.
+  have h : Presheaf.IsFlasque (CategoryTheory.sheafify (Opens.grothendieckTopology X) P) :=
+    Presheaf.IsFlasque.of_iso (CategoryTheory.isoSheafify _
+      (X.singularCochainPresheafComplex_X_zero_isSheaf R k M))
+  exact h
 
 end TopCat
