@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds.Ends
 
 /-!
 # Uniform neck and end bounds near a broken pair of pants
@@ -50,8 +50,10 @@ same namespace,
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends`),
 and so do the bounds on the neck and beyond it at the end `q` together with those on `E` (in the
 same namespace,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`),
-the constants of the two being merged by `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`.
+`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`).
+The latter is the reading in the charts `φ'_r` of the bounds from thin necks and ends in any end
+charts, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin` of
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori`.
 Nothing is assumed on the ends outside `E` and `q`, so with `q = 1` and `E = {∞}` the same theorem
 bounds maps on the capped surface `ℂ ∖ {1}` (`TauCeti.Floer.cappedDomain`), which has no end at
 `0`, near a capped surface broken at its input end at `1`. There the bound on the end `∞` is read
@@ -354,17 +356,11 @@ theorem
         ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
           ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) := by
-  have hq := mem_insert q E
-  have hE {r : Puncture} (hr : r ∈ E) : r ∈ insert q E := mem_insert_of_mem q hr
-  exact exists_pos_eventually_le_mul_exp_of_neck_of_ends
-    (exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck
-      (hH q hq) (hHper q hq) hW (hJ q hq) (hJper q hq) hK hKW (hJt q hq) hx hx1 hnd hxp hxp1 hndp q
-      hR hw (hwK q hq) (hwF q hq) hneck hendp)
-    (exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends
-      (fun r hr ↦ hH r (hE hr)) (fun r hr ↦ hHper r (hE hr)) hW (fun r hr ↦ hJ r (hE hr))
-      (fun r hr ↦ hJper r (hE hr)) hK hKW (fun r hr ↦ hJt r (hE hr)) hy hy1 hndy hw
-      (fun r hr ↦ hwK r (hE hr)) (fun r hr ↦ hwF r (hE hr)) hend)
+              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+    (fun r ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
+    hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hy hy1 hndy hR hw hwK hwF hneck hendp hend
 
 end SymplecticForm
 
