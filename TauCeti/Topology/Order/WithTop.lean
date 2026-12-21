@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
-public import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Order.WithTop
 
@@ -23,9 +22,9 @@ closed interval.
   `WithTop ι` is at most `i` if and only if one of its terms is.
 * `WithTop.exists_seq_tendsto_top_eventually_le`: if `atTop` on `ι` is countably generated, there
   is a sequence `T` tending to `⊤` in `WithTop ι` such that, for each `n`, every point close
-  enough to `⊤` is at least `T n`. When `ι` has no greatest element, `T` is the image of a sequence
-  of `ι` tending to `atTop`; when `ι` has a greatest element, `⊤` is isolated in `WithTop ι` and
-  `T` is constantly `⊤`.
+  enough to `⊤` is at least `T n`. When `ι` is nonempty without a greatest element, `T` is the
+  image of a sequence of `ι` tending to `atTop`; when `ι` is empty or has a greatest element, `⊤`
+  is isolated in `WithTop ι` and `T` is constantly `⊤`.
 -/
 
 public section
