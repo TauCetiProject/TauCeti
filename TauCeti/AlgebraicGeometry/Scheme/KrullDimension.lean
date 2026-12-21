@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.RingTheory.KrullDimension.Presentation
@@ -65,6 +66,8 @@ an irreducibility assumption on the group.
 
 * `topologicalKrullDim_preimage_pullback_fst_eq_of_field`: the preimage of a closed subset under
   extension of the ground field has the same dimension as the subset.
+* `AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense`: the complement
+  of a dense open `U` of a locally Noetherian scheme satisfies `dim (X ∖ U) + 1 ≤ dim X`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_Spec`: the Krull dimension of an affine scheme
   `Spec R` equals `ringKrullDim R`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_iSup_openCover`: the Krull dimension of a
@@ -500,6 +503,20 @@ theorem topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed {K : Type u} [Fi
   exact hs.topologicalKrullDim_closure_sdiff_lt hne
     (ne_top_of_le_ne_top (topologicalKrullDim_ne_top_of_locallyOfFiniteType f)
       (topologicalKrullDim_subspace_le X (closure s)))
+
+/-- In a locally Noetherian scheme, the complement of a dense open `U` satisfies
+`dim (X ∖ U) + 1 ≤ dim X`. The open `U` contains the generic point of every irreducible
+component, so every point of `X ∖ U` specializes from a point of `U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (U : X.Opens) (hU : Dense (U : Set X)) :
+    topologicalKrullDim ↥(U : Set X)ᶜ + 1 ≤ topologicalKrullDim X := by
+  have hgen := U.genericPoints_subset_of_dense hU
+  refine IsClosed.topologicalKrullDim_add_one_le_of_forall_exists_specializes
+    U.isOpen.isClosed_compl fun z _ ↦ ?_
+  let C : irreducibleComponents X :=
+    ⟨irreducibleComponent z, irreducibleComponent_mem_irreducibleComponents z⟩
+  exact ⟨_, not_not_intro (hgen (genericPoints.ofComponent C).property),
+    (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent⟩
 
 end AlgebraicGeometry
 

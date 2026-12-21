@@ -21,18 +21,18 @@ Let `S` be a closed subset of a scheme `X`. The smooth closed filtration of `S`
 the reduced induced closed subscheme. Every term and every smooth stratum has dimension at most
 `dim S`.
 
-Over a perfect field `K`, each step lowers the dimension by at least one: the reduced induced
-closed subscheme on `S` is geometrically reduced, so the singular locus `S_sing` satisfies
-`dim S_sing + 1 ≤ dim S` (`Scheme.Hom.topologicalKrullDim_compl_smoothLocus_add_one_le`). Hence the
-`n`-th term has dimension at most `dim S - n`, and the filtration is empty from step `dim S + 1`
-on. This termination bound needs no quasi-compactness, unlike
-`Scheme.Hom.exists_smoothClosedFiltration_eq_bot`, but needs `dim S` to be finite. No
-irreducibility or pure dimensionality is assumed.
+Over a perfect field `K`, the reduced induced closed subscheme on `S` is geometrically reduced,
+so the singular locus `S_sing` satisfies `dim S_sing + 1 ≤ dim S`
+(`Scheme.Hom.topologicalKrullDim_compl_smoothLocus_add_one_le`). Hence the `n`-th term `S_n`
+satisfies `dim S_n + n ≤ dim S`, and the filtration is empty from step `n` on whenever
+`dim S < n`. This termination bound needs no quasi-compactness, unlike
+`Scheme.Hom.exists_smoothClosedFiltration_eq_bot`, but its hypothesis `dim S < n` requires `dim S`
+to be less than `⊤`. No irreducibility or pure dimensionality is assumed.
 
-For a point `x`, the closure `Z` of `x` with its reduced structure is an integral closed
-subscheme of codimension `coheight x`. Its singular locus `Z_sing` has codimension at least
-`coheight x + 1` near `x`: `dim Z_sing + coheight x + 1 ≤ dim_x X`. On a scheme of pure
-dimension `d` the right side is `d`.
+For a point `x`, let `Z` be the closure of `x` with its reduced structure, an integral closed
+subscheme. The singular locus `Z_sing` satisfies `dim Z_sing + coheight x + 1 ≤ dim_x X`, where
+`coheight x` is the Krull dimension of the local ring at `x`. If `X` is pure of dimension `d`,
+the right side is `d`.
 
 ## Main results
 
@@ -47,7 +47,7 @@ All declarations are in the namespace `AlgebraicGeometry.Scheme.Hom`.
 * `smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt`: over a perfect field, the
   filtration is empty from step `n` on whenever `dim S < n`.
 * `topologicalKrullDim_reducedNonsmoothRemainder_closure_add_coheight_add_one_le`: the singular
-  locus of the closure of `x` has codimension at least `coheight x + 1` near `x`.
+  locus `Z_sing` of the closure `Z` of `x` satisfies `dim Z_sing + coheight x + 1 ≤ dim_x X`.
 
 ## References
 
@@ -91,7 +91,7 @@ variable {K : Type u} [Field K] [PerfectField K] {X : Scheme.{u}} (g : X ⟶ Spe
   [LocallyOfFiniteType g]
 
 /-- **Dimension drop across the singular locus.** Over a perfect field, the singular locus of
-the reduced induced closed subscheme on `S` has dimension at most `dim S - 1`. -/
+the reduced induced closed subscheme on `S` satisfies `dim S_sing + 1 ≤ dim S`. -/
 theorem topologicalKrullDim_reducedNonsmoothRemainder_add_one_le (S : Closeds X) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     topologicalKrullDim (g.reducedNonsmoothRemainder S : Set X) + 1 ≤
@@ -109,8 +109,7 @@ theorem topologicalKrullDim_reducedNonsmoothRemainder_add_one_le (S : Closeds X)
   exact topologicalKrullDim_compl_smoothLocus_add_one_le _
 
 /-- **Dimension drop along the smooth closed filtration.** Over a perfect field, the `n`-th term
-`S_n` of the smooth closed filtration of `S` satisfies `dim S_n + n ≤ dim S`. In particular every
-term after the first has dimension below that of `S`. -/
+`S_n` of the smooth closed filtration of `S` satisfies `dim S_n + n ≤ dim S`. -/
 theorem topologicalKrullDim_smoothClosedFiltration_add_le (S : Closeds X) (n : ℕ) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     topologicalKrullDim (g.smoothClosedFiltration S n : Set X) + n ≤
@@ -138,11 +137,10 @@ theorem smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt {S : Closeds X} 
   rw [zero_add] at this
   exact lt_irrefl _ this
 
-/-- **Codimension of the singular locus of a subvariety.** Let `X` be locally of finite type over
-a perfect field and `x : X`. The closure `Z` of `x` with its reduced structure is an integral
-closed subscheme of codimension `coheight x`. Its singular locus `Z_sing` has codimension at
-least `coheight x + 1` near `x`: `dim Z_sing + coheight x + 1 ≤ dim_x X`. If `X` is of pure
-dimension `d`, the right side is `d`
+/-- **Dimension bound for the singular locus of a subvariety.** Let `X` be locally of finite type
+over a perfect field and `x : X`. The singular locus `Z_sing` of the closure `Z` of `x` with its
+reduced structure satisfies `dim Z_sing + coheight x + 1 ≤ dim_x X`. If `X` is pure of dimension
+`d`, the right side is `d`
 (`TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_of_isPureDimensional`). -/
 theorem topologicalKrullDim_reducedNonsmoothRemainder_closure_add_coheight_add_one_le (x : X) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g

@@ -9,9 +9,8 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Topology.KrullDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
-import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Topology.KrullDimension.Basic
-import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
 # Dimension of the singular locus over a field
@@ -21,19 +20,16 @@ for the structure morphism. If `X` is geometrically reduced over `k`, the singul
 `X ∖ X_sm` satisfies `dim (X ∖ X_sm) + 1 ≤ dim X`. Over a perfect field this applies to every
 reduced `X` (`TauCeti.AlgebraicGeometry.geometricallyReduced_of_perfectField`).
 
-The bound holds for the complement of any dense open `U` of a locally Noetherian scheme `X`.
-Such a `U` contains the generic point of every irreducible component
-(`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so every point of `X ∖ U` has
-a generization outside `X ∖ U`, and a chain of irreducible closed subsets of `X ∖ U` extends by
-an irreducible component of `X`. The smooth locus of a geometrically reduced `X` is such a dense
-open (`AlgebraicGeometry.Scheme.Hom.dense_smoothLocus_of_geometricallyReduced`). No
-irreducibility of `X` and no finiteness of its dimension is needed.
+The smooth locus of a geometrically reduced `X` is a dense open
+(`AlgebraicGeometry.Scheme.Hom.dense_smoothLocus_of_geometricallyReduced`), and the complement of
+any dense open `U` of a locally Noetherian scheme satisfies `dim (X ∖ U) + 1 ≤ dim X`
+(`AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense`, in
+`TauCeti.AlgebraicGeometry.Scheme.KrullDimension`). No irreducibility of `X` and no finiteness
+of its dimension is needed. The inequality `dim (X ∖ X_sm) < dim X` follows when `X` is nonempty
+and `dim (X ∖ X_sm)` is finite.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense`: the
-  complement of a dense open `U` of a locally Noetherian scheme satisfies
-  `dim (X ∖ U) + 1 ≤ dim X`.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_compl_smoothLocus_add_one_le`:
   `dim (X ∖ X_sm) + 1 ≤ dim X`.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_compl_smoothLocus_lt`: the strict
@@ -43,7 +39,7 @@ irreducibility of `X` and no finiteness of its dimension is needed.
 
 Adapted from
 [HodgeConjecture, SingularLocusDimension.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Smooth/SingularLocusDimension.lean),
-which proves the strict inequality for integral schemes of finite dimension over a perfect field.
+which proves a strict inequality for integral schemes of finite dimension over a perfect field.
 -/
 
 public section
@@ -52,26 +48,12 @@ namespace AlgebraicGeometry
 
 universe u
 
-/-- In a locally Noetherian scheme, the complement of a dense open `U` satisfies
-`dim (X ∖ U) + 1 ≤ dim X`. The open `U` contains the generic point of every irreducible
-component, so every point of `X ∖ U` specializes from a point of `U`. -/
-theorem Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense {X : Scheme.{u}}
-    [IsLocallyNoetherian X] (U : X.Opens) (hU : Dense (U : Set X)) :
-    topologicalKrullDim ↥(U : Set X)ᶜ + 1 ≤ topologicalKrullDim X := by
-  have hgen := U.genericPoints_subset_of_dense hU
-  refine IsClosed.topologicalKrullDim_add_one_le_of_forall_exists_specializes
-    U.isOpen.isClosed_compl fun z _ ↦ ?_
-  let C : irreducibleComponents X :=
-    ⟨irreducibleComponent z, irreducibleComponent_mem_irreducibleComponents z⟩
-  exact ⟨_, not_not_intro (hgen (genericPoints.ofComponent C).property),
-    (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent⟩
-
 namespace Scheme.Hom
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
   [LocallyOfFinitePresentation f] [GeometricallyReduced f]
 
-/-- **The singular locus has smaller dimension.** For a scheme `X` geometrically reduced and
+/-- **Dimension bound for the singular locus.** For a scheme `X` geometrically reduced and
 locally of finite presentation over a field, the closed complement of the smooth locus satisfies
 `dim (X ∖ X_sm) + 1 ≤ dim X`, since `X_sm` is dense. -/
 theorem topologicalKrullDim_compl_smoothLocus_add_one_le :
@@ -80,9 +62,9 @@ theorem topologicalKrullDim_compl_smoothLocus_add_one_le :
   f.smoothLocus.topologicalKrullDim_compl_add_one_le_of_dense
     f.dense_smoothLocus_of_geometricallyReduced
 
-/-- **Strict dimension drop across the singular locus.** For a nonempty scheme geometrically
-reduced and locally of finite presentation over a field, the complement of the smooth locus has
-strictly smaller dimension than `X`, provided its own dimension is finite. -/
+/-- **Strict dimension bound for the singular locus.** For a nonempty scheme `X` geometrically
+reduced and locally of finite presentation over a field, if the complement of the smooth locus
+has finite dimension, then it has strictly smaller dimension than `X`. -/
 theorem topologicalKrullDim_compl_smoothLocus_lt [Nonempty X]
     (h : topologicalKrullDim ↥(f.smoothLocus : Set X)ᶜ ≠ ⊤) :
     topologicalKrullDim ↥(f.smoothLocus : Set X)ᶜ < topologicalKrullDim X := by
