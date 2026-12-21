@@ -348,7 +348,7 @@ variable {F G}
   (π₂ F G).map_zsmul
 
 /-- A functor into `F ⊡ G` is additive when its compositions with both projections are. -/
-theorem _root_.CategoryTheory.Functor.additive_of_comp_categoricalPullback_π
+theorem _root_.CategoryTheory.Functor.additive_of_comp_π₁_of_comp_π₂
     {X : Type u₄} [Category.{v₄} X] [Preadditive X] (K : X ⥤ F ⊡ G)
     [(K ⋙ π₁ F G).Additive] [(K ⋙ π₂ F G).Additive] : K.Additive where
   map_add {x y f g} := hom_ext

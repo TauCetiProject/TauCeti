@@ -90,7 +90,7 @@ instance additive_baseChange (hsq : f'.comp i = j.comp f) :
     by rw [baseChange_comp_π₁]; infer_instance
   haveI : (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq ⋙ π₂ _ _).Additive :=
     by rw [baseChange_comp_π₂]; infer_instance
-  Functor.additive_of_comp_categoricalPullback_π _
+  Functor.additive_of_comp_π₁_of_comp_π₂ _
 
 /-- The comparison is monoidal, so the two scalar extension functors lift together. -/
 instance baseChangeComparison_isMonoidal (hsq : f'.comp i = j.comp f) :
@@ -241,7 +241,7 @@ theorem baseChange_mapRightDualIso_snd (hsq : f'.comp i = j.comp f)
   congrArg Iso.inv (baseChange_mapRightDualIso_snd (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
 /-- The projection π₁ carries the biproduct comparison to scalar extension. -/
-theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
+theorem baseChange_mapBiprod_fst (hsq : f'.comp i = j.comp f)
     (x y : ScalarExtensionModel f hf) :
     (π₁ _ _).mapIso ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapBiprod x y) ≪≫
       (π₁ _ _).mapBiprod
@@ -256,7 +256,7 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
     (baseChange_comp_π₁ (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y)
 
 /-- The projection π₂ carries the biproduct comparison to scalar extension. -/
-theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
+theorem baseChange_mapBiprod_snd (hsq : f'.comp i = j.comp f)
     (x y : ScalarExtensionModel f hf) :
     (π₂ _ _).mapIso ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapBiprod x y) ≪≫
       (π₂ _ _).mapBiprod
