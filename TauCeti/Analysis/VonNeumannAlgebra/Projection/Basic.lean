@@ -125,7 +125,7 @@ protected theorem mul (hz : M.IsCentralProjection z) (hw : M.IsCentralProjection
 
 /-- Multiplying by a central projection `z` of `M` is monotone on `M`: if `x ≤ y` in `M`, then
 `z * x ≤ z * y`, as `z * (y - x)` is a product of commuting positive operators. -/
-theorem mul_le_mul_left (hz : M.IsCentralProjection z) {x y : H →L[ℂ] H} (hx : x ∈ M)
+theorem mul_le_mul_right (hz : M.IsCentralProjection z) {x y : H →L[ℂ] H} (hx : x ∈ M)
     (hy : y ∈ M) (h : x ≤ y) : z * x ≤ z * y := by
   rw [← sub_nonneg, ← mul_sub]
   exact Commute.mul_nonneg hz.isStarProjection.nonneg (sub_nonneg.2 h) (hz.commute (sub_mem hy hx))

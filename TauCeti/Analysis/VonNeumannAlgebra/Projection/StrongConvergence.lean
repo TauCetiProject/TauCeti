@@ -189,11 +189,12 @@ so do the `q i`, have finite sums converging strongly to a partial isometry `w �
 theorem exists_partialIsometry_tendsto_sum_of_pairwise {ι : Type*} {p q : ι → M.Projection}
     (hp : Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0)
     (hq : Pairwise fun i j ↦ (q i : H →L[ℂ] H) * q j = 0) {v : ι → H →L[ℂ] H}
-    (hvM : ∀ i, v i ∈ M) (hv : ∀ i, IsStarPartialIsometry (v i))
-    (hvp : ∀ i, star (v i) * v i = p i) (hvq : ∀ i, v i * star (v i) = q i) :
+    (hvM : ∀ i, v i ∈ M) (hvp : ∀ i, star (v i) * v i = p i) (hvq : ∀ i, v i * star (v i) = q i) :
     ∃ w ∈ M, IsStarPartialIsometry w ∧ (∀ i, w * p i = v i) ∧
       w * (⨆ i, p i : M.Projection) = w ∧ ((⨆ i, q i : M.Projection) : H →L[ℂ] H) * w = w ∧
       ∀ ξ, Tendsto (fun s : Finset ι ↦ (∑ i ∈ s, v i) ξ) atTop (𝓝 (w ξ)) := by
+  have hv (i : ι) : IsStarPartialIsometry (v i) :=
+    .of_star_mul_self_eq (p i).isStarProjection (hvp i)
   have hvpi (i : ι) : v i * p i = v i := by rw [← hvp i, (hv i).mul_star_mul_self_assoc]
   have hqvi (i : ι) : (q i : H →L[ℂ] H) * v i = v i := by rw [← hvq i, (hv i).mul_star_mul_self]
   -- Distinct `v i` have orthogonal initial and final projections.

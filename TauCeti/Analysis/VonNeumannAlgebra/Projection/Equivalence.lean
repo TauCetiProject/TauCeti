@@ -244,9 +244,8 @@ theorem mul_left {z : H →L[ℂ] H} (hz : M.IsCentralProjection z) (h : Project
       _ = z * (v * star v) * z := by simp only [star_mul, hzs, mul_assoc]
       _ = z * q := by
         rw [mul_assoc, ← (hz.commute (mul_mem hvM (star_mem hvM))).eq, ← mul_assoc, hzz, hvq]
-  have hu := of_isStarProjection_star_mul_self (mul_mem hz.mem hvM)
-    (hinit ▸ hz.isStarProjection.mul hp (hz.commute hpM))
-  rwa [hinit, hfinal] at hu
+  exact hfinal ▸ of_star_mul_self_eq (mul_mem hz.mem hvM)
+    (hz.isStarProjection.mul hp (hz.commute hpM)) hinit
 
 /-- Murray–von Neumann equivalence restricts to subprojections: if `p ∼ q` and `e ≤ p` is a
 projection of `M`, then `e` is equivalent to some projection `f ≤ q`. -/
@@ -260,8 +259,7 @@ theorem exists_le_projectionEquivalent_of_le (h : ProjectionEquivalent M p q) {e
     calc star (v * e) * (v * e)
       _ = e * (star v * v) * e := by simp only [star_mul, he.isSelfAdjoint.star_eq, mul_assoc]
       _ = e := by rw [hvp, (he.le_iff_mul_eq_left hp).1 hep, he.isIdempotentElem.eq]
-  have hu := of_isStarProjection_star_mul_self (mul_mem hvM heM) (hinit.symm ▸ he)
-  rw [hinit] at hu
+  have hu := of_star_mul_self_eq (mul_mem hvM heM) he hinit
   refine ⟨_, ?_, hu⟩
   have hqv : q * v = v := by
     rw [← hvq]
@@ -281,7 +279,7 @@ theorem iSup {ι : Type*} {p q : ι → M.Projection}
   have hvi (i : ι) : IsStarPartialIsometry (v i) :=
     ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 (hv i)
   obtain ⟨w, hwM, hwi, hwv, hwP, hQw, -⟩ :=
-    exists_partialIsometry_tendsto_sum_of_pairwise hp hq hvM hvi hvp hvq
+    exists_partialIsometry_tendsto_sum_of_pairwise hp hq hvM hvp hvq
   set P : M.Projection := ⨆ i, p i
   set Q : M.Projection := ⨆ i, q i
   refine ⟨w, hwM, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2 hwi, ?_, ?_⟩

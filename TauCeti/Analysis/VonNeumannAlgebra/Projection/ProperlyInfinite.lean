@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Finite
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.Comparison
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.SchroederBernstein
 
@@ -25,9 +24,10 @@ asks for two subprojections with orthogonal ranges, each equivalent to `p`
 (`VonNeumannAlgebra.isCentrallyProperlyInfiniteProjection_coe_iff`), and a properly infinite
 projection contains a sequence of subprojections with mutually orthogonal ranges, each equivalent
 to it (`VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection.exists_seq`). The converse
-direction of the characterization is elementary: if `z * p` is finite for a central projection
-`z`, its two subprojections `z * e` and `z * f` equivalent to it are equal to it, and being
-orthogonal they vanish.
+direction of the characterization is elementary
+(`VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection.of_projectionEquivalent`): if `z * p` is
+finite for a central projection `z`, two orthogonal subprojections `z * e` and `z * f` equivalent
+to it are equal to it, and being orthogonal they vanish.
 
 The proof of the halving lemma is the classical exhaustion argument. Call a projection *halvable*
 when it is the join of two projections with orthogonal ranges each equivalent to it. An infinite
@@ -47,6 +47,8 @@ the second because it lies between `b ∼ p` and `p`.
 ## Main declarations
 
 * `VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection.exists_add_eq`: the halving lemma.
+* `VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection.of_projectionEquivalent`: its converse,
+  a projection with two orthogonal subprojections equivalent to it is properly infinite.
 * `VonNeumannAlgebra.isCentrallyProperlyInfiniteProjection_coe_iff`: agreement with
   `TauCeti.IsProperlyInfiniteProjection`.
 * `VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection.exists_seq`: a sequence of mutually
@@ -64,6 +66,31 @@ namespace VonNeumannAlgebra
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
+
+/-! ### Two orthogonal equivalent subprojections -/
+
+/-- A projection `p` of `M` with two subprojections `e` and `f` of orthogonal ranges, each
+Murray–von Neumann equivalent to `p` in `M`, is properly infinite: if `z * p` is finite for a
+central projection `z`, its subprojections `z * e` and `z * f` equivalent to it are equal to it,
+and being orthogonal they vanish. This is the converse of the halving lemma
+`VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection.exists_add_eq`. -/
+theorem IsCentrallyProperlyInfiniteProjection.of_projectionEquivalent {e f : H →L[ℂ] H}
+    (hpe : ProjectionEquivalent M p e) (hpf : ProjectionEquivalent M p f) (hep : e ≤ p)
+    (hfp : f ≤ p) (hef : e * f = 0) : M.IsCentrallyProperlyInfiniteProjection p := by
+  have hp := hpe.isStarProjection_left
+  refine isCentrallyProperlyInfiniteProjection_iff.2 ⟨hp, hpe.mem_left, fun z hz hzp ↦ ?_⟩
+  have hze := hzp.eq_of_projectionEquivalent (hpe.mul_left hz)
+    (hz.mul_le_mul_right hpe.mem_right hpe.mem_left hep)
+  have hzf := hzp.eq_of_projectionEquivalent (hpf.mul_left hz)
+    (hz.mul_le_mul_right hpf.mem_right hpf.mem_left hfp)
+  -- As `z p = z e = z f` and `e f = 0`, `z p = (z p) (z p) = 0`.
+  calc z * p = z * p * (z * p) :=
+        (hz.isStarProjection.mul hp (hz.commute hpe.mem_left)).isIdempotentElem.eq.symm
+    _ = z * e * (z * f) := by rw [hze, hzf]
+    _ = z * z * (e * f) := by
+      rw [mul_assoc, ← mul_assoc e z f, ← (hz.commute hpe.mem_right).eq]
+      simp only [mul_assoc]
+    _ = 0 := by rw [hef, mul_zero]
 
 /-! ### Halvable projections -/
 
@@ -131,19 +158,14 @@ private theorem exists_isHalvable_of_not_isFiniteProjection {r : M.Projection}
     · exact le_sup_of_le_left (le_iSup (fun k ↦ e (2 * k)) k)
     · exact le_sup_of_le_right (le_iSup (fun k ↦ e (2 * k + 1)) k)
 
-/-- A finite central cut-down of a halvable projection vanishes: it is equivalent to the cut-down
-of either half, which lies under it. -/
-private theorem IsHalvable.mul_left_eq_zero {E : M.Projection} (hE : IsHalvable E)
-    {w : H →L[ℂ] H} (hw : M.IsCentralProjection w) (hfin : M.IsFiniteProjection (w * E)) :
-    w * (E : H →L[ℂ] H) = 0 := by
+/-- A halvable projection is properly infinite: its halves are orthogonal subprojections
+equivalent to it. -/
+private theorem IsHalvable.isCentrallyProperlyInfiniteProjection {E : M.Projection}
+    (hE : IsHalvable E) : M.IsCentrallyProperlyInfiniteProjection E := by
   obtain ⟨a, b, hab, habE, haE, hbE⟩ := hE
-  have hab' : (a : H →L[ℂ] H) + b = E := by rw [← Projection.coe_sup_of_mul_eq_zero hab, habE]
-  have hle : w * (a : H →L[ℂ] H) ≤ w * E :=
-    hw.mul_le_mul_left a.coe_mem E.coe_mem (Projection.coe_le_coe.2 (habE ▸ le_sup_left))
-  have hwa := hfin.eq_of_projectionEquivalent (haE.mul_left hw).symm hle
-  have hwb : w * (b : H →L[ℂ] H) = 0 := by
-    rw [← add_sub_cancel_left (a : H →L[ℂ] H) b, hab', mul_sub, hwa, sub_self]
-  exact (hbE.mul_left hw).eq_zero_iff.1 hwb
+  exact .of_projectionEquivalent haE.symm hbE.symm
+    (Projection.coe_le_coe.2 (habE ▸ le_sup_left)) (Projection.coe_le_coe.2 (habE ▸ le_sup_right))
+    hab
 
 /-- Every projection `P` of `M` is the sum `R + E` of a finite projection `R` and a halvable
 projection `E` with orthogonal ranges. Here `E` is the join of a maximal set of halvable
@@ -246,7 +268,8 @@ theorem IsCentrallyProperlyInfiniteProjection.exists_add_eq
   have hzc := hz.one_sub
   -- `(1 - z) E` is finite, as `(1 - z) E ≼ (1 - z) R`, so it vanishes; then `(1 - z) P = (1 - z) R`
   -- is a finite central cut-down of `P`, hence zero, so `z` fixes every subprojection of `P`.
-  have hwE := hE.mul_left_eq_zero hzc ((hRfin.mul_left hzc).of_projectionSubequivalent hzER)
+  have hwE := hE.isCentrallyProperlyInfiniteProjection.mul_left_eq_zero hzc
+    ((hRfin.mul_left hzc).of_projectionSubequivalent hzER)
   have hzP : z * P = (P : H →L[ℂ] H) := by
     have hwP : (1 - z) * (P : H →L[ℂ] H) = (1 - z) * R := by rw [← hPRE, mul_add, hwE, add_zero]
     have h0 := hp.mul_left_eq_zero hzc (by rw [hwP]; exact hRfin.mul_left hzc)
@@ -280,30 +303,9 @@ theorem isCentrallyProperlyInfiniteProjection_coe_iff (p : M.toStarSubalgebra) :
       Subtype.ext hwp, Subtype.coe_le_coe.1 hep, Subtype.coe_le_coe.1 hfp, Subtype.ext hef⟩
   · obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := TauCeti.isProperlyInfiniteProjection_iff.1 h
     have hp : IsStarProjection (p : H →L[ℂ] H) := hpp.map M.toStarSubalgebra.subtype
-    refine isCentrallyProperlyInfiniteProjection_iff.2 ⟨hp, p.property, fun z hz hzp ↦ ?_⟩
-    -- Each `z u u⋆` with `u⋆ u = p` and `u u⋆ ≤ p` is a subprojection of the finite projection
-    -- `z p` equivalent to it, hence equal to it.
-    have key (u : M.toStarSubalgebra) (hu : star u * u = p) (hup : u * star u ≤ p) :
-        z * ((u : H →L[ℂ] H) * star (u : H →L[ℂ] H)) = z * p := by
-      have h := ProjectionEquivalent.of_star_mul_self_eq u.property hp (congrArg Subtype.val hu)
-      exact hzp.eq_of_projectionEquivalent (h.mul_left hz)
-        (hz.mul_le_mul_left h.mem_right p.property (Subtype.coe_le_coe.2 hup))
-    have hvw' : (v : H →L[ℂ] H) * star (v : H →L[ℂ] H) * ((w : H →L[ℂ] H) * star (w : H →L[ℂ] H))
-        = 0 := congrArg Subtype.val hvw
-    have heM : (v : H →L[ℂ] H) * star (v : H →L[ℂ] H) ∈ M :=
-      mul_mem v.property (star_mem v.property)
-    have hzp' : IsStarProjection (z * p) := hz.isStarProjection.mul hp (hz.commute p.property)
-    have hke := key v hv hvp
-    have hkf := key w hw hwp
-    generalize (v : H →L[ℂ] H) * star (v : H →L[ℂ] H) = e at hvw' heM hke
-    generalize (w : H →L[ℂ] H) * star (w : H →L[ℂ] H) = f at hvw' hkf
-    -- As `z p = z e = z f` and `e f = 0`, `z p = (z p) (z p) = 0`.
-    calc z * (p : H →L[ℂ] H) = z * p * (z * p) := hzp'.isIdempotentElem.eq.symm
-      _ = z * e * (z * f) := congrArg₂ (· * ·) hke.symm hkf.symm
-      _ = z * z * (e * f) := by
-        rw [mul_assoc, ← mul_assoc e z f, ← (hz.commute heM).eq]
-        simp only [mul_assoc]
-      _ = 0 := by rw [hvw', mul_zero]
+    exact .of_projectionEquivalent (.of_star_mul_self_eq v.property hp (congrArg Subtype.val hv))
+      (.of_star_mul_self_eq w.property hp (congrArg Subtype.val hw)) (Subtype.coe_le_coe.2 hvp)
+      (Subtype.coe_le_coe.2 hwp) (congrArg Subtype.val hvw)
 
 /-- A properly infinite projection `p` of `M` contains a sequence of subprojections with mutually
 orthogonal ranges, each Murray–von Neumann equivalent to `p` in `M`. -/
