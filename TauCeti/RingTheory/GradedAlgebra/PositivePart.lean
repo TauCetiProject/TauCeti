@@ -698,7 +698,7 @@ theorem proj_mul (ε : A →ₐ[R] R)
 
 /-- Under the stated augmentation splitting hypothesis, an augmentation derivation vanishes on
 products of positive-part elements. -/
-theorem map_mul_eq_zero_of_augmentationLeibniz {M : Type*} [AddCommGroup M] [Module R M]
+theorem map_mul_eq_zero_of_augmentationLeibniz {M : Type*} [AddCommMonoid M] [Module R M]
     (ε : A →ₐ[R] R)
     (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M)
     (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
