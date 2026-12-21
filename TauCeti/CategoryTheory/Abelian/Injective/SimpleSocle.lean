@@ -11,10 +11,10 @@ import Mathlib.CategoryTheory.Preadditive.Schur
 /-!
 # Restriction to a simple socle
 
-If a simple object embeds essentially in an object of an abelian category, every map
-from a simple object into that object factors through the embedding. Such a map vanishes
-if the two simple objects are not isomorphic. Restriction gives
-an additive map on morphisms and a ring homomorphism on endomorphisms.
+In an abelian category every map from a simple object factors through every essential
+subobject of its target. If that subobject is also simple, the map vanishes unless the
+two simple objects are isomorphic. Restriction gives an additive map on morphisms and,
+for an essential simple socle, a ring homomorphism on endomorphisms.
 When every endomorphism of the socle extends,
 the action is faithful exactly when every nonzero endomorphism is invertible.
 
@@ -27,27 +27,35 @@ open CategoryTheory Limits
 
 namespace TauCeti.IsEssentialMono
 
-variable {C : Type*} [Category* C] [Abelian C] {M S : C} [Simple S] {ι : S ⟶ M}
+variable {C : Type*} [Category* C] [Abelian C] {M S : C} {ι : S ⟶ M}
 
-/-- Every map from a simple object to an essential extension of a simple object
-vanishes upon passage to the quotient by its socle. -/
+/-- Every map from a simple object vanishes modulo any essential subobject of its target. -/
 theorem comp_cokernel_π_eq_zero_of_simple (hι : IsEssentialMono ι) {T : C} [Simple T]
     (g : T ⟶ M) : g ≫ cokernel.π ι = 0 := by
-  by_cases hg : g = 0
-  · rw [hg, zero_comp]
+  by_contra h
+  have := mono_of_ne_zero_from_simple h
+  have hg : g ≠ 0 := fun e ↦ h (by rw [e, zero_comp])
   have := mono_of_ne_zero_from_simple hg
-  obtain ⟨p, hp, hp'⟩ := hι.exists_comp_eq_of_mono g hg
-  have := hp'.mono
-  have hp0 : p ≠ 0 := fun h ↦ id_ne_zero S
-    ((comp_eq_zero_iff_of_mono p).mp (by rwa [Category.id_comp]))
-  have := isIso_of_mono_of_ne_zero hp0
-  rw [← cancel_epi p, ← Category.assoc, hp, cokernel.condition, comp_zero]
+  have := hι.mono
+  -- If g survives modulo ι, then quotienting by g is injective on ι.
+  apply cokernel_not_mono_of_ne_zero hg
+  apply hι.mono_of_mono_comp
+  refine Preadditive.mono_of_cancel_zero _ fun {W} a ha ↦ ?_
+  rw [← Category.assoc] at ha
+  have hb := Abelian.monoLift_comp g (a ≫ ι) ha
+  have hz : Abelian.monoLift g (a ≫ ι) ha = 0 := by
+    rw [← comp_eq_zero_iff_of_mono (g ≫ cokernel.π ι), ← Category.assoc, hb,
+      Category.assoc, cokernel.condition, comp_zero]
+  rw [hz, zero_comp] at hb
+  exact (comp_eq_zero_iff_of_mono ι).mp hb.symm
+
+variable [Simple S]
 
 section
 
-variable {N T : C} [Simple T] {κ : T ⟶ N}
+variable {N T : C} {κ : T ⟶ N}
 
-/-- Restriction to a simple socle along a map from a simple object.
+/-- Restriction to an essential subobject along a map from a simple object.
 Only the target inclusion needs to be essential. -/
 noncomputable def simpleSocleHom (hκ : IsEssentialMono κ) (ι : S ⟶ M) :
     (M ⟶ N) →+ (S ⟶ T) :=
@@ -71,7 +79,7 @@ theorem simpleSocleHom_eq_zero_iff_comp_eq_zero (hκ : IsEssentialMono κ)
 
 /-- A simple object has no nonzero map into an essential extension of a
 nonisomorphic simple object. -/
-theorem hom_eq_zero_of_not_iso (hκ : IsEssentialMono κ) (hne : ¬Nonempty (S ≅ T))
+theorem hom_eq_zero_of_not_iso [Simple T] (hκ : IsEssentialMono κ) (hne : ¬Nonempty (S ≅ T))
     (f : S ⟶ N) : f = 0 := by
   by_contra hf
   have ha : hκ.simpleSocleHom (𝟙 S) f ≠ 0 := by
@@ -79,7 +87,7 @@ theorem hom_eq_zero_of_not_iso (hκ : IsEssentialMono κ) (hne : ¬Nonempty (S �
   have := isIso_of_hom_simple ha
   exact hne ⟨asIso (hκ.simpleSocleHom (𝟙 S) f)⟩
 
-/-- Restriction is surjective if every map between the simple objects extends. -/
+/-- Restriction is surjective if every map from the simple source to the subobject extends. -/
 theorem simpleSocleHom_surjective_of_extension (hκ : IsEssentialMono κ) (ι : S ⟶ M)
     (hext : ∀ a : S ⟶ T, ∃ f : M ⟶ N, ι ≫ f = a ≫ κ) :
     Function.Surjective (hκ.simpleSocleHom ι) := by

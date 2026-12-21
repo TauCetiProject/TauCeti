@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.S
 
 Restriction along the distinguished source map detects morphisms to a weakly higher label.
 Its image is the socle when the map is an essential embedding of a simple.
-For `i ≤ j`, every map between the distinguished simples extends to the proper costandards
+For `i ≤ j`, every map between the marked objects extends to the proper costandards
 when the source inclusion is monic and the target ambient object is injective.
-For injective envelopes restriction gives the additive equivalence `properCostandardHomEquiv`
+For a simple source mark and an injective envelope at the target, restriction gives
+the additive equivalence `properCostandardHomEquiv`
 and, on endomorphisms, the ring isomorphism `properCostandardSocleEndEquiv`.
 -/
 
@@ -66,9 +67,9 @@ theorem exists_properCostandard_hom (hij : i ≤ j) [Mono (ι i)]
   simp only [Category.assoc, properCostandardLift_ι, properCostandardSocle_ι_assoc,
     properCostandardSocle_ι, hg]
 
-/-- Restrict along the marked source map into the target socle. This gives
+/-- Restrict along the marked source map into the marked target subobject. This gives
 an additive equivalence when the target label lies weakly above the source. -/
-noncomputable def properCostandardHomEquiv [Simple (L i)] [Simple (L j)]
+noncomputable def properCostandardHomEquiv [Simple (L i)]
     [Mono (ι i)] (hj : IsInjectiveEnvelope (ι j).hom)
     (hij : i ≤ j) :
     (properCostandard ι i ⟶ properCostandard ι j) ≃+ (L i ⟶ L j) := by
@@ -82,7 +83,7 @@ noncomputable def properCostandardHomEquiv [Simple (L i)] [Simple (L j)]
     ((hu.simpleSocleHom_eq_zero_iff_comp_eq_zero _ f).mp hf)
 
 @[reassoc (attr := simp)]
-theorem properCostandardHomEquiv_comp [Simple (L i)] [Simple (L j)]
+theorem properCostandardHomEquiv_comp [Simple (L i)]
     [Mono (ι i)] (hj : IsInjectiveEnvelope (ι j).hom)
     (hij : i ≤ j) (f : properCostandard ι i ⟶ properCostandard ι j) :
     properCostandardHomEquiv hj hij f ≫ properCostandardSocle ι j =
@@ -90,7 +91,7 @@ theorem properCostandardHomEquiv_comp [Simple (L i)] [Simple (L j)]
   (isEssentialMono_properCostandardSocle ι j hj.isEssentialMono).simpleSocleHom_comp _ f
 
 @[reassoc (attr := simp)]
-theorem properCostandardSocle_properCostandardHomEquiv_symm [Simple (L i)] [Simple (L j)]
+theorem properCostandardSocle_properCostandardHomEquiv_symm [Simple (L i)]
     [Mono (ι i)] (hj : IsInjectiveEnvelope (ι j).hom) (hij : i ≤ j) (a : L i ⟶ L j) :
     properCostandardSocle ι i ≫ (properCostandardHomEquiv hj hij).symm a =
       a ≫ properCostandardSocle ι j := by

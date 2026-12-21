@@ -28,7 +28,7 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.
   {ι : ∀ j, L j ⟶ E j} {i j : I}
   (hi : ∀ k, ¬k ≤ i → ∀ f : E i ⟶ E k, ι i ≫ f = 0)
   (hj : ∀ k, ¬k ≤ j → ∀ f : E j ⟶ E k, ι j ≫ f = 0)
-  [Simple (L i)] [Simple (L j)] (ej : IsEssentialMono (ι j))
+  [Simple (L i)] (ej : IsEssentialMono (ι j))
   (hij : i ≤ j)
 
 variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
@@ -72,13 +72,13 @@ theorem properCostandardMap_add (g : costandard E i ⟶ costandard E j) :
   simp [Preadditive.add_comp, Preadditive.comp_add]
 
 @[simp]
-theorem properCostandardMap_id :
+theorem properCostandardMap_id [Simple (L j)] :
     properCostandardMap hj hj ej le_rfl (𝟙 _) = 𝟙 _ := by
   apply (cancel_mono (properCostandardToCostandard hj)).mp
   simp
 
 /-- Restriction commutes with composition along increasing labels. -/
-theorem properCostandardMap_comp {k : I} [Injective (E k)] [Simple (L k)]
+theorem properCostandardMap_comp {k : I} [Injective (E k)] [Simple (L j)]
     (hk : ∀ l, ¬l ≤ k → ∀ g : E k ⟶ E l, ι k ≫ g = 0)
     (ek : IsEssentialMono (ι k)) (hjk : j ≤ k) (g : costandard E j ⟶ costandard E k) :
     properCostandardMap hi hk ek (hij.trans hjk) (f ≫ g) =
@@ -108,7 +108,7 @@ theorem properCostandardMap_eq_zero_iff :
     properCostandardSocle_toCostandard]
 
 /-- In a single stratum restriction kills exactly the nonisomorphisms. -/
-theorem properCostandardMap_eq_zero_iff_not_isIso [Injective (E i)]
+theorem properCostandardMap_eq_zero_iff_not_isIso [Simple (L j)] [Injective (E i)]
     (ei : IsEssentialMono (ι i)) (hji : j ≤ i) :
     properCostandardMap hi hj ej hij f = 0 ↔ ¬IsIso f := by
   rw [properCostandardMap_eq_zero_iff]

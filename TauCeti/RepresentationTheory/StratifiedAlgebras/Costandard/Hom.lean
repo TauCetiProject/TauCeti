@@ -69,10 +69,10 @@ theorem forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso
 
 section Maps
 
-variable {j : I} [Simple (L i)] [Simple (L j)] (ej : IsEssentialMono (ι j))
+variable {j : I} [Simple (L i)] (ej : IsEssentialMono (ι j))
 
 include ej h in
-/-- A map of costandards carries the distinguished simple into the target socle. -/
+/-- A map of costandards carries the distinguished simple into the essential target subobject. -/
 theorem exists_costandard_socle_map (f : costandard E i ⟶ costandard E j) :
     ∃ a : L i ⟶ L j, costandardLift E i (ι i) h ≫ f ≫ costandardι E j = a ≫ ι j := by
   let g := f ≫ costandardι E j
@@ -82,7 +82,7 @@ variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
 include h ej in
 /-- A map of costandards extends to an ambient map carrying the marked simple
-into the marked simple of the target. -/
+into the marked subobject of the target. -/
 theorem exists_costandard_ambient_extension :
     ∃ (a : L i ⟶ L j) (g : E i ⟶ E j),
       costandardι E i ≫ g = f ≫ costandardι E j ∧ ι i ≫ g = a ≫ ι j := by
@@ -94,7 +94,7 @@ theorem exists_costandard_ambient_extension :
 
 include h ej in
 /-- For a weakly lower target, a map nonzero on the simple socle is invertible. -/
-theorem isIso_of_costandardLift_comp_ne_zero [Injective (E i)]
+theorem isIso_of_costandardLift_comp_ne_zero [Simple (L j)] [Injective (E i)]
     (ei : IsEssentialMono (ι i)) (hji : j ≤ i)
     (hf : costandardLift E i (ι i) h ≫ f ≠ 0) : IsIso f := by
   obtain ⟨a, g, hg, he⟩ := exists_costandard_ambient_extension h ej f

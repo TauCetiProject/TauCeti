@@ -38,7 +38,7 @@ variable {R : Type u} [Ring R] {I : Type w} {L E : I → ModuleCat.{v} R}
 
 include hi hp in
 /-- The excluded multiplicities must already be accounted for by the marked submodule. -/
-theorem le_properCostandardSubmodule_iff_multiplicity_eq [LT I]
+theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
     (hL : ∀ j, ¬j < i → Simple (L j))
     (hι : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom) :
     p ≤ properCostandardSubmodule ι i ↔ ∀ j, ¬j < i →
@@ -62,7 +62,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity [LT I] [Decida
     (hd : ∀ j, ¬j < i → Nonempty (L i ≅ L j) → j = i) :
     p ≤ properCostandardSubmodule ι i ↔
       ∀ j, ¬j < i → jordanHolderMultiplicity R p (L j) = if j = i then 1 else 0 := by
-  rw [le_properCostandardSubmodule_iff_multiplicity_eq i p hp hi hL hι]
+  rw [le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq i p hp hi hL hι]
   refine forall_congr' fun j ↦ imp_congr_right fun hj ↦ ?_
   split
   · subst j
@@ -93,7 +93,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [Partia
     rcases hsplit j hj with rfl | hn
     · exact hi
     · exact hι j hn
-  rw [le_properCostandardSubmodule_iff_multiplicity_eq i p hp hi h₁ h₂]
+  rw [le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq i p hp hi h₁ h₂]
   have hone := jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv
     (L i) (LinearEquiv.refl R (L i))
   constructor
