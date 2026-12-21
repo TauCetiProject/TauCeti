@@ -16,6 +16,8 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 
 /-!
 # Totally positive elements of a number field
@@ -44,6 +46,7 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
 * `NumberField.isTotallyPositive_one`, `IsTotallyPositive.mul`, `IsTotallyPositive.inv`,
   `IsTotallyPositive.map`, `isTotallyPositive_sq`: the multiplicative and functorial structure,
   including that nonzero squares are totally positive.
+* `IsTotallyPositive.norm`: relative norms preserve total positivity of nonzero elements.
 * `NumberField.isTotallyPositive_ratCast`: a positive rational number is totally positive, with
   `NumberField.isTotallyPositive_intCast` its integer special case.
 * `NumberField.not_isTotallyPositive_iff_exists_lt_zero`: a nonzero element is not totally
@@ -413,6 +416,33 @@ theorem norm_pos_iff_even_card_negativeRealPlaces {x : K} (hx : x ≠ 0) :
   rcases Nat.even_or_odd (negativeRealPlaces x).card with h | h
   · simp [h.neg_one_pow, h]
   · simp [h.neg_one_pow, Nat.not_even_iff_odd.mpr h]
+
+section
+
+variable {L : Type*} [Field L] [NumberField L]
+
+open InfinitePlace InfinitePlace.Completion
+attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
+
+/-- The relative norm of a nonzero totally positive element is totally positive.
+Nonvanishing matters when the top field has no real places. -/
+theorem IsTotallyPositive.norm (K : Type*) [Field K] [Algebra K L] {x : L}
+    (hx : IsTotallyPositive x) (hx₀ : x ≠ 0) : IsTotallyPositive (Algebra.norm K x) := by
+  classical
+  refine isTotallyPositive_iff.mpr fun v hv ↦ ?_
+  rw [← extensionEmbeddingOfIsReal_algebraMap,
+    TauCeti.GlobalNumberFields.algebraMap_norm_eq_prod_norm_infiniteCompletion L v, map_prod]
+  refine Finset.prod_pos fun w _ ↦ ?_
+  have : w.val.LiesOver v := w.property
+  by_cases hw : w.val.IsReal
+  · rw [extensionEmbeddingOfIsReal_norm_of_isReal hv hw, extensionEmbeddingOfIsReal_algebraMap]
+    exact isTotallyPositive_iff.mp hx _ hw
+  · have hr : w.val.IsRamified K := isRamified_iff.mpr
+      ⟨not_isReal_iff_isComplex.mp hw, (LiesOver.comap_eq w.val v).symm ▸ hv⟩
+    rw [extensionEmbeddingOfIsReal_norm_of_isRamified hr hv]
+    exact Complex.normSq_pos.mpr ((map_ne_zero _).mpr ((map_ne_zero _).mpr hx₀))
+
+end
 
 /-- **The norm of a nonzero totally positive element is positive.**
 
