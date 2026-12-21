@@ -635,20 +635,10 @@ private theorem exists_parameters_of_mul_sq_le {n d₀ d₁ K m : ℕ} (hn : 0 <
       (hlogS₀.trans (mul_le_mul_of_nonneg_left (by rw [hκ]; linarith) (by positivity)))
       hLg hK₂ hK₃ hK₄ (by positivity) hC₁ hC₂ hF hG hH hM
 
-/-- **The choice of parameters for the Schneider–Lang criterion** (Waldschmidt, §4.6, step 6, with
-other values). Let `0 < n < d₀ + d₁`, `c₁ > 0` and `X, Y, B ≥ 0`. Then there are natural numbers
-`T₀, T₁ ≥ 2`, `S₀`, `S₁ ≥ 2` and real numbers `c₂, c₃, c₄, c₇, c₈, E, U, N` such that, with
-`L = (T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁`: `c₂ ≥ Y + 2`, `c₄ = 1 / (2 c₁)`,
-`c₃ = c₄ ^ (1 / n) 6 ^ (-1 - 1 / n)`, `c₇ ≥ (2 c₁ / c₃) (n + 1 + log (n + 1))`, `c₈ ≥ 2 n c₃`,
-`E ≥ e`, `L ≥ 6 ^ (2n + 2) n ^ (2n) c₁`, Waldschmidt's conditions (4.15), (4.17) and (4.18),
-`U = c₃ L ^ (1 / n) log E`, `N = c₄ U`, and the comparison condition: for every `M ≥ S₀` there is
-`E' ≥ 1` with
-`c₁ (N + M log T₁ + T₀ log (S₁ + M) + T₁ S₁) + M log M + log L + N + d₀ T₀ log (1 + R') +
-T₁ X R' < ⌊M / n⌋ S₁ log E'`, where `R' = 18ⁿ E' (S₁ + B) Y`. These are the hypotheses of
-`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent` with `X = ∑ᵢ ∑_v ‖x_{i,v}‖` and
-`Y = ∑ⱼ ‖yⱼ‖`. -/
-theorem exists_parameters {n d₀ d₁ : ℕ} (hn : 0 < n) (hd : n < d₀ + d₁) {c₁ : ℝ} (hc₁ : 0 < c₁)
-    {X Y B : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (hB : 0 ≤ B) :
+/-- The choice of parameters (`TauCeti.SchneiderLang.exists_parameters`) for nonnegative `Y` and
+`B`. -/
+private theorem exists_parameters_of_nonneg {n d₀ d₁ : ℕ} (hn : 0 < n) (hd : n < d₀ + d₁)
+    {c₁ : ℝ} (hc₁ : 0 < c₁) {X Y B : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (hB : 0 ≤ B) :
     ∃ (T₀ T₁ S₀ S₁ : ℕ) (c₂ c₃ c₄ c₇ c₈ E U N : ℝ), 2 ≤ T₁ ∧ 2 ≤ S₁ ∧
       Y + 2 ≤ c₂ ∧ c₄ = 1 / (2 * c₁) ∧ c₃ = c₄ ^ (n⁻¹ : ℝ) * 6 ^ (-1 - (n⁻¹ : ℝ)) ∧
       2 * c₁ / c₃ * (n + 1 + Real.log (n + 1)) ≤ c₇ ∧ 2 * n * c₃ ≤ c₈ ∧ Real.exp 1 ≤ E ∧
@@ -731,5 +721,60 @@ theorem exists_parameters {n d₀ d₁ : ℕ} (hn : 0 < n) (hd : n < d₀ + d₁
   have hH := hle (b := K * Real.exp 1 * C₂ / c₈) (by linarith)
   exact exists_parameters_of_mul_sq_le hn hd hm2 hc₁ hX hY hB hc₄ hc₃ hc₃0 hc₇ hc₇0 hc₈ hc₈0 hc₈'
     hκ hκ0 hκ₂ hC₁ hC₂ hK1 hK₁ hK₂ hK₃ hK₄ hA hC hD hE hF hG hH
+
+
+/-- **The choice of parameters for the Schneider–Lang criterion** (Waldschmidt, §4.6, step 6, with
+other values). Let `0 < n < d₀ + d₁`, `c₁ > 0`, `X ≥ 0` and `Y, B ∈ ℝ`. Then there are natural
+numbers `T₀`, `T₁ ≥ 2`, `S₀`, `S₁ ≥ 2` and real numbers `c₂, c₃, c₄, c₇, c₈, E, U, N` such that,
+with `L = (T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁`: `c₂ ≥ Y + 2`, `c₄ = 1 / (2 c₁)`,
+`c₃ = c₄ ^ (1 / n) 6 ^ (-1 - 1 / n)`, `c₇ ≥ (2 c₁ / c₃) (n + 1 + log (n + 1))`, `c₈ ≥ 2 n c₃`,
+`E ≥ e`, `L ≥ 6 ^ (2n + 2) n ^ (2n) c₁`, Waldschmidt's conditions (4.15), (4.17) and (4.18),
+`U = c₃ L ^ (1 / n) log E`, `N = c₄ U`, and the comparison condition: for every `M ≥ S₀` there is
+`E' ≥ 1` with
+`c₁ (N + M log T₁ + T₀ log (S₁ + M) + T₁ S₁) + M log M + log L + N + d₀ T₀ log (1 + R') +
+T₁ X R' < ⌊M / n⌋ S₁ log E'`, where `R' = 18ⁿ E' (S₁ + B) Y`. These are the hypotheses of
+`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent` with `X = ∑ᵢ ∑_v ‖x_{i,v}‖` and
+`Y = ∑ⱼ ‖yⱼ‖`. -/
+theorem exists_parameters {n d₀ d₁ : ℕ} (hn : 0 < n) (hd : n < d₀ + d₁) {c₁ : ℝ} (hc₁ : 0 < c₁)
+    {X : ℝ} (hX : 0 ≤ X) {Y B : ℝ} :
+    ∃ (T₀ T₁ S₀ S₁ : ℕ) (c₂ c₃ c₄ c₇ c₈ E U N : ℝ), 2 ≤ T₁ ∧ 2 ≤ S₁ ∧
+      Y + 2 ≤ c₂ ∧ c₄ = 1 / (2 * c₁) ∧ c₃ = c₄ ^ (n⁻¹ : ℝ) * 6 ^ (-1 - (n⁻¹ : ℝ)) ∧
+      2 * c₁ / c₃ * (n + 1 + Real.log (n + 1)) ≤ c₇ ∧ 2 * n * c₃ ≤ c₈ ∧ Real.exp 1 ≤ E ∧
+      6 ^ (2 * n + 2) * n ^ (2 * n) * c₁ ≤ (((T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ : ℕ) : ℝ) ∧
+      T₀ * Real.log (S₁ * E) + T₁ * S₁ * E ≤ c₃ / (c₂ * (d₀ + d₁ + X)) *
+        (((T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ : ℕ) : ℝ) ^ (n⁻¹ : ℝ) * Real.log E ∧
+      c₇ * (S₀ * Real.log (S₀ * T₁) + T₀ * Real.log (S₀ * S₁ * E) + T₁ * S₁ * E) <
+        (((T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ : ℕ) : ℝ) ^ (n⁻¹ : ℝ) * Real.log E ∧
+      c₈ * (((T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ : ℕ) : ℝ) ^ (n⁻¹ : ℝ) ≤ S₀ * S₁ ∧
+      U = c₃ * (((T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ : ℕ) : ℝ) ^ (n⁻¹ : ℝ) * Real.log E ∧
+      N = c₄ * U ∧
+      ∀ M : ℕ, S₀ ≤ M → ∃ E' : ℝ, 1 ≤ E' ∧
+        c₁ * (N + M * Real.log T₁ + T₀ * Real.log (S₁ + M) + T₁ * S₁) + M * Real.log M +
+            Real.log (((T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ : ℕ) : ℝ) + N +
+            d₀ * T₀ * Real.log (1 + 18 ^ n * E' * (S₁ + B) * Y) +
+            T₁ * X * (18 ^ n * E' * (S₁ + B) * Y) <
+          ((M / n * S₁ : ℕ) : ℝ) * Real.log E' := by
+  -- The parameters for `|Y|` and `|B|` also work for `Y` and `B`.
+  obtain ⟨T₀, T₁, S₀, S₁, c₂, c₃, c₄, c₇, c₈, E, U, N, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀,
+    h₁₁, h₁₂, h₁₃, h₁₄, h₁₅⟩ :=
+    exists_parameters_of_nonneg hn hd hc₁ hX (abs_nonneg Y) (abs_nonneg B)
+  refine ⟨T₀, T₁, S₀, S₁, c₂, c₃, c₄, c₇, c₈, E, U, N, h₁, h₂, by linarith [le_abs_self Y], h₄,
+    h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁, h₁₂, h₁₃, h₁₄, fun M hM ↦ ?_⟩
+  obtain ⟨E', hE', h⟩ := h₁₅ M hM
+  refine ⟨E', hE', lt_of_le_of_lt ?_ h⟩
+  have hR : |18 ^ n * E' * (S₁ + B) * Y| ≤ 18 ^ n * E' * (S₁ + |B|) * |Y| := by
+    rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 18 ^ n * E')]
+    gcongr
+    exact (abs_add_le _ _).trans (by simp)
+  have hlog : Real.log (1 + 18 ^ n * E' * (S₁ + B) * Y) ≤
+      Real.log (1 + 18 ^ n * E' * (S₁ + |B|) * |Y|) := by
+    have hR0 := (abs_nonneg _).trans hR
+    rw [← Real.log_abs]
+    rcases (abs_nonneg (1 + 18 ^ n * E' * (S₁ + B) * Y)).eq_or_lt with h0 | h0
+    · rw [← h0, Real.log_zero]
+      exact Real.log_nonneg (by linarith)
+    · exact Real.log_le_log h0 ((abs_add_le _ _).trans (by rw [abs_one]; linarith))
+  gcongr _ + _ * ?_ + _ * ?_
+  exact (le_abs_self _).trans hR
 
 end TauCeti.SchneiderLang

@@ -86,7 +86,7 @@ theorem exists_transcendental_of_linearIndependent {d₀ d₁ n : ℕ} (hd₀ : 
     (αK := fun i j ↦ z (.inr (.inr (i, j)))) (fun i j ↦ by simp [hzK]) hB
   obtain ⟨T₀, T₁, S₀, S₁, c₂, c₃, c₄, c₇, c₈, E, U, N, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀,
     h₁₁, h₁₂, h₁₃, h₁₄, h₁₅⟩ := exists_parameters hn0 hn (by linarith : (0 : ℝ) < c₁)
-      (X := ∑ i, ∑ v, ‖x i v‖) (Y := ∑ j, ‖y j‖) (by positivity) (by positivity) B.coe_nonneg
+      (X := ∑ i, ∑ v, ‖x i v‖) (Y := ∑ j, ‖y j‖) (B := B) (by positivity)
   exact hfalse T₀ T₁ S₀ S₁ c₂ c₃ c₄ c₇ c₈ E U N h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ h₁₀ h₁₁ h₁₂ h₁₃ h₁₄
     h₁₅
 
