@@ -160,6 +160,7 @@ private theorem snd_apply_aeval_val [Fintype ι] {x : S →ₐ[K] K} {y : S →�
     rw [← hy, AlgHom.comp_apply, fstHom_apply, inl_fst_add_inr_snd_eq]
   rw [MvPolynomial.comp_aeval_apply, funext hval, MvPolynomial.aeval_inl_add_inr, snd_add,
     snd_inl, snd_inr, zero_add]
+  simp only [MvPolynomial.aeval_eq_eval, smul_eq_mul, mul_comm]
 
 /-- At a point `x` of a submersive presentation, the kernel of the Jacobian matrix of the
 relations is complementary to the vectors vanishing outside `Set.range P.map`. -/
@@ -193,13 +194,12 @@ private theorem exists_snd_ne_zero [Nontrivial K] [Finite ι] (hP : P.dimension 
   -- the point `Xⱼ ↦ xⱼ + aⱼ ε`, a solution since `a` is in the kernel of the Jacobian
   have hz (r : σ) :
       aeval (fun j ↦ inl (x (P.val j)) + inr (a j) : ι → K[ε]) (P.relation r) = 0 := by
-    rw [MvPolynomial.aeval_inl_add_inr, ← P.apply_aeval_val, P.aeval_val_relation, map_zero,
-      inl_zero, zero_add]
+    rw [MvPolynomial.aeval_inl_add_inr, MvPolynomial.aeval_eq_eval, ← P.apply_aeval_val,
+      P.aeval_val_relation, map_zero, inl_zero, zero_add]
     refine (congrArg inr ?_).trans (inr_zero K)
     have h := congr_fun (LinearMap.mem_ker.mp ha) r
-    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
-      TauCeti.jacobiMatrixAt_apply, Pi.zero_apply] at h
-    exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans h
+    simpa only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
+      TauCeti.jacobiMatrixAt_apply, Pi.zero_apply, MvPolynomial.aeval_eq_eval, smul_eq_mul] using h
   refine ⟨i, P.toPresentation.lift _ hz, AlgHom.ext fun s ↦ ?_, by simp [hai]⟩
   rw [← P.aeval_val_σ s, AlgHom.comp_apply, MvPolynomial.comp_aeval_apply,
     MvPolynomial.comp_aeval_apply, MvPolynomial.comp_aeval_apply]
