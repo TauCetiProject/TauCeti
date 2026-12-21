@@ -23,9 +23,7 @@ degrees, `A⁺` is a two-sided ideal, and `Q(A)` is the space of elements of pos
 the decomposable ones, those that are sums of products of two elements of positive degree. For the
 free graded-commutative algebra `ΛV` on generators of positive degree, `Q(ΛV)` is spanned by the
 classes of the generators, and a Sullivan algebra `(ΛV, d)` is minimal exactly when the map `d`
-induces on `Q(ΛV)` vanishes. In the cut-coaction step of PeriodsAndSpecialValues PS.9.14,
-projecting to indecomposables kills products of at least two nonempty cut pieces; this module
-supplies that factorization step, not the subsequent primitive-kernel theorem.
+induces on `Q(ΛV)` vanishes.
 
 In a graded algebra the decomposables `A⁺ · A⁺` form a homogeneous submodule, so `Q(A)` is graded
 in turn: for `p > 0` its degree-`p` part `Qᵖ(A)` is `Aᵖ` modulo the span of the products
@@ -95,6 +93,11 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   carries `Qᵖ(A)` into `Qᵖ⁺ⁿ(B)`; `TauCeti.Indecomposables.homogeneousMap_id` and
   `TauCeti.Indecomposables.homogeneousMap_comp`: functoriality of the maps induced by graded
   algebra maps.
+* `TauCeti.Indecomposables.proj_mul`: for an augmentation `ε` such that `a - ε a` lies in `A⁺`
+  for every `a`, the extended class map satisfies the augmentation Leibniz rule
+  `proj (a * b) = ε a • proj b + ε b • proj a`;
+  `TauCeti.Indecomposables.augmentationLeibniz_iff_existsUnique_lift`: for such `ε`, a linear map
+  satisfies that rule exactly when it factors uniquely through `proj`.
 
 ## References
 
