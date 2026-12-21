@@ -130,64 +130,38 @@ theorem leadingBlock_mul_inclusion (g : blockTriangularGroup R b) (p q : α → 
       (1 : Matrix _ _ R).submatrix id
         (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) *
         (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) := by
-  let e : {i // p (b i)} → {i // q (b i)} := Subtype.map id fun i ↦ hpq (b i)
-  let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
-  let B : Matrix {i // q (b i)} {i // q (b i)} R := leadingBlock q hq g
-  have he : Function.Injective e := Subtype.map_injective _ Function.injective_id
-  have hB (i : {i // q (b i)}) (j : {i // p (b i)}) (hij : B i (e j) ≠ 0) :
-      i ∈ Set.range e := by
-    have hb : b i.val ≤ b j.val := le_of_not_gt fun h ↦ hij <| by
-      simpa only [B, e, leadingBlock_apply, Subtype.map_coe, id] using
-        (mem_blockTriangularGroup_iff.mp g.property) h
-    exact ⟨⟨i.val, hp hb j.property⟩, rfl⟩
-  calc
-    B * J = B.submatrix id e := by
-      simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] using
-        mul_submatrix_one (Equiv.refl _) e B
-    _ = J * B.submatrix e e := by
-      simpa only [Matrix.one_mul] using
-        submatrix_mul_of_injective_right
-          (1 : Matrix {i // q (b i)} {i // q (b i)} R) B id e e he hB
-    _ = J * (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) := by
-      simp only [B, e, coe_leadingBlock, toBlock_def, submatrix_submatrix, Subtype.val_comp_map,
-        Function.id_comp]
+  simp only [coe_leadingBlock, toBlock_def]
+  exact (mem_blockTriangularGroup_iff.mp g.property).submatrix_mul_inclusion hp hpq
 
 section SuccessiveBlocks
 
-variable {n : ℕ} {α : Fin n → Type*} {S : Type*} [CommRing S] {τ : S →+* S}
+variable {n : ℕ} {α : Fin n → Type*} {S : Type*} [CommSemiring S]
   [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
 
-private noncomputable abbrev asBlockGroup {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hA : A.BlockTriangular Sigma.fst) (hu : IsUnit A) :
-    blockTriangularGroup S (@Sigma.fst (Fin n) α) :=
-  ⟨hu.unit, mem_blockTriangularGroup_iff.mpr hA⟩
-
-/-- A block triangular matrix intertwines the inclusion of two successive leading blocks. -/
-lemma leadingBlock_succ_mul_inclusion
+/-- The submatrices of an upper block triangular matrix on successive leading index sets
+intertwine the coordinate inclusion. -/
+theorem _root_.Matrix.BlockTriangular.submatrix_mul_inclusion_old
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hA : A.BlockTriangular Sigma.fst) (hu : IsUnit A) (i : Fin n) :
-    let J := (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix
-      id (LeadingIdx.old i)
-    (A.submatrix Subtype.val Subtype.val) * J = J * A.submatrix Subtype.val Subtype.val := by
-  have h := leadingBlock_mul_inclusion (asBlockGroup hA hu)
-    (fun j ↦ j.val < i.castSucc.val) (fun j ↦ j.val < i.succ.val)
-    (Fin.isLowerSet_iff_exists_eq_setOf_val_lt.mpr ⟨_, rfl⟩)
+    (hA : A.BlockTriangular Sigma.fst) (i : Fin n) :
+    A.submatrix Subtype.val Subtype.val *
+        (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id (LeadingIdx.old i) =
+      (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id (LeadingIdx.old i) *
+        A.submatrix Subtype.val Subtype.val :=
+  hA.submatrix_mul_inclusion (p := fun j ↦ j.val < i.castSucc.val)
+    (q := fun j ↦ j.val < i.succ.val)
     (Fin.isLowerSet_iff_exists_eq_setOf_val_lt.mpr ⟨_, rfl⟩) (fun _ hj ↦ Nat.lt_succ_of_lt hj)
-  rw [coe_leadingBlock, coe_leadingBlock] at h
-  exact h
 
 /-- The last-block coordinate projection intertwines a leading matrix with its last diagonal
 block. -/
-lemma lastBlock_projection
+theorem _root_.Matrix.BlockTriangular.submatrix_last_eq_mul_submatrix_one
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
     (hA : A.BlockTriangular Sigma.fst) (i : Fin n) (D : Matrix (α i) (α i) S)
     (hdiag : ∀ a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = D a₁ a₂) :
-    let C : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S :=
-      A.submatrix Subtype.val Subtype.val
-    C.submatrix (LeadingIdx.last i) id =
+    (A.submatrix Subtype.val Subtype.val).submatrix (LeadingIdx.last i) id =
       D * (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix
         (LeadingIdx.last i) id := by
-  intro C
+  let C : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S :=
+    A.submatrix Subtype.val Subtype.val
   have hs (a : α i) (p : LeadingIdx α i.succ) (hp : C (LeadingIdx.last i a) p ≠ 0) :
       p ∈ Set.range (LeadingIdx.last i) := by
     obtain ⟨⟨j, c⟩, hj⟩ := p
@@ -205,7 +179,7 @@ lemma lastBlock_projection
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 /-- Extension by zero from the earlier blocks agrees with the vector there and vanishes on the
 new block. -/
-theorem extend_old_apply (i : Fin n) (v : LeadingIdx α i.castSucc → S)
+theorem LeadingIdx.extendByZero_old_apply (i : Fin n) (v : LeadingIdx α i.castSucc → S)
     (p : LeadingIdx α i.succ) :
     Function.ExtendByZero.linearMap S S (LeadingIdx.old i) v p =
       if h : p.val.fst.val < i.val then v ⟨p.val, h⟩ else 0 := by
@@ -221,13 +195,13 @@ theorem extend_old_apply (i : Fin n) (v : LeadingIdx α i.castSucc → S)
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 /-- A leading vector is the sum of its earlier-block and last-block coordinates, extended by
 zero. -/
-lemma extend_old_add_extend_last (i : Fin n) (v : LeadingIdx α i.succ → S)
+theorem LeadingIdx.extendByZero_old_add_extendByZero_last (i : Fin n) (v : LeadingIdx α i.succ → S)
     (p : LeadingIdx α i.succ) :
     Function.ExtendByZero.linearMap S S (LeadingIdx.old i)
         (LinearMap.funLeft S S (LeadingIdx.old i) v) p +
       Function.ExtendByZero.linearMap S S (LeadingIdx.last i)
         (LinearMap.funLeft S S (LeadingIdx.last i) v) p = v p := by
-  rw [extend_old_apply]
+  rw [LeadingIdx.extendByZero_old_apply]
   by_cases h : p.val.fst.val < i.val
   · rw [dite_eq_left h, Function.ExtendByZero.linearMap_apply_of_notMem_range,
       add_zero]
@@ -241,49 +215,23 @@ lemma extend_old_add_extend_last (i : Fin n) (v : LeadingIdx α i.succ → S)
       exact Function.ExtendByZero.linearMap_apply_of_injective S
         (LeadingIdx.last j).injective _ a
 
-/-- The basis matrix for extension by zero along an embedding consists of the
-corresponding columns of the identity. -/
-lemma _root_.LinearMap.toMatrix_extendByZero {ι κ S : Type*} [CommSemiring S]
-    [Fintype ι] [Finite κ] [DecidableEq ι] [DecidableEq κ] (e : ι ↪ κ) :
-    LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-        (Function.ExtendByZero.linearMap S S e) =
-      (1 : Matrix κ κ S).submatrix id e := by
-  ext q p
-  simp only [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
-    Function.ExtendByZero.linearMap_single S e.injective]
-  simp [Pi.single_apply, Matrix.one_apply]
-
-/-- The matrix of the earlier-block inclusion intertwines the two leading blocks after a
-coefficient map. -/
-lemma oldBlockLinearMap_comm
-    {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hA : A.BlockTriangular Sigma.fst) (hu : IsUnit A) (i : Fin n) :
-    let L := LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-      (Function.ExtendByZero.linearMap S S (LeadingIdx.old i))
-    L.map τ * A.submatrix Subtype.val Subtype.val = A.submatrix Subtype.val Subtype.val * L := by
-  intro L
-  let J := (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix
-    id (LeadingIdx.old i)
-  dsimp only [L]
-  rw [LinearMap.toMatrix_extendByZero, show J.map τ = J from Matrix.map_submatrix_one τ _ _]
-  exact (leadingBlock_succ_mul_inclusion hA hu i).symm
-
-/-- The leading action of a block unitriangular matrix commutes with extension by zero from the
-earlier blocks. -/
-lemma leading_mulVec_extend_old
+omit [∀ i, DecidableEq (α i)] in
+/-- The leading action of an upper block triangular matrix commutes with extension by zero
+from the earlier blocks. -/
+theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_old
     {G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hG : G.BlockUnitriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.castSucc → S) :
+    (hG : G.BlockTriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.castSucc → S) :
     G.submatrix Subtype.val Subtype.val *ᵥ
         (Function.ExtendByZero.linearMap S S (LeadingIdx.old i) v) =
       Function.ExtendByZero.linearMap S S (LeadingIdx.old i)
         (G.submatrix Subtype.val Subtype.val *ᵥ v) := by
-  have he := leadingBlock_succ_mul_inclusion hG.blockTriangular
-    ((Matrix.isUnit_iff_isUnit_det G).mpr hG.isUnit_det) i
+  classical
+  have he := hG.submatrix_mul_inclusion_old i
   let J := Function.ExtendByZero.linearMap S S (LeadingIdx.old (α := α) i)
   have hJ (w : LeadingIdx α i.castSucc → S) :
       (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id
         (LeadingIdx.old i) *ᵥ w = J w := by
-    rw [← LinearMap.toMatrix_extendByZero, LinearMap.toMatrix_eq_toMatrix']
+    rw [← Function.ExtendByZero.toMatrix_linearMap, LinearMap.toMatrix_eq_toMatrix']
     exact LinearMap.toMatrix'_mulVec J w
   have hv (w : LeadingIdx α i.castSucc → S) := congrArg (fun A ↦ A *ᵥ w) he
   simp only [← Matrix.mulVec_mulVec] at hv
@@ -291,9 +239,10 @@ lemma leading_mulVec_extend_old
   exact hv v
 
 /-- A block unitriangular matrix acts as the identity on the last block of a leading vector. -/
-lemma leading_mulVec_last
+theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last
     {G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hG : G.BlockUnitriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.succ → S) (a : α i) :
+    (hG : G.BlockUnitriangular Sigma.fst) (i : Fin n) (v : LeadingIdx α i.succ → S)
+    (a : α i) :
     (G.submatrix Subtype.val Subtype.val *ᵥ v) (LeadingIdx.last i a) = v (LeadingIdx.last i a) := by
   have hrow : (G.submatrix Subtype.val Subtype.val :
       Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S) (LeadingIdx.last i a) =

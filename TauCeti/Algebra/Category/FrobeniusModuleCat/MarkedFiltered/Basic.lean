@@ -576,7 +576,7 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   exact congrArg (fun φ : (M.step i.succ).carrier ⟶ (P i).carrier ↦ φ z) hproj
 
 /-- The inverse product comparison sends the first factor to the filtration inclusion. -/
-@[simp] theorem stepCarrierIsoProd_inv_apply_fst_zero (M : MarkedFilteredModule P) (i : Fin n)
+@[simp] theorem stepCarrierIsoProd_inv_apply_snd_zero (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
     (stepCarrierIsoProd M i).inv (x, 0) = (M.incl i).hom.f x := by
   rw [stepCarrierIsoProd_inv_apply]

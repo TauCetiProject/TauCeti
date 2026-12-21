@@ -731,6 +731,38 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
   · have : IsEmpty {i // b i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hb i))⟩
     exact det_isEmpty
 
+/-- An upper block triangular matrix intertwines the coordinate inclusion from a lower set
+of block labels into any larger set of block labels. -/
+public theorem BlockTriangular.submatrix_mul_inclusion {ι α R : Type*}
+    [Fintype ι] [DecidableEq ι] [LinearOrder α] [Semiring R] {b : ι → α} {A : Matrix ι ι R}
+    (hA : A.BlockTriangular b) {p q : α → Prop} [DecidablePred p] [DecidablePred q]
+    (hp : IsLowerSet {a | p a}) (hpq : ∀ a, p a → q a) :
+    (A.submatrix Subtype.val Subtype.val) *
+        (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id
+          (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) =
+      (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id
+        (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) *
+          A.submatrix Subtype.val Subtype.val := by
+  let e : {i // p (b i)} → {i // q (b i)} := Subtype.map id fun i ↦ hpq (b i)
+  let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
+  let B : Matrix {i // q (b i)} {i // q (b i)} R := A.submatrix Subtype.val Subtype.val
+  have he : Function.Injective e := Subtype.map_injective _ Function.injective_id
+  have hB (i : {i // q (b i)}) (j : {i // p (b i)}) (hij : B i (e j) ≠ 0) :
+      i ∈ Set.range e := by
+    have hb : b i.val ≤ b j.val := le_of_not_gt fun h ↦ hij <| by
+      simpa only [B, e, submatrix_apply, Subtype.map_coe, id] using hA h
+    exact ⟨⟨i.val, hp hb j.property⟩, rfl⟩
+  calc
+    B * J = B.submatrix id e := by
+      simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] using
+        mul_submatrix_one (Equiv.refl _) e B
+    _ = J * B.submatrix e e := by
+      simpa only [Matrix.one_mul] using
+        submatrix_mul_of_injective_right
+          (1 : Matrix {i // q (b i)} {i // q (b i)} R) B id e e he hB
+    _ = J * A.submatrix Subtype.val Subtype.val := by
+      simp only [B, e, submatrix_submatrix, Subtype.val_comp_map, Function.id_comp]
+
 end Matrix
 
 /-- A diagonal matrix constant on each fiber has scalar diagonal blocks. -/

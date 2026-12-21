@@ -112,7 +112,8 @@ theorem mapGrading_gradedExtendMapIso_id (P : Fin n → FrobeniusModuleCat σ.to
     convert MarkedFormalTypeClasses.extendScalars_id
       (R := R ⊗[k] K) (σ := (σ.coeffShift R).toRingHom) rfl x using 2
     funext i; exact Iso.ext (extendScalarsComp'_inv_app_id _ _ (P i))
-  exact haux _ (R.coeffMap_id) _ (CommAlgCat.Hom.coeffMap_comp_includeRightRingHom (𝟙 R))
+  exact haux _ (CommAlgCat.Hom.coeffMap_id R) _
+    (CommAlgCat.Hom.coeffMap_comp_includeRightRingHom (𝟙 R))
 
 /-- Applying the base-change comparison is compatible with composition of algebra maps. -/
 theorem mapGrading_gradedExtendMapIso_comp (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
@@ -204,8 +205,9 @@ theorem markedFormalTypeFunctor_map_smul (P : Fin n → FrobeniusModuleCat σ.to
     [∀ i, Module.Projective K (P i).carrier] {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses (gradedExtend P R)) :
     (markedFormalTypeFunctor P).map f (markingAction P R h • x) =
-      @SMul.smul _ (MarkedFormalTypeClasses (gradedExtend P S)) _
-        (markingAction P S h) ((markedFormalTypeFunctor P).map f x) := by
+      markingAction P S h •
+        (show MarkedFormalTypeClasses (gradedExtend P S) from
+          (markedFormalTypeFunctor P).map f x) := by
   rw [markedFormalTypeFunctor_map_apply, markedFormalTypeFunctor_map_apply,
     MarkedFormalTypeClasses.extendScalars_smul, MarkedFormalTypeClasses.smul_def]
   refine Eq.trans ?_ (MarkedFormalTypeClasses.smul_def (P := gradedExtend P S)

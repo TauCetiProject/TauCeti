@@ -288,8 +288,8 @@ def realizationIso (M : FrobeniusModuleCat σ) {n : ℕ} (b : Basis (Fin n) R M.
   let X : MatrixDifferenceSystem σ := ⟨n, M.systemMatrix b⟩
   let d : Basis (Fin n) R ((realization σ).obj X).carrier := Pi.basisFun R _
   refine isoOfSystemMatrixEq d b ?_
-  have h := congrArg Units.val (systemMatrix_toFrobeniusModule X)
-  exact h
+  -- The realization of X is definitionally its Frobenius module on the standard coordinates.
+  exact congrArg Units.val (systemMatrix_toFrobeniusModule X)
 
 @[simp] theorem realizationIso_hom_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
     (b : Basis (Fin n) R M.carrier) :
