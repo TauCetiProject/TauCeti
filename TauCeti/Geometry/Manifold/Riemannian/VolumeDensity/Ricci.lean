@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Volume
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.TangentSpace
 
 /-!
 # Ricci upper volume comparison on a normal ball
@@ -67,9 +68,7 @@ theorem riemannianVolume_ball_le_model_of_ricci (h : IsNormalDomain I M p U)
       Module.finrank ℝ E := finrank_euclideanSpace_fin
   have : Nontrivial (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
     Module.nontrivial_of_finrank_pos (hFdim.symm ▸ hdim)
-  let A : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
-    ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex
-      (finCongr (finrank_tangentSpace p))).repr.symm
+  let A := tangentEuclideanEquiv (I := I) p
   have hmodel :
       ∫⁻ x in Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r,
         ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (Module.finrank ℝ E - 1)) =

@@ -13,11 +13,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.InjectivityRadius.Ba
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.TangentSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normal
 
 /-!
@@ -88,16 +88,6 @@ variable
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-
-omit [I.Boundaryless] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
-/-- Canonical linear isometry equivalence from `EuclideanSpace ℝ (Fin (finrank ℝ E))` to
-`TangentSpace I p`. -/
-private def tangentEuclideanEquiv (p : M) :
-    EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
-  ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr (finrank_tangentSpace p))).repr.symm
 
 /-- **Günther's volume comparison theorem (local form on `expDomain`).** Suppose `0 < r`, with
 `r ≤ π / √κ` when `κ > 0`, `Metric.ball 0 r ⊆ expDomain I M p`, `exp_p` is injective on
