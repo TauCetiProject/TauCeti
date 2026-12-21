@@ -59,6 +59,8 @@ Schwartz–Bruhat above `S`.
   `TauCeti.integralBoxResidueLift_smul`: the lift is additive and `ℂ`-linear.
 * `TauCeti.integralBoxResidueLift_map_mulVec`: for `g ∈ GL_ι(Ô)`, the lift of `Ψ` at `g x` is the
   lift of `r ↦ Ψ([g] r)` at `x`, with `[g]` the reduction of `g`.
+* `TauCeti.integralBoxResidueLift_units_smul`: for a unit `u` of `Ô`, the lift of `Ψ` at `u x` is
+  the lift of `r ↦ Ψ([u] r)` at `x`.
 * `TauCeti.integralBoxResidueLift_comp_equiv`: reindexing a vector along `e : ι' ≃ ι` reindexes
   its residue, so the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e` is the lift of `Ψ` at `y`.
 * `TauCeti.exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero`: if `Ψ` is supported on
@@ -86,7 +88,9 @@ of the `modDatum` indices of `New.exists_rho_finVec_vacElem_eq_sum_modDatum` in
 `New.Modulus.liftFn_single` and `New.Modulus.liftFn_reduction_add` in
 `grh/src/Lib/Weil/DualPair/Defs.lean` of the same revision (Apache 2.0, Copyright 2026 Anthropic,
 PBC). The source reduces through a fixed map `Ô → 𝒪_E / 𝔪`; here the residues are taken in
-`Ô / 𝔪 Ô` directly. The left inverses at a place of the box are adapted from
+`Ô / 𝔪 Ô` directly. `integralBoxResidueLift_units_smul` is adapted from the step `h_fin` of
+`New.map_negSource_modDatum` in `grh/src/Lib/Weil/DualPair/KernelLaws.lean` of the same revision.
+The left inverses at a place of the box are adapted from
 `New.Rows.isPrimitiveMatrix_of_liftFn_ne_zero` and `New.Rows.modulusResidue` in
 `src/Lib/Weil/DualPair/KernelDecay.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
@@ -248,6 +252,33 @@ theorem integralBoxResidueLift_comp_equiv {S : Set (HeightOneSpectrum R)} {N : I
     exact congrArg _ (Subtype.ext ((h_proj _).trans (congrArg _ (e.apply_symm_apply i))))
   · rw [integralBoxResidueLift_of_notMem _ _ _ hy,
       integralBoxResidueLift_of_notMem _ _ _ (h_box.not.2 hy)]
+
+/-- **Units of `Ô` move the lift.** For a unit `u` of `Ô`, the lift of `Ψ` at `u x` is the lift of
+`r ↦ Ψ([u] r)` at `x`, where `[u]` is the residue of `u` modulo `N Ô`: `u` preserves the box `B_S`
+and commutes with reduction. -/
+theorem integralBoxResidueLift_units_smul (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    (u : (integralAdeles R K)ˣ) (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
+    (x : ι → FiniteAdeleRing R K) :
+    integralBoxResidueLift S N Ψ (u • x) = integralBoxResidueLift S N
+      (fun r ↦ Ψ (Ideal.Quotient.mk (completedIdeal K N) (u : integralAdeles R K) • r)) x := by
+  -- The key step: multiplying by `u` commutes with the projection to the places of `S`.
+  have key : projectPlaces S (u • x) = u • projectPlaces S x := by
+    simp only [projectPlaces_eq_smul]
+    exact smul_comm _ _ _
+  have h_box : u • x ∈ integralBox S ↔ x ∈ integralBox S := by
+    rw [mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles,
+      mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles, key,
+      Units.smul_mem_piIntegralAdeles_iff]
+  by_cases hx : x ∈ integralBox S
+  · rw [integralBoxResidueLift_of_mem _ _ _ (h_box.2 hx), integralBoxResidueLift_of_mem _ _ _ hx]
+    congr 1
+    funext i
+    rw [integralBoxResidue_apply, Pi.smul_apply, integralBoxResidue_apply, smul_eq_mul, ← map_mul]
+    exact congrArg _ (Subtype.ext ((congrFun key i).trans
+      (by simp only [Pi.smul_apply, Units.smul_def, Subalgebra.smul_def, smul_eq_mul,
+        MulMemClass.coe_mul])))
+  · rw [integralBoxResidueLift_of_notMem _ _ _ (h_box.not.2 hx),
+      integralBoxResidueLift_of_notMem _ _ _ hx]
 
 open Matrix in
 /-- **Integral matrices move the lift.** For `g ∈ GL_ι(Ô)`, the lift of `Ψ` at `g x` is the lift of

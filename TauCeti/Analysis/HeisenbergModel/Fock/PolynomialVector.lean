@@ -48,6 +48,7 @@ the derivative with `v_{D_x P}`, which therefore lies in `𝓕(ε)`. Taking `x =
   and `P ↦ v_P` is injective.
 * `TauCeti.Fock.raiseOp_eq_oscRaise`, `TauCeti.Fock.lowerOp_eq_oscLower`: `A_i` and `B_i` are the
   oscillator operators `R i` and `L i` with the variables of sign `1` as the even ones.
+* `TauCeti.Fock.conj_polyVector_apply`: `conj (v_P(x)) = v_{conj P}(x)` in `𝓕(-ε)`.
 * `TauCeti.Fock.hasDerivAt_heisenbergRep_polyVector`: the Heisenberg operators differentiate
   `v_P` into `v_{D_x P}`.
 * `TauCeti.Fock.integrable_exp_mul_norm_gaussian`: the exponential bound behind the domination,
@@ -64,6 +65,8 @@ PBC), file `src/Lib/Weil/Fock/Basic.lean` (`New.Fock.raiseOp`, `New.Fock.lowerOp
 `New.Fock.polyVector`, `New.Fock.polyVector_injective`, `New.Fock.hasDerivAt_realHeisenbergOp`).
 The source differentiates in a complex parameter with Cauchy estimates; here the derivative is
 bounded directly and Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` is used.
+`conj_polyVector_apply` is adapted from the step `h_real` of `New.map_negSource_modDatum` in
+`src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
 
 ## References
 
@@ -471,6 +474,17 @@ theorem polyVector_injective : Function.Injective (polyVector ε) := by
   refine fun P Q h ↦ MvPolynomial.funext fun x ↦ ?_
   have := congr($h (holomorphicCoord ε x))
   simpa [polyVector_apply] using this
+
+/-- Negating the signs conjugates the polynomial vectors with the conjugate polynomial:
+`conj (v_P(x)) = v_{conj P}(x)` in `𝓕(-ε)`, where `conj P` has the conjugate coefficients. -/
+theorem conj_polyVector_apply (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
+    conj (polyVector ε P x) = polyVector (-ε) (map (starRingEnd ℂ) P) x := by
+  -- Conjugation commutes with evaluation once the coefficients are conjugated too.
+  have h_eval : conj (eval (holomorphicCoord ε x) P) =
+      eval (holomorphicCoord (-ε) x) (map (starRingEnd ℂ) P) := by
+    rw [holomorphicCoord_neg, eval_map, eval, coe_eval₂Hom, eval₂_comp_left, RingHom.comp_id]
+  rw [polyVector_apply, polyVector_apply, map_mul, (isVacuum_gaussian (ε := ε)).conj_apply,
+    h_eval]
 
 /-- **Heisenberg derivatives of polynomial vectors**: `t ↦ ϱ(t x) v_P` (`t ∈ ℝ`) is
 differentiable at `0` in the Fock space, with derivative `v_{D_x P}`. -/
