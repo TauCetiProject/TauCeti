@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 import Mathlib.Algebra.Homology.Single
+import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
@@ -381,13 +382,14 @@ variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
 
 /-- The degree-zero singular-cochain sheaf is flasque on every space. -/
 instance singularCochainSheafComplex_zero_isFlasque :
-    Sheaf.IsFlasque ((X.singularCochainSheafComplex R k M).X 0) where
-  epi {U V} i := by
-    let P := (X.singularCochainPresheafComplex R k M).X 0
-    let η := toSheafify (Opens.grothendieckTopology X) P
-    let : IsIso η := CategoryTheory.isIso_toSheafify _
-      (X.singularCochainPresheafComplex_zero_isSheaf R k M)
-    have : Epi (P.map i ≫ η.app V) := inferInstance
-    apply epi_of_epi_fac (η.naturality i).symm
+    Sheaf.IsFlasque ((X.singularCochainSheafComplex R k M).X 0) := by
+  let P := (X.singularCochainPresheafComplex R k M).X 0
+  let η := toSheafify (Opens.grothendieckTopology X) P
+  let : IsIso η := CategoryTheory.isIso_toSheafify _
+    (X.singularCochainPresheafComplex_zero_isSheaf R k M)
+  -- This is the underlying presheaf of the degree-zero sheaf-complex term.
+  have h : Presheaf.IsFlasque (CategoryTheory.sheafify (Opens.grothendieckTopology X) P) :=
+    Presheaf.IsFlasque.of_iso (asIso η)
+  exact h
 
 end TopCat
