@@ -71,7 +71,7 @@ theorem isIso_properCostandardToCostandard_iff
     · rw [Category.assoc, properCostandardToCostandard_ι, hg, Category.id_comp]
 
 /-- It suffices to test the ordinary costandards in the same stratum. -/
-theorem isIso_properCostandardToCostandard_iff_hom
+theorem isIso_properCostandardToCostandard_iff_forall_costandard_hom_eq_zero
     (hE : ∀ j, ¬j < i → Injective (E j)) :
     IsIso (properCostandardToCostandard h) ↔
       ∀ j, j ≤ i → i ≤ j → ∀ f : costandard E i ⟶ costandard E j,

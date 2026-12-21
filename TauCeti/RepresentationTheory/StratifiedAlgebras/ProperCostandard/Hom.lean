@@ -32,18 +32,6 @@ universe u v w
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i j : I}
 
-/-- Maps into a proper costandard are detected on the marked image if the target
-label is not strictly lower. -/
-theorem properCostandardSocle_comp_eq_zero_iff [Injective (E j)] (hj : ¬j < i)
-    (f : properCostandard ι i ⟶ properCostandard ι j) :
-    properCostandardSocle ι i ≫ f = 0 ↔ f = 0 := by
-  constructor
-  · intro h
-    apply Limits.zero_of_comp_mono (properCostandardι ι j)
-    exact properCostandard_hom_eq_zero ι i hj _ (by rw [← Category.assoc, h, Limits.zero_comp])
-  · rintro rfl
-    exact Limits.comp_zero
-
 /-- An ambient map preserving the marked images carries the proper costandard
 into the proper costandard at a weakly higher label. -/
 theorem properCostandardι_comp_comp_eq_zero {k : I} {g : E i ⟶ E j} {a : L i ⟶ L j}

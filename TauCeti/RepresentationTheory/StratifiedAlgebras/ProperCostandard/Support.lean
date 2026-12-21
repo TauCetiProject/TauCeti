@@ -43,6 +43,24 @@ theorem properCostandard_hom_eq_zero {j : I} (hj : ¬j < i) [Injective (E j)]
     rw [← properCostandardSocle_ι ι i, Category.assoc, hg, hf]
   exact hg.symm.trans (properCostandardι_comp_eq_zero ι i hj g h)
 
+section
+
+variable {ι i}
+
+/-- Maps into a proper costandard are detected on the marked image if the target
+label is not strictly lower. -/
+theorem properCostandardSocle_comp_eq_zero_iff {j : I} [Injective (E j)] (hj : ¬j < i)
+    (f : properCostandard ι i ⟶ properCostandard ι j) :
+    properCostandardSocle ι i ≫ f = 0 ↔ f = 0 := by
+  constructor
+  · intro h
+    apply Limits.zero_of_comp_mono (properCostandardι ι j)
+    exact properCostandard_hom_eq_zero ι i hj _ (by rw [← Category.assoc, h, Limits.zero_comp])
+  · rintro rfl
+    exact Limits.comp_zero
+
+end
+
 /-- The quotient by the distinguished submodule admits no nonzero maps to the
 injectives at labels outside the strict lower set. -/
 theorem properCostandard_quotient_hom_eq_zero {j : I} (hj : ¬j < i) [Injective (E j)]

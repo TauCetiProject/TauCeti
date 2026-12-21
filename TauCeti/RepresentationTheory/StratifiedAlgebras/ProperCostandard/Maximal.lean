@@ -56,7 +56,8 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
 
 include hi hp in
 /-- For distinct representatives at the tested labels, only the diagonal contributes. -/
-theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity [LT I] [DecidableEq I]
+theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_ite
+    [LT I] [DecidableEq I]
     (hL : ∀ j, ¬j < i → Simple (L j))
     (hι : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom)
     (hd : ∀ j, ¬j < i → Nonempty (L i ≅ L j) → j = i) :

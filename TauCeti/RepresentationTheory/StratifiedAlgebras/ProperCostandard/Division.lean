@@ -34,7 +34,8 @@ variable {R : Type u} [Ring R] {I : Type w} {L E : I → ModuleCat.{v} R}
 
 /-- Characterisation by the diagonal and off-diagonal maps within a stratum.
 Only the representatives in the stratum need to be distinguished from the given simple. -/
-theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I]
+theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_and_forall_eq_zero
+    [Preorder I]
     (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
     (ei : IsEssentialMono (ι i)) (hE : ∀ j, ¬j < i → Injective (E j))
     (hL : ∀ j, j ≤ i → i ≤ j → j ≠ i → Simple (L j))
@@ -44,7 +45,7 @@ theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I
       (∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f) ∧
       ∀ j, j ≤ i → i ≤ j → j ≠ i → ∀ f : costandard E i ⟶ costandard E j, f = 0 := by
   have := hE i (lt_irrefl i)
-  rw [isIso_properCostandardToCostandard_iff_hom h hE,
+  rw [isIso_properCostandardToCostandard_iff_forall_costandard_hom_eq_zero h hE,
     ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h ei]
   constructor
   · intro ht
@@ -60,13 +61,13 @@ theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I
     · exact hb j hji hij hj f
 
 /-- For partial orders only the division condition survives. -/
-theorem isIso_properCostandardToCostandard_iff_isIso [PartialOrder I]
+theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero [PartialOrder I]
     (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
     (ei : IsEssentialMono (ι i)) (hE : ∀ j, ¬j < i → Injective (E j)) :
     IsIso (properCostandardToCostandard h) ↔
       ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f := by
   have := hE i (lt_irrefl i)
-  rw [isIso_properCostandardToCostandard_iff_hom h hE,
+  rw [isIso_properCostandardToCostandard_iff_forall_costandard_hom_eq_zero h hE,
     ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h ei]
   refine ⟨fun ht ↦ ht i le_rfl le_rfl, ?_⟩
   intro ht j hji hij
