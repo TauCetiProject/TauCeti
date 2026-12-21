@@ -115,9 +115,8 @@ theorem exists_det_fromRows_submatrix_eq_mul_det {K : Type*} [Field K] [Fintype 
   classical
   obtain ⟨γ, Y, hY⟩ := exists_det_fromCols_submatrix_eq_mul_det (.refl _) (Z.submatrix id e)ᵀ
   refine ⟨γ, (1 : Matrix L L K).submatrix id e * Yᵀ, fun X ↦ ?_⟩
-  have h_cols : X * (1 : Matrix L L K).submatrix id e = X.submatrix id e := by
-    ext
-    simp [Matrix.mul_apply, Matrix.one_apply]
+  have h_cols : X * (1 : Matrix L L K).submatrix id e = X.submatrix id e :=
+    Matrix.mul_submatrix_one (.refl L) e X
   have h_stack : ((fromRows X Z).submatrix id e)ᵀ =
       (fromCols (X.submatrix id e)ᵀ (Z.submatrix id e)ᵀ).submatrix id (Equiv.refl _) := by
     ext _ (_ | _) <;> simp
