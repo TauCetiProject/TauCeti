@@ -58,6 +58,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   `b([X, Y], Z) = b(X, [Y, Z])`.
 * `TauCeti.Lie.coadjointRepresentation_apply_bilinForm`: through an invariant form `B`, the
   coadjoint action is the adjoint action, `Ad*_g (B a) = B (Ad_g a)`.
+* `TauCeti.Lie.apply_coadjointRepresentation_of_bilinForm_apply_eq`: a right inverse
+  `K : 𝔤* → 𝔤` of a separating invariant form is `Ad`-equivariant, `K (Ad*_g ν) = Ad_g (K ν)`.
 * `TauCeti.Lie.orbitMap_coadjointRepresentation_bilinForm_mk`: through an invariant form `B`, the
   orbit map of the coadjoint orbit of `B (e μ)` sends `[g]` to `B (e (Ad_g μ))`.
 
@@ -484,6 +486,19 @@ theorem coadjointRepresentation_apply_bilinForm
     coadjointRepresentation ℝ I G g (B a) = B (adjointContinuousLinearMap (I := I) g a) := by
   rw [coadjointRepresentation_def, ← adjointRepresentation_apply]
   exact hB.dual_apply g a
+
+/-- **The inverse of an invariant form is `Ad`-equivariant.** If `B` is an `Ad`-invariant,
+left-separating form and `K : 𝔤* → 𝔤` is a right inverse of `B`, `B (K ν) = ν`, then `K` carries
+the coadjoint action to the adjoint action: `K (Ad*_g ν) = Ad_g (K ν)`. This is
+`TauCeti.Representation.IsInvariantForm.apply_dual_of_apply_eq` for the adjoint representation,
+whose dual is the coadjoint representation. -/
+theorem apply_coadjointRepresentation_of_bilinForm_apply_eq
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hsep : B.SeparatingLeft)
+    {K : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G} (hKB : ∀ ν, B (K ν) = ν)
+    (g : G) (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν) := by
+  rw [coadjointRepresentation_def]
+  exact hB.apply_dual_of_apply_eq hsep.injective hKB g ν
 
 /-- **The coadjoint orbit map through an invariant form.** For an invariant form `B` and a
 left-invariant derivation `μ`, the orbit map of the coadjoint orbit of `B (e μ)` sends `[g]` to

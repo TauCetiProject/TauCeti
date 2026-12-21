@@ -128,26 +128,11 @@ private theorem eq_sum_of_map_smul (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he
           (T j).cutoffFrameCoeff (ρ' j) (hρ' j) (c.coord k).toContinuousLinearMap
             (G ((t i).cutoffFrameSection (ρ i) (hρ i) (b l)))) ∘ₗ
           (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord l).toContinuousLinearMap := by
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
   ext1 u
-  -- `G u = ∑ᵢ G (Ψᵢ u)`, and each `Ψᵢ u` is expanded in the cut-off frames of `tᵢ`.
-  have hu : u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
-    ext x
-    have hsum : (∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x : ℂ) = 1 := by
-      rw [← Complex.ofReal_sum, hψ x, Complex.ofReal_one]
-    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp only [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply,
-      ← Finset.sum_smul, hsum, one_smul]
-  conv_lhs => rw [hu]
+  -- `G u = ∑ᵢ ∑ₗ G (Ψᵢ ρᵢ b_l*(tᵢ u) · ρᵢ tᵢ⁻¹ b_l)`, expanding `u` in the cut-off frames of `E`.
+  conv_lhs => rw [u.eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection hψ t hρ hρψ b]
   simp only [map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u,
-    map_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
   -- `G (f ρᵢ tᵢ⁻¹ b_l) = f G(ρᵢ tᵢ⁻¹ b_l)`, which is expanded in the cut-off frames of `F`.
   rw [hG]
   conv_lhs => rw [← hdec (G ((t i).cutoffFrameSection (ρ i) (hρ i) (b l)))]

@@ -440,7 +440,7 @@ theorem exists_forall_memLp_and_mem_w1p0Submodule_forall_energyFormH1_eq_and_not
     refine (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction_of_memLp
       (memLp_energyIntegrand_const_zero_zero 1) measure_ball_lt_top.ne (r := Fintype.card ι / 2)
       ?_ ?_ hf _).2 fun φ ↦ ?_
-    · rw [← NNReal.coe_lt_coe]
+    · rw [← NNReal.coe_le_coe]
       push_cast
       linarith
     · push_cast

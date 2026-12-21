@@ -105,8 +105,10 @@ restricting to it (`TauCeti.torusTwistSign_eq_coverTwistSign`), which are the si
 `P`. Read on `ℤ × ℤ` through the basis `ℓ`, `d i` (`TauCeti.coverTwistSign_map_addEquiv`), these
 products are the signs prescribed by `P ^ n` (`TauCeti.coverTwistSign_orbitTorusTwistSign`).
 
-The identification of the normal operator of an actual orbit torus of a symplectic suspension with
-such a loop is not treated here.
+The identification of the normal operator of an actual embedded orbit torus of a symplectic
+suspension with such a loop is not treated here. For the connection of a unitary frame along an
+orbit, whose return map is conjugate to the linearized return map of the orbit, the signs are those
+of the latter (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Label`).
 
 ## References
 
@@ -151,7 +153,7 @@ private theorem coeff_eq_of_two_mul_eq {f : ℂ →L[ℝ] ℂ} {ν μ ν' μ' : 
 
 /-- On a cover of the orbit torus with periods `e (1, 0) = q ℓ` and `e (0, 1) = j ℓ + d i`, the
 imaginary part of every period is an integer multiple of `d`. -/
-private theorem exists_im_eq_intCast_mul {ℓ : ℝ} {q : ℕ} {j : ℤ} {e : ℤ × ℤ ≃+ Λ}
+theorem exists_im_eq_intCast_mul {ℓ : ℝ} {q : ℕ} {j : ℤ} {e : ℤ × ℤ ≃+ Λ}
     (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) (g : Λ) :
     ∃ m : ℤ, (g : ℂ).im = m * d := by
   obtain ⟨⟨m, n⟩, rfl⟩ := e.surjective g

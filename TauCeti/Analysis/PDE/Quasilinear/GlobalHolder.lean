@@ -23,7 +23,7 @@ with the same constants `0 < λ ≤ Λ`. Consider the quasilinear Dirichlet prob
 
 `-div (A(x, u) ∇u) = f + div F` in `Ω`, `u = G` on `∂Ω`,
 
-with `f ∈ Lʳ(Ω)`, `r > 1`, `r > n/2`, `F ∈ L^q(Ω; ℝⁿ)`, `q > 2`, `q > n`, and boundary values `G`
+with `f ∈ Lʳ(Ω)`, `r ≥ 1`, `r > n/2`, `F ∈ L^q(Ω; ℝⁿ)`, `q > 2`, `q > n`, and boundary values `G`
 bounded by `K₀` and `K₁`-Lipschitz on `Ω`, attained in the sense that `u - g ∈ H¹₀(Ω)` for some
 `g ∈ H¹(Ω)` whose value is `G` almost everywhere on `Ω`. Its weak form is
 
@@ -108,7 +108,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only
 on `Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following
-property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `A` be a Carathéodory coefficient on `Ω` with every `A(·, s)`
 uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and `G` be as in
@@ -128,7 +128,7 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear_of_le_mul {ι : Type*} [Fintyp
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧
@@ -166,7 +166,7 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear_of_le_mul {ι : Type*} [Fintyp
 /-- **Hölder continuity up to the boundary of weak solutions of quasilinear Dirichlet problems.**
 Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, a boundary De
 Giorgi exponent depending only on `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure
-`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α`
+`mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α`
 be any exponent with `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these
 quantities, such that the following holds. Let `A` be a
 Carathéodory coefficient on `Ω` with every `A(·, s)` uniformly elliptic with constants `λ, Λ`, let
@@ -186,7 +186,7 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [Dec
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧
@@ -256,8 +256,8 @@ theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear_of_le_mul {ι : Type*} 
   obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
   have hnr' : (Fintype.card ι : ℝ) < r := by exact_mod_cast hnr
   have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  have hr' : (1 : ℝ) < r := by linarith
-  have hr : (1 : ℝ≥0) < r := by exact_mod_cast hr'
+  have hr' : (1 : ℝ) ≤ r := by linarith
+  have hr : (1 : ℝ≥0) ≤ r := by exact_mod_cast hr'
   have hrn : (Fintype.card ι : ℝ) < 2 * r := by linarith
   have hqn' : (Fintype.card ι : ℝ) < ((Fintype.card ι + 2 : ℝ≥0) : ℝ) := by push_cast; linarith
   obtain ⟨α₀, hα₀, H⟩ := hΩ.exists_ae_eq_and_holderOnWith_quasilinear_of_le_mul (mu := mu) hb ratio
@@ -309,7 +309,7 @@ theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype �
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only
 on `Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following
-property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `A` be a Carathéodory coefficient on `Ω` with every `A(·, s)`
 uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and `G` be as in
@@ -325,7 +325,7 @@ theorem exists_ae_eq_extend_and_norm_le_quasilinear_of_le_mul {ι : Type*} [Fint
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧
@@ -362,7 +362,7 @@ theorem exists_ae_eq_extend_and_norm_le_quasilinear_of_le_mul {ι : Type*} [Fint
 /-- **The global `C^{0,α}` estimate for weak solutions of quasilinear Dirichlet problems.** Let
 `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `A`, `f`, `F`, `u`, `g` and `G` be as in
 `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, so that `u ∈ H¹(Ω)` is a weak
@@ -379,7 +379,7 @@ theorem exists_ae_eq_extend_and_norm_le_quasilinear {ι : Type*} [Fintype ι] [D
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧
@@ -412,7 +412,7 @@ theorem exists_ae_eq_extend_and_norm_le_quasilinear {ι : Type*} [Fintype ι] [D
 /-- **Existence of Hölder continuous weak solutions of quasilinear Dirichlet problems, with the
 estimate normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
-`Ω` and `ratio`, with the following property. Let `r > 1` with `r > (n + 1)/2`, let `q > 2` with
+`Ω` and `ratio`, with the following property. Let `r ≥ 1` with `r > (n + 1)/2`, let `q > 2` with
 `q > n + 1`, and let `α` be any exponent with `0 < α < min α₀ (2 - (n + 1)/r) (1 - (n + 1)/q)`.
 There is `C > 0`, depending only on these quantities, such that the following holds. Let `A` be a
 Carathéodory coefficient on `Ω` with every `A(·, s)` uniformly elliptic with constants
@@ -428,7 +428,7 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_hold
     {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (n + 1 : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (n + 1 : ℝ) < 2 * r → 2 < (q : ℝ) →
     (n + 1 : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (n + 1 : ℝ) / r → (α : ℝ) < 1 - (n + 1 : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧
@@ -489,7 +489,7 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_hold
 
 /-- **Existence of Hölder continuous weak solutions of quasilinear Dirichlet problems.** Let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on `Ω`, `λ`
-and `Λ`, with the following property. Let `r > 1` with `r > (n + 1)/2`, let `q > 2` with
+and `Λ`, with the following property. Let `r ≥ 1` with `r > (n + 1)/2`, let `q > 2` with
 `q > n + 1`, and let `α` be any exponent with `0 < α < min α₀ (2 - (n + 1)/r) (1 - (n + 1)/q)`.
 There is `C > 0`, depending only on these quantities, such that the following holds. Let `A` be a
 Carathéodory coefficient on `Ω` with every `A(·, s)` uniformly elliptic with constants `λ, Λ`, let
@@ -504,7 +504,7 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_hold
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (n + 1 : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (n + 1 : ℝ) < 2 * r → 2 < (q : ℝ) →
     (n + 1 : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (n + 1 : ℝ) / r → (α : ℝ) < 1 - (n + 1 : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧
