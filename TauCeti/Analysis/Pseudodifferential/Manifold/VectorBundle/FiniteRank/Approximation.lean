@@ -10,29 +10,27 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 import TauCeti.Analysis.Normed.Operator.Compact.OrthogonalProjection
 
 /-!
-# Finite-rank approximations by smooth sections on a compact manifold
+# Operators of negative order are approximated on `L²` by finite-rank operators
 
 Let `E` and `F` be Hermitian bundles over a compact manifold `M` and `μ` a finite measure with a
-smooth positive density. For finitely many smooth sections `cⱼ` of `E`, the finite-rank operator
-`K v = ∑ⱼ ⟪[cⱼ], [v]⟫_{L²} cⱼ` has order `-∞`
-(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`). This file
-shows that such operators approximate
+smooth positive density. This file shows that every classical pseudodifferential operator
+`S : Γ(E) → Γ(F)` of negative order is approximated on `H⁰ = L²` by its composition with a
+finite-rank operator `P u = ∑ᵢ ⟪[aᵢ], [u]⟫_{L²} aᵢ` built from finitely many smooth sections `aᵢ`
+of `E`: for every `ε > 0` there is such a `P` with
 
-* the identity from `H^r(M; E)` to `H⁰(M; E)`, for every `r > 0`: for every `ε > 0` there is such a
-  `K` with `‖v - K v‖_{H⁰} ≤ ε ‖v‖_{H^r}`
-  (`TauCeti.exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le`);
-* every classical pseudodifferential operator `S : Γ(E) → Γ(F)` of negative order, composed on the
-  right, on `H⁰ = L²`: for every `ε > 0` there is such a `P` with
-  `‖S u - S (P u)‖_{H⁰} ≤ ε ‖u‖_{H⁰}`
-  (`TauCeti.exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le`).
+`‖S u - S (P u)‖_{H⁰} ≤ ε ‖u‖_{H⁰}`
 
-Both come from compactness: of the inclusion `H^r ⊆ H⁰ = L²` (the Rellich theorem
-`TauCeti.isCompactOperator_sectionChartSobolevInclusion`), and of `S` on `L²`
+(`TauCeti.exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le`). When the Hermitian
+metric of `E` is smooth (`IsContMDiffRiemannianBundle`), such a `P` has order `-∞`
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`).
+
+This comes from the compactness of `S` on `L²`
 (`TauCeti.isCompactOperator_sectionChartSobolevExtension_of_mem`), together with the density of the
-classes of smooth sections in `L²`. A compact operator into a Hilbert space is almost fixed by the
-orthogonal projection onto the span of finitely many vectors of a dense subspace
-(`IsCompactOperator.exists_orthonormal_norm_sub_sum_inner_smul_le`), and almost unchanged by
-first applying it (`IsCompactOperator.exists_orthonormal_norm_sub_apply_sum_inner_smul_le`).
+classes of smooth sections in `L²`: a compact operator between Hilbert spaces is almost unchanged
+by first applying the orthogonal projection onto the span of finitely many vectors of a dense
+subspace (`IsCompactOperator.exists_orthonormal_norm_sub_apply_sum_inner_smul_le`). The inclusion
+`H^r ⊆ H⁰`, `r > 0`, is approximated in the same way, on the other side
+(`TauCeti.exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le`).
 
 These are the factorwise approximations behind the approximation of the amplifications `S ⊗ 1` and
 `1 ⊗ S` of operators of negative order on a product `M × N` by operators of order `-∞`, in the
@@ -65,67 +63,23 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
   {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-  {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {t : ι → Trivialization V (π V E)}
-  [∀ i, MemTrivializationAtlas (t i)] {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-  {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet} {b : Module.Basis κ ℂ V}
-
-/-- **The identity is approximated from `H^r` by finite-rank operators with smooth kernels.** On a
-compact manifold, read the sections of a Hermitian bundle `E` with chart data whose cutoffs add up
-to `1`, and let `μ` be a finite measure with a smooth positive density. For every order `r > 0` and
-every `ε > 0` there are finitely many smooth sections `cⱼ` of `E` such that the operator
-`K v = ∑ⱼ ⟪[cⱼ], [v]⟫_{L²} cⱼ`, of order `-∞`
-(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`),
-satisfies
-
-`‖v - K v‖_{H⁰} ≤ ε ‖v‖_{H^r}`
-
-for every smooth section `v`. -/
-theorem exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {r : ℝ} (hr : 0 < r) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ (k : ℕ) (c : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∀ v, ‖sectionChartReading he ψ t ρ hρ b 0
-          (v - ∑ j, ⟪ContMDiffSection.toLp 2 μ (c j), ContMDiffSection.toLp 2 μ v⟫_ℂ • c j)‖ ≤
-        ε * ‖sectionChartReading he ψ t ρ hρ b r v‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_zero_le_norm_toLp he ψ t ρ hρ b hμ
-  -- The inclusion `H^r ⊆ H⁰ = L²` is compact.
-  set Φ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
-  set J := (Φ : _ →L[ℂ] LpSection ℂ V E 2 μ) ∘L sectionChartSobolevInclusion he ψ t ρ hρ b hr.le
-  have hJ : IsCompactOperator J :=
-    (isCompactOperator_sectionChartSobolevInclusion he ψ t ρ hρ b hr).clm_comp _
-  have hJv (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      J (toSectionChartSobolevSpace he ψ t ρ hρ b r v) = ContMDiffSection.toLp 2 μ v := by
-    simp [J, Φ, LinearMap.rangeClosureMap_toRangeClosure]
-  obtain ⟨k, f, -, hfD, hJf⟩ := hJ.exists_orthonormal_norm_sub_sum_inner_smul_le
-    (D := LinearMap.range (ContMDiffSection.toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E)
-      2 μ))
-    (by rw [LinearMap.coe_range]; exact ContMDiffSection.denseRange_toLp 2 μ ENNReal.ofNat_ne_top)
-    (ε := ε / (|C| + 1)) (by positivity)
-  choose c hc using hfD
-  refine ⟨k, c, fun v ↦ ?_⟩
-  have hv := hJf (toSectionChartSobolevSpace he ψ t ρ hρ b r v)
-  rw [hJv, LinearMap.norm_toRangeClosure] at hv
-  calc _ ≤ C * ‖ContMDiffSection.toLp 2 μ
-          (v - ∑ j, ⟪ContMDiffSection.toLp 2 μ (c j), ContMDiffSection.toLp 2 μ v⟫_ℂ • c j)‖ :=
-        hC _
-    _ ≤ (|C| + 1) * (ε / (|C| + 1) * ‖sectionChartReading he ψ t ρ hρ b r v‖) := by
-        refine mul_le_mul (by linarith [le_abs_self C]) ?_ (norm_nonneg _) (by positivity)
-        simpa [hc, map_sub, map_sum, map_smul] using hv
-    _ = ε * ‖sectionChartReading he ψ t ρ hρ b r v‖ := by field_simp
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (t : ι → Trivialization V (π V E))
+  [∀ i, MemTrivializationAtlas (t i)] (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ V)
 
 /-- **Operators of negative order are approximated on `L²` by finite-rank operators with smooth
 kernels.** On a compact manifold, let `S : Γ(E) → Γ(F)` be a classical pseudodifferential operator
 of order `m < 0` between Hermitian bundles and `μ` a finite measure with a smooth positive density.
 Read the sections of `E` with chart data whose cutoffs add up to `1` and those of `F` with any
 chart data. For every `ε > 0` there are finitely many smooth sections `aᵢ` of `E` such that the
-operator `P u = ∑ᵢ ⟪[aᵢ], [u]⟫_{L²} aᵢ`, of order `-∞`, satisfies
+operator `P u = ∑ᵢ ⟪[aᵢ], [u]⟫_{L²} aᵢ` satisfies
 
 `‖S (u - P u)‖_{H⁰} ≤ ε ‖u‖_{H⁰}`
 
-for every smooth section `u`, so that `S` is within `ε` of the operator `S P` of order `-∞`. -/
+for every smooth section `u`, so that `S` is within `ε` on `L²` of the finite-rank operator
+`S P u = ∑ᵢ ⟪[aᵢ], [u]⟫_{L²} S aᵢ`. When the Hermitian metric of `E` is smooth, `P` has order `-∞`
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`). -/
 theorem exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)

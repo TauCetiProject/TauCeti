@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank.ExternalTensor
-import TauCeti.Analysis.InnerProductSpace.TensorProduct
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank.Approximation
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.Amplification
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor.Norm
 
 /-!
@@ -28,17 +28,20 @@ operators of order `-∞` once a derivative is gained: for `r ≥ 1` and `q ≤ 
 `‖T - R‖ ≤ δ` between these Sobolev spaces
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_of_apply_tmul`). The
 same holds for `1 ⊗ S` with `S : Γ(E₂) → Γ(F₂)`
-(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_of_tmul_apply`). The
-maps `T` themselves exist, and are unique, by
-`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zero` and
-`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`.
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_of_tmul_apply`). There
+is at most one such map `T` (`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`). It exists
+when `S` is a classical operator of order `0`
+(`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zero`), for instance
+when `S` has order `-∞` (in the namespace `TauCeti`,
+`sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators`).
 
 For elliptic operators `P` and `Q` of order `1`, the operators `P ⊗ 1` and `1 ⊗ Q` on `M × N` are
 sums of chart terms, which are close to classical operators on `M × N`
 (`TauCeti.exists_norm_sub_sectionChartSobolevExtension_conicLift_rTensor_le`), and of the
-amplifications of remainders of order `-∞`, which this file approximates. Together they approximate
-the entries of the external product `D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer by classical operators
-in the operator norm from `H¹(M × N)` to `L²(M × N)`.
+amplifications of remainders of order `-∞`, which this file approximates. These are the ingredients
+for approximating the entries of the external product `D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer by
+classical operators in the operator norm from `H¹(M × N)` to `L²(M × N)`; that combination is not
+carried out here.
 
 ## The argument
 
@@ -56,11 +59,13 @@ corresponding sum in the tensor product of the `L²` readings of the factors
 (`TauCeti.norm_sectionChartReading_zero_of_forall_apply_eq_tmul`), and the `H¹` norm of `M × N`
 dominates the norms of the partial Sobolev spaces `H¹ ⊗ L²` and `L² ⊗ H¹`
 (`TauCeti.norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall_apply_eq_tmul`). Bounds of
-the factors pass to such sums (`TensorProduct.norm_sum_tmul_le_of_norm_le_left`,
-`TensorProduct.norm_sum_tmul_le_of_norm_le_right`), so the difference is small from `H¹` to `L²`
-on finite sums of pure tensors, which are dense
+the factors pass to such sums (`TauCeti.norm_sectionChartReading_zero_sum_sub_sum_rTensor_le`,
+`TauCeti.norm_sectionChartReading_zero_sum_sub_sum_lTensor_le`), so the difference is small from
+`H¹` to `L²` on finite sums of pure tensors, which are dense
 (`TauCeti.norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul`). Comparing the given chart
-data of `M × N` with product data costs only constants.
+data of `M × N` with product data costs only constants
+(`TauCeti.exists_norm_sectionChartReading_prodEuclidean_le`,
+`TauCeti.exists_norm_sectionChartReading_le_prodEuclidean`).
 
 ## References
 
@@ -128,92 +133,22 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [VectorBundle ℝ V₂' E₂'] [VectorBundle ℂ V₂' E₂']
   [ContMDiffVectorBundle ∞ V₂' E₂' 𝓘(ℝ, CoordinateSpace n₂)] [ContinuousFiberNorm V₂' E₂']
 
-/-- **Tensor products of finite-rank operators of the factors have order `-∞` on `M × N`.** For
-finitely many smooth sections `aᵢ` of `E` and `cⱼ` of `E₂` and operators `A : Γ(E) → Γ(E')` and
-`B : Γ(E₂) → Γ(E₂')`, the operator sending `u ⊠ v` to `A (P u) ⊠ B (K v)`, where
-`P u = ∑ᵢ ⟪[aᵢ], [u]⟫ aᵢ` and `K v = ∑ⱼ ⟪[cⱼ], [v]⟫ cⱼ`, is an operator `Q` of order `-∞` from
-`E ⊠ E₂` to `E' ⊠ E₂'`: it is the finite-rank operator `σ ↦ ∑ᵢⱼ ⟪[aᵢ ⊠ cⱼ], [σ]⟫ A aᵢ ⊠ B cⱼ`. -/
-private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_apply_tmul_eq
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν)
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hE₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (E₂ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
-    (A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯)
-    (B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂', E₂'⟯)
-    {k l : ℕ} (a : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    (c : Fin l → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ E' E₂' p) := fun _ ↦ NormedSpace.toModule
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂') :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂')
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂, ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V' V₂', ExternalTensor ℂ E' E₂'⟯,
-      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ u v,
-        Q (u.externalTensorComplex v).prodEuclideanChartedSpace =
-          ((A (∑ i, ⟪ContMDiffSection.toLp 2 μ (a i), ContMDiffSection.toLp 2 μ u⟫_ℂ •
-            a i)).externalTensorComplex
-            (B (∑ j, ⟪ContMDiffSection.toLp 2 ν (c j), ContMDiffSection.toLp 2 ν v⟫_ℂ •
-              c j))).prodEuclideanChartedSpace := by
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E' E₂' p) := fun _ ↦ NormedSpace.toModule
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂') :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂')
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  -- The sections `A aᵢ ⊠ B cⱼ` over `M × N`.
-  set y : Fin k × Fin l → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V' V₂',
-      ExternalTensor ℂ E' E₂'⟯ :=
-    fun ij ↦ ((A (a ij.1)).externalTensorComplex (B (c ij.2))).prodEuclideanChartedSpace
-  obtain ⟨Q, hQ, hQσ⟩ :=
-    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul Finset.univ
-      (fun ij ↦ ((a ij.1).externalTensorComplex (c ij.2)).prodEuclideanChartedSpace) y
-      (fun _ he ↦ (hμ.prod hν).exists_contDiffOn_integral_eq he)
-      (IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace hE hE₂)
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := hν.isPositiveDensityMeasure.isOpenPosMeasure
-  refine ⟨Q, hQ, fun u v ↦ ContMDiffSection.toLp_injective (p := 2) (μ := μ.prod ν) ?_⟩
-  -- Both sides are `∑ᵢⱼ ⟪[aᵢ], [u]⟫ ⟪[cⱼ], [v]⟫ [A aᵢ ⊠ B cⱼ]`.
-  have hσ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
-      ContMDiffSection.toLp 2 (μ.prod ν) (u.externalTensorComplex v).prodEuclideanChartedSpace =
-        LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν v) :=
-    ContMDiffSection.toLp_eq_prodTmul _ _ _ fun p ↦ by simp
-  have hrhs : ((A (∑ i, ⟪ContMDiffSection.toLp 2 μ (a i), ContMDiffSection.toLp 2 μ u⟫_ℂ •
-      a i)).externalTensorComplex
-      (B (∑ j, ⟪ContMDiffSection.toLp 2 ν (c j), ContMDiffSection.toLp 2 ν v⟫_ℂ •
-        c j))).prodEuclideanChartedSpace = ∑ ij : Fin k × Fin l,
-      (⟪ContMDiffSection.toLp 2 μ (a ij.1), ContMDiffSection.toLp 2 μ u⟫_ℂ *
-        ⟪ContMDiffSection.toLp 2 ν (c ij.2), ContMDiffSection.toLp 2 ν v⟫_ℂ) • y ij := by
-    ext p
-    simp only [ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply, map_sum, map_smul, ContMDiffSection.coe_sum,
-      Finset.sum_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
-      ExternalTensor.sum_tmul, ExternalTensor.tmul_sum, ExternalTensor.smul_tmul',
-      ExternalTensor.tmul_smul, Fintype.sum_prod_type, y]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ExternalTensor.smul_tmul', smul_smul, mul_comm]
-  rw [hQσ, hrhs, map_sum]
-  simp [hσ, LpSection.inner_prodTmul, map_smul]
+variable (μ) in
+/-- The finite-rank operator `v ↦ ∑ⱼ ⟪[cⱼ], [v]⟫_{L²} cⱼ` built from finitely many smooth sections
+`cⱼ` of `E`. -/
+private def sumInnerSmul {k : ℕ} (c : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
+  ∑ j, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (c j))).comp
+    (ContMDiffSection.toLp 2 μ)).smulRight (c j)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [∀ x, FiniteDimensional ℂ (E x)] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+variable (μ) in
+private theorem sumInnerSmul_apply {k : ℕ} (c : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sumInnerSmul μ c v =
+      ∑ j, ⟪ContMDiffSection.toLp 2 μ (c j), ContMDiffSection.toLp 2 μ v⟫_ℂ • c j := by
+  simp [sumInnerSmul]
 
 variable {κ₀ ι₀ : Type*} [Fintype κ₀] [Fintype ι₀]
   {c₀ : κ₀ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n₂))}
@@ -297,7 +232,7 @@ private theorem norm_sub_sectionChartSobolevExtension_le_of_forall_norm_sum_sub_
       (fun ij ↦ (tE' ij.1).externalTensor ℂ (tE₂' ij.2))
       (fun ij ↦ (ρE' ij.1).prodEuclideanMul (ρE₂' ij.2))
       (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρE' ij.1) (hρE₂' ij.2)) (ProjectiveTensor.basis bE' bE₂') 0 
+        (hρE' ij.1) (hρE₂' ij.2)) (ProjectiveTensor.basis bE' bE₂') 0
         (∑ l, ((A (s l)).externalTensorComplex (B (u l))).prodEuclideanChartedSpace -
           ∑ l, ((A (P (s l))).externalTensorComplex (B (K (u l)))).prodEuclideanChartedSpace)‖ ≤
       c * ‖sectionChartReading (fun ij : ιE × ιE₂ ↦
@@ -306,7 +241,7 @@ private theorem norm_sub_sectionChartSobolevExtension_le_of_forall_norm_sum_sub_
       (fun ij ↦ (tE ij.1).externalTensor ℂ (tE₂ ij.2))
       (fun ij ↦ (ρE ij.1).prodEuclideanMul (ρE₂ ij.2))
       (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρE ij.1) (hρE₂ ij.2)) (ProjectiveTensor.basis bE bE₂) 1 
+        (hρE ij.1) (hρE₂ ij.2)) (ProjectiveTensor.basis bE bE₂) 1
         (∑ l, ((s l).externalTensorComplex (u l)).prodEuclideanChartedSpace)‖) →
     (∀ σ, ‖sectionChartReading (fun ij : ιE × ιE₂ ↦
         OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (heE ij.1) (heE₂ ij.2))
@@ -377,111 +312,6 @@ private theorem norm_sub_sectionChartSobolevExtension_le_of_forall_norm_sum_sub_
   rw [hσs, hσ's, map_sum]
   simp only [hQuv]
   exact key _ _ _ _ (norm_nonneg _) (norm_nonneg _) (hC₁ _) (hest s u) (hC₀ _)
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] [ContinuousFiberNorm V' E'] [CompactSpace N] [SecondCountableTopology N]
-  [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm V₂ E₂] [ContinuousFiberNorm V₂' E₂'] in
-/-- The constants comparing the given chart data of `M × N` with product data: the `H¹` norm in
-the product data of `E ⊠ E₂` is bounded by the `H^r` norm, `r ≥ 1`, in the given data, and the
-`H^q` norm, `q ≤ 0`, in the given data of `E' ⊠ E₂'` by the `L²` norm in its product data, whose
-cutoffs add up to `1`. -/
-private theorem exists_norm_sectionChartReading_le_prodEuclidean
-    {ιE κE ιE₂ κE₂ ιE' κE' ιE₂' κE₂' : Type*} [Fintype ιE] [Fintype κE] [Fintype ιE₂]
-    [Fintype κE₂] [Fintype ιE'] [Fintype κE'] [Fintype ιE₂'] [Fintype κE₂']
-    {eE : ιE → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (heE : ∀ i, eE i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψE : ∀ i, 𝓓(⟨(eE i).target, (eE i).open_target⟩, ℝ))
-    (tE : ιE → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (tE i)]
-    (ρE : ιE → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρE : ∀ i, tsupport (ρE i) ⊆ (tE i).baseSet) (bE : Module.Basis κE ℂ V)
-    {eE₂ : ιE₂ → OpenPartialHomeomorph N (CoordinateSpace n₂)}
-    (heE₂ : ∀ i, eE₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₂) ∞ N)
-    (ψE₂ : ∀ i, 𝓓(⟨(eE₂ i).target, (eE₂ i).open_target⟩, ℝ))
-    (tE₂ : ιE₂ → Trivialization V₂ (π V₂ E₂)) [∀ i, MemTrivializationAtlas (tE₂ i)]
-    (ρE₂ : ιE₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n₂), N; ℝ⟯)
-    (hρE₂ : ∀ i, tsupport (ρE₂ i) ⊆ (tE₂ i).baseSet) (bE₂ : Module.Basis κE₂ ℂ V₂)
-    {eE' : ιE' → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (heE' : ∀ i, eE' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψE' : ∀ i, 𝓓(⟨(eE' i).target, (eE' i).open_target⟩, ℝ))
-    (tE' : ιE' → Trivialization V' (π V' E')) [∀ i, MemTrivializationAtlas (tE' i)]
-    (ρE' : ιE' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρE' : ∀ i, tsupport (ρE' i) ⊆ (tE' i).baseSet) (bE' : Module.Basis κE' ℂ V')
-    {eE₂' : ιE₂' → OpenPartialHomeomorph N (CoordinateSpace n₂)}
-    (heE₂' : ∀ i, eE₂' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₂) ∞ N)
-    (ψE₂' : ∀ i, 𝓓(⟨(eE₂' i).target, (eE₂' i).open_target⟩, ℝ))
-    (tE₂' : ιE₂' → Trivialization V₂' (π V₂' E₂')) [∀ i, MemTrivializationAtlas (tE₂' i)]
-    (ρE₂' : ιE₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n₂), N; ℝ⟯)
-    (hρE₂' : ∀ i, tsupport (ρE₂' i) ⊆ (tE₂' i).baseSet) (bE₂' : Module.Basis κE₂' ℂ V₂')
-    (hψE' : ∀ x, ∑ i, (eE' i).cutoffPullback (heE' i) (ψE' i) 1 x = 1)
-    (hρψE' : ∀ i, ∀ y ∈ tsupport (ψE' i), ρE' i ((eE' i).symm y) = 1)
-    (hψE₂' : ∀ y, ∑ j, (eE₂' j).cutoffPullback (heE₂' j) (ψE₂' j) 1 y = 1)
-    (hρψE₂' : ∀ j, ∀ z ∈ tsupport (ψE₂' j), ρE₂' j ((eE₂' j).symm z) = 1)
-    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
-    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) {r q : ℝ} (hr : 1 ≤ r)
-    (hq : q ≤ 0) :
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ E' E₂' p) := fun _ ↦ NormedSpace.toModule
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂') :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂')
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    (∃ C₀, ∀ σ, ‖sectionChartReading (fun ij : ιE × ιE₂ ↦
-        OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (heE ij.1) (heE₂ ij.2))
-      (fun ij ↦ (eE ij.1).prodEuclideanCutoff (eE₂ ij.2) (ψE ij.1) (ψE₂ ij.2))
-      (fun ij ↦ (tE ij.1).externalTensor ℂ (tE₂ ij.2))
-      (fun ij ↦ (ρE ij.1).prodEuclideanMul (ρE₂ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρE ij.1) (hρE₂ ij.2)) (ProjectiveTensor.basis bE bE₂) 1 σ‖ ≤
-      C₀ * ‖sectionChartReading hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ‖) ∧
-    ∃ C₁, ∀ τ, ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ q τ‖ ≤
-      C₁ * ‖sectionChartReading (fun ij : ιE' × ιE₂' ↦
-        OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (heE' ij.1) (heE₂' ij.2))
-      (fun ij ↦ (eE' ij.1).prodEuclideanCutoff (eE₂' ij.2) (ψE' ij.1) (ψE₂' ij.2))
-      (fun ij ↦ (tE' ij.1).externalTensor ℂ (tE₂' ij.2))
-      (fun ij ↦ (ρE' ij.1).prodEuclideanMul (ρE₂' ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρE' ij.1) (hρE₂' ij.2)) (ProjectiveTensor.basis bE' bE₂') 0 τ‖ := by
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E' E₂' p) := fun _ ↦ NormedSpace.toModule
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂') :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V' V₂') (ExternalTensor ℂ E' E₂')
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n₂) (M := M) (N := N) ∞
-  obtain ⟨C₀, hC₀⟩ := exists_norm_sectionChartReading_apply_le (t := T₀) (hρ := hρ₀) (b := b₀)
-    (he' := fun ij : ιE × ιE₂ ↦
-      OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (heE ij.1) (heE₂ ij.2))
-    (φ := fun ij ↦ (eE ij.1).prodEuclideanCutoff (eE₂ ij.2) (ψE ij.1) (ψE₂ ij.2))
-    (t' := fun ij ↦ (tE ij.1).externalTensor ℂ (tE₂ ij.2))
-    (χ := fun ij ↦ (ρE ij.1).prodEuclideanMul (ρE₂ ij.2))
-    (hχ := fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-      (hρE ij.1) (hρE₂ ij.2)) (b' := ProjectiveTensor.basis bE bE₂)
-    id_mem_sectionClassicalPseudodifferentialOperators hψ₀ hρψ₀ (q := 1) (s := r) (by linarith)
-  obtain ⟨C₁, hC₁⟩ := exists_norm_sectionChartReading_apply_le (he' := hc₁) (φ := ψ₁) (t' := T₁)
-    (χ := ρ₁) (hχ := hρ₁) (b' := b₁) (he := fun ij : ιE' × ιE₂' ↦
-      OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (heE' ij.1) (heE₂' ij.2))
-    (ψ := fun ij ↦ (eE' ij.1).prodEuclideanCutoff (eE₂' ij.2) (ψE' ij.1) (ψE₂' ij.2))
-    (t := fun ij ↦ (tE' ij.1).externalTensor ℂ (tE₂' ij.2))
-    (ρ := fun ij ↦ (ρE' ij.1).prodEuclideanMul (ρE₂' ij.2))
-    (hρ := fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-      (hρE' ij.1) (hρE₂' ij.2)) (b := ProjectiveTensor.basis bE' bE₂')
-    id_mem_sectionClassicalPseudodifferentialOperators
-    (OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply heE' heE₂' hψE' hψE₂')
-    (fun ij ↦ ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one (hρψE' ij.1) (hρψE₂' ij.2))
-    (q := q) (s := 0) (by linarith)
-  exact ⟨⟨C₀, hC₀⟩, C₁, hC₁⟩
 
 end Product
 
@@ -630,32 +460,22 @@ private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_
   obtain ⟨η, hη_def⟩ : ∃ η, η = δ / (3 * (|C₁| + 1) * (|C₀| + 1)) := ⟨_, rfl⟩
   have hη : 0 < η := by rw [hη_def]; positivity
   have hKη : 0 < |KS| + η := by positivity
-  obtain ⟨k, a, ha⟩ := exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le hμ hψE hρψE
-    hm hS heF ψF tF ρF hρF bF hη (t := tE) (hρ := hρE) (b := bE)
-  obtain ⟨l, c, hc⟩ := exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le hν hψE₂ hρψE₂
-    one_pos (ε := η / (|KS| + η)) (div_pos hη hKη) (t := tE₂) (hρ := hρE₂) (b := bE₂)
+  obtain ⟨k, a, ha⟩ := exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le heE ψE tE
+    ρE hρE bE hμ hψE hρψE hm hS heF ψF tF ρF hρF bF hη
+  obtain ⟨l, c, hc⟩ := exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le heE₂ ψE₂ tE₂ ρE₂
+    hρE₂ bE₂ hν hψE₂ hρψE₂ one_pos (div_pos hη hKη)
   obtain ⟨Q, hQ, hQuv⟩ := exists_mem_sectionSmoothingPseudodifferentialOperators_apply_tmul_eq hμ
     hν hE hE₂ S LinearMap.id a c
-  set P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-    ∑ i, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (a i))).comp
-      (ContMDiffSection.toLp 2 μ)).smulRight (a i)
-  set K : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯ :=
-    ∑ j, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 ν (c j))).comp
-      (ContMDiffSection.toLp 2 ν)).smulRight (c j)
-  have hPu (u) :
-      P u = ∑ i, ⟪ContMDiffSection.toLp 2 μ (a i), ContMDiffSection.toLp 2 μ u⟫_ℂ • a i := by
-    simp [P]
-  have hKv (v) :
-      K v = ∑ j, ⟪ContMDiffSection.toLp 2 ν (c j), ContMDiffSection.toLp 2 ν v⟫_ℂ • c j := by
-    simp [K]
   refine ⟨Q, hQ, (norm_sub_sectionChartSobolevExtension_le_of_forall_norm_sum_sub_sum_le
     heE ψE tE ρE hρE bE heE₂ ψE₂ tE₂ ρE₂ hρE₂ bE₂ heF ψF tF ρF hρF bF heE₂ ψE₂ tE₂ ρE₂ hρE₂ bE₂
-    (A := S) (B := fun v ↦ v) (P := P) (K := K) (by positivity) hψ₀ hρψ₀
-    (fun s u ↦ norm_sectionChartReading_zero_sum_sub_sum_le_rTensor heE ψE tE ρE hρE bE heE₂ ψE₂
-      tE₂ ρE₂ hρE₂ bE₂ heF ψF tF ρF hρF bF hη.le (div_pos hη hKη).le hKS
-      (fun u ↦ by rw [hPu]; exact ha u) (fun v ↦ by rw [hKv]; exact hc v) s u)
-    hC₀ hC₁ Q hQ (fun u v ↦ by rw [hQuv, hPu, hKv]; rfl) T hT).trans ?_⟩
+    (A := S) (B := fun v ↦ v) (P := sumInnerSmul μ a) (K := sumInnerSmul ν c) (by positivity) hψ₀
+    hρψ₀ (fun s u ↦ norm_sectionChartReading_zero_sum_sub_sum_rTensor_le heE ψE tE ρE hρE bE heE₂
+      ψE₂ tE₂ ρE₂ hρE₂ bE₂ heF ψF tF ρF hρF bF hη.le (div_pos hη hKη).le hKS
+      (fun u ↦ by rw [sumInnerSmul_apply]; exact ha u)
+      (fun v ↦ by rw [sumInnerSmul_apply]; exact hc v) s u)
+    hC₀ hC₁ Q hQ
+    (fun u v ↦ by rw [hQuv, sumInnerSmul_apply, sumInnerSmul_apply, LinearMap.id_apply]) T
+    hT).trans ?_⟩
   subst hη_def
   exact mul_add_two_mul_div_mul_le hδ
 
@@ -741,17 +561,16 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_of_ap
     (he' := fun i ↦ IsManifold.chart_mem_maximalAtlas (cF i)) (φ := ψF)
     (t' := fun i ↦ trivializationAt W F (cF i)) (hχ := hρF) (b' := bF) hS hψE hρψE
     (q := 0) (s := 0) (by linarith)
-  obtain ⟨⟨C₀, hC₀⟩, C₁, hC₁⟩ := exists_norm_sectionChartReading_le_prodEuclidean
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE
+  obtain ⟨C₀, hC₀⟩ := exists_norm_sectionChartReading_prodEuclidean_le hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hψ₀
+    hρψ₀ hr (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE
     (fun i ↦ trivializationAt V E (cE i)) ρE hρE bE
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE₂ i)) ψE₂
     (fun i ↦ trivializationAt V₂ E₂ (cE₂ i)) ρE₂ hρE₂ bE₂
+  obtain ⟨C₁, hC₁⟩ := exists_norm_sectionChartReading_le_prodEuclidean hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cF i)) ψF
     (fun i ↦ trivializationAt W F (cF i)) ρF hρF bF
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE₂ i)) ψE₂
-    (fun i ↦ trivializationAt V₂ E₂ (cE₂ i)) ρE₂ hρE₂ bE₂
-    hψF hρψF hψE₂ hρψE₂ hψ₀ hρψ₀ hr hq (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀)
-    (T₁ := T₁) (hρ₁ := hρ₁) (b₁ := b₁)
+    (fun i ↦ trivializationAt V₂ E₂ (cE₂ i)) ρE₂ hρE₂ bE₂ hψF hρψF hψE₂ hρψE₂ hq
   exact exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_aux_rTensor
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE (fun i ↦ trivializationAt V E (cE i)) ρE
     hρE bE (fun i ↦ IsManifold.chart_mem_maximalAtlas (cF i)) ψF
@@ -908,32 +727,22 @@ private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_
   obtain ⟨η, hη_def⟩ : ∃ η, η = δ / (3 * (|C₁| + 1) * (|C₀| + 1)) := ⟨_, rfl⟩
   have hη : 0 < η := by rw [hη_def]; positivity
   have hKη : 0 < |KS| + η := by positivity
-  obtain ⟨k, a, ha⟩ := exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le hμ hψE hρψE
-    one_pos (ε := η / (|KS| + η)) (div_pos hη hKη) (t := tE) (hρ := hρE) (b := bE)
-  obtain ⟨l, c, hc⟩ := exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le hν hψE₂
-    hρψE₂ hm hS heF₂ ψF₂ tF₂ ρF₂ hρF₂ bF₂ hη (t := tE₂) (hρ := hρE₂) (b := bE₂)
+  obtain ⟨k, a, ha⟩ := exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le heE ψE tE ρE hρE
+    bE hμ hψE hρψE one_pos (div_pos hη hKη)
+  obtain ⟨l, c, hc⟩ := exists_norm_sectionChartReading_zero_apply_sub_sum_inner_smul_le heE₂ ψE₂
+    tE₂ ρE₂ hρE₂ bE₂ hν hψE₂ hρψE₂ hm hS heF₂ ψF₂ tF₂ ρF₂ hρF₂ bF₂ hη
   obtain ⟨Q, hQ, hQuv⟩ := exists_mem_sectionSmoothingPseudodifferentialOperators_apply_tmul_eq hμ
     hν hE hE₂ LinearMap.id S a c
-  set P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-    ∑ i, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (a i))).comp
-      (ContMDiffSection.toLp 2 μ)).smulRight (a i)
-  set K : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯ :=
-    ∑ j, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 ν (c j))).comp
-      (ContMDiffSection.toLp 2 ν)).smulRight (c j)
-  have hPu (u) :
-      P u = ∑ i, ⟪ContMDiffSection.toLp 2 μ (a i), ContMDiffSection.toLp 2 μ u⟫_ℂ • a i := by
-    simp [P]
-  have hKv (v) :
-      K v = ∑ j, ⟪ContMDiffSection.toLp 2 ν (c j), ContMDiffSection.toLp 2 ν v⟫_ℂ • c j := by
-    simp [K]
   refine ⟨Q, hQ, (norm_sub_sectionChartSobolevExtension_le_of_forall_norm_sum_sub_sum_le
     heE ψE tE ρE hρE bE heE₂ ψE₂ tE₂ ρE₂ hρE₂ bE₂ heE ψE tE ρE hρE bE heF₂ ψF₂ tF₂ ρF₂ hρF₂ bF₂
-    (A := fun u ↦ u) (B := S) (P := P) (K := K) (by positivity) hψ₀ hρψ₀
-    (fun s u ↦ norm_sectionChartReading_zero_sum_sub_sum_le_lTensor heE ψE tE ρE hρE bE heE₂ ψE₂
-      tE₂ ρE₂ hρE₂ bE₂ heF₂ ψF₂ tF₂ ρF₂ hρF₂ bF₂ hη.le (div_pos hη hKη).le hKS
-      (fun v ↦ by rw [hKv]; exact hc v) (fun u ↦ by rw [hPu]; exact ha u) s u)
-    hC₀ hC₁ Q hQ (fun u v ↦ by rw [hQuv, hPu, hKv]; rfl) T hT).trans ?_⟩
+    (A := fun u ↦ u) (B := S) (P := sumInnerSmul μ a) (K := sumInnerSmul ν c) (by positivity) hψ₀
+    hρψ₀ (fun s u ↦ norm_sectionChartReading_zero_sum_sub_sum_lTensor_le heE ψE tE ρE hρE bE heE₂
+      ψE₂ tE₂ ρE₂ hρE₂ bE₂ heF₂ ψF₂ tF₂ ρF₂ hρF₂ bF₂ hη.le (div_pos hη hKη).le hKS
+      (fun v ↦ by rw [sumInnerSmul_apply]; exact hc v)
+      (fun u ↦ by rw [sumInnerSmul_apply]; exact ha u) s u)
+    hC₀ hC₁ Q hQ
+    (fun u v ↦ by rw [hQuv, sumInnerSmul_apply, sumInnerSmul_apply, LinearMap.id_apply]) T
+    hT).trans ?_⟩
   subst hη_def
   exact mul_add_two_mul_div_mul_le hδ
 
@@ -1017,17 +826,16 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_of_tm
     (he' := fun i ↦ IsManifold.chart_mem_maximalAtlas (cF₂ i)) (φ := ψF₂)
     (t' := fun i ↦ trivializationAt W₂ F₂ (cF₂ i)) (hχ := hρF₂) (b' := bF₂) hS hψE₂ hρψE₂
     (q := 0) (s := 0) (by linarith)
-  obtain ⟨⟨C₀, hC₀⟩, C₁, hC₁⟩ := exists_norm_sectionChartReading_le_prodEuclidean
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE
+  obtain ⟨C₀, hC₀⟩ := exists_norm_sectionChartReading_prodEuclidean_le hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hψ₀
+    hρψ₀ hr (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE
     (fun i ↦ trivializationAt V E (cE i)) ρE hρE bE
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE₂ i)) ψE₂
     (fun i ↦ trivializationAt V₂ E₂ (cE₂ i)) ρE₂ hρE₂ bE₂
+  obtain ⟨C₁, hC₁⟩ := exists_norm_sectionChartReading_le_prodEuclidean hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE
     (fun i ↦ trivializationAt V E (cE i)) ρE hρE bE
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cF₂ i)) ψF₂
-    (fun i ↦ trivializationAt W₂ F₂ (cF₂ i)) ρF₂ hρF₂ bF₂
-    hψE hρψE hψF₂ hρψF₂ hψ₀ hρψ₀ hr hq (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀)
-    (T₁ := T₁) (hρ₁ := hρ₁) (b₁ := b₁)
+    (fun i ↦ trivializationAt W₂ F₂ (cF₂ i)) ρF₂ hρF₂ bF₂ hψE hρψE hψF₂ hρψF₂ hq
   exact exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_aux_lTensor
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE i)) ψE (fun i ↦ trivializationAt V E (cE i)) ρE
     hρE bE (fun i ↦ IsManifold.chart_mem_maximalAtlas (cE₂ i)) ψE₂

@@ -46,9 +46,9 @@ namespace IsCompactOperator
 variable {𝕜 X H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- **Compact operators are almost fixed by projections onto a dense subspace.** Let `K : X → H`
-be a compact operator into an inner product space and `D` a dense subspace of `H`. For every
-`ε > 0` there is a finite orthonormal family `e` of vectors of `D` with
+/-- **Compact operators are almost fixed by projections onto finitely many vectors of a dense
+subspace.** Let `K : X → H` be a compact operator into an inner product space and `D` a dense
+subspace of `H`. For every `ε > 0` there is a finite orthonormal family `e` of vectors of `D` with
 
 `‖K x - ∑ᵢ ⟪eᵢ, K x⟫ eᵢ‖ ≤ ε ‖x‖`
 
@@ -97,9 +97,9 @@ theorem exists_orthonormal_norm_sub_sum_inner_smul_le {K : X →L[𝕜] H} (hK :
   simpa using (K - U.starProjection ∘L K).le_opNorm x |>.trans
     (mul_le_mul_of_nonneg_right hnorm (norm_nonneg x))
 
-/-- **Compact operators are almost unchanged by first projecting onto a dense subspace.** Let
-`K : H → Y` be a compact operator between Hilbert spaces and `D` a dense subspace of `H`. For
-every `ε > 0` there is a finite orthonormal family `e` of vectors of `D` with
+/-- **Compact operators are almost unchanged by first projecting onto finitely many vectors of a
+dense subspace.** Let `K : H → Y` be a compact operator between Hilbert spaces and `D` a dense
+subspace of `H`. For every `ε > 0` there is a finite orthonormal family `e` of vectors of `D` with
 
 `‖K x - K (∑ᵢ ⟪eᵢ, x⟫ eᵢ)‖ ≤ ε ‖x‖`
 
