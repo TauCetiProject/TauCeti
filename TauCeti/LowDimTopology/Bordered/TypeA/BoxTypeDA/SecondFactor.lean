@@ -519,6 +519,7 @@ theorem typeABoxTensorHom_add (f g : TypeDAHom P P') :
 `M ⊠_I id` is the identity morphism of `M ⊠_I P`. Its only component is
 `ψ ↦ (y ↦ m₂(ψ y, ιB (idem y)))` (`TauCeti.TypeDAHom.typeABoxMap_id_apply`), which fixes the row
 vectors of `M ⊠_I P`. -/
+@[simp]
 theorem typeABoxTensorHom_id (hι : ∀ s, IsIdempotentElem (ιB s)) :
     (id P hι hdι).typeABoxTensorHom hMu hdι hM =
       UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι hM) := by
@@ -531,7 +532,7 @@ theorem typeABoxTensorHom_id (hι : ∀ s, IsIdempotentElem (ιB s)) :
     exact (mem_typeABoxTensor_iff _ _).1 ψ.property y
   | succ n =>
     rw [ite_eq_right (Nat.succ_ne_zero n), UngradedAInfinityRightModuleHom.id_map_add_one]
-    rfl
+    simp
 
 /-! ### Homotopies -/
 
@@ -546,15 +547,14 @@ private theorem typeABoxMap_toConeHom_apply_inl {K : ℕ} (hK : ∀ k, K ≤ k �
     (H.toConeHom hι hdι).typeABoxMap Mm n a φ (.inl y) =
       (id P hι hdι).typeABoxMap Mm n a φ y := by
   have h := (H.toConeHom hι hdι).cone.typeABoxAct_apply_eq_of_restrict Mm
-    (Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1) fun _ => 2) : Y ⊕ (Y ⊕ Y') → ℕ)
-    (by rintro n c (v | v | v) (v' | v' | v') h <;> simp_all) hK
+    (Homotopy.toConeLevel Y Y') (H.toConeHom_cone_coeff_eq_zero_of_lt hι hdι) hK
     (e := Sum.map _root_.id Sum.inl) (Function.injective_id.sumMap Sum.inl_injective)
     (D' := (id P hι hdι).cone) (by rintro n c (u | u) (u' | u') <;> simp) n a (Sum.elim φ 0)
     (.inr y) (by
       rintro _ (v | v | v) _ _ h
       · exact ⟨.inl v, rfl⟩
       · exact ⟨.inr v, rfl⟩
-      · simp at h)
+      · simp [Homotopy.toConeLevel] at h)
   have he : (Sum.elim φ 0 : Y ⊕ (Y ⊕ Y') → M) ∘ Sum.map _root_.id Sum.inl = Sum.elim φ 0 :=
     funext fun u => by rcases u with u | u <;> rfl
   rw [he] at h
@@ -580,7 +580,7 @@ noncomputable def typeABoxTensorHomotopy :
     (fun n a ψ => by
       rw [← typeABoxTensorHom_id hMu hdι hM hι]
       refine Subtype.ext (funext fun y => ?_)
-      simp [typeABoxMap_toConeHom_apply_inl hdι hι H hM.choose_spec])
+      simp [-typeABoxTensorHom_id, typeABoxMap_toConeHom_apply_inl hdι hι H hM.choose_spec])
 
 /-- The components of `M ⊠_I H` are the components of `M ⊠ (id, h)` at the generators of `P'`. -/
 @[simp]
@@ -595,23 +595,8 @@ theorem coe_typeABoxTensorHomotopy_map_apply (n : ℕ) (a : Fin n → A) (ψ : P
 
 section Comp
 
-/-- The level of the generators of the mapping cone of `fromBlocks (g ∘ f) 0 0 g`, from the
-mapping cone of `f : P → P'` to that of the identity of `P''`: `0` on those of `P`, `1` on the
-first copy of `P''`, `2` on those of `P'` and `3` on the second copy of `P''`. -/
-private def compConeLevel (Y Y' Y'' : Type*) : (Y ⊕ Y') ⊕ (Y'' ⊕ Y'') → ℕ :=
-  Sum.elim (Sum.elim (fun _ => 0) fun _ => 2) (Sum.elim (fun _ => 1) fun _ => 3)
-
 variable {Y'' : Type*} [Fintype Y''] [DecidableEq Y''] {P'' : TypeDAStructure dA dB ιB Y''}
   (hdB : IsUngradedDGAlgebra dB) (f : TypeDAHom P P') (g : TypeDAHom P' P'')
-
-omit [DecidableEq Y] [DecidableEq Y'] in
-/-- The mapping cone of `fromBlocks (g ∘ f) 0 0 g` does not lower its level. -/
-private theorem compConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (a : Fin n → A)
-    (v v' : (Y ⊕ Y') ⊕ (Y'' ⊕ Y''))
-    (h : compConeLevel Y Y' Y'' v' < compConeLevel Y Y' Y'' v) :
-    (compConeHom hdB hι hdι g f).cone.coeff n a v v' = 0 := by
-  rcases v with (v | v) | (v | v) <;> rcases v' with (v' | v') | (v' | v') <;>
-    simp_all [compConeLevel]
 
 /-- The components of `M ⊠ fromBlocks (g ∘ f) 0 0 g` on the row vectors at the generators of `P`,
 at the first copy of `P''`, are those of `M ⊠ (g ∘ f)`: the generators of `P` and of the first copy
@@ -621,7 +606,7 @@ private theorem typeABoxMap_compConeHom_apply_inl_inl {K : ℕ} (hK : ∀ k, K �
     (compConeHom hdB hι hdι g f).typeABoxMap Mm n a (Sum.elim φ 0) (.inl y) =
       (g.comp f hdB).typeABoxMap Mm n a φ y := by
   have h := (compConeHom hdB hι hdι g f).cone.typeABoxAct_apply_eq_of_restrict Mm
-    (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdι hι hdB f g) hK
+    (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdB hι hdι g f) hK
     (e := Sum.map Sum.inl Sum.inl) (Sum.inl_injective.sumMap Sum.inl_injective)
     (D' := (g.comp f hdB).cone) (by rintro n c (u | u) (u' | u') <;> simp) n a
     (Sum.elim (Sum.elim φ 0) 0) (.inr y) (by
@@ -640,7 +625,7 @@ private theorem typeABoxMap_compConeHom_apply_inr_inl {K : ℕ} (hK : ∀ k, K �
     (compConeHom hdB hι hdι g f).typeABoxMap Mm n a (Sum.elim 0 φ) (.inl y) = 0 := by
   rw [typeABoxMap_apply]
   refine (compConeHom hdB hι hdι g f).cone.typeABoxAct_apply_eq_zero_of_lt Mm
-    (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdι hι hdB f g) hK n a _ _ ?_
+    (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdB hι hdι g f) hK n a _ _ ?_
   rintro ((v₀ | v₀) | (v₀ | v₀)) h₀ <;> simp_all [compConeLevel]
 
 /-- The components of `M ⊠ fromBlocks (g ∘ f) 0 0 g` on the row vectors at the generators of `P'`,
@@ -651,7 +636,7 @@ private theorem typeABoxMap_compConeHom_apply_inr_inr {K : ℕ} (hK : ∀ k, K �
     (compConeHom hdB hι hdι g f).typeABoxMap Mm n a (Sum.elim 0 φ) (.inr y) =
       g.typeABoxMap Mm n a φ y := by
   have h := (compConeHom hdB hι hdι g f).cone.typeABoxAct_apply_eq_of_restrict Mm
-    (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdι hι hdB f g) hK
+    (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdB hι hdι g f) hK
     (e := Sum.map Sum.inr Sum.inr) (Sum.inr_injective.sumMap Sum.inr_injective)
     (D' := g.cone) (by rintro n c (u | u) (u' | u') <;> simp) n a
     (Sum.elim (Sum.elim 0 φ) 0) (.inr y) (by
