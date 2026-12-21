@@ -32,7 +32,7 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe uR uA uB uLift
+universe uR uA uB uC uLift
 
 variable {S : Type uR} {M : Type uA} {N : Type uB}
   [CommRing S] [Ring M] [Algebra S M]
@@ -152,23 +152,19 @@ private theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlg
       dM ((ModuleCat.restrictScalars
         (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
           (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p)) x).down.val := by
-  rw [h.toCochainComplex_d, Functor.map_comp, Functor.map_comp]
-  repeat rw [ModuleCat.comp_apply]
-  have hc (y : (ModuleCat.restrictScalars
-      (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).obj
-        (ModuleCat.of S (ULift.{max uR uLift} (𝓜 (p + 1))))) :
-      (ModuleCat.restrictScalars
-        (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
-          (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} (p + 1)))
-            ((ModuleCat.restrictScalars
-              (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
-                (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} (p + 1)).symm) y) = y := by
-    exact ModuleCat.hom_inv_apply ((ModuleCat.restrictScalars
-      (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).mapIso
-        (eqToIso (h.toCochainComplex_X.{uR, uA, max uR uLift} (p + 1)))) y
-  rw [hc]
-  -- Both sides are the original differential on the same lowered element.
-  rfl
+  let F := ModuleCat.restrictScalars
+    (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom
+  let E := F.mapIso (eqToIso (h.toCochainComplex_X.{uR, uA, max uR uLift} p))
+  let y := E.hom x
+  have hx : E.inv y = x := ModuleCat.inv_hom_apply E x
+  have key := h.toCochainComplex_d_apply.{uR, uA, max uR uLift} p y.down
+  rw [← hx]
+  -- Name the mapped term through `E` so the public `toCochainComplex_d_apply` lemma matches.
+  change (F.map (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} (p + 1)))
+    (F.map (h.toCochainComplex.{uR, uA, max uR uLift}.d p (p + 1)) (E.inv y))).down.val =
+      dM (E.hom (E.inv y)).down.val
+  rw [ModuleCat.hom_inv_apply]
+  exact key
 
 /-- The degreewise carrier lift comparison commutes with differentials. -/
 private theorem liftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
@@ -271,11 +267,11 @@ theorem liftMap_id (hM : IsDGAlgebra 𝓜 dM) :
   DGAlgHom.ext fun x ↦ ULift.ext (by rw [liftMap_down, DGAlgHom.id_apply, DGAlgHom.id_apply])
 
 /-- Transporting DG maps respects composition. -/
-theorem liftMap_comp {P : Type uB} [Ring P] [Algebra S P] {𝓟 : ℤ → Submodule S P}
+theorem liftMap_comp {P : Type uC} [Ring P] [Algebra S P] {𝓟 : ℤ → Submodule S P}
     [GradedAlgebra 𝓟] {dP : P →ₗ[S] P} {hP : IsDGAlgebra 𝓟 dP}
     (g : DGAlgHom hN hP) (f : DGAlgHom hM hN) :
-    liftMap.{uR, uA, uB, uLift} (g.comp f) =
-      (liftMap.{uR, uB, uB, uLift} g).comp (liftMap.{uR, uA, uB, uLift} f) :=
+    liftMap.{uR, uA, uC, uLift} (g.comp f) =
+      (liftMap.{uR, uB, uC, uLift} g).comp (liftMap.{uR, uA, uB, uLift} f) :=
   DGAlgHom.ext fun x ↦ ULift.ext (by
     rw [liftMap_down, DGAlgHom.comp_apply, DGAlgHom.comp_apply, liftMap_down, liftMap_down])
 
