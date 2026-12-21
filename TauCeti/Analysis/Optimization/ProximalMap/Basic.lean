@@ -141,7 +141,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {g : E
 
 /-- **Quadratic growth of the penalized function.** If `η⁻¹ • (x - p)` is a subgradient of `g` at
 `p`, then `g p + (‖p - x‖² + ‖u - p‖²) / (2η) ≤ g u + ‖u - x‖² / (2η)` for every `u`. -/
-theorem add_le_of_inv_smul_sub_mem_subdifferential (hη : η ≠ 0)
+theorem add_le_of_inv_smul_sub_mem_subdifferential
     (hp : η⁻¹ • (x - p) ∈ subdifferential (innerₗ E) g p) (u : E) :
     g p + (((‖p - x‖ ^ 2 + ‖u - p‖ ^ 2) / (2 * η) : ℝ) : EReal) ≤
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal) := by
@@ -149,10 +149,11 @@ theorem add_le_of_inv_smul_sub_mem_subdifferential (hη : η ≠ 0)
       ⟪u - p, η⁻¹ • (x - p)⟫ + ‖u - x‖ ^ 2 / (2 * η) := by
     have hux : u - x = (u - p) - (x - p) := by abel
     rw [hux, norm_sub_sq_real (u - p), real_inner_smul_right, norm_sub_rev p x]
-    field
+    simp only [div_eq_mul_inv, mul_inv_rev]
+    ring
   rw [h, EReal.coe_add, ← add_assoc]
   gcongr
-  exact add_le_of_mem_subdifferential (innerₗ E) hp u
+  simpa only [innerₗ_apply_apply] using add_le_of_mem_subdifferential (innerₗ E) hp u
 
 end SeminormedInnerProductSpace
 
@@ -169,7 +170,7 @@ private theorem minimizer_spec_of_mem_subdifferential (hη : 0 < η)
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)) ∧
     ∀ q, (∀ u, g q + ((‖q - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)) → q = p := by
-  have hgrow := add_le_of_inv_smul_sub_mem_subdifferential hη.ne' hp
+  have hgrow := add_le_of_inv_smul_sub_mem_subdifferential hp
   refine ⟨fun u ↦ le_trans ?_ (hgrow u), fun q hq ↦ ?_⟩
   · gcongr
     exact le_add_of_nonneg_right (sq_nonneg _)
@@ -232,8 +233,7 @@ grows quadratically away from the proximal point: with `p = prox g η x`,
 theorem apply_prox_add_le (hg : ClosedProperConvex g) (hη : 0 < η) (x u : E) :
     g (prox g η x) + (((‖prox g η x - x‖ ^ 2 + ‖u - prox g η x‖ ^ 2) / (2 * η) : ℝ) : EReal) ≤
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal) :=
-  add_le_of_inv_smul_sub_mem_subdifferential hη.ne' (inv_smul_sub_prox_mem_subdifferential hg hη x)
-    u
+  add_le_of_inv_smul_sub_mem_subdifferential (inv_smul_sub_prox_mem_subdifferential hg hη x) u
 
 /-- A closed proper convex function is finite at its proximal points. -/
 theorem apply_prox_ne_top (hg : ClosedProperConvex g) (hη : 0 < η) (x : E) :

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.LocallyConvex.Separation
 public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Normal cones and the constrained subdifferential sum rule
@@ -166,16 +167,14 @@ convex. -/
 theorem closedProperConvex_constraintIndicator_iff [TopologicalSpace X] [AddCommMonoid X]
     [SMul ℝ X] {C : Set X} :
     ClosedProperConvex (constraintIndicator C) ↔ C.Nonempty ∧ IsClosed C ∧ Convex ℝ C := by
-  refine ⟨fun h ↦ ⟨?_, ?_, fun x hx y hy a b ha hb hab ↦ ?_⟩, fun ⟨hne, hcl, hcv⟩ ↦
+  refine ⟨fun h ↦ ⟨?_, ?_, ?_⟩, fun ⟨hne, hcl, hcv⟩ ↦
     ⟨convex_epigraph_constraintIndicator hcv, lowerSemicontinuous_constraintIndicator hcl,
       constraintIndicator_ne_bot C, ?_⟩⟩
   · simpa [Set.Nonempty] using h.exists_ne_top
   · -- `C` is the sublevel set of `ι_C` at height `0`.
     simpa [preimage, Iic] using h.lowerSemicontinuous.isClosed_preimage 0
-  · -- `C` is the slice of the epigraph of `ι_C` at height `0`.
-    have hxy := h.convex_epigraph (x := (x, 0)) (y := (y, 0)) (by simpa using hx)
-      (by simpa using hy) ha hb hab
-    simpa using hxy
+  · -- `C` is the effective domain of `ι_C`.
+    simpa using convex_setOf_ne_top h.convex_epigraph
   · simpa [Set.Nonempty] using hne
 
 end Indicator
