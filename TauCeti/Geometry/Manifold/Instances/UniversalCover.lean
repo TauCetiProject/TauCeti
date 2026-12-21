@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
+public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
@@ -162,6 +163,13 @@ the projection is `C^n`. -/
 theorem contMDiff_iff :
     ContMDiff I' I n f ↔ Continuous f ∧ ContMDiff I' I n (proj ∘ f) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap_iff
+
+/-- **The deck transformations of the universal cover are `C^n`**: each lies over the identity of
+the base, and it is continuous. -/
+instance instContMDiffConstSMul :
+    ContMDiffConstSMul I n (FundamentalGroup X x₀) (UniversalCover x₀) :=
+  ⟨fun g ↦ contMDiff_iff.2 ⟨continuous_const_smul g,
+    (contMDiff_proj (I := I) (n := n) x₀).congr fun p ↦ by simp⟩⟩
 
 /-- A map into the universal cover is differentiable at a point for the pulled-back charts
 (holomorphic for complex models) exactly when it is continuous there and its composite with the
