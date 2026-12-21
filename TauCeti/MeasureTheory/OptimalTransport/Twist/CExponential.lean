@@ -33,10 +33,10 @@ certified by such a pair is concentrated on the graph of `x ↦ cExp c V x (-D �
 
 The *nondegeneracy condition* asks that the mixed derivative `D²ₓᵧ c (x, y)`, the derivative of
 `y ↦ Dₓ c (x, y)`, be invertible; in finite dimensions with `dim E = dim Y` it says
-`det D²ₓᵧ c (x, y) ≠ 0`. By the inverse function theorem, if `Y` is a Banach space, the cost is
-twisted on `V`, and it is nondegenerate at an interior point `y` of `V`, then the `c`-exponential
-is strictly differentiable at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`. If the
-source space is a Banach space too, the cost is `C^(n + 1)` at `(x, y)` with `n ≠ 0`, and it is
+`det D²ₓᵧ c (x, y) ≠ 0`. By the inverse function theorem, if the cost is twisted on `V` and
+nondegenerate at an interior point `y` of `V`, then the `c`-exponential is strictly differentiable
+at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`; nondegeneracy makes `Y` complete. If
+the source space is a Banach space too, the cost is `C^(n + 1)` at `(x, y)` with `n ≠ 0`, and it is
 twisted on `V` at every source point near `x`, the inverse function theorem applied to
 `(x', y') ↦ (x', -Dₓ c (x', y'))` shows that `(x', p) ↦ cExp c V x' p` is `C^n` at
 `(x, -Dₓ c (x, y))`, and that it inverts the momentum map nearby.
@@ -278,8 +278,8 @@ end Exponential
 
 section Nondegenerate
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {c : E × F → ℝ} {V : Set F} {x : E} {y : F}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {c : E × F → ℝ} {V : Set F} {x : E}
+  {y : F}
 
 /-- **The derivative of the `c`-exponential.** Let the cost be twisted on `V` at `x`, let `y` be an
 interior point of `V`, and let the cost be *nondegenerate* at `(x, y)`: the map
@@ -292,6 +292,7 @@ theorem hasStrictFDerivAt_cExp (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c 
       (L : F →L[ℝ] StrongDual ℝ E) y) :
     HasStrictFDerivAt (cExp c V x) (-(L.symm : StrongDual ℝ E →L[ℝ] F))
       (-fderiv ℝ (fun x' ↦ c (x', y)) x) := by
+  have : CompleteSpace F := (L.isUniformEmbedding.completeSpace_congr L.surjective).2 inferInstance
   have hneg : HasStrictFDerivAt (fun y' ↦ -fderiv ℝ (fun x' ↦ c (x', y')) x)
       ((L.trans (ContinuousLinearEquiv.neg ℝ) : F ≃L[ℝ] StrongDual ℝ E) :
         F →L[ℝ] StrongDual ℝ E) y :=
@@ -316,6 +317,8 @@ theorem _root_.ContDiffAt.hasStrictFDerivAt_cExp (hc : ContDiffAt ℝ 2 c (x, y)
     have h1 := hg.hasStrictFDerivAt (hg.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero
     rwa [← hL] at h1
   exact TauCeti.hasStrictFDerivAt_cExp htw hV hgd
+
+variable [CompleteSpace F]
 
 /-- Near the momentum of an interior point `y` of `V`, the `c`-exponential, as a function of both
 the source point and the momentum, agrees with a `C^n` joint local inverse of the momentum map. -/

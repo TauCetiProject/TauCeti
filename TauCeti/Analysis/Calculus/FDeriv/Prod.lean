@@ -103,10 +103,9 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   derivatives of the slices `y ↦ g (y, t)` and `t ↦ g (y, t)` of a map differentiable at the point
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
-  of a function on a product are the restrictions of its derivative;
-  `ContDiffOn.continuousOn_fderiv_slice_left` gives joint continuity of the first-variable slice
-  derivative on a `C¹` open domain, and `TauCeti.isLittleO_sub_sub_fderiv_slice_left` gives the
-  uniform first-order expansion of a family of partial Fréchet derivatives.
+  of a function on a product are the restrictions of its derivative.
+* `TauCeti.isLittleO_sub_sub_fderiv_slice_left`: a first-order expansion of the slices
+  `x ↦ f (x, y)`, with their partial Fréchet derivative, uniform in the parameter `y`.
 * `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
   function have as derivative its second derivative with the second argument restricted to the
   second factor.
@@ -841,18 +840,8 @@ theorem _root_.ContDiffOn.continuousOn_deriv_slice_right {u : E × 𝕜 → G} {
   exact (hasDerivAt_slice_right ((hu.differentiableOn one_ne_zero _ (hKU t ht)).differentiableAt
     (hU.mem_nhds (hKU t ht)))).deriv
 
-/-- The partial Fréchet derivative in the first variable of a map that is `C¹` on an open set `U`
-is continuous on `U`. -/
-theorem _root_.ContDiffOn.continuousOn_fderiv_slice_left {f : E × F → G} {U : Set (E × F)}
-    (hf : ContDiffOn 𝕜 1 f U) (hU : IsOpen U) :
-    ContinuousOn (fun p : E × F ↦ fderiv 𝕜 (fun x ↦ f (x, p.2)) p.1) U := by
-  refine (((ContinuousLinearMap.compL 𝕜 E (E × F) G).flip
-    (ContinuousLinearMap.inl 𝕜 E F)).continuous.comp_continuousOn
-      (hf.continuousOn_fderiv_of_isOpen hU le_rfl)).congr fun p hp ↦ ?_
-  exact fderiv_slice_left ((hf.differentiableOn one_ne_zero _ hp).differentiableAt (hU.mem_nhds hp))
-
 open scoped Asymptotics Topology in
-/-- **Uniform first-order expansion of partial Fréchet derivatives.** Let `f : E × Y → G` be a map
+/-- **Uniform first-order expansion of the first-variable slices.** Let `f : E × Y → G` be a map
 on the product of a normed space `E` over `𝕜` (`ℝ` or `ℂ`) and a topological space `Y`,
 differentiable in the first variable near `(x, y)` within `univ ×ˢ K`, with
 `(x', y') ↦ fderiv 𝕜 (fun w ↦ f (w, y')) x'` continuous within `univ ×ˢ K` at `(x, y)`. Along any

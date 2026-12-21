@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.Loeper.Sufficiency
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FrechetSubdifferential.Danskin
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Loeper's theorem: connected and convex `c`-subdifferentials
@@ -20,13 +22,14 @@ function `ψ` on `U` is `c`-convex when `ψ x = sup_y (ψᶜ y - c (x, y))`, and
 `c`-subdifferential at `x₀` is the set `∂ᶜψ(x₀)` of the `y ∈ V` such that `ψ + c (·, y)` is
 minimal at `x₀` on `U`. In Tau Ceti's convention these are `ψ = -φ` for a potential `φ` on `U` that
 is `c`-concave (`TauCeti.IsCConcave`) for the cost restricted to `U × V`, and the fibre at `x₀` of
-its `c`-superdifferential (`TauCeti.cSuperdifferential`). The momenta `-Dₓ c (x₀, y)` of the points
-of `∂ᶜψ(x₀)` are its preimage under the `c`-exponential `TauCeti.cExp`.
+its `c`-superdifferential (`TauCeti.cSuperdifferential`). The momenta of `∂ᶜψ(x₀)` are the image of
+this set under `y ↦ -Dₓ c (x₀, y)`, the map that the `c`-exponential `TauCeti.cExp` inverts on `V`
+for a twisted cost.
 
 This file proves Loeper's theorem in the form of Theorem 4.6 of the survey
-(`TauCeti.satisfiesLoeperMaximumPrinciple_tfae`): for a cost of class `C⁴`, twisted and
-nondegenerate in both variables, with `V` `c`-convex with respect to `U` and `U` `c*`-convex with
-respect to `V`, and `E` finite-dimensional, the following are equivalent:
+(`TauCeti.satisfiesLoeperMaximumPrinciple_tfae`): for a nondegenerate cost of class `C⁴`, twisted in
+both variables, with `V` `c`-convex with respect to `U` and `U` `c*`-convex with respect to `V`,
+and `E` finite-dimensional, the following are equivalent:
 
 * (i) every `c`-subdifferential of a `c`-convex function is preconnected;
 * (ii) for every function `ψ` that is `c`-convex with respect to a compact set of targets, the
@@ -41,7 +44,8 @@ The Danskin-type Fréchet superdifferential bounds for finite and compact target
 Three features of the formulation matter on open domains: `∂ᶜψ(x₀)` may be empty, so connectedness
 is preconnectedness; the equality with the Fréchet subdifferential in (ii) requires `ψ` to be
 `c`-convex with respect to a compact subset `K ⊆ V`, so that the supremum defining `ψ` is attained;
-and (iii) ⇒ (i), (ii) require `V` to be `c`-convex with respect to `U` (survey, arXiv p. 40), while
+and (iii) ⇒ (i), (ii) at `x₀` require the momenta of `V` at `x₀` to form a convex set, that is, `V`
+to be `c`-convex with respect to `{x₀}` (survey, arXiv p. 40), while
 `U` `c*`-convex with respect to `V` comes from (iv) ⇒ (iii).
 
 ## Main statements
@@ -91,14 +95,10 @@ private theorem isCConcave_min (U : Set X) (x₀ : X) (y₀ y₁ : Y) :
       cTransformSymm (fun z : U × ({y₀, y₁} : Set Y) ↦ c (z.1, z.2))
         fun y ↦ (c (x₀, y) : EReal) from
     this ▸ isCConcave_cTransformSymm _ _
-  refine funext fun x ↦ le_antisymm (le_cTransformSymm fun y ↦ ?_) ?_
-  · rcases y with ⟨y, rfl | rfl⟩
-    · exact EReal.coe_le_coe_iff.2 (min_le_left _ _)
-    · exact EReal.coe_le_coe_iff.2 (min_le_right _ _)
-  · rw [EReal.coe_strictMono.monotone.map_min]
-    exact le_min
-      (cTransformSymm_le (fun z : U × ({y₀, y₁} : Set Y) ↦ c (z.1, z.2)) _ x ⟨y₀, by simp⟩)
-      (cTransformSymm_le (fun z : U × ({y₀, y₁} : Set Y) ↦ c (z.1, z.2)) _ x ⟨y₁, by simp⟩)
+  funext x
+  rw [cTransformSymm_apply,
+    iInf_subtype'' ({y₀, y₁} : Set Y) fun y ↦ (c (x, y) : EReal) - (c (x₀, y) : EReal), iInf_pair,
+    EReal.coe_strictMono.monotone.map_min, EReal.coe_sub, EReal.coe_sub]
 
 /-- Membership in the `c`-superdifferential at `x₀` of the minimum of two cost sections normalized
 at `x₀`, for the cost restricted to `U × V`. -/
@@ -133,17 +133,17 @@ variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nonempty Y] {
   {U : Set E} {V : Set Y}
 
 /-- **Loeper's maximum principle makes `c`-subdifferentials `c`-convex** (De Philippis–Figalli
-survey, Theorem 4.6, (iii) ⇒ convexity in (ii), arXiv p. 38). If `V` is `c`-convex with respect to
-`U` and the cost satisfies Loeper's maximum principle on `U × V`, then for every potential `φ` on
-`U` and every `x₀ ∈ U`, the momenta `-Dₓ c (x₀, y)` of the points `y` of the `c`-superdifferential
-of `φ` at `x₀`, for the cost restricted to `U × V`, form a convex set.
+survey, Theorem 4.6, (iii) ⇒ convexity in (ii), arXiv p. 38). Let `x₀ ∈ U`. If `V` is `c`-convex
+with respect to `{x₀}` and the cost satisfies Loeper's maximum principle on `U × V`, then for every
+potential `φ` on `U` the momenta `-Dₓ c (x₀, y)` of the points `y` of the `c`-superdifferential of
+`φ` at `x₀`, for the cost restricted to `U × V`, form a convex set.
 
 The `c`-convexity of `V` cannot be dropped: for `c (x, y) = -x * y` on `U = ℝ` and
 `V = (-2, -1) ∪ (1, 2)` Loeper's principle holds, while for `φ = -3 |·| / 2` the momenta of the
 `c`-superdifferential at `0` form `[-3/2, -1) ∪ (1, 3/2]`. -/
 theorem SatisfiesLoeperMaximumPrinciple.convex_image_cSuperdifferential
-    (h : SatisfiesLoeperMaximumPrinciple c U V) (hV : IsCConvexSet c U V) (φ : U → EReal)
-    (x₀ : U) :
+    (h : SatisfiesLoeperMaximumPrinciple c U V) (x₀ : U) (hV : IsCConvexSet c {x₀.val} V)
+    (φ : U → EReal) :
     Convex ℝ ((fun y : V ↦ -fderiv ℝ (fun x ↦ c (x, y)) x₀) ''
       {y : V | (x₀, y) ∈ cSuperdifferential (fun z : U × V ↦ c (z.1, z.2)) φ}) := by
   rintro _ ⟨y₀, hy₀, rfl⟩ _ ⟨y₁, hy₁, rfl⟩ a t ha ht0 hat
@@ -152,11 +152,11 @@ theorem SatisfiesLoeperMaximumPrinciple.convex_image_cSuperdifferential
   obtain ⟨b, -, hb, -, -⟩ := exists_coe_of_mem_contactSet (cSuperdifferential_def _ _ ▸ hy₀)
   have h₀ := (mk_mem_cSuperdifferential_iff_forall_sub_le hb).1 hy₀
   have h₁ := (mk_mem_cSuperdifferential_iff_forall_sub_le hb).1 hy₁
-  refine ⟨⟨cSegment c V x₀ y₀ y₁ t, hV.cSegment_mem x₀.property y₀.property y₁.property ht⟩,
+  refine ⟨⟨cSegment c V x₀ y₀ y₁ t, hV.cSegment_mem (mem_singleton _) y₀.property y₁.property ht⟩,
     (mk_mem_cSuperdifferential_iff_forall_sub_le hb).2 fun x ↦ ?_,
-    hV.neg_fderiv_cSegment x₀.property y₀.property y₁.property ht⟩
+    hV.neg_fderiv_cSegment (mem_singleton _) y₀.property y₁.property ht⟩
   have hL := satisfiesLoeperMaximumPrinciple_iff.1 h x₀ x₀.property y₀ y₀.property y₁
-    y₁.property ((hV.convex x₀.property).segment_subset (mem_image_of_mem _ y₀.property)
+    y₁.property ((hV.convex (mem_singleton _)).segment_subset (mem_image_of_mem _ y₀.property)
     (mem_image_of_mem _ y₁.property)) x x.property t ht
   have h₀x := h₀ x
   have h₁x := h₁ x
@@ -175,13 +175,13 @@ theorem SatisfiesLoeperMaximumPrinciple.convex_image_cSuperdifferential
     linarith
 
 /-- **Loeper's maximum principle makes `c`-subdifferentials preconnected** (De Philippis–Figalli
-survey, Theorem 4.6, (iii) ⇒ (i), arXiv p. 38). If `V` is `c`-convex with respect to `U`, the cost
-satisfies Loeper's maximum principle on `U × V`, is twisted on `V` at `x₀ ∈ U`, and `cExp c V x₀`
-is continuous on the momentum image of `V`, then for every potential `φ` on `U` the
+survey, Theorem 4.6, (iii) ⇒ (i), arXiv p. 38). Let `x₀ ∈ U`. If `V` is `c`-convex with respect to
+`{x₀}`, the cost satisfies Loeper's maximum principle on `U × V` and is twisted on `V` at `x₀`, and
+`cExp c V x₀` is continuous on the momentum image of `V`, then for every potential `φ` on `U` the
 `c`-superdifferential of `φ` at `x₀` is preconnected. -/
 theorem SatisfiesLoeperMaximumPrinciple.isPreconnected_cSuperdifferential [TopologicalSpace Y]
-    (h : SatisfiesLoeperMaximumPrinciple c U V) (hVc : IsCConvexSet c U V) (φ : U → EReal)
-    (x₀ : U) (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x₀) V)
+    (h : SatisfiesLoeperMaximumPrinciple c U V) (x₀ : U) (hVc : IsCConvexSet c {x₀.val} V)
+    (φ : U → EReal) (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x₀) V)
     (hcont : ContinuousOn (cExp c V x₀) ((fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x₀) '' V)) :
     IsPreconnected {y : V | (x₀, y) ∈ cSuperdifferential (fun z : U × V ↦ c (z.1, z.2)) φ} := by
   rw [← Topology.IsInducing.subtypeVal.isPreconnected_image]
@@ -191,7 +191,7 @@ theorem SatisfiesLoeperMaximumPrinciple.isPreconnected_cSuperdifferential [Topol
     rw [image_image]
     exact image_congr fun y _ ↦ (cExp_neg_fderiv htw y.property).symm
   rw [hS]
-  refine (h.convex_image_cSuperdifferential hVc φ x₀).isPreconnected.image _ (hcont.mono ?_)
+  refine (h.convex_image_cSuperdifferential x₀ hVc φ).isPreconnected.image _ (hcont.mono ?_)
   rintro _ ⟨y, -, rfl⟩
   exact mem_image_of_mem _ y.property
 
@@ -279,13 +279,14 @@ theorem satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential [To
 
 /-- **Loeper's maximum principle identifies `c`-subdifferentials with Fréchet subdifferentials**
 (De Philippis–Figalli survey, Theorem 4.6, (iii) ⇒ (ii), arXiv p. 38). Let `E` be
-finite-dimensional, `Y` a topological space, `U ∈ 𝓝 x₀`, `V ⊆ Y` `c`-convex with respect to `U`,
+finite-dimensional, `Y` a topological space, `U ∈ 𝓝 x₀`, `V ⊆ Y` `c`-convex with respect to `{x₀}`,
 and `c` a cost satisfying Loeper's maximum principle on `U × V`. Assume `K ⊆ V` is compact, each
-`y ↦ c (z, y)` (`z ∈ U`) is continuous on `K`, each `c (·, y)` is differentiable at `x₀` (for
-`y ∈ V`) and near `x₀` (for `y ∈ K`), and `(x', y) ↦ Dₓ c (x', y)` is continuous within
-`univ ×ˢ K` at every `(x₀, y)` (`y ∈ K`). If `ψ = -φ` is `c`-convex with respect to `K`, then the
-momenta `-Dₓ c (x₀, y)` of the points `y` of the `c`-subdifferential of `ψ` at `x₀` (for the cost
-restricted to `U × V`) equal the Fréchet subdifferential of `ψ` at `x₀`.
+`y ↦ c (z, y)` (`z ∈ U`) is continuous on `K`, each `c (·, y)` (`y ∈ V`) is differentiable at `x₀`,
+the functions `c (·, y)`, `y ∈ K`, are all differentiable on one neighbourhood of `x₀`, independent
+of `y`, and `(x', y) ↦ Dₓ c (x', y)` is continuous within `univ ×ˢ K` at every `(x₀, y)`
+(`y ∈ K`). If `ψ = -φ` is `c`-convex with respect to `K`, then the momenta `-Dₓ c (x₀, y)` of the
+points `y` of the `c`-subdifferential of `ψ` at `x₀` (for the cost restricted to `U × V`) equal the
+Fréchet subdifferential of `ψ` at `x₀`.
 
 The compactness of `K` cannot be dropped: for `c (x, y) = -x * y` on `U = V = (-1, 1)`, which
 satisfies all the other hypotheses, `ψ = |·|` is `c`-convex with respect to `V`, its Fréchet
@@ -293,8 +294,8 @@ subdifferential at `1 / 2` is `{1}`, while its `c`-subdifferential there is empt
 `1` is not a point of `V`. -/
 theorem SatisfiesLoeperMaximumPrinciple.image_cSuperdifferential_eq_frechetSubdifferential
     [FiniteDimensional ℝ E] [TopologicalSpace Y] (h : SatisfiesLoeperMaximumPrinciple c U V)
-    (hVc : IsCConvexSet c U V) {K : Set Y} (hK : IsCompact K) (hKV : K ⊆ V) {φ : E → ℝ}
-    (hφ : IsCConcave (fun z : U × K ↦ c (z.1, z.2)) fun x : U ↦ (φ x : EReal)) (x₀ : U)
+    (x₀ : U) (hVc : IsCConvexSet c {x₀.val} V) {K : Set Y} (hK : IsCompact K) (hKV : K ⊆ V)
+    {φ : E → ℝ} (hφ : IsCConcave (fun z : U × K ↦ c (z.1, z.2)) fun x : U ↦ (φ x : EReal))
     (hU : U ∈ 𝓝 x₀.val) (hc_cont : ∀ z ∈ U, ContinuousOn (fun y ↦ c (z, y)) K)
     (hc_diff_V : ∀ y ∈ V, DifferentiableAt ℝ (fun w ↦ c (w, y)) x₀)
     (hc_diff_K : ∀ᶠ x' in 𝓝 x₀.val, ∀ y ∈ K, DifferentiableAt ℝ (fun w ↦ c (w, y)) x')
@@ -322,7 +323,7 @@ theorem SatisfiesLoeperMaximumPrinciple.image_cSuperdifferential_eq_frechetSubdi
     ext q
     simp only [mem_image, Set.mem_neg, neg_eq_iff_eq_neg, neg_neg]
   have hconv : Convex ℝ ((fun y : V ↦ fderiv ℝ (fun x ↦ c (x, y)) x₀) '' S) :=
-    hneg ▸ (h.convex_image_cSuperdifferential hVc (fun x : U ↦ (φ x : EReal)) x₀).neg
+    hneg ▸ (h.convex_image_cSuperdifferential x₀ hVc fun x : U ↦ (φ x : EReal)).neg
   have hsub : (fun y ↦ fderiv ℝ (fun x ↦ c (x, y)) x₀) ''
       {y ∈ K | ∀ z ∈ U, φ z - c (z, y) ≤ φ x₀ - c (x₀, y)} ⊆
       (fun y : V ↦ fderiv ℝ (fun x ↦ c (x, y)) x₀) '' S := by
@@ -344,17 +345,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
   [NormedSpace ℝ F] {c : E × F → ℝ} {U : Set E} {V : Set F}
 
 /-- **Loeper's theorem** (De Philippis–Figalli survey, Theorem 4.6, arXiv p. 38). Let `E` be a
-finite-dimensional real normed space, `F` a Banach space, `U ⊆ E` and `V ⊆ F` open, and `c` a cost
-of class `C⁴` on `U × V`, twisted and nondegenerate in both variables (the survey's (C0)–(C3)), with
-`V` `c`-convex with respect to `U` and `U` `c*`-convex with respect to `V`. Writing the survey's
+finite-dimensional real normed space, `F` a real normed space, `U ⊆ E` and `V ⊆ F` open, and `c` a
+cost of class `C⁴` on `U × V`, twisted in both variables and nondegenerate (the survey's (C0)–(C3)),
+with `V` `c`-convex with respect to `U` and `U` `c*`-convex with respect to `V`. Nondegeneracy asks
+that the derivative of `y ↦ Dₓ c (x, y)` be invertible; since `E` is finite-dimensional, this makes
+`F` finite-dimensional and the derivative of `x ↦ D_y c (x, y)` invertible. Writing the survey's
 `c`-convex functions `ψ` on `U` as `-φ` for `φ` `c`-concave for the cost restricted to `U × V`,
 and their `c`-subdifferentials `∂ᶜψ(x₀)` as the fibres at `x₀` of `TauCeti.cSuperdifferential`, the
 following are equivalent:
 
 1. (i) every `c`-subdifferential `∂ᶜψ(x₀)` of a `c`-convex `ψ` is preconnected;
 2. (ii) for every `ψ` that is `c`-convex with respect to a compact set `K ⊆ V` of targets and every
-   `x₀ ∈ U`, the momenta `(c-exp_{x₀})⁻¹ (∂ᶜψ(x₀))` form a convex set, equal to the Fréchet
-   subdifferential of `ψ` at `x₀`;
+   `x₀ ∈ U`, the momenta `-Dₓ c (x₀, y)` of the points `y ∈ ∂ᶜψ(x₀)` form a convex set, equal to the
+   Fréchet subdifferential of `ψ` at `x₀`;
 3. (iii) Loeper's maximum principle (4.12);
 4. (iv) the weak Ma–Trudinger–Wang condition (A3w), (4.13).
 
@@ -363,14 +366,12 @@ For counterexamples showing the necessity of these hypotheses, see
 `SatisfiesLoeperMaximumPrinciple.image_cSuperdifferential_eq_frechetSubdifferential` (for compact
 `K`, and for the empty subdifferential behind preconnectedness), and the module docstring of
 `TauCeti.MeasureTheory.OptimalTransport.Twist.Loeper.Sufficiency` (for `U` `c*`-convex). -/
-theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] [CompleteSpace F]
-    (hU : IsOpen U) (hV : IsOpen V) (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
+theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] (hU : IsOpen U)
+    (hV : IsOpen V) (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
     (htw' : ∀ y ∈ V, InjOn (fun x ↦ fderiv ℝ (fun y' ↦ c (x, y')) y) U)
     (hnd : ∀ x ∈ U, ∀ y ∈ V,
       (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
-    (hnd' : ∀ x ∈ U, ∀ y ∈ V,
-      (fderiv ℝ (fun x' ↦ fderiv ℝ (fun y' ↦ c (x', y')) y) x).IsInvertible)
     (hVU : IsCConvexSet c U V) (hUV : IsCConvexSet (fun z ↦ c z.swap) V U) :
     List.TFAE [
       ∀ φ : U → EReal, IsCConcave (fun z : U × V ↦ c (z.1, z.2)) φ → ∀ x₀ : U,
@@ -391,19 +392,21 @@ theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] [Complete
       DifferentiableAt ℝ (fun x' ↦ c (x', y)) x :=
     ((hc₁.contDiffAt ((hU.prod hV).mem_nhds ⟨hx, hy⟩)).differentiableAt one_ne_zero).comp x
       (differentiableAt_id.prodMk (differentiableAt_const y))
-  have hderiv := hc₁.continuousOn_fderiv_slice_left (hU.prod hV)
+  have hderiv := (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hc₁)
+    (hU.prod hV)).continuousOn
   tfae_have 1 → 3 := satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential hU hdiff
     (fun x hx ↦ hderiv.comp (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨hx, hy⟩) htw
   tfae_have 3 → 1 := fun h φ _ x₀ ↦
-    h.isPreconnected_cSuperdifferential hVU φ x₀ (htw x₀ x₀.property) fun _ ⟨y, hy, hyEq⟩ ↦ by
+    h.isPreconnected_cSuperdifferential x₀ (hVU.mono (singleton_subset_iff.2 x₀.property)) φ
+      (htw x₀ x₀.property) fun _ ⟨y, hy, hyEq⟩ ↦ by
       obtain ⟨L, hL⟩ := hnd x₀ x₀.property y hy
       rw [← hyEq]
       exact ((hc₂.contDiffAt ((hU.prod hV).mem_nhds ⟨x₀.property, hy⟩)).hasStrictFDerivAt_cExp
         hL (htw x₀ x₀.property) (hV.mem_nhds hy)).continuousAt.continuousWithinAt
   tfae_have 3 → 2 := fun h K hKV hK φ hφ x₀ ↦
-    ⟨h.convex_image_cSuperdifferential hVU _ x₀,
-      h.image_cSuperdifferential_eq_frechetSubdifferential hVU hK hKV hφ x₀
-        (hU.mem_nhds x₀.property)
+    ⟨h.convex_image_cSuperdifferential x₀ (hVU.mono (singleton_subset_iff.2 x₀.property)) _,
+      h.image_cSuperdifferential_eq_frechetSubdifferential x₀
+        (hVU.mono (singleton_subset_iff.2 x₀.property)) hK hKV hφ (hU.mem_nhds x₀.property)
         (fun z hz ↦ hc₁.continuousOn.comp (continuousOn_const.prodMk continuousOn_id)
           fun y hy ↦ ⟨hz, hKV hy⟩)
         (fun y hy ↦ hdiff x₀ x₀.property y hy)
@@ -414,8 +417,21 @@ theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] [Complete
             (nhdsWithin_le_nhds (hV.mem_nhds (hKV hy)))⟩
   tfae_have 2 → 3 := fun h ↦ satisfiesLoeperMaximumPrinciple_of_convex_image_cSuperdifferential htw
     fun K hKV hK φ hφ x₀ ↦ (h K hKV hK.isCompact φ hφ x₀).1
-  tfae_have 3 ↔ 4 :=
-    satisfiesLoeperMaximumPrinciple_iff_satisfiesWeakMTW hU hV hc htw htw' hnd hnd' hUV
+  tfae_have 3 ↔ 4 := by
+    rcases (U ×ˢ V).eq_empty_or_nonempty with h0 | ⟨⟨x, y⟩, hx, hy⟩
+    · have h0' (x : E) (hx : x ∈ U) (y : F) (hy : y ∈ V) : False :=
+        (h0 ▸ mk_mem_prod hx hy : (x, y) ∈ (∅ : Set (E × F)))
+      exact iff_of_true
+        (satisfiesLoeperMaximumPrinciple_iff.2 fun x hx y hy ↦ (h0' x hx y hy).elim)
+        (satisfiesWeakMTW_iff.2 fun x hx y hy ↦ (h0' x hx y (interior_subset hy)).elim)
+    -- Nondegeneracy makes `F` complete and gives nondegeneracy in the other variable.
+    obtain ⟨L, -⟩ := hnd x hx y hy
+    have : CompleteSpace F :=
+      (L.isUniformEmbedding.completeSpace_congr L.surjective).2 inferInstance
+    exact satisfiesLoeperMaximumPrinciple_iff_satisfiesWeakMTW hU hV hc htw htw' hnd
+      (fun x hx y hy ↦ (hasFDerivAt_spatialFDeriv (𝕜 := ℝ) (by
+        simpa using hc₂.contDiffAt ((hU.prod hV).mem_nhds ⟨hx, hy⟩))).fderiv ▸
+          (hnd x hx y hy).flip) hUV
   tfae_finish
 
 end Loeper

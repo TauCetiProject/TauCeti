@@ -38,6 +38,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 * `ContinuousLinearMap.IsInvertible.det_ne_zero`,
   `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
   finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
+* `ContinuousLinearMap.IsInvertible.flip`: the flip of an invertible map from a normed space onto
+  the dual of a finite-dimensional space is invertible.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
@@ -203,6 +205,27 @@ theorem isInvertible_iff_det_ne_zero {A : V →L[𝕜] V} : A.IsInvertible ↔ A
   have := FiniteDimensional.completeSpace 𝕜 V
   exact isInvertible_iff_isUnit.2 <| isUnit_iff_isUnit_toLinearMap.2 <|
     (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
+
+/-- **The flip of an invertible pairing is invertible.** If `B : W →L[𝕜] StrongDual 𝕜 V` is
+invertible and `V` is finite-dimensional, then so is the transposed map
+`B.flip : V →L[𝕜] StrongDual 𝕜 W`. -/
+theorem IsInvertible.flip {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {B : W →L[𝕜] StrongDual 𝕜 V} (hB : B.IsInvertible) : B.flip.IsInvertible := by
+  obtain ⟨L, rfl⟩ := hB
+  have hV : Module.finrank 𝕜 (StrongDual 𝕜 V) = Module.finrank 𝕜 V :=
+    (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := V) (F' := 𝕜)).finrank_eq.symm.trans
+      Subspace.dual_finrank_eq
+  have : FiniteDimensional 𝕜 W := L.symm.toLinearEquiv.finiteDimensional
+  have hW : Module.finrank 𝕜 (StrongDual 𝕜 W) = Module.finrank 𝕜 W :=
+    (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := W) (F' := 𝕜)).finrank_eq.symm.trans
+      Subspace.dual_finrank_eq
+  have hinj : Function.Injective (L : W →L[𝕜] StrongDual 𝕜 V).flip := by
+    refine (injective_iff_map_eq_zero _).2 fun x hx ↦
+      (Module.forall_dual_apply_eq_zero_iff 𝕜 x).1 fun φ ↦ ?_
+    simpa using DFunLike.congr_fun hx (L.symm (LinearMap.toContinuousLinearMap φ))
+  exact ⟨(LinearEquiv.ofInjectiveOfFinrankEq _ hinj
+    (hV.symm.trans (L.toLinearEquiv.finrank_eq.symm.trans hW.symm))).toContinuousLinearEquiv,
+    by ext; rfl⟩
 
 /-- On continuous linear maps out of a finite-dimensional space, postcomposition with a
 continuous linear map of dense range has dense range: each `T : V →L[𝕜] E` is approximated in

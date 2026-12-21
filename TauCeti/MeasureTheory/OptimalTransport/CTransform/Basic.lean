@@ -771,8 +771,9 @@ theorem IsCConcave.of_comp_right {Y' : Type*} (f : Y' → Y) {φ : X → EReal}
 /-- A target potential that is `c`-concave for the pulled-back cost `fun z ↦ c (f z.1, z.2)` along
 any map `f : X' → X` is `c`-concave for `c`. -/
 theorem IsCConcaveSymm.of_comp_left {X' : Type*} (f : X' → X) {ψ : Y → EReal}
-    (hψ : IsCConcaveSymm (fun z : X' × Y ↦ c (f z.1, z.2)) ψ) : IsCConcaveSymm c ψ :=
-  IsCConcave.of_comp_right (c := fun p : Y × X ↦ c (p.2, p.1)) f hψ
+    (hψ : IsCConcaveSymm (fun z : X' × Y ↦ c (f z.1, z.2)) ψ) : IsCConcaveSymm c ψ := by
+  rw [isCConcaveSymm_iff_isCConcave] at hψ ⊢
+  exact hψ.of_comp_right (c := fun p : Y × X ↦ c (p.2, p.1)) f
 
 /-- **Approximate contact points of a `c`-concave potential.** If a real potential `φ` is
 `c`-concave, then at every `x` and for every `ε > 0`, some `y` makes `φ - c (·, y)` maximal at `x`

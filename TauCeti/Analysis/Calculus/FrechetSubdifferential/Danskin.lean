@@ -28,9 +28,10 @@ superdifferential `D⁺φ(x)` in terms of the derivatives `Dₓ c (x, y)` at exa
   the derivatives `Dₓ c (x, y)` of the contact points `y ∈ K`
   (`TauCeti.exists_mem_forall_sub_le_and_fderiv_apply_le_of_finite`,
   `TauCeti.frechetSuperdifferential_subset_convexHull_of_finite`);
-* specializing to a compact set `K ⊆ Y` where each `c (·, y)` (`y ∈ K`) is differentiable near `x`
-  and `(x', y) ↦ Dₓ c (x', y)` is continuous within `univ ×ˢ K` at every `(x, y)` (`y ∈ K`), the
-  uniform first-order expansion follows from `TauCeti.isLittleO_sub_sub_fderiv_slice_left`, yielding
+* specializing to a compact set `K ⊆ Y` where the functions `c (·, y)`, `y ∈ K`, are all
+  differentiable on one neighbourhood of `x`, independent of `y`, and `(x', y) ↦ Dₓ c (x', y)` is
+  continuous within `univ ×ˢ K` at every `(x, y)` (`y ∈ K`), the uniform first-order expansion
+  follows from `TauCeti.isLittleO_sub_sub_fderiv_slice_left`, yielding
   the directional inequality (`TauCeti.exists_mem_forall_sub_le_and_fderiv_apply_le`) and, when `E`
   is finite-dimensional, the convex-hull inclusion
   (`TauCeti.frechetSuperdifferential_subset_convexHull`).
@@ -244,10 +245,11 @@ variable [TopologicalSpace Y]
 
 /-- **Directional Danskin inequality for a compact parameter set.** Let `U ∈ 𝓝 x` and `K ⊆ Y` a
 compact set in a topological space such that each `y ↦ c (z, y)` (`z ∈ U`) is continuous on `K`,
-each `c (·, y)` (`y ∈ K`) is differentiable near `x`, and `(x', y) ↦ Dₓ c (x', y)` is continuous
-within `univ ×ˢ K` at every `(x, y)` (`y ∈ K`). If `φ : E → ℝ` has approximate contact points in
-`K` at every point of `U` and `P ∈ D⁺φ(x)`, then in every direction `v` some exact contact point
-`y ∈ K` at `x` satisfies `Dₓ c (x, y) v ≤ P v`. -/
+the functions `c (·, y)`, `y ∈ K`, are all differentiable on one neighbourhood of `x`, independent
+of `y`, and `(x', y) ↦ Dₓ c (x', y)` is continuous within `univ ×ˢ K` at every `(x, y)` (`y ∈ K`).
+If `φ : E → ℝ` has approximate contact points in `K` at every point of `U` and `P ∈ D⁺φ(x)`, then
+in every direction `v` some exact contact point `y ∈ K` at `x` satisfies
+`Dₓ c (x, y) v ≤ P v`. -/
 theorem exists_mem_forall_sub_le_and_fderiv_apply_le {x : E} (hU : U ∈ 𝓝 x) {K : Set Y}
     (hK : IsCompact K) (hc_cont : ∀ z ∈ U, ContinuousOn (fun y ↦ c (z, y)) K)
     (hc_diff : ∀ᶠ x' in 𝓝 x, ∀ y ∈ K, DifferentiableAt ℝ (fun w ↦ c (w, y)) x')
@@ -266,10 +268,11 @@ theorem exists_mem_forall_sub_le_and_fderiv_apply_le {x : E} (hU : U ∈ 𝓝 x)
 
 /-- **Danskin's convex-hull bound for a compact parameter set.** Let `E` be finite-dimensional,
 `U ∈ 𝓝 x`, and `K ⊆ Y` compact in a topological space such that each `y ↦ c (z, y)` (`z ∈ U`) is
-continuous on `K`, each `c (·, y)` (`y ∈ K`) is differentiable near `x`, and
-`(x', y) ↦ Dₓ c (x', y)` is continuous within `univ ×ˢ K` at every `(x, y)` (`y ∈ K`). If
-`φ : E → ℝ` has approximate contact points in `K` at every point of `U`, then `D⁺φ(x)` lies in
-the convex hull of the derivatives `Dₓ c (x, y)` of the contact points `y ∈ K` of `φ` at `x`. -/
+continuous on `K`, the functions `c (·, y)`, `y ∈ K`, are all differentiable on one neighbourhood of
+`x`, independent of `y`, and `(x', y) ↦ Dₓ c (x', y)` is continuous within `univ ×ˢ K` at every
+`(x, y)` (`y ∈ K`). If `φ : E → ℝ` has approximate contact points in `K` at every point of `U`, then
+`D⁺φ(x)` lies in the convex hull of the derivatives `Dₓ c (x, y)` of the contact points `y ∈ K` of
+`φ` at `x`. -/
 theorem frechetSuperdifferential_subset_convexHull [FiniteDimensional ℝ E] {x : E} (hU : U ∈ 𝓝 x)
     {K : Set Y} (hK : IsCompact K) (hc_cont : ∀ z ∈ U, ContinuousOn (fun y ↦ c (z, y)) K)
     (hc_diff : ∀ᶠ x' in 𝓝 x, ∀ y ∈ K, DifferentiableAt ℝ (fun w ↦ c (w, y)) x')
