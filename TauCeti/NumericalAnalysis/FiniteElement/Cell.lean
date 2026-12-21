@@ -9,7 +9,8 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
-public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -507,6 +508,17 @@ theorem memLp_hausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
     isFiniteMeasure_restrict.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
   exact (hf.memLp_top_restrict_of_subset_isCompact K.isCompact_closedInterior
     K.isClosed_closedInterior.measurableSet Subset.rfl).mono_exponent le_top
+
+/-- A continuous function on a closed simplex is integrable for the normalized Hausdorff
+measure in the simplex dimension, in particular for surface measure on a facet. -/
+theorem integrableOn_closedInterior_euclideanHausdorffMeasure {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior) :
+    IntegrableOn f K.closedInterior μHE[n] := by
+  rw [IntegrableOn, Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
+  exact (memLp_one_iff_integrable.mp
+    (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf 1)).smul_measure_nnreal
 
 end Measure
 
