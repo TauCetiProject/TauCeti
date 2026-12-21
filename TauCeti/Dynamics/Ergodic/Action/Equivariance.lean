@@ -16,13 +16,13 @@ import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 
 /-!
-# Exact covariance on a conull set
+# Exact equivariance on a conull set
 
-`exists_ae_ae_covariant` gives a single function that recovers the translated
+`exists_ae_ae_equivariant` gives a single function that recovers the translated
 component law for `μ`-almost every point and `m`-almost every element of `K`.
 Here `m` can be any s-finite measure on the group `K` that normalizes the action.
 
-For nonzero left-invariant `m`, `exists_conull_covariant` gives one conull set.
+For nonzero left-invariant `m`, `exists_conull_equivariant` gives one conull set.
 If `x` and `k • x` belong to this set, their component laws are related by
 translation by `k`. This holds for every `k`.
 
@@ -33,7 +33,7 @@ The second uses preservation of the measure class under right translation.
 
 ## References
 
-The covariance of the component laws is used in the
+The equivariance of the component laws is used in the
 opposite leaf argument of G. A. Margulis and G. M. Tomanov, *Invariant measures for actions
 of unipotent groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
 -/
@@ -84,7 +84,7 @@ include h
 
 /-- A single selector recovers the translates of almost every component
 for almost all elements of the normalizing group. -/
-theorem exists_ae_ae_covariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
+theorem exists_ae_ae_equivariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
     (m : Measure K) [SFinite m] :
     ∃ F : X → Measure X, ∀ᵐ x ∂μ, ∀ᵐ k ∂m,
       F (k • x) = (actionComponentKernel U μ x).map (k • ·) := by
@@ -116,14 +116,14 @@ theorem exists_ae_ae_covariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvari
     (D.ergodicSMul_of_dense (μ := ν.map (k • ·)) hd)
     ((measurableEmbedding_const_smul k).ae_map_iff.mpr hsν))
 
-/-- The component map is covariant whenever both points lie in a single
+/-- The component map is equivariant whenever both points lie in a single
 conull set. The exceptional set is independent of the group element. -/
-theorem exists_conull_covariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
+theorem exists_conull_equivariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
     [MeasurableMul₂ K] [MeasurableInv K] (m : Measure K) [SFinite m] [NeZero m]
     [m.IsMulLeftInvariant] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k : K, k • x ∈ Q →
       (actionComponentKernel U μ x).map (k • ·) = actionComponentKernel U μ (k • x) := by
-  obtain ⟨F, hF⟩ := h.exists_ae_ae_covariant μ m
+  obtain ⟨F, hF⟩ := h.exists_ae_ae_equivariant μ m
   refine ⟨{x | ∀ᵐ b ∂m, F (b • x) = (actionComponentKernel U μ x).map (b • ·)},
     hF, fun x hx k hk ↦ ?_⟩
   simp only [mem_ofPred_eq] at hx hk

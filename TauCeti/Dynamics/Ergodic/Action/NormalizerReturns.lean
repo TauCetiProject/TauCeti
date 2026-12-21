@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.Covariance
+public import TauCeti.Dynamics.Ergodic.Action.Equivariance
 public import TauCeti.MeasureTheory.Group.TranslationStabilizer
 import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.MeasureTheory.Measure.Haar.Basic
@@ -41,7 +41,7 @@ include hU
 /-- On a conull set `Q`, if `k` normalizes `U` and `x, k • x ∈ Q`, the component at
 `k • x` is the image under `k` of the component at `x`. The points can belong to
 different ergodic components. -/
-theorem exists_conull_normalizer_covariant [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] :
+theorem exists_conull_normalizer_equivariant [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k ∈ Subgroup.normalizer (U : Set G),
       k • x ∈ Q → (actionComponentKernel U μ x).map (k • ·) =
         actionComponentKernel U μ (k • x) := by
@@ -53,7 +53,7 @@ theorem exists_conull_normalizer_covariant [IsFiniteMeasure μ] [SMulInvariantMe
   have : SecondCountableTopology U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have : SecondCountableTopology K := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have h : NormalizesAction U K X := .of_le_normalizer le_rfl
-  obtain ⟨Q, hQ, he⟩ := h.exists_conull_covariant μ (Measure.haar : Measure K)
+  obtain ⟨Q, hQ, he⟩ := h.exists_conull_equivariant μ (Measure.haar : Measure K)
   exact ⟨Q, hQ, fun x hx k hk ↦ he x hx ⟨k, hk⟩⟩
 
 /-- For an ergodic probability, every return to the conull set by a
@@ -61,7 +61,7 @@ normalizing element is a symmetry of the probability. -/
 theorem exists_conull_forall_mem_smulStabilizer [IsProbabilityMeasure μ] [ErgodicSMul U X μ] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k ∈ Subgroup.normalizer (U : Set G),
       k • x ∈ Q → k ∈ μ.smulStabilizer G := by
-  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_covariant μ
+  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_equivariant μ
   refine ⟨{x ∈ Q | actionComponentKernel U μ x = μ},
     hQ.and (ErgodicSMul.ae_actionComponentKernel_eq (M := U) inferInstance), fun x hx k hk hy ↦ ?_⟩
   have h := he x hx.1 k hk hy.1

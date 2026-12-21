@@ -67,7 +67,7 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
   symm
   have := h.invariant x hx
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
-    (h.covariant x hx u.val (Subgroup.le_normalizer u.property) hu)
+    (h.equivariant x hx u.val (Subgroup.le_normalizer u.property) hu)
 
 /-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
 theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
@@ -117,7 +117,7 @@ theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X] (hm : Matched U 
   let L := (actionComponentKernel U μ x).smulStabilizer G
   have hU : U ≤ L := Measure.le_smulStabilizer_iff.mpr (h.invariant x hx)
   have hn := Subgroup.le_normalizer (H := U)
-  have hm := h.covariant z hz _ (Subgroup.mul_mem _
+  have hm := h.equivariant z hz _ (Subgroup.mul_mem _
     (Subgroup.mul_mem _ (Subgroup.inv_mem _ (hn v.property)) hb) (hn u.property)) hy
   rw [← he, ← he'] at hm
   exact (L.mul_mem_cancel_left (L.inv_mem (hU v.property))).mp

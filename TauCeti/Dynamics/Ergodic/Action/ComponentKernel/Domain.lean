@@ -42,7 +42,7 @@ structure IsComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure �
     (C : Set X) : Prop where
   compact : IsCompact C
   invariant : ∀ x ∈ C, SMulInvariantMeasure U X (actionComponentKernel U μ x)
-  covariant : ∀ x ∈ C, ∀ g ∈ Subgroup.normalizer (U : Set G),
+  equivariant : ∀ x ∈ C, ∀ g ∈ Subgroup.normalizer (U : Set G),
     g • x ∈ C → (actionComponentKernel U μ x).map (g • ·) = actionComponentKernel U μ (g • x)
   closed : IsClosed {p : X × X | p.1 ∈ C ∧ p.2 ∈ C ∧
     actionComponentKernel U μ p.1 = actionComponentKernel U μ p.2}
@@ -56,7 +56,7 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 theorem _root_.IsClosed.exists_isComponentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
     [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ C : Set X, IsComponentDomain U μ C ∧ μ Cᶜ < ε := by
-  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_covariant μ
+  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_equivariant μ
   have : SecondCountableTopology U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have hi := ae_ergodicSMul_actionComponentKernel_of_continuousSMul (G := U) (μ := μ)
   let κ := actionComponentKernel U μ
