@@ -91,8 +91,9 @@ theorem _root_.Maximal.mem_of_isMonotoneSet_of_tendsto {E : Type*} [SeminormedAd
   have hx' : Tendsto (fun n ↦ toWeakSpace ℝ E (x n - q.1)) atTop
       (𝓝 (toWeakSpace ℝ E (z - q.1))) := by
     simpa only [map_sub] using hx.sub_const (toWeakSpace ℝ E q.1)
-  exact ge_of_tendsto' (hx'.inner_of_toWeakSpace (hu.sub_const q.2)) fun n ↦
-    hΓ.prop.nonneg (hmem n) hq
+  rw [innerₗ_apply_apply]
+  exact ge_of_tendsto' (hx'.inner_of_toWeakSpace (hu.sub_const q.2)) fun n ↦ by
+    simpa only [innerₗ_apply_apply] using hΓ.prop.nonneg (hmem n) hq
 
 /-- Fenchel–Rockafellar duality for the Fitzpatrick function `f` of a maximal monotone `Γ` and
 `g (y, v) = (‖y‖² + ‖v‖²) / 2`: since `f + g ≥ 0`, some continuous linear functional `φ` on
