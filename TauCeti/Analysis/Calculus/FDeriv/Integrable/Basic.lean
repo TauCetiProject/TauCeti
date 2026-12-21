@@ -67,6 +67,8 @@ have integrable squared norm for any measure finite on compact sets.
   cutting off to the points `x` with `G x` in a set `K` containing the topological support of `f`.
 * `MeasureTheory.LocallyIntegrable.integrable_fderiv_smul`: for `φ` of class `C¹` with compact
   support and a locally integrable `g`, the map `x ↦ fderiv 𝕜 φ x v • g x` is integrable.
+* `MeasureTheory.IntegrableOn.integrable_fderiv_smul_of_tsupport`: the same when `g` is
+  integrable only on the support of `φ`.
 * `TauCeti.integrable_cutoff_fderiv_sq_mul_norm_sq`,
   `TauCeti.integrable_norm_fderiv_sq_add`, `TauCeti.integrable_cutoff_sq_mul_norm_fderiv_sq`,
   `TauCeti.integrable_mul_norm_defect_sq`: integrability of the derivative energy densities
@@ -132,15 +134,23 @@ theorem integrable_fderiv_apply_of_tsupport_subset {α : Type*} [MeasurableSpace
       · simp [hxK]
       · simp [hxK, fderiv_of_notMem_tsupport 𝕜 fun h ↦ hxK (hfK h)])
 
+/-- The directional derivative of a compactly supported `C¹` scalar function scales a map
+integrably when the map is integrable on the topological support of the scalar function. -/
+theorem _root_.MeasureTheory.IntegrableOn.integrable_fderiv_smul_of_tsupport [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} {g : E → F} {φ : E → 𝕜}
+    (hg : IntegrableOn g (tsupport φ) μ) (hφ : ContDiff 𝕜 1 φ) (hφc : HasCompactSupport φ)
+    (v : E) : Integrable (fun x ↦ fderiv 𝕜 φ x v • g x) μ :=
+  hg.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport
+    ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
+    (hφc.fderiv_apply (𝕜 := 𝕜) v) (tsupport_fderiv_apply_subset 𝕜 v)
+
 /-- A directional derivative of a scalar `C¹` function with compact support scales a locally
 integrable function to an integrable one. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.integrable_fderiv_smul [MeasurableSpace E]
     [OpensMeasurableSpace E] {μ : Measure E} {g : E → F} (hg : LocallyIntegrable g μ)
     {φ : E → 𝕜} (hφ : ContDiff 𝕜 1 φ) (hφc : HasCompactSupport φ) (v : E) :
     Integrable (fun x ↦ fderiv 𝕜 φ x v • g x) μ :=
-  hg.integrable_smul_left_of_hasCompactSupport
-    ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-    (hφc.fderiv_apply (𝕜 := 𝕜) v)
+  (hg.integrableOn_isCompact hφc).integrable_fderiv_smul_of_tsupport hφ hφc v
 
 section Energy
 

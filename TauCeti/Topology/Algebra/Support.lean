@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -15,13 +15,16 @@ import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Topological support of a translate
+# Topological support
 
 The topological support of a right translate of a function on a topological group, and of a
 function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_eq_preimage`.
+Positive pointwise powers do not enlarge topological support.
 
 ## Main results
 
+* `TauCeti.tsupport_pow_subset`: a positive pointwise power is supported in the topological
+  support of the original function, even when the codomain has nonzero nilpotent elements.
 * `TauCeti.mulTSupport_comp_mul_right`: the topological multiplicative support of
   `fun y => f (y * x)` is the preimage of that of `f` under `(· * x)`, with additive version
   `TauCeti.tsupport_comp_add_right`.
@@ -100,6 +103,11 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 public section
 
 namespace TauCeti
+
+/-- A positive pointwise power does not enlarge topological support. -/
+theorem tsupport_pow_subset {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
+    (f : X → M₀) {n : ℕ} (hn : n ≠ 0) : tsupport (fun x ↦ f x ^ n) ⊆ tsupport f :=
+  tsupport_comp_subset (g := fun r : M₀ ↦ r ^ n) (zero_pow hn) f
 
 variable {X G : Type*} [TopologicalSpace X] [Group X] [SeparatelyContinuousMul X] [One G]
 

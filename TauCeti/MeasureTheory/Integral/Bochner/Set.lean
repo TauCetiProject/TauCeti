@@ -98,6 +98,10 @@ their `L¹` distance.
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
   with a function `g` bounded by `S` on `V ⊆ Ω` is at most `S ∫_Ω |f|`.
+* `MeasureTheory.integral_mono_of_eq_zero_off` and
+  `MeasureTheory.integral_smul_le_const_smul_setIntegral`: comparisons for integrands supported
+  on a measurable set and bounded weights, using almost everywhere
+  comparisons on `s` under the original measure.
 * `MeasureTheory.setLIntegral_enorm_sq_eq_ofReal_setIntegral`: the Lebesgue integral of `‖f‖ₑ ^ 2`
   over `A` is `ofReal` of the Bochner integral of `‖f‖ ^ 2`, and
   `MeasureTheory.setLIntegral_enorm_sq_le_ofReal` the corresponding bound.
@@ -527,6 +531,41 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
   exact hpos.ne' h0
 
 namespace MeasureTheory
+
+section OrderedIntegral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
+  [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] [ClosedIciTopology E]
+
+/-- Compare two full integrals that vanish almost everywhere off the same measurable set.
+Integrability and the almost everywhere comparison need only be checked on that set. -/
+theorem integral_mono_of_eq_zero_off {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {s : Set α} {f g : α → E} (hs : MeasurableSet s) (hf : IntegrableOn f s μ)
+    (hg : IntegrableOn g s μ) (hf₀ : ∀ᵐ x ∂μ, x ∉ s → f x = 0)
+    (hg₀ : ∀ᵐ x ∂μ, x ∉ s → g x = 0) (h : ∀ᵐ x ∂μ, x ∈ s → f x ≤ g x) :
+    (∫ x, f x ∂μ) ≤ ∫ x, g x ∂μ := by
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hf₀,
+    ← setIntegral_eq_integral_of_ae_compl_eq_zero hg₀]
+  exact setIntegral_mono_on_ae hf hg hs h
+
+/-- A weight vanishing almost everywhere off a measurable set and bounded above by `B` bounds
+the weighted integral of a nonnegative density by `B` times its set integral. -/
+theorem integral_smul_le_const_smul_setIntegral {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {w : α → ℝ} {f : α → E} {B : ℝ}
+    (hs : MeasurableSet s) (hw₀ : ∀ᵐ x ∂μ, x ∉ s → w x = 0)
+    (hw : ∀ᵐ x ∂μ, x ∈ s → w x ≤ B)
+    (hf₀ : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ f x) (hf : IntegrableOn f s μ)
+    (hwf : IntegrableOn (fun x ↦ w x • f x) s μ) :
+    (∫ x, w x • f x ∂μ) ≤ B • ∫ x in s, f x ∂μ := by
+  have hz : ∀ᵐ x ∂μ, x ∉ s → w x • f x = 0 :=
+    hw₀.mono fun x hx hs ↦ by rw [hx hs, zero_smul]
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hz,
+    ← integral_smul]
+  exact setIntegral_mono_on_ae hwf (hf.smul B) hs <| by
+    filter_upwards [hw, hf₀] with x hx hn hs
+    exact smul_le_smul_of_nonneg_right (hx hs) (hn hs)
+
+end OrderedIntegral
 
 /-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
 signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
