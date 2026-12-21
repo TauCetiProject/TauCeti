@@ -63,8 +63,9 @@ remainder and the identity, extends to a continuous linear map
 product chart data, the chart norm of order `0` of a finite sum `∑ₖ uₖ ⊠ vₖ` is the norm of
 `∑ₖ uₖ ⊗ vₖ` in the tensor product of the readings of order `0` of the factors
 (`TauCeti.norm_sectionChartReading_zero_of_forall_apply_eq_tmul`), and the bounds of `A` and `B`
-in these readings pass to such sums (`TauCeti.norm_sectionChartReading_zero_le_of_norm_le`). The
-orders `r` and `q` are compared with `0` through the identity of `M × N`, which is why
+in these readings pass to such sums
+(`TauCeti.norm_sectionChartReading_zero_le_of_forall_apply_eq_sum_tmul`). The orders `r` and `q`
+are compared with `0` through the identity of `M × N`, which is why
 `q ≤ 0 ≤ r`: chart data of `M × N` with cutoffs adding up to `1` dominate product data at every
 lower order, and product data with cutoffs adding up to `1` dominate any chart data at every lower
 order (`TauCeti.exists_norm_sectionChartReading_prodEuclidean_le`,
@@ -226,142 +227,6 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_su
 
 end General
 
-/-! ### Comparison of chart data of `M × N` with product data -/
-
-section ProductData
-
-variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
-  [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  {W : N → Type*} [TopologicalSpace (TotalSpace G W)] [∀ y, AddCommGroup (W y)]
-  [∀ y, Module ℂ (W y)] [∀ y, TopologicalSpace (W y)] [FiberBundle G W] [VectorBundle ℂ G W]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
-  {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')] [∀ x, AddCommGroup (V' x)]
-  [∀ x, Module ℂ (V' x)] [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] [VectorBundle ℂ F' V']
-  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
-  {W' : N → Type*} [TopologicalSpace (TotalSpace G' W')] [∀ y, AddCommGroup (W' y)]
-  [∀ y, Module ℂ (W' y)] [∀ y, TopologicalSpace (W' y)] [FiberBundle G' W']
-  [VectorBundle ℂ G' W']
-
-attribute [local instance] prodEuclideanChartedSpace
-
-variable [∀ p, Module ℝ (ExternalTensor ℂ V W p)]
-  [VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)]
-  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)
-    𝓘(ℝ, CoordinateSpace (n + n'))]
-  [∀ p, Module ℝ (ExternalTensor ℂ V' W' p)]
-  [VectorBundle ℝ (ProjectiveTensor ℂ F' G') (ExternalTensor ℂ V' W')]
-  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F' G') (ExternalTensor ℂ V' W')
-    𝓘(ℝ, CoordinateSpace (n + n'))]
-  {κ₀ ι₀ : Type*} [Fintype κ₀] [Fintype ι₀]
-  {c₀ : κ₀ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n'))}
-  {hc₀ : ∀ k, c₀ k ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n + n')) ∞ (M × N)}
-  {ψ₀ : ∀ k, 𝓓(⟨(c₀ k).target, (c₀ k).open_target⟩, ℝ)}
-  {T₀ : κ₀ → Trivialization (ProjectiveTensor ℂ F G) (π _ (ExternalTensor ℂ V W))}
-  [∀ k, MemTrivializationAtlas (T₀ k)]
-  {ρ₀ : κ₀ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
-  {hρ₀ : ∀ k, tsupport (ρ₀ k) ⊆ (T₀ k).baseSet} {b₀ : Module.Basis ι₀ ℂ (ProjectiveTensor ℂ F G)}
-  {κ₁ ι₁ : Type*} [Fintype κ₁] [Fintype ι₁]
-  {c₁ : κ₁ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n'))}
-  {hc₁ : ∀ k, c₁ k ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n + n')) ∞ (M × N)}
-  {ψ₁ : ∀ k, 𝓓(⟨(c₁ k).target, (c₁ k).open_target⟩, ℝ)}
-  {T₁ : κ₁ → Trivialization (ProjectiveTensor ℂ F' G') (π _ (ExternalTensor ℂ V' W'))}
-  [∀ k, MemTrivializationAtlas (T₁ k)]
-  {ρ₁ : κ₁ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
-  {hρ₁ : ∀ k, tsupport (ρ₁ k) ⊆ (T₁ k).baseSet} {b₁ : Module.Basis ι₁ ℂ (ProjectiveTensor ℂ F' G')}
-
-variable (hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀) in
-/-- **Product chart data are dominated by chart data of `M × N`.** Read the sections of `V ⊠ W`
-over `M × N` with chart data whose cutoffs add up to `1` and frame cutoffs equal to `1` over them.
-For `p ≤ r`, the chart norm of order `p` in the product data built from any chart data of `V` and
-`W` is bounded by a constant times the chart norm of order `r` in the given data. -/
-theorem exists_norm_sectionChartReading_prodEuclidean_le
-    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
-    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) {p r : ℝ} (hpr : p ≤ r)
-    {ι ι' κ κ' : Type*} [Fintype ι] [Fintype ι'] [Fintype κ] [Fintype κ']
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (t : ι → Trivialization F (π F V))
-    [∀ i, MemTrivializationAtlas (t i)] (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ F)
-    {e' : ι' → OpenPartialHomeomorph N (CoordinateSpace n')}
-    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
-    (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)) (t' : ι' → Trivialization G (π G W))
-    [∀ j, MemTrivializationAtlas (t' j)] (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n'), N; ℝ⟯)
-    (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet) (b' : Module.Basis κ' ℂ G) :
-    ∃ C, ∀ σ, ‖sectionChartReading (fun ij : ι × ι' ↦
-        OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
-      (fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
-      (fun ij ↦ (t ij.1).externalTensor ℂ (t' ij.2))
-      (fun ij ↦ (ρ ij.1).prodEuclideanMul (χ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') p σ‖ ≤
-      C * ‖sectionChartReading hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ‖ := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
-  obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_apply_le (t := T₀) (hρ := hρ₀) (b := b₀)
-    (he' := fun ij : ι × ι' ↦
-      OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
-    (φ := fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
-    (t' := fun ij ↦ (t ij.1).externalTensor ℂ (t' ij.2))
-    (χ := fun ij ↦ (ρ ij.1).prodEuclideanMul (χ ij.2))
-    (hχ := fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-      (hρ ij.1) (hχ ij.2)) (b' := ProjectiveTensor.basis b b')
-    id_mem_sectionClassicalPseudodifferentialOperators hψ₀ hρψ₀ (q := p) (s := r) (by linarith)
-  exact ⟨C, hC⟩
-
-variable (hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁) in
-/-- **Chart data of `M × N` are dominated by product chart data.** Read the sections of `V' ⊠ W'`
-over `M × N` with the product data built from chart data of `V'` and `W'` whose cutoffs add up to
-`1` and frame cutoffs equal to `1` over them. For `q ≤ p`, the chart norm of order `q` in any chart
-data of `M × N` is bounded by a constant times the chart norm of order `p` in the product data. -/
-theorem exists_norm_sectionChartReading_le_prodEuclidean
-    {ι₂ ι₂' κ₂ κ₂' : Type*} [Fintype ι₂] [Fintype ι₂'] [Fintype κ₂] [Fintype κ₂']
-    {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ)) (t₂ : ι₂ → Trivialization F' (π F' V'))
-    [∀ i, MemTrivializationAtlas (t₂ i)] (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).baseSet) (b₂ : Module.Basis κ₂ ℂ F')
-    {e₂' : ι₂' → OpenPartialHomeomorph N (CoordinateSpace n')}
-    (he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
-    (φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ))
-    (t₂' : ι₂' → Trivialization G' (π G' W')) [∀ j, MemTrivializationAtlas (t₂' j)]
-    (χ₂ : ι₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n'), N; ℝ⟯)
-    (hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂' j).baseSet) (b₂' : Module.Basis κ₂' ℂ G')
-    (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
-    (hρψ₂ : ∀ i, ∀ z ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm z) = 1)
-    (hφ₂ : ∀ y, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 y = 1)
-    (hχφ₂ : ∀ j, ∀ z ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm z) = 1) {p q : ℝ} (hqp : q ≤ p) :
-    ∃ C, ∀ τ, ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ q τ‖ ≤ C * ‖sectionChartReading
-      (fun ij : ι₂ × ι₂' ↦
-        OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he₂ ij.1) (he₂' ij.2))
-      (fun ij ↦ (e₂ ij.1).prodEuclideanCutoff (e₂' ij.2) (ψ₂ ij.1) (φ₂ ij.2))
-      (fun ij ↦ (t₂ ij.1).externalTensor ℂ (t₂' ij.2))
-      (fun ij ↦ (ρ₂ ij.1).prodEuclideanMul (χ₂ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρ₂ ij.1) (hχ₂ ij.2)) (ProjectiveTensor.basis b₂ b₂') p τ‖ := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
-  obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_apply_le (he' := hc₁) (φ := ψ₁) (t' := T₁)
-    (χ := ρ₁) (hχ := hρ₁) (b' := b₁)
-    (he := fun ij : ι₂ × ι₂' ↦
-      OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he₂ ij.1) (he₂' ij.2))
-    (ψ := fun ij ↦ (e₂ ij.1).prodEuclideanCutoff (e₂' ij.2) (ψ₂ ij.1) (φ₂ ij.2))
-    (t := fun ij ↦ (t₂ ij.1).externalTensor ℂ (t₂' ij.2))
-    (ρ := fun ij ↦ (ρ₂ ij.1).prodEuclideanMul (χ₂ ij.2))
-    (hρ := fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-      (hρ₂ ij.1) (hχ₂ ij.2)) (b := ProjectiveTensor.basis b₂ b₂')
-    id_mem_sectionClassicalPseudodifferentialOperators
-    (OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply he₂ he₂' hψ₂ hφ₂)
-    (fun ij ↦ ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one (hρψ₂ ij.1) (hχφ₂ ij.2))
-    (q := q) (s := p) (by linarith)
-  exact ⟨C, hC⟩
-
-end ProductData
-
 /-! ### Tensor products of operators of order `0` -/
 
 section OrderZero
@@ -492,9 +357,9 @@ private theorem exists_norm_sectionChartReading_le_of_mem_zero
     _ ≤ max C₁ 0 * (max KA 0 * (max KB 0 *
           ‖sectionChartReading _ _ _ _ _ (ProjectiveTensor.basis b b') 0 σ‖)) := by
         gcongr
-        exact norm_sectionChartReading_zero_le_of_norm_le he ψ t ρ hρ b he' φ t' χ hχ b' he₂ ψ₂ t₂
-          ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' (le_max_right _ _) (fun w ↦ hle (hKA w) (norm_nonneg _))
-          (fun w ↦ hle (hKB w) (norm_nonneg _)) u v hσ hσ'
+        exact norm_sectionChartReading_zero_le_of_forall_apply_eq_sum_tmul he ψ t ρ hρ b he' φ t' χ
+          hχ b' he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' (le_max_right _ _)
+          (fun w ↦ hle (hKA w) (norm_nonneg _)) (fun w ↦ hle (hKB w) (norm_nonneg _)) u v hσ hσ'
     _ ≤ max C₁ 0 * (max KA 0 * (max KB 0 *
           (max C₀ 0 * ‖sectionChartReading hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ‖))) := by
         gcongr
