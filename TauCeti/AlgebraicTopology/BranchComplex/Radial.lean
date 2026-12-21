@@ -73,7 +73,7 @@ theorem map_toConeComplex {D : BranchComplex.{u}} (φ : B ⟶ D) (q : B.DualComp
   refine induction (fun c w ↦ ?_) q
   simp
 
-/-- Passing to the cone preserves the equivalence relation on simplex coordinates. -/
+/-- Distinct points of the dual complex have distinct images in the cone complex. -/
 theorem toConeComplex_injective : Function.Injective (toConeComplex (B := B)) := by
   intro x y h
   obtain ⟨_, c, w, hw, rfl⟩ := exists_mk_weights_ne_zero x
@@ -126,8 +126,8 @@ theorem smul_toConeComplex_inj {x y : B.DualComplex} {r s : ℝ≥0} (hr : r ≠
   · rintro ⟨rfl, rfl⟩
     rfl
 
-/-- Openness on the cone complex can be checked in radial coordinates alone, since the
-chart of a rank-zero cell is a singleton. -/
+/-- A set in the cone complex is open iff its preimage under `(q, r) ↦ r • q.toConeComplex`
+on `DualComplex × ℝ≥0` is open. -/
 theorem isOpen_iff_smul_toConeComplex {s : Set B.ConeComplex} :
     IsOpen s ↔ IsOpen ((fun p : B.DualComplex × ℝ≥0 ↦ p.2 • p.1.toConeComplex) ⁻¹' s) := by
   refine ⟨fun h ↦ h.preimage (continuous_snd.smul (continuous_toConeComplex.comp continuous_fst)),
@@ -166,6 +166,10 @@ theorem isOpenEmbedding_smul_toConeComplex :
     exact ⟨(x, r), hxr, congrArg
       (fun p : B.DualComplex × ℝ≥0 ↦ p.2 • p.1.toConeComplex) he⟩
 
+end Cone
+
+open Cone
+
 /-- Radial coordinates on the complement of the rank-zero cells. -/
 def posHomeomorph (B : BranchComplex.{u}) :
     B.DualComplex × Set.Ioi (0 : ℝ≥0) ≃ₜ {x : B.ConeComplex // x.totalWeight ≠ 0} :=
@@ -175,7 +179,7 @@ def posHomeomorph (B : BranchComplex.{u}) :
       exact ne_of_gt p.2.property⟩ : {x : B.ConeComplex // x.totalWeight ≠ 0})
   have he : IsEmbedding f := IsEmbedding.of_comp
     (((continuous_subtypeVal.comp continuous_snd).smul
-      (continuous_toConeComplex.comp continuous_fst)).subtype_mk _) continuous_subtypeVal
+      (DualComplex.continuous_toConeComplex.comp continuous_fst)).subtype_mk _) continuous_subtypeVal
     isOpenEmbedding_smul_toConeComplex.isEmbedding
   he.toHomeomorphOfSurjective fun x ↦ by
     obtain ⟨q, hq⟩ := exists_smul_toConeComplex x.property
@@ -201,17 +205,17 @@ theorem toConeComplex_posHomeomorph_symm_fst
   rw [Homeomorph.symm_apply_apply, posHomeomorph_apply, totalWeight_smul_toConeComplex,
     smul_smul, inv_mul_cancel₀ (show p.2.val ≠ 0 from ne_of_gt p.2.property), one_smul]
 
-end Cone
-
 namespace DualComplex
-
-open Cone
 
 /-- The dual complex embeds in the cone complex at radius one. -/
 theorem isEmbedding_toConeComplex : IsEmbedding (toConeComplex (B := B)) := by
   have he := (isOpenEmbedding_smul_toConeComplex (B := B)).isEmbedding.comp
     (isEmbedding_prodMkLeft (⟨1, one_pos⟩ : Set.Ioi (0 : ℝ≥0)))
   simpa only [Function.comp_def, one_smul] using he
+
+end DualComplex
+
+open DualComplex (totalWeight_toConeComplex continuous_toConeComplex isEmbedding_toConeComplex)
 
 /-- The dual complex identifies with the slice of total weight one. -/
 def unitWeightHomeomorph (B : BranchComplex.{u}) :
@@ -229,21 +233,11 @@ def unitWeightHomeomorph (B : BranchComplex.{u}) :
 theorem unitWeightHomeomorph_apply (q : B.DualComplex) :
     (unitWeightHomeomorph B q).val = q.toConeComplex := (rfl)
 
-end DualComplex
-
-namespace Cone
-
 variable [Unique (B.cell 0)]
-
-/-- With a unique rank-zero cell the origin is the entire zero-weight locus. -/
-theorem totalWeight_eq_zero_iff_eq_origin (x : B.ConeComplex) :
-    x.totalWeight = 0 ↔ x = mk (B := B) (n := 0) default Fin.elim0 := by
-  rw [totalWeight_eq_zero_iff]
-  exact ⟨fun ⟨c, hc⟩ ↦ hc.trans (by rw [Unique.eq_default c]), fun h ↦ ⟨default, h⟩⟩
 
 private def fromOpenCone : OpenCone B.DualComplex → B.ConeComplex :=
   OpenCone.lift (mk (n := 0) default Fin.elim0) (fun q r ↦ r • q.toConeComplex)
-    (fun q ↦ (totalWeight_eq_zero_iff_eq_origin _).mp (totalWeight_smul_toConeComplex 0 q))
+    (fun q ↦ (totalWeight_eq_zero_iff_eq_mk_default _).mp (totalWeight_smul_toConeComplex 0 q))
 
 private theorem totalWeight_fromOpenCone (x : OpenCone B.DualComplex) :
     (fromOpenCone x).totalWeight = x.height := by
@@ -267,7 +261,7 @@ private theorem fromOpenCone_bijective : Function.Bijective (fromOpenCone (B := 
   · intro x
     by_cases h : x.totalWeight = 0
     · exact ⟨OpenCone.apex _, (OpenCone.lift_apex ..).trans
-        ((totalWeight_eq_zero_iff_eq_origin x).mp h).symm⟩
+        ((totalWeight_eq_zero_iff_eq_mk_default x).mp h).symm⟩
     obtain ⟨q, hq⟩ := exists_smul_toConeComplex h
     exact ⟨OpenCone.mk q x.totalWeight, (OpenCone.lift_mk ..).trans hq⟩
 
@@ -292,6 +286,15 @@ theorem coneHomeomorph_apex :
   simp only [coneHomeomorph, Equiv.toHomeomorph_apply, Equiv.ofBijective_apply,
     fromOpenCone, OpenCone.lift_apex]
 
+/-- Radial coordinates intertwine the nonnegative scalar actions, including at the apex. -/
+@[simp]
+theorem coneHomeomorph_smul (a : ℝ≥0) (x : OpenCone B.DualComplex) :
+    B.coneHomeomorph (a • x) = a • B.coneHomeomorph x := by
+  refine OpenCone.induction ?_ (fun q r ↦ ?_) x
+  · rw [OpenCone.smul_apex, coneHomeomorph_apex, Cone.smul_mk]
+    exact congrArg (Cone.mk (B := B) (n := 0) default) (Subsingleton.elim _ _)
+  · rw [OpenCone.smul_mk, coneHomeomorph_mk, coneHomeomorph_mk, smul_smul]
+
 @[simp]
 theorem totalWeight_coneHomeomorph (x : OpenCone B.DualComplex) :
     (coneHomeomorph B x).totalWeight = x.height :=
@@ -304,9 +307,7 @@ theorem map_coneHomeomorph {D : BranchComplex.{u}} [Unique (D.cell 0)] (φ : B �
   refine OpenCone.induction ?_ (fun q r ↦ ?_) x
   · rw [coneHomeomorph_apex, map_mk, OpenCone.map_apex, coneHomeomorph_apex]
     exact congrArg (fun c : D.cell 0 ↦ mk c Fin.elim0) (Subsingleton.elim _ _)
-  · rw [coneHomeomorph_mk, OpenCone.map_mk, coneHomeomorph_mk, map_smul,
+  · rw [coneHomeomorph_mk, OpenCone.map_mk, coneHomeomorph_mk, Cone.map_smul,
       DualComplex.map_toConeComplex]
-
-end Cone
 
 end TauCeti.BranchComplex

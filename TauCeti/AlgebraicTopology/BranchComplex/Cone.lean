@@ -590,6 +590,13 @@ theorem totalWeight_eq_zero_iff [PartialOrder M] [CanonicallyOrderedAdd M]
   · rintro ⟨c₀, rfl⟩
     simp
 
+/-- With a unique rank-zero cell a point has weight zero exactly at that cell. -/
+theorem totalWeight_eq_zero_iff_eq_mk_default [Unique (B.cell 0)] [PartialOrder M]
+    [CanonicallyOrderedAdd M] (x : B.Cone M) :
+    x.totalWeight = 0 ↔ x = mk (B := B) (n := 0) default Fin.elim0 := by
+  rw [totalWeight_eq_zero_iff]
+  exact ⟨fun ⟨c, hc⟩ ↦ hc.trans (by rw [Unique.eq_default c]), fun h ↦ ⟨default, h⟩⟩
+
 end TotalWeight
 
 section Topology
