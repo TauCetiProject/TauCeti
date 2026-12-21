@@ -22,13 +22,16 @@ Composing with the continuity of postcomposition gives the continuity of superpo
 whose outer map is only defined on an open set. For maps between normed spaces this reads: if
 `g : F → G` is `C^n` on an open set `O`, then `f ↦ g ∘ f` is continuous for the weak Whitney
 topologies on the `C^n` maps `f : M → F` with values in `O`, when the model of `M` is locally
-compact (`ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`). For a compact
-source, the maps with values in an open set form an open set
-(`ContMDiffMap.isOpen_setOf_forall_mem`), so a superposition operator extended in any way to the
-other maps is continuous at the maps with values in the open set
+compact (`ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`). A superposition
+operator extended in any way to the other maps is then continuous on the maps with values in the
+open set (`ContMDiffMap.continuousOn_manifoldWeakWhitney_of_apply_eq`). For a compact source, the
+maps with values in an open set form an open set (`ContMDiffMap.isOpen_setOf_forall_mem`), so such
+an operator is continuous at each of them
 (`ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq`), for instance the composite
 `ContMDiffMap.compOpens g d`, equal to `g ∘ f` on these maps and to a fixed map `d` elsewhere
-(`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`). This is the
+(`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`). For a source that need not be
+compact, but whose model is locally compact, this composite is continuous on the maps with values
+in the open set (`ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`). This is the
 continuity of Nemytskii operators in the compact `C^n` topology. It applies for instance to
 inversion, which is analytic on the open set of units of a complete normed algebra, acting on the
 `C^n` maps with invertible values.
@@ -42,6 +45,9 @@ inversion, which is analytic on the open set of units of a complete normed algeb
   `C^n` map defined on an open subset is continuous.
 * `ContMDiffMap.isOpen_setOf_forall_mem`: for a compact source, the maps with values in an open
   subset form an open set.
+* `ContMDiffMap.continuousOn_manifoldWeakWhitney_of_apply_eq`: for a source that need not be
+  compact, but whose model is locally compact, a map agreeing with postcomposition by a `C^n` map on
+  an open subset, on the maps with values in it, is continuous on the set of these maps.
 * `ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq`: for a compact source, a map
   agreeing with postcomposition by a `C^n` map on an open subset, on the maps with values in it, is
   continuous at each of them.
@@ -51,6 +57,9 @@ inversion, which is analytic on the open set of units of a complete normed algeb
 * `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney_of_eventually`: the same continuity at
   a family of maps eventually taking values in the open subset, without compactness of the
   source.
+* `ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`: for a source that need not be compact,
+  but whose model is locally compact, the same composite is continuous on the maps with values in
+  the open subset.
 * `ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`: the same for a map of
   normed spaces that is `C^n` on an open set, in the form of a continuous family of maps.
 
@@ -140,6 +149,19 @@ theorem isOpen_setOf_forall_mem [CompactSpace M] (O : Opens N) :
   isOpen_iff_mem_nhds.2 fun _ hf ↦ (eventually_mapsTo isCompact_univ O.isOpen
     fun x _ ↦ hf x).mono fun _ hg x ↦ hg (mem_univ x)
 
+/-- **Superposition with a map on an open subset is continuous on the maps into it.** Let `g` be a
+`C^n` map defined on an open subset `O` of `N`. A map `s` sending each `C^n` map `f : M → N` with
+values in `O` to `g ∘ f` is continuous, for the weak Whitney topologies, on the set of such `f`,
+whatever its values at the other maps. The source need not be compact, but its model is locally
+compact. -/
+theorem continuousOn_manifoldWeakWhitney_of_apply_eq (O : Opens N) (g : C^n⟮J, O; I', P⟯)
+    {s : C^n⟮I, M; J, N⟯ → C^n⟮I, M; I', P⟯}
+    (hs : ∀ f (hf : ∀ x, f x ∈ O) x, s f x = g ⟨f x, hf x⟩) :
+    ContinuousOn s {f : C^n⟮I, M; J, N⟯ | ∀ x, f x ∈ O} :=
+  continuousOn_iff_continuous_domRestrict.2
+    ((continuous_comp_codRestrictOpens_manifoldWeakWhitney I M O g).congr fun f ↦
+      ContMDiffMap.ext fun x ↦ (hs f.val f.property x).symm)
+
 /-- **Superposition with a map on an open subset is continuous at the maps into it.** Let `M` be
 compact and let `g` be a `C^n` map defined on an open subset `O` of `N`. A map `s` sending each
 `C^n` map `f : M → N` with values in `O` to `g ∘ f` is continuous, for the weak Whitney topologies,
@@ -148,9 +170,7 @@ theorem continuousAt_manifoldWeakWhitney_of_apply_eq [CompactSpace M] (O : Opens
     (g : C^n⟮J, O; I', P⟯) {s : C^n⟮I, M; J, N⟯ → C^n⟮I, M; I', P⟯}
     (hs : ∀ f (hf : ∀ x, f x ∈ O) x, s f x = g ⟨f x, hf x⟩) {f₀ : C^n⟮I, M; J, N⟯}
     (hf₀ : ∀ x, f₀ x ∈ O) : ContinuousAt s f₀ :=
-  (continuousOn_iff_continuous_domRestrict.2
-    ((continuous_comp_codRestrictOpens_manifoldWeakWhitney I M O g).congr fun f ↦
-      ContMDiffMap.ext fun x ↦ (hs f.val f.property x).symm)).continuousAt
+  (continuousOn_manifoldWeakWhitney_of_apply_eq O g hs).continuousAt
     ((isOpen_setOf_forall_mem O).mem_nhds hf₀)
 
 open Classical in
@@ -173,13 +193,21 @@ theorem compOpens_of_not_forall_mem {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d 
     {f : C^n⟮I, M; J, N⟯} (hf : ¬ ∀ x, f x ∈ O) : compOpens g d f = d :=
   dite_eq_right hf
 
+/-- **Composition with a map on an open subset is continuous on the maps into it.**
+`ContMDiffMap.compOpens g d` is continuous, for the weak Whitney topologies, on the set of `C^n`
+maps with values in the domain of `g`. The source need not be compact. -/
+theorem continuousOn_compOpens_manifoldWeakWhitney {O : Opens N} (g : C^n⟮J, O; I', P⟯)
+    (d : C^n⟮I, M; I', P⟯) : ContinuousOn (compOpens g d) {f : C^n⟮I, M; J, N⟯ | ∀ x, f x ∈ O} :=
+  continuousOn_manifoldWeakWhitney_of_apply_eq O g fun _ hf ↦ compOpens_apply g d hf
+
 /-- **Composition with a map on an open subset is continuous at the maps into it.** For a compact
 source, `ContMDiffMap.compOpens g d` is continuous, for the weak Whitney topologies, at each `C^n`
 map with values in the domain of `g`. -/
 theorem continuousAt_compOpens_manifoldWeakWhitney [CompactSpace M] {O : Opens N}
     (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯) {f : C^n⟮I, M; J, N⟯} (hf : ∀ x, f x ∈ O) :
     ContinuousAt (compOpens g d) f :=
-  continuousAt_manifoldWeakWhitney_of_apply_eq O g (fun _ hf' ↦ compOpens_apply g d hf') hf
+  (continuousOn_compOpens_manifoldWeakWhitney g d f hf).continuousAt
+    ((isOpen_setOf_forall_mem O).mem_nhds hf)
 
 /-- **Composition with a map on an open subset is continuous at families eventually taking values
 in it.** Unlike `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`, this needs no
@@ -190,29 +218,12 @@ theorem continuousAt_compOpens_manifoldWeakWhitney_of_eventually {X : Type*} [To
     {f : X → C^n⟮I, M; J, N⟯} {x₀ : X} (hf : ContinuousAt f x₀)
     (hev : ∀ᶠ x in 𝓝 x₀, ∀ y, f x y ∈ O) :
     ContinuousAt (fun x ↦ ContMDiffMap.compOpens g d (f x)) x₀ := by
-  classical
   have hf₀ : ∀ y, f x₀ y ∈ O := hev.self_of_nhds
-  let F : X → {f : C^n⟮I, M; J, N⟯ // ∀ x, f x ∈ O} := fun x ↦
-    if h : ∀ y, f x y ∈ O then ⟨f x, h⟩ else ⟨f x₀, hf₀⟩
-  have hF : ContinuousAt F x₀ := by
-    have hF_val : ContinuousAt (fun x : X ↦ (F x).val) x₀ := by
-      refine hf.congr ?_
-      filter_upwards [hev] with x hx
-      change f x = (F x).val
-      rw [show F x = ⟨f x, hx⟩ from by simp only [F, dite_eq_left hx]]
-    rw [ContinuousAt]
-    exact tendsto_subtype_rng.2 hF_val
-  let H : {f : C^n⟮I, M; J, N⟯ // ∀ x, f x ∈ O} → C^n⟮I, M; I', P⟯ :=
-    fun f ↦ g.comp (f.val.codRestrictOpens O f.property)
-  have hH : Continuous H :=
-    (continuous_postcomp_manifoldWeakWhitney g).comp
-      (continuous_codRestrictOpens_manifoldWeakWhitney I M O)
-  have hHF : ContinuousAt (fun x ↦ H (F x)) x₀ :=
-    (hH.continuousAt (x := F x₀)).comp hF
-  refine hHF.congr ?_
-  filter_upwards [hev] with x hx
-  simp only [H, F, dite_eq_left hx]
-  rw [compOpens, dite_eq_left hx]
+  have hcont : ContinuousWithinAt (compOpens g d) {f : C^n⟮I, M; J, N⟯ | ∀ y, f y ∈ O} (f x₀) :=
+    (continuousOn_compOpens_manifoldWeakWhitney g d).continuousWithinAt hf₀
+  change Tendsto (fun x ↦ g.compOpens d (f x)) (𝓝 x₀) (𝓝 (g.compOpens d (f x₀)))
+  simpa only [Function.comp_def] using
+    hcont.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hf, hev⟩)
 
 /-! ### Superposition operators between normed spaces -/
 

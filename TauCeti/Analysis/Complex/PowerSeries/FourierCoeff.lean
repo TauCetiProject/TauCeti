@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Normed.Module.Completion
+import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Complex.Laurent.Basic
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -46,12 +48,15 @@ For a function `f : ℂ → E` and a circle `C(c, R)` with `R ≠ 0`, write
 * conversely, a function holomorphic on the open unit disc, continuous on the closed disc and
   equal on the open disc to a power series `∑ zⁿ aₙ` has `aₙ` as the `n`-th Fourier coefficient of
   its boundary values for every `n ≥ 0`, whether or not the series converges on the circle
-  (`DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum`): both are its Taylor coefficients.
+  (`DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum`): both are its Taylor coefficients;
+* hence the `L¹` form of Cauchy's estimate: `‖aₙ‖ |r|ⁿ` is at most the mean of `‖∑ zⁿ aₙ‖` over the
+  circle of radius `|r|` inside the disc of convergence
+  (`TauCeti.norm_mul_abs_pow_le_integral_norm_circleMap`).
 -/
 
 public section
 
-open Complex Metric
+open Complex Metric Set
 open scoped ComplexConjugate NNReal ENNReal Real
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -188,40 +193,53 @@ theorem DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum [CompleteSpace E] {H 
     (hH : DiffContOnCl ℂ H (ball 0 1))
     (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (H z)) (n : ℕ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ H (circleMap 0 1 θ)) n = a n := by
-  let p : FormalMultilinearSeries ℂ ℂ E := fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n) (a n)
-  have hp (n : ℕ) (y : ℂ) : p n (fun _ ↦ y) = y ^ n • a n := by
-    simp only [p, ContinuousMultilinearMap.mkPiRing_apply, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin]
-  have hhalf : ((2⁻¹ : ℝ≥0) : ℂ) ∈ ball (0 : ℂ) 1 := by
-    rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_eq_abs, NNReal.abs_eq]
-    norm_num
-  -- The series converges at `z = 1 / 2`, so its radius of convergence is at least `1 / 2`.
-  have hr : ((2⁻¹ : ℝ≥0) : ℝ≥0∞) ≤ p.radius := by
-    have hn (n : ℕ) : ‖p n‖ * ((2⁻¹ : ℝ≥0) : ℝ) ^ n = ‖((2⁻¹ : ℝ≥0) : ℂ) ^ n • a n‖ := by
-      rw [ContinuousMultilinearMap.norm_mkPiRing, norm_smul, norm_pow, Complex.norm_real,
-        Real.norm_eq_abs, NNReal.abs_eq, mul_comm]
-    have := (ha _ hhalf).summable.tendsto_atTop_zero.norm
-    rw [norm_zero] at this
-    exact p.le_radius_of_tendsto (l := 0) (this.congr fun n ↦ (hn n).symm)
-  have h₂ : HasFPowerSeriesOnBall H p 0 ((2⁻¹ : ℝ≥0) : ℝ≥0∞) :=
-    { r_le := hr
-      r_pos := by simp
-      hasSum := fun {y} hy ↦ by
-        have hy' : y ∈ ball (0 : ℂ) 1 := by
-          rw [Metric.eball_coe] at hy
-          exact ball_subset_ball (by norm_num) hy
-        simpa [hp] using ha y hy' }
+  have h₂ : HasFPowerSeriesOnBall H (TauCeti.mkPiRingSeries ℂ a) 0 1 :=
+    TauCeti.hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum one_pos fun z hz ↦ by
+      simpa only [zero_add] using ha z (by rwa [← eball_ofReal, ENNReal.ofReal_one])
   have hH' : DiffContOnCl ℂ H (ball 0 ((1 : ℝ≥0) : ℝ)) := by simpa using hH
   have h₁ := hH'.hasFPowerSeriesOnBall one_pos
   have hc := congrArg (fun q ↦ q.coeff n)
     (h₁.hasFPowerSeriesAt.eq_formalMultilinearSeries h₂.hasFPowerSeriesAt)
-  have hpc : p.coeff n = a n := by
-    simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
-      Pi.one_apply, Finset.prod_const_one, one_smul]
-  simp only [NNReal.coe_one, TauCeti.coeff_cauchyPowerSeries_zero_one, hpc] at hc
+  simp only [NNReal.coe_one, TauCeti.coeff_cauchyPowerSeries_zero_one,
+    TauCeti.coeff_mkPiRingSeries] at hc
   exact hc
 
 namespace TauCeti
+
+/-- **The `L¹` Cauchy estimate.** If `∑ zⁿ • aₙ` converges to `f z` on the disc `‖z‖ < R`, then for
+every `r` with `|r| < R` the norm `‖aₙ‖ |r|ⁿ` is at most the mean of `‖f‖` over the circle of radius
+`|r|` about `0`. The values lie in any complex seminormed space, complete or not. -/
+theorem norm_mul_abs_pow_le_integral_norm_circleMap {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℂ → E} {a : ℕ → E} {R r : ℝ} (hr : |r| < R)
+    (ha : ∀ z ∈ ball (0 : ℂ) R, HasSum (fun n ↦ z ^ n • a n) (f z)) (n : ℕ) :
+    ‖a n‖ * |r| ^ n ≤ (2 * π)⁻¹ * ∫ θ in 0..2 * π, ‖f (circleMap 0 r θ)‖ := by
+  -- Pass to the completion of `E`, where the series represents the holomorphic function `ι ∘ f`.
+  let ι := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := E)
+  have hι (z : ℂ) (hz : z ∈ ball (0 : ℂ) R) : HasSum (fun n ↦ z ^ n • ι (a n)) (ι (f z)) := by
+    simpa only [Function.comp_def, map_smul] using (ha z hz).map ι ι.continuous
+  have hR : 0 < R := (abs_nonneg r).trans_lt hr
+  have hF : HasFPowerSeriesOnBall (ι ∘ f) (mkPiRingSeries ℂ (ι ∘ a)) 0 (ENNReal.ofReal R) :=
+    hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum (ENNReal.ofReal_pos.2 hR) fun z hz ↦ by
+      simpa only [zero_add, Function.comp_apply] using hι z (by rwa [← eball_ofReal])
+  have hdiff : DifferentiableOn ℂ (ι ∘ f) (ball 0 R) := by
+    simpa only [eball_ofReal] using hF.differentiableOn
+  have hmaps : MapsTo (fun w : ℂ ↦ (r : ℂ) * w) (closedBall 0 1) (ball 0 R) := fun w hw ↦ by
+    rw [mem_closedBall_zero_iff] at hw
+    rw [mem_ball_zero_iff, norm_mul, norm_real, Real.norm_eq_abs]
+    exact (mul_le_of_le_one_right (abs_nonneg r) hw).trans_lt hr
+  -- The coefficients of the dilate `w ↦ ι (f (r w))` are Fourier coefficients on the unit circle.
+  have hH : DifferentiableOn ℂ (fun w ↦ ι (f (r * w))) (closedBall 0 1) :=
+    hdiff.comp (by fun_prop) hmaps
+  have hcoeff := DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum (a := fun n ↦
+    (r : ℂ) ^ n • ι (a n)) (hH.diffContOnCl_ball Subset.rfl) (fun w hw ↦ by
+      simpa only [mul_pow, mul_comm ((r : ℂ) ^ _), mul_smul] using
+        hι _ (hmaps (ball_subset_closedBall hw))) n
+  have hcircle (θ : ℝ) : (r : ℂ) * circleMap 0 1 θ = circleMap 0 r θ := by
+    simp only [circleMap_zero, ofReal_one, one_mul]
+  have h := norm_fourierCoeffOn_le_integral_norm Real.two_pi_pos
+    (fun θ ↦ ι (f (r * circleMap 0 1 θ))) n
+  rw [hcoeff, norm_smul, norm_pow, norm_real, Real.norm_eq_abs, sub_zero] at h
+  simpa only [ι.norm_map, hcircle, mul_comm (‖a n‖)] using h
 
 /-- The Fourier coefficients of the boundary defect `θ ↦ e^{ikθ} conj (T(e^{iθ})) - T(e^{iθ})` of a
 function `T` continuous on the unit circle are `conj (a (k - n)) - a n`, where `a` are the Fourier

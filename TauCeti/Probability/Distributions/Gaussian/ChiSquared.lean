@@ -9,8 +9,10 @@ public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -48,6 +50,9 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
   `TauCeti.Probability.mgf_mul_sq_gaussianReal` — the exponential moments of `w * x ^ 2` are
   finite exactly when `2 * t * w < 1`, where the moment-generating function is
   `(1 - 2 * t * w) ^ (-1 / 2)`;
+* `ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff` and
+  `ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal` — the same for `exp (t * Y ^ 2)`,
+  where `Y` is a centred Gaussian variable of variance `v`, with `w = v`;
 * `TauCeti.Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff` and
   `TauCeti.Probability.mgf_sum_mul_sq_pi_gaussianReal` — the same for a weighted sum of squares of
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
@@ -188,6 +193,41 @@ theorem variance_sq_gaussianReal_zero_one : Var[fun x : ℝ ↦ x ^ 2; gaussianR
 
 end scalar
 
+section HasLaw
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Y : Ω → ℝ} {v : ℝ≥0}
+
+/-- **Exponential square integrability of a centred Gaussian variable.** If `Y` has law
+`gaussianReal 0 v`, then `exp (t * Y ^ 2)` is integrable exactly when `2 * t * v < 1`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff
+    (hY : HasLaw Y (gaussianReal 0 v) P) (t : ℝ) :
+    Integrable (fun ω ↦ exp (t * Y ω ^ 2)) P ↔ 2 * t * v < 1 := by
+  have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
+  -- `Y` has the law of `√v` times a standard Gaussian variable.
+  have hZ : HasLaw (√(v : ℝ) * ·) (gaussianReal 0 v) (gaussianReal 0 1) :=
+    ⟨by fun_prop, gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg)⟩
+  rw [← mem_integrableExpSet_mul_sq_gaussianReal_iff, integrableExpSet, Set.mem_ofPred_eq,
+    ← Function.comp_def (fun y ↦ exp (t * y ^ 2)), hY.integrable_comp_iff hc.aestronglyMeasurable,
+    ← hZ.integrable_comp_iff hc.aestronglyMeasurable]
+  simp [Function.comp_def, mul_pow]
+
+/-- **Exponential square moments of a centred Gaussian variable.** If `Y` has law
+`gaussianReal 0 v` and `2 * t * v < 1`, then `𝔼 exp (t * Y ^ 2) = (1 - 2 * t * v) ^ (-1 / 2)`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal
+    (hY : HasLaw Y (gaussianReal 0 v) P) {t : ℝ} (ht : 2 * t * v < 1) :
+    ∫ ω, exp (t * Y ω ^ 2) ∂P = (1 - 2 * t * v) ^ (-1 / 2 : ℝ) := by
+  have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
+  -- `Y` has the law of `√v` times a standard Gaussian variable.
+  have hZ : HasLaw (√(v : ℝ) * ·) (gaussianReal 0 v) (gaussianReal 0 1) :=
+    ⟨by fun_prop, gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg)⟩
+  have h := (hY.integral_comp hc.aestronglyMeasurable).trans
+    (hZ.integral_comp hc.aestronglyMeasurable).symm
+  simp only [Function.comp_def, mul_pow, Real.sq_sqrt v.coe_nonneg] at h
+  rw [h]
+  exact mgf_mul_sq_gaussianReal ht
+
+end HasLaw
+
 section pi
 
 variable {ι : Type*} [Fintype ι] {w : ι → ℝ} {t : ℝ}
@@ -323,22 +363,12 @@ theorem map_sum_sq_pi_gaussianReal {ι : Type*} [Fintype ι] (v : ℝ≥0) :
       iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
     exact (iIndepFun.hasLaw_sum_sq_gaussian hindep fun i ↦
       ⟨(measurable_pi_apply i).aemeasurable, (measurePreserving_eval _ i).map_eq⟩).map_eq
-  have hv : gaussianReal 0 v = (gaussianReal (0 : ℝ) 1).map (√(v : ℝ) * ·) := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    exact NNReal.coe_injective (Real.sq_sqrt v.coe_nonneg).symm
-  have hpi : (Measure.pi fun _ : ι ↦ gaussianReal (0 : ℝ) v) =
-      (Measure.pi fun _ : ι ↦ gaussianReal (0 : ℝ) 1).map (fun y i ↦ √(v : ℝ) * y i) := by
-    -- `Measure.pi_map_pi` asks for σ-finiteness of the pushed-forward factors.
-    have : ∀ _ : ι, SigmaFinite ((gaussianReal (0 : ℝ) 1).map (√(v : ℝ) * ·)) := fun _ ↦ by
-      rw [← hv]; infer_instance
-    simp only [hv]
-    exact (Measure.pi_map_pi fun _ ↦ (measurable_const_mul (√(v : ℝ))).aemeasurable).symm
-  have hcomp : (fun y : ι → ℝ ↦ ∑ i, y i ^ 2) ∘ (fun (y : ι → ℝ) i ↦ √(v : ℝ) * y i) =
+  have hcomp : (fun y : ι → ℝ ↦ ∑ i, y i ^ 2) ∘ (fun y : ι → ℝ ↦ √(v : ℝ) • y) =
       ((v : ℝ) * ·) ∘ fun y : ι → ℝ ↦ ∑ i, y i ^ 2 := by
     funext y
-    simp only [Function.comp_apply, mul_pow, Real.sq_sqrt v.coe_nonneg, Finset.mul_sum]
-  rw [hpi, Measure.map_map (by fun_prop) (by fun_prop), hcomp,
+    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, mul_pow,
+      Real.sq_sqrt v.coe_nonneg, Finset.mul_sum]
+  rw [pi_gaussianReal_zero_eq_map_smul, Measure.map_map (by fun_prop) (by fun_prop), hcomp,
     ← Measure.map_map (by fun_prop) (by fun_prop), hstd]
 
 end Probability

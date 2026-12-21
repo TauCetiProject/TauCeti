@@ -39,6 +39,9 @@ divisor sums with pullback.
   along a scheme isomorphism `e : X ≅ Y` is the image of the support of `I` under `e.hom`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage_right` bounds the
+  complement of the support of a product by the inverse image of the complement of one factor's
+  support.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_injective_of_isIso`,
   `AlgebraicGeometry.Scheme.IdealSheafData.comap_inj_of_isIso`: pulling back along an
   isomorphism of schemes is injective on ideal sheaves.
