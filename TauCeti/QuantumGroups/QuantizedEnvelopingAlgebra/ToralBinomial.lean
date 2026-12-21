@@ -126,6 +126,11 @@ theorem toralBinomial_eq_zero_of_lt {u : K} {s m : ℕ} (hs : s < m)
     toralBinomial D q u y c m = 0 := by
   rw [toralBinomial_def, toralBinomialPolynomial_eq_zero_of_lt hs h, map_zero]
 
+/-- The toral binomial `[K_y; c choose m]_u` vanishes when `[m]_u! = 0`. -/
+theorem toralBinomial_eq_zero_of_quantumFactorial_eq_zero {u : K} {m : ℕ}
+    (hm : quantumFactorial u m = 0) (y : Y) (c : ℤ) : toralBinomial D q u y c m = 0 := by
+  rw [toralBinomial_def, toralBinomialPolynomial_eq_zero_of_quantumFactorial_eq_zero hm, map_zero]
+
 /-- The values of Laurent polynomials at toral units commute. -/
 theorem commute_laurentEval_kUnitsHom (y z : Y) (p p' : K[T;T⁻¹]) :
     Commute (laurentEval (kUnitsHom D q (.ofAdd y)) p)
