@@ -8,7 +8,6 @@ module
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Probability.Process.Stopping
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 
 /-!
@@ -31,8 +30,6 @@ stochastic integral.
 
 * `Monotone.hittingAfter_le_iff`: for a nondecreasing right-continuous path and a closed upper
   set `s`, `hittingAfter f s n ≤ t ↔ n ≤ t ∧ f t ∈ s`.
-* `Monotone.eventually_lt_hittingAfter_Ici`: for a nondecreasing right-continuous `[0, ∞]`-valued
-  path finite at `t`, the first time it reaches the level `k` is after `t` for all large `k`.
 * `MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_monotone`: the hitting time of a closed
   upper set by an adapted process with nondecreasing right-continuous paths is a stopping time.
 
@@ -52,8 +49,7 @@ time, and the proof goes through the infimum of the hitting set instead.
 
 public section
 
-open Filter Set MeasureTheory
-open scoped ENNReal
+open Set MeasureTheory
 
 namespace Monotone
 
@@ -80,16 +76,6 @@ theorem hittingAfter_le_iff (hf : Monotone f) (hf_rc : IsRightContinuous f) (hs 
   obtain ⟨u, hu⟩ := hne
   rw [Function.hittingAfter_eq_sInf_of_mem hu.1 hu.2, WithTop.coe_le_coe] at h
   exact ⟨(hglb.2 fun _ hv ↦ hv.1).trans h, hs_up (hf h) hm⟩
-
-/-- For a nondecreasing right-continuous `[0, ∞]`-valued path that is finite at `t`, the first
-time after `n` at which the path reaches the level `k` is strictly after `t` for all large `k`. -/
-theorem eventually_lt_hittingAfter_Ici {Y : ι → ℝ≥0∞} (hY : Monotone Y)
-    (hY_rc : IsRightContinuous Y) (ht : Y t ≠ ∞) :
-    ∀ᶠ k : ℕ in atTop, (t : WithTop ι) < Function.hittingAfter Y (Ici (k : ℝ≥0∞)) n := by
-  obtain ⟨k₀, hk₀⟩ := ENNReal.exists_nat_gt ht
-  filter_upwards [eventually_ge_atTop k₀] with k hk
-  rw [← not_le, hY.hittingAfter_le_iff hY_rc isClosed_Ici (IsUpperSet.Ici _)]
-  exact fun h ↦ (hk₀.trans_le (Nat.cast_le.2 hk)).not_ge h.2
 
 end Monotone
 
