@@ -82,12 +82,12 @@ a flat connection in the gauge group with the centralizer of the image of its ho
 representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
 stabilizer of that representation under conjugation. The holonomy maps thus match the stabilizers
-of the two sides, including those of the reducible connections. The representations realized by
-the flat bundles mapping to a given bundle lie in the image of its holonomy maps
-(`MonoidHom.mem_range_framedFlatModuliHolonomy`,
+of the two sides, including those of the reducible connections. Every representation whose flat
+bundle receives a smooth equivariant fibre-preserving map from the given bundle lies in the image of
+its holonomy maps (`MonoidHom.mem_range_framedFlatModuliHolonomy`,
 `MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`, in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation`). The topology
-of the moduli spaces is not treated here.
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range`). The topology of the
+moduli spaces is not treated here.
 
 ## Main definitions
 
