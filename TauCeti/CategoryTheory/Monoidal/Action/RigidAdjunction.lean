@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
+public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
@@ -18,45 +19,6 @@ on the adjoint without an extra invertibility hypothesis.
 -/
 
 public section
-
-namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
-
-variable {C : Type*} [Category* C] [MonoidalCategory C]
-  {M : Type*} [Category* M] [MonoidalLeftAction C M] (X Y : C) [ExactPairing X Y]
-
-/-- Two morphisms `f g : a ⟶ X ⊙ₗ m` are equal if they are equal after acting by `Y` and
-composing with `actionPairingCounit X Y m`. -/
-lemma eq_of_actionHomRight_comp_actionPairingCounit_eq {a m : M} {f g : a ⟶ X ⊙ₗ m}
-    (h : Y ⊴ₗ f ≫ actionPairingCounit X Y m = Y ⊴ₗ g ≫ actionPairingCounit X Y m) :
-    f = g := by
-  -- The hom-equivalence is applied to an arbitrary arrow so both sides of the goal
-  -- can be rewritten without unfolding the action functor at each occurrence.
-  have key (k : a ⟶ (actionLeft M X).obj m) :
-      ((actionLeftAdjunction (M := M) X Y).homEquiv a m).symm k =
-        (actionLeft M Y).map k ≫ actionPairingCounit X Y m := by
-    rw [Adjunction.homEquiv_counit, actionLeftAdjunction_counit_app]
-  apply ((actionLeftAdjunction (M := M) X Y).homEquiv a m).symm.injective
-  exact (key f).trans (h.trans (key g).symm)
-
-/-- Evaluate the counit on an arbitrary object by first acting with the tensor unit. -/
-private lemma pairingCounit_eq (m : M) :
-    actionPairingCounit X Y m = (αₗ Y X m).inv ≫ ε_ X Y ⊵ₗ m ≫ (λₗ m).hom := by
-  have ht (A : C) :
-      actionPairingCounit X Y (A ⊙ₗ m) =
-        (αₗ Y X (A ⊙ₗ m)).inv ≫ ε_ X Y ⊵ₗ (A ⊙ₗ m) ≫ (λₗ (A ⊙ₗ m)).hom := by
-    apply (cancel_epi (Y ⊴ₗ (αₗ X A m).hom)).mp
-    rw [actionPairingCounit_tensor]
-    simp only [comp_actionHomLeft, Category.assoc, whiskerRight_actionHomLeft,
-      leftUnitor_actionHom, Iso.inv_hom_id_assoc]
-    rw [reassoc_of% (associator_actionHom_inv_hom Y X A m)]
-  apply (cancel_epi (Y ⊴ₗ X ⊴ₗ ((λₗ m).hom : (𝟙_ C) ⊙ₗ m ⟶ m))).mp
-  rw [actionPairingCounit_naturality, ht]
-  symm
-  simp only [Category.assoc]
-  rw [actionUnitIso_hom_naturality, ← action_exchange_assoc]
-  simp only [tensor_actionHomRight, Category.assoc, Iso.inv_hom_id_assoc]
-
-end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 namespace CategoryTheory.Functor.LaxLeftLinear
 
@@ -86,7 +48,7 @@ of an exact pairing: `Y ⊴ₗ μₗ G X e ≫ μₗ G Y (X ⊙ₗ e)` followed 
 lemma μₗ_comp_actionPairingCounit (e : D') :
     Y ⊴ₗ μₗ G X e ≫ μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e) =
       actionPairingCounit X Y (G.obj e) := by
-  simp only [pairingCounit_eq, Functor.map_comp]
+  simp only [actionPairingCounit_eq_inv_comp_evaluation, Functor.map_comp]
   rw [μₗ_associativity_inv_assoc, ← μₗ_naturality_left_assoc, ← μₗ_unitality]
 
 /-- The mate of the lineators `lineator G Y` along the adjunctions `Y ⊙ₗ - ⊣ X ⊙ₗ -` of an exact
