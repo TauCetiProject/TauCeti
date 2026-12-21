@@ -30,6 +30,8 @@ image, and it depends smoothly on the class
 
 * `TauCeti.SmoothEmbedding.conformalSymplecticNormalLift`: the normal representatives of
   conformal symplectic normal classes.
+* `TauCeti.SmoothEmbedding.coe_eq_conformalSymplecticNormalLift_iff`: they are the
+  representatives with vanishing tangential part.
 * `TauCeti.SmoothEmbedding.mk_conformalSymplecticNormalLift`,
   `TauCeti.SmoothEmbedding.conformalSymplecticNormalLift_mem_leviOrthogonal`: they lie in the Levi
   orthogonal and represent their classes.
@@ -104,6 +106,18 @@ theorem tangentialPart_conformalSymplecticNormalLift {q : Q}
     j.tangentialPart gN q (conformalSymplecticNormalLift D' j gN q x) = 0 := by
   obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [conformalSymplecticNormalLift_mk, tangentialPart_normalPart]
+
+/-- A representative `a` of a class `x` is the normal representative of `x` exactly when its
+tangential part vanishes. -/
+theorem coe_eq_conformalSymplecticNormalLift_iff {q : Q}
+    {a : ((LinearMap.range (mfderiv J K j q).toLinearMap).comap (D' (j q)).subtype).orthogonalBilin
+      (distributionLeviForm D' (j q))} {x : ConformalSymplecticNormal J D' j q}
+    (ha : Submodule.Quotient.mk a = x) :
+    ((a : D' (j q)) : TangentSpace K (j q)) = conformalSymplecticNormalLift D' j gN q x ↔
+      j.tangentialPart gN q ((a : D' (j q)) : TangentSpace K (j q)) = 0 := by
+  subst ha
+  refine ⟨fun h ↦ by rw [h, tangentialPart_conformalSymplecticNormalLift], fun h ↦ ?_⟩
+  rw [conformalSymplecticNormalLift_mk, normalPart_apply, h, map_zero, sub_zero]
 
 /-- The normal representatives are `gN`-orthogonal to the tangent image. -/
 theorem inner_conformalSymplecticNormalLift_mfderiv {q : Q}

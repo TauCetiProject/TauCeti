@@ -182,6 +182,7 @@ theorem map_subtype_orthogonalBilin_eq_leviOrthogonal :
 
 /-- The underlying tangent vector of a vector of the orthogonal, inside `D_(f y)`, of the tangent
 image for the Levi form lies in the Levi orthogonal. -/
+@[simp]
 theorem coe_mem_leviOrthogonal
     (u : ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
       (distributionLeviForm D (f y))) :

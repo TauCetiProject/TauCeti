@@ -247,16 +247,22 @@ private def leviProj (i : SmoothEmbedding J I ∞ Q M) (q : Q) :
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] [SecondCountableTopology M]
   [SecondCountableTopology N] [T2Space M] [T2Space N] [Nonempty Q] in
+/-- The underlying tangent vector of `leviProj D i q v` is the projection of `v` onto the Levi
+orthogonal: the two restrictions of the codomain do not change it. -/
+private theorem coe_leviProj (i : SmoothEmbedding J I ∞ Q M) (q : Q) (v : TangentSpace I (i q)) :
+    ((leviProj D i q v : D (i q)) : TangentSpace I (i q)) =
+      ((leviOrthogonal J D i q).projectionOnto _
+        (Classical.choose_spec (leviOrthogonal J D i q).exists_isCompl) v :
+          TangentSpace I (i q)) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] [SecondCountableTopology M]
+  [SecondCountableTopology N] [T2Space M] [T2Space N] [Nonempty Q] in
 /-- On the Levi orthogonal, `leviProj` is the identity. -/
 private theorem coe_leviProj_of_mem (i : SmoothEmbedding J I ∞ Q M) {q : Q}
     {v : TangentSpace I (i q)} (hv : v ∈ leviOrthogonal J D i q) :
     ((leviProj D i q v : D (i q)) : TangentSpace I (i q)) = v := by
-  -- `leviProj` is the projection onto the Levi orthogonal followed by two restrictions of the
-  -- codomain, which do not change the underlying vector.
-  change (((leviOrthogonal J D i q).projectionOnto _
-      (Classical.choose_spec (leviOrthogonal J D i q).exists_isCompl) v :
-        leviOrthogonal J D i q) : TangentSpace I (i q)) = v
-  rw [Submodule.projectionOnto_apply_of_mem_left _ hv]
+  rw [coe_leviProj, Submodule.projectionOnto_apply_of_mem_left _ hv]
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] [SecondCountableTopology M]
   [SecondCountableTopology N] [T2Space M] [T2Space N] [Nonempty Q] in
