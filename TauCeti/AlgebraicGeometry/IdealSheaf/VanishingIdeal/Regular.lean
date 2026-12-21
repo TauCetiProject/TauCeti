@@ -43,8 +43,8 @@ variable {X : Scheme.{u}}
 /-- For a point on a locally Noetherian scheme whose local ring is regular of dimension `d`, its
 reduced closure ideal has a weakly regular generating list of length `d` on some affine
 neighbourhood. -/
-theorem exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton [IsLocallyNoetherian X]
-    {p : X} [IsRegularLocalRing (X.presheaf.stalk p)] {d : ℕ}
+theorem exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList
+    [IsLocallyNoetherian X] {p : X} [IsRegularLocalRing (X.presheaf.stalk p)] {d : ℕ}
     (hdim : ringKrullDim (X.presheaf.stalk p) = d) :
     ∃ U : X.affineOpens, p ∈ U.val ∧ ∃ rs : List Γ(X, U), rs.length = d ∧
       IsWeaklyRegular Γ(X, U) rs ∧
@@ -76,7 +76,7 @@ theorem exists_affineOpen_isWeaklyRegular_vanishingIdeal [IsLocallyNoetherian X]
       Ideal.ofList (List.ofFn s) = (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal U ∧
         ∀ i : Fin (m + 1), IsWeaklyRegular Γ(X, U) (s i :: List.ofFn (s ∘ i.succAbove)) := by
   obtain ⟨U, hξU, rs, hlen, hrs, hIU⟩ :=
-    exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton hdim
+    exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList hdim
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
   exact exists_ofList_eq_ideal_of_isWeaklyRegular U hξU rs hlen hrs hIU
     (vanishingIdeal_closure_singleton_ideal ξ U hξU).le
@@ -93,7 +93,7 @@ theorem isLocallyRegular_vanishingIdeal_closure_singleton [IsLocallyNoetherian X
     hp.closure_eq, Set.mem_singleton_iff] at hy
   subst hy
   obtain ⟨U, hyU, rs, hlen, hrs, hV⟩ :=
-    exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton hdim
+    exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList hdim
   have hprime : (Ideal.ofList rs).IsPrime := by
     rw [← hV, vanishingIdeal_closure_singleton_ideal y U hyU]
     exact PrimeSpectrum.isPrime _
