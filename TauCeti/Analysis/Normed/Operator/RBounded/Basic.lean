@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Rademacher.Realization
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Norm.Index
 public import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -47,9 +48,10 @@ The main statements are:
   most the `u`-bound at every equal moment.
 * `TauCeti.RBounded.familyBound_eq_iSup_injective` and `TauCeti.RBounded.familyBound_range_eq_iSup`:
   for an almost surely unimodular field-symmetric law, such as signs or phases, the equal-moment
-  bound is attained on tests with pairwise distinct operators, and for a family enumerated by a
-  sequence on the tests of its initial segments. For Gaussian coefficients the grouping argument
-  only compares with the unit-law tests, so their tests keep repeated operators.
+  bound is the supremum of the test ratios over tuples of pairwise distinct operators, and, for
+  a family enumerated by a sequence, the supremum over its initial segments. For Gaussian
+  coefficients the grouping argument only compares with the unit-law tests, so their tests keep
+  repeated operators.
 * `TauCeti.RBounded.familyBound_rademacherMeasure_le_iff`: with real Rademacher coefficients the
   finite tests are those for `TauCeti.rademacherMoment`.
 
@@ -257,8 +259,8 @@ theorem familyBound_le_familyBound_of_symmetricLaw (hg : SymmetricLaw 𝕜 id g)
 
 /-- For an almost surely unimodular field-symmetric law, such as uniform signs or phases, the
 equal-moment `familyBound` is the supremum of the test ratios over tuples of pairwise distinct
-operators. Each group of repeated operators in a test is merged into one entry. -/
-theorem familyBound_eq_iSup_injective (hs : SymmetricLaw 𝕜 id u) (hu : ∀ᵐ c ∂u, ‖c‖ = 1)
+operators. -/
+theorem familyBound_eq_iSup_injective (hu : IsUnitLaw u)
     (S : Set (X →L[𝕜] Y)) :
     familyBound u p p S =
       ⨆ (k : ℕ) (T : Fin k → X →L[𝕜] Y) (_ : Function.Injective T) (_ : ∀ i, T i ∈ S)
@@ -269,25 +271,22 @@ theorem familyBound_eq_iSup_injective (hs : SymmetricLaw 𝕜 id u) (hu : ∀ᵐ
     (x : Fin k → X), lawNorm u p (fun i ↦ T i (x i)) / lawNorm u p x
   rcases eq_or_ne C ∞ with hC | hC
   · exact hC ▸ le_top
-  have hmem : MemLp id p u :=
-    (memLp_top_of_bound aestronglyMeasurable_id 1
-      (hu.mono fun c hc ↦ hc.le)).mono_exponent le_top
-  refine familyBound_le_of_forall_injective hs hu fun k T hinj hT x ↦ ?_
-  refine (ENNReal.div_le_iff_le_mul (.inr hC) (.inl (hmem.lawNorm_ne_top x))).1 ?_
+  refine familyBound_le_of_forall_injective hu.symmetricLaw hu.ae_norm_eq_one
+    fun k T hinj hT x ↦ ?_
+  refine (ENNReal.div_le_iff_le_mul (.inr hC) (.inl ((hu.memLp_id p).lawNorm_ne_top x))).1 ?_
   exact le_iSup_of_le k <| le_iSup_of_le T <| le_iSup_of_le hinj <| le_iSup_of_le hT <|
     le_iSup_of_le x le_rfl
 
 /-- For a family enumerated by a sequence `e`, possibly with repetitions, and an almost surely
 unimodular field-symmetric law, the equal-moment `familyBound` is the supremum of the test ratios
-over the initial segments `e 0, …, e (n - 1)`. A test with distinct operators is padded with zero
-vectors at the remaining indices of an initial segment. -/
-theorem familyBound_range_eq_iSup (hs : SymmetricLaw 𝕜 id u) (hu : ∀ᵐ c ∂u, ‖c‖ = 1)
+over the initial segments `e 0, …, e (n - 1)`. -/
+theorem familyBound_range_eq_iSup (hu : IsUnitLaw u)
     (e : ℕ → X →L[𝕜] Y) :
     familyBound u p p (Set.range e) =
       ⨆ (n : ℕ) (x : Fin n → X), lawNorm u p (fun i : Fin n ↦ e i (x i)) / lawNorm u p x := by
   refine le_antisymm ?_ (iSup_le fun n ↦ iSup_le fun x ↦
     div_le_familyBound (T := fun i : Fin n ↦ e i) (fun i ↦ Set.mem_range_self _) x)
-  rw [familyBound_eq_iSup_injective hs hu]
+  rw [familyBound_eq_iSup_injective hu]
   refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hinj ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
   -- Each operator of the test is `e (m i)`, with `m` injective, and all `m i` are below `N`.
   choose m hm using hT
