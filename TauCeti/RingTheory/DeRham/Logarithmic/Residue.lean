@@ -278,8 +278,7 @@ noncomputable def logFormsContractLeft (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) (n + 1) →ₗ[R] logForms A R T (∏ i ∈ s, x i) n :=
   let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
   let d := (logFormsBasisOne T b x s hs hreg hx).coord k
-  (e n).toLinearMap.comp ((TauCeti.koszulDifferential d n).comp
-    (e (n + 1)).symm.toLinearMap)
+  LinearEquiv.arrowCongr (e (n + 1)) (e n) (TauCeti.koszulDifferential d n)
 
 omit [DecidableEq ι] in
 /-- The inverse exterior-power comparison intertwines `logFormsContractLeft` with
@@ -290,7 +289,7 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft {n : ℕ}
       (logFormsContractLeft T b x s hs hreg hx k n η)).val =
         CliffordAlgebra.contractLeft (Q := 0) ((logFormsBasisOne T b x s hs hreg hx).coord k)
           ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
-  simp only [logFormsContractLeft, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+  simp only [logFormsContractLeft, LinearEquiv.arrowCongr_apply,
     LinearEquiv.symm_apply_apply, TauCeti.coe_koszulDifferential_apply]
 
 variable (Tk) in
@@ -325,7 +324,7 @@ omit [DecidableEq ι] in
       (logFormsContractLeft T b x s hs hreg hx k n α) =
     TauCeti.koszulDifferential ((logFormsBasisOne T b x s hs hreg hx).coord k) n
       ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm α) := by
-  simp only [logFormsContractLeft, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+  simp only [logFormsContractLeft, LinearEquiv.arrowCongr_apply,
     LinearEquiv.symm_apply_apply]
 
 variable (T) in
@@ -591,8 +590,7 @@ theorem logFormsContractLeft_logFormsBasis [LinearOrder ι] {n : ℕ}
             logFormsBasis T b x s hs hreg hx m J := by
         rw [exteriorPower.basis_apply]
         exact exteriorPowerLogFormsEquiv_ιMulti_family b x s hs hreg hx J
-      rw [logFormsContractLeft, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, ← hb I,
+      rw [logFormsContractLeft, LinearEquiv.arrowCongr_apply, ← hb I,
         LinearEquiv.symm_apply_apply]
       split_ifs with hkI
       · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_mem
@@ -779,27 +777,6 @@ theorem logFormsCoordinateContractionValue_logFormsWedge {p q : ℕ}
       (logFormsCoordinateProjection Tk b x s hs hreg hx π k p α).val.property,
     smul_mul_assoc]
   norm_cast
-
-variable (Tk) in
-/-- Graded Leibniz rule for the contraction of two positive-degree forms inside
-`ExteriorAlgebra Tk Ω[Tk⁄A]`. -/
-theorem coe_logFormsCoordinateContraction_logFormsWedge {p q : ℕ}
-    (α : logForms A R T (∏ i ∈ s, x i) (p + 1)) (β : logForms A R T (∏ i ∈ s, x i) (q + 1)) :
-    ((logFormsCoordinateContraction Tk b x s hs hreg hx π k ((p + 1) + q)
-        (logFormsWedge T b x s hs hreg hx (p + 1) (q + 1) α β) :
-          Forms A Tk ((p + 1) + q)) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
-      (-1 : ℤ) ^ (p + 1) •
-        (((logFormsCoordinateProjection Tk b x s hs hreg hx π k (p + 1) α : Forms A Tk (p + 1)) :
-            ExteriorAlgebra Tk Ω[Tk⁄A]) *
-          ((logFormsCoordinateContraction Tk b x s hs hreg hx π k q β : Forms A Tk q) :
-            ExteriorAlgebra Tk Ω[Tk⁄A])) +
-        ((logFormsCoordinateContraction Tk b x s hs hreg hx π k p α : Forms A Tk p) :
-            ExteriorAlgebra Tk Ω[Tk⁄A]) *
-          ((logFormsCoordinateProjection Tk b x s hs hreg hx π k (q + 1) β : Forms A Tk (q + 1)) :
-            ExteriorAlgebra Tk Ω[Tk⁄A]) := by
-  have h := logFormsCoordinateContractionValue_logFormsWedge Tk b x s hs hreg hx π k α β
-  simp only [logFormsCoordinateContractionValue_succ] at h
-  exact h
 
 variable (Tk) in
 /-- `ι_k (α ∧ e_k) = (-1)^p • α|_k` for the `k`-th logarithmic basis one-form `e_k`. -/
@@ -992,23 +969,6 @@ theorem logFormsCoordinateContraction_pullbackLogForms
     DFunLike.congr_fun he ω
 
 variable (Tk) in
-/-- Coordinate contraction values satisfy the product rule for left wedges in every degree. -/
-theorem logFormsCoordinateContractionValue_logFormsWedgeLeft {n : ℕ}
-    (α : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) n) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k
-        (logFormsWedgeLeft T b x s hs hreg hx α n β) =
-      (-1 : ℤ) ^ 1 • (((logFormsCoordinateProjection Tk b x s hs hreg hx π k 1 α : Forms A Tk 1) :
-        ExteriorAlgebra Tk Ω[Tk⁄A]) *
-          logFormsCoordinateContractionValue Tk b x s hs hreg hx π k β) +
-      logFormsCoordinateContractionValue Tk b x s hs hreg hx π k α *
-        ((logFormsCoordinateProjection Tk b x s hs hreg hx π k n β : Forms A Tk n) :
-          ExteriorAlgebra Tk Ω[Tk⁄A]) := by
-  have hw := logFormsCoordinateContractionValue_logFormsWedge Tk b x s hs hreg hx π k α β
-  simp only [logFormsCoordinateContractionValue_apply] at hw ⊢
-  rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft]
-  rwa [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge] at hw
-
-variable (Tk) in
 /-- Contraction of a regular pullback is zero, including degree zero. -/
 @[simp] theorem logFormsCoordinateContractionValue_pullbackLogForms
     (hk : k ∈ s) (hxk : algebraMap Q Tk (π (x k)) = 0) {n : ℕ} (ω : Forms A R n) :
@@ -1031,20 +991,6 @@ theorem logFormsCoordinateContractionValue_logFormsWedge_eq_zero {p q : ℕ}
       (logFormsWedge T b x s hs hreg hx p q α β) = 0 := by
   rw [logFormsCoordinateContractionValue_logFormsWedge, hα, hβ, zero_mul, mul_zero,
     smul_zero, add_zero]
-
-variable (Tk) in
-/-- The contraction of a wedge of positive-degree forms vanishes when both contractions vanish. -/
-theorem logFormsCoordinateContraction_logFormsWedge_eq_zero {p q : ℕ}
-    (α : logForms A R T (∏ i ∈ s, x i) (p + 1)) (β : logForms A R T (∏ i ∈ s, x i) (q + 1))
-    (hα : logFormsCoordinateContraction Tk b x s hs hreg hx π k p α = 0)
-    (hβ : logFormsCoordinateContraction Tk b x s hs hreg hx π k q β = 0) :
-    logFormsCoordinateContraction Tk b x s hs hreg hx π k ((p + 1) + q)
-      (logFormsWedge T b x s hs hreg hx (p + 1) (q + 1) α β) = 0 := by
-  apply Subtype.ext
-  apply Subtype.ext
-  rw [← logFormsCoordinateContractionValue_succ, Submodule.coe_zero, Submodule.coe_zero]
-  exact logFormsCoordinateContractionValue_logFormsWedge_eq_zero Tk b x s hs hreg hx π k
-    α β (by simp [hα]) (by simp [hβ])
 
 variable (Tk) in
 /-- Left wedge preserves vanishing of the contraction when both factors have zero
