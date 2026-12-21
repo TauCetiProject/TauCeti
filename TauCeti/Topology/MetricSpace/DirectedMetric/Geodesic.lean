@@ -90,7 +90,7 @@ theorem directedPathLength_le {X : Type*} (e : X × ℝ → X × ℝ → EReal)
 
 /-- For an increasing time partition, the Dirichlet sum equals the endpoint value exactly
 when all spatial increments are proportional to their time increments. -/
-theorem dirichletMetric_sum_eq_iff {n : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : StrictMono τ)
+theorem sum_dirichletMetric_eq_iff {n : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : StrictMono τ)
     (γ : ℝ → ℝ) :
     (∑ i : Fin (n + 1), dirichletMetric (γ (τ i.castSucc), τ i.castSucc)
       (γ (τ i.succ), τ i.succ)) =
@@ -137,7 +137,7 @@ theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (h
         dirichletMetric (γ r, r) (γ t, t) = dirichletMetric (γ s, s) (γ t, t) :=
       le_antisymm (isNegativeDirectedMetric_dirichletMetric.triangle _ _ _)
         (by simpa [Fin.sum_univ_two] using hl)
-    obtain ⟨c, hc⟩ := (dirichletMetric_sum_eq_iff hm γ).mp (by simpa [Fin.sum_univ_two] using heq)
+    obtain ⟨c, hc⟩ := (sum_dirichletMetric_eq_iff hm γ).mp (by simpa [Fin.sum_univ_two] using heq)
     have h₀ : γ r - γ s = c * (r - s) := hc 0
     have h₁ : γ t - γ r = c * (t - r) := hc 1
     have h₂ : γ t - γ s = c * (t - s) := by linear_combination h₀ + h₁
@@ -149,7 +149,7 @@ theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (h
     apply le_antisymm (directedPathLength_le _ _ hst)
     refine le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ ?_
     have hmem := hτ.monotone.mem_Icc_of_map_zero_of_map_last hs ht
-    have heq := (dirichletMetric_sum_eq_iff hτ γ).mpr
+    have heq := (sum_dirichletMetric_eq_iff hτ γ).mpr
       ⟨(γ t - γ s) / (t - s), fun i ↦ by
         rw [hγ _ (hmem i.succ), hγ _ (hmem i.castSucc)]
         ring⟩
