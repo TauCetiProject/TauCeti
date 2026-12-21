@@ -7,18 +7,22 @@ module
 
 public import TauCeti.Geometry.Manifold.PontryaginThom.DivisorLine
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FramedTube
+public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube
 
 /-!
-# The first Chern class of a line from the winding numbers of a section around framed tubes
+# The first Chern class of a line from the winding numbers of a section around the cores of tubes
 
-Let `E → Y` be a complex line bundle over a Hausdorff space, and let `s` be a continuous section of
-`E` vanishing nowhere off the union `Z = ⋃ i, f i (S i)` of the cores of finitely many framed tubes
-`τ i : S i × ℂ → Y` (`TauCeti.IsFramedTube`), around compact path-connected cores, the image of each
-tube missing the cores of the others. The **winding number** of `s` around the core `f i (S i)` is
-the zero charge of `s` on a normal disc `z ↦ τ i (x, z)` of the tube
-(`ContinuousMap.sectionZeroCharge`, `TauCeti.IsFramedTube.normalDisc`): the local degree of `s` at
-the centre of the disc, its only zero there, read in a frame of `E` along the disc. It does not
-depend on the point `x` of the core (`TauCeti.sectionZeroCharge_normalDisc_eq`). This file shows
+This file treats two kinds of tubes: framed tubes first, and then tubes on oriented plane bundles,
+whose normal bundles need not be trivial (see **Tubes on oriented plane bundles** below).
+
+In the framed setting, let `E → Y` be a complex line bundle over a Hausdorff space, and let `s` be a
+continuous section of `E` vanishing nowhere off the union `Z = ⋃ i, f i (S i)` of the cores of
+finitely many framed tubes `τ i : S i × ℂ → Y` (`TauCeti.IsFramedTube`), around compact
+path-connected cores, the image of each tube missing the cores of the others. The **winding number**
+of `s` around the core `f i (S i)` is the zero charge of `s` on a normal disc `z ↦ τ i (x, z)` of
+the tube (`ContinuousMap.sectionZeroCharge`, `TauCeti.IsFramedTube.normalDisc`): the local degree of
+`s` at the centre of the disc, its only zero there, read in a frame of `E` along the disc. It does
+not depend on the point `x` of the core (`TauCeti.sectionZeroCharge_normalDisc_eq`). This file shows
 that these winding numbers determine `c₁(E)`:
 
 `c₁(E) = ∑ i, wᵢ • c_(τ i)^* θ`,   `wᵢ` the winding number of `s` around `f i (S i)`
@@ -70,6 +74,21 @@ every section vanishing nowhere off the subtubes `τ i (S i × K)` of a compact 
 are the sections met in practice: the framing sections of Seiberg–Witten solutions at large
 parameter vanish near the limit curve, not on it.
 
+**Tubes on oriented plane bundles.** The cores need not have trivial normal bundles. Let `Φ i` be
+finitely many tubes (`TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube`) with closed
+path-connected cores on oriented plane bundles `N i`, the image of each tube missing the cores of
+the others, and let `s` vanish nowhere off the cores. The relative Euler class of `s` has the zero
+charges of `s` as its charges, so
+
+`c₁(E) = ∑ i, wᵢ • i_!(U_(N i))`,   `wᵢ` the winding number of `s` around the core of `Φ i`
+
+(`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension`), where `i_!(U_(N i))`
+is the tubular extension of the Thom class of `N i` (`TauCeti.tubeExtension`), every torsion class
+included. By `TauCeti.Topology.VectorBundle.Thom.PoincareDual`, the tubular extension of a Thom
+class caps a fundamental class of `Y` to the image of a fundamental class of the core, so this
+formula is the cohomological form of the comparison of `c₁(E)` with the cycle `∑ i, wᵢ [Cᵢ]` of the
+cores, for cores whose normal bundles need not be trivial; the capped statement is not made here.
+
 ## Main results
 
 * `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse`:
@@ -83,6 +102,8 @@ parameter vanish near the limit curve, not on it.
   `exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_sectionZeroCharge_of_closedBall`,
   `TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall`: the same for
   a section vanishing nowhere off closed tubes about the cores.
+* `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension`:
+  `c₁(E) = ∑ i, wᵢ • i_!(U_(N i))` for tubes on oriented plane bundles.
 
 ## References
 
@@ -103,17 +124,22 @@ open scoped Complex.UnitDisc
 
 namespace TauCeti
 
-variable {Y : Type} [TopologicalSpace Y] [T2Space Y]
+variable {Y : Type} [TopologicalSpace Y]
   {E : Y → Type} [∀ y, AddCommGroup (E y)] [∀ y, Module ℂ (E y)] [∀ y, TopologicalSpace (E y)]
   [TopologicalSpace (TotalSpace ℂ E)] [FiberBundle ℂ E] [VectorBundle ℂ ℂ E]
   [∀ y, IsTopologicalAddGroup (E y)] [∀ y, ContinuousSMul ℂ (E y)]
   [∀ y, Module ℝ (E y)] [∀ y, IsScalarTower ℝ ℂ (E y)]
   {s : ∀ y, E y} (hs : Continuous fun y ↦ TotalSpace.mk' ℂ y (s y))
-  {ι : Type*} {S : ι → Type} [∀ i, TopologicalSpace (S i)] [∀ i, CompactSpace (S i)]
-  [∀ i, PathConnectedSpace (S i)] {f : ∀ i, S i → Y} {τ : ∀ i, S i × ℂ → Y}
+  {ι : Type*} {S : ι → Type} [∀ i, TopologicalSpace (S i)] [∀ i, PathConnectedSpace (S i)]
 
 local instance instVectorBundleRealComplexFirstChernClass : VectorBundle ℝ ℂ E :=
   VectorBundle.restrictScalars ℝ ℂ ℂ E
+
+/-! ### Framed tubes -/
+
+section FramedTube
+
+variable [T2Space Y] [∀ i, CompactSpace (S i)] {f : ∀ i, S i → Y} {τ : ∀ i, S i × ℂ → Y}
 
 /-- **The winding number of a section around a core does not depend on the normal disc.** Let `s`
 vanish nowhere off the union of the cores of framed tubes `τ i` around compact path-connected cores
@@ -345,5 +371,47 @@ theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_sectionZer
   lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall hs h hd le_rfl
     one_pos (fun y hy ↦ hs₀ y fun hy' ↦ hy (iUnion_mono (fun i ↦
       (h i).range_subset_image_preimage_snd (Metric.mem_closedBall_self le_rfl)) hy')) m x hm
+
+end FramedTube
+
+/-! ### Tubes on oriented plane bundles -/
+
+section Tube
+
+variable {N : ∀ i, S i → Type} [∀ i x, AddCommGroup (N i x)] [∀ i x, Module ℝ (N i x)]
+  [∀ i x, TopologicalSpace (N i x)] [∀ i, TopologicalSpace (TotalSpace ℂ (N i))]
+  [∀ i, FiberBundle ℂ (N i)] [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
+  [∀ i x, ContinuousSMul ℝ (N i x)] [Fintype ι] {f : ∀ i, C(S i, Y)}
+  {Φ : ∀ i, C(TotalSpace ℂ (N i), Y)} (oN : ∀ i, VectorBundleOrientation ℂ (N i) (Fin 2))
+
+/-- **The first Chern class of a line is the sum of the Thom classes of tubes weighted by the
+winding numbers of a section.** Let `Φ i` be finitely many tubes with closed path-connected cores
+`f i (S i)` on oriented plane bundles `N i`, the image of each tube missing the cores of the
+others, and let `s` be a section of a complex line bundle `E → Y` vanishing nowhere off the union of
+the cores. Then
+
+`c₁(E) = ∑ i, wᵢ • i_!(U_(N i))`,
+
+where `wᵢ` is the zero charge of `s` on a positively oriented normal disc of `Φ i`, the winding
+number of `s` around the core, and `i_!(U_(N i))` is the tubular extension of the Thom class of
+`N i`. -/
+theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i)))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)))
+    (hs₀ : ∀ y ∉ ⋃ i, range (f i), s y ≠ 0) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i)) :
+    lineFirstChernClass ℂ E (finrank_self ℂ) =
+      ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((Φ i).tubeNormalDisc (x i) (φ i)) •
+        tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
+          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+  rw [lineFirstChernClass_def, complexEulerClass_def]
+  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
+    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd _ x
+      φ hφ).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
+  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+
+end Tube
+
 
 end TauCeti
