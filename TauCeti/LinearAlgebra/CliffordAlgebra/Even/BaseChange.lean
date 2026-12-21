@@ -42,9 +42,8 @@ isomorphism of whole Clifford algebras.
 
 * `TauCeti.evenBaseChange_ι`: the map sends `ι m₁ ι m₂` to `ι (f m₁) ι (f m₂)`.
 * `TauCeti.evenBaseChangeEquiv_tmul`: the isomorphism sends `s ⊗ x` to `s • evenBaseChange x`,
-  for `TauCeti.evenBaseChange` of `m ↦ 1 ⊗ m`; `TauCeti.evenBaseChangeEquiv_one_tmul` and
-  `TauCeti.evenBaseChangeEquiv_tmul_ι` are its values on `1 ⊗ x` and on generators, and
-  `TauCeti.evenBaseChangeEquiv_symm_ι` gives the inverse on generators.
+  for `TauCeti.evenBaseChange` of `m ↦ 1 ⊗ m`, and `TauCeti.evenBaseChangeEquiv_symm_ι` gives the
+  inverse on generators.
 
 ## References
 
@@ -183,22 +182,6 @@ theorem evenBaseChangeEquiv_tmul (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S 
     evenBaseChangeEquiv Q' hQ' (s ⊗ₜ x) =
       s • evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) (by simpa using hQ') x := by
   rw [evenBaseChangeEquiv, AlgEquiv.ofAlgHom_apply, evenToBaseChange_tmul]
-
-/-- On `1 ⊗ x`, the isomorphism `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` is the
-map `TauCeti.evenBaseChange` induced by `m ↦ 1 ⊗ m`. -/
-theorem evenBaseChangeEquiv_one_tmul (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m))
-    (x : even Q) :
-    evenBaseChangeEquiv Q' hQ' (1 ⊗ₜ x) =
-      evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) (by simpa using hQ') x := by
-  rw [evenBaseChangeEquiv_tmul, one_smul]
-
-/-- The isomorphism `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` sends
-`s ⊗ ι m₁ ι m₂` to `s • ι (1 ⊗ m₁) ι (1 ⊗ m₂)`. -/
-theorem evenBaseChangeEquiv_tmul_ι (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m)) (s : S)
-    (m₁ m₂ : M) :
-    evenBaseChangeEquiv Q' hQ' (s ⊗ₜ (even.ι Q).bilin m₁ m₂) =
-      s • (even.ι Q').bilin (1 ⊗ₜ m₁) (1 ⊗ₜ m₂) := by
-  simp
 
 /-- The inverse of `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` sends `ι x ι y` to
 the base change of `(m₁, m₂) ↦ ι m₁ ι m₂` at `(x, y)`, so `ι (s ⊗ m₁) ι (s' ⊗ m₂)` to
