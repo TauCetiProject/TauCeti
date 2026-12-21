@@ -291,7 +291,7 @@ theorem aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one {f g : Module.End R M}
     (fun P _ ↦ Localization.AtPrime P) g _).2 fun P _ ↦ ?_
   have : Module.Free (Localization.AtPrime P) (Localization.AtPrime P ⊗[R] M) :=
     free_of_flat_of_isLocalRing
-  rw [← projectiveCharpolyRev_baseChange]
+  rw [← aeval_map_algebraMap (Localization.AtPrime P), ← projectiveCharpolyRev_baseChange]
   refine aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one_of_free ?_
   rw [Module.End.mul_eq_comp, ← baseChange_comp, ← Module.End.mul_eq_comp, h,
     Module.End.one_eq_id, baseChange_id, Module.End.one_eq_id]
@@ -461,7 +461,7 @@ theorem aeval_reflect_projectiveCharpolyRev_eq_zero_of_rankAtStalk_le {d : ℕ}
           reflect_mul 1 _ (by simp) hdeg
       _ = X ^ (d - finrank A (A ⊗[R] M)) * (f.baseChange A).charpoly := by
           rw [← C_1, reflect_C, C_1, one_mul, reverse, charpoly_natDegree, reflect_reflect]
-  rw [hpoly, map_mul, aeval_self_charpoly, mul_zero]
+  rw [← aeval_map_algebraMap A, hpoly, map_mul, aeval_self_charpoly, mul_zero]
 
 /-- If `M` has rank at most `(projectiveCharpolyRev f).natDegree` at every point of `Spec R`, the
 reversal `(projectiveCharpolyRev f).reverse` kills `f`. -/

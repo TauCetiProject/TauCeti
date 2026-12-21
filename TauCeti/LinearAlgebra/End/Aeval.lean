@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Polynomials in intertwined endomorphisms
@@ -41,14 +42,14 @@ Over any commutative semiring, if `(A * B)(f) = 0` with `u * A + v * B = 1`, the
 kernels of `A(f)` and `B(f)` are complementary (`Module.End.isCompl_ker_aeval_of_isCoprime`). If
 `P` is coprime to `B`, vectors killed by both `(A * B)(f)` and `P(f)` are killed by `A(f)`
 (`Module.End.inf_ker_aeval_mul_le_ker_aeval`), so when `(A * B)(f) = 0` the kernel of `P(f)` lies
-in that of `A(f)` (`Module.End.ker_aeval_le_ker_aeval_of_isCoprime`). For a family of pairwise
-coprime polynomials, the kernels of their values at `f` are independent
+in that of `A(f)` (`Module.End.ker_aeval_le_ker_aeval_of_isCoprime`). Over a commutative ring, for
+a family of pairwise coprime polynomials, the kernels of their values at `f` are independent
 (`Module.End.iSupIndep_ker_aeval`), and over a finite set of indices they span the kernel of the
 value of the product (`Module.End.iSup_ker_aeval_eq_ker_aeval_prod`).
 
 Base change commutes with polynomial evaluation on endomorphisms (`Module.End.baseChange_aeval`),
 and polynomial identities in an endomorphism are local on `Spec R`: a polynomial kills `f` if and
-only if its image kills the base change of `f` to the localization at every maximal ideal
+only if it kills the base change of `f` to the localization at every maximal ideal
 (`Module.End.aeval_eq_zero_iff_forall_baseChange_localization`). More generally, any family of
 semilinear maps with trivial common kernel intertwining endomorphisms and coefficient actions
 reflects polynomial annihilation (`Polynomial.eval₂_eq_zero_of_trivial_common_kernel`).
@@ -139,14 +140,11 @@ theorem eq_zero_of_comp_eq_of_isCoprime_map {R₂ : Type*} [CommSemiring R₂] [
     {σ : R →+* R₂} {f : M →ₛₗ[σ] M₂} {g : End R M} {g₂ : End R₂ M₂}
     (h : g₂.comp f = f.comp g) {p : R[X]} {q : R₂[X]}
     (hp : aeval g p = 0) (hq : aeval g₂ q = 0) (hc : IsCoprime (p.map σ) q) : f = 0 := by
-  obtain ⟨u, v, huv⟩ := hc
+  have hu := (Module.End.isUnit_iff _).1 (isUnit_aeval_of_isCoprime hq hc.symm)
   have hf : (aeval g₂ (p.map σ)).comp f = 0 := by
     rw [aeval_map_comp_of_comp_eq h, hp, LinearMap.comp_zero]
-  have h₁ : aeval g₂ u * aeval g₂ (p.map σ) = 1 := by
-    simpa [hq] using congrArg (aeval g₂) huv
-  calc f = (aeval g₂ u * aeval g₂ (p.map σ)).comp f := by
-        rw [h₁, Module.End.one_eq_id, LinearMap.id_comp]
-    _ = 0 := by rw [Module.End.mul_eq_comp, LinearMap.comp_assoc, hf, LinearMap.comp_zero]
+  ext x
+  exact hu.1 (by simpa using LinearMap.congr_fun hf x)
 
 /-- A linear map intertwining two endomorphisms killed by coprime polynomials is zero. -/
 theorem eq_zero_of_comp_eq_of_isCoprime [Module R M₂] {f : M →ₗ[R] M₂} {g : End R M}
@@ -201,23 +199,6 @@ theorem range_aeval_mul_eq_ker_aeval (huv : u * A + v * B = 1) (hf : aeval f (A 
     simp [hf]
   · simpa [LinearMap.mem_ker.1 hx] using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
 
-/-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
-complementary submodules. -/
-theorem isCompl_ker_aeval_of_isCoprime (hAB : IsCoprime A B) (hf : aeval f (A * B) = 0) :
-    IsCompl (LinearMap.ker (aeval f A)) (LinearMap.ker (aeval f B)) := by
-  obtain ⟨u, v, huv⟩ := hAB
-  have hx (x : M) : aeval f (u * A) x + aeval f (v * B) x = x := by
-    simpa using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
-  refine ⟨Submodule.disjoint_def.2 fun x hA hB ↦ ?_, codisjoint_iff_le_sup.2 fun x _ ↦ ?_⟩
-  · rw [← hx x, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.mem_ker.1 hA,
-      LinearMap.mem_ker.1 hB, map_zero, map_zero, add_zero]
-  · -- `x = (v * B)(f) x + (u * A)(f) x`, with the summands in `ker A(f)` and `ker B(f)`.
-    rw [← hx x, add_comm]
-    refine Submodule.add_mem_sup ?_ ?_
-    · exact range_aeval_mul_eq_ker_aeval huv hf ▸ LinearMap.mem_range_self _ x
-    · rw [add_comm] at huv
-      exact range_aeval_mul_eq_ker_aeval huv (mul_comm A B ▸ hf) ▸ LinearMap.mem_range_self _ x
-
 /-- If `P` is coprime to `B`, every vector killed by both `(A * B)(f)` and `P(f)` is killed by
 `A(f)`. -/
 theorem inf_ker_aeval_mul_le_ker_aeval {P : R[X]} (hPB : IsCoprime P B) :
@@ -228,9 +209,9 @@ theorem inf_ker_aeval_mul_le_ker_aeval {P : R[X]} (hPB : IsCoprime P B) :
   have hA : A = a * A * P + b * (A * B) := by
     calc A = A * (a * P + b * B) := by rw [hab, mul_one]
       _ = _ := by ring
-  rw [LinearMap.mem_ker] at hAB hP ⊢
-  rw [hA, map_add, LinearMap.add_apply, map_mul (aeval f) (a * A), map_mul (aeval f) b,
-    mul_apply_eq_comp, mul_apply_eq_comp, hAB, hP, map_zero, map_zero, add_zero]
+  have hAB' : aeval f A (aeval f B x) = 0 := by simpa using LinearMap.mem_ker.1 hAB
+  rw [LinearMap.mem_ker, hA]
+  simp [hAB', LinearMap.mem_ker.1 hP]
 
 /-- If `(A * B)(f) = 0` and `P` is coprime to `B`, then the kernel of `P(f)` lies in the kernel
 of `A(f)`. -/
@@ -239,50 +220,24 @@ theorem ker_aeval_le_ker_aeval_of_isCoprime {P : R[X]}
     LinearMap.ker (aeval f P) ≤ LinearMap.ker (aeval f A) := by
   simpa [hf] using inf_ker_aeval_mul_le_ker_aeval (f := f) (A := A) hPB
 
-/-- For a finite family of pairwise coprime polynomials `p i`, the kernels of the `p i (f)`
-together span the kernel of `(∏ i, p i)(f)`. -/
-theorem iSup_ker_aeval_eq_ker_aeval_prod (f : End R M) {ι : Type*} {p : ι → R[X]} {s : Finset ι}
-    (hp : (s : Set ι).Pairwise (IsCoprime on p)) :
-    ⨆ i ∈ s, LinearMap.ker (aeval f (p i)) = LinearMap.ker (aeval f (∏ i ∈ s, p i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.prod_empty, map_one, Module.End.one_eq_id, LinearMap.ker_id]; simp
-  | insert a s ha ih =>
-    rw [Finset.coe_insert, Set.pairwise_insert] at hp
-    rw [Finset.iSup_insert, Finset.prod_insert ha, ih hp.1]
-    set q := ∏ i ∈ s, p i
-    refine le_antisymm (sup_le ?_ ?_) fun x hx ↦ ?_
-    · intro x hx
-      rw [LinearMap.mem_ker, mul_comm, map_mul, mul_apply_eq_comp, LinearMap.mem_ker.1 hx, map_zero]
-    · intro x hx
-      rw [LinearMap.mem_ker, map_mul, mul_apply_eq_comp, LinearMap.mem_ker.1 hx, map_zero]
-    · obtain ⟨u, v, huv⟩ := IsCoprime.prod_right fun i hi ↦
-        (hp.2 i hi (ne_of_mem_of_not_mem hi ha).symm).1
-      have hdecomp : aeval f (v * q) x + aeval f (u * p a) x = x := by
-        rw [add_comm]
-        simpa using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
-      rw [← hdecomp]
-      refine Submodule.add_mem_sup ?_ ?_
-      · rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← map_mul,
-          show p a * (v * q) = v * (p a * q) by ring, map_mul, mul_apply_eq_comp,
-          LinearMap.mem_ker.1 hx, map_zero]
-      · rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← map_mul,
-          show q * (u * p a) = u * (p a * q) by ring, map_mul, mul_apply_eq_comp,
-          LinearMap.mem_ker.1 hx, map_zero]
-
-/-- The kernels of the values at `f` of a family of pairwise coprime polynomials are
-independent. -/
-theorem iSupIndep_ker_aeval (f : End R M) {ι : Type*} {p : ι → R[X]}
-    (hp : Pairwise (IsCoprime on p)) : iSupIndep fun i ↦ LinearMap.ker (aeval f (p i)) := by
-  classical
-  refine iSupIndep_iff_supIndep.2 fun s ↦ Finset.supIndep_iff_disjoint_erase.2 fun i _ ↦ ?_
-  rw [Finset.sup_eq_iSup, iSup_ker_aeval_eq_ker_aeval_prod f (hp.set_pairwise _)]
-  have hcop : IsCoprime (p i) (∏ j ∈ s.erase i, p j) :=
-    IsCoprime.prod_right fun j hj ↦ hp (Finset.ne_of_mem_erase hj).symm
-  obtain ⟨u, v, huv⟩ := hcop
-  refine Submodule.disjoint_def.2 fun x hx₁ hx₂ ↦ ?_
-  simpa [LinearMap.mem_ker.1 hx₁, LinearMap.mem_ker.1 hx₂] using
-    congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv.symm)
+/-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
+complementary submodules. -/
+theorem isCompl_ker_aeval_of_isCoprime (hAB : IsCoprime A B) (hf : aeval f (A * B) = 0) :
+    IsCompl (LinearMap.ker (aeval f A)) (LinearMap.ker (aeval f B)) := by
+  obtain ⟨u, v, huv⟩ := hAB
+  refine ⟨disjoint_iff_inf_le.2 ?_, codisjoint_iff_le_sup.2 fun x _ ↦ ?_⟩
+  · rw [inf_comm]
+    simpa [Module.End.one_eq_id] using
+      inf_ker_aeval_mul_le_ker_aeval (f := f) (A := 1) ⟨u, v, huv⟩
+  · -- `x = (v * B)(f) x + (u * A)(f) x`, with the summands in `ker A(f)` and `ker B(f)`.
+    have hx : aeval f (v * B) x + aeval f (u * A) x = x := by
+      rw [add_comm]
+      simpa using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
+    rw [← hx]
+    refine Submodule.add_mem_sup ?_ ?_
+    · exact range_aeval_mul_eq_ker_aeval huv hf ▸ LinearMap.mem_range_self _ x
+    · rw [add_comm] at huv
+      exact range_aeval_mul_eq_ker_aeval huv (mul_comm A B ▸ hf) ▸ LinearMap.mem_range_self _ x
 
 end Bezout
 
@@ -290,26 +245,24 @@ section BaseChange
 
 open scoped TensorProduct
 
-/-- Base change commutes with polynomial evaluation on endomorphisms, transporting coefficients
-along `algebraMap R A`. -/
+/-- Base change commutes with polynomial evaluation on endomorphisms. -/
 @[simp]
-theorem baseChange_aeval (A : Type*) [CommSemiring A] [Algebra R A] (f : End R M) (p : R[X]) :
-    (aeval f p).baseChange A = aeval (f.baseChange A) (p.map (algebraMap R A)) := by
-  have hbc (g : End R M) : baseChangeHom R A M g = g.baseChange A :=
-    AlgHom.ofLinearMap_apply (LinearMap.baseChangeHom R A M M) ..
-  rw [← hbc, ← aeval_algHom_apply, hbc,
-    aeval_eq_aeval_map (IsScalarTower.algebraMap_eq R A (End A (A ⊗[R] M))).symm]
+theorem baseChange_aeval (A : Type*) [Semiring A] [Algebra R A] (f : End R M) (p : R[X]) :
+    (aeval f p).baseChange A = aeval (f.baseChange A) p := by
+  -- Mathlib has no `apply` simp lemma for `Module.End.baseChangeHom`, so unfold `.ofLinearMap`
+  -- definitionally.
+  have hbc (g : End R M) : baseChangeHom R A M g = g.baseChange A := rfl
+  rw [← hbc, ← aeval_algHom_apply, hbc]
 
-/-- **Local-to-global for polynomial identities.** A polynomial `p` kills `f` if and only if its
-image kills the base change of `f` to the localization at every maximal ideal. -/
+/-- **Local-to-global for polynomial identities.** A polynomial `p` kills `f` if and only if it
+kills the base change of `f` to the localization at every maximal ideal. -/
 theorem aeval_eq_zero_iff_forall_baseChange_localization
     (Rₚ : ∀ (P : Ideal R) [P.IsMaximal], Type*)
     [∀ (P : Ideal R) [P.IsMaximal], CommSemiring (Rₚ P)]
     [∀ (P : Ideal R) [P.IsMaximal], Algebra R (Rₚ P)]
     [∀ (P : Ideal R) [P.IsMaximal], IsLocalization.AtPrime (Rₚ P) P]
     (f : End R M) (p : R[X]) :
-    aeval f p = 0 ↔ ∀ (P : Ideal R) [P.IsMaximal],
-      aeval (f.baseChange (Rₚ P)) (p.map (algebraMap R (Rₚ P))) = 0 := by
+    aeval f p = 0 ↔ ∀ (P : Ideal R) [P.IsMaximal], aeval (f.baseChange (Rₚ P)) p = 0 := by
   refine ⟨fun h P _ ↦ by rw [← baseChange_aeval, h, LinearMap.baseChange_zero], fun h ↦ ?_⟩
   ext x
   refine Module.eq_zero_of_localization_maximal (fun P _ ↦ Rₚ P ⊗[R] M)
@@ -323,13 +276,37 @@ end CommSemiring
 
 section CommRing
 
-variable {R M M₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup M₂]
-  [Module R M₂]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- A linear map intertwining two endomorphisms with coprime minimal polynomials is zero. -/
-theorem eq_zero_of_comp_eq_of_isCoprime_minpoly {f : M →ₗ[R] M₂} {g : End R M} {g₂ : End R M₂}
-    (h : g₂.comp f = f.comp g) (hc : IsCoprime (minpoly R g) (minpoly R g₂)) : f = 0 :=
+theorem eq_zero_of_comp_eq_of_isCoprime_minpoly {M₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    {f : M →ₗ[R] M₂} {g : End R M} {g₂ : End R M₂} (h : g₂.comp f = f.comp g)
+    (hc : IsCoprime (minpoly R g) (minpoly R g₂)) : f = 0 :=
   eq_zero_of_comp_eq_of_isCoprime h (minpoly.aeval R g) (minpoly.aeval R g₂) hc
+
+/-- For a finite family of pairwise coprime polynomials `p i`, the kernels of the `p i (f)`
+together span the kernel of `(∏ i, p i)(f)`. -/
+theorem iSup_ker_aeval_eq_ker_aeval_prod (f : End R M) {ι : Type*} {p : ι → R[X]} {s : Finset ι}
+    (hp : (s : Set ι).Pairwise (IsCoprime on p)) :
+    ⨆ i ∈ s, LinearMap.ker (aeval f (p i)) = LinearMap.ker (aeval f (∏ i ∈ s, p i)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, map_one, Module.End.one_eq_id, LinearMap.ker_id]; simp
+  | insert a s ha ih =>
+    rw [Finset.coe_insert, Set.pairwise_insert] at hp
+    rw [Finset.iSup_insert, Finset.prod_insert ha, ih hp.1,
+      sup_ker_aeval_eq_ker_aeval_mul_of_coprime f
+        (IsCoprime.prod_right fun i hi ↦ (hp.2 i hi (ne_of_mem_of_not_mem hi ha).symm).1)]
+
+/-- The kernels of the values at `f` of a family of pairwise coprime polynomials are
+independent. -/
+theorem iSupIndep_ker_aeval (f : End R M) {ι : Type*} {p : ι → R[X]}
+    (hp : Pairwise (IsCoprime on p)) : iSupIndep fun i ↦ LinearMap.ker (aeval f (p i)) := by
+  classical
+  refine iSupIndep_iff_supIndep.2 fun s ↦ Finset.supIndep_iff_disjoint_erase.2 fun i _ ↦ ?_
+  rw [Finset.sup_eq_iSup, iSup_ker_aeval_eq_ker_aeval_prod f (hp.set_pairwise _)]
+  exact disjoint_ker_aeval_of_isCoprime f
+    (IsCoprime.prod_right fun j hj ↦ hp (Finset.ne_of_mem_erase hj).symm)
 
 end CommRing
 
