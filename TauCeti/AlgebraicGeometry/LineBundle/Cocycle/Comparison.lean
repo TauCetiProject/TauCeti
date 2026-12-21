@@ -98,7 +98,10 @@ def descentDataComparisonIso :
   -- as first taking the natural transformation and then evaluating it at the sheaf.
   erw [← h1, ← h2, Category.comp_id]
   have he := congrArg (fun k ↦ (pullback (p' a)).map k.hom) h3
+  -- Use the coefficient identity on the last pullback map on the right.
   erw [← he]
+  -- Evaluating the composite of descent-data morphisms at `a` and forgetting to modules
+  -- gives the composite of the underlying module homomorphisms.
   rfl
 
 end TauCeti.AlgebraicGeometry

@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.Algebra.Category.CommMonCat.Pullback
 import TauCeti.Algebra.Category.Ring.Units
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
@@ -101,17 +100,6 @@ private lemma pullbackCompIsoOfCommSq_restrict_inv
   rw [Category.comp_id, hc₁, hc₂, Iso.hom_inv_id_app_map_assoc]
   rw [hnatX, ← Functor.map_comp_assoc, hαinv, Functor.map_comp_assoc, hnatY]
 
-/-- Lift two units that agree in a pullback square of commutative rings. -/
-private lemma existsUnique_unit_of_isPullback {A B C D : CommRingCat.{u}}
-    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (h : IsPullback f g p q)
-    (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
-    ∃! u : Aˣ, f u.val = x.val ∧ g u.val = y.val := by
-  have H := (forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat).map_isPullback h
-  have hu := H.existsUnique_unit x y
-  simp only [Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.hom_forget₂_map,
-    RingHom.coe_toMonoidHom] at hu
-  exact hu hxy
-
 /-- Diagram chase comparing the pulled-back endomorphisms around the restricted square. -/
 private lemma pullbackCompIsoOfCommSq_restrict_comp_eq
     (h : CommSq i j f g) {L₁ L₂ : Z.Modules}
@@ -164,18 +152,21 @@ private lemma units_agree_of_isCompatibleGluing {κ : Type*} {U : κ → Z.Opens
   let jU := j.resLE (g ⁻¹ᵁ U a) (i ⁻¹ᵁ f ⁻¹ᵁ U a) (h.preimage_preimage_eq (U a)).le
   have hcomp_eq := pullbackCompIsoOfCommSq_restrict_comp_eq h αX αY hα (U a) σ
   rw [← huX, ← huY] at hcomp_eq
-  -- The restricted source of the first map reduces to the preimage along the composite.
-  erw [pullback_map_globalSectionsSmul, pullback_map_globalSectionsSmul,
-    globalSectionsSmul_naturality] at hcomp_eq
-  have : SheafOfModules.isInvertible (i ⁻¹ᵁ f ⁻¹ᵁ U a).toScheme
-      ((pullback jU).obj ((pullback (g ∣_ U a)).obj ((pullback (U a).ι).obj L₂))) :=
+  let iU : (i ⁻¹ᵁ f ⁻¹ᵁ U a).toScheme ⟶ (f ⁻¹ᵁ U a).toScheme := i ∣_ f ⁻¹ᵁ U a
+  let L := (pullback (U a).ι).obj L₂
+  let LX := (pullback (f ∣_ U a)).obj L
+  let LY := (pullback (g ∣_ U a)).obj L
+  let e : (pullback iU).obj LX ≅ (pullback jU).obj LY :=
+    (pullbackCompIsoOfCommSq (h.restrict (U a))).app L
+  have hc : (pullback iU).map (globalSectionsSmul LX uX.val) ≫ e.hom =
+      e.hom ≫ (pullback jU).map (globalSectionsSmul LY uY.val) := hcomp_eq
+  rw [pullback_map_globalSectionsSmul iU LX uX.val,
+    pullback_map_globalSectionsSmul jU LY uY.val, globalSectionsSmul_naturality e.hom] at hc
+  have : SheafOfModules.isInvertible (i ⁻¹ᵁ f ⁻¹ᵁ U a).toScheme ((pullback jU).obj LY) :=
     @SheafOfModules.isInvertible_pullback _ _ jU _
       (@SheafOfModules.isInvertible_pullback _ _ (g ∣_ U a) _
         (@SheafOfModules.isInvertible_pullback _ _ (U a).ι L₂ inferInstance))
-  exact globalSectionsSmul_injective
-    ((pullback jU).obj ((pullback (g ∣_ U a)).obj ((pullback (U a).ι).obj L₂)))
-    ((cancel_epi ((pullbackCompIsoOfCommSq (h.restrict (U a))).hom.app
-      ((pullback (U a).ι).obj L₂))).mp hcomp_eq)
+  exact globalSectionsSmul_injective ((pullback jU).obj LY) ((cancel_epi e.hom).mp hc)
 
 /-- Units on `Z` whose restrictions to `X` and `Y` satisfy the pulled-back cocycle overlap
 equations satisfy the cocycle overlap equation on `Z`. -/
@@ -258,7 +249,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   choose uZ huZ_spec _ using fun z ↦
-    existsUnique_unit_of_isPullback (h.isPullback_appTop_restrict _ (hp (U z)))
+    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit_of_commRingCat
       (uX z) (uY z) (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)

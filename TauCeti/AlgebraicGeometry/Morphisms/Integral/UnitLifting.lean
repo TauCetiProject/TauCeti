@@ -75,9 +75,7 @@ theorem exists_open_mem_unit_lift [IsIntegralHom f] [IsClosedImmersion i]
     ha_unit.unit * hu₁.unit⁻¹, ?_⟩
   rw [Units.val_mul, IsUnit.unit_spec]
   rw [map_mul, hliftV, mul_assoc, ← map_mul, hu₁.mul_val_inv, map_one, mul_one]
-  simp only [u₀, Units.coe_map]
-  -- Evaluating the underlying ring hom is application of the corresponding ring morphism.
-  change ρW (W.presheaf.map (homOfLE (i.preimage_mono (f.preimage_mono hU₀U))).op u.val) = _
+  simp only [u₀, Units.coe_map, RingHom.coe_toMonoidHom]
   dsimp only [ρW]
   rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
 
