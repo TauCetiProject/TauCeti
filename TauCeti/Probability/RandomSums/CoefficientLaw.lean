@@ -97,6 +97,10 @@ theorem IsUnitLaw.map_const_mul {ν : Measure 𝕜} (hν : IsUnitLaw ν) {a : �
     ν.map (a * ·) = ν := by
   simpa using (symmetricLaw_iff.1 hν.symmetricLaw a ha).map_eq
 
+/-- A unit law is invariant under negation. -/
+theorem IsUnitLaw.isNegInvariant {ν : Measure 𝕜} (hν : IsUnitLaw ν) : ν.IsNegInvariant :=
+  ⟨by simpa only [Measure.neg_def, neg_one_mul] using hν.map_const_mul (a := -1) (by simp)⟩
+
 variable [BorelSpace 𝕜]
 
 /-- A unit law is essentially bounded by one. -/

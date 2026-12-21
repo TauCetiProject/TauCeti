@@ -92,6 +92,23 @@ theorem cot_top_le_one_of_ae_norm_eq_one
   rw [cot_def]
   exact iSup_le fun _ ↦ cotypeAt_top_le_one_of_ae_norm_eq_one hν hs
 
+/-- For a sign-symmetric unimodular probability law and a moment at least one, the optimal
+cotype constant is an admissible multiplier at every sequence exponent, even when it is
+infinite: a tuple with vanishing random norm is zero. -/
+theorem ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s)
+    {q : ℝ≥0∞} (x : Fin n → E) :
+    ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cot E ν q s * lawNorm ν s x := by
+  rcases ne_or_eq (cot E ν q s) ∞ with hc | hc
+  · exact MemLp.ofReal_norm_toLp_le_cot_mul ((memLp_top_of_bound aestronglyMeasurable_id 1
+      (hν.mono fun _ hz ↦ hz.le)).mono_exponent le_top) hc x
+  rcases eq_or_ne (lawNorm ν s x) 0 with h0 | h0
+  · have hx : x = 0 := funext fun i ↦ eNorm_eq_zero.1 <| nonpos_iff_eq_zero.1 <|
+      h0 ▸ eNorm_le_lawNorm_of_ae_norm_eq_one hν hs x i
+    rw [PiLp.norm_eq_zero_iff.mpr (by simp [hx]), ENNReal.ofReal_zero]
+    exact zero_le
+  · rw [hc, ENNReal.top_mul h0]
+    exact le_top
+
 /-- On a nonzero space, a sign-symmetric unimodular law has optimal cotype-infinity
 constant one at every moment at least one, including infinity. -/
 theorem cot_top_eq_one_of_ae_norm_eq_one [Nontrivial E]

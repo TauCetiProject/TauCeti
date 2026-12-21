@@ -98,6 +98,23 @@ theorem div_le_familyBound {k : ℕ} {T : Fin k → X →L[𝕜] Y} (hT : ∀ i,
   rw [familyBound_def]
   exact le_iSup_of_le k <| le_iSup_of_le T <| le_iSup_of_le hT <| le_iSup_of_le x le_rfl
 
+/-- In a finite test only the operators acting on nonzero vectors need to belong to the family:
+the operators acting on zero vectors are arbitrary. -/
+theorem div_le_familyBound_of_ne_zero {k : ℕ} {T : Fin k → X →L[𝕜] Y} {x : Fin k → X}
+    (hT : ∀ i, x i ≠ 0 → T i ∈ S) :
+    lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x ≤ familyBound ν p q S := by
+  classical
+  rcases S.eq_empty_or_nonempty with rfl | ⟨U, hU⟩
+  · have hTx : (fun i ↦ T i (x i)) = 0 := funext fun i ↦ by
+      rw [not_imp_comm.1 (hT i) (Set.notMem_empty _), map_zero, Pi.zero_apply]
+    rw [hTx, lawNorm_zero, ENNReal.zero_div]
+    exact zero_le
+  have hTx : (fun i ↦ (if x i = 0 then U else T i) (x i)) = fun i ↦ T i (x i) :=
+    funext fun i ↦ by split_ifs with h <;> simp [h]
+  simpa only [hTx] using div_le_familyBound (ν := ν) (p := p) (q := q)
+    (T := fun i ↦ if x i = 0 then U else T i)
+    (fun i ↦ by split_ifs with h; exacts [hU, hT i h]) x
+
 /-- A constant passing every finite test bounds `familyBound`. Infinite constants and
 vanishing input norms are allowed. -/
 theorem familyBound_le_of_forall {C : ℝ≥0∞}
