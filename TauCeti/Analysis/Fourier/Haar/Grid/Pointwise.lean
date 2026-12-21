@@ -57,11 +57,7 @@ theorem ae_exists_tendsto_sum_haarShiftGeneration {L : ℝ} (hL : 0 < L) (a : �
   intro q
   let b := a + q • L
   let φ : I → ℝ := fun s ↦ b + L * (s : ℝ)
-  have hφ := measurableEmbedding_unitInterval_add_mul b hL
-  have hmap := map_volume_unitInterval_add_mul (b := b) hL
-  have hg : MemLp (f ∘ φ) p volume := by
-    rw [← hφ.memLp_map_measure_iff, hmap]
-    exact (hf.restrict _).smul_measure ENNReal.ofReal_ne_top
+  have hg : MemLp (f ∘ φ) p volume := (memLp_comp_unitInterval_add_mul_iff hL).2 (hf.restrict _)
   obtain ⟨g, -, -, hlim⟩ := exists_ae_tendsto_sum_range_haarBlockGenerator_smul_haarCoeff
     (r := d) (a := fun j ↦ c (j % 2 ^ d)) (fun j _ ↦ hc _ (Nat.mod_lt _ (by positivity)))
     hA hB hp hp_top hg
@@ -69,7 +65,8 @@ theorem ae_exists_tendsto_sum_haarShiftGeneration {L : ℝ} (hL : 0 < L) (a : �
     tendsto_atTop_mono (fun N ↦ by
       simpa only [id_eq] using Nat.le_sub_one_of_lt (Nat.lt_two_pow_self (n := N))) tendsto_id
   apply (Measure.ae_ennreal_smul_measure_iff (by positivity : ENNReal.ofReal L⁻¹ ≠ 0)).mp
-  rw [← hmap, hφ.ae_map_iff]
+  rw [← map_volume_unitInterval_add_mul (b := b) hL,
+    (measurableEmbedding_unitInterval_add_mul b hL).ae_map_iff]
   filter_upwards [hlim, unitInterval.ae_coe_lt_one] with t ht ht1
   refine ⟨g t, (ht.comp hindex).congr (fun N ↦ ?_)⟩
   exact (sum_haarShiftGeneration_eq_sum_range_haarBlockGenerator_smul_haarCoeff
@@ -81,15 +78,10 @@ private theorem ae_exists_tendsto_sum_randomHaarShiftGeneration
       randomHaarShiftGeneration k f r j ω x) (atBot ×ˢ atTop) (𝓝 y) := by
   have hfine := ae_exists_tendsto_sum_haarShiftGeneration hk hc hA hB hp hp_top hf
     (L := (2 : ℝ) ^ (-1 : ℤ) * r) (by positivity) (r * randomDyadicOffset ω (-1))
-  have hM (u : ℝ) : ‖k u‖ ≤ ∑ i ∈ Finset.range (2 ^ d), ‖c i‖ := by
-    rw [hk]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [norm_mul, haarStep_apply]
-    split_ifs <;> simp
   have hto : Tendsto (fun z : ℤ ↦ z.toNat) atTop atTop :=
     tendsto_atTop.2 fun n ↦ eventually_atTop.2 ⟨n, fun z hz ↦ by omega⟩
   filter_upwards [hfine] with x ⟨y, hy⟩
-  have hs := (summable_norm_randomHaarShiftGeneration_nat hM
+  have hs := (summable_norm_randomHaarShiftGeneration_nat (norm_le_of_eq_sum_haarStep hk)
     (support_subset_Ico_of_eq_sum_haarStep hk) hp hp_top hf hr ω x).of_norm
   refine ⟨y + ∑' n : ℕ, randomHaarShiftGeneration k f r n ω x,
     ((hy.comp ((hto.comp tendsto_neg_atBot_atTop).comp tendsto_fst)).add

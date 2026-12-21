@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.AffineLine
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Haar shifts on dyadic grids of the line
@@ -259,29 +258,12 @@ theorem eLpNorm_sum_haarShiftGeneration_le
         p volume ≤ (A * B : ℝ≥0) * eLpNorm f p volume := by
   set S : ℝ → X := fun x ↦ ∑ ℓ ∈ Finset.range N,
     haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y)) (a / (L / 2 ^ ℓ)) (x / (L / 2 ^ ℓ))
-  have hSm : AEStronglyMeasurable S volume := by
-    refine (Finset.stronglyMeasurable_fun_sum _ fun ℓ _ ↦ ?_).aestronglyMeasurable
-    exact (stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum_haarStep hk)
-      (hf.aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ ℓ ≠ 0))).comp_measurable
-        (measurable_const.prodMk (measurable_id.div_const _))
   -- The top cells partition the line.
-  set b : ℤ → ℝ := fun q ↦ a + q • L
   rw [volume_eq_sum_restrict_Ico_add_zsmul a hL]
   refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun q ↦ ?_
   -- On one top cell, transfer the unit-interval block shift bound.
-  set φ : I → ℝ := fun s ↦ b q + L * (s : ℝ)
-  have hφe : MeasurableEmbedding φ := measurableEmbedding_unitInterval_add_mul (b q) hL
-  have hν := map_volume_unitInterval_add_mul (b := b q) hL
-  set C : ℝ≥0∞ := ENNReal.ofReal L⁻¹
-  have hg : MemLp (f ∘ φ) p volume := by
-    rw [← hφe.memLp_map_measure_iff, hν]
-    exact (hf.restrict _).smul_measure ENNReal.ofReal_ne_top
-  -- Norms on the cell are norms on the unit interval, up to the factor of the measure.
-  have htransport {g : ℝ → X} (hgm : AEStronglyMeasurable g volume) :
-      eLpNorm (g ∘ φ) p volume =
-        C ^ (1 / p).toReal * eLpNorm g p (volume.restrict (Ico (b q) (b q + L))) := by
-    rw [← hφe.eLpNorm_map_measure, hν, eLpNorm_smul_measure_of_ne_top hp_top _ _ hgm.restrict,
-      smul_eq_mul]
+  let φ : I → ℝ := fun s ↦ a + q • L + L * (s : ℝ)
+  have hg : MemLp (f ∘ φ) p volume := (memLp_comp_unitInterval_add_mul_iff hL).2 (hf.restrict _)
   -- The shift sum on the cell is the unit-interval block shift.
   have hshift : ∀ᵐ s : I ∂volume, (S ∘ φ) s = ∑ i : Fin N,
       ∑ J ∈ Finset.Ico (2 ^ i.val) (2 ^ (i.val + 1)), haarBlockGenerator d
@@ -291,13 +273,11 @@ theorem eLpNorm_sum_haarShiftGeneration_le
       haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (J - 1) s • haarCoeff (f ∘ φ) J) N]
     exact sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
       hk hL a q N hs (hg.integrable hp)
-  have hblock := unitInterval.eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le N
+  rw [← eLpNorm_comp_unitInterval_add_mul_le_mul_iff hL, eLpNorm_congr_ae hshift]
+  exact unitInterval.eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le N
     (τ := fun i ↦ 2 ^ i) (pow_right_monotone one_le_two) (by positivity)
     (r := d) (a := fun j ↦ c (j % 2 ^ d)) (fun j _ ↦ hc _ (Nat.mod_lt _ (by positivity)))
     hA hB hp hp_top hg
-  rw [← eLpNorm_congr_ae hshift, htransport hSm, htransport hf.aestronglyMeasurable,
-    mul_left_comm] at hblock
-  exact (ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)).1 hblock
 
 omit [CompleteSpace X] in
 /-- A generation of a random dyadic grid lies on the grid whose top cells are the cells of any

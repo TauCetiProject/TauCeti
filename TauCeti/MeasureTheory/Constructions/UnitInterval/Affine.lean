@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -28,7 +30,7 @@ endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
 public section
 
 open MeasureTheory Set
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
@@ -62,5 +64,30 @@ theorem measurableEmbedding_unitInterval_add_mul (b : ℝ) {L : ℝ} (hL : 0 < L
     MeasurableEmbedding (fun s : I ↦ b + L * (s : ℝ)) :=
   ((measurableEmbedding_addLeft b).comp (measurableEmbedding_mulLeft₀ hL.ne')).comp
     unitInterval.measurableEmbedding_subtypeVal
+
+variable {X Y : Type*} [TopologicalSpace X] [ContinuousENorm X] [TopologicalSpace Y]
+  [ContinuousENorm Y] {f : ℝ → X} {g : ℝ → Y} {p : ℝ≥0∞} {b L : ℝ}
+
+/-- The affine pullback to the unit interval belongs to `Lᵖ` exactly when the original
+function belongs to `Lᵖ` on the cell `[b, b + L)`. -/
+theorem memLp_comp_unitInterval_add_mul_iff (hL : 0 < L) :
+    MemLp (f ∘ fun s : I ↦ b + L * (s : ℝ)) p volume ↔
+      MemLp f p (volume.restrict (Ico b (b + L))) := by
+  rw [← (measurableEmbedding_unitInterval_add_mul b hL).memLp_map_measure_iff,
+    map_volume_unitInterval_add_mul hL, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
+  exact memLp_smul_measure_nnreal_iff (Real.toNNReal_pos.mpr (inv_pos.mpr hL)).ne'
+
+/-- Affine pullback from a cell to the unit interval preserves `Lᵖ` comparisons with the
+same constant, since both seminorms acquire the same factor. -/
+theorem eLpNorm_comp_unitInterval_add_mul_le_mul_iff (hL : 0 < L) {C : ℝ≥0∞} :
+    eLpNorm (f ∘ fun s : I ↦ b + L * (s : ℝ)) p volume ≤
+      C * eLpNorm (g ∘ fun s : I ↦ b + L * (s : ℝ)) p volume ↔
+    eLpNorm f p (volume.restrict (Ico b (b + L))) ≤
+      C * eLpNorm g p (volume.restrict (Ico b (b + L))) := by
+  have he := measurableEmbedding_unitInterval_add_mul b hL
+  have hc : ENNReal.ofReal L⁻¹ ≠ 0 := by positivity
+  simp only [← he.eLpNorm_map_measure, map_volume_unitInterval_add_mul hL,
+    eLpNorm_smul_measure_of_ne_zero hc, smul_eq_mul]
+  rw [mul_left_comm C, ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)]
 
 end TauCeti

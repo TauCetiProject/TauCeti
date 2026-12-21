@@ -58,21 +58,9 @@ theorem eLpNorm_iSup_eNorm_sum_haarShiftGeneration_le {L : ℝ} (hL : 0 < L) (a 
       p / (p - 1) * (A * B : ℝ≥0) * eLpNorm f p volume := by
   rw [volume_eq_sum_restrict_Ico_add_zsmul a hL]
   refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun q ↦ ?_
-  let b := a + q • L
-  let φ := fun t : I ↦ b + L * (t : ℝ)
-  have hφ := measurableEmbedding_unitInterval_add_mul b hL
-  have hmap := map_volume_unitInterval_add_mul (b := b) hL
-  have hg : MemLp (f ∘ φ) p volume := by
-    rw [← hφ.memLp_map_measure_iff, hmap]
-    exact (hf.restrict _).smul_measure ENNReal.ofReal_ne_top
-  -- Normalize both norms by the same cell length.
-  have hC : ENNReal.ofReal L⁻¹ ≠ 0 := by positivity
-  apply (ENNReal.mul_le_mul_iff_right (a := ENNReal.ofReal L⁻¹ ^ (1 / p).toReal)
-    (by positivity) (by finiteness)).mp
-  rw [mul_left_comm _ (_ * _)]
-  simp only [← smul_eq_mul (ENNReal.ofReal L⁻¹ ^ (1 / p).toReal),
-    ← eLpNorm_smul_measure_of_ne_zero hC, mul_assoc]
-  rw [← hmap, hφ.eLpNorm_map_measure, hφ.eLpNorm_map_measure]
+  let φ : I → ℝ := fun s ↦ a + q • L + L * (s : ℝ)
+  have hg : MemLp (f ∘ φ) p volume := (memLp_comp_unitInterval_add_mul_iff hL).2 (hf.restrict _)
+  rw [← eLpNorm_comp_unitInterval_add_mul_le_mul_iff hL, mul_assoc]
   let u := fun j ↦ c (j % 2 ^ d)
   have hm := martingale_sum_range_haarBlockGenerator_smul d u
     (fun n ↦ haarCoeff (f ∘ φ) (n + 1))
