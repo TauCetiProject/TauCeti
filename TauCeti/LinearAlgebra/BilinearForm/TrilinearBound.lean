@@ -19,17 +19,18 @@ No inner product is assumed, `Q` need not be symmetric or positive semidefinite,
 degenerate (the bound then forces `T d u v = 0` whenever `Q d d = 0`).
 
 For a continuous symmetric trilinear form on a real inner product space this gives the classical
-fact that its norm is the supremum of its absolute value on the diagonal unit sphere (A. Nemirovski,
+fact that, for a nonzero space, its norm is the supremum of its absolute value on the diagonal unit
+sphere (A. Nemirovski,
 *Interior Point Polynomial Time Methods in Convex Programming*, lecture notes, 1996, §2.2, item 0,
-and the exercises of §2.3). The proof here is a finite computation. Suppose first that `Q` is
+and the exercises of §2.3). The proof here is an elementary computation. Suppose first that `Q` is
 symmetric and positive semidefinite. For `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value
 `T d h h` is a convex combination of three values of `T` on the diagonal. They are taken at three
-`Q`-unit vectors of the plane spanned by `h` and a `Q`-orthogonal vector, which are at angles
-`2π / 3` from one another for the Euclidean structure that `Q` induces on the plane. The other cases
+`Q`-unit vectors of the span of `h` and a `Q`-orthogonal vector, which are at angles `2π / 3`
+from one another for the Euclidean structure that `Q` induces on that span. The other cases
 follow by scaling, by the vanishing of `T` on null vectors of `Q`, and by polarization. If there is
 a vector `u` with `Q u u < 0`, the diagonal bound forces `T = 0`, because a cubic in one variable
-that vanishes on an interval has zero coefficients. Since only the values `Q u u` enter, `Q` is
-replaced by its symmetrization.
+that vanishes on an interval with nonempty interior has zero coefficients. Since only the values
+`Q u u` enter, `Q` is replaced by its symmetrization.
 
 ## Main results
 
@@ -123,7 +124,7 @@ private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
   {Q : LinearMap.BilinForm ℝ E} {T : E →ₗ[ℝ] E →ₗ[ℝ] E →ₗ[ℝ] ℝ} {M : ℝ}
 
-/-- The diagonal of `T` on the plane spanned by `x` and `y` is the cubic with coefficients
+/-- The diagonal of `T` on the span of `x` and `y` is the cubic with coefficients
 `T x x x`, `T y x x`, `T x y y`, `T y y y`. -/
 private theorem apply_smul_add_smul (hl : ∀ u v w, T u v w = T v u w)
     (hr : ∀ u v w, T u v w = T u w v) (x y : E) (a b : ℝ) :
@@ -140,8 +141,8 @@ private theorem four_mul_apply (hr : ∀ u v w, T u v w = T u w v) (a b c : E) :
   ring
 
 /-- The core of the argument: for `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value
-`T d h h` is a weighted average of values of `T` on three `Q`-unit vectors of the plane spanned
-by `h` and the `Q`-orthogonal complement of `h` in the span of `d` and `h`. -/
+`T d h h` is a weighted average of values of `T` on three `Q`-unit vectors of the span of `h` and
+the `Q`-orthogonal complement of `h` in the span of `d` and `h`. -/
 private theorem abs_apply_le_of_abs_lt_one (hQ : Q.IsSymm)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, Q u u = 1 → |T u u u| ≤ M) {d h : E} (hd : Q d d = 1) (hh : Q h h = 1)
@@ -292,9 +293,9 @@ private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
   linarith
 
 /-- If `T` is controlled on the diagonal by a bilinear form `Q` with `Q u₀ u₀ < 0` for some `u₀`,
-then `T = 0`: on the line `u₀ + s w`, `Q (u₀ + s w) (u₀ + s w) < 0` for `s` in an interval, so `T`
-vanishes on the diagonal there, and the cubic `s ↦ T (u₀ + s w) (u₀ + s w) (u₀ + s w)` has zero
-coefficients. -/
+then `T = 0`: on the line `u₀ + s w`, `Q (u₀ + s w) (u₀ + s w) < 0` for `s` in a nonempty open
+interval, so `T` vanishes on the diagonal there, and the cubic
+`s ↦ T (u₀ + s w) (u₀ + s w) (u₀ + s w)` has zero coefficients. -/
 private theorem apply_eq_zero_of_apply_self_lt_zero
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) {u₀ : E} (hu₀ : Q u₀ u₀ < 0) (a b c : E) :
