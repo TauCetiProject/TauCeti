@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Extrapolation.Algorithm
 
 /-!
 # Sublinearity of `M_u` and the reverse direction of Jones's factorization
@@ -76,21 +77,6 @@ theorem uncenteredMaximalFunction_tsum_le {ι : Type*} [Countable ι] (μ : Meas
     simpa only [setLAverage_eq, ENNReal.div_eq_inv_mul, eNorm_eq_self] using
       setLAverage_le_uncenteredMaximalFunction μ (f i) hx
 
-omit [PseudoMetricSpace X] in
-/-- Helper: a.e. measurability of a countable `tsum` of `ℝ≥0∞`-valued a.e. measurable functions. -/
-private theorem aemeasurable_tsum_of_countable {ι : Type*} [Countable ι]
-    {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ) :
-    AEMeasurable (fun z ↦ ∑' i, f i z) μ := by
-  have := Encodable.ofCountable ι
-  set s : ℕ → Finset ι := fun n ↦
-    (Finset.range n).preimage Encodable.encode Encodable.encode_injective.injOn
-  have hs : ∀ t : Finset ι, ∃ n, t ⊆ s n := fun t ↦
-    ⟨t.sup Encodable.encode + 1, fun i hi ↦ by
-      simpa [s, Nat.lt_succ_iff] using Finset.le_sup (f := Encodable.encode) hi⟩
-  have hrew : (fun z ↦ ∑' i, f i z) = fun z ↦ ⨆ n, ∑ i ∈ s n, f i z := by
-    ext z; exact tsum_eq_iSup_sum' s hs
-  exact hrew ▸ AEMeasurable.iSup fun n ↦ Finset.aemeasurable_fun_sum _ fun i _ ↦ hf i
-
 /-- `Lᵃ`-Minkowski countable subadditivity of `u ↦ (M_u (u ^ a)) ^ (1 / a)` for `1 ≤ a`. -/
 theorem uncenteredMaximalFunction_rpow_tsum_le {ι : Type*} [Countable ι] (μ : Measure X)
     {a : ℝ} (ha : 1 ≤ a) {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ) (x : X) :
@@ -129,7 +115,7 @@ theorem uncenteredMaximalFunction_rpow_tsum_le {ι : Type*} [Countable ι] (μ :
       ENNReal.div_eq_inv_mul]
   calc (⨍⁻ z in ball y r, (∑' i, f i z) ^ a ∂μ) ^ (1 / a)
       = eLpNorm (fun z ↦ ∑' i, f i z) (ENNReal.ofReal a) ν :=
-        hν_eq _ (aemeasurable_tsum_of_countable hf)
+        hν_eq _ (AEMeasurable.tsum hf)
     _ ≤ ∑' i, eLpNorm (f i) (ENNReal.ofReal a) ν :=
         eLpNorm_tsum_le (fun i ↦ (hf i).restrict.mono_ac
           (Measure.AbsolutelyContinuous.rfl.smul_left _)) ha1
@@ -240,12 +226,6 @@ private theorem setLAverage_eq_zero_of_ae_zero {s : Set X} {f : X → ℝ≥0∞
     ⨍⁻ z in s, f z ∂μ = 0 := by
   rw [setLAverage_eq, (lintegral_congr_ae hf).trans lintegral_zero, ENNReal.zero_div]
 
-private theorem rpow_le_rpow_of_nonpos_aux {a b : ℝ≥0∞} {r : ℝ} (h : a ≤ b) (hr : r ≤ 0) :
-    b ^ r ≤ a ^ r := by
-  conv_lhs => rw [← neg_neg r, ENNReal.rpow_neg]
-  conv_rhs => rw [← neg_neg r, ENNReal.rpow_neg]
-  exact ENNReal.inv_le_inv.mpr (ENNReal.rpow_le_rpow h (neg_nonneg.mpr hr))
-
 omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
 /-- Helper: bound `⨍⁻ z in B, u z * v z ^ (1 - r) ∂μ` when `(⨍⁻_B v) ≤ C * v` a.e. on `B`
 with `0 < ⨍⁻_B v < ∞` and `1 < r`. -/
@@ -256,10 +236,7 @@ private theorem setLAverage_mul_rpow_one_sub_le {B : Set X} {r : ℝ} (hr : 1 < 
     ⨍⁻ z in B, u z * v z ^ (1 - r) ∂μ ≤
       (⨍⁻ z in B, u z ∂μ) * ((⨍⁻ z in B, v z ∂μ) ^ (1 - r) * C ^ (r - 1)) := by
   set a := ⨍⁻ z in B, v z ∂μ
-  have hd : (a / C) ^ (1 - r) = a ^ (1 - r) * C ^ (r - 1) := by
-    rw [ENNReal.div_eq_inv_mul,
-      ENNReal.mul_rpow_of_ne_zero (ENNReal.inv_ne_zero.mpr hC) hv0,
-      ENNReal.inv_rpow, ← ENNReal.rpow_neg, neg_sub, mul_comm]
+  have hd : (a / C) ^ (1 - r) = a ^ (1 - r) * C ^ (r - 1) := ENNReal.div_rpow_one_sub hv0 hC
   have hd_top : (a / C) ^ (1 - r) ≠ ∞ := by
     rw [hd]
     refine ENNReal.mul_ne_top ?_ (ENNReal.rpow_ne_top_of_nonneg (by linarith) hC)
@@ -268,7 +245,7 @@ private theorem setLAverage_mul_rpow_one_sub_le {B : Set X} {r : ℝ} (hr : 1 < 
   have hle : ∀ᵐ z ∂(μ.restrict B), u z * v z ^ (1 - r) ≤ u z * (a / C) ^ (1 - r) := by
     filter_upwards [hB_ae] with z hz
     refine mul_le_mul_right ?_ (u z)
-    exact rpow_le_rpow_of_nonpos_aux (ENNReal.div_le_of_le_mul' hz) (by linarith)
+    exact ENNReal.rpow_le_rpow_of_nonpos (ENNReal.div_le_of_le_mul' hz) (by linarith)
   rw [← hd]
   calc ⨍⁻ z in B, u z * v z ^ (1 - r) ∂μ
       ≤ ⨍⁻ z in B, u z * (a / C) ^ (1 - r) ∂μ := by
@@ -305,10 +282,7 @@ private theorem reverse_jones_cancel_algebra {p q : ℝ} (hpq : p.HolderConjugat
     (a₀ * (a₁ ^ (1 - p) * C₁ ^ (p - 1))) * (a₁ * (a₀ ^ (1 - q) * C₀ ^ (q - 1))) ^ (p - 1) =
       C₀ * C₁ ^ (p - 1) := by
   have hp_sub : 0 < p - 1 := sub_pos.mpr hpq.lt
-  have h1q : (1 - q) * (p - 1) = -1 := by
-    have hsum := hpq.inv_add_inv_eq_one
-    field_simp [hpq.pos.ne', hpq.symm.pos.ne'] at hsum ⊢
-    nlinarith
+  have h1q : (1 - q) * (p - 1) = -1 := by linear_combination -hpq.sub_one_mul_conj
   -- Cancel `a₀` and `a₁` using `(1 - q) * (p - 1) = -1` and `(q - 1) * (p - 1) = 1`.
   rw [ENNReal.mul_rpow_of_nonneg _ _ hp_sub.le, ENNReal.mul_rpow_of_nonneg _ _ hp_sub.le,
     ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, h1q,
@@ -400,12 +374,7 @@ theorem setLAverage_mul_setLAverage_dual_rpow_le_of_uncenteredMaximalFunction_le
     (⨍⁻ z in ball y r, w₀ z * w₁ z ^ (1 - p) ∂μ) *
       (⨍⁻ z in ball y r, (w₀ z * w₁ z ^ (1 - p)) ^ (1 - q) ∂μ) ^ (p - 1) ≤
       C₀ * C₁ ^ (p - 1) := by
-  have h1p1q : (1 - p) * (1 - q) = 1 := by
-    have hsum := hpq.inv_add_inv_eq_one
-    have hp0 : 0 < p := hpq.pos
-    have hq0 : 0 < q := hpq.symm.pos
-    field_simp [hp0.ne', hq0.ne'] at hsum ⊢
-    nlinarith
+  have h1p1q : (1 - p) * (1 - q) = 1 := by linear_combination hpq.sub_one_mul_conj
   have hcongr : (fun z ↦ (w₀ z * w₁ z ^ (1 - p)) ^ (1 - q)) =ᵐ[μ.restrict (ball y r)]
       fun z ↦ w₀ z ^ (1 - q) * w₁ z := by
     refine ae_restrict_of_ae ?_

@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Integral.Extrapolation.Algorithm
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 
@@ -67,21 +68,6 @@ private theorem eLpNorm_withDensity_eq {p : ℝ} (hp : 0 < p) {w u : X → ℝ�
   rw [lintegral_withDensity_eq_lintegral_mul₀ hw (hu.pow_const p)]
   congr 1; apply lintegral_congr; intro x; exact mul_comm _ _
 
-/-- Helper: `(a / b) ^ (1 - r) = a ^ (1 - r) * b ^ (r - 1)` for `a ≠ 0`, `b ≠ ∞`. -/
-private theorem div_rpow_one_sub_eq {a b : ℝ≥0∞} {r : ℝ}
-    (ha0 : a ≠ 0) (hbtop : b ≠ ∞) :
-    (a / b) ^ (1 - r) = a ^ (1 - r) * b ^ (r - 1) := by
-  rw [ENNReal.div_eq_inv_mul,
-    ENNReal.mul_rpow_of_ne_zero (ENNReal.inv_ne_zero.mpr hbtop) ha0,
-    ENNReal.inv_rpow, ← ENNReal.rpow_neg, neg_sub, mul_comm]
-
-/-- Helper: antitone power `b ^ r ≤ a ^ r` when `a ≤ b` and `r ≤ 0`. -/
-private theorem rpow_le_rpow_of_nonpos {a b : ℝ≥0∞} {r : ℝ} (hab : a ≤ b) (hr : r ≤ 0) :
-    b ^ r ≤ a ^ r := by
-  conv_lhs => rw [← neg_neg r, ENNReal.rpow_neg]
-  conv_rhs => rw [← neg_neg r, ENNReal.rpow_neg]
-  exact ENNReal.inv_le_inv.mpr (ENNReal.rpow_le_rpow hab (neg_nonneg.mpr hr))
-
 /-- Helper: `a ^ p = a * a ^ (p - 1)` for `1 ≤ p`. -/
 private theorem rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
     a ^ p = a * a ^ (p - 1) := by
@@ -117,9 +103,7 @@ private theorem lintegral_mul_le_weighted_holder {p q : ℝ} (hpq : p.HolderConj
     dsimp only [Pi.mul_apply]
     rw [ENNReal.mul_rpow_of_nonneg _ _ hq0.le, ← ENNReal.rpow_mul]
     have hexp : -(1 / p) * q = 1 - q := by
-      have hsum := hpq.inv_add_inv_eq_one
-      field_simp [hp0.ne', hq0.ne'] at hsum ⊢
-      linarith
+      rw [neg_mul, one_div, inv_mul_eq_div, hpq.symm.div_conj_eq_sub_one]; ring
     rw [hexp]
 
 /-- Helper: `∫⁻ (u / A) ^ p * w = 1` when `A = (∫⁻ u ^ p * w) ^ (1 / p) ∈ (0, ∞)`. -/
@@ -183,12 +167,8 @@ private theorem rubioDeFrancia_dual_norm_le
       dsimp only [h₂, σ]
       rw [ENNReal.mul_rpow_of_nonneg _ _ hq0.le, ← ENNReal.rpow_mul, mul_assoc,
         ← ENNReal.rpow_add _ _ hx0.ne' hxtop]
-      have hpq1 : (p - 1) * q = p := by
-        have hsum := hpq.inv_add_inv_eq_one
-        field_simp [hp0.ne', hq0.ne'] at hsum ⊢
-        linarith
       -- Simplify the exponent `q + (1 - q) = 1`.
-      rw [hpq1, show q + (1 - q) = 1 by ring, ENNReal.rpow_one]
+      rw [hpq.sub_one_mul_conj, show q + (1 - q) = 1 by ring, ENNReal.rpow_one]
     rw [lintegral_congr_ae hrew]
     exact lintegral_div_rpow_mul_eq_one hp0 hI0 hfin
   have hbound := lintegral_rubioDeFrancia_rpow_le hM_meas_σ hq1.le hK₂0 hK₂top hM_dual
@@ -211,9 +191,9 @@ private theorem lintegral_rpow_mul_factored_le {p₀ : ℝ} (hp₀ : 1 < p₀) {
   rcases eq_or_ne (u x) 0 with hux0 | hux0
   · simp [hux0, ENNReal.zero_rpow_of_pos hp₀_pos]
   · have hle1 : H₁ x ^ (1 - p₀) ≤ (u x / C) ^ (1 - p₀) :=
-      rpow_le_rpow_of_nonpos (hle x) (by linarith)
+      ENNReal.rpow_le_rpow_of_nonpos (hle x) (by linarith)
     have hdiv : (u x / C) ^ (1 - p₀) = u x ^ (1 - p₀) * C ^ (p₀ - 1) :=
-      div_rpow_one_sub_eq hux0 hCtop
+      ENNReal.div_rpow_one_sub hux0 hCtop
     calc u x ^ p₀ * (H₂ x * H₁ x ^ (1 - p₀))
         ≤ u x ^ p₀ * (H₂ x * (u x / C) ^ (1 - p₀)) := by gcongr
       _ = C ^ (p₀ - 1) * (u x * H₂ x) := by
@@ -308,9 +288,7 @@ private theorem one_le_factored_holder_bound
     rw [ENNReal.mul_rpow_of_nonneg _ _ hq₀_pos.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
       one_div_mul_cancel hq₀_pos.ne', ENNReal.rpow_one]
     have hexp : (p₀ - 1) / p₀ * q₀ = 1 := by
-      have hsum := hp₀q₀.inv_add_inv_eq_one
-      field_simp [hp₀_pos.ne', hq₀_pos.ne'] at hsum ⊢
-      linarith
+      rw [div_mul_eq_mul_div, hp₀q₀.sub_one_mul_conj, div_self hp₀_pos.ne']
     rw [hexp, ENNReal.rpow_one]
 
 /-- Helper: almost everywhere finiteness of `u` from `∫⁻ u ^ r * d < ∞` and `d ≠ 0` a.e. -/
@@ -414,7 +392,7 @@ private theorem extrapolation_finish_algebra {p₀ q₀ : ℝ} (hp₀q₀ : p₀
     rw [h8, ← ENNReal.rpow_mul, ← ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
     congr 1
     have hq₀_inv : 1 / q₀ = 1 - 1 / p₀ := by
-      have hsum := hp₀q₀.inv_add_inv_eq_one; rw [one_div, one_div]; linarith
+      rw [one_div, one_div, hp₀q₀.one_sub_inv]
     rw [hq₀_inv]; ring
   have hmul := mul_le_mul_right hstep A
   rw [mul_one] at hmul
@@ -685,10 +663,9 @@ theorem lintegral_rpow_mul_le_of_extrapolation
       (apply_rubioDeFrancia_le_of_aemeasurable hM_meas hsub hhom hK₁0 hK₁top aemeasurable_const)
     simpa using h1 (by simpa using hfv_fin)
   -- Step 2: Setup for `1 < p₀` and trivial cases `I = 0` or `J = ∞ ∧ N ≠ 0`.
-  have hp₀_pos : 0 < p₀ := by linarith
+  -- `Real.conjExponent p₀` is by definition `p₀ / (p₀ - 1)`.
   have hp₀q₀ : p₀.HolderConjugate (p₀ / (p₀ - 1)) := by
-    rw [Real.holderConjugate_iff]
-    exact ⟨hp₀_gt, by field_simp [hp₀_pos.ne', (sub_pos.mpr hp₀_gt).ne']; ring⟩
+    simpa only [Real.conjExponent] using Real.HolderConjugate.conjExponent hp₀_gt
   set I := ∫⁻ x, f x ^ p * w x ∂μ
   set J := ∫⁻ x, g x ^ p * w x ∂μ
   rcases eq_or_ne I 0 with hI0 | hI0
@@ -767,22 +744,6 @@ theorem eLpNorm_le_of_extrapolation
   rwa [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
     mul_one_div_cancel hp0.ne', ENNReal.rpow_one] at hr
 
-/-- Helper: a.e. measurability of the `ℓ^{p₀}` norm `(∑' i, u i ^ p₀) ^ (1 / p₀)` of a countable
-family of a.e. measurable functions. -/
-private theorem aemeasurable_tsum_rpow_inv {ι : Type*} [Countable ι] {p₀ : ℝ}
-    {u : ι → X → ℝ≥0∞} (hu : ∀ i, AEMeasurable (u i) μ) :
-    AEMeasurable (fun x ↦ (∑' i, u i x ^ p₀) ^ (1 / p₀)) μ := by
-  have := Encodable.ofCountable ι
-  set s : ℕ → Finset ι := fun n ↦
-    (Finset.range n).preimage Encodable.encode Encodable.encode_injective.injOn
-  have hs : ∀ t : Finset ι, ∃ n, t ⊆ s n := fun t ↦
-    ⟨t.sup Encodable.encode + 1, fun i hi ↦ by
-      simpa [s, Nat.lt_succ_iff] using Finset.le_sup (f := Encodable.encode) hi⟩
-  have hrew : (fun x ↦ ∑' i, u i x ^ p₀) = fun x ↦ ⨆ n, ∑ i ∈ s n, u i x ^ p₀ := by
-    ext x; exact tsum_eq_iSup_sum' s hs
-  exact (hrew ▸ AEMeasurable.iSup fun n ↦
-    Finset.aemeasurable_fun_sum _ fun i _ ↦ (hu i).pow_const p₀).pow_const (1 / p₀)
-
 /-- Helper: Tonelli identity for the `p₀`-th power of the `ℓ^{p₀}` norm against a weight `v`. -/
 private theorem lintegral_tsum_rpow_inv_rpow_mul {ι : Type*} [Countable ι] {p₀ : ℝ}
     (hp₀_pos : 0 < p₀) {u : ι → X → ℝ≥0∞} (hu : ∀ i, AEMeasurable (u i) μ)
@@ -831,9 +792,13 @@ theorem lintegral_rpow_tsum_rpow_mul_le_of_extrapolation
       (2 ^ (3 - 2 / p₀) * N ^ (1 / p₀)) ^ p *
         ∫⁻ x, ((∑' i, g i x ^ p₀) ^ (1 / p₀)) ^ p * w x ∂μ := by
   have hp₀_pos : 0 < p₀ := lt_of_lt_of_le zero_lt_one hp₀
+  have hF : AEMeasurable (fun x ↦ (∑' i, f i x ^ p₀) ^ (1 / p₀)) μ :=
+    (AEMeasurable.tsum fun i ↦ (hf i).pow_const p₀).pow_const _
+  have hG : AEMeasurable (fun x ↦ (∑' i, g i x ^ p₀) ^ (1 / p₀)) μ :=
+    (AEMeasurable.tsum fun i ↦ (hg i).pow_const p₀).pow_const _
   refine lintegral_rpow_mul_le_of_extrapolation hsub hhom hM_meas hp₀ hpq hw hw_pos hw_top
-    hK₁0 hK₁top hK₂0 hK₂top hM_primal hM_dual (aemeasurable_tsum_rpow_inv hf)
-    (aemeasurable_tsum_rpow_inv hg) (fun v₀ v₁ hv₀ hv₁ hv₀_A1 hv₁_A1 hF_fin ↦ ?_) hfin
+    hK₁0 hK₁top hK₂0 hK₂top hM_primal hM_dual hF hG
+    (fun v₀ v₁ hv₀ hv₁ hv₀_A1 hv₁_A1 hF_fin ↦ ?_) hfin
   set v : X → ℝ≥0∞ := fun x ↦ v₀ x * v₁ x ^ (1 - p₀)
   have hv_meas : AEMeasurable v μ := hv₀.mul (hv₁.pow_const _)
   rw [lintegral_tsum_rpow_inv_rpow_mul hp₀_pos hf hv_meas] at hF_fin ⊢
@@ -871,8 +836,12 @@ theorem eLpNorm_tsum_rpow_rpow_inv_le_of_extrapolation
       (2 ^ (3 - 2 / p₀) * N ^ (1 / p₀)) *
         eLpNorm (fun x ↦ (∑' i, g i x ^ p₀) ^ (1 / p₀)) (ENNReal.ofReal p) (μ.withDensity w) := by
   have hp0 : 0 < p := hpq.pos
-  rw [eLpNorm_withDensity_eq hp0 hw (aemeasurable_tsum_rpow_inv hf)] at hfin ⊢
-  rw [eLpNorm_withDensity_eq hp0 hw (aemeasurable_tsum_rpow_inv hg)]
+  have hF : AEMeasurable (fun x ↦ (∑' i, f i x ^ p₀) ^ (1 / p₀)) μ :=
+    (AEMeasurable.tsum fun i ↦ (hf i).pow_const p₀).pow_const _
+  have hG : AEMeasurable (fun x ↦ (∑' i, g i x ^ p₀) ^ (1 / p₀)) μ :=
+    (AEMeasurable.tsum fun i ↦ (hg i).pow_const p₀).pow_const _
+  rw [eLpNorm_withDensity_eq hp0 hw hF] at hfin ⊢
+  rw [eLpNorm_withDensity_eq hp0 hw hG]
   have hfin' : ∫⁻ x, ((∑' i, f i x ^ p₀) ^ (1 / p₀)) ^ p * w x ∂μ ≠ ∞ := by
     intro htop
     rw [htop, ENNReal.top_rpow_of_pos (by positivity)] at hfin

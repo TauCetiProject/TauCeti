@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The Rubio de Francia iteration algorithm
@@ -49,6 +50,12 @@ namespace TauCeti
 
 open MeasureTheory Filter
 open scoped ENNReal NNReal
+
+/-- For `a ≠ 0` and `b ≠ ∞`, `(a / b) ^ (1 - r) = a ^ (1 - r) * b ^ (r - 1)`. -/
+theorem _root_.ENNReal.div_rpow_one_sub {a b : ℝ≥0∞} {r : ℝ} (ha : a ≠ 0) (hb : b ≠ ∞) :
+    (a / b) ^ (1 - r) = a ^ (1 - r) * b ^ (r - 1) := by
+  rw [ENNReal.div_eq_inv_mul, ENNReal.mul_rpow_of_ne_zero (ENNReal.inv_ne_zero.mpr hb) ha,
+    ENNReal.inv_rpow, ← ENNReal.rpow_neg, neg_sub, mul_comm]
 
 section Algorithm
 
@@ -105,19 +112,29 @@ theorem rubioDeFrancia_const_mul {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
   simp_rw [rubioDeFrancia_def, hiter, ← ENNReal.tsum_mul_left]
   congr 1; ext k; ring
 
+/-- Helper: iterates of a measurability-preserving operator are measurable. -/
+private theorem measurable_iterate [MeasurableSpace X] {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
+    (hM : ∀ u, Measurable u → Measurable (M u)) {h : X → ℝ≥0∞} (hh : Measurable h) (k : ℕ) :
+    Measurable (M^[k] h) := by
+  induction k with
+  | zero => exact hh
+  | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
+
+/-- Helper: iterates of an a.e.-measurability-preserving operator are a.e. measurable. -/
+private theorem aemeasurable_iterate [MeasurableSpace X] {ν : Measure X}
+    {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : ∀ u, AEMeasurable u ν → AEMeasurable (M u) ν)
+    {h : X → ℝ≥0∞} (hh : AEMeasurable h ν) (k : ℕ) : AEMeasurable (M^[k] h) ν := by
+  induction k with
+  | zero => exact hh
+  | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
+
 /-- Measurability of `rubioDeFrancia M C h` when `M` preserves measurability. -/
 theorem measurable_rubioDeFrancia [MeasurableSpace X] {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
     (hM : ∀ u, Measurable u → Measurable (M u)) (C : ℝ≥0∞) {h : X → ℝ≥0∞} (hh : Measurable h) :
     Measurable (rubioDeFrancia M C h) := by
-  have hiter : ∀ k : ℕ, Measurable (M^[k] h) := fun k ↦ by
-    induction k with
-    | zero => exact hh
-    | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
-  have hrew : rubioDeFrancia M C h =
-      fun x ↦ ⨆ N : ℕ, ∑ k ∈ Finset.range N, (2 * C)⁻¹ ^ k * M^[k] h x := by
-    ext x; rw [rubioDeFrancia_def, ENNReal.tsum_eq_iSup_nat]
-  rw [hrew]
-  exact Measurable.iSup fun N ↦ Finset.measurable_sum _ fun k _ ↦ measurable_const.mul (hiter k)
+  rw [show rubioDeFrancia M C h = fun x ↦ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] h x from
+    funext fun x ↦ by rw [rubioDeFrancia_def]]
+  exact Measurable.tsum fun k ↦ (measurable_iterate hM hh k).const_mul _
 
 /-- Almost everywhere measurability of `rubioDeFrancia M C h` when `M` preserves a.e.
 measurability. -/
@@ -125,16 +142,9 @@ theorem aemeasurable_rubioDeFrancia [MeasurableSpace X] {ν : Measure X}
     {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : ∀ u, AEMeasurable u ν → AEMeasurable (M u) ν)
     (C : ℝ≥0∞) {h : X → ℝ≥0∞} (hh : AEMeasurable h ν) :
     AEMeasurable (rubioDeFrancia M C h) ν := by
-  have hiter : ∀ k : ℕ, AEMeasurable (M^[k] h) ν := fun k ↦ by
-    induction k with
-    | zero => exact hh
-    | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
-  have hrew : rubioDeFrancia M C h =
-      fun x ↦ ⨆ N : ℕ, ∑ k ∈ Finset.range N, (2 * C)⁻¹ ^ k * M^[k] h x := by
-    ext x; rw [rubioDeFrancia_def, ENNReal.tsum_eq_iSup_nat]
-  rw [hrew]
-  exact AEMeasurable.iSup fun N ↦
-    Finset.aemeasurable_fun_sum _ fun k _ ↦ aemeasurable_const.mul (hiter k)
+  rw [show rubioDeFrancia M C h = fun x ↦ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] h x from
+    funext fun x ↦ by rw [rubioDeFrancia_def]]
+  exact AEMeasurable.tsum fun k ↦ (aemeasurable_iterate hM hh k).const_mul _
 
 /-- Helper: shift-and-bound step shared by `apply_rubioDeFrancia_le` and its a.e. variant. -/
 private theorem tsum_apply_rubioDeFrancia_le {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
@@ -181,37 +191,10 @@ theorem apply_rubioDeFrancia_le_of_aemeasurable [MeasurableSpace X] {ν : Measur
     (hhom : ∀ (c : ℝ≥0∞) (u : X → ℝ≥0∞) (x : X), c ≠ ∞ → M (fun y ↦ c * u y) x ≤ c * M u x)
     {C : ℝ≥0∞} (hC0 : C ≠ 0) (hCtop : C ≠ ∞) {h : X → ℝ≥0∞} (hh : AEMeasurable h ν) (x : X) :
     M (rubioDeFrancia M C h) x ≤ (2 * C) * rubioDeFrancia M C h x := by
-  have hiter_meas : ∀ k : ℕ, AEMeasurable (M^[k] h) ν := fun k ↦ by
-    induction k with
-    | zero => exact hh
-    | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
+  have hiter_meas := aemeasurable_iterate hM hh
   exact (hsub (fun k y ↦ (2 * C)⁻¹ ^ k * M^[k] h y)
     (fun k ↦ (hiter_meas k).const_mul _) x).trans
     (tsum_apply_rubioDeFrancia_le hhom hC0 hCtop h x)
-
-/-- Helper: scaling `eLpNorm` of an `ℝ≥0∞`-valued function by a finite constant `c`. -/
-private theorem eLpNorm_const_mul_le [MeasurableSpace X] {ν : Measure X} {c : ℝ≥0∞} (hc : c ≠ ∞)
-    {u : X → ℝ≥0∞} (hu : AEMeasurable u ν) (p : ℝ≥0∞) :
-    eLpNorm (fun y ↦ c * u y) p ν ≤ c * eLpNorm u p ν := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · rw [eLpNorm_exponent_zero (hu.const_mul c).aestronglyMeasurable,
-      eLpNorm_exponent_zero hu.aestronglyMeasurable, mul_zero]
-  rcases eq_or_ne p ∞ with rfl | hptop
-  · rw [eLpNorm_exponent_top (hu.const_mul c).aestronglyMeasurable,
-      eLpNorm_exponent_top hu.aestronglyMeasurable, eLpNormEssSup, eLpNormEssSup]
-    simp only [eNorm_eq_self]
-    refine essSup_le_of_ae_le _ ?_
-    filter_upwards [ae_le_essSup (f := u) (μ := ν)] with x hx
-    exact mul_le_mul_right hx c
-  · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop (hu.const_mul c).aestronglyMeasurable,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hu.aestronglyMeasurable]
-    simp only [eNorm_eq_self]
-    have hrew : (fun y ↦ (c * u y) ^ p.toReal) = fun y ↦ c ^ p.toReal * u y ^ p.toReal := by
-      ext y; exact ENNReal.mul_rpow_of_nonneg _ _ hpr.le
-    rw [hrew, lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hpr.le hc),
-      ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-      mul_one_div_cancel hpr.ne', ENNReal.rpow_one]
 
 /-- **The `Lᵖ` norm bound for the Rubio de Francia majorant.** If `1 ≤ p`, `0 < C < ∞`, and
 `M` preserves a.e. measurability and is bounded on `Lᵖ(ν)` with constant `C`, then
@@ -222,12 +205,7 @@ theorem eLpNorm_rubioDeFrancia_le [MeasurableSpace X] {ν : Measure X}
     (hbound : ∀ u, AEMeasurable u ν → eLpNorm (M u) p ν ≤ C * eLpNorm u p ν)
     {h : X → ℝ≥0∞} (hh : AEMeasurable h ν) :
     eLpNorm (rubioDeFrancia M C h) p ν ≤ 2 * eLpNorm h p ν := by
-  have h2C0 : 2 * C ≠ 0 := mul_ne_zero (by norm_num) hC0
-  have hinv_ne_top : (2 * C)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr h2C0
-  have hiter_meas : ∀ k : ℕ, AEMeasurable (M^[k] h) ν := fun k ↦ by
-    induction k with
-    | zero => exact hh
-    | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
+  have hiter_meas := aemeasurable_iterate hM hh
   have hiter_bound : ∀ k : ℕ, eLpNorm (M^[k] h) p ν ≤ C ^ k * eLpNorm h p ν := fun k ↦ by
     induction k with
     | zero => simp
@@ -235,11 +213,7 @@ theorem eLpNorm_rubioDeFrancia_le [MeasurableSpace X] {ν : Measure X}
       rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
       exact (hbound _ (hiter_meas k)).trans (by gcongr)
   have hgeom : (∑' k : ℕ, (2⁻¹ : ℝ≥0∞) ^ k) = 2 := by
-    rw [ENNReal.tsum_geometric]
-    have hsub : (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ := by
-      rw [ENNReal.sub_eq_of_eq_add (by norm_num)]
-      simpa only [one_div] using (ENNReal.add_halves (1 : ℝ≥0∞)).symm
-    rw [hsub, inv_inv]
+    rw [ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
   calc eLpNorm (rubioDeFrancia M C h) p ν
       ≤ ∑' k : ℕ, eLpNorm (fun y ↦ (2 * C)⁻¹ ^ k * M^[k] h y) p ν :=
         eLpNorm_tsum_le (fun k ↦ aemeasurable_const.mul (hiter_meas k)) hp
@@ -247,7 +221,7 @@ theorem eLpNorm_rubioDeFrancia_le [MeasurableSpace X] {ν : Measure X}
         refine tsum_le_tsum fun k ↦ ?_
         calc eLpNorm (fun y ↦ (2 * C)⁻¹ ^ k * M^[k] h y) p ν
             ≤ (2 * C)⁻¹ ^ k * eLpNorm (M^[k] h) p ν :=
-              eLpNorm_const_mul_le (ENNReal.pow_ne_top hinv_ne_top) (hiter_meas k) p
+              (eLpNorm_const_mul_ennreal (hiter_meas k).aestronglyMeasurable).le
           _ ≤ (2 * C)⁻¹ ^ k * (C ^ k * eLpNorm h p ν) := by gcongr; exact hiter_bound k
           _ = ((2 * C)⁻¹ * C) ^ k * eLpNorm h p ν := by rw [← mul_assoc, ← mul_pow]
           _ = (2⁻¹ : ℝ≥0∞) ^ k * eLpNorm h p ν := by
