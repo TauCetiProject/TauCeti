@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Function.Iterate
 public import Mathlib.Order.SetNotation
+public import TauCeti.Logic.Modal.Convergent
 public import TauCeti.Logic.Modal.Formula
 import Mathlib.Data.Set.Lattice.Bounded
 
@@ -19,6 +20,8 @@ Thus results for arbitrary sets of Geach parameters specialize to the six system
 
 `ModalSystem.frameClass` gives the corresponding classes of Kripke frames.
 Every equivalence frame meets the conditions of all six systems.
+`ModalSystem.frameClass_iff_forall_convergent` describes each frame class as the class of frames
+convergent for each of the system's Geach parameter tuples.
 
 ## References
 
@@ -222,6 +225,12 @@ theorem frameClass_of_equivalence (L : ModalSystem) {W : Type*} {R : W → W →
   | S4 => exact (frameClass_S4 W R).mpr ⟨hR.refl, ht⟩
   | KTB => exact (frameClass_KTB W R).mpr ⟨hR.refl, fun _ _ => hR.symm⟩
   | S5 => exact (frameClass_S5 W R).mpr hR
+
+/-- The frame class of each classical system is the class of frames convergent for each of its
+Geach parameter tuples. -/
+theorem frameClass_iff_forall_convergent (L : ModalSystem) (R : W → W → Prop) :
+    L.frameClass W R ↔ ∀ t ∈ L.geachParameters, Convergent t.1 t.2.1 t.2.2.1 t.2.2.2 R := by
+  cases L <;> simp [equivalence_iff_convergent]
 
 end ModalSystem
 
