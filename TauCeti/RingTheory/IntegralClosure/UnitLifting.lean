@@ -59,8 +59,10 @@ end RingHom
 
 namespace AlgHom
 
-/-- After localizing an integral algebra `A` over `R` at a prime `p`, a unit in a
-surjective quotient `φ : A →ₐ[R] C` lifts to `A` up to denominators in `p.primeCompl`. -/
+/-- For a surjection `φ : A →ₐ[R] C` with `A` integral over `R`, a prime `p` of `R`,
+and a unit `u : Cˣ`, there are `s₁ s₂ s₃ ∈ p.primeCompl` and `a : A` such that
+`a ∣ algebraMap R A s₂` and the images of `φ a` and `u * s₁` agree after multiplication
+by the image of `s₃` in `C`. -/
 theorem exists_dvd_algebraMap_and_mul_apply_eq_mul_unit
     {R A C : Type*} [CommRing R] [CommRing A] [CommRing C]
     [Algebra R A] [Algebra R C] [Algebra.IsIntegral R A]

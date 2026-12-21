@@ -12,8 +12,9 @@ import TauCeti.RingTheory.IntegralClosure.UnitLifting
 /-!
 # Local lifting of units along closed immersions
 
-After shrinking around a point of the base of an integral morphism, every unit
-on a closed subscheme lifts to a unit on the whole preimage.
+Given an integral morphism `f`, a closed immersion `i`, a unit on `i ⁻¹ᵁ f ⁻¹ᵁ U`,
+and a point of `U`, there is a neighbourhood `V ⊆ U` of the point, depending on the
+unit, over which the unit lifts to a unit on `f ⁻¹ᵁ V`.
 -/
 
 public section

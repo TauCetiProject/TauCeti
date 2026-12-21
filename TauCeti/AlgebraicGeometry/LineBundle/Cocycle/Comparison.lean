@@ -36,8 +36,10 @@ variable {κ : Type*} {S : Scheme.{u}} {Y Y' : κ → Scheme.{u}}
   (σQ : ∀ a, ((qcohPseudofunctor.toDescentData d).obj Q₁).obj a ≅
     ((qcohPseudofunctor.toDescentData d).obj Q₂).obj a)
 
-/-- An isomorphism between pullbacks of quasicoherent sheaves induces a comparison
-isomorphism from the pulled-back descent data to its cocycle twist. -/
+/-- Given an isomorphism `α : q^*Q₁ ≅ q^*Q₂` and chart isomorphisms `σQ`, this compares
+the pullback along `p'` of the descent datum of `Q₂` with its twist by the pullback of
+`UnitCocycle.ofIso D₁ D₂ σQ hinv`, where `D₁` and `D₂` are the descent data for `Q₁` and
+`Q₂`. -/
 def descentDataComparisonIso :
     (Pseudofunctor.DescentData.pullFunctor qcohPseudofunctor
         (f := d) (f' := d') (α := id)
