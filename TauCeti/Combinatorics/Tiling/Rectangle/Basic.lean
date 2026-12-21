@@ -16,8 +16,7 @@ For horizontal sides we include both endpoints, so even a single common endpoint
 two sides into the same segment. The segments `TauCeti.RectTiling.SmithVertex` are the
 classes of sides linked by chains of such meetings.
 
-`TauCeti.RectTiling.SmithVertex.lift` descends functions that agree on meeting sides
-to segments. In particular, side height gives each segment a level.
+Meeting sides have equal heights, so each segment has a well-defined level.
 `TauCeti.RectTiling.level_topOf_sub_level_bottomOf` shows that the difference between
 the levels of a tile's top and bottom segments is its positive height.
 
@@ -125,42 +124,20 @@ def bottomOf (i : ι) : D.SmithVertex := D.segment (false, i)
 /-- The lower side represents the bottom segment. -/
 @[simp] theorem segment_false (i : ι) : D.segment (false, i) = D.bottomOf i := (rfl)
 
-namespace SmithVertex
-
-variable {α : Sort*} (f : Bool × ι → α) (hf : ∀ σ τ, D.SidesMeet σ τ → f σ = f τ)
-
-/-- A function on horizontal sides that agrees on meeting sides descends to segments. -/
-def lift : D.SmithVertex → α := Quot.lift f hf
-
-/-- The induced function on a segment takes the value at any representative side. -/
-@[simp] theorem lift_segment (σ : Bool × ι) : lift D f hf (D.segment σ) = f σ :=
-  Quot.lift_mk f hf σ
-
-/-- On the segment above a tile, the lift takes the value at its top side. -/
-@[simp] theorem lift_topOf (i : ι) : lift D f hf (D.topOf i) = f (true, i) := by
-  rw [← D.segment_true, lift_segment]
-
-/-- On the segment below a tile, the lift takes the value at its bottom side. -/
-@[simp] theorem lift_bottomOf (i : ι) : lift D f hf (D.bottomOf i) = f (false, i) := by
-  rw [← D.segment_false, lift_segment]
-
-end SmithVertex
-
 /-- The common height of the sides in a segment. -/
-def level : D.SmithVertex → ℝ :=
-  SmithVertex.lift D D.sideHeight fun _ _ h => (D.sidesMeet_iff.mp h).1
+def level : D.SmithVertex → ℝ := Quot.lift D.sideHeight fun _ _ h => h.1
 
 /-- A segment has the height of any side representing it. -/
-@[simp] theorem level_segment (σ : Bool × ι) : D.level (D.segment σ) = D.sideHeight σ := by
-  rw [level, SmithVertex.lift_segment]
+@[simp] theorem level_segment (σ : Bool × ι) : D.level (D.segment σ) = D.sideHeight σ :=
+  Quot.lift_mk D.sideHeight (fun _ _ h => (D.sidesMeet_iff.mp h).1) σ
 
 /-- The level of the segment above a tile. -/
 @[simp] theorem level_topOf (i : ι) : D.level (D.topOf i) = D.y i + D.b i := by
-  rw [level, SmithVertex.lift_topOf, sideHeight_true]
+  rw [← segment_true, level_segment, sideHeight_true]
 
 /-- The level of the segment below a tile. -/
 @[simp] theorem level_bottomOf (i : ι) : D.level (D.bottomOf i) = D.y i := by
-  rw [level, SmithVertex.lift_bottomOf, sideHeight_false]
+  rw [← segment_false, level_segment, sideHeight_false]
 
 /-- The drop in level across a tile is its height. -/
 theorem level_topOf_sub_level_bottomOf (i : ι) :
