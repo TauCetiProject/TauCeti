@@ -244,7 +244,9 @@ theorem rayVec_eq_smul_iff {x₁ x₂ : RayCover R} {c : R} (hc : 0 < c) :
     have ht : t₁ = t₂ := by linarith [mul_left_cancel₀ (zpow_ne_zero m₂ h1ne) h0]
     exact ⟨rfl, k, by simp [hk, ht]⟩
 
-/-- Image of a finite slope under the lifted negative reciprocal. -/
+/-- For the ray represented by `(-s, 1)`, lift the negative reciprocal of its affine coordinate
+`s`. For `s ≠ 0` the image has coordinate `-s⁻¹`, and for `s = 0` it is the horizontal ray
+at `toLex (1, ⊥)`. -/
 def stepSlope (s : R) : RayCover R :=
   if s < 0 then toLex (0, ((-s⁻¹ : R) : WithBot R))
   else if s = 0 then toLex (1, ⊥)
@@ -262,7 +264,7 @@ omit [IsStrictOrderedRing R] in
     stepSlope t = toLex (1, ((-t⁻¹ : R) : WithBot R)) := by
   simp [stepSlope, ht.not_gt, ht.ne']
 
-/-- The lifted negative reciprocal of a finite slope is strictly increasing. -/
+/-- The lifted negative reciprocal is strictly increasing in the affine coordinate. -/
 theorem stepSlope_strictMono : StrictMono (stepSlope (R := R)) := by
   intro s₁ s₂ hs
   rcases lt_trichotomy s₁ 0 with h1 | rfl | h1 <;> rcases lt_trichotomy s₂ 0 with h2 | rfl | h2
@@ -280,7 +282,8 @@ theorem stepSlope_strictMono : StrictMono (stepSlope (R := R)) := by
       ofLex_toLex, lt_irrefl, true_and, false_or, WithBot.coe_lt_coe, neg_lt_neg_iff]
     exact inv_strictAntiOn h1 h2 hs
 
-/-- The lift of each finite slope lies between the two successive lifts of slope zero. -/
+/-- The lifted image of each finite affine coordinate lies strictly between `toLex (0, 0)`
+and `toLex (1, 0)`, successive lifts of the ray represented by `(0, 1)` up to sign. -/
 theorem stepSlope_mem_Ioo (s : R) :
     stepSlope s ∈ Set.Ioo (toLex (0, ((0 : R) : WithBot R)))
       (toLex (1, ((0 : R) : WithBot R))) := by
