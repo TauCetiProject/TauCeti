@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 
 /-!
 # Derivatives of products and inverses
@@ -23,6 +24,10 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * df(x) v * (f x)⁻¹ʳ`
 (`HasFDerivAt.ringInverse`). Mathlib has the derivative of `Ring.inverse` itself and the
 differentiability of the composite, but not the composite's derivative.
+
+A differentiable product with a differentiable right factor determines differentiability of
+the left factor at a point where the right factor is a unit
+(`DifferentiableAt.of_mul_right_isUnit`).
 
 Finally, `TauCeti.norm_fderiv_mul_le` states the product rule as a bound on the norm of the
 derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
@@ -87,6 +92,37 @@ theorem norm_fderiv_mul_le {f g : E → 𝔸} {x : E} (hf : DifferentiableAt �
 end TauCeti
 
 open scoped Ring
+
+open Filter Asymptotics in
+/-- Recover differentiability of a factor by cancelling the other factor at the base point.
+Only its value at the base point must be invertible. -/
+theorem DifferentiableAt.of_mul_right_isUnit {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {A B : E → 𝔸} {s : E}
+    (h : DifferentiableAt 𝕜 (fun t ↦ A t * B t) s) (hB : DifferentiableAt 𝕜 B s)
+    (hu : IsUnit (B s)) : DifferentiableAt 𝕜 A s := by
+  let G := fun t ↦ (A t * B t - A s * B t) * (B s)⁻¹ʳ
+  have hg : DifferentiableAt 𝕜 G s :=
+    (h.sub (hB.const_mul (A s))).mul_const _
+  have hzero : G s = 0 := by simp [G]
+  have hG (t : E) : G t = (A t - A s) * (B t * (B s)⁻¹ʳ) := by
+    simp only [G, sub_mul, mul_assoc]
+  -- The second factor in `G t` tends to one, so `G` is asymptotically equivalent to `A - A s`.
+  have he : G ~[𝓝 s] (fun t ↦ A t - A s) := by
+    have ht : Tendsto (fun t ↦ B t * (B s)⁻¹ʳ - 1) (𝓝 s) (𝓝 0) := by
+      simpa only [Ring.mul_inverse_cancel _ hu, sub_self] using
+        (hB.continuousAt.tendsto.mul_const (B s)⁻¹ʳ).sub_const 1
+    have ho := (isBigO_refl (fun t ↦ A t - A s) (𝓝 s)).norm_right.mul_isLittleO
+      ((isLittleO_one_iff ℝ).mpr ht)
+    apply IsLittleO.of_norm_right
+    simpa only [Pi.sub_def, hG, mul_sub, mul_one] using ho
+  have hgo := hg.isBigO_sub
+  simp only [hzero, sub_zero] at hgo
+  refine ⟨fderiv 𝕜 G s, hasFDerivAt_iff_isLittleO.mpr ?_⟩
+  have hder := hg.hasFDerivAt.isLittleO
+  simp only [hzero, sub_zero] at hder
+  simpa only [Pi.sub_def, sub_add_sub_cancel] using
+    (he.symm.isLittleO.trans_isBigO hgo).add hder
 
 /-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
 `f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/

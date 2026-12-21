@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
@@ -238,12 +239,10 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E →
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
     rightMaurerCartan 𝕜 (fun q ↦ 1 + φ q • N) p = (fderiv 𝕜 φ p).smulRight N := by
   have hz : (φ p • N) * (φ p • N) = 0 := by simp [hN]
-  have hu := (show IsNilpotent (φ p • N) from ⟨2, by rw [sq, hz]⟩).isUnit_one_add
   have hf : HasFDerivAt (fun q ↦ 1 + φ q • N) (fderiv 𝕜 φ p |>.smulRight N) p := by
     simpa using (hasFDerivAt_const (1 : 𝔸) p).fun_add (hφ.hasFDerivAt.smul_const N)
   ext v
-  rw [rightMaurerCartan_apply, hf.fderiv, Ring.inverse_of_isUnit hu,
-    Units.val_inv_eq_one_sub hu.unit _ hu.unit_spec hz,
+  rw [rightMaurerCartan_apply, hf.fderiv, Ring.inverse_one_add_of_mul_self_eq_zero hz,
     smulRight_apply]
   simp [mul_sub, hN]
 

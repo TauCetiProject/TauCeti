@@ -12,10 +12,10 @@ public import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 public import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 import TauCeti.Data.Matrix.Basic
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Algebra.Ring.SquareZero
 
 /-!
 # Continuous-time q-Lax and zero-curvature equations
@@ -32,11 +32,7 @@ where `Ω z s = rightMaurerCartan 𝕜 (B z) s` is the right Maurer–Cartan for
 
 This file proves:
 * the forward `q`-Lax equation (`DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul`),
-  its compatibility with parameter pullback, and the Lax equation satisfied by the pointwise
-  inverse (`DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul`);
-* finite horizontal transport (`IsOpen.mul_eq_mul_of_fderiv_eq` and
-  `IsOpen.mul_mul_ringInverse_eq_of_fderiv_eq`) for given solutions of the Maurer–Cartan and
-  `q`-Lax equations on a preconnected open parameter set;
+  and its compatibility with parameter pullback;
 * rationality in the spectral variable `z` of the right Maurer–Cartan form for a ratio
   `p(z, s)⁻¹ • P(z, s)` of polynomial families in `z` with differentiable coefficients in `s`
   (`map_eval_rationalRightMaurerCartan` and `rationalRightMaurerCartan_eq_mul_inv_sub`);
@@ -130,62 +126,6 @@ private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E �
   simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
     toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
   rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
-
-section HasSummableGeomSeries
-
-variable [HasSummableGeomSeries 𝔸]
-
-/-- Inverting a unit-valued solution exchanges the two coefficients in the Lax equation. -/
-theorem _root_.DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul {A : E → 𝔸} {X Y : 𝔸} {s : E}
-    (hA : DifferentiableAt 𝕜 A s) (hAu : IsUnit (A s)) (v : E)
-    (hlax : fderiv 𝕜 A s v = X * A s - A s * Y) :
-    fderiv 𝕜 (fun t ↦ (A t)⁻¹ʳ) s v = Y * (A s)⁻¹ʳ - (A s)⁻¹ʳ * X := by
-  have h := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) (hA.hasFDerivAt.ringInverse hAu).fderiv
-  rw [h]
-  simp only [neg_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply, hlax, mul_sub,
-    sub_mul, mul_assoc, Ring.mul_inverse_cancel _ hAu, mul_one]
-  rw [← mul_assoc, Ring.inverse_mul_cancel _ hAu, one_mul]
-  abel
-
-/-- Frames satisfying the Maurer–Cartan equations with identity initial values intertwine
-the solution of the Lax equation with its initial value on a preconnected open set. -/
-theorem _root_.IsOpen.mul_eq_mul_of_fderiv_eq [IsRCLikeNormedField 𝕜]
-    {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
-    (hU : IsOpen U) (hUc : IsPreconnected U) {s₀ : E} (hs₀ : s₀ ∈ U)
-    (hA : DifferentiableOn 𝕜 A U) (hB : DifferentiableOn 𝕜 B₁ U)
-    (hB₂ : DifferentiableOn 𝕜 B₂ U)
-    (hB₂u : ∀ t ∈ U, IsUnit (B₂ t))
-    (hinit : B₁ s₀ = 1) (hinitσ : B₂ s₀ = 1)
-    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₁ t v = Ω₁ t v * B₁ t)
-    (hdB₂ : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₂ t v = Ω₂ t v * B₂ t)
-    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 A t v = Ω₂ t v * A t - A t * Ω₁ t v)
-    {s : E} (hs : s ∈ U) :
-    A s * B₁ s = B₂ s * A s₀ := by
-  have hconst := hU.ringInverse_mul_mul_eq_of_fderiv_eq hUc hA hB hB₂ hB₂u hdB hdB₂ hlax hs hs₀
-  rw [hinitσ, hinit, Ring.inverse_one, one_mul, mul_one] at hconst
-  calc A s * B₁ s = B₂ s * ((B₂ s)⁻¹ʳ * A s * B₁ s) := by
-        rw [mul_assoc, Ring.mul_inverse_cancel_left _ _ (hB₂u s hs)]
-    _ = B₂ s * A s₀ := by rw [hconst]
-
-/-- The Maurer–Cartan and `q`-Lax equations give transport between two parameters when
-`B₂ t` is invertible throughout `U` and `B₁ s` is invertible at the source. -/
-theorem _root_.IsOpen.mul_mul_ringInverse_eq_of_fderiv_eq [IsRCLikeNormedField 𝕜]
-    {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
-    (hU : IsOpen U) (hUc : IsPreconnected U)
-    (hA : DifferentiableOn 𝕜 A U) (hB : DifferentiableOn 𝕜 B₁ U)
-    (hB₂ : DifferentiableOn 𝕜 B₂ U)
-    (hB₂u : ∀ t ∈ U, IsUnit (B₂ t))
-    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₁ t v = Ω₁ t v * B₁ t)
-    (hdB₂ : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₂ t v = Ω₂ t v * B₂ t)
-    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 A t v = Ω₂ t v * A t - A t * Ω₁ t v)
-    {s s' : E} (hs : s ∈ U) (hs' : s' ∈ U) (hBu : IsUnit (B₁ s)) :
-    A s' * (B₁ s' * (B₁ s)⁻¹ʳ) = (B₂ s' * (B₂ s)⁻¹ʳ) * A s := by
-  have hc := hU.ringInverse_mul_mul_eq_of_fderiv_eq hUc hA hB hB₂ hB₂u hdB hdB₂ hlax hs' hs
-  rw [← mul_assoc, eq_comm, Ring.eq_mul_inverse_iff_mul_eq _ _ _ hBu]
-  simp only [mul_assoc] at hc ⊢
-  rw [← hc, Ring.mul_inverse_cancel_left _ _ (hB₂u s' hs')]
-
-end HasSummableGeomSeries
 
 end General
 
@@ -443,16 +383,16 @@ example (p : ℂ × ℂ) :
     contDiff_const.add (contDiff_fst.smul contDiff_const)
   have h2 : ContDiff ℂ 2 (fun q : ℂ × ℂ ↦ 1 + q.2 • E₂₁) :=
     contDiff_const.add (contDiff_snd.smul contDiff_const)
-  have hu1 := (IsNilpotent.smul (⟨2, by rw [sq, hE₁₂]⟩ : IsNilpotent E₁₂) p.1).isUnit_one_add
-  have hu2 := (IsNilpotent.smul (⟨2, by rw [sq, hE₂₁]⟩ : IsNilpotent E₂₁) p.2).isUnit_one_add
+  have hsq₁ : (p.1 • E₁₂) * (p.1 • E₁₂) = 0 := by simp [hE₁₂]
+  have hu1 := isUnit_one_add_of_mul_self_eq_zero hsq₁
+  have hu2 : IsUnit (1 + p.2 • E₂₁) := isUnit_one_add_of_mul_self_eq_zero (by simp [hE₂₁])
   have hω_formula (v : ℂ × ℂ) : rightMaurerCartan ℂ B p v =
       v.1 • E₁₂ + (1 + p.1 • E₁₂) * (v.2 • E₂₁) * (1 - p.1 • E₁₂) := by
-    have hz : (p.1 • E₁₂) * (p.1 • E₁₂) = 0 := by simp [hE₁₂]
     rw [rightMaurerCartan_mul (h1.contDiffAt.differentiableAt two_ne_zero)
       (h2.contDiffAt.differentiableAt two_ne_zero) hu2,
       differentiableAt_fst.rightMaurerCartan_one_add_smul_const hE₁₂,
       differentiableAt_snd.rightMaurerCartan_one_add_smul_const hE₂₁,
-      Ring.inverse_of_isUnit hu1, Units.val_inv_eq_one_sub hu1.unit _ hu1.unit_spec hz,
+      Ring.inverse_one_add_of_mul_self_eq_zero hsq₁,
       fderiv_fst, fderiv_snd]
     simp only [add_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply, smulRight_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd']

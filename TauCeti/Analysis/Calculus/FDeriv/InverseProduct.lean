@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 
 /-!
 # Derivative and constancy of inverse products
@@ -16,44 +15,17 @@ The family `t ↦ (B₂ t)⁻¹ * A t * B₁ t` has zero derivative when the fra
 `∂Bᵢ = Ωᵢ Bᵢ` and the solution satisfies `∂A = Ω₂ A - A Ω₁`. An inverse product
 `F⁻¹ * G` with zero derivative on a preconnected open set is constant there.
 These results give uniqueness from the right Maurer–Cartan form and transport for the
-Lax equation.
+Lax equation, including the case of frames initially equal to one. Inverting a unit-valued
+solution exchanges the coefficients in its Lax equation.
 -/
 
 public section
 
-open ContinuousLinearMap Filter Asymptotics
-open scoped Ring Topology
+open ContinuousLinearMap
+open scoped Ring
 
 variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-
-/-- Recover differentiability of a factor by cancelling the other factor at the base point.
-Only its value at the base point must be invertible. -/
-theorem DifferentiableAt.of_mul_right_isUnit {A B : E → 𝔸} {s : E}
-    (h : DifferentiableAt 𝕜 (fun t ↦ A t * B t) s) (hB : DifferentiableAt 𝕜 B s)
-    (hu : IsUnit (B s)) : DifferentiableAt 𝕜 A s := by
-  let G := fun t ↦ (A t * B t - A s * B t) * (B s)⁻¹ʳ
-  have hg : DifferentiableAt 𝕜 G s :=
-    (h.sub (hB.const_mul (A s))).mul_const _
-  have hzero : G s = 0 := by simp [G]
-  have hG (t : E) : G t = (A t - A s) * (B t * (B s)⁻¹ʳ) := by
-    simp only [G, sub_mul, mul_assoc]
-  -- The second factor in `G t` tends to one, so `G` is asymptotically equivalent to `A - A s`.
-  have he : G ~[𝓝 s] (fun t ↦ A t - A s) := by
-    have ht : Tendsto (fun t ↦ B t * (B s)⁻¹ʳ - 1) (𝓝 s) (𝓝 0) := by
-      simpa only [Ring.mul_inverse_cancel _ hu, sub_self] using
-        (hB.continuousAt.tendsto.mul_const (B s)⁻¹ʳ).sub_const 1
-    have ho := (isBigO_refl (fun t ↦ A t - A s) (𝓝 s)).norm_right.mul_isLittleO
-      ((isLittleO_one_iff ℝ).mpr ht)
-    apply IsLittleO.of_norm_right
-    simpa only [Pi.sub_def, hG, mul_sub, mul_one] using ho
-  have hgo := hg.isBigO_sub
-  simp only [hzero, sub_zero] at hgo
-  refine ⟨fderiv 𝕜 G s, hasFDerivAt_iff_isLittleO.mpr ?_⟩
-  have hder := hg.hasFDerivAt.isLittleO
-  simp only [hzero, sub_zero] at hder
-  simpa only [Pi.sub_def, sub_add_sub_cancel] using
-    (he.symm.isLittleO.trans_isBigO hgo).add hder
 
 variable [HasSummableGeomSeries 𝔸]
 
@@ -98,3 +70,53 @@ theorem IsOpen.ringInverse_mul_mul_eq_of_fderiv_eq [IsRCLikeNormedField 𝕜]
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   simpa only [Pi.mul_apply, mul_assoc] using
     hU.is_const_of_fderiv_eq_zero hUc ((hB₂.inverse hB₂u).mul (hA.mul hB)) hz hs ht
+
+/-- Inverting a unit-valued solution exchanges the two coefficients in the Lax equation. -/
+theorem DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul {A : E → 𝔸} {X Y : 𝔸} {s : E}
+    (hA : DifferentiableAt 𝕜 A s) (hAu : IsUnit (A s)) (v : E)
+    (hlax : fderiv 𝕜 A s v = X * A s - A s * Y) :
+    fderiv 𝕜 (fun t ↦ (A t)⁻¹ʳ) s v = Y * (A s)⁻¹ʳ - (A s)⁻¹ʳ * X := by
+  have h := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) (hA.hasFDerivAt.ringInverse hAu).fderiv
+  rw [h]
+  simp only [neg_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply, hlax, mul_sub,
+    sub_mul, mul_assoc, Ring.mul_inverse_cancel _ hAu, mul_one]
+  rw [← mul_assoc, Ring.inverse_mul_cancel _ hAu, one_mul]
+  abel
+
+/-- Frames satisfying the Maurer–Cartan equations with identity initial values intertwine
+the solution of the Lax equation with its initial value on a preconnected open set. -/
+theorem IsOpen.mul_eq_mul_of_fderiv_eq [IsRCLikeNormedField 𝕜]
+    {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
+    (hU : IsOpen U) (hUc : IsPreconnected U) {s₀ : E} (hs₀ : s₀ ∈ U)
+    (hA : DifferentiableOn 𝕜 A U) (hB : DifferentiableOn 𝕜 B₁ U)
+    (hB₂ : DifferentiableOn 𝕜 B₂ U)
+    (hB₂u : ∀ t ∈ U, IsUnit (B₂ t))
+    (hinit : B₁ s₀ = 1) (hinitσ : B₂ s₀ = 1)
+    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₁ t v = Ω₁ t v * B₁ t)
+    (hdB₂ : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₂ t v = Ω₂ t v * B₂ t)
+    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 A t v = Ω₂ t v * A t - A t * Ω₁ t v)
+    {s : E} (hs : s ∈ U) :
+    A s * B₁ s = B₂ s * A s₀ := by
+  have hconst := hU.ringInverse_mul_mul_eq_of_fderiv_eq hUc hA hB hB₂ hB₂u hdB hdB₂ hlax hs hs₀
+  rw [hinitσ, hinit, Ring.inverse_one, one_mul, mul_one] at hconst
+  calc A s * B₁ s = B₂ s * ((B₂ s)⁻¹ʳ * A s * B₁ s) := by
+        rw [mul_assoc, Ring.mul_inverse_cancel_left _ _ (hB₂u s hs)]
+    _ = B₂ s * A s₀ := by rw [hconst]
+
+/-- The frame and Lax equations give transport between two parameters when
+`B₂ t` is invertible throughout `U` and `B₁ s` is invertible at the source. -/
+theorem IsOpen.mul_mul_ringInverse_eq_of_fderiv_eq [IsRCLikeNormedField 𝕜]
+    {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
+    (hU : IsOpen U) (hUc : IsPreconnected U)
+    (hA : DifferentiableOn 𝕜 A U) (hB : DifferentiableOn 𝕜 B₁ U)
+    (hB₂ : DifferentiableOn 𝕜 B₂ U)
+    (hB₂u : ∀ t ∈ U, IsUnit (B₂ t))
+    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₁ t v = Ω₁ t v * B₁ t)
+    (hdB₂ : ∀ t ∈ U, ∀ v, fderiv 𝕜 B₂ t v = Ω₂ t v * B₂ t)
+    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 A t v = Ω₂ t v * A t - A t * Ω₁ t v)
+    {s s' : E} (hs : s ∈ U) (hs' : s' ∈ U) (hBu : IsUnit (B₁ s)) :
+    A s' * (B₁ s' * (B₁ s)⁻¹ʳ) = (B₂ s' * (B₂ s)⁻¹ʳ) * A s := by
+  have hc := hU.ringInverse_mul_mul_eq_of_fderiv_eq hUc hA hB hB₂ hB₂u hdB hdB₂ hlax hs' hs
+  rw [← mul_assoc, eq_comm, Ring.eq_mul_inverse_iff_mul_eq _ _ _ hBu]
+  simp only [mul_assoc] at hc ⊢
+  rw [← hc, Ring.mul_inverse_cancel_left _ _ (hB₂u s' hs')]
