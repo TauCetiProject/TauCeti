@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.Data.Finset.Grid
-import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
@@ -83,20 +82,6 @@ theorem fst_mem_endpoints {V : SimpleProcess E 𝓕} {p : ι × ι} (hp : p ∈ 
 theorem snd_mem_endpoints {V : SimpleProcess E 𝓕} {p : ι × ι} (hp : p ∈ V.value.support) :
     p.2 ∈ V.endpoints :=
   mem_endpoints.2 ⟨p, hp, .inr rfl⟩
-
-/-- The endpoints of the simple process `ofGridSeq τ n a` are points of the grid. -/
-theorem endpoints_ofGridSeq_subset {τ : ℕ → ι} {n : ℕ} {a : ℕ → Ω → E}
-    (hτ : MonotoneOn τ (Set.Iic n)) (ha : ∀ j < n, StronglyMeasurable[𝓕 (τ j)] (a j))
-    (hb : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C) :
-    (ofGridSeq τ n a hτ ha hb).endpoints ⊆ (Finset.range (n + 1)).image τ := by
-  intro u hu
-  obtain ⟨p, hp, hu⟩ := mem_endpoints.1 hu
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _
-    (value_ofGridSeq hτ ha hb ▸ hp))
-  have hj : j < n := Finset.mem_range.1 hj
-  rcases hu with rfl | rfl
-  · exact Finset.mem_image_of_mem τ (Finset.mem_range.2 (by omega))
-  · exact Finset.mem_image_of_mem τ (Finset.mem_range.2 (by omega))
 
 /-! ### Between two consecutive endpoints -/
 

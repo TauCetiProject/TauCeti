@@ -10,7 +10,6 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
-import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.Cadlag
 
@@ -45,8 +44,6 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
 * `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
   operator-valued simple process, paired with `X` by evaluation.
-* `TauCeti.SimpleProcess.ofGridSeq`: the simple process of a finite sequence of heights on the
-  intervals `(τ j, τ (j + 1)]` of a grid.
 * `TauCeti.SimpleProcess.ofNat`: on `ℕ`, the simple process of a sequence of heights on the
   intervals `(k, k + 1]`.
 
@@ -63,8 +60,6 @@ semimartingales extend.
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
-* `TauCeti.SimpleProcess.integral_ofGridSeq_apply_grid`: at a point `τ i` of the grid, the
-  elementary integral of `ofGridSeq τ n a` is `∑_{j < i} B (a j) (X (τ (j + 1)) - X (τ j))`.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
 
@@ -78,8 +73,8 @@ The definitions of `SimpleProcess`, of its vector space structure, of `toFun`, `
 `ofNat` follow brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0), file
 `BrownianMotion/StochasticIntegral/SimpleProcess.lean`, by Rémy Degenne and Thomas Zhu. Here the
-integral is written with `min` rather than with a process stopped at a constant time, and
-`ofNat` is built from `ofGridSeq`, which is not in that file. The statements and proofs about them
+integral is written with `min` rather than with a process stopped at a constant time, and the
+heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
 were written for this file from the mathematics.
 -/
 
@@ -317,87 +312,6 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
 
-/-! ### Simple processes on a grid -/
-
-/-- The simple process with value `0` at `⊥` and height `a j` on `(τ j, τ (j + 1)]` for `j < n`,
-along a grid of times `τ 0 ≤ ⋯ ≤ τ n`, for bounded heights `a j` known at time `τ j`. Grid points
-may be repeated: empty intervals do not contribute to the process. -/
-def ofGridSeq (τ : ℕ → ι) (n : ℕ) (a : ℕ → Ω → E) (hτ : MonotoneOn τ (Set.Iic n))
-    (ha : ∀ j < n, StronglyMeasurable[𝓕 (τ j)] (a j)) (hb : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C) :
-    SimpleProcess E 𝓕 where
-  valueBot := 0
-  value := ∑ j ∈ Finset.range n, Finsupp.single (τ j, τ (j + 1)) (a j)
-  le_of_mem_support_value p hp := by
-    classical
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _ hp)
-    have hj : j < n := Finset.mem_range.1 hj
-    exact hτ hj.le hj j.le_succ
-  stronglyMeasurable_valueBot := stronglyMeasurable_zero
-  stronglyMeasurable_value' p _ := by
-    classical
-    rw [sum_apply]
-    refine Finset.stronglyMeasurable_sum _ fun j hj ↦ ?_
-    rw [Finsupp.single_apply]
-    split_ifs with h
-    · exact h ▸ ha j (Finset.mem_range.1 hj)
-    · exact stronglyMeasurable_zero
-  bounded_valueBot := ⟨0, by simp⟩
-  bounded_value := by
-    classical
-    choose! C hC using hb
-    refine ⟨∑ j ∈ Finset.range n, |C j|, fun p _ ω ↦ ?_⟩
-    rw [sum_apply, Finset.sum_apply]
-    refine norm_sum_le_of_le _ fun j hj ↦ ?_
-    rw [Finsupp.single_apply]
-    split_ifs
-    · exact (hC j (Finset.mem_range.1 hj) ω).trans (le_abs_self _)
-    · simp
-
-section Grid
-
-variable {τ : ℕ → ι} {n : ℕ} {a : ℕ → Ω → E} (hτ : MonotoneOn τ (Set.Iic n))
-  (ha : ∀ j < n, StronglyMeasurable[𝓕 (τ j)] (a j)) (hb : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C)
-
-@[simp] theorem valueBot_ofGridSeq : (ofGridSeq τ n a hτ ha hb).valueBot = 0 := (rfl)
-
-@[simp] theorem value_ofGridSeq :
-    (ofGridSeq τ n a hτ ha hb).value =
-      ∑ j ∈ Finset.range n, Finsupp.single (τ j, τ (j + 1)) (a j) :=
-  (rfl)
-
-/-- A sum over the intervals of `ofGridSeq τ n a`, of a function additive in the height, is the
-sum over the intervals `(τ j, τ (j + 1)]` for `j < n`. -/
-theorem sum_value_ofGridSeq {M : Type*} [AddCommMonoid M] {g : ι × ι → (Ω → E) → M}
-    (h_zero : ∀ p, g p 0 = 0) (h_add : ∀ p v w, g p (v + w) = g p v + g p w) :
-    (ofGridSeq τ n a hτ ha hb).value.sum g = ∑ j ∈ Finset.range n, g (τ j, τ (j + 1)) (a j) :=
-  Finsupp.sum_finsetSum_single_index h_zero h_add
-
-/-- The process of `ofGridSeq τ n a` is `∑_{j < n} 1_{(τ j, τ (j + 1)]} a j`. -/
-theorem ofGridSeq_apply (t : ι) (ω : Ω) :
-    ofGridSeq τ n a hτ ha hb t ω =
-      ∑ j ∈ Finset.range n, (Set.Ioc (τ j) (τ (j + 1))).indicator (fun _ ↦ a j ω) t := by
-  rw [toFun, valueBot_ofGridSeq, Pi.zero_apply, Set.indicator_zero, zero_add,
-    sum_value_ofGridSeq _ _ _ (fun _ ↦ by simp) fun _ _ _ ↦
-      congrFun (Set.indicator_add _ _ _) _]
-
-/-- On `(τ j, τ (j + 1)]`, the process of `ofGridSeq τ n a` is `a j`. -/
-theorem ofGridSeq_apply_of_mem_Ioc {j : ℕ} (hj : j < n) {t : ι}
-    (ht : t ∈ Set.Ioc (τ j) (τ (j + 1))) (ω : Ω) : ofGridSeq τ n a hτ ha hb t ω = a j ω := by
-  rw [ofGridSeq_apply, Finset.sum_eq_single_of_mem j (Finset.mem_range.2 hj),
-    Set.indicator_of_mem ht]
-  exact fun i hi hij ↦ Set.indicator_of_notMem
-    (hτ.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hi) hj hij ht) _
-
-/-- Outside `(τ 0, τ n]`, the process of `ofGridSeq τ n a` vanishes. -/
-theorem ofGridSeq_apply_of_notMem_Ioc {t : ι} (ht : t ∉ Set.Ioc (τ 0) (τ n)) (ω : Ω) :
-    ofGridSeq τ n a hτ ha hb t ω = 0 := by
-  rw [ofGridSeq_apply]
-  refine Finset.sum_eq_zero fun j hj ↦ Set.indicator_of_notMem (fun hjt ↦ ht ?_) _
-  have hj : j < n := Finset.mem_range.1 hj
-  exact Set.Ioc_subset_Ioc (hτ n.zero_le hj.le j.zero_le) (hτ hj Set.self_mem_Iic hj) hjt
-
-end Grid
-
 end SimpleProcess
 
 end Defs
@@ -626,53 +540,53 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
     (Finset.stronglyMeasurable_sum _ fun q _ ↦
       𝓕.stronglyMeasurable_indicator_Ioc_predictable q.1 q.2 (V.stronglyMeasurable_value q))
 
-/-! #### The elementary integral along a grid -/
-
-section Grid
-
-variable {τ : ℕ → ι} {n : ℕ} {a : ℕ → Ω → E} (hτ : MonotoneOn τ (Set.Iic n))
-  (ha : ∀ j < n, StronglyMeasurable[𝓕 (τ j)] (a j)) (hb : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C)
-
-/-- The elementary integral of `ofGridSeq τ n a` is
-`∑_{j < n} B (a j) (X (τ (j + 1) ∧ t) - X (τ j ∧ t))`. -/
-theorem integral_ofGridSeq_apply (X : ι → Ω → F) (t : ι) (ω : Ω) :
-    (ofGridSeq τ n a hτ ha hb ●[B] X) t ω =
-      ∑ j ∈ Finset.range n, B (a j ω) (X (min (τ (j + 1)) t) ω - X (min (τ j) t) ω) :=
-  sum_value_ofGridSeq _ _ _ (fun _ ↦ by simp) fun _ _ _ ↦ by simp
-
-/-- At a grid point `τ i`, the elementary integral of `ofGridSeq τ n a` is the discrete
-transform `∑_{j < i} B (a j) (X (τ (j + 1)) - X (τ j))`. -/
-theorem integral_ofGridSeq_apply_grid {i : ℕ} (hi : i ≤ n) (X : ι → Ω → F) (ω : Ω) :
-    (ofGridSeq τ n a hτ ha hb ●[B] X) (τ i) ω =
-      ∑ j ∈ Finset.range i, B (a j ω) (X (τ (j + 1)) ω - X (τ j) ω) := by
-  rw [integral_ofGridSeq_apply, ← Finset.sum_range_add_sum_Ico _ hi,
-    Finset.sum_eq_zero (s := Finset.Ico i n), add_zero]
-  · refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hj : j < i := Finset.mem_range.1 hj
-    rw [min_eq_left (hτ (hj.trans_le hi) hi hj), min_eq_left (hτ (hj.le.trans hi) hi hj.le)]
-  · intro j hj
-    obtain ⟨hij, hjn⟩ := Finset.mem_Ico.1 hj
-    rw [min_eq_right (hτ hi hjn (hij.trans j.le_succ)), min_eq_right (hτ hi hjn.le hij), sub_self,
-      map_zero]
-
-end Grid
-
 /-! ### Simple processes on `ℕ` -/
 
 section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
 
+omit [NormedSpace ℝ E] in
+/-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
+elsewhere. This specialises `Finsupp.finsetSum_single_apply_of_injOn` and
+`Finsupp.finsetSum_single_apply_of_forall_ne` to the intervals `(k, k + 1]`. -/
+private theorem sum_range_single_succ_apply (W : ℕ → Ω → E) (n : ℕ) (p : ℕ × ℕ) :
+    (∑ k ∈ Finset.range n, Finsupp.single (k, k + 1) (W (k + 1))) p =
+      if p.1 < n ∧ p.2 = p.1 + 1 then W (p.1 + 1) else 0 := by
+  obtain ⟨i, j⟩ := p
+  dsimp only
+  split_ifs with h
+  · obtain ⟨hi, rfl⟩ := h
+    exact Finsupp.finsetSum_single_apply_of_injOn (fun _ _ _ _ e ↦ (Prod.mk.inj e).1) _
+      (Finset.mem_range.2 hi)
+  · refine Finsupp.finsetSum_single_apply_of_forall_ne _ fun k hk e ↦ h ?_
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
+    exact ⟨Finset.mem_range.1 hk, rfl⟩
+
 /-- On `ℕ`, the simple process with value `W 0` at `0` and height `W (k + 1)` on `(k, k + 1]`
 for `k < n`, for heights `W (k + 1)` known at time `k` and bounded uniformly. -/
 def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
     (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ}
     (hC : ∀ k ≤ n, ∀ ω, ‖W k ω‖ ≤ C) : SimpleProcess E 𝓕 where
-  __ := ofGridSeq id n (fun k ↦ W (k + 1)) (monotone_id.monotoneOn _) hW
-    fun k hk ↦ ⟨C, hC (k + 1) hk⟩
   valueBot := W 0
+  value := ∑ k ∈ Finset.range n, Finsupp.single (k, k + 1) (W (k + 1))
+  le_of_mem_support_value p hp := by
+    classical
+    obtain ⟨k, -, hp⟩ := Finset.mem_biUnion.1 (Finsupp.support_finsetSum hp)
+    obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hp)
+    exact k.le_succ
   stronglyMeasurable_valueBot := hW0
+  stronglyMeasurable_value' p _ := by
+    rw [sum_range_single_succ_apply]
+    split_ifs with hp
+    · exact hW p.1 hp.1
+    · exact stronglyMeasurable_zero
   bounded_valueBot := ⟨C, hC 0 n.zero_le⟩
+  bounded_value := ⟨max 0 C, fun p _ ω ↦ by
+    rw [sum_range_single_succ_apply]
+    split_ifs with hp
+    · exact (hC (p.1 + 1) hp.1 ω).trans (le_max_right _ _)
+    · simp⟩
 
 variable (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
   (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ}
