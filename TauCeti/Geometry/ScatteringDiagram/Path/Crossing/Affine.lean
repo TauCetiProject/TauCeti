@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Map
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
-public import TauCeti.Geometry.ScatteringDiagram.Path.Affine
+public import TauCeti.Geometry.ScatteringDiagram.Path.Affine.Basic
 
 /-!
 # Integral affine transport of crossing words

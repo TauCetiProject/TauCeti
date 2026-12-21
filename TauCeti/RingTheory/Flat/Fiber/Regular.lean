@@ -121,13 +121,8 @@ theorem isSMulRegular_localization_of_isSMulRegular_fiber [IsNoetherianRing A]
       Flat A (Localization.AtPrime r ⧸
         Ideal.span {algebraMap B (Localization.AtPrime r) b}) := by
   -- The prime `Q` of the fibre ring over `r`.
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber B), Q.IsPrime ∧
-      Q.comap ((includeRight : B →ₐ[A] p.Fiber B) : B →+* p.Fiber B) = r := by
-    let e := PrimeSpectrum.preimageEquivFiber A B ⟨p, ‹_›⟩
-    refine ⟨(e ⟨⟨r, ‹_›⟩, PrimeSpectrum.ext hr⟩).asIdeal, inferInstance, ?_⟩
-    have := congrArg Subtype.val (e.symm_apply_apply ⟨⟨r, ‹_›⟩, PrimeSpectrum.ext hr⟩)
-    rwa [PrimeSpectrum.preimageEquivFiber_symm_apply_coe, PrimeSpectrum.ext_iff,
-      PrimeSpectrum.comap_asIdeal] at this
+  have : r.LiesOver p := ⟨hr.symm⟩
+  obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq r
   set r := Q.comap ((includeRight : B →ₐ[A] p.Fiber B) : B →+* p.Fiber B)
   let Br := Localization.AtPrime r
   let := Localization.AtPrime.algebraOfLiesOver p r
