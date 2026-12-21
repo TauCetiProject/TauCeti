@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -98,6 +99,9 @@ the inverse of an invertible matrix.
   if and only if those of `A` span.
 * `Matrix.iSup_maxGenEigenspace_fromBlocks_eq_top`: if the generalized eigenspaces of `A` and
   of `B` span, so do those of `fromBlocks A 0 0 B`.
+* `Matrix.GeneralLinearGroup.mulVecLin_scalar_mul` and
+  `Matrix.GeneralLinearGroup.maxGenEigenspace_scalar_mul`: a unit scalar scales the matrix
+  endomorphism and relabels its maximal generalized eigenspaces.
 * `Matrix.GeneralLinearGroup.mem_maxGenEigenspace_inv_of_mem`: a generalized `μ`-eigenvector of
   `A : GL n K` is a generalized `μ⁻¹`-eigenvector of `A⁻¹`.
 * `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_eq_top_of_mul_eq`: if `Q * X = Y * Q` for
@@ -456,6 +460,21 @@ theorem iSup_maxGenEigenspace_fromBlocks_eq_top
     Submodule.prod_top, Submodule.map_top, LinearEquiv.range]
 
 namespace GeneralLinearGroup
+
+/-- Multiplication by a scalar matrix scales the associated linear endomorphism. -/
+theorem mulVecLin_scalar_mul {R : Type*} [CommRing R] (c : Rˣ) (C : GL n R) :
+    ((scalar n c * C : GL n R) : Matrix n n R).mulVecLin =
+      (c : R) • (C : Matrix n n R).mulVecLin := by
+  ext x i
+  simp
+
+/-- After multiplication by a unit scalar, the maximal generalized eigenspace at `μ` is the
+original maximal generalized eigenspace at `μ / c`. -/
+theorem maxGenEigenspace_scalar_mul (c : Kˣ) (C : GL n K) (μ : K) :
+    maxGenEigenspace ((scalar n c * C : GL n K) : Matrix n n K).mulVecLin μ =
+      maxGenEigenspace (C : Matrix n n K).mulVecLin (μ / (c : K)) := by
+  simp only [mulVecLin_scalar_mul, maxGenEigenspace,
+    Module.End.genEigenspace_smul_eq_div _ c.ne_zero]
 
 /-- A generalized `μ`-eigenvector of an invertible matrix `A` is a generalized `μ⁻¹`-eigenvector
 of `A⁻¹`. -/

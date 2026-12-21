@@ -36,10 +36,8 @@ of `M|_V` along `f.resLE V W e`. Thus one can check isomorphisms on an open cove
 local generators and presentations back to the preimage cover. Pullback preserves
 quasi-coherence, finite type, finite presentation and local freeness.
 
-Pullback along an isomorphism agrees with direct image along the inverse because both are
-left adjoint to direct image. It preserves
-free modules, as does identifying modules on the slice site at `U` with modules on the open
-subscheme `U`.
+Pullback along an isomorphism agrees with direct image along the inverse. Both pullback in
+this case and the equivalence from the slice site to the open subscheme preserve free modules.
 
 ## Main declarations
 
@@ -67,31 +65,16 @@ subscheme `U`.
 * `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
-* `AlgebraicGeometry.Scheme.Modules.pullbackObjUnitIso`: the isomorphism `f^* 𝒪_Y ≅ 𝒪_X`, with
-  `pullbackObjUnitIso_id`, `pullbackObjUnitIso_comp` (with its inverse form
-  `pullbackObjUnitIso_inv_comp`), and `pullbackObjUnitIso_congr` comparing it with identity,
-  composition, and equality of scheme morphisms, and `pullbackObjUnitIso_inv_conj_comp` pulling
-  back a function factored through a pulled-back module;
-* `AlgebraicGeometry.Scheme.Modules.pushforwardLaxMonoidal` and
-  `AlgebraicGeometry.Scheme.Modules.pullbackOplaxMonoidal`: the lax monoidal structure of
-  pushforward and the oplax monoidal structure of pullback, with unit maps computed by
-  `AlgebraicGeometry.Scheme.Modules.pushforward_ε` and
-  `AlgebraicGeometry.Scheme.Modules.pullback_η`, and the tensor map of pullback by
-  `AlgebraicGeometry.Scheme.Modules.pullback_δ`;
-* `AlgebraicGeometry.Scheme.Modules.isIso_pullback_δ`: pullback preserves tensor products of
-  arbitrary module sheaves;
-* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom`: the canonical projection morphism
-  `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`, natural in both factors, whose adjoint transpose is the tensor
-  comparison of pullback followed by the counit
-  (`AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom`);
-* `AlgebraicGeometry.Scheme.Modules.pullbackBraided`: pullback is strong symmetric monoidal on
-  all module sheaves, with unit comparison computed by
-  `AlgebraicGeometry.Scheme.Modules.pullback_ε`;
-* `AlgebraicGeometry.Scheme.Modules.isMonoidal_pushforwardComp_hom` and
-  `AlgebraicGeometry.Scheme.Modules.pullback_comp_δ`: the composition isomorphisms of pushforward
-  and pullback respect the lax and oplax monoidal structures;
-* `AlgebraicGeometry.Scheme.Modules.isMonoidal_pullbackComp_hom`: the canonical composition
-  isomorphism of pullback is monoidal for its strong monoidal structure;
+* `pullbackObjUnitIso` identifies the pulled-back structure sheaf with the structure sheaf.
+  It respects identity, composition and equality. Its lemma `pullbackObjUnitIso_inv_conj_comp`
+  computes pullback of a function factored through a pulled-back module.
+* `pushforwardLaxMonoidal` and `pullbackOplaxMonoidal` have structure maps
+  `pushforward_ε`, `pullback_η` and `pullback_δ`. The latter is invertible by `isIso_pullback_δ`.
+* `Scheme.Hom.tensorPushforwardHom` is the natural map `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`.
+  Its transpose is computed by `Scheme.Hom.homEquiv_symm_tensorPushforwardHom`.
+* `pullbackBraided` gives strong symmetric monoidal pullback with unit `pullback_ε`.
+* `isMonoidal_pushforwardComp_hom`, `pullback_comp_δ` and `isMonoidal_pullbackComp_hom`
+  describe compatibility with composition.
 * `TauCeti.AlgebraicGeometry.pullbackComp_hom_app_comp_δ`: the tensor compatibility of
   `AlgebraicGeometry.Scheme.Modules.pullbackComp` with the composition isomorphism on the left,
   without its inverse, and `AlgebraicGeometry.Scheme.Modules.inv_δ_comp_pullbackComp_hom_app`, its
@@ -377,6 +360,23 @@ lemma pullbackCompIsoOfCommSq_horiz_comp_hom_app
   simp only [Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, Category.comp_id]
   rw [pullbackCongr_hom_app_comp_pullbackComp_hom_app, Iso.inv_hom_id_app_assoc]
   simp only [pullbackCongr, eqToIso.hom, eqToHom_app, eqToHom_trans]
+
+/-- Pasting two pullback comparisons horizontally and then composing the bottom pullbacks
+agrees with composing the top pullbacks first and applying the pasted comparison. -/
+@[reassoc]
+lemma pullbackComp_hom_app_comp_pullbackCompIsoOfCommSq_horiz_comp_hom_app
+    {A B C D E F : Scheme.{u}} {f : A ⟶ B} {f' : B ⟶ C} {g : A ⟶ D} {h : B ⟶ E}
+    {h' : C ⟶ F} {i : D ⟶ E} {i' : E ⟶ F}
+    (sq₁ : CommSq f g h i) (sq₂ : CommSq f' h h' i') (M : F.Modules) :
+    (pullbackComp f f').hom.app ((pullback h').obj M) ≫
+      (pullbackCompIsoOfCommSq (sq₁.horiz_comp sq₂)).hom.app M =
+    (pullback f).map ((pullbackCompIsoOfCommSq sq₂).hom.app M) ≫
+      (pullbackCompIsoOfCommSq sq₁).hom.app ((pullback i').obj M) ≫
+      (pullback g).map ((pullbackComp i i').hom.app M) := by
+  symm
+  rw [← cancel_epi ((pullbackComp f f').inv.app _), Iso.inv_hom_id_app_assoc,
+    ← pullbackCompIsoOfCommSq_horiz_comp_hom_app_assoc sq₁ sq₂ M,
+    ← (pullback g).map_comp, Iso.inv_hom_id_app, (pullback g).map_id, Category.comp_id]
 
 /-- The comparison for vertically pasted squares is the composite of the two face comparisons,
 with the pullbacks along the left and right composites identified by `pullbackComp`; a

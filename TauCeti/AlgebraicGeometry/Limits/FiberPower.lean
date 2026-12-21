@@ -10,12 +10,14 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.TensorPow
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 
 /-!
 # Fibre powers of schemes
 
 The `n`-fold fibre power of `f : X ⟶ S` is formed by repeatedly taking the fibre
 product with `X` over `S`. The structure morphism inherits properness and separatedness.
+It is geometrically integral if `f` is geometrically integral and locally of finite type.
 Coordinate permutations act on the underlying scheme and preserve the structure morphism.
 Over a locally Noetherian base, fibre powers of a locally finite type morphism are locally
 Noetherian. They are integral if the base is integral and the morphism is also flat and
@@ -114,5 +116,18 @@ instance isIntegral_tensorPow_left
     rw [tensorPow_succ, Over.tensorObj_left]
     exact GeometricallyIntegral.isIntegral_of_isLocallyNoetherian
       (pullback.snd f (tensorPow (Over.mk f) n).hom)
+
+/-- Fibre powers of a geometrically integral, locally finite type scheme over the base
+are geometrically integral over that base. -/
+instance geometricallyIntegral_tensorPow_hom {S : Scheme.{u}} {X : Over S}
+    [GeometricallyIntegral X.hom] [LocallyOfFiniteType X.hom] (n : ℕ) :
+    GeometricallyIntegral (tensorPow X n).hom := by
+  induction n with
+  | zero =>
+    rw [tensorPow_zero]
+    exact geometricallyIntegral_tensorUnit_hom S
+  | succ n ih =>
+    rw [tensorPow_succ, Over.tensorObj_hom]
+    exact GeometricallyIntegral.pullback_fst_comp X.hom (tensorPow X n).hom
 
 end TauCeti.AlgebraicGeometry
