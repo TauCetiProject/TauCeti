@@ -276,7 +276,7 @@ theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
 
 end Complex
 
-namespace TauCeti
+namespace Nat
 
 open Complex
 
@@ -284,11 +284,12 @@ open Complex
 theorem two_cpow_neg_natCast_div_two (m : ℕ) :
     (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
   rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
-  ring_nf
+  congr 1
+  ring
 
-/-- The product of two copies of `√2ⁿ` in `ℂ` is `2ⁿ`. -/
-theorem ofReal_sqrt_two_pow_mul_self (n : ℕ) :
-    (√2 : ℂ) ^ n * (√2 : ℂ) ^ n = 2 ^ n := by
-  rw [← mul_pow, ← sq, sq_ofReal_sqrt_two]
+/-- The product of two copies of the `n`th power of a real square root in `ℂ`. -/
+theorem ofReal_sqrt_pow_mul_self (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (√x : ℂ) ^ n * (√x : ℂ) ^ n = (x : ℂ) ^ n := by
+  rw [← mul_pow, mul_self_ofReal_sqrt hx]
 
-end TauCeti
+end Nat
