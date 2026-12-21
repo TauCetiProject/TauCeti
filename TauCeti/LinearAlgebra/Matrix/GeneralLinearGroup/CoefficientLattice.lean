@@ -138,12 +138,7 @@ theorem adjointCoefficientLattice_mul (M : GL n K) (γ : GL n R) :
     adjointCoefficientLattice (R := R)
       (M * Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ) =
       adjointCoefficientLattice M := by
-  let f := Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n)))
-  have hf : inverseTranspose (f γ) = f (inverseTranspose γ) := by
-    apply Units.ext
-    simp [f, coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
-  change adjointCoefficientLattice (M * f γ) = _
-  simp only [← coefficientLattice_inverseTranspose, map_mul, hf]
+  simp only [← coefficientLattice_inverseTranspose, map_mul, ← map_inverseTranspose]
   exact coefficientLattice_mul (inverseTranspose M) (inverseTranspose γ)
 
 /-- Taking the adjoint of the lattice represented by the inverse transpose of `M` recovers

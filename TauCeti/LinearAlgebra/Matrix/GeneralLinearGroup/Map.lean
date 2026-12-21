@@ -78,7 +78,7 @@ namespace Matrix.GeneralLinearGroup
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 
 /-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
-lemma stated with `Units.map` be applied to `map f`. -/
+lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
 theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
@@ -381,7 +381,7 @@ theorem map_mul_map_algebraMap_conj_eq_mul {K S n : Type*} [CommRing K] [CommRin
     map_mul, ← mul_assoc, hF, mul_assoc]
 
 /-- An inverse eigenvector scalar cancels the eigenvalue in a gauge equation. -/
-theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [CommRing K] [CommRing R]
+theorem scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv {K R n : Type*} [CommRing K] [CommRing R]
     [Algebra K R] [Fintype n] [DecidableEq n]
     {σ : R →+* R} {q : Kˣ} {c : Rˣ} (hq : σ c = algebraMap K R (q : K) * (c : R))
     (C : GL n R) :

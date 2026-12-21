@@ -540,7 +540,7 @@ theorem map_typeAGraphAutomorphism {B : Type*} [CommRing B] (f : A →+* B) (r :
     Matrix.GeneralLinearGroup.map f (typeAGraphAutomorphism r A g) =
       typeAGraphAutomorphism r B (Matrix.GeneralLinearGroup.map f g) := by
   rw [typeAGraphAutomorphism_apply, typeAGraphAutomorphism_apply]
-  simp only [map_mul, map_inv, Matrix.GeneralLinearGroup.map_inverseTranspose]
-  simp only [Matrix.GeneralLinearGroup.map, RingHom.toMonoidHom_eq_coe, map_typeAGraphConjugator]
+  simp only [Matrix.GeneralLinearGroup.map, RingHom.toMonoidHom_eq_coe, map_mul, map_inv,
+    Matrix.GeneralLinearGroup.map_inverseTranspose, map_typeAGraphConjugator]
 
 end TauCeti

@@ -44,6 +44,15 @@ theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R
         Matrix _ _ R →* Matrix _ _ R) A)⁻¹ := by
   rfl
 
+/-- Reversal for an algebra automorphism inverts a matrix extended from the coefficient ring. -/
+theorem reverseMatrix_map_algebraMap {K S ι : Type*} [CommRing K] [CommRing S] [Algebra K S]
+    [Fintype ι] [DecidableEq ι] (τ : S ≃ₐ[K] S) (C : GL ι K) :
+    reverseMatrix τ.toRingEquiv (GeneralLinearGroup.map (algebraMap K S) C) =
+      (GeneralLinearGroup.map (algebraMap K S) C)⁻¹ := by
+  rw [reverseMatrix_eq, ← GeneralLinearGroup.map_eq_unitsMap]
+  congr 1
+  exact GeneralLinearGroup.map_algHom_map_algebraMap τ.symm.toAlgHom C
+
 /-- Reversal uses the inverse of the induced equivalence on invertible matrices. -/
 theorem reverseMatrix_eq_symm {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
     reverseMatrix σ A = ((Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv).symm A)⁻¹ :=

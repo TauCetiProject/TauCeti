@@ -167,9 +167,10 @@ theorem inverseTranspose_mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ
     rw [principalLevel_eq_map_ker, Subgroup.mem_map] at hg ⊢
     obtain ⟨h, hker, rfl⟩ := hg
     refine ⟨Matrix.GeneralLinearGroup.inverseTranspose h, ?_, ?_⟩
-    · rw [MonoidHom.mem_ker] at hker ⊢
-      rw [Matrix.GeneralLinearGroup.map_inverseTranspose, hker, map_one]
-    · simp [integralGL_def]
+    · simp only [MonoidHom.mem_ker, Matrix.GeneralLinearGroup.map_eq_unitsMap,
+        Matrix.GeneralLinearGroup.map_inverseTranspose] at hker ⊢
+      rw [hker, map_one]
+    · simp [integralGL_def, Matrix.GeneralLinearGroup.map_eq_unitsMap]
   exact ⟨fun hg ↦ Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose g ▸ key hg, key⟩
 
 section

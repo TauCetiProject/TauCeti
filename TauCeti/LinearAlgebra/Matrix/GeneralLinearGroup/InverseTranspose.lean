@@ -135,12 +135,15 @@ theorem inverseTranspose_inv_eq_iff_isSymm {g : GL n A} :
   -- `Matrix.IsSymm g` is by definition `gᵀ = g`
   rfl
 
-/-- Change of scalars commutes with inverse transpose on invertible matrices. -/
-@[simp] theorem map_inverseTranspose {R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (g : GL n R) :
-    map f (inverseTranspose g) = inverseTranspose (map f g) := by
+variable {B : Type*} [CommSemiring B]
+
+/-- Inverse transpose commutes with entrywise application of a semiring homomorphism. -/
+@[simp]
+theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
+    Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) (inverseTranspose g) =
+      inverseTranspose (Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g) := by
   apply Units.ext
-  simp [map_eq_unitsMap, coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
+  simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
 
 /-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
 inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/

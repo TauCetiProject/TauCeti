@@ -369,7 +369,8 @@ theorem proj_conjPlace_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
         (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
           w.adicCompletion E →+* w.conjPlace.adicCompletion E) h := by
   rw [dualOfSplitPlace_apply, proj_conjPlace_ofSplitPlace]
-  -- `σ` commutes with `θ`, and `θ` is an involution
+  -- `σ` commutes with `θ` (`GeneralLinearGroup.map` is `Units.map` of the entrywise map), and
+  -- `θ` is an involution
   exact (GeneralLinearGroup.map_inverseTranspose _ _).symm.trans
     (congrArg _ (GeneralLinearGroup.inverseTranspose_inverseTranspose h))
 

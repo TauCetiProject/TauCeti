@@ -161,6 +161,32 @@ theorem mem_range_map_comapQuotientZPowers_iff (P : GL n (𝓜)) :
   rw [Matrix.GeneralLinearGroup.map_apply, mem_range_comapQuotientZPowers_iff,
     RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
 
+/-- Descend a shift-invariant invertible meromorphic matrix to the elliptic quotient. -/
+def descendGL (P : GL n 𝓜) (hP : Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P) :
+    GL n (MeromorphicFunction E) :=
+  ((mem_range_map_comapQuotientZPowers_iff q P).2 hP).choose
+
+/-- Pulling a descended invertible matrix back to the punctured plane recovers the original. -/
+@[simp] theorem map_comapQuotientZPowers_descendGL (P : GL n 𝓜)
+    (hP : Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P) :
+    Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : MeromorphicFunction E →+* 𝓜)
+      (descendGL q P hP) = P :=
+  ((mem_range_map_comapQuotientZPowers_iff q P).2 hP).choose_spec
+
+/-- Pullback characterizes the descended matrix uniquely. -/
+theorem eq_descendGL_iff (P : GL n 𝓜)
+    (hP : Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P)
+    (Q : GL n (MeromorphicFunction E)) :
+    Q = descendGL q P hP ↔
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : MeromorphicFunction E →+* 𝓜) Q =
+        P := by
+  constructor
+  · rintro rfl
+    exact map_comapQuotientZPowers_descendGL q P hP
+  · intro h
+    exact (Matrix.GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective)
+      (h.trans (map_comapQuotientZPowers_descendGL q P hP).symm)
+
 end EllipticDescent
 
 /-! ### Fundamental-solution freedom -/

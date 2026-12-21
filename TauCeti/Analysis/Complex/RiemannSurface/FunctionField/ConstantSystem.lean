@@ -767,21 +767,13 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    simp only [RingHom.map_kroneckerHom, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
+    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
   rw [kroneckerHom_constantFundamentalSolution] at h2
   simpa only [inv_mul_cancel_left] using
     (GeneralLinearGroup.map (n := (m × n)) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
       h1 h2
-
-/-- The tensor elliptic comparison factor descends to the elliptic quotient
-`ℂˣ ⧸ Subgroup.zpowers q`. -/
-theorem constantTensorEllipticFactor_mem_range_map_comapQuotientZPowers
-    (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
-    constantTensorEllipticFactor q Fact.out C D ∈
-      (GeneralLinearGroup.map (n := m × n) (comapQuotientZPowers q).toRingHom).range :=
-  (mem_range_map_comapQuotientZPowers_iff q _).2
-    (map_rescale_constantTensorEllipticFactor q Fact.out C D)
 
 /-! ### Dual (inverse transpose) comparison -/
 
@@ -918,61 +910,51 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_inverseTranspose, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
+    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
       map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
   simpa only [inv_mul_cancel_left] using
     (GeneralLinearGroup.map (n := n) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
       h2 h1
 
-/-- The dual elliptic comparison factor descends to the elliptic quotient
-`ℂˣ ⧸ Subgroup.zpowers q`. -/
-theorem constantDualEllipticFactor_mem_range_map_comapQuotientZPowers
-    (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) :
-    constantDualEllipticFactor q Fact.out C ∈
-      (GeneralLinearGroup.map (n := n) (comapQuotientZPowers q).toRingHom).range :=
-  (mem_range_map_comapQuotientZPowers_iff q _).2
-    (map_rescale_constantDualEllipticFactor q Fact.out C)
-
 local notation "𝓔" q => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
 
 /-- The elliptic tensor comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
 def tensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
     GL (m × n) (𝓔 q) :=
-  (constantTensorEllipticFactor_mem_range_map_comapQuotientZPowers q C D).choose
+  descendGL q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D)
 
 @[simp] theorem map_comapQuotientZPowers_tensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
     (C : GL m ℂ) (D : GL n ℂ) :
     GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) (tensorEllipticFactor q C D) =
       constantTensorEllipticFactor q Fact.out C D :=
-  (constantTensorEllipticFactor_mem_range_map_comapQuotientZPowers q C D).choose_spec
+  map_comapQuotientZPowers_descendGL q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D)
 
 /-- The pullback to `ℂˣ` characterizes the descended tensor comparison factor. -/
 theorem eq_tensorEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
     (C : GL m ℂ) (D : GL n ℂ) (P : GL (m × n) (𝓔 q)) :
     P = tensorEllipticFactor q C D ↔
       GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P =
-        constantTensorEllipticFactor q Fact.out C D := by
-  rw [← map_comapQuotientZPowers_tensorEllipticFactor, ← AlgHom.toRingHom_eq_coe,
-    (GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective).eq_iff]
+        constantTensorEllipticFactor q Fact.out C D :=
+  eq_descendGL_iff q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D) P
 
 /-- The elliptic dual comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
 def dualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) : GL n (𝓔 q) :=
-  (constantDualEllipticFactor_mem_range_map_comapQuotientZPowers q C).choose
+  descendGL q _ (map_rescale_constantDualEllipticFactor q Fact.out C)
 
 @[simp] theorem map_comapQuotientZPowers_dualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
     (C : GL n ℂ) :
     GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) (dualEllipticFactor q C) =
       constantDualEllipticFactor q Fact.out C :=
-  (constantDualEllipticFactor_mem_range_map_comapQuotientZPowers q C).choose_spec
+  map_comapQuotientZPowers_descendGL q _ (map_rescale_constantDualEllipticFactor q Fact.out C)
 
 /-- The pullback to `ℂˣ` characterizes the descended dual comparison factor. -/
 theorem eq_dualEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
     (C : GL n ℂ) (P : GL n (𝓔 q)) :
     P = dualEllipticFactor q C ↔
       GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) P =
-        constantDualEllipticFactor q Fact.out C := by
-  rw [← map_comapQuotientZPowers_dualEllipticFactor, ← AlgHom.toRingHom_eq_coe,
-    (GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective).eq_iff]
+        constantDualEllipticFactor q Fact.out C :=
+  eq_descendGL_iff q _ (map_rescale_constantDualEllipticFactor q Fact.out C) P
 
 end TauCeti.RiemannSurface.MeromorphicFunction
