@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
 
 /-!
-# Members of the associativity family converging to a broken configuration are glued solutions
+# Members of the associativity family breaking at the output end are eventually glued solutions
 
 Associativity of the pair-of-pants product counts the members of the associativity family
 `K_τ = TauCeti.Floer.associativityPerturbation H Hout G G' L τ`. They live on spheres with three
@@ -29,8 +29,10 @@ lost at the ends of the `w_k`, whose loops have actions tending to `A(x₊)` alo
 to `A(y_i)` along the input end `i`. Suppose finally that `u` and `v` converge exponentially in
 `C¹` to their asymptotic orbits, as Floer solutions with nondegenerate asymptotic orbits do. This
 is how a sequence in a one-dimensional moduli space of the family approaches a boundary point
-broken at the output end. This file proves that the `w_k` are then eventually the solutions that
-the gluing construction attaches to small kernel elements.
+broken at the output end. This file proves that, when `u` and `v` are regular (or, more
+generally, when the linearized operators along the pre-glued maps have right inverses bounded
+uniformly in the gluing parameter), the `w_k` are then eventually the solutions that the gluing
+construction attaches to small kernel elements.
 
 * **The ends solve the end equations.** Beyond the height `2` of every end the member `K_τ` is
   `H_e(t) dt` in the chart of the end: the input Hamiltonian `H_i` at the input end `i`
@@ -65,15 +67,19 @@ the gluing construction attaches to small kernel elements.
   `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativity_of_regular`.
 
 These are the counterparts for the associativity family of the statements for pairs of pants in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`. The theorems are in the namespace
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`. The a priori estimate is in the
+namespace `TauCeti.SymplecticForm`, the two surjectivity theorems in its sub-namespace
 `TauCeti.SymplecticForm.Associativity`. The target is a symplectic vector space.
 
 ## Main results
 
+In the namespace `TauCeti.SymplecticForm`:
+
+* `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_associativity_of_tendsto`:
+  the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(U, ρ ds dt)`.
+
 In the namespace `TauCeti.SymplecticForm.Associativity`:
 
-* `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto`: the
-  orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(U, ρ ds dt)`.
 * `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`:
   members of the associativity family converging to a configuration broken at the output end are
   eventually glued solutions, given uniformly bounded right inverses along the pre-glued maps.
@@ -174,8 +180,6 @@ private theorem isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associ
 
 end EndEquation
 
-namespace Associativity
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {W : Set (ℝ × V)} {K : Set V} {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ} {L : ℝ}
 
@@ -202,7 +206,8 @@ period one in `t`, converge exponentially in `C¹` to `x` as `s → -∞` and to
 Then for `1 ≤ p < ∞` the orthonormal jets of `w_k - w_{R_k}`, for the maps
 `w_{R_k} = preglueEnd ∞ x u v R_k` pre-glued at the output end, eventually lie in
 `Lᵖ(U, ρ ds dt)`, and their `Lᵖ` norms tend to zero. -/
-theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto
+theorem
+    eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_associativity_of_tendsto
     (ω : SymplecticForm V) (hL : 2 < L) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContDiff ℝ 3 (uncurry Hout)) {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -336,6 +341,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_te
       ((hw k).of_le (by norm_num)) (hwF k) hζ)
     hAwxp (hin hAwy) hwu hdwu hwv hdwv p hpt
 
+namespace Associativity
+
 /-! ### Surjectivity of gluing at the output end -/
 
 section Surjectivity
@@ -463,10 +470,10 @@ include hH hHs hHout hHouts hW hJe hJeper hK hKW hJet hnd hndout hJeq hx hxper h
 are glued solutions.** Let `L > 2` and let the end data, the compact set `K`, the orbits `x`, `x₊`
 of `H'_∞(t, y) = -Hout(-t, y)` and `y i` of `H_i`, and the maps `w_k`, `C³` on the plane `U` minus
 the centers, with gluing parameters `R_k → ∞`, be as in
-`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto`: the `w_k` solve
-the Floer equation of the member `K_τ` of the associativity family on `U`, with values in `K`
-beyond the height `R₁` of every end, their loops have actions tending to those of the asymptotic
-orbits along every end, `w_k → u` in `C¹` locally uniformly on `U`, and the translates
+`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_associativity_of_tendsto`:
+the `w_k` solve the Floer equation of the member `K_τ` of the associativity family on `U`, with
+values in `K` beyond the height `R₁` of every end, their loops have actions tending to those of the
+asymptotic orbits along every end, `w_k → u` in `C¹` locally uniformly on `U`, and the translates
 `w_k(φ'_∞(s + 2R_k, t))` converge to `v` in `C¹` locally uniformly. Let `u`, `C²` on `U` and
 solving the Floer equation of `K_τ` there, and `v`, a `C²` Floer cylinder of the end data
 `(J_∞, H'_∞)` breaking off at the output end, converge exponentially in `C¹` to their asymptotic
@@ -637,7 +644,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
             η = ξ := by
   -- The jets of `w_k - w_{R_k}` tend to zero in `Lᵖ`.
   obtain ⟨hwj, hwlim⟩ :=
-    Associativity.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto
+    eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_associativity_of_tendsto
       ω hL τ hH hHs hHout hHouts hW hJe hJeper hK hKW hJet hX hXout hnd hndout hJeq hx hxper hxK
       hxp hxpper hxpK hy hyper hyK (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ₀ hux huy
       hvx hvxp hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv p hpt
