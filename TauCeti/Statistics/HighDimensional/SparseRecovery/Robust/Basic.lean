@@ -42,7 +42,7 @@ bound on `‖v_{B₀}‖`.
 
 * `Matrix.HasRIP.hasRobustNullspace`: restricted isometry of order `2s` with constant `δ` and
   `δ < 4 √(1 - δ²)` gives the robust nullspace property with
-  `ρ = 4δ / (4 √(1 - δ²) - δ)` and `τ = 4 √(1 + δ) / (4 √(1 - δ²) - δ)`.
+  `ρ = δ / (√(1 - δ²) - δ/4)` and `τ = √(1 + δ) / (√(1 - δ²) - δ/4)`.
 * `Matrix.HasRIP.hasRobustNullspace_of_lt`: any RIP bound `0 ≤ δ < 4/√41` gives explicit
   coefficients `0 ≤ ρ < 1` and `τ > 0`, including `ρ = 0` and `τ = 1` at zero deviation.
 * `Matrix.hasRobustNullspace_of_restrictedIsometryConstant_lt`: the explicit coefficients
@@ -143,12 +143,13 @@ variable {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
 /-- **Restricted isometry gives the robust nullspace property** (Foucart–Rauhut, Thm 6.13). If
 `A` has the restricted isometry property of order `2s` with constant `δ` and
 `δ < 4 √(1 - δ²)` (for `δ ≥ 0`, that is, `δ < 4/√17`), then `A` has the `ℓ²`-robust nullspace
-property of order `s` with `ρ = 4δ / (4 √(1 - δ²) - δ)` and `τ = 4 √(1 + δ) / (4 √(1 - δ²) - δ)`. -/
+property of order `s` with
+`ρ = δ / (√(1 - δ²) - δ/4)` and `τ = √(1 + δ) / (√(1 - δ²) - δ/4)`. -/
 theorem hasRobustNullspace (hA : A.HasRIP (2 * s) δ) (hδ : δ < 4 * √(1 - δ ^ 2)) :
-    A.HasRobustNullspace s (4 * δ / (4 * √(1 - δ ^ 2) - δ))
-      (4 * √(1 + δ) / (4 * √(1 - δ ^ 2) - δ)) := by
+    A.HasRobustNullspace s (δ / (√(1 - δ ^ 2) - δ / 4))
+      (√(1 + δ) / (√(1 - δ ^ 2) - δ / 4)) := by
   intro v S hS
-  have hden : 0 < 4 * √(1 - δ ^ 2) - δ := by linarith
+  have hden : 0 < √(1 - δ ^ 2) - δ / 4 := by linarith
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · obtain rfl : S = ∅ := card_eq_zero.1 (Nat.le_zero.1 hS)
     simp only [sum_empty, Real.sqrt_zero, CharP.cast_eq_zero, div_zero, zero_add]
@@ -182,7 +183,7 @@ theorem hasRobustNullspace (hA : A.HasRIP (2 * s) δ) (hδ : δ < 4 * √(1 - δ
     rw [← Real.sqrt_sq (norm_nonneg (u 0)), hu_def, norm_sq_toLp_indicator]
     exact Real.sqrt_le_sqrt h2
   have hsplit := v.restrictedL1Norm_add_restrictedL1Norm_compl S
-  refine h3.trans (le_of_mul_le_mul_left ?_ hden)
+  refine h3.trans (le_of_mul_le_mul_left ?_ (sub_pos.mpr hδ))
   calc (4 * √(1 - δ ^ 2) - δ) * ‖u 0‖ ≤ 4 * δ * (v.restrictedL1Norm Sᶜ / √(s : ℝ)) +
         4 * √(1 + δ) * ‖toEuclideanLin A v‖ := by
         refine hmain.trans ?_
@@ -217,13 +218,7 @@ theorem HasRIP.hasRobustNullspace_of_lt {A : Matrix m ι ℝ} {s : ℕ} {δ : �
       A.HasRobustNullspace s (δ / (√(1 - δ ^ 2) - δ / 4))
         (√(1 + δ) / (√(1 - δ ^ 2) - δ / 4)) := by
   obtain ⟨hlt, hρ0, hρ, hτ⟩ := robustNullspace_bounds h0 hδ
-  refine ⟨hρ0, hρ, hτ, ?_⟩
-  have scale (x : ℝ) :
-      x / (√(1 - δ ^ 2) - δ / 4) = 4 * x / (4 * √(1 - δ ^ 2) - δ) := by
-    rw [← mul_div_mul_left x _ (by norm_num : (4 : ℝ) ≠ 0)]
-    ring_nf
-  rw [scale, scale]
-  exact hA.hasRobustNullspace hlt
+  exact ⟨hρ0, hρ, hτ, hA.hasRobustNullspace hlt⟩
 
 /-- The optimal restricted isometry constant of order `2s` gives explicit robust nullspace
 coefficients whenever it is below `4/√41`. -/
