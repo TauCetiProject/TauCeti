@@ -55,7 +55,8 @@ of `Q` over the module `TauCeti.TypeDAStructure.boxModule` of `P`) lives on the 
 
 If the coefficients of `Q` never lower a level `ℓ` on its generators, the operation of `P` on the
 entries of its block matrix along a path of generators vanishes unless the level weakly increases
-along the path (`TauCeti.TypeDAStructure.coeff_blockMatrix_eq_zero_of_not_monotone_comp`). So
+along the path (`TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone_comp`, in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`). So
 `P ⊠ Q` never lowers the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and
 between two generators its coefficients only see the generators of `Q` whose levels lie in between
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`).
@@ -479,39 +480,9 @@ section Level
 variable (hdB : IsUngradedDGAlgebra dB) {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W]
   [DecidableEq W] {D : TypeDAStructure dC dA ιA V}
 
-omit [Fintype Y] [DecidableEq Y] [DecidableEq V] [DecidableEq W] [CharP R 2] in
-/-- The entries of the block matrix of `D` between the images of an embedding along which the
-coefficients of `D` are those of `D'` are the entries of the block matrix of `D'`. -/
-private theorem blockMatrix_apply_eq_of_restrict {e : W → V} {D' : TypeDAStructure dC dA ιA W}
-    (hDD' : ∀ n c u u', D.coeff n c (e u) (e u') = D'.coeff n c u u') {n : ℕ} (c : Fin n → C)
-    (x x' : Fin (n + 1)) (u u' : W) :
-    D.blockMatrix c x x' (e u) (e u') = D'.blockMatrix c x x' u u' := by
-  rw [blockMatrix_apply, blockMatrix_apply]
-  split_ifs <;> simp [hDD']
-
 variable {α : Type*} [LinearOrder α] (ℓ : V → α)
   (hD : ∀ n c v v', ℓ v' < ℓ v → D.coeff n c v v' = 0)
 include hD
-
-omit [Fintype Y] [DecidableEq Y] [DecidableEq V] [CharP R 2] in
-/-- The entries of the block matrix of `D` vanish between generators of decreasing level. -/
-private theorem blockMatrix_eq_zero_of_lt {n : ℕ} (c : Fin n → C) (x x' : Fin (n + 1)) {v v' : V}
-    (h : ℓ v' < ℓ v) : D.blockMatrix c x x' v v' = 0 := by
-  rw [blockMatrix_apply]
-  split_ifs <;> simp [hD _ _ _ _ h]
-
-omit [DecidableEq Y] [DecidableEq V] [CharP R 2] in
-/-- **A path of generators of `D` lowering its level contributes nothing to `P ⊠ D`.** The
-operation of `P` on the entries of the block matrix of `D` along a path `w` of generators vanishes
-unless the level `ℓ` weakly increases along `w`. -/
-theorem coeff_blockMatrix_eq_zero_of_not_monotone_comp {n k : ℕ} (c : Fin n → C)
-    (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → V) (hw : ¬Monotone (ℓ ∘ w)) :
-    P.coeff k (fun t => D.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ)) =
-      0 := by
-  rw [Fin.monotone_iff_le_succ] at hw
-  push Not at hw
-  obtain ⟨t, ht⟩ := hw
-  exact MultilinearMap.map_coord_zero _ t (blockMatrix_eq_zero_of_lt ℓ hD c _ _ ht)
 
 /-- **`P ⊠ D` does not lower a level that `D` does not lower.** If the coefficients of `D` vanish
 from generators of higher level `ℓ` to generators of lower level, so do those of `P ⊠ D`, from
@@ -522,7 +493,8 @@ theorem boxTypeDACoeff_eq_zero_of_lt (hP : ∃ K, ∀ k, K ≤ k → P.coeff k =
   rw [P.boxTypeDACoeff_eq_sum D hdB hK]
   refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ =>
     ite_eq_right_iff.2 fun hc => ?_
-  rw [P.coeff_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c x w fun hm => ?_, Matrix.zero_apply]
+  rw [D.apply_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c (P.coeff k) x w fun hm => ?_,
+    Matrix.zero_apply]
   have := hm (Fin.zero_le (Fin.last k))
   simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at this
   exact not_le.2 h this
@@ -555,8 +527,9 @@ theorem boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict (hP : ∃ K, ∀ k, K ≤ k
         exact hconv _ h₀ h₁
       choose r hr using hw'
       exact ⟨r, funext hr⟩
-    · rw [P.coeff_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c x w hm, Matrix.zero_apply]
-  · simp only [Function.comp_apply, he.eq_iff, blockMatrix_apply_eq_of_restrict hDD']
+    · rw [D.apply_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c (P.coeff k) x w hm,
+        Matrix.zero_apply]
+  · simp only [Function.comp_apply, he.eq_iff, D.blockMatrix_apply_eq_of_restrict hDD']
 
 end Level
 
