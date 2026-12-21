@@ -13,7 +13,7 @@ import Mathlib.CategoryTheory.Preadditive.Schur
 /-!
 # Maps between costandards
 
-An ambient map restricts along increasing labels. Suppose both ambient modules
+Suppose both ambient modules
 have essential simple socles and the source ambient module is injective.
 For a weakly lower target, a map nonzero on the source socle is then invertible.
 For an injective ambient module, endomorphisms of a costandard
@@ -34,12 +34,6 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} {E : I → ModuleCat.{v} R} {i j : I}
   {S T : ModuleCat.{v} R} {u : S ⟶ E i} {v : T ⟶ E j}
-
-/-- An ambient map carries the costandard into the costandard at a higher label. -/
-theorem costandardι_comp_comp_eq_zero [Preorder I] {k : I} (hij : i ≤ j) (hk : ¬k ≤ j)
-    (g : E i ⟶ E j) (f : E j ⟶ E k) : (costandardι E i ≫ g) ≫ f = 0 := by
-  rw [Category.assoc]
-  exact costandardι_comp_eq_zero E i (fun hki ↦ hk (hki.trans hij)) _
 
 section
 

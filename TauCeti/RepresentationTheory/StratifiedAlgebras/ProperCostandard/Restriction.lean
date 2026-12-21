@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Hom
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # Restricting maps of costandards
 
-For labels `i ≤ j`, every map of costandards restricts to the proper
+Suppose `i ≤ j` and both marked maps factor through their respective ordinary
+costandards. Every map of ordinary costandards then restricts to the proper
 costandards when the marked source is simple and the target mark is an
 essential embedding into an injective module. All maps between proper
 costandards then arise this way. If both marks are injective envelopes of

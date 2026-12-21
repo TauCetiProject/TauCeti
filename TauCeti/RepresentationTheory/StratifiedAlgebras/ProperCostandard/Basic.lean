@@ -125,6 +125,17 @@ theorem properCostandardι_comp_eq_zero {j : I} (hj : ¬j < i)
   apply (range_le_properCostandardSubmodule_iff ι i _).mp _ j hj f hf
   rw [properCostandardι_hom, Submodule.range_subtype]
 
+/-- An ambient map preserving the marked images carries the proper costandard
+into the proper costandard at a weakly higher label. -/
+theorem properCostandardι_comp_comp_eq_zero
+    {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
+    {ι : ∀ j, L j ⟶ E j} {i j k : I} {g : E i ⟶ E j} {a : L i ⟶ L j}
+    (hij : i ≤ j) (hg : ι i ≫ g = a ≫ ι j) (hk : ¬k < j) {f : E j ⟶ E k}
+    (hf : ι j ≫ f = 0) : (properCostandardι ι i ≫ g) ≫ f = 0 := by
+  rw [Category.assoc]
+  apply properCostandardι_comp_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))
+  rw [← Category.assoc, hg, Category.assoc, hf, Limits.comp_zero]
+
 /-- A map factors uniquely through the proper costandard precisely when every test
 that kills the distinguished map also kills it. -/
 theorem existsUnique_comp_properCostandardι_iff (g : M ⟶ E i) :
