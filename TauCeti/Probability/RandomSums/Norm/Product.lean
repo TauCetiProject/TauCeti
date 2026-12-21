@@ -39,7 +39,7 @@ variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpac
 /-- Multiplying the coefficients of a random sum by fixed unit scalars preserves its
 random norm whenever the coefficient law is field-symmetric. -/
 @[simp]
-theorem lawNorm_unit_smul [SigmaFinite ν] (hν : TauCeti.SymmetricLaw 𝕜 id ν)
+theorem lawNorm_smul_of_norm_eq_one [SigmaFinite ν] (hν : TauCeti.SymmetricLaw 𝕜 id ν)
     (a : ι → 𝕜) (ha : ∀ i, ‖a i‖ = 1) (x : ι → E) :
     lawNorm ν p (fun i ↦ a i • x i) = lawNorm ν p x := by
   have hmp := measurePreserving_pi (fun _ : ι ↦ ν) (fun _ : ι ↦ ν)
@@ -73,7 +73,7 @@ theorem lawNorm_prod_eq_eLpNorm_lawNorm_sum [SigmaFinite ν] [IsProbabilityMeasu
     have hall : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ u), ∀ i, ‖a i‖ = 1 :=
       ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ u) i).quasiMeasurePreserving.ae hu
     filter_upwards [hall] with a ha
-    have h := lawNorm_unit_smul (p := p) hν (fun ij : ι × κ ↦ a ij.1)
+    have h := lawNorm_smul_of_norm_eq_one (p := p) hν (fun ij : ι × κ ↦ a ij.1)
       (fun ij ↦ ha ij.1) x
     rw [lawNorm_def] at h
     convert h using 2
@@ -112,7 +112,7 @@ theorem lawNorm_prod_eq_eLpNorm_lawNorm_sum [SigmaFinite ν] [IsProbabilityMeasu
 
 /-- The matching moment of the finite sequence of row sums is the sequence norm of
 the individual row moments. Entries outside the selected row integrate out. -/
-theorem eLpNorm_piLp_rowSum [IsProbabilityMeasure ν]
+theorem eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm [IsProbabilityMeasure ν]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] [Fact (1 ≤ p)] (x : ι × κ → E) :
     eLpNorm (fun z : ι × κ → 𝕜 ↦ WithLp.toLp p (fun i ↦ ∑ j, z (i, j) • x (i, j))) p
         (Measure.pi fun _ : ι × κ ↦ ν) =

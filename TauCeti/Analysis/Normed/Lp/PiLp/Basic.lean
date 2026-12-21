@@ -25,7 +25,9 @@ For a nonempty index type with scalar fibres, the constant vector attains this f
 coordinate identity (`ContinuousLinearMap.norm_id_piLp`).
 For constant fibres we deduce the bound for the image of a family under a map of bounded growth,
 the norm of a family
-of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing. For
+of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing; for
+`p ≥ 1`, the iterated norm along rows and columns is the norm on the product index type
+(`PiLp.norm_toLp_prod`). For
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
@@ -372,6 +374,21 @@ theorem norm_toLp_comp_equiv {E : Type*} [Norm E] {κ : Type*} [Fintype κ]
     exact e.iSup_congr fun _ ↦ rfl
   · simp only [norm_eq_sum hp]
     exact congrArg (· ^ _) (Fintype.sum_equiv e _ _ fun _ ↦ rfl)
+
+/-- Taking the finite `ℓᵖ` norm first along rows and then along columns is the same
+as taking it on the product index type, for every `p ≥ 1`, including infinity. This is the
+product-index form of `LinearIsometryEquiv.piLpCurry`. -/
+@[simp]
+theorem norm_toLp_prod {κ E : Type*} [Fintype κ] [SeminormedAddCommGroup E] [Fact (1 ≤ p)]
+    (x : ι × κ → E) :
+    ‖WithLp.toLp p (fun i ↦ WithLp.toLp p (fun j ↦ x (i, j)))‖ =
+      ‖WithLp.toLp p x‖ := by
+  have h := (LinearIsometryEquiv.piLpCurry ℤ p (fun _ : ι ↦ fun _ : κ ↦ E)).norm_map
+    (WithLp.toLp p (x ∘ Equiv.sigmaEquivProd ι κ))
+  have hrow : Sigma.curry (x ∘ Equiv.sigmaEquivProd ι κ) = fun i j ↦ x (i, j) := by
+    funext i j
+    simp only [Sigma.curry, Function.comp_apply, Equiv.sigmaEquivProd_apply]
+  simpa only [LinearIsometryEquiv.piLpCurry_apply, hrow, norm_toLp_comp_equiv] using h
 
 /-- Extending a finite family by zero along an embedding preserves its `Lᵖ` norm,
 for every exponent, including zero and infinity. -/

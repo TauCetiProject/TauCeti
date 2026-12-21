@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Length
-public import TauCeti.Analysis.Normed.Lp.PiLp.Product
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Probability.RandomSums.Norm.Product
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 
@@ -69,7 +69,7 @@ theorem typeAt_mul_le_mul (hν : IsUnitLaw ν) (m n : ℕ) :
             (fun i ↦ ∑ j, z (i, j) • x (i, j))))
     _ = typeAt E ν p p m * eLpNorm
         (fun i : Fin m ↦ lawNorm ν p (fun j : Fin n ↦ x (i, j))) p Measure.count := by
-      rw [eLpNorm_piLp_rowSum]
+      rw [eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm]
     _ ≤ typeAt E ν p p m * (typeAt E ν p p n * eLpNorm
         (fun i : Fin m ↦ ENNReal.ofReal ‖WithLp.toLp p (fun j : Fin n ↦ x (i, j))‖)
           p Measure.count) := by
@@ -95,7 +95,7 @@ private theorem ofReal_norm_toLp_prod_le_cotypeAt_mul (hν : IsUnitLaw ν) (m n 
           ((hν.memLp_id p).ofReal_norm_toLp_le_cotypeAt_mul hn (fun j ↦ x (i, j))))
     _ = cotypeAt E ν p p n * eLpNorm (fun z : Fin m × Fin n → 𝕜 ↦
         WithLp.toLp p (fun i ↦ ∑ j, z (i, j) • x (i, j))) p
-          (Measure.pi fun _ : Fin m × Fin n ↦ ν) := by rw [eLpNorm_piLp_rowSum]
+          (Measure.pi fun _ : Fin m × Fin n ↦ ν) := by rw [eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm]
     _ ≤ cotypeAt E ν p p n * (cotypeAt E ν p p m * eLpNorm
         (fun z : Fin m × Fin n → 𝕜 ↦ lawNorm ν p (fun i ↦ ∑ j, z (i, j) • x (i, j))) p
           (Measure.pi fun _ : Fin m × Fin n ↦ ν)) := by
