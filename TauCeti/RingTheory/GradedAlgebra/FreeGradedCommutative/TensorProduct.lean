@@ -233,13 +233,17 @@ private theorem adjoinMul_comp_adjoinSplit :
 private theorem adjoinSplit_comp_adjoinMul :
     (hx.adjoinSplit S h₂).comp (hx.adjoinMul S).toAlgHom = AlgHom.id K (𝒮 ᵍ⊗[K] 𝒯) := by
   refine GradedTensorProduct.algHom_ext 𝒮 𝒯
-    (AlgHom.ext_of_adjoin_eq_top (Algebra.adjoin_range_adjoinImageGen x S) ?_)
-    (AlgHom.ext_of_adjoin_eq_top (Algebra.adjoin_range_adjoinImageGen x Sᶜ) ?_)
-  · rintro _ ⟨i, rfl⟩
-    simp [adjoinSplit, splitGen, i.property, adjoinMul_tmul]
-  · rintro _ ⟨i, rfl⟩
-    have hi : (i : ι) ∉ S := i.property
-    simp [adjoinSplit, splitGen, hi, adjoinMul_tmul]
+    (AlgHom.ext_of_adjoin_eq_top (Algebra.adjoin_adjoin_coe_preimage (R := K) (s := x '' S)) ?_)
+    (AlgHom.ext_of_adjoin_eq_top (Algebra.adjoin_adjoin_coe_preimage (R := K) (s := x '' Sᶜ)) ?_)
+  · rintro ⟨a, ha⟩ ⟨i, hi, rfl⟩
+    have h : Algebra.adjoinImageGen K x S ⟨i, hi⟩ = ⟨x i, ha⟩ :=
+      Subtype.ext (Algebra.coe_adjoinImageGen x S ⟨i, hi⟩)
+    simp [adjoinSplit, splitGen, hi, adjoinMul_tmul, h]
+  · rintro ⟨a, ha⟩ ⟨i, hi, rfl⟩
+    have hni : i ∉ S := hi
+    have h : Algebra.adjoinImageGen K x Sᶜ ⟨i, hi⟩ = ⟨x i, ha⟩ :=
+      Subtype.ext (Algebra.coe_adjoinImageGen x Sᶜ ⟨i, hi⟩)
+    simp [adjoinSplit, splitGen, hni, adjoinMul_tmul, h]
 
 end Construction
 

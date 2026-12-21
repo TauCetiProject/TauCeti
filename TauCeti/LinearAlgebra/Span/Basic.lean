@@ -29,7 +29,9 @@ used to recover the generator's membership in any submodule. A vector outside a 
 cancelled by adding any multiple of the generator. Acting on a line gives the line
 through the image of its generator, so a group element stabilizes the line through a vector
 exactly when it sends that vector to a multiple of itself. In an algebra, rescaling the span of `1`
-and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_smul`). A submodule
+and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_smul`), and the
+span of `1` and `u` is closed under multiplication once `u ^ 2` lies in it
+(`Submodule.mul_mem_span_one_pair`). A submodule
 over a subring that is a direct sum `⊕ i, J i • y i` with nonzero ideal coefficients spans the same
 subspace over the division ring as the family `y`. A unitriangular change of a family indexed by a
 well-founded order, where each `z j` is `x j` plus a combination of the earlier `x l`, preserves
@@ -191,6 +193,21 @@ theorem span_mul_pair_eq_smul {A : Type*} [Semiring A] [Module R A] [SMulCommCla
     Set.pair_comm]
 
 end Action
+
+/-- If `u ^ 2` lies in the span of `1` and `u`, this span is closed under multiplication. -/
+theorem mul_mem_span_one_pair {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] {u : A} (hu : u ^ 2 ∈ span R {1, u})
+    {x y : A} (hx : x ∈ span R {1, u}) (hy : y ∈ span R {1, u}) :
+    x * y ∈ span R {1, u} := by
+  obtain ⟨α, β, rfl⟩ := mem_span_pair.1 hx
+  obtain ⟨γ, δ, rfl⟩ := mem_span_pair.1 hy
+  have h : (α • 1 + β • u) * (γ • 1 + δ • u) =
+      (α * γ) • (1 : A) + (α * δ + β * γ) • u + (β * δ) • u ^ 2 := by
+    simp only [sq, add_mul, mul_add, smul_mul_smul_comm, one_mul, mul_one, add_smul, add_assoc]
+    rw [add_left_comm ((β * γ) • u)]
+  rw [h]
+  exact add_mem (add_mem (smul_mem _ _ (subset_span (by simp)))
+    (smul_mem _ _ (subset_span (by simp)))) (smul_mem _ _ hu)
 
 section GroupAction
 
