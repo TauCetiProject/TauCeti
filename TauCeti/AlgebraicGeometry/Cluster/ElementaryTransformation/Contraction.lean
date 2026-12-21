@@ -415,6 +415,13 @@ private theorem contraction_compat_12 :
   exact congrArg (fun x ↦ q.specHomRingHom (single x (1 : R)) * _)
     (Subtype.ext (rayProjection_rayCone_neg_val_add_nsmul_neg hi he a))
 
+private lemma pullback_compat_symm
+    {X Y Z W : Scheme.{u}} {f : X ⟶ Z} {g : Y ⟶ Z} {p : X ⟶ W} {q : Y ⟶ W}
+    (h : pullback.fst f g ≫ p = pullback.snd f g ≫ q) :
+    pullback.fst g f ≫ q = pullback.snd g f ≫ p := by
+  have := congrArg ((pullbackSymmetry g f).hom ≫ ·) h
+  simpa [Category.assoc] using this.symm
+
 /-- The **contraction morphism** `Bl_Z P ⟶ P`, glued on `elemTransCover` from the three chart
 homomorphisms `contractionChartHAlgHom`, `contractionChartXAlgHom`, and
 `contractionChartNegAlgHom`. The formulas depend on the splitting `e`. -/
@@ -422,22 +429,20 @@ noncomputable def contraction :
     (centerIdealPos R hi hv m hmv c).blowup ⟶ (oppositeRays hi hv).finiteFanScheme R :=
   (elemTransCover R hi hv m hmv c e he).glueMorphisms
     (contractionPiece R hi hv m hmv c e he) fun j k ↦ by
-      have sym {X Y Z W : Scheme.{u}} {f : X ⟶ Z} {g : Y ⟶ Z} {p : X ⟶ W} {q : Y ⟶ W}
-          (h : pullback.fst f g ≫ p = pullback.snd f g ≫ q) :
-          pullback.fst g f ≫ q = pullback.snd g f ≫ p := by
-        have := congrArg ((pullbackSymmetry g f).hom ≫ ·) h
-        simpa [Category.assoc] using this.symm
       match j, k with
       | (0 : Fin 3), (0 : Fin 3) =>
           exact congrArg (· ≫ _) (fst_eq_snd_of_mono_eq (chartH R hi hv m hmv c e he))
       | (0 : Fin 3), (1 : Fin 3) => exact contraction_compat_01 R hi hv m hmv c e he
       | (0 : Fin 3), (2 : Fin 3) => exact contraction_compat_02 R hi hv m hmv c e he
-      | (1 : Fin 3), (0 : Fin 3) => exact sym (contraction_compat_01 R hi hv m hmv c e he)
+      | (1 : Fin 3), (0 : Fin 3) =>
+          exact pullback_compat_symm (contraction_compat_01 R hi hv m hmv c e he)
       | (1 : Fin 3), (1 : Fin 3) =>
           exact congrArg (· ≫ _) (fst_eq_snd_of_mono_eq (chartX R hi hv m hmv c e he))
       | (1 : Fin 3), (2 : Fin 3) => exact contraction_compat_12 R hi hv m hmv c e he
-      | (2 : Fin 3), (0 : Fin 3) => exact sym (contraction_compat_02 R hi hv m hmv c e he)
-      | (2 : Fin 3), (1 : Fin 3) => exact sym (contraction_compat_12 R hi hv m hmv c e he)
+      | (2 : Fin 3), (0 : Fin 3) =>
+          exact pullback_compat_symm (contraction_compat_02 R hi hv m hmv c e he)
+      | (2 : Fin 3), (1 : Fin 3) =>
+          exact pullback_compat_symm (contraction_compat_12 R hi hv m hmv c e he)
       | (2 : Fin 3), (2 : Fin 3) =>
           exact congrArg (· ≫ _) (fst_eq_snd_of_mono_eq (chartNeg R hi hv m hmv c))
 

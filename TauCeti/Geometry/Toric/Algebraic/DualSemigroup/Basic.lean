@@ -297,7 +297,7 @@ noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
      (dualSemigroup hi σ).subtype).codRestrict
     (dualSemigroup hi (rayCone i v)) fun a ↦ by
       apply (mem_dualSemigroup_rayCone_iff hi v _).mpr
-      change 0 ≤ Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap a.val v
+      rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
       exact (AddMonoidHom.preReflection_eval_apply_self he a.val).ge
 
 @[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
