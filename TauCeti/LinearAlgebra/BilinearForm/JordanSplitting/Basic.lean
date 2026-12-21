@@ -100,6 +100,8 @@ dyadic constituent of type II between constituents of type II
   constituents of a Jordan splitting of a finite flat module are free.
 * `LinearMap.BilinForm.IsJordanSplitting.finrank_biSup_Iic`: the rank of the sum of the
   constituents of index at most `j` is the sum of their ranks.
+* `LinearMap.BilinForm.IsJordanSplitting.degree_ranks`: the ranks of the constituents add up to
+  the rank of the module.
 * `LinearMap.BilinForm.IsJordanSplitting.exists_pow_succ_dvd_sub`: on the vectors pairing into
   `π ^ j R`, the form is congruent modulo `π ^ (j + 1)` to its pullback along a linear retraction
   of the module onto the `j`-th constituent, and between neighbours even at their own scales its
@@ -571,6 +573,27 @@ theorem IsJordanSplitting.finrank_biSup_Iic [IsLocalRing R] [Module.Flat R M] [M
   rw [iSup_subtype', Finset.sum_subtype (Finset.Iic j) (p := (· ∈ Set.Iic j)) (by simp)]
   exact TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep (V := fun i : Set.Iic j ↦ N i)
     (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+
+/-- **The ranks of the constituents of a Jordan splitting add up to the rank.** For a finite flat
+module over a local ring, the ranks of the constituents of a Jordan splitting sum to the rank of
+the module. -/
+theorem IsJordanSplitting.degree_ranks [IsLocalRing R] [Module.Flat R M] [Module.Finite R M]
+    (h : B.IsJordanSplitting π N) : h.ranks.degree = finrank R M := by
+  classical
+  have := h.free
+  have := h.finite
+  have : Finite {i // N i ≠ ⊥} := h.hasFiniteSupport.to_subtype
+  have : Fintype {i // N i ≠ ⊥} := Fintype.ofFinite _
+  -- Only the nonzero constituents contribute, and those form an internal direct sum.
+  have hsub : h.ranks.support ⊆ h.hasFiniteSupport.toFinset := fun i hi ↦
+    (Set.Finite.mem_toFinset _).mpr fun hbot ↦ by
+      rw [Finsupp.mem_support_iff, h.ranks_apply, hbot, finrank_bot] at hi
+      exact hi rfl
+  rw [Finsupp.degree_apply, Finset.sum_subset hsub fun i _ hi ↦ Finsupp.notMem_support_iff.mp hi,
+    Finset.sum_subtype (p := fun i ↦ N i ≠ ⊥) (F := this) _ (fun i ↦ by simp) h.ranks,
+    TauCeti.finrank_eq_sum_finrank_of_isInternal (V := fun i : {i // N i ≠ ⊥} ↦ N i)
+      (DirectSum.isInternal_ne_bot_iff'.mpr h.isInternal)]
+  simp only [h.ranks_apply]
 
 /-- **A modular form has only one Jordan splitting.** Over a local domain, every Jordan splitting
 of a `π ^ i`-modular form on a finite flat module, with respect to a nonzero non-unit `π`, is the

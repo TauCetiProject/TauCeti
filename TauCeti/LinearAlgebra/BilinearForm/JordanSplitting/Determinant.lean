@@ -6,11 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
-# The determinant of the lower constituents of a Jordan splitting
+# The determinant of a Jordan splitting
+
+Let `N` be a Jordan splitting of a bilinear form `B` with respect to `π`. The Gram matrix of `B`
+in a basis collected from bases of the constituents is block diagonal, with blocks `π ^ i` times
+the Gram matrices of the unimodular rescalings of the constituents. So in any finite basis the
+Gram determinant of `B` is `π ^ (∑ i, i * nᵢ)`, where `nᵢ` is the rank of `N i`, times the product
+of the determinants of these rescalings, up to the square of a unit
+(`LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq`). Over `ℤ_p` this is where the
+compatibilities of a `p`-adic symbol with the determinant of a lattice come from: the valuation of
+the determinant is `∑ i * nᵢ`, and its unit part is the product of the unit determinants of the
+constituents up to a square.
+
+## The lower constituents
 
 Let `B` be a symmetric form on a finite free module over a local domain, with a Jordan splitting
 `N` with respect to `π`, where `2 ∣ π`. The sum `L₍ⱼ₎` of the constituents of index at most `j` is
@@ -37,6 +51,9 @@ nonsquare `5` modulo squares.
 
 ## Main results
 
+* `LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq`: the Gram determinant of a form
+  with a Jordan splitting is `π ^ (∑ i, i * nᵢ)` times the product of the determinants of the
+  unimodular rescalings of the constituents, up to the square of a unit.
 * `LinearMap.BilinForm.IsJordanSplitting.exists_sq_mul_det_toMatrix_eq_of_equivalent`: if `N j`
   or `N (j + 1)` is even at its own scale, then the Gram determinants of the sums of the
   constituents of index at most `j` of Jordan splittings of isometric forms agree up to a square
@@ -69,6 +86,57 @@ open Module
 open LinearMap (BilinForm)
 
 namespace LinearMap.BilinForm
+
+section Total
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+  {N : ℕ → Submodule R M} {π : R}
+
+/-- **The Gram determinant of a Jordan splitting.** Let `N` be a Jordan splitting of a bilinear
+form `B` with respect to `π`, and let `d i` be finite bases of the constituents `N i`. In any
+finite basis of the module, the Gram determinant of `B` is the square of a unit times
+`π ^ (∑ i, i * nᵢ)` times the product of the Gram determinants of the unimodular rescalings
+`h.constituentForm i` in the bases `d i`, where `nᵢ` is the rank of `N i`. These Gram
+determinants are units, so over a discrete valuation ring with uniformizer `π` the valuation of the
+determinant is `∑ i, i * nᵢ` and its unit part is the product of the unit determinants of the
+constituents, up to a unit square. -/
+theorem IsJordanSplitting.exists_det_toMatrix_eq [Nontrivial R] [Module.Finite R M]
+    (h : B.IsJordanSplitting π N) {κ : ℕ → Type*} [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
+    (d : ∀ i, Basis (κ i) R (N i)) {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι R M) :
+    ∃ u : Rˣ, (B.toMatrix b).det = (u : R) ^ 2 * π ^ (∑ i ∈ h.ranks.support, i * h.ranks i) *
+      ∏ i ∈ h.ranks.support, ((h.constituentForm i).toMatrix (d i)).det := by
+  classical
+  have : Finite {i // N i ≠ ⊥} := h.hasFiniteSupport.to_subtype
+  have : Fintype {i // N i ≠ ⊥} := Fintype.ofFinite _
+  have hP : DirectSum.IsInternal fun i : {i // N i ≠ ⊥} ↦ N i :=
+    DirectSum.isInternal_ne_bot_iff'.mpr h.isInternal
+  -- Compare `b` with the basis collected from the `d i`, in which the Gram matrix is block
+  -- diagonal with blocks `π ^ i • Cᵢ`.
+  obtain ⟨u, hu⟩ := (Equivalent.refl B).exists_det_eq_unit_sq_mul_det b
+    (hP.collectedBasis fun i ↦ d i)
+  refine ⟨u, ?_⟩
+  have hblock (i : ℕ) : ((B.restrict (N i)).toMatrix (d i)).det =
+      π ^ (i * h.ranks i) * ((h.constituentForm i).toMatrix (d i)).det := by
+    rw [← h.pow_smul_constituentForm i, map_smul, Matrix.det_smul, ← pow_mul,
+      h.ranks_apply, Module.finrank_eq_card_basis (d i)]
+  -- Only the nonzero constituents enter, and the others contribute `1`.
+  have hsub : h.ranks.support ⊆ h.hasFiniteSupport.toFinset := fun i hi ↦
+    (Set.Finite.mem_toFinset _).mpr fun hbot ↦ by
+      rw [Finsupp.mem_support_iff, h.ranks_apply, hbot, finrank_bot] at hi
+      exact hi rfl
+  have hone (i : ℕ) (hi : i ∉ h.ranks.support) :
+      π ^ (i * h.ranks i) * ((h.constituentForm i).toMatrix (d i)).det = 1 := by
+    have h0 : h.ranks i = 0 := Finsupp.notMem_support_iff.mp hi
+    have : IsEmpty (κ i) := by
+      rw [← Fintype.card_eq_zero_iff, ← Module.finrank_eq_card_basis (d i), ← h.ranks_apply, h0]
+    rw [h0, mul_zero, pow_zero, one_mul, Matrix.det_isEmpty]
+  rw [hu, toMatrix_collectedBasis hP (fun i i' hii ↦ h.apply_eq_zero i i' fun e ↦ hii
+      (Subtype.ext e)), Matrix.det_blockDiagonal', mul_assoc, ← Finset.prod_pow_eq_pow_sum,
+    ← Finset.prod_mul_distrib, Finset.prod_subset hsub fun i _ hi ↦ hone i hi,
+    Finset.prod_subtype (p := fun i ↦ N i ≠ ⊥) (F := this) _ (fun i ↦ by simp)]
+  simp only [hblock]
+
+end Total
 
 variable {R M M' : Type*} [CommRing R] [IsDomain R] [IsLocalRing R] [AddCommGroup M]
   [Module R M] [AddCommGroup M'] [Module R M'] {B : BilinForm R M} {N : ℕ → Submodule R M}
