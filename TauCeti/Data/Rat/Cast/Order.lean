@@ -71,6 +71,7 @@ theorem cast_mono_of_partialOrder {K : Type*} [Field K] [PartialOrder K]
 /-- The canonical cast `ℚ → K` into any star-ordered division ring is strictly monotone. Unlike
 `Rat.cast_strictMono`, the partial order on `K` need not be linear (for instance `K = ℂ` with
 `ComplexOrder`). -/
+@[gcongr, mono]
 theorem cast_strictMono_of_starOrderedRing {K : Type*} [DivisionRing K] [PartialOrder K]
     [StarRing K] [StarOrderedRing K] : StrictMono (Rat.cast : ℚ → K) := by
   have : CharZero K := ⟨(strictMono_nat_of_lt_succ fun n : ℕ ↦ by simp).injective⟩
@@ -85,6 +86,7 @@ theorem cast_strictMono_of_starOrderedRing {K : Type*} [DivisionRing K] [Partial
 
 /-- The canonical cast `ℚ → K` into any star-ordered division ring preserves and reflects
 positivity. -/
+@[simp]
 theorem cast_pos_iff_of_starOrderedRing {K : Type*} [DivisionRing K] [PartialOrder K]
     [StarRing K] [StarOrderedRing K] (q : ℚ) : (0 : K) < (q : K) ↔ 0 < q := by
   simpa only [Rat.cast_zero] using

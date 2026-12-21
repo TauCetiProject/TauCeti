@@ -84,6 +84,8 @@ The file also records structural criteria for `Matrix.PosDef`:
   after casting to any star-ordered field (such as `ℝ` or `ℂ`).
 * `Matrix.posDef_map_intCast_iff`: positive definiteness over `ℤ` agrees with positive definiteness
   after casting to any star-ordered field (such as `ℚ`, `ℝ`, or `ℂ`).
+* `Matrix.PosDef.star_mul_apply_mul_pos`: for positive definite `M` and `x ≠ 0`,
+  `0 < star x * M i i * x`.
 * `Matrix.PosDef.isUnit_det_submatrix`: principal submatrices along injective maps have unit
   determinant over a field.
 * `Matrix.PosDef.inv_apply_eq_zero_iff_of_eq_or_eq`: on a two-index type, `Q⁻¹ i j = 0 ↔ Q i j = 0`.
@@ -464,7 +466,7 @@ theorem posDef_map_ratCast_iff {n K : Type*} [Field K] [PartialOrder K] [StarRin
         ← IsUnit.posDef_star_left_conjugate_iff hP', hPBP',
         star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
         hPBP, posDef_diagonal_iff, posDef_diagonal_iff]
-      simp only [Rat.cast_pos_iff_of_starOrderedRing]
+      simp
     · -- Since `Rat.cast` is injective and fixes `star`, Hermitian over `K` means symmetric.
       refine iff_of_false (fun h ↦ hB ?_) (fun h ↦ hB ?_)
       · ext i j
@@ -509,6 +511,15 @@ end Matrix
 
 namespace Matrix.PosDef
 
+/-- For a positive definite matrix `M`, every diagonal entry satisfies `0 < star x * M i i * x`
+for every nonzero scalar `x`. -/
+theorem star_mul_apply_mul_pos {n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    {M : Matrix n n R} (hM : M.PosDef) {x : R} (hx : x ≠ 0) (i : n) :
+    0 < star x * M i i * x := by
+  classical
+  simpa [Finsupp.sum_single_index] using
+    hM.2 (x := Finsupp.single i x) (Finsupp.single_ne_zero.mpr hx)
+
 /-- The principal block of a positive definite matrix along an injective map is invertible. -/
 theorem isUnit_det_submatrix {ι m K : Type*} [Fintype m] [DecidableEq m] [Field K]
     [PartialOrder K] [StarRing K] {M : Matrix ι ι K} (hM : M.PosDef) {e : m → ι}
@@ -547,7 +558,6 @@ variable {B K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K] [StarRin
 This supplies the `TrivialStar K` instance, so that the ordinary quadratic-form results over a
 linearly ordered ring apply to such a matrix. -/
 theorem trivialStar [Nonempty B] {S : Matrix B B K} (hS : S.PosDef) : TrivialStar K := by
-  classical
   -- If `s ≠ star s`, the vector supported at one index with entry `t = s - star s` has
   -- `star t = -t`, giving a negative quadratic form and contradicting positive definiteness.
   obtain ⟨k₀⟩ := ‹Nonempty B›
@@ -556,9 +566,8 @@ theorem trivialStar [Nonempty B] {S : Matrix B B K} (hS : S.PosDef) : TrivialSta
     set t : K := s - star s
     have ht : t ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
     have hst : star t = -t := by simp [t]
-    have h := hS.2 (x := Finsupp.single k₀ t) (Finsupp.single_ne_zero.mpr ht)
-    rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp), hst,
-      neg_mul, neg_mul] at h
+    have h := hS.star_mul_apply_mul_pos ht k₀
+    rw [hst, neg_mul, neg_mul] at h
     have hpos : 0 < S k₀ k₀ := hS.diag_pos
     have hprod : 0 < t * S k₀ k₀ * t := by
       rcases lt_or_gt_of_ne ht with hlt | hgt
@@ -609,10 +618,6 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
   · exact Subsingleton.elim F G
   have ⟨i₀⟩ := hne
   nontriviality R
-  have hquad {M : Matrix n n R} (hM : M.PosDef) {x : R} (hx : x ≠ 0) (i : n) :
-      0 < star x * M i i * x := by
-    simpa [Finsupp.sum_single_index] using
-      hM.2 (x := Finsupp.single i x) (Finsupp.single_ne_zero.mpr hx)
   have hdet_unit {M : Matrix n n R} (hM : M.PosDef) (htr : M.trace = M⁻¹.trace) : IsUnit M.det :=
     by_contra fun h ↦
       hM.trace_pos.ne' (by rwa [nonsing_inv_apply_not_isUnit _ h, trace_zero] at htr)
@@ -637,7 +642,7 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
             Finset.sum_congr rfl fun _ _ ↦ by ring
         _ = star a * (a * G.trace) := by simp only [Matrix.trace, diag_apply, Finset.mul_sum]
         _ = 0 := by rw [hu_tr, mul_zero]
-    exact (Finset.sum_pos (fun i _ ↦ hquad hG (sub_ne_zero.mpr hne) i)
+    exact (Finset.sum_pos (fun i _ ↦ hG.star_mul_apply_mul_pos (sub_ne_zero.mpr hne) i)
       Finset.univ_nonempty).ne' hzero
   -- Stage 3: `u = 1` via positivity of a single diagonal entry.
   have hu1 : (u : R) = 1 := by
@@ -649,7 +654,8 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
       calc star e * ((u : R) * G i₀ i₀) * e
           = star e * G i₀ i₀ * ((u : R) ^ 2 - (u : R)) := by simp only [e]; ring
         _ = -(star e * G i₀ i₀ * e) := by rw [husq]; simp only [e]; ring
-    exact lt_asymm (hquad hF he i₀) (hneg ▸ neg_lt_zero.mpr (hquad hG he i₀))
+    exact lt_asymm (hF.star_mul_apply_mul_pos he i₀)
+      (hneg ▸ neg_lt_zero.mpr (hG.star_mul_apply_mul_pos he i₀))
   rw [hFG, hu1, one_smul]
 
 section MulMulConjTranspose
