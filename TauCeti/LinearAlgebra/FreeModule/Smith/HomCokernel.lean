@@ -121,11 +121,11 @@ private theorem smithCokernelRestrictPi_apply (snf : Basis.SmithNormalForm S ι 
     (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
     smithCokernelRestrictPi snf M x i = x i.val := by
   unfold smithCokernelRestrictPi
-  refine (congrFun (LinearEquiv.trans_apply x) i).trans ?_
-  refine (LinearEquiv.piRestrictOfSubsingleton_apply R _
-    (Set.subset_univ {k : Fin r | ¬ IsUnit (snf.a k)}) _ _ i).trans ?_
-  exact LinearEquiv.piCongrLeft_symm_apply (R := R) (fun k ↦ M ⧸ (snf.a k • (⊤ : Submodule R M)))
-    (Equiv.Set.univ (Fin r)) x ⟨i.val, Set.mem_univ _⟩
+  -- The intermediate dependent product is reindexed along `Equiv.Set.univ`.
+  erw [LinearEquiv.trans_apply, LinearEquiv.piRestrictOfSubsingleton_apply,
+    LinearEquiv.piCongrLeft_symm_apply]
+  -- The equivalence from the universal set evaluates at the underlying index.
+  rfl
 
 /-- **Smith normal form decomposition of the Hom-cokernel.** `(S →ₗ[R] M) ⧸ range (S.subtype.lcomp
 R M)` is isomorphic to `∏_{¬ IsUnit a_i} M ⧸ a_i M`. -/

@@ -113,7 +113,7 @@ theorem hirzebruch_zero_opposite_centers_periodMap_check :
     ext i; fin_cases i <;> simp [j, x]
   have hf (A : Type) [CommRing A] (t : Fin 2 → Aˣ) :
       periodMap (hirzebruch 0 ∘ j) t (Multiplicative.ofAdd ⟨x, hx⟩) = (t 0 * t 1)⁻¹ := by
-    rw [periodMap_apply, Fin.prod_univ_two]; ext; simp [x, mul_comm]
+    rw [periodMap_apply, torusCharacter_def, Fin.prod_univ_two]; ext; simp [x, mul_comm]
   exact ⟨hx, hf, by simpa using hf ℚ ![1, 1], by simpa using hf ℚ ![1, Units.mk0 2 two_ne_zero]⟩
 
 private theorem hirzebruchNegTwo_ker :

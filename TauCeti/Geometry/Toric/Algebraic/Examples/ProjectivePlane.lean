@@ -180,7 +180,7 @@ theorem projectivePlane_three_centers_periodMap_check {A : Type*} [CommRing A] (
   have : Module.IsTorsionFree ℤ ((Fin 2 → ℤ) ⧸ LinearMap.range V) := by rw [hrange]; infer_instance
   refine ⟨hx, ?_, projectivePlane.subsingleton_rationalOrbitCokernel_of_isTorsionFree_quotient
       (Module.finrank_fin_fun ℤ) id A⟩
-  rw [periodMap_apply, ← (ZMod.finEquiv 3).prod_comp]
+  rw [periodMap_apply, torusCharacter_def, ← (ZMod.finEquiv 3).prod_comp]
   simp only [Fin.prod_univ_three, x, zpow_one, toAdd_ofAdd]; ext; simp [mul_assoc, mul_comm]
 
 end TauCeti.Toric.RayCycle

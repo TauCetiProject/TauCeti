@@ -58,7 +58,7 @@ noncomputable def signChar :
 /-- Evaluation of the sign character on a relation of the vectors. -/
 @[simp] theorem signChar_apply
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    signChar v (A := A) x = ∏ i : κ, (-1 : Aˣ) ^ (x.toAdd.val i) :=
+    signChar v (A := A) x = torusCharacter (fun _ ↦ (-1 : Aˣ)) x.toAdd.val :=
   periodHom_apply v _ x
 
 /-- The **period map** `t ↦ (x ↦ ∏ i, (-(t i)⁻¹) ^ (x i))`. -/
@@ -68,7 +68,7 @@ noncomputable def periodMap (t : κ → Aˣ) :
 /-- Evaluation of `periodMap`. -/
 @[simp] theorem periodMap_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    periodMap v t x = ∏ i : κ, (-(t i)⁻¹) ^ (x.toAdd.val i) :=
+    periodMap v t x = torusCharacter (fun i ↦ -(t i)⁻¹) x.toAdd.val :=
   periodHom_apply v _ x
 
 /-- The period map is a translation of `t ↦ (periodHom t)⁻¹` by `signChar`. -/
@@ -168,7 +168,8 @@ theorem torusToImagePoints_eq_comp :
     MulEquiv.coe_toMonoidHom, Function.comp_apply, AddEquiv.toMultiplicative_apply_apply,
     toAdd_ofAdd, LinearEquiv.coe_toAddEquiv, LinearMap.toAddMonoidHom_coe,
     Submodule.subtype_apply]
-  congr 1
+  -- The linear-map and linear-equivalence coercions evaluate determinant duality identically.
+  rfl
 
 private theorem torusToImagePoints_eq_domRestrictHom_comp :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
@@ -178,11 +179,12 @@ private theorem torusToImagePoints_eq_domRestrictHom_comp :
   intro S d
   refine (u.torusToImagePoints_eq_comp hN j).trans ?_
   refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun x ↦ ?_
-  let xS : S := x
   let P := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  let xS : S := P.multiplicativeSubgroupEquiv x
+  have hx : xS = x := P.multiplicativeSubgroupEquiv_apply x
   have hsub : S.subtype xS = P.subtype.toAddMonoidHom.toMultiplicative x :=
-    congrArg (fun f : Multiplicative P →* Multiplicative N ↦ f x)
-      (Submodule.toAddSubgroup_toSubgroup_subtype P)
+    (congrArg S.subtype hx).trans
+      (DFunLike.congr_fun (Submodule.toAddSubgroup_toSubgroup_subtype P) x)
   trans τ (d (S.subtype xS))
   · simpa only [MonoidHom.comp_apply, MonoidHom.compHom'_apply_apply, MulEquiv.coe_toMonoidHom]
       using congrArg (fun y ↦ τ (d y)) hsub.symm
@@ -191,7 +193,8 @@ private theorem torusToImagePoints_eq_domRestrictHom_comp :
       simp only [MonoidHom.comp_apply, MonoidHom.domRestrictHom_apply, MonoidHom.domRestrict_apply,
         MulEquiv.coe_toMonoidHom, MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm,
         Subgroup.coe_subtype]
-      congr 1
+      exact congrArg τ (congrFun (MulEquiv.coe_toMonoidHom d) (y : Multiplicative N))
+    rw [← hx]
     exact (h xS).symm
 
 private theorem map_ker_torusActionPoints :
@@ -236,7 +239,8 @@ noncomputable def kerTorusActionPointsEquiv :
     Submodule.multiplicativeQuotientEquiv_mk, MonoidHom.domRestrictHomKerEquiv_apply_coe,
     Subgroup.coe_congrOfMapEq_apply, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
     LinearEquiv.coe_toAddEquiv]
-  congr 1
+  exact congrArg (τ.val ∘ Multiplicative.ofAdd)
+    (congrFun (LinearEquiv.coe_toLinearMap (u.detDualEquiv hN)) x)
 
 /-- The inverse lift precomposes with inverse determinant duality and the quotient map. -/
 @[simp] theorem kerTorusActionPointsEquiv_symm_apply

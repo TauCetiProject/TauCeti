@@ -73,8 +73,8 @@ noncomputable def periodHom :
 /-- Evaluation of the period homomorphism on a relation of the vectors. -/
 @[simp] theorem periodHom_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    periodHom v t x = ∏ i : κ, t i ^ (x.toAdd.val i) := by
-  simp only [periodHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    periodHom v t x = torusCharacter t x.toAdd.val := by
+  simp only [torusCharacter_def, periodHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
     LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply, freeAbelianPiCharEquiv_symm_apply_ofAdd]
 
@@ -88,11 +88,11 @@ theorem ker_periodHom_eq_range_imagePointsMap :
   rw [mem_torusAnnihilator]
   constructor
   · intro ht x hx
-    simpa only [torusCharacter_def, periodHom_apply, toAdd_ofAdd, MonoidHom.one_apply] using
+    simpa only [periodHom_apply, toAdd_ofAdd, MonoidHom.one_apply] using
       DFunLike.congr_fun (MonoidHom.mem_ker.mp ht) (Multiplicative.ofAdd ⟨x, hx⟩)
   · intro ht
     exact MonoidHom.mem_ker.mpr (MonoidHom.ext fun x ↦ by
-      simpa only [torusCharacter_def, periodHom_apply, MonoidHom.one_apply] using
+      simpa only [periodHom_apply, MonoidHom.one_apply] using
         ht _ x.toAdd.property)
 
 /-- The period homomorphism sends an image-group point to the trivial character. -/

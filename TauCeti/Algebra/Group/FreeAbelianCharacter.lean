@@ -130,24 +130,29 @@ noncomputable def freeAbelianPiCharEquiv [Fintype σ] :
     (χ : Multiplicative (σ → ℤ) →* M) (i : σ) :
     freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
   simp only [freeAbelianPiCharEquiv, MulEquiv.trans_apply, freeAbelianCharEquiv_apply,
-    MulEquiv.monoidHomCongrLeft_apply]
-  -- The multiplicative equivalence applies the additive coordinate equivalence to the exponent.
-  change χ (Multiplicative.ofAdd (Finsupp.linearEquivFunOnFinite ℤ ℤ σ (Finsupp.single i 1))) = _
-  rw [Finsupp.linearEquivFunOnFinite_single]
+    MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply]
+  have h := AddEquiv.toMultiplicative_apply_symm_apply
+    (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv
+    (Multiplicative.ofAdd (Finsupp.single i 1))
+  exact (congrArg χ h).trans
+    (congrArg (χ ∘ Multiplicative.ofAdd) (Finsupp.linearEquivFunOnFinite_single ℤ ℤ σ i 1))
 
 /-- A character specified by generator values evaluates a tuple as a product of integer powers. -/
 @[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]
     (t : σ → M) (x : σ → ℤ) :
     freeAbelianPiCharEquiv.symm t (Multiplicative.ofAdd x) = ∏ i, t i ^ x i := by
   simp only [freeAbelianPiCharEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_monoidHomCongrLeft,
-    MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm]
-  -- Convert the tuple to finitely supported exponents before evaluating the character.
-  change freeAbelianCharEquiv.symm t
-    (Multiplicative.ofAdd ((Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm x)) = _
-  rw [freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_fintype]
-  · simp only [Finsupp.linearEquivFunOnFinite_symm_apply]
-  · intro i
-    exact zpow_zero _
+    MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply]
+  calc
+    _ = freeAbelianCharEquiv.symm t
+        (Multiplicative.ofAdd ((Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm x)) :=
+      congrArg (freeAbelianCharEquiv.symm t) (AddEquiv.toMultiplicative_apply_apply
+        (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv (Multiplicative.ofAdd x))
+    _ = ∏ i, t i ^ x i := by
+      rw [freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_fintype]
+      · simp only [Finsupp.linearEquivFunOnFinite_symm_apply]
+      · intro i
+        exact zpow_zero _
 
 /-- Reading off generator values is natural in the target group: post-composing with a
 homomorphism `ψ : M →* N` commutes with `freeAbelianCharEquiv`. -/

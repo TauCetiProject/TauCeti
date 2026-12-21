@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
-import Mathlib.Algebra.GCDMonoid.Nat
+import TauCeti.LinearAlgebra.Submodule.Pointwise
 
 /-!
 # Power classes as reduction modulo `n`
@@ -20,8 +20,6 @@ is the group `G ⧸ Gⁿ` of `n`th power classes, written additively.
 ## Main results
 
 * `TauCeti.zsmulTop_toAddSubgroup_eq_powerSubgroup`: `n • G` is the additive form of `Gⁿ`.
-* `TauCeti.mem_zsmul_top_additive_iff`: integer multiples correspond to powers by the
-  absolute value.
 * `TauCeti.quotSMulTop_mk_eq_zero_iff`: the class of `g` vanishes modulo `n` exactly when `g` is
   an `n`th power.
 * `TauCeti.quotSMulTopPowerClassEquiv`: the additive equivalence between reduction modulo `n` and
@@ -52,19 +50,6 @@ theorem zsmulTop_toAddSubgroup_eq_powerSubgroup {G : Type*} [CommGroup G] (n : �
     exact ⟨y.toMul, by simp [natCast_zsmul]⟩
   · rintro ⟨y, hy⟩
     exact ⟨Additive.ofMul y, by simpa [natCast_zsmul] using congrArg Additive.ofMul hy⟩
-
-private theorem natAbs_smul_top_eq_smul_top {M : Type*} [AddCommGroup M] (a : ℤ) :
-    (a.natAbs : ℤ) • (⊤ : Submodule ℤ M) = a • ⊤ := by
-  obtain ⟨u, hu, habs⟩ := Int.exists_unit_of_abs a
-  rw [habs, mul_smul, Submodule.smul_eq_self_of_isUnit hu]
-
-/-- The subgroup of powers by the absolute value of an integer corresponds to the submodule of
-its scalar multiples under the additive type tag. -/
-theorem mem_zsmul_top_additive_iff {G : Type*} [CommGroup G] {a : ℤ} {x : Additive G} :
-    x ∈ a • (⊤ : Submodule ℤ (Additive G)) ↔ x.toMul ∈ (powMonoidHom a.natAbs : G →* G).range := by
-  rw [← natAbs_smul_top_eq_smul_top a, ← Submodule.mem_toAddSubgroup,
-    zsmulTop_toAddSubgroup_eq_powerSubgroup, Additive.mem_toAddSubgroup,
-    powerSubgroup_eq_range_powMonoidHom]
 
 /-- The class of `g` in the reduction `QuotSMulTop n (Additive G)` modulo `n` vanishes exactly when
 `g` is an `n`th power in `G`. -/
@@ -103,7 +88,7 @@ form of its power classes for the absolute value of the integer. -/
 noncomputable def quotSMulTopPowerClassEquivInt (a : ℤ) (G : Type*) [CommGroup G] :
     (Additive G ⧸ (a • (⊤ : Submodule ℤ (Additive G)))) ≃+
       Additive (G ⧸ (powMonoidHom a.natAbs : G →* G).range) :=
-  (Submodule.quotEquivOfEq _ _ (natAbs_smul_top_eq_smul_top a).symm).toAddEquiv.trans <|
+  (Submodule.quotEquivOfEq _ _ (Submodule.natAbs_smul_eq_smul a ⊤).symm).toAddEquiv.trans <|
     (TauCeti.quotSMulTopPowerClassEquiv a.natAbs).trans <|
       (QuotientGroup.quotientMulEquivOfEq (TauCeti.powerSubgroup_eq_range_powMonoidHom G
         a.natAbs)).toAdditive
