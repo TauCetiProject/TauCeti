@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.Pluricanonical
-public import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystemSeparation
+public import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Separation
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
 public import TauCeti.LinearAlgebra.Projectivization.Action
 

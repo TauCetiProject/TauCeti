@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
@@ -136,9 +137,9 @@ business importing Lie-algebra theory.
   ranking of its indices, not necessarily injective, is nilpotent.
 * `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
   nilpotence.
-* `Matrix.blockDiagonalPart` — the entries of a matrix between indices of equal rank for a
-  ranking `b`, and `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart`: it is idempotent
-  for a block triangular idempotent.
+* `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
+  block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
+  in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -514,23 +515,6 @@ section BlockDiagonalPart
 
 variable {S α : Type*} {b : m → α}
 
-/-- The block-diagonal part of a matrix for a ranking `b` of its indices: the entries between
-indices of equal rank, with all other entries replaced by zero. -/
-def blockDiagonalPart [Zero S] [DecidableEq α] (M : Matrix m m S) (b : m → α) : Matrix m m S :=
-  of fun i j ↦ if b i = b j then M i j else 0
-
-@[simp]
-theorem blockDiagonalPart_apply [Zero S] [DecidableEq α] (M : Matrix m m S) (b : m → α) (i j : m) :
-    M.blockDiagonalPart b i j = if b i = b j then M i j else 0 :=
-  (rfl)
-
-@[simp]
-theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M : Matrix m m S)
-    (b : m → α) {f : S → T} (hf : f 0 = 0) :
-    (M.map f).blockDiagonalPart b = (M.blockDiagonalPart b).map f := by
-  ext i j
-  by_cases h : b i = b j <;> simp [h, hf]
-
 variable [LinearOrder α]
 
 theorem blockTriangular_blockDiagonalPart [Zero S] (M : Matrix m m S) :
@@ -583,6 +567,32 @@ theorem IsUpperTriangular.mulVec_apply_eq_zero (hA : A.IsUpperTriangular) {w : n
   rcases lt_or_ge k j with hkj | hjk
   · rw [hA hkj, zero_mul]
   · rw [hw k hjk, mul_zero]
+
+/-- Evaluation at one diagonal entry, as an algebra homomorphism on the upper-triangular
+subalgebra. -/
+def upperTriangularDiagAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [Algebra K R]
+    (n : Type*) [Fintype n] [LinearOrder n] (i : n) :
+    blockTriangularSubalgebra K R (id : n → n) →ₐ[K] R where
+  toFun := (Matrix.entryLinearMap K R i i) ∘ₗ
+    (blockTriangularSubalgebra K R (id : n → n)).val.toLinearMap
+  map_one' := by simp
+  map_mul' M N := by
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+      Subalgebra.coe_mul, Matrix.entryLinearMap_apply]
+    simpa only [Pi.mul_apply, diag_apply] using
+      congrFun (IsUpperTriangular.diag_mul
+        (mem_blockTriangularSubalgebra.mp M.property)
+        (mem_blockTriangularSubalgebra.mp N.property)) i
+  map_zero' := by simp
+  map_add' M N := by simp
+  commutes' r := by simp [algebraMap_matrix_apply]
+
+@[simp]
+theorem upperTriangularDiagAlgHom_apply (K R : Type*) [CommSemiring K] [Semiring R]
+    [Algebra K R] (n : Type*) [Fintype n] [LinearOrder n] (i : n)
+    (M : blockTriangularSubalgebra K R (id : n → n)) :
+    upperTriangularDiagAlgHom K R n i M = M.val i i :=
+  by simp [upperTriangularDiagAlgHom]
 
 /-- An entry of a product of lower- and upper-triangular matrices only involves the indices
 `k ≤ min i j`. -/

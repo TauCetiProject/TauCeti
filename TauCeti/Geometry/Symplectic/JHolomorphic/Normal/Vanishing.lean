@@ -33,7 +33,11 @@ whether `D_N` is onto or injective:
   (`TauCeti.SmoothEmbedding.`
   `sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_pos`), met for instance
   by a line of the complex projective plane, where it is `3`;
-* if `c₁(N)[S] < 0`, every `C¹` section `ν` of `N` with `D_N ν = 0` vanishes
+* a `C¹` section `ν` of `N` with `D_N ν = 0` vanishing on a finite set of more than `c₁(N)[S]`
+  points is zero
+  (`TauCeti.SmoothEmbedding.`
+  `eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_lt_ncard`); so if
+  `c₁(N)[S] < 0`, every such section vanishes
   (`TauCeti.SmoothEmbedding.`
   `eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_neg`);
 * an embedded sphere with `c₁(N)[S] = -1`, such as an exceptional sphere, satisfies both, so its
@@ -156,6 +160,38 @@ theorem sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_
   exact sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_add_eulerChar_pos
     f J hn hdim hJ hf A hp hp_top (by rw [add_comm]; exact h ▸ hpos)
 
+/-- **Normal solutions vanishing at more points than the normal degree.** For a pseudoholomorphic
+embedding `f` of a closed connected Riemann surface `S` with complex normal line bundle `N`, a `C¹`
+section `ν` of `N` with `D_N ν = 0` that vanishes on a set with more than `c₁(N)[S]` points is zero:
+a nonzero one would have finitely many zeros, at most `c₁(N)[S]` of them. The condition is
+`c₁(N)[S] < T.ncard`, and `Set.ncard` is `0` for an infinite set. -/
+theorem eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_lt_ncard
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    {ν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      Π x, (JN).Fiber x}
+    (hν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (ν x))
+    (hν0 : f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ ν = 0)
+    {T : Set S} (hT : ∀ x ∈ T, ν x = 0)
+    (hlt : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down <
+        T.ncard) :
+    ν = 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have := hNs
+  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hlt
+  exact IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_lt_ncard
+    (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
+      (by simp) hdim hf)
+    (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf) hν hν0 hT hlt
+
 /-- **The normal operator has no kernel in negative degree.** For a pseudoholomorphic embedding `f`
 of a closed connected Riemann surface `S` with complex normal line bundle `N`, if `c₁(N)[S] < 0`,
 every `C¹` section `ν` of `N` with `D_N ν = 0` vanishes: a nonzero one would have finitely many
@@ -175,15 +211,8 @@ theorem eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_n
       letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (ν x))
     (hν0 : f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ ν = 0) :
-    ν = 0 := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  have := hNs
-  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hneg
-  exact IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg
-    (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
-      (by simp) hdim hf)
-    (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf) hneg hν hν0
+    ν = 0 :=
+  eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_lt_ncard f J hn hdim hJ hf
+    hν hν0 (T := ∅) (fun _ h ↦ h.elim) (by simpa using hneg)
 
 end TauCeti.SmoothEmbedding
