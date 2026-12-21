@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.ExteriorPower.Duality
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Continuity
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import TauCeti.RepresentationTheory.Continuous.ExteriorPower
@@ -18,6 +19,12 @@ can be compared with the determinant representation when the rank is constant.
 
 Joint continuity follows from `Representation.continuous_exteriorPower_apply` by the orbit
 criterion `TauCeti.ContinuousRep.ofOrbit` for finite modules.
+
+For a group acting on a finite projective module of constant rank `k + l`, the wedge product
+identifies `⋀ᵏ ρ` with the Hom representation from `⋀ˡ ρ` to the top exterior power
+(`TauCeti.ContinuousRep.exteriorPowerIsoLinHom`), by the duality
+`exteriorPower.wedgeEquiv` of complementary exterior powers. The wedge product is equivariant
+because the exterior powers of an operator are multiplicative.
 -/
 
 public section
@@ -51,5 +58,40 @@ theorem res_exteriorPower {Γ' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
     (ρ : ContinuousRep Γ A M) (φ : Γ' →ₜ* Γ) :
     (ρ.exteriorPower d).res φ = (ρ.res φ).exteriorPower d :=
   ext fun _ _ ↦ by simp
+
+section Duality
+
+variable {Γ A M : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsModuleTopology A M]
+  [Module.Finite A M] [Module.Projective A M] {k l : ℕ}
+  [TopologicalSpace (⋀[A]^k M)] [IsModuleTopology A (⋀[A]^k M)]
+  [TopologicalSpace (⋀[A]^l M)] [IsModuleTopology A (⋀[A]^l M)]
+  [TopologicalSpace (⋀[A]^(k + l) M)] [IsModuleTopology A (⋀[A]^(k + l) M)]
+  [TopologicalSpace (⋀[A]^l M →ₗ[A] ⋀[A]^(k + l) M)]
+  [IsModuleTopology A (⋀[A]^l M →ₗ[A] ⋀[A]^(k + l) M)]
+
+/-- **Duality of complementary exterior powers** of a continuous representation on a finite
+projective module of constant rank `k + l`: the wedge product `x ↦ (y ↦ x ∧ y)` is an isomorphism
+`⋀ᵏ ρ ≅ Hom(⋀ˡ ρ, ⋀ᵏ⁺ˡ ρ)` onto the Hom representation into the top exterior power. -/
+noncomputable def exteriorPowerIsoLinHom (ρ : ContinuousRep Γ A M)
+    (h : ∀ p, Module.rankAtStalk (R := A) M p = k + l) :
+    Iso (ρ.exteriorPower k) ((ρ.exteriorPower l).linHom (ρ.exteriorPower (k + l))) :=
+  Iso.ofEquiv <| .mk (_root_.exteriorPower.wedgeEquiv h) fun g ↦ LinearMap.ext fun x ↦
+    LinearMap.ext fun y ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        _root_.exteriorPower.wedgeEquiv_apply, coe_toRepresentation, exteriorPower_apply,
+        linHom_apply_apply, ← _root_.exteriorPower.wedge_map_apply]
+      rw [← LinearMap.comp_apply (_root_.exteriorPower.map l (ρ g)),
+        ← _root_.exteriorPower.map_comp, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel,
+        map_one, Module.End.one_eq_id, _root_.exteriorPower.map_id, LinearMap.id_apply]
+
+@[simp]
+theorem exteriorPowerIsoLinHom_apply (ρ : ContinuousRep Γ A M)
+    (h : ∀ p, Module.rankAtStalk (R := A) M p = k + l) (x : ⋀[A]^k M) :
+    ρ.exteriorPowerIsoLinHom h x = _root_.exteriorPower.wedge A M k l x := by
+  simp [exteriorPowerIsoLinHom]
+
+end Duality
 
 end TauCeti.ContinuousRep

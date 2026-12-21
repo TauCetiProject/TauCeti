@@ -302,6 +302,29 @@ theorem res_tprod {Γ' : Type*} [Monoid Γ'] [TopologicalSpace Γ'] (ρ : Contin
     (ρ.tprod σ).res φ = (ρ.res φ).tprod (σ.res φ) :=
   (rfl)
 
+section TprodIso
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module A M'] [TopologicalSpace M']
+  [IsModuleTopology A M'] [Module.Finite A M'] [AddCommGroup N'] [Module A N']
+  [TopologicalSpace N'] [IsModuleTopology A N'] [Module.Finite A N']
+  [TopologicalSpace (M' ⊗[A] N')] [IsModuleTopology A (M' ⊗[A] N')]
+  {ρ : ContinuousRep Γ A M} {ρ' : ContinuousRep Γ A M'} {σ : ContinuousRep Γ A N}
+  {σ' : ContinuousRep Γ A N'}
+
+/-- **The tensor product of two isomorphisms** of continuous representations, acting as
+`x ⊗ y ↦ e₁ x ⊗ e₂ y`. -/
+noncomputable def Iso.tprod (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') : Iso (ρ.tprod σ) (ρ'.tprod σ') :=
+  Iso.ofEquiv <| .mk (TensorProduct.congr e₁.toRepresentationEquiv.toLinearEquiv
+    e₂.toRepresentationEquiv.toLinearEquiv) fun g ↦ TensorProduct.ext' fun x y ↦ by
+      simp [Iso.isIntertwining]
+
+@[simp]
+theorem Iso.tprod_tmul (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') (x : M) (y : N) :
+    e₁.tprod e₂ (x ⊗ₜ y) = e₁ x ⊗ₜ e₂ y := by
+  simp [Iso.tprod]
+
+end TprodIso
+
 variable [TopologicalSpace (N ⊗[A] M)] [IsModuleTopology A (N ⊗[A] M)]
 
 /-- **The braiding** `M ⊗ N ≅ N ⊗ M`, `x ⊗ y ↦ y ⊗ x`: Mathlib's
