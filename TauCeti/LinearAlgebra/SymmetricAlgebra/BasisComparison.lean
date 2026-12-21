@@ -32,7 +32,7 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
 
 * `Module.Basis.equivMvPolynomial_symm_eq_aeval`: the comparison of any two bases is
   evaluation at the new coordinate linear forms on all polynomials.
-* `Module.Basis.toMatrixLinearForm_def`: the change-of-basis linear form is its finite
+* `Module.Basis.changeOfBasisLinearForm_apply`: the change-of-basis linear form is its finite
   coordinate sum.
 * `Module.Basis.equivMvPolynomial_finsuppBasis_symm_X`,
   `Module.Basis.equivMvPolynomial_finsuppBasis_symm_eq_aeval`: changing chosen-basis
@@ -405,13 +405,14 @@ end BasisChange
 variable {R H J ι κ : Type*} [CommSemiring R] [AddCommMonoid H] [Module R H]
   (b : Module.Basis ι R H) (c : Module.Basis κ R H)
 
-/-- The change-of-basis linear form for each old basis variable, with its index unchanged. -/
-def toMatrixLinearForm (z : J × ι) : MvPolynomial (J × κ) R :=
+/-- The linear form replacing a variable in `b` by its coordinates in `c`.
+Its coefficients are the entries of `c.toMatrix b`; the auxiliary index is unchanged. -/
+def changeOfBasisLinearForm (z : J × ι) : MvPolynomial (J × κ) R :=
   c.constr R (fun k ↦ MvPolynomial.X (z.1, k)) (b z.2)
 
 /-- The change-of-basis linear form is the finite coordinate sum in the new basis. -/
-theorem toMatrixLinearForm_def (z : J × ι) :
-    toMatrixLinearForm b c z =
+theorem changeOfBasisLinearForm_apply (z : J × ι) :
+    changeOfBasisLinearForm b c z =
       (c.repr (b z.2)).sum (fun a r ↦ r • MvPolynomial.X (z.1, a)) := by
   exact c.constr_apply R _ _
 
@@ -421,7 +422,7 @@ theorem equivMvPolynomial_finsuppBasis_symm_X (j : J) (a : ι) :
       (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => c)
         ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm
           (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm (MvPolynomial.X (j, a))))) =
-      toMatrixLinearForm b c (j, a) := by
+      changeOfBasisLinearForm b c (j, a) := by
   let f : H →ₗ[R] MvPolynomial (J × κ) R :=
     (MvPolynomial.rename (Equiv.sigmaEquivProd J κ)).toLinearMap ∘ₗ
       (SymmetricAlgebra.equivMvPolynomial
@@ -437,7 +438,7 @@ theorem equivMvPolynomial_finsuppBasis_symm_X (j : J) (a : ι) :
           (SymmetricAlgebra.equivMvPolynomial_ι_apply
             (Finsupp.basis fun _ : J => c) ⟨j, k⟩)).symm
   rw [MvPolynomial.rename_X, Equiv.sigmaEquivProd_symm_apply,
-    SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis, toMatrixLinearForm]
+    SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis, changeOfBasisLinearForm]
   dsimp only
   simpa only [f, LinearMap.comp_apply, Finsupp.lsingle_apply,
     AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply] using
@@ -449,7 +450,7 @@ theorem equivMvPolynomial_finsuppBasis_symm_eq_aeval (p : MvPolynomial (J × ι)
       (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => c)
         ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm
           (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm p))) =
-      MvPolynomial.aeval (toMatrixLinearForm b c) p := by
+      MvPolynomial.aeval (changeOfBasisLinearForm b c) p := by
   rw [equivMvPolynomial_symm_eq_aeval, MvPolynomial.rename_aeval, MvPolynomial.aeval_rename]
   congr 2
   funext ⟨j, a⟩
