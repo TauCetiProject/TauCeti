@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.Group.AddChar.Basic
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Identity
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
-import TauCeti.LinearAlgebra.RootSystem.Weyl.WeylVectorMultiple
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeylVectorMultiple
 
 /-!
 # Weyl alternating phase sums
@@ -49,7 +48,11 @@ among the finite sums `B` that hold for every additive character `e`.
   (`RootPairing.weylPhaseSum_neg_longestElement_smul_add_weylVector_div`).
 * The unit row is a product over the positive roots, by the Weyl denominator identity in its
   un-shifted form `e^{ρ} Δ = ∑_{w ∈ W} ε(w) e^{w ρ}`
-  (`TauCeti.single_weylVector_mul_weylNumerator`):
+  (`TauCeti.single_weylVector_mul_weylNumerator`). The identity `Δ = N(0)` is taken as a
+  hypothesis, as in `TauCeti.eq_single_nsmul_weylVector_mul_prod_of_mul_weylDenominator_eq`: it is
+  `TauCeti.weylDenominator_eq_weylNumerator_zero` for a root system over an ordered ring, and
+  `TauCeti.weylDenominator_rootSystem_eq_weylNumerator_zero` for the root system of a semisimple
+  Lie algebra over an algebraically closed field such as `ℂ`. Then
   `B(x, ρ) = ∏_{α > 0} (e((x, α)/2) - e(-(x, α)/2))`
   (`RootPairing.weylPhaseSum_weylVector_right`, and `RootPairing.weylPhaseSum_weylVector_left` for
   the row `B(ρ, y)`). When `n = ⟨x, α^∨⟩` is an integer the factor of `α` is `q_α^{n} - q_α^{-n}`
@@ -214,21 +217,23 @@ end WeylVector
 
 section Product
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCrystallographic]
-  [P.IsReduced] [P.IsRootSystem] [Fintype P.weylGroup] (B : P.InvariantForm) (e : AddChar R A)
+variable [CharZero R] [IsDomain R] [Invertible (2 : R)] [P.IsCrystallographic] [P.IsReduced]
+  [Fintype P.weylGroup] (B : P.InvariantForm) (e : AddChar R A)
+  (hΔ : weylDenominator P b = weylNumerator P b 0)
+include hΔ
 
 /-- **The unit row of the Weyl phase sum is a product over the positive roots**: the Weyl
-denominator identity gives `B(x, ρ) = ∏_{α > 0} (e((x, α)/2) - e(-(x, α)/2))`. -/
+denominator identity `Δ = N(0)` gives `B(x, ρ) = ∏_{α > 0} (e((x, α)/2) - e(-(x, α)/2))`. -/
 theorem weylPhaseSum_weylVector_right (x : M) :
     weylPhaseSum P b B e x (weylVector P b) =
       ∏ i ∈ posRootsFinset P b,
         (e (⅟(2 : R) * B.form x (P.root i)) - e (-(⅟(2 : R) * B.form x (P.root i)))) := by
   -- Evaluate `e^{ρ} Δ = ∑_{w ∈ W} ε(w) e^{w ρ}`, the un-shifted Weyl numerator at `0` together with
   -- the denominator identity `Δ = N(0)`, at the torus point `e((x, -))`.
-  have hΔ := single_weylVector_mul_weylNumerator P b 0
-  rw [← weylDenominator_eq_weylNumerator_zero] at hΔ
+  have hN := single_weylVector_mul_weylNumerator P b 0
+  rw [← hΔ] at hN
   have h := congrArg
-    (AddMonoidAlgebra.lift ℤ A M (e.compAddMonoidHom (B.form x).toAddMonoidHom).toMonoidHom) hΔ
+    (AddMonoidAlgebra.lift ℤ A M (e.compAddMonoidHom (B.form x).toAddMonoidHom).toMonoidHom) hN
   simp only [weylDenominator_def, map_mul, map_prod, map_sub, map_one, map_sum,
     AddMonoidAlgebra.lift_single, AddChar.toMonoidHom_apply, AddChar.compAddMonoidHom_apply,
     toAdd_ofAdd, LinearMap.toAddMonoidHom_coe, one_smul, zero_add] at h
@@ -247,7 +252,7 @@ theorem weylPhaseSum_weylVector_left (y : M) :
     weylPhaseSum P b B e (weylVector P b) y =
       ∏ i ∈ posRootsFinset P b,
         (e (⅟(2 : R) * B.form y (P.root i)) - e (-(⅟(2 : R) * B.form y (P.root i)))) := by
-  rw [weylPhaseSum_comm, weylPhaseSum_weylVector_right]
+  rw [weylPhaseSum_comm, weylPhaseSum_weylVector_right P b B e hΔ]
 
 /-- **Nonvanishing of the unit row.** With values in a domain, `B(x, ρ) ≠ 0` if and only if
 `e((x, α)) ≠ 1` for every positive root `α`. For `x = ρ` this characterizes the nonvanishing of the
@@ -255,7 +260,7 @@ normalizing denominator `B(ρ, ρ)`. -/
 theorem weylPhaseSum_weylVector_right_ne_zero_iff [IsDomain A] (x : M) :
     weylPhaseSum P b B e x (weylVector P b) ≠ 0 ↔
       ∀ i ∈ posRootsFinset P b, e (B.form x (P.root i)) ≠ 1 := by
-  rw [weylPhaseSum_weylVector_right, Finset.prod_ne_zero_iff]
+  rw [weylPhaseSum_weylVector_right P b B e hΔ, Finset.prod_ne_zero_iff]
   refine forall₂_congr fun i _ ↦ ?_
   -- Each factor is the unit `e(-(x, α)/2)` times `e((x, α)) - 1`.
   set t := B.form x (P.root i)
@@ -278,7 +283,7 @@ theorem weylPhaseSum_weylVector_right_eq_prod_units_zpow (x : M) (n : ι → ℤ
               (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)))) ^ n i : Aˣ) -
           ((e.toMonoidHom.toHomUnits (Multiplicative.ofAdd
               (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)))) ^ (-n i) : Aˣ) : A) := by
-  rw [weylPhaseSum_weylVector_right]
+  rw [weylPhaseSum_weylVector_right P b B e hΔ]
   refine Finset.prod_congr rfl fun i hi ↦ ?_
   have h : ⅟(2 : R) * B.form x (P.root i) =
       n i • (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) := by
@@ -300,7 +305,7 @@ theorem weylPhaseSum_weylVector_right_eq_prod_zpow {F : Type*} [Field F] (e : Ad
       ∏ i ∈ posRootsFinset P b,
         (e (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) ^ n i -
           e (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) ^ (-n i)) := by
-  simp only [weylPhaseSum_weylVector_right_eq_prod_units_zpow P b B e x n hn,
+  simp only [weylPhaseSum_weylVector_right_eq_prod_units_zpow P b B e hΔ x n hn,
     Units.val_zpow_eq_zpow_val, MonoidHom.coe_toHomUnits, AddChar.toMonoidHom_apply, toAdd_ofAdd]
 
 end Product
