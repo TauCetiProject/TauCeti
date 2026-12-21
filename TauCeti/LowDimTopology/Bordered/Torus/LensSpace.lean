@@ -437,13 +437,9 @@ theorem apply_eq_of_isDomainBetween_lensSolidTorus {x y : (lensSolidTorus n).Gen
     {D : Fin (n + 3) → ℤ} (hD : (lensSolidTorus n).IsDomainBetween x y D)
     (hx : (lensSolidTorus n).occupied x = {1}) (hy : (lensSolidTorus n).occupied y = {1})
     (h1 : (lensSolidTorus n).borderClass D 1 = 0) (r : Fin (n + 3)) :
-    D r = D ((lensSolidTorus n).borderRegion 0) := by
-  have h := (point_eq_and_forall_of_isDomainBetween_lensSolidTorus hD hx hy h1).2
-  have h0 (r : Fin (n + 3)) : D r = D 0 := by
-    induction r using Fin.induction with
-    | zero => rfl
-    | succ i ih => rw [← h, ← ih]
-  rw [h0 r, h0 ((lensSolidTorus n).borderRegion 0)]
+    D r = D ((lensSolidTorus n).borderRegion 0) :=
+  (Fin.isConst_iff_eq_succ.2
+    (point_eq_and_forall_of_isDomainBetween_lensSolidTorus hD hx hy h1).2).eq _ _
 
 /-! ### Gluing into a lens space -/
 
