@@ -69,7 +69,7 @@ theorem compactAlong_Q_obj_of_isStrictlyPerfect {Y : Scheme.{u}} [IsAffine Y]
     (isStrictlyPerfect_restrict e.inv hP) (Iso.refl _)
   have hc : IsCompactForCoproducts ((DQCoh.affineEquivOfIsAffine Y).functor.obj M) :=
     hM.isCompactForCoproducts.map_equivalence _
-  exact ((compactAlong_ι_iff _ _).2 hc).of_iso
+  exact (((DQCoh Y).compactAlong_ι_iff _).2 hc).of_iso
     ((DQCoh.affineEquivOfIsAffineFunctorIso Y).app M ≪≫
       ((Functor.mapDerivedCategoryCompIso _ _).app M).symm ≪≫
       e.hom.derivedRestrict.mapIso
@@ -131,14 +131,14 @@ private lemma extCompact_of_isCompact [QuasiSeparatedSpace X] {U : X.Opens}
 perfect object `E`. -/
 private lemma exists_strictlyPerfectOn (hE : isPerfect X E) (x : X) :
     ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ StrictlyPerfectOn E W := by
-  obtain ⟨K, hK, ⟨eK⟩⟩ := (isPerfect_iff_exists_isPerfectComplex E).1 hE
-  obtain ⟨U, hxU, P, hP, f, _⟩ := (isPerfectComplex_iff K).1 hK x
+  obtain ⟨U, hxU, P, hP, ⟨e⟩⟩ := (isPerfect_iff E).1 hE x
   obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWU⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open hxU U.isOpen
-  have hU : StrictlyPerfectOn E U := ⟨P, hP, ⟨asIso (Q.map f) ≪≫
-    ((restrictFunctor U.ι).mapDerivedCategoryFactors.app K).symm ≪≫
-      U.ι.derivedRestrict.mapIso eK⟩⟩
-  exact ⟨W, hW, hxW, hU.mono hWU⟩
+  let := HasDerivedCategory.standard U.toScheme.Modules
+  let V : X.Opens := W
+  have hVU : V ≤ U := hWU
+  refine ⟨V, hW, hxW, _, isStrictlyPerfect_restrict (X.homOfLE hVU) hP, ⟨?_⟩⟩
+  exact Scheme.Hom.restrictIsoDerivedRestrict U.ι (X.homOfLE hVU) V.ι (X.homOfLE_ι hVU) e
 
 end Induction
 
@@ -149,25 +149,19 @@ variable {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
 morphisms from `E⟦n⟧` into `D_QCoh(𝒪_X)` commute with the coproducts of `D_QCoh(𝒪_X)`. -/
 theorem compactAlong_of_isPerfect (hE : isPerfect X E) : compactAlong (DQCoh X).ι E := by
   classical
-  choose W hW hxW hEW using exists_strictlyPerfectOn hE
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (W x : Set X))
-    (fun x ↦ (W x).isOpen) fun x _ ↦ Set.mem_iUnion.2 ⟨x, hxW x⟩
-  have hcover : (⊤ : X.Opens) ≤ ⨆ V ∈ t.image W, V := by
-    intro x _
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ x))
-    simp only [TopologicalSpace.Opens.mem_iSup]
-    exact ⟨W y, Finset.mem_image_of_mem W hy, hxy⟩
-  have htop : (t.image W).sup id = ⊤ := top_unique (by
-    simpa only [Finset.sup_eq_iSup, id_eq] using hcover)
   let B : Set X.Opens := {V | IsCompact (V : Set X) ∧ StrictlyPerfectOn E V}
+  have hcover : sSup B = ⊤ := by
+    refine top_unique fun x _ ↦ TopologicalSpace.Opens.mem_sSup.2 ?_
+    obtain ⟨W, hW, hxW, hEW⟩ := exists_strictlyPerfectOn hE x
+    exact ⟨W, ⟨hW.isCompact, hEW⟩, hxW⟩
+  obtain ⟨t, ht, htop⟩ :=
+    ((TopologicalSpace.Opens.isCompactElement_iff (⊤ : X.Opens)).2
+      isCompact_univ).exists_finsetSup_eq_of_isLUB (hcover ▸ isLUB_sSup B)
   have hB : InfClosed B := fun U hU V hV ↦
     ⟨hU.1.inter_of_isOpen hV.1 U.isOpen V.isOpen, hU.2.mono inf_le_left⟩
   have h := finset_sup_of_inf_closed (ExtCompact E) hB extCompact_bot
     (fun V hV ↦ extCompact_of_isCompact hV.1 hV.2)
-    (fun _ _ hU hV hUV ↦ extCompact_sup hUV hU hV) (t.image W) (by
-      simp only [Finset.mem_image]
-      rintro _ ⟨y, -, rfl⟩
-      exact ⟨(hW y).isCompact, hEW y⟩)
+    (fun _ _ hU hV hUV ↦ extCompact_sup hUV hU hV) t ht
   rw [htop] at h
   exact h.of_iso (derivedRestrictExtendByZeroTopIso.app E)
 
@@ -176,6 +170,6 @@ compact). On a quasi-compact quasi-separated scheme `X`, every perfect object of
 compact for the coproducts of `D_QCoh(𝒪_X)`. -/
 theorem isCompactForCoproducts_of_isPerfect (hE : isPerfect X E) :
     IsCompactForCoproducts (⟨E, DQCoh.of_isPerfect hE⟩ : (DQCoh X).FullSubcategory) :=
-  (compactAlong_ι_iff (DQCoh X) ⟨E, _⟩).1 (compactAlong_of_isPerfect hE)
+  ((DQCoh X).compactAlong_ι_iff ⟨E, _⟩).1 (compactAlong_of_isPerfect hE)
 
 end AlgebraicGeometry.Scheme.Modules

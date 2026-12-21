@@ -11,7 +11,7 @@ import TauCeti.Algebra.Homology.ModuleCat.Perfect.Semisimple
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
-import TauCeti.AlgebraicGeometry.Modules.Clopen
+import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Compact
 import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
@@ -136,50 +136,6 @@ example (k : Type u) [Field k] [HasDerivedCategory.{u} (Spec (.of k)).Modules] :
   refine not_isCompactForCoproducts_sigma _ ?_
   refine Set.infinite_univ.mono fun _ _ h ↦ not_isZero_unit (Spec (.of k)) ?_
   exact IsZero.of_full_of_faithful_of_isZero (singleFunctor _ 0) _ ((DQCoh _).ι.map_isZero h)
-
-open TauCeti.AlgebraicGeometry.Scheme.Modules in
-open scoped Function in
-/-- On an infinite disjoint open cover by nonempty opens, the structure sheaf is not compact in
-`D_QCoh`: it is the coproduct of its nonzero components, each supported on a single open. -/
-private theorem not_compact_unit_of_infinite_disjoint_cover {X : Scheme.{u}}
-    [HasDerivedCategory.{u} X.Modules] {J : Type u} (U : J → X.Opens)
-    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U))
-    (hinfinite : Set.Infinite {j | Nonempty (U j).toScheme}) :
-    ¬ IsCompactForCoproducts (⟨(singleFunctor X.Modules 0).obj (unit X),
-      (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ : (DQCoh X).FullSubcategory) := by
-  classical
-  let M := unit X
-  let R (i : J) := restrictFunctor (U i).ι
-  let F (i : J) := (pushforward (U i).ι).obj ((R i).obj M)
-  have hqc (i : J) : (F i).IsQuasicoherent := by
-    refine ((F i).isQuasicoherent_iff_of_iSup_eq_top U hcover).2 fun j ↦ ?_
-    by_cases h : i = j
-    · subst j
-      exact (SheafOfModules.isQuasicoherent (U i).toScheme.ringCatSheaf).prop_of_iso
-        (asIso ((restrictAdjunction (U i).ι).counit.app ((R i).obj M))).symm
-        ((SheafOfModules.isQuasicoherent (U i).toScheme.ringCatSheaf).prop_of_iso
-          (restrictUnitIso (U i).ι).symm (inferInstance : (unit (U i).toScheme).IsQuasicoherent))
-    · exact (SheafOfModules.isQuasicoherent (U j).toScheme.ringCatSheaf).prop_of_isZero
-        ((isZero_restrict_iff (F i) (U j)).2 fun V hV ↦
-          subsingleton_sections_pushforward_of_disjoint _ ((hdisj h).symm.mono_left hV))
-  let S := singleFunctor X.Modules 0
-  have : PreservesColimitsOfShape (Discrete J) S :=
-    preservesColimitsOfShape_of_natIso (singleFunctorIsoCompQ X.Modules 0).symm
-  let K (i : J) : (DQCoh X).FullSubcategory :=
-    ⟨S.obj (F i), (DQCoh.singleFunctor_obj_mem_iff _ 0).2 (hqc i)⟩
-  let e : (DQCoh X).ι.obj (∐ K) ≅ S.obj M :=
-    PreservesCoproduct.iso (DQCoh X).ι K ≪≫ (PreservesCoproduct.iso S F).symm ≪≫
-      S.mapIso (clopenCoverCoproductIso U hcover hdisj M).symm
-  let e' : (∐ K) ≅ (⟨S.obj M, (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ :
-      (DQCoh X).FullSubcategory) := (DQCoh X).fullyFaithfulι.preimageIso e
-  intro h
-  apply not_isCompactForCoproducts_sigma K _ (h.of_iso e'.symm)
-  refine hinfinite.mono fun i hi hzero ↦ ?_
-  have : Nonempty (U i).toScheme := hi
-  have hF := IsZero.of_full_of_faithful_of_isZero S (F i) ((DQCoh X).ι.map_isZero hzero)
-  have hM := ((R i).map_isZero hF).of_iso
-    (asIso ((restrictAdjunction (U i).ι).counit.app ((R i).obj M))).symm
-  exact not_isZero_unit (U i).toScheme (hM.of_iso (restrictUnitIso (U i).ι).symm)
 
 open scoped Function in
 /-- A countable disjoint union of spectra of a field has a perfect, noncompact structure sheaf. -/

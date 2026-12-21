@@ -29,7 +29,7 @@ For the identity functor these are the objects compact for coproducts
 triangles. For the inclusion `ι` of a full subcategory that has coproducts, the condition
 concerns the coproducts of the subcategory, whether or not the inclusion preserves them; for a
 full subcategory stable under shifts, an object of the subcategory lies in `compactAlong ι` if and
-only if it is compact for coproducts there (`TauCeti.compactAlong_ι_iff`).
+only if it is compact for coproducts there (`CategoryTheory.ObjectProperty.compactAlong_ι_iff`).
 
 ## Main definitions
 
@@ -41,8 +41,8 @@ only if it is compact for coproducts there (`TauCeti.compactAlong_ι_iff`).
 * `TauCeti.compactAlong_id_iff`: for the identity functor these are the compact objects.
 * `TauCeti.IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape`: if `ι` preserves
   coproducts, then compact objects lie in `TauCeti.compactAlong ι`.
-* `TauCeti.compactAlong_ι_iff`: for the inclusion of a full subcategory stable under shifts, these
-  are the objects compact for coproducts in the subcategory.
+* `CategoryTheory.ObjectProperty.compactAlong_ι_iff`: for the inclusion of a full subcategory
+  stable under shifts, these are the objects compact for coproducts in the subcategory.
 * `TauCeti.compactAlong.instIsTriangulated` and
   `TauCeti.compactAlong.instIsStableUnderRetracts`: they form a triangulated subcategory closed
   under direct summands; `TauCeti.compactAlong.of_distTriang₁`,
@@ -183,8 +183,10 @@ lemma IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape
 
 /-- For the inclusion of a full subcategory stable under shifts, an object of the subcategory lies
 in `TauCeti.compactAlong` exactly when it is compact for the coproducts of the subcategory. -/
-lemma compactAlong_ι_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (P : ObjectProperty T)
-    [P.IsStableUnderShift ℤ] (X : P.FullSubcategory) :
+@[simp]
+lemma _root_.CategoryTheory.ObjectProperty.compactAlong_ι_iff
+    [∀ n : ℤ, (shiftFunctor T n).Additive] (P : ObjectProperty T) [P.IsStableUnderShift ℤ]
+    (X : P.FullSubcategory) :
     compactAlong P.ι X.obj ↔ IsCompactForCoproducts X := by
   refine ⟨fun h ↦ (isCompactForCoproducts_iff_preservesColimitsOfShape X).2 fun J ↦ ?_,
     fun h n J ↦ ?_⟩
