@@ -166,19 +166,6 @@ theorem characters_mulInvariantExp (k : Fin 2) (ξ : GroupLieAlgebra (𝓡 1) Ci
       ContinuousMonoidHom.lieWeight_inv, LinearMap.neg_apply, weights_one_apply,
       ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight]
 
-/-- The generator `circleExpGenerator` of `t ↦ Circle.exp t`, read in `T_1 S¹`. -/
-def generator : GroupLieAlgebra (𝓡 1) Circle :=
-  leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
-    BoundarylessManifold.isInteriorPoint circleExpGenerator
-
-/-- The weight of the identity character takes the value `1` on the generator. -/
-theorem groupLieAlgebraWeight_id_generator :
-    (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) generator = 1 := by
-  simp only [ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight, generator,
-    ← circleLieAlgebraEquiv_symm_one, LinearEquiv.symm_apply_apply,
-    ContinuousMonoidHom.lieWeight_id_circle, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-
 /-- The quadratic moment map `μ(x)(ξ) = ½ ω(ξ_V x, x)` of the circle acting on `(ℂ², ω)` with
 weights `(1, -1)`. -/
 abbrev momentMap : V → Module.Dual ℝ (GroupLieAlgebra (𝓡 1) Circle) :=
@@ -220,8 +207,8 @@ theorem momentMap_eq_zero_iff {x : V} :
     momentMap x = 0 ↔
       weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x = 0 := by
   refine ⟨fun h ↦ ContinuousLinearMap.ext_ring ?_, fun h ↦ LinearMap.ext fun ξ ↦ ?_⟩
-  · rw [← groupLieAlgebraWeight_id_generator, ← momentMap_apply, h, LinearMap.zero_apply,
-      zero_apply]
+  · rw [← ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator, ← momentMap_apply, h,
+      LinearMap.zero_apply, zero_apply]
   · rw [momentMap_apply, h, zero_apply, LinearMap.zero_apply]
 
 /-- A point lies on the zero level exactly when it lies on the zero level of the weight model. -/
@@ -277,38 +264,29 @@ orbit space of the preimage of the coadjoint orbit `{0}`. -/
 abbrev ReducedSpace : Type :=
   orbitRel.Quotient Circle (isEquivariantMomentMap.orbitPreimageSubMulAction 0)
 
-/-- The map `[z₀, z₁] ↦ z₀ z₁` from the reduced space to `ℂ`. -/
-private def reducedSpaceMap : ReducedSpace → ℂ :=
-  Quotient.lift (fun x ↦ oppositeWeightInvariant x) fun _ _ ⟨g, hg⟩ ↦ by
-    rw [← hg, SubMulAction.val_smul, oppositeWeightInvariant_smul]
-
-/-- The map `[z₀, z₁] ↦ z₀ z₁` from the reduced space to `ℂ` is a homeomorphism. -/
-private theorem isHomeomorph_reducedSpaceMap : IsHomeomorph reducedSpaceMap := by
-  -- `z₀ z₁` is a quotient map from the zero level onto `ℂ`, transferred from
-  -- `TauCeti.isQuotientMap_oppositeWeightInvariant_comp_val` along the identification of the two
-  -- zero levels.
-  have hq : IsQuotientMap fun x : isEquivariantMomentMap.orbitPreimageSubMulAction 0 ↦
+/-- `z₀ z₁` is a quotient map from the zero level onto `ℂ`, transferred from
+`TauCeti.isQuotientMap_oppositeWeightInvariant_comp_val` along the identification of the two zero
+levels. -/
+private theorem isQuotientMap_oppositeWeightInvariant_val :
+    IsQuotientMap fun x : isEquivariantMomentMap.orbitPreimageSubMulAction 0 ↦
       oppositeWeightInvariant x :=
-    isQuotientMap_oppositeWeightInvariant_comp_val.comp
-      ((Homeomorph.refl V).subtype fun _ ↦ mem_orbitPreimageSubMulAction_zero_iff).isQuotientMap
-  refine isHomeomorph_iff_isQuotientMap_injective.2
-    ⟨IsQuotientMap.of_comp continuous_quot_mk (continuous_quot_lift _ hq.continuous) hq,
-      fun p q ↦ Quotient.inductionOn₂ p q fun x y h ↦ Quotient.sound ?_⟩
-  obtain ⟨g, hg⟩ := (exists_smul_eq_iff
-    (isEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero.1 y.property)
-    (isEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero.1 x.property)).2 h.symm
-  exact ⟨g, Subtype.ext hg⟩
+  isQuotientMap_oppositeWeightInvariant_comp_val.comp
+    ((Homeomorph.refl V).subtype fun _ ↦ mem_orbitPreimageSubMulAction_zero_iff).isQuotientMap
 
 /-- **The reduced space at the singular value `0` is the plane**: `z₀ z₁` descends to a
 homeomorphism `μ⁻¹(0) / S¹ ≃ₜ ℂ`. -/
 def reducedSpaceHomeomorph : ReducedSpace ≃ₜ ℂ :=
-  isHomeomorph_reducedSpaceMap.homeomorph
+  isQuotientMap_oppositeWeightInvariant_val.orbitRelQuotientHomeomorph (G := Circle) fun x y ↦ by
+    rw [eq_comm, ← exists_smul_eq_iff
+      (isEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero.1 y.property)
+      (isEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero.1 x.property), mem_orbit_iff]
+    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g, Subtype.ext hg⟩, fun ⟨g, hg⟩ ↦ ⟨g, congrArg Subtype.val hg⟩⟩
 
 /-- The homeomorphism sends the orbit of `x` to `z₀ z₁`. -/
 @[simp]
 theorem reducedSpaceHomeomorph_mk (x : isEquivariantMomentMap.orbitPreimageSubMulAction 0) :
-    reducedSpaceHomeomorph (Quotient.mk _ x) = oppositeWeightInvariant x := by
-  simp [reducedSpaceHomeomorph, IsHomeomorph.homeomorph_apply, reducedSpaceMap]
+    reducedSpaceHomeomorph (Quotient.mk _ x) = oppositeWeightInvariant x :=
+  IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ x
 
 /-- On the zero level, `z₀ z₁` vanishes exactly at the origin. -/
 private theorem oppositeWeightInvariant_val_eq_zero_iff
