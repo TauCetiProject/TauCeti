@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
-import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
@@ -28,8 +28,9 @@ adjoint of `L` for the inner product of forms, and the pointwise Lefschetz algeb
 `k < n`. Neither the closedness of `ω` nor the integrability of `J` is used.
 
 The one analytic point is the smoothness of `Λ α`. Near a point, for the chart frame `Fᵢ` and its
-metric-dual frame `Dᵢ`, `Λ α = (1/2) ∑ᵢ ι_{J Dᵢ} ι_{Fᵢ} α`, by the basis formula
-`TauCeti.AlmostComplexStructure.formDualLefschetz_eq_sum_dualBasis`: a finite sum of interior
+metric-dual frame `Dᵢ`, `Λ α = (1/2) ∑ᵢ ι_{J Dᵢ} ι_{Fᵢ} α`, since `Λ α` is half the metric trace
+of `(a, c) ↦ ι_{J c} ι_a α`
+(`TauCeti.AlmostComplexStructure.formDualLefschetz_eq_smul_metricTrace`): a finite sum of interior
 products of a smooth form with smooth vector fields.
 
 Their complexifications `TauCeti.SmoothForm.complexifyLinearMap (J.lefschetz hJ k)` and
@@ -45,7 +46,6 @@ projections.
 
 ## Main results
 
-* `TauCeti.AlmostComplexStructure.formDualLefschetz_eq_sum_dualBasis`: `Λ` in an arbitrary basis.
 * `TauCeti.SmoothAlmostComplexStructure.isSmoothForm_formDualLefschetz`: smoothness of `Λ α`.
 * `TauCeti.SmoothAlmostComplexStructure.lefschetz_apply_val`,
   `TauCeti.SmoothAlmostComplexStructure.dualLefschetz_apply_val`: the pointwise operators.
@@ -70,30 +70,6 @@ open Bundle Module
 open scoped Manifold ContDiff RealInnerProductSpace
 
 namespace TauCeti
-
-namespace AlmostComplexStructure
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  (J : AlmostComplexStructure V)
-
-/-- **`Λ` in an arbitrary basis**: `Λ α = (1/2) ∑ᵢ ι_{J bᵢ'} ι_{bᵢ} α` for every basis `b` of
-`V`, where `b'` is its dual basis for the inner product and `ι_u` is the interior product by `u`.
-For an orthonormal basis `b' = b`, and this is
-`TauCeti.AlmostComplexStructure.formDualLefschetz_eq_sum`. -/
-theorem formDualLefschetz_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι ℝ V) (k : ℕ) (α : V [⋀^Fin (k + 2)]→L[ℝ] ℝ) :
-    J.formDualLefschetz k α = (2⁻¹ : ℝ) • ∑ i, (α.curryLeft (b i)).curryLeft
-      (J (LinearMap.BilinForm.dualBasis (innerₗ V) TauCeti.nondegenerate_inner b i)) := by
-  -- Both sums are the metric trace of the bilinear map `(a, c) ↦ ι_{J c} ι_a α`.
-  let B : LinearMap.BilinMap ℝ V (V [⋀^Fin k]→L[ℝ] ℝ) :=
-    LinearMap.mk₂ ℝ (fun a c ↦ (α.curryLeft a).curryLeft (J c))
-      (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
-  have h := (LinearMap.BilinMap.metricTrace_eq_sum B (stdOrthonormalBasis ℝ V)).symm.trans
-    (LinearMap.BilinMap.metricTrace_eq_sum_dualBasis B b)
-  rw [J.formDualLefschetz_eq_sum (stdOrthonormalBasis ℝ V)]
-  exact congrArg ((2⁻¹ : ℝ) • ·) h
-
-end AlmostComplexStructure
 
 namespace SmoothAlmostComplexStructure
 
@@ -126,8 +102,7 @@ theorem lefschetz_apply_val (J : SmoothAlmostComplexStructure I M)
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (k : ℕ)
     (α : SmoothForm I M ℝ k) (x : M) :
     (J.lefschetz hJ k α).val x = (J.almostComplexStructureAt x).formLefschetz k (α.val x) := by
-  rw [lefschetz_apply, SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-    AlmostComplexStructure.formLefschetz_apply, ContinuousAlternatingMap.wedge_def,
+  rw [lefschetz_apply, SmoothForm.coe_wedge_apply, AlmostComplexStructure.formLefschetz_apply,
     kahlerTwoForm_apply]
 
 /-! ### The dual Lefschetz operator -/
@@ -155,19 +130,18 @@ theorem isSmoothForm_formDualLefschetz (J : SmoothAlmostComplexStructure I M) {k
         (Riemannian.Tensor.contMDiffAt_chartLocalFrame (I := I) (n := ∞) x i) (α.contMDiff x))
   refine ((ContMDiffAt.sum_section (s := Finset.univ) fun i _ ↦ hterm i).const_smul_section
     (a := (2⁻¹ : ℝ))).congr_of_eventuallyEq ?_
-  -- On the base set, these are `Λ α` written in the basis of the chart frame.
-  filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds hx] with y hy
-  have hF (i) : (trivializationAt E (TangentSpace I) x).basisAt (Module.finBasis ℝ E) hy i =
-      Riemannian.Tensor.chartLocalFrame (I := I) x i y := by
-    rw [Riemannian.Tensor.chartLocalFrame_eq_symmL, Manifold.basisAt_apply]
+  -- On the chart domain, `Λ α` is half the metric trace of `(a, c) ↦ ι_{J c} ι_a α`.
+  filter_upwards [Riemannian.Tensor.eventually_metricTrace_eq_sum_chartDualFrame (I := I) x
+    (mem_chart_source H x) (N := fun _ ↦ E [⋀^Fin k]→L[ℝ] ℝ)
+    fun y ↦ (J.almostComplexStructureAt y).formDualLefschetzBilin k (α.val y)] with y hy
   refine congrArg (TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ) y) ?_
-  rw [AlmostComplexStructure.formDualLefschetz_eq_sum_dualBasis _
-    ((trivializationAt E (TangentSpace I) x).basisAt (Module.finBasis ℝ E) hy)]
-  simp only [hF, Riemannian.Tensor.dualBasis_basisAt_eq_chartDualFrame x hy,
-    almostComplexStructureAt_apply, RoughForm.interior_apply_eq_curryLeft, Pi.smul_apply]
-  -- The two sides differ only in reading the forms on `TangentSpace I y` or on the model space
-  -- `E`, which are the same space (as in `RoughForm.interior_apply_eq_curryLeft`).
-  rfl
+  rw [(J.almostComplexStructureAt y).formDualLefschetz_eq_smul_metricTrace k (α.val y)]
+  refine (congrArg ((2⁻¹ : ℝ) • ·) hy).trans ?_
+  simp only [Pi.smul_apply]
+  refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [RoughForm.interior_apply_eq_curryLeft, RoughForm.interior_apply_eq_curryLeft]
+  exact (AlmostComplexStructure.formDualLefschetzBilin_apply _ k _ _ _).trans
+    (by rw [almostComplexStructureAt_apply]; rfl)
 
 /-- The **dual Lefschetz operator** `Λ` on smooth real forms, from `(k + 2)`-forms to `k`-forms: at
 each point it is the dual Lefschetz operator of the tangent space, the adjoint of the Lefschetz
