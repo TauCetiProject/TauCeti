@@ -101,7 +101,7 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
       (Set.mem_singleton_iff.mp (hcl.closure_eq ▸ (hspec.map c.continuous).mem_closure)).symm
     have hpm : (⟨𝔭, inferInstance⟩ : Spec (.of B)) = ⟨𝔪, h𝔪.isPrime⟩ :=
       chart.isOpenEmbedding.injective
-        (P.injective_blowupMap_fromSpecStalk y heq)
+        ((P.blowupMap ψ).isEmbedding.injective heq)
     have hp_eq : 𝔭 = 𝔪 :=
       congrArg PrimeSpectrum.asIdeal hpm
     exact h𝔭_nmax (show 𝔭.IsMaximal from hp_eq.symm ▸ h𝔪)

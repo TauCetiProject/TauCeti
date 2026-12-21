@@ -45,7 +45,7 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 
 * `TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_residue_notMem_range`: a cotangent
   independence criterion for the image of the source maximal ideal to generate the maximal
-  ideal of a regular local surface ring.
+  ideal of a Noetherian local ring with two-dimensional cotangent space.
 
 * `TauCeti.IsRegularLocalRing.isRegular_of_span_pair_eq_maximalIdeal`: a pair generating the
   maximal ideal of a two-dimensional regular local ring is a regular sequence.
@@ -202,12 +202,13 @@ end TauCeti.IsRegularLocalRing
 namespace TauCeti.IsRegularLocalRing
 
 /-- If `a, g ∈ 𝔪_A`, `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
-with `B` regular local of dimension two and `residue V t ∉ Set.range (ResidueField.map ψ)`, then
-the image of `𝔪_A` under `φ` generates `𝔪_B`. -/
+with `residue V t ∉ Set.range (ResidueField.map ψ)`, then the image of `𝔪_A` under `φ`
+generates `𝔪_B` when `B` is Noetherian with two-dimensional cotangent space. -/
 theorem map_maximalIdeal_eq_of_residue_notMem_range
     {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
-    [IsLocalRing A] [IsRegularLocalRing B] [IsLocalRing V]
-    (hdim : ringKrullDim B = 2) (φ : A →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
+    [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing B] [IsLocalRing V]
+    (hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2)
+    (φ : A →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     {a g : A} (ha : a ∈ maximalIdeal A) (hg : g ∈ maximalIdeal A) {t : V}
     (ha0 : ψ (φ a) ≠ 0)
     (hspanV : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
@@ -221,10 +222,7 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
   have hli : LinearIndependent (ResidueField B) v :=
     TauCeti.IsLocalRing.linearIndependent_toCotangent_of_residue_notMem_range ψ (φ a) (φ g)
       haB hgB ha0 hspanV hrel ht
-  have hfin : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
-    rw [← IsLocalRing.spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
-    exact TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_eq_two hdim
-  have hspan := hli.span_eq_top_of_card_eq_finrank (by simp [hfin])
+  have hspan := hli.span_eq_top_of_card_eq_finrank (by simp [hB])
   let x : Fin 2 → B := ![φ a, φ g]
   have hx : ∀ i, x i ∈ maximalIdeal B := by
     intro i
@@ -242,14 +240,14 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
   rw [← hspan, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   exact ⟨Ideal.mem_map_of_mem φ ha, Ideal.mem_map_of_mem φ hg⟩
 
-/-- Suppose `B` is regular local of dimension two, `κ(B)` is algebraic over `κ(R)`, and `V` is
-a local ring that is not a field. If `a, g ∈ 𝔪_R`, the image of `a` generates `𝔪_V`,
-and the images satisfy `ψ (φ g) = t * ψ (φ a)` with residue of `t` transcendental over `κ(R)`,
-then the images of `𝔪_R` under `φ` generate `𝔪_B`. -/
+/-- Suppose `B` is a Noetherian local ring with two-dimensional cotangent space, `κ(B)` is
+algebraic over `κ(R)`, and `V` is a local ring that is not a field. If `a, g ∈ 𝔪_R`, the image
+of `a` generates `𝔪_V`, and the images satisfy `ψ (φ g) = t * ψ (φ a)` with residue of `t`
+transcendental over `κ(R)`, then the images of `𝔪_R` under `φ` generate `𝔪_B`. -/
 theorem map_maximalIdeal_eq_of_transcendental_ratio
     {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
-    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V]
-    (hdimB : ringKrullDim B = 2) (hV : ¬ IsField V)
+    [IsLocalRing R] [IsLocalRing B] [IsNoetherianRing B] [IsLocalRing V]
+    (hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2) (hV : ¬ IsField V)
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     (halg : letI := (ResidueField.map φ).toAlgebra
       Algebra.IsAlgebraic (ResidueField R) (ResidueField B))
@@ -265,6 +263,6 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
   have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hV <|
     IsLocalRing.isField_iff_maximalIdeal_eq.mpr (by rw [← hspan, h0]; simp)
   exact TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_residue_notMem_range
-    hdimB φ ψ ha hg ha0 hspan hrel ht
+    hB φ ψ ha hg ha0 hspan hrel ht
 
 end TauCeti.IsRegularLocalRing

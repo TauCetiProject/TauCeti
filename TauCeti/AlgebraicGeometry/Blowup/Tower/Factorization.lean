@@ -110,8 +110,11 @@ private theorem map_maximalIdeal_eq_of_chart_ratio
     Algebra.IsAlgebraic.of_finite _ _
   have ha : a ∈ maximalIdeal R := hgen ▸ Ideal.subset_span (Set.mem_insert _ _)
   have hg : g ∈ maximalIdeal R := hgen ▸ Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+  have hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
+    rw [← IsLocalRing.spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
+    exact TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_eq_two hdimB
   exact TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
-    hdimB hV φ ψ halg ha hg hspan hrel' htrans'
+    hB hV φ ψ halg ha hg hspan hrel' htrans'
 
 open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto

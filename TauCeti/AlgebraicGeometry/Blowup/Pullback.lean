@@ -268,13 +268,10 @@ theorem isPullback_blowupMapOfEq_of_flat {J : X'.IdealSheafData} (h : J = I.coma
     IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase :=
   I.isPullback_blowupMapOfEq_of_isIso h
 
-/-- The blowup over a local spectrum embeds into the original blowup by flat base change. -/
-theorem injective_blowupMap_fromSpecStalk {Y : Scheme.{u}} (P : Y.IdealSheafData) (y : Y) :
-    Function.Injective (P.blowupMap (Y.fromSpecStalk y)) := by
-  have : IsPreimmersion (P.blowupMap (Y.fromSpecStalk y)) :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P.isPullback_blowupMap_of_flat (Y.fromSpecStalk y)) inferInstance
-  exact (P.blowupMap (Y.fromSpecStalk y)).isEmbedding.injective
+/-- The map of blowups over a flat preimmersion is a preimmersion. -/
+instance isPreimmersion_blowupMap [IsPreimmersion g] : IsPreimmersion (I.blowupMap g) :=
+  MorphismProperty.IsStableUnderBaseChange.of_isPullback
+    (I.isPullback_blowupMap_of_flat g) inferInstance
 
 end Flat
 
