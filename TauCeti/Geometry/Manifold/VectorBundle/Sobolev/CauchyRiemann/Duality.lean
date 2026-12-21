@@ -43,6 +43,10 @@ smooth metric connection.
   `L²`-orthogonal to every smooth `(0,1)`-form `η` with `D* η = 0`
   (`TauCeti.IsRealCauchyRiemannOperator.mem_range_sobolevL_iff`): the range is closed, so it is
   cut out by the functionals vanishing on it.
+* *Adding forms to the range.* For `1 < p`, the range of `D` and a set `T` of `(0,1)`-forms span
+  all `(0,1)`-forms as soon as no nonzero smooth `η` with `D* η = 0` is `L²`-orthogonal to `T`
+  (`TauCeti.IsRealCauchyRiemannOperator.range_sobolevL_sup_span_eq_top`), the closing step of the
+  surjectivity of universal operators in transversality arguments.
 * *The cokernel.* The pairing identifies the smooth `(0,1)`-forms `η` with `D* η = 0`
   (`TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`) with the annihilator of the range, the
   kernel of the transpose of `D`
@@ -83,6 +87,8 @@ smooth section `ξ`, so `D* η = 0`
 * `TauCeti.IsRealCauchyRiemannOperator.annihilator_iff_exists_zeroOneHilbertSchmidtL_eq`: the
   annihilators of the range are exactly these pairings.
 * `TauCeti.IsRealCauchyRiemannOperator.mem_range_sobolevL_iff`: McDuff–Salamon's duality (C.1.3).
+* `TauCeti.IsRealCauchyRiemannOperator.range_sobolevL_sup_span_eq_top`: the range and a set of
+  forms span everything if no nonzero smooth solution of `D* η = 0` is orthogonal to the set.
 * `TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjointEquivKerPrecomp`: the kernel of `D*` is the
   kernel of the transpose of `D`.
 * `TauCeti.IsRealCauchyRiemannOperator.finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint`,
@@ -96,7 +102,8 @@ smooth section `ξ`, so `D* η = 0`
 ## References
 
 * D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
-  Appendix C.1, the duality (C.1.3), and Theorem C.2.3.
+  Appendix C.1, the duality (C.1.3), and Theorem C.2.3; Section 3.2, the proof of
+  Proposition 3.2.1.
 -/
 
 public section
@@ -586,6 +593,40 @@ theorem mem_range_sobolevL_iff
   obtain ⟨η, hη, hη01, hDη, rfl⟩ := exists_zeroOneHilbertSchmidtL_eq_of_annihilator A hD hDs cov
     hp_top hcov hJ hV Λ fun w ↦ hΛ _ (LinearMap.mem_range_self _ w)
   exact h η hη hη01 hDη
+
+variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
+/-- **Adding forms to the range of `D`.** For compatible metrics, a smooth metric connection, the
+Riemannian volume and `1 < p < ∞`, the range of `D : W^{1,p}(M, V) → Lᵖ(M, Λ^{0,1} ⊗ V)` and a set
+`T` of `Lᵖ` `(0,1)`-forms span all `Lᵖ` `(0,1)`-forms as soon as the only smooth `(0,1)`-form `η`
+with `D* η = 0` that is `L²`-orthogonal to every element of `T` is `η = 0`. This is the closing step
+of McDuff–Salamon's proof of Proposition 3.2.1. -/
+theorem range_sobolevL_sup_span_eq_top {T : Set (zeroOneSobolevSections A volume p 0)}
+    (h : ∀ (η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x)
+      (hη : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ fun x ↦
+        TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x)),
+      (∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) →
+        (∀ x, hD.formalAdjoint cov η x = 0) →
+          (∀ w ∈ T, zeroOneHilbertSchmidtL A volume p 0 isPositiveDensityMeasure_riemannianVolume η
+            hη.continuous w = 0) → η = 0) :
+    (hD.sobolevL A hDs volume p).range ⊔ Submodule.span ℝ T = ⊤ := by
+  -- The sum contains the closed range, of finite codimension, so it is closed, and it is
+  -- everything once every continuous functional annihilating it vanishes.
+  have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
+  have hc : IsClosed (((hD.sobolevL A hDs volume p).range ⊔ Submodule.span ℝ T :
+      Submodule ℝ (zeroOneSobolevSections A volume p 0)) :
+        Set (zeroOneSobolevSections A volume p 0)) :=
+    Submodule.isClosed_mono_of_finiteDimensional_quotient
+      (isClosed_range_sobolevL A hD hDs hp hp_top) le_sup_left
+  rw [← hc.submodule_topologicalClosure_eq, Submodule.eq_top_iff']
+  refine fun y ↦ (Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero _ y).2 fun Λ hΛ ↦ ?_
+  -- `Λ` is the pairing with a smooth solution `η` of `D* η = 0`, orthogonal to `T`, so `η = 0`.
+  obtain ⟨η, hη, hη01, hDη, rfl⟩ := exists_zeroOneHilbertSchmidtL_eq_of_annihilator A hD hDs cov
+    hp_top hcov hJ hV Λ fun w ↦ hΛ _ (Submodule.mem_sup_left (LinearMap.mem_range_self _ w))
+  obtain rfl := h η hη hη01 hDη fun w hw ↦
+    hΛ w (Submodule.mem_sup_right (Submodule.subset_span hw))
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (y : SobolevSection A.tangentHom volume p 0)
+  rw [zeroOneHilbertSchmidtL_apply _ _ fun i ↦ (ae_image_tangentHom_iff A volume i).1 (hθ i)]
+  simp
 
 /-- **`dim coker D = dim ker D*`** (McDuff–Salamon, (C.1.3), on a closed surface). For compatible
 metrics, a smooth metric connection, the Riemannian volume and `1 < p < ∞`, the cokernel of

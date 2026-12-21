@@ -21,7 +21,9 @@ For square-integrable real functions `f` and `g`,
 (`TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq`). Mathlib states Hölder's inequality
 for real integrals with real exponents and roots
 (`MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg`); this is the squared form for `p = q = 2`,
-without roots or sign conditions, as it is used in energy estimates.
+without roots or sign conditions, as it is used in energy estimates. Applied to `u²` and `v²`,
+the Cauchy–Schwarz inequality gives the fourth-moment form `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`
+(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`).
 
 Against the constant function `1` it gives the set-integral form
 `(∫ x in S, f x ∂μ)² ≤ μ(S) ∫ x in S, f x² ∂μ` on a set of finite measure
@@ -63,6 +65,52 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {α : Type*} [MeasurableS
         pow_le_pow_left₀ (integral_nonneg fun x ↦ by positivity) h 2
     _ = (∫ x, f x ^ 2 ∂μ) * ∫ x, g x ^ 2 ∂μ := by
         rw [mul_pow, Real.sq_sqrt hF, Real.sq_sqrt hG]
+
+/-- **The Cauchy–Schwarz inequality for products of squares**,
+`∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`, for real functions with integrable fourth powers. -/
+theorem integral_sq_mul_sq_le_sqrt_mul_sqrt {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {u v : α → ℝ} (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v μ)
+    (hu4 : Integrable (fun x ↦ u x ^ 4) μ) (hv4 : Integrable (fun x ↦ v x ^ 4) μ) :
+    ∫ x, u x ^ 2 * v x ^ 2 ∂μ ≤ √(∫ x, u x ^ 4 ∂μ) * √(∫ x, v x ^ 4 ∂μ) := by
+  have h := sq_integral_mul_le_integral_sq_mul_integral_sq
+    ((memLp_two_iff_integrable_sq (f := fun x ↦ u x ^ 2) (by fun_prop)).2
+      (by simpa only [← pow_mul] using hu4))
+    ((memLp_two_iff_integrable_sq (f := fun x ↦ v x ^ 2) (by fun_prop)).2
+      (by simpa only [← pow_mul] using hv4))
+  simp only [← pow_mul] at h
+  rw [← Real.sqrt_mul (integral_nonneg fun x ↦ by positivity)]
+  exact (le_abs_self _).trans (Real.abs_le_sqrt h)
+
+/-- If `v` is almost everywhere strongly measurable and `w` is positive almost everywhere,
+integrability of `w * v²` and `w⁻¹` implies integrability of `v`. The square of the integral of `v`
+is at most the product of the integrals of `w * v²` and `w⁻¹`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted
+    {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {v w : α → ℝ} (hv : AEStronglyMeasurable v μ)
+    (hpos : ∀ᵐ x ∂μ, 0 < w x) (hE : Integrable (fun x ↦ w x * v x ^ 2) μ)
+    (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
+    Integrable v μ ∧ (∫ x, v x ∂μ) ^ 2 ≤ (∫ x, w x * v x ^ 2 ∂μ) * ∫ x, (w x)⁻¹ ∂μ := by
+  let f (x : α) := Real.sqrt (w x) * v x
+  let g (x : α) := (Real.sqrt (w x))⁻¹
+  have hw : AEMeasurable w μ := aemeasurable_inv_iff.mp hinv.aemeasurable
+  have hf_sq : (fun x ↦ f x ^ 2) =ᵐ[μ] fun x ↦ w x * v x ^ 2 := by
+    filter_upwards [hpos] with x hx
+    simp [f, mul_pow, Real.sq_sqrt hx.le]
+  have hg_sq : (fun x ↦ g x ^ 2) =ᵐ[μ] fun x ↦ (w x)⁻¹ := by
+    filter_upwards [hpos] with x hx
+    simp [g, inv_pow, Real.sq_sqrt hx.le]
+  have hfg : (fun x ↦ f x * g x) =ᵐ[μ] v := by
+    filter_upwards [hpos] with x hx
+    dsimp [f, g]
+    rw [mul_right_comm, mul_inv_cancel₀ (Real.sqrt_pos.2 hx).ne', one_mul]
+  have hroot := hw.sqrt
+  have hf₂ : MemLp f 2 μ := (memLp_two_iff_integrable_sq
+    (hroot.aestronglyMeasurable.mul hv)).2 (hE.congr hf_sq.symm)
+  have hg₂ : MemLp g 2 μ := (memLp_two_iff_integrable_sq hroot.inv.aestronglyMeasurable).2
+    (hinv.congr hg_sq.symm)
+  refine ⟨(hf₂.integrable_mul hg₂).congr hfg, ?_⟩
+  simpa only [integral_congr_ae hfg, integral_congr_ae hf_sq, integral_congr_ae hg_sq]
+    using sq_integral_mul_le_integral_sq_mul_integral_sq hf₂ hg₂
 
 /-- Cauchy--Schwarz for a real-valued set integral over a set of finite measure, in squared form.
 Only `f²` needs to be integrable on `S`. -/

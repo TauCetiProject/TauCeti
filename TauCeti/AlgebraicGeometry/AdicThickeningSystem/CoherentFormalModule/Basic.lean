@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
-public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
+public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -38,7 +39,9 @@ coherent formal modules on `X.formalCompletion I`, sends `M` to the system of it
 `M` along the closed immersions `V(I ^ (n + 1)) ⟶ X`; it is additive, and restricts to finite
 locally free sheaves as `Scheme.formalCompletion.finiteLocallyFreeCompletionFunctor X I`. Finite
 presentation is the condition preserved by pullback along arbitrary morphisms of schemes, which is
-why the levels are required to be finitely presented rather than merely coherent.
+why the levels are required to be finitely presented rather than merely coherent. Completion
+commutes with base change: for `f : X ⟶ Y` mapping `V(I)` into `V(J)`, pulling back the completion
+of `M` along `X/V(I) ⟶ Y/V(J)` gives the completion of `f^* M`.
 
 Coherent formal modules pull back along morphisms `g : 𝔛 ⟶ 𝔜` of adic thickening systems, level by
 level, compatibly with composition of morphisms; along an isomorphism `g` this is an equivalence of
@@ -74,18 +77,25 @@ described by finite modules over the completed ring (Stacks, Lemmas 30.23.1 and 
   finitely presented `𝒪_X`-modules to coherent formal modules on the formal completion.
 * `AlgebraicGeometry.Scheme.formalCompletion.finiteLocallyFreeCompletionFunctor`: its restriction
   to `FiniteLocallyFreeSheaf X`.
+* `AlgebraicGeometry.Scheme.formalCompletion.completionFunctorCompPullbackIso`: completion commutes
+  with base change along a morphism `f : X ⟶ Y` mapping `V(I)` into `V(J)`.
 
 ## Main results
 
 * `CoherentFormalModule.isIso_iff_of_isOpenCover_opensRange`: a morphism of coherent formal
   modules is an isomorphism if and only if its pullbacks along a family of morphisms of adic
   thickening systems that are levelwise open covers are.
+* `CoherentFormalModule.jointlyFaithful_pullback_of_isOpenCover_opensRange`: pullbacks along such a
+  family are jointly faithful, so they also jointly reflect monomorphisms.
 * `AlgebraicGeometry.Scheme.formalCompletion.hom_ext_of_isFiniteLocallyFree`: under faithfulness of
   `finiteLocallyFreeCompletionFunctor X I`, morphisms of finite locally free `𝒪_X`-modules are
   determined by their pullbacks to all levels of `X.formalCompletion I`.
 * `AlgebraicGeometry.Scheme.formalCompletion.isIso_iff_of_isOpenCover`: a morphism of coherent
   formal modules on `X/V(I)` is an isomorphism if and only if its restrictions to the formal
   completions of the members of an open cover of `X` are.
+* `AlgebraicGeometry.Scheme.formalCompletion.jointlyFaithful_pullback_map_of_isOpenCover`: two
+  morphisms of coherent formal modules on `X/V(I)` agree if their restrictions to the formal
+  completions of the members of an open cover of `X` agree.
 
 ## References
 
@@ -149,6 +159,13 @@ theorem id_app (M : CoherentFormalModule 𝔛) (n : ℕ) : (𝟙 M : M ⟶ M).ap
 theorem comp_app {M N P : CoherentFormalModule 𝔛} (f : M ⟶ N) (g : N ⟶ P) (n : ℕ) :
     (f ≫ g).app n = f.app n ≫ g.app n :=
   (rfl)
+
+/-- The components of an `eqToHom` between coherent formal modules are `eqToHom`s. -/
+@[simp]
+theorem eqToHom_app {M N : CoherentFormalModule 𝔛} (e : M = N) (n : ℕ) :
+    (eqToHom e).app n = eqToHom (by rw [e]) := by
+  subst e
+  rfl
 
 /-- The inverse of a reduction isomorphism is compatible with the components of a morphism. -/
 @[reassoc (attr := simp)]
@@ -541,6 +558,19 @@ theorem isIso_iff_of_isOpenCover_opensRange {ι : Type*} {𝔘 : ι → AdicThic
   rw [← pullback_map_app]
   exact (isIso_iff_forall_isIso_app _).mp (h i) n
 
+/-- **Pullbacks along a levelwise open cover are jointly faithful.** Let `g i : 𝔘 i ⟶ 𝔛` be
+morphisms of adic thickening systems such that at every level `n` the components `(g i).app n` are
+open immersions whose images cover `𝔛.X n`. Then two morphisms of coherent formal modules on `𝔛`
+agree as soon as their pullbacks along all `g i` agree; in particular a morphism is a monomorphism
+as soon as all its pullbacks are (`JointlyFaithful.jointlyReflectMonomorphisms`). -/
+theorem jointlyFaithful_pullback_of_isOpenCover_opensRange {ι : Type*}
+    {𝔘 : ι → AdicThickeningSystem.{u}} (g : ∀ i, 𝔘 i ⟶ 𝔛) [∀ i n, IsOpenImmersion ((g i).app n)]
+    (hg : ∀ n, TopologicalSpace.IsOpenCover fun i ↦ ((g i).app n).opensRange) :
+    JointlyFaithful fun i ↦ pullback (g i) where
+  map_injective h := hom_ext fun n ↦
+    (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange _ (hg n)).map_injective
+      fun i ↦ by rw [← pullback_map_app, ← pullback_map_app, h i]
+
 section IsIso
 
 variable (g : 𝔛 ⟶ 𝔜) [IsIso g]
@@ -687,6 +717,42 @@ theorem completionFunctor_map_app {M N : FinitelyPresentedSheaf X} (φ : M ⟶ N
 instance completionFunctor_additive : (completionFunctor X I).Additive where
   map_add := CoherentFormalModule.hom_ext fun _ ↦ (Modules.pullback _).map_add
 
+section BaseChange
+
+variable {X I} {Y : Scheme.{u}} {J : Y.IdealSheafData}
+
+/-- **Completion commutes with base change.** For a morphism `f : X ⟶ Y` mapping `V(I)` into
+`V(J)`, the pullback of the completion of a finitely presented `𝒪_Y`-module `M` along the induced
+morphism `X/V(I) ⟶ Y/V(J)` of formal completions is the completion of `f^* M`: at level `n`, both
+are pullbacks of `M` along `V(I ^ (n + 1)) ⟶ X ⟶ Y`. -/
+noncomputable def completionFunctorCompPullbackIso (f : X ⟶ Y) (hf : J.comap f ≤ I) :
+    completionFunctor Y J ⋙ CoherentFormalModule.pullback (map f hf) ≅
+      FinitelyPresentedSheaf.pullback f ⋙ completionFunctor X I :=
+  NatIso.ofComponents
+    (fun M ↦ CoherentFormalModule.isoMk
+      (fun n ↦ (Modules.pullbackCompIsoOfCommSq ⟨map_app_toScheme f hf n⟩).app M.obj)
+      (fun n ↦ Modules.pullback_map_pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp_hom_app f
+        (ι_toScheme X I n) (ι_toScheme Y J n) ⟨(map f hf).naturality n⟩
+        ⟨map_app_toScheme f hf (n + 1)⟩ ⟨map_app_toScheme f hf n⟩ M.obj))
+    (fun φ ↦ CoherentFormalModule.hom_ext fun n ↦
+      (Modules.pullbackCompIsoOfCommSq ⟨map_app_toScheme f hf n⟩).hom.naturality φ.hom)
+
+@[simp]
+theorem completionFunctorCompPullbackIso_hom_app_app (f : X ⟶ Y) (hf : J.comap f ≤ I)
+    (M : FinitelyPresentedSheaf Y) (n : ℕ) :
+    ((completionFunctorCompPullbackIso f hf).hom.app M).app n =
+      (Modules.pullbackCompIsoOfCommSq ⟨map_app_toScheme f hf n⟩).hom.app M.obj :=
+  (rfl)
+
+@[simp]
+theorem completionFunctorCompPullbackIso_inv_app_app (f : X ⟶ Y) (hf : J.comap f ≤ I)
+    (M : FinitelyPresentedSheaf Y) (n : ℕ) :
+    ((completionFunctorCompPullbackIso f hf).inv.app M).app n =
+      (Modules.pullbackCompIsoOfCommSq ⟨map_app_toScheme f hf n⟩).inv.app M.obj :=
+  (rfl)
+
+end BaseChange
+
 /-- The restriction of `completionFunctor X I` to finite locally free sheaves on `X`, sending `E`
 to the coherent formal module `(E / I ^ (n + 1) E)ₙ` on `X.formalCompletion I`. Because this is an
 abbreviation for `FiniteLocallyFreeSheaf.toFinitelyPresented X ⋙ completionFunctor X I`, `Full`
@@ -726,5 +792,17 @@ theorem isIso_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
   CoherentFormalModule.isIso_iff_of_isOpenCover_opensRange _ (fun n ↦ by
     simp only [opensRange_map_app, Scheme.Opens.opensRange_ι]
     exact hU.comap (toScheme X I n).base.hom) φ
+
+/-- **Morphisms of coherent formal modules on a formal completion are determined locally on the
+scheme.** For an open cover `U` of `X`, two morphisms of coherent formal modules on `X/V(I)` agree
+as soon as their restrictions to the formal completions `U i/V(I|_{U i})` agree; in particular a
+morphism is a monomorphism as soon as all its restrictions are. -/
+theorem jointlyFaithful_pullback_map_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
+    (hU : TopologicalSpace.IsOpenCover U) :
+    JointlyFaithful fun i ↦
+      CoherentFormalModule.pullback (map (I := I.comap (U i).ι) (U i).ι le_rfl) :=
+  CoherentFormalModule.jointlyFaithful_pullback_of_isOpenCover_opensRange _ fun n ↦ by
+    simp only [opensRange_map_app, Scheme.Opens.opensRange_ι]
+    exact hU.comap (toScheme X I n).base.hom
 
 end AlgebraicGeometry.Scheme.formalCompletion

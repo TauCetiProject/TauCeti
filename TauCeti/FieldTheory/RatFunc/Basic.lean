@@ -17,6 +17,11 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 
 ## Main results
 
+* `TauCeti.RatFunc.algebraMap_comp_eq_aeval`: polynomial composition in `K(X)` is evaluation.
+* `TauCeti.RatFunc.natDegree_eq_zero_of_algebraMap_eq_C`: a polynomial whose image in `K(X)`
+  is constant has natural degree zero.
+* `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
+  `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
 * `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
   `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
@@ -38,7 +43,33 @@ namespace TauCeti.RatFunc
 
 open _root_.RatFunc
 
+/-- A rational function that is not constant is linearly independent of `1` over the constants. -/
+theorem eq_zero_and_eq_zero_of_C_eq_mul_C {F : Type*} [Field F] {g : RatFunc F}
+    (hg : ¬∃ c, g = C c) {a b : F}
+    (h : C a = g * C b) : a = 0 ∧ b = 0 := by
+  have hb : b = 0 := by
+    by_contra hb
+    exact hg ⟨a / b, by rw [map_div₀, h, mul_div_cancel_right₀ _ ((_root_.map_ne_zero C).mpr hb)]⟩
+  simpa [hb] using h
+
 variable {K : Type*} [CommRing K] [IsDomain K]
+
+section
+
+open Polynomial hiding C X
+
+/-- The image of `g ∘ f` in `K(X)` is the value of `g` at the image of `f`. -/
+theorem algebraMap_comp_eq_aeval (g f : K[X]) :
+    algebraMap K[X] (RatFunc K) (g.comp f) = aeval (algebraMap K[X] (RatFunc K) f) g := by
+  rw [aeval_algebraMap_apply, comp_eq_aeval]
+
+/-- A polynomial that is constant as a rational function has degree `0`. -/
+theorem natDegree_eq_zero_of_algebraMap_eq_C {p : K[X]} {c : K}
+    (h : algebraMap K[X] (RatFunc K) p = C c) : p.natDegree = 0 := by
+  rw [← algebraMap_C, (algebraMap_injective K).eq_iff] at h
+  rw [h, natDegree_C]
+
+end
 
 /-- `X - a` is a nonzero element of `K(X)`. -/
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by

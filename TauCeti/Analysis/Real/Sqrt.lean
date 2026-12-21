@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Order.Filter.AtTopBot.Archimedean
@@ -27,10 +28,11 @@ for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
 `√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. For `0 ≤ a`, a power of `a`
 is an even power of `√a`: `a ^ p = √a ^ (2p)`. Powers of `(√a)⁻¹` absorb integer powers of `a`:
 `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the normalisation that
-leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For `0 ≤ x` the square root
-commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound in `√(q ^ n)` over a
-degree-`n` field extension into one in `√q ^ n`. The fourth power of the iterated square root is
-the identity, `√(√x) ^ 4 = x` for `0 ≤ x`.
+leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. Scaling a centred average by
+`√n` gives the normalised sum, `√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`, as in an empirical
+process. For `0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which
+turns a bound in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`. The fourth
+power of the iterated square root is the identity, `√(√x) ^ 4 = x` for `0 ≤ x`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -71,7 +73,7 @@ variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
-`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`.
+`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`. Along the natural numbers, `√(1 / n)` tends to zero.
 
 The natural floor of a square root is the integer square root of the natural floor:
 `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`, which extends Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from
@@ -89,6 +91,9 @@ original number; this builds unit parameters from positive reals.
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
+* `Real.div_sqrt_abs`: `x / √|x| = sign(x) * √|x|`, including at zero.
+* `Real.div_sqrt_abs_sq`, `Real.div_sqrt_abs_mul_inv_sqrt_abs`:
+  `(x / √|x|)² = |x|` and `(x / √|x|) * (√|x|)⁻¹ = sign(x)`.
 * `Real.sqrt_sq_mul`, `Real.sqrt_mul_sq`: `√(x ^ 2 * y) = |x| * √y` and
   `√(x * y ^ 2) = √x * |y|`.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
@@ -183,6 +188,7 @@ original number; this builds unit parameters from positive reals.
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
+* `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
 
 ## References
 
@@ -278,6 +284,31 @@ theorem inv_sqrt_mul_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : ((√a)⁻¹ * x) ^
 /-- Dividing by `√a` and squaring divides the square by `a`. -/
 theorem div_sqrt_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : (x / √a) ^ 2 = x ^ 2 / a := by
   rw [div_pow, sq_sqrt ha]
+
+/-- Dividing a real number by the square root of its absolute value gives its signed
+square root, including at zero. -/
+theorem div_sqrt_abs (x : ℝ) : x / √|x| = sign x * √|x| := by
+  obtain hn | rfl | hp := lt_trichotomy x (0 : ℝ)
+  · rw [abs_of_neg hn, sign_of_neg hn, neg_one_mul]
+    simpa only [neg_div, neg_neg] using congrArg Neg.neg (div_sqrt (x := -x))
+  · simp
+  · rw [abs_of_pos hp, sign_of_pos hp, one_mul, div_sqrt]
+
+/-- The square of a real number divided by the square root of its absolute value
+is its absolute value. -/
+theorem div_sqrt_abs_sq (x : ℝ) : (x / √|x|) ^ 2 = |x| := by
+  rw [div_sqrt_abs]
+  obtain hn | rfl | hp := lt_trichotomy x (0 : ℝ)
+  · rw [sign_of_neg hn, neg_one_mul, neg_sq, sq_sqrt (abs_nonneg x)]
+  · simp
+  · rw [sign_of_pos hp, one_mul, sq_sqrt (abs_nonneg x)]
+
+/-- Multiplying the signed square root by the inverse square root of the absolute
+value recovers the sign, including at zero. -/
+theorem div_sqrt_abs_mul_inv_sqrt_abs (x : ℝ) : x / √|x| * (√|x|)⁻¹ = sign x := by
+  by_cases hx : x = 0
+  · subst x; simp
+  rw [div_sqrt_abs, mul_assoc, mul_inv_cancel₀ (sqrt_pos.2 (abs_pos.2 hx)).ne', mul_one]
 
 /-- A lower bound `(d ^ 2)⁻¹ ≤ ρ` with `0 < d` bounds the inverse square root: `(√ρ)⁻¹ ≤ d`. -/
 theorem inv_sqrt_le_of_inv_sq_le {ρ d : ℝ} (hd : 0 < d) (h : (d ^ 2)⁻¹ ≤ ρ) : (√ρ)⁻¹ ≤ d := by
@@ -391,6 +422,17 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
 /-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
 theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
   simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Scaling a centred average of `n` reals by `√n` gives their normalised centred sum:
+`√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`. Both sides vanish for `n = 0`. -/
+theorem sqrt_mul_inv_mul_sum_sub (n : ℕ) (y : Fin n → ℝ) (c : ℝ) :
+    √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, y i - c) = (√(n : ℝ))⁻¹ * ∑ i, (y i - c) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  field_simp
+  rw [sq_sqrt hn'.le]
 
 /-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
 theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :
@@ -1204,5 +1246,11 @@ open Filter in
 theorem tendsto_sqrt_natCast_add_one_atTop :
     Tendsto (fun n : ℕ ↦ √((n + 1 : ℕ) : ℝ)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
+
+open Filter Topology in
+/-- The square root of the reciprocal of a natural number tends to zero as `n → ∞`. -/
+theorem tendsto_sqrt_one_div_natCast :
+    Tendsto (fun n : ℕ ↦ √(1 / (n : ℝ))) atTop (𝓝 0) := by
+  simpa only [Real.sqrt_zero] using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).sqrt
 
 end TauCeti

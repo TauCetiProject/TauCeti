@@ -84,6 +84,8 @@ automorphisms of an algebraic closure are the points over the perfect closure of
 * `WeierstrassCurve.Affine.Point.map_map_separableClosure_val`: an automorphism of `K^{alg}` acts
   on the points of `E(Kˢ)` through its restriction to `Kˢ`.
 * `WeierstrassCurve.natCard_torsionCoeff`: `E(Kˢ)[m]` has `m²` points for `m` invertible in `K`.
+* `WeierstrassCurve.natCard_quotient_torsionCoeff`: so its quotient by a subgroup of order `m`
+  has order `m`.
 * `WeierstrassCurve.isAddKleinFour_torsionCoeff_two`: `E(Kˢ)[2]` is a Klein four-group.
 * `WeierstrassCurve.cast_pointCoeff_smul`, `WeierstrassCurve.cast_torsionCoeff_smul`: transport of
   the coefficients along an equality of curves, such as `(W⁄L)⁄M = W⁄M`, is `G_K`-equivariant.
@@ -298,6 +300,15 @@ theorem natCard_torsionCoeff [W.IsElliptic] {m : ℕ} (hm : IsUnit (m : K)) :
       fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
   rw [hI, WeierstrassCurve.natCard_torsionBy (W.baseChange (SeparableClosure K)) hm',
     Int.natAbs_natCast]
+
+/-- **The quotient of `E(Kˢ)[n]` by a subgroup of order `n` has order `n`**, for `W` elliptic and
+`n` invertible in `K`, since `E(Kˢ)[n]` has `n²` points. -/
+theorem natCard_quotient_torsionCoeff [W.IsElliptic] {n : ℕ} (C : AddSubgroup (W.TorsionCoeff n))
+    (hn : IsUnit (n : K)) (hCn : Nat.card C = n) : Nat.card (W.TorsionCoeff n ⧸ C) = n := by
+  have hn0 : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn
+  have h := C.card_eq_card_quotient_mul_card_addSubgroup
+  rw [W.natCard_torsionCoeff hn, hCn, sq] at h
+  exact (Nat.eq_of_mul_eq_mul_right hn0 h).symm
 
 /-- **`E(Kˢ)[2]` is a Klein four-group** when `2` is invertible in `K`: it has `2² = 4` points,
 each killed by `2`. -/

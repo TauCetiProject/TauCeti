@@ -82,9 +82,12 @@ Floer equation of the cylindrical datum `H_∞(t) dt`. The *pre-glued compositio
   `exists_eventually_setLIntegral_floerOperator_plumbedPerturbation_preglueComposition_comp_le`).
 
 These are the properties of the approximate solution consumed by the gluing theorem for the two
-broken products at the ends of the associativity family. The Sobolev setting, the right inverse
-of the linearized operator and the Newton iteration that corrects the pre-glued composition to a
-solution are not treated here.
+broken products at the ends of the associativity family. The defect and the derivative in the
+metric of the plumbed sphere are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric`, and the Newton
+iteration that corrects the pre-glued composition to a solution, given uniformly bounded right
+inverses of the linearized operators, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`.
 
 ## Main definitions
 

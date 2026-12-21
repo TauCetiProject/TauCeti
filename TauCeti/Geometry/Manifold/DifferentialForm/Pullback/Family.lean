@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Pullback of differential forms along smooth families of maps
@@ -354,7 +354,7 @@ theorem inChartAt_mpullback_prodMk [IsManifold J 1 N]
   rw [RoughForm.inChartAt_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     RoughForm.inChartAt_apply, mpullback_apply]
   refine φ.apply_congr hsymm.symm fun i ↦ ?_
-  rw [Manifold.mfderivWithin_extChartAt_prod_symm_apply hx, h]
+  rw [TauCeti.mfderivWithin_extChartAt_symm_prod_apply hx, h]
   -- The first component of `inr ℝ _ _ u` is `0`, and the second is `u`.
   exact Prod.ext (map_zero _).symm rfl
 

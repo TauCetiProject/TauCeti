@@ -44,7 +44,7 @@ place.
 
 The residue field at a finite place has nonzero cardinality,
 `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero`, read off from Mathlib's
-`NumberField.HeightOneSpectrum.one_lt_absNorm`.
+`Ideal.one_lt_absNorm`.
 
 When `K` contains a primitive `n`-th root of unity, the algebra map to the completion induces
 `IsDedekindDomain.HeightOneSpectrum.adicCompletionRootsOfUnityEquiv`, identifying the `n`-th
@@ -108,11 +108,11 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 /-- The residue field at a finite place `w` of a number field is finite and nonempty: its
 cardinality `N(w)` is nonzero, as it exceeds `1`
-(`NumberField.HeightOneSpectrum.one_lt_absNorm`). -/
+(`Ideal.one_lt_absNorm`). -/
 theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
     (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
   rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-  exact Nat.ne_zero_of_lt (NumberField.HeightOneSpectrum.one_lt_absNorm w)
+  exact Nat.ne_zero_of_lt (Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
   (v : HeightOneSpectrum (𝓞 K))
@@ -153,7 +153,7 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem prod_absNorm_pow_pos (S : Finset (FinitePlace K)) (n : ℕ) :
     0 < ∏ v ∈ S, (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ n :=
   Finset.prod_pos fun v _ ↦ pow_pos (by
-    exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos) _
+    exact_mod_cast (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos) _
 
 /-- Every nonzero finite-place value is an integer power of the norm of its prime. -/
 theorem apply_eq_absNorm_zpow (v : FinitePlace K) {x : K} (hx : x ≠ 0) :
@@ -201,7 +201,7 @@ theorem mk_apply_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     mk v x = 1 ↔ v.valuation K x = 1 := by
   rw [mk_apply, norm_embedding, HeightOneSpectrum.adicAbv_def]
   norm_cast
-  exact WithZeroMulInt.toNNReal_eq_one_iff _ (HeightOneSpectrum.absNorm_ne_zero v)
+  exact WithZeroMulInt.toNNReal_eq_one_iff _ (HeightOneSpectrum.absNorm_ne_zero_nnreal v)
     (HeightOneSpectrum.one_lt_absNorm_nnreal v).ne'
 
 /-- The norm on the adic completion `K_v` of an element of `K` is its absolute value at the finite

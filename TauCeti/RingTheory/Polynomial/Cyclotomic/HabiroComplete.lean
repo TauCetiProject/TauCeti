@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
 
 /-!
@@ -297,9 +298,7 @@ theorem isZero_of_habiroComplete_of_isIso_cyclotomic_smul (hM : habiroComplete R
         Pretriangulated.distinguished_cocone_triangle (cyclotomic d R • 𝟙 M)
       exact ⟨Z, g, k, hT, (homologyFunctor _ i).map_isZero
         (Pretriangulated.Triangle.isZero₃_of_isIso₁ _ hT (h d hd))⟩
-  have : M.IsLE 0 := (isLE_iff M 0).2 fun i _ ↦ hH i
-  have : M.IsGE 1 := (isGE_iff M 1).2 fun i _ ↦ hH i
-  exact TStructure.t.isZero M 0 1
+  exact isZero_of_isZero_homology hH
 
 /-- **Cyclotomic reductions detect isomorphisms of Habiro-complete objects.** Let
 `M ⟶ N ⟶ K ⟶ M⟦1⟧` be a distinguished triangle with `M` and `N` Habiro-complete. If

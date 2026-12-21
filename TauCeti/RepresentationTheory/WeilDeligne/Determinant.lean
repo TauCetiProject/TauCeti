@@ -132,7 +132,7 @@ theorem detChar_prod [FiniteDimensional E V] [FiniteDimensional E V']
     (D : WeilDeligneParameter E W V deg q) (D' : WeilDeligneParameter E W V' deg q) :
     (D.prod D').detChar = D.detChar * D'.detChar := by
   ext w
-  simp only [coe_detChar_apply, MonoidHom.mul_apply, Units.val_mul, prod_r]
+  simp only [coe_detChar_apply, mul_apply, Units.val_mul, prod_r]
   -- `Representation.prod` acts by `LinearMap.prodMap` by definition; Mathlib's `simps` lemma
   -- `Representation.prod_apply_apply` only states this pointwise.
   exact LinearMap.det_prodMap (D.r w) (D'.r w)
@@ -142,7 +142,7 @@ theorem detChar_prod [FiniteDimensional E V] [FiniteDimensional E V']
 theorem detChar_dual [FiniteDimensional E V] (D : WeilDeligneParameter E W V deg q) :
     D.dual.detChar = D.detChar⁻¹ := by
   ext w
-  rw [MonoidHom.inv_apply, ← map_inv]
+  rw [inv_apply, ← map_inv]
   simp [Representation.dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap, -map_inv]
 
 /-- The determinant of `Sp(n)` is `ω ^ (n (n - 1) / 2)`. -/
@@ -150,7 +150,7 @@ theorem detChar_dual [FiniteDimensional E V] (D : WeilDeligneParameter E W V deg
 theorem detChar_special (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (n : ℕ) :
     (special q n hdeg hq).detChar = omega deg hq ^ (n * (n - 1) / 2) := by
   ext w
-  simp only [coe_detChar_apply, special_r, LinearMap.det_lmul_pi, MonoidHom.pow_apply,
+  simp only [coe_detChar_apply, special_r, LinearMap.det_lmul_pi, pow_apply,
     Units.val_pow_eq_pow_val, specialWeight_apply_eq_omega_pow, Finset.prod_pow_eq_pow_sum,
     Fin.sum_univ_eq_sum_range (fun i ↦ i) n, Finset.sum_range_id]
 

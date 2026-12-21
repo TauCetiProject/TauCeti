@@ -20,6 +20,7 @@ by a real number are continuous on all of `EReal`.
 
 * `EReal.continuous_coe_mul`: `x ↦ r * x` is continuous for a real `r`.
 * `EReal.continuous_add_coe`: `x ↦ x + s` is continuous for a real `s`.
+* `EReal.continuous_coe_sub`: `x ↦ s - x` is continuous for a real `s`.
 * `EReal.continuous_coe_sub_const` allows an extended-real subtrahend when the varying
   term is real.
 * `EReal.coe_mul_iInf_add_coe_of_neg`: for a negative real `c` and a real `d`, the map
@@ -47,6 +48,11 @@ theorem continuous_add_coe (s : ℝ) : Continuous fun x : EReal ↦ x + s :=
       (g := fun p : EReal × EReal ↦ p.1 + p.2)
       (continuousAt_add (.inr (coe_ne_bot _)) (.inr (coe_ne_top _)))
       (continuousAt_id.prodMk continuousAt_const)
+
+/-- Subtracting from a real number is continuous on `EReal`. -/
+theorem continuous_coe_sub (s : ℝ) : Continuous fun x : EReal ↦ (s : EReal) - x := by
+  simp_rw [sub_eq_add_neg, add_comm (s : EReal)]
+  exact (continuous_add_coe s).comp continuous_neg
 
 /-- Subtracting a fixed extended real from a real variable is continuous, including when
 the subtrahend is infinite. -/

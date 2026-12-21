@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
+public import TauCeti.Geometry.ScatteringDiagram.KS.Equivalence
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
 import TauCeti.Combinatorics.Quiver.Symmetric
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 
 /-!
 # Completed Kontsevich–Soibelman diagrams
@@ -17,13 +19,17 @@ A completed diagram is a sequence of finite KS complexes with compatible product
 common admissible paths at successive cutoffs. The wall complexes can vary with the cutoff.
 The product of an all-order path is the element of the completed BCH group whose projections
 are the finite path products. When every finite complex is consistent, this product defines
-transport between any two points off every wall.
+transport between any two points off every wall. Equivalence and consistency of completed
+diagrams are both imposed at every cutoff; equivalence is characterized by equality of
+all-order path products on matching vertex lists.
 
 This follows T. Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*,
 Definition 2.3 and §§2.9–2.11, [arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4).
-Adapted from `Mei/Geometry/ScatteringDiagram/KS/Completion.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Adapted from `Mei/Geometry/ScatteringDiagram/KS/Completion.lean` and
+`Mei/Geometry/ScatteringDiagram/KS/Equivalence.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commits
+`b8e87a259d4a511370e5f8365cc9bc604614d979` and
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
@@ -80,16 +86,28 @@ def negDegreePoint : D.Point :=
 @[simp]
 theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
+/-- The projected positive degree point is the positive degree point of the order-`k` complex. -/
+@[simp]
+theorem degreePoint_project (k : ℕ) : D.degreePoint.project k = (D.level k).degreePoint :=
+  WallComplement.ext (by simp)
+
+/-- The projected negative degree point is the negative degree point of the order-`k` complex. -/
+@[simp]
+theorem negDegreePoint_project (k : ℕ) :
+    D.negDegreePoint.project k = (D.level k).negDegreePoint :=
+  WallComplement.ext (by simp)
+
 /-- The projected positive degree point evaluates positively on each retained nonzero degree. -/
 theorem evaluation_degreePoint_project_pos (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
     0 < s.evaluation (D.degreePoint.project k).val n := by
-  simpa only [CommonWallComplement.project_val, degreePoint_val, KSSpace.normal_apply] using
-    s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
+  rw [degreePoint_project, KSComplex.degreePoint_val]
+  exact s.evaluation_degreePoint_pos d k n hn
 
 /-- The projected negative degree point evaluates negatively on each retained nonzero degree. -/
 theorem evaluation_negDegreePoint_project_neg (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
     s.evaluation (D.negDegreePoint.project k).val n < 0 := by
-  simpa using neg_neg_of_pos (D.evaluation_degreePoint_project_pos k n hn)
+  rw [negDegreePoint_project, KSComplex.negDegreePoint_val]
+  exact s.evaluation_neg_degreePoint_neg d k n hn
 
 /-- Any two allowed points are joined by a two-segment path admissible at every cutoff. -/
 theorem exists_path_length_eq_two (x y : D.Point) :
@@ -132,6 +150,14 @@ theorem projection_pathProduct (k : ℕ) (p : Quiver.Path x y) :
   rw [CompletedGroup.projection_apply]
   rfl
 
+private theorem projection_pathProduct_of_mapPath_eq (k : ℕ) (p : Quiver.Path x y)
+    {q : Quiver.Path ((projectPrefunctor k).obj x) ((projectPrefunctor k).obj y)}
+    (he : (projectPrefunctor k).mapPath p = q) :
+    CompletedGroup.projection k (D.pathProduct p) =
+      FreeGroup.lift (D.level k).label (q.crossingWord fun P => s.normal ((D.level k).degree P)) :=
+  (D.projection_pathProduct k p).trans <|
+    (congrArg (D.level k).pathProduct he).trans ((D.level k).pathProduct_def q)
+
 -- After projection, the tower operations reduce to those of the corresponding BCH group.
 
 /-- The constant path has identity product. -/
@@ -166,6 +192,31 @@ def IsConsistent : Prop := ∀ k, (D.level k).IsConsistent
 
 /-- Consistency can be checked on the finite complexes independently. -/
 theorem isConsistent_iff : D.IsConsistent ↔ ∀ k, (D.level k).IsConsistent := Iff.rfl
+
+/-- Two completed diagrams are equivalent if their finite complexes are equivalent at every
+cutoff. -/
+def Equivalent (E : CompletedDiagram s d ℒ) : Prop := ∀ k, (D.level k).Equivalent (E.level k)
+
+/-- Equivalence can be checked on the finite complexes independently. -/
+theorem equivalent_iff {E : CompletedDiagram s d ℒ} :
+    D.Equivalent E ↔ ∀ k, (D.level k).Equivalent (E.level k) := Iff.rfl
+
+/-- A completed diagram is equivalent to itself. -/
+@[refl]
+theorem Equivalent.refl : D.Equivalent D := fun _ => .refl _
+
+variable {D} in
+/-- Equivalence of completed diagrams is symmetric. -/
+@[symm]
+theorem Equivalent.symm {E : CompletedDiagram s d ℒ} (he : D.Equivalent E) : E.Equivalent D :=
+  fun k => (he k).symm
+
+variable {D} in
+/-- Equivalence of completed diagrams is transitive. -/
+@[trans]
+theorem Equivalent.trans {E F : CompletedDiagram s d ℒ} (h₁ : D.Equivalent E)
+    (h₂ : E.Equivalent F) : D.Equivalent F :=
+  fun k => (h₁ k).trans (h₂ k)
 
 variable {D} in
 /-- In a consistent completed diagram, the complete product depends only on the endpoints. -/
@@ -233,6 +284,96 @@ theorem IsConsistent.transport_mul_transport :
 theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹ := by
   obtain ⟨p, _⟩ := D.exists_path_length_eq_two x y
   rw [← hD.pathProduct_eq_transport p.reverse, D.pathProduct_reverse, hD.pathProduct_eq_transport]
+
+omit hD in
+/-- Equivalent completed diagrams assign the same all-order product to paths with matching
+ambient vertices. -/
+theorem Equivalent.pathProduct_eq {E : CompletedDiagram s d ℒ} (he : D.Equivalent E)
+    {x y : D.Point} {x' y' : E.Point} (p : Quiver.Path x y) (q : Quiver.Path x' y')
+    (hpq : p.vertices.map CommonWallComplement.val = q.vertices.map CommonWallComplement.val) :
+    D.pathProduct p = E.pathProduct q := by
+  apply CompletedGroup.ext
+  intro k
+  simp only [projection_pathProduct]
+  exact (he k).pathProduct_eq _ _ <|
+    (vertices_projectPrefunctor k p).trans <| hpq.trans (vertices_projectPrefunctor k q).symm
+
+variable (D) in
+omit hD in
+/-- Matching order-`k` admissible paths in two completed diagrams can be uniformly translated by
+an arbitrarily small vector to matching all-order paths whose order-`k` projections retain both
+finite path products. -/
+theorem exists_translate_projection_pathProduct_eq (E : CompletedDiagram s d ℒ) (k : ℕ)
+    {ε : ℝ} (hε : 0 < ε)
+    {x y : WallComplement (fun P : (D.complex k).walls => (P : Set V))}
+    {x' y' : WallComplement (fun P : (E.complex k).walls => (P : Set V))}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
+    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
+    ∃ (w : V) (u v : D.Point) (u' v' : E.Point) (p' : Quiver.Path u v) (q' : Quiver.Path u' v'),
+      ‖w‖ < ε ∧
+      p'.vertices.map CommonWallComplement.val = (p.vertices.map WallComplement.val).map (· + w) ∧
+      q'.vertices.map CommonWallComplement.val = p'.vertices.map CommonWallComplement.val ∧
+      CompletedGroup.projection k (D.pathProduct p') = (D.level k).pathProduct p ∧
+      CompletedGroup.projection k (E.pathProduct q') = (E.level k).pathProduct q := by
+  -- The two Boolean indices select the left and right order-k paths in the sum family.
+  let a : Bool → ℕ ⊕ ℕ := fun b => cond b (.inr k) (.inl k)
+  let x₀ : ∀ b,
+      WallComplement (fun P : (Sum.elim D.complex E.complex (a b)).walls => (P : Set V)) :=
+    fun b => match b with | false => x | true => x'
+  let y₀ : ∀ b,
+      WallComplement (fun P : (Sum.elim D.complex E.complex (a b)).walls => (P : Set V)) :=
+    fun b => match b with | false => y | true => y'
+  let pq : ∀ b, Quiver.Path (x₀ b) (y₀ b) := fun b => match b with | false => p | true => q
+  obtain ⟨w, u₀, v₀, r, hw, hr, hcw⟩ := exists_translate_crossingWord_eq
+    (Sum.elim D.complex E.complex) a
+    (l := p.vertices.map WallComplement.val) (by simpa using p.vertices_ne_nil) hε pq
+    (fun b => match b with | false => rfl | true => hpq.symm)
+    (fun b => match b with
+      | false => fun P => s.normal ((D.level k).degree P)
+      | true => fun P => s.normal ((E.level k).degree P))
+  let u : D.Point := u₀.reindex Sum.inl
+  let v : D.Point := v₀.reindex Sum.inl
+  let u' : E.Point := u₀.reindex Sum.inr
+  let v' : E.Point := v₀.reindex Sum.inr
+  let p' : Quiver.Path u v := (reindexPrefunctor Sum.inl).mapPath r
+  let q' : Quiver.Path u' v' := (reindexPrefunctor Sum.inr).mapPath r
+  refine ⟨w, u, v, u', v', p', q', hw,
+    (vertices_reindexPrefunctor Sum.inl r).trans hr,
+    (vertices_reindexPrefunctor Sum.inr r).trans (vertices_reindexPrefunctor Sum.inl r).symm,
+    ?_, ?_⟩
+  · refine (D.projection_pathProduct_of_mapPath_eq k p'
+      (mapPath_projectPrefunctor_reindexPrefunctor Sum.inl k r)).trans ?_
+    rw [KSComplex.pathProduct_def]
+    exact congrArg (FreeGroup.lift (D.level k).label) (hcw false)
+  · refine (E.projection_pathProduct_of_mapPath_eq k q'
+      (mapPath_projectPrefunctor_reindexPrefunctor Sum.inr k r)).trans ?_
+    rw [KSComplex.pathProduct_def]
+    exact congrArg (FreeGroup.lift (E.level k).label) (hcw true)
+
+omit hD in
+/-- Two completed diagrams are equivalent if their all-order products agree on all matching
+common paths. -/
+theorem Equivalent.of_pathProduct_eq {E : CompletedDiagram s d ℒ}
+    (h : ∀ ⦃x y : D.Point⦄ ⦃x' y' : E.Point⦄ (p : Quiver.Path x y) (q : Quiver.Path x' y'),
+      p.vertices.map CommonWallComplement.val = q.vertices.map CommonWallComplement.val →
+        D.pathProduct p = E.pathProduct q) :
+    D.Equivalent E := by
+  intro k
+  refine KSComplex.Equivalent.of_pathProduct_eq fun x y x' y' p q hpq => ?_
+  obtain ⟨_, _, _, _, _, p', q', -, -, hq'p', hp', hq'⟩ :=
+    D.exists_translate_projection_pathProduct_eq E k one_pos p q hpq
+  rw [← hp', ← hq', h p' q' hq'p'.symm]
+
+variable (D) in
+omit hD in
+/-- Two completed diagrams are equivalent if and only if their all-order products agree on all
+matching common paths. -/
+theorem equivalent_iff_pathProduct_eq {E : CompletedDiagram s d ℒ} :
+    D.Equivalent E ↔
+      ∀ ⦃x y : D.Point⦄ ⦃x' y' : E.Point⦄ (p : Quiver.Path x y) (q : Quiver.Path x' y'),
+        p.vertices.map CommonWallComplement.val = q.vertices.map CommonWallComplement.val →
+          D.pathProduct p = E.pathProduct q :=
+  ⟨fun he _ _ _ _ p q hpq => he.pathProduct_eq p q hpq, Equivalent.of_pathProduct_eq⟩
 
 end CompletedDiagram
 end TauCeti

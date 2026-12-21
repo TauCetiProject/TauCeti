@@ -52,6 +52,8 @@ used for automorphic Green kernels.
   `z = 2 / (1 + t)`, stated with the regularized Gauss function.
 * `Complex.norm_legendreQ_le` — the bound
   `‖Q_ν(t)‖ ≤ (2 / √(t² - 1)) ^ (re ν + 1) / (re ν + 1)`, depending on `ν` only through `re ν`.
+* `Complex.norm_legendreQ_le_rpow_mul_norm_legendreQ_zero` — the geometric decay in the degree
+  `‖Q_ν(t)‖ ≤ (t + √(t² - 1)) ^ (-re ν) ‖Q₀(t)‖` for `0 ≤ re ν`.
 * `Complex.isBigO_legendreQ_rpow_atTop`, `Complex.tendsto_cpow_mul_legendreQ_atTop` — the decay
   `Q_ν(t) = O(t ^ (-(re ν + 1)))` at infinity, and its sharp form
   `t ^ (ν + 1) Q_ν(t) → 2 ^ ν Γ(ν + 1)² / Γ(2ν + 2)`.
@@ -651,6 +653,34 @@ theorem norm_legendreQ_le {ν : ℂ} (hν : -1 < ν.re) (ht : 1 < t) :
   · rw [integral_const_mul, integral_exp_mul_Ioi (by linarith), mul_zero, Real.exp_zero,
       Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), inv_div]
     field_simp
+
+/-- **Geometric decay in the degree**: for `0 ≤ re ν` and `1 < t`,
+`‖Q_ν(t)‖ ≤ (t + √(t² - 1)) ^ (-re ν) ‖Q₀(t)‖`. Heine's base `t + √(t² - 1) cosh u` is at least
+`t + √(t² - 1)`, so the integrand of `Q_ν` is at most `(t + √(t² - 1)) ^ (-re ν)` times that of
+`Q₀`. -/
+theorem norm_legendreQ_le_rpow_mul_norm_legendreQ_zero {ν : ℂ} (hν : 0 ≤ ν.re) (ht : 1 < t) :
+    ‖legendreQ ν t‖ ≤ (t + √(t ^ 2 - 1)) ^ (-ν.re) * ‖legendreQ 0 t‖ := by
+  have hρ : 0 < t + √(t ^ 2 - 1) := by positivity
+  -- `Q₀(t)` is the integral of the positive function `b ^ (-1)`, `b` the base
+  have hQ0 : ‖legendreQ 0 t‖ = ∫ u in Ioi 0, (t + √(t ^ 2 - 1) * Real.cosh u) ^ (-1 : ℝ) := by
+    have h (u : ℝ) : ((t + √(t ^ 2 - 1) * Real.cosh u : ℝ) : ℂ) ^ (-((0 : ℂ) + 1)) =
+        (((t + √(t ^ 2 - 1) * Real.cosh u) ^ (-1 : ℝ) : ℝ) : ℂ) := by
+      rw [ofReal_cpow (base_pos ht u).le]
+      norm_num
+    rw [legendreQ_def, funext h, integral_complex_ofReal, norm_real, Real.norm_of_nonneg
+      (setIntegral_nonneg measurableSet_Ioi fun u _ => Real.rpow_nonneg (base_pos ht u).le _)]
+  rw [hQ0, ← integral_const_mul]
+  refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ => norm_nonneg _) ((integrableOn_base_rpow_neg ht one_pos).const_mul _)
+    (ae_of_all _ fun u => ?_))
+  -- `b ^ (-(re ν + 1)) = b ^ (-re ν) b ^ (-1)` and `b ^ (-re ν) ≤ (t + √(t² - 1)) ^ (-re ν)`
+  have hb : t + √(t ^ 2 - 1) ≤ t + √(t ^ 2 - 1) * Real.cosh u := by
+    nlinarith [Real.one_le_cosh u, Real.sqrt_nonneg (t ^ 2 - 1)]
+  dsimp only
+  rw [norm_cpow_base ht, show (-(ν + 1)).re = -ν.re + -1 by simp; ring,
+    Real.rpow_add (base_pos ht u)]
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hρ hb (by linarith))
+    (Real.rpow_nonneg (base_pos ht u).le _)
 
 /-- `Q_ν(t) = O(t ^ (-(re ν + 1)))` as `t → ∞`, for `-1 < re ν`. -/
 theorem isBigO_legendreQ_rpow_atTop {ν : ℂ} (hν : -1 < ν.re) :

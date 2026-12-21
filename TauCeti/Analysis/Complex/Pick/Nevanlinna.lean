@@ -105,29 +105,10 @@ private theorem one_sub_re_ne_zero_of_ne_one {z : Circle} (hz : z ≠ 1) :
 (`Complex.inverseCayleyCoord_cayley`). At the omitted point `1` that coordinate takes the harmless
 value `0`; the measure transport below first restricts away from that point. -/
 theorem boundaryCayley_inverseCayleyCoord {z : Circle} (hz : z ≠ 1) :
-    boundaryCayley (inverseCayleyCoord z) = z := by
-  rw [inverseCayleyCoord_eq_neg_im_div (Circle.norm_coe z)]
-  apply Circle.ext
-  have hden := one_sub_re_ne_zero_of_ne_one hz
-  have hcircle := Circle.normSq_coe z
-  rw [normSq_apply] at hcircle
-  have hquad : (z : ℂ).im ^ 2 + (1 - (z : ℂ).re) ^ 2 =
-      2 * (1 - (z : ℂ).re) := by
-    nlinarith [hcircle]
-  have hquadpos : 0 < (z : ℂ).im ^ 2 + (1 - (z : ℂ).re) ^ 2 :=
-    add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero hden)
-  apply Complex.ext
-  · rw [coe_boundaryCayley, boundaryCayley_re]
-    have hdenom : 0 < (-(z : ℂ).im / (1 - (z : ℂ).re)) ^ 2 + 1 := by positivity
-    rw [div_eq_iff hdenom.ne']
-    field_simp [hden, hquadpos.ne']
-    nlinarith [hquad]
-  · rw [coe_boundaryCayley, boundaryCayley_im]
-    have hdenom : 0 < (-(z : ℂ).im / (1 - (z : ℂ).re)) ^ 2 + 1 := by positivity
-    rw [div_eq_iff hdenom.ne']
-    field_simp [hden, hquadpos.ne']
-    rw [hquad]
-    ring
+    boundaryCayley (inverseCayleyCoord z) = z :=
+  Circle.ext (by
+    rw [coe_boundaryCayley]
+    exact cayley_inverseCayleyCoord (Circle.norm_coe z) fun h ↦ hz (Circle.ext (by simpa using h)))
 
 /-- The boundary Cayley map is continuous. -/
 @[fun_prop]
@@ -414,18 +395,6 @@ theorem integrable_nevanlinnaKernel {z : ℂ} (hz : z ∈ UpperHalfPlane.upperHa
   .of_bound (continuous_nevanlinnaKernel (ne_of_gt hz)).aestronglyMeasurable _
     (.of_forall (norm_nevanlinnaKernel_le hz))
 
-private theorem I_mul_one_add_cayley_div_one_sub (z : ℂ)
-    (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
-    I * ((1 + (z - I) / (z + I)) / (1 - (z - I) / (z + I))) = z := by
-  have hzpos : 0 < z.im := hz
-  have hzi : z + I ≠ 0 := by
-    intro h
-    have := congrArg im h
-    simp only [add_im, I_im, zero_im] at this
-    linarith
-  field_simp [hzi, I_mul_I]
-  ring
-
 /-- Transporting a Cayley-coordinate Herglotz transform to the real line separates the atom at
 `1` as a nonnegative linear coefficient and writes the remaining term with the Nevanlinna kernel.
 -/
@@ -451,7 +420,7 @@ theorem I_mul_herglotzTransform_cayley_eq (mu : Measure Circle) [IsFiniteMeasure
   rw [Measure.herglotzTransform_def, ← integral_const_mul,
     integral_circle_eq_atom_add_integral_cayleyPushforward mu _ hcont]
   simp only [w, Circle.coe_one, I_mul_herglotzKernel_cayley z _ hz]
-  rw [I_mul_one_add_cayley_div_one_sub z hz]
+  rw [← mul_div_assoc, I_mul_one_add_sub_I_div_add_I_div_one_sub (add_I_ne_zero_of_im_nonneg hz.le)]
   simp only [real_smul]
 
 /-- **Nevanlinna representation of a Pick function.** A function holomorphic on the upper
