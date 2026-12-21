@@ -465,16 +465,13 @@ theorem glueLensSolidTorus_def : glueLensSolidTorus n =
 `1, …, n + 1`. -/
 theorem card_generator_glueLensSolidTorus :
     Fintype.card (glueLensSolidTorus n).Generator = n + 1 := by
-  have hcompl (x₂ : solidTorus.Generator) : (solidTorus.occupied x₂)ᶜ = {1} := by
-    rw [occupied_solidTorus]
-    decide
   -- The generators of the glued diagram are those of its intersection data, the gluing of the
   -- intersection data of the two solid tori.
   rw [← Nat.card_eq_fintype_card, glueLensSolidTorus_def, glue_toHeegaardIntersectionSystem,
     Nat.card_congr (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv _),
     Nat.card_congr ((Equiv.prodUnique _ _).subtypeEquiv
       (q := fun x ↦ (lensSolidTorus n).occupied x = {1}) fun x ↦ by
-        rw [hcompl, Equiv.prodUnique_apply]),
+        rw [compl_occupied_solidTorus, Equiv.prodUnique_apply]),
     Nat.card_congr ((lensSolidTorus n).genusOneGeneratorEquiv.subtypeEquiv
       (p := fun x ↦ (lensSolidTorus n).occupied x = {1}) (q := fun j ↦ j ≠ 0) fun x ↦ by
         simp [occupied_lensSolidTorus]),
@@ -491,10 +488,9 @@ private theorem occupied_glueLeft_lensSolidTorus
       isPointCovered_lensSolidTorus isPointCovered_solidTorus).Generator) :
     (lensSolidTorus n).occupied (BorderedHeegaardIntersectionSystem.glueLeft e x) = {1} := by
   have h := (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e x).property
-  rw [occupied_solidTorus] at h
   exact (congrArg (fun z ↦ (lensSolidTorus n).occupied z.1)
     (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x)).symm.trans
-      (h.trans (by decide : ({0}ᶜ : Finset (Fin 2)) = {1}))
+      (h.trans (compl_occupied_solidTorus _))
 
 /-- `eq_of_isDomainBetween_glueLensSolidTorus` and `apply_eq_of_isDomainBetween_glueLensSolidTorus`,
 for any numbering `e` of the glued `α`-circles. -/
