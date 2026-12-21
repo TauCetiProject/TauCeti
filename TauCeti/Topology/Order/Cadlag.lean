@@ -15,13 +15,16 @@ import TauCeti.Topology.Order.LeftRightLim
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
-increasing map (`IsCadlag.comp_strictMono`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
-function into a conditionally complete linear order with the order topology is càdlàg
-(`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
-there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
-monotone path is right-continuous and exceeds some strictly earlier value by at most one, its left
-limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
+increasing map (`IsCadlag.comp_strictMono`) or, for linearly ordered times, with a continuous
+monotone map (`IsCadlag.comp_monotone`). Conversely, a path is càdlàg as soon as it is càdlàg when
+stopped at every horizon (`isCadlag_iff_forall_comp_min_const`). Precomposition with a
+right-continuous monotone map also preserves right continuity (`IsRightContinuous.comp_monotone`).
+Every monotone right-continuous function into a conditionally complete linear order with the order
+topology is càdlàg (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is
+full continuity there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a
+natural-valued monotone path is right-continuous and exceeds some strictly earlier value by at most
+one, its left limit is one less than its current value
+(`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
 `IsRightContinuous.eventually_eq`), as for counting paths.
@@ -167,6 +170,45 @@ theorem comp_strictMono {α β Y : Type*} [Preorder α] [TopologicalSpace α]
   tendsto_nhdsLT t := by
     obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
     exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin hg.mapsTo_Iio)⟩
+
+/-- Precomposing a càdlàg function with a continuous monotone map of a linear order gives a càdlàg
+function. The map may be constant on intervals, as a projection onto a closed interval is. -/
+theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g) (hgc : Continuous g) :
+    IsCadlag (f ∘ g) where
+  isRightContinuous :=
+    IsRightContinuous.comp_monotone hf.isRightContinuous hg fun _ ↦ hgc.continuousWithinAt
+  tendsto_nhdsLT t := by
+    by_cases h : ∃ s < t, g s = g t
+    · -- `g` is constant on `[s, t]`
+      obtain ⟨s, hst, hs⟩ := h
+      refine ⟨f (g t), tendsto_const_nhds.congr' ?_⟩
+      filter_upwards [Ioo_mem_nhdsLT hst] with u hu
+      exact congrArg f ((hs.symm.le.trans (hg hu.1.le)).antisymm (hg hu.2.le))
+    · -- `g` maps `(-∞, t)` into `(-∞, g t)`
+      push Not at h
+      obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
+      exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin fun s hs ↦
+        (hg (mem_Iio.1 hs).le).lt_of_ne (h s hs))⟩
+
+/-- A path is càdlàg if and only if it is càdlàg when stopped at every deterministic horizon. -/
+theorem _root_.isCadlag_iff_forall_comp_min_const {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} :
+    IsCadlag f ↔ ∀ u, IsCadlag (fun t ↦ f (min t u)) := by
+  refine ⟨fun hf u ↦ hf.comp_min_const u, fun h ↦ ?_⟩
+  -- near `t`, the path coincides with the path stopped at some horizon `u ≥ t`
+  have key (t : X) : ∃ u, t ≤ u ∧ ∀ᶠ s in 𝓝 t, f (min s u) = f s := by
+    by_cases ht : ∃ u, t < u
+    · obtain ⟨u, htu⟩ := ht
+      exact ⟨u, htu.le, by filter_upwards [Iio_mem_nhds htu] with s hs; rw [min_eq_left hs.le]⟩
+    · push Not at ht
+      exact ⟨t, le_rfl, .of_forall fun s ↦ by rw [min_eq_left (ht s)]⟩
+  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩ <;> obtain ⟨u, htu, hu⟩ := key t
+  · refine ((h u).isRightContinuous t).congr_of_eventuallyEq ?_ (by rw [min_eq_left htu])
+    filter_upwards [hu.filter_mono nhdsWithin_le_nhds] with s hs using hs.symm
+  · obtain ⟨a, ha⟩ := (h u).tendsto_nhdsLT t
+    exact ⟨a, ha.congr' (hu.filter_mono nhdsWithin_le_nhds)⟩
 
 /-- On a compact lower ray `(-∞, T]`, no value or strict left limit of a càdlàg function into a
 linear order with closed upper and lower rays reaches `ε` if and only if its values on `(-∞, T]`

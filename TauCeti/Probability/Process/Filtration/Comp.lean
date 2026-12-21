@@ -12,7 +12,8 @@ public import Mathlib.Probability.Process.Stopping
 # Sampling a filtration
 
 `MeasureTheory.Filtration.comp` composes a filtration with a monotone time map, preserving
-sigma-finiteness relative to the filtration. Sampling processes along the same map preserves
+sigma-finiteness relative to the filtration and completeness
+(`MeasureTheory.Filtration.isComplete_comp`). Sampling processes along the same map preserves
 adaptedness and strong adaptedness (`MeasureTheory.Adapted.comp` and
 `MeasureTheory.StronglyAdapted.comp`).
 
@@ -57,6 +58,11 @@ instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ
     -- The trim depends on the inclusion proof; unfold sampling here rather than rewriting it.
     change SigmaFinite (μ.trim (ℱ.le (τ n)))
     infer_instance
+
+/-- Sampling a complete filtration along a monotone time map gives a complete filtration. -/
+instance isComplete_comp {μ : Measure Ω} (ℱ : Filtration ι m) [ℱ.IsComplete μ]
+    {τ : κ → ι} (hτ : Monotone τ) : (ℱ.comp hτ).IsComplete μ :=
+  ⟨fun _ hs k ↦ IsComplete.measurableSet_of_null (𝓕 := ℱ) hs (τ k)⟩
 
 /-- Scaling the measure by a finite constant preserves sigma-finiteness relative to a
 filtration. -/
