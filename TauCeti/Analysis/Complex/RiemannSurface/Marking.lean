@@ -374,10 +374,14 @@ theorem eq_pullbackComplexStructure_iff (X : MarkedRiemannSurface.{v} o)
   -- The self model's tangent space has underlying type ℂ.
   exact Iff.rfl
 
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {S' : Type*} [TopologicalSpace S'] [ChartedSpace H' S'] [IsManifold I' ∞ S']
+  {o' : Manifold.Orientation I' S' (Fin 2)} in
 /-- Precomposing a marking pulls back its realized structure along the source diffeomorphism. -/
 @[simp]
-theorem pullbackComplexStructure_precomp (X : MarkedRiemannSurface.{v} o) (φ : S ≃ₘ⟮I, I⟯ S)
-    (hφ : ∀ x, o.IsOrientationPreservingAt o φ x) :
+theorem pullbackComplexStructure_precomp (X : MarkedRiemannSurface.{v} o) (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
     (X.precomp φ hφ).pullbackComplexStructure = pullback φ X.pullbackComplexStructure := by
   simp only [pullbackComplexStructure_def, ← pullback_trans]
   -- Unfold the carrier and atlas projections together so that both pullbacks have the same
