@@ -46,7 +46,8 @@ theorem minpoly_add_inv_of_nine [CharZero K] (hζ : IsPrimitiveRoot ζ 9) :
 
 /-- Every real cyclotomic field of level divisible by five contains a square root of five. -/
 theorem exists_sq_eq_five_adjoin_add_inv_of_five_dvd (k : Type*) [Field k] [Algebra k K]
-    {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn₀ : 0 < n) (hn : 5 ∣ n) : ∃ x : k⟮ζ + ζ⁻¹⟯, x ^ 2 = 5 := by
+    {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn₀ : 0 < n) (hn : 5 ∣ n) :
+    ∃ x : k⟮ζ + ζ⁻¹⟯, x ^ 2 = 5 := by
   obtain ⟨m, rfl⟩ := hn
   have h₅ : IsPrimitiveRoot (ζ ^ m) 5 := hζ.pow hn₀ (by rw [Nat.mul_comm])
   let y : k⟮ζ + ζ⁻¹⟯ := ⟨_, TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv k ζ m⟩
