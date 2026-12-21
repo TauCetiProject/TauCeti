@@ -152,7 +152,7 @@ end
 open CategoryTheory.Comma TauCeti
 
 /-- The transpose of an indecomposable is monic outside the transposed source class. -/
-theorem CategoryTheory.Adjunction.mono_transpose_iff_not_iso
+theorem CategoryTheory.Adjunction.mono_transpose_iff_not_iso_atSource
     {A : Type*} [Category* A] [Preadditive A] [HasBinaryProducts A] [HasZeroObject A]
     {E : Type u} [DivisionRing E] {F : A ⥤ FGModuleCat.{u} E} {G : FGModuleCat.{u} E ⥤ A}
     [F.Additive] [G.Additive] (adj : G ⊣ F)
@@ -208,7 +208,7 @@ theorem CategoryTheory.Indecomposable.epi_of_dimensionVector_ne
 theorem CategoryTheory.Adjunction.mono_transpose_of_dimensionVector_ne
     {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
     (hne : Y.dimensionVector ≠ (1, 0)) : Mono (adj.commaEquivalence.inverse.obj Y).hom := by
-  apply (adj.mono_transpose_iff_not_iso hY).mpr
+  apply (adj.mono_transpose_iff_not_iso_atSource hY).mpr
   rintro ⟨e⟩
   exact hne ((dimensionVector_eq_of_iso e).trans
     ((adj.dimensionVector_commaEquivalence_functor_obj _).trans dimensionVector_atSource))

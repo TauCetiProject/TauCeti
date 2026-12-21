@@ -51,7 +51,7 @@ private noncomputable def sourceClasses :=
     ((MorphismProperty.commaObj (𝟭 _) F (monomorphisms _)).inverseImage
       adj.commaEquivalence.inverse) Indecomposable
     ⟨_, adj.commaEquivalence.indecomposable_functor_obj indecomposable_atSource⟩
-    (fun Y ↦ adj.mono_transpose_iff_not_iso Y.property)
+    (fun Y ↦ adj.mono_transpose_iff_not_iso_atSource Y.property)
 
 /-- The bijection on indecomposable classes obtained by pairing the exceptional simples
 and reflecting the other classes. -/

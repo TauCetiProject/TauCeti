@@ -31,9 +31,9 @@ abbrev IndecomposableClasses (M : Arrow.{u}) (h : M.FiniteLeft) :=
 
 variable {M : Arrow.{u}} (h : M.FiniteLeft) (hr : M.FiniteRight)
 
--- In the adjunction, the vertices of the right dual are written in terms of M.
--- Specialize additivity before reducing the projections to these vertices.
-local instance rightDualTensorAdditive (hn : M.rightDual.FiniteLeft) :
+/-- The tensor functor of the right dual is additive. This specialization also applies
+when the vertices in the tensor adjunction are written in terms of the original arrow. -/
+instance rightDualTensorAdditive (hn : M.rightDual.FiniteLeft) :
     (M.rightDual.tensorFunctor hn).Additive :=
   let add (N : Arrow.{u}) (hn : N.FiniteLeft) : (N.tensorFunctor hn).Additive := inferInstance
   add M.rightDual hn

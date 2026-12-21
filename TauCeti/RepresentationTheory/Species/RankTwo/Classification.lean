@@ -52,7 +52,6 @@ theorem isReflectionSequence_tensorFunctor (hl : 0 < l.length)
     | nil => exact .single rank
     | cons b l =>
       have hr : M.FiniteRight := M.finiteLeft_rightDual_iff.mp (hd 1 (by simp)).1
-      have := rightDualTensorAdditive (M := M) (M.finiteLeft_rightDual_iff.mpr hr)
       refine IsReflectionSequence.cons rank (adj := M.tensorAdjunction h hr)
         (tail := ih (M := M.rightDual) (by simp) ?_)
       intro i hi
@@ -76,6 +75,11 @@ theorem isReflectionSequence (c : M.op.IsRankTwoCertificate l) :
 theorem finite_indecomposable (c : M.op.IsRankTwoCertificate l) :
     Finite (M.IndecomposableClasses c.finiteLeft_of_op) :=
   Finite.of_equiv _ (c.isReflectionSequence.branchEquiv c.isDimensionSequence).symm
+
+/-- The length of a rank-two certificate counts the indecomposable isomorphism classes. -/
+theorem card_indecomposable (c : M.op.IsRankTwoCertificate l) :
+    Nat.card (M.IndecomposableClasses c.finiteLeft_of_op) = l.length :=
+  c.isReflectionSequence.card_indecomposable c.isDimensionSequence
 
 end IsRankTwoCertificate
 
