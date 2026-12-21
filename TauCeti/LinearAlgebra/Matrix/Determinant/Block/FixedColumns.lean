@@ -29,6 +29,8 @@ constant multiple of a single determinant `det (Y * X)`.
   `det (X | Z)`.
 * `Matrix.exists_det_fromCols_submatrix_eq_mul_det`: over a field there are `γ` and `Y` with
   `det (X | Z) = γ * det (Y * X)` for every `X`.
+* `Matrix.exists_det_fromRows_submatrix_eq_mul_det`: the version for a matrix stacked over fixed
+  rows, with columns selected by any map.
 
 ## References
 
@@ -102,5 +104,24 @@ theorem exists_det_fromCols_submatrix_eq_mul_det {K : Type*} [Field K] (e : L �
   rw [det_fromCols_submatrix_eq_of_mul_eq_one e
     (nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hX₀)) X Z hQ₁]
   ring
+
+omit [DecidableEq L] in
+/-- Over a field, the determinant of `X` stacked over fixed rows `Z`, columns selected by `e`, is
+`γ * det (X * Y)` for one scalar `γ` and one matrix `Y` independent of `X`. -/
+theorem exists_det_fromRows_submatrix_eq_mul_det {K : Type*} [Field K] [Fintype N]
+    [DecidableEq N] (e : a ⊕ N → L) (Z : Matrix N L K) :
+    ∃ (γ : K) (Y : Matrix L a K), ∀ X : Matrix a L K,
+      ((fromRows X Z).submatrix id e).det = γ * (X * Y).det := by
+  classical
+  obtain ⟨γ, Y, hY⟩ := exists_det_fromCols_submatrix_eq_mul_det (.refl _) (Z.submatrix id e)ᵀ
+  refine ⟨γ, (1 : Matrix L L K).submatrix id e * Yᵀ, fun X ↦ ?_⟩
+  have h_cols : X * (1 : Matrix L L K).submatrix id e = X.submatrix id e := by
+    ext
+    simp [Matrix.mul_apply, Matrix.one_apply]
+  have h_stack : ((fromRows X Z).submatrix id e)ᵀ =
+      (fromCols (X.submatrix id e)ᵀ (Z.submatrix id e)ᵀ).submatrix id (Equiv.refl _) := by
+    ext _ (_ | _) <;> simp
+  rw [← det_transpose, h_stack, hY, ← det_transpose, transpose_mul, transpose_transpose,
+    ← Matrix.mul_assoc, h_cols]
 
 end Matrix
