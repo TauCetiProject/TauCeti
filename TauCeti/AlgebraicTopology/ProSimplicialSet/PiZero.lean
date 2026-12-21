@@ -21,8 +21,10 @@ A pro-simplicial set is connected (`TauCeti.ProSSet.IsConnected`) when it is iso
 pro-object presented by a diagram of connected simplicial sets. This does not ask for a
 compatible family of vertices: the tower of nerves of `ℕ` with shift maps is connected but has no
 point. The pro-set of components of a connected pro-simplicial set is the constant one-point
-pro-set (`TauCeti.ProSSet.IsConnected.nonempty_π₀Functor_obj_iso`). In particular the constant
-empty pro-simplicial set is not connected.
+pro-set (`TauCeti.ProSSet.IsConnected.nonempty_π₀Functor_obj_iso`). Hence the constant
+pro-object on a simplicial set is connected exactly when the simplicial set is
+(`TauCeti.ProSSet.isConnected_const_iff`); in particular the constant empty pro-simplicial set is
+not connected.
 
 ## References
 
@@ -103,14 +105,21 @@ theorem IsConnected.nonempty_π₀Functor_obj_iso {X : ProSSet.{u}} (hX : X.IsCo
   exact ⟨π₀Functor.mapIso e.symm ≪≫ SSet.π₀Functor.limCompMapProIso.app F ≪≫
     Pro.lim.mapIso u ≪≫ Pro.mkConstIso _⟩
 
-/-- **The empty pro-simplicial set is not connected.** The constant pro-object on a simplicial
-set without vertices is not connected: its pro-set of components is constant and empty. -/
-theorem not_isConnected_const_of_not_nonempty {X : SSet.{u}} (hX : ¬ X.Nonempty) :
-    ¬ IsConnected (Pro.const.obj X) := by
-  intro h
+/-- **Connectedness of constant pro-simplicial sets.** The constant pro-object on a simplicial set
+is connected exactly when the simplicial set is connected: its pro-set of components is the
+constant pro-set on the components of the simplicial set. -/
+theorem isConnected_const_iff (X : SSet.{u}) : IsConnected (Pro.const.obj X) ↔ X.IsConnected := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ isConnected_const X⟩
   obtain ⟨e⟩ := h.nonempty_π₀Functor_obj_iso
-  let e' : Pro.const.obj (SSet.π₀ X) ≅ Pro.const.obj PUnit.{u + 1} :=
-    (SSet.π₀Functor.constCompMapProIso.app X).symm ≪≫ e
-  exact hX ((SSet.π₀.nonempty_iff X).1 ⟨(Pro.const.preimageIso e').inv PUnit.unit⟩)
+  let e' : SSet.π₀ X ≅ PUnit.{u + 1} :=
+    Pro.const.preimageIso ((SSet.π₀Functor.constCompMapProIso.app X).symm ≪≫ e)
+  exact (SSet.isConnected_iff_nonempty_unique X).2 ⟨e'.toEquiv.unique⟩
+
+/-- **The empty pro-simplicial set is not connected.** The constant pro-object on a simplicial
+set without vertices is not connected. -/
+theorem not_isConnected_const_of_not_nonempty {X : SSet.{u}} (hX : ¬ X.Nonempty) :
+    ¬ IsConnected (Pro.const.obj X) := fun h ↦
+  have := (isConnected_const_iff X).1 h
+  hX inferInstance
 
 end TauCeti.ProSSet
