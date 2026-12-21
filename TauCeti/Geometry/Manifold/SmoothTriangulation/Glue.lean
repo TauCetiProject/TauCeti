@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Geometric
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Immersion
 
 /-!
 # Gluing embedded complexes along common faces
@@ -27,9 +28,11 @@ in the plane as `t ↦ (t, t ^ 2)` and `t ↦ (t, -t ^ 2)`, are each star immers
 the vertex, but the glued map is not a star immersion: its differential identifies the two edges.
 The gluing theorems therefore ask that the closed star of every point lies in one of the pieces.
 
-The general form glues two injective star immersions `GA : |A| → E` and `GB : |B| → E` defined on
-two subcomplexes of a complex `K`, the relabellings of `A` and `B` along injective vertex maps,
-which agree exactly on the common part. The polyhedral form constructs `K`: for an injective star
+The general form glues two injective star immersions `GA : |A| → M` and `GB : |B| → M` into a
+manifold (`TauCeti.IsStarMImmersion`), defined on two subcomplexes of a complex `K`, the
+relabellings of `A` and `B` along injective vertex maps, which agree exactly on the common part.
+For maps into a normed space with its trivial model these are the Euclidean star immersions, and
+for those the polyhedral form constructs `K`: for an injective star
 immersion `G : |A| → E` and a geometric simplicial complex `N` in `E`, labelling every vertex of
 `A` by its image under `G`, the faces of `A` and of `N` form one complex on the labels, and `G`
 together with the inclusion of `|N|` glues to an injective star immersion of it with image
@@ -39,9 +42,10 @@ a face of `N` not coming from `A` onto faces of `N`.
 
 ## Main results
 
-* `TauCeti.exists_isStarImmersion_injective_comp_realizationMap_eq`: two injective star
-  immersions of subcomplexes covering a complex, agreeing exactly on their overlap, glue to an
-  injective star immersion when every closed star lies in one of the subcomplexes.
+* `TauCeti.exists_isStarMImmersion_injective_comp_realizationMap_eq`: two injective star
+  immersions into a manifold of subcomplexes covering a complex, agreeing exactly on their
+  overlap, glue to an injective star immersion when every closed star lies in one of the
+  subcomplexes.
 * `TauCeti.exists_isStarImmersion_injective_range_eq_union`: an injective star immersion and a
   geometric complex meeting it along faces on which it is linear glue to an injective star
   immersion of one complex, with image the union of the two.
@@ -68,6 +72,8 @@ namespace TauCeti
 section Glue
 
 variable {V α β E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq V]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : WithTop ℕ∞} {K : AbstractSimplicialComplex V} {A : AbstractSimplicialComplex α}
   {B : AbstractSimplicialComplex β}
 
@@ -93,15 +99,17 @@ private theorem comp_faceInclusion_image {X : Type*} {h : Realization K → X}
     ← StandardSimplex.map_val, StandardSimplex.map_comap]
 
 /-- The star condition of a star immersion holds on pairs of faces in the image of `A`. -/
-private theorem eq_of_hasDerivWithinAt_image {h : Realization K → E} {G : Realization A → E}
-    (hG : h ∘ (SimplicialMap.ofMapLE f hf).realizationMap = G) (hGs : IsStarImmersion n G)
+private theorem eq_of_hasDerivWithinAt_image {h : Realization K → M} {G : Realization A → M}
+    (hG : h ∘ (SimplicialMap.ofMapLE f hf).realizationMap = G) (hGs : IsStarMImmersion I n G)
     (ρ ρ' : Face A) (hρ : ρ.val.image f ∈ K) (hρ' : ρ'.val.image f ∈ K)
     (b x : StandardSimplex (ρ.val.image f)) (b' y : StandardSimplex (ρ'.val.image f)) (u : E)
     (hb : (b : V →₀ ℝ) = b')
     (hx : HasDerivWithinAt (IccExtend zero_le_one
-      (h ∘ faceInclusion K ⟨ρ.val.image f, hρ⟩ ∘ StandardSimplex.lineMap b x)) u (Icc 0 1) 0)
+      (extChartAt I (h (faceInclusion K ⟨ρ.val.image f, hρ⟩ b)) ∘
+        h ∘ faceInclusion K ⟨ρ.val.image f, hρ⟩ ∘ StandardSimplex.lineMap b x)) u (Icc 0 1) 0)
     (hy : HasDerivWithinAt (IccExtend zero_le_one
-      (h ∘ faceInclusion K ⟨ρ'.val.image f, hρ'⟩ ∘ StandardSimplex.lineMap b' y)) u (Icc 0 1) 0) :
+      (extChartAt I (h (faceInclusion K ⟨ρ.val.image f, hρ⟩ b)) ∘
+        h ∘ faceInclusion K ⟨ρ'.val.image f, hρ'⟩ ∘ StandardSimplex.lineMap b' y)) u (Icc 0 1) 0) :
     (x : V →₀ ℝ) = y := by
   have hseg {ρ : Face A} (hρ : ρ.val.image f ∈ K) (b x : StandardSimplex (ρ.val.image f)) :
       h ∘ faceInclusion K ⟨ρ.val.image f, hρ⟩ ∘ StandardSimplex.lineMap b x =
@@ -109,45 +117,83 @@ private theorem eq_of_hasDerivWithinAt_image {h : Realization K → E} {G : Real
           (StandardSimplex.comap (f := f) x) := funext fun t => by
     have := congrFun (comp_faceInclusion_image hf hG ρ hρ) (StandardSimplex.lineMap b x t)
     simpa only [comp_apply, StandardSimplex.comap_lineMap] using this
-  rw [hseg] at hx
-  rw [hseg] at hy
-  have hc := (isStarImmersion_iff.mp hGs).2 ρ ρ' _ _ _ _ u (by ext a; simp [hb]) hx hy
+  have hp : h (faceInclusion K ⟨ρ.val.image f, hρ⟩ b) =
+      G (faceInclusion A ρ (StandardSimplex.comap (f := f) b)) := by
+    simpa only [comp_apply] using congrFun (comp_faceInclusion_image hf hG ρ hρ) b
+  rw [hseg, hp] at hx
+  rw [hseg, hp] at hy
+  have hc := (isStarMImmersion_iff.mp hGs).2 ρ ρ' _ _ _ _ u (by ext a; simp [hb]) hx hy
   rw [← StandardSimplex.map_comap (f := f) x, ← StandardSimplex.map_comap (f := f) y,
     StandardSimplex.map_val, StandardSimplex.map_val, hc]
 
 /-- On every face of `K` in the image of `A`, a map `h` restricting to an immersion `G` of every
 closed simplex of `A` is an immersion of the closed simplex. -/
-private theorem isSimplexImmersion_image {h : Realization K → E} {G : Realization A → E}
-    (hG : h ∘ (SimplicialMap.ofMapLE f hf).realizationMap = G) (hGs : IsStarImmersion n G)
+private theorem isSimplexImmersion_image {h : Realization K → M} {G : Realization A → M}
+    (hG : h ∘ (SimplicialMap.ofMapLE f hf).realizationMap = G) (hGs : IsStarMImmersion I n G)
     (ρ : Face A) (hρ : ρ.val.image f ∈ K) :
-    IsSimplexImmersion 𝓘(ℝ, E) n (h ∘ faceInclusion K ⟨ρ.val.image f, hρ⟩) := by
+    IsSimplexImmersion I n (h ∘ faceInclusion K ⟨ρ.val.image f, hρ⟩) := by
   rw [comp_faceInclusion_image hf hG ρ hρ, ← comp_assoc]
   exact (hGs.isSimplexImmersion ρ).comp_comap
 
 omit hf
 
+/-- The star condition for a map `h` on `|K|` restricting to star immersions `GA` on `|A|` and `GB`
+on `|B|`, when the closed star of every point of `|K|` lies in one of the two subcomplexes. -/
+private theorem eq_of_hasDerivWithinAt_of_star {fA : α ↪ V} {fB : β ↪ V}
+    (hA : A.toPreAbstractSimplicialComplex.map fA ≤ K.toPreAbstractSimplicialComplex)
+    (hB : B.toPreAbstractSimplicialComplex.map fB ≤ K.toPreAbstractSimplicialComplex)
+    {GA : Realization A → M} {GB : Realization B → M}
+    (hGA : IsStarMImmersion I n GA) (hGB : IsStarMImmersion I n GB) {h : Realization K → M}
+    (hcA : h ∘ (SimplicialMap.ofMapLE fA hA).realizationMap = GA)
+    (hcB : h ∘ (SimplicialMap.ofMapLE fB hB).realizationMap = GB)
+    (hstar : ∀ y : Realization K,
+      (∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ A.toPreAbstractSimplicialComplex.map fA) ∨
+        ∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ B.toPreAbstractSimplicialComplex.map fB)
+    (σ τ : Face K) (b x : StandardSimplex σ.val) (b' y : StandardSimplex τ.val) (u : E)
+    (hb : (b : V →₀ ℝ) = b')
+    (hx : HasDerivWithinAt (IccExtend zero_le_one (extChartAt I (h (faceInclusion K σ b)) ∘
+      h ∘ faceInclusion K σ ∘ StandardSimplex.lineMap b x)) u (Icc 0 1) 0)
+    (hy : HasDerivWithinAt (IccExtend zero_le_one (extChartAt I (h (faceInclusion K σ b)) ∘
+      h ∘ faceInclusion K τ ∘ StandardSimplex.lineMap b' y)) u (Icc 0 1) 0) :
+    (x : V →₀ ℝ) = y := by
+  obtain ⟨σ, hσ⟩ := σ
+  obtain ⟨τ, hτ⟩ := τ
+  have hbσ : (faceInclusion K ⟨σ, hσ⟩ b).val.support ⊆ σ := by
+    rw [faceInclusion_val]
+    exact StandardSimplex.support_subset b
+  have hbτ : (faceInclusion K ⟨σ, hσ⟩ b).val.support ⊆ τ := by
+    rw [faceInclusion_val, hb]
+    exact StandardSimplex.support_subset b'
+  rcases hstar (faceInclusion K ⟨σ, hσ⟩ b) with hall | hall
+  · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp (hall σ hσ hbσ)
+    obtain ⟨ρ', hρ', rfl⟩ := mem_map_iff.mp (hall τ hτ hbτ)
+    exact eq_of_hasDerivWithinAt_image hA hcA hGA ⟨ρ, hρ⟩ ⟨ρ', hρ'⟩ hσ hτ b x b' y u hb hx hy
+  · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp (hall σ hσ hbσ)
+    obtain ⟨ρ', hρ', rfl⟩ := mem_map_iff.mp (hall τ hτ hbτ)
+    exact eq_of_hasDerivWithinAt_image hB hcB hGB ⟨ρ, hρ⟩ ⟨ρ', hρ'⟩ hσ hτ b x b' y u hb hx hy
+
 /-- **Gluing two embedded complexes along common faces.** Let `K` contain two subcomplexes,
 the relabellings of complexes `A` and `B` along injective vertex
-maps `fA` and `fB`. Let `GA : |A| → E` and `GB : |B| → E` be injective `Cⁿ` star immersions which
-agree exactly on the common part: a point of `|A|` and a point of `|B|` have the same image in
-`|K|` if and only if they have the same image in `E`. Suppose that the closed star of every point
-of `|K|` lies in one of the two subcomplexes. Then `GA` and `GB` glue to an injective `Cⁿ` star
-immersion of `|K|`.
+maps `fA` and `fB`. Let `GA : |A| → M` and `GB : |B| → M` be injective `Cⁿ` star immersions into a
+manifold which agree exactly on the common part: a point of `|A|` and a point of `|B|` have the
+same image in `|K|` if and only if they have the same image in `M`. Suppose that the closed star of
+every point of `|K|` lies in one of the two subcomplexes. Then `GA` and `GB` glue to an injective
+`Cⁿ` star immersion of `|K|` into `M`.
 
 The hypothesis on stars is needed: two edges sharing a vertex, each embedded by a star immersion
 of its own, can be tangent at that vertex. -/
-theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} {fB : β ↪ V}
+theorem exists_isStarMImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} {fB : β ↪ V}
     (hA : A.toPreAbstractSimplicialComplex.map fA ≤ K.toPreAbstractSimplicialComplex)
     (hB : B.toPreAbstractSimplicialComplex.map fB ≤ K.toPreAbstractSimplicialComplex)
-    {GA : Realization A → E} {GB : Realization B → E}
-    (hGA : IsStarImmersion n GA) (hGB : IsStarImmersion n GB)
+    {GA : Realization A → M} {GB : Realization B → M}
+    (hGA : IsStarMImmersion I n GA) (hGB : IsStarMImmersion I n GB)
     (hGAi : Injective GA) (hGBi : Injective GB)
     (hAB : ∀ x z, (SimplicialMap.ofMapLE fA hA).realizationMap x =
       (SimplicialMap.ofMapLE fB hB).realizationMap z ↔ GA x = GB z)
     (hstar : ∀ y : Realization K,
       (∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ A.toPreAbstractSimplicialComplex.map fA) ∨
         ∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ B.toPreAbstractSimplicialComplex.map fB) :
-    ∃ h : Realization K → E, IsStarImmersion n h ∧ Injective h ∧
+    ∃ h : Realization K → M, IsStarMImmersion I n h ∧ Injective h ∧
       h ∘ (SimplicialMap.ofMapLE fA hA).realizationMap = GA ∧
       h ∘ (SimplicialMap.ofMapLE fB hB).realizationMap = GB := by
   classical
@@ -166,19 +212,24 @@ theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} 
     (hK _ (support_mem K y)).imp (mem_range_realizationMap_ofMapLE_iff hA).mpr
       (mem_range_realizationMap_ofMapLE_iff hB).mpr
   -- Read a point of `|K|` in `|B|` when it comes from there, and in `|A|` otherwise.
-  let h : Realization K → E := Function.extend iB GB (Function.extend iA GA (fun _ => 0))
+  let h : Realization K → M := fun y =>
+    if hy : y ∈ range iB then GB hy.choose else GA ((hcov y).resolve_right hy).choose
   have hhB (z : Realization B) : h (iB z) = GB z := by
-    exact hiB.extend_apply _ _ z
+    have hz : iB z ∈ range iB := ⟨z, rfl⟩
+    dsimp only [h]
+    rw [dite_eq_left hz]
+    exact congrArg GB (hiB hz.choose_spec)
   have hhA (x : Realization A) : h (iA x) = GA x := by
     by_cases hx : iA x ∈ range iB
     · obtain ⟨z, hz⟩ := hx
       rw [← hz, hhB]
       exact ((hAB x z).mp hz.symm).symm
     · dsimp only [h]
-      rw [Function.extend_apply' _ _ _ hx, hiA.extend_apply]
+      rw [dite_eq_right hx]
+      exact congrArg GA (hiA ((hcov (iA x)).resolve_right hx).choose_spec)
   have hcA : h ∘ iA = GA := funext hhA
   have hcB : h ∘ iB = GB := funext hhB
-  refine ⟨h, isStarImmersion_iff.mpr ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩,
+  refine ⟨h, isStarMImmersion_iff.mpr ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩,
     fun y₁ y₂ he => ?_, hcA, hcB⟩
   · obtain ⟨σ, hσ⟩ := σ
     rcases hK σ hσ with hσA | hσB
@@ -187,31 +238,13 @@ theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} 
     · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp hσB
       exact isSimplexImmersion_image hB hcB hGB ⟨ρ, hρ⟩ hσ
   · -- The closed star of the common point lies in one of the two subcomplexes.
-    obtain ⟨σ, hσ⟩ := σ
-    obtain ⟨τ, hτ⟩ := τ
-    have hbσ : (faceInclusion K ⟨σ, hσ⟩ b).val.support ⊆ σ := by
-      rw [faceInclusion_val]
-      exact StandardSimplex.support_subset b
-    have hbτ : (faceInclusion K ⟨σ, hσ⟩ b).val.support ⊆ τ := by
-      rw [faceInclusion_val, hb]
-      exact StandardSimplex.support_subset b'
-    rcases hstar (faceInclusion K ⟨σ, hσ⟩ b) with hall | hall
-    · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp (hall σ hσ hbσ)
-      obtain ⟨ρ', hρ', rfl⟩ := mem_map_iff.mp (hall τ hτ hbτ)
-      exact eq_of_hasDerivWithinAt_image hA hcA hGA ⟨ρ, hρ⟩ ⟨ρ', hρ'⟩ hσ hτ b x b' y u hb hx hy
-    · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp (hall σ hσ hbσ)
-      obtain ⟨ρ', hρ', rfl⟩ := mem_map_iff.mp (hall τ hτ hbτ)
-      exact eq_of_hasDerivWithinAt_image hB hcB hGB ⟨ρ, hρ⟩ ⟨ρ', hρ'⟩ hσ hτ b x b' y u
-        hb hx hy
+    exact eq_of_hasDerivWithinAt_of_star hA hB hGA hGB hcA hcB hstar σ τ b x b' y u hb hx hy
   · rcases hcov y₁ with ⟨x₁, rfl⟩ | ⟨z₁, rfl⟩ <;> rcases hcov y₂ with ⟨x₂, rfl⟩ | ⟨z₂, rfl⟩
-    · rw [hhA, hhA] at he
-      rw [hGAi he]
-    · rw [hhA, hhB] at he
-      exact (hAB x₁ z₂).mpr he
+    · exact congrArg iA (hGAi (by rwa [hhA, hhA] at he))
+    · exact (hAB x₁ z₂).mpr (by rwa [hhA, hhB] at he)
     · rw [hhB, hhA] at he
       exact ((hAB x₂ z₁).mpr he.symm).symm
-    · rw [hhB, hhB] at he
-      rw [hGBi he]
+    · exact congrArg iB (hGBi (by rwa [hhB, hhB] at he))
 
 end Glue
 
@@ -442,10 +475,13 @@ theorem exists_isStarImmersion_injective_range_eq_union (hG : IsStarImmersion n 
       exact image_labelA_mem_map_labelN hGi _ hs
     rw [← hz', Geometry.SimplicialComplex.realizationToAmbient_injective
       ((eq_realizationToAmbient_of_realizationMap_eq hGi hlin x z' hz'.symm).symm.trans he)]
-  obtain ⟨h, hsi, hinj, hcA, hcB⟩ := exists_isStarImmersion_injective_comp_realizationMap_eq hA hB
-    hG Geometry.SimplicialComplex.isStarImmersion_realizationToAmbient hGi
+  obtain ⟨h, hsi, hinj, hcA, hcB⟩ := exists_isStarMImmersion_injective_comp_realizationMap_eq hA hB
+    (isStarMImmersion_modelWithCornersSelf_iff.mpr hG)
+    (isStarMImmersion_modelWithCornersSelf_iff.mpr
+      Geometry.SimplicialComplex.isStarImmersion_realizationToAmbient) hGi
     Geometry.SimplicialComplex.realizationToAmbient_injective hAB
     (star_subset_map_labelA_or_map_labelN hGi hlin hstar)
+  rw [isStarMImmersion_modelWithCornersSelf_iff] at hsi
   refine ⟨unionComplex N hGi, SimplicialMap.ofMapLE _ hA, SimplicialMap.ofMapLE _ hB, h,
     fun a => by rw [SimplicialMap.coe_ofMapLE]; exact congrFun (val_comp_labelA hGi) a,
     fun w => by rw [SimplicialMap.coe_ofMapLE]; exact congrFun val_comp_labelN w,
