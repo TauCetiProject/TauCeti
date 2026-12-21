@@ -46,12 +46,13 @@ the connection matrix and the Hermitian defect of its square in terms of the tra
 * `TauCeti.conjTranspose_connectionMatrix`, `TauCeti.connectionMatrix_mul`,
   `TauCeti.frobenius_norm_sq_connectionMatrix`: the adjoint and products of connection matrices
   are computed blockwise, and the squared Frobenius norm is the sum of the squared block norms.
-* `SimpleGraph.IsLinkFamily.conjTranspose_connectionMatrix_zero`: the link part `A` of the
-  connection matrix satisfies `Aᴴ = -A`.
+* `TauCeti.conjTranspose_connectionMatrix_zero_left_of_conjTranspose_eq_neg`: for skew-Hermitian
+  links, the link part `A` of the connection matrix satisfies `Aᴴ = -A`.
 * `SimpleGraph.IsLinkFamily.swap_mul_self`: on an edge, `A j i * A i j = -1`.
 * `SimpleGraph.IsLinkFamily.transport_symm`: the inverse of transport along `i ~ j` is transport
   along `j ~ i`.
-* `SimpleGraph.IsLinkFamily.norm_sub_conj_swap`, `SimpleGraph.IsLinkFamily.norm_add_conj_swap`:
+* `SimpleGraph.IsLinkFamily.frobenius_norm_sub_conj_swap`,
+  `SimpleGraph.IsLinkFamily.frobenius_norm_add_conj_swap`:
   for `RCLike` entries, reversing an edge preserves `‖X - A i j * Y * (A i j)ᴴ‖` and
   `‖X + A i j * Y * (A i j)ᴴ‖`.
 
@@ -119,16 +120,16 @@ theorem connectionMatrix_add [AddCommMonoid α] (D D' : V → Matrix n n α)
     (A A' : Matrix V V (Matrix n n α)) :
     connectionMatrix (D + D') (A + A') = connectionMatrix D A + connectionMatrix D' A' := by
   rw [connectionMatrix, connectionMatrix, connectionMatrix, blockDiagonal_add,
-    add_add_add_comm]
-  rfl
+    add_add_add_comm, of_add_of]
+  simp only [Pi.add_def, Matrix.add_apply]
 
 /-- The connection matrix of the negated field and links is the negated connection matrix. -/
 @[simp]
 theorem connectionMatrix_neg [AddCommGroup α] (D : V → Matrix n n α)
     (A : Matrix V V (Matrix n n α)) :
     connectionMatrix (-D) (-A) = -connectionMatrix D A := by
-  rw [connectionMatrix, connectionMatrix, blockDiagonal_neg, neg_add]
-  rfl
+  rw [connectionMatrix, connectionMatrix, blockDiagonal_neg, neg_add, neg_of]
+  simp only [Pi.neg_def, Matrix.neg_apply]
 
 /-- The connection matrix is subtractive in the field and the links together. -/
 @[simp]
@@ -145,8 +146,18 @@ theorem conjTranspose_connectionMatrix [AddMonoid α] [StarAddMonoid α] (D : V 
     (A : Matrix V V (Matrix n n α)) :
     (connectionMatrix D A)ᴴ = connectionMatrix (fun i ↦ (D i)ᴴ) Aᴴ := by
   rw [connectionMatrix_eq_reindex_comp, connectionMatrix_eq_reindex_comp, conjTranspose_reindex,
-    conjTranspose_comp', conjTranspose_add, diagonal_conjTranspose]
-  rfl
+    conjTranspose_comp', conjTranspose_add, diagonal_conjTranspose, Pi.star_def]
+  simp only [star_eq_conjTranspose]
+
+/-- If the block matrix of links is skew-Hermitian, so is the link part `connectionMatrix 0 A` of
+the connection matrix. -/
+theorem conjTranspose_connectionMatrix_zero_left_of_conjTranspose_eq_neg [AddCommGroup α]
+    [StarAddMonoid α] {A : Matrix V V (Matrix n n α)} (hA : Aᴴ = -A) :
+    (connectionMatrix 0 A)ᴴ = -connectionMatrix 0 A := by
+  rw [conjTranspose_connectionMatrix, hA, ← connectionMatrix_neg, neg_zero]
+  congr 1
+  ext i : 1
+  simp
 
 variable [Fintype V] [Fintype n]
 
@@ -255,27 +266,31 @@ variable {𝕜 : Type*} [RCLike 𝕜] {G : SimpleGraph V} {A : Matrix V V (Matri
 namespace IsLinkFamily
 
 /-- Transport along an edge preserves the Frobenius norm. -/
-theorem norm_conj (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X : Matrix n n 𝕜) :
+theorem frobenius_norm_conj (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
+    (X : Matrix n n 𝕜) :
     ‖A i j * X * (A i j)ᴴ‖ = ‖X‖ :=
   UnitaryGroup.frobenius_norm_conj ⟨A i j, hA.mem_unitary h⟩ X
 
 /-- Reversing an edge preserves the distance between a matrix and the transport of another:
 `‖X - Tᵢⱼ Y‖ = ‖Y - Tⱼᵢ X‖`. -/
-theorem norm_sub_conj_swap (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
+theorem frobenius_norm_sub_conj_swap (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
     (X Y : Matrix n n 𝕜) :
     ‖X - A i j * Y * (A i j)ᴴ‖ = ‖Y - A j i * X * (A j i)ᴴ‖ := by
-  rw [← hA.norm_conj h.symm, Matrix.mul_sub, Matrix.sub_mul, hA.conj_swap_conj h, norm_sub_rev]
+  rw [← hA.frobenius_norm_conj h.symm, Matrix.mul_sub, Matrix.sub_mul, hA.conj_swap_conj h,
+    norm_sub_rev]
 
 /-- Reversing an edge preserves the norm of the sum of a matrix and the transport of another:
 `‖X + Tᵢⱼ Y‖ = ‖Y + Tⱼᵢ X‖`. -/
-theorem norm_add_conj_swap (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
+theorem frobenius_norm_add_conj_swap (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
     (X Y : Matrix n n 𝕜) :
     ‖X + A i j * Y * (A i j)ᴴ‖ = ‖Y + A j i * X * (A j i)ᴴ‖ := by
-  rw [← hA.norm_conj h.symm, Matrix.mul_add, Matrix.add_mul, hA.conj_swap_conj h, add_comm]
+  rw [← hA.frobenius_norm_conj h.symm, Matrix.mul_add, Matrix.add_mul, hA.conj_swap_conj h,
+    add_comm]
 
 /-- On an edge, `‖A i j * Y - X * A i j‖ = ‖X - A i j * Y * (A i j)ᴴ‖`: right multiplication by
 the unitary link turns the transport defect into a commutator defect. -/
-theorem norm_mul_sub_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X Y : Matrix n n 𝕜) :
+theorem frobenius_norm_mul_sub_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
+    (X Y : Matrix n n 𝕜) :
     ‖A i j * Y - X * A i j‖ = ‖X - A i j * Y * (A i j)ᴴ‖ := by
   have : A i j * Y - X * A i j = (A i j * Y * (A i j)ᴴ - X) * A i j := by
     rw [Matrix.sub_mul, Matrix.mul_assoc _ (A i j)ᴴ, hA.conjTranspose_mul_self h, Matrix.mul_one]
@@ -284,7 +299,8 @@ theorem norm_mul_sub_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X Y 
 
 /-- On an edge, `‖X * A i j + A i j * Y‖ = ‖X + A i j * Y * (A i j)ᴴ‖`: right multiplication by
 the unitary link turns the transport sum into an anticommutator. -/
-theorem norm_mul_add_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X Y : Matrix n n 𝕜) :
+theorem frobenius_norm_mul_add_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
+    (X Y : Matrix n n 𝕜) :
     ‖X * A i j + A i j * Y‖ = ‖X + A i j * Y * (A i j)ᴴ‖ := by
   have : X * A i j + A i j * Y = (X + A i j * Y * (A i j)ᴴ) * A i j := by
     rw [Matrix.add_mul, Matrix.mul_assoc _ (A i j)ᴴ, hA.conjTranspose_mul_self h, Matrix.mul_one]
@@ -318,21 +334,5 @@ theorem transport_symm (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
 end IsLinkFamily
 
 end RCLike
-
-section LinkPart
-
-variable [DecidableEq V] {α : Type*} [Ring α] [StarRing α] {G : SimpleGraph V}
-  {A : Matrix V V (Matrix n n α)}
-
-/-- The link part `A` of the connection matrix, the connection matrix of the zero field, is
-skew-Hermitian: `Aᴴ = -A`. -/
-theorem IsLinkFamily.conjTranspose_connectionMatrix_zero (hA : G.IsLinkFamily A) :
-    (connectionMatrix 0 A)ᴴ = -connectionMatrix 0 A := by
-  rw [conjTranspose_connectionMatrix, hA.conjTranspose_eq_neg, ← connectionMatrix_neg]
-  congr 1
-  ext i : 1
-  simp
-
-end LinkPart
 
 end SimpleGraph
