@@ -186,8 +186,7 @@ private theorem card_avoiding_eq_add [DecidableEq σ] (hw : R.IsPartitionFamily 
         eq_sub_of_add_eq ((Finsupp.weight_sub_single_add n.property).trans n.val.property.2)⟩
       invFun := fun n ↦ ⟨⟨n.val + Finsupp.single i 1, by
           rw [Finsupp.support_add_eq_union, Finset.disjoint_union_left]
-          exact ⟨n.property.1, Finset.disjoint_left.mpr fun j hj hjF ↦
-            hi (Finset.mem_singleton.mp (Finsupp.support_single_subset hj) ▸ hjF)⟩, by
+          exact ⟨n.property.1, by simpa using hi⟩, by
           rw [map_add, n.property.2, Finsupp.weight_single, one_smul, sub_add_cancel]⟩, by simp⟩
       left_inv := fun n ↦ Subtype.ext (Subtype.ext (Finsupp.sub_add_single_one_cancel n.property))
       right_inv := fun n ↦ Subtype.ext (add_tsub_cancel_right _ _) }
@@ -401,13 +400,8 @@ theorem partitionSeries_mul_eulerProduct (hw : R.IsPartitionFamily w) :
     exact coeff_eulerProduct S hw fun i hi ↦ hs i (sub_add_sub_cancel ν γ (w i) ▸ add_mem hj hi)
   rw [HahnSeries.coeff_mul_eq_of_forall_le (fun i hi ↦ support_partitionSeries_subset S hw hi)
       hagree, partitionSeries, avoidingSeries_empty_mul_prod, coeff_avoidingSeries, neg_neg,
-    card_avoiding_of_forall hw hs, HahnSeries.coeff_one]
-  have h₀ : (toConeExponent ν : R.CharacterExponent) = 0 ↔ ν = 0 := by
-    rw [← toConeExponent_zero, ConeExponent.ext_iff, ofConeExponent_toConeExponent,
-      ofConeExponent_toConeExponent]
-  rcases eq_or_ne ν 0 with rfl | hν
-  · simp
-  · simp [hν, h₀]
+    card_avoiding_of_forall hw hs, ← map_one (R.formalExp S), ← ofAdd_zero, coeff_formalExp]
+  split_ifs <;> simp_all
 
 /-- The Euler product is a unit of the character ring. -/
 theorem isUnit_eulerProduct (hw : R.IsPartitionFamily w) : IsUnit (eulerProduct S hw) :=
