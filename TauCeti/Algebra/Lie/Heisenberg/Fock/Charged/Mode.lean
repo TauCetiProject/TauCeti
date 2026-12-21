@@ -48,18 +48,6 @@ def chargeWeightAt (q : L →+ (H →ₗ[R] R)) (h : H) : L →+ R where
 theorem chargeWeightAt_apply (q : L →+ (H →ₗ[R] R)) (h : H) (mu : L) :
     chargeWeightAt q h mu = q mu h := (rfl)
 
--- Conjugation changes only coefficient coordinates; tensoring changes only the carrier.
-private theorem chargeZeroMode_eq_transport (w : L →+ R) :
-    chargeZeroMode (H := H) w =
-      Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H)
-        ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R
-          (AddMonoidAlgebra.weightDerivation w : Module.End R (AddMonoidAlgebra R L))) := by
-  apply TensorProduct.ext'
-  intro p c
-  rw [chargeZeroMode_tmul]
-  -- Both algebra maps use coefficient conjugation and the canonical left tensor lift.
-  rfl
-
 /-- The zero-mode family is linear in the oscillator vector. -/
 def chargedZero (q : L →+ (H →ₗ[R] R)) :
     H →ₗ[R] Module.End R (ChargeCarrier R H L) where
@@ -68,13 +56,13 @@ def chargedZero (q : L →+ (H →ₗ[R] R)) :
     have hw : chargeWeightAt q (h + k) = chargeWeightAt q h + chargeWeightAt q k := by
       ext mu
       simp
-    simp only [hw, chargeZeroMode_eq_transport, AddMonoidAlgebra.weightDerivation_add,
+    simp only [hw, chargeZeroMode, AddMonoidAlgebra.weightDerivation_add,
       Derivation.coe_add_linearMap, map_add]
   map_smul' r h := by
     have hw : chargeWeightAt q (r • h) = r • chargeWeightAt q h := by
       ext mu
       simp
-    simp only [hw, chargeZeroMode_eq_transport, AddMonoidAlgebra.weightDerivation_smul,
+    simp only [hw, chargeZeroMode, AddMonoidAlgebra.weightDerivation_smul,
       Derivation.coe_smul_linearMap, map_smul, RingHom.id_apply]
 
 /-- The charged zero operator is the zero mode for the evaluated charge weight. -/
@@ -110,7 +98,7 @@ theorem chargedZero_commutator (q : L →+ (H →ₗ[R] R)) (h k : H) :
     (chargeWeightAt q h) (chargeWeightAt q k)).map
       ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R)
   have ht := hc.map (Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H))
-  simpa only [chargedZero_apply, chargeZeroMode_eq_transport] using sub_eq_zero.mpr ht.eq
+  simpa only [chargedZero_apply, chargeZeroMode] using sub_eq_zero.mpr ht.eq
 
 /-- The Heisenberg relations hold for all integer modes on the whole charged carrier. -/
 theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
@@ -173,8 +161,7 @@ variable {R H L : Type*} [CommRing R] [HasUniqueDiv R] [LieRing H] [LieAlgebra R
   [IsLieAbelian H] [AddCommMonoid L] (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
   (q : L →+ (H →ₗ[R] R))
 
--- The shared construction adapts HeisenbergAlgebra.fockRepresentation and its private
--- fockAction helpers in TauCeti/Algebra/Lie/Heisenberg/Fock/Basic.lean; see Representation.lean.
+-- Instance of `representationOfModes` (Representation.lean).
 
 /-- The level-one charged representation of the Heisenberg Lie algebra. -/
 def chargedRepresentation : HeisenbergAlgebra B hB →ₗ⁅R⁆

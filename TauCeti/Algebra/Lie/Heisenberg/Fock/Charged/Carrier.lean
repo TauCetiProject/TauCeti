@@ -64,6 +64,7 @@ theorem carrierShift_vacuum (lam mu : L) :
   rw [carrierShift_tmul, Finsupp.translateDomain_single]
 
 /-- The tensor shift composition law holds on the entire carrier. -/
+@[simp]
 theorem carrierShift_carrierShift (lam kap : L) (x : ChargeCarrier R H L) :
     carrierShift lam (carrierShift kap x) = carrierShift (kap + lam) x := by
   induction x using TensorProduct.inductionOn with
@@ -76,12 +77,6 @@ theorem carrierShift_zero_eq_refl :
     carrierShift (R := R) (H := H) (0 : L) = LinearEquiv.refl R (ChargeCarrier R H L) := by
   unfold carrierShift
   rw [Finsupp.translateDomain_zero_eq_refl, LinearEquiv.lTensor_refl]
-
-/-- The carrier shift by `-lam` is inverse to the shift by `lam`. -/
-@[simp]
-theorem carrierShift_neg_carrierShift (lam : L) (x : ChargeCarrier R H L) :
-    carrierShift (-lam) (carrierShift lam x) = x := by
-  rw [carrierShift_carrierShift, add_neg_cancel, carrierShift_zero_eq_refl, LinearEquiv.refl_apply]
 
 /-- Bundled tensor shifts compose in the same order as their action on charged states. -/
 @[simp]

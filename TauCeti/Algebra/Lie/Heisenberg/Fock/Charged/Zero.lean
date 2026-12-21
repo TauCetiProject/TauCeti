@@ -45,20 +45,20 @@ variable [AddCommMonoid L]
 
 /-- The zero mode is the weight derivation in charge-coefficient coordinates,
 lifted to the Fock tensor carrier. -/
+@[expose]
 def chargeZeroMode (q : L →+ R) : Module.End R (ChargeCarrier R H L) :=
-  ((AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap.comp
-    ((AddMonoidAlgebra.weightDerivation q : Module.End R (AddMonoidAlgebra R L)).comp
-      (AddMonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap)).lTensor
-        (HeisenbergFockSpace R H)
+  Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H)
+    ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R
+      (AddMonoidAlgebra.weightDerivation q : Module.End R (AddMonoidAlgebra R L)))
 
 /-- On a simple tensor the zero mode applies the canonical weight derivation
 to the charge coefficients. -/
 theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     chargeZeroMode q (p ⊗ₜ[R] c) =
       p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
-  simp only [chargeZeroMode, LinearMap.lTensor_tmul, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
-    AddMonoidAlgebra.coeffLinearEquiv_symm_apply, Derivation.coeFn_coe]
+  simp [chargeZeroMode, Module.End.lTensorAlgHom, AlgHom.ofLinearMap,
+    LinearMap.lTensorHom, LinearEquiv.conjAlgEquiv_apply]
+
 
 /-- Every oscillator state of charge `mu` has zero-mode eigenvalue `q mu`. -/
 @[simp]

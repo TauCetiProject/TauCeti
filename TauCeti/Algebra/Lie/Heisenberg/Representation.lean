@@ -11,9 +11,8 @@ public import TauCeti.Algebra.Lie.Heisenberg.Affine
 # Representations from Heisenberg modes
 
 Extend a linear mode family satisfying the Heisenberg commutator relation to a level-one
-representation on any module. The construction and its private modeAction helpers are extracted
-from HeisenbergAlgebra.fockRepresentation and its private fockAction helpers in
-TauCeti/Algebra/Lie/Heisenberg/Fock/Basic.lean (main 234714a1a489a8e5fb9e014c0882eb7973da31ee).
+representation on any module. Both the Fock representation and the charged representation
+are instances of `representationOfModes`.
 -/
 
 public section
@@ -89,7 +88,7 @@ def representationOfModes
     rw [LieRing.of_associative_ring_bracket]
     exact modeAction_lie B hB a hcomm x y
 
-/-- The mode `h(n)` acts on the carrier by the mode operator `h(n)`. -/
+/-- The mode `h(n)` acts by the given operator `a n h`. -/
 @[simp]
 theorem representationOfModes_mode
     (hcomm : ∀ m n h k, a m h * a n k - a n k * a m h =

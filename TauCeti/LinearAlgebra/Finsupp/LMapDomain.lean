@@ -218,6 +218,7 @@ theorem translateDomain_single (lam mu : L) (r : R) :
   rw [translateDomain_apply, mapDomain_single]
 
 /-- Composition of shifts by `kap` and `lam` is the shift by `kap + lam`. -/
+@[simp]
 theorem translateDomain_translateDomain (lam kap : L) (c : L →₀ R) :
     translateDomain lam (translateDomain kap c) = translateDomain (kap + lam) c := by
   simp only [translateDomain_apply]
@@ -236,13 +237,6 @@ theorem translateDomain_zero_eq_refl :
   rw [show (fun mu : L => mu + 0) = id by
     funext mu
     exact add_zero mu, mapDomain_id]
-
-/-- The shift by `-lam` is inverse to the shift by `lam`. -/
-@[simp]
-theorem translateDomain_neg_translateDomain (lam : L) (c : L →₀ R) :
-    translateDomain (-lam) (translateDomain lam c) = c := by
-  rw [translateDomain_translateDomain, add_neg_cancel, translateDomain_zero_eq_refl,
-    LinearEquiv.refl_apply]
 
 /-- Bundled index shifts compose in the same order as their action on coefficients. -/
 @[simp]
