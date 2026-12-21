@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Characteristic polynomials of principal submatrices of order `n - 1`
@@ -55,11 +56,9 @@ and the column of `i`, evaluated at `t`, is the diagonal entry at `i` of the adj
 `t I - M`. -/
 theorem eval_charpoly_submatrix_ne (M : Matrix n n R) (i : n) (t : R) :
     (M.submatrix ((↑) : {j // j ≠ i} → n) (↑)).charpoly.eval t = (scalar n t - M).adjugate i i := by
-  rw [charpoly_submatrix_ne, ← Polynomial.coe_evalRingHom]
-  refine (congrFun₂ ((Polynomial.evalRingHom t).map_adjugate M.charmatrix) i i).trans
-    (congrArg (adjugate · i i) ?_)
-  ext a b
-  obtain rfl | h := eq_or_ne a b <;> simp [*]
+  have h := congrFun₂ ((Polynomial.evalRingHom t).map_adjugate M.charmatrix) i i
+  rwa [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, Polynomial.coe_evalRingHom,
+    map_eval_charmatrix, map_apply, ← charpoly_submatrix_ne] at h
 
 /-- **Cramer's rule for the diagonal of the resolvent.** If `B` is a right inverse of `t I - M`,
 the characteristic polynomial of the principal submatrix of `M` obtained by deleting the row and
