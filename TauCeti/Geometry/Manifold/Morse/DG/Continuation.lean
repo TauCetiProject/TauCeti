@@ -299,7 +299,8 @@ manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian, Humili
 and levels `c₀` dense below the critical values of `f₀` and `c₁` dense above those of `f₁`, such
 systems exist by `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_isCollared`
 when every continuation space has dimension at most two and those of dimension two have collared
-boundaries. Along any smooth Morse–Smale `φ` they exist with no collar hypothesis when every
+boundaries. Along any smooth Morse–Smale `φ`, with the same coefficients, representing `S₀` and
+`S₁`, and levels dense in the same way, they exist with no collar hypothesis when every
 continuation space has dimension at most one, by
 `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one`. -/
 def dgMorseComplexContinuationHom

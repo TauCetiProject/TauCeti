@@ -74,15 +74,19 @@ class `C¹`), the coefficients of the classical continuation map.
 Along a Morse–Smale map `φ : M → M'` other than the identity, the faces have the same description
 in every dimension, and in dimension one the boundary is finite and collared when `φ` is smooth
 (`IsMorseSmaleMap.finite_morseContinuationSpaceBoundary`,
-`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary`). So representing continuation chain
-systems along `φ` exist when every continuation space has dimension at most one,
-`ind x ≤ ind y + 1`, as for maps between manifolds of dimension at most one such as the coverings
-of the circle (`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one`); the
-identity is the case `φ = id` of this theorem, through `isMorseSmaleMap_id_iff` and `contMDiff_id`.
-When every continuation space is rigid, `ind x ≤ ind y`, as for the inclusion of a point, there is
-nothing to glue, and they exist between any two twisting chain systems, with no density of the
-levels (`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`). The corners
-of the two-dimensional continuation spaces along `φ` are not charted here.
+`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary`), hence a manifold of dimension `0`
+(`IsMorseSmaleMap.nonempty_chartedSpace_morseContinuationSpaceBoundary_of_eq_add_one`), and in
+dimension at most one it is collared
+(`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary_of_le_add_one`). So representing
+continuation chain systems along `φ` exist when every continuation space has dimension at most
+one, `ind x ≤ ind y + 1`, as for maps between manifolds of dimension at most one such as the
+coverings of the circle
+(`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one`); the identity is
+the case `φ = id` of this theorem, through `isMorseSmaleMap_id_iff` and `contMDiff_id`. When every
+continuation space is rigid, `ind x ≤ ind y`, as for the inclusion of a point, there is nothing to
+glue, and they exist between any two twisting chain systems, with no density of the levels
+(`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`). The corners of
+the two-dimensional continuation spaces along `φ` are not charted here.
 
 The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
 `TauCeti.IsAdaptedPseudoGradient`.
@@ -817,12 +821,12 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
     exact fun x w y _ _ ↦ mapsTo_codRestrict_morseContinuationSpaceTargetComp hc₁ x w y _
 
 include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ in
-/-- In dimension at most one the boundary of a continuation space along `φ` is collared: it is
-empty in dimension at most zero, and collared by
+/-- **The boundary of a continuation space along a smooth Morse–Smale map is collared in
+dimension at most one**: it is empty in dimension at most zero, and collared by
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary` in
 dimension one. -/
-private theorem isCollared_boundary_of_le_add_one {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {y : criticalPoints 𝓘(ℝ, E') f₁}
+theorem isCollared_morseContinuationSpaceBoundary_of_le_add_one
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E') f₁}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ y + 1) :
     IsCollared (Subtype.val : ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) →
       hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y) :=
@@ -831,10 +835,11 @@ private theorem isCollared_boundary_of_le_add_one {x : criticalPoints 𝓘(ℝ, 
 
 omit [Countable ι] in
 include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ in
-/-- In dimension one the boundary of a continuation space along `φ` is finite, hence a manifold of
-dimension `0`. -/
-private theorem nonempty_chartedSpace_boundary_of_eq_add_one {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {y : criticalPoints 𝓘(ℝ, E') f₁}
+/-- In dimension one the boundary of a continuation space along a smooth Morse–Smale map `φ` is
+finite (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.finite_morseContinuationSpaceBoundary`),
+hence a manifold of dimension `ind x - ind y - 1 = 0`. -/
+theorem nonempty_chartedSpace_morseContinuationSpaceBoundary_of_eq_add_one
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E') f₁}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ y + 1) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
         manifoldMorseIndex 𝓘(ℝ, E') f₁ y - 1).toNat))
@@ -920,10 +925,10 @@ theorem exists_continuationChainSystem_isRepresenting_of_le_add_one
             TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
           (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν :=
   exists_isRepresenting_compl_range h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ k
-    (fun x y hyx ↦ nonempty_chartedSpace_boundary_of_eq_add_one h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀
-      hdense₁ (by have := hind x y; omega))
-    (fun x y _ ↦ isCollared_boundary_of_le_add_one h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁
-      (hind x y))
+    (fun x y hyx ↦ h.nonempty_chartedSpace_morseContinuationSpaceBoundary_of_eq_add_one h₀ h₁ hf₀
+      hφ hc₀ hc₁ hdense₀ hdense₁ (by have := hind x y; omega))
+    (fun x y _ ↦ h.isCollared_morseContinuationSpaceBoundary_of_le_add_one h₀ h₁ hf₀ hφ hc₀ hc₁
+      hdense₀ hdense₁ (hind x y))
     (fun _ _ ↦ compl_range_subtypeVal_compl) hμ₀ hS₀
     (fun _ _ ↦ compl_range_subtypeVal_compl) hμ₁ hS₁
     fun _ _ ↦ compl_range_subtypeVal_compl
@@ -946,7 +951,8 @@ theorem existsUnique_isFundamentalClassRel_of_le_add_one (k : Type) [CommRing k]
   h.existsUnique_isFundamentalClassRel_of_isCollared h₀ h₁ hf₀ (hφ.of_le (by simp)) hc₀ hc₁
     (fun x _ ↦ Ioo_subset_Iio_self.trans (hdense₀ x))
     (fun _ y ↦ Ioo_subset_Ioi_self.trans (hdense₁ y)) k
-    (isCollared_boundary_of_le_add_one h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ hxy)
+    (h.isCollared_morseContinuationSpaceBoundary_of_le_add_one h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀
+      hdense₁ hxy)
 
 end IsMorseSmaleMap
 
