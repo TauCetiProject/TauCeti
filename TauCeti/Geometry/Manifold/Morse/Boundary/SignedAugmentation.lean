@@ -74,6 +74,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   index `1` to one `q` of index `0`, measured against the orientation data at `p`
   (`indexOneTrajectorySign`), add up to the augmentation sign of `q` times the boundary
   coefficient.
+* `IsMorseSmale.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq`: the two trajectories
+  leaving a critical point of index `1` end at critical points `b 0` and `b 1` of index `0`, and the
+  boundary coefficients, weighted by the augmentation signs, are `±(δ_{b 0} - δ_{b 1})`.
 * `IsMorseSmale.finsum_augmentationSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the augmentation signs, add up to zero.
 * `IsMorseSmale.sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero`: the same sum, over the
@@ -445,6 +448,21 @@ theorem finsum_mem_indexOneTrajectorySign
 
 end IndexOne
 
+/-- If the trajectories from `p` to every point `q ≠ p` cross the middle level at the points `w i`
+with `b i = q`, then every point `q ≠ p` reached by a trajectory from `p` is one of the `b i`. -/
+private theorem exists_eq_of_morseTrajectorySlice_eq_image {p : M} {w b : Fin 2 → M}
+    (hslice : ∀ q, p ≠ q → hX.morseTrajectorySlice p q = w '' {i | b i = q}) {q : M} (hpq : p ≠ q)
+    (hy : (hX.flow.unstableSet p ∩ hX.flow.stableSet q).Nonempty) : ∃ i, q = b i := by
+  -- A trajectory from `p` to `q` crosses the middle level at one of the points `w i`.
+  obtain ⟨y, hy⟩ := hy
+  obtain ⟨t, ht, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hpq hy
+  have hmem : hX.flow t y ∈ hX.morseTrajectorySlice p q :=
+    hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hy.1,
+      (Flow.apply_mem_stableSet_iff _ t).2 hy.2, ht⟩
+  rw [hslice _ hpq] at hmem
+  obtain ⟨i, hi, -⟩ := hmem
+  exact ⟨i, hi.symm⟩
+
 /-! ### The augmentation vanishes on boundaries -/
 
 namespace IsMorseSmale
@@ -452,22 +470,21 @@ namespace IsMorseSmale
 variable (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (𝔬 : MorseOrientation f X)
 include h hf
 
-/-- **The augmentation of the boundary of a critical point vanishes.** For every critical point
-`p`, the coefficients of the integral boundary of `p`, weighted by the augmentation signs, add up
-to zero. Only a critical point `p` of index `1` has nonzero coefficients at critical points of
-index `0`; its two trajectories leave `p` in opposite directions and cancel. -/
-theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints 𝓘(ℝ, E) f) :
-    ∑ᶠ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+/-- **The boundary of a critical point of index `1`.** The two trajectories leaving a critical
+point `p` of index `1` end at critical points `b 0` and `b 1` of index `0`, possibly equal, and
+every critical point `q ≠ p` reached by a trajectory from `p` is one of them. They count with
+opposite signs: there is `s = ±1` such that, weighted by the augmentation sign `ε`, the boundary
+coefficients of `p` are `ε(q) ∂(p)_q = s (δ_{b 0, q} - δ_{b 1, q})`. -/
+theorem exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq {p : criticalPoints 𝓘(ℝ, E) f}
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) :
+    ∃ (b : Fin 2 → criticalPoints 𝓘(ℝ, E) f) (s : ℤ), (s = 1 ∨ s = -1) ∧
+      (∀ i, manifoldMorseIndex 𝓘(ℝ, E) f (b i) = 0 ∧
+        (hX.flow.unstableSet (p : M) ∩ hX.flow.stableSet (b i : M)).Nonempty) ∧
+      (∀ q : criticalPoints 𝓘(ℝ, E) f, q ≠ p →
+        (hX.flow.unstableSet (p : M) ∩ hX.flow.stableSet (q : M)).Nonempty → q = b 0 ∨ q = b 1) ∧
+      ∀ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q =
+        s * (Finsupp.single (b 0) 1 q - Finsupp.single (b 1) 1 q) := by
   classical
-  have := hf.finite_criticalPoints.fintype
-  rw [finsum_eq_sum_of_fintype]
-  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1
-  swap
-  · -- Away from index `1`, no critical point of index `0` appears in the boundary.
-    refine Finset.sum_eq_zero fun q _ ↦ ?_
-    by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
-    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), mul_zero]
-    · rw [𝔬.augmentationSign_of_morseIndex_ne_zero hq, zero_mul]
   -- The two trajectories leaving `p` cross the middle levels at `w i` and end at `bc i`.
   obtain ⟨w, b, hb, hwmem, hw1, hwinj, hslice⟩ :=
     h.exists_morseTrajectorySlice_eq_image_of_morseIndex_eq_one hf
@@ -486,6 +503,9 @@ theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints
   have hs : s 1 = -s 0 :=
     trajectorySign_eq_neg_of_notMem_orbit hf (𝔬.coord_mfderiv_chart p) (𝔬.orientation p) hp
       (hpbc 0) (hpbc 1) (hwmem 0).1 (hwmem 1).1 (hcrit 0) (hcrit 1) hw1
+  have hs0 : s 0 = 1 ∨ s 0 = -1 :=
+    trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart (bc 0))
+      h hf (hwmem 0)
   -- The weighted coefficient at `q` is the sum of the signs of the trajectories ending at `q`.
   have hq (q : criticalPoints 𝓘(ℝ, E) f) :
       𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q =
@@ -503,8 +523,34 @@ theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints
     refine Finset.sum_congr (by ext; simp [bc, Subtype.ext_iff]) fun i hi ↦ ?_
     obtain rfl : bc i = q := by simpa using hi
     exact signBasis_mul_trajectorySign _ _
-  rw [Finset.sum_congr rfl fun q _ ↦ hq q, Finset.sum_fiberwise, Fin.sum_univ_two, hs,
-    add_neg_cancel]
+  refine ⟨bc, s 0, hs0, fun i ↦ ⟨(hb i).2, w i, hwmem i⟩, fun q hqp hy ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨i, hi⟩ := hX.exists_eq_of_morseTrajectorySlice_eq_image hslice
+      (fun he ↦ hqp (Subtype.ext he.symm)) hy
+    fin_cases i
+    exacts [.inl (Subtype.ext hi), .inr (Subtype.ext hi)]
+  rw [hq q, Finset.sum_filter, Fin.sum_univ_two, hs]
+  by_cases h0 : bc 0 = q <;> by_cases h1 : bc 1 = q <;>
+    simp [h0, h1, eq_comm (a := q)]
+
+/-- **The augmentation of the boundary of a critical point vanishes.** For every critical point
+`p`, the coefficients of the integral boundary of `p`, weighted by the augmentation signs, add up
+to zero. Only a critical point `p` of index `1` has nonzero coefficients at critical points of
+index `0`; its two trajectories leave `p` in opposite directions and cancel. -/
+theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints 𝓘(ℝ, E) f) :
+    ∑ᶠ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+  classical
+  have := hf.finite_criticalPoints.fintype
+  rw [finsum_eq_sum_of_fintype]
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1
+  swap
+  · -- Away from index `1`, no critical point of index `0` appears in the boundary.
+    refine Finset.sum_eq_zero fun q _ ↦ ?_
+    by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), mul_zero]
+    · rw [𝔬.augmentationSign_of_morseIndex_ne_zero hq, zero_mul]
+  -- The two ends of `p` contribute `s` and `-s`.
+  obtain ⟨b, s, -, -, -, hq⟩ := h.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq hf 𝔬 hp
+  simp [hq, ← Finset.mul_sum, Finset.sum_sub_distrib, Finsupp.single_apply]
 
 /-- **The augmentation of the boundary of a critical point vanishes, over the critical points of
 index `0`.** The boundary coefficients of a critical point, weighted by the augmentation signs, add
