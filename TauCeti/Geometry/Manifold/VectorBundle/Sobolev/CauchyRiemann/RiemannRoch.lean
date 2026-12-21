@@ -289,6 +289,53 @@ private theorem isLineIndex_of_fin_one {W : M → Type}
 
 variable [ConnectedSpace M]
 
+section Split
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
+  {V : M → Type} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V]
+
+local instance instVectorBundleRealRiemannRochSplit : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+local instance instFiniteDimensionalComplexRiemannRochSplit : FiniteDimensional ℂ F :=
+  Module.Finite.of_restrictScalars_finite ℝ ℂ F
+
+variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M F V)
+  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+  (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+
+/-- **Splitting off trivial lines.** A bundle `E` of complex rank `n + 1` splits as `ℂⁿ ⊕ L'` with
+`L'` a line of the same first Chern class
+(`TauCeti.IsRealCauchyRiemannOperator.exists_lineSubbundle_index_sobolevL`), and `∂bar` has index
+`χ(M)` on each trivial line; so the index of an operator on `E` is `n χ(M)` plus an index in
+degree `c₁(E)[M]`. -/
+private theorem exists_isLineIndex_index_sobolevL_eq {n : ℕ} (hn : finrank ℂ F = n + 1)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    ∃ i, IsLineIndex M p ((complexHomologicalOrientation M).evalFundamentalClass
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+        (firstChernClass F V)).down i ∧
+      (hD.sobolevL A hDs volume p).index = n * eulerChar M + i := by
+  obtain ⟨L', hL', hc, D', hD', hD's, hind⟩ :=
+    exists_lineSubbundle_index_sobolevL hn A hD hDs hp hp_top
+  let := subbundleTopology F (F' := Fin 1 → ℂ) L'
+  let := hL'.fiberBundle
+  let := hL'.vectorBundle
+  let := VectorBundle.restrictScalars ℝ ℂ (Fin 1 → ℂ) fun x ↦ L' x
+  let := hL'.contMDiffVectorBundle
+  let := VectorBundle.continuousSMul ℝ (Fin 1 → ℂ) fun x ↦ L' x
+  let := VectorBundle.continuousSMul ℂ (Fin 1 → ℂ) fun x ↦ L' x
+  obtain ⟨B₀⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := Trivial M ℂ)
+  obtain ⟨C⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := Fin 1 → ℂ) (V := fun x ↦ L' x)
+  refine ⟨_, isLineIndex_of_fin_one C hD' hD's hp_top (by rw [hc]), ?_⟩
+  rw [hind B₀ C, RiemannSurface.index_sobolevL_dbarFunction_eq_eulerChar B₀ hp hp_top]
+
+end Split
+
 /-- **Additivity.** If `x` and `y` are indices in degrees `a` and `b`, then `x + y - χ(M)` is an
 index in degree `a + b`: the direct sum of the two lines has index `x + y`, and it splits as
 `ℂ ⊕ L'` with `L'` a line of degree `a + b` and `∂bar` of index `χ(M)` on the trivial line. -/
@@ -298,28 +345,15 @@ private theorem IsLineIndex.add {a b x y : ℤ} (hx : IsLineIndex M p a x)
   obtain ⟨L, _, _, _, _, _, _, _, _, _, _, _, _, _, A, D, hD, hDs, ha, rfl⟩ := hx
   obtain ⟨O, _, _, _, _, _, _, _, _, _, _, _, _, _, AO, DO, hDO, hDOs, hb, rfl⟩ := hy
   obtain ⟨B⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ × ℂ) (V := L ×ᵇ O)
-  obtain ⟨L', hL', hc, D', hD', hD's, hind⟩ := exists_lineSubbundle_index_sobolevL (n := 1)
-    (by simp) B (hD.prod hDO) (hDs.sectionProdMap hDOs) hp hp_top
-  let := subbundleTopology (ℂ × ℂ) (F' := Fin 1 → ℂ) L'
-  let := hL'.fiberBundle
-  let := hL'.vectorBundle
-  let := VectorBundle.restrictScalars ℝ ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  let := hL'.contMDiffVectorBundle
-  let := VectorBundle.continuousSMul ℝ (Fin 1 → ℂ) fun x ↦ L' x
-  let := VectorBundle.continuousSMul ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  obtain ⟨B₀⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := Trivial M ℂ)
-  obtain ⟨C⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := Fin 1 → ℂ) (V := fun x ↦ L' x)
-  have hsum := hind B₀ C
-  rw [index_sobolevL_prod_of_atlas hD hDO hDs hDOs p A AO B hp hp_top,
-    RiemannSurface.index_sobolevL_dbarFunction_eq_eulerChar B₀ hp hp_top, Nat.cast_one,
+  obtain ⟨i, hi, hsum⟩ := exists_isLineIndex_index_sobolevL_eq B (hD.prod hDO)
+    (hDs.sectionProdMap hDOs) (n := 1) (by simp) hp hp_top
+  rw [index_sobolevL_prod_of_atlas hD hDO hDs hDOs p A AO B hp hp_top, Nat.cast_one,
     one_mul] at hsum
-  -- The line `L'` has degree `c₁(L ⊕ O)[M] = c₁(L)[M] + c₁(O)[M] = a + b`.
-  have h := isLineIndex_of_fin_one (p := p) C hD' hD's (d := a + b) hp_top (by
-    rw [hc]
+  convert hi using 1
+  · -- The direct sum has degree `c₁(L ⊕ O)[M] = c₁(L)[M] + c₁(O)[M] = a + b`.
     simp [firstChernClass_prod_eq_add, firstChernClass_eq_lineFirstChernClass (finrank_self ℂ),
-      lineFirstChernClass_def, ha, hb])
-  convert h using 1
-  linarith
+      lineFirstChernClass_def, ha, hb]
+  · linarith
 
 /-- **The upper bound.** An index in degree `d` is at most `2 max(d + 1, 0)`. -/
 private theorem IsLineIndex.le_two_mul {d i : ℤ} (h : IsLineIndex M p d i) (hp : 1 < p) :
@@ -449,19 +483,8 @@ theorem index_sobolevL_eq_finrank_mul_eulerChar_add_two_mul_of_eulerChar_ne_zero
       firstChernClass_eq_zero_of_finrank_eq_zero h0, h0]
     simp
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero h0
-  obtain ⟨L', hL', hc, D', hD', hD's, hind⟩ :=
-    exists_lineSubbundle_index_sobolevL hn A hD hDs hp hp_top
-  let := subbundleTopology F (F' := Fin 1 → ℂ) L'
-  let := hL'.fiberBundle
-  let := hL'.vectorBundle
-  let := VectorBundle.restrictScalars ℝ ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  let := hL'.contMDiffVectorBundle
-  let := VectorBundle.continuousSMul ℝ (Fin 1 → ℂ) fun x ↦ L' x
-  let := VectorBundle.continuousSMul ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  obtain ⟨B₀⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := Trivial M ℂ)
-  obtain ⟨C⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := Fin 1 → ℂ) (V := fun x ↦ L' x)
-  rw [hind B₀ C, RiemannSurface.index_sobolevL_dbarFunction_eq_eulerChar B₀ hp hp_top,
-    (isLineIndex_of_fin_one C hD' hD's hp_top (by rw [hc])).eq hχ hp hp_top, hn]
+  obtain ⟨i, hi, hind⟩ := exists_isLineIndex_index_sobolevL_eq A hD hDs hn hp hp_top
+  rw [hind, hi.eq hχ hp hp_top, hn]
   push_cast
   ring
 
