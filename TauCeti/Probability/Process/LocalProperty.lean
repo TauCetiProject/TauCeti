@@ -274,9 +274,8 @@ theorem isStable_stronglyMeasurable_uncurry
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E] (ℱ : Filtration ι mΩ) :
     IsStable ℱ (fun X : ι → Ω → E ↦ StronglyMeasurable (Function.uncurry X)) := by
   intro X hX τ hτ
-  exact (hX.indicator (measurable_snd (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)))).comp_measurable
-    ((measurable_fst.withTop_coe.min (hτ.measurable'.comp measurable_snd)).untopA.prodMk
-      measurable_snd)
+  exact StronglyMeasurable.uncurry_stoppedProcess
+    (hX.indicator (measurable_snd (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)))) hτ.measurable'
 
 /-- Almost-sure path continuity is stable under native indicator-stopping. -/
 theorem isStable_ae_continuous

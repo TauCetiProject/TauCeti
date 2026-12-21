@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 Let `X = M + A` with `M` a martingale and `A` a process with nondecreasing paths starting at `0`.
 If `X` is bounded in `L¹`, then the supremum `⨆ t, ‖A t‖ₑ` is integrable: its integral is the
-limit of `E[A t] = E[X t] - E[M ⊥]` as `t` increases. Consequently, if `X` is of class D, so are
-`A` and `M`; in particular `M` is a uniformly integrable martingale. This is the uniform
-integrability part of the Doob–Meyer theorem for class D.
+limit of `E[A t] = E[X t] - E[M ⊥]` as `t` increases. Consequently, if `X` is of class D and `A` is
+progressive, then `A` and `M` are of class D; in particular `M` is a uniformly integrable
+martingale. This is the uniform integrability part of the Doob–Meyer theorem for class D.
 
 ## Main results
 

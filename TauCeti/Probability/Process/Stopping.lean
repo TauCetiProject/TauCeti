@@ -30,6 +30,9 @@ For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
 `P(τ > t) = 1 - P(τ ≤ t)`.
 
+Stopping at a measurable random time preserves joint strong measurability of a process
+(`MeasureTheory.StronglyMeasurable.uncurry_stoppedProcess`).
+
 Stopping preserves path continuity, right continuity at each time or globally
 (`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
 property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
@@ -281,6 +284,16 @@ theorem stoppedProcess_congr {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
   · rw [stoppedProcess_eq_of_le ht, stoppedProcess_eq_of_le ht, h t ht]
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht), stoppedProcess_eq_of_ge (le_of_not_ge ht),
       h _ (by cases τ ω <;> simp)]
+
+/-- Stopping a jointly strongly measurable process at a measurable random time gives a jointly
+strongly measurable process. The random time need not be a stopping time. -/
+theorem StronglyMeasurable.uncurry_stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    [BorelSpace ι] {_ : MeasurableSpace Ω} [TopologicalSpace E] {X : ι → Ω → E}
+    {τ : Ω → WithTop ι} (hX : StronglyMeasurable (Function.uncurry X)) (hτ : Measurable τ) :
+    StronglyMeasurable (Function.uncurry (stoppedProcess X τ)) :=
+  hX.comp_measurable
+    ((measurable_fst.withTop_coe.min (hτ.comp measurable_snd)).untopA.prodMk measurable_snd)
 
 /-- Before a deterministic time `j`, stopping at `min j τ` is the same as stopping at `τ`. -/
 theorem stoppedProcess_min_eq_stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]

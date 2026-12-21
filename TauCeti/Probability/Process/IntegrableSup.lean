@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Processes with integrable running supremum
@@ -22,7 +23,8 @@ times in general, so its measurability is a condition on `X`. This file defines
   localizing sequence of stopping times.
 
 An integrable supremum dominates the values of `X` at all stopping times bounded by a given time,
-which makes `X` a process of class DL. The local version is the integrability condition put on the
+which makes a progressive process `X` a process of class DL
+(`TauCeti.HasIntegrableSup.isClassDL`). The local version is the integrability condition put on the
 increasing process of the Doob–Meyer decomposition of a local submartingale.
 
 ## Main results
@@ -33,8 +35,10 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   nondecreasing paths and integrable values has integrable supremum.
 * `TauCeti.HasIntegrableSup.integrable`: a process with integrable supremum is integrable at each
   time.
-* `TauCeti.isStable_hasStronglyMeasurableSupProcess`, `TauCeti.isStable_hasIntegrableSup`,
-  `TauCeti.isStable_hasLocallyIntegrableSup`: these properties are stable under stopping.
+* `MeasureTheory.Filtration.isStable_hasStronglyMeasurableSupProcess`,
+  `MeasureTheory.Filtration.isStable_hasIntegrableSup`,
+  `MeasureTheory.Filtration.isStable_hasLocallyIntegrableSup`: these properties are stable under
+  stopping.
 
 ## References
 
@@ -140,8 +144,8 @@ theorem stoppedProcess [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
     {τ : Ω → WithTop ι} (hτ : Measurable τ) :
     HasStronglyMeasurableSupProcess (stoppedProcess X τ) := by
   simp only [hasStronglyMeasurableSupProcess_iff, biSup_eNorm_stoppedProcess]
-  exact (hasStronglyMeasurableSupProcess_iff.1 hX).comp_measurable
-    ((measurable_fst.withTop_coe.min (hτ.comp measurable_snd)).untopA.prodMk measurable_snd)
+  exact StronglyMeasurable.uncurry_stoppedProcess (X := fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ)
+    (hasStronglyMeasurableSupProcess_iff.1 hX) hτ
 
 end HasStronglyMeasurableSupProcess
 
@@ -212,28 +216,29 @@ theorem hasLocallyIntegrableSup [OrderBot ι] [TopologicalSpace ι] [OrderTopolo
 
 end HasIntegrableSup
 
-section Stable
+end TauCeti
 
-variable [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [BorelSpace ι] (ℱ : Filtration ι mΩ)
+namespace MeasureTheory.Filtration
+
+open TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+  [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+  [BorelSpace ι] [NormedAddCommGroup E] (ℱ : Filtration ι mΩ)
 
 /-- The processes with strongly measurable running supremum are stable under stopping. -/
 theorem isStable_hasStronglyMeasurableSupProcess :
     IsStable ℱ fun X : ι → Ω → E ↦ HasStronglyMeasurableSupProcess X := fun _ hX _ hτ ↦
   (hX.indicator (measurableSet_lt measurable_const hτ.measurable')).stoppedProcess hτ.measurable'
 
-variable (P) in
 /-- The processes with integrable supremum are stable under stopping. -/
-theorem isStable_hasIntegrableSup :
+theorem isStable_hasIntegrableSup (P : Measure Ω) :
     IsStable ℱ fun X : ι → Ω → E ↦ HasIntegrableSup X P := fun _ hX _ hτ ↦
   (hX.indicator (measurableSet_lt measurable_const hτ.measurable')).stoppedProcess hτ.measurable'
 
-variable (P) in
 /-- The processes with locally integrable supremum are stable under stopping. -/
-theorem isStable_hasLocallyIntegrableSup :
+theorem isStable_hasLocallyIntegrableSup (P : Measure Ω) :
     IsStable ℱ fun X : ι → Ω → E ↦ HasLocallyIntegrableSup X ℱ P :=
-  (isStable_hasIntegrableSup P ℱ).locally
+  (ℱ.isStable_hasIntegrableSup P).locally
 
-end Stable
-
-end TauCeti
+end MeasureTheory.Filtration

@@ -52,9 +52,10 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   the two classes are closed under sums, negatives and differences. For progressive processes they
   pass to processes with smaller norm (`TauCeti.IsClassD.mono_eNorm`) and depend only on the norm
   (`TauCeti.isClassD_iff_norm`, `TauCeti.isClassDL_iff_norm`).
-* `TauCeti.isStable_isClassD`, `TauCeti.isStable_isClassDL`: the two classes are stable under
-  stopping. Stopping a process of class DL at a bounded stopping time gives a process of class D
-  (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that locally the two classes agree
+* `MeasureTheory.Filtration.isStable_isClassD`, `MeasureTheory.Filtration.isStable_isClassDL`: the
+  two classes are stable under stopping. Stopping a process of class DL at a bounded stopping time
+  gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that locally the two
+  classes agree
   (`TauCeti.locally_isClassD_iff_locally_isClassDL`).
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and locally so when its supremum is
@@ -360,30 +361,33 @@ theorem isClassDL_iff_norm (hX : IsStronglyProgressive ℱ X) :
   ⟨fun h ↦ h.mono_eNorm hX.norm (.of_forall fun ω t ↦ (eNorm_norm (X t ω)).le),
     fun h ↦ h.mono_eNorm hX (.of_forall fun ω t ↦ (eNorm_norm (X t ω)).ge)⟩
 
+/-- A family dominated in norm by one integrable function with values in `[0, ∞]` is uniformly
+integrable. -/
+private theorem uniformIntegrable_of_eNorm_le_of_integrable {κ : Type*} {V : κ → Ω → E}
+    {G : Ω → ℝ≥0∞} (hG : Integrable G μ) (hV : ∀ i, AEStronglyMeasurable (V i) μ)
+    (hle : ∀ i ω, ‖V i ω‖ₑ ≤ G ω) : UniformIntegrable V 1 μ :=
+  uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl ENNReal.one_ne_top hV
+    hG.aestronglyMeasurable.aemeasurable
+    (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using hG.hasFiniteIntegral)
+    fun i ↦ .of_forall fun ω ↦ by simpa only [ENNReal.toReal_one, ENNReal.rpow_one] using hle i ω
+
 /-- A progressive process whose supremum over each interval `{s | s ≤ t}` is integrable is of
 class DL. -/
 theorem isClassDL_of_integrable_biSup_eNorm (hX : IsStronglyProgressive ℱ X)
-    (h : ∀ t, Integrable (fun ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) μ) : IsClassDL X ℱ μ := fun T ↦ by
-  refine uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl ENNReal.one_ne_top
+    (h : ∀ t, Integrable (fun ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) μ) : IsClassDL X ℱ μ := fun T ↦
+  uniformIntegrable_of_eNorm_le_of_integrable (h T)
     (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hX τ.property.1 τ.property.2).mono
-      (ℱ.le _)).aestronglyMeasurable) (h T).aestronglyMeasurable.aemeasurable
-    (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using (h T).hasFiniteIntegral)
-    fun τ ↦ .of_forall fun ω ↦ ?_
-  rw [ENNReal.toReal_one, ENNReal.rpow_one]
-  exact le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
-    (WithTop.untopA_le (τ.property.2 ω))
+      (ℱ.le _)).aestronglyMeasurable) fun τ ω ↦
+    le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
+      (WithTop.untopA_le (τ.property.2 ω))
 
 /-- A progressive process whose supremum over all times is integrable is of class D. -/
 theorem isClassD_of_integrable_iSup_eNorm (hX : IsStronglyProgressive ℱ X)
-    (h : Integrable (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) μ) : IsClassD X ℱ μ := by
-  refine uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl ENNReal.one_ne_top
+    (h : Integrable (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) μ) : IsClassD X ℱ μ :=
+  uniformIntegrable_of_eNorm_le_of_integrable h
     (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hX τ.property.1
-      τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable)
-    h.aestronglyMeasurable.aemeasurable
-    (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using h.hasFiniteIntegral)
-    fun τ ↦ .of_forall fun ω ↦ ?_
-  rw [ENNReal.toReal_one, ENNReal.rpow_one]
-  exact le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
+      τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun τ ω ↦
+    le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
 
 /-- A progressive process with integrable supremum is of class DL. -/
 theorem HasIntegrableSup.isClassDL (hX : HasIntegrableSup X μ)
@@ -398,19 +402,8 @@ end LinearOrder
 
 section Localization
 
-variable {ι : Type*} [LinearOrder ι] [OrderBot ι] {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
-
-/-- The class D is stable under stopping. -/
-theorem isStable_isClassD (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
-    IsStable ℱ fun X : ι → Ω → E ↦ IsClassD X ℱ μ := fun _ hX _ hτ ↦
-  (hX.indicator (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥))).stoppedProcess hτ
-
-/-- The class DL is stable under stopping. -/
-theorem isStable_isClassDL (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
-    IsStable ℱ fun X : ι → Ω → E ↦ IsClassDL X ℱ μ := fun _ hX _ hτ ↦
-  (hX.indicator (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥))).stoppedProcess hτ
-
-variable [TopologicalSpace ι] [OrderTopology ι]
+variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
 
 /-- Being locally of class D and being locally of class DL are the same property: stopping moreover
 at deterministic times increasing to infinity turns class DL into class D. -/
@@ -422,17 +415,15 @@ theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyG
   have := NoTopOrder.to_noMaxOrder ι
   obtain ⟨v, hv, hv_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   have hτ := (isLocalizingSequence_coe ℱ μ hv hv_top).min hX.isLocalizingSequence_localSeq
-  refine ⟨_, hτ, fun n ↦ ?_⟩
+  refine locally_iff_stopIndicator.2 ⟨_, hτ, fun n ↦ ?_⟩
   -- Stop the `n`-th localized process, which is of class DL, at the time `v n`.
-  have hpos : MeasurableSet {ω | ⊥ < min (v n : WithTop ι) (hX.localSeq n ω)} :=
-    ℱ.le ⊥ _ ((hτ.isStoppingTime n).measurableSet_gt ⊥)
-  have h := ((hX.stoppedProcess_localSeq n).isClassD_stoppedProcess
-    (isStoppingTime_const ℱ (v n)) fun _ ↦ le_rfl).indicator hpos
-  have hsub : {ω | ⊥ < min (v n : WithTop ι) (hX.localSeq n ω)} ⊆ {ω | ⊥ < hX.localSeq n ω} :=
-    fun ω hω ↦ lt_of_lt_of_le (Set.mem_ofPred.1 hω) (min_le_right _ _)
-  simp_rw [stoppedProcess_stoppedProcess, ← stoppedProcess_indicator_comm',
-    Set.indicator_indicator, Set.inter_eq_left.2 hsub] at h
-  exact h
+  have hv_stop := isStoppingTime_const ℱ (v n)
+  have h : IsClassD (stopIndicator (fun _ ↦ (v n : WithTop ι)) (stopIndicator (hX.localSeq n) X))
+      ℱ μ := by
+    rw [stopIndicator_eq_indicator']
+    exact ((hX.stopIndicator_localSeq n).isClassD_stoppedProcess hv_stop fun _ ↦ le_rfl).indicator
+      (ℱ.le ⊥ _ (hv_stop.measurableSet_gt ⊥))
+  rwa [stopIndicator_stopIndicator] at h
 
 /-- A process of class DL is locally of class D. -/
 theorem IsClassDL.locally_isClassD [(atTop : Filter ι).IsCountablyGenerated]
@@ -457,6 +448,25 @@ theorem HasLocallyIntegrableSup.locally_isClassD [PseudoMetrizableSpace ι]
 end Localization
 
 end TauCeti
+
+namespace MeasureTheory.Filtration
+
+open TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+  [NormedAddCommGroup E]
+
+/-- The class D is stable under stopping. -/
+theorem isStable_isClassD (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
+    IsStable ℱ fun X : ι → Ω → E ↦ IsClassD X ℱ μ := fun _ hX _ hτ ↦
+  (hX.indicator (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥))).stoppedProcess hτ
+
+/-- The class DL is stable under stopping. -/
+theorem isStable_isClassDL (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
+    IsStable ℱ fun X : ι → Ω → E ↦ IsClassDL X ℱ μ := fun _ hX _ hτ ↦
+  (hX.indicator (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥))).stoppedProcess hτ
+
+end MeasureTheory.Filtration
 
 namespace MeasureTheory.Martingale
 
