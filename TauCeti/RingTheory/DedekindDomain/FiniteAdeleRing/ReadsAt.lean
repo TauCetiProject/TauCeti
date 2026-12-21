@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
@@ -59,6 +60,7 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
 * `TauCeti.ReadsAt.secondCountableTopology`: if `𝔸_f` is second countable, so is `F`.
 * `TauCeti.ReadsAt.sigmaFinite`: if `F` is second countable and translations of `F` are
   measurable, a left invariant measure `μ` on `F` with `μ O < ∞` is σ-finite.
+* `TauCeti.ReadsAt.map_cutGL`: `π` does not see the components of an invertible matrix outside `A`.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: if the Dedekind domain has countably many maximal
   ideals, all with finite residue fields, and `p` is finite, then `π` carries the Haar measure on
@@ -214,6 +216,30 @@ theorem comp_projectPlaces {ι : Type*} (x : ι → FiniteAdeleRing R K) :
     π ∘ projectPlaces A x = π ∘ x := by
   rw [← h.lift_comp_comp]
   exact funext fun i ↦ h.apply_lift (π (x i))
+
+include h in
+/-- A map reading `A` sends the indicator `e_A` to `1`. -/
+theorem map_indicatorOne : π (indicatorOne A) = 1 := by
+  rw [← mul_one (indicatorOne A), ← h.lift_apply_map, h.apply_lift, map_one]
+
+include h in
+/-- A vector `x` is integral at every place of `A` exactly when `π ∘ x` has coordinates in `O`. -/
+theorem mem_integralBox_iff_forall_map_mem {ι : Type*} [Finite ι] {x : ι → FiniteAdeleRing R K} :
+    x ∈ integralBox (K := K) A ↔ ∀ i, π (x i) ∈ O := by
+  simp only [FiniteAdeleRing.mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply,
+    smul_eq_mul, h.mem_iff]
+
+/-- A map reading `A` takes the same value at an invertible matrix `g` and at the matrix equal to
+`g` at the places of `A` and to `1` elsewhere. -/
+theorem map_cutGL {ι F : Type*} [Fintype ι] [DecidableEq ι] [CommRing F] [TopologicalSpace F]
+    {O : Subring F} {π : FiniteAdeleRing R K →+* F} (h : ReadsAt O A π)
+    (g : Matrix.GeneralLinearGroup ι (FiniteAdeleRing R K)) :
+    Matrix.GeneralLinearGroup.map π ((isIdempotentElem_indicatorOne A).cutGL g) =
+      Matrix.GeneralLinearGroup.map π g := by
+  ext i j
+  simp only [Matrix.GeneralLinearGroup.map_apply, IsIdempotentElem.val_cutGL, Matrix.add_apply,
+    Matrix.smul_apply, smul_eq_mul, map_add, map_mul, map_sub, map_one, h.map_indicatorOne,
+    one_mul, sub_self, zero_mul, add_zero]
 
 include h in
 /-- **Functions read through `π` are Schwartz–Bruhat above `A`.** If `Φ` on `F^ι` is locally
