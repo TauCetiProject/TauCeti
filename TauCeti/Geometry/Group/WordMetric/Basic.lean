@@ -58,19 +58,14 @@ theorem wordLength_map_le_mul (Q : Group.Generators H κ) (f : G →* H) {M : �
     (hf : ∀ i, Q.wordLength (f (P.val i)) ≤ M) (g : G) :
     Q.wordLength (f g) ≤ M * P.wordLength g := by
   obtain ⟨l, hl, rfl⟩ := P.exists_isGeodesic g
-  let letter (a : ι × Bool) := f (P.wordProd [a])
-  have hprod (w : List (ι × Bool)) : f (P.wordProd w) = (w.map letter).prod := by
-    induction w with
-    | nil => simp
-    | cons a w ih =>
-      obtain ⟨i, b⟩ := a
-      rw [wordProd_cons, map_mul, ih, List.map_cons, List.prod_cons]
-      simp only [letter, wordProd_singleton]
-  rw [hl.eq, hprod]
+  -- P.wordProd l is FreeGroup.lift P.val applied to FreeGroup.mk l.
+  have heval : P.wordProd l = (l.map fun a => cond a.2 (P.val a.1) (P.val a.1)⁻¹).prod :=
+    FreeGroup.lift_mk (f := P.val) (L := l)
+  rw [hl.eq, heval, map_list_prod, List.map_map]
   refine (Q.wordLength_prod_le (M := M) ?_).trans_eq (by simp)
   intro x hx
   obtain ⟨⟨i, b⟩, _, rfl⟩ := List.mem_map.mp hx
-  cases b <;> simpa [letter, wordProd_singleton] using hf i
+  cases b <;> simpa using hf i
 
 /-- Change of generators with the supremum of the source generator lengths as constant.
 Only the source family needs to be finite. The supremum is zero for an empty family
