@@ -170,6 +170,8 @@ private lemma genericFiberAffineSectionsIso_hom_app (Z : Scheme.{u}) [IsIntegral
     (genericFiberAffineSectionsIso Z).hom.app E =
       eqToHom (by simp only [Functor.comp_obj, genericFiber_obj_obj,
         ObjectProperty.ι_obj, pullback_obj_obj]) :=
+  -- The associator and whiskered liftCompιIso both have identity components, so only
+  -- the transport identifying the two expressions for the pullback object remains.
   (rfl)
 
 private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :

@@ -119,11 +119,6 @@ section back along `Spec σ` and applies the inverse of the global connection is
   refine (ModuleCat.comp_apply (σ.moduleSpecΓPullbackIso E.sheaf.obj).hom a _).trans ?_
   exact congrArg a (CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul σ E.sheaf.obj m)
 
-private lemma forgetFiniteProjective_obj_obj
-    (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
-    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom).obj M).obj = M.obj.carrier :=
-  rfl
-
 -- Exposed so sheaf projections reduce in the equivalence proofs below.
 /-- The quasi-inverse functor sending a finite projective linearized Frobenius module `(M, L)` over
 `(R, σ)` to the associated sheaf `M~` with connection isomorphism induced by `L⁻¹`. -/
@@ -157,13 +152,22 @@ def frobeniusModuleToAffine :
       simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom,
         ObjectProperty.homMk_hom, FiniteLocallyFreeSheaf.pullback_map_hom]
       -- Normalize the two presentations of the tilde module before cancelling transports.
-      dsimp only [Iso.trans, Iso.symm, Functor.mapIso, Iso.app, eqToIso]
-      dsimp only [Functor.comp_obj, Functor.comp_map, finiteProjectiveEquiv,
-        ObjectProperty.lift, ObjectProperty.homMk_hom, ObjectProperty.ι_obj,
-        ObjectProperty.ι_map, FrobeniusModuleCat.forget, forgetFiniteProjective_obj_obj σ]
+      let E := (FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
+        (finiteProjectiveEquiv R).functor).obj
+      let p (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
+          (Scheme.Modules.pullback (Spec.map σ)).obj ((tilde.functor R).obj M.obj.carrier) =
+          ((FiniteLocallyFreeSheaf.pullback (Spec.map σ)).obj (E M)).obj :=
+        (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) (E M)).symm
+      change (((tilde.functor R).mapIso M.obj.linearization.symm ≪≫
+        (tildeFunctorCompPullbackIso σ).symm.app M.obj.carrier ≪≫ eqToIso (p M)).hom ≫
+        (eqToHom (p M).symm ≫ (Scheme.Modules.pullback (Spec.map σ)).map
+          ((tilde.functor R).map φ.hom.hom.f) ≫ eqToHom (p N))) =
+        (tilde.functor R).map φ.hom.hom.f ≫ ((tilde.functor R).mapIso N.obj.linearization.symm ≪≫
+          (tildeFunctorCompPullbackIso σ).symm.app N.obj.carrier ≪≫ eqToIso (p N)).hom
       generalize_proofs
-      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      exact congrArg (· ≫ eqToHom _) h
+      simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom, eqToIso.hom,
+        Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      simpa only [Category.assoc] using congrArg (· ≫ eqToHom (p N)) h
   map_id M := hom_ext <| ObjectProperty.hom_ext _ <| (tilde.functor R).map_id M.obj.carrier
   map_comp f g := hom_ext <| ObjectProperty.hom_ext _ <|
     (tilde.functor R).map_comp f.hom.hom.f g.hom.hom.f

@@ -181,6 +181,8 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
   rw [← iso_eq_mapIso_globalIso]
   dsimp only [pullbackTop, Functor.comp_obj]
   rw [enlarge_obj_iso, enlargeIso_hom, pullback_top_iso_hom]
+  -- At each sheaf the component of c is the inverse transport along homOfLE_ι followed by
+  -- the inverse pullback composition comparison, exactly the two factors from enlargeIso.
   convert hn using 2
   rfl
 
