@@ -142,6 +142,16 @@ theorem map_eq_one_iff_mem_range_connecting (x : NonabelianH1 A) :
   exact mk_mem_range_connecting hE u hu
 
 include hE in
+/-- If the quotient sheaf has only the identity global section, extension of structure
+group detects the trivial torsor. -/
+theorem map_eq_one_iff_of_subsingleton_sections
+    (h : Subsingleton (Q.obj ⋙ forget GrpCat).sections) (x : NonabelianH1 A) :
+    map i x = 1 ↔ x = 1 := by
+  rw [map_eq_one_iff_mem_range_connecting hE]
+  refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun hx ↦ hx ▸ ⟨1, connecting_one hE⟩⟩
+  rw [← hs, h.elim s 1, connecting_one]
+
+include hE in
 /-- Exactness of `H¹(A) → H¹(B) → H¹(Q)` at `H¹(B)`: a `B`-torsor becomes trivial as a
 `Q`-torsor if and only if it comes from an `A`-torsor. -/
 theorem map_eq_one_iff_mem_range_map (y : NonabelianH1 B) :

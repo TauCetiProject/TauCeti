@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Complex.Laurent.Expansion
-import TauCeti.Analysis.Normed.Operator.WeightedSequence
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.LinearAlgebra.Matrix.Resonance
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.Matrix
@@ -32,6 +32,11 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
 * `TauCeti.eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`: when `‖q‖ ≤ 1`, `A` is
   invertible, and `d > 0`, any holomorphic solution on `ℂˣ` to `X(q * z) * B = z ^ d • (A * X z)`
   vanishes identically on `ℂˣ`.
+
+The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a summable
+bilateral sequence with all positive-radius weights to vanish when `d > 0` and `‖q‖ ≤ 1`.
+Applying `eq_zero_of_zpow_mul_rec` to Laurent coefficients gives
+`eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`.
 
 The proof expands `Y` in a bilateral Laurent series on `ℂˣ`, represents the `k`-th Laurent
 coefficient operator `X ↦ q^k X B - A X` on `(m → n → ℂ) →L[ℂ] (m → n → ℂ)` via
@@ -247,6 +252,72 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
   simp only [hop_eq] at h1
   ext i j
   exact congr_fun₂ (h1.unique h2) i j
+
+section WeightedSequence
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E]
+  {q : 𝕜ˣ} {T : E →L[𝕜] E} {d : ℕ} {a : ℤ → E}
+
+private theorem norm_le_opNorm_pow_mul_of_zpow_mul_rec (hq : ‖(q : 𝕜)‖ ≤ 1)
+    (hrec : ∀ k : ℤ, a k = (q : 𝕜) ^ (k + d) • T (a (k + d)))
+    (k : ℤ) (hk : 0 ≤ k) (N : ℕ) : ‖a k‖ ≤ ‖T‖ ^ N * ‖a (k + N * d)‖ := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    have hqp : ‖(q : 𝕜)‖ ^ (k + N * d + d) ≤ 1 := by
+      exact zpow_le_one₀ (norm_pos_iff.mpr (Units.ne_zero q)) hq (by positivity)
+    calc ‖a k‖ ≤ ‖T‖ ^ N * ‖a (k + N * d)‖ := ih
+      _ = ‖T‖ ^ N * (‖(q : 𝕜)‖ ^ (k + N * d + d) * ‖T (a (k + N * d + d))‖) := by
+        rw [hrec (k + N * d), norm_smul, norm_zpow]
+      _ ≤ ‖T‖ ^ N * (1 * (‖T‖ * ‖a (k + N * d + d)‖)) := by gcongr; exact T.le_opNorm _
+      _ = ‖T‖ ^ (N + 1) * ‖a (k + (N + 1 : ℕ) * d)‖ := by push_cast; ring_nf
+
+private theorem eq_zero_of_summable_norm_mul_zpow_of_nonneg (hd : 0 < d)
+    (hsum_all : ∀ r : ℝ, 0 < r → Summable fun j : ℤ ↦ ‖a j‖ * r ^ j)
+    (k : ℤ) (hk : 0 ≤ k) (hbound : ∀ N : ℕ, ‖a k‖ ≤ ‖T‖ ^ N * ‖a (k + N * d)‖) :
+    a k = 0 := by
+  let r : ℝ := ‖T‖ + 2
+  have hr1 : 1 ≤ r := by dsimp [r]; linarith [norm_nonneg T]
+  have hTr : ‖T‖ ≤ r := by dsimp [r]; linarith
+  let i (N : ℕ) : ℤ := k + N * d
+  have hi : Function.Injective i := by
+    intro N M h
+    have he := add_left_cancel (show k + (N : ℤ) * d = k + (M : ℤ) * d from h)
+    exact_mod_cast mul_right_cancel₀ (show (d : ℤ) ≠ 0 by exact_mod_cast hd.ne') he
+  have hsum := hsum_all r (zero_lt_one.trans_le hr1)
+  have hle (N : ℕ) : ‖a k‖ ≤ ‖a (i N)‖ * r ^ (i N) := by
+    have hpow : ‖T‖ ^ N ≤ r ^ (i N) := calc
+      _ ≤ r ^ N := pow_le_pow_left₀ (norm_nonneg T) hTr N
+      _ = r ^ (N : ℤ) := (zpow_natCast r N).symm
+      _ ≤ r ^ (i N) := zpow_le_zpow_right₀ hr1 (by
+        have hd' : (1 : ℤ) ≤ d := by exact_mod_cast hd
+        dsimp [i]
+        nlinarith [hd'])
+    rw [mul_comm]
+    exact (hbound N).trans (mul_le_mul_of_nonneg_right hpow (norm_nonneg _))
+  exact norm_le_zero_iff.mp (ge_of_tendsto' (hsum.comp_injective hi).tendsto_atTop_zero hle)
+
+/-- A bilateral sequence with summable weights `‖a j‖ * r ^ j` for all `r > 0` vanishes if it
+satisfies a backward recurrence of positive step `d` with a continuous linear map and powers of
+`q` with `‖q‖ ≤ 1`. -/
+theorem eq_zero_of_zpow_mul_rec (hq : ‖(q : 𝕜)‖ ≤ 1) (hd : 0 < d)
+    (hsum_all : ∀ r : ℝ, 0 < r → Summable fun j : ℤ ↦ ‖a j‖ * r ^ j)
+    (hrec : ∀ k : ℤ, a k = (q : 𝕜) ^ (k + d) • T (a (k + d))) : ∀ k : ℤ, a k = 0 := by
+  have hshift (N : ℕ) : ∀ m : ℤ, 0 ≤ m + N * d → a m = 0 := by
+    induction N with
+    | zero =>
+      intro m hm
+      have hm' : 0 ≤ m := by simpa using hm
+      exact eq_zero_of_summable_norm_mul_zpow_of_nonneg hd hsum_all m hm'
+        (norm_le_opNorm_pow_mul_of_zpow_mul_rec hq hrec m hm')
+    | succ N ih =>
+      intro m hm; rw [hrec m, ih (m + d) (by push_cast at hm; linarith), map_zero, smul_zero]
+  intro k
+  exact hshift (-k).toNat k
+    (by nlinarith [Int.self_le_toNat (-k), show (1 : ℤ) ≤ d by exact_mod_cast hd])
+
+end WeightedSequence
 
 /-! ### Vanishing for positive slope gaps -/
 

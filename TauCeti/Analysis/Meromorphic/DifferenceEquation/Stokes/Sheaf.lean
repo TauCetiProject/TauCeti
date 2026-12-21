@@ -241,9 +241,36 @@ theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → α) (B : ℂ → Matri
     stokesDomain (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) = {0}ᶜ := by
   ext z; simp [mem_stokesDomain_iff]
 
+section LocalValues
+
+variable {F : Opens (ℂˣ ⧸ Subgroup.zpowers q) → Type*} {M : Type*}
+  (val : ∀ {U}, F U → ℂ → M) (res : ∀ {U V}, V ≤ U → F U → F V)
+  (hres : ∀ {U V} {z} (h : V ≤ U) (x : F U), z ∈ stokesDomain V →
+    val (res h x) z = val x z)
+
+include hres in
+/-- Sections agreeing upon restriction agree pointwise on the lifted overlap. -/
+theorem eqOn_of_restrict_eq {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {x : F U} {y : F V}
+    (h : res (inf_le_left (b := V)) x = res inf_le_right y) {z}
+    (hu : z ∈ stokesDomain U) (hv : z ∈ stokesDomain V) : val x z = val y z := by
+  have hz := mem_stokesDomain_inf.mpr ⟨hu, hv⟩
+  rw [← hres inf_le_left x hz, h, hres inf_le_right y hz]
+
+include hres in
+/-- The value of a gluing is determined by the prescribed values on the lifted opens. -/
+theorem eqOn_iSup_of_restrict_eq {κ : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+    {x : F (iSup W)} {y : ∀ i, F (W i)} {G : ℂ → M}
+    (h : ∀ i, res (le_iSup W i) x = y i)
+    (hg : ∀ i z, z ∈ stokesDomain (W i) → G z = val (y i) z)
+    {z} (hz : z ∈ stokesDomain (iSup W)) : val x z = G z := by
+  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+  rw [← hres (le_iSup W i) x hi, h i, hg i z hi]
+
+end LocalValues
+
 /-- Matrix functions agreeing on overlaps of lifted opens glue, with prescribed values outside
 those opens. -/
-theorem glue_matrix_on_stokesDomain {κ r s : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+theorem exists_gluing_stokesDomain {κ r s : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
     (F : κ → ℂ → Matrix r s ℂ) (outside : ℂ → Matrix r s ℂ)
     (hagree : ∀ i j z, z ∈ stokesDomain (W i) → z ∈ stokesDomain (W j) → F i z = F j z) :
     ∃ G : ℂ → Matrix r s ℂ, (∀ i z, z ∈ stokesDomain (W i) → G z = F i z) ∧
@@ -258,7 +285,7 @@ theorem glue_matrix_on_stokesDomain {κ r s : Type*} {W : κ → Opens (ℂˣ �
     exact hz (mem_stokesDomain_iSup.mpr (Set.mem_iUnion.mp x.property))
 
 /-- Analyticity on lifted opens passes from the local matrix functions to their gluing. -/
-theorem analyticOnNhd_glue_matrix_on_stokesDomain {κ r s : Type*}
+theorem analyticOnNhd_stokesDomain_iSup_of_eqOn {κ r s : Type*}
     {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} {F : κ → ℂ → Matrix r s ℂ} {G : ℂ → Matrix r s ℂ}
     (hG : ∀ i z, z ∈ stokesDomain (W i) → G z = F i z)
     (hF : ∀ i a b, AnalyticOnNhd ℂ (fun z ↦ F i z a b) (stokesDomain (W i))) (a : r) (b : s) :
@@ -269,7 +296,7 @@ theorem analyticOnNhd_glue_matrix_on_stokesDomain {κ r s : Type*}
     fun w hw ↦ congrArg (fun M ↦ M a b) (hG i w hw).symm) z hi
 
 /-- Horizontality between two matrix models passes to a gluing over lifted opens. -/
-theorem horizontal_glue_matrix_on_stokesDomain {κ r s : Type*} [Fintype r] [Fintype s]
+theorem horizontal_stokesDomain_iSup_of_eqOn {κ r s : Type*} [Fintype r] [Fintype s]
     {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} {F : κ → ℂ → Matrix r s ℂ} {G : ℂ → Matrix r s ℂ}
     {A : ℂ → Matrix r r ℂ} {B : ℂ → Matrix s s ℂ}
     (hG : ∀ i z, z ∈ stokesDomain (W i) → G z = F i z)
@@ -288,27 +315,20 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix 
   let S : ∀ i, StokesSection μ B (W i) := sf
   have agree (i j : κ) (z : ℂ) (hi : z ∈ stokesDomain (W i)) (hj : z ∈ stokesDomain (W j)) :
       (S i).val z = (S j).val z := by
-    have hz := mem_stokesDomain_inf.mpr ⟨hi, hj⟩
-    have e := hc i j
-    rw [stokesPresheaf_map_apply q μ B ((W i).infLELeft (W j)).op (S i),
-      stokesPresheaf_map_apply q μ B ((W i).infLERight (W j)).op (S j)] at e
-    exact (val_restrict inf_le_left (S i) hz).symm.trans <|
-      (congrArg (fun T ↦ T.val z) e).trans (val_restrict inf_le_right (S j) hz)
-  obtain ⟨F, he, _⟩ := glue_matrix_on_stokesDomain (fun i ↦ (S i).val) (fun _ ↦ 1) agree
+    exact eqOn_of_restrict_eq (F := StokesSection μ B) val (fun h x ↦ restrict h x)
+      val_restrict (x := S i) (y := S j) (hc i j) hi hj
+  obtain ⟨F, he, _⟩ := exists_gluing_stokesDomain (fun i ↦ (S i).val) (fun _ ↦ 1) agree
   have ht (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : (F z).BlockUnitriangular μ := by
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
     rw [he i z hi]; exact (S i).triangular z hi
-  have ha := analyticOnNhd_glue_matrix_on_stokesDomain he fun i ↦ (S i).analytic
-  have hh := horizontal_glue_matrix_on_stokesDomain he fun i ↦ (S i).horizontal
+  have ha := analyticOnNhd_stokesDomain_iSup_of_eqOn he fun i ↦ (S i).analytic
+  have hh := horizontal_stokesDomain_iSup_of_eqOn he fun i ↦ (S i).horizontal
   refine ⟨ofLocal F ht ha hh, fun i ↦ StokesSection.ext fun z hz ↦ ?_,
     fun T hT ↦ StokesSection.ext fun z hz ↦ ?_⟩
   · exact (val_restrict (le_iSup W i) (ofLocal F ht ha hh) hz).trans <|
       (val_ofLocal F ht ha hh (stokesDomain_mono (le_iSup W i) hz)).trans (he i z hz)
-  · obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-    have e := hT i
-    rw [stokesPresheaf_map_apply q μ B _ T] at e
-    exact (val_restrict (le_iSup W i) T hi).symm.trans <|
-      (congrArg (fun P ↦ P.val z) e).trans ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
+  · exact (eqOn_iSup_of_restrict_eq (F := StokesSection μ B) val (fun h x ↦ restrict h x)
+      val_restrict (x := T) (y := S) hT he hz).trans (val_ofLocal F ht ha hh hz).symm
 
 /-- The group sheaf of holomorphic `B`-horizontal matrices on lifted opens, block
 unitriangular with respect to `μ`. -/
