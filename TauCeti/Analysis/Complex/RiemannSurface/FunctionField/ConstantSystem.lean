@@ -86,11 +86,6 @@ private theorem smul_mul_middle {K : Type*} [Field K] (x : K) (A B C : Matrix n 
     x • (A * B * C) = A * (x • B) * C := by
   rw [Matrix.mul_smul, Matrix.smul_mul]
 
-private theorem pow_smul_map_matrix {K : Type*} [Field K] (f : ℂ →+* K)
-    (x : K) (A : Matrix n n ℂ) (k : ℕ) :
-    (x • A.map f) ^ k = x ^ k • (A ^ k).map f := by
-  rw [smul_pow, Matrix.map_pow]
-
 /-! ### Auxiliary character function -/
 
 private def qCharOrZero (c : ℂ) : 𝓜 :=
@@ -398,18 +393,19 @@ theorem constantFundamentalSolution_scalar (c : ℂˣ) :
 
 /-- The unipotent factor is a polynomial in the q-logarithm. Any exponent annihilating the
 nilpotent part of the unipotent matrix gives a valid truncation bound. -/
-theorem coe_constantUnipotentSolution_of_sub_one_pow_eq_zero {C : GL n ℂ} {r : ℕ}
+theorem coe_constantUnipotentSolution_of_unipotentPart_sub_one_pow_eq_zero {C : GL n ℂ} {r : ℕ}
     (hr : ((C.unipotentPart : Matrix n n ℂ) - 1) ^ r = 0) :
     (constantUnipotentSolution q hq C : Matrix n n 𝓜) =
       ∑ k ∈ Finset.range r, (k.factorial : ℚ)⁻¹ • (qLogFun q hq ^ k •
         (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) ^ k).map (algebraMap ℂ 𝓜)) := by
   let N := IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)
-  have hz : (qLogFun q hq • N.map (algebraMap ℂ 𝓜)) ^ r = 0 := by
-    rw [pow_smul_map_matrix, show N ^ r = 0 from IsNilpotent.pow_log_eq_zero hr,
-      Matrix.map_zero _ (map_zero _), smul_zero_matrix]
-  rw [coe_constantUnipotentSolution, IsNilpotent.exp_eq_sum hz]
+  have hN : (N.map (algebraMap ℂ 𝓜)) ^ r = 0 := by
+    rw [← Matrix.map_pow, show N ^ r = 0 from IsNilpotent.pow_log_eq_zero hr,
+      Matrix.map_zero _ (map_zero _)]
+  rw [coe_constantUnipotentSolution]
+  refine (exp_smul_eq_sum_smul_dividedPower hN (qLogFun q hq)).trans ?_
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [pow_smul_map_matrix]
+  rw [Associative.dividedPower_def, smul_comm, Matrix.map_pow]
 
 /-- For a unipotent constant matrix with `(C - 1)^r = 0`, the fundamental solution is the
 finite exponential of its logarithm times the q-logarithm, through degree `r - 1`. -/
@@ -421,7 +417,8 @@ theorem coe_constantFundamentalSolution_of_sub_one_pow_eq_zero {C : GL n ℂ} {r
   have hn : IsNilpotent ((C : Matrix n n ℂ) - 1) := ⟨r, hr⟩
   have hu := GeneralLinearGroup.unipotentPart_eq_self hn
   rw [constantFundamentalSolution_of_isUnipotent q hq hn,
-    coe_constantUnipotentSolution_of_sub_one_pow_eq_zero q hq (r := r) (by rwa [hu]), hu]
+    coe_constantUnipotentSolution_of_unipotentPart_sub_one_pow_eq_zero q hq
+      (r := r) (by rwa [hu]), hu]
 
 /-- For a unipotent matrix `C` with `(C - 1) ^ 2 = 0` (for example a `2 × 2` unipotent Jordan
 block), `E_C = 1 + ℓ_q • (C - 1)`. -/
