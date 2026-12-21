@@ -37,8 +37,8 @@ at every maximum `z` of `f₁`,
 
 `∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = d ε(Γ(z))`.
 
-* Only the maximum `p` of `f₀` contributes to the inner sum, since the chain `T(x, z)` has degree
-  `ind z - ind x` and vanishes unless `ind x = n`.
+* Only the maximum `p` of `f₀` contributes to the inner sum, since the chain `T(x, z)` has dimension
+  `ind x - ind z`, which is negative unless `ind x = n`.
 * The chains of `T'` leaving `p`, a minimum of `-f₀`, followed by the Latour cells of the minima
   of `-f₁`, have total augmentation `1`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting`),
@@ -251,8 +251,8 @@ theorem sum_augment_mul_augment_mul_augment_chain_eq_mul (z : criticalPoints �
       finrank ℝ E' :=
     (hf₁.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg z).property
       (zero_add _)).1 hz
-  -- Only `p` contributes to the inner sum: the chain `T(x, z)` has degree `ind z - ind x`, and
-  -- `ind x < n = ind z` at every other critical point `x` of `f₀`.
+  -- Only `p` contributes to the inner sum: the chain `T(x, z)` has dimension `ind x - ind z`,
+  -- negative at every other critical point `x` of `f₀`, since there `ind x < n = ind z`.
   have hinner : ∀ w, ∑ x, NormalizedCubicalChain.augment _ R
         (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
           NormalizedCubicalChain.augment _ R (T'.chain x w 0) =
