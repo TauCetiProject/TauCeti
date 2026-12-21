@@ -218,7 +218,8 @@ theorem coeffwiseSum_mul (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par 
     coeffwiseSum x * y = coeffwiseSum fun i => x i * y := by
   refine ext_of_oddSquarefree fun J hJ => ?_
   simp only [coeff_mul _ _ hJ, coeff_coeffwiseSum]
-  exact sum_map_finsum_comm (antidiagonal J)
+  simpa only [AddMonoidHom.coe_comp, comp_apply, DistribSMul.toAddMonoidHom_apply,
+    AddMonoidHom.coe_mulRight] using sum_map_finsum_comm (antidiagonal J)
     (fun p => (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
       (AddMonoidHom.mulRight ((σ ^ oddDegree par p.1) (y.coeff p.2))))
     fun p _ => hx p.1
@@ -228,7 +229,8 @@ theorem mul_coeffwiseSum (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par 
     y * coeffwiseSum x = coeffwiseSum fun i => y * x i := by
   refine ext_of_oddSquarefree fun J hJ => ?_
   simp only [coeff_mul _ _ hJ, coeff_coeffwiseSum]
-  exact sum_map_finsum_comm (antidiagonal J)
+  simpa only [AddMonoidHom.coe_comp, comp_apply, DistribSMul.toAddMonoidHom_apply,
+    AddMonoidHom.coe_mulLeft, AddMonoidHom.coe_ofClass] using sum_map_finsum_comm (antidiagonal J)
     (fun p => (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
       ((AddMonoidHom.mulLeft (y.coeff p.1)).comp ((σ ^ oddDegree par p.1 : Q →ₐ[R] Q) : Q →+ Q)))
     fun p _ => hx p.2
