@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Function.L2Space
 /-!
 # The divergence operator
 
-Let `W` be an isonormal Gaussian process on a real inner product space `H`, with Malliavin
+Let `W` be an isonormal Gaussian process on a real Hilbert space `H`, with Malliavin
 derivative `D` on the Sobolev space `𝔻^{1,2}`. The **divergence** `δ`, or Skorokhod integral, is
 the adjoint of `D`: `G ∈ L²(P)` is a divergence of `u ∈ L²(P; H)` if
 
@@ -42,7 +42,8 @@ and `W h` is a divergence of the constant `h`.
   the divergence when `gaussianL2 W P = ⊤`; `TauCeti.IsIsonormal.divergence_add` and
   `TauCeti.IsIsonormal.divergence_const_smul` are then the linearity of `δ`.
 * `TauCeti.IsIsonormal.integral_divergence`: `E δ(u) = 0`.
-* `TauCeti.IsIsonormal.isDivergence_const`, `TauCeti.IsIsonormal.divergence_const`: `δ(h) = W h`.
+* `TauCeti.IsIsonormal.isDivergence_const` gives `W h` as a divergence of the constant `h`.
+  When `gaussianL2 W P = ⊤`, `TauCeti.IsIsonormal.divergence_const` gives `δ(h) = W h`.
 
 ## References
 
@@ -76,7 +77,7 @@ theorem isDivergence_iff :
 namespace IsDivergence
 
 /-- `0` is a divergence of `0`. -/
-protected theorem zero : IsDivergence W P 0 0 := fun F _ ↦ by simp
+@[simp] protected theorem zero : IsDivergence W P 0 0 := fun F _ ↦ by simp
 
 /-- Divergences add. -/
 protected theorem add (hu : IsDivergence W P u G) (hv : IsDivergence W P v G') :
@@ -186,6 +187,11 @@ theorem divergence_eq_of_isDivergence (hW : IsIsonormal W P) (hgen : gaussianL2 
     (hG : IsDivergence W P u G) : divergence W P u = G :=
   (isDivergence_divergence hG.mem_divergenceDom).unique hW hgen hG
 
+/-- If every element of `L²(P)` is a functional of `W`, the divergence of zero is zero. -/
+@[simp] theorem divergence_zero (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) :
+    divergence W P 0 = 0 :=
+  hW.divergence_eq_of_isDivergence hgen .zero
+
 /-- **Domain and uniqueness of the divergence.** If every element of `L²(P)` is a functional of
 `W`, then `u` is in the domain of `δ` exactly when `|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`,
 and then `δ u` is the unique divergence of `u`. -/
@@ -225,7 +231,7 @@ theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = �
   · exact hW.divergence_eq_of_isDivergence hgen ((isDivergence_divergence hu).smul c)
   rcases eq_or_ne c 0 with rfl | hc
   · rw [zero_smul, zero_smul]
-    exact hW.divergence_eq_of_isDivergence hgen .zero
+    exact hW.divergence_zero hgen
   · rw [divergence_of_notMem hu, smul_zero,
       divergence_of_notMem (mt ((Submodule.smul_mem_iff _ hc).1) hu)]
 
