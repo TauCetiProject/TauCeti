@@ -235,6 +235,15 @@ theorem filterCLM_comp_eq_zero (t : α → Prop) [DecidablePred t] (hst : ∀ i,
   refine ContinuousLinearMap.ext fun x ↦ lp.ext (funext fun i ↦ ?_)
   simp [show ¬ (s i ∧ t i) from fun h ↦ hst i h.1 h.2]
 
+/-- Pointwise equivalent predicates select the same coordinates. -/
+theorem filterCLM_congr (t : α → Prop) [DecidablePred t] (hst : ∀ i, s i ↔ t i) :
+    filterCLM (𝕜 := 𝕜) (F := F) (q := q) s = filterCLM t := by
+  ext x i
+  rw [filterCLM_apply, filterCLM_apply]
+  by_cases hs : s i
+  · rw [ite_eq_left hs, ite_eq_left ((hst i).mp hs)]
+  · rw [ite_eq_right hs, ite_eq_right (mt (hst i).mpr hs)]
+
 /-- A filter and its complement sum to the identity. -/
 theorem filterCLM_add_filterCLM_not :
     filterCLM (𝕜 := 𝕜) (F := F) (q := q) s + filterCLM (fun i ↦ ¬ s i) = 1 := by
