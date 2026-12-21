@@ -14,8 +14,8 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.Coadjoint
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 
 /-!
 # Symplectic induction: the induced form on `G ×_K N`
@@ -570,15 +570,16 @@ theorem exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm
   have hsrc : (Φ.trans Ψ.toPartialDiffeomorph).source = Φ.source := by
     rw [PartialDiffeomorph.trans_source]
     exact Set.inter_eq_left.2 fun _ _ ↦ by simp
-  refine ⟨Φ.trans Ψ.toPartialDiffeomorph, hsrc, fun x ↦ ?_, fun x hx v w ↦ ?_⟩
-  · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_toPartialDiffeomorph,
-      BalancedProduct.coe_congrRightDiffeomorphRightTranslation]
-  · -- By the chain rule, and as `Ψ` pulls the induced form of `N'` back to that of `N`.
-    rw [PartialDiffeomorph.mfderiv_trans _ _ (by simp) (hsrc ▸ hx), PartialDiffeomorph.coe_trans,
-      Function.comp_apply, Diffeomorph.coe_toPartialDiffeomorph, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, ← SmoothForm.eval₂_mpullback _ Ψ.contMDiff,
-      mpullback_congrRightDiffeomorph_balancedProductInducedForm e he hfe hσe]
-    exact hΦ x hx v w
+  -- `Ψ` pulls the induced form of `N'` back to that of `N`, so `Ψ ∘ Φ` is symplectic on its source.
+  have hΨ := (SmoothTwoForm.isSymplecticMap_iff_mpullback_eq Ψ.contMDiff).2
+    (mpullback_congrRightDiffeomorph_balancedProductInducedForm (hf := hf) (hfK := hfK)
+      (hσK := hσK) (hμ := hμ) (hf' := hf') (hfK' := hfK') (hσK' := hσK') (hμ' := hμ') e he hfe hσe)
+  have hΦΨ := Φ.isSymplecticMapOn_trans Ψ.toPartialDiffeomorph
+    (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦ)
+    (by rw [Diffeomorph.coe_toPartialDiffeomorph]; exact hΨ.isSymplecticMapOn _) (by simp)
+  refine ⟨Φ.trans Ψ.toPartialDiffeomorph, hsrc, fun x ↦ ?_, fun x hx ↦ hΦΨ.apply (hsrc ▸ hx)⟩
+  rw [PartialDiffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_toPartialDiffeomorph,
+    BalancedProduct.coe_congrRightDiffeomorphRightTranslation]
 
 end CongrRight
 
