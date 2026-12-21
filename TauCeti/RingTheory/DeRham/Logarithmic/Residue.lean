@@ -16,31 +16,31 @@ import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 /-!
 # Branch residues on affine logarithmic differential forms
 
-In normal crossings coordinates `x : ι → R` with `f = ∏ i ∈ s, x i`, `T = R[1/f]`, a chosen branch
-`k ∈ s`, a quotient algebra `π : R →ₐ[A] Q`, and a localization
- `Tk = Q[1/∏ j ∈ s.erase k, π (x j)]`,
-this file constructs the branch restriction `TauCeti.DeRham.branchRestrict` and the Poincaré branch
-residue `TauCeti.DeRham.branchResidue` on logarithmic differential forms:
+In normal crossings coordinates `x : ι → R` with `f = ∏ i ∈ s, x i` and `T = R[1/f]`, choose
+any index `k` and algebra map `π : R →ₐ[A] Q`. Set `Tk = Q[1/∏ j ∈ s.erase k, π (x j)]`.
+The maps `TauCeti.DeRham.branchRestrict` and `TauCeti.DeRham.branchResidue` operate on logarithmic
+basis coefficients. When `k ∈ s` and `π (x k) = 0`, for example for the quotient `Q = R/(x k)`,
+they give the restriction to the branch and its Poincaré residue.
 
-* `branchRestrict` kills `dx_k / x_k`, sends `dx_j / x_j` (`j ∈ s.erase k`) to
-  `d(π x_j) / π x_j`, and sends `dx_j` (`j ∉ s`) to `d(π x_j)`.
+* `branchRestrict` kills the `k`-th basis one-form, sends `dx_j / x_j` (`j ∈ s.erase k`) to
+  `d(π x_j) / π x_j`, and sends the other basis one-forms to `d(π x_j)`.
 * `branchResidue` is the `(π : R →+* Q)`-semilinear map `Ωⁿ⁺¹(log D) → Ωⁿ_Q(log D')` extracting
-  the left coefficient of `dx_k / x_k`, via `ExteriorAlgebra.semilinearContraction` on
-  `⋀[R]ⁿ⁺¹ Ω¹(log D) ≃ₗ[R] Ωⁿ⁺¹(log D)`.
+  the left coefficient of the `k`-th basis one-form via `ExteriorAlgebra.semilinearContraction`
+  and the equivalence `⋀[R]ⁿ⁺¹ Ω¹(log D) ≃ₗ[R] Ωⁿ⁺¹(log D)`.
 
 ## Main results
 
 * `TauCeti.DeRham.branchResidue_of_coe_eq_basisOne_mul` and
   `TauCeti.DeRham.branchResidue_dlogForm_unit_mul_wedge_add`: for a branch equation
-  `t = u · x_k` (`u : Rˣ`) with `k ∈ s` and `π (x_k) = 0`, and forms `β, γ` with vanishing
-  residue along `k`,
-  `Res_k (dt/t ∧ β + γ) = β|_F`.
+  `t = u · x_k` (`u : Rˣ`) with `k ∈ s` and `π (x_k) = 0`,
+  `Res_k (dt/t ∧ β + γ) = β|_k` when `γ` has zero residue and `β` has zero residue in positive
+  degree.
 * `TauCeti.DeRham.coe_branchRestrict_pullback` and `TauCeti.DeRham.branchResidue_pullback`:
   when `π (x_k) = 0`, `branchRestrict` agrees with pullback along `π` on regular forms.
   When also `k ∈ s`, `branchResidue` vanishes on regular forms.
 * `TauCeti.DeRham.logD_branchRestrict_logFormsBasis` and
-  `TauCeti.DeRham.logD_branchResidue_logFormsBasis`: `branchRestrict` and `branchResidue` of
-  every basis form are closed under `logD`.
+  `TauCeti.DeRham.logD_branchResidue_logFormsBasis`: `logD` vanishes on the images of every
+  basis form under `branchRestrict` and `branchResidue`.
 
 ## References
 
@@ -54,9 +54,6 @@ public section
 namespace TauCeti.DeRham
 
 open _root_.KaehlerDifferential _root_.exteriorPower
-
-private noncomputable abbrev coordOrd (ι : Type*) : LinearOrder ι :=
-  IsWellOrder.linearOrder WellOrderingRel
 
 /-! ### Target generators along an erased divisor -/
 
@@ -154,7 +151,10 @@ private theorem targetBasisForm_mem_logForms [LinearOrder ι] {n : ℕ} (J : Set
       dsimp only
       rw [targetBasisForm_prod_eq_of_notMem (Tk := Tk) x s π k J hkJ, smul_smul,
         prod_mul_prod_logBasisFactor]
-      simp only [Function.comp_apply, mapSemilinear_D, IsScalarTower.coe_toAlgHom']; rfl
+      simp only [Function.comp_apply, mapSemilinear_D, IsScalarTower.coe_toAlgHom']
+      -- The scalar-tower pullback and the target generators use the same algebra map on
+      -- each differential in the ordered list.
+      rfl
     have hd : d A Tk n ⟨_, hz⟩ = 0 := Subtype.ext <| by
       rw [coe_d, ZeroMemClass.coe_zero]
       exact target_prod_closed (Tk := Tk) x s π k J
@@ -245,25 +245,25 @@ private theorem resContract_prod_of_notMem {l : List ι} (hl : k ∉ l) :
       ih (fun h ↦ hl (List.mem_cons_of_mem i h)), mul_zero, sub_zero]
     simp [resPairHom, resPairVal, hik]
 
-/-- **Restriction of logarithmic forms to a branch** `k` along `π : R →ₐ[A] Q`: sends
-`dx_k / x_k` to `0`, `dx_j / x_j` (`j ∈ s.erase k`) to `d(π x_j) / π x_j`, and `dx_j` (`j ∉ s`)
-to `d(π x_j)`. -/
+/-- The coefficient map along `π : R →ₐ[A] Q` that kills the `k`-th logarithmic basis one-form
+and sends the others to their corresponding forms over `Q`. When `k ∈ s` and `π (x k) = 0`,
+this is restriction of logarithmic forms to the branch `k`. -/
 noncomputable def branchRestrict (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)]
       logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  letI : LinearOrder ι := coordOrd ι
-  ((logFormsBasis T b x s hs hreg hx n).semilinearMapEquivFun A (π : R →+* Q)).symm
+  letI : LinearOrder ι := coordinateOrder ι
+  ((logFormsBasisUnordered (T := T) b x s hs hreg hx n).semilinearMapEquivFun A
+    (π : R →+* Q)).symm
     (targetBasisForm (Tk := Tk) x s π k)
 
-/-- **Poincaré branch residue** `Res_k : Ωⁿ⁺¹(log D) → Ωⁿ_Q(log D')` along a branch `k` via
-`π : R →ₐ[A] Q`, taking the left coefficient of the logarithmic basis generator for `k`.
-In particular, `dx_k / x_k ∧ β + γ` has residue `β|_k` when `k ∈ s` and
-`γ` has vanishing residue. -/
+/-- The left coefficient of the `k`-th logarithmic basis one-form, mapped along
+`π : R →ₐ[A] Q`. When `k ∈ s` and `π (x k) = 0`, this is the Poincaré branch residue. -/
 noncomputable def branchResidue (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) (n + 1) →ₛₗ[(π : R →+* Q)]
       logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  letI : LinearOrder ι := coordOrd ι
-  ((logFormsBasis T b x s hs hreg hx (n + 1)).semilinearMapEquivFun A (π : R →+* Q)).symm
+  letI : LinearOrder ι := coordinateOrder ι
+  ((logFormsBasisUnordered (T := T) b x s hs hreg hx (n + 1)).semilinearMapEquivFun A
+    (π : R →+* Q)).symm
     fun I ↦ if hkI : k ∈ I.val then
       TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
         targetBasisForm (Tk := Tk) x s π k (Set.powersetCard.eraseOfMem I hkI)
@@ -288,8 +288,8 @@ private theorem coe_targetBasisForm_eq_resRestrict [LinearOrder ι] {n : ℕ}
 omit [IsLocalization.Away (∏ j ∈ s.erase k, π (x j)) Tk] in
 private theorem coe_semilinearMapEquivFun_symm [LinearOrder ι] {n m : ℕ}
     (f : Set.powersetCard ι n → logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) m)
-    (F : ExteriorAlgebra R (logForms A R T (∏ i ∈ s, x i) 1) →+ ExteriorAlgebra Tk Ω[Tk⁄A])
-    (hF : ∀ (r : R) z, F (r • z) = π r • F z)
+    (F : ExteriorAlgebra R (logForms A R T (∏ i ∈ s, x i) 1) →ₛₗ[(π : R →+* Q)]
+      ExteriorAlgebra Tk Ω[Tk⁄A])
     (hf : ∀ I, ((f I : Forms A Tk m) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
       F (((I.val.sort.map (logFormsBasisOne T b x s hs hreg hx)).map
         (ExteriorAlgebra.ι R)).prod))
@@ -298,12 +298,18 @@ private theorem coe_semilinearMapEquivFun_symm [LinearOrder ι] {n m : ℕ}
       Forms A Tk m) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
       F ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
   let B := logFormsBasis T b x s hs hreg hx n
-  rw [← B.linearCombination_repr η, Finsupp.linearCombination_apply, Finsupp.sum,
-    map_sum, Submodule.coe_sum, Submodule.coe_sum, map_sum, Submodule.coe_sum, map_sum]
-  refine Finset.sum_congr rfl fun I _ ↦ ?_
-  rw [map_smulₛₗ, RingHom.coe_coe, Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower,
-    Module.Basis.semilinearMapEquivFun_symm_apply_basis, hf, map_smul,
-    Submodule.coe_smul_of_tower, hF, coe_exteriorPowerLogFormsEquiv_symm_basis T]
+  let fL := (B.semilinearMapEquivFun A (π : R →+* Q)).symm f
+  let coeTarget := ((⋀[Tk]^m Ω[Tk⁄A]).subtype.restrictScalars Q).comp
+    (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) m).subtype
+  let coeSource := (⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1)).subtype.comp
+    (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm.toLinearMap
+  have he : coeTarget ∘ₛₗ fL = F ∘ₛₗ coeSource := B.ext fun I ↦ by
+    change ((fL (B I) : Forms A Tk m) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
+      F ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm (B I)).val
+    rw [show fL (B I) = f I from
+        Module.Basis.semilinearMapEquivFun_symm_apply_basis A B (π : R →+* Q) f I,
+      hf, coe_exteriorPowerLogFormsEquiv_symm_basis T]
+  exact DFunLike.congr_fun he η
 
 private theorem coe_branchRestrict_eq_resRestrict {n : ℕ}
     (η : logForms A R T (∏ i ∈ s, x i) n) :
@@ -311,11 +317,12 @@ private theorem coe_branchRestrict_eq_resRestrict {n : ℕ}
       ExteriorAlgebra Tk Ω[Tk⁄A]) =
       resRestrictHom T (Tk := Tk) b x s hs hreg hx π k
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
-  let : LinearOrder ι := coordOrd ι
+  let : LinearOrder ι := coordinateOrder ι
+  rw [branchRestrict, logFormsBasisUnordered_eq]
   exact coe_semilinearMapEquivFun_symm b x s hs hreg hx π k
     (targetBasisForm (Tk := Tk) x s π k)
-    (resRestrictHom T (Tk := Tk) b x s hs hreg hx π k).toAddMonoidHom
-    (resRestrictHom_smul (T := T) b x s hs hreg hx π k)
+    { (resRestrictHom T (Tk := Tk) b x s hs hreg hx π k).toAddMonoidHom with
+      map_smul' := resRestrictHom_smul (T := T) b x s hs hreg hx π k }
     (coe_targetBasisForm_eq_resRestrict (T := T) (Tk := Tk) b x s hs hreg hx π k) η
 
 private theorem targetBasisForm_contraction [LinearOrder ι] {n : ℕ}
@@ -359,20 +366,24 @@ private theorem coe_branchResidue_eq_semilinearContraction {n : ℕ}
       ExteriorAlgebra Tk Ω[Tk⁄A]) =
       ExteriorAlgebra.semilinearContraction (resPairHom T (Tk := Tk) b x s hs hreg hx π k)
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
-  let : LinearOrder ι := coordOrd ι
+  let : LinearOrder ι := coordinateOrder ι
+  rw [branchResidue, logFormsBasisUnordered_eq]
+  let F : ExteriorAlgebra R (logForms A R T (∏ i ∈ s, x i) 1) →ₛₗ[
+      (algebraMap Q Tk).comp (π : R →+* Q)] ExteriorAlgebra Tk Ω[Tk⁄A] :=
+    ExteriorAlgebra.semilinearContraction (resPairHom T (Tk := Tk) b x s hs hreg hx π k)
   exact coe_semilinearMapEquivFun_symm b x s hs hreg hx π k
     (fun I ↦ if hkI : k ∈ I.val then
       TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
         targetBasisForm (Tk := Tk) x s π k (Set.powersetCard.eraseOfMem I hkI)
       else 0)
-    (ExteriorAlgebra.semilinearContraction
-      (resPairHom T (Tk := Tk) b x s hs hreg hx π k)).toAddMonoidHom
-    (fun r z ↦ by
-      simp only [LinearMap.toAddMonoidHom_coe, map_smulₛₗ, RingHom.comp_apply, RingHom.coe_coe,
-        IsScalarTower.algebraMap_smul])
+    { toFun := F
+      map_add' := map_add F
+      map_smul' := fun r z ↦ by
+        simpa only [RingHom.comp_apply, RingHom.coe_coe, IsScalarTower.algebraMap_smul] using
+          map_smulₛₗ F r z }
     (targetBasisForm_contraction (T := T) (Tk := Tk) b x s hs hreg hx π k) η
 
-/-- `branchRestrict` annihilates `dx_k / x_k`. -/
+/-- `branchRestrict` annihilates the `k`-th logarithmic basis one-form. -/
 @[simp]
 theorem branchRestrict_logFormsBasisOne_self :
     branchRestrict (Tk := Tk) b x s hs hreg hx π k 1 (logFormsBasisOne T b x s hs hreg hx k) = 0 :=
@@ -428,7 +439,7 @@ theorem zeroEquiv_branchRestrict_pullback_zero (ω : Forms A R 0) :
       (branchRestrict (Tk := Tk) b x s hs hreg hx π k 0
         ⟨pullback (IsScalarTower.toAlgHom A R T) 0 ω, pullback_mem_logForms _ 0 ω⟩).val =
       algebraMap Q Tk (π (exteriorPower.zeroEquiv R Ω[R⁄A] ω)) := by
-  let : LinearOrder ι := coordOrd ι
+  let : LinearOrder ι := coordinateOrder ι
   set r := exteriorPower.zeroEquiv R Ω[R⁄A] ω
   let I0 : Set.powersetCard ι 0 := ⟨∅, Finset.card_empty⟩
   have hω : (⟨pullback (IsScalarTower.toAlgHom A R T) 0 ω, pullback_mem_logForms _ 0 ω⟩ :
@@ -443,16 +454,18 @@ theorem zeroEquiv_branchRestrict_pullback_zero (ω : Forms A R 0) :
         simp
       have : (logFormsBasis T b x s hs hreg hx 0 I0 : Forms A T 0) =
           exteriorPower.ιMulti T 0 Fin.elim0 := Subtype.ext (by simp [hB])
-      rw [this, exteriorPower.zeroEquiv_ιMulti, mul_one]; rfl
+      rw [this, exteriorPower.zeroEquiv_ιMulti, mul_one]
+      -- `r` names the degree-zero coordinate of `ω`, and the tower map is the algebra map.
+      rfl
   rw [hω, map_smulₛₗ, RingHom.coe_coe, Submodule.coe_smul_of_tower,
-    branchRestrict, Module.Basis.semilinearMapEquivFun_symm_apply_basis,
+    branchRestrict, logFormsBasisUnordered_eq, Module.Basis.semilinearMapEquivFun_symm_apply_basis,
     ← IsScalarTower.algebraMap_smul (R := Q) (A := Tk), map_smul, smul_eq_mul]
   have hT : (targetBasisForm (Tk := Tk) x s π k I0 : Forms A Tk 0) =
       exteriorPower.ιMulti Tk 0 Fin.elim0 :=
-    Subtype.ext (by simp [targetBasisForm, I0])
+    Subtype.ext (by rw [coe_targetBasisForm]; simp [I0])
   rw [hT, exteriorPower.zeroEquiv_ιMulti, mul_one]
 
-/-- The branch residue of `dx_k / x_k` is `1`. -/
+/-- `branchResidue` sends the `k`-th logarithmic basis one-form to `1`. -/
 @[simp]
 theorem zeroEquiv_branchResidue_logFormsBasisOne_self :
     exteriorPower.zeroEquiv Tk Ω[Tk⁄A]
@@ -481,7 +494,7 @@ private theorem branchRestrict_basis_eq [LinearOrder ι] {n : ℕ} (I : Set.powe
     rw [coe_branchRestrict_eq_resRestrict, coe_exteriorPowerLogFormsEquiv_symm_basis T,
       ← coe_targetBasisForm_eq_resRestrict (Tk := Tk) b x s hs hreg hx π k I]
 
-/-- Any basis form containing `dx_k / x_k` vanishes under `branchRestrict`. -/
+/-- Any basis form containing the `k`-th basis one-form vanishes under `branchRestrict`. -/
 @[simp]
 theorem branchRestrict_logFormsBasis_of_mem [LinearOrder ι] {n : ℕ}
     {I : Set.powersetCard ι n} (hkI : k ∈ I.val) :
@@ -514,8 +527,27 @@ theorem branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ} (I : Set.powerset
     simp only [branchRestrict_basis_eq]
     exact (targetBasisForm_contraction (T := T) (Tk := Tk) b x s hs hreg hx π k I).symm
 
-/-- `Res_k (dx_k / x_k ∧ β) = β|_k` for any logarithmic `(n + 1)`-form factoring as
-`dx_k / x_k ∧ β` inside `ExteriorAlgebra T Ω[T⁄A]`. -/
+omit [DecidableEq ι] in
+/-- The left wedge by a logarithmic basis one-form, with its degree written as `n + 1`,
+agrees with multiplication in both exterior algebras. -/
+private theorem exists_logFormsWedge_basisOne_left {n : ℕ} (j : ι)
+    (β : logForms A R T (∏ i ∈ s, x i) n) :
+    ∃ ξ : logForms A R T (∏ i ∈ s, x i) (n + 1),
+      ((ξ : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) =
+        ((logFormsBasisOne T b x s hs hreg hx j : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) *
+          ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) ∧
+      ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm ξ).val =
+        ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx j) *
+          ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm β).val := by
+  rw [← Nat.add_comm 1 n]
+  refine ⟨logFormsWedge T b x s hs hreg hx 1 n (logFormsBasisOne T b x s hs hreg hx j)
+    β, ?_, ?_⟩
+  · rw [coe_logFormsWedge]
+  · rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge,
+      coe_exteriorPowerLogFormsEquiv_symm_basisOne]
+
+/-- `Res_k (e_k ∧ β) = β|_k` for any form factoring as `e_k ∧ β` inside
+`ExteriorAlgebra T Ω[T⁄A]`, where `e_k` is the `k`-th logarithmic basis one-form. -/
 theorem branchResidue_of_coe_eq_basisOne_mul {n : ℕ}
     (η : logForms A R T (∏ i ∈ s, x i) (n + 1)) (β : logForms A R T (∏ i ∈ s, x i) n)
     (hη : ((η : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) =
@@ -524,7 +556,7 @@ theorem branchResidue_of_coe_eq_basisOne_mul {n : ℕ}
     branchResidue (Tk := Tk) b x s hs hreg hx π k n η =
       branchRestrict (Tk := Tk) b x s hs hreg hx π k n β := by
   obtain ⟨ξ, hξ, hξsymm⟩ :=
-    exists_logFormsWedge_basisOne_left (T := T) b x s hs hreg hx k β
+    exists_logFormsWedge_basisOne_left b x s hs hreg hx k β
   have hηξ : η = ξ := Subtype.ext (Subtype.ext (hη.trans hξ.symm))
   rw [hηξ]
   apply Subtype.ext
@@ -567,7 +599,7 @@ theorem coe_branchResidue_logFormsWedge {p q : ℕ}
     smul_mul_assoc]
   norm_cast
 
-/-- `Res_k (α ∧ dx_k / x_k) = (-1)^p • α|_k`. -/
+/-- `Res_k (α ∧ e_k) = (-1)^p • α|_k` for the `k`-th logarithmic basis one-form `e_k`. -/
 @[simp]
 theorem branchResidue_logFormsWedge_basisOne_right (p : ℕ)
     (α : logForms A R T (∏ i ∈ s, x i) p) :
@@ -588,7 +620,7 @@ theorem branchResidue_logFormsWedge_basisOne_right (p : ℕ)
       map_zero, mul_zero, add_zero, map_one, mul_one, Submodule.coe_smul_of_tower]
     norm_cast
 
-/-- `branchRestrict` of every basis form is closed under `logD`. -/
+/-- `logD` vanishes on the `branchRestrict` image of every basis form. -/
 @[simp]
 theorem logD_branchRestrict_logFormsBasis [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
     logD A Q Tk (∏ j ∈ s.erase k, π (x j)) n
@@ -596,7 +628,7 @@ theorem logD_branchRestrict_logFormsBasis [LinearOrder ι] {n : ℕ} (I : Set.po
         (logFormsBasis T b x s hs hreg hx n I)) = 0 := by
   rw [branchRestrict_basis_eq, logD_targetBasisForm]
 
-/-- `branchResidue` of every basis form is closed under `logD`. -/
+/-- `logD` vanishes on the `branchResidue` image of every basis form. -/
 @[simp]
 theorem logD_branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ}
     (I : Set.powersetCard ι (n + 1)) :
@@ -610,6 +642,19 @@ theorem logD_branchResidue_logFormsBasis [LinearOrder ι] {n : ℕ}
 
 /-! ### Compatibility with pullback, exterior derivative, and branch equations -/
 
+private theorem pullback_basis_as_logForms [LinearOrder ι]
+    {n : ℕ} (I : Set.powersetCard ι n) :
+    (⟨pullback (IsScalarTower.toAlgHom A R T) n (b.exteriorPower n I),
+      pullback_mem_logForms _ n _⟩ : logForms A R T (∏ i ∈ s, x i) n) =
+      (∏ i ∈ I.val ∩ s, x i) • logFormsBasis T b x s hs hreg hx n I := by
+  apply Subtype.ext
+  rw [Submodule.coe_smul_of_tower]
+  -- The two intersections use different decidable equality instances but have the same elements.
+  convert pullback_exteriorPower_basis_eq_smul_logFormsBasis (T := T) b x s hs hreg hx I using 2
+  congr 1
+  ext i
+  simp only [Finset.mem_inter]
+
 private theorem coe_branchRestrict_pullback_basis [LinearOrder ι] (hxk : π (x k) = 0)
     {n : ℕ} (I : Set.powersetCard ι n) :
     (branchRestrict (Tk := Tk) b x s hs hreg hx π k n
@@ -617,15 +662,9 @@ private theorem coe_branchRestrict_pullback_basis [LinearOrder ι] (hxk : π (x 
         pullback_mem_logForms _ n _⟩).val =
       pullback (IsScalarTower.toAlgHom A Q Tk) n (pullback π n (b.exteriorPower n I)) := by
   apply Subtype.ext
-  have hL : (⟨pullback (IsScalarTower.toAlgHom A R T) n (b.exteriorPower n I),
-      pullback_mem_logForms _ n _⟩ : logForms A R T (∏ i ∈ s, x i) n) =
-      (∏ i ∈ I.val ∩ s, x i) • logFormsBasis T b x s hs hreg hx n I :=
-    Subtype.ext <| by
-      simpa only [Submodule.coe_smul_of_tower] using
-        pullback_exteriorPower_basis_eq_smul_logFormsBasis (T := T) b x s hs hreg hx I
-  rw [hL, map_smulₛₗ, RingHom.coe_coe, Submodule.coe_smul_of_tower,
-    branchRestrict_basis_eq, exteriorPower.basis_apply, exteriorPower.ιMulti_family,
-    pullback_ιMulti, pullback_ιMulti]
+  rw [pullback_basis_as_logForms b x s hs hreg hx I, map_smulₛₗ, RingHom.coe_coe,
+    Submodule.coe_smul_of_tower, branchRestrict_basis_eq, exteriorPower.basis_apply,
+    exteriorPower.ιMulti_family, pullback_ιMulti, pullback_ιMulti]
   by_cases hkI : k ∈ I.val
   · rw [targetBasisForm_of_mem _ _ _ _ hkI, ZeroMemClass.coe_zero, smul_zero,
       ZeroMemClass.coe_zero, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
@@ -646,6 +685,20 @@ private theorem coe_branchRestrict_pullback_basis [LinearOrder ι] (hxk : π (x 
     congr 2; funext m; simp only [Function.comp_apply]
     rw [← hs, mapSemilinear_D, mapSemilinear_D, IsScalarTower.coe_toAlgHom']
 
+omit [DecidableEq ι] in
+private noncomputable def pullbackLogForms (n : ℕ) :
+    Forms A R n →ₗ[R] logForms A R T (∏ i ∈ s, x i) n :=
+  (pullbackTowerLinear A R T n).codRestrict _ fun ω ↦ by
+    rw [pullbackTowerLinear_apply]
+    exact pullback_mem_logForms _ n ω
+
+omit [DecidableEq ι] [IsLocalization.Away (∏ i ∈ s, x i) T] in
+private theorem pullbackLogForms_apply {n : ℕ} (ω : Forms A R n) :
+    pullbackLogForms (T := T) x s n ω =
+      ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, pullback_mem_logForms _ n ω⟩ := by
+  apply Subtype.ext
+  rw [pullbackLogForms, LinearMap.codRestrict_apply, pullbackTowerLinear_apply]
+
 /-- On regular forms pulled back from `R`, `branchRestrict` agrees with pullback along `π`
 whenever `π (x k) = 0`. -/
 theorem coe_branchRestrict_pullback (hxk : π (x k) = 0) {n : ℕ}
@@ -653,22 +706,17 @@ theorem coe_branchRestrict_pullback (hxk : π (x k) = 0) {n : ℕ}
     (branchRestrict (Tk := Tk) b x s hs hreg hx π k n
       ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, pullback_mem_logForms _ n ω⟩).val =
       pullback (IsScalarTower.toAlgHom A Q Tk) n (pullback π n ω) := by
-  let : LinearOrder ι := coordOrd ι
-  let B := b.exteriorPower n
-  have hω : ω = ∑ I ∈ (B.repr ω).support, B.repr ω I • B I := (B.linearCombination_repr ω).symm
-  conv_lhs => rw [hω]
-  conv_rhs => rw [hω]
-  have hpull_sum : (⟨pullback (IsScalarTower.toAlgHom A R T) n
-      (∑ I ∈ (B.repr ω).support, B.repr ω I • B I), pullback_mem_logForms _ n _⟩ :
-      logForms A R T (∏ i ∈ s, x i) n) =
-      ∑ I ∈ (B.repr ω).support, B.repr ω I •
-        ⟨pullback (IsScalarTower.toAlgHom A R T) n (B I), pullback_mem_logForms _ n (B I)⟩ :=
-    Subtype.ext (by simp [map_sum])
-  rw [hpull_sum, map_sum, Submodule.coe_sum, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun I _ ↦ by
-    rw [map_smulₛₗ, RingHom.coe_coe, Submodule.coe_smul_of_tower,
-      coe_branchRestrict_pullback_basis b x s hs hreg hx π k hxk I,
-      map_smulₛₗ, RingHom.coe_coe, pullback_toAlgHom_smul]
+  let : LinearOrder ι := coordinateOrder ι
+  have he : (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n).subtype ∘ₛₗ
+      (branchRestrict (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ pullbackLogForms (T := T) x s n) =
+        pullbackTowerLinear A Q Tk n ∘ₛₗ pullback π n := by
+    apply (b.exteriorPower n).ext
+    intro I
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, pullbackLogForms_apply,
+      pullbackTowerLinear_apply] using
+        coe_branchRestrict_pullback_basis (Tk := Tk) b x s hs hreg hx π k hxk I
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, pullbackLogForms_apply,
+    pullbackTowerLinear_apply] using DFunLike.congr_fun he ω
 
 /-- `branchResidue` vanishes on every regular `(n + 1)`-form pulled back from `R` whenever
 `k ∈ s` and `π (x k) = 0`. -/
@@ -678,24 +726,19 @@ theorem branchResidue_pullback (hk : k ∈ s) (hxk : π (x k) = 0) {n : ℕ}
     branchResidue (Tk := Tk) b x s hs hreg hx π k n
       ⟨pullback (IsScalarTower.toAlgHom A R T) (n + 1) ω,
         pullback_mem_logForms _ (n + 1) ω⟩ = 0 := by
-  let : LinearOrder ι := coordOrd ι
-  let B := b.exteriorPower (n + 1)
-  have hω : ω = ∑ I ∈ (B.repr ω).support, B.repr ω I • B I := (B.linearCombination_repr ω).symm
-  have hpull_sum : (⟨pullback (IsScalarTower.toAlgHom A R T) (n + 1) ω,
-      pullback_mem_logForms _ (n + 1) ω⟩ : logForms A R T (∏ i ∈ s, x i) (n + 1)) =
-      ∑ I ∈ (B.repr ω).support, (B.repr ω I * ∏ i ∈ I.val ∩ s, x i) •
-        logFormsBasis T b x s hs hreg hx (n + 1) I := Subtype.ext <| by
-    conv_lhs => rw [hω]
-    simp only [map_sum, pullback_toAlgHom_smul, Submodule.coe_sum, Submodule.coe_smul_of_tower]
-    exact Finset.sum_congr rfl fun I _ ↦ by
-      rw [pullback_exteriorPower_basis_eq_smul_logFormsBasis (T := T) b x s hs hreg hx I, mul_smul]
-  rw [hpull_sum, map_sum]
-  refine Finset.sum_eq_zero fun I _ ↦ ?_
-  rw [map_smulₛₗ, RingHom.coe_coe, branchResidue_logFormsBasis]
-  split_ifs with hkI
-  · rw [map_mul, map_prod, Finset.prod_eq_zero (Finset.mem_inter.mpr ⟨hkI, hk⟩) hxk,
-      mul_zero, zero_smul]
-  · exact smul_zero _
+  let : LinearOrder ι := coordinateOrder ι
+  have he : branchResidue (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ
+      pullbackLogForms (T := T) x s (n + 1) = 0 := by
+    apply (b.exteriorPower (n + 1)).ext
+    intro I
+    simp only [LinearMap.comp_apply, pullbackLogForms_apply, LinearMap.zero_apply]
+    rw [pullback_basis_as_logForms b x s hs hreg hx I, map_smulₛₗ, RingHom.coe_coe,
+      branchResidue_logFormsBasis]
+    split_ifs with hkI
+    · rw [map_prod, Finset.prod_eq_zero (Finset.mem_inter.mpr ⟨hkI, hk⟩) hxk, zero_smul]
+    · exact smul_zero _
+  simpa only [LinearMap.comp_apply, pullbackLogForms_apply, LinearMap.zero_apply] using
+    DFunLike.congr_fun he ω
 
 /-- The residue of a wedge of positive-degree forms vanishes when both residues vanish. -/
 theorem branchResidue_logFormsWedge_eq_zero {p q : ℕ}
@@ -768,7 +811,7 @@ theorem branchResidue_dlogForm_unit_mul_wedge_add (hk : k ∈ s) (hxk : π (x k)
         (hβ m rfl)
   obtain ⟨ω, hωcoe, hωres⟩ := hex
   obtain ⟨ζ, hζcoe, _⟩ :=
-    exists_logFormsWedge_basisOne_left (T := T) b x s hs hreg hx k β
+    exists_logFormsWedge_basisOne_left b x s hs hreg hx k β
   have hη_eq : η = ω + ζ + γ := Subtype.ext <| Subtype.ext <| by
     rw [hη, dlogForm_mul, Submodule.coe_add, add_mul,
       ← coe_logFormsBasisOne_of_mem b x s hs hreg hx hk]

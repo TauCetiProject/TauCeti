@@ -636,15 +636,25 @@ private theorem coe_logFormsBasis_singleton (hs : ∀ i, D A R (x i) = b i)
 
 end OrderedBasis
 
-private noncomputable abbrev coordinateOrder (ι : Type*) : LinearOrder ι :=
+/-- A fixed order for enumerating finite sets of coordinates when no order is supplied. -/
+noncomputable abbrev coordinateOrder (ι : Type*) : LinearOrder ι :=
   IsWellOrder.linearOrder WellOrderingRel
 
-private noncomputable def logFormsBasisUnordered (hs : ∀ i, D A R (x i) = b i)
+/-- The basis of logarithmic forms indexed by coordinate subsets, using `coordinateOrder`
+when no order is supplied. -/
+noncomputable def logFormsBasisUnordered (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     Module.Basis (Set.powersetCard ι n) R (logForms A R T (∏ i ∈ s, x i) n) :=
   letI : LinearOrder ι := coordinateOrder ι
   logFormsBasis T b x s hs hreg hx n
+
+theorem logFormsBasisUnordered_eq (hs : ∀ i, D A R (x i) = b i)
+    (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
+    letI : LinearOrder ι := coordinateOrder ι
+    logFormsBasisUnordered b x s hs hreg hx n = logFormsBasis T b x s hs hreg hx n :=
+  (rfl)
 
 variable (T) in
 /-- **Basis of logarithmic `1`-forms** in normal crossings coordinates, indexed by `ι`, given by
@@ -846,7 +856,7 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_basisOne (i : ι) :
 
 /-- Pullback of a regular exterior basis vector is the logarithmic basis vector scaled
 by the product of the divisor coordinates in its index. -/
-theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [DecidableEq ι] [LinearOrder ι]
+theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι]
     {n : ℕ}
     (I : Set.powersetCard ι n) :
     pullback (IsScalarTower.toAlgHom A R T) n (b.exteriorPower n I) =
@@ -860,7 +870,6 @@ theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [DecidableEq ι] [Lin
     exact (Finset.prod_inter_mul_prod_sdiff s I.val x).symm
   simp only [IsScalarTower.algebraMap_smul (R := R) (A := T)]
   rw [smul_smul, ← hsplit, prod_smul_coe_logFormsBasis, pullback_toAlgHom_smul]
-  congr 1; congr 1; ext; simp
 
 end BasisComputations
 
@@ -982,24 +991,6 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge {p q : ℕ}
       exact (coe_exteriorPowerLogFormsEquiv_wedge b x s hs hreg hx
         ((e p).symm α) ((e q).symm β)).trans (by simp [e]) |>.symm
   exact (congrArg Subtype.val hval).trans (exteriorPower.coe_wedge _ _)
-
-/-- The left wedge by a logarithmic basis one-form, with its degree written as `n + 1`,
-agrees with multiplication in both exterior algebras. -/
-theorem exists_logFormsWedge_basisOne_left {n : ℕ} (j : ι)
-    (β : logForms A R T (∏ i ∈ s, x i) n) :
-    ∃ ξ : logForms A R T (∏ i ∈ s, x i) (n + 1),
-      ((ξ : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) =
-        ((logFormsBasisOne T b x s hs hreg hx j : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) *
-          ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) ∧
-      ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm ξ).val =
-        ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx j) *
-          ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm β).val := by
-  rw [← Nat.add_comm 1 n]
-  refine ⟨logFormsWedge T b x s hs hreg hx 1 n (logFormsBasisOne T b x s hs hreg hx j)
-    β, ?_, ?_⟩
-  · rw [coe_logFormsWedge]
-  · rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge,
-      coe_exteriorPowerLogFormsEquiv_symm_basisOne]
 
 end WedgeComputations
 
