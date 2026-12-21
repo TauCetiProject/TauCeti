@@ -664,7 +664,8 @@ theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : �
     weightComplexTransition_f_apply]
 
 /-- Successive transitions compose to the transition between their endpoints. -/
-@[simp] theorem weightComplexTransition_comp {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+@[reassoc (attr := simp)]
+theorem weightComplexTransition_comp {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
     weightComplexTransition A R T x s hij ≫ weightComplexTransition A R T x s hjk =
       weightComplexTransition A R T x s (hij.trans hjk) := by
   ext n η
@@ -673,7 +674,8 @@ theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : �
     weightComplexTransition_f_apply]
 
 /-- A transition followed by inclusion into the logarithmic complex is the original inclusion. -/
-@[simp] theorem weightComplexTransition_comp_inclusion {i j : ℕ} (hij : i ≤ j) :
+@[reassoc (attr := simp)]
+theorem weightComplexTransition_comp_inclusion {i j : ℕ} (hij : i ≤ j) :
     weightComplexTransition A R T x s hij ≫ weightComplexInclusion A R T x s j =
       weightComplexInclusion A R T x s i := by
   ext n η
