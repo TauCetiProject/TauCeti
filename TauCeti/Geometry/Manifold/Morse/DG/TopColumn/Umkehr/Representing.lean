@@ -454,13 +454,10 @@ coefficients `𝓖` map, by a morphism `ψ : 𝓖 → 𝓕` injective on cohomol
 on which the loops act through their augmentation, as `C_*(F')` maps to `C_*(F)` for the trivial
 fibration `Y × F → Y`. If `1` is the only unit of `R`, as for `ZMod 2`, then the component at the
 maximum `x_max` of `φ_! α` (`dgMorseComplexUmkehrHom`), read in the cohomology of `𝓖`, is the
-component of `α` at the maximum `z_max`.
-
-The Umkehr map multiplies the component at the maximum by the sign of the two Poincaré dualities
-and the class of the entry `νᵀ z_max x_max` of the cochain continuation cocycle
-(`coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`). Through `ψ` that class acts by its
-augmentation, a unit (`isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`), and
-both factors are `1` when `1` is the only unit. -/
+component of `α` at the maximum `z_max`. Over a general ring the two differ by a unit, the sign of
+the two Poincaré dualities times the augmentation of the entry `νᵀ z_max x_max`
+(`coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`,
+`isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`). -/
 theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton
     [Subsingleton Rˣ] {𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓖 ⟶ 𝓕)
     (hψ : Function.Injective (DGRightModuleHom.cohomologyMap ψ))
