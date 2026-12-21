@@ -636,6 +636,18 @@ section EndCharts
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : ι → ℝ → V → ℝ}
   {Hout : ℝ → V → ℝ}
 
+/-- Off the centers, the components of the datum of a sphere with moving input ends are `C²` in the
+target point. -/
+private theorem contDiff_puncturedSpherePerturbation_apply
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) (v : ℂ) :
+    ContDiff ℝ 2 fun x ↦ puncturedSpherePerturbation c a H Hout
+      (Complex.equivRealProdCLM.symm z) x v :=
+  contDiff_iff_contDiffAt.2 fun x ↦
+    (contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hz x v).comp x
+      (contDiffAt_const.prodMk contDiffAt_id)
+
 /-- **The chart of an input end.** On the part `s ≥ 2` of the input end `i`, the chart
 `ψ_i = realChart (z ↦ c i + a i φ₀(z))` is holomorphic at `ζ` with Jacobian `r²` for some `r > 0`,
 both components of the datum `K` of a sphere with moving input ends are `C²` at `ψ_i ζ`, the
