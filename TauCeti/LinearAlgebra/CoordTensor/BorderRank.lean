@@ -31,6 +31,8 @@ For the direct sum the numbers of terms add, and for the Kronecker product the d
 numbers of terms multiply. With at least one party, the degree and the number of terms may be
 raised. Consequently the border rank is at most the tensor rank and is monotone under restriction,
 and, with at least one party, it is subadditive and submultiplicative.
+With at least one party, the degree-zero case also bounds the tensor rank of a finite direct
+sum by the sum of the tensor ranks.
 
 Conversely, an approximate decomposition bounds the tensor rank, by interpolation: the coefficient
 at `X ^ h` of a product of one polynomial for each of `n` parties is a sum of products of their
@@ -76,6 +78,8 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   `TauCeti.CoordTensor.borderRank_le_of_restrictLE`, `TauCeti.CoordTensor.borderRank_add_le`,
   `TauCeti.CoordTensor.borderRank_mul_le`: the border rank is at most the tensor rank, monotone
   under restriction, and, with at least one party, subadditive and submultiplicative.
+* `TauCeti.CoordTensor.tensorRank_add_le`, `List.tensorRank_sum_le`: with at least one party,
+  tensor rank is subadditive for binary and finite direct sums.
 * `TauCeti.CoordTensor.HasBorderDecomposition.hasDecomposition_multichoose_mul`,
   `TauCeti.CoordTensor.HasBorderDecomposition.tensorRank_le_multichoose_mul`: an approximate
   decomposition of degree `h` with `r` terms gives a decomposition with
@@ -303,6 +307,22 @@ is an approximate decomposition of degree `0`. -/
 private theorem hasBorderDecomposition_zero_tensorRank [Nonempty ι] (t : CoordTensor F ι) :
     t.HasBorderDecomposition 0 t.tensorRank :=
   hasBorderDecomposition_zero_iff.2 (tensorRank_le_iff.1 le_rfl)
+
+/-- With at least one party, tensor rank is subadditive for direct sums. -/
+theorem tensorRank_add_le [Nonempty ι] (s t : CoordTensor F ι) :
+    (s + t).tensorRank ≤ s.tensorRank + t.tensorRank := by
+  rw [tensorRank_le_iff, ← hasBorderDecomposition_zero_iff]
+  exact (hasBorderDecomposition_zero_tensorRank s).add (hasBorderDecomposition_zero_tensorRank t)
+
+/-- With at least one party, the tensor rank of the direct sum of a list of tensors is at most
+the sum of their tensor ranks. -/
+theorem _root_.List.tensorRank_sum_le [Nonempty ι] (ts : List (CoordTensor F ι)) :
+    ts.sum.tensorRank ≤ (ts.map tensorRank).sum := by
+  induction ts with
+  | nil => simp
+  | cons t ts ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact (t.tensorRank_add_le ts.sum).trans (add_le_add_right ih _)
 
 /-- With at least one party, `borderRank t ≤ r` exactly when `t` has an approximate decomposition
 with `r` terms of some degree. -/

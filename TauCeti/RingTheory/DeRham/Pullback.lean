@@ -134,6 +134,12 @@ theorem pullback_ιMulti (v : Fin n → Ω[B⁄A]) :
   ext
   simp [ExteriorAlgebra.ιMulti_apply, map_list_prod, Function.comp_def]
 
+/-- Pullback of a coordinate wedge applies the map of Kähler differentials to each factor. -/
+@[simp] theorem pullback_ιMulti_family {ι : Type*} [LinearOrder ι] (v : ι → Ω[B⁄A])
+    (I : Set.powersetCard ι n) :
+    pullback f n (ιMulti_family B n v I) = ιMulti_family C n (mapSemilinear f ∘ v) I := by
+  simp only [ιMulti_family, pullback_ιMulti, Function.comp_def]
+
 /-- **Pullback of elementary forms**: `f* (c • dv₀ ∧ ⋯ ∧ dvₙ₋₁) = f c • d(f v₀) ∧ ⋯ ∧ d(f vₙ₋₁)`.
 -/
 @[simp]

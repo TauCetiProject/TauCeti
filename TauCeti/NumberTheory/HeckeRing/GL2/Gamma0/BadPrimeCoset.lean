@@ -154,7 +154,7 @@ lemma exists_unimodular_mul_upperTriangular (N : ℕ) (A : Matrix (Fin 2) (Fin 2
       A = L * (Matrix.of ![![(1 : ℤ), r], ![0, (m : ℤ)]]) := by
   obtain ⟨c₀, hc₀⟩ := hAN
   obtain ⟨r, hr_nonneg, hr_lt, hm_ar_b⟩ :=
-    Int.exists_nonneg_lt_and_dvd_mul_sub (A 0 0) (A 0 1) m hm_pos ham
+    Int.exists_nonneg_lt_and_dvd_mul_sub (A 0 0) (A 0 1) m hm_pos (by rw [ham]; exact one_dvd _)
   obtain ⟨q₂, hq₂⟩ := dvd_lowerRight_witness A N m c₀ r hc₀ hdet ham hm_ar_b
   obtain ⟨q₁, hq₁⟩ := hm_ar_b
   refine ⟨Matrix.of ![![A 0 0, -q₁], ![(N : ℤ) * c₀, q₂]], r, ?_, ?_, hr_nonneg, hr_lt, ?_⟩

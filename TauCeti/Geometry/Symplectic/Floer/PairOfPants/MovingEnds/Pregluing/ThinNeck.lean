@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 
 /-!
 # Thin necks near a sphere with moving input ends broken at an end
@@ -48,17 +46,13 @@ When the discs `|w - c i| < |a i| / 2` are pairwise disjoint and lie in the disc
 `|w| ≤ 2 exp (2π)`, as along the associativity family, every chart `ψ_e` maps the half-plane
 `s > 1` into `U` (`TauCeti.Floer.movingEndChart_mem_of_one_lt`), is smooth
 (`TauCeti.Floer.contDiff_movingEndChart`) and has period one in `t`
-(`TauCeti.Floer.movingEndChart_add_one`). So the end `e₀` has a thin neck and a thin end beyond it
-(`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end`), and the other ends are
-thin (`eventually_eventually_forall_norm_comp_sub_le_and_integral_le`). The readings `w_k ∘ ψ_e`
-are Floer half-cylinders beyond the height `max R₁ 1`, so the decay of half-cylinders of small
-energy near a nondegenerate orbit turns the thinness into the exponential bounds, on the neck
-(`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck`) and on
-each other end
-(`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`).
-The constants of the finitely many ends are then merged
-(`TauCeti.exists_pos_forall_mem_eventually_le_mul_exp`,
-`TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`).
+(`TauCeti.Floer.movingEndChart_add_one`). The bounds are then the instance, for the charts `ψ_e` on
+the domain `U`, of the bounds for maps read along finitely many ends in such charts (in the same
+namespace, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`), with
+the ends `e ≠ e₀` as the ends that do not break. Its counterpart from thin necks and ends, rather
+than from convergence, is
+`exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin` of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.APriori`.
 
 ## References
 
@@ -176,53 +170,17 @@ theorem
         ‖(w k ∘ movingEndChart c a e) (s, t) - y e t‖ +
           ‖fderiv ℝ (w k ∘ movingEndChart c a e) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) := by
-  have hU := isOpen_movingEndsDomain c
-  -- Beyond the height `1` every end chart lands in `U`, so the readings of the `w_k` are `C³` and
-  -- of period one in `t` beyond the height `max R₁ 1`.
-  have hψU (e : Option ι) (ζ : ℝ × ℝ) (hζ : 1 < ζ.1) :
+              (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  have hψU {e : Option ι} {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
       movingEndChart c a e ζ ∈ movingEndsDomain c :=
     movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hζ
-  have hread (e : Option ι) :
-      (∀ k, ContDiffOn ℝ 3 (w k ∘ movingEndChart c a e) {ζ : ℝ × ℝ | max R₁ 1 < ζ.1}) ∧
-        ∀ k s, max R₁ 1 < s → Periodic (fun t ↦ (w k ∘ movingEndChart c a e) (s, t)) 1 :=
-    ⟨fun k ↦ (hw k).comp (contDiff_movingEndChart c a e).contDiffOn
-      fun _ hζ ↦ hψU e _ ((le_max_right R₁ 1).trans_lt hζ),
-      fun k s _ t ↦ by simp only [comp_apply, movingEndChart_add_one]⟩
-  -- The return maps at the asymptotic orbits fix no nonzero vector.
-  have hnd' {e : Option ι} {z : ℝ → V}
-      (hz : ∀ t, HasDerivAt z (ω.hamiltonianVectorField (H e t) (z t)) t) (hzper : Periodic z 1)
-      (hzK : ∀ t, z t ∈ K) (v : V)
-      (hv : dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H e t)) (z t)) 1 v = v) :
-      v = 0 :=
-    ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e) ((hH e).of_le (by norm_num)) hz
-      (hnd e z hzper hz hzK) hv
-  -- The neck of the end `e₀` and that end beyond it are thin, hence exponentially close to the
-  -- stationary cylinders over `x` and `x₊`.
-  obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end hU
-    (contDiff_movingEndChart c a e₀) (hψU e₀) (movingEndChart_add_one c a e₀) (hH e₀) (hHper e₀)
-    hW (hJ e₀) (hJper e₀) hK hKW (hJt e₀) (hL e₀) (hnd e₀) hxper hx hxK hxpper hxp hxpK hu hv hux
-    hAux hAvx hvxp hAvxp hR hw (hwK e₀) (hwF e₀) hAwxp hwu hdwu hwv hdwv
-  have hA := exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck
-    (hH e₀) (hHper e₀) hW (hJ e₀) (hJper e₀) hK hKW (hJt e₀) hx (by simpa using hxper 0)
-    (hnd' hx hxper hxK) hxp (by simpa using hxpper 0) (hnd' hxp hxpper hxpK)
-    (hR.eventually_ge_atTop 0) (hread e₀).1 (hread e₀).2
-    (fun k ζ hζ ↦ hwK e₀ k ζ ((le_max_left _ _).trans hζ.le))
-    (fun k ζ hζ ↦ hwF e₀ k ζ ((le_max_left _ _).trans hζ.le)) hneck hend
-  -- Every other end, which does not break, is thin, hence exponentially close to the stationary
-  -- cylinder over its orbit; the finitely many ends share one choice of constants.
-  refine exists_pos_eventually_le_mul_exp_of_neck_of_ends hA
-    (exists_pos_forall_mem_eventually_le_mul_exp (E := {e | e ≠ e₀}) fun e he ↦ ?_)
-  have hthin := eventually_eventually_forall_norm_comp_sub_le_and_integral_le hU
-    (contDiff_movingEndChart c a e) (hψU e) (movingEndChart_add_one c a e) (hH e) (hHper e) hW
-    (hJ e) (hJper e) hK hKW (hJt e) (hL e) (hnd e) (hyper e he) (hy e he) (hyK e he) hu (huy e he)
-    (hAuy e he) hw (hwK e) (hwF e) (hAwy e he) hwu hdwu
-  simpa only [zero_add, sub_zero] using
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end (hH e)
-      (hHper e) hW (hJ e) (hJper e) hK hKW (hJt e) (hy e he) (by simpa using hyper e he 0)
-      (hnd' (hy e he) (hyper e he) (hyK e he)) (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl)
-      (hread e).1 (hread e).2 (fun k ζ hζ ↦ hwK e k ζ ((le_max_left _ _).trans hζ.le))
-      (fun k ζ hζ ↦ hwF e k ζ ((le_max_left _ _).trans hζ.le))
-      (by simpa only [zero_add] using hthin)
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
+    (E := {e | e ≠ e₀}) (Set.toFinite _) (isOpen_movingEndsDomain c)
+    (contDiff_movingEndChart c a e₀) (fun _ ↦ hψU) (movingEndChart_add_one c a e₀)
+    (fun e _ ↦ contDiff_movingEndChart c a e) (fun _ _ _ ↦ hψU)
+    (fun e _ ↦ movingEndChart_add_one c a e) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW
+    (fun e _ ↦ hJ e) (fun e _ ↦ hJper e) hK hKW (fun e _ ↦ hJt e) (fun e _ ↦ hL e)
+    (fun e _ ↦ hnd e) hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp
+    hAvxp hR hw (hwK e₀) (hwF e₀) (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm

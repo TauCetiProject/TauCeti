@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
 import TauCeti.Algebra.Module.Submodule.Map
+import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
 import TauCeti.GroupTheory.Index.Exact
@@ -91,6 +92,7 @@ this file to restate both.
 * `Submodule.surjective_smul_quotient_of_sup_smul_top_eq_top`: if `P + r M = M`, then `r` acts
   surjectively on `M ⧸ S` for every `S ≥ P`.
 * `Submodule.neg_smul_eq_smul`: over a ring of scalars, `(-a) • N = a • N`.
+* `Submodule.natAbs_smul_eq_smul`: over ℤ, `(|a| : ℤ) • P = a • P`.
 * `Submodule.smul_top_eq_span_singleton`: pointwise scaling of `⊤ : Submodule R R` by `e` equals
   `Ideal.span {e}`.
 * `Ideal.span_singleton_eq_op_smul_top`: the left ideal `A e` is `MulOpposite.op e • ⊤`.
@@ -391,6 +393,12 @@ variable {α R M : Type*} [Ring α] [Ring R] [AddCommGroup M] [Module α M] [Mod
 theorem neg_smul_eq_smul (a : α) (N : Submodule R M) : (-a) • N = a • N :=
   SetLike.coe_injective <| by
     rw [coe_pointwise_smul, Set.neg_smul_set, ← coe_pointwise_smul, ← coe_set_neg, neg_eq_self]
+
+/-- Taking the absolute value of a scalar does not change the scaled submodule. -/
+theorem natAbs_smul_eq_smul {M : Type*} [AddCommGroup M] (a : ℤ) (P : Submodule ℤ M) :
+    (a.natAbs : ℤ) • P = a • P := by
+  obtain ⟨u, hu, habs⟩ := Int.exists_unit_of_abs a
+  rw [habs, mul_smul, smul_eq_self_of_isUnit hu]
 
 /-- A unit `u` of a ring stabilizes an additive subgroup `L` exactly when multiplication by `u` and
 by `u⁻¹` both carry `L` into itself. -/

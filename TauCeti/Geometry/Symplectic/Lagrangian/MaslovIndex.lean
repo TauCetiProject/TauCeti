@@ -71,7 +71,11 @@ the chosen frames of the second path onto such frames.
 The product axiom is `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_prod`, in
 `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Prod`. The localization axiom is
 `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_sigPos_sub_sigNeg_graphForm`, in
-`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Localization`.
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Localization`. For a closed path in a complex
+inner product space, the index relative to a constant Lagrangian subspace is the Maslov index of the
+loop of maximal totally real subspaces
+(`TauCeti.SymplecticForm.LagrangianPath.maslovIndex_toTotallyRealLoop`, in
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.TotallyReal`).
 
 ## Main declarations
 

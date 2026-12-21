@@ -303,7 +303,7 @@ theorem borderClass_solidTorus (D : Fin 2 → ℤ) :
 /-- The generator occupies the arc `0`, through which the `β`-circle passes. -/
 @[simp]
 theorem occupied_solidTorus (x : solidTorus.Generator) : solidTorus.occupied x = {0} :=
-  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq rfl
 
 /-- The generator leaves the arc `1` unoccupied. -/
 theorem compl_occupied_solidTorus (x : solidTorus.Generator) : (solidTorus.occupied x)ᶜ = {1} := by
@@ -911,7 +911,7 @@ by the generator of `TauCeti.BorderedHeegaardRegionSystem.solidTorus`. -/
 @[simp]
 theorem occupied_dualSolidTorus (x : dualSolidTorus.Generator) :
     dualSolidTorus.occupied x = {1} :=
-  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq rfl
 
 /-- **The periodic domains of the dual solid-torus diagram** are the multiples of the region `1`:
 the domains with multiplicity zero at the region of the basepoint. -/
@@ -1040,7 +1040,7 @@ theorem mirrorSolidTorus_borderRegion_zero : mirrorSolidTorus.borderRegion 0 = 0
 @[simp]
 theorem occupied_mirrorSolidTorus (x : mirrorSolidTorus.Generator) :
     mirrorSolidTorus.occupied x = {0} :=
-  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq rfl
 
 /-- **The periodic domains of the mirror solid-torus diagram** are the multiples of the region `1`:
 the domains with multiplicity zero at the region of the basepoint. -/

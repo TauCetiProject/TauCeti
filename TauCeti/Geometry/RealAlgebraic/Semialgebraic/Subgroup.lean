@@ -51,6 +51,7 @@ theorem IsSemialgebraic.isOpen_subgroupOf_of_coordVanishingIdeal_le
     continuous_subtypeVal.continuousAt
   filter_upwards [(hc.continuousAt.tendsto.comp hl).eventually
     (mem_nhdsWithin_iff_eventually.mp ht)] with y hy
+  rw [SetLike.mem_coe, Subgroup.mem_subgroupOf]
   apply hf
   rw [← hi.mem_set_image]
   exact hy (mem_affineZeroLocus.mpr fun q ↦
@@ -61,12 +62,14 @@ variable [IsDomain R] [Finite ι] [IsNoetherianRing R]
   (hm : ∀ S T : Set G, IsSemialgebraic (c '' S) → IsSemialgebraic (c '' T) →
     IsSemialgebraic (c '' (S * T)))
 
-include ha hm
+include ha
 
 /-- Suppose `H` contains every semialgebraic subset of `F` that contains `1`
-and has prime vanishing ideal. Then finitely many left cosets of `H` cover each
-semialgebraic subset of `F`. -/
+and has prime vanishing ideal. If left translation preserves semialgebraic images,
+then finitely many left cosets of `H` cover each semialgebraic subset of `F`. -/
 theorem exists_finite_cosets_of_isSemialgebraic
+    (hleft : ∀ (x : G) (T : Set G), IsSemialgebraic (c '' T) →
+      IsSemialgebraic (c '' ({x} * T)))
     (hH : ∀ T : Set G, T ⊆ F → IsSemialgebraic (c '' T) → 1 ∈ T →
       (coordVanishingIdeal c T).IsPrime → T ⊆ H) {S : Set G}
     (hS : S ⊆ F) (hs : IsSemialgebraic (c '' S)) :
@@ -78,9 +81,7 @@ theorem exists_finite_cosets_of_isSemialgebraic
     ⟨∅, fun y hy ↦ hy.elim⟩ ?_ ?_
   · intro T ht p
     refine ⟨inter_subset_left.trans ht.1, ?_⟩
-    -- The set of points where `p` vanishes in coordinates is the preimage under `c`.
-    change IsSemialgebraic (c '' (T ∩ c ⁻¹' {v | eval v p = 0}))
-    rw [image_inter_preimage]
+    rw [← preimage_ofPred_eq (f := c) (p := fun v ↦ eval v p = 0), image_inter_preimage]
     exact ht.2.inter (isSemialgebraic_eval_eq_zero p)
   · rintro A B ⟨s, hs⟩ ⟨t, ht⟩
     refine ⟨s ∪ t, fun y hy ↦ ?_⟩
@@ -96,10 +97,7 @@ theorem exists_finite_cosets_of_isSemialgebraic
     have hf : ({x⁻¹} : Set G) * T ⊆ F := by
       rintro _ ⟨a, rfl : a = x⁻¹, b, hb, rfl⟩
       exact F.mul_mem (F.inv_mem (ht.1 hx)) (ht.1 hb)
-    have hsingleton : IsSemialgebraic (c '' {x⁻¹}) := by
-      rw [image_singleton]
-      exact isSemialgebraic_singleton _
-    have ht' := hH _ hf (hm _ _ hsingleton ht.2) h1
+    have ht' := hH _ hf (hleft _ _ ht.2) h1
       (isPrime_coordVanishingIdeal_mul ha (isPrime_coordVanishingIdeal_singleton _ _) hi)
     exact ⟨{x}, fun _ hy ↦ ⟨_, Finset.mem_singleton_self x,
       ht' (mul_mem_mul (mem_singleton _) hy)⟩⟩
@@ -107,6 +105,7 @@ theorem exists_finite_cosets_of_isSemialgebraic
 variable [TopologicalSpace R] [IsTopologicalRing R] [OrderTopology R]
   [TopologicalSpace G] [IsTopologicalGroup G]
 
+include hm in
 /-- There is an algebraic subgroup `H` whose identity component lies in `F`.
 Finitely many left cosets of `H` cover each semialgebraic piece of `F`.
 Every algebraic set that contains `F` also contains `H`. -/
@@ -132,7 +131,10 @@ theorem exists_isAlgebraicSet_subgroup_of_isSemialgebraic
     exact Subgroup.connectedComponentOfOne_le_of_isOpen ho
   · exact ht.subset_of_coordVanishingIdeal_le
       ((coordVanishingIdeal_antitone c (hs.1.trans hf)).trans heq.le)
-  · exact exists_finite_cosets_of_isSemialgebraic ha hm
-      (fun T hs ht ↦ hH T ⟨hs, ht⟩) hs' hi'
+  · refine exists_finite_cosets_of_isSemialgebraic ha ?_ (fun T hs ht ↦ hH T ⟨hs, ht⟩) hs' hi'
+    intro x T ht
+    apply hm _ _ _ ht
+    rw [image_singleton]
+    exact isSemialgebraic_singleton _
 
 end TauCeti

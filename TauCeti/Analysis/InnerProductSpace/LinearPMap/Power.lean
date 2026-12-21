@@ -724,7 +724,8 @@ theorem resolvent_neg_eq_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
   rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
       ((mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
         (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht)),
-    (IsSelfAdjoint.of_nonneg hG).cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hG ht),
+    TauCeti.cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hG ht)
+      (IsSelfAdjoint.of_nonneg hG),
     _root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
 
 variable (hA h) in

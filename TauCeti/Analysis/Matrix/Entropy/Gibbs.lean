@@ -20,9 +20,9 @@ variational formula `Tr (Y H) + S(Y) + Tr Y ≤ Tr e^H` for positive semidefinit
 inequality), applied to `Y = Z ρ`, gives the **Gibbs variational principle**: for every density
 matrix `ρ`,
 `Tr (ρ H) + S(ρ) ≤ log Tr e^H`,
-and since `S(e^H) = -Tr (e^H H)` the Gibbs state attains the bound. In the language of
-statistical mechanics, the Gibbs state minimises the free energy `Tr (ρ (-H)) - S(ρ)` and the
-minimum is `-log Z`.
+and since `S(e^H) = -Tr (e^H H)` the Gibbs state attains the bound; it is the only density matrix
+that does. In the language of statistical mechanics, the Gibbs state is the unique minimiser of
+the free energy `Tr (ρ (-H)) - S(ρ)` and the minimum is `-log Z`.
 
 Evaluating the variational principle for `H + P` at the Gibbs state of `H` gives the
 **Peierls–Bogoliubov inequality**
@@ -40,6 +40,8 @@ and both inequalities read `0 ≤ 0`.
   Gibbs state `e^H / Tr e^H` is a density matrix.
 * `Matrix.PosSemidef.re_trace_mul_add_vonNeumannEntropy_le`: the Gibbs variational principle
   `Tr (ρ H) + S(ρ) ≤ log Tr e^H` for a density matrix `ρ`.
+* `Matrix.PosSemidef.re_trace_mul_add_vonNeumannEntropy_eq_iff`: equality holds only at the Gibbs
+  state.
 * `Matrix.IsHermitian.re_trace_mul_add_vonNeumannEntropy_inv_smul_exp`: the Gibbs state attains
   the bound, `Tr (σ H) + S(σ) = log Tr e^H` for `σ = e^H / Tr e^H`.
 * `Matrix.IsHermitian.peierls_bogoliubov`: the Peierls–Bogoliubov inequality.
@@ -74,25 +76,44 @@ theorem IsHermitian.trace_inv_smul_exp [Nonempty n] (hH : H.IsHermitian) :
   rw [trace_smul, ← hZtr, RCLike.ofReal_re, RCLike.real_smul_eq_coe_mul, ← RCLike.ofReal_mul,
     inv_mul_cancel₀ hZ.ne', RCLike.ofReal_one]
 
+/-- The variational functional of the trace exponential at a multiple `c • ρ` of a Hermitian
+matrix of trace one, in terms of the functional of the Gibbs variational principle at `ρ`. -/
+private theorem IsHermitian.re_trace_smul_mul_add_vonNeumannEntropy_add_re_trace
+    (hρ : ρ.IsHermitian) (htr : ρ.trace = 1) (c : ℝ) :
+    RCLike.re (c • ρ * H).trace + (c • ρ).vonNeumannEntropy + RCLike.re (c • ρ).trace =
+      c * (RCLike.re (ρ * H).trace + ρ.vonNeumannEntropy - Real.log c) + c := by
+  rw [hρ.vonNeumannEntropy_smul, smul_mul_assoc, trace_smul, trace_smul, RCLike.smul_re,
+    RCLike.smul_re, htr, RCLike.one_re, Real.negMulLog]
+  ring
+
 /-- **The Gibbs variational principle.** For a Hermitian `H` and a density matrix `ρ`,
 `Tr (ρ H) + S(ρ) ≤ log Tr e^H`. -/
 theorem PosSemidef.re_trace_mul_add_vonNeumannEntropy_le (hρ : ρ.PosSemidef)
     (htr : ρ.trace = 1) (hH : H.IsHermitian) :
     RCLike.re (ρ * H).trace + ρ.vonNeumannEntropy ≤
       Real.log (RCLike.re (NormedSpace.exp H).trace) := by
-  have : Nonempty n := by
-    by_contra hn
-    rw [not_nonempty_iff] at hn
-    simp [trace] at htr
-  set Z := RCLike.re (NormedSpace.exp H).trace
-  have hZ : 0 < Z := (RCLike.pos_iff.1 hH.trace_exp_pos).1
-  -- The variational formula for the trace exponential at `Y = Z • ρ`.
+  cases isEmpty_or_nonempty n
+  · simp [trace] at htr
+  have hZ : 0 < RCLike.re (NormedSpace.exp H).trace := (RCLike.pos_iff.1 hH.trace_exp_pos).1
+  -- The variational formula for the trace exponential at `Y = Z • ρ`, where `Z = Tr e^H`.
   have h := (hρ.smul hZ.le).re_trace_mul_add_vonNeumannEntropy_add_re_trace_le hH
-  rw [hρ.1.vonNeumannEntropy_smul, smul_mul_assoc, trace_smul, trace_smul, RCLike.smul_re,
-    RCLike.smul_re, htr, RCLike.one_re, Real.negMulLog] at h
-  have h' : Z * (RCLike.re (ρ * H).trace + ρ.vonNeumannEntropy - Real.log Z) ≤ 0 := by linarith
-  have := nonpos_of_mul_nonpos_right h' hZ
-  linarith
+  rw [hρ.1.re_trace_smul_mul_add_vonNeumannEntropy_add_re_trace htr, add_le_iff_nonpos_left] at h
+  exact sub_nonpos.1 (nonpos_of_mul_nonpos_right h hZ)
+
+/-- **The equality case of the Gibbs variational principle.** For a Hermitian `H`, the Gibbs state
+`e^H / Tr e^H` is the only density matrix `ρ` with `Tr (ρ H) + S(ρ) = log Tr e^H`. -/
+theorem PosSemidef.re_trace_mul_add_vonNeumannEntropy_eq_iff (hρ : ρ.PosSemidef)
+    (htr : ρ.trace = 1) (hH : H.IsHermitian) :
+    RCLike.re (ρ * H).trace + ρ.vonNeumannEntropy =
+        Real.log (RCLike.re (NormedSpace.exp H).trace) ↔
+      ρ = (RCLike.re (NormedSpace.exp H).trace)⁻¹ • NormedSpace.exp H := by
+  cases isEmpty_or_nonempty n
+  · simp [trace] at htr
+  have hZ : 0 < RCLike.re (NormedSpace.exp H).trace := (RCLike.pos_iff.1 hH.trace_exp_pos).1
+  rw [eq_inv_smul_iff₀ hZ.ne',
+    ← (hρ.smul hZ.le).re_trace_mul_add_vonNeumannEntropy_add_re_trace_eq_iff hH,
+    hρ.1.re_trace_smul_mul_add_vonNeumannEntropy_add_re_trace htr, add_eq_right, mul_eq_zero,
+    or_iff_right hZ.ne', sub_eq_zero]
 
 /-- **The Gibbs state attains the variational bound.** For a Hermitian `H` and the Gibbs state
 `σ = e^H / Tr e^H`, `Tr (σ H) + S(σ) = log Tr e^H`. -/
