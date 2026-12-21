@@ -124,6 +124,16 @@ theorem eqToHom_val {A B : MatrixDifferenceSystem σ} (h : A = B) :
   ext
   rfl
 
+/-- Transporting a morphism between equal systems of the same size preserves its matrix. -/
+theorem eqToHom_comp_comp_eqToHom_val {n : ℕ}
+    {A₁ A₂ B₁ B₂ : GL (Fin n) R}
+    (h₁ : (⟨n, A₁⟩ : MatrixDifferenceSystem σ) = ⟨n, A₂⟩)
+    (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, B₁⟩)
+    (h₂ : (⟨n, B₁⟩ : MatrixDifferenceSystem σ) = ⟨n, B₂⟩) :
+    (eqToHom h₁ ≫ f ≫ eqToHom h₂).val = f.val := by
+  simp only [comp_val, eqToHom_val, Fin.cast_refl, Matrix.submatrix_id_id, Matrix.one_mul,
+    Matrix.mul_one]
+
 section Gauge
 
 /-- The gauge transform `σ(G) A G⁻¹` of a system `σ(Y) = A Y` by an invertible matrix `G`:
@@ -212,27 +222,23 @@ theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ →
       Matrix _ _ R →* Matrix _ _ R) (γ t) * A t * (γ t)⁻¹ :=
   gauge_matrix _ _
 
-/-- Gauging a single fibre gives the corresponding fibre of the gauged family. -/
-theorem gauge_eq_gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
-    (t : τ) :
-    (⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t) = ⟨n, gaugeFamily σ γ A t⟩ := (rfl)
-
 /-- The gauge isomorphism with target expressed as a fibre of the gauged family. -/
-def gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R) (t : τ) :
+def _root_.RingHom.gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (γ A : τ → GL (Fin n) R) (t : τ) :
     (⟨n, A t⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, gaugeFamily σ γ A t⟩ :=
-  (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t) ≪≫ eqToIso (gauge_eq_gaugeFamily σ γ A t)
+  (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)
 
-@[simp] theorem gaugeFamilyIso_hom_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+/-- The forward map of the gauge isomorphism at a fibre is the gauge matrix there. -/
+@[simp] theorem _root_.RingHom.gaugeFamilyIso_hom_val {τ : Type*} {n : ℕ} (σ : R →+* R)
     (γ A : τ → GL (Fin n) R) (t : τ) :
-    (gaugeFamilyIso σ γ A t).hom.val = (γ t).val := by
-  rw [gaugeFamilyIso, Iso.trans_hom, comp_val, eqToIso.hom, eqToHom_val, gaugeIso_hom_val]
-  exact Matrix.one_mul _
+    (σ.gaugeFamilyIso γ A t).hom.val = (γ t).val :=
+  gaugeIso_hom_val _ _
 
-@[simp] theorem gaugeFamilyIso_inv_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+/-- The inverse map of the gauge isomorphism at a fibre is the inverse gauge matrix there. -/
+@[simp] theorem _root_.RingHom.gaugeFamilyIso_inv_val {τ : Type*} {n : ℕ} (σ : R →+* R)
     (γ A : τ → GL (Fin n) R) (t : τ) :
-    (gaugeFamilyIso σ γ A t).inv.val = ((γ t)⁻¹).val := by
-  rw [gaugeFamilyIso, Iso.trans_inv, comp_val, eqToIso.inv, eqToHom_val, gaugeIso_inv_val]
-  exact Matrix.mul_one _
+    (σ.gaugeFamilyIso γ A t).inv.val = ((γ t)⁻¹).val :=
+  gaugeIso_inv_val _ _
 
 section GaugeFamily
 

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Mul
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.FDeriv.Comp
@@ -101,8 +99,9 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   exact congrArg (· * (O x)⁻¹ʳ) (hi _)
 
 /-- The transformation law for a change of frame followed by constant normalization. -/
-theorem rightMaurerCartan_mul_mul_const {c : 𝔸} (hO : DifferentiableAt 𝕜 O x)
-    (hO' : DifferentiableAt 𝕜 O' x) (hu : IsUnit (O' x)) (hc : IsUnit c) :
+theorem _root_.DifferentiableAt.rightMaurerCartan_mul_mul_const {c : 𝔸}
+    (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
+    (hu : IsUnit (O' x)) (hc : IsUnit c) :
     rightMaurerCartan 𝕜 (fun y ↦ O y * O' y * c) x =
       rightMaurerCartan 𝕜 O x + mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 O' x := by
   rw [hc.rightMaurerCartan_mul_const, rightMaurerCartan_mul hO hO' hu]

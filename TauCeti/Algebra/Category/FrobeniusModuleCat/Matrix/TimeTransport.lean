@@ -297,15 +297,6 @@ theorem IsTimeTransport.toFunctor_reverse {G τ : Type*} [Monoid G] [MulAction G
   -- Reversal leaves the matrix size and the time-transport matrix unchanged.
   rfl
 
-/-- Spatial reversal commutes with time-dependent gauges. -/
-theorem reverseFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R)
-    (γ A : τ → GL (Fin n) R) :
-    reverseFamily σ (gaugeFamily (σ : R →+* R) γ A) =
-      gaugeFamily (σ.symm : R →+* R) γ (reverseFamily σ A) := by
-  funext t
-  rw [reverseFamily_apply, gaugeFamily_apply, gaugeFamily_apply, reverseFamily_apply]
-  exact reverseMatrix_gauge σ (γ t) (A t)
-
 end GaugeAndReversal
 
 /-- Natural isomorphism `hB.toFunctor ≅ (hB.gauge γ).toFunctor` from a time-dependent gauge. -/
@@ -315,10 +306,10 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
     hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
   NatIso.ofComponents
     -- Each object is the rank-`n` system at `a.back`; `gaugeFamily` is the matrix of its gauge.
-    (fun a ↦ gaugeFamilyIso σ γ A a.back)
+    (fun a ↦ σ.gaugeFamilyIso γ A a.back)
     fun {a b} f ↦ hom_ext <| by
       have hf : f.hom • a.back = b.back := f.map_val
-      simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeFamilyIso_hom_val]
+      simp only [comp_val, IsTimeTransport.toFunctor_map_val, RingHom.gaugeFamilyIso_hom_val]
       -- Both coordinates are matrices over `Fin n` by the definition of `toFunctor`.
       change (γ b.back * B f.hom a.back).val =
         (B.changeFrame γ f.hom a.back * γ a.back).val
@@ -331,7 +322,7 @@ theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
-  gaugeFamilyIso_hom_val σ γ A a.back
+  σ.gaugeFamilyIso_hom_val γ A a.back
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
 @[simp]
@@ -339,17 +330,7 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
-  gaugeFamilyIso_inv_val σ γ A a.back
-
-/-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
-theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}
-    (A : τ → GL (Fin n) (RatFunc K)) (t : τ) :
-    reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
-      (Units.map (RingHom.mapMatrix (m := Fin n)
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
-        Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
-          (A t))⁻¹ := by
-  rw [reverseFamily_apply, reverseMatrix_rescale]
+  σ.gaugeFamilyIso_inv_val γ A a.back
 
 end TimeTransport
 

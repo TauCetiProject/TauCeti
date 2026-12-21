@@ -235,6 +235,15 @@ theorem reverseMatrix_gauge {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL
   simp only [reverseMatrix_eq, map_mul, map_inv, _root_.mul_inv_rev, inv_inv, mul_assoc,
     GeneralLinearGroup.unitsMap_mapMatrix_symm_apply_apply]
 
+/-- Spatial reversal commutes with time-dependent gauges. -/
+theorem reverseFamily_gaugeFamily {τ : Type*} {n : ℕ}
+    (γ A : τ → GL (Fin n) R) :
+    reverseFamily σ (gaugeFamily (σ : R →+* R) γ A) =
+      gaugeFamily (σ.symm : R →+* R) γ (reverseFamily σ A) := by
+  funext t
+  rw [reverseFamily_apply, gaugeFamily_apply, gaugeFamily_apply, reverseFamily_apply]
+  exact reverseMatrix_gauge σ (γ t) (A t)
+
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/
 theorem reverse_gauge (A : MatrixDifferenceSystem (σ : R →+* R)) (G : GL (Fin A.size) R) :
@@ -255,6 +264,16 @@ theorem reverseMatrix_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL
         Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
           A)⁻¹ := by
   rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_toRingEquiv_symm]
+
+/-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
+theorem reverseFamily_rescale {τ : Type*} {n : ℕ}
+    (A : τ → GL (Fin n) (RatFunc K)) (t : τ) :
+    reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
+      (Units.map (RingHom.mapMatrix (m := Fin n)
+        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
+        Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
+          (A t))⁻¹ := by
+  rw [reverseFamily_apply, reverseMatrix_rescale]
 
 /-- Over `RatFunc K` with `q`-rescaling, spatial reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹`. -/
 theorem reverse_obj_rescale

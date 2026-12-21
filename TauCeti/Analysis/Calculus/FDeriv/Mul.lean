@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
 # Derivatives of products and inverses
@@ -27,7 +28,7 @@ differentiability of the composite, but not the composite's derivative.
 `f` is unit-valued near `x` without assuming `HasSummableGeomSeries`.
 `DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` also gives the derivative of
 the left factor when the product agrees locally with a differentiable family and the right
-factor is a unit at the point.
+factor is differentiable at the point and has a right inverse there.
 
 A differentiable product with a differentiable right factor determines differentiability of
 the left factor at a point where the right factor has a right inverse
@@ -109,17 +110,14 @@ theorem DifferentiableAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontr
   have hg : DifferentiableAt 𝕜 G s :=
     (h.sub (hB.const_mul (A s))).mul_const _
   have hzero : G s = 0 := by simp [G]
-  have hG (t : E) : G t = (A t - A s) * (B t * C) := by
-    simp only [G, sub_mul, mul_assoc]
+  have hG : G = (fun t ↦ A t - A s) * (fun t ↦ B t * C) := funext fun t ↦ by
+    simp only [G, Pi.mul_apply, sub_mul, mul_assoc]
   -- The second factor in `G t` tends to one, so `G` is asymptotically equivalent to `A - A s`.
   have he : G ~[𝓝 s] (fun t ↦ A t - A s) := by
-    have ht : Tendsto (fun t ↦ B t * C - 1) (𝓝 s) (𝓝 0) := by
-      simpa only [hC, sub_self] using
-        (hB.continuousAt.tendsto.mul_const C).sub_const 1
-    have ho := (isBigO_refl (fun t ↦ A t - A s) (𝓝 s)).norm_right.mul_isLittleO
-      ((isLittleO_one_iff ℝ).mpr ht)
-    apply IsLittleO.of_norm_right
-    simpa only [Pi.sub_def, hG, mul_sub, mul_one] using ho
+    have ht : Tendsto (fun t ↦ B t * C) (𝓝 s) (𝓝 1) := by
+      simpa only [hC] using hB.continuousAt.tendsto.mul_const C
+    rw [hG]
+    exact (IsEquivalent.refl (u := fun t ↦ A t - A s)).mul_of_tendsto_one ht
   have hgo := hg.isBigO_sub
   simp only [hzero, sub_zero] at hgo
   refine ⟨fderiv 𝕜 G s, hasFDerivAt_iff_isLittleO.mpr ?_⟩

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
-public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Mul

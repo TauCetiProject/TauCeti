@@ -98,15 +98,6 @@ private theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S �
     (h.toFunctor.map f).val = (B b.as / B a.as).val := by
   simp only [toFunctor, homMk_val]
 
-private theorem eqToHom_comp_comp_eqToHom_val {σ : R →+* R}
-    {A₁ A₂ B₁ B₂ : GL (Fin n) R}
-    (h₁ : (⟨n, A₁⟩ : MatrixDifferenceSystem σ) = ⟨n, A₂⟩)
-    (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, B₁⟩)
-    (h₂ : (⟨n, B₁⟩ : MatrixDifferenceSystem σ) = ⟨n, B₂⟩) :
-    (eqToHom h₁ ≫ f ≫ eqToHom h₂).val = f.val := by
-  simp only [comp_val, eqToHom_val, Fin.cast_refl, Matrix.submatrix_id_id, Matrix.one_mul,
-    Matrix.mul_one]
-
 /-- The arrow matrix in the coordinates of the original family. -/
 theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
@@ -169,10 +160,10 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) :
     h.toFunctor ≅ (h.gauge G).toFunctor :=
   NatIso.ofComponents
-    (fun a ↦ gaugeFamilyIso σ G A a.as)
+    (fun a ↦ σ.gaugeFamilyIso G A a.as)
     fun {a b} _ ↦ hom_ext <| by
       rw [comp_val, comp_val, toFunctor_map_val, toFunctor_map_val,
-        gaugeFamilyIso_hom_val, gaugeFamilyIso_hom_val]
+        RingHom.gaugeFamilyIso_hom_val, RingHom.gaugeFamilyIso_hom_val]
       have hunit : G b.as * (B b.as / B a.as) =
           (G b.as * B b.as * (G s₀)⁻¹) / (G a.as * B a.as * (G s₀)⁻¹) * G a.as := by
         rw [mul_div_mul_right_eq_div]
@@ -186,7 +177,7 @@ private theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).hom.app a).val = (G a.as).val :=
-  gaugeFamilyIso_hom_val σ G A a.as
+  σ.gaugeFamilyIso_hom_val G A a.as
 
 /-- The hom component after identifying the endpoints with the given system families. -/
 theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
@@ -203,7 +194,7 @@ private theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val :=
-  gaugeFamilyIso_inv_val σ G A a.as
+  σ.gaugeFamilyIso_inv_val G A a.as
 
 /-- The inv component after identifying the endpoints with the given system families. -/
 theorem IsPairTrivialized.gaugeNatIso_inv_app_matrix {σ : R →+* R}
