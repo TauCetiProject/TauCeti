@@ -30,16 +30,11 @@ namespace IsPrimitiveRoot
 
 variable {K : Type*} [Field K] [CharZero K] {ζ : K}
 
-private theorem minpoly_add_inv_of_natDegree {n : ℕ} (hζ : IsPrimitiveRoot ζ n)
-    (hn : 2 < n) {p : ℚ[X]} (hm : p.Monic) (he : aeval (ζ + ζ⁻¹) p = 0)
-    (hd : p.natDegree = n.totient / 2) : minpoly ℚ (ζ + ζ⁻¹) = p := by
-  exact TauCeti.IntermediateField.minpoly_eq_of_natDegree_le_finrank_adjoin_simple hm he
-    (hd.trans (hζ.finrank_adjoin_add_inv_rat hn).symm).le
-
 /-- The real generator at level nine has minimal polynomial `X³ - 3X + 1`. -/
 theorem minpoly_add_inv_of_nine (hζ : IsPrimitiveRoot ζ 9) :
     minpoly ℚ (ζ + ζ⁻¹) = X ^ 3 - 3 * X + 1 := by
-  refine minpoly_add_inv_of_natDegree hζ (by decide) (by monicity!) ?_ ?_
+  refine TauCeti.IntermediateField.minpoly_eq_of_natDegree_le_finrank_adjoin_simple
+    (by monicity!) ?_ ?_
   · have h₃ : IsPrimitiveRoot (ζ ^ 3) 3 := hζ.pow (by decide) (by decide)
     have hs := h₃.geom_sum_eq_zero (by decide : 1 < 3)
     norm_num [Finset.sum_range_succ] at hs
@@ -47,14 +42,15 @@ theorem minpoly_add_inv_of_nine (hζ : IsPrimitiveRoot ζ 9) :
     norm_num [map_ofNat]
     field_simp
     linear_combination hs
-  · rw [show Nat.totient 9 / 2 = 3 by decide]
+  · rw [hζ.finrank_adjoin_add_inv_rat (by decide), show Nat.totient 9 / 2 = 3 by decide]
     compute_degree!
 
 /-- The real generator at level fifteen has minimal polynomial
 `X⁴ - X³ - 4X² + 4X + 1`. -/
 theorem minpoly_add_inv_of_fifteen (hζ : IsPrimitiveRoot ζ 15) :
     minpoly ℚ (ζ + ζ⁻¹) = X ^ 4 - X ^ 3 - 4 * X ^ 2 + 4 * X + 1 := by
-  refine minpoly_add_inv_of_natDegree hζ (by decide) (by monicity!) ?_ ?_
+  refine TauCeti.IntermediateField.minpoly_eq_of_natDegree_le_finrank_adjoin_simple
+    (by monicity!) ?_ ?_
   · have h₃ : IsPrimitiveRoot (ζ ^ 5) 3 := hζ.pow (by decide) (by decide)
     have hs := h₃.geom_sum_eq_zero (by decide : 1 < 3)
     norm_num [Finset.sum_range_succ] at hs
@@ -68,7 +64,7 @@ theorem minpoly_add_inv_of_fifteen (hζ : IsPrimitiveRoot ζ 15) :
     field_simp
     apply mul_left_cancel₀ hc
     linear_combination hs
-  · rw [show Nat.totient 15 / 2 = 4 by decide]
+  · rw [hζ.finrank_adjoin_add_inv_rat (by decide), show Nat.totient 15 / 2 = 4 by decide]
     compute_degree!
 
 /-- Every real cyclotomic field of level divisible by five contains a square root of five. -/
