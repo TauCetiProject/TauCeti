@@ -88,6 +88,7 @@ theorem gradedExtendMapIso_inv_hom_f (P : Fin n → FrobeniusModuleCat σ.toRing
   extendScalarsComp'_hom_app_hom_f _ _ _ _ _ _ _ _
 
 /-- The base-change comparison is natural in morphisms between graded pieces. -/
+@[reassoc]
 theorem gradedExtendMapIso_naturality (P Q : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) {i : Fin n} (φ : P i ⟶ Q i) :
     (extendScalars (rTensor K f.hom).toRingHom
@@ -114,6 +115,7 @@ private theorem mapGrading_gradedExtendMapIso_id
     MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P (𝟙 R))
       (MarkedFormalTypeClasses.extendScalars (rTensor K (𝟙 R : R ⟶ R).hom).toRingHom
         (σ.rTensor_toRingHom_comp_baseChangeAutHom (𝟙 R : R ⟶ R).hom) x) = x := by
+  -- Generalize the ring map so substitution can expose the identity for `extendScalars_id`.
   have haux (id₂ : R ⊗[k] K →+* R ⊗[k] K) (hid : id₂ = RingHom.id _)
       (hidσ : id₂.comp (baseChangeAutHom R K σ).toRingEquiv.toRingHom =
         (baseChangeAutHom R K σ).toRingEquiv.toRingHom.comp id₂)
@@ -151,6 +153,7 @@ private theorem mapGrading_gradedExtendMapIso_comp
               (rTensor K f.hom).toRingHom
               (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom) x))) := by
   rw [MarkedFormalTypeClasses.extendScalars_mapGrading, ← MarkedFormalTypeClasses.mapGrading_trans]
+  -- Generalize the ring map so substitution exposes the composite for `extendScalars_comp`.
   have haux (gh : R ⊗[k] K →+* T ⊗[k] K)
       (hgh_eq : (rTensor K g.hom).toRingHom.comp (rTensor K f.hom).toRingHom = gh)
       (hgh : gh.comp (baseChangeAutHom R K σ).toRingEquiv.toRingHom =
@@ -222,8 +225,8 @@ private theorem mapGrading_gradedExtendMapIso_comp
   rw [markedFormalTypeFunctor_map_apply, MarkedFormalTypeClasses.extendScalars_basepoint,
     MarkedFormalTypeClasses.mapGrading_basepoint]
 
-/-- The induced change-of-marking automorphism tuple over `R ⊗[k] K`. -/
-def markingAction (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
+/-- Extend a tuple of graded automorphisms along `K → R ⊗[k] K`. -/
+def gradedExtendMapAut (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     (R : CommAlgCat.{u} k) : ((i : Fin n) → Aut (P i)) →*
       ((i : Fin n) → Aut (gradedExtend P R i)) :=
   let F := extendScalars (includeRightRingHom (R := k) (A := R) (B := K))
@@ -231,9 +234,9 @@ def markingAction (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
   MonoidHom.piMap fun i ↦ F.mapAut (P i)
 
 @[simp]
-theorem markingAction_apply (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
+theorem gradedExtendMapAut_apply (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     (R : CommAlgCat.{u} k) (h : (i : Fin n) → Aut (P i)) (i : Fin n) :
-    markingAction P R h i =
+    gradedExtendMapAut P R h i =
       (extendScalars (includeRightRingHom (R := k) (A := R) (B := K))
         (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)).mapAut
         (P i) (h i) :=
@@ -243,15 +246,15 @@ theorem markingAction_apply (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toR
 theorem markedFormalTypeFunctor_map_smul (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     [∀ i, Module.Projective K (P i).carrier] {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses (gradedExtend P R)) :
-    (markedFormalTypeFunctor P).map f (markingAction P R h • x) =
-      markingAction P S h •
+    (markedFormalTypeFunctor P).map f (gradedExtendMapAut P R h • x) =
+      gradedExtendMapAut P S h •
         -- The functor object at `S` reduces to marked formal type classes over `gradedExtend P S`.
         (show MarkedFormalTypeClasses (gradedExtend P S) from
           (markedFormalTypeFunctor P).map f x) := by
   rw [markedFormalTypeFunctor_map_apply, markedFormalTypeFunctor_map_apply,
     MarkedFormalTypeClasses.extendScalars_smul, MarkedFormalTypeClasses.smul_def]
   refine Eq.trans ?_ (MarkedFormalTypeClasses.smul_def (P := gradedExtend P S)
-    (markingAction P S h) _).symm
+    (gradedExtendMapAut P S h) _).symm
   rw [← MarkedFormalTypeClasses.mapGrading_trans, ← MarkedFormalTypeClasses.mapGrading_trans]
   congr 1
   funext i

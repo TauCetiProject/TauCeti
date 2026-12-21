@@ -718,7 +718,9 @@ private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)
   simp only [extendLeadingBasis, Module.Basis.reindex_apply, leadingSumEquiv_symm_apply_last,
     Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inr, Function.comp_apply,
     LinearMap.inr_apply]
-  exact M.proj_stepCarrierIsoProd_inv_apply i 0 (b i a)
+  -- The inverse linear equivalence evaluates as the underlying inverse morphism.
+  change (M.proj i).hom.f ((M.stepCarrierIsoProd i).inv (0, b i a)) = _
+  rw [M.stepCarrierIsoProd_inv_apply, map_zero, zero_add, M.proj_apply_stepCarrierSection]
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 /-- A marked filtered module with bases on the graded pieces admits leading bases compatible

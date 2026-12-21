@@ -94,6 +94,18 @@ abbrev stepComplex (M : MarkedFilteredModule P) (i : Fin n) :
     ShortComplex (FrobeniusModuleCat σ) :=
   ShortComplex.mk (M.incl i) (M.proj i) (M.incl_proj i)
 
+-- Fix the carrier types so simp matches the underlying morphism applications.
+/-- The filtration projection kills points in the image of the inclusion. -/
+@[simp↓] theorem proj_apply_incl (M : MarkedFilteredModule P) (i : Fin n)
+    (x : (M.step i.castSucc).carrier) :
+    (show (M.step i.succ).carrier ⟶ (P i).carrier from (M.proj i).hom.f)
+      ((show (M.step i.castSucc).carrier ⟶ (M.step i.succ).carrier from (M.incl i).hom.f) x) =
+        0 := by
+  rw [← ModuleCat.comp_apply, ← comp_hom_f, M.incl_proj, zero_hom_f]
+  -- Use the underlying linear map of the zero carrier morphism.
+  change (0 : (M.step i.castSucc).carrier ⟶ (P i).carrier).hom x = 0
+  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
+
 instance mono_incl (M : MarkedFilteredModule P) (i : Fin n) : Mono (M.incl i) :=
   (M.shortExact i).mono_f
 
@@ -550,34 +562,38 @@ def stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] : (M.step i.succ).carrier ⟶ (M.step i.castSucc).carrier :=
   ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).r
 
-/-- The projective splitting is a section of the carrier projection. -/
-@[reassoc (attr := simp)]
-theorem stepCarrierSection_comp_proj (M : MarkedFilteredModule P) (i : Fin n)
-    [Module.Projective R (P i).carrier] :
-    M.stepCarrierSection i ≫ (M.proj i).hom.f = 𝟙 (P i).carrier :=
-  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s_g
+-- Use the same carrier types as the inverse product comparison so the simp rules match.
+/-- The projection recovers a point lifted by the chosen splitting section. -/
+@[simp↓] theorem proj_apply_stepCarrierSection (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (y : (P i).carrier) :
+    (show (M.step i.succ).carrier ⟶ (P i).carrier from (M.proj i).hom.f)
+      (M.stepCarrierSection i y) = y := by
+  let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  -- The projection of the forgotten short complex is the underlying carrier projection.
+  have h : M.stepCarrierSection i ≫ (M.proj i).hom.f = 𝟙 (P i).carrier := sp.s_g
+  rw [← ModuleCat.comp_apply, h, ModuleCat.id_apply]
 
-/-- The projective splitting retracts the carrier inclusion. -/
-@[reassoc (attr := simp)]
-theorem incl_comp_stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
-    [Module.Projective R (P i).carrier] :
-    (M.incl i).hom.f ≫ M.stepCarrierRetraction i = 𝟙 (M.step i.castSucc).carrier :=
-  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).f_r
+/-- The chosen retraction recovers a point in the previous filtration step. -/
+@[simp↓] theorem stepCarrierRetraction_apply_incl (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
+    M.stepCarrierRetraction i
+      ((show (M.step i.castSucc).carrier ⟶ (M.step i.succ).carrier from (M.incl i).hom.f) x) =
+        x := by
+  let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  -- The inclusion of the forgotten short complex is the underlying carrier inclusion.
+  have h : (M.incl i).hom.f ≫ M.stepCarrierRetraction i = 𝟙 (M.step i.castSucc).carrier := sp.f_r
+  rw [← ModuleCat.comp_apply, h, ModuleCat.id_apply]
 
-/-- The section of the carrier projection is killed by the retraction of the inclusion. -/
-@[reassoc (attr := simp)]
-theorem stepCarrierSection_comp_stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
-    [Module.Projective R (P i).carrier] :
-    M.stepCarrierSection i ≫ M.stepCarrierRetraction i = 0 :=
-  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s_r
-
-/-- The two complementary projections sum to the identity on the successor step. -/
-@[simp]
-theorem stepCarrierRetraction_comp_incl_add_proj_comp_stepCarrierSection
-    (M : MarkedFilteredModule P) (i : Fin n) [Module.Projective R (P i).carrier] :
-    M.stepCarrierRetraction i ≫ (M.incl i).hom.f + (M.proj i).hom.f ≫ M.stepCarrierSection i =
-      𝟙 (M.step i.succ).carrier :=
-  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).id
+/-- The chosen retraction vanishes on points in the image of the splitting section. -/
+@[simp↓] theorem stepCarrierRetraction_apply_stepCarrierSection (M : MarkedFilteredModule P)
+    (i : Fin n) [Module.Projective R (P i).carrier] (y : (P i).carrier) :
+    M.stepCarrierRetraction i (M.stepCarrierSection i y) = 0 := by
+  let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  have h : M.stepCarrierSection i ≫ M.stepCarrierRetraction i = 0 := sp.s_r
+  rw [← ModuleCat.comp_apply, h]
+  -- Use the underlying linear map of the zero carrier morphism.
+  change (0 : (P i).carrier ⟶ (M.step i.castSucc).carrier).hom y = 0
+  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
 
 -- Match applications before simp descends into the dependent morphism coercions.
 /-- The inverse product comparison adds the filtration inclusion and the splitting section. -/
@@ -587,6 +603,8 @@ theorem stepCarrierRetraction_comp_incl_add_proj_comp_stepCarrierSection
   let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
   let s := M.stepCarrierSection i
   let e := ModuleCat.biprodIsoProd (M.step i.castSucc).carrier (P i).carrier
+  -- The comparison is the splitting isomorphism followed by `e`. Its section is `sp.s`,
+  -- and the first map of the forgotten short complex is `(M.incl i).hom.f`.
   have hinv : (stepCarrierIsoProd M i).inv = e.inv ≫ biprod.desc (M.incl i).hom.f s :=
     (Iso.trans_inv sp.isoBinaryBiproduct e).trans
       (congrArg (e.inv ≫ ·) sp.isoBinaryBiproduct_inv)
@@ -603,6 +621,8 @@ theorem stepCarrierIsoProd_hom_apply (M : MarkedFilteredModule P) (i : Fin n)
   let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
   let r := M.stepCarrierRetraction i
   let e := ModuleCat.biprodIsoProd (M.step i.castSucc).carrier (P i).carrier
+  -- The comparison is the splitting isomorphism followed by `e`. Its retraction is `sp.r`,
+  -- and the second map of the forgotten short complex is `(M.proj i).hom.f`.
   have hhom : (stepCarrierIsoProd M i).hom = biprod.lift r (M.proj i).hom.f ≫ e.hom :=
     (Iso.trans_hom sp.isoBinaryBiproduct e).trans
       (congrArg (· ≫ e.hom) sp.isoBinaryBiproduct_hom)
@@ -629,13 +649,6 @@ theorem stepCarrierIsoProd_inv_apply_mk_zero (M : MarkedFilteredModule P) (i : F
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
     (stepCarrierIsoProd M i).inv (x, 0) = (M.incl i).hom.f x := by
   rw [stepCarrierIsoProd_inv_apply, map_zero, add_zero]
-
-/-- Projecting after the inverse product comparison recovers the second coordinate. -/
-@[simp↓] theorem proj_stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
-    [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
-    (M.proj i).hom.f ((stepCarrierIsoProd M i).inv (x, y)) = y := by
-  rw [← stepCarrierIsoProd_hom_apply_snd, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
-    ConcreteCategory.id_apply]
 
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
 instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective R (P i).carrier] :
