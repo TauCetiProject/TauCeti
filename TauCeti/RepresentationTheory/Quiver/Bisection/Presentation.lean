@@ -45,9 +45,9 @@ structure BisectedPresentation (k : Type w) (A : Type z) (Q : Type u)
   /-- The second system presents the algebra by admissible relations. -/
   q_admissible : IsAdmissibleIdeal (RingHom.ker q.toRingHom)
   /-- The vertex idempotents do not depend on the choice of lifts. -/
-  vertices_equal : ∀ i : Q, p (vertexIdempotent k i) = q (vertexIdempotent k i)
+  p_vertexIdempotent_eq : ∀ i : Q, p (vertexIdempotent k i) = q (vertexIdempotent k i)
   /-- Bad pairs vanish under mixed multiplication. -/
-  bad_zero : ∀ ⦃i j l : Q⦄ (a : i ⟶ j) (b : j ⟶ l),
+  q_mul_p_eq_zero : ∀ ⦃i j l : Q⦄ (a : i ⟶ j) (b : j ⟶ l),
     sourceSign b ≠ targetSign a → q (ofArrow b) * p (ofArrow a) = 0
 
 variable {k : Type w} {A : Type z} {Q : Type u} [Quiver.{v} Q] [Finite Q]
@@ -75,8 +75,8 @@ def diagonal (s : Bisection Q) (f : pathAlgebra k Q →ₐ[k] A)
   q_surjective := hf
   p_admissible := ha
   q_admissible := ha
-  vertices_equal _ := rfl
-  bad_zero := (s.compatible_ker_iff f).mp hs
+  p_vertexIdempotent_eq _ := rfl
+  q_mul_p_eq_zero := (s.compatible_ker_iff f).mp hs
 
 variable (s : Bisection Q) (f : pathAlgebra k Q →ₐ[k] A)
     (hf : Function.Surjective f) (ha : IsAdmissibleIdeal (RingHom.ker f.toRingHom))
@@ -96,7 +96,7 @@ theorem compatible_of_eq (P : BisectedPresentation k A Q) (h : P.p = P.q) :
     P.toBisection.Compatible (RingHom.ker P.p.toRingHom) := by
   apply (P.toBisection.compatible_ker_iff P.p).mpr
   intro i j l a b hne
-  simpa only [← h] using P.bad_zero a b hne
+  simpa only [← h] using P.q_mul_p_eq_zero a b hne
 
 /-- Equal lifts force special biseriality of the actual presentation. -/
 theorem isSpecialBiserialPresentation_of_eq (P : BisectedPresentation k A Q) (h : P.p = P.q) :

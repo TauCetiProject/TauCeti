@@ -101,8 +101,7 @@ public section
 
 @[simp high]
 theorem ENat.card_bool : ENat.card Bool = 2 := by
-  rw [ENat.card_eq_coe_fintype_card, Fintype.card_bool]
-  rfl
+  simp [ENat.card_eq_coe_fintype_card]
 
 /-- A bound on extended cardinalities gives an embedding into a finite type. -/
 theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]

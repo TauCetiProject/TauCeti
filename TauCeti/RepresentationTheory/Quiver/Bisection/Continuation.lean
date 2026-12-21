@@ -27,6 +27,18 @@ universe u v
 
 variable {Q : Type u} [Quiver.{v} Q] (s : Bisection Q) {i j l : Q}
 
+/-- At most one incoming arrow makes a good pair with a given arrow. -/
+theorem subsingleton_goodPredecessor (b : j ⟶ l) :
+    Subsingleton {a : Σ i : Q, i ⟶ j // s.sourceSign b = s.targetSign a.2} := by
+  refine ⟨fun a c => Subtype.ext (s.target_injective j ?_)⟩
+  exact a.property.symm.trans c.property
+
+/-- At most one outgoing arrow makes a good pair with a given arrow. -/
+theorem subsingleton_goodSuccessor (a : i ⟶ j) :
+    Subsingleton {b : Σ l : Q, j ⟶ l // s.sourceSign b.2 = s.targetSign a} := by
+  refine ⟨fun b c => Subtype.ext (s.source_injective j ?_)⟩
+  exact b.property.trans c.property.symm
+
 /-- At most one incoming arrow makes a bad pair with a given arrow. -/
 theorem subsingleton_badPredecessor (b : j ⟶ l) :
     Subsingleton {a : Σ i : Q, i ⟶ j // s.sourceSign b ≠ s.targetSign a.2} := by

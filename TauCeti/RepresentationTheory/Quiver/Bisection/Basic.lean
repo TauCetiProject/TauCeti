@@ -90,6 +90,11 @@ theorem Bisection.compatible_def :
       s.sourceSign b ≠ s.targetSign a → ofArrow b * ofArrow a ∈ I :=
   Iff.rfl
 
+/-- Compatibility passes to every larger ideal. -/
+theorem Bisection.Compatible.mono {J : Ideal (pathAlgebra k Q)}
+    (hIJ : I ≤ J) (h : s.Compatible I) : s.Compatible J :=
+  fun _ _ _ a b hne => hIJ (h a b hne)
+
 /-- A surviving product forces the signs at the intermediate vertex to agree. -/
 theorem Bisection.Compatible.eq_of_mul_notMem (h : s.Compatible I) {i j l : Q}
     (a : i ⟶ j) (b : j ⟶ l) (hab : ofArrow b * ofArrow a ∉ I) :

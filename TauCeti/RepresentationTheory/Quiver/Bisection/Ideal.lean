@@ -30,8 +30,7 @@ section Semiring
 
 variable [Semiring k] {I : Ideal (pathAlgebra k Q)} {i j : Q}
 
-/-- A surviving path is good. An occurrence of a bad pair would put the entire
-path in the ideal by closure under multiplication on both sides. -/
+/-- For a compatible two-sided ideal, every surviving path is good. -/
 theorem Compatible.isGood_of_notMem [I.IsTwoSided] (h : s.Compatible I) (p : Path i j)
     (hp : (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I) : s.IsGood p := by
   by_contra hn
@@ -59,7 +58,7 @@ end Semiring
 
 /-- In a compatible quotient the classes of good paths span, even in the presence of
 additional nonmonomial relations. -/
-theorem Compatible.span_goodPaths [Ring k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+theorem Compatible.span_goodPaths_eq_top [Ring k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
     (h : s.Compatible I) :
     Submodule.span k ((fun p => Ideal.Quotient.mk I (ofPath p)) ''
       {p : Quiver.TotalPath Q | s.IsGood p.2.2}) = ⊤ := by
@@ -97,8 +96,7 @@ theorem isQuadraticMonomial_badPairIdeal (s : Bisection Q) :
   apply isQuadraticMonomial_span
   intro p h
   obtain ⟨j, a, b, hp, _⟩ := (s.mem_badPairs_iff p).mp h
-  rw [hp]
-  rfl
+  simp [hp, Quiver.Path.length_cons, Quiver.Path.length_toPath]
 
 /-- The bad-pair ideal is the least two-sided ideal compatible with this bisection. -/
 theorem badPairIdeal_le_iff {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] :

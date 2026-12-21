@@ -48,7 +48,7 @@ theorem oneLoop_eq (s : Bisection OneLoop) :
 
 /-- With equal signs every power of the loop is good. -/
 @[simp]
-theorem isGood_oneLoop (x : Bool) {i j : OneLoop} (p : _root_.Quiver.Path i j) :
+theorem isGood_oneLoop_self (x : Bool) {i j : OneLoop} (p : _root_.Quiver.Path i j) :
     (oneLoop x x).IsGood p := by
   apply (isGood_iff _ _).mpr
   refine ⟨x, x, ?_⟩
@@ -78,17 +78,14 @@ theorem compatible_oneLoop_arrowIdeal_pow_iff {k : Type*} [CommSemiring k] [Nont
     (x y : Bool) (n : ℕ) :
     (oneLoop x y).Compatible (arrowIdeal k OneLoop ^ n) ↔ x = y ∨ n ≤ 2 := by
   rw [compatible_oneLoop_iff, ofArrow_mul_ofArrow, ofPath_mem_arrowIdeal_pow_iff]
-  rfl
+  simp [Quiver.Path.length_cons, Quiver.Path.length_toPath]
 
-/-- A compatible bisection can have good paths of arbitrary length killed by
-additional relations. -/
+/-- For equal signs the path of length `n` is good and vanishes at truncation length `n`. -/
 theorem exists_goodPath_mem_oneLoop_arrowIdeal_pow (k : Type*) [CommSemiring k]
     (x : Bool) (n : ℕ) :
-    (oneLoop x x).Compatible (arrowIdeal k OneLoop ^ n) ∧
-      ∃ p : Quiver.TotalPath OneLoop, p.2.2.length = n ∧ (oneLoop x x).IsGood p.2.2 ∧
-        (ofPath p : pathAlgebra k OneLoop) ∈ arrowIdeal k OneLoop ^ n := by
-  refine ⟨(compatible_oneLoop_iff _ _ _).mpr (.inl rfl),
-    OneLoop.totalPathEquivNat.symm n, ?_, isGood_oneLoop _ _, ?_⟩
+    ∃ p : Quiver.TotalPath OneLoop, p.2.2.length = n ∧ (oneLoop x x).IsGood p.2.2 ∧
+      (ofPath p : pathAlgebra k OneLoop) ∈ arrowIdeal k OneLoop ^ n := by
+  refine ⟨OneLoop.totalPathEquivNat.symm n, ?_, isGood_oneLoop_self _ _, ?_⟩
   · simp
   · exact mem_arrowIdeal_pow.mpr (ofPath_mem_pathSpan (by simp))
 
