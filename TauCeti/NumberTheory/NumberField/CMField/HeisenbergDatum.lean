@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.Algebra.Star.SelfAdjoint
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
