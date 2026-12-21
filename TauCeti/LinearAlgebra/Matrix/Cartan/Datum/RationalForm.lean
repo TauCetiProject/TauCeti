@@ -29,7 +29,9 @@ unit group every element has `n`-th roots for all `n > 0`, such as an algebraica
 It is `β(y, z) = u^b(y, z)` for a symmetric rational form `b` on `Y` with
 `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`. The form exists because the `dᵢhᵢ` are linearly independent and
 `⟨αᵢ, dⱼhⱼ⟩` is symmetric in `i` and `j`: with `P` a projection of `Y ⊗ ℚ` onto the span of the
-`dᵢhᵢ` and `R(dᵢhᵢ, y) = ⟨αᵢ, y⟩`, it is `b(y, z) = R(Py, z) + R(Pz, y) - R(Py, Pz)`.
+`dᵢhᵢ` and `R(dᵢhᵢ, y) = ⟨αᵢ, y⟩`, it is `b(y, z) = R(Py, z) + R(Pz, y) - R(Py, Pz)`. This is Kac's
+construction of the standard invariant form from a complement to the span of the coroots, as in
+`TauCeti.CartanRealization.InvariantForm.ofCompl`.
 
 Independence of the coroots, a field of `TauCeti.CartanDatum`, cannot be dropped: `b` sends a
 relation `Σ cᵢdᵢhᵢ = 0` to `Σ cᵢαᵢ = 0`. For affine `sl₂` with `Y = ℤh₁ ⊕ ℤd`, `h₀ = -h₁`,
@@ -44,11 +46,13 @@ the value `β(1, 1)` is a square root of `u`.
 
 * `TauCeti.CartanDatum.exists_rational_form`: the symmetric rational form `b`.
 * `TauCeti.CartanDatum.exists_bichar_simpleTorus`: the symmetric bicharacter `β`.
-* `TauCeti.CartanDatum.exists_bichar_simpleTorus_eq_zpow_neg`: over a field, a symmetric `β` with
-  `β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩)`, the values required by the pairing of the Borel halves.
+* `TauCeti.CartanDatum.exists_bichar_simpleTorus_eq_zpow_neg`: over a field, or any
+  commutative group with zero, a symmetric `β` with `β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩)`, the values
+  required by the pairing of the Borel halves.
 
 ## References
 
+* V. G. Kac, *Infinite-dimensional Lie algebras*, 3rd ed., Cambridge University Press (1990), §2.1.
 * I. Heckenberger, *Lusztig isomorphisms for Drinfel'd doubles of bosonizations of Nichols
   algebras of diagonal type*, J. Algebra 323 (2010), §4.
 -/
@@ -79,28 +83,19 @@ theorem exists_rational_form :
   let R : (ι →₀ ℚ) →ₗ[ℚ] ℚ ⊗[ℤ] Y →ₗ[ℚ] ℚ := Finsupp.linearCombination ℚ r
   let W := Finsupp.linearCombination ℚ (j ∘ D.simpleTorus)
   have hR (a c : ι →₀ ℚ) : R a (W c) = R c (W a) := by
-    induction a using Finsupp.induction_linear with
-    | zero => simp
-    | add a a' h h' => simp only [map_add, LinearMap.add_apply, h, h']
-    | single i s =>
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c c' h h' => simp only [map_add, LinearMap.add_apply, h, h']
-    | single k t =>
-      simp [R, W, hr, D.pairing_root_simpleTorus_comm i k, mul_left_comm]
+    have h : R.compl₂ W = (R.compl₂ W).flip :=
+      Finsupp.lhom_ext fun i s => Finsupp.lhom_ext fun k t => by
+        simp [R, W, hr, D.pairing_root_simpleTorus_comm i k, mul_left_comm]
+    exact LinearMap.congr_fun₂ h a c
   have hPj (i : ι) : P (j (D.simpleTorus i)) = Finsupp.single i 1 := by
     simpa using LinearMap.congr_fun hP (Finsupp.single i 1)
-  let b (y z : Y) : ℚ := R (P (j y)) (j z) + R (P (j z)) (j y) - R (P (j y)) (W (P (j z)))
-  refine ⟨LinearMap.mk₂ ℤ b ?_ ?_ ?_ ?_, fun y z => ?_, fun i y => ?_⟩
-  · intro y y' z; simp only [b, map_add, LinearMap.add_apply]; ring
-  · intro c y z; simp only [b, map_zsmul, LinearMap.smul_apply]; module
-  · intro y z z'; simp only [b, map_add, LinearMap.add_apply]; ring
-  · intro c y z; simp only [b, map_zsmul, LinearMap.smul_apply]; module
-  · simp only [LinearMap.mk₂_apply, b]
-    rw [hR (P (j y))]; ring
-  · simp only [LinearMap.mk₂_apply, b]
-    rw [hR (P (j (D.simpleTorus i))), hPj]
-    simp [R, W, hr]
+  let C : ℚ ⊗[ℤ] Y →ₗ[ℚ] ℚ ⊗[ℤ] Y →ₗ[ℚ] ℚ := R ∘ₗ P
+  refine ⟨((C + C.flip - C.compl₂ (W ∘ₗ P)).restrictScalars₁₂ ℤ ℤ).compl₁₂ j j, fun y z => ?_,
+    fun i y => ?_⟩
+  · simp [C, hR (P (j y)), add_comm]
+  · have h := hR (Finsupp.single i 1) (P (j y))
+    simp only [R, W, Finsupp.linearCombination_single, one_smul, Function.comp_apply] at h
+    simp [C, R, W, hPj, hr, h]
 
 /-- **Existence of toral bicharacters.** If every unit of `M` has `n`-th roots for all `n ≠ 0`,
 then every Cartan datum has a symmetric bicharacter `β` on `Y` with `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩`. -/
@@ -121,11 +116,11 @@ theorem exists_bichar_simpleTorus {M : Type*} [CommMonoid M] [IsRootableBy Mˣ �
   · simp [hb y z]
   · simp [hD, hφ']
 
-/-- Over a field `K` in whose unit group every element has roots, for instance an algebraically
-closed field, and for `q ≠ 0`, every Cartan datum has a symmetric bicharacter `β` on `Y` with
-`β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩)`. -/
-theorem exists_bichar_simpleTorus_eq_zpow_neg {K : Type*} [Field K] [IsRootableBy Kˣ ℕ] {q : K}
-    (hq : q ≠ 0) :
+/-- Over a commutative group with zero `K` in whose unit group every element has roots, for
+instance an algebraically closed field, and for `q ≠ 0`, every Cartan datum has a symmetric
+bicharacter `β` on `Y` with `β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩)`. -/
+theorem exists_bichar_simpleTorus_eq_zpow_neg {K : Type*} [CommGroupWithZero K]
+    [IsRootableBy Kˣ ℕ] {q : K} (hq : q ≠ 0) :
     ∃ β : AddChar Y (AddChar Y K), (∀ y z, β y z = β z y) ∧
       ∀ i y, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y) := by
   obtain ⟨β, hβ, h⟩ := D.exists_bichar_simpleTorus (Units.mk0 q hq)⁻¹
