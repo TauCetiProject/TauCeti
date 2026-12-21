@@ -173,6 +173,15 @@ theorem familyBound_singleton_le (T : X →L[𝕜] Y) : familyBound ν p p {T} �
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
+/-- Every finite test indexed by an arbitrary finite type, such as the entries of an array, has
+ratio bounded by `familyBound`. -/
+theorem div_le_familyBound_of_fintype {ι : Type*} [Fintype ι] {T : ι → X →L[𝕜] Y}
+    (hT : ∀ i, T i ∈ S) (x : ι → X) :
+    lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x ≤ familyBound ν p q S := by
+  let e := (Fintype.equivFin ι).symm
+  rw [← lawNorm_comp_equiv e (fun i ↦ T i (x i)), ← lawNorm_comp_equiv e x]
+  exact div_le_familyBound (fun k ↦ hT (e k)) (x ∘ e)
+
 /-- Testing a single coefficient bounds the operator norm of each member by the
 equal-moment `familyBound`, whenever the scalar moment of the law is finite and nonzero. -/
 theorem eNorm_le_familyBound (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm id p ν ≠ ∞)
