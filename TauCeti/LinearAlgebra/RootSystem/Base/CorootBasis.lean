@@ -134,12 +134,12 @@ open scoped Classical in
 @[simp] theorem corootWallPerm_symm :
     P.corootWallPerm.symm = P.corootWallPerm := (rfl)
 
-@[simp] theorem corootWallPerm_apply_apply (u : Σ b : P.Base, b.support) :
+@[simp↓] theorem corootWallPerm_apply_apply (u : Σ b : P.Base, b.support) :
     P.corootWallPerm (P.corootWallPerm u) = u := by
   simpa only [corootWallPerm_symm] using P.corootWallPerm.symm_apply_apply u
 
 /-- The marked coroot changes sign at the adjacent base. -/
-@[simp] theorem corootSpanMem_corootWallPerm (u : Σ b : P.Base, b.support) :
+@[simp↓] theorem corootSpanMem_corootWallPerm (u : Σ b : P.Base, b.support) :
     P.corootSpanMem R (P.corootWallPerm u).2 = -P.corootSpanMem R u.2 := by
   obtain ⟨b, i⟩ := u
   rw [corootWallPerm_apply, Base.supportMapEquiv_apply_coe, Equiv.reflection_indexEquiv,
@@ -170,9 +170,10 @@ end Walls
 
 section Chambers
 
-variable (P) [Preorder R] [IsOrderedAddMonoid R]
+variable (P) {A F : Type*} [AddCommGroup A] [Preorder A] [IsOrderedAddMonoid A]
+  [FunLike F (P.corootSpan R) A] [AddMonoidHomClass F (P.corootSpan R) A]
 
-private theorem repr_nonneg_of_pos [CharZero R] {a d : P.Base} {x : Dual R (P.corootSpan R)}
+private theorem repr_nonneg_of_pos [CharZero R] {a d : P.Base} {x : F}
     (ha : ∀ i, 0 ≤ x (a.corootSpanBasis i)) (j : d.flip.support)
     (hj : 0 < x (P.corootSpanMem R j)) (i : a.flip.support) :
     0 ≤ a.flip.toWeightBasisInt.repr (d.flip.toWeightBasisInt j) i := by
@@ -190,25 +191,25 @@ private theorem repr_nonneg_of_pos [CharZero R] {a d : P.Base} {x : Dual R (P.co
   rw [he', a.flip.toWeightBasisInt.repr_sum_self]
   exact Int.natCast_nonneg _
 
-/-- A functional strictly positive on two systems of simple coroots determines
+/-- An additive map strictly positive on two systems of simple coroots determines
 the same positive system. Integrality rules out rescalings of the rays. -/
 theorem pairwise_disjoint_open_corootSpanBasis :
     Pairwise fun b c : P.Base ↦ Disjoint
-      {x : Dual R (P.corootSpan R) | ∀ i, 0 < x (b.corootSpanBasis i)}
-      {x : Dual R (P.corootSpan R) | ∀ j, 0 < x (c.corootSpanBasis j)} := by
+      {x : F | ∀ i, 0 < x (b.corootSpanBasis i)}
+      {x : F | ∀ j, 0 < x (c.corootSpanBasis j)} := by
   intro b c hbc
   refine Set.disjoint_left.mpr fun x hb hc ↦ hbc ?_
-  have hpos : ∃ r : R, 0 < r := by
+  have hpos : ∃ v : P.corootSpan R, 0 < x v := by
     by_contra hn
     replace hn := not_exists.mp hn
     apply hbc
     ext i
     exact iff_of_false (fun hi ↦ hn _ (hb ⟨i, hi⟩))
       (fun hi ↦ hn _ (hc ⟨i, hi⟩))
-  obtain ⟨r, hr⟩ := hpos
-  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
-  have : CharZero R := ⟨fun m n h ↦ (nsmul_left_strictMono hr).injective (by
-    rw [← Nat.cast_smul_eq_nsmul R, ← Nat.cast_smul_eq_nsmul R, h])⟩
+  obtain ⟨v, hv⟩ := hpos
+  have : AddLeftStrictMono A := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
+  have : CharZero R := ⟨fun m n h ↦ (nsmul_left_strictMono hv).injective (by
+    rw [← map_nsmul, ← map_nsmul, ← Nat.cast_smul_eq_nsmul R, ← Nat.cast_smul_eq_nsmul R, h])⟩
   obtain ⟨e, he⟩ := Basis.exists_equiv_apply_eq_of_repr_nonneg b.flip.toWeightBasisInt
     c.flip.toWeightBasisInt
     (fun j ↦ repr_nonneg_of_pos P (a := b) (d := c) (x := x) (fun i ↦ (hb i).le) j
@@ -233,13 +234,14 @@ end Chambers
 
 section Normal
 
-variable [PartialOrder R] [IsOrderedAddMonoid R]
+variable {A F : Type*} [AddCommGroup A] [PartialOrder A] [IsOrderedAddMonoid A]
+  [FunLike F (P.corootSpan R) A] [AddMonoidHomClass F (P.corootSpan R) A]
 
-/-- At a point of the closed chamber the vanishing simple coroots generate the same
+/-- For an additive map nonnegative on the simple coroots, those it kills generate the same
 span as all vanishing coroots. Taking `S = ℤ` gives the lattice on the face and
 `S = R` gives its normal space. -/
 theorem Base.span_corootSpanMem_eq_of_nonneg (b : P.Base) (S : Type*) [Ring S]
-    [Module S (P.corootSpan R)] (x : Dual R (P.corootSpan R))
+    [Module S (P.corootSpan R)] (x : F)
     (hx : ∀ i, 0 ≤ x (b.corootSpanBasis i)) :
     span S (P.corootSpanMem R '' {j | x (P.corootSpanMem R j) = 0}) =
       span S (b.corootSpanBasis '' {i | x (b.corootSpanBasis i) = 0}) := by
