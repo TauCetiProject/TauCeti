@@ -163,9 +163,10 @@ theorem
       movingEndChart c a e z ∈ movingEndsDomain c :=
     movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    (isOpen_movingEndsDomain c) (contDiff_movingEndChart c a e₀) (fun _ ↦ hφU)
-    (movingEndChart_add_one c a e₀) (fun e ↦ contDiff_movingEndChart c a e) (fun _ _ ↦ hφU)
-    (movingEndChart_add_one c a) (E := {e | e ≠ e₀}) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW
+    (E := {e | e ≠ e₀}) (Set.toFinite _) (isOpen_movingEndsDomain c)
+    (contDiff_movingEndChart c a e₀) (fun _ ↦ hφU) (movingEndChart_add_one c a e₀)
+    (fun e _ ↦ contDiff_movingEndChart c a e) (fun _ _ _ ↦ hφU)
+    (fun e _ ↦ movingEndChart_add_one c a e) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW
     (fun e _ ↦ hJ e) (fun e _ ↦ hJper e) hK hKW (fun e _ ↦ hJt e) (fun e _ ↦ hL e)
     (fun e _ ↦ hnd e) hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp
     hAvxp hR hw (hwK e₀) (hwF e₀) (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hAwxp hAwy hwu hdwu hwv hdwv

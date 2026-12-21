@@ -29,10 +29,10 @@ This file proves that one choice of constants `C`, `κ > 0` and `ρ ≥ 0` then 
 `C e^{-κ (s - 2 R_k)}` beyond it, and `C e^{-κ s}` on the ends of `E`
 (in the namespace `TauCeti.SymplecticForm`,
 `exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_le_of_tendsto`).
-These are the conclusions of
-`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with its hypotheses on the necks and ends derived from the convergence rather than assumed, as for
-the pair of pants in
+These are the conclusions of the bounds read in end charts
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, for the chart
+`ψ_c` and the positive end charts, with its hypotheses on the necks and ends derived from the
+convergence rather than assumed, as for the pair of pants in
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 For the input-exchange family `E` consists of the two input ends; on the capped surface, whose end
 at `0` is filled in, `E = {1}`.
@@ -167,12 +167,13 @@ theorem exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) :=
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    isOpen_thricePuncturedSphereReal (ψ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+    E.toFinite isOpen_thricePuncturedSphereReal (ψ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
     ((contDiff_positiveEndChart inf 3).add contDiff_const)
     (fun _ hz ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hz)
-    (fun s t ↦ by rw [positiveEndChart_add_one]) (fun r ↦ contDiff_positiveEndChart r 3)
-    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
-    hHper hW hJ hJper hK hKW hJt hL hnd hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux
-    huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hwKE hwFE hAwxp hAwy hwu hdwu hwv hdwv
+    (fun s t ↦ by rw [positiveEndChart_add_one]) (fun r _ ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (fun r _ ↦ positiveEndChart_add_one r) hH hHper hW hJ hJper hK hKW hJt hL hnd hx hxper hxK hxp
+    hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hwKE hwFE hAwxp
+    hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm

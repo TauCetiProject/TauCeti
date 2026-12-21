@@ -41,8 +41,9 @@ neck `|s - R_k| ≤ R_k - ρ`, and at most `C e^{-κ (s - 2 R_k)}` for `y = x₊
 These are the bounds along a cylindrical end of
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori`, for the readings in `φ`, which are
 `C³` and of period one in `t`. They are the PSS-plane counterparts of the neck bounds of a broken
-pair of pants, in the namespace `TauCeti.SymplecticForm`,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`.
+pair of pants, the bounds read in the positive end charts of
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin` (in the namespace
+`TauCeti.SymplecticForm`).
 
 The same bounds hold for planes given by the equation on the plane itself (in the namespace
 `TauCeti.SymplecticForm`,

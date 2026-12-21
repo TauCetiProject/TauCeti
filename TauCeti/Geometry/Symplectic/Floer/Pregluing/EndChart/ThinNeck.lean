@@ -241,8 +241,8 @@ theorem eventually_eventually_forall_norm_comp_sub_le_and_integral_le
 
 /-- **Uniform neck and end bounds for maps converging to a broken configuration, read in end
 charts.** Let `w_k` be `C³` maps on an open domain `U ⊆ ℝ × ℝ`. Read the end `e₀` where the maps
-break in a `C³` chart `ψ`, and the ends `e` of a set `E` of ends of a finite type in `C³` charts
-`φ_e`, all of which map the half-plane `s > a₀` into `U` and are of period one in `t`. For `e = e₀`
+break in a `C³` chart `ψ`, and the ends `e` of a finite set `E` of ends in `C³` charts `φ_e`, all
+of which map the half-plane `s > a₀` into `U` and are of period one in `t`. For `e = e₀`
 and every `e ∈ E` let the end data `(J_e, H_e)` and the compact set `K` be as in
 `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, with the suspension
 of `X_{H_e}` globally Lipschitz and every one-periodic orbit of `H_e` in `K` nondegenerate. Let
@@ -261,13 +261,13 @@ Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t 
 `e₀`, and `C e^{-κ s}` to that over `y_e` for `s ≥ ρ` on every end `e ∈ E`. Nothing is assumed on
 the ends outside `insert e₀ E`. -/
 theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    {α : Type*} [Finite α] {U : Set (ℝ × ℝ)} (hU : IsOpen U) {a₀ : ℝ} {ψ : ℝ × ℝ → ℝ × ℝ}
-    (hψ : ContDiff ℝ 3 ψ) (hψU : ∀ z : ℝ × ℝ, a₀ < z.1 → ψ z ∈ U)
+    {α : Type*} {E : Set α} (hE : E.Finite) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {a₀ : ℝ}
+    {ψ : ℝ × ℝ → ℝ × ℝ} (hψ : ContDiff ℝ 3 ψ) (hψU : ∀ z : ℝ × ℝ, a₀ < z.1 → ψ z ∈ U)
     (hψper : ∀ s t, ψ (s, t + 1) = ψ (s, t)) {φ : α → ℝ × ℝ → ℝ × ℝ}
-    (hφ : ∀ e, ContDiff ℝ 3 (φ e)) (hφU : ∀ e, ∀ z : ℝ × ℝ, a₀ < z.1 → φ e z ∈ U)
-    (hφper : ∀ e s t, φ e (s, t + 1) = φ e (s, t)) {ι : Type*} {l : Filter ι}
+    (hφ : ∀ e ∈ E, ContDiff ℝ 3 (φ e)) (hφU : ∀ e ∈ E, ∀ z : ℝ × ℝ, a₀ < z.1 → φ e z ∈ U)
+    (hφper : ∀ e ∈ E, ∀ s t, φ e (s, t + 1) = φ e (s, t)) {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {H : α → ℝ → V → ℝ} {J : α → ℝ → V → AlmostComplexStructure V}
-    {e₀ : α} {E : Set α}
+    {e₀ : α}
     (hH : ∀ e ∈ insert e₀ E, ContDiff ℝ 3 (uncurry (H e)))
     (hHper : ∀ e ∈ insert e₀ E, Periodic (H e) 1) (hW : IsOpen W)
     (hJ : ∀ e ∈ insert e₀ E, ContDiffOn ℝ 2
@@ -339,7 +339,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) := by
   have h₀ := mem_insert e₀ E
-  have hE {e : α} (he : e ∈ E) : e ∈ insert e₀ E := mem_insert_of_mem e₀ he
+  have h₀E {e : α} (he : e ∈ E) : e ∈ insert e₀ E := mem_insert_of_mem e₀ he
   -- The neck of `e₀` and that end beyond it are thin.
   obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end hU
     hψ hψU hψper (hH e₀ h₀) (hHper e₀ h₀) hW (hJ e₀ h₀) (hJper e₀ h₀) hK hKW (hJt e₀ h₀)
@@ -347,21 +347,21 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
     hwF hAwxp hwu hdwu hwv hdwv
   -- The ends of `E`, which do not break, are thin; the return maps at the asymptotic orbits fix
   -- no nonzero vector.
-  exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin hψ hψU hψper
-    hφ hφU hφper hH hHper hW hJ hJper hK hKW hJt hx (by simpa using hxper 0)
+  exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin hE hψ hψU
+    hψper hφ hφU hφper hH hHper hW hJ hJper hK hKW hJt hx (by simpa using hxper 0)
     (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e₀ h₀)
       ((hH e₀ h₀).of_le (by norm_num)) hx (hnd e₀ h₀ x hxper hx hxK))
     hxp (by simpa using hxpper 0)
     (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e₀ h₀)
       ((hH e₀ h₀).of_le (by norm_num)) hxp (hnd e₀ h₀ xp hxpper hxp hxpK))
     hy (fun e he ↦ by simpa using hyper e he 0)
-    (fun e he _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e (hE he))
-      ((hH e (hE he)).of_le (by norm_num)) (hy e he)
-      (hnd e (hE he) (y e) (hyper e he) (hy e he) (hyK e he)))
+    (fun e he _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e (h₀E he))
+      ((hH e (h₀E he)).of_le (by norm_num)) (hy e he)
+      (hnd e (h₀E he) (y e) (hyper e he) (hy e he) (hyK e he)))
     (hR.eventually_ge_atTop 0) hw hwK hwF hwKE hwFE hneck hend fun e he ↦
-      eventually_eventually_forall_norm_comp_sub_le_and_integral_le hU (hφ e) (hφU e) (hφper e)
-        (hH e (hE he)) (hHper e (hE he)) hW (hJ e (hE he)) (hJper e (hE he)) hK hKW
-        (hJt e (hE he)) (hL e (hE he)) (hnd e (hE he)) (hyper e he) (hy e he) (hyK e he) hu
-        (huy e he) (hAuy e he) hw (hwKE e he) (hwFE e he) (hAwy e he) hwu hdwu
+      eventually_eventually_forall_norm_comp_sub_le_and_integral_le hU (hφ e he) (hφU e he)
+        (hφper e he) (hH e (h₀E he)) (hHper e (h₀E he)) hW (hJ e (h₀E he)) (hJper e (h₀E he)) hK
+        hKW (hJt e (h₀E he)) (hL e (h₀E he)) (hnd e (h₀E he)) (hyper e he) (hy e he) (hyK e he)
+        hu (huy e he) (hAuy e he) hw (hwKE e he) (hwFE e he) (hAwy e he) hwu hdwu
 
 end TauCeti.SymplecticForm
