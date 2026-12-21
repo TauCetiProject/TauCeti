@@ -265,7 +265,7 @@ theorem gamma1QuotientFricke_unitTwo_smul (q : MulAction.orbitRel.Quotient (Gamm
 
 /-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`.
 If the diamonds agreed there, `⟨4⁻¹ · 2⟩` would fix the class of `2 i`, so `4⁻¹ · 2` would be `±1`
-(`TauCeti.units_smul_mk_eq_self_iff_of_mem_fdo`). But `4⁻¹ · 2 ≡ 4` modulo `7`
+(`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo`). But `4⁻¹ · 2 ≡ 4` modulo `7`
 (`val_unitFour_inv_mul_unitTwo_ne`): equivalently, `4 ≢ ±2`. -/
 theorem unitFour_smul_ne_unitTwo_smul :
     unitFour • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) ≠ unitTwo • ⟦twoI⟧ := by
@@ -273,7 +273,8 @@ theorem unitFour_smul_ne_unitTwo_smul :
   have h' : (unitFour⁻¹ * unitTwo) • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) =
       ⟦twoI⟧ := by
     rw [mul_smul, ← h, inv_smul_smul]
-  rcases (units_smul_mk_eq_self_iff_of_mem_fdo 7 ModularGroup.twoI_mem_fdo _).mp h' with h1 | h1 <;>
+  rcases (units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo 7 ModularGroup.twoI_mem_fdo _).mp
+      h' with h1 | h1 <;>
     have := congrArg Units.val h1
   exacts [val_unitFour_inv_mul_unitTwo_ne.1 this,
     val_unitFour_inv_mul_unitTwo_ne.2 (by simpa using this)]

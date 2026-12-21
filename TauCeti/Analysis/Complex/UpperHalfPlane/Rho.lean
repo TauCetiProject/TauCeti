@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
-# The elliptic points `i`, `ρ` and `ρ + 1` on the fundamental domain boundary
+# The elliptic points `i`, `ρ`, `ρ + 1` and the interior point `2 i`
 
 Mathlib gives `ρ` its square (`UpperHalfPlane.ρ_sq`) and its norm (`UpperHalfPlane.norm_ρ`).
 This file adds how `ρ` behaves under the inversion `z ↦ -1/z`, which is what the two `ρ`-corners
@@ -23,6 +23,9 @@ needs for its three elliptic points — the corners `ρ`, `ρ + 1` and the arc m
 real part of `ρ`, the pairwise distinctness of the three points, their common unit modulus, the
 coercion identity for the translated corner, and the unit-circle/real-part characterizations
 that classify a boundary point as one of the three.
+
+The file also names the interior point `2 i`, which lies in the open fundamental domain `𝒟ᵒ`
+and serves as a fixed test point of `𝒟ᵒ` and as the Dirichlet-domain centre.
 
 ## Main results
 

@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basi
 
 On the upper half-plane quotient by Γ₁(N), precisely the units ±1 act trivially.
 The class of any point of the open fundamental domain already detects this
-(`TauCeti.units_smul_mk_eq_self_iff_of_mem_fdo`).
+(`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo`).
 Consequently two diamonds agree on the curve exactly when their indices agree up to sign.
 -/
 
@@ -45,7 +45,7 @@ theorem neg_one_smul_gamma1Quotient (q : MulAction.orbitRel.Quotient (Gamma1 N) 
 
 /-- A diamond fixes the class in Γ₁(N) ∖ ℍ of a point of the open fundamental domain exactly
 when its index is a sign. -/
-theorem units_smul_mk_eq_self_iff_of_mem_fdo {z : ℍ} (hz : z ∈ 𝒟ᵒ) (d : (ZMod N)ˣ) :
+theorem units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo {z : ℍ} (hz : z ∈ 𝒟ᵒ) (d : (ZMod N)ˣ) :
     d • (⟦z⟧ : MulAction.orbitRel.Quotient (Gamma1 N) ℍ) = ⟦z⟧ ↔ d = 1 ∨ d = -1 := by
   constructor
   · intro h
@@ -64,7 +64,8 @@ theorem units_smul_mk_eq_self_iff_of_mem_fdo {z : ℍ} (hz : z ∈ 𝒟ᵒ) (d :
 /-- The kernel of the diamond action on Γ₁(N) ∖ ℍ consists of the two signs, which may coincide. -/
 theorem gamma1QuotientDiamond_eq_one_iff (d : (ZMod N)ˣ) :
     gamma1QuotientDiamond N (X := ℍ) d = 1 ↔ d = 1 ∨ d = -1 := by
-  refine ⟨fun h ↦ (units_smul_mk_eq_self_iff_of_mem_fdo N ModularGroup.twoI_mem_fdo d).mp ?_, ?_⟩
+  refine ⟨fun h ↦
+    (units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo N ModularGroup.twoI_mem_fdo d).mp ?_, ?_⟩
   · rw [← gamma1QuotientDiamond_apply, h, Equiv.Perm.one_apply]
   · rintro (rfl | rfl)
     · exact map_one _
