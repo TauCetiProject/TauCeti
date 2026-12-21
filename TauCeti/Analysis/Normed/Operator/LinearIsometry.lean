@@ -183,12 +183,17 @@ dense in the source. -/
 theorem range_eq_topologicalClosure_span_comp (i : E →ₛₗᵢ[σ] F) {v : ι → E}
     (hv : (Submodule.span R (range v)).topologicalClosure = ⊤) :
     LinearMap.range i.toLinearMap = (Submodule.span S (range (i ∘ v))).topologicalClosure := by
+  have hd : Dense (Submodule.span R (range v) : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr hv
+  have hspan : (Submodule.span S (range (i ∘ v)) : Set F) = i '' Submodule.span R (range v) := by
+    rw [range_comp, ← coe_toLinearMap, ← Submodule.map_span, Submodule.map_coe]
   refine SetLike.coe_injective ?_
-  rw [Submodule.topologicalClosure_coe, range_comp, ← coe_toLinearMap, ← Submodule.map_span,
-    Submodule.map_coe, coe_toLinearMap,
-    i.continuous.closure_image_of_dense (Submodule.dense_iff_topologicalClosure_eq_top.mpr hv),
-    i.isometry.isUniformInducing.isComplete_range.isClosed.closure_eq, LinearMap.coe_range,
-    coe_toLinearMap]
+  calc (LinearMap.range i.toLinearMap : Set F) = range i := by
+        rw [LinearMap.coe_range, coe_toLinearMap]
+    _ = closure (range i) := i.isometry.isUniformInducing.isComplete_range.isClosed.closure_eq.symm
+    _ = closure (i '' Submodule.span R (range v)) := (i.continuous.closure_image_of_dense hd).symm
+    _ = ((Submodule.span S (range (i ∘ v))).topologicalClosure : Set F) := by
+        rw [Submodule.topologicalClosure_coe, hspan]
 end DenseSpan
 
 end LinearIsometry

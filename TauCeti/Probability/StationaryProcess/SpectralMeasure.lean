@@ -127,6 +127,7 @@ theorem IsInnerStationary.inner_eq_autocov (hX : IsInnerStationary ℂ X) (s t :
   rw [isInnerStationary_iff.1 hX s t, autocov_def]
 
 /-- Reversing time conjugates the autocovariance of a stationary family. -/
+@[simp]
 theorem IsInnerStationary.autocov_neg (hX : IsInnerStationary ℂ X) (τ : ℝ) :
     autocov X (-τ) = conj (autocov X τ) := by
   simp only [autocov_def, hX.inner_neg]
@@ -171,12 +172,14 @@ theorem IsInnerStationary.autocov_eq_integral_iff_eq_spectralMeasure
   exact hX.autocov_eq_integral_spectralMeasure hc
 
 /-- The total mass of the spectral measure is the squared norm `‖X 0‖ ^ 2`. -/
+@[simp]
 theorem IsInnerStationary.spectralMeasure_real_univ (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) : (spectralMeasure X).real Set.univ = ‖X 0‖ ^ 2 := by
   rw [spectralMeasure_def, bochnerMeasure_real_univ (hX.continuous_autocov_neg hc)
     hX.isPositiveDefiniteSub_autocov_neg, neg_zero, autocov_zero, ← ofReal_pow, ofReal_re]
 
 /-- The total mass of the spectral measure, as an extended nonnegative real. -/
+@[simp]
 theorem IsInnerStationary.spectralMeasure_univ (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) : spectralMeasure X Set.univ = ENNReal.ofReal (‖X 0‖ ^ 2) := by
   rw [spectralMeasure_def, bochnerMeasure_univ (hX.continuous_autocov_neg hc)
