@@ -35,7 +35,8 @@ whole space. Against a ball `B(0, r)`, the integral of `y ↦ ‖f (x - y)‖ₑ
 Dilating a kernel `k` by `ε` to `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)`, where `d` is the dimension of `E`, dilates
 a radially decreasing majorant of `k` without changing its integral. Hence the bound holds
 uniformly in `ε` for every kernel dominated a.e. by a radially decreasing integrable function.
-For a real or complex kernel this bounds the convolutions `k_ε ⋆ f` at `x` by the `L¹` norm of the
+For a kernel valued in a normed field `𝕜` with a real normed-space structure, this bounds the
+convolutions `k_ε ⋆ f` at `x` by the `L¹` norm of the
 majorant times `M_u f x`, and shows that these convolutions exist at every point where
 `M_u f x < ∞`. For an `Lᵖ` function, `1 ≤ p ≤ ∞`, this holds at every Lebesgue point
 (`TauCeti.uncenteredMaximalFunction_lt_top_of_tendsto_setAverage_norm_sub`). These are the
@@ -52,7 +53,7 @@ Lebesgue points.
   dilation of a kernel dominated by a radially decreasing weight.
 * `TauCeti.eNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_le` and
   `TauCeti.convolutionExistsAt_inv_pow_finrank_smul_comp_inv_smul`: the consequences for the
-  convolutions `k_ε ⋆ f` with a real or complex kernel.
+  convolutions `k_ε ⋆ f` with a `𝕜`-valued kernel.
 
 ## References
 
@@ -203,26 +204,27 @@ theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_mul_le {G : Type*} [N
         lintegral_mul_eNorm_sub_le_mul_uncenteredMaximalFunction hρε hf x
     _ = (∫⁻ y, ρ ‖y‖ ∂μ) * uncenteredMaximalFunction μ f x := by rw [hmass]
 
-variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X]
 
-/-- **Maximal bound for convolutions with dilated kernels.** Let the real or complex kernel `k`
-be dominated almost everywhere by `ρ ‖·‖`, where `ρ` is antitone on `[0, ∞)`. Then for every
-scale `ε`, the convolution of `f` with the dilation `k_ε(y) = ε⁻ᵈ • k (ε⁻¹ • y)` satisfies
-`‖(k_ε ⋆ f) x‖ₑ ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * M_u f x` at every point `x`, where `M_u f` is the uncentred
-maximal function. -/
+/-- **Maximal bound for convolutions with dilated kernels.** Let the kernel `k : E → 𝕜` be
+dominated almost everywhere by `ρ ‖·‖`, where `ρ` is antitone on `[0, ∞)`. Then for every
+scale `ε`, the convolution of `f` (with a.e.-measurable extended norm `‖f ·‖ₑ`) with the
+dilation `k_ε(y) = ε⁻ᵈ • k (ε⁻¹ • y)` satisfies `‖(k_ε ⋆ f) x‖ₑ ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * M_u f x`
+at every point `x`, where `M_u f` is the uncentred maximal function. -/
 theorem eNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_le [NormedSpace ℝ X] {k : E → 𝕜}
     {ρ : ℝ → ℝ≥0∞} (hρ : AntitoneOn ρ (Ici 0)) (hk : ∀ᵐ y ∂μ, ‖k y‖ₑ ≤ ρ ‖y‖) {f : E → X}
-    (hf : AEStronglyMeasurable f μ) (x : E) (ε : ℝ) :
+    (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : E) (ε : ℝ) :
     ‖((fun y => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤
       (∫⁻ y, ρ ‖y‖ ∂μ) * uncenteredMaximalFunction μ f x := by
   rw [convolution_def]
   refine (eNorm_integral_le_lintegral_eNorm _).trans
     (le_of_eq_of_le (lintegral_congr fun y => ?_)
-      (lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_mul_le hρ hk hf.eNorm x ε))
+      (lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_mul_le hρ hk hf x ε))
   rw [ContinuousLinearMap.lsmul_apply, eNorm_smul]
 
 /-- **Convolutions with dilated kernels exist where the maximal function is finite.** Let the
-real or complex kernel `k` be dominated almost everywhere by `ρ ‖·‖`, where `ρ` is antitone on
+kernel `k : E → 𝕜` be dominated almost everywhere by `ρ ‖·‖`, where `ρ` is antitone on
 `[0, ∞)` with `∫⁻ y, ρ ‖y‖ ∂μ < ∞`. Then at every point `x` where the uncentred maximal function
 of `f` is finite, the convolution of `f` with every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` exists. -/
 theorem convolutionExistsAt_inv_pow_finrank_smul_comp_inv_smul {k : E → 𝕜}
