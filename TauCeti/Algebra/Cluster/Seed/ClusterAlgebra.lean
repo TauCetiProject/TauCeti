@@ -973,10 +973,10 @@ theorem clusterVariables_reindex (s : Seed c row u B) :
   · rintro ⟨t', ht', k', rfl⟩
     obtain ⟨t, rfl⟩ := (reindex eI eK hr).surjective t'
     refine ⟨t, (reachable_reindex_iff eI eK hr).mp ht', eK.symm k', ?_⟩
-    simp [reindex_monomial, symm_apply_row eI eK hr]
+    simp [reindex_monomial, ExchangeMatrix.symm_apply_row eI eK hr]
   · rintro ⟨t, ht, k, rfl⟩
     refine ⟨reindex eI eK hr t, ht.reindex eI eK hr, eK k, ?_⟩
-    simp [reindex_monomial, symm_apply_row eI eK hr (eK k)]
+    simp [reindex_monomial, ExchangeMatrix.symm_apply_row eI eK hr (eK k)]
 
 /-- Simultaneous relabelling pulls back the frozen inverse set of the cluster monomials along
 `frozenEquiv`. -/

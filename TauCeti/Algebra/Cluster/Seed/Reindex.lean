@@ -32,26 +32,12 @@ open LinearMap
 variable {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
 variable (eI : I ≃ I') (eK : K ≃ K')
 
-/-- The inverse equivalences of a compatible relabelling also commute with the mutable-row
-embeddings. -/
-theorem symm_apply_row (hr : ∀ k, eI (row k) = row' (eK k)) (k' : K') :
-    eI.symm (row' k') = row (eK.symm k') := by
-  apply eI.injective
-  simp [hr]
-
-/-- A label belongs to the mutable rows if and only if its relabelled image does. -/
-theorem apply_mem_range_row_iff (hr : ∀ k, eI (row k) = row' (eK k)) (i : I) :
-    eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
-  have h : (row' ∘ eK : K → I') = eI ∘ row := funext fun k ↦ (hr k).symm
-  rw [← eK.surjective.range_comp row', h, Set.range_comp]
-  exact eI.injective.mem_set_image
-
 variable (hr : ∀ k, eI (row k) = row' (eK k))
 
 /-- The induced bijection between the frozen labels of two compatible mutable embeddings. -/
 def frozenEquiv :
     {i : I // i ∉ Set.range row} ≃ {i : I' // i ∉ Set.range row'} :=
-  eI.subtypeEquiv fun i ↦ not_congr (apply_mem_range_row_iff eI eK hr i).symm
+  eI.subtypeEquiv fun i ↦ not_congr (ExchangeMatrix.apply_mem_range_row_iff eI eK hr i).symm
 
 @[simp]
 theorem frozenEquiv_apply_val (j : {i : I // i ∉ Set.range row}) :
@@ -109,7 +95,7 @@ theorem domLCongr_mem_chartExponents_iff (S' : Set {i : I' // i ∉ Set.range ro
   · intro h i' hi' hS'
     obtain ⟨i, rfl⟩ := eI.surjective i'
     rw [Finsupp.domLCongr_apply_apply]
-    exact h i ((apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
+    exact h i ((ExchangeMatrix.apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
 
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
   [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I']
@@ -164,7 +150,7 @@ private theorem reindexAux_refl (s : Seed c row u B) :
 /-- Relabel the coordinate and mutation indices of a seed, preserving its ambient algebra. -/
 noncomputable def reindex : Seed c row u B ≃ Seed c row' u B where
   toFun := reindexAux eI eK hr
-  invFun := reindexAux eI.symm eK.symm (symm_apply_row eI eK hr)
+  invFun := reindexAux eI.symm eK.symm (ExchangeMatrix.symm_apply_row eI eK hr)
   left_inv s := by
     rw [reindexAux_reindexAux]
     simp only [Equiv.self_trans_symm, reindexAux_refl]
@@ -270,10 +256,10 @@ theorem IsMutation.reindex (h : s.IsMutation k t) :
       ExchangeMatrix.reindex_matrix, h.formMatrix_eq]
     simpa only [Matrix.reindex_apply, Equiv.symm_apply_apply] using
       (formMutation_submatrix row s.state.exchange.matrix s.formMatrix eI.symm.bijective
-        (eK k) (symm_apply_row eI eK hr (eK k))).symm
+        (eK k) (ExchangeMatrix.symm_apply_row eI eK hr (eK k))).symm
   coordinate_eq := by
     simpa only [reindex_monomial, Finsupp.domLCongr_single, exchangeElement_reindex,
-      symm_apply_row eI eK hr, Equiv.symm_apply_apply] using h.coordinate_eq
+      ExchangeMatrix.symm_apply_row eI eK hr, Equiv.symm_apply_apply] using h.coordinate_eq
   coordinate_eq_of_ne i hi := by
     simp only [reindex_monomial, Finsupp.domLCongr_single]
     exact h.coordinate_eq_of_ne _ (fun he ↦ hi (by simp [← hr, ← he]))
@@ -283,7 +269,7 @@ theorem IsMutation.reindex (h : s.IsMutation k t) :
 theorem isMutation_reindex_iff :
     (reindex eI eK hr s).IsMutation (eK k) (reindex eI eK hr t) ↔ s.IsMutation k t := by
   refine ⟨fun h ↦ ?_, IsMutation.reindex eI eK hr⟩
-  have h' := h.reindex eI.symm eK.symm (symm_apply_row eI eK hr)
+  have h' := h.reindex eI.symm eK.symm (ExchangeMatrix.symm_apply_row eI eK hr)
   rw [← reindex_symm eI eK hr] at h'
   simpa only [Equiv.symm_apply_apply] using h'
 
@@ -305,7 +291,7 @@ theorem Reachable.reindex (h : s.Reachable t) :
 theorem reachable_reindex_iff :
     (reindex eI eK hr s).Reachable (reindex eI eK hr t) ↔ s.Reachable t := by
   refine ⟨fun h ↦ ?_, Reachable.reindex eI eK hr⟩
-  have h' := Reachable.reindex eI.symm eK.symm (symm_apply_row eI eK hr) h
+  have h' := Reachable.reindex eI.symm eK.symm (ExchangeMatrix.symm_apply_row eI eK hr) h
   rw [← reindex_symm eI eK hr] at h'
   simpa only [Equiv.symm_apply_apply] using h'
 
@@ -321,7 +307,7 @@ theorem chartAlgebra_reindex (s : Seed c row u B)
   refine eq_of_forall_ge_iff fun A ↦ ?_
   simp only [chartAlgebra_le_iff, eI.forall_congr_left, eK.forall_congr_left,
     (frozenEquiv eI eK hr).forall_congr_left, Set.mem_preimage, reindex_monomial,
-    Finsupp.domLCongr_single, symm_apply_row eI eK hr, Equiv.apply_symm_apply]
+    Finsupp.domLCongr_single, ExchangeMatrix.symm_apply_row eI eK hr, Equiv.apply_symm_apply]
   simp only [frozenEquiv_symm, frozenEquiv_apply_val]
 
 /-- Relabelling preserves the chart algebra when the frozen inverse set is transported

@@ -334,6 +334,21 @@ theorem principal_submatrix (f : I' → I) (g : K' → K)
 theorem principal_eq_self (B : ExchangeMatrix (Function.Embedding.refl K)) : B.principal = B := by
   ext <;> simp
 
+/-- The inverse equivalences of a compatible relabelling also commute with the mutable-row
+embeddings. -/
+theorem symm_apply_row (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) (k' : K') :
+    eI.symm (row' k') = row (eK.symm k') := by
+  apply eI.injective
+  simp [h]
+
+/-- A label belongs to the mutable rows if and only if its relabelled image does. -/
+theorem apply_mem_range_row_iff (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (i : I) :
+    eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
+  have h' : (row' ∘ eK : K → I') = eI ∘ row := funext fun k ↦ (h k).symm
+  rw [← eK.surjective.range_comp row', h', Set.range_comp]
+  exact eI.injective.mem_set_image
+
 /-- Reindex exchange matrices along equivalences of the row and of the column index types that
 commute with the mutable embeddings. -/
 def reindex (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) :

@@ -94,20 +94,6 @@ private theorem gcd_natAbs_symmetrizer_dvd_symmetrizerLcm [Fintype K] [Nonempty 
   obtain ⟨k⟩ := ‹Nonempty K›
   exact (Finset.gcd_dvd (Finset.mem_univ k)).trans (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)
 
-private theorem mem_range_iff_of_reindex {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
-    (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) (i : I) :
-    eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
-  constructor
-  · rintro ⟨k', hk'⟩
-    exact ⟨eK.symm k', eI.injective (by rw [h, eK.apply_symm_apply, hk'])⟩
-  · rintro ⟨k, rfl⟩
-    exact ⟨eK k, (h k).symm⟩
-
-private theorem symm_mem_range_iff_of_reindex {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
-    (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) (i' : I') :
-    eI.symm i' ∈ Set.range row ↔ i' ∈ Set.range row' := by
-  simpa only [eI.apply_symm_apply] using (mem_range_iff_of_reindex eI eK h (eI.symm i')).symm
-
 /-- The weights `d_k = L / s_k` on mutable indices and `d_j = 1` on frozen indices. -/
 def fzToLatticeWeight (M : ExchangeMatrix row) (i : I) : ℕ :=
   open scoped Classical in
@@ -252,7 +238,8 @@ theorem fzToLatticeWeight_reindex (eI : I ≃ I') (eK : K ≃ K')
     rw [hi', fzToLatticeWeight_row, ← h, eI.symm_apply_apply, fzToLatticeWeight_row,
       M.symmetrizerLcm_reindex eI eK h]
     simp
-  · have hi' : i ∉ Set.range row' := mt (symm_mem_range_iff_of_reindex eI eK h i).mpr hi
+  · have hi' : i ∉ Set.range row' :=
+      mt (apply_mem_range_row_iff eI.symm eK.symm (symm_apply_row eI eK h) i).mpr hi
     rw [fzToLatticeWeight_of_notMem_range _ hi', fzToLatticeWeight_of_notMem_range _ hi]
 
 private theorem fzToLatticeFormEntry_reindex (eI : I ≃ I') (eK : K ≃ K')
@@ -266,14 +253,16 @@ private theorem fzToLatticeFormEntry_reindex (eI : I ≃ I') (eK : K ≃ K')
     rw [hi', fzToLatticeFormEntry_row_left, fzToLatticeWeight_reindex,
       ← h, eI.symm_apply_apply, fzToLatticeFormEntry_row_left]
     simp
-  · have hi' : i' ∉ Set.range row' := mt (symm_mem_range_iff_of_reindex eI eK h i').mpr hi
+  · have hi' : i' ∉ Set.range row' :=
+      mt (apply_mem_range_row_iff eI.symm eK.symm (symm_apply_row eI eK h) i').mpr hi
     by_cases hj : eI.symm j' ∈ Set.range row
     · obtain ⟨l, hl⟩ := hj
       have hj' : j' = row' (eK l) := by rw [← h, hl, eI.apply_symm_apply]
       rw [hj', fzToLatticeFormEntry_of_notMem_range_left_row_right _ hi' (eK l),
         ← h, eI.symm_apply_apply, fzToLatticeFormEntry_of_notMem_range_left_row_right _ hi l]
       simp
-    · have hj' : j' ∉ Set.range row' := mt (symm_mem_range_iff_of_reindex eI eK h j').mpr hj
+    · have hj' : j' ∉ Set.range row' :=
+        mt (apply_mem_range_row_iff eI.symm eK.symm (symm_apply_row eI eK h) j').mpr hj
       simp [fzToLatticeFormEntry, hi, hi', hj, hj']
 
 end
@@ -574,10 +563,11 @@ def fzToLatticeDatumEquiv [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
     simp only [Pi.basisFun_repr]
     constructor
     · intro hx i hi
-      have hnot : eI i ∉ Set.range row' := mt (mem_range_iff_of_reindex eI eK h i).mp hi
+      have hnot : eI i ∉ Set.range row' := mt (apply_mem_range_row_iff eI eK h i).mp hi
       simpa using hx (eI i) hnot
     · intro hx i' hi'
-      have hnot : eI.symm i' ∉ Set.range row := mt (symm_mem_range_iff_of_reindex eI eK h i').mp hi'
+      have hnot : eI.symm i' ∉ Set.range row :=
+        mt (apply_mem_range_row_iff eI.symm eK.symm (symm_apply_row eI eK h) i').mp hi'
       simpa using hx (eI.symm i') hnot
   map_dualSublattice_iff x := by
     rw [mem_fzToLatticeDatum_dualSublattice_iff, mem_fzToLatticeDatum_dualSublattice_iff]
