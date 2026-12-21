@@ -236,7 +236,7 @@ variable [Ring K] (w : Fin m → ℕ → K)
 /-- The weighted commutator is diagonal in the basis of diagrams. Each diagonal entry is
 the weight of removable cells minus the weight of addable cells. -/
 @[simp high]
-public theorem raising_mul_lowering_sub_lowering_mul_raising_single (x : YoungBox m n) :
+public theorem raising_mul_lowering_sub_lowering_mul_raising_single_one (x : YoungBox m n) :
     (raising w n * lowering K m n -
       lowering K m n * raising w n)
       (Pi.single x 1) =
@@ -261,7 +261,7 @@ public theorem raising_mul_lowering_sub_lowering_mul_raising (n : ℕ) :
           ∑ r with x.IsAddable r, w r (x.val r + 1)) := by
   apply (Pi.basisFun K (YoungBox m n)).ext
   intro x
-  rw [Pi.basisFun_apply, raising_mul_lowering_sub_lowering_mul_raising_single]
+  rw [Pi.basisFun_apply, raising_mul_lowering_sub_lowering_mul_raising_single_one]
   ext y
   by_cases h : y = x <;> simp [h]
 
@@ -286,13 +286,13 @@ public theorem isProctorStructure_raising_lowering_iff (R : ℕ) :
   constructor
   · intro h x
     have he := DFunLike.congr_fun h.mul_sub_mul (Pi.single x 1)
-    rw [raising_mul_lowering_sub_lowering_mul_raising_single, gradeOp_single] at he
+    rw [raising_mul_lowering_sub_lowering_mul_raising_single_one, gradeOp_single] at he
     simpa using congrFun he x
   · intro h
     refine ⟨isOrderRaising_raising w, isOrderLowering_lowering, ?_⟩
     apply (Pi.basisFun K (YoungBox m n)).ext
     intro x
-    rw [Pi.basisFun_apply, raising_mul_lowering_sub_lowering_mul_raising_single,
+    rw [Pi.basisFun_apply, raising_mul_lowering_sub_lowering_mul_raising_single_one,
       gradeOp_single, h]
 
 end TauCeti.YoungBox
