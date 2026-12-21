@@ -95,6 +95,17 @@ theorem subobjectModule_symm_factors_iff {N : ModuleCat.{v} R} (g : N ⟶ M) :
 
 variable {M} {A B : Submodule R M} (h : A ≤ B)
 
+/-- For submodules `A ≤ B` of `M`, the isomorphisms `subobjectModuleSymmIso` carry the inclusion of
+the subobject of `A` into the subobject of `B` to the inclusion `Submodule.inclusion h`. -/
+@[reassoc]
+lemma ofLE_subobjectModuleSymmIso_hom :
+    Subobject.ofLE (M.subobjectModule.symm A) (M.subobjectModule.symm B)
+        (M.subobjectModule.symm.monotone h) ≫ (M.subobjectModuleSymmIso B).hom =
+      (M.subobjectModuleSymmIso A).hom ≫ ofHom (Submodule.inclusion h) := by
+  rw [← cancel_mono (ofHom B.subtype), Category.assoc, subobjectModuleSymmIso_hom_comp_subtype,
+    Subobject.ofLE_arrow, Category.assoc, ← ofHom_comp, Submodule.subtype_comp_inclusion,
+    subobjectModuleSymmIso_hom_comp_subtype]
+
 /-- For submodules `A ≤ B` of `M`, the quotient of the subobject of `B` by that of `A` is the
 subquotient `B ⧸ A`: the cokernel of the inclusion of the subobject of `A` into the subobject of
 `B` is isomorphic to `B ⧸ A.comap B.subtype`. -/
@@ -102,13 +113,20 @@ noncomputable def cokernelOfLESubobjectModuleSymmIso :
     cokernel (Subobject.ofLE (M.subobjectModule.symm A) (M.subobjectModule.symm B)
       (M.subobjectModule.symm.monotone h)) ≅ of R (B ⧸ A.comap B.subtype) :=
   cokernel.mapIso _ (ofHom (Submodule.inclusion h)) (M.subobjectModuleSymmIso A)
-      (M.subobjectModuleSymmIso B) (by
-        rw [← cancel_mono (ofHom B.subtype), Category.assoc,
-          subobjectModuleSymmIso_hom_comp_subtype, Subobject.ofLE_arrow, Category.assoc,
-          ← ofHom_comp, Submodule.subtype_comp_inclusion,
-          subobjectModuleSymmIso_hom_comp_subtype]) ≪≫
+      (M.subobjectModuleSymmIso B) (ofLE_subobjectModuleSymmIso_hom h) ≪≫
     cokernelIsoRangeQuotient _ ≪≫
     (Submodule.quotEquivOfEq _ _ (Submodule.range_inclusion A B h)).toModuleIso
+
+/-- The defining formula for `ModuleCat.cokernelOfLESubobjectModuleSymmIso`: the isomorphism of
+cokernels induced by `subobjectModuleSymmIso`, followed by the description of a cokernel of modules
+as a quotient by the range. -/
+theorem cokernelOfLESubobjectModuleSymmIso_def :
+    cokernelOfLESubobjectModuleSymmIso h =
+      cokernel.mapIso _ (ofHom (Submodule.inclusion h)) (M.subobjectModuleSymmIso A)
+          (M.subobjectModuleSymmIso B) (ofLE_subobjectModuleSymmIso_hom h) ≪≫
+        cokernelIsoRangeQuotient _ ≪≫
+        (Submodule.quotEquivOfEq _ _ (Submodule.range_inclusion A B h)).toModuleIso :=
+  (rfl)
 
 /-- The isomorphism `ModuleCat.cokernelOfLESubobjectModuleSymmIso` is induced by the projection
 of `B` onto `B ⧸ A.comap B.subtype`. -/
@@ -116,7 +134,7 @@ of `B` onto `B ⧸ A.comap B.subtype`. -/
 lemma π_cokernelOfLESubobjectModuleSymmIso_hom :
     cokernel.π _ ≫ (cokernelOfLESubobjectModuleSymmIso h).hom =
       (M.subobjectModuleSymmIso B).hom ≫ ofHom (A.comap B.subtype).mkQ := by
-  simp only [cokernelOfLESubobjectModuleSymmIso, Iso.trans_hom, cokernel.mapIso_hom,
+  simp only [cokernelOfLESubobjectModuleSymmIso_def, Iso.trans_hom, cokernel.mapIso_hom,
     cokernel.π_desc_assoc, Category.assoc]
   rw [← Category.assoc (cokernel.π _), cokernel_π_cokernelIsoRangeQuotient_hom]
   ext x

@@ -59,7 +59,9 @@ composition series of `X` from `⊥` to `⊤`: this is the multiplicity `[X : S]
 
 The factor at `i` is written out as `cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) _)`, the
 form in which `JordanHolderLattice.Iso.nonempty_cokernel_iso_cokernel` compares the factors of two
-series, rather than wrapped in a definition of its own. Multiplicities are counted with `Nat.card`,
+series, rather than wrapped in a definition of its own; `IsCompositionFactorAt` is an `abbrev` for
+the `Nonempty` of an isomorphism out of it, so that `⟨e⟩` proves it. Multiplicities are counted
+with `Nat.card`,
 as for modules (`TauCeti.jordanHolderMultiplicity`), so that no decidability of isomorphism is
 needed. The comparison with that multiplicity is `ModuleCat.jordanHolderMultiplicity_eq`.
 
@@ -116,7 +118,7 @@ namespace Subobject
 
 /-- The factor of the composition series `s` at the index `i` is isomorphic to `S`: the cokernel
 of the inclusion of `s i.castSucc` into `s i.succ` is isomorphic to `S`. -/
-def IsCompositionFactorAt (s : CompositionSeries (Subobject X)) (i : Fin s.length) (S : C) :
+abbrev IsCompositionFactorAt (s : CompositionSeries (Subobject X)) (i : Fin s.length) (S : C) :
     Prop :=
   Nonempty (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ S)
 
@@ -139,9 +141,8 @@ theorem isCompositionFactorAt_iff_of_eq {A B : Subobject X} (hA : s i.castSucc =
 
 /-- Being a factor at a given index only depends on the isomorphism class of the object. -/
 theorem isCompositionFactorAt_congr (e : S ≅ T) :
-    IsCompositionFactorAt s i S ↔ IsCompositionFactorAt s i T := by
-  rw [isCompositionFactorAt_iff, isCompositionFactorAt_iff]
-  exact ⟨fun ⟨f⟩ ↦ ⟨f ≪≫ e⟩, fun ⟨f⟩ ↦ ⟨f ≪≫ e.symm⟩⟩
+    IsCompositionFactorAt s i S ↔ IsCompositionFactorAt s i T :=
+  ⟨fun ⟨f⟩ ↦ ⟨f ≪≫ e⟩, fun ⟨f⟩ ↦ ⟨f ≪≫ e.symm⟩⟩
 
 /-- An object isomorphic to a factor of a composition series is simple. -/
 theorem IsCompositionFactorAt.simple (h : IsCompositionFactorAt s i S) : Simple S :=
@@ -161,13 +162,22 @@ theorem compositionMultiplicity_def :
     compositionMultiplicity s S = Nat.card {i : Fin s.length // IsCompositionFactorAt s i S} :=
   (rfl)
 
+/-- Two composition series count `S` and `T` the same number of times when a bijection between
+their indices matches the indices at which `S` is a factor of the first with those at which `T`
+is a factor of the second. -/
+theorem compositionMultiplicity_eq_of_equiv {t : CompositionSeries (Subobject X)}
+    (e : Fin s.length ≃ Fin t.length)
+    (he : ∀ i, IsCompositionFactorAt s i S ↔ IsCompositionFactorAt t (e i) T) :
+    compositionMultiplicity s S = compositionMultiplicity t T := by
+  rw [compositionMultiplicity_def, compositionMultiplicity_def]
+  exact Nat.card_congr (e.subtypeEquiv he)
+
 variable (s) in
 /-- The multiplicity along a composition series depends on `S` only through its isomorphism
 class. -/
 theorem compositionMultiplicity_congr (e : S ≅ T) :
-    compositionMultiplicity s S = compositionMultiplicity s T := by
-  rw [compositionMultiplicity_def, compositionMultiplicity_def]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ isCompositionFactorAt_congr e)
+    compositionMultiplicity s S = compositionMultiplicity s T :=
+  compositionMultiplicity_eq_of_equiv (.refl _) fun _ ↦ isCompositionFactorAt_congr e
 
 /-- `S` occurs in `s`, that is the multiplicity is nonzero, exactly when some index of `s` carries
 a factor isomorphic to `S`. -/
@@ -179,8 +189,9 @@ theorem compositionMultiplicity_ne_zero_iff :
 /-- Only simple objects occur as factors, so every other object has multiplicity zero. -/
 theorem compositionMultiplicity_eq_zero_of_not_simple (hS : ¬ Simple S) :
     compositionMultiplicity s S = 0 := by
-  rw [compositionMultiplicity_def, Nat.card_eq_zero]
-  exact Or.inl ⟨fun i ↦ hS i.property.simple⟩
+  by_contra h
+  obtain ⟨i, hi⟩ := compositionMultiplicity_ne_zero_iff.1 h
+  exact hS hi.simple
 
 /-- **The multiplicity is a Jordan–Hölder invariant.** Two composition series of subobjects with
 the same first and last terms count every object the same number of times. -/
@@ -188,10 +199,8 @@ theorem compositionMultiplicity_eq_of_head_eq_of_last_eq {t : CompositionSeries 
     (hb : s.head = t.head) (ht : s.last = t.last) (S : C) :
     compositionMultiplicity s S = compositionMultiplicity t S := by
   obtain ⟨e, he⟩ := jordan_holder s t hb ht
-  rw [compositionMultiplicity_def, compositionMultiplicity_def]
-  refine Nat.card_congr (Equiv.subtypeEquiv e fun i ↦ ?_)
+  refine compositionMultiplicity_eq_of_equiv e fun i ↦ ?_
   obtain ⟨f⟩ := he i
-  rw [isCompositionFactorAt_iff, isCompositionFactorAt_iff]
   exact ⟨fun ⟨g⟩ ↦ ⟨f.symm ≪≫ g⟩, fun ⟨g⟩ ↦ ⟨f ≪≫ g⟩⟩
 
 /-! ### Simple objects -/
@@ -235,8 +244,9 @@ theorem compositionMultiplicity_eq_one_of_simple (hb : s.head = ⊥) (ht : s.las
 no factor isomorphic to `S`, for `S` not isomorphic to `X`. -/
 theorem compositionMultiplicity_eq_zero_of_simple (he : IsEmpty (X ≅ S)) :
     compositionMultiplicity s S = 0 := by
-  rw [compositionMultiplicity_def, Nat.card_eq_zero]
-  exact Or.inl ⟨fun i ↦ he.false (isCompositionFactorAt_iff_of_simple.1 i.property).some⟩
+  by_contra h
+  obtain ⟨i, hi⟩ := compositionMultiplicity_ne_zero_iff.1 h
+  exact he.false (isCompositionFactorAt_iff_of_simple.1 hi).some
 
 end Simple
 
