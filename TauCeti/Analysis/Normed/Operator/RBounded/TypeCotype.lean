@@ -25,15 +25,18 @@ spaces has second-moment family bound exactly its uniform operator bound. In par
 this identifies both the R-bound and the Gaussian bound between Hilbert spaces, without
 requiring completeness or excluding zero spaces.
 
-At exponent and moment two, for a centered law with finite second moment, the two geometric
-constants are themselves family bounds of rank-one operators. With a fixed functional `l` and
+For a centered law with finite second moment, rank-one families give scaled tests for the
+type and cotype constants at sequence exponent two. With a fixed functional `l` and
 outputs in the unit ball, the family `{l.smulRight y | ‖y‖ ≤ 1}` has bound `‖l‖ₑ` times the type
 constant of `Y`, divided by the `L²` norm `eLpNorm id 2 ν` of the law (both sides are zero when
 that norm vanishes). With a fixed output `y` and functionals in the unit ball,
 `{f.smulRight y | ‖f‖ ≤ 1}` has bound `‖y‖ₑ` times that `L²` norm times the cotype constant of
-`X`. For uniform signs or phases and standard Gaussians the `L²` norm is one. Hence, for a
-centered law with finite nonzero second moment and between nonzero spaces, every uniformly bounded
-family has finite second-moment family bound exactly when `X` has cotype two and `Y` has type two.
+`X`. The type test allows any output moment, and the cotype test allows any input moment.
+For laws with `L²` norm one, unit functionals and unit output vectors recover the respective
+constants exactly. Uniform signs or phases and standard Gaussians have this normalization. Hence,
+for a centered law with finite nonzero second moment and between nonzero spaces, every uniformly
+bounded family has finite second-moment family bound exactly when `X` has cotype two and `Y` has
+type two.
 
 The main statements are:
 
@@ -143,15 +146,15 @@ section RankOne
 variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p q : ℝ≥0∞}
 
 /-- The upper estimate in `familyBound_smulRight_image_closedBall`: the output type constant
-bounds the outputs by the Euclidean norm of the scalars `l xᵢ`, which orthogonality identifies
-with their random norm. -/
+bounds the outputs by the Euclidean norm of the scalars `l xᵢ`. Orthogonality identifies
+their second-moment random norm with that Euclidean norm multiplied by `eLpNorm id 2 ν`. -/
 private theorem familyBound_smulRight_image_closedBall_le (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) (l : StrongDual 𝕜 X) :
-    familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) ≤
-      ‖l‖ₑ * TypeCotype.tau Y ν 2 2 / eLpNorm id 2 ν := by
+    familyBound ν p 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) ≤
+      ‖l‖ₑ * TypeCotype.tau Y ν 2 p / eLpNorm id 2 ν := by
   refine familyBound_le_of_forall fun k T hT x ↦ ?_
   choose y hy hTy using hT
   obtain rfl : T = fun i ↦ l.smulRight (y i) := funext fun i ↦ (hTy i).symm
@@ -165,25 +168,25 @@ private theorem familyBound_smulRight_image_closedBall_le (hν : MemLp id 2 ν)
       ‖l‖ₑ * lawNorm ν 2 x := by
     rw [← lawNorm_two_eq hν h0, ← ofReal_norm]
     exact l.toLinearMap.lawNorm_comp_le l.le_opNorm x
-  calc lawNorm ν 2 (fun i ↦ l (x i) • y i)
-      ≤ TypeCotype.tau Y ν 2 2 * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ l (x i))‖ :=
+  calc lawNorm ν p (fun i ↦ l (x i) • y i)
+      ≤ TypeCotype.tau Y ν 2 p * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ l (x i))‖ :=
         (TypeCotype.lawNorm_le_tau_mul _).trans (by gcongr)
-    _ = TypeCotype.tau Y ν 2 2 *
+    _ = TypeCotype.tau Y ν 2 p *
           (eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ l (x i))‖) *
             (eLpNorm id 2 ν)⁻¹ := by
         rw [mul_comm (eLpNorm id 2 ν), ← mul_assoc, mul_assoc _ (eLpNorm id 2 ν),
           ENNReal.mul_inv_cancel hσ hν.eLpNorm_ne_top, mul_one]
-    _ ≤ TypeCotype.tau Y ν 2 2 * (‖l‖ₑ * lawNorm ν 2 x) * (eLpNorm id 2 ν)⁻¹ := by gcongr
-    _ = ‖l‖ₑ * TypeCotype.tau Y ν 2 2 / eLpNorm id 2 ν * lawNorm ν 2 x := by
+    _ ≤ TypeCotype.tau Y ν 2 p * (‖l‖ₑ * lawNorm ν 2 x) * (eLpNorm id 2 ν)⁻¹ := by gcongr
+    _ = ‖l‖ₑ * TypeCotype.tau Y ν 2 p / eLpNorm id 2 ν * lawNorm ν 2 x := by
         rw [div_eq_mul_inv]; ring
 
 /-- The test behind the lower estimate in `familyBound_smulRight_image_closedBall`: the inputs
 `‖wᵢ‖ • x₀` and the operators `l.smulRight (‖wᵢ‖⁻¹ • wᵢ)` produce the outputs `l x₀ • wᵢ`. -/
 private theorem enorm_apply_mul_lawNorm_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
     {l : StrongDual 𝕜 X}
-    (hF : familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) ≠ ∞)
+    (hF : familyBound ν p 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) ≠ ∞)
     (x₀ : X) {n : ℕ} (w : Fin n → Y) :
-    ‖l x₀‖ₑ * lawNorm ν 2 w ≤ familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) *
+    ‖l x₀‖ₑ * lawNorm ν p w ≤ familyBound ν p 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) *
       eLpNorm id 2 ν * ‖x₀‖ₑ * ENNReal.ofReal ‖WithLp.toLp 2 w‖ := by
   let y : Fin n → Y := fun i ↦ ((‖w i‖ : 𝕜))⁻¹ • w i
   have hy (i : Fin n) : y i ∈ Metric.closedBall (0 : Y) 1 := by
@@ -207,27 +210,28 @@ private theorem enorm_apply_mul_lawNorm_le (hν : MemLp id 2 ν) (h0 : ∫ z, z 
     _ = _ := by ring
 
 /-- **Rank-one test for type.** For a centered law with finite second moment, the rank-one
-operators `l.smulRight y` with a fixed functional `l` and `‖y‖ ≤ 1` have second-moment family
-bound `‖l‖ₑ * tau Y ν 2 2 / eLpNorm id 2 ν`. When the second moment vanishes both sides are zero.
+operators `l.smulRight y` with a fixed functional `l` and `‖y‖ ≤ 1` have family bound with
+output moment `p` and input moment two equal to `‖l‖ₑ * tau Y ν 2 p / eLpNorm id 2 ν`.
+When the second moment vanishes both sides are zero.
 For uniform signs or phases and standard Gaussians the second moment is one, so a unit functional
-gives exactly the type-two constant of `Y`. -/
+gives exactly the type-two constant of `Y` at moment `p`. -/
 theorem familyBound_smulRight_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
     (l : StrongDual 𝕜 X) :
-    familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) =
-      ‖l‖ₑ * TypeCotype.tau Y ν 2 2 / eLpNorm id 2 ν := by
+    familyBound ν p 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) =
+      ‖l‖ₑ * TypeCotype.tau Y ν 2 p / eLpNorm id 2 ν := by
   rcases eq_or_ne (eLpNorm id 2 ν) 0 with hσ | hσ
   · -- A law with zero second moment is a.e. zero, so every random norm and both sides vanish.
     have hz : ∀ᵐ z ∂ν, z = 0 := (eLpNorm_eq_zero_iff two_ne_zero).1 hσ
-    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν 2 w = 0 := by
+    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν p w = 0 := by
       rw [lawNorm_def, eLpNorm_congr_ae (g := 0) ?_, eLpNorm_zero]
       filter_upwards [Measure.ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hz)] with z hz
       simp [hz]
-    have ht : TypeCotype.tau Y ν 2 2 = 0 :=
+    have ht : TypeCotype.tau Y ν 2 p = 0 :=
       nonpos_iff_eq_zero.1 <| TypeCotype.tau_le_iff.2 fun n w ↦ by simp [hw]
     rw [ht, mul_zero, ENNReal.zero_div]
     exact nonpos_iff_eq_zero.1 <| familyBound_le_of_forall fun k T _ x ↦ by simp [hw]
   refine le_antisymm (familyBound_smulRight_image_closedBall_le hν h0 hσ l) ?_
-  set F := familyBound ν 2 2 (l.smulRight '' Metric.closedBall (0 : Y) 1)
+  set F := familyBound ν p 2 (l.smulRight '' Metric.closedBall (0 : Y) 1)
   rcases eq_or_ne F ∞ with hF | hF
   · rw [hF]
     exact le_top
@@ -237,14 +241,24 @@ theorem familyBound_smulRight_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z
   -- Bound `tau` by testing each tuple `w`, after taking the supremum over `x₀` in the test.
   rw [mul_comm, ← ENNReal.le_div_iff_mul_le (.inl hl0) (.inl eNorm_ne_top)]
   refine TypeCotype.tau_le_iff.2 fun n w ↦ ?_
-  rcases eq_or_ne (lawNorm ν 2 w) 0 with hw | hw
+  rcases eq_or_ne (lawNorm ν p w) 0 with hw | hw
   · simp [hw]
-  have hwt : lawNorm ν 2 w ≠ ∞ := hν.lawNorm_ne_top w
+  have hwt : lawNorm ν p w ≠ ∞ := by
+    obtain ⟨x₀, hx₀⟩ : ∃ x₀, l x₀ ≠ 0 := by
+      by_contra! h
+      have hl : l = 0 := by ext x; exact h x
+      exact hl0 (by rw [← ofReal_norm, hl, norm_zero, ENNReal.ofReal_zero])
+    have h := enorm_apply_mul_lawNorm_le hν h0 hF x₀ w
+    have hfin : F * eLpNorm id 2 ν * ‖x₀‖ₑ * ENNReal.ofReal ‖WithLp.toLp 2 w‖ ≠ ∞ := by
+      finiteness
+    intro hwtop
+    rw [hwtop, ENNReal.mul_top (eNorm_ne_zero.2 hx₀)] at h
+    exact hfin (top_le_iff.1 h)
   have hlw : ‖l‖ₑ ≤
-      F * eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 w‖ / lawNorm ν 2 w := by
+      F * eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 w‖ / lawNorm ν p w := by
     refine l.opENorm_le_bound fun x₀ ↦ ?_
-    rw [show F * eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 w‖ / lawNorm ν 2 w * ‖x₀‖ₑ =
-        F * eLpNorm id 2 ν * ‖x₀‖ₑ * ENNReal.ofReal ‖WithLp.toLp 2 w‖ / lawNorm ν 2 w by
+    rw [show F * eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 w‖ / lawNorm ν p w * ‖x₀‖ₑ =
+        F * eLpNorm id 2 ν * ‖x₀‖ₑ * ENNReal.ofReal ‖WithLp.toLp 2 w‖ / lawNorm ν p w by
           rw [div_eq_mul_inv, div_eq_mul_inv]; ring,
       ENNReal.le_div_iff_mul_le (.inl hw) (.inl hwt)]
     exact enorm_apply_mul_lawNorm_le hν h0 hF x₀ w
@@ -256,13 +270,14 @@ theorem familyBound_smulRight_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z
   exact hlw
 
 /-- **Rank-one test for cotype.** For a centered law with finite second moment, the rank-one
-operators `f.smulRight y` with a fixed output vector `y` and `‖f‖ ≤ 1` have second-moment family
-bound `‖y‖ₑ * eLpNorm id 2 ν * cot X ν 2 2`. For uniform signs or phases and standard Gaussians
-the second moment is one, so a unit vector gives exactly the cotype-two constant of `X`. -/
+operators `f.smulRight y` with a fixed output vector `y` and `‖f‖ ≤ 1` have family bound with
+output moment two and input moment `q` equal to `‖y‖ₑ * eLpNorm id 2 ν * cot X ν 2 q`.
+For uniform signs or phases and standard Gaussians the second moment is one, so a unit vector
+gives exactly the cotype-two constant of `X` at moment `q`. -/
 theorem familyBound_smulRight_const_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
     (y : Y) :
-    familyBound ν 2 2 ((fun f : StrongDual 𝕜 X ↦ f.smulRight y) '' Metric.closedBall 0 1) =
-      ‖y‖ₑ * eLpNorm id 2 ν * TypeCotype.cot X ν 2 2 := by
+    familyBound ν 2 q ((fun f : StrongDual 𝕜 X ↦ f.smulRight y) '' Metric.closedBall 0 1) =
+      ‖y‖ₑ * eLpNorm id 2 ν * TypeCotype.cot X ν 2 q := by
   have hout {n : ℕ} (a : Fin n → 𝕜) : lawNorm ν 2 (fun i ↦ a i • y) =
       eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 a‖ * ‖y‖ₑ := by
     rw [lawNorm_smul_const, lawNorm_two_eq hν h0]
@@ -278,10 +293,10 @@ theorem familyBound_smulRight_const_image_closedBall (hν : MemLp id 2 ν) (h0 :
       simpa using ((f i).le_opNorm (x i)).trans
         (mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 (hf i)))
     calc eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ f i (x i))‖ * ‖y‖ₑ /
-          lawNorm ν 2 x
-        ≤ eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 x‖ * ‖y‖ₑ / lawNorm ν 2 x := by
+          lawNorm ν q x
+        ≤ eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 x‖ * ‖y‖ₑ / lawNorm ν q x := by
           gcongr
-      _ = ‖y‖ₑ * eLpNorm id 2 ν * (ENNReal.ofReal ‖WithLp.toLp 2 x‖ / lawNorm ν 2 x) := by
+      _ = ‖y‖ₑ * eLpNorm id 2 ν * (ENNReal.ofReal ‖WithLp.toLp 2 x‖ / lawNorm ν q x) := by
           rw [div_eq_mul_inv, div_eq_mul_inv]; ring
       _ ≤ _ := by
           gcongr
