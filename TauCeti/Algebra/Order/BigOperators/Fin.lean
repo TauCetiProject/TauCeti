@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Order.Interval.Set.ProjIcc
 import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -300,18 +301,20 @@ theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder 
     rintro ⟨h₁, h₂⟩
     exact (h₁.trans (k.castSucc_le_succ.trans h₂)).not_gt hij
   -- Clamp the index between `i` and `j`: the differences that remain telescope to `g j - g i`.
-  let c : Fin (m + 1) → R := fun k ↦ g (max i (min j k))
-  have hc : Monotone c := fun k l hkl ↦ hg (by gcongr)
+  let c : Fin (m + 1) → R := Set.IccExtend hij (fun k ↦ g k.val)
+  have hc : Monotone c := Monotone.IccExtend hij (fun _ _ h ↦ hg h)
   have htel : ∑ k : Fin m, (c k.succ - c k.castSucc) = g j - g i := by
     rw [Fin.sum_univ_succ_sub_castSucc]
-    simp [c, Fin.le_last, hij]
+    unfold c
+    rw [Set.IccExtend_of_right_le hij _ (Fin.le_last _),
+      Set.IccExtend_of_le_left hij _ (Fin.zero_le _)]
   calc
     _ ≤ ∑ k : Fin m, (c k.succ - c k.castSucc) ^ 2 := by
       refine sum_le_sum fun k _ ↦ ?_
       split_ifs with h
-      · have h₁ : max i (min j k.succ) = k.succ := by grind
-        have h₂ : max i (min j k.castSucc) = k.castSucc := by grind
-        simp only [c, h₁, h₂, le_refl]
+      · unfold c
+        rw [Set.IccExtend_of_mem hij _ (Set.mem_Icc.mpr ⟨h.1.trans k.castSucc_le_succ, h.2⟩),
+          Set.IccExtend_of_mem hij _ (Set.mem_Icc.mpr ⟨h.1, k.castSucc_le_succ.trans h.2⟩)]
       · exact pow_nonneg (sub_nonneg.2 (hc k.castSucc_le_succ)) 2
     _ ≤ (∑ k : Fin m, (c k.succ - c k.castSucc)) ^ 2 :=
       sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hc k.castSucc_le_succ)

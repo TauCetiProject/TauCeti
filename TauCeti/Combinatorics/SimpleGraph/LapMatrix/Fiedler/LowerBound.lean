@@ -9,15 +9,14 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.DiscreteWirtinger
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Fiedler's lower bound for the algebraic connectivity
@@ -121,12 +120,9 @@ theorem two_mul_edgeConnectivity_mul_le_algebraicConnectivity :
   let σ : Fin (m + 1) ≃ V := (Tuple.sort (x ∘ e)).trans e
   have hσ : Monotone (x ∘ σ) := Tuple.monotone_sort (x ∘ e)
   have hsum : ∑ k, (x ∘ σ) k = 0 := (Equiv.sum_comp σ x).trans hx
-  have hsq : ∑ k, (x ∘ σ) k ^ 2 = x ⬝ᵥ x := by
-    simpa only [Function.comp_apply, dotProduct, sq] using Equiv.sum_comp σ fun v ↦ x v * x v
-  have hpos : 0 < x ⬝ᵥ x := by simpa using dotProduct_star_self_pos_iff.mpr hx0
   have hW := TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub hsum
-  rw [hsq] at hW
-  refine le_of_mul_le_mul_right ?_ hpos
+  rw [← dotProduct_self_eq_sum_sq, comp_equiv_dotProduct_comp_equiv] at hW
+  refine le_of_mul_le_mul_right ?_ (dotProduct_self_pos_iff.mpr hx0)
   calc
     _ = G.edgeConnectivity.toNat * (2 * (1 - cos (π / (m + 1))) * (x ⬝ᵥ x)) := by
       rw [hm]; push_cast; ring

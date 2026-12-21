@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The discrete Wirtinger inequality
@@ -41,12 +41,10 @@ theorem TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub {m : ℕ} {x : Fin 
       ∑ k : Fin m, (x k.succ - x k.castSucc) ^ 2 := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp_all
-  have hsq : ∑ k, x k ^ 2 = x ⬝ᵥ x := by simp only [dotProduct, sq]
-  have hxx : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_star_self_nonneg x
-  rw [hsq, ← SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph]
+  rw [← dotProduct_self_eq_sum_sq, ← SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph]
   refine le_trans ?_
     ((SimpleGraph.pathGraph (m + 1)).algebraicConnectivity_mul_dotProduct_self_le hx)
-  gcongr
+  refine mul_le_mul_of_nonneg_right ?_ (dotProduct_self_nonneg x)
   rw [SimpleGraph.algebraicConnectivity_pathGraph (by omega)]
   push_cast
   linarith
