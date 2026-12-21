@@ -85,9 +85,8 @@ theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevSeminorm
   congr 1
   refine tsum_congr fun k ↦ ?_
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (abs_nonneg _),
-    ENNReal.ofReal_pow (norm_nonneg _), ← Complex.norm_intCast, ofReal_norm, ofReal_norm]
-  simp [eNorm_eq_nnNorm]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ← Complex.norm_intCast,
+    ofReal_norm, eNorm_eq_nnNorm]
 
 /-- The periodic Sobolev norm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
@@ -96,10 +95,8 @@ theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevNorm
   congr 1
   refine tsum_congr fun k ↦ ?_
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add zero_le_one (by positivity),
-    ENNReal.ofReal_one, ENNReal.ofReal_pow (abs_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
-    ← Complex.norm_intCast, ofReal_norm, ofReal_norm]
-  simp [eNorm_eq_nnNorm]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_one,
+    ENNReal.ofReal_pow, ← Complex.norm_intCast, ofReal_norm, eNorm_eq_nnNorm]
 
 /-- **The seminorm on the physical side.** For a `2π`-periodic `u` of class `C^m`,
 `|u|_m² = (2π)⁻¹ ∫₀^{2π} |u⁽ᵐ⁾|²`. -/

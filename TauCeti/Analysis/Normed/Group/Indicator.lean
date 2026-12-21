@@ -60,9 +60,7 @@ theorem Set.PairwiseDisjoint.norm_sum_indicator_le {ι α E : Type*} [Seminormed
     ‖∑ i ∈ s, (A i).indicator (f i) x‖ ≤ C := by
   by_cases hx : ∃ i ∈ s, x ∈ A i
   · obtain ⟨i, hi, hxi⟩ := hx
-    rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦
-      Set.indicator_of_notMem (Set.disjoint_left.1 (hd hi hj hji.symm) hxi) _,
-      Set.indicator_of_mem hxi]
+    rw [Finset.sum_indicator_apply_of_mem hd hi hxi f]
     exact hf i hi hxi
   · rw [Finset.sum_eq_zero fun i hi ↦ Set.indicator_of_notMem (fun hxi ↦ hx ⟨i, hi, hxi⟩) _,
       norm_zero]
