@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.IndependentSeries.ChaosMoments.Complex
 public import TauCeti.Probability.Moments.ExpSquare
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Exponential square integrability of unit series
@@ -83,19 +82,15 @@ theorem integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_
       fun ω ↦ ∑ i ∈ Finset.Ico n m, a i ω • x i := by
     ext ω
     exact partialSum_sub_partialSum _ hnm ω
-  have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i ∈ Finset.Ico n m, a i ω • x i) r μ =
-      ν.lawNorm r (fun i : Finset.Ico n m ↦ x i) := by
-    simpa only [← Finset.sum_coe_sort (Finset.Ico n m), Finset.restrict_def] using
-      (hi.restrict (Finset.Ico n m)).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) r
-        (fun i : Finset.Ico n m ↦ x i)
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   have hexp : ENNReal.ofReal (2 * k) = 2 * k := by
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast]
-  have hbound := (hb (2 * k) hk').eLpNorm_sum_smul_le (fun i : Finset.Ico n m ↦ x i)
+  have hbound :=
+    hi.eLpNorm_finsetSum_smul_le_of_momentBound ha (hb (2 * k) hk') x (Finset.Ico n m)
   rw [hexp, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal] at hbound
-  rw [heq, he, he, Measure.lawNorm_def, Measure.lawNorm_def]
+  rw [heq]
   exact hbound
 
 end MomentBound

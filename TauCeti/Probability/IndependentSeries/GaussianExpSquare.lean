@@ -136,8 +136,9 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   have h := eLpNorm_sub_partialSum_le_sqrt_mul_of_hasLaw_gaussianReal hi hg x hr hS one_lt_two hk' n
-  rwa [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
-    show (2 : ℝ) - 1 = 1 by norm_num, div_one, ← one_mul (ENNReal.ofReal _), ← ENNReal.coe_one] at h
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
+    show (2 : ℝ) - 1 = 1 by norm_num, div_one] at h
+  simpa only [ENNReal.coe_one, one_mul] using h
 
 end Tail
 
