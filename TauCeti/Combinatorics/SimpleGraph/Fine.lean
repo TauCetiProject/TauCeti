@@ -79,6 +79,7 @@ theorem isFine_of_locallyFinite (G : SimpleGraph V) [LocallyFinite G] : G.IsFine
 
 /-- The complete graph on an infinite vertex type is not fine: each edge lies in infinitely
 many triangles. -/
+@[simp]
 theorem not_isFine_top [Infinite V] : ¬ (⊤ : SimpleGraph V).IsFine := by
   classical
   let u : V := Classical.choice inferInstance
@@ -86,26 +87,21 @@ theorem not_isFine_top [Infinite V] : ¬ (⊤ : SimpleGraph V).IsFine := by
   let G : SimpleGraph V := ⊤
   have huv : G.Adj u v := (top_adj u v).mpr hv.symm
   intro hG
-  let S : Set V := ({u, v} : Set V)ᶜ
-  have hS : S.Infinite := ((Set.finite_singleton v).insert u).infinite_compl
-  have hw (w : S) : (w : V) ≠ u ∧ (w : V) ≠ v := by
-    have h := w.property
-    change (w : V) ∉ ({u, v} : Set V) at h
-    rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at h
-    exact h
-  let p (w : S) : G.Walk v u :=
-    .cons ((top_adj v (w : V)).mpr (hw w).2.symm)
-      (.cons ((top_adj (w : V) u).mpr (hw w).1) .nil)
-  have hp (w : S) : (p w).length = 2 ∧ (Walk.cons huv (p w)).IsCycle := by
-    refine ⟨rfl, Walk.isCycle_iff_isPath_tail_and_le_length.mpr ⟨?_, by simp [p]⟩⟩
-    simp [p, Walk.isPath_def, hv, (hw w).1, (hw w).2.symm]
-  have hinj : Function.Injective p := by
-    intro a b hab
-    apply Subtype.ext
-    simpa [p] using congrArg (fun q : G.Walk v u ↦ q.getVert 1) hab
-  let _ : Infinite S := hS.to_subtype
-  have hfin := hG.finite_cycleTails huv 2
-  exact (Set.infinite_univ : (Set.univ : Set S).Infinite).not_finite
-    (Set.Finite.of_injOn (f := p) (fun w _ ↦ hp w) hinj.injOn hfin)
+  have hS : (G.commonNeighbors v u).Infinite := by
+    simpa only [G, commonNeighbors_top_eq, Set.compl_eq_univ_sdiff] using
+      ((Set.finite_singleton u).insert v).infinite_compl
+  let _ : Infinite (G.commonNeighbors v u) := hS.to_subtype
+  let e := G.walkLengthTwoEquivCommonNeighbors v u
+  refine (Set.infinite_of_injective_forall_mem
+    (f := fun w ↦ (e.symm w).val) (Subtype.val_injective.comp e.symm.injective) ?_).not_finite
+      (hG.finite_cycleTails huv 2)
+  intro w
+  have hw := (mem_commonNeighbors G).mp w.property
+  have hvw : v ≠ (w : V) := (top_adj v w).mp hw.1
+  have huw : u ≠ (w : V) := (top_adj u w).mp hw.2
+  refine ⟨(e.symm w).property, ?_⟩
+  have he : (e.symm w).val = hw.1.toWalk.concat hw.2.symm := rfl
+  rw [he, Walk.concat_eq_append, Adj.toWalk, Walk.cons_nil_append]
+  simp [Walk.isCycle_iff_isPath_tail_and_le_length, Walk.isPath_def, hv, hvw, huw.symm]
 
 end SimpleGraph
