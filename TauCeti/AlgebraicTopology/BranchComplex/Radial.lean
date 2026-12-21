@@ -196,6 +196,13 @@ theorem posHomeomorph_symm_smul_toConeComplex (q : B.DualComplex) {r : ℝ≥0}
   apply Subtype.ext
   rw [posHomeomorph_apply]
 
+/-- The inverse radial homeomorphism sends a unit-weight point to radius one. -/
+@[simp]
+theorem posHomeomorph_symm_toConeComplex (q : B.DualComplex) (h : q.toConeComplex.totalWeight ≠ 0) :
+    (posHomeomorph B).symm ⟨q.toConeComplex, h⟩ = (q, ⟨1, Set.mem_Ioi.mpr one_pos⟩) := by
+  simpa only [one_smul] using
+    posHomeomorph_symm_smul_toConeComplex q (r := 1) (by simpa only [one_smul] using h)
+
 /-- The radial coordinate recovers the sum of the weights. -/
 @[simp]
 theorem posHomeomorph_symm_snd (x : {x : B.ConeComplex // x.totalWeight ≠ 0}) :
