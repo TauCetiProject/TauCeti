@@ -16,9 +16,9 @@ A thick tensor ideal is a triangulated class of objects closed under retracts an
 left tensoring by arbitrary objects. Intersections of thick tensor ideals are thick tensor
 ideals, so any class of objects generates a smallest one. The unit generates the whole
 category and the zero objects form the smallest thick tensor ideal when tensoring preserves
-zero objects. Inverse images along monoidal triangle functors preserve thick tensor ideals. In particular,
-`CategoryTheory.Functor.kernel` is a thick tensor ideal when left tensoring in the target
-preserves zero morphisms.
+zero objects. Inverse images along monoidal triangle functors preserve thick tensor ideals.
+In particular, `CategoryTheory.Functor.kernel` is a thick tensor ideal when left tensoring
+in the target preserves zero morphisms.
 
 ## References
 
@@ -135,7 +135,8 @@ section Zero
 variable [∀ X : C, (tensorLeft X).PreservesZeroMorphisms]
 
 /-- Zero objects form a thick tensor ideal when each left tensoring functor preserves zero
-morphisms. -/
+morphisms. This restriction matters: for the biproduct monoidal structure in a nonzero
+triangulated category, tensoring a zero object by a nonzero object gives a nonzero object. -/
 instance : IsThickTensorIdeal (IsZero (C := C)) where
   prop_tensor X _ _ hY := (tensorLeft X).map_isZero hY
 
