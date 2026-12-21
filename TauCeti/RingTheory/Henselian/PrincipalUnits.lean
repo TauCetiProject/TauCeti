@@ -70,8 +70,9 @@ namespace ContinuousMonoidHom
 
 variable {G : Type*} [Monoid G] [TopologicalSpace G] [HenselianRing R I]
 
-/-- A continuous principal-unit character has a unique continuous principal-unit
-`n`-th root when `n` is a unit. The source monoid need not be profinite. -/
+/-- For a Henselian pair `(R, I)` with `R` linearly topologised, every continuous principal-unit
+character has a unique continuous principal-unit `n`-th root when `n` is a unit in `R`.
+The source monoid need not be profinite. -/
 theorem existsUnique_pow_eq_of_mem_principalUnitGroup (χ : G →ₜ* Rˣ)
     (hn : IsUnit (n : R)) (hχ : ∀ g, χ g ∈ I.principalUnitGroup) :
     ∃! μ : G →ₜ* Rˣ, (∀ g, μ g ∈ I.principalUnitGroup) ∧ ∀ g, μ g ^ n = χ g := by

@@ -69,8 +69,9 @@ theorem iInf {ι : Sort*} {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 end IsLinearTopology
 
-/-- On functions congruent to one, continuity of a power with unit exponent
-implies continuity of the function itself in a linear topology. -/
+/-- Let `f` take values in a linearly topologised ring `R` and be congruent to one modulo
+an ideal contained in the Jacobson radical. If `n` is a unit in `R` and the `n`-th power of
+`f` is continuous, then `f` is continuous. -/
 theorem IsLinearTopology.continuous_of_continuous_pow_of_sub_one_mem
     {X : Type*} [TopologicalSpace X]
     {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalAddGroup R]

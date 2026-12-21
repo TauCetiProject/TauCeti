@@ -345,7 +345,8 @@ namespace Ideal
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {n : ℕ}
 
-/-- Raising principal units to a unit exponent is injective even without Henselianity. -/
+/-- For an ideal contained in the Jacobson radical, raising principal units to the
+`n`-th power is injective when `n` is a unit in `R`. No Henselian hypothesis is needed. -/
 theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUnit (n : R)) :
     Function.Injective (fun u : I.principalUnitGroup ↦ u ^ n) := by
   intro u v huv
