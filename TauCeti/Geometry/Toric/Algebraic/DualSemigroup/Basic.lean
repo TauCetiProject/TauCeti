@@ -324,29 +324,35 @@ def rayShift (σ : PointedCone ℝ V) (he : e v = 1) :
   map_zero' := Subtype.ext (map_zero (characterProjection v e))
   map_add' a b := Subtype.ext (map_add (characterProjection v e) a.val b.val)
 
+@[simp] theorem rayShift_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
+    (rayShift hi σ he a).val = characterProjection v e a.val := (rfl)
+
 @[simp↓] theorem rayShift_val_apply_self (σ : PointedCone ℝ V) (he : e v = 1)
     (a : dualSemigroup hi σ) :
     (rayShift hi σ he a).val v = 0 :=
   characterProjection_apply_self he a.val
 
 
-@[simp] theorem posShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
+theorem rayShift_rayCone_val (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
     (rayShift hi (rayCone i v) he a).val = a.val - (a.val v).toNat • e :=
   characterProjection_of_nonneg e a.val ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
 
-@[simp] theorem negShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+theorem rayShift_rayCone_neg_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
     (rayShift hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
   characterProjection_of_nonpos e a.val ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
 
-theorem negShift_val_add_nsmul_neg (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+theorem rayShift_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
+    (a : dualSemigroup hi (rayCone i (-v))) :
     (rayShift hi (rayCone i (-v)) he a).val + (-a.val v).toNat • (-e) = a.val := by
-  simp [negShift_val]
+  rw [rayShift_rayCone_neg_val]
+  simp
 
-theorem posShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
+theorem rayShift_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
     (ha : a.val v = 0) : rayShift hi (rayCone i v) he a = a :=
   Subtype.ext (characterProjection_eq_self e ha)
 
-theorem negShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i (-v))}
+theorem rayShift_rayCone_neg_val_of_eq_zero (he : e v = 1)
+    {a : dualSemigroup hi (rayCone i (-v))}
     (ha : a.val v = 0) : (rayShift hi (rayCone i (-v)) he a).val = a.val :=
   characterProjection_eq_self e ha
 

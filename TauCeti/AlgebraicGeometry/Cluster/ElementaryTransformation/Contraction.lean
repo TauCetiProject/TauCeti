@@ -136,7 +136,7 @@ noncomputable def contractionChartHRingHom :
   have hb := binomial_def R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩
   conv_lhs => arg 2; rw [hb]
   conv_rhs => arg 2; rw [hb]
-  rw [map_add, map_one, contractionChartHRingHom_single, posShift_eq_of_zero hi he hmv]
+  rw [map_add, map_one, contractionChartHRingHom_single, rayShift_rayCone_of_eq_zero hi he hmv]
   simp only [hmv, Int.toNat_zero, pow_zero, mul_one, map_add, map_one,
     ← algebraMap.smul, AddMonoidAlgebra.smul_single']
 
@@ -175,7 +175,8 @@ noncomputable def contractionChartXRingHom :
       ⟨m, mem_dualSemigroup_oppositeRays_of_eval_eq_zero hi hv
         (rayCone_neg_mem_oppositeRays hi hv) hmv⟩ =
       ⟨m, mem_dualSemigroup_oppositeRays_of_eval_eq_zero hi hv
-        (rayCone_mem_oppositeRays hi hv) hmv⟩ := Subtype.ext (negShift_eq_of_zero hi he hmv)
+        (rayCone_mem_oppositeRays hi hv) hmv⟩ :=
+    Subtype.ext (rayShift_rayCone_neg_val_of_eq_zero hi he hmv)
   have hb₁ := binomial_def R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩
   have hb₂ := binomial_def R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩
   rw [hb₁, hb₂, map_add, map_one, contractionChartXRingHom_single,
@@ -286,7 +287,7 @@ private theorem shifts_eq_of_common (a : N →+ ℤ) (ha : a v = 0) :
     let y : dualSemigroup hi (rayCone i (-v)) :=
       ⟨a, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha.le⟩
     rayShift hi (rayCone i v) he x = x ∧ rayShift hi (rayCone i (-v)) he y = x :=
-  ⟨posShift_eq_of_zero hi he ha, Subtype.ext (negShift_eq_of_zero hi he ha)⟩
+  ⟨rayShift_rayCone_of_eq_zero hi he ha, Subtype.ext (rayShift_rayCone_neg_val_of_eq_zero hi he ha)⟩
 
 private theorem contraction_compat_01 :
     pullback.fst (chartH R hi hv m hmv c e he) (chartX R hi hv m hmv c e he) ≫
@@ -348,7 +349,7 @@ private theorem contraction_compat_02 :
         AlgHom.commutes, AlgHom.commutes,
         hscalar r])
     (fun a₀ ha₀ ↦ by
-      have hpos := posShift_eq_of_zero hi he
+      have hpos := rayShift_rayCone_of_eq_zero hi he
         (a := ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩) ha₀
       rw [specHomRingHom_comp_SpecMap_algHom, specHomRingHom_comp_SpecMap_algHom,
         contractionChartHRingHom_single, contractionChartNegRingHom_single, one_smul, one_smul,
@@ -403,7 +404,7 @@ private theorem contraction_compat_12 :
   congr 3
   apply Subtype.ext
   simp only [AddSubmonoid.coe_add, AddSubmonoid.coe_inclusion]
-  exact negShift_val_add_nsmul_neg hi he a
+  exact rayShift_rayCone_neg_val_add_nsmul_neg hi he a
 
 /-- The **contraction morphism** `Bl_Z P ⟶ P`, glued on `elemTransCover` from the three chart
 homomorphisms `contractionChartHRingHom`, `contractionChartXRingHom`, and
