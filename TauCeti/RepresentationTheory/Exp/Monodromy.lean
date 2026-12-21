@@ -23,9 +23,10 @@ inertia, has exponential monodromy for the tame character. This file does not us
 theorem.
 
 If `τ` takes a unit as value on each open subgroup, then the operator `N` is natural: a linear map
-which intertwines two representations intertwines the operators. This holds also along a
-homomorphism of groups that scales `τ`. Uniqueness of `N` and the conjugation relation with a
-Frobenius element are special cases.
+which intertwines two representations intertwines the operators. Along a continuous homomorphism
+of groups `φ : W →* W'` with `τ' ∘ φ = c • τ` on enough elements, a linear map `f` that intertwines
+`ρ` with `ρ' ∘ φ` satisfies `f ∘ N = (c • N') ∘ f`. Uniqueness of `N` and the conjugation relation
+with a Frobenius element are special cases.
 
 ## Main definitions
 
@@ -33,7 +34,8 @@ Frobenius element are special cases.
 
 ## Main results
 
-* `Representation.HasExpMonodromy.comp_eq_smul_comp`: naturality along a homomorphism of groups.
+* `Representation.HasExpMonodromy.comp_eq_smul_comp`: naturality along a continuous homomorphism
+  of groups that scales `τ` by `c`; the operator `N` goes to `c • N'`.
 * `Representation.HasExpMonodromy.comp_eq_comp`: naturality for one group.
 * `Representation.HasExpMonodromy.unique`: uniqueness of the monodromy.
 * `Representation.HasExpMonodromy.mul_eq_smul_mul`: the conjugation relation with a Frobenius
