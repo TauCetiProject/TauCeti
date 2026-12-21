@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Basic
 import Mathlib.Data.Nat.Factorization.Induction
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
