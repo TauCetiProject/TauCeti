@@ -77,6 +77,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
 * `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
   constant on a finite set `s` with probability at most `card α · (card α)⁻¹ ^ #s`.
+  For a finite index type, `MeasureTheory.Measure.infinitePi_eq_pi` turns these two statements
+  into statements about the finite product `MeasureTheory.Measure.pi`.
 -/
 
 public section
