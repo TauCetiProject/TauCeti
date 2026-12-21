@@ -56,6 +56,8 @@ polynomial be irreducible.
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
+* `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r ≥ 2`
+  does not lie in the base field.
 * `TauCeti.FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq`: for such an element `x`
   with `r ≥ 2`, every translate `x + c` by the base field is a power of `x`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
@@ -482,6 +484,17 @@ theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
       (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
         (minpoly.coeff_zero_ne_zero hint hx0))
   exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
+
+/-- Over a finite field with `q` elements, an element of order `q ^ r - 1` with `r ≥ 2` in an
+algebra that is a domain does not lie in the base field: its minimal polynomial has degree
+`r ≠ 1`. -/
+theorem notMem_range_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [Ring L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) :
+    x ∉ Set.range (algebraMap K L) := fun h => by
+  have hdeg := (isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by omega) hx).2
+  rw [minpoly.natDegree_eq_one_iff.2 (RingHom.mem_range.2 h)] at hdeg
+  omega
 
 /-- Over a finite field with `q` elements, let `x` have order `q ^ r - 1` with `r ≥ 2` in a
 commutative domain. Then every translate `x + c` by an element `c` of the base field is a power

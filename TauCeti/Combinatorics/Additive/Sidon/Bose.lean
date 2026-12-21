@@ -108,21 +108,12 @@ private theorem bose_order_pos [Finite k] : 0 < n :=
 
 private theorem bose_neZero [Finite k] : NeZero n := ⟨bose_order_pos.ne'⟩
 
-/-- An element of order `q² - 1` is not in the base field: its minimal polynomial has degree
-two. -/
-private theorem bose_not_mem_range [Finite k] (hθ : orderOf θ = n) :
-    θ ∉ Set.range (algebraMap k L) := fun h => by
-  have hdeg :=
-    (FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 2) hθ).2
-  rw [minpoly.natDegree_eq_one_iff.2 (RingHom.mem_range.2 h)] at hdeg
-  exact absurd hdeg (by decide)
-
 /-- Since `θ` lies outside the base field, `1` and `θ` are linearly independent over it. -/
 private theorem bose_eq_zero_of_mul_add [Finite k] (hθ : orderOf θ = n) {a b : k}
     (h : algebraMap k L a * θ + algebraMap k L b = 0) : a = 0 ∧ b = 0 := by
   have ha : a = 0 := by
     by_contra ha
-    refine bose_not_mem_range hθ ⟨-(a⁻¹ * b), ?_⟩
+    refine FiniteField.notMem_range_algebraMap_of_orderOf_eq one_lt_two hθ ⟨-(a⁻¹ * b), ?_⟩
     have hinv : algebraMap k L a⁻¹ * algebraMap k L a = 1 := by
       rw [← map_mul, inv_mul_cancel₀ ha, map_one]
     rw [map_neg, map_mul]
