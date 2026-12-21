@@ -74,6 +74,27 @@ def evalAnnulusCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
   simp only [evalAnnulusCLM, ContinuousLinearMap.comp_apply, lp.tsumCLM_apply,
     evalAnnulusMapCLM_apply, evalAnnulus_def]
 
+/-- Laurent evaluation on the annulus preserves addition of sequences. -/
+theorem evalAnnulus_add {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹)
+    (x y : SeqSpace ι) :
+    evalAnnulus ρ' (x + y) z = evalAnnulus ρ' x z + evalAnnulus ρ' y z := by
+  simpa only [evalAnnulusCLM_apply] using map_add (evalAnnulusCLM hρ' hz) x y
+
+/-- Laurent evaluation on the annulus preserves scalar multiplication of sequences. -/
+theorem evalAnnulus_smul {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹)
+    (c : ℂ) (x : SeqSpace ι) :
+    evalAnnulus ρ' (c • x) z = c • evalAnnulus ρ' x z := by
+  simpa only [evalAnnulusCLM_apply] using map_smul (evalAnnulusCLM hρ' hz) c x
+
+/-- Laurent evaluation on the annulus commutes with finite sums of sequences. -/
+theorem evalAnnulus_sum {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹)
+    {κ : Type*} (s : Finset κ) (x : κ → SeqSpace ι) :
+    evalAnnulus ρ' (∑ k ∈ s, x k) z = ∑ k ∈ s, evalAnnulus ρ' (x k) z := by
+  simpa only [evalAnnulusCLM_apply] using map_sum (evalAnnulusCLM hρ' hz) x s
+
 /-- Evaluation of a sequence supported at one degree is its corresponding weighted monomial. -/
 @[simp] theorem evalAnnulus_single (ρ' : ℝ) (k : ℤ) (v : ι → ℂ) (z : ℂ) :
     evalAnnulus ρ' (lp.single (E := fun _ : ℤ ↦ ι → ℂ) 1 k v) z =
@@ -97,6 +118,31 @@ theorem hasLaurentSeriesOnAnnulus_evalAnnulus {ρ' : ℝ} (hρ' : 1 < ρ') (x : 
   hasSum {z} hz := by
     simpa only [sub_zero, evalAnnulus] using
       (summable_zpow_smul_unweight hρ' x hz).hasSum
+
+/-- Evaluating the nonnegative degrees gives the nonnegative Laurent part. -/
+theorem evalAnnulus_posProj {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
+    evalAnnulus ρ' (lp.filterCLM (𝕜 := ℂ) (0 ≤ ·) x) z =
+      laurentPosPart (unweight ρ' (lp.filterCLM (𝕜 := ℂ) (0 ≤ ·) x)) 0 z := by
+  exact (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' _).eqOn_laurentPosPart_of_neg_eq_zero
+    (fun n ↦ by rw [unweight, lp.filterCLM_apply, ite_eq_right (by omega), smul_zero]) hz
+
+/-- Evaluating the negative degrees gives the power series in the reciprocal variable. -/
+theorem evalAnnulus_negProj {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
+    evalAnnulus ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x) z =
+      ∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x) (-((n : ℤ) + 1)) := by
+  have hs := (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x))
+    |>.eq_laurentPosPart_add_laurentNegPart hz
+  have hpos : laurentPosPart (unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x)) 0 z = 0 := by
+    rw [laurentPosPart_def]
+    exact (tsum_congr fun n ↦ by
+      rw [unweight, lp.filterCLM_apply, ite_eq_right (by omega), smul_zero, smul_zero]).trans
+      tsum_zero
+  rw [hs, hpos, zero_add, laurentNegPart_def]
+  exact tsum_congr fun n ↦ by
+    rw [sub_zero, inv_pow, ← _root_.zpow_natCast z (n + 1), ← _root_.zpow_neg,
+      show -((n + 1 : ℕ) : ℤ) = -((n : ℤ) + 1) by omega]
 
 private theorem evalAnnulus_coord {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (i : ι) :
