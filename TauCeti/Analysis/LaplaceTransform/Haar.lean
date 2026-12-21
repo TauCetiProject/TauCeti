@@ -83,8 +83,8 @@ theorem _root_.MeasureTheory.LocallyIntegrable.sub_eq_integral_of_tendsto_invers
     (hF.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
   have hQi : IntervalIntegrable (fun y : ℝ ↦ Q (c + y * I)) volume (-η) η := by
     simpa only [sub_add_cancel] using hQF.intervalIntegrable.add hFi
-  rw [← mul_sub, ← intervalIntegral.integral_sub ((intervalIntegrable_bromwich_iff t _ _).mpr hQi)
-    ((intervalIntegrable_bromwich_iff t _ _).mpr hFi)]
+  rw [← mul_sub, ← intervalIntegral.integral_sub ((t.intervalIntegrable_bromwich_iff _ _).mpr hQi)
+    ((t.intervalIntegrable_bromwich_iff _ _).mpr hFi)]
   simp only [Pi.sub_apply, mul_sub, sub_mul]
 
 /-- If `F` is not locally integrable along the line while `Q - F` is integrable, then the truncated
@@ -102,28 +102,23 @@ private theorem eq_of_not_locallyIntegrable {t : ℝ} {v w : ℂ}
     refine hF (locallyIntegrable_iff.mpr fun K hK ↦ ?_)
     obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
     obtain ⟨η, hη, hRη⟩ := ((not_eventually.mp h).and_eventually
-      (eventually_ge_atTop (max R 0 + 1))).exists
-    have h0 : (0 : ℝ) ≤ η := by linarith [le_max_right R 0]
-    refine ((intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).mp
-      (not_not.mp hη)).mono_set fun y hy ↦ ?_
-    have hy' := hR hy
-    rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_le] at hy'
-    have := le_max_left R 0
-    exact ⟨by linarith, by linarith⟩
+      (eventually_gt_atTop R)).exists
+    rw [Real.closedBall_zero_eq_Icc] at hR
+    exact (not_not.mp hη).1.mono_set (hR.trans (Icc_subset_Ioc (neg_lt_neg hRη) hRη.le))
   have hzero {G : ℂ → ℂ} {u : ℂ}
       (hG : ∀ᶠ η : ℝ in atTop, ¬ IntervalIntegrable (fun y : ℝ ↦ G (c + y * I)) volume (-η) η)
       (hu : Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
         ∫ y in -η..η, cexp (t * (c + y * I)) * G (c + y * I) * I) atTop (𝓝 u)) : u = 0 := by
     refine tendsto_nhds_unique (hu.congr' ?_) tendsto_const_nhds
     filter_upwards [hG] with η hη
-    rw [intervalIntegral.integral_undef (mt (intervalIntegrable_bromwich_iff t _ _).mp hη),
+    rw [intervalIntegral.integral_undef (mt (t.intervalIntegrable_bromwich_iff _ _).mp hη),
       mul_zero]
   rw [hzero hev hf]
   refine hzero (hev.mono fun η hη h ↦ hη ?_) hq
   simpa only [sub_sub_cancel] using h.sub hQF.intervalIntegrable
 
-/-- If the Fourier transform of the difference along the line is `o(g)` as the frequency tends to
-infinity, then `q(t) - f(t) = o(e^{ct} g(t))`. -/
+/-- For `D(y) = Q(c + iy) - F(c + iy)`, if `𝓕 D (-t / (2π)) = o(g(t))` as `t → +∞`,
+then `q(t) - f(t) = o(e^{ct} g(t))`. -/
 private theorem isLittleO_of_fourier {g : ℝ → ℝ}
     (hQF : Integrable fun y : ℝ ↦ Q (c + y * I) - F (c + y * I))
     (hg : (fun t : ℝ ↦ 𝓕 (fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) (-((2 * π)⁻¹ * t)))
@@ -145,12 +140,6 @@ private theorem isLittleO_of_fourier {g : ℝ → ℝ}
     filter_upwards [hq, hf] with t hqt hft
     rw [eq_of_not_locallyIntegrable hF hQF hqt hft, sub_self]
 
-/-- The frequency `-(2π)⁻¹ t` tends to infinity with `t`. -/
-private theorem tendsto_neg_inv_two_pi_mul_atTop :
-    Tendsto (fun t : ℝ ↦ -((2 * π)⁻¹ * t)) atTop (cocompact ℝ) :=
-  (tendsto_neg_atTop_atBot.comp
-    (tendsto_id.const_mul_atTop (by positivity))).mono_right atBot_le_cocompact
-
 /-- **Haar's method** (DLMF 2.4.8). Let the symmetric truncations of the Bromwich integrals of `Q`
 and of `F` on the line `Re z = c` tend to `q t` and to `f t` for all large `t`. If `Q - F` is
 integrable along the line, then `q(t) = f(t) + o(e^{ct})` as `t → +∞`. -/
@@ -162,7 +151,8 @@ theorem _root_.MeasureTheory.Integrable.isLittleO_exp_of_tendsto_inverseLaplace
       ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t))) :
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) := by
   have h := isLittleO_of_fourier (g := fun _ ↦ 1) hQF ((isLittleO_one_iff ℝ).mpr
-    ((Real.zero_at_infty_fourier _).comp tendsto_neg_inv_two_pi_mul_atTop)) hq hf
+    ((Real.zero_at_infty_fourier _).comp
+      (tendsto_neg_inv_two_pi_mul_cocompact.mono_left atTop_le_cocompact))) hq hf
   simpa only [mul_one] using h
 
 /-- **Haar's method with `m` derivatives** (DLMF 2.4.9). Let the symmetric truncations of the
@@ -182,7 +172,7 @@ theorem isLittleO_exp_div_pow_of_tendsto_inverseLaplace {m : ℕ}
   simp only [div_eq_mul_inv]
   refine isLittleO_of_fourier (g := fun t ↦ (t ^ m)⁻¹) (by simpa using hQF 0 m.zero_le) ?_ hq hf
   refine ((isLittleO_fourier_of_integrable_iteratedDeriv hD hQF).comp_tendsto
-    tendsto_neg_inv_two_pi_mul_atTop).trans_isBigO ?_
+    (tendsto_neg_inv_two_pi_mul_cocompact.mono_left atTop_le_cocompact)).trans_isBigO ?_
   refine .of_bound ((2 * π) ^ m) (.of_forall fun t ↦ le_of_eq ?_)
   simp only [Function.comp_apply, norm_inv, norm_pow, norm_neg, norm_mul, mul_pow, mul_inv,
     inv_pow, inv_inv, norm_norm, Real.norm_of_nonneg Real.pi_nonneg, Real.norm_ofNat]

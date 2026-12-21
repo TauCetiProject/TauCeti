@@ -394,6 +394,14 @@ theorem fourier_fderiv_apply (hf : Integrable f) (h'f : Differentiable ℝ f)
   simp only [VectorFourier.fourierSMulRight_apply, neg_apply, smul_neg, neg_smul, neg_neg]
   rw [← Complex.coe_smul, smul_smul, innerSL_apply_apply]
 
+open Filter Real in
+/-- Converting angular frequency `t` to Fourier frequency `-t / (2π)` preserves escape
+from every compact set. -/
+theorem tendsto_neg_inv_two_pi_mul_cocompact :
+    Tendsto (fun t : ℝ ↦ -((2 * π)⁻¹ * t)) (cocompact ℝ) (cocompact ℝ) :=
+  ((Homeomorph.mulLeft₀ ((2 * π : ℝ)⁻¹) (by positivity)).trans
+    (Homeomorph.neg ℝ)).isClosedEmbedding.tendsto_cocompact
+
 open Real in
 open scoped RealInnerProductSpace in
 /-- The Fourier transform in angular frequency: `∫ exp(-i ⟪v, ξ⟫) f v dv = 𝓕 f ((2π)⁻¹ ξ)`. -/

@@ -192,7 +192,8 @@ theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd
   simpa only [mul_comm (R _)] using h
 
 /-- Multiplying by `e^{t(c+iy)}` does not change integrability along the line `Re z = c`. -/
-theorem intervalIntegrable_bromwich_iff {c : ℝ} {G : ℝ → ℂ} (t a b : ℝ) :
+@[simp] theorem _root_.Real.intervalIntegrable_bromwich_iff (t : ℝ) {c : ℝ} {G : ℝ → ℂ}
+    (a b : ℝ) :
     IntervalIntegrable (fun y : ℝ ↦ cexp (t * (c + y * I)) * G y * I) volume a b ↔
       IntervalIntegrable G volume a b := by
   have he (y : ℝ) : cexp (t * (c + y * I)) * G y * I =
