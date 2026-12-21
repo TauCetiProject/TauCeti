@@ -134,7 +134,7 @@ theorem quotientSpanTInvSubOneEquiv_symm_apply (r : R) :
     (quotientSpanTInvSubOneEquiv I).symm r =
       Ideal.Quotient.mk _ (algebraMap R I.extendedReesAlgebra r) := by
   apply (quotientSpanTInvSubOneEquiv I).injective
-  rw [AlgEquiv.apply_symm_apply, quotientSpanTInvSubOneEquiv_mk, AlgHom.commutes, Algebra.algebraMap_self,
-    RingHom.id_apply]
+  rw [AlgEquiv.apply_symm_apply, quotientSpanTInvSubOneEquiv_mk, AlgHom.commutes,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 end Ideal.extendedReesAlgebra
