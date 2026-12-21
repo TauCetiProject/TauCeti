@@ -95,7 +95,8 @@ lemma ofId_map_hom (I : X.IdealSheafData) {E F : FiniteLocallyFreeSheaf X} (f : 
     ((ofId X I).map f).hom.hom =
       eqToHom (ofId_obj_sheaf I E) ≫ f ≫ eqToHom (ofId_obj_sheaf I F).symm := by
   unfold ofId
-  exact (Category.id_comp _).symm.trans (congrArg (fun g ↦ 𝟙 E ≫ g) (Category.comp_id f).symm)
+  change f = 𝟙 _ ≫ f ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
 
 /-- Endowing a sheaf with its identity connection and then forgetting gives the identity. -/
 @[simp] lemma ofId_comp_forget (X : Scheme.{u}) (I : X.IdealSheafData) :
@@ -128,7 +129,7 @@ complements of `I` and `J`. -/
 def compRes {Y : Scheme.{u}} (f : X ⟶ Y) (I : X.IdealSheafData) (J : Y.IdealSheafData) :
     Scheme.Opens.toScheme (I * J.comap f).support.compl ⟶ Scheme.Opens.toScheme J.support.compl :=
   f.resLE J.support.compl (I * J.comap f).support.compl
-    (compl_support_mul_comap_le_preimage_right (σ₁ := f) I J)
+    (compl_support_mul_comap_le_preimage_right f I J)
 
 /-- The restriction square for the first shift in a composite. -/
 lemma compRes_commSq {Y : Scheme.{u}} (f : X ⟶ Y) (I : X.IdealSheafData) (J : Y.IdealSheafData) :
@@ -319,9 +320,17 @@ def Pair.sndIso (P : Pair σ₁ σ₂ I₁ I₂) :
   @asIso _ _ _ _ P.obj.hom P.property
 
 /-- The arrow of the second connection is the structural arrow of the inserter. -/
-lemma Pair.sndIso_hom (P : Pair σ₁ σ₂ I₁ I₂) : P.sndIso.hom = P.obj.hom := by
+@[simp] lemma Pair.sndIso_hom (P : Pair σ₁ σ₂ I₁ I₂) : P.sndIso.hom = P.obj.hom := by
   unfold Pair.sndIso
   rfl
+
+@[simp] lemma Pair.mk_sndIso (E : RelativeDifferenceConnection σ₁ I₁)
+    (e : (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj E.sheaf ≅
+      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj
+        ((FiniteLocallyFreeSheaf.pullback σ₂).obj E.sheaf)) :
+    (Pair.mk (σ₂ := σ₂) (I₂ := I₂) E e).sndIso = e := by
+  apply Iso.ext
+  rw [Pair.sndIso_hom]
 
 /-- The underlying sheaf map of a morphism between pairs. -/
 abbrev Pair.Hom.sheafHom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P ⟶ Q) :
@@ -337,6 +346,7 @@ abbrev Pair.homMk {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst)
     P ⟶ Q :=
   ObjectProperty.homMk ⟨f, by
     simp only [Pair.sndIso_hom] at h
+    -- Expand the two composite functors of the inserter to expose their underlying sheaf maps.
     change (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map f.hom.hom ≫
       Q.obj.hom = P.obj.hom ≫
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map
@@ -375,8 +385,8 @@ lemma comp_map_hom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P ⟶ Q) :
     ((comp σ₁ σ₂ I₁ I₂).map f).hom.hom =
       eqToHom (comp_obj_sheaf P) ≫ Pair.Hom.sheafHom f ≫ eqToHom (comp_obj_sheaf Q).symm := by
   unfold comp
-  exact (Category.id_comp _).symm.trans
-    (congrArg (fun g ↦ 𝟙 P.fst.sheaf ≫ g) (Category.comp_id _).symm)
+  change Pair.Hom.sheafHom f = 𝟙 _ ≫ Pair.Hom.sheafHom f ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
 
 end Composition
 

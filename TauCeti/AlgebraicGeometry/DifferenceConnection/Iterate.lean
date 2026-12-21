@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Iterate
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Composition
 import TauCeti.AlgebraicGeometry.DifferenceConnection.Functoriality
-import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Iteration of relative difference connections
@@ -231,8 +230,8 @@ lemma iterate_map_hom (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
       eqToHom (iterate_obj_sheaf σ I n E) ≫ f.hom.hom ≫
         eqToHom (iterate_obj_sheaf σ I n F).symm := by
   unfold iterate
-  exact (Category.id_comp _).symm.trans
-    (congrArg (fun g ↦ 𝟙 E.sheaf ≫ g) (Category.comp_id f.hom.hom).symm)
+  change f.hom.hom = 𝟙 _ ≫ f.hom.hom ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
 
 @[simp] lemma iterate_comp_forget (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
     iterate σ I n ⋙ forget ((End.of σ) ^ n).asHom (iterIdeal I σ n) = forget σ I := by
@@ -279,8 +278,8 @@ lemma iterateOfInvariant_map_hom (σ : X ⟶ X) (I : X.IdealSheafData)
       eqToHom (iterateOfInvariant_obj_sheaf σ I hinv n E) ≫ f.hom.hom ≫
         eqToHom (iterateOfInvariant_obj_sheaf σ I hinv n F).symm := by
   unfold iterateOfInvariant
-  exact (Category.id_comp _).symm.trans
-    (congrArg (fun g ↦ 𝟙 E.sheaf ≫ g) (Category.comp_id f.hom.hom).symm)
+  change f.hom.hom = 𝟙 _ ≫ f.hom.hom ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
 
 @[simp] lemma iterateOfInvariant_comp_forget (σ : X ⟶ X) (I : X.IdealSheafData)
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ) :

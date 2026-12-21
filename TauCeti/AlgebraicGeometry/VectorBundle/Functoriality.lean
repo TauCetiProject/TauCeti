@@ -201,8 +201,8 @@ lemma pullbackComp_id_hom (σ : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
       (pullbackComp σ (𝟙 Y)).hom.app E ≫
       eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E)
         (Category.comp_id σ)) = 𝟙 _ := by
-  change _ ≫ _ ≫ (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-    (Category.comp_id σ))).hom.app E = _
+  rw [← eqToHom_app (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
+    (Category.comp_id σ)) E, ← eqToIso.hom]
   apply ObjectProperty.hom_ext
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
     FiniteLocallyFreeSheaf.pullback_map_hom, FiniteLocallyFreeSheaf.pullbackId_inv_app_hom,

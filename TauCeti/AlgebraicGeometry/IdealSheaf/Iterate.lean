@@ -89,8 +89,8 @@ theorem mem_compl_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : �
       (TopologicalSpace.Closeds.complOrderIso X).map_bot
     simp [h]
   | succ n ih =>
-    rw [compl_support_iterIdeal_succ, TopologicalSpace.Opens.mem_inf, ih, Nat.forall_lt_succ_right]
-    rfl
+    rw [compl_support_iterIdeal_succ, TopologicalSpace.Opens.mem_inf, ih,
+      Nat.forall_lt_succ_right, Scheme.Hom.mem_preimage]
 
 /-- Enlarging the open complement is preserved by `iterIdeal`. -/
 theorem compl_support_iterIdeal_mono (σ : X ⟶ X) {I' I : X.IdealSheafData}
