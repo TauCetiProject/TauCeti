@@ -106,12 +106,7 @@ theorem eventually_upperRootCount_eq_and_lowerRootCount_eq_aeval_C_add_C_mul_X [
   let := Fintype.ofFinite σ
   let F (p : (σ → ℝ) × (σ → ℝ)) :=
     MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X) P
-  have hpair : Continuous (fun p : (σ → ℝ) × (σ → ℝ) ↦ ![p.1, p.2]) := by
-    apply continuous_pi
-    intro i
-    fin_cases i
-    · exact continuous_fst
-    · exact continuous_snd
+  have hpair : Continuous (fun p : (σ → ℝ) × (σ → ℝ) ↦ ![p.1, p.2]) := by fun_prop
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp
     ((hpair.tendsto (ξ, ζ)).eventually hξζ.eventually)
   have hdeg (p) (hp : p ∈ ball (ξ, ζ) r) : (F p).degree = (k : WithBot ℕ) := by

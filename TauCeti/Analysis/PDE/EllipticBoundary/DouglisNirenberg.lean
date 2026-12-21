@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EllipticBoundary.ProperEllipticity
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
-import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Finsupp.Weight.NatCast
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
@@ -44,10 +44,6 @@ namespace Matrix
 open MvPolynomial hiding C X
 
 variable {m n σ R : Type*}
-
-private theorem weight_one_int (d : σ →₀ ℕ) : Finsupp.weight (1 : σ → ℤ) d = (d.degree : ℤ) := by
-  simpa [Function.comp_def, Pi.one_def, Finsupp.degree_eq_weight_one] using
-    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (fun _ ↦ 1) d
 
 section Orders
 
@@ -86,7 +82,7 @@ theorem douglisNirenbergSymbol_apply (i : m) (j : n) :
 theorem coeff_douglisNirenbergSymbol (i : m) (j : n) (d : σ →₀ ℕ) :
     (L.douglisNirenbergSymbol s t i j).coeff d =
       if (d.degree : ℤ) = s i + t j then (L i j).coeff d else 0 := by
-  rw [douglisNirenbergSymbol_apply, coeff_weightedHomogeneousComponent, weight_one_int]
+  simp [douglisNirenbergSymbol_apply, coeff_weightedHomogeneousComponent]
 
 /-- The principal symbol itself satisfies the order bounds, even for an arbitrary input. -/
 @[simp]
@@ -135,7 +131,7 @@ theorem degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero {d : σ →₀ ℕ
   have h := (L.douglisNirenbergSymbol s t).isWeightedHomogeneous_det (w := 1) s t fun i j ↦ by
     rw [douglisNirenbergSymbol_apply]
     exact weightedHomogeneousComponent_isWeightedHomogeneous _ _
-  simpa only [weight_one_int] using h hd
+  simpa using h hd
 
 /-- The principal determinant is homogeneous of the prescribed degree. A negative weight sum
 truncates to degree `0`; in that case `degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero`
@@ -144,7 +140,7 @@ theorem isHomogeneous_det_douglisNirenbergSymbol :
     (L.douglisNirenbergSymbol s t).det.IsHomogeneous ((∑ i, s i) + ∑ j, t j).toNat := by
   intro d hd
   rw [← L.degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero s t hd, Int.toNat_natCast]
-  rw [Finsupp.degree_eq_weight_one, Pi.one_def]
+  simp
 
 /-- A nonzero principal determinant has total degree exactly the signed weight sum. In
 particular, that sum is nonnegative without imposing any sign conditions on the weights. -/
