@@ -52,7 +52,7 @@ variable [HasZeroMorphisms C] {P : ObjectProperty C} {Q : ObjectProperty D}
 include hF hP in
 /-- Each step of a relative resolution costs at most one extension after applying
 a functor taking short exact sequences to distinguished triangles. -/
-theorem triangEnvelopeIter_of_hasFiniteResolutionOfLength {n : ℕ} {X : C}
+theorem prop_triangEnvelopeIter_obj_of_hasFiniteResolutionOfLength {n : ℕ} {X : C}
     (h : P.hasFiniteResolutionOfLength n X) : Q.triangEnvelopeIter n (F.obj X) := by
   induction h with
   | zero X hX => exact hP X hX
@@ -65,7 +65,8 @@ theorem triangEnvelopeIter_of_hasFiniteResolutionOfLength {n : ℕ} {X : C}
 include hF hP in
 /-- A relative coresolution gives the same level bound, using inverse rotation
 so that the object being coresolved is the middle term. -/
-theorem triangEnvelopeIter_of_hasFiniteCoresolutionOfLength [CategoryTheory.IsTriangulated D]
+theorem prop_triangEnvelopeIter_obj_unop_of_hasFiniteCoresolutionOfLength
+    [CategoryTheory.IsTriangulated D]
     {n : ℕ} {X : Cᵒᵖ} (h : P.op.hasFiniteResolutionOfLength n X) :
     Q.triangEnvelopeIter n (F.obj X.unop) := by
   induction h with
