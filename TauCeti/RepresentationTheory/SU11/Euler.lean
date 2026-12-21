@@ -23,7 +23,12 @@ with nonzero upper-right entry exactly one parameter triple in that domain.
 its upper-left entry: `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`.
 
 The order of the factors and the half-angle convention follow Vilenkin and Klimyk,
-*Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12).
+*Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12). The formula
+for the boost parameter of a product is their §6.6.1, p. 326.
+
+`SU11.cosh_of_boost_mul_euler` is adapted from B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>), file `SFVK/SU11/MatrixElements.lean`
+(`cosh_of_boost_mul_euler`).
 -/
 
 public section
