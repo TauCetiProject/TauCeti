@@ -165,6 +165,8 @@ theorem continuous_norm_curvatureFourTensor :
 in an orthonormal frame it is the root of the sum of the squared frame coefficients. -/
 theorem continuous_riemannCurvatureNorm : Continuous cov.riemannCurvatureNorm := by
   let b₀ := EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ
+  -- `F₀` lists the last two slots as `l, k` because `curvatureFourTensor` is
+  -- `riemannCurvatureTensor` with its last two slots swapped.
   refine cov.continuous_of_pullback_invariant
     (fun r ↦ √(∑ i, ∑ j, ∑ k, ∑ l, (r ![b₀ i, b₀ j, b₀ l, b₀ k]) ^ 2))
     (fun y _ ↦ cov.riemannCurvatureNorm y) ?_ fun y L ↦ ?_
@@ -173,8 +175,9 @@ theorem continuous_riemannCurvatureNorm : Continuous cov.riemannCurvatureNorm :=
         (continuous_eval_const _).pow 2).sqrt
   · rw [← Real.sqrt_sq (cov.riemannCurvatureNorm_nonneg y),
       cov.riemannCurvatureNorm_sq_eq_sum y (b₀.map L)]
-    simp only [compContinuousLinearMap_apply_vec]
-    simp
+    simp only [compContinuousLinearMap_apply_vec, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, OrthonormalBasis.map_apply,
+      curvatureFourTensor_eq_riemannCurvatureTensor]
 
 /-- `sectionalMin ∘ curvatureFourTensor` is continuous on `M`. -/
 theorem continuous_sectionalMin_curvatureFourTensor :

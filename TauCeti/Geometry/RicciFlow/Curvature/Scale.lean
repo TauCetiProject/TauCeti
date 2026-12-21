@@ -40,13 +40,15 @@ like a length under constant rescaling of the metric.
 
 ## Main statements
 
-* `ContMDiffRiemannianMetric.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature`:
+* `Bundle.ContMDiffRiemannianMetric.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature`:
   in dimension three, sectional curvatures at least `-R` give `c₀ |Rm| ≤ R`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_sq`: `ρ² = 1 / max (R, c₀ |Rm|)`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_eq_top_iff`: `ρ = ∞` exactly at flat points.
-* `Bundle.ContMDiffRiemannianMetric.ofReal_riemannCurvatureNorm_le_inv_curvatureScale_sq` and
-  `Bundle.ContMDiffRiemannianMetric.inv_curvatureScale_sq_le`: the two-sided comparison of
-  `ρ⁻²` with `|Rm|`.
+* `Bundle.ContMDiffRiemannianMetric.ofReal_scalarCurvature_le_inv_curvatureScale_sq`:
+  `R ≤ ρ⁻²`.
+* `Bundle.ContMDiffRiemannianMetric.ofReal_curvatureScaleConstant_mul_riemannCurvatureNorm_le_inv_curvatureScale_sq`
+  and `Bundle.ContMDiffRiemannianMetric.inv_curvatureScale_sq_le`: the two-sided comparison
+  `c₀ |Rm| ≤ ρ⁻² ≤ n² |Rm|`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_eq_rpow_scalarCurvature`: in dimension three,
   `ρ = R^(-1/2)` where the sectional curvatures are at least `-R`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_rescale_const`: `ρ(c g) = √c ρ(g)`.
@@ -56,9 +58,9 @@ like a length under constant rescaling of the metric.
 
 ## References
 
-* R. H. Bamler and B. Kleiner, *Uniqueness and stability of Ricci flow through singularities*,
-  Acta Math. 228 (2022), §3.4 (the constant `c₀`), Definition 3.18 (the curvature scale) and
-  Lemma 3.20 (its comparison with `|Rm|`).
+* R. H. Bamler and B. Kleiner, *Ricci flow and contractibility of spaces of metrics*,
+  arXiv:1909.08710 (2019), arXiv v1 numbering: §3.4 (the constant `c₀`), Definition 3.18 (the
+  curvature scale) and Lemma 3.20 (its comparison with `|Rm|`).
 -/
 
 public noncomputable section
@@ -70,7 +72,8 @@ namespace TauCeti
 
 /-- The universal constant `c₀ = 1 / 13` in the curvature scale. In dimension three it has the
 property `c₀ |Rm| ≤ R` at every point whose sectional curvatures are at least `-R`, see
-`ContMDiffRiemannianMetric.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature`. -/
+`Bundle.ContMDiffRiemannianMetric.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature`.
+-/
 def curvatureScaleConstant : ℝ := 13⁻¹
 
 /-- The value of the curvature scale constant. -/
@@ -174,15 +177,18 @@ theorem curvatureScale_eq_top_iff : g.curvatureScale x = ⊤ ↔ g.riemannCurvat
     rw [h, mul_zero] at hR ⊢
     exact ⟨(le_abs_self _).trans hR, le_rfl⟩
 
-/-- **Upper comparison with the curvature norm.** `|Rm| ≤ c₀⁻¹ ρ⁻²`. -/
-theorem ofReal_riemannCurvatureNorm_le_inv_curvatureScale_sq :
-    ENNReal.ofReal (g.riemannCurvatureNorm x) ≤
-      ENNReal.ofReal curvatureScaleConstant⁻¹ * (g.curvatureScale x ^ 2)⁻¹ := by
-  have hc := curvatureScaleConstant_pos
-  rw [inv_curvatureScale_sq, ← ENNReal.ofReal_mul (inv_nonneg.2 hc.le)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [inv_mul_eq_div, le_div_iff₀ hc, mul_comm]
-  exact le_max_right _ _
+/-- **Comparison with the scalar curvature.** `R ≤ ρ⁻²`, so `ρ ≥ r` forces `R ≤ r⁻²`. -/
+theorem ofReal_scalarCurvature_le_inv_curvatureScale_sq :
+    ENNReal.ofReal (g.scalarCurvature x) ≤ (g.curvatureScale x ^ 2)⁻¹ := by
+  rw [inv_curvatureScale_sq]
+  exact ENNReal.ofReal_le_ofReal (le_max_left _ _)
+
+/-- **Upper comparison with the curvature norm.** `c₀ |Rm| ≤ ρ⁻²`. -/
+theorem ofReal_curvatureScaleConstant_mul_riemannCurvatureNorm_le_inv_curvatureScale_sq :
+    ENNReal.ofReal (curvatureScaleConstant * g.riemannCurvatureNorm x) ≤
+      (g.curvatureScale x ^ 2)⁻¹ := by
+  rw [inv_curvatureScale_sq]
+  exact ENNReal.ofReal_le_ofReal (le_max_right _ _)
 
 /-- **Lower comparison with the curvature norm.** `ρ⁻² ≤ n² |Rm|` in dimension `n`. -/
 theorem inv_curvatureScale_sq_le :
@@ -218,6 +224,17 @@ theorem curvatureScale_eq_rpow_scalarCurvature (hd : finrank ℝ E = 3)
   g.curvatureScale_eq_rpow_scalarCurvature_of_le x
     (g.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature x hd hsec)
 
+/-- For `0 < c`, `(c⁻¹ m)^(-1/2) = √c m^(-1/2)` in `ENNReal`, with `0⁻¹ = ∞`. -/
+private theorem inv_ofReal_inv_mul_rpow_inv_two {c : ℝ} (hc : 0 < c) (m : ℝ) :
+    (ENNReal.ofReal (c⁻¹ * m))⁻¹ ^ (2⁻¹ : ℝ) =
+      ENNReal.ofReal (Real.sqrt c) * (ENNReal.ofReal m)⁻¹ ^ (2⁻¹ : ℝ) := by
+  rw [ENNReal.ofReal_mul (inv_nonneg.2 hc.le),
+    ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.2 (inv_pos.2 hc)).ne')
+      (Or.inl ENNReal.ofReal_ne_top),
+    ← ENNReal.ofReal_inv_of_pos (inv_pos.2 hc), inv_inv,
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ENNReal.ofReal_rpow_of_nonneg hc.le (by norm_num), Real.sqrt_eq_rpow, one_div]
+
 /-- **Scaling of the curvature scale.** Multiplying a metric by a constant `c > 0` multiplies its
 curvature scale by `√c`; parabolic rescaling by `λ` multiplies `ρ` by `λ`. -/
 @[simp]
@@ -231,13 +248,7 @@ theorem curvatureScale_rescale_const {c : ℝ} (hc : 0 < c) :
       c⁻¹ * m := by
     rw [scalarCurvature_rescale_const, riemannCurvatureNorm_rescale_const, mul_left_comm,
       mul_max_of_nonneg _ _ (inv_nonneg.2 hc.le)]
-  rw [curvatureScale_eq, curvatureScale_eq, hmax,
-    ENNReal.ofReal_mul (inv_nonneg.2 hc.le),
-    ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.2 (inv_pos.2 hc)).ne')
-      (Or.inl ENNReal.ofReal_ne_top),
-    ← ENNReal.ofReal_inv_of_pos (inv_pos.2 hc), inv_inv,
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-    ENNReal.ofReal_rpow_of_nonneg hc.le (by norm_num), Real.sqrt_eq_rpow, one_div]
+  rw [curvatureScale_eq, curvatureScale_eq, hmax, inv_ofReal_inv_mul_rpow_inv_two hc]
 
 /-- **Invariance of the curvature scale under local isometries.** For a smooth map `f` whose
 differential is invertible at every point, the curvature scale of `f^* g` at `x` is the curvature

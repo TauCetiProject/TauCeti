@@ -6,7 +6,6 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Ricci
 
 /-!
@@ -48,13 +47,7 @@ dimension `n`. -/
 theorem abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm (x : M) :
     |g.scalarCurvature x| ≤ Module.finrank ℝ E ^ 2 * g.riemannCurvatureNorm x := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hunit (i) : Real.sqrt (g.inner x (b i) (b i)) = 1 := by
-    rw [← g.norm_sq, Real.sqrt_sq (norm_nonneg _), b.norm_eq_one]
-  rw [g.scalarCurvature_eq_sum_ricciTensor x b]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  refine (Finset.sum_le_sum fun i _ ↦
-    g.abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm x (b i) (b i)).trans_eq ?_
-  simp [hunit, TauCeti.finrank_tangentSpace, sq, mul_assoc]
+  rw [g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl, g.riemannCurvatureNorm_def]
+  exact (leviCivitaConnection I M).abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm x
 
 end Bundle.ContMDiffRiemannianMetric
