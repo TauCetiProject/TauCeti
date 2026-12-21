@@ -11,6 +11,7 @@ public import Mathlib.Logic.Function.Basic
 public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
+public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Order.Monotone.Defs
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.Nat
@@ -104,6 +105,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
   strictly monotone on `s ∩ Ici a` with `a ∈ s`, then `f a < f x` for all `x ∈ s` with `x ≠ a`.
+* `AntitoneOn.comp_max_sub_zero`: shifting an antitone function on `[0, ∞)` outward by `a` preserves
+  antitonicity on `[0, ∞)`.
 * `TauCeti.le_of_forall_le_eq_of_forall_ge_eq`: if `f = c` on `Iic a` and `f = d` on `Ici b`
   with `c ≠ d`, then `a ≤ b`.
 -/
@@ -280,6 +283,12 @@ theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Pre
   refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
   have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
   rw [key a, key b]
+
+/-- Shifting a function antitone on `[0, ∞)` outward by `a` preserves antitonicity on `[0, ∞)`. -/
+theorem AntitoneOn.comp_max_sub_zero {α β : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] [Preorder β] {f : α → β} (hf : AntitoneOn f (Ici 0)) (a : α) :
+    AntitoneOn (fun r => f (max (r - a) 0)) (Ici 0) := fun _ _ _ _ hab =>
+  hf (le_max_right _ _) (le_max_right _ _) (max_le_max_right 0 (sub_le_sub_right hab a))
 
 namespace TauCeti
 

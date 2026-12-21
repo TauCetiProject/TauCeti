@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 import TauCeti.Topology.Algebra.Order.Field
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -72,6 +73,8 @@ zero and one.
   for `y < 0`.
 * `TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one`: `w ↦ w ^ a √(w / (w - 1))` is integrable
   on `(1, ∞)` for `a < -1`.
+* `TauCeti.lintegral_Ici_mul_inv_eq_top`: divergence of
+  `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) ∂volume` for `a > 0` and `b > 0`.
 -/
 
 public section
@@ -513,5 +516,21 @@ theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
     gcongr
     rw [div_le_iff₀ (by linarith)]
     linarith
+
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) ∂volume` for `a > 0` and `b > 0`. -/
+theorem lintegral_Ici_mul_inv_eq_top {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) ∂volume = ⊤ := by
+  by_contra hne
+  have hnonneg : ∀ᵐ t ∂(volume.restrict (Ici b)), 0 ≤ a * t⁻¹ :=
+    ae_restrict_of_forall_mem measurableSet_Ici fun t ht =>
+      mul_nonneg ha.le (inv_nonneg.2 (hb.le.trans ht))
+  have hcont : ContinuousOn (fun t : ℝ => a * t⁻¹) (Ici b) :=
+    continuousOn_const.mul (continuousOn_id.inv₀ fun t ht => (hb.trans_le ht).ne')
+  have hint : IntegrableOn (fun t : ℝ => a * t⁻¹) (Ici b) volume :=
+    ⟨hcont.aestronglyMeasurable measurableSet_Ici,
+      (hasFiniteIntegral_iff_ofReal hnonneg).2 (lt_top_iff_ne_top.2 hne)⟩
+  exact not_integrableOn_Ici_inv
+    (by simpa [IntegrableOn, inv_mul_cancel_left₀ ha.ne'] using hint.const_mul a⁻¹)
 
 end TauCeti

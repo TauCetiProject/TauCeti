@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
--- Proof-only: the dilation law `MeasureTheory.Measure.lintegral_comp_inv_smul`.
+-- Proof-only: dilation scaling of `lintegral` and `AntitoneOn.comp_max_sub_zero`.
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Nontangential bounds for radially decreasing kernels
@@ -29,8 +30,6 @@ nontangential cone `dist y x ≤ α * ε`:
 
 ## Main declarations
 
-* `TauCeti.antitoneOn_comp_max_sub_zero`: shifting a radially nonincreasing profile preserves
-  monotonicity on `[0, ∞)`.
 * `TauCeti.lintegral_comp_max_sub_zero_le`, `TauCeti.lintegral_comp_max_sub_zero_ne_top`:
   mass bound and finiteness for the shifted radial profile `z ↦ ρ (max (‖z‖ - α) 0)`.
 * `TauCeti.lintegral_eNorm_dilation_mul_le_of_dist_le`: nontangential `lintegral` convolution
@@ -56,11 +55,6 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
-
-/-- Shifting a radially nonincreasing profile outward by `α` preserves monotonicity on `[0, ∞)`. -/
-theorem antitoneOn_comp_max_sub_zero (hρ : AntitoneOn ρ (Ici 0)) (α : ℝ) :
-    AntitoneOn (fun r => ρ (max (r - α) 0)) (Ici 0) := fun _ _ _ _ hab =>
-  hρ (le_max_right _ _) (le_max_right _ _) (max_le_max_right 0 (sub_le_sub_right hab α))
 
 /-- **Mass bound for a shifted radial profile.** For a profile `ρ` that is nonincreasing on
 `[0, ∞)` and any `α : ℝ`, the integral of `z ↦ ρ (max (‖z‖ - α) 0)` is at most
@@ -134,7 +128,7 @@ theorem lintegral_eNorm_dilation_mul_le_of_dist_le {G : Type*} [NormedAddCommGro
     congr 1; ext w; congr 2; abel_nf
   have hρε : AntitoneOn (fun s => c * ρ (max (ε⁻¹ * s - α) 0)) (Ici 0) :=
     fun a ha b hb hab => mul_le_mul_right
-      (antitoneOn_comp_max_sub_zero hρ α (mul_nonneg hε' ha) (mul_nonneg hε' hb)
+      (hρ.comp_max_sub_zero α (mul_nonneg hε' ha) (mul_nonneg hε' hb)
         (mul_le_mul_of_nonneg_left hab hε')) c
   -- By the triangle inequality and `dist y x ≤ α * ε`, the shifted kernel is dominated by `hρε`.
   have hk_shift : ∀ᵐ w ∂μ,

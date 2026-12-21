@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
@@ -109,6 +108,9 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
 * `MeasureTheory.Measure.integral_comp_real_smul_complex`:
   `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
+* `TauCeti.dilationKernel`: the `L¹`-normalized dilation `φ_t x = t⁻ⁿ φ (t⁻¹ • x)`, with
+  `dilationKernel_def`, `dilationKernel_one`, `dilationKernel_zero`, `dilationKernel_smul`, and
+  `dilationKernel_mul`.
 -/
 
 public section
@@ -585,5 +587,44 @@ theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [Complet
   exact norm_integral_comp_inv_smul_smul_sub_le k hk hkR hkK hε hgε v
 
 end Dilation
+
+
+section DilationKernel
+
+variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜]
+
+/-- The `L¹`-normalized dilation `φ_t x = t⁻ⁿ φ (t⁻¹ • x)` on a finite-dimensional real normed
+space `E` of dimension `n = finrank ℝ E`. -/
+noncomputable def dilationKernel (t : ℝ) (φ : E → 𝕜) (x : E) : 𝕜 :=
+  (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x)
+
+/-- Definition of `dilationKernel`. -/
+theorem dilationKernel_def (t : ℝ) (φ : E → 𝕜) (x : E) :
+    dilationKernel t φ x = (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x) := (rfl)
+
+/-- Dilation by `1` leaves a function unchanged. -/
+@[simp]
+theorem dilationKernel_one (φ : E → 𝕜) : dilationKernel 1 φ = φ := by
+  ext x; simp [dilationKernel]
+
+/-- Dilation of the zero function is zero. -/
+@[simp]
+theorem dilationKernel_zero (t : ℝ) : dilationKernel t (0 : E → 𝕜) = 0 := by
+  ext x; simp [dilationKernel]
+
+/-- Dilation commutes with scalar multiplication. -/
+theorem dilationKernel_smul {R : Type*} [SMul R 𝕜] [SMulCommClass ℝ R 𝕜]
+    (t : ℝ) (c : R) (φ : E → 𝕜) :
+    dilationKernel t (c • φ) = c • dilationKernel t φ := by
+  ext x; simp [dilationKernel, smul_comm]
+
+/-- Dilation is multiplicative in the scale parameter. -/
+theorem dilationKernel_mul (s t : ℝ) (φ : E → 𝕜) :
+    dilationKernel s (dilationKernel t φ) = dilationKernel (s * t) φ := by
+  ext x
+  simp only [dilationKernel, smul_smul, mul_pow, mul_inv, mul_comm t⁻¹]
+
+end DilationKernel
 
 end TauCeti
