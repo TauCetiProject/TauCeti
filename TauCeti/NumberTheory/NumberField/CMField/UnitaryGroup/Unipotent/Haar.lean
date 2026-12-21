@@ -224,10 +224,11 @@ theorem exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ :
 
 /-! ### Haar measure -/
 
-omit [DecidableEq n₀] [DecidableEq p] in
+omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
 /-- The coordinates are a Borel space. This is assembled from the two factors, as instance search on
 the whole product does not succeed reliably. -/
-private theorem borelSpace_adelicUnipotentCoord : BorelSpace (AdelicUnipotentCoord E n₀ p) := by
+instance instBorelSpaceAdelicUnipotentCoord [Finite n₀] [Finite p] :
+    BorelSpace (AdelicUnipotentCoord E n₀ p) := by
   have h₁ : BorelSpace (Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) := inferInstance
   have h₂ : BorelSpace (selfAdjoint (Matrix p p (InfiniteAdeleRing E)) ×
       selfAdjoint (Matrix p p 𝔸ᶠ[E])) := inferInstance
@@ -235,14 +236,11 @@ private theorem borelSpace_adelicUnipotentCoord : BorelSpace (AdelicUnipotentCoo
       selfAdjoint (Matrix p p 𝔸ᶠ[E])) := inferInstance
   exact Prod.borelSpace
 
-attribute [local instance] borelSpace_adelicUnipotentCoord
-
-omit [DecidableEq n₀] [DecidableEq p] in
-private theorem opensMeasurableSpace_adelicUnipotentCoord :
+omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
+/-- Open sets of coordinates are measurable, stated separately for the same reason. -/
+instance instOpensMeasurableSpaceAdelicUnipotentCoord [Finite n₀] [Finite p] :
     OpensMeasurableSpace (AdelicUnipotentCoord E n₀ p) :=
   BorelSpace.opensMeasurable
-
-attribute [local instance] opensMeasurableSpace_adelicUnipotentCoord
 
 /-- **The Haar measure of the unipotent radical in coordinates.** For additive Haar measures `η₁` on
 the pairs `c` and `η₂` on the pairs `b` of hermitian matrices, the image of `dc db` under

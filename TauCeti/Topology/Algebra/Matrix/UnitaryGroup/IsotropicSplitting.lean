@@ -99,7 +99,7 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
     -(D.ιCoord * (((g : GL n R) : Matrix n n R) * D.l))
   let b (g : unitaryGroupOf A) : Matrix p p R :=
     -((j : R) • (D.kCoord * (((g : GL n R) : Matrix n n R) * D.l) + (⅟2 : R) • ((c g)ᴴ * A₀ * c g)))
-  have hval : Continuous fun g : unitaryGroupOf A ↦ ((g : GL n R) : Matrix n n R) :=
+  have : Continuous fun g : unitaryGroupOf A ↦ ((g : GL n R) : Matrix n n R) :=
     unitaryGroupOf.continuous_val
   have hc : Continuous c := by fun_prop
   have hb : Continuous b := by fun_prop
