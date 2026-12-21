@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -164,8 +165,8 @@ omit [DecidableEq n] in
 /-- The squared norm `∑ i, ‖x i‖ ^ 2`, cast to `𝕜`, is the self pairing `star x ⬝ᵥ x`. -/
 theorem ofReal_sum_norm_sq_eq_dotProduct_star_self (x : n → 𝕜) :
     ((∑ i, ‖x i‖ ^ 2 : ℝ) : 𝕜) = star x ⬝ᵥ x := by
-  simp only [dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul, RCLike.ofReal_sum,
-    RCLike.ofReal_pow]
+  simpa only [EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp] using
+    (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 x)).symm
 
 omit [Fintype n] [DecidableEq n] in
 /-- A real multiple `c • u uᴴ` of the outer product of `u` with itself is Hermitian. -/
