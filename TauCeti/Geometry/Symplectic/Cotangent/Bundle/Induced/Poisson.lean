@@ -239,7 +239,7 @@ private theorem mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField
       (hμ := hμ) ((0 : StrongDual ℝ 𝔪), v) (ξ, b, u) (ζ, a, w)
     rw [hw₀, SmoothTwoForm.eval₂_hamiltonianVectorField_of_isInvertible hinv,
       BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant (I := I)
-        (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH _ (ζ, a, w), hfn,
+        (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH _ ζ (a, w), hfn,
       eval₂_localModelForm ωV ((0 : StrongDual ℝ 𝔪), v) (b, u) (a, w),
       mvfderiv_localModelMap_apply ωV ν P R (fun k ↦ hω k) ((0 : StrongDual ℝ 𝔪), v) (a, w) ξ]
       at h
@@ -352,7 +352,7 @@ theorem poissonBracket_balancedProductInducedForm_mk_one_zero
         ((hdh w).symm.trans (hslice hh₂ w))
   rw [SmoothTwoForm.poissonBracket_eq_mvfderiv, SmoothTwoForm.poissonBracket_eq_mvfderiv, ← hw₀, hX]
   refine (BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant (I := I)
-    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH₁ _ _).trans ?_
+    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH₁ _ ξ ((0 : StrongDual ℝ 𝔪), u)).trans ?_
   -- `(R ξ)_V v` is tangent to the `K`-orbit of `v`, along which `H₁ ∘ ι` is constant.
   refine (hslice hh₁ u).trans ((add_zero _).symm.trans ?_)
   rw [← mvfderiv_mk_zero_fundamentalLinearMap_eq_zero hH₁ (R ξ) hd₁]
