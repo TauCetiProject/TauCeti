@@ -40,7 +40,7 @@ variable {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable {X : Type y} [AddCommMonoid X] [Module R X]
 
 /-- The map `(m ⊗ c) ⊗ x ↦ m ⊗ h c x`. -/
-def actRight (M : Type x) [AddCommMonoid M] [Module R M] (h : C →ₗ[R] Module.End R X) :
+private def actRight (M : Type x) [AddCommMonoid M] [Module R M] (h : C →ₗ[R] Module.End R X) :
     (M ⊗[R] C) ⊗[R] X →ₗ[R] M ⊗[R] X :=
   (TensorProduct.lift h).lTensor M ∘ₗ (TensorProduct.assoc R M C X).toLinearMap
 
@@ -51,13 +51,22 @@ def twist (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R C M]
 
 omit [Coalgebra R C] [Comodule R C M] in
 @[simp]
-theorem actRight_tmul (h : C →ₗ[R] Module.End R X) (m : M) (c : C) (x : X) :
+private theorem actRight_tmul (h : C →ₗ[R] Module.End R X) (m : M) (c : C) (x : X) :
     actRight M h ((m ⊗ₜ c) ⊗ₜ x) = m ⊗ₜ[R] h c x := by
   simp [actRight]
 
-theorem twist_tmul (h : C →ₗ[R] Module.End R X) (m : M) (x : X) :
+private theorem twist_tmul_aux (h : C →ₗ[R] Module.End R X) (m : M) (x : X) :
     twist M h (m ⊗ₜ x) = actRight M h (coact (R := R) (C := C) m ⊗ₜ[R] x) := by
   simp [twist]
+
+@[simp]
+theorem twist_tmul (h : C →ₗ[R] Module.End R X) (m : M) (x : X) :
+    twist M h (m ⊗ₜ x) =
+      (LinearMap.applyₗ x ∘ₗ h).lTensor M (coact (R := R) (C := C) m) := by
+  rw [twist_tmul_aux]
+  induction coact (R := R) (C := C) m with
+  | add s t hs ht => simp only [TensorProduct.add_tmul, map_add, hs, ht]
+  | tmul m c => simp
 
 /-- Two twists compose to the twist by the convolution product. -/
 theorem twist_twist (h k : C →ₗ[R] Module.End R X) (t : M ⊗[R] X) :
@@ -67,7 +76,7 @@ theorem twist_twist (h k : C →ₗ[R] Module.End R X) (t : M ⊗[R] X) :
   induction t with
   | add t t' ht ht' => simp only [map_add, ht, ht']
   | tmul m x =>
-    rw [twist_tmul, twist_tmul]
+    rw [twist_tmul_aux, twist_tmul_aux]
     let Q : C ⊗[R] C →ₗ[R] X :=
       LinearMap.applyₗ x ∘ₗ LinearMap.mul' R (Module.End R X) ∘ₗ TensorProduct.map h k
     have h₁ (s : M ⊗[R] C) : twist M h (actRight M k (s ⊗ₜ[R] x)) =
@@ -75,7 +84,7 @@ theorem twist_twist (h k : C →ₗ[R] Module.End R X) (t : M ⊗[R] X) :
       induction s with
       | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
       | tmul m c =>
-        rw [actRight_tmul, twist_tmul, LinearMap.rTensor_tmul]
+        rw [actRight_tmul, twist_tmul_aux, LinearMap.rTensor_tmul]
         induction coact (R := R) (C := C) m with
         | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
         | tmul m c => simp [actRight_tmul, Q]
@@ -99,7 +108,7 @@ theorem twist_counit (t : M ⊗[R] X) :
       induction s with
       | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
       | tmul m c => simp [actRight_tmul, TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
-    rw [twist_tmul, h, rid_lTensor_counit_coact]
+    rw [twist_tmul_aux, h, rid_lTensor_counit_coact]
 
 end Twist
 
@@ -160,13 +169,14 @@ def shear (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R C M] (V : Type
 theorem shear_tmul (φ : C →ₐ[R] E) (m : M) (v : V) (e : E) :
     shear M V φ (m ⊗ₜ (v ⊗ₜ e)) = TensorProduct.map ((TensorProduct.mk R M V).flip v)
       (LinearMap.mulRight R e ∘ₗ φ.toLinearMap) (coact (R := R) (C := C) m) := by
-  rw [shear, LinearMap.comp_apply, twist_tmul]
+  rw [shear, LinearMap.comp_apply, twist_tmul_aux]
   induction coact (R := R) (C := C) m with
   | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
   | tmul m c =>
     rw [actRight_tmul]
     simp [Module.End.lTensorAlgHom_apply]
 
+@[simp]
 theorem shear_tmul_eq_tensorCombine (φ : C →ₐ[R] E) (m : M) (y : V ⊗[R] E) :
     shear M V φ (m ⊗ₜ[R] y) = tensorCombine
       (TensorProduct.map LinearMap.id φ.toLinearMap (coact (R := R) (C := C) m) ⊗ₜ[R] y) := by

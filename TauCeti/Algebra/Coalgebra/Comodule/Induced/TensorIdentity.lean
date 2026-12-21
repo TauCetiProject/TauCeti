@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Shear
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import Mathlib.RingTheory.Flat.Basic
@@ -70,19 +71,13 @@ private def comulLeft : C →ₐ[R] D ⊗[R] C :=
   (Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C)).comp (Bialgebra.comulAlgHom R C)
 
 omit [Module.Flat R C] in
-private theorem toAlgHom_linearMap_eq :
-    (f : C →ₐ[R] D).toLinearMap = f.toCoalgHom.toLinearMap := by
-  ext c
-  simp only [AlgHom.toLinearMap_apply, CoalgHom.coe_toLinearMap,
-    BialgHom.coe_toAlgHom, BialgHom.coe_toCoalgHom]
-
-omit [Module.Flat R C] in
 /-- The linear map underlying the left comultiplication. -/
 private theorem comulLeft_toLinearMap : (comulLeft f).toLinearMap =
-    f.toCoalgHom.toLinearMap.rTensor C ∘ₗ Coalgebra.comul := by
+    (f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul := by
   simp only [comulLeft, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
     AlgHom.toLinearMap_id, LinearMap.rTensor_def, Bialgebra.toLinearMap_comulAlgHom,
-    toAlgHom_linearMap_eq, TensorProduct.AlgebraTensorModule.map_eq]
+    AlgHom.toLinearMap_eq_coe f.toAlgHom, BialgHom.toAlgHom_toLinearMap,
+    BialgHom.toCoalgHom_toLinearMap, TensorProduct.AlgebraTensorModule.map_eq]
 
 /-- The first map of the equalizer that defines the induced comodule. -/
 private def coactLeft (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V] :
@@ -109,7 +104,7 @@ omit [Module.Flat R C] [Comodule R D V] in
 private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
     (hS : coact (R := R) (C := C) m = ∑ p ∈ S, p.1 ⊗ₜ[R] p.2) (c : C) (y : V ⊗[R] D) :
     ∑ p ∈ S, TensorProduct.assoc R (M ⊗[R] V) D C
-      (tensorCombine (TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap
+      (tensorCombine (TensorProduct.map LinearMap.id (f.toCoalgHom : C →ₗ[R] D)
         (coact (R := R) (C := C) p.1) ⊗ₜ[R] y) ⊗ₜ[R] (p.2 * c)) =
       shear M V (comulLeft f) (m ⊗ₜ[R] TensorProduct.assoc R V D C (y ⊗ₜ[R] c)) := by
   induction y with
@@ -118,7 +113,7 @@ private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
       Finset.sum_add_distrib, h, h']
   | tmul v d =>
     have h := lTensor_map_comp_comul_rTensor_coact (C := C)
-      ((TensorProduct.mk R M V).flip v) (LinearMap.mulRight R d ∘ₗ f.toCoalgHom.toLinearMap)
+      ((TensorProduct.mk R M V).flip v) (LinearMap.mulRight R d ∘ₗ (f.toCoalgHom : C →ₗ[R] D))
       (LinearMap.mulRight R c) m
     rw [hS] at h
     simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
@@ -128,14 +123,15 @@ private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
       (h.symm.trans (Finset.sum_congr rfl fun p _ ↦ ?_))
     · exact congrArg (fun z ↦ TensorProduct.assoc R (M ⊗[R] V) D C (z ⊗ₜ[R] (p.2 * c)))
         (by
-          simpa only [toAlgHom_linearMap_eq] using
+          simpa only [AlgHom.toLinearMap_eq_coe f.toAlgHom, BialgHom.toAlgHom_toLinearMap,
+            BialgHom.toCoalgHom_toLinearMap] using
             ((shear_tmul_eq_tensorCombine (f : C →ₐ[R] D) p.1 (v ⊗ₜ[R] d)).symm.trans
               (shear_tmul (f : C →ₐ[R] D) p.1 v d)))
     · rw [TensorProduct.map_tmul, LinearMap.comp_apply, comulLeft_toLinearMap,
         LinearMap.rTensor_def, LinearMap.mulRight_tmul]
       have he := LinearMap.congr_fun
         (TensorProduct.map_comp (LinearMap.mulRight R d) (LinearMap.mulRight R c)
-          f.toCoalgHom.toLinearMap (LinearMap.id : C →ₗ[R] C)) (Coalgebra.comul p.2)
+          (f.toCoalgHom : C →ₗ[R] D) (LinearMap.id : C →ₗ[R] C)) (Coalgebra.comul p.2)
       rw [LinearMap.comp_id] at he
       exact congrArg (fun z ↦ (TensorProduct.mk R M V).flip v p.1 ⊗ₜ[R] z) he
 
@@ -163,7 +159,10 @@ private theorem coactLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
         LinearEquiv.coe_toLinearMap,
         LinearMap.rTensor_tmul, LinearMap.flip_apply, TensorProduct.mk_apply,
         LinearMap.mulRight_apply, AlgHom.toLinearMap_apply, AlgHom.id_apply]
-      rw [tensor_coact, tensorCoact_tmul, corestrict_coact_apply]
+      have hmap : f.toCoalgHom.toLinearMap = (f.toCoalgHom : C →ₗ[R] D) := by
+        ext c
+        simp
+      rw [tensor_coact, tensorCoact_tmul, corestrict_coact_apply, hmap]
 
 attribute [local instance] cofree
 
