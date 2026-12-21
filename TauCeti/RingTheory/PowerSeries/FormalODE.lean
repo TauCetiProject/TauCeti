@@ -86,6 +86,9 @@ theorem existsUnique_derivative_eq_of_trunc_eq (Φ : A⟦X⟧ → A⟦X⟧) (c :
   -- the coefficients of `y` up to `Xⁿ`.
   have hfix (y : A⟦X⟧) : constantCoeff y = c ∧ d⁄dX y = Φ y ↔ y = C c + primitive (Φ y) := by
     rw [eq_C_add_primitive_iff, and_comm]
+  have coeff_step (f : A⟦X⟧) (n : ℕ) :
+      coeff (n + 1) (C c + primitive f) = ((n : ℚ) + 1)⁻¹ • coeff n f := by
+    simp [coeff_succ_primitive]
   let y : A⟦X⟧ := mk (picardCoeff Φ c)
   have hy : constantCoeff y = c := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, picardCoeff]
@@ -101,8 +104,7 @@ theorem existsUnique_derivative_eq_of_trunc_eq (Φ : A⟦X⟧ → A⟦X⟧) (c :
         coeff_zero_eq_constantCoeff_apply, hy]
     have h : coeff (n + 1) y = coeff (n + 1) (primitive (Φ t)) := by
       simp only [y, coeff_mk, picardCoeff, t]
-    rw [h, map_add, coeff_succ_C, zero_add, coeff_succ_primitive, coeff_succ_primitive,
-      hΦ t y ht0 hy n ht]
+    rw [h, coeff_step, coeff_succ_primitive, hΦ t y ht0 hy n ht]
   refine ⟨y, (hfix y).2 hsol, fun z hz => ?_⟩
   -- Two solutions agree degree by degree.
   have hz' := (hfix z).1 hz
@@ -111,8 +113,8 @@ theorem existsUnique_derivative_eq_of_trunc_eq (Φ : A⟦X⟧ → A⟦X⟧) (c :
   | _ n ih =>
     rcases n with _ | n
     · simp [hz.1, hy]
-    rw [hz', hsol, map_add, map_add, coeff_succ_C, zero_add, zero_add, coeff_succ_primitive,
-      coeff_succ_primitive, hΦ z y hz.1 hy n fun k hk => ih k (Nat.lt_succ_of_le hk)]
+    rw [hz', hsol, coeff_step, coeff_step,
+      hΦ z y hz.1 hy n fun k hk => ih k (Nat.lt_succ_of_le hk)]
 
 /-- **The equation `y' = F(y)` with `F` polynomial in `y`** (Lando, Theorem 5.10): for a polynomial
 `F` with power series coefficients and every initial value `c`, there is exactly one solution
@@ -132,19 +134,6 @@ end CommSemiring
 section CommRing
 
 variable {A : Type*} [CommRing A]
-
-/-- Two power series have the same truncation below degree `m` exactly when their difference,
-viewed as a multivariate power series in one variable, has order at least `m`. -/
-private theorem trunc_eq_trunc_iff_le_order_sub {y z : A⟦X⟧} {m : ℕ} :
-    trunc m y = trunc m z ↔ (m : ℕ∞) ≤ MvPowerSeries.order (y - z) := by
-  have hdeg (d : Unit →₀ ℕ) : d.degree = d () := by
-    rw [Finsupp.unique_single d, Finsupp.degree_single, Finsupp.single_eq_same]
-  rw [trunc_eq_trunc_iff]
-  refine ⟨fun h => MvPowerSeries.nat_le_order fun d hd => ?_, fun h k hk => ?_⟩
-  · rw [← coeff_def rfl, map_sub, sub_eq_zero]
-    exact h _ (by rwa [hdeg] at hd)
-  · rw [← sub_eq_zero, ← map_sub, coeff_def (s := Finsupp.single () k) (by simp)]
-    exact MvPowerSeries.coeff_of_lt_order (h.trans_lt' (by simpa [hdeg] using hk))
 
 /-- If `y` has constant coefficient `0` and the same truncation below degree `m` as `z`, then
 `F(X, y)` and `F(X, z)` have the same truncation below degree `m`. -/
@@ -178,8 +167,9 @@ private theorem trunc_subst_pair_eq (F : MvPowerSeries (Fin 2) A) {y z : A⟦X�
     intro i
     fin_cases i
     · simp
-    · exact trunc_eq_trunc_iff_le_order_sub.1 h
-  rw [trunc_eq_trunc_iff_le_order_sub, hG]
+    · rw [trunc_eq_trunc_iff_le_order_sub, order_eq_order] at h
+      exact h
+  rw [trunc_eq_trunc_iff_le_order_sub, order_eq_order, hG]
   simpa using MvPowerSeries.le_order_subst_sub_subst hG1 (hs y hy) (hs z hz) (ha₀ y hy)
     (ha₀ z hz) hab
 

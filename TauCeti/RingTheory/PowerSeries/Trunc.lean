@@ -262,6 +262,11 @@ section Ring
 
 variable {R : Type*} [Ring R]
 
+/-- Two series agree below degree `m` exactly when their difference has order at least `m`. -/
+theorem trunc_eq_trunc_iff_le_order_sub {m : ℕ} {φ ψ : R⟦X⟧} :
+    trunc m φ = trunc m ψ ↔ (m : ℕ∞) ≤ (φ - ψ).order := by
+  rw [← sub_eq_zero, ← map_sub, trunc_eq_zero_iff_le_order]
+
 /-- For `n < m`, the `n`-th coefficient of `PowerSeries.inv.aux a φ` depends only on `trunc m φ`. -/
 theorem coeff_inv_aux_eq_of_trunc_eq {n m : ℕ} (a : R) {φ ψ : R⟦X⟧} (h : trunc m φ = trunc m ψ)
     (hn : n < m) : coeff n (PowerSeries.inv.aux a φ) = coeff n (PowerSeries.inv.aux a ψ) := by
