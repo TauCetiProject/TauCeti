@@ -307,8 +307,8 @@ induced by `f` is the differential `df` of `f` at the identity. -/
 theorem periodLatticeMap_periodLatticeHom (f : G →ₜ* G') (X : periodLattice I G) :
     periodLatticeMap I' G' (periodLatticeHom (I := I) (I' := I') f X) =
       (f : G →* G').groupLieAlgebraMap I I' (periodLatticeMap I G X) := by
-  rw [periodLatticeMap_apply, periodLatticeMap_apply, coe_periodLatticeHom_apply]
-  exact leftInvariantDerivationEquivGroupLieAlgebra_lieMap f (X : LeftInvariantDerivation I G)
+  rw [periodLatticeMap_apply, periodLatticeMap_apply, coe_periodLatticeHom_apply,
+    leftInvariantDerivationEquivGroupLieAlgebra_lieMap]
 
 end PeriodLatticeHom
 
