@@ -394,6 +394,7 @@ theorem isReduced_shuffleBlockWord {n m : ℕ}
       (permCoxeterSystem (n + m)).parabolic (blockParabolicSet n m) := by
     rw [permCoxeterSystem_parabolic_blockParabolicSet]
     exact ⟨p.2, Equiv.Perm.finSumPermHom_apply _⟩
+  rw [shuffleBlockWord]
   refine (hω _ p.1.property).append_of_length_mul
     (((permCoxeterSystem n).isReduced_reducedWord _).append_map_finSumPerm
       ((permCoxeterSystem m).isReduced_reducedWord _)) ?_
