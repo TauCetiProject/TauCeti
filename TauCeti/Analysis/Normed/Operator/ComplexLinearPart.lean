@@ -353,15 +353,10 @@ theorem complexLinearPartL_apply (f : E →L[ℝ] F) : complexLinearPartL f = f.
 
 /-- **The complex-linear part does not increase the operator norm.** -/
 theorem norm_complexLinearPart_le (Ψ : E →L[ℝ] F) : ‖Ψ.complexLinearPart‖ ≤ ‖Ψ‖ := by
-  refine opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-  have hv : ‖Ψ (Complex.I • v)‖ ≤ ‖Ψ‖ * ‖v‖ :=
-    (Ψ.le_opNorm _).trans_eq (by rw [norm_smul, Complex.norm_I, one_mul])
-  calc ‖Ψ.complexLinearPart v‖ ≤ 2⁻¹ * (‖Ψ v‖ + ‖Ψ (Complex.I • v)‖) := by
-        rw [complexLinearPart_apply, norm_smul, Real.norm_of_nonneg (by norm_num)]
-        gcongr
-        exact (norm_sub_le _ _).trans_eq (by rw [norm_smul, Complex.norm_I, one_mul])
-    _ ≤ 2⁻¹ * (‖Ψ‖ * ‖v‖ + ‖Ψ‖ * ‖v‖) := by gcongr; exact Ψ.le_opNorm v
-    _ = ‖Ψ‖ * ‖v‖ := by ring
+  refine opNorm_le_bound _ (norm_nonneg Ψ) fun v ↦ ?_
+  rw [complexLinearPart_apply, sub_eq_add_neg]
+  have h := Ψ.le_opNorm_of_le (x := Complex.I • v) (c := ‖v‖) (by simp [norm_smul])
+  exact TauCeti.norm_two_inv_smul_add_le (𝕜 := ℝ) (Ψ.le_opNorm v) (by simpa [norm_smul] using h)
 
 variable (E F)
 

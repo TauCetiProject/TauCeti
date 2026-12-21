@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -175,13 +176,14 @@ private theorem contMDiffAt_hom_section_iff_frame [∀ b, IsTopologicalAddGroup 
         (fun q : Y × G ↦ TotalSpace.mk' F (E := E) (g q.1) (A q.1 q.2)) (y, v) := by
   refine (contMDiffAt_hom_bundle_iff A y).trans (forall_congr' fun v ↦ ?_)
   rw [Bundle.Pullback.contMDiffAt_iff g (hg _)]
-  -- The total space of the trivial bundle is `Y × G`.
+  -- The total space of the trivial bundle is `Y × G`, via `Bundle.Trivial.diffeomorphProd`.
   have hmk : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
       (fun q : Y × G ↦ (TotalSpace.mk' G q.1 q.2 : TotalSpace G (Trivial Y G))) :=
-    fun q ↦ contMDiffAt_totalSpace_iff.2 ⟨contMDiffAt_fst, contMDiffAt_snd⟩
+    funext (Trivial.diffeomorphProd_symm_apply IY Y G n) ▸
+      (Trivial.diffeomorphProd IY Y G n).symm.contMDiff
   have hprod : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
       (fun p : TotalSpace G (Trivial Y G) ↦ (p.proj, p.snd)) :=
-    fun p ↦ (contMDiffAt_proj _).prodMk (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2
+    funext (Trivial.diffeomorphProd_apply IY Y G n) ▸ (Trivial.diffeomorphProd IY Y G n).contMDiff
   exact ⟨fun h ↦ h.2.comp (y, v) (hmk _), fun h ↦ ⟨contMDiffAt_proj _, h.comp ⟨y, v⟩ (hprod _)⟩⟩
 
 omit [FiniteDimensional ℝ G] in
