@@ -252,7 +252,7 @@ theorem exists_hasWeightTamePart_auxiliaryResidueChar (a n : ℤ) :
           (fun w ↦ -a * D.initialLiftWeight (P.hostPlaceEquiv s w))
           (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) χ :=
   D.exists_hasWeightTamePart_initialLiftWeight a _ _ fun w r hr ↦ by
-    rw [MonoidHom.zpow_apply, D.completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w hr,
+    rw [pow_apply, D.completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w hr,
       one_zpow]
 
 open TauCeti.GlobalNumberFields in

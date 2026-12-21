@@ -19,7 +19,9 @@ is locally nilpotent: powers greater than the length difference vanish on each i
 the length difference as cutoff. Both convolution laws hold in the same incidence algebra,
 even for infinite Coxeter groups. Removing either endpoint gives the two triangular
 recursions for its entries. This is the unsigned incidence inverse; the inverse KL family
-is obtained by multiplying its entries by `(-1)` to the length difference.
+is obtained by multiplying its entries by `(-1)` to the length difference. The constant
+coefficient of the unsigned inverse is this sign on Bruhat-comparable pairs `u ≤ v`,
+by the Eulerian identity, and is zero otherwise.
 
 ## References
 
@@ -187,5 +189,40 @@ theorem pIncidenceInverse_eq_neg_sum_erase_right {u v : W} (huv : cs.BruhatLE u 
   rw [Finset.sum_erase_eq_sub (cs.right_mem_interval_toFinset huv),
     cs.sum_pIncidenceInverse_mul_pPolynomial]
   simp [hne]
+
+/-- The constant coefficient of the unsigned KL inverse is the Bruhat Möbius function
+at arbitrary endpoints. -/
+theorem pIncidenceInverse_coeff_zero_eq_mu (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    (cs.pIncidenceInverse u v).coeff 0 = mu ℤ u v := by
+  classical
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  let g : IncidenceAlgebra ℤ W :=
+    ⟨fun a b => (cs.pIncidenceInverse a b).coeff 0, fun a b hab => by
+      rw [apply_eq_zero_of_not_le hab, coeff_zero]⟩
+  have hg : g * zeta ℤ = 1 := by
+    ext a b
+    rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc, IncidenceAlgebra.one_apply]
+    have h := congrArg (fun p : ℤ[X] => p.coeff 0)
+      (cs.sum_pIncidenceInverse_mul_pPolynomial a b)
+    simp only [finsetSum_coeff, mul_coeff_zero] at h
+    convert h using 1
+    · apply Finset.sum_congr rfl
+      intro x hx
+      have hxb := ((Set.Finite.mem_toFinset _).mp hx).2
+      rw [zeta_of_le (by rwa [cs.bruhatPartialOrder_le]),
+        cs.pPolynomial_coeff_zero hxb, mul_one, mul_one]
+      rfl
+    · split_ifs <;> simp
+  have heq : g = mu ℤ := left_inv_eq_right_inv hg zeta_mul_mu
+  exact congrArg (fun f : IncidenceAlgebra ℤ W => f u v) heq
+
+/-- On Bruhat-comparable pairs, the constant coefficient of the unsigned KL inverse
+is the Eulerian Möbius sign. -/
+theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
+    (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
+  rw [cs.pIncidenceInverse_coeff_zero_eq_mu, cs.mu_eq_neg_one_pow huv]
 
 end CoxeterSystem
