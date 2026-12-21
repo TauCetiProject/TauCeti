@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Convex.ForwardCombination
+import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Analysis.InnerProductSpace.Komlos
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -39,8 +39,9 @@ makes the error of the truncation small in `L¹`, uniformly over all convex comb
   have forward convex combinations converging in `L²`, with common weights.
 * `TauCeti.komlos_convergence_L2`: the truncations of a sequence at all integer levels have forward
   convex combinations converging in `L²`, with common weights.
-* `TauCeti.komlos_convergence_L1`, `TauCeti.komlos_L1`: the Komlós lemma for a uniformly
-  integrable sequence, with explicit forward convex weights and in terms of convex hulls.
+* `MeasureTheory.UniformIntegrable.komlos_convergence_L1`,
+  `MeasureTheory.UniformIntegrable.komlos_L1`: the Komlós lemma for a uniformly integrable
+  sequence, with explicit forward convex weights and in terms of convex hulls.
 
 Uniform integrability cannot be weakened to a bound in `L¹`: on `[0, 1]`, all the forward convex
 combinations of `f n = (n + 1) 1_{[0, 1/(n + 1)]}` have integral `1` and they tend to `0` almost
@@ -88,8 +89,10 @@ theorem exists_stdSimplex_forall_tendsto_eLpNorm_two {ι : Type*} [Countable ι]
     memLp_finsetSum' _ fun m _ ↦ (hf_mem i m).const_smul _
   refine ⟨g, Lp.memLp g, (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hmem _ (Lp.memLp g)).1 ?_⟩
   rw [Lp.toLp_coeFn]
-  exact hg.congr fun n ↦
+  refine hg.congr fun n ↦ ?_
+  refine Eq.trans (Finset.sum_congr rfl fun m _ ↦ ?_)
     (MemLp.toLp_finsetSum' (hmem n) fun m ↦ (hf_mem i m).const_smul ((η n).weights m)).symm
+  exact (MemLp.toLp_const_smul _ (hf_mem i m)).symm
 
 /-- **Truncated Komlós lemma in `L²`.** On a finite measure space, there is one sequence `η` of
 forward convex weights, `η n` vanishing below `n`, such that for every truncation level `i : ℕ`
@@ -107,6 +110,12 @@ theorem komlos_convergence_L2 [IsFiniteMeasure P] {f : ℕ → Ω → E}
     norm_indicator_setOf_norm_le_le (f m) i.cast_nonneg ω)).trans_lt (by finiteness)
   exact (hf m).indicator₀ (nullMeasurableSet_le (hf m).norm.aemeasurable aemeasurable_const)
 
+end TauCeti
+
+namespace MeasureTheory.UniformIntegrable
+
+variable [InnerProductSpace ℝ E] [CompleteSpace E]
+
 /-- **Komlós lemma in `L¹`, with explicit weights.** For a uniformly integrable sequence `f` with
 values in a real Hilbert space, on a finite measure space, there are forward convex weights `η`,
 `η n` vanishing below `n`, such that `∑ m, η n m • f m` converges in `L¹` as `n → ∞`. -/
@@ -115,7 +124,7 @@ theorem komlos_convergence_L1 [IsFiniteMeasure P] {f : ℕ → Ω → E} (hf : U
       ∃ g : Ω → E, MemLp g 1 P ∧
         Tendsto (fun n ↦ eLpNorm (((η n).weights.sum fun m c ↦ c • f m) - g) 1 P)
           atTop (𝓝 0) := by
-  obtain ⟨η, hη, hη_lim⟩ := komlos_convergence_L2 hf.aestronglyMeasurable
+  obtain ⟨η, hη, hη_lim⟩ := TauCeti.komlos_convergence_L2 hf.aestronglyMeasurable
   let G : ℕ → Ω → E := fun n ↦ (η n).weights.sum fun m c ↦ c • f m
   have hG (n : ℕ) : MemLp (G n) 1 P :=
     memLp_finsetSum' _ fun m _ ↦ (hf.memLp one_ne_zero m).const_smul _
@@ -126,7 +135,7 @@ theorem komlos_convergence_L1 [IsFiniteMeasure P] {f : ℕ → Ω → E} (hf : U
       (hf.eventually_forall_eLpNorm_sub_indicator_le one_ne_zero ENNReal.one_ne_top hδ)).exists
     obtain ⟨g, -, hg⟩ := hη_lim i
     refine ⟨g, ?_⟩
-    filter_upwards [(MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm
+    filter_upwards [(TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm
       one_le_two hg).eventually_le_const hδ] with n hn
     -- the error of the truncation is as small for the convex combinations
     have herr := (η n).eLpNorm_sum_weights_smul_le le_rfl fun m _ ↦ hi m
@@ -155,9 +164,9 @@ theorem komlos_L1 [IsFiniteMeasure P] {f : ℕ → Ω → E} (hf : UniformIntegr
     ∃ (g : ℕ → Ω → E) (glim : Ω → E), MemLp glim 1 P ∧
       (∀ n, g n ∈ convexHull ℝ (range fun m ↦ f (n + m))) ∧
       Tendsto (fun n ↦ eLpNorm (g n - glim) 1 P) atTop (𝓝 0) := by
-  obtain ⟨η, hη, g, hg, hlim⟩ := komlos_convergence_L1 hf
+  obtain ⟨η, hη, g, hg, hlim⟩ := hf.komlos_convergence_L1
   refine ⟨_, g, hg, fun n ↦ (convex_convexHull ℝ _).sum_weights_smul_mem fun m hm ↦ ?_, hlim⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.1 fun h ↦ hm (hη n m h))
   exact subset_convexHull ℝ _ (mem_range_self k)
 
-end TauCeti
+end MeasureTheory.UniformIntegrable

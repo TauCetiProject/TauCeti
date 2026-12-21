@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Convex.ForwardCombination
+import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 import TauCeti.Analysis.Normed.Lp.Basic
 

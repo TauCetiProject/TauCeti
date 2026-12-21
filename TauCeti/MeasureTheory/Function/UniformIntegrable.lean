@@ -103,7 +103,9 @@ theorem MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_
     (nullMeasurableSet_le hfi.norm.aemeasurable aemeasurable_const))) fun x ↦ ?_).trans (hC i)
   by_cases h : ‖f i x‖ ≤ R
   · simp [h]
-  · have hCx : C ≤ ‖f i x‖₊ := hR.trans (not_le.1 h).le
+  · have hCx : C ≤ ‖f i x‖₊ := by
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact hR.trans (not_le.1 h).le
     simp [h, hCx]
 
 /-- Uniform integrability, including a uniform `Lᵖ` bound, passes to an almost everywhere
