@@ -18,8 +18,7 @@ import Mathlib.Topology.Sequences
 Evaluations on a dense subset generate the Borel sigma algebra of continuous maps
 when the domain is second-countable and locally compact and the codomain is second-countable
 and regular, the assumptions of Mathlib's `ContinuousMap.borel_eq_iSup_comap_eval`. This Borel
-structure is the trace of the product sigma algebra on all maps, so a measure on continuous maps
-is determined by its image there (`ContinuousMap.measure_ext_of_map_coeFun`).
+structure is the trace of the product sigma algebra on all maps.
 A random continuous map is a.e. measurable exactly when all its evaluations are a.e.
 measurable under the same topological assumptions. The evaluation criteria and measurable
 finite-dimensional restrictions are also available for based continuous maps.
@@ -71,18 +70,6 @@ theorem measurableSpace_eq_comap_coeFun {X Y : Type*}
     measurableSpace = MeasurableSpace.pi.comap (DFunLike.coe : C(X, Y) → (X → Y)) := by
   rw [measurableSpace_eq_iSup_comap_eval, MeasurableSpace.pi, MeasurableSpace.comap_iSup]
   simp only [MeasurableSpace.comap_comp, Function.comp_def]
-
-/-- A measure on continuous maps is determined by its image on the product space of all maps. No
-finiteness is assumed. -/
-theorem measure_ext_of_map_coeFun {X Y : Type*}
-    [TopologicalSpace X] [SecondCountableTopology X] [LocallyCompactSpace X]
-    [TopologicalSpace Y] [SecondCountableTopology Y] [RegularSpace Y]
-    [MeasurableSpace Y] [BorelSpace Y] {μ ν : Measure C(X, Y)}
-    (h : μ.map (DFunLike.coe : C(X, Y) → (X → Y)) = ν.map DFunLike.coe) : μ = ν := by
-  ext S hS
-  rw [measurableSpace_eq_comap_coeFun] at hS
-  obtain ⟨A, hA, rfl⟩ := hS
-  rw [← Measure.map_apply measurable_coeFun hA, h, Measure.map_apply measurable_coeFun hA]
 
 /-- Restricting a continuous map to finitely many evaluation points is measurable. -/
 theorem measurable_finsetRestrict {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

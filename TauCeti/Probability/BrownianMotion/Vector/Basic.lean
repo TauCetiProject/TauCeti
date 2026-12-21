@@ -285,7 +285,7 @@ theorem hasLaw_pi_brownianProjectiveLimit [Fintype ι] (hB : IsBrownianVector B 
     hasLaw_brownianProjectiveLimit_iff.2 ⟨hB.isPreBrownianReal i, ?_⟩
   obtain ⟨F, hF, hFB⟩ := exists_measurable_continuousMap_ae_eq (hB.aemeasurable i)
     (hB.ae_continuous i)
-  exact ⟨fun ω t ↦ F ω t, .of_eval fun t ↦ ContinuousMap.measurable_iff_eval.1 hF t,
+  exact ⟨fun ω t ↦ F ω t, ContinuousMap.measurable_coeFun.comp hF,
     hFB.mono fun ω hω ↦ funext fun t ↦ (hω t).symm⟩
 
 /-- Restricting coordinates along an injective map preserves `IsBrownianVector`. -/

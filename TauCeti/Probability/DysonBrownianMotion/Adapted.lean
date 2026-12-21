@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.DysonBrownianMotion.Truncation
+public import TauCeti.Probability.Process.Filtration.NullAugmentation
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.Probability.Process.Adapted
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Interval
 
@@ -24,6 +26,11 @@ the time-zero value is `x ω + w 0 ω`; it equals `x ω` when the forcing starts
 The finite-horizon solution operator is continuous in the uniform topology by the Grönwall
 estimate for `truncatedDysonPath`. Causality permits extending a restricted forcing constantly
 past the horizon, so no measurability of future forcing is needed.
+
+* `TauCeti.Probability.measurable_dysonSolutionMap`: the value of `dysonSolutionMap` at time `t` is
+  measurable in the start and the driving path up to time `t`.
+* `TauCeti.Probability.IsDysonSolution.measurable_nullAugment`: a solution is adapted to the
+  null-augmented filtration of the driving noise.
 
 The truncation construction follows G. W. Anderson, A. Guionnet, O. Zeitouni,
 *An Introduction to Random Matrices* (2010), §4.3.1.
@@ -99,5 +106,54 @@ theorem isStronglyProgressive_truncatedDysonPath {Ω : Type*} {mΩ : MeasurableS
     IsStronglyProgressive ℱ (fun t ω ↦ truncatedDysonPath hε n (x ω) (w · ω) (hw ω) t) :=
   (stronglyAdapted_truncatedDysonPath hε n hw hx hm).isStronglyProgressive_of_continuous
     (fun ω ↦ continuous_truncatedDysonPath hε n (x ω) (w · ω) (hw ω))
+
+variable {n : ℕ}
+
+/-- The value of `dysonSolutionMap` at time `t` is a measurable function of the start and of the
+values of the driving path up to time `t`. The measurable structure on `Ω` is arbitrary, so it may
+be the one of a filtration at time `t`. -/
+theorem measurable_dysonSolutionMap {Ω : Type*} [MeasurableSpace Ω] {x : Ω → Fin n → ℝ}
+    {w : Ω → C(ℝ≥0, Fin n → ℝ)} {t : ℝ≥0} (hx : Measurable x)
+    (hw : ∀ s ≤ t, Measurable fun ω ↦ w ω s) :
+    Measurable fun ω ↦ dysonSolutionMap n (x ω) (w ω) t := by
+  simp_rw [dysonSolutionMap_def]
+  exact (StronglyMeasurable.limUnder fun k ↦ (measurable_truncatedDysonPath
+    (Nat.one_div_pos_of_nat (n := k)) n (w := fun s ω ↦ w ω s) (fun ω ↦ (w ω).continuous)
+    t hx hw).stronglyMeasurable).measurable
+
+namespace IsDysonSolution
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {β : ℝ} {x : Fin n → ℝ}
+  {P : Measure Ω} {B : Fin n → ℝ≥0 → Ω → ℝ} {X : ℝ≥0 → Ω → Fin n → ℝ}
+
+/-- **Solutions of the Dyson system are strong solutions.** If the driving noise is adapted to the
+null-augmented filtration of `ℱ`, then so is every solution. Adaptedness of the noise to `ℱ`
+itself is sufficient by `MeasureTheory.Filtration.le_nullAugment`. -/
+theorem measurable_nullAugment {ℱ : Filtration ℝ≥0 mΩ} (hX : IsDysonSolution β n x P B X)
+    (hB : ∀ i t, Measurable[ℱ.nullAugment P t] (B i t)) (t : ℝ≥0) :
+    Measurable[ℱ.nullAugment P t] (X t) := by
+  classical
+  -- Replace the noise by zero on the null set where it is not continuous.
+  let W : Ω → C(ℝ≥0, Fin n → ℝ) := fun ω ↦
+    if h : Continuous fun t i ↦ √(2 / (β * n)) * B i t ω then ⟨_, h⟩ else 0
+  have hW : ∀ᵐ ω ∂P, ∀ s, W ω s = fun i ↦ √(2 / (β * n)) * B i s ω := by
+    filter_upwards [hX.ae_isDysonPath] with ω hω s
+    rw [show W ω = ⟨_, hω.continuous_driving⟩ from dite_eq_left hω.continuous_driving,
+      ContinuousMap.coe_mk]
+  have hWm (s : ℝ≥0) (hs : s ≤ t) : Measurable[ℱ.nullAugment P t] fun ω ↦ W ω s := by
+    have hBs : Measurable[ℱ.nullAugment P t] fun ω i ↦ √(2 / (β * n)) * B i s ω :=
+      @Measurable.of_eval _ _ _ (ℱ.nullAugment P t) _ _ fun i ↦
+        ((hB i s).mono ((ℱ.nullAugment P).mono hs) le_rfl).const_mul _
+    rw [Filtration.nullAugment_apply] at hBs ⊢
+    exact EventuallyMeasurable.congr hBs (hW.mono fun ω hω ↦ hω s)
+  have hsol := @measurable_dysonSolutionMap n Ω (ℱ.nullAugment P t) (fun _ ↦ x) W t
+    measurable_const hWm
+  rw [Filtration.nullAugment_apply] at hsol ⊢
+  refine EventuallyMeasurable.congr hsol ?_
+  filter_upwards [hX.ae_isDysonPath, hW] with ω hω hWω
+  have : IsDysonPath n x (W ω) (X · ω) := (funext hWω : (W ω : ℝ≥0 → Fin n → ℝ) = _) ▸ hω
+  exact congrFun this.eq_dysonSolutionMap t
+
+end IsDysonSolution
 
 end TauCeti.Probability

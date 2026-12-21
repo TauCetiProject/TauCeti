@@ -51,6 +51,19 @@ public section
 
 open MeasureTheory Set Topology
 
+namespace ContinuousMap
+
+/-- A measure on continuous maps is determined by its image on the product space of all maps. No
+finiteness is assumed. -/
+theorem measure_ext_of_map_coeFun {X Y : Type*}
+    [TopologicalSpace X] [SecondCountableTopology X] [LocallyCompactSpace X]
+    [TopologicalSpace Y] [SecondCountableTopology Y] [RegularSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {μ ν : Measure C(X, Y)}
+    (h : μ.map (DFunLike.coe : C(X, Y) → (X → Y)) = ν.map DFunLike.coe) : μ = ν :=
+  Measure.map_injective_of_comap measurableSpace_eq_comap_coeFun h
+
+end ContinuousMap
+
 namespace TauCeti
 
 variable {T X E : Type*} [TopologicalSpace T] [TopologicalSpace X] [TopologicalSpace E]
