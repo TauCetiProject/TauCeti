@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Basic
 
 import Mathlib.Tactic
+import TauCeti.Algebra.Ring.Int.Units
 -- Read the tensor additive structure when rewriting the existing finite CG sum.
 import all TauCeti.Algebra.Bialgebra.Module.TensorProduct
 
@@ -21,11 +22,20 @@ v₀ ⊗ v₁ − δ q (v₁ ⊗ v₀), whose leading coefficient is 1.
 The formulas compute the images of the channel basis and the inverse
 coordinates in the degree-two and degree-zero channels.
 
+The tensor product uses ΔE = E ⊗ 1 + K ⊗ E and
+ΔF = F ⊗ K⁻¹ + 1 ⊗ F, as in `UqSl2.TensorProduct`.
+Arbitrary signs and the scalar normalization α₀ = 1 come from the existing
+signed inclusions in `ClebschGordan.Basic`.
+
 ## References
 
-* A. Virelizier, *Quantum groups*, Proposition 4.1, pp. 13–14, for the generic
-  signed fusion rule.
-* C. Kassel, *Quantum Groups*, Chapter VII, for the Clebsch–Gordan construction.
+* A. Virelizier, *Quantum groups*, §4.1, Proposition 4.1, pp. 13–14, for the fusion
+  rule in the category of finite-dimensional type-1 modules.
+  [Author-hosted notes](https://www.math.virelizier.com/sources/cours/QuantumGroupM2.pdf).
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155 (1995),
+  Chapter VII, Proposition VII.1.1, p. 140, and Theorem VII.7.1 and Lemma VII.7.3,
+  pp. 157–159. Kassel uses the opposite coproduct to the convention above;
+  his coordinate formulas are not used verbatim for the normalized signed inclusions here.
 -/
 
 public noncomputable section
@@ -80,8 +90,12 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
   simp only [Fin.val_zero] at h
   rw [quantumFactorial_one, quantumInteger_one hq.sub_inv_ne_zero, pow_one, inv_one,
     one_smul, clebschGordanVector_zero] at h
-  simpa [← vec_coe, f_smul_tmul, f_smul_vec, kInv_smul_vec,
-    quantumInteger_one hq.sub_inv_ne_zero, add_comm] using h
+  calc
+    _ = ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) +
+        tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) := by
+      simpa [← vec_coe, f_smul_tmul, f_smul_vec, kInv_smul_vec,
+        quantumInteger_one hq.sub_inv_ne_zero] using h
+    _ = _ := add_comm _ _
 
 /-- The bottom vector of the highest-weight-two channel retains the second sign. -/
 @[simp↓] theorem clebschGordanInclusion_one_one_basis_zero_two (hq : IsGenericQuantumParameter q) :
@@ -167,8 +181,7 @@ private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
   dsimp only at hm
   simp only [y, LinearEquiv.apply_symm_apply] at hm
   rcases hm with ⟨h00, h01, h10, h11⟩
-  have hδ : (δ : ℂ) * (δ : ℂ) = 1 := by
-    rcases Int.units_eq_one_or δ with rfl | rfl <;> norm_num
+  have hδ : (δ : ℂ) * (δ : ℂ) = 1 := Int.cast_units_mul_self δ
   have hd : q + q⁻¹ ≠ 0 := by
     simpa only [quantumInteger_two hq.sub_inv_ne_zero] using
       quantumInteger_ne_zero hq (r := 2) (by norm_num)

@@ -29,9 +29,11 @@ set `s`, injective there and with invertible derivative at every point of `s` is
 partial homeomorphism with source `s` and `C^n` inverse
 (`ContDiffOn.exists_openPartialHomeomorph_source_eq`). Its image `f '' s` is then open
 (`ContDiffOn.isOpen_image_of_isInvertible`), and the inverse `invFunOn f s` is `C^n` there
-(`ContDiffOn.contDiffOn_invFunOn`). Pointwise, the inverse `invFunOn f s` of a map injective on a
-neighbourhood `s` of `x`, with invertible strict derivative `f'` at `x`, has strict derivative
-`f'⁻¹` at `f x` (`HasStrictFDerivAt.hasStrictFDerivAt_invFunOn`).
+(`ContDiffOn.contDiffOn_invFunOn`). If such a map sends a set `S ⊇ s` bijectively onto itself
+and is the identity on a neighbourhood of the points of `S` outside `s`, then `invFunOn f S` is
+`C^n` on all of `S` (`ContDiffOn.contDiffOn_invFunOn_of_bijOn`). Pointwise, the inverse
+`invFunOn f s` of a map injective on a neighbourhood `s` of `x`, with invertible strict derivative
+`f'` at `x`, has strict derivative `f'⁻¹` at `f x` (`HasStrictFDerivAt.hasStrictFDerivAt_invFunOn`).
 -/
 
 public section
@@ -112,5 +114,37 @@ theorem ContDiffOn.contDiffOn_invFunOn {n : WithTop ℕ∞} {f : E → F} {s : S
   obtain ⟨e, rfl, rfl, hsymm⟩ := hf.exists_openPartialHomeomorph_source_eq hn hs hinj hinv
   rw [e.image_source_eq_target]
   exact hsymm.congr fun y hy ↦ (e.toPartialEquiv.eqOn_symm_invFunOn hy).symm
+
+/-- **The inverse of a self-bijection that is the identity near the boundary is `C^n`.** Let `h`
+map a set `S` bijectively onto itself, and let `S` be covered by an open set `s ⊆ S` and an open
+set `U`. If `h` is `C^n`, `n ≠ 0`, on `s` with invertible derivative at every point of `s`, and is
+the identity at the points of `S` in `U`, then its inverse `invFunOn h S` is `C^n` on `S`. -/
+theorem ContDiffOn.contDiffOn_invFunOn_of_bijOn {n : WithTop ℕ∞} {h : E → E} {S s U : Set E}
+    (hh : ContDiffOn 𝕂 n h s) (hn : n ≠ 0) (hs : IsOpen s) (hsS : s ⊆ S) (hU : IsOpen U)
+    (hcover : S ⊆ s ∪ U) (hbij : BijOn h S S) (hinv : ∀ x ∈ s, (fderiv 𝕂 h x).IsInvertible)
+    (hid : EqOn h id (S ∩ U)) :
+    ContDiffOn 𝕂 n (invFunOn h S) S := by
+  set g := invFunOn h S
+  have hgS {q : E} (hq : q ∈ S) : g q ∈ S := hbij.surjOn.mapsTo_invFunOn hq
+  have hhg {q : E} (hq : q ∈ S) : h (g q) = q := hbij.surjOn.rightInvOn_invFunOn hq
+  have hg_eq {q p : E} (hp : p ∈ S) (hpq : h p = q) : g q = p :=
+    hpq ▸ hbij.injOn.leftInvOn_invFunOn hp
+  intro q hq
+  rcases hcover (hgS hq) with hps | hpU
+  · -- Where the preimage lies in `s`, the inverse function theorem applies.
+    have himg := hh.isOpen_image_of_isInvertible hn hs hinv
+    have hqimg : q ∈ h '' s := ⟨g q, hps, hhg hq⟩
+    have hev : g =ᶠ[𝓝 q] invFunOn h s := by
+      filter_upwards [himg.mem_nhds hqimg] with w ⟨p, hp, hpw⟩
+      rw [hg_eq (hsS hp) hpw, ← hpw, (hbij.injOn.mono hsS).leftInvOn_invFunOn hp]
+    exact (((hh.contDiffOn_invFunOn hn hs (hbij.injOn.mono hsS) hinv).contDiffAt
+      (himg.mem_nhds hqimg)).congr_of_eventuallyEq hev).contDiffWithinAt
+  · -- Where it lies in `U`, `h` and hence its inverse are the identity.
+    have hqp : g q = q := (hhg hq ▸ hid ⟨hgS hq, hpU⟩).symm
+    have hev : g =ᶠ[𝓝[S] q] id := by
+      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hU.mem_nhds (hqp ▸ hpU))]
+        with w hwS hwU
+      exact hg_eq hwS (hid ⟨hwS, hwU⟩)
+    exact contDiffWithinAt_id.congr_of_eventuallyEq hev hqp
 
 end RCLike

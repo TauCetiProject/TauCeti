@@ -20,6 +20,8 @@ points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its ger
 germ of `γ` (Connes; Kordyukov). In `Holonomy`, `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`
 proves that two slidings of the same path from `ι₀` to `ι₁` have equal endpoint germs under its
 regularity hypotheses. General existence of slidings remains to be proved.
+For a good foliation cover, `EndpointMap` proves that the endpoint map between
+boundaryless transversals is a local diffeomorphism throughout `U`.
 
 Each sliding joins `ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf.
 When `ι₁` is an inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes
@@ -112,6 +114,17 @@ variable {F} {ι₀ : N₀ → M} {ι₁ : N₁ → M} {γ : ℝ → M} {z₀ : 
   {Γ : N₀ → ℝ → M} {h : N₀ → N₁}
 
 namespace IsSliding
+
+/-- Any path of a sliding can serve as its base path, with the same family and endpoint map. -/
+theorem recenter (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {z : N₀} (hz : z ∈ U) :
+    F.IsSliding ι₀ ι₁ (Γ z) z U Γ h where
+  isOpen := hs.isOpen
+  mem := hz
+  continuousOn_uncurry := hs.continuousOn_uncurry
+  isLeafwisePath := hs.isLeafwisePath
+  apply_zero := hs.apply_zero
+  apply_one := hs.apply_one
+  eqOn := eqOn_refl _ _
 
 /-- A path that has a sliding is a leafwise path. -/
 theorem isLeafwisePath_path (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) : F.IsLeafwisePath γ :=

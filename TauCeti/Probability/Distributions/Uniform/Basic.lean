@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Uniform
@@ -474,6 +475,18 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
   push_cast
   field_simp
 
+/-- The characteristic function of the uniform law on `[-1, 1]` is the sinc function. -/
+@[simp]
+theorem charFun_uniformMeasure_neg_one_one (t : ℝ) :
+    charFun (uniformMeasure (-1) 1) t = (Real.sinc t : ℂ) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [charFun_uniformMeasure_zero (by norm_num : (-1 : ℝ) < 1)]
+  have hexp (x : ℝ) : Complex.exp (Complex.I * x * t) =
+      Complex.cos (x * (t : ℂ)) + Complex.sin (x * (t : ℂ)) * Complex.I := by
+    rw [mul_assoc, mul_comm, Complex.exp_mul_I]
+  rw [charFun_uniformMeasure (by norm_num) ht, hexp, hexp, Real.sinc_of_ne_zero ht]
+  simp
+  field_simp
 
 end Probability
 

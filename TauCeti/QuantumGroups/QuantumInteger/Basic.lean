@@ -162,7 +162,6 @@ parameter. -/
 theorem sub_inv_ne_zero {q : K} (hq : IsGenericQuantumParameter q) : q - q⁻¹ ≠ 0 :=
   sub_ne_zero.mpr hq.ne_inv
 
-
 end IsGenericQuantumParameter
 
 /-- If `q - q⁻¹` is nonzero, then so is `q`. -/

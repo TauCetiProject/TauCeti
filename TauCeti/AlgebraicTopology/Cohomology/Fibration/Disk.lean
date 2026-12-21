@@ -31,11 +31,11 @@ over the unit sphere `Sʳ⁻¹`:
 * `Hⁿ(F; R, M) ≅ Hⁿ⁺ʳ(E, p⁻¹(Sʳ⁻¹); R, M)` (`TauCeti.TopCat.singularCohomologyPreimageSphereIso`).
 
 Both isomorphisms are natural in maps of fibrations over the base, which induce the maps of the
-fibres over `0`. This is the computation over a single cell behind the first page of the
-cohomological Serre spectral sequence of a fibration over a CW complex: pulled back along the
-characteristic map of an `r`-cell, the fibration becomes a Serre fibration over `Dʳ`, and the
-relative cohomology of the cell's part of the filtration is the cohomology of the fibre, shifted
-by `r`. The homology counterpart is `TauCeti.TopCat.singularHomologyPreimageSphereIso`.
+fibres over `0`, and in the values `M`. This is the computation over a single cell behind the first
+page of the cohomological Serre spectral sequence of a fibration over a CW complex: pulled back
+along the characteristic map of an `r`-cell, the fibration becomes a Serre fibration over `Dʳ`, and
+the relative cohomology of the cell's part of the filtration is the cohomology of the fibre,
+shifted by `r`. The homology counterpart is `TauCeti.TopCat.singularHomologyPreimageSphereIso`.
 
 ## The argument
 
@@ -71,6 +71,9 @@ punctured ball is acyclic modulo the part over the sphere
 * `TauCeti.TopCat.singularCohomologyPreimageNeZeroIso_hom_naturality`,
   `TauCeti.TopCat.singularCohomologyPreimageSphereIso_hom_naturality`: both isomorphisms are
   natural in maps of fibrations over the base.
+* `TauCeti.TopCat.singularCohomologyPreimageNeZeroIso_hom_coefficient_naturality`,
+  `TauCeti.TopCat.singularCohomologyPreimageSphereIso_hom_coefficient_naturality`: both
+  isomorphisms are natural in the values `g : M ⟶ M'`.
 
 ## References
 
@@ -371,6 +374,87 @@ theorem singularCohomologyPreimageSphereIso_hom_naturality (hp : serreFibrations
         (closedBall_mem_nhds 0 one_pos) hf g hg n m h))).trans (Category.assoc _ _ _)))
 
 end Naturality
+
+/-! ### Naturality in the values -/
+
+section CoefficientNaturality
+
+variable {M' : ModuleCat.{u} A} (g : M ⟶ M')
+
+namespace SerreDiskCohomology
+
+omit [FiniteDimensional ℝ V] in
+@[reassoc]
+private lemma emptyIso_inv_coefficient_naturality (hp : serreFibrations p) (hK : Convex ℝ K)
+    (h₀ : (0 : V) ∈ K) (n : ℕ) :
+    (emptyIso R k M hp hK h₀ n).inv ≫ HomologicalComplex.homologyMap
+        (((pair p (⊤ : Submodule ℝ V)).singularChainComplex R).linearYonedaObjMap k g) n =
+      (_root_.TopCat.of (p ⁻¹' {x : K | (x : V) = 0})).singularCohomologyValueMap k g n ≫
+        (emptyIso R k M' hp hK h₀ n).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, emptyIso_hom, emptyIso_hom]
+  have hπ := TopPair.singularCohomologyπ_comp_homologyMap_linearYonedaObjMap
+    (pair p (⊤ : Submodule ℝ V)) (R := R) k M g n
+  have hι := TopCat.singularCohomologyValueMap_naturality (R := R)
+    (TopPair.ofSubset (p ⁻¹' {x : K | (x : V) ∈ ({0} : Set V)})).map k g n
+  -- Move the change of values past the restriction to the fibre, then past the map from relative
+  -- to absolute cohomology. As in `emptyIso_hom_naturality`, the objects of these composites agree
+  -- only after unfolding `TopPair.ofSubset`, so the chase is assembled as a term.
+  exact ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hι).trans
+    ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hπ).trans
+      (Category.assoc _ _ _))))).symm
+
+end SerreDiskCohomology
+
+open SerreDiskCohomology
+
+/-- **The cohomology of a Serre fibration over a convex neighbourhood of `0`, modulo the part over
+the punctured base, is natural in the values.** Under the isomorphisms
+`Hⁿ(p⁻¹(0); R, M) ≅ Hᵐ(E, p⁻¹(K ∖ {0}); R, M)` of
+`TauCeti.TopCat.singularCohomologyPreimageNeZeroIso`, a morphism `g : M ⟶ M'`, acting on cochains
+by postcomposition, induces the same map on both sides. -/
+@[reassoc]
+theorem singularCohomologyPreimageNeZeroIso_hom_coefficient_naturality (hp : serreFibrations p)
+    (hK : Convex ℝ K) (hK₀ : K ∈ 𝓝 (0 : V)) (n m : ℕ) (h : n + finrank ℝ V = m) :
+    (singularCohomologyPreimageNeZeroIso R k M hp hK hK₀ n m h).hom ≫
+        HomologicalComplex.homologyMap (((TopPair.ofSubset
+          (p ⁻¹' {x : K | (x : V) ≠ 0})).singularChainComplex R).linearYonedaObjMap k g) m =
+      (_root_.TopCat.of (p ⁻¹' {x : K | (x : V) = 0})).singularCohomologyValueMap k g n ≫
+        (singularCohomologyPreimageNeZeroIso R k M' hp hK hK₀ n m h).hom := by
+  rw [singularCohomologyPreimageNeZeroIso_hom, singularCohomologyPreimageNeZeroIso_hom,
+    Category.assoc, Category.assoc,
+    TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap,
+    subspaceComplPairSingularCohomologyIso_hom_coefficient_naturality_assoc R k M
+      (isZero_half R k M hp hK hK₀) g (isZero_half R k M' hp hK hK₀),
+    emptyIso_inv_coefficient_naturality_assoc]
+
+variable {p : E ⟶ _root_.TopCat.of (closedBall (0 : V) 1)}
+
+/-- **The cohomology of a Serre fibration over a disk relative to the boundary sphere is natural
+in the values.** Under the isomorphisms `Hⁿ(p⁻¹(0); R, M) ≅ Hᵐ(E, p⁻¹(Sʳ⁻¹); R, M)` of
+`TauCeti.TopCat.singularCohomologyPreimageSphereIso`, a morphism `g : M ⟶ M'`, acting on cochains
+by postcomposition, induces the same map on both sides. -/
+@[reassoc]
+theorem singularCohomologyPreimageSphereIso_hom_coefficient_naturality (hp : serreFibrations p)
+    (n m : ℕ) (h : n + finrank ℝ V = m) :
+    (singularCohomologyPreimageSphereIso R k M hp n m h).hom ≫
+        HomologicalComplex.homologyMap (((TopPair.ofSubset
+          (p ⁻¹' {x | (x : V) ∈ sphere (0 : V) 1})).singularChainComplex R).linearYonedaObjMap k g)
+          m =
+      (_root_.TopCat.of (p ⁻¹' {x | (x : V) = 0})).singularCohomologyValueMap k g n ≫
+        (singularCohomologyPreimageSphereIso R k M' hp n m h).hom := by
+  rw [singularCohomologyPreimageSphereIso_hom, singularCohomologyPreimageSphereIso_hom]
+  have hT := TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap (R := R) (k := k)
+    (M := M) (TopTriple.totalToOuter.app
+      (TopTriple.ofSubset (preimage_sphere_subset_preimage_ne_zero p))) g m
+  have hZ := singularCohomologyPreimageNeZeroIso_hom_coefficient_naturality R k M g hp
+    (convex_closedBall 0 1) (closedBall_mem_nhds 0 one_pos) n m h
+  -- Move the change of values past the restriction to `(E, p⁻¹(Sʳ⁻¹))`, then past
+  -- `singularCohomologyPreimageNeZeroIso`. The objects of these composites agree only after
+  -- unfolding `TopPair.ofSubset` and `TopTriple.outerPair`, so the chase is assembled as a term.
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hT).trans
+    ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hZ).trans (Category.assoc _ _ _))))
+
+end CoefficientNaturality
 
 end TopCat
 

@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import Mathlib.CategoryTheory.Sites.Descent.DescentDataAsCoalgebra
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
-import Mathlib.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 
 /-!
 # Descent data as coalgebras when base change holds
@@ -257,11 +257,9 @@ lemma pullHom_baseChangeTranspose {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r :
     mapComp'_inv_naturality]
   rw [← mapComp'_hom_naturality_assoc,
     mapComp'_hom_app_comp_map_mapComp'_inv_app_assoc _ _ _ _ _ _ s'.op.toLoc _ _
-      (op_toLoc_comp_op_toLoc hs')
-      (op_toLoc_comp_op_toLoc (by rw [← ha', ← hs', Category.assoc, ha])),
+      (op_toLoc_comp_op_toLoc hs'),
     map_mapComp'_hom_app_comp_mapComp'_inv_app_assoc _ _ _ _ _ _ s'.op.toLoc _ _
-      (op_toLoc_comp_op_toLoc hs')
-      (op_toLoc_comp_op_toLoc (by rw [← hb', ← hs', Category.assoc, hb]))]
+      (op_toLoc_comp_op_toLoc hs')]
   simp
 
 /-- `baseChangeTranspose` along the square with identity legs is the pullback along the identity
@@ -292,7 +290,6 @@ lemma baseChangeTranspose_map_comp_mapComp'_inv {Y Z Z' W S : C} {a' : Y ⟶ Z'}
         baseChangeTranspose (a := a) (by rw [← haz, Category.assoc, hr, ha']) hb u := by
   have e := (F.comp Adj.forget₁).map_compIso_inv_comp_compIso_inv r.op z.op a'.op r'.op a.op s.op
     (by rw [← op_comp, hr]) (by rw [← op_comp, haz]) (by rw [← op_comp, ha'])
-    (by rw [← op_comp, ← haz, Category.assoc, hr, ha'])
     ((F.descentPushforward g).obj M)
   simp only [compIso_inv] at e
   simp only [baseChangeTranspose, Functor.map_comp, Category.assoc]
@@ -372,8 +369,8 @@ private lemma baseChangeTranspose_descentCoaction (D : (F.comp Adj.forget₁).De
 
 private lemma descentCoaction_counit (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
     descentCoaction F hBC f D i i ≫ (F.descentAdjunction (f i)).counit.app (D.obj i) = 𝟙 _ := by
-  apply eq_id_of_map_id _ (e := (𝟙 (X i)).op.toLoc) rfl
-  rw [← baseChangeTranspose_id, baseChangeTranspose_descentCoaction, D.hom_self]
+  rw [← (F.comp Adj.forget₁).map_inj_of_eq_id (e := (𝟙 (X i)).op.toLoc) rfl,
+    Functor.map_id, ← baseChangeTranspose_id, baseChangeTranspose_descentCoaction, D.hom_self]
   simp
 
 private lemma descentCoaction_naturality {D E : (F.comp Adj.forget₁).DescentData f} (φ : D ⟶ E)

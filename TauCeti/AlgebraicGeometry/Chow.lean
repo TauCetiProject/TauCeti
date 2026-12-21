@@ -143,7 +143,7 @@ theorem exists_chowModification_of_finite_irreducibleComponents
   have hU : Dense (U : Set X) := by
     simpa only [U, V, Opens.coe_iInf, Set.iInter_subtype] using hd
   have hcompactU : IsCompact (U : Set X) := by
-    have hc := QuasiSeparatedSpace.isCompact_sInter (α := X)
+    have hc := QuasiSeparatedSpace.isCompact_sInter (X := X)
       (s := Set.range fun A ↦ (V A : Set X)) (Set.finite_range _)
       (by rintro _ ⟨A, rfl⟩; exact Or.inl (V A).isOpen)
       (by rintro _ ⟨A, rfl⟩; exact A.val.property.isCompact)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Independence.Biorthogonal
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
@@ -21,6 +22,13 @@ measure space. A tuple `x : ι → X` of vectors in a normed space has the coeff
 `TauCeti.jointSumNorm a p μ x = ‖∑ i, a i • x i‖_{Lᵖ(μ; X)}`. A tuple `f : ι → X⋆` of functionals
 acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p μ f` is the norm of
 this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`.
+
+The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
+space. On arbitrary measure spaces, `TauCeti.finiteDualCoordinates` extracts the coordinates of
+any continuous functional on this range. Under biorthogonality,
+`TauCeti.BiorthogonalAt.finiteDualEquiv` continuously identifies its whole dual with tuples of
+continuous functionals, with norm exactly `TauCeti.jointDualNorm`. This identification also
+allows incomplete vector spaces and both endpoint exponents.
 
 A function `F ∈ L^{p'}(μ; X⋆)` *represents* `f` if `∫ a i • F dμ = f i` for every `i`. Then
 `∑ i, f i (x i)` is the integral pairing of `F` with `∑ i, a i • x i`
@@ -80,7 +88,9 @@ theorem jointSumNorm_def (x : ι → X) :
   (rfl)
 
 /-- A coefficient sum `∑ i, a i • x i` with coordinates `a i ∈ Lᵖ(μ)` lies in `Lᵖ(μ; X)`. -/
-theorem memLp_sum_smul_const (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+theorem memLp_sum_smul_const {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
+    (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
 
@@ -155,7 +165,8 @@ end Representatives
 
 section Synthesis
 
-variable {a : ι → Ω → 𝕜}
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
 
 /-- The synthesis map of the coordinates: the coefficient sums `x ↦ ∑ i, a i • x i` as a linear
 map into `Lᵖ(μ; X)`. -/
@@ -175,11 +186,230 @@ theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
 
 /-- The `Lᵖ` norm of a coefficient sum is its joint sum norm. -/
 @[simp]
-theorem enorm_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+theorem enorm_synthesisLp {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     ‖synthesisLp ha x‖ₑ = jointSumNorm a p μ x := by
   rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_synthesisLp ha x), jointSumNorm_def]
 
+variable (ha : ∀ i, MemLp (a i) p μ)
+
+/-- Synthesis is the finite sum of the elementary scalar-vector tensors. -/
+theorem synthesisLp_eq_sum_compLp (x : ι → X) :
+    synthesisLp ha x =
+      ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp ((ha i).toLp (a i)) := by
+  apply Lp.ext
+  filter_upwards [coeFn_synthesisLp ha x,
+    Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ (fun i ↦ (ha i).toLp (a i)) x,
+    ae_all_iff.mpr fun i ↦ (ha i).coeFn_toLp] with ω h₁ h₂ h₃
+  simp only [h₁, h₂, h₃]
+
+/-- Finite synthesis is continuous in the vector coefficients, including at exponent infinity. -/
+theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X := X)) := by
+  have heq : (synthesisLp ha (X := X) : (ι → X) → Lp X p μ) =
+      fun x ↦ ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp
+        ((ha i).toLp (a i)) := funext (synthesisLp_eq_sum_compLp ha)
+  rw [heq]
+  apply continuous_finsetSum _ fun i _ ↦ ?_
+  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compLpL₂_apply_apply,
+    ContinuousLinearMap.lsmul_flip_apply] using
+    (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
+      ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
+
+/-- Postcomposition of a coefficient sum applies the map to each vector coefficient. -/
+@[simp]
+theorem compLp_synthesisLp {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    (L : X →L[𝕜] Y) (x : ι → X) :
+    L.compLp (synthesisLp ha x) = synthesisLp ha (fun i ↦ L (x i)) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLp (synthesisLp ha x), coeFn_synthesisLp ha x,
+    coeFn_synthesisLp ha (fun i ↦ L (x i))] with ω h₁ h₂ h₃
+  simp only [h₁, h₂, h₃, map_sum, map_smul]
+
+/-- The synthesis range is the span of its elementary tensors. -/
+theorem range_synthesisLp :
+    LinearMap.range (synthesisLp ha (X := X)) =
+      Submodule.span 𝕜 {f : Lp X p μ | ∃ i x,
+        f = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp ((ha i).toLp (a i))} := by
+  classical
+  apply le_antisymm
+  · rintro _ ⟨x, rfl⟩
+    rw [synthesisLp_eq_sum_compLp]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span ⟨i, x i, rfl⟩
+  · refine Submodule.span_le.mpr ?_
+    rintro f ⟨i, x, rfl⟩
+    refine ⟨Pi.single i x, ?_⟩
+    rw [synthesisLp_eq_sum_compLp, Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji
+      simp [hji]
+    · simp
+
+/-- Synthesis of a singleton tuple is the corresponding elementary coefficient sum. -/
+@[simp]
+theorem synthesisLp_single [DecidableEq ι] (ha : ∀ i, MemLp (a i) p μ) (i : ι) (x : X) :
+    synthesisLp ha (Pi.single i x) = ((ha i).smul (memLp_top_const x)).toLp _ := by
+  apply Lp.ext
+  filter_upwards [coeFn_synthesisLp ha (Pi.single i x),
+    ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp] with ω h₁ h₂
+  simp [h₁, h₂, Pi.single_apply]
+
+variable [Fact (1 ≤ p)]
+
+/-- The continuous map inserting the `i`-th vector coefficient in the finite coefficient space. -/
+def synthesisLpSingle (ha : ∀ i, MemLp (a i) p μ) (i : ι) :
+    X →L[𝕜] LinearMap.range (synthesisLp (X := X) ha) := by
+  classical
+  let L := ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
+    ((ha i).toLp _)
+  have hL (x : X) : synthesisLp ha (Pi.single i x) = L x := by
+    rw [synthesisLp_single]
+    apply Lp.ext
+    filter_upwards [((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp,
+      ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip x).coeFn_compLp
+        ((ha i).toLp _), (ha i).coeFn_toLp] with ω h₁ h₂ h₃
+    simpa [L, h₁, h₃] using h₂.symm
+  exact (L.codRestrict (LinearMap.range (synthesisLp ha)) fun x ↦
+    ⟨Pi.single i x, hL x⟩).copy
+    (fun x ↦ (synthesisLp ha).rangeRestrict (Pi.single i x))
+    (by funext x; exact Subtype.ext (hL x))
+
+/-- The elementary coefficient map is synthesis of a singleton tuple, restricted to its range. -/
+@[simp]
+theorem synthesisLpSingle_apply [DecidableEq ι] (ha : ∀ i, MemLp (a i) p μ)
+    (i : ι) (x : X) :
+    synthesisLpSingle ha i x = (synthesisLp ha).rangeRestrict (Pi.single i x) := by
+  classical
+  simp only [synthesisLpSingle, ContinuousLinearMap.coe_copy]
+  apply congrArg (synthesisLp ha).rangeRestrict
+  ext j
+  by_cases hj : j = i <;> simp [hj]
+
 end Synthesis
+
+section Coordinates
+
+variable [Fact (1 ≤ p)] {a : ι → Ω → 𝕜}
+
+/-- Restricting a continuous functional to each elementary coefficient sum gives its coordinates. -/
+def finiteDualCoordinates (ha : ∀ i, MemLp (a i) p μ) :
+    StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) ha)) →L[𝕜] ι → StrongDual 𝕜 X :=
+  ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.precomp 𝕜 (synthesisLpSingle ha i)
+
+/-- A dual coordinate evaluates a functional on an elementary coefficient sum. -/
+@[simp]
+theorem finiteDualCoordinates_apply (ha : ∀ i, MemLp (a i) p μ)
+    (Φ : StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) ha))) (i : ι) (x : X) :
+    finiteDualCoordinates ha Φ i x = Φ (synthesisLpSingle ha i x) :=
+  (rfl)
+
+/-- Evaluation on a finite synthesis is the sum of the coordinate evaluations. -/
+theorem sum_finiteDualCoordinates_apply (ha : ∀ i, MemLp (a i) p μ)
+    (Φ : StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) ha))) (x : ι → X) :
+    ∑ i, finiteDualCoordinates ha Φ i (x i) = Φ ((synthesisLp ha).rangeRestrict x) := by
+  classical
+  simp only [finiteDualCoordinates_apply, synthesisLpSingle_apply, ← map_sum,
+    LinearMap.sum_single_apply]
+
+/-- The dual-coordinate norm is the operator norm of the original functional. This does not
+require independence or biorthogonal tests. -/
+@[simp]
+theorem jointDualNorm_finiteDualCoordinates (ha : ∀ i, MemLp (a i) p μ)
+    (Φ : StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) ha))) :
+    jointDualNorm a p μ (finiteDualCoordinates ha Φ) = ‖Φ‖ₑ := by
+  have hle : jointDualNorm a p μ (finiteDualCoordinates ha Φ) ≤ ‖Φ‖ₑ := by
+    refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
+    rw [sum_finiteDualCoordinates_apply]
+    have hnorm : ‖(synthesisLp ha).rangeRestrict x‖ₑ ≤ 1 := by
+      rw [← enorm_synthesisLp ha] at hx
+      exact hx
+    exact (Φ.le_opENorm _).trans (mul_le_of_le_one_right' hnorm)
+  refine le_antisymm hle ?_
+  have hfin : jointDualNorm a p μ (finiteDualCoordinates ha Φ) ≠ ∞ :=
+    ne_top_of_le_ne_top (by finiteness) hle
+  rw [← ofReal_norm, ← ENNReal.ofReal_toReal hfin]
+  apply ENNReal.ofReal_le_ofReal
+  refine ContinuousLinearMap.opNorm_le_of_unit_norm ENNReal.toReal_nonneg fun F hF ↦ ?_
+  obtain ⟨x, rfl⟩ := (synthesisLp ha).surjective_rangeRestrict F
+  have hball : jointSumNorm a p μ x ≤ 1 := by
+    rw [← enorm_synthesisLp ha, ← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 hF.le
+  rw [← sum_finiteDualCoordinates_apply]
+  exact (ENNReal.toReal_mono hfin (enorm_sum_apply_le_jointDualNorm hball)).trans_eq'
+    (toReal_eNorm _).symm
+
+/-- Biorthogonal scalar coordinates identify the whole continuous dual of the finite
+coefficient space with tuples of continuous functionals on the vector space. -/
+def BiorthogonalAt.finiteDualEquiv {b : ι → Ω → 𝕜} (hab : BiorthogonalAt a b p μ) :
+    StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) hab.memLp_left)) ≃L[𝕜]
+      (ι → StrongDual 𝕜 X) := by
+  classical
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have : p.conjExponent.HolderConjugate p := (inferInstance : p.HolderConjugate _).symm
+  refine ContinuousLinearEquiv.ofBijective
+    (𝕜 := 𝕜) (𝕜' := 𝕜) (σ := RingHom.id 𝕜)
+    (E := StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) hab.memLp_left)))
+    (F := ι → StrongDual 𝕜 X) (finiteDualCoordinates hab.memLp_left)
+    (LinearMap.ker_eq_bot.mpr ?_) (LinearMap.range_eq_top.mpr ?_)
+  · intro Φ Ψ h
+    ext F
+    obtain ⟨x, rfl⟩ := (synthesisLp hab.memLp_left).surjective_rangeRestrict F
+    rw [← sum_finiteDualCoordinates_apply, ← sum_finiteDualCoordinates_apply]
+    exact congrArg (fun f : ι → StrongDual 𝕜 X ↦ ∑ i, f i (x i)) h
+  · intro f
+    have hG := hab.memLp_sum_conj_smul f
+    let ψ := bochnerDualMap 𝕜 X μ p p.conjExponent (hG.toLp _)
+    refine ⟨ψ.comp (LinearMap.range (synthesisLp hab.memLp_left)).subtypeL, ?_⟩
+    ext i x
+    simp only [ContinuousLinearMap.coe_coe, finiteDualCoordinates_apply, synthesisLpSingle_apply,
+      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+    have hψ (y : ι → X) : ψ (synthesisLp hab.memLp_left y) = ∑ j, f j (y j) := by
+      rw [bochnerDualMap_apply_of_ae_eq hG.coeFn_toLp (coeFn_synthesisLp _ _),
+        ← sum_integral_smul_apply hab.memLp_left hG]
+      simp [hab.integral_smul_sum_conj_smul]
+    simpa [Pi.single_apply, apply_ite] using hψ (Pi.single i x)
+
+/-- The dual equivalence extracts the restrictions to the elementary coefficient sums. -/
+@[simp]
+theorem BiorthogonalAt.finiteDualEquiv_apply {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ)
+    (Φ : StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) hab.memLp_left))) :
+    hab.finiteDualEquiv Φ = finiteDualCoordinates hab.memLp_left Φ :=
+  (rfl)
+
+/-- The inverse dual equivalence recovers a functional from its coordinates. -/
+@[simp]
+theorem BiorthogonalAt.finiteDualEquiv_symm_finiteDualCoordinates {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ)
+    (Φ : StrongDual 𝕜 (LinearMap.range (synthesisLp (X := X) hab.memLp_left))) :
+    hab.finiteDualEquiv.symm (finiteDualCoordinates hab.memLp_left Φ) = Φ :=
+  hab.finiteDualEquiv.symm_apply_apply Φ
+
+/-- Taking coordinates recovers the tuple used to construct a functional. -/
+@[simp]
+theorem BiorthogonalAt.finiteDualCoordinates_finiteDualEquiv_symm {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) :
+    finiteDualCoordinates hab.memLp_left (hab.finiteDualEquiv.symm f) = f :=
+  hab.finiteDualEquiv.apply_symm_apply f
+
+/-- The functional associated with a coordinate tuple evaluates by the finite dual pairing. -/
+@[simp]
+theorem BiorthogonalAt.finiteDualEquiv_symm_apply_synthesis {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) (x : ι → X) :
+    hab.finiteDualEquiv.symm f ((synthesisLp hab.memLp_left).rangeRestrict x) =
+      ∑ i, f i (x i) := by
+  rw [← sum_finiteDualCoordinates_apply, ← hab.finiteDualEquiv_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The coordinate tuple has exactly the operator norm of its associated functional. -/
+@[simp]
+theorem BiorthogonalAt.enorm_finiteDualEquiv_symm {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) :
+    ‖hab.finiteDualEquiv.symm f‖ₑ = jointDualNorm a p μ f := by
+  rw [← jointDualNorm_finiteDualCoordinates hab.memLp_left, ← hab.finiteDualEquiv_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+end Coordinates
 
 section Quotient
 
@@ -192,44 +422,20 @@ private local instance : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjuga
 private local instance : p.conjExponent.HolderConjugate p :=
   (inferInstance : p.HolderConjugate _).symm
 
-/-- **Hahn–Banach extension of the coefficient functional.** If the dual norm `D` is finite, some
-functional on `Lᵖ(μ; X)` of norm at most `D` sends `a i • x` to `f i x`. -/
+/-- **Hahn–Banach extension of the coefficient functional.** Some functional on `Lᵖ(μ; X)`
+of norm at most the dual norm sends `a i • x` to `f i x`. -/
 private theorem BiorthogonalAt.exists_extension {b : ι → Ω → 𝕜} (hab : BiorthogonalAt a b p μ)
-    (f : ι → StrongDual 𝕜 X) (hD : jointDualNorm a p μ f ≠ ∞) :
+    (f : ι → StrongDual 𝕜 X) :
     ∃ Φ : StrongDual 𝕜 (Lp X p μ), ‖Φ‖ₑ ≤ jointDualNorm a p μ f ∧
       ∀ i x, Φ (((hab.memLp_left i).smul (memLp_top_const x)).toLp _) = f i x := by
   classical
-  have ha := hab.memLp_left
-  -- The coefficient functional on all of `Lᵖ(μ; X)`, through the canonical representative.
-  have hG₀ := hab.memLp_sum_conj_smul f
-  set ψ : StrongDual 𝕜 (Lp X p μ) := bochnerDualMap 𝕜 X μ p p.conjExponent (hG₀.toLp _)
-    with hψ_def
-  have hψ (x : ι → X) : ψ (synthesisLp ha x) = ∑ i, f i (x i) := by
-    rw [hψ_def, bochnerDualMap_apply_of_ae_eq hG₀.coeFn_toLp (coeFn_synthesisLp ha x),
-      ← sum_integral_smul_apply ha hG₀ x]
-    simp [hab.integral_smul_sum_conj_smul]
-  -- Its restriction to the coefficient sums has norm at most `D`; extend it by Hahn–Banach.
-  let V := LinearMap.range (synthesisLp (X := X) ha)
-  have hφ : ‖ψ.comp V.subtypeL‖ ≤ (jointDualNorm a p μ f).toReal := by
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm ENNReal.toReal_nonneg fun F hF ↦ ?_
-    obtain ⟨x, hx⟩ := F.property
-    have hxD : jointSumNorm a p μ x ≤ 1 := by
-      rw [← enorm_synthesisLp ha, hx, ← ofReal_norm, Submodule.norm_coe]
-      exact ENNReal.ofReal_le_one.2 hF.le
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← hx, hψ]
-    exact (ENNReal.toReal_mono hD (enorm_sum_apply_le_jointDualNorm hxD)).trans_eq'
-      (toReal_eNorm _).symm
-  obtain ⟨Φ, hΦV, hΦ⟩ := exists_extension_norm_eq V (ψ.comp V.subtypeL)
+  let V := LinearMap.range (synthesisLp (X := X) hab.memLp_left)
+  obtain ⟨Φ, hΦV, hΦ⟩ := exists_extension_norm_eq V (hab.finiteDualEquiv.symm f)
   refine ⟨Φ, ?_, fun i x ↦ ?_⟩
-  · rw [← ofReal_norm, hΦ, ← ENNReal.ofReal_toReal hD]
-    exact ENNReal.ofReal_le_ofReal hφ
-  have hS : synthesisLp ha (Pi.single i x) = ((ha i).smul (memLp_top_const x)).toLp _ := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_synthesisLp ha (Pi.single i x),
-      ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp] with ω h₁ h₂
-    simp [h₁, h₂, Pi.single_apply]
-  rw [← hS, hΦV ⟨_, LinearMap.mem_range_self _ _⟩]
-  simp [hψ, Pi.single_apply, apply_ite]
+  · exact le_of_eq (by rw [← ofReal_norm, hΦ, ofReal_norm, hab.enorm_finiteDualEquiv_symm])
+  simpa [LinearMap.rangeRestrict, hab.finiteDualEquiv_symm_apply_synthesis,
+    Pi.single_apply, apply_ite] using
+    hΦV ((synthesisLp hab.memLp_left).rangeRestrict (Pi.single i x))
 
 variable [IsFiniteMeasure μ]
 
@@ -287,17 +493,17 @@ private theorem exists_approximate_density [Finite ι] (ha : ∀ i, MemLp (a i) 
         · exact enorm_integral_clm_apply_le.trans (mul_le_mul' hc hdn)
     _ = 2 * ‖Φ‖ₑ * δ * ‖x‖ₑ := by ring
 
-/-- **Approximate representatives.** If the coordinates have biorthogonal tests and the dual
-norm `D` is finite, then for every `δ > 0` some representative of `f` has norm at most
-`D + δ (2 D ∑ j ‖b j‖_{p'})`. -/
+/-- **Approximate representatives.** If the coordinates have biorthogonal tests, then for every
+`δ > 0` some representative of `f` has norm at most
+`D + δ (2 D ∑ j ‖b j‖_{p'})`, where `D` is the dual norm. -/
 private theorem BiorthogonalAt.exists_representative_le {b : ι → Ω → 𝕜}
-    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) (hD : jointDualNorm a p μ f ≠ ∞)
+    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X)
     {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
     ∃ F : Ω → StrongDual 𝕜 X, MemLp F p.conjExponent μ ∧
       (∀ i, ∫ ω, a i ω • F ω ∂μ = f i) ∧
       eLpNorm F p.conjExponent μ ≤ jointDualNorm a p μ f +
         δ * (2 * jointDualNorm a p μ f * ∑ j, eLpNorm (b j) p.conjExponent μ) := by
-  obtain ⟨Φ, hΦD, hΦa⟩ := hab.exists_extension f hD
+  obtain ⟨Φ, hΦD, hΦa⟩ := hab.exists_extension f
   obtain ⟨G, hG, hGn, hGa⟩ := exists_approximate_density hab.memLp_left Φ hδ
   -- Correct the moments of `G` with the biorthogonal tests.
   set e : ι → StrongDual 𝕜 X := fun i ↦ f i - ∫ ω, a i ω • G ω ∂μ with he_def
@@ -355,7 +561,7 @@ theorem BiorthogonalAt.jointDualNorm_eq_iInf {b : ι → Ω → 𝕜} (hab : Bio
     · exact ⟨1, one_ne_zero, by simp [h0]⟩
     · exact ⟨ε / C, (ENNReal.div_pos (by simpa using hε.ne') hC).ne',
         (ENNReal.div_mul_cancel h0 hC).le⟩
-  obtain ⟨F, hF, hFf, hFn⟩ := hab.exists_representative_le f hD hδ0
+  obtain ⟨F, hF, hFf, hFn⟩ := hab.exists_representative_le f hδ0
   exact (iInf₂_le F hF).trans ((iInf_le _ hFf).trans (hFn.trans (by gcongr)))
 
 end Quotient
