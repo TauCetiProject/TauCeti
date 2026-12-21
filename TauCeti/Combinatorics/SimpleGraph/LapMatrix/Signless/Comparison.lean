@@ -30,11 +30,6 @@ bipartite graph `L` and `Q` have the same sorted eigenvalues
 
 ## Main results
 
-* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_abs`: the identity
-  `|u|ᵀ Q |u| = uᵀ L u + 2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`.
-* `SimpleGraph.dotProduct_mulVec_lapMatrix_le_signlessLapMatrix_abs`: `uᵀ L u ≤ |u|ᵀ Q |u|`.
-* `SimpleGraph.dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff`: equality holds exactly
-  when `u_x u_y ≤ 0` along every edge `xy`.
 * `SimpleGraph.largestLapEigenvalue_le_signlessLapEigenvalues`: `ν₁ ≤ q₁`, with equality for a
   connected graph if and only if it is bipartite.
 
@@ -51,62 +46,6 @@ open Finset Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-! ### Quadratic forms at the absolute value -/
-
-section Abs
-
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
-
-/-- The signless Laplacian form at the entrywise absolute value: `|u|ᵀ Q |u|` is the Laplacian
-form `uᵀ L u` plus `2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`. -/
-theorem dotProduct_mulVec_signlessLapMatrix_abs (u : V → R) :
-    |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) = u ⬝ᵥ (G.lapMatrix R *ᵥ u) +
-      2 * ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ |u x * u y| + u x * u y,
-        fun _ _ ↦ by dsimp only; rw [mul_comm]⟩ e := by
-  rw [dotProduct_mulVec_signlessLapMatrix_self, dotProduct_mulVec_lapMatrix_self, mul_sum,
-    ← sum_add_distrib]
-  refine sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ x y =>
-    simp only [Sym2.lift_mk, Pi.abs_apply, abs_mul]
-    linear_combination sq_abs (u x) + sq_abs (u y)
-
-omit [Fintype V] [DecidableEq V] in
-/-- Each edge term `|u_x u_y| + u_x u_y` of `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_abs`
-is nonnegative. -/
-private theorem lift_abs_mul_add_mul_nonneg (u : V → R) (e : Sym2 V) :
-    0 ≤ Sym2.lift ⟨fun x y ↦ |u x * u y| + u x * u y,
-      fun _ _ ↦ by dsimp only; rw [mul_comm]⟩ e := by
-  induction e using Sym2.ind with | _ x y =>
-    exact neg_le_iff_add_nonneg'.mp (neg_abs_le _)
-
-/-- The Laplacian form is at most the signless Laplacian form at the entrywise absolute value:
-`uᵀ L u ≤ |u|ᵀ Q |u|`. -/
-theorem dotProduct_mulVec_lapMatrix_le_signlessLapMatrix_abs (u : V → R) :
-    u ⬝ᵥ (G.lapMatrix R *ᵥ u) ≤ |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) := by
-  rw [dotProduct_mulVec_signlessLapMatrix_abs, le_add_iff_nonneg_right]
-  exact mul_nonneg zero_le_two (sum_nonneg fun e _ ↦ lift_abs_mul_add_mul_nonneg u e)
-
-/-- `uᵀ L u = |u|ᵀ Q |u|` exactly when `u_x u_y ≤ 0` along every
-edge `xy`. -/
-theorem dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff (u : V → R) :
-    u ⬝ᵥ (G.lapMatrix R *ᵥ u) = |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) ↔
-      ∀ ⦃x y⦄, G.Adj x y → u x * u y ≤ 0 := by
-  have hs := fun e (_ : e ∈ G.edgeFinset) ↦ lift_abs_mul_add_mul_nonneg u e
-  rw [dotProduct_mulVec_signlessLapMatrix_abs, left_eq_add, two_mul,
-    add_eq_zero_iff_of_nonneg (sum_nonneg hs) (sum_nonneg hs), and_self,
-    sum_eq_zero_iff_of_nonneg hs]
-  refine ⟨fun h x y hxy ↦ ?_, fun h e he ↦ ?_⟩
-  · have hxy := h s(x, y) (mem_edgeFinset.2 hxy)
-    rw [Sym2.lift_mk] at hxy
-    exact abs_eq_neg_self.mp (eq_neg_of_add_eq_zero_left hxy)
-  · induction e using Sym2.ind with | _ x y =>
-      simp only [Sym2.lift_mk]
-      rw [abs_of_nonpos (h (mem_edgeFinset.1 he)), neg_add_cancel]
-
-end Abs
-
-/-! ### Comparison of the spectra -/
 
 variable {G} in
 /-- A connected graph is bipartite if it carries a nonzero vector `u` with `u_x u_y ≤ 0` along
