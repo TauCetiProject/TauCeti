@@ -18,7 +18,8 @@ representative statement.
 
 ## Main results
 
-* `TauCeti.iff_exists_mem_iUnion_image_rel`: the four branch hypotheses imply the classification iff.
+* `TauCeti.iff_exists_mem_iUnion_image_rel`: the four branch hypotheses imply the
+  classification iff.
 * `TauCeti.iff_existsUnique_mem_rel`: orbit coverage and pairwise inequivalence give a
   unique representative for every classified object.
 -/
