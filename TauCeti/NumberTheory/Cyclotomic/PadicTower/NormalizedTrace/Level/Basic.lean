@@ -13,7 +13,6 @@ import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.LocalField.Padic
@@ -74,14 +73,6 @@ local notation "Ω" => PadicAlgCl p
 local notation "K" => padicCyclotomicField p (PadicAlgCl p)
 
 /-! ### The normalized trace on one step of the tower -/
-
-/-- The norm of the uniformizer `ρ (m + 1) - 1` of `ℚ_p(ρ (m + 1))` satisfies
-`‖ρ (m + 1) - 1‖ ^ (p ^ (m + 1) (p - 1)) = p⁻¹`. -/
-theorem norm_compatibleCyclotomicRoot_succ_sub_one_pow (m : ℕ) :
-    ‖compatibleCyclotomicRoot p Ω (m + 1) - 1‖ ^ (p ^ (m + 1) * (p - 1)) = (p : ℝ)⁻¹ := by
-  have hζ : IsPrimitiveRoot (compatibleCyclotomicRoot p Ω (m + 1)) (p ^ (m + 2)) :=
-    isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)
-  simpa only [Padic.norm_p] using hζ.norm'_sub_one_pow_prime_pow_mul_sub_one ℚ_[p]
 
 /-- **The one-step estimate for the normalized trace.** On `ℚ_p(ρ (m + 1))` the normalized trace
 to `ℚ_p(ρ m)`, which is `p⁻¹` times the relative trace, loses at most the factor

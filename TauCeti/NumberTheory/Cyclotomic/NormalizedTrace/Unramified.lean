@@ -7,14 +7,11 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Cyclotomic.Irreducible
-public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Analysis.Normed.Field.DiscreteNorm
 public import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 import TauCeti.Analysis.Normed.Ring.Ultra
@@ -42,9 +39,16 @@ residue field is required.
 
 ## Main results
 
-* `TauCeti.norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer`
-* `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer`
-* `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer`
+* `TauCeti.normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible`: over a normal
+  extension with irreducible `p^(n+2)`-th cyclotomic polynomial, the relative normalized trace
+  of `(ζ - 1)^j` is `(-1)^j` for `j < p`.
+* `TauCeti.norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer`: the normalized
+  trace to the base of an algebraic extension has norm bounded by `‖p‖⁻¹` on the tower.
+* `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer`: over a complete
+  base and a normal extension, the normalized trace from level `n+1` to `n` has norm bounded
+  by `‖p‖^(-1/p^(n+1))`.
+* `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer`: under the same
+  hypotheses, the trace to level `n` has norm bounded by `‖p‖^(-1/(p^n*(p-1)))` on the tower.
 * `TauCeti.norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer`: the intrinsic bound on the
   algebraic tower for the generic completed normalized-trace construction
 
@@ -79,6 +83,21 @@ private theorem inv_pow_mul_sub_one_eq (p : ℕ) (hp : 1 < p) (n : ℕ) :
   have _h2 : (p : ℝ) ≠ 0 := by exact_mod_cast (zero_lt_one.trans hp).ne'
   field_simp
   ring
+
+/-- Recover a coefficient from a bound on the norm of its highest allowed power term. -/
+private theorem norm_le_mul_norm_smul_pow_of_le_one {F E : Type*} [NormedField F] [NormedField E]
+    [Algebra F E] (b : F) {π : E} {i e : ℕ} {C : ℝ}
+    (hb : ‖algebraMap F E b‖ = ‖b‖) (hπ1 : ‖π‖ ≤ 1) (hie : i ≤ e)
+    (hπC : ‖π‖ ^ e * C = 1) : ‖b‖ ≤ C * ‖b • π ^ i‖ := by
+  have hprod : 0 < ‖π‖ ^ e * C := hπC.symm ▸ zero_lt_one
+  have hC : 0 < C := pos_of_mul_pos_right hprod (pow_nonneg (norm_nonneg _) _)
+  rw [Algebra.smul_def, norm_mul, norm_pow, hb]
+  calc
+    ‖b‖ = ‖b‖ * ‖π‖ ^ e * C := by rw [mul_assoc, hπC, mul_one]
+    _ ≤ ‖b‖ * ‖π‖ ^ i * C := mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (norm_nonneg _) hπ1 hie) (norm_nonneg _))
+      hC.le
+    _ = _ := mul_comm _ C
 
 section RelativeTrace
 
@@ -269,14 +288,9 @@ theorem norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer
   rw [map_smul, normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible p K L hζ
       (irreducible_cyclotomic_prime_pow_of_isUniformizer p v hp (n + 2)) hip,
     smul_eq_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, mul_one]
-  calc ‖b i‖ = ‖b i‖ * ‖π‖ ^ (p - 1) * C := by rw [mul_assoc, hπC, mul_one]
-    _ ≤ ‖b i • π ^ i‖ * C := by
-        rw [Algebra.smul_def, norm_mul, norm_pow, IntermediateField.algebraMap_apply,
-          AddSubgroupClass.coe_norm]
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-          (pow_le_pow_of_le_one (norm_nonneg _) hπ1 (Nat.le_sub_one_of_lt hip)) (norm_nonneg _))
-          hC.le
-    _ = _ := mul_comm _ C
+  exact norm_le_mul_norm_smul_pow_of_le_one (b i)
+    (by rw [IntermediateField.algebraMap_apply, AddSubgroupClass.coe_norm])
+    hπ1 (Nat.le_sub_one_of_lt hip) hπC
 
 variable [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
 
@@ -301,7 +315,6 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer (n : ℕ) {x 
       (‖(p : K)‖⁻¹) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
   let E (j : ℕ) := IntermediateField.adjoin K {z : L | z ^ p ^ (j + 1) = 1}
   let c := ‖(p : K)‖⁻¹
-  have hp0 := norm_p_pos p K
   have hc : 1 < c := hp.one_lt_inv_norm
   have hmono : Monotone E := fun _ _ h ↦ monotone_adjoin_pow_eq_one p K L (Nat.succ_le_succ h)
   have hb (j : ℕ) {y : L} (hy : y ∈ E j) :
@@ -369,12 +382,9 @@ theorem norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer {z : L}
         rw [map_smul, norm_smul]
         exact mul_le_of_le_one_right (norm_nonneg _)
           (norm_normalizedTrace_sub_one_pow_le_one_of_isUniformizer p K L hp hζ.pow_eq_one i)
-    _ = ‖(p : K)‖⁻¹ * (‖a i‖ * ‖π‖ ^ e) := by
-        rw [hπe, mul_left_comm, inv_mul_cancel₀ hp0.ne', mul_one]
-    _ ≤ ‖(p : K)‖⁻¹ * ‖a i • π ^ i‖ := by
-        rw [norm_smul, norm_pow]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          (pow_le_pow_of_le_one (norm_nonneg _) hπ1 hie) (norm_nonneg _)) (by positivity)
+    _ ≤ ‖(p : K)‖⁻¹ * ‖a i • π ^ i‖ :=
+      norm_le_mul_norm_smul_pow_of_le_one (a i) (norm_algebraMap' L _) hπ1 hie
+        (by rw [hπe, mul_inv_cancel₀ hp0.ne'])
 
 /-- The uniformizer-base trace bound on the algebraic cyclotomic tower itself. -/
 theorem norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer
