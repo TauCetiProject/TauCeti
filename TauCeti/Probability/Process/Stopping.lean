@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Order.WithBot
 
 /-!
 # Stopping times and stopped paths
@@ -295,10 +296,8 @@ assumption on the random time. -/
 theorem Monotone.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Preorder E]
     {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : Monotone (X · ω)) :
     Monotone (MeasureTheory.stoppedProcess X τ · ω) := by
-  intro s t hst
   simp only [MeasureTheory.stoppedProcess_apply]
-  exact hX (WithTop.untopA_mono ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne
-    (min_le_min_right _ (WithTop.coe_le_coe.mpr hst)))
+  exact hX.comp (τ ω).monotone_untopA_min_coe
 
 /-- Stopping a process restricted to an event preserves monotonicity of a path whose values are
 ordered with `0`, as the restricted path is either the original one or identically `0`. -/
