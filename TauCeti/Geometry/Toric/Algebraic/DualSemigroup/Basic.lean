@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Convex.Cone.Dual
-public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
@@ -308,7 +307,9 @@ noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
 @[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
     (rayProjection hi σ he a).val =
       (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a.val := (rfl)
-@[simp↓] theorem rayProjection_val_apply (σ : PointedCone ℝ V) (he : e v = 1)
+
+/-- The projected character vanishes at the chosen ray generator. -/
+@[simp↓] theorem rayProjection_val_apply_self (σ : PointedCone ℝ V) (he : e v = 1)
     (a : dualSemigroup hi σ) : (rayProjection hi σ he a).val v = 0 := by
   simp [Module.preReflection_apply, he]
 

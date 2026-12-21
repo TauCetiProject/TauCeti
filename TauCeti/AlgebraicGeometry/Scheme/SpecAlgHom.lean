@@ -167,11 +167,6 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
   rw [specHomRingHom_def, Scheme.Hom.comp_appTop, ← Category.assoc, specHomRingHom_def,
     CommRingCat.hom_comp]
 
-@[simp] theorem toSpecΓ_specHomRingHom (P : Scheme.{u}) :
-    P.toSpecΓ.specHomRingHom = RingHom.id Γ(P, ⊤) := by
-  rw [specHomRingHom_def, Scheme.toSpecΓ_appTop, CategoryTheory.Iso.inv_hom_id]
-  rfl
-
 /-- Pulling back along a composite with `Spec.map` precomposes with the given ring map. -/
 -- Use the coordinate ring map before expanding arbitrary compositions.
 @[simp↓] theorem comp_SpecMap_specHomRingHom {A B : Type u} [CommRing A] [CommRing B]
@@ -184,3 +179,14 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
     rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+/-- The canonical morphism to the spectrum of global sections induces the identity on those
+sections. -/
+@[simp] theorem toSpecΓ_specHomRingHom (P : Scheme.{u}) :
+    P.toSpecΓ.specHomRingHom = RingHom.id Γ(P, ⊤) := by
+  rw [Hom.specHomRingHom_def, toSpecΓ_appTop, Iso.inv_hom_id]
+  rfl
+
+end AlgebraicGeometry.Scheme
